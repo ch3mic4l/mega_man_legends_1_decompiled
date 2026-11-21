@@ -3230,16 +3230,16 @@ void func_801120E4(StgRec *rec) {
 
 void MainGate_dispatch_actor_track_cue(StgRec *arg0, StgRec *arg1);
 
-/* Sets mask 0x02 of f00, calls func_8002F9C4(obj, NULL), sets the scale (f158, f15C) to 0x200, the
- * colour f15E to 0x4210 and f78 = 0, increments f08 and calls MainGate_dispatch_actor_track_cue(obj, tracks). */
-void func_80112134(StgRec *obj, StgRec *tracks) {
-    obj->f00 |= 2;
-    func_8002F9C4((u8 *)obj, NULL);
-    obj->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
-    obj->f78 = 0;
-    obj->f08 = obj->f08 + 1;
-    MainGate_dispatch_actor_track_cue(obj, tracks);
+/* Initializes the track actor, advances its state, then processes
+ * the current scene cue on the same tick. */
+void MainGate_init_actor_track_dispatch(StgRec *actor, StgRec *tracks) {
+    actor->f00 |= 2;
+    func_8002F9C4((u8 *)actor, NULL);
+    actor->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
+    actor->f78 = 0;
+    actor->f08 = actor->f08 + 1;
+    MainGate_dispatch_actor_track_cue(actor, tracks);
 }
 
 /* Starts both actor tracks at frame 1. Switches the second track
@@ -3381,26 +3381,24 @@ void func_801125F8(ObjHdr *h) {
     }
 }
 
-/* Init. Sets mask 0x02 of f00, calls func_8002F9C4(rec, NULL), sets f158 = 0x02000200, the word
- * at +0x15C = 0x42100200, f78 = 0, fAC = 1 and fAD = 0xFF. In cursor it clears the halfwords at +2
- * and +0 and sets f0B = 1. It calls func_801130A8(obj, cursor, 1), then sets f08 = 1 and clears
- * f09, state and f0B. */
-void func_8011277C(StgRec *obj, StgRec *unused_scene, StgRec *cursor) {
-    obj->f00 |= 2;
-    func_8002F9C4((u8 *)obj, NULL);
-    obj->f158 = 0x2000200;
-    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
-    obj->f78 = 0;
-    obj->fAC = 1;
-    obj->fAD = 0xFF;
+/* Starts animation 1 and cursor script 1, then moves the actor into
+ * the cue-dispatch state. */
+void MainGate_init_scripted_text_actor(StgRec *actor, StgRec *unused_scene, StgRec *cursor) {
+    actor->f00 |= 2;
+    func_8002F9C4((u8 *)actor, NULL);
+    actor->f158 = 0x2000200;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
+    actor->f78 = 0;
+    actor->fAC = 1;
+    actor->fAD = 0xFF;
     STG_SET_BYTE_PAIR(cursor->f02, cursor->f03, 0, 0);
     STG_SET_BYTE_PAIR(cursor->f00, cursor->f01, 0, 0);
     cursor->f0B = 1;
-    func_801130A8(obj, cursor, 1);
-    obj->f08 = 1;
-    obj->f09 = 0;
-    obj->state = 0;
-    obj->f0B = 0;
+    func_801130A8(actor, cursor, 1);
+    actor->f08 = 1;
+    actor->f09 = 0;
+    actor->state = 0;
+    actor->f0B = 0;
 }
 
 /* Calls D_80132208[f09](obj, scene, cursor). */
@@ -3534,16 +3532,16 @@ void MainGate_step_actor_cue_03(StgRec *actor, StgRec *scene, StgRec *cursor) {
     }
 }
 
-/* When scene f09 is 0x20 and f10 is 1, sets fAC = 6, clears the halfword at cursor + 2, calls
- * func_801130A8(obj, cursor, 2), sets cursor f0B = 2, f09 = 5 and state = 0. */
-void func_80112D7C(StgRec *obj, StgRec *scene, StgRec *cursor) {
+/* At frame 1 of cue 0x20, changes the animation, resets the
+ * cursor and selects script 2 before moving to the next cue. */
+void MainGate_step_actor_cue_04(StgRec *actor, StgRec *scene, StgRec *cursor) {
     if (scene->f09 == 0x20 && scene->f10 == 1) {
-        obj->fAC = 6;
+        actor->fAC = 6;
         STG_SET_BYTE_PAIR(cursor->f02, cursor->f03, 0, 0);
-        func_801130A8(obj, cursor, 2);
+        func_801130A8(actor, cursor, 2);
         cursor->f0B = 2;
-        obj->f09 = 5;
-        obj->state = 0;
+        actor->f09 = 5;
+        actor->state = 0;
     }
 }
 

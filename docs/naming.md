@@ -592,6 +592,9 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a 0x80112134` | `MainGate_init_actor_track_dispatch` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_801321F8[0]`; sets scale and colour then calls the cue dispatcher for this actor. |
+| `st1a 0x80112D7C` | `MainGate_step_actor_cue_04` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80132208[4]`; updates `fAC`, clears cursor bytes 2 and 3, selects script 2 and advances `f09`. |
+| `st1a 0x8011277C` | `MainGate_init_scripted_text_actor` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80132200[0]`; initializes the actor while the second entry dispatches by cue. |
 | `st1a:func_801115A0` (proposed) | `MainGate_init_dual_cursor_actor` | func | Behaviour (m7-stgsingle2 r1). `D_80131F80[0]` initializes the dual-cursor actor before the scene step at index 1. Halfword accesses and byte 0x12 need a common typed cursor layout. |
 | `st1a 0x8010C688` | `MainGate_step_actor_kind_03` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80131DC8[3]`; starts animation 0x14 at cue 7 frame 1, then sets `fFC = 0xF` at cue 0x13 frame 5. |
 | `st1a 0x80111E44` | `MainGate_step_object_kind_5a` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_8012D648[0x5A]` points to `D_8012D63C`; its handler initializes the typed 16.16 motion fields. |

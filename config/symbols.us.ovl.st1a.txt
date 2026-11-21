@@ -98,3 +98,6 @@ MainGate_step_object_kind_5a = 0x80111E44; // type:func
 MainGate_cue_03_select_actor_tracks = 0x801121AC; // type:func
 MainGate_step_actor_idle_toggle = 0x8010C8A0; // type:func
 MainGate_dispatch_actor_track_cue = 0x801124D0; // type:func
+MainGate_init_actor_track_dispatch = 0x80112134; // type:func
+MainGate_step_actor_cue_04 = 0x80112D7C; // type:func
+MainGate_init_scripted_text_actor = 0x8011277C; // type:func

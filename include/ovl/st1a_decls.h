@@ -843,7 +843,7 @@ void func_801123AC(StgRec *arg0, StgRec *arg1);
 void func_80112420(StgRec *arg0, StgRec *arg1);
 void func_80112494(StgRec *, StgRec *);
 void func_8011259C(ObjHdr *h);
-void func_8011277C(StgRec *arg0, StgRec *arg1, StgRec *arg2);
+void MainGate_init_scripted_text_actor(StgRec *arg0, StgRec *arg1, StgRec *arg2);
 void func_80112818(StgRec *, StgRec *, StgRec *);
 void func_801130A0(StgRec *, StgRec *, StgRec *);
 void func_801130A8(void *, StgRec *, s32);
