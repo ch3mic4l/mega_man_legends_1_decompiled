@@ -301,7 +301,7 @@ void func_80107C50(StgRec *unused);
 void func_80107C58(StgRec *arg0);
 void func_80108084(StgRec *arg0);
 void func_801080A4(StgRec *arg0);
-void func_801080AC(StgRec *arg0);
+void Stg_reset_cardon_spinning_object(StgRec *arg0);
 void func_801082D8(StgRec *arg0);
 void func_8010834C(StgRec *arg0);
 void func_801083EC(StgRec *arg0);

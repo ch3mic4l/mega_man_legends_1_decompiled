@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record bytes and scene globals, no game data.
- * st0a func_80107428 (asm). Copies 8 bytes +0x14 -> +0x2C, 16 bytes +0x1C -> +0x34, 8 bytes +0x54 -> +0x5C,
+ * st0a Stg_step_woods_rising_actor (asm). Copies 8 bytes +0x14 -> +0x2C, 16 bytes +0x1C -> +0x34, 8 bytes +0x54 -> +0x5C,
  * fAD = fAC, then switch on f08 (read once). 0: f00 |= 2; F9EC(r, 0); word +0x158 = 0x02000200, word +0x15C =
  * 0x200, halfword +0x15E = 0x4210, fAC = 0, fAD = 0xFF, f44 = f46 = 0, f08 = reread f08 + 1. 1: byte D_800C4C51
  * == 4 -> f44 = 6, f46 = 0xC, f08++. 2: word D_800C4C58 == 0x96 -> f08++. 3: (s16)f44 < 0xC -> f44 += 2; then
@@ -11,7 +11,7 @@
 #include "objhdr.h"
 #include <stdint.h>
 #include <string.h>
-void st0a__func_80107428(ObjHdr *);
+void st0a__Stg_step_woods_rising_actor(ObjHdr *);
 #define REC 0x140000u
 #define WIN 0x180u
 #define SC51 0xC4C51u
@@ -79,10 +79,10 @@ static void exercise(unsigned f08, u8 s51, s32 s58, u16 f44, u16 f46, u8 ac, u8 
         break;
     }
     if (f08 != 0) phase = 1;
-    st0a__func_80107428((ObjHdr *)(ps1ram + REC));
+    st0a__Stg_step_woods_rising_actor((ObjHdr *)(ps1ram + REC));
     FT_CHECK(phase == 3 && image_ok());
 }
-void functest_st0a_func_80107428(void) {
+void functest_st0a_Stg_step_woods_rising_actor(void) {
     static const u8 s51s[] = {3, 4, 5};
     static const s32 s58s[] = {0x95, 0x96, 0x97, 0x10096};
     static const u16 f44s[] = {0, 0xA, 0xB, 0xC, 0xD, 0x16, 0x17, 0x18, 0x19, 0x7FFF, 0x8000, 0xFFF6, 0xFFFF};

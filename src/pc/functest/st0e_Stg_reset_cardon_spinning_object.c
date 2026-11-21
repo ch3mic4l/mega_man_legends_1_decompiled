@@ -6,7 +6,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st0e__func_801080AC(StgRec *);
+void st0e__Stg_reset_cardon_spinning_object(StgRec *);
 static u8 *object;
 static u8 expected[sizeof(StgRec)];
 static unsigned phase;
@@ -40,7 +40,7 @@ static s32 spawn(s32 slot,s32 key) {
     object[0xFC]^=0x3D; expected[0xFC]^=0x3D;
     phase=4; return 777;
 }
-void functest_st0e_func_801080AC(void) {
+void functest_st0e_Stg_reset_cardon_spinning_object(void) {
     static const s16 angles[]={-32768,-1,0,1,0xBFF,0xC00,0xC01,0xFFF,0x1000,32767};
     static const s16 speeds[]={-32768,-11,-10,-1,0,9,10,11,32767};
     static const s16 headings[]={0,1,-1};
@@ -61,7 +61,7 @@ void functest_st0e_func_801080AC(void) {
         }
         calls=angle<0xC00;
         if(calls) { put16(expected+0x54,0); expected[3]=8; }
-        sound_heading=headings[h]; phase=0; st0e__func_801080AC((StgRec *)object);
+        sound_heading=headings[h]; phase=0; st0e__Stg_reset_cardon_spinning_object((StgRec *)object);
         FT_CHECK(phase==(calls?4u:0u) && memcmp(object,expected,sizeof expected)==0);
     }
     ft_gen_hook=oldgen; ft_hook_func_8001A050=oldsound;

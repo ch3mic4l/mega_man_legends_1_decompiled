@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic fixture; offsets, constants and call order transcribed from the PS1 asm (st03 func_8010AB8C.s, 360 B).
+/* DATA-OK: synthetic fixture; offsets, constants and call order transcribed from the PS1 asm (st03 Stg_forest_script_walk_on_cue.s, 360 B).
  * The scripted walk on scene flag 0x609, by the state byte +0xA: 0 stores state + 1 and falls into 1; 1 calls Sce_flag_test(0x609)
  * and, when nonzero, func_8001DCD0(0x609), re-reads the state after it and stores fAC = 2, state + 1 and the halfword +0x34C
  * (sub +4) = 0x5A; 2 calls func_80031BEC(rec + 0x14, D_801170A4, (s16)f56, 0x50), re-reads f56 and stores (f56 + r) & 0xFFF,
@@ -14,7 +14,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st03__func_8010AB8C(StgRec *rec);
+void st03__Stg_forest_script_walk_on_cue(StgRec *rec);
 
 #define REC 0x1E0000u
 #define WIN 0x400u
@@ -89,7 +89,7 @@ static void model(unsigned flaw) {
     }
     if ((s8)M8(0xA6) == 1) put(&expected, 8, 0x10B, 0, 0, 0);
 }
-void functest_st03_func_8010AB8C(void) {
+void functest_st03_Stg_forest_script_walk_on_cue(void) {
     /* (pos.x, pos.z, D_801170A4, D_801170A8): inside, on the 0x800 edge, just inside, and an overflowing square (negative: inside) */
     static const s16 geo[][4] = {{0x100, -0x40, 0x100, -0x40}, {0x120, 0x20, 0x100, 0}, {0x11F, 0x20, 0x100, 0},
                                  {0x7FFF, 0, -0x8000, 0}, {0x400, 0x400, 0, 0}};
@@ -114,7 +114,7 @@ void functest_st03_func_8010AB8C(void) {
         memcpy(ps1ram + REC, win_init, WIN);
         memset(&actual, 0, sizeof actual); memset(&expected, 0, sizeof expected);
         memcpy(win_model, win_init, WIN); model(0);
-        st03__func_8010AB8C((StgRec *)(ps1ram + REC));
+        st03__Stg_forest_script_walk_on_cue((StgRec *)(ps1ram + REC));
         FT_CHECK(memcmp(&actual, &expected, sizeof actual) == 0);
         FT_CHECK(memcmp(ps1ram + REC, win_model, WIN) == 0);
         for (flaw = 1; flaw <= 2; ++flaw) {

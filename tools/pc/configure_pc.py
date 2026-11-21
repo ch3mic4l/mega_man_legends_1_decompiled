@@ -281,7 +281,7 @@ FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickM
                         "func_8002FFC4",
                         # st00 func_80119580's image copy (st00 calls game_80017618.c: cross-object; src/pc/functest/st00_func_80119580.c; ft_hook_func_800176DC)
                         "func_800176DC",
-                        # Full-angle pose builder used by st06_func_80114DC4.
+                        # Full-angle pose builder used by st06_Stg_step_saved_path_return.
                         "func_800334C4",
                         # st05's func_8011B534: the player probe (src/pc/functest/st05_func_8011B534.c; ft_hook_func_80030418)
                         "func_80030418",
@@ -577,7 +577,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                         # st1d func_80113788's test (src/pc/functest/st1d_func_80113788.c): the init routine its state 0 calls and the answer routine its state 1 calls, in its own overlay
                         ("st1d", ["func_80113C18", "func_8011309C", "func_80113B18", "func_8010D424", "func_80108808", "func_80113ACC", "func_80100460"]),
                         # st08_func_80105F1C.c: move step; st08_func_801018CC.c: score-scene helpers (same overlay).
-                        ("st08", ["Stg_cell_select_next", "Stg_fx_matrix_build", "func_8010BD3C", "func_80105B9C", "func_8010B248", "func_8010B774", "func_80101508", "func_8010159C", "func_80101604", "func_80101798", "func_80101858",
+                        ("st08", ["Stg_cell_select_next", "Stg_fx_matrix_build", "func_8010BD3C", "func_80105B9C", "func_8010B248", "func_8010B774", "func_80101508", "func_8010159C", "Stg_step_score_round", "Stg_spawn_score_scene_objects", "func_80101858",
                                   "Stg_near_actor_step", "Stg_near_move_speed", "Stg_near_walk_anim", "func_8010545C"]),
                         ("st04", ["func_80104CB8",
                                   "func_801055F0",

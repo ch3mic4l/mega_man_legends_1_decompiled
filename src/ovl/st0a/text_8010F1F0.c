@@ -103,7 +103,7 @@ extern s16 D_800B55F4;
 extern u8 D_800B51B9;
 extern s8 D_800B55F8;
 extern u32 D_80098A58;
-void func_80100B98(StgRec *arg0);
+void Stg_finish_woods_entry_scene(StgRec *arg0);
 void func_80100DD0(StgRec *arg0);
 void func_80100DD8(StgRec *arg0);
 void func_80100DE0(StgRec *arg0);
@@ -160,7 +160,7 @@ extern u32 D_80115948[];
 typedef void StgFn3(StgRec *, u8 *, s16 *);
 void func_80103028(StgRec *arg0, u8 *arg1, s16 *arg2);
 void func_80103098(StgRec *arg0, u8 *arg1, s16 *arg2);
-void func_80103384(StgRec *arg0, u8 *arg1, s16 *arg2);
+void Stg_step_woods_actor_approach_and_turn(StgRec *arg0, u8 *arg1, s16 *arg2);
 typedef struct {
     u8 pad0[0x110];
     u8 f110;
@@ -264,7 +264,7 @@ void func_80032488(void *);
 void func_8002FEA4(u8 *, s32, s32, s32);
 extern u8 D_800C4C51;
 extern s32 D_800C4C58;
-void func_80107428(ObjHdr *h);
+void Stg_step_woods_rising_actor(ObjHdr *h);
 void func_80107ECC(u8 *arg0, u8 arg1);
 void func_80107EEC(u8 *arg0, u8 arg1);
 extern u32 D_80116130[];
@@ -1570,7 +1570,7 @@ void func_80111EB0(StgRec *r) {
     s32 ty;
     s32 tz;
     StgFx *spawned;
-    /* unused frame slot shared with the sibling functions func_80103E24, func_80111A44, func_80112250 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_step_woods_partner_descent, func_80111A44, func_80112250 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the C needs */
 
     tx = *(u16 *)((u8 *)r + 0x1E) /* PS1-layout */;
@@ -1694,7 +1694,7 @@ PS1_LAYOUT(Words16, 0x10);
 
 /* Init. f88 = 0x3D48000E, f8C = 0x2C808080, f7C = 0, the byte at +0x76 = 0; func_80030150 (+0x1C, pos); the view at +0x8C gets f90, f92 and f94 = pos x, y - 0x10 and z; the 16 bytes at +0x1C are copied to +0x34 and pos to +0x2C; f96 and f97 come from D_80116518 and D_8011651A (mask 0x80 set in f03) else from D_80116500 and D_80116502, indexed by (s8) f0F * 2; f98 = 0x20; mask 2 set in f00. */
 void func_80112250(StgRec *r) {
-    /* unused frame slot shared with the sibling functions func_80103E24, func_80111A44, func_80111EB0 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_step_woods_partner_descent, func_80111A44, func_80111EB0 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger */
 
     r->f88 = 0x3D48000E;

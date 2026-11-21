@@ -123,7 +123,7 @@ typedef struct StgScale {
 } StgScale;
 PS1_LAYOUT(StgScale, 0x8);
 
-/* The halfwords at 0x1E0..0x1E7 of an st00 StgRec that bobs up and down (Stg_init_bobbing_object sets them, func_80106218 reads
+/* The halfwords at 0x1E0..0x1E7 of an st00 StgRec that bobs up and down (Stg_init_bobbing_object sets them, Stg_step_bobbing_object reads
  * them): pos.y = f1DA + ((amp * rsin(step * phase)) >> 12), and phase counts 0 .. period - 1. A view of pad1E0, which
  * st18 and st1d use as bytes: (StgWave *)r->pad1E0. */
 typedef struct StgWave {
@@ -465,7 +465,7 @@ STATIC_ASSERT(STG_OFF(StgEffect308, f320) == 0x18, stg_effect_308_off_18);
     u8 f4E0[0x14];  /* 0x4E0, a sub-record the overlays view as StgTabRec (st06), a script cursor (st07) ...: cast its address */ \
     u32 f4F4;       /* 0x4F4, a flag word (st13 func_8010103C clears it and ORs 1/4 into it: word stores prove the lane, the stored-lane ruling of 2026-11-19) */ \
     u8 pad4F8[0x8]; \
-    s16 f500;       /* 0x500, a halfword counter (st0a func_8010BCC0: cleared, compared with 0x40, incremented) */ \
+    s16 f500;       /* 0x500, a halfword counter (st0a Stg_step_woods_turning_actor: cleared, compared with 0x40, incremented) */ \
     u8 pad502[0x66]; \
     s16 f568;       /* 0x568 */ \
     s16 f56A;       /* 0x56A */ \

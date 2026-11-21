@@ -7,6 +7,7 @@ Stg_near_actor_init = 0x80101B44; // type:func
 Stg_near_actor_step = 0x80101D04; // type:func
 Stg_leash_obj_init = 0x80105308; // type:func
 Stg_area_handler_run = 0x801003C8; // type:func
+St12_step_transition_33 = 0x80100510; // type:func
 St12_step_actor_model_matrix = 0x801019EC;
 Stg_apply_entry_tiles_A = 0x801005BC;
 Stg_apply_entry_tiles_B = 0x80100664;

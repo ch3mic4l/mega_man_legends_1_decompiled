@@ -204,11 +204,11 @@ extern u8 D_8010A5EC;
 extern u8 D_8010A5F0;
 extern u8 D_8010A5F4;
 
-/* When f10 == 0: D_800BBB00 = 3, D_8010A5E8/EC/F0 = 0x60, D_800BBAC8 and D_800BBA90 cleared, D_8010A5E4 and D_8010A5F4 = 1.
- * When f10 == 0xBF: the record at f30 gets f24 = 0x06500000, f1C = f20 = 0, f09 = 2, state = 0 and mask 0x02 of f00 set.
- * When f10 == 0x15D: f0D of the record at D_8010A5D4 is cleared, D_8010A5E4 = 0 and f15E of the record at f30 = 0x1884. */
-void func_80100450(StgHdlRec *scene) {
-    StgRec *linked_actor;
+/* Sets up the opening scene values, then repositions the f30-linked actor
+ * at frame 0xBF. At frame 0x15D, disables the scene overlay and changes the
+ * actor's colour. */
+void Stg_step_opening_actor_cues(StgHdlRec *scene) {
+    StgRec *actor;
 
     if (((StgRec *)scene)->f10 == 0) {
         D_800BBB00 = 3;
@@ -221,19 +221,19 @@ void func_80100450(StgHdlRec *scene) {
         D_8010A5F4 = 1;
     }
     if (((StgRec *)scene)->f10 == 0xBF) {
-        linked_actor = PS1_P(StgRec, ((StgRec *)scene)->f30);
-        linked_actor->f24 = 0x06500000;
-        linked_actor->f1C = 0;
-        linked_actor->f20 = 0;
-        linked_actor->f09 = 2;
-        linked_actor->state = 0;
-        linked_actor->f00 |= 2;
+        actor = PS1_P(StgRec, ((StgRec *)scene)->f30);
+        actor->f24 = 0x06500000;
+        actor->f1C = 0;
+        actor->f20 = 0;
+        actor->f09 = 2;
+        actor->state = 0;
+        actor->f00 |= 2;
     }
     if (((StgRec *)scene)->f10 == 0x15D) {
         PS1_P(StgRec, D_8010A5D4)->f0D = 0;
-        linked_actor = PS1_P(StgRec, ((StgRec *)scene)->f30);
+        actor = PS1_P(StgRec, ((StgRec *)scene)->f30);
         D_8010A5E4 = 0;
-        linked_actor->f15E = 0x1884;
+        actor->f15E = 0x1884;
     }
 }
 
@@ -325,9 +325,10 @@ void func_80100694(StgHdlRec *scene) {
 extern s16 D_800BBAB0;
 void func_8002EE90(s32 a, s32 b);
 
-/* When f10 == 0: calls func_801002C8(1) and func_8002EE90(0x40, 0x80); mask 0x02 of the first byte of the records at f24, f28, f2C and f34 is set
- * and of the one at f30 cleared; D_800BBA90 = 3, D_800BBAD0 and D_800BBA98 cleared, D_800BBAB0 = -0x50, D_800BBAC8 = 3, D_800BBC18 and D_800BBCC0 cleared. */
-void func_80100728(StgHdlRec *scene) {
+/* On the first frame of scene 3, requests stage-2 entry 1 and sets the enable bit
+ * on four linked actors. Clears that bit on the f30 actor and initializes
+ * the scene's shared values. */
+void Stg_setup_flight_scene_3(StgHdlRec *scene) {
     u8 *link24_flags;
     u8 *link28_flags;
     u8 *link2c_flags;
@@ -498,11 +499,9 @@ extern s32 D_800BBCC4;
 extern s32 D_800BBCC8;
 extern s16 D_800BBCE0;
 
-/* When f10 == 0: calls func_801002C8(0); D_800BBC18 and D_800BBCC0 = 3, D_800BBAC8, D_800BBA90, D_800BBCC4, D_800BBCC8 and D_800BBCE0 cleared,
- * D_800BBCE2 = 0x100; mask 0x02 of the first byte of the records at f24, f28, f2C and f34 is cleared and of the one at f30 set; then calls
- * func_8002EE90(0x40, 0x80) and func_80105884(f30, 0x3E8, 0, -0x1F4). Every frame: when the scratchpad halfword at +0x2 has its low three bits
- * set, calls func_80105724(f30, 0x190, -0x64, 0x12C, 1). */
-void func_80100A28(StgHdlRec *scene) {
+/* Select the linked actor and start its following effect. Spawn
+ * kind-7 effects at the scratchpad counter's eight-frame cadence. */
+void Stg_step_scene_start_fx7(StgHdlRec *scene) {
     u8 *link24_flags;
     u8 *link28_flags;
     u8 *link2c_flags;
@@ -700,7 +699,7 @@ extern s32 D_800BBBE4;
 extern s32 D_800BBBE8;
 extern s16 D_800BBC02;
 
-/* Proposed: Stg_scene_effect_step. Frame zero resets linked actors and effect
+/* Frame zero resets linked actors and effect
  * controls; each tick lowers D_800BBC02 and conditionally spawns an effect. */
 /* FAKEMATCH(F1, parked-const, edited body): schedule the record clear and scene field load with one-statement loops and hold the effect state in a local (2026-11-18 ruling). */
 void func_80100F88(StgHdlRec *scene) {
@@ -823,7 +822,9 @@ void func_801012A0(StgHdlRec *scene) {
 /* When f10 == 0: calls func_801002C8(1); mask 0x02 of the first byte of the record at f2C is set; func_8002EE90(0x40, 0x80); then three calls
  * func_80104448(pos, 0x18, 0, 0x1E, -3, 1) with pos = (-0x7DA, -0x17, 0x82A), (-0x7BC, -0x64, 0x88E) and (-0x794, -0x14, 0x834).
  * Every frame: D_8010A5E4 = 1, D_8010A5E8/EC/F0 = 0x20, D_8010A5F4 = 2. */
-void func_801012E8(StgHdlRec *scene) {
+/* Enables the linked actor and spawns three effects on entry.
+ * Updates the scene fill color and blend on every frame. */
+void Stg_scene_enable_actor_with_fill(StgHdlRec *scene) {
     s16 pos[3];
     u8 *link2c_flags;
 
@@ -942,13 +943,10 @@ extern u16 D_800BBBCA;
 extern s8 D_800BBB70;
 extern s8 D_800BBBA8;
 
-/* When f10 == 0: calls func_801002C8(0); D_800BBB70 and D_800BBBA8 = 3, D_800BBB74 and D_800BBBAC = 0x01400000, D_800BBB78 and D_800BBBB0
- * cleared, D_800BBBC8 and D_800BBB90 = -0xE8B, D_800BBBCA and D_800BBB92[0] cleared; the record at f30 gets f1C = f20 = f24 = 0, f09 = 4, state = 0
- * and mask 0x02 of f00 set; mask 0x02 of f00 of the records at f24, f28, f2C and f34 is cleared; D_8010A5E0 = 0.
- * While f10 < 0x16: D_800BBB92[0] and D_800BBBCA += 0xFE each frame. When f10 == 0x16: D_800BBBC8 and D_800BBB90 = 0xE8B.
- * When f10 == 0x2C: D_800BBBC8, D_800BBB90, D_800BBBCA and D_800BBB92[0] are cleared. */
-void func_801015B0(StgHdlRec *scene) {
-    StgRec *obj;
+/* Start the linked actor and sweep two scene angles together.
+ * Reverse at frame 0x16 and clear both at frame 0x2C. */
+void Stg_step_scene_paired_sweep(StgHdlRec *scene) {
+    StgRec *linked_actor;
 
     if (((StgRec *)scene)->f10 == 0) {
         s32 mask = ~2; /* matching form: the mask in a local; the literal ~2 in each &= changes 5 lines */
@@ -966,21 +964,21 @@ void func_801015B0(StgHdlRec *scene) {
         D_800BBBCA = 0;
         D_800BBB92[0] = 0;
         /* matching form: the raw read of f30 (not the field): the plain field read is 4 bytes shorter and differs in 12 lines */
-        obj = PS1_P(StgRec, *(u32 *)((u8 *)scene + 0x30)); /* PS1-layout */
-        obj->f1C = 0;
-        obj->f20 = 0;
-        obj->f24 = 0;
-        obj->f09 = 4;
-        obj->state = 0;
-        obj->f00 |= 2;
-        obj = PS1_P(StgRec, ((u32 *)scene)[9]); /* PS1-layout */
-        obj->f00 &= mask;
-        obj = PS1_P(StgRec, ((StgRec *)scene)->f28);
-        obj->f00 &= mask;
-        obj = PS1_P(StgRec, ((StgRec *)scene)->f2C);
-        obj->f00 &= mask;
-        obj = PS1_P(StgRec, ((StgRec *)scene)->f34);
-        obj->f00 &= mask;
+        linked_actor = PS1_P(StgRec, *(u32 *)((u8 *)scene + 0x30)); /* PS1-layout */
+        linked_actor->f1C = 0;
+        linked_actor->f20 = 0;
+        linked_actor->f24 = 0;
+        linked_actor->f09 = 4;
+        linked_actor->state = 0;
+        linked_actor->f00 |= 2;
+        linked_actor = PS1_P(StgRec, ((u32 *)scene)[9]); /* PS1-layout */
+        linked_actor->f00 &= mask;
+        linked_actor = PS1_P(StgRec, ((StgRec *)scene)->f28);
+        linked_actor->f00 &= mask;
+        linked_actor = PS1_P(StgRec, ((StgRec *)scene)->f2C);
+        linked_actor->f00 &= mask;
+        linked_actor = PS1_P(StgRec, ((StgRec *)scene)->f34);
+        linked_actor->f00 &= mask;
         D_8010A5E0 = 0;
     }
     if (((StgRec *)scene)->f10 < 0x16) {
@@ -1095,7 +1093,9 @@ u8 * func_80104448(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 /* When f10 == 0: calls func_801002C8(1); the record at f2C gets f09 = 2, f1C = 0xF8680000, f24 = 0x08000000, state = 0, f20 = 0, f56 = 0x130 and
  * mask 0x02 of f00 set; func_80104448(pos, 0x10, 0, 0x1E, -2, 1) is called three times, with pos (-0x7EE, -0x17, 0x802), (-0x76C, -0xA, 0x7EE) and
  * (-0x7C6, 0, 0x866). Always (also when f10 != 0): D_8010A5E4 = 1, D_8010A5F0, D_8010A5EC and D_8010A5E8 = 0x20, D_8010A5F4 = 2. */
-void func_801019DC(StgHdlRec *scene) {
+/* Starts linked actor movement and animation and spawns three effects.
+ * Updates the scene fill color and blend on every frame. */
+void Stg_scene_start_actor_with_fill(StgHdlRec *scene) {
     StgRec *rec = (StgRec *)scene;
     s16 pos[3];
     StgRec *linked_actor;
@@ -1334,20 +1334,18 @@ void func_80102080(StgRec *r) {
     r->state = r->state + 1;
 }
 
-/* Adds to the StgMove fields as doubles: fix.x += -233016.888918016, ang.x += 36408.88918016, ang.y += 279620.26622976,
- * ang.z += -93206.755540992. Then f0C--; state++ when f0C reaches 0. */
-/* NEEDED: caching r->f0C changes 4 lines (288 -> 280 B), formlint. */
-/* Proposed: Stg_scene_step_actor_drift. */
-void func_801020B0(StgRec *r) {
-    StgMove *m = (StgMove *)r;
+/* Drifts the actor along X and turns all three angles. Advances its
+ * state when the drift countdown reaches zero. */
+void Stg_scene_step_actor_drift(StgRec *actor) {
+    StgMove *motion = (StgMove *)actor;
 
-    m->fix.x = (s32)((double)m->fix.x + -233016.888918016);
-    m->ang.x = (s32)((double)m->ang.x + 36408.88918016);
-    m->ang.y = (s32)((double)m->ang.y + 279620.26622976);
-    m->ang.z = (s32)((double)m->ang.z + -93206.755540992);
-    r->f0C = r->f0C - 1;
-    if (r->f0C == 0) {
-        r->state = (u8)(r->state + 1);
+    motion->fix.x = (s32)((double)motion->fix.x + -233016.888918016);
+    motion->ang.x = (s32)((double)motion->ang.x + 36408.88918016);
+    motion->ang.y = (s32)((double)motion->ang.y + 279620.26622976);
+    motion->ang.z = (s32)((double)motion->ang.z + -93206.755540992);
+    actor->f0C = actor->f0C - 1;
+    if (actor->f0C == 0) { /* reread: caching f0C changes 4 lines (288 -> 280 B) */
+        actor->state = actor->state + 1;
     }
 }
 
@@ -1532,18 +1530,18 @@ void func_80102538(StgRec *rec) {
     rec->f20 = rec->f20 + 0xA0000;
 }
 
-/* f0C--; when it reaches 0, state++. Always f24 += 0xA00000. While f0C is odd: func_80105724(rec, x, 0x1F4, 0x12C, 0) for x = 0, -0x64, 0x64. */
-/* Proposed: Stg_scene_step_actor_departure. */
-void func_8010262C(StgRec *rec) {
-    rec->f0C--;
-    if (rec->f0C == 0) {
-        rec->state++;
+/* Moves the actor along Z and spawns a row of three effects on odd
+ * ticks. Advances its state when the departure countdown expires. */
+void Stg_scene_step_actor_departure(StgRec *actor) {
+    actor->f0C--;
+    if (actor->f0C == 0) {
+        actor->state++;
     }
-    rec->f24 += 0xA00000;
-    if (rec->f0C & 1) {
-        func_80105724(PS1_A(rec), 0, 0x1F4, 0x12C, 0);
-        func_80105724(PS1_A(rec), -0x64, 0x1F4, 0x12C, 0);
-        func_80105724(PS1_A(rec), 0x64, 0x1F4, 0x12C, 0);
+    actor->f24 += 0xA00000;
+    if (actor->f0C & 1) { /* reread: caching f0C changes 12 lines (180 -> 172 B) */
+        func_80105724(PS1_A(actor), 0, 0x1F4, 0x12C, 0);
+        func_80105724(PS1_A(actor), -0x64, 0x1F4, 0x12C, 0);
+        func_80105724(PS1_A(actor), 0x64, 0x1F4, 0x12C, 0);
     }
 }
 

@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic fixture; offsets, constants and call order transcribed from the PS1 asm (st03 func_8010AA28.s, 356 B).
+/* DATA-OK: synthetic fixture; offsets, constants and call order transcribed from the PS1 asm (st03 Stg_forest_script_turn_on_cue.s, 356 B).
  * The six-step script on scene flag 0x609: the state byte +0xA selects (jump table, 6 entries; 6 and up do nothing); state 0
  * steps to 1 and falls through. Steps 1, 3, 4 call Sce_flag_test(0x609) and, when it is nonzero, func_8001DCD0(0x609); the state
  * byte is read again AFTER that call (lbu 0xA) and stored +1. Step 1 also sets fAC = 0x14 and the halfword +0x34C (sub +4) = 0x46,
@@ -14,7 +14,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st03__func_8010AA28(StgRec *rec);
+void st03__Stg_forest_script_turn_on_cue(StgRec *rec);
 
 #define REC 0x1E0000u
 #define WIN 0x400u
@@ -82,7 +82,7 @@ static void model(unsigned flaw) {
         return;
     }
 }
-void functest_st03_func_8010AA28(void) {
+void functest_st03_Stg_forest_script_turn_on_cue(void) {
     static const s32 turns[] = {0, 1, 0x10000, -1, 0x7FF};
     static const u8 a7s[] = {0, 0xFF, 0x7F, 0x80};
     unsigned st, fl, a7, t, f, flaw, kills[3] = {0}, cases = 0;
@@ -100,7 +100,7 @@ void functest_st03_func_8010AA28(void) {
         memcpy(ps1ram + REC, win_init, WIN);
         memset(&actual, 0, sizeof actual); memset(&expected, 0, sizeof expected);
         memcpy(win_model, win_init, WIN); model(0);
-        st03__func_8010AA28((StgRec *)(ps1ram + REC));
+        st03__Stg_forest_script_turn_on_cue((StgRec *)(ps1ram + REC));
         FT_CHECK(memcmp(&actual, &expected, sizeof actual) == 0);
         FT_CHECK(memcmp(ps1ram + REC, win_model, WIN) == 0);
         for (flaw = 1; flaw <= 2; ++flaw) {

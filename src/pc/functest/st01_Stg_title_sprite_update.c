@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic PS1-layout record and two valid dispatch rows.
- * Model: st01/text/func_8010080C.s. First-frame branch, both handlers,
+ * Model: st01/text/Stg_title_sprite_update.s. First-frame branch, both handlers,
  * callback-written f08/f09/flags, all stores and call-boundary images. */
 #include "functest.h"
 #include "wraps.h"
@@ -10,7 +10,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st01__func_8010080C(ObjHdr *);
+void st01__Stg_title_sprite_update(ObjHdr *);
 extern u32 D_80100F8C[];
 #define BASE 0x140000u
 #define SIZE 0x620u
@@ -41,7 +41,7 @@ static long long call(int k,long long a,long long b,long long c){
     }else{FT_CHECK(k==FTG_22A8 && calls++==2);poke(8,0x6D);}
     return 0;
 }
-void functest_st01_func_8010080C(void){
+void functest_st01_Stg_title_sprite_update(void){
     static const u8 states[]={0,1,0x80,0xFF};
     u8 saved[SIZE];u32 saved_table[2];unsigned s,d,m,i;
     memcpy(saved,ps1ram+BASE,SIZE);memcpy(saved_table,D_80100F8C,sizeof saved_table);
@@ -50,7 +50,7 @@ void functest_st01_func_8010080C(void){
         for(i=0;i<SIZE;i++)expected[i]=(u8)(i*37+s*11+d*3+m);
         expected[R+8]=states[s];expected[R+9]=(u8)d;
         memcpy(ps1ram+BASE,expected,SIZE);selected=d;mode=m;calls=states[s]==0?0:1;
-        st01__func_8010080C((ObjHdr *)(ps1ram+BASE+R));
+        st01__Stg_title_sprite_update((ObjHdr *)(ps1ram+BASE+R));
         FT_CHECK(calls==3);observe();
     }
     ft_gen_hook=NULL;pc_r4_install(NULL);memcpy(D_80100F8C,saved_table,sizeof saved_table);memcpy(ps1ram+BASE,saved,SIZE);

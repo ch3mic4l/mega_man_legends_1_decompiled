@@ -687,7 +687,7 @@ void func_8011494C(ObjHdr *arg0);
 void func_80114AE8(StgRec *arg0);
 void func_80114AFC(StgRec *arg0);
 void func_80114CFC(StgRec *r);
-void func_80114DC4(StgRec *arg0);
+void Stg_step_saved_path_return(StgRec *arg0);
 void func_80114EE4(StgRec *h);
 s32 func_80114F10(StgRec *arg0);
 void func_80114F48(StgRec *);

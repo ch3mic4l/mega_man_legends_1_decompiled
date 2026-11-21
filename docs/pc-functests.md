@@ -62,7 +62,7 @@ scenario flag n: byte n >> 3, bit 0x80 >> (n & 7), and for 0x500..0x51F the firs
 in either or both lists and values just outside each list's ends; every argument 0..0xFFF, random lists; 30,162) and `func_80039820` (the camera reset: the
 sign-extended player position into the three camera triples, yaw + 0x800 as a 32-bit word, the constants and byte stores; all 12^4 edge combinations of the
 four input halfwords plus random ones, the full images of four areas compared; 197,904). Same method and mutation rule as before.
-The stage rung added the first overlay test, `st00_func_80117740` (calls the overlay's own `st00__func_80117740`: a burst of up to 24 effects from
+The stage rung added the first overlay test, `st00_Stg_spawn_effect_rows` (calls the overlay's own `st00__Stg_spawn_effect_rows`: a burst of up to 24 effects from
 `func_80031618`'s pool, no `rand()` drawn for a pass whose allocation fails; the pool, the in-use words, the effect record and the generator's next 8 draws
 against an asm model, every free count 0..64, scattered and edge patterns; 1,211 checks; m7-stage14).
 Round 4 (functest4) added six more leaf functions of the boot, title, stage-load and stage rungs, each with two independent expectations (by construction and an

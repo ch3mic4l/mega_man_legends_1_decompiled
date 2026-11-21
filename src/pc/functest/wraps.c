@@ -1951,7 +1951,7 @@ FTG_D(FTG_ST16_1FAC, st16__func_80101FAC, (void *a, void *b, s32 c), (a, b, c), 
 FTG_D(FTG_ST16_1FD4, st16__func_80101FD4, (u8 * a, void *b), (a, b), a, b, 0)
 FTG_D(FTG_ST07_SCHED, st07__Stg_step_scheduled_actor, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST07_SCHEDALT, st07__Stg_step_scheduled_actor_alt, (StgRec * a), (a), a, 0, 0)
-/* st07_func_8010384C.c: the byte-script pair behind the record (the sub-record is StgSeq in st07's text.c) */
+/* st07_Stg_step_scripted_actor.c: the byte-script pair behind the record (the sub-record is StgSeq in st07's text.c) */
 FTG_D(FTG_ST07_RESETBS, st07__Stg_reset_byte_scripts, (StgRec * a, void *q, s32 n), (a, q, n), a, q, n)
 FTG_D(FTG_ST07_STEPBS, st07__Stg_step_byte_scripts, (StgRec * a, void *q), (a, q), a, q, 0)
 /* st13_func_80100CA0.c: the same shape, three routines of the st13 overlay (main's doubles above are shared through ft_st1a_wrap) */
@@ -2109,8 +2109,8 @@ FTG_V(FTG_C23C, func_8005C23C, (s32 a), (a), a, 0, 0)
 FTG_R(FTG_A0A8, func_8001A0A8, (s32 a), (a), a, 0, 0)
 FTG_DR(FTG_ST08_1508, st08__func_80101508, (u8 *a, u32 b), (a,b), a, b, 0)
 FTG_D(FTG_ST08_159C, st08__func_8010159C, (s16 a,s16 b,s16 c,s16 d), (a,b,c,d), a, b, ((unsigned long long)(u32)(s32)c)|((unsigned long long)(u32)(s32)d<<32))
-FTG_D(FTG_ST08_1604, st08__func_80101604, (StgRec *a), (a), a, 0, 0)
-FTG_D(FTG_ST08_1798, st08__func_80101798, (void), (), 0, 0, 0)
+FTG_D(FTG_ST08_1604, st08__Stg_step_score_round, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST08_1798, st08__Stg_spawn_score_scene_objects, (void), (), 0, 0, 0)
 FTG_D(FTG_ST08_1858, st08__func_80101858, (void), (), 0, 0, 0)
 
 
@@ -2189,7 +2189,7 @@ void st11__func_80105F7C(StgRec *r) {
 }
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031DCC, func_80031DCC), "cone wrapper signature");
 
-/* Cross-object pose call; the hook is set only by st06_func_80114DC4. */
+/* Cross-object pose call; the hook is set only by st06_Stg_step_saved_path_return. */
 FtPoseAngles *ft_hook_func_800334C4;
 void __real_func_800334C4(u8 *);
 void __wrap_func_800334C4(u8 *rec) {

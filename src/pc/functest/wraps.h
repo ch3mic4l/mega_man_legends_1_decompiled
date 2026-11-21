@@ -10,7 +10,7 @@
 #include "ovl/stgrec.h"
 #include "plwork.h"
 
-/* The full-angle pose builder (st06_func_80114DC4). */
+/* The full-angle pose builder (st06_Stg_step_saved_path_return). */
 typedef void FtPoseAngles(u8 *);
 extern FtPoseAngles *ft_hook_func_800334C4;
 

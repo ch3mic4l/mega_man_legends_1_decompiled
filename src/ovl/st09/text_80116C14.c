@@ -66,7 +66,7 @@ void func_80107CDC(ObjHdr *h);
 void func_80108098(StgRec *h);
 void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
 extern s32 D_80098A58;
-void func_80108384(StgRec *arg0);
+void Stg_step_husband_dialogue_cue(StgRec *arg0);
 void func_80108C70(u8 *arg0);
 extern u8 D_8011DFB8[];
 s32 Stg_react_pick_weighted(StgRec *arg0);

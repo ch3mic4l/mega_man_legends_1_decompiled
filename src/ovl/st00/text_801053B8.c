@@ -617,14 +617,14 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_80105DEC);
 const SVECTOR D_801000CC = {0, 0, 0, 0};
 #endif
 
-void func_80106218(StgRec *rec);
+void Stg_step_bobbing_object(StgRec *rec);
 void Stg_init_bobbing_object(StgRec *rec);
 /* The same function as st00's func_80104474 (identical asm: tools/families.py). */
-/* Calls Stg_init_bobbing_object on entry and func_80106218 on subsequent
+/* Calls Stg_init_bobbing_object on entry and Stg_step_bobbing_object on subsequent
  * updates, using f08 to select the call. */
 void func_8010602C(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
-        func_80106218((StgRec *)h);
+        Stg_step_bobbing_object((StgRec *)h);
         return;
     }
     Stg_init_bobbing_object((StgRec *)h);
@@ -639,7 +639,7 @@ void func_80030150(s32 *, s16 *);
 
 /* First frame of a bobbing object (state 0 of func_8010602C): places it from its row D_8011BF60[f03] (x, y, z as 16.16 words,
  * f44, yaw, f1D8 and the rest height f1DA), sets the scale to 0x200 and the colour to 0x4210, arms the wave at 0x1E0 (StgWave:
- * period and amp from the row, step = 0x1000 / period), starts the animation and advances f08; func_80106218 then bobs it. */
+ * period and amp from the row, step = 0x1000 / period), starts the animation and advances f08; Stg_step_bobbing_object then bobs it. */
 void Stg_init_bobbing_object(StgRec *rec) {
     StgScale *scale = (StgScale *)((u8 *)rec + 0x158); /* PS1-layout */
     StgWave *wave = (StgWave *)rec->pad1E0;
@@ -673,9 +673,9 @@ void Stg_init_bobbing_object(StgRec *rec) {
     rec->f08++;
 }
 
-/* Calls func_8002FEA4(record, f44, 0, 0) and adds f1D8 to f56 (masked with 0xFFF). With the wave at 0x1E0 (StgWave) it sets
- * pos.y = f1DA + ((amp * rsin(step * phase)) >> 12), then nx = (s16)(phase + 1) and phase = nx % period; ends with func_80032488(record). */
-void func_80106218(StgRec *rec) {
+/* Advances the bobbing object's yaw and sine phase, applies the vertical offset to pos.y,
+ * then steps its animation. Stg_init_bobbing_object loads the base height and wave parameters. */
+void Stg_step_bobbing_object(StgRec *rec) {
     StgWave *wave = (StgWave *)rec->pad1E0;
     /* unused frame slot shared with the sibling functions func_801131D8 (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
     s32 pad[2]; /* unused: the original's frame is 8 bytes larger */
@@ -683,13 +683,13 @@ void func_80106218(StgRec *rec) {
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
     rec->f56 = (rec->f56 + rec->f1D8) & 0xFFF;
     {
-        s32 sn = rsin(wave->step * wave->phase);
-        /* nx stays s16: the signed-halfword narrowing before the remainder is part of the original; an s32 local drops it (212 -> 204 bytes) */
-        s16 nx = wave->phase + 1;
+        s32 sine = rsin(wave->step * wave->phase);
+        /* next_phase stays s16: the signed-halfword narrowing before the remainder is part of the original; an s32 local drops it (212 -> 204 bytes) */
+        s16 next_phase = wave->phase + 1;
 
-        wave->phase = nx;
-        rec->pos.y = rec->f1DA + ((wave->amp * sn) >> 12);
-        wave->phase = nx % wave->period;
+        wave->phase = next_phase;
+        rec->pos.y = rec->f1DA + ((wave->amp * sine) >> 12);
+        wave->phase = next_phase % wave->period;
     }
     func_80032488(rec);
 }

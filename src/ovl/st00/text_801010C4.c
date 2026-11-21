@@ -649,10 +649,10 @@ extern u32 D_80122444; /* address of an object (a StgRec) */
 extern u32 D_80122448; /* address of an object (a StgRec) */
 extern u32 D_8012244C; /* address of an object (a StgRec) */
 
-/* A step of the title scene controller (frame counter f10). On frame 0 it resets the object whose address is in f28 (f09 = 3, state 0). On frames 0xE6, 0xF0, 0xF5 and
- * 0x104 it spawns an effect (func_80116D60, no owner, word -2) at a point offset from that object's position and keeps its address in D_8012243C..D_8012244C; frame 0xE6 spawns a
- * second one at a fixed point. */
-void func_80101B9C(TitleCtl *ctl) {
+/* Resets the target's scene state at frame 0, then spawns five effects at frames
+ * 0xE6, 0xF0, 0xF5 and 0x104. Four follow offsets from the target's position and
+ * one uses a fixed position. Stg_ruin_scene_replace_effects uses the saved handles. */
+void Stg_ruin_scene_spawn_effects(TitleCtl *ctl) {
     StgMove *target = PS1_P(StgMove, ctl->f28);
     /* kept as written: `base_x/y/z` as u32 or s32 changes 1 line each (the halfword zero-extension) */
     u16 base_x = target->pos.x;
@@ -660,39 +660,39 @@ void func_80101B9C(TitleCtl *ctl) {
     u16 base_y = target->pos.y;
     /* kept as written: as base_x */
     u16 base_z = target->pos.z;
-    s16 at[3];
+    s16 spawn_pos[3];
 
     if (ctl->f10 == 0) {
         PS1_P(StgRec, ctl->f28)->f09 = 3;
         PS1_P(StgRec, ctl->f28)->state = 0;
     }
     if (ctl->f10 == 0xE6) {
-        at[0] = base_x - 0x40;
-        at[1] = base_y - 0x174;
-        at[2] = base_z + 0x58;
-        D_8012243C = PS1_A(func_80116D60((u16 *)at, 1, 1, 0, -2, 0));
-        at[0] = -0x15E;
-        at[1] = -0x226;
-        at[2] = -0x384;
-        D_8012244C = PS1_A(func_80116D60((u16 *)at, 1, 1, 0, -2, 0));
+        spawn_pos[0] = base_x - 0x40;
+        spawn_pos[1] = base_y - 0x174;
+        spawn_pos[2] = base_z + 0x58;
+        D_8012243C = PS1_A(func_80116D60((u16 *)spawn_pos, 1, 1, 0, -2, 0));
+        spawn_pos[0] = -0x15E;
+        spawn_pos[1] = -0x226;
+        spawn_pos[2] = -0x384;
+        D_8012244C = PS1_A(func_80116D60((u16 *)spawn_pos, 1, 1, 0, -2, 0));
     }
     if (ctl->f10 == 0xF0) {
-        at[0] = base_x + 0x7E;
-        at[1] = base_y - 0x180;
-        at[2] = base_z + 0x28;
-        D_80122440 = PS1_A(func_80116D60((u16 *)at, 1, 1, 0, -2, 0));
+        spawn_pos[0] = base_x + 0x7E;
+        spawn_pos[1] = base_y - 0x180;
+        spawn_pos[2] = base_z + 0x28;
+        D_80122440 = PS1_A(func_80116D60((u16 *)spawn_pos, 1, 1, 0, -2, 0));
     }
     if (ctl->f10 == 0xF5) {
-        at[0] = base_x + 0x38;
-        at[1] = base_y - 0xE8;
-        at[2] = base_z + 0x78;
-        D_80122444 = PS1_A(func_80116D60((u16 *)at, 1, 1, 0, -2, 0));
+        spawn_pos[0] = base_x + 0x38;
+        spawn_pos[1] = base_y - 0xE8;
+        spawn_pos[2] = base_z + 0x78;
+        D_80122444 = PS1_A(func_80116D60((u16 *)spawn_pos, 1, 1, 0, -2, 0));
     }
     if (ctl->f10 == 0x104) {
-        at[0] = base_x - 0x28;
-        at[1] = base_y - 0x128;
-        at[2] = base_z + 0xC4;
-        D_80122448 = PS1_A(func_80116D60((u16 *)at, 1, 1, 0, -2, 0));
+        spawn_pos[0] = base_x - 0x28;
+        spawn_pos[1] = base_y - 0x128;
+        spawn_pos[2] = base_z + 0xC4;
+        D_80122448 = PS1_A(func_80116D60((u16 *)spawn_pos, 1, 1, 0, -2, 0));
     }
 }
 
@@ -723,25 +723,25 @@ void func_80101DDC(TitleCtl *c) {
 
 }
 
-/* Title controller: at its counter 0 the records f28 and obj take f09 = 0 and state 0, and func_80031988 is called with each of the five
- * addresses D_8012243C..D_8012244C; at 0x3C it calls func_80031618() and, if the result is not 0, stores kind = 1, f2 = 5, f0C = 5, f0E = 2,
- * f1C = -0x100, f1E = -0x2D8, f0D = 0 and f20 = -0x370 into it. */
-void func_80101DE4(TitleCtl *c) {
+/* Resets both actors and schedules the five earlier effects for release at frame 0.
+ * At frame 0x3C, allocates a replacement effect at a fixed position. */
+void Stg_ruin_scene_replace_effects(TitleCtl *ctl) {
     StgFx *fx;
 
-    if (c->f10 == 0) {
-        /* c->f28 and c->obj are re-read for every store, as in the original; caching either pointer shrinks the function (268 -> 260 / 252 bytes) */
-        PS1_P(StgRec, c->f28)->f09 = 0;
-        PS1_P(StgRec, c->f28)->state = 0;
-        PS1_P(StgRec, c->obj)->f09 = 0;
-        PS1_P(StgRec, c->obj)->state = 0;
+    if (ctl->f10 == 0) {
+        /* NEEDED: the original reloads ctl->f28 for both stores. Caching the field shrinks 268 -> 260 B (formlint). */
+        PS1_P(StgRec, ctl->f28)->f09 = 0;
+        PS1_P(StgRec, ctl->f28)->state = 0;
+        /* NEEDED: the original also reloads ctl->obj. Caching the field shrinks 268 -> 260 B (formlint). */
+        PS1_P(StgRec, ctl->obj)->f09 = 0;
+        PS1_P(StgRec, ctl->obj)->state = 0;
         func_80031988(PS1_P(u8, D_8012243C));
         func_80031988(PS1_P(u8, D_80122440));
         func_80031988(PS1_P(u8, D_80122444));
         func_80031988(PS1_P(u8, D_80122448));
         func_80031988(PS1_P(u8, D_8012244C));
     }
-    if (c->f10 == 0x3C) {
+    if (ctl->f10 == 0x3C) {
         fx = (StgFx *)func_80031618();
         if (fx != 0) {
             fx->kind = 1;

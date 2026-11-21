@@ -2776,7 +2776,7 @@ extern u32 D_80110CA8[];
 typedef s32 St0eCondFn(StgRec *);
 
 /* Entry check for a trigger zone: while the game is in mode 3 and not all six bits of the zones-done mask D_800C1C84
- * are set (func_8010EA14 sets bit f0C), takes the player's halfword position >> 9 and finds the zone slot (0..5) whose
+ * are set (St0e_step_zone_dialogue sets bit f0C), takes the player's halfword position >> 9 and finds the zone slot (0..5) whose
  * D_80110C90 box func_8010ECB0 accepts. With its bit clear, its condition true and its Sce_flag clear: f09 = 1
  * (slots 0..1) or 2, state = 0. */
 void func_8010E8A0(StgRec *rec) {
@@ -2818,79 +2818,78 @@ void func_8010E8A0(StgRec *rec) {
     rec->state = 0;
 }
 
-/* Switch on state. 0: unless mask 0x08000000 of D_80098A58 is set, pos.x and pos.z = the player's
- * D_800B51C4/D_800B51C8 halfword >> 9; when func_8010ECB0(rec, D_80110C90 + f0C * 4) != 0 state++, else f09 = 0
- * and state = 0. 1: func_80053A08(0, D_80110CC0[f0C]), D_800B526D |= 0x40, D_800C1C84 |= 1 << f0C, state++. 2:
- * when mask 0x08000000 of D_80098A58 is clear: D_800B526D &= 0xBF, f09 = 0, state = 0. */
-void func_8010EA14(StgRec *rec) {
-    s32 st;
+/* Checks that the player is still in the trigger zone, then requests its
+ * message in window 0 and sets the player's 0x40 flag. Marks the zone
+ * used and clears the player flag when the window closes. */
+void St0e_step_zone_dialogue(StgRec *trigger) {
+    s32 phase;
 
-    st = rec->state;
-    switch (st) {
+    phase = trigger->state;
+    switch (phase) {
     case 0:
         if (D_80098A58 & 0x08000000) {
             break;
         }
-        rec->pos.x = (s32) ((u32) (u16) D_800B51C4[0] << 0x10) >> 0x19;
-        rec->pos.z = (s32) ((u32) (u16) D_800B51C8[0] << 0x10) >> 0x19;
-        if (func_8010ECB0(rec, (rec->f0C * 4) + D_80110C90) != 0) {
-            rec->state++;
+        trigger->pos.x = (s32) ((u32) (u16) D_800B51C4[0] << 0x10) >> 0x19;
+        trigger->pos.z = (s32) ((u32) (u16) D_800B51C8[0] << 0x10) >> 0x19;
+        if (func_8010ECB0(trigger, (trigger->f0C * 4) + D_80110C90) != 0) {
+            trigger->state++;
             break;
         }
-        rec->f09 = 0;
-        rec->state = 0;
+        trigger->f09 = 0;
+        trigger->state = 0;
         break;
     case 1:
-        func_80053A08(0, D_80110CC0[rec->f0C]);
+        func_80053A08(0, D_80110CC0[trigger->f0C]);
         D_800B526D |= 0x40;
         {
-            u16 *flags = &D_800C1C84;
-            *flags |= (u32) st << rec->f0C;
+            u16 *used_zones = &D_800C1C84;
+            *used_zones |= (u32) phase << trigger->f0C;
         }
-        rec->state++;
+        trigger->state++;
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
             D_800B526D &= 0xBF;
-            rec->f09 = 0;
-            rec->state = 0;
+            trigger->f09 = 0;
+            trigger->state = 0;
         }
         break;
     }
 }
 
-/* As func_8010EA14 but testing mask 0x800000 of D_80098A58, with func_80053A08(4, D_80110CC0[f0C]) and no
- * D_800B526D changes. */
-void func_8010EB78(StgRec *rec) {
-    s32 st;
+/* Rechecks the player's trigger zone, requests its message in window 4,
+ * and marks the zone used. Returns to zone scanning when the window closes. */
+void St0e_step_zone_notice(StgRec *trigger) {
+    s32 phase;
 
-    st = rec->state;
-    switch (st) {
+    phase = trigger->state;
+    switch (phase) {
     case 0:
         if (D_80098A58 & 0x800000) {
             break;
         }
-        rec->pos.x = (s32) ((u32) (u16) D_800B51C4[0] << 0x10) >> 0x19;
-        rec->pos.z = (s32) ((u32) (u16) D_800B51C8[0] << 0x10) >> 0x19;
-        if (func_8010ECB0(rec, (rec->f0C * 4) + D_80110C90) != 0) {
-            rec->state++;
+        trigger->pos.x = (s32) ((u32) (u16) D_800B51C4[0] << 0x10) >> 0x19;
+        trigger->pos.z = (s32) ((u32) (u16) D_800B51C8[0] << 0x10) >> 0x19;
+        if (func_8010ECB0(trigger, (trigger->f0C * 4) + D_80110C90) != 0) {
+            trigger->state++;
             break;
         }
-        rec->f09 = 0;
-        rec->state = 0;
+        trigger->f09 = 0;
+        trigger->state = 0;
         break;
     case 1:
-        func_80053A08(4, D_80110CC0[rec->f0C]);
+        func_80053A08(4, D_80110CC0[trigger->f0C]);
         {
-            u16 *flags = &D_800C1C84;
-            *flags |= (u32) st << rec->f0C;
+            u16 *used_zones = &D_800C1C84;
+            *used_zones |= (u32) phase << trigger->f0C;
         }
-        rec->state++;
+        trigger->state++;
         break;
     case 2:
         if (!(D_80098A58 & 0x800000)) {
-            rec->f09 = 0;
-            rec->state = 0;
+            trigger->f09 = 0;
+            trigger->state = 0;
         }
         break;
     }

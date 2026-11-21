@@ -1,6 +1,6 @@
 /* DATA-OK: test file, not game data (record offsets and synthetic values only). */
-/* Equivalence test of the FUNCTIONAL `func_8010469C` of the st02 overlay (src/ovl/st02/text_80103D8C.c; the C symbol of the PC build is st02__func_8010469C): the ten glow entries
- * (8 bytes each: u8 on, u8 tile, s16 scale, u8 size, u8 r, g, b) at Stg_glow_entries, drawn as POLY_FT4 quads. The expectation comes from the original asm (func_8010469C.s of the matching
+/* Equivalence test of the FAKEMATCH `Stg_glow_draw` of the st02 overlay (src/ovl/st02/text_80103D8C.c; the C symbol of the PC build is st02__Stg_glow_draw): the ten glow entries
+ * (8 bytes each: u8 on, u8 tile, s16 scale, u8 size, u8 r, g, b) at Stg_glow_entries, drawn as POLY_FT4 quads. The expectation comes from the original asm (Stg_glow_draw.s of the matching
  * build's split), read instruction by instruction and written as `model()` over an image of ps1ram + the scratchpad, independent of the C:
  *   if the signed byte at record +0x0D is 0: nothing. Else, per entry i = 0..9 whose `on` byte is not 0:
  *     mx = ((s16 at record +0x1C) - 0xA0) * scale / 100 + 0xA0, my = ((s16 at +0x1E) - 0x78) * scale / 100 + 0x78 (scale the signed halfword at entry +2; division truncating toward zero);
@@ -23,7 +23,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void st02__func_8010469C(StgRec *a);
+void st02__Stg_glow_draw(StgRec *a);
 
 #define REC 0x00170000u /* the record: +0x0D the gate, +0x1C / +0x1E the centre */
 #define TBL 0x0010A628u /* Stg_glow_entries */
@@ -204,7 +204,7 @@ static void run_case(void) {
     memcpy(init_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(init_scr, g_scratch, PS1_SCRATCH_SIZE);
 
-    st02__func_8010469C((StgRec *)(ps1ram + REC));
+    st02__Stg_glow_draw((StgRec *)(ps1ram + REC));
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(c_scr, g_scratch, PS1_SCRATCH_SIZE);
 
@@ -258,7 +258,7 @@ static void sweep(unsigned count) {
     }
 }
 
-void functest_st02_func_8010469C(void) {
+void functest_st02_Stg_glow_draw(void) {
     u32 i;
 
     memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);
@@ -275,14 +275,14 @@ void functest_st02_func_8010469C(void) {
     }
     literal_rows();
     sweep(600);
-    printf("func_8010469C: %d cases, %d packets; flawed models rejected:", ncases, ndrawn);
+    printf("Stg_glow_draw: %d cases, %d packets; flawed models rejected:", ncases, ndrawn);
     for (i = 0; i < F_NFLAW; i++) {
         printf(" %u", rejected[i]);
     }
     printf("\n");
     for (i = 0; i < F_NFLAW; i++) {
         if (rejected[i] == 0) {
-            fprintf(stderr, "func_8010469C: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
+            fprintf(stderr, "Stg_glow_draw: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
         }
         FT_CHECK(rejected[i] > 0);
     }

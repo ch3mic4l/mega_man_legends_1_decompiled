@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record and scene bytes, no game data.
- * st07 func_8010384C (asm), q = r + 0x4E0: byte f08 == 0: f00 |= 2,
+ * st07 Stg_step_scripted_actor (asm), q = r + 0x4E0: byte f08 == 0: f00 |= 2,
  * F9C4(r, 0); words +0x158 = 0x02000200, +0x15C = 0x200, halfword +0x15E =
  * 0x4210, word +0x78 = 0, v = 8E6C(r); +0x16 (reloaded) += v, word +0x20 =
  * sum << 16; 22A8(r, 0, 0); reset(r, q, 0); f08 = (reloaded f08) + 1.
@@ -13,7 +13,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st07__func_8010384C(StgRec *);
+void st07__Stg_step_scripted_actor(StgRec *);
 #define REC 0x140000u
 #define WIN 0x500u
 #define SC50 0xC4C50u
@@ -94,11 +94,11 @@ static void exercise(u8 f08, u8 s50, u8 s51, s32 s58, u16 h, s32 v, u8 set, unsi
         memmove(expected + 0x34, expected + 0x1c, 16);
         memmove(expected + 0x5c, expected + 0x54, 8);
     }
-    st07__func_8010384C((StgRec *)(ps1ram + REC));
+    st07__Stg_step_scripted_actor((StgRec *)(ps1ram + REC));
     FT_CHECK(phase == (init ? 5u : want_reset >= 0 ? 3u : 2u) && memcmp(ps1ram + REC, expected, WIN) == 0);
     FT_CHECK(ps1ram[SC50] == s50 && ps1ram[SC51] == s51 && memcmp(ps1ram + SC58, &s58, 4) == 0);
 }
-void functest_st07_func_8010384C(void) {
+void functest_st07_Stg_step_scripted_actor(void) {
     static const u8 f08s[] = {0, 1, 0x80, 0xff};
     static const u8 s50s[] = {4, 0, 3, 5, 0x84};
     static const u8 s51s[] = {1, 2, 0, 3, 0x81};

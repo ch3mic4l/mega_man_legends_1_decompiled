@@ -208,7 +208,7 @@ void func_8001DCD0(u32 arg0);
 s32 func_8004B414(u8 *rec);
 extern SVECTOR D_801170A4;
 extern s16 D_801170A8;
-void func_8010AB8C(StgRec *rec);
+void Stg_forest_script_walk_on_cue(StgRec *rec);
 extern s32 D_801170AC;
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
@@ -238,7 +238,7 @@ void func_8010C7E8(StgRec *rec);
 void func_8010C934(StgRec *rec);
 void func_8010C954(StgRec *rec);
 s32 func_8001A050(s32 id, StgPos *pos);
-void func_8010CB4C(ObjHdr *rec);
+void Stg_step_forest_cued_actor(ObjHdr *rec);
 void func_8010D020(StgRec *rec);
 void func_8010D0B4(StgRec *rec);
 extern u32 D_80117104[];
@@ -341,7 +341,7 @@ s32 func_8010E3A8(StgRec *rec) {
     if (pl->f184 == PS1_A(rec)) {
         /* matching: the angle call is repeated in the test and in each arm (one call in a local merges the arms), and each result is narrowed
          * to s16 as the original does (the s32 form changes 5, 9 and 6 lines and shrinks the function from 304 to 300, 296 and 300 bytes);
-         * the negative arm shifts the negated angle as unsigned (srl), the positive arm as signed (sra), as the sibling func_8010D7C4 */
+         * the negative arm shifts the negated angle as unsigned (srl), the positive arm as signed (sra), as the sibling Stg_step_landing_flutter_dialog */
         if ((s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) < 0) {
             rec->f64 = (u32)-(s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) >> 3;
         } else {

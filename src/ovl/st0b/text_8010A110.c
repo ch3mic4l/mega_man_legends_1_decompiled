@@ -152,7 +152,7 @@ void func_8010355C(ObjHdr *h);
 void func_80103724(StgRec *arg0);
 void func_80103858(StgRec *arg0);
 void func_801038C0(StgRec *arg0);
-void func_80103A1C(StgRec *arg0);
+void Stg_step_lake_actor_timed_cues(StgRec *arg0);
 void func_80103BC0(StgRec *arg0);
 extern s32 D_8011A8D0[];
 extern s32 D_8011A904[];
@@ -1023,7 +1023,7 @@ void func_8010B8D4(StgRec *rec, s16 value) {
     *(s16 *)((u8 *)rec + 0x19E) = 0;
 }
 
-/* The sub-record at +0x308 as func_8010BBA0 sees it (PS1-layout, 0x24 bytes seen): event flags at 0x14, a distance counter at 0x1C, a speed limit at 0x1E,
+/* The sub-record at +0x308 as Stg_step_lake_actor_dash sees it (PS1-layout, 0x24 bytes seen): event flags at 0x14, a distance counter at 0x1C, a speed limit at 0x1E,
  * a mode at 0x20 (1 selects the slow turn and the faster run), a turn counter at 0x22. */
 typedef struct {
     u8 pad00[0x14];
@@ -1039,17 +1039,17 @@ PS1_LAYOUT(StgDash, 0x24);
 /* D_8011B410 holds StgFn2 handlers: arg1 is the record's sub-record at 0x308 (the dispatcher func_8010B4BC passes it), a halfword of flag bits at +0x14 (the record's f31C). */
 /* The per-frame step of an object with a small state machine (f09: 1 to 4; the object kind is not known): `obj` is the record, `grp` its
  * sub-record at 0x308 (a halfword of event flags at +0x14, the record's f31C). The flags are set elsewhere; this step reads them:
- *   0x02: func_8010BBA0 (when 0x40 is also set) and func_8010BAFC (which reads a damage word at +0x34 of the record it gets) run first;
+ *   0x02: Stg_step_lake_actor_dash (when 0x40 is also set) and func_8010BAFC (which reads a damage word at +0x34 of the record it gets) run first;
  *   fAC (animation number): 0 goes to 1 on 0x04 when f03 == 1 and to 2 on 0x800; 1 goes back to 0 when fA7 is -1 and to 2 on 0x800;
  *   then the handler of the current f09 (table D_8011B410) runs, and when it left bit 0x01 set the f09 state advances:
  *   1 to 4 on 0x800, to 3 on 0x200, to 2 on 0x04; 2 to 4 on 0x800, to 3 on 0x200, else back to 1 (and 0x2D into +0x24, flag 0x08);
  *   3 to 4 unless 0x400 is set, in which case (and in 4) f08 = 2 and f09 = 0; the sub-state byte is cleared and bit 0x01 consumed.
  * The goto labels keep the f09 = 3 and f09 = 4 stores shared the way the original compiled (plain nested ifs merge them into one). */
 extern u32 D_8011B410[];
-void func_8010BBA0(StgRec *arg0, StgDash *arg1);
+void Stg_step_lake_actor_dash(StgRec *arg0, StgDash *arg1);
 void func_8010BAFC(StgRec *arg0, StgRec *arg1);
 /* State step; flags = the halfword at grp+0x14 (the record's f31C). Mask 0x02 set:
- * func_8010BBA0(obj, grp) too when mask 0x40 is set, then func_8010BAFC(obj, grp). fAC == 0: set
+ * Stg_step_lake_actor_dash(obj, grp) too when mask 0x40 is set, then func_8010BAFC(obj, grp). fAC == 0: set
  * to 1 when f03 == 1 and mask 0x04, then to 2 when mask 0x800. fAC == 1: set to 0 when fA7 ==
  * -1, then to 2 when mask 0x800. Then calls D_8011B410[f09](obj, grp). When flags mask 0x01 is
  * set: a switch on f09 picks the next f09 (1 and 2: 4 on mask 0x800, else 3 on mask 0x200, else
@@ -1059,7 +1059,7 @@ void func_8010BAFC(StgRec *arg0, StgRec *arg1);
 void func_8010B914(StgRec *obj, s32 *grp) {
     if (*(u16 *)((u8 *)grp + 0x14) & 2) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
         if (*(u16 *)((u8 *)grp + 0x14) & 0x40) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
-            func_8010BBA0(obj, (StgDash *)grp);
+            Stg_step_lake_actor_dash(obj, (StgDash *)grp);
         }
         func_8010BAFC(obj, (StgRec *)grp);
     }
@@ -1149,94 +1149,91 @@ void func_8010BAFC(StgRec *rec, StgRec *other) {
     }
 }
 
-/* The dash step of func_8010B914 (f0B: 0 to 4; grp is the sub-record at +0x308). 0 starts it: a speed of 8 and the first run when a distance (f1C) and a limit (f1E)
- * are set, else a fixed speed (0x97, or 0xFB when f20 is 1) and the turn when flag 0x180 is set (0x80 turns left, else right), else it ends. 1 speeds up by 8 to the
- * limit and moves the record, taking speed / 16 off the distance, until it runs out. 2 moves at the fixed speed while turning the heading f56 (8 a frame, 2 when f20 is 1)
- * for f22 frames. 3 slows by 0x10 a frame to a stop. 4 clears flag 0x40 and sets 0x201. Whenever flag 0x1000 is set the step spawns two kind-1 effects (f3 = 0 and 2,
- * f0C the record's f01) and clears it. */
-void func_8010BBA0(StgRec *obj, StgDash *grp) {
-    StgFx *fx;
+/* Runs the dash's speed ramp, timed turn and braking stages.
+ * Finishes by advancing the parent flags and emits the paired stage effects on the pending flag. */
+void Stg_step_lake_actor_dash(StgRec *actor, StgDash *dash) {
+    StgFx *effect;
 
-    switch (obj->f0B) {
+    switch (actor->f0B) {
     case 0:
-        /* NEEDED: grp->f1E is read again in states 0 and 1 (x3); caching it in a local gives 17 differing lines (formlint) */
-        if (grp->f1E == 0 || grp->f1C == 0) {
-            if (grp->f14 & 0x180) {
-                grp->f14 |= 0x1000;
-                obj->f44 = (grp->f20 == 1) ? 0xFB : 0x97;
-                obj->f0B = 2;
+        /* NEEDED: dash->f1E is read again in states 0 and 1 (x3); caching it in a local gives 17 differing lines (formlint) */
+        if (dash->f1E == 0 || dash->f1C == 0) {
+            if (dash->f14 & 0x180) {
+                dash->f14 |= 0x1000;
+                actor->f44 = (dash->f20 == 1) ? 0xFB : 0x97;
+                actor->f0B = 2;
             } else {
-                obj->f44 = 0;
-                obj->f0B = 4;
+                actor->f44 = 0;
+                actor->f0B = 4;
             }
         } else {
-            obj->f44 = 8;
-            grp->f14 |= 0x1000;
-            obj->f0B = 1;
+            actor->f44 = 8;
+            dash->f14 |= 0x1000;
+            actor->f0B = 1;
         }
         break;
     case 1:
-        if (obj->f44 < grp->f1E) {
-            obj->f44 += 8;
+        if (actor->f44 < dash->f1E) {
+            actor->f44 += 8;
         } else {
-            obj->f44 = grp->f1E;
+            actor->f44 = dash->f1E;
         }
-        func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
-        grp->f1C -= obj->f44 >> 4;
-        if (grp->f1C <= 0) {
-            if (grp->f14 & 0x180) {
-                obj->f44 = (grp->f20 == 1) ? 0xFB : 0x97;
-                obj->f0B = 2;
+        func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
+        dash->f1C -= actor->f44 >> 4;
+        if (dash->f1C <= 0) {
+            if (dash->f14 & 0x180) {
+                actor->f44 = (dash->f20 == 1) ? 0xFB : 0x97;
+                actor->f0B = 2;
             } else {
-                obj->f0B = 3;
+                actor->f0B = 3;
             }
         }
         break;
     case 2:
-        obj->f44 = (grp->f20 == 1) ? 0xFB : 0x97;
-        if (grp->f22 > 0) {
-            if (grp->f14 & 0x80) {
-                obj->f56 = obj->f56 + ((grp->f20 == 1) ? 2 : 8);
+        actor->f44 = (dash->f20 == 1) ? 0xFB : 0x97;
+        if (dash->f22 > 0) {
+            if (dash->f14 & 0x80) {
+                actor->f56 = actor->f56 + ((dash->f20 == 1) ? 2 : 8);
             } else {
-                obj->f56 = obj->f56 - ((grp->f20 == 1) ? 2 : 8);
+                actor->f56 = actor->f56 - ((dash->f20 == 1) ? 2 : 8);
             }
-            obj->f56 &= 0xFFF;
-            func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
-            grp->f22 -= 1;
+            actor->f56 &= 0xFFF;
+            func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
+            dash->f22 -= 1;
         } else {
-            obj->f0B = 3;
+            actor->f0B = 3;
         }
         break;
     case 3:
-        if (obj->f44 <= 0) {
-            obj->f0B = 4;
+        if (actor->f44 <= 0) {
+            actor->f0B = 4;
         } else {
-            func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
-            obj->f44 -= 0x10;
+            func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
+            actor->f44 -= 0x10;
         }
         break;
     case 4:
-        grp->f14 = (grp->f14 & 0xFFBF) | 0x201;
+        dash->f14 = (dash->f14 & 0xFFBF) | 0x201;
         break;
     }
-    if (grp->f14 & 0x1000) {
-        fx = (StgFx *)func_80031618();
-        if (fx != NULL) {
-            fx->kind = 1;
-            fx->f2 = 0x15;
-            fx->f3 = 0;
-            fx->f0C = obj->f01;
-            fx->f0D = 1;
+    if (dash->f14 & 0x1000) {
+        effect = (StgFx *)func_80031618();
+        if (effect != NULL) {
+            effect->kind = 1;
+            effect->f2 = 0x15;
+            effect->f3 = 0;
+            effect->f0C = actor->f01;
+            effect->f0D = 1;
         }
-        fx = (StgFx *)func_80031618();
-        if (fx != NULL) {
-            fx->kind = 1;
-            fx->f2 = 0x15;
-            fx->f3 = 2;
-            fx->f0C = obj->f01;
-            fx->f0D = 1;
+        effect = (StgFx *)func_80031618();
+        if (effect != NULL) {
+            effect->kind = 1;
+            effect->f2 = 0x15;
+            effect->f3 = 2;
+            effect->f0C = actor->f01;
+            effect->f0D = 1;
         }
-        grp->f14 &= 0xEFFF;
+        dash->f14 &= 0xEFFF;
     }
 }
 
@@ -2470,60 +2467,60 @@ typedef struct {
     u16 v[5];
 } StgBaseY5; /* the five base heights of the table D_80100278 (10 bytes, PS1-layout) */
 extern StgBaseY5 D_80100278;
-void func_8010E574(StgRec *arg0);
+void Stg_init_lake_scene_sway(StgRec *arg0);
 
-/* ObjCallR handler (objhdr.h) of the table D_80119078: no result. */
-void func_8010E36C(ObjHdr *h) {
-    StgRec *rec = (StgRec *)h;
-    StgBaseY5 base_tab;
-    s32 base;
+/* Runs the phase callback and applies its Y/Z offsets. For the active
+ * sway arms, sets the height from the phase's base plus the periodic offset. */
+void Stg_step_lake_scene_sway(ObjHdr *header) {
+    StgRec *actor = (StgRec *)header;
+    StgBaseY5 base_heights;
+    s32 height;
     s32 sway;
 
-    base_tab = D_80100278;
-    if (rec->f09 == 0) {
-        func_8010E574(rec);
+    base_heights = D_80100278;
+    if (actor->f09 == 0) {
+        Stg_init_lake_scene_sway(actor);
     }
-    PS1_FN(StgFn, D_8011B4A8[rec->f0C])(rec);
-    if (rec->f0C != 0) {
-        if (rec->f0D != 0) { /* the fields are read in place: caching f0D, f0E or f0F in a local changes 11-28 lines and shrinks the function from 520 to 504 bytes */
-            rec->pos.y = rec->pos.y - (s8)rec->f0E;
-            rec->pos.z = rec->pos.z - (s8)rec->f0F;
+    PS1_FN(StgFn, D_8011B4A8[actor->f0C])(actor);
+    if (actor->f0C != 0) {
+        if (actor->f0D != 0) { /* the fields are read in place: caching f0D, f0E or f0F in a local changes 11-28 lines and shrinks the function from 520 to 504 bytes */
+            actor->pos.y = actor->pos.y - (s8)actor->f0E;
+            actor->pos.z = actor->pos.z - (s8)actor->f0F;
         }
-        base = base_tab.v[rec->f0C];
-        sway = D_800BBCF8[(rec->f0B + rec->f0C * 7) & 0x3F] * 0x100 >> 16; /* matching form: a plain >> 8 of the table entry compiles to lhu, sll 16, sra 24; the original loads it with lh, sra 8 */
+        height = base_heights.v[actor->f0C];
+        sway = D_800BBCF8[(actor->f0B + actor->f0C * 7) & 0x3F] * 0x100 >> 16; /* matching form: a plain >> 8 of the table entry compiles to lhu, sll 16, sra 24; the original loads it with lh, sra 8 */
         goto set_y;
     }
-    if (rec->f0D != 0) {
-        rec->pos.y = rec->pos.y - (s8)rec->f0E;
-        rec->pos.z = rec->pos.z - (s8)rec->f0F;
+    if (actor->f0D != 0) {
+        actor->pos.y = actor->pos.y - (s8)actor->f0E;
+        actor->pos.z = actor->pos.z - (s8)actor->f0F;
     } else {
-        base = base_tab.v[0];
-        sway = D_800BBCF8[rec->f0B & 0x3F] * 0x100 >> 16; /* matching form: a plain >> 8 of the table entry compiles to lhu, sll 16, sra 24; the original loads it with lh, sra 8 */
-set_y: /* the shared tail of the two sway arms: the height is the table base plus the sway */
-        base += sway; /* accumulated into base: `pos.y = base + sway` puts the sum in v0 instead of v1 (2 lines) */
-        rec->pos.y = base;
+        height = base_heights.v[0];
+        sway = D_800BBCF8[actor->f0B & 0x3F] * 0x100 >> 16; /* matching form: a plain >> 8 of the table entry compiles to lhu, sll 16, sra 24; the original loads it with lh, sra 8 */
+set_y: /* the shared tail of the two sway arms: the height is the table height plus the sway */
+        height += sway; /* accumulated into height: `pos.y = height + sway` puts the sum in v0 instead of v1 (2 lines) */
+        actor->pos.y = height;
     }
-    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
-    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
-    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    rec->f0B = rec->f0B + 1;
-    func_80032488(rec);
+    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+    ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+    actor->f0B = actor->f0B + 1;
+    func_80032488(actor);
 }
 
-/* Init step of a stage object: sets the scale to 0x200 on each axis, the colour to 0x4210 and mask
- * 0x02 of f00, calls func_8002F9C4 and func_800322A8(rec, 0, 0), clears f0D, state and f0B, and
- * advances f09. Object kind unknown, so func_ stays. */
-void func_8010E574(StgRec *rec) {
-    rec->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
-    rec->f15E = 0x4210;
-    rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, (u8 *)rec + 3);
-    func_800322A8((u8 *)rec, 0, 0);
-    rec->f0D = 0;
-    rec->state = 0;
-    rec->f0B = 0;
-    rec->f09++;
+/* Sets the scene actor's scale, color and first animation.
+ * Clears the sway timer and the phase callback's local state. */
+void Stg_init_lake_scene_sway(StgRec *actor) {
+    actor->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
+    actor->f15E = 0x4210;
+    actor->f00 |= 2;
+    func_8002F9C4((u8 *)actor, &actor->f03);
+    func_800322A8((u8 *)actor, 0, 0);
+    actor->f0D = 0;
+    actor->state = 0;
+    actor->f0B = 0;
+    actor->f09++;
 }
 
 /* When state is 0: func_800322A8(rec, 0, 0), f0D++ if D_800C4C50 == 2 else f0D = 0, state++.

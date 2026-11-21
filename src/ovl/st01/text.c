@@ -105,29 +105,29 @@ void Stg_entry_setup(void) {
     func_8005DC10(0);
 }
 
-/* Run the handler the current entry D_800C1B61 selects on the title controller. */
-void func_801001EC(void) {
+/* Dispatches the selected title entry through D_80100F08 on the shared title controller. */
+void Stg_title_run_entry(void) {
     PS1_FN(TitleFn, D_80100F08[D_800C1B61[0]])(&D_800989F8);
 }
 
 /* Controller state 0 starts a sound and moves to 1; state 1 waits for the vsync counter to be zero, plays sound 0x47 and
  * moves on. */
-void func_8010022C(TitleCtl *c) {
-    s32 st = c->state;
-    if (st != 1) {
-        if (st >= 2) {
+void Stg_title_start_sound(TitleCtl *ctl) {
+    s32 state = ctl->state;
+    if (state != 1) {
+        if (state >= 2) {
             return;
         }
-        if (st != 0) {
+        if (state != 0) {
             return;
         }
         func_80017C30(8);
-        c->state++;
+        ctl->state++;
     }
     if (D_80098A72 == 0) {
         func_8001DDE4(0x47);
         D_80098A8C = 0;
-        c->state++;
+        ctl->state++;
     }
 }
 
@@ -145,32 +145,32 @@ void func_801002DC(void) {}
 /* The controller's per-frame callback (entry 1 of the record D_80100F7C): on its first frame it moves the sprite object into
  * state 1 and shifts two screen values; it only reads the counter f10 (advanced elsewhere): at 0x898 it sets a flag, and from 0x899 on it
  * ticks every third frame until the screen value reaches -11. */
-void func_801002E4(TitleCtl *c) {
-    StgRec *o;
-    /* c->f10 is read again at each of its three tests (the stores between may alias it as far as cc1 knows): caching it in a local
+void func_801002E4(TitleCtl *ctl) {
+    StgRec *sprite;
+    /* ctl->f10 is read again at each of its three tests (the stores between may alias it as far as cc1 knows): caching it in a local
      * changes 10 lines and shrinks the function from 284 to 272 bytes. */
-    if (c->f10 == 0) {
+    if (ctl->f10 == 0) {
         D_800BBA9C[0] = 0x82;
         D_800BBA90[0] &= 0xFD;
         D_800BBB20 -= 0x38;
         D_800BBAE8 -= 0x10;
-        /* The object's address read as a word of the record (not the field c->obj): the original's load is not a struct access, which
+        /* The object's address read as a word of the record (not the field ctl->obj): the original's load is not a struct access, which
          * is what keeps it below the two halfword stores (cc1 orders a scalar load after fixed-address stores; a field read as
-         * c->obj moves above the second one and swaps v0/v1, 9 lines). */
-        o = PS1_P(StgRec, *(u32 *)((u8 *)c + 0x24)); /* PS1-layout */
-        o->f09 = 1;
-        o->state = 0;
-        c->f0C = 3;
+         * ctl->obj moves above the second one and swaps v0/v1, 9 lines). */
+        sprite = PS1_P(StgRec, *(u32 *)((u8 *)ctl + 0x24)); /* PS1-layout */
+        sprite->f09 = 1;
+        sprite->state = 0;
+        ctl->f0C = 3;
     }
-    if (c->f10 == 0x898) {
+    if (ctl->f10 == 0x898) {
         D_800BBA90[0] |= 2;
     }
-    if (c->f06 == 0 && c->f10 >= 0x899) {
-        if (--c->f0C == 0) {
-            c->f0C = 3;
+    if (ctl->f06 == 0 && ctl->f10 >= 0x899) {
+        if (--ctl->f0C == 0) {
+            ctl->f0C = 3;
             D_800BBA9C[0]--;
             if (D_800BBA9C[0] == -11) {
-                c->f06++;
+                ctl->f06++;
             }
         }
     }
@@ -261,39 +261,39 @@ void func_801006A0(StgRec *rec) {}
 
 /* The sprite object's slide animation (state f0A = 0..3): 0 starts it, 1 and 2 count f0C/f0D down and move pos.x / pos.y one
  * step each time they reach zero, 3 waits out f0C and then calls func_80031824. */
-void func_801006A8(StgRec *o) {
-    switch (o->state) {
+void Stg_title_sprite_slide(StgRec *sprite) {
+    switch (sprite->state) {
     case 0:
-        o->f0C = 4;
-        o->f0D = 5;
-        o->state++;
+        sprite->f0C = 4;
+        sprite->f0D = 5;
+        sprite->state++;
         break;
     case 1:
-        if (--o->f0C <= 0) {
-            o->f0C = 4;
-            o->pos.x--;
+        if (--sprite->f0C <= 0) {
+            sprite->f0C = 4;
+            sprite->pos.x--;
         }
-        if (--o->f0D <= 0) {
-            o->pos.y++;
-            o->f0D = 5;
-            if (o->pos.y >= 0xDC) {
-                o->state++;
+        if (--sprite->f0D <= 0) {
+            sprite->pos.y++;
+            sprite->f0D = 5;
+            if (sprite->pos.y >= 0xDC) {
+                sprite->state++;
             }
         }
         break;
     case 2:
-        if (--o->f0C <= 0) {
-            o->pos.x--;
-            o->f0C = 4;
-            if (o->pos.x < -0x121) {
-                o->f0C = 0x1E;
-                o->state++;
+        if (--sprite->f0C <= 0) {
+            sprite->pos.x--;
+            sprite->f0C = 4;
+            if (sprite->pos.x < -0x121) {
+                sprite->f0C = 0x1E;
+                sprite->state++;
             }
         }
         break;
     case 3:
-        if (--o->f0C <= 0) {
-            func_80031824((u8 *)o);
+        if (--sprite->f0C <= 0) {
+            func_80031824((u8 *)sprite);
         }
         break;
     }
@@ -301,8 +301,8 @@ void func_801006A8(StgRec *o) {
 
 /* The sprite object's per-frame update: on its first frame (f08 == 0) it initialises the object, then it runs the handler
  * f09 selects from the table at D_80100F8C. */
-/* An object-loop handler (D_80100C88[10][71], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_8010080C(ObjHdr *h) {
+/* Main calls this through ObjCall. The st01 object table stores it at 0x80100C84. */
+void Stg_title_sprite_update(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         func_8002F9C4((u8 *)h, 0);
         ((StgRec *)h)->f158 = 0x200020;
@@ -323,40 +323,40 @@ void func_801008C0(ObjHdr *h) {
     PS1_FN(StgFn, D_80101094[((StgRec *)h)->f08])((StgRec *)h);
 }
 
-/* Start of the second part of the animation: clear f09/f0A/f0B, set pos.w to -0xBE (the first strip row) and advance f08. */
-void func_801008FC(StgRec *o) {
-    o->f09 = 0;
-    o->state = 0;
-    o->f0B = 0;
-    o->pos.w = -0xBE;
-    o->f08++;
+/* Starts the title picture scroll at strip depth -0xBE, clears its counters and advances to the draw step. */
+void Stg_title_picture_init(StgRec *picture) {
+    picture->f09 = 0;
+    picture->state = 0;
+    picture->f0B = 0;
+    picture->pos.w = -0xBE;
+    picture->f08++;
 }
 
 /* Draw the strips of the title picture: 16 rows of a grey ramp up, 144 rows of a flat grey, 16 rows of the ramp down, each
  * a one-line quad through func_80100A70 at depth pos.w + row; every third frame pos.w moves one down, and at 0x400
  * func_800319F4 ends the object. */
-void func_80100920(StgRec *o) {
-    s32 i;
-    u32 c;
-    s32 base = o->pos.w;
-    for (i = 0; i < 0x10; i++) {
-        c = (u32)i << 3;
-        func_80100A70(o, 0x20 + i, base + i, 0x02000000 | (c << 16) | (c << 8) | c);
+void Stg_title_picture_scroll(StgRec *picture) {
+    s32 row;
+    u32 grey;
+    s32 first_depth = picture->pos.w;
+    for (row = 0; row < 0x10; row++) {
+        grey = (u32)row << 3;
+        func_80100A70(picture, 0x20 + row, first_depth + row, 0x02000000 | (grey << 16) | (grey << 8) | grey);
     }
-    for (i = 0; i < 0x90; i++) {
-        func_80100A70(o, 0x30 + i, base + 0x10 + i, 0x02808080);
+    for (row = 0; row < 0x90; row++) {
+        func_80100A70(picture, 0x30 + row, first_depth + 0x10 + row, 0x02808080);
     }
-    for (i = 0; i < 0x10; i++) {
-        c = (u32)(0x10 - i) << 3;
-        func_80100A70(o, 0xC0 + i, base + 0xA0 + i, 0x02000000 | (c << 16) | (c << 8) | c);
+    for (row = 0; row < 0x10; row++) {
+        grey = (u32)(0x10 - row) << 3;
+        func_80100A70(picture, 0xC0 + row, first_depth + 0xA0 + row, 0x02000000 | (grey << 16) | (grey << 8) | grey);
     }
-    o->f0B++;
-    if (o->f0B >= 3) {
-        o->f0B = 0;
-        o->pos.w++;
+    picture->f0B++;
+    if (picture->f0B >= 3) {
+        picture->f0B = 0;
+        picture->pos.w++;
     }
-    if (o->pos.w >= 0x400) {
-        func_800319F4((u8 *)o);
+    if (picture->pos.w >= 0x400) {
+        func_800319F4((u8 *)picture);
     }
 }
 

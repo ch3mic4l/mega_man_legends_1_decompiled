@@ -8281,3 +8281,6 @@ Fix round of m7-stgname3 r1 (review finding 1, 2026-11-21): the families its bri
 - Kept `func_` (blocker in the naming table): the family's other 30 copies, whose f09 tables and holding tables have no named entry.
   No main, shell or SUPPORT copy exists (`tools/families.py`), so no proposal for those owners; the "main/shl/sup members" that
   m7-stgname1 r1 noted belong to the f08 family, whose main proposals are in m7-stgname3 r1's report.
+## m7-stgsingle4 r1
+
+Named 98 single-copy overlay functions (39,760 original bytes) from st00 through st12. The naming ledger records the linked tables, callers and body evidence for each symbol and preserves the proposed names for deferred forms. Cross-overlay counterparts remain with the family pass.
