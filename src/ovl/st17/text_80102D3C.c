@@ -245,7 +245,8 @@ void func_80036478(u8 *, u8, u32);
 extern u32 D_80098844;
 extern u8 D_8011B054[];
 
-/* The sub-record at 0x308 of the stage record (PS1-layout), as St17_init_model_actor_work clears it. */
+/* The sub-record at 0x308 of the stage record. The chase helper uses
+ * all 16 bytes at offsets 0x30 through 0x3F. */
 typedef struct {
     u8 pad00[0x4];
     u16 f04;
@@ -268,9 +269,10 @@ typedef struct {
     u8 pad26[0x2];
     s32 f28;
     s32 f2C;
-    u8 f30[0x4];
+    u8 chase[0x10];
 } Stg17Sub308;
-PS1_LAYOUT(Stg17Sub308, 0x34);
+PS1_LAYOUT(Stg17Sub308, 0x40);
+STATIC_ASSERT(STG_OFF(Stg17Sub308, chase) == 0x30, stg17_sub308_chase_off);
 
 /* Initializes the actor and its work block for the f08 dispatcher.
  * Loads the model and the initial values for f6E, fB0 and fB2 from the
@@ -297,7 +299,7 @@ void St17_init_model_actor_work(StgRec *actor, s32 *state_words) {
     work->f20 = 0;
     work->f28 = 0;
     work->f2C = 0;
-    func_80036478(work->f30, 0, 0);
+    func_80036478(work->chase, 0, 0);
     actor->f00 |= 2;
     func_8002F9C4((u8 *)actor, 0);
     actor->f158 = 0x02000200;
