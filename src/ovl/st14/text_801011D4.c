@@ -2488,7 +2488,7 @@ void Stg_fx_spark_line(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 brig
 #ifdef NON_MATCHING
 /* Updates four sparks relative to their owner, emits their line packets,
  * and reseeds expired sparks from the stage configuration and RNG. */
-void func_801059A8(StgRec *effect) {
+void Stg_fx_sparks_update(StgRec *effect) {
     Stg5898Ent *ents = (Stg5898Ent *)((u8 *)effect + 0x28); /* PS1-layout */
     StgRec *owner = (StgRec *)func_80036294((s8)effect->f0C);
     u8 i;
@@ -2533,7 +2533,7 @@ void func_801059A8(StgRec *effect) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_801059A8);
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", Stg_fx_sparks_update);
 #endif
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */

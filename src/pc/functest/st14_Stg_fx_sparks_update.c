@@ -6,7 +6,7 @@
 #include "ovl/stgrec.h"
 #include <stdlib.h>
 #include <string.h>
-void st14__func_801059A8(StgRec *);
+void st14__Stg_fx_sparks_update(StgRec *);
 void st1a__func_80128F2C(StgRec *);
 void st0e__Stg_fx_sparks_update(StgRec *);
 #define REC 0x1c0000u
@@ -29,9 +29,9 @@ static void w16(u8 *p,u16 v) { memcpy(p,&v,2); }
 static void w32(u8 *p,u32 v) { memcpy(p,&v,4); }
 static u16 r16(const u8 *p) { u16 v; memcpy(&v,p,2); return v; }
 static u32 r32(const u8 *p) { u32 v; memcpy(&v,p,4); return v; }
-void functest_st14_func_801059A8(void) {
+void functest_st14_Stg_fx_sparks_update(void) {
     u8 *save=malloc(PS1_RAM_SIZE), oldscr[PS1_SCRATCH_SIZE]; unsigned member,flag,case_no,i;
-    void (*const functions[])(StgRec *)={st14__func_801059A8,st1a__func_80128F2C,st0e__Stg_fx_sparks_update};
+    void (*const functions[])(StgRec *)={st14__Stg_fx_sparks_update,st1a__func_80128F2C,st0e__Stg_fx_sparks_update};
     const s16 radii[]={7,25,26,27,-32768,-1,0,32767,8,24};
     const u32 tables[]={0x115a64u,0x138d08u,0x110c00u};
     FT_CHECK(save!=NULL); if(!save) return;
