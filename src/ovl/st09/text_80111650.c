@@ -425,7 +425,7 @@ void func_80111DC0(StgRec *r) {
 
 s32 func_80031DCC(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2);
 
-/* The sub-record at 0x4E0 of the actors func_801120A8 and func_8011243C step (PS1-layout: only the fields seen): a flag halfword, a frame countdown, a halfword set
+/* The sub-record at 0x4E0 of the actors Stg_cue_children_and_wait and func_8011243C step (PS1-layout: only the fields seen): a flag halfword, a frame countdown, a halfword set
  * at the end, and the addresses of two linked objects (StgRec) and a halfword after them. */
 typedef struct {
     u16 f00;        /* 0x00 */
@@ -440,8 +440,10 @@ typedef struct {
 } StgSeqDoor;
 PS1_LAYOUT(StgSeqDoor, 0x40);
 
-/* Sequence handler on the +0x4E0 sub-record (countdown in its f04). State 0: fAC = 6, count 0x32, mask 4 cleared in sub f00, sound 0xC3. State 1: when the count runs out, state 2 (fAC + 1, count 0x14); otherwise func_80031DCC (record vs player position, range 0x100, with f56 and the player's rot.y) == 0 goes to state 4 (fAC = 9, count 0xB), and at count 8 the records at sub f34/f38 get f09 = 4 unless their f0E mask 1 is set, state halfword cleared, sound 0xC4. State 2: at count 0 with f0E mask 5 set on both records, state 3 (count 0xA, mask 4 cleared on both); the count steps down otherwise. State 3: same with mask 3, then state 4 (count 0xB, mask 2 cleared); with the count 0 but the masks not set, f0E |= 8 on both. State 4: when the count runs out, func_80031DCC with range 0x80 nonzero gives f09 = 2, otherwise f09 = 3, f0D = 2; state halfword cleared, sub f06 = 0x3C, sub f00 |= 4. */
-void func_801120A8(StgRec *r) {
+/* Entry 7 of the two-child actor's f09 table: animation 6 and sound 0xC3, then a countdown that cues both children (their
+ * f09 4, sound 0xC4) unless the player leaves its window; it waits for the children's flags (4, then 2) and ends in f09 2
+ * or 3 by the player's bearing. Also in st00. */
+void Stg_cue_children_and_wait(StgRec *r) {
     StgSeqDoor *seq;
     PL_WORK *pl;
 
@@ -541,7 +543,7 @@ count_down:
     }
 }
 
-/* Same sequence as func_801120A8 (states 0 to 3 identical). Only the end of state 4 differs: when the count runs out it sets f09 = 0xA, f0D = 8 without the proximity test, clears the state halfword, sub f06 = 0x3C, sub f3C = 0x78, sub f00 |= 4. */
+/* Same sequence as Stg_cue_children_and_wait (states 0 to 3 identical). Only the end of state 4 differs: when the count runs out it sets f09 = 0xA, f0D = 8 without the proximity test, clears the state halfword, sub f06 = 0x3C, sub f3C = 0x78, sub f00 |= 4. */
 void func_8011243C(StgRec *r) {
     StgSeqDoor *seq;
     PL_WORK *pl;

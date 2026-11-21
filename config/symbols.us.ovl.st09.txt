@@ -52,3 +52,4 @@ Stg_walk_chase_player = 0x801017F0; // type:func
 Stg_take_hit_mark_children = 0x80112918; // type:func
 Stg_take_hit_stun_threshold = 0x8010D838; // type:func
 Stg_two_child_actor_init = 0x8010FD88; // type:func
+Stg_cue_children_and_wait = 0x801120A8; // type:func

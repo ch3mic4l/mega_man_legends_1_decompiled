@@ -1858,14 +1858,10 @@ void func_801098F0(StgRec *rec) {
     }
 }
 
-/* A phase handler of the +0x4E0 actor slot (PS1-layout; byte +0xA is the phase, g = the group at +0x4E0 with the countdown halfword +4 and the pointers to two
- * child records at +0x34 / +0x38; the twin of func_80109F6C and of st09 func_801120A8). Phase 0 clears group flag 4, sets the animation 6, the countdown 0x32 and
- * plays sound 0xC3, then falls into phase 1: the countdown runs out, then phase 2 (countdown 0x14); while it runs, the player outside the window (0x100 around the
- * record's yaw, 0x800 around the player's) sends the record to phase 4 (animation 9, countdown 0xB), and at countdown 8 the children that do not have flag 1 get
- * their state 4 and both children their phase cleared (sound 0xC4). Phase 2 waits for the countdown 0 and flag 4/1 of both children (clears flag 4, countdown
- * 0xA), phase 3 the same with flag 2/1 (clears flag 2, countdown 0xB; while waiting at 0 it raises flag 8 of both children). Phase 4 counts down and then picks
- * the record state 2 (the player inside the 0x80 window) or 3 with f0D = 2, clears the phase, sets the halfword +6 to 0x3C and group flag 4. */
-void func_80109BD8(StgRec *obj) {
+/* Entry 7 of the two-child actor's f09 table: animation 6 and sound 0xC3, then a countdown that cues both children (their
+ * f09 4, sound 0xC4) unless the player leaves its window; it waits for the children's flags (4, then 2) and ends in f09 2
+ * or 3 by the player's bearing. Also in st09. */
+void Stg_cue_children_and_wait(StgRec *obj) {
     u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 t;
@@ -1952,7 +1948,7 @@ void func_80109BD8(StgRec *obj) {
     }
 }
 
-/* The twin of func_80109BD8 with the same four countdown phases (the walk-up, the wait for the two child records, the countdown): the differences are the
+/* The twin of Stg_cue_children_and_wait with the same four countdown phases (the walk-up, the wait for the two child records, the countdown): the differences are the
  * last phase, which sets the record state 0xA with f0D = 8, the halfwords +6 = 0x3C and +0x3C = 0x78 and group flag 4, without asking the distance. */
 void func_80109F6C(StgRec *obj) {
     u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
