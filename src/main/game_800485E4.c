@@ -6032,12 +6032,12 @@ s32 Moji_cmd_B3_wait_weapon_charge(MojiSlot *slot) {
     return 0;
 }
 
-s32 func_8005DA1C(s32 arg);
+s32 Hud_test_close_inhibit(s32 release);
 
-/* The twin of Moji_cmd_B3_wait_weapon_charge waiting on func_8005DA1C(1) (the cursor state of func_8005D528) instead: returns 0 (the parse position stays) until that says done, then steps the parse position by 1 and
- * returns 1. */
-s32 func_80056234(MojiSlot *slot) {
-    if (func_8005DA1C(1) != 0) {
+/* Releases the life gauge close inhibit and requests closing when it was
+ * set. Advances the script when the inhibit is clear on entry. */
+s32 Moji_cmd_B4_release_gauge(MojiSlot *slot) {
+    if (Hud_test_close_inhibit(1) != 0) {
         slot->w6C = slot->w6C + 1;
         return 1;
     }
@@ -6048,7 +6048,7 @@ s32 func_80056234(MojiSlot *slot) {
  * of the charge menu and full-charge predicates. A selection of 0xFF skips
  * the opcode, otherwise it jumps to a text entry and resets its colours. */
 s32 Moji_cmd_B5_jump_2cond(MojiSlot *slot) {
-    s32 first = func_8005DA1C(0);
+    s32 first = Hud_test_close_inhibit(0);
     s32 second = Weapon_charge_selected_special(0);
     u8 entry; /* Keep the byte width (19 differing lines, 296 to 292 B if widened). */
     s32 text_base, text_pos;
@@ -9420,29 +9420,29 @@ void func_8005D528(void) {
     }
 }
 
-/* Like Hud_row_take without its fifth argument: takes the first free row (mode 0) of rows 2..4 of the HUD block D_800BBD78 while
- * fewer than three are taken (D_80098AF0), counts it, and sets its h18 / h1A / bC, its object address (+0x20 = obj), mode 3 and
- * byte +0xD = 1. Leaves the row's word +0x10 alone. Nothing happens when three rows are taken or none is free. */
-void func_8005D574(u8 *obj, s32 h18, s32 h1A, s32 bC) {
-    u32 n;
+/* Takes the first free HUD row in slots 2–4 and binds it to the object.
+ * Sets the usual row fields but preserves the existing word at +0x10.
+ * Returns without changing the table when all three rows are taken. */
+void Hud_row_take_keep_word(u8 *object, s32 h18, s32 h1A, s32 bC) {
+    u32 row_index;
 
     if ((u32)D_80098AF0 >= 3) {
         return;
     }
-    for (n = 0; n < 3; n++) {
-        if (D_800BBD78[0].row[n + 2].mode == 0) {
+    for (row_index = 0; row_index < 3; row_index++) {
+        if (D_800BBD78[0].row[row_index + 2].mode == 0) {
             goto found;
         }
     }
     return;
 found:
-    D_800BBD78[0].row[n + 2].h18 = h18;
-    D_800BBD78[0].row[n + 2].h1A = h1A;
-    D_800BBD78[0].row[n + 2].obj = PS1_A(obj);
+    D_800BBD78[0].row[row_index + 2].h18 = h18;
+    D_800BBD78[0].row[row_index + 2].h1A = h1A;
+    D_800BBD78[0].row[row_index + 2].obj = PS1_A(object);
     D_80098AF0 += 1;
-    D_800BBD78[0].row[n + 2].mode = 3;
-    D_800BBD78[0].row[n + 2].bC = bC;
-    D_800BBD78[0].row[n + 2].bD = 1;
+    D_800BBD78[0].row[row_index + 2].mode = 3;
+    D_800BBD78[0].row[row_index + 2].bC = bC;
+    D_800BBD78[0].row[row_index + 2].bD = 1;
 }
 
 extern s32 D_800BBDC0[]; /* the words of rows 2..4 (func_8005D7C0 clears them) */
@@ -9623,10 +9623,11 @@ void func_8005D9EC(void) {
     func_8005D9C4();
 }
 
-/* The first condition of Moji_cmd_B5_jump_2cond. With `reset` nonzero and D_800BBD87 set: clears D_800BBD87, sets D_800BBD85 to 3 and D_800BBD81 to 6 (the cursor state of func_8005D528) and returns 0;
- * otherwise returns 1 when D_800BBD87 is clear, else 0. What D_800BBD87 stands for is not settled, so the function keeps its address name. */
-s32 func_8005DA1C(s32 reset) {
-    if (reset != 0 && D_800BBD87[0] != 0) {
+/* Returns 1 when the life gauge's close inhibit is clear. With release
+ * requested and the inhibit set, clears it, starts a six-step close and
+ * returns 0 for this frame. B4 and B5 use the release and test forms. */
+s32 Hud_test_close_inhibit(s32 release) {
+    if (release != 0 && D_800BBD87[0] != 0) {
         D_800BBD87[0] = 0;
         D_800BBD85[0] = 3;
         D_800BBD81[0] = 6;
