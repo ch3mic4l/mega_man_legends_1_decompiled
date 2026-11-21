@@ -7645,3 +7645,17 @@ Named `Load_screen_bands_close` at 0x80019210 from entry 5 of D_800821BC and the
 - Kept on their address names, the behaviour not pinned down enough for an honest name: main `func_8002626C` (no caller),
   `func_80023144`, `func_80060618`, `func_80027F78`; st00 `func_80106B10` and its door family;
   st06 `func_80105D20`; st1d `func_80100920`; st14 `func_8010CDB0`.
+
+## m7-fnname1fix r1
+
+Placeholder parameters and locals left in fnname1's bodies, renamed (identifiers only, PS1 bytes unchanged):
+- main `Map_view_draw_cells` `a`/`b`/`c`/`d` -> `pos`/`size`/`first_cell`/`frame` (the callers' `pos`, `size`, `delta`, `frame`;
+  `c` is the window's first cell in the map, so `first_cell`).
+- main `Mesh_draw_indexed_colours`, `Mesh_draw_sequential_colours` `w30`/`w2C` -> `colour_table`/`shade` (the colour words and the
+  shade word the comments verify; the record fields `StgModelRec.w2C`/`w30` keep their offset names); `Mesh_draw_colour_attributes`
+  `w30` -> `attr_table`.
+- main `Map_draw_tiles` `s`/`c`/`a` -> `yaw_sin`/`yaw_cos`/`term` (`term` is reused: pitch scale, half-width, skip window base);
+  `Model_split_quad` `a` -> `prim`; `Model_draw_jointed_block` `a`..`d` -> `va`..`vd` (vertex indices); `Hud_step` `a` -> `offset`.
+- Left as they are (register-named transcriptions of handwritten asm, no role yet pinned down): `Map_part_slope_height`
+  (`t0`..`t7`, `a2`, `a3`), `Nearobj_pair_collide` (`a0`, `a1`, `t1`..`t5`), `Contact_test_object` / `Contact_push_out`
+  (`v1`, `v2`), `Map_edge_move` (`s0`, `s2`, the probe results its comment names; `e`, the per-axis distances to the edges, is kept), the `Stg_watch_update` family (`s0`, `s1`, `v0`..`v3`).
