@@ -593,6 +593,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a 0x80126288` | `MainGate_init_kind_31_vertical_effect` | func | Behaviour (m7-stgsingle5 r1). Linked `D_801335C0[0]`, dispatched by `MainGate_step_kind_31_vertical_effect` through `StgFnArgs`. |
 | `st15 0x80101C90` | `St15_step_clip_01_bobbing_actor` | func | Behaviour (m7-stgsingle5 r1). Linked `D_80102EBC[0]`, dispatched by `func_80101D4C`. Clip and cue table differ from the neighbouring spinning-actor callback. |
 | `st15 0x80101E80` | `St15_step_clip_00_bobbing_actor` | func | Behaviour (m7-stgsingle5 r1). Linked `D_80102EC0[0]`, dispatched by `func_80101F3C` for the spinning actor. |
 | `st17 0x8010CC54` | `St17_step_point_motion_phases` | func | Behaviour (m7-stgsingle5 r1). Air-battle point mode 1 at linked `D_8011BE08[1]`; calls the phase handler through `D_8011BE14[actor->f09]`. |

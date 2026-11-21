@@ -1164,17 +1164,17 @@ void MainGate_step_kind_31_vertical_effect(ObjHdr *header) {
     func_8012642C(record, sub);
 }
 
-/* f00 |= 6; func_8002F9C4(rec, NULL); f40 = 0x808080; when f03 == 0: f38.y = 0x100; f09 = 0; f08 =
- * (u8)(f08 + 1). */
-void func_80126288(StgRec *rec, void *scene, void *block) {
-    rec->f00 |= 6;
-    func_8002F9C4((u8 *)rec, NULL);
-    rec->f40 = 0x808080;
-    if (rec->f03 == 0) {
-        rec->f38.y = 0x100;
+/* Initializes the kind 0x31 effect's graphics, colour and phase.
+ * Variant zero starts with a vertical offset of 0x100. */
+void MainGate_init_kind_31_vertical_effect(StgRec *actor, void *unused_scene, void *unused_subrecord) {
+    actor->f00 |= 6;
+    func_8002F9C4((u8 *)actor, NULL);
+    actor->f40 = 0x808080;
+    if (actor->f03 == 0) {
+        actor->f38.y = 0x100;
     }
-    rec->f09 = 0;
-    rec->f08 = (u8) (rec->f08 + 1);
+    actor->f09 = 0;
+    actor->f08 = actor->f08 + 1;
 }
 
 /* Calls D_801335C8[f3](fx, scene_data, sub_data). */
