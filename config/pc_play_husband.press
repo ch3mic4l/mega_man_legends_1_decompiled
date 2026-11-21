@@ -10,6 +10,7 @@
 # m7-pcplay14: re-recorded after 5785c71dd (m7-inphase6, the cd-timing freeze; --cd-timing cpu): the same recipe, config/pc_play_subgate.press
 # then doorroute.py walk from pass 43226, now with --step 5 (step 6 takes extra hits at (22989, 9018), hp 6). End: pass 47451, stage 9 area 0
 # at (22626, -577, 7563), hp 62.
+# Inherited forges: none
 pass:235 START,6
 pass:374 CROSS,4
 pass:395 CROSS,4
