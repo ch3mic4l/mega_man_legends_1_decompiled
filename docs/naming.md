@@ -53,7 +53,6 @@ The SELECT screen of the play path (main state 7, `Map_view_state`) shows the st
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `main 0x80019C20` | `Music_request_area_sequence_change` (was `func_80019C20`) | func | Linked calls at 0x80015C54 and 0x8005FD9C precede the area change. The requested stage hook selects its entry sequence. A missing or changed sequence sets the request bit that `Music_start_area_sequence` later clears. |
 | `main 0x8001B644` | `Cd_fade_pause_for_reseek` (was `func_8001B644`) | func | Linked `D_80087670[1]` in `Cd_state_dispatch`. St02 requests this fade and pause. Status 1 sends the next ranged read through Setfilter, Setloc and ReadS. |
 | `main 0x80064FF0` | `Card_write_sector_zero` (was `func_80064FF0`) | func | The linked BIOS calls pass sector 0 and the buffer beginning `D_8009AB30` to `_card_write` in both slot branches. Returns true on the subsequent hardware IOE event. |
 | `main 0x80041158` | `Actor_weapon_blocks_turn_movement` (was `func_80041158`) | func | Linked calls at 0x8003EF88, 0x8003F7B4 and 0x8003FE34 gate movement and turns on byte +6 of the active weapon row. |

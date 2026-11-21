@@ -1387,7 +1387,7 @@ extern u32 D_80082320[]; /* per stage: PS1 address of a u16 table indexed by the
  * with the current stage's entry sequence. A missing or different sequence
  * requests a music change. PS1_P_LOW preserves the original low-RAM read
  * when the current stage has no sequence table. */
-void Music_request_area_sequence_change(void) {
+void func_80019C20(void) {
     u32 stage_hook = D_800823A0[D_800C356E];
     u32 sequence_table;
     s32 change_needed;
