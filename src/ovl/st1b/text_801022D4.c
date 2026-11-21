@@ -18,7 +18,7 @@
 #include "actorhelpers.h"
 #include "ovl/st1b_decls.h"
 
-/* The handlers of D_8010E6EC (func_80104EF4 calls them): the record and its halfword at +0x328 (f328), which they store and read as pos.y. */
+/* The handlers of D_8010E6EC (Flutter_update_bobbing_actor calls them): the record and its halfword at +0x328 (f328), which they store and read as pos.y. */
 typedef void St1bGroupFn(StgRec *, u16 *);
 
 void Cd_enqueue_2(s32, s32, s32);
@@ -1463,55 +1463,52 @@ u8 func_80104E4C(StgRec *obj, s32 ahead, s32 margin) {
     return 0;
 }
 
-/* Copies pos, fix and rot of the motion block to pos2, fix2 and rot2, sets fAD = fAC and calls
- * D_8010E6EC[f08](record, the address of the group at +0x328). Then when the byte fAC differs from
- * fAD calls func_800322A8(record, fAC, 0), else func_80032488(record). Always ends with
- * func_80051B68(record, 1, -1, 0). */
-void func_80104EF4(ObjHdr *h) {
-    StgRec *obj = (StgRec *)h;
+/* Runs the actor's bobbing state and refreshes animation.
+ * Queues a hit test for the actor after the update. */
+void Flutter_update_bobbing_actor(ObjHdr *header) {
+    StgRec *actor = (StgRec *)header;
 
-    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
-    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
-    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    obj->fAD = obj->fAC;
-    PS1_FN(St1bGroupFn, D_8010E6EC[obj->f08])(obj, &obj->f328);
-    if (*(u8 *)&obj->fAC != obj->fAD) {
-        func_800322A8((u8 *)obj, *(u8 *)&obj->fAC, 0);
+    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+    ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+    actor->fAD = actor->fAC;
+    PS1_FN(St1bGroupFn, D_8010E6EC[actor->f08])(actor, &actor->f328);
+    if (*(u8 *)&actor->fAC != actor->fAD) {
+        func_800322A8((u8 *)actor, *(u8 *)&actor->fAC, 0);
     } else {
-        func_80032488(obj);
+        func_80032488(actor);
     }
-    func_80051B68((u8 *)obj, 1, -1, 0);
+    func_80051B68((u8 *)actor, 1, -1, 0);
 }
 
-/* Step 0 of the D_8010E6EC table (func_80104EF4 calls it with &record->f328): sets mask 0x42 of f00, takes the stage-bank
- * entry (func_8002F9C4), sets the scale words f158 / f15C (colour 0x4210), clears f78, fAC, f0C, the speeds f44..f48 and f09,
- * sets fAD = 0xFF, saves pos.y in group (f328, read back by step 1, func_80105078) and steps f08. */
-void func_80104FE4(StgRec *obj, u16 *group) {
-    obj->f00 |= 0x42;
-    func_8002F9C4((u8 *)obj, 0);
-    obj->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
-    obj->f78 = 0;
-    obj->fAC = 0;
-    obj->fAD = 0xFF;
-    obj->f0C = 0;
-    obj->f48 = 0;
-    obj->f46 = 0;
-    obj->f44 = 0;
-    *group = obj->pos.y;
-    obj->f09 = 0;
-    obj->f08++;
+/* Sets up the actor's model and saves its starting height for
+ * the sine motion used by the next mode. */
+void Flutter_init_bobbing_actor(StgRec *actor, u16 *base_height) {
+    actor->f00 |= 0x42;
+    func_8002F9C4((u8 *)actor, 0);
+    actor->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
+    actor->f78 = 0;
+    actor->fAC = 0;
+    actor->fAD = 0xFF;
+    actor->f0C = 0;
+    actor->f48 = 0;
+    actor->f46 = 0;
+    actor->f44 = 0;
+    *base_height = actor->pos.y;
+    actor->f09 = 0;
+    actor->f08++;
 }
 
-/* Increments f0C (a byte), sets f20 = rsin((s8)f0C << 6) * 0x140 + (the halfword group points to <<
- * 16), then calls func_80030150(the three words at +0x1C, pos). */
-void func_80105078(StgRec *obj, u16 *group) {
-    u8 count;
+/* Applies a step of sine motion around the saved height and
+ * refreshes the actor position from the fixed-point coordinates. */
+void Flutter_step_bobbing_actor(StgRec *actor, u16 *base_height) {
+    u8 phase;
 
-    count = obj->f0C + 1;
-    obj->f0C = count;
-    obj->f20 = (s32) ((u32)(rsin((s32)((u32)count << 0x18) >> 0x12) * 0x140) + ((u32)(s16)*group << 0x10));
-    func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values); /* PS1-layout: three words from 0x1C */
+    phase = actor->f0C + 1;
+    actor->f0C = phase;
+    actor->f20 = (s32) ((u32)(rsin((s32)((u32)phase << 0x18) >> 0x12) * 0x140) + ((u32)(s16)*base_height << 0x10));
+    func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values); /* PS1-layout: three words from 0x1C */
 }
 
 /* Calls func_80031824(record). */
