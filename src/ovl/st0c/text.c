@@ -2376,14 +2376,14 @@ void Stg_near_mode5_face_begin(StgRec *obj) {
 }
 
 /*
- * Sub-state 1 of a stage object's "turn to face the player" routine (see the sub-state 0 handler before it; two identical
- * copies per stage overlay). Every frame, unless bit 6 of f0D is set, it turns the heading f56 toward the player's position
+ * State 1 of near-actor mode 5: the same code as Stg_near_mode4_face_track; here sub.cnt + 1 is the turn back.
+ * Sub-state 1 of a stage object's "turn to face the player" routine (the mode 5 copy; the mode 4 copy is identical code). Every frame, unless bit 6 of f0D is set, it turns the heading f56 toward the player's position
  * by at most the turn limit sub.f6 (func_80031BEC, result added modulo 0x1000). When bit 21 of the message window flags D_80098A58
  * is set it switches fAC to the stage helper's second animation pick for the object's kind (f02) and steps sub.cnt on.
  * Independently, when the byte D_800987B0[0] is 0 it aborts: sub.cnt = 3, clears bit 2 of sub.flags and sets fAC back to the
  * first animation pick. Reads D_800B51B0 (the player record). Returns nothing.
  */
-void func_80104A50(StgRec *obj) {
+void Stg_near_mode5_face_track(StgRec *obj) {
     StgSub *sub = &obj->sub;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 

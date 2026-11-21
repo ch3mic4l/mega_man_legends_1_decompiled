@@ -777,7 +777,7 @@ u8 Stg_near_face_skip_turn_back(StgRec *arg0);
 void Stg_near_mode4_face_end(StgRec *arg0);
 void Stg_near_mode5_run(StgRec *arg0);
 void Stg_near_mode5_face_begin(StgRec *arg0);
-void func_8010B2D8(StgRec *arg0);
+void Stg_near_mode5_face_track(StgRec *arg0);
 void func_8010B3AC(StgRec *arg0);
 void Stg_near_mode6_run(StgRec *arg0);
 void func_8010B4AC(StgRec *arg0);
