@@ -147,7 +147,7 @@ static const struct {
     {"func_8001782C", functest_func_8001782C},
     {"Map_window_draw", functest_Map_window_draw},
     {"Map_draw_tiles", functest_Map_draw_tiles},
-    {"func_800179FC", functest_func_800179FC},
+    {"Fade_build_darkened_palettes", functest_Fade_build_darkened_palettes},
     {"Stage_copy_halfwords", functest_Stage_copy_halfwords},
     {"func_800176A4", functest_func_800176A4},
     {"func_800177CC", functest_func_800177CC},

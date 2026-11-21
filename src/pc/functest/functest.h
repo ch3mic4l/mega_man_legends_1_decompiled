@@ -57,7 +57,7 @@ void functest_func_80017734(void);
 void functest_func_8001782C(void);
 void functest_Map_window_draw(void);
 void functest_Map_draw_tiles(void);
-void functest_func_800179FC(void);
+void functest_Fade_build_darkened_palettes(void);
 void functest_Stage_copy_halfwords(void);
 void functest_func_800176A4(void);
 void functest_func_800177CC(void);

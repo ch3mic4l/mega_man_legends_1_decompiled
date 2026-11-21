@@ -229,7 +229,7 @@ void func_8001E390(u32 selected_flag) {
 
 extern u16 Scene_fade_level_steps[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern u16 D_800C1B70[]; /* the fade level; extent unknown, an incomplete array keeps absolute addressing */
-void func_800179FC(void);
+void Fade_build_darkened_palettes(void);
 
 /* Adds the signed table step selected by step_index to the fade level.
  * Clamps the new level to 0..255 and redraws the darkened palette. */
@@ -242,7 +242,7 @@ void func_8001E3F0(s32 step_index) {
     } else if ((s16)level >= 0x100) {
         D_800C1B70[0] = 0xFF;
     }
-    func_800179FC();
+    Fade_build_darkened_palettes();
 }
 
 /* Updates two scene flags for the slot. The primary flag at slot + 0x7E0

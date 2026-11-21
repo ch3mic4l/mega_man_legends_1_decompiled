@@ -285,47 +285,48 @@ PS1_LAYOUT(PalRun, 4);
 extern PalRun D_80097A38[]; /* two runs */
 
 /* MATCHING (m7-swfix23; was FUNCTIONAL). The run table read per field (as bytes at D_80097A38 / D_80097A3A cc1 kept both addresses in
- * registers: 53 differing lines) and the destination pointer declared inside the inner loop (a farm permuter find): declared with `base`,
- * cc1 computes the `lvl < 0x41` test once before the loops, the original on every colour (14 lines). Native test src/pc/functest/func_800179FC.c (kept). */
+ * registers: 53 differing lines) and the destination pointer declared inside the inner loop (a farm permuter find): declared with `palette`,
+ * cc1 computes the `fade_level < 0x41` test once before the loops, the original on every colour (14 lines). Native test src/pc/functest/Fade_build_darkened_palettes.c (kept). */
 /* Writes the darkened copy of two 128-colour runs of the palette image D_8008F168 (at 0x2000 colours further): at fade levels 0x21..0x40
- * every 5-bit channel loses 8, at 0..0x20 it loses 0x12 (never below 0), above 0x40 the colours are copied unchanged. */
-void func_800179FC(void) {
-    s32 lvl = (s16)D_800C1B70[0];
-    u32 j;
-    u32 i;
-    u16 *base = D_8008F168;
+ * every 5-bit channel loses 8, and at 0..0x20 it loses 0x12 (never below 0). Other levels copy the colours unchanged.
+ * Bit 15 is preserved. */
+void Fade_build_darkened_palettes(void) {
+    s32 fade_level = (s16)D_800C1B70[0];
+    u32 run_index;
+    u32 colour_index;
+    u16 *palette = D_8008F168;
 
-    for (j = 0; j < 2; j++) {
-        for (i = 0; i < 0x80; i++) {
-            u32 p = base[(D_80097A38[j].y << 8) + (i + D_80097A38[j].x)];
-            s32 r = p & 0x1F;
-            s32 g = (p >> 5) & 0x1F;
-            s32 b = (p >> 10) & 0x1F;
-            s32 m = p & 0x8000;
-            u16 *dst = base + 0x2000;
+    for (run_index = 0; run_index < 2; run_index++) {
+        for (colour_index = 0; colour_index < 0x80; colour_index++) {
+            u32 colour = palette[(D_80097A38[run_index].y << 8) + (colour_index + D_80097A38[run_index].x)];
+            s32 red = colour & 0x1F;
+            s32 green = (colour >> 5) & 0x1F;
+            s32 blue = (colour >> 10) & 0x1F;
+            s32 high_bit = colour & 0x8000;
+            u16 *darkened = palette + 0x2000;
 
-            if ((u32)lvl < 0x41) {
-                if ((u32)lvl >= 0x21) {
-                    r -= 8;
-                    g -= 8;
-                    b -= 8;
+            if ((u32)fade_level < 0x41) {
+                if ((u32)fade_level >= 0x21) {
+                    red -= 8;
+                    green -= 8;
+                    blue -= 8;
                 } else {
-                    r -= 0x12;
-                    g -= 0x12;
-                    b -= 0x12;
+                    red -= 0x12;
+                    green -= 0x12;
+                    blue -= 0x12;
                 }
-                if (r < 0) {
-                    r = 0;
+                if (red < 0) {
+                    red = 0;
                 }
-                if (g < 0) {
-                    g = 0;
+                if (green < 0) {
+                    green = 0;
                 }
-                if (b < 0) {
-                    b = 0;
+                if (blue < 0) {
+                    blue = 0;
                 }
-                p = m | ((u32)b << 10) | ((u32)g << 5) | r;
+                colour = high_bit | ((u32)blue << 10) | ((u32)green << 5) | red;
             }
-            dst[(D_80097A38[j].y << 8) + (i + D_80097A38[j].x)] = p;
+            darkened[(D_80097A38[run_index].y << 8) + (colour_index + D_80097A38[run_index].x)] = colour;
         }
     }
 }

@@ -122,7 +122,7 @@ void Stage_reset_low_work(void);
 void Hit_queues_reset(void);
 void Nearobj_state_clear(void);
 void func_800629E0(void);
-void func_800179FC(void);
+void Fade_build_darkened_palettes(void);
 
 /* Stage main step of the second kind (Stage_main_step without the frame counters): unless D_800C356C is -1 queues the stage's second sound id
  * when it changed, runs the sound/pool upkeep, calls the stage's step, clears the player's flags and bytes +0x170/+0x171 by mode byte +0x44E,
@@ -171,7 +171,7 @@ s32 func_8001F3C8(void) {
     Hit_queues_reset();
     Nearobj_state_clear();
     func_800629E0();
-    func_800179FC();
+    Fade_build_darkened_palettes();
     work->b7E = 0;
     func_8001DCD0(0x1FF);
     return 0;
