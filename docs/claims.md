@@ -1006,6 +1006,11 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle1 r1: st1d `text_8010A570.c`, the linked-part update and the distance-gated fade states | in progress |
 | farmhits (lane1) | m7-stgsingle1 r1: st06 `text.c`, City Hall story scene handlers | in progress |
 | farmhits (lane1) | m7-stgsingle1 r1: st06 `text_8010E4C4.c`, City Hall funding dialogue | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st0b `text_80116A88.c`, Lake encounter handlers in `D_8011C178` | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st05 `text_80111F80.c`, the mode 1 attack dispatcher and `D_80131398` single-copy handlers | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st08 `text.c` / `text_80102498.c`, the painter scene and paired mover update | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st0a `text_8010F1F0.c`, single-copy scripted actor handlers and cue helper | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st19 `text.c` and `text_80107898.c`, dispatch rows `D_801179D8[1]`, `D_80117B38[1]` and `D_80117EBC[1]` | in progress |
 
 ## Coordination point: `game_80037534.c`
 
