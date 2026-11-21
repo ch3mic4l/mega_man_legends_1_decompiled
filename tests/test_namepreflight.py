@@ -1,0 +1,232 @@
+"""tools/namepreflight.py: renames against docs/claims.md rows, on throwaway repositories (no game data)."""
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+import namepreflight  # noqa: E402
+
+HEAD = "# Claims\n\n| lane | scope | state |\n|---|---|---|\n"
+FILE = "src/ovl/st05/text_80110D38.c"
+
+
+def run(repo, *args):
+    return subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True).stdout.strip()
+
+
+def write(repo, path, text):
+    p = repo / path
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(text)
+
+
+def claims(repo, *rows):
+    write(repo, "docs/claims.md", HEAD + "".join(f"| {a} | {b} | {c} |\n" for a, b, c in rows))
+
+
+def make_repo(tmp_path, *rows):
+    repo = tmp_path / "r"
+    repo.mkdir()
+    run(repo, "init", "-q", "-b", "master")
+    run(repo, "config", "user.email", "t@example.invalid")
+    run(repo, "config", "user.name", "t")
+    write(repo, "config/symbols.us.main.txt", "Boot_start = 0x800133D8; // type:func\n")
+    write(repo, FILE, "void f(void) {\n    func_80031734();\n}\n")
+    write(repo, "src/main/game_80031618.c", "INCLUDE_ASM(\"x\", func_80031734);\nint g = 1;\n")
+    write(repo, "src/pc/functest/func_80031734.c",
+          "/* test of func_80031734 */\n" + "".join(f"static int case{i} = {i};\n" for i in range(12))
+          + "void t(void) { func_80031734(); }\n")
+    claims(repo, *rows)
+    run(repo, "add", "-A")
+    run(repo, "commit", "-q", "-m", "base")
+    run(repo, "checkout", "-q", "-b", "swfix")
+    return repo, run(repo, "rev-parse", "HEAD")
+
+
+def rename(repo, old="func_80031734", new="Pool_take_object", move_test=False, msg="[sym] rename"):
+    sym = repo / "config/symbols.us.main.txt"
+    if old.startswith("func_"):
+        sym.write_text(sym.read_text() + f"{new} = 0x80031734; // type:func\n")
+    else:
+        sym.write_text(sym.read_text().replace(f"{old} = 0x80031734;", f"{new} = 0x80031734;"))
+    for path in (FILE, "src/main/game_80031618.c", "src/pc/functest/func_80031734.c"):
+        p = repo / path
+        if p.exists():
+            p.write_text(p.read_text().replace(old, new))
+    if move_test:
+        run(repo, "mv", "src/pc/functest/func_80031734.c", f"src/pc/functest/{new}.c")
+    run(repo, "commit", "-q", "-am", msg)
+    return run(repo, "rev-parse", "HEAD")
+
+
+def check(repo, base, capsys, *extra):
+    code = namepreflight.main([f"{base}..HEAD", "--repo", str(repo), "--lane", "swfix", *extra])
+    out = capsys.readouterr().out
+    return code, out, [ln for ln in out.splitlines() if ln.startswith("| `")]
+
+
+def rows_for(table, path):
+    return [ln for ln in table if ln.startswith(f"| `{path}`")]
+
+
+def test_rename_into_a_file_claimed_in_progress(tmp_path, capsys):
+    repo, base = make_repo(tmp_path, ("farmhits (lane1)", "m7-stgsingle1 r1: st05/text_80110D38.c 80111898 actor", "in progress"))
+    rename(repo)
+    code, out, table = check(repo, base, capsys)
+    assert code == 1
+    (row,) = rows_for(table, FILE)
+    assert "func_80031734 -> Pool_take_object" in row
+    assert "docs/claims.md:5 at" in row and "(in progress)" in row
+    assert "farmhits (lane1) / m7-stgsingle1 r1" in row and row.endswith("| UNRELEASED |")
+    assert out.splitlines()[-1].startswith("namepreflight: UNRELEASED 1 claim row(s)")
+
+
+def test_a_claim_in_review_counts_too(tmp_path, capsys):
+    repo, base = make_repo(tmp_path, ("lane4", "m7-bytepair3 r1: st05 `text_80110D38.c` pairs", "in review: 2 FAKEMATCH"))
+    rename(repo)
+    code, _out, table = check(repo, base, capsys)
+    assert code == 1
+    (row,) = rows_for(table, FILE)
+    assert "(in review)" in row and row.endswith("| UNRELEASED |")
+
+
+def test_a_released_claim_cites_the_merge_that_closed_it(tmp_path, capsys):
+    scope = "m7-stgsingle1 r1: st05/text_80110D38.c 80111898 actor"
+    repo, base = make_repo(tmp_path, ("farmhits", scope, "in progress"))
+    c = rename(repo)
+    # master closes the row afterwards: a lane commit merged into master
+    run(repo, "checkout", "-q", "-b", "farmhits", base)
+    claims(repo, ("farmhits", scope, "done: 3 named"))
+    run(repo, "commit", "-q", "-am", "[docs] stgsingle1 done")
+    run(repo, "checkout", "-q", "master")
+    run(repo, "merge", "-q", "--no-ff", "-m", "Merge farmhits at x: farmhits stgsingle1", "farmhits")
+    merge = run(repo, "rev-parse", "HEAD")
+    run(repo, "checkout", "-q", "swfix")
+    code, out, table = check(repo, base, capsys)
+    assert code == 0, out
+    (row,) = rows_for(table, FILE)
+    assert row.endswith(f"| released at {merge[:10]} (done, after the rename) |")
+    assert f"({c[:10]})" in row
+    assert out.splitlines()[-1].startswith("namepreflight: OK")
+
+
+def test_an_open_row_whose_task_merged_is_released(tmp_path, capsys):
+    scope = "m7-stgsingle1 r1: st05/text_80110D38.c 80111898 actor"
+    repo, base = make_repo(tmp_path, ("farmhits", scope, "in progress"))
+    run(repo, "checkout", "-q", "-b", "farmhits", base)
+    write(repo, "docs/x.md", "work\n")
+    run(repo, "add", "-A")
+    run(repo, "commit", "-q", "-m", "[docs] work")
+    run(repo, "checkout", "-q", "master")
+    run(repo, "merge", "-q", "--no-ff", "-m", "Merge farmhits at y: farmhits stgsingle1 + fix", "farmhits")
+    merge = run(repo, "rev-parse", "HEAD")
+    run(repo, "checkout", "-q", "swfix")
+    run(repo, "merge", "-q", "--no-edit", "master")
+    rename(repo)
+    code, out, table = check(repo, base, capsys)
+    assert code == 0, out
+    (row,) = rows_for(table, FILE)
+    assert row.endswith(f"| released at {merge[:10]} (task merged) |")  # the merge precedes the rename
+
+
+def test_a_closed_row_is_counted_not_listed(tmp_path, capsys):
+    repo, base = make_repo(tmp_path, ("decomp", "m7-old1 r1: `src/ovl/st05/text_80110D38.c`", "done: merged"))
+    rename(repo)
+    code, out, table = check(repo, base, capsys)
+    assert code == 0
+    assert rows_for(table, FILE) == [f"| `{FILE}` | func_80031734 -> Pool_take_object ({run(repo, 'rev-parse', 'HEAD')[:10]})"
+                                     " | none open |  | no open claim |"]
+    assert "1 more row(s) closed before their rename" in out
+    _code, _out, table = check(repo, base, capsys, "--all")
+    (row,) = rows_for(table, FILE)
+    assert "(done)" in row and "released at" in row  # the master commit that added the closed line
+
+
+def test_an_unclaimed_file_and_an_exclusion(tmp_path, capsys):
+    repo, base = make_repo(tmp_path, ("lane3", "m7-x1 r1: st05 text files, not text_80110D38.c", "in progress"))
+    rename(repo)
+    code, out, table = check(repo, base, capsys)
+    assert code == 0, out
+    (row,) = rows_for(table, FILE)
+    assert row.endswith("| none |  | unclaimed |")
+
+
+def test_a_renamed_path_pairs_to_its_base_blob(tmp_path, capsys):
+    repo, base = make_repo(tmp_path, ("decomp", "m7-mainr1 r1: `src/pc/functest/func_80031734.c` test", "in progress"))
+    rename(repo, move_test=True)
+    code, _out, table = check(repo, base, capsys)
+    assert code == 1
+    (row,) = rows_for(table, "src/pc/functest/Pool_take_object.c")
+    assert "(from `src/pc/functest/func_80031734.c`)" in row and row.endswith("| UNRELEASED |")
+
+
+def test_a_range_with_no_renames(tmp_path, capsys):
+    repo, base = make_repo(tmp_path, ("farmhits", "m7-a1 r1: st05/text_80110D38.c", "in progress"))
+    (repo / "src/main/game_80031618.c").write_text("INCLUDE_ASM(\"x\", func_80031734);\nint g = 2;\n")
+    run(repo, "commit", "-q", "-am", "[main] no rename")
+    code, out, table = check(repo, base, capsys)
+    assert code == 0 and table == []
+    assert "No renames in the range." in out
+    assert out.splitlines()[-1] == "namepreflight: OK (0 rename(s) in 0 file(s); 0 reverted over an open claim)"
+
+
+def test_a_reverted_rename_is_listed_not_counted(tmp_path, capsys):
+    repo, base = make_repo(tmp_path, ("farmhits", "m7-a1 r1: st05/text_80110D38.c", "in progress"))
+    c = rename(repo)
+    run(repo, "revert", "--no-edit", c)
+    r = run(repo, "rev-parse", "HEAD")
+    code, out, table = check(repo, base, capsys)
+    assert code == 0, out
+    rows = rows_for(table, FILE)
+    assert any(row.endswith(f"| UNRELEASED, reverted in {r[:10]} |") for row in rows)
+    assert any(row.endswith(f"| UNRELEASED, reverts {c[:10]} |") for row in rows)
+    assert "2 reverted over an open claim" in out.splitlines()[-1]
+
+
+def test_another_lanes_open_claim_on_master(tmp_path, capsys):
+    repo, base = make_repo(tmp_path)
+    rename(repo)
+    run(repo, "checkout", "-q", "master")
+    claims(repo, ("lane6", "m7-st05b r1: st05 `text_80110D38.c` and `text.c`", "in progress"))
+    run(repo, "commit", "-q", "-am", "[docs] claims: lane6")
+    run(repo, "checkout", "-q", "swfix")
+    code, _out, table = check(repo, base, capsys)
+    assert code == 1
+    (row,) = rows_for(table, FILE)
+    assert "docs/claims.md:5 on master (open)" in row and "lane6 / m7-st05b r1" in row
+
+
+def test_own_lane_rows_and_inherited_merges(tmp_path, capsys):
+    repo, base = make_repo(tmp_path, ("swfix", "m7-fnname3 r1: st05/text_80110D38.c", "in progress"))
+    run(repo, "checkout", "-q", "master")
+    p = repo / "src/main/game_80031618.c"
+    p.write_text(p.read_text() + "extern void func_80031734(void);\n")
+    run(repo, "commit", "-q", "-am", "[sym] other lane")
+    run(repo, "checkout", "-q", "-b", "other")
+    rename(repo, msg="[sym] other lane rename")
+    run(repo, "checkout", "-q", "swfix")
+    run(repo, "merge", "-q", "--no-ff", "--no-edit", "other")
+    code, out, table = check(repo, base, capsys)
+    assert code == 0, out
+    assert table == []  # the merge's renames are not the lane's own
+    assert "Inherited (renames brought in by merges" in out and "inherited" in out.splitlines()[-3]
+    rename(repo, old="Pool_take_object", new="Pool_take_classE0_object", msg="[sym] own rename")
+    code, out, _table = check(repo, base, capsys)
+    assert code == 0 and "1 more row(s) closed before their rename or the lane's own" in out
+
+
+def test_skipped_files_list_their_open_claims(tmp_path, capsys):
+    repo, base = make_repo(tmp_path, ("farmhits", "m7-a1 r1: st05/text_80110D38.c", "in progress"))
+    report = tmp_path / "report.md"
+    report.write_text("Deferred: st05 `text_80110D38.c` (farmhits), and `src/main/game_80031618.c`.\n")
+    code, out, _table = check(repo, base, capsys, "--skipped", str(report))
+    assert code == 0
+    assert f"- `{FILE}`: farmhits / m7-a1 r1 (docs/claims.md:5)" in out
+    assert "- `src/main/game_80031618.c`: no open claim on master" in out
+
+
+def test_bad_range_is_a_usage_error(tmp_path, capsys):
+    repo, _base = make_repo(tmp_path)
+    assert namepreflight.main(["HEAD", "--repo", str(repo)]) == 2
+    assert namepreflight.main(["nosuch..HEAD", "--repo", str(repo)]) == 2
+    assert capsys.readouterr().out.splitlines()[-1].startswith("namepreflight: error:")
