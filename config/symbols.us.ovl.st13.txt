@@ -121,3 +121,4 @@ Stg_watch_init = 0x80104F90; // type:func
 Stg_sprite_fx_fade_grow = 0x801048E4; // type:func
 Stg_sprite_fx_brighten = 0x80104948; // type:func
 Stg_sprite_fx_fade_shrink = 0x80104A2C; // type:func
+Stg_sprite_fx_fade_spread = 0x80104A80; // type:func

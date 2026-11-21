@@ -475,8 +475,9 @@ void Stg_sprite_fx_fade_shrink(StgRec *h) {
     ((StgFx *)h)->f18 -= ((StgFx *)h)->f26;
 }
 
-/* Effect update. When f09 is 0 the record is released with func_80031988; otherwise the word at +0x18 += 0xFFF5F5F6, the halfword at +0x24 += f0C and f09 counts down. */
-void func_801141BC(StgRec *r) {
+/* Effect update. When f09 is 0 the record is released with func_80031988; otherwise the word at +0x18 += 0xFFF5F5F6, the halfword at +0x24 += f0C and f09 counts down.
+ * Slot 4 of the sprite effect's state table (by f08) D_80116580. */
+void Stg_sprite_fx_fade_spread(StgRec *r) {
     if (r->f09 == 0) {
         func_80031988((u8 *)r);
         return;

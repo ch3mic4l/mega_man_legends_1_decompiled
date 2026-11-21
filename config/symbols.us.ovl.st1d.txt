@@ -53,3 +53,4 @@ Stg_sprite_fx_init = 0x80112294; // type:func
 Stg_sprite_fx_fade_grow = 0x80112524; // type:func
 Stg_sprite_fx_brighten = 0x80112588; // type:func
 Stg_sprite_fx_fade_shrink = 0x8011266C; // type:func
+Stg_sprite_fx_fade_spread = 0x801126C0; // type:func

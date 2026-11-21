@@ -442,8 +442,9 @@ void Stg_sprite_fx_fade_shrink(StgRec *h) {
 }
 
 /* When f09 is 0 calls func_80031988(record) and returns; otherwise subtracts 0x0A0A0A from the word at +0x18, adds f0C to the halfword
- * at +0x24 and subtracts 1 from f09. */
-void func_8010FA54(StgRec *r) {
+ * at +0x24 and subtracts 1 from f09.
+ * Slot 4 of the sprite effect's state table (by f08) D_80118348. */
+void Stg_sprite_fx_fade_spread(StgRec *r) {
     if (r->f09 == 0) {
         func_80031988((u8 *)r);
         return;

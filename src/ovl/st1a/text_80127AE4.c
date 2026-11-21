@@ -606,8 +606,9 @@ void Stg_sprite_fx_fade_shrink(StgRec *h) {
 }
 
 /* When f09 == 0: func_80031988(rec) and return. Otherwise: the word at +0x18 += 0xFFF5F5F6, the
- * halfword at +0x24 += f0C (a signed byte), f09--. */
-void func_8012890C(StgRec *record) {
+ * halfword at +0x24 += f0C (a signed byte), f09--.
+ * Slot 4 of the sprite effect's state table (by f08) D_80138CC8. */
+void Stg_sprite_fx_fade_spread(StgRec *record) {
     if (record->f09 == 0) {
         func_80031988((u8 *)record);
         return;

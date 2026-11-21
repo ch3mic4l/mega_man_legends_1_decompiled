@@ -797,10 +797,11 @@ void Stg_sprite_fx_fade_shrink(StgRec *rec) { /* a D_8011CE60 handler, called th
     ((StgFx *)rec)->f18 -= ((StgFx *)rec)->f26;
 }
 
-/* The same function as st09's func_80117040 (identical asm: tools/families.py). */
+/* The same function as st09's Stg_sprite_fx_fade_spread (identical asm: tools/families.py). */
 /* Adjusts the effect's colour and f24 and ticks f09. Releases the
- * effect through func_80031988 when f09 has reached zero. */
-void func_80118F48(StgRec *rec) {
+ * effect through func_80031988 when f09 has reached zero.
+ * Slot 4 of the sprite effect's state table (by f08) D_8011CE60. */
+void Stg_sprite_fx_fade_spread(StgRec *rec) {
     if (rec->f09 == 0) {
         func_80031988((u8 *)rec);
         return;
