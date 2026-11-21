@@ -10,7 +10,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st0b__func_80110B5C(StgRec *);
+void st0b__Stg_throwable_idle(StgRec *);
 /* Six four-byte rows each: [C81C,C834) and [C834,C84C). */
 extern u16 D_8011B728[],D_8011B740[];
 extern s16 D_800B5206[];
@@ -81,10 +81,10 @@ static void exercise(u32 contact,u8 state,u8 flags,u16 life,unsigned allocated,u
         if(model[R+0xC]>=0x96){model[R+8]=3;model[R+0xD]=0;}else model[R+0xC]++;
         half(0x90,gethalf(0x14));half(0x92,(u16)(gethalf(0x16)-0x10));half(0x94,gethalf(0x18));model[R+0x76]=0;
     }
-    st0b__func_80110B5C((StgRec *)(ps1ram+BASE+R));
+    st0b__Stg_throwable_idle((StgRec *)(ps1ram+BASE+R));
     FT_CHECK(seen==count && memcmp(ps1ram+BASE,model,SIZE)==0);
 }
-void functest_st0b_func_80110B5C(void){
+void functest_st0b_Stg_throwable_idle(void){
     static const u32 contacts[]={0,1,0x02000000,0x04000000,0x08000000,0x10000000,0x20000000,0x3E000000,(1u<<31),0xDEADBEEF};
     static const u8 states[]={0,1,0x80,0xFF},flags[]={0,1,0x80,0x81},timers[]={0,0x7F,0x95,0x96,0xFF};
     static const u16 lives[]={0,1,0x8000};static const s32 replies[]={0,1,-1,0x10000,0x18000};

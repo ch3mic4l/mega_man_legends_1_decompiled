@@ -48,7 +48,7 @@ Both lanes use `include/ovl/stgrec.h`. The common layout splits at +0x2C, +0x38 
 | `st09:func_801161E0` | 268 | [hard-m7-retry28b.md:39](hard-m7-retry28b.md#L39) | FAKEMATCH | Kind 0x13 ground flags (D7); typed member address retained | linked MATCH. Direct form: 11 differing lines (score 453), 260/268 B |
 | `st0a:Stg_throwable_idle` | 628 | [hard-m7-cgenpat1.md:100](hard-m7-cgenpat1.md#L100) | FAKEMATCH | Kind 6, 628 B sprite family (frame-pad) | linked MATCH |
 | `st0a:func_80111FBC` | 660 | [hard-m7-fakematch4.md:23](hard-m7-fakematch4.md#L23) | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad) | linked MATCH |
-| `st0b:func_80110B5C` | 628 | [hard-m7-fakematch4.md:19](hard-m7-fakematch4.md#L19) | FAKEMATCH | Kind 6, 628 B sprite family (frame-pad, D7) | linked MATCH |
+| `st0b:Stg_throwable_idle` | 628 | [hard-m7-fakematch4.md:19](hard-m7-fakematch4.md#L19) | FAKEMATCH | Kind 6, 628 B sprite family (frame-pad, D7) | linked MATCH |
 | `st0b:func_80110EDC` | 660 | [hard-m7-fakematch4.md:24](hard-m7-fakematch4.md#L24) | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad) | linked MATCH |
 | `st0d:func_80109944` | 244 | [hard-m7-matchsweep2.md:40](hard-m7-matchsweep2.md#L40) | MATCHING | Kind 0x55 selector; renamed `St0d_animation_preview_init` | linked MATCH |
 | `st0e:func_80106380` | 220 | [hard-m7-union1.md:42](hard-m7-union1.md#L42) | FAKEMATCH | Kind 0x13 hit countdown and bearing (D7) | linked MATCH |
