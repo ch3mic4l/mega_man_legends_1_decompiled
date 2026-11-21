@@ -2759,7 +2759,7 @@ s32 Map_wall_probe_step_z(s16 *arg0);
 s32 Map_wall_probe_step_y(s16 *arg0);
 s32 func_80050A24(s16 *arg0);
 s32 func_80050A90(s16 *arg0);
-s32 func_80050B68(s16 *arg0);
+s32 Map_wall_has_y_move(s16 *move);
 void func_80050B74(s16 *arg0);
 void func_80050BB4(s16 *arg0);
 s32 func_80050BF4(s16 *arg0);
@@ -2768,7 +2768,7 @@ s32 func_80050BF4(s16 *arg0);
 
 /* The contact move of the position pos (halfwords x y z) against the edges S+0xF0..0xFC from the working position S+0xC0..: edge_delta[0] = (S+0xD0 >= 0 ? S+0xF0 : S+0xF8) - S+0xC0, edge_delta[2] =
  * (S+0xD4 >= 0 ? S+0xF4 : S+0xFC) - S+0xC4, edge_delta[1] = (S+0xD2 >= 0 or flags bit 1 ? S+0xF2 : S+0xFA) - S+0xC2 (16 bits). Three probes on edge_delta: probe_x = flags bit 0x10 ? func_80050A24 :
- * Map_wall_probe_step_x (x), probe_z = bit 0x20 ? func_80050A90 : Map_wall_probe_step_z (z), probe_y = bit 0x40 ? func_80050B68 : Map_wall_probe_step_y & flags (y). None set: Map_edge_move_nearer(pos, pos2, flags).
+ * Map_wall_probe_step_x (x), probe_z = bit 0x20 ? func_80050A90 : Map_wall_probe_step_z (z), probe_y = bit 0x40 ? Map_wall_has_y_move : Map_wall_probe_step_y & flags (y). None set: Map_edge_move_nearer(pos, pos2, flags).
  * probe_x clear: with probe_z and no probe_y, or with probe_z, probe_y and |edge_delta[2]| < |edge_delta[1]|, the z move (pos[2] += edge_delta[2], S+0x110 = -edge_delta[2], func_80050BB4); else the y move (pos[1] += edge_delta[1], S+0x102 = -edge_delta[1],
  * result func_80050BF4(edge_delta)). probe_x set, probe_z clear: with probe_y and |edge_delta[0]| >= |edge_delta[1]| the y move, else the x move (pos[0] += edge_delta[0], S+0x10C = -edge_delta[0], func_80050B74). Both set: with probe_y and
  * |edge_delta[1]| below both |edge_delta[0]| and |edge_delta[2]| the y move (S+0x102 only when flags bit 1 is clear); else |edge_delta[0]| < |edge_delta[2]| the x move (also S+0x100 = -edge_delta[0]) or the z move (also S+0x104 =
@@ -2802,7 +2802,7 @@ s32 Map_edge_move(s16 *pos, s16 *pos2, s32 flags) {
         probe_z = Map_wall_probe_step_z(edge_delta);
     }
     if (flags & 0x40) {
-        probe_y = func_80050B68(edge_delta);
+        probe_y = Map_wall_has_y_move(edge_delta);
     } else {
         probe_y = Map_wall_probe_step_y(edge_delta) & flags;
     }
@@ -3380,8 +3380,9 @@ s32 func_80050AFC(s16 *move) {
     return result;
 }
 
-/* Y-move test: nonzero when move[1] is not zero. */
-s32 func_80050B68(s16 *move) {
+/* With mask 0x40, Map_edge_move uses the vertical delta alone to decide
+ * whether a Y move is available. */
+s32 Map_wall_has_y_move(s16 *move) {
     return move[1] != 0;
 }
 
