@@ -2,6 +2,7 @@
 #include "common.h"
 #include "movecheck.h"
 #include "ovl/stgrec.h"
+#include "ovl/titlectl.h"
 #include "stgreq_ids.h"
 #include "objhdr.h"
 #include "psyq/libc.h"
@@ -720,7 +721,7 @@ void func_80101724(StgRec *linked_objarg0) {
         linked_obj->f09 = 5;
         linked_obj->state = 0;
         /* PS1_P_LOW: in scene 0x48 (chapter 11, area 1) no actor fills slot 5 (f38 is 0), so the PS1 clears bit 1 of the byte at address 0 (low RAM) */
-        linked_flags = PS1_P_LOW(u8, *(u32 *)&linked_objarg0->f38);
+        linked_flags = PS1_P_LOW(u8, ((TitleCtl *)linked_objarg0)->f38);
         *linked_flags &= 0xFD;
     }
     if (linked_objarg0->f10 == 0xC8) {
@@ -1170,7 +1171,7 @@ void func_80101FBC(StgRec *obj) {
         t->f0D = 0;
     }
     if (obj->f10 == 0x6E) {
-        t = PS1_P(StgRec, *(u32 *)&obj->f38); /* PS1-layout: the word at 0x38 is an object address here */
+        t = PS1_P(StgRec, ((TitleCtl *)obj)->f38);
         t->f09 = 1;
         t->state = 0;
     }
@@ -1190,7 +1191,7 @@ void func_8010208C(StgRec *linked_objarg0) {
         func_8003187C(PS1_P(u8, linked_objarg0->f28));
         func_8003187C(PS1_P(u8, linked_objarg0->f2C));
         func_80031824(PS1_P(u8, linked_objarg0->f34));
-        func_80031824(PS1_P(u8, *(u32 *)&linked_objarg0->f38));
+        func_80031824(PS1_P(u8, ((TitleCtl *)linked_objarg0)->f38));
         linked_obj = PS1_P(StgRec, linked_objarg0->f30);
         linked_obj->f56 = 0x65E;
         linked_obj->f09 = 7;
