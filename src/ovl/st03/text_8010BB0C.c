@@ -209,7 +209,7 @@ void func_8001DCD0(u32 arg0);
 s32 func_8004B414(u8 *rec);
 extern SVECTOR D_801170A4;
 extern s16 D_801170A8;
-void func_8010AB8C(StgRec *rec);
+void Stg_forest_script_walk_on_cue(StgRec *rec);
 extern s32 D_801170AC;
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
