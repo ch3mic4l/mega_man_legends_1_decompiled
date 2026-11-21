@@ -2508,7 +2508,7 @@ _Static_assert(FT_SAME_TYPE(st0b__func_801048FC, func_801048FC), "st0b component
 FTG_D(FTG_ST19_7DD4, st19__func_80107DD4, (StgRec * a), (a), a, 0, 0)
 void func_80107DD4(StgRec *);
 _Static_assert(FT_SAME_TYPE(st19__func_80107DD4, func_80107DD4), "st19 step double type");
-/* st19's callees of func_801141F4 and func_801158C4 (the two scene-script steps, own overlay: FUNCTEST_OVL_DOUBLES) */
+/* st19's callees of St19_step_group_09_actor_cues and St19_step_group_0B_actor_cues (the two scene-script steps, own overlay: FUNCTEST_OVL_DOUBLES) */
 FTG_D(FTG_ST19_4668, st19__func_80114668, (void * a, St19ScriptCur * b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST19_4690, st19__func_80114690, (void * a, St19ScriptCur * b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST19_41B8, st19__func_801141B8, (StgRec * a), (a), a, 0, 0)

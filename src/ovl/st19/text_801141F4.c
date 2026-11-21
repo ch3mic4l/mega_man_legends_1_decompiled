@@ -445,11 +445,10 @@ extern u8 D_800C4C50;
 void func_80114668(void *arg0, St19ScriptCur *arg1, s32 arg2);
 void func_80114690(void *arg0, St19ScriptCur *arg1, s32 arg2);
 
-/* Saves the actor's transform and initializes its script cursor on entry.
- * Selects script indices from the scene keys and advances the cursor
- * with func_801146B8. */
+/* Saves the actor transform and initializes its cursors on entry.
+ * Selects scripts from the group 9 scene cue and frame, then advances the cursors. */
 /* FAKEMATCH(addr-across-call, edited body): `scene`, the address of the scene record, is taken once and kept across the calls for its one field f10 (refused 2026-11-09, st19 func_80113548). */
-void func_801141F4(ObjHdr *h) {
+void St19_step_group_09_actor_cues(ObjHdr *h) {
     SceneRec *scene;
     St19ScriptCur *sub;
 
@@ -1168,11 +1167,10 @@ void func_80116088(StgRec *, St19ScriptCur *);
 void func_80116038(void *arg0, St19ScriptCur *arg1, s32 arg2);
 void func_80116060(void *arg0, St19ScriptCur *arg1, s32 arg2);
 
-/* Saves the actor's transform and initializes its script cursor on entry.
- * Selects script indices from the scene keys and advances the cursor
- * with func_80116088. */
+/* Saves the actor transform and initializes its cursors on entry.
+ * Selects scripts from the group 0x0B scene cue and frame, then advances the cursors. */
 /* FAKEMATCH(addr-across-call, edited body): `scene`, the address of the scene record, is taken once and kept across the calls for its one field f10 (refused 2026-11-09, st19 func_80113548). */
-void func_801158C4(ObjHdr *h) {
+void St19_step_group_0B_actor_cues(ObjHdr *h) {
     SceneRec *scene;
     St19ScriptCur *sub;
 

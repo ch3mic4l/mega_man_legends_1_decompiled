@@ -580,8 +580,8 @@ void functest_st0b_func_80117F30(void);
 void functest_st05_func_80113E6C(void);
 void functest_st0b_func_801048FC(void);
 void functest_st0b_func_801045F8(void);
-void functest_st19_func_801141F4(void);
-void functest_st19_func_801158C4(void);
+void functest_st19_St19_step_group_09_actor_cues(void);
+void functest_st19_St19_step_group_0B_actor_cues(void);
 void functest_st08_func_801018CC(void);
 
 void functest_st1a_func_801226E4(void);
