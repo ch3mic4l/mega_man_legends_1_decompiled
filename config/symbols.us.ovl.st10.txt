@@ -85,3 +85,5 @@ Stg_shot_fx_spawn = 0x8010B660; // type:func
 Stg_near_actor_run = 0x80102338; // type:func
 Stg_near_actor_release = 0x801026F0; // type:func
 Stg_award_a_run = 0x8010CC10; // type:func
+Stg_flag_1FF_set_areas_2_3 = 0x80100B94; // type:func
+Stg_flag_1FF_set_areas_4_5 = 0x80100BB4; // type:func

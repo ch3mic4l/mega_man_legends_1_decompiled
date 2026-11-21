@@ -7944,3 +7944,8 @@ Each applied name and proposal has evidence in [naming.md](naming.md#names).
 - Ranked the address-named MATCHING and FAKEMATCH functions by original extent and left cross-overlay families to lane6.
 - Preserved body forms. The proposal rows record the extent, form, scheduling-device and branch-overlap findings that kept those address names in use.
 - Added short summaries where actor or scene identity remains open.
+
+## m7-stgname3fix r1
+Fix round of m7-stgname3 r1 (review finding 1, 2026-11-21): the families its brief named, by the table slot or state table each copy fills.
+- st10's two `Stg_flag_1FF_set` copies (m7-stgname1 r1 kept them as `func_`: one name cannot cover two functions of one unit) take
+  the area-table slots each fills: `Stg_flag_1FF_set_areas_2_3` (`func_80100B94`), `Stg_flag_1FF_set_areas_4_5` (`func_80100BB4`).

@@ -312,14 +312,16 @@ s32 func_80100B38(TitleCtl *h) {
     return 0;
 }
 
-/* Sets scene flag 0x1FF, returns 0. */
-s32 func_80100B94(TitleCtl *h) {
+/* The area handler in slots 2 and 3 of D_8010FA44 (Stg_area_handler_run, by area D_800C1B61[0]): sets scene flag 0x1FF
+ * (the flag that switches Stg_area_handler_run to its second table) and returns 0. Same code as the other slot pair. */
+s32 Stg_flag_1FF_set_areas_2_3(TitleCtl *h) {
     func_8001DA8C(0x1FF);
     return 0;
 }
 
-/* Sets scene flag 0x1FF, returns 0. */
-s32 func_80100BB4(TitleCtl *h) {
+/* The area handler in slots 4 and 5 of D_8010FA44 (Stg_area_handler_run, by area D_800C1B61[0]): sets scene flag 0x1FF
+ * (the flag that switches Stg_area_handler_run to its second table) and returns 0. Same code as the other slot pair. */
+s32 Stg_flag_1FF_set_areas_4_5(TitleCtl *h) {
     func_8001DA8C(0x1FF);
     return 0;
 }
