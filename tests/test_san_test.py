@@ -545,6 +545,20 @@ FARM_LINE = ("pc-functest FARM: PASS (234138212 checks, 1142 function(s); 24 job
              "rev 0123456789ab+dirty)")
 
 
+def test_a_farm_line_longer_than_300_characters_survives_whole(san_root, capsys, monkeypatch):
+    # m7-farmid1fix review [P2]: 24 group ids plus the rev pass 300 characters; the pc-san line keeps all of it
+    groups = ",".join(f"g{i:07d}" for i in range(1, 25))
+    line = (f"pc-functest FARM: PASS (234138212 checks, 1142 function(s); 26 job(s) in group(s) {groups}, 1729 s wall, peak 70 MB, "
+            "rev 0123456789ab+dirty)")
+    assert len(line) > 300
+    monkeypatch.setattr(san_test, "run", lambda argv, env, timeout: (0, "noise\n" + line + "\n", "", 9.0))
+    rep = san_test.Report()
+    san_test.run_functest(rep, san_root(["a"]), san_test.environment(), 30, 2, farm=True)
+    out = capsys.readouterr().out
+    assert rep.failed == [] and f"pc-san: pc_functest ok (9.0 s): {line}\n" in out
+    assert out.count("g0000024") == 1 and "rev 0123456789ab+dirty)" in out
+
+
 def test_functest_farm_mode_runs_the_farm_script_and_judges_its_summary_line(san_root, capsys, monkeypatch):
     build = san_root(["a"])
     calls = []
