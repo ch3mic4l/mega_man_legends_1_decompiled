@@ -23,3 +23,4 @@ Stg_spawn_linked_records = 0x80115C24; // type:func
 St17_step_air_battle_lead_in = 0x801161C8; // type:func
 Stg_ring_rows_emit_fade = 0x80111780; // type:func
 Stg_ring_rows_emit_expand = 0x801114E4; // type:func
+St17_cursor_effect_start = 0x8010B68C; // type:func

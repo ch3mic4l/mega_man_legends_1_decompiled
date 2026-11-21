@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and table addresses read off the asm; the table bytes are made-up indices and offsets. */
-/* Equivalence test of the FUNCTIONAL `func_8010B68C` of the st17 overlay (src/ovl/st17/text_80109334.c; the C symbol of the PC build is st17__func_8010B68C). The expectation comes from the original
+/* Equivalence test of the FUNCTIONAL `St17_cursor_effect_start` of the st17 overlay (src/ovl/st17/text_80109334.c; the C symbol of the PC build is st17__St17_cursor_effect_start). The expectation comes from the original
  * asm, read instruction by instruction: func_800322A8(rec, 9, 0); halfword +0x4E2 = 0x96; halfword +0x44 = 0x280; halfword +0x4E4 = 0; halfword +0x46 = 1; func_8001B2F0(0x11), func_8001B2F0(0x13)
  * (SsUtKeyOffV, recorded by the sound stub). Then four rounds i = 0..3 with j = 2 * i: a copy of the 8-byte vector rec[0x180 + 8 * D_8011BCC8[j]], its vy lowered by the byte D_8011BCC9[j], handed to
  * func_80105530(&vec, 0x80, 1, 0x10, -8) (five arguments: the sixth, the flag, is whatever the stack holds, so the test does not look at bit 0x20 of byte +6 of the record it returns); the returned
@@ -18,7 +18,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st17__func_8010B68C(StgRec *r);
+void st17__St17_cursor_effect_start(StgRec *r);
 
 #define REC 0x00140000u
 #define POOL 0x00150000u /* four fake pool records, POOL + 0x80 * k */
@@ -65,7 +65,7 @@ static u16 rd16(u32 off) {
     memcpy(&v, ps1ram + off, 2);
     return v;
 }
-void functest_st17_func_8010B68C(void) {
+void functest_st17_St17_cursor_effect_start(void) {
     /* four table sets: plain, a repeated index, offsets that push vy below zero (the halfword wraps), and the st17 table (indices 1, 4, 8, 14: the last is the end of the 15 vectors) */
     static const u8 IDX[4][8] = {{0, 0, 1, 0, 2, 0, 3, 0}, {5, 0, 5, 0, 5, 0, 5, 0}, {10, 0, 9, 0, 0, 0, 7, 0}, {1, 0, 4, 0, 8, 0, 14, 0}};
     static const u8 SUB[4][8] = {{0, 0x10, 0, 0x20, 0, 0x30, 0, 0x40}, {0, 1, 0, 2, 0, 3, 0, 4}, {0, 0xFF, 0, 0xF0, 0, 0x80, 0, 0x7F}, {0, 0x08, 0, 0x18, 0, 0x28, 0, 0x38}};
@@ -100,7 +100,7 @@ void functest_st17_func_8010B68C(void) {
         }
         pc_snd_reset();
         n_22a8 = n_pool = 0;
-        st17__func_8010B68C((StgRec *)(ps1ram + REC));
+        st17__St17_cursor_effect_start((StgRec *)(ps1ram + REC));
 
         FT_CHECK(n_22a8 == 1 && a_22a8 == (intptr_t)(ps1ram + REC) && b_22a8 == 9 && c_22a8 == 0);
         FT_CHECK(pc_snd_record(PC_SND_SsUtKeyOffV)->calls == 2 && pc_snd_record(PC_SND_SsUtKeyOffV)->arg[0] == 0x13);

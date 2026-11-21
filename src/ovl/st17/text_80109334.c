@@ -784,7 +784,7 @@ void func_8010A6D0(StgRec *obj) {
         func_8010A884(obj);
     }
 }
-void func_8010B68C(StgRec *);
+void St17_cursor_effect_start(StgRec *);
 
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
@@ -814,7 +814,7 @@ void St17_apply_first_hit(StgRec *actor) {
         func_8001A008(0xA0, 0, 0);
         actor->f15E = 0x7FFF;
         if (actor->f6E <= 0) {
-            func_8010B68C(actor);
+            St17_cursor_effect_start(actor);
         }
     }
 }
@@ -1317,7 +1317,7 @@ STATIC_ASSERT(STG_OFF(St17CursorRec, cursor) == 0x4E0, st17_cursor_off_cursor);
  * 0x11 and 0x13, then makes four records (func_80105530) at the effect points named by D_8011BCC8[i].point, lowered by .drop, and keeps
  * their addresses at +0x504. Leaves f09 = 3 and state = 0. */
 #ifdef NON_MATCHING
-void func_8010B68C(StgRec *obj) {
+void St17_cursor_effect_start(StgRec *obj) {
     u16 point[4]; /* working copy of an effect point */
     u32 i;
     StgCursorFx *cursor;
@@ -1339,7 +1339,7 @@ void func_8010B68C(StgRec *obj) {
     obj->state = 0;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010B68C);
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", St17_cursor_effect_start);
 #endif
 extern u8 D_8011BD48[8];
 extern u8 D_8011BD50[16];
