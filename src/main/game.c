@@ -93,7 +93,7 @@ extern GameDB D_800C0C48[]; /* the two display buffers */
 extern u32 D_80098934; /* the address of the buffer being filled */
 extern u8 D_80098A8C;
 extern u32 D_80098158; /* a code address (the callback func_80012C80 runs); PS1-layout, stored with PS1_FN_ADDR */
-/* vsyncs since the last frame ended: the VSync callback func_800123FC adds 1, the frame loop waits on it and clears it. volatile because an
+/* vsyncs since the last frame ended: the VSync callback Frame_vsync_cb adds 1, the frame loop waits on it and clears it. volatile because an
  * interrupt writes it; reached by lui/%lo: `absolute_externs` in config/compilers.yaml (D1 amendment, user 2026-11-11 small Q1). */
 extern volatile s32 Frame_vsync_count;
 
@@ -198,7 +198,7 @@ void Card_init(void);
 void func_80019DE0(void);
 void Game_display_setup(void);
 void func_80012BC4(void);
-s32 func_800123FC(void);
+s32 Frame_vsync_cb(void);
 void func_8002037C(void);
 
 /* The program's one-time start-up (Logo_system_init is its twin in the LOGO program): resets callbacks and starts the CD loader, resets the GPU and sets video mode 0 and the GTE offset (0xA0, 0x78) and screen distance 0x180, zeroes the three pad-sized blocks and starts the two pads (InitPAD, StartPAD), sets up the display buffers and the thread slots, installs the VSync callback and fills the 64-entry cosine and sine tables D_800BAEB0 / D_800BBCF8 (angle step 0x40 of 0x1000). */
@@ -230,7 +230,7 @@ void Game_system_init(void) {
     D_800D9B00[0] = 0;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) = 0;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
-    VSyncCallback(func_800123FC);
+    VSyncCallback(Frame_vsync_cb);
     D_80098824[0] = 0;
     D_80098864[0] = 0;
     do {
@@ -333,15 +333,16 @@ void Pad_double_tap_button(PadState *pad, s32 mask, s32 slot) {
     }
 }
 
-/* The VSync callback: adds 1 to the frame's vsync count and returns it (the reload is the volatile object's). */
-s32 func_800123FC(void) {
+/* The callback installed by Game_system_init and restored after thread switches.
+ * Increments the current frame's VSync count and returns a fresh read of it. */
+s32 Frame_vsync_cb(void) {
     Frame_vsync_count += 1;
     return Frame_vsync_count;
 }
 
 extern u16 D_800C0C26[], D_800C0D8E[]; /* `now` (+0x26) of the two PadState records at D_800C0C00 and D_800C0D68; [] keeps lui addressing (outside the gp window) */
-/* Toggles the debug flag D_80097864 when the current-button halfword of the first pad record, D_800C0C26, has all of 0xF00 set and that of the second, D_800C0D8E,
- * has 0x2000 set (a button combination; which buttons is not read). Where it is called from is not known. */
+/* Toggles the debug flag when pad 1 holds mask 0x0F00 and pad 2 holds mask 0x2000.
+ * The caller of this pad chord check remains unknown. */
 void func_80012424(void) {
     if ((D_800C0C26[0] & 0xF00) == 0xF00 && (D_800C0D8E[0] & 0x2000) != 0) {
         D_80097864 ^= 1;
@@ -473,8 +474,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001246C);
 extern s32 D_800988D8;
 s32 func_8001246C(void);
 
-/* Opens the event 0xF0000010 (spec 0x1000, mode 0x1000, handler func_8001246C) in a critical section, keeps its handle in D_800988D8
- * and enables it. func_80011C90 calls it once when D_80097864 is 0. */
+/* Installs the crash report handler when the main frame entry sees a zero debug flag.
+ * Registers and enables event 0xF0000010 in a critical section, saving the handle in D_800988D8. */
 void func_80012938(void) {
     EnterCriticalSection();
     D_800988D8 = OpenEvent(0xF0000010, 0x1000, 0x1000, func_8001246C);
@@ -577,7 +578,6 @@ void func_80012BC4(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012BC4);
 #endif
 
-s32 func_800123FC(void);
 typedef void ThreadFn(void);
 
 #define CURRENT_SLOT_WORD (*(u32 *)MEMMAP_PTR(THREAD_CURRENT))
@@ -622,7 +622,7 @@ void func_80012C80(void) {
         }
         if (SLOT_NOW()->restore != 0) {
             ResetCallback();
-            VSyncCallback(func_800123FC);
+            VSyncCallback(Frame_vsync_cb);
             SLOT_NOW()->restore = 0;
         }
         if (D_800979D8 != 0) {

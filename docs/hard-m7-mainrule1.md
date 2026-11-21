@@ -2,7 +2,7 @@
 
 Task m7-mainrule1 r1 (lane4). Census of every FUNCTIONAL function in `src/main/` outside the exclusions of the brief
 (`func_80017618`/`func_80017668`, `func_8002DEEC`, `func_8002DE5C`, `func_8001FE38`, the 248 B frame family (overlays), and main
-functions of a `tools/families.py` family with a copy outside main: `func_800123FC`). A function is **in** only when a 2026-11-01/11-02
+functions of a `tools/families.py` family with a copy outside main: `Frame_vsync_cb`). A function is **in** only when a 2026-11-01/11-02
 ruling (`docs/lane-rules.md`, "Rulings") allows its recorded blocker. "Lines off" is the best earlier figure from the docs named in
 "Earlier rounds", or `tools/diff.py FUNC --nonmatching` for the in rows (marked "measured"; that is the committed FUNCTIONAL body).
 Sorted by lines off, then size; "?" (no figure recorded) last.

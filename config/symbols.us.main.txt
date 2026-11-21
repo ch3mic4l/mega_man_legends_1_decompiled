@@ -360,3 +360,4 @@ Scene_prepare_takeoff_entry_1 = 0x80068290; // type:func
 Scene_prepare_takeoff_entry_0 = 0x80068244; // type:func
 StgFx_free_shot_effect = 0x8004557C; // type:func
 StgFx_spray_release = 0x80045980; // type:func
+Frame_vsync_cb = 0x800123FC; // type:func

@@ -38,7 +38,7 @@ Baseline figures include relocation differences as reported by the tool. A basel
 | File | Function | Initial distance | Result / reason | Earlier record |
 |---|---|---|---|---|
 | `src/main/game.c` | `func_80011C90` | 59 differing lines, size 620 vs 628 bytes (score 1934) | D1 volatile-counter / file-cut boundary; compiler changes forbidden. | `hard-m7-mainfix1.md` |
-| `src/main/game.c` | `func_800123FC` | 7 differing lines, size 36 vs 40 bytes (score 340) | D1 counter addressing; no finer cut or compiler change allowed. | `hard-m7-mainfix1.md` |
+| `src/main/game.c` | `Frame_vsync_cb` | 7 differing lines, size 36 vs 40 bytes (score 340) | D1 counter addressing; no finer cut or compiler change allowed. | `hard-m7-mainfix1.md` |
 | `src/main/game.c` | `func_80012BC4` | 29 differing lines, size 192 vs 188 bytes (score 1445) | TCB/gp allocation; cursor and per-slot reload already tried. | `hard-m7-mainretry3.md` |
 | `src/main/game.c` | `func_800131FC` | 7 differing lines (score 35) | Parked zero-index local remains D4; direct, goto and named table forms already tried. | `hard-m7-retry3a.md` |
 | `src/main/game.c` | `func_800133D8` | 9 differing lines, size 52 vs 64 bytes (score 345) | D1 absolute store boundary; compiler/file changes forbidden. | `hard-m7-mainfix1.md` |
@@ -90,7 +90,7 @@ The promoted main function has no family in `tools/families.py`. No copies outsi
 - `st0d:func_801042D0` (372 B): `st0b:func_80111E90`.
 - `st14:func_8010E0B0` (252 B): `st0e:func_80100BAC`.
 - `st05:Stg_turn_relative_to_player` (236 B): `st03:Stg_turn_relative_to_player`.
-- `main:func_800123FC` (40 B): `logo:Logo_vsync_cb`.
+- `main:Frame_vsync_cb` (40 B): `logo:Logo_vsync_cb`.
 
 ## Questions
 

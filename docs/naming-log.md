@@ -7507,3 +7507,9 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `func_80068998` → kept. Takeoff row 0xE sets request entry 1 and visibility for the first three actor records, and starts slot 2 phase 6.
 - `func_80068AB0` → kept. Takeoff row 0x10 selects entry 1 and starts actor slot 1 phase 8 with visibility set for slots 1 and 2.
 - `func_80068B3C` → kept. Takeoff row 0x11 selects entry 0 and leaves only the first of three actor slots eligible for model drawing.
+
+### `game.c`
+
+- `func_800123FC` → `Frame_vsync_cb`. Behavioural name, the main counterpart of Logo_vsync_cb. Game_system_init installs it through VSyncCallback, and func_80012C80 reinstalls it after restoring callbacks. It increments Frame_vsync_count and returns the volatile value.
+- `func_80012938` → `Debug_install_crash_handler` (proposed). The main frame entry calls this when the debug flag is zero. Registers the exception event 0xF0000010 with func_8001246C, stores the event handle and enables it. Its caller is FAKEMATCH, and the frame fixture wraps the function.
+- `func_80012424` → kept. Toggles D_80097864 when pad 1 has mask 0x0F00 and pad 2 has mask 0x2000. Its registration or caller is unverified.

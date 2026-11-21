@@ -593,6 +593,9 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x800123FC` | `Frame_vsync_cb` | func | Behavioural name, the main counterpart of Logo_vsync_cb. Game_system_init installs it through VSyncCallback, and func_80012C80 reinstalls it after restoring callbacks. It increments Frame_vsync_count and returns the volatile value. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
+| `main 0x80012938` | `Debug_install_crash_handler` (proposed) | func | The main frame entry calls this when the debug flag is zero. Registers the exception event 0xF0000010 with func_8001246C, stores the event handle and enables it. Its caller is FAKEMATCH, and the frame fixture wraps the function. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
+| `main 0x80012424` | kept | func | Toggles D_80097864 when pad 1 has mask 0x0F00 and pad 2 has mask 0x2000. Its registration or caller is unverified. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
 | `main 0x800687D8` | kept | func | Takeoff row 8 starts actor slot 1, then changes its byte at +0xD at tick 0x3C and advances actor slot 2 at tick 0x66. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
 | `main 0x80068760` | kept | func | Takeoff row 7 drives two actor slots and restores slot 2 at tick 0x11. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
 | `main 0x80068998` | kept | func | Takeoff row 0xE sets request entry 1 and visibility for the first three actor records, and starts slot 2 phase 6. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |

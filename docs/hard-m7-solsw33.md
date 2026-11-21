@@ -89,7 +89,7 @@ shared); repeating the documented forms would add no new evidence.
 | --- | --- | --- |
 | st00 `func_80105DEC` | MATCH; 576 / 576 | Fresh retry above; Q1 unresolved. |
 | main `func_80011C90` | 59 / 1934; 620 / 628 | Untried: entry/debug trap and volatile-counter addressing; D1 cuts/settings forbidden. `hard-m7-mainfix1.md`, prior solsw9/w20. |
-| main `func_800123FC` | 7 / 340; 36 / 40 | Untried: volatile-counter absolute addressing versus -G32 base commoning; no authorized compiler cut. `hard-m7-mainretry3.md`, `hard-m7-mainfix1.md`. |
+| main `Frame_vsync_cb` | 7 / 340; 36 / 40 | Untried: volatile-counter absolute addressing versus -G32 base commoning; no authorized compiler cut. `hard-m7-mainretry3.md`, `hard-m7-mainfix1.md`. |
 | main `func_80012BC4` | 29 / 1445; 192 / 188 | Untried: TCB/gp allocation; per-slot reload, cursor and named status constant already tried. `hard-m7-mainretry3.md`, `hard-m7-mainninth1.md`, prior solsw9. |
 | main `func_800131FC` | 7 / 35; 112 / 112 | Fresh loop retry above; baseline zero-index device remains refused. |
 | main `func_800133D8` | 9 / 345; 52 / 64 | Untried: D1 absolute-store boundary, compiler/file changes forbidden. `hard-m7-mainrule1.md`, `hard-m7-mainfix1.md`. |
@@ -116,7 +116,7 @@ and no unrelated function was selected just for its frame size.
 
 `tools/families.py --json` identified these copies; none was edited:
 
-- `func_800123FC`: LOGO `Logo_vsync_cb` (40 B).
+- `Frame_vsync_cb`: LOGO `Logo_vsync_cb` (40 B).
 - st00 `func_80105DEC`: st09 `func_80109C94` (576 B).
 - st0a `func_80112638`: st00 `func_80110070`, st05 `func_80122764`,
   st06 `func_8011DEA8`, st09 `func_80113878`, st0b `func_80111558`,
