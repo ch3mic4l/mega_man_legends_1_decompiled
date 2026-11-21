@@ -170,10 +170,10 @@ void func_8010F154(ObjHdr *h) {
 
 extern u8 D_80125240[];
 
-/* Set-up: clears the motion and work halfwords, marks the record live (func_8002F9C4 with &f03), scale 0x200, f32C = 0x5E;
- * f6E = fB0 = fB2 = byte 8 of the D_80098844[f02] entry << 4 (<< 3 when f03 is set); f78 = &D_80125240; f08 = 4 for f0C
- * mask 0x02, 3 for mask 0x10, else 1; f09 = 0. Then func_800322A8(rec, 0, 0) and last colour f15E = 0x4210. */
-void func_8010F35C(StgRec *rec) {
+/* Clears motion and sets the actor health from its descriptor.
+ * Its variant selects the health scale and its flags select the
+ * first movement phase. */
+void St06_init_timed_motion_actor(StgRec *rec) {
     s16 type_size;
     u8 mode_flags; /* NEEDED (formlint): the field's own type; s32 or u32 here: 1 differing line */
 
