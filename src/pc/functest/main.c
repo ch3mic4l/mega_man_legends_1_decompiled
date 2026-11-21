@@ -652,7 +652,7 @@ static const struct {
     {"st1a_Stg_colour_fade_step", functest_st1a_Stg_colour_fade_step},
     {"st06_func_8011C0CC", functest_st06_func_8011C0CC},
     {"st06_Stg_linked_slot_create", functest_st06_Stg_linked_slot_create},
-    {"st06_func_8011CA58", functest_st06_func_8011CA58},
+    {"st06_Stg_track_place_record", functest_st06_Stg_track_place_record},
     {"st06_Stg_route_turn_advance", functest_st06_Stg_route_turn_advance},
     {"st12_func_80105DA0", functest_st12_func_80105DA0},
     {"st1b_Stg_intro_step", functest_st12_func_80105DA0},

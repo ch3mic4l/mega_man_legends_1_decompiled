@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, shifts and field values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8011CA58` of the st06 overlay (src/ovl/st06/text_80117290.c; the C symbol of the PC build is st06__func_8011CA58): it places the stage record `r` on a
+/* Equivalence test of the FUNCTIONAL `Stg_track_place_record` of the st06 overlay (src/ovl/st06/text_80117290.c; the C symbol of the PC build is st06__Stg_track_place_record): it places the stage record `r` on a
  * point at a distance from the base point (fE2, fE4) turned by the angle fDE, and sets the facing f56. The expectation comes from the original asm, read instruction by instruction
- * (func_8011CA58.s of the matching build's split, 396 bytes). With t = the byte at (word at r + 0xCC) + (u8)r[0xDA] * 8 + 2, dir = (u8)r[0xD8], ang = (s16)the halfword at r + 0xDE:
+ * (Stg_track_place_record.s of the matching build's split, 396 bytes). With t = the byte at (word at r + 0xCC) + (u8)r[0xDA] * 8 + 2, dir = (u8)r[0xD8], ang = (s16)the halfword at r + 0xDE:
  *   - sign = (t & 0x10) ? -1 : 1 (a signed byte); c = rcos(ang) << 13, s = rsin(ang) << 13;
  *   - f1C (the word at +0x1C) = (s16)the halfword at +0xE2 << 16; f24 (the word at +0x24) = (s16)the halfword at +0xE4 << 16;
  *   - dir 0: f24 -= s, f1C += sign * c; dir 1: f1C -= s, f24 -= sign * c; dir 2: f24 += s, f1C -= sign * c; any other dir: f1C += s, f24 += sign * c;
@@ -29,7 +29,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st06__func_8011CA58(u8 *arg0);
+void st06__Stg_track_place_record(u8 *arg0);
 void func_80030150(s32 *arg0, s16 *arg1);
 
 #define NFLAW 15
@@ -130,10 +130,10 @@ static int run_case(const char *what, u32 seed, u32 k, u32 dir, int fresh_tab, c
     sp_model(r, 0);
     fm_save(&want_img);
     fm_load(&base_img);
-    st06__func_8011CA58(r);
+    st06__Stg_track_place_record(r);
     fm_save(&got_img);
 
-    if (fm_cmp(what, "st06 func_8011CA58", &want_img, &got_img))
+    if (fm_cmp(what, "st06 Stg_track_place_record", &want_img, &got_img))
         ok = 0;
     else {
         fm_copy(&alt_img, &got_img);
@@ -146,7 +146,7 @@ static int run_case(const char *what, u32 seed, u32 k, u32 dir, int fresh_tab, c
             u32 d = j - off;
 
             if (j < off || d >= 0x58 || !((d >= 0x14 && d < 0x1A) || (d >= 0x1C && d < 0x20) || (d >= 0x24 && d < 0x28) || d >= 0x56)) {
-                fprintf(stderr, "st06 func_8011CA58 (%s): by construction: a byte outside the five written fields changed at 0x%X\n", what, j);
+                fprintf(stderr, "st06 Stg_track_place_record (%s): by construction: a byte outside the five written fields changed at 0x%X\n", what, j);
                 ok = 0;
                 break;
             }
@@ -164,7 +164,7 @@ static int run_case(const char *what, u32 seed, u32 k, u32 dir, int fresh_tab, c
     return ok;
 }
 
-void functest_st06_func_8011CA58(void) {
+void functest_st06_Stg_track_place_record(void) {
     FmImg *keep = malloc(sizeof(FmImg));
     unsigned i, f, seen[NFLAW + 1] = {0};
     u32 s = 0x7A15C3E9u;
@@ -208,7 +208,7 @@ void functest_st06_func_8011CA58(void) {
     FT_CHECK(n_far_run > 0 && n_far_rejected == n_far_run);
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st06 func_8011CA58: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st06 Stg_track_place_record: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     fm_load(keep);

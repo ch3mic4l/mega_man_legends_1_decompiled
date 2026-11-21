@@ -2377,7 +2377,7 @@ void func_8011C5E0(StgRec *rec, u32 dispatch_arg) {
     rec->f09 = rec->f09 + 1;
 }
 
-/* Stg_route_update_speed(r). When Stg_route_check_entry(r) is 0 (low halfword): func_8002FEA4(r, f44, 0, 0). Otherwise f09 = 2, fDE += f44 * 3 >> 5 and func_8011CA58(r). */
+/* Stg_route_update_speed(r). When Stg_route_check_entry(r) is 0 (low halfword): func_8002FEA4(r, f44, 0, 0). Otherwise f09 = 2, fDE += f44 * 3 >> 5 and Stg_track_place_record(r). */
 void func_8011C618(StgRec *r, u32 extra) {
     Stg_route_update_speed((u8 *)r);
     if (((u32)Stg_route_check_entry((u8 *)r) << 0x10) == 0) {
@@ -2387,7 +2387,7 @@ void func_8011C618(StgRec *r, u32 extra) {
     }
     r->f09 = 2;
     r->fDE = (u16)r->fDE + ((s32)(r->f44 * 3) >> 5);
-    func_8011CA58((u8 *)r);
+    Stg_track_place_record((u8 *)r);
 }
 
 /* Cell transition state at record offset 0xCC. */
@@ -2451,7 +2451,7 @@ void func_8011C694(StgRec *rec, u32 dispatch_arg) {
         cell->blend = 0;
         rec->f09 = 1;
     } else {
-        func_8011CA58((u8 *)rec);
+        Stg_track_place_record((u8 *)rec);
     }
 }
 
@@ -2520,7 +2520,7 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", Stg_route_check_entry)
  * +0xE2 and +0xE4 << 16; byte +0xD8 (0, 1, 2, other) picks how rsin(a) * 0x2000 and sign * rcos(a) * 0x2000 (a = the halfword at +0xDE) are
  * added or subtracted. The words at +0x1C and +0x24 = x and z, func_80030150(+0x1C, +0x14), the halfword at +0x56 = (byte +0xD8 << 10) + sign * (u16)a. */
 #ifdef NON_MATCHING
-void func_8011CA58(u8 *rec) {
+void Stg_track_place_record(u8 *rec) {
     s8 sign = 1;
     s32 cosv, sinv;
     u32 x, z, s, c; /* unsigned: the asm wraps (addu/subu) */
@@ -2554,7 +2554,7 @@ void func_8011CA58(u8 *rec) {
     *(s16 *)(rec + 0x56) = (track[0xC] << 10) + sign * *(u16 *)(track + 0x12); /* PS1-layout */
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011CA58);
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", Stg_track_place_record);
 #endif
 
 /* Updates route speed and acceleration toward the target halfword at fDC; the route entry and distance select braking thresholds and masks 0x01/0x10.
