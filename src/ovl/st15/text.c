@@ -1000,25 +1000,25 @@ void func_80101C40(StgRec *r) {
     r->f08 = r->f08 + 1;
 }
 
-/* Switch on state. 0: func_800322A8(rec, 1, 0), state++. 1: nothing. 2: f24 += 0xFFFF0000.
- * Then f0C++ (a byte) and f20 = rsin((s32)(f0C << 24) >> 19) * 0xA0. */
-void func_80101C90(StgRec *r) {
-    u8 t;
+/* Starts clip 1 on entry, adds sine-driven height motion each
+ * tick and moves the actor back in phase 2. */
+void St15_step_clip_01_bobbing_actor(StgRec *actor) {
+    u8 angle_tick; /* The byte-to-angle step needs this width: widening it changes one disassembly line. */
 
-    switch (r->state) {
+    switch (actor->state) {
     case 0:
-        func_800322A8((u8 *)r, 1, 0);
-        r->state++;
+        func_800322A8((u8 *)actor, 1, 0);
+        actor->state++;
         break;
     case 1:
         break;
     case 2:
-        r->f24 += 0xFFFF0000;
+        actor->f24 += 0xFFFF0000;
         break;
     }
-    t = r->f0C + 1;
-    r->f0C = t;
-    r->f20 = rsin((s32)((u32)t << 0x18) >> 0x13) * 0xA0;
+    angle_tick = actor->f0C + 1;
+    actor->f0C = angle_tick;
+    actor->f20 = rsin((s32)((u32)angle_tick << 0x18) >> 0x13) * 0xA0;
 }
 
 extern u32 D_80102EBC[];
@@ -1061,26 +1061,25 @@ void St15_init_spinning_actor(StgRec *actor) {
     actor->f08++;
 }
 
-/* Switch on state. Case 0: func_800322A8(rec, 0, 0) and state++. Case 1: nothing. Case 2: f24 +=
- * 0xFFFF0000 (u32 arithmetic). After the switch, always: f0C = (u8)(f0C + 1) and f20 =
- * rsin((s8)f0C * 32) * 0xA0. */
-void func_80101E80(StgRec *r) {
-    u8 t;
+/* Starts clip 0 and applies a sine-driven height offset each tick.
+ * Phase 2 also subtracts one unit from the actor's fixed-point Z. */
+void St15_step_clip_00_bobbing_actor(StgRec *actor) {
+    u32 angle_tick;
 
-    switch (r->state) {
+    switch (actor->state) {
     case 0:
-        func_800322A8((u8 *)r, 0, 0);
-        r->state++;
+        func_800322A8((u8 *)actor, 0, 0);
+        actor->state++;
         break;
     case 1:
         break;
     case 2:
-        r->f24 += 0xFFFF0000;
+        actor->f24 += 0xFFFF0000;
         break;
     }
-    t = *(u8 *)&r->f0C + 1;
-    r->f0C = t;
-    r->f20 = rsin((s8)t * 32) * 0xA0;
+    angle_tick = *(u8 *)&actor->f0C + 1;
+    actor->f0C = angle_tick;
+    actor->f20 = rsin((s8)angle_tick * 32) * 0xA0;
 }
 
 extern u32 D_80102EC0[];
