@@ -699,6 +699,7 @@ s32 func_8004976C(u8 *rec) {
     } else {
         ceil = *(s16 *)(rec + 0x116);
     }
+    /* PS1-layout: the record's position +0x14, probe vector address +0x78 and heading +0x56 */
     return Map_wall_probe(rec + 0x14, PS1_P(s32, *(u32 *)(rec + 0x78)), ((*(s16 *)(rec + 0x56) - ceil + 0x200) >> 10) & 3, rec[1]);
 }
 
@@ -3474,6 +3475,7 @@ u16 Stage_trigger_test(u8 *rec) {
     u32 type;
     u16 par;
 
+    /* PS1-layout: the record's probe vector address +0x78 */
     if (Map_trigger_lookup(rec, *(u32 *)(rec + 0x78), &h) == 0) {
         return 0;
     }
