@@ -1003,6 +1003,9 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle1 r1: st06 `text_80106618.c`, naming single-copy MATCHING/FAKEMATCH functions | in progress |
 | farmhits (lane1) | m7-stgsingle1 r1: st03 `text.c`, naming single-copy MATCHING/FAKEMATCH functions | in progress |
 | farmhits (lane1) | m7-stgsingle1 r1: st0c `text.c`, naming single-copy MATCHING/FAKEMATCH functions | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st1d `text_8010A570.c`, the linked-part update and the distance-gated fade states | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st06 `text.c`, City Hall story scene handlers | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st06 `text_8010E4C4.c`, City Hall funding dialogue | in progress |
 
 ## Coordination point: `game_80037534.c`
 
