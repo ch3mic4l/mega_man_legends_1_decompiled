@@ -8006,3 +8006,32 @@ Each applied name and proposal has evidence in [naming.md](naming.md#names).
 - Ranked the address-named MATCHING and FAKEMATCH functions by original extent and left cross-overlay families to lane6.
 - Preserved body forms. The proposal rows record the extent, form, scheduling-device and branch-overlap findings that kept those address names in use.
 - Added short summaries where actor or scene identity remains open.
+
+## m7-shlname2 r1
+- SUPPORT: the weapon screens' cursors and list frame calls (`Support_roll_change_weapon_cursor`,
+  `Support_roll_enhance_weapon_cursor`, `Support_weapon_list_frame` / `_2`), Item Development's "OK" and its scan
+  (`Support_roll_item_ok`, `Support_develop_items`, table `Support_develop_recipes`, from `docs/pc-playthrough.md`'s
+  "Roll's development") and the Support Car hand-over (`Support_roll_car_leave`) are named from their now-named callers;
+  the m7-shlname1 "name kept" notes on them no longer held. The state block's bytes and the list globals are named
+  (`Support_step`, `Support_sub_step`, `Support_sub_step_2`, `Support_screen_result`, `Support_weapon_list_dir`,
+  `Support_weapon_list_pos`, `Support_list_answer`).
+- Proposals only (FUNCTIONAL / FAKEMATCH): support `func_801D9C74` (`Support_draw_weapon_list`), `func_801DA7DC`
+  (`Support_draw_weapon_gauge`), `func_801D9388` (`Support_build_weapon_list`), shl_09 `func_800D8F50`
+  (`Shl09_update_attachment_matrix`), logo `func_80011DA8` (`Logo_fade_setup`).
+- Kept: support `func_801DBBE0` and `func_801DBD78` (callers in their comments; what `func_800665FC` returns and which
+  event handler 5 plays are not read), `func_801D816C` (proposal `Support_step_screen` stands: main calls it), the empty
+  hooks, and the earlier proposals in shl_04/06/07/0a/0d.
+
+## m7-shlname2fix r1
+- Proposed, not applied: support `D_801DC268` `Support_weapon_list_pos` -> `Support_menu_selection` (review P2 #2: the weapon
+  list's cursor and `Support_roll_car_menu`'s destination answer share the word). Applied in 53f5859d9 and undone in a later
+  commit: `func_801D9388` is FAKEMATCH and `tools/fakematch.py --check --range` accepts only default-name renames in its body.
+  The extern comment and the `docs/naming.md` row already describe both uses.
+- LOGO `func_80011DA8`'s comment and proposal (`Logo_fade_setup`) stay: the orchestrator released m7-names2's LOGO and main
+  claim (`docs/claims.md`, row "released 2026-11-21").
+
+## m7-shlname2fix2 r1
+- Applied: support `D_801DC268` `Support_weapon_list_pos` -> `Support_menu_selection` under ruling 18 (user 2026-11-21 02:20,
+  #18: an identifier-only re-rename of an already-named global inside a FAKEMATCH body, PS1 bytes unchanged, the function stays
+  FAKEMATCH). `tools/fakematch.py` accepts it because `config/symbols.us.ovl.support.txt` holds 0x801DC268 under the old name
+  before the `[sym]` commit and under the new one after it.

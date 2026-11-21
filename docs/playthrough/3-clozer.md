@@ -705,7 +705,7 @@ chain's reach. The Guidance Unit (0x563) is the item byte 0x63 of area 5's raise
 beside area 3 door 4's arrival, where `seg_clozer_area3_door` ends (107022). st13's chests hold no other weapon part. The Cannon Kit
 (0x559), the Blunted Drill (0x562) and 0x566..0x568 are in none of them, and the Bomb Schematic (0x561) comes from a st03 message.
 The chain owns none of these parts and has 10 Zenny (60 on the heal card). Roll develops the weapon in the landed Flutter (area 11)
-for 0 Zenny: Zenny stays 10, but the development consumes the Guidance Unit (`func_801DB43C` clears each required part flag through
+for 0 Zenny: Zenny stays 10, but the development consumes the Guidance Unit (`Support_develop_items` clears each required part flag through
 `func_8001DCD0`, which clears scenario bit 0x563). The part flag was not recorded before and after on the captures.
 
 These presses were shown on a diagnostic card, not a route: the landed-Flutter survey card with the part 0x563 **forged**. Its
@@ -718,9 +718,9 @@ presses, from the Continue presses:
 5. DOWN, CROSS (Special Weapons), CROSS (Change Weapon), UP to slot 8, CROSS (take it). This sets the chosen byte +0x172 to 8.
 6. TRIANGLE; DOWN, DOWN, CROSS; UP, CROSS; UP, CROSS ("Leave"): the field at 7016.
 
-The Flutter allows no weapons (`D_800B55FE` 0), so `func_801D952C` does not copy the weapon to +0x170 there. Area 6's entry does
+The Flutter allows no weapons (`D_800B55FE` 0), so `Support_roll_change_weapon_cursor` does not copy the weapon to +0x170 there. Area 6's entry does
 (trace `mode=8`). On Redux, the same card and presses set the weapon byte `0x800B5322` from 0x0D to 0x08 at 6648. The
-cross-check from 5180 to 7400 differs on 1 of 556 state lines, in the rand() call count alone. `func_801D952C` takes only an owned
+cross-check from 5180 to 7400 differs on 1 of 556 state lines, in the rand() call count alone. `Support_roll_change_weapon_cursor` takes only an owned
 weapon, so 0x4C8 is set on PS1 as well. The support car's Roll is at stage 27 / area 1 on this chain, so it is not on the way.
 
 **The panel with slot 8.** The Active Buster homes (shl_08 `func_800D8AE0` steers each shot to its stored target). So
