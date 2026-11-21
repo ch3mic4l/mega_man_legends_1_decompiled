@@ -616,7 +616,7 @@ the `shl_*` shells or the `st*` stages. The formlint findings of the restored fu
 - st06: func_8010A18C, func_8010CDD8, func_8010D8A4, func_80112A60
 - st07: func_80101430
 - st08: func_801039D8, func_80107050, func_80110150, func_80110434
-- st09: Stg_kind_actor_leap, func_80113F64, func_8011417C
+- st09: func_8010981C, func_80113F64, func_8011417C
 - st0a: func_8010585C, func_80107F14, func_80110438
 - st0b: func_801080E4, func_8010AE94, func_8010FC18
 - st0c: func_80103AFC, func_80105FA8
