@@ -1457,7 +1457,7 @@ extern s16 D_800AD14E[]; /* CD volume */
  * original one byte offset): left is the order of the 0x7F volume stores against the D_80098788 / D_80098958 clears and the 0xF load (the
  * original loads 0x7F early into v1); chained or reordered stores do not change it. */
 /* m7-mainfix1: 39 differing lines, 436/436 B; independent assembly model
- * and mutant checks in src/pc/functest/func_80019DE0.c. */
+ * and mutant checks in src/pc/functest/Sound_init.c. */
 extern u8 D_800C1010[]; /* the sequence-player table buffer */
 extern u16 D_800AD146; /* as declared below */
 extern s16 D_800AD144[], D_800AD148[], D_800AD14A[], D_800AD14C[], D_800AD152[];
@@ -1487,7 +1487,7 @@ PS1_LAYOUT(SpuEnvRec, 8);
 /* Sound start-up: initialises the libsnd/SPU system (SsInit, table size, tick mode, serial input,
  * SpuSetEnv, SsStart), then resets its runtime state: default volumes and settings, its slot tables
  * marked empty, its two work pointers set, and its flag word cleared before mask 0x01 is set. */
-void func_80019DE0(void) {
+void Sound_init(void) {
     SpuEnvRec env;
     s32 i;
 
@@ -1529,7 +1529,7 @@ void func_80019DE0(void) {
     D_80098958 |= 1;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019DE0);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Sound_init);
 #endif
 
 
@@ -2422,7 +2422,7 @@ void Cd_state_dispatch(void) {
  * unless it is idle, 1 sets the mode, 2 waits out D_80098828 ticks, then issues Setfilter (file 1, channel from the top byte of +8),
  * Setloc and ReadS, 3 waits for the drive's "reading" status bit and then ends the request; the states fall through into the next one. A
  * drive that does not report reading within 0x96 polls sets error flag 0x10. D_800988C0 is the flag the CD callbacks set (volatile). */
-void func_8001B89C(void) {
+void Cd_state_read_range(void) {
     u8 filter[2];
     u8 pos[8];
     s32 i;
@@ -2488,7 +2488,7 @@ void func_8001B89C(void) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001B89C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Cd_state_read_range);
 #endif
 
 #ifdef NON_MATCHING

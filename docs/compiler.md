@@ -437,11 +437,11 @@ mechanism (below) and to enable the flag on no file; the loader file stays at th
 
 - *Observed.* At the unit's `-O2` cc1 keeps the address of a global that a function uses several times in a saved
   register across calls. The original rebuilds the address before each use (the loader's `func_8001C95C`,
-  `Cd_read_buffer_start`, `Cd_ring_read_start`, `func_8001B89C`). Compiling the whole file in a scratch object at `-O2
+  `Cd_read_buffer_start`, `Cd_ring_read_start`, `Cd_state_read_range`). Compiling the whole file in a scratch object at `-O2
   -fno-expensive-optimizations` (the rest of the pipeline unchanged, `-G0`):
   - `func_8001C95C`: exact match (83 differing words and 8 bytes too large at `-O2`). The two variables it compares must be
     `u32`: a signed type gives a signed comparison. The C is in `docs/hard.md`.
-  - `Cd_read_buffer_start`, `Cd_ring_read_start`, `func_8001B89C`: nearer but not matching (7, 16 and 8 differing lines, against
+  - `Cd_read_buffer_start`, `Cd_ring_read_start`, `Cd_state_read_range`: nearer but not matching (7, 16 and 8 differing lines, against
     56, 53 and 57 words at `-O2`).
   - `func_8001CD60` (now `Cd_ready_cb_buffer`; MATCHING at `-O2`): 64 differing words and 8 bytes too large. The original keeps the ring-buffer
     address in a saved register, the opposite of the four above.
@@ -678,7 +678,7 @@ reason there.
 - **An unused frame slot the siblings share is MATCHING** (user, 2026-10-25): e.g. `s32 tv[6]` where three are used in main `Model_draw_jointed`,
   when the same empty slot is in the frames of sibling functions (`Model_draw_jointed_st17`, `Model_draw_jointed_unflagged`), so it is most likely a dead local in the
   original source; the comment names the siblings and the slot. A pad local only one function has stays FUNCTIONAL.
-- **No older-aspsx setting** (user, 2026-10-25): main `Model_draw_jointed_unflagged` and `func_8002DE5C` carry sequences maspsx's aspsx 2.56 model does not
+- **No older-aspsx setting** (user, 2026-10-25): main `Model_draw_jointed_unflagged` and `Model_draw_jointed_pools_unflagged` carry sequences maspsx's aspsx 2.56 model does not
   emit (an `ori $at` expansion, `li` as `ori r, $zero, n`); they are the only two in main (count in `docs/hard-m7-lane6.md`, m7-lane6big13).
   A per-block aspsx 2.34 cut plus a maspsx patch would match only `Model_draw_jointed_unflagged`, so both stay FUNCTIONAL; no per-block assembler versions.
 - **A rename resolves the formlint findings it exposes in its callers** (2026-10-23); when that reaches another lane's files, the name stays a

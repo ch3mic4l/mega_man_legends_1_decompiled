@@ -137,7 +137,7 @@ as marked-only classes. Edited bodies use the `, edited body` marker modifier wi
 | `func_80109DEC` | st0e/text_80109094 | 1,084 | FUNCTIONAL, byte-identical as written (lane4, 6a440627b, not on master at BASE) | a new class **`narrow-copy`** (`w2 = v`, refused 2026-11-01); its other devices (frame-pad, addr-across-call, D7) are allowed | lane4 m7-bytepair2fix r1 report |
 | `func_80105A5C` | st13/text_80104F90 | 1,084 | the same (lane4, 9e6655677) | `narrow-copy` | the same |
 | `func_80101F2C` | st14/text_801011D4 | 1,084 | the same (lane4, 5a9b4af68) | `narrow-copy` | the same |
-| `func_8002FA38` | main/game_8002D004 | 444 | FUNCTIONAL, byte-identical as written | **two** refused forms, both to be admitted (or replaced by a byte-identical defined form): the **`MEMMAP_PTR` fixed game-variable address** store (refused 11-04 / 11-09) and **`table += 4` advanced before the call to `func_8002FE74`, the advanced address used after it** (refused 2026-11-09; the FUNCTIONAL note at `src/main/game_8002D004.c`) | m7-retry33a r1 report, Q3 |
+| `Table_lookup_entry` | main/game_8002D004 | 444 | FUNCTIONAL, byte-identical as written | **two** refused forms, both to be admitted (or replaced by a byte-identical defined form): the **`MEMMAP_PTR` fixed game-variable address** store (refused 11-04 / 11-09) and **`table += 4` advanced before the call to `func_8002FE74`, the advanced address used after it** (refused 2026-11-09; the FUNCTIONAL note at `src/main/game_8002D004.c`) | m7-retry33a r1 report, Q3 |
 
 **Stays FUNCTIONAL (excluded form), not a candidate:** `Cd_enqueue_4_id` (main/game_80017618, 188 B; retry33a r1 report, Q3). Its
 body casts the first `CdRequest` member to `u32 *` and stores through indices into the following members: a walk across a record's
@@ -173,6 +173,6 @@ No revert: the 22 changed rows stay FAKEMATCH, and the rule text in `docs/lane-r
 docstring say that the body may be rewritten with the marked classes' devices, byte-identical, functest kept. One candidate is
 promoted: st06 `func_80115F34` (116 B) in the `docs/hard-m7-retry33c.md` form with `/* FAKEMATCH(D7): ... */`, its functest kept.
 The other four rows above need their own class ruling either way: `narrow-copy` (3 × 1,084 B, marker only, after lane4 merges)
-and `func_8002FA38` (444 B), a marker-only promotion only when both its forms (the `MEMMAP_PTR` constant and the early `table += 4`
+and `Table_lookup_entry` (444 B), a marker-only promotion only when both its forms (the `MEMMAP_PTR` constant and the early `table += 4`
 across `func_8002FE74`) are admitted, or the early advance is replaced by a byte-identical defined form. `Cd_enqueue_4_id` (188 B)
 stays FUNCTIONAL (excluded form, above).

@@ -356,7 +356,7 @@ static u32 rn(Rng *r) {
 
 static const u32 KEYS[NODES] = {0x12340001u, 0x23450002u, 0x34560003u, 0x45670004u};
 
-/* the pool and the tables every case shares: byte 1 of each record is 0x10 (the class func_8002FA38 looks up), the entry table has an entry for each f03 value */
+/* the pool and the tables every case shares: byte 1 of each record is 0x10 (the class Table_lookup_entry looks up), the entry table has an entry for each f03 value */
 static void sp_common(const Unit *u) {
     u32 k;
 

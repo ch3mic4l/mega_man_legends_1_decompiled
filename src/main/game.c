@@ -198,7 +198,7 @@ extern s32 D_800D9B00[], D_80098824[], D_80098864[];
 extern s16 D_800BAEB0[]; /* the 64-entry cosine and sine tables, filled below */
 void Cd_loader_init(void);
 void Card_init(void);
-void func_80019DE0(void);
+void Sound_init(void);
 void Game_display_setup(void);
 void Thread_init_slots(void);
 s32 Frame_vsync_cb(void);
@@ -225,7 +225,7 @@ void Game_system_init(void) {
     angle = 0;
     StartPAD();
     Card_init();
-    func_80019DE0();
+    Sound_init();
     ChangeClearPAD(0);
     Game_display_setup();
     Thread_init_slots();

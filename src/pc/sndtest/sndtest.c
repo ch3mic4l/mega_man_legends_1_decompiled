@@ -1522,7 +1522,7 @@ static void census_keys(int on, u32 mask) {
     }
 }
 
-/* A fresh library with the game's set-up (func_80019DE0: SsSetTableSize(..., 4, 4); SsSetReservedVoice(15)). */
+/* A fresh library with the game's set-up (Sound_init: SsSetTableSize(..., 4, 4); SsSetReservedVoice(15)). */
 static void census_reset(void) {
     pc_snd_reset();
     pc_spu_reset();

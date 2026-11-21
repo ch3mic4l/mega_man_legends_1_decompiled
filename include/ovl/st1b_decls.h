@@ -240,7 +240,7 @@ u8 *Model_table_entry(u32, u32);
 void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
 s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
-u8 *func_8002DD1C(u8 *arg0, u32 arg1, s32 arg2);
+u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 void func_8002F9C4(u8 *, u8 *);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);

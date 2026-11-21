@@ -202,7 +202,7 @@ out of SUPPORT's way. Whether SUPPORT was resident during the 64 mode-1 frames s
 neither reading is decided.
 
 **Corrections.** `0x801F2000` is a *chunk load address* (SUPPORT's EBD, `SUB_KEY`/`SUB_WPN`'s MSG), passed as a data pointer
-(`a1`) to the sound/sequence starter `func_8005382C` by the `Start_choice_list_step` family and to `func_8002FA38` by `func_8002FA10`;
+(`a1`) to the sound/sequence starter `func_8005382C` by the `Start_choice_list_step` family and to `Table_lookup_entry` by `func_8002FA10`;
 no primitive of any chain walk lay there [M]. `0x8015BC00` and `0x8015BD00` are flag bitmaps just below the IDX chunk at
 `0x8015C000` (`func_800177CC` zero-fills `0x8015BC00`..`0x8015BFFC`; `func_8001782C` clears bits in `0x8015BD00`), not OT or primitive
 buffers [S]. A cluster of constants `0x801F8000`..`0x801FFF80` in main (`Thread_init_slots`, `Thread_slots_run`, `func_80012E10` and

@@ -72,7 +72,7 @@ suppressions exist, so none was hit.
   - **Fix.** `words[4]` (commit `3c4e7148c`, one line). `make check` is unchanged (byte-identical). After the fix, stage 6 areas 0
     and 2 run to pass 20,001 with no report.
 - **K1: stage 6 area 5 stops at pass 8,706 (known card artifact).**
-  - The PC stops on `ps1_to_host: 0x87654321` in `func_8002FA38` ← `func_8002F9C4` ← st06 `func_8011E7E8`. This is not a sanitizer
+  - The PC stops on `ps1_to_host: 0x87654321` in `Table_lookup_entry` ← `func_8002F9C4` ← st06 `func_8011E7E8`. This is not a sanitizer
     report. The plain build stops at the same place.
   - docs/pc-stagecards.md on master already explains it: Redux misses the same entry lookup at pass 8,702 and stops with a store
     address error on the game's own not-found trap.

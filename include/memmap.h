@@ -39,7 +39,7 @@
 #define PS1_SCRATCH_SIZE 0x2000
 #define SCRATCHPAD(off) (PS1_SCRATCH_BASE + (off))
 
-/* the ends of the two backward sweeps of 0x560-byte records func_8002DE5C hands to Model_draw_jointed_unflagged (4 and 16 records, highest first; the records are not
+/* the ends of the two backward sweeps of 0x560-byte records Model_draw_jointed_pools_unflagged hands to Model_draw_jointed_unflagged (4 and 16 records, highest first; the records are not
  * identified: the sweeps overlap the 0x5A4-byte pool at 0x800C3580 and the 0x3C0-byte pool at 0x8009F108 with another stride, docs/hard-m7-lane4g.md) */
 #define JOINTREC_A_END 0x800C4B00
 #define JOINTREC_B_END 0x800A4708
@@ -107,7 +107,7 @@
 /* The stage archive's STG chunk (include/stagedata.h) at its fixed load address; Map_draw_queued_tiles reads a pointer from its word +0x18. */
 #define STAGE_STG 0x80194000
 
-/* An address outside the PS1's memory (a store there faults): func_8002FA38 writes zero to it when its entry lookup finds nothing, a
+/* An address outside the PS1's memory (a store there faults): Table_lookup_entry writes zero to it when its entry lookup finds nothing, a
  * deliberate crash. The native port's ps1_to_host aborts on it, which is the same loud stop. */
 #define ENTRY_NOT_FOUND_TRAP 0x87654321
 
@@ -140,7 +140,7 @@
 #define STAGE_CLEAR_LOW_FIRST 0x8015BC00
 #define STAGE_CLEAR_LOW_LAST 0x8015BFFC
 
-/* The table (a count word, then entries) the entry lookup func_8002FA38 searches for the stage-bank wrapper func_8002F9C4 (contents not
+/* The table (a count word, then entries) the entry lookup Table_lookup_entry searches for the stage-bank wrapper func_8002F9C4 (contents not
  * identified; the other two wrappers use 0x80190000 and 0x801F2000). Name tentative. */
 #define ENTRY_TABLE_STAGE 0x8016C000
 

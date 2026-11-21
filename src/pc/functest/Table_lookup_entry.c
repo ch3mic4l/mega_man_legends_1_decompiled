@@ -1,6 +1,6 @@
-/* Equivalence test of the FUNCTIONAL `func_8002FA38` (src/main/game_8002D004.c): the entry lookup of an actor record in a table. Title rung of
+/* Equivalence test of the FUNCTIONAL `Table_lookup_entry` (src/main/game_8002D004.c): the entry lookup of an actor record in a table. Title rung of
  * `build/pc/fncov/default.json`. Its callees func_8002FE74 (the class of a type byte) and func_80017684 (a word copy) are C and run for real. The
- * expectation comes from the original asm, read instruction by instruction (func_8002FA38.s of the matching build's split):
+ * expectation comes from the original asm, read instruction by instruction (Table_lookup_entry.s of the matching build's split):
  *
  *   - the table's first word is the entry count, read as a signed word (blez: zero and negative counts search nothing); the entries are 16 bytes
  *     each right after it: class byte, byte 1, byte 2, a pad byte, then three words (p4, p8, pC);
@@ -33,7 +33,7 @@
 #include <stdio.h>
 #include <string.h>
 
-s32 func_8002FA38(u8 *rec, u32 table, u8 *key);
+s32 Table_lookup_entry(u8 *rec, u32 table, u8 *key);
 
 #define REC_OFF 0x000C0000u
 #define REC_LEN 0x300u
@@ -242,7 +242,7 @@ static __attribute__((noinline)) int call_trapped(int keymode, int *fatal) {
 
     *fatal = 0;
     if (setjmp(jb) == 0)
-        res = func_8002FA38(ps1ram + REC_OFF, PS1_KSEG0_BASE + TB_OFF, keymode ? ps1ram + KEY_OFF + 0x10 : NULL);
+        res = Table_lookup_entry(ps1ram + REC_OFF, PS1_KSEG0_BASE + TB_OFF, keymode ? ps1ram + KEY_OFF + 0x10 : NULL);
     else
         *fatal = 1;
     ps1_set_fatal_hook(old);
@@ -361,12 +361,12 @@ static void run_case(s32 nword, u32 nent, u32 rec1, u32 rec2, int keymode /* 0 n
     if (nword < 0)
         nneg++;
     if (!ok)
-        fprintf(stderr, "func_8002FA38(n %d, entries %u, rec1 0x%02X, rec2 0x%02X, key %s 0x%02X, target %u, variant %u): differs (want %s, got %s)\n", nword,
+        fprintf(stderr, "Table_lookup_entry(n %d, entries %u, rec1 0x%02X, rec2 0x%02X, key %s 0x%02X, target %u, variant %u): differs (want %s, got %s)\n", nword,
                 nent, rec1, rec2, keymode ? "yes" : "no", keyval, target, variant, w < 0 ? "a stop at the trap" : "result 1", fatal ? "a stop" : "a return");
     FT_CHECK(ok);
 }
 
-void functest_func_8002FA38(void) {
+void functest_Table_lookup_entry(void) {
     u32 t, v, nent, variant, km, i, r1, r2;
 
     build_classes();

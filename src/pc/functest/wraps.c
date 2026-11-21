@@ -449,8 +449,8 @@ void Model_block_draw(void *head) {
     }
 }
 
-/* Model_draw_jointed_unflagged is C (FUNCTIONAL) in its caller func_8002DE5C's unit (a FUNCTEST_DOUBLES entry, as Model_block_draw above): this strong definition is what the caller reaches, the recording
- * hook of func_8002DE5C's test when it is set, else the production function (the equivalence test of the same file, src/pc/functest/Model_draw_jointed_unflagged.c) */
+/* Model_draw_jointed_unflagged is C (FUNCTIONAL) in its caller Model_draw_jointed_pools_unflagged's unit (a FUNCTEST_DOUBLES entry, as Model_block_draw above): this strong definition is what the caller reaches, the recording
+ * hook of Model_draw_jointed_pools_unflagged's test when it is set, else the production function (the equivalence test of the same file, src/pc/functest/Model_draw_jointed_unflagged.c) */
 FtModelBlock *ft_hook_Model_draw_jointed_unflagged;
 void __real_Model_draw_jointed_unflagged(u8 *obj);
 void Model_draw_jointed_unflagged(u8 *obj);

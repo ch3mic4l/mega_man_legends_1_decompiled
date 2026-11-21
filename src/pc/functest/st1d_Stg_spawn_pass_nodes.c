@@ -202,7 +202,7 @@ static u32 rn(Rng *r) {
 
 static const u32 KEYS[NODES] = {0x12340001u, 0x23450002u, 0x34560003u, 0x45670004u};
 
-/* the pool and the tables every case shares: byte 1 of each record is 0x10 (the class func_8002FA38 looks up), the entry table has an entry for each byte value (class 0x10, record byte 2 = 0x35,
+/* the pool and the tables every case shares: byte 1 of each record is 0x10 (the class Table_lookup_entry looks up), the entry table has an entry for each byte value (class 0x10, record byte 2 = 0x35,
  * byte 2 of the entry = the value), so that the byte looked up (f0D for o + 0xD; f03 for o + 3) shows in the record's +0x88 as the entry's word 0x100010 + 0x10 * value; the scenario flags are all set so that func_8001DCD0(0x5F) shows */
 static void common(void) {
     u32 k;
