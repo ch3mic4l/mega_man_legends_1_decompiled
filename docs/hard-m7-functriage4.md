@@ -34,7 +34,7 @@ BASE `1afb92d2f65d5adee0b1dbb2dd68aebef9f04ce9`. 449 FUNCTIONAL entries, 306,692
 | `matrix-padding` | 5 | 1,984 | `shl_09:func_800D8F50` | Use named matrix members and leave padding alone. No exact compliant route is established. |
 | `narrow-param` | 1 | 308 | `main:func_80031F84` | Derive the common prototype from the caller and callee evidence. Keep the full passed word where consumed. |
 | `overlap` | 1 | 532 | `st1a:func_80103CB8` | Use a defined snapshot or an overlap-safe transfer whose read and store sequence preserves the observed values. |
-| `partial-field-store` | 21 | 11,316 | `st00:func_8010F674` | Prove the kind's field boundaries and the widths across all uses. Use a real subfield or a named store when supported by those accesses. |
+| `partial-field-store` | 21 | 11,316 | `st00:Stg_throwable_idle` | Prove the kind's field boundaries and the widths across all uses. Use a real subfield or a named store when supported by those accesses. |
 | `scalar-extern` | 5 | 2,036 | `main:Cd_supervise` | Keep the real array declaration. Measure a symbol-specific compiler remedy with shared declarations and all callers intact. |
 | `unprototyped-args` | 1 | 132 | `st02:func_80103704` | Use a shared declaration based on the actual consumed arguments. An unused register value gives no third argument. |
 | `unset-local` | 10 | 10,516 | `main:func_8002196C` | Model the consumed value from defined inputs or persistent state. The unwritten-pad exception concerns a copied slot whose value is never read. |

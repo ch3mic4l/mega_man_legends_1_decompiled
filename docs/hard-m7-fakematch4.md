@@ -13,7 +13,7 @@ Each new functest models the asm (call order, the re-reads after each call, ever
 | st0e | `func_8010B6D0` | 208 | FUNCTIONAL | FAKEMATCH `D7` | `&rec->f2C` held across up to three calls to its one store | new `st0e_func_8010B6D0`; flag 0x606 -> 0x605 |
 | st13 | `func_80107340` | 208 | FUNCTIONAL | FAKEMATCH `D7` | the same asm as st0e's | copy, unit renamed; f0B 0x80 -> 0x81 |
 | st14 | `func_80103810` | 208 | FUNCTIONAL | FAKEMATCH `D7` | the same asm as st0e's | copy, unit renamed; f09 2 -> 3 |
-| st05 | `func_80121D68` | 628 | MATCHING | FUNCTIONAL | halfword stores into the s32 fields f90/f94 through casts at +0x90..+0x94 (UB-class, as st00 `func_8010F674`) | copy of `st00_func_8010F674`; pos.y - 0x10 -> 0x11 |
+| st05 | `func_80121D68` | 628 | MATCHING | FUNCTIONAL | halfword stores into the s32 fields f90/f94 through casts at +0x90..+0x94 (UB-class, as st00 `func_8010F674`) | copy of `st00_Stg_throwable_idle`; pos.y - 0x10 -> 0x11 |
 | st09 | `func_80112E7C` | 628 | MATCHING | FUNCTIONAL | as st05's | copy (st09's FTG_ST09 doubles); same mutant |
 | st0a | `func_80111C3C` | 628 | MATCHING | FUNCTIONAL | as st05's, plus the StgPos32/StgPos raw views over +0x2C..+0x43 | copy; same mutant |
 | st0b | `func_80110B5C` | 628 | MATCHING | FUNCTIONAL | as st05's | copy; same mutant |

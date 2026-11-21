@@ -1503,7 +1503,7 @@ void func_80111C3C(StgRec *obj);
 /* Updates an object that a hit can launch along the player's heading.
  * On release, spawns its effect and frees the record. Otherwise saves
  * the position, integrates velocity and updates the effect position.
- * Same body as st00's func_8010F674 (tools/families.py). */
+ * Same body as st00's Stg_throwable_idle (tools/families.py). */
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
 void func_80111C3C(StgRec *r) {
     s32 pad[6]; /* unused: the original's frame has these 24 bytes */

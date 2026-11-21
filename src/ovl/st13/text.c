@@ -1184,13 +1184,13 @@ void Stg_integrate_clamped_velocity(StgRec *arg0);
  * the player's yaw or release it with an optional hit effect. Otherwise saves
  * and advances its motion, selects frame-table bytes and updates the screen
  * position; collision or age selects state 3. */
-/* FAKEMATCH(frame-pad): shared_frame[6] pads sp+0x10..0x27, covered only by the cross-overlay sibling st00 func_8010F674 (refused 2026-11-04 / 11-07) */
+/* FAKEMATCH(frame-pad): shared_frame[6] pads sp+0x10..0x27, covered only by the cross-overlay sibling st00 Stg_throwable_idle (refused 2026-11-04 / 11-07) */
 void func_80102280(StgRec *rec) {
     StgFx *hit_effect;
     s32 player_yaw;
     u32 contact_flags;
     u8 frames_alive; /* NEEDED: widening to s32/u32 changes 1 line (628 B); the asm uses an unsigned byte. */
-    /* Shared unused frame slot: sibling st00 func_8010F674 has the same
+    /* Shared unused frame slot: sibling st00 Stg_throwable_idle has the same
      * sp+0x10..0x27 gap and saves s0/s1/ra at sp+0x28/0x2C/0x30. */
     s32 shared_frame[6];
 
