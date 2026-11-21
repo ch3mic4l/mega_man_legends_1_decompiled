@@ -166,3 +166,27 @@ def test_delete_modify_stays_unmerged(repo, deleter):
     assert f"MERGE CONFLICT in lane: {SYM} (a merge stage is missing" in res.stdout
     assert (r / ".git/MERGE_HEAD").exists() and git(r, "ls-files", "-u", SYM)
     assert git(r, "log", "-1", "--format=%s") == "master"
+
+
+def test_both_removed_with_additions_is_refused():
+    """m7-symunion1fix2 #1: both sides replace A past the unchanged B, keeping address order; refused, never C and D both."""
+    merge = _merge()
+    a, b = "A = 0x10;", "B = 0x20;"
+    result, why = merge([a, b], [b, "C = 0x30;"], [b, "D = 0x40;"])
+    assert result is None and "'A = 0x10;' removed on both sides" in why
+    result, why = merge([a, b], [b], [b, "D = 0x40;"])  # one side's addition is enough
+    assert result is None and "removed on both sides" in why
+    result, why = merge([a, b], [b], [b])  # both removed, nothing added: merged
+    assert why is None and result == [b]
+
+
+def test_identical_rename_beside_an_addition_is_resolved():
+    """m7-symunion1fix2 #2: the same rename at A's address on both sides, an independent addition beside it on one."""
+    merge = _merge()
+    a, b, c, d = "A = 0x10;", "B = 0x20;", "C = 0x10;", "D = 0x18;"
+    result, why = merge([a, b], [c, b], [c, d, b])
+    assert why is None and result == [c, d, b]
+    result, why = merge([a, b], [c, d, b], [c, b])
+    assert why is None and result == [c, d, b]
+    result, why = merge([a, b], ["E = 0x10;", b], [c, d, b])  # renamed differently at the address: still refused
+    assert result is None and "changed differently on both sides" in why

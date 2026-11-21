@@ -9,7 +9,9 @@ preceding THEIRS line that is in the result (the start of the file if none), pla
 up to the next THEIRS line that is in the result (two lanes naming neighbouring functions). A line both sides added is
 kept once. Exit 0 and write OUT; exit 1 (nothing written), for the orchestrator to resolve by hand, when a side repeats an
 entry line; when both sides changed one BASE entry line differently (each side's edits are taken against BASE line by
-line: two different replacements, or one side's replacement and the other's removal; m7-symunion1fix); or when the result
+line, a replacement paired first with the hunk's line at the entry's address: two different replacements, or one side's
+replacement and the other's removal; m7-symunion1fix); when both sides removed one BASE entry line and either side added an
+entry line paired with no BASE line (maybe two different replacements; m7-symunion1fix2); or when the result
 names one symbol on two lines or gives one address two names, whichever side brought the lines (both from one side too).
 """
 import re
@@ -39,14 +41,33 @@ def clashes(lines):
 
 
 def changes(base, side):
-    """Map each BASE line index SIDE replaced or removed to what SIDE has there (a tuple; one line per base line in a hunk
-    of equal length, else the hunk's whole new text; empty for a removal)."""
-    out = {}
+    """Return (map, added) for SIDE against BASE. The map takes each BASE line index SIDE replaced or removed to what
+    SIDE has there (a tuple, empty for a removal). In a replace hunk a BASE entry is first paired with the hunk's entry
+    line at its address (a rename; m7-symunion1fix2 #2); the rest pair line by line when equal in number, else every
+    unpaired BASE line gets the rest of the hunk. ADDED lists the entry lines SIDE added that no BASE line was paired
+    with (insertions, and a replace hunk's lines left over once every BASE line is paired by address)."""
+    out, added = {}, []
     for op, i1, i2, j1, j2 in SequenceMatcher(None, base, side, autojunk=False).get_opcodes():
-        if op in ("replace", "delete"):
+        if op == "insert":
+            added += [x for x in side[j1:j2] if entry(x)]
+        elif op == "delete":
+            out.update((k, ()) for k in range(i1, i2))
+        elif op == "replace":
+            rest_b, rest_s = list(range(i1, i2)), list(side[j1:j2])
             for k in range(i1, i2):
-                out[k] = (side[j1 + k - i1],) if op == "replace" and i2 - i1 == j2 - j1 else tuple(side[j1:j2])
-    return out
+                e = entry(base[k])
+                same = [x for x in rest_s if e and entry(x) and entry(x)[1] == e[1]]
+                if len(same) == 1:
+                    out[k] = (same[0],)
+                    rest_b.remove(k)
+                    rest_s.remove(same[0])
+            if not rest_b:
+                added += [x for x in rest_s if entry(x)]
+            elif len(rest_b) == len(rest_s):
+                out.update((k, (x,)) for k, x in zip(rest_b, rest_s))
+            else:
+                out.update((k, tuple(rest_s)) for k in rest_b)
+    return out, added
 
 
 def merge(base, ours, theirs):
@@ -55,11 +76,17 @@ def merge(base, ours, theirs):
         dup = [line for line, n in Counter(lines).items() if n > 1 and entry(line)]
         if dup:
             return None, f"entry repeated in {name}: {dup[0]!r}"
-    ch_ours, ch_theirs = changes(base, ours), changes(base, theirs)
+    (ch_ours, add_ours), (ch_theirs, add_theirs) = changes(base, ours), changes(base, theirs)
     for k in sorted(ch_ours.keys() & ch_theirs.keys()):
         if entry(base[k]) and ch_ours[k] != ch_theirs[k]:
             return None, (f"line {base[k]!r} changed differently on both sides: OURS {list(ch_ours[k])!r}, "
                           f"THEIRS {list(ch_theirs[k])!r}")
+    # Both sides removed one BASE entry and a side added a line not paired with it: the additions may be two different
+    # replacements that moved past an unchanged line (m7-symunion1fix2 #1). Refused; the orchestrator resolves it.
+    for k in sorted(ch_ours.keys() & ch_theirs.keys()):
+        if entry(base[k]) and ch_ours[k] == () and (add_ours or add_theirs):
+            return None, (f"line {base[k]!r} removed on both sides while lines were added "
+                          f"(OURS {add_ours!r}, THEIRS {add_theirs!r}): possibly two different replacements")
     # Structural lines that repeat (blank, a repeated comment) are never anchors and never removed.
     counts = Counter(base) + Counter(ours) + Counter(theirs)
     repeated = {line for line, n in counts.items() if not line.strip() or (n > 3 and not entry(line))}
