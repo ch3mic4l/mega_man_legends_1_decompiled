@@ -6468,8 +6468,9 @@ extern u16 D_801185C8[];
  * +0x36C; a run of fields zeroed (f08, f09, state, sub.flags among them) and the word at +0x350 =
  * 0x7FFFFFFF. Then by f03: 1 gives func_800322A8(r, 3, 0) and f08 = 3; 2 gives func_800322A8(r, 2,
  * 0), f08 = 7 and mask 0x02 cleared in f00; any other value gives func_800322A8(r, 1, 0) and f08 =
- * 1. */
-void func_80110870(StgRec *rec) {
+ * 1.
+ * Slot 0 of the walking object's two-entry handler table D_80118590. */
+void Stg_walker_init(StgRec *rec) {
     u32 col;
     s32 y;
 

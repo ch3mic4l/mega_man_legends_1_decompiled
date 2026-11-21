@@ -130,3 +130,4 @@ Stg_enemy_shot_fly_kind2 = 0x80103580; // type:func
 Stg_enemy_shot_release = 0x80103798; // type:func
 Stg_throwable_launch = 0x80102088; // type:func
 Stg_throwable_hit_bounce = 0x801029E0; // type:func
+Stg_walker_init = 0x80110870; // type:func

@@ -1917,8 +1917,9 @@ extern u8 D_80114728[];
 extern u8 D_80114734[];
 extern u16 D_80114740[];
 /* Resets a stage object of kind f03 (0/other, 1, 2): clears motion and state, sets the shade D_80114740[f0E], puts it on the floor,
- * sets the handler rows D_80114728 / D_80114734, then starts animation 1/3/2 and state 1/3/7 by kind. */
-void func_80108AC8(StgRec *obj) {
+ * sets the handler rows D_80114728 / D_80114734, then starts animation 1/3/2 and state 1/3/7 by kind.
+ * Slot 0 of the walking object's two-entry handler table D_80114708. */
+void Stg_walker_init(StgRec *obj) {
     St10Init348 *sub;
     s32 floor_y;
     u32 shade;

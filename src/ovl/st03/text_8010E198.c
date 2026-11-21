@@ -543,11 +543,12 @@ extern u8 D_801171B8[];
 extern u8 D_801171C4[];
 extern u16 D_801171D0[];
 
-/* Initialiser of a drifting stage object (the st13 func_80110870 / st1b func_80107820 family): clears its steps, sets the brightness and colour (the
+/* Initialiser of a drifting stage object (the st13 Stg_walker_init / st1b Stg_walker_init family): clears its steps, sets the brightness and colour (the
  * colour halfword from D_801171D0 by the index byte f0E, stored over 0x158..0x15E), drops the object to the ground height func_80048E6C returns and
  * keeps that position at 0x36C, installs its handler tables (f78, f10), clears its counters and sub-record, then picks the animation and state by
- * the kind byte f03 (0: anim 1, state 1; 1: anim 3, state 3; 2: anim 2, state 7 and flag bit 1 cleared). */
-void func_8010EAB4(StgRec *rec) {
+ * the kind byte f03 (0: anim 1, state 1; 1: anim 3, state 3; 2: anim 2, state 7 and flag bit 1 cleared).
+ * Slot 0 of the walking object's two-entry handler table D_80117198. */
+void Stg_walker_init(StgRec *rec) {
     u32 col;
     s32 y;
 

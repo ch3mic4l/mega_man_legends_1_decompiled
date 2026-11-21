@@ -139,3 +139,4 @@ Stg_intro_step = 0x80108D18; // type:func
 Stg_route_check_separation = 0x8010F6C4; // type:func
 Stg_talk_npc_step = 0x80106D50; // type:func
 Stg_talk_npc_wait_select = 0x80107050; // type:func
+Stg_walker_init = 0x8010876C; // type:func
