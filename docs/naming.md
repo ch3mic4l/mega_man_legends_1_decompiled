@@ -4272,6 +4272,7 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st10 0x80100E68` | `Stg_step_yass_player_cues` (proposed) | func | `D_801101E0[0]` sets the scripted pose, requests messages 6 through 8, emits an effect, then returns the scene actor to its pool. The lifetime and allocation of scene actor slot 0 require proof. |
 | `st0f 0x80103E08` | `Stg_select_city_hall_turn_dialogue` (proposed) | func | `Stg_step_player_turn_sequence` uses the return value as the dialogue index. Its required call-site edit exposes the caller's D7 early address of `rec->sub`. |
 | `st02 0x80100F88` | `Stg_scene_effect_step` (proposed) | func | D_8010738C script slot at 0x80107438 and the st02 equivalence fixture. Entry resets linked records and the update lowers the position and spawns an effect every eighth tick. The FAKEMATCH history audit cannot prove the overlay-local rename while st1b still declares the address spelling. |
+| `st17 0x8010CE88` | `St17_step_timed_path_to_left_offset` | func | Behaviour (m7-stgsingle7 r1). Point mode 2, linked at `D_8011BE08[2]`. A request snaps X to -0x1000 before the fixed-point coordinates are stored. |
 
 ## Per-task naming notes
 

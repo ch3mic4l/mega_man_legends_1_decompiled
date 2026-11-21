@@ -69,3 +69,4 @@ St17_step_pending_point_messages = 0x8010E660; // type:func
 St17_step_air_battle_hp_messages = 0x80116510; // type:func
 St17_step_mirrored_actor_path = 0x8010D2CC; // type:func
 St17_step_point_motion_phases = 0x8010CC54; // type:func
+St17_step_timed_path_to_left_offset = 0x8010CE88; // type:func

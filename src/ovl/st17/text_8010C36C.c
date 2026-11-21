@@ -508,84 +508,80 @@ void St17_step_point_motion_phases(StgRec *actor, s32 *point_storage) {
     points->f1F = (points->f1F + 2) & 0x1F;
 }
 
-/* Switch on f09. Case 0 zeroes the sub f18, f4C, f4E and f50, f09++ and falls into case 1, which
- * counts the halfword sub f18 up while it is below 0x1FC and sets steps on it (0 gives f4C = f4E =
- * -1; 0x10 gives f4C = f4E = 0 and f0C = 1; 0x30 gives f4E = 1; 0x40 gives f4E = 0; 0x88 gives f50
- * = -1); at 0x1FC it zeroes sub f18, f4C, f4E and f50 and does f09++. Always then adds f4C, f4E and
- * f50 to f44, f46 and f48, those to pos.x, pos.y and pos.z; when the sub f14 has mask 0x04 set it
- * sets pos to (-0x1000, -0x400, 0x400) and clears that mask. Last, f1C, f20 and f24 get pos.x,
- * pos.y and pos.z << 16. */
-void func_8010CE88(StgRec *obj, s32 *h) {
-    StgSubTail *sub = (StgSubTail *)h;
-    s16 counter;
-    u8 step;
+/* Steps the timed motion for point mode 2. Updates velocity and
+ * position each tick and consumes the snap request in the motion record
+ * before publishing the fixed-point coordinates. */
+void St17_step_timed_path_to_left_offset(StgRec *actor, s32 *motion_work) {
+    StgSubTail *motion = (StgSubTail *)motion_work;
+    s32 tick;
+    s32 phase;
 
-    step = obj->f09;
-    switch (step) {
+    phase = actor->f09;
+    switch (phase) {
     case 0:
-        sub->f18 = 0;
-        obj->f4C = 0;
-        obj->f4E = 0;
-        obj->f50 = 0;
-        obj->f09 += 1;
+        motion->f18 = 0;
+        actor->f4C = 0;
+        actor->f4E = 0;
+        actor->f50 = 0;
+        actor->f09 += 1;
         /* fallthrough */
     case 1:
-        counter = sub->f18;
-        if (counter < 0x1FC) {
-            switch (counter) {
+        tick = motion->f18;
+        if (tick < 0x1FC) {
+            switch (tick) {
             case 0x0:
-                obj->f4C = -1;
-                obj->f4E = -1;
+                actor->f4C = -1;
+                actor->f4E = -1;
                 break;
             case 0x10:
-                obj->f4C = 0;
-                obj->f4E = 0;
-                obj->f0C = 1;
+                actor->f4C = 0;
+                actor->f4E = 0;
+                actor->f0C = 1;
                 break;
             case 0x30:
-                obj->f4E = 1;
+                actor->f4E = 1;
                 break;
             case 0x40:
-                obj->f4E = 0;
+                actor->f4E = 0;
                 break;
             case 0x88:
-                obj->f50 = -1;
+                actor->f50 = -1;
                 break;
             }
-            sub->f18 = (u16) sub->f18 + 1;
+            motion->f18 = (u16) motion->f18 + 1;
         } else {
-            sub->f18 = 0;
-            obj->f4C = 0;
-            obj->f4E = 0;
-            obj->f50 = 0;
-            obj->f09 += 1;
+            motion->f18 = 0;
+            actor->f4C = 0;
+            actor->f4E = 0;
+            actor->f50 = 0;
+            actor->f09 += 1;
         }
         break;
     }
-    /* NEEDED (formlint plain variants): reread obj->f44 x2 cached in a new local of the field's own
+    /* NEEDED (formlint plain variants): reread actor->f44 x2 cached in a new local of the field's own
      * type: 8 differing lines, size 452 -> 448 B.
      */
-    obj->f44 = (u16) obj->f44 + (u16) obj->f4C;
-    /* NEEDED (formlint plain variants): reread obj->f46 x2 cached in a new local of the field's own
+    actor->f44 = (u16) actor->f44 + (u16) actor->f4C;
+    /* NEEDED (formlint plain variants): reread actor->f46 x2 cached in a new local of the field's own
      * type: 14 differing lines, size 452 -> 448 B.
      */
-    obj->f46 = (u16) obj->f46 + (u16) obj->f4E;
-    /* NEEDED (formlint plain variants): reread obj->f48 x2 cached in a new local of the field's own
+    actor->f46 = (u16) actor->f46 + (u16) actor->f4E;
+    /* NEEDED (formlint plain variants): reread actor->f48 x2 cached in a new local of the field's own
      * type: 15 differing lines, size 452 -> 448 B.
      */
-    obj->f48 = (u16) obj->f48 + (u16) obj->f50;
-    obj->pos.x = (u16) obj->pos.x + (u16) obj->f44;
-    obj->pos.y = (u16) obj->pos.y + (u16) obj->f46;
-    obj->pos.z = (u16) obj->pos.z + (u16) obj->f48;
-    if ((u16) sub->f14 & 4) {
-        obj->pos.x = -0x1000;
-        obj->pos.y = -0x400;
-        obj->pos.z = 0x400;
-        sub->f14 = (u16) sub->f14 & 0xFFFB;
+    actor->f48 = (u16) actor->f48 + (u16) actor->f50;
+    actor->pos.x = (u16) actor->pos.x + (u16) actor->f44;
+    actor->pos.y = (u16) actor->pos.y + (u16) actor->f46;
+    actor->pos.z = (u16) actor->pos.z + (u16) actor->f48;
+    if ((u16) motion->f14 & 4) {
+        actor->pos.x = -0x1000;
+        actor->pos.y = -0x400;
+        actor->pos.z = 0x400;
+        motion->f14 = (u16) motion->f14 & 0xFFFB;
     }
-    obj->f1C = (u32)obj->pos.x << 0x10;
-    obj->f20 = (u32)obj->pos.y << 0x10;
-    obj->f24 = (u32)obj->pos.z << 0x10;
+    actor->f1C = (u32)actor->pos.x << 0x10;
+    actor->f20 = (u32)actor->pos.y << 0x10;
+    actor->f24 = (u32)actor->pos.z << 0x10;
 }
 
 void func_8010E7F8(StgRec *arg0, s32 *arg1);
