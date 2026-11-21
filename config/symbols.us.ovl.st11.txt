@@ -110,3 +110,4 @@ Stg_actor_slot_run = 0x80104004; // type:func
 Stg_talk_npc_setup = 0x801040D0; // type:func
 Stg_npc_pick_mode_by_distance = 0x801047D4; // type:func
 Stg_hopper_wait_hit = 0x80100A70; // type:func
+Stg_hopper_chase_player = 0x80101218; // type:func

@@ -674,7 +674,7 @@ void functest_st0a_Stg_turning_actor_step(void);
 
 void functest_Hud_life_gauge_close(void);
 
-void functest_st11_func_80101218(void);
+void functest_st11_Stg_hopper_chase_player(void);
 void functest_st0a_Stg_hopper_chase_player(void);
 
 void functest_st11_Stg_near_mode2_pick(void);
