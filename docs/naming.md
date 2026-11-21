@@ -3269,3 +3269,10 @@ add rows of the table above here.
 | Address | Name | Kind | Source |
 | --- | --- | --- | --- |
 | `main 0x8005DBB4` | `Map_visit_init` (was `func_8005DBB4`) | func | `Game_init_state` calls it on new game and load; `Map_clear_near_bits` marks visited cells. The [map visit record](key-facts.md) traces the matching save image range. |
+
+### Life gauge tests (m7-mainname5 r1)
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `main 0x8005D8C4` | `Hud_check_or_open_life_gauge` (was `func_8005D8C4`) | func | `Player_hit_react` queries with zero or requests opening with a damage value. `Actor_action_reel_from_hit` passes 8 before subtracting life. The handlers reached through `Hud_life_gauge_dispatch` use the state at record 0 +0xD and `func_8005D4F8` starts the opening transition from state 0. The hit reaction fixture covers closed, opening, closing and cooldown paths. |
+| `main 0x8005D938` | `Hud_test_inhibit_after_cooldown` (was `func_8005D938`) | func | `Player_hit_react` checks this second after the zero-argument gauge query. Returns the close inhibit at record 0 +0xF unless +0x1C is positive. |

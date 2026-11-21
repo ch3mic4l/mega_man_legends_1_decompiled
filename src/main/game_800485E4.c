@@ -9551,17 +9551,18 @@ extern s16 D_800BBD94[]; /* extent unknown; incomplete array preserves absolute 
 extern u8 D_800BBD82[], D_800BBD83[]; /* extents unknown; incomplete arrays preserve absolute addressing */
 extern s16 D_800BBD90[];
 
-/* Tries to (re)start the menu cursor state: 0 while D_800BBD94 is positive; 1 when the state D_800BBD85 is busy (not 0 or 3);
- * idle (0 or 3): with `restart` set it runs func_8005D4F8, clears D_800BBD82, D_800BBD83, D_800BBD90 and returns 1, else 0. */
-s32 func_8005D8C4(s32 restart) {
-    u32 state;
+/* The hit reaction checks the life gauge here. Returns 0 during cooldown
+ * and 1 while the gauge is active. A nonzero request with the gauge closed
+ * or closing calls the opening helper, clears three hit fields and returns 1. */
+s32 Hud_check_or_open_life_gauge(s32 request_open) {
+    u32 gauge_state;
 
     if (D_800BBD94[0] > 0) {
         return 0;
     }
-    state = D_800BBD85[0];
-    if (state == 0 || state == 3) {
-        if (restart != 0) {
+    gauge_state = D_800BBD85[0];
+    if (gauge_state == 0 || gauge_state == 3) {
+        if (request_open != 0) {
             func_8005D4F8();
             D_800BBD82[0] = 0;
             D_800BBD83[0] = 0;
@@ -9573,8 +9574,9 @@ s32 func_8005D8C4(s32 restart) {
     return 1;
 }
 
-/* Returns 0 while the halfword D_800BBD94 is positive, else the byte D_800BBD87. */
-s32 func_8005D938(void) {
+/* Returns the life gauge close inhibit once the cooldown has elapsed.
+ * Player_hit_react uses it as a second check before applying damage. */
+s32 Hud_test_inhibit_after_cooldown(void) {
     if (D_800BBD94[0] > 0) {
         return 0;
     }
