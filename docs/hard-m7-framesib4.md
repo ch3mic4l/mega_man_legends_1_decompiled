@@ -229,7 +229,7 @@ Branch tips checked: `decomp:5d973f6687518a2f29df586534426e3ba2ef457b`, `lane3:b
 | Function | Target bytes | Disposition | Evidence |
 |---|---:|---|---|
 | `st00:Stg_throwable_idle` | 628 | FAKEMATCH | Kind 6, 628 B sprite family (frame-pad). linked MATCH. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
-| `st05:func_80121D68` | 628 | FAKEMATCH | Kind 6, 628 B sprite family (frame-pad, D7). linked MATCH. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
+| `st05:Stg_throwable_idle` | 628 | FAKEMATCH | Kind 6, 628 B sprite family (frame-pad, D7). linked MATCH. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
 | `st05:func_801220E8` | 660 | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad). linked MATCH. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
 | `st06:func_8011D4AC` | 628 | FAKEMATCH | Kind 6, 628 B sprite family (frame-pad, D12). linked MATCH. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
 | `st06:func_8011D82C` | 660 | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad). linked MATCH. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
