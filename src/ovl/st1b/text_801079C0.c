@@ -508,8 +508,9 @@ void Stg_apply_slot5_vertex_pair_10(StgRec *obj) {
     func_8002D320(obj->f88, 0x110010, func_8002D404(*PS1_P(u8, D_80113E94), 0x2A, 0x33, 6));
 }
 
-/* D_80113EA0 = 0; func_8002D320(f88, 0x130012, func_8002D404(the byte at the address in D_80113E9C, 0x2A, 0x33, 6)). */
-void func_80108820(StgRec *obj) {
+/* The copy of st18 Stg_apply_slot5_vertex_pair_12.
+ * D_80113EA0 = 0; func_8002D320(f88, 0x130012, func_8002D404(the byte at the address in D_80113E9C, 0x2A, 0x33, 6)). */
+void Stg_apply_slot5_vertex_pair_12(StgRec *obj) {
     D_80113EA0 = 0;
     func_8002D320(obj->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80113E9C), 0x2A, 0x33, 6));
 }
@@ -547,7 +548,7 @@ void func_8010887C(void *h) {
             u32 *pos = &D_80113E9C; /* read-modify-write through the global's address, as the original does (plain `D_80113E9C += ...` is cached) */
 
             *pos += dur * 4;
-            func_80108820(obj); /* the call is written in each arm: cc1 cross-jumps the tails */
+            Stg_apply_slot5_vertex_pair_12(obj); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
             s16 *ctr = &D_80113EA0; /* through the counter's address, as the original */
 
@@ -555,13 +556,13 @@ void func_8010887C(void *h) {
             *ctr = cnt;
             if (cnt == PS1_P_LOW(s16, D_80113E9C)[1]) { /* PS1-layout: duration halfword */
                 D_80113E9C += 4;
-                func_80108820(obj);
+                Stg_apply_slot5_vertex_pair_12(obj);
             }
         }
     }
 }
 
-/* Two 6-byte entry lists, read through the addresses in D_80113EA4 and D_80113EA8; scene = D_800C4C48. For the entry e at D_80113EA4: if its first byte != 0xFF, its halfword f0 == the scene halfword at +8 and its f2 == D_800C4C64: D_80113E94 = D_8010E864[e f4], Stg_apply_slot5_vertex_pair_10(rec), D_80113EA4 += 6. For the entry at D_80113EA8: the same test against the scene halfword at +8 and the scene word at +0x1C: D_80113E9C = D_8010E870[e f4], func_80108820(rec), D_80113EA8 += 6. Then func_8010887C(obj_bytes). */
+/* Two 6-byte entry lists, read through the addresses in D_80113EA4 and D_80113EA8; scene = D_800C4C48. For the entry e at D_80113EA4: if its first byte != 0xFF, its halfword f0 == the scene halfword at +8 and its f2 == D_800C4C64: D_80113E94 = D_8010E864[e f4], Stg_apply_slot5_vertex_pair_10(rec), D_80113EA4 += 6. For the entry at D_80113EA8: the same test against the scene halfword at +8 and the scene word at +0x1C: D_80113E9C = D_8010E870[e f4], Stg_apply_slot5_vertex_pair_12(rec), D_80113EA8 += 6. Then func_8010887C(obj_bytes). */
 void func_801089A4(void *obj_bytes) {
     SceneEnt *e;
     u8 *scene;
@@ -576,7 +577,7 @@ void func_801089A4(void *obj_bytes) {
     e = PS1_P(SceneEnt, D_80113EA8);
     if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == *(u16 *)&scene[8]) && ((s32)e->f2 == *(s32 *)&scene[0x1C])) { /* PS1-layout */
         D_80113E9C = D_8010E870[e->f4];
-        func_80108820((StgRec *)obj_bytes);
+        Stg_apply_slot5_vertex_pair_12((StgRec *)obj_bytes);
         D_80113EA8 += 6;
     }
     func_8010887C(obj_bytes);
