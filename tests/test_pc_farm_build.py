@@ -35,6 +35,7 @@ else:
 spec = importlib.util.spec_from_file_location("pc_farm_build", ROOT / "tools/pc/pc_farm_build.py")
 pfb = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pfb)
+import build_rev  # noqa: E402  (tools/pc is on sys.path once pc_farm_build is loaded)
 
 INSIDE, OUTSIDE = "2026-11-02T05:30", "2026-11-02T06:30"
 ZSTD = pfb.find_zstd()
@@ -58,6 +59,8 @@ class FakeFarm:
         self.others = []                # other runs' and lanes' farm records (listed and `farm status`-able like this run's job)
         self.ls_cap = 200               # the real `ls` lists only the newest records (~200; ~2000 with -a; `--active` filters after the cut)
         self.ls_all_cap = None          # None: uncapped
+        self.functest = None            # m7-farmid1fix2: the pc_functest bytes the job builds in both trees (None: no pc_functest)
+        self.functest_no_sidecar = False  # with no provenance, the job's archive holds no sidecar at all
         self.gcc = "13.3.0"             # what job.sh's `gcc -dumpfullversion` leaves in the run folder (None: no gcc file)
         self.job_files = []             # the run folder's job file at each `farm wait` (record_job() ran before it)
         self.time_limit = 0             # the next N jobs end by the farm's time limit (using the assigned host)
@@ -100,7 +103,7 @@ class FakeFarm:
                 if len(self.jobs) <= self.lose_jobs:
                     self.jobs[jid]["lose"] = True
                     (Path(cwd) / "tree").mkdir(exist_ok=True)       # what a lost job.sh may have left: the next attempt's `mkdir tree` must work
-                self.run_job(cwd, job[3] == "1")
+                self.run_job(cwd, job[3] == "1", *job[5:6])
                 assert "--node" not in argv
                 if node:
                     self.jobs[jid].update(node=node, cwd=str(Path(argv_cwd)), ran_in=cwd)
@@ -161,8 +164,9 @@ class FakeFarm:
         self.calls.append(["status", jid, "--json"])
         return ([r for r in self.listable() if r["id"] == jid] or [None])[0]
 
-    def run_job(self, cwd, force_fail):
-        """What job.sh leaves in the run folder."""
+    def run_job(self, cwd, force_fail, prov=None):
+        """What job.sh leaves in the run folder. With functest set, pc_functest in both trees too, each with the sidecar the link step's
+        build_rev.py writes from job.sh's 4th argument (MML_BUILD_REV)."""
         d = Path(cwd)
         j = list(self.jobs.values())[-1]                  # the job just recorded (its cwd may be the node's copy)
         if self.gcc:
@@ -190,6 +194,17 @@ class FakeFarm:
                 ti = tarfile.TarInfo(name)
                 ti.size, ti.mode = len(data), 0o755
                 t.addfile(ti, io.BytesIO(data))
+            if self.functest:
+                for name in ("build/pc/pc_functest", "build/pc-san/pc_functest"):
+                    data = self.functest.encode()
+                    rev, dirty = build_rev.parse_prov(prov)
+                    side = (json.dumps({"rev": rev, "dirty": dirty, "sha256": hashlib.sha256(data).hexdigest()}) + "\n").encode()
+                    for n, b, mode in ((name, data, 0o755), (name + ".rev", side, 0o644)):
+                        if n.endswith(".rev") and rev is None and self.functest_no_sidecar:
+                            continue
+                        ti = tarfile.TarInfo(n)
+                        ti.size, ti.mode = len(b), mode
+                        t.addfile(ti, io.BytesIO(b))
         blob = subprocess.run([ZSTD, "-q", "-c"], input=buf.getvalue(), capture_output=True, check=True).stdout
         (d / "out.tar.zst").write_bytes(blob)
         (d / "out.sha256").write_text(f"{hashlib.sha256(blob).hexdigest()}  out.tar.zst\n")
@@ -271,7 +286,7 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setattr(pfb, "local_gcc", lambda: "13.3.0")
     monkeypatch.setenv("PC_FARM_BUILD_FAST", "1")
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
-    for v in ("PC_FARM_BUILD_FORCE_FAIL", "PC_FARM_BUILD_TEST_FORCE_FULL", "PC_FARM_BUILD_TEST_CLOCK", "LOCAL_WINDOW_NOW"):
+    for v in ("PC_FARM_BUILD_FORCE_FAIL", "PC_FARM_BUILD_TEST_FORCE_FULL", "PC_FARM_BUILD_TEST_CLOCK", "LOCAL_WINDOW_NOW", "MML_BUILD_REV"):
         monkeypatch.delenv(v, raising=False)
 
     node = (tmp_path / "node").resolve()
@@ -305,7 +320,7 @@ def test_pass_fetches_the_programs_and_deletes_the_folder(env, capsys):
     assert run[0][:3] == ["run", "-d", "--key"] and run[0][3].startswith("mml-pcb-")
     for opt, val in (("-c", "16"), ("-m", "4G"), ("-t", "45m"), ("--where", "nfs")):
         assert run[0][run[0].index(opt) + 1] == val
-    assert run[0][-4:] == ["job.sh", str(env["tree"]), "0", "16"]
+    assert run[0][-5:] == ["job.sh", str(env["tree"]), "0", "16", "none"]       # the fake tree is no git checkout: no provenance
     assert not (env["tree"] / "build/pc-farm/out.tar.zst").exists() and not (env["tree"] / "build/pc-farm/src.tar.zst").exists()
 
 
@@ -318,7 +333,7 @@ def test_a_failed_build_fails_with_the_log_tail_and_deletes_the_folder(env, caps
     assert 'error: #error "PC_FARM_BUILD_FORCE_FAIL=1"' in cap.err
     assert "compile line 99" in cap.err and "compile line 40" not in cap.err       # the last 60 lines only
     assert run_dirs(env) == []
-    assert [c for c in env["fake"].calls if c[0] == "run"][0][-2] == "1"
+    assert [c for c in env["fake"].calls if c[0] == "run"][0][-3] == "1"
 
 
 @needs_zstd
@@ -629,7 +644,7 @@ def test_release_removes_disc_on_every_exit(env, monkeypatch, capsys, outcome):
     paths = []
     post_commands = []
 
-    def job(cwd, force_fail):
+    def job(cwd, force_fail, prov=None):
         path = Path(cwd)
         assert all((path / name).is_file() for name in expected_inputs)
         post_commands.append(fake.calls[-1][fake.calls[-1].index("--post") + 1])
@@ -1081,7 +1096,7 @@ def test_a_build_queued_past_the_fallback_wait_is_cancelled_and_resubmitted_once
     assert len(run) == 2
     assert [c for c in env["fake"].calls if c[0] == "cancel"] == [["cancel", "--wait", "--timeout", "60", "job0001"]]
     first, second = run
-    assert first[first.index("-c") + 1] == "16" and second[second.index("-c") + 1] == "8" and second[-1] == "8"        # -c and ninja -j
+    assert first[first.index("-c") + 1] == "16" and second[second.index("-c") + 1] == "8" and second[-2] == "8"        # -c and ninja -j
     assert second[second.index("-t") + 1] == "90m" and second[second.index("-m") + 1] == first[first.index("-m") + 1]
     k1, k2 = first[first.index("--key") + 1], second[second.index("--key") + 1]
     assert k1 != k2 and k1.endswith("-a1") and k2.endswith("-a2")
@@ -1184,7 +1199,7 @@ def test_a_job_that_starts_between_the_look_and_the_cancel_is_a_lost_attempt_not
     assert re.search(r"^pc-farm-build: PASS \(000000000000: job job0002 on big-box, -c 16 \(job job0001 cancelled after its start: "
                      r"resubmitted on the original rule\), 2 programs", cap.out, re.M), cap.out
     first, second = runs_of(env)
-    assert second[second.index("-c") + 1] == "16" and second[-1] == "16" and second[second.index("-t") + 1] == "45m"   # the original rule
+    assert second[second.index("-c") + 1] == "16" and second[-2] == "16" and second[second.index("-t") + 1] == "45m"   # the original rule
     assert "--node" not in second and second[second.index("--key") + 1].endswith("-a2")
     assert run_dirs(env) == []
 
@@ -1491,3 +1506,65 @@ def test_release_farm_builds_never_use_the_node():
     b = pfb.Build(SimpleNamespace(remote="r", runs_dir="/farm/home/chris/ftruns", cpus=8, mem="4G", time="90m", deadline=1, repo_root="/x",
                                   local_in_window=False, tag="", farm_wait=1), None, ROOT)
     assert b.where == "nfs"
+
+
+def git_tree(tree, untracked=False):
+    """Make `tree` a git checkout with one commit; -> HEAD."""
+    git = ["git", "-C", str(tree), "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
+    subprocess.run(git + ["init", "-q"], check=True)
+    (tree / "a.c").write_text("1")
+    (tree / ".gitignore").write_text("build/\n")      # as in the repo: build outputs (and stale sidecars) are no build inputs
+    subprocess.run(git + ["add", "a.c", ".gitignore"], check=True)
+    subprocess.run(git + ["commit", "-qm", "a"], check=True)
+    if untracked:
+        (tree / "new.c").write_text("2")
+    return subprocess.run(git + ["rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+
+
+def stale_sidecars(env, data):
+    """A sidecar from an earlier build at another revision in both trees, for the very bytes the farm builds now (a source-only change),
+    and one beside a program the archive brings back without a sidecar."""
+    for tree in ("build/pc", "build/pc-san"):
+        d = env["tree"] / tree
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "pc_functest.rev").write_text(json.dumps({"rev": "e" * 40, "dirty": False, "sha256": hashlib.sha256(data).hexdigest()}) + "\n")
+        (d / "pc_selftest.rev").write_text(json.dumps({"rev": "e" * 40, "dirty": False, "sha256": "0" * 64}) + "\n")
+
+
+@needs_zstd
+@pytest.mark.parametrize("untracked", [False, True])
+def test_the_packed_revision_comes_back_with_both_functest_binaries(env, capsys, monkeypatch, untracked):
+    """m7-farmid1fix2: the snapshot's provenance (read when it is packed) reaches the farm job as job.sh's 4th argument, the sidecars built
+    there come back with the programs, and every stale local sidecar is gone after the fetch."""
+    monkeypatch.delenv(build_rev.ENV, raising=False)
+    head = git_tree(env["tree"], untracked)
+    data = "\x7fELF pc_functest"
+    env["fake"].functest = data
+    stale_sidecars(env, data.encode())
+    assert env["main"]() == 0
+    want = head + ("+dirty" if untracked else "")
+    run = [c for c in env["fake"].calls if c[0] == "run"][0]
+    assert run[-5:] == ["job.sh", str(env["tree"]), "0", "16", want]
+    for tree in ("build/pc", "build/pc-san"):
+        assert build_rev.read(env["tree"] / tree / "pc_functest") == head[:12] + ("+dirty" if untracked else "")
+        assert not (env["tree"] / tree / "pc_selftest.rev").exists()
+
+
+@needs_zstd
+def test_a_farm_build_without_provenance_leaves_no_stale_sidecar(env, capsys, monkeypatch):
+    """No revision for the snapshot and no sidecar in the archive: the old local sidecar (identical bytes, another revision) is deleted, so
+    the fetched binary reports no revision rather than the old one."""
+    monkeypatch.delenv(build_rev.ENV, raising=False)
+    data = "\x7fELF pc_functest"
+    env["fake"].functest, env["fake"].functest_no_sidecar = data, True
+    stale_sidecars(env, data.encode())
+    assert env["main"]() == 0
+    for tree in ("build/pc", "build/pc-san"):
+        assert (env["tree"] / tree / "pc_functest").read_text() == data
+        assert not (env["tree"] / tree / "pc_functest.rev").exists() and build_rev.read(env["tree"] / tree / "pc_functest") == ""
+
+
+def test_the_job_passes_the_provenance_to_the_link_step_and_packs_the_sidecars():
+    js = pfb.job_script()
+    assert "PROV=${4:-none}" in js and "MML_BUILD_REV=$PROV" in js
+    assert "-name 'pc_*.rev'" in js and "$progs $revs build/pc/syms.ld" in js
