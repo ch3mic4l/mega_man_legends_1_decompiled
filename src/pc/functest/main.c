@@ -807,7 +807,7 @@ static const struct {
     {"st09_Stg_enemy_hit_step", functest_st09_Stg_enemy_hit_step},
     {"st09_func_8010D6EC", functest_st09_func_8010D6EC},
     {"st09_func_8010E94C", functest_st09_func_8010E94C},
-    {"st05_func_8010B438", functest_st05_func_8010B438},
+    {"st05_Stg_hopper_chase_player", functest_st05_Stg_hopper_chase_player},
     {"st09_Stg_slot_hit_reaction", functest_st09_Stg_slot_hit_reaction},
     {"st08_Stg_intro_step", functest_st08_Stg_intro_step},
     {"st09_func_80118DC0", functest_st09_func_80118DC0},

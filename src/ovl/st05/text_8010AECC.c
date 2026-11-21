@@ -450,9 +450,10 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
  * func_8002FEA4, reads the hit mask (func_8004B414) and the ground height (func_80048E6C), which it stores in pos.y and in f20 (shifted
  * left 16). If any of the hit mask bits 0xF00 is set, or pos.y differs from the saved pos2.y by more than 0x10, it copies the saved pos2
  * and fix2 back over pos and fix and adds 0x800 to f56. When the low nine bits of the sub-record halfword at +2 are 0 it sets f09 to 1 and
- * clears the state and f0B. */
-/* FAKEMATCH(D7, edited body): s2 (&rec->sub) is formed at the top and read once after the calls (D7, refused 2026-11-02); the +2 halfword over f2 and cnt goes through PS1_GET_BYTE_PAIR_HALF and the +0xA halfword clear over state and f0B through STG_SET_BYTE_PAIR (the pair rulings 2026-11-08/11-10); functest st05_func_8010B438 */
-void func_8010B438(StgRec *rec) {
+ * clears the state and f0B.
+ * Mode 4 of the hopping actor's mode table D_80130AB8: chases the player on the ground (speed 0xC0), turning back off walls and ledges, until mode 1. */
+/* FAKEMATCH(D7, edited body): s2 (&rec->sub) is formed at the top and read once after the calls (D7, refused 2026-11-02); the +2 halfword over f2 and cnt goes through PS1_GET_BYTE_PAIR_HALF and the +0xA halfword clear over state and f0B through STG_SET_BYTE_PAIR (the pair rulings 2026-11-08/11-10); functest st05_Stg_hopper_chase_player */
+void Stg_hopper_chase_player(StgRec *rec) {
     StgSub *sub = &rec->sub;
     s32 hit;
     s32 ground;

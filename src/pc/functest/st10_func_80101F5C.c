@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic actor images and collision/ground/turn results.
- * func_80101F5C.s (st10; the same asm as st05 func_8010B438.s, this test copied from st05_func_8010B438.c) calls turn, move, collision and ground in order.
+ * func_80101F5C.s (st10; the same asm as st05 Stg_hopper_chase_player.s, this test copied from st05_Stg_hopper_chase_player.c) calls turn, move, collision and ground in order.
  * It loads the saved height/motion, heading and final sub flags after
  * those calls. Preserve the full numeric matrix and add four scripted
  * movement/collision/ground effect scenarios; compare all call images.

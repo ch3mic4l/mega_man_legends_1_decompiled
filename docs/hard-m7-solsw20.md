@@ -81,7 +81,7 @@ The promoted main function has no family in `tools/families.py`. No copies outsi
 - `st00:Stg_interactive_object_talk` (352 B): `st09:Stg_interactive_object_talk`, `st0e:Stg_interactive_object_talk`, `st13:Stg_interactive_object_talk`, `st14:Stg_interactive_object_talk`, `st1a:Stg_interactive_object_talk`, `st1d:Stg_interactive_object_talk`.
 - `st05:func_8010A9EC`, `st10:Stg_actor_shadow_step` (644 B): `st06:Stg_actor_shadow_step`, `st0a:Stg_actor_shadow_step`, `st0c:func_80101E90`, `st11:func_801007CC`.
 - `st08:Stg_wander_pick` (552 B): `st03:Stg_wander_pick`, `st04:Stg_wander_pick`, `st05:Stg_wander_pick`, `st06:Stg_wander_pick`, `st12:Stg_wander_pick`.
-- `st10:func_80101F5C` (388 B): `st05:func_8010B438`, `st06:func_80108F6C`, `st0a:func_801029CC`, `st0c:func_801028DC`, `st11:func_80101218`.
+- `st10:func_80101F5C` (388 B): `st05:Stg_hopper_chase_player`, `st06:func_80108F6C`, `st0a:func_801029CC`, `st0c:func_801028DC`, `st11:func_80101218`.
 - `st1a:func_80125E80` (932 B): `st09:func_8011A09C`, `st0e:func_8010D448`, `st13:func_80108B70`, `st14:func_80104B38`.
 - `st14:func_801115E0` (772 B): `st03:func_801125F8`, `st05:func_8012478C`, `st0e:func_8010714C`, `st1a:func_80120950`.
 - `st09:func_801161E0` (268 B): `st0e:func_8010645C`, `st13:func_80103C20`.

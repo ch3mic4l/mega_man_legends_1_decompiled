@@ -111,7 +111,7 @@ The current `tools/families.py --json` inventory reports four pool families:
 - 644 B: owned st0a Stg_actor_shadow_step and st0c func_80101E90; others st05 func_8010A9EC,
   st06 Stg_actor_shadow_step, st10 Stg_actor_shadow_step, st11 func_801007CC.
 - 388 B: pool-listed st0c func_801028DC, protected by the explicit family exclusion;
-  others st05 func_8010B438, st06 func_80108F6C, st0a func_801029CC,
+  others st05 Stg_hopper_chase_player, st06 func_80108F6C, st0a func_801029CC,
   st10 func_80101F5C, st11 func_80101218.
 - 236 B: owned st03 Stg_turn_relative_to_player; other st05 Stg_turn_relative_to_player (explicitly excluded).
 

@@ -31,7 +31,7 @@ figure (`functriage4.tsv`, 2026-11-19) for a row not reached. Macros: `include/p
 | `st0b:func_8010B118` | 368 | FAKEMATCH(ps1-split) | MATCH; functest PASS 426 checks | PS1_GET_BYTE_QUAD_WORD; ps1-split, D7 |
 | `st05:func_8011CE1C` | 368 | FUNCTIONAL (kept) | MATCH (linked) (triage4) | the exact body views unestablished layout at +0x442/+0xC4 (no named field yet) beside its shifted readbacks; needs the layout first |
 | `st19:func_801039B8` | 388 | not reached | MATCH (linked, older body) (triage4) | not reached in the time box; triage4: Named pairs replace D16 stores. The later exact candidate still stores inside a declared field. |
-| `st05:func_8010B438` | 388 | not reached | MATCH (historical) (triage4) | not reached in the time box; triage4: The raw halfword reads across f2 and cnt. A split into two byte tests creates synthetic pointer uses (11-03). Use a real halfword in the proven kind a... |
+| `st05:Stg_hopper_chase_player` | 388 | not reached | MATCH (historical) (triage4) | not reached in the time box; triage4: The raw halfword reads across f2 and cnt. A split into two byte tests creates synthetic pointer uses (11-03). Use a real halfword in the proven kind a... |
 | `main:func_80067E6C` | 396 | not reached | MATCH (linked) (triage4) | not reached in the time box; triage4: The exact flat u32 index crosses typed Rec16 objects. Typed fields preserve the actual record and leave the lookup schedule gap. |
 | `st00:func_801164A8` | 432 | not reached | MATCH (triage4) | not reached in the time box; triage4: The exact store covers the declared MATRIX padding. The 11-10 refusal stands. |
 | `st05:func_8012C344` | 432 | not reached | MATCH (triage4) | not reached in the time box; triage4: The exact routes use an interior extern or index signed rows beyond Rec16[15]. Typed timer work alone does not fix table access. |
@@ -71,7 +71,7 @@ triage4 figure. New split macros (`include/ps1ops.h`, registered): `PS1_SET_HALF
 | `st00:func_80112F70` | 160 | FAKEMATCH(ps1-split, frame-pad) | MATCH; functest PASS 144 checks | PS1_SET_HALF_PAIR_WORD, PS1_SET_HALF_PAD_WORD (matrix-padding) |
 | `st17:func_8010F600` | 292 | FAKEMATCH(ps1-split) | MATCH; functest PASS 5,889 checks | PS1_SET_HALF_PAIR_WORD x4, PS1_SET_HALF_PAD_WORD |
 | `st1b:func_80108EDC` | 332 | FAKEMATCH(ps1-split, D7) | MATCH; functest PASS 314,880 checks | PS1_COPY_BYTES8, PS1_GET_BYTES_HALF |
-| `st05:func_8010B438` | 388 | FAKEMATCH(D7) | MATCH; functest PASS 1,983,880 checks | PS1_GET_BYTE_PAIR_HALF, STG_SET_BYTE_PAIR (pair rulings; no split form left) |
+| `st05:Stg_hopper_chase_player` | 388 | FAKEMATCH(D7) | MATCH; functest PASS 1,983,880 checks | PS1_GET_BYTE_PAIR_HALF, STG_SET_BYTE_PAIR (pair rulings; no split form left) |
 | `st17:func_80108668` | 508 | FAKEMATCH(D7) | MATCH; functest PASS 235,312 checks | STG_SET_SCALEZ_COLOUR, SceneRec f10 |
 | `st09:func_80112E7C` | 628 | FAKEMATCH(ps1-split, frame-pad) | MATCH; functest PASS 25,176 checks | PS1_SET_WORD_HALF, PS1_SET_WORD_BYTE (partial-field-store) |
 | `st0b:func_801045F8` | 772 | FAKEMATCH(ps1-split) | MATCH; functest PASS 1,613 checks | PS1_SET_WORD_SCALAR (a field store is scheduled differently), pair macros |
