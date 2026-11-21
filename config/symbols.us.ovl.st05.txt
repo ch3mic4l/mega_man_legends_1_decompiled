@@ -63,3 +63,4 @@ Stg_move_arc_timed = 0x801088F4; // type:func
 Stg_move_straight_timed = 0x80108A54; // type:func
 Stg_step_raid_intro_player = 0x80104774; // type:func
 Stg_step_title_controller_scene = 0x801052D8; // type:func
+Stg_update_actor_and_companion = 0x80111898; // type:func

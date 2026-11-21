@@ -846,70 +846,72 @@ s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i)
  * n = 3 and 5, from the halfwords at sub-record +0x40) into the matrices +0x1E8 + 32 * n; bit 1 of f00 starts an effect (func_8002C8CC); the flags' bit 6 clear starts func_80051B68;
  * bit 7 moves the companion to the position +0x180 (x and z); bit 0 of f00 with bit 3 of the flags queues the shadow record func_800341BC at +0x180 raised by 0x38. The word at
  * sub-record +0x14 is cleared at the end. Which objects use it was not seen on screen (it runs when the Leave choice of the SUPPORT screen is picked on the reference card). */
-void func_80111898(ObjHdr *h) {
-    StgRec *obj = (StgRec *)h;
-    St05Rec328 *sub;
+/* Run the actor's mode, update its animation and apply its per-part transforms.
+ * Move the linked companion and enqueue the shadow when enabled. */
+void Stg_update_actor_and_companion(ObjHdr *header) {
+    StgRec *actor = (StgRec *)header;
+    St05Rec328 *work;
 
-    if (obj->f08 == 0) {
-        PS1_FN(StgFn, D_80131380[0])(obj);
+    if (actor->f08 == 0) {
+        PS1_FN(StgFn, D_80131380[0])(actor);
     }
-    obj->fAD = obj->fAC;
-    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
-    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
-    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
-    if (obj->f0F & 2) {
-        obj->f15E = 0x7FFF;
-        obj->f0F &= 0xFD;
+    actor->fAD = actor->fAC;
+    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+    ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+    work = (St05Rec328 *)((u8 *)actor + 0x328); /* PS1-layout */
+    if (actor->f0F & 2) {
+        actor->f15E = 0x7FFF;
+        actor->f0F &= 0xFD;
     } else {
-        obj->f15E = 0x4210;
+        actor->f15E = 0x4210;
     }
-    sub->f2 = rand();
-    if (sub->flags & 0x20) {
-        /* Caching sub->f34: formlint 17 differing lines, size 1108 -> 1100 B. */
-        *(St05P8 *)&obj->pos = *(St05P8 *)&PS1_P(StgRec, sub->f34)->f180[0]; /* PS1-layout */
-        obj->f1C = (u32)obj->pos.x << 16;
-        obj->f20 = (u32)obj->pos.y << 16;
-        obj->f24 = (u32)obj->pos.z << 16;
-        obj->f56 = (obj->f56 + (PS1_P(StgRec, sub->f34)->f56 - PS1_P(StgRec, sub->f34)->f5E)) & 0xFFF;
+    work->f2 = rand();
+    if (work->flags & 0x20) {
+        /* Caching work->f34: formlint 17 differing lines, size 1108 -> 1100 B. */
+        *(St05P8 *)&actor->pos = *(St05P8 *)&PS1_P(StgRec, work->f34)->f180[0]; /* PS1-layout */
+        actor->f1C = (u32)actor->pos.x << 16;
+        actor->f20 = (u32)actor->pos.y << 16;
+        actor->f24 = (u32)actor->pos.z << 16;
+        actor->f56 = (actor->f56 + (PS1_P(StgRec, work->f34)->f56 - PS1_P(StgRec, work->f34)->f5E)) & 0xFFF;
     }
-    PS1_FN(StgFn, D_80131380[obj->f08])(obj);
-    if (obj->fAD != *(u8 *)&obj->fAC) {
-        func_80032304((u8 *)obj, *(u8 *)&obj->fAC, 0);
+    PS1_FN(StgFn, D_80131380[actor->f08])(actor);
+    if (actor->fAD != *(u8 *)&actor->fAC) {
+        func_80032304((u8 *)actor, *(u8 *)&actor->fAC, 0);
     } else {
-        func_80032538(obj);
+        func_80032538(actor);
     }
-    if (sub->flags & 4) {
-        for (sub->f48 = 3; sub->f48 < 7; sub->f48 += 2) {
-            ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0x120)))[sub->f48].vx = sub->f40[sub->f48 >> 2];
-            ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0x120)))[sub->f48].vy = 0;
-            ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0x120)))[sub->f48].vz = 0;
+    if (work->flags & 4) {
+        for (work->f48 = 3; work->f48 < 7; work->f48 += 2) {
+            ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0x120)))[work->f48].vx = work->f40[work->f48 >> 2];
+            ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0x120)))[work->f48].vy = 0;
+            ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0x120)))[work->f48].vz = 0;
             RotMatrix((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0x120)), &D_80137E90);
             TransposeMatrix(&D_80137E90, &D_80137EB0);
-            RotMatrix(&((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0x120)))[sub->f48], &D_80137ED0);
+            RotMatrix(&((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0x120)))[work->f48], &D_80137ED0);
             MulMatrix0(&D_80137E90, &D_80137ED0, &D_80137EF0);
-            MulMatrix0(&D_80137EB0, (MATRIX *)((u8 *)obj + 0x1E8 + sub->f48 * 0x20), &D_80137F10); /* PS1-layout */
-            MulMatrix0(&D_80137EF0, &D_80137F10, (MATRIX *)((u8 *)obj + 0x1E8 + sub->f48 * 0x20)); /* PS1-layout */
+            MulMatrix0(&D_80137EB0, (MATRIX *)((u8 *)actor + 0x1E8 + work->f48 * 0x20), &D_80137F10); /* PS1-layout */
+            MulMatrix0(&D_80137EF0, &D_80137F10, (MATRIX *)((u8 *)actor + 0x1E8 + work->f48 * 0x20)); /* PS1-layout */
         }
     }
-    func_8003346C((u8 *)obj);
-    if (obj->f00 & 2) {
-        func_8002C8CC((u8 *)obj, 0x80, 0x200, 1);
+    func_8003346C((u8 *)actor);
+    if (actor->f00 & 2) {
+        func_8002C8CC((u8 *)actor, 0x80, 0x200, 1);
     }
-    if (!(sub->flags & 0x40)) {
-        func_80051B68((u8 *)obj, 1, -1, 0x1000008);
+    if (!(work->flags & 0x40)) {
+        func_80051B68((u8 *)actor, 1, -1, 0x1000008);
     }
-    if (sub->flags & 0x80) {
-        PS1_P_LOW(StgRec, sub->f44)->f1C = (u32)obj->f180[0].vx << 16;
-        PS1_P_LOW(StgRec, sub->f44)->f24 = (u32)obj->f180[0].vz << 16;
-        func_80030150(((StgMotionArr *)PS1_P_LOW(StgRec, sub->f44))->fix.values, ((StgMotionArr *)PS1_P_LOW(StgRec, sub->f44))->pos.values);
+    if (work->flags & 0x80) {
+        PS1_P_LOW(StgRec, work->f44)->f1C = (u32)actor->f180[0].vx << 16;
+        PS1_P_LOW(StgRec, work->f44)->f24 = (u32)actor->f180[0].vz << 16;
+        func_80030150(((StgMotionArr *)PS1_P_LOW(StgRec, work->f44))->fix.values, ((StgMotionArr *)PS1_P_LOW(StgRec, work->f44))->pos.values);
     }
-    if ((obj->f00 & 1) && (sub->flags & 8)) {
-        sub->pos = *(St05P8 *)((u8 *)obj + 0x180); /* PS1-layout */
-        sub->pos.b += 0x38;
-        func_800341BC((u8 *)&sub->pos, 0x100, 0, 0x8000, ((u8 *)obj)[1], (u8 *)sub + 0x14 /* PS1-layout */, sub->f8 | 0x4880000, 0x800000, 0);
+    if ((actor->f00 & 1) && (work->flags & 8)) {
+        work->pos = *(St05P8 *)((u8 *)actor + 0x180); /* PS1-layout */
+        work->pos.b += 0x38;
+        func_800341BC((u8 *)&work->pos, 0x100, 0, 0x8000, ((u8 *)actor)[1] /* PS1-layout: byte f01 */, (u8 *)work + 0x14 /* PS1-layout */, work->f8 | 0x4880000, 0x800000, 0);
     }
-    sub->f14 = 0;
+    work->f14 = 0;
 }
 
 extern u32 D_801313BC[];

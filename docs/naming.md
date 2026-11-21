@@ -592,6 +592,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st05 0x80111898` | `Stg_update_actor_and_companion` | func | Behaviour. `D_8012D95C` entry calls `D_80131380` for the +0x328 actor mode, then applies animation, companion position and optional shadow. `docs/pc-card-t9.md` T9za records the handler on Leave. |
 | `st05 0x80104774` | `Stg_step_raid_intro_player` | func | Behaviour. `D_80130638` row 4 (also used by the title controller) positions the player and sequences poses and dialogue. `docs/pc-playthrough.md`, pcplay30 flag-writer census, observes this handler in the attack opening. |
 | `st05 0x801052D8` | `Stg_step_title_controller_scene` | func | Behaviour. `D_8012F458` row 0; takes player control, sets up four stage slots and sequences text, callback and skip handling. The `TitleCtl` dispatch is documented in `docs/hard-m7-swfix7.md`. |
 | `st0e 0x8010C1C0` | `Stg_step_flagged_model_effect` | func | Behaviour. Handler pointer at `0x801106C8`; animates the model's colours and vertices by kind until its scene flag, then the kind-2 handler updates a tile once all three flags are set. See `docs/stages.md` for the Cardon Ruins overlay. |
