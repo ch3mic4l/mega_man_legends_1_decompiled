@@ -524,7 +524,7 @@ void functest_func_80031518(void);
 void functest_st00_func_80111CD0(void);
 void functest_st00_func_80102600(void);
 void functest_st00_func_80102FC0(void);
-void functest_st00_func_80106B10(void);
+void functest_st00_Stg_interactive_object_state(void);
 void functest_st00_Stg_bounce_update(void);
 void functest_st00_func_8010C35C(void);
 void functest_st00_func_80102C9C(void);

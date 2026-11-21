@@ -89,7 +89,7 @@ void func_801080F4(StgRec *);
 s32 func_80108B24(StgRec *);
 s32 func_80108B70(StgRec *arg0);
 
-/* The state handler of an interactive stage object (PS1-layout: the group flags are the halfword at +0x308), state byte +8: the same machine as st00:func_80106B10. */
+/* The state handler of an interactive stage object (PS1-layout: the group flags are the halfword at +0x308), state byte +8: the same machine as st00:Stg_interactive_object_state. */
 void func_80108290(StgRec *obj, s32 *unused) /* the handler table passes a second argument */ {
     PL_WORK *pl; /* assigned after st, see below */
     u16 *grp = (u16 *)((u8 *)obj + 0x308); /* PS1-layout: the group flags */

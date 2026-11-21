@@ -122,7 +122,7 @@ void func_8010A13C(StgRec *rec, s32 unused) {
         if (pl->f184 != PS1_A(rec)) {
             break;
         }
-        if (func_8010AA1C(rec) & 0xFF) { /* a byte answer (tools/formlint.py; figures at st00 func_80106B10) */
+        if (func_8010AA1C(rec) & 0xFF) { /* a byte answer (tools/formlint.py; figures at st00 Stg_interactive_object_state) */
             rec->f08 = rec->f08 + 1;
         } else {
             pl->f184 = 0;
@@ -154,8 +154,8 @@ void func_8010A13C(StgRec *rec, s32 unused) {
         rec->f08 = rec->f08 + 1;
         break;
     case 7:
-        if (func_8010A9D0(rec) & 0xFF) { /* a byte answer (tools/formlint.py; figures at st00 func_80106B10) */
-            s8 v = rec->f0D; /* a signed byte (tools/formlint.py; figures at st00 func_80106B10) */
+        if (func_8010A9D0(rec) & 0xFF) { /* a byte answer (tools/formlint.py; figures at st00 Stg_interactive_object_state) */
+            s8 v = rec->f0D; /* a signed byte (tools/formlint.py; figures at st00 Stg_interactive_object_state) */
 
             if (v == 0) {
                 func_80063BC8(PS1_A(&rec->pos), 2, 0, (s8)rec->f0E);

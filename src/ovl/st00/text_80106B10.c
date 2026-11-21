@@ -289,7 +289,7 @@ extern u32 D_80098A58;
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the matching form needs the state 7 multiply followed by division (it only recreates scheduling) and the carry
  * temporary `next` holding the state byte across the f00 and f06 stores (carry-temp, refused 2026-11-02). */
-void func_80106B10(StgRec *obj) {
+void Stg_interactive_object_state(StgRec *obj) {
     StgEffect308 *grp = (StgEffect308 *)((u8 *)obj + 0x308); /* PS1-layout: group flags and effect vector */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 next;
@@ -407,7 +407,7 @@ void func_80106B10(StgRec *obj) {
     STG_SET_HALF_PAIR(grp->f320.vx, grp->f320.vy, 0, 0);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80106B10);
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", Stg_interactive_object_state);
 #endif
 
 typedef void StgU8Fn(u8 *);
@@ -588,7 +588,7 @@ void func_80107384(u8 *record_bytes) {
 s32 Sce_flag_test(u32 n);
 
 /* Readiness test of a stage record: 1 when scene flag 0x400 + f0C is still clear and the
- * signed byte f0E is set (not -1), else 0. States 1 and 7 of func_80106B10 wait on it; they
+ * signed byte f0E is set (not -1), else 0. States 1 and 7 of Stg_interactive_object_state wait on it; they
  * test only the low byte. Written as an early return: a single `return a && b` form turns
  * into gcc's store-flag tail. */
 s32 func_801073A4(StgRec *obj) {
@@ -598,7 +598,7 @@ s32 func_801073A4(StgRec *obj) {
     return 1;
 }
 
-/* The check of func_80106B10's state 2 (the player is bound to the record): copies the record's 8-byte point +0x180 to its +0xC4 and the player's position into the player's
+/* The check of Stg_interactive_object_state's state 2 (the player is bound to the record): copies the record's 8-byte point +0x180 to its +0xC4 and the player's position into the player's
  * word group at +0xC4, then asks func_80030418 whether the player is blocked toward the record (the probe {2, 9, 4}): returns 1 (go on) when bit 0x10 of its answer is clear,
  * else 0 (the caller releases the player). */
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);

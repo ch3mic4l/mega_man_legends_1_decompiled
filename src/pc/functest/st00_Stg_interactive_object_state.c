@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, player offsets, state numbers and expected values derived by hand from the asm. */
-/* Equivalence test of `func_80106B10` of the st00 overlay (src/ovl/st00/text_80106B10.c, MATCHING since m7-swfix16; the C symbol of the PC build is st00__func_80106B10): the state
- * handler of an interactive stage object. The expectation comes from the original asm, read instruction by instruction (func_80106B10.s of the matching build's split,
+/* Equivalence test of `Stg_interactive_object_state` of the st00 overlay (src/ovl/st00/text_80106B10.c, MATCHING since m7-swfix16; the C symbol of the PC build is st00__Stg_interactive_object_state): the state
+ * handler of an interactive stage object. The expectation comes from the original asm, read instruction by instruction (Stg_interactive_object_state.s of the matching build's split,
  * 0x438 bytes):
  *
  *   - the state byte S = rec[8] (lbu) picks a block by the jump table jtbl_801000D4 (sltiu 0xB: 11 or more goes to the tail; the slots, decoded from the .word list: 0 ->
@@ -40,7 +40,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-void st00__func_80106B10(StgRec *rec);
+void st00__Stg_interactive_object_state(StgRec *rec);
 
 #define REC 0x001F0000u
 #define REC_LEN 0x400u
@@ -88,7 +88,7 @@ static Log g_log;
 static const Case *g_c;
 static unsigned g_hook_bad;
 
-#define RK(c) do { if (!(c)) { fx_fail++; if (!g_wrong) { fprintf(stderr, "st00 func_80106B10 (%s): check failed: %s (line %d)\n", what, #c, __LINE__); } } } while (0)
+#define RK(c) do { if (!(c)) { fx_fail++; if (!g_wrong) { fprintf(stderr, "st00 Stg_interactive_object_state (%s): check failed: %s (line %d)\n", what, #c, __LINE__); } } } while (0)
 
 static void ev_add(Log *lg, int kind, const long long *a, const u8 *rec, const u8 *pl) {
     Ev *e;
@@ -747,11 +747,11 @@ static void run_case(const Case *c, const char *what) {
     sf_to_ram(&pre);
     g_log.n = 0;
     g_c = c;
-    st00__func_80106B10((StgRec *)(ps1ram + REC));
+    st00__Stg_interactive_object_state((StgRec *)(ps1ram + REC));
     mdl = want;
     d = sf_diff(&mdl);
     if (d != 0) {
-        fprintf(stderr, "st00 func_80106B10: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram", d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
+        fprintf(stderr, "st00 Stg_interactive_object_state: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram", d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
     }
     FT_CHECK(d == 0);
     FT_CHECK(g_hook_bad == 0);
@@ -772,7 +772,7 @@ static void run_case(const Case *c, const char *what) {
     }
 }
 
-void functest_st00_func_80106B10(void) {
+void functest_st00_Stg_interactive_object_state(void) {
     static u8 ram_save[PS1_RAM_SIZE], sp_save[PS1_SCRATCH_SIZE];
     Case c;
     unsigned i, w, flawed;
@@ -822,7 +822,7 @@ void functest_st00_func_80106B10(void) {
         }
         g_wrong = 0;
         if (flawed == 0) {
-            fprintf(stderr, "st00 func_80106B10: flawed model %u was not rejected by any literal row\n", w);
+            fprintf(stderr, "st00 Stg_interactive_object_state: flawed model %u was not rejected by any literal row\n", w);
         }
         FT_CHECK(flawed > 0);
     }
@@ -863,7 +863,7 @@ void functest_st00_func_80106B10(void) {
         run_case(&c, "seeded");
     }
     if (getenv("FT_COUNTS") != NULL) {
-        fprintf(stderr, "st00 func_80106B10: states 0..10, 11+: %u %u %u %u %u %u %u %u %u %u %u %u, pokes that fired %u\n", c_paths[0], c_paths[1], c_paths[2], c_paths[3], c_paths[4],
+        fprintf(stderr, "st00 Stg_interactive_object_state: states 0..10, 11+: %u %u %u %u %u %u %u %u %u %u %u %u, pokes that fired %u\n", c_paths[0], c_paths[1], c_paths[2], c_paths[3], c_paths[4],
                 c_paths[5], c_paths[6], c_paths[7], c_paths[8], c_paths[9], c_paths[10], c_paths[11], c_paths[12]);
     }
     for (i = 0; i < 12; i++) {
