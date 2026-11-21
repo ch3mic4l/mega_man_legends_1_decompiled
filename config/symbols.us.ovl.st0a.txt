@@ -88,3 +88,4 @@ Stg_step_woods_partner_descent = 0x80103E24; // type:func
 Stg_step_woods_rising_actor = 0x80107428; // type:func
 Stg_step_woods_turning_actor = 0x8010BCC0; // type:func
 Stg_step_woods_actor_approach_and_turn = 0x80103384; // type:func
+Stg_launch_from_third_point = 0x8010B444; // type:func

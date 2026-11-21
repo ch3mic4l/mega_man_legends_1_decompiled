@@ -291,7 +291,7 @@ FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickM
                         "func_80031DCC",
                         # the turn and the pool free of st00's func_80102C9C (src/pc/functest/st00_func_80102C9C.c)
                         "func_80031BEC", "func_80031824", "func_800319F4",
-                        # the bearing turn of st13's func_80103B44 (src/pc/functest/st13_func_80103B44.c; ft_hook_func_80031F84)
+                        # the bearing turn of st13's Stg_start_hit_knockback (src/pc/functest/st13_Stg_start_hit_knockback.c; ft_hook_func_80031F84)
                         "func_80031F84",
                         # the five asm callees of func_8003EEC0 (src/pc/functest/func_8003EEC0.c; one hook, ft_hook_func_8003EEC0; func_8003F224 and Actor_turn_heading are C in its own unit: FUNCTEST_DOUBLES entries): two are asm in its own unit (the stubs are undefined there),
                         # func_80031268 and func_8003129C are in game_8002D004.c, func_80039630 in game_80037534.c
@@ -388,7 +388,7 @@ FUNCTEST_GEN_WRAPS = ["func_80033500", "func_800177CC", "func_8005D7C0", "Stage_
                       # st08 Stg_update_bouncing_actor's test (src/pc/functest/st08_Stg_update_bouncing_actor.c): the stage record's collision step (main, cross-object); its other callees are above or FUNCTEST_OVL_DOUBLES
                       "func_80033A28",
                       # (func_8005382C, the text starter, is a FUNCTEST_DOUBLES entry now: it is C in the unit of Moji_draw_D6_text_request (m7-userpath32) and of the SUPPORT test's callers)
-                      # st0a func_8010B444's test (src/pc/functest/st0a_func_8010B444.c): the effect hand-over
+                      # st0a Stg_launch_from_third_point's test (src/pc/functest/st0a_Stg_launch_from_third_point.c): the effect hand-over
                       "func_80047148",
                       # st0a func_80111680's test (src/pc/functest/st0a_func_80111680.c): the list insert it ends in
                       "func_80051BAC",

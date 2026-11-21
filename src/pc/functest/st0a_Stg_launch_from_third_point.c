@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8010B444(rec)` of the st0a overlay (src/ovl/st0a/text_80108794.c; the C symbol of the PC build is st0a__func_8010B444): an effect hand-over
+/* Equivalence test of the FUNCTIONAL `Stg_launch_from_third_point(rec)` of the st0a overlay (src/ovl/st0a/text_80108794.c; the C symbol of the PC build is st0a__Stg_launch_from_third_point): an effect hand-over
  * from the third point of a stage record.
  * The asm, in its order, on the record r (r+N = the byte offset N), p := r+0x190 (the third SVECTOR of r+0x180, 8 bytes):
  *   - fx := func_80031618() (an effect slot of the pool, or NULL); fx != NULL: fx+0 := 5, fx+2 := 0x80, fx+3 := 0x40, the 8 bytes fx+0x38 := the 8 bytes at p, func_80047148(r, r+0x180, fx);
@@ -25,7 +25,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st0a__func_8010B444(StgRec *rec);
+void st0a__Stg_launch_from_third_point(StgRec *rec);
 
 #define REC 0x001F0000u
 #define FX 0x001F0800u
@@ -175,7 +175,7 @@ static s32 rnd_s16(u32 *s) {
     return ((*s >> 16) & 1u) ? pick[(*s >> 20) % 9u] : (s16)(*s >> 8);
 }
 
-void functest_st0a_func_8010B444(void) {
+void functest_st0a_Stg_launch_from_third_point(void) {
     u8 *saved = malloc(PS1_RAM_SIZE), *exp = malloc(PS1_RAM_SIZE), *tmp = malloc(PS1_RAM_SIZE);
     u32 s = 0x10B444u;
     int diff[NFLAW + 1] = {0};
@@ -223,7 +223,7 @@ void functest_st0a_func_8010B444(void) {
         ft_hook_debris = h_debris;
         ft_gen_hook = h_gen;
         ft_hook_func_8002FEA4 = h_move;
-        st0a__func_8010B444((StgRec *)(ps1ram + REC));
+        st0a__Stg_launch_from_third_point((StgRec *)(ps1ram + REC));
         ft_hook_debris = NULL;
         ft_gen_hook = NULL;
         ft_hook_func_8002FEA4 = NULL;
