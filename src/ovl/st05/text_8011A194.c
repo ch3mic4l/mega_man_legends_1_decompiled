@@ -6504,13 +6504,13 @@ extern u16 D_80132320[];
 void func_80125724(StgRec *obj) {
     VECTOR sc;
     MATRIX *matrix;
-    u16 initial_z;
+    u32 initial_z;
 
     obj->f00 |= 6;
     /* NEEDED (formlint): reread `obj->f03` x3 cached in a new local of the field's own type: 10 differing lines,
      * size 348 -> 340 B. */
-    obj->pos.x = (s16)D_8013231C[obj->f03 * 4];
-    obj->pos.y = (s16)D_8013231E[obj->f03 * 4];
+    obj->pos.x = D_8013231C[obj->f03 * 4];
+    obj->pos.y = D_8013231E[obj->f03 * 4];
     initial_z = D_80132320[obj->f03 * 4];
     obj->f1C = (s32)((u32)obj->pos.x << 0x10);
     obj->f4C = 0x10;
