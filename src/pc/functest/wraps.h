@@ -251,7 +251,7 @@ enum {
     FTG_SUP_BBE0,
     /* support_Support_roll_change_weapon.c ("Change Weapon"): the weapon list's set-up and rest routines (asm, wrapped), its per-frame routine (C, FTG_D) and the CD query */
     FTG_SUP_9388, FTG_SUP_9504, FTG_SUP_952C, FTG_CDBUSY,
-    /* support_Support_roll_enhance_weapon.c ("Enhance Weapon"): two more asm routines of the overlay, its thin wrapper func_801DB1C0 (C, FTG_D) and four main routines (wrapped) */
+    /* support_Support_roll_enhance_weapon.c ("Enhance Weapon"): two more asm routines of the overlay, its thin wrapper Support_weapon_list_frame_2 (C, FTG_D) and four main routines (wrapped) */
     FTG_SUP_9794, FTG_SUP_99CC, FTG_SUP_B1C0, FTG_C24C, FTG_53AA4, FTG_43294, FTG_37594,
     /* st05_func_8010FE4C.c (a stage object's init): the object's per-frame step func_8010FF58, C in its own overlay (FTG_D) */
     FTG_ST05_FF58,

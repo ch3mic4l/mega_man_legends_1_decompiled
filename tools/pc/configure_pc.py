@@ -145,7 +145,7 @@ PC_FLAGS = ["-m64", "-std=gnu17", "-O2", "-g", "-DVERSION_PC", "-DNON_MATCHING",
 # libpcovl.a, in the normal and the sanitizer graph) are not compiled with it.
 # The call must also be an ordinary call to whatever the symbol becomes: -fipa-ra would keep a value in a register across a call of a local function that
 # "does not clobber" it (the weakened original), and the strong double clobbers it; -fipa-cp and -fipa-sra would specialise the callee's parameters;
-# -fipa-icf would fold two functions with the same body (func_801D9504 and func_801DB1C0 of the SUPPORT overlay are both `func_801D9C74();`) into one, and a call of
+# -fipa-icf would fold two functions with the same body (Support_weapon_list_frame and Support_weapon_list_frame_2 of the SUPPORT overlay are both `func_801D9C74();`) into one, and a call of
 # the one would reach the other's double. Pure/const and modref analysis must also be off:
 # otherwise calls of empty native bodies (the stack-switch pair) disappear before objcopy weakens them.
 # -fipa-vrp would carry the callee's return range into the caller: gcc 15 knew func_800D90B0 (SHL_05) returns 0 or 1 and dropped the
@@ -623,7 +623,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                         # tails of st0d, st0f, st14, st15, st16, st17 and st1d are in their overlays' tuples above
                         ("st1c", ["func_801001D0"]), ("st18", ["func_801001D8"]), ("st1e", ["func_8010028C"]),
                         # the SUPPORT screen's draw and its camera interpolation, called by the step functions in their own overlay (Support_roll_talk_step's test: src/pc/functest/support_Support_roll_talk_step.c)
-                        ("support", ["Support_draw_frame", "Support_interpolate_view", "Support_roll_menu_talk", "Support_roll_weapons_menu", "Support_roll_item_menu", "Support_roll_car_menu", "func_801DBBE0", "func_801D9504", "func_801DB1C0", "func_801D9388", "func_801DA7DC", "func_801D952C", "func_801D9794", "Support_roll_enhance_choice"]),
+                        ("support", ["Support_draw_frame", "Support_interpolate_view", "Support_roll_menu_talk", "Support_roll_weapons_menu", "Support_roll_item_menu", "Support_roll_car_menu", "func_801DBBE0", "Support_weapon_list_frame", "Support_weapon_list_frame_2", "func_801D9388", "func_801DA7DC", "Support_roll_change_weapon_cursor", "Support_roll_enhance_weapon_cursor", "Support_roll_enhance_choice"]),
                         ("shl_0a", ["Shl_spawn_shell_burst",
                                     "Shl_update_shell_contact"]),
                         ("st1c", ["Stg_near_actor_step"])]

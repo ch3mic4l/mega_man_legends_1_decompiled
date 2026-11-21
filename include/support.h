@@ -7,7 +7,7 @@
 /* The two entries of the SUPPORT overlay (src/ovl/support/text.c) that main's state 5 (Support_screen_state, src/main/game_800155A4.c) calls: one declaration of each type, included by
  * the overlay's definitions, by main's callers and by the PC hooks (src/pc/runtime/hooks.c, which call the overlay through the addresses SUPPORT_INIT_FN / SUPPORT_FRAME_FN in memmap.h).
  * The per-frame step returns the destination the screen chose (positive: a destination, negative: back, 0: stay); the type is s32 so that main's call needs no sign extension
- * (the overlay's value is the sign-extended halfword D_801DC210). */
+ * (the overlay's value is the sign-extended halfword Support_screen_result). */
 typedef void Support_init_fn(void);
 typedef s32 Support_frame_fn(void);
 
@@ -33,26 +33,26 @@ Support_step_fn Support_leave;
 Support_step_fn Support_data_talk_step;
 Support_step_fn Support_interpolate_view;
 Support_step_fn func_801DBBE0; /* the card screens' step (called by the "Talk to Data" step Support_data_talk_step) */
-/* The four step routines of the "Talk to Roll" step Support_roll_talk_step (steps 4, 5, 6 and 7: her menu's choices), also nothing in, nothing out; Support_roll_change_weapon, Support_roll_enhance_weapon, func_801DB2AC and func_801DB800 are the asm steps under them */
+/* The four step routines of the "Talk to Roll" step Support_roll_talk_step (steps 4, 5, 6 and 7: her menu's choices), also nothing in, nothing out; Support_roll_change_weapon, Support_roll_enhance_weapon, Support_roll_item_ok and Support_roll_car_leave are the C steps under them */
 Support_step_fn Support_roll_menu_talk;
 Support_step_fn Support_roll_weapons_menu;
 Support_step_fn Support_roll_change_weapon; /* steps 2 and 3 of Support_roll_weapons_menu ("Special Weapons") */
 Support_step_fn Support_roll_enhance_weapon;
-Support_step_fn func_801D9C74; /* the weapon list's draw and update, called by func_801D9504 and func_801DB1C0 (FUNCTIONAL) */
-/* The three routines under Support_roll_change_weapon ("Change Weapon"): the weapon list's set-up (step 2), the per-frame draw / pad routine (steps 3, 4, 6; C, it calls func_801D9C74) and the one step 4 runs when the CD is idle and no choice was made */
+Support_step_fn func_801D9C74; /* the weapon list's draw and update, called by Support_weapon_list_frame and Support_weapon_list_frame_2 (FUNCTIONAL) */
+/* The three C helpers under Support_roll_change_weapon ("Change Weapon"): the weapon list's set-up (step 2), the per-frame draw wrapper (one call of func_801D9C74) and the cursor step 4 runs while the CD is idle and the answer is 0 or any value but 1 and 2 */
 Support_step_fn func_801D9388;
-Support_step_fn func_801D9504;
-Support_step_fn func_801D952C;
-/* The three more under Support_roll_enhance_weapon ("Enhance Weapon"): the second list's set-up (step 4), its rest routine (step 5) and the thin wrapper func_801DB1C0 (C, calls func_801D9C74) every step but 0..3 runs */
-Support_step_fn func_801D9794;
+Support_step_fn Support_weapon_list_frame;
+Support_step_fn Support_roll_change_weapon_cursor;
+/* The three more under Support_roll_enhance_weapon ("Enhance Weapon"): the cursor step 4 runs every frame, the choice step (step 5: which part to enhance, and the price) and the draw wrapper Support_weapon_list_frame_2 (one call of func_801D9C74) its later steps run */
+Support_step_fn Support_roll_enhance_weapon_cursor;
 Support_step_fn Support_roll_enhance_choice;
-Support_step_fn func_801DB1C0;
-/* The draw of one line of the weapon list (C on the PC build only): `len` is the gauge's length (0xFF: the full gauge with a box; the original compares the whole register), `y_off` the line's y step, `lit` 1 for the highlighted line (func_801D9C74 calls it five times with 0 and once with 1). */
+Support_step_fn Support_weapon_list_frame_2;
+/* The draw of one line of the weapon list (C on the PC build only): `len` is the gauge's length (0xFF: the full gauge with a box; the original compares the whole register), `y_off` the line's y step, `lit` 1 for the highlighted line (func_801D9C74 calls it five times with 0 for an owned weapon, and once with 1 on the Enhance choice steps when the value is not 0). */
 void func_801DA7DC(s32 len, s32 y_off, s32 lit);
 Support_step_fn Support_roll_item_menu;
-Support_step_fn func_801DB2AC; /* step 2 of Support_roll_item_menu ("Item Development") */
+Support_step_fn Support_roll_item_ok; /* step 2 of Support_roll_item_menu ("Item Development") */
 Support_step_fn Support_roll_car_menu;
-Support_step_fn func_801DB800; /* step 2 of Support_roll_car_menu ("Support Car"): after the stage word is set */
+Support_step_fn Support_roll_car_leave; /* step 2 of Support_roll_car_menu ("Support Car"): after the stage word is set */
 
 #ifndef STG_OFF
 #define STG_OFF(T, f) ((long)&((T *)0)->f)

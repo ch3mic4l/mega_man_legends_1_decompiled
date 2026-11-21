@@ -803,18 +803,18 @@ FTG_D(FTG_SUP_8E84, support__Support_roll_weapons_menu, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_B1E0, support__Support_roll_item_menu, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_B5B8, support__Support_roll_car_menu, (void), (), 0, 0, 0)
 
-/* Support_roll_change_weapon's callees (support_Support_roll_change_weapon.c): func_801D952C, func_801D9388 and func_801D9504 (C, in the same overlay: FTG_D,
+/* Support_roll_change_weapon's callees (support_Support_roll_change_weapon.c): Support_roll_change_weapon_cursor, func_801D9388 and Support_weapon_list_frame (C, in the same overlay: FTG_D,
  * FUNCTEST_OVL_DOUBLES) and main's CD query (a cross-object call from the overlay: FTG_R, the hook's return value is the answer) */
 FTG_D(FTG_SUP_9388, support__func_801D9388, (void), (), 0, 0, 0)
-FTG_D(FTG_SUP_952C, support__func_801D952C, (void), (), 0, 0, 0)
-FTG_D(FTG_SUP_9504, support__func_801D9504, (void), (), 0, 0, 0)
+FTG_D(FTG_SUP_952C, support__Support_roll_change_weapon_cursor, (void), (), 0, 0, 0)
+FTG_D(FTG_SUP_9504, support__Support_weapon_list_frame, (void), (), 0, 0, 0)
 FTG_R(FTG_CDBUSY, Cd_is_busy, (void), (), 0, 0, 0)
 
-/* Support_roll_enhance_weapon's callees (support_Support_roll_enhance_weapon.c): func_801D9794 and func_801DB1C0 (C in the same overlay: FTG_D), Support_roll_enhance_choice (C since m7-card-t9zd: FTG_D) and four routines of main (cross-object calls
+/* Support_roll_enhance_weapon's callees (support_Support_roll_enhance_weapon.c): Support_roll_enhance_weapon_cursor and Support_weapon_list_frame_2 (C in the same overlay: FTG_D), Support_roll_enhance_choice (C since m7-card-t9zd: FTG_D) and four routines of main (cross-object calls
  * from the overlay: --wrap; the first and last are C there, the other two asm; the production functions run in every other test) */
-FTG_D(FTG_SUP_9794, support__func_801D9794, (void), (), 0, 0, 0)
+FTG_D(FTG_SUP_9794, support__Support_roll_enhance_weapon_cursor, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_99CC, support__Support_roll_enhance_choice, (void), (), 0, 0, 0)
-FTG_D(FTG_SUP_B1C0, support__func_801DB1C0, (void), (), 0, 0, 0)
+FTG_D(FTG_SUP_B1C0, support__Support_weapon_list_frame_2, (void), (), 0, 0, 0)
 FTG_V(FTG_C24C, func_8005C24C, (s32 value), (value), value, 0, 0)
 FTG_V(FTG_53AA4, func_80053AA4, (s32 slot), (slot), slot, 0, 0)
 /* Support_roll_enhance_choice's two main callees (support_Support_roll_enhance_choice.c): the price setter and the Zenny test (its result is the hook's) */
@@ -1456,14 +1456,14 @@ _Static_assert(FT_SAME_TYPE(__real_Hud_draw_stage_health_bar, Hud_draw_stage_hea
  * overlay's C functions and the --wrap functions of its asm ones), the main routines and the CD query the type of their shared declaration (gamehelpers.h, cdqueue.h) */
 _Static_assert(FT_SAME_TYPE(support__func_801D9388, Support_step_fn), "support__func_801D9388 vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__real_support__func_801D9388, Support_step_fn), "__real_support__func_801D9388 vs Support_step_fn");
-_Static_assert(FT_SAME_TYPE(support__func_801D9504, Support_step_fn), "support__func_801D9504 vs Support_step_fn");
-_Static_assert(FT_SAME_TYPE(__real_support__func_801D9504, Support_step_fn), "__real_support__func_801D9504 vs Support_step_fn");
-_Static_assert(FT_SAME_TYPE(support__func_801DB1C0, Support_step_fn), "support__func_801DB1C0 vs Support_step_fn");
-_Static_assert(FT_SAME_TYPE(__real_support__func_801DB1C0, Support_step_fn), "__real_support__func_801DB1C0 vs Support_step_fn");
-_Static_assert(FT_SAME_TYPE(__real_support__func_801D952C, func_801D952C), "__real_support__func_801D952C vs its declaration");
-_Static_assert(FT_SAME_TYPE(support__func_801D952C, func_801D952C), "support__func_801D952C (the FTG_D double) vs its declaration");
-_Static_assert(FT_SAME_TYPE(support__func_801D9794, Support_step_fn), "support__func_801D9794 (the FTG_D double) vs Support_step_fn");
-_Static_assert(FT_SAME_TYPE(__real_support__func_801D9794, Support_step_fn), "__real_support__func_801D9794 vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(support__Support_weapon_list_frame, Support_step_fn), "support__Support_weapon_list_frame vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(__real_support__Support_weapon_list_frame, Support_step_fn), "__real_support__Support_weapon_list_frame vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(support__Support_weapon_list_frame_2, Support_step_fn), "support__Support_weapon_list_frame_2 vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(__real_support__Support_weapon_list_frame_2, Support_step_fn), "__real_support__Support_weapon_list_frame_2 vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(__real_support__Support_roll_change_weapon_cursor, Support_roll_change_weapon_cursor), "__real_support__Support_roll_change_weapon_cursor vs its declaration");
+_Static_assert(FT_SAME_TYPE(support__Support_roll_change_weapon_cursor, Support_roll_change_weapon_cursor), "support__Support_roll_change_weapon_cursor (the FTG_D double) vs its declaration");
+_Static_assert(FT_SAME_TYPE(support__Support_roll_enhance_weapon_cursor, Support_step_fn), "support__Support_roll_enhance_weapon_cursor (the FTG_D double) vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(__real_support__Support_roll_enhance_weapon_cursor, Support_step_fn), "__real_support__Support_roll_enhance_weapon_cursor vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(support__Support_roll_enhance_choice, Support_step_fn), "support__Support_roll_enhance_choice (the FTG_D double) vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__real_support__Support_roll_enhance_choice, Support_step_fn), "__real_support__Support_roll_enhance_choice vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__real_support__func_801DA7DC, func_801DA7DC), "__real_support__func_801DA7DC vs its declaration");
