@@ -1343,6 +1343,8 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle10 r1: st17 `text_8010C36C.c` paired motion step 8010D534, acceleration cues 8010E924, effect cycle flags 8010ECD4 and its callers and fixture hook | in progress |
 | lane4 | m7-stgsingle10 r1: st17 `text_80109334.c` orbit actor update 8010A6D0 and orbit phase 0 at 8010A9CC | in progress |
 | lane4 | m7-stgsingle10 r1: st17 `text_8010702C.c` gated animation actor at 80108864 | in progress |
+| lane4 | m7-stgsingle10 r1: st15 `text.c` tied epilogue actor cues 8010031C/801004EC | in progress |
+| lane4 | m7-stgsingle10 r1: st16 `text.c` first-tick linked actor request 80100A08 | in progress |
 
 ## Coordination point: `game_80037534.c`
 
