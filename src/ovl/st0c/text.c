@@ -1223,14 +1223,15 @@ void func_80102370(StgRec *obj) {
     }
 }
 
-/* The state handler of a stage object that launches itself and hops (the same function as st11 func_80100EA4; which object it is was not seen), on the state byte f0A with the
+/* The state handler of a stage object that launches itself and hops (the same function as st11 Stg_hopper_bounce_drop; which object it is was not seen), on the state byte f0A with the
  * group at 0x348: state 4 spawns four effects (kind 3) at the vectors of obj->f180 that the row D_8010CEA4[f0B] names, one row each time the counter sub->f4 reaches
  * D_8010CEA0[f0B] (while fewer than 3 hits are counted in sub->f34), and advances f0B modulo 4 and the counter modulo 0x40; when bit 0x20000000 of the group's word at 0x14 is set it
  * instead turns toward the bearing func_80031F84 gives and falls into state 0 (animation 4, launch velocity (0x100, -0x300), sound 0xA2); states 1 and 2 move the record
  * (func_8002FEA4, vertical speed f46 += f4E), read the hit mask (func_8004B414): a wall (0xF00) half-turns the heading f56, the ground (0x1000) counts a hit once (sound 0xDA, func_80047228
  * from the second landing on), sets the small hop velocity (0x60, -0x200) and goes to the next state; state 3 waits for the byte fA4 to clear, then sets animation 5. Every call sets
- * the colour word f15E = 0x190C. */
-void func_80102568(StgRec *obj) {
+ * the colour word f15E = 0x190C.
+ * Mode 3 of the hopping actor's mode table St0c_shadow_handlers: bounces high (f46 -0x300), dropping a pickup (func_80047228) on landings, up to three. */
+void Stg_hopper_bounce_drop(StgRec *obj) {
     StgSubHit *sub = (StgSubHit *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 i;
     s32 hit;

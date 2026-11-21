@@ -1380,8 +1380,9 @@ extern u8 D_80115924[4][4];
  * one with mask 0x1000 plays sound 0xDA,
  * sets f44 0x60, f46 -0x200 and advances; only while flags mask 0x40 is clear does it also set that mask, add 1 to the
  * +0x34 halfword and call func_80047228 (when mask 0x80 was already set and the halfword is below 3), then set mask
- * 0x80, so a further hit with 0x40 set skips all of that. State 3 sets f0B 0, fAC 5 and advances when fA4 is 0. */
-void func_80102658(StgRec *r) {
+ * 0x80, so a further hit with 0x40 set skips all of that. State 3 sets f0B 0, fAC 5 and advances when fA4 is 0.
+ * Mode 3 of the hopping actor's mode table St0a_shadow_handlers: bounces high (f46 -0x300), dropping a pickup (func_80047228) on landings, up to three. */
+void Stg_hopper_bounce_drop(StgRec *r) {
     StgTail348 *sub = (StgTail348 *)((u8 *)r + 0x348) /* PS1-layout */;
     u8 *fx;
     s32 i;

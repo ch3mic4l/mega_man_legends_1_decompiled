@@ -350,8 +350,9 @@ void func_8010AECC(StgRec *obj) {
  * f56 turns toward the point at +0x364 (func_80031F84), the halfword at +0xA is cleared and state 0 follows. State 0: fAC = 4, f0B = 0, f110 = 7, state++, t f8 = t f4 = 0, t flags = (t flags | 0x20) & 0xFFB3,
  * f44 = 0x100, f46 = -0x300, f4E = 0x80, func_8001A050(0xA2, pos), then the body shared by states 1 and 2 in the same call. States 1 and 2: func_8002FEA4(rec, f44, f46, 0), f46 += f4E, func_8004B414 hit mask: hit & 0xF00 turns f56 by 0x800;
  * hit & 0x1000: when t flag 0x40 is clear, sets it and, if t flag 0x80 is set and the halfword at +0x37C is < 3, increments that halfword and calls func_80047228(rec, pos, 1), then sets t flag 0x80;
- * in either case func_8001A050(0xDA, pos), f44 = 0x60, f46 = -0x200, state++. State 3: when fA4 == 0: f0B = 0, fAC = 5, state++. Always f15E = 0x190C. */
-void func_8010B0C4(StgRec *obj) {
+ * in either case func_8001A050(0xDA, pos), f44 = 0x60, f46 = -0x200, state++. State 3: when fA4 == 0: f0B = 0, fAC = 5, state++. Always f15E = 0x190C.
+ * Mode 3 of the hopping actor's mode table D_80130AB8: bounces high (f46 -0x300), dropping a pickup (func_80047228) on landings, up to three. */
+void Stg_hopper_bounce_drop(StgRec *obj) {
     StgTail348 *t = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     StgFx *fx;
     s32 i;

@@ -536,8 +536,9 @@ PS1_LAYOUT(StgSubHit, 0x38);
 /* State handler (switch on the state byte, PS1-layout group at 0x348): state 4 spawns four effects at the vectors the table D_80109C4C row names whenever
  * the counter reaches D_80109C48[f0B], or, when the group's word 0x14 has bit 0x20000000, turns toward the bearing from func_80031F84 and falls into state 0
  * (launch: animation 4, speed words, sound 0xA2); states 1 and 2 move, test the hit (func_8004B414) and on bit 0x1000 start the next state; state 3 waits for
- * the byte 0xA4 to clear. Sets the colour 0x190C. */
-void func_80100EA4(StgRec *obj) {
+ * the byte 0xA4 to clear. Sets the colour 0x190C.
+ * Mode 3 of the hopping actor's mode table St11_shadow_handlers: bounces high (f46 -0x300), dropping a pickup (func_80047228) on landings, up to three. */
+void Stg_hopper_bounce_drop(StgRec *obj) {
     StgSubHit *s = (StgSubHit *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 i;
     s32 hit;

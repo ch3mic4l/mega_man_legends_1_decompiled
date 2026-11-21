@@ -105,3 +105,4 @@ Stg_turning_actor_throw_fragments = 0x80106174; // type:func
 Stg_vram_strip_scroll = 0x801090A8; // type:func
 Stg_hopper_init = 0x80100640; // type:func
 Stg_hopper_hop_short = 0x80100ADC; // type:func
+Stg_hopper_bounce_drop = 0x80100EA4; // type:func

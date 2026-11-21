@@ -149,3 +149,4 @@ Stg_route_actor_run = 0x8011F540; // type:func
 Stg_facing_actor_run = 0x8012047C; // type:func
 Stg_hopper_init = 0x80108394; // type:func
 Stg_hopper_hop_short = 0x80108830; // type:func
+Stg_hopper_bounce_drop = 0x80108BF8; // type:func
