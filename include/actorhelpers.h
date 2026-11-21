@@ -50,11 +50,11 @@ static inline s32 Player_row_offset(s8 slot) {
 /* The slot arg1 of the record's table halfword by the byte +0x4F4 (func_80043E78 ORs it with 0x08000000): an int return for the same reason. */
 s32 func_800375D4(u8 *arg0, s32 arg1);
 /* The actor record handlers of src/main/game_8003BE40.c and game_800426F8.c that call each other and the functests: the record is a byte pointer.
- * Actor_move_local moves the record by the three turn halfwords, func_800423DC gives the animation byte +0x104, func_80040764 and Weapon_dispatch_normal are record handlers
+ * Actor_move_local moves the record by the three turn halfwords, func_800423DC gives the animation byte +0x104, Actor_try_sideways_leap and Weapon_dispatch_normal are record handlers
  * (the latter dispatches Weapon_normal_handlers by the byte +0x171). */
 void Actor_move_local(u8 *rec, s16 forward, s16 up, s16 side);
 s32 func_800423DC(u8 *arg0);
-s32 func_80040764(u8 *arg0);
+s32 Actor_try_sideways_leap(u8 *actor);
 void Weapon_dispatch_normal(u8 *arg0);
 s32 func_80042458(u8 *arg0);
 void Weapon_dispatch_special(u8 *rec); /* the same dispatch by the byte +0x170 through Weapon_special_handlers */
@@ -99,7 +99,7 @@ void Actor_aim_pitch_step(u8 *rec, s32 accel_step, s32 speed_limit, u32 sel); /*
 s32 func_80042094(u8 *rec, s32 turn_step, s32 turn_limit, s32 force); /* the R2 turn step: Actor_turn_accel or +0xB4 = 0, with the animation when `force` */
 s32 Actor_turn_accel(u8 *rec, s32 a1, s32 a2, s32 a3); /* steps the turn +0xB4 by a1 up to a2 (returns 1 or 2) */
 s32 func_80041044(u8 *rec);
-s32 func_80041158(u8 *rec);
+s32 func_80041158(u8 *actor);
 
 /* Three helpers of main that the actor handlers, the stage-object handlers and the functests share (the one declaration is included by the definitions, the callers and the test
  * wrappers): Actor_action_flags_reset and func_800423C8 (src/main/game_8003BE40.c) reset and set the animation flags of an actor record (+0x174, +0x175, +0x177 and the copies +0x100 / +0x104;

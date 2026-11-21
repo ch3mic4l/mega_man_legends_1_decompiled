@@ -2083,7 +2083,7 @@ void func_8003F588(u8 *rec) {
 s32 Actor_try_enter_aim(u8 *actor);
 s32 Actor_try_weapon_request(u8 *rec, s32 request);
 s32 Actor_seek_target(u8 *rec);
-s32 func_800410D4(u8 *rec);
+s32 func_800410D4(u8 *actor);
 s32 Actor_try_jump(u8 *actor);
 s32 Actor_test_weapon_start_frame(u8 *rec);
 s32 func_80040380(u8 *rec);
@@ -2484,10 +2484,11 @@ void func_80040138(void) {
 }
 
 
-/* Runs func_80040764 on the actor record, but only in step 2 of its current mode. */
-void func_80040140(u8 *rec) {
-    if (rec[0xA] == 2) { /* PS1-layout: byte 0xA of the record */
-        func_80040764(rec);
+/* Post-collision hook for action 11. Try a sideways leap when that
+ * action has reached phase 2. */
+void func_80040140(u8 *actor) {
+    if (actor[0xA] == 2) { /* PS1-layout: byte 0xA of the record */
+        Actor_try_sideways_leap(actor);
     }
 }
 
@@ -2783,34 +2784,33 @@ s32 func_80040710(u8 *actor) {
     return 0;
 }
 
-/* The turn picker of an actor record's action handler (PS1-layout; called from func_80040140 in mode 2): when the edge word +0x11E meets the mask +0x138 it
- * tests the held word +0x11C against the two masks +0x128|+0x12C (left) and +0x12A|+0x12E (right). If exactly one is held the mode byte +9 becomes 9 and
- * the halfword +0xA 0 (left) or 0x100 (right); if both or neither are, rand() & 1 picks between the same two; then the counters +0x168/+0x169 are cleared and
- * the answer is 1. Without the edge: 0. */
-s32 func_80040764(u8 *rec) {
-    u16 m = *(u16 *)(rec + 0x11C);
+/* Start a sideways leap on the input edge. The held direction selects
+ * the side. When both sides or neither are held, choose randomly.
+ * Clear the two movement counters for the new action. */
+s32 Actor_try_sideways_leap(u8 *actor) {
+    u32 held = *(u16 *)(actor + 0x11C); /* PS1-layout */
 
-    if (*(u16 *)(rec + 0x11E) & *(u16 *)(rec + 0x138)) {
-        u32 right = m & (*(u16 *)(rec + 0x12A) | *(u16 *)(rec + 0x12E));
-        u32 left = m & (*(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12C));
+    if (*(u16 *)(actor + 0x11E) & *(u16 *)(actor + 0x138)) { /* PS1-layout */
+        u32 right = held & (*(u16 *)(actor + 0x12A) | *(u16 *)(actor + 0x12E)); /* PS1-layout */
+        u32 left = held & (*(u16 *)(actor + 0x128) | *(u16 *)(actor + 0x12C)); /* PS1-layout */
 
         if ((right == 0) != (left == 0)) {
             if (left != 0) {
-                rec[9] = 9;
-                *(s16 *)(rec + 0xA) = 0;
+                actor[9] = 9; /* PS1-layout */
+                *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
             } else {
-                rec[9] = 9;
-                *(s16 *)(rec + 0xA) = 0x100;
+                actor[9] = 9; /* PS1-layout */
+                *(s16 *)(actor + 0xA) = 0x100; /* PS1-layout */
             }
         } else if (rand() & 1) {
-            rec[9] = 9;
-            *(s16 *)(rec + 0xA) = 0;
+            actor[9] = 9; /* PS1-layout */
+            *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
         } else {
-            rec[9] = 9;
-            *(s16 *)(rec + 0xA) = 0x100;
+            actor[9] = 9; /* PS1-layout */
+            *(s16 *)(actor + 0xA) = 0x100; /* PS1-layout */
         }
-        rec[0x168] = 0;
-        rec[0x169] = 0;
+        actor[0x168] = 0; /* PS1-layout */
+        actor[0x169] = 0; /* PS1-layout */
         return 1;
     }
     return 0;
@@ -3102,24 +3102,25 @@ s32 func_80041044(u8 *rec) {
     return 0;
 }
 
-/* Answers 1 when the entry (+0x170 or +0x171) that the bits 0xC0 of +0x174 select has a zero D_80089A89 byte in its row; else 0, also when
- * neither bit is set. */
-s32 func_800410D4(u8 *rec) {
-    s32 a = *(s8 *)(rec + 0x174) & 0xC0;
+/* The idle chooser skips its weapon and movement starter block when
+ * the active weapon's row has zero at byte +5. */
+s32 func_800410D4(u8 *actor) {
+    s32 active_weapon = *(s8 *)(actor + 0x174) & 0xC0; /* PS1-layout */
 
-    if ((a == 0x40 && D_80089A89[*(s8 *)(rec + 0x170) * 12] == 0) || (a == 0x80 && D_80089A89[*(s8 *)(rec + 0x171) * 12] == 0)) {
+    if ((active_weapon == 0x40 && D_80089A89[*(s8 *)(actor + 0x170) * 12] == 0) || (active_weapon == 0x80 && D_80089A89[*(s8 *)(actor + 0x171) * 12] == 0)) { /* PS1-layout */
         return 1;
     }
     return 0;
 }
 
-extern u8 D_80089A8A[]; /* the same 12-byte rows as D_80089A88, byte +2 */
+extern u8 D_80089A8A[]; /* the same 12-byte rows as D_80089A84, byte +6 */
 
-/* func_800410D4 with D_80089A8A in place of D_80089A89. */
-s32 func_80041158(u8 *rec) {
-    s32 a = *(s8 *)(rec + 0x174) & 0xC0;
+/* The idle and turn follow-up choosers skip their turn or movement
+ * paths when the active weapon's row has zero at byte +6. */
+s32 func_80041158(u8 *actor) {
+    s32 active_weapon = *(s8 *)(actor + 0x174) & 0xC0; /* PS1-layout */
 
-    if ((a == 0x40 && D_80089A8A[*(s8 *)(rec + 0x170) * 12] == 0) || (a == 0x80 && D_80089A8A[*(s8 *)(rec + 0x171) * 12] == 0)) {
+    if ((active_weapon == 0x40 && D_80089A8A[*(s8 *)(actor + 0x170) * 12] == 0) || (active_weapon == 0x80 && D_80089A8A[*(s8 *)(actor + 0x171) * 12] == 0)) { /* PS1-layout */
         return 1;
     }
     return 0;

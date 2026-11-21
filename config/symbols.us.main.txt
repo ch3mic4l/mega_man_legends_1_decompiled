@@ -799,3 +799,4 @@ Actor_try_snap_turn = 0x80040B34; // type:func
 Actor_pad_mask_rows = 0x8008A04C;
 Actor_action_hold_for_scene = 0x8003F3E8; // type:func
 Actor_anim_step_primary = 0x8003234C; // type:func
+Actor_try_sideways_leap = 0x80040764; // type:func
