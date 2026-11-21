@@ -599,6 +599,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x80030CB8` | `Math_compute_target_launch_pitch_default` (was `func_80030CB8`) | func | Calls `Math_compute_target_launch_pitch` with gravity fixed at 0x100. |
+| `main 0x80030CF0` | `Math_compute_target_launch_pitch` (was `func_80030CF0`) | func | Passes the source position at +0x14 and target position at +0xC4 to the launch-pitch calculation `func_80030D30` with its speed, range cap and gravity. |
 | `main 0x800404FC` | `Actor_try_turn_back` (was `func_800404FC`) | func | `Actor_action_choose_by_facing` and the idle chooser try this action-2 starter. It takes the 0x126 direction mask, saves the old direction, and sends direction 2 to the turn-in-place handler. |
 | `main 0x80040380` | `Actor_try_turn_forward` (was `func_80040380`) | func | `Actor_action_choose_by_facing` and the idle chooser try this action-2 starter. It takes the 0x124 direction mask, saves the old direction, and sends direction 0 to the turn-in-place handler. |
 | `main 0x80040468` | `Actor_try_turn_right` (was `func_80040468`) | func | `Actor_action_choose_by_facing` and the idle chooser try this action-2 starter. It takes the 0x12E direction mask, saves the old direction, and sends direction 3 to the turn-in-place handler. |

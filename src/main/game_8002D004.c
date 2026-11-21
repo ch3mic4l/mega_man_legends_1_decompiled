@@ -1953,23 +1953,24 @@ void Math_compute_launch_velocity(s16 *origin, s16 *target_pos, s16 *velocity_ou
     }
 }
 
-s16 func_80030CF0(u8 *obj, u8 *pl, s16 a, s16 b, s16 c);
+s16 Math_compute_target_launch_pitch(u8 *source, u8 *target, s16 speed, s16 cap, s16 gravity);
 s16 func_80030D30(s16 *from, s16 *to, s16 c, s16 d, s16 e); /* pitch between position triples `from` and `to` (halfwords x, y, z); inputs are read only */
 
-/* The step of func_80030CF0 with the last argument fixed at 0x100. */
-s16 func_80030CB8(u8 *obj, u8 *pl, s16 a, s16 b) {
-    return func_80030CF0(obj, pl, a, b, 0x100);
+/* Use gravity 0x100 for the launch pitch between two records. */
+s16 Math_compute_target_launch_pitch_default(u8 *source, u8 *target, s16 speed, s16 cap) {
+    return Math_compute_target_launch_pitch(source, target, speed, cap, 0x100);
 }
 
-/* Returns the launch pitch from obj position +0x14 to pl position +0xC4 through func_80030D30; both positions are read only. */
-s16 func_80030CF0(u8 *obj, u8 *pl, s16 a, s16 b, s16 c) {
-    return func_80030D30((s16 *)(obj + 0x14) /* PS1-layout */, (s16 *)(pl + 0xC4) /* PS1-layout */, a, b, c);
+/* Solve the launch pitch using the source position and the target's
+ * aim position. The signed halfword triples start at +0x14 and +0xC4. */
+s16 Math_compute_target_launch_pitch(u8 *source, u8 *target, s16 speed, s16 cap, s16 gravity) {
+    return func_80030D30((s16 *)(source + 0x14) /* PS1-layout */, (s16 *)(target + 0xC4) /* PS1-layout */, speed, cap, gravity);
 }
 
 /* Equivalence test: src/pc/functest/func_80030D30.c (kept). */
 /* Computes launch pitch between two signed-halfword positions with speed, gravity
  * and a horizontal distance cap. Calls SquareRoot0 and ratan2; leaves both inputs unchanged.
- * Used by func_80030CF0 and stage aiming code. */
+ * Used by Math_compute_target_launch_pitch and stage aiming code. */
 /* FAKEMATCH(frame-pad, edited body): frame_gap[2] pads sp+0x1C..0x27, covered only by the sibling func_8003EEC0 in another file, game_8003BE40.c (refused 2026-11-07) */
 s16 func_80030D30(s16 *from, s16 *to, s16 speed, s16 cap, s16 gravity) {
     s32 work[3];

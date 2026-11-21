@@ -804,3 +804,5 @@ Actor_try_turn_left = 0x800403D4; // type:func
 Actor_try_turn_right = 0x80040468; // type:func
 Actor_try_turn_forward = 0x80040380; // type:func
 Actor_try_turn_back = 0x800404FC; // type:func
+Math_compute_target_launch_pitch = 0x80030CF0; // type:func
+Math_compute_target_launch_pitch_default = 0x80030CB8; // type:func
