@@ -8,7 +8,7 @@
  *     byte is read AFTER them (the format may lie over the buffer); a 0 byte ends the record;
  *   - `%`: flag one of - + space 0 (one at most: 0x80000000, 0x2B0, 0x200, 0x40000000), `%%` writes a `%`; width: digits (value), `*` (the next argument), else -1 and
  *     0x80000000 cleared; `l` (0x10000000); conversion x X (flags & 0xF7FFF00F, | 0xF), d i (| 0x08000000; negative: & 0xFFFFF00F | 0x2D0; | 9), u (| 9), o (& .., | 7),
- *     b (& .., | 1): func_800207F8(flags, value, cursor, width) then the cursor (loaded again) += its result; c (the argument's low byte); s (the argument is a PS1 address:
+ *     b (& .., | 1): Debug_text_format_number(flags, value, cursor, width) then the cursor (loaded again) += its result; c (the argument's low byte); s (the argument is a PS1 address:
  *     chars up to the 0 with the width counting down, then the cursor back one and spaces while the width is positive); any other character: the format pointer steps back;
  *   - `$$` writes a `$`, `$` + a character in 0x41..0x5C writes character + 0x3E, any other `$` writes nothing; every other character is copied.
  * Three independent views: (1) literal rows (below): each a complete expected image of the windows worked out by hand from the asm (no model) and the callee's calls;
@@ -17,7 +17,7 @@
  * 0 plain (the format, the arguments' strings and the buffer apart), 1 the format over the buffer (ahead of, at and behind the cursor), 2 the cursor over its own variable,
  * 3 the cursor over the globals' window, 4 the `%s` source over the buffer or the cursor, 5 the cursor at the buffer's end; a family 1..5 case is kept only if the model's
  * run is valid (it stays in the windows and dereferences KSEG0/KSEG1 pointers only: sf_oob; and ends within a step bound), counted.
- * func_800207F8 (the number formatter, MATCHING since m7-card-t9a) is replaced by a test double (tools/pc/configure_pc.py, FUNCTEST_DOUBLES: the object that defines it goes into
+ * Debug_text_format_number (the number formatter, MATCHING since m7-card-t9a) is replaced by a test double (tools/pc/configure_pc.py, FUNCTEST_DOUBLES: the object that defines it goes into
  * this link with the symbol weakened, the definition below is the strong one): it records its four arguments, returns the next value of a script and writes that many bytes
  * (0x30 + i) at its buffer argument; the model has the same double. The real formatter is not tested here: it is byte-identical to the original (make check). */
 #include "functest.h"
@@ -82,7 +82,7 @@ static CallLog log_c, log_m;
 static s32 g_script[NCALL];
 
 FtNumFmtHook *ft_hook_numfmt;
-s32 func_800207F8(u32 flags, u32 value, u32 buf, s32 width) {
+s32 Debug_text_format_number(u32 flags, u32 value, u32 buf, s32 width) {
     s32 r = g_script[log_c.n % NCALL];
     s32 i;
 

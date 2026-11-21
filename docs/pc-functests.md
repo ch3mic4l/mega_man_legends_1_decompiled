@@ -409,7 +409,7 @@ and the yellow target machine); the user, scripted and Continue paths still reac
 m7-userpath17 (decomp lane, r1-r2): the play path's stops from `st00:func_80102600` on. `st00:func_80102600`, `func_8003648C` and `func_80030628`
 matched, `func_800364B0` (1,228 B) FUNCTIONAL with a `pc_functest` test. The test replaces `func_80030628`, `Math_steer_direction` and `func_80049C54` by recording
 doubles through linker `--wrap` hooks (`src/pc/functest/wraps.{h,c}`; the hooks forward to the real function when unset; `Chase_step_toward_object`'s test uses them
-too; a callee defined in its caller's translation unit takes lane 3's `FUNCTEST_DOUBLES` instead, as `func_800207F8` does). The doubles record both vectors
+too; a callee defined in its caller's translation unit takes lane 3's `FUNCTEST_DOUBLES` instead, as `Debug_text_format_number` does). The doubles record both vectors
 of the probe and whether it is called with one object twice, and the memory the record shows at entry (the flag byte `func_8005D4C0` stores before
 `func_80030628`); the record and the actor record are parameters of a case, with the placements that overlap the helpers' storage (timer byte =
 `D_800BBD84`, timer/height bytes = `D_800BBD96`); the model follows the asm's access order; scripted callee writes are in both expected images. 65 literal
@@ -542,7 +542,7 @@ Next: `func_80040224`, then the next stops.
 
 M7 task 19 T9a (lane 3, m7-card-t9a r1-r3): `pc_game --save-at MOMENT INDEX --save-card NAME [--save-stage N]` makes a card with one save in
 `build/pc/cards/` by running the game's own packer, sealer and card writer on the live state of a moment (only the stage byte forced); the Continue path on
-that card (Load Data with a filled slot, the Yes/No question, the unpacker `func_80065AA8`) now runs in C up to `func_8001F9AC`. `func_800207F8`,
+that card (Load Data with a filled slot, the Yes/No question, the unpacker `func_80065AA8`) now runs in C up to `func_8001F9AC`. `Debug_text_format_number`,
 `Moji_cmd_D9_choice_answer`, `Moji_draw_DB_glyph_pos`, `func_80037594`, `func_80019918` matched, `func_80065AA8` FUNCTIONAL (146 entries / 23,653,626 checks); `pc_functest`'s
 doubles of a function in its caller's translation unit are a functest-only `-fno-inline` copy of that unit, weakened (`FUNCTEST_DOUBLES`).
 `docs/pc-card-t9.md` 'T9a' has the recipe, the Redux order and the tiers.

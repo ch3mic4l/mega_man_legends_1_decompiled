@@ -803,7 +803,7 @@ extern FtGenHook *ft_hook_solsw105;
 typedef void FtCdReadyHook(void (*cb)(u8 intr, u8 *result));
 extern FtCdReadyHook *ft_hook_cdready;
 
-/* Optional number-formatter recorder (defined in Debug_text_append.c): when set, the func_800207F8 double hands it its four arguments and returns its result. */
+/* Optional number-formatter recorder (defined in Debug_text_append.c): when set, the Debug_text_format_number double hands it its four arguments and returns its result. */
 typedef s32 FtNumFmtHook(u32 flags, u32 value, u32 buf, s32 width);
 extern FtNumFmtHook *ft_hook_numfmt;
 

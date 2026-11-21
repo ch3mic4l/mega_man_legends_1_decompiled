@@ -599,6 +599,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x800207F8` | `Debug_text_format_number` (was `func_800207F8`) | func | The numeric conversion branch of `Debug_text_append` calls it at `0x80020188` with the encoded base, prefix, width and output cursor. It writes the digits and padding, then returns the count used to advance that cursor. |
 | `main 0x8001FE38` | `Debug_text_append` (was `func_8001FE38`) | func (FAKEMATCH) | The formatter writes a packed x, y and palette header and terminated glyph bytes at `D_8009893C`. `Debug_draw_text` reads those entries and resets the cursor. Behaviour confirms the m7-structural1 proposal. |
 | `main 0x800400B8` | `Actor_action_choose_jump_followup` (was `func_800400B8`) | func | Linked action table `D_80089FF8[7]` and `[8]` at `0x8008A014` and `0x8008A018`. It tries a ledge step, a grounded phase-1 leap and then weapon request 2 if the facing byte allows it. |
 | `main 0x80040710` | `Actor_try_steered_leap` (was `func_80040710`) | func | The jump follow-up calls it to select action 9 from the held steering bits. Left and right choose phase words 0 and 0x100, respectively. `Actor_action_leap_sideways` runs action 9. |
@@ -1503,7 +1504,6 @@ What happens elsewhere (measured on the loader rename):
 | `0x80059728` | `Moji_cmd_E2_answer_branch` | func | Code: command table word 0x8008ACA4 (opcode E2); pad input selects one of two message starts via func_8005382C. |
 | `0x80057E50` | `Moji_draw_CD_write_number_glyphs` | func | Code: draw table word 0x8008ADF8 (opcode CD); Timer_write_glyphs and the cached clock template write the digits in place. |
 | `0x80059B44` | `Moji_cmd_E6_build_stock_choices` | func | Behaviour and dispatch position (m7-mainname1 r1). Moji command table at 0x8008ACB4, immediately before E7; Moji_cmd_E7_call_stock_choice uses the selected stock deficit and st06 func_8010E4C4 replenishes the six counters during purchase. |
-| `0x800207F8` | `Debug_text_format_number` | func (proposed) | Behaviour (m7-mainname1 r1). The numeric conversion branch of Debug_text_append supplies the encoded base, prefix, width and destination cursor. The call is in the FAKEMATCH(ps1-varargs) body, which keeps its original tokens. |
 | `0x80019760` | `Load_screen_transform_points` | func | Code: the loading spin step func_80018534 sets angle and scale and consumes the transformed quad corners from D_80099190. |
 | `0x8001AC58` | `Sound_command_start_sep` | func | Behaviour (m7-mainname1 r1). D_80082C64[1] handles sound command rows of kind 1. It resolves a bank and SEP, compares the slot priority, and calls SsSepOpen and SsSepPlay. |
 | `0x8003E4A8` | `Actor_action_clear_obstruction` | func | Behaviour (m7-mainname1 r1). `D_80089FA4[0xA]` is selected by the nonzero direction from map probe `func_8004AF28` in `Actor_action_step`. Moves the actor in that direction and advances once the probe clears. |
@@ -1827,7 +1827,6 @@ What happens elsewhere (measured on the loader rename):
 | `0x80059728` | `Moji_cmd_E2_answer_branch` | func | Code: command table word 0x8008ACA4 (opcode E2); pad input selects one of two message starts via func_8005382C. |
 | `0x80057E50` | `Moji_draw_CD_write_number_glyphs` | func | Code: draw table word 0x8008ADF8 (opcode CD); Timer_write_glyphs and the cached clock template write the digits in place. |
 | `0x80059B44` | `Moji_cmd_E6_build_stock_choices` | func | Behaviour and dispatch position (m7-mainname1 r1). Moji command table at 0x8008ACB4, immediately before E7; Moji_cmd_E7_call_stock_choice uses the selected stock deficit and st06 func_8010E4C4 replenishes the six counters during purchase. |
-| `0x800207F8` | `Debug_text_format_number` | func (proposed) | Behaviour (m7-mainname1 r1). The numeric conversion branch of Debug_text_append supplies the encoded base, prefix, width and destination cursor. The call is in the FAKEMATCH(ps1-varargs) body, which keeps its original tokens. |
 | `0x80019760` | `Load_screen_transform_points` | func | Code: the loading spin step func_80018534 sets angle and scale and consumes the transformed quad corners from D_80099190. |
 | `0x8001AC58` | `Sound_command_start_sep` | func | Behaviour (m7-mainname1 r1). D_80082C64[1] handles sound command rows of kind 1. It resolves a bank and SEP, compares the slot priority, and calls SsSepOpen and SsSepPlay. |
 | `0x8003E4A8` | `Actor_action_clear_obstruction` | func | Behaviour (m7-mainname1 r1). `D_80089FA4[0xA]` is selected by the nonzero direction from map probe `func_8004AF28` in `Actor_action_step`. Moves the actor in that direction and advances once the probe clears. |

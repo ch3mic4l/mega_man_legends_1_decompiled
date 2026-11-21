@@ -3,7 +3,7 @@
  * lw 4(row)); 1 = 16 rows of Debug_text_append(pos | 0x10, Debug_memory_halfword_row_format, row, lhu 0, 2, 4, 6); 2 = 16 rows of Debug_text_append(pos | 0x10, D_80010040, row, lbu 0..7); any other
  * mode nothing more. pos starts at 0x5000 and steps by 0x1000, the row by 8. The model makes the asm's calls itself, through the same (real) Debug_text_append, so the C and
  * the model leave the same text only if every call's position, format, row and values agree in order: the two row-format symbols hold formats of our own ("A%xB%xC%x", ...),
- * the func_800207F8 double hands every number to a recorder here (ft_hook_numfmt: flags, value, width logged, two bytes of the value written into the text), and
+ * the Debug_text_format_number double hands every number to a recorder here (ft_hook_numfmt: flags, value, width logged, two bytes of the value written into the text), and
  * ps1ram, the scratchpad and the log must equal the model's. The formatter's gates are open (D_800987D4 set before the call: 0, unequal to D_800987DC (the text is
  * dropped unless the clear comes first) or equal). Model-only controls (each must differ from the asm on at least three cases): no clear, 15 rows, the position step
  * 0x800, the row step 4, the words swapped, halfwords sign-extended, bytes sign-extended, mode 3 taken as 2, mode 1 with the word format. */

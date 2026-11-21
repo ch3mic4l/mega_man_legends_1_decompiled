@@ -188,7 +188,7 @@ void Debug_draw_text(void) {
  * The encoded base and prefix come from the internal formatter's conversion flags. */
 extern u8 D_80097C64[]; /* the digit characters */
 
-s32 func_800207F8(u32 flags, u32 value, u32 destination, s32 width) {
+s32 Debug_text_format_number(u32 flags, u32 value, u32 destination, s32 width) {
     u8 reverse_digits[32];
     u8 *dst = PS1_P(u8, destination);
     s16 digit_count; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
