@@ -683,7 +683,9 @@ void func_80043A8C(u8 *rec) {
                     Nearobj_mask_clear(*(s8 *)(rec + 0xD));
                     rec[3] = 0;
                 }
-                *(StgPos *)(rec + 0xA4) = *(StgPos *)&a;
+                /* PS1-layout: copy the full steering vector from func_80033F04 to +0xA4.
+                 * Its pad goes to +0xAA, which no steering, motion or collision consumer reads. */
+                *(SVECTOR *)(rec + 0xA4) = a;
                 k = D_80097DD4[D_800B56AE[0]];
                 *(s16 *)(rec + 0x44) = (a.vx * k) >> 4;
                 *(s16 *)(rec + 0x46) = (a.vy * k) >> 4;
@@ -693,9 +695,11 @@ void func_80043A8C(u8 *rec) {
                 rec[3] = 0;
             }
         }
-        *(s32 *)(rec + 0x1C) += 256 * (s32)*(s16 *)(rec + 0x44);
-        *(s32 *)(rec + 0x20) += 256 * (s32)*(s16 *)(rec + 0x46);
-        *(s32 *)(rec + 0x24) += 256 * (s32)*(s16 *)(rec + 0x48);
+        /* PS1-layout: 32-bit position at +0x1C/+0x20/+0x24 wraps when adding the
+         * scaled velocity halfwords from +0x44/+0x46/+0x48. */
+        *(s32 *)(rec + 0x1C) = (u32)*(s32 *)(rec + 0x1C) + 256 * (s32)*(s16 *)(rec + 0x44);
+        *(s32 *)(rec + 0x20) = (u32)*(s32 *)(rec + 0x20) + 256 * (s32)*(s16 *)(rec + 0x46);
+        *(s32 *)(rec + 0x24) = (u32)*(s32 *)(rec + 0x24) + 256 * (s32)*(s16 *)(rec + 0x48);
         *(u16 *)(rec + 0x90) = *(u16 *)(rec + 0x14) = *(u16 *)(rec + 0x1E);
         *(u16 *)(rec + 0x92) = *(u16 *)(rec + 0x16) = *(u16 *)(rec + 0x22);
         *(u16 *)(rec + 0x94) = *(u16 *)(rec + 0x18) = *(u16 *)(rec + 0x26);
