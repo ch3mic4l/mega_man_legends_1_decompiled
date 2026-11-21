@@ -34,3 +34,4 @@ Stg_area_handler_run = 0x801006FC; // type:func
 Stg_flags_220_advance = 0x8010CB24; // type:func
 Stg_player_in_reach = 0x8010CA70; // type:func
 Stg_flag_681_set = 0x8010CBD0; // type:func
+Stg_emit_yass_timed_effect = 0x8010AE98; // type:func

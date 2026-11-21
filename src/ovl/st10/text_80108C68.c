@@ -1176,9 +1176,9 @@ void func_8010ACA4(StgRec *obj, u32 unused_z, u32 unused_f28) {
 }
 
 void func_80051B68(u8 *, s32, s32, u32);
-void func_8010AE98(StgRec *);
+void Stg_emit_yass_timed_effect(StgRec *);
 
-/* func_8010AE98(obj); the position at 0xAC = pos; RotMatrixYXZ(rot, matrix at 0x8C); ScaleMatrix(matrix, {0x200, 0x200, 0x200}); func_80051B68(obj, 1, -1, 0); p = pos with y - 0x50; rsin(rot.y) and rcos(rot.y) are called and their results unused; func_800341BC(&p, 0x80, 0, 0x8000, f01, obj + 0xBC, 0x08880000, 0, 0x80); then the word at 0xBC = 0. */
+/* Stg_emit_yass_timed_effect(obj); the position at 0xAC = pos; RotMatrixYXZ(rot, matrix at 0x8C); ScaleMatrix(matrix, {0x200, 0x200, 0x200}); func_80051B68(obj, 1, -1, 0); p = pos with y - 0x50; rsin(rot.y) and rcos(rot.y) are called and their results unused; func_800341BC(&p, 0x80, 0, 0x8000, f01, obj + 0xBC, 0x08880000, 0, 0x80); then the word at 0xBC = 0. */
 void func_8010AD74(StgRec *obj, u32 unused_z, u32 unused_f28) {
     s16 effect_pos[4];
     VECTOR sc;
@@ -1187,7 +1187,7 @@ void func_8010AD74(StgRec *obj, u32 unused_z, u32 unused_f28) {
      */
     s16 ang;
 
-    func_8010AE98(obj);
+    Stg_emit_yass_timed_effect(obj);
     *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout */
     RotMatrixYXZ((SVECTOR *)&((StgMove *)obj)->rot, (MATRIX *)((u8 *)obj + 0x8C)); /* PS1-layout */
     sc.vx = 0x200;
@@ -1209,30 +1209,31 @@ void func_8010AD74(StgRec *obj, u32 unused_z, u32 unused_f28) {
     *(u32 *)((u8 *)obj + 0xBC) = 0; /* PS1-layout */
 }
 
-/* When f0C is 0: fx = func_80031618(); when it is non-null: fx->kind = 1, f2 = 0xB, f3 = 3, f0C = 0, f0D = 0, f0E = 0x14, f0F = 8, f1C = pos.x, f1E = pos.y - 0x50, f20 = pos.z - 0x28, fx->f09 = 4, and obj->f0C = 8. When f0C is not 0: f0C--. */
-void func_8010AE98(StgRec *obj) {
-    s8 timer;
-    StgFx *fx;
+/* Emits a kind 1 effect at an offset from the actor and starts an
+ * eight-update countdown. Retries on the next update if the pool is full. */
+void Stg_emit_yass_timed_effect(StgRec *actor) {
+    s8 cooldown;
+    StgFx *effect;
 
-    timer = obj->f0C;
-    if (timer == 0) {
-        fx = (StgFx *)func_80031618();
-        if (fx != NULL) {
-            fx->kind = 1;
-            fx->f2 = 0xB;
-            fx->f3 = 3;
-            fx->f0C = 0;
-            fx->f0D = 0;
-            fx->f0E = 0x14;
-            fx->f0F = 8;
-            fx->f1C = (s16) obj->pos.x;
-            fx->f1E = (s16) (obj->pos.y - 0x50);
-            fx->f20 = (s16) (obj->pos.z - 0x28);
-            fx->f09 = 4;
-            obj->f0C = 8;
+    cooldown = actor->f0C;
+    if (cooldown == 0) {
+        effect = (StgFx *)func_80031618();
+        if (effect != NULL) {
+            effect->kind = 1;
+            effect->f2 = 0xB;
+            effect->f3 = 3;
+            effect->f0C = 0;
+            effect->f0D = 0;
+            effect->f0E = 0x14;
+            effect->f0F = 8;
+            effect->f1C = actor->pos.x;
+            effect->f1E = actor->pos.y - 0x50;
+            effect->f20 = actor->pos.z - 0x28;
+            effect->f09 = 4;
+            actor->f0C = 8;
         }
     } else {
-        obj->f0C = (s8) (timer - 1);
+        actor->f0C = cooldown - 1;
     }
 }
 
