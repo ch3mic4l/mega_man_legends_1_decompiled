@@ -997,6 +997,8 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-mainname4 r1: main naming in `game.c`, `game_80014AC0.c`, `game_8001DD88.c`, `game_8001DDE4.c`, `game_8001F23C.c`, `game_8002C794.c`, `game_8003B8B0.c`, `game_80043F34.c`, `game_envelope.c`. 29 function names (2,576 B), 48 data names (1,230 B), 14 functions with comments or locals only. Farm test: lane tip (orchestrator). | in review |
 | farmhits (lane1) | m7-mainname6 r1: main naming in `game.c`, `game_80013FB8.c`, `game_80014AC0.c`, `game_8001DDE4.c`, `game_8001F23C.c`, `game_8002037C.c`, `game_8003545C.c`, `game_80043F34.c`, `game_80063058.c`, `game_envelope.c`. Farm test: lane tip (orchestrator). | in progress |
 | farmhits (lane1) | m7-stgsingle1 r1: st1a `text_8011C870.c`, naming single-copy MATCHING/FAKEMATCH functions | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st1a `text_80117BCC.c`, naming single-copy MATCHING/FAKEMATCH functions | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st0a `text_80108794.c`, naming single-copy MATCHING/FAKEMATCH functions | in progress |
 
 ## Coordination point: `game_80037534.c`
 
