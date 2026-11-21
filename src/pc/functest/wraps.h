@@ -340,9 +340,9 @@ enum {
     /* st1d_func_80113788.c: the overlay's init routine func_8011309C, called inside it (C, FTG_D) */
     FTG_ST1D_309C,
     FTG_ST1D_3B18,
-    /* st03_func_8011137C.c (a walker's heading step): the overlay's func_80111524 (the arrival handler) and func_80111A50 (the move probe), C in their own translation unit */
+    /* st03_Stg_route_turn_advance.c (a walker's heading step): the overlay's func_80111524 (the arrival handler) and func_80111A50 (the move probe), C in their own translation unit */
     FTG_ST03_1524, FTG_ST03_1A50,
-    /* the 424 B family copies of st03_func_8011137C: the snap and step callees of the walker's heading step in st12, st1b, st05, st08, st19 (walker424.h) */
+    /* the 424 B family copies of st03_Stg_route_turn_advance: the snap and step callees of the walker's heading step in st12, st1b, st05, st08, st19 (walker424.h) */
     FTG_ST12_70D0, FTG_ST12_75FC,
     FTG_ST0C_9B1C, FTG_ST0C_A048, FTG_FAMPORT2_DAMAGE,
     FTG_ST1B_A528, FTG_ST1B_AA54,

@@ -45,3 +45,4 @@ Stg_step_officer_scene = 0x80103578; // type:func
 Stg_step_forest_arrival_scene = 0x80101D54; // type:func
 Stg_step_police_car_scene = 0x80102224; // type:func
 Stg_face_near_obj_step = 0x8010D400; // type:func
+Stg_route_turn_advance = 0x8011137C; // type:func

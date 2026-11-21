@@ -396,7 +396,7 @@ void functest_st06_func_8011FC94(void);
 void functest_st12_func_80105DA0(void);
 void functest_st13_func_80110E1C(void);
 void functest_st10_Stg_timed_retreat_step(void);
-void functest_st03_func_8011137C(void);
+void functest_st03_Stg_route_turn_advance(void);
 void functest_st03_func_801125F8(void);
 void functest_st14_func_801115E0(void);
 void functest_st1a_func_80120950(void);

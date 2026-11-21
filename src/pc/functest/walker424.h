@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
 /* Equivalence test of a walker's heading step, the 424 B family (m7-stageasm17 r1; dupes family 110): one shared body, instantiated per overlay by a small wrapper
- * (st03_func_8011137C.c, st12_func_80106F28.c, ... define WK_SYM, WK_NAME, WK_TAB, WK_SNAP, WK_STEP, WK_ENTRY and include this file). 424 bytes of asm, s0 = rec, s1 = rec + 0xCC (the route block: heading +0xE4, +0xE6, +0xE8, point byte +0xEC):
+ * (st03_Stg_route_turn_advance.c, st12_func_80106F28.c, ... define WK_SYM, WK_NAME, WK_TAB, WK_SNAP, WK_STEP, WK_ENTRY and include this file). 424 bytes of asm, s0 = rec, s1 = rec + 0xCC (the route block: heading +0xE4, +0xE6, +0xE8, point byte +0xEC):
  *   a = (s16)+0x56, h = (s16)+0xE4. |a - h| >= 0x800 (far): if h < a: n = (a + 0x14) & 0xFFF, else n = (a - 0x14) & 0xFFF; +0x56 = n; snap when |n - h| < 0x800 and
  *     (h < a ? !(n < h) : !(h < n)).
  *   near: if h < a: n = (a - 0x14) & 0xFFF, snap when !(h < n); else n = (a + 0x14) & 0xFFF, snap when !(n < h); +0x56 = n.

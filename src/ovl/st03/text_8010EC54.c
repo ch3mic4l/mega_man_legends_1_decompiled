@@ -1547,7 +1547,7 @@ void func_80111524(StgRec *obj);
 /* Turns the actor toward its route heading, then advances its speed and position.
  * On reaching the heading, enters state 3 and runs its transition handler.
  * Reloads route->heading after each facing store, as the assembly does. */
-void func_8011137C(StgRec *rec) {
+void Stg_route_turn_advance(StgRec *rec) {
     St03Route *route = (St03Route *)((u8 *)rec + 0xCC); /* PS1-layout */
     /* s16 as the asm's lh/sh show (signed compares, narrow stores back; the 10-23 narrow rule); this gives the original 0x48 frame. */
     s16 facing = rec->f56;
@@ -1591,5 +1591,5 @@ move:
     route->heading = func_80031198((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_80117388 + route->point * 8)) & 0xFFF;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_8011137C);
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", Stg_route_turn_advance);
 #endif
