@@ -1847,8 +1847,9 @@ s16 yaw;
     return r;
 }
 
-/* Where the point b lies seen from the point a turned by the angle (the twin of func_80030628 without the record layouts): b - a goes through the identity matrix
- * turned by RotMatrixY(0x800 - angle). Returns 0x10 when the turned z is negative, else 2 when |x| << (9 - c->vx) is below z, else 0. */
+/* Tests a point in the supplied view angle about the origin. The chase
+ * entry check uses mask 0x02 for a point within the horizontal limit.
+ * Mask 0x10 marks a point behind the origin. Only the x component of the limit vector is read. */
 s32 func_8003081C(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 angle) {
     MATRIX m;
     SVECTOR d;
