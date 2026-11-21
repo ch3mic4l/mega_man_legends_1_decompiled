@@ -1829,26 +1829,30 @@ extern u32 D_80098A50; /* the address of Player_work */
  * (sreq[0] == 1) is heard only within 5000 units of the player (positions: halfwords at +4 and +8 against the player's +0x14 and
  * +0x18); the distance is kept in D_800C1CF0[voice] and a keyed-on voice of equal or higher priority needs it under 3001. */
 s32 func_8001A834(u8 *cmd, u8 *sreq) {
-    s32 voice = cmd[3] & 0x1F;
-    s32 st = SpuGetKeyStatus(1 << voice);
-    u8 *pl;
-    s32 dx, dz, d, ax, az;
+    s32 voice = cmd[3] & 0x1F; /* PS1-layout: voice index in the four-byte command record */
+    s32 st = SpuGetKeyStatus((u32)1 << voice);
+    PL_WORK *pl;
+    u32 dx, dz;
+    s32 d, ax, az;
 
+    /* PS1-layout: command byte 2 carries priority in its low nibble. */
     if (st == 1 && (cmd[2] & 0xF) < Sound_voice_priority[voice]) {
         return 0;
     }
     if (sreq[0] != 1) { /* PS1-layout */
         return 1;
     }
-    pl = PS1_P(u8, D_80098A50);
+    pl = PS1_P(PL_WORK, D_80098A50);
     ax = *(s16 *)(sreq + 4); /* PS1-layout */
-    dx = *(s16 *)(pl + 0x14);
+    dx = pl->pos.x;
     dx = dx - ax;
     dx = dx * dx;
     az = *(s16 *)(sreq + 8); /* PS1-layout */
-    dz = *(s16 *)(pl + 0x18) - az;
+    dz = pl->pos.z - az;
     dz = dz * dz;
-    d = SquareRoot0(dx + dz);
+    /* The two squared deltas and their sum wrap to one PS1 word. */
+    d = SquareRoot0((s32)(dx + dz));
+    /* PS1-layout: compare the command priority again for a keyed-on voice. */
     if (d >= 0x1388 || (st == 1 && !(Sound_voice_priority[voice] < (cmd[2] & 0xF)) && !(d < 0xBB9))) {
         return 0;
     }
