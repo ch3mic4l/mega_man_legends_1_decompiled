@@ -1168,28 +1168,25 @@ extern s32 D_800BC770;
 extern s32 D_800BC774;
 extern s32 D_800BC778;
 
-/* Switch on f04. Case 0, when func_80042238(D_800B51B0) is nonzero, calls func_80017C30(9) and
- * does f04 += 1. Case 1, when D_80098A72 is 0, calls func_80031418() and, if the result p is
- * non-NULL, sets p[0] = 1 and p[2] = 0x55; then func_80101E74(), func_8001E6C0(0, 0, 0), sets
- * D_800BC740, D_800BC744 and D_800BC748 to 0xFE610000, 0xFEE90000 and 0xFF130000 and D_800BC770,
- * D_800BC774 and D_800BC778 to 0x0C000000, 0x01500000 and 0x02000000, calls func_80017C30(1) and
- * does f04 += 1. Case 2, when D_80098A72 is 0, does f04 += 1. */
-void func_80101F14(StgRec *rec) {
-    u8 *p;
+/* Waits for the player and camera cues, then allocates the kind 0x55
+ * preview actor if a slot is available and sets the camera and player state. */
+void St0d_animation_preview_setup(StgRec *ctl) {
+    u8 *preview;
 
-    switch (rec->f04) {
+    switch (ctl->f04) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
             func_80017C30(9U);
-            rec->f04 = rec->f04 + 1;
+            ctl->f04 = ctl->f04 + 1;
         }
         break;
     case 1:
         if (D_80098A72 == 0) {
-            p = func_80031418();
-            if (p != NULL) {
-                p[0] = 1;
-                p[2] = 0x55;
+            preview = func_80031418();
+            if (preview != NULL) {
+                /* PS1-layout: in-use flag at +0 and actor kind at +2. */
+                preview[0] = 1;
+                preview[2] = 0x55;
             }
             func_80101E74();
             func_8001E6C0(0, 0, 0);
@@ -1200,12 +1197,12 @@ void func_80101F14(StgRec *rec) {
             D_800BC774 = 0x01500000;
             D_800BC778 = 0x02000000;
             func_80017C30(1U);
-            rec->f04 = rec->f04 + 1;
+            ctl->f04 = ctl->f04 + 1;
         }
         break;
     case 2:
         if (D_80098A72 == 0) {
-            rec->f04 = rec->f04 + 1;
+            ctl->f04 = ctl->f04 + 1;
         }
         break;
     }
