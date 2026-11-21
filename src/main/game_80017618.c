@@ -404,9 +404,10 @@ extern DR_MODE D_80098A10[];
 void func_80012E10(s32 idx, void (*fn)(void));
 void Fade_dispatch_task(void);
 
-/* Starts a fade when none is running (D_80098A72 == 0): `req` 0..15 pick the mode and, via D_80097A44/D_80097A48, the time and rate;
- * 16..23 are mode 2 holds with sub-mode D_80098A69. Builds the two full-screen TILEs and their draw modes, then starts the step
- * Fade_dispatch_task as task 2. */
+/* Start task 2 when the fade timer is zero. Requests 0..3 and 8..11 select
+ * fade kind 0; 5..7 and 13..15 select kind 1. Both use table time and rate.
+ * Other requests select the load screen and leave the timer at -1.
+ * Set up the full-screen tile and draw mode for each frame buffer. */
 void func_80017C30(u32 req) {
     u32 buf;
     TILE *tile;
@@ -3413,14 +3414,17 @@ s32 Cd_is_busy(void) {
     return CD_TAIL() != Cd_request_queue;
 }
 
-/* Sets D_80098788 to `value` unless it is already nonzero. */
-void func_8001D854(u8 value) {
+/* Queue four two-bit fade directions for Sound_mixer_step when no fade is
+ * pending. 0x10 lowers sequence volume; 0x40 lowers serial/CD volume and
+ * queues command 2 when the fade reaches zero. */
+void func_8001D854(u8 directions) {
     if (D_80098788 == 0) {
-        D_80098788 = value;
+        D_80098788 = directions;
     }
 }
 
-/* Bit 0x20 (reading) of the last drive status byte D_80098AB8[0]. */
+/* Return the drive's reading bit (0x20) from the cached CD status.
+ * The message parser uses it to resume once the queued read starts. */
 s32 func_8001D878(void) {
     return D_80098AB8[0] & 0x20;
 }
@@ -3528,12 +3532,13 @@ s32 Sce_flag_test(u32 flag) {
     return (Sce_flag[idx] & mask) != 0;
 }
 
-extern u8 D_800B5604[]; /* thirty-two slots, each a flag number + 1 or 0 for free */
+extern u8 D_800B5604[]; /* 32 slots: flag ID minus 0x4FF, or zero for free */
 extern s8 D_800B531C[]; /* mode 12's byte */
 
-/* Set scene flag n (bit n & 7 from the top of byte n >> 3 of the flag array), then apply the flags that follow from it:
- * a flag in 0x500..0x51F is recorded in the first free slot of D_800B5604, 0x53A..0x53C recompute D_800B531C, and the flags
- * of 0x500..0x57F set or clear their dependants (n + 0x80 and fixed ones). */
+/* Set scene flag n and apply its dependent flags. IDs 0x500..0x51F
+ * append their encoded byte to the first free slot in D_800B5604,
+ * which the message parser uses to pick a text entry. IDs 0x53A..0x53C
+ * also recompute the mode 12 byte. */
 /* Native fixture: src/pc/functest/func_8001DA8C.c. */
 /* Proposed name: Sce_flag_set. */
 /* FAKEMATCH(parked-const, edited body): 0x80 held in a local before the shift (ruling 2026-11-01). */
