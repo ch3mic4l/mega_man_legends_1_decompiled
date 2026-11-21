@@ -1482,7 +1482,8 @@ s32 func_8004B414(u8 *rec) {
 
     func_8004B3C0(vec != 0 ? PS1_P(Vec3i, vec) : NULL);
     flag = (func_8002FE74(rec[1]) == 0) << 15;
-    r = Map_collide_move((SVECTOR *)(rec + 0x14), (SVECTOR *)(rec + 0x2C), *(s8 *)(rec + 0x74), flag); /* PS1-layout */
+    /* PS1-layout: the actor record's position +0x14, target +0x2C and mode byte +0x74 */
+    r = Map_collide_move((SVECTOR *)(rec + 0x14), (SVECTOR *)(rec + 0x2C), *(s8 *)(rec + 0x74), flag);
     if (r == 0) {
         return r;
     }
