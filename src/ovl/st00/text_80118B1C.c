@@ -267,7 +267,6 @@ void func_80107384(u8 *record_bytes);
 void func_8010ACE8(StgRec *rec);
 void func_8010C5D0(StgRec *rec, s32 table_index);
 void func_8010C644(StgRec *rec, s32 table_index);
-void Stg_step_sequences_ab(StgRec *a);
 /* The two cursors D_80122470 / D_80122474 walk a list of 6-byte triggers {u16 a, b, c}, terminated by a first byte of 0xFF: a
  * trigger fires when its a and b equal the scene record's pair (D_800C4C50/D_800C4C64 for the first list, the record
  * D_800C4C48's +8 and +0x1C for the second), runs its handler with c and the cursor moves on. */
