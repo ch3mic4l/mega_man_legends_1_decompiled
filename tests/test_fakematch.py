@@ -942,9 +942,11 @@ def test_body_check_flags_a_sym_call_moved_to_another_existing_symbol(tmp_path):
     (tmp_path / "h/src/ovl/st05/text.c").write_text(EXTERNS + MARK + FUNC_C.replace("func_80102222", "Stage_run"))
     _commit(tmp_path / "h", "[sym] names")
     assert _range(tmp_path / "h").returncode == 1
-    # the rename the [sym] commit records (the old extern gone, the new one in) is a naming pass
+    # the rename the [sym] commit records (the old extern gone, the new one in, the new name's symbol row at the old address:
+    # m7-fmscope1fix #2) is a naming pass
     _promote(tmp_path / "b", EXTERNS + WRAP.format(body=FUNC_C, name="func_A"), EXTERNS + MARK + FUNC_C)
     (tmp_path / "b/src/ovl/st05/text.c").write_text((EXTERNS + MARK + FUNC_C).replace("func_80102222", "Stage_init"))
+    _write(tmp_path / "b", {}, {"st05": [("Stage_init", 0x80102222)]})
     _commit(tmp_path / "b", "[sym] names")
     r = _range(tmp_path / "b")
     assert r.returncode == 0, r.stdout + r.stderr
@@ -1416,3 +1418,73 @@ def test_scoped_own_name_given_and_given_back_in_sym_commits(tmp_path):
     _commit(tmp_path, "[st05] edit")
     r = _check(tmp_path, "--range", "HEAD~4")
     assert r.returncode == 1 and "src/ovl/st05/text.c: func_80101420: FAKEMATCH body differs" in r.stdout, r.stdout
+
+
+# m7-fmscope1fix: the review of m7-fmscope1 (#1 own-name transitions, #2 callee rows, #3 overlay headers for main and LOGO).
+def test_scoped_own_rename_to_another_address_is_refused(tmp_path):
+    # #1: st05's FAKEMATCH func_80101420 named in a [sym] commit whose own symbol row puts the new name at another address
+    _twins(tmp_path)
+    st05 = TWIN_DECL + MARK + TWIN.replace("func_80101420", "Title_finish_player_handoff")
+    _write(tmp_path, {"src/ovl/st05/text.c": st05}, {"st05": [("Title_finish_player_handoff", 0x80101500)]})
+    _commit(tmp_path, "[sym] st05 func_80101420 -> Title_finish_player_handoff")
+    r = _check(tmp_path, "--range", "HEAD~2")
+    assert r.returncode == 1 and "st05/text.c: Title_finish_player_handoff: FAKEMATCH body differs" in r.stdout, r.stdout
+
+
+def test_scoped_own_name_given_back_to_another_default_is_refused(tmp_path):
+    # #1: the return to a default spelling must spell the old name's own row (0x80101420), not another address
+    _twins(tmp_path)
+    named = TWIN_DECL + MARK + TWIN.replace("func_80101420", "Title_finish_player_handoff")
+    _write(tmp_path, {"src/ovl/st05/text.c": named}, {"st05": [("Title_finish_player_handoff", 0x80101420)]})
+    _commit(tmp_path, "[sym] st05 name")
+    _write(tmp_path, {"src/ovl/st05/text.c": TWIN_DECL + MARK + TWIN.replace("func_80101420", "func_80101500")}, {"st05": []})
+    _commit(tmp_path, "[sym] st05 name back")
+    r = _check(tmp_path, "--range", "HEAD~3")
+    assert r.returncode == 1 and "src/ovl/st05/text.c: func_80101500: FAKEMATCH body differs" in r.stdout, r.stdout
+
+
+def test_scoped_st05_replay_rests_on_declaration_scoping(tmp_path, monkeypatch):
+    # #1: the st05 replay (lane1 m7-stgsingle6) is proved by sym_renames itself, and only because st02's twin is out of scope
+    _twins(tmp_path)
+    st05 = TWIN_DECL + MARK + TWIN.replace("func_80101420", "Title_finish_player_handoff")
+    _write(tmp_path, {"src/ovl/st05/text.c": st05}, {"st05": [("Title_finish_player_handoff", 0x80101420)]})
+    _commit(tmp_path, "[sym] st05 func_80101420 -> Title_finish_player_handoff")
+    assert _check(tmp_path, "--range", "HEAD~2").returncode == 0
+    monkeypatch.chdir(tmp_path)
+    path, old_text, new_text = "src/ovl/st05/text.c", TWIN_DECL + MARK + TWIN, st05
+    old_def = fakematch.pick_definition(fakematch.definitions(old_text), "func_80101420")[0]
+    new_def = fakematch.pick_definition(fakematch.definitions(new_text), "Title_finish_player_handoff")[0]
+    args = ("[sym] x", old_def, new_def, old_text, new_text, path, path, "HEAD~1", "HEAD",
+            ("func_80101420", "Title_finish_player_handoff"))
+    assert fakematch.sym_renames(*args) == {"func_80101420": "Title_finish_player_handoff"}
+    fakematch.symbol_addresses.cache_clear()
+    monkeypatch.setattr(fakematch, "scope_of", lambda p: None)      # declaration scoping off: st02's func_80101420 counts
+    assert fakematch.sym_renames(*args) == {}
+    fakematch.symbol_addresses.cache_clear()
+
+
+def test_scoped_callee_rename_without_a_scoped_row_is_refused(tmp_path):
+    # #2: the prototype and the call switch to Stg_enemy_hit_step, which st1a has no symbol row for (only st09 has one)
+    decl, body = _hit("Stg_enemy_hit_step")
+    r = _callee_case(tmp_path, decl, body, [])
+    assert r.returncode == 1 and "func_8010EB74: FAKEMATCH body differs" in r.stdout and "func_8010FB10" in r.stdout, r.stdout
+
+
+@pytest.mark.parametrize("unit", ["main", "logo"])
+def test_overlay_only_declaration_leaves_a_main_or_logo_rename_unchanged(tmp_path, unit):
+    # #3: include/ovl/st06_decls.h (included by st06 only) declares Stg_area_handler_run; main and LOGO never see it
+    path = f"src/{unit}/game.c"
+    body = "void func_80012000(void) {\n    func_80012340();\n}\n"
+    decl = "void func_80012340(void);\n"
+    files = {path: decl + WRAP.format(body=body, name="func_80012000"),
+             "include/ovl/st06_decls.h": "void Stg_area_handler_run(void);\n",
+             "src/ovl/st06/text.c": '#include "st06_decls.h"\nvoid Stg_area_handler_run(void) {\n}\n'}
+    _scoped_repo(tmp_path, files, ["func_80012000"])
+    _write(tmp_path, {path: decl + MARK + body})
+    _commit(tmp_path, f"[{unit}] promote")
+    (tmp_path / "config").mkdir(exist_ok=True)
+    (tmp_path / f"config/symbols.us.{unit}.txt").write_text("Stg_area_handler_run = 0x80012340; // type:func\n")
+    _write(tmp_path, {path: (decl + MARK + body).replace("func_80012340", "Stg_area_handler_run")})
+    _commit(tmp_path, f"[sym] {unit} func_80012340 -> Stg_area_handler_run")
+    r = _check(tmp_path, "--range", "HEAD~2")
+    assert r.returncode == 0, r.stdout + r.stderr

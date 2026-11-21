@@ -34,8 +34,11 @@ when config/symbols shows the same address under both names (the old name before
 gone); PS1 bytes are unchanged and the function stays FAKEMATCH. A non-default name without that symbol proof stays a change.
 Every name and address lookup is keyed by the unit's scope (m7-fmscope1: src/ovl/<overlay>/, src/main, src/logo; an overlay
 also sees main): its own symbol file and main's, declarations in its own sources and the headers it sees, file moves within the
-scope; stage overlays share addresses, so another overlay's function never proves or breaks a rename. A [sym] callee rename must
-keep the call's address in that scope (a default name spells it); the function's own [sym] names stand for its final name.
+scope (an include/ovl/ header counts for main and LOGO too only when they include it); stage overlays share addresses, so another
+overlay's function never proves or breaks a rename. A [sym] callee or global rename needs positive evidence in that scope: the
+old and new names' addresses (a symbol row, or the address a default name spells) both known and equal. The function's own [sym]
+renames pass the same checks at the commit that made them; it may return to a default spelling only when that spelling's address
+is its old name's own symbol row there (m7-fmscope1fix).
 A changed declaration or statement, a promotion straight from INCLUDE_ASM and a lineage
 that cannot be traced through a parent are findings. A post-promotion swap of PC-side macros is allowed when the PS1
 preprocessor emits identical function tokens before and after the swap (user 2026-11-19). A shared-header rename may also account
@@ -906,7 +909,8 @@ def declared_at(rev, path, text, name):
         if q == path:
             continue
         if q.startswith("include/"):
-            if scope and scope.startswith("ovl/") and q.startswith("include/ovl/") and not _scope_includes(rev, scope, q):
+            # m7-fmscope1fix #3: main and LOGO see an include/ovl/ header only when they include it, as an overlay does
+            if scope and q.startswith("include/ovl/") and not _scope_includes(rev, scope, q):
                 continue
         elif not _sees_source(scope, q):
             continue
@@ -961,23 +965,39 @@ def symbol_rename(parent, commit, scope=None):
     return renamable
 
 
-def sym_renames(subject, old_def, new_def, old_text, new_text, old_path, new_path, parent, commit):
+def sym_renames(subject, old_def, new_def, old_text, new_text, old_path, new_path, parent, commit, own=None):
     """The renames a later commit made in a marked function: {old: new} when the commit is a `[sym]` commit and the change is a
     consistent one-to-one rename of default names into names that are no default names, each the rename that commit recorded
     (review #2 of m7-retrolint1fix: the new name declared nowhere before it, and a file-scope old name declared nowhere after
     it, so a call moved to another existing symbol is no rename); else {} (whatever else changed shows in the final
-    comparison)."""
+    comparison).
+
+    `own` (m7-fmscope1fix #1): the (old, new) names of the marked function itself in this commit, when the commit renamed it (found
+    by its place). That pair passes the same scoped checks; it may return to a default spelling only when that spelling's address is
+    the old name's own symbol row in the unit's scope (st17 func_80108040, named and given back). Every other file-scope name (a
+    callee or a global, m7-fmscope1fix #2) needs positive scoped evidence: its new name's symbol row, or the address a default new
+    spelling names, equal to the old name's address in that scope. A renamed local keeps the default-name rule alone."""
     if old_def == new_def or not subject.startswith("[sym]"):
         return {}
     scope = scope_of(new_path)
-    m = rename_map(old_def, new_def, symbol_rename(parent, commit, scope))
-    if m is None or any(DEFAULT_NAME_RE.match(v) for v in m.values()):
+    proved = symbol_rename(parent, commit, scope)
+    m = rename_map(old_def, new_def, lambda a, b: (a, b) == own or proved(a, b))   # the own pair is checked below
+    if m is None:
         return {}
     before, after = symbol_addresses(parent, scope), symbol_addresses(commit, scope)
+    own = own if (own and m.get(own[0]) == own[1]) else None
     for a, b in m.items():
-        was, now = symbol_address(a, before), after.get(b)
+        is_own = own is not None and a == own[0]
+        was, now = symbol_address(a, before), symbol_address(b, after)
+        if DEFAULT_NAME_RE.match(b):
+            # only the function's own return to the default spelling of its own scoped address is a rename
+            if not (is_own and ADDRESS_NAME_RE.match(b) and before.get(a) and before[a] == now and a not in after):
+                return {}
         if was and now and was != now:
             return {}           # m7-fmscope1: the new name is another address of the unit's scope: a call moved, not a rename
+        if (not is_own and (ADDRESS_NAME_RE.match(a) or declared_at(parent, old_path, old_text, a))
+                and not (was and now and was == now)):
+            return {}           # m7-fmscope1fix #2: a file-scope rename with no scoped address row for one side proves nothing
         if declared_at(parent, old_path, old_text, b):
             return {}           # the new name stood for a symbol already: a swap, not a rename
         if declared_at(parent, old_path, old_text, a) and declared_at(commit, new_path, new_text, a):
@@ -1831,7 +1851,8 @@ def body_change(subject, old_def, new_def, old_text, text, old_path, path, paren
         names = ", ".join(f"{a} -> {b} ({header})" for a, b, header in shared)
         return {}, (old_def, new_def, f"shared-header rename at {commit[:12]}: {names}"), None
     hint = f"no shared-header rename proof at {commit[:12]}: {why}; split the rename into its own commit" if why else None
-    renames = sym_renames(subject, old_def, new_def, old_text, text, old_path, path, parent, commit)
+    renames = sym_renames(subject, old_def, new_def, old_text, text, old_path, path, parent, commit,
+                          (old, name) if old != name else None)
     shared_names = sym_shared_names(renames, old_def, new_def, old_path, path, before, commit)
     if shared_names:
         # m7-renamefm1fix6 review P3: a member, tag or typedef name is declared in a shared header, so its rename needs the
@@ -1858,12 +1879,12 @@ def is_ancestor(before, after):
     return subprocess.run(["git", "merge-base", "--is-ancestor", before, after]).returncode == 0
 
 
-def promotion_finding(func, final, c, opath, old, old_def, changes, name, promoted, edited, notices, own=()):
+def promotion_finding(func, final, c, opath, old, old_def, changes, name, promoted, edited, notices):
     """Compare the FUNCTIONAL definition at c's parent with the promotion at c.
     An edited marker permits changes in c. After c, the promoted definition must remain identical
-    with the later [sym] renames applied oldest first. `own`: the names the function itself had after the promotion through a
-    [sym] commit's rename (the walk follows them by place); each stands for `func`, its final name (m7-fmscope1: a name given and
-    later given back, as st17 func_80108040's, is no change)."""
+    with the later [sym] renames applied oldest first. The function's own renames are among them only where sym_renames proved
+    them at the commit that made them (m7-fmscope1fix #1: a name given and later given back, as st17 func_80108040's, is two
+    proved transitions; a refused one is a change)."""
     where = f"{opath} at {c[:12]}^" + (f", then named {old}" if old != func else "")
     if old_def is None:
         return [f"{func}: FAKEMATCH promoted from INCLUDE_ASM ({where}; promoted in {c[:12]}): a FAKEMATCH requires a FUNCTIONAL body"]
@@ -1880,8 +1901,6 @@ def promotion_finding(func, final, c, opath, old, old_def, changes, name, promot
         if rewrite and want == rewrite[0]:
             _, want, note = rewrite
             accepted.append(f"{func}: {note}")
-    if own:
-        want = [(k, func if (k == "id" and t in own) else t) for k, t in want]
     if want == final:
         if notices is not None:
             notices.extend(accepted)
@@ -1901,7 +1920,7 @@ def body_findings(path, func, text, rev, hops=8, notices=None, base=None):
     cur = pick_definition(definitions(text), func)
     if cur is None:
         return []
-    final, name, changes, own = cur[0], func, [], set()
+    final, name, changes = cur[0], func, []
     edited = edited_marker(text, func)
     for _ in range(hops):
         graph = file_graph(rev, path)
@@ -1927,9 +1946,7 @@ def body_findings(path, func, text, rev, hops=8, notices=None, base=None):
             p, (old, old_def, old_marked), old_text = chosen
             if not old_marked:
                 return promotion_finding(func, final, c, path, old, old_def, changes, name, d[0],
-                                         edited and edited_marker(text_c, name), notices, own)
-            if old != name and subject.startswith("[sym]"):
-                own |= {old, name}
+                                         edited and edited_marker(text_c, name), notices)
             changes.append(body_change(subject, old_def, d[0], old_text, text_c, path, path, p, c, old, name, base))
             name, c = old, p
         if c is None:
@@ -1956,9 +1973,7 @@ def body_findings(path, func, text, rev, hops=8, notices=None, base=None):
         q, (old, old_def, old_marked) = found
         if not old_marked:
             return promotion_finding(func, final, c, q, old, old_def, changes, name, d[0],
-                                     edited and edited_marker(text_c, name), notices, own)
-        if old != name and graph[c][1].startswith("[sym]"):
-            own |= {old, name}
+                                     edited and edited_marker(text_c, name), notices)
         changes.append(body_change(graph[c][1], old_def, d[0], git_show(parent[0], q), text_c, q, path,
                                    parent[0], c, old, name, base))
         rev, path, name = parent[0], q, old
