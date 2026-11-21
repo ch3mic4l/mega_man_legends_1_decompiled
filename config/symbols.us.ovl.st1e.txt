@@ -23,3 +23,7 @@ Ending_chain_actor_anim_01 = 0x80102AFC; // type:func
 Ending_queue_fixed_shadow = 0x80102ED8; // type:func
 Ending_init_shadow_position = 0x80102E4C; // type:func
 Ending_step_actor_anim_04 = 0x80102C04; // type:func
+Ending_cue_13_set_actor_flags = 0x801008F0; // type:func
+Ending_cue_07_place_actor = 0x801003A0; // type:func
+Ending_step_actor_anim_10 = 0x801022F0; // type:func
+Ending_step_actor_pose = 0x80101EC4; // type:func

@@ -592,6 +592,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1e 0x801008F0` | `Ending_cue_13_set_actor_flags` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x13]`; six flag writes at frame zero in `text.c`. |
+| `st1e 0x801003A0` | `Ending_cue_07_place_actor` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x07]`; entry request, fixed-point coordinate stores and actor flag writes in `text.c`. |
+| `st1e 0x801022F0` | `Ending_step_actor_anim_10` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_80104E1C[0]`; `func_80102698` gates the actor position and animation updates on the f0D byte. |
+| `st1e 0x80101EC4` | `Ending_step_actor_pose` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_80103DAC` object loop; `D_80104A4C` state dispatch, `func_80030150` and animation steps in `src/main/actor_anim.c`. |
+| `st1e 0x80100664` | `Ending_cue_0E_set_actor_modes` | func (proposed) | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x0E]` sets three modes and advances one actor later. `formlint` matched two cast removals. The naming pass leaves the body as written. |
 | `st1e 0x80102AFC` | `Ending_chain_actor_anim_01` | func | Behaviour (m7-stgsingle2 r1). Ending object animation table `st1e:D_801052D4[0]` and the three animation starts in `text_80102AFC.c`. |
 | `st1e 0x80102ED8` | `Ending_queue_fixed_shadow` | func | Behaviour (m7-stgsingle2 r1). Ending object table at `st1e:0x8010418C`; `func_8002CA10` queues the position for `Shadow_draw_queued_quad` in `src/main/game_8002C794.c`. |
 | `st1e 0x80102E4C` | `Ending_init_shadow_position` | func | Behaviour (m7-stgsingle2 r1). One-time call from `Ending_queue_fixed_shadow`; selected D_801052EC triplet in `text_80102AFC.c`. |

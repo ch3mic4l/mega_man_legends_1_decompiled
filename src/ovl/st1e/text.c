@@ -149,21 +149,21 @@ void Stg_request_entry(s32 value) {
     D_800C3570 = 0xFF;
 }
 
-/* Scene-script step (like Ending_cue_08_set_actor_modes): at f10 == 0 calls Stg_request_entry(3), puts the object at ctl->obj in mode f09 = 4 (state 0, flag 2 set)
- * at the fixed position (0, 0, 0x06500000) and clears the flag 2 of the objects at f28 and f2C. */
-void func_801003A0(StgRec *ctl) {
-    StgRec *obj;
+/* Ending cue 0x07 requests entry 3 and places the f24 actor at a fixed
+ * position in mode 4. It clears mask 0x02 on the f28 and f2C actors. */
+void Ending_cue_07_place_actor(StgRec *ctl) {
+    StgRec *actor;
     s8 *flags;
 
     if (ctl->f10 == 0) {
         Stg_request_entry(3);
-        obj = PS1_P(StgRec, ctl->f24);
-        ((StgMove *)obj)->fix.z = 0x06500000;
-        ((StgMove *)obj)->fix.x = 0;
-        ((StgMove *)obj)->fix.y = 0;
-        obj->f09 = 4;
-        obj->state = 0;
-        obj->f00 |= 2;
+        actor = PS1_P(StgRec, ctl->f24);
+        ((StgMove *)actor)->fix.z = 0x06500000;
+        ((StgMove *)actor)->fix.x = 0;
+        ((StgMove *)actor)->fix.y = 0;
+        actor->f09 = 4;
+        actor->state = 0;
+        actor->f00 |= 2;
         /* the flag bytes are viewed as s8: through the u8 field the mask folds into an andi 0xFD (9 differing lines, score 630) where the original keeps -3 in a register */
         flags = PS1_P(s8, ctl->f28);
         *flags &= ~2;
@@ -402,16 +402,16 @@ void Ending_cue_12_spawn_effects(StgRec *ctl) {
     }
 }
 
-/* When f10 is 0, sets mask 0x02 in byte 0 of each of the six records whose addresses are the words
- * at f34, f38, +0x3C, f40, +0x48 and +0x4C. */
-void func_801008F0(StgRec *r) {
-    if (r->f10 == 0) {
-        *PS1_P(u8, r->f34) |= 2;
-        *PS1_P(u8, *(u32 *)&r->f38) |= 2;
-        *PS1_P(u8, *(u32 *)((u8 *)r + 0x3C)) |= 2;
-        *PS1_P(u8, r->f40) |= 2;
-        *PS1_P(u8, *(u32 *)((u8 *)r + 0x48)) |= 2;
-        *PS1_P(u8, *(u32 *)((u8 *)r + 0x4C)) |= 2;
+/* At frame zero of ending cue 0x13, sets object flag 0x02 on six
+ * linked records of the script controller. */
+void Ending_cue_13_set_actor_flags(StgRec *ctl) {
+    if (ctl->f10 == 0) {
+        *PS1_P(u8, ctl->f34) |= 2;
+        *PS1_P(u8, *(u32 *)&ctl->f38) |= 2; /* PS1-layout: actor address at +0x38 */
+        *PS1_P(u8, *(u32 *)((u8 *)ctl + 0x3C)) |= 2; /* PS1-layout: actor address at +0x3C */
+        *PS1_P(u8, ctl->f40) |= 2;
+        *PS1_P(u8, *(u32 *)((u8 *)ctl + 0x48)) |= 2; /* PS1-layout: actor address at +0x48 */
+        *PS1_P(u8, *(u32 *)((u8 *)ctl + 0x4C)) |= 2; /* PS1-layout: actor address at +0x4C */
     }
 }
 
@@ -474,7 +474,7 @@ void Ending_cue_16_set_actor_modes(TitleCtl *ctl) {
 
     if (ctl->f10 == 0) {
         Stg_request_entry(1);
-        /* the flag bytes are viewed as s8, as in func_801003A0 */
+        /* the flag bytes are viewed as s8, as in Ending_cue_07_place_actor */
         *PS1_P(s8, ctl->f34) &= ~2;
         *PS1_P(s8, ctl->f38) &= ~2;
         *PS1_P(s8, ctl->f3C) &= ~2;
@@ -1189,19 +1189,18 @@ void func_80101EA4(StgRec *rec) {
 void func_800334C4(StgRec *);
 extern u32 D_80104A4C[];
 
-/* Calls the handler at D_80104A4C[f08] with the record. Afterwards, only when f0D is 0, runs
- * func_80030150 on the three words from 0x1C and the three halfwords at 0x14. Then if f09 is 4 it
- * runs func_80032538 and func_800334C4 and returns, else it runs func_80032488. */
-void func_80101EC4(ObjHdr *h) {
-    PS1_FN(StgFn, D_80104A4C[((StgRec *)h)->f08])((StgRec *)h);
-    if (((StgRec *)h)->f0D == 0) {
-        func_80030150(((StgMotionArr *)h)->fix.values, ((StgMotionArr *)h)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
-        if (((StgRec *)h)->f09 == 4) {
-            func_80032538((StgRec *)h);
-            func_800334C4((StgRec *)h);
+/* Runs the actor state handler, then updates position and animation unless
+ * f0D suppresses the update. Mode 4 also rebuilds the joint pose. */
+void Ending_step_actor_pose(ObjHdr *hdr) {
+    PS1_FN(StgFn, D_80104A4C[((StgRec *)hdr)->f08])((StgRec *)hdr);
+    if (((StgRec *)hdr)->f0D == 0) {
+        func_80030150(((StgMotionArr *)hdr)->fix.values, ((StgMotionArr *)hdr)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
+        if (((StgRec *)hdr)->f09 == 4) {
+            func_80032538((StgRec *)hdr);
+            func_800334C4((StgRec *)hdr);
             return;
         }
-        func_80032488((void *)(StgRec *)h);
+        func_80032488((void *)(StgRec *)hdr);
     }
 }
 
@@ -1326,11 +1325,9 @@ void func_8010227C(StgRec *rec) {
     rec->f08++;
 }
 
-/* State handler of a stage object (indexed by f09; caller not visible in C): state 0 starts
- * animation 0x10 and, like state 2 once the animation byte at f98 reads 9, sets f0D = 1 and
- * advances; state 2 clears f0D first; state 4 clears f0D; states 1 and 3 idle. f0D gates
- * the caller's per-frame movement update (runs when 0). */
-void func_801022F0(StgRec *rec) {
+/* Slot 0 of D_80104E1C starts animation 0x10 and sets the motion gate.
+ * The frame byte at 9 advances state 2; state 4 clears the gate. */
+void Ending_step_actor_anim_10(StgRec *rec) {
     switch (rec->state) {
     case 0:
         func_800322A8((u8 *)rec, 0x10, 0);
