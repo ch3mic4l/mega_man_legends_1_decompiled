@@ -2839,9 +2839,9 @@ void Stg_throwable_launch(StgRec *r) {
 /* Launches the object along the player's heading or releases it in
  * response to contact flags. While active, saves the position, steps
  * clamped velocity and updates the effect position until a hit or timeout.
- * Slot 1 of the throwable's handler row D_8012B6C0: rests until a hit launches it along the player's heading. */
+ * Slot 1 of the throwable's handler row D_8012B6C0: its flight after a launch: integrates the velocity until a bounce or the f0C timeout moves it to slot 3; a 0x20000000 hit kicks it again, other hits end it. */
 /* FAKEMATCH(frame-pad, D12, edited body): unused local sizes the original frame (2026-11-07), and both contact-test arms jump to kill (2026-11-02). */
-void Stg_throwable_idle(StgRec *rec) {
+void Stg_throwable_fly(StgRec *rec) {
     u32 contact = rec->f9C;
     StgFx *effect;
     s32 pad[6]; /* unused: the original frame is 0x18 bytes larger than the locals need */

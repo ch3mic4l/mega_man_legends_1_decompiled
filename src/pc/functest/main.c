@@ -933,7 +933,7 @@ static const struct {
     {"st08_func_80107AE4", functest_st08_func_80107AE4},
     {"st08_Stg_leash_obj_init", functest_st08_Stg_leash_obj_init},
     {"st01_Stg_title_sprite_update", functest_st01_Stg_title_sprite_update},
-    {"st06_Stg_throwable_idle", functest_st06_Stg_throwable_idle},
+    {"st06_Stg_throwable_fly", functest_st06_Stg_throwable_fly},
     {"st00_Stg_throwable_fly", functest_st00_Stg_throwable_fly},
     {"st00_Stg_step_launched_object_blink_out", functest_st00_Stg_step_launched_object_blink_out},
 
