@@ -100,7 +100,7 @@ void Stg_near_mode2_run(StgRec *obj);
 void Stg_near_mode2_begin(StgRec *r);
 extern u8 D_80106004[][16];
 extern u8 D_80105FF4[];
-void func_80101C4C(StgRec *rec);
+void Stg_near_mode2_pick(StgRec *rec);
 void Stg_near_mode2_wait(StgRec *hdr);
 void Stg_near_mode2_turn_around(StgRec *r);
 void Stg_near_mode2_blocked_wait(StgRec *r);
