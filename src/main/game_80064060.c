@@ -817,7 +817,7 @@ void func_80065AA8(void) {
     D_800C1B72[0] = D_800B5F82[0];
     *(s32 *)(D_800C1B10 + 0x64) = D_800B5F90[0]; /* PS1-layout: Game_work +0x64 */
     PS1_ORDER(); /* PC only: the host compiler takes D_800C1B74 for an object other than D_800C1B10 and may swap the stores (nothing on the PS1 build) */
-    PS1_SET_BYTE_PAIR(D_800C1B74[0], D_800C1B75[0], 0, 0); /* the two request bytes (the low halfword of the word just stored), one halfword store on the PS1 */
+    PS1_SET_BYTE_PAIR(D_800C1B74[0], D_800C1B75[0], 0, 0); /* clear the two request bytes with one PS1 halfword store (user 2026-11-20 #17) */
     if (D_800C1B10[0x66] >= 0x18) { /* PS1-layout: the counters at +0x66 and +0x67 */
         D_800C1B10[0x66] = 0;
     }
