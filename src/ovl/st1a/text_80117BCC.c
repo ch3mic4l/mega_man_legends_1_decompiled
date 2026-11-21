@@ -2428,7 +2428,7 @@ void func_8011C620(StgRec *record) {
 }
 
 void func_8011EAFC(StgRec *, s32);
-void func_8011ED6C(StgRec *);
+void Stg_boss_apply_hit_damage(StgRec *);
 extern u32 D_80132EF0[];
 
 /* Per-frame step of a stage record (rec): keeps the second copies of its position and fixed-point position (pos2, fix2) current, runs the
@@ -2440,7 +2440,7 @@ void func_8011C790(StgRec *rec) {
 
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
-    func_8011ED6C(rec);
+    Stg_boss_apply_hit_damage(rec);
     PS1_FN(StgFn, D_80132EF0[rec->f09])(rec);
     sub = (StgSub440 *)((u8 *)rec + 0x440); /* PS1-layout */
     if (sub->f98 > 0) {

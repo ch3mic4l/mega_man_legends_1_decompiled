@@ -592,6 +592,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a 0x8011DE9C` | `Stg_boss_step_alternating_quakes` | func | Behaviour. Index 6 of the boss state table `D_80132EF0` used by `func_8011C790`. Carries a glow and alternates its turn bias and the origin of its quake attacks. |
+| `st1a 0x8011D240` | `Stg_boss_step_leap_attack` | func | Behaviour. Index 3 of `D_80132EF0`. Interpolates the boss toward a target with a parabolic height offset and can spawn shots at the end of the leap. |
+| `st1a 0x80123260` | `Stg_step_owner_driven_part` | func | Behaviour. The `D_80133170` callback copies transforms and color from its owner by part index and dispatches the part states through `D_8013317C`. |
+| `st1a 0x8011CE4C` | `Stg_boss_step_charge_attack` | func | Behaviour. Index 2 of `D_80132EF0`. Turns toward the player, charges to the arena boundary, then backs up before returning to the attack selector. |
+| `st1a 0x8011ED6C` | `Stg_boss_apply_hit_damage` | func | Behaviour. Called by `func_8011C790` before dispatch. Consumes the first nonzero hit, clears the hit slots and updates boss life and damage feedback. |
 | `main 0x800150E0` | `Motion_step_object` | func | Behaviour. State 1 in `D_80082104` steps the object and its motion state. It advances `Motion_script_run` on expiry, applies motion deltas, and updates sound and animation. [m7-mainname6 r1](naming-log.md#m7-mainname6-r1) |
 | `main 0x80014AC0` | `Motion_init_object` | func | Behaviour. D_80082104 state 0. Looks up a stage object’s script and initializes its motion or selects release. [m7-mainname4 r1](naming-log.md#m7-mainname4-r1) |
 | `main 0x800153EC` | `Motion_dispatch_object` | func | Behaviour. Title_scene_motion_handlers entry that dispatches the stage object using its motion state. [m7-mainname4 r1](naming-log.md#m7-mainname4-r1) |
