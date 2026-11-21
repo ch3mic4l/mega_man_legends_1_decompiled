@@ -1046,45 +1046,42 @@ void MainGate_cue_group1_05_place_linked_actors(StgRec *scene) {
     }
 }
 
-/* When f10 == 0, sets fields on the object at f28 (pos = (-0xC0, -1, -0x140), f1C =
- * 0xFF400000, f20 = 0xFFFF0000, f24 = 0xFEC00000, f54 = 0, f56 = 0xE00, f58 = 0) and on the
- * object at f2C (pos = (0x3C, -1, -0x200), f1C = 0x3C0000, f20 = 0xFFFF0000, f24 = 0xFE000000,
- * f54 = 0, f56 = 0x800, f58 = 0); then clears mask 0x02 of the first byte of each object whose
- * address is the word at 0x24 + 4 * i, for i = 3 to 6. */
-void func_801020C4(StgRec *rec) {
-    MainGateOpeningCtl *controller = (MainGateOpeningCtl *)rec;
-    s8 i; /* asm: `sll v0,a2,24; sra v0,v0,24` narrows the counter (a2/v0) that an addiu steps */
-    StgRec *c;
+/* On entry to cue 29, places actors in link slots 1 and 2 at their opening marks.
+ * Clears flag mask 0x02 on the actors in slots 3 through 6. */
+void MainGate_opening_cue_29_position_linked_actors(StgRec *scene) {
+    MainGateOpeningCtl *controller = (MainGateOpeningCtl *)scene;
+    s8 slot; /* asm: `sll v0,a2,24; sra v0,v0,24` narrows the counter (a2/v0) that an addiu steps */
+    StgRec *actor;
     s32 mask;
 
     if (controller->f10 == 0) {
-        i = 3;
-        mask = ~2; /* Matching form: the clear mask is kept in a register across the loop (*p &= ~2 directly changes four listing lines). */
-        c = PS1_P(StgRec, controller->links[1]);
-        c->pos.x = -0xC0;
-        c->pos.z = -0x140;
-        c->f1C = 0xFF400000;
-        c->f24 = 0xFEC00000;
-        c->pos.y = -1;
-        c->f20 = 0xFFFF0000;
-        c->f58 = 0;
-        c->f54 = 0;
-        c->f56 = 0xE00;
-        c = PS1_P(StgRec, controller->links[2]);
-        c->pos.x = 0x3C;
-        c->pos.z = -0x200;
-        c->f1C = 0x3C0000;
-        c->f24 = 0xFE000000;
-        c->pos.y = -1;
-        c->f20 = 0xFFFF0000;
-        c->f58 = 0;
-        c->f54 = 0;
-        c->f56 = 0x800;
+        slot = 3;
+        mask = ~2; /* Matching form: the clear mask is kept in a register across the loop (*flags &= ~2 directly changes four listing lines). */
+        actor = PS1_P(StgRec, controller->links[1]);
+        actor->pos.x = -0xC0;
+        actor->pos.z = -0x140;
+        actor->f1C = 0xFF400000;
+        actor->f24 = 0xFEC00000;
+        actor->pos.y = -1;
+        actor->f20 = 0xFFFF0000;
+        actor->f58 = 0;
+        actor->f54 = 0;
+        actor->f56 = 0xE00;
+        actor = PS1_P(StgRec, controller->links[2]);
+        actor->pos.x = 0x3C;
+        actor->pos.z = -0x200;
+        actor->f1C = 0x3C0000;
+        actor->f24 = 0xFE000000;
+        actor->pos.y = -1;
+        actor->f20 = 0xFFFF0000;
+        actor->f58 = 0;
+        actor->f54 = 0;
+        actor->f56 = 0x800;
         do {
-            u8 *p = PS1_P(u8, controller->links[i]);
-            i++;
-            *p &= mask;
-        } while (i < 7);
+            u8 *flags = PS1_P(u8, controller->links[slot]);
+            slot++;
+            *flags &= mask;
+        } while (slot < 7);
     }
 }
 

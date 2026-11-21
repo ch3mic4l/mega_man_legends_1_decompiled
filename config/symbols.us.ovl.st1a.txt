@@ -292,3 +292,4 @@ MainGate_title_cue_0C_place_actor_and_shift_tiles = 0x80104A80; // type:func
 MainGate_title_cue_07_step_actor_motion = 0x80104630; // type:func
 MainGate_title_cue_08_place_actor = 0x80104740; // type:func
 MainGate_step_area_01_scene = 0x80100A80; // type:func
+MainGate_opening_cue_29_position_linked_actors = 0x801020C4; // type:func
