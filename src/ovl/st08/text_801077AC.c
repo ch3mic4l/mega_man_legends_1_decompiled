@@ -452,8 +452,9 @@ void Stg_leash_obj_init(StgRec *rec, u32 unused) {
     rec->f0B = 0;
 }
 
-/* Per-frame: f56 += f66 (mod 0x1000); counts sub.f4 down and on 0 sets f08 = 3, f09 = 0. Then calls func_80107EC8(rec). */
-void func_80107D70(StgRec *r, u32 unused) {
+/* Per-frame: f56 += f66 (mod 0x1000); counts sub.f4 down and on 0 sets f08 = 3, f09 = 0. Then calls func_80107EC8(rec).
+ * Slot 1 of the leashed object's state table D_80113AFC: turns by f66 for the sub.f4 countdown, then slot 3 (Stg_leash_obj_return_home). */
+void Stg_leash_obj_wander(StgRec *r, u32 unused) {
     r->f56 = ((u16)r->f56 + (u16)r->f66) & 0xFFF;
     if (--r->sub.f4 == 0) {
         r->f08 = 3;

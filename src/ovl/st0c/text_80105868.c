@@ -1617,8 +1617,9 @@ void Stg_leash_obj_init(StgRec *rec) {
     rec->f0B = 0;
 }
 
-/* f56 = (f56 + f66) & 0xFFF; when --sub.f4 reaches 0: f08 = 3, f09 = 0. Then func_80108B10(rec). */
-void func_801089B8(StgRec *rec) {
+/* f56 = (f56 + f66) & 0xFFF; when --sub.f4 reaches 0: f08 = 3, f09 = 0. Then func_80108B10(rec).
+ * Slot 1 of the leashed object's state table D_8010D6B8: turns by f66 for the sub.f4 countdown, then slot 3 (Stg_leash_obj_return_home). */
+void Stg_leash_obj_wander(StgRec *rec) {
     rec->f56 = ((u16)rec->f56 + (u16)rec->f66) & 0xFFF;
     if (--rec->sub.f4 == 0) {
         rec->f08 = 3;

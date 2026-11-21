@@ -244,7 +244,7 @@ typedef void StgFnPA(StgRec *, u32);
 void func_80032488(void *);
 void func_801076BC(ObjHdr *arg0);
 void func_80107AE4(StgRec *arg0);
-void func_80107D70(StgRec *arg0, u32 arg1);
+void Stg_leash_obj_wander(StgRec *arg0, u32 arg1);
 void Stg_leash_obj_release(StgRec *h, u32 arg1);
 void func_80107FA4(StgRec *arg0);
 /* One 0x3C0-byte slot of the 16-slot pool at D_8009F108 (PS1-layout): the signed byte at 0 (zero when the slot is free) and the

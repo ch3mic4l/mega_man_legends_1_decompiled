@@ -257,7 +257,7 @@ void func_8010DAE8(StgRec *rec);
 void func_8010DC34(StgRec *rec);
 void func_8010DC54(StgRec *rec);
 void func_8010DC74(StgRec *rec);
-void func_8010E6C8(StgRec *rec);
+void Stg_leash_obj_wander(StgRec *rec);
 void Stg_leash_obj_release(StgRec *rec);
 void func_8010E8FC(StgRec *rec);
 void func_8010EC34(StgRec *rec);

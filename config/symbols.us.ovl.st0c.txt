@@ -106,3 +106,4 @@ Stg_launch_from_third_point = 0x801083C4; // type:func
 Stg_route_actor_init = 0x80109368; // type:func
 Stg_route_actor_step = 0x80109480; // type:func
 Stg_leash_obj_run = 0x801087C8; // type:func
+Stg_leash_obj_wander = 0x801089B8; // type:func
