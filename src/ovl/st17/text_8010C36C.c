@@ -4093,65 +4093,62 @@ void func_80113C84(StgRec *rec) {
 
 void St17_draw_sphere_quads(StgFx *, s32, s32);
 
-/* Adds rcos(0) * 0xA >> 0xC to the halfword f1C and rsin(0) * 0xA >> 0xC to f20, increments f0D and
- * f0F, adds 8 to f24, decrements f0E, and with n = (s8)f0E sets f18 = 0x2E000000 + n * 0xC0000 + n
- * * 0xC00 + n * 0xC and calls St17_draw_sphere_quads(fx, f18, n * 0xC). When (s8)f0E is then 0, sets f08 =
- * 3 and clears the mask 0x02 of kind. */
-void func_80113EC8(StgRec *rec) {
-    StgFx *fx = (StgFx *)rec;
-    s32 dy;
-    s32 step;
-    s32 life;
-    s32 n;
-    s32 m;
+/* Moves and expands the sphere effect while updating its packet color.
+ * Advances to the release phase when the timer expires. */
+void St17_step_sphere_effect_expansion(StgRec *record) {
+    StgFx *effect = (StgFx *)record;
+    s32 delta_z;
+    s32 extent;
+    s32 shade_tick;
+    s32 ticks_left;
+    s32 shade;
     s32 color;
 
-    fx->f1C = (u16)fx->f1C + (rcos(0) * 0xA >> 0xC);
-    dy = rsin(0) * 0xA >> 0xC;
-    step = fx->f0D;
-    step = step + 1;
-    life = (u8)fx->f0F; /* the original loads f0F zero-extended (lbu), as func_80113FBC */
-    life = life + 1;
-    fx->f20 = (u16)fx->f20 + dy;
-    fx->f0E = fx->f0E - 1;
-    n = (s8)fx->f0E; /* the original sign-extends the counter (sll/sra 24) before scaling; without the cast it differs by 3 lines and the function shrinks from 244 to 240 bytes */
-    m = n * 0xC;
+    effect->f1C = (u16)effect->f1C + (rcos(0) * 0xA >> 0xC);
+    delta_z = rsin(0) * 0xA >> 0xC;
+    extent = effect->f0D;
+    extent = extent + 1;
+    shade_tick = (u8)effect->f0F; /* the original loads f0F zero-extended (lbu), as St17_step_sphere_effect_release */
+    shade_tick = shade_tick + 1;
+    effect->f20 = (u16)effect->f20 + delta_z;
+    effect->f0E = effect->f0E - 1;
+    ticks_left = (s8)effect->f0E; /* the original sign-extends the counter (sll/sra 24) before scaling; without the cast it differs by 3 lines and the function shrinks from 244 to 240 bytes */
+    shade = ticks_left * 0xC;
     /* term order kept: other orders of the same sum put the constant on a different term or swap the shifts (2 to 17 differing lines) */
-    color = 0x2E000000 + (n * 0xC0000) + (n * 0xC00) + m;
-    fx->f18 = color;
-    fx->f0D = step;
-    fx->f0F = life;
-    fx->f24 = (u16)fx->f24 + 8;
-    St17_draw_sphere_quads(fx, color, m);
-    if ((s8)fx->f0E == 0) {
-        fx->f08 = 3;
-        fx->kind &= 0xFD;
+    color = 0x2E000000 + (ticks_left * 0xC0000) + (ticks_left * 0xC00) + shade;
+    effect->f18 = color;
+    effect->f0D = extent;
+    effect->f0F = shade_tick;
+    effect->f24 = (u16)effect->f24 + 8;
+    St17_draw_sphere_quads(effect, color, shade);
+    if ((s8)effect->f0E == 0) {
+        effect->f08 = 3;
+        effect->kind &= 0xFD;
     }
 }
 
-/* Adds rcos(0) * 0xA >> 0xC to the halfword f1C and rsin(0) * 0xA >> 0xC to f20, increments f0D and
- * decrements f0F (read as u8), calls St17_draw_sphere_quads(fx, f0D, f0F) with the new values, and calls
- * func_80031988(fx) when f0F is then 0. */
-void func_80113FBC(StgRec *rec) {
-    StgFx *fx = (StgFx *)rec;
-    s32 dy;
-    s32 step;
-    s32 life;
+/* Moves and expands the sphere effect, then releases its record when
+ * the final countdown reaches zero. */
+void St17_step_sphere_effect_release(StgRec *record) {
+    StgFx *effect = (StgFx *)record;
+    s32 delta_z;
+    s32 extent;
+    s32 ticks_left;
 
-    fx->f1C = (u16)fx->f1C + (rcos(0) * 0xA >> 0xC);
-    /* dy is evaluated here: inlining it moves the rsin call after the counter loads, changes 31 listing lines and grows the function from 164 to 188 bytes */
-    dy = rsin(0) * 0xA >> 0xC;
+    effect->f1C = (u16)effect->f1C + (rcos(0) * 0xA >> 0xC);
+    /* delta_z is evaluated here: inlining it moves the rsin call after the counter loads, changes 31 listing lines and grows the function from 164 to 188 bytes */
+    delta_z = rsin(0) * 0xA >> 0xC;
     /* load and add kept as separate statements: folding either into one expression changes 4 lines of the schedule */
-    step = fx->f0D;
-    step = step + 1;
-    life = (u8)fx->f0F; /* the original loads f0F zero-extended (lbu); without the cast it differs by 1 line */
-    life = life - 1;
-    fx->f20 = (u16)fx->f20 + dy;
-    fx->f0D = step;
-    fx->f0F = life;
-    St17_draw_sphere_quads(fx, step, life);
-    if (fx->f0F == 0) {
-        func_80031988((u8 *)fx);
+    extent = effect->f0D;
+    extent = extent + 1;
+    ticks_left = (u8)effect->f0F; /* the original loads f0F zero-extended (lbu); without the cast it differs by 1 line */
+    ticks_left = ticks_left - 1;
+    effect->f20 = (u16)effect->f20 + delta_z;
+    effect->f0D = extent;
+    effect->f0F = ticks_left;
+    St17_draw_sphere_quads(effect, extent, ticks_left);
+    if (effect->f0F == 0) {
+        func_80031988((u8 *)effect);
     }
 }
 
