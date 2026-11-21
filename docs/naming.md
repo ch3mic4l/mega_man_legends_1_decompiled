@@ -5118,3 +5118,6 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st15 0x8010031C` | `St15_cue_request_1_and_enable_actor_trio` | func | Behaviour (m7-stgsingle10 r1). D_80102A78 entry at 0x80102A7C. The same layout is used by St15_cue_place_and_enable_actors. |
 | `st16 0x80100A08` | `St16_cue_request_0A_and_switch_actor_flags` | func | Behaviour (m7-stgsingle10 r1). D_80103AD4[3] in the flight cue list. Request setup at 0x80100970 writes the id and code into the D_800C356x block. |
 | `st1b 0x801021BC` | `Flutter_begin_ending_departure` | func | Behaviour (m7-stgsingle10 r1). Scene dispatch D_80089024[0x49] at 0x80089148 calls this helper in phase 4. Installs D_8010DF28, updates D_800C1B24/28/2A, and the scene leads to st1e in docs/playthrough/4-maingate-ending.md. |
+| `st12 0x80100A84` | `St12_request_3_and_switch_to_linked_pair` | func | Behaviour (m7-stgsingle10 r1). D_80108AF0 request-3 cue 0 at 0x80108B1C. The linked group is replaced by scene slots 0 and 1. |
+| `st12 0x80100BF8` | `St12_request_4_and_enable_linked_trio` | func | Behaviour (m7-stgsingle10 r1). D_80108AF0 request-4 cue 0 at 0x80108B24. |
+| `st12 0x80100C7C` | `St12_set_request_4_linked_trio_states` | func | Behaviour (m7-stgsingle10 r1). D_80108AF0 request-4 cue 1 at 0x80108B2C. Writes slots 9, 10 and 11. |

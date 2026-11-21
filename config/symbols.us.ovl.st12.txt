@@ -81,3 +81,6 @@ Stg_route_turn_advance = 0x80106F28; // type:func
 St12_spawn_flag_gated_entry_record = 0x801007B4; // type:func
 St12_step_model_axes = 0x801018E8; // type:func
 St12_step_entry_scene = 0x80100D88; // type:func
+St12_request_3_and_switch_to_linked_pair = 0x80100A84; // type:func
+St12_request_4_and_enable_linked_trio = 0x80100BF8; // type:func
+St12_set_request_4_linked_trio_states = 0x80100C7C; // type:func
