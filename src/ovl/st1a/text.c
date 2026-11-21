@@ -131,33 +131,31 @@ void MainGate_step_area_00_raise_pending_chapter(StgRec *area) {
     }
 }
 
-/* When Sce_flag_test(0x7B0) != 0, calls func_8001DDE4(0) and returns. Otherwise switches on
- * f04. Case 0, when Sce_flag_test(0x35) != 0, calls func_8003AC9C(Map_cell_tile(&D_80100004),
- * 0x31500) and sets f04 = 0xFF, else sets f04 = 1. Case 1, when Sce_flag_test(0x604) != 0,
- * calls func_8001DA8C(0x35) and func_8001DDE4(0x43) and sets f04 = 0xFF. */
-void func_80100A80(StgRec *rec) {
-    StgPosArr pt;
+/* Runs the Area 01 story cues. Applies the tile change when flag 0x35
+ * is already set, or requests scene 0x43 when the entry trigger fires. */
+void MainGate_step_area_01_scene(StgRec *area) {
+    StgPosArr tile_point;
 
-    pt.point = D_80100004;
+    tile_point.point = D_80100004;
 
     if (Sce_flag_test(0x7B0U) != 0) {
         func_8001DDE4(0);
         return;
     }
-    switch (rec->f04) {
+    switch (area->f04) {
     case 0:
         if (Sce_flag_test(0x35U) != 0) {
-            func_8003AC9C(Map_cell_tile(pt.values), 0x31500);
-            rec->f04 = 0xFF;
+            func_8003AC9C(Map_cell_tile(tile_point.values), 0x31500);
+            area->f04 = 0xFF;
         } else {
-            rec->f04 = 1;
+            area->f04 = 1;
         }
         break;
     case 1:
         if (Sce_flag_test(0x604U) != 0) {
             func_8001DA8C(0x35U);
             func_8001DDE4(0x43);
-            rec->f04 = 0xFF;
+            area->f04 = 0xFF;
         }
         break;
     }

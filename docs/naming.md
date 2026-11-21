@@ -5101,3 +5101,4 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st1a 0x80104A80` | `MainGate_title_cue_0C_place_actor_and_shift_tiles` | func | Behaviour (m7-stgsingle10 r1). D_80130498 cue 0xC, handler word at 0x801304FC. The two Map_cell_tile results select opposite height steps. |
 | `st1a 0x80104630` | `MainGate_title_cue_07_step_actor_motion` | func | Behaviour (m7-stgsingle10 r1). D_80130498 cue 7, handler word at 0x801304D4. The actor link is in the scene slot at 0x24. |
 | `st1a 0x80104740` | `MainGate_title_cue_08_place_actor` | func | Behaviour (m7-stgsingle10 r1). D_80130498 cue 8, handler word at 0x801304DC. The position and fixed-point position are both set. |
+| `st1a 0x80100A80` | `MainGate_step_area_01_scene` | func | Behaviour (m7-stgsingle10 r1). D_8012E854[1] selects the Area 01 callback. It requests scene 0 for the global override flag and scene 0x43 on flag 0x604. |
