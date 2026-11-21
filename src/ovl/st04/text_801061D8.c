@@ -1082,13 +1082,11 @@ void func_801078A0(ObjHdr *h) {
 
 void func_80107C24(StgRec *arg0);
 
-/* State machine on f08; Sce_flag_test(0x618) forces f08 = 0x1A. 0: init (func_80107C24), f08++. 1: on flag 0x60F set the player's saved position (-0xE10, -1, 0xE10) and its 16.16 copy,
- * halfwords x, y, z at +0xC4 = (-0xD80, -1, 0x111D) (stored in the order x, z, y), f08 = 0x14. 20: on flag 0x611 func_80063BC8(pos, 2, 0, 0x49), animation 8, f09 = 1. 21: when D_800987B0[0] == 0, func_8001DA8C(0x612).
- * 22: on flag 0x613, 0x4B. 23: when D_800987B0[0] == 0, func_8001DA8C(0x614). 24: on flag 0x20 turn toward +0xC4; when the turn is 0: animation 2, f44 = 0x140, f09 = 1, state = 0x28. 25: count state down; when it reaches 0, f08++ and the case ends; otherwise
- * func_8002FEA4(rec, f44, 0, 0) and sound 0x10C when fA4 is 3 or 0xA. 26: func_80031824. */
-void func_80107990(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    StgPos *c4;
+/* Run the north gate tutorial actor's two lines. When the gate cue
+ * arrives, turn toward the exit, walk out and release the actor. */
+void Stg_step_north_gate_tutorial_actor(StgRec *obj) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    StgPos *exit_pos;
     s32 turn;
 
     if (Sce_flag_test(0x618U) != 0) {
@@ -1102,17 +1100,17 @@ void func_80107990(StgRec *obj) {
     case 1:
         if (Sce_flag_test(0x60FU) != 0) {
             /* the halfword position is stored first, then read back for the 16.16 copy (the original store/reload order) */
-            pl->savedPos.x = -0xE10;
-            pl->savedPos.y = -1;
-            pl->savedPos.z = 0xE10;
-            pl->savedFix.x = (u32)(s32)pl->savedPos.x << 16;
-            pl->savedFix.y = (u32)(s32)pl->savedPos.y << 16;
-            pl->savedFix.z = (u32)(s32)pl->savedPos.z << 16;
-            c4 = (StgPos *)((u8 *)obj + 0xC4); /* PS1-layout */
+            player->savedPos.x = -0xE10;
+            player->savedPos.y = -1;
+            player->savedPos.z = 0xE10;
+            player->savedFix.x = (u32)(s32)player->savedPos.x << 16;
+            player->savedFix.y = (u32)(s32)player->savedPos.y << 16;
+            player->savedFix.z = (u32)(s32)player->savedPos.z << 16;
+            exit_pos = (StgPos *)((u8 *)obj + 0xC4); /* PS1-layout */
             /* fixed store order: x, z, y */
-            c4->x = -0xD80;
-            c4->z = 0x111D;
-            c4->y = -1;
+            exit_pos->x = -0xD80;
+            exit_pos->z = 0x111D;
+            exit_pos->y = -1;
             obj->f08 = 0x14;
         }
         break;
@@ -1169,9 +1167,9 @@ void func_80107990(StgRec *obj) {
         }
         func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
         {
-            s32 a4 = obj->fA4;
+            s32 anim_frame = obj->fA4;
 
-            if (a4 == 3 || a4 == 0xA) {
+            if (anim_frame == 3 || anim_frame == 0xA) {
                 func_8001A050(0x10C, &obj->pos);
             }
         }
@@ -1518,22 +1516,20 @@ typedef struct {
     u32 w0, w1, w2, w3;
 } St04Quad;
 PS1_LAYOUT(St04Quad, 0x10);
-void func_801088BC(StgRec *arg0);
-s32 func_80108794(StgRec *arg0);
+void Stg_integrate_thrown_object(StgRec *arg0);
+s32 Stg_collide_thrown_object(StgRec *arg0);
 
-/* Per-frame step of a thrown object: saves the previous fixed-point (+0x1C..+0x28 to +0x34..+0x40) and 16-bit (+0x14 to +0x2C) positions, runs func_801088BC, spins
- * the rotation (f54/f56 += f64/f66, mod 0x1000) while the state byte is nonzero, rebuilds the matrix at +0x8C scaled to 0x200 and runs the collision step func_80108794.
- * When bit 29 of the word at +0xBC is set it launches the object away from the player's heading (PL_WORK rot.y, its address held across the two rsin/rcos calls):
- * random speed, f44/f48 = -sin/-cos * speed >> 4, f46 up, state 1, sound 0x138. */
-void func_801085EC(StgRec *obj) {
-    MATRIX *m;
+/* Advance and spin the thrown object, then resolve its collision.
+ * A hit launches it away from the player's heading. */
+void Stg_step_thrown_object(StgRec *obj) {
+    MATRIX *matrix;
     VECTOR scale;
     /* unused frame slot shared with the sibling functions st06:Stg_step_bounded_turning_move (in other stage overlays): the same 64 B frame, registers saved at sp+40/44/48/52/56, unused local area sp+28..39, sp+60..63 */
     s32 pad[2]; /* unused frame local: without it the frame is 8 bytes smaller than the original (0x38 instead of 0x40) */
 
     *(St04Quad *)((u8 *)obj + 0x34) = *(St04Quad *)((u8 *)obj + 0x1C); /* PS1-layout: the four words +0x1C..+0x28 to +0x34..+0x40 */
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
-    func_801088BC(obj);
+    Stg_integrate_thrown_object(obj);
     if (obj->state != 0) {
         obj->f74 = 1;
         obj->f58 = 0;
@@ -1542,20 +1538,20 @@ void func_801085EC(StgRec *obj) {
     } else {
         obj->f74 = 0;
     }
-    m = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)obj + 0x54), m); /* PS1-layout */
+    matrix = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)obj + 0x54), matrix); /* PS1-layout */
     scale.vz = 0x200;
     scale.vy = 0x200;
     scale.vx = 0x200;
-    ScaleMatrix(m, &scale);
-    func_80108794(obj);
+    ScaleMatrix(matrix, &scale);
+    Stg_collide_thrown_object(obj);
     if (*(u32 *)((u8 *)obj + 0xBC) & 0x20000000) { /* PS1-layout */
-        s32 a = (rand() & 0xF) + 0x20;
-        s32 b = (rand() & 0xF) + 0x28;
+        s32 horizontal_speed = (rand() & 0xF) + 0x20;
+        s32 vertical_speed = (rand() & 0xF) + 0x28;
         s16 *heading = &((PL_WORK *)D_800B51B0)->rot.y;
-        obj->f44 = (-rsin(*heading) * a) >> 4;
-        obj->f46 = -b * 0x100;
-        obj->f48 = (-rcos(*heading) * a) >> 4;
+        obj->f44 = (-rsin(*heading) * horizontal_speed) >> 4;
+        obj->f46 = -vertical_speed * 0x100;
+        obj->f48 = (-rcos(*heading) * horizontal_speed) >> 4;
         obj->f4E = 0x300;
         obj->state = 1;
         func_8001A050(0x138, &obj->pos);
@@ -1563,13 +1559,12 @@ void func_801085EC(StgRec *obj) {
     func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
 }
 
-/* Collision step of a thrown object: bounces the record by func_8004B414's mask. On a floor hit (bit 0x1000) a vertical speed of at most 0xA00
- * lands it (speed cleared, state 0, f54 = 0x400, sound 0x13A, returns 1); a faster one keeps 0xA0/0x100 of its vertical speed and halves the
- * others (sound 0x139); any other hit plays 0x13B. The speed vector at +0x44 is then turned by func_8004AC8C. */
-s32 func_80108794(StgRec *obj) {
+/* Land from a slow floor hit and bounce from a faster one. Apply
+ * the collision mask to velocity and return the landing flag. */
+s32 Stg_collide_thrown_object(StgRec *obj) {
     s32 landed = 0;
     s32 hit;
-    s32 vy;
+    s32 vertical_speed;
     hit = func_8004B414((u8 *)obj);
     if (hit != 0) {
         if (hit & 0x1000) {
@@ -1585,12 +1580,12 @@ s32 func_80108794(StgRec *obj) {
                 obj->f54 = 0x400;
                 func_8001A050(0x13A, &obj->pos); /* one sound call per arm: a shared call with the id in a local hoists the argument setup out of the arms */
             } else {
-                vy = obj->f46 * 0xA0;
-                if (vy < 0) {
-                    vy = -vy;
+                vertical_speed = obj->f46 * 0xA0;
+                if (vertical_speed < 0) {
+                    vertical_speed = -vertical_speed;
                 }
-                vy = (u32)vy >> 8; /* shifted in the local before the store: shifting in the store expression puts the value in another register (19 lines) */
-                obj->f46 = vy;
+                vertical_speed = (u32)vertical_speed >> 8; /* shifted in the local before the store: shifting in the store expression puts the value in another register (19 lines) */
+                obj->f46 = vertical_speed;
                 obj->f44 = obj->f44 >> 1;
                 obj->f48 = obj->f48 >> 1;
                 func_8001A050(0x139, &obj->pos);
@@ -1603,8 +1598,9 @@ s32 func_80108794(StgRec *obj) {
     return landed;
 }
 
-/* Integrates velocity: f44 += f4C, f46 += f4E, f48 += f50, each clamped to +-0x6000; f1C, f20 and f24 += (f44, f46, f48) << 8; func_80030150(rec + 0x1C, &pos). */
-void func_801088BC(StgRec *obj) {
+/* Integrate the thrown object's acceleration and clamp each
+ * velocity component before updating its position. */
+void Stg_integrate_thrown_object(StgRec *obj) {
     obj->f44 = obj->f44 + obj->f4C;
     obj->f46 = obj->f46 + obj->f4E;
     obj->f48 = obj->f48 + obj->f50;

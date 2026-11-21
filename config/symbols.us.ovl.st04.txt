@@ -26,3 +26,7 @@ Stg_area_handler_run = 0x801004F4; // type:func
 Stg_flag_1FF_set = 0x80101B24; // type:func
 Stg_step_north_gate_actor = 0x80105C08; // type:func
 Stg_step_north_gate_camera = 0x801061D8; // type:func
+Stg_step_north_gate_tutorial_actor = 0x80107990; // type:func
+Stg_step_thrown_object = 0x801085EC; // type:func
+Stg_collide_thrown_object = 0x80108794; // type:func
+Stg_integrate_thrown_object = 0x801088BC; // type:func
