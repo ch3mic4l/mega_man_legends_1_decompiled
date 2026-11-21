@@ -1036,6 +1036,9 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle3 r1: st17 `text_80109334.c` linked moving record spawn `func_8010BA40` and its calls | in progress |
 | lane4 | m7-stgsingle3 r1: st17 `text_8011552C.c` CD sequencing callbacks `func_80117EFC`, `func_8011865C`, `func_80118EC0` | in progress |
 | lane4 | m7-stgsingle3 r1: st17 `text_80119474.c` CD sequencing callbacks `func_80119474` and `func_8011A574` | in progress |
+| lane4 | m7-stgsingle3 r1: st17 `text_8010C36C.c` timed paths at `func_8010CE88` `func_8010D534` and the periodic bob `func_8010D908`, outside the farmhits sections | in progress |
+| lane4 | m7-stgsingle3 r1: st17 `text_80109334.c` timed script and orbit cues `func_8010A1B4` and `func_8010AC6C` | in progress |
+| lane4 | m7-stgsingle3 r1: st17 `text_801039E0.c` depth braking at `func_801050C8` and its PC fixture | in progress |
 
 ## Coordination point: `game_80037534.c`
 
