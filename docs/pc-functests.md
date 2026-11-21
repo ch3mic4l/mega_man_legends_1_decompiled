@@ -38,7 +38,7 @@ aliasing pair, a model reached through its KSEG1 alias, and 150 seeded random in
 runs against the closure's `pc_missing_func` stubs (loud abort), so test such a function only once its callees are C or give the test the data they need.
 The `.c` file may not hold a `0x80xxxxxx` literal (`make pc-check`, rule `addr`): use `PS1_KSEG0_BASE + RAM offset`.
 
-**Tested so far** (145 entries, 23,651,681 checks in all: 140 FUNCTIONAL functions, the three MATCHING ones `func_80040E00`, `Weapon_apply_attack_selection` and `st00:Stg_watch_spawn_list`, and the two card entries `card_layer` and `card_pack`, which test groups of functions, with `make pc-test`'s `pc-functest: PASS (...)` line the authority): `Model_table_entry` (above); and, from the
+**Tested so far** (145 entries, 23,651,681 checks in all: 140 FUNCTIONAL functions, the three MATCHING ones `Weapon_dispatch_attack_request`, `Weapon_apply_attack_selection` and `st00:Stg_watch_spawn_list`, and the two card entries `card_layer` and `card_pack`, which test groups of functions, with `make pc-test`'s `pc-functest: PASS (...)` line the authority): `Model_table_entry` (above); and, from the
 boot/title rungs of `build/pc/fncov/default.json` (leaf, or calling only C), `func_800176DC` (32-byte block copy: the whole block is read before it is stored,
 so overlapping ranges, with the asm's loads and stores as a model on a shadow image; 420 checks), `func_80017734` (the loader's page set: 32 pages LSB first,
 0x200 bytes each, the inner loop's compare before its delay slot gives 16 blocks, the set cleared; every single-bit set and its complement, edge and random
@@ -110,7 +110,7 @@ The stage rung's ninth to thirteenth (m7-stage20; each with literal fixture rows
 mutations and a model-only control): `Map_collide_move` (the collision move; 21,572 checks, 21,285 when written), `func_8004B414` (the position update after it, on the
 game's box-test table `D_8008AA24` and the production box callees, no scripted callee; 13,661 checks, 13,600 when written), `Shadow_queue_actor_unclamped` (queue one record for the drawing
 pass, every load where the asm loads it, three literal overlap rows; 13,578 checks), `Player_draw_prepare` (vertex projection, fog colour, OT hook; 4,560 checks)
-and `func_80019C20` (the per-frame music hook; 6,026 checks). **Not covered when these were written:** everything behind `Map_part_collide` (9,532 bytes, asm): `func_8004B414`'s x/z
+and `Music_request_area_sequence_change` (the per-frame music hook; 6,026 checks). **Not covered when these were written:** everything behind `Map_part_collide` (9,532 bytes, asm): `func_8004B414`'s x/z
 results and mixed axes, `Map_collide_move`'s BDC8 call, result and x/y/z corrections, and the asm box tests of table indices 4..7; `Map_collide_move`'s test kept
 a labelled stand-in box test for its correction shifts (not a production callee, no evidence about BDC8; `docs/hard.md`). User decision 2026-10-05: the gap
 was accepted until the stage path reached `Map_part_collide`, which then became a big stop. It is closed (m7-bdc8 and m7-bdc8c, below): `Map_part_collide` and the box tests of
@@ -130,7 +130,7 @@ The stage rung's fourteenth to twentieth (m7-stage21, r1 and r2; each with liter
 
 **m7-stage22 and m7-stage23** (the scripted path from `func_80040818` to `Actor_action_jump`; stage22 r1 to r3): `func_80040818` (the ledge step, 724 B: the ceiling, wall and
 two floor probes; 12,413 checks), `Actor_try_weapon_request` (the request step, 664 B; 40,233), `Actor_test_pool_room` (the slot count against the limit table, 244 B; 40,168) and
-`Map_wall_probe` (the wall probe, 1,112 B; 16,737) are FUNCTIONAL; `func_80040E00` (40,156) and `Weapon_apply_attack_selection` (20,105) are MATCHING and have native tests as well
+`Map_wall_probe` (the wall probe, 1,112 B; 16,737) are FUNCTIONAL; `Weapon_dispatch_attack_request` (40,156) and `Weapon_apply_attack_selection` (20,105) are MATCHING and have native tests as well
 (`chain.h`'s runner and literal tables). Each has complete literal images (the initial snapshot plus independently derived changes), a collateral-store control
 (`fi_control`), every fixture row also through an independent asm model (model == literal == C), seeded sweeps with path-coverage asserts, the real callee chains,
 model-only controls, and hand mutants of the C (61 / 66 / 33 / 30 / 23 / 33 in the order above, all caught but the equivalent ones listed in `docs/hard.md`).
@@ -565,7 +565,7 @@ M7 task 20 T9zz (lane 3): st03 `func_8010D400` (FUNCTIONAL, functest, and `R4_EN
 differently: 258 `#ifdef NON_MATCHING` blocks (`grep -c "^#ifdef NON_MATCHING"` over `src/main` and `src/ovl`); **261 FUNCTIONAL functions** (the original's function
 symbols that `tools/progress.py` classifies FUNCTIONAL: 239 in main, 22 in the stage overlays, none in LOGO, SHL or SUPPORT), three more than the blocks because three
 blocks define two (one of `game.c`, at `func_80013420`, one of `game_8001F23C.c` and one of `game_8003BE40.c`); and 239 is the main ones only (the ones `make nonmatching-check` compiles as C: the overlays are not compiled with
-`-DNON_MATCHING` in that tree). The 149 with a test are 143 FUNCTIONAL functions (134 of main, nine of `st00`: `func_80117740`, `func_8011216C`, `func_80111718`, `func_80111810`, `func_80115B64`, `func_80115D38`, `func_801159F8`, `func_80112568`, `func_80104A08`), four MATCHING ones, `func_80040E00`, `Weapon_apply_attack_selection`, `st00:Stg_watch_spawn_list` and `st00:func_80102600`, which have native
+`-DNON_MATCHING` in that tree). The 149 with a test are 143 FUNCTIONAL functions (134 of main, nine of `st00`: `func_80117740`, `func_8011216C`, `func_80111718`, `func_80111810`, `func_80115B64`, `func_80115D38`, `func_801159F8`, `func_80112568`, `func_80104A08`), four MATCHING ones, `Weapon_dispatch_attack_request`, `Weapon_apply_attack_selection`, `st00:Stg_watch_spawn_list` and `st00:func_80102600`, which have native
 tests and are not subtracted below, and the two group entries `card_layer` and `card_pack` (MATCHING card functions, above); no tested FUNCTIONAL function has become MATCHING. Untested, by file
 (functions): main: `game.c` 15, `game_80014AC0.c` 2, `game_800155A4.c` 4,
 `game_80017618.c` 18, `game_8001F23C.c` 35, `game_800320B8.c` (now `actor_anim.c` and `game_8003450C.c`) 11, `game_80037534.c` 9, `game_8003BE40.c` 2, `game_800485E4.c` 8, `game_80064060.c` 1

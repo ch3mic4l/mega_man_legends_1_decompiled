@@ -276,7 +276,7 @@ main, unsigned char) and vary one axis.
     and the shared declarations (`NearRec` and the near-object externs) moved to `include/nearobj.h`.
   - Mechanism: `units.main.files: {src/main/nearobj_table.c: {g: 0}}`, no code change; the `-G` tripwire lists the file as "own -G, not probed".
 
-- *D1 amendment, 2026-10-12 (sixth): `src/main/game_8003545C.c` (`Nearobj_slot_take`, `Nearobj_mask_clear`, `func_80035508`, `func_800355F0`, `Player_start_hit_effect`, `func_800358E8`,
+- *D1 amendment, 2026-10-12 (sixth): `src/main/game_8003545C.c` (`Nearobj_slot_take`, `Nearobj_mask_clear`, `Nearobj_project_and_clear_vertices`, `func_800355F0`, `Player_start_hit_effect`, `func_800358E8`,
   0x8003545C..0x800358F0) is compiled at `-G0`, the rest of main stays `-G32` (provisional).* Approved by the user (the gate put to them after m7-userpath29),
   adopted in m7-userpath30. Evidence, measured on the binary and the C:
   - `Nearobj_mask_clear` (`D_80098798 &= ~(0x80000000 >> n)`, 40 bytes) reads and writes the near-object mask by `lui`/`lw` and `lui at`/`sw`. At `-G32` a scalar `extern s32` is
@@ -347,12 +347,12 @@ main, unsigned char) and vary one axis.
     `func_8002F420` 99 against 94 (1,124 B at `-G0`, 1,100 at `-G32`); `Pool_free_below_entry_area` 30 against 30 (640 B at `-G0`, 620 B at `-G32`). **Only `Debug_clear_text_queue` gains** (it is MATCHING in the real build, `make check`
     byte-identical); the other three do not turn MATCHING and do not reduce their lines, so no block is cut for them (the earlier "MATCH at `-G0`" for `Debug_clear_text_queue` came from `diff.py -G 0` without `--nonmatching`,
     which compares the assembly arm with itself: the figures above are the `--nonmatching` ones, and the real proof is the build).
-  - The block is the one function (the smallest contiguous range). Its neighbours: `func_8001FE38` before it (`$gp` references in the unit before, none in the block) and `Debug_draw_text` after it (no `$gp` reference, jump table
+  - The block is the one function (the smallest contiguous range). Its neighbours: `Debug_text_append` before it (`$gp` references in the unit before, none in the block) and `Debug_draw_text` after it (no `$gp` reference, jump table
     `jtbl_80010A10`).
   - The cut is four files with the ninth amendment's: `game_8001F23C.c` (0x8001F23C..0x8002037C, `-G32`), `game_8002037C.c` (the block, `-G0`), `game_800203A8.c` (0x800203A8..0x8002C794, `-G32`), then `game_8002C794.c` and
     `game_8002D004.c` as before. `config/splat.us.main.yaml` has the code starts 0x10b7c and 0x10ba8 and one new `.rodata` start, 0x1210 (`jtbl_80010A10`, the table of `Debug_draw_text`, up to 0x80010A94; the tables
-    of `Stage_set_apple_market_sound_ids`, `func_8001F9AC` and `func_8001FE38` and the blob `D_800102B0` stay in `game_8001F23C`'s `.rodata`); the shift-census entry was split by `tools/absrefs.py --update` (bss 85 + 40 = the old 125; the block has
-    no site). `tests/test_expected.py` (28 main C files) and `tests/test_compilers_config.py` follow, `FUNCTEST_DOUBLES` names `game_800203A8.c` for `func_800207F8`, `Mesh_draw_indexed_colours`, `Mesh_draw_sequential_colours`, `Model_split_quad` and
+    of `Stage_set_apple_market_sound_ids`, `func_8001F9AC` and `Debug_text_append` and the blob `D_800102B0` stay in `game_8001F23C`'s `.rodata`); the shift-census entry was split by `tools/absrefs.py --update` (bss 85 + 40 = the old 125; the block has
+    no site). `tests/test_expected.py` (28 main C files) and `tests/test_compilers_config.py` follow, `FUNCTEST_DOUBLES` names `game_800203A8.c` for `Debug_text_format_number`, `Mesh_draw_indexed_colours`, `Mesh_draw_sequential_colours`, `Model_split_quad` and
     `func_80024E94`, and the comments of the moved functions' tests name the new files.
   - Mechanism: `units.main.files: {src/main/game_8002037C.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed". `Debug_clear_text_queue` is MATCHING with plain `s8` scalars for `D_800987D4` / `D_800987DC` and the array
     `D_800BEAD8`.
@@ -368,7 +368,7 @@ main, unsigned char) and vary one axis.
   - Result: `Load_copy_halfword` is MATCHING in the block (m7-swfix9); `func_8001DD88` (6 lines, score 475) is not yet: its stream-pointer load and store want two `%hi` computations (`docs/hard-m7-swfix9.md`).
   - Mechanism: `units.main.files: {src/main/game_8001DDE4.c: {g: 0}}` (the block file takes the unit's `-G32`); the `-G` tripwire probes the block file and lists `game_8001DDE4.c` as "own -G, not probed".
 
-- *D1 amendment, 2026-10-25 (twelfth): `src/main/game_8001FE38.c` (`func_8001FE38` alone, the debug-text formatter, 1,348 B, 0x8001FE38..0x8002037C) is compiled at `-G0`, cut out of `game_8001F23C.c`
+- *D1 amendment, 2026-10-25 (twelfth): `src/main/game_8001FE38.c` (`Debug_text_append` alone, the debug-text formatter, 1,348 B, 0x8001FE38..0x8002037C) is compiled at `-G0`, cut out of `game_8001F23C.c`
   (provisional with the main `-G`).* Approved by the user (2026-10-25, the question of m7-lane6big9/10), adopted in m7-lane6big11. Evidence, measured on the binary and the C:
   - The asm reaches the cursor `D_8009893C` (a word) and the two debug switches `D_800987D4`/`D_800987DC` (bytes), scalars inside the small-data window, by `lui`/`%lo` per access (stores through `$at`); at `-G32` cc1
     reaches them through `$gp`. The block ends where the `-G0` block `game_8002037C.c` (tenth amendment) starts; `func_8001FDE4` before it uses `$gp`.
