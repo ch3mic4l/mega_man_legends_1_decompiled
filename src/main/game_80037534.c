@@ -1123,17 +1123,18 @@ void func_80039820(void) {
 
 extern s8 D_800A395F[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Sets the byte D_800A395F to `power` when it is positive. */
+/* Set the camera's vertical shake offset from positive power.
+ * The camera step subtracts this byte from aim height, then decays it. */
 void func_800398E0(s32 power) {
     if (power > 0) {
         D_800A395F[0] = power;
     }
 }
 
-/* For positive power and a point within far, stores the low byte of
- * ((far - distance) * power) / (far - near) in D_800A395F. Distance is
- * measured from scratchpad +0x28. A below-near stack store leaves the
- * measured distance in the quotient. The division traps if near == far. */
+/* For positive power and a point within far, set the vertical shake offset
+ * from the distance to the camera eye at scratchpad +0x28. The below-near
+ * branch writes a stack slot and leaves the measured distance in the
+ * quotient. The division traps if near equals far. */
 void func_800398F8(s32 power, u32 near, u32 far, s16 *pos) {
     VECTOR d;
     u32 dist;
