@@ -1043,12 +1043,12 @@ void func_8010B094(StgRec *obj) {
     s16 timer;
 
     func_8002FEA4((u8 *)obj, obj->f44, obj->f46, obj->f48);
-    timer = *(s16 *)((u8 *)obj + 0x4E2) /* PS1-layout */;
+    timer = ((StgCursor *)((u8 *)obj + 0x4E0))->f02; /* PS1-layout */
     if (timer == 0) {
         func_8010B520(obj);
         return;
     }
-    *(s16 *)((u8 *)obj + 0x4E2) /* PS1-layout */ = (s16) (timer - 1);
+    ((StgCursor *)((u8 *)obj + 0x4E0))->f02 = timer - 1; /* PS1-layout */
 }
 
 extern u32 D_8011BD1C[];
