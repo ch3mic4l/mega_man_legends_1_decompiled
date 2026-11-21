@@ -592,6 +592,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a 0x80101B78` | `MainGate_cue_20_spawn_flash_effect` | func | Behaviour (m7-stgsingle3 r1). `D_8012F580` group 0 cue 0x20 allocates a kind-0x1C effect at age zero and draws flash mode zero. |
+| `st1a 0x80101D40` | `MainGate_cue_group1_00_spawn_actors` | func | Behaviour (m7-stgsingle3 r1). `D_8012F580` group 1 cue 0 calls the actor spawner on seven rows at `D_8012EAC0` on age one. |
+| `st1a 0x80102590` | `MainGate_set_stage1A_entry_request` | func | Behaviour (m7-stgsingle3 r1). The arena handlers pass an entry byte. The helper writes stage 0x1A and clears the state halfwords in the request headed by `D_800C3560`. |
+| `st1a 0x8010282C` | `MainGate_spawn_arena_effect` | func | Behaviour (m7-stgsingle3 r1). Arena cue callers pass variants 0–3. The allocator initializes a kind-0x20 effect and saves the pointer at `fA0`. |
+| `st1a 0x801030A8` | `MainGate_arena_cue_0B_request_entry` | func | Behaviour (m7-stgsingle3 r1). `D_8012FE48` cue 0x0B releases the linked actor at age zero and requests entry 0x0A. |
 | `st1a 0x80106F38` | `MainGate_set_stage17_entry_request` | func | Behaviour (m7-stgsingle3 r1). Event handlers supply the entry byte. The helper writes stage 0x17 and copies four state halfwords into the request headed by `D_800C3560`. |
 | `st1a 0x80105D30` | `MainGate_cue_0D_select_timed_sequences` | func | Behaviour (m7-stgsingle3 r1). `D_80131270` cue 0x0D selects a pair of sequences and sets `D_800B55F8` at ages 0x32 and 0x78. |
 | `st1a 0x80105F18` | `MainGate_cue_11_run_screen_fade` | func | Behaviour (m7-stgsingle3 r1). `D_80131270` cue 0x11 resets the fade counter and draws mode 2 until the draw helper returns completion. |

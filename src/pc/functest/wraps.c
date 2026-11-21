@@ -2046,7 +2046,7 @@ FTG_D(FTG_ST1A_7910, st1a__func_80117910, (StgRec *a, s32 b), (a, b), a, b, 0)
 FTG_D(FTG_ST1A_7930, st1a__func_80117930, (void *a, s32 b), (a, b), a, b, 0)
 
 FTG_D(FTG_ST1A_2CC8, st1a__func_80122CC8, (StgRec *a), (a), a, 0, 0)
-FTG_D(FTG_ST1A_282C, st1a__func_8010282C, (StgRec *a, s32 b), (a, b), a, b, 0)
+FTG_D(FTG_ST1A_282C, st1a__MainGate_spawn_arena_effect, (StgRec *a, s32 b), (a, b), a, b, 0)
 FTG_D(FTG_ST1A_25F4, st1a__MainGate_draw_red_fan, (s16 a, s16 b, s16 c, s16 d), (a, b, c, d), a, b, ((u32)(u16)c << 16) | (u16)d)
 
 /* Stage camera calls made inside st1a; pack three 16-bit setup arguments losslessly. */

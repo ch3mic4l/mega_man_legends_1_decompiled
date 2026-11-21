@@ -803,21 +803,20 @@ void func_80101B58(StgRec *rec) {
     St1a_draw_screen_flash(PS1_A(rec), 0x2);
 }
 
-/* When f10 == 0, makes a func_80031618() object and, when non-NULL, sets flag = 1, kind =
- * 0x1C, f3 = 2, f0C = byte +1 of the object at f24 and f0D = 1. Always calls
- * St1a_draw_screen_flash(rec, 0). */
-void func_80101B78(StgRec *rec) {
+/* Cue 0x20 spawns a kind-0x1C effect at age zero, using byte +1 of the linked actor.
+ * Draws flash mode zero on every update. */
+void MainGate_cue_20_spawn_flash_effect(StgRec *rec) {
     StgFx *fx;
-    u8 *obj;
+    u8 *source_actor;
 
     if (rec->f10 == 0) {
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
-            obj = PS1_P(u8, rec->f24);
+            source_actor = PS1_P(u8, rec->f24);
             ((ObjHdr *)fx)->flag = 1;
             ((ObjHdr *)fx)->kind = 0x1C;
             fx->f3 = 2;
-            fx->f0C = obj[1]; /* PS1-layout: byte +1 of the object at f24 (ObjHdr pad1, unnamed) */
+            fx->f0C = source_actor[1]; /* PS1-layout: byte +1 of the object at f24 (ObjHdr pad1, unnamed) */
             fx->f0D = 1;
         }
     }
@@ -882,8 +881,8 @@ void MainGate_cue_22_end_opening_load(StgRec *scene) {
 
 extern u8 D_8012EAC0[];
 
-/* When f10 == 1, calls func_8001EAE8(D_8012EAC0 + n * 0x14) for n = 0 to 6. */
-void func_80101D40(StgRec *rec) {
+/* On age one, cue group 1 spawns seven actors from the 0x14-byte rows at D_8012EAC0. */
+void MainGate_cue_group1_00_spawn_actors(StgRec *rec) {
     s8 entry_index; /* matching: a signed-byte loop counter (widening the counter temporaries changes 16 lines and the size); asm: `sll v0,s0,24; sra v0,v0,24` narrows the counter (s0/v0) that an addiu steps */
 
     if (rec->f10 == 1) {
@@ -1267,9 +1266,9 @@ void func_801024A8(void) {
     player->f169 = cursors->f3; /* matching form: f3 is read back from memory after the stores (the plain `current_byte` changes the register use) */
 }
 
-/* Sets D_800C356C = -1, D_800C356E = 0x1A, D_800C356F = event_index, D_800C3571 and D_800C3570 =
- * 0xFF, and zeroes D_800C3560, D_800C3562, D_800C3564, D_800C356A and D_800C356D. */
-void func_80102590(s32 event_index) {
+/* Requests a Main Gate entry with the supplied event index and zeroes the request
+ * state halfwords and the spawn selector. */
+void MainGate_set_stage1A_entry_request(s32 event_index) {
     D_800C356C = -1;
     D_800C356E = 0x1A;
     D_800C356F = event_index;
@@ -1330,9 +1329,9 @@ void MainGate_draw_red_fan(s16 x, s16 y, s16 radius, s16 red) {
     addPrim(&db->ot, draw_mode);
 }
 
-/* Makes a func_80031618() object and, when non-NULL, sets flag = 1, kind = 0x20, f3 = (s8)effect_variant
- * and ORs mask with 0x20, then stores the object's address in rec's fA0. */
-void func_8010282C(StgRec *rec, s32 effect_variant) {
+/* Allocates a kind-0x20 arena effect with the supplied variant and sets mask 0x20.
+ * Stores a successful allocation in the scene record at fA0. */
+void MainGate_spawn_arena_effect(StgRec *rec, s32 effect_variant) {
     StgFx *effect;
 
     effect = (StgFx *)func_80031618();
@@ -1493,13 +1492,13 @@ void func_80102CA4(StgRec *rec) {
  * After setup, decreases D_800BBA98 on each frame below 0x168. */
 void MainGate_arena_cue_06_advance_display_value(StgRec *scene) {
     if (scene->f10 == 0) {
-        func_80102590(0xE);
+        MainGate_set_stage1A_entry_request(0xE);
         D_800BBA90[0] = 3;
         D_800BBA9E = 0xE0;
         D_800BBA9C = 0;
         D_800BBA94 = 0;
         D_800BBA98 = 0xE00000;
-        func_8010282C(scene, 0);
+        MainGate_spawn_arena_effect(scene, 0);
         ((StgRec *)func_8001EAE8(D_8012F7B8))->f58 = 0x140;
         /* signed byte views: the original keeps the mask -3 in a register (matching form) */
         *(s8 *)PS1_P(u8, scene->f24) &= ~2;
@@ -1520,7 +1519,7 @@ void MainGate_arena_cue_07_draw_red_fan(StgRec *scene) {
 
     if (frame == 0) {
         func_80031988(PS1_P(u8, scene->fA0));
-        func_8010282C(scene, 1);
+        MainGate_spawn_arena_effect(scene, 1);
         PS1_P(StgRec, scene->f28)->f56 = 0x80;
         D_800BBA90[0] = 0;
         brightness = 0;
@@ -1549,7 +1548,7 @@ void MainGate_arena_cue_08_place_rotating_record(StgRec *scene) {
 
     if (scene->f10 == 0) {
         func_80031988(PS1_P(u8, scene->fA0));
-        func_8010282C(scene, 2);
+        MainGate_spawn_arena_effect(scene, 2);
         PS1_P(StgMove, scene->f28)->rot.y = 0x800;
         spawned_record = (StgRec *)func_8001EAE8(D_8012F7CC);
         linked_id = PS1_P(StgRec, scene->f28)->f01;
@@ -1562,7 +1561,7 @@ void MainGate_arena_cue_08_place_rotating_record(StgRec *scene) {
 }
 
 /* When f10 == 0, calls func_80031824(the object at f28), func_80031A4C(the object at f2C),
- * func_80031988(the object at fA0) and func_8010282C(rec, 3), calls func_8001EAE8(D_8012F7E0)
+ * func_80031988(the object at fA0) and MainGate_spawn_arena_effect(rec, 3), calls func_8001EAE8(D_8012F7E0)
  * and sets its f09 = 1 and the word at +0x48 = 0, sets D_800BBAC8 = 3 and zeroes D_800BBAD4,
  * D_800BBAD6, D_800BBACC and D_800BBAD0, and returns. Otherwise adds 0x30 to the word at +0x48
  * of the object at f28. */
@@ -1574,7 +1573,7 @@ void func_80102F20(StgRec *rec) {
         func_80031824(PS1_P(u8, rec->f28));
         func_80031A4C(PS1_P(u8, rec->f2C));
         func_80031988(PS1_P(u8, rec->fA0));
-        func_8010282C(rec, 3);
+        MainGate_spawn_arena_effect(rec, 3);
         spawned_record = (StgRec *)func_8001EAE8(D_8012F7E0);
         spawned_record->f09 = 1;
         STG_SET_HALF_PAIR(spawned_record->f48, spawned_record->f4A, 0, 0);
@@ -1615,13 +1614,13 @@ void func_80102FEC(StgRec *rec) {
     *(u32 *)((u8 *)linked_record + 0x48) = *(u32 *)((u8 *)linked_record + 0x48) + 8; /* PS1-layout: a word over f48 and f4A */
 }
 
-/* When f10 == 0, calls func_80031A4C(the object at f28), sets D_800BBB00 = 0 and calls
- * func_80102590(0xA). */
-void func_801030A8(StgRec *rec) {
+/* At age zero, marks the linked actor for deferred release, clears D_800BBB00
+ * and requests Main Gate entry 0x0A. */
+void MainGate_arena_cue_0B_request_entry(StgRec *rec) {
     if (rec->f10 == 0) {
         func_80031A4C(PS1_P(u8, rec->f28));
         D_800BBB00 = 0;
-        func_80102590(0xA);
+        MainGate_set_stage1A_entry_request(0xA);
     }
 }
 
@@ -1629,7 +1628,7 @@ void func_801030A8(StgRec *rec) {
  * Sets the last spawn's cue byte to 3. */
 void MainGate_arena_cue_0C_spawn_seven_actors(StgRec *scene) {
     if (scene->f10 == 0) {
-        func_80102590(0xD);
+        MainGate_set_stage1A_entry_request(0xD);
         D_800BBB38 = 3;
         func_8001EAE8(&D_8012F808[0x00]);
         func_8001EAE8(&D_8012F808[0x14]);
@@ -1655,7 +1654,7 @@ extern u8 D_800B526D;
 extern u16 D_800B55EA; /* u16 as in text_80105278.c (st1a_decls.h no longer declares it); the -1 store below goes through an s16 view */
 
 /* A handler of the st1a scene-script table (rec->f10 is the step: 0 or 1; other values do nothing). Step 0 clears D_800BBB38, releases the six objects
- * whose addresses the record keeps at +0x28..+0x3C (func_80031824 each), runs func_80102590(0xF), then marks the object at +0x24 (flag bit 1 set, its
+ * whose addresses the record keeps at +0x28..+0x3C (func_80031824 each), runs MainGate_set_stage1A_entry_request(0xF), then marks the object at +0x24 (flag bit 1 set, its
  * byte +9 cleared, its y position -0x15) and calls func_80017C30(2). Step 1 loads the camera / light words D_800B55D8..D_800B55F8 and D_800B51B8/9 with
  * fixed values and sets bit 4 of D_800B526D. What the scene is is not read yet. */
 void func_801031C8(StgRec *rec) {
@@ -1670,7 +1669,7 @@ void func_801031C8(StgRec *rec) {
         func_80031824(PS1_P(u8, rec->f34));
         func_80031824(PS1_P(u8, *(u32 *)&rec->f38));
         func_80031824(PS1_P(u8, *((u32 *)&rec->f38 + 1)));
-        func_80102590(0xF);
+        MainGate_set_stage1A_entry_request(0xF);
         /* rec->f24 is read again for each of the three stores, only the first goes through a local: caching all three changes 23 lines and the size */
         cam_obj = PS1_P(StgRec, rec->f24);
         cam_obj->f00 = cam_obj->f00 | 2;
@@ -1747,7 +1746,7 @@ void MainGate_setup_arena_intro(StgRec *record) {
         player->f00 &= 0xFD;
         func_8002EE90(0x17E, 0x80);
         func_8001E6C0(0, 0, 0);
-        func_80102590(2);
+        MainGate_set_stage1A_entry_request(2);
         func_8001F1DC();
         D_800BC7F0 = PS1_A(D_8012F894);
         controller->cb = PS1_A(D_8012FE48);
