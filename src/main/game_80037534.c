@@ -1846,11 +1846,11 @@ void Stage_idx_set_node(s32 rec, u32 node) {
 
 extern u32 D_80089F64[], D_80089F68[], D_80089F6C[], D_80089F70[], D_80089F74[], D_80089F78[]; /* outside the gp window: [] */
 void Stage_apply_record_level(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag);
-void func_8003BA58(u32 *rec, u32 limit, u32 tag, s32 stage);
+void Stage_apply_city_hall_level(u32 *rec, u32 limit, u32 tag, s32 stage);
 s32 func_8003B360(s32 rec);
 s32 Stage_choice_set(s32 stage, s32 rec, s32 state);
 extern s8 Game_stage[], D_80089F04[];
-extern u8 D_80097D74[][7]; /* seven states for each of the four levels, used by func_8003BA58; the rows are seven bytes wide (`[level][i]`) because that is the form the permuter found at score 0 for the last loop */
+extern u8 D_80097D74[][7]; /* seven states for each of the four levels, used by Stage_apply_city_hall_level; the rows are seven bytes wide (`[level][i]`) because that is the form the permuter found at score 0 for the last loop */
 extern s32 D_800BD3B8[]; /* per group, 0x80 words of 2-bit choices for the 16 records of a block (0x200 bytes a group) */
 
 #ifdef NON_MATCHING
@@ -2145,7 +2145,7 @@ s32 Stage_choice_increment(s32 stage, s32 record) {
 
 /* Sets a packed choice in D_800BD3B8, using the signed group from D_80089F04 (held in the parameter `stage`, whose
  * stage number is used up first). Negative records/groups return -1, else 1; state is shifted without masking, so
- * values above 3 also affect later pairs. Called by Stage_choice_setup and Stage_apply_record_level / func_8003BA58. */
+ * values above 3 also affect later pairs. Called by Stage_choice_setup and Stage_apply_record_level / Stage_apply_city_hall_level. */
 s32 Stage_choice_set(s32 stage, s32 record, s32 state) {
     u8 *row;
 

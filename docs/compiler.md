@@ -334,12 +334,12 @@ main, unsigned char) and vary one axis.
     (the TARGET at `-G32` differs in 86 lines, at `-G0` in 82: the cut alone does not make it match, the C does the rest); the functions of the same file up to `Light_fixed_models` (3 `$gp` references) are the
     `-G32` unit. The 19 functions from `func_8003A918` to the end of the file have no `$gp` reference (`objdump` of the expected object): they are neutral at either `-G`, and the one that was measured
     (`Stage_choice_set`, 8 lines at `-G32`, 10 at `-G0`) fits `-G32` better, so the block is **the one function**, the smallest contiguous range; the others join it only when one of them needs `-G0`.
-  - The cut is three files: `game_80037534.c` (0x80037534..0x8003B5B4, `-G32`), `game_8003B5B4.c` (the block, `-G0`) and `game_8003B8B0.c` (0x8003B8B0..0x8003BE40, `-G32`; `func_8003B8B0` and `func_8003BA58`),
+  - The cut is three files: `game_80037534.c` (0x80037534..0x8003B5B4, `-G32`), `game_8003B5B4.c` (the block, `-G0`) and `game_8003B8B0.c` (0x8003B8B0..0x8003BE40, `-G32`; `func_8003B8B0` and `Stage_apply_city_hall_level`),
     named by their first function. `config/splat.us.main.yaml` has the code starts 0x2bdb4 and 0x2c0b0; the two jump tables of the file (`jtbl_80010B30`, `jtbl_80010B50`) belong to functions before the
     block, so no `.rodata` start is added (the main link keeps 17 `.rodata` inputs). The shift-census entry was split by `tools/absrefs.py --update` (bss 229 + 4 = the old 233). The test list
     `tests/test_expected.py`, `tests/test_compilers_config.py` follow (24 main C files).
   - Mechanism: `units.main.files: {src/main/game_8003B5B4.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed". The functest of `Stage_choice_setup` (dropped in m7-q34type1, when the function matched with the request bytes as u8 scalars) kept its four callees as recording doubles
-    (`FUNCTEST_DOUBLES`: `func_8003B360`, `Stage_choice_set` in `game_80037534.c`, `func_8003B8B0`, `func_8003BA58` in `game_8003B8B0.c`).
+    (`FUNCTEST_DOUBLES`: `func_8003B360`, `Stage_choice_set` in `game_80037534.c`, `func_8003B8B0`, `Stage_apply_city_hall_level` in `game_8003B8B0.c`).
 - *D1 amendment, 2026-10-19 (tenth): `src/main/game_8002037C.c` (`Debug_clear_text_queue` alone, 44 B, 0x8002037C..0x800203A8) is compiled at `-G0`, the rest of main stays `-G32` (provisional).* Approved by the user
   (2026-10-19, the second block of the T9zl sweep), adopted in m7-card-t9zn. Evidence, measured on the binary and the C:
   - Measured again on the current source, linked ELF resolved (`tools/diff.py FUNC -G N --nonmatching`, N = 0 and 32): `Debug_clear_text_queue` 6 lines (relocation-name `i` lines only, the instructions are equal) and the same size at `-G0`,

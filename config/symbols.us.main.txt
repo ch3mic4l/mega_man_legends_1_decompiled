@@ -946,3 +946,4 @@ Actor_action_second_handlers = 0x80089FA4;
 Thread_open_slot = 0x80012E10; // type:func
 Thread_yield_with_value = 0x80012E98; // type:func
 Map_wall_has_y_move = 0x80050B68; // type:func
+Stage_apply_city_hall_level = 0x8003BA58; // type:func

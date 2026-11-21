@@ -1690,7 +1690,7 @@ FtTimerHook *ft_hook_Stage_choice_setup;
 s32 __real_func_8003B360(s32 rec);
 s32 __real_Stage_choice_set(s32 stage, s32 rec, s32 state);
 void __real_Stage_apply_record_level(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag);
-void __real_func_8003BA58(u32 *rec, u32 limit, u32 tag, s32 stage);
+void __real_Stage_apply_city_hall_level(u32 *rec, u32 limit, u32 tag, s32 stage);
 
 s32 func_8003B360(s32 rec) {
     return ft_hook_Stage_choice_setup != NULL ? (s32)ft_hook_Stage_choice_setup(FTT_B360, rec, 0, 0, 0, 0) : __real_func_8003B360(rec);
@@ -1709,11 +1709,11 @@ void Stage_apply_record_level(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag)
         __real_Stage_apply_record_level(rec, limit, tag, stage, flag);
     }
 }
-void func_8003BA58(u32 *rec, u32 limit, u32 tag, s32 stage) {
+void Stage_apply_city_hall_level(u32 *rec, u32 limit, u32 tag, s32 stage) {
     if (ft_hook_Stage_choice_setup != NULL) {
         ft_hook_Stage_choice_setup(FTT_BA58, FTG_ARG(rec), limit, tag, stage, 0);
     } else {
-        __real_func_8003BA58(rec, limit, tag, stage);
+        __real_Stage_apply_city_hall_level(rec, limit, tag, stage);
     }
 }
 FTE_V(FTE_39630, Camera_set_aim_pitch, (s32 a, s32 b), (a, b), a, b, 0, 0)
