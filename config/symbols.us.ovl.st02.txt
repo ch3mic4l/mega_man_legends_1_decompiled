@@ -33,3 +33,4 @@ Stg_anim_palette_step = 0x80105E60; // type:func
 StgFx_spawn_sprite_pair = 0x80104FF8; // type:func
 StgFx_step_radial_fall = 0x801048C0; // type:func
 StgFx_step_attached_sprite = 0x80104D88; // type:func
+StgFx_step_growing_fade = 0x80104F1C; // type:func

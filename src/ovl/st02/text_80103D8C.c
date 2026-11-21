@@ -15,7 +15,7 @@
 #include "stage_id.h"
 void func_80105250(StgRec *);
 void func_80104F9C(StgRec *);
-void func_80104F1C(StgRec *);
+void StgFx_step_growing_fade(StgRec *);
 void StgFx_step_radial_fall(StgRec *);
 void func_80104264(StgRec *);
 void func_801042A0(StgRec *emitter);
@@ -837,9 +837,10 @@ void func_80104EC8(StgRec *rec) {
 
 extern s32 D_80107AE4[];
 
-/* Advances a kind-6 child through D_80107AE4 colours, expands its size up to 0x120,
+/* The stage copy of st16 StgFx_step_growing_fade: grows and fades the sprite.
+ * Advances a kind-6 child through D_80107AE4 colours, expands its size up to 0x120,
  * and releases it on frame 8. Proposed name: Stg_fx_expand_step (copies outside pool). */
-void func_80104F1C(StgRec *rec) {
+void StgFx_step_growing_fade(StgRec *rec) {
     s32 frame;
 
     ((StgFx *)rec)->f0F = ((StgFx *)rec)->f0F + 1;
@@ -855,14 +856,14 @@ void func_80104F1C(StgRec *rec) {
     }
 }
 
-/* Sets mask 0x02 once, then runs func_80104F1C on a kind-6 expanding child.
+/* Sets mask 0x02 once, then runs StgFx_step_growing_fade on a kind-6 expanding child.
  * Proposed name: Stg_fx_child_update; structurally equal orbit wrappers have different callees. */
 void func_80104F9C(StgRec *rec) {
     if (rec->f08 == 0) {
         rec->f00 |= 2;
         rec->f08++;
     }
-    func_80104F1C(rec);
+    StgFx_step_growing_fade(rec);
 }
 
 /* Advances byte f08 for the kind-6 source handled by func_801051EC.

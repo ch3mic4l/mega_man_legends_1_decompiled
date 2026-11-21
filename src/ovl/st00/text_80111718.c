@@ -88,7 +88,7 @@ void func_80118960(StgRec *);
 void func_80118814(StgRec *);
 void func_80118518(StgRec *);
 void func_80118264(StgRec *);
-void func_801181E4(StgFx *);
+void StgFx_step_growing_fade(StgFx *);
 void StgFx_step_radial_fall(StgRec *);
 void func_80116B7C(StgRec *);
 void func_80116BB8(StgRec *);
@@ -3971,9 +3971,10 @@ void func_80118190(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn 
 }
 
 extern s32 D_8011CE30[];
-/* Step of an effect record that fades out: counts f0F up; at 8 frees the record (func_80031988) and returns, otherwise loads f18 from the table D_8011CE30
+/* The stage copy of st16 StgFx_step_growing_fade: grows and fades the sprite.
+ * Step of an effect record that fades out: counts f0F up; at 8 frees the record (func_80031988) and returns, otherwise loads f18 from the table D_8011CE30
  * indexed by f0F and adds 0x10 to f24, clamped to 0x120. Called by func_80118264 and installed as a handler elsewhere. Argument: the effect record. No return value. */
-void func_801181E4(StgFx *fx) {
+void StgFx_step_growing_fade(StgFx *fx) {
     fx->f0F++;
     if (fx->f0F == 8) {
         func_80031988((u8 *)fx);
@@ -3986,13 +3987,13 @@ void func_801181E4(StgFx *fx) {
     }
 }
 
-/* When f08 == 0: sets mask 0x02 of f00 and f08++. Then always calls func_801181E4(arg0). */
+/* When f08 == 0: sets mask 0x02 of f00 and f08++. Then always calls StgFx_step_growing_fade(arg0). */
 void func_80118264(StgRec *rec) {
     if (rec->f08 == 0) {
         rec->f00 |= 2;
         rec->f08++;
     }
-    func_801181E4((StgFx *)rec); /* the same effect record seen as StgFx (PS1-layout) */
+    StgFx_step_growing_fade((StgFx *)rec); /* the same effect record seen as StgFx (PS1-layout) */
 }
 
 /* Increments the byte at record_bytes + 8. */

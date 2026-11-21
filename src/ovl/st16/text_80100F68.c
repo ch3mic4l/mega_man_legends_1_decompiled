@@ -1003,7 +1003,7 @@ void func_801028C8(StgRec *r) {
 }
 
 extern s32 D_80103C90[];
-/* Step of an effect record that fades out (the same code as st00's func_801181E4; the table here is D_80103C90): counts f0F up; at 8 frees the record (func_80031988),
+/* Step of an effect record that fades out (the same code as st00's StgFx_step_growing_fade; the table here is D_80103C90): counts f0F up; at 8 frees the record (func_80031988),
  * otherwise loads f18 from the table indexed by f0F and adds 0x10 to f24, clamped to 0x120. Called by func_8010299C. Argument: the effect record. No return value. */
 /* Steps the eight-tick tint table, grows f24 to at most 0x120 and
  * frees the effect at tick eight. */

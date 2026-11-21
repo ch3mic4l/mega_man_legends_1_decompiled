@@ -20,7 +20,7 @@
 void func_80105250(StgRec *);
 void func_80104F9C(StgRec *);
 
-void func_80104F1C(StgRec *);
+void StgFx_step_growing_fade(StgRec *);
 
 void StgFx_step_radial_fall(StgRec *);
 

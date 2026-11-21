@@ -20,3 +20,4 @@ Stg_kind_actor_release = 0x80104DC8; // type:func
 StgFx_spawn_sprite_pair = 0x801182C0; // type:func
 StgFx_step_radial_fall = 0x80117B88; // type:func
 StgFx_step_attached_sprite = 0x80118050; // type:func
+StgFx_step_growing_fade = 0x801181E4; // type:func
