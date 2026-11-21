@@ -610,7 +610,7 @@ void St17_step_timed_path_to_left_offset(StgRec *actor, s32 *motion_work) {
 }
 
 void func_8010E7F8(StgRec *arg0, s32 *arg1);
-void func_8010E924(StgRec *arg0, StgSubTail *arg1);
+void St17_step_outer_path_acceleration(StgRec *arg0, StgSubTail *arg1);
 
 /* The +0x308 sub-record of the stage record as this handler sees it (PS1-layout: offsets from 0x308 in the comments; the 0x140 byte is StgRec's 0x448). */
 typedef struct {
@@ -827,70 +827,67 @@ void St17_step_mirrored_actor_path(StgRec *actor, StgSubTail *motion) {
     actor->f24 = (u32)actor->pos.z << 0x10;
 }
 
-/* When state is 0, zeroes sub f18, f4C, f4E and f50 and does state++. Calls func_8010E7F8(obj,
- * sub) when f09 is 2 or 4, else func_8010E924(obj, sub). Then adds f4C, f4E, f50 to f44, f46,
- * f48 and those to pos. When sub f14 has mask 0x04 set, switches on f09 (5 gives pos (-0x1000,
- * -0x340, 0x600); 6 gives (0x1000, -0x340, 0x600); 2 and 4 give (0, -0xC00, 0x1800)) and clears
- * that mask. Last f1C, f20 and f24 get pos.x, pos.y and pos.z << 16. */
-void func_8010D534(StgRec *obj, StgSubTail *sub) {
-    u8 step;
-    /* NEEDED (formlint plain variants): local reset_step: u8 -> u32: 1 differing lines.
+/* Integrates the selected acceleration schedule and updates the fixed-point position.
+ * On the reset flag, returns the actor to the starting mark for its path. */
+void St17_step_paired_motion_path(StgRec *actor, StgSubTail *motion) {
+    u8 path;
+    /* NEEDED (formlint plain variants): local reset_path: u8 -> u32: 1 differing lines.
      */
-    u8 reset_step;
+    u8 reset_path;
 
-    if (obj->state == 0) {
-        sub->f18 = 0;
-        obj->f4C = 0;
-        obj->f4E = 0;
-        obj->f50 = 0;
-        obj->state += 1;
+    if (actor->state == 0) {
+        motion->f18 = 0;
+        actor->f4C = 0;
+        actor->f4E = 0;
+        actor->f50 = 0;
+        actor->state += 1;
     }
-    step = obj->f09;
-    if ((step == 2) || (step == 4)) {
-        func_8010E7F8(obj, (s32 *) sub);
+    path = actor->f09;
+    if ((path == 2) || (path == 4)) {
+        func_8010E7F8(actor, (s32 *) motion);
     } else {
-        func_8010E924(obj, sub);
+        St17_step_outer_path_acceleration(actor, motion);
     }
-    /* NEEDED (formlint plain variants): reread obj->f44 x2 cached in a new local of the field's own
+    /* NEEDED (formlint plain variants): reread actor->f44 x2 cached in a new local of the field's own
      * type: 14 differing lines, size 440 -> 436 B.
      */
-    obj->f44 = (u16) obj->f44 + (u16) obj->f4C;
-    /* NEEDED (formlint plain variants): reread obj->f46 x2 cached in a new local of the field's own
+    actor->f44 = (u16) actor->f44 + (u16) actor->f4C;
+    /* NEEDED (formlint plain variants): reread actor->f46 x2 cached in a new local of the field's own
      * type: 20 differing lines, size 440 -> 436 B.
      */
-    obj->f46 = (u16) obj->f46 + (u16) obj->f4E;
-    /* NEEDED (formlint plain variants): reread obj->f48 x2 cached in a new local of the field's own
+    actor->f46 = (u16) actor->f46 + (u16) actor->f4E;
+    /* NEEDED (formlint plain variants): reread actor->f48 x2 cached in a new local of the field's own
      * type: 21 differing lines, size 440 -> 436 B.
      */
-    obj->f48 = (u16) obj->f48 + (u16) obj->f50;
-    obj->pos.x = (u16) obj->pos.x + (u16) obj->f44;
-    obj->pos.y = (u16) obj->pos.y + (u16) obj->f46;
-    obj->pos.z = (u16) obj->pos.z + (u16) obj->f48;
-    if ((u16) sub->f14 & 4) {
-        reset_step = obj->f09;
-        switch (reset_step) {
+    actor->f48 = (u16) actor->f48 + (u16) actor->f50;
+    actor->pos.x = (u16) actor->pos.x + (u16) actor->f44;
+    actor->pos.y = (u16) actor->pos.y + (u16) actor->f46;
+    actor->pos.z = (u16) actor->pos.z + (u16) actor->f48;
+    if ((u16) motion->f14 & 4) {
+        reset_path = actor->f09;
+        switch (reset_path) {
         case 5:
-            obj->pos.x = -0x1000;
-            obj->pos.y = -0x340;
-            obj->pos.z = 0x600;
+            actor->pos.x = -0x1000;
+            actor->pos.y = -0x340;
+            actor->pos.z = 0x600;
             break;
         case 6:
-            obj->pos.x = 0x1000;
-            obj->pos.y = -0x340;
-            obj->pos.z = 0x600;
+            actor->pos.x = 0x1000;
+            actor->pos.y = -0x340;
+            actor->pos.z = 0x600;
             break;
         case 4:
         case 2:
-            obj->pos.y = -0xC00;
-            obj->pos.x = 0;
-            obj->pos.z = 0x1800;
+            actor->pos.y = -0xC00;
+            actor->pos.x = 0;
+            actor->pos.z = 0x1800;
             break;
         }
-        sub->f14 = (u16) sub->f14 & 0xFFFB;
+        motion->f14 = (u16) motion->f14 & 0xFFFB;
     }
-    obj->f1C = (u32)obj->pos.x << 0x10;
-    obj->f20 = (u32)obj->pos.y << 0x10;
-    obj->f24 = (u32)obj->pos.z << 0x10;
+    actor->f1C = (u32)actor->pos.x << 0x10;
+    actor->f20 = (u32)actor->pos.y << 0x10;
+    actor->f24 = (u32)actor->pos.z << 0x10;
 }
 
 /* The part of the second record the function reads (PS1-layout): a flag halfword at 0x14, a halfword with a 3-bit field at 0x16, a timer
@@ -912,7 +909,7 @@ typedef struct {
     s32 f144;       /* 0x144 */
 } StgCounters;
 PS1_LAYOUT(StgCounters, 0x148);
-void func_8010ECD4(StgRec *arg0, StgCounters *arg1);
+void St17_choose_effect_cycle_flags(StgRec *arg0, StgCounters *arg1);
 void func_8010EE0C(StgRec *arg0, StgRec *arg1, s32 arg2);
 void func_8010EFC8(StgRec *arg0, StgRec *arg1, s32 arg2);
 
@@ -960,7 +957,7 @@ void St17_step_timed_effect_bob(StgRec *actor, StgSubTail *sub) {
         ramp->f18 = ramp->f18 + 1;
     } else {
         ramp->f18 = 0;
-        func_8010ECD4(actor, ramp);
+        St17_choose_effect_cycle_flags(actor, ramp);
     }
     if (effect_index != -1) {
         func_8010EE0C(actor, (StgRec *)ramp, effect_index);
@@ -981,7 +978,7 @@ void St17_step_timed_effect_bob(StgRec *actor, StgSubTail *sub) {
 
 /* Sibling of St17_step_timed_effect_bob on the same counter record, a 0xC0-step ramp: at state 0 saves pos.y in +0x1C, clears +0x18 and bumps
  * the byte +0x13E (mask 0x40 of +0x14 set: ORs 1 into it and returns). Then +0x18 counts up; below 0xC0 each multiple of 24
- * calls func_8010EFC8 with its index, at 0x100 it restarts and calls func_8010ECD4. pos.y = +0x1C + a table wave. */
+ * calls func_8010EFC8 with its index, at 0x100 it restarts and calls St17_choose_effect_cycle_flags. pos.y = +0x1C + a table wave. */
 /* Bobs the actor through a 0x100-tick cycle and selects effects every 24 ticks below 0xC0.
  * Resets the cycle and calls the counter-update helper at 0x100. */
 void St17_step_effect_bob_in_24_tick_intervals(StgRec *actor, StgSubTail *sub) {
@@ -1012,7 +1009,7 @@ void St17_step_effect_bob_in_24_tick_intervals(StgRec *actor, StgSubTail *sub) {
         counters->f18 = counters->f18 + 1;
     } else {
         counters->f18 = 0;
-        func_8010ECD4(actor, counters);
+        St17_choose_effect_cycle_flags(actor, counters);
     }
     if (selection != -1) {
         func_8010EFC8(actor, (StgRec *)counters, selection);
@@ -1525,53 +1522,50 @@ void func_8010E7F8(StgRec *obj, s32 *sub_words) {
     obj->f50 = 0;
 }
 
-/* Steps the halfword f18 of sub. While it is below 0x1BC (signed), a switch on it sets f4C, f4E,
- * f50 (0 gives f4C = 1 when f09 is 6, else -1, and f4E = 1; 0x10 zeroes f4C and f4E; 0x8C sets f4E
- * = f50 = -1; 0x9C zeroes f4E and f50; 0x100 gives f4C = -1 when f09 is 6, else 1; 0x110 zeroes
- * f4C; 0x1AC sets f50 = 1) and f18 is incremented. From 0x1BC on f18 is set to 0, f14 is ORed with
- * 5 and f4C, f4E, f50 are zeroed. */
-void func_8010E924(StgRec *obj, StgSubTail *sub) {
-    s16 step = sub->f18;
+/* Changes acceleration at the scheduled ticks for the outer motion paths.
+ * Clears the acceleration and requests a position reset at tick 0x1BC. */
+void St17_step_outer_path_acceleration(StgRec *actor, StgSubTail *motion) {
+    s16 tick = motion->f18;
 
-    if (step < 0x1BC) {
-        switch (step) {
+    if (tick < 0x1BC) {
+        switch (tick) {
         case 0:
-            /* NEEDED (formlint plain variants): reread obj->f09 x2 cached in a new local of the
+            /* NEEDED (formlint plain variants): reread actor->f09 x2 cached in a new local of the
              * field's own type: 36 differing lines, size 308 -> 312 B.
              */
-            obj->f4C = obj->f09 == 6 ? 1 : -1;
-            obj->f4E = 1;
+            actor->f4C = actor->f09 == 6 ? 1 : -1;
+            actor->f4E = 1;
             break;
         case 0x10:
-            obj->f4C = 0;
-            obj->f4E = 0;
+            actor->f4C = 0;
+            actor->f4E = 0;
             break;
         case 0x8C:
-            obj->f4E = -1;
-            obj->f50 = -1;
+            actor->f4E = -1;
+            actor->f50 = -1;
             break;
         case 0x9C:
-            obj->f4E = 0;
-            obj->f50 = 0;
+            actor->f4E = 0;
+            actor->f50 = 0;
             break;
         case 0x100:
-            obj->f4C = obj->f09 == 6 ? -1 : 1;
+            actor->f4C = actor->f09 == 6 ? -1 : 1;
             break;
         case 0x110:
-            obj->f4C = 0;
+            actor->f4C = 0;
             break;
         case 0x1AC:
-            obj->f50 = 1;
+            actor->f50 = 1;
             break;
         }
-        sub->f18 = (u16)sub->f18 + 1;
+        motion->f18 = (u16)motion->f18 + 1;
         return;
     }
-    sub->f18 = 0;
-    sub->f14 = (u16)sub->f14 | 5;
-    obj->f4C = 0;
-    obj->f4E = 0;
-    obj->f50 = 0;
+    motion->f18 = 0;
+    motion->f14 = (u16)motion->f14 | 5;
+    actor->f4C = 0;
+    actor->f4E = 0;
+    actor->f50 = 0;
 }
 
 /* Steps the actor's Y and Z accelerations at fixed ticks. At tick 0xB0
@@ -1669,15 +1663,12 @@ void func_8010EBC0(StgRec *obj, u8 *sub_bytes, s32 kind_value, s32 brightness) {
     }
 }
 
-/* With bits = (f16 >> 5) & 7, switches on the byte f09 and ORs the halfword f14 with 0x21, 0x11 or
- * 9. Mode 7 compares f13D <= f13E (0x21 when bits is 0, else 0x11; in the other arm 0x21 when bits
- * is nonzero, else 0x11). Mode 8 compares f13C <= f13E (0x21 when bits is 0, else 9; in the other
- * arm 9 when bits is 0, else 0x21). Mode 9 compares f13C <= f13D (9 when bits is nonzero, else
- * 0x11; in the other arm 9 when bits is 0, else 0x11). */
-void func_8010ECD4(StgRec *obj, StgCounters *counters) {
+/* At a bob cycle wrap, chooses a flag pair from the current mode,
+ * the counters of the other two modes and the selection bits. */
+void St17_choose_effect_cycle_flags(StgRec *actor, StgCounters *counters) {
     /* the counter comparisons are written as "a <= b" (the not-less arm first): that is the load and branch order of the original */
-    u8 mode = obj->f09;
-    s32 bits = (counters->f16 >> 5) & 7;
+    u8 mode = actor->f09;
+    s32 selection_bits = (counters->f16 >> 5) & 7;
 
     switch (mode) {
     case 7:
@@ -1686,13 +1677,13 @@ void func_8010ECD4(StgRec *obj, StgCounters *counters) {
          * in a new local of the field's own type: 12 differing lines, size 312 -> 308 B.
          */
         if (counters->f13D <= counters->f13E) {
-            if (bits == 0) {
+            if (selection_bits == 0) {
                 counters->f14 |= 0x21;
             } else {
                 counters->f14 |= 0x11;
             }
         } else {
-            if (bits != 0) {
+            if (selection_bits != 0) {
                 counters->f14 |= 0x21;
             } else {
                 counters->f14 |= 0x11;
@@ -1704,13 +1695,13 @@ void func_8010ECD4(StgRec *obj, StgCounters *counters) {
          * field's own type: 17 differing lines, size 312 -> 308 B.
          */
         if (counters->f13C <= counters->f13E) {
-            if (bits == 0) {
+            if (selection_bits == 0) {
                 counters->f14 |= 0x21;
             } else {
                 counters->f14 |= 9;
             }
         } else {
-            if (bits == 0) {
+            if (selection_bits == 0) {
                 counters->f14 |= 9;
             } else {
                 counters->f14 |= 0x21;
@@ -1719,13 +1710,13 @@ void func_8010ECD4(StgRec *obj, StgCounters *counters) {
         break;
     case 9:
         if (counters->f13C <= counters->f13D) {
-            if (bits != 0) {
+            if (selection_bits != 0) {
                 counters->f14 |= 9;
             } else {
                 counters->f14 |= 0x11;
             }
         } else {
-            if (bits == 0) {
+            if (selection_bits == 0) {
                 counters->f14 |= 9;
             } else {
                 counters->f14 |= 0x11;
