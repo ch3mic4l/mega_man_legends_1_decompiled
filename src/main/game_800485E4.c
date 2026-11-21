@@ -3853,7 +3853,8 @@ s32 func_8004324C(s8 *arg0);
 s32 Stage_trigger_actor_can_use(u8 *actor) {
     if (actor != NULL) {
         u32 action = actor[9]; /* PS1-layout */
-        u16 pressed = *(u16 *)(actor + 0x11E); /* PS1-layout. NEEDED: u32 or s32 changes one instruction, same 116 B. */
+        /* Widening pressed to u32 or s32 changes one instruction at the same 116 B. */
+        u16 pressed = *(u16 *)(actor + 0x11E); /* PS1-layout */
 
         if (*(s32 *)(actor + 0x184) == 0) { /* PS1-layout */
             if (action < 2 || action == 4) {
