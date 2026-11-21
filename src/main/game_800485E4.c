@@ -217,7 +217,7 @@ void Scene_door_phase2(u8 *scene) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
 
     func_80042314(D_800B51B0);
-    *(u32 *)((u8 *)player + 8) = 0; /* PS1-layout: kind, f09 and the two spare bytes as one word */
+    PS1_SET_BYTE_QUAD(player->kind, player->f09, player->f0A, player->f0B, 0, 0, 0, 0);
     D_800A395C[0] = 1;
     func_80039820();
     func_8001DCD0(0x7B3);
