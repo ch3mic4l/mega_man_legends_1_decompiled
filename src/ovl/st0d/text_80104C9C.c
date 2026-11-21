@@ -2745,45 +2745,43 @@ void St0d_animation_preview_init(StgRec *rec) {
 extern u16 D_800C0C26;
 extern u16 D_800C0C2A;
 
-/* sel = the byte at +0x360. When mask 0x2000 of D_800C0C2A is set: sel++ (back to 0 when it
- * reaches 4), func_800322A8(rec, sel, 0) and return. Otherwise by the masks of D_800C0C26:
- * 0x10 pos.x -= 10, 0x40 pos.x += 10, 0x80 pos.z -= 10, 0x20 pos.z += 10, 0x400 pos.y -= 10,
- * 0x100 pos.y += 10. Then fix = pos << 16 per axis and func_80032488(rec). */
-void func_80109A38(StgRec *rec) {
-    StgMove *m = (StgMove *)rec;
-    u8 *sel = &((St0dAnimationPreviewRec *)rec)->animation;
+/* Cycles through four animations on the select input. Otherwise, moves
+ * the preview actor on the input axes and updates the fixed-point position. */
+void St0d_animation_preview_step(StgRec *preview) {
+    StgMove *motion = (StgMove *)preview;
+    u8 *animation = &((St0dAnimationPreviewRec *)preview)->animation;
 
     if (D_800C0C2A & 0x2000) {
-        *sel = *sel + 1;
-        if (*sel >= 4) {
-            *sel = 0;
+        *animation = *animation + 1;
+        if (*animation >= 4) {
+            *animation = 0;
         }
-        func_800322A8((u8 *)rec, *sel, 0);
+        func_800322A8((u8 *)preview, *animation, 0);
         return;
     }
     if (D_800C0C26 & 0x10) {
-        m->pos.x = m->pos.x - 0xA;
+        motion->pos.x = motion->pos.x - 0xA;
     }
     if (D_800C0C26 & 0x40) {
-        m->pos.x = m->pos.x + 0xA;
+        motion->pos.x = motion->pos.x + 0xA;
     }
     if (D_800C0C26 & 0x80) {
-        m->pos.z = m->pos.z - 0xA;
+        motion->pos.z = motion->pos.z - 0xA;
     }
     if (D_800C0C26 & 0x20) {
-        m->pos.z = m->pos.z + 0xA;
+        motion->pos.z = motion->pos.z + 0xA;
     }
     if (D_800C0C26 & 0x400) {
-        m->pos.y = m->pos.y - 0xA;
+        motion->pos.y = motion->pos.y - 0xA;
     }
     if (D_800C0C26 & 0x100) {
-        m->pos.y = m->pos.y + 0xA;
+        motion->pos.y = motion->pos.y + 0xA;
     }
-    m->fix.x = (u32)m->pos.x << 0x10;
+    motion->fix.x = (u32)motion->pos.x << 0x10;
     /* z before y: the store order that matches */
-    m->fix.z = (u32)m->pos.z << 0x10;
-    m->fix.y = (u32)m->pos.y << 0x10;
-    func_80032488(rec);
+    motion->fix.z = (u32)motion->pos.z << 0x10;
+    motion->fix.y = (u32)motion->pos.y << 0x10;
+    func_80032488(preview);
 }
 
 extern u32 D_8010E4D4[];
