@@ -1119,9 +1119,10 @@ void func_800398E0(s32 power) {
     }
 }
 
-/* When `power` is positive and `pos` (three s16) is at most `far` from the scratchpad point at 0x28 (distance by SquareRoot0),
- * sets the byte D_800A395F from `power`, falling linearly with the distance (`power` at `near`, 0 at `far`); otherwise it is left alone.
- * Called by Stage_idx_debris and by many overlays. */
+/* For positive power and a point within far, stores the low byte of
+ * ((far - distance) * power) / (far - near) in D_800A395F. Distance is
+ * measured from scratchpad +0x28. A below-near stack store leaves the
+ * measured distance in the quotient. The division traps if near == far. */
 void func_800398F8(s32 power, u32 near, u32 far, s16 *pos) {
     VECTOR d;
     u32 dist;
