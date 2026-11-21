@@ -2,7 +2,7 @@
  * SUPPORT screen's state block. The expectation comes from the original asm, read instruction by instruction (Support_open_step.s of the matching build's split, and
  * Support_set_player_start.s for the callee that runs for real, since it lives in the same object and cannot be doubled):
  *
- *   - the step byte S = Support_step (unsigned). S == 1: if the byte D_80098788 is 0 the step byte is cleared, the byte D_801DC208 gets +1, and func_8001A008(0x2B, 1, 0) is
+ *   - the step byte S = Support_step (unsigned). S == 1: if the byte D_80098788 is 0 the step byte is cleared, the byte Support_state_block gets +1, and func_8001A008(0x2B, 1, 0) is
  *     called; if it is not 0 nothing at all happens. Any other S (0, and also 2 and more): S+1 is stored in Support_step, then the words D_801EE000 = 0x112003,
  *     D_801DC224 = 0x180, D_801DC22C = 0x80, D_801DC214 = 0x40, D_801DC218 = -0x96, D_801DC228 = 0, D_801DC21C = 0, D_801EE008 = 0, D_801EE004 = 0x30000, D_801EE808 = 0,
  *     D_801EE800 = 0x52003, D_801EE804 = 0x30000 in that order, then Support_set_player_start(the signed byte D_801DC138[the signed byte at Game_stage]) and then func_8001B314();
@@ -32,7 +32,7 @@
 void support__Support_open_step(void);
 
 #define OFF_STEP 0x001DC209u  /* Support_step: u8 */
-#define OFF_INDEX 0x001DC208u /* D_801DC208: u8 */
+#define OFF_INDEX 0x001DC208u /* Support_state_block: u8 */
 #define OFF_TABLE 0x001DC138u /* D_801DC138: s8[] */
 #define OFF_MUSIC 0x00098788u /* D_80098788: u8 */
 #define OFF_STAGE 0x000C1B60u /* Game_stage: s8 (the halfword for the callee) */

@@ -13,7 +13,7 @@
  *   - 4: Support_data_save_step().
  *   - 9: the quad copy as in step 0; the reads A = D_801DC224, B = D_801DC228; D_801DC24C = 0x40, D_801DC250 = -0x96, D_801DC25C = 0x180, D_801DC264 = 0x80, D_801DC212 = 0x10; the reads
  *     S' = Support_step, C = D_801DC22C; D_801DC254 = 0, D_801DC260 = 0, D_801DC240 = A, D_801DC244 = B, D_801DC248 = C, Support_step = S' + 1.
- *   - 11: the WORD D_801DC208 = 1.
+ *   - 11: the WORD Support_state_block = 1.
  *   - then, for every step (also S >= 12): Support_draw_frame().
  *
  * Two independent expectations per case: (1) `construct()`, step by step from the description (final image and call kinds); (2) `asm_model()`, the asm's loads and stores in order on a shadow image
@@ -39,7 +39,7 @@ _Static_assert(FT_SAME_TYPE(support__Support_data_talk_step, Support_step_fn), "
 void support__Support_data_save_step(void);
 _Static_assert(FT_SAME_TYPE(support__Support_data_save_step, Support_data_save_step), "the callee double: Support_step_fn");
 
-#define O_IDX 0x001DC208u  /* D_801DC208: the state block's first word (index byte, step byte) */
+#define O_IDX 0x001DC208u  /* Support_state_block: the state block's first word (index byte, step byte) */
 #define O_STEP 0x001DC209u /* Support_step: u8 */
 #define O_CNT 0x001DC212u  /* D_801DC212: u16 */
 #define O_V214 0x001DC214u

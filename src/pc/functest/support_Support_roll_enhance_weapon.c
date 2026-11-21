@@ -20,7 +20,7 @@
  *   - 7: Support_weapon_list_frame_2(); the word D_80098A58 (read once, AFTER): bit 0x08000000 set: nothing more; low byte not 0: as 6 and 9 from the text start on; else Support_sub_step_2 = 8.
  *   - 8: the byte at D_800B56A4 + (D_801DC0C8[Support_menu_selection] << 3) + (the halfword D_801DC29E, sign-extended) counts up (the table is 16 bits an entry, the row eight bytes); Game_zenny_add(-D_801DC2A0, 0, 0);
  *     Support_weapon_list_frame_2(); func_80037594(); func_8005382C(0, 0x801E4000, 0x87); func_8001A008(0x89, 0, 0); Support_sub_step_2 (read AFTER the calls) counts up.
- *   - 12: the WORD D_801DC208 = 0x503.
+ *   - 12: the WORD Support_state_block = 0x503.
  *
  * Two independent expectations per case: (1) `construct()`, step by step from the description (final image and call kinds); (2) `asm_model()`, the asm's loads and stores in order on a shadow image
  * (the same, and the memory at each call). Neither calls the C. The callees are doubles that record their call (kind, arguments, the windows at the call) and then WRITE: the step byte Support_sub_step_2, the halfword
@@ -47,7 +47,7 @@ _Static_assert(FT_SAME_TYPE(support__Support_roll_enhance_weapon, Support_step_f
 _Static_assert(FT_SAME_TYPE(support__Support_roll_enhance_weapon, Support_roll_enhance_weapon_cursor), "the callees are step functions too");
 _Static_assert(FT_SAME_TYPE(support__Support_roll_enhance_weapon, Support_weapon_list_frame_2), "Support_weapon_list_frame_2: Support_step_fn");
 
-#define O_IDX 0x001DC208u  /* D_801DC208: the state block's first word */
+#define O_IDX 0x001DC208u  /* Support_state_block: the state block's first word */
 #define O_B 0x001DC20Bu    /* Support_sub_step_2: u8 */
 #define O_CNT 0x001DC212u  /* D_801DC212: s16 */
 #define O_V214 0x001DC214u

@@ -21,27 +21,27 @@ void Support_draw_frame(void);
 
 typedef void SupFn(void);
 extern u32 Support_screen_handlers[];
-extern u8 D_801DC208[0xA4]; /* the state block (SUPPORT_STATE_FIRST..): [0] the handler index, [1] the step byte (also Support_step); the other fields are the externs below */
+extern u8 Support_state_block[0xA4]; /* the state block (SUPPORT_STATE_FIRST..): [0] the handler index, [1] the step byte (also Support_step); the other fields are the externs below */
 extern s16 Support_screen_result; /* the halfword func_801D816C returns to main each frame (state block + 8): the handlers set 1, -1 (leave the screen) or a signed byte */
 extern s16 Support_model_b_anim_request;
 
 
 /* The SUPPORT screen's start-up (hypothesis, untraced: the support car's terminal; entry point of the SUPPORT overlay, loaded at 0x801D8000): clears the overlay's 4 KB work area at the top of its
- * window and then the state block that starts at D_801DC208 (0xA4 bytes: its first byte is the index the per-frame step func_801D816C uses to pick the screen's handler from the
+ * window and then the state block that starts at Support_state_block (0xA4 bytes: its first byte is the index the per-frame step func_801D816C uses to pick the screen's handler from the
  * table Support_screen_handlers). No arguments, no result. Main's state 5 (Support_screen_state, sub-state 3) calls it once, when the overlay has been read from the disc.
  * Name source: behaviour (it only clears the overlay's own memory before the first frame). */
 void Support_init(void) {
     func_800177CC(MEMMAP_PTR(SUPPORT_WORK_FIRST), MEMMAP_PTR(SUPPORT_WORK_LAST));
-    func_800177CC(D_801DC208, D_801DC208 + (SUPPORT_STATE_LAST - SUPPORT_STATE_FIRST));
+    func_800177CC(Support_state_block, Support_state_block + (SUPPORT_STATE_LAST - SUPPORT_STATE_FIRST));
 }
 
-/* Calls the handler the table Support_screen_handlers gives for the index byte D_801DC208 (no arguments), then returns the halfword Support_screen_result. */
+/* Calls the handler the table Support_screen_handlers gives for the index byte Support_state_block (no arguments), then returns the halfword Support_screen_result. */
 s32 func_801D816C(void) {
-    PS1_FN(SupFn, Support_screen_handlers[D_801DC208[0]])();
+    PS1_FN(SupFn, Support_screen_handlers[Support_state_block[0]])();
     return Support_screen_result;
 }
 
-extern u8 Support_step; /* the step byte of the current screen handler (state block + 1, D_801DC208[1]) */
+extern u8 Support_step; /* the step byte of the current screen handler (state block + 1, Support_state_block[1]) */
 extern u16 Game_stage;
 extern u8 D_80098788;
 extern s8 D_801DC138[];
@@ -50,10 +50,10 @@ extern s32 D_801EE000, D_801EE004, D_801EE008, D_801EE800, D_801EE804, D_801EE80
 void Support_set_player_start(s32 entry);
 void func_8001B314(void);
 
-/* Matching: the step byte is reached through a pointer into the state block (`step`, &D_801DC208[1], held in a1), counted up with (*step)++, and the switch lists
+/* Matching: the step byte is reached through a pointer into the state block (`step`, &Support_state_block[1], held in a1), counted up with (*step)++, and the switch lists
  * case 0 with the default ahead of case 1. Each alone is not enough (measured in place: `*step += 1`, 11 differing lines; step = &Support_step, 8 lines; the
  * FUNCTIONAL form, a switch on Support_step with case 1 first: 51 lines, 292 vs 300 B). Equivalence test (kept): src/pc/functest/support_Support_open_step.c. One step of the SUPPORT screen's state block, run by the per-frame step while the
- * index byte D_801DC208 selects it (assumed: entry 0 of the table Support_screen_handlers). The step byte Support_step is 1 only while the step waits. In every other value (0 on
+ * index byte Support_state_block selects it (assumed: entry 0 of the table Support_screen_handlers). The step byte Support_step is 1 only while the step waits. In every other value (0 on
  * entry, and 2 and more too) it counts the step up, writes the command words 0x112003 and 0x52003 with 0x30000 after each into two buffers (0x801EE000, 0x801EE800),
  * sets six words D_801DC214..D_801DC22C (0x40, -0x96, 0 and 0x180, 0, 0x80: the screen's view vector, assumed), sets up the player's start values for the stage
  * (Support_set_player_start, given the signed byte of the table D_801DC138 at the stage byte) and calls func_8001B314. In step 1 it waits for the music request word
@@ -61,7 +61,7 @@ void func_8001B314(void);
 /* Screen handler 0 (Support_screen_handlers[0]): sets the view words, the two model records' command words and the player's
  * start values (Support_set_player_start), then waits for the music request D_80098788 to clear, moves to handler 1 and plays sound 0x2B. */
 void Support_open_step(void) {
-    u8 *step = &D_801DC208[1];
+    u8 *step = &Support_state_block[1];
 
     switch (*step) {
     case 0:
@@ -85,7 +85,7 @@ void Support_open_step(void) {
     case 1:
         if (D_80098788 == 0) {
             *step = 0;
-            D_801DC208[0] += 1;
+            Support_state_block[0] += 1;
             func_8001A008(0x2B, 1, 0);
         }
         break;
@@ -96,7 +96,7 @@ extern s32 D_80098A58;
 extern s32 Support_menu_choice_states[];
 
 /* The SUPPORT screen's second step (assumed: the handler of another index of the table Support_screen_handlers). The state block's first word
- * (D_801DC208: the index byte and the step byte after it) is written as a word here. Step 0: when scene flag 0x24 is set, the word becomes 5 (index 5, step 0) and
+ * (Support_state_block: the index byte and the step byte after it) is written as a word here. Step 0: when scene flag 0x24 is set, the word becomes 5 (index 5, step 0) and
  * the flag is cleared; else the step byte counts up and the text at SUPPORT_TEXT is started in slot 0 (entry 1). Then, for step 0 with the flag clear and for every
  * other step, while the text state D_80098A58 is not negative, the word becomes the entry of the table Support_menu_choice_states at the low byte of D_80098A58. In all cases it ends
  * with Support_draw_frame. */
@@ -107,7 +107,7 @@ void Support_main_menu_step(void) {
 
     if (*step == 0) {
         if (Sce_flag_test(0x24) != 0) {
-            *(s32 *)D_801DC208 = 5; /* PS1-layout: the index and the step bytes as one word */
+            *(s32 *)Support_state_block = 5; /* PS1-layout: the index and the step bytes as one word */
             func_8001DCD0(0x24);
             goto end;
         }
@@ -115,7 +115,7 @@ void Support_main_menu_step(void) {
         func_8005382C(0, SUPPORT_TEXT, 1);
     }
     if (D_80098A58 >= 0) {
-        *(s32 *)D_801DC208 = Support_menu_choice_states[D_80098A58 & 0xFF]; /* PS1-layout: the index and the step bytes as one word */
+        *(s32 *)Support_state_block = Support_menu_choice_states[D_80098A58 & 0xFF]; /* PS1-layout: the index and the step bytes as one word */
     }
 end:
     Support_draw_frame();
@@ -182,7 +182,7 @@ void Support_draw_frame(void) {
 /* Calls Scene_view_draw with the address of the state block + 0xC (the four words at D_801DC214) and
  * the words D_801DC224, D_801DC228 and D_801DC22C. */
 void Support_draw_view(void) {
-    Scene_view_draw((s32 *)(D_801DC208 + 0xC), /* PS1-layout: the camera focus, the four words at D_801DC214, viewed from the state block that holds them */
+    Scene_view_draw((s32 *)(Support_state_block + 0xC), /* PS1-layout: the camera focus, the four words at D_801DC214, viewed from the state block that holds them */
                   D_801DC224, D_801DC228, D_801DC22C);
 }
 
@@ -326,7 +326,7 @@ typedef struct {
     s32 w[4];
 } Support_quad;
 PS1_LAYOUT(Support_quad, 0x10);
-#define Support_move_copy() (*(Support_quad *)(D_801DC208 + 0x28) = *(Support_quad *)(D_801DC208 + 0xC)) /* PS1-layout: D_801DC230 := D_801DC214 */
+#define Support_move_copy() (*(Support_quad *)(Support_state_block + 0x28) = *(Support_quad *)(Support_state_block + 0xC)) /* PS1-layout: D_801DC230 := D_801DC214 */
 
 /* The SUPPORT screen's third step (named Support_roll_talk_step since m7-swfix16: it is the "Talk to Roll" branch of the support car menu, seen on screen in the PC build with pc_game --support-at, docs/pc-card-t9.md T9r; step 2 starts Roll's talk): a state machine
  * on the step byte Support_step (twelve steps, 8 and every step from 12 up count the byte up). The screen interpolates a camera between two sets of six words (from D_801DC230.. / D_801DC240..
@@ -409,7 +409,7 @@ void Support_roll_talk_step(void) {
         Support_interpolate_view();
         break;
     case 11:
-        *(s32 *)D_801DC208 = 1; /* PS1-layout: the index and the step bytes as one word */
+        *(s32 *)Support_state_block = 1; /* PS1-layout: the index and the step bytes as one word */
         break;
     }
     if (Support_screen_result >= 0) {
@@ -438,17 +438,17 @@ void Support_interpolate_view(void) {
 extern u8 D_801DC1B4[], D_801DC1B6[], D_801DC1B8[], D_801DC1BA[], D_801DC1BC[], D_801DC1BE[];
 
 /* Starts a 16-frame camera move to the row `row` of the table of six halfwords at D_801DC1B4: the live words D_801DC214.. are copied to D_801DC230.. and D_801DC224.. to D_801DC240.., the row sets
- * D_801DC24C, D_801DC250, D_801DC254, D_801DC25C, D_801DC260 and D_801DC264, and the halfword D_801DC212 is set to 16. Matching form: the copy and the three D_801DC224.. reads all go through the state block D_801DC208
+ * D_801DC24C, D_801DC250, D_801DC254, D_801DC25C, D_801DC260 and D_801DC264, and the halfword D_801DC212 is set to 16. Matching form: the copy and the three D_801DC224.. reads all go through the state block Support_state_block
  * (the same object): with D_801DC224.. read as separate globals the compiler hoists those reads above the copy and the output differs by 20 lines. The table's six columns are six u8 symbols indexed with the row size 0xC. */
 /* Starts a 16-frame camera move to row `row` of the view table (see below). */
 void Support_start_view_move(s32 row) {
-    Support_quad *src = (Support_quad *)(D_801DC208 + 0xC); /* PS1-layout: the four words from D_801DC214 */
-    Support_quad *dst = (Support_quad *)(D_801DC208 + 0x28); /* PS1-layout: D_801DC230 */
+    Support_quad *src = (Support_quad *)(Support_state_block + 0xC); /* PS1-layout: the four words from D_801DC214 */
+    Support_quad *dst = (Support_quad *)(Support_state_block + 0x28); /* PS1-layout: D_801DC230 */
 
     *dst = *src;
-    D_801DC240 = *(s32 *)(D_801DC208 + 0x1C); /* PS1-layout: D_801DC224 */
-    D_801DC244 = *(s32 *)(D_801DC208 + 0x20); /* PS1-layout: D_801DC228 */
-    D_801DC248 = *(s32 *)(D_801DC208 + 0x24); /* PS1-layout: D_801DC22C */
+    D_801DC240 = *(s32 *)(Support_state_block + 0x1C); /* PS1-layout: D_801DC224 */
+    D_801DC244 = *(s32 *)(Support_state_block + 0x20); /* PS1-layout: D_801DC228 */
+    D_801DC248 = *(s32 *)(Support_state_block + 0x24); /* PS1-layout: D_801DC22C */
     D_801DC24C = *(s16 *)(D_801DC1B4 + row * 0xC);
     D_801DC250 = *(s16 *)(D_801DC1B6 + row * 0xC);
     D_801DC254 = *(s16 *)(D_801DC1B8 + row * 0xC);
@@ -482,7 +482,7 @@ void Support_roll_menu_talk(void) {
         }
         break;
     case 3:
-        *(s32 *)D_801DC208 = 0x203; /* PS1-layout: the index and the step bytes as one word */
+        *(s32 *)Support_state_block = 0x203; /* PS1-layout: the index and the step bytes as one word */
         break;
     }
 }
@@ -511,7 +511,7 @@ void Support_roll_weapons_menu(void) {
         Support_roll_enhance_weapon();
         break;
     case 4:
-        *(s32 *)D_801DC208 = 0x203; /* PS1-layout: the index and the step bytes as one word */
+        *(s32 *)Support_state_block = 0x203; /* PS1-layout: the index and the step bytes as one word */
         break;
     }
 }
@@ -638,7 +638,7 @@ void Support_roll_change_weapon(void) {
         cmd_b->f56 -= 0x24;
         break;
     case 9:
-        *(s32 *)D_801DC208 = 0x503; /* PS1-layout: the index and the step bytes as one word */
+        *(s32 *)Support_state_block = 0x503; /* PS1-layout: the index and the step bytes as one word */
         break;
     }
 }
@@ -948,7 +948,7 @@ extern u8 D_800B56A4[];
 extern u8 D_8008D7E8[], D_8008D7E9[];
 extern u8 D_801DC158[], D_801DC159[];
 
-/* The part of the SUPPORT state block (D_801DC208, PS1-layout, 0xA4 bytes) that the weapon list's draw reads. The original reaches these words as members of one block: the compiler then reloads them
+/* The part of the SUPPORT state block (Support_state_block, PS1-layout, 0xA4 bytes) that the weapon list's draw reads. The original reaches these words as members of one block: the compiler then reloads them
  * after each store into a primitive (read as separate scalars it keeps the first load). The other routines of this file declare the words one by one (Support_sub_step, D_801DC212, ...; same addresses). */
 typedef struct {
     u8 pad00[2];
@@ -969,7 +969,7 @@ typedef struct {
     u8 pad98[0xA4 - 0x98];
 } SupScreen;
 PS1_LAYOUT(SupScreen, 0xA4);
-#define SUPSCR ((SupScreen *)D_801DC208)
+#define SUPSCR ((SupScreen *)Support_state_block)
 
 /* The primitive's fields as plain halfword and byte accesses at their offsets in POLY_FT4: the original writes them without the member syntax (the compiler then assumes the stores may reach the
  * globals and reloads them). */
@@ -1709,7 +1709,7 @@ void Support_roll_enhance_weapon(void) {
         cmd_b->f56 -= 0x24;
         break;
     case 12:
-        *(s32 *)D_801DC208 = 0x503; /* PS1-layout: the index and the step bytes as one word */
+        *(s32 *)Support_state_block = 0x503; /* PS1-layout: the index and the step bytes as one word */
         break;
     }
 }
@@ -1742,7 +1742,7 @@ void Support_roll_item_menu(void) {
         Support_roll_item_ok();
         break;
     case 3:
-        *(s32 *)D_801DC208 = 0x203; /* PS1-layout: the index and the step bytes as one word */
+        *(s32 *)Support_state_block = 0x203; /* PS1-layout: the index and the step bytes as one word */
         break;
     }
 }
@@ -1764,12 +1764,12 @@ void Support_roll_item_ok(void) {
     case 1:
         if (D_80098A72 == 0) {
             D_801DC2A9 = 0x3C;
-            D_801DC208[3] += 1;
+            Support_state_block[3] += 1;
         }
         break;
     case 2:
-        D_801DC208[0xA1] -= 1;
-        if ((s8) D_801DC208[0xA1] == 0) {
+        Support_state_block[0xA1] -= 1;
+        if ((s8) Support_state_block[0xA1] == 0) {
             Support_sub_step_2 += 1;
         }
         break;
@@ -1794,11 +1794,11 @@ void Support_roll_item_ok(void) {
     case 6:
         if (D_80098A58 >= 0) {
 next:
-            D_801DC208[3] += 1;
+            Support_state_block[3] += 1;
         }
         break;
     case 7:
-        *(s32 *)D_801DC208 = 0x203; /* PS1-layout: the index and the step bytes as one word */
+        *(s32 *)Support_state_block = 0x203; /* PS1-layout: the index and the step bytes as one word */
         break;
     }
 }
@@ -1930,7 +1930,7 @@ void Support_roll_car_menu(void) {
         Support_roll_car_leave();
         break;
     case 3:
-        *(s32 *)D_801DC208 = 0x203; /* PS1-layout: the index and the step bytes as one word */
+        *(s32 *)Support_state_block = 0x203; /* PS1-layout: the index and the step bytes as one word */
         break;
     }
 }
@@ -2041,7 +2041,7 @@ void Support_data_talk_step(void) {
         Support_interpolate_view();
         break;
     case 11:
-        *(s32 *)D_801DC208 = 1; /* PS1-layout: the index and the step bytes as one word */
+        *(s32 *)Support_state_block = 1; /* PS1-layout: the index and the step bytes as one word */
         break;
     }
     Support_draw_frame();
@@ -2142,14 +2142,14 @@ void Support_set_player_start(s32 entry) {
 
 extern s8 D_800B5321, D_800B5323;
 
-/* A handler of the Support overlay's table Support_screen_handlers (no arguments; the step byte D_801DC208[1] selects the step). Step 0 puts up the message
+/* A handler of the Support overlay's table Support_screen_handlers (no arguments; the step byte Support_state_block[1] selects the step). Step 0 puts up the message
  * SUPPORT_TEXT (func_8005382C) and counts; step 1 waits until the flag word D_80098A58 is no longer negative (the message window has closed); step 2
  * only counts; step 3 sets the player-side state bytes (D_800B5320..D_800B5323, D_800B55FE/F) to their values for the next screen, runs func_8001F5E4
- * and func_80037594 and makes the handler index and step bytes (one word at D_801DC208) 2 and 0. Every call ends with Support_draw_frame. What the
+ * and func_80037594 and makes the handler index and step bytes (one word at Support_state_block) 2 and 0. Every call ends with Support_draw_frame. What the
  * bytes at D_800B5320.. stand for is not read yet. Entry 5 of Support_screen_handlers (Support_main_menu_step jumps here when
  * scene flag 0x24 is set); it ends in handler 2 (Leave). Name kept: the event it plays is not known. */
 void func_801DBD78(void) {
-    u8 *step = &D_801DC208[1];
+    u8 *step = &Support_state_block[1];
     s32 cur = *step;
 
     switch ((u8)cur) {
@@ -2174,7 +2174,7 @@ void func_801DBD78(void) {
         D_800B55FF = 1;
         func_8001F5E4();
         func_80037594();
-        *(s32 *)D_801DC208 = 2; /* PS1-layout: the index and the step bytes as one word */
+        *(s32 *)Support_state_block = 2; /* PS1-layout: the index and the step bytes as one word */
         break;
     }
     Support_draw_frame();

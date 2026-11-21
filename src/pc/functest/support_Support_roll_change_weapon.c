@@ -16,7 +16,7 @@
  *   - 4: when Cd_is_busy() returns 0: the halfword Support_list_answer (read AFTER the call) equal to 1 stores 6 in Support_sub_step_2, equal to 2 stores 7, else Support_roll_change_weapon_cursor() is called; then, in every case (also when
  *     the CD is busy), Support_weapon_list_frame().
  *   - 6: Support_weapon_list_frame(); when the word D_80098A58 (read AFTER the call) is negative, nothing more; else as step 5. 5: Support_sub_step_2 counts up.
- *   - 9: the WORD D_801DC208 = 0x503.
+ *   - 9: the WORD Support_state_block = 0x503.
  *
  * Two independent expectations per case: (1) `construct()`, step by step from the description (final image and call kinds); (2) `asm_model()`, the asm's loads and stores in order on a shadow image
  * (the same, and the memory at each call). Neither calls the C. The callees are doubles that record their call (kind, arguments, the windows at the call) and then WRITE: the step byte Support_sub_step_2, the halfword
@@ -41,7 +41,7 @@ _Static_assert(FT_SAME_TYPE(support__Support_roll_change_weapon, Support_roll_ch
 _Static_assert(FT_SAME_TYPE(support__Support_roll_change_weapon, Support_step_fn), "Support_step_fn");
 _Static_assert(FT_SAME_TYPE(support__Support_roll_change_weapon, Support_build_weapon_list), "the callees are step functions too");
 
-#define O_IDX 0x001DC208u  /* D_801DC208: the state block's first word */
+#define O_IDX 0x001DC208u  /* Support_state_block: the state block's first word */
 #define O_B 0x001DC20Bu    /* Support_sub_step_2: u8 */
 #define O_CNT 0x001DC212u  /* D_801DC212: s16 */
 #define O_V214 0x001DC214u
