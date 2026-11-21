@@ -1576,8 +1576,9 @@ hit:
  * 0x2C808080 and f98 = 0x20; view f96/f97 = D_80116518/D_8011651A (f03 mask 0x80 set) or D_80116500/D_80116502, at
  * (s8)f0F * 2. A record from func_80031618, when it returns one, goes to func_8011272C; then f00 = 0 and
  * func_800318D8(r). */
-#define FX(o) ((StgFxView *)((u8 *)(o) + 0x8C)) /* PS1-layout */
-void func_80111EB0(StgRec *r) {
+#define FX(o) ((StgFxView *)((u8 *)(o) + 0x8C)) /* PS1-layout
+ * Slot 2 of the throwable's handler row D_80116530: ends the object with its break effect and frees the record. */
+void Stg_throwable_break(StgRec *r) {
     s32 tx;
     s32 ty;
     s32 tz;
@@ -1706,7 +1707,7 @@ PS1_LAYOUT(Words16, 0x10);
 
 /* Init. f88 = 0x3D48000E, f8C = 0x2C808080, f7C = 0, the byte at +0x76 = 0; func_80030150 (+0x1C, pos); the view at +0x8C gets f90, f92 and f94 = pos x, y - 0x10 and z; the 16 bytes at +0x1C are copied to +0x34 and pos to +0x2C; f96 and f97 come from D_80116518 and D_8011651A (mask 0x80 set in f03) else from D_80116500 and D_80116502, indexed by (s8) f0F * 2; f98 = 0x20; mask 2 set in f00. */
 void func_80112250(StgRec *r) {
-    /* unused frame slot shared with the sibling functions Stg_step_woods_partner_descent, Stg_throwable_launch, func_80111EB0 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_step_woods_partner_descent, Stg_throwable_launch, Stg_throwable_break (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger */
 
     r->f88 = 0x3D48000E;

@@ -2787,7 +2787,7 @@ void Stg_throwable_run(ObjHdr *h) {
 void Stg_throwable_launch(StgRec *r) {
     u32 vx;
     u32 vz;
-    /* unused frame slot shared with the sibling functions func_80113DE4, func_801141EC, func_8011D720 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions func_80113DE4, func_801141EC, Stg_throwable_break (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* keeps the original frame 0x10 larger than the locals need */
 
     r->f0B = 0;
@@ -2909,8 +2909,9 @@ kill:
     ((StgEffectMotionRec *)rec)->effect_z = ((StgMove *)rec)->pos.z;
 }
 
-/* pos and the halfwords at +0x90/+0x92/+0x94 = the halfwords at +0x1E, +0x22, +0x26; f88 = 0x3D48000E, f8C = 0x2C808080. The bytes at +0x96/+0x97 come from D_8012B6A8/D_8012B6AA (when f03 has mask 0x80) or D_8012B690/D_8012B692, indexed by f0F * 2; the halfword at +0x98 = 0x20. A record from func_80031618() (when non-NULL) goes to func_8011DF9C(r, it). Then f00 = 0, func_800318D8(r). */
-void func_8011D720(StgRec *r) {
+/* pos and the halfwords at +0x90/+0x92/+0x94 = the halfwords at +0x1E, +0x22, +0x26; f88 = 0x3D48000E, f8C = 0x2C808080. The bytes at +0x96/+0x97 come from D_8012B6A8/D_8012B6AA (when f03 has mask 0x80) or D_8012B690/D_8012B692, indexed by f0F * 2; the halfword at +0x98 = 0x20. A record from func_80031618() (when non-NULL) goes to func_8011DF9C(r, it). Then f00 = 0, func_800318D8(r).
+ * Slot 2 of the throwable's handler row D_8012B6C0: ends the object with its break effect and frees the record. */
+void Stg_throwable_break(StgRec *r) {
     s32 x;
     s32 y;
     s32 z;

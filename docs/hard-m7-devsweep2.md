@@ -648,14 +648,14 @@ the `shl_*` shells or the `st*` stages. The formlint findings of the restored fu
 - st07: func_80105034
 - st08: Stg_anim_palette_step, func_8010CED8, func_8010D06C, func_8010D260, func_8010E064, func_8010EC30, func_80110C28
 - st09: func_80112E7C, func_801130F0, func_801131FC, func_80113490, func_80119390, func_80119D6C
-- st0a: func_80111EB0, func_80112250
+- st0a: Stg_throwable_break, func_80112250
 - st0b: Stg_anim_palette_step, func_8010E8DC, func_80110B5C, func_80110DD0, func_80111170, func_80113120, func_80116228, func_801185D4
 - st0c: func_8010B6D8
 - st0d: Stg_anim_palette_step, func_8010A010, func_8010ABDC
 - st0e: func_80106E9C, func_80109DEC, func_8010D118
 - st10: Stg_tile_cube_flatten, func_8010BC54, func_8010BE48, func_8010CC4C, func_8010D818
 - st12: Stg_tile_cube_flatten, func_801017AC
-- st13: func_801024F4, func_80102894, func_80105A5C, func_80108840, func_8010BB8C
+- st13: Stg_throwable_break, func_80102894, func_80105A5C, func_80108840, func_8010BB8C
 - st14: Stg_anim_palette_step, func_80101F2C, func_80104808, func_8010FDB0, func_80110024, func_801103C4, func_80111330
 - st15: Stg_anim_palette_step
 - st16: Stg_anim_palette_step

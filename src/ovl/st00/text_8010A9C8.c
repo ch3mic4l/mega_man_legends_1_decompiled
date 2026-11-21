@@ -2563,7 +2563,7 @@ s32 func_8010FDD4(StgRec *);
  * shape bytes +0x96/+0x97 from the frame table (D_8011C834 with flag 0x80 of byte +3, else D_8011C81C), and starts the motion: func_8010FDD4 may
  * jump to state 3; +0x90..+0x94 get the position, +0x92 less 0x10. Then the state is stepped. */
 void func_8010F47C(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions func_8010F8E8, func_8010FC88 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_throwable_break, func_8010FC88 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original's frame has these 16 bytes */
 
     rec->f0B = 0;
@@ -2682,11 +2682,12 @@ hit:
     rec->f76 = 0;
 }
 
-/* The same function as st05's func_80121FDC (identical asm: tools/families.py). */
+/* The same function as st05's Stg_throwable_break (identical asm: tools/families.py). */
 /* Copies the integer position into the sprite fields and picks a texture pair
  * using f03 and f0F. Tries to allocate and initialize an effect, then releases
- * the actor through func_800318D8. */
-void func_8010F8E8(StgRec *rec) {
+ * the actor through func_800318D8.
+ * Slot 2 of the throwable's handler row D_8011C84C: ends the object with its break effect and frees the record. */
+void Stg_throwable_break(StgRec *rec) {
     s32 x;
     s32 y;
     s32 z;

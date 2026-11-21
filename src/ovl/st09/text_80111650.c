@@ -960,8 +960,9 @@ hit:
     rec->f76 = 0;
 }
 
-/* Removal step: copies the halfwords at +0x1E/+0x22/+0x26 into pos and the +0x90/+0x92/+0x94 halfwords, f88 = 0x3D48000E, f8C = 0x2C808080, bytes +0x96/+0x97 looked up by f0F (D_8011E278 pair, or D_8011E290 pair when f03 mask 0x80 is set), halfword +0x98 = 0x20, asks func_80031618 for an effect record (func_8011396C only when it gets one), then in any case f00 = 0 and frees the record with func_800318D8. */
-void func_801130F0(StgRec *r) {
+/* Removal step: copies the halfwords at +0x1E/+0x22/+0x26 into pos and the +0x90/+0x92/+0x94 halfwords, f88 = 0x3D48000E, f8C = 0x2C808080, bytes +0x96/+0x97 looked up by f0F (D_8011E278 pair, or D_8011E290 pair when f03 mask 0x80 is set), halfword +0x98 = 0x20, asks func_80031618 for an effect record (func_8011396C only when it gets one), then in any case f00 = 0 and frees the record with func_800318D8.
+ * Slot 2 of the throwable's handler row D_8011E2A8: ends the object with its break effect and frees the record. */
+void Stg_throwable_break(StgRec *r) {
     /* unused frame slot shared with the sibling functions Stg_state_tint_step, func_8010EA34, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 unused_frame_words[4]; /* unused: the original's frame has these 16 bytes */
     u32 x, y, z;

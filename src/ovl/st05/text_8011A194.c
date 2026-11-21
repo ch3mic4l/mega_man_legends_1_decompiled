@@ -4777,8 +4777,9 @@ body:
 /* Ends the object with an effect. The position and the halfwords +0x90..+0x94 are set from the high halfwords at +0x1E, +0x22 and +0x26,
  * f88 and f8C are 0x3D48000E and 0x2C808080, the shape bytes +0x96 and +0x97 come from D_80132158/5A (the mask 0x80 of f03 set) or
  * D_80132140/42 at (s8)f0F * 2, and the halfword +0x98 is 0x20. An effect record from func_80031618 is filled by func_80122858 when
- * there is one; then f00 is cleared and func_800318D8 is called. */
-void func_80121FDC(StgRec *obj) {
+ * there is one; then f00 is cleared and func_800318D8 is called.
+ * Slot 2 of the throwable's handler row D_80132170: ends the object with its break effect and frees the record. */
+void Stg_throwable_break(StgRec *obj) {
     s32 x;
     s32 y;
     s32 z;

@@ -67,3 +67,4 @@ Stg_throwable_hit_bounce = 0x80110510; // type:func
 St14_step_walk_and_turn = 0x8010CDB0; // type:func
 St14_spawn_crossing_fx = 0x8010D984; // type:func
 Stg_throwable_run = 0x8010FA90; // type:func
+Stg_throwable_break = 0x80110024; // type:func

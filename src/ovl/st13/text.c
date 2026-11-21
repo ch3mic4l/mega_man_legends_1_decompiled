@@ -1267,8 +1267,9 @@ hit:
 /* Sets f88 = 0x3D48000E and f8C = 0x2C808080; copies the halfwords at +0x1E, +0x22, +0x26 into pos and into the
  * halfwords at +0x90/+0x92/+0x94. The bytes at +0x96/+0x97 come from D_80117564/D_80117566 when mask 0x80 of f03
  * is set, else from D_8011754C/D_8011754E, indexed by (s8)f0F * 2; the halfword at +0x98 = 0x20. fx =
- * func_80031618(); when non-NULL calls func_80102D70(rec, fx). Then f00 = 0 and func_800318D8(rec). */
-void func_801024F4(StgRec *rec) {
+ * func_80031618(); when non-NULL calls func_80102D70(rec, fx). Then f00 = 0 and func_800318D8(rec).
+ * Slot 2 of the throwable's handler row D_8011757C: ends the object with its break effect and frees the record. */
+void Stg_throwable_break(StgRec *rec) {
     s32 x, y, z;
     StgFx *fx;
     /* unused frame slot shared with the sibling functions Stg_throwable_launch, func_80102894, Stg_state_tint_step (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
@@ -1391,11 +1392,11 @@ void func_80102600(StgRec *rec) {
 
 /* Sets f88 = 0x3D48000E, f8C = 0x2C808080, f7C = 0 and pad75[1] = 0, calls func_80030150(&fix, &pos); the
  * halfwords at +0x90/+0x92/+0x94 = pos.x, pos.y - 0x10, pos.z; fix2 = fix, pos2 = pos. The bytes at +0x96/+0x97
- * come from the D_8011754C or D_80117564 tables as in func_801024F4 (by mask 0x80 of f03), the halfword at +0x98 =
+ * come from the D_8011754C or D_80117564 tables as in Stg_throwable_break (by mask 0x80 of f03), the halfword at +0x98 =
  * 0x20, and f00 |= 2. */
 void func_80102894(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
-    /* unused frame slot shared with the sibling functions Stg_throwable_launch, func_801024F4, Stg_state_tint_step (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_throwable_launch, Stg_throwable_break, Stg_state_tint_step (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is larger (matching form) */
 
     rec->f88 = 0x3D48000E;
