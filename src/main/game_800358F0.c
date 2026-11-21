@@ -418,9 +418,9 @@ s32 func_800364B0(u8 *chase, u8 *actor, s32 actor_yaw) {
             }
             chase[7] = 2; /* PS1-layout */
             chase[0xE] = KIND_ROW(D_800899AD); /* PS1-layout */
-            return func_8005EBD4() < 1;
+            return Player_get_camouflage_timer() < 1;
         case 2:
-            if (func_8005EBD4() > 0) {
+            if (Player_get_camouflage_timer() > 0) {
                 chase[0xE] = 0; /* PS1-layout */
                 chase[7] = 0; /* PS1-layout */
                 return 0;

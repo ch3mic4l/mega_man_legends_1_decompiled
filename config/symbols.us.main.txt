@@ -958,3 +958,5 @@ Sound_command_records = 0x8008241C;
 Contact_read_part_positions = 0x800536B0; // type:func
 Map_tile_in_stage_rect = 0x80048D08; // type:func
 Contact_carry_actor_saved_pose = 0x8005331C; // type:func
+Player_get_camouflage_timer = 0x8005EBD4; // type:func
+Player_get_invulnerability_timer = 0x8005EBC4; // type:func

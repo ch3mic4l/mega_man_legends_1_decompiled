@@ -10303,14 +10303,15 @@ void Player_set_camouflage_timer(s16 ticks) {
     D_800BBD96[0] = ticks;
 }
 
-/* Returns the halfword D_800BBD94, sign-extended by lh. Its caller uses the full result directly. */
-s32 func_8005EBC4(void) {
+/* Read the signed invulnerability countdown set by START and decremented by
+ * Hud_step. Player_draw_prepare uses it to time the flashing tint. */
+s32 Player_get_invulnerability_timer(void) {
     return D_800BBD94[0];
 }
 
-/* Returns the halfword D_800BBD96, sign-extended by the lh. Returned as s32: the callers in the asm use v0 as it comes, and an s16 return makes
- * cc1 sign-extend it again in each C caller. */
-s32 func_8005EBD4(void) {
+/* Read the signed camouflage countdown set by START and decremented by
+ * Hud_step. Drawing uses the remaining time and chase uses its sign. */
+s32 Player_get_camouflage_timer(void) {
     return D_800BBD96[0];
 }
 

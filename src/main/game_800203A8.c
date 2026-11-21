@@ -3690,10 +3690,10 @@ extern s32 D_80098550, D_80098554;
 extern s16 D_800BBCF8[]; /* the 64-entry sine table (game.c) */
 extern u8 D_800C4C48[], D_800C0DC0[];
 extern u32 D_800A4D40[]; /* the big ordering tables, 0x1000 words each (two buffers) */
-s32 func_8005EBC4(void);
+s32 Player_get_invulnerability_timer(void);
 
 /* Projects the record's vertex (halfwords +0x3A8, +0x3AA, +0x3AC) with the rotation and translation words at scratchpad 0x08..0x24 (RTPS), takes z =
- * SZ3 / 4, sets the colour word at scratchpad 0xE4 (0x24808080; unless the byte D_800C4C48 is set, the two getters func_8005EBC4 / func_8005EBD4 may
+ * SZ3 / 4, sets the colour word at scratchpad 0xE4 (0x24808080; unless the byte D_800C4C48 is set, the two getters Player_get_invulnerability_timer / Player_get_camouflage_timer may
  * replace it: not when both are below 0x5A and the scratchpad halfword +2 is odd, else a grey from the sine table by the halfword +2 & 0x1F when the
  * first is nonzero, the 0x02000000 bit when the second is) and runs it through DPCS; the fog word at 0xE0 is D_800C0DC0[(z / 128) & 0x1F] << 16.
  * When the scratchpad halfword +6 is below z the result is 0. Else hooks the small ordering table `ot` (0x200 words, linked ot[i] -> ot[i - 1]) into
@@ -3721,8 +3721,8 @@ s32 Player_draw_prepare(u8 *pl, u32 *ot) {
     gte_mfc2_sz3q(&z);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) = 0x24808080;
     if (D_800C4C48[0] == 0) {
-        r0 = func_8005EBC4();
-        r1 = func_8005EBD4();
+        r0 = Player_get_invulnerability_timer();
+        r1 = Player_get_camouflage_timer();
         if (!(r0 < 0x5A && r1 < 0x5A && (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1))) {
             if (r0 != 0) {
                 c = (D_800BBCF8[(*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 0x1F) * 2] >> 6) + 0xBF;
