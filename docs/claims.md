@@ -1222,6 +1222,10 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle8 r1: st05 `text_8011A194.c` 8011DFD4 kind-9 animation step | in progress |
 | farmhits (lane1) | m7-stgsingle8 r1: st05 `text_80111F80.c` 80112444 companion throw, declaration and existing dispatcher-test references | in progress |
 | farmhits (lane1) | m7-stgsingle8 r1: st03 `text_8010EC54.c` 80110148 hop and bounce step | in progress |
+| farmhits (lane1) | m7-stgsingle8 r1: st05 `text_80113E6C.c` 80115E98 exit selector and its declaration and wrapper | in progress |
+| farmhits (lane1) | m7-stgsingle8 r1: st05 `text_80116F7C.c` 80118460 hop step, and st0b `text_8010A110.c` 80112F18 trail step | in progress |
+| farmhits (lane1) | m7-stgsingle8 r1: st05 `text_8011A194.c` 8011E92C animation-block step and its fixture references | in progress |
+| farmhits (lane1) | m7-stgsingle8 r1: comment cross-references to stage 05 `80112444` in st0c, st10 and st11 `text.c` and stage 03 `80110148` in st05 `text_8012B314.c`; leave sibling forms intact | in progress |
 
 ## Coordination point: `game_80037534.c`
 
