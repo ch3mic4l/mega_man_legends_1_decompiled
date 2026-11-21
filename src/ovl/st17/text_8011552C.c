@@ -1136,7 +1136,7 @@ void func_80117058(StgRec *obj) {
     }
 }
 
-void func_80117AA4(s32 arg0);
+void Stg_select_script_pair(s32 arg0);
 void func_80117B08(u8 *);
 void St17_request_entry_2arg(s32 arg0, s32 arg1);
 void func_8003187C(u8 *rec);
@@ -1145,8 +1145,8 @@ void func_80031824(u8 *arg0);
 /* Switch on f10. Case 0 calls St17_request_entry_2arg(0, 1). Case 1 sets D_800BBAC8[0] = 0, calls
  * St17_copy_title_record_entry(5, 0), sets D_800BBA90 = 3 and D_800BBABF = 6, calls func_80031824 on the object
  * at f24 and func_8003187C on the one at f28, then sets the player (f448 = 0x80, saved position,
- * fix and rotation words, f00 |= 2) and calls func_80117AA4(0). Cases 0xF and 0x1E call
- * func_80117AA4(1), case 0x32 func_80117AA4(2), case 0x46 func_80117AA4(0). After the switch,
+ * fix and rotation words, f00 |= 2) and calls Stg_select_script_pair(0). Cases 0xF and 0x1E call
+ * Stg_select_script_pair(1), case 0x32 Stg_select_script_pair(2), case 0x46 Stg_select_script_pair(0). After the switch,
  * always func_80117B08(player). */
 void func_801170D4(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1174,17 +1174,17 @@ void func_801170D4(StgRec *obj) {
         pl->savedRot.y = 0x400;
         pl->savedRot.z = 0;
         pl->f00 |= 2;
-        func_80117AA4(0);
+        Stg_select_script_pair(0);
         break;
     case 0xF:
     case 0x1E:
-        func_80117AA4(1);
+        Stg_select_script_pair(1);
         break;
     case 0x32:
-        func_80117AA4(2);
+        Stg_select_script_pair(2);
         break;
     case 0x46:
-        func_80117AA4(0);
+        Stg_select_script_pair(0);
         break;
     }
     func_80117B08((u8 *)pl);
@@ -1477,9 +1477,11 @@ extern s8 D_80122B6D;
 extern s32 D_80122B70;
 extern s32 D_80122B74;
 
-/* The same function as st19's func_80111C08 (identical asm: tools/families.py). */
+/* Restarts the two-channel script cursor at D_80122B68 (clears both channels' index and state bytes, +0..+5) and loads the
+ * channels' script addresses from D_801219B0[table_index] and D_801219BC[table_index]. Called by the scene steps with 0..2.
+ * The same function as st19's func_80111C08 (identical asm: tools/families.py). */
 #ifdef NON_MATCHING
-void func_80117AA4(s32 table_index) {
+void Stg_select_script_pair(s32 table_index) {
     u32 t; /* the first table read is kept in a local, taken between the stores as the original does */
     D_80122B6A = 0;
     D_80122B69 = 0;
@@ -1494,7 +1496,7 @@ void func_80117AA4(s32 table_index) {
     D_80122B74 = *(u32 *)((u8 *)D_801219BC + table_index * 4);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80117AA4);
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", Stg_select_script_pair);
 #endif
 
 /* The two-channel script cursor at D_80122B68 (PS1-layout): f2/f8 and f5/fC are index and data address of each channel. */
@@ -1511,7 +1513,7 @@ typedef struct {
 } StgScriptCur;
 PS1_LAYOUT(StgScriptCur, 0x10);
 
-/* The same function as st19's func_80111C6C (identical asm: tools/families.py). The script addresses are 0 until func_80117AA4 sets
+/* The same function as st19's func_80111C6C (identical asm: tools/families.py). The script addresses are 0 until Stg_select_script_pair sets
  * them, and the first call after the overlay loads reads low RAM through them (PS1_P_LOW; Redux, m7-stagefix3). */
 void func_80117B08(u8 *player_bytes) {
     s8 code;
