@@ -355,7 +355,7 @@ void St1d_step_countdown_point_fx(StgRec *o);
  * the word at +0x350 is cleared. */
 void func_8010B8D0(ObjHdr *h);
 void func_8010BE74(StgRec *h);
-void func_8010C84C(StgRec *r);
+void Stg_gunner_defeat_bursts(StgRec *r);
 void func_8010D084(u8 *arg0);
 void func_8010D424(u8 *);
 void func_8010DD38(u8 *arg0);
