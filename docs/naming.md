@@ -592,6 +592,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x80047318` | `Effect_88_dispatch` (was `func_80047318`) | func | func_800173B4 indexes D_80089858 by the effect kind. Kind 0x88 resolves to 0x80089A78. Byte +8 of the record selects the handler from D_8008A708. |
+| `0x80047D9C` | `Effect_radial_dispatch` (was `func_80047D9C`) | func | Kind 0x89 of D_80089858 resolves to 0x80089A7C. The three phase entries in D_8008A724 initialize, draw or release the radial effect. |
+| `0x80047DD8` | `Effect_radial_init` (was `func_80047DD8`) | func | Entry 0 of D_8008A724. Loads eight randomized arm yaws relative to the player, then advances to Effect_draw_radial_lines. |
+| `0x80048268` | `Effect_radial_release` (was `func_80048268`) | func | Entry 2 of D_8008A724. Requests sound 0x8F and returns the record to the effect pool. |
+| `0x800482A8` | `Effect_radial_check_gate` (was `func_800482A8`) | func | Called by Effect_radial_init and Effect_draw_radial_lines. Tests the mask pair in the order selected by byte +3 and advances the effect to release when the player state or selected mask clears. |
 | `0x80048354` | `Effect_8A_dispatch` (was `func_80048354`) | func | func_800173B4 indexes D_80089858 by the effect kind. Kind 0x8A resolves to 0x80089A80 and this dispatcher uses the phase byte to index D_8008A76C. |
 | `0x80048390` | `Effect_8A_init_rows` (was `func_80048390`) | func | Slot 0 of D_8008A76C. Sets up effect 0x8A, selects the first row by variant and enters state 1. |
 | `0x80048484` | `Effect_8A_step_rows` (was `func_80048484`) | func | Slot 1 of D_8008A76C. Advances the selected timed row list and hands off to release on the 0x80 marker. |

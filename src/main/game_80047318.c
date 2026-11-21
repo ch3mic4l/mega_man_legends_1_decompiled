@@ -6,17 +6,16 @@
 #include "psyq/libc.h"
 
 typedef void ObjFn(u8 *rec);
-s32 func_800482A8(u8 *rec);
+s32 Effect_radial_check_gate(u8 *rec);
 void func_8001A008(u16 id, s32 word_a, s32 word_b);
 
 extern u32 D_8008A708[]; /* per record byte, PS1 code address of its handler */
 
-/* Calls the handler for the record's state: byte 8 of the record indexes the table D_8008A708 of PS1 code addresses. Three dispatchers have this
- * shape (this one, func_80047D9C with D_8008A724, Effect_8A_dispatch with D_8008A76C), and the three addresses are entries 8 to 10 of the 11-word table at
- * 0x80089A58 that also lists the dispatchers of game_80043F34.c; what reads that table is not identified, so whether the three serve one object
- * type is unknown. */
-void func_80047318(u8 *rec) {
-    PS1_FN(ObjFn, D_8008A708[rec[8]])(rec); /* PS1-layout: the byte 8 of the record */
+/* Dispatches effect kind 0x88 by the phase byte at +8.
+ * func_800173B4 selects this entry in D_80089858. D_8008A708 leads to
+ * the scale-effect setup, timed update, draw and release handlers. */
+void Effect_88_dispatch(u8 *effect) {
+    PS1_FN(ObjFn, D_8008A708[effect[8]])(effect); /* PS1-layout: the byte 8 of the record */
 }
 
 /* Effect_start_scale (proposed). Initializes the effect record from its kind and mode bytes.
@@ -387,9 +386,11 @@ void func_80047CD8(u8 *rec) {
 
 extern u32 D_8008A724[]; /* per record byte, PS1 code address of its handler */
 
-/* Calls D_8008A724[byte 8 of the record]; same shape as func_80047318 (entry 9 of the table at 0x80089A58), relationship to it unknown. */
-void func_80047D9C(u8 *rec) {
-    PS1_FN(ObjFn, D_8008A724[rec[8]])(rec); /* PS1-layout: the byte 8 of the record */
+/* Dispatches effect kind 0x89 by the phase byte at +8.
+ * The three entries in D_8008A724 initialize, draw and release the
+ * eight-arm radial effect. */
+void Effect_radial_dispatch(u8 *effect) {
+    PS1_FN(ObjFn, D_8008A724[effect[8]])(effect); /* PS1-layout: the byte 8 of the record */
 }
 
 /* Eight yaw angles (12-bit) and the slot number of each, at byte 0x28 of the record. */
@@ -399,26 +400,27 @@ typedef struct {
 } YawSlots;
 PS1_LAYOUT(YawSlots, 0x20);
 
-/* Once the step test func_800482A8 is false: sets record flag 0x20, fills eight slots with their index and a yaw near
- * the player's (random: +0x80..+0x17F of it if byte 3 is set, else -0x100..-1), requests sound 0x8D, sets state byte 8 to 1. */
-void func_80047DD8(u8 *rec) {
+/* After the effect gate opens, initializes eight radial arm slots.
+ * Randomizes each yaw to the side of the player selected by byte +3,
+ * requests sound 0x8D and advances to Effect_draw_radial_lines. */
+void Effect_radial_init(u8 *effect) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
-    YawSlots *ys = (YawSlots *)(rec + 0x28); /* PS1-layout */
-    u8 i; /* NEEDED: the asm shows the width: andi 0xFF after each increment (u32/s32 gives 216 B) */
+    YawSlots *arms = (YawSlots *)(effect + 0x28); /* PS1-layout */
+    u8 arm; /* NEEDED: the asm shows the width: andi 0xFF after each increment (u32/s32 gives 216 B) */
 
     /* NEEDED (u8): the asm masks the call's result with andi 0xFF before the test */
-    if (!(u8)func_800482A8(rec)) {
-        rec[6] |= 0x20; /* PS1-layout */
-        for (i = 0; i < 8; i++) {
-            ys->slot[i] = i;
-            if (rec[3] != 0) { /* PS1-layout */
-                ys->yaw[i] = ((u16)player->rot.y + 0x80 + (rand() & 0xFF)) & 0xFFF; /* NEEDED (& 0xFF): the asm masks rand()'s low byte; without it 236 B */
+    if (!(u8)Effect_radial_check_gate(effect)) {
+        effect[6] |= 0x20; /* PS1-layout */
+        for (arm = 0; arm < 8; arm++) {
+            arms->slot[arm] = arm;
+            if (effect[3] != 0) { /* PS1-layout */
+                arms->yaw[arm] = ((u16)player->rot.y + 0x80 + (rand() & 0xFF)) & 0xFFF; /* NEEDED (& 0xFF): the asm masks rand()'s low byte; without it 236 B */
             } else {
-                ys->yaw[i] = (player->rot.y + (-0x100 + (rand() & 0xFF))) & 0xFFF; /* NEEDED (& 0xFF): same as the branch above */
+                arms->yaw[arm] = (player->rot.y + (-0x100 + (rand() & 0xFF))) & 0xFFF; /* NEEDED (& 0xFF): same as the branch above */
             }
         }
         func_8001A008(0x8D, 0, 0);
-        rec[8] = 1; /* PS1-layout */
+        effect[8] = 1; /* PS1-layout */
     }
 }
 
@@ -434,7 +436,7 @@ void Effect_draw_radial_lines(u8 *rec) {
     u8 segment; /* the same `andi 0xff` before each `slti`/index. */
     u16 radial_step; /* function scope: the asm spills it to sp+0x20 (`sh`/`lhu`), below the arm pointer's sp+0x28. */
     RadialArmState *arms = (RadialArmState *)(rec + 0x28); /* PS1-layout: angle/counter state. */
-    if ((u8)func_800482A8(rec)) return;
+    if ((u8)Effect_radial_check_gate(rec)) return;
     /* PS1-layout: base position at +1C, selected from the player attachment. */
     if (rec[3]) {
         /* PS1-layout: effect record: state bytes +0..C; matrix +18..37, position +38..3D, scale +3E, color +40, velocity +44/+46; radial base +1C..21, angles +28, counters +38. */
@@ -494,42 +496,43 @@ void Effect_draw_radial_lines(u8 *rec) {
     func_8001A008(0x8D, 0, 0);
 }
 
-/* Handler that ends its record: calls func_8001A008(0x8F, 0, 0), clears the record's first byte and frees it with func_80031988. */
-void func_80048268(u8 *rec) {
+/* Ends the radial effect after the gate sends it to phase 2.
+ * Requests sound 0x8F and releases the record to the effect pool. */
+void Effect_radial_release(u8 *effect) {
     func_8001A008(0x8F, 0, 0);
-    rec[0] = 0;
-    func_80031988(rec);
+    effect[0] = 0; /* PS1-layout: clear the effect kind at +0 before release. */
+    func_80031988(effect);
 }
 
 extern u8 D_800B51B9[];
 extern u16 D_800B52CC[], D_800B52D8[], D_800B52DA[]; /* unsized: addressed with lui, outside the gp window */
 
-/* A handler step: with D_800B51B9 equal to 3 it tests the mask D_800B52CC against D_800B52DA and D_800B52D8 (the order depends on rec byte 3) and
- * returns 1 when it overlaps both, 0 when it overlaps the first but not the second; in every other case (D_800B51B9 not 3, or no overlap with the first)
- * it sets rec byte 8 to 2 and returns 1. The meaning of the three halfwords is not read yet. */
-s32 func_800482A8(u8 *rec) {
-    u32 mask;
+/* Tests whether the radial setup or draw should be skipped this frame.
+ * Lets it run when the selected mask overlaps but its opposite is clear.
+ * Losing the selected mask or player state 3 sends the record to release. */
+s32 Effect_radial_check_gate(u8 *effect) {
+    u32 active_bits;
 
     if (D_800B51B9[0] == 3) {
-        if (rec[3] != 0) { /* PS1-layout: record bytes +3 and +8 */
-            mask = D_800B52CC[0];
-            if ((D_800B52DA[0] & mask) != 0) {
-                if ((D_800B52D8[0] & mask) != 0) {
+        if (effect[3] != 0) { /* PS1-layout: record bytes +3 and +8 */
+            active_bits = D_800B52CC[0];
+            if ((D_800B52DA[0] & active_bits) != 0) {
+                if ((D_800B52D8[0] & active_bits) != 0) {
                     return 1;
                 }
                 goto zero; /* a shared `return 0` after the set-up path; adjacent `return 1` / `return 0` fold into an sltu */
             }
         } else {
-            mask = D_800B52CC[0];
-            if ((D_800B52D8[0] & mask) != 0) {
-                if ((D_800B52DA[0] & mask) != 0) {
+            active_bits = D_800B52CC[0];
+            if ((D_800B52D8[0] & active_bits) != 0) {
+                if ((D_800B52DA[0] & active_bits) != 0) {
                     return 1;
                 }
                 goto zero;
             }
         }
     }
-    rec[8] = 2; /* PS1-layout */
+    effect[8] = 2; /* PS1-layout */
     return 1;
 zero:
     return 0;

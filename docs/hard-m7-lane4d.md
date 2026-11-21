@@ -9,7 +9,7 @@ Plain `INCLUDE_ASM` functions of main tried in `tools/next.py --segment main` or
 | `func_80068388` | `game_envelope.c` | 5 lines off | the permuter's only hits were scheduling devices, which the rulings forbid |
 | `func_8005BFC0` | `game_800485E4.c` | 40 lines off | natural forms; the register assignment differs |
 | `func_8005D6E8` | `game_800485E4.c` | 34 lines off | natural forms; the register assignment differs |
-| `func_80047DD8` | `game_80047318.c` | 6-7 lines off | permuter without a clean hit |
+| `Effect_radial_init` | `game_80047318.c` | 6-7 lines off | permuter without a clean hit |
 | `func_8003A264` | `game_80037534.c` | 5 lines off | permuter best score 160 (not a match) |
 | `Actor_action_clear_obstruction` | `game_8003BE40.c` | not matched | the call to `func_80031618` has no `a0` load (the register is left from the caller's code): no C form |
 | `func_80031F84` | `game_80031618.c` | 6 lines off (308 B, built 308 B) | with `d = (s16)dir` used for the whole else branch (one local, no `turn`) the body matches; only the prologue is scheduled differently (the target moves `s0 = 0` (result) before the copy of `a2`/`a3`, ours puts it into the delay slot of the first branch). Permuter (two runs of 10 min on 8 cores): 0 only with a dead `if (dir) { dir = f(); } else { dir = f(); }` read of an unset local, which the rulings forbid |
