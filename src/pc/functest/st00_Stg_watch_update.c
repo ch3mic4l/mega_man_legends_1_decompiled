@@ -160,6 +160,7 @@ static void handler(u32 k, void *obj) {
     if (n <= LOGN) {
         g_log[n - 1].h = k;
         g_log[n - 1].obj = ps1_from_host(obj);
+        /* PS1-layout: the handler's object, its state byte +8 */
         g_log[n - 1].state = ((u8 *)obj)[8];
     }
     h_calls[k]++;
@@ -214,6 +215,7 @@ static void setup(const Case *c) {
 
     fill(ps1ram + REC_OFF, REC_LEN, 1);
     r = ps1ram + REC_OFF;
+    /* PS1-layout: the stage record image: list word +0x14, key byte +0x1C, state byte +8 */
     wr32(r + 0x14, aliased(LST_OFF, c->al_list));
     r[0x1C] = (u8)c->rkey;
     r[8] = c->rf08;
@@ -221,6 +223,7 @@ static void setup(const Case *c) {
     for (i = 0; i < c->nent; i++) {
         u8 *e = ps1ram + LST_OFF + 12 * i;
 
+        /* PS1-layout: a 12-byte StgWatch entry image: id +0, key +2, box x/z/w/h +4..+7, target word +8 */
         memcpy(e + 0, &c->ent[i].id, 2);
         memcpy(e + 2, &c->ent[i].key, 2);
         e[4] = (u8)c->ent[i].x;
@@ -272,6 +275,7 @@ static void setup(const Case *c) {
             u8 *o = ps1ram + poolbase[ci] + s * poolstride[ci];
 
             fill(o, 16, 0x20 + ci * 32 + s);
+            /* PS1-layout: the pool object image: kind +2, sub +4, state +8 */
             o[2] = c->okind[ci][s];
             o[4] = c->osub[ci][s];
             o[8] = 0x7E;
