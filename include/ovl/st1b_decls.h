@@ -397,7 +397,7 @@ void func_80105078(StgRec *arg0, u16 *arg1);
 void func_801050E8(StgRec *arg0, u16 *arg1);
 void func_80105108(StgRec *arg0);
 void Stg_step_sine_height(StgRec *arg0);
-void func_801051F4(StgRec *arg0);
+void Flutter_step_group_actor_vertical_drop(StgRec *arg0);
 void func_80105290(StgRec *arg0);
 void func_801052F8(ObjHdr *h);
 void func_8010533C(ObjHdr *h);

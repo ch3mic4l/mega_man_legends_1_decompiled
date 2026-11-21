@@ -1565,32 +1565,29 @@ void Stg_step_sine_height(StgRec *obj) {
     obj->f20 = (u32)((u32)(rsin((s32)((u32)phase << 0x18) >> 0x12) * 0x140) + 0xFC180000);
 }
 
-/* Switch on state. 0: f20 = 0xFC180000. 1: subtracts 0x10000 from f20. 2: f46 = -0x2000, adds 1 to
- * state and falls into 3. 3: f46 -= 0x88 (halfword) and adds f46 * 16 (sign-extended) to f20. Any
- * other state does nothing. */
-void func_801051F4(StgRec *obj) {
-    s16 accel_y;
-    /* NEEDED (formlint plain variants): local record: u8 -> u32: 10 differing lines, size 156 ->
-     * 140 B.
-     */
-    u8 record;
+/* Keeps the actor at its start height, moves it up by one unit
+ * per tick in phase 1, then applies the kick and downward
+ * acceleration in phases 2 and 3. */
+void Flutter_step_group_actor_vertical_drop(StgRec *actor) {
+    s16 vertical_speed;
+    s32 phase;
 
-    record = obj->state;
-    switch (record) {
+    phase = actor->state;
+    switch (phase) {
     case 0:
-        obj->f20 = 0xFC180000;
+        actor->f20 = 0xFC180000;
         return;
     case 1:
-        obj->f20 = (u32) (obj->f20 + 0xFFFF0000);
+        actor->f20 = (u32) (actor->f20 + 0xFFFF0000);
         return;
     case 2:
-        obj->f46 = -0x2000;
-        obj->state = (u8) (obj->state + 1);
+        actor->f46 = -0x2000;
+        actor->state = actor->state + 1;
         /* fallthrough */
     case 3:
-        accel_y = obj->f46 - 0x88;
-        obj->f46 = accel_y;
-        obj->f20 = (u32) (obj->f20 + ((s32) ((u32) accel_y << 0x10) >> 0xC));
+        vertical_speed = actor->f46 - 0x88;
+        actor->f46 = vertical_speed;
+        actor->f20 = (u32) (actor->f20 + ((s32) ((u32) vertical_speed << 0x10) >> 0xC));
         return;
     }
 }
