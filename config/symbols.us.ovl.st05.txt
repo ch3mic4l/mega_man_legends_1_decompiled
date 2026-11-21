@@ -145,3 +145,5 @@ Stg_step_raid_deploy_actor_3 = 0x801044F4; // type:func
 Stg_step_raid_dialogue_actor_1 = 0x80104BD0; // type:func
 Stg_step_raid_player_approach = 0x80103E68; // type:func
 Title_step_display_actor_turn = 0x8010105C; // type:func
+Stg_step_downtown_camera_scene = 0x801060D4; // type:func
+Stg_step_scene_670 = 0x8012AB24; // type:func

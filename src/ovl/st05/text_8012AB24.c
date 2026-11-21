@@ -852,11 +852,11 @@ extern u8 D_80137840[], D_80137842[], D_80137844[];
 /* Step the scene from D_80137754 row 2. Position the linked object and start the effect.
  * Use the scene flags to select a branch and wait for its cue before restoring the player.
  * The scene's identity is still open. */
-void func_8012AB24(StgRec *record) {
+void Stg_step_scene_670(StgRec *record) {
     u8 *obj = D_800BC730; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgFx *fx;
-    s32 a3_2;
+    s32 cue;
     s32 kind;
 
     switch (record->f09) {
@@ -957,11 +957,11 @@ void func_8012AB24(StgRec *record) {
         break;
     case 13:
         if (Sce_flag_test(0x671) != 0 || Sce_flag_test(0x672) != 0) {
-            a3_2 = 0x40;
+            cue = 0x40;
         } else {
-            a3_2 = 0x3F;
+            cue = 0x3F;
         }
-        func_80063BC8((s32)PS1_A(&record->f38), 2, 0, a3_2);
+        func_80063BC8((s32)PS1_A(&record->f38), 2, 0, cue);
         record->f09 = record->f09 + 1;
         break;
     case 14:

@@ -216,7 +216,7 @@ void func_80039820(void);
 /* Lock the Downtown scene while the camera follows behind the player.
  * Queue the three messages and submit the closing camera request.
  * Clear the scene lock and release the player once the request advances. */
-void func_801060D4(StgRec *scene) {
+void Stg_step_downtown_camera_scene(StgRec *scene) {
     u8 *camera = D_800BC730; /* PS1-layout */
     u16 camera_yaw; /* stays u16: widening it to s32 or u32 changes 61 lines and grows the function from 1088 to 1096 bytes (formlint) */
     s32 cos_yaw;
