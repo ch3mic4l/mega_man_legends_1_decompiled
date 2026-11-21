@@ -56,7 +56,7 @@ not edited (ownership rechecked against all five lane branches):
 | `st12:Stg_near_mode2_pick` | lane4 |
 | `st13:Stg_near_mode2_pick` | lane3, lane6 |
 | `st19:Stg_near_mode2_pick` | lane4 |
-| `st1a:func_8010A218` | lane4 |
+| `st1a:Stg_near_mode2_pick` | lane4 |
 | `st1b:func_801031BC` | lane4 |
 
 Original asm was read through the entire 364 B body. It makes two random
