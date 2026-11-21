@@ -437,57 +437,58 @@ void Stg_fx_matrix_build(StgFx *fx_rec, s16 scale_val) {
 extern s16 D_8012B91C[];
 extern s16 D_8012B91E[];
 
-/* Switch on f08. Case 0: clears f0C, f0D, the word at +0x64, f54, f58, f70, the word at +0x74; fB4 = 0x808080; f00 |= 6; Stg_fx_matrix_build(r, 0x200); f02 = 4, f03 = 8, func_8002F9C4(r, r + 3), f02 = 0x29, f08 += 1. Case 1: while f0D is 0 compares pos.z (f56 == 0x800) or pos.x (f56 == 0x400) with D_8012B91C[f0C * 2] and sets f0D = 8 on reaching it; when f0D is then 8: if D_8012B91E[f0C * 2] is 0, func_800318D8(r) and return, else f0C += 1. While f0D is nonzero: f56 += D_8012B91E[(f0C - 1) * 2], f0D -= 1. Then func_8002FEA4(r, f44, 0, 0), pos.y = func_80048E6C(r), f20 = pos.y << 16, Stg_fx_matrix_build(r, 0x200). */
-void func_80120AAC(ObjHdr *h) {
-    StgRec *r = (StgRec *)h;
+/* Initializes the City Hall kind 0x29 actor, then follows its waypoint table. Each nonzero
+ * waypoint turn runs for eight ticks. The terminal waypoint releases the actor. */
+void Stg_step_city_hall_kind29_path(ObjHdr *header) {
+    StgRec *obj = (StgRec *)header;
 
-    switch (r->f08) {
+    switch (obj->f08) {
     case 0:
-        r->f0C = 0;
-        r->f0D = 0;
-        STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
-        r->f54 = 0;
-        r->f58 = 0;
-        STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0); /* stored twice as the original does */
-        STG_SET_BYTE_QUAD(r->f70, r->f71, r->f72, r->f73, 0, 0, 0, 0);
-        STG_SET_BYTE_QUAD(r->f74, r->f75, r->f76, r->f77, 0, 0, 0, 0);
-        r->fB4 = 0x808080;
-        r->f00 |= 6;
-        Stg_fx_matrix_build((StgFx *)r, 0x200);
-        r->f02 = 4;
-        r->f03 = 8;
-        func_8002F9C4((u8 *)r, (u8 *)r + 3); /* PS1-layout: the byte pair at 0x03 */
-        r->f02 = 0x29;
-        r->f08 = r->f08 + 1;
+        obj->f0C = 0;
+        obj->f0D = 0;
+        STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
+        obj->f54 = 0;
+        obj->f58 = 0;
+        STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0); /* stored twice as the original does */
+        STG_SET_BYTE_QUAD(obj->f70, obj->f71, obj->f72, obj->f73, 0, 0, 0, 0);
+        STG_SET_BYTE_QUAD(obj->f74, obj->f75, obj->f76, obj->f77, 0, 0, 0, 0);
+        obj->fB4 = 0x808080;
+        obj->f00 |= 6;
+        Stg_fx_matrix_build((StgFx *)obj, 0x200);
+        obj->f02 = 4;
+        obj->f03 = 8;
+        func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout: the byte pair at 0x03 */
+        obj->f02 = 0x29;
+        obj->f08 = obj->f08 + 1;
         return;
     case 1:
-        if (r->f0D == 0) {
-            s32 dir = r->f56;
-            if (dir == 0x800) {
-                if (r->pos.z >= D_8012B91C[r->f0C * 2]) {
-                    r->f0D = 8;
+        if (obj->f0D == 0) {
+            s32 heading = obj->f56;
+            if (heading == 0x800) {
+                if (obj->pos.z >= D_8012B91C[obj->f0C * 2]) {
+                    obj->f0D = 8;
                 }
-            } else if (dir == 0x400) {
-                if (D_8012B91C[r->f0C * 2] >= r->pos.x) {
-                    r->f0D = 8;
+            } else if (heading == 0x400) {
+                if (D_8012B91C[obj->f0C * 2] >= obj->pos.x) {
+                    obj->f0D = 8;
                 }
             }
-            if (r->f0D == 8) {
-                if (D_8012B91E[r->f0C * 2] == 0) {
-                    func_800318D8((u8 *)r);
+            if (obj->f0D == 8) {
+                if (D_8012B91E[obj->f0C * 2] == 0) {
+                    func_800318D8((u8 *)obj);
                     return;
                 }
-                r->f0C = r->f0C + 1;
+                obj->f0C = obj->f0C + 1;
             }
         } else {
-            s32 prev = r->f0C - 1;
-            r->f56 += D_8012B91E[prev * 2];
-            r->f0D--;
+            s32 waypoint = obj->f0C - 1;
+            obj->f56 += D_8012B91E[waypoint * 2];
+            obj->f0D--;
         }
-        func_8002FEA4((u8 *)r, r->f44, 0, 0);
-        r->pos.y = func_80048E6C((u8 *)r);
-        r->f20 = (u32)r->pos.y << 16;
-        Stg_fx_matrix_build((StgFx *)r, 0x200);
+        func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
+        obj->pos.y = func_80048E6C((u8 *)obj);
+        obj->f20 = (u32)obj->pos.y << 16;
+        Stg_fx_matrix_build((StgFx *)obj, 0x200);
         return;
     }
 }

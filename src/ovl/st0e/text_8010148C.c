@@ -3325,35 +3325,34 @@ void func_801078A8(StgRec *rec) {
     rec->f6E = t;
 }
 
-/* When Sce_flag_test(0x60F) is non-zero: f54 = (f54 + 0x1E) & 0xFFF. RotMatrixYXZ(the rotation at 0x54, the matrix at 0x8C); ScaleMatrix(matrix, (0x1000, 0x1000, 0x1000)).
- * The 8 bytes at 0xAC and at 0xCC = pos. Then func_800341BC(rec + 0xCC, 0x78, 0, 0x8000, f01, rec + 0xD4, the byte at 0x73 | 0x05000000, 0, 0x80) three times:
- * as is, then after refreshing the 8 bytes at 0xCC from pos with the halfword at 0xD0 += 0xB4, then likewise with it -= 0xB4. fD4 = 0. */
-void func_801079BC(StgRec *rec) {
+/* Submits three Cardon billboards at the object's height and at offsets of 0xB4. Scene flag 0x60F
+ * makes the object pitch forward each frame. */
+void Stg_draw_cardon_stacked_billboards(StgRec *rec) {
     s32 scale[3];
-    MATRIX *mtx;
-    u8 *at_cc;
-    u8 *at_d4;
+    MATRIX *matrix;
+    u8 *draw_pos;
+    u8 *render_state;
 
-    at_cc = (u8 *)rec + 0xCC; /* PS1-layout: the sub-record at +0xCC */
+    draw_pos = (u8 *)rec + 0xCC; /* PS1-layout: the sub-record at +0xCC */
     if (Sce_flag_test(0x60F) != 0) {
         *(u16 *)&rec->f54 = ((*(u16 *)&rec->f54 + 0x1E) & 0xFFF);
     }
-    mtx = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout: a MATRIX over ... (f8C .. fA8) */
-    RotMatrixYXZ((SVECTOR *)&((StgMove *)rec)->rot, mtx);
+    matrix = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout: a MATRIX over ... (f8C .. fA8) */
+    RotMatrixYXZ((SVECTOR *)&((StgMove *)rec)->rot, matrix);
     scale[0] = 0x1000;
     scale[1] = 0x1000;
     scale[2] = 0x1000;
-    ScaleMatrix(mtx, (VECTOR *)scale);
+    ScaleMatrix(matrix, (VECTOR *)scale);
     *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)&rec->pos; /* PS1-layout: an 8-byte copy over fAC, fAD, fAE, fB0 and fB2 */
     *(Bytes8 *)((u8 *)rec + 0xCC) = *(Bytes8 *)&rec->pos; /* PS1-layout: an 8-byte copy over fCC and fD0 */
-    at_d4 = (u8 *)rec + 0xD4; /* PS1-layout: the sub-record at +0xD4 */
-    func_800341BC(at_cc, 0x78, 0, 0x8000, rec->f01, at_d4, *(s8 *)((u8 *)rec + 0x73) | 0x05000000, 0, 0x80); /* PS1-layout: a byte inside f70 */
+    render_state = (u8 *)rec + 0xD4; /* PS1-layout: the sub-record at +0xD4 */
+    func_800341BC(draw_pos, 0x78, 0, 0x8000, rec->f01, render_state, *(s8 *)((u8 *)rec + 0x73) | 0x05000000, 0, 0x80); /* PS1-layout: a byte inside f70 */
     *(Bytes8 *)((u8 *)rec + 0xCC) = *(Bytes8 *)&rec->pos; /* PS1-layout: an 8-byte copy over fCC and fD0 */
     *(u16 *)&rec->fD0 = (*(u16 *)&rec->fD0 + 0xB4);
-    func_800341BC(at_cc, 0x78, 0, 0x8000, rec->f01, at_d4, *(s8 *)((u8 *)rec + 0x73) | 0x05000000, 0, 0x80); /* PS1-layout: a byte inside f70 */
+    func_800341BC(draw_pos, 0x78, 0, 0x8000, rec->f01, render_state, *(s8 *)((u8 *)rec + 0x73) | 0x05000000, 0, 0x80); /* PS1-layout: a byte inside f70 */
     *(Bytes8 *)((u8 *)rec + 0xCC) = *(Bytes8 *)&rec->pos; /* PS1-layout: an 8-byte copy over fCC and fD0 */
     *(u16 *)&rec->fD0 = (*(u16 *)&rec->fD0 - 0xB4);
-    func_800341BC(at_cc, 0x78, 0, 0x8000, rec->f01, at_d4, *(s8 *)((u8 *)rec + 0x73) | 0x05000000, 0, 0x80); /* PS1-layout: a byte inside f70 */
+    func_800341BC(draw_pos, 0x78, 0, 0x8000, rec->f01, render_state, *(s8 *)((u8 *)rec + 0x73) | 0x05000000, 0, 0x80); /* PS1-layout: a byte inside f70 */
     rec->fD4 = 0;
 }
 
@@ -3759,7 +3758,7 @@ void func_80108694(StgRec *rec) {
 
 /* v = fE8 & 0x00FFFFFF. When v is non-zero: f6E += v; func_8001A050(0xA0, &pos); fB4 = 0x00FFFFFF.
  * When f6E reaches (the f08 of the record at D_80098928[f02]) * 0x10: a record from func_80031618() (if any) gets kind = 5, f2 = 0x80, f3 = 0 and the 8 bytes at f38 = pos; func_80047148(rec, &pos);
- * while D_80110504 is below 8: func_80108A44(rec) and D_80110504 += 1; func_80108AE4(rec) twice; func_8001A050(0x157, &pos); f08 = 2; f09 = 0; state = 0. */
+ * while D_80110504 is below 8: func_80108A44(rec) and D_80110504 += 1; Stg_spawn_cardon_scattered_bursts(rec) twice; func_8001A050(0x157, &pos); f08 = 2; f09 = 0; state = 0. */
 void func_80108820(StgRec *rec) {
     u32 v;
     StgFx *fx;
@@ -3784,8 +3783,8 @@ void func_80108820(StgRec *rec) {
                     D_80110504 = D_80110504 + 1;
                 } while (D_80110504 < 8);
             }
-            func_80108AE4(rec);
-            func_80108AE4(rec);
+            Stg_spawn_cardon_scattered_bursts(rec);
+            Stg_spawn_cardon_scattered_bursts(rec);
             func_8001A050(0x157, &rec->pos);
             rec->f08 = 2;
             rec->f09 = 0;
@@ -3794,7 +3793,7 @@ void func_80108820(StgRec *rec) {
     }
 }
 
-/* When f80, compared unsigned, is at most 0x22550F and D_80110504 is below 8: if the halfword at fF0 is 0, it becomes D_80110514[rand() & 7], then func_8001A050(0x157, &pos), func_80108A44(rec), func_80108AE4(rec) and D_80110504 += 1;
+/* When f80, compared unsigned, is at most 0x22550F and D_80110504 is below 8: if the halfword at fF0 is 0, it becomes D_80110514[rand() & 7], then func_8001A050(0x157, &pos), func_80108A44(rec), Stg_spawn_cardon_scattered_bursts(rec) and D_80110504 += 1;
  * otherwise that halfword decrements. */
 void func_80108980(StgRec *rec) {
     u32 remaining;
@@ -3805,7 +3804,7 @@ void func_80108980(StgRec *rec) {
             *(u16 *)&rec->fF0 = D_80110514[rand() & 7];
             func_8001A050(0x157, &((StgMove *)rec)->pos);
             func_80108A44(rec);
-            func_80108AE4(rec);
+            Stg_spawn_cardon_scattered_bursts(rec);
             D_80110504 += 1;
             return;
         }
@@ -3833,30 +3832,31 @@ void func_80108A44(StgRec *src) {
     }
 }
 
-/* Three passes, each calling Stg_fx_spawn_radial_burst(0, 7 + pass, 1, &buf) twice with buf = the 8 bytes at pos whose three halfwords each get (s8)D_80110524[rand() & 7] added. */
-void func_80108AE4(StgRec *rec) {
-    Bytes8 buf;
-    s32 id;
+/* Spawns two radial bursts for each effect ID 7 through 9, jittering their positions
+ * independently around the Cardon object. */
+void Stg_spawn_cardon_scattered_bursts(StgRec *rec) {
+    Bytes8 burst_pos;
+    s32 burst_id;
     u32 pass;
 
     pass = 0;
     do {
-        buf = *(Bytes8 *)&rec->pos;
-        id = pass + 7;
+        burst_pos = *(Bytes8 *)&rec->pos;
+        burst_id = pass + 7;
         /* matching form: the two `(s8)` casts (without one: 14 to 16 differing lines, 432 -> 428 B) */
-        ((u16 *)&buf)[0] += (s8)D_80110524[rand() & 7];
-        ((u16 *)&buf)[1] += (s8)D_80110524[rand() & 7];
+        ((u16 *)&burst_pos)[0] += (s8)D_80110524[rand() & 7];
+        ((u16 *)&burst_pos)[1] += (s8)D_80110524[rand() & 7];
         /* matching form: the `(s8)` cast (without it: 8 differing lines, 432 -> 424 B) */
-        ((u16 *)&buf)[2] += (s8)D_80110524[rand() & 7];
-        Stg_fx_spawn_radial_burst(0, id, 1, &buf);
-        buf = *(Bytes8 *)&rec->pos;
+        ((u16 *)&burst_pos)[2] += (s8)D_80110524[rand() & 7];
+        Stg_fx_spawn_radial_burst(0, burst_id, 1, &burst_pos);
+        burst_pos = *(Bytes8 *)&rec->pos;
         pass += 1;
         /* matching form: the two `(s8)` casts (without one: 4 to 10 differing lines, 432 -> 428 B) */
-        ((u16 *)&buf)[0] += (s8)D_80110524[rand() & 7];
-        ((u16 *)&buf)[1] += (s8)D_80110524[rand() & 7];
+        ((u16 *)&burst_pos)[0] += (s8)D_80110524[rand() & 7];
+        ((u16 *)&burst_pos)[1] += (s8)D_80110524[rand() & 7];
         /* matching form: the `(s8)` cast (without it: 5 differing lines, 432 -> 424 B) */
-        ((u16 *)&buf)[2] += (s8)D_80110524[rand() & 7];
-        Stg_fx_spawn_radial_burst(0, id, 1, &buf);
+        ((u16 *)&burst_pos)[2] += (s8)D_80110524[rand() & 7];
+        Stg_fx_spawn_radial_burst(0, burst_id, 1, &burst_pos);
     } while (pass < 3U);
 }
 
@@ -3915,14 +3915,12 @@ void func_80108D30(StgRec *rec) {
     tail[2] = 0;
 }
 
-/* When fD4 is 0: with f09 == 0, pos += (f44, f46, f48), f46 += f4E, f1C, f20 and f24 = pos.x, pos.y and pos.z << 0x10, and when pos.y reaches 0 it becomes -0x10 and f09 += 1;
- * then the halfwords at 0x90..0x94 = pos, the 8 bytes at 0xCC = the 8 bytes at 0x14 with the halfword at 0xCE -= 0x20, func_800341BC(rec + 0xCC, 0x20, 0, 0xA000, f01, rec + 0xD4, 0x04080000, 0, 0x80) and the word at 0xD4 = 0.
- * Otherwise: f0C 1, 2 or 3 calls func_8001DA8C(0x52F), (0x52E) or (0x530); state 0 takes the first of the flags 0x609, 0x60A, 0x60B that Sce_flag_test reports 0: func_8001DA8C(flag), the byte at 0xDC = 0xB, 0xC or 0xD, state = 1;
- * state 1 calls Moji_work_stop_all(), func_80053A08(4, the byte at 0xDC) and f08 += 1. */
-void func_80108E00(StgRec *rec) {
-    u8 *blk;
+/* Updates and draws the Cardon prompt until its interaction latch is set. The interaction sets
+ * the selected key flag and starts the first unused Moji scene from 0xB–0xD. */
+void Stg_step_cardon_interaction_prompt(StgRec *rec) {
+    u8 *prompt_block;
 
-    blk = (u8 *)rec + 0xCC; /* PS1-layout: the block at 0xCC (position copy, then +8 and +0x10) */
+    prompt_block = (u8 *)rec + 0xCC; /* PS1-layout: the block at 0xCC (position copy, then +8 and +0x10) */
     if (rec->fD4 == 0) {
         if (rec->f09 == 0) {
             rec->pos.x = rec->pos.x + rec->f44; /* NEEDED: `rec->pos.x` is read again at each of its 3 uses, as the original does: a local for it changes 42 differing lines, size 568 -> 556 B */
@@ -3940,10 +3938,10 @@ void func_80108E00(StgRec *rec) {
         *(u16 *)((u8 *)rec + 0x90) = rec->pos.x; /* PS1-layout */
         *(u16 *)((u8 *)rec + 0x92) = rec->pos.y; /* PS1-layout */
         *(u16 *)((u8 *)rec + 0x94) = rec->pos.z; /* PS1-layout */
-        *(Bytes8 *)blk = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
-        *(u16 *)(blk + 2) = *(u16 *)(blk + 2) - 0x20; /* PS1-layout */
-        func_800341BC((u8 *)blk, 0x20, 0, 0xA000, rec->f01, blk + 8, 0x04080000, 0, 0x80); /* PS1-layout */
-        *(s32 *)(blk + 8) = 0; /* PS1-layout */
+        *(Bytes8 *)prompt_block = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
+        *(u16 *)(prompt_block + 2) = *(u16 *)(prompt_block + 2) - 0x20; /* PS1-layout */
+        func_800341BC((u8 *)prompt_block, 0x20, 0, 0xA000, rec->f01, prompt_block + 8, 0x04080000, 0, 0x80); /* PS1-layout */
+        *(s32 *)(prompt_block + 8) = 0; /* PS1-layout */
         return;
     }
     if (rec->f0C == 1) {
@@ -3957,21 +3955,21 @@ void func_80108E00(StgRec *rec) {
     case 0:
         if (Sce_flag_test(0x609) == 0) {
             func_8001DA8C(0x609);
-            blk[0x10] = 0xB; /* PS1-layout */
+            prompt_block[0x10] = 0xB; /* PS1-layout */
             rec->state = 1;
         } else if (Sce_flag_test(0x60A) == 0) {
             func_8001DA8C(0x60A);
-            blk[0x10] = 0xC; /* PS1-layout */
+            prompt_block[0x10] = 0xC; /* PS1-layout */
             rec->state = 1;
         } else if (Sce_flag_test(0x60B) == 0) {
             func_8001DA8C(0x60B);
-            blk[0x10] = 0xD; /* PS1-layout */
+            prompt_block[0x10] = 0xD; /* PS1-layout */
             rec->state = 1;
         }
         break;
     case 1:
         Moji_work_stop_all();
-        func_80053A08(4, blk[0x10]); /* PS1-layout */
+        func_80053A08(4, prompt_block[0x10]); /* PS1-layout */
         rec->f08 = rec->f08 + 1;
         break;
     }

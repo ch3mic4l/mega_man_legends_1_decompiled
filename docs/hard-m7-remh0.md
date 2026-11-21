@@ -59,6 +59,8 @@ The remb5f review addendum replaced the duplicate comments on
 Stg_turn_relative_to_player, st05 func_80111CEC and st08 func_8010683C with one
 short behaviour summary each, in its own first [sym] commit.
 
+The current name of st05 `func_80111CEC` is `St05_init_near_object_with_companion`.
+
 ## remh0 review fix (m7-remh0b r1)
 
 The scene animation reads Scene_work through its real SceneRec type: f08/f09

@@ -235,7 +235,7 @@ void func_80107CEC(void);
 /* A title controller handler, a state machine on c->state: 0 starts the scene (flag 0x59 set: straight to 5, flag 9 set: to 3), 1 and 2 wait for the
  * flags 0x611 and 0x620, 3 applies a flag row, 4 waits for 0x660, 5 ends it (state 0xFF). The original has no jump table (cc1 makes
  * one for a six-way switch), only the balanced compare tree 3, 1, <2, 0, 5, <5, so the dispatch is written out with gotos. */
-void func_80106E38(TitleCtl *c);
+void Stg_step_uptown_attack(TitleCtl *c);
 void func_80107010(TitleCtl *arg0);
 s32 func_80048E18();
 s32 func_80107D68(void);
@@ -838,7 +838,7 @@ extern MATRIX D_80137E90, D_80137EB0, D_80137ED0, D_80137EF0, D_80137F10;
 s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 
 /* Entry of the dispatch table D_8012D95C: the per-frame step of a stage object with the sub-record at +0x328 (St05Rec328) and a companion object. It runs the object's mode
- * routine D_80131380[f08] (also once ahead of the first frame, when the mode is 0: the set-up func_80111CEC), keeps the position pairs (+0x14 -> +0x2C, +0x1C.. -> +0x34..,
+ * routine D_80131380[f08] (also once ahead of the first frame, when the mode is 0: the set-up St05_init_near_object_with_companion), keeps the position pairs (+0x14 -> +0x2C, +0x1C.. -> +0x34..,
  * +0x54 -> +0x5C) as the "previous frame" values, sets the colour f15E to 0x4210 (0x7FFF for one frame when bit 1 of f0F was set) and the sub-record's f2 to a random number.
  * With bit 5 of the sub-record's flags the object follows the near-object entry at sub-record +0x34 (its position +0x180 and its heading change). After the mode routine it
  * animates (func_80032304 when the animation byte fAC changed, else func_80032538). Bit 2 of the flags turns two of the parts (the angles at the scratchpad words 0x120 + 8 * n for
@@ -915,13 +915,13 @@ void Stg_update_actor_and_companion(ObjHdr *header) {
 
 extern u32 D_801313BC[];
 extern s32 D_80138024;
-/* Initializes the stage object and its +0x328 sub-record from the kind and near-object tables.
- * Grounds the object, selects its mode and sub-state, and starts its animation.
- * Allocates and links a companion with the saved position and rotation when a slot is free. */
-void func_80111CEC(StgRec *obj) {
+/* Initializes the object from its kind and near-object entries, places it on the ground, and
+ * selects its mode and animation. If a companion slot is free, gives it the saved position and
+ * rotation and links it to the object. */
+void St05_init_near_object_with_companion(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
     u8 *companion;
-    u8 *entry;
+    u8 *near_entry;
     s32 ground;
     u32 kind;
 
@@ -947,10 +947,10 @@ void func_80111CEC(StgRec *obj) {
     sub->f14 = 0;
     sub->f18 = 0;
     sub->flags |= 0xB2;
-    entry = func_80036294(obj->f0D);
-    sub->f34 = PS1_A(entry);
+    near_entry = func_80036294(obj->f0D);
+    sub->f34 = PS1_A(near_entry);
     /* PS1-layout: chase record at sub+0x24 occupies 0x10 bytes through +0x33. */
-    func_80036478((u8 *)sub + 0x24, PS1_P(u8, PS1_P(u32, D_80098844)[entry[2]])[0xF], -0x60);
+    func_80036478((u8 *)sub + 0x24, PS1_P(u8, PS1_P(u32, D_80098844)[near_entry[2]])[0xF], -0x60);
     sub->f3C = PS1_A(&sub->f40[0]);
     sub->f40[0] = 0;
     sub->f40[1] = 0;

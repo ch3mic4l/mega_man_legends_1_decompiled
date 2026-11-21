@@ -241,13 +241,9 @@ extern u8 D_801199B0[];
 extern u8 D_80119C9C[];
 extern u8 D_80119CAC[];
 
-/* Handler, steps by f05 (pl is the player). 0: func_8002EE90(0x7E, 0x80), func_8001E6C0(0, 0, 0), state = 0x80, the word at 0x0C = 0, D_800BC7F0 = D_80119960, fA4 = D_80119C9C,
- * func_8001EAE8(D_801198AC); the record at f24 gets f09 = 9 and state = 0; func_80101070(0, 0). 1: when func_80042238(pl) is not 0: byte 8 of the player = 3, f09 = 0,
- * mask 1 of f00 and mask 0x10 of fBD set. 2: func_80017C30(2), Cd_enqueue_6(0x7D). 3: when D_80098A72 is 0 and Cd_is_busy() is 0: Cd_enqueue_4_id(0x2000000D),
- * func_8003187C(the f24 record) and func_8001EAE8 at D_801198AC, +0x14 and +0x28. 4: when func_8001D878() is not 0: func_8001F1DC(), D_800BC7F0 = D_801199B0,
- * fA4 = D_80119CAC, f05 = 0, state &= 1, f04++. Every call then runs Stg_draw_color_overlay_a(D_80119D04, D_80119D04, D_80119D04, 2), sets mask 1 of state when func_8001DE84() is not 0,
- * and ends with func_8001EC0C() and func_8001F070(). */
-void func_80100844(StgRec *rec) {
+/* Starts the Lake Jyun entry load and prepares the player and linked object. Advances when disc
+ * and stage setup finish. */
+void Stg_step_lake_entry_cd(StgRec *rec) {
     PL_WORK *pl;
     StgRec *obj;
 

@@ -146,7 +146,7 @@ cut to 8 bits before it lands in the `u8` field `f03`. The body builds byte-iden
 instructions: the C does what the original does for every input, on the PS1 and on the PC build. With `s32 index` the body is 38
 lines off, with a wider `kind` 4. The 11-04 refusal stands as recorded (the comment: "narrow param vs word callers"); what it
 refuses is the form, a narrowing hidden in local copies where the original may have had narrow parameters, not a change of meaning.
-The one caller (`func_801197D0`) passes indices 3..6. Risk: none to behaviour, so the kind is style (the census first had it as
+The one caller (`Stg_step_city_hall_linked_slots`) passes indices 3..6. Risk: none to behaviour, so the kind is style (the census first had it as
 "meaning", from a misreading of the form as a narrow prototype). It has no functest, which FAKEMATCH and the PC build's equivalence
 both need first. Decision to ask: are local copies that reproduce the original's own narrowing plain C (MATCHING), or a FAKEMATCH
 class `narrow-local`?
