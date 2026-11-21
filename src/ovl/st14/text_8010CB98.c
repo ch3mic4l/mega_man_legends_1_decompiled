@@ -405,7 +405,7 @@ s32 func_80031198(SVECTOR *, SVECTOR *);
  * f56 = (u16)f362 & 0xFFF. Case 3: when fA7 == -1: mask 0x0001 set in f32C. */
 /* Choose a destination and yaw, then wait for the takeoff animation.
  * Integrate vertical speed and interpolate X and yaw across 30 frames.
- * Snap to the destination and signal the parent after the landing animation. */
+ * Snap to the destination and set the completion bit after the landing animation. */
 void Stg_step_timed_jump_turn(StgRec *actor) {
     u8 *group = (u8 *)actor + 0x328; /* PS1-layout: the group at 0x328 */
     PL_WORK *player = (PL_WORK *)D_800B51B0;
