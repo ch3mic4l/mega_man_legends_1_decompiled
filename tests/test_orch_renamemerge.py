@@ -473,3 +473,87 @@ def test_tables_read_units_and_skip_psyq(repo):
     assert set(t) == {"main", "st1d"}
     assert t["main"][2] == {"func_80012000": ("Cd_read", 0x80012000)}
     assert t["st1d"][2] == {"func_8010EB88": ("Stg_x", 0x8010EB88)}
+
+
+# --- m7-renamemerge2fix: the four review findings ------------------------------------------------------------------------------
+
+def overlap_tables():
+    """st1a and st1b both use 0x801xxxxx: Stage_step is st1a's 0x80101000 and st1b's 0x80100000."""
+    t_o = {**table("st1a", {0x80101000: "Stage_step"}, {0x80101000: "Stage_step"}),
+           **table("st1b", {0x80100000: "Stage_step"}, {0x80100000: "Stage_step"})}
+    return t_o, dict(t_o)
+
+
+def test_token_pair_is_looked_up_in_its_qualified_unit():
+    """Review P2 #1: `st1a:func_80100000` against `st1a:Stage_step` is refused: Stage_step is st1b's at that address, not st1a's."""
+    t_o, t_t = overlap_tables()
+    with pytest.raises(rm.Refused, match="still conflicts"):
+        rm.resolve("docs/e.md", "see `st1a:func_80100000` x\n", "see `st1a:Stage_step` x\n", "see `st1a:func_80100000` y\n",
+                   t_o, t_t)
+    at = rm.addresses(t_o, t_t)
+    assert rm.token_line("st1a:func_80100000", "st1a:Stage_step", at) is None
+    assert rm.token_line("st1b:func_80100000", "st1b:Stage_step", at) == "st1b:Stage_step"
+    assert rm.token_line("st1a_func_80100000", "st1a_Stage_step", at) is None
+    assert rm.token_line("st1b_func_80100000", "st1b_Stage_step", at) == "st1b_Stage_step"
+    assert rm.token_line("st1c:func_80100000", "st1c:Stage_step", at) is None  # a unit without a symbols file
+
+
+def test_token_pair_in_a_per_unit_list_uses_the_lists_unit():
+    t_o, t_t = overlap_tables()
+    at = rm.addresses(t_o, t_t)
+    x, y = '    "func_80100000", "a",', '    "Stage_step", "a",'
+    assert rm.token_line(x, y, at, [(0, len(x), "st1a")]) is None
+    assert rm.token_line(x, y, at, [(0, len(x), "st1b")]) == y
+    merged = lambda u: (f'L = [("{u}", [\n' + "<" * rm.MARK + " ours\n" + x + "\n" + "=" * rm.MARK + "\n" + y + "\n"  # noqa: E731
+                        + ">" * rm.MARK + " theirs\n" + "])]\n")
+    assert rm.token_pass(merged("st1a"), at) is None
+    assert rm.token_pass(merged("st1b"), at) == '[("st1b", [\n'.join(["L = ", y + "\n])]\n"])
+
+
+def test_bare_token_pair_whose_unit_is_ambiguous_is_refused():
+    """A bare pair: Stage_step is at 0x80100000 in st1b only, but st1a holds Stage_step elsewhere: ambiguous, refused; so is an
+    address another unit names otherwise."""
+    t_o, t_t = overlap_tables()
+    at = rm.addresses(t_o, t_t)
+    assert rm.token_line("a func_80100000 b", "a Stage_step b", at) is None
+    t2 = {**table("st1a", {0x80100000: "Gate_open"}, {0x80100000: "Gate_open"}),
+          **table("st1b", {0x80100000: "Stage_step"}, {0x80100000: "Stage_step"})}
+    assert rm.token_line("a func_80100000 b", "a Stage_step b", rm.addresses(t2)) is None
+    t3 = table("st1b", {0x80100000: "Stage_step"}, {0x80100000: "Stage_step"})
+    assert rm.token_line("a func_80100000 b", "a Stage_step b", rm.addresses(t3)) == "a Stage_step b"
+
+
+def test_a_new_name_held_bare_in_the_other_sides_per_unit_list_is_refused():
+    """Review P2 #2: ours drops Existing's row and gives the name to Old's address; theirs' list still holds both names."""
+    t_o = table("st1a", {0x80101000: "Old", 0x80102000: "Existing"}, {0x80101000: "Existing"})
+    t_t = table("st1a", {0x80101000: "Old", 0x80102000: "Existing"}, {0x80101000: "Old", 0x80102000: "Existing"})
+    lst = 'L = [("st1a", [{}])]\n'
+    base = lst.format('"Old", "Existing"')
+    with pytest.raises(rm.Refused, match="names 0x80102000"):
+        rm.resolve("tools/pc/configure_pc.py", base, lst.format('"Existing"'), lst.format('"Old", "Existing", "x"'), t_o, t_t)
+    assert rm.occurs(base, "st1a", "Existing") and not rm.occurs(base, "st1b", "Existing")
+    assert not rm.occurs('L = [("st1a", ["prefix Existing"])]\n', "st1a", "Existing")
+
+
+def test_only_complete_string_elements_are_renamed():
+    """Review P2 #3: a quoted fragment inside a longer string is not an element; escapes and comments are parsed."""
+    maps = {"st1a": {"Old": "Existing"}}
+    text = '("st1a", ["prefix \'Old\' suffix", "Old", \'a\\\'Old\', "x\\"Old\\"",  # it\'s "Old"\n "Old"])'
+    out = rm.apply(text, maps)
+    assert out == '("st1a", ["prefix \'Old\' suffix", "Existing", \'a\\\'Old\', "x\\"Old\\"",  # it\'s "Old"\n "Existing"])'
+    assert rm.sane(text, out, maps)
+    bad = text.replace("prefix 'Old'", "prefix 'Existing'").replace('", "Old"', '", "Existing"', 1)
+    assert not rm.sane(text, bad, maps)
+    with pytest.raises(rm.Refused, match="unterminated"):
+        rm.apply('("st1a", ["Old])', maps)
+
+
+def test_symbols_dedup_keeps_rows_differing_in_trailing_whitespace(tmp_path):
+    """Review P3 #4: only the line terminator is ignored: a row with trailing blanks is another row and meets the name check."""
+    p = tmp_path / "symbols.us.main.txt"
+    text = HDR + fn("Cd_read", 0x80012000) + fn("Cd_read", 0x80012000).replace("\n", " \t\n")
+    p.write_text(text)
+    assert rm.main(["--symbols", str(p)]) == 1
+    assert p.read_text() == text
+    p.write_text(HDR + fn("Cd_read", 0x80012000) + fn("Cd_read", 0x80012000).replace("\n", "\r\n"))
+    assert rm.main(["--symbols", str(p)]) == 0  # the terminator alone differs: an exact duplicate

@@ -7,12 +7,16 @@ maps to the base, and `git merge-file` merges the three normalised texts.
 
 Names are matched per unit: main names unprefixed (an identifier not after a word character or ':') or after `main:`; overlay names
 only prefixed (`st1d:old`, `st1d_old`), or bare and quoted inside a per-unit list `("st1a", ["old", ...])` (m7-renamemerge2: the
-`tools/pc/configure_pc.py` lists; only that unit's map applies there, main's does not). The `.psyq` symbol files are not read.
+`tools/pc/configure_pc.py` lists; only that unit's map applies there, main's does not; m7-renamemerge2fix: only a complete
+string element, quotes and escapes parsed, so a quoted fragment inside a longer string is left alone). The `.psyq` symbol files are not read.
 
 Token pass (m7-renamemerge2): a hunk the normalised merge still conflicts on is merged line by line when its two sides have the
 same line count, each line pair the same token count, and every differing token pair is a default name (`func_/D_/jtbl_XXXXXXXX`)
 against a real name that a symbols file of the base or either side gives that same address (prose names a bare overlay
-function the map pass cannot see); the real name is kept. Any other difference leaves the conflict.
+function the map pass cannot see); the real name is kept. Any other difference leaves the conflict. The pair is looked up in
+its own unit (m7-renamemerge2fix: overlay addresses overlap): an explicit `unit:` / `unit_` qualifier, else the per-unit list
+holding it; a bare pair only when exactly one unit has that name at that address and no other unit names the address or holds
+the name elsewhere.
 
 Several merge bases (criss-cross; m7-renamemerge2): the file is resolved against each real base (its text at that commit, the
 maps from that base), and accepted only when every base gives the same clean result; BASEFILE is then not read.
@@ -27,7 +31,8 @@ Refused (exit 1, the reason on stdout; mergetip.sh leaves the conflict open):
 - the two maps rename one old name to different new names, or two old names to one new name (always, whether or not the file
   holds them: m7-renamemerge1fix);
 - a new name of one side occurs in the other side's text (or the base's) and names another address there (the other side's or the
-  base's symbols have it at another address);
+  base's symbols have it at another address; m7-renamemerge2fix: a bare element of that unit's per-unit list counts);
+- a per-unit list with an unterminated string or no closing `]`;
 - a normalised text changed anything other than whole map renames (sanity: identifier by identifier, line by line);
 - the normalised merge still conflicts.
 
@@ -98,13 +103,60 @@ def pattern(unit, names):
     return re.compile(rf"(?<=(?<![\w:]){re.escape(unit)}[:_])({alt})\b")
 
 
-LIST = re.compile(r"""\(\s*(["'])(\w+)\1\s*,\s*\[([^\]]*)\]""")
-QUOTED = re.compile(r"""(?<=(["']))(\w+)(?=\1)""")
+LIST = re.compile(r"""\(\s*(["'])(\w+)\1\s*,\s*\[""")
+# one complete string literal (m7-renamemerge2fix: quotes and backslash escapes, so a quoted fragment inside a longer string is
+# not an element); group 2 is its content
+STRING = re.compile(r"""(["'])((?:\\.|(?!\1)[^\\\n])*)\1""")
+WORD = re.compile(r"\w+")
+
+
+def list_end(text, at):
+    """The offset of the `]` closing the per-unit list body that starts at AT (string literals and `#` comments skipped), or
+    Refused when a string is unterminated or the list is not closed."""
+    while at < len(text):
+        c = text[at]
+        if c == "]":
+            return at
+        if c in "\"'":
+            m = STRING.match(text, at)
+            if not m:
+                raise Refused(f"an unterminated string in a per-unit list at offset {at}")
+            at = m.end()
+        elif c == "#":
+            nl = text.find("\n", at)
+            at = len(text) if nl < 0 else nl
+        else:
+            at += 1
+    raise Refused("a per-unit list is not closed")
 
 
 def list_spans(text, units):
     """[(start, end, unit)] of the bodies of per-unit lists `("unit", [...])` whose unit is an overlay in UNITS."""
-    return [(m.start(3), m.end(3), m.group(2)) for m in LIST.finditer(text) if m.group(2) in units and m.group(2) != "main"]
+    out = []
+    for m in LIST.finditer(text):
+        if m.group(2) in units and m.group(2) != "main":
+            out.append((m.end(), list_end(text, m.end()), m.group(2)))
+    return out
+
+
+def elements(text, a, b):
+    """[(start, end)] of the contents of the string elements in TEXT[A:B] that are one whole identifier (m7-renamemerge2fix)."""
+    out, at = [], a
+    while at < b:
+        c = text[at]
+        if c in "\"'":
+            m = STRING.match(text, at, b)
+            if not m:
+                raise Refused(f"an unterminated string in a per-unit list at offset {at}")
+            if WORD.fullmatch(m.group(2)):
+                out.append((m.start(2), m.end(2)))
+            at = m.end()
+        elif c == "#":
+            nl = text.find("\n", at, b)
+            at = b if nl < 0 else nl
+        else:
+            at += 1
+    return out
 
 
 def apply_plain(text, maps):
@@ -118,14 +170,21 @@ def apply(text, maps):
     """TEXT with MAPS applied: the name forms outside per-unit lists, the list unit's map to quoted bare names inside one."""
     out, at = [], 0
     for a, b, unit in list_spans(text, maps):
-        mp = maps[unit]
-        out += [apply_plain(text[at:a], maps), QUOTED.sub(lambda m: mp.get(m.group(2), m.group(2)), text[a:b])]
+        mp, body, pos = maps[unit], [], a
+        for s, e in elements(text, a, b):
+            body += [text[pos:s], mp.get(text[s:e], text[s:e])]
+            pos = e
+        out += [apply_plain(text[at:a], maps), "".join(body), text[pos:b]]
         at = b
     return "".join(out) + apply_plain(text[at:], maps)
 
 
 def occurs(text, unit, name):
-    return pattern(unit, [name]).search(text) is not None
+    """True when TEXT names UNIT's NAME: in the unit's name forms, or (an overlay) as a whole element of one of its per-unit
+    lists (m7-renamemerge2fix)."""
+    if pattern(unit, [name]).search(text):
+        return True
+    return any(text[s:e] == name for a, b, _u in list_spans(text, {unit}) for s, e in elements(text, a, b))
 
 
 def token_ok(prev, t, t2, maps):
@@ -152,6 +211,7 @@ def sane(before, after, maps):
     if len(bm) != len(am):
         return False
     spans = list_spans(before, maps)
+    whole = {se for a, b, _u in spans for se in elements(before, a, b)}
     bt = [m.group() for m in bm]
     for i, (x, y) in enumerate(zip(bt, (m.group() for m in am))):
         if x == y:
@@ -160,8 +220,7 @@ def sane(before, after, maps):
             return False
         unit = next((u for a, b, u in spans if a <= bm[i].start() < b), None)
         if unit is not None:
-            q = bt[i - 1] if i else ""
-            if not (q in "\"'" and q and i + 1 < len(bt) and bt[i + 1] == q and y == maps[unit].get(x)):
+            if not ((bm[i].start(), bm[i].end()) in whole and y == maps[unit].get(x)):
                 return False
         elif not token_ok(([""] * 2 + bt[:i])[-2:], x, y, maps):
             return False
@@ -173,38 +232,90 @@ MARK = 31  # conflict marker size of the normalised merge (longer than any marke
 
 
 def addresses(*tabs):
-    """{name: {address, ...}} over every unit's base and side names of the tables() TABS."""
+    """{unit: {name: {address, ...}}} over the base and side names of the tables() TABS (m7-renamemerge2fix: kept per unit, as
+    overlay addresses overlap)."""
     at = {}
     for t in tabs:
-        for bn, sn, _mp in t.values():
+        for unit, (bn, sn, _mp) in t.items():
             for names in (bn, sn):
                 for a, n in names.items():
-                    at.setdefault(n, set()).add(a)
+                    at.setdefault(unit, {}).setdefault(n, set()).add(a)
     return at
 
 
-def token_line(x, y, at):
-    """The token merge of the two lines X and Y (see the docstring's token pass), or None when they differ otherwise."""
+def pair_ok(unit, real, addr, at):
+    """True when REAL names ADDR in UNIT (None: a bare pair; then exactly one unit must have it, and no other unit may name
+    ADDR otherwise or hold REAL at another address, m7-renamemerge2fix)."""
+    if unit is not None:
+        return addr in at.get(unit, {}).get(real, ())
+    units = [u for u, names in at.items() if addr in names.get(real, ())]
+    if len(units) != 1:
+        return False
+    for u, names in at.items():
+        if u != units[0] and (real in names or any(addr in a for a in names.values())):
+            return False
+    return True
+
+
+def token_line(x, y, at, spans=()):
+    """The token merge of the two lines X and Y (see the docstring's token pass), or None when they differ otherwise. A pair is
+    looked up in its unit: an explicit `unit:` or `unit_` qualifier, else the per-unit list holding it (SPANS: [(start, end,
+    unit)] relative to X), else bare (pair_ok)."""
     tx, ty = TOK.findall(x), TOK.findall(y)
     if len(tx) != len(ty):
         return None
-    out = []
-    for a, b in zip(tx, ty):
+    out, pos = [], 0
+    for i, (a, b) in enumerate(zip(tx, ty)):
         if a != b:
-            da, db = DEFAULT.match(a), DEFAULT.match(b)
+            unit = next((u for s, e, u in spans if s <= pos < e), None)
+            if unit is None and i >= 2 and tx[i - 1] == ":" and WORD.fullmatch(tx[i - 2]):
+                unit = tx[i - 2]  # `unit:name` (a unit without a symbols file finds nothing: refused)
+            pa, pb = a, b
+            if unit is None:
+                for u in sorted(at, key=len, reverse=True):
+                    if u != "main" and a.startswith(u + "_") and b.startswith(u + "_"):
+                        ra, rb = a[len(u) + 1:], b[len(u) + 1:]
+                        if DEFAULT.match(ra) or DEFAULT.match(rb):
+                            unit, pa, pb = u, ra, rb
+                            break
+            da, db = DEFAULT.match(pa), DEFAULT.match(pb)
             if bool(da) == bool(db):
                 return None
-            d, real = (da, b) if da else (db, a)
-            if int(d.group(1), 16) not in at.get(real, ()):
+            d, real = (da, pb) if da else (db, pa)
+            if not pair_ok(unit, real, int(d.group(1), 16), at):
                 return None
-            a = real
+            a = b if da else a
         out.append(a)
+        pos += len(tx[i])
     return "".join(out)
 
 
 def token_pass(merged, at):
-    """MERGED (git merge-file output with MARK-size markers, no base section) with every hunk token-merged, or None."""
-    lines, out, i = merged.split("\n"), [], 0
+    """MERGED (git merge-file output with MARK-size markers, no base section) with every hunk token-merged, or None. Per-unit
+    list spans are taken from the ours view of MERGED (each hunk's ours side), so a list's unit reaches its lines in a hunk."""
+    lines = merged.split("\n")
+    view, offs, inside = [], {}, None
+    pos = 0
+    for n, ln in enumerate(lines):
+        if ln.startswith("<" * MARK + " "):
+            inside = "o"
+            continue
+        if inside == "o" and ln == "=" * MARK:
+            inside = "t"
+            continue
+        if inside == "t" and ln.startswith(">" * MARK + " "):
+            inside = None
+            continue
+        if inside == "t":
+            continue
+        offs[n] = pos
+        view.append(ln)
+        pos += len(ln) + 1
+    try:
+        spans = list_spans("\n".join(view), set(at))
+    except Refused:
+        return None
+    out, i = [], 0
     while i < len(lines):
         if not lines[i].startswith("<" * MARK + " "):
             out.append(lines[i])
@@ -218,8 +329,10 @@ def token_pass(merged, at):
         o, t = lines[i + 1:j], lines[j + 1:k]
         if len(o) != len(t):
             return None
-        for x, y in zip(o, t):
-            m = token_line(x, y, at)
+        for n, (x, y) in enumerate(zip(o, t), i + 1):
+            p = offs[n]
+            rel = [(max(s, p) - p, min(e, p + len(x)) - p, u) for s, e, u in spans if s < p + len(x) and e > p]
+            m = token_line(x, y, at, rel)
             if m is None:
                 return None
             out.append(m)
@@ -307,7 +420,9 @@ def symbols_dedup(text):
         if not m:
             out.append(line)
             continue
-        key = line.rstrip()
+        # only the line terminator removed (m7-renamemerge2fix): rows differing in trailing whitespace are not duplicates and
+        # reach the name/address check below
+        key = (line.splitlines() or [""])[0]
         if key in seen:
             continue
         seen.add(key)
