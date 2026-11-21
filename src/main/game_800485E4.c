@@ -38,11 +38,11 @@ typedef struct {
 typedef void TransFn(u8 *rec);
 extern u32 D_8008A778[]; /* per transition kind (byte +4 of the record): PS1 code address of its handler */
 
-/* The handler of the scene record's mode that opening a door starts (func_8001D990 reaches it through D_80089024 every frame while a scene transition runs, with
- * the scene record D_800C4C48; seen at the second door of the game, opened with the CIRCLE button): hands the record to the routine that its byte +4 (the phase
- * of the transition) names in D_8008A778. Phase 0 is func_80048620. */
-void func_800485E4(u8 *rec) {
-    PS1_FN(TransFn, D_8008A778[rec[4]])(rec);  /* PS1-layout: the phase byte +4 */
+/* Dispatches the current phase of the door transition. The scene
+ * transition loop passes D_800C4C48, and its phase byte selects the
+ * handler in D_8008A778. */
+void Scene_door_dispatch(u8 *scene) {
+    PS1_FN(TransFn, D_8008A778[scene[4]])(scene);  /* PS1-layout: the phase byte +4 */
 }
 
 /* The request record at D_800C3558 (0x1A bytes; the spawn record of game_800155A4.c reads the same bytes). */
@@ -66,27 +66,26 @@ extern u32 D_8008A9F4[]; /* the routine table the record's +0xA4 is set to */
 extern u8 D_800BC730[]; /* an object record (game_80017618.c); its word +0xC0 is the camera script pointer D_800BC7F0 (PS1-layout) */
 s32 func_80042238(u8 *rec);
 
-/* Phase 0 of the scene transition that a door starts (the scene record D_800C4C48, which func_800485E4 dispatches on its byte +4 = 0; byte +5 is the step): step 0 sets bits 0 and 1 (|= 3) of the player's flag byte +6, runs
- * func_8002EE90(8, 0x80) and steps on; step 1 (also reached by falling through from step 0) waits for func_80042238 on the player to answer nonzero, then copies the
- * word D_8008A9D4[(s16)h10 >> 10] of the request record into D_800BC7F0, points the record's +0xA4 at D_8008A9F4, clears its word +0xC and step byte +5, and
- * moves byte +4 on to the next phase (Scene_door_phase1, the next stop). Any other step does nothing. */
-void func_80048620(u8 *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    Stg_req *req = D_800C3558;
+/* Starts the door transition and waits for the player to be ready.
+ * Selects the camera script from the transfer kind, installs the phase
+ * table and clears the step counter before advancing to phase 1. */
+void Scene_door_phase0(u8 *scene) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    Stg_req *request = D_800C3558;
 
-    switch (rec[5]) {  /* PS1-layout: the step byte +5 */
+    switch (scene[5]) {  /* PS1-layout: the step byte +5 */
     case 0:
-        pl->f06 |= 3;
+        player->f06 |= 3;
         func_8002EE90(8, 0x80);
-        rec[5] = rec[5] + 1;  /* PS1-layout */
+        scene[5] = scene[5] + 1;  /* PS1-layout */
         /* fallthrough */
     case 1:
         if (func_80042238(D_800B51B0) != 0) {
-            *(u32 *)(D_800BC730 + 0xC0) = D_8008A9D4[(s16)req->h10 >> 10]; /* PS1-layout: D_800BC7F0 */
-            *(u32 *)(rec + 0xA4) = PS1_A(D_8008A9F4); /* PS1-layout */
-            *(u32 *)(rec + 0xC) = 0; /* PS1-layout */
-            rec[5] = 0;  /* PS1-layout */
-            rec[4] = rec[4] + 1;  /* PS1-layout */
+            *(u32 *)(D_800BC730 + 0xC0) = D_8008A9D4[(s16)request->h10 >> 10]; /* PS1-layout: D_800BC7F0 */
+            *(u32 *)(scene + 0xA4) = PS1_A(D_8008A9F4); /* PS1-layout */
+            *(u32 *)(scene + 0xC) = 0; /* PS1-layout */
+            scene[5] = 0;  /* PS1-layout */
+            scene[4] = scene[4] + 1;  /* PS1-layout */
         }
         break;
     }

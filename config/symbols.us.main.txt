@@ -430,3 +430,5 @@ Music_set_stage13_sequence = 0x80019A70; // type:func
 Music_set_stage1B_sequence = 0x80019AE0; // type:func
 Music_set_stage1D_sequence = 0x80019B14; // type:func
 Music_stage1D_sequences = 0x80082314;
+Scene_door_dispatch = 0x800485E4; // type:func
+Scene_door_phase0 = 0x80048620; // type:func

@@ -592,6 +592,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x800485E4` | `Scene_door_dispatch` (was `func_800485E4`) | func | Door transition in the second-door trace recorded in docs/naming.md. The linked D_80089024 points here, then scene byte +4 selects a phase from D_8008A778. |
+| `0x80048620` | `Scene_door_phase0` (was `func_80048620`) | func | Linked D_8008A778[0]. Sets player flags, waits for readiness, selects the transfer camera script and advances to Scene_door_phase1. |
 | `0x8002D004` | `Actor_texture_select_cells` (was `func_8002D004`) | func | m7-mainname3 r1. Actor_frame_update supplies the signed cell bytes at actor offsets +0x168 and +0x169. The six-column grid supplies the U/V offsets for the two texture blocks. |
 | `0x8002D0D0` | `Actor_texture_apply_uv_offset` (was `func_8002D0D0`) | func | m7-mainname3 r1. Actor_texture_select_cells passes each packed U/V offset. The 0x20- and 0x28-byte packet halves use the POLY_FT3 and POLY_FT4 texture-word offsets, with reads from the base copies of each list. |
 | `0x80019A70` | `Music_set_stage13_sequence` (was `func_80019A70`) | func | Linked D_800823A0[0x13]. Updates entry 11 in the linked stage 0x13 table at 0x800822C0 based on scene flag 0x1E1. |
