@@ -40,3 +40,4 @@ St09_init_ground_offset_actor = 0x80105870; // type:func
 Stg_step_pacing_object = 0x80115BF0; // type:func
 St09_step_actor_impact_lunge = 0x80106424; // type:func
 St09_step_three_tile_offsets = 0x80117354; // type:func
+St09_init_pacing_object = 0x801158E4; // type:func
