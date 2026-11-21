@@ -134,7 +134,7 @@ extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_80103EBC(s32 arg0);
 extern u8 D_8010A140[];
-void func_801040D0(StgRec *r);
+void Stg_talk_npc_setup(StgRec *r);
 void func_800322A8(u8 *, s32, s32);
 void func_801048BC(u8 *arg0, u8 arg1);
 void func_8010489C(u8 *arg0, u8 arg1);
@@ -155,7 +155,7 @@ void func_801041A4(StgRec *obj, s32 unused) {
     pl = (PL_WORK *)D_800B51B0;
     switch (obj->f08) {
     case 0:
-        func_801040D0(obj);
+        Stg_talk_npc_setup(obj);
         func_800322A8((u8 *)obj, 1, 0);
         func_801048BC((u8 *)obj, 0);
         func_8010489C((u8 *)obj, 1);
@@ -283,7 +283,7 @@ animate:
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 s32 Stg_talk_npc_wait_select(StgRec *r);
 
-/* Switch on f08. 0: func_801040D0(r); f08++. 1: when Stg_talk_npc_wait_select(r) is non-zero: f08++. 2: ret = func_80031BEC(&r->pos, &pl->pos, f56, f64); f56 = (f56 + ret) & 0xFFF; when the low 16 bits of ret are 0 and func_8003A13C() is 0: func_80053A08(0, 0x2A); func_800322A8(r, 8, 0); f09 = 0; f08++. 3: when D_80098A58 mask 0x08000000 is clear: Camera_move_end_scene_restore(); f08++. 4: when func_8003A13C() is 0: pl->fBD &= 0xBF; pl->f00 |= 2; f08 = 1. Then func_80051B68(r, 1, -1, 0).
+/* Switch on f08. 0: Stg_talk_npc_setup(r); f08++. 1: when Stg_talk_npc_wait_select(r) is non-zero: f08++. 2: ret = func_80031BEC(&r->pos, &pl->pos, f56, f64); f56 = (f56 + ret) & 0xFFF; when the low 16 bits of ret are 0 and func_8003A13C() is 0: func_80053A08(0, 0x2A); func_800322A8(r, 8, 0); f09 = 0; f08++. 3: when D_80098A58 mask 0x08000000 is clear: Camera_move_end_scene_restore(); f08++. 4: when func_8003A13C() is 0: pl->fBD &= 0xBF; pl->f00 |= 2; f08 = 1. Then func_80051B68(r, 1, -1, 0).
  * Slot 1 of the two-entry actor handler table D_8010A3F4. */
 void Stg_talk_npc_step(StgRec *r, s32 unused) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -291,7 +291,7 @@ void Stg_talk_npc_step(StgRec *r, s32 unused) {
 
     switch (r->f08) {
     case 0:
-        func_801040D0(r);
+        Stg_talk_npc_setup(r);
         r->f08 = r->f08 + 1;
         break;
     case 1:
@@ -488,12 +488,12 @@ void func_80104B5C(StgRec *obj) {
 }
 
 s32 func_8001A050(s32 arg0, StgPos *arg1);
-/* func_801040D0(obj); func_800322A8(&f00, 3, rand() & 3); func_801048BC(&f00, 1); func_8010489C(&f00, 0); f46 = -0x10; f74 = 1; new_y = pos.y - 0x50 (u16) is stored in pos.y and f20 = (u32)new_y << 16; f08++; func_8001A050(0x109, &pos). */
+/* Stg_talk_npc_setup(obj); func_800322A8(&f00, 3, rand() & 3); func_801048BC(&f00, 1); func_8010489C(&f00, 0); f46 = -0x10; f74 = 1; new_y = pos.y - 0x50 (u16) is stored in pos.y and f20 = (u32)new_y << 16; f08++; func_8001A050(0x109, &pos). */
 void func_80104BF8(StgRec *obj) {
     u16 new_y;
     u8 next_state;
 
-    func_801040D0((StgRec *)obj);
+    Stg_talk_npc_setup((StgRec *)obj);
     func_800322A8(&obj->f00, 3, rand() & 3);
     func_801048BC(&obj->f00, 1U);
     func_8010489C(&obj->f00, 0U);

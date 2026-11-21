@@ -107,3 +107,4 @@ Stg_hopper_init = 0x80100640; // type:func
 Stg_hopper_hop_short = 0x80100ADC; // type:func
 Stg_hopper_bounce_drop = 0x80100EA4; // type:func
 Stg_actor_slot_run = 0x80104004; // type:func
+Stg_talk_npc_setup = 0x801040D0; // type:func

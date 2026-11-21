@@ -401,7 +401,7 @@ void Flutter_step_group_actor_vertical_drop(StgRec *arg0);
 void func_80105290(StgRec *arg0);
 void func_801052F8(ObjHdr *h);
 void Stg_actor_slot_run(ObjHdr *h);
-void func_80105408(StgRec *arg0);
+void Stg_talk_npc_setup(StgRec *arg0);
 void func_80105A84(StgRec *arg0, s32 arg1);
 void func_80105BD4(u8 *arg0, u8 arg1);
 void func_80105BF4(u8 *arg0, u8 arg1);

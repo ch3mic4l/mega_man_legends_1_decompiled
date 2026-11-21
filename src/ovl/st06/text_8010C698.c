@@ -35,7 +35,7 @@ void func_8010C698(StgRec *actor, s32 param) {
 
     switch (actor->f08) {
     case 0:
-        func_8010C5C4(actor);
+        Stg_talk_npc_setup(actor);
         func_800322A8((u8 *)actor, 1, 0);
         func_8010CDB0(actor, 0U);
         func_8010CD90(actor, 1U);
@@ -168,7 +168,7 @@ void func_8010C698(StgRec *actor, s32 param) {
 
 s32 Stg_talk_npc_wait_select(StgRec *);
 
-/* Switch on the mode f08 (+0x08), then func_80051B68(record, 1, -1, 0). 0: func_8010C5C4 and next mode. 1: next mode once
+/* Switch on the mode f08 (+0x08), then func_80051B68(record, 1, -1, 0). 0: Stg_talk_npc_setup and next mode. 1: next mode once
  * Stg_talk_npc_wait_select is non-zero. 2: turns f56 (+0x56) towards Player_work's pos by func_80031BEC(..., f56, f64) and, when
  * the turn is 0 and func_8003A13C() is 0, plays func_80053A08(0, 0x2A), func_800322A8(record, 8, 0), clears f09 and goes to
  * the next mode. 3: once mask 0x08000000 of D_80098A58 is clear, Camera_move_end_scene_restore() and next mode. 4: when
@@ -180,7 +180,7 @@ void Stg_talk_npc_step(StgRec *r, s32 param2) {
 
     switch (r->f08) {
     case 0:
-        func_8010C5C4(r);
+        Stg_talk_npc_setup(r);
         r->f08 = r->f08 + 1;
         break;
     case 1:
@@ -375,14 +375,14 @@ void func_8010D050(StgRec *r) {
     PS1_FN(StgFn, D_80125170[r->f08])(r);
 }
 
-/* func_8010C5C4(record); func_800322A8(record, 3, rand() & 3); func_8010CDB0(record, 1); func_8010CD90(record, 0);
+/* Stg_talk_npc_setup(record); func_800322A8(record, 3, rand() & 3); func_8010CDB0(record, 1); func_8010CD90(record, 0);
  * f46 (+0x46) = -0x10, f74 (+0x74) = 1, pos.y -= 0x50 with f20 (+0x20) = pos.y << 16, next mode f08, then
  * func_8001A050(0x109, &pos). */
 void func_8010D0EC(StgRec *r) {
     u16 new_y;
     u8 next_mode; /* u8: u32 or s32 differ in 8 lines */
 
-    func_8010C5C4(r);
+    Stg_talk_npc_setup(r);
     func_800322A8((u8 *)r, 3, rand() & 3);
     func_8010CDB0(r, 1U);
     func_8010CD90(r, 0U);

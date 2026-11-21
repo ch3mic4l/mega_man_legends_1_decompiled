@@ -151,7 +151,7 @@ extern u8 D_801143A8[];
 extern u32 D_8011465C[];
 void func_80104D48(ObjHdr *arg0);
 void func_80105068(StgRec *arg0);
-void func_801054B8(u8 *);
+void Stg_talk_npc_setup(u8 *);
 void func_80105CA4(u8 *arg0, u8 arg1);
 void func_80105C84(u8 *arg0, u8 arg1);
 s32 func_80105E70(StgRec *arg0, u32 *arg1);
@@ -177,7 +177,7 @@ void func_8010558C(StgRec *actor) {
 
     switch (actor->f08) {
     case 0:
-        func_801054B8((u8 *)actor);
+        Stg_talk_npc_setup((u8 *)actor);
         func_800322A8((u8 *)actor, 1, 0);
         func_80105CA4((u8 *)actor, 0U);
         func_80105C84((u8 *)actor, 1U);
@@ -303,7 +303,7 @@ void func_80051B68(u8 *, s32, s32, u32);
 s32 Stg_talk_npc_wait_select(u8 *);
 
 /* Switch on f08 (pl is Player_work); func_80051B68(obj, 1, -1, 0) runs after it in every case.
- * Case 0: func_801054B8(obj), f08++.
+ * Case 0: Stg_talk_npc_setup(obj), f08++.
  * Case 1: when Stg_talk_npc_wait_select(obj) is nonzero: f08++.
  * Case 2: turn = func_80031BEC(&pos, &pl->pos, f56, f64); f56 = (f56 + turn) & 0xFFF. When (s16)turn is 0 and func_8003A13C() is 0: func_80053A08(0, 0x2A), func_800322A8(obj, 8, 0), f09 = 0, f08++.
  * Case 3: when D_80098A58 has no mask 0x08000000: Camera_move_end_scene_restore(), f08++.
@@ -315,7 +315,7 @@ void Stg_talk_npc_step(StgRec *obj) {
 
     switch (obj->f08) {
     case 0:
-        func_801054B8((u8 *)obj);
+        Stg_talk_npc_setup((u8 *)obj);
         obj->f08 = obj->f08 + 1;
         break;
     case 1:
@@ -517,7 +517,7 @@ void func_80105F44(ObjHdr *h) {
 }
 
 s32 func_8001A050(s32 id, StgPos *pos);
-/* func_801054B8(obj); func_800322A8(obj, 3, rand() & 3); func_80105CA4(obj, 1); func_80105C84(obj, 0); f46 = -0x10; f74 = 1; pos.y -= 0x50; f20 = pos.y << 16; f08++; func_8001A050(0x109, &pos). */
+/* Stg_talk_npc_setup(obj); func_800322A8(obj, 3, rand() & 3); func_80105CA4(obj, 1); func_80105C84(obj, 0); f46 = -0x10; f74 = 1; pos.y -= 0x50; f20 = pos.y << 16; f08++; func_8001A050(0x109, &pos). */
 void func_80105FE0(StgRec *obj) {
     u16 pos_y;
     /* NEEDED (formlint plain variants): local next_step: u8 -> u32: 8 differing lines. local
@@ -525,7 +525,7 @@ void func_80105FE0(StgRec *obj) {
      */
     u8 next_step;
 
-    func_801054B8((u8 *)obj);
+    Stg_talk_npc_setup((u8 *)obj);
     func_800322A8((u8 *)obj, 3, rand() & 3);
     func_80105CA4((u8 *)obj, 1U);
     func_80105C84((u8 *)obj, 0U);

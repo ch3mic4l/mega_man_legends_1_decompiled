@@ -148,3 +148,4 @@ Stg_leash_obj_pick_wander = 0x80107668; // type:func
 Stg_route_actor_run = 0x80109C2C; // type:func
 Stg_facing_actor_run = 0x8010AB68; // type:func
 Stg_actor_slot_run = 0x8010533C; // type:func
+Stg_talk_npc_setup = 0x80105408; // type:func

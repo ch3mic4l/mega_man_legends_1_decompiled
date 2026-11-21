@@ -37,7 +37,7 @@ void func_801054DC(StgRec *actor, s32 *unused_sub) {
 
     switch (actor->f08) {
     case 0:
-        func_80105408(actor);
+        Stg_talk_npc_setup(actor);
         func_800322A8((u8 *)actor, 1, 0);
         func_80105BF4((u8 *)actor, 0U);
         func_80105BD4((u8 *)actor, 1U);
@@ -182,7 +182,7 @@ void func_801054DC(StgRec *actor, s32 *unused_sub) {
 
 s32 Stg_talk_npc_wait_select(StgRec *);
 
-/* Switch on f08. 0: func_80105408(rec), f08++. 1: if Stg_talk_npc_wait_select(rec) != 0: f08++.
+/* Switch on f08. 0: Stg_talk_npc_setup(rec), f08++. 1: if Stg_talk_npc_wait_select(rec) != 0: f08++.
  2: turn = func_80031BEC(rec pos, player pos, f56, f64); f56 = (f56 + turn) & 0xFFF; if turn == 0 (as an s16) and func_8003A13C() == 0: func_80053A08(0, 0x2A), func_800322A8(rec, 8, 0), f09 = 0, f08++.
  3: if D_80098A58 mask 0x08000000 is clear: Camera_move_end_scene_restore(), f08++.
  4: if func_8003A13C() == 0: player fBD &= 0xBF, player f00 |= 2, f08 = 1.
@@ -194,7 +194,7 @@ void Stg_talk_npc_step(StgRec *obj, s32 *unused_sub) {
 
     switch (obj->f08) {
     case 0:
-        func_80105408(obj);
+        Stg_talk_npc_setup(obj);
         obj->f08++;
         break;
     case 1:
@@ -382,7 +382,7 @@ void func_80105E94(StgRec *obj) {
     PS1_FN(StgFn, D_8010E708[obj->f08])(obj);
 }
 
-/* func_80105408(rec), func_800322A8(rec, 3, rand() & 3), func_80105BF4(rec, 1), func_80105BD4(rec, 0). f46 = -0x10, f74 = 1, pos.y -= 0x50, f20 = pos.y << 16, f08++. Then func_8001A050(0x109, rec pos). */
+/* Stg_talk_npc_setup(rec), func_800322A8(rec, 3, rand() & 3), func_80105BF4(rec, 1), func_80105BD4(rec, 0). f46 = -0x10, f74 = 1, pos.y -= 0x50, f20 = pos.y << 16, f08++. Then func_8001A050(0x109, rec pos). */
 void func_80105F30(StgRec *obj) {
     u16 pos_y;
     /* NEEDED (formlint plain variants): local next_step: u8 -> u32: 8 differing lines. local
@@ -390,7 +390,7 @@ void func_80105F30(StgRec *obj) {
      */
     u8 next_step;
 
-    func_80105408(obj);
+    Stg_talk_npc_setup(obj);
     func_800322A8((u8 *)obj, 3, rand() & 3);
     func_80105BF4((u8 *)obj, 1U);
     func_80105BD4((u8 *)obj, 0U);

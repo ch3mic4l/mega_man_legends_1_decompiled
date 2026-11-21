@@ -2349,8 +2349,9 @@ void Stg_actor_slot_run(ObjHdr *h) {
 extern u8 D_80113AE8[];
 /* Initializes motion, sub-state and timers, enables f00 mask 0x02 and installs D_80113AE8.
  * func_80048E6C supplies the ground height for pos.y and fix.y.
- * Sets scale/colour and the initial movement values, then clears f09 and f0C. */
-void func_8010683C(StgRec *rec) {
+ * Sets scale/colour and the initial movement values, then clears f09 and f0C.
+ * Called by Stg_talk_npc_step (f08 0) and the overlay's other NPC states: the talking NPC's shared set-up (ground height, scale, colour, f78 row). */
+void Stg_talk_npc_setup(StgRec *rec) {
     s32 ground_height;
 
     rec->f54 = 0;
@@ -2406,7 +2407,7 @@ void func_80106910(StgRec *actor, u32 unused) {
 
     switch (actor->f08) {
     case 0:
-        func_8010683C(actor);
+        Stg_talk_npc_setup(actor);
         func_800322A8((u8 *)actor, 1, 0);
         func_80107028((u8 *)actor, 0U);
         func_80107008((u8 *)actor, 1U);
@@ -2528,10 +2529,10 @@ void func_80106910(StgRec *actor, u32 unused) {
     *(u32 *)sub = 0;
 }
 
-void func_8010683C(StgRec *arg0);
+void Stg_talk_npc_setup(StgRec *arg0);
 s32 Stg_talk_npc_wait_select(StgRec *);
 
-/* Per frame: a switch on f08 then func_80051B68(rec, 1, -1, 0). Case 0 calls func_8010683C and
+/* Per frame: a switch on f08 then func_80051B68(rec, 1, -1, 0). Case 0 calls Stg_talk_npc_setup and
  * f08++. Case 1 does f08++ once Stg_talk_npc_wait_select(rec) is nonzero. Case 2 turns f56 toward the
  * player (func_80031BEC with f64) and, once the turn's low halfword is 0 and func_8003A13C() is
  * 0, calls func_80053A08(0, 0x2A) and func_800322A8(rec, 8, 0), sets f09 = 0 and f08++. Case 3
@@ -2545,7 +2546,7 @@ void Stg_talk_npc_step(StgRec *r, u32 unused) {
 
     switch (r->f08) {
     case 0:
-        func_8010683C(r);
+        Stg_talk_npc_setup(r);
         r->f08 = r->f08 + 1;
         break;
     case 1:
@@ -2748,14 +2749,14 @@ void func_801072C8(StgRec *r) {
     PS1_FN(StgFn, D_80113AE0[r->f08])(r);
 }
 
-/* Calls func_8010683C, func_800322A8(rec, 3, rand() & 3), func_80107028(rec, 1) and
+/* Calls Stg_talk_npc_setup, func_800322A8(rec, 3, rand() & 3), func_80107028(rec, 1) and
  * func_80107008(rec, 0). Then f46 = -0x10, f74 = 1, pos.y -= 0x50, f20 = pos.y << 16, f08++ and
  * func_8001A050(0x109, &pos). */
 void func_80107364(StgRec *rec) {
     u16 lowered_y;
     u8 next_step; /* codegen: a byte copy of f08 + 1 (addiu, then sb); an s32 or u32 local changes 8 lines */
 
-    func_8010683C(rec);
+    Stg_talk_npc_setup(rec);
     func_800322A8((u8 *) rec, 3, rand() & 3);
     func_80107028((u8 *) rec, 1U);
     func_80107008((u8 *) rec, 0U);

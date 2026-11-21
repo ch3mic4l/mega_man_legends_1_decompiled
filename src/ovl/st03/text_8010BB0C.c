@@ -225,7 +225,7 @@ typedef struct {
 typedef void StgFnV1(StgRec *, s32);
 extern u32 D_801170C4[];
 void Stg_actor_slot_run(ObjHdr *h);
-void func_8010BA38(u8 *);
+void Stg_talk_npc_setup(u8 *);
 void func_8010C224(u8 *rec, u8 on);
 void func_8010C204(u8 *rec, u8 on);
 s32 func_8010C3F0(StgRec *rec, u32 *hit);
@@ -250,7 +250,7 @@ void func_8010BB0C(StgRec *actor, s32 unused) {
 
     switch (actor->f08) {
     case 0:
-        func_8010BA38((u8 *)actor);
+        Stg_talk_npc_setup((u8 *)actor);
         func_800322A8((u8 *)actor, 1, 0);
         func_8010C224((u8 *)actor, 0U);
         func_8010C204((u8 *)actor, 1U);
@@ -376,7 +376,7 @@ void func_8010BB0C(StgRec *actor, s32 unused) {
 
 s32 Stg_talk_npc_wait_select(u8 *);
 
-/* State machine on f08, then func_80051B68(rec, 1, -1, 0) every pass. 0: func_8010BA38(rec), f08++. 1: f08++ once Stg_talk_npc_wait_select(rec) returns non-zero.
+/* State machine on f08, then func_80051B68(rec, 1, -1, 0) every pass. 0: Stg_talk_npc_setup(rec), f08++. 1: f08++ once Stg_talk_npc_wait_select(rec) returns non-zero.
  * 2: turns f56 toward the player's position (func_80031BEC on the vectors at +0x14 of the record and of the player, with f56 and f64; f56 is advanced
  * by the result, & 0xFFF); when the low halfword of that result is 0 and func_8003A13C() == 0: func_80053A08(0, 0x2A), func_800322A8(rec, 8, 0), f09 = 0, f08++.
  * 3: when mask 0x08000000 of D_80098A58 is clear: Camera_move_end_scene_restore(), f08++. 4: when func_8003A13C() == 0: clears mask 0x40 of the player's fBD,
@@ -388,7 +388,7 @@ void Stg_talk_npc_step(StgRec *rec, s32 unused) {
 
     switch (rec->f08) {
     case 0:
-        func_8010BA38((u8 *)rec);
+        Stg_talk_npc_setup((u8 *)rec);
         rec->f08 = rec->f08 + 1;
         break;
     case 1:
@@ -592,13 +592,13 @@ void func_8010C4C4(StgRec *rec) {
     PS1_FN(StgFn, D_801170CC[rec->f08])(rec);
 }
 
-/* Set-up: func_8010BA38(rec); func_800322A8(rec, 3, rand() & 3); func_8010C224(rec, 1); func_8010C204(rec, 0); f08++; f46 = -0x10; f74 = 1;
+/* Set-up: Stg_talk_npc_setup(rec); func_800322A8(rec, 3, rand() & 3); func_8010C224(rec, 1); func_8010C204(rec, 0); f08++; f46 = -0x10; f74 = 1;
  * pos.y -= 0x50 with f20 = pos.y << 16; func_8001A050(0x109, &pos). */
 void func_8010C560(StgRec *rec) {
     u16 new_y;
     u8 next_step; /* codegen: a byte copy of f08 + 1 (addiu, then sb); an s32 or u32 local changes 8 lines */
 
-    func_8010BA38((u8 *)rec);
+    Stg_talk_npc_setup((u8 *)rec);
     func_800322A8((u8 *) rec, 3, rand() & 3);
     func_8010C224((u8 *) rec, 1U);
     func_8010C204((u8 *) rec, 0U);

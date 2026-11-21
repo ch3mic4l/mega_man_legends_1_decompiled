@@ -261,7 +261,7 @@ void func_8002FEA4(u8 *, s32, s32, s32);
 extern u8 D_800C4C51;
 extern s32 D_800C4C58;
 void Stg_step_woods_rising_actor(ObjHdr *h);
-void func_80107700(StgRec *);
+void Stg_talk_npc_setup(StgRec *);
 void func_80107EEC(u8 *arg0, u8 arg1);
 void func_80107ECC(u8 *arg0, u8 arg1);
 s32 func_801080B8(StgRec *arg0, u32 *arg1);
@@ -284,7 +284,7 @@ void func_801077D4(StgRec *actor) {
 
     switch (actor->f08) {
     case 0:
-        func_80107700(actor);
+        Stg_talk_npc_setup(actor);
         func_800322A8((u8 *)actor, 1, 0);
         func_80107EEC((u8 *)actor, 0U);
         func_80107ECC((u8 *)actor, 1U);
@@ -409,7 +409,7 @@ void func_801077D4(StgRec *actor) {
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 s32 Stg_talk_npc_wait_select(StgRec *);
 
-/* Per-frame update, state in f08. 0: func_80107700 (record), advance. 1: when Stg_talk_npc_wait_select (record) is nonzero, advance. 2: the signed delta from func_80031BEC (pos, player pos, f56, f64) is added to f56 (& 0xFFF); when the delta's low 16 bits are 0 and func_8003A13C () is 0: func_80053A08 (0, 0x2A), func_800322A8 (record, 8, 0), f09 = 0, advance. 3: when mask 0x08000000 of D_80098A58 is clear: Camera_move_end_scene_restore (), advance. 4: when func_8003A13C () is 0: mask 0x40 cleared in the player's fBD, mask 2 set in the player's f00, f08 = 1. Every frame ends with func_80051B68 (record, 1, -1, 0).
+/* Per-frame update, state in f08. 0: Stg_talk_npc_setup (record), advance. 1: when Stg_talk_npc_wait_select (record) is nonzero, advance. 2: the signed delta from func_80031BEC (pos, player pos, f56, f64) is added to f56 (& 0xFFF); when the delta's low 16 bits are 0 and func_8003A13C () is 0: func_80053A08 (0, 0x2A), func_800322A8 (record, 8, 0), f09 = 0, advance. 3: when mask 0x08000000 of D_80098A58 is clear: Camera_move_end_scene_restore (), advance. 4: when func_8003A13C () is 0: mask 0x40 cleared in the player's fBD, mask 2 set in the player's f00, f08 = 1. Every frame ends with func_80051B68 (record, 1, -1, 0).
  * Slot 1 of the two-entry actor handler table D_80116128. */
 void Stg_talk_npc_step(StgRec *r) {
     PL_WORK *pl;
@@ -418,7 +418,7 @@ void Stg_talk_npc_step(StgRec *r) {
     pl = (PL_WORK *)D_800B51B0;
     switch (r->f08) {
     case 0:
-        func_80107700(r);
+        Stg_talk_npc_setup(r);
         r->f08 = r->f08 + 1;
         break;
     case 1:
@@ -611,12 +611,12 @@ void func_8010818C(StgRec *r) {
     PS1_FN(StgFn, D_80116130[r->f08])(r);
 }
 
-/* func_80107700 (record); func_800322A8 (record, 3, rand () & 3); func_80107EEC (record, 1); func_80107ECC (record, 0); f46 = -0x10, f74 = 1; pos.y -= 0x50 and f20 = pos.y << 16; f08 advances; func_8001A050 (0x109, pos). */
+/* Stg_talk_npc_setup (record); func_800322A8 (record, 3, rand () & 3); func_80107EEC (record, 1); func_80107ECC (record, 0); f46 = -0x10, f74 = 1; pos.y -= 0x50 and f20 = pos.y << 16; f08 advances; func_8001A050 (0x109, pos). */
 void func_80108228(StgRec *r) {
     u16 new_y;
     u8 next; /* codegen: a byte copy of f08 + 1 (addiu, then sb); an s32 or u32 local changes 8 lines */
 
-    func_80107700((StgRec *)r);
+    Stg_talk_npc_setup((StgRec *)r);
     func_800322A8((u8 *) r, 3, rand() & 3);
     func_80107EEC((u8 *) r, 1U);
     func_80107ECC((u8 *) r, 0U);

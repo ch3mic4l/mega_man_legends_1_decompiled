@@ -131,7 +131,7 @@ extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_801043D0(s32 arg0);
 extern u8 D_801090C4[];
-void func_801045E4(u8 *);
+void Stg_talk_npc_setup(u8 *);
 void func_80104DD0(u8 *arg0, u8 arg1);
 void func_80104DB0(u8 *arg0, u8 arg1);
 s32 func_80104F9C(StgRec *arg0, u32 *arg1);
@@ -158,7 +158,7 @@ void func_801046B8(StgRec *actor) {
 
     switch (actor->f08) {
     case 0:
-        func_801045E4((u8 *)actor);
+        Stg_talk_npc_setup((u8 *)actor);
         func_800322A8((u8 *)actor, 1, 0);
         func_80104DD0((u8 *)actor, 0U);
         func_80104DB0((u8 *)actor, 1U);
@@ -283,7 +283,7 @@ void func_801046B8(StgRec *actor) {
 s32 Stg_talk_npc_wait_select(u8 *);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 
-/* Switch on f08, then always func_80051B68(obj, 1, -1, 0). 0: func_801045E4(obj), f08++. 1: when Stg_talk_npc_wait_select(obj) is non-zero: f08++. 2: temp = func_80031BEC(&pos, Player_work + 0x14, f56, f64); f56 = (f56 + temp) & 0xFFF; when the low halfword of temp is 0 and func_8003A13C() is 0: func_80053A08(0, 0x2A), func_800322A8(obj, 8, 0), f09 = 0, f08++. 3: when D_80098A58 mask 0x08000000 is clear: Camera_move_end_scene_restore(), f08++. 4: when func_8003A13C() is 0: Player_work fBD &= 0xBF, Player_work f00 |= 2, f08 = 1.
+/* Switch on f08, then always func_80051B68(obj, 1, -1, 0). 0: Stg_talk_npc_setup(obj), f08++. 1: when Stg_talk_npc_wait_select(obj) is non-zero: f08++. 2: temp = func_80031BEC(&pos, Player_work + 0x14, f56, f64); f56 = (f56 + temp) & 0xFFF; when the low halfword of temp is 0 and func_8003A13C() is 0: func_80053A08(0, 0x2A), func_800322A8(obj, 8, 0), f09 = 0, f08++. 3: when D_80098A58 mask 0x08000000 is clear: Camera_move_end_scene_restore(), f08++. 4: when func_8003A13C() is 0: Player_work fBD &= 0xBF, Player_work f00 |= 2, f08 = 1.
  * Slot 1 of the two-entry actor handler table D_80109378. */
 void Stg_talk_npc_step(StgRec *obj) {
     s32 turn;
@@ -292,7 +292,7 @@ void Stg_talk_npc_step(StgRec *obj) {
     pl = (PL_WORK *)D_800B51B0;
     switch (obj->f08) {
     case 0:
-        func_801045E4((u8 *)obj);
+        Stg_talk_npc_setup((u8 *)obj);
         obj->f08 = obj->f08 + 1;
         break;
     case 1:
@@ -489,12 +489,12 @@ void func_80105070(StgRec *obj) {
     PS1_FN(StgFn, D_80109380[obj->f08])(obj);
 }
 
-/* func_801045E4(obj); func_800322A8(&f00, 3, rand() & 3); func_80104DD0(&f00, 1); func_80104DB0(&f00, 0); f46 = -0x10; f74 = 1; new_y = pos.y - 0x50 (u16) is stored in pos.y and f20 = (u32)new_y << 16; f08++; func_8001A050(0x109, &pos). */
+/* Stg_talk_npc_setup(obj); func_800322A8(&f00, 3, rand() & 3); func_80104DD0(&f00, 1); func_80104DB0(&f00, 0); f46 = -0x10; f74 = 1; new_y = pos.y - 0x50 (u16) is stored in pos.y and f20 = (u32)new_y << 16; f08++; func_8001A050(0x109, &pos). */
 void func_8010510C(StgRec *obj) {
     u16 new_y;
     u8 next_state;
 
-    func_801045E4((u8 *)obj);
+    Stg_talk_npc_setup((u8 *)obj);
     func_800322A8(&obj->f00, 3, rand() & 3);
     func_80104DD0(&obj->f00, 1U);
     func_80104DB0(&obj->f00, 0U);
