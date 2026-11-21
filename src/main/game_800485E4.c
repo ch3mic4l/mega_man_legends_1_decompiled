@@ -8538,9 +8538,10 @@ void Moji_sub_08_frame_unfold(MojiSlot *m) {
 
 extern u16 D_80098912[]; /* the card screens' mode word (func_800665FC's argument); [] for absolute addressing */
 
-/* Draws the stretch of text of a slot (func_8005ACA8) with the end index (+0x7C) set to 0 when the card screens' mode is 1 and to 4 otherwise, and
- * leaves it at 7. */
-void func_8005BC90(MojiSlot *slot) {
+/* Draws card-screen text through func_8005ACA8. Uses end index 0
+ * in save mode (mode 1), or 4 for the other mode. Leaves the slot
+ * with end index 7. */
+void Moji_draw_card_mode_text(MojiSlot *slot) {
     if (D_80098912[0] == 1) {
         slot->endIdx = 0;
     } else {
