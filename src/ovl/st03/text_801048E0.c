@@ -2806,11 +2806,12 @@ void Stg_near_mode4_face_track(StgRec *obj) {
 }
 
 extern s8 D_800987B0[];
-/* Turns f56 toward the vector at D_800B51C4 with func_80031BEC(pos, ..., f56, sub.f6) (mod
+/* State 2 of near-actor mode 4 (also of mode 6): keeps facing the player; when the animation ends (fA7 < 0) back to state 1.
+ * Turns f56 toward the vector at D_800B51C4 with func_80031BEC(pos, ..., f56, sub.f6) (mod
  * 0x1000). When fA7 is negative sets fAC = func_8010A44C(f02) and decrements sub.cnt. When
  * D_800987B0[0] is 0 sets sub.cnt = 3, clears mask 0x04 of sub.flags and sets fAC =
  * func_8010A44C(f02). */
-void func_80109608(StgRec *rec) {
+void Stg_near_mode4_face_anim_wait(StgRec *rec) {
     rec->f56 = (rec->f56 + (s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->sub.f6)) & 0xFFF;
     if (rec->fA7 < 0) {
         rec->fAC = func_8010A44C(rec->f02);

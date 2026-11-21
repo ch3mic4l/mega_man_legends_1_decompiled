@@ -170,7 +170,7 @@ void Stg_near_mode4_face_begin(StgRec *obj);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
 void Stg_near_mode4_face_track(StgRec *obj);
-void func_80109608(StgRec *rec);
+void Stg_near_mode4_face_anim_wait(StgRec *rec);
 u8 func_801096AC(StgRec *);
 void func_80109730(StgRec *obj);
 extern u32 D_8011701C[];

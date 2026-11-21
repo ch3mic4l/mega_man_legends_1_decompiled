@@ -34,3 +34,4 @@ Stg_near_mode4_run = 0x80103D6C; // type:func
 Stg_near_mode5_run = 0x80104154; // type:func
 Stg_near_mode4_face_begin = 0x80103DA8; // type:func
 Stg_near_mode4_face_track = 0x80103E94; // type:func
+Stg_near_mode4_face_anim_wait = 0x80103F68; // type:func
