@@ -35,3 +35,4 @@ Stg_flags_220_advance = 0x8010CB24; // type:func
 Stg_player_in_reach = 0x8010CA70; // type:func
 Stg_flag_681_set = 0x8010CBD0; // type:func
 Stg_setup_yass_entry_flag_48 = 0x8010079C;
+Stg_snapshot_yass_actor_motion = 0x8010AC08;
