@@ -37,7 +37,7 @@ typedef struct {
     u8 b19;         /* 0x19, a sound id (0xFF = none, 0x10.. also arm the player) */
 } SpawnRec;
 
-/* The state record at D_800C1B10 (Game_work, 0x210 bytes; PS1-layout) as far as func_80015634 and func_80015734 use it. */
+/* The state record at D_800C1B10 (Game_work, 0x210 bytes; PS1-layout) as far as Game_init_state and Game_entry_state use it. */
 typedef struct GameRec {
     s8 state;       /* 0x00, indexes the handler table */
     s8 sub;         /* 0x01 */
@@ -67,7 +67,7 @@ PS1_LAYOUT(GameRec, 0x210);
 typedef void StateCall(GameRec *);
 
 extern SpawnRec D_800C3558;
-void func_80015EE8(PL_WORK *, SpawnRec *, s32);
+void Player_place_at_spawn(PL_WORK *, SpawnRec *, s32);
 void func_80016D64(void);
 void func_80038648(void);
 extern GameRec D_800C1B10;
@@ -80,8 +80,8 @@ void func_80012F78(void (*)(void));
 void Cd_enqueue_2(s32, s32, s32);
 extern u32 D_80082114[];
 void func_80031AA4(void);
-void func_80016BC0(void);
-void func_80016BF4(void);
+void Game_update_play_time(void);
+void Game_check_soft_reset(void);
 extern s16 D_80098A72[];
 extern u8 D_80098788;
 extern u32 D_80098820, D_800989D0, D_800988F8, D_800988F0, D_80098924, D_800988E4;
@@ -101,7 +101,7 @@ extern u16 D_800C0C2A;
 
 /* The main loop: sets scratchpad byte 1 to 2 and zeroes the first word of D_800C1B10 (the state and
  * step bytes), then forever calls the handler D_80082114[state] with the record, followed by
- * func_80031AA4, func_80016BC0, func_80016BF4 and func_80012E98(1). */
+ * func_80031AA4, Game_update_play_time, Game_check_soft_reset and func_80012E98(1). */
 void func_800155A4(void) {
     GameRec *state = &D_800C1B10;
 
@@ -110,8 +110,8 @@ void func_800155A4(void) {
     while (1) {
         PS1_FN(StateCall, D_80082114[state->state])(state);
         func_80031AA4();
-        func_80016BC0();
-        func_80016BF4();
+        Game_update_play_time();
+        Game_check_soft_reset();
         func_80012E98(1);
     }
 }
@@ -127,42 +127,39 @@ void func_80067E6C(s32);
 void func_80019FB4(void);
 void func_8006471C(void);
 
-/* Takes mode = mask 0x01 of the byte at +0x82; zeroes the words at +4 and +8, sets the halfwords at
- * +0x68, +0x6A and +0x6C to -1, clears the bytes at +0x81 and +0x83 and D_800C356C[0]; calls
- * func_8002E7A8(1), then func_800664BC() when mode is 0 or func_80065AA8() otherwise; calls
- * Player_stage_reset, func_8001D8C0, func_8003B278, func_8005DBB4 and func_80067E6C with mode, then
- * func_80063BA8 and func_80019FB4; sets state 1, step 0, clears the 16 words of tbl (+0x174), calls
- * func_8006471C and func_8001DA8C with 0x1FE, 0x38A and 0x3C7. */
-void func_80015634(GameRec *rec) {
-    s32 mode;
-    s32 i;
+/* Main-loop state 0. Resets the actor pools, initializes fresh game
+ * work or restores saved work, and prepares the player and stage systems.
+ * Clears the per-stage table and advances to Game_entry_state. */
+void Game_init_state(GameRec *game) {
+    s32 restore_mode;
+    s32 entry_index;
 
-    mode = rec->b82 & 1;
-    rec->w4 = 0;
-    rec->w8 = 0;
-    rec->s68 = -1;
-    rec->s6A = -1;
-    rec->s6C = -1;
-    rec->b81 = 0;
-    rec->b83 = 0;
+    restore_mode = game->b82 & 1;
+    game->w4 = 0;
+    game->w8 = 0;
+    game->s68 = -1;
+    game->s6A = -1;
+    game->s6C = -1;
+    game->b81 = 0;
+    game->b83 = 0;
     D_800C356C[0] = 0;
     func_8002E7A8(1);
-    if (mode == 0) {
+    if (restore_mode == 0) {
         func_800664BC();
     } else {
         func_80065AA8();
     }
-    Player_stage_reset(mode);
-    func_8001D8C0(mode);
-    func_8003B278(mode);
-    func_8005DBB4(mode);
-    func_80067E6C(mode);
+    Player_stage_reset(restore_mode);
+    func_8001D8C0(restore_mode);
+    func_8003B278(restore_mode);
+    func_8005DBB4(restore_mode);
+    func_80067E6C(restore_mode);
     func_80063BA8();
     func_80019FB4();
-    rec->state = 1;
-    rec->sub = 0;
-    for (i = 0xF; i >= 0; i--) {
-        rec->tbl[i] = 0;
+    game->state = 1;
+    game->sub = 0;
+    for (entry_index = 0xF; entry_index >= 0; entry_index--) {
+        game->tbl[entry_index] = 0;
     }
     func_8006471C();
     func_8001DA8C(0x1FE);
@@ -170,19 +167,16 @@ void func_80015634(GameRec *rec) {
     func_8001DA8C(0x3C7);
 }
 
-/* By the step byte: step 0 calls func_8001DA8C(0x527) and, when mask 0x01 of the byte at +0x82 is
- * clear and the signed byte at +0x5B is 0, func_8001DA8C with 0x510, 0x522, 0x446 and 0x448; step 1
- * calls func_80016D64(). Then, whatever the step, when the spawn record D_800C3558's byte +0x15 is 0,
- * copies its bytes +0x16 and +0x17 to +0x50 and +0x51, copies +0x53 to +0x52 and calls
- * func_80015EE8(player, spawn, 1). Ends with Stage_main_step(), state 2, step 1, and clears mask
- * 0x01 of the byte at +0x82. */
-void func_80015734(GameRec *rec) {
+/* Applies the initial story flags or waits for text, according to the substate.
+ * Places the player from the spawn record when its flag allows, then steps
+ * the stage and advances the main loop to state 2. */
+void Game_entry_state(GameRec *game) {
     SpawnRec *spawn = &D_800C3558;
 
-    switch (rec->sub) {
+    switch (game->sub) {
     case 0:
         func_8001DA8C(0x527);
-        if (!(rec->b82 & 1) && rec->b5B == 0) {
+        if (!(game->b82 & 1) && game->b5B == 0) {
             func_8001DA8C(0x510);
             func_8001DA8C(0x522);
             func_8001DA8C(0x446);
@@ -194,19 +188,19 @@ void func_80015734(GameRec *rec) {
         break;
     }
     if (spawn->flag15 == 0) {
-        rec->b50 = spawn->b16;
-        rec->b51 = spawn->b17;
-        rec->b52 = rec->b53;
-        func_80015EE8((PL_WORK *)D_800B51B0, spawn, 1);
+        game->b50 = spawn->b16;
+        game->b51 = spawn->b17;
+        game->b52 = game->b53;
+        Player_place_at_spawn((PL_WORK *)D_800B51B0, spawn, 1);
     }
     Stage_main_step();
-    rec->state = 2;
-    rec->sub = 1;
-    rec->b82 &= 0xFE;
+    game->state = 2;
+    game->sub = 1;
+    game->b82 &= 0xFE;
 }
 
 /* By the step byte: step 0, when D_800C356D[0] is 0, copies D_800C356F to byte +0x51 and byte +0x53
- * to +0x52 and calls func_80015EE8(player, spawn D_800C3558, 1); then (either case) calls
+ * to +0x52 and calls Player_place_at_spawn(player, spawn D_800C3558, 1); then (either case) calls
  * func_80016D64() and falls through to step 1: func_80038648(), func_8001F3C8(), clears the spawn's
  * byte +0x14, sets state 3, step 0. Other steps do nothing. */
 void func_80015840(GameRec *rec) {
@@ -217,7 +211,7 @@ void func_80015840(GameRec *rec) {
         if (D_800C356D[0] == 0) {
             rec->b51 = D_800C356F;
             rec->b52 = rec->b53;
-            func_80015EE8((PL_WORK *)D_800B51B0, spawn, 1);
+            Player_place_at_spawn((PL_WORK *)D_800B51B0, spawn, 1);
         }
         func_80016D64();
         /* fallthrough */
@@ -298,7 +292,7 @@ void Game_play_state(GameRec *rec) {
                 }
                 rec->b51 = spawn->b17;
                 rec->b52 = rec->b53;
-                func_80015EE8(pl, spawn, 0);
+                Player_place_at_spawn(pl, spawn, 0);
                 func_8001F3C8();
                 spawn->clear14 = 0;
             } else {
@@ -449,26 +443,25 @@ void Game_step_frame(void) {
              D_800A4D40 + buffer_index * 0x1000);
 }
 
-/* Copies the spawn record's x, y, z to the player's pos and pos2, and s16(x, y, z) * 65536 to its
- * fix and fix2; the spawn's rot goes to rot.y and rot2.y. When clear is nonzero clears the player's
- * f75 and f74. When the player's kind is 3, copies pos, fix and rot to savedPos, savedFix and
- * savedRot. */
-void func_80015EE8(PL_WORK *pl, SpawnRec *spawn, s32 clear) {
-    pl->pos.x = pl->pos2.x = spawn->x;
-    pl->pos.y = pl->pos2.y = spawn->y; /* y and z are read again for fix: a cached local is 11 differing lines (formlint) */
-    pl->pos.z = pl->pos2.z = spawn->z;
-    pl->fix.x = pl->fix2.x = (s32)(s16)spawn->x * 65536;
-    pl->fix.y = pl->fix2.y = (s32)(s16)spawn->y * 65536;
-    pl->fix.z = pl->fix2.z = (s32)(s16)spawn->z * 65536;
-    pl->rot.y = pl->rot2.y = spawn->rot;
-    if (clear != 0) {
-        pl->f75 = 0;
-        pl->f74 = 0;
+/* Copies a spawn point's position and facing into both player poses.
+ * Also updates their 16.16 positions and, for kind 3, saves the pose.
+ * The entry callers clear the two actor flags when requested. */
+void Player_place_at_spawn(PL_WORK *player, SpawnRec *spawn, s32 clear_flags) {
+    player->pos.x = player->pos2.x = spawn->x;
+    player->pos.y = player->pos2.y = spawn->y; /* y and z are read again for fix: a cached local is 11 differing lines (formlint) */
+    player->pos.z = player->pos2.z = spawn->z;
+    player->fix.x = player->fix2.x = (s32)(s16)spawn->x * 65536;
+    player->fix.y = player->fix2.y = (s32)(s16)spawn->y * 65536;
+    player->fix.z = player->fix2.z = (s32)(s16)spawn->z * 65536;
+    player->rot.y = player->rot2.y = spawn->rot;
+    if (clear_flags != 0) {
+        player->f75 = 0;
+        player->f74 = 0;
     }
-    if (pl->kind == 3) {
-        pl->savedPos = pl->pos;
-        pl->savedFix = pl->fix;
-        pl->savedRot = pl->rot;
+    if (player->kind == 3) {
+        player->savedPos = player->pos;
+        player->savedFix = player->fix;
+        player->savedRot = player->rot;
     }
 }
 
@@ -898,34 +891,31 @@ wait:
     }
 }
 
-/* Adds 1 to the word D_800C1B1C[0] and stores 0xA4CB7F instead when the new value is above it
- * (unsigned compare). */
-void func_80016BC0(void) {
-    u32 v = D_800C1B1C[0] + 1;
+/* Advances the elapsed-frame count once per main-loop iteration.
+ * The status screen converts this count at 30 frames per second.
+ * Clamp it just below 100 hours. */
+void Game_update_play_time(void) {
+    u32 frames = D_800C1B1C[0] + 1;
 
-    D_800C1B1C[0] = v;
-    if (v > 0xA4CB7F) {
+    D_800C1B1C[0] = frames;
+    if (frames > 0xA4CB7F) {
         D_800C1B1C[0] = 0xA4CB7F;
     }
 }
 
-/* When the state byte is 3 or more (signed), not 6, and D_80098910 is 0: if (D_800C0C26 & 9) == 9
- * (both masks 0x01 and 0x08 set), adds 1 to the halfword D_800C1B1A and, when its old value
- * (compared as s16) was 0x3D or more, sets scratchpad byte 1 to 2, runs Moji_work_stop_all,
- * func_80063BA8, func_80063EF0, func_800665E8, func_8001B314 and func_8001B33C, Cd_enqueue_2(0, 1,
- * 0), clears D_80098A70[0], calls func_80017C30(8) and func_8001DCD0(0x1FE), sets
- * D_80098AA8.state_sub = 1 and calls func_80012F78(func_80013420); when the masks are not both set,
- * clears D_800C1B1A. */
-void func_80016BF4(void) {
+/* Watches for START and SELECT held together on the first controller.
+ * Once the hold timer reaches its threshold, shuts down the current scene
+ * and schedules the title task. Releasing either button clears the timer. */
+void Game_check_soft_reset(void) {
     s32 state = D_800C1B10.state;
 
     if (state >= 3 && state != 6 && D_80098910 == 0) {
         if ((D_800C0C26 & 9) == 9) {
             /* the count compared as a halfword: as an s32 local, 10 differing lines, size 280 -> 272 B (formlint) */
-            s16 held = D_800C1B1A;
+            s16 held_frames = D_800C1B1A;
 
             D_800C1B1A++;
-            if (held >= 0x3D) {
+            if (held_frames >= 0x3D) {
                 *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
                 Moji_work_stop_all();
                 func_80063BA8();

@@ -628,7 +628,7 @@ The chapter-3 controller `func_80100370` locks slot 3 while `43` is clear,
 unlocks it after `43`, and subsequently waits for `1E` before scene `19`.
 The input path to the keys, third-key encounter and natural producer of `43`
 are still unproven here. Scene `19`'s existing reward/pending-chapter observation
-does not close them. Main's `func_80015734` copies pending `b53` into current
+does not close them. Main's `Game_entry_state` copies pending `b53` into current
 `b52` only in the stage-install path with `spawn->flag15 == 0`; no input exit
 that adopts chapter 4 was demonstrated.
 

@@ -363,7 +363,7 @@ and the runtime and the programs build with `-Wall -Wextra -Werror`, so the norm
 the path) showed the rest: 23 sites, all in one function, `Fade_task`. Nothing from ASan, nothing else on either path.
 - `src/main/game_800155A4.c:121` `func_800155A4`: `*(s32 *)state = 0;` with `state = &D_800C1B10` declared `s8` ("store to address ... with insufficient space for an
   object of type 's8'"). Cause: the file declared Game_work's first byte only while a `GameRec` of 0x210 bytes is
-  its own type (a declaration too small; class (c)). Fix: `extern GameRec D_800C1B10;`, `state->state`; `func_800155A4` and `func_80016BF4` (which reads the byte as `D_800C1B10.state`) still MATCH.
+  its own type (a declaration too small; class (c)). Fix: `extern GameRec D_800C1B10;`, `state->state`; `func_800155A4` and `Game_check_soft_reset` (which reads the byte as `D_800C1B10.state`) still MATCH.
 - `src/main/game_80017618.c:409-437` `Fade_task` (the fade task, FUNCTIONAL, 23 sites): `(FadeCtl *)&D_80098A68` with `D_80098A68` declared `s8`, and the same
   bytes also reached as `D_80098A69` (+1), `D_80098A72` (hA) and `D_80098A76` (hE). Same class. Fix: `FadeCtl` moved up and declared as the symbol's type
   (`extern FadeCtl D_80098A68;`, its first byte `kind`), the fade task uses `c->mode`/`c->hA`/`c->hE` for those (one object instead of overlapping

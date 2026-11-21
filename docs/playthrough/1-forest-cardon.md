@@ -1196,7 +1196,7 @@ key/finish checkpoints and saves at pass 51499 (`chain: copy`). It has
 no stage, entry, position or story override. Lane6 should use this card
 producer rather than relabeling `seg_lake_connected_card` as earned.
 The saved chapter/pending values are 3/4; Continue copies pending to
-current (`func_80015734`).
+current (`Game_entry_state`).
 
 The complete PC replay reaches pass 51498 with zero errors/midpass calls
 (`build/pc/segroute46/replay-chain/probe.log`, 231 s).

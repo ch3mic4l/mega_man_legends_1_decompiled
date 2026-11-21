@@ -1298,7 +1298,7 @@ entry `seg_ch9_uptown`, start `seg_ch8_card`).
 | Pass | Where | How |
 | --- | --- | --- |
 | 22162 | Main Gate area 0 | R1 held 24 (yaw 1944 -> 3060) before walking: standing still near door 2 draws hits from a source with no HUD bar (two walks lost 16 + 4 and died at HP 27 while turning there) |
-| 22320 | st09 area 3 (-512, -1792) | area 0 door 2 at (-768, 2304), angle 3072. This stage load copies the pending chapter: chapter 9 current (`func_80015734`; a save at 23150 holds 9 / 9) |
+| 22320 | st09 area 3 (-512, -1792) | area 0 door 2 at (-768, 2304), angle 3072. This stage load copies the pending chapter: chapter 9 current (`Game_entry_state`; a save at 23150 holds 9 / 9) |
 | 22700..22900 | st09 area 3 | its local doors 3 (256, -1280) and 2 (256, -256): CIRCLE facing +z |
 | 23010 | st19 area 3 (-3840, -3200) | st09 area 3 door 0 at (256, 1600) |
 | 23430 | st19 area 1 (-1280, 0) | st19 door 3 at (-3016, -2752), CIRCLE facing yaw 3072 |

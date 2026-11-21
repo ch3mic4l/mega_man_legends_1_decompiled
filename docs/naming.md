@@ -592,6 +592,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x80015634` | `Game_init_state` (was `func_80015634`) | func | Slot 0 of D_80082114. Chooses new-game initialization or saved-work restore, prepares system state and advances to slot 1. |
+| `0x80015734` | `Game_entry_state` (was `func_80015734`) | func | Slot 1 of D_80082114. Applies entry flags, places the player from D_800C3558 when enabled, runs Stage_main_step and enters state 2. |
+| `0x80015EE8` | `Player_place_at_spawn` (was `func_80015EE8`) | func | Game_entry_state and the two following state handlers use this helper to copy the SpawnRec coordinates and heading into the player pose, fixed-point pose and kind-3 saved pose. |
+| `0x80016BC0` | `Game_update_play_time` (was `func_80016BC0`) | func | The main loop calls this once per iteration. The status display reads the D_800C1B1C frame count with divisors 108000 and 1800 for hours and minutes. |
+| `0x80016BF4` | `Game_check_soft_reset` (was `func_80016BF4`) | func | The main loop calls this on each iteration. PadState.now bits 0 and 3 (SELECT and START) advance the hold timer. At the threshold it schedules the same title task as the START menu confirmation. |
 | `0x800333A0` | `Actor_pose_stack_reset` (was `func_800333A0`) | func | Actor_pose_build resets this before traversing bones. Sets the current stack address to its empty position at D_800BC728. |
 | `0x800333B4` | `Actor_pose_stack_push` (was `func_800333B4`) | func | Actor_pose_build saves the parent transform before visiting child bones. Decrements the pose stack address by the matrix size and copies the matrix. |
 | `0x8003340C` | `Actor_pose_stack_pop` (was `func_8003340C`) | func | Actor_pose_build restores the parent transform between branches. Copies the top matrix then advances the pose stack address. |

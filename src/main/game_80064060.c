@@ -922,7 +922,7 @@ PS1_LAYOUT(ResetWork, 0x210);
 extern u8 D_800C3558[];      /* a record; byte 0x15 is set (PS1-layout) */
 extern u8 D_800C3570[];      /* the byte at 0x18 of that record */
 
-/* Resets Game_work to its start state (func_80015634 calls it when bit 0 of +0x82 is clear, func_80065AA8 otherwise) and sets the mode
+/* Resets Game_work to its start state (Game_init_state calls it when bit 0 of +0x82 is clear, func_80065AA8 otherwise) and sets the mode
  * byte D_800C3570: 0xFF, or 2 outside stage 0 when flag 0x80 is clear; then byte 0x15 of D_800C3558 = 1. `rec` is one local set at the
  * top and used once at the end, with no call between (user 2026-11-02, mainrule1 r1 Q2). */
 void func_800664BC(void) {
