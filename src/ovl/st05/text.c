@@ -1403,13 +1403,11 @@ void Stg_step_intro_actor_motion(StgRec *record);
 void func_8001F1DC(void);
 void func_8005D7C0(void);
 
-/* Phase handler of the intro scene (record phase f04, sub-phase f05): 0 steps the player record's phase, 1 resets the scene state and sets mask 0x20 of the player's fBD,
- * 2 runs the script step (Stg_step_intro_player_walk) and the move step (Stg_step_intro_actor_motion) every call and goes on once the scene's f06 is 1, 3 waits for func_8001D878() to be nonzero, then stands the player and the part
- * at their start positions (the player at (-0x200, -1, 0x1900) facing 0x940, the part at (-0x1C0, -1, 0x1978)), 4 calls the function at
- * +4 of the block at +0xA4 with the scene, only when f08 is not 0xFF, and goes on once its f06 is 1 (when f08 is 0xFF it skips the call and goes on at once). A nonzero func_8001DE84() sets f06 = 1 at entry, which the step functions read. */
-void func_80102BDC(StgRec *scene) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    PL_WORK *pl2; /* a second name for the player record (permuter): it moves the load of f00 above the f448 store */
+/* Coordinates the intro player walk and actor motion. The late phase
+ * restores both poses and waits on the next scene callback. */
+void Stg_step_intro_scene_phase(StgRec *scene) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player_pose; /* a second name for the player record (permuter): it moves the load of f00 above the f448 store */
     StgRec *actor; /* the part the intro moves (the object at f24) */
 
     if (func_8001DE84() != 0) {
@@ -1417,12 +1415,12 @@ void func_80102BDC(StgRec *scene) {
     }
     switch (scene->f05) {
     case 0:
-        pl->f09 += 1;
+        player->f09 += 1;
         scene->f05 += 1;
         break;
     case 1:
         func_8005D7C0();
-        pl->fBD |= 0x20;
+        player->fBD |= 0x20;
         scene->f06 = 0;
         scene->state = 0;
         scene->f0B = 0;
@@ -1441,21 +1439,21 @@ void func_80102BDC(StgRec *scene) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(D_8012F154);
             *(u32 *)((u8 *)scene + 0xA4) = PS1_A(D_8012F3B8); /* PS1-layout: fA4..fA7 as one word */
-            pl->kind = 3;
-            pl->f09 = 1;
-            pl->savedPos.x = -0x200;
-            pl->savedPos.z = 0x1900;
-            pl->savedRot.y = 0x940;
-            pl->f00 &= 0xFD;
-            pl2 = pl;
-            pl->savedPos.y = -1;
-            pl2->savedRot.x = 0;
-            pl2->savedRot.z = 0;
-            pl->f448 = 0x30;
-            pl2->fBD |= 0x10;
-            pl->savedFix.x = (s32)((u32)pl->savedPos.x << 0x10);
-            pl->savedFix.y = (s32)((u32)pl->savedPos.y << 0x10);
-            pl->savedFix.z = (s32)((u32)pl2->savedPos.z << 0x10);
+            player->kind = 3;
+            player->f09 = 1;
+            player->savedPos.x = -0x200;
+            player->savedPos.z = 0x1900;
+            player->savedRot.y = 0x940;
+            player->f00 &= 0xFD;
+            player_pose = player;
+            player->savedPos.y = -1;
+            player_pose->savedRot.x = 0;
+            player_pose->savedRot.z = 0;
+            player->f448 = 0x30;
+            player_pose->fBD |= 0x10;
+            player->savedFix.x = (s32)((u32)player->savedPos.x << 0x10);
+            player->savedFix.y = (s32)((u32)player->savedPos.y << 0x10);
+            player->savedFix.z = (s32)((u32)player_pose->savedPos.z << 0x10);
             actor = PS1_P(StgRec, scene->f24);
             actor->pos.x = -0x1C0;
             actor->pos.z = 0x1978;
@@ -1556,7 +1554,7 @@ finish:
 
 extern u16 D_800C0F96[];
 
-/* Phase 2 of func_80102BDC steers the player with scripted pad masks.
+/* Phase 2 of Stg_step_intro_scene_phase steers the player with scripted pad masks.
  * Save the pose at each waypoint, then wait for the player and the linked actor
  * to finish before queuing the next CD chunk. Each waypoint advances its own
  * state so cc1 keeps the three pose-save blocks separate. */
