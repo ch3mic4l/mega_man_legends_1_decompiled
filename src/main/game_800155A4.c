@@ -120,7 +120,7 @@ void func_8002E7A8(s32);
 void func_800664BC(void);
 void func_80065AA8(void);
 void Player_stage_reset(s32);
-void func_8001D8C0(s32);
+void Sce_flag_init(s32);
 void func_8003B278(s32);
 void func_8005DBB4(s32);
 void func_80067E6C(s32);
@@ -150,7 +150,7 @@ void Game_init_state(GameRec *game) {
         func_80065AA8();
     }
     Player_stage_reset(restore_mode);
-    func_8001D8C0(restore_mode);
+    Sce_flag_init(restore_mode);
     func_8003B278(restore_mode);
     func_8005DBB4(restore_mode);
     func_80067E6C(restore_mode);

@@ -494,3 +494,5 @@ Game_request_flutter_takeoff = 0x80016434; // type:func
 Game_save_state = 0x800164B4; // type:func
 Cd_copy_marked_image_pages = 0x8001786C; // type:func
 Sound_step_mix_fade = 0x8001AE6C; // type:func
+Sce_flag_init = 0x8001D8C0; // type:func
+Save_image_scene_flags = 0x800B6130;

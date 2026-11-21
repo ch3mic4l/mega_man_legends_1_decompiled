@@ -3395,13 +3395,15 @@ void func_8001D888(s32 arg0) { /* the one caller passes 1; unused */
 }
 
 extern u8 Sce_flag[]; /* the scenario flag bits, 0x100 bytes */
-extern u8 D_800B6130[];
+extern u8 Save_image_scene_flags[]; /* 0x100 bytes at Cd_sector_ring + 0x380 */
 void func_80067E18(void);
 void func_80067E4C(void);
 
-/* mode 0: clears the 64 words of the scene flags Sce_flag and calls func_80067E18 and func_80067E4C; otherwise copies D_800B6130 into Sce_flag (func_800176DC, count 8). */
-void func_8001D8C0(s32 mode) {
-    if (mode == 0) {
+/* Initializes the scene flags for Game_init_state. A fresh game clears
+ * the bitmap, resets the adjacent scene-work words and sets flag 0x4C0.
+ * A load instead copies the 0x100-byte bitmap from the save image. */
+void Sce_flag_init(s32 restore) {
+    if (restore == 0) {
         s32 *flag_word = (s32 *)Sce_flag; /* PS1-layout: the 64 words of the flag area */
         s32 words_left = 0x3F;
 
@@ -3411,7 +3413,7 @@ void func_8001D8C0(s32 mode) {
         func_80067E18();
         func_80067E4C();
     } else {
-        func_800176DC(D_800B6130, Sce_flag, 8);
+        func_800176DC(Save_image_scene_flags, Sce_flag, 8);
     }
 }
 

@@ -3209,3 +3209,10 @@ add rows of the table above here.
 | --- | --- | --- | --- |
 | `main 0x8001786C` | `Cd_copy_marked_image_pages` (was `func_8001786C`) | func | The CD sector handlers fill pages of `D_800AD168` and set the page bits in `D_80098868`. This helper consumes those bits and calls `func_800176A4` once for each marked page, copying into the upper half of the buffer. |
 | `main 0x8001AE6C` | `Sound_step_mix_fade` (was `func_8001AE6C`) | func | The sound mixer in `func_8001AEF0` passes one bit pair and one level per fade, then clears the pair when the fade ends. The mixer fixture models all four fade calls. |
+
+### Scene flag initialization (m7-mainname5 r1)
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `main 0x8001D8C0` | `Sce_flag_init` (was `func_8001D8C0`) | func | `Game_init_state` passes the restore flag. The new-game branch clears the flag bitmap and sets 0x4C0 via `func_80067E4C`; the restore branch reads eight 32-byte blocks from the save image. |
+| `main 0x800B6130` | `Save_image_scene_flags` (was `D_800B6130`) | data | The linked address is `Cd_sector_ring + 0x380`. `Save_image_build` writes the same eight blocks of `Sce_flag` there. |
