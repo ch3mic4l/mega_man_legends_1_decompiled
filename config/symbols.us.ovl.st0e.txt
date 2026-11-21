@@ -37,3 +37,4 @@ Stg_step_cardon_interaction_prompt = 0x80108E00; // type:func
 Stg_step_cardon_burst_actor = 0x80108694; // type:func
 St0e_apply_burst_actor_damage = 0x80108820; // type:func
 St0e_step_cardon_proximity_bursts = 0x80108980; // type:func
+St0e_init_cardon_interaction_prompt = 0x80108D30; // type:func

@@ -3877,9 +3877,10 @@ void func_80108CB4(ObjHdr *h) {
     PS1_FN(StgFn, D_8011052C[rec->f08])(rec);
 }
 
-/* Init: f88 = 0x3DC8000B; the bytes at 0x96 and 0x97 = 0xA0 and 0xC0; the halfword at 0x98 = 0x18; f8C = 0x2C808080; f54, f56, f58, the words at 0x44, 0x48, 0x64 and 0x74, f70 and the word at 0xD4 = 0; f00 |= 2; f08 += 1;
- * f09 = 0 when f03 is non-zero, else 1; f44 = -0x28; f46 = -0x50; f48 = -0x28; f4E = 0xC; f6E = 1; f78 = 0; the halfwords at 0x90, 0x92 and 0x94 = pos.x, pos.y and pos.z. */
-void func_80108D30(StgRec *rec) {
+/* Initializes the Cardon interaction prompt’s sprite and spawn
+ * position. The record variant selects the first movement phase
+ * before the prompt begins its interaction checks. */
+void St0e_init_cardon_interaction_prompt(StgRec *rec) {
     /* PS1-layout: the words from 0xCC (the third is the one cleared last), the words over f44/f46, f48/f4A, f64/f66 and f74, and the bytes and halfwords from 0x90 to 0x98 */
     s32 *tail = (s32 *)((u8 *)rec + 0xCC); /* PS1-layout */
 
