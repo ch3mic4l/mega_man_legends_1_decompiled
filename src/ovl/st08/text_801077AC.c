@@ -891,8 +891,9 @@ s32 func_80030254(u8 *, StgRec *);
  * moves the record and reads the hit mask; when f0D is non-zero and the target point sub->target is farther than the byte f0D times 128 it takes sub-state 0xA with a countdown of
  * f0D * 4, else it steers by the heading step f66 and, only when f46 is 0, at countdown 0 draws a short new one (1..32) and goes to 2, else counts the countdown down; 2 stops
  * the animation and goes to 3 once it has ended (fA7 < 0) and in every case falls into 3, which counts the countdown down and returns to 0 at 0; 10 turns toward sub->target and goes to 11 when the turn is done; 11 and 15
- * keep walking while the countdown runs; 20 turns toward the heading sub->heading and goes to 1. */
-void func_8010890C(StgRec *obj) {
+ * keep walking while the countdown runs; 20 turns toward the heading sub->heading and goes to 1.
+ * Slot 1 of the walking object's two-entry handler table D_80113B48. */
+void Stg_walker_step(StgRec *obj) {
     StgSteerSub *sub = (StgSteerSub *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 turn;
     u32 hit;
