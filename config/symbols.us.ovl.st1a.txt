@@ -183,3 +183,4 @@ Stg_step_maingate_intro = 0x80127AE4; // type:func
 Stg_step_part_drop_and_rise = 0x801236A4; // type:func
 Stg_step_scaled_fade_effect = 0x8012A374; // type:func
 Stg_ground_obj_mode5_run = 0x8010F248; // type:func
+MainGate_step_actor_cue_run = 0x80112818; // type:func

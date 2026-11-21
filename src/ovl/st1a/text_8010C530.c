@@ -3406,8 +3406,9 @@ void MainGate_init_scripted_text_actor(StgRec *actor, StgRec *unused_scene, StgR
     actor->f0B = 0;
 }
 
-/* Calls D_80132208[f09](obj, scene, cursor). */
-void func_80112818(StgRec *obj, StgRec *scene, StgRec *cursor) {
+/* Slot 1 of D_80132200 (after MainGate_init_scripted_text_actor): runs the actor's cue step by f09 (MainGate_step_actor_cue_00 ... _06).
+ * Calls D_80132208[f09](obj, scene, cursor). */
+void MainGate_step_actor_cue_run(StgRec *obj, StgRec *scene, StgRec *cursor) {
     PS1_FN(StgFnRec3, D_80132208[obj->f09])(obj, scene, cursor);
 }
 
