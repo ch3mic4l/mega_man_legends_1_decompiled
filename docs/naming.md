@@ -593,6 +593,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1e 0x801005B0` | `Ending_cue_0C_set_modes_and_advance_actor` | func | Behaviour (m7-stgsingle5 r1). Linked words 0x80104994 and 0x80104998 in the `D_8010496C` cue table. |
+| `st1e 0x80100664` | `Ending_cue_0E_set_modes_and_advance_actor` | func | Behaviour (m7-stgsingle5 r1). Linked words 0x801049A4 and 0x801049A8 in `D_8010496C`. |
 | `st1b 0x80104EF4` | `Flutter_step_group_actor_animation` | func | Behaviour (m7-stgsingle5 r1). Linked callback at 0x8010C5A4 in `D_8010C584`. The callback dispatches through `D_8010E6EC[f08]` with the address of the saved height at f328. |
 | `st16 0x80100C84` | `Stg_step_second_flight_scene_transition` | func | Behaviour (m7-stgsingle5 r1). Phase 5 calls `Stg_load_second_flight_scene_records`. Phase 10 requests stage 23 area 3 or Flutter 27 area 6, traced in `docs/playthrough/2-lake.md` under P-S19.2. |
 | `st14 0x8010DCCC` | `St14_group_path_is_blocked` | func | Behaviour (m7-stgsingle5 r1). The moving-group handler at 0x8010CB98 restores its previous position on a nonzero result. The helper at 0x80048EA4 supplies both floor heights. |

@@ -247,23 +247,26 @@ void Ending_cue_0B_advance_actor(StgRec *ctl) {
     }
 }
 
-/* Two independent tests on f10. At 0 the record at f2C gets f09 = 0, state = 0 and mask 0x02 set
- * in f00, and the record at f30 gets f09 = 2 and state = 0. At 0x8C the f2C record does state++. */
-void func_801005B0(StgRec *r) {
-    StgRec *temp;
+/* At frame zero of cue 0x0C, enables the actor linked at f2C and
+ * sets that actor and the f30 actor to their starting modes.
+ * Advances the f2C actor at frame 0x8C. */
+void Ending_cue_0C_set_modes_and_advance_actor(StgRec *controller) {
+    StgRec *actor;
 
-    if (r->f10 == 0) {
-        temp = PS1_P(StgRec, r->f2C);
-        temp->f09 = 0;
-        temp->state = 0;
-        temp->f00 = (u8)(temp->f00 | 2);
-        temp = PS1_P(StgRec, r->f30);
-        temp->f09 = 2;
-        temp->state = 0;
+    /* Reloading the tick preserves the cue schedule (5 differing lines, 108 to 104 bytes if cached). */
+    if (controller->f10 == 0) {
+        /* Reloading f2C preserves the match (7 differing lines, 108 to 92 bytes if cached). */
+        actor = PS1_P(StgRec, controller->f2C);
+        actor->f09 = 0;
+        actor->state = 0;
+        actor->f00 = actor->f00 | 2;
+        actor = PS1_P(StgRec, controller->f30);
+        actor->f09 = 2;
+        actor->state = 0;
     }
-    if (r->f10 == 0x8C) {
-        temp = PS1_P(StgRec, r->f2C);
-        temp->state = (u8)(temp->state + 1);
+    if (controller->f10 == 0x8C) {
+        actor = PS1_P(StgRec, controller->f2C);
+        actor->state = actor->state + 1;
     }
 }
 
@@ -281,28 +284,30 @@ void Ending_cue_0D_advance_actor(StgRec *ctl) {
     }
 }
 
-/* Two independent tests on f10. At 0 the record at f2C gets f09 = 1, state = 0 and mask 0x02 set
- * in f00, the record at f28 gets f09 = 1 and state = 0, and the record at f30 gets f09 = 2 and
- * state = 0. At 0xBE the f28 record does state++. */
-void func_80100664(StgRec *r) {
-    StgRec *obj;
-    StgRec *obj30;
+/* At frame zero of cue 0x0E, enables the actor linked at f2C and
+ * sets the starting modes of the actors linked at f2C, f28 and f30.
+ * Advances the f28 actor at frame 0xBE. */
+void Ending_cue_0E_set_modes_and_advance_actor(StgRec *controller) {
+    StgRec *actor;
+    StgRec *actor30;
 
-    if (r->f10 == 0) {
-        obj = PS1_P(StgRec, r->f2C);
-        obj->f09 = 1;
-        obj->state = 0;
-        obj->f00 = (u8)(obj->f00 | 2);
-        obj = PS1_P(StgRec, r->f28);
-        obj->f09 = 1;
-        obj->state = 0;
-        obj30 = PS1_P(StgRec, r->f30);
-        obj30->f09 = 2;
-        obj30->state = 0;
+    /* Reloading the tick preserves the cue schedule (6 differing lines at 124 bytes if cached). */
+    if (controller->f10 == 0) {
+        actor = PS1_P(StgRec, controller->f2C);
+        actor->f09 = 1;
+        actor->state = 0;
+        actor->f00 = actor->f00 | 2;
+        /* Reloading f28 preserves the match (6 differing lines, 124 to 112 bytes if cached). */
+        actor = PS1_P(StgRec, controller->f28);
+        actor->f09 = 1;
+        actor->state = 0;
+        actor30 = PS1_P(StgRec, controller->f30);
+        actor30->f09 = 2;
+        actor30->state = 0;
     }
-    if (r->f10 == 0xBE) {
-        obj = PS1_P(StgRec, r->f28);
-        obj->state = (u8)(obj->state + 1);
+    if (controller->f10 == 0xBE) {
+        actor = PS1_P(StgRec, controller->f28);
+        actor->state = actor->state + 1;
     }
 }
 
