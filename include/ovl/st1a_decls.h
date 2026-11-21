@@ -937,7 +937,7 @@ void func_8012367C(StgRec *arg0);
 void func_8012369C(StgRec *arg0);
 void func_80124024(ObjHdr *arg0);
 void func_80124AB4(ObjHdr *h);
-void func_80124B18(StgRec *arg0, void *arg1, void *arg2);
+void MainGate_init_quad_actor_transform(StgRec *actor, void *unused, void *sub_data);
 void func_80124BA8(StgRec *h, void *arg1, void *arg2);
 void func_80125438(StgRec *, s16 *);
 void func_801255CC(StgRec *arg0);
