@@ -665,12 +665,9 @@ void Stg_actor4e0_drop_and_land(StgRec *obj) {
     }
 }
 
-/* The mirror of Stg_actor4e0_drop_and_land for a record that rises (PS1-layout; byte +0xA is the phase; 0 falls into 1 and 2 into 3): phase 0 sets the animation 10, both +0x46 and +0x4E to
- * -0x100, counter +0x4E4 = 10, +0x4E8 = 0 and +0x51E to func_80049448's result (the height above). Phase 1 counts the counter down; at or below 0 it lowers the height +0x16 and its
- * copy +0x182 by 0x15E, plays the sound 0xD1 and goes to phase 2 (animation 11). Phase 2 moves the record by +0x46 (func_8002FEA4), takes the height from the copy minus +0x46 / 16,
- * speeds +0x46 up by +0x4E, and stops when func_8004B414 reports bit 0x2000 or the old height was at or below +0x51E: height = +0x51E, animation 12, counter 0x2D, sound 0xD2, phase 3.
- * Phase 3 plays the sound 0xD4 while +0xA6 is set and counts down: below 0 it sets group flag 1. */
-void func_8010B6C8(StgRec *obj) {
+/* Entry 5 of the f09 table of the +0x4E0 actor (init Stg_actor4e0_init): after 0xA frames jumps 0x15E up (sound 0xD1), drops back to the
+ * ground height (sound 0xD2), waits 0x2D frames, then sets the done flag. Also in st13. */
+void Stg_actor4e0_jump_up_and_land(StgRec *obj) {
     StgLiftSub *sub = LIFT_SUB(obj);
     s32 y;
     s32 hit;

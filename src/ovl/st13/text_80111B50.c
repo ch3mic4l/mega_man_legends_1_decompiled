@@ -642,17 +642,9 @@ void Stg_actor4e0_drop_and_land(StgRec *obj) {
 
 s32 func_80049448(u8 *);
 
-/* State 0 sets state 1, fAC = 0xA, f46 = f4E = -0x100, countdown (+0x4E4) = 0xA, +0x4E8 = 0, the
- * halfword at +0x51E = func_80049448(rec) and continues into state 1. State 1 decrements the
- * countdown; at <= 0 it sets state 2, fAC = 0xB, subtracts 0x15E from pos.y and f180[0].vy, f20
- * = pos.y << 16, func_8001A050(0xD1, &pos); state 1 returns either way. State 2 calls func_8002FEA4(rec, 0, f46,
- * 0), sets pos.y = f180[0].vy - (f46 >> 4), f20 = pos.y << 16, f46 += f4E; when
- * func_8004B414(rec) & 0x2000 or the halfword at +0x51E >= the old pos.y it sets state 3, fAC =
- * 0xC, countdown = 0x2D, pos.y = that halfword, f20 = pos.y << 16, func_8001A050(0xD2, &pos) and
- * continues; otherwise restores the old pos.y and f20 and returns. State 3 calls
- * func_8001A050(0xD4, &pos) when fA6 is nonzero, decrements the countdown and sets mask 0x01 of
- * the halfword at +0x4E0 when it is negative. */
-void func_80112850(StgRec *rec) {
+/* Entry 5 of the f09 table of the +0x4E0 actor (init Stg_actor4e0_init): after 0xA frames jumps 0x15E up (sound 0xD1), drops back to the
+ * ground height (sound 0xD2), waits 0x2D frames, then sets the done flag. Also in st00. */
+void Stg_actor4e0_jump_up_and_land(StgRec *rec) {
     StgTabRec *tab = (StgTabRec *)((u8 *)rec + 0x4E0) /* PS1-layout */;
     s32 oldY;
     s32 hit;
