@@ -1043,17 +1043,13 @@ void func_8001E390(u32);
 extern u8 D_8013776C[], D_80137780[], D_801377D0[], D_8013232C[], D_8013098C[];
 extern s8 D_800C1B88;
 
-/* A title controller handler (stage table D_80130970; the state byte c->state is at +4). State 0 reads the pad flags: 0x204 (without 0x206) loads the
- * three tables D_8013776C, D_80137780 and D_801377D0 (the last two chosen by bits of the scratchpad halfword at +2), starts scene 0x16 and goes to state 0xFE;
- * 0x212 (without 0x213) loads D_8013232C and its second record, starts scene 0x17 and goes to state 0xA; 0x209 (without 0x211) loads D_8013098C (and its
- * second record with 0x20D) and goes to 0xFF; 0x246 (without 0x200, stage byte below 0xB) calls func_8001DDE4(0x58). State 0xA waits for flag 0x679 and the pad
- * word D_80098A58 (bit 0x08000000 holds it; a clear low byte ends the sequence: flags cleared and set, D_800C1B88 = 1, state 0xFE), else for flag 0x213.
- * State 0xFE does nothing; 0xFF and every other state (and an unfinished state 0) fall to the tail that clears the state and sets flag 0x1FF. Returns 1 while
- * the sequence is under way and 0 after the reset. */
-s32 func_801079D0(TitleCtl *c) {
-    u8 *r;
+/* The D_80130970[0] controller checks story flags to load records and start scenes 0x16 or 0x17.
+ * It waits for the cue or exit flag in scene 0x17, then clears the scene locks.
+ * Returning 0 resets the controller and sets flag 0x1FF. */
+s32 Stg_step_downtown_title_scenarios(TitleCtl *title) {
+    u8 *scene_record;
 
-    switch (c->state) {
+    switch (title->state) {
     case 0:
         if (Sce_flag_test(0x200) != 0) {
             break;
@@ -1064,16 +1060,16 @@ s32 func_801079D0(TitleCtl *c) {
             func_8001EB98(D_801377D0 + ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x30) >> 4) * 0x14);
             func_80105C18(0x16);
             func_8001DA8C(0x7E0);
-            c->state = 0xFE;
+            title->state = 0xFE;
             return 1;
         }
         if (Sce_flag_test(0x212) != 0 && Sce_flag_test(0x213) == 0) {
-            r = func_8001EB98(D_8013232C);
-            *(u32 *)(r + 0xB8) = PS1_A(func_8001EB98(D_8013232C + 0x14)); /* PS1-layout: a 4-byte PS1 address */
+            scene_record = func_8001EB98(D_8013232C);
+            *(u32 *)(scene_record + 0xB8) = PS1_A(func_8001EB98(D_8013232C + 0x14)); /* PS1-layout: a 4-byte PS1 address */
             func_80105C18(0x17);
             func_8001DA8C(0x235);
             func_8001DA8C(0x7E0);
-            c->state = 0xA;
+            title->state = 0xA;
             return 1;
         }
         if (Sce_flag_test(0x209) != 0 && Sce_flag_test(0x211) == 0) {
@@ -1081,7 +1077,7 @@ s32 func_801079D0(TitleCtl *c) {
             if (Sce_flag_test(0x20D) != 0) {
                 func_8001EB98(D_8013098C + 0x14);
             }
-            c->state = 0xFF;
+            title->state = 0xFF;
             break;
         }
         if (Sce_flag_test(0x246) != 0 && Sce_flag_test(0x200) == 0 && D_800C1B62[0] < 0xB) {
@@ -1106,7 +1102,7 @@ s32 func_801079D0(TitleCtl *c) {
                 func_8001E390(0x2E4);
                 func_8001E3F0(6);
                 D_800C1B88 = 1;
-                c->state = 0xFE;
+                title->state = 0xFE;
                 goto done; /* Matching form: the shared return of case 0xFE (a second `return 1` hoists the constant 1 into another register) */
             }
             func_8001DCD0(0x679);
@@ -1114,7 +1110,7 @@ s32 func_801079D0(TitleCtl *c) {
         }
         if (Sce_flag_test(0x213) != 0) {
             func_8001DDE4(0x52);
-            c->state = 0xFE;
+            title->state = 0xFE;
         }
         return 1;
     case 0xFF:
@@ -1123,7 +1119,7 @@ s32 func_801079D0(TitleCtl *c) {
     default:
         break;
     }
-    c->state = 0;
+    title->state = 0;
     func_8001DA8C(0x1FF);
     return 0;
 }
