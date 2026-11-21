@@ -107,11 +107,11 @@ void func_80037738(s32 mask, s32 damage) {
 }
 
 extern u8 D_8015C006[], D_8015C008[]; /* 0x800 records of 12 bytes: +2 a halfword (set below), +4 a stored address; outside the gp window: [] */
-void func_80037818(s32 rec);
+void Stage_idx_break_record(s32 record_index);
 void func_80037C50(u16 rec);
 
 /* Damages the IDX record `rec_no` (the halfword at +6: the low 12 bits a count that reads as hit points, the top 4 bits a shift that scales the damage):
- * the damage `damage >> shift` is taken off, and a record left with none (0 or less) is passed on by the sign of the first word its node points to: negative to func_80037818, else
+ * the damage `damage >> shift` is taken off, and a record left with none (0 or less) is passed on by the sign of the first word its node points to: negative to Stage_idx_break_record, else
  * to func_80037C50; a record left with some keeps its shift bits and the new hit points.
  * MATCHING (m7-swfix16; was FUNCTIONAL at 1 differing line after a 15-minute, 100,000-iteration permuter run): the node word is read through
  * IdxRecord at the literal address STAGE_IDX, which assembles to the asm's `addu at,a3,at`; the symbol form `D_8015C008 + rec_no * 12` gives
@@ -126,7 +126,7 @@ void Stage_idx_damage(u16 rec_no, s32 damage) {
     left = (hp_word & 0xFFF) - ((u32)damage >> (hp_word >> 12));
     if (left <= 0) {
         if (*PS1_P(s32, ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[rec_no].node) < 0) {
-            func_80037818(rec_no);
+            Stage_idx_break_record(rec_no);
         } else {
             func_80037C50(rec_no);
         }
@@ -137,19 +137,21 @@ void Stage_idx_damage(u16 rec_no, s32 damage) {
 
 void Stage_idx_debris(s32 bits1, s32 bits2, s32 rec);
 
-/* Clears the count halfword (+6) of IDX record `rec` and hands its old shift (the top four bits) on to Stage_idx_debris with the record: 4 when the shift is not 0, else 0, then 4. */
-void func_80037818(s32 rec) {
-    u16 *p;
-    u32 h; /* s32 is 1 differing line */
-    u32 idx = rec & 0xFFFF; /* NEEDED: the halfword record index; without the mask 12 differing lines, 84 -> 104 B */
+/* Clear the hit points and damage shift from the IDX record's halfword.
+ * The old shift selects zero or four for the first debris burst. The
+ * second always uses four. */
+void Stage_idx_break_record(s32 record_index) {
+    u16 *hp_word;
+    u32 old_hp_word; /* s32 is 1 differing line */
+    u32 index = record_index & 0xFFFF; /* NEEDED: the halfword record index; without the mask 12 differing lines, 84 -> 104 B */
 
-    p = (u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 6) + idx * 12); /* PS1-layout */
-    h = *p;
-    *p = 0;
-    if ((h >> 12) == 0) {
-        Stage_idx_debris(0, 4, idx);
+    hp_word = (u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 6) + index * 12); /* PS1-layout */
+    old_hp_word = *hp_word;
+    *hp_word = 0;
+    if ((old_hp_word >> 12) == 0) {
+        Stage_idx_debris(0, 4, index);
     } else {
-        Stage_idx_debris(4, 4, idx);
+        Stage_idx_debris(4, 4, index);
     }
 }
 
@@ -162,7 +164,7 @@ void func_8003786C(u16 rec) {
 /* Scatters debris from the IDX record `rec`: the centre is the record's position plus the offsets at +0xC..+0x11 of its node (the y offset halved; func_800398F8 is told the point, 0x1E, 0x3E8 and
  * 0x1388). Two bursts of short-lived StgFx records (func_80031618; none free: that piece is skipped): the first as type 5 (its position at +0x38), the second as type 1 (at +0x1C). A burst
  * has 1 << (bits - 1) pieces (nothing for bits 0) spread round a circle (angle steps of 0x1000 / count, less a random 0..31) at the radius `node word at +0x14 >> 17` (0 for a burst of one piece, and
- * the value stays 0 for the next burst), with a random height scatter of up to the node word's low half, halved. func_80037818 calls it with bits 0 or 4 and 4.
+ * the value stays 0 for the next burst), with a random height scatter of up to the node word's low half, halved. Stage_idx_break_record calls it with bits 0 or 4 and 4.
  * Each angle is the piece's index times the burst's step (the original's loop keeps the step product in a register it adds to: `i * step`, not a separate angle variable);
  * the shift counts go through PS1_SHIFT_COUNT (bits 0 gives a count of -1: the PS1 uses its low five bits, the host masks it, nothing changes in the PS1 build).
  * The functest (src/pc/functest/Stage_idx_debris.c) still checks it against the model of the asm. */
@@ -291,7 +293,7 @@ extern s8 D_80089EEC[], D_80089EF4[], D_80089EFC[], D_80089F00[]; /* neighbour c
 
 /* One step of the flood fill of func_80037F60 over the tile map (scratchpad: the window's width and height at 0x44 and 0x46, the address of the s16 map of IDX record numbers at 0x48):
  * `cell` (x in the low byte, z in the high byte) is a cell of the entry stack. The record in it is hit with count left (the halfword at +6 of the record, low 12 bits): the equal
- * record in the eight cells around (offsets D_80089EEC / D_80089EF4) go on the stack, then func_80037818 clears the record. No count left: the entry is popped and the
+ * record in the eight cells around (offsets D_80089EEC / D_80089EF4) go on the stack, then Stage_idx_break_record clears the record. No count left: the entry is popped and the
  * cells around it (four, D_80089EFC / D_80089F00) with another record, a node of the same key (halfword +2 of the node word at +8) and a count left go on the stack.
  * The record's 12 * rec is formed as a local in the loop because that is how the original schedules it; `pad` is an unused local array: the original's frame has 8 bytes more. */
 #ifdef NON_MATCHING
@@ -320,7 +322,7 @@ void func_80037CD8(u16 cell) {
                 }
             }
         }
-        func_80037818(rec);
+        Stage_idx_break_record(rec);
     } else {
         D_80097D24--;
         for (i = 0; i < 4; i++) {
@@ -2066,25 +2068,25 @@ s32 func_8003B360(s32 rec) {
 extern s8 Game_stage[], D_80089F04[];
 extern s32 D_800BD3B8[]; /* per group, 0x80 words of 2-bit choices for the 16 records of a block (0x200 bytes a group) */
 
-/* The stage's 2-bit choice for record `rec_no` (the word D_800BD3B8[group * 0x80 + (rec_no >> 4)], the pair rec_no & 15 of it), returned as it is (0..3);
- * -1 for a negative record number or a negative group byte. */
-s32 func_8003B420(s32 rec_no) {
-    s32 grp;
-    u32 v;
-    u32 *q;
-    u32 w;
+/* Read the packed choice directly from the current stage's group.
+ * Returns a two-bit state or -1 for a negative record number or group. */
+s32 Stage_choice_get_packed(s32 record_index) {
+    s32 group;
+    u32 choice;
+    u32 *group_words;
+    u32 choice_word;
 
-    if (rec_no < 0) {
+    if (record_index < 0) {
         return -1;
     }
-    grp = D_80089F04[Game_stage[0]];
-    if (grp < 0) {
+    group = D_80089F04[Game_stage[0]];
+    if (group < 0) {
         return -1;
     }
-    q = (u32 *)((u8 *)D_800BD3B8 + ((u32)grp << 9)); /* PS1-layout: a group is 0x200 bytes */
-    w = q[rec_no >> 4];
-    v = (w >> ((rec_no & 0xF) * 2)) & 3;
-    switch (v) {
+    group_words = (u32 *)((u8 *)D_800BD3B8 + ((u32)group << 9)); /* PS1-layout: a group is 0x200 bytes */
+    choice_word = group_words[record_index >> 4];
+    choice = (choice_word >> ((record_index & 0xF) * 2)) & 3;
+    switch (choice) {
     case 0:
         return 0;
     case 1:

@@ -924,10 +924,10 @@ s32 __wrap_Game_zenny_add(s32 amount, s32 mode, s32 which) {
 FTG_V(FTG_43340, func_80043340, (s32 amount, s32 mode), (amount, mode), amount, mode, 0)
 FTG_V(FTG_37594, func_80037594, (void), (), 0, 0, 0)
 FTG_V(FTG_39820, func_80039820, (void), (), 0, 0, 0)
-/* Stage_idx_damage.c: the two routines it hands a record number to: func_80037818 and func_80037C50 (C in their own unit since m7-card-t9zr: FTG_D; the production function is __real_) */
-FTG_D(FTG_37818, func_80037818, (s32 rec), (rec), rec, 0, 0)
+/* Stage_idx_damage.c: the two routines it hands a record number to: Stage_idx_break_record and func_80037C50 (C in their own unit since m7-card-t9zr: FTG_D; the production function is __real_) */
+FTG_D(FTG_37818, Stage_idx_break_record, (s32 rec), (rec), rec, 0, 0)
 FTG_D(FTG_37C50, func_80037C50, (u16 rec), (rec), rec, 0, 0)
-/* func_80037818.c: the routine it hands the shift to (C in its own unit since m7-card-t9zr: FTG_D) */
+/* Stage_idx_break_record.c: the routine it hands the shift to (C in its own unit since m7-card-t9zr: FTG_D) */
 FTG_D(FTG_37890, Stage_idx_debris, (s32 arg0, s32 arg1, s32 rec), (arg0, arg1, rec), arg0, arg1, rec)
 /* Stage_idx_debris.c: the callees of the debris spawner, a hook of their own (ft_hook_debris, not the generic one: the tests of func_80046B34 and the st05 handlers set that one and run the real
  * pool allocator and angle functions). The pool allocator returns a pointer; func_800398F8 has four arguments: the hook gets the position it points at as a (host pointer), then the first argument,

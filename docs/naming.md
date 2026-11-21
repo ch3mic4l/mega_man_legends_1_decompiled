@@ -599,6 +599,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x80037818` | `Stage_idx_break_record` (was `func_80037818`) | func | Stage_idx_damage calls this on a depleted IDX record with a negative node header. The tile flood-fill step uses it for records of the same group. Clears the hit points and damage shift and calls Stage_idx_debris. |
+| `main 0x8003B420` | `Stage_choice_get_packed` (was `func_8003B420`) | func | Stage_prepare_downtown_city_hall reads a stored two-bit choice by record index. This getter uses the stage group bitmap without checking the record hit points. |
 | `main 0x8001A6DC` | `Sound_interpolate_pitch_ratio` (was `func_8001A6DC`) | func | Sound_voice_start uses the result for SpuVoiceAttr.pitch. Interpolates adjacent Sound_pitch_step_ratio values using the tone fraction in units of 1/128. |
 | `main 0x800988DC` | `Cd_audio_level_saved` (was `D_800988DC`) | data | Cd_toggle_saved_audio_level uses this latch to distinguish restoring from saving the level. CD initialization clears it. |
 | `main 0x80098994` | `Cd_saved_audio_level` (was `D_80098994`) | data | Cd_toggle_saved_audio_level copies the live halfword here when clearing it and reads this halfword back when restoring it. |

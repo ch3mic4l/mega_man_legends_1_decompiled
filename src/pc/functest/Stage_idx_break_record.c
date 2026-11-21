@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, record fields and values derived by hand from the asm. */
-/* Equivalence test of `func_80037818` (src/main/game_80037534.c; m7-card-t9zr; FUNCTIONAL when the test was written, MATCHING since Stage_idx_debris's third argument was found, the test stays as the PC-side
- * check of the plain C): kills IDX record `rec`, `void func_80037818(s32 rec)`. The expectation comes from the original asm
- * (func_80037818.s of the matching build's split), read instruction by instruction:
+/* Equivalence test of `Stage_idx_break_record` (src/main/game_80037534.c; m7-card-t9zr; FUNCTIONAL when the test was written, MATCHING since Stage_idx_debris's third argument was found, the test stays as the PC-side
+ * check of the plain C): kills IDX record `rec`, `void Stage_idx_break_record(s32 rec)`. The expectation comes from the original asm
+ * (Stage_idx_break_record.s of the matching build's split), read instruction by instruction:
  *
  *   - a0 is masked to 16 bits (andi), the record is 12 * a0 bytes after 0x8015C006 (sll 1, addu a0, sll 2: 32-bit), h = the halfword (lhu) at the record's +6;
  *   - the halfword is cleared (sh $zero) before anything else is looked at;
@@ -25,7 +25,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void __real_func_80037818(s32 rec); /* the production function: func_80037818 itself is the double of the other tests (FTG_D) */
+void __real_Stage_idx_break_record(s32 rec); /* the production function: Stage_idx_break_record itself is the double of the other tests (FTG_D) */
 
 #define H6 0x0015C006u /* D_8015C006: the halfword at +6 of IDX record 0 */
 
@@ -153,7 +153,7 @@ static int one_case(const char *what, u32 slot, u32 h, u32 arg_hi) {
     cur_h6 = H6 + slot * 12u;
     cur_hi = arg_hi;
     ft_gen_hook = hook;
-    __real_func_80037818((s32)(slot | arg_hi)); /* arg_hi: bits above the 16 the asm masks off */
+    __real_Stage_idx_break_record((s32)(slot | arg_hi)); /* arg_hi: bits above the 16 the asm masks off */
     ft_gen_hook = NULL;
     memcpy(want, base, PS1_RAM_SIZE);
     model(want, slot, &want_log, F_NONE);
@@ -161,7 +161,7 @@ static int one_case(const char *what, u32 slot, u32 h, u32 arg_hi) {
     if (!ok) {
         u32 k;
 
-        fprintf(stderr, "func_80037818(%s): slot %u h 0x%X, calls %d a %lld b %lld c %lld half 0x%X (want a %lld b %lld c %lld half 0x%X)\n", what, slot, h, got.n, got.a, got.b, got.c, got.half,
+        fprintf(stderr, "Stage_idx_break_record(%s): slot %u h 0x%X, calls %d a %lld b %lld c %lld half 0x%X (want a %lld b %lld c %lld half 0x%X)\n", what, slot, h, got.n, got.a, got.b, got.c, got.half,
                 want_log.a, want_log.b, want_log.c, want_log.half);
         for (k = 0; k < PS1_RAM_SIZE; k++) {
             if (ps1ram[k] != want[k]) {
@@ -186,7 +186,7 @@ static int one_case(const char *what, u32 slot, u32 h, u32 arg_hi) {
     return ok;
 }
 
-void functest_func_80037818(void) {
+void functest_Stage_idx_break_record(void) {
     static u8 saved[PS1_RAM_SIZE];
     static const u32 SLOTS[] = {0, 1, 0x123, 0x7FF};
     static const u32 HPS[] = {0, 1, 2, 0x100, 0x7FF, 0xFFF};
@@ -203,7 +203,7 @@ void functest_func_80037818(void) {
     memset(&got, 0, sizeof got);
     cur_h6 = H6 + 2 * 12;
     ft_gen_hook = hook;
-    __real_func_80037818(2);
+    __real_Stage_idx_break_record(2);
     ft_gen_hook = NULL;
     FT_CHECK(got.n == 1 && got.a == 4 && got.b == 4 && got.c == 2 && got.half == 0);
     FT_CHECK(get16(ps1ram + H6 + 2 * 12) == 0);
@@ -215,7 +215,7 @@ void functest_func_80037818(void) {
     memset(&got, 0, sizeof got);
     cur_h6 = H6 + 5 * 12;
     ft_gen_hook = hook;
-    __real_func_80037818(5);
+    __real_Stage_idx_break_record(5);
     ft_gen_hook = NULL;
     FT_CHECK(got.n == 1 && got.a == 0 && got.b == 4 && got.c == 5 && got.half == 0);
     FT_CHECK(get16(ps1ram + H6 + 5 * 12) == 0);
@@ -247,11 +247,11 @@ void functest_func_80037818(void) {
     /* 4. every flawed model must be rejected at least once */
     for (a = F_NONE + 1; a < F_NFLAW; a++) {
         if (rejected[a] == 0) {
-            fprintf(stderr, "func_80037818: the flawed model \"%s\" was never rejected\n", FLAW_NAME[a]);
+            fprintf(stderr, "Stage_idx_break_record: the flawed model \"%s\" was never rejected\n", FLAW_NAME[a]);
         }
         FT_CHECK(rejected[a] > 0);
     }
     FT_CHECK(nzero > 100 && nshift > 100);
     memcpy(ps1ram, saved, PS1_RAM_SIZE);
-    fprintf(stderr, "func_80037818: %d cases (argument 4: %d, argument 0: %d)\n", ncases, nshift, nzero);
+    fprintf(stderr, "Stage_idx_break_record: %d cases (argument 4: %d, argument 0: %d)\n", ncases, nshift, nzero);
 }

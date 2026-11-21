@@ -18,7 +18,7 @@ void Stage_apply_record_level(u32 *counter, u32 limit, u32 tag, s32 stage, s32 l
 void func_8003BA58(u32 *rec, u32 limit, u32 tag, s32 stage);
 s32 func_8003B360(s32 rec);
 s32 Stage_choice_set(s32 stage, s32 rec, s32 state);
-s32 func_8003B420(s32 arg0);
+s32 Stage_choice_get_packed(s32 record_index);
 extern s8 Game_stage[], D_80089F04[];
 extern u8 D_80097D74[][7]; /* seven states for each of the four levels, used by func_8003BA58; the rows are seven bytes wide (`[level][i]`) because that is the form the permuter found at score 0 for the last loop */
 extern s32 D_800BD3B8[]; /* per group, 0x80 words of 2-bit choices for the 16 records of a block (0x200 bytes a group) */
@@ -195,7 +195,7 @@ void Stage_prepare_downtown_city_hall(void) {
 }
 
 /* Walks the records from 1 (the walk of func_8003B140; it stops at the first record whose address word is 0): the first record whose object's flag word
- * (the word at the stored address) has the high half `tag` and whose halfword (+6) is 0 and for which func_8003B420 answers positive stores 0 at `out` and ends.
+ * (the word at the stored address) has the high half `tag` and whose halfword (+6) is 0 and for which Stage_choice_get_packed answers positive stores 0 at `out` and ends.
  * Proposed name: Stage_reset_tagged_counter. */
 void func_8003BD0C(u8 *out, s32 tag) {
     u32 record_index;
@@ -211,7 +211,7 @@ void func_8003BD0C(u8 *out, s32 tag) {
             break;
         }
         if ((*PS1_P(u32, node) & mask) == tag && *status_word == 0) {
-            if (func_8003B420(record_index) > 0) {
+            if (Stage_choice_get_packed(record_index) > 0) {
                 *(s32 *)out = 0;
                 break;
             }

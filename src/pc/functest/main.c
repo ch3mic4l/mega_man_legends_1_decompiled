@@ -156,7 +156,7 @@ static const struct {
     {"Hud_row_take", functest_Hud_row_take},
     {"Scene_door_phase2", functest_Scene_door_phase2},
     {"Stage_idx_damage", functest_Stage_idx_damage},
-    {"func_80037818", functest_func_80037818},
+    {"Stage_idx_break_record", functest_Stage_idx_break_record},
     {"st05_func_8010301C", functest_st05_func_8010301C},
     {"st19_func_80110630", functest_st19_func_80110630},
     {"st19_func_8010FCD4", functest_st19_func_8010FCD4},

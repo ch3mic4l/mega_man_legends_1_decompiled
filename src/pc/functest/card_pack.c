@@ -2,10 +2,10 @@
 /* The save-data packer in the end-to-end card check (docs/pc-card.md, "T7: card layer in C", Group B): `Save_image_build` builds the save image in
  * Cd_sector_ring (RING below) from Game_work and Player_work, the title, the display glyphs and six blocks, and the card layer saves it. All five Group B
  * functions are MATCHING (make check proves their code); this test proves what the PC does with them: the real compiled `Save_image_build`, `Save_encode_title_glyphs`,
- * `func_8003B420`, `func_8003BD0C` and `func_8003BDC0` on `ps1ram`, with the real `func_8003B140` (FUNCTIONAL, its own test) and the real card layer on the card
+ * `Stage_choice_get_packed`, `func_8003BD0C` and `func_8003BDC0` on `ps1ram`, with the real `func_8003B140` (FUNCTIONAL, its own test) and the real card layer on the card
  * HLE. Parts:
  *
- *   1. `func_8003B420`, `func_8003BD0C`, `func_8003BDC0` against models written from the asm (the walk of the records at RECS in the asm's load order, the
+ *   1. `Stage_choice_get_packed`, `func_8003BD0C`, `func_8003BDC0` against models written from the asm (the walk of the records at RECS in the asm's load order, the
  *      byte, halfword and word loads and the compares), on hand-derived rows and a seeded sweep (random record lists, flag words, halfwords, groups,
  *      stages, lists that fill the table); path counters; whole-RAM comparison (a collateral store shows); flawed-model controls.
  *   2. `Save_encode_title_glyphs` against its model (seven table lookups into seven halfwords) and by construction (the title's other bytes untouched).
@@ -36,7 +36,7 @@
 void Save_image_build(void);
 void Save_encode_title_glyphs(void);
 void func_8003B140(void);
-s32 func_8003B420(s32 arg0);
+s32 Stage_choice_get_packed(s32 arg0);
 void func_8003BD0C(u8 *out, s32 tag);
 void func_8003BDC0(u8 *count, s32 tagA, u32 tagB);
 
@@ -121,7 +121,7 @@ static u8 ram1[PS1_RAM_SIZE], ram2[PS1_RAM_SIZE];
 
 /* ---- part 1: the three walks ------------------------------------------------------------------------------------------------------ */
 
-/* The asm of func_8003B420: a0 < 0 -> -1; the signed byte at GRPTAB + (signed Game_stage) < 0 -> -1; the word at GROUPS + (grp << 9) + ((a0 >> 4) << 2)
+/* The asm of Stage_choice_get_packed: a0 < 0 -> -1; the signed byte at GRPTAB + (signed Game_stage) < 0 -> -1; the word at GROUPS + (grp << 9) + ((a0 >> 4) << 2)
  * shifted right by (a0 & 15) * 2, & 3; the chain of compares with 1, 0, 2, 3 returns the value itself (the -1 at the end is not reachable). */
 static s32 m_B420(s32 a0) {
     s32 grp;
@@ -296,7 +296,7 @@ static unsigned walks_sweep(unsigned iters, u32 seed0) {
             if (flaw == 0) {
                 c2[want_v < 0 ? 0 : (unsigned)want_v + 1]++;
             }
-            mism |= func_8003B420(n) != want_v;
+            mism |= Stage_choice_get_packed(n) != want_v;
         }
         bad += (unsigned)mism;
     }
@@ -320,25 +320,25 @@ static void walks_rows(void) {
     wr8(STAGE, 3);
     wr8(GRPTAB + 3, 1);
     wr32(GROUPS + 0x200, (2u << 4) | (1u << 6) | (3u << 8) | (2u << 12) | (1u << 30));
-    FT_CHECK(func_8003B420(0) == 0 && func_8003B420(1) == 0 && func_8003B420(2) == 2 && func_8003B420(3) == 1);
-    FT_CHECK(func_8003B420(4) == 3 && func_8003B420(5) == 0 && func_8003B420(6) == 2 && func_8003B420(15) == 1);
-    FT_CHECK(func_8003B420(-1) == -1 && func_8003B420(-0x7FFFFFFF - 1) == -1);
+    FT_CHECK(Stage_choice_get_packed(0) == 0 && Stage_choice_get_packed(1) == 0 && Stage_choice_get_packed(2) == 2 && Stage_choice_get_packed(3) == 1);
+    FT_CHECK(Stage_choice_get_packed(4) == 3 && Stage_choice_get_packed(5) == 0 && Stage_choice_get_packed(6) == 2 && Stage_choice_get_packed(15) == 1);
+    FT_CHECK(Stage_choice_get_packed(-1) == -1 && Stage_choice_get_packed(-0x7FFFFFFF - 1) == -1);
     wr32(GROUPS + 0x200 + 4, 0xFFFFFFFFu); /* records 16..31: all 3 */
-    FT_CHECK(func_8003B420(16) == 3 && func_8003B420(31) == 3);
+    FT_CHECK(Stage_choice_get_packed(16) == 3 && Stage_choice_get_packed(31) == 3);
     wr32(GROUPS + 0x200 + 0x7C, (2u << 30)); /* word 31 of the group: records 0x1F0..0x1FF; record 0x1FF = 2 */
-    FT_CHECK(func_8003B420(0x1FF) == 2 && func_8003B420(0x1F0) == 0);
+    FT_CHECK(Stage_choice_get_packed(0x1FF) == 2 && Stage_choice_get_packed(0x1F0) == 0);
     wr32(GROUPS + 0x200 + 0x1FC, 0x00000003u); /* the last word of the group: record 0x7F0 = 3 */
-    FT_CHECK(func_8003B420(0x7F0) == 3 && func_8003B420(0x7F1) == 0);
+    FT_CHECK(Stage_choice_get_packed(0x7F0) == 3 && Stage_choice_get_packed(0x7F1) == 0);
     wr8(GRPTAB + 3, 0xFF); /* a negative group byte */
-    FT_CHECK(func_8003B420(2) == -1 && func_8003B420(0) == -1);
+    FT_CHECK(Stage_choice_get_packed(2) == -1 && Stage_choice_get_packed(0) == -1);
     wr8(GRPTAB + 3, 0); /* group 0 is the first 0x200 bytes: another word */
     wr32(GROUPS, 0x000000C0u); /* record 3 = 3 */
-    FT_CHECK(func_8003B420(3) == 3 && func_8003B420(2) == 0);
+    FT_CHECK(Stage_choice_get_packed(3) == 3 && Stage_choice_get_packed(2) == 0);
     wr8(STAGE, 0x83); /* a negative stage byte indexes before the table: the byte at GRPTAB - 125 */
     wr8(GRPTAB - 125, 0);
-    FT_CHECK(func_8003B420(3) == 3);
+    FT_CHECK(Stage_choice_get_packed(3) == 3);
     wr8(GRPTAB - 125, 0xFF);
-    FT_CHECK(func_8003B420(3) == -1);
+    FT_CHECK(Stage_choice_get_packed(3) == -1);
 
     /* BD0C and BDC0: stage 3, group 1; choices of records 1..: 2, 0, 0, 1, 3, then 3s; the records (flag high half, d):
      * 1 (8FFF, 0), 2 (1234, 0), 3 (1234, 7), 4 (1234, 0), 5 (5678, 0), 6 (5678, 0x10), 7 (8FFF, 3), 8 (5678, 0), 9 null */

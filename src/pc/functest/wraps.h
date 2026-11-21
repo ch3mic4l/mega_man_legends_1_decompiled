@@ -287,7 +287,7 @@ enum {
     FTG_37818, FTG_37C50,
     /* st00_func_8010C35C.c (the damage step of an actor slot, group at +0x4E0): the height probe func_80049448 (main, asm, called across objects from the overlay) */
     FTG_49448,
-    /* func_80037818.c (kills an IDX record): its one callee, C in its own unit now (FTG_D) */
+    /* Stage_idx_break_record.c (kills an IDX record): its one callee, C in its own unit now (FTG_D) */
     FTG_37890,
     /* Stage_idx_debris.c (the debris bursts): its callees (--wrap) */
     FTG_31618, FTG_398F8, FTG_RCOS, FTG_RSIN,
