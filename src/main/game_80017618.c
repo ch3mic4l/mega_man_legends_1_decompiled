@@ -21,23 +21,23 @@
 
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by the native test src/pc/functest/func_80017618.c. The original saves the
+/* FUNCTIONAL: equivalence checked against the asm by hand and by the native test src/pc/functest/Stack_switch_high.c. The original saves the
  * stack pointer in D_80098B68 and moves the stack to 0x80280800, copying the live stack around it there with func_800176DC (the whole
- * scratchpad when the stack is on it, else 0x1000 bytes around the old $sp); its partner func_80017668 reloads $sp. C cannot move $sp, so the
+ * scratchpad when the stack is on it, else 0x1000 bytes around the old $sp); its partner Stack_restore_high reloads $sp. C cannot move $sp, so the
  * native build stays on its own stack: both are empty here (no other code reads D_80098B68, and neither has a caller). */
-void func_80017618(void) {
+void Stack_switch_high(void) {
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017618);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Stack_switch_high);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by hand and by src/pc/functest/func_80017618.c. The original reloads $sp from D_80098B68 (no copy back);
- * see func_80017618: the stack switch is not done natively. */
-void func_80017668(void) {
+/* FUNCTIONAL: equivalence checked by hand and by src/pc/functest/Stack_switch_high.c. The original reloads $sp from D_80098B68 (no copy back);
+ * see Stack_switch_high: the stack switch is not done natively. */
+void Stack_restore_high(void) {
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017668);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Stack_restore_high);
 #endif
 
 /* Copies `count` words from `src` to `dst` (a do-while: at least one). */
@@ -153,9 +153,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800177CC);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by the native test src/pc/functest/func_800177E0.c
+/* FUNCTIONAL: equivalence checked against the asm by hand and by the native test src/pc/functest/Memory_range_clear.c
  * (pc_functest). Fills the words from `first` up to and including `last` with -1 (the twin of func_800177CC); 4 lines / 28 vs 24 B, docs/hard-m7-mainretry3.md. */
-void func_800177E0(void *first, void *last) {
+void Memory_range_clear(void *first, void *last) {
     s32 *p = first;
     s32 *end = last;
 
@@ -164,7 +164,7 @@ void func_800177E0(void *first, void *last) {
     } while (end != p++);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800177E0);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Memory_range_clear);
 #endif
 
 /* Memory_range_is_clear (proposed). Checks an inclusive word range for the cleared value -1.
@@ -172,8 +172,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800177E0);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: inclusive scan of the word range, returning -1 on the first
  * value other than -1, or zero when the entire range is clear.
- * Equivalence test: src/pc/functest/func_800177F8.c; 3 lines, 40 / 40 B (docs/hard-m7-mainretry3.md). */
-s32 func_800177F8(s32 *first, s32 *last) {
+ * Equivalence test: src/pc/functest/Memory_range_is_clear.c; 3 lines, 40 / 40 B (docs/hard-m7-mainretry3.md). */
+s32 Memory_range_is_clear(s32 *first, s32 *last) {
     for (;;) {
         if (*first != -1) {
             return -1;
@@ -185,7 +185,7 @@ s32 func_800177F8(s32 *first, s32 *last) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800177F8);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Memory_range_is_clear);
 #endif
 
 u32 func_80017820(u32 limit) {

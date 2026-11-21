@@ -6,7 +6,7 @@ objdiff.json is run through the real cpp twice, as the matching build and with `
 INCLUDE_ASM in the first and C in the second and is a function symbol of the unit's expected object (its size comes from there). A
 *helper* is a C definition the NON_MATCHING build has and the object does not (a `static` piece of a FUNCTIONAL body, `Bdc8_clear`); it is
 listed too, with no size. The `$sp` helpers still asm (st14 func_8010D984/func_8010D9F8, st13 func_8010D9F8) are never listed; the main
-pair func_80017618/func_80017668 is FUNCTIONAL with a test since m7-stayasm1 and is listed like any other.
+pair Stack_switch_high/Stack_restore_high is FUNCTIONAL with a test since m7-stayasm1 and is listed like any other.
 
 Each one gets a class:
   tested    the runner's active registry (`tests[]` of src/pc/functest/main.c after cpp) has an entry `name` or `<unit>_name`

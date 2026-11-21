@@ -181,7 +181,7 @@ FUNCTEST_DOUBLES = [
                     ("src/main/game_80017618.c", "Sound_voice_can_start", "real"),
                     ("src/main/game_80017618.c", "Sound_voice_start", "real"),
                     # Game-frame sequence: same-object calls need real-forwarding doubles.
-                    ("src/main/game_800155A4.c", "func_800175D8", "real"),
+                    ("src/main/game_800155A4.c", "Stack_switch_scratchpad", "real"),
                     ("src/main/game_800155A4.c", "Actor_step_pool_C0", "real"),
                     ("src/main/game_800155A4.c", "func_80017094", "real"),
                     ("src/main/game_800155A4.c", "func_80016FD4", "real"),

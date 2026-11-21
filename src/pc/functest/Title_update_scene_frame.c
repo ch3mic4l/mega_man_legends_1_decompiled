@@ -14,7 +14,7 @@
 void Title_update_scene_frame(void);
 /* Shared frame callees dispatch only while the game-frame fixture is active. */
 int ft_game_frame_call(unsigned number);
-void __real_func_800175D8(void);
+void __real_Stack_switch_scratchpad(void);
 void __real_Title_step_scene_objects(u8 *arg);
 void __real_func_80016FD4(void);
 void __real_func_80038370(s32 *eye, s32 *target);
@@ -48,9 +48,9 @@ static void call(int number) {
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) = next_buffer;
     }
 }
-void func_800175D8(void) {
+void Stack_switch_scratchpad(void) {
     if (ft_game_frame_call(0)) return;
-    if (!active) { __real_func_800175D8(); return; }
+    if (!active) { __real_Stack_switch_scratchpad(); return; }
     call(0);
 }
 void __wrap_Title_step_scene_objects(u8 *arg) {

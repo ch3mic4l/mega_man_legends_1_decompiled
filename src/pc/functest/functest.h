@@ -33,7 +33,7 @@ void functest_Game_step_frame(void);
 void functest_Scene_draw_step(void);
 void functest_Contact_run_queue(void);
 void functest_Actor_draw_all(void);
-void functest_func_800177F8(void);
+void functest_Memory_range_is_clear(void);
 void functest_func_80017820(void);
 void functest_func_80017860(void);
 void functest_func_80045FE4(void);
@@ -61,7 +61,7 @@ void functest_func_800179FC(void);
 void functest_Stage_copy_halfwords(void);
 void functest_Memory_copy_blocks16(void);
 void functest_func_800177CC(void);
-void functest_func_800177E0(void);
+void functest_Memory_range_clear(void);
 void functest_Table_copy_row8(void);
 void functest_Hud_row_take(void);
 void functest_Scene_door_phase2(void);
@@ -1068,8 +1068,8 @@ void functest_st05_func_8012BF74(void);
 void functest_st0a_func_80102F58(void);
 void functest_st11_Stg_near_actor_init(void);
 
-void functest_func_800175D8(void);
-void functest_func_80017618(void);
+void functest_Stack_switch_scratchpad(void);
+void functest_Stack_switch_high(void);
 
 void functest_Cd_enqueue_4_id(void);
 void functest_st05_func_80117380(void);

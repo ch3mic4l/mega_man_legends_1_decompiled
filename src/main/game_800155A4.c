@@ -379,7 +379,7 @@ void Game_play_state(GameRec *rec) {
     }
 }
 
-void func_800175D8(void);
+void Stack_switch_scratchpad(void);
 void Game_format_play_time(void);
 void Actor_step_pool_C0(void);
 void Player_step_input(void);
@@ -413,7 +413,7 @@ void Game_step_frame(void) {
     u32 buffer_index;
     GameDB *display;
 
-    func_800175D8();
+    Stack_switch_scratchpad();
     Game_format_play_time();
     Actor_step_pool_C0();
     Player_step_input();
@@ -1204,15 +1204,15 @@ void Actor_step_pool_E0(void) {
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. The
  * original saves the stack pointer in D_80098B44 and switches to the scratchpad stack (0x1F800400); C cannot say that, so the native build
  * stays on its own stack. Its partner func_800175FC restores it; both are empty here. */
-void func_800175D8(void) {
+void Stack_switch_scratchpad(void) {
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_800175D8);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", Stack_switch_scratchpad);
 #endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. See
- * func_800175D8: the stack switch is not done natively. */
+ * Stack_switch_scratchpad: the stack switch is not done natively. */
 void func_800175FC(void) {
 }
 #else
