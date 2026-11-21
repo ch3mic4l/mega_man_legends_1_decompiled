@@ -814,10 +814,9 @@ extern u8 D_801318CC[];
 extern u32 D_8013808C;
 extern s32 D_80131894[];
 
-/* A set-up step (state-table entry): marks the record live, f78 = &D_801318CC, f10 = &D_801318C0, puts it on the ground,
- * scale 0x200, heading 0x400; clears the motion halfwords and f0D, copies pos into the 16.16 words f1C..f24, f0E =
- * D_80131894[0], starts the animation named by the word before D_80131894, stores the record's address in D_8013808C, f08++. */
-void func_801179D4(StgRec *obj) {
+/* Places Paprika on the ground and initializes its model, heading, motion and first idle
+ * animation. Publishes the object for the interaction sequence. */
+void St05_init_paprika(StgRec *obj) {
     s32 ground_y;
 
     obj->f00 |= 2;
@@ -852,25 +851,17 @@ extern s32 D_80131890[];
 extern s32 D_80131898;
 extern s32 D_801318A0;
 
-/* Per frame: cnt = f0E, mode = f0D, f0E = cnt + 1. When (s8)cnt equals D_80131894[mode * 2],
- * switch on mode: mode 0 with (rand() & 3) == 0 sets f0D = 1 and func_800322A8(rec, D_80131898,
- * 0), else with a second (rand() & 3) == 0 sets f0D = 4, f08 = 2 and calls func_800322A8 with
- * D_80131894[f0D * 2 - 1], else func_8001A050(0x16F, &pos); mode 1: f0D = 2, func_800322A8(rec,
- * D_801318A0, 0); mode 2: f0D = 3 when (rand() & 1) == 0, then func_800322A8 with D_80131894[f0D
- * * 2 - 1]; mode 3: f0D = 0, func_800322A8(rec, D_80131890[0], 0), func_8001A050(0x16F, &pos);
- * every case ends with f0E = 0. Otherwise: func_8001A050(0x171, &pos) when f0D is 2 and f0E is
- * 8, then func_80032488(rec). Last: when pl->f184 is the address of rec: pl->f184 = 0, f0D = 0,
- * func_800322A8(rec, D_80131890[0], 0); with Sce_flag_test(0x640) nonzero f08 = 4 and f0B = 0,
- * else f08 = 3 and pl->f00 ^= 2; then f09 = 0 and pl->fBD |= 0x20. */
-void func_80117AD8(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s32 cnt = obj->f0E;
-    s32 mode = obj->f0D;
+/* Cycles Paprika's idle animations and sound cues. When the player interacts, selects the growl
+ * or the scene based on event 0x640. */
+void St05_step_paprika_idle(StgRec *obj) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    s32 tick = obj->f0E;
+    s32 idle_pose = obj->f0D;
 
-    obj->f0E = cnt + 1;
+    obj->f0E = tick + 1;
     /* NEEDED (formlint): cast `(s8)` removed (expression): 20 differing lines, size 548 -> 540 B. */
-    if ((s8)cnt == D_80131894[mode * 2]) {
-        switch (mode) {
+    if ((s8)tick == D_80131894[idle_pose * 2]) {
+        switch (idle_pose) {
         case 0:
             if ((rand() & 3) == 0) {
                 obj->f0D = 1;
@@ -915,8 +906,8 @@ call_sound:
         }
         func_80032488(obj);
     }
-    if (pl->f184 == PS1_A(obj)) {
-        pl->f184 = 0;
+    if (player->f184 == PS1_A(obj)) {
+        player->f184 = 0;
         obj->f0D = 0;
         func_800322A8((u8 *)obj, D_80131890[0], 0);
         if (Sce_flag_test(0x640U) != 0) {
@@ -924,10 +915,10 @@ call_sound:
             obj->f0B = 0;
         } else {
             obj->f08 = 3;
-            pl->f00 ^= 2;
+            player->f00 ^= 2;
         }
         obj->f09 = 0;
-        pl->fBD |= 0x20;
+        player->fBD |= 0x20;
     }
 }
 

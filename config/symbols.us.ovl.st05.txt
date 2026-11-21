@@ -157,3 +157,5 @@ Stg_step_companion_throw = 0x80112444; // type:func
 St05_step_paprika_hop = 0x80118460; // type:func
 St05_step_kind9_camera = 0x8011E750; // type:func
 Stg_step_uptown_attack = 0x80106E38; // type:func
+St05_step_paprika_idle = 0x80117AD8; // type:func
+St05_init_paprika = 0x801179D4; // type:func
