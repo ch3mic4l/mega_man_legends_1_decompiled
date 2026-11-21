@@ -7818,3 +7818,9 @@ Used unsigned word arithmetic for the homing position updates and squared sound 
 - `D_80089F88` → `Stage_city_hall_reset_tag_1` (4 B, data). The linked word is 0x00020000. In City Hall, func_8003BC44 passes it as the object tag to func_8003BD0C for the counter at Game_stage -0x24.
 - `D_80089F8C` → `Stage_city_hall_reset_tag_2` (4 B, data). The linked word is 0x00030000. In City Hall, func_8003BC44 passes it as the object tag to func_8003BD0C for the counter at Game_stage -0x20.
 - `D_80089F90` → `Stage_city_hall_count_tag` (4 B, data). The linked word is 0x81000000. In City Hall, func_8003BC44 passes it as the first object tag to func_8003BDC0 for the count byte at Game_stage +0x17.
+
+## m7-mainform2 r1
+
+Lane1's m7-mainname4 r1 identified the camera position and angle setters from the triples consumed by the camera motion worker. The setters at 0x8001E7E4 and 0x8001E810 match with unsigned fixed-point shifts.
+
+Lane1's m7-mainname6 r1 identified the 16-byte quadrant base angle table at 0x800891F0. The linked heading calculation selects a 32-bit base angle from the signs of the X and Z deltas, then adjusts it by the calculated angle. The table's consumer matches after defining its signed fixed-point arithmetic. The heading function name remains a proposal because its st1a caller is under a lane1 claim.

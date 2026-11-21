@@ -383,7 +383,7 @@ extern s32 D_800BC740;
 extern s32 D_800BC748;
 
 /* Stores x, y and z as the 16.16 fixed-point triple at D_800BC740 / D_800BC744 / D_800BC748. */
-void func_8001E7E4(s32 x, s32 y, s32 z) {
+void Camera_set_motion_position(s32 x, s32 y, s32 z) {
     D_800BC740 = (u32)x << 16;
     D_800BC744[0] = (u32)y << 16;
     D_800BC748 = (u32)z << 16;
@@ -394,13 +394,13 @@ extern s32 D_800BC774;
 extern s32 D_800BC778;
 
 /* Stores x, y and z as the 16.16 fixed-point triple at D_800BC770 / D_800BC774 / D_800BC778. */
-void func_8001E810(s32 x, s32 y, s32 z) {
+void Camera_set_motion_angles(s32 x, s32 y, s32 z) {
     D_800BC770 = (u32)x << 16;
     D_800BC774 = (u32)y << 16;
     D_800BC778 = (u32)z << 16;
 }
 
-extern s32 D_800891F0[]; /* the four base angles, 0x800 = half a turn */
+extern s32 Math_heading_quadrant_bases[]; /* the four base angles, 0x800 = half a turn */
 
 /* Computes the 12-bit heading between two XZ points using the quadrant base
  * and catan. The original subtracts signed halfword coordinates. Removing a
@@ -423,9 +423,9 @@ s32 func_8001E83C(s32 x0, s32 z0, s32 x1, s32 z1) {
         return (1 - q) * 2048;
     }
     if (q == 0 || q == 3) {
-        return D_800891F0[q] - catan(num / dx);
+        return Math_heading_quadrant_bases[q] - catan(num / dx);
     }
-    return catan(num / dx) + D_800891F0[q];
+    return catan(num / dx) + Math_heading_quadrant_bases[q];
 }
 
 /* Equivalence test: src/pc/functest/func_8001E968.c (kept). */
