@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record and instruction-derived values. */
-/* Equivalence test of the FUNCTIONAL st14 func_8010D984 (src/ovl/st14/text_8010CB98.c), the 0x70 body plus
+/* Equivalence test of the FUNCTIONAL st14 St14_spawn_crossing_fx (src/ovl/st14/text_8010CB98.c), the 0x70 body plus
  * the 0x38 tail func_8010D9F8 it runs on into. The asm, in order (s0 = rec, s1 = s2 = arg):
  *   fx = func_80031618(); when fx is 0 skip to the tail's sound call; else byte 0 = 5, byte 2 = 0x17,
  *   byte 3 = 0, byte 0xC = arg, halfword 0x38 = (arg & 2) ? 0 : -0x400, halfword 0x3A = (lhu rec+0x16) - 0x80,
@@ -13,7 +13,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st14__func_8010D984(StgRec *, s32);
+void st14__St14_spawn_crossing_fx(StgRec *, s32);
 #define REC 0x1d0000u
 #define FX 0x1d1000u
 static int seq, alloc_at, sound_at, fx_live;
@@ -26,7 +26,7 @@ static long long h_alloc(int kind, long long a, long long b, long long c) {
     return fx_live ? (long long)(intptr_t)(ps1ram + FX) : 0;
 }
 static void h_sound(s16 id, void *pos) { snd_id = id; snd_pos = pos; sound_at = ++seq; }
-void functest_st14_func_8010D984(void) {
+void functest_st14_St14_spawn_crossing_fx(void) {
     static const s32 args[] = {0, 1, 2, 3, 0xFF};
     u8 saved_r[sizeof(StgRec)], saved_f[0x48], want[0x48];
     StgRec *r = (StgRec *)(ps1ram + REC);
@@ -46,7 +46,7 @@ void functest_st14_func_8010D984(void) {
         }
         seq = alloc_at = sound_at = 0; snd_id = -1; snd_pos = NULL; fx_live = live;
         ft_hook_debris = h_alloc; ft_hook_func_8001A050 = h_sound;
-        st14__func_8010D984(r, a);
+        st14__St14_spawn_crossing_fx(r, a);
         ft_hook_debris = NULL; ft_hook_func_8001A050 = NULL;
         FT_CHECK(seq == 2 && alloc_at == 1 && sound_at == 2);
         FT_CHECK(snd_id == ((a & 1) ? 0x195 : 0x192) && snd_pos == (void *)&r->pos);

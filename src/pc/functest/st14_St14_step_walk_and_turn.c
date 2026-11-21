@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8010CDB0` of the st14 overlay (src/ovl/st14/text_8010CB98.c; the C symbol of the PC build is st14__func_8010CDB0): an actor's state machine, 1,076 bytes.
- * The asm (func_8010CDB0.s of the matching build's split), in order, s0 = the record, g = the group at +0x328; a switch on the byte at +0xB (11 states, any other value does nothing):
+/* Equivalence test of the FUNCTIONAL `St14_step_walk_and_turn` of the st14 overlay (src/ovl/st14/text_8010CB98.c; the C symbol of the PC build is st14__St14_step_walk_and_turn): an actor's state machine, 1,076 bytes.
+ * The asm (St14_step_walk_and_turn.s of the matching build's split), in order, s0 = the record, g = the group at +0x328; a switch on the byte at +0xB (11 states, any other value does nothing):
  *   - 0: byte +0xAC = 1; x = halfword +0x14: x < -0x200 ? (x < -0x800 ? state 5, t = 0xC00 : state 1, t = 0x400) : (x > 0x400 ? state 5, t = 0x400 : state 1, t = 0xC00);
  *     g+0x3A = t, g+0x38 = halfword +0x56, g+0xA = g+8 = 0x1E; when t - g+0x38 >= 0x800 then g+0x38 += 0x1000, else when g+0x38 - t >= 0x800 then g+0x3A += 0x1000;
  *   - 1 and 5: a = g+8 - 1 (a halfword), g+8 = a, halfword +0x56 = (a * g+0x38 + (g+0xA - a) * g+0x3A) / g+0xA; when g+8 == 0: +0x56 = (g+0x3A & 0xFFF), +0x44 = 0x200, state 2 (from 1) or 6 (from 5);
@@ -32,7 +32,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st14__func_8010CDB0(StgRec *rec);
+void st14__St14_step_walk_and_turn(StgRec *rec);
 
 #define REC 0x001F0000u /* the record */
 #define SZ_R 0x400u
@@ -255,23 +255,23 @@ static int run_case(const char *what, u32 seed, const In *in, unsigned seen[NFLA
     clog.n = 0;
     cur_log = &clog;
     ft_hook_func_8002FEA4 = h_move;
-    st14__func_8010CDB0((StgRec *)(ps1ram + REC));
+    st14__St14_step_walk_and_turn((StgRec *)(ps1ram + REC));
     ft_hook_func_8002FEA4 = NULL;
 
     if (clog.n != mlog.n || memcmp(clog.c, mlog.c, sizeof(Call) * (size_t)(mlog.n < MAXCALL ? mlog.n : MAXCALL)) != 0) {
-        fprintf(stderr, "st14 func_8010CDB0 (%s): the call log differs (%d calls, model %d)\n", what, clog.n, mlog.n);
+        fprintf(stderr, "st14 St14_step_walk_and_turn (%s): the call log differs (%d calls, model %d)\n", what, clog.n, mlog.n);
         ok = 0;
     }
     if (memcmp(ps1ram, img, PS1_RAM_SIZE) != 0) {
         for (k = 0; k < PS1_RAM_SIZE; k++)
             if (ps1ram[k] != img[k]) {
-                fprintf(stderr, "st14 func_8010CDB0 (%s): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, k, ps1ram[k], img[k]);
+                fprintf(stderr, "st14 St14_step_walk_and_turn (%s): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, k, ps1ram[k], img[k]);
                 break;
             }
         ok = 0;
     }
     if (memcmp(keep_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "st14 func_8010CDB0 (%s): a scratchpad store\n", what);
+        fprintf(stderr, "st14 St14_step_walk_and_turn (%s): a scratchpad store\n", what);
         ok = 0;
     }
 
@@ -349,7 +349,7 @@ static u32 rnd_next(u32 *s) {
     return *s >> 8;
 }
 
-void functest_st14_func_8010CDB0(void) {
+void functest_st14_St14_step_walk_and_turn(void) {
     static const s16 xs[] = {-0x201, -0x200, -0x1FF, -0x7FF, -0x800, -0x801, -0xA00, -0x9FF, -0xA01, 0x400, 0x401, 0x3FF, 0x600, 0x601, 0x5FF, -0x7FE};
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
@@ -378,7 +378,7 @@ void functest_st14_func_8010CDB0(void) {
             bad = bad || rd32(r + 0x1C) != L->o1C || rd32(r + 0x20) != L->o20 || rd32(r + 0x48) != L->o48; /* PS1-layout */
         if (bad) {
             /* PS1-layout: the record bytes at the offsets of the asm, +0x328 the sub-record g */
-            fprintf(stderr, "st14 func_8010CDB0 (%s): by construction: state %02X/%02X, +AC %02X/%02X, f56 %04X/%04X, f44 %04X/%04X, f46 %04X/%04X, g4 %04X/%04X, g8 %04X/%04X, g38 %04X/%04X, g3A %04X/%04X, pos %d,%d / %d,%d, calls %d/%d (got/want)\n", name, /* PS1-layout */
+            fprintf(stderr, "st14 St14_step_walk_and_turn (%s): by construction: state %02X/%02X, +AC %02X/%02X, f56 %04X/%04X, f44 %04X/%04X, f46 %04X/%04X, g4 %04X/%04X, g8 %04X/%04X, g38 %04X/%04X, g3A %04X/%04X, pos %d,%d / %d,%d, calls %d/%d (got/want)\n", name, /* PS1-layout */
                     r[0xB], L->o0B, r[0xAC], L->oAC, rd16(r + 0x56), L->o56, rd16(r + 0x44), L->o44, rd16(r + 0x46), L->o46, rd16(g + 4), L->og4, rd16(g + 8), L->og8, /* PS1-layout */
                     (unsigned)(u16)rds(g + 0x38), (unsigned)(u16)L->og38, (unsigned)(u16)rds(g + 0x3A), (unsigned)(u16)L->og3A, rds(r + 0x14), rds(r + 0x16), L->ox, L->oy, clog.n, L->calls); /* PS1-layout */
             FT_CHECK(0);
@@ -426,7 +426,7 @@ void functest_st14_func_8010CDB0(void) {
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st14 func_8010CDB0: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st14 St14_step_walk_and_turn: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

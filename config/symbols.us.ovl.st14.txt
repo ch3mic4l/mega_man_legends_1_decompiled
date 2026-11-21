@@ -38,3 +38,5 @@ Stg_anim_advance = 0x8011275C; // type:func
 Stg_actor_run = 0x8010B6D8; // type:func
 Stg_player_contact_state_run = 0x8010343C; // type:func
 Stg_check_lake_message_bypass = 0x80113290;
+St14_step_walk_and_turn = 0x8010CDB0; // type:func
+St14_spawn_crossing_fx = 0x8010D984; // type:func
