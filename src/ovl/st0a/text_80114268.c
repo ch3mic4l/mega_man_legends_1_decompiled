@@ -245,7 +245,7 @@ extern u8 D_800B51BA;
 void Stg_near_mode7_face_end(StgRec *arg0);
 extern u32 D_8011611C[];
 void Stg_near_mode8_run(StgRec *arg0);
-void func_80106FD0(StgRec *arg0);
+void Stg_near_mode8_face_begin(StgRec *arg0);
 void func_801070B8(StgRec *arg0);
 void func_80107138(StgRec *arg0);
 extern u32 D_800B5334;

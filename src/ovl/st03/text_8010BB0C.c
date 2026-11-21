@@ -188,7 +188,7 @@ extern u8 D_800B51BA;
 void Stg_near_mode7_face_end(StgRec *rec);
 extern u32 D_80117054[];
 void Stg_near_mode8_run(StgRec *obj);
-void func_8010A13C(StgRec *rec);
+void Stg_near_mode8_face_begin(StgRec *rec);
 void func_8010A224(StgRec *rec);
 void func_8010A2A4(StgRec *rec);
 void Stg_near_selected_mode_set(StgRec *rec);

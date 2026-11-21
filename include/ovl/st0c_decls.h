@@ -313,7 +313,7 @@ void Stg_near_mode7_face_track(StgRec *arg0);
 void Stg_near_mode7_play_wait(StgRec *arg0);
 void Stg_near_mode7_face_end(StgRec *arg0);
 void Stg_near_mode8_run(StgRec *arg0);
-void func_80105270(StgRec *arg0);
+void Stg_near_mode8_face_begin(StgRec *arg0);
 void func_80105358(StgRec *arg0);
 void func_801053D8(StgRec *arg0);
 void Stg_near_selected_mode_set(StgRec *arg0);

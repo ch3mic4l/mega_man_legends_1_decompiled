@@ -1669,10 +1669,11 @@ void Stg_near_mode8_run(StgRec *obj) {
     PS1_FN(StgFn, D_8010E410[obj->sub.cnt])(obj);
 }
 
-/* Saves fAC, sets fAC = 8, sub.cnt++, sub.f4 = f56, sub.f2 = the saved fAC. sub.f6 = turn >> 3
+/* State 0 of near-actor mode 8 (kind 0x49 when selected): animation 8, saves heading and animation, starts the turn to face the player (request f0C).
+ * Saves fAC, sets fAC = 8, sub.cnt++, sub.f4 = f56, sub.f2 = the saved fAC. sub.f6 = turn >> 3
  * (or -turn >> 3 as u32 when (s16)turn < 0) with turn = func_80031BEC(&pos, D_800B51C4, f56,
  * 0x800). Then func_80063BC8(&pos, 0, 0, (u8)f0C). */
-void func_80107984(StgRec *rec) {
+void Stg_near_mode8_face_begin(StgRec *rec) {
     StgSub *sub;
     /* matching form: u8 `old` (as u32 or s32: 1 differing line, same size) */
     u8 old = rec->fAC;

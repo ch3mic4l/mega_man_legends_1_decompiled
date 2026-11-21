@@ -201,7 +201,7 @@ void Stg_near_mode7_play_wait(StgRec *arg0);
 void Stg_near_mode7_face_end(StgRec *arg0);
 extern u32 D_80113AA0[];
 void Stg_near_mode8_run(StgRec *arg0);
-void func_8010514C(StgRec *arg0);
+void Stg_near_mode8_face_begin(StgRec *arg0);
 void func_80105234(StgRec *arg0);
 void func_801052B4(StgRec *arg0);
 extern u32 D_800B5334;

@@ -1432,10 +1432,11 @@ void Stg_near_mode8_run(StgRec *obj) {
     PS1_FN(StgFn, D_8010936C[obj->sub.cnt])(obj);
 }
 
-/* Saves the old fAC, then sets fAC = 8, increments sub.cnt, sets sub.f4 = f56 and sub.f2 = the old
+/* State 0 of near-actor mode 8 (kind 0x49 when selected): animation 8, saves heading and animation, starts the turn to face the player (request f0C).
+ * Saves the old fAC, then sets fAC = 8, increments sub.cnt, sets sub.f4 = f56 and sub.f2 = the old
  * fAC. With b = (s16)func_80031BEC(pos, D_800B51C4, f56, 0x800), sub.f6 = (u32)-b >> 3 if b < 0
  * else b >> 3. Ends with func_80063BC8(pos, 0, 0, (u8)f0C). */
-void func_801040C0(StgRec *obj) {
+void Stg_near_mode8_face_begin(StgRec *obj) {
     StgSub *sub;
     /* NEEDED (formlint plain variants): local old: u8 -> u32: 1 differing lines. local old: u8 ->
      * s32: 1 differing lines.
