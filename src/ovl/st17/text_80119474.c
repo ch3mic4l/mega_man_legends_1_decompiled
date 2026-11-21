@@ -560,20 +560,19 @@ void func_80119DE8(StgRec *obj) {
 extern u8 D_80122740[0x28];
 extern s32 D_80122B98;
 
-/* Step f06 through linked-object changes, a counter wait and a D_80098A72 wait,
- * then start two entries of D_80122740 and call func_8001F158.
- * The scene sequence and table roles are not identified. */
-void func_80119EB8(StgRec *record) {
-    u8 *obj;
+/* Requests entry 3, changes the linked actor state and clears pools 0x20 and 0x40.
+ * Waits for the scene flag to clear, then runs both D_80122740 records after a 30-tick delay. */
+void St17_step_scene_handoff_wait(StgRec *record) {
+    u8 *linked;
 
     switch (record->f06) {
     case 0:
         func_8003187C(PS1_P(u8, record->f30));
         St17_request_entry(3);
-        obj = PS1_P(u8, record->f24);
-        obj[0] |= 2; /* PS1-layout */
-        obj = PS1_P(u8, record->f24); /* Matching form: the field is read twice (one read for both stores changes the listing). */
-        obj[8] += 1; /* PS1-layout */
+        linked = PS1_P(u8, record->f24);
+        linked[0] |= 2; /* PS1-layout */
+        linked = PS1_P(u8, record->f24); /* Matching form: the field is read twice (one read for both stores changes the listing). */
+        linked[8] += 1; /* PS1-layout */
         func_8002EE90(0x60, 0x80);
         record->f06 = record->f06 + 1;
         return;
