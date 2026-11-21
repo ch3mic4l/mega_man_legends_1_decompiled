@@ -378,3 +378,5 @@ Scene_step_takeoff_row_06 = 0x80068728; // type:func
 Scene_make_takeoff_pool_slot = 0x8006888C; // type:func
 Scene_step_takeoff_row_09 = 0x8006885C; // type:func
 Scene_step_takeoff_row_0B = 0x800688BC; // type:func
+Title_step_scene_objects = 0x80015428; // type:func
+Motion_script_rows = 0x800820E0;

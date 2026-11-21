@@ -944,7 +944,7 @@ void func_8002E7A8(s32 arg0);
 void func_8003697C(void);
 void Stage_reset_low_work(void);
 void func_800371A0(u8 *a, u8 *b);
-void func_80015428(u8 *arg0);
+void Title_step_scene_objects(u8 *arg0);
 
 /* Starts the title backdrop: step 0 (once D_80098A72 is 0) resets the actor pools and the scratchpad state and installs the scene's tables,
  * step 1 starts the scene (kind 2). The step is the byte at +1.
@@ -968,7 +968,7 @@ void Title_start_scene(u8 *task) {
     case 1:
         D_80098810[0] = 0;
         *(s16 *)(task + 0xA) = 0; /* PS1-layout */
-        func_80015428(task);
+        Title_step_scene_objects(task);
         func_80017C30(2);
         task[0] = 2; /* PS1-layout */
         task[1] = 1; /* PS1-layout */
@@ -1039,7 +1039,7 @@ void func_800137D4(void) {
     GameDB *db;
 
     func_800175D8();
-    func_80015428((u8 *)&D_80098AA8); /* the TaskRec above */
+    Title_step_scene_objects((u8 *)&D_80098AA8); /* the TaskRec above */
     func_80016FD4();
     func_80038370((s32 *)D_800979DC, (s32 *)D_800979EC); /* PS1-layout: two 3-word vectors */
     func_800175FC();

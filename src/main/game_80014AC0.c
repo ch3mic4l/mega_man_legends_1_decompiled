@@ -5,7 +5,7 @@
 #include "objhdr.h"
 #include "actoranim.h"
 
-extern u32 D_800820E0[]; /* per-kind tables (rows of addresses, indexed by the record's byte at +3) */
+extern u32 Motion_script_rows[]; /* per-kind tables (rows of addresses, indexed by the record's byte at +3) */
 extern u8 D_800979FC[];  /* a block whose address is stored at +0x78 (extent unknown) */
 void func_800150E0(u8 *rec, u8 *sub);
 void func_8002F9C4(u8 *rec, u8 *arg1);
@@ -35,7 +35,7 @@ void Motion_init_object(u8 *obj, u8 *motion) {
     *(s32 *)(obj + 0x58) = 0;
     *(s32 *)(obj + 0x10) = 0;
     /* PS1-layout: object kind +0xC and script index +3 */
-    script_row = PS1_P(u32, D_800820E0[(s8)obj[0xC]]);
+    script_row = PS1_P(u32, Motion_script_rows[(s8)obj[0xC]]);
     script = script_row[obj[3]];
     *(u32 *)motion = script;
     if (script == 0) {
@@ -330,47 +330,47 @@ void func_8002EE90(s32 a, s32 b);
  * MATCHING (m7-swfix17; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared scalar D_80098A72 (outside the gp
  * window), the form docs/compiler.md ("Extern redeclaration") prescribes for objects reached by absolute address; it was kept FUNCTIONAL only
  * for that declaration. */
-void func_80015428(u8 *obj) {
-    s32 i;
-    u8 *rec;
+void Title_step_scene_objects(u8 *task) {
+    s32 slot_index;
+    u8 *actor;
     s32 kind;
 
-    switch (*(s16 *)(obj + 0xA)) { /* PS1-layout */
+    switch (*(s16 *)(task + 0xA)) { /* PS1-layout */
     case 0:
         if (D_80098A72[0] == 0) {
-            for (i = 0; i < 16; i++) {
-                rec = func_80031418();
-                if (rec != 0) {
-                    rec[0] = 1; /* PS1-layout */
-                    rec[3] = i; /* PS1-layout */
-                    rec[2] = 0; /* PS1-layout */
-                    *(u16 *)(rec + 4) = 0; /* PS1-layout */
-                    *(s32 *)(rec + 0xC) = 0; /* PS1-layout */
-                    rec[0xC] = *(u16 *)(obj + 8); /* PS1-layout */
+            for (slot_index = 0; slot_index < 16; slot_index++) {
+                actor = func_80031418();
+                if (actor != 0) {
+                    actor[0] = 1; /* PS1-layout */
+                    actor[3] = slot_index; /* PS1-layout */
+                    actor[2] = 0; /* PS1-layout */
+                    *(u16 *)(actor + 4) = 0; /* PS1-layout */
+                    *(s32 *)(actor + 0xC) = 0; /* PS1-layout */
+                    actor[0xC] = *(u16 *)(task + 8); /* PS1-layout */
                 }
             }
-            *(s16 *)(obj + 6) = 0x12C; /* PS1-layout */
-            *(s16 *)(obj + 0xA) += 1; /* PS1-layout */
+            *(s16 *)(task + 6) = 0x12C; /* PS1-layout */
+            *(s16 *)(task + 0xA) += 1; /* PS1-layout */
         }
         break;
     case 1:
-        if (*(s16 *)(obj + 6) == 0) { /* PS1-layout */
+        if (*(s16 *)(task + 6) == 0) { /* PS1-layout */
             func_8002EE90(2, 0x80);
-            *(s16 *)(obj + 8) += 1; /* PS1-layout */
-            if (*(s16 *)(obj + 8) >= 9) { /* PS1-layout */
-                *(s16 *)(obj + 8) = 0; /* PS1-layout */
+            *(s16 *)(task + 8) += 1; /* PS1-layout */
+            if (*(s16 *)(task + 8) >= 9) { /* PS1-layout */
+                *(s16 *)(task + 8) = 0; /* PS1-layout */
             }
-            *(s16 *)(obj + 0xA) += 1; /* PS1-layout */
+            *(s16 *)(task + 0xA) += 1; /* PS1-layout */
         } else {
-            *(s16 *)(obj + 6) -= 1; /* PS1-layout */
+            *(s16 *)(task + 6) -= 1; /* PS1-layout */
         }
         break;
     case 2:
         if (D_80098A72[0] == 0) {
-            kind = obj[0]; /* PS1-layout */
+            kind = task[0]; /* PS1-layout */
             /* kind 6 tested as a signed byte: without the (s8) cast, 8 differing lines, size 380 -> 372 B (formlint) */
             if ((u32)(kind - 4) < 2 || (s8)kind == 6) {
-                *(s16 *)(obj + 0xA) = 0; /* PS1-layout */
+                *(s16 *)(task + 0xA) = 0; /* PS1-layout */
             }
         }
         break;

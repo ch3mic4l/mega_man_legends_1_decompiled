@@ -7547,7 +7547,7 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `func_800150E0` → `Motion_step_object` (748 B, proposal). The second entry of D_80082104 saves the transform, runs `Motion_script_run` when its countdown expires, and updates motion, scripted sound and animation. The staged rename conflicted with the motion update already on master (`fbe878c97`).
 - `func_80014AC0` → `Motion_init_object` (268 B). The first entry of D_80082104 loads the object's bank and script, then begins motion or selects the release state.
 - `func_800153EC` → `Motion_dispatch_object` (60 B). D_800808A0 dispatches through it to D_80082104 using the object's state byte and motion record.
-- `func_800153CC` → `Motion_release_object` (32 B). The last entry of D_80082104 invokes the slot release helper `func_80031824`.
+- `func_800153CC` → `Motion_release_object` (32 B). State 2 of D_80082104 invokes the slot release helper `func_80031824`.
 
 ### `game_8001DDE4.c`
 
@@ -7580,3 +7580,8 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `func_8006888C` → `Scene_make_takeoff_pool_slot` (48 B). Takeoff handler row 0x0A at 0x800903EC calls st18's func_80101D94 at tick 0x0A to allocate and initialize a kind-1 pool slot. The PC build calls the st18_pool_slot_make hook.
 - `func_8006885C` → `Scene_step_takeoff_row_09` (48 B). Takeoff handler row 0x09 at 0x800903E4 starts actor slot 2 in phase 4 on its first tick.
 - `func_800688BC` → `Scene_step_takeoff_row_0B` (40 B). Takeoff handler row 0x0B at 0x800903F4 starts actor slot 2 in phase 5 on its first tick.
+
+### `game_80014AC0.c`
+
+- `func_80015428` → `Title_step_scene_objects` (380 B). `Title_start_scene` starts this substate and the shared title backdrop frame helper `func_800137D4` steps it. It attempts to allocate 16 actor records, supplies their motion-script kind and advances that kind when the counter expires.
+- `D_800820E0` → `Motion_script_rows` (36 B, data). The nine words in main .data at 0x800820E0 are PS1 row addresses. `Motion_init_object` chooses the row by kind (+0xC), then finds the script by actor index (+3).
