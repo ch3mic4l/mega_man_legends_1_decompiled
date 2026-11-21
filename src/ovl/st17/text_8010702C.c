@@ -610,7 +610,7 @@ void func_8010837C(u8 *rec, void *cur);
 /* Group 9 mode 2 saves the pose and starts clip 1 and two byte scripts.
  * The phase 3 and 4 cues reset the cursors and select clip 2. */
 /* FAKEMATCH(addr-across-call): the scene record's address is set before the switch and held across the calls to its f09 and f10 reads (refused 2026-11-09, st19 func_80113548) */
-void func_80108040(ObjHdr *h) {
+void St17_group_09_step_scene_scripts(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgInit *t;
     SceneRec *scene;
