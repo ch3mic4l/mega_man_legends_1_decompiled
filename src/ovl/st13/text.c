@@ -248,12 +248,13 @@ void func_8001DF10(void *);
 
 extern s32 D_8011729C;
 
-/* When state is 0: func_8001DF10(&D_8011729C), func_80100988() and state = 0xFF. */
-void func_80100854(TitleCtl *h) {
-    if (h->state == 0) {
+/* Starts the scene script at D_8011729C and clears flags 0x621–0x63A.
+ * Marks the entry controller complete so it only runs once. */
+void St13_start_entry_script_and_clear_scene_flags(TitleCtl *controller) {
+    if (controller->state == 0) {
         func_8001DF10(&D_8011729C);
         func_80100988();
-        h->state = 0xFF;
+        controller->state = 0xFF;
     }
 }
 
