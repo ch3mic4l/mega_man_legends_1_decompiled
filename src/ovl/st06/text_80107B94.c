@@ -410,8 +410,9 @@ void Stg_actor_shadow_release(StgRec *rec) {
 }
 
 /* Switch on state. Case 0: state = 1, fAC = 0, falls into case 1. Case 1: sets the sub flags mask
- * 0x01 when (flags & 0x10) is set or the word at sub + 0x14 has any of the mask 0x00FFFFFF set. */
-void func_801087C4(StgRec *obj) {
+ * 0x01 when (flags & 0x10) is set or the word at sub + 0x14 has any of the mask 0x00FFFFFF set.
+ * Mode 0 of the hopping actor's mode table St06_shadow_handlers: waits for a hit (or damage taken this frame), then sets the flag that sends it to mode 4. */
+void Stg_hopper_wait_hit(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     u8 state = obj->state;
 

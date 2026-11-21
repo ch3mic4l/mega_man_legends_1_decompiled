@@ -209,3 +209,4 @@ Stg_step_launched_object_blink_out = 0x801220E8; // type:func
 Stg_actor_slot_run = 0x80110B98; // type:func
 Stg_talk_npc_setup = 0x80110C64; // type:func
 Stg_npc_pick_mode_by_distance = 0x80111368; // type:func
+Stg_hopper_wait_hit = 0x8010AC90; // type:func

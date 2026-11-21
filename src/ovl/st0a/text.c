@@ -1207,8 +1207,9 @@ void Stg_actor_shadow_release(u8 *rec) {
 }
 
 /* On state 0 adds 1 to state, clears fAC and falls into state 1. State 1 sets mask 1 in the sub-record flags (+0x348) when its mask 0x10 is set or the
- * low 24 bits of the word at +0x35C are not 0. */
-void func_80102224(StgRec *obj) {
+ * low 24 bits of the word at +0x35C are not 0.
+ * Mode 0 of the hopping actor's mode table St0a_shadow_handlers: waits for a hit (or damage taken this frame), then sets the flag that sends it to mode 4. */
+void Stg_hopper_wait_hit(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     u8 state = obj->state;
 

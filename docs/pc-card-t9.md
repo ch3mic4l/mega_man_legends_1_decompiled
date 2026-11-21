@@ -990,7 +990,7 @@ Findings in another lane's code: none. The full `make pc-san-test` then passed (
 
 **Next stop.** `st05:func_80122C54` (524 B), on the pokes at N = 1,001 and 2,000 with V = 2 (`func_80122BA4`'s mode table `D_80132190`). The other V = 2 pokes and the V = 0, 1, 3, 6 pokes run clean to 60,000 frames.
 
-### T9zk: the bobbing object, the pokes of its mode switch and the D_80131988 object (m7-card-t9zk: `st05:func_8010AC90`, `main:func_8005D7C0`, `st05:func_80122C54`, `func_8011A9EC`, `func_8011ADB4`, `main:func_8002F9EC`; six of the six allowed, plus the T9zj review fixes)
+### T9zk: the bobbing object, the pokes of its mode switch and the D_80131988 object (m7-card-t9zk: `st05:Stg_hopper_wait_hit`, `main:func_8005D7C0`, `st05:func_80122C54`, `func_8011A9EC`, `func_8011ADB4`, `main:func_8002F9EC`; six of the six allowed, plus the T9zj review fixes)
 
 Evidence tags as in T9p. Scripts and logs are under `build/t9zk/` (not committed): `mkr.sh NAME "FUNCS" POKE...` (a POKE is `FN:CALL:BYTES`, e.g. `func_8011214C:1001:9=2`; a later poke counts after the first has fired) and `r.sh` (the T9zj Leave recipe with a private card copy, `--support-at pass:7000`, 60,000 frames, one line to `sum.txt`, one log per run).
 
@@ -1008,7 +1008,7 @@ Re-running the set-up (`f08` := 0 at calls 100 and 600) and `f08` := 2 (`func_80
 
 | # | Function | Size | Tier | Test | Table / type | Name |
 |---|---|---|---|---|---|---|
-| 1 | `st05:func_8010AC90` | 108 B | MATCHING | none | entry 0 of `D_80130AB8`, `StgFn` | kept |
+| 1 | `st05:Stg_hopper_wait_hit` | 108 B | MATCHING | none | entry 0 of `D_80130AB8`, `StgFn` | kept |
 | 2 | `main:func_8005D7C0` | 132 B | MATCHING (`D_800BBDC0[i * 9 + k]`; a struct-array form left the loop unreduced) | none | called by `func_801038C4`, `void (void)` | kept |
 | 3 | `st05:func_80122C54` | 524 B | FUNCTIONAL (16 differing lines, score 325, the load order of the touch test; permuter 20 / 25 / 30 min; `docs/hard-ptrorder.md`) | `src/pc/functest/st05_func_80122C54.c`: 6,010 cases, 10 literal rows, 20 flawed models rejected, 6,065 checks; 12 of 12 hand mutations fail it | entry of `D_80132190`, `StgFn` (through `func_80122BA4`) | kept |
 | 4 | `st05:func_8011A9EC` | 968 B | MATCHING (the last line was the operand order of the 14-halfword loop: `(u8 *)obj + (i << 3) + 0x186`) | none | called by `func_80017094` (the `D_800C3580` slots), `void (ObjHdr *)` (an ObjCall handler; the record is viewed as `StgRec` inside) | kept |

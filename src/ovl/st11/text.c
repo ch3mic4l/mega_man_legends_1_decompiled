@@ -336,8 +336,9 @@ void func_80100A50(u8 *rec) {
 
 /* Switch on the state byte. Case 0 does state += 1 and sets fAC = 0, then falls into case 1. Case
  * 1 sets mask 0x0001 in the halfword flags of the group at +0x348 when mask 0x0010 of those flags
- * is set or when the word at +0x35C & 0x00FFFFFF is non-zero. */
-void func_80100A70(StgRec *obj) {
+ * is set or when the word at +0x35C & 0x00FFFFFF is non-zero.
+ * Mode 0 of the hopping actor's mode table St11_shadow_handlers: waits for a hit (or damage taken this frame), then sets the flag that sends it to mode 4. */
+void Stg_hopper_wait_hit(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     u8 state = obj->state;
 
