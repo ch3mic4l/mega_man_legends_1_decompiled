@@ -712,7 +712,7 @@ static int render_peak(unsigned n) {
     return peak;
 }
 
-/* The direct SE path (func_8001A744's record): the voice gets the address, pitch, volumes and ADSR, plays, and SpuSetKey(0)
+/* The direct SE path (Sound_voice_start's record): the voice gets the address, pitch, volumes and ADSR, plays, and SpuSetKey(0)
  * releases it to silence. */
 static void test_spu_se_path(void) {
     SpuVoiceAttrRecord a = se_record(1u << SE_VOICE, 0x60093, SE_ADDR);

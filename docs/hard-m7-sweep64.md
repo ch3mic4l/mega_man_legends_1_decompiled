@@ -33,7 +33,7 @@ Six functions MATCHING (no FUNCTIONAL, no test needed; the cap of six is reached
 | 16 | `main:func_8001FD3C` | `st10:Stg_entry_setup` (860 B) |
 | 17 | `main:func_8001FD90` | none |
 | 18 | `st12:Stg_area_handler_run` (160 B) | before: same; **after: abort** `pc_ps1_fn: R4: 0x20001300 is not a function entry` in `func_801003C8`: the forged card's entry 1 indexes past the one-word table `D_80108410` (the splat symbol; the next word is data). The original does the same call; not a port bug. |
-| 19 | `main:func_80019A70` | `st13:Stg_entry_setup` (392 B) |
+| 19 | `main:Music_set_stage13_sequence` | `st13:Stg_entry_setup` (392 B) |
 | 20 | `st14:func_801044F8` (756 B) | same |
 | 21 | `st15:Stg_entry_setup` (356 B) | before: same; **after: none** |
 | 22 | `st16:Stg_entry_setup` (356 B) | before: same; **after `st16:Stg_anim_start` (156 B)** |
@@ -41,9 +41,9 @@ Six functions MATCHING (no FUNCTIONAL, no test needed; the cap of six is reached
 | 24 | `st18:Stg_entry_setup` (356 B) | same (the st15 form, see above) |
 | 25 | `st19:Stg_entry_setup` (436 B) | same |
 | 26 | `main:func_80019AA4` | `st1a:Stg_entry_setup` (532 B) |
-| 27 | `main:func_80019AE0` | `st1b:func_80100818` (520 B) |
+| 27 | `main:Music_set_stage1B_sequence` | `st1b:func_80100818` (520 B) |
 | 28 | `main:func_8001DF10` (220 B) | before: same; **after `st1c:func_80102E3C` (276 B)** |
-| 29 | `main:func_80019B14` | `st1d:Stg_entry_setup` (360 B) |
+| 29 | `main:Music_set_stage1D_sequence` | `st1d:Stg_entry_setup` (360 B) |
 | 30 | none (80,000 frames) | none in 20,000 |
 
 None of the new stops is on the swarm list (`wave27/funcs-on-swarm.txt`); `st10` (stage 16) was in wave 26. **No main function is left as a stop in stages 1..30**: every first stop is an overlay function now. Next, smallest first: `st16:Stg_anim_start` (156 B), `st1c:func_80102E3C` (276 B), `st18:Stg_entry_setup` and `st17:Stg_entry_setup` (356, 360 B: the st15 recipe), `st1d:Stg_entry_setup` (360 B), `st0d:Stg_entry_setup` (364 B), `st13:Stg_entry_setup` (392 B), `st0b:Stg_entry_setup` (396 B), `st0e:Stg_entry_setup` (408 B), `st19:Stg_entry_setup` (436 B), `st0c:Stg_entry_setup`, `st04:Stg_entry_setup`, `st08:Stg_entry_setup`, `st1b:func_80100818`, `st1a:Stg_entry_setup`, `st09:Stg_entry_setup`, `st14:func_801044F8`, `st02:func_80101CC0`, `st10:Stg_entry_setup`.

@@ -7,7 +7,7 @@ m7-lastasm2 r1 worked only on files no other lane changed: main `game_80037534.c
 those files was already FUNCTIONAL, so the lane retried the FUNCTIONAL ones. Results below; "plain" scores are the
 `NON_MATCHING` body built as plain C (`tools/diff.py` without `--nonmatching`).
 
-## func_8003A538 (`game_80037534.c`, FUNCTIONAL, closer)
+## Light_stage_models (`game_80037534.c`, FUNCTIONAL, closer)
 
 - Old form (`u8 *item = (u8 *)hdr + 4 + (hdr[0] & 0xFF) * 4`, `item += 8`): 520 B against 524 B, score ~230.
 - New form (committed): `u32 *list = hdr + 1 + (hdr[0] & 0xFF)`, `func_8003A918((u8 *)&list[j])` for `j += 2`. GCC's
@@ -16,7 +16,7 @@ those files was already FUNCTIONAL, so the lane retried the FUNCTIONAL ones. Res
 - No change: `s32 *rec`, `*(rec + k)`, the mask without parentheses or with operands swapped, a `u32 w = rec[k]` local.
 - Farm permuter, 30 min on the new form (job `0xvl282l`, white-box, 236,190 iterations): nothing better than the start
   (permuter score 20).
-- Functest `src/pc/functest/func_8003A538.c` PASS on the new form.
+- Functest `src/pc/functest/Light_stage_models.c` PASS on the new form.
 
 ## Unchanged FUNCTIONAL (retried, no allowed form closer)
 
@@ -28,7 +28,7 @@ those files was already FUNCTIONAL, so the lane retried the FUNCTIONAL ones. Res
   target and cc1 (no allowed form reproduces it).
 - `Stage_choice_increment` (`game_80037534.c`): only the negated-index form (a refused device) matches (report
   question: could it be allowed?).
-- `func_8003AD14`, `func_8003A744`, `func_80039E50`, `func_8003A264`, `func_80039630`, `func_80062118`, `func_80038894`
+- `func_8003AD14`, `Light_fixed_models`, `func_80039E50`, `func_8003A264`, `func_80039630`, `func_80062118`, `func_80038894`
   (`game_80037534.c`) and `func_80060618` plus the bigger ones in `game_8005ECE0.c`: no closer allowed form in the time box.
 - st03 `func_8010D3E4` and `func_8010D400` (`text_8010CD68.c`): the target shares one `nop` between the two functions;
   splitting it is a splat decision (report question), not a C form.

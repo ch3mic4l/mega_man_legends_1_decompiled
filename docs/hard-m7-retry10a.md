@@ -39,7 +39,7 @@ Figures are `tools/diff.py FUNC --nonmatching`.
   adds the index first). This is not the maspsx literal-address case, so the `MEMMAP_PTR` clue does not apply. The logged
   forms (docs/hard-ptrorder.md, hard-m7-lane4h.md) were not repeated.
 - `func_80038370` (frame gap without a covering sibling), `Camera_move_start_scene_hold` (the `0xff` constant's
-  placement), `func_8003A538` (2 register lines), `func_8003A744`, `func_8003AD14`, `func_80039E50`, `func_8003A264`,
+  placement), `Light_stage_models` (2 register lines), `Light_fixed_models`, `func_8003AD14`, `func_80039E50`, `func_8003A264`,
   `func_80039630` and the big ones (`func_80037CD8`, `func_80037FB4`, `func_80038648`, `func_80038894`, `func_800394AC`,
   `func_80039A60`, `func_8003A918`) were measured and scanned for the literal-address mismatch (none). No new allowed form
   in the box.

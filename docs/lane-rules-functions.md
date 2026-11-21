@@ -93,7 +93,7 @@ still apply.
       that address in its own register from there, with no call between the set and the use; a real name, never reassigned. A pointer that
       survives a call stays the D7 device. Raised for main `func_800664BC` (`D_800C3558`, used at `[0x15]`).
     - Frame gaps: a sibling counts by its original asm, whatever its tier; the slot must sit at the same offsets in the sibling's asm frame,
-      and the comment names the sibling. Raised for main `func_8002786C` (sibling `func_800534E0`, FUNCTIONAL).
+      and the comment names the sibling. Raised for main `func_8002786C` (sibling `Contact_carry_position`, FUNCTIONAL).
     - Refused: copying a record through a pair of locals (two loads into two locals, then two stores) only to steer registers; main
       `func_8002DD1C` stays FUNCTIONAL (devsweep2 local-pair copy).
   - User 2026-11-02 (stagerule1 r1 questions; the orchestrator's recommendations, user-approved):

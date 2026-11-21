@@ -23,7 +23,7 @@ Its 497 normalized instructions are identical to `func_80023EA8`, including the
 call to `func_8002466C`. The C and independent assembly-model fixtures reuse that
 verified sibling's implementation and model, but the test calls the new
 production symbol through `void func_80026B04(u8 *pair)`. Proposed name:
-`Model_draw_entry_grid`; callers `func_8002694C` and `func_80026A78` pass packed
+`Model_draw_entry_grid`; callers `Model_draw_sections_mode3` and `func_80026A78` pass packed
 face/UV entries. The production scratchpad view is the existing `QuadWork`.
 
 Unsigned low-word shifts with a five-bit shift count preserve MIPS shift
@@ -114,7 +114,7 @@ The 133-line allocation/scheduling gap remains FUNCTIONAL; no permuter run.
 ### func_800477A0 (`src/main/game_80047318.c`, 1,064 bytes)
 
 Proposed name: `Effect_step_scale_fade`. The exact `void (u8 *)` handler is
-dispatched by `func_800476A4` through `D_8008A718`; its effect kind is unknown.
+dispatched by `Effect_scale_draw_step` through `D_8008A718`; its effect kind is unknown.
 The C consolidates the common velocity and size additions using unsigned
 halfword wrapping, then reloads signed halfwords for branch comparisons.
 It preserves six fade rules (mode 0/3/default, 1, 2, 4, 5, 6), unmasked grey

@@ -10,7 +10,7 @@ differences are not a MATCH verdict. Only an in-place matching build plus
 
 ## func_80024BAC: unchanged (4 minutes)
 
-Initial: 22 differing lines, 416 / 416 B, score 683. After the `func_80020A4C`
+Initial: 22 differing lines, 416 / 416 B, score 683. After the `Map_window_draw`
 promotion and naming pass, the paired scratch control is still 22 lines and
 416 B, score 823. The changed relocation context accounts for the score change.
 

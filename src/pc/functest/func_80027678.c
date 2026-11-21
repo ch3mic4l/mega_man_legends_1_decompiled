@@ -13,9 +13,9 @@
 void func_80027678(void);
 s32 __real_func_80027F78(u8 *pl, u32 *ot);
 void __real_func_8002786C(u8 *pl, u32 *ot);
-void __real_func_80029A38(void);
-void __real_func_80029B10(void);
-void __real_func_80029B94(void);
+void __real_Actor_draw_pools_10C(void);
+void __real_Actor_draw_pool_48(void);
+void __real_Actor_draw_pool_50(void);
 void __real_func_8002CB18(void);
 void __real_func_8002D50C(void);
 s32 __real_VSync(s32 mode);
@@ -79,14 +79,14 @@ void func_8002786C(u8 *pl, u32 *ot) {
     if (!active) __real_func_8002786C(pl, ot);
     else observe(DRAW, pl, ot);
 }
-void func_80029A38(void) {
-    if (!active) __real_func_80029A38(); else observe(STEP0, 0, 0);
+void Actor_draw_pools_10C(void) {
+    if (!active) __real_Actor_draw_pools_10C(); else observe(STEP0, 0, 0);
 }
-void func_80029B10(void) {
-    if (!active) __real_func_80029B10(); else observe(STEP1, 0, 0);
+void Actor_draw_pool_48(void) {
+    if (!active) __real_Actor_draw_pool_48(); else observe(STEP1, 0, 0);
 }
-void func_80029B94(void) {
-    if (!active) __real_func_80029B94(); else observe(STEP2, 0, 0);
+void Actor_draw_pool_50(void) {
+    if (!active) __real_Actor_draw_pool_50(); else observe(STEP2, 0, 0);
 }
 void __wrap_func_8002CB18(void) {
     if (!active) __real_func_8002CB18(); else observe(STEP3, 0, 0);

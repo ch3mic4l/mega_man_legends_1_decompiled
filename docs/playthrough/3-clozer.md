@@ -614,7 +614,7 @@ lines from 5280 to 5380 (step 2; peak -991, the ceiling).
 (was 80 of 80). The shop:
 - Stock (Buy, Item): Life Gauge 500z, Energy Canteen 650z, Shield Repair 1000z, Hyper Cartridge 3000z, Chameleon Net 5000z.
 - Message windows show Zenny times ten: the number writer at game_800485E4.c:8604 adds a 0 glyph, so the card's 60 Zenny show as
-  600z, and the price table `D_8008FD3C` holds 50 for the Life Gauge (item 0x23, `func_800572C8`: maximum +16 and a full charge)
+  600z, and the price table `D_8008FD3C` holds 50 for the Life Gauge (item 0x23, `Moji_cmd_BD_apply_shop_price`: maximum +16 and a full charge)
   and 65 for the canteen (0x24). The canteen is out of reach with 60, so the Life Gauge is the buy (10 Zenny are left).
 - The way in: from stage 4's arrival (61439), a doorroute walk into area 0 door 2 and to the counter (61877). CIRCLE facing 0 opens
   the shop only near x -32 ((-32,-1,304), 62060; at x -52 nothing opens). Then Buy, Item, Life Gauge, Yes (62570), and Cancel out.
@@ -949,7 +949,7 @@ its 11 checks differ (8800 agrees), expected -> observed:
 | 80040 | stage 1 -> 25; area 0 -> 3; win 40 -> 44 |
 
 **The cause (m7-pcplay46):** Zenny. The walked chain's heal card holds 215 Zenny where the old card held 10, so the chain reaches
-stage 8 with 525 instead of 320. The entry's Junk Shop presses include a second Life Gauge (price 100, refused by `func_8005721C`
+stage 8 with 525 instead of 320. The entry's Junk Shop presses include a second Life Gauge (price 100, refused by `Moji_cmd_BC_try_pay_list_price`
 on the old card). On the new card it is affordable: max life goes 112 -> 128 and the walk desyncs at once. The card's checked facts
 agree because none of them is the Zenny count. **Fix:** the entry's two presses that buy that gauge (`cd:28+429 CROSS`,
 `cd:28+441 CROSS`) are dropped; its id, start and end place are unchanged, and the release check passes on all 254 entries
@@ -1489,7 +1489,7 @@ the leg its own file, `config/pc_play_seg_lake_earned_mb_clozer_area9.press` (th
   near (-665, 975)), then to the door spot (256, 832) and CIRCLE at yaw 0.
 - Area 9 at 8271 (old 8257); the door's own walk-in follows, 14 passes later than the old one: the end check moves 8276 → 8290 and
   the save 8279 → 8293. Same end place (-4352, -1153, -672) at the check, yaw 0, zenny 103, life 80.
-- Evidence: build/pc/p72/ev/area9/probe.log passes 1-8294: hits=0 hp@8293=80 zenny_raw@8293=103 area@8293=9
+- Evidence: /home/chris/MML1-lane6/build/pc/p72/ev/area9/probe.log passes 1-8294: hits=0 hp@8293=80 zenny_raw@8293=103 area@8293=9
 - The state line at the save against the old one (`build/pc/p71/a9-base/probe.log`, pass 8279, against 8293): only life
   (40 → 80) and `rand_calls` (10050 → 9534) differ; `recs`, `shots`, place, flags and every other field match.
 - **Same-parent comparison (m7-pcplay72fix, the review's P2).** The card pair above came from two different area 5 parents:

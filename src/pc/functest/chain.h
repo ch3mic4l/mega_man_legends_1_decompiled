@@ -1,4 +1,4 @@
-/* Shared pieces of the actor-record chain tests (func_80040E9C, func_80040E00, func_80040B68; no game data): a seeded xorshift generator, little-endian field access on
+/* Shared pieces of the actor-record chain tests (func_80040E9C, func_80040E00, Actor_try_weapon_request; no game data): a seeded xorshift generator, little-endian field access on
  * a record in `ps1ram`, the record's pattern fill, and the row runner's failure counter that the model-only controls use (a row run `quiet` counts its failures in
  * `chain_fails` instead of reporting them). */
 #ifndef CHAIN_H
