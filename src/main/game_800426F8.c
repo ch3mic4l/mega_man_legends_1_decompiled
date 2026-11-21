@@ -28,87 +28,82 @@ void Weapon_dispatch_normal(u8 *actor) {
 extern u8 D_80089A84[], D_80089A85[], D_80089A86[], D_80089A87[]; /* 12-byte rows by the record byte +0x170 / +0x171: the bytes +0..+3 */
 extern u8 D_800C1B93[]; /* inside Game_work (+0x83): a flag byte (outside the gp window) */
 
-/* One per-frame step of a timed action on a player record, the sibling of func_80042F78 (that one is keyed on the signed byte +0x171, this on +0x170, and the
- * two differ in the flag bit they raise, the pad mask and the result code; see Weapon_special_handlers / Weapon_dispatch_special for how this byte is used). PS1-layout: the phase is the signed
- * byte +0x178, the row the signed byte +0x170 into the 12-byte rows of D_80089A84 (bytes +0..+3 are animation-frame thresholds compared with the animation byte +0x100;
- * +3 is a flag). Phase 0: the animation reaches row byte +0; the phase goes up by 2 and bit 4 of +0x174 is set. Phase 1: Actor_anim_start unless +0x174 has bit 2, then
- * func_80042458 gives the animation +0x104 and Actor_anim_select starts it; the phase goes up by 1 and bit 4 is set. Phase 2: bits 4 and 5 of +0x174 are cleared; with row byte +3 set
- * and the slot halfword at +0x4FA + 8 * row above 0 the phase goes up by 1 once the animation reaches row byte +1 plus func_80037664 and phase 3's test runs, else it goes up
- * by 2. Phase 3: the animation reaches row byte +2, the phase goes up by 1; otherwise, if the pad word +0x13C meets the held word +0x11C and +0x175 has bits 0 and 1,
- * +0x174 = 0 and +0x177 = 2. Phase 4: +0x103 = -1 clears +0x174 and +0x177 (row other than 0 ends there, row 0 sets the turn +0x44 = 0). For row 0 every step ends with the turn +0x44:
- * D_800C1B93 set clears it; otherwise -0x300 when +0x198 is set (it is not cleared), else +0x80 up to at most 0; Actor_move_local gets it. What the action is is not known
- * (the row table holds no names), so the name stays. */
-void func_80042770(u8 *rec) {
-    s32 phase = *(s8 *)(rec + 0x178);
-    s32 row = *(s8 *)(rec + 0x170);
-    u16 held = *(u16 *)(rec + 0x11C);
-    s32 anim;
-    u8 *slots; /* only steers the register choice */
+/* Advances a special attack using the equipped weapon's animation thresholds.
+ * A positive slot counter can extend phase 2, and a held input can end phase 3 early.
+ * Row 0 also applies recoil and eases the movement back to zero.
+ * PS1-layout: player record fields are addressed by their byte offsets. */
+void Weapon_step_special_attack(u8 *actor) {
+    s32 phase = *(s8 *)(actor + 0x178); /* PS1-layout */
+    s32 weapon_row = *(s8 *)(actor + 0x170); /* PS1-layout */
+    /* Keep the held-input halfword narrow. An s32 or u32 local differs by one instruction. */
+    u16 held_buttons = *(u16 *)(actor + 0x11C); /* PS1-layout */
+    s32 animation;
+    u8 *slot_base; /* only steers the register choice */
 
     switch (phase) {
     case 0:
-        if (rec[0x100] == D_80089A84[row * 12]) {
-            rec[0x178] += 2;
-            rec[0x174] |= 0x10;
+        if (actor[0x100] == D_80089A84[weapon_row * 12]) { /* PS1-layout */
+            actor[0x178] += 2; /* PS1-layout */
+            actor[0x174] |= 0x10; /* PS1-layout */
         }
         break;
     case 1:
-        if (!(rec[0x174] & 4)) {
-            Actor_anim_start(rec, rec[0xAC], D_80089A84[row * 12]);
+        if (!(actor[0x174] & 4)) { /* PS1-layout */
+            Actor_anim_start(actor, actor[0xAC] /* PS1-layout */, D_80089A84[weapon_row * 12]);
         }
-        anim = func_80042458(rec);
-        rec[0x104] = anim;
-        Actor_anim_select(rec, rec[0x174] & 3, (u8)anim, D_80089A84[row * 12]);
-        rec[0x178] += 1;
-        rec[0x174] |= 0x10;
+        animation = func_80042458(actor);
+        actor[0x104] = animation; /* PS1-layout */
+        Actor_anim_select(actor, actor[0x174] & 3, (u8)animation, D_80089A84[weapon_row * 12]); /* PS1-layout */
+        actor[0x178] += 1; /* PS1-layout */
+        actor[0x174] |= 0x10; /* PS1-layout */
         break;
     case 2:
-        rec[0x174] &= 0xCF;
-        if (D_80089A87[row * 12] != 0 && *(s16 *)((slots = rec + 0x4FA) + row * 8) > 0) {
-            u32 cur = rec[0x100]; /* PS1-layout */
+        actor[0x174] &= 0xCF; /* PS1-layout */
+        if (D_80089A87[weapon_row * 12] != 0 && *(s16 *)((slot_base = actor + 0x4FA) + weapon_row * 8) > 0) { /* PS1-layout */
+            u32 frame = actor[0x100]; /* PS1-layout */
 
-            if (cur != D_80089A85[row * 12] + func_80037664(rec, row)) {
+            if (frame != D_80089A85[weapon_row * 12] + func_80037664(actor, weapon_row)) {
                 break;
             }
-            rec[0x178] += 1;
+            actor[0x178] += 1; /* PS1-layout */
             goto case3;
         } else {
-            rec[0x178] += 2;
+            actor[0x178] += 2; /* PS1-layout */
         }
         break;
     case 3:
 case3:
-        if (rec[0x100] == D_80089A86[row * 12]) {
-            rec[0x178] += 1;
-        } else if ((*(u16 *)(rec + 0x13C) & held) && (rec[0x175] & 3) == 3) {
-            rec[0x174] = 0;
-            rec[0x177] = 2;
+        if (actor[0x100] == D_80089A86[weapon_row * 12]) { /* PS1-layout */
+            actor[0x178] += 1; /* PS1-layout */
+        } else if ((*(u16 *)(actor + 0x13C) & held_buttons) && (actor[0x175] & 3) == 3) { /* PS1-layout */
+            actor[0x174] = 0; /* PS1-layout */
+            actor[0x177] = 2; /* PS1-layout */
         }
         break;
     case 4:
-        if (*(s8 *)(rec + 0x103) == -1) {
-            rec[0x174] = 0;
-            rec[0x177] = 0;
-            if (row != 0) {
+        if (*(s8 *)(actor + 0x103) == -1) { /* PS1-layout */
+            actor[0x174] = 0; /* PS1-layout */
+            actor[0x177] = 0; /* PS1-layout */
+            if (weapon_row != 0) {
                 return;
             }
-            *(s16 *)(rec + 0x44) = 0;
+            *(s16 *)(actor + 0x44) = 0; /* PS1-layout */
         }
         break;
     }
-    if (row == 0) {
+    if (weapon_row == 0) {
         if (D_800C1B93[0] == 0) {
-            if (*(s32 *)(rec + 0x198) != 0) {
-                *(s16 *)(rec + 0x44) = -0x300;
+            if (*(s32 *)(actor + 0x198) != 0) { /* PS1-layout */
+                *(s16 *)(actor + 0x44) = -0x300; /* PS1-layout */
             } else {
-                *(s16 *)(rec + 0x44) += 0x80;
-                if (*(s16 *)(rec + 0x44) > 0) {
-                    *(s16 *)(rec + 0x44) = 0;
+                *(s16 *)(actor + 0x44) += 0x80; /* PS1-layout */
+                if (*(s16 *)(actor + 0x44) > 0) { /* PS1-layout */
+                    *(s16 *)(actor + 0x44) = 0; /* PS1-layout */
                 }
             }
-            Actor_move_local(rec, *(s16 *)(rec + 0x44), 0, 0); /* PS1-layout */
+            Actor_move_local(actor, *(s16 *)(actor + 0x44), 0, 0); /* PS1-layout */
         } else {
-            *(s16 *)(rec + 0x44) = 0;
+            *(s16 *)(actor + 0x44) = 0; /* PS1-layout */
         }
     }
 }
@@ -286,87 +281,83 @@ void Weapon_step_special_lunge(u8 *rec) {
     Actor_move_local(rec, *(s16 *)&rec[0x44], 0, 0); /* PS1-layout */
 }
 
-/* A phase machine on a player record (PS1-layout; the phase is the signed byte +0x178, the row the signed byte +0x171 into the 12-byte rows of D_80089A84,
- * and the animation byte +0x100 is compared with the row's bytes +0..+2). Phase 0: at row byte +0 the phase goes up by 2 and bit 5 of +0x174 is set. Phase 1:
- * Actor_anim_start unless +0x174 has bit 2, then func_800423DC gives +0x104 and Actor_anim_select starts it; the phase goes up by 1 and bit 5 is set. Phase 2: bits 4 and 5
- * of +0x174 are cleared; with row byte +3 set and the slot halfword at +0x4FA + 8 * row above 0, the phase goes up by 1 and runs phase 3's test at row byte +1
- * plus func_80037664, else up by 2. Phase 3: at row byte +2 the phase goes up by 1; else, if the edge word +0x13A meets the held word +0x11C and +0x175 has bits 0
- * and 2, +0x174 = 0 and +0x177 = 1. Phase 4: +0x103 = -1 clears +0x174 and +0x177 (row other than 0 stops there, row 0 sets +0x44 = 0). For row 0 every step ends
- * with the turn +0x44: D_800C1B93 set clears it; else -0x300 when +0x198 was set (which it clears), or +0x80 up to at most 0; Actor_move_local gets it. */
-
-void func_80042F78(u8 *rec) {
-    s32 phase = *(s8 *)(rec + 0x178);
-    s32 idx = *(s8 *)(rec + 0x171);
+/* Advances a normal attack using the equipped weapon's animation thresholds.
+ * A positive slot counter can extend phase 2, and a matching input edge can end
+ * phase 3 early. Row 0 consumes the recoil request and eases movement to zero.
+ * PS1-layout: player record fields are addressed by their byte offsets. */
+void Weapon_step_normal_attack(u8 *actor) {
+    s32 phase = *(s8 *)(actor + 0x178); /* PS1-layout */
+    s32 weapon_row = *(s8 *)(actor + 0x171); /* PS1-layout */
     /* PS1-layout */
-    u16 held = *(u16 *)(rec + 0x11C); /* u16: as u32 or s32, 1 differing line */
-    s32 r;
-    u8 *slots;
+    u16 held_buttons = *(u16 *)(actor + 0x11C); /* u16: as u32 or s32, 1 differing line */
+    s32 animation;
+    u8 *slot_base;
 
     switch (phase) {
     case 0:
-        if (rec[0x100] == D_80089A84[idx * 12]) {
-            rec[0x178] += 2;
-            rec[0x174] |= 0x20;
+        if (actor[0x100] == D_80089A84[weapon_row * 12]) { /* PS1-layout */
+            actor[0x178] += 2; /* PS1-layout */
+            actor[0x174] |= 0x20; /* PS1-layout */
         }
         break;
     case 1:
-        if (!(rec[0x174] & 4)) {
-            Actor_anim_start(rec, rec[0xAC], D_80089A84[idx * 12]);
+        if (!(actor[0x174] & 4)) { /* PS1-layout */
+            Actor_anim_start(actor, actor[0xAC] /* PS1-layout */, D_80089A84[weapon_row * 12]);
         }
-        r = func_800423DC(rec);
-        rec[0x104] = r;
-        Actor_anim_select(rec, rec[0x174] & 3, (u8)r, D_80089A84[idx * 12]);
-        rec[0x178] += 1;
-        rec[0x174] |= 0x20;
+        animation = func_800423DC(actor);
+        actor[0x104] = animation; /* PS1-layout */
+        Actor_anim_select(actor, actor[0x174] & 3, (u8)animation, D_80089A84[weapon_row * 12]); /* PS1-layout */
+        actor[0x178] += 1; /* PS1-layout */
+        actor[0x174] |= 0x20; /* PS1-layout */
         break;
     case 2:
-        rec[0x174] &= 0xCF;
-        if (D_80089A87[idx * 12] != 0 && *(s16 *)((slots = rec + 0x4FA) + idx * 8) > 0 /* the assignment only steers the register choice */) {
-            u32 cur = rec[0x100]; /* PS1-layout */
+        actor[0x174] &= 0xCF; /* PS1-layout */
+        if (D_80089A87[weapon_row * 12] != 0 && *(s16 *)((slot_base = actor + 0x4FA) + weapon_row * 8) > 0 /* the assignment only steers the register choice */) { /* PS1-layout */
+            u32 frame = actor[0x100]; /* PS1-layout */
 
-            if (cur != D_80089A85[idx * 12] + func_80037664(rec, idx)) {
+            if (frame != D_80089A85[weapon_row * 12] + func_80037664(actor, weapon_row)) {
                 break;
             }
-            rec[0x178] += 1;
+            actor[0x178] += 1; /* PS1-layout */
             goto case3;
         } else {
-            rec[0x178] += 2;
+            actor[0x178] += 2; /* PS1-layout */
         }
         break;
     case 3:
 case3:
-        if (rec[0x100] == D_80089A86[idx * 12]) {
-            rec[0x178] += 1;
-        } else if ((held & *(u16 *)(rec + 0x13A)) && (rec[0x175] & 5) == 5) {
-            rec[0x174] = 0;
-            rec[0x177] = 1;
+        if (actor[0x100] == D_80089A86[weapon_row * 12]) { /* PS1-layout */
+            actor[0x178] += 1; /* PS1-layout */
+        } else if ((held_buttons & *(u16 *)(actor + 0x13A)) && (actor[0x175] & 5) == 5) { /* PS1-layout */
+            actor[0x174] = 0; /* PS1-layout */
+            actor[0x177] = 1; /* PS1-layout */
         }
         break;
     case 4:
-        if (*(s8 *)(rec + 0x103) == -1) {
-            rec[0x174] = 0;
-            rec[0x177] = 0;
-            if (idx != 0) {
+        if (*(s8 *)(actor + 0x103) == -1) { /* PS1-layout */
+            actor[0x174] = 0; /* PS1-layout */
+            actor[0x177] = 0; /* PS1-layout */
+            if (weapon_row != 0) {
                 return;
             }
-            *(s16 *)(rec + 0x44) = 0;
+            *(s16 *)(actor + 0x44) = 0; /* PS1-layout */
         }
         break;
     }
-    if (idx == 0) {
+    if (weapon_row == 0) {
         if (D_800C1B93[0] == 0) {
-            if (*(s32 *)(rec + 0x198) != 0) {
-                *(s32 *)(rec + 0x198) = 0;
-                *(s16 *)(rec + 0x44) = -0x300;
+            if (*(s32 *)(actor + 0x198) != 0) { /* PS1-layout */
+                *(s32 *)(actor + 0x198) = 0; /* PS1-layout */
+                *(s16 *)(actor + 0x44) = -0x300; /* PS1-layout */
             } else {
-                *(s16 *)(rec + 0x44) += 0x80;
-                if (*(s16 *)(rec + 0x44) > 0) {
-                    *(s16 *)(rec + 0x44) = 0;
+                *(s16 *)(actor + 0x44) += 0x80; /* PS1-layout */
+                if (*(s16 *)(actor + 0x44) > 0) { /* PS1-layout */
+                    *(s16 *)(actor + 0x44) = 0; /* PS1-layout */
                 }
             }
-            Actor_move_local(rec, *(s16 *)(rec + 0x44), 0, 0); /* PS1-layout */
+            Actor_move_local(actor, *(s16 *)(actor + 0x44), 0, 0); /* PS1-layout */
         } else {
-            *(s16 *)(rec + 0x44) = 0;
+            *(s16 *)(actor + 0x44) = 0; /* PS1-layout */
         }
     }
 }
@@ -436,12 +427,11 @@ void func_800433C0(u8 *rec) {
     PS1_FN(ObjFn, D_8008A0CC[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
 }
 
-/* Starts a stage-effect record: clears its near-object flag, chooses the side position,
- * adds the effect to the near-object queue and queues sound/effect 0x96.
- * Called as state 0 by func_800433C0; the effect's identity is unknown, so func_ stays.
- * Record and object fields use PS1-layout byte offsets. */
+/* Starts the ground kick in dispatch state 0. Clears the near-object flags
+ * and hit fields, starts an 11-frame countdown and selects the owner's side
+ * position. Advances to Weapon_kick_step, queues contact and starts sound 0x96. */
 /* FAKEMATCH(frame-pad): frame_gap[6] reserves sp+0x10..0x27; the only sibling with that slot, func_8003EEC0, is in another file (refused 2026-11-07) */
-void func_800433FC(u8 *rec) {
+void Weapon_kick_init(u8 *rec) {
     u8 *near_obj;
     s32 frame_gap[6]; /* unused: the original's sp+0x10..0x27 slot */
 
@@ -501,15 +491,15 @@ void Weapon_kick_finish(u8 *kick) {
  * to the queue, then saves the current position. Class 0x4000 is used for target ID zero. */
 /* Codegen: keep the calls in both position branches so cc1 duplicates the ID test. */
 /* PS1-layout: effect positions +0x14/+0x2C, tag at +1 and contact words at +0xC4. */
-#define QUEUE_CALL(d) func_8003430C((u8 *)(effect + 0x14), 0x20, effect + 0x2C, 0x20, 0x200, d, effect[1], effect + 0xC4, 0x28000008, 0, 0x80)
-void Weapon_kick_queue_contact(u8 *effect) {
+#define QUEUE_CALL(d) func_8003430C((u8 *)(kick + 0x14), 0x20, kick + 0x2C, 0x20, 0x200, d, kick[1], kick + 0xC4, 0x28000008, 0, 0x80)
+void Weapon_kick_queue_contact(u8 *kick) {
     /* PS1-layout: effect ID +0xC, side +0xE and positions +0x14/+0x2C, target positions +0x400/+0x418. */
-    s32 target_id = *(s8 *)(effect + 0xC);
+    s32 target_id = *(s8 *)(kick + 0xC);
     u8 *target = func_80036294(target_id & 0xFF);
 
     /* PS1-layout: selected side +0xE and current contact position +0x14. */
-    if (*(s8 *)(effect + 0xE) != 0) {
-        *(StgPos *)(effect + 0x14) = *(StgPos *)(target + 0x400); /* PS1-layout */
+    if (*(s8 *)(kick + 0xE) != 0) {
+        *(StgPos *)(kick + 0x14) = *(StgPos *)(target + 0x400); /* PS1-layout */
         if (target_id != 0) {
             QUEUE_CALL(0x6000);
         } else {
@@ -517,7 +507,7 @@ void Weapon_kick_queue_contact(u8 *effect) {
         }
     } else {
         /* PS1-layout: current contact position +0x14, target's alternate position +0x418. */
-        *(StgPos *)(effect + 0x14) = *(StgPos *)(target + 0x418);
+        *(StgPos *)(kick + 0x14) = *(StgPos *)(target + 0x418);
         if (target_id != 0) {
             QUEUE_CALL(0x6000);
         } else {
@@ -525,7 +515,7 @@ void Weapon_kick_queue_contact(u8 *effect) {
         }
     }
     /* PS1-layout: retain the current contact position +0x14 at +0x2C. */
-    *(StgPos *)(effect + 0x2C) = *(StgPos *)(effect + 0x14);
+    *(StgPos *)(kick + 0x2C) = *(StgPos *)(kick + 0x14);
 }
 #undef QUEUE_CALL
 
@@ -638,7 +628,7 @@ void func_800437F8(u8 *rec) {
 }
 
 extern s8 D_800B56AE[]; /* not $gp in the asm: size over 32 or unsized */
-void func_80043E00(u8 *rec, s32 flag);
+void Projectile_spawn_homing_end_effect(u8 *projectile, s32 variant);
 
 /* Step 1 of D_8008A0D8. Retires on collision or when the frame limit expires.
  * Steers toward the tracked target with Math_steer_direction, integrates the velocity into the
@@ -653,9 +643,9 @@ void Projectile_step_homing(u8 *rec) {
     r = func_80037694(rec, 0);
     if (r != 0 || *(s16 *)(rec + 0x7C) != 0) {
         if (r == 0x7FFF) {
-            func_80043E00(rec, 0);
+            Projectile_spawn_homing_end_effect(rec, 0);
         } else {
-            func_80043E00(rec, 1);
+            Projectile_spawn_homing_end_effect(rec, 1);
         }
         func_80031930(rec);
         if (rec[3] >= 0x80) {
@@ -726,7 +716,7 @@ void func_80043DF8(u8 *rec, MATRIX *m) {
 /* Starts the kind-0x82 effect in a 0x48-byte slot at the homing
  * projectile's position when it hits or receives a stop flag.
  * The caller selects variant 0 for hit result 0x7FFF, or 1 otherwise. */
-void func_80043E00(u8 *projectile, s32 variant) {
+void Projectile_spawn_homing_end_effect(u8 *projectile, s32 variant) {
     u8 *effect = func_80031618();
 
     if (effect != 0) {
