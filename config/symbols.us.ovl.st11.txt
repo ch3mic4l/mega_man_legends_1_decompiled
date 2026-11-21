@@ -61,3 +61,4 @@ Stg_update_aimed_shot = 0x80107B00; // type:func
 Stg_shot_fx_spawn = 0x80107DBC; // type:func
 Stg_near_actor_run = 0x801015F4; // type:func
 Stg_near_actor_release = 0x801019AC; // type:func
+Stg_launch_from_third_point = 0x80106D00; // type:func
