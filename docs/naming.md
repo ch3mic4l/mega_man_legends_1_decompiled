@@ -599,6 +599,9 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x80098820` | `Actor_pool_20_cursor` (was `D_80098820`) | data | `func_80016FD4` advances this PS1 slot address through the sixteen 0x3C0-byte records the class-0x20 allocator uses. |
+| `main 0x800989D0` | `Actor_pool_40_cursor` (was `D_800989D0`) | data | `func_80017094` advances this PS1 slot address through the four 0x5A4-byte records the class-0x40 allocator uses. |
+| `main 0x800988E4` | `Effect_pool_cursor` (was `D_800988E4`) | data | `func_800172F4` and `Effect_step_main_pool` each walk the same sixty-four 0x48-byte effect records using this PS1 slot address. |
 | `main 0x80037818` | `Stage_idx_break_record` (was `func_80037818`) | func | Stage_idx_damage calls this on a depleted IDX record with a negative node header. The tile flood-fill step uses it for records of the same group. Clears the hit points and damage shift and calls Stage_idx_debris. |
 | `main 0x8003B420` | `Stage_choice_get_packed` (was `func_8003B420`) | func | Stage_prepare_downtown_city_hall reads a stored two-bit choice by record index. This getter uses the stage group bitmap without checking the record hit points. |
 | `main 0x8001A6DC` | `Sound_interpolate_pitch_ratio` (was `func_8001A6DC`) | func | Sound_voice_start uses the result for SpuVoiceAttr.pitch. Interpolates adjacent Sound_pitch_step_ratio values using the tone fraction in units of 1/128. |

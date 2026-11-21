@@ -784,3 +784,6 @@ Cd_saved_audio_level = 0x80098994;
 Sound_interpolate_pitch_ratio = 0x8001A6DC; // type:func
 Stage_choice_get_packed = 0x8003B420; // type:func
 Stage_idx_break_record = 0x80037818; // type:func
+Actor_pool_20_cursor = 0x80098820;
+Actor_pool_40_cursor = 0x800989D0;
+Effect_pool_cursor = 0x800988E4;
