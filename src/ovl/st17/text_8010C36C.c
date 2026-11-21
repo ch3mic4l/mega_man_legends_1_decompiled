@@ -413,14 +413,14 @@ void func_8010C994(StgRec *rec, s32 *block) {
 
 
 void St17_step_point_timers(ObjHdr *, s32 *);
-void func_8010E164(StgRec *, StgPoints *);
+void Stg_update_attachment_spawns(StgRec *, StgPoints *);
 void func_8010E514(StgRec *, StgPoints *);
 void func_8010E660(StgRec *, StgPoints *);
 typedef void StgFnTail(StgRec *, StgSubTail *);
 extern u32 D_8011BE14[11];
 
 /* Per frame: calls St17_step_point_timers when the halfword f14 at +0x14 of the buffer has mask 0x02 set,
- * then func_8010E164(obj, points) and D_8011BE14[f09](obj, h). When mask 0x01 of f14 is set, f09 is
+ * then Stg_update_attachment_spawns(obj, points) and D_8011BE14[f09](obj, h). When mask 0x01 of f14 is set, f09 is
  * replaced by a transition (f09 0 gives 9; 3 and 5 give 7, or 2 with mask 0x40; 1 and 6 give 8, or
  * 4 with mask 0x40; 2 and 4 give 9, or 10 with mask 0x40; 7 gives 1 on mask 0x10 or 2 on mask 0x20
  * unless mask 0x40, which gives 2; 8 gives 3 on mask 0x08 or 4 on mask 0x20 unless mask 0x40, which
@@ -435,7 +435,7 @@ void func_8010CC54(StgRec *obj, s32 *h) {
     if (points->f14 & 2) {
         St17_step_point_timers((ObjHdr *)obj, h);
     }
-    func_8010E164(obj, points);
+    Stg_update_attachment_spawns(obj, points);
     PS1_FN(StgFnTail, D_8011BE14[obj->f09])(obj, (StgSubTail *)h);
     if (points->f14 & 1) {
         /* obj->f09 is read again here (after the call): caching it in a local changes 44 lines (564 -> 568 bytes) */
@@ -1296,91 +1296,94 @@ typedef struct {
 } StgRecF8;
 PS1_LAYOUT(StgRecF8, 0x124);
 
-/* Loops i over 0 to 9. When f130[i] is 0 it allocates an entry with func_80031618 and, if that is
- * non-NULL, sets its kind to 1 and byte +4 to 0, then switches on i (2, 0, 1 and 9 set f2 = 0x14,
- * f3 = 1, 2, 3 and 4 respectively, f0E = 0 and the word at +0x44 to the address of pts[i]; any
- * other i sets kind = 5, f2 = 0x80, f3 = 0x41, copies pts[i] to f38, sets f0D = 1, sets slot[i +
- * 1][3] of the record to -1 and calls func_8001A050(0xA1, &pts[i])); f130[i] = 1 is set whether or
- * not the allocation succeeded. Else when f130[i] is 1 and i is 0, 1 or 2 it counts n. After the
- * loop, when n == 3 and mask 0x10 of f141 is clear it ORs f140 with 0x10, else when n == 1 and mask
- * 0x08 of f141 is clear it ORs f140 with 8. Then, when f142 has mask 0x01, each f130[i] for i = 3
- * to 8 that is not 0xFF is incremented; when it reaches 0xFF it sets slot[i + 1][3] of the record
- * to 0, copies the halfword at +0xB8 + i * 2 to +0xA0 + i * 2 and clears one mask in byte 0xC (i =
- * 3, 4, 5: ~1, ~2, ~4) or byte 0xD (i = 6, 7, 8: ~1, ~2, ~4) of the record whose address is the
+/* Loops point_index over 0 to 9. When f130[point_index] is 0 it allocates an entry with func_80031618 and, if that is
+ * non-NULL, sets its kind to 1 and byte +4 to 0, then switches on point_index (2, 0, 1 and 9 set f2 = 0x14,
+ * f3 = 1, 2, 3 and 4 respectively, f0E = 0 and the word at +0x44 to the address of points->pts[point_index]; any
+ * other point_index sets kind = 5, f2 = 0x80, f3 = 0x41, copies points->pts[point_index] to f38, sets f0D = 1, sets slot[point_index +
+ * 1][3] of the record to -1 and calls func_8001A050(0xA1, &points->pts[point_index])); f130[point_index] = 1 is set whether or
+ * not the allocation succeeded. Else when f130[point_index] is 1 and point_index is 0, 1 or 2 it counts active_count. After the
+ * loop, when active_count == 3 and mask 0x10 of f141 is clear it ORs f140 with 0x10, else when active_count == 1 and mask
+ * 0x08 of f141 is clear it ORs f140 with 8. Then, when f142 has mask 0x01, each f130[point_index] for point_index = 3
+ * to 8 that is not 0xFF is incremented; when it reaches 0xFF it sets slot[point_index + 1][3] of the record
+ * to 0, copies the halfword at +0xB8 + point_index * 2 to +0xA0 + point_index * 2 and clears one mask in byte 0xC (point_index =
+ * 3, 4, 5: ~1, ~2, ~4) or byte 0xD (point_index = 6, 7, 8: ~1, ~2, ~4) of the record whose address is the
  * word at +0x10. */
-void func_8010E164(StgRec *obj, StgPoints *points) {
-    StgFx *fx;
-    s16 i; /* stays s16: the asm sign-extends it after each increment (sll/sra 16 at 0x8010E30C/0x8010E310 and 0x8010E4D0/0x8010E4D4); an s32 index also changes 114 lines and shrinks the function from 944 to 860 bytes */
-    s16 n; /* stays s16: the asm sign-extends the count after its increment (sll/sra 16 at 0x8010E320/0x8010E324); an s32 count also changes 22 lines (944 -> 928 bytes) */
+/* Update records spawned at the ten attachment points before state dispatch.
+ * Track the primary spawns for the parent's flags and clear expired
+ * secondary spawns from the linked slots. */
+void Stg_update_attachment_spawns(StgRec *actor, StgPoints *points) {
+    StgFx *spawn;
+    s16 point_index; /* stays s16: the asm sign-extends it after each increment (sll/sra 16 at 0x8010E30C/0x8010E310 and 0x8010E4D0/0x8010E4D4); an s32 index also changes 114 lines and shrinks the function from 944 to 860 bytes */
+    s16 active_count; /* stays s16: the asm sign-extends the count after its increment (sll/sra 16 at 0x8010E320/0x8010E324); an s32 count also changes 22 lines (944 -> 928 bytes) */
 
-    n = 0;
-    for (i = 0; i < 10; i++) {
-        if (points->f130[i] == 0) {
-            fx = (StgFx *)func_80031618();
-            if (fx != NULL) {
-                fx->kind = 1;
-                *((u8 *)fx + 4) = 0; /* PS1-layout: StgFx pad4 */
+    active_count = 0;
+    for (point_index = 0; point_index < 10; point_index++) {
+        if (points->f130[point_index] == 0) {
+            spawn = (StgFx *)func_80031618();
+            if (spawn != NULL) {
+                spawn->kind = 1;
+                *((u8 *)spawn + 4) = 0; /* PS1-layout: StgFx pad4 */
                 /* the cases in the asm's order (2, 0, 1, 9) and their f2/f3 stores in its order */
-                switch (i) {
+                switch (point_index) {
                 case 2:
-                    fx->f2 = 0x14;
-                    fx->f3 = 1;
-                    fx->f0E = 0;
-                    *(u32 *)((u8 *)fx + 0x44) = PS1_A(&points->pts[2]); /* PS1-layout: StgFx pad44 */
+                    spawn->f2 = 0x14;
+                    spawn->f3 = 1;
+                    spawn->f0E = 0;
+                    *(u32 *)((u8 *)spawn + 0x44) = PS1_A(&points->pts[2]); /* PS1-layout: StgFx pad44 */
                     break;
                 case 0:
-                    fx->f2 = 0x14;
-                    fx->f3 = 2;
-                    fx->f0E = 0;
-                    *(u32 *)((u8 *)fx + 0x44) = PS1_A(&points->pts[0]); /* PS1-layout: StgFx pad44 */
+                    spawn->f2 = 0x14;
+                    spawn->f3 = 2;
+                    spawn->f0E = 0;
+                    *(u32 *)((u8 *)spawn + 0x44) = PS1_A(&points->pts[0]); /* PS1-layout: StgFx pad44 */
                     break;
                 case 1:
-                    fx->f3 = 3;
-                    fx->f2 = 0x14;
-                    fx->f0E = 0;
-                    *(u32 *)((u8 *)fx + 0x44) = PS1_A(&points->pts[1]); /* PS1-layout: StgFx pad44 */
+                    spawn->f3 = 3;
+                    spawn->f2 = 0x14;
+                    spawn->f0E = 0;
+                    *(u32 *)((u8 *)spawn + 0x44) = PS1_A(&points->pts[1]); /* PS1-layout: StgFx pad44 */
                     break;
                 case 9:
-                    fx->f3 = 4;
-                    fx->f2 = 0x14;
-                    fx->f0E = 0;
-                    *(u32 *)((u8 *)fx + 0x44) = PS1_A(&points->pts[9]); /* PS1-layout: StgFx pad44 */
+                    spawn->f3 = 4;
+                    spawn->f2 = 0x14;
+                    spawn->f0E = 0;
+                    *(u32 *)((u8 *)spawn + 0x44) = PS1_A(&points->pts[9]); /* PS1-layout: StgFx pad44 */
                     break;
                 default:
-                    fx->kind = 5;
-                    fx->f2 = 0x80;
-                    fx->f3 = 0x41;
-                    fx->f38 = points->pts[i];
-                    fx->f0D = 1;
-                    ((StgRecF8 *)obj)->slot[i + 1][3] = -1; /* PS1-layout */
-                    func_8001A050(0xA1, &points->pts[i]);
+                    spawn->kind = 5;
+                    spawn->f2 = 0x80;
+                    spawn->f3 = 0x41;
+                    spawn->f38 = points->pts[point_index];
+                    spawn->f0D = 1;
+                    ((StgRecF8 *)actor)->slot[point_index + 1][3] = -1; /* PS1-layout */
+                    func_8001A050(0xA1, &points->pts[point_index]);
                     break;
                 }
             }
-            points->f130[i] = 1;
-        } else if (points->f130[i] == 1) {
-            if (i == 2 || i == 0 || i == 1) {
-                n++;
+            points->f130[point_index] = 1;
+        } else if (points->f130[point_index] == 1) {
+            if (point_index == 2 || point_index == 0 || point_index == 1) {
+                active_count++;
             }
         }
     }
     /* f141 is read in each test: one cached read changes 20 lines (944 -> 928 bytes) */
-    if (n == 3 && !(points->f141 & 0x10)) {
+    if (active_count == 3 && !(points->f141 & 0x10)) {
         points->f140 |= 0x10;
-    } else if (n == 1 && !(points->f141 & 8)) {
+    } else if (active_count == 1 && !(points->f141 & 8)) {
         points->f140 |= 8;
     }
     if (points->f142 & 1) {
         /* a while loop with the increment at the end of the body (the form the original has) */
-        i = 3;
-        while (i < 9) {
-            if (points->f130[i] != 0xFF) {
-                points->f130[i]++;
-                if (points->f130[i] == 0xFF) {
-                    ((StgRecF8 *)obj)->slot[i + 1][3] = 0; /* PS1-layout */
-                    *(u16 *)((u8 *)points + 0xA0 + i * 2) = *(u16 *)((u8 *)points + 0xB8 + i * 2); /* PS1-layout */
+        point_index = 3;
+        while (point_index < 9) {
+            if (points->f130[point_index] != 0xFF) {
+                points->f130[point_index]++;
+                if (points->f130[point_index] == 0xFF) {
+                    ((StgRecF8 *)actor)->slot[point_index + 1][3] = 0; /* PS1-layout */
+                    *(u16 *)((u8 *)points + 0xA0 + point_index * 2) = *(u16 *)((u8 *)points + 0xB8 + point_index * 2); /* PS1-layout */
                     /* the flag bytes are s8: through u8 the masks narrow to andi 0xFE/0xFD/0xFB instead of the hoisted -2/-3/-5 */
-                    switch (i) {
+                    switch (point_index) {
                     case 3:
                         PS1_P(s8, *(u32 *)((u8 *)points + 0x10))[0xC] &= ~1; /* PS1-layout */
                         break;
@@ -1402,7 +1405,7 @@ void func_8010E164(StgRec *obj, StgPoints *points) {
                     }
                 }
             }
-            i++;
+            point_index++;
         }
     }
 }
