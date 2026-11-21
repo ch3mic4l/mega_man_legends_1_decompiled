@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8010D928` of the st13 overlay (src/ovl/st13/text_80104F90.c; the C symbol of the PC build is st13__func_8010D928): an actor record's turn and move step.
+/* Equivalence test of the FUNCTIONAL `Stg_chase_player_timed` of the st13 overlay (src/ovl/st13/text_80104F90.c; the C symbol of the PC build is st13__Stg_chase_player_timed): an actor record's turn and move step.
  * The split symbol func_8010D9F8 (its 60 B tail) stays INCLUDE_ASM; the C folds the tail in as the path every record takes except the fast one (state 2).
  * The asm model is d9_model() in st13_d928_model.h (its text describes it). Its two callees, func_80031BEC and func_8002FEA4, are recording wraps.h hooks.
  *
@@ -21,7 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st13__func_8010D928(StgRec *rec);
+void st13__Stg_chase_player_timed(StgRec *rec);
 
 static D9Log mlog, clog;
 static u8 pat_ram[PS1_RAM_SIZE], keep_ram[PS1_RAM_SIZE], img[PS1_RAM_SIZE], alt[PS1_RAM_SIZE];
@@ -63,23 +63,23 @@ static int run_case(const char *what, u32 seed, const In *in, unsigned seen[D9_N
 
     clog.n = 0;
     d9_hooks_on(&clog);
-    st13__func_8010D928((StgRec *)(ps1ram + D9_REC));
+    st13__Stg_chase_player_timed((StgRec *)(ps1ram + D9_REC));
     d9_hooks_off();
 
     if (!logs_equal(&clog, &mlog)) {
-        fprintf(stderr, "st13 func_8010D928 (%s): the call log differs (%d calls, model %d)\n", what, clog.n, mlog.n);
+        fprintf(stderr, "st13 Stg_chase_player_timed (%s): the call log differs (%d calls, model %d)\n", what, clog.n, mlog.n);
         ok = 0;
     }
     if (memcmp(ps1ram, img, PS1_RAM_SIZE) != 0) {
         for (k = 0; k < PS1_RAM_SIZE; k++)
             if (ps1ram[k] != img[k]) {
-                fprintf(stderr, "st13 func_8010D928 (%s): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, k, ps1ram[k], img[k]);
+                fprintf(stderr, "st13 Stg_chase_player_timed (%s): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, k, ps1ram[k], img[k]);
                 break;
             }
         ok = 0;
     }
     if (memcmp(keep_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "st13 func_8010D928 (%s): a scratchpad store\n", what);
+        fprintf(stderr, "st13 Stg_chase_player_timed (%s): a scratchpad store\n", what);
         ok = 0;
     }
 
@@ -125,7 +125,7 @@ static u32 rnd_next(u32 *s) {
     return *s >> 8;
 }
 
-void functest_st13_func_8010D928(void) {
+void functest_st13_Stg_chase_player_timed(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[D9_NFLAW + 2] = {0};
@@ -149,7 +149,7 @@ void functest_st13_func_8010D928(void) {
         gCA = r[0xCA]; /* PS1-layout */
         gCB = r[0xCB]; /* PS1-layout */
         if (clog.n != L->calls || g9 != L->o9 || gA != L->oA || gCA != L->oCA || gCB != L->oCB) {
-            fprintf(stderr, "st13 func_8010D928 (%s): by construction: calls %d/%d, +9 %02X/%02X, +A %02X/%02X, +CA %02X/%02X, +CB %02X/%02X (got/want)\n", name, clog.n, L->calls,
+            fprintf(stderr, "st13 Stg_chase_player_timed (%s): by construction: calls %d/%d, +9 %02X/%02X, +A %02X/%02X, +CA %02X/%02X, +CB %02X/%02X (got/want)\n", name, clog.n, L->calls,
                     g9, L->o9, gA, L->oA, gCA, L->oCA, gCB, L->oCB);
             FT_CHECK(0);
         }
@@ -180,7 +180,7 @@ void functest_st13_func_8010D928(void) {
     }
     for (f = 1; f <= D9_NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st13 func_8010D928: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st13 Stg_chase_player_timed: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

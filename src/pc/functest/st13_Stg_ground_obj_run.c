@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8010EFD4` of the st13 overlay (src/ovl/st13/text_80104F90.c; the C symbol of the PC build is st13__func_8010EFD4): the per-frame step
- * of a stage record. The asm (func_8010EFD4.s of the matching build's split, 828 bytes), in order, s0 = the record, s1 = rec + 0x348:
+/* Equivalence test of the FUNCTIONAL `Stg_ground_obj_run` of the st13 overlay (src/ovl/st13/text_80104F90.c; the C symbol of the PC build is st13__Stg_ground_obj_run): the per-frame step
+ * of a stage record. The asm (Stg_ground_obj_run.s of the matching build's split, 828 bytes), in order, s0 = the record, s1 = rec + 0x348:
  *   - byte 0xAD = lbu 0xAC; the motion block saved: 8 bytes +0x14 -> +0x2C, 16 bytes +0x1C -> +0x34, 8 bytes +0x54 -> +0x5C; v1 = lbu 0x74; halfword 0x15E = 0x4210;
  *     byte 0x75 = v1 (delay slot); rand(); idx = lbu 8 (after rand); halfword 0x34A = the low half of rand's result; the word D_8011852C + 4 * idx, a code address, called with rec;
  *   - after the handler: words 0x1C / 0x24 / 0x20 = lh 0x14 / 0x18 / 0x16 << 16 (the last in the delay slot), v0 = func_8003648C(rec + 0x388, rec);
@@ -36,7 +36,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st13__func_8010EFD4(ObjHdr *h);
+void st13__Stg_ground_obj_run(ObjHdr *h);
 
 #define REC 0x001F0000u
 #define SZ_R 0x400u
@@ -439,14 +439,14 @@ static int run_case(const char *what, u32 seed, unsigned t, unsigned seen[NFLAW 
     ft_st1a_wrap = 1;
     ft_hook_debris = trig;
     ft_hook_func_800341BC = eff;
-    st13__func_8010EFD4((ObjHdr *)(ps1ram + REC));
+    st13__Stg_ground_obj_run((ObjHdr *)(ps1ram + REC));
     ft_gen_hook = NULL;
     ft_st1a_wrap = 0;
     ft_hook_debris = NULL;
     ft_hook_func_800341BC = NULL;
 
     if (!same_log(&clog, &mlog)) {
-        fprintf(stderr, "st13 func_8010EFD4 (%s, seed %u): the call log differs (%d calls, model %d)\n", what, seed, clog.n, mlog.n);
+        fprintf(stderr, "st13 Stg_ground_obj_run (%s, seed %u): the call log differs (%d calls, model %d)\n", what, seed, clog.n, mlog.n);
         for (k = 0; k < (u32)mlog.n && k < (u32)clog.n && k < MAXCALL; k++)
             if (memcmp(&clog.c[k], &mlog.c[k], sizeof(Call)) != 0) {
                 fprintf(stderr, "  call %u: got kind %d (%llx %llx %llx) want kind %d (%llx %llx %llx) rec %s\n", k, clog.c[k].kind, clog.c[k].v[0], clog.c[k].v[1], clog.c[k].v[2],
@@ -459,7 +459,7 @@ static int run_case(const char *what, u32 seed, unsigned t, unsigned seen[NFLAW 
     if (memcmp(ps1ram, img, PS1_RAM_SIZE) != 0) {
         for (k = 0; k < PS1_RAM_SIZE; k++)
             if (ps1ram[k] != img[k]) {
-                fprintf(stderr, "st13 func_8010EFD4 (%s, seed %u): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, seed, k, ps1ram[k], img[k]);
+                fprintf(stderr, "st13 Stg_ground_obj_run (%s, seed %u): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, seed, k, ps1ram[k], img[k]);
                 break;
             }
         ok = 0;
@@ -475,7 +475,7 @@ static int run_case(const char *what, u32 seed, unsigned t, unsigned seen[NFLAW 
     if (memcmp(r + 0x2C, keep_rec + 0x14, 8) != 0 || memcmp(r + 0x34, keep_rec + 0x1C, 16) != 0 || memcmp(r + 0x5C, keep_rec + 0x54, 8) != 0 ||
         r[0x75] != keep_rec[0x74] || r[0x15E] != 0x10 || r[0x15F] != 0x42 || rd16(r + 0x34A) != ((u32)ret_rand & 0xFFFFu) ||
         rd32(r + 0x368) != 0 || rd32(r + 0x378) != 0 || clog.n < 7 || clog.c[0].kind != FTG_RAND || clog.c[1].kind != K_H || clog.c[2].kind != FTG_3648C) {
-        fprintf(stderr, "st13 func_8010EFD4 (%s, seed %u): by construction: a field is wrong\n", what, seed);
+        fprintf(stderr, "st13 Stg_ground_obj_run (%s, seed %u): by construction: a field is wrong\n", what, seed);
         ok = 0;
         FT_CHECK(0);
     } else {
@@ -495,7 +495,7 @@ static int run_case(const char *what, u32 seed, unsigned t, unsigned seen[NFLAW 
     return ok;
 }
 
-void functest_st13_func_8010EFD4(void) {
+void functest_st13_Stg_ground_obj_run(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, nbad = 0, seen[NFLAW + 1] = {0};
@@ -522,15 +522,15 @@ void functest_st13_func_8010EFD4(void) {
     }
     pc_r4_install(NULL);
     if (nbad)
-        fprintf(stderr, "st13 func_8010EFD4: %u of %u cases differ from the asm model\n", nbad, NCASE);
+        fprintf(stderr, "st13 Stg_ground_obj_run: %u of %u cases differ from the asm model\n", nbad, NCASE);
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st13 func_8010EFD4: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st13 Stg_ground_obj_run: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     for (f = 0; f < NBR; f++) {
         if (br[f] < 20)
-            fprintf(stderr, "st13 func_8010EFD4: branch counter %u hit %u times\n", f, br[f]);
+            fprintf(stderr, "st13 Stg_ground_obj_run: branch counter %u hit %u times\n", f, br[f]);
         FT_CHECK(br[f] >= 20);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

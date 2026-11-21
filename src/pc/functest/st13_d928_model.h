@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* The asm model of st13 func_8010D928 and of its 60 B tail (the split symbol func_8010D9F8) with recording doubles for its two callees, shared by
- * st13_func_8010D928.c and st13_Stg_actor_update_fade.c (which calls D928 when the byte at +0xA6 is 0). The doubles are wraps.h hooks: func_80031BEC (the turn) and
+/* The asm model of st13 Stg_chase_player_timed and of its 60 B tail (the split symbol func_8010D9F8) with recording doubles for its two callees, shared by
+ * st13_Stg_chase_player_timed.c and st13_Stg_actor_update_fade.c (which calls D928 when the byte at +0xA6 is 0). The doubles are wraps.h hooks: func_80031BEC (the turn) and
  * func_8002FEA4 (the move); both are NULL outside a test. Only static definitions: include it once per translation unit. */
 #ifndef ST13_D928_MODEL_H
 #define ST13_D928_MODEL_H
