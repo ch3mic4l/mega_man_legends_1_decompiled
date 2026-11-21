@@ -277,63 +277,61 @@ void func_8010F53C(StgRec *r) {
 
 void func_80110498(StgRec *);
 
-/* Switch on f0D (+0x0D). 0: fAC = 1. 1: fAC = 1, then on the state byte (+0x0A): 0: f44 = 0x80, func_8002FEA4(record, 0x80, 0, 0)
- * and, once pos.x is negative, f330 = 0x80 and next state; 1: f56 (+0x56) += 0x10 (mask 0xFFF), byte +0x365 = 1, decrements
- * f330 and goes to the next state at 0; 2: f44 = 0x80, func_8002FEA4(record, 0x80, 0, 0); afterwards clears mask 2 of f00 when
- * f332 == 0x3E8. 2: func_80110498(record); clears mask 2 of f00 when f332 is 0 or 0x578 and ORs it in when f332 == 0x3E8.
- * 3: clears mask 2 of f00. Always increments f332 (+0x332). */
-void func_8010F618(StgRec *r) {
-    StgGrp328 *grp = (StgGrp328 *)((u8 *)r + 0x328); /* PS1-layout: the group at 0x328 */
-    s32 hit;
+/* Updates the actor by variant and advances the shared frame counter.
+ * One variant walks across X, turns for a timed interval and resumes walking.
+ * The next uses the alternate movement routine. Frame thresholds toggle the visibility bit. */
+void St06_step_timed_actor_motion(StgRec *actor) {
+    StgGrp328 *motion = (StgGrp328 *)((u8 *)actor + 0x328); /* PS1-layout: the group at 0x328 */
+    s32 frame;
 
-    switch (r->f0D) {
+    switch (actor->f0D) {
     case 0:
-        r->fAC = 1;
+        actor->fAC = 1;
         break;
     case 1:
-        r->fAC = 1;
-        switch (r->state) {
+        actor->fAC = 1;
+        switch (actor->state) {
         case 0:
-            r->f44 = 0x80;
-            func_8002FEA4((u8 *)r, 0x80, 0, 0);
-            if (r->pos.x < 0) {
-                r->f330 = 0x80;
-                r->state = r->state + 1;
+            actor->f44 = 0x80;
+            func_8002FEA4((u8 *)actor, 0x80, 0, 0);
+            if (actor->pos.x < 0) {
+                actor->f330 = 0x80;
+                actor->state = actor->state + 1;
             }
             break;
         case 1:
-            r->f56 = (r->f56 + 0x10) & 0xFFF;
-            *(u8 *)((u8 *)r + 0x365) = 1; /* PS1-layout */
+            actor->f56 = (actor->f56 + 0x10) & 0xFFF;
+            *(u8 *)((u8 *)actor + 0x365) = 1; /* PS1-layout */
             /* matching: f330 is reread for the shift test (sll); caching it in a local changes 13 lines and shrinks the function from 464 to 460 bytes */
-            r->f330 = r->f330 - 1;
-            if (((u32)r->f330 << 16) == 0) {
-                r->state = r->state + 1;
+            actor->f330 = actor->f330 - 1;
+            if (((u32)actor->f330 << 16) == 0) {
+                actor->state = actor->state + 1;
             }
             break;
         case 2:
-            r->f44 = 0x80;
-            func_8002FEA4((u8 *)r, 0x80, 0, 0);
+            actor->f44 = 0x80;
+            func_8002FEA4((u8 *)actor, 0x80, 0, 0);
             break;
         }
-        if ((s16)grp->f0A == 0x3E8) {
-            r->f00 &= 0xFD;
+        if ((s16)motion->f0A == 0x3E8) {
+            actor->f00 &= 0xFD;
         }
         break;
     case 2:
-        func_80110498(r);
-        hit = r->f332;
-        if (hit == 0 || hit == 0x578) {
-            r->f00 &= 0xFD;
+        func_80110498(actor);
+        frame = actor->f332;
+        if (frame == 0 || frame == 0x578) {
+            actor->f00 &= 0xFD;
         }
-        if ((s16)grp->f0A == 0x3E8) {
-            r->f00 |= 2;
+        if ((s16)motion->f0A == 0x3E8) {
+            actor->f00 |= 2;
         }
         break;
     case 3:
-        r->f00 &= 0xFD;
+        actor->f00 &= 0xFD;
         break;
     }
-    grp->f0A = grp->f0A + 1;
+    motion->f0A = motion->f0A + 1;
 }
 
 /* When mask 2 of f32C is set calls func_80110AF0(); calls the handler D_80125234[f09] (f09 at +0x09); f340 = 0. */
