@@ -37,3 +37,6 @@ Stg_scene_step_actor_drift = 0x801020B0; // type:func
 Stg_scene_step_actor_departure = 0x8010262C; // type:func
 Stg_scene_link_flags_init = 0x80100694; // type:func
 Stg_fx_follow_spawn = 0x80105884; // type:func
+Stg_step_flight_motion_sequence_1 = 0x80103F5C; // type:func
+Stg_step_flight_motion_sequence_2 = 0x80103FEC; // type:func
+Stg_step_flight_motion_sequence_3 = 0x80104070; // type:func

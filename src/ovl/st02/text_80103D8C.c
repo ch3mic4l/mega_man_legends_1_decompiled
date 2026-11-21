@@ -271,9 +271,9 @@ void func_80103F08(StgRec *rec) {
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80030150(s32 *fix, s16 *pos);
 
-/* First motion phase selected by D_80107AAC: starts sequence 1, waits 30 ticks,
- * then selects phase 1. Updates the sequence and converts fixed position to halfwords; object identity is unknown. */
-void func_80103F5C(StgRec *rec) {
+/* D_80107AAC[0]. Start motion sequence 1 and switch to phase 1 after 30 ticks.
+ * Update the halfword position from the fixed-point coordinates. */
+void Stg_step_flight_motion_sequence_1(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 1, 0);
         rec->f0C = 0;
@@ -289,9 +289,9 @@ void func_80103F5C(StgRec *rec) {
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
 }
 
-/* Second motion phase selected by D_80107AAC: starts sequence 2 and returns to phase 0
- * at frame 0x47. Updates the sequence and position; object identity is unknown. */
-void func_80103FEC(StgRec *rec) {
+/* D_80107AAC[1]. Start motion sequence 2 and return to phase 0 at frame 0x47.
+ * Update the halfword position from the fixed-point coordinates. */
+void Stg_step_flight_motion_sequence_2(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 2, 0);
         rec->state++;
@@ -305,9 +305,9 @@ void func_80103FEC(StgRec *rec) {
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
 }
 
-/* Motion phase selected by D_80107AAC: converts position, starts sequence 3 once,
- * then updates it through func_80032488. The object identity is unknown. */
-void func_80104070(StgRec *rec) {
+/* D_80107AAC[2]. Convert the fixed-point position and start motion sequence 3
+ * on entry. Advance the sequence on subsequent ticks. */
+void Stg_step_flight_motion_sequence_3(StgRec *rec) {
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from +0x1C, three halfwords at +0x14 */
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 3, 0);
