@@ -52,3 +52,4 @@ Stg_anim_advance = 0x801036AC; // type:func
 Stg_anim_palette_step = 0x801034B8; // type:func
 Stg_apply_slot5_vertex_pair_10 = 0x80101F54; // type:func
 Stg_apply_slot5_vertex_pair_12 = 0x80101FB0; // type:func
+Stg_apply_slot6_vertex_pair_10 = 0x80102760; // type:func

@@ -107,3 +107,4 @@ Stg_near_mode2_blocked_wait = 0x801036FC; // type:func
 Stg_leash_obj_release = 0x8010756C; // type:func
 Stg_apply_slot5_vertex_pair_10 = 0x801087C4; // type:func
 Stg_apply_slot5_vertex_pair_12 = 0x80108820; // type:func
+Stg_apply_slot6_vertex_pair_10 = 0x80109420; // type:func

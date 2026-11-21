@@ -482,7 +482,7 @@ void func_80109228(StgRec *arg0);
 void func_801092C8(StgRec *arg0);
 void func_80109358(StgRec *arg0);
 void func_801093EC(s32 arg0);
-void func_80109420(StgRec *arg0);
+void Stg_apply_slot6_vertex_pair_10(StgRec *arg0);
 void func_8010947C(StgRec *arg0);
 void func_801094D8(StgRec *);
 void func_80109600(StgRec *arg0);

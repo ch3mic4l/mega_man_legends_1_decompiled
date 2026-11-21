@@ -89,7 +89,7 @@ void func_8010264C(StgRec *arg0);
 void func_80102134(StgRec *);
 extern u32 D_80104E1C[];
 void func_80102698(StgRec *arg0);
-void func_80102760(StgRec *arg0);
+void Stg_apply_slot6_vertex_pair_10(StgRec *arg0);
 void func_801027BC(StgRec *arg0);
 /* Starts animation 1, then switches to 2 at frame byte 0 and to 3 at byte
  * 0x22, entering it at 0x23. D_801052D4 selects this sequence at index 0. */
