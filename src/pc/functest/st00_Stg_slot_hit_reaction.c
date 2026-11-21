@@ -6,7 +6,7 @@
 #include "wraps.h"
 #include "runtime.h"
 #include <string.h>
-s32 st00__func_80105DEC(StgRec *);
+s32 st00__Stg_slot_hit_reaction(StgRec *);
 #define REC 0x140000u
 #define TABLE 0x160000u
 #define DESC 0x162000u
@@ -83,13 +83,13 @@ static void exercise(unsigned length,const u8 *table,u8 *descriptors,const u8 *s
     for(unsigned i=0;i<256;i++) descriptors[i*16+9]=(u8)(length+i-expected[2]);
     memcpy(ps1ram+DESC,descriptors,DESCSIZE);memcpy(ps1ram+REC,expected,WIN);
     count=seen=0;model(length);
-    FT_CHECK(st00__func_80105DEC((StgRec *)(ps1ram+REC))==1);
+    FT_CHECK(st00__Stg_slot_hit_reaction((StgRec *)(ps1ram+REC))==1);
     FT_CHECK(seen==count && memcmp(ps1ram+REC,expected,WIN)==0);
     FT_CHECK(memcmp(ps1ram+TABLE,table,1024)==0);
     FT_CHECK(memcmp(ps1ram+DESC,descriptors,DESCSIZE)==0);
     FT_CHECK(memcmp(ps1ram+SLOT,slot,4)==0);
 }
-void functest_st00_func_80105DEC(void) {
+void functest_st00_Stg_slot_hit_reaction(void) {
     static const u32 damage[]={0,1,2,0xffff,0x10000,((1u<<24)-1)};
     static const u32 modes[]={0,0x08000000u,0x10000000u,0x20000000u,0x38000000u,0x40000000u};
     static const u16 health[]={0,1,2,0x7fff,0x8000,0xffff};

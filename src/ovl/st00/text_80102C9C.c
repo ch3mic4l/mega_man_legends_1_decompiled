@@ -1186,7 +1186,7 @@ extern u32 D_8011BF38[];
 s32 func_8003648C(void *, u8 *);
 void func_80047148(void *, void *);
 
-/* Per-frame update; s is the group at +0x348. When s->flags has mask 0x20: func_8003648C(the address of +0x36C, rec) non-zero sets mask 0x10 of s->flags, zero clears it. Mask 2: func_80105DEC(rec). Then calls D_8011BF38[f09](rec). Mask 1: switch on f09: 4 and 5 set f09 = 3; 3 with mask 0x10 set sets f09 = 2; 3 without it and any other value call Stg_react_pick_weighted(rec); then the halfword over state and f0B = 0 and mask 1 is cleared. Whatever the flags, the halfword at s+0xA, when non-zero, is decremented. Mask 0x80: decrements the halfword at s+0x36; below 0, func_80031618() gives fx and, when non-null, kind = 5, f2 = 0x80, f3 = 0x41, f38 = pos; then, whether or not fx is null, func_80031824(rec), func_80047148(rec, rec+0x180) and func_8001A050(0xA1, rec+0x180). */
+/* Per-frame update; s is the group at +0x348. When s->flags has mask 0x20: func_8003648C(the address of +0x36C, rec) non-zero sets mask 0x10 of s->flags, zero clears it. Mask 2: Stg_slot_hit_reaction(rec). Then calls D_8011BF38[f09](rec). Mask 1: switch on f09: 4 and 5 set f09 = 3; 3 with mask 0x10 set sets f09 = 2; 3 without it and any other value call Stg_react_pick_weighted(rec); then the halfword over state and f0B = 0 and mask 1 is cleared. Whatever the flags, the halfword at s+0xA, when non-zero, is decremented. Mask 0x80: decrements the halfword at s+0x36; below 0, func_80031618() gives fx and, when non-null, kind = 5, f2 = 0x80, f3 = 0x41, f38 = pos; then, whether or not fx is null, func_80031824(rec), func_80047148(rec, rec+0x180) and func_8001A050(0xA1, rec+0x180). */
 void func_80104BE4(StgRec *rec) {
     StgTail348 *s = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
     StgFx *fx;
@@ -1199,7 +1199,7 @@ void func_80104BE4(StgRec *rec) {
         }
     }
     if (s->flags & 2) {
-        func_80105DEC(rec);
+        Stg_slot_hit_reaction(rec);
     }
     PS1_FN(StgFn, D_8011BF38[rec->f09])(rec); /* reread, not cached in a local: a local is 33 differing lines (formlint) */
     if (s->flags & 1) {

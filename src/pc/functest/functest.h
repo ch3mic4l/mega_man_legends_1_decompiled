@@ -719,13 +719,13 @@ void functest_st00_func_80112E80(void);
 
 void functest_st00_Stg_step_sequences_ab(void);
 
-void functest_st00_func_80105DEC(void);
+void functest_st00_Stg_slot_hit_reaction(void);
 
 void functest_st06_func_80108F6C(void);
 
 void functest_st06_func_80114988(void);
 
-void functest_st00_func_801164A8(void);
+void functest_st00_Stg_breakable_tip_over(void);
 
 void functest_st00_func_80114170(void);
 

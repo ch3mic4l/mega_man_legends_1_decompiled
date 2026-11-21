@@ -556,7 +556,7 @@ s32 Stg_react_pick_weighted(StgRec *rec) {
  * Without group flag 8 the counter is only tested for the sound (0xA0, or 0xA2 at or above the length). Then +0x15E = 0x7FFF. The twin of func_801041B0 for the group at +0x348. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a pointer to a local, taken at the start only to keep &origin in a saved register (D7, D10); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
-s32 func_80105DEC(StgRec *rec) {
+s32 Stg_slot_hit_reaction(StgRec *rec) {
     SVECTOR origin = {0, 0, 0, 0};
     SVECTOR *to_origin = &origin; /* the pointer keeps &origin in a register (s2) from the start, as the original does; passing &origin directly rebuilds it at the call */
     StgTail348 *grp = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
@@ -612,7 +612,7 @@ s32 func_80105DEC(StgRec *rec) {
     return 1;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_80105DEC);
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", Stg_slot_hit_reaction);
 /* The 8 zero bytes of the original's rodata that its `SVECTOR origin = {0, 0, 0, 0}` copy reads; the asm names them (the C above compiled to the same bytes). */
 const SVECTOR D_801000CC = {0, 0, 0, 0};
 #endif
@@ -868,10 +868,10 @@ void func_8010673C(StgRec *h) {
 
 /* The hit reaction of an actor slot whose group sits at +0x348 (PS1-layout; always returns 1): the word +0x35C gives the damage (low 24 bits) and the hit modes
  * (0x18000000; none: only the sound 0xA3). With a hit mode the sound 0xA3 plays, the damage is taken off +0x6E (the old value goes to +0xB2); at or below 0 the
- * record goes to +0x9 = 1, +0xA and +0xB cleared, and group flag 2 is swapped for flag 4. Then +0x15E = 0x7FFF. The simpler cousin of func_80105DEC. */
+ * record goes to +0x9 = 1, +0xA and +0xB cleared, and group flag 2 is swapped for flag 4. Then +0x15E = 0x7FFF. The simpler cousin of Stg_slot_hit_reaction. */
 s32 func_80106800(StgRec *rec) {
     u32 *hit_word = (u32 *)((u8 *)rec + 0x35C); /* PS1-layout: the word +0x35C, low 24 bits the damage, 0x18000000 the hit modes */
-    /* the low 24 bits (the same mask as func_80105DEC's 0xFFFFFF, spelled as a width so the PC lint does not take it for an OT-link mask) */
+    /* the low 24 bits (the same mask as Stg_slot_hit_reaction's 0xFFFFFF, spelled as a width so the PC lint does not take it for an OT-link mask) */
     s32 damage = *hit_word & ((1 << 24) - 1);
 
     if (damage != 0) {

@@ -13,3 +13,5 @@ Stg_react_pick_weighted = 0x80105D10; // type:func
 Stg_watch_update = 0x80111810; // type:func
 Stg_interactive_object_state = 0x80106B10; // type:func
 Stg_step_sequences_ab = 0x8010C6B8; // type:func
+Stg_slot_hit_reaction = 0x80105DEC; // type:func
+Stg_breakable_tip_over = 0x801164A8; // type:func
