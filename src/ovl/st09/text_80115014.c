@@ -121,7 +121,7 @@ extern u32 D_8011E168[];
 extern s8 Game_stage;
 void func_80110018(StgRec *arg0);
 void func_8011396C(StgRec *arg0, StgFx *arg1);
-void func_801139C4(StgRec *arg0, StgFx *arg1);
+void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
 extern u32 D_8011E2BC[];
 void func_80113A00(ObjHdr *h);
 void func_80114394(StgRec *arg0);

@@ -4937,11 +4937,11 @@ void func_8012237C(StgRec *rec) {
 
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 PS1_LAYOUT(StgBlk52, 0x34);
-void func_801228B0(StgRec *, StgFx *);
+void Stg_fill_position_effect_19(StgRec *, StgFx *);
 /* Returns 1 only in the hit-mask 0x1000 branch when |f46| is at most 0xA00 (it then clears f44, f46, f48, f4C, f4E and f50), else 0.
  * It gets the hit mask from func_8004B414; with the mask 0x1000 and a larger |f46|, f46 becomes |f46 * 0xA0| >> 8 and f44 and f48 are
  * halved. Effects follow when the mask is nonzero. With 0x1000 and Game_stage 0xB with pos.y -1, the record is freed (func_80031930),
- * sound 0x102 plays (func_8001A050) and func_801228B0 fills an effect record from func_80031618, which first gets the 0x34 bytes at +0x88
+ * sound 0x102 plays (func_8001A050) and Stg_fill_position_effect_19 fills an effect record from func_80031618, which first gets the 0x34 bytes at +0x88
  * copied to its +0x14. Otherwise sound 0xB3 plays (skipped without 0x1000 when that stage and pos.y hold) and the effect record gets
  * kind 1, f2 0x83, f3 0 and the same copy. Last func_8004AC8C is called on the words at +0x44 with the hit mask. */
 s32 func_801224C8(StgRec *obj) {
@@ -4978,7 +4978,7 @@ s32 func_801224C8(StgRec *obj) {
                 if (fx != 0) {
                     *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)obj + 0x88); /* PS1-layout */
                 }
-                func_801228B0(obj, fx);
+                Stg_fill_position_effect_19(obj, fx);
             } else {
                 func_8001A050(0xB3, &obj->pos);
                 fx = (StgFx *)func_80031618();
@@ -5047,8 +5047,9 @@ void func_80122858(StgRec *obj, StgFx *fx) {
     fx->f38 = obj->pos;
 }
 
-/* Fills the effect record: kind 1, f2 0x19, f3 0 and f38 = the record's position. */
-void func_801228B0(StgRec *obj, StgFx *fx) {
+/* Fills an effect record as kind 1, variant 0x19 at the record's position (shl_05's Stg_fill_position_effect_19).
+ * Fills the effect record: kind 1, f2 0x19, f3 0 and f38 = the record's position. */
+void Stg_fill_position_effect_19(StgRec *obj, StgFx *fx) {
     fx->kind = 1;
     fx->f2 = 0x19;
     fx->f3 = 0;

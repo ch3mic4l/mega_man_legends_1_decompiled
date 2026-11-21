@@ -3740,12 +3740,12 @@ void func_80111170(StgRec *rec) {
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 PS1_LAYOUT(StgBlk52, 0x34);
 extern s8 Game_stage[];
-void func_801116A4(StgRec *, StgFx *);
+void Stg_fill_position_effect_19(StgRec *, StgFx *);
 /* Returns 1 only in the first case below, else 0; does nothing when func_8004B414(rec) gives 0
  * (hit). Hit mask 0x1000: when |f46| <= 0xA00, ret = 1 and f44, f46, f48, f4C, f4E, f50 = 0;
  * otherwise f46 = |f46 * 0xA0| >> 8 and f44, f48 are halved. Then, when Game_stage[0] == STAGE_LAKE_JYUN and
  * pos.y == -1: func_80031930(rec), func_8001A050(0x102, &pos), a func_80031618() record gets the
- * StgBlk52 block at rec + 0x88 copied to +0x14 when non-NULL, and func_801116A4(rec, it) is
+ * StgBlk52 block at rec + 0x88 copied to +0x14 when non-NULL, and Stg_fill_position_effect_19(rec, it) is
  * called even when it is NULL; otherwise func_8001A050(0xB3, &pos) and a new record (when non-
  * NULL) gets kind = 1, f2 = 0x83, f3 = 0 and the same copy. Hit mask 0x1000 clear:
  * func_8001A050(0xB3, &pos) unless stage 0xB and pos.y == -1, then the same kind-1 record. With
@@ -3784,7 +3784,7 @@ s32 func_801112BC(StgRec *rec) {
                 if (fx != 0) {
                     *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)rec + 0x88); /* PS1-layout */
                 }
-                func_801116A4(rec, fx);
+                Stg_fill_position_effect_19(rec, fx);
             } else {
                 func_8001A050(0xB3, &rec->pos);
                 fx = (StgFx *)func_80031618();
@@ -3854,8 +3854,9 @@ void func_8011164C(StgRec *rec, StgFx *effect) {
     effect->f38 = rec->pos;
 }
 
-/* Fills the effect: kind = 1, f2 = 0x19, f3 = 0, f38 = the record's pos. */
-void func_801116A4(StgRec *rec, StgFx *effect) {
+/* Fills an effect record as kind 1, variant 0x19 at the record's position (shl_05's Stg_fill_position_effect_19).
+ * Fills the effect: kind = 1, f2 = 0x19, f3 = 0, f38 = the record's pos. */
+void Stg_fill_position_effect_19(StgRec *rec, StgFx *effect) {
     effect->kind = 1;
     effect->f2 = 0x19;
     effect->f3 = 0;

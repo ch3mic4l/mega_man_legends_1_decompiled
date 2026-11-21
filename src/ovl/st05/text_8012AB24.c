@@ -654,7 +654,7 @@ void func_80120A68(ObjHdr *arg0);
 void func_80120E74(StgRec *arg0);
 void func_80120E94(StgRec *arg0);
 void func_80122858(StgRec *arg0, StgFx *arg1);
-void func_801228B0(StgRec *arg0, StgFx *arg1);
+void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
 extern u32 D_80132190[];
 void func_80122E60(StgRec *arg0);
 extern u32 D_801321B4[];

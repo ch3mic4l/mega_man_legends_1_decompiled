@@ -10,3 +10,4 @@ St00_start_transition_from_event = 0x80100598; // type:func
 Stg_bounce_update = 0x8010324C; // type:func
 Stg_turn_pick_weighted = 0x80103FAC; // type:func
 Stg_react_pick_weighted = 0x80105D10; // type:func
+Stg_fill_position_effect_19 = 0x801101BC; // type:func

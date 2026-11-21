@@ -768,7 +768,7 @@ void Stg_cell_select_next(StgRec *);
 s32 func_8011DC0C(StgRec *arg0);
 void Stg_integrate_clamped_velocity(StgRec *arg0);
 void func_8011DF9C(StgRec *arg0, StgFx *arg1);
-void func_8011DFF4(StgRec *, StgFx *);
+void Stg_fill_position_effect_19(StgRec *, StgFx *);
 void func_8011E228(StgRec *r);
 void func_8011E2D8(StgRec *);
 void func_8011F2B0(ObjHdr *arg0);
