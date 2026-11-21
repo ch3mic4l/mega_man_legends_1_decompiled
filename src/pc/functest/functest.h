@@ -127,7 +127,7 @@ void functest_Weapon_refill_normal_row_one(void);
 void functest_func_80052528(void);
 void functest_func_80067D10(void);
 void functest_func_80067E6C(void);
-void functest_func_800664BC(void);
+void functest_Game_reset_start_work(void);
 void functest_func_80042238(void);
 void functest_func_800323FC(void);
 void functest_Actor_anim_select(void);

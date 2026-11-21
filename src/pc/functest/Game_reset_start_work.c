@@ -1,6 +1,6 @@
-/* Equivalence test of the FUNCTIONAL `func_800664BC` (src/main/game_80064060.c): resets the start state of Game_work and chooses the mode byte at
+/* Equivalence test of the FUNCTIONAL `Game_reset_start_work` (src/main/game_80064060.c): resets the start state of Game_work and chooses the mode byte at
  * D_800C3570. Boot rung of `build/pc/fncov/default.json`.
- * The expectation comes from the original asm, read instruction by instruction (func_800664BC.s of the matching build's split), with Game_work at G =
+ * The expectation comes from the original asm, read instruction by instruction (Game_reset_start_work.s of the matching build's split), with Game_work at G =
  * D_800C1B10 (offsets from G below):
  *
  *   - stores, in this order: halfword 0x80 at +0x60; byte -1 at +0x79 and at +0x7A; byte 1 at +0x5A; (then the signed byte at +0x82 is loaded, after
@@ -25,7 +25,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_800664BC(void);
+void Game_reset_start_work(void);
 
 #define GW 0x000C1B10u /* Game_work */
 #define GW_LEN 0x210u
@@ -158,7 +158,7 @@ static void run_case(u8 flags, u16 stage) {
 
     for (w = 0; w < 2; w++)
         memcpy(ps1ram + W[w].lo, before[w], W[w].len);
-    func_800664BC();
+    Game_reset_start_work();
     ncalls++;
     if (*at(want_c, MODE) == 2)
         nmode2++;
@@ -170,11 +170,11 @@ static void run_case(u8 flags, u16 stage) {
         if (memcmp(ps1ram + W[w].lo, want_c[w], W[w].len) != 0)
             ok = 0;
     if (!ok)
-        fprintf(stderr, "func_800664BC: flags 0x%02X stage 0x%04X: memory differs\n", flags, stage);
+        fprintf(stderr, "Game_reset_start_work: flags 0x%02X stage 0x%04X: memory differs\n", flags, stage);
     FT_CHECK(ok);
 }
 
-void functest_func_800664BC(void) {
+void functest_Game_reset_start_work(void) {
     static const u8 FL[] = {0x00, 0x80, 0x7F, 0xFF, 0x01, 0x40, 0x81, 0xFE, 0x02, 0x20};
     static const u16 ST[] = {0, 1, 2, 0x100, 0x8000, 0xFFFF, 0x00FF, 0x0101, 0x7FFF};
     u32 a, b, i;
