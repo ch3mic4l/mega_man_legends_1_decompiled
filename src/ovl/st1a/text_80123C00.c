@@ -19,84 +19,92 @@
 #include "stgqueue.h"
 #include "ovl/st1a_decls.h"
 
-/* State machine on state; s1 is the sub-record at +0xBC and its f34 is the parent record's
- * address. State 0 sets fB4 = 0x808080 and f4C = 0x60, advances state, sets s1->f4 =
- * func_80030374(parent pos, player pos) / (f4C + 0x10), calls func_8001A050(0x1DA, &pos) and falls
- * into state 1. State 1 calls func_8002FFC4 with the position, the fixed-point words, the parent's
- * f56 and f4C * 0x10, then decrements s1->f4; when (s16)s1->f4 < 0 it advances state, sets s1->f4
- * = 4 and fB4 = 0x2E505050. State 2 does the same func_8002FFC4 call, adds 0xFFEFEFF0 to fB4 and
- * decrements s1->f4; when negative it advances state, clears mask 0x02 of f00, increments the
- * parent's f0C and calls func_8001A050(0x1DB, &pos). State 3 waits for mask 0x04 of the parent's
- * f0E, then sets mask 0x02 of f00, advances state, copies an 8-byte position from the parent at
- * +0x180 + f0D * 8, shifts f1C / f20 / f24 left by 16, sets s1->f4 = 4 and sets mask 0x40 in
- * s1->f0. State 4 adds 0x101010 to fB4, repeats the position copy and shifts, decrements s1->f4
- * and when negative resets fB4 to 0x808080, sets mask 0x10 in the parent's f0F and mask 0x11 in
- * s1->f0. */
-void func_80123C00(StgRec *record) {
-    StgSubBC *s1 = (StgSubBC *)((u8 *)record + 0xBC); /* PS1-layout */
-    StgRec *par;
-    StgMove *m;
+typedef struct {
+    u8 head[0xBC];
+    StgSubBC step;
+} MainGateFoePart;
+PS1_LAYOUT(MainGateFoePart, 0xF4);
+STATIC_ASSERT(STG_OFF(MainGateFoePart, step) == 0xBC, maingate_foe_part_step);
 
-    switch (record->state) {
+typedef struct {
+    u8 head[0x180];
+    StgPos part_pose[16];
+} MainGateFoePartOwner;
+PS1_LAYOUT(MainGateFoePartOwner, 0x200);
+STATIC_ASSERT(STG_OFF(MainGateFoePartOwner, part_pose) == 0x180, maingate_foe_part_pose);
+
+/* Moves the detached part along the owner's heading, then hides it.
+ * When the owner signals its return, the part uses the owner's pose
+ * for its index and fades up. */
+void MainGate_move_and_reattach_foe_part(StgRec *part) {
+    StgSubBC *step = &((MainGateFoePart *)part)->step;
+    StgRec *owner;
+    StgMotionArr *motion;
+
+    /* The three countdowns store f4 with sh, then test its halfword sign with sll 16 and bgez. */
+    switch (part->state) {
     case 0:
-        record->fB4 = 0x808080;
-        record->f4C = 0x60;
-        record->state++;
-        /* the parent address is read from the sub-record at each use (no shared local): a local par changes the register of the load */
-        s1->f4 = func_80030374((s16 *)&PS1_P(StgRec, s1->f34)->pos, (s16 *)&((PL_WORK *)D_800B51B0)->pos) / (record->f4C + 0x10);
-        func_8001A050(0x1DA, &record->pos);
+        part->fB4 = 0x808080;
+        part->f4C = 0x60;
+        part->state++;
+        step->f4 = func_80030374(PS1_P(StgMotionArr, step->f34)->pos.values,
+                                ((StgPosArr *)&((PL_WORK *)D_800B51B0)->pos)->values) /
+                   (part->f4C + 0x10);
+        func_8001A050(0x1DA, &part->pos);
         /* fallthrough */
     case 1:
-        m = (StgMove *)record;
-        func_8002FFC4((s16 *)&record->pos, (s32 *)&m->fix, PS1_P(StgRec, s1->f34)->f56, record->f4C * 0x10, 0, 0);
-        s1->f4--;
-        if ((s16)s1->f4 < 0) {
-            record->state++;
-            s1->f4 = 4;
-            record->fB4 = 0x2E505050;
+        motion = (StgMotionArr *)part;
+        func_8002FFC4(motion->pos.values, motion->fix.values, PS1_P(StgRec, step->f34)->f56, part->f4C * 0x10, 0, 0);
+        step->f4--;
+        if ((s16)step->f4 < 0) {
+            part->state++;
+            step->f4 = 4;
+            part->fB4 = 0x2E505050;
         }
         return;
     default:
         return;
     case 2:
-        m = (StgMove *)record;
-        func_8002FFC4((s16 *)&record->pos, (s32 *)&m->fix, PS1_P(StgRec, s1->f34)->f56, record->f4C * 0x10, 0, 0);
-        record->fB4 += 0xFFEFEFF0;
-        s1->f4--;
-        if ((s16)s1->f4 < 0) {
-            record->state++;
-            record->f00 &= 0xFD;
-            par = PS1_P(StgRec, s1->f34);
-            par->f0C++;
-            func_8001A050(0x1DB, &record->pos);
+        motion = (StgMotionArr *)part;
+        func_8002FFC4(motion->pos.values, motion->fix.values, PS1_P(StgRec, step->f34)->f56, part->f4C * 0x10, 0, 0);
+        part->fB4 += 0xFFEFEFF0;
+        step->f4--;
+        if ((s16)step->f4 < 0) {
+            part->state++;
+            part->f00 &= 0xFD;
+            owner = PS1_P(StgRec, step->f34);
+            owner->f0C++;
+            func_8001A050(0x1DB, &part->pos);
         }
         return;
     case 3:
-        if (PS1_P(StgRec, s1->f34)->f0E & 4) {
-            record->f00 |= 2;
-            record->state++;
-            par = PS1_P(StgRec, s1->f34); /* reloaded: the test above uses the loaded address once and the copy loads it again */
-            record->pos = *(StgPos *)((u8 *)par + 0x180 + record->f0D * 8); /* PS1-layout: f0D is 5, 10, 6 or 11 (Stg_foe_init_combat_actor), and 11 is past f180[10] */
-            record->f1C = (u32)record->f1C << 16;
-            record->f20 = record->f20 << 16;
-            record->f24 = record->f24 << 16;
-            s1->f4 = 4;
-            s1->f0 |= 0x40;
+        if (PS1_P(StgRec, step->f34)->f0E & 4) {
+            part->f00 |= 2;
+            part->state++;
+            owner = PS1_P(StgRec, step->f34);
+            /* NEEDED: a shared local for the two reads of f0D changes nine
+             * lines. Each state loads the byte for its own pose copy. */
+            part->pos = ((MainGateFoePartOwner *)owner)->part_pose[part->f0D];
+            part->f1C = (u32)part->f1C << 16;
+            part->f20 = part->f20 << 16;
+            part->f24 = part->f24 << 16;
+            step->f4 = 4;
+            step->f0 |= 0x40;
         }
         return;
     case 4:
-        record->fB4 += 0x101010;
-        par = PS1_P(StgRec, s1->f34);
-        record->pos = *(StgPos *)((u8 *)par + 0x180 + record->f0D * 8); /* PS1-layout: as in state 3 (f0D can be 11) */
-        record->f1C = (u32)record->f1C << 16;
-        record->f20 = record->f20 << 16;
-        record->f24 = record->f24 << 16;
-        s1->f4--;
-        if ((s16)s1->f4 < 0) {
-            record->fB4 = 0x808080;
-            par = PS1_P(StgRec, s1->f34);
-            par->f0F |= 0x10;
-            s1->f0 |= 0x11;
+        part->fB4 += 0x101010;
+        owner = PS1_P(StgRec, step->f34);
+        part->pos = ((MainGateFoePartOwner *)owner)->part_pose[part->f0D];
+        part->f1C = (u32)part->f1C << 16;
+        part->f20 = part->f20 << 16;
+        part->f24 = part->f24 << 16;
+        step->f4--;
+        if ((s16)step->f4 < 0) {
+            part->fB4 = 0x808080;
+            owner = PS1_P(StgRec, step->f34);
+            owner->f0F |= 0x10;
+            step->f0 |= 0x11;
         }
         return;
     }

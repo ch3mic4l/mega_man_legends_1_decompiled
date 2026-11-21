@@ -54,26 +54,17 @@ void func_8001EC0C(void);
 void func_8001F070(void);
 void func_8002EE90(s32 a, s32 b);
 
-/* Switch on the byte f05. Case 0: when func_80042238(D_800B51B0) is nonzero, sets state to 0x80,
- * calls func_8001D854(0x10) and increments f05. Case 1: when D_80098788 is 0, clears mask 0x03 of
- * the player's f00, calls func_8002EE90 three times (0x10, 0x80; 0x56, 5; 0x28, 0x80) and
- * func_8001E6C0(0, 0, 0), zeroes the word at +0xC, stores the addresses of D_80115264 into
- * D_800BC7F0 and of D_801153E4 into the word at +0xA4, calls func_8001EAE8(D_80115250),
- * func_8001EC0C and func_8001F070 and increments f05. Case 2: when D_80098A72[0] is 0, calls
- * Cd_enqueue_4_id(0x2000001B) and increments f05; then (in any case) func_8001EC0C and
- * func_8001F070. Case 3: increments f05 when func_8001D878() is nonzero; then the same two calls.
- * Case 4: when D_80098A72[0] is 0, calls func_8001F1DC, stores the addresses of D_801152B4 into
- * D_800BC7F0 and of D_801153F4 into the word at +0xA4, sets f05 to 0, keeps only mask 0x01 of
- * state and increments f04; then the same two calls. After the switch, whatever the case: when
- * func_8001DE84() is nonzero, sets mask 0x01 of state. */
-void func_80100D00(StgRec *rec) {
-
-    switch (rec->f05) {
+/* Phase 0 (D_80115244) waits for the player and selects the first scene
+ * record, then queues CD data 0x2000001B. When the load and its wait finish
+ * it selects the second callback record and advances to the next phase.
+ * The next phase at 80100EF0 dispatches through the callback at +0xA4. */
+void St14_step_scene_data_1B_load(StgRec *controller) {
+    switch (controller->f05) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
-            rec->state = 0x80;
+            controller->state = 0x80;
             func_8001D854(0x10);
-            rec->f05 = rec->f05 + 1;
+            controller->f05 = controller->f05 + 1;
         }
         break;
     case 1:
@@ -83,26 +74,26 @@ void func_80100D00(StgRec *rec) {
             func_8002EE90(0x56, 5);
             func_8002EE90(0x28, 0x80);
             func_8001E6C0(0, 0, 0);
-            *(s32 *)((u8 *)rec + 0xC) = 0; /* PS1-layout */
+            STG_SET_BYTE_QUAD(controller->f0C, controller->f0D, controller->f0E, controller->f0F, 0, 0, 0, 0);
             D_800BC7F0 = PS1_A(D_80115264);
-            *(u32 *)((u8 *)rec + 0xA4) = PS1_A(D_801153E4); /* PS1-layout */
+            ((StgHdlRec *)controller)->fA4 = PS1_A(D_801153E4);
             func_8001EAE8(D_80115250);
             func_8001EC0C();
             func_8001F070();
-            rec->f05 = rec->f05 + 1;
+            controller->f05 = controller->f05 + 1;
         }
         break;
     case 2:
         if (D_80098A72[0] == 0) {
             Cd_enqueue_4_id(0x2000001B);
-            rec->f05 = rec->f05 + 1;
+            controller->f05 = controller->f05 + 1;
         }
         func_8001EC0C();
         func_8001F070();
         break;
     case 3:
         if (func_8001D878() != 0) {
-            rec->f05 = rec->f05 + 1;
+            controller->f05 = controller->f05 + 1;
         }
         func_8001EC0C();
         func_8001F070();
@@ -111,17 +102,17 @@ void func_80100D00(StgRec *rec) {
         if (D_80098A72[0] == 0) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(D_801152B4);
-            *(u32 *)((u8 *)rec + 0xA4) = PS1_A(D_801153F4); /* PS1-layout */
-            rec->f05 = 0;
-            rec->state = rec->state & 1;
-            rec->f04++;
+            ((StgHdlRec *)controller)->fA4 = PS1_A(D_801153F4);
+            controller->f05 = 0;
+            controller->state = controller->state & 1;
+            controller->f04++;
         }
         func_8001EC0C();
         func_8001F070();
         break;
     }
     if (func_8001DE84() != 0) {
-        rec->state = rec->state | 1;
+        controller->state = controller->state | 1;
     }
 }
 
