@@ -5768,7 +5768,7 @@ extern StgSparkRowA D_8011BD6C[];
 extern StgSparkRowB D_8011BE0C[];
 
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st0b_Stg_fx_spawn_radial_burst.c). The ring of sparks of func_80115270 with the first angle drawn (rand() & 0xFFF) and
- * the step 0x1000 / count, the same function as st0e's func_8010D9F8; see func_80115270 below for what each spark takes from the rows. The first rand() is drawn also when count <= 0;
+ * the step 0x1000 / count, the same function as st0e's Stg_fx_spawn_radial_burst; see func_80115270 below for what each spark takes from the rows. The first rand() is drawn also when count <= 0;
  * count 0 divides by zero (the asm traps). The typed-row C is 72 differing lines, 540 B against 520 (frame 0x50 against 0x48), docs/hard-m7-stageasm2.md. */
 #ifdef NON_MATCHING
 void Stg_fx_spawn_radial_burst(s32 kind, s32 idx, s32 count, StgPos *pos) {

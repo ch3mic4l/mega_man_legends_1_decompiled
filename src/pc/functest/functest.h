@@ -318,7 +318,7 @@ void functest_st04_func_80107264(void);
 void functest_st05_Stg_route_point_reached(void);
 void functest_st05_func_8012B948(void);
 void functest_st05_func_8012B788(void);
-void functest_st0e_func_8010D9F8(void);
+void functest_st0e_Stg_fx_spawn_radial_burst(void);
 void functest_st0e_func_8010DC00(void);
 void functest_st0e_Stg_fx_spark_line(void);
 void functest_st0e_func_801081AC(void);

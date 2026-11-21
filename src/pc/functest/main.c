@@ -545,7 +545,7 @@ static const struct {
     {"st04_func_80106C5C", functest_st04_func_80106C5C},
     {"st04_func_80107264", functest_st04_func_80107264},
     {"st05_Stg_route_point_reached", functest_st05_Stg_route_point_reached},
-    {"st0e_func_8010D9F8", functest_st0e_func_8010D9F8},
+    {"st0e_Stg_fx_spawn_radial_burst", functest_st0e_Stg_fx_spawn_radial_burst},
     {"st0e_func_8010DC00", functest_st0e_func_8010DC00},
     {"st0e_Stg_fx_spark_line", functest_st0e_Stg_fx_spark_line},
     {"st0e_func_801081AC", functest_st0e_func_801081AC},

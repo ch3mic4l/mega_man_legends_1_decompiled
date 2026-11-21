@@ -508,7 +508,7 @@ void func_80102104(StgRec *actor, s32 unused1, s32 unused2) {
     func_801021D4(actor);
 }
 
-/* Per-frame handler. When pos.x is above 0: a record from func_80031618() gets flag = 5, kind = 0x80, f3 = 0x40 and the 8 bytes at f180[1]; func_8010D9F8(0, 1, 2, f180 + 1), (0, 2, 2, ...) and (0, 3, 4, ...);
+/* Per-frame handler. When pos.x is above 0: a record from func_80031618() gets flag = 5, kind = 0x80, f3 = 0x40 and the 8 bytes at f180[1]; Stg_fx_spawn_radial_burst(0, 1, 2, f180 + 1), (0, 2, 2, ...) and (0, 3, 4, ...);
  * a record from func_80031518() gets flag = 1, kind = 0x2A, byte 3 = 1, the 8 bytes at 0x14 and byte 0x0C = 3; func_80052528(arg0); f08 = 2; returns.
  * Otherwise, when the scene flag 0x60C is set: if f09 is 0, func_8002FEA4(arg0, f44, f46, 0), f46 += f4E, func_8004B414(arg0); when func_80048E6C(arg0) minus the s16 at 0x2E is below 0x10: pos.y = that height, f20 = it << 16, f74 = 0, f09 = 1, func_8001A050(0x187, &pos);
  * if f09 is not 0, func_8002FEA4(arg0, f44, f46, 0) and func_8004B414(arg0).
@@ -535,9 +535,9 @@ void func_801021D4(StgRec *rec, s32 unused1, s32 unused2) {
             *(Bytes8 *)&fx->f38 = *(Bytes8 *)&rec->f180[1];
         }
         at = (u8 *)&rec->f180[1];
-        func_8010D9F8(0, 1, 2, at);
-        func_8010D9F8(0, 2, 2, at);
-        func_8010D9F8(0, 3, 4, at);
+        Stg_fx_spawn_radial_burst(0, 1, 2, at);
+        Stg_fx_spawn_radial_burst(0, 2, 2, at);
+        Stg_fx_spawn_radial_burst(0, 3, 4, at);
         obj = func_80031518();
         if (obj != NULL) {
             ((ObjHdr *)obj)->flag = 1;
@@ -3831,7 +3831,7 @@ void func_80108A44(StgRec *src) {
     }
 }
 
-/* Three passes, each calling func_8010D9F8(0, 7 + pass, 1, &buf) twice with buf = the 8 bytes at pos whose three halfwords each get (s8)D_80110524[rand() & 7] added. */
+/* Three passes, each calling Stg_fx_spawn_radial_burst(0, 7 + pass, 1, &buf) twice with buf = the 8 bytes at pos whose three halfwords each get (s8)D_80110524[rand() & 7] added. */
 void func_80108AE4(StgRec *rec) {
     Bytes8 buf;
     s32 id;
@@ -3846,7 +3846,7 @@ void func_80108AE4(StgRec *rec) {
         ((u16 *)&buf)[1] += (s8)D_80110524[rand() & 7];
         /* matching form: the `(s8)` cast (without it: 8 differing lines, 432 -> 424 B) */
         ((u16 *)&buf)[2] += (s8)D_80110524[rand() & 7];
-        func_8010D9F8(0, id, 1, &buf);
+        Stg_fx_spawn_radial_burst(0, id, 1, &buf);
         buf = *(Bytes8 *)&rec->pos;
         pass += 1;
         /* matching form: the two `(s8)` casts (without one: 4 to 10 differing lines, 432 -> 428 B) */
@@ -3854,7 +3854,7 @@ void func_80108AE4(StgRec *rec) {
         ((u16 *)&buf)[1] += (s8)D_80110524[rand() & 7];
         /* matching form: the `(s8)` cast (without it: 5 differing lines, 432 -> 424 B) */
         ((u16 *)&buf)[2] += (s8)D_80110524[rand() & 7];
-        func_8010D9F8(0, id, 1, &buf);
+        Stg_fx_spawn_radial_burst(0, id, 1, &buf);
     } while (pass < 3U);
 }
 
