@@ -573,7 +573,7 @@ void functest_st1a_func_80121C14(void);
 void functest_st1a_func_8011CB80(void);
 void functest_st1a_func_8011BA74(void);
 void functest_st1a_func_80103CB8(void);
-void functest_st1a_func_8010441C(void);
+void functest_st1a_MainGate_step_camera_entry(void);
 void functest_st1a_func_80129EC4(void);
 void functest_st0b_func_80117F30(void);
 

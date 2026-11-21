@@ -248,22 +248,22 @@ void func_80104378(StgRec *record) {
     }
 }
 
-/* Stage the player camera and release it after the timed entry.
- * Case 1 sets mask 0x10 of player fBD, then steps the camera height D_800B55EC.
+/* Starts the entry camera, moves it by ten units per tick in
+ * phase 1 and advances the linked sequence at frame 0x28.
  * The height uses wrapping fixed-point arithmetic and a signed halfword load.
  * Child and player fields retain the original callback-visible store order. */
-void func_8010441C(StgRec *record) {
+void MainGate_step_camera_entry(StgRec *scene) {
     PL_WORK *player=(PL_WORK *)D_800B51B0;
-    u32 y;
+    u32 camera_height;
     /* The asm holds ~2 in its own register for both masked stores (user ruling 2026-11-03, lock_clear mask local). */
     s32 lock_clear = ~2;
 
-    switch (record->f06) {
+    switch (scene->f06) {
     case 0:
-        *PS1_P(u8, record->f28) &= lock_clear;
+        *PS1_P(u8, scene->f28) &= lock_clear;
         /* f24 is read twice: one cached local is 26 differing lines, 528 B (formlint). */
-        *PS1_P(u8, record->f24) &= lock_clear;
-        PS1_P(StgRec, record->f24)->f46 = 0;
+        *PS1_P(u8, scene->f24) &= lock_clear;
+        PS1_P(StgRec, scene->f24)->f46 = 0;
         func_80103B34(2, 0, -0xC1, 0x780, 0x800U);
         D_800B51B8 = 3;
         D_800B51B9 = 1;
@@ -283,23 +283,23 @@ void func_8010441C(StgRec *record) {
         player->fBD |= 0x10;
         func_80103A14(2);
         func_801039DC(2);
-        record->f06 = record->f06 + 1;
+        scene->f06 = scene->f06 + 1;
         break;
     case 1:
         player->fBD |= 0x10;
-        y = D_800B55EC + 0xA;
-        D_800B55EC = y;
-        D_800B55E0 = (u32)y << 0x10;
+        camera_height = D_800B55EC + 0xA;
+        D_800B55EC = camera_height;
+        D_800B55E0 = (u32)camera_height << 0x10;
 
         /* f10 is read at each test: one cached local is 16 differing lines, 524 B (formlint). */
-        if (record->f10 == 0x10) {
+        if (scene->f10 == 0x10) {
             D_800B55F8 = 0x82;
-        } else if (record->f10 == 0x1C) {
-            record->f06 = record->f06 + 1;
+        } else if (scene->f10 == 0x1C) {
+            scene->f06 = scene->f06 + 1;
         }
         break;
     case 2:
-        if (record->f10 == 0x28) {
+        if (scene->f10 == 0x28) {
             func_801039DC(5);
         }
         break;
@@ -421,17 +421,14 @@ void func_801048F8(StgRec *record) {
     }
 }
 
-/* On f10 == 0: clears mask 0x02 of f00 of the record at f24, func_80103B34(2, 0, -0xC1, 0x898,
- * 0x800), stores constants in D_800B51B8, D_800B51B9, D_800B55D8..D_800B55F8, D_800B5224 and
- * D_800B5226, sets mask 0x03 of pl->f00 and mask 0x10 of pl->fBD, func_80103A14(3),
- * func_801039DC(3). On f10 == 0x3C: func_801039DC(6). Every call ends with func_80103A4C() and
- * func_80103B9C(0x50). */
-void func_8010493C(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Sets the player and camera pose on cue entry and advances the
+ * sequence on frame 0x3C. Services the scene camera each tick. */
+void MainGate_cue_0B_place_player_and_camera(StgRec *scene) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    switch (obj->f10) {
+    switch (scene->f10) {
     case 0:
-        PS1_P(StgRec, obj->f24)->f00 &= 0xFD;
+        PS1_P(StgRec, scene->f24)->f00 &= 0xFD;
         func_80103B34(2, 0, -0xC1, 0x898, 0x800U);
         D_800B51B8 = 3;
         D_800B51B9 = 1;
@@ -447,7 +444,7 @@ void func_8010493C(StgRec *obj) {
         D_800B55F8 = 0x83;
         D_800B5226 = 0;
         D_800B5224 = 0;
-        pl->f00 |= 3;
+        player->f00 |= 3;
         ((PL_WORK *)D_800B51B0)->fBD |= 0x10;
         func_80103A14(3);
         func_801039DC(3);
@@ -499,19 +496,17 @@ extern u8 D_8012FF64[];
 extern u8 D_8012FFB4[];
 extern u8 D_80130000[];
 
-/* Title controller step on sub. 0: D_800B5320 = 0, clears mask 0x02 of pl->f00,
- * func_8002EE90(0x7E, 0x80), func_8001E6C0(0, 0, 0), func_80103B34(0xF, 0, 0, 0, 0), D_800BC7F0 =
- * D_8012FFB4, cb = D_80130000, f0C = 0, func_8001EAE8(D_8012FF64), sub += 1. 1: sub += 1 when
- * func_80042238(pl) is nonzero. 2: D_80139710 = 0, Cd_enqueue_4_id(0x20010021), sub = 0, f06 = 0,
- * f07 = 0, state += 1. Every call ends with func_8001EC0C() and func_8001F070(). */
-void func_80104BAC(StgRec *h) {
-    TitleCtl *controller = (TitleCtl *)h; /* PS1-layout: the title controller record */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Installs the title controller callback and sets up the scene.
+ * After the player is ready, queues the CD operation and advances
+ * the controller to its input step. */
+void MainGate_begin_title_sequence(StgRec *record) {
+    TitleCtl *controller = (TitleCtl *)record; /* PS1-layout: the title controller record */
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
     switch (controller->sub) {
     case 0:
         D_800B5320 = 0;
-        pl->f00 &= 0xFD;
+        player->f00 &= 0xFD;
         func_8002EE90(0x7E, 0x80);
         func_8001E6C0(0, 0, 0);
         func_80103B34(0xF, 0, 0, 0, 0U);
@@ -522,7 +517,7 @@ void func_80104BAC(StgRec *h) {
         controller->sub++;
         break;
     case 1:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (func_80042238((u8 *)player) != 0) {
             controller->sub++;
         }
         break;
@@ -531,7 +526,7 @@ void func_80104BAC(StgRec *h) {
         Cd_enqueue_4_id(0x20010021U);
         controller->sub = 0;
         controller->f06 = 0;
-        h->f07 = 0;
+        record->f07 = 0;
         controller->state++;
         break;
     }
@@ -542,13 +537,10 @@ void func_80104BAC(StgRec *h) {
 extern u8 D_80130010[];
 extern u8 D_80130498[];
 
-/* A step of the title controller (the TitleCtl view): sub 0 waits for func_8001D878, then sets up the screen record and the
- * callback record D_80130498 and clears bit 0x80 of D_80139710; subs 1-3 run the callback (sub 3 only when f08 is not 0xFF).
- * Once D_80139710 has bit 0 set and bit 0x80 clear (sub 1 also sets bit 1), it plays 8 (func_80017C30), calls
- * func_8002EE90(0x17E, 0x80) and moves to the next state (sub 0); sub 3 with f08 0xFF moves on at once. Sets bit 0 of
- * D_80139710 when func_8001DE84 reports an input; ends with func_8001F070. */
-void func_80104CE8(StgRec *h) {
-    TitleCtl *ctl = (TitleCtl *)h; /* PS1-layout: the title controller record */
+/* Sets up the screen callback and polls controller input.
+ * Uses the flags in D_80139710 to advance the controller. */
+void MainGate_step_title_input(StgRec *record) {
+    TitleCtl *ctl = (TitleCtl *)record; /* PS1-layout: the title controller record */
 
     switch (ctl->sub) {
     case 0:
@@ -604,16 +596,14 @@ extern s8 D_800B5319;
 s32 func_80048D08(s32, s16 *);
 StgRec *func_8011F27C(void);
 
-/* The start-up state machine of an st1a record (state byte f05; the caller is not known, so no name). State 0, once D_80098A72 is zero: sets the player
- * block (pl) and its position words D_800B55D8..F8 to their start values, sets two player flag bits, queues the CD commands (Cd_enqueue_2 / Cd_enqueue_6)
- * and goes on to state 1, which picks 2 or 3 by bit 1 of D_80139710 (what that word holds was not read). State 2 waits for the CD (Cd_is_busy). State 3 sets
- * up two effect pairs at (-0x100 / 0x100, 0, 0xB00) with the words 0x40A00 / 0x40B00, resets the block D_800C3560..71, stores the address of the record
- * func_8011F27C returns in fA0, plays sound 0x2F and clears f00. */
-void func_80104EC8(StgRec *rec) {
-    s16 at[3];
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Resets the player pose and waits for the CD when the scene requests it.
+ * Sets up the paired effects, stage 0x1A area 0x0F request bytes and the
+ * kind-0x16 actor before clearing the scene record. */
+void MainGate_step_arena_entry_setup(StgRec *scene) {
+    s16 effect_pos[3];
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    switch (rec->f05) {
+    switch (scene->f05) {
     case 0:
         if (D_80098A72 == 0) {
             D_800B51B8 = 3;
@@ -630,25 +620,25 @@ void func_80104EC8(StgRec *rec) {
             D_800B55F8 = 0;
             D_800B5318 = 0;
             D_800B5319 = 0;
-            pl->f00 |= 3;
+            player->f00 |= 3;
             D_800B526D |= 0x10;
             Cd_enqueue_2(0, 1, 0);
             if (D_80139710 & 2) {
                 Cd_enqueue_6(0xBF);
             }
-            rec->f05++;
+            scene->f05++;
         }
         return;
     case 1:
         if (D_80139710 & 2) {
-            rec->f05 = 2;
+            scene->f05 = 2;
             return;
         }
-        rec->f05 = 3;
+        scene->f05 = 3;
         return;
     case 2:
         if (Cd_is_busy() == 0) {
-            rec->f05++;
+            scene->f05++;
         }
         break;
     case 3:
@@ -661,16 +651,16 @@ void func_80104EC8(StgRec *rec) {
         if (D_80139710 != 0) {
             func_80017C30(0);
         }
-        at[0] = -0x100;
-        at[1] = 0;
-        at[2] = 0xB00;
-        func_8003AC9C(func_80048D08(2, at), 0x40A00);
-        func_8003AC9C(func_80048D08(0xF, at), 0x40A00);
-        at[0] = 0x100;
-        at[1] = 0;
-        at[2] = 0xB00;
-        func_8003AC9C(func_80048D08(2, at), 0x40B00);
-        func_8003AC9C(func_80048D08(0xF, at), 0x40B00);
+        effect_pos[0] = -0x100;
+        effect_pos[1] = 0;
+        effect_pos[2] = 0xB00;
+        func_8003AC9C(func_80048D08(2, effect_pos), 0x40A00);
+        func_8003AC9C(func_80048D08(0xF, effect_pos), 0x40A00);
+        effect_pos[0] = 0x100;
+        effect_pos[1] = 0;
+        effect_pos[2] = 0xB00;
+        func_8003AC9C(func_80048D08(2, effect_pos), 0x40B00);
+        func_8003AC9C(func_80048D08(0xF, effect_pos), 0x40B00);
         D_800C356C = -1;
         D_800C356E = 0x1A;
         D_800C356F = 0xF;
@@ -681,10 +671,10 @@ void func_80104EC8(StgRec *rec) {
         D_800C356D = 0;
         D_800C3571 = 0xFF;
         D_800C3570 = 0xFF;
-        rec->fA0 = PS1_A(func_8011F27C());
+        scene->fA0 = PS1_A(func_8011F27C());
         func_8001A008(0x2F, 1, 0);
-        func_80042314((u8 *)pl);
-        rec->f00 = 0;
+        func_80042314((u8 *)player);
+        scene->f00 = 0;
         break;
     }
 }

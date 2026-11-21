@@ -639,7 +639,7 @@ static const struct {
     {"st1a_func_8011CB80", functest_st1a_func_8011CB80},
     {"st1a_func_8011BA74", functest_st1a_func_8011BA74},
     {"st1a_func_80103CB8", functest_st1a_func_80103CB8},
-    {"st1a_func_8010441C", functest_st1a_func_8010441C},
+    {"st1a_MainGate_step_camera_entry", functest_st1a_MainGate_step_camera_entry},
     {"st1a_func_80129EC4", functest_st1a_func_80129EC4},
     {"st1a_func_80129714", functest_st1a_func_80129714},
     {"st1a_func_80121ED4", functest_st1a_func_80121ED4},

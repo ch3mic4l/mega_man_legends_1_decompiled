@@ -592,6 +592,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a 0x80104EC8` | `MainGate_step_arena_entry_setup` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80130508[2]`; sets the stage and entry request bytes from `include/stgreq_ids.h` and calls `func_8011F27C`. |
+| `st1a 0x8010441C` | `MainGate_step_camera_entry` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80130498` sequence row 6; `func_80103B34(2, ...)` starts the camera and `func_801039DC(5)` advances the sequence. |
+| `st1a 0x80104CE8` | `MainGate_step_title_input` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80130508[1]` via `func_80105200`; loads the `D_80130498` callback record and latches `func_8001DE84` input. |
+| `st1a 0x8010493C` | `MainGate_cue_0B_place_player_and_camera` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80130498` sequence row 0x0B at 0x801304F0; `func_80103B34` sets view 2 and `func_801039DC` selects the linked step. |
+| `st1a 0x80104BAC` | `MainGate_begin_title_sequence` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80130508[0]` via `func_80105200`; installs `D_80130000`, then `Cd_enqueue_4_id` runs before the transition to entry 1. |
 | `st1a 0x801146D8` | `MainGate_step_scene_timed_actor` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_8012D580[6]`; uses scene 0x1B and 0x1D and the `func_80114B20` / `func_80114B48` cue setters. |
 | `st1b:func_80101FBC` (proposed) | `Flutter_cue_02_step_scene_49_actors` | func | Behaviour (m7-stgsingle2 r1). `D_8010DF28` cue 2 changes actors' modes and starts the fade. The scene slot 5 pointer is loaded by casting across the declared `StgPos` halfwords at +0x38. |
 | `st1b:func_8010208C` (proposed) | `Flutter_cue_03_step_scene_49_actors` | func | Behaviour (m7-stgsingle2 r1). `D_8010DF28` cue 3 releases earlier actors and starts new modes. It also reads the slot 5 pointer through a cast across the `StgPos` halfwords at +0x38. |
