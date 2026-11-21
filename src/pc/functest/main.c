@@ -789,7 +789,7 @@ static const struct {
     {"st00_Stg_slot_hit_reaction", functest_st00_Stg_slot_hit_reaction},
     {"st06_func_80108F6C", functest_st06_func_80108F6C},
     {"st06_func_80114988", functest_st06_func_80114988},
-    {"st00_func_801164A8", functest_st00_func_801164A8},
+    {"st00_Stg_breakable_tip_over", functest_st00_Stg_breakable_tip_over},
     {"st00_func_80114170", functest_st00_func_80114170},
     {"st0b_func_80103858", functest_st0b_func_80103858},
     {"st0b_func_8010179C", functest_st0b_func_8010179C},
