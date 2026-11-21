@@ -8304,3 +8304,24 @@ Fix round of m7-stgname3 r1 (review finding 1, 2026-11-21): the families its bri
 ## m7-stgsingle4 r1
 
 Named 98 single-copy overlay functions (39,760 original bytes) from st00 through st12. The naming ledger records the linked tables, callers and body evidence for each symbol and preserves the proposed names for deferred forms. Cross-overlay counterparts remain with the family pass.
+## m7-stgfn2 r1
+Scope: the naming pass on the stage overlays' FUNCTIONAL functions still called `func_` after m7-stgfn1 (63 at BASE by
+`tools/functriage.py` with `tools/families.py`, 32,132 B; st06 `func_80103438` had become `St06_step_intro` on master).
+- Named: 60 functions (31,988 B). The four stgfn1 section skips whose sections are free since the master merge took stgfn1's proposals
+  (st05 `Stg_route_choose_move_state`, `Stg_landing_sequence_step`, st00 `Stg_breakable_tip_over`, st1a `Stg_enemy_hit_step`).
+  Families first, one name per family (`_alt` only for st00's two `Stg_step_sprite_sequences` copies), then the singles largest first.
+- Singles: two read-only helper passes read each body, its table or callers and its functest and proposed names; each proposal was
+  checked against the comment and neighbours. Speculative words were dropped: `St1a_step_table_object` (not "prop"), `St1a_draw_packet_row`
+  (not "panel"), `St0b_step_cued_jitter` (what D_800BC7D4 moves is not proven). st13 `func_8010D928` takes `Stg_chase_player_timed` by
+  behaviour: its asm is cut by the split (tail `func_8010D9F8`), so families.py does not pair it with st0e's.
+- Two earlier "name kept" rulings are replaced by behaviour names: st09/st1d `Stg_init_actor_with_children` (m7-sweep79) and st17
+  `St17_group_06_step_clips_and_cued_scripts` (m7-stgname); st09 `func_80105870`'s comment proposal `Stg09_actor_init_a` became
+  `St09_init_ground_offset_actor`.
+- Comments corrected where they were wrong or held session notes: st00 `Stg_step_launched_object_blink_out` (state 3 of D_8011C84C),
+  st05 `St05_init_landing_actor`, `St05_step_ground_wave`, `St05_test_gate_crossed`, `St05_set_message_value_by_count`, st13
+  `Stg_ground_obj_run`, `Stg_chase_player_timed`, st1d `St1d_step_burst_then_fade`, `Stg_actor_variant_init_alt`; st1a
+  `Stg_enemy_hit_step` and st17 `Stg_select_script_pair` got their first human comment; st0e `Stg_fx_spark_line`'s parameters are named.
+- Left: st13 / st14 `func_8010D9F8` (the tails the split cut off st13 `Stg_chase_player_timed` and its st14 copy, entered only through
+  stale jals) and st03 `func_8010D3E4` (28 B: state 0 -> 1 and fAC cleared; what fAC means there is not shown).
+- History docs (`docs/hard*.md`, old `docs/claims.md` rows) keep the address names; `tests/test_walk_farm.py` keeps its synthetic stop
+  names. One `wraps.c` comment line keeps `func_80100BF8` (farmhits edits the line above it).
