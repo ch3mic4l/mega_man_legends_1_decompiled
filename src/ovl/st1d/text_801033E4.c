@@ -368,8 +368,9 @@ void func_80103D6C(StgRec *rec) {
     }
 }
 
-/* If state == 0: state = 1; fAC = 0; f330 = 0. */
-void func_80103FB4(StgRec *rec) {
+/* Entry 2 of the f09 table of the linked-object actor (init Stg_obj_init_links): sets animation 0 once and holds (no done flag: it waits for
+ * another handler to change f09). Also in st09. */
+void Stg_obj_links_idle_hold(StgRec *rec) {
     if (rec->state == 0) {
         rec->state = 1U;
         rec->fAC = 0;
