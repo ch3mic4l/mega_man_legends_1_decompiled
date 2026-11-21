@@ -3237,3 +3237,9 @@ add rows of the table above here.
 | Address | Name | Kind | Source |
 | --- | --- | --- | --- |
 | `main 0x8002F3A8` | `Pool_apply_hold_flags` (was `func_8002F3A8`) | func | The pool walk in `func_8002EE90` uses this helper when it retains a live slot. Its fixture models the exact order of the two toggles and two sets on the hold byte at +6. |
+
+### Scene camera commands (m7-mainname5 r1)
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `main 0x800399EC` | `Camera_queue_command` (was `func_800399EC`) | func | `func_80039A38` resets the ring and passes a record address from the camera or actor. `func_80039A60` dereferences the queued address to read a command word and changes the camera follow state or saves and restores the scene camera block. |
