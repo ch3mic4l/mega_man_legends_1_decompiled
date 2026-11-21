@@ -130,12 +130,12 @@ extern u8 D_80098788;
 extern u32 D_80122B50;
 void func_8001D854(u8 arg0);
 void func_8011606C(StgRec *arg0);
-void func_801161C8(StgRec *);
+void St17_step_air_battle_lead_in(StgRec *);
 s32 func_801166C8(StgRec *arg0);
 
 /* Switch on f09. Case 0 calls func_80017C30(1), func_8001A008(0x181, 0, 0) and func_8011606C(rec),
  * clears f0C and f0D. Case 1 waits for D_80098A72 == 0, then resets f0E, f0F (5), f1C, state and
- * f0B. Case 2 calls func_801161C8. Case 3 calls func_80116510 and, when f0C != f0D, func_801166C8;
+ * f0B. Case 2 calls St17_step_air_battle_lead_in. Case 3 calls func_80116510 and, when f0C != f0D, func_801166C8;
  * if that returns nonzero, func_80116900 decides between advancing f09 and returning to f08 = 2,
  * f09 = 0, state = 0; f0D = f0C runs regardless. Case 4 counts f1C to 0x78, then sets mask 0x40 in
  * Player_work fBD. Cases 5 to 7 run the exit sequence (func_80053AA4 and Cd_enqueue_2 when mask
@@ -165,7 +165,7 @@ void func_8011552C(StgFx *h) {
         }
         break;
     case 2:
-        func_801161C8(obj);
+        St17_step_air_battle_lead_in(obj);
         break;
     case 3:
         func_80116510(obj);
@@ -381,7 +381,7 @@ extern u32 D_80122B4C;
  * D_800C1B6C stock raised or reset), then a camera record (owner f03 0) or a pod record with a HUD row (Hud_row_take), each
  * kept in D_80122B4C / D_80122B50. */
 #ifdef NON_MATCHING
-void func_80115C24(StgRec *owner) {
+void Stg_spawn_linked_records(StgRec *owner) {
     StgRec *pool_rec;
     u16 *level;
     StgRec *cam;
@@ -497,7 +497,7 @@ void func_80115C24(StgRec *owner) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80115C24);
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", Stg_spawn_linked_records);
 #endif
 
 extern u32 D_80122B54[];
@@ -569,15 +569,17 @@ void func_80042314(u8 *);
  * the OR of three PL_WORK halfwords) at 0x6C, case 2 sets state = 6 at 0x140, case 4 steps state
  * at 0xF. Cases 3 and 5 wait for D_80098A72 == 0, case 7 for mask 0x08000000 of D_80098A58 to
  * clear; case 8 calls func_80042314(Player_work), clears f1C and state and does f09++. */
-void func_801161C8(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Step the air-battle lead-in before the active controller phase.
+ * Run the timed cues, wait for the CD conditions and advance the scene. */
+void St17_step_air_battle_lead_in(StgRec *scene) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
     /* one counter local per case: a shared one takes other registers (the compare constant is loaded before the add) */
-    s32 n;
-    s32 n1;
-    s32 n2;
-    s32 n4;
+    s32 intro_frame;
+    s32 input_frame;
+    s32 cue_frame;
+    s32 settle_frame;
 
-    if ((obj->state < 3U) && (func_8001DE84() != 0)) {
+    if ((scene->state < 3U) && (func_8001DE84() != 0)) {
         if (D_80098A58 & 0x08000000) {
             func_80053AA4(0);
             Cd_enqueue_2(0, 1, 0);
@@ -587,72 +589,72 @@ void func_801161C8(StgRec *obj) {
         PS1_P(StgRec, D_80122B48)->fAD = 0xFF;
         PS1_P(StgRec, D_80122B48)->f0C = 0x2E;
         func_80017C30(9);
-        obj->f0E = 1;
-        obj->state = 3;
+        scene->f0E = 1;
+        scene->state = 3;
     }
-    switch (obj->state) {
+    switch (scene->state) {
     case 0:
         D_800C0F96[0] = 0;
-        n = obj->f1C + 1;
-        obj->f1C = n;
-        if (n == 6) {
+        intro_frame = scene->f1C + 1;
+        scene->f1C = intro_frame;
+        if (intro_frame == 6) {
             func_80053A08(0, 1);
             return;
         }
-        if (n == 10) {
+        if (intro_frame == 10) {
             func_8001A008(0x19E, 0, 0);
             return;
         }
-        if (n == 40) {
-            obj->state += 1;
+        if (intro_frame == 40) {
+            scene->state += 1;
         }
         return;
     case 1:
-        D_800C0F96[0] = pl->f140 | (pl->f126 | pl->f13E);
-        n1 = obj->f1C + 1;
-        obj->f1C = n1;
-        if (n1 == 0x6C) {
-            obj->state += 1;
+        D_800C0F96[0] = player->f140 | (player->f126 | player->f13E);
+        input_frame = scene->f1C + 1;
+        scene->f1C = input_frame;
+        if (input_frame == 0x6C) {
+            scene->state += 1;
         }
         return;
     case 2:
         D_800C0F96[0] = 0;
-        n2 = obj->f1C + 1;
-        obj->f1C = n2;
-        if (n2 == 0xA0) {
+        cue_frame = scene->f1C + 1;
+        scene->f1C = cue_frame;
+        if (cue_frame == 0xA0) {
             func_8001A008(0x19F, 0, 0);
             return;
         }
-        if (n2 == 0xB4) {
+        if (cue_frame == 0xB4) {
             PS1_P(StgRec, D_80122B48)->fAC = 1;
             PS1_P(StgRec, D_80122B48)->fAD = 0xFF;
             PS1_P(StgRec, D_80122B48)->f0C = 0;
             return;
         }
-        if (n2 == 0x140) {
-            obj->state = 6;
+        if (cue_frame == 0x140) {
+            scene->state = 6;
         }
         return;
     case 3:
         if (D_80098A72 == 0) {
             D_800C0F96[0] = 0;
-            obj->f1C = 0;
-            obj->f0E = 2;
-            obj->state += 1;
+            scene->f1C = 0;
+            scene->f0E = 2;
+            scene->state += 1;
         }
         return;
     case 4:
-        n4 = obj->f1C + 1;
-        obj->f1C = n4;
-        if (n4 == 0xF) {
+        settle_frame = scene->f1C + 1;
+        scene->f1C = settle_frame;
+        if (settle_frame == 0xF) {
             func_80017C30(1);
-            obj->f1C = 0;
-            obj->state += 1;
+            scene->f1C = 0;
+            scene->state += 1;
         }
         return;
     case 5:
         if (D_80098A72 == 0) {
-            obj->state += 1;
+            scene->state += 1;
         }
         return;
     case 6:
@@ -662,21 +664,21 @@ void func_801161C8(StgRec *obj) {
         }
         func_80053A08(0, 0);
         func_8001A008(0x182, 0, 0);
-        obj->state += 1;
+        scene->state += 1;
         return;
     case 7:
         if ((D_80098A58 & 0x08000000) == 0) {
-            obj->state += 1;
+            scene->state += 1;
         }
         return;
     case 8:
-        func_80042314((u8 *)pl);
+        func_80042314((u8 *)player);
         func_8001A008(0x12, 0, 0);
         func_8001A008(0x19F, 0, 0);
         func_8001A008(0x181, 0, 0);
-        obj->f1C = 0;
-        obj->state = 0;
-        obj->f09 += 1;
+        scene->f1C = 0;
+        scene->state = 0;
+        scene->f09 += 1;
         break;
     }
 }

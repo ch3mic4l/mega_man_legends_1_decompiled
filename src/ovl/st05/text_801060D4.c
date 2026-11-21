@@ -29,7 +29,7 @@ void func_8001EC0C(void);
 void func_8001F070(void);
 void func_801168C0(StgRec *);
 void func_801267B0(StgRec *, s32);
-s16 func_8010FD18(StgRec *, s32);
+s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
 void func_80031A4C(u8 *arg0);
@@ -190,7 +190,7 @@ void func_80105D08(void);
 void func_8010602C(s32, s32);
 void func_80106074(s32);
 void func_80106098(void);
-void func_80103B10(TitleCtl *c);
+void Stg_step_title_continue(TitleCtl *c);
 void func_80105220(TitleCtl *c);
 void func_80105BF0(TitleCtl *arg0);
 s32 func_8002FE74(u32 arg0);
@@ -207,22 +207,25 @@ extern u8 D_800BC730[]; /* the camera object (PS1-layout) */
 extern s8 D_80137E78;
 void func_80039820(void);
 
-/* A cut-scene controller (state byte h->f04): state 0 sets scene flag 0x7E0; state 1 waits for func_80042238 on the player, then gives it
+/* A cut-scene controller (state byte scene->f04): state 0 sets scene flag 0x7E0; state 1 waits for func_80042238 on the player, then gives it
  * kind 3, saves the position (0x400, -1, 0x1D1F) with a zero rotation, sets bit 0x10 of fBD and puts the camera object 0x3840 behind the
  * player's heading; state 2 waits for the fade (D_80098A72); states 3 and 4 start messages 0x2F and 0x31 (4 once the pad word's bit
  * 0x08000000 is clear); state 5 releases the player (func_80042314) and picks D_80137E78 at random below 24; state 6 keeps the camera
  * behind the player (it stays there); state 7 starts message 0x35; state 8 fills the camera request (D_800C3560..D_800C3571, mode 1);
  * state 9 waits for request mode 2, moves it to 3, clears flags 0x7E0 and 0x208, releases the player and ends the controller. */
-void func_801060D4(StgRec *h) {
-    u8 *cam = D_800BC730; /* PS1-layout */
-    u16 ang; /* stays u16: widening it to s32 or u32 changes 61 lines and grows the function from 1088 to 1096 bytes (formlint) */
-    s32 c;
-    s8 *mode;
+/* Lock the Downtown scene while the camera follows behind the player.
+ * Queue the three messages and submit the closing camera request.
+ * Clear the scene lock and release the player once the request advances. */
+void func_801060D4(StgRec *scene) {
+    u8 *camera = D_800BC730; /* PS1-layout */
+    u16 camera_yaw; /* stays u16: widening it to s32 or u32 changes 61 lines and grows the function from 1088 to 1096 bytes (formlint) */
+    s32 cos_yaw;
+    s8 *request_mode;
 
-    switch (h->f04) {
+    switch (scene->f04) {
     case 0:
         func_8001DA8C(0x7E0);
-        h->f04++;
+        scene->f04++;
         break;
     case 1:
         if (func_80042238(D_800B51B0) != 0) {
@@ -241,52 +244,52 @@ void func_801060D4(StgRec *h) {
             ((PL_WORK *)D_800B51B0)->fBD |= 0x10;
             func_8001E6C0(0, 0, 0);
             /* the camera yaw is stored before the angle is taken: the other way round one load serves both (7 differing lines) */
-            *(s32 *)(cam + 0x40) = (u32)(((PL_WORK *)D_800B51B0)->rot.y + 0x800) << 16; /* PS1-layout */
-            ang = (((PL_WORK *)D_800B51B0)->rot.y + 0x800) & 0xFFF;
-            *(s32 *)(cam + 0x10) = ((PL_WORK *)D_800B51B0)->savedFix.x - rsin(ang) * 0x3840; /* PS1-layout */
-            c = rcos(ang);
-            *(s32 *)(cam + 0x44) = 0x800000; /* PS1-layout */
-            *(s32 *)(cam + 0x48) = 0x2000000; /* PS1-layout */
-            *(s32 *)(cam + 0x18) = ((PL_WORK *)D_800B51B0)->savedFix.z - c * 0x3840; /* PS1-layout */
-            *(s32 *)(cam + 0x14) = ((PL_WORK *)D_800B51B0)->savedFix.y - 0x2BC0000; /* PS1-layout */
-            h->f04++;
+            *(s32 *)(camera + 0x40) = (u32)(((PL_WORK *)D_800B51B0)->rot.y + 0x800) << 16; /* PS1-layout */
+            camera_yaw = (((PL_WORK *)D_800B51B0)->rot.y + 0x800) & 0xFFF;
+            *(s32 *)(camera + 0x10) = ((PL_WORK *)D_800B51B0)->savedFix.x - rsin(camera_yaw) * 0x3840; /* PS1-layout */
+            cos_yaw = rcos(camera_yaw);
+            *(s32 *)(camera + 0x44) = 0x800000; /* PS1-layout */
+            *(s32 *)(camera + 0x48) = 0x2000000; /* PS1-layout */
+            *(s32 *)(camera + 0x18) = ((PL_WORK *)D_800B51B0)->savedFix.z - cos_yaw * 0x3840; /* PS1-layout */
+            *(s32 *)(camera + 0x14) = ((PL_WORK *)D_800B51B0)->savedFix.y - 0x2BC0000; /* PS1-layout */
+            scene->f04++;
         }
         break;
     case 2:
         if (D_80098A72 == 0) {
-            h->f04++;
+            scene->f04++;
         }
         break;
     case 3:
         func_80053A08(0, 0x2F);
-        h->f04++;
+        scene->f04++;
         break;
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
             func_80053A08(0, 0x31);
-            h->f04++;
+            scene->f04++;
         }
         break;
     case 5:
         if (!(D_80098A58 & 0x08000000)) {
             func_80042314(D_800B51B0);
             D_80137E78 = rand() % 24;
-            h->f04++;
+            scene->f04++;
         }
         break;
     case 6:
         /* The heading is read as halfword 0x2B of the record (rot.y, PS1-layout), twice: through ->rot.y cse merges the two reads into one lh (3 differing lines);
          * the yaw is stored before the angle is taken, as in state 1 (the other way round: 6 differing lines) */
-        *(s32 *)(cam + 0x40) = (u32)(((s16 *)(PL_WORK *)D_800B51B0)[0x2B] + 0x800) << 16; /* PS1-layout */
-        ang = (((s16 *)(PL_WORK *)D_800B51B0)[0x2B] + 0x800) & 0xFFF; /* PS1-layout */
-        *(s32 *)(cam + 0x10) = ((PL_WORK *)D_800B51B0)->fix.x - rsin(ang) * 0x3840; /* PS1-layout */
-        *(s32 *)(cam + 0x18) = ((PL_WORK *)D_800B51B0)->fix.z - rcos(ang) * 0x3840; /* PS1-layout */
-        *(s32 *)(cam + 0x14) = ((PL_WORK *)D_800B51B0)->fix.y - 0x2BC0000; /* PS1-layout */
+        *(s32 *)(camera + 0x40) = (u32)(((s16 *)(PL_WORK *)D_800B51B0)[0x2B] + 0x800) << 16; /* PS1-layout */
+        camera_yaw = (((s16 *)(PL_WORK *)D_800B51B0)[0x2B] + 0x800) & 0xFFF; /* PS1-layout */
+        *(s32 *)(camera + 0x10) = ((PL_WORK *)D_800B51B0)->fix.x - rsin(camera_yaw) * 0x3840; /* PS1-layout */
+        *(s32 *)(camera + 0x18) = ((PL_WORK *)D_800B51B0)->fix.z - rcos(camera_yaw) * 0x3840; /* PS1-layout */
+        *(s32 *)(camera + 0x14) = ((PL_WORK *)D_800B51B0)->fix.y - 0x2BC0000; /* PS1-layout */
         break;
     case 7:
         if (func_80042238(D_800B51B0) != 0) {
             func_80053A08(0, 0x35);
-            h->f04++;
+            scene->f04++;
         }
         break;
     case 8:
@@ -301,19 +304,19 @@ void func_801060D4(StgRec *h) {
             D_800C356D[0] = 0;
             D_800C3571 = 0xA;
             D_800C3570 = 2;
-            h->f04++;
+            scene->f04++;
         }
         break;
     case 9:
-        mode = &D_800C356C; /* the request mode through a pointer: read and written as D_800C356C it is addressed absolutely twice (6 differing lines) */
-        if (*mode == 2) {
-            (*mode)++;
+        request_mode = &D_800C356C; /* the request mode through a pointer: read and written as D_800C356C it is addressed absolutely twice (6 differing lines) */
+        if (*request_mode == 2) {
+            (*request_mode)++;
             func_8001DCD0(0x7E0);
             func_8001DCD0(0x208);
             func_80042314(D_800B51B0);
             D_800A395C = 1;
             func_80039820();
-            h->f00 = 0;
+            scene->f00 = 0;
         }
         break;
     }

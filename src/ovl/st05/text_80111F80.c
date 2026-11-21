@@ -32,7 +32,7 @@ void func_8001EC0C(void);
 void func_8001F070(void);
 void func_801168C0(StgRec *);
 void func_801267B0(StgRec *, s32);
-s16 func_8010FD18(StgRec *, s32);
+s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
 void func_80031A4C(u8 *arg0);
@@ -200,7 +200,7 @@ void func_80105D08(void);
 void func_8010602C(s32, s32);
 void func_80106074(s32);
 void func_80106098(void);
-void func_80103B10(TitleCtl *c);
+void Stg_step_title_continue(TitleCtl *c);
 void func_80105220(TitleCtl *c);
 void func_80105BF0(TitleCtl *arg0);
 s32 func_8002FE74(u32 arg0);
@@ -298,20 +298,20 @@ extern u32 D_801310E8[];
 void func_8010D400(ObjHdr *arg0);
 void func_8010D7B8(StgRec *arg0);
 extern u32 D_80131118[];
-void func_8010D7D8(StgRec *arg0);
+void Stg_idle_run(StgRec *arg0);
 extern u8 D_80131128[][16];
 s32 func_8010FCC8(s32);
-void func_8010D814(StgRec *arg0);
-s32 func_8010FC28(s32);
-void func_8010D884(StgRec *arg0);
-void func_8010D8F8(StgRec *arg0);
+void Stg_idle_wait_start(StgRec *arg0);
+s32 Stg_near_action_anim(s32);
+void Stg_idle_wait(StgRec *arg0);
+void Stg_idle_action_end(StgRec *arg0);
 void func_8010D960(StgRec *arg0);
 extern u32 D_80131168[];
-void func_8010D97C(StgRec *arg0);
+void Stg_near_mode1_run(StgRec *arg0);
 void func_8010D9B8(StgRec *arg0);
 extern u8 D_801311D4[][16];
 extern u8 D_80131194[];
-s32 func_8010FCD8(u8);
+s32 Stg_near_walk_anim(u8);
 extern u8 D_801311F4[];
 void func_8010DA10(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
@@ -326,7 +326,7 @@ void func_8010DEC4(StgRec *arg0);
 void func_8010DF80(StgRec *arg0);
 void func_8010E024(StgRec *arg0);
 extern u32 D_80131204[];
-void func_8010E068(StgRec *arg0);
+void Stg_near_mode2_run(StgRec *arg0);
 void func_8010E0A4(StgRec *arg0);
 extern u8 D_80131230[][16];
 extern u8 D_80131220[];
@@ -335,14 +335,14 @@ void func_8010E548(StgRec *arg0);
 void func_8010E570(StgRec *arg0);
 void func_8010E618(StgRec *arg0);
 extern u32 D_80131260[];
-void func_8010E6A4(StgRec *arg0);
-void func_8010E6E0(StgRec *arg0);
+void Stg_wander_run(StgRec *arg0);
+void Stg_wander_init(StgRec *arg0);
 void func_8010EB04(StgRec *arg0);
-void func_8010EB2C(StgRec *arg0);
-void func_8010EBD4(StgRec *arg0);
-void func_8010EC38(StgRec *arg0);
+void Stg_wander_circle(StgRec *arg0);
+void Stg_wander_turn(StgRec *arg0);
+void Stg_wander_turn_away(StgRec *arg0);
 extern u32 D_801312CC[];
-void func_8010EC88(StgRec *arg0);
+void Stg_near_mode4_run(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
 void func_8010ECC4(StgRec *arg0);
 extern s8 D_800987B0[];
@@ -351,17 +351,17 @@ void func_8010EE84(StgRec *arg0);
 u8 func_8010EF28(StgRec *);
 void func_8010EFAC(StgRec *arg0);
 extern u32 D_801312DC[];
-void func_8010F070(StgRec *arg0);
+void Stg_near_mode5_run(StgRec *arg0);
 void func_8010F0AC(StgRec *arg0);
 void func_8010F198(StgRec *arg0);
 void func_8010F26C(StgRec *arg0);
 extern u32 D_801312E8[];
-void func_8010F330(StgRec *arg0);
+void Stg_near_mode6_run(StgRec *arg0);
 void func_8010F36C(StgRec *arg0);
 void func_8010F4C0(StgRec *arg0);
 void func_8010F510(StgRec *arg0);
 extern u32 D_80131300[];
-void func_8010F574(StgRec *arg0);
+void Stg_near_mode7_run(StgRec *arg0);
 u32 func_8003A13C(void);
 void func_8010F710(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
@@ -371,17 +371,14 @@ extern u8 D_800B51B9;
 extern u8 D_800B51BA;
 void func_8010F8A8(StgRec *arg0);
 extern u32 D_80131314[];
-void func_8010F97C(StgRec *arg0);
+void Stg_near_mode8_run(StgRec *arg0);
 void func_8010F9B8(StgRec *arg0);
 void func_8010FAA0(StgRec *arg0);
 void func_8010FB20(StgRec *arg0);
 extern u32 D_800B5334;
-void func_8010FBC0(StgRec *arg0);
-s32 func_8010FC28(s32 arg0);
+void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_8010FCC8(s32 arg0);
-s32 func_8010FCD8(u8 arg0);
 extern u8 D_8013106C[];
-s16 func_8010FD18(StgRec *arg0, s32 arg1);
 extern u32 D_80131320[];
 void func_8010FE10(ObjHdr *arg0);
 extern u32 D_8013132C[];
@@ -501,7 +498,7 @@ void func_8011214C(StgRec *obj) {
 }
 
 /* Mode 2 of the stage object's mode table D_80131380: gives the object's pool slot back and then the slot of the object linked at +0x36C. The link is 0 when the allocation
- * of that companion failed (the pool was full); the original then still runs func_80031824 on address 0 (PS1_P_LOW, as the companion update in func_80111898 does). */
+ * of that companion failed (the pool was full); the original then still runs func_80031824 on address 0 (PS1_P_LOW, as the companion update in Stg_update_actor_and_companion does). */
 void func_80112230(StgRec *obj) {
     func_80031824((u8 *)obj);
     func_80031824(PS1_P_LOW(u8, *(u32 *)((u8 *)obj + 0x36C))); /* PS1-layout: the link word at +0x36C (the member f36C is two bytes wide) */
@@ -869,7 +866,7 @@ void func_80112B58(StgRec *obj) {
     }
 }
 
-/* Sub-state 7 of the sub-record at +0x328 (D_80131398[7], so StgFn): selected by f09 = 7; no store of 7 into f09 of this object class was found in the overlay's C or asm (the 7 and 8 of func_8010FBC0 and func_80116254 belong to the classes with the sub-record at +0x348 and +0x308 and their own tables), so the byte can only come from the object's creation data [A] (docs/pc-card-t9.md, T9ze). State 0 sets the state 1, the byte +0xAC to 1 and
+/* Sub-state 7 of the sub-record at +0x328 (D_80131398[7], so StgFn): selected by f09 = 7; no store of 7 into f09 of this object class was found in the overlay's C or asm (the 7 and 8 of Stg_near_selected_mode_set and func_80116254 belong to the classes with the sub-record at +0x348 and +0x308 and their own tables), so the byte can only come from the object's creation data [A] (docs/pc-card-t9.md, T9ze). State 0 sets the state 1, the byte +0xAC to 1 and
  * clears the counter +8 of the sub-record; state 1 turns the heading +0x56 toward the vector +0x14 of the object D_801380A0 holds for the byte +0xD (func_80031BEC, limit 0x20) and, when the turn
  * comes to 0, goes to state 2 with bit 4 of the byte +0xE set; state 2 waits until that object has the bit 4 of its byte +0xE (state 3) and counts the halfword +0xCA down while it is not 0; state 3
  * does the countdown and, at 0, goes to state 4 with the byte +0xF bit 6 set, +0xAC = 2, the sub-record's halfword +4 = 8 and, in the record D_80138094 names, the byte +9 = 1 and the halfword +0xA = 0;

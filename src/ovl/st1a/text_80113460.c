@@ -23,6 +23,10 @@
  * (func_80114478 / func_801144A0), sometimes set fAC and cursor's f02 = 0, and advance f09.
  * Afterwards, always: func_801144C8, then func_800322A8(rec, fAC, f02) if fAC != fAD, else
  * func_80032488, then func_8002C8CC(rec, 0x32, 0x200, 0) when byte +0x12 of cursor is nonzero. */
+/* First script branch of the kind selected by func_8011318C.
+ * Snapshot the transform, synchronize animation and cursor cues with the scene's
+ * phase and tick, and apply the requested effect after updating the model.
+ * Keep the address name until the actor's identity is established. */
 void func_80113460(StgRec *record, void *scene, void *cursor_data) {
     StgInitA *cursor = (StgInitA *)cursor_data;
     u8 anim; /* unsigned copy of fAC: the original loads it with lbu (the field is s8); widening it to u32 or s32 changes 1 line */
@@ -332,6 +336,10 @@ void func_80113E04(StgRec *record, void *unused, void *cursor_data) {
  * scripts). Cases 14, 15 and 16 call func_8002FEA4(rec, 0x200, 0, 0) every tick. Afterwards,
  * always func_801144C8, the animation call as in func_80113460, and func_8002C8CC(rec, 0x32,
  * 0x200, 0) when cursor's f12 is nonzero. */
+/* Second script branch of the kind selected by func_8011318C.
+ * Snapshot the transform and step its animations and cursor cues off the scene
+ * phase, then update the model and apply the requested effect.
+ * Keep the address name until the actor's identity is established. */
 void func_80113EE8(StgRec *record, void *scene, void *cursor_data) {
     StgMsgCur *cursor = (StgMsgCur *)cursor_data;
     u8 anim; /* unsigned copy of fAC: the original loads it with lbu (the field is s8) */
@@ -883,6 +891,10 @@ PS1_LAYOUT(StgMsgIn, 0x14);
  * cursor (func_801157D8 / func_80115800), set fAC and cursor's f02 = 0 and advance f09; some set fAD =
  * 0xFF first. Cases 7 to 9 add 0xA to pos.x (f1C = pos.x << 16); case 13 calls func_8002FEA4(rec,
  * 0xA4, 0, 0) when its test fails. */
+/* Scene update for the actor set up by func_80114CB8.
+ * Advance animation and cursor cues on the scene tick, then slide the actor
+ * along x in the later phases.
+ * Keep the address name until the actor's identity is established. */
 void func_80114E90(StgRec *record, void *scene_data, void *cursor_data) {
     StgMsgIn *scene = (StgMsgIn *)scene_data;
     StgMsgCur *cursor = (StgMsgCur *)cursor_data;
@@ -1279,6 +1291,10 @@ void func_80115A90(StgRec *record, void *unused, void *cursor_data) {
  * cursor (func_801165AC / func_801165D4), set fAC and cursor's f02 = 0, and advance f09. Case 10 (fA4
  * >= 0x25) moves pos.x/z and f1C/f24 by an Offset_rotate_y(0xC00, 0xA4, 0, 0) offset. Cases 11 and
  * 12 add 0xA to pos.x; func_8002FEA4 runs in cases 13, 14, 15 and 18. */
+/* Scene update for the actor set up by func_80115970.
+ * Advance animation and cursor cues on the scene tick. Reposition the actor
+ * with a rotated offset before its last scripted movement.
+ * Keep the address name until the actor's identity is established. */
 void func_80115B48(StgRec *record, void *scene_data, void *cursor_data) {
     StgMsgIn *scene = (StgMsgIn *)scene_data;
     StgMsgCur *cursor = (StgMsgCur *)cursor_data;

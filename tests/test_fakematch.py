@@ -1252,3 +1252,37 @@ def test_scoped_split_macro_through_a_wrapper_macro():
     hits = fakematch.scoped_split_problems(texts={"include/other.h": "#define PL_BASE_FROM_F09(a, b) (a)\n",
                                                   "src/ovl/st06/text.c": "/* #define W PL_BASE_FROM_F09(1, 2) */\n"})
     assert len(hits) == 1 and "defines PL_BASE_FROM_F09 outside its registered header include/plwork.h" in hits[0], hits
+
+
+# Ruling 18 (user 2026-11-21 02:20, #18): a [sym] re-rename of an already-named global, proven by config/symbols' address.
+NAMED = "extern s32 Stage_pos;\n"
+FUNC_N = "void func_A(void) {\n    Stage_pos = 1;\n}\n"
+
+
+def _symbols(tmp_path, rows):
+    (tmp_path / "config").mkdir(exist_ok=True)
+    (tmp_path / "config/symbols.us.ovl.st05.txt").write_text("".join(f"{n} = 0x{a:08X};\n" for n, a in rows))
+
+
+def test_sym_rerename_of_a_named_global_with_the_same_symbol_address_is_accepted(tmp_path):
+    _symbols(tmp_path, [("Stage_pos", 0x801DC268)])
+    assert _promote(tmp_path, NAMED + WRAP.format(body=FUNC_N, name="func_A"), NAMED + MARK + FUNC_N).returncode == 0
+    _symbols(tmp_path, [("Stage_sel", 0x801DC268)])
+    (tmp_path / "src/ovl/st05/text.c").write_text((NAMED + MARK + FUNC_N).replace("Stage_pos", "Stage_sel"))
+    _commit(tmp_path, "[sym] re-rename")
+    r = _range(tmp_path)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+@pytest.mark.parametrize("case", ["no_symbol_row", "other_address", "old_row_kept", "not_sym"])
+def test_sym_rerename_without_the_symbol_proof_is_refused(tmp_path, case):
+    _symbols(tmp_path, [] if case == "no_symbol_row" else [("Stage_pos", 0x801DC268)])
+    _promote(tmp_path, NAMED + WRAP.format(body=FUNC_N, name="func_A"), NAMED + MARK + FUNC_N)
+    after = {"no_symbol_row": [], "other_address": [("Stage_sel", 0x801DC26C)],
+             "old_row_kept": [("Stage_pos", 0x801DC268), ("Stage_sel", 0x801DC268)],
+             "not_sym": [("Stage_sel", 0x801DC268)]}[case]
+    _symbols(tmp_path, after)
+    (tmp_path / "src/ovl/st05/text.c").write_text((NAMED + MARK + FUNC_N).replace("Stage_pos", "Stage_sel"))
+    _commit(tmp_path, "[st05] tidy" if case == "not_sym" else "[sym] re-rename")
+    r = _range(tmp_path)
+    assert r.returncode == 1 and "body differs" in r.stdout and "Stage_pos" in r.stdout, r.stdout

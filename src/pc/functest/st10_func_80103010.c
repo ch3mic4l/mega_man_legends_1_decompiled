@@ -1,14 +1,14 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table addresses and values derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `func_80103010` of the st10 overlay (src/ovl/st10/text.c; the C symbol of the PC build is st10__func_80103010) (m7-stageasm15 r1).
- * 364 bytes of asm, s0 = rec (a0), the tables D_8011455C (16 bytes, the selector), D_8011456C (three rows of 16 bytes) and D_801143A8 (read by func_80104C50):
+ * 364 bytes of asm, s0 = rec (a0), the tables D_8011455C (16 bytes, the selector), D_8011456C (three rows of 16 bytes) and D_801143A8 (read by Stg_near_move_speed):
  *   sel = byte D_8011455C[rand() & 0xF]; row = D_8011456C[0].
- *   sel == 0: state (+0xA) += 1, or 2 when the halfword +0x35E != 0. If byte +0xD & 8: halfword +0x44 = func_80104C50(rec, 2), byte +0xAC = 2;
- *             else +0x44 = func_80104C50(rec, 1), +0xAC = func_80104C10(+2). row = D_8011456C[0].
+ *   sel == 0: state (+0xA) += 1, or 2 when the halfword +0x35E != 0. If byte +0xD & 8: halfword +0x44 = Stg_near_move_speed(rec, 2), byte +0xAC = 2;
+ *             else +0x44 = Stg_near_move_speed(rec, 1), +0xAC = Stg_near_walk_anim(+2). row = D_8011456C[0].
  *   sel == 1: +0xAC = func_80104C00(+2); row = D_8011456C[1]; state += 3.
- *   sel == 2: +0xAC = func_80104C10(+2); row = D_8011456C[2]; halfword +0x364 = ((s16)+0x56 + 0x800) & 0xFFF; state += 4.
+ *   sel == 2: +0xAC = Stg_near_walk_anim(+2); row = D_8011456C[2]; halfword +0x364 = ((s16)+0x56 + 0x800) & 0xFFF; state += 4.
  *   any other sel: nothing but the final store, with row 0.
  *   halfword +0x350 (the tail at +0x348, field 8) = row[rand() & 0xF] (zero-extended byte). Return.
- * func_80104C00, func_80104C10 and func_80104C50 are plain C of the same unit and run for real; `model()` re-derives their results from their asm (C00: byte == 0x11; C10: 0 for
+ * func_80104C00, Stg_near_walk_anim and Stg_near_move_speed are plain C of the same unit and run for real; `model()` re-derives their results from their asm (C00: byte == 0x11; C10: 0 for
  * 0x39, 0x4C, 0x4D else 1; C50: arg != 1: 0x40 for +2 == 0x2A, 0x140 for 5, else 0x180; arg == 1: byte D_801143A8[+2]).
  *
  * Expectations. (1) `model()`: the asm above on an image of ps1ram; rand is scripted (wraps.h: FTG_RAND through ft_gen_hook, a test double of pc_functest only): two draws per call, the

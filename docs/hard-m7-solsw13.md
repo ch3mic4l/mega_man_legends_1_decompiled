@@ -8,7 +8,7 @@ Result: one promotion, seven misses, four untried. Untried means scored and revi
 
 `func_801061D8` no longer carries the incremented step across the flag stores. The plain final `rec->f08++` matches. One original sibling alone, st04 `func_801092F8`, supplies the frame evidence: both original frames are 0x30 bytes, have no stack access at sp+0x10..0x1F, and save registers throughout sp+0x20..0x2F. This satisfies the shared-slot rule without combining siblings or using a slot inferred from converted C. The slot comment names that sibling. A middle-position increment was measured first (7 lines, score 235) and rejected.
 
-The final body is 912 B and MATCHING. Formlint's repeated fA4 read was cached, then its narrow local widened to u32. The necessary s16 heading cast has the measured 36-line / 912-to-908 B comment. The independent fixture `src/pc/functest/st04_func_801061D8.c` is retained; its old check totals are not claimed as a test run in this task.
+The final body is 912 B and MATCHING. Formlint's repeated fA4 read was cached, then its narrow local widened to u32. The necessary s16 heading cast has the measured 36-line / 912-to-908 B comment. The independent fixture `src/pc/functest/st04_Stg_step_north_gate_camera.c` is retained; its old check totals are not claimed as a test run in this task.
 
 ## Fresh baseline
 

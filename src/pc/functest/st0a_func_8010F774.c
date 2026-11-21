@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record bytes, no game data.
- * st0a func_8010F774(r, arg1 owner, arg2 timer) (asm). Switch on f08 (0..8, else nothing). 0: f00 |= 2;
+ * st0a Stg_step_scene_actor_reply(r, arg1 owner, arg2 timer) (asm). Switch on f08 (0..8, else nothing). 0: f00 |= 2;
  * F9C4(r, 0); word +0x158 = 0x02000200, word +0x15C = 0x200, halfword +0x15E = 0x4210, fAC = 0x10, word +0x78 = 0,
  * fAD = 0xFF; FA0C(r, arg2, 1); FBD0(r, arg2); f09 = f0A = f0B = 0, f08 = reread + 1. 1: arg1 f9 == 0: word
  * arg1 f10 0x2D/0x5F -> FA0C(r, arg2, 0), 0x41/0xEB -> FA0C(r, arg2, 1); f9 == 1 and f7 == 1: FA0C(r, arg2, 0),
@@ -14,7 +14,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st0a__func_8010F774(void *, void *, void *);
+void st0a__Stg_step_scene_actor_reply(void *, void *, void *);
 #define REC 0x140000u
 #define WIN 0x2A0u
 #define A1 0x200u
@@ -110,7 +110,7 @@ static void exercise(unsigned f08, u8 f9, u8 f7, s32 f10, u16 f0, u8 fa7, u8 fa4
     case 6: expected[0xAC] = 0x13; pending = P_FA0C; row = 2; break;
     case 7: pending = P_FREE; break;
     }
-    st0a__func_8010F774(ps1ram + REC, ps1ram + REC + A1, ps1ram + REC + A2);
+    st0a__Stg_step_scene_actor_reply(ps1ram + REC, ps1ram + REC + A1, ps1ram + REC + A2);
     /* P_DONE only through the C8CC hook, which checked the reread f08 < 6 before changing it */
     FT_CHECK((pending == P_DONE || (pending == P_TAIL && expected[0x08] >= 6)) && image_ok());
 }

@@ -38,7 +38,7 @@ rules:
     src/ovl/st0d/text.c: {"0xFFFFFF": 1}  # HIT_DAMAGE_MASK (func_80104444): the damage (low 24 bits) of each hit word of a stage record, not an OT link (a copy of st0b func_80112004)
     src/ovl/st13/text_80111B50.c: {"0xFFFFFF": 1}  # func_80111E90: the damage word of the group at +0x4E0 (low 24 bits), not an OT link (a copy of st00 func_8010AD08)
     src/ovl/st19/text.c: {"0xFFFFFF": 2}  # func_80106CF4: the damage taken this frame (low 24 bits of the word at +0x314 and of each row timer), not an OT link
-    src/pc/functest/func_8002E3D0.c: {"0xFFFFFF": 5}  # the test: the 24-bit primitive address of a link word and the colour mask, the model of the asm's own link
+    src/pc/functest/Model_block_draw.c: {"0xFFFFFF": 5}  # the test: the 24-bit primitive address of a link word and the colour mask, the model of the asm's own link
     src/pc/functest/func_80062118.c: {"0xFF000000": 2}  # the test model: the top byte of the words it masks (the asm's own masks), the model of the asm's link-word handling
     src/pc/functest/st00_func_8011917C.c: {"0xFF000000": 3, "0xFFFFFF": 2}  # the test model: the 24-bit address / tag masks of the primitive link words the asm handles
     src/pc/functest/st02_func_8010469C.c: {"0xFF000000": 2, "0xFFFFFF": 3}  # the test model: the 24-bit address / tag masks of the primitive link words the asm handles

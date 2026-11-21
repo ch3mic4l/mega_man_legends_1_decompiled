@@ -22,23 +22,23 @@ extern s32 D_800988E0[]; /* [] for the NON_MATCHING link (outside the gp window)
 extern s32 D_80097D08;
 extern u8 D_800A2F4E[], D_80097D00[]; /* D_800A2F4E: the 12-byte records of the pairing below (PS1-layout) */
 extern s32 D_800D9BE4[], D_800D9BF4[], D_800D9BF8[];
-void func_80034EB8(void);
+void Nearobj_pick_screen_centre(void);
 u32 Nearobj_pick_nearest(u8 *arg0); /* the PS1 address of an object, 0 for none */
-void func_800346AC(u32 *pi, u32 *pj, s16 *keep); /* keep: the 4 halfwords of func_800346AC's stack slots +8..+0xE, see there */
+void Nearobj_pair_collide(u32 *pi, u32 *pj, s16 *keep); /* keep: the 4 halfwords of Nearobj_pair_collide's stack slots +8..+0xE, see there */
 
-/* Runs func_80034EB8 and Nearobj_pick_nearest (its result goes to D_80097D08), then, when D_800988E0 (the record count, cleared here) is 2 or more,
+/* Runs Nearobj_pick_screen_centre and Nearobj_pick_nearest (its result goes to D_80097D08), then, when D_800988E0 (the record count, cleared here) is 2 or more,
  * pairs every record i with every later j: when the table D_80097D00 lets the class (halfword +0 >> 13) of i, shifted by the class of j,
- * set bit 7 and the high bytes of the words at +2 differ, calls func_800346AC with the two indices (it may move them). The frame counts
- * of the two passes (VSync(1) differences) go to D_800D9BF4 and D_800D9BF8. The loop calls func_800346AC at one stack depth with no other call in between, so
+ * set bit 7 and the high bytes of the words at +2 differ, calls Nearobj_pair_collide with the two indices (it may move them). The frame counts
+ * of the two passes (VSync(1) differences) go to D_800D9BF4 and D_800D9BF8. The loop calls Nearobj_pair_collide at one stack depth with no other call in between, so
  * the asm's call leaves its A1 slots (+8..+0xE of its frame, written only when the first record is merged) for the next call: keep carries them through the
- * loop; at the start of a pass they hold whatever the earlier callees at that depth (VSync, func_80034EB8, Nearobj_pick_nearest) left, taken as 0 here. */
+ * loop; at the start of a pass they hold whatever the earlier callees at that depth (VSync, Nearobj_pick_screen_centre, Nearobj_pick_nearest) left, taken as 0 here. */
 void func_8003450C(void) {
     u32 i, j;
     u32 n;
     s16 keep[4];
 
     D_800D9BE4[0] = VSync(1);
-    func_80034EB8();
+    Nearobj_pick_screen_centre();
     D_80097D08 = Nearobj_pick_nearest(D_800B51B0);
     n = D_800988E0[0];
     D_800988E0[0] = 0;
@@ -58,7 +58,7 @@ void func_8003450C(void) {
             if ((*(u32 *)(D_800A2F4E + 2 + i * 12) >> 24) == (*(u32 *)(D_800A2F4E + 2 + j * 12) >> 24)) {
                 continue;
             }
-            func_800346AC(&i, &j, keep);
+            Nearobj_pair_collide(&i, &j, keep);
         }
     }
     D_800D9BF8[0] = (VSync(1) - D_800D9BE4[0]) & 0xFFFF;
@@ -72,43 +72,43 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003450C", func_8003450C);
  * found (docs/hard-ptrorder.md). The two records i = *pi and j = *pj of D_800A2F48 (the second record of a pair is the next one when the flag halfword's bits 10..9
  * are set) are two spheres whose radius is the flag halfword's low 9 bits times 4. When the boxes of the first points do not overlap by the three unsigned
  * compares, each merged record's index is advanced and the function returns. Otherwise the segments (the record and, when merged, the next one) are walked in
- * eighths: t1 (steps of 8 >> bitsA, or 9 for no merge) along the first, t3 (steps of 8 >> bitsB) along the second, the interpolated centres' distance
+ * eighths: first_end_weight (steps of 8 >> bitsA, or 9 for no merge) along the first, second_end_weight (steps of 8 >> bitsB) along the second, the interpolated centres' distance
  * (each component / 8, truncating) against the interpolated radius (/ 8); the first sample with radius^2 >= distance^2 (32-bit wrapping sums, signed compare)
  * ORs the other record's top byte into the word at the object address of the record (low 23 bits of its link word), adds the other's low halfword unless
  * bit (7 - class of the other) of the third byte of the own object's G word is set, and, when the link has bit 0x800000, stores at +8, +0xA, +0xC the second
  * record's centre difference (merged) or the interpolated centre (halfwords) and at +0xE 0 / 1; then the same for the first record. The interpolated centre of
- * the second half uses the weights (t4, t3) of the SECOND record's walk for the first record's two points too, as the asm does. The first record's second point
- * (A1) lives in stack slots +8..+0xE that the asm writes only when that record is merged and never clears: when it is not merged the slots keep what the
+ * the second half uses the weights (second_start_weight, second_end_weight) of the SECOND record's walk for the first record's two points too, as the asm does. The first record's second point
+ * (first_end) lives in stack slots +8..+0xE that the asm writes only when that record is merged and never clears: when it is not merged the slots keep what the
  * previous call at the same stack depth left (func_8003450C's loop makes no other call between two calls), and that is read in the centre when the second
- * record is merged and t3 is not 0. `keep` stands for those slots (x, y, z, w; owned by the caller for the length of one pass of its loop): loaded into A1 at
+ * record is merged and second_end_weight is not 0. `keep` stands for those slots (x, y, z, w; owned by the caller for the length of one pass of its loop): loaded into first_end at
  * entry, written where the asm writes the slots (the merged branch, not on the separated return and not by a miss), so a call without a merge sees the last
  * merged one's endpoint. Its value at the first call of a pass is stack residue of the earlier callees (not reproducible: it depends on the stack use of
- * VSync, func_80034EB8, Nearobj_pick_nearest): the caller passes 0. The second record's slots (+0x18..) are never read with a nonzero weight when it is not merged. */
+ * VSync, Nearobj_pick_screen_centre, Nearobj_pick_nearest): the caller passes 0. The second record's slots (+0x18..) are never read with a nonzero weight when it is not merged. */
 typedef struct {
     s16 x, y, z, w;
 } NearPt;
 
-void func_800346AC(u32 *pi, u32 *pj, s16 *keep) {
-    NearPt a0, a1, b0, b1;
+void Nearobj_pair_collide(u32 *pi, u32 *pj, s16 *keep) {
+    NearPt first_start, first_end, second_start, second_end;
     u32 fa, fb, ma, mb, lim, link, gi, gj, word, cls;
-    s32 sa, sb, reach, stepA, stepB, t1, t3, t4, t5, dx, dy, dz, r;
+    s32 sa, sb, reach, stepA, stepB, first_end_weight, second_end_weight, second_start_weight, first_start_weight, dx, dy, dz, r;
     u8 *obj;
 
-    memcpy(&a1, keep, sizeof(a1));
-    b1.x = b1.y = b1.z = b1.w = 0;
-    a0 = *(NearPt *)&D_800A2F48[*pi];
-    b0 = *(NearPt *)&D_800A2F48[*pj];
-    fa = (u16)a0.w;
-    fb = (u16)b0.w;
+    memcpy(&first_end, keep, sizeof(first_end));
+    second_end.x = second_end.y = second_end.z = second_end.w = 0;
+    first_start = *(NearPt *)&D_800A2F48[*pi];
+    second_start = *(NearPt *)&D_800A2F48[*pj];
+    fa = (u16)first_start.w;
+    fb = (u16)second_start.w;
     sa = fa & 0x1FF;
     sb = fb & 0x1FF;
     reach = (sa + sb) * 4;
     lim = (u32)reach * 2;
     ma = (fa & 0x600) >> 9;
     mb = (fb & 0x600) >> 9;
-    a0.w = sa * 4;
-    b0.w = sb * 4;
-    if (lim < (u32)(a0.x - b0.x + reach) || lim < (u32)(a0.y - b0.y + reach) || lim < (u32)(a0.z - b0.z + reach)) {
+    first_start.w = sa * 4;
+    second_start.w = sb * 4;
+    if (lim < (u32)(first_start.x - second_start.x + reach) || lim < (u32)(first_start.y - second_start.y + reach) || lim < (u32)(first_start.z - second_start.z + reach)) {
         if (ma != 0) {
             *pi += 1;
         }
@@ -119,34 +119,34 @@ void func_800346AC(u32 *pi, u32 *pj, s16 *keep) {
     }
     stepA = 9;
     if (ma != 0) {
-        a1.x = D_800A2F48[*pi + 1].x;
-        a1.y = D_800A2F48[*pi + 1].y;
-        a1.z = D_800A2F48[*pi + 1].z;
-        a1.w = (D_800A2F48[*pi + 1].flags & 0x1FF) * 4;
-        keep[0] = a1.x;
-        keep[1] = a1.y;
-        keep[2] = a1.z;
-        keep[3] = a1.w;
+        first_end.x = D_800A2F48[*pi + 1].x;
+        first_end.y = D_800A2F48[*pi + 1].y;
+        first_end.z = D_800A2F48[*pi + 1].z;
+        first_end.w = (D_800A2F48[*pi + 1].flags & 0x1FF) * 4;
+        keep[0] = first_end.x;
+        keep[1] = first_end.y;
+        keep[2] = first_end.z;
+        keep[3] = first_end.w;
         stepA = 8 >> ma;
         *pi += 1;
     }
     stepB = 9;
     if (mb != 0) {
-        b1.x = D_800A2F48[*pj + 1].x;
-        b1.y = D_800A2F48[*pj + 1].y;
-        b1.z = D_800A2F48[*pj + 1].z;
-        b1.w = (D_800A2F48[*pj + 1].flags & 0x1FF) * 4;
+        second_end.x = D_800A2F48[*pj + 1].x;
+        second_end.y = D_800A2F48[*pj + 1].y;
+        second_end.z = D_800A2F48[*pj + 1].z;
+        second_end.w = (D_800A2F48[*pj + 1].flags & 0x1FF) * 4;
         stepB = 8 >> mb;
         *pj += 1;
     }
-    for (t1 = 0; t1 < 9; t1 += stepA) {
-        t5 = 8 - t1;
-        t4 = 8;
-        for (t3 = 0; t3 < 9; t3 += stepB, t4 -= stepB) {
-            dx = (a0.x * t5 + a1.x * t1 - (b0.x * t4 + b1.x * t3)) / 8;
-            dy = (a0.y * t5 + a1.y * t1 - (b0.y * t4 + b1.y * t3)) / 8;
-            dz = (a0.z * t5 + a1.z * t1 - (b0.z * t4 + b1.z * t3)) / 8;
-            r = (a0.w * t5 + a1.w * t1 + b0.w * t4 + b1.w * t3) / 8;
+    for (first_end_weight = 0; first_end_weight < 9; first_end_weight += stepA) {
+        first_start_weight = 8 - first_end_weight;
+        second_start_weight = 8;
+        for (second_end_weight = 0; second_end_weight < 9; second_end_weight += stepB, second_start_weight -= stepB) {
+            dx = (first_start.x * first_start_weight + first_end.x * first_end_weight - (second_start.x * second_start_weight + second_end.x * second_end_weight)) / 8;
+            dy = (first_start.y * first_start_weight + first_end.y * first_end_weight - (second_start.y * second_start_weight + second_end.y * second_end_weight)) / 8;
+            dz = (first_start.z * first_start_weight + first_end.z * first_end_weight - (second_start.z * second_start_weight + second_end.z * second_end_weight)) / 8;
+            r = (first_start.w * first_start_weight + first_end.w * first_end_weight + second_start.w * second_start_weight + second_end.w * second_end_weight) / 8;
             if ((s32)((u32)r * (u32)r) < (s32)((u32)dx * (u32)dx + (u32)dy * (u32)dy + (u32)dz * (u32)dz)) {
                 continue;
             }
@@ -167,14 +167,14 @@ void func_800346AC(u32 *pi, u32 *pj, s16 *keep) {
                 s16 h[4];
 
                 if (mb != 0) {
-                    h[0] = b0.x - b1.x;
-                    h[1] = b0.y - b1.y;
-                    h[2] = b0.z - b1.z;
+                    h[0] = second_start.x - second_end.x;
+                    h[1] = second_start.y - second_end.y;
+                    h[2] = second_start.z - second_end.z;
                     h[3] = 0;
                 } else {
-                    h[0] = (b0.x * t4 + b1.x * t3) / 8;
-                    h[1] = (b0.y * t4 + b1.y * t3) / 8;
-                    h[2] = (b0.z * t4 + b1.z * t3) / 8;
+                    h[0] = (second_start.x * second_start_weight + second_end.x * second_end_weight) / 8;
+                    h[1] = (second_start.y * second_start_weight + second_end.y * second_end_weight) / 8;
+                    h[2] = (second_start.z * second_start_weight + second_end.z * second_end_weight) / 8;
                     h[3] = 1;
                 }
                 memcpy(obj + 8, h, 8);
@@ -197,14 +197,14 @@ void func_800346AC(u32 *pi, u32 *pj, s16 *keep) {
                 s16 h[4];
 
                 if (ma != 0) {
-                    h[0] = a0.x - a1.x;
-                    h[1] = a0.y - a1.y;
-                    h[2] = a0.z - a1.z;
+                    h[0] = first_start.x - first_end.x;
+                    h[1] = first_start.y - first_end.y;
+                    h[2] = first_start.z - first_end.z;
                     h[3] = 0;
                 } else {
-                    h[0] = (a0.x * t4 + a1.x * t3) / 8;
-                    h[1] = (a0.y * t4 + a1.y * t3) / 8;
-                    h[2] = (a0.z * t4 + a1.z * t3) / 8;
+                    h[0] = (first_start.x * second_start_weight + first_end.x * second_end_weight) / 8;
+                    h[1] = (first_start.y * second_start_weight + first_end.y * second_end_weight) / 8;
+                    h[2] = (first_start.z * second_start_weight + first_end.z * second_end_weight) / 8;
                     h[3] = 1;
                 }
                 memcpy(obj + 8, h, 8);
@@ -214,11 +214,11 @@ void func_800346AC(u32 *pi, u32 *pj, s16 *keep) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003450C", func_800346AC);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8003450C", Nearobj_pair_collide);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL; equivalence test: src/pc/functest/func_80034EB8.c. 167 differing lines, score 7,361, 1,420 B against 1,444 B (241 lines, score 12,763,
+/* FUNCTIONAL; equivalence test: src/pc/functest/Nearobj_pick_screen_centre.c. 167 differing lines, score 7,361, 1,420 B against 1,444 B (241 lines, score 12,763,
  * 1,352 B before m7-lane6big13: the frame's slots in the asm's order, the screen point as two halfwords, the two window tests as two separate ifs, the
  * player's record read by index). Still off: cc1 derives the record pointer from the flag walker (the original keeps a byte offset from 0 on
  * D_800B51B0), the mode table's row offset is hoisted and spilled (the original recomputes it per record), and the table's flags are read through
@@ -237,7 +237,7 @@ void func_80035508(void);
  * (x 0x83..0xBD, y 1..0xEF), the second inside the window D_8008994C for the mode (D_800B56E8 while D_800B5320 is 8) -- both deeper than the
  * player plus 0x32 and not skipped by their link record's bit 7, and the class bit from D_80097D02 / D_80097D03. Then func_80035724 is told
  * about each choice (or none) under the record's flag bits 5 and 4. The call gets the last tested point, not the kept one (as in the original). */
-void func_80034EB8(void) {
+void Nearobj_pick_screen_centre(void) {
     u32 i = 0;
     PL_WORK *fl = (PL_WORK *)D_800B51B0; /* the record whose flag byte f174 is read: the loop's second walker, as in the asm */
     u32 n;
@@ -332,5 +332,5 @@ void func_80034EB8(void) {
 #undef SPAD
 #undef ABS
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003450C", func_80034EB8);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8003450C", Nearobj_pick_screen_centre);
 #endif

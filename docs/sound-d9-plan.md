@@ -114,7 +114,7 @@ The study's census (`docs/sound-d9-study.md`, "What the game calls") has 36 entr
 overlays. Native code exists for all 36 (`src/pc/psyq/libsnd.c`, `libsnd_seq.c`, `libspu.c`), and `SsUtKeyOnV` is extra (the
 game never calls it). **30 of the 36 are reached** in at least one capture. The 6 that are not reached in any capture are
 `SsSeqOpen`, `SsSeqPlay`, `SsSeqClose`, `func_80070114`, `func_80070634` and `SsSetMono`. The first five belong to the SEQ slot
-(the slot's mode byte is 0: `func_8001AA8C`, the `mode == 0` arms of `Sound_command_start_sep`, `func_8001AEF0` and `func_8001B33C`), and
+(the slot's mode byte is 0: `func_8001AA8C`, the `mode == 0` arms of `Sound_command_start_sep`, `Sound_mixer_step` and `func_8001B33C`), and
 **the disc holds no SEQ file** (`sound_census`: `SEQ occurrences=0`), so with the disc's data no SEQ slot can open. `SsSetMono` runs
 only with the game's mono option (`D_800C1B68`), which no capture sets.
 
@@ -132,7 +132,7 @@ only with the game's mono option (`D_800C1B68`), which no capture sets.
 
 Sound requests reach these calls through the queue (`func_8001A008`, non-positional; `func_8001A050`, positional, used by the
 stage actors) and the per-frame step `func_8001A110` (study, "How a game event reaches those calls"). The fades are the game's own:
-`func_8001AE6C` steps four fade values, and `func_8001AEF0` applies them every frame through `SsSetMVol`, `SsSetSerialVol` +
+`func_8001AE6C` steps four fade values, and `Sound_mixer_step` applies them every frame through `SsSetMVol`, `SsSetSerialVol` +
 `CdMix` (the XA level and its mono/stereo routing) and `func_80070694`. The end of the XA fade queues `Cd_enqueue_2(0, 1, 0)`. So
 fades run in `pc_game` today with no library work of their own.
 

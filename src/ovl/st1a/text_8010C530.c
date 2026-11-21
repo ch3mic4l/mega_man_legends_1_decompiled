@@ -2858,6 +2858,9 @@ void func_80111D88(StgRec *arg0);
  * cleared. A matching f10 can advance f09. Steps 3 and 4 set fAD = 0xFF, step 5 at f10 0x121
  * also calls func_80111BF0 with 2, and step 6 calls func_80111D88 and increments f0C (f10 of 40
  * also clears mask 0x02 of f00 and the byte at cursors + 0x12, 45 also increments f09). */
+/* Advance the actor's animation and reset its cursor at the scene's phase and tick cues.
+ * In the final step, spawn effects at successive offsets and hide the actor on the scheduled frame.
+ * Keep the address name until the actor is identified. */
 void func_80111658(StgRec *obj, void *scene, void *cursors) {
     switch (obj->f09) {
     case 0:

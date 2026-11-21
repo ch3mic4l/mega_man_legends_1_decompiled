@@ -256,7 +256,7 @@ story-route claim. The card recipe is in the battle-win file and P-S31 above.
 | Step | Writer and required condition |
 | --- | --- |
 | Keys `0x52f`, `0x52e`, `0x530` | st0e `func_80108E00`: contact word `fD4 != 0`, key selector `f0C` 1/2/3. The first absent `0x609`/`0x60a`/`0x60b` count flag is set; `func_8010C6B4` also derives the counts from key ownership. |
-| Console interaction `0x608` (segroute33 review note) | Main `func_80050C2C`, case `0x50`: successful `func_800514FC` trigger lookup and `func_80051970(gate)`, nonzero low parameter byte, stage `0x0e`, and `0x1e` clear call `func_8001DA8C(0x608)`. A zero low parameter byte requests message 6 instead. For an ordinary player record the initial gate also requires byte `+0xbd == 0`. |
+| Console interaction `0x608` (segroute33 review note) | Main `Stage_trigger_test`, case `0x50`: successful `Map_trigger_lookup` trigger lookup and `func_80051970(gate)`, nonzero low parameter byte, stage `0x0e`, and `0x1e` clear call `func_8001DA8C(0x608)`. A zero low parameter byte requests message 6 instead. For an ordinary player record the initial gate also requires byte `+0xbd == 0`. |
 | Natural `0x43` | Console message 9, requested by `func_8010B9D0` after `0x608`, uses `Moji_cmd_9A_sce_flag_set`. With `0x1e` clear, it branches to message 2 if `0x609` or `0x43` is set; message 2 sets `0x43`. Otherwise its introduction sets `0x43` near its end. This script path is decoded from a private own-game PC snapshot; it has not been earned here. Messages 7/8 are radio hints, not flag writers. |
 | Pickup `0x1e` | `func_8010B9D0`: state 1, nonnegative answer word, `0x60b` set, low answer byte 0; vertical scale reaches zero. |
 | Door lock identifier 3 | `func_80100370`: unlock when `0x43` is set; `func_800519E4` rejects indexed lock `0x7e3` or global lock `0x7e0`. In area 0 this is door-table index 2, the central door to area 1; the southern index-3 door has identifier 7. |
@@ -379,7 +379,7 @@ assertions. The corresponding normalized input SHA-256 values are:
 - area 1: `c7e52648f7e5dbfdddec024d7589a8397e86fe5169ff934da544ffd11eaf67d8`
 
 **Writer order correction.** The natural introduction can set `0x43` before
-any key: main `func_80050C2C` case `0x50` sets `0x608` from the console's
+any key: main `Stage_trigger_test` case `0x50` sets `0x608` from the console's
 nonzero trigger parameter; `func_8010B9D0` requests message 9, whose
 introduction sets `0x43`. The ordinary player reaches the trigger without
 Jump Springs. This unlocks the central door (identifier 3). Thus the actual
@@ -664,7 +664,7 @@ opposed panels with a turn-dependent offset) complete the door census:
 
 #### Collision stairs and climbable-step candidates
 
-`func_8004920C`, `func_8004A060` and their footprint tests define these
+`func_8004920C`, `Map_part_slope_height` and their footprint tests define these
 shapes. A type-1 solid top and a type-3 floor can be a support; type 15
 is a ceiling. Types 8–11 are axis ramps; type 14 is a quadrant shape.
 Types 0x21/0x31/0x41/0x51 trim a flat-topped solid's horizontal footprint;
@@ -684,7 +684,7 @@ All intervals below are raw inclusive bounds (adjacent records overlap).
 | 2 | Type 10, x=-6145..-5631, z=-9217..-8703, -769..-575; base top -577 | Western conveyor step candidate between -385 and -769; contact 1 barrier described above. Not reached. |
 | 2 | Four type-10 north stairs, all z=-13313..-12799: x=-5633..-5119, -577..-383; x=-6145..-5631, -769..-575; x=-6657..-6143, -961..-767; x=-7169..-6655, -1153..-959 | Static 192-unit increments geometrically spanning **-385 -> -1153**. No switch enable seen in these ramp records. Access from the present eastern -1 floor and connection onward to the upper return door remain unverified. |
 | 2 | North cap x=-7681..-7167, z=-13441..-12671, top -1025; overlapping x=-7681..-7295 support top -1153 | Static cap/step candidate after the stair chain; raw overlap is not proof of walkable continuation. |
-| 2 | Nineteen conveyor strips, all z=-9217..-8703: west nine x=-10753..-6143 at -769; middle six x=-5633..-2559 at -385; east four x=-2049..1 at -1 | Type 0x1001; generic trigger 0x10 in `func_80050C2C`, when 0x60f and grounded, adds horizontal X motion only. No height lift; no earned 0x60f activation claimed. |
+| 2 | Nineteen conveyor strips, all z=-9217..-8703: west nine x=-10753..-6143 at -769; middle six x=-5633..-2559 at -385; east four x=-2049..1 at -1 | Type 0x1001; generic trigger 0x10 in `Stage_trigger_test`, when 0x60f and grounded, adds horizontal X motion only. No height lift; no earned 0x60f activation claimed. |
 | 0–2 | Generic ledge step (`func_80040818`) at collision edges, not a dedicated ladder actor | Requires falling velocity, airborne byte, wall within 64 and equal corner probes finding floor 104..152 above current feet. Default jump starts -448; Spring bit changes it to -800. The retained default jump samples peak at 173 above its start; this is a sample, not an exhaustive reach bound. |
 
 No dedicated ladder was identified in these spawn/watch/collision
@@ -1010,7 +1010,7 @@ clears it). The retained route approaches the western panel from
 `(-7713,-769,-8571)`, facing yaw 3004, and chooses 0.
 
 `func_801021D4` applies gravity after `0x60c`; terrain handler
-`func_80050C2C` moves the grounded crate east by 8 units per update while
+`Stage_trigger_test` moves the grounded crate east by 8 units per update while
 `0x60f` is set. Both E0/17/4 contact records must clear its path:
 `(-5640,-960,-8960)` and `(-2056,-576,-8960)`, parameters 1 and 0.
 `Stg_player_contact` requires distance below 900 plus the bearing window;

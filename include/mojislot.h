@@ -43,7 +43,7 @@ typedef struct {
     u8 step85; /* 0x85: the open/close step of Moji_sub_00_frame_unfold */
     s16 h86; /* 0x86: the character index of the name entry Moji_cmd_CE_name_entry (0..0x24) */
     s16 quad[8]; /* 0x88: the four corners (x, y) of the frame func_8005AB78 sets up. Signed: Moji_sub_00_frame_unfold's asm compares +0x8A and +0x92 with lh (slt);
-                  * the other loads are lhu but only feed halfword stores (func_8005ACA8, Moji_sub_00_frame_unfold's updates), where the signedness does not show */
+                  * the other loads are lhu but only feed halfword stores (Moji_draw_window_background, Moji_sub_00_frame_unfold's updates), where the signedness does not show */
     u32 prim[7]; /* 0x98: the primitives of func_8005BCE4 (two flat, then four gradient), the last word is unused here */
     u16 hB4, hB6;
     union {
@@ -70,7 +70,7 @@ typedef void MojiDrawFn(MojiSlot *);
 void func_8005AB78(MojiSlot *slot);
 
 /* The message-window background (a MojiDrawFn: the frame and the fill of a window), shared with its native test. */
-void func_8005ACA8(MojiSlot *arg0);
+void Moji_draw_window_background(MojiSlot *arg0);
 s32 Moji_cmd_97_choice_select(MojiSlot *arg0);
 
 /* The message command that patches the 8 bytes after itself with one of three templates (a MojiCmdFn of src/main/game_800485E4.c, MATCHING; test src/pc/functest/Moji_cmd_D1_patch_weapon_text.c, which asserts it against MojiCmdFn). */

@@ -16,7 +16,7 @@ void pc_hook_idle(int waiting);
 /* the top of the frame loop (func_80011C90): counts the passes that completed, for `pc_game --frames N` */
 void pc_hook_frame(void);
 
-/* The CPU-time model (`pc_game --cd-timing cpu`, pc_game's default since 2026-11-11, src/pc/runtime/cpu_time.h; while it is off all five do nothing): one byte of func_8001BB4C's
+/* The CPU-time model (`pc_game --cd-timing cpu`, pc_game's default since 2026-11-11, src/pc/runtime/cpu_time.h; while it is off all five do nothing): one byte of Cd_state_read_chunks's
  * byte-copy loops (src/main/game_80017618.c, its three `*dst++ = *src++` loops), one whole sector its ring loop copies with func_800176DC, one
  * sector of a sound bank's body it sends to the SPU (m7-inphase4), one word of func_800177CC's clear (the same file), and the game
  * threads' base work of one pass, right after the frame loop's Thread_slots_run (src/main/game.c). Each charges its measured cost to the virtual clock. */
@@ -52,7 +52,7 @@ void *pc_hook_marker_make(void *pos, unsigned a, unsigned b, int n, unsigned w);
 void pc_hook_st18_pool_slot_make(void);
 
 /* The collision test queue (func_80051B68, src/ovl/st03/text_80111524.c, func_80111F98): the original passes three of the function's four arguments, and the fourth, `val` (the hit
- * record's value: func_80051BE4 hands it to func_80051F08, which adds its low byte to the target's word +0x188 and ORs in the rest), is a3 as the spawn handler and rand left it, a stale
+ * record's value: func_80051BE4 hands it to Contact_test_object, which adds its low byte to the target's word +0x188 and ORs in the rest), is a3 as the spawn handler and rand left it, a stale
  * register with no constant value. The PC side makes the typed four-argument call with val 0: the project's native residue policy (src/pc/runtime/hooks.c), not a proven PS1 value. `rec` is a
  * `u8 *` (the object's record). */
 void pc_hook_hit_queue(void *rec, int kind, int arg);

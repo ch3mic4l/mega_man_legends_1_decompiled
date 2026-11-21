@@ -1,23 +1,23 @@
 /* Equivalence test of `Support_data_talk_step` of the SUPPORT overlay (src/ovl/support/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is support__Support_data_talk_step): the "Talk to Data" step of the support
- * car menu, a state machine on the step byte S = D_801DC209 (unsigned). The expectation comes from the original asm, read instruction by instruction (Support_data_talk_step.s of the matching build's
+ * car menu, a state machine on the step byte S = Support_step (unsigned). The expectation comes from the original asm, read instruction by instruction (Support_data_talk_step.s of the matching build's
  * split, the jump table jtbl_801D8100 and the code after it):
  *
  *   - S >= 12: nothing (the table is not entered). Otherwise the table: 0, 1 = 10, 2, 3, 4, 9, 11 below; 5, 6, 7, 8 do nothing.
  *   - 0: the four words at D_801DC214 go to D_801DC230 (word by word, ascending); then the reads A = the word D_801DC224, B = D_801DC228, C = D_801DC22C, D = the halfword D_801EE014
- *     (sign-extended); D_801DC250 = -0x96, D_801DC25C = 0x100, D_801DC260 = -0x150, D_801DC264 = -0x20, the halfword D_801DC212 = 0x10; then the reads S' = the byte D_801DC209 and
- *     E = the halfword D_801EE018 (sign-extended); D_801DC240 = A, D_801DC244 = B, D_801DC248 = C, D_801DC24C = D, D_801DC254 = E, D_801DC209 = S' + 1.
- *   - 1 and 10: the halfword D_801DC212 is loaded unsigned, 1 is subtracted, it is stored back (halfword); if the stored halfword is 0 the byte D_801DC209 (read AFTER the store) counts up;
+ *     (sign-extended); D_801DC250 = -0x96, D_801DC25C = 0x100, D_801DC260 = -0x150, D_801DC264 = -0x20, the halfword D_801DC212 = 0x10; then the reads S' = the byte Support_step and
+ *     E = the halfword D_801EE018 (sign-extended); D_801DC240 = A, D_801DC244 = B, D_801DC248 = C, D_801DC24C = D, D_801DC254 = E, Support_step = S' + 1.
+ *   - 1 and 10: the halfword D_801DC212 is loaded unsigned, 1 is subtracted, it is stored back (halfword); if the stored halfword is 0 the byte Support_step (read AFTER the store) counts up;
  *     then Support_interpolate_view is called.
- *   - 2: func_8005382C(0, 0x801E4000, 0x8F); then the byte D_801DC209 (read AFTER the call) counts up.
- *   - 3: when the word D_80098A58 is not negative, D_801DC209 = 4 if its low byte is 1, 9 if the low byte is 3, else 2.
- *   - 4: func_801DBBE0().
+ *   - 2: func_8005382C(0, 0x801E4000, 0x8F); then the byte Support_step (read AFTER the call) counts up.
+ *   - 3: when the word D_80098A58 is not negative, Support_step = 4 if its low byte is 1, 9 if the low byte is 3, else 2.
+ *   - 4: Support_data_save_step().
  *   - 9: the quad copy as in step 0; the reads A = D_801DC224, B = D_801DC228; D_801DC24C = 0x40, D_801DC250 = -0x96, D_801DC25C = 0x180, D_801DC264 = 0x80, D_801DC212 = 0x10; the reads
- *     S' = D_801DC209, C = D_801DC22C; D_801DC254 = 0, D_801DC260 = 0, D_801DC240 = A, D_801DC244 = B, D_801DC248 = C, D_801DC209 = S' + 1.
- *   - 11: the WORD D_801DC208 = 1.
+ *     S' = Support_step, C = D_801DC22C; D_801DC254 = 0, D_801DC260 = 0, D_801DC240 = A, D_801DC244 = B, D_801DC248 = C, Support_step = S' + 1.
+ *   - 11: the WORD Support_state_block = 1.
  *   - then, for every step (also S >= 12): Support_draw_frame().
  *
  * Two independent expectations per case: (1) `construct()`, step by step from the description (final image and call kinds); (2) `asm_model()`, the asm's loads and stores in order on a shadow image
- * (the same, and the memory at each call). Neither calls the C. The four callees are doubles that record their call (kind, arguments, the windows at the call) and then WRITE the step byte D_801DC209
+ * (the same, and the memory at each call). Neither calls the C. The four callees are doubles that record their call (kind, arguments, the windows at the call) and then WRITE the step byte Support_step
  * with a value of their own (random per case and call), so that an early read of it is seen. Synthetic data in `ps1ram` at the data symbols' offsets, every byte of the windows a sentinel from a seeded
  * generator. Model-only controls (a wrong bound or constant, a wrong width or sign, an early read, a wrong callee) are each rejected by the cases. */
 #include "functest.h"
@@ -36,11 +36,11 @@
 void support__Support_data_talk_step(void);
 _Static_assert(FT_SAME_TYPE(support__Support_data_talk_step, Support_data_talk_step), "the step: Support_step_fn");
 _Static_assert(FT_SAME_TYPE(support__Support_data_talk_step, Support_step_fn), "Support_step_fn");
-void support__func_801DBBE0(void);
-_Static_assert(FT_SAME_TYPE(support__func_801DBBE0, func_801DBBE0), "the callee double: Support_step_fn");
+void support__Support_data_save_step(void);
+_Static_assert(FT_SAME_TYPE(support__Support_data_save_step, Support_data_save_step), "the callee double: Support_step_fn");
 
-#define O_IDX 0x001DC208u  /* D_801DC208: the state block's first word (index byte, step byte) */
-#define O_STEP 0x001DC209u /* D_801DC209: u8 */
+#define O_IDX 0x001DC208u  /* Support_state_block: the state block's first word (index byte, step byte) */
+#define O_STEP 0x001DC209u /* Support_step: u8 */
 #define O_CNT 0x001DC212u  /* D_801DC212: u16 */
 #define O_V214 0x001DC214u
 #define O_V224 0x001DC224u

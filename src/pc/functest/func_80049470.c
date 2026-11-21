@@ -17,7 +17,7 @@
  *     ends at a box whose +8 is zero (a list with none is skipped). Per box: box[0..3] = the record's x + x0, x + x1, z + z0, z + z1 (halfwords, the sums wrap); the first part's type
  *     halfword a1 (+4): a1 >= 0x100 skips the box; else the word D_8008AA24 + ((a1 & 0xF0) >> 2) is called with (box, a1) and a zero answer skips the box; else per part (8 bytes:
  *     y0 y1 type param; a do-while over the box's count): skipped when the param has a bit of the mask; else box[4] = (s16)(record height (+2) + y0 - [S+0x12E]) (the halfword,
- *     unsigned), box[5] = (s16)(height + y1 - [S+0x12C]) and, when box[4] < [S+0xC2] (signed) and best < box[5], best = box[5]. func_8004A060 is not called.
+ *     unsigned), box[5] = (s16)(height + y1 - [S+0x12C]) and, when box[4] < [S+0xC2] (signed) and best < box[5], best = box[5]. Map_part_slope_height is not called.
  *
  * Two independent expectations: (1) the truth table `fixtures` (literal scenes; the expected result, the trimmed box the last accepted E304 leaves at S+0xF0 (x0), 0xF4 (z0),
  * 0xF8 (x1), 0xFC (z1), the cell list, and the complete expected image: `build_want` takes the initial image and applies only the changes listed above, so a collateral store of

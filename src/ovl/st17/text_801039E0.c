@@ -48,7 +48,7 @@ typedef struct {
 } StgSwaySrc;
 PS1_LAYOUT(StgSwaySrc, 0x10);
 
-/* The record handed to func_801039E0 as the second argument (PS1-layout: offsets in the comments; only the fields seen). */
+/* The record handed to St17_step_part_entry as the second argument (PS1-layout: offsets in the comments; only the fields seen). */
 typedef struct {
     u32 src;        /* 0x00, address of a StgSwaySrc (PS1_P) */
     u16 f4;         /* 0x04, flag bits */
@@ -83,176 +83,178 @@ PS1_LAYOUT(StgSwayRec, 0x20);
  * f10 to f0C * 64 and increments f0B. Case 11, when st f10 is 0: func_8001A050(0x1A0, &pos), f48 =
  * 0, st f1C = st f6 & 0xF00, f0B = 0, state++; else f48 = -8 and st f10--; either way pos.z += f48.
  * After the switch, f1C, f20 and f24 get pos.x, y and z shifted left 16. */
-void func_801039E0(StgRec *obj, s32 *sub_words) {
-    StgSwayRec *st = (StgSwayRec *)sub_words;
+/* Place each linked part by index when the source enters its starting phase.
+ * Advance the timed approach and publish the part's fixed-point position. */
+void St17_step_part_entry(StgRec *part, s32 *motion_words) {
+    StgSwayRec *motion = (StgSwayRec *)motion_words;
 
-    if (obj->f0B != 0 && obj->f0B < 6 && PS1_P(StgSwaySrc, st->src)->fE > 0) {
-        obj->f0B = 6;
+    if (part->f0B != 0 && part->f0B < 6 && PS1_P(StgSwaySrc, motion->src)->fE > 0) {
+        part->f0B = 6;
     }
-    switch (obj->f0B) {
+    switch (part->f0B) {
     case 0:
-        obj->f44 = 0;
-        st->fE = 0;
-        st->f10 = 0;
-        obj->f0B++;
+        part->f44 = 0;
+        motion->fE = 0;
+        motion->f10 = 0;
+        part->f0B++;
         /* fallthrough */
     case 1:
-        if (PS1_P(StgSwaySrc, st->src)->f9 == 2) {
-            obj->f0B++;
+        if (PS1_P(StgSwaySrc, motion->src)->f9 == 2) {
+            part->f0B++;
         }
         break;
     case 2:
-        obj->pos.z -= 0x80;
-        st->fE++;
-        if (st->fE == 0x60) {
-            obj->pos.y = 0;
-            switch (obj->f0C) { /* case 1 and case 2 keep identical bodies apart: the jump table has a separate arm for each */
+        part->pos.z -= 0x80;
+        motion->fE++;
+        if (motion->fE == 0x60) {
+            part->pos.y = 0;
+            switch (part->f0C) { /* case 1 and case 2 keep identical bodies apart: the jump table has a separate arm for each */
             case 1:
-                obj->pos.z = 0xA00;
+                part->pos.z = 0xA00;
                 break;
             case 0:
-                obj->pos.z = 0x800;
+                part->pos.z = 0x800;
                 break;
             case 2:
-                obj->pos.z = 0xA00;
+                part->pos.z = 0xA00;
                 break;
             case 3:
             case 4:
-                obj->pos.z = 0xC00;
+                part->pos.z = 0xC00;
                 break;
             }
-            if (obj->f0C == 0) {
-                st->fE = 0;
-                st->f10 = 0x10;
-            } else if (obj->f0C >= 1 && obj->f0C < 3) {
-                st->fE = 8;
-                st->f10 = 8;
+            if (part->f0C == 0) {
+                motion->fE = 0;
+                motion->f10 = 0x10;
+            } else if (part->f0C >= 1 && part->f0C < 3) {
+                motion->fE = 8;
+                motion->f10 = 8;
             } else {
-                st->fE = 0x10;
-                st->f10 = 0;
+                motion->fE = 0x10;
+                motion->f10 = 0;
             }
-            obj->f0B++;
+            part->f0B++;
         }
         break;
     case 3:
-        if (st->fE != 0) {
-            st->fE--;
+        if (motion->fE != 0) {
+            motion->fE--;
         } else {
-            obj->f0B++;
+            part->f0B++;
         }
         break;
     case 4:
-        obj->pos.y -= 0x10;
-        if (obj->pos.y < -0x7FF) {
-            obj->pos.y = -0x800;
-            obj->f0B++;
-        } else if (obj->f46 >= 3) {
-            obj->f46--;
+        part->pos.y -= 0x10;
+        if (part->pos.y < -0x7FF) {
+            part->pos.y = -0x800;
+            part->f0B++;
+        } else if (part->f46 >= 3) {
+            part->f46--;
         }
         break;
     case 5:
-        if (st->f10 == 0) {
-            obj->f0B = 8;
+        if (motion->f10 == 0) {
+            part->f0B = 8;
         } else {
-            st->f10--;
+            motion->f10--;
         }
         break;
     case 6:
-        if (PS1_P(StgSwaySrc, st->src)->fE == 2) {
-            obj->f0B++;
+        if (PS1_P(StgSwaySrc, motion->src)->fE == 2) {
+            part->f0B++;
         }
         break;
     case 7:
-        obj->pos.y = 0; /* stored, then stored again below: the original does both */
-        switch (obj->f0C) { /* case 1 and case 2 keep identical bodies apart: the jump table has a separate arm for each */
+        part->pos.y = 0; /* stored, then stored again below: the original does both */
+        switch (part->f0C) { /* case 1 and case 2 keep identical bodies apart: the jump table has a separate arm for each */
         case 1:
-            obj->pos.z = 0xA00;
+            part->pos.z = 0xA00;
             break;
         case 0:
-            obj->pos.z = 0x800;
+            part->pos.z = 0x800;
             break;
         case 2:
-            obj->pos.z = 0xA00;
+            part->pos.z = 0xA00;
             break;
         case 3:
         case 4:
-            obj->pos.z = 0xC00;
+            part->pos.z = 0xC00;
             break;
         }
-        obj->pos.y = -0x800;
-        obj->f0B++;
+        part->pos.y = -0x800;
+        part->f0B++;
         break;
     case 8:
-        if (PS1_P(StgSwaySrc, st->src)->f9 == 3) {
-            st->fE = 0x80;
-            obj->f46 = 4;
-            switch (obj->f0C) {
+        if (PS1_P(StgSwaySrc, motion->src)->f9 == 3) {
+            motion->fE = 0x80;
+            part->f46 = 4;
+            switch (part->f0C) {
             case 0:
-                obj->f44 = 0;
-                obj->f48 = 0;
+                part->f44 = 0;
+                part->f48 = 0;
                 break;
             case 1:
-                obj->f44 = 4;
-                obj->f48 = 0;
+                part->f44 = 4;
+                part->f48 = 0;
                 break;
             case 2:
-                obj->f44 = -4;
-                obj->f48 = 4;
+                part->f44 = -4;
+                part->f48 = 4;
                 break;
             case 3:
-                obj->f44 = 8;
-                obj->f48 = 4;
+                part->f44 = 8;
+                part->f48 = 4;
                 break;
             case 4:
-                obj->f44 = -8;
-                obj->f48 = 8;
+                part->f44 = -8;
+                part->f48 = 8;
                 break;
             }
-            obj->f0B++;
+            part->f0B++;
         }
         break;
     case 9:
-        if (st->fE == 0) {
-            obj->f44 = 0;
-            obj->f48 = 0;
-            obj->f46 = 0;
-            obj->f0B++;
+        if (motion->fE == 0) {
+            part->f44 = 0;
+            part->f48 = 0;
+            part->f46 = 0;
+            part->f0B++;
         } else {
-            obj->pos.x += obj->f44;
-            obj->pos.y += obj->f46;
-            obj->pos.z += obj->f48;
-            st->fE--;
+            part->pos.x += part->f44;
+            part->pos.y += part->f46;
+            part->pos.z += part->f48;
+            motion->fE--;
         }
         break;
     case 10:
-        st->f4 |= 2;
-        obj->f48 = 0;
-        obj->f46 = 0;
-        obj->f44 = 0;
-        st->f16 = 0;
-        st->f14 = 0;
-        st->f12 = 0;
-        st->fE = 0;
-        st->f10 = obj->f0C * 64; /* a multiply: << 6 re-extends the signed byte (sll 24, sra 18) */
-        obj->f0B++;
+        motion->f4 |= 2;
+        part->f48 = 0;
+        part->f46 = 0;
+        part->f44 = 0;
+        motion->f16 = 0;
+        motion->f14 = 0;
+        motion->f12 = 0;
+        motion->fE = 0;
+        motion->f10 = part->f0C * 64; /* a multiply: << 6 re-extends the signed byte (sll 24, sra 18) */
+        part->f0B++;
         break;
     case 11:
-        if (st->f10 == 0) {
-            func_8001A050(0x1A0, &obj->pos);
-            obj->f48 = 0;
-            st->f1C = st->f6 & 0xF00;
-            obj->f0B = 0;
-            obj->state++;
+        if (motion->f10 == 0) {
+            func_8001A050(0x1A0, &part->pos);
+            part->f48 = 0;
+            motion->f1C = motion->f6 & 0xF00;
+            part->f0B = 0;
+            part->state++;
         } else {
-            obj->f48 = -8;
-            st->f10--;
+            part->f48 = -8;
+            motion->f10--;
         }
-        obj->pos.z += obj->f48;
+        part->pos.z += part->f48;
         break;
     }
-    obj->f1C = (u32)(s32)obj->pos.x << 16;
-    obj->f20 = (u32)(s32)obj->pos.y << 16;
-    obj->f24 = (u32)(s32)obj->pos.z << 16;
+    part->f1C = (u32)(s32)part->pos.x << 16;
+    part->f20 = (u32)(s32)part->pos.y << 16;
+    part->f24 = (u32)(s32)part->pos.z << 16;
 }
 
 /* The record handed to func_80103E6C as the second argument (PS1-layout: offsets in the comments; only the fields seen). */
@@ -272,6 +274,21 @@ typedef struct {
 } StgSwingRec;
 PS1_LAYOUT(StgSwingRec, 0x20);
 
+/* Per-frame step of a part swinging on a circle, driven by the record sub_words (st). Case 0 of f0B
+ * zeroes st fE, f10, f1A, f16 and f18, sets st f1E to (f6 >> 2) & 7 when the mask 0x0001 of st f6
+ * is set, else to -((f6 >> 4) & 7), increments f0B and falls into case 1. Case 1, while st fE is
+ * below 0x140 (signed): st fE selects, on exact values, f16 = -1 and f18 = 0x14 (0), f18 = -0x14
+ * (0x60), f16 = 1 (0x80), the mask 0x0040 set in st f4 (0xA0), f16 = 0 (0x20 and 0xC0), f18 = 0
+ * (0x40 and 0xE0), f18 = 0x14 (0x100), f16 = -1 (0x120); then st f1C += st f1E and st fE++. Case 1
+ * once st fE is 0x140 or more: f16 = f18 = 0, mask 0x0040 set in st f4, state++ when (s8)f0E is
+ * below 3 and (s8)f0F is nonzero, f0B = 0. After the switch, for every f0B: f48 += st f16, pos.z +=
+ * f48, st f1A += st f18, pos.x = (f1A * rsin(f1C)) >> 12, pos.y = ((f1A * rcos(f1C)) >> 12) -
+ * 0x600, f44 = 1 when pos2.x is below pos.x else -1. When the mask 0x0040 of st f4 is set: pos.y =
+ * -0x600, pos.x = 0, pos.z = -0x800 when st fE is 0xA1 else 0x800, and the mask 0x0040 is cleared.
+ * Then f1C, f20 and f24 get pos shifted left 16; the mask 0x0008 of st f4 is cleared when pos.z is
+ * below 0x300, else set when the mask 0x0001 of st f6 is set and pos.y is below -0x600. When
+ * (u32)f80 is at most 0x8FFFF and the mask 0x0080 of st f4 is clear, it is set and
+ * func_8001A050(0x150, &pos) is called; when (u32)f80 is above 0x240000 the mask 0x0080 is cleared. */
 /* Per-frame step of a part swinging on a circle, driven by the record sub_words (st). Case 0 of f0B
  * zeroes st fE, f10, f1A, f16 and f18, sets st f1E to (f6 >> 2) & 7 when the mask 0x0001 of st f6
  * is set, else to -((f6 >> 4) & 7), increments f0B and falls into case 1. Case 1, while st fE is
@@ -416,114 +433,116 @@ PS1_LAYOUT(StgMotion, 0x18);
  * or more, f14 = 0 and f0B++. Case 4 sets f0B = 0 and increments state. After the switch: f44 +=
  * f12, f46 += f14, f48 += f16, pos.x, y and z += f44, f46 and f48, and f1C, f20 and the word at
  * +0x24 get pos.x, y and z shifted left 16. */
-void func_8010421C(StgRec *obj, s32 *h) {
-    StgMotion *object_rec = (StgMotion *)h; /* the table passes the motion record as s32 * */
-    s32 dir;
+/* Advance the part's timed movement, then decrement the linked object's count.
+ * Wait for that count before running the final motion and advancing state. */
+void St17_step_part_sync(StgRec *part, s32 *motion_words) {
+    StgMotion *motion = (StgMotion *)motion_words; /* the table passes the motion record as s32 * */
+    s32 direction;
 
-    switch (obj->f0B) {
+    switch (part->f0B) {
     case 0:
-        object_rec->f10 = 0;
-        object_rec->fE = 0;
-        object_rec->flags &= 0xFFF7;
-        obj->f48 = 0;
-        obj->f46 = 0;
-        obj->f44 = 0;
-        obj->f0B++;
+        motion->f10 = 0;
+        motion->fE = 0;
+        motion->flags &= 0xFFF7;
+        part->f48 = 0;
+        part->f46 = 0;
+        part->f44 = 0;
+        part->f0B++;
         /* fallthrough */
     case 1:
-        if (object_rec->fE < 0x40) {
-            switch (object_rec->fE) {
+        if (motion->fE < 0x40) {
+            switch (motion->fE) {
             case 0:
                 /* f0D is read in each arm: caching it in a local changes 82 lines and shrinks the function from 636 to 604 bytes */
-                if (obj->f0D == 0) {
-                    dir = -1;
+                if (part->f0D == 0) {
+                    direction = -1;
                 } else {
-                    dir = 1;
+                    direction = 1;
                 }
-                object_rec->f14 = -1;
-                object_rec->f12 = dir;
-                object_rec->f16 = 2;
+                motion->f14 = -1;
+                motion->f12 = direction;
+                motion->f16 = 2;
                 break;
             case 0xC:
-                object_rec->f16 = 0;
+                motion->f16 = 0;
                 break;
             case 0x10:
-                object_rec->f12 = 0;
+                motion->f12 = 0;
 clear_vy: /* shared with the case 8 of the step-3 switch below */
-                object_rec->f14 = 0;
+                motion->f14 = 0;
                 break;
             case 0x20:
-                object_rec->f14 = 1;
+                motion->f14 = 1;
                 break;
             case 0x30:
-                if (obj->f0D == 0) {
-                    dir = 1;
+                if (part->f0D == 0) {
+                    direction = 1;
                 } else {
-                    dir = -1;
+                    direction = -1;
                 }
-                object_rec->f12 = dir;
+                motion->f12 = direction;
                 goto clear_vy; /* shared tail: the original jumps into the step-1 switch, one copy of the code */
             case 0x34:
-                object_rec->f16 = -2;
+                motion->f16 = -2;
                 break;
             }
-            object_rec->fE++;
+            motion->fE++;
         } else {
-            object_rec->f12 = 0;
-            object_rec->f14 = 0;
-            object_rec->f16 = 0;
-            PS1_P(StgRec, object_rec->link)->f0F--;
-            obj->f0B++;
+            motion->f12 = 0;
+            motion->f14 = 0;
+            motion->f16 = 0;
+            PS1_P(StgRec, motion->link)->f0F--;
+            part->f0B++;
         }
         break;
     case 2:
-        if ((s8)PS1_P(StgRec, object_rec->link)->f0F <= 0) {
-            object_rec->fE = 0;
-            obj->f0B++;
+        if ((s8)PS1_P(StgRec, motion->link)->f0F <= 0) {
+            motion->fE = 0;
+            part->f0B++;
         }
         break;
     case 3:
-        if (object_rec->fE < 0x28) {
-            switch (object_rec->fE) {
+        if (motion->fE < 0x28) {
+            switch (motion->fE) {
             case 0:
-                if (obj->f0D == 0) {
-                    dir = 1;
+                if (part->f0D == 0) {
+                    direction = 1;
                 } else {
-                    dir = -1;
+                    direction = -1;
                 }
-                object_rec->f14 = dir;
+                motion->f14 = direction;
                 break;
             case 8:
                 goto clear_vy; /* shared tail with the 0x30 and 0x10 arms of the step-1 switch */
             case 0x20:
-                if (obj->f0D == 0) {
-                    dir = -1;
+                if (part->f0D == 0) {
+                    direction = -1;
                 } else {
-                    dir = 1;
+                    direction = 1;
                 }
-                object_rec->f14 = dir;
+                motion->f14 = direction;
                 break;
             }
-            object_rec->fE++;
+            motion->fE++;
         } else {
-            object_rec->f14 = 0;
-            obj->f0B++;
+            motion->f14 = 0;
+            part->f0B++;
         }
         break;
     case 4:
-        obj->f0B = 0;
-        obj->state++;
+        part->f0B = 0;
+        part->state++;
         break;
     }
-    obj->f44 += object_rec->f12;
-    obj->f46 += object_rec->f14;
-    obj->f48 += object_rec->f16;
-    obj->pos.x += obj->f44;
-    obj->pos.y += obj->f46;
-    obj->pos.z += obj->f48;
-    obj->f1C = (u32)obj->pos.x << 0x10;
-    obj->f20 = (u32)obj->pos.y << 0x10;
-    *(u32 *)((u8 *)obj + 0x24) = (u32)obj->pos.z << 0x10; /* PS1-layout */
+    part->f44 += motion->f12;
+    part->f46 += motion->f14;
+    part->f48 += motion->f16;
+    part->pos.x += part->f44;
+    part->pos.y += part->f46;
+    part->pos.z += part->f48;
+    part->f1C = (u32)part->pos.x << 0x10;
+    part->f20 = (u32)part->pos.y << 0x10;
+    *(u32 *)((u8 *)part + 0x24) = (u32)part->pos.z << 0x10; /* PS1-layout */
 }
 
 /* The record handed to func_80104498, func_80104BBC and func_80104D78 as the second argument (PS1-layout: offsets in the comments; only the fields seen). */
@@ -549,6 +568,20 @@ PS1_LAYOUT(StgStepRec, 0x26);
 void func_80104BBC(StgRec *arg0, s32 *arg1);
 void func_80104D78(StgRec *arg0, s32 *arg1);
 
+/* Per-frame step of a part moved by velocity steps, driven by the record sub_words (st). Case 0 of f0B
+ * zeroes st fE, f12, f14 and f16; when pos.x is below 0, st f20 = 0x300 and st f22 = pos.y - 0x200,
+ * else st f20 = -0x300 and st f22 = pos.y + 0x200; st f24 = pos.z, st f1A = st f6 & 1, f0B++, falls
+ * into case 1. Case 1 calls func_80104BBC(obj, st) when st f1A is 0, else func_80104D78(obj, st).
+ * Case 2, while st fE is below 0x50, selects on fE: (f12, f14) = (1, 0), f20 = 0x300, f22 = pos.y -
+ * 0x200 when pos.x is below 0, else (-1, 0), f20 = -0x300, f22 = pos.y + 0x200, then in both f24 =
+ * pos.z (0); the mask 0x0008 set in st f4 (8); f12 = 0 and f14 = -1 when pos.x is below 0 else 1
+ * (0x20); f12 = -1 when pos.x is 0 or more else 1, and f14 = 0 (0x30); f14 = -1 when pos.x is below
+ * 0 else 1 (0x40); the mask 0x0008 cleared in st f4 (0x48); then st fE++. Case 2 once st fE is 0x50
+ * or more: zeroes f12, f14, f16 and fE, sets the mask 0x0040 in st f4 and f0B = 0. After the
+ * switch, f44 += f12, f46 += f14, f48 += f16, pos += (f44, f46, f48); when the mask 0x0040 of st f4
+ * is set, pos = (st f20, f22, f24) and the mask is cleared. Then f1C, f20 and f24 get pos shifted
+ * left 16, and the f80 and mask 0x0080 test (func_8001A050(0x150, &pos), cleared again when
+ * (u32)f80 is above 0x240000) runs as in func_80103E6C. */
 /* Per-frame step of a part moved by velocity steps, driven by the record sub_words (st). Case 0 of f0B
  * zeroes st fE, f12, f14 and f16; when pos.x is below 0, st f20 = 0x300 and st f22 = pos.y - 0x200,
  * else st f20 = -0x300 and st f22 = pos.y + 0x200; st f24 = pos.z, st f1A = st f6 & 1, f0B++, falls

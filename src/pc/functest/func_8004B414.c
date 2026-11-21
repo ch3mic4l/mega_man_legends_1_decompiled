@@ -1,16 +1,16 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived record offsets, grid cells, tile bits and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `func_8004B414` (src/main/game_800485E4.c): the position update of an actor record after its collision move. Stage rung of
- * `build/pc/fncov/default.json` (the stop at pass 7339). The callee chain is the production one, nothing is replaced: func_8004B3C0, func_8002FE74, func_8004B6AC
- * (C, its own test func_8004B6AC.c) with Map_cells_around_point, Map_tile_by_index, Map_cell_index, func_8004BDC8 (C, its own test func_8004BDC8.c, with its callees func_8004F44C,
+ * `build/pc/fncov/default.json` (the stop at pass 7339). The callee chain is the production one, nothing is replaced: func_8004B3C0, func_8002FE74, Map_collide_move
+ * (C, its own test Map_collide_move.c) with Map_cells_around_point, Map_tile_by_index, Map_cell_index, Map_part_collide (C, its own test Map_part_collide.c, with its callees Map_edge_move,
  * F8BC, FBE8, FF14 and 501E8) and the box tests through the table D_8008AA24 as the game has it: indices 0 and 1 func_8004E304, 2 func_8004E490, 3 func_8004E750 (all C),
  * 4..7 the FUNCTIONAL callees func_8004EA10, ECD0, EF90, F150 (448 to 764 bytes, each with its own test; the scenes use only the first-part types 0x00..0x3F and >= 0x100, so
- * they do not exercise indices 4..7). func_8004B6AC hands a sub-part with a nonzero box test and no skip to func_8004BDC8, so the scenes reach it: its corrections
+ * they do not exercise indices 4..7). Map_collide_move hands a sub-part with a nonzero box test and no skip to Map_part_collide, so the scenes reach it: its corrections
  * of the working position give the result bits 0x300 (x), 0xC00 (z) and 0x3000 (y) of func_8004B414's branches, alone and combined (rows below and the sweeps).
  * The expectation comes from the original asm, read instruction by instruction (func_8004B414.s of the matching build's split), record R (a byte pointer),
  * S the scratchpad:
  *
  *   - func_8004B3C0(the word at R+0x78: zero gives NULL, else that PS1 address); the class c = func_8002FE74(R[1]) (zero exactly for R[1] < 0x10);
- *     flag = (c == 0) << 15; r = func_8004B6AC(R+0x14, R+0x2C, (signed byte R[0x74]), flag); zero returns 0 at once;
+ *     flag = (c == 0) << 15; r = Map_collide_move(R+0x14, R+0x2C, (signed byte R[0x74]), flag); zero returns 0 at once;
  *   - r > 0: when r & 0x300: the halfword R+0x14 = the halfword S+0xC0 and the word R+0x1C = (signed S+0xC0) << 16; when r & 0xC00: R+0x18 = S+0xC4 and
  *     R+0x24 = (signed S+0xC4) << 16; when r & 0x3000: R+0x16 = S+0xC2 and R+0x20 = (signed S+0xC2) << 16; then, unless the signed byte R[0x74] is 2,
  *     R[0x74] = the byte S+0xF6; returns r;
@@ -20,7 +20,7 @@
  *
  * Two independent expectations: (1) the truth table `fixtures` (predetermined rows: literal records, grid cells, tiles, vectors; the expected return, the changed
  * bytes of R and the scratchpad's working position and S+0xF6, written from the description above, not from the model or the C: the cells give the y clamps
- * (func_8004B6AC.c's fixtures), the ping-pong the 0x80000000 return, the box rows the three real box tests with skipped sub-parts, the BDC8 rows the x, z and combined moves); (2) `model()`, the asm's code above over
+ * (Map_collide_move.c's fixtures), the ping-pong the 0x80000000 return, the box rows the three real box tests with skipped sub-parts, the BDC8 rows the x, z and combined moves); (2) `model()`, the asm's code above over
  * the bytes of R and S after a real run of the callee chain with arguments it computes itself (the callee state is saved, the inputs restored, then the C runs on the
  * same input), compared on the return, the whole record window 0x00..0xFF and the scratchpad window 0x30..0x13F; for every fixture row the model must equal the
  * literal row, and the C too. Random cases (seeded): records with random bytes, R[1] on both sides of 0x10, R[0x74] 0 / 1 / 2 / 0xFF / 0x7F / random, a vector or
@@ -41,7 +41,7 @@
 #include <string.h>
 
 s32 func_8004B414(u8 *rec);
-s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag);
+s32 Map_collide_move(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag);
 s32 Map_cells_around_point(SVECTOR *, s32);
 s32 func_8004E304(s16 *box, s32 arg1);
 s32 func_8004E490(s16 *box, s32 arg1);
@@ -261,15 +261,15 @@ static const Fx fixtures[] = {
      .rec = {{0}, BOX_AT(0x25, 0x8000)}, .ret = 0, .c = {0, 0x40, 0}, .f6 = 1},
     {.name = "real func_8004E750 (type 0x35): inside, sub-part skipped", .b1 = 0x40, .b74 = 1, .pos = {0, 0x40, 0, 0x1234}, .sav = {0, 0x20, 0, 0x44}, .tile = {2},
      .rec = {{0}, BOX_AT(0x35, 0x8000)}, .ret = 0, .c = {0, 0x40, 0}, .f6 = 1},
-    /* the flag 0x8000 (R+1 = 5) skips nothing: only a box the test answers 0 for is safe (a nonzero answer would call func_8004BDC8) */
+    /* the flag 0x8000 (R+1 = 5) skips nothing: only a box the test answers 0 for is safe (a nonzero answer would call Map_part_collide) */
     {.name = "flag 0x8000, real func_8004E304 (type 0x05), the box 0x400 to the right: 0, nothing moves", .b1 = 5, .b74 = 1, .pos = {0, 0x40, 0, 0x1234},
      .sav = {0, 0x20, 0, 0x44}, .tile = {2}, .rec = {{0}, BOX_FAR(0x05)}, .ret = 0, .c = {0, 0x40, 0}, .f6 = 1},
     {.name = "flag 0x8000, real func_8004E490 (type 0x25), the box to the right: 0", .b1 = 5, .b74 = 1, .pos = {0, 0x40, 0, 0x1234}, .sav = {0, 0x20, 0, 0x44}, .tile = {2},
      .rec = {{0}, BOX_FAR(0x25)}, .ret = 0, .c = {0, 0x40, 0}, .f6 = 1},
     {.name = "flag 0x8000, real func_8004E750 (type 0x35), the box to the right: 0", .b1 = 5, .b74 = 1, .pos = {0, 0x40, 0, 0x1234}, .sav = {0, 0x20, 0, 0x44}, .tile = {2},
      .rec = {{0}, BOX_FAR(0x35)}, .ret = 0, .c = {0, 0x40, 0}, .f6 = 1},
-    /* func_8004BDC8 reached through the real box tests (box 5 5 5 5 around the point, the sub-part y 0x30..0x60 around the working y 0x40, S+0x12C = S+0x12E = 0), derived by hand from
-     * func_8004B6AC.c's rows: the move of x to the left edge (the type 2 body, F44C mode 0): R+0x14 = 0xFFFB and R+0x1C = -5 << 16, nothing else changes; the right edge; z; x and z in one
+    /* Map_part_collide reached through the real box tests (box 5 5 5 5 around the point, the sub-part y 0x30..0x60 around the working y 0x40, S+0x12C = S+0x12E = 0), derived by hand from
+     * Map_collide_move.c's rows: the move of x to the left edge (the type 2 body, F44C mode 0): R+0x14 = 0xFFFB and R+0x1C = -5 << 16, nothing else changes; the right edge; z; x and z in one
      * result (two boxes, one probe per pass); y and x */
     {.name = "BDC8 type 2: x moves to the left edge: result 0x101, R+0x14 and R+0x1C", .b1 = 0x40, .b74 = 0x55, .pos = {0, 0x40, 0, 0x1234}, .sav = {-8, 0x40, 0, 0x44}, .tile = {2},
      .rec = {{0}, BOX_Y(0x02, 0, 0x30, 0x60)}, .ret = 0x101, .patch = {{0x14, 2, 0xFFFB}, {0x1C, 4, 0xFFFB0000u}}, .c = {-5, 0x40, 0}, .f6 = 0x55},
@@ -318,7 +318,7 @@ static sigjmp_buf fpe_jmp;
 static volatile sig_atomic_t fpe_armed;
 
 /* a division trap (the asm's `break 7`) in the callee chain or in the C: a failed check, never a skipped input. The generator and the fixtures keep every divisor of the chain
- * (func_8004BDC8's box extents and y ranges, func_8004FF14's denominator) away from zero, so a trap here is an input the game cannot produce or a divisor the C lost. The
+ * (Map_part_collide's box extents and y ranges, func_8004FF14's denominator) away from zero, so a trap here is an input the game cannot produce or a divisor the C lost. The
  * handler only gets back to the check: a sanitized build stops at the division itself (UBSan reports before the CPU traps), which is a failure too. */
 static void on_fpe(int sig) {
     (void)sig;
@@ -384,7 +384,7 @@ static int run_one(const Fx *fx, const char *what) {
     ctl_phase = 1;
     fpe_armed = 1;
     func_8004B3C0(vecw != 0 ? PS1_P(Vec3i, vecw) : NULL);
-    r = func_8004B6AC((SVECTOR *)(ps1ram + REC + 0x14), (SVECTOR *)(ps1ram + REC + 0x2C), (s8)rec0[0x74], (u32)(rec0[1] < 0x10) << 15);
+    r = Map_collide_move((SVECTOR *)(ps1ram + REC + 0x14), (SVECTOR *)(ps1ram + REC + 0x2C), (s8)rec0[0x74], (u32)(rec0[1] < 0x10) << 15);
     fpe_armed = 0;
     memcpy(e.sc + SP_LO, g_scratch + SP_LO, SP_LEN);
     memcpy(e.rec, rec0, REC_LEN);
@@ -574,9 +574,9 @@ static void gen_case(TsScene *s, u8 *b1, u8 *b74, s16 *pos, s16 *sav, int *vec, 
         for (b = 0; b < l->nbox; b++) {
             TsBox *x = &l->box[b];
 
-            /* a box of an extent of at least 10: the box tests divide by it, and the offsets (S+0x124..0x12A, each -2..2) leave func_8004BDC8 the extent plus s with |s| <= 4
-             * (the slope along the axis), so it stays above |s| (extent > 2 * 4) and q = height * s / extent is below the height: every divisor of func_8004BDC8 is nonzero for
-             * a part of nonzero height. Around the point, so that the tests answer nonzero and func_8004BDC8 runs for the sub-parts that are not skipped */
+            /* a box of an extent of at least 10: the box tests divide by it, and the offsets (S+0x124..0x12A, each -2..2) leave Map_part_collide the extent plus s with |s| <= 4
+             * (the slope along the axis), so it stays above |s| (extent > 2 * 4) and q = height * s / extent is below the height: every divisor of Map_part_collide is nonzero for
+             * a part of nonzero height. Around the point, so that the tests answer nonzero and Map_part_collide runs for the sub-parts that are not skipped */
             x->x0 = (u16)(px - (s16)q->org[0] + rnd(-8, -5));
             x->x1 = (u16)(px - (s16)q->org[0] + rnd(5, 8));
             x->z0 = (u16)(pz - (s16)q->org[2] + rnd(-8, -5));
@@ -585,7 +585,7 @@ static void gen_case(TsScene *s, u8 *b1, u8 *b74, s16 *pos, s16 *sav, int *vec, 
             for (j = 0; j < TS_MAXPART; j++) {
                 x->part[j].y0 = (u16)(rng() % 4 ? rnd(-50, 0) : rnd(-50, 50));
                 x->part[j].y1 = (u16)(rng() % 4 ? rnd(0, 50) : rnd(-50, 50));
-                /* func_8004BDC8 divides by the part's height yb - ya (the diagonals, directly), by 2 * (yb - ya) + q and by (yb - ya) + q (the slopes: q = (yb - ya) * s / extent is
+                /* Map_part_collide divides by the part's height yb - ya (the diagonals, directly), by 2 * (yb - ya) + q and by (yb - ya) + q (the slopes: q = (yb - ya) * s / extent is
                  * smaller than the height, s = the vector's S+0x12A - S+0x128 or S+0x126 - S+0x124 at most 4 against an extent of at least 6): zero for a flat part and only for one */
                 if (x->part[j].y1 == x->part[j].y0) {
                     x->part[j].y1++;
@@ -624,7 +624,7 @@ static void run_case(int mode) {
     run_one(NULL, what);
 }
 
-/* the control of the trap checks: a division trap raised in the callee chain (the model) and one raised only in the C, on a fixture that reaches func_8004BDC8's box test
+/* the control of the trap checks: a division trap raised in the callee chain (the model) and one raised only in the C, on a fixture that reaches Map_part_collide's box test
  * table entry 0, must each be detected as a trap in its own phase (in a real run: a failed check), and a run without a raise must see none. The failed check itself is
  * not run here (it would fail the test), `ctl_on` counts instead. */
 static void trap_control(void) {

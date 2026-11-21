@@ -51,7 +51,7 @@ void pc_hook_cpu_copy_byte(void) {
     pc_cpu_time_charge(PC_CPU_COPY_BYTE_DECICYCLES);
 }
 
-/* The ring loop of func_8001BB4C works on the sectors one at a time and looks at the ring again after each, so a sector that the drive delivers
+/* The ring loop of Cd_state_read_chunks works on the sectors one at a time and looks at the ring again after each, so a sector that the drive delivers
  * while the loop copies is taken in the same pass, as on the PS1 (m7-inphase4, Main Gate's pass 5088). */
 void pc_hook_cpu_sector_copy(void) {
     pc_cpu_time_charge(PC_CPU_SECTOR_COPY_DECICYCLES);
@@ -130,7 +130,7 @@ extern void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val) __attribute__((we
 
 /* func_80051B68(rec, kind, arg, 0) for the spawn setup that passes three arguments. The PS1 caller (st03 func_80111F98) leaves a3 as the object's first handler (D_80117414[f08]) and
  * rand left it: not a constant (ScaleMatrix, called just before, touches only t0..t5 and v0), so no PS1 value can be reproduced. 0 is the native residue policy (PS1_RESIDUE sets such
- * words to 0): the hit record's value 0 leaves the target's word +0x188 as it was (func_80051F08 adds `val & 0xFF` and ORs `val & ~0xFF`), the collision still runs. */
+ * words to 0): the hit record's value 0 leaves the target's word +0x188 as it was (Contact_test_object adds `val & 0xFF` and ORs `val & ~0xFF`), the collision still runs. */
 void pc_hook_hit_queue(void *rec, int kind, int arg) {
     func_80051B68((u8 *)rec, (s32)kind, (s32)arg, 0);
 }

@@ -382,7 +382,7 @@ void func_80110834(StgRec *rec);
 extern u32 D_8011C88C[];
 void func_801116DC(ObjHdr *hdr);
 void func_80111718(StgRec *obj);
-void func_80111810(StgRec *rec);
+void Stg_watch_update(StgRec *rec);
 extern u8 D_801224EC[];
 u8 *func_80031418(void);
 u8 *func_80031498(void);
