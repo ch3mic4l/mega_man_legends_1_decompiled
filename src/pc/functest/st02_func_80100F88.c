@@ -1,6 +1,6 @@
 /* DATA-OK: test file, not game data (record offsets and synthetic values only). */
-/* Equivalence test of the FAKEMATCH `Stg_scene_effect_step` of the st02 overlay (src/ovl/st02/text.c; the C symbol of the PC build is st02__Stg_scene_effect_step): a stage object's state handler.
- * The expectation comes from the original asm (Stg_scene_effect_step.s of the matching build's split), read instruction by instruction and written as `model()` over ps1ram, independent of the C:
+/* Equivalence test of the FAKEMATCH `func_80100F88` of the st02 overlay (src/ovl/st02/text.c; the C symbol of the PC build is st02__func_80100F88): a stage object's state handler.
+ * The expectation comes from the original asm (func_80100F88.s of the matching build's split), read instruction by instruction and written as `model()` over ps1ram, independent of the C:
  *   if the word +0x10 of the object is 0: func_801002C8(0); r := the record at the word +0x30; byte r+9 := 1; words r+0x1C, +0x20, +0x24 := 0; byte r+0xA := 0;
  *   D_800BBBE0 := 3; D_800BBAC8, D_800BBA90 := 0; D_800BBBE8, D_800BBBE4 := 0 (words); halfword D_800BBC02 := -0x200; then the bytes at the addresses held in the words +0x24, +0x28,
  *   +0x2C, +0x34 (loaded after the stores above) &= 0xFD, and the byte at the address in the word +0x30 |= 2.
@@ -21,7 +21,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void st02__Stg_scene_effect_step(StgHdlRec *h);
+void st02__func_80100F88(StgHdlRec *h);
 void st02__func_801002C8(s8 arg0);
 StgFx *st02__func_80105724(u32 arg0, s32 arg1, s32 arg2, s32 arg3, u8 arg4);
 
@@ -151,7 +151,7 @@ static void run_case(void) {
     memcpy(init_scr, g_scratch, PS1_SCRATCH_SIZE);
 
     psyq_srand(SEED);
-    st02__Stg_scene_effect_step((StgHdlRec *)(ps1ram + H));
+    st02__func_80100F88((StgHdlRec *)(ps1ram + H));
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(c_scr, g_scratch, PS1_SCRATCH_SIZE);
 
@@ -182,7 +182,7 @@ static u32 rec_addr(void) {
     return KSEG | (0x00180000u + (rng() & 0xFFFu) * 4);
 }
 
-void functest_st02_Stg_scene_effect_step(void) {
+void functest_st02_func_80100F88(void) {
     static const u16 SC[] = {0, 1, 3, 7, 0xF, 0x6, 0x5, 0xFFFF, 0xFFF8, 0x17};
     static const s32 F10[] = {0, 1, -1, 0x100};
     unsigned i, j, k;
@@ -224,14 +224,14 @@ void functest_st02_Stg_scene_effect_step(void) {
             }
         }
     }
-    printf("Stg_scene_effect_step: %d cases (%d init, %d calls); flawed models rejected:", ncases, ninit, ncalls);
+    printf("func_80100F88: %d cases (%d init, %d calls); flawed models rejected:", ncases, ninit, ncalls);
     for (i = 0; i < F_NFLAW; i++) {
         printf(" %u", rejected[i]);
     }
     printf("\n");
     for (i = 0; i < F_NFLAW; i++) {
         if (rejected[i] == 0) {
-            fprintf(stderr, "Stg_scene_effect_step: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
+            fprintf(stderr, "func_80100F88: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
         }
         FT_CHECK(rejected[i] > 0);
     }

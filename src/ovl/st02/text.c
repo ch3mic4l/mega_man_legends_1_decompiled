@@ -701,7 +701,7 @@ extern s16 D_800BBC02;
 /* Frame zero resets linked actors and effect
  * controls; each tick lowers D_800BBC02 and conditionally spawns an effect. */
 /* FAKEMATCH(F1, parked-const, edited body): schedule the record clear and scene field load with one-statement loops and hold the effect state in a local (2026-11-18 ruling). */
-void Stg_scene_effect_step(StgHdlRec *scene) {
+void func_80100F88(StgHdlRec *scene) {
     StgRec *rec;
     s32 effect_state;
     s16 *effect_offset;
