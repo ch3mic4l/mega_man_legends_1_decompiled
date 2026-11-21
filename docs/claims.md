@@ -1016,6 +1016,9 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle3 r1: st1a `text_8010C530.c` track-actor cue handlers at `func_801120E4` and `func_80112494` only | in progress |
 | lane4 | m7-stgsingle3 r1: st1a `text_80124060.c` kind-0x31 vertical effect handlers, `func_80126224` through `func_801263A8` | in progress |
 | lane4 | m7-stgsingle3 r1: st1a `text_80113460.c` script-cursor initializers only, `func_80114DD8` and `func_80115A90`; farmhits owns the following state handlers | in progress |
+| lane4 | m7-stgsingle3 r1: st19 `text_801141F4.c` group 09 and 0B cue dispatch at `func_801141F4` and `func_801158C4`, including their PC fixtures | in progress |
+| lane4 | m7-stgsingle3 r1: st19 `text_801106C4.c` CD-scene and timed linked-actor cue singles, outside other lanes' declaration and structure hunks | in progress |
+| lane4 | m7-stgsingle3 r1: st19 `text_8010F628.c` kind-3 particle callbacks at `func_801100AC` and `func_80110220` | in progress |
 
 ## Coordination point: `game_80037534.c`
 
