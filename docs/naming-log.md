@@ -7662,3 +7662,11 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 ### `game_8001DDE4.c`
 
 - `D_800988E8` → `Scene_spawned_actor_mask` (4 B, data). One word at 0x800988E8. Scene_spawn_list_entry records the actor in bit 31 minus its slot; func_8001E068 and func_8001E20C clear the bit after dispatching the corresponding actor.
+
+### `game_80043F34.c`
+
+- `D_8008A240` → `StgFx_animated_sprite_frame_holds` (8 B, data). StgFx_init_animated_sprite takes the first hold, and func_80044BA0 selects later holds by frame index for byte +0xB. The six active frames each hold for one tick.
+- `D_8008A248` → `StgFx_animated_sprite_radii` (8 B, data). StgFx_init_animated_sprite sets the radius halfword at +0x24 from entry zero. func_80044BA0 selects subsequent radii by the elapsed tick byte +9.
+- `D_8008A278` → `StgFx_scaled_sprite_frame_holds` (8 B, data). StgFx_init_scaled_sprite starts with entry zero, and func_80045170 loads the next hold into f0B by step. The six active frames each hold for one tick.
+- `D_8008A280` → `StgFx_scaled_sprite_radii` (8 B, data). StgFx_init_scaled_sprite and func_80045170 select a base radius by elapsed tick, multiply by the signed scale byte f0C, then shift right four for f24.
+- `D_80097DE0` → `StgFx_entry_lookup_kinds` (4 B, data). The four linked bytes are 0x80, 0x8B, 0x8C and 0x80. StgFx_init_effect selects one by f0E as the entry lookup kind at +2. The stage entry lookup func_8002FA38 compares this record byte with the entry kind, then the initializer restores 0x80.

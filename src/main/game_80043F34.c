@@ -55,7 +55,7 @@ STATIC_ASSERT(sizeof(StgInitRec) == 0x48, stginitrec_size);
 
 extern u8 D_8008A138[]; /* two halfword tables (+0 and +2 of every four bytes), indexed by 16 * (f03 & 0xF) + 4 * f0D */
 extern u8 D_8008A13A[];
-extern u8 D_80097DE0[]; /* f02 per f0E */
+extern u8 StgFx_entry_lookup_kinds[]; /* four stage entry lookup kinds indexed by f0E */
 void func_800398E0(s32 arg0);
 void func_8002F9C4(u8 *rec, u8 *arg1);
 
@@ -63,7 +63,7 @@ void func_8002F9C4(u8 *rec, u8 *arg1);
  * else 1), flag 0x82 (0x2 without f0E) in byte 0, two halfwords picked from the tables D_8008A138/D_8008A13A by (f03 & 0xF) and f0D go to f44 and
  * f46, f40 = 0x02808080, the scale words f18..f2C are reset. Then it picks a mode: 0 when f03 has bit 0x80, with bit 0x20 effect 0xA4 plus two
  * child records from func_80031618 (codes 5 and 6 at the position) and mode 2, else the low nibble itself when it is 4..6, otherwise 0 when the
- * ground height func_8004920C gives at the position minus the record's y is less than 0x1E, else 1. Finally f02 = D_80097DE0[f0E] for the call func_8002F9C4(rec, &mode), then f02 = 0x80,
+ * ground height func_8004920C gives at the position minus the record's y is less than 0x1E, else 1. Finally f02 = StgFx_entry_lookup_kinds[f0E] for the call func_8002F9C4(rec, &mode), then f02 = 0x80,
  * f0B = 0, f08 up by 1, and effect 0xA1 when f0C is set. */
 void StgFx_init_effect(u8 *rec) {
     StgInitRec *fx = (StgInitRec *)rec;
@@ -143,7 +143,7 @@ clear_state:
     } else {
         goto clear_state;
     }
-    fx->f02 = D_80097DE0[fx->f0E];
+    fx->f02 = StgFx_entry_lookup_kinds[fx->f0E];
     func_8002F9C4((u8 *)fx, (u8 *)&mode);
     fx->f02 = 0x80;
     fx->f0B = 0;
@@ -458,7 +458,7 @@ void func_80044AB0(u8 *rec) {
     PS1_FN(ObjFn, StgFx_animated_sprite_handlers[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
 }
 
-extern u8 D_8008A234[], D_8008A235[], D_8008A240[], D_8008A248[]; /* the first bytes of the effect defaults the asm reads by lui/lbu */
+extern u8 D_8008A234[], D_8008A235[], StgFx_animated_sprite_frame_holds[], StgFx_animated_sprite_radii[]; /* the first bytes of the effect defaults the asm reads by lui/lbu */
 
 /* Starts the kind 0x82 billboard animation. Sets the first texture coordinates, radius and hold,
  * picks a random angle, zeroes the elapsed and frame counters and advances the state.
@@ -471,9 +471,9 @@ void StgFx_init_animated_sprite(u8 *rec) {
     rec[0] |= 0x22;
     rec[0x22] = D_8008A234[0];
     rec[0x23] = D_8008A235[0];
-    *(u16 *)(rec + 0x24) = D_8008A248[0];
+    *(u16 *)(rec + 0x24) = StgFx_animated_sprite_radii[0];
     *(u16 *)(rec + 0x26) = rand() & 0x3F;
-    rec[0xB] = D_8008A240[0];
+    rec[0xB] = StgFx_animated_sprite_frame_holds[0];
     rec[0xA] = 0;
     rec[9] = 0;
     rec[8]++;
@@ -483,7 +483,7 @@ void StgFx_init_animated_sprite(u8 *rec) {
 }
 
 /* The per-frame step of the stage effect StgFx_init_animated_sprite starts (184 bytes): elapsed byte +9 counts up and hold byte +0xB counts down; at zero byte +0xA counts up and, below 6, the next entry of the
- * defaults is loaded (D_8008A240[n] to +0xB, the pair D_8008A234/35[2n] to +0x22/+0x23, D_8008A248[byte +9] to the halfword +0x24), else func_80031988 frees the record (the asm leaves a0 as it was: the record). */
+ * defaults is loaded (StgFx_animated_sprite_frame_holds[n] to +0xB, the pair D_8008A234/35[2n] to +0x22/+0x23, StgFx_animated_sprite_radii[byte +9] to the halfword +0x24), else func_80031988 frees the record (the asm leaves a0 as it was: the record). */
 void func_80044BA0(u8 *rec) {
     u32 frame_index;
     /* unused frame slot shared with the sibling functions func_80032538, Load_screen_end_step1, Load_screen_end_step (in this unit): the same 32 B frame, registers saved at sp+24, unused local area sp+16..23, sp+28..31 */
@@ -506,10 +506,10 @@ void func_80044BA0(u8 *rec) {
             func_80031988(rec);
         } else {
             /* PS1-layout: hold at +0xB, U/V at +0x22/+0x23 and radius at +0x24. */
-            rec[0xB] = D_8008A240[frame_index];
+            rec[0xB] = StgFx_animated_sprite_frame_holds[frame_index];
             rec[0x22] = D_8008A234[frame_index * 2];
             rec[0x23] = D_8008A235[frame_index * 2];
-            *(u16 *)(rec + 0x24) = D_8008A248[rec[9]];
+            *(u16 *)(rec + 0x24) = StgFx_animated_sprite_radii[rec[9]];
         }
     }
 }
@@ -676,11 +676,11 @@ void func_80045074(u8 *rec) {
     PS1_FN(StgFxFn, StgFx_scaled_sprite_handlers[rec[8]])((StgFx *)rec); /* PS1-layout: byte 8 of the record; the handlers take a StgFx */
 }
 
-extern u8 D_8008A26C[], D_8008A26D[], D_8008A278[], D_8008A280[]; /* the first bytes of the effect defaults the asm reads by lui/lbu */
+extern u8 D_8008A26C[], D_8008A26D[], StgFx_scaled_sprite_frame_holds[], StgFx_scaled_sprite_radii[]; /* the first bytes of the effect defaults the asm reads by lui/lbu */
 
 /* State 0 of the effect record that StgFx_scaled_sprite_handlers dispatches (func_80045074), the twin of StgFx_init_animated_sprite: fills the record with the defaults (the words +0x14 and +0x18, the
- * bits 0x22 of the flags, +0x22 and +0x23 from D_8008A26C/6D), sets +0xC to 0xC when the byte +3 is 0, the signed +0x24 = D_8008A280 * (signed +0xC) >> 4, +0x26 = rand() & 0x3F,
- * the counter +0xB = D_8008A278, clears +0xA and +9 and moves on to the next state (+8 + 1). */
+ * bits 0x22 of the flags, +0x22 and +0x23 from D_8008A26C/6D), sets +0xC to 0xC when the byte +3 is 0, the signed +0x24 = StgFx_scaled_sprite_radii * (signed +0xC) >> 4, +0x26 = rand() & 0x3F,
+ * the counter +0xB = StgFx_scaled_sprite_frame_holds, clears +0xA and +9 and moves on to the next state (+8 + 1). */
 void StgFx_init_scaled_sprite(StgFx *fx) {
     fx->f14 = 0x3D48002E;
     fx->f18 = 0x2E208080;
@@ -690,16 +690,16 @@ void StgFx_init_scaled_sprite(StgFx *fx) {
     if (fx->f3 == 0) {
         fx->f0C = 0xC;
     }
-    fx->f24 = (D_8008A280[0] * (s8)fx->f0C) >> 4;
+    fx->f24 = (StgFx_scaled_sprite_radii[0] * (s8)fx->f0C) >> 4;
     fx->f26 = rand() & 0x3F;
-    fx->f0B = D_8008A278[0];
+    fx->f0B = StgFx_scaled_sprite_frame_holds[0];
     fx->f0A = 0;
     fx->f09 = 0;
     fx->f08++;
 }
 
 /* State 1 of the effect record that StgFx_scaled_sprite_handlers dispatches (func_80045074), after StgFx_init_scaled_sprite: each frame +9 counts up and the counter +0xB down; at 0 the step +0xA moves on and,
- * for the steps 0..5, +0xB = D_8008A278[step], +0x22 and +0x23 = the byte pair D_8008A26C/6D[step * 2] and the signed +0x24 = D_8008A280[+9] * (signed +0xC) >> 4; past step 5 the
+ * for the steps 0..5, +0xB = StgFx_scaled_sprite_frame_holds[step], +0x22 and +0x23 = the byte pair D_8008A26C/6D[step * 2] and the signed +0x24 = StgFx_scaled_sprite_radii[+9] * (signed +0xC) >> 4; past step 5 the
  * record is freed with func_80031988. Reached on the play path with TRIANGLE held in the first stage (the st00-TRIANGLE variant). */
 void func_80045170(StgFx *fx) {
     u32 step;
@@ -713,10 +713,10 @@ void func_80045170(StgFx *fx) {
         if (step >= 6) {
             func_80031988((u8 *)fx);
         } else {
-            fx->f0B = D_8008A278[step];
+            fx->f0B = StgFx_scaled_sprite_frame_holds[step];
             fx->f22 = D_8008A26C[step * 2];
             fx->f23 = D_8008A26D[step * 2];
-            fx->f24 = (D_8008A280[fx->f09] * (s8)fx->f0C) >> 4;
+            fx->f24 = (StgFx_scaled_sprite_radii[fx->f09] * (s8)fx->f0C) >> 4;
         }
     }
 }
