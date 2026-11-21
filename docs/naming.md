@@ -593,7 +593,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `main 0x800150E0` | `Motion_step_object` (proposal) | func | Behaviour. D_80082104 state 1. Updates a stage object, reading motion steps through `Motion_script_run`. [m7-mainname4 r1](naming-log.md#m7-mainname4-r1) |
+| `main 0x800150E0` | `Motion_step_object` | func | Behaviour. State 1 in `D_80082104` steps the object and its motion state. It advances `Motion_script_run` on expiry, applies motion deltas, and updates sound and animation. |
 | `main 0x80014AC0` | `Motion_init_object` | func | Behaviour. D_80082104 state 0. Looks up a stage object’s script and initializes its motion or selects release. [m7-mainname4 r1](naming-log.md#m7-mainname4-r1) |
 | `main 0x800153EC` | `Motion_dispatch_object` | func | Behaviour. Title_scene_motion_handlers entry that dispatches the stage object using its motion state. [m7-mainname4 r1](naming-log.md#m7-mainname4-r1) |
 | `main 0x800153CC` | `Motion_release_object` | func | Behaviour. D_80082104 state 2. Calls the deferred pool release helper `func_80031824`. [m7-mainname4 r1](naming-log.md#m7-mainname4-r1) |
