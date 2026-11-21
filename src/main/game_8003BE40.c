@@ -2405,6 +2405,7 @@ void Actor_action_check_steer_release(u8 *actor) {
 void Actor_action_choose_followup(u8 *rec) {
     u32 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
 
+    /* PS1-layout: follow-up input masks at +0x124..+0x13C. */
     if (Actor_weapon_blocks_turn_movement(rec) == 0 && (held & (((*(u16 *)(rec + 0x138) | ((*(u16 *)(rec + 0x124) | *(u16 *)(rec + 0x126)) | (*(u16 *)(rec + 0x12C) | *(u16 *)(rec + 0x12E)))) |
                                              (*(u16 *)(rec + 0x13A) | *(u16 *)(rec + 0x13C))) |
                                             (*(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12A)))) != 0) {
