@@ -1791,8 +1791,9 @@ void Stg_leash_obj_wander(StgRec *obj) {
 
 s32 func_800302E4(u8 *, u8 *);
 void func_80108910(StgRec *arg0);
-/* d = func_800302E4(&pos, position at 0x364) >> 7, stored in the word at 0x350. Switch on f09: case 0 sets f09 = 1 when d >= f0D (both compared unsigned) and f0D is not 0, otherwise resets; case 1 does f56 = (f56 + func_80031BEC(&pos, position at 0x364, f56, f64)) & 0xFFF and resets when d is (unsigned) below 2. A reset is func_80108910(obj), f08 = 1, f09 = 0. func_80108834(obj) runs last. */
-void func_80108734(StgRec *obj) {
+/* d = func_800302E4(&pos, position at 0x364) >> 7, stored in the word at 0x350. Switch on f09: case 0 sets f09 = 1 when d >= f0D (both compared unsigned) and f0D is not 0, otherwise resets; case 1 does f56 = (f56 + func_80031BEC(&pos, position at 0x364, f56, f64)) & 0xFFF and resets when d is (unsigned) below 2. A reset is func_80108910(obj), f08 = 1, f09 = 0. func_80108834(obj) runs last.
+ * Slot 3 of the leashed object's state table D_801146E8: once it is f0D or more from home (+0x364) it turns back until it is there, then wanders again. */
+void Stg_leash_obj_return_home(StgRec *obj) {
     s32 distance;
     s32 threshold;
     /* NEEDED (formlint plain variants): local step: u8 -> u32: 7 differing lines, size 224 -> 220

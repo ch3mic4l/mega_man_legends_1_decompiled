@@ -465,8 +465,9 @@ void Stg_leash_obj_wander(StgRec *r, u32 unused) {
 
 s32 func_800302E4(u8 *, u8 *);
 void func_80107FA4(StgRec *arg0);
-/* Per-frame: the distance between pos and the point at +0x364 (func_800302E4 result >> 7) is stored at +0x350. f09 == 0: when it is at least f0D and f0D is non-zero, f09 becomes 1; otherwise func_80107FA4, f08 = 1, f09 = 0. f09 == 1: f56 turns by func_80031BEC (turn rate f64) towards the +0x364 point (mod 0x1000) and the same reset happens once the distance is below 2. Ends with func_80107EC8(rec). */
-void func_80107DC8(StgRec *r, u32 unused) {
+/* Per-frame: the distance between pos and the point at +0x364 (func_800302E4 result >> 7) is stored at +0x350. f09 == 0: when it is at least f0D and f0D is non-zero, f09 becomes 1; otherwise func_80107FA4, f08 = 1, f09 = 0. f09 == 1: f56 turns by func_80031BEC (turn rate f64) towards the +0x364 point (mod 0x1000) and the same reset happens once the distance is below 2. Ends with func_80107EC8(rec).
+ * Slot 3 of the leashed object's state table D_80113AFC: once it is f0D or more from home (+0x364) it turns back until it is there, then wanders again. */
+void Stg_leash_obj_return_home(StgRec *r, u32 unused) {
     s32 dist;
     s32 limit;
     u8 sub; /* NEEDED (formlint): as u32 or s32, 7 differing lines, size 224 -> 220 B */

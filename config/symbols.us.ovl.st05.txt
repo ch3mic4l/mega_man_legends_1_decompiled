@@ -196,3 +196,4 @@ Stg_throwable_break = 0x80121FDC; // type:func
 Stg_throwable_draw_still = 0x8012237C; // type:func
 Stg_leash_obj_run = 0x80116578; // type:func
 Stg_leash_obj_wander = 0x80116768; // type:func
+Stg_leash_obj_return_home = 0x801167C0; // type:func

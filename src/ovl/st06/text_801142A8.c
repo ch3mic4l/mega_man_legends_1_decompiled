@@ -841,8 +841,9 @@ void Stg_leash_obj_wander(StgRec *r, s32 spare) {
 /* spare is unused. Stores func_800302E4(&pos, +0x364) >> 7 in the word at +0x350, then switches on f09.
  * Case 0: when that value (unsigned) is >= f0D (a signed byte, sign-extended) and f0D is nonzero, f09 += 1; otherwise falls into the reset.
  * Case 1: f56 = (f56 + func_80031BEC(&pos, +0x364, f56, f64)) & 0xFFF; stays while the value is >= 2, otherwise does the reset.
- * Reset: func_80115EE0(r), f08 = 1, f09 = 0. Ends with func_80115E04(r). */
-void func_80115D04(StgRec *r, s32 spare) {
+ * Reset: func_80115EE0(r), f08 = 1, f09 = 0. Ends with func_80115E04(r).
+ * Slot 3 of the leashed object's state table D_80125580: once it is f0D or more from home (+0x364) it turns back until it is there, then wanders again. */
+void Stg_leash_obj_return_home(StgRec *r, s32 spare) {
     s32 dist;
     s32 lim;
     u8 phase; /* NEEDED (formlint): as u32 or s32, 7 differing lines, size 224 -> 220 B */

@@ -426,8 +426,9 @@ void Stg_leash_obj_wander(StgRec *rec) {
 s32 func_800302E4(u8 *, u8 *);
 void func_8010E8FC(StgRec *rec);
 /* d = func_800302E4(&pos, the vector at +0x364) >> 7, stored at +0x350. f09 0: when d >= f0D and f0D != 0, f09++; otherwise reset (below). f09 1: f56 is advanced by
- * func_80031BEC toward the point at +0x364 (with f56 and f64, & 0xFFF); when d < 2 it resets: func_8010E8FC(rec), f08 = 1, f09 = 0. Always ends with func_8010E820(rec). */
-void func_8010E720(StgRec *rec) {
+ * func_80031BEC toward the point at +0x364 (with f56 and f64, & 0xFFF); when d < 2 it resets: func_8010E8FC(rec), f08 = 1, f09 = 0. Always ends with func_8010E820(rec).
+ * Slot 3 of the leashed object's state table D_80117178: once it is f0D or more from home (+0x364) it turns back until it is there, then wanders again. */
+void Stg_leash_obj_return_home(StgRec *rec) {
     s32 d;
     s32 f0d;
     u8 step; /* codegen: the state byte copy; a 32-bit local gives 7 differing lines, 224 -> 220 B */

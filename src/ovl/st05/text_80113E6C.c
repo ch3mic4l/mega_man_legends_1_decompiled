@@ -1721,8 +1721,9 @@ void Stg_leash_obj_wander(StgRec *obj) {
 s32 func_800302E4(u8 *, u8 *);
 void func_8011699C(StgRec *arg0);
 /* dist = func_800302E4(&pos, the position at +0x364) >> 7, stored at +0x350. Switch on f09. 0: when dist >= f0D and f0D != 0: f09 = 1; else reset. 1: f56 += func_80031BEC(pos, the +0x364 position, f56, f64)
- * (& 0xFFF); stays unless dist < 2, then reset. Reset = func_8011699C(rec), f08 = 1, f09 = 0. Ends with func_801168C0(rec). */
-void func_801167C0(StgRec *obj) {
+ * (& 0xFFF); stays unless dist < 2, then reset. Reset = func_8011699C(rec), f08 = 1, f09 = 0. Ends with func_801168C0(rec).
+ * Slot 3 of the leashed object's state table D_801317DC: once it is f0D or more from home (+0x364) it turns back until it is there, then wanders again. */
+void Stg_leash_obj_return_home(StgRec *obj) {
     s32 distance_steps;
     s32 distance_limit;
     /* NEEDED (formlint): local `step`: u8 -> u32: 7 differing lines, size 224 -> 220 B. */

@@ -443,7 +443,7 @@ void func_8010706C(StgRec *arg0);
 void Stg_leash_obj_run(ObjHdr *h);
 void Stg_leash_obj_init(StgRec *arg0);
 void Stg_leash_obj_wander(StgRec *arg0);
-void func_8010748C(StgRec *arg0);
+void Stg_leash_obj_return_home(StgRec *arg0);
 void Stg_leash_obj_release(StgRec *arg0);
 void func_8010758C(StgRec *);
 void func_80107668(StgRec *arg0);
