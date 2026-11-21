@@ -952,3 +952,4 @@ Contact_move_effect = 0x8004B5CC; // type:func
 Nearobj_project_and_clear_vertices = 0x80035508; // type:func
 Map_reflect_collision_heading = 0x8004AE88; // type:func
 Music_request_area_sequence_change = 0x80019C20; // type:func
+Weapon_dispatch_attack_request = 0x80040E00; // type:func

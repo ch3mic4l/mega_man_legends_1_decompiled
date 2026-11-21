@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80040E00` (src/main/game_8003BE40.c): the request dispatcher over Weapon_apply_attack_selection. The asm (func_80040E00.s of the matching build's
+/* Equivalence test of the FUNCTIONAL `Weapon_dispatch_attack_request` (src/main/game_8003BE40.c): the request dispatcher over Weapon_apply_attack_selection. The asm (Weapon_dispatch_attack_request.s of the matching build's
  * split; a2 and a1 are halfwords, a3 is tested by its low halfword) is: a2 == 0: Weapon_apply_attack_selection(rec, (s16)(a1 + 1)), answer 1; a2 == 1: when the low halfword of a3 is nonzero
  * Weapon_apply_attack_selection(rec, (s16)a1) and answer 1, else the byte +9 and the halfword +0xA = 0 and answer 0; a2 == 2: when the low halfword of a3 is nonzero Weapon_apply_attack_selection(rec, (s16)a1)
  * and answer 1, else answer 0 (no store); any other a2 (as a signed halfword): answer 1 and no call.
@@ -11,7 +11,7 @@
  * halfword edges, a3 with the low halfword zero or not and the high halfword nonzero; every request path and both a3 states are asserted to be hit. */
 #include "chain.h"
 
-s32 func_80040E00(u8 *rec, s32 a1, s16 a2, s32 a3);
+s32 Weapon_dispatch_attack_request(u8 *rec, s32 a1, s16 a2, s32 a3);
 void Weapon_apply_attack_selection(u8 *rec, s16 sel);
 
 static int model_wrong;
@@ -33,6 +33,7 @@ static s32 model(u8 *r, s32 a1, s16 a2, s32 a3, Stat *st) {
             return 1;
         }
         st->z++;
+        /* PS1-layout: action +9 and phase +0xA. */
         r[9] = 0;
         wr16(r, 0xA, 0);
         return 0;
@@ -53,7 +54,7 @@ static s32 model(u8 *r, s32 a1, s16 a2, s32 a3, Stat *st) {
         }
         st->z++;
         if (model_wrong == 3)
-            r[9] = 0;
+            r[9] = 0; /* PS1-layout: action byte. */
         return model_wrong == 4 ? 1 : 0;
     }
     st->req[3]++;
@@ -120,7 +121,7 @@ static void run_one(const Fx *x, s32 a1, s16 a2, s32 a3, const char *what) {
     rm = model(rec_at(0), a1, a2, a3, &st);
     memcpy(img_m, rec_at(0), CH_LEN);
     memcpy(rec_at(0), init, CH_LEN);
-    rc = func_80040E00(rec_at(0), a1, a2, a3);
+    rc = Weapon_dispatch_attack_request(rec_at(0), a1, a2, a3);
     memcpy(img_c, rec_at(0), CH_LEN);
     RK(rm == rc);
     RK(memcmp(img_m, img_c, CH_LEN) == 0);
@@ -164,6 +165,7 @@ static void fill_for(const Fx *x) {
 
     ch_fill();
     r = rec_at(0);
+    /* PS1-layout: fixture bytes at +9, +0x112, +0xAC, +0xAD and +0x104. */
     r[9] = x->mode;
     r[0x112] = x->r112;
     r[0xAC] = x->ac ? x->ac : r[0xAC];
@@ -186,6 +188,7 @@ static void run_case(void) {
 
     ch_fill();
     r = rec_at(0);
+    /* PS1-layout: vary actor bytes at +9, +0x112, +0xAC, +0xAD, +0x174 and +0x104. */
     r[9] = (u8)rnd(0, 12);
     r[0x112] = (u8)rnd(-3, 4);
     r[0xAC] = (u8)rng();
@@ -228,7 +231,7 @@ static void model_controls(void) {
     }
 }
 
-void functest_func_80040E00(void) {
+void functest_Weapon_dispatch_attack_request(void) {
     int i;
     static u8 saved[CH_LEN];
 

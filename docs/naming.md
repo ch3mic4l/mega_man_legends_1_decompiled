@@ -3694,7 +3694,8 @@ parameter `arg1` became `request`.
 
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
-| `0x80040B68` | `Actor_try_weapon_request` | func | Behaviour (m7-mainname1 r1, m7-layout1 r1). The action choosers ask this handler to start the normal or special weapon from the held masks or queued request. Weapon indexes +0x171 and +0x170 feed the same normal and special paths in `game_800426F8.c`. Sends accepted requests to `func_80040E00` and clears the queue. The two caller mask forms were measured against the linked PS1 build in m7-layout1 r1. |
+| `0x80040B68` | `Actor_try_weapon_request` | func | Behaviour (m7-mainname1 r1, m7-layout1 r1). The action choosers ask this handler to start the normal or special weapon from the held masks or queued request. Weapon indexes +0x171 and +0x170 feed the same normal and special paths in `game_800426F8.c`. Sends accepted requests to `Weapon_dispatch_attack_request` and clears the queue. The two caller mask forms were measured against the linked PS1 build in m7-layout1 r1. |
+| `0x80040E00` | `Weapon_dispatch_attack_request` (was `func_80040E00`) | func | Linked `Actor_try_weapon_request` calls at 0x80040D38 and 0x80040DC4 (m7-mainname9 r1). Request 0 advances the selector. Requests 1 and 2 require a nonzero low halfword of the weapon kind before applying the selector. On refusal request 1 clears the action and phase. The native fixture checks each outcome. |
 
 ### The farmhits24 conversions (m7-farmhits24 r1, 2026-10-27): names kept
 Six overlay functions became MATCHING and got their comment, role names for locals and parameters, and (for `func_801189B4`) an `s32` return type. All names are kept: the comments say what each function does to its record, but what the records are in the game (effect, event, object kind) was not seen, so a name would claim more than the code shows.

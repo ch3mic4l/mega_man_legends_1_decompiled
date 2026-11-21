@@ -1,4 +1,4 @@
-/* Shared pieces of the actor-record chain tests (Weapon_apply_attack_selection, func_80040E00, Actor_try_weapon_request; no game data): a seeded xorshift generator, little-endian field access on
+/* Shared pieces of the actor-record chain tests (Weapon_apply_attack_selection, Weapon_dispatch_attack_request, Actor_try_weapon_request; no game data): a seeded xorshift generator, little-endian field access on
  * a record in `ps1ram`, the record's pattern fill, and the row runner's failure counter that the model-only controls use (a row run `quiet` counts its failures in
  * `chain_fails` instead of reporting them). */
 #ifndef CHAIN_H
@@ -106,7 +106,7 @@ CH_UNUSED static void ch_want_e9c(u8 *w, s32 sel) {
     }
 }
 
-/* The effect of func_80040E00(rec, a1, req, a3) on a record's image, the literal table pinned by src/pc/functest/func_80040E00.c: request 0 runs Weapon_apply_attack_selection with the
+/* The effect of Weapon_dispatch_attack_request(rec, a1, req, a3) on a record's image, the literal table pinned by src/pc/functest/Weapon_dispatch_attack_request.c: request 0 runs Weapon_apply_attack_selection with the
  * selector (s16)(a1 + 1); request 1 and 2 with (s16)a1 when the low halfword of a3 is nonzero; request 1 with it zero clears the byte +9 and the halfword +0xA; every other
  * request does nothing. Returns what the function answers: 0 for the two refusals, else 1. */
 CH_UNUSED static s32 ch_want_e00(u8 *w, s32 a1, s16 req, s32 a3) {

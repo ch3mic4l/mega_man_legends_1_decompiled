@@ -2,15 +2,15 @@
 /* Equivalence test of `Actor_try_weapon_request` (MATCHING since m7-lane6gap1) (src/main/game_8003BE40.c): the attack/action request of an actor record. The asm is read from Actor_try_weapon_request.s of the
  * matching build's split (664 bytes). With s4 = the first byte of the 12-byte row D_80089A88[(s8)rec[0x170]], s3 = the same for rec[0x171], s1 = the halfword +0x11C:
  *   while (s8)rec[0x174] & 0xC0 is 0:
- *    (a) (s8)rec[0x177] == 1, (the halfword +0x13A & s1 or (rec[0x176] & 3) == 2), (rec[0x175] & 5) == 5 and func_80040E00(rec, 0, (s16)arg1, s3) != 0: accept;
- *    (b) else (s8)rec[0x177] == 2, (+0x13C & s1 or (rec[0x176] & 3) == 1), (rec[0x175] & 3) == 3, Actor_test_pool_room() != 0 and func_80040E00(rec, 2, (s16)arg1, s4) != 0: accept;
+ *    (a) (s8)rec[0x177] == 1, (the halfword +0x13A & s1 or (rec[0x176] & 3) == 2), (rec[0x175] & 5) == 5 and Weapon_dispatch_attack_request(rec, 0, (s16)arg1, s3) != 0: accept;
+ *    (b) else (s8)rec[0x177] == 2, (+0x13C & s1 or (rec[0x176] & 3) == 1), (rec[0x175] & 3) == 3, Actor_test_pool_room() != 0 and Weapon_dispatch_attack_request(rec, 2, (s16)arg1, s4) != 0: accept;
  *        accept: the halfword +0x178 = 1, rec[0x177] = 0, rec[0x176] = 0, answer 1;
  *    (c) else (+0x13A & s1 or (rec[0x176] & 3) == 2), the halfword at rec + (s8)rec[0x171] * 8 + 0x4FA above 0 (signed) and (rec[0x175] & 5) == 5: rec[0x176] = 0,
- *        answer func_80040E00(rec, 4, (s16)arg1, s3);
+ *        answer Weapon_dispatch_attack_request(rec, 4, (s16)arg1, s3);
  *    (d) else (+0x13C & s1 or (rec[0x176] & 3) == 1), the halfword at rec + (s8)rec[0x170] * 8 + 0x4FA above 0, (rec[0x175] & 3) == 3 and Actor_test_pool_room() != 0:
- *        rec[0x176] = 0, answer func_80040E00(rec, 6, (s16)arg1, s4);
+ *        rec[0x176] = 0, answer Weapon_dispatch_attack_request(rec, 6, (s16)arg1, s4);
  *   otherwise rec[0x176] = 0 and answer 0.
- * The chain below it is the real one: func_80040E00 -> Weapon_apply_attack_selection -> Weapon_select_normal_attack_animation / Weapon_select_special_attack_animation / Actor_anim_request, and Actor_test_pool_room over the pool D_800BFB20 (all slots dead
+ * The chain below it is the real one: Weapon_dispatch_attack_request -> Weapon_apply_attack_selection -> Weapon_select_normal_attack_animation / Weapon_select_special_attack_animation / Actor_anim_request, and Actor_test_pool_room over the pool D_800BFB20 (all slots dead
  * here, so every counter is 0 and the answer is whether the table byte D_800899E0[0] (mode 0, selector 0) is nonzero).
  *
  * Two independent expectations: (1) the literal rows `fixtures`: the complete image (the record's 0x900 bytes, the 0xC00 table bytes around D_80089A88, the pool, the counter bytes,
@@ -28,7 +28,7 @@ extern u8 D_80089A88[], D_800BFB20[], D_8009856C[], D_800899E0[], D_800B56A7[];
 extern s8 D_800B5320[], D_800B56D8[];
 
 s32 Actor_try_weapon_request(u8 *rec, s32 arg1);
-s32 func_80040E00(u8 *rec, s32 a1, s16 a2, s32 a3);
+s32 Weapon_dispatch_attack_request(u8 *rec, s32 a1, s16 a2, s32 a3);
 s32 Actor_test_pool_room(void);
 
 #define LAUNDER(sym) ({ u8 *p_ = (u8 *)(sym); __asm__("" : "+r"(p_)); p_; })
@@ -68,7 +68,7 @@ static s32 model(u8 *r, s32 arg1, Stat *st) {
         /* PS1-layout: normal request kind +0x177, mask +0x13A, queue +0x176, and flags +0x175. */
         if ((s8)r[0x177] == 1 && ((rd16u(r + 0x13A) & s1) != 0 || (r[0x176] & 3) == 2) && (r[0x175] & 5) == 5) {
             st->e00++;
-            if (func_80040E00(r, 0, (s16)arg1, s3) != 0) {
+            if (Weapon_dispatch_attack_request(r, 0, (s16)arg1, s3) != 0) {
                 st->a++;
                 goto accept;
             }
@@ -78,7 +78,7 @@ static s32 model(u8 *r, s32 arg1, Stat *st) {
             st->z37++;
             if (Actor_test_pool_room() != 0) {
                 st->e00++;
-                if (func_80040E00(r, 2, (s16)arg1, s4) != 0) {
+                if (Weapon_dispatch_attack_request(r, 2, (s16)arg1, s4) != 0) {
                     st->b++;
                     goto accept;
                 }
@@ -91,7 +91,7 @@ static s32 model(u8 *r, s32 arg1, Stat *st) {
                 r[0x176] = 0; /* PS1-layout */
                 st->c++;
                 st->e00++;
-                return func_80040E00(r, model_wrong == 3 ? 6 : 4, (s16)arg1, s3);
+                return Weapon_dispatch_attack_request(r, model_wrong == 3 ? 6 : 4, (s16)arg1, s3);
             }
         }
         /* PS1-layout: special mask +0x13C and queue +0x176. */
@@ -104,7 +104,7 @@ static s32 model(u8 *r, s32 arg1, Stat *st) {
                     r[0x176] = 0; /* PS1-layout */
                     st->d++;
                     st->e00++;
-                    return func_80040E00(r, 6, (s16)arg1, model_wrong == 5 ? s3 : s4);
+                    return Weapon_dispatch_attack_request(r, 6, (s16)arg1, model_wrong == 5 ? s3 : s4);
                 }
             }
         }
@@ -134,7 +134,7 @@ typedef struct {
     s32 arg1;
     u8 mode, r112, ac, ad;
     Path path;
-    int nc;           /* the func_80040E00 calls the path makes, in order: their a1 and a3 (a2 is arg1 as a halfword) */
+    int nc;           /* the Weapon_dispatch_attack_request calls the path makes, in order: their a1 and a3 (a2 is arg1 as a halfword) */
     s32 ca1[3], ca3[3];
     int z37;          /* Actor_test_pool_room ran (zeroes the 16 counters) */
     s32 want;
