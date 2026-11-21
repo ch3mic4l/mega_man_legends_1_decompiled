@@ -25,7 +25,7 @@
 #include <string.h>
 
 void st14__Stg_fx_spark_line(u32 arg0, u16 arg1, u32 arg2, s16 arg3, u8 arg4);
-void st1a__func_801292AC(u32, u16, u32, s16, u8);
+void st1a__Stg_fx_spark_line(u32, u16, u32, s16, u8);
 
 #define COUNT 0x000988FCu /* D_800988FC */
 #define LIST 0x000BE6D8u  /* D_800BE6D8 */
@@ -123,7 +123,7 @@ static int run_case(const char *what, const In *in, unsigned seen[NFLAW + 2], in
     qi = 0;
     extra = 0;
     ft_gen_hook = gen;
-    if (member) st1a__func_801292AC(in->a0, in->a1, in->a2, in->a3, (u8)in->a4w);
+    if (member) st1a__Stg_fx_spark_line(in->a0, in->a1, in->a2, in->a3, (u8)in->a4w);
     else st14__Stg_fx_spark_line(in->a0, in->a1, in->a2, in->a3, (u8)in->a4w);
     ft_gen_hook = NULL;
 

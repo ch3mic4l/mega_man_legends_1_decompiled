@@ -2672,7 +2672,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", Stg_step_scaled_motion
 /* Releases the effect when its countdown expires, then rotates its matrix.
  * Shrinks and clamps the signed size, updates depth for mode zero, and scales.
  * Packs the size reloaded after the matrix calls into the draw color. */
-void func_80121ED4(StgRec *rec) {
+void St1a_step_spinning_fade(StgRec *rec) {
     St1aSpinDraw *draw = (St1aSpinDraw *)((u8 *)rec + 0x88); /* PS1-layout */
     VECTOR scale;
     u32 shade;
@@ -2698,7 +2698,7 @@ void func_80121ED4(StgRec *rec) {
     draw->color = 0x02000000 | shade | (shade << 8) | (shade << 16);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121ED4);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", St1a_step_spinning_fade);
 #endif
 
 /* Calls func_800341BC(&pos, 0x40, 0, 0xA000, f01, the address 0xC4 in the record, 0x04000040, 0,
@@ -3128,7 +3128,7 @@ void func_80122DA4(StgRec *rec) {
     }
 }
 
-/* The record func_80122DEC steps: a step counter and its end (0x0A, 0x0B), a start colour at 0x14 and an end colour at 0x2C, four halfwords each (PS1-layout: offsets in the comments). */
+/* The record Stg_colour_fade_step steps: a step counter and its end (0x0A, 0x0B), a start colour at 0x14 and an end colour at 0x2C, four halfwords each (PS1-layout: offsets in the comments). */
 typedef struct {
     u8 pad00[0x0A];
     u8 step;         /* 0x0A */
@@ -3144,7 +3144,7 @@ void func_80036A88(s32 r, s32 g, s32 b, s32 near);
 
 #ifdef NON_MATCHING
 /* Blends the colour at 0x14 towards the one at 0x2C over f0B steps and hands it to func_80036A88; frees the record after the last step. */
-void func_80122DEC(StgRec *rec) {
+void Stg_colour_fade_step(StgRec *rec) {
     StgFade *fade = (StgFade *)rec; /* PS1-layout: the fade view of the record */
     s32 step = fade->step;
     s32 left;
@@ -3164,12 +3164,12 @@ void func_80122DEC(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122DEC);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", Stg_colour_fade_step);
 #endif
 
 #ifdef NON_MATCHING
-/* Identical to func_80122DEC (family of two). Blends the colour at 0x14 towards the one at 0x2C over f0B steps and hands it to func_80036A88; frees the record after the last step. */
-void func_80122FA0(StgRec *rec) {
+/* Identical to Stg_colour_fade_step (family of two). Blends the colour at 0x14 towards the one at 0x2C over f0B steps and hands it to func_80036A88; frees the record after the last step. */
+void Stg_colour_fade_step_alt(StgRec *rec) {
     StgFade *fade = (StgFade *)rec; /* PS1-layout: the fade view of the record */
     s32 step = fade->step;
     s32 left;
@@ -3189,7 +3189,7 @@ void func_80122FA0(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122FA0);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", Stg_colour_fade_step_alt);
 #endif
 
 extern u32 D_80133170[];

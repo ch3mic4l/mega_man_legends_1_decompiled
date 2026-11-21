@@ -7,8 +7,8 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st1a__func_80121ED4(StgRec *);
-_Static_assert(__builtin_types_compatible_p(__typeof__(st1a__func_80121ED4),StgFn),"handler signature");
+void st1a__St1a_step_spinning_fade(StgRec *);
+_Static_assert(__builtin_types_compatible_p(__typeof__(st1a__St1a_step_spinning_fade),StgFn),"handler signature");
 #define REC 0x1e0000u
 #define SIZE 0x400u
 static u8 initial[SIZE],expected[SIZE];
@@ -53,7 +53,7 @@ static void model(void) {
     shade=(u32)((s32)(s16)get(image+0x6e,2)>>5);
     put(image+0xb4,0x02000000u|shade|(shade<<8)|(shade<<16),4);
 }
-void functest_st1a_func_80121ED4(void) {
+void functest_st1a_St1a_step_spinning_fade(void) {
     static const u16 sizes[]={0,1,511,512,513,4095,4096,4607,4608,4609,32767,32768,65535,65024,65025,8192};
     u8 saved[SIZE];unsigned f,i;
     FtPoolHook *old_pool=ft_hook_pool;FtRotY *old_rot=ft_hook_RotMatrixY;FtScaleMat *old_scale=ft_hook_ScaleMatrix;
@@ -67,7 +67,7 @@ void functest_st1a_func_80121ED4(void) {
         memset(&want,0,sizeof want);memcpy(expected,initial,SIZE);events=&want;image=expected;model();
         memset(&got,0,sizeof got);memcpy(ps1ram+REC,initial,SIZE);events=&got;image=ps1ram+REC;
         ft_hook_pool=release;ft_hook_RotMatrixY=rotate;ft_hook_ScaleMatrix=scale;
-        st1a__func_80121ED4((StgRec *)(ps1ram+REC));
+        st1a__St1a_step_spinning_fade((StgRec *)(ps1ram+REC));
         ft_hook_pool=old_pool;ft_hook_RotMatrixY=old_rot;ft_hook_ScaleMatrix=old_scale;
         FT_CHECK(memcmp(expected,ps1ram+REC,SIZE)==0);FT_CHECK(memcmp(&want,&got,sizeof want)==0);
     }

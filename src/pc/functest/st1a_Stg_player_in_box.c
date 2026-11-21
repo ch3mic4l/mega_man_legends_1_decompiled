@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8012C1C0` of the st1a overlay (src/ovl/st1a/text_8012B97C.c; the C symbol of the PC build is st1a__func_8012C1C0): a box test of the player's
- * position against the four bytes of a blob (a1). The asm (func_8012C1C0.s of the matching build's split), step by step:
+/* Equivalence test of the FUNCTIONAL `Stg_player_in_box` of the st1a overlay (src/ovl/st1a/text_8012B97C.c; the C symbol of the PC build is st1a__Stg_player_in_box): a box test of the player's
+ * position against the four bytes of a blob (a1). The asm (Stg_player_in_box.s of the matching build's split), step by step:
  *   - v1 = lhu D_800B51C4 [the player's x]; a0 = lbu 0(a1), then a0 = (a0 << 24) >> 24 arithmetic [signed byte b0]; v1 = (v1 << 16) >> 25 arithmetic [= the signed halfword >> 9];
  *     v1 = (v1 - a0) & 0xFFFF; a0 = lbu 2(a1) [b2]; v1 = v1 < a0 (unsigned); when v1 is 0 the result v0 is 0 and the function returns;
  *   - else v0 = lhu D_800B51C8 [the player's z]; v1 = signed byte lbu 1(a1) [b1]; v0 = ((v0 << 16) >> 25) - b1, & 0xFFFF; v1 = lbu 3(a1) [b3]; v0 = v0 < v1 (unsigned).
@@ -23,7 +23,7 @@
 #include <string.h>
 
 typedef struct { u8 b[4]; } StgBlob4;
-s32 st1a__func_8012C1C0(StgRec *arg0, StgBlob4 *arg1);
+s32 st1a__Stg_player_in_box(StgRec *arg0, StgBlob4 *arg1);
 
 #define O_X 0x000B51C4u /* D_800B51C4 */
 #define O_Z 0x000B51C8u /* D_800B51C8 */
@@ -101,18 +101,18 @@ static int bx_run(const char *what, u32 x, u32 z, const u8 *b, s32 want, unsigne
     memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(keep_scr, g_scratch, PS1_SCRATCH_SIZE);
     w0 = bx_model(x, z, b, 0);
-    got = st1a__func_8012C1C0((StgRec *)(ps1ram + O_REC), (StgBlob4 *)(ps1ram + O_BLOB));
+    got = st1a__Stg_player_in_box((StgRec *)(ps1ram + O_REC), (StgBlob4 *)(ps1ram + O_BLOB));
     if (got != w0 || (want >= 0 && got != want)) {
         unsigned c0 = b[0]; /* PS1-layout */
         unsigned c1 = b[1]; /* PS1-layout */
         unsigned c2 = b[2]; /* PS1-layout */
         unsigned c3 = b[3]; /* PS1-layout */
 
-        fprintf(stderr, "st1a func_8012C1C0(%s) x %04X z %04X b %02X %02X %02X %02X: got %d, model %d, row %d\n", what, x, z, c0, c1, c2, c3, got, w0, want);
+        fprintf(stderr, "st1a Stg_player_in_box(%s) x %04X z %04X b %02X %02X %02X %02X: got %d, model %d, row %d\n", what, x, z, c0, c1, c2, c3, got, w0, want);
         ok = 0;
     }
     if (memcmp(keep_ram, ps1ram, PS1_RAM_SIZE) != 0 || memcmp(keep_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "st1a func_8012C1C0(%s): a store\n", what);
+        fprintf(stderr, "st1a Stg_player_in_box(%s): a store\n", what);
         ok = 0;
     }
     if (seen)
@@ -122,7 +122,7 @@ static int bx_run(const char *what, u32 x, u32 z, const u8 *b, s32 want, unsigne
     return ok;
 }
 
-void functest_st1a_func_8012C1C0(void) {
+void functest_st1a_Stg_player_in_box(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 1] = {0};
@@ -161,7 +161,7 @@ void functest_st1a_func_8012C1C0(void) {
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st1a func_8012C1C0: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st1a Stg_player_in_box: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, constants and fixture addresses read from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80122DEC(rec)` and its identical twin `func_80122FA0(rec)` of the st1a overlay (src/ovl/st1a/text_8011C870.c; the C symbols of the PC build are
- * st1a__func_80122DEC and st1a__func_80122FA0), the colour fade of a record. With steps = byte +0x0B and step = byte +0x0A: when steps is 0 the record is freed by the real `func_800318D8`;
+/* Equivalence test of the FUNCTIONAL `Stg_colour_fade_step(rec)` and its identical twin `Stg_colour_fade_step_alt(rec)` of the st1a overlay (src/ovl/st1a/text_8011C870.c; the C symbols of the PC build are
+ * st1a__Stg_colour_fade_step and st1a__Stg_colour_fade_step_alt), the colour fade of a record. With steps = byte +0x0B and step = byte +0x0A: when steps is 0 the record is freed by the real `func_800318D8`;
  * otherwise each of the four halfword channels c is (to[c] * (steps - step) + from[c] * step) / steps (signed, truncating), from at +0x14..+0x1A and to at +0x2C..+0x32, the four values go
  * to the real `func_80036A88` (which also writes the ps1ram copy of the colour and of the fog), then step = (u8)(step + 1) and the record is freed when steps < step (unsigned bytes). The
  * record is a free-standing fixture or a pool slot (its in-use bit set); the pool bits and contents and the whole of ps1ram and the scratchpad are compared. Model-only controls (each must
@@ -19,8 +19,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st1a__func_80122DEC(StgRec *rec);
-void st1a__func_80122FA0(StgRec *rec);
+void st1a__Stg_colour_fade_step(StgRec *rec);
+void st1a__Stg_colour_fade_step_alt(StgRec *rec);
 void func_80036A88(s32 r, s32 g, s32 b, s32 near);
 void func_800318D8(u8 *rec);
 
@@ -100,7 +100,7 @@ static void model(u8 *ram, u32 rec, int flaw) {
 
 static void lane_fade_functest_st1a_colour_fades(void);
 
-void functest_st1a_func_80122DEC(void) {
+void functest_st1a_Stg_colour_fade_step(void) {
     static const u8 vals[] = {0, 1, 2, 3, 0x10, 0xFF, 0x80, 7};
     u8 *saved = malloc(PS1_RAM_SIZE), *base = malloc(PS1_RAM_SIZE), *exp = malloc(PS1_RAM_SIZE);
     u8 saved_scr[PS1_SCRATCH_SIZE], base_scr[PS1_SCRATCH_SIZE], exp_scr[PS1_SCRATCH_SIZE];
@@ -173,9 +173,9 @@ void functest_st1a_func_80122DEC(void) {
             memcpy(ps1ram, base, PS1_RAM_SIZE);
             memcpy(g_scratch, base_scr, PS1_SCRATCH_SIZE);
             if (t == 0) {
-                st1a__func_80122DEC((StgRec *)(ps1ram + rec));
+                st1a__Stg_colour_fade_step((StgRec *)(ps1ram + rec));
             } else {
-                st1a__func_80122FA0((StgRec *)(ps1ram + rec));
+                st1a__Stg_colour_fade_step_alt((StgRec *)(ps1ram + rec));
             }
             memcpy(exp, ps1ram, PS1_RAM_SIZE); /* the C's result */
             memcpy(exp_scr, g_scratch, PS1_SCRATCH_SIZE);
@@ -211,8 +211,8 @@ void functest_st1a_func_80122DEC(void) {
 
 /* Additional lane cases: all counter pairs, signed endpoints and callback mutations. */
 /* DATA-OK: synthetic records; the oracle follows signed loads and call/store order. */
-_Static_assert(__builtin_types_compatible_p(__typeof__(st1a__func_80122DEC),StgFn),"fade handler type");
-_Static_assert(__builtin_types_compatible_p(__typeof__(st1a__func_80122FA0),StgFn),"fade twin type");
+_Static_assert(__builtin_types_compatible_p(__typeof__(st1a__Stg_colour_fade_step),StgFn),"fade handler type");
+_Static_assert(__builtin_types_compatible_p(__typeof__(st1a__Stg_colour_fade_step_alt),StgFn),"fade twin type");
 #define lane_fade_REC 0x1e0000u
 #define lane_fade_SIZE 0x10cu
 typedef struct { unsigned kind; s32 channels[4]; u8 lane_fade_record[lane_fade_SIZE]; } lane_fade_Event;
@@ -256,7 +256,7 @@ static void lane_fade_model(void) {
     lane_fade_record(2,NULL);
 }
 static void lane_fade_functest_st1a_colour_fades(void) {
-    StgFn *handlers[]={st1a__func_80122DEC,st1a__func_80122FA0};
+    StgFn *handlers[]={st1a__Stg_colour_fade_step,st1a__Stg_colour_fade_step_alt};
     u8 saved[lane_fade_SIZE]; FtFadeHook *old_fade=ft_hook_fade; FtPoolHook *old_pool=ft_hook_pool;
     unsigned handler,steps,step,i;
     memcpy(saved,ps1ram+lane_fade_REC,lane_fade_SIZE);
