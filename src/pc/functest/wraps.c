@@ -1102,7 +1102,7 @@ void func_80101E3C(StgRec *);
 _Static_assert(FT_SAME_TYPE(st1e__func_80101E3C, func_80101E3C), "st1e step double type");
 /* st03's func_801007B4 (C, called by Stg_entry_setup in its own translation unit: FUNCTEST_OVL_DOUBLES; st03_Stg_entry_setup.c) */
 FTG_D(FTG_ST03_7B4, st03__func_801007B4, (void), (), 0, 0, 0)
-/* st03's func_80103AB0 and func_80103BA0 (C, called by func_80100BF8 in its own translation unit: FUNCTEST_OVL_DOUBLES; st03_St03_step_area_2_scene_select.c) */
+/* st03's func_80103AB0 and func_80103BA0 (C, called by St03_step_area_2_scene_select in its own translation unit: FUNCTEST_OVL_DOUBLES; st03_St03_step_area_2_scene_select.c) */
 FTG_D(FTG_ST03_AB0, st03__func_80103AB0, (s32 a), (a), a, 0, 0)
 FTG_D(FTG_ST03_BA0, st03__func_80103BA0, (void), (), 0, 0, 0)
 /* st03's func_80111524 and func_80111A50 (C, called by Stg_route_turn_advance in its own translation unit: FUNCTEST_OVL_DOUBLES; st03_Stg_route_turn_advance.c) */
