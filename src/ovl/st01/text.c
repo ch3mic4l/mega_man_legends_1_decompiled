@@ -58,7 +58,7 @@ void func_8002F9C4(u8 *, u8 *);
 void func_800322A8(StgRec *, s32, s32);
 void func_800319F4(u8 *);
 
-void func_80100400(TitleCtl *);
+void Stg_title_install_callbacks(TitleCtl *);
 void func_8010045C(TitleCtl *);
 void func_80100A70(StgRec *, s32, s32, u32);
 
@@ -105,29 +105,29 @@ void Stg_entry_setup(void) {
     func_8005DC10(0);
 }
 
-/* Run the handler the current entry D_800C1B61 selects on the title controller. */
-void func_801001EC(void) {
+/* Dispatches the selected title entry through D_80100F08 on the shared title controller. */
+void Stg_title_run_entry(void) {
     PS1_FN(TitleFn, D_80100F08[D_800C1B61[0]])(&D_800989F8);
 }
 
 /* Controller state 0 starts a sound and moves to 1; state 1 waits for the vsync counter to be zero, plays sound 0x47 and
  * moves on. */
-void func_8010022C(TitleCtl *c) {
-    s32 st = c->state;
-    if (st != 1) {
-        if (st >= 2) {
+void Stg_title_start_sound(TitleCtl *ctl) {
+    s32 state = ctl->state;
+    if (state != 1) {
+        if (state >= 2) {
             return;
         }
-        if (st != 0) {
+        if (state != 0) {
             return;
         }
         func_80017C30(8);
-        c->state++;
+        ctl->state++;
     }
     if (D_80098A72 == 0) {
         func_8001DDE4(0x47);
         D_80098A8C = 0;
-        c->state++;
+        ctl->state++;
     }
 }
 
@@ -178,10 +178,10 @@ void func_801002E4(TitleCtl *ctl) {
 
 /* Calls func_8001E6C0(0, 0, 0), stores the address of D_80100F30 in D_800BC7F0 and the address of the record D_80100F7C in the
  * controller's callback field cb, then calls func_8001EAE8 with D_80100F1C. */
-void func_80100400(TitleCtl *c) {
+void Stg_title_install_callbacks(TitleCtl *ctl) {
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_80100F30);
-    c->cb = PS1_A(D_80100F7C);
+    ctl->cb = PS1_A(D_80100F7C);
     func_8001EAE8((u8 *)D_80100F1C);
 }
 
@@ -224,7 +224,7 @@ void Stg_title_handoff_step(TitleCtl *ctl) {
         return;
     case 4:
         func_80017C30(2);
-        func_80100400(ctl);
+        Stg_title_install_callbacks(ctl);
         ctl->state++;
         /* fall through */
     case 5:
@@ -302,8 +302,8 @@ void Stg_title_sprite_slide(StgRec *sprite) {
 
 /* The sprite object's per-frame update: on its first frame (f08 == 0) it initialises the object, then it runs the handler
  * f09 selects from the table at D_80100F8C. */
-/* An object-loop handler (D_80100C88[10][71], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_8010080C(ObjHdr *h) {
+/* Main calls this through ObjCall. The st01 object table stores it at 0x80100C84. */
+void Stg_title_sprite_update(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         func_8002F9C4((u8 *)h, 0);
         ((StgRec *)h)->f158 = 0x200020;
@@ -324,13 +324,13 @@ void func_801008C0(ObjHdr *h) {
     PS1_FN(StgFn, D_80101094[((StgRec *)h)->f08])((StgRec *)h);
 }
 
-/* Start of the second part of the animation: clear f09/f0A/f0B, set pos.w to -0xBE (the first strip row) and advance f08. */
-void func_801008FC(StgRec *o) {
-    o->f09 = 0;
-    o->state = 0;
-    o->f0B = 0;
-    o->pos.w = -0xBE;
-    o->f08++;
+/* Starts the title picture scroll at strip depth -0xBE, clears its counters and advances to the draw step. */
+void Stg_title_picture_init(StgRec *picture) {
+    picture->f09 = 0;
+    picture->state = 0;
+    picture->f0B = 0;
+    picture->pos.w = -0xBE;
+    picture->f08++;
 }
 
 /* Draw the strips of the title picture: 16 rows of a grey ramp up, 144 rows of a flat grey, 16 rows of the ramp down, each
