@@ -839,3 +839,4 @@ Camera_set_follow_pose = 0x80039BBC; // type:func
 Camera_set_follow_blend_origin = 0x80039C08; // type:func
 Camera_set_follow_blend_weights = 0x80039BA4; // type:func
 Camera_restore_scene_state = 0x80039DE8; // type:func
+Moji_format_scene_clock = 0x80067B7C; // type:func

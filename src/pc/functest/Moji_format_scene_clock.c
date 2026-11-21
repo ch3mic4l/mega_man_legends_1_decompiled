@@ -8,7 +8,7 @@
 #include <limits.h>
 #include <stdio.h>
 #include <string.h>
-void func_80067B7C(void);
+void Moji_format_scene_clock(void);
 #define TABLE 0x8D028u
 #define OUTPUT 0x97FE0u
 #define COUNTER 0xC1B24u
@@ -30,13 +30,13 @@ static void run(u32 frames) {
     memcpy(ps1ram+TABLE-8,table,sizeof(table));
     memcpy(ps1ram+COUNTER-16,counts,sizeof(counts));
     memcpy(ps1ram+0x987F0,digits,sizeof(digits));
-    func_80067B7C();
+    Moji_format_scene_clock();
     FT_CHECK(memcmp(ps1ram+OUTPUT,want,sizeof(want))==0);
     FT_CHECK(memcmp(ps1ram+TABLE-8,table,sizeof(table))==0);
     FT_CHECK(memcmp(ps1ram+COUNTER-16,counts,sizeof(counts))==0);
     FT_CHECK(memcmp(ps1ram+0x987F0,digits,sizeof(digits))==0);
 }
-void functest_func_80067B7C(void) {
+void functest_Moji_format_scene_clock(void) {
     u32 i,seed=0x67B7Cu;
     for(i=0;i<=108000;i++)run(i);
     for(i=0;i<10000;i++){seed=seed*1664525u+1013904223u;run(seed);}

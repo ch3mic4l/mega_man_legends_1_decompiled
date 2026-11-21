@@ -42,7 +42,7 @@ void functest_func_80057A24(void);
 void functest_func_8005D6E8(void);
 void functest_func_8006227C(void);
 void functest_Camera_reset_behind_player(void);
-void functest_func_80067B7C(void);
+void functest_Moji_format_scene_clock(void);
 void functest_func_80030D30(void);
 void functest_Actor_select_forward_target(void);
 void functest_Effect_scale_start(void);

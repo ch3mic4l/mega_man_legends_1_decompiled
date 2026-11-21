@@ -1638,9 +1638,10 @@ void Game_format_play_time(void) {
 }
 
 extern u8 D_80097FF4[], D_80097FF5[], D_80097FF7[], D_80097FF8[], D_80097FFA[], D_80097FFB[];
-/* Formats Game_work's 30 Hz counter as h:mm:ss digit glyphs. The st15 caller
- * prepares this clock text just before opening a Moji window. */
-void func_80067B7C(void) {
+/* Format Game_work's 30 Hz scene counter as clock glyphs, with two hour
+ * positions that wrap at 100 and two separators already in place. The st15
+ * caller opens a Moji window after this. Draw opcode CD kind 4 reads the cache. */
+void Moji_format_scene_clock(void) {
     u32 seconds, minutes, hours, digit;
     seconds = (u32)D_800C1B24[0] / 30;
     minutes = seconds / 60;
