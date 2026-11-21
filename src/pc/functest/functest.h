@@ -801,7 +801,7 @@ void functest_st1d_func_8010253C(void);
 
 void functest_st14_func_8010BCD8(void);
 
-void functest_st1d_func_8010E278(void);
+void functest_st1d_Stg_chase_player_timed(void);
 void functest_st09_Stg_chase_player_timed(void);
 void functest_st0e_Stg_chase_player_timed(void);
 void functest_st14_func_8010A02C(void);
@@ -1046,9 +1046,9 @@ void functest_st04_func_80107C24(void);
 
 void functest_st08_Stg_award_a_part_spawn(void);
 
-void functest_st1d_func_8010B988(void);
+void functest_st1d_Stg_init_actor_record(void);
 
-void functest_st1d_func_8010CDE4(void);
+void functest_st1d_Stg_init_object_with_children(void);
 
 
 void functest_st1b_Stg_near_actor_init(void);

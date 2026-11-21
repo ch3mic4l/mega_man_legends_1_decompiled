@@ -2124,7 +2124,7 @@ typedef struct StgTmr {
 } StgTmr;
 PS1_LAYOUT(StgTmr, 8);
 
-/* The same function as st1d's func_8010B988 (identical asm under masking of the relocations): the set-up of an actor record: clears the
+/* The same function as st1d's Stg_init_actor_record (identical asm under masking of the relocations): the set-up of an actor record: clears the
  * counters at +0x54 / +0x58 and the motion words +0x350 / +0x354, sets flag 2, registers the record (func_8002F9C4) and starts the animation. */
 #ifdef NON_MATCHING
 void Stg_init_actor_record(u8 *p) {

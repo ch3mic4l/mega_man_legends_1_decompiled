@@ -6,7 +6,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st1d__func_8010CDE4(u8 *);
+void st1d__Stg_init_object_with_children(u8 *);
 #define REC 0x140000u
 #define SIZE 0x1820u
 static u8 expected[SIZE];
@@ -46,7 +46,7 @@ static u8 *lookup(s32 id) {
     poison();expected[16+target+0xD]=expected[16+0xD];expected[16+target+0xE]=expected[16+0xE];expected[16+8]=1;phase++;
     return ps1ram+REC+target;
 }
-void functest_st1d_func_8010CDE4(void) {
+void functest_st1d_Stg_init_object_with_children(void) {
     u8 rec_saved[SIZE];
     memcpy(rec_saved,ps1ram+REC-16,sizeof(rec_saved));
     static const u16 vals[]={0,1,0x7FFF,0x8000,0xFFFF};
@@ -58,7 +58,7 @@ void functest_st1d_func_8010CDE4(void) {
         for(j=0;j<8;j++)p16(0x188+j*2,vals[(v+j)%5]);
         expected[16+0xC]=(u8)vals[v];mask=m;mode=s;target=targets[t];phase=allocno=0;
         memcpy(ps1ram+REC-16,expected,SIZE);p16(0x54,0);p16(0x58,0);expected[16]|=2;
-        st1d__func_8010CDE4(ps1ram+REC);
+        st1d__Stg_init_object_with_children(ps1ram+REC);
         FT_CHECK(phase==3 && allocno==2);image();
     }
     ft_gen_hook=NULL;ft_hook_st08_hit=NULL;ft_hook_func_80036294=NULL;

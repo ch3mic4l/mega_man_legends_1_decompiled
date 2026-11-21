@@ -6,7 +6,7 @@
 #include "memmap.h"
 #include <stdint.h>
 #include <string.h>
-void st1d__func_8010B988(StgRec *);
+void st1d__Stg_init_actor_record(StgRec *);
 extern u32 D_80098844, D_80114E20[];
 #define REC 0x140000u
 #define TABLE 0x150000u
@@ -51,7 +51,7 @@ static s32 probe(u8 *p) {
     poison();poke(0x56,(u8)(expected[16+0x56]^0x73));poke(0x57,(u8)(expected[16+0x57]^0xB1));
     p32(0x3A8,(u32)ground);p16(0x3AC,(g16(0x56)+0x800)&0xFFF);phase++;return ground;
 }
-void functest_st1d_func_8010B988(void) {
+void functest_st1d_Stg_init_actor_record(void) {
     u8 rec_saved[SIZE];
     u8 data_saved[0x3000];
     memcpy(rec_saved,ps1ram+REC-16,sizeof(rec_saved));
@@ -70,7 +70,7 @@ void functest_st1d_func_8010B988(void) {
         nibble=ns[n];kind=ks[k];mode=m;ground=gs[g];phase=0;D_80098844=PS1_KSEG0_BASE+TABLE;
         expected[16+3]=(u8)(nibble^0x80);memcpy(ps1ram+REC-16,expected,SIZE);
         p16(0x54,0);p16(0x58,0);expected[16]|=2;expected[16+15]=expected[16+3]&15;
-        st1d__func_8010B988((StgRec *)(ps1ram+REC));
+        st1d__Stg_init_actor_record((StgRec *)(ps1ram+REC));
         FT_CHECK(phase==4 && memcmp(ps1ram+REC-16,expected,SIZE)==0);
     }
     ft_gen_hook=NULL;ft_hook_func_8004B414=NULL;D_80098844=saved;
