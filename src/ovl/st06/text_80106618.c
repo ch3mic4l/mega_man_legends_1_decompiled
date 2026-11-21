@@ -14,7 +14,11 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "ovl/st06_decls.h"
-/* Drive the player's scripted movement from the City Hall scene phase. * Wait for the scene cues, then update the control mode, position and heading. */
+/* A scripted scene step on the player record (r is the player, so its Player_work fields are reached through a cast of r itself: a separate PL_WORK local
+ * gets its own register and 15 lines differ). Step +0xD: 0 sets mode 0x30; 1 waits for the scene byte +9 to be 1; 2 sets mode 0xC and clears the timer +0xE; 3 counts the timer
+ * to 0x3C while moving the saved position z on by 0x50000; 4 turns the saved heading to 0x700, mode 0x30 and nudges x by 0x64; 5 waits for the scene byte +9 to be 5 and sets heading 0x800. */
+/* Drive the player's scripted movement from the City Hall scene phase.
+ * Wait for the scene cues, then update the control mode, position and heading. */
 void Stg_city_hall_step_scene_player(StgRec *player) {
     u8 *scene = D_800C4C48;
 
@@ -120,7 +124,14 @@ void func_8010687C(StgHdlRec *h) {
     }
 }
 
-/* Run the selected City Hall script once the player is ready. * Dispatch its handler and restore the behind-player camera when it ends. */
+/* Switch on the step byte f04 (+0x04). 0: when func_80042238(Player_work) is non-zero calls func_801067CC and
+ * func_8001EC0C and steps. 1, 2: step. 3: steps if the first byte of the fA4 (+0xA4) table is 0xFF; jumps to step 10 if
+ * func_8001DE84() is non-zero; falls into 4. 4: runs func_8010687C, func_80106720(Player_work), func_8001EC0C and
+ * func_8001F070; if still at step 4 moves to 0xB. 10: func_80053AA4(0), Cd_enqueue_2(0, 1, 0), D_800A395C = 1,
+ * func_80039820, func_8001DA8C(0x52B), step. 11: func_80042314(Player_work), D_800A395C = 1, Camera_reset_behind_player, D_800989FD = 1,
+ * clears byte 0, func_8001E3F0(0x16), func_8001D974. */
+/* Run the selected City Hall script once the player is ready.
+ * Dispatch its handler and restore the behind-player camera when it ends. */
 void Stg_city_hall_step_scene_controller(StgHdlRec *controller) {
     switch (controller->pad0[4]) {
     case 0:
@@ -235,7 +246,12 @@ typedef struct {
 } StgCamObj;
 PS1_LAYOUT(StgCamObj, 0x4C);
 
-/* Step the City Hall scene's camera, dialogue and actors. * Place the player next to the lead actor before the scripted exit. */
+/* The scripted scene with the object at r->f24 (rec) and the one at r->f28 (step +5 = r->f05, phase +4 = r->f04): camera moves
+ * and messages (func_80053A08) in turn, the object made at step 5 (it becomes r->f24), the two objects of step 7 (stored at +0x28 and
+ * +0x2C), the player placed beside rec at step 8, rec turning to the other object, then the player turned and walked off; phase 1 ends
+ * with func_80053AA4 and Cd_enqueue_2 once the scene and the messages are idle. */
+/* Step the City Hall scene's camera, dialogue and actors.
+ * Place the player next to the lead actor before the scripted exit. */
 void Stg_city_hall_step_scene(StgRec *scene) {
     StgRec *lead_actor = PS1_P(StgRec, scene->f24);
     PL_WORK *player = (PL_WORK *)D_800B51B0;
@@ -542,7 +558,12 @@ void func_8010752C(StgHdlRec *h) {
     }
 }
 
-/* Load the scene entry selected by the controller. * Use its spawn coordinates, heading and camera before advancing the script. */
+/* When D_80098A72 is 0: func_8001EAE8(D_80124634 + f06 * 0x14); loads D_800B55E8/EA/EC from the 0x10-byte entry f06 of
+ * the tables at D_801245FC/D_80124600/D_80124604, D_800B55D8/DC/E0 from the same words shifted left 16, and D_800B55F2 from
+ * the entry in D_80124608. Then f07 = 1, func_8001E6C0(0, 0, 0), D_800BC7F0 = D_801247D8[f06], func_80017C30(1) and
+ * func_8001F158(). */
+/* Load the scene entry selected by the controller.
+ * Use its spawn coordinates, heading and camera before advancing the script. */
 void Stg_city_hall_load_scene_entry(StgHdlRec *controller) {
     if (D_80098A72 == 0) {
         func_8001EAE8(D_80124634 + ((StgRec *)controller)->f06 * 0x14);
@@ -616,32 +637,36 @@ void func_80107834(StgHdlRec *h) {
     }
 }
 
-/* Select and start a new scene entry. * Release the old actor and load the new entry's position, camera and cue table. */
-void Stg_city_hall_start_selected_scene(StgHdlRec *controller) {
-    u8 selection;
+/* When D_80098A72 is 0: func_80031824 on the record whose pointer is word f06 of the table at +0x24; f06 = func_80107DB0();
+ * func_8001EAE8(D_80124634 + f06 * 0x14); loads D_800B55E8/EA/EC, D_800B55D8/DC/E0 and D_800B55F2 from entry f06 of the
+ * tables at D_801245FC..D_80124608 as in func_801075A0; calls func_8001F1DC(), func_8001E6C0(0, 0, 0), sets
+ * D_800BC7F0 = D_801247D8[f06], func_80017C30(1); f04 = 3, f08 = 1, f10 = 0, f09 = 0, fA4 (+0xA4) = &D_801247F4 and
+ * func_8001DCD0(f06 + 0x243). */
+void func_80107908(StgHdlRec *h) {
+    u8 sel;
 
     if (D_80098A72 == 0) {
-        func_80031824(PS1_P(u8, *(u32 *)((u8 *)controller + 0x24 + ((StgRec *)controller)->f06 * 4))); /* PS1-layout */
-        selection = func_80107DB0();
-        ((StgRec *)controller)->f06 = selection;
-        func_8001EAE8(D_80124634 + (selection & 0xFF) * 0x14);
-        D_800B55E8 = (s16) *(s32 *)(D_801245FC + (((StgRec *)controller)->f06 << 4));
-        D_800B55EA = (s16) *(s32 *)(D_80124600 + (((StgRec *)controller)->f06 << 4));
-        D_800B55EC = (s16) *(s32 *)(D_80124604 + (((StgRec *)controller)->f06 << 4));
-        D_800B55D8 = (s32)((u32)*(s32 *)(D_801245FC + (((StgRec *)controller)->f06 << 4)) << 16);
-        D_800B55DC = (s32)((u32)*(s32 *)(D_80124600 + (((StgRec *)controller)->f06 << 4)) << 16);
-        D_800B55E0 = (s32)((u32)*(s32 *)(D_80124604 + (((StgRec *)controller)->f06 << 4)) << 16);
-        D_800B55F2 = (s16) *(s32 *)(D_80124608 + (((StgRec *)controller)->f06 << 4));
+        func_80031824(PS1_P(u8, *(u32 *)((u8 *)h + 0x24 + ((StgRec *)h)->f06 * 4))); /* PS1-layout */
+        sel = func_80107DB0();
+        ((StgRec *)h)->f06 = sel;
+        func_8001EAE8(D_80124634 + (sel & 0xFF) * 0x14);
+        D_800B55E8 = (s16) *(s32 *)(D_801245FC + (((StgRec *)h)->f06 << 4));
+        D_800B55EA = (s16) *(s32 *)(D_80124600 + (((StgRec *)h)->f06 << 4));
+        D_800B55EC = (s16) *(s32 *)(D_80124604 + (((StgRec *)h)->f06 << 4));
+        D_800B55D8 = (s32)((u32)*(s32 *)(D_801245FC + (((StgRec *)h)->f06 << 4)) << 16);
+        D_800B55DC = (s32)((u32)*(s32 *)(D_80124600 + (((StgRec *)h)->f06 << 4)) << 16);
+        D_800B55E0 = (s32)((u32)*(s32 *)(D_80124604 + (((StgRec *)h)->f06 << 4)) << 16);
+        D_800B55F2 = (s16) *(s32 *)(D_80124608 + (((StgRec *)h)->f06 << 4));
         func_8001F1DC();
         func_8001E6C0(0, 0, 0);
-        D_800BC7F0 = D_801247D8[((StgRec *)controller)->f06];
+        D_800BC7F0 = D_801247D8[((StgRec *)h)->f06];
         func_80017C30(1U);
-        ((StgRec *)controller)->f04 = 3;
-        ((StgRec *)controller)->f08 = 1;
-        ((StgRec *)controller)->f10 = 0;
-        ((StgRec *)controller)->f09 = 0;
-        ((StgHdlRec *)controller)->fA4 = PS1_A(D_801247F4);
-        func_8001DCD0(((StgRec *)controller)->f06 + 0x243);
+        ((StgRec *)h)->f04 = 3;
+        ((StgRec *)h)->f08 = 1;
+        ((StgRec *)h)->f10 = 0;
+        ((StgRec *)h)->f09 = 0;
+        ((StgHdlRec *)h)->fA4 = PS1_A(D_801247F4);
+        func_8001DCD0(((StgRec *)h)->f06 + 0x243);
     }
 }
 
