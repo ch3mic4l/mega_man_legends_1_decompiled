@@ -51,3 +51,5 @@ St19_step_paired_shot_volley = 0x801046A0;
 St19_init_proximity_actor = 0x80107724;
 St19_step_flag_34_transition_42 = 0x80100B2C;
 St19_step_flag_52_transition_42 = 0x80100820;
+St19_step_actor_retreat_jump = 0x80108374;
+St19_step_timed_actor_leap = 0x801085A4;

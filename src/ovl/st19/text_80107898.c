@@ -551,116 +551,113 @@ void func_80108270(StgRec *r) {
     }
 }
 
-/* A four-step state machine on state. 0 turns f56 towards the player (func_80031BEC, limit 0x800), sets f46 -0x21C, f48 0x5A and fAC 5 and
- * decrements the byte at +0x35D when it is not 0. 1 lowers pos.y by 1. 2 moves with func_8002FEA4 (-0xA0, f46) and keeps pos.y below 0;
- * when pos.y has reached the ground height it also sets fAC 6, f46 and f48 to 0, pos.y to the ground, f35E to 0x14 and advances the state.
- * Every step except 0 refreshes f1C/f20/f24 from pos, and f46 grows by f48 in step 2. 3 puts pos.y on the ground, moves by -0x20 and sets
- * f08 to 1 if fA7 is negative. */
-void func_80108374(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Faces the player, jumps backward and lands at ground height.
+ * Keeps retreating along the ground until the animation ends. */
+void St19_step_actor_retreat_jump(StgRec *actor) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 turn;
 
-    switch (r->state) {
+    switch (actor->state) {
     case 0:
-        turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, 0x800);
-        r->f46 = -0x21C;
-        r->f48 = 0x5A;
-        r->fAC = 5;
-        r->f56 = r->f56 + turn;
-        if (*(u8 *)((u8 *)r + 0x35D) != 0) { /* PS1-layout */
-            *(u8 *)((u8 *)r + 0x35D) -= 1; /* PS1-layout */
+        turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, 0x800);
+        actor->f46 = -0x21C;
+        actor->f48 = 0x5A;
+        actor->fAC = 5;
+        actor->f56 = actor->f56 + turn;
+        if (*(u8 *)((u8 *)actor + 0x35D) != 0) { /* PS1-layout */
+            *(u8 *)((u8 *)actor + 0x35D) -= 1; /* PS1-layout */
         }
-        r->state++;
+        actor->state++;
         return;
     case 1:
-        r->state++;
-        r->pos.y = r->pos.y - 1;
-        r->f1C = (u32)(s32)r->pos.x << 0x10;
-        r->f24 = (u32)(s32)r->pos.z << 0x10;
-        r->f20 = (u32)(s32)r->pos.y << 0x10;
+        actor->state++;
+        actor->pos.y = actor->pos.y - 1;
+        actor->f1C = (u32)(s32)actor->pos.x << 0x10;
+        actor->f24 = (u32)(s32)actor->pos.z << 0x10;
+        actor->f20 = (u32)(s32)actor->pos.y << 0x10;
         return;
     case 2:
-        if (r->pos.y >= (s16)func_80048E6C((u8 *)r)) {
-            r->fAC = 6;
-            r->f48 = 0;
-            r->f46 = 0;
-            r->pos.y = func_80048E6C((u8 *)r);
-            r->f35E = 0x14;
-            r->f1C = (u32)(s32)r->pos.x << 0x10;
-            r->f20 = (u32)(s32)r->pos.y << 0x10;
-            r->f24 = (u32)(s32)r->pos.z << 0x10;
-            r->state++;
+        /* Keep the signed halfword comparison with the floor height (81 diff lines without cast). */
+        if (actor->pos.y >= (s16)func_80048E6C((u8 *)actor)) {
+            actor->fAC = 6;
+            actor->f48 = 0;
+            actor->f46 = 0;
+            actor->pos.y = func_80048E6C((u8 *)actor);
+            actor->f35E = 0x14;
+            actor->f1C = (u32)(s32)actor->pos.x << 0x10;
+            actor->f20 = (u32)(s32)actor->pos.y << 0x10;
+            actor->f24 = (u32)(s32)actor->pos.z << 0x10;
+            actor->state++;
         }
-        func_8002FEA4((u8 *)r, -0xA0, r->f46, 0);
-        if (r->pos.y >= 0) {
-            r->pos.y = -1;
+        func_8002FEA4((u8 *)actor, -0xA0, actor->f46, 0);
+        if (actor->pos.y >= 0) {
+            actor->pos.y = -1;
         }
-        r->f1C = (u32)(s32)r->pos.x << 0x10;
-        r->f20 = (u32)(s32)r->pos.y << 0x10;
-        r->f24 = (u32)(s32)r->pos.z << 0x10;
-        r->f46 = r->f46 + r->f48;
+        actor->f1C = (u32)(s32)actor->pos.x << 0x10;
+        actor->f20 = (u32)(s32)actor->pos.y << 0x10;
+        actor->f24 = (u32)(s32)actor->pos.z << 0x10;
+        actor->f46 = actor->f46 + actor->f48;
         return;
     case 3:
-        r->pos.y = func_80048E6C((u8 *)r);
-        r->f1C = (u32)(s32)r->pos.x << 0x10;
-        r->f20 = (u32)(s32)r->pos.y << 0x10;
-        r->f24 = (u32)(s32)r->pos.z << 0x10;
-        func_8002FEA4((u8 *)r, -0x20, 0, 0);
-        if (r->fA7 < 0) {
-            r->f08 = 1;
+        actor->pos.y = func_80048E6C((u8 *)actor);
+        actor->f1C = (u32)(s32)actor->pos.x << 0x10;
+        actor->f20 = (u32)(s32)actor->pos.y << 0x10;
+        actor->f24 = (u32)(s32)actor->pos.z << 0x10;
+        func_8002FEA4((u8 *)actor, -0x20, 0, 0);
+        if (actor->fA7 < 0) {
+            actor->f08 = 1;
         }
         return;
     }
 }
 
-/* Steps through state; the end of each call adds 1 to state and moves with func_8002FEA4 (f44, f46). State 0 sets fAC 9, f44 0x1E0, f46 0
- * and snaps pos.y to the ground height. 7 sets fAC 0xA, f44 0x1E0, f46 -0x120. 8, 12 and 13 set f46 to -0x40, -0xC0 and 0x170. 15 sets
- * f44 0xB0, pos.y -1, f46 0 and fAC 0xB. 26 sets f08 to 1 and snaps pos.y to the ground again. Other values only advance. */
-void func_801085A4(StgRec *r) {
-    switch (r->state) {
+/* Changes animation and speed on the leap's timed cues.
+ * Snaps to ground at ticks 0 and 26, then returns to state 1. */
+void St19_step_timed_actor_leap(StgRec *actor) {
+    switch (actor->state) {
     case 0:
-        r->fAC = 9;
-        r->f44 = 0x1E0;
-        r->f46 = 0;
-        r->pos.y = func_80048E6C((u8 *)r);
-        r->f1C = (u32)(s32)r->pos.x << 0x10;
-        r->f20 = (u32)(s32)r->pos.y << 0x10;
-        r->f24 = (u32)(s32)r->pos.z << 0x10;
+        actor->fAC = 9;
+        actor->f44 = 0x1E0;
+        actor->f46 = 0;
+        actor->pos.y = func_80048E6C((u8 *)actor);
+        actor->f1C = (u32)(s32)actor->pos.x << 0x10;
+        actor->f20 = (u32)(s32)actor->pos.y << 0x10;
+        actor->f24 = (u32)(s32)actor->pos.z << 0x10;
         break;
     case 7:
-        r->fAC = 0xA;
-        r->f44 = 0x1E0;
-        r->f46 = -0x120;
+        actor->fAC = 0xA;
+        actor->f44 = 0x1E0;
+        actor->f46 = -0x120;
         break;
     case 8:
-        r->f46 = -0x40;
+        actor->f46 = -0x40;
         break;
     case 12:
-        r->f46 = -0xC0;
+        actor->f46 = -0xC0;
         break;
     case 13:
-        r->f46 = 0x170;
+        actor->f46 = 0x170;
         break;
     case 15:
-        r->f44 = 0xB0;
-        r->pos.y = -1;
-        r->f46 = 0;
-        r->fAC = 0xB;
-        r->f1C = (u32)(s32)r->pos.x << 0x10;
-        r->f20 = (u32)(s32)r->pos.y << 0x10;
-        r->f24 = (u32)(s32)r->pos.z << 0x10;
+        actor->f44 = 0xB0;
+        actor->pos.y = -1;
+        actor->f46 = 0;
+        actor->fAC = 0xB;
+        actor->f1C = (u32)(s32)actor->pos.x << 0x10;
+        actor->f20 = (u32)(s32)actor->pos.y << 0x10;
+        actor->f24 = (u32)(s32)actor->pos.z << 0x10;
         break;
     case 26:
-        r->f08 = 1;
+        actor->f08 = 1;
         /* the ground snap repeats case 0's: written out in each arm, the original jumps to the shared tail */
-        r->pos.y = func_80048E6C((u8 *)r);
-        r->f1C = (u32)(s32)r->pos.x << 0x10;
-        r->f20 = (u32)(s32)r->pos.y << 0x10;
-        r->f24 = (u32)(s32)r->pos.z << 0x10;
+        actor->pos.y = func_80048E6C((u8 *)actor);
+        actor->f1C = (u32)(s32)actor->pos.x << 0x10;
+        actor->f20 = (u32)(s32)actor->pos.y << 0x10;
+        actor->f24 = (u32)(s32)actor->pos.z << 0x10;
         break;
     }
-    r->state++;
-    func_8002FEA4((u8 *)r, r->f44, r->f46, 0);
+    actor->state++;
+    func_8002FEA4((u8 *)actor, actor->f44, actor->f46, 0);
 }
 
 /* Turns f56 towards the player position (func_80031BEC, rate f64) and sets f08 to 1 when the turn it returned is 0 in its low 16 bits. */
