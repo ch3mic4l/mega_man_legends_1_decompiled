@@ -387,3 +387,7 @@ Scene_idle_takeoff_hook = 0x80068DA4; // type:func
 Stage_overlay_init_handlers = 0x80089714;
 Stage_overlay_entry_handlers = 0x80089790;
 Stage_reverb_presets = 0x800896D4;
+Thread_set_slot_flag_40 = 0x80012FA4; // type:func
+Thread_clear_slot_flag_40 = 0x80012FC8; // type:func
+Boot_idle_task_state = 0x80013418; // type:func
+Debug_exception_event_handle = 0x800988D8;

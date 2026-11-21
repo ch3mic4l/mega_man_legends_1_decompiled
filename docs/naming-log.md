@@ -7598,3 +7598,10 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `D_80089714` → `Stage_overlay_init_handlers` (124 B, data). The 31 words at 0x80089714 are overlay code addresses indexed by Game_stage in Stage_main_step, including st00 func_80100324 and st18 Stg_install_object_tables. Those two handlers install pointers for the current stage in scratchpad.
 - `D_80089790` → `Stage_overlay_entry_handlers` (124 B, data). The 31 words at 0x80089790 are overlay code addresses indexed by Game_stage in func_8001F3C8. Slots 0, 1 and 0x18 point to their overlays’ Stg_entry_setup routines, which set up the selected entry.
 - `D_800896D4` → `Stage_reverb_presets` (64 B, data). Stage_main_step passes the halfword indexed by Game_stage to func_80019F94, which selects the four-byte reverb settings record used by the sound worker. Main .data contains 32 halfwords including the final zero.
+
+### `game.c`
+
+- `func_80012FA4` → `Thread_set_slot_flag_40` (36 B). Thread routine table word 5 at 0x80080884 sets the selected slot's state mask 0x40. The scheduler's ready, running and blocked checks compare the entire state, so the mask changes eligibility.
+- `func_80012FC8` → `Thread_clear_slot_flag_40` (36 B). Thread routine table word 6 at 0x80080888 clears the same state mask as Thread_set_slot_flag_40, preserving the other bits.
+- `func_80013418` → `Boot_idle_task_state` (8 B). Boot_task_handlers row 2 at 0x8008089C returns without reading the task record or advancing its state. The boot task yields after the call.
+- `D_800988D8` → `Debug_exception_event_handle` (4 B, data). The word at 0x800988D8 receives the OpenEvent handle for exception event 0xF0000010 in func_80012938. The next call enables the same handle.

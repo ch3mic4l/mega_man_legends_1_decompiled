@@ -2644,7 +2644,7 @@ checkpoints 0 and 1 are all explained by these causes (counts are lines, 64 byte
   MDEC/STR buffers (the 16-bit pattern words `0x10841084`/`0x08420842` are in the partial lines). No writer trace or load-coverage evidence ties them to LOGO yet. Not excluded
   (proposal below), and nothing here is a ground for an exclusion by itself.
 - **Kernel/BIOS state** (cp0: `0x80098730`; cp1: `D_80090EB8` and `D_80090EC0` (words written by BIOS routines at `0xBFC02240...` that the library's interrupt start-up calls),
-  `D_8009AE30` (written by a kernel routine at `0x1440`, called from `SetPatchPad`), the event handles `D_80098708..18` and `D_800988D8`): the handle values differ (Redux: the game's own
+  `D_8009AE30` (written by a kernel routine at `0x1440`, called from `SetPatchPad`), the event handles `D_80098708..18` and `Debug_exception_event_handle`): the handle values differ (Redux: the game's own
   first event, opened first by `func_80012938`, is `0xF1000005` and the first memory-card event `0xF1000000`; the PC's lowest-free table gives `0xF1000000` and `0xF1000001`); the
   BIOS's allocation order is not established (not modelled: `libkernel.c` marks it [A]) and the game only passes the values back. `0x80098730` is crt0's saved BIOS return address.
 - **Library-internal state** (about 70 lines at cp1; class not in H.2, proposed `library-state`): words the Psy-Q library keeps in its own `.data`/`.bss` (SPU/SS init

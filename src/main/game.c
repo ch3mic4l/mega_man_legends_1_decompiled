@@ -471,15 +471,15 @@ s32 func_8001246C(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001246C);
 #endif
 
-extern s32 D_800988D8;
+extern s32 Debug_exception_event_handle;
 s32 func_8001246C(void);
 
 /* Installs the crash report handler when the main frame entry sees a zero debug flag.
- * Registers and enables event 0xF0000010 in a critical section, saving the handle in D_800988D8. */
+ * Registers and enables event 0xF0000010 in a critical section, saving the handle in Debug_exception_event_handle. */
 void func_80012938(void) {
     EnterCriticalSection();
-    D_800988D8 = OpenEvent(0xF0000010, 0x1000, 0x1000, func_8001246C);
-    EnableEvent(D_800988D8);
+    Debug_exception_event_handle = OpenEvent(0xF0000010, 0x1000, 0x1000, func_8001246C);
+    EnableEvent(Debug_exception_event_handle);
     ExitCriticalSection();
 }
 
@@ -686,14 +686,14 @@ void func_80012F78(void (*fn)(void)) {
     ChangeTh(TH_HANDLE(0));
 }
 
-/* Sets mask 0x40 on the selected slot state. States 1, 2 and 4 then fall through to the skip path in func_80012C80.
- * The client using this thread jump table entry is unknown. Proposed name: Thread_set_slot_flag_40. */
-void func_80012FA4(s32 slot_index) {
+/* Sets mask 0x40 on the selected slot's state via thread routine 5.
+ * States 1, 2 and 4 then fall through to the skip path in func_80012C80. */
+void Thread_set_slot_flag_40(s32 slot_index) {
     ((ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS))[slot_index].state |= 0x40;
 }
 
-/* Clears the slot-state mask set by func_80012FA4. Proposed name: Thread_clear_slot_flag_40. */
-void func_80012FC8(s32 slot_index) {
+/* Clears mask 0x40 on the selected slot's state via thread routine 6. */
+void Thread_clear_slot_flag_40(s32 slot_index) {
     ((ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS))[slot_index].state &= 0xFFBF;
 }
 
@@ -771,7 +771,7 @@ void func_8001319C(void) {
 
 /* The body of task 0, installed by func_80011C90 before its frame loop: clears the two-byte record
  * D_80098B1C (TaskStateRec, include/taskrec.h: state +0, sub-step +1), then each frame calls the handler
- * that the state byte selects from Boot_task_handlers (Boot_init_task, func_800133D8 (title), func_80013418),
+ * that the state byte selects from Boot_task_handlers (Boot_init_task, func_800133D8 (title), Boot_idle_task_state),
  * passing it the record, and yields (func_80012E98(1)). It never returns; the handlers step `state` and `sub` themselves. */
 typedef void TaskStateFn(TaskStateRec *rec);
 extern TaskStateRec D_80098B1C[1]; /* addressed by lui/%lo, not $gp: `absolute_externs` in config/compilers.yaml (D1) */
@@ -857,8 +857,8 @@ void func_800133D8(TaskStateRec *unused) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800133D8);
 #endif
 
-/* Does nothing; the argument is not used. */
-void func_80013418(TaskStateRec *unused) {
+/* Leaves boot task state 2 idle until the dispatcher yields. */
+void Boot_idle_task_state(TaskStateRec *unused) {
 }
 
 extern s8 Game_stage[], D_800C1B61[], D_800C1B62[], D_800C1B63[], D_800C1B92[];
