@@ -93,7 +93,7 @@ def test_one_address_named_differently_is_refused(repo):
     assert res.returncode == 1
     assert f"MERGE CONFLICT in lane: {SYM} (symmerge refused" in res.stdout
     assert (r / ".git/MERGE_HEAD").exists() and git(r, "ls-files", "-u", SYM)
-    assert "address 0x80120100 on two lines" in (r / ".team/orch/mergetip.log").read_text()
+    assert "changed differently on both sides" in (r / ".team/orch/mergetip.log").read_text()
 
 
 def test_duplicate_name_is_refused(repo):
@@ -114,3 +114,55 @@ def test_neighbouring_renames_keep_address_order():
     assert why is None and result == [h, "Name_a = 0x10;", "Name_b = 0x20;", c]
     result, why = merge([h, a], [h, a, a], [h, a])
     assert result is None and "entry repeated in OURS" in why
+
+
+def _merge():
+    sys.path.insert(0, str(ROOT / "tools/orch"))
+    from symmerge import merge
+    return merge
+
+
+def test_one_line_replaced_differently_is_refused():
+    """m7-symunion1fix #1: a base line both sides replaced differently, name and address both changed."""
+    merge = _merge()
+    h, a, b = "// h", "A = 0x10;", "B = 0x20;"
+    result, why = merge([h, a, b], [h, "C = 0x30;", b], [h, "D = 0x40;", b])
+    assert result is None and "'A = 0x10;' changed differently on both sides" in why
+    result, why = merge([h, a, b], [h, "C = 0x30;", b], [h, b])  # replaced on one side, removed on the other
+    assert result is None and "changed differently on both sides" in why
+    result, why = merge([h, a, b], [h, "C = 0x30;", b], [h, "C = 0x30;", b, "E = 0x50;"])  # the same rename: kept once
+    assert why is None and result == [h, "C = 0x30;", b, "E = 0x50;"]
+
+
+def test_every_clash_in_the_result_is_refused():
+    """m7-symunion1fix #2: a clash is refused even when one side brought both lines."""
+    merge = _merge()
+    h, a = "// h", "A = 0x10;"
+    result, why = merge([h, a], [h, a, "X = 0x18;"], [h, a, "Dup = 0x20;", "Dup = 0x30;"])
+    assert result is None and "name Dup on two lines" in why
+    result, why = merge([h, a], [h, a, "One = 0x20;", "Two = 0x20;"], [h, a, "Y = 0x40;"])
+    assert result is None and "address 0x00000020 on two lines" in why
+
+
+@pytest.mark.parametrize("deleter", ["lane", "master"])
+def test_delete_modify_stays_unmerged(repo, deleter):
+    """m7-symunion1fix #3: a side that deleted the symbols file has no index stage; the path stays unmerged, never a truncated file."""
+    r, fake = repo
+    git(r, "checkout", "-q", "-b", "lane")
+    if deleter == "lane":
+        git(r, "rm", "-q", SYM)
+    else:
+        (r / SYM).write_text(BASE + "Theirs_new = 0x80120300; // type:func\n")
+    git(r, "commit", "-qam", "lane")
+    tip = git(r, "rev-parse", "HEAD")
+    git(r, "checkout", "-q", "master")
+    if deleter == "master":
+        git(r, "rm", "-q", SYM)
+    else:
+        (r / SYM).write_text(BASE + "Ours_new = 0x80120200; // type:func\n")
+    git(r, "commit", "-qam", "master")
+    res = mergetip(r, fake, tip)
+    assert res.returncode == 1, res.stdout + res.stderr
+    assert f"MERGE CONFLICT in lane: {SYM} (a merge stage is missing" in res.stdout
+    assert (r / ".git/MERGE_HEAD").exists() and git(r, "ls-files", "-u", SYM)
+    assert git(r, "log", "-1", "--format=%s") == "master"

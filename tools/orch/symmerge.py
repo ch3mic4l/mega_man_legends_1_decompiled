@@ -7,13 +7,15 @@ Each `name = 0xADDR; // ...` line is an entry; comment and blank lines are struc
 THEIRS removed from BASE taken out (a rename removes the old line), and the lines THEIRS added inserted after the nearest
 preceding THEIRS line that is in the result (the start of the file if none), placed by address among the result's entries
 up to the next THEIRS line that is in the result (two lanes naming neighbouring functions). A line both sides added is
-kept once. Exit 0 and write OUT; exit 1 (nothing written) when a side repeats an entry line, or the result names one
-symbol twice, or gives one address two names: then a line was changed differently on both sides (or the two lanes named
-one function differently), and the orchestrator resolves it by hand.
+kept once. Exit 0 and write OUT; exit 1 (nothing written), for the orchestrator to resolve by hand, when a side repeats an
+entry line; when both sides changed one BASE entry line differently (each side's edits are taken against BASE line by
+line: two different replacements, or one side's replacement and the other's removal; m7-symunion1fix); or when the result
+names one symbol on two lines or gives one address two names, whichever side brought the lines (both from one side too).
 """
 import re
 import sys
 from collections import Counter, defaultdict
+from difflib import SequenceMatcher
 
 ENTRY = re.compile(r"^\s*([A-Za-z_]\w*)\s*=\s*0x([0-9A-Fa-f]+)\s*;")
 
@@ -36,12 +38,28 @@ def clashes(lines):
     return out
 
 
+def changes(base, side):
+    """Map each BASE line index SIDE replaced or removed to what SIDE has there (a tuple; one line per base line in a hunk
+    of equal length, else the hunk's whole new text; empty for a removal)."""
+    out = {}
+    for op, i1, i2, j1, j2 in SequenceMatcher(None, base, side, autojunk=False).get_opcodes():
+        if op in ("replace", "delete"):
+            for k in range(i1, i2):
+                out[k] = (side[j1 + k - i1],) if op == "replace" and i2 - i1 == j2 - j1 else tuple(side[j1:j2])
+    return out
+
+
 def merge(base, ours, theirs):
     """Return (result lines, None) or (None, reason)."""
     for name, lines in (("BASE", base), ("OURS", ours), ("THEIRS", theirs)):
         dup = [line for line, n in Counter(lines).items() if n > 1 and entry(line)]
         if dup:
             return None, f"entry repeated in {name}: {dup[0]!r}"
+    ch_ours, ch_theirs = changes(base, ours), changes(base, theirs)
+    for k in sorted(ch_ours.keys() & ch_theirs.keys()):
+        if entry(base[k]) and ch_ours[k] != ch_theirs[k]:
+            return None, (f"line {base[k]!r} changed differently on both sides: OURS {list(ch_ours[k])!r}, "
+                          f"THEIRS {list(ch_theirs[k])!r}")
     # Structural lines that repeat (blank, a repeated comment) are never anchors and never removed.
     counts = Counter(base) + Counter(ours) + Counter(theirs)
     repeated = {line for line, n in counts.items() if not line.strip() or (n > 3 and not entry(line))}
@@ -75,10 +93,8 @@ def merge(base, ours, theirs):
                 k = gap[-1] + 1
         result.insert(k, line)
         present.add(line)
-    own = {(kind, key) for side in (ours, theirs) for kind, key, _ in clashes(side)}
-    for kind, key, lines in clashes(result):
-        if (kind, key) not in own:
-            return None, f"{kind} {key} on two lines after the merge (changed differently on both sides): {lines!r}"
+    for kind, key, lines in clashes(result):  # every clash refused, also one a single side brought (m7-symunion1fix)
+        return None, f"{kind} {key} on two lines after the merge: {lines!r}"
     return result, None
 
 

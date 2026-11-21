@@ -22,17 +22,24 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01YFDT4yWRMxqLpEDjetVZFV"
 echo "=== $(date '+%F %T') $LANE $SHA" >> $L
 note=""; rel=0
+# the three index stages of conflicted file $1 into $S/mt.base, mt.u, mt.theirs (m7-symunion1fix): a missing stage (a delete/modify
+# or add/add conflict) exits 1 with the file left unmerged; before, the failed read left an empty input and the resolver staged a
+# truncated file
+stages() {
+  git show ":1:$1" > "$S/mt.base" 2>> "$L" && git show ":2:$1" > "$S/mt.u" 2>> "$L" && git show ":3:$1" > "$S/mt.theirs" 2>> "$L" \
+    || { echo "MERGE CONFLICT in $LANE: $1 (a merge stage is missing: deleted or added on one side; merge left open for the orchestrator)"; exit 1; }
+}
 if ! git merge --no-ff --no-commit $SHA >> $L 2>&1; then
   u=$(git diff --name-only --diff-filter=U)
   for f in $u; do
     case $f in
       docs/claims.md|docs/naming-log.md|docs/naming.md)
-        git show :1:$f > $S/mt.base; git show :2:$f > $S/mt.u; git show :3:$f > $S/mt.theirs
+        stages "$f"
         git merge-file --union $S/mt.u $S/mt.base $S/mt.theirs; cp $S/mt.u $f; git add $f
         note="$note
 $f: both sides' rows kept (union)." ;;
       src/pc/functest/functest.h|src/pc/functest/main.c|src/pc/functest/wraps.c)
-        git show :1:$f > $S/mt.base; git show :2:$f > $S/mt.u; git show :3:$f > $S/mt.theirs
+        stages "$f"
         .venv/bin/python tools/orch/regmerge.py $S/mt.base $S/mt.u $S/mt.theirs $S/mt.out \
           || { echo "MERGE CONFLICT in $LANE: $f (regmerge refused; merge left open for the orchestrator)"; exit 1; }
         cp $S/mt.out $f; git add $f
@@ -40,10 +47,10 @@ $f: both sides' rows kept (union)." ;;
 $f: registry merged (lines either side removed are dropped, lines either side added kept)." ;;
       config/symbols.us.*.txt)
         # symbols files (m7-symunion1): naming lanes append at the same place; both sides' entries kept, a rename's old line
-        # dropped; refused when a name or an address ends up on two lines (a line changed differently on both sides)
-        git show :1:$f > $S/mt.base; git show :2:$f > $S/mt.u; git show :3:$f > $S/mt.theirs
+        # dropped; refused when both sides changed one base line differently, or a name or an address ends up on two lines
+        stages "$f"
         .venv/bin/python tools/orch/symmerge.py $S/mt.base $S/mt.u $S/mt.theirs $S/mt.out >> $L 2>&1 \
-          || { echo "MERGE CONFLICT in $LANE: $f (symmerge refused: one name or one address on two lines; merge left open for the orchestrator)"; exit 1; }
+          || { echo "MERGE CONFLICT in $LANE: $f (symmerge refused: a line changed differently on both sides, or one name or one address on two lines; merge left open for the orchestrator)"; exit 1; }
         cp $S/mt.out $f; git add $f
         note="$note
 $f: symbols merged (symmerge.py: both sides' entries kept, lines either side removed dropped, no name or address twice)." ;;
