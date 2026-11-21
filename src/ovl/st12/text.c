@@ -228,12 +228,11 @@ extern s16 D_800C3564[];
 extern s16 D_800C356A[];
 extern s8 D_800C356C[];
 
-/* Requests a South Gate entry and clears the request counters.
- * The scene handlers pass entries 0 through 4 for different cues. */
-void St12_request_south_gate_entry(s8 entry) {
+/* D_800C356C[0] = -1; D_800C356E = 0xC; D_800C356F = mode; D_800C3564[0], D_800C3562[0], D_800C3560[0], D_800C356A[0], D_800C356D[0] = 0. */
+void func_80100828(s8 mode) {
     D_800C356C[0] = -1;
     D_800C356E = 0xC;
-    D_800C356F = entry;
+    D_800C356F = mode;
     D_800C3564[0] = 0;
     D_800C3562[0] = 0;
     D_800C3560[0] = 0;
@@ -250,7 +249,7 @@ void Stg_request_1_and_spawn_kind_1_effect(StgHdlRec *controller) {
     StgFx *fx;
 
     if (((StgRec *)controller)->f10 == 0) {
-        St12_request_south_gate_entry(1);
+        func_80100828(1);
     }
     if (((StgRec *)controller)->f10 == 0xB) {
         fx = (StgFx *)func_80031618();
@@ -267,12 +266,12 @@ void Stg_request_1_and_spawn_kind_1_effect(StgHdlRec *controller) {
     }
 }
 
-/* When f10 is 0: St12_request_south_gate_entry(2); f00 |= 6 on the records whose pointers are the words at 0x2C, 0x30, 0x34, 0x38, 0x44, 0x40, 0x3C. When f10 is 0x1E: f09 = 1 and state = 0 on the same records. */
+/* When f10 is 0: func_80100828(2); f00 |= 6 on the records whose pointers are the words at 0x2C, 0x30, 0x34, 0x38, 0x44, 0x40, 0x3C. When f10 is 0x1E: f09 = 1 and state = 0 on the same records. */
 void func_80100910(StgHdlRec *obj) {
     StgRec *c;
 
     if (((StgRec *)obj)->f10 == 0) {
-        St12_request_south_gate_entry(2);
+        func_80100828(2);
         c = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x2C)); /* PS1-layout */
         c->f00 |= 6;
         c = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x30)); /* PS1-layout */
@@ -319,12 +318,12 @@ void func_80100A74(StgHdlRec *unused) {}
 /* Empty handler; the argument is unused. */
 void func_80100A7C(StgHdlRec *unused) {}
 
-/* When f10 is 0: St12_request_south_gate_entry(3); f00 = 0 on the records whose pointers are the words at 0x2C, 0x30, 0x34, 0x38, 0x44, 0x40, 0x3C; then, on the records pointed to by f24 and f28: f09 = 1, state = 0xA, f00 |= 6. */
+/* When f10 is 0: func_80100828(3); f00 = 0 on the records whose pointers are the words at 0x2C, 0x30, 0x34, 0x38, 0x44, 0x40, 0x3C; then, on the records pointed to by f24 and f28: f09 = 1, state = 0xA, f00 |= 6. */
 void func_80100A84(StgHdlRec *h) {
     StgRec *child;
 
     if (((StgRec *)h)->f10 == 0) {
-        St12_request_south_gate_entry(3);
+        func_80100828(3);
         child = PS1_P(StgRec, ((StgRec *)h)->f2C);
         child->f00 = 0;
         child = PS1_P(StgRec, ((StgRec *)h)->f30);
@@ -367,17 +366,17 @@ void Stg_reset_linked_pair_and_request_0(StgRec *controller) {
         for (tile_index = 0; tile_index < 4; tile_index++) {
             func_8003AC9C(func_80048D08(0, D_80108AC0 + tile_index * 4), D_80108AE0[tile_index]);
         }
-        St12_request_south_gate_entry(0);
+        func_80100828(0);
     }
 }
 
-/* When f10 is 0: St12_request_south_gate_entry(4); f00 |= 6 on the records at the pointers f48, f4C and f50. */
+/* When f10 is 0: func_80100828(4); f00 |= 6 on the records at the pointers f48, f4C and f50. */
 void func_80100BF8(StgHdlRec *obj) {
     StgRec *r = (StgRec *)obj;
     u8 *p;
 
     if (r->f10 == 0) {
-        St12_request_south_gate_entry(4);
+        func_80100828(4);
         p = PS1_P(u8, *(u32 *)&r->f48);
         *p |= 6;
         p = PS1_P(u8, *(u32 *)&r->f4C);
