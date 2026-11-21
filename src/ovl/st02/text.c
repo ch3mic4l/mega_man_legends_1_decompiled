@@ -2328,10 +2328,10 @@ void func_80103CDC(StgRec *rec) {
 void func_80032488(void *rec);
 void func_801035F4(StgRec *a);
 void func_80103704(StgRec *h);
-void func_80103D8C(StgRec *);
+void Stg_sync_linked_roll_to_anim(StgRec *);
 
 /* When f08 == 0: func_80103704(obj). Then func_80103CDC(obj). When f0C == 0: func_80030150(obj + 0x1C, obj + 0x14) and func_80032488(obj).
- * Finally func_801035F4(obj) and func_80103D8C(obj). */
+ * Finally func_801035F4(obj) and Stg_sync_linked_roll_to_anim(obj). */
 /* Proposed: Stg_scene_step_sequence_actor_cd. */
 void func_80103D18(ObjHdr *obj) {
     if (((StgRec *)obj)->f08 == 0) {
@@ -2343,5 +2343,5 @@ void func_80103D18(ObjHdr *obj) {
         func_80032488((u8 *)(StgRec *)obj);
     }
     func_801035F4((StgRec *)obj);
-    func_80103D8C((StgRec *)obj);
+    Stg_sync_linked_roll_to_anim((StgRec *)obj);
 }

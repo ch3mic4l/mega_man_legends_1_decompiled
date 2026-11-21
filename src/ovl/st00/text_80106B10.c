@@ -653,7 +653,7 @@ StgPos *func_801074F0(StgPos *out, s32 yaw, s16 x, s16 y, s16 z) {
         z = -z;
         yaw += 0x800;
     }
-    /* matching form: the matrix is initialised with word stores (as st02's func_80103D8C) */
+    /* matching form: the matrix is initialised with word stores (as st02's Stg_sync_linked_roll_to_anim) */
     *(s32 *)&m = 0x1000; /* PS1-layout */
     *(s32 *)((u8 *)&m + 0x4) = 0; /* PS1-layout */
     *(s32 *)((u8 *)&m + 0x8) = 0x1000; /* PS1-layout */
