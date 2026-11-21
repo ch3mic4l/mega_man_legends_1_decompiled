@@ -326,13 +326,12 @@ void func_80100CD0(StgRec *r) {
 void func_8001DF10(void *);
 void func_8001E20C(s32);
 
-/* When f04 is 0: func_8001DF10(D_80117198); when Sce_flag_test(0x52) is nonzero calls
- * func_8001E20C with 0, 1, 6, 7, 8 and sets n = 9, else calls it with 0xA, 0xB and sets n = 6;
- * then func_8001E20C(n) and f04 = 0xFF. */
-void func_80100D34(StgRec *r) {
-    s32 n;
+/* Sets up D_80117198 and releases the tracked actor slots selected by scene flag 0x52.
+ * Sets f04 to 0xFF after the one-shot release. */
+void St19_release_scene_actors_by_flag_52(StgRec *scene) {
+    s32 lastSlot;
 
-    if (r->f04 == 0) {
+    if (scene->f04 == 0) {
         func_8001DF10(D_80117198);
         if (Sce_flag_test(0x52) != 0) {
             func_8001E20C(0);
@@ -340,14 +339,14 @@ void func_80100D34(StgRec *r) {
             func_8001E20C(6);
             func_8001E20C(7);
             func_8001E20C(8);
-            n = 9;
+            lastSlot = 9;
         } else {
             func_8001E20C(0xA);
             func_8001E20C(0xB);
-            n = 6;
+            lastSlot = 6;
         }
-        func_8001E20C(n);
-        r->f04 = 0xFF;
+        func_8001E20C(lastSlot);
+        scene->f04 = 0xFF;
     }
 }
 
@@ -2532,25 +2531,24 @@ void func_80105154(ObjHdr *h) {
     }
 }
 
-/* State 0 setup of this handler: sets the scale and colour words, f56 and flag bit 1, runs the
- * setup calls and advances f0D and state. When D_800C4C50 is 5 it jumps to handler 4 at state 0
- * instead of waiting in the next state. */
-void func_8010522C(StgRec *rec) {
-    if (rec->state == 0) {
-        rec->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR(rec, 0x200, 0); /* the word store, then f15E on its own */
-        rec->f15E = 0x4210;
-        rec->f56 = 0x400;
-        rec->f00 |= 2;
-        func_8002F9C4((u8 *)rec, &rec->f03);
-        func_800322A8((u8 *)rec, 8, 0);
-        func_80032538(rec);
-        func_800334C4((u8 *)rec);
-        rec->f0D = rec->f0D + 1;
-        rec->state = rec->state + 1;
+/* Initializes the kind 0x40 actor's scale, colour, yaw and clip 8.
+ * Scene cue 5 jumps straight to mode 4 and resets its state. */
+void St19_init_kind_40_scene_actor(StgRec *actor) {
+    if (actor->state == 0) {
+        actor->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR(actor, 0x200, 0); /* the word store, then f15E on its own */
+        actor->f15E = 0x4210;
+        actor->f56 = 0x400;
+        actor->f00 |= 2;
+        func_8002F9C4((u8 *)actor, &actor->f03);
+        func_800322A8((u8 *)actor, 8, 0);
+        func_80032538(actor);
+        func_800334C4((u8 *)actor);
+        actor->f0D = actor->f0D + 1;
+        actor->state = actor->state + 1;
         if (D_800C4C50 == 5) {
-            rec->f09 = 4;
-            rec->state = 0;
+            actor->f09 = 4;
+            actor->state = 0;
         }
     }
 }
@@ -3640,25 +3638,24 @@ void func_801073CC(ObjHdr *h) {
     }
 }
 
-/* State 0 setup of this handler: sets the scale and colour words, f56 and flag bit 1, runs the
- * setup calls and advances f0D and state. When D_800C4C50 is 5 it jumps to handler 4 at state 0
- * instead of waiting in the next state. */
-void func_801074A4(StgRec *rec) {
-    if (rec->state == 0) {
-        rec->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR(rec, 0x200, 0); /* the word store, then f15E on its own */
-        rec->f15E = 0x4210;
-        rec->f56 = 0x400;
-        rec->f00 |= 2;
-        func_8002F9C4((u8 *)rec, &rec->f03);
-        func_800322A8((u8 *)rec, 8, 0);
-        func_80032538(rec);
-        func_800334C4((u8 *)rec);
-        rec->f0D = rec->f0D + 1;
-        rec->state = rec->state + 1;
+/* Initializes the kind 0x41 actor's scale, colour, yaw and clip 8.
+ * Scene cue 5 jumps straight to mode 4 and resets its state. */
+void St19_init_kind_41_scene_actor(StgRec *actor) {
+    if (actor->state == 0) {
+        actor->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR(actor, 0x200, 0); /* the word store, then f15E on its own */
+        actor->f15E = 0x4210;
+        actor->f56 = 0x400;
+        actor->f00 |= 2;
+        func_8002F9C4((u8 *)actor, &actor->f03);
+        func_800322A8((u8 *)actor, 8, 0);
+        func_80032538(actor);
+        func_800334C4((u8 *)actor);
+        actor->f0D = actor->f0D + 1;
+        actor->state = actor->state + 1;
         if (D_800C4C50 == 5) {
-            rec->f09 = 4;
-            rec->state = 0;
+            actor->f09 = 4;
+            actor->state = 0;
         }
     }
 }

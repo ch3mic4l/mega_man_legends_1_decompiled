@@ -60,3 +60,6 @@ St19_phase_00_cue_04_start_linked_actors = 0x80110BD0;
 St19_step_phase_02_stage_request = 0x80111458;
 St19_group_0B_step_clips_05_to_0A = 0x80115328;
 St19_group_0B_step_clips_11_to_13 = 0x801157D0;
+St19_init_kind_40_scene_actor = 0x8010522C;
+St19_init_kind_41_scene_actor = 0x801074A4;
+St19_release_scene_actors_by_flag_52 = 0x80100D34;
