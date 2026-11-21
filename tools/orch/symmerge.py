@@ -6,15 +6,15 @@
 Each `name = 0xADDR; // ...` line is an entry, compared as the whole line; comment and blank lines are not entries
 (m7-symunion1fix3: no line pairing). Per side, REMOVED = the BASE entries the side lacks and ADDED = the side's entries
 BASE lacks (a rename is one of each). The result is OURS minus THEIRS's removed entries plus THEIRS's added entries not
-already in OURS, each inserted after the nearest preceding THEIRS line that is in the result (without one, just before
-the next THEIRS line in the result, or at the end), placed by address among the result's entries up to the next THEIRS
-line that is in the result (two lanes naming neighbouring functions). The comment and blank lines come from the side
-that changed them (from THEIRS, with OURS's entry changes applied the same way, when only THEIRS did). Exit 0 and write
-OUT; exit 1 (nothing written), for the orchestrator to resolve by hand, when a side repeats an entry line; when both
-sides changed the comment/blank lines differently; when both sides removed one BASE entry and the sides' added entries
-differ, unless both sides added the same line at that entry's address (the same rename; anything else may be two
-different replacements); or when the result names one symbol on two lines or gives one address two names, whichever side
-brought the lines (both from one side too).
+already in OURS, each inserted after the nearest preceding THEIRS line that is in the result, placed by address among the
+result's entries up to the next THEIRS line that is in the result (two lanes naming neighbouring functions); without a
+preceding one it is appended at the end (m7-orchharden1). The comment and blank lines come from the side that changed
+them, text or place: a comment's place is where it stands among the entries all three files share (from THEIRS, with
+OURS's entry changes applied the same way, when only THEIRS changed them). Exit 0 and write OUT; exit 1 (nothing
+written), for the orchestrator to resolve by hand, when a side repeats an entry line; when both sides changed or moved
+the comment/blank lines differently; when both sides removed one BASE entry and either side added any entry (it may be
+two different replacements; m7-orchharden1: no exemption, also not the same rename on both sides); or when the result
+names one symbol on two lines or gives one address two names, whichever side brought the lines (both from one side too).
 """
 import re
 import sys
@@ -45,8 +45,10 @@ def entries(lines):
     return {line for line in lines if entry(line)}
 
 
-def structure(lines):
-    return [line for line in lines if not entry(line)]
+def layout(lines, common):
+    """The comment and blank lines with the COMMON entries (those in BASE, OURS and THEIRS alike) between them, in order: where each
+    comment or blank run stands relative to the entries every file shares, so a moved comment is a change (m7-orchharden1)."""
+    return [line for line in lines if not entry(line) or line in common]
 
 
 def apply(primary, other, base):
@@ -74,8 +76,11 @@ def apply(primary, other, base):
                 if k >= (lo or 0):
                     hi = k
                 break
-        k = hi if lo is None else lo  # without an anchor before it: just before the next one (the end without one)
-        lo = lo or 0
+        if lo is None:  # no preceding anchor: appended at the end, never ordered by address (m7-orchharden1)
+            result.append(line)
+            present.add(line)
+            continue
+        k = lo
         addr = entry(line)[1]
         gap = [x for x in range(lo, hi) if entry(result[x])]
         higher = [x for x in gap if entry(result[x])[1] > addr]
@@ -96,18 +101,19 @@ def merge(base, ours, theirs):
             return None, f"entry repeated in {name}: {dup[0]!r}"
     bset = entries(base)
     add_ours, add_theirs = entries(ours) - bset, entries(theirs) - bset
-    # A BASE entry both sides removed while a side added entries may be two different replacements (moved anywhere,
-    # beside comments or not; m7-symunion1fix2 #1, fix2 review #1). Only the same line added on both sides at the
-    # entry's address (the same rename), or the same additions on both sides (nothing to choose), is merged.
-    same_rename = {entry(x)[1] for x in add_ours & add_theirs}
-    for line in sorted(bset - entries(ours) - entries(theirs), key=lambda x: entry(x)[1]):
-        if add_ours != add_theirs and entry(line)[1] not in same_rename:
-            return None, (f"entry {line!r} removed on both sides while entries were added "
-                          f"(OURS {sorted(add_ours)!r}, THEIRS {sorted(add_theirs)!r}): possibly two different "
-                          f"replacements")
-    s_base, s_ours, s_theirs = structure(base), structure(ours), structure(theirs)
+    # A BASE entry both sides removed while either side added any entry may be two different replacements (moved anywhere,
+    # beside comments or not; m7-symunion1fix2 #1, fix2 review #1): always refused, also the same rename on both sides or
+    # the same additions (m7-orchharden1, the symunion1fix3 brief's step 3: those exemptions let unmatched additions or a
+    # result unlike either side through).
+    both_removed = sorted(bset - entries(ours) - entries(theirs), key=lambda x: entry(x)[1])
+    if both_removed and (add_ours or add_theirs):
+        return None, (f"entry {both_removed[0]!r} removed on both sides while entries were added "
+                      f"(OURS {sorted(add_ours)!r}, THEIRS {sorted(add_theirs)!r}): possibly two different "
+                      f"replacements")
+    common = bset & entries(ours) & entries(theirs)
+    s_base, s_ours, s_theirs = layout(base, common), layout(ours, common), layout(theirs, common)
     if s_ours != s_base and s_theirs not in (s_base, s_ours):
-        return None, "comment or blank lines changed differently on both sides"
+        return None, "comment or blank lines changed or moved differently on both sides"
     if s_ours == s_base and s_theirs != s_base:
         result = apply(theirs, ours, base)  # only THEIRS changed the comments: its lines are the skeleton
     else:

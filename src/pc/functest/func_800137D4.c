@@ -15,7 +15,7 @@ void func_800137D4(void);
 /* Shared frame callees dispatch only while the game-frame fixture is active. */
 int ft_game_frame_call(unsigned number);
 void __real_func_800175D8(void);
-void __real_func_80015428(u8 *arg);
+void __real_Title_step_scene_objects(u8 *arg);
 void __real_func_80016FD4(void);
 void __real_func_80038370(s32 *eye, s32 *target);
 void __real_func_800175FC(void);
@@ -53,8 +53,8 @@ void func_800175D8(void) {
     if (!active) { __real_func_800175D8(); return; }
     call(0);
 }
-void __wrap_func_80015428(u8 *arg) {
-    if (!active) { __real_func_80015428(arg); return; }
+void __wrap_Title_step_scene_objects(u8 *arg) {
+    if (!active) { __real_Title_step_scene_objects(arg); return; }
     FT_CHECK(PS1_A(arg) == (PS1_KSEG0_BASE | 0x098AA8u)); call(1);
 }
 void func_80016FD4(void) {

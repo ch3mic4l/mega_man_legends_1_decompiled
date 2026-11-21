@@ -65,7 +65,7 @@ void func_8003BDC0(u8 *count, s32 tagA, u32 tagB);
 #define DIGITS 0x00098800u /* D_80098800..D_80098805 */
 #define IDXB 0x00098A04u
 #define HTAB 0x00098124u   /* the halfword table (D_80098126 is its entry 1) */
-#define W5 0x00089F7Cu     /* D_80089F7C, 80, 84, 88, 8C, 90: the stage 5 and 6 words */
+#define W5 0x00089F7Cu     /* Downtown and City Hall reset and count tags, six consecutive words */
 #define IMG 0x1F00u
 
 static u8 *at(u32 off) {

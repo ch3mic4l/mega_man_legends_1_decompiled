@@ -63,7 +63,7 @@ u32 ps1_from_host_low(const void *p);
 void (*pc_ps1_fn(u32 addr))(void);
 u32 pc_ps1_fn_addr(void (*fn)(void));
 
-/* A function that several dispatchers call through different types (func_8001DEDC, the empty filler of 95 handler tables, called as
+/* A function that several dispatchers call through different types (Scene_idle_handler, the empty filler of 95 handler tables, called as
  * void(StgRec *), void(TitleCtl *) and void(s32 *)) has one native definition per type, a *twin*: the call type picks it. The kind of a
  * call type is PS1_FN_KIND(T): 1 for void(StgRec *), 2 for void(s32 *), 0 for every other type, which takes the table's function as it is.
  * pc_ps1_fn_as(addr, kind) is pc_ps1_fn, then the twin of that function for the kind, if the entry program installed one

@@ -2,10 +2,10 @@
  * Game_work byte at +0x52 (`D_800C1B62`). The expectation comes from the original asm, read instruction by instruction (Stage_set_cardon_forest_sound_ids.s of the
  * matching build's split):
  *
- *   - `lb` the byte (signed); equal to 1: `D_800981BC` = 0x32, `D_800981C2`, `D_800981C0` and `D_800981BE` = 0x36 (the three stores in that order);
+ *   - `lb` the byte (signed); equal to 1: `Stage_cardon_forest_bank_id` = 0x32, `D_800981C2`, `Stage_cardon_forest_entry_1_sound_id` and `Stage_cardon_forest_entry_0_sound_id` = 0x36 (the three stores in that order);
  *   - `slti 2` taken (the byte is 0 or negative): 0 calls `Sce_flag_test(0xC)` (bit 0x08 of the second byte of the scenario-flag array `Sce_flag`):
- *     set stores 0x32, clear 0x31 in `D_800981BC` and returns with nothing else written; a negative byte goes on as "any other" below;
- *   - 2..5 (`slti 6`): `D_800981BC` = 0x32, the three = 0x34; 6 and up and the negative bytes: `D_800981BC` = 0x32, the three = 0x35.
+ *     set stores 0x32, clear 0x31 in `Stage_cardon_forest_bank_id` and returns with nothing else written; a negative byte goes on as "any other" below;
+ *   - 2..5 (`slti 6`): `Stage_cardon_forest_bank_id` = 0x32, the three = 0x34; 6 and up and the negative bytes: `Stage_cardon_forest_bank_id` = 0x32, the three = 0x35.
  *
  * Expectations: (1) literal rows written from the above: (byte, flag array bytes) -> the halfwords the call changes; (2) `asm_model()`, the asm's
  * branch tree over an image of the whole RAM and scratchpad (fullmem.h: the entry image is patterned, so a stray store of a constant shows), swept
@@ -21,7 +21,7 @@
 void Stage_set_cardon_forest_sound_ids(void);
 
 #define X_OFF 0x000C1B62u    /* D_800C1B62 */
-#define BC_OFF 0x000981BCu   /* D_800981BC, BE, C0, C2: consecutive halfwords */
+#define BC_OFF 0x000981BCu   /* Stage_cardon_forest_bank_id, BE, C0, C2: consecutive halfwords */
 #define BE_OFF 0x000981BEu
 #define C0_OFF 0x000981C0u
 #define C2_OFF 0x000981C2u

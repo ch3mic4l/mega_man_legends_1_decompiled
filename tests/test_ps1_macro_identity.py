@@ -462,11 +462,12 @@ SET_MASK_DIFFERS = {"setPolyFT4", "setSprt", "setTile"}
 # the same tag word (both fields cover all 32 bits). cc1 does not compile that spelling like the PS1 arm's one word store
 # (measured 2026-11-20, m7-gatefix155: every setting differs), so the arms are a mask-different pair, pinned here: the PS1
 # arm is proved by the SET rows above, and a PS1 function written with the two field stores is not a setTagLen site.
+# The B side is the live VERSION_PC expansion, token for token (test_the_settaglen_pc_arm_fixture_is_the_live_pc_expansion).
 TAGLEN_PC_ARM = [
     ("setTagLen", "void", "void *p, u32 n", "setTagLen(p, n);",
-     "((P_TAG *)(p))->addr = (u32)(0), ((P_TAG *)(p))->len = (u32)(n);"),
+     "((((P_TAG *)(p))->addr = (u32)(0)), (((P_TAG *)(p))->len = (u32)(n)));"),
     ("setTagLen_const", "void", "void *p", "setTagLen(p, 9);",
-     "((P_TAG *)(p))->addr = (u32)(0), ((P_TAG *)(p))->len = (u32)(9);"),
+     "((((P_TAG *)(p))->addr = (u32)(0)), (((P_TAG *)(p))->len = (u32)(9)));"),
 ]
 TAGLEN_PC_ARM_DIFFERS = {"setTagLen", "setTagLen_const"}
 
@@ -677,10 +678,37 @@ def test_the_initialiser_mask_forms_that_differ_still_differ(tmp_path, label, co
     assert sorted(n for n, _, _ in bad if n.startswith("f_")) == sorted(f"f_setmask_{n}" for n in SET_MASK_DIFFERS)
 
 
+def expanded_tokens(tmp_path, body, pc):
+    """The C tokens `body` becomes after the real preprocessor (configure.CPP's flags, PRELUDE first), with `-DVERSION_PC` when `pc`:
+    the text between two markers, so only the body's own expansion is compared."""
+    comp = configure.unit_compiler(configure.load_yaml("config/compilers.yaml"), "main")
+    cpp = configure.cc_stages(comp, comp["g"])[0]
+    if pc:                                                    # the PC build's version macro instead of the PS1 one (include/version.h)
+        assert "-DVERSION_US" in cpp
+        cpp = [f for f in cpp if f != "-DVERSION_US"] + ["-DVERSION_PC"]
+    src = tmp_path / ("pc.c" if pc else "ps1.c")
+    src.write_text(PRELUDE + "\nTAGLEN_MARK_A\n" + body + "\nTAGLEN_MARK_B\n")
+    r = subprocess.run([*cpp, str(src)], cwd=ROOT, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    text = r.stdout.split("TAGLEN_MARK_A", 1)[1].split("TAGLEN_MARK_B", 1)[0]
+    return re.findall(r"\w+|[^\w\s]", "\n".join(ln for ln in text.splitlines() if not ln.startswith("#")))
+
+
+def test_the_settaglen_pc_arm_fixture_is_the_live_pc_expansion(tmp_path):
+    """m7-orchharden1 (gatefix155 review #1): TAGLEN_PC_ARM's B side is spelled by hand; it must be what `setTagLen` really
+    expands to under VERSION_PC (include/psyq/libgpu.h), else a changed PC arm would pass the pinned comparison unseen."""
+    for row in TAGLEN_PC_ARM:
+        live = expanded_tokens(tmp_path, row[3], pc=True)
+        assert live == expanded_tokens(tmp_path, row[4], pc=False), (row[0], " ".join(live))
+        assert live != expanded_tokens(tmp_path, row[3], pc=False), row[0]     # and the PS1 arm is another spelling
+
+
 @pytest.mark.parametrize("label,comp,g", SETTINGS, ids=[s[0] for s in SETTINGS])
 def test_the_settaglen_pc_arm_still_differs(tmp_path, label, comp, g):
     """setTagLen's PC arm (two field stores) compiled by cc1 is not its PS1 arm (one word store): pinned like MASK_DIFFERS.
-    If it becomes identical, the arms could be one definition: update the header comment and move the rows to SET."""
+    If it becomes identical, the arms could be one definition: update the header comment and move the rows to SET. The B side
+    is checked against the live PC expansion first (m7-orchharden1)."""
+    test_the_settaglen_pc_arm_fixture_is_the_live_pc_expansion(tmp_path)
     bad = compare(tmp_path, label, comp, g, TAGLEN_PC_ARM_PAIRS)
     assert sorted(n for n, _, _ in bad if n.startswith("f_")) == sorted(f"f_pcarm_{n}" for n in TAGLEN_PC_ARM_DIFFERS)
 

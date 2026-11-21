@@ -43,8 +43,9 @@ s16 func_8001DD88(void) {
     return PS1_GET_BYTE_PAIR_HALF(D_80098198[0], D_80098199);
 }
 
-/* Stores the two bytes at `src` as the pair (D_80098198, D_80098199) and returns the pair as a halfword. */
-s16 func_8001DDC0(u8 *src) {
+/* Copies the two source bytes into the loader's shared halfword buffer
+ * (D_80098198 and D_80098199) and returns the resulting signed value. */
+s16 Load_copy_halfword(u8 *src) {
     /* PS1-layout: bytes 0 and 1 of the pair */
     D_80098198[0] = src[0];
     D_80098199 = src[1];

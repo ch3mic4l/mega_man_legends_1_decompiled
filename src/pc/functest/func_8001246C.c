@@ -32,8 +32,8 @@ void func_80012988(u32 *cursor);
 void Debug_mem_view_draw(u32 addr, u32 mode);
 extern s32 (*ft_scene_vsync)(s32);
 extern u8 D_800979A4[];
-extern u8 D_800979AC[];
-extern u8 D_800979BC[];
+extern u8 Debug_memory_word_row_format[];
+extern u8 Debug_memory_halfword_row_format[];
 #define K PS1_KSEG0_BASE
 #define DB 0xC0C48u
 #define BUF 0xB0000u
@@ -227,8 +227,8 @@ static void build(unsigned c) {
     }
     memcpy(ps1ram + LABELS + 16 * 37, "T%sU", 5);
     memcpy(ps1ram + sym(D_800979A4), "Q%08x", 6);
-    memcpy(ps1ram + sym(D_800979AC), "A%xB%xC%x", 10);
-    memcpy(ps1ram + sym(D_800979BC), "H%xI%xJ%xK%xL%x", 16);
+    memcpy(ps1ram + sym(Debug_memory_word_row_format), "A%xB%xC%x", 10);
+    memcpy(ps1ram + sym(Debug_memory_halfword_row_format), "H%xI%xJ%xK%xL%x", 16);
     word(ps1ram, 0x98A58, 0); word(ps1ram, 0x98824, 0x77); word(ps1ram, 0x97C3C, 0x55);
     for (i = 0; i < 0x120; i += 4) word(ps1ram, DB + i, rnd());
     for (i = 0; i < 2; i++) {

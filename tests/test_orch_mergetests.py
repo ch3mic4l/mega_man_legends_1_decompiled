@@ -1,0 +1,256 @@
+"""tools/orch/mergetests.py and its mergetip.sh step (m7-mergetests1, m7-mergetests1fix): the pytest files a merge touches run after
+`make pc`; a failing one aborts the merge (nothing committed, the tree back to master's HEAD) with its ids on the last line. Gate 155's two
+shapes on the real tests, the cap and its order, tmp repos with fake build tools (configure.py, ninja and make are no-ops), a fake pytest
+for the failure and a real pytest on a tmp test file for the rest."""
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools/orch"))
+import mergetests as mt  # noqa: E402
+
+
+def real_tests():
+    return {f"tests/{p.name}": p.read_text(errors="replace") for p in (ROOT / "tests").glob("test_*.py")}
+
+
+# --- gate 155's two shapes on the real tests -------------------------------------------------------------------------------------
+def test_a_libgpu_header_change_selects_the_macro_identity_test():
+    """t171: include/psyq/libgpu.h gained setTagLen and tests/test_ps1_macro_identity.py failed at gate 155."""
+    assert "tests/test_ps1_macro_identity.py" in mt.select(["include/psyq/libgpu.h"], real_tests())
+
+
+def test_a_makefile_recipe_change_selects_test_configure_pc():
+    """t183: the `make check` recipe changed and tests/test_configure_pc.py failed at gate 155."""
+    assert "tests/test_configure_pc.py" in mt.select(["Makefile"], real_tests())
+
+
+def test_selection_rules():
+    tests = {
+        "tests/test_a.py": "import mergetip_helper\n",
+        "tests/test_b.py": 'sys.path.insert(0, "tools")\nfrom orch import mergetip_helper\n',
+        "tests/test_c.py": 'h = ROOT / "include" / "foo.h"\n',
+        "tests/test_d.py": "x = 'foo.hh' + 'xfoo.h' + 'tools/README.md'\n",
+        "tests/test_team_sh.py": "foo.h\n",
+        "tests/test_e.py": "nothing\n",
+    }
+    sel = mt.select(["tools/orch/mergetip_helper.py", "include/foo.h", "docs/README.md", "tests/test_e.py", "tests/test_gone.py"],
+                    tests)
+    # module by import (a, b), basename (c), not a longer name or a generic basename (d), changed itself (e), excluded or deleted not
+    assert sorted(sel) == ["tests/test_a.py", "tests/test_b.py", "tests/test_c.py", "tests/test_e.py"]
+    assert sel["tests/test_e.py"] == "changed" and sel["tests/test_c.py"] == "names include/foo.h"
+    assert mt.select(["tools/README.md"], tests) == {"tests/test_d.py": "names tools/README.md"}
+    # a gate-excluded suite is never picked for naming a path, but always when it changed itself (m7-mergetests1fix)
+    assert mt.select(["tests/test_team_sh.py"], tests) == {"tests/test_team_sh.py": "changed"}
+
+
+def test_a_changed_pc_shutdown_test_is_selected():
+    """review m7-mergetests1 #3: tests/test_pc_shutdown.py, changed, is in the selection (run with the gate's -k 'not san')."""
+    assert mt.select(["tests/test_pc_shutdown.py"], real_tests()).get("tests/test_pc_shutdown.py") == "changed"
+    assert mt.FILTERS["tests/test_pc_shutdown.py"] == "not san"
+
+
+# --- the cap ---------------------------------------------------------------------------------------------------------------------
+def test_the_cap():
+    sel = {f"tests/test_{c}.py": "x" for c in "abcd"}
+    times = {"tests/test_a.py": 300.0, "tests/test_b.py": 5.0, "tests/test_c.py": 400.0}
+    # stored-time order (not filename order) whether it fits or not
+    assert mt.plan(sel, times, 800) == (["tests/test_b.py", "tests/test_d.py", "tests/test_a.py", "tests/test_c.py"], [])   # 715 s fits
+    assert mt.plan(sel, times, 600) == (["tests/test_b.py", "tests/test_d.py", "tests/test_a.py"], ["tests/test_c.py"])
+    assert mt.plan(sel, None, 40) == (sorted(sel), [])                        # no times: 10 s each fits, by name
+    assert mt.plan(sel, None, 30) == ([], sorted(sel))                        # no times and over the cap: all skipped
+
+
+def test_changed_files_first_inside_the_cap():
+    """review m7-mergetests1 #3: a changed test file is taken first, before cheaper files that only name a path."""
+    sel = {"tests/test_a.py": "names x", "tests/test_b.py": "names x", "tests/test_z.py": "changed"}
+    times = {"tests/test_a.py": 5.0, "tests/test_b.py": 20.0, "tests/test_z.py": 50.0}
+    assert mt.plan(sel, times, 100) == (["tests/test_z.py", "tests/test_a.py", "tests/test_b.py"], [])
+    assert mt.plan(sel, times, 60) == (["tests/test_z.py", "tests/test_a.py"], ["tests/test_b.py"])
+    assert mt.plan(sel, None, 15) == (["tests/test_z.py"], ["tests/test_a.py", "tests/test_b.py"])   # no times: the changed ones only
+    # the long suites cost LONG_SECS without a stored time: test_team_sh.py does not fit a 300 s cap
+    assert mt.plan({"tests/test_team_sh.py": "changed"}, None, 300) == ([], ["tests/test_team_sh.py"])
+
+
+def test_the_hard_timeout_is_the_cap(monkeypatch, tmp_path):
+    """review m7-mergetests1 #2: the pytest call is killed at the cap (not twice it), the files in plan order, and a changed
+    test_pc_shutdown.py runs in a call of its own with -k 'not san'."""
+    monkeypatch.delenv("MERGETESTS_PYTEST", raising=False)
+    assert mt.pytest_cmd(600)[2:5] == ["run", "--timeout", "600"]
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "tests").mkdir()
+    names = ["tests/test_a.py", "tests/test_b.py", "tests/test_pc_shutdown.py"]
+    for f in names:
+        (tmp_path / f).write_text("x\n")
+    (tmp_path / "times.tsv").write_text("50\ttests/test_a.py\n5\ttests/test_b.py\n1\ttests/test_pc_shutdown.py\n")
+    monkeypatch.setattr(mt, "changed_paths", lambda base: names)
+    monkeypatch.setattr(mt, "git", lambda *a: "\0".join(names))
+    calls = []
+    monkeypatch.setattr(mt.subprocess, "run", lambda cmd, **kw: calls.append(cmd) or subprocess.CompletedProcess(cmd, 0, "", ""))
+    assert mt.main(["--base", "B", "--cap", "300", "--times", "times.tsv"]) == 0
+    assert len(calls) == 2
+    t = float(calls[0][calls[0].index("--timeout") + 1])
+    # m7-orchharden1 (mergetests1fix review #1): the calls keep plan order: the cheapest (pc_shutdown, filtered) first, then b, a
+    assert 299 <= t <= 300 and calls[0][-3:] == ["-k", "not san", "tests/test_pc_shutdown.py"]
+    assert calls[1][-2:] == ["tests/test_b.py", "tests/test_a.py"] and "tests/test_pc_shutdown.py" not in calls[1]
+    assert float(calls[1][calls[1].index("--timeout") + 1]) <= 300
+    # a filtered file between two plain ones: three calls, in plan order
+    (tmp_path / "times.tsv").write_text("1\ttests/test_a.py\n5\ttests/test_pc_shutdown.py\n50\ttests/test_b.py\n")
+    calls.clear()
+    assert mt.main(["--base", "B", "--cap", "300", "--times", "times.tsv"]) == 0
+    assert [c[c.index("-rfE") + 1:] for c in calls] == [["tests/test_a.py"], ["-k", "not san", "tests/test_pc_shutdown.py"], ["tests/test_b.py"]]
+
+
+def test_no_call_starts_once_the_shared_deadline_is_used_up(monkeypatch, tmp_path, capsys):
+    """m7-orchharden1 (mergetests1fix review #2): a first call that returns after the cap leaves no time: the next call never starts
+    (no one-second floor), the run fails through the timeout path; a call that starts gets the fractional seconds left."""
+    monkeypatch.delenv("MERGETESTS_PYTEST", raising=False)
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "tests").mkdir()
+    names = ["tests/test_a.py", "tests/test_pc_shutdown.py", "tests/test_b.py"]
+    for f in names:
+        (tmp_path / f).write_text("x\n")
+    (tmp_path / "times.tsv").write_text("1\ttests/test_a.py\n5\ttests/test_pc_shutdown.py\n50\ttests/test_b.py\n")
+    monkeypatch.setattr(mt, "changed_paths", lambda base: names)
+    monkeypatch.setattr(mt, "git", lambda *a: "\0".join(names))
+    clock = [1000.0]
+    monkeypatch.setattr(mt.time, "monotonic", lambda: clock[0])
+    calls = []
+
+    def run(cmd, **kw):
+        calls.append(cmd)
+        clock[0] += 599.75 if len(calls) == 1 else 0.5        # the first call leaves 0.25 s, the second uses it up
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+    monkeypatch.setattr(mt.subprocess, "run", run)
+    failed = tmp_path / "failed.txt"
+    assert mt.main(["--base", "B", "--cap", "600", "--times", "times.tsv", "--failed", str(failed)]) == 1
+    assert len(calls) == 2 and float(calls[1][calls[1].index("--timeout") + 1]) == 0.25
+    out = capsys.readouterr().out
+    assert "mergetests: FAILED timeout: the 600 s cap was used up before tests/test_b.py started" in out and "passed" not in out
+    assert failed.read_text() == "timeout: the 600 s cap was used up before tests/test_b.py started\n"
+
+
+def test_load_times(tmp_path):
+    t = tmp_path / "times.tsv"
+    t.write_text("3.5\ttests/test_a.py\nbad\ttests/test_b.py\n")
+    assert mt.load_times(t) == {"tests/test_a.py": 3.5}
+    assert mt.load_times(tmp_path / "missing.tsv") is None
+
+
+# --- through mergetip.sh ---------------------------------------------------------------------------------------------------------
+def git(repo, *args):
+    return subprocess.run(["git", *args], cwd=repo, text=True, capture_output=True).stdout
+
+
+@pytest.fixture
+def repo(tmp_path):
+    r = tmp_path / "repo"
+    r.mkdir()
+    git(r, "init", "-q", "-b", "master")
+    git(r, "config", "user.name", "Mergetests test")
+    git(r, "config", "user.email", "mergetests@example.invalid")
+    (r / "tools/orch").mkdir(parents=True)
+    for f in ("mergetip.sh", "mergetests.py"):
+        shutil.copyfile(ROOT / "tools/orch" / f, r / "tools/orch" / f)
+    (r / ".venv/bin").mkdir(parents=True)
+    (r / ".venv/bin/python").symlink_to(sys.executable)
+    (r / "configure.py").write_text("")
+    (r / ".gitignore").write_text(".venv/\n.team/\n")
+    (r / "include").mkdir()
+    (r / "include/value.h").write_text("#define VALUE 1\n")
+    (r / "include/other.h").write_text("#define OTHER 1\n")
+    (r / "tests").mkdir()
+    (r / "tests/test_value.py").write_text(
+        "from pathlib import Path\n\n\ndef test_value():\n    assert '1' in (Path(__file__).parents[1] / 'include' / 'value.h').read_text()\n")
+    git(r, "add", ".")
+    git(r, "commit", "-qm", "init")
+    fake = tmp_path / "fakebin"
+    fake.mkdir()
+    for tool in ("ninja", "make"):
+        (fake / tool).write_text("#!/bin/sh\nexit 0\n")
+        (fake / tool).chmod(0o755)
+    return r, fake, tmp_path
+
+
+def lane(r, path, text):
+    git(r, "checkout", "-q", "-b", "lane")
+    (r / path).write_text(text)
+    git(r, "commit", "-qam", "lane")
+    tip = git(r, "rev-parse", "HEAD").strip()
+    git(r, "checkout", "-q", "master")
+    return tip
+
+
+def mergetip(r, fake, tmp, tip, **env):
+    e = dict(os.environ, PATH=f"{fake}:{os.environ['PATH']}")
+    e.update({"MERGETESTS_PYTEST": f"{sys.executable} -m pytest --basetemp {tmp / 'bt'}", **env})
+    return subprocess.run(["bash", "tools/orch/mergetip.sh", "lane", tip, "test"], cwd=r, env=e, text=True, capture_output=True,
+                          stdin=subprocess.DEVNULL)
+
+
+def test_a_failing_selected_test_aborts_the_merge(repo):
+    """review m7-mergetests1 #1 and #4: a fake pytest records its arguments and fails one id; the merge is aborted (HEAD, index and
+    tree as before), the id in the log and on the wake line."""
+    r, fake, tmp = repo
+    args = tmp / "pytest.args"
+    fp = tmp / "fakepytest"
+    fp.write_text(f'#!/bin/sh\nprintf "%s\\n" "$@" > {args}\n'
+                  'echo "FAILED tests/test_value.py::test_value - assert 0"\necho "1 failed in 0.01s"\nexit 1\n')
+    fp.chmod(0o755)
+    head = git(r, "rev-parse", "HEAD")
+    res = mergetip(r, fake, tmp, lane(r, "include/value.h", "#define VALUE 2\n"), MERGETESTS_PYTEST=str(fp))
+    assert res.returncode == 1, res.stdout + res.stderr
+    last = res.stdout.strip().splitlines()[-1]
+    assert last.startswith("CHECK FAILED (pytest: tests/test_value.py::test_value ) in lane (merge aborted, nothing committed"), last
+    assert args.read_text().split()[-1] == "tests/test_value.py"
+    assert git(r, "rev-parse", "HEAD") == head and not (r / ".git/MERGE_HEAD").exists()
+    assert git(r, "status", "--porcelain") == "" and (r / "include/value.h").read_text() == "#define VALUE 1\n"
+    log = (r / ".team/orch/mergetip.log").read_text()
+    assert "mergetests: selected tests/test_value.py (names include/value.h)" in log
+    assert "mergetests: FAILED tests/test_value.py::test_value" in log and last in log
+
+
+def test_a_passing_selected_test_commits(repo):
+    r, fake, tmp = repo
+    res = mergetip(r, fake, tmp, lane(r, "include/value.h", "#define VALUE 1 /* one */\n"))
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert git(r, "log", "-1", "--format=%s").startswith("Merge lane at ")
+    assert "mergetests: 1 test files passed" in (r / ".team/orch/mergetip.log").read_text()
+
+
+def test_an_untouched_test_does_not_run(repo):
+    r, fake, tmp = repo
+    (r / "tests/test_value.py").write_text("def test_value():\n    assert False\n")   # broken, but nothing the merge changes names it
+    git(r, "commit", "-qam", "broken on master")
+    res = mergetip(r, fake, tmp, lane(r, "include/other.h", "#define OTHER 2\n"))
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert "mergetests: no test to run" in (r / ".team/orch/mergetip.log").read_text()
+
+
+def test_over_the_cap_without_times_skips_and_merges(repo):
+    r, fake, tmp = repo
+    res = mergetip(r, fake, tmp, lane(r, "include/value.h", "#define VALUE 2\n"), MERGETESTS_CAP="5")
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert "mergetests: skipped tests/test_value.py (cap 5 s; the gate covers it)" in (r / ".team/orch/mergetip.log").read_text()
+
+
+def test_a_bare_timeout_is_inconclusive_but_a_failure_before_it_fails(monkeypatch, tmp_path):
+    """t193/t194 2026-11-20: a run killed at the cap with no FAILED line lets the merge go on (the gate covers the rest);
+    a FAILED line seen before the timeout still fails the merge."""
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests/test_a.py").write_text("x\n")
+    monkeypatch.setattr(mt, "changed_paths", lambda base: ["tests/test_a.py"])
+    monkeypatch.setattr(mt, "git", lambda *a: "tests/test_a.py")
+    out = {"stdout": ""}
+    monkeypatch.setattr(mt.subprocess, "run", lambda cmd, **kw: subprocess.CompletedProcess(cmd, 124, out["stdout"], ""))
+    assert mt.main(["--base", "B", "--cap", "60", "--failed", str(tmp_path / "f")]) == 0
+    assert (tmp_path / "f").read_text() == ""
+    out["stdout"] = "FAILED tests/test_a.py::test_x - assert 0\n"
+    assert mt.main(["--base", "B", "--cap", "60", "--failed", str(tmp_path / "f")]) == 1
+    assert "tests/test_a.py::test_x" in (tmp_path / "f").read_text()
