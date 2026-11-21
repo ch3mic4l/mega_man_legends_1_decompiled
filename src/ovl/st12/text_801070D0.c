@@ -369,8 +369,9 @@ typedef struct {
 extern u32 D_80109420[];
 void func_80051B68(u8 *, s32, s32, u32);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-/* The same function as st03's func_80111B64 (identical asm: tools/families.py). */
-void func_80107710(StgFx *obj) {
+/* The same function as st03's Stg_facing_actor_run (identical asm: tools/families.py).
+ * Kind 1 of the two-entry kind table D_801093F4 (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
+void Stg_facing_actor_run(StgFx *obj) {
     VECTOR scale;
     MATRIX *matrix;
     s32 saved_f28;

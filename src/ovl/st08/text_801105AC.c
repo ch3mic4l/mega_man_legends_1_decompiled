@@ -282,7 +282,7 @@ extern u32 D_80113FF8[];
 void func_8010A910(ObjHdr *arg0);
 void func_8010AD74(StgRec *arg0);
 extern u32 D_80114024[];
-void func_8010B888(StgFx *arg0);
+void Stg_facing_actor_run(StgFx *arg0);
 void func_8010BC9C(StgRec *arg0);
 void func_8010BD3C(StgRec *arg0);
 extern u32 D_801140C0[];

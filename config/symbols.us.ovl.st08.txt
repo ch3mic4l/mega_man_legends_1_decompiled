@@ -156,3 +156,4 @@ Stg_leash_obj_return_home = 0x80107DC8; // type:func
 Stg_leash_obj_hover = 0x80107EC8; // type:func
 Stg_leash_obj_pick_wander = 0x80107FA4; // type:func
 Stg_route_actor_run = 0x8010A94C; // type:func
+Stg_facing_actor_run = 0x8010B888; // type:func

@@ -512,8 +512,9 @@ void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 /* The per-tick step: runs the state handler D_80118190[f08], keeps the record's +0x8C matrix current
  * (RotMatrixYXZ) and, by its f00 flags, calls func_80051B68 and func_8002C8CC.
- * The same function as st03's func_80111B64 (identical asm: tools/families.py). */
-void func_8010BE34(StgFx *fx_rec) {
+ * The same function as st03's Stg_facing_actor_run (identical asm: tools/families.py).
+ * Kind 1 of the two-entry kind table D_80118164 (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
+void Stg_facing_actor_run(StgFx *fx_rec) {
     VECTOR scale;
     MATRIX *mtx;
     s32 saved_f28;

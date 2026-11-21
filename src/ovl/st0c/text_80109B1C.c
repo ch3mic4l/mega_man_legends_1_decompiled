@@ -240,8 +240,9 @@ void func_8010A0B4(StgRec *rec) {
 }
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2, then calls the handler D_8010D728[f08](fx). RotMatrixYXZ(the rotation at 0x54, the matrix at 0x8C), ScaleMatrix(that matrix, 0x200 on each axis),
- * the position at 0xAC = pos. When mask 1 of f00 is set: func_80051B68(fx, 1, -1, 0x20000008). When mask 2 is set: func_8002C8CC(fx, 0x104, 0x200, 1). */
-void func_8010A15C(StgFx *fx) {
+ * the position at 0xAC = pos. When mask 1 of f00 is set: func_80051B68(fx, 1, -1, 0x20000008). When mask 2 is set: func_8002C8CC(fx, 0x104, 0x200, 1).
+ * Kind 1 of the two-entry kind table D_8010D6FC (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
+void Stg_facing_actor_run(StgFx *fx) {
     s32 scale[3];
 
     ((StgMove *)fx)->pos2 = ((StgMove *)fx)->pos;

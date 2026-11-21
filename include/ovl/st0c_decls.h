@@ -360,7 +360,7 @@ void Stg_route_walk_to_point(StgRec *arg0);
 void Stg_route_curve_to_point(StgRec *r);
 void func_8010A048(StgRec *arg0);
 void func_8010A0B4(StgRec *arg0);
-void func_8010A15C(StgFx *arg0);
+void Stg_facing_actor_run(StgFx *arg0);
 void func_8010A4B4(StgRec *arg0);
 void func_8010A570(StgRec *arg0);
 void Stg_dispatch_and_queue_contact(ObjHdr *h);
