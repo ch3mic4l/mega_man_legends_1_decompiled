@@ -53,9 +53,6 @@ The SELECT screen of the play path (main state 7, `Map_view_state`) shows the st
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `main 0x80050A24` | `Map_wall_probe_side_x` (was `func_80050A24`) | func | Linked calls at 0x8004F540 and 0x8004FC74. Requires a nonzero x correction at scratchpad 0xD0 and a clear direction bit in 0xFF[1:0], without a minimum step length. |
-| `main 0x80050A90` | `Map_wall_probe_side_z` (was `func_80050A90`) | func | Linked calls at 0x8004F568 and 0x8004F948. Requires a nonzero z correction at scratchpad 0xD4 and a clear direction bit in 0xFF[3:2], without a minimum step length. |
-| `main 0x80050AFC` | `Map_wall_probe_side_y` (was `func_80050AFC`) | func | Linked calls at 0x8004F954 and 0x8004FC80. Requires a nonzero y correction at scratchpad 0xD2 and a clear direction bit in 0xFF[5:4], without a minimum step length. |
 | `main 0x8001B644` | `Cd_fade_pause_for_reseek` (was `func_8001B644`) | func | Linked `D_80087670[1]` in `Cd_state_dispatch`. St02 requests this fade and pause. Status 1 sends the next ranged read through Setfilter, Setloc and ReadS. |
 | `main 0x80064FF0` | `Card_write_sector_zero` (was `func_80064FF0`) | func | The linked BIOS calls pass sector 0 and the buffer beginning `D_8009AB30` to `_card_write` in both slot branches. Returns true on the subsequent hardware IOE event. |
 | `main 0x80041158` | `Actor_weapon_blocks_turn_movement` (was `func_80041158`) | func | Linked calls at 0x8003EF88, 0x8003F7B4 and 0x8003FE34 gate movement and turns on byte +6 of the active weapon row. |
