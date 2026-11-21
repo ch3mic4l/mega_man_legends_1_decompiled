@@ -2076,8 +2076,9 @@ extern u8 D_8012B0FC[];
 extern u32 D_8012B214[];
 extern u32 D_8012B21C[];
 
-/* The same body as st19 func_80109304 (a homing projectile's per-frame step; see there). */
-void func_8011B998(StgRec *proj) {
+/* The same body as st19 Stg_homing_shot_step (a homing projectile's per-frame step; see there).
+ * Slot 1 of the homing projectile's state table (by f08) D_8012B22C, after Stg_homing_shot_init. */
+void Stg_homing_shot_step(StgRec *proj) {
     SVECTOR heading;
     SVECTOR dir;
     s32 to_target[3];

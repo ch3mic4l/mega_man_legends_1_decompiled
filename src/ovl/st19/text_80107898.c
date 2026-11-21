@@ -937,8 +937,9 @@ extern u32 D_8011803C[];
  * normalised (VectorNormalS) and the heading at +0xCC is turned toward it by Math_steer_direction with the row's two limits; the velocity f44..f48 is that heading times the speed f6E
  * (>> 4), the speed grows by the row's step up to its limit, the fixed position moves by the velocity (<< 8) and the halfword position is copied from it. Then the rotation and
  * the collision primitive are updated and the row's per-frame handler (D_80118034) runs. When f0B runs out it runs the end handler and frees the object. The projectile is
- * unidentified, so it keeps its address name. */
-void func_80109304(StgRec *proj) {
+ * unidentified; the name says what the step does.
+ * Slot 1 of the homing projectile's state table (by f08) D_8011804C, after Stg_homing_shot_init. */
+void Stg_homing_shot_step(StgRec *proj) {
     SVECTOR heading;
     SVECTOR dir;
     s32 to_target[3];
