@@ -307,14 +307,38 @@ void MainGate_step_camera_entry(StgRec *scene) {
     func_80103A4C();
 }
 
+/* Title actor linked in scene slot 0. The title cues use its current
+ * position, fixed-point position, and local motion and model fields. */
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 pad0F[5];
+    StgPos pos;
+    StgPos32 fix;
+    u8 pad2C[0x18];
+    s16 f44;
+    s16 f46;
+    u8 pad48[0xB3];
+    s8 fFB;
+    u8 padFC[7];
+    s8 f103;
+    u8 pad104[3];
+    s8 f107;
+} MainGateTitleActor;
+PS1_LAYOUT(MainGateTitleActor, 0x108);
+STATIC_ASSERT(STG_OFF(MainGateTitleActor, pos) == 0x14, maingate_title_actor_pos);
+STATIC_ASSERT(STG_OFF(MainGateTitleActor, fix) == 0x1C, maingate_title_actor_fix);
+STATIC_ASSERT(STG_OFF(MainGateTitleActor, f44) == 0x44, maingate_title_actor_motion);
+STATIC_ASSERT(STG_OFF(MainGateTitleActor, fFB) == 0xFB, maingate_title_actor_fb);
+STATIC_ASSERT(STG_OFF(MainGateTitleActor, f107) == 0x107, maingate_title_actor_f107);
+
 /* On f10 == 0: f06 = 0, func_80103B34(0xB, 0, 0, 0, 0), clears mask 0x02 of pl->f00, sets mask
  * 0x02 of the byte of the record at f28; on the record at f24 sets pos = (0, -0x12C, -0x96), f46 =
  * -0x18, f44 = 0, f00 |= 2, fix = pos << 16. On f10 == 0x6E: f44 = -0x18 on the f24 record, then
  * (fallthrough, as for 0x50) its f46 = 0. */
 void func_80104630(StgRec *record) {
-    StgMove *child_motion;
+    MainGateTitleActor *child_motion;
 
-    child_motion = PS1_P(StgMove, record->f24);
+    child_motion = PS1_P(MainGateTitleActor, record->f24);
     switch (record->f10) {
     case 0:
         record->f06 = 0;
@@ -323,18 +347,18 @@ void func_80104630(StgRec *record) {
         *PS1_P(u8, record->f28) |= 2;
         child_motion->pos.y = -0x12C;
         child_motion->pos.z = -0x96;
-        ((StgRec *)child_motion)->f46 = -0x18;
+        child_motion->f46 = -0x18;
         child_motion->pos.x = 0;
-        ((StgRec *)child_motion)->f44 = 0;
-        ((StgRec *)child_motion)->f00 |= 2;
+        child_motion->f44 = 0;
+        child_motion->f00 |= 2;
         child_motion->fix.x = (s32)((u32)child_motion->pos.x << 16);
         child_motion->fix.y = (s32)((u32)child_motion->pos.y << 16);
         child_motion->fix.z = (s32)((u32)child_motion->pos.z << 16);
         return;
     case 0x6E:
-        ((StgRec *)child_motion)->f44 = -0x18;
+        child_motion->f44 = -0x18;
     case 0x50:
-        ((StgRec *)child_motion)->f46 = 0;
+        child_motion->f46 = 0;
         return;
     }
 }
@@ -342,25 +366,23 @@ void func_80104630(StgRec *record) {
 /* On f10 == 0, on the record at f24: pos = (0, -0x190, -0x50), the bytes at +0xFB, +0x103 and
  * +0x107 = -1, f46 = 4, f44 = 0, f00 |= 2, fix = pos << 16. On f10 == 30: its f46 = 0. */
 void func_80104740(StgRec *record) {
-    StgRec *c;
-    StgMove *m;
+    MainGateTitleActor *c;
 
-    c = PS1_P(StgRec, record->f24);
-    m = (StgMove *)c;
+    c = PS1_P(MainGateTitleActor, record->f24);
     switch (record->f10) {
     case 0:
-        m->pos.y = -0x190;
-        m->pos.z = -0x50;
-        ((s8 *)c)[0xFB] = -1; /* PS1-layout */
+        c->pos.y = -0x190;
+        c->pos.z = -0x50;
+        c->fFB = -1;
         c->f103 = -1;
         c->f107 = -1;
         c->f46 = 4;
-        m->pos.x = 0;
+        c->pos.x = 0;
         c->f44 = 0;
         c->f00 |= 2;
-        m->fix.x = (s32)((u32)m->pos.x << 16);
-        m->fix.y = (s32)((u32)m->pos.y << 16);
-        m->fix.z = (s32)((u32)m->pos.z << 16);
+        c->fix.x = (s32)((u32)c->pos.x << 16);
+        c->fix.y = (s32)((u32)c->pos.y << 16);
+        c->fix.z = (s32)((u32)c->pos.z << 16);
         break;
     case 30:
         c->f46 = 0;
@@ -461,20 +483,20 @@ void MainGate_cue_0B_place_player_and_camera(StgRec *scene) {
  * record for the tile at (-0xF9, -1, -0x12) += 3 and that of (0xF9, -1, -0x12) -= 3. */
 void func_80104A80(StgRec *record) {
     s16 tile_pos[3];
-    StgMove *child_motion;
+    MainGateTitleActor *child_motion;
     s32 left_tile;
     s32 right_tile;
 
-    child_motion = PS1_P(StgMove, record->f24);
+    child_motion = PS1_P(MainGateTitleActor, record->f24);
     if (record->f10 == 0) {
         func_80103B34(0xB, 0, 0, 0, 0U);
         child_motion->pos.y = -1;
         child_motion->pos.z = -0x15E;
-        ((StgRec *)child_motion)->f0C = 1;
-        ((StgRec *)child_motion)->f0D = 0x14;
+        child_motion->f0C = 1;
+        child_motion->f0D = 0x14;
         child_motion->pos.x = 0;
-        ((StgRec *)child_motion)->f44 = 0;
-        ((StgRec *)child_motion)->f00 |= 2;
+        child_motion->f44 = 0;
+        child_motion->f00 |= 2;
         child_motion->fix.x = (s32)((u32)child_motion->pos.x << 16);
         child_motion->fix.y = (s32)((u32)child_motion->pos.y << 16);
         child_motion->fix.z = (s32)((u32)child_motion->pos.z << 16);
