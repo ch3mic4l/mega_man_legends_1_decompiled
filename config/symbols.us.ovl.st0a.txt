@@ -31,3 +31,4 @@ Stg_step_woods_actor_climb = 0x80103168; // type:func
 Stg_step_woods_partner_climb = 0x80103A3C; // type:func
 Stg_step_woods_partner_turn_away = 0x80103C58; // type:func
 Stg_step_woods_partner_descent = 0x80103E24; // type:func
+Stg_step_woods_rising_actor = 0x80107428; // type:func

@@ -263,7 +263,7 @@ void func_80032488(void *);
 void func_8002FEA4(u8 *, s32, s32, s32);
 extern u8 D_800C4C51;
 extern s32 D_800C4C58;
-void func_80107428(ObjHdr *h);
+void Stg_step_woods_rising_actor(ObjHdr *h);
 void func_80107700(StgRec *);
 void func_80107EEC(u8 *arg0, u8 arg1);
 void func_80107ECC(u8 *arg0, u8 arg1);

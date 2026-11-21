@@ -2419,68 +2419,63 @@ void func_80032488(void *);
 extern u8 D_800C4C51;
 extern s32 D_800C4C58;
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2 and sets fAD = fAC, then switches on f08. Case
- * 0 sets mask 0x02 of f00, func_8002F9EC(rec, 0), f158 = 0x02000200, the word at +0x15C = 0x200,
- * f15E = 0x4210, fAC = 0, fAD = 0xFF, f44 = 0, f46 = 0 and f08++. Case 1, when D_800C4C51 == 4,
- * f44 = 6, f46 = 0xC and f08++. Case 2, when D_800C4C58 == 0x96, f08++. Case 3 does f44 += 2
- * when f44 < 0xC, then f46 += 3 when f44 < 0x18. After the switch: func_8002FEA4(rec, (s16)(f44
- * times 0x10), (s16)(-f46 times 0x10), 0); then func_800322A8(rec, fAC, 0) when fAC != fAD, else
- * func_80032488(rec). */
-void func_80107428(ObjHdr *h) {
-    StgRec *r = (StgRec *)h;
-    s16 v44; /* NEEDED (formlint): local v44: s16 -> s32: 15 differing lines, size 524 -> 520 B. */
-    s32 sel;
-    u32 st;
-    u8 ac; /* NEEDED (formlint): local ac: u8 -> u32 or s32: 1 differing line each. */
+/* Initializes the actor and waits for scene phase 4 to start its movement.
+ * Increases forward and upward motion after scene frame 150. */
+void Stg_step_woods_rising_actor(ObjHdr *header) {
+    StgRec *actor = (StgRec *)header;
+    s16 forward_speed; /* NEEDED (formlint): local forward_speed: s16 -> s32: 15 differing lines, size 524 -> 520 B. */
+    s32 step;
+    u32 saved_step;
+    u8 animation; /* NEEDED (formlint): local animation: u8 -> u32 or s32: 1 differing line each. */
 
-    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
-    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
-    ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
-    st = r->f08;
-    sel = st & 0xFF; /* NEEDED (formlint): mask removed: 9 differing lines. */
-    r->fAD = r->fAC;
-    switch (sel) {
+    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+    ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+    saved_step = actor->f08;
+    step = saved_step & 0xFF; /* NEEDED (formlint): mask removed: 9 differing lines. */
+    actor->fAD = actor->fAC;
+    switch (step) {
     case 0:
-        r->f00 |= 2;
-        func_8002F9EC((u8 *)r, 0);
-        r->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
-        r->f15E = 0x4210;
-        r->fAC = 0;
-        r->fAD = 0xFF;
-        r->f44 = 0;
-        r->f46 = 0;
-        r->f08 = r->f08 + 1;
+        actor->f00 |= 2;
+        func_8002F9EC((u8 *)actor, 0);
+        actor->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
+        actor->f15E = 0x4210;
+        actor->fAC = 0;
+        actor->fAD = 0xFF;
+        actor->f44 = 0;
+        actor->f46 = 0;
+        actor->f08 = actor->f08 + 1;
         break;
     case 1:
         if (D_800C4C51 == 4) {
-            r->f44 = 6;
-            r->f46 = 0xC;
-            r->f08 = r->f08 + 1;
+            actor->f44 = 6;
+            actor->f46 = 0xC;
+            actor->f08 = actor->f08 + 1;
         }
         break;
     case 2:
         if (D_800C4C58 == 0x96) {
-            r->f08 = st + 1;
+            actor->f08 = saved_step + 1;
         }
         break;
     case 3:
-        v44 = r->f44;
-        if (v44 < 0xC) {
-            r->f44 = v44 + 2;
+        forward_speed = actor->f44;
+        if (forward_speed < 0xC) {
+            actor->f44 = forward_speed + 2;
         }
-        if (r->f44 < 0x18) {
-            r->f46 = r->f46 + 3;
+        if (actor->f44 < 0x18) {
+            actor->f46 = actor->f46 + 3;
         }
         break;
     }
-    func_8002FEA4((u8 *)r, (s32)(s16)((u16)r->f44 * 0x10), (s32)(s16)(-(s32)(u16)r->f46 * 0x10), 0);
-    ac = r->fAC;
-    if (ac != r->fAD) {
-        func_800322A8((u8 *)r, ac, 0);
+    func_8002FEA4((u8 *)actor, (s32)(s16)((u16)actor->f44 * 0x10), (s32)(s16)(-(s32)(u16)actor->f46 * 0x10), 0);
+    animation = actor->fAC;
+    if (animation != actor->fAD) {
+        func_800322A8((u8 *)actor, animation, 0);
         return;
     }
-    func_80032488(r);
+    func_80032488(actor);
 }
 
 extern u32 D_80116128[];

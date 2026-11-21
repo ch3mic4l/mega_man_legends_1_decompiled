@@ -902,7 +902,7 @@ void functest_st0a_func_80103098(void);
 void functest_st0a_func_801038EC(void);
 void functest_st0a_Stg_leash_obj_init(void);
 void functest_st0a_func_8010BCC0(void);
-void functest_st0a_func_80107428(void);
+void functest_st0a_Stg_step_woods_rising_actor(void);
 void functest_st0a_func_8010F774(void);
 void functest_st0a_func_8010F1F0(void);
 void functest_st06_func_8011692C(void);
