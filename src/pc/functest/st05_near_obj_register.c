@@ -22,12 +22,12 @@
 void st05__Stg_near_obj_register(StgRec *obj);
 
 #define REC 0x00140000u       /* the stage record */
-#define TAB_ROW 0x00141000u   /* the player's table row (D_80089EAC[2] points here) */
+#define TAB_ROW 0x00141000u   /* the player's table row (Weapon_slot_tables[2] points here) */
 #define NEAR_TAB 0x000A2F48u  /* D_800A2F48 */
 #define LINKS 0x000A32E0u     /* D_800A32E0 */
 #define COUNT 0x000988E0u     /* D_800988E0 */
 #define MASK 0x00098798u      /* D_80098798 */
-#define SLOTS 0x00089EACu     /* D_80089EAC */
+#define SLOTS 0x00089EACu     /* Weapon_slot_tables */
 #define FLAG_5321 0x000B5321u /* D_800B5321 */
 #define PLAYER 0x000B51B0u    /* Player_work */
 
@@ -84,7 +84,7 @@ void functest_st05_near_obj_register(void) {
         memset(ps1ram + PLAYER, 0, sizeof(keep_player)); /* the slot byte (Player_work + 0x504) is 0: the row's first halfword */
         memset(ps1ram + TAB_ROW, 0, sizeof(keep_row));
         put16(TAB_ROW, 0x1234);
-        put32(SLOTS + 8, PS1_KSEG0_BASE | TAB_ROW); /* D_80089EAC[2] */
+        put32(SLOTS + 8, PS1_KSEG0_BASE | TAB_ROW); /* Weapon_slot_tables[2] */
         put32(COUNT, 0);
         put32(MASK, 0);
         ps1ram[FLAG_5321] = C[i].flag5321;

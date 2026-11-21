@@ -87,11 +87,11 @@ extern u8 D_80097D90[];
 extern s8 D_800C1B92[]; /* inside Game_work; [] keeps it outside the gp window */
 void func_800177CC(void *first, void *last);
 void func_800176DC(void *src, void *dst, s32 blocks);
-void func_80037534(u8 *arg0);
+void Weapon_reset_slots(u8 *arg0);
 
 /* Reset an actor for a new stage; copy row D_800C1B64 of D_8008A04C into it with Actor_pad_masks_load.
  * Use defaults when restore_save is zero; otherwise read Cd_sector_ring.
- * Call func_80037534 for defaults or func_80037594 after restoration. */
+ * Call Weapon_reset_slots for defaults or func_80037594 after restoration. */
 void Actor_stage_reset(void *actor, s32 restore_save) {
     SaveStage *save_image;
 
@@ -139,7 +139,7 @@ void Actor_stage_reset(void *actor, s32 restore_save) {
         ((ActorInit *)actor)->w450 = 0;
         func_800177CC(&((ActorInit *)actor)->w454[0], &((ActorInit *)actor)->w454[1]);
         func_800177CC(&((ActorInit *)actor)->w474[0], &((ActorInit *)actor)->w474[15]); /* inclusive: the last word cleared is +0x4B0 */
-        func_80037534((u8 *)actor);
+        Weapon_reset_slots((u8 *)actor);
     } else {
         ((ActorInit *)actor)->h6E = ((ActorInit *)actor)->hB0 = save_image->h1CE;
         ((ActorInit *)actor)->b16A = save_image->b1D4;

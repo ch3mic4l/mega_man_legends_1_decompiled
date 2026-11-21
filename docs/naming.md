@@ -3209,3 +3209,11 @@ add rows of the table above here.
 | --- | --- | --- | --- |
 | `main 0x8001786C` | `Cd_copy_marked_image_pages` (was `func_8001786C`) | func | The CD sector handlers fill pages of `D_800AD168` and set the page bits in `D_80098868`. This helper consumes those bits and calls `func_800176A4` once for each marked page, copying into the upper half of the buffer. |
 | `main 0x8001AE6C` | `Sound_step_mix_fade` (was `func_8001AE6C`) | func | The sound mixer in `func_8001AEF0` passes one bit pair and one level per fade, then clears the pair when the fade ends. The mixer fixture models all four fade calls. |
+
+### Weapon slot defaults and charge caps (m7-mainname5 r1)
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `main 0x80037534` | `Weapon_reset_slots` (was `func_80037534`) | func | `Actor_stage_reset` calls this on the default path. It clears all sixteen slots and loads initial charge from level 0 of each slot's table. |
+| `main 0x80037604` | `Weapon_get_slot_max_charge` (was `func_80037604`) | func | `Weapon_refill_normal_row_one` uses the returned halfword as the cap when restoring the current charge. START uses the same value beside the current charge. |
+| `main 0x80089EAC` | `Weapon_slot_tables` (was `D_80089EAC`) | data | Sixteen linked words before `D_80089EEC`. The index is the weapon slot and each word points at four-halfword upgrade entries used by the weapon and HUD loads. |

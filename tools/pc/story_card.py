@@ -20,7 +20,7 @@ the buster's four levels rebuilt as Buster_levels_rebuild does from the parts ta
 user's own ROCK_NEO.EXE (never stored here), the life-gauge item (shop item 0x23: +16 to the
 maximum, Moji_cmd_BD_apply_shop_price) and the damage-cut setting (flags 0x53A..0x53C, START-screen choice 4,
 Start_choice_toggle_setting) and a special weapon (flag 0x4C0 + slot, its levels and full energy from the slot
-tables D_80089EAC in the same executable, chosen, armed and allowed). The lake preset also
+tables Weapon_slot_tables in the same executable, chosen, armed and allowed). The lake preset also
 owns and enables Jump Booster (flag 0x521, Player_work +0x16B bit 0); the jump-springs preset owns
 and enables only that (saved at image +0x1D5), preserving the other settings, and needs no executable
 table. The result is a forged card: it does not show that a live route has the loadout.
@@ -42,7 +42,7 @@ LIFE, LIFE_MAX = 0x1CC, 0x1CE   # image offsets of Player_work +0x6E / +0xB0; th
 DAMAGE_CUT = 0x1D6         # image offset of Player_work +0x16C: Player_hit_react cuts damage by damage * n / 4
 THIRD_SLOT = 0x526         # Buster_levels_rebuild sums three equipped parts when this flag is set, else two
 LIFE_ITEM = 0x523          # shop item 0x23 (Moji_cmd_BD_apply_shop_price): the life maximum +16, then flag 0x500 | item
-SLOT_TABLES = 0x80089EAC   # 16 words: slot k's table of 8 four-halfword rows (func_80037534 .. func_80037664)
+SLOT_TABLES = 0x80089EAC   # 16 words: slot k's table of 8 four-halfword rows (Weapon_reset_slots .. func_80037664)
 SLOTS = 0x22C              # image offset of Player_work +0x4F4: 16 slots of 8 bytes (four levels, pad, s16 energy at +6)
 SPECIAL_SLOT, SPECIAL_ON, SPECIAL_ARMED, SPECIAL_ALLOWED = 0x1DA, 0x1D8, 0x1DF, 0x1DE   # Player_work +0x172, +0x170, +0x44F, +0x44E
 # Named loadouts: game facts only (flag numbers, slot order), no table values. Each is forged, not a route's measured state.
@@ -146,7 +146,7 @@ def parts_table(exe):
 
 
 def slot_energy(exe, slot, level):
-    """func_80037604: halfword 1 of row `level` of slot `slot`'s table (the energy the slot holds when full)."""
+    """Weapon_get_slot_max_charge: halfword 1 of row `level` of slot `slot`'s table (the energy the slot holds when full)."""
     table = int.from_bytes(exe_bytes(exe, SLOT_TABLES + 4 * slot, 4), "little")
     return int.from_bytes(exe_bytes(exe, table + 8 * level + 2, 2), "little", signed=True)
 
@@ -199,7 +199,7 @@ def equip(image, preset, table, energy=None):
         set_flag(image, 0x4C0 + slot)                            # owned: the START screen's list test (func_80060618 step 3)
         row = SLOTS + 8 * slot
         image[row:row + 4] = bytes(levels)
-        image[row + 6:row + 8] = (energy(slot, levels[1]) & 0xFFFF).to_bytes(2, "little")   # full, as func_80037534 fills it
+        image[row + 6:row + 8] = (energy(slot, levels[1]) & 0xFFFF).to_bytes(2, "little")   # full, as Weapon_reset_slots fills it
         image[SPECIAL_SLOT] = image[SPECIAL_ON] = slot           # chosen and active (func_8001F3C8 copies +0x172 to +0x170 when armed)
         image[SPECIAL_ARMED] = 1                                 # armed (START screen choice 1)
         image[SPECIAL_ALLOWED] = 1                               # allowed here (each stage's entry set-up sets it again)

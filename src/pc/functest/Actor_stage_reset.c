@@ -5,7 +5,7 @@
  *     SIVE (its own test), so the asm clears the two words at 0x454/0x458 and the sixteen words 0x474..0x4B0, and the word at
  *     **0x4B4 is not touched** (the pre-fix C passed `+0x4B4`, one word too far: on the player's record that is 0x800B5664);
  *   - `Actor_pad_masks_load(rec, D_800C1B64[0])` (the real C callee) copies the 16 halfwords of row `D_800C1B64[0]` of D_8008A04C to +0x124 and
- *     derives the 16 at +0x144; `func_80037534(rec)` (the real C callee) clears bytes 0..4 of the sixteen slots at +0x4F4 + 8*i and sets
+ *     derives the 16 at +0x144; `Weapon_reset_slots(rec)` (the real C callee) clears bytes 0..4 of the sixteen slots at +0x4F4 + 8*i and sets
  *     their halfword at +6 from the i-th table's second halfword (index byte 0);
  *   - the other stores are the constants of the C, in the asm's order; the player's record (D_800B51B0) gets +2 = 0, every other +2 = 1;
  *     D_800C1B92 bit 0x80 picks (0, 0) or (3, 3) for +0/+6 and, in the clear case, the extra stores at +2/+3/+4/+8/+0xC.
@@ -35,7 +35,7 @@ void Actor_stage_reset(void *actor, s32 arg1);
 #define OFF_C1B92 0x000C1B92u     /* D_800C1B92 */
 #define OFF_C1B64 0x000C1B64u     /* D_800C1B64 */
 #define OFF_ROWS 0x0008A04Cu      /* D_8008A04C: rows of 16 halfwords */
-#define OFF_TAB 0x00089EACu       /* D_80089EAC: 16 addresses */
+#define OFF_TAB 0x00089EACu       /* Weapon_slot_tables: 16 addresses */
 #define OFF_ARR 0x00192000u       /* the 16 s16 arrays the table points at, 16 bytes apart */
 #define ROW 1u
 
@@ -120,7 +120,7 @@ static void construct(u8 *img, int is_player, int bit80) {
     put32(r + 0x458, 0); /* PS1-layout */
     for (i = 0; i < 16; i++)
         put32(r + 0x474 + 4 * i, 0); /* PS1-layout */
-    /* func_80037534: slots at +0x4F4 + 8*i */
+    /* Weapon_reset_slots: slots at +0x4F4 + 8*i */
     for (i = 0; i < 16; i++) {
         u8 *s = r + 0x4F4 + 8 * i; /* PS1-layout */
         s[0] = 0; /* PS1-layout */

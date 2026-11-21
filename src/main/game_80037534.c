@@ -15,7 +15,7 @@
 #include "stage_id.h"
 
 /* One of the player's 16 eight-byte slots at +0x4F4 (PS1-layout); idx selects an eight-byte entry of the s16 array that
- * D_80089EAC[slot] points at, and val is that entry's second halfword. */
+ * Weapon_slot_tables[slot] points at, and val is that entry's second halfword. */
 typedef struct {
     s8 f0;
     s8 idx;
@@ -27,54 +27,59 @@ typedef struct {
 } PlayerSlot;
 PS1_LAYOUT(PlayerSlot, 8);
 
-extern u32 D_80089EAC[]; /* table of addresses of s16 arrays (C1); extent unknown; incomplete array preserves absolute addressing */
+extern u32 Weapon_slot_tables[]; /* sixteen PS1 addresses of weapon slot tables; incomplete array preserves absolute addressing */
 
-void func_80037534(u8 *player) {
+/* Resets the sixteen weapon slots for Actor_stage_reset. Each slot starts
+ * with its configuration bytes clear and charge set to the default row's
+ * maximum from Weapon_slot_tables. */
+void Weapon_reset_slots(u8 *player) {
     PlayerSlot *slot;
-    s32 i;
+    s32 slot_index;
 
     slot = (PlayerSlot *)(player + 0x4F4); /* PS1-layout */
-    for (i = 0; i < 0x10; i++, slot++) {
+    for (slot_index = 0; slot_index < 0x10; slot_index++, slot++) {
         slot->f0 = 0;
         slot->idx = 0;
         slot->f2 = 0;
         slot->f3 = 0;
         slot->f4 = 0;
-        slot->val = PS1_P(s16, D_80089EAC[i])[slot->idx * 4 + 1];
+        slot->val = PS1_P(s16, Weapon_slot_tables[slot_index])[slot->idx * 4 + 1];
     }
 }
 
 extern s8 D_800B5322[]; /* Player_work byte (outside the gp window: []) */
 
-/* Re-reads the value of the player slot D_800B5322 selects (the same lookup as func_80037534 makes for all 16 slots, for the one slot). */
+/* Re-reads the value of the player slot D_800B5322 selects (the same lookup as Weapon_reset_slots makes for all 16 slots, for the one slot). */
 void func_80037594(void) {
     u8 *p;
     s32 i;
 
     i = D_800B5322[0];
     p = D_800B51B0 + (i << 3);
-    *(s16 *)(p + 0x4FA) = PS1_P(s16, D_80089EAC[i])[*(s8 *)(p + 0x4F5) * 4 + 1]; /* PS1-layout: the slot's val and idx */
+    *(s16 *)(p + 0x4FA) = PS1_P(s16, Weapon_slot_tables[i])[*(s8 *)(p + 0x4F5) * 4 + 1]; /* PS1-layout: the slot's val and idx */
 }
 
-/* Halfword 0 of the entry the slot `slot_no` of the player record `player` points at (the slot's `f0` (+0x4F4) selects the entry of the slot's table D_80089EAC).
+/* Halfword 0 of the entry the slot `slot_no` of the player record `player` points at (the slot's `f0` (+0x4F4) selects the entry of the slot's table Weapon_slot_tables).
  * In these four the offset stays signed (`(s32)((u32)slot_no << 3)`, a defined shift), so a negative slot addresses the same bytes on PC as on PS1. */
 s32 func_800375D4(u8 *player, s32 slot_no) {
-    return PS1_P(s16, D_80089EAC[slot_no])[*((s8 *)player + (s32)((u32)slot_no << 3) + 0x4F4) * 4];
+    return PS1_P(s16, Weapon_slot_tables[slot_no])[*((s8 *)player + (s32)((u32)slot_no << 3) + 0x4F4) * 4];
 }
 
-/* Halfword 1 of the entry the slot `slot_no` of the player record `player` points at (the slot's `idx` (+0x4F5) selects the entry of the slot's table D_80089EAC). */
-s32 func_80037604(u8 *player, s32 slot_no) {
-    return PS1_P(s16, D_80089EAC[slot_no])[*((s8 *)player + (s32)((u32)slot_no << 3) + 0x4F5) * 4 + 1];
+/* Returns the charge cap for the selected upgrade level of a weapon slot.
+ * The slot byte at +0x4F5 indexes the four-halfword entries in its table.
+ * The HUD and START screens use the cap alongside the current charge. */
+s32 Weapon_get_slot_max_charge(u8 *player, s32 slot_no) {
+    return PS1_P(s16, Weapon_slot_tables[slot_no])[*((s8 *)player + (s32)((u32)slot_no << 3) + 0x4F5) * 4 + 1];
 }
 
-/* Halfword 2 of the entry the slot `slot_no` of the player record `player` points at (the slot's `f2` (+0x4F6) selects the entry of the slot's table D_80089EAC). */
+/* Halfword 2 of the entry the slot `slot_no` of the player record `player` points at (the slot's `f2` (+0x4F6) selects the entry of the slot's table Weapon_slot_tables). */
 s32 func_80037634(u8 *player, s32 slot_no) {
-    return PS1_P(s16, D_80089EAC[slot_no])[*((s8 *)player + (s32)((u32)slot_no << 3) + 0x4F6) * 4 + 2];
+    return PS1_P(s16, Weapon_slot_tables[slot_no])[*((s8 *)player + (s32)((u32)slot_no << 3) + 0x4F6) * 4 + 2];
 }
 
-/* Halfword 3 of the entry the slot `slot_no` of the player record `player` points at (the slot's `f3` (+0x4F7) selects the entry of the slot's table D_80089EAC). */
+/* Halfword 3 of the entry the slot `slot_no` of the player record `player` points at (the slot's `f3` (+0x4F7) selects the entry of the slot's table Weapon_slot_tables). */
 s32 func_80037664(u8 *player, s32 slot_no) {
-    return PS1_P(s16, D_80089EAC[slot_no])[*((s8 *)player + (s32)((u32)slot_no << 3) + 0x4F7) * 4 + 3];
+    return PS1_P(s16, Weapon_slot_tables[slot_no])[*((s8 *)player + (s32)((u32)slot_no << 3) + 0x4F7) * 4 + 3];
 }
 
 void Stage_idx_damage(u16 rec_no, s32 damage);
