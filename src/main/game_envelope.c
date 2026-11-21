@@ -134,24 +134,24 @@ void Scene_draw_color_overlay(u8 red, u8 green, u8 blue, u32 tpage) {
     addPrim(&disp_buf->ot1, mode);
 }
 
-/* Clears the sub-record at +0x24 to state 0 and sets its flag bit 1, while the record is idle; then calls Scene_set_takeoff_request(0). */
-void func_80068244(StateRec *rec) {
-    StateSub *sub;
+/* In the first frame of script row 0, resets actor slot 0 to phase 0, sets flag mask 0x02 and selects request entry 0. */
+void Scene_prepare_takeoff_entry_0(StateRec *rec) {
+    StateSub *actor;
 
     if (rec->busy == 0) {
-        sub = PS1_P(StateSub, rec->sub24);
-        sub->b9 = 0;
-        sub->bA = 0;
-        sub->b0 |= 2;
+        actor = PS1_P(StateSub, rec->sub24);
+        actor->b9 = 0;
+        actor->bA = 0;
+        actor->b0 |= 2;
         Scene_set_takeoff_request(0);
     }
 }
 
 /* In the first frame of script row 1, selects request entry 1 and the starting phases
  * for actor slots 1 and 2. Clears flag mask 0x02 on actor 0 and sets it on the other three. */
-void func_80068290(StateRec *rec) {
+void Scene_prepare_takeoff_entry_1(StateRec *rec) {
     StateSub *animated_sub;
-    StateSub *flag_only_sub; /* codegen: a second pointer for the animated_sub-records that only get their flag bit changed; with `animated_sub` for all of them the registers swap (6 differing lines) */
+    StateSub *flag_only_sub; /* codegen: a second pointer for the actor records that only get their flag bit changed; with `animated_sub` for all of them the registers swap (6 differing lines) */
 
     if (rec->busy == 0) {
         Scene_set_takeoff_request(1);
@@ -172,18 +172,18 @@ void func_80068290(StateRec *rec) {
     }
 }
 
-/* While the record is idle: the sub-record at +0x2C gets state 1 (state byte +0xA cleared, flag bit 1 set), its halfword at +0x56 = 0x800 and
- * its word at +0x1C = 0xFEA20000. Same state as func_80068728 sets, with these extra values. */
+/* In the first frame of script row 2, puts actor slot 2 in phase 1 and starts its next step at zero.
+ * Sets flag mask 0x02 and seeds its word at +0x1C and halfword at +0x56. */
 void func_80068344(StateRec *rec) {
-    StateSub *sub;
+    StateSub *actor;
 
     if (rec->busy == 0) {
-        sub = PS1_P(StateSub, rec->sub2C);
-        sub->b9 = 1;
-        sub->h56 = 0x800;
-        sub->b0 |= 2;
-        sub->bA = 0;
-        sub->w1C = 0xFEA20000;
+        actor = PS1_P(StateSub, rec->sub2C);
+        actor->b9 = 1;
+        actor->h56 = 0x800;
+        actor->b0 |= 2;
+        actor->bA = 0;
+        actor->w1C = 0xFEA20000;
     }
 }
 
@@ -240,7 +240,8 @@ void func_80068388(StateRec *rec) {
     }
 }
 
-/* While the word at +0xC is zero: calls Scene_set_takeoff_request(2) and clears the flag bit 1 of the sub-records at +0x28 and +0x2C (through an `s32` temporary, as func_8006890C does). */
+/* In script row 4, selects request entry 2 while word0C is zero and clears flag mask 0x02 on actor slots 1 and 2.
+ * The mask uses the same signed temporary as func_8006890C. */
 void func_8006849C(StateRec *rec) {
     StateSub *sub;
 
@@ -329,15 +330,15 @@ void Scene_step_color_ramp(StateRec *rec) {
     }
 }
 
-/* While the record is idle: the sub-record at +0x2C gets state 1, the record's word at +0x64 is cleared and the byte at +0xE of the
- * sub-record at +0x30 is set to -0x80. */
+/* In the first frame of script row 6, sets actor slot 2 to phase 1 and clears the scene word at +0x64.
+ * Sets actor slot 3's byte at +0xE to -0x80. */
 void func_80068728(StateRec *rec) {
-    StateSub *sub;
+    StateSub *actor;
 
     if (rec->busy == 0) {
-        sub = PS1_P(StateSub, rec->sub2C);
-        sub->b9 = 1;
-        sub->bA = 0;
+        actor = PS1_P(StateSub, rec->sub2C);
+        actor->b9 = 1;
+        actor->bA = 0;
         rec->word64 = 0;
         *(s8 *)(PS1_P(u8, rec->sub30) + 0xE) = -0x80;
     }

@@ -4,7 +4,7 @@
 
 ## m7-swfix11 (swfix lane, r1): main's next easiest functions
 
-Converted (MATCHING, 12 functions): `func_800629F0`, `func_80062A50`, `func_80062C6C` (`game_8006259C.c`), `func_80068290`, `func_80068BE4` (`game_envelope.c`), `func_80047CD8` (`game_80047318.c`),
+Converted (MATCHING, 12 functions): `func_800629F0`, `func_80062A50`, `func_80062C6C` (`game_8006259C.c`), `Scene_prepare_takeoff_entry_1`, `func_80068BE4` (`game_envelope.c`), `func_80047CD8` (`game_80047318.c`),
 `Thread_reload_current_program` (`game.c`), `StgFx_spray_hop`, `StgFx_spray_tumble`, `StgFx_spray_test_reach` (`game_80043F34.c`), `Stage_set_apple_market_sound_ids` (`game_8001F23C.c`), `func_80042A40` (`game_800426F8.c`).
 
 What made the matches:
@@ -13,8 +13,8 @@ What made the matches:
   same) and `make pc-check` refused it (`extern-ptr`, C1/C8): the swfix10 dispatch-table lesson, for tables, again.
 - **`func_80062A50`/`func_80062C6C` share one record** (`ChannelBlock`): a word, a union word/byte at +8 and five 8-byte channels whose first word is also a byte (`union { s32 word; u8 mode; }`); the clearing function stores
   words, the setup function bytes, so the union is what keeps the stores `sw` and `sb`.
-- **`func_80068290`, `func_80068BE4`**: the `StateRec`/`StateSub` handlers of swfix10. The sub-record whose flag bit is cleared (+0x24) and the one that is only flagged last (+0x30 / +0x2C) go through a second pointer
-  variable (`flagged`), the ones that get state words through `sub`; with one pointer the registers swap (`v1`/`a0`, 6 differing lines in `func_80068290`). `func_80068BE4` has to read `rec->sub28` again for its second step
+- **`Scene_prepare_takeoff_entry_1`, `func_80068BE4`**: the `StateRec`/`StateSub` handlers of swfix10. The sub-record whose flag bit is cleared (+0x24) and the one that is only flagged last (+0x30 / +0x2C) go through a second pointer
+  variable (`flagged`), the ones that get state words through `sub`; with one pointer the registers swap (`v1`/`a0`, 6 differing lines in `Scene_prepare_takeoff_entry_1`). `func_80068BE4` has to read `rec->sub28` again for its second step
   (a local cached across both steps differs by 14 lines, commented). `StateSub` gained `w20` (+0x20).
 - **`func_80047CD8`**: `step` has to be a `u8` (as `u32`/`s32` the `andi` goes and the function is 192 B against 196), and the row index `step * 8` has to be written out at each use: with one `s32 i` local the row table reads go
   through `a1` and a `move` appears (10 differing lines). The word table `D_8008A6C8` is read as `*(u32 *)((u8 *)D_8008A6C8 + i)` (byte index; the byte tables are separate symbols).

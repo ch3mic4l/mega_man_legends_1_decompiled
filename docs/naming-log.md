@@ -7462,3 +7462,11 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `func_80012F24` → `Thread_close_slot`. The linked word at 0x8008087C is copied into THREAD_ROUTINES by func_80012BC4. The handler clears the selected slot's state and calls CloseTh on its handle inside a critical section.
 - `func_80012FA4` → `Thread_set_slot_flag_40` (proposed). The word at 0x80080884 is copied into the thread jump table. Sets mask 0x40 on the selected slot. With this mask set, scheduler inputs 1, 2 and 4 no longer match an eligible state. The callers and treatment of state 0x7F are unconfirmed.
 - `func_80012FC8` → `Thread_clear_slot_flag_40` (proposed). The word at 0x80080888 is copied into the thread jump table. Clears mask 0x40 on the selected slot, paired with func_80012FA4. The callers and treatment of state 0x7F are unconfirmed.
+
+### `game_envelope.c`
+
+- `func_80068290` → `Scene_prepare_takeoff_entry_1`. behaviour: row 1 of Scene_takeoff_handler_rows selects Flutter takeoff entry 1 in its first frame. Sets initial actor phase and flags for that entry.
+- `func_80068344` → kept. Script row 2 puts actor slot 2 into phase 1 at frame zero and seeds its position word and halfword at +0x56. The effect of the phase is still unverified.
+- `func_80068728` → kept. Script row 6 also sets slot 2 to phase 1, clears the scene word at +0x64 and sets slot 3's byte at +0x0E. The purpose of that byte is unverified.
+- `func_8006849C` → `Scene_prepare_takeoff_entry_2` (proposed). behaviour: row 4 selects Flutter takeoff entry 2 when word0C is zero and clears flag mask 0x02 on actors 1 and 2. The inherited signed temporary used to share a clear mask needs a named ruling or reformulation before rename.
+- `func_80068244` → `Scene_prepare_takeoff_entry_0`. behaviour: row 0 of Scene_takeoff_handler_rows resets the first actor's phase and selects Flutter takeoff entry 0 in its first frame.

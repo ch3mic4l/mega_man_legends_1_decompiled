@@ -356,3 +356,5 @@ StgFx_init_growing_model = 0x80044998; // type:func
 StgFx_finish_growing_model = 0x80044A80; // type:func
 StgFx_growing_model_handlers = 0x8008A220;
 Thread_close_slot = 0x80012F24; // type:func
+Scene_prepare_takeoff_entry_1 = 0x80068290; // type:func
+Scene_prepare_takeoff_entry_0 = 0x80068244; // type:func
