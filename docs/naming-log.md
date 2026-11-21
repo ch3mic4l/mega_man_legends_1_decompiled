@@ -7876,3 +7876,7 @@ Each applied name and proposal has evidence in [naming.md](naming.md#names).
 - Ranked the address-named MATCHING and FAKEMATCH functions by original extent and left cross-overlay families to lane6.
 - Preserved body forms. The proposal rows record the extent, form, scheduling-device and branch-overlap findings that kept those address names in use.
 - Added short summaries where actor or scene identity remains open.
+
+## m7-stgsingle4 r1
+
+Named 98 single-copy overlay functions (39,760 original bytes) from st00 through st12. The naming ledger records the linked tables, callers and body evidence for each symbol and preserves the proposed names for deferred forms. Cross-overlay counterparts remain with the family pass.
