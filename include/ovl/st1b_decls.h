@@ -418,7 +418,7 @@ void func_80106228(StgRec *);
 void func_80106284(StgRec *arg0);
 void func_801062D0(StgRec *arg0);
 void func_8010631C(StgRec *arg0);
-void func_80106368(StgRec *arg0);
+void Stg_start_animation_18(StgRec *arg0);
 void func_801063B4(StgRec *arg0);
 void func_80106400(StgRec *arg0);
 void func_8010644C(StgRec *arg0);
