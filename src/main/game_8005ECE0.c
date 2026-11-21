@@ -77,13 +77,11 @@ s32 Start_cancel_check(void);
 
 #define ST(i) (((u8 *)state_word)[i]) /* PS1-layout: the bytes of the state word's record (+1 the step, +4 the choice) */
 
-/* The START screen's third step (entry 2 of the step table D_8008DBB0; state word `state_word`, whose byte 1 is the sub-step and byte 4 the choice picked): a choice list shown with
- * the message window. Sub-step 0 prepares the screen (Moji_work_stop_all, func_80063F28(-1), Cd_enqueue_6) and 1 opens the list message once the CD queue is idle; 2 waits for an answer
- * (D_80098A58 bit 30): the low byte of the pad word D_80098B30 is the choice, 0xFF (cancel) only sounds the error cue, anything else sounds the accept cue and goes on; with no answer
- * waiting it asks Start_cancel_check (non-zero jumps to sub-step 7) or Start_choice_cycle. Sub-step 3 opens the message for the choice (0x40 to 0x43, anything else by its value; the 0x41 choice
- * looks the player's slot up in the table row D_8008D7EC first), 4 waits for that message's answer and starts the action of the choice (func_8005D9C4, func_80037594, func_8005EBB4,
- * func_8005EBA4) when the answer is 0, 5 and 6 wait until the window closes (6 also plays the sound the choice stored at byte 0xC) and return to sub-step 2, 7 waits for the CD queue and
- * ends the screen by clearing the state word. Always returns 0. The specific menu choices remain unidentified. */
+/* Runs the START item list (entry 2 of D_8008DBB0). Steps 0–2 load the text
+ * and collect the choice in byte 4. Steps 3–4 gate and confirm shield repair,
+ * weapon recharge, camouflage or temporary invulnerability (0x40–0x43).
+ * Steps 5–6 wait for the window and return to the list, clearing the spent item
+ * flag in step 6. Step 7 waits for the CD and clears the menu state. */
 s32 Start_choice_list_step(u32 *state_word) {
     u8 *player = D_800B51B0;
 
@@ -107,7 +105,7 @@ s32 Start_choice_list_step(u32 *state_word) {
             u8 answer = D_80098B30;
 
             ST(4) = answer;
-            if ((answer & 0xFF) != 0xFF) {
+            if (answer != 0xFF) {
                 func_8001A008(0x82, 1, 0);
                 D_80098A58 |= 0x4000;
                 ST(1)++;
@@ -123,7 +121,7 @@ s32 Start_choice_list_step(u32 *state_word) {
     case 3:
         switch (ST(4)) {
         case 0x40:
-            if (func_8005D95C() == 0) {
+            if (Hud_get_life_gauge_close_inhibit() == 0) {
                 func_8005382C(0, START_TEXT, 0x58);
                 ST(1) += 2;
             } else {
@@ -181,17 +179,17 @@ s32 Start_choice_list_step(u32 *state_word) {
                     break;
                 case 0x41:
                     func_8005382C(0, START_TEXT, 0x53);
-                    func_80037594();
+                    Player_refill_selected_weapon();
                     *(u16 *)&ST(0xC) = 0x541; /* PS1-layout */
                     break;
                 case 0x42:
                     func_8005382C(0, START_TEXT, 0x55);
-                    func_8005EBB4(0x708);
+                    Player_set_camouflage_timer(0x708);
                     *(u16 *)&ST(0xC) = 0x542; /* PS1-layout */
                     break;
                 case 0x43:
                     func_8005382C(0, START_TEXT, 0x57);
-                    func_8005EBA4(0x384);
+                    Player_set_invulnerability_timer(0x384);
                     *(u16 *)&ST(0xC) = 0x543; /* PS1-layout */
                     break;
                 }
@@ -581,7 +579,7 @@ void Start_choice_open_support(u32 *state_word) {
         D_80098958 |= 0x800;
         func_80019C20();
         Stage_main_step();
-        func_8001F3C8();
+        Stage_enter_selected_area();
         D_800C1B10[0] = 5;
         D_800C1B11 = 2;
         break;
@@ -1741,7 +1739,7 @@ extern s16 D_800B56AA[];
 /* START screen: draws a small framed pair of numbers (the halfword D_800B56AA[n * 4] and func_80037604(Player_work, n)) as one
  * primitive chain: tags and a sprite built from the scratchpad pointer (+0x70), two Number_draw-style calls, then linked into the display
  * buffer's table. Draws nothing when the second value is 0x7FFF or more.
- * Matches with the cursor form of its sibling func_80062368 (head copy, digits = the sprite's next packet; m7-retry10d). */
+ * Matches with the cursor form of its sibling Menu_draw_backdrop (head copy, digits = the sprite's next packet; m7-retry10d). */
 void func_80062118(s32 n) {
     u32 *prim_slot = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     u32 *p = PS1_P(u32, *prim_slot);
@@ -1803,46 +1801,46 @@ u32 Start_pair_digits_draw(u32 prim, u32 xy, s32 value, s32 flags) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", Start_pair_digits_draw);
 #endif
 
-/* the display buffer D_80098934 points to, as func_80062368 links into it: its ordering table slot at +0x8C */
+/* the display buffer D_80098934 points to, as Menu_draw_backdrop links into it: its ordering table slot at +0x8C */
 typedef struct {
     u8 pad0[0x8C];
     P_TAG ot;
 } DispBuf8C;
 
-/* Draws a 7 x 5 grid of 64 x 64 textured sprites (clut 0x3E77, uv (0xC0, 0x88), grey 0x80) behind a draw-mode packet, one primitive chain
- * from the scratchpad primitive pointer (+0x70): the sprites sit at -0x40 + 0x40 * column and -0x40 + 0x40 * row plus the low 6 bits of the
- * scratchpad halfword at +2 (read again for each sprite), and the chain is linked into the display buffer's table slot at +0x8C. Proposed name Menu_backdrop_draw (m7-callmap1 call map, docs/naming-log.md). */
-void func_80062368(void) {
-    u32 *p = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+/* Draws the 7 x 5 menu backdrop as a chain of 64-pixel sprites.
+ * The low six bits of scratchpad +2 scroll both axes. The renderer
+ * links the chain into the display buffer's ordering table at +0x8C. */
+void Menu_draw_backdrop(void) {
+    u32 *packet = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
     u32 *head;
-    u32 *q;
+    u32 *next_packet;
     s32 row, col;
-    s32 r;
-    u32 *disp;
-    DispBuf8C *buf;
+    s32 scroll;
+    u32 *display_slot;
+    DispBuf8C *display;
 
-    p[0] = 0x02000000;
-    p[1] = 0xE100000D;
-    p[2] = 0;
-    p[0] = ((u32)2 << PSX_TAG_LEN_SHIFT) | PSX_LINK(p + 5);
-    head = p;
-    p += 5;
+    packet[0] = 0x02000000;
+    packet[1] = 0xE100000D;
+    packet[2] = 0;
+    packet[0] = ((u32)2 << PSX_TAG_LEN_SHIFT) | PSX_LINK(packet + 5);
+    head = packet;
+    packet += 5;
     for (row = 0; row < 5; row++) {
         for (col = 0; col < 7; col++) {
-            q = p + 5;
-            p[0] = ((u32)4 << PSX_TAG_LEN_SHIFT) | PSX_LINK(q);
-            p[1] = 0x64808080;
-            r = *(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 0x3F;
-            p[3] = 0x3E7788C0;
-            p[4] = 0x400040;
-            p[2] = (((col - 1) * 0x40 + r) & 0xFFFF) | (((row - 1) * 0x40 + r) << 16);
-            p = q;
+            next_packet = packet + 5;
+            packet[0] = ((u32)4 << PSX_TAG_LEN_SHIFT) | PSX_LINK(next_packet);
+            packet[1] = 0x64808080;
+            scroll = *(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 0x3F;
+            packet[3] = 0x3E7788C0;
+            packet[4] = 0x400040;
+            packet[2] = (((col - 1) * 0x40 + scroll) & 0xFFFF) | ((u32)((row - 1) * 0x40 + scroll) << 16);
+            packet = next_packet;
         }
     }
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p);
-    disp = D_80098934;
-    buf = PS1_P(DispBuf8C, disp[0]);
-    addPrims(&buf->ot, head, p - 5);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(packet);
+    display_slot = D_80098934;
+    display = PS1_P(DispBuf8C, display_slot[0]);
+    addPrims(&display->ot, head, packet - 5);
 }
 
 /* The player's sound requests on the return to play (main state 3, step 1), made by each screen that hands back to it: Start_menu_state (state 4, from START),

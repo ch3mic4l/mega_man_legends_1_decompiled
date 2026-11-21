@@ -8,6 +8,7 @@
 #include "memmap.h"
 #include "objhdr.h"
 #include "plwork.h"
+#include "ps1ops.h"
 #include "ps1ptr.h"
 #include "psyq/libgpu.h"
 #include "scene.h"
@@ -41,7 +42,8 @@ typedef struct {
 typedef struct GameRec {
     s8 state;       /* 0x00, indexes the handler table */
     s8 sub;         /* 0x01 */
-    u8 pad2[2];
+    u8 cleared2;    /* 0x02, cleared by Game_run_main_task's initial word store */
+    u8 cleared3;    /* 0x03, cleared by the same store */
     u32 w4;         /* 0x04 */
     u32 w8;         /* 0x08 */
     u8 padC[0x44];
@@ -99,14 +101,14 @@ void func_8001B314(void);
 void func_80016D0C(u8 *arg0);
 extern u16 D_800C0C2A;
 
-/* The main loop: sets scratchpad byte 1 to 2 and zeroes the first word of D_800C1B10 (the state and
- * step bytes), then forever calls the handler D_80082114[state] with the record, followed by
- * func_80031AA4, Game_update_play_time, Game_check_soft_reset and func_80012E98(1). */
-void func_800155A4(void) {
+/* The title's new game, continue and stage-toggle paths schedule this task.
+ * Clears the initial state and step, then dispatches the active game state,
+ * updates play time, checks soft reset and yields each iteration. */
+void Game_run_main_task(void) {
     GameRec *state = &D_800C1B10;
 
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
-    *(s32 *)state = 0; /* the state byte is the low byte of a word */
+    PS1_SET_BYTE_QUAD(state->state, state->sub, state->cleared2, state->cleared3, 0, 0, 0, 0);
     while (1) {
         PS1_FN(StateCall, D_80082114[state->state])(state);
         func_80031AA4();
@@ -202,7 +204,7 @@ void Game_entry_state(GameRec *game) {
 /* Main state 2 completes the transition to normal stage play.
  * Step 0 places the player at the spawn when requested and waits in func_80016D64.
  * Both steps reset the camera block with func_80038648 and run the stage step
- * func_8001F3C8 before selecting the normal per-frame state 3. */
+ * Stage_enter_selected_area before selecting the normal per-frame state 3. */
 void Game_spawn_state(GameRec *rec) {
     SpawnRec *spawn = &D_800C3558;
 
@@ -217,7 +219,7 @@ void Game_spawn_state(GameRec *rec) {
         /* fallthrough */
     case 1:
         func_80038648();
-        func_8001F3C8();
+        Stage_enter_selected_area();
         spawn->clear14 = 0;
         rec->state = 3;
         rec->sub = 0;
@@ -293,7 +295,7 @@ void Game_play_state(GameRec *rec) {
                 rec->b51 = spawn->b17;
                 rec->b52 = rec->b53;
                 Player_place_at_spawn(pl, spawn, 0);
-                func_8001F3C8();
+                Stage_enter_selected_area();
                 spawn->clear14 = 0;
             } else {
                 rec->sub += 1;
@@ -396,7 +398,7 @@ void Actor_step_pool_10(void);
 void Effect_step_main_pool(void);
 void Camera_scene_step(void);
 void Nearobj_collide_pairs(void);
-void func_80037F60(void);
+void Stage_idx_drain_break_cells(void);
 void Map_step_stage_marker(void);
 void Scene_draw_step(void);
 void Backdrop_draw_layers(void);
@@ -430,7 +432,7 @@ void Game_step_frame(void) {
     Effect_step_main_pool();
     Camera_scene_step();
     Nearobj_collide_pairs();
-    func_80037F60();
+    Stage_idx_drain_break_cells();
     Map_step_stage_marker();
     Scene_draw_step();
     Backdrop_draw_layers();
@@ -473,7 +475,7 @@ extern s32 D_80098864; /* the scene number (game.c); a scalar in this -G0 file *
 /* Runs the START menu (main state 4, D_80082114[4]). Opens the menu, delegates each frame to func_8005EC34, then returns to play.
  * A five-step handler on the state record, step in the signed byte +1. 0 waits for the
  * scratchpad byte 0 (the display buffer in use) to be non-zero, sets D_80098810 and the scene word D_80098864 to 1, runs Moji_work_stop_all and func_80063EF0, keys off the voices 0x10, 0x16 and 0x17 (func_8001B2F0),
- * starts the fade 0 and steps on; 1 clears D_80098810, runs func_8005EBE4, queues Cd_enqueue_2(0, 1, 0) and steps on; 2 adds func_8005EC34's answer to the step; 3 sets D_80098810 to 1,
+ * starts the fade 0 and steps on; 1 clears D_80098810, runs Start_init_menu_state, queues Cd_enqueue_2(0, 1, 0) and steps on; 2 adds func_8005EC34's answer to the step; 3 sets D_80098810 to 1,
  * clears D_80098864, runs func_8001F5E4 and steps on; 4 waits for the CD, clears D_80098810, runs Player_resume_sounds on the player, clears bit 0x40 of the player's flag byte +0xBD, restarts the
  * fade (Moji_work_stop_all, func_80063F28(-1)) and returns to state 3, step 1. MATCHING at -G0 (the globals are reached by lui/sw). */
 void Start_menu_state(GameRec *rec) {
@@ -490,14 +492,14 @@ void Start_menu_state(GameRec *rec) {
             func_8001B2F0(0x16);
             func_8001B2F0(0x17);
             func_80017C30(0);
-            rec->sub = (u8)rec->sub + 1;
+            rec->sub = rec->sub + 1;
         }
         break;
     case 1:
         D_80098810 = 0;
-        func_8005EBE4();
+        Start_init_menu_state();
         Cd_enqueue_2(0, 1, 0);
-        rec->sub = (u8)rec->sub + 1;
+        rec->sub = rec->sub + 1;
         break;
     case 2:
         rec->sub += func_8005EC34();
@@ -506,7 +508,7 @@ void Start_menu_state(GameRec *rec) {
         D_80098810 = 1;
         D_80098864 = 0;
         func_8001F5E4();
-        rec->sub = (u8)rec->sub + 1;
+        rec->sub = rec->sub + 1;
         break;
     case 4:
         if (Cd_is_busy() == 0) {

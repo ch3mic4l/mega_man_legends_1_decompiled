@@ -1971,9 +1971,10 @@ s16 Math_compute_target_launch_pitch(u8 *source, u8 *target, s16 speed, s16 cap,
 }
 
 /* Equivalence test: src/pc/functest/func_80030D30.c (kept). */
-/* Computes launch pitch between two signed-halfword positions with speed, gravity
- * and a horizontal distance cap. Calls SquareRoot0 and ratan2; leaves both inputs unchanged.
- * Used by Math_compute_target_launch_pitch and stage aiming code. */
+/* Computes launch pitch for Math_compute_target_launch_pitch and stage aiming.
+ * Uses the capped horizontal separation and an 8.8 vertical delta in the angle
+ * calculation. Zero speed returns 0. With zero horizontal separation the pitch
+ * is a quarter turn, with its sign selected by the vertical comparison. */
 /* FAKEMATCH(frame-pad, edited body): frame_gap[2] pads sp+0x1C..0x27, covered only by the sibling func_8003EEC0 in another file, game_8003BE40.c (refused 2026-11-07) */
 s16 func_80030D30(s16 *from, s16 *to, s16 speed, s16 cap, s16 gravity) {
     s32 work[3];
@@ -2114,8 +2115,8 @@ typedef struct {
 } Obj31324;
 PS1_LAYOUT(Obj31324, 0x1C0);
 /* Initializes a destination record from one joint of a model owner.
- * Copies the joint matrix and position, points to the near model row,
- * and moves the owner's byte at +0xF9 + 4 * joint, leaving -1 there.
+ * Copies the joint matrix and position, including a 16.16 position copy.
+ * Points at model row joint + 1 and takes the owner's joint byte, leaving -1.
  * The consumer of the destination record is unknown. */
 void func_80031324(Obj31324 *owner, Dst31324 *destination, s16 joint) {
     destination->a = ((Row32 *)((u8 *)owner + joint * 32 + 0x240))->a; /* PS1-layout: the rows start at +0x240; a local row pointer costs the order of the index add (1 line) */

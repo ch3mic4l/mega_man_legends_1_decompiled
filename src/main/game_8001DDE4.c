@@ -229,7 +229,7 @@ void func_8001E390(u32 selected_flag) {
 
 extern u16 Scene_fade_level_steps[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern u16 D_800C1B70[]; /* the fade level; extent unknown, an incomplete array keeps absolute addressing */
-void func_800179FC(void);
+void Fade_build_darkened_palettes(void);
 
 /* Adds the signed table step selected by step_index to the fade level.
  * Clamps the new level to 0..255 and redraws the darkened palette. */
@@ -242,7 +242,7 @@ void func_8001E3F0(s32 step_index) {
     } else if ((s16)level >= 0x100) {
         D_800C1B70[0] = 0xFF;
     }
-    func_800179FC();
+    Fade_build_darkened_palettes();
 }
 
 /* Updates two scene flags for the slot. The primary flag at slot + 0x7E0
@@ -299,11 +299,11 @@ void func_8001E4C4(u8 *tab_a, u8 *tab_b) {
 extern u8 D_800BC730[], D_800BC733, D_800BC739; /* D_800BC730: an object record (PS1-layout) */
 extern u32 D_800C4C6C[];
 extern s32 D_800BC740, D_800BC748, D_800BC7D0, D_800BC7D4, D_800BC7D8, D_800BC7E0, D_800BC7E4, D_800BC7E8;
-void func_80038324(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
-void func_800384A4(s32 *arg0, s32 *arg1, s32 arg2, void *arg3);
+void Camera_set_orbit_view(s32 *origin, s32 distance, s32 yaw, s32 pitch);
+void Camera_aim_scene_at_point(s32 *arg0, s32 *arg1, s32 arg2, void *arg3);
 
 void func_8001E550(void) {
-    s32 eye[4]; /* VECTOR: the callees copy/read four words (func_80038324, func_80037FB4's vec[3]) */
+    s32 eye[4]; /* VECTOR: the callees copy/read four words (Camera_set_orbit_view, func_80037FB4's vec[3]) */
     s32 target[3];
     s32 eye_z_fixed, target_z_offset;
     u8 *obj = D_800BC730;
@@ -331,14 +331,14 @@ void func_8001E550(void) {
     }
     eye[2] = eye_z_fixed >> 16;
     if (obj[8] == 0) {
-        func_80038324(eye, *(s16 *)(obj + 0x4A), *(s16 *)(obj + 0x42), *(s16 *)(obj + 0x46)); /* PS1-layout */
+        Camera_set_orbit_view(eye, *(s16 *)(obj + 0x4A), *(s16 *)(obj + 0x42), *(s16 *)(obj + 0x46)); /* PS1-layout */
         return;
     }
     target[0] = (*(s32 *)(obj + 0x70) + *(s32 *)(obj + 0xA0)) >> 16;
     target[1] = (*(s32 *)(obj + 0x74) + *(s32 *)(obj + 0xA4)) >> 16;
     target_z_offset = *(s32 *)(obj + 0xA8);
     target[2] = (*(s32 *)(obj + 0x78) + target_z_offset) >> 16;
-    func_800384A4(eye, target, target_z_offset, obj);
+    Camera_aim_scene_at_point(eye, target, target_z_offset, obj);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001E550);
@@ -405,27 +405,27 @@ extern s32 Math_heading_quadrant_bases[]; /* the four base angles, 0x800 = half 
 /* Computes the 12-bit XZ heading from signed halfword coordinates. The signs
  * of dx and dz select the quadrant and whether to add or subtract catan of the
  * scaled absolute slope. With dx == 0, returns 0x800 for dz >= 0, else 0. */
-s32 func_8001E83C(s32 x0, s32 z0, s32 x1, s32 z1) {
+s32 Math_heading_xz(s32 x0, s32 z0, s32 x1, s32 z1) {
     s32 dx = (s16)x1 - (s16)x0;
     s32 dz = (s16)z1 - (s16)z0;
-    s32 num = dz * 4096;
-    s32 q = 0;
+    s32 scaled_dz = dz * 4096;
+    s32 quadrant = 0;
 
     if (dx < 0) {
         dx = -dx;
-        q = 2;
+        quadrant = 2;
     }
-    if (num < 0) {
-        num = -num;
-        q++;
+    if (scaled_dz < 0) {
+        scaled_dz = -scaled_dz;
+        quadrant++;
     }
     if (dx == 0) {
-        return (1 - q) * 2048;
+        return (1 - quadrant) * 2048;
     }
-    if (q == 0 || q == 3) {
-        return Math_heading_quadrant_bases[q] - catan(num / dx);
+    if (quadrant == 0 || quadrant == 3) {
+        return Math_heading_quadrant_bases[quadrant] - catan(scaled_dz / dx);
     }
-    return catan(num / dx) + Math_heading_quadrant_bases[q];
+    return catan(scaled_dz / dx) + Math_heading_quadrant_bases[quadrant];
 }
 
 /* Equivalence test: src/pc/functest/func_8001E968.c (kept). */

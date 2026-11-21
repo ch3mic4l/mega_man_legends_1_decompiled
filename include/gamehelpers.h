@@ -16,12 +16,12 @@ void func_800177CC(void *first, void *last);
 /* Clears the four 12-byte records at Screen_fx_slot (src/main/game_800485E4.c) */
 void func_80063EF0(void);
 void func_80063BA8(void);
-/* The START screen's third step uses these (src/main/game_800485E4.c): func_8005D95C returns the byte D_800BBD87 (nonzero: the choice is allowed), func_8005D9C4 is asm,
- * func_8005EBA4 / func_8005EBB4 set the halfwords D_800BBD94 / D_800BBD96 */
-s32 func_8005D95C(void);
+/* The START item list checks the gauge inhibit before offering shield repair.
+ * The repair releases the gauge. The timed items install the HUD countdowns. */
+s32 Hud_get_life_gauge_close_inhibit(void);
 void func_8005D9C4(void);
-void func_8005EBA4(s16 value);
-void func_8005EBB4(s16 value);
+void Player_set_invulnerability_timer(s16 ticks);
+void Player_set_camouflage_timer(s16 ticks);
 void func_80063F28(s32 idx); /* stops the screen effect slot idx, or all four with a negative idx (src/main/game_8006259C.c, MATCHING) */
 
 /* Keys off the voice `voice` (SsUtKeyOffV; src/main/game_80017618.c; the pause and map screens key off the voices 0x10, 0x16 and 0x17 on entry). The parameter is an s16, the definition's type. */
@@ -33,10 +33,10 @@ void func_80012ECC(void);
 /* One item of the lit-model lists (src/main/game_80037534.c; Light_stage_models and Light_fixed_models hand it each eight-byte entry) */
 void Light_bake_item_faces(u8 *item);
 
-/* The pause and map screens' helpers (src/main/game_8001F23C.c and src/main/game_800485E4.c, asm except func_8001F5E4): func_8001F5E4 and func_8005EBE4 take nothing, func_8005EC34 returns
- * the step to add to the screen's sub-state (a count, read whole). */
+/* Helpers used when opening, stepping and closing the START menu. */
 void func_8001F5E4(void);
-void func_8005EBE4(void);
+void Start_init_menu_state(void);
+/* Returns the increment to add to the menu's sub-state. */
 s32 func_8005EC34(void);
 
 /* The player's sound requests on the return to play (src/main/game_8005ECE0.c, C): each screen that hands back to play (main state 3, step 1) calls it,
@@ -109,7 +109,7 @@ u32 Start_strip_digits_draw(u32 prim, u32 xy, s32 value, s32 flags);
 u32 Start_pair_digits_draw(u32 prim, u32 xy, s32 value, s32 flags);
 
 /* The frame's display work (src/main/game_800485E4.c): draws the 7 x 5 sprite grid into the display buffer's ordering table; Title_continue_step and func_8005EC34 call it */
-void func_80062368(void);
+void Menu_draw_backdrop(void);
 
 /* The type of the START screen's step routines (the table D_8008DBB0, called by func_8005EC34 through PS1_FN with the address of the state word D_800A38F0; the answer is added to the step number) */
 typedef s32 StateStepFn(u32 *state_word);
@@ -144,10 +144,10 @@ void Model_draw_block_mode1(u8 *data, s32 depth);
 /* Draws one jointed model record (src/main/game_8001F23C.c, FUNCTIONAL); the SUPPORT screen's Support_draw_models hands it each of its two command buffers */
 void Model_draw_jointed(u8 *obj);
 
-/* Four routines the SUPPORT screen's "Enhance Weapon" step Support_roll_enhance_weapon calls (the types are the ones its test wraps): func_80037594 (src/main/game_80037534.c, C, no arguments);
+/* Four routines the SUPPORT screen's "Enhance Weapon" step Support_roll_enhance_weapon calls (the types are the ones its test wraps): Player_refill_selected_weapon (src/main/game_80037534.c, C, no arguments);
  * func_8005C24C (src/main/game_800485E4.c, C) takes a word and stores its low byte; func_80053AA4 (game_800485E4.c, asm) takes the number of a message slot (its low byte); Game_zenny_add (game_800426F8.c, asm) takes an
  * amount, a mode word (0 in the call) and a selector (0 in the call): it adds the amount to the Zenny D_800C1B2C, clamped, and subtracts it from D_800C1B30 (selector 0) or D_800C1B34 */
-void func_80037594(void);
+void Player_refill_selected_weapon(void);
 void func_8005C24C(s32 value);
 /* Sets the byte D_80098830 from the low byte of a word (src/main/game_800485E4.c, C): Start_down_menu_step passes the unnarrowed sum slot + 0x80, so the parameter is a word and the byte store narrows */
 void func_8005C218(s32 value);
@@ -170,7 +170,7 @@ static inline s32 Zenny_spent_sub(s32 total, s32 cost) {
     return total - cost;
 }
 /* The sibling of Game_zenny_add for the other pick-up kinds (game_800426F8.c, asm): an amount (a halfword, loaded unsigned) and a mode word (0 in the call); Stage_effect_pickup_test calls it. */
-void func_80043340(s32 amount, s32 mode);
+void func_80043340(s32 amount, s32 player_slot);
 /* The pick-up test of a stage effect record (src/main/game_80043F34.c, FUNCTIONAL; test src/pc/functest/Stage_effect_pickup_test.c): rec is the host pointer of the record. */
 void Stage_effect_pickup_test(u8 *rec);
 /* The model draw (game_8001F23C.c, FUNCTIONAL): draws the record at rec (the block at +0x14 of a SUPPORT work record) with the flag byte; and the 64-entry sine table (game.c fills it, step 0x40 of 0x1000). */

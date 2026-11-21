@@ -120,16 +120,16 @@ extern u8 D_8009F108[], D_800C3580[]; /* pools of 16 records of 0x3C0 and 4 of 0
  * is within `limit`, the one whose direction from the actor (halfwords at +0x14 / +0x18) is in the half plane of the heading turned by `turn` (non-negative dot product with it) and has the
  * largest dot product with the actor's heading (+0x56 plus +0x116, a 4096 turn), at least `min_dot` (4.12 fixed point times 4.12). The first pool is searched first, the second only
  * replaces the winner with a strictly larger dot product. Returns the record or 0. Plain C does not match: the original's frame (0xA8) has 0x30 bytes no live local explains (ten words below the first position copy, 8 bytes between the heading and the side vector), see docs/hard-m7-lane4k.md. */
-/* Actor_select_forward_target (proposed). Searches the two actor pools for the strongest forward candidate.
+/* Actor_select_forward_target. Searches the two actor pools for the strongest forward candidate.
  * Applies flag, distance and turned-side gates with normalized XZ direction;
  * keeps the first candidate on a tie and writes no actor data. */
-/* Equivalence test: src/pc/functest/func_80035C90.c. m7-frc4: written as the asm runs it (two pool loops, the heading re-read for each
+/* Equivalence test: src/pc/functest/Actor_select_forward_target.c. m7-frc4: written as the asm runs it (two pool loops, the heading re-read for each
  * rsin/rcos, the winner's position copied to the stack with pad 1). The original's frame is 0xA8: 0x28 bytes below origin and 8 between
  * forward and side that no local explains and no same-file sibling covers (docs/hard-m7-frc4.md); the two pad locals give them. The
  * winner's position address is formed first and the record from the same index (m7-retry33b). */
 extern u8 D_8009F108[], D_800C3580[];
 /* FAKEMATCH(frame-pad): pad[10] and pad2 give the original 0xA8 frame (0x30 bytes no live local explains; no same-file sibling, refused 2026-11-01 / 11-07) */
-u8 *func_80035C90(u8 *actor, s32 turn, u32 limit, s32 min_dot) {
+u8 *Actor_select_forward_target(u8 *actor, s32 turn, u32 limit, s32 min_dot) {
     typedef struct { u8 flags, pad01[0x13]; SVECTOR pos; u8 pad1C[0x64]; u32 distance; u8 tail[0x33C]; } Pick16;
     PS1_LAYOUT(Pick16, 0x3C0);
     typedef struct { u8 flags, pad01[0x13]; SVECTOR pos; u8 pad1C[0x64]; u32 distance; u8 tail[0x520]; } Pick4;
@@ -325,17 +325,12 @@ extern s32 D_80097D0C[3]; /* the three vector words func_80049C54 takes; the rea
 #define OBJ_POS(i) (*(s16 *)(obj + 0x14 + (i)))
 #define KIND_ROW(sym) (sym[chase[6] * 4])
 
-/* One 0x10-byte chase record of the family of Chase_step_toward_object (PS1-layout: +0..+4 position, +6 kind, +7 state, +8..+0xC velocity, +0xE timer, +0xF a signed
- * height step in 16ths) following the actor record (word +0x80 below the kind's limit, else the state is cleared and 0 returned). State 0: func_80030628
- * (actor, the player work D_800B51B0, a zero vector, the sign-extended actor_yaw) with bit 4 of its result set returns 0; otherwise the record starts at the actor's position
- * (y plus 16 times the signed +0xF) in state 1 with the velocity player position - record position and the first timer of the kind's row. State 1: the vector
- * to the player position (an axis delta beyond +-0x687E clears the state) is normalised, Math_steer_direction steers the velocity (0x165, 0xFF069DA), the position moves by
- * 25/1024 of it, func_80049C54 checks the move (twice, the second time at the half step; a failure clears the state), the timer counts down (zero clears the state);
- * with the position within 100 of the player's on every axis the record goes to state 2 (the kind's reload as timer; sound 0x9C when scratchpad 0x75 is 2) and the
- * result is func_8005EBD4() < 1, else 0 with the state kept. State 2: func_8005EBD4() above 0 clears timer and state; otherwise func_8005D4C0() and func_80030628
- * with a vector of nines: bit 4 set counts the timer down (zero clears the state, else 1 is returned), bit 4 clear reloads the timer and returns 1.
- * Called by func_8003648C and stage code with the actor's yaw at +0x56. The name stays func_: what the chasing record stands for in the game (a shot, a
- * pickup drawn to the player) is not known, nor what func_8005EBD4 decides on arrival. */
+/* Steps the stage actor's 0x10-byte chase record. Starts at the actor,
+ * steers toward the player through full- and half-step map probes, then
+ * reports contact. The START camouflage timer suppresses the contact
+ * result and clears the chase on the next contact-state step. */
+/* PS1-layout: position +0, kind +6, state +7, velocity +8, timer +0xE,
+ * and signed height step in units of 16 at +0xF. */
 s32 func_800364B0(u8 *chase, u8 *actor, s32 actor_yaw) {
     SVECTOR step, dir, player_pos; /* step: the steered velocity, then the move (also the offset vector func_80030628 takes); dir: the normalised direction, then the half-step point */
     VECTOR delta;
@@ -508,8 +503,9 @@ void Fog_set_depth_limit(s16 limit) {
 extern u8 D_8009A370[], D_8009A371[], D_8009A372[]; /* not $gp in the asm: [] */
 extern u16 D_8009A374[];
 
-/* Sets the far colour (r, g, b) and the fog start `near` (projection distance 0x180) and keeps the four values in D_8009A370..74 (func_80036B00 copies them out). */
-void func_80036A88(s32 r, s32 g, s32 b, s32 near) {
+/* Apply the far colour and fog start to the GTE with projection distance 0x180.
+ * The st1a colour fade updates these values and saves them for the next fade. */
+void Fog_set_far_color_and_near(s32 r, s32 g, s32 b, s32 near) {
     SetFarColor(r, g, b);
     SetFogNear(near, 0x180);
     D_8009A370[0] = r;
@@ -527,8 +523,9 @@ typedef struct {
 } CopyRec;
 PS1_LAYOUT(CopyRec, 8);
 
-/* Copies the far colour bytes and the fog start that func_80036A88 kept into the four halfwords of out. */
-void func_80036B00(CopyRec *out) {
+/* Copy the cached far RGB and fog start into four halfwords.
+ * The st1a carrier setup for kind 0xFC uses them as a fade endpoint. */
+void Fog_get_far_color_and_near(CopyRec *out) {
     out->w0 = D_8009A370[0];
     out->w2 = D_8009A371[0];
     out->w4 = D_8009A372[0];

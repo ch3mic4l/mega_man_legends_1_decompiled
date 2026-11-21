@@ -14,16 +14,17 @@
 #include "ovl/stgrec.h"
 #include "stage_id.h"
 
-/* One of the player's 16 eight-byte slots at +0x4F4 (PS1-layout); idx selects an eight-byte entry of the s16 array that
- * D_80089EAC[slot] points at, and val is that entry's second halfword. */
+/* One of the player's 16 eight-byte weapon slots at +0x4F4.
+ * charge_level selects an eight-byte row of D_80089EAC[slot].
+ * charge holds the current amount, initialized from halfword 1 of that row. */
 typedef struct {
     s8 f0;
-    s8 idx;
+    s8 charge_level;
     s8 f2;
     s8 f3;
     s8 f4;
     u8 pad5;
-    s16 val;
+    s16 charge;
 } PlayerSlot;
 PS1_LAYOUT(PlayerSlot, 8);
 
@@ -38,45 +39,51 @@ void Player_reset_weapon_slots(u8 *player) {
     slot = (PlayerSlot *)(player + 0x4F4); /* PS1-layout */
     for (slot_index = 0; slot_index < 0x10; slot_index++, slot++) {
         slot->f0 = 0;
-        slot->idx = 0;
+        slot->charge_level = 0;
         slot->f2 = 0;
         slot->f3 = 0;
         slot->f4 = 0;
-        slot->val = PS1_P(s16, D_80089EAC[slot_index])[slot->idx * 4 + 1];
+        slot->charge = PS1_P(s16, D_80089EAC[slot_index])[slot->charge_level * 4 + 1];
     }
 }
 
 extern s8 D_800B5322[]; /* Player_work byte (outside the gp window: []) */
 
-/* Re-reads the value of the player slot D_800B5322 selects (the same lookup as Player_reset_weapon_slots makes for all 16 slots, for the one slot). */
-void func_80037594(void) {
-    u8 *p;
-    s32 i;
+/* Refill the player's selected weapon after equip, enhancement or restore.
+ * Reload the slot's charge from its current level, using the same table as
+ * Player_reset_weapon_slots. */
+void Player_refill_selected_weapon(void) {
+    u8 *slot_record;
+    s32 slot_index;
 
-    i = D_800B5322[0];
-    p = D_800B51B0 + (i << 3);
-    *(s16 *)(p + 0x4FA) = PS1_P(s16, D_80089EAC[i])[*(s8 *)(p + 0x4F5) * 4 + 1]; /* PS1-layout: the slot's val and idx */
+    slot_index = D_800B5322[0];
+    slot_record = D_800B51B0 + (s32)((u32)slot_index << 3); /* PS1-layout: 8-byte weapon slot stride from Player_work */
+    *(s16 *)(slot_record + 0x4FA) = PS1_P(s16, D_80089EAC[slot_index])[*(s8 *)(slot_record + 0x4F5) * 4 + 1]; /* PS1-layout: slot charge and charge level */
 }
 
-/* Halfword 0 of the entry the slot `slot_no` of the player record `player` points at (the slot's `f0` (+0x4F4) selects the entry of the slot's table D_80089EAC).
- * In these four the offset stays signed (`(s32)((u32)slot_no << 3)`, a defined shift), so a negative slot addresses the same bytes on PC as on PS1. */
-s32 func_800375D4(u8 *player, s32 slot_no) {
-    return PS1_P(s16, D_80089EAC[slot_no])[*((s8 *)player + (s32)((u32)slot_no << 3) + 0x4F4) * 4];
+/* Read halfword 0 of the slot's weapon table, indexed by its byte 0.
+ * The kick phase and shell overlays use it to set the hit value. */
+s32 func_800375D4(u8 *player, s32 slot_index) {
+    return PS1_P(s16, D_80089EAC[slot_index])[*((s8 *)player + (s32)((u32)slot_index << 3) + 0x4F4) * 4];
 }
 
-/* Halfword 1 of the entry the slot `slot_no` of the player record `player` points at (the slot's `idx` (+0x4F5) selects the entry of the slot's table D_80089EAC). */
-s32 func_80037604(u8 *player, s32 slot_no) {
-    return PS1_P(s16, D_80089EAC[slot_no])[*((s8 *)player + (s32)((u32)slot_no << 3) + 0x4F5) * 4 + 1];
+/* Read the maximum charge from halfword 1, indexed by the slot's charge level.
+ * The equip menu compares it against the current charge at slot +6. */
+s32 func_80037604(u8 *player, s32 slot_index) {
+    return PS1_P(s16, D_80089EAC[slot_index])[*((s8 *)player + (s32)((u32)slot_index << 3) + 0x4F5) * 4 + 1];
 }
 
-/* Halfword 2 of the entry the slot `slot_no` of the player record `player` points at (the slot's `f2` (+0x4F6) selects the entry of the slot's table D_80089EAC). */
-s32 func_80037634(u8 *player, s32 slot_no) {
-    return PS1_P(s16, D_80089EAC[slot_no])[*((s8 *)player + (s32)((u32)slot_no << 3) + 0x4F6) * 4 + 2];
+/* Read halfword 2, indexed by the slot's byte 2.
+ * Shell handlers use it for lifetime, velocity or radius, depending on the weapon. */
+s32 func_80037634(u8 *player, s32 slot_index) {
+    return PS1_P(s16, D_80089EAC[slot_index])[*((s8 *)player + (s32)((u32)slot_index << 3) + 0x4F6) * 4 + 2];
 }
 
-/* Halfword 3 of the entry the slot `slot_no` of the player record `player` points at (the slot's `f3` (+0x4F7) selects the entry of the slot's table D_80089EAC). */
-s32 func_80037664(u8 *player, s32 slot_no) {
-    return PS1_P(s16, D_80089EAC[slot_no])[*((s8 *)player + (s32)((u32)slot_no << 3) + 0x4F7) * 4 + 3];
+/* Reads the signed frame offset from halfword 3 of the selected weapon row.
+ * The signed byte at player +0x4F7, plus eight bytes per slot, selects the row.
+ * Both weapon attack handlers add this value to their phase-2 frame. */
+s32 Weapon_get_attack_frame_offset(u8 *player, s32 slot_index) {
+    return PS1_P(s16, D_80089EAC[slot_index])[*((s8 *)player + (s32)((u32)slot_index << 3) + 0x4F7) * 4 + 3];
 }
 
 void Stage_idx_damage(u16 rec_no, s32 damage);
@@ -111,11 +118,11 @@ void func_80037738(s32 mask, s32 damage) {
 
 extern u8 D_8015C006[], D_8015C008[]; /* 0x800 records of 12 bytes: +2 a halfword (set below), +4 a stored address; outside the gp window: [] */
 void Stage_idx_break_record(s32 record_index);
-void func_80037C50(u16 rec);
+void Stage_idx_push_break_cell(u16 rec);
 
 /* Damages the IDX record `rec_no` (the halfword at +6: the low 12 bits a count that reads as hit points, the top 4 bits a shift that scales the damage):
  * the damage `damage >> shift` is taken off, and a record left with none (0 or less) is passed on by the sign of the first word its node points to: negative to Stage_idx_break_record, else
- * to func_80037C50; a record left with some keeps its shift bits and the new hit points.
+ * to Stage_idx_push_break_cell; a record left with some keeps its shift bits and the new hit points.
  * MATCHING (m7-swfix16; was FUNCTIONAL at 1 differing line after a 15-minute, 100,000-iteration permuter run): the node word is read through
  * IdxRecord at the literal address STAGE_IDX, which assembles to the asm's `addu at,a3,at`; the symbol form `D_8015C008 + rec_no * 12` gives
  * `addu at,at,a3` (the 1 line). The same fix as func_8003AC9C. `.venv/bin/python tools/diff.py Stage_idx_damage`: MATCH. */
@@ -131,7 +138,7 @@ void Stage_idx_damage(u16 rec_no, s32 damage) {
         if (*PS1_P(s32, ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[rec_no].node) < 0) {
             Stage_idx_break_record(rec_no);
         } else {
-            func_80037C50(rec_no);
+            Stage_idx_push_break_cell(rec_no);
         }
     } else {
         *p = (hp_word & 0xF000) | left;
@@ -274,16 +281,16 @@ s32 func_80037C14(s32 rec) {
 extern u16 D_80097D24; /* number of pending entries in D_8009A376 */
 extern u16 D_8009A378[]; /* the pending entries, one per halfword from index 0 (the stack top is D_8009A376[D_80097D24]); [] outside the gp window */
 
-/* Queues IDX record `rec` (below 0x800) for func_80037F60: pushes a halfword, the record's x and z halfwords in 512-unit cells less the scratchpad bytes 0x40 and 0x41
- * (x in the low byte, z in the high byte), on the entry stack and counts it. */
-void func_80037C50(u16 rec) {
-    s16 *p;
-    u16 n;
+/* Push the damaged record's packed x/z cell onto the break stack.
+ * Stage_idx_damage uses this path when the node needs a cell walk. */
+void Stage_idx_push_break_cell(u16 rec) {
+    s16 *position;
+    u32 top;
 
     if (rec < 0x800) {
-        p = (s16 *)((u8 *)MEMMAP_PTR(STAGE_IDX) + rec * 12); /* PS1-layout */
-        n = D_80097D24;
-        D_8009A378[n] = (((p[0] + 0x8000) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40))) + ((((p[2] + 0x8000) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41))) << 8);
+        position = (s16 *)((u8 *)MEMMAP_PTR(STAGE_IDX) + rec * 12); /* PS1-layout */
+        top = D_80097D24;
+        D_8009A378[top] = (((position[0] + 0x8000) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40))) + ((u32)(((position[2] + 0x8000) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41))) << 8);
         D_80097D24++;
     }
 }
@@ -294,7 +301,7 @@ extern s8 D_80089EEC[], D_80089EF4[], D_80089EFC[], D_80089F00[]; /* neighbour c
 #define TILE_H (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)))
 #define TILE_MAP PS1_P(s16, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)))
 
-/* One step of the flood fill of func_80037F60 over the tile map (scratchpad: the window's width and height at 0x44 and 0x46, the address of the s16 map of IDX record numbers at 0x48):
+/* One step of the flood fill of Stage_idx_drain_break_cells over the tile map (scratchpad: the window's width and height at 0x44 and 0x46, the address of the s16 map of IDX record numbers at 0x48):
  * `cell` (x in the low byte, z in the high byte) is a cell of the entry stack. The record in it is hit with count left (the halfword at +6 of the record, low 12 bits): the equal
  * record in the eight cells around (offsets D_80089EEC / D_80089EF4) go on the stack, then Stage_idx_break_record clears the record. No count left: the entry is popped and the
  * cells around it (four, D_80089EFC / D_80089F00) with another record, a node of the same key (halfword +2 of the node word at +8) and a count left go on the stack.
@@ -353,7 +360,7 @@ void func_80037CD8(u16 cell);
 
 /* Process the top break cell until the stack empties. The worker enqueues
  * neighboring cells and clears each linked IDX record as it breaks. */
-void func_80037F60(void) {
+void Stage_idx_drain_break_cells(void) {
     while (D_80097D24 != 0) {
         func_80037CD8(D_8009A376[D_80097D24]);
     }
@@ -428,10 +435,12 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037FB4);
 
 extern s32 D_800A39A0[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Copies the 16-byte vector to D_800A39A0 and passes all four arguments on to func_80037FB4. */
-void func_80038324(s32 *vec, s32 dist, s32 yaw, s32 pitch) {
-    memcpy(D_800A39A0, vec, 16);
-    func_80037FB4(vec, dist, yaw, pitch);
+/* Save the four-word orbit origin, then rebuild the view at the supplied
+ * distance, yaw and pitch. The scene camera uses this path when its script
+ * supplies angles instead of a target point. */
+void Camera_set_orbit_view(s32 *origin, s32 distance, s32 yaw, s32 pitch) {
+    memcpy(D_800A39A0, origin, 16);
+    func_80037FB4(origin, distance, yaw, pitch);
 }
 
 s32 SquareRoot0(s32 x);
@@ -457,9 +466,10 @@ void func_80038370(s32 *eye, s32 *target) {
     func_80037FB4(eye, dist, yaw, -ratan2(target[1] - eye[1], dist));
 }
 
-/* The camera's aim for an object (the second route of func_8001E550): copies the 16-byte camera position eye to D_800A39A0, then
- * aims it at target (func_80038370 copies it again). unused_c and unused_obj are not read (func_8001E550 passes the third sum and the object). */
-void func_800384A4(s32 *eye, s32 *target, s32 unused_c, void *unused_obj) {
+/* Save the scripted eye vector and aim the scene camera at its target.
+ * The caller also passes the object's Z offset and pointer, which this
+ * helper leaves unused. The eye and target each occupy four words. */
+void Camera_aim_scene_at_point(s32 *eye, s32 *target, s32 unused_c, void *unused_obj) {
     memcpy(D_800A39A0, eye, 16);
     func_80038370(eye, target);
 }
@@ -635,7 +645,7 @@ extern u8 D_80097D5C[], D_80097D60[];
 extern s16 D_80098660, D_80098662, D_80098664;
 void func_8001E550(void);
 void Camera_run_queued_command(void);
-void func_800392CC(void);
+void Camera_step_behind_player(void);
 s32 Camera_yaw_limit(s32 yaw, s32 margin, s32 step);
 s32 Camera_yaw_distance(s32 yaw, s32 cam_yaw);
 
@@ -651,7 +661,7 @@ s32 Camera_yaw_distance(s32 yaw, s32 cam_yaw);
     cam->home.w[2] = CAM_TARGET()->pos.z
 
 /* The scene camera's step (the block D_800A3958, PS1-layout; +4 mode, +5 state, +6 a hold flag): after Camera_run_queued_command it does nothing but
- * func_8001E550 unless the mode byte is 1, and func_800392CC while the hold flag is set. Else the state byte picks a follow behaviour: 0 blends
+ * func_8001E550 unless the mode byte is 1, and Camera_step_behind_player while the hold flag is set. Else the state byte picks a follow behaviour: 0 blends
  * the position / angle words (+0xC, +0x10, +0x14 and +0x48..+0x50 from the two goal sets at +0x24.. / +0x3C.. and +0x68.. / +0x88..) by the
  * blend byte +0xA toward the player (stepped by +9; -1 = settled) or, settled and not locked (+1), follows the player with a speed-dependent
  * turn (D_80097D28, from D_800B5264 and Camera_yaw_limit / Camera_yaw_distance) and a distance word D_80097D2C (0x200..0x300, grown by 10 while the
@@ -677,7 +687,7 @@ void Camera_scene_step(void) {
     }
     D_80098668++;
     if (D_800A3958.lock != 0) {
-        func_800392CC();
+        Camera_step_behind_player();
         D_8009866C = D_800A3958.lock;
         return;
     }
@@ -911,7 +921,7 @@ extern s32 Camera_distance_blend_active, Camera_distance_blend_frames, Camera_di
 #define CAMB4(o) (*((u8 *)&D_800A3958 + (o))) /* PS1-layout: a byte of the camera block */
 /* Follow behind the player while the scene camera is held. Blend between two
  * distances on a pad press, then aim with the current shake offset. */
-void func_800392CC(void) {
+void Camera_step_behind_player(void) {
     u8 *camera = (u8 *)&D_800A3958; /* PS1-layout */
 
     D_800A39A0[0] = D_800B51C4[0];
@@ -1201,6 +1211,8 @@ void Camera_run_queued_command(void) {
 
 extern s8 D_800A395A[], D_800A395B[];
 
+/* Return the camera word used as shot pitch by the shell spawn routines.
+ * When the camera flag at +8 is clear, the shot pitch is zero. */
 /* FAKEMATCH(parked-const): the local one supplies the always-true guard on the enabled return path (refused 2026-11-04). */
 s32 func_80039B80(void) {
     s32 v;
@@ -1218,7 +1230,7 @@ s32 func_80039B80(void) {
 
 /* Set the current follow pose weight and the reduction from the
  * default total weight of 0x100. */
-void func_80039BA4(s8 follow_weight, s8 total_reduction) {
+void Camera_set_follow_blend_weights(s8 follow_weight, s8 total_reduction) {
     D_800A395A[0] = follow_weight;
     D_800A395B[0] = total_reduction;
 }
@@ -1228,8 +1240,9 @@ extern s32 D_800A3964[]; /* extent unknown; incomplete array preserves absolute 
 extern s32 D_800A3968[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A396C[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Copy the follow pose used to aim the camera each frame. */
-void func_80039BBC(s32 *position, s32 distance, s32 yaw, s32 pitch) {
+/* Copy the current follow position and store the distance, yaw and pitch
+ * used to aim the camera each frame. */
+void Camera_set_follow_pose(s32 *position, s32 distance, s32 yaw, s32 pitch) {
     memcpy(D_800A39A0, position, 16);
     D_800A3964[0] = distance;
     D_800A3968[0] = yaw;
@@ -1241,8 +1254,9 @@ extern s32 D_800A3988[]; /* extent unknown; incomplete array preserves absolute 
 extern s32 D_800A398C[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A3990[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Copy the pose to blend with the current follow pose. */
-void func_80039C08(s32 *position, s32 distance, s32 yaw, s32 pitch) {
+/* Copy the origin position and store its distance, yaw and pitch. The scene
+ * step blends this pose with the current follow pose when its weight is set. */
+void Camera_set_follow_blend_origin(s32 *position, s32 distance, s32 yaw, s32 pitch) {
     memcpy(D_800A39D0, position, 16);
     D_800A3988[0] = distance;
     D_800A398C[0] = yaw;
@@ -1253,9 +1267,9 @@ extern s32 D_800A397C[]; /* extent unknown; incomplete array preserves absolute 
 extern s32 D_800A3980[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A3984[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Copy the starting pose used for camera movement.
- * The st05 gate scene calls this to set its starting position and yaw. */
-void func_80039C54(VECTOR *position, s32 distance, s32 yaw, s32 pitch) {
+/* Copy the starting position and set the distance, yaw and pitch for
+ * the camera move. The st05 title setup calls this at player handoff. */
+void Camera_set_move_start(VECTOR *position, s32 distance, s32 yaw, s32 pitch) {
     memcpy(D_800A39C0, position, 16);
     D_800A397C[0] = distance;
     D_800A3980[0] = yaw;
@@ -1267,24 +1281,28 @@ extern s32 D_800A3970[]; /* extent unknown; incomplete array preserves absolute 
 extern s32 D_800A3974[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A3978[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Camera setter: copies the 16-byte vector `vec` to D_800A39B0 and stores the three words D_800A3970, D_800A3974, D_800A3978 (val0..val2). */
-void func_80039CA0(s32 *vec, s32 val0, s32 val1, s32 val2) {
-    memcpy(D_800A39B0, vec, 16);
-    D_800A3970[0] = val0;
-    D_800A3974[0] = val1;
-    D_800A3978[0] = val2;
+/* Stage a vector at CameraWork +0x58 and a word at +0x18.
+ * Camera_scene_step adds the last two inputs to yaw and pitch in the
+ * unblended aim path. The roles of the first two inputs are unresolved. */
+void func_80039CA0(s32 *vector, s32 word, s32 yaw_offset, s32 pitch_offset) {
+    memcpy(D_800A39B0, vector, 16);
+    D_800A3970[0] = word;
+    D_800A3974[0] = yaw_offset;
+    D_800A3978[0] = pitch_offset;
 }
 
 extern s32 D_800A3994[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A3998[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A399C[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Camera setter: copies the 16-byte vector `vec` to the target triple (D_800A39E0) and stores the three words D_800A3994, D_800A3998, D_800A399C (val0..val2). */
-void func_80039CEC(s32 *vec, s32 val0, s32 val1, s32 val2) {
-    memcpy(&D_800A39C0[0].tx, vec, 16);
-    D_800A3994[0] = val0;
-    D_800A3998[0] = val1;
-    D_800A399C[0] = val2;
+/* Copy the destination vector and set the distance, yaw and pitch used
+ * by Camera_scene_step's move interpolation. The vector copy starts at
+ * CamPos.tx and spans the whole 16-byte destination. */
+void func_80039CEC(s32 *target, s32 distance, s32 yaw, s32 pitch) {
+    memcpy(&D_800A39C0[0].tx, target, 16);
+    D_800A3994[0] = distance;
+    D_800A3998[0] = yaw;
+    D_800A399C[0] = pitch;
 }
 
 /* Adds the displacement at `disp` (three halfwords) to both camera triples: the position D_800A39C0 and the target D_800A39E0 (CamPos). */
@@ -1301,13 +1319,14 @@ extern s8 D_800C4C49[];
 extern s32 D_80098670, D_80098674;
 extern u8 D_800C4C48[];
 
-/* Sets D_80097D2C, clears the byte D_800B55FD and restores the scene bytes that Camera_move_start_scene_hold saved, like
- * Camera_move_end_scene_restore. No caller found in the main EXE or the overlays. */
-void func_80039DE8(void) {
+/* Reset the follow distance to 0x200, clear the player camera flag and
+ * restore the state and transition mode saved by Camera_move_start_scene_hold.
+ * No caller has been identified in the main executable or overlays. */
+void Camera_restore_scene_state(void) {
     D_80097D2C = 0x200;
     D_800B55FD[0] = 0;
-    D_800C4C49[0] = (s8)D_80098674;
-    D_800C4C48[0] = (u8)D_80098670;
+    D_800C4C49[0] = D_80098674;
+    D_800C4C48[0] = D_80098670;
 }
 
 void Camera_start_player(void);

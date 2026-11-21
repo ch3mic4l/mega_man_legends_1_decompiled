@@ -581,7 +581,7 @@ extern u8 D_8009AB30[], D_8009AB31[]; /* first two bytes of the sector write buf
 /* Marks the first two bytes of the buffer as 0xFF and writes sector 0.
  * Slot zero selects channel 0, and a nonzero slot selects 0x10.
  * Returns 1 when the hardware wait reports IOE (event result 0). */
-s32 func_80064FF0(s32 slot) {
+s32 Card_write_sector_zero(s32 slot) {
     D_8009AB31[0] = 0xFF;
     D_8009AB30[0] = 0xFF;
     Card_flush_hw_events();
@@ -1638,8 +1638,9 @@ void Game_format_play_time(void) {
 }
 
 extern u8 D_80097FF4[], D_80097FF5[], D_80097FF7[], D_80097FF8[], D_80097FFA[], D_80097FFB[];
-/* Formats Game_work's 30 Hz counter as h:mm:ss digit glyphs. The st15 caller
- * prepares this clock text just before opening a Moji window. */
+/* Formats Game_work's 30 Hz counter as hh:mm:ss. The st15 caller prepares
+ * the digits before opening a Moji window. Kind 4 of Moji_draw_CD_write_number_glyphs
+ * copies this eight-byte span, including the two existing separators. */
 void func_80067B7C(void) {
     u32 seconds, minutes, hours, digit;
     seconds = (u32)D_800C1B24[0] / 30;
@@ -1680,8 +1681,9 @@ void Save_encode_title_glyphs(void) {
     D_8008FA88[0] = D_80098124[D_80098800[0]];
 }
 
-/* Sets the four words at 0x800BE428..0x800BE434 (0x3F00, 0x18, 0x80, 0): scene work, purpose unknown. MATCHING (m7-farmperm3, farm permuter base score 0): the words lie beyond the
- * gp window, so they are unsized `[]` externs, which keep the lui/sw addressing (docs/compiler.md, "Extern redeclaration"). */
+/* Sce_flag_init sets these four defaults after clearing the flags on a
+ * new game. The individual words' uses are unverified. They lie beyond
+ * the gp window, so unsized externs keep the original lui/sw addressing. */
 extern s32 D_800BE428[], D_800BE42C[], D_800BE430[], D_800BE434[];
 
 void func_80067E18(void) {

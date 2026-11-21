@@ -11,10 +11,10 @@
  *     else ratan2(s16 at +0x190, s16 at +0x194) + 0x800; rec[0x71] = ((ang - s16 rec[0x56] + s16 rec[0x116] + 0x200) & 0xFFF) / 0x400 + 1 (1..4); v < 0 with
  *     v & 0x7F == 1: rec[0x116] += 0x800. For v <= 0 then: rec[0x71] & 0x7F == 2: rec[0x112] = (rec[0x112] + 1) & 3, rec[0x116] += 0x400; == 4: the same
  *     with -1 and -0x400.
- *   - rec[0x174] = rec[0x177] = 0; f & L: Hud_check_or_open_life_gauge(dmg); f & 0x40000000: func_8005D98C(); then (Hud_check_or_open_life_gauge(0) or Hud_test_inhibit_after_cooldown()) != 0: h = s16 rec[0x6E];
- *     h > 0: rec[0x6E] = h - dmg (16 bits) and, when that halfword is <= 0, rec[0x6E] = 0 and func_8005D98C(); h <= 0: rec[0x6E] = h - dmg; then
+ *   - rec[0x174] = rec[0x177] = 0; f & L: Hud_check_or_open_life_gauge(dmg); f & 0x40000000: Hud_hold_life_gauge_open(); then (Hud_check_or_open_life_gauge(0) or Hud_test_inhibit_after_cooldown()) != 0: h = s16 rec[0x6E];
+ *     h > 0: rec[0x6E] = h - dmg (16 bits) and, when that halfword is <= 0, rec[0x6E] = 0 and Hud_hold_life_gauge_open(); h <= 0: rec[0x6E] = h - dmg; then
  *     t = rec[0x73] + dmg (byte, loaded AFTER the calls), rec[0x73] = t, and when ((s8 rec[0x16A]) + 1) * 16 < (s8) t: rec[9] = 0xC, rec[0xA] = 1, else
- *     Actor_hit_reaction_start(rec, f). Neither: (s16 rec[0x6E] > 0 ? Hud_check_or_open_life_gauge(dmg) : func_8005D98C()), then Actor_hit_reaction_start(rec, f).
+ *     Actor_hit_reaction_start(rec, f). Neither: (s16 rec[0x6E] > 0 ? Hud_check_or_open_life_gauge(dmg) : Hud_hold_life_gauge_open()), then Actor_hit_reaction_start(rec, f).
  *   - then r = rand() & 0x100; rec[0x56] = rec[0x56] - 0x80 + r (16 bits); rec[0xB] = (rec[0x71] & 0x7F) == 1 (rec[0x71] loaded AFTER the calls and rand).
  *
  * What the memory is: the test works on one image of three windows of `ps1ram` (the scene byte, the callees' D_800BBD80 block with its surroundings, an area
@@ -23,18 +23,18 @@
  * rec[0x73], D_800BBD82/83 are rec[0x6E]/[0x6F] (the health halfword), D_800BBD90 and D_800BBD94 are rec[0x7C] and rec[0x80]): the callees' stores then change what the
  * function loads afterwards, which fixes the order of its loads against its calls (rec[0x73] and the health halfword loaded after the calls). Place B does not
  * fix the final rec[0x71] load: its alias D_800BBD85 is only changed from 0 to 2 by the helpers, and the angle block has made a zero byte nonzero before them.
- * Place C (REC_C = D_800BBD81 - 0x71: D_800BBD81 is rec[0x71], D_800BBD85 is rec[0x75]) does: func_8005D4F8 sets D_800BBD81 = 0x1C on a record whose byte was 1, so
+ * Place C (REC_C = D_800BBD81 - 0x71: D_800BBD81 is rec[0x71], D_800BBD85 is rec[0x75]) does: Hud_life_gauge_open sets D_800BBD81 = 0x1C on a record whose byte was 1, so
  * only a rec[0x71] load AFTER the state-helper calls gives the right rec[0xB]. REC_B and REC_C are word aligned like every record the game has.
  *
  * Expectations: (1) the literal rows `rows` (the initial fields, the callees' globals and the complete expected changes, derived by hand from the description
- * above and the callees' definitions (func_8005D4F8 sets D_800BBD85 = 2 and D_800BBD81 = 0x1C when D_800BBD85 is 0; Hud_check_or_open_life_gauge(a) returns 0 when
- * D_800BBD94 > 0, 1 when D_800BBD85 is neither 0 nor 3, else 0 for a == 0, else calls func_8005D4F8 and clears D_800BBD82, D_800BBD83 and D_800BBD90 and returns 1;
- * Hud_test_inhibit_after_cooldown returns D_800BBD87 unless D_800BBD94 > 0; func_8005D98C sets D_800BBD87 = 1 and calls func_8005D4F8 unless D_800BBD94 > 0; Actor_hit_reaction_start(rec, f):
+ * above and the callees' definitions (Hud_life_gauge_open sets D_800BBD85 = 2 and D_800BBD81 = 0x1C when D_800BBD85 is 0; Hud_check_or_open_life_gauge(a) returns 0 when
+ * D_800BBD94 > 0, 1 when D_800BBD85 is neither 0 nor 3, else 0 for a == 0, else calls Hud_life_gauge_open and clears D_800BBD82, D_800BBD83 and D_800BBD90 and returns 1;
+ * Hud_test_inhibit_after_cooldown returns D_800BBD87 unless D_800BBD94 > 0; Hud_hold_life_gauge_open sets D_800BBD87 = 1 and calls Hud_life_gauge_open unless D_800BBD94 > 0; Actor_hit_reaction_start(rec, f):
  * rec[9] = 0xC and rec[0xA] = 0 when rec[0x74] != 0 or f & 0x41000000 or s16 rec[0x6E] <= 0, else nothing when rec[9] == 0xB and rec[0xA] < 2, else rec[9] = 0xB, rec[0xA] = 0;
  * func_80031198: dz = (b.vz - a.vz) << 4, dx = (b.vx - a.vx) << 16, dz == 0: 0xC00 for dx >= 0, else 0x400; dz > 0: catan(dx / dz) + 0x800; dz < 0:
  * (0x1000 - catan(-dx / dz)) & 0xFFF; the rows with dz != 0 use dx == 0 so that only catan(0) counts, whatever the table), every byte of the three windows not listed stays as it was:
  * model == literal image == C on the complete image. (2) `model()`, the asm with its registers over `ps1ram` (every load sees the stores before it, the real
- * callee chain: the production Hud_check_or_open_life_gauge, Hud_test_inhibit_after_cooldown, func_8005D98C, Actor_hit_reaction_start, func_80031198, ratan2, rand and the library arctangent psyq_catan, whose HLE
+ * callee chain: the production Hud_check_or_open_life_gauge, Hud_test_inhibit_after_cooldown, Hud_hold_life_gauge_open, Actor_hit_reaction_start, func_80031198, ratan2, rand and the library arctangent psyq_catan, whose HLE
  * since m7-catan is the real one; it reads its arctangent table from ps1ram (D_80092B64), which is zero in the test's RAM: the test writes a table from the
  * formula round(4096 / (2 pi) * atan(2^-i)) there and restores it); on seeded random scenes the C and the model must agree on the image; path counters assert that the
  * scenes reach every path of the function and of its callee inputs (the model counts them); the record place B is a share of the scenes. The collateral-store control
@@ -58,7 +58,7 @@
 void Player_hit_react(u8 *rec);
 s32 Hud_check_or_open_life_gauge(s32 arg0);
 s32 Hud_test_inhibit_after_cooldown(void);
-void func_8005D98C(void);
+void Hud_hold_life_gauge_open(void);
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
 void Actor_hit_reaction_start(u8 *rec, u32 flags);
 
@@ -337,7 +337,7 @@ L800418B4:
     }
     if (s2 & 0x40000000u) {
         cov[C_CALL_98C_FLAG]++;
-        func_8005D98C();
+        Hud_hold_life_gauge_open();
     }
     v0 = (u32)Hud_check_or_open_life_gauge(0);
     if ((s32)ld16s(G94) > 0)
@@ -370,7 +370,7 @@ L80041904:
     }
     cov[C_H_CLAMP]++;
     st16(s0 + 0x6E, 0);
-    func_8005D98C();
+    Hud_hold_life_gauge_open();
     goto L80041940;
 L80041938:
     v0 = v1 - s1;
@@ -403,7 +403,7 @@ L8004197C:
     Hud_check_or_open_life_gauge((s32)s1);
     goto L800419A4;
 L8004199C:
-    func_8005D98C();
+    Hud_hold_life_gauge_open();
 L800419A4:
     if (ld8(s0 + 0x74) != 0)
         cov[C_41_C74]++;
@@ -628,7 +628,7 @@ static const Row rows[] = {
      {FL(0x10), RF(0x71, 1, 5), RF(0x6E, 2, 50), AB(G82, 1, 7), AB(G83, 1, 8), AB(G90, 2, 0x1234), RF(0x56, 2, 0x200)},
      {RF(0x174, 1, 0), RF(0x177, 1, 0), AB(G85, 1, 2), AB(G81, 1, 0x1C), AB(G82, 1, 0), AB(G83, 1, 0), AB(G90, 2, 0), RF(9, 1, 0xB), RF(0xA, 1, 0), RF(0x56, 2, 0x280),
       RF(0xB, 1, 0)}},
-    {"no-branch, health 0: func_8005D98C, 41A44 sets 0xC", 0, 0,
+    {"no-branch, health 0: Hud_hold_life_gauge_open, 41A44 sets 0xC", 0, 0,
      {FL(0x10), RF(0x71, 1, 5), RF(0x6E, 2, 0), RF(0x56, 2, 0x200)},
      {RF(0x174, 1, 0), RF(0x177, 1, 0), AB(G87, 1, 1), AB(G85, 1, 2), AB(G81, 1, 0x1C), RF(9, 1, 0xC), RF(0xA, 1, 0), RF(0x56, 2, 0x180), RF(0xB, 1, 0)}},
     {"no-branch, D94 > 0: the callees do nothing, 41A44 returns early", 0, 0,
@@ -637,7 +637,7 @@ static const Row rows[] = {
     {"no-branch, D85 3: Hud_check_or_open_life_gauge(16) clears but keeps D85", 0, 0,
      {FL(0x10), RF(0x71, 1, 5), RF(0x6E, 2, 50), AB(G85, 1, 3), AB(G82, 1, 7), AB(G83, 1, 8), AB(G90, 2, 0x1234)},
      {RF(0x174, 1, 0), RF(0x177, 1, 0), AB(G82, 1, 0), AB(G83, 1, 0), AB(G90, 2, 0), RF(9, 1, 0xB), RF(0xA, 1, 0), RF(0x56, 2, 0xFF80), RF(0xB, 1, 0)}},
-    {"flag 30: func_8005D98C, then yes by D85 = 2, 41A44 flag arm", 0, 0,
+    {"flag 30: Hud_hold_life_gauge_open, then yes by D85 = 2, 41A44 flag arm", 0, 0,
      {FL(0x40000010u), RF(0x71, 1, 5), RF(0x6E, 2, 50)},
      {RF(0x174, 1, 0), RF(0x177, 1, 0), AB(G85, 1, 2), AB(G81, 1, 0x1C), AB(G87, 1, 1), RF(0x6E, 2, 34), RF(0x73, 1, 16), RF(9, 1, 0xC), RF(0xA, 1, 0), RF(0x56, 2, 0xFF80),
       RF(0xB, 1, 0)}},
@@ -682,7 +682,7 @@ static const Row rows[] = {
      {FL(0x40000005u), RF(0x71, 1, 5), RF(0x6E, 1, 100), RF(0x6F, 1, 0), RF(0x73, 1, 0x20)},
      {RF(0x174, 1, 0), RF(0x177, 1, 0), RF(0x6E, 2, 95), RF(0x73, 1, 6), RF(9, 1, 0xC), RF(0xA, 1, 0), RF(0x56, 2, 0xFF80), RF(0xB, 1, 0)}},
     /* place C (D81 = rec[0x71], D82 = rec[0x72], D83 = rec[0x73], D85 = rec[0x75], D90 = rec[0x80], D94 = rec[0x84]): v = 1 skips the angle block, so rec[0x71] is
-     * still 1 when the state helpers run; Hud_check_or_open_life_gauge(5) (D94 = 0, D85 = 0) calls func_8005D4F8, which sets D85 = 2 and D81 = rec[0x71] = 0x1C, and clears D82, D83, D90;
+     * still 1 when the state helpers run; Hud_check_or_open_life_gauge(5) (D94 = 0, D85 = 0) calls Hud_life_gauge_open, which sets D85 = 2 and D81 = rec[0x71] = 0x1C, and clears D82, D83, D90;
      * the yes arm then reads rec[0x73] = 0 (t = 5), 41A44 takes the 0xC arm by flag 24, and the last decision loads rec[0x71] = 0x1C: rec[0xB] = 0 (a byte read before the calls gives 1) */
     {"C: the callee rewrites rec[0x71] (1 -> 0x1C) after the angle block: rec[0xB] = 0", 2, 0,
      {FL(0x01000005u), RF(0x71, 1, 1), RF(0x6E, 2, 100), RF(0x72, 1, 9), RF(0x73, 1, 7), RF(0x80, 2, 0x1234)},

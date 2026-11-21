@@ -285,47 +285,48 @@ PS1_LAYOUT(PalRun, 4);
 extern PalRun D_80097A38[]; /* two runs */
 
 /* MATCHING (m7-swfix23; was FUNCTIONAL). The run table read per field (as bytes at D_80097A38 / D_80097A3A cc1 kept both addresses in
- * registers: 53 differing lines) and the destination pointer declared inside the inner loop (a farm permuter find): declared with `base`,
- * cc1 computes the `lvl < 0x41` test once before the loops, the original on every colour (14 lines). Native test src/pc/functest/func_800179FC.c (kept). */
+ * registers: 53 differing lines) and the destination pointer declared inside the inner loop (a farm permuter find): declared with `palette`,
+ * cc1 computes the `fade_level < 0x41` test once before the loops, the original on every colour (14 lines). Native test src/pc/functest/Fade_build_darkened_palettes.c (kept). */
 /* Writes the darkened copy of two 128-colour runs of the palette image D_8008F168 (at 0x2000 colours further): at fade levels 0x21..0x40
- * every 5-bit channel loses 8, at 0..0x20 it loses 0x12 (never below 0), above 0x40 the colours are copied unchanged. */
-void func_800179FC(void) {
-    s32 lvl = (s16)D_800C1B70[0];
-    u32 j;
-    u32 i;
-    u16 *base = D_8008F168;
+ * every 5-bit channel loses 8, and at 0..0x20 it loses 0x12 (never below 0). Other levels copy the colours unchanged.
+ * Bit 15 is preserved. */
+void Fade_build_darkened_palettes(void) {
+    s32 fade_level = (s16)D_800C1B70[0];
+    u32 run_index;
+    u32 colour_index;
+    u16 *palette = D_8008F168;
 
-    for (j = 0; j < 2; j++) {
-        for (i = 0; i < 0x80; i++) {
-            u32 p = base[(D_80097A38[j].y << 8) + (i + D_80097A38[j].x)];
-            s32 r = p & 0x1F;
-            s32 g = (p >> 5) & 0x1F;
-            s32 b = (p >> 10) & 0x1F;
-            s32 m = p & 0x8000;
-            u16 *dst = base + 0x2000;
+    for (run_index = 0; run_index < 2; run_index++) {
+        for (colour_index = 0; colour_index < 0x80; colour_index++) {
+            u32 colour = palette[(D_80097A38[run_index].y << 8) + (colour_index + D_80097A38[run_index].x)];
+            s32 red = colour & 0x1F;
+            s32 green = (colour >> 5) & 0x1F;
+            s32 blue = (colour >> 10) & 0x1F;
+            s32 high_bit = colour & 0x8000;
+            u16 *darkened = palette + 0x2000;
 
-            if ((u32)lvl < 0x41) {
-                if ((u32)lvl >= 0x21) {
-                    r -= 8;
-                    g -= 8;
-                    b -= 8;
+            if ((u32)fade_level < 0x41) {
+                if ((u32)fade_level >= 0x21) {
+                    red -= 8;
+                    green -= 8;
+                    blue -= 8;
                 } else {
-                    r -= 0x12;
-                    g -= 0x12;
-                    b -= 0x12;
+                    red -= 0x12;
+                    green -= 0x12;
+                    blue -= 0x12;
                 }
-                if (r < 0) {
-                    r = 0;
+                if (red < 0) {
+                    red = 0;
                 }
-                if (g < 0) {
-                    g = 0;
+                if (green < 0) {
+                    green = 0;
                 }
-                if (b < 0) {
-                    b = 0;
+                if (blue < 0) {
+                    blue = 0;
                 }
-                p = m | ((u32)b << 10) | ((u32)g << 5) | r;
+                colour = high_bit | ((u32)blue << 10) | ((u32)green << 5) | red;
             }
-            dst[(D_80097A38[j].y << 8) + (i + D_80097A38[j].x)] = p;
+            darkened[(D_80097A38[run_index].y << 8) + (colour_index + D_80097A38[run_index].x)] = colour;
         }
     }
 }
@@ -1615,23 +1616,25 @@ extern u32 D_80082C64[]; /* per kind: PS1 code address of its handler */
 typedef void CmdFn(u8 *rec);
 void Sound_mixer_step(void);
 
-/* Per-frame sound step: when D_80098958 is nonzero, runs Sound_mixer_step, stores each of the four slots' func_8001A0A8 result in its state byte (D_80098AFD), runs the handler D_80082C64[kind] on every queued command record (kind = top two bits of its table byte D_8008241C[id * 4]) and empties the queue. */
+/* When audio is enabled, step the mixer and refresh the four sequence
+ * status bytes. Dispatch each queued record by the top two bits of its
+ * command table entry, then reset the queue tail to the start. */
 void func_8001A110(void) {
-    s32 i;
-    s32 off;
-    u8 *rec;
+    s32 slot;
+    s32 slot_offset;
+    u8 *command;
 
     if (D_80098958 != 0) {
         Sound_mixer_step();
-        for (i = 0, off = 0; i < 4; i++, off += 8) {
-            D_80098AFD[off] = func_8001A0A8(i);
+        for (slot = 0, slot_offset = 0; slot < 4; slot++, slot_offset += 8) {
+            D_80098AFD[slot_offset] = func_8001A0A8(slot);
         }
-        rec = D_800BE4F8;
+        command = D_800BE4F8;
         if (PS1_P(u8, D_80098938) != D_800BE4F8) {
             do {
-                PS1_FN(CmdFn, D_80082C64[D_8008241C[*(s16 *)(rec + 2) * 4] >> 6])(rec);
-                rec += 0x14;
-            } while (rec != PS1_P(u8, D_80098938));
+                PS1_FN(CmdFn, D_80082C64[D_8008241C[*(s16 *)(command + 2) * 4] >> 6])(command);
+                command += 0x14;
+            } while (command != PS1_P(u8, D_80098938));
         }
         D_80098938 = PS1_A(D_800BE4F8);
     }
@@ -1656,21 +1659,23 @@ s32 func_8001A1FC(s32 bank_id) {
 
 extern u8 D_80098AD0[]; /* PS1-layout: 5 records of 8 bytes, id byte first (the SEP table; func_8001A1FC's twin for the bank slots) */
 
-/* Index (0..4) of the 8-byte record at D_80098AD0 whose first byte is `id`, or -1. */
-s32 func_8001A238(s32 id) {
-    s32 i;
-    s32 off;
+/* Find the loaded sequence resource for this command's sequence ID.
+ * The open handlers use its slot to fetch the SEQ or SEP data address.
+ * Returns -1 if the resource is absent. */
+s32 func_8001A238(s32 sequence_id) {
+    s32 slot;
+    s32 slot_offset;
 
-    for (i = 0, off = 0; i < 5; i++, off += 8) {
-        if (D_80098AD0[off] == id) {
-            return i;
+    for (slot = 0, slot_offset = 0; slot < 5; slot++, slot_offset += 8) {
+        if (D_80098AD0[slot_offset] == sequence_id) {
+            return slot;
         }
     }
     return -1;
 }
 
 extern s8 D_800C1B68[];
-s32 func_8001E83C(s32 x0, s32 z0, s32 x1, s32 z1);
+s32 Math_heading_xz(s32 x0, s32 z0, s32 x1, s32 z1);
 
 extern s16 D_800AD148[], D_800AD150;
 extern u32 D_80098A50;
@@ -1717,7 +1722,8 @@ void Sound_calc_volume(u8 *src, u16 vol, s16 *left, s16 *right, s16 dist) {
             return;
         }
         act = PS1_P(u8, D_80098A50);
-        ang = func_8001E83C(*(s16 *)(act + 0x14), *(s16 *)(act + 0x18), *(s16 *)(src + 4), *(s16 *)(src + 8)); /* PS1-layout */
+        ang = Math_heading_xz(*(s16 *)(act + 0x14) /* PS1-layout */, *(s16 *)(act + 0x18) /* PS1-layout */,
+                              *(s16 *)(src + 4) /* PS1-layout */, *(s16 *)(src + 8) /* PS1-layout */);
         /* NEEDED: the mask as its own statement (one expression: 48 differing lines, score 299) */
         k = *(s16 *)(PS1_P(u8, D_80098A50) + 0x56) - ang;
         k &= 0xFFF;
@@ -2342,8 +2348,10 @@ c3:
 void func_8001B63C(void) {
 }
 
-/* State handler: fades the CD audio out (mix volume 0x7F down to 1), sets bit 15 of D_800AD142[0], pauses the drive, and once it reports paused sets D_80098B42 to 1 and ends the request. Its twin Cd_fade_pause_without_reseek stores 2. */
-void func_8001B644(void) {
+/* CD dispatch routine 1 fades the mix and pauses the drive. When the
+ * pause completes, records status 1. The next ranged read then sets its
+ * filter and position and issues ReadS. */
+void Cd_fade_pause_for_reseek(void) {
     s32 volume;
 
     switch (Cd_state) {
@@ -3491,7 +3499,7 @@ void Scene_step_transition(void) {
 
 /* Whether scene flag `flag` is set (bit flag & 7 from the top of byte flag >> 3 of Sce_flag). */
 s32 Sce_flag_test(u32 flag) {
-    /* unused frame slot shared with the sibling functions Actor_anim_step_secondary, func_80012988, Stage_copy_halfwords (in this unit): the same 8 B frame, registers saved at sp+none, unused local area sp+0..7 */
+    /* unused frame slot shared with the sibling functions Actor_anim_step_secondary, Debug_move_memory_cursor, Stage_copy_halfwords (in this unit): the same 8 B frame, registers saved at sp+none, unused local area sp+0..7 */
     u8 pad[8]; /* unused: only reproduces the original's 8-byte stack frame */
     s32 bit = flag & 7;
     s32 idx = flag >> 3;

@@ -8,7 +8,7 @@
 
 /* The stage's main step and its per-frame step (src/main/game_8001F23C.c); callers discard the results. */
 s32 Stage_main_step(void);
-s32 func_8001F3C8(void);
+s32 Stage_enter_selected_area(void);
 
 /* Sets scene flag n (and the flags that follow from it). */
 void func_8001DA8C(u32 n);
