@@ -5,14 +5,14 @@
 ## m7-swfix12 (swfix lane, r1): main's next easiest functions
 
 Converted (MATCHING, 13 functions after the merge with master (r2): 11 by hand and `func_80057DF4` from the permuter, one over the task's 12; all in `game_800485E4.c`, the message-window/text-engine file that was free again): `func_8005753C`, `func_8005D844`, `func_8005D87C`, `func_8005D9C4`, `Moji_cmd_C1_call`,
-`func_80059E24`, `func_800561E8`, `func_80056234`, `func_8005C0E4`, `func_8005497C`, `func_80054A04`, `func_80048DAC`, `func_80057DF4`. (`func_80057DB8` was also converted here, found by the permuter, but master already had it as `Moji_cmd_CB_answer_via_list` (decomp62, reviewed); swfix's copy was dropped in the merge with master at `23485e1b`.)
+`Moji_draw_E7_call_stock_choice`, `func_800561E8`, `func_80056234`, `func_8005C0E4`, `func_8005497C`, `func_80054A04`, `func_80048DAC`, `func_80057DF4`. (`func_80057DB8` was also converted here, found by the permuter, but master already had it as `Moji_cmd_CB_answer_via_list` (decomp62, reviewed); swfix's copy was dropped in the merge with master at `23485e1b`.)
 
 What made the matches:
 
 - **`func_8005D844` / `func_8005D87C`** write the same 0x24-byte row (the sixth of the `D_800BBD78` table of `Hud_row_take`, at `D_800BBE2C`): one `lui` per store, so each field is its own *unsized* symbol (a sized
   one lands in `$gp`: the link fails with a truncated `GPREL16`). The two functions touch the same symbols with different widths, so the symbols are declared once as `s32 []` and `func_8005D844` views them
   as `s8`/`s16` where it stores them.
-- **`func_8005753C`** needs the result in a fresh pointer (`next`), not `p += ...` (the registers differ by 3 lines). **`func_80059E24`**: the byte after the command is read into an `s32` before the push
+- **`func_8005753C`** needs the result in a fresh pointer (`next`), not `p += ...` (the registers differ by 3 lines). **`Moji_draw_E7_call_stock_choice`**: the byte after the command is read into an `s32` before the push
   (reading it after, or as a `u8`, adds an `andi` or reorders the loads).
 - **`func_8005497C` / `func_80054A04`** (the call twins, parse and draw side): `slot->w44` goes into a local (formlint PLAIN MATCHES), `slot->w6C` / `slot->draw` must be re-read at each use (a cached local: 15
   differing lines, 136 -> 116 B and 128 -> 108 B), commented at the line.

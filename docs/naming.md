@@ -592,6 +592,9 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x800554E4` | `Moji_cmd_9D_scroll_after_delay` (was `func_800554E4`) | func | m7-mainname3 r1. D_8008A91C[0x9D]. Reads the delay from the script and adjusts lineh until the total scroll distance is reached. |
+| `0x80059D20` | `Moji_cmd_E7_call_stock_choice` (was `func_80059D20`) | func | m7-mainname3 r1. D_8008A91C[0xE7]. Uses the stock choices built by opcode 0xE6 to compute the missing amount, write it to the script and call the corresponding text in D_8008CE5C. |
+| `0x80059E24` | `Moji_draw_E7_call_stock_choice` (was `func_80059E24`) | func | m7-mainname3 r1. D_8008AAC4[0xE7]. Pushes the draw return position and calls the same text as the parser handler. |
 | `0x8005721C` | `Moji_cmd_BC_try_pay_list_price` (was `func_8005721C`) | func | m7-mainname3 r1. D_8008A91C[0xBC] selects an item in the answer list, uses the affordability test on the price table when the scene flag allows and records success. |
 | `0x80058788` | `Moji_cmd_D7_choice` (was `func_80058788`) | func | m7-mainname3 r1. D_8008A91C[0xD7]. Pairs with Moji_draw_D7_choice_cursor and increments the choice-record count. |
 | `0x80058EA0` | `Moji_cmd_DD_list_choice` (was `func_80058EA0`) | func | m7-mainname3 r1. D_8008A91C[0xDD]. Pairs with Moji_draw_DD_list_cursor and resets the marked list answer. |

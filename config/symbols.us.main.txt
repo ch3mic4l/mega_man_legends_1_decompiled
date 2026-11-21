@@ -408,3 +408,6 @@ Moji_draw_C5_write_count_fee = 0x800579D8; // type:func
 Moji_cmd_BC_try_pay_list_price = 0x8005721C; // type:func
 Moji_cmd_D7_choice = 0x80058788; // type:func
 Moji_cmd_DD_list_choice = 0x80058EA0; // type:func
+Moji_cmd_9D_scroll_after_delay = 0x800554E4; // type:func
+Moji_cmd_E7_call_stock_choice = 0x80059D20; // type:func
+Moji_draw_E7_call_stock_choice = 0x80059E24; // type:func

@@ -5616,11 +5616,12 @@ s32 Moji_cmd_9C_sce_flag_branch(MojiSlot *slot) {
     return 1;
 }
 
-/* A MojiCmdFn, the scrolling-window step: on first entry sets flag 0x01000000, reads the tick count at +1 and steps the line count (b3B); each call sets flag 0x10000000 and counts down; once the count is below 0
- * and the scroll for the lines (12 each) has run out it clears the answer indexes and flags and moves the parse position by 3, else moves the line offset (lineh) back by the step b3A. Returns 0 (stay). */
-s32 func_800554E4(MojiSlot *slot) {
-    s32 total;
-    s32 cnt;
+/* Parser opcode 0x9D starts a timed wait and then scrolls the window by
+ * one line group. Advances the script and clears the choice counters when
+ * the scroll completes. Yields to the window loop on every call. */
+s32 Moji_cmd_9D_scroll_after_delay(MojiSlot *slot) {
+    s32 scroll_height;
+    s32 ticks_left;
 
     if (!(slot->flags & 0x01000000)) {
         slot->flags |= 0x01000000;
@@ -5628,18 +5629,18 @@ s32 func_800554E4(MojiSlot *slot) {
         slot->b3B++;
     }
     slot->flags |= 0x10000000;
-    total = (s8)slot->b3B * 12;
+    scroll_height = (s8)slot->b3B * 12;
     slot->cnt--;
-    cnt = slot->cnt;
-    if (cnt < 0) {
+    ticks_left = slot->cnt;
+    if (ticks_left < 0) {
         s8 step = slot->b3A; /* codegen: a signed byte; as s32 it is 1 differing line */
 
-        if (cnt * step < -total) {
+        if (ticks_left * step < -scroll_height) {
             slot->b71 = 0;
             slot->b72 = 0;
             slot->b73 = 0;
             slot->b3B = 0;
-            slot->lineh += total;
+            slot->lineh += scroll_height;
             slot->flags &= 0xFEFFFFFF;
             slot->w6C += 3;
             slot->w48 = slot->w6C;
@@ -7821,27 +7822,28 @@ extern u32 D_8008CE5C[]; /* per answer: the PS1 address of a text (the second li
 extern s32 D_8008AF00[], D_800C1B38[];
 extern u8 D_800C1B7B[];
 
-/* A MojiCmdFn: [cmd, answer index]. With n = the answer D_800BE2F8[index], writes at the position +7 a number: n below 4 the difference weight D_8008AF00[n] - D_800C1B38[n]; else
- * D_8008AF00[n] times the byte and minus the word that run downwards from D_800C1B7B. Then pushes the parse position + 2 on the second stack (hC0) and jumps to the entry D_8008CE5C[n]. Returns 1. */
-s32 func_80059D20(MojiSlot *slot) {
-    s32 pos = slot->w6C;
-    s32 answer = PS1_P(u8, pos)[1];
-    u32 n = D_800BE2F8[answer];
-    s32 weight = D_8008AF00[n];
+/* Parser opcode 0xE7 writes the selected stock deficit into the script.
+ * Saves the next parse position and enters the text for that stock entry.
+ * Moji_cmd_E6_build_stock_choices populates the available choices. */
+s32 Moji_cmd_E7_call_stock_choice(MojiSlot *slot) {
+    s32 parse_pos = slot->w6C;
+    s32 choice_index = PS1_P(u8, parse_pos)[1];
+    u32 stock_index = D_800BE2F8[choice_index];
+    s32 stock_target = D_8008AF00[stock_index];
 
-    if (n < 4) {
-        Moji_write_number(0, weight - D_800C1B38[n], pos + 7);
+    if (stock_index < 4) {
+        Moji_write_number(0, stock_target - D_800C1B38[stock_index], parse_pos + 7);
     } else {
-        Moji_write_number(0, D_800C1B7B[-(s32)n] * weight - *(s32 *)(D_800C1B7B - 0x1F - (s32)n * 4), pos + 7); /* PS1-layout: the words and bytes run downwards (signed index: n is unsigned, and -n would be a huge offset on the 64-bit host) */
+        Moji_write_number(0, D_800C1B7B[-(s32)stock_index] * stock_target - *(s32 *)(D_800C1B7B - 0x1F - (s32)stock_index * 4), parse_pos + 7); /* PS1-layout: the words and bytes run downwards (signed index: stock_index is unsigned, and -stock_index would be a huge offset on the 64-bit host) */
     }
     slot->stack2[slot->hC0++] = slot->w6C + 2;
-    slot->w6C = D_8008CE5C[D_800BE2F8[answer]];
+    slot->w6C = D_8008CE5C[D_800BE2F8[choice_index]];
     return 1;
 }
 
-/* A MojiDrawFn like Moji_draw_C9_call_by_answer, but jumping into the table D_8008CE5C: pushes the draw position + 2 on the slot's stack (index hBE) and jumps the draw position to the entry that the
- * answer D_800BE2F8[n] picks, n being the byte after the command. */
-void func_80059E24(MojiSlot *slot) {
+/* Draw opcode 0xE7 saves the next draw position, then enters the
+ * selected stock text. Its parser partner also formats the deficit. */
+void Moji_draw_E7_call_stock_choice(MojiSlot *slot) {
     s32 answer = PS1_P(u8, slot->draw)[1];
 
     slot->stack[slot->hBE++] = slot->draw + 2; /* codegen: slot->draw is reread after the hBE update; caching it in a local (u32 draw = slot->draw before the answer read, used for both) changes the code and shrinks the function from 80 to 76 B */
