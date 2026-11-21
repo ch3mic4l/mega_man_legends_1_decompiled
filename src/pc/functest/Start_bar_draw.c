@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM placements, halfwords and words derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80061A2C` (src/main/game_8005ECE0.c, 548 bytes, an L2+START cell draw, m7-userpath39): func_80061A2C(x, y, value, which). The asm is func_80061A2C.s of the
+/* Equivalence test of the FUNCTIONAL `Start_bar_draw` (src/main/game_8005ECE0.c, 548 bytes, an L2+START cell draw, m7-userpath39): Start_bar_draw(x, y, value, which). The asm is Start_bar_draw.s of the
  * matching build's split (the three stack stores below the stack pointer are no data of the game and not modelled). With p = the word at scratchpad +0x70, row = y + 2 * which, col = (8 * which + 0x90) << 8,
  * col2 = (8 * which + 0x95) << 8, in the order of the asm:
  *
@@ -13,7 +13,7 @@
  * Expectations as for func_80061C50.c: literal rows with complete expected images and far-store controls, the model against the C on 4000 seeded cases, the flawed models each rejected at least three times. */
 #include "cellquad.h"
 
-_Static_assert(FT_SAME_TYPE(func_80061A2C, void(s32, s32, s32, s32)), "func_80061A2C vs the cell draw's signature");
+_Static_assert(FT_SAME_TYPE(Start_bar_draw, void(s32, s32, s32, s32)), "Start_bar_draw vs the cell draw's signature");
 
 #define S 0x00130000u
 #define DB 0x001E0000u
@@ -142,7 +142,7 @@ static void model(const CqCase *c, int flaw, unsigned *cls) {
 }
 
 static void call(const CqCase *c) {
-    func_80061A2C(c->a[0], c->a[1], c->a[2], c->a[3]);
+    Start_bar_draw(c->a[0], c->a[1], c->a[2], c->a[3]);
 }
 
 static s32 rv(void) {
@@ -290,8 +290,8 @@ static const CqRow rows[] = {
     ROW("table word on the second tag, sprite last", 0xCB, 0x46, 0x28, 0, 3, S + 0x28 - CQ_OT, w_on_second),
 };
 
-static const CqSpec spec = {"func_80061A2C", call, model, chain_bytes, pick, F_NFLAW - 1, flawname, C_N, classname, {100, 100, 50, 50, 100, 40, 100, 50}};
+static const CqSpec spec = {"Start_bar_draw", call, model, chain_bytes, pick, F_NFLAW - 1, flawname, C_N, classname, {100, 100, 50, 50, 100, 40, 100, 50}};
 
-void functest_func_80061A2C(void) {
+void functest_Start_bar_draw(void) {
     cq_run(&spec, rows, CQ_N(rows), 0x61A2Cu);
 }

@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are primitive words, flag bits and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80062028` (src/main/game_8005ECE0.c, 240 bytes, the number drawer, m7-userpath32): func_80062028(prim, xy, value, flags) makes (flags & 0xFF) digit
- * sprites, 5 words each, from prim on, from the right (the units digit first, then the tens, ...) and returns the address after the last one. The asm is func_80062028.s of the matching build's split:
+/* Equivalence test of the FUNCTIONAL `Start_strip_digits_draw` (src/main/game_8005ECE0.c, 240 bytes, the number drawer, m7-userpath32): Start_strip_digits_draw(prim, xy, value, flags) makes (flags & 0xFF) digit
+ * sprites, 5 words each, from prim on, from the right (the units digit first, then the tens, ...) and returns the address after the last one. The asm is Start_strip_digits_draw.s of the matching build's split:
  *
  *   - n = (flags & 0xFF) - 1; for i = n down to 0 (nothing when n < 0): digit = value - 10 * (value / 10) (the C remainder: negative for a negative value); the digit is skipped when
  *     (i != n or flags & 0x200) and value == 0 and flags & 0x100 (the zeros to the left of the number, the units digit too with 0x200); else the sprite at prim: [+0] = ((prim + 0x14) & 0xFFFFFF) | 0x04000000,
@@ -21,8 +21,8 @@
 #include "wraps.h"
 
 /* the number drawer (include/gamehelpers.h): (prim, xy, value, flags) -> the address after the digits; the hook type of its double is the same function type */
-_Static_assert(FT_SAME_TYPE(func_80062028, u32(u32, u32, s32, s32)), "func_80062028 vs the number drawer's signature");
-_Static_assert(FT_SAME_TYPE(FtNumDraw, func_80062028), "FtNumDraw vs func_80062028");
+_Static_assert(FT_SAME_TYPE(Start_strip_digits_draw, u32(u32, u32, s32, s32)), "Start_strip_digits_draw vs the number drawer's signature");
+_Static_assert(FT_SAME_TYPE(FtNumDraw, Start_strip_digits_draw), "FtNumDraw vs Start_strip_digits_draw");
 
 #define REGION 0x3000u /* the bytes from prim a call may write: 255 sprites of 20 bytes, and the flawed 511 */
 #define GUARD 64u
@@ -149,8 +149,8 @@ static int row_run(const Row *r, unsigned idx) {
         nsp = 10;
     fm_load(&im_base);
     fm_save(&im_entry);
-    ft_hook_func_80062028 = NULL;
-    got = func_80062028(prim, r->xy, r->value, r->flags);
+    ft_hook_Start_strip_digits_draw = NULL;
+    got = Start_strip_digits_draw(prim, r->xy, r->value, r->flags);
     fm_save(&im_c);
     fm_copy(&im_want, &im_entry);
     for (k = 0; k < nsp; k++) {
@@ -171,7 +171,7 @@ static int row_run(const Row *r, unsigned idx) {
     ok = !fm_cmp(r->name, "the C", &im_want, &im_c) && got == want_ret;
     if (!ok) {
         fx_fail++;
-        fprintf(stderr, "func_80062028: row %u (%s) failed (returned 0x%08X, want 0x%08X)\n", idx + 1, r->name, got, want_ret);
+        fprintf(stderr, "Start_strip_digits_draw: row %u (%s) failed (returned 0x%08X, want 0x%08X)\n", idx + 1, r->name, got, want_ret);
     }
     FT_CHECK(ok);
     {
@@ -235,8 +235,8 @@ static void run_case(void) {
     memcpy(ent, ps1ram + base - GUARD, sizeof(ent));
     if (whole)
         fm_save(&im_entry);
-    ft_hook_func_80062028 = NULL;
-    got = func_80062028(a.prim, a.xy, a.value, a.flags);
+    ft_hook_Start_strip_digits_draw = NULL;
+    got = Start_strip_digits_draw(a.prim, a.xy, a.value, a.flags);
     memcpy(reg_c, ps1ram + base - GUARD, sizeof(reg_c));
     if (whole)
         fm_save(&im_c);
@@ -254,7 +254,7 @@ static void run_case(void) {
         ok = ok && fm_equal(&im_want, &im_c);
     }
     if (!ok) {
-        fprintf(stderr, "func_80062028: random case %u (value %d flags 0x%X xy 0x%X prim 0x%X): the C returned 0x%X, the model 0x%X, or the images differ\n", n_cases, a.value, a.flags, a.xy, a.prim, got, mret);
+        fprintf(stderr, "Start_strip_digits_draw: random case %u (value %d flags 0x%X xy 0x%X prim 0x%X): the C returned 0x%X, the model 0x%X, or the images differ\n", n_cases, a.value, a.flags, a.xy, a.prim, got, mret);
         n_bad++;
     }
     FT_CHECK(ok);
@@ -275,7 +275,7 @@ static void run_case(void) {
     n_cases++;
 }
 
-void functest_func_80062028(void) {
+void functest_Start_strip_digits_draw(void) {
     unsigned i, nrows = (unsigned)(sizeof(rows) / sizeof(rows[0]));
     int f;
 
@@ -295,10 +295,10 @@ void functest_func_80062028(void) {
     FT_CHECK(st_zero > 300 && st_neg > 800 && st_none > 200 && st_wide > 300 && st_drawn > 5000 && st_skipped > 3000 && n_whole >= 200);
     for (f = F_NONE + 1; f < F_NFLAW; f++) {
         if (rej[f] < 3)
-            fprintf(stderr, "func_80062028: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
+            fprintf(stderr, "Start_strip_digits_draw: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
         FT_CHECK(rej[f] >= 3);
     }
-    printf("func_80062028: %u rows + %u cases; %u far-store controls; flawed models rejected:", nrows, n_cases, n_far);
+    printf("Start_strip_digits_draw: %u rows + %u cases; %u far-store controls; flawed models rejected:", nrows, n_cases, n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++)
         printf(" %u/%u", rej[f], flawruns[f]);
     printf("\n");

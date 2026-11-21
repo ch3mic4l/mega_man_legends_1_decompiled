@@ -224,8 +224,8 @@ FUNCTEST_DOUBLES = [
                     ("src/main/game_80017618.c", "Cd_request_finish", "real"), ("src/main/game_80017618.c", "func_8001B33C", "real"),
                     # func_80024E94 (the model block), called by Scene_view_draw in its own unit (its test records the call: wraps.c, FTG_24E94)
                     ("src/main/game_800203A8.c", "func_80024E94", "real"),
-                    # func_80062028 (the number drawer, FUNCTIONAL, with its own test), called by func_80061E0C in its own unit (that test replaces it by a recording double: wraps.c, ft_hook_func_80062028)
-                    ("src/main/game_8005ECE0.c", "func_80062028", "real"),
+                    # Start_strip_digits_draw (the number drawer, FUNCTIONAL, with its own test), called by Start_status_strip_draw in its own unit (that test replaces it by a recording double: wraps.c, ft_hook_Start_strip_digits_draw)
+                    ("src/main/game_8005ECE0.c", "Start_strip_digits_draw", "real"),
                     # func_8005382C (the text starter, FUNCTIONAL, test func_8005382C.c), called by Moji_draw_D6_text_request in its own unit (that test records the call: wraps.c, FTG_5382C) and by the SUPPORT
                     # overlay's step (support_Support_roll_talk_step.c, the same hook)
                     ("src/main/game_800485E4.c", "func_8005382C", "real"),

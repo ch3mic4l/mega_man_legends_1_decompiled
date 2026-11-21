@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, flag bits and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8005B5D8` (src/main/game_800485E4.c, 644 bytes, the window frame's flash: draw handler D_8008AAC0[10], m7-card-t9zd): one MojiSlot
- * (include/mojislot.h) in. The asm is func_8005B5D8.s of the matching build's split, in the order of its accesses (s = the slot, "sp" = the primitive write pointer, the word at
+/* Equivalence test of the FUNCTIONAL `Moji_sub_0A_frame_flash` (src/main/game_800485E4.c, 644 bytes, the window frame's flash: draw handler D_8008AAC0[10], m7-card-t9zd): one MojiSlot
+ * (include/mojislot.h) in. The asm is Moji_sub_0A_frame_flash.s of the matching build's split, in the order of its accesses (s = the slot, "sp" = the primitive write pointer, the word at
  * scratchpad 0x70, "db" = the word D_80098934, the display buffer's address):
  *   - the quad: v = sp; sp := v + 0x18; slot[0x98] := v; byte v+3 := 5; then through slot[0x98] (read again for each store): byte +7 := 0x28, byte +7 := byte +7 | 2, bytes
  *     +4, +5, +6 := the slot's bytes +0xB0, +0xB1, +0xB2;
@@ -29,7 +29,7 @@
 #include "wraps.h"
 
 /* the function is a handler of the draw table D_8008AAC4 (src/main/game_800485E4.c): the one handler type MojiDrawFn */
-_Static_assert(FT_SAME_TYPE(func_8005B5D8, MojiDrawFn), "func_8005B5D8 vs MojiDrawFn");
+_Static_assert(FT_SAME_TYPE(Moji_sub_0A_frame_flash, MojiDrawFn), "Moji_sub_0A_frame_flash vs MojiDrawFn");
 
 #define TOPB (~(u32)PSX_TAG_ADDR_MASK) /* the tag word's length byte */
 #define LOW24 ((u32)PSX_TAG_ADDR_MASK)
@@ -301,7 +301,7 @@ static int run_one(const Case *c, const char *name, int literal) {
 
     setup(c);
     fm_save(&im_entry);
-    func_8005B5D8(PS1_P(MojiSlot, PS1(c->slot)));
+    Moji_sub_0A_frame_flash(PS1_P(MojiSlot, PS1(c->slot)));
     fm_save(&im_c);
     fm_load(&im_entry);
     model(c->slot);
@@ -321,7 +321,7 @@ static int run_one(const Case *c, const char *name, int literal) {
         ok = fm_equal(&im_c, &im_m) && fm_equal(&im_want, &im_c);
         if (!ok) {
             n_bad++;
-            fprintf(stderr, "func_8005B5D8: %s: the C, the model and the literal image differ\n", name);
+            fprintf(stderr, "Moji_sub_0A_frame_flash: %s: the C, the model and the literal image differ\n", name);
             (void)fm_cmp(name, "the C", &im_want, &im_c);
         }
     }
@@ -374,7 +374,7 @@ static void run_case(void) {
     n_cases++;
 }
 
-void functest_func_8005B5D8(void) {
+void functest_Moji_sub_0A_frame_flash(void) {
     unsigned i, nrows = (unsigned)(sizeof(rows) / sizeof(rows[0]));
     int f;
 
@@ -402,10 +402,10 @@ void functest_func_8005B5D8(void) {
     FT_CHECK(n_far > 300 && n_far_ok == n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++) {
         if (rej[f] < 3)
-            fprintf(stderr, "func_8005B5D8: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
+            fprintf(stderr, "Moji_sub_0A_frame_flash: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
         FT_CHECK(rej[f] >= 3);
     }
-    printf("func_8005B5D8: %u rows + %u cases; %u far-store controls; flawed models rejected:", nrows, n_cases, n_far);
+    printf("Moji_sub_0A_frame_flash: %u rows + %u cases; %u far-store controls; flawed models rejected:", nrows, n_cases, n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++)
         printf(" %u/%u", rej[f], flawruns[f]);
     printf("\n");

@@ -1029,11 +1029,11 @@ FTG_D(FTG_28F90, Model_draw_jointed, (u8 * obj), (obj), obj, 0, 0)
 /* Scene_view_draw's model block (Scene_view_draw is MATCHING; its own test is dropped): C in the same translation unit as the caller (a FUNCTEST_DOUBLES entry: FTG_D) */
 FTG_D(FTG_24E94, func_80024E94, (u8 * data, s32 depth), (data, depth), data, depth, 0)
 
-/* func_80062028 (the number drawer, a FUNCTEST_DOUBLES entry: C in the same unit as func_80061E0C) as that test replaces it (src/pc/functest/func_80061E0C.c); a NULL hook calls the production function */
-FtNumDraw *ft_hook_func_80062028;
-u32 __real_func_80062028(u32 prim, u32 xy, s32 value, s32 flags);
-u32 func_80062028(u32 prim, u32 xy, s32 value, s32 flags) {
-    return ft_hook_func_80062028 != NULL ? ft_hook_func_80062028(prim, xy, value, flags) : __real_func_80062028(prim, xy, value, flags);
+/* Start_strip_digits_draw (the number drawer, a FUNCTEST_DOUBLES entry: C in the same unit as Start_status_strip_draw) as that test replaces it (src/pc/functest/Start_status_strip_draw.c); a NULL hook calls the production function */
+FtNumDraw *ft_hook_Start_strip_digits_draw;
+u32 __real_Start_strip_digits_draw(u32 prim, u32 xy, s32 value, s32 flags);
+u32 Start_strip_digits_draw(u32 prim, u32 xy, s32 value, s32 flags) {
+    return ft_hook_Start_strip_digits_draw != NULL ? ft_hook_Start_strip_digits_draw(prim, xy, value, flags) : __real_Start_strip_digits_draw(prim, xy, value, flags);
 }
 
 /* the two helpers of Player_start_hit_effect (src/pc/functest/Player_start_hit_effect.c): own hooks, a NULL hook calls the production function */
@@ -1298,8 +1298,8 @@ _Static_assert(FT_SAME_TYPE(__real_func_8002EA50, func_8002EA50), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_8002EA50, func_8002EA50), "__wrap_func_8002EA50 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_800371A0, func_800371A0), "__real_func_800371A0 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_800371A0, func_800371A0), "__wrap_func_800371A0 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80062028, func_80062028), "__real_func_80062028 vs its declaration");
-_Static_assert(FT_SAME_TYPE(FtNumDraw, func_80062028), "FtNumDraw (ft_hook_func_80062028) vs func_80062028");
+_Static_assert(FT_SAME_TYPE(__real_Start_strip_digits_draw, Start_strip_digits_draw), "__real_Start_strip_digits_draw vs its declaration");
+_Static_assert(FT_SAME_TYPE(FtNumDraw, Start_strip_digits_draw), "FtNumDraw (ft_hook_Start_strip_digits_draw) vs Start_strip_digits_draw");
 _Static_assert(FT_SAME_TYPE(__real_func_80031598, func_80031598), "__real_func_80031598 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031598, func_80031598), "__wrap_func_80031598 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Nearobj_slot_take, Nearobj_slot_take), "__real_Nearobj_slot_take vs its declaration");

@@ -8376,10 +8376,10 @@ void Moji_sub_01_frame_anim(MojiSlot *m) {
  * corners quad[0..7] as they are (no window origin added) is linked into the layer's ordering table between two DR_MODEs (the texture page at 0x3C0, 0x100) that follow it:
  * the first is linked before the quad, the second after, so the quad is drawn between them (the second one has the transparency mode 2: GetTPage(0, 2, ..)).
  * FUNCTIONAL: the best C is 305 permuter points from the asm (the third link's display-buffer load: the asm loads the buffer pointer once for both of its table reads, the C either reloads
- * it or caches the symbol's address in a register); docs/hard-ptrorder.md. Equivalence test: src/pc/functest/func_8005B5D8.c. Proposed name Moji_sub_0A_frame_flash (sub-opcode 10 of the table D_8008AAC0,
- * as Moji_sub_01_frame_anim is sub-opcode 1; FUNCTIONAL: the func_ name stays until it matches). */
+ * it or caches the symbol's address in a register); docs/hard-ptrorder.md. Equivalence test: src/pc/functest/Moji_sub_0A_frame_flash.c. Named as sub-opcode 10 of the table D_8008AAC0,
+ * as Moji_sub_01_frame_anim is sub-opcode 1. */
 #ifdef NON_MATCHING
-void func_8005B5D8(MojiSlot *r) {
+void Moji_sub_0A_frame_flash(MojiSlot *r) {
     u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     u32 p;
     u32 q;
@@ -8416,17 +8416,17 @@ void func_8005B5D8(MojiSlot *r) {
     addPrim(&PS1_P(MojiDB, D_80098934[0])->ot[r->layer], mode);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005B5D8);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_sub_0A_frame_flash);
 #endif
 
 /* The frame command's step (b7D = 0 then 2): at 0 it reads the half-size from the text (the byte after the command), skips the 3 bytes, sets the frame's half-width and half-height (+0xB4,
  * +0xB6), marks D_80098A58 (bit 0x200000) and fills the frame's four corners around the origin, the width and height in 12-pixel cells (+0x7E/+0x7F) past it; at 2 it changes the flags
- * word (sets 0x10000000, clears 0x06000000). Proposed name: Moji_frame_step.
- * FUNCTIONAL: 40 lines off (the original keeps the slot in a1 and reads b7D and w6C twice; src/pc/functest/func_8005B85C.c). The accesses are in the asm's order, every read at the
+ * word (sets 0x10000000, clears 0x06000000).
+ * FUNCTIONAL: 40 lines off (the original keeps the slot in a1 and reads b7D and w6C twice; src/pc/functest/Moji_frame_step.c). The accesses are in the asm's order, every read at the
  * asm's load point (D_80098A58 is read once before the half-size stores and stored after them; the half-widths and heights are read again, with the cell counts, between the corner stores),
  * so that a slot placed over D_80098A58 behaves as in the original. */
 #ifdef NON_MATCHING
-void func_8005B85C(MojiSlot *slot) {
+void Moji_frame_step(MojiSlot *slot) {
     switch (slot->b7D) {
     case 0: {
         u32 t, gp;
@@ -8489,7 +8489,7 @@ void func_8005B85C(MojiSlot *slot) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005B85C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_frame_step);
 #endif
 
 /* A second copy of Moji_sub_00_frame_unfold (the message window's open/close animation step): its asm is the same instruction for instruction (the same 772 bytes, only the labels differ), so it is
@@ -10311,12 +10311,12 @@ s32 func_8005EC34(void) {
 extern u32 D_8008CB94[]; /* PS1 address of the text the START screen shows (read whole) */
 
 /* The first step of the screen main state 4's step 2 selects with the state word's first byte 0 (entry 0 of D_8008DBB0; func_8005EC34 calls it with the word's address): closes the message windows, shows
- * the text D_8008CB94 in slot 0, calls Screen_fx_start(0, 0x20006) and func_80061E0C, sets the state word to 1 and answers 0 (no step is added). The screen is not identified, so the name stays. */
+ * the text D_8008CB94 in slot 0, calls Screen_fx_start(0, 0x20006) and Start_status_strip_draw, sets the state word to 1 and answers 0 (no step is added). The screen is not identified, so the name stays. */
 s32 func_8005EC80(u32 *state_word) {
     Moji_work_stop_all();
     func_8005382C(0, D_8008CB94[0], -1);
     Screen_fx_start(0, 0x20006);
-    func_80061E0C();
+    Start_status_strip_draw();
     *state_word = 1;
     return 0;
 }
