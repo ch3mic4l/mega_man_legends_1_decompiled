@@ -309,7 +309,7 @@ void func_801014F4(u8 *rec, void *cur) {
     sc->f10 = sc->fF;
 }
 
-void func_801016B0(u8 *h);
+void Stg_select_flight_model_A_clip(u8 *h);
 
 /* Sets up the first flight model's scale, grey shade and flags.
  * Advances its setup step, selects the initial clip and gives the actor a 0xB4 countdown. */
@@ -325,29 +325,29 @@ void Stg_init_flight_model_A(u8 *record) {
     actor->f78 = 0;
     actor->f00 |= 3;
     actor->f08 = next;
-    func_801016B0(record);
+    Stg_select_flight_model_A_clip(record);
     actor->f58 = 0xB4;
 }
 
 extern s32 D_800C4C58;
 
-/* When f09 == 0: if D_800C4C50 == 1, only when D_800C4C51 == 1 and D_800C4C58 == 8 does it set f0C
- * = 1, call func_8002F9C4(h, h + 0xC) and func_800322A8(h, 1, 0), clear f58 and do f09++; if
- * D_800C4C50 != 1 it sets f0C = 0, calls func_8002F9C4(h, h + 0xC) and func_800322A8(h, 0, 0). */
-void func_801016B0(u8 *h) {
-    if (((StgRec *)h)->f09 == 0) {
+/* Selects clip 0 outside scene variant 1. In variant 1,
+ * waits for phase 1 at tick 8 before selecting clip 1
+ * and clearing the actor countdown. */
+void Stg_select_flight_model_A_clip(u8 *record) {
+    if (((StgRec *)record)->f09 == 0) {
         if (D_800C4C50 == 1) {
             if ((D_800C4C51 == D_800C4C50) && (D_800C4C58 == 8)) {
-                ((StgRec *)h)->f0C = 1;
-                func_8002F9C4((u8 *)h, (u8 *)h + 0xC); /* PS1-layout */
-                func_800322A8((u8 *)h, 1, 0);
-                ((StgRec *)h)->f58 = 0;
-                ((StgRec *)h)->f09 = (u8) (((StgRec *)h)->f09 + 1);
+                ((StgRec *)record)->f0C = 1;
+                func_8002F9C4((u8 *)record, (u8 *)record + 0xC); /* PS1-layout */
+                func_800322A8((u8 *)record, 1, 0);
+                ((StgRec *)record)->f58 = 0;
+                ((StgRec *)record)->f09 = ((StgRec *)record)->f09 + 1;
             }
         } else {
-            ((StgRec *)h)->f0C = 0;
-            func_8002F9C4((u8 *)h, (u8 *)h + 0xC); /* PS1-layout */
-            func_800322A8((u8 *)h, 0, 0);
+            ((StgRec *)record)->f0C = 0;
+            func_8002F9C4((u8 *)record, (u8 *)record + 0xC); /* PS1-layout */
+            func_800322A8((u8 *)record, 0, 0);
         }
     }
 }

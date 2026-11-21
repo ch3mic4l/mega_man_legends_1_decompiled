@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic record bytes, no game data.
  * The st16 116 B pair func_8010163C / func_8010211C (same asm but the callee,
- * func_801016B0 / func_80102190): f08 read first; words 0x02000200 at +0x158 and 0x200 at
+ * Stg_select_flight_model_A_clip / func_80102190): f08 read first; words 0x02000200 at +0x158 and 0x200 at
  * +0x15C, halfword 0x4210 at +0x15E, f58/f54/f56 = 0, f78 = 0, f00 |= 3 and f08 = old + 1,
  * all before the one call (rec); f58 = 0xB4 after it. Every f08 value and f00 low bits;
  * whole record image at the call and at the return. */
