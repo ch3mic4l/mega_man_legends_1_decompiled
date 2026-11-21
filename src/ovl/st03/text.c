@@ -412,11 +412,12 @@ extern u8 D_80114F33;
 void func_8001DDE4(s32 arg0);
 void func_8001DA8C(u32 arg0);
 
-/* Title state: state 0 starts the script 0x14 and goes to state 1; state 1 ends the state (f04 = 0xFF) unless the flags 0x2C is set and 0x2D, 0x26, 0x2E clear,
- * and then, while the player stands in the window (D_80114F30.., x and z in 256-unit cells), runs func_8001DDE4(0x1C) and sets the flag 0x2E. */
-void func_80100F54(TitleCtl *h) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s32 state = ((StgRec *)h)->f04; /* signed: the range test is slti */
+/* Chapter 1, Forest area 2. Loads object list 0x14 on entry. With
+ * flag 0x2C set and 0x2D, 0x26 and 0x2E clear, waits for the player
+ * to stand inside the trigger rectangle, then starts scene 0x1C and sets 0x2E. */
+void Stg_check_forest_scene_trigger(TitleCtl *controller) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    s32 state = ((StgRec *)controller)->f04; /* signed: the range test is slti */
     s32 dx;
     s32 dz;
 
@@ -428,18 +429,18 @@ void func_80100F54(TitleCtl *h) {
             return;
         }
         func_80103AB0(0x14);
-        ((StgRec *)h)->f04 = 1;
+        ((StgRec *)controller)->f04 = 1;
     }
     if (Sce_flag_test(0x2C) != 0 && Sce_flag_test(0x2D) == 0 && Sce_flag_test(0x26) == 0 && Sce_flag_test(0x2E) == 0) {
         /* the halfwords read unsigned and sign-extended by the shift (lhu; sll 16; sra 24): a plain s16 read becomes lh; sra 8 */
-        dx = ((s32)((u32)*(u16 *)&pl->pos.x << 16) >> 24) - D_80114F30;
-        dz = ((s32)((u32)*(u16 *)&pl->pos.z << 16) >> 24) - D_80114F31;
+        dx = ((s32)((u32)*(u16 *)&player->pos.x << 16) >> 24) - D_80114F30;
+        dz = ((s32)((u32)*(u16 *)&player->pos.z << 16) >> 24) - D_80114F31;
         if ((u32)dx < D_80114F32 && (u32)dz < D_80114F33) {
             func_8001DDE4(0x1C);
             func_8001DA8C(0x2E);
         }
     } else {
-        ((StgRec *)h)->f04 = 0xFF;
+        ((StgRec *)controller)->f04 = 0xFF;
     }
 }
 
