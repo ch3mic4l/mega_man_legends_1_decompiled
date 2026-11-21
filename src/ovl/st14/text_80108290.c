@@ -558,7 +558,7 @@ void func_80108E68(ObjHdr *hdr) {
 }
 
 extern u8 D_80115B28[];
-void func_801091D8(u8 *);
+void Stg_actor_variant_step(u8 *);
 void func_8003354C(u8 *);
 /* Sets the actor type, life and variant fields from the descriptor table.
  * Initializes the motion block, starts its animation and enters its first tick. */
@@ -616,7 +616,7 @@ void Stg_actor_variant_init(u8 *obj) {
     actor->f4E = 0x30;
     func_800322A8((u8 *)actor, (u8)actor->fAC, 0); /* (u8) kept: fAC is s8, the plain form loads it with lb where the original has lbu (1 differing line) */
     hit->damage = 0;
-    func_801091D8((u8 *)actor);
+    Stg_actor_variant_step((u8 *)actor);
 }
 
 extern u32 D_80115B44[];
@@ -641,8 +641,9 @@ void func_8010B650(StgRec *arg0);
  * when f03 == 2 and f00 mask 0x02 is clear, else 0; when f03 == 2, mask 0x8000 of (s16)f15E is
  * set and byte +0x66 is 0, f00 mask 0x02 is cleared first), and twice more with positions offset by
  * ApplyMatrix when fCA mask 0x02 is set; func_8002C8CC(record_bytes, 0xA0, 0x200, 0) when f03 != 2 and
- * f00 mask 0x02 is set. */
-void func_801091D8(u8 *record_bytes) {
+ * f00 mask 0x02 is set.
+ * Slot 1 of the actor variant's state table (D_80115B34), after Stg_actor_variant_init: the per-frame step. */
+void Stg_actor_variant_step(u8 *record_bytes) {
     u32 dmg;
     u32 v;
     u32 fl;

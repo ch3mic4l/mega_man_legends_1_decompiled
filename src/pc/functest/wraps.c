@@ -2546,7 +2546,7 @@ void __wrap_func_8002F9EC(u8 *a, u8 *b) {
 
 FTG_D(FTG_ST09_600C, st09__func_8011600C, (StgRec *a), (a), a, 0, 0)
 
-FTG_D(FTG_ST09_B084, st09__func_8010B084, (u8 *a), (a), a, 0, 0)
+FTG_D(FTG_ST09_B084, st09__Stg_actor_variant_step, (u8 *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST09_9FA0, st09__func_80109FA0, (StgRec *a), (a), a, 0, 0)
 FTG_DR(FTG_ST09_AA1C, st09__func_8010AA1C, (StgRec *a), (a), a, 0, 0)
@@ -2568,9 +2568,9 @@ s32 st09__Stg_enemy_hit_step(StgRec *a) { return ft_st09_e94c_wrap && ft_gen_hoo
 
 FTG_D(FTG_ST14_E594, st14__func_8010E594, (s32 a, StgRec *b, s32 c), (a, b, c), a, b, c)
 
-FTG_D(FTG_ST14_91D8, st14__func_801091D8, (u8 *a), (a), a, 0, 0)
+FTG_D(FTG_ST14_91D8, st14__Stg_actor_variant_step, (u8 *a), (a), a, 0, 0)
 
-FTG_D(FTG_ST1D_8808, st1d__func_80108808, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST1D_8808, st1d__Stg_actor_variant_step, (StgRec *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST14_3B10, st14__func_80103B10, (u8 *a), (a), a, 0, 0)
 
@@ -2625,8 +2625,8 @@ s32 __real_st13__func_8010B7DC(s32 a);
 s32 st13__func_8010B7DC(s32 a) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_ST13_B7DC, FTG_ARG(a), 0, 0) : __real_st13__func_8010B7DC(a); }
 s32 __real_st13__Stg_near_walk_anim(u8 a);
 s32 st13__Stg_near_walk_anim(u8 a) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_ST13_B7EC, FTG_ARG(a), 0, 0) : __real_st13__Stg_near_walk_anim(a); }
-void __real_st13__func_8010CAD4(StgRec *a);
-void st13__func_8010CAD4(StgRec *a) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_ST13_CAD4, FTG_ARG(a), 0, 0); else __real_st13__func_8010CAD4(a); }
+void __real_st13__Stg_actor_variant_step(StgRec *a);
+void st13__Stg_actor_variant_step(StgRec *a) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_ST13_CAD4, FTG_ARG(a), 0, 0); else __real_st13__Stg_actor_variant_step(a); }
 void __real_st13__func_80107640(u8 *a);
 void st13__func_80107640(u8 *a) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_ST13_7640, FTG_ARG(a), 0, 0); else __real_st13__func_80107640(a); }
 void __real_Model_draw_jointed_st17(u8 *a);
@@ -2693,8 +2693,8 @@ s32 st1a__MainGate_draw_screen_fade(s32 a) { return ft_stage_event_wrap && ft_ge
 
 int ft_st0e_init_wrap;
 
-void __real_st0e__func_801028BC(StgRec *a);
-void st0e__func_801028BC(StgRec *a) { if (ft_st0e_init_wrap && ft_gen_hook) ft_gen_hook(FTG_ST0E_28BC, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_st0e__func_801028BC(a); }
+void __real_st0e__Stg_actor_variant_step(StgRec *a);
+void st0e__Stg_actor_variant_step(StgRec *a) { if (ft_st0e_init_wrap && ft_gen_hook) ft_gen_hook(FTG_ST0E_28BC, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_st0e__Stg_actor_variant_step(a); }
 
 void __real_st0e__func_80101090(s32 a, StgTabRec *b, s32 c);
 void st0e__func_80101090(s32 a, StgTabRec *b, s32 c) { if (ft_st0e_init_wrap && ft_gen_hook) ft_gen_hook(FTG_ST0E_1090, FTG_ARG(a), FTG_ARG(b), FTG_ARG(c)); else __real_st0e__func_80101090(a, b, c); }

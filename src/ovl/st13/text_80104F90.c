@@ -4264,7 +4264,7 @@ void func_8010C764(ObjHdr *h) {
     *(s32 *)(ext + 8) = 0; /* PS1-layout */
 }
 
-void func_8010CAD4(StgRec *);
+void Stg_actor_variant_step(StgRec *);
 void func_8003354C(u8 *);
 
 /* Sets the actor type, life and variant fields from the descriptor table.
@@ -4322,7 +4322,7 @@ void Stg_actor_variant_init(StgRec *actor) {
     actor->f4E = 0x30;
     func_800322A8((u8 *)actor, (u8)actor->fAC, 0); /* (u8) kept: fAC is s8, the plain form loads it with lb where the original has lbu (1 differing line) */
     STG_SET_HALF_PAIR(block->f8, block->fA, 0, 0);
-    func_8010CAD4(actor);
+    Stg_actor_variant_step(actor);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_actor_variant_init);
@@ -4353,8 +4353,9 @@ PS1_LAYOUT(St13Grp1D8, 8);
 /* Per-frame update of a st13 enemy: takes the damage word at 0x350 off the life (hit reactions by mode f09), picks the mode from the distance to the player
  * when it is not hit, runs the mode handler from D_80118490, then plays the hit sounds, starts the 0x348 effect (and, with bit 2 of fCA, the two at the matrices
  * 0x228 and 0x268). The groups at 0xC4, 0x1D8 and 0x348 are reached through pointers the compiler keeps in registers; where the asm uses the record register
- * instead, the code names the record's field. */
-void func_8010CAD4(StgRec *rec) {
+ * instead, the code names the record's field.
+ * Slot 1 of the actor variant's state table (D_80118480), after Stg_actor_variant_init: the per-frame step. */
+void Stg_actor_variant_step(StgRec *rec) {
     SVECTOR ofs;
     VECTOR rot;
     StgTail348 *s = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */

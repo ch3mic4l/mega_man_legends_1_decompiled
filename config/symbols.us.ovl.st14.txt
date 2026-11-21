@@ -49,3 +49,4 @@ St14_group_path_is_blocked = 0x8010DCCC; // type:func
 St14_boss_step_landing_and_spawn_gate = 0x8010F6C8; // type:func
 St14_boss_start_jump = 0x8010F5E8; // type:func
 St14_boss_step_jump_to_clip_08 = 0x8010F660; // type:func
+Stg_actor_variant_step = 0x801091D8; // type:func

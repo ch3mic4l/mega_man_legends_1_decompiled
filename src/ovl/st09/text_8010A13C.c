@@ -552,7 +552,7 @@ void func_8010AD14(ObjHdr *h) {
 }
 
 extern u8 D_8011DFF0[];
-void func_8010B084(u8 *);
+void Stg_actor_variant_step(u8 *);
 void func_8003354C(u8 *);
 /* Sets the actor type, life and variant fields from the descriptor table.
  * Initializes the motion block, starts its animation and enters its first tick. */
@@ -610,7 +610,7 @@ void Stg_actor_variant_init(u8 *obj) {
     actor->f4E = 0x30;
     func_800322A8((u8 *)actor, (u8)actor->fAC, 0); /* (u8) kept: fAC is s8, the plain form loads it with lb where the original has lbu (1 differing line) */
     STG_SET_HALF_PAIR(block->f8, block->fA, 0, 0);
-    func_8010B084((u8 *)actor);
+    Stg_actor_variant_step((u8 *)actor);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", Stg_actor_variant_init);
@@ -619,10 +619,11 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", Stg_actor_variant_init
 void func_8010D4FC(StgRec *arg0);
 extern u32 D_8011E00C[];
 
-/* Per-tick handler of a record that takes hits (the kind is unknown; twin of st0e func_801028BC): counts f1DD and f1D8 down, applies the damage in
+/* Per-tick handler of a record that takes hits (the kind is unknown; twin of st0e Stg_actor_variant_step): counts f1DD and f1D8 down, applies the damage in
  * the word at +0x350 to f6E (f09 = 7 at 0 or less, else hit sound and f09 / animation), otherwise picks f09 and the state, then runs
- * D_8011E00C[f09], plays sound 0x159 / 0x15A for fA6 mask 0x04 / 0x08 and emits the packets (func_800341BC, func_8002C8CC). */
-void func_8010B084(u8 *h) {
+ * D_8011E00C[f09], plays sound 0x159 / 0x15A for fA6 mask 0x04 / 0x08 and emits the packets (func_800341BC, func_8002C8CC).
+ * Slot 1 of the actor variant's state table (D_8011DFFC), after Stg_actor_variant_init: the per-frame step. */
+void Stg_actor_variant_step(u8 *h) {
     StgRec *actor = (StgRec *)h;
     s16 local_off[4];
     VECTOR world_off;
