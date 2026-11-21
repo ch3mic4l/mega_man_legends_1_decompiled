@@ -4634,7 +4634,7 @@ void func_80053158(u8 *actor, u8 *carrier) {
 
 /* Carries the actor's saved position and yaw with the contacted object.
  * Actor_frame_update uses the saved pose in action 3. */
-void func_8005331C(u8 *actor, u8 *carrier) {
+void Contact_carry_actor_saved_pose(u8 *actor, u8 *carrier) {
     /* PS1-layout: actor and carrier are raw records; actor +0x428 (fixed-point position), +0x438 (position), +0x442 (angle); carrier +0x1C, +0x34 (vectors), +0x54..+0x60 (angles) */
     MATRIX rotation;
     VECTOR saved_pos;
@@ -4659,9 +4659,9 @@ void func_8005331C(u8 *actor, u8 *carrier) {
             RotMatrixYXZ(&turn, &rotation);
             func_800301A8(&rotation, &saved_pos, &carrier_prev);
         }
-        *(s32 *)(actor + 0x428) = saved_pos.vx + carrier_pos.vx - carrier_prev.vx; /* PS1-layout */
-        *(s32 *)(actor + 0x42C) = saved_pos.vy + carrier_pos.vy - carrier_prev.vy; /* PS1-layout */
-        *(s32 *)(actor + 0x430) = saved_pos.vz + carrier_pos.vz - carrier_prev.vz; /* PS1-layout */
+        *(s32 *)(actor + 0x428) = (u32)saved_pos.vx + carrier_pos.vx - carrier_prev.vx; /* PS1-layout */
+        *(s32 *)(actor + 0x42C) = (u32)saved_pos.vy + carrier_pos.vy - carrier_prev.vy; /* PS1-layout */
+        *(s32 *)(actor + 0x430) = (u32)saved_pos.vz + carrier_pos.vz - carrier_prev.vz; /* PS1-layout */
         func_80030150(((PlSavedMotionArr *)actor)->savedFix.values, ((PlSavedMotionArr *)actor)->savedPos.values);
         *(u16 *)(actor + 0x442) += *(u16 *)(carrier + 0x56) - *(u16 *)(carrier + 0x5E); /* PS1-layout */
     }
