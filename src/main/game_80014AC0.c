@@ -10,45 +10,50 @@ extern u8 D_800979FC[];  /* a block whose address is stored at +0x78 (extent unk
 void func_800150E0(u8 *rec, u8 *sub);
 void func_8002F9C4(u8 *rec, u8 *arg1);
 
-/* Sets up a stage object record: marks it live (bit 1 of byte 0), loads the stage bank, clears the position/velocity words and looks
- * up the record's data pointer in the table of its kind (s8 at +0xC) by its index (+3). A record without data goes straight to step 2;
- * otherwise the flag group is cleared and the record steps to 1 and runs func_800150E0. */
-void func_80014AC0(u8 *rec, u8 *sub) {
+/* Marks the stage object live, loads its bank and clears the motion fields.
+ * Looks up the script by object kind and instance index. An object without a
+ * script goes directly to release. Otherwise, advance to the first motion step. */
+void Motion_init_object(u8 *obj, u8 *motion) {
     u32 *script_row;
     u32 script;
 
-    rec[0] |= 2;
-    func_8002F9C4(rec, 0);
-    *(u32 *)(rec + 0x158) = 0x4000400; /* PS1-layout */
-    *(u32 *)(rec + 0x15C) = 0x42100400;
-    *(u32 *)(rec + 0x78) = PS1_A(D_800979FC);
-    *(s16 *)(rec + 0x54) = 0;
-    *(s16 *)(rec + 0x58) = 0;
-    *(s32 *)(rec + 0x64) = 0;
-    *(s32 *)(rec + 0x44) = 0;
-    *(s32 *)(rec + 0x48) = 0;
-    *(s32 *)(rec + 0x4C) = 0;
-    *(s32 *)(rec + 0x50) = 0;
-    *(s32 *)(rec + 0x54) = 0;
-    *(s32 *)(rec + 0x58) = 0;
-    *(s32 *)(rec + 0x10) = 0;
-    script_row = PS1_P(u32, D_800820E0[(s8)rec[0xC]]);
-    script = script_row[rec[3]];
-    *(u32 *)sub = script;
+    /* PS1-layout: object live byte +0, motion constants +0x158/+0x15C and pointer field +0x78 */
+    obj[0] |= 2;
+    func_8002F9C4(obj, 0);
+    *(u32 *)(obj + 0x158) = 0x4000400; /* PS1-layout */
+    *(u32 *)(obj + 0x15C) = 0x42100400;
+    *(u32 *)(obj + 0x78) = PS1_A(D_800979FC);
+    /* PS1-layout: object motion fields +0x44..+0x64 and word +0x10 */
+    *(s16 *)(obj + 0x54) = 0;
+    *(s16 *)(obj + 0x58) = 0;
+    *(s32 *)(obj + 0x64) = 0;
+    *(s32 *)(obj + 0x44) = 0;
+    *(s32 *)(obj + 0x48) = 0;
+    *(s32 *)(obj + 0x4C) = 0;
+    *(s32 *)(obj + 0x50) = 0;
+    *(s32 *)(obj + 0x54) = 0;
+    *(s32 *)(obj + 0x58) = 0;
+    *(s32 *)(obj + 0x10) = 0;
+    /* PS1-layout: object kind +0xC and script index +3 */
+    script_row = PS1_P(u32, D_800820E0[(s8)obj[0xC]]);
+    script = script_row[obj[3]];
+    *(u32 *)motion = script;
     if (script == 0) {
-        rec[8] = 2;
+        /* PS1-layout: object dispatch state at +8 */
+        obj[8] = 2;
     } else {
-        *(s16 *)(sub + 4) = 0;
-        *(s16 *)(sub + 6) = 0;
-        *(s16 *)(sub + 8) = 0;
-        sub[0x12] = 0;
-        rec[0xAC] = 0xFF;
-        sub[0x13] = 0xFF;
-        *(s16 *)(sub + 0xA) = 0;
-        *(s16 *)(sub + 0xC) = 0;
-        *(s16 *)(sub + 0xE) = 0;
-        rec[8]++;
-        func_800150E0(rec, sub);
+        /* PS1-layout: script index and wait at +4/+6, deltas at +8..+0xE and flags at +0x12/+0x13 */
+        *(s16 *)(motion + 4) = 0;
+        *(s16 *)(motion + 6) = 0;
+        *(s16 *)(motion + 8) = 0;
+        motion[0x12] = 0;
+        obj[0xAC] = 0xFF; /* PS1-layout: current animation selector */
+        motion[0x13] = 0xFF;
+        *(s16 *)(motion + 0xA) = 0;
+        *(s16 *)(motion + 0xC) = 0;
+        *(s16 *)(motion + 0xE) = 0;
+        obj[8]++;
+        func_800150E0(obj, motion);
     }
 }
 
@@ -299,18 +304,20 @@ void func_800150E0(u8 *rec, u8 *sub) {
 }
 
 
-/* A stage-object handler that only frees the record's slot of the 0x3C0-byte pool (func_80031824); the flag group `sub` is not used. */
-void func_800153CC(u8 *rec, u8 *sub) {
-    func_80031824(rec);
+/* Releases the object through the 0x3C0-byte pool's deferred free path.
+ * The motion state argument is part of the handler signature. */
+void Motion_release_object(u8 *obj, u8 *motion) {
+    func_80031824(obj);
 }
 
 typedef void ActFn(u8 *rec, u8 *sub);
-extern u32 D_80082104[]; /* per-kind handler addresses (PS1-layout: code addresses are u32) */
+extern u32 D_80082104[]; /* motion-state handler addresses (PS1-layout: code addresses are u32) */
 
-/* Runs the handler for the record's kind (byte at +8), passing the record and its flag group at +0x348. */
-/* An ObjCall handler (D_800808A0[0], the +0x58 table): the slot is viewed as bytes inside. */
-void func_800153EC(ObjHdr *h) {
-    PS1_FN(ActFn, D_80082104[((u8 *)h)[8]])((u8 *)h, (u8 *)h + 0x348); /* PS1-layout: the group at +0x348 */
+/* ObjCall entry in D_800808A0. Selects the motion handler by state byte +8
+ * and passes it the object and its motion state at +0x348. */
+void Motion_dispatch_object(ObjHdr *obj) {
+    /* PS1-layout: dispatch state byte +8 and motion state at +0x348 */
+    PS1_FN(ActFn, D_80082104[((u8 *)obj)[8]])((u8 *)obj, (u8 *)obj + 0x348);
 }
 
 extern s16 D_80098A72[]; /* the fade-in countdown the title states wait on */

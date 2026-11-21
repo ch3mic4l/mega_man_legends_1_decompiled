@@ -363,3 +363,6 @@ StgFx_spray_release = 0x80045980; // type:func
 Frame_vsync_cb = 0x800123FC; // type:func
 Stage_reset_low_work = 0x8002CFA4; // type:func
 Load_copy_halfword = 0x8001DDC0; // type:func
+Motion_init_object = 0x80014AC0; // type:func
+Motion_dispatch_object = 0x800153EC; // type:func
+Motion_release_object = 0x800153CC; // type:func

@@ -7542,3 +7542,9 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 ### `game_8001DD88.c`
 
 - `func_8001DDC0` → `Load_copy_halfword` (36 B). Copies two source bytes into the shared pair used by the loader's stream reader `func_8001DD88` and returns the signed halfword.
+### `game_80014AC0.c`
+
+- `func_800150E0` → `Motion_step_object` (748 B, proposal). The second entry of D_80082104 saves the transform, runs `Motion_script_run` when its countdown expires, and updates motion, scripted sound and animation. The staged rename conflicted with the motion update already on master (`fbe878c97`).
+- `func_80014AC0` → `Motion_init_object` (268 B). The first entry of D_80082104 loads the object's bank and script, then begins motion or selects the release state.
+- `func_800153EC` → `Motion_dispatch_object` (60 B). D_800808A0 dispatches through it to D_80082104 using the object's state byte and motion record.
+- `func_800153CC` → `Motion_release_object` (32 B). The last entry of D_80082104 invokes the slot release helper `func_80031824`.
