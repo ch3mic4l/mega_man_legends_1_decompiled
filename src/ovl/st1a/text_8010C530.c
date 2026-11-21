@@ -2530,10 +2530,10 @@ void Stg_gunner_attack_step(StgRec *rec) {
     }
 }
 
-/* When f0B is 0, clears f1DC and f0E, then picks from f3B2 & 7. A value of 0 sets fAC = fAD = 2
- * and f0B = 1, 1..4 sets fAC = fAD = 3 and f0B = 2, and 5..7 sets fAC = fAD = 6 and f0B = 3.
- * Each arm then calls func_800322A8(rec, fAC, 0). */
-void func_80110C64(StgRec *obj) {
+/* Entry 0 of the gunner's attack-pattern table (by f03, called by Stg_gunner_attack_step): with f0B 0, picks from
+ * f3B2 & 7 the single (f0B 1), burst (f0B 2) or volley (f0B 3) pattern with its animation (func_800322A8).
+ * Also in st1d. */
+void Stg_gunner_pick_attack(StgRec *obj) {
     u32 choice;
 
     if (obj->f0B == 0) {
