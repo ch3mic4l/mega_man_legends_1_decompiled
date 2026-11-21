@@ -7513,3 +7513,10 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `func_800123FC` → `Frame_vsync_cb`. Behavioural name, the main counterpart of Logo_vsync_cb. Game_system_init installs it through VSyncCallback, and func_80012C80 reinstalls it after restoring callbacks. It increments Frame_vsync_count and returns the volatile value.
 - `func_80012938` → `Debug_install_crash_handler` (proposed). The main frame entry calls this when the debug flag is zero. Registers the exception event 0xF0000010 with func_8001246C, stores the event handle and enables it. Its caller is FAKEMATCH, and the frame fixture wraps the function.
 - `func_80012424` → kept. Toggles D_80097864 when pad 1 has mask 0x0F00 and pad 2 has mask 0x2000. Its registration or caller is unverified.
+
+### `game_8001F23C.c`
+
+- `func_8001F740` → `Stage_refresh_entry_tables` (proposed). Refreshes the stage halfword lists, then dispatches the active stage's setup callback. Entries 5 through 17 in the StageFn table overlap the ObjCall table at D_80089820. The dispatcher's proposed name awaits a review of the shared callback types.
+- `func_8001F9AC` → `Stage_set_downtown_entry_sound_id` (proposed). Updates the Downtown entry sound ID from scene flags and saved selector +0x52. D_80089820 also reaches this void(void) callback as ObjCall(ObjHdr *). Keep the numeric symbol pending callback type review.
+- `func_8001FA94` → `Stage_set_city_hall_sound_ids` (proposed). Updates the first and third City Hall entry sound IDs. D_80089820 also reaches this void(void) callback as ObjCall(ObjHdr *). Keep the numeric symbol pending callback type review.
+- `func_8001FBC4` → `Stage_set_lake_jyun_sound_ids` (proposed). Updates three Lake Jyun entry sound IDs. D_80089820 also reaches this void(void) callback as ObjCall(ObjHdr *). Keep the numeric symbol pending callback type review.
