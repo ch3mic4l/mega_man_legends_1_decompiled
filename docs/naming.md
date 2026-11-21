@@ -5003,3 +5003,10 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st05 0x8012B788` | `St05_test_gate_crossed` (was `func_8012B788`) | func (FUNCTIONAL) | m7-stgfn2 r1: behaviour: new: tests the player's step against the Ent6 gate lines of entry f0F; returns 0 / 1 / 3 / 2 (none, not the next gate, next gate, last gate), which func_8012BF74 switches on. New comment. |
 | `st05 0x8012B948` | `St05_set_message_value_by_count` (was `func_8012B948`) | func (FUNCTIONAL) | m7-stgfn2 r1: behaviour: new: sets the number a message prints (func_8005C224 -> D_80098AF4) from D_801379E4[f0F].f18[count]; called by the message steps before their message. New comment. |
 | `st05 0x8012C344` | `St05_step_message_35` (was `func_8012C344`) | func (FUNCTIONAL) | m7-stgfn2 r1: behaviour: new: entry 2 of D_80137A80 beside St05_step_message_32 / _34; its functest's sibling func_8012C6A0 differs only in message 0x37: requests message 0x35 and steps its follow-ups. |
+
+### m7-stgpair1 r1: stage families of 2 or 3 copies named
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st00 0x80110E58` | `Stg_child_dash_and_return` (was `func_80110E58`) | func | m7-stgpair1 r1: behaviour: table handler (st00 data word at 8011C87C, st09 at 8011E2F4); a child of the parent StgRec at +0xF0: shudder, hop, dash until a wall hit (func_8004B414 mask 0x3F00) or the player's bearing window (func_80031E60), then glide back to the parent's f180[f0D] slot (sounds 0xC5/0xC6/0xC7). |
+| `st09 0x80115014` | `Stg_child_dash_and_return` (was `func_80115014`) | func | m7-stgpair1 r1: behaviour: table handler (st00 data word at 8011C87C, st09 at 8011E2F4); a child of the parent StgRec at +0xF0: shudder, hop, dash until a wall hit (func_8004B414 mask 0x3F00) or the player's bearing window (func_80031E60), then glide back to the parent's f180[f0D] slot (sounds 0xC5/0xC6/0xC7). |

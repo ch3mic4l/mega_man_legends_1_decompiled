@@ -3306,11 +3306,11 @@ typedef struct {
 PS1_LAYOUT(StgBlkBC, 0x38);
 void func_800398E0(s32 arg0);
 s32 func_80031E60(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2);
-/* The same function as st09's func_80115014 (identical asm: tools/families.py). */
-/* Moves the actor relative to the player and its parent's indexed position.
- * Uses the movement and collision helpers, updates the state and flags,
- * and requests sounds and kind 9 effects during the sequence. */
-void func_80110E58(StgRec *rec) {
+/* A child actor of the parent StgRec at +0xF0 (the slot f180[f0D] of that parent): it shudders (sound 0xC5), hops, dashes
+ * forward until a wall hit (func_8004B414 mask 0x3F00, shake 0xA, sound 0xC6) or the player's bearing window, then turns and
+ * glides back to its slot (sound 0xC7) and sets its done flags. Kind 9 trail effects while state < 5. A table handler (st00 and
+ * st09 copies, identical asm). */
+void Stg_child_dash_and_return(StgRec *rec) {
     StgBlkBC *blk = (StgBlkBC *)((u8 *)rec + 0xBC); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgPos savePos;
