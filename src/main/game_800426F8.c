@@ -410,10 +410,12 @@ extern s32 D_800C1B5C[]; /* inside Game_work (+0x4C) */
 void func_80043340(s32 amount, s32 player_slot) {
     PL_WORK *player = (PL_WORK *)(D_800B51B0 + player_slot * 0x5F4); /* PS1-layout: the player records are 0x5F4 apart */
     u32 life = (u16)player->life + amount;
+    s16 max_life;
 
     player->life = life;
-    if ((s16)life > player->fB0) {
-        player->life = player->fB0;
+    max_life = player->fB0;
+    if ((s16)life > max_life) {
+        player->life = max_life;
     }
     if (amount < 0 && player_slot == 0) {
         D_800C1B5C[0] -= amount;
