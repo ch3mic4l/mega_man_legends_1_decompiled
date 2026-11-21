@@ -911,8 +911,10 @@ void func_80051B68(u8 *, s32, s32, u32);
 s32 Stg_actor_damage_take(StgRec *);
 extern u32 D_8011DF18[];
 
-/* Per-frame update: Stg_actor_damage_take when the halfword at +0x328 has mask 2; calls the handler D_8011DF18[f09]; the halfword at +0x332 counts down to 0; with +0x328 mask 8 clear, func_80051B68 (3, -1, 0). */
-void func_801076FC(StgRec *r) {
+/* Mode slot 1 (the per-frame update) of the actor with children (st09 D_8011DF0C; slot 0 Stg_init_actor_with_children): takes hits
+ * through Stg_actor_damage_take on group flag 0x02, runs its f09 state (D_8011DF18[f09]), counts the halfword +0x332 down to 0
+ * and, with group flag 0x08 clear, calls func_80051B68(3, -1, 0). */
+void Stg_actor_with_children_step(StgRec *r) {
     u16 *flags;
     s16 *timer;
     s16 left; /* s16 kept: s32 gives 9 differing lines, 160 -> 156 B */

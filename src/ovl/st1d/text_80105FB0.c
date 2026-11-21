@@ -929,8 +929,10 @@ void Stg_init_actor_with_children(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", Stg_init_actor_with_children);
 #endif
 
-/* Calls Stg_actor_damage_take(rec) if f328 has mask 2, then D_80114C88[f09](rec). Decrements f332 if nonzero. If f328 lacks mask 8, calls func_80051B68(rec, 3, -1, 0). */
-void func_80107EB8(StgRec *rec) {
+/* Mode slot 1 (the per-frame update) of the actor with children (st1d D_80114C7C; slot 0 Stg_init_actor_with_children): takes hits
+ * through Stg_actor_damage_take on group flag 0x02, runs its f09 state (D_80114C88[f09]), counts the halfword +0x332 down to 0
+ * and, with group flag 0x08 clear, calls func_80051B68(3, -1, 0). */
+void Stg_actor_with_children_step(StgRec *rec) {
     s16 remaining;
 
     if (rec->f328 & 2) {

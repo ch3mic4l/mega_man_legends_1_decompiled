@@ -97,3 +97,4 @@ Stg_kind_actor_fall = 0x801095E8; // type:func
 Stg_kind_actor_leap = 0x8010981C; // type:func
 Stg_obj_links_update = 0x80100DF4; // type:func
 Stg_actor_with_children_frame = 0x80106FCC; // type:func
+Stg_actor_with_children_step = 0x801076FC; // type:func
