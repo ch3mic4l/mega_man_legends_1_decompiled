@@ -1196,6 +1196,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle4 r1: st10/text_80108C68.c 8010AE98 Yass timed effect | in progress |
 | farmhits (lane1) | m7-stgsingle4 r1: st12/text.c 80100510 actor scene transition 0x33 | in progress |
 | farmhits (lane1) | m7-stgsingle4 r1: include/ovl/st05obj.h and st06_decls.h, st0c_decls.h, st0e_decls.h, declarations only for the four already named functions | in progress |
+| mml-coder4 (lane4) | m7-stgsingle7 r1: st1e/text.c ending cue tick reload comments at 80100910 and 80100B34 | in progress |
 
 ## Coordination point: `game_80037534.c`
 
