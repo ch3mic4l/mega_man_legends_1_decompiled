@@ -1272,8 +1272,10 @@ void Stg_kind_actor_wait(StgRec *rec) {
     }
 }
 
-/* Switch on state. 0: state = 1, fAC = 1, f44 = 0x30, f4C = 4, sub.f4 = 0x32, the halfword at +0x34E = 0x19, f350 = 0 and clears mask 0x20 of sub.flags; falls into 1. 1: decrements sub.f6; below 0 it is reset to 0x19 and f44 to 0x30. f56 = (f56 + f66) & 0xFFF. func_8002FEA4(rec, f44, 0, 0), f44 += f4C, hit = func_8004B414(rec), pos.y = func_80048E6C(rec), f20 = pos.y << 16. Mask 0xF00 of hit turns f56 by 0x800 and restores pos and fix from pos2 and fix2. With d = pos.y - pos2.y: d at or above 0x21 restores pos and fix, sets f09 = 4, clears the halfword at +0x0A and returns; otherwise pos2.y - pos.y at or above 0x21 turns f56 by 0x800 and restores pos and fix. Then decrements sub.f4 and sets mask 1 of sub.flags once it is below 0. */
-void func_80104E64(StgRec *rec) {
+/* State 1 of the kind actor's f09 table (st00 D_8011BF38; the update calls it each frame). Wanders: walks forward at f44 (speeding
+ * up by f4C, reset every 0x19 frames), turns by the fixed step f66 and follows the ground height (func_80048E6C). A wall hit or a
+ * rise of 0x21 or more turns it round; a drop of 0x21 or more sends it to f09 = 4 (the fall). Sets group flag 1 after 0x32 frames. */
+void Stg_kind_actor_wander(StgRec *rec) {
     StgSub *sub = &rec->sub;
     s32 hit;
     s32 h;
@@ -1331,7 +1333,7 @@ void func_80104E64(StgRec *rec) {
     }
 }
 
-/* A state handler of an actor slot whose group sits at +0x348 (the twin of func_80104E64, which turns by a fixed step: this one chases the player; byte +0xA is the phase, 0 falls into 1).
+/* A state handler of an actor slot whose group sits at +0x348 (the twin of Stg_kind_actor_wander, which turns by a fixed step: this one chases the player; byte +0xA is the phase, 0 falls into 1).
  * Phase 0 sets +0xAC = 2, the heading step +0x44 = 0x100 (+0x4C = 0x10 added to it each frame), the group's +0x4 = 0xC and +0x8 = 0. Phase 1 counts +0x4 down (below 0: +0x44 = 0x100 and
  * +0x4 = 0xC again), turns +0x56 by func_80031BEC's angle toward the player (limit 0x30), moves the record by the byte +0xA6 (func_8002FEA4) and takes the height +0x16 from
  * func_80048E6C. func_8004B414 with bits 0xF00 turns the record round (+0x56 += 0x800) and restores the motion block from its second copy. A height more than 0x20 above +0x2E

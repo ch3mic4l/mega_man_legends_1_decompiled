@@ -1590,62 +1590,64 @@ void Stg_kind_actor_wait(StgRec *rec) {
     }
 }
 
-/* State 0: state 1, fAC = 1, f44 = 0x30, f4C = 4, sub f4 = 0x32, sub f6 = 0x19, f350 = 0, sub flags &= 0xFFDF; falls through. State 1: sub f6 counts down (when negative it is reset to 0x19 and f44 to 0x30); f56 += f66 (masked 0xFFF); func_8002FEA4 (f44, 0, 0); f44 += f4C; func_8004B414; pos.y = func_80048E6C, fix.y = that << 16. A hit with mask 0xF00 turns f56 by 0x800 and restores pos and fix from pos2 and fix2. When pos.y is greater than pos2.y by more than 0x20, pos and fix are restored, f09 = 4, the halfword at +0xA = 0 and the function returns; when pos.y is less than pos2.y by more than 0x20, f56 is turned by 0x800 and pos and fix are restored. Then sub f4 counts down; when negative, sub flags |= 1. */
-void func_80108D0C(StgRec *r) {
+/* State 1 of the kind actor's f09 table (st09 D_8011DF94; the update calls it each frame). Wanders: walks forward at f44 (speeding
+ * up by f4C, reset every 0x19 frames), turns by the fixed step f66 and follows the ground height (func_80048E6C). A wall hit or a
+ * rise of 0x21 or more turns it round; a drop of 0x21 or more sends it to f09 = 4 (the fall). Sets group flag 1 after 0x32 frames. */
+void Stg_kind_actor_wander(StgRec *rec) {
     StgSub *sub;
     s32 hit;
     s32 y;
     s32 d;
 
-    sub = &r->sub;
-    switch (r->state) {
+    sub = &rec->sub;
+    switch (rec->state) {
     case 0:
-        r->state = 1;
-        r->fAC = 1;
-        r->f44 = 0x30;
-        r->f4C = 4;
+        rec->state = 1;
+        rec->fAC = 1;
+        rec->f44 = 0x30;
+        rec->f4C = 4;
         sub->f4 = 0x32;
         sub->f6 = 0x19;
-        r->f350 = 0;
+        rec->f350 = 0;
         sub->flags = sub->flags & 0xFFDF;
         /* fall through */
     case 1:
         sub->f6 = sub->f6 - 1;
         if (sub->f6 < 0) {
             sub->f6 = 0x19;
-            r->f44 = 0x30;
+            rec->f44 = 0x30;
         }
-        r->f56 = (r->f56 + r->f66) & 0xFFF;
-        func_8002FEA4((u8 *)r, r->f44, 0, 0);
-        r->f44 = r->f44 + r->f4C;
-        hit = func_8004B414((u8 *)r);
-        y = func_80048E6C((u8 *)r);
-        ((StgMove *)r)->pos.y = y;
-        ((StgMove *)r)->fix.y = (u32)y << 16;
+        rec->f56 = (rec->f56 + rec->f66) & 0xFFF;
+        func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
+        rec->f44 = rec->f44 + rec->f4C;
+        hit = func_8004B414((u8 *)rec);
+        y = func_80048E6C((u8 *)rec);
+        ((StgMove *)rec)->pos.y = y;
+        ((StgMove *)rec)->fix.y = (u32)y << 16;
         if (hit & 0xF00) {
-            r->f56 = (r->f56 + 0x800) & 0xFFF;
-            ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
-            ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
+            rec->f56 = (rec->f56 + 0x800) & 0xFFF;
+            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         }
-        d = ((StgMove *)r)->pos.y - ((StgMove *)r)->pos2.y;
+        d = ((StgMove *)rec)->pos.y - ((StgMove *)rec)->pos2.y;
         if (d > 0x20) {
-            ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
-            ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
-            r->f09 = 4;
-            *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout: the halfword over state and f0B; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
+            rec->f09 = 4;
+            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: the halfword over state and f0B; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
             return;
         }
         /* The turn-and-snap block is written in both arms (a single |d| test or a shared tail changes the branch layout and compare registers). */
         if (d >= 0) {
             if (d > 0x20) {
-                r->f56 = (r->f56 + 0x800) & 0xFFF;
-                ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
-                ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
+                rec->f56 = (rec->f56 + 0x800) & 0xFFF;
+                ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+                ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             }
-        } else if (((StgMove *)r)->pos2.y - ((StgMove *)r)->pos.y > 0x20) {
-            r->f56 = (r->f56 + 0x800) & 0xFFF;
-            ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
-            ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
+        } else if (((StgMove *)rec)->pos2.y - ((StgMove *)rec)->pos.y > 0x20) {
+            rec->f56 = (rec->f56 + 0x800) & 0xFFF;
+            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         }
         sub->f4 = sub->f4 - 1;
         if (sub->f4 < 0) {
