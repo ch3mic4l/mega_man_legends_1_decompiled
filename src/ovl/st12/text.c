@@ -375,17 +375,17 @@ void Stg_reset_linked_pair_and_request_0(StgRec *controller) {
 
 /* When f10 is 0: func_80100828(4); f00 |= 6 on the records at the pointers f48, f4C and f50. */
 void func_80100BF8(StgHdlRec *obj) {
-    StgRec *r = (StgRec *)obj;
-    u8 *p;
+    TitleCtl *scene = (TitleCtl *)obj;
+    StgRec *p;
 
-    if (r->f10 == 0) {
+    if (scene->f10 == 0) {
         func_80100828(4);
-        p = PS1_P(u8, *(u32 *)&r->f48);
-        *p |= 6;
-        p = PS1_P(u8, *(u32 *)&r->f4C);
-        *p |= 6;
-        p = PS1_P(u8, *(u32 *)&r->f50);
-        *p |= 6;
+        p = PS1_P(StgRec, scene->f48);
+        p->f00 |= 6;
+        p = PS1_P(StgRec, scene->f4C);
+        p->f00 |= 6;
+        p = PS1_P(StgRec, scene->f50);
+        p->f00 |= 6;
     }
 }
 
