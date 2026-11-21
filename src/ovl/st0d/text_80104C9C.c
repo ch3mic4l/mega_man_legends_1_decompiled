@@ -1852,10 +1852,10 @@ u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
-void func_80107EF8(StgRec *, void *);
+void St0d_init_camera_scene_actor(StgRec *, void *);
 void Stg_camera_scene_step(void *, void *);
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2 and sets fAD = fAC. Calls func_80107EF8(rec,
+/* Copies pos, fix and rot to pos2, fix2 and rot2 and sets fAD = fAC. Calls St0d_init_camera_scene_actor(rec,
  * rec + 0x348) when f08 == 0, else Stg_camera_scene_step; then func_80051B68(rec, 1, -1, 0). When mask
  * 0x02 of f00 is set: func_8002C8CC(rec, 0x30, 0x200, 0). Then when fAC != fAD:
  * func_800322A8(rec, fAC, 0) and return, else func_80032488(rec). */
@@ -1869,7 +1869,7 @@ void func_80107DDC(ObjHdr *h) {
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
     rec->fAD = rec->fAC;
     if (rec->f08 == 0) {
-        func_80107EF8(rec, (u8 *)rec + 0x348); /* PS1-layout */
+        St0d_init_camera_scene_actor(rec, (u8 *)rec + 0x348); /* PS1-layout */
     } else {
         Stg_camera_scene_step(rec, (u8 *)rec + 0x348); /* PS1-layout */
     }
@@ -1891,10 +1891,10 @@ extern u32 D_8010E43C[];
 extern u32 D_8010E468[];
 extern u32 D_8010E47C[];
 
-/* Set-up of an st0d actor: registers it (func_8002F9C4 when f0C == 0, else func_8002F9EC), sets the scale words and colour,
- * pos.y from func_80048E6C, f10 to D_8010E41C and clears its counters; fills the five words of the sub-record (arg1) from the
- * tables D_8010E428, D_8010E43C, D_8010E47C, 1 and D_8010E468 by (s8)f0D, then f09 = 0 and f08++ (next state). */
-void func_80107EF8(StgRec *rec, void *sub) {
+/* Registers the actor, places it on the floor and loads the five
+ * camera scene arguments for its variant. Advances to the stage that
+ * runs Stg_camera_scene_step. */
+void St0d_init_camera_scene_actor(StgRec *rec, void *sub) {
     u32 *words = (u32 *)sub; /* the five words of the sub-record at 0x348 of the record (PS1-layout) */
 
     rec->f00 |= 2;
