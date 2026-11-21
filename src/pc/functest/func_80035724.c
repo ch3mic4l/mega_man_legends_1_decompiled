@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table placements, masks and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80035724` (src/main/game_8003545C.c, 452 bytes, the play path's stop after func_80042F78, m7-userpath23): the effect record of one hit.
+/* Equivalence test of the FUNCTIONAL `func_80035724` (src/main/game_8003545C.c, 452 bytes, the play path's stop after Weapon_step_normal_attack, m7-userpath23): the effect record of one hit.
  * The asm is func_80035724.s of the matching build's split. With R the actor record (a2), `index` (a3) and `side` (the fifth argument, on the stack; a0 and a1 are not used):
  *
  *   - fx = func_80031598() (asm, takes no argument); 0 ends the function at once, nothing written;

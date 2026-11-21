@@ -593,6 +593,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x80042770` | `Weapon_step_special_attack` (was `func_80042770`) | func | Linked `Weapon_special_handlers` rows 0 through 2 select this step. It advances animation phases using the equipped special weapon row and applies recoil for row 0. |
+| `main 0x80042F78` | `Weapon_step_normal_attack` (was `func_80042F78`) | func | Both words in linked `Weapon_normal_handlers` select this step. It advances animation phases using the normal weapon row and clears the active request at completion. |
 | `main 0x800309E0` | `Math_compute_launch_velocity` (was `func_800309E0`) | func | The aiming wrapper `func_80030968` passes the source and target positions. The calculation writes three 8.8 velocity components and a step count. |
 | `st1a:func_80123F24` (proposed) | `MainGate_update_scaled_actor_pose` | func | Behaviour (m7-stgsingle2 r1). `D_8012D8FC`'s preceding object callback word at 0x8012D8F0. Updates fixed-point position and the scaled rotation matrix. The `Bytes8` views across the record at 0x14 and 0xAC need a layout ruling. |
 | `st1a:func_8012814C` (proposed) | `MainGate_init_effect_matrix` | func | Behaviour (m7-stgsingle2 r1). `D_8012DA0C` callback at 0x8012DAF4 initializes the effect and passes the matrix at +0x18 to `RotMatrixYXZ` and `ScaleMatrix`. The raw matrix view needs a typed layout. |

@@ -33,7 +33,7 @@ u8 *func_80031598(void);
 s32 Nearobj_slot_take(u8 *fx, s32 addr);
 void func_80035724(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side);
 /* A halfword of a table row chosen by the byte +0x4F7 of the slot arg1 of the record (the sibling of func_800375D4, func_80037604, func_80037634): declared as
- * returning the int the caller func_80042F78 adds with (an s16 return would add a sign extension at its call; the definition's code is the same). */
+ * returning the int the caller Weapon_step_normal_attack adds with (an s16 return would add a sign extension at its call; the definition's code is the same). */
 s32 func_80037664(u8 *arg0, s32 arg1);
 /* The class of an animation-set number (0x40 picks the second joint layout of func_8002FE74's callers in actor_anim.c and game_800358F0.c). */
 s32 func_8002FE74(u32 arg0);
