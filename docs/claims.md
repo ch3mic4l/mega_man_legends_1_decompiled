@@ -1206,6 +1206,9 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle8 r1: st0b/text_80101270.c 80106278 facing-triggered child spawn, naming only | in progress |
 | farmhits (lane1) | m7-stgsingle8 r1: st05 `text_8011A194.c` 80126160, st04 `text_801061D8.c` 80106C5C, st0e `text_8010148C.c` 801079BC and 80108AE4, and their declarations and references only | in progress |
 | farmhits (lane1) | m7-stgsingle8 r1: st00 `text_80111718.c` 8011381C and 80115848, st08 `text_8010B248.c` 8010FE78, st09 `text_80115014.c` 80115BF0, st06 `text_801142A8.c` 80114988, and their declarations, references and fixture only | in progress |
+| farmhits (lane1) | m7-stgsingle8 r1: st05 text_8012BD2C.c timed trial 8012BD2C, 8012BF74 and 8012C6A0, and their declarations, wrappers and PC fixtures only | in progress |
+| farmhits (lane1) | m7-stgsingle8 r1: st05 text_8011A194.c 8011BCF4, 8011C720, 8011C9B0 and 8011E490 shooting and effects steps, and their references and declarations only | in progress |
+| farmhits (lane1) | m7-stgsingle8 r1: st0e_decls.h declarations for the named Cardon effect callbacks | in progress |
 
 ## Coordination point: `game_80037534.c`
 
