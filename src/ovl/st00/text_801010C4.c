@@ -572,10 +572,10 @@ void func_8010194C(TitleCtl *ctl) {
         }
         return;
     case 1: {
-        PL_WORK *pl = (PL_WORK *)D_800B51B0;
+        PL_WORK *player = (PL_WORK *)D_800B51B0;
 
         if (func_80042238(D_800B51B0) != 0) {
-            pl->f00 &= 0xFC;
+            player->f00 &= 0xFC;
             ctl->state++;
         }
         return;
@@ -660,39 +660,39 @@ void func_80101B9C(TitleCtl *ctl) {
     u16 base_y = target->pos.y;
     /* kept as written: as base_x */
     u16 base_z = target->pos.z;
-    s16 at[3];
+    s16 spawn_pos[3];
 
     if (ctl->f10 == 0) {
         PS1_P(StgRec, ctl->f28)->f09 = 3;
         PS1_P(StgRec, ctl->f28)->state = 0;
     }
     if (ctl->f10 == 0xE6) {
-        at[0] = base_x - 0x40;
-        at[1] = base_y - 0x174;
-        at[2] = base_z + 0x58;
-        D_8012243C = PS1_A(func_80116D60((u16 *)at, 1, 1, 0, -2, 0));
-        at[0] = -0x15E;
-        at[1] = -0x226;
-        at[2] = -0x384;
-        D_8012244C = PS1_A(func_80116D60((u16 *)at, 1, 1, 0, -2, 0));
+        spawn_pos[0] = base_x - 0x40;
+        spawn_pos[1] = base_y - 0x174;
+        spawn_pos[2] = base_z + 0x58;
+        D_8012243C = PS1_A(func_80116D60((u16 *)spawn_pos, 1, 1, 0, -2, 0));
+        spawn_pos[0] = -0x15E;
+        spawn_pos[1] = -0x226;
+        spawn_pos[2] = -0x384;
+        D_8012244C = PS1_A(func_80116D60((u16 *)spawn_pos, 1, 1, 0, -2, 0));
     }
     if (ctl->f10 == 0xF0) {
-        at[0] = base_x + 0x7E;
-        at[1] = base_y - 0x180;
-        at[2] = base_z + 0x28;
-        D_80122440 = PS1_A(func_80116D60((u16 *)at, 1, 1, 0, -2, 0));
+        spawn_pos[0] = base_x + 0x7E;
+        spawn_pos[1] = base_y - 0x180;
+        spawn_pos[2] = base_z + 0x28;
+        D_80122440 = PS1_A(func_80116D60((u16 *)spawn_pos, 1, 1, 0, -2, 0));
     }
     if (ctl->f10 == 0xF5) {
-        at[0] = base_x + 0x38;
-        at[1] = base_y - 0xE8;
-        at[2] = base_z + 0x78;
-        D_80122444 = PS1_A(func_80116D60((u16 *)at, 1, 1, 0, -2, 0));
+        spawn_pos[0] = base_x + 0x38;
+        spawn_pos[1] = base_y - 0xE8;
+        spawn_pos[2] = base_z + 0x78;
+        D_80122444 = PS1_A(func_80116D60((u16 *)spawn_pos, 1, 1, 0, -2, 0));
     }
     if (ctl->f10 == 0x104) {
-        at[0] = base_x - 0x28;
-        at[1] = base_y - 0x128;
-        at[2] = base_z + 0xC4;
-        D_80122448 = PS1_A(func_80116D60((u16 *)at, 1, 1, 0, -2, 0));
+        spawn_pos[0] = base_x - 0x28;
+        spawn_pos[1] = base_y - 0x128;
+        spawn_pos[2] = base_z + 0xC4;
+        D_80122448 = PS1_A(func_80116D60((u16 *)spawn_pos, 1, 1, 0, -2, 0));
     }
 }
 
@@ -823,7 +823,8 @@ void func_80102018(TitleCtl *c) {
 void func_8005D7C0(void);
 void func_8005D9EC(void);
 
-/* State machine on the state byte, states 0..6 (an unknown state returns). 0 calls func_8005D7C0
+/* Drives the first ruin scene and queues the area-4 handoff after restoring life.
+ * State machine on the state byte, states 0..6 (an unknown state returns). 0 calls func_8005D7C0
  * and steps once func_80042238 on the player record returns nonzero; 1 calls func_8001B33C and
  * Cd_enqueue_4_id(0x20000001) and steps; 2 steps and sets f0C to 0x1E once func_8001D878 returns
  * nonzero; 3 counts f0C down and steps at 0; 4 calls func_80101F7C, steps and falls into 5. State
@@ -832,7 +833,7 @@ void func_8005D9EC(void);
  * func_8001F070; if the state is 6 by then and D_80098A72 == 0 it calls func_8005D9EC, sets the
  * D_800C3560 work block, calls func_8001DCD0(0x606), clears f00, queues Cd_enqueue_2(0, 1, 0),
  * sets mask 0x01 of the player's byte f00 and calls func_80042314 on the player record. */
-void func_80102058(TitleCtl *ctl) {
+void Stg_ruin_scene_handoff(TitleCtl *ctl) {
     switch (ctl->state) {
     case 0:
         func_8005D7C0();
