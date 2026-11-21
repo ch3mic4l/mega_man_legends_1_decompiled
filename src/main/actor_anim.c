@@ -342,7 +342,7 @@ void func_80032538(void *rec) {
     s32 scratch;
     u32 next;
     u8 *word_ptr;
-    /* unused frame slot shared with the sibling functions Load_screen_end_step1, Load_screen_end_step, func_80019C20 (in this unit): the same 32 B frame, registers saved at sp+24, unused local area sp+16..23, sp+28..31 */
+    /* unused frame slot shared with the sibling functions Load_screen_end_step1, Load_screen_end_step, Music_request_area_sequence_change (in this unit): the same 32 B frame, registers saved at sp+24, unused local area sp+16..23, sp+28..31 */
     u8 pad[8];
 
     delay = r[0xA5] - 1;

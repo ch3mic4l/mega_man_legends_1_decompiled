@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived record offsets, scratchpad offsets, ordering-table indices, colours and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `Player_draw_prepare` (src/main/game_800203A8.c): projects a player record's vertex, derives the fog byte and the depth
  * colour, and hooks a small ordering table (0x200 words, the argument `ot`) into the current buffer of the big one (D_800A4D40, 0x1000 words a buffer). Stage
- * rung of `build/pc/fncov/default.json` (the stop after func_80019C20's row of the survey). The callees run for real: func_8005EBC4 and func_8005EBD4 (C:
+ * rung of `build/pc/fncov/default.json` (the stop after Music_request_area_sequence_change's row of the survey). The callees run for real: func_8005EBC4 and func_8005EBD4 (C:
  * two halfword reads) and the GTE (`src/pc/gte`, tested by its own programs; the model below runs the same commands through the same register interface).
  * The expectation comes from the original asm, read instruction by instruction (Player_draw_prepare.s of the matching build's split), P the record (a byte pointer),
  * S the scratchpad, B the base of the current big table (D_800A4D40 + (byte S+0 << 14)):
