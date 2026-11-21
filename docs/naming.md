@@ -592,6 +592,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1b 0x80100B84` | `Flutter_step_area_1_story` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010D1BC[1]`; chapter 4 and 11 area 1 table, with Roll and flag 0x4E traced for chapter 11 in `docs/playthrough/4-maingate-ending.md`, “Stage 27 in chapter 11”. |
+| `st1b:func_801021BC` (proposed) | `Flutter_begin_ending_departure` | func | Behaviour (m7-stgsingle2 r1). `func_801022D4` state 4; installs `st1b:D_8010DF28` and its actor rows. The scene-to-ending transfer is traced in `docs/playthrough/4-maingate-ending.md`. Its only caller, `func_801022D4`, has a refused D16 wide store at `StgRec+0x0C`. The reference rename would pull that function into the changed-range device gate. |
+| `st1b 0x80101B30` | `Flutter_cue_0E_place_scene_48_actors` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010DD68`, cue 0x0E at 0x8010DDB8; links at 0x28–0x34, with delayed mode changes on frames 5, 0x3C and 0x41. |
+| `st1b 0x801017E8` | `Flutter_cue_03_update_scene_48_pair` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010DD68`, cue 3 at 0x8010DD78; scene work links at 0x2C and 0x30. |
+| `st1b 0x80101984` | `Flutter_cue_07_update_scene_48_actor` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010DD68`, cue 7 at 0x8010DD98; it accesses only the link to slot 3 at scene work offset 0x30. |
 | `${unit}:${old}` (proposed) | `${name}` | func | Behaviour (m7-stgsingle2 r1). ${reason} |
 | `${unit}:${old}` (proposed) | `${name}` | func | Behaviour (m7-stgsingle2 r1). ${reason} |
 | `${unit}:${old}` (proposed) | `${name}` | func | Behaviour (m7-stgsingle2 r1). ${reason} |

@@ -344,10 +344,12 @@ void func_80100B30(StgRec *obj) {
     }
 }
 
-/* Switch on f04. 0: if Sce_flag_test(0x4D) == 0: func_8001DA8C(0x4D); func_8001DDE4(0x48); return (f04 unchanged). Else func_8001DF10(D_8010D940); if Sce_flag_test(0x70) == 0: func_8001DA8C(0x70), func_80017C30(2); then f04 = 1 either way. 1: if Sce_flag_test(0x4E) != 0 and D_80098A58 mask 0x08000000 is clear: func_8001DA8C(0x4E); func_8001DDE4(0x49); f04 = 0xFF. */
-void func_80100B84(StgRec *obj) {
+/* Starts scene 0x48 on the first area 1 story visit, then spawns the
+ * actors for Roll's conversation. Starts scene 0x49 after her answer
+ * sets flag 0x4E and the message gate clears. */
+void Flutter_step_area_1_story(StgRec *entry) {
 
-    switch (obj->f04) {
+    switch (entry->f04) {
     case 0:
         if (Sce_flag_test(0x4DU) == 0) {
             func_8001DA8C(0x4DU);
@@ -359,13 +361,13 @@ void func_80100B84(StgRec *obj) {
             func_8001DA8C(0x70U);
             func_80017C30(2);
         }
-        obj->f04 = 1;
+        entry->f04 = 1;
         return;
     case 1:
         if ((Sce_flag_test(0x4EU) != 0) && !(D_80098A58 & 0x08000000)) {
             func_8001DA8C(0x4EU);
             func_8001DDE4(0x49);
-            obj->f04 = 0xFF;
+            entry->f04 = 0xFF;
         }
         break;
     }
@@ -740,42 +742,43 @@ void func_801017B0(StgRec *linked_objarg0) {
     }
 }
 
-/* On f10 == 0: the record at f2C: f09 = 2, f1C = 0xF0920000, state = 0, f24 = 0xFD120000. With the record at f30: on f10 == 0x64: f0D = 0; on 0x19: f0C = 1; on 0x82: f0C = 0; on 0x8C: f0C = 1; on 0x13B: f0C = 0. */
-void func_801017E8(StgRec *linked_objarg0) {
-    StgRec *linked_obj;
+/* Positions actor slot 2 in its next mode, then toggles slot 3's
+ * cue bytes at the scripted frame counts. */
+void Flutter_cue_03_update_scene_48_pair(StgRec *scene) {
+    StgRec *actor;
 
-    /* NEEDED (formlint plain variants): reread linked_objarg0->f10 x6 cached in a new local of the
+    /* NEEDED (formlint plain variants): reread scene->f10 x6 cached in a new local of the
      * field's own type: 20 differing lines, size 196 -> 168 B.
      */
-    if (linked_objarg0->f10 == 0) {
-        linked_obj = PS1_P(StgRec, linked_objarg0->f2C);
-        linked_obj->f09 = 2;
-        linked_obj->f1C = 0xF0920000;
-        linked_obj->state = 0;
-        linked_obj->f24 = 0xFD120000;
+    if (scene->f10 == 0) {
+        actor = PS1_P(StgRec, scene->f2C);
+        actor->f09 = 2;
+        actor->f1C = 0xF0920000;
+        actor->state = 0;
+        actor->f24 = 0xFD120000;
     }
-    if (linked_objarg0->f10 == 0x64) {
-        /* NEEDED (formlint plain variants): reread linked_objarg0->f30 x5 cached in a new local of
+    if (scene->f10 == 0x64) {
+        /* NEEDED (formlint plain variants): reread scene->f30 x5 cached in a new local of
          * the field's own type: 29 differing lines, size 196 -> 168 B.
          */
-        linked_obj = PS1_P(StgRec, linked_objarg0->f30);
-        linked_obj->f0D = 0;
+        actor = PS1_P(StgRec, scene->f30);
+        actor->f0D = 0;
     }
-    if (linked_objarg0->f10 == 0x19) {
-        linked_obj = PS1_P(StgRec, linked_objarg0->f30);
-        linked_obj->f0C = 1;
+    if (scene->f10 == 0x19) {
+        actor = PS1_P(StgRec, scene->f30);
+        actor->f0C = 1;
     }
-    if (linked_objarg0->f10 == 0x82) {
-        linked_obj = PS1_P(StgRec, linked_objarg0->f30);
-        linked_obj->f0C = 0;
+    if (scene->f10 == 0x82) {
+        actor = PS1_P(StgRec, scene->f30);
+        actor->f0C = 0;
     }
-    if (linked_objarg0->f10 == 0x8C) {
-        linked_obj = PS1_P(StgRec, linked_objarg0->f30);
-        linked_obj->f0C = 1;
+    if (scene->f10 == 0x8C) {
+        actor = PS1_P(StgRec, scene->f30);
+        actor->f0C = 1;
     }
-    if (linked_objarg0->f10 == 0x13B) {
-        linked_obj = PS1_P(StgRec, linked_objarg0->f30);
-        linked_obj->f0C = 0;
+    if (scene->f10 == 0x13B) {
+        actor = PS1_P(StgRec, scene->f30);
+        actor->f0C = 0;
     }
 }
 
@@ -827,34 +830,35 @@ void func_80101920(StgRec *linked_objarg0) {
     }
 }
 
-/* With the record at f30: on f10 == 0: f09 = 2, state = 0; on 0xF: f0C = 1; on 0x22: f0D = 1; on 0x3C: f0D = 0; on 0x9F: f0C = 0. */
-void func_80101984(StgRec *linked_objarg0) {
-    StgRec *linked_obj;
+/* Puts slot 3 in mode 2 and toggles two of its cue bytes at
+ * the scripted frame counts. */
+void Flutter_cue_07_update_scene_48_actor(StgRec *scene) {
+    StgRec *actor;
 
-    /* NEEDED (formlint plain variants): reread linked_objarg0->f10 x5 cached in a new local of the
+    /* NEEDED (formlint plain variants): reread scene->f10 x5 cached in a new local of the
      * field's own type: 14 differing lines, size 152 -> 132 B.
      */
-    if (linked_objarg0->f10 == 0) {
-        /* NEEDED (formlint plain variants): reread linked_objarg0->f30 x5 cached in a new local of
+    if (scene->f10 == 0) {
+        /* NEEDED (formlint plain variants): reread scene->f30 x5 cached in a new local of
          * the field's own type: 14 differing lines, size 152 -> 124 B.
          */
-        linked_obj = PS1_P(StgRec, linked_objarg0->f30);
-        linked_obj->f09 = 2;
-        linked_obj->state = 0;
+        actor = PS1_P(StgRec, scene->f30);
+        actor->f09 = 2;
+        actor->state = 0;
     }
-    if (linked_objarg0->f10 == 0x22) {
-        PS1_P(StgRec, linked_objarg0->f30)->f0D = 1;
+    if (scene->f10 == 0x22) {
+        PS1_P(StgRec, scene->f30)->f0D = 1;
     }
-    if (linked_objarg0->f10 == 0x3C) {
-        linked_obj = PS1_P(StgRec, linked_objarg0->f30);
-        linked_obj->f0D = 0;
+    if (scene->f10 == 0x3C) {
+        actor = PS1_P(StgRec, scene->f30);
+        actor->f0D = 0;
     }
-    if (linked_objarg0->f10 == 0xF) {
-        PS1_P(StgRec, linked_objarg0->f30)->f0C = 1;
+    if (scene->f10 == 0xF) {
+        PS1_P(StgRec, scene->f30)->f0C = 1;
     }
-    if (linked_objarg0->f10 == 0x9F) {
-        linked_obj = PS1_P(StgRec, linked_objarg0->f30);
-        linked_obj->f0C = 0;
+    if (scene->f10 == 0x9F) {
+        actor = PS1_P(StgRec, scene->f30);
+        actor->f0C = 0;
     }
 }
 
@@ -928,52 +932,52 @@ void func_80101AF8(StgRec *linked_objarg0) {
     }
 }
 
-/* On f10 == 0: the record at f28: f09 = 2, f1C = 0xF0920000, f24 = 0xFCE00000, state = 0, f56 = 0x514; the record at f2C: f1C = 0xF0C40000, f24 = 0xFD440000, f56 = 0x258; the record at f34: f0D = 1, f09 = 3, state = 0. On f10 == 5: the record at f2C: f09 = 4, state = 0. On f10 == 0x3C: the record at f34: f0D = 0. On f10 == 0x41: the record at f30: f09 = 4, state = 0. */
-void func_80101B30(StgRec *linked_objarg0) {
-    StgRec *linked_obj;
-    StgRec *linked_obj_2;
-    StgRec *linked_obj_3;
-    StgRec *linked_obj_4;
-    StgRec *linked_obj_5;
+/* Positions actor slots 1 and 2 and sets modes for slots 1–4 at the last cue of scene 0x48. */
+void Flutter_cue_0E_place_scene_48_actors(StgRec *scene) {
+    StgRec *actor1;
+    StgRec *actor2;
+    StgRec *actor4;
+    StgRec *actor2_at_cue;
+    StgRec *actor3;
 
-    /* NEEDED (formlint plain variants): reread linked_objarg0->f10 x4 cached in a new local of the
+    /* NEEDED (formlint plain variants): reread scene->f10 x4 cached in a new local of the
      * field's own type: 12 differing lines, size 208 -> 192 B.
      */
-    if (linked_objarg0->f10 == 0) {
-        linked_obj = PS1_P(StgRec, linked_objarg0->f28);
-        linked_obj->f09 = 2;
-        linked_obj->f1C = 0xF0920000;
-        linked_obj->f24 = 0xFCE00000;
-        linked_obj->state = 0;
-        linked_obj->f56 = 0x514;
-        /* NEEDED (formlint plain variants): reread linked_objarg0->f2C x2 cached in a new local of
+    if (scene->f10 == 0) {
+        actor1 = PS1_P(StgRec, scene->f28);
+        actor1->f09 = 2;
+        actor1->f1C = 0xF0920000;
+        actor1->f24 = 0xFCE00000;
+        actor1->state = 0;
+        actor1->f56 = 0x514;
+        /* NEEDED (formlint plain variants): reread scene->f2C x2 cached in a new local of
          * the field's own type: 10 differing lines, size 208 -> 200 B.
          */
-        linked_obj_2 = PS1_P(StgRec, linked_objarg0->f2C);
-        linked_obj_2->f1C = 0xF0C40000;
-        linked_obj_2->f24 = 0xFD440000;
-        linked_obj_2->f56 = 0x258;
-        /* NEEDED (formlint plain variants): reread linked_objarg0->f34 x2 cached in a new local of
+        actor2 = PS1_P(StgRec, scene->f2C);
+        actor2->f1C = 0xF0C40000;
+        actor2->f24 = 0xFD440000;
+        actor2->f56 = 0x258;
+        /* NEEDED (formlint plain variants): reread scene->f34 x2 cached in a new local of
          * the field's own type: 5 differing lines, size 208 -> 200 B.
          */
-        linked_obj_3 = PS1_P(StgRec, linked_objarg0->f34);
-        linked_obj_3->f0D = 1;
-        linked_obj_3->f09 = 3;
-        linked_obj_3->state = 0;
+        actor4 = PS1_P(StgRec, scene->f34);
+        actor4->f0D = 1;
+        actor4->f09 = 3;
+        actor4->state = 0;
     }
-    if (linked_objarg0->f10 == 5) {
-        linked_obj_4 = PS1_P(StgRec, linked_objarg0->f2C);
-        linked_obj_4->f09 = 4;
-        linked_obj_4->state = 0;
+    if (scene->f10 == 5) {
+        actor2_at_cue = PS1_P(StgRec, scene->f2C);
+        actor2_at_cue->f09 = 4;
+        actor2_at_cue->state = 0;
     }
-    if (linked_objarg0->f10 == 0x3C) {
-        linked_obj_3 = PS1_P(StgRec, linked_objarg0->f34);
-        linked_obj_3->f0D = 0;
+    if (scene->f10 == 0x3C) {
+        actor4 = PS1_P(StgRec, scene->f34);
+        actor4->f0D = 0;
     }
-    if (linked_objarg0->f10 == 0x41) {
-        linked_obj_5 = PS1_P(StgRec, linked_objarg0->f30);
-        linked_obj_5->f09 = 4;
-        linked_obj_5->state = 0;
+    if (scene->f10 == 0x41) {
+        actor3 = PS1_P(StgRec, scene->f30);
+        actor3->f09 = 4;
+        actor3->state = 0;
     }
 }
 
