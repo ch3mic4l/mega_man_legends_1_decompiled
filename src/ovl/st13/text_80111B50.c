@@ -571,11 +571,9 @@ void Stg_actor4e0_chase_player(StgRec *obj) {
     }
 }
 
-/* Drop state of the +0x4E0 actor slot (phase in state): waits on the group's countdown f04, lifts the record by 0xC8, falls by
- * f46 (speeding up by f4E) until func_8004B414 reports mask 0x1000 or the ground height f3E is reached, lands (sound 0xD3), then
- * after two more countdowns sets f36 = 0x78 and group flag 1.
- * The same function as st00's func_8010B4B0 (identical asm: tools/families.py). */
-void func_80112638(StgRec *obj) {
+/* Entry 4 of the f09 table of the +0x4E0 actor (init Stg_actor4e0_init): lifts 0xC8, falls with growing speed to the ground, lands (sound
+ * 0xD3), then after two waits sets f36 = 0x78 and the done flag. Also in st00. */
+void Stg_actor4e0_drop_and_land(StgRec *obj) {
     StgSub4E0 *grp = (StgSub4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
     s32 y;
     s32 hit;

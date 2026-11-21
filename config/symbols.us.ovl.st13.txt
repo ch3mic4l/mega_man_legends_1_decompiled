@@ -124,3 +124,4 @@ Stg_actor4e0_step = 0x80111B50; // type:func
 Stg_actor4e0_wait_for_flag = 0x80111E90; // type:func
 Stg_actor4e0_wander = 0x80112180; // type:func
 Stg_actor4e0_chase_player = 0x80112348; // type:func
+Stg_actor4e0_drop_and_land = 0x80112638; // type:func
