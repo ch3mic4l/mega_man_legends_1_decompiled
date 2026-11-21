@@ -8337,3 +8337,25 @@ Named 98 single-copy overlay functions (39,760 original bytes) from st00 through
   (`Stg_interactive_object_state`), st08 `func_8010F6C4` (`Stg_route_check_separation`), st14 `func_8010BCD8`
   (`Stg_ground_check_flags`), st14 `func_8010A02C` and st1d `func_8010965C` (`Stg_chase_player_timed`).
 - Ruling records and `docs/hard*.md`, `docs/fakematch-census.md` and old `docs/claims.md` rows keep the address names.
+## m7-fnname4 r1
+
+Naming pass on main FUNCTIONAL functions still `func_` (identifiers and comments only, PS1 bytes unchanged; each name has its own
+`docs/naming.md` row with its source). 31 named, 14,700 B:
+- fnname3's leftover proposal `Pool_take_classE0_object` (func_80031734), free now.
+- `game_800485E4.c`: `Moji_run_windows`, `Contact_run_queue`, `Map_probe_ceiling`, `Map_ground_height`, `Map_wall_resolve_diagonal`,
+  `Map_wall_resolve_corner`, `Moji_cmd_E4_answer_swap`, `Moji_build_window_prims`, `Hud_draw_weapon_gauge`, `Moji_sub_03_frame_place`,
+  `Hud_draw_sprite_coloured`.
+- `game_8005ECE0.c` `Start_down_menu_step`; `game_80037534.c` `Stage_idx_apply_choices`, `Light_bake_item_faces`.
+- `game_8002D004.c`: `Table_lookup_entry`, `Model_draw_jointed_pools_unflagged`, `Table_copy_row8`, `Effect_draw_queued_sprites`.
+- `game_80017618.c`: `Sound_init`, `Cd_state_read_range`, `Cd_flush_marked_image_pages`, `Fade_draw_overlay`, `Memory_copy_blocks16`,
+  `Memory_clear_mask_bits`, `Memory_range_is_clear` (the earlier proposal), `Memory_range_clear`, `Stack_switch_high`, `Stack_restore_high`;
+  `game_800155A4.c` `Stack_switch_scratchpad`, `Stack_restore_scratchpad`.
+
+Left as proposals, because the rename would add a branch conflict (section skip rule): `Hud_row_remove_object` (func_8005D6E8; its
+`wraps.c` wrapper line is the line lane3 changes), `Pool_flush_pending_frees` (func_80031AA4; lane6), `Bearing_step_toward_angle`
+(func_80031D5C; lane6), `Bearing_turn_quadrant` (func_80031F84; lane3, lane6), `Shadow_queue_actor` (func_8002C8CC; farmhits, lane4),
+`Camera_build_eye` (func_8001E550; decomp), `Actor_aim_turn_step` (func_80042094; decomp). `func_80067E6C` (the fifteen records at
+`D_800C1B94`, set up or restored in `Game_init_state`) keeps its name: what the records are is not established.
+Two comments keep an old name because the line next to them is another lane's: the `Buster_levels_rebuild` wrapper comment in
+`src/pc/functest/wraps.c` (`func_800598C8.c`) and the `ENTRY_TABLE_ALT` wrapper comment in `game_8002D004.c` (`func_8002FA38`); the
+merge that brings both sides together can update them.
