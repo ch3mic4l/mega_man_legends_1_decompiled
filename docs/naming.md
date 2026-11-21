@@ -2854,6 +2854,7 @@ Six overlay functions became MATCHING and got their comment, role names for loca
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `st0c 0x8010B064` | same | func | kept: set-up of a short effect by sub-type `f3` (the same function as st10 `func_8010EB64`); the effect is unknown. Parameter `rec`, local `fx`; table copies `lifetimes` (`D_801000E4`, read by `f0C`) and `next_f0C` (`D_801000E8`, read by `f0C`) |
+| `st0c 0x80101000` | `Stg_step_subgate_flag_transition` | func | st0c D_8010C848[3][0] via the row at 0x8010C7C8; starts transition 0x1E and waits on scene flag 0x30; South Cardon / Cardon Forest Sub-Gate in docs/stages.md |
 | `st10 0x8010EB64` | same | func | kept: set-up of a short effect by sub-type `f3` (the same function as st0c `func_8010B064`); the effect is unknown. Parameter `rec`, local `fx`; table copies `lifetimes` (`D_801002D0`, read by `f0C`) and `next_f0C` (`D_801002D4`, read by `f0C`) |
 
 ### The title backdrop (m7-lane6cut1 r1, 2026-10-27)

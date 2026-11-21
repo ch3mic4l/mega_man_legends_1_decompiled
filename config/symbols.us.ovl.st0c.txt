@@ -17,3 +17,4 @@ Stg_area_handler_run = 0x80100E34; // type:func
 Stg_flag_1FF_set = 0x80101330; // type:func
 Stg_step_subgate_entry_scene = 0x80100168; // type:func
 Stg_finish_subgate_entry_scene = 0x80100A40; // type:func
+Stg_step_subgate_flag_transition = 0x80101000; // type:func

@@ -475,32 +475,31 @@ void func_80100FAC(StgRec *obj) {
 
 void func_80100FF8(StgRec *rec) {}
 
-/* Step on f04. Step 0: calls func_8001DDE4(0x1E) when Sce_flag_test(0x30) is 0, then f04 += 1
- * either way. Step 1: once Sce_flag_test(0x30) != 0: func_8003786C(0x19D),
- * func_8001E4C4(D_8010CB98, D_8010CBC0), f04 = 0xFF. */
-void func_80101000(StgRec *rec) {
-    s32 s = rec->f04; /* signed: the asm compares with slti */
+/* Starts transition 0x1E if flag 0x30 is clear. When the flag is
+ * set, clears the count for IDX slot 0x19D and applies the scene flags. */
+void Stg_step_subgate_flag_transition(StgRec *ctl) {
+    s32 step = ctl->f04; /* signed: the asm compares with slti */
 
-    if (s != 1) {
+    if (step != 1) {
         /* the compare chain of a two-case switch without a jump table */
-        if (s >= 2) {
+        if (step >= 2) {
             return;
         }
-        if (s != 0) {
+        if (step != 0) {
             return;
         }
         if (Sce_flag_test(0x30) == 0) {
             func_8001DDE4(0x1E);
-            rec->f04 = rec->f04 + 1;
+            ctl->f04 = ctl->f04 + 1;
         } else {
             /* the increment is in both arms, as in the original (the load is repeated in each) */
-            rec->f04 = rec->f04 + 1;
+            ctl->f04 = ctl->f04 + 1;
         }
     } else {
         if (Sce_flag_test(0x30) != 0) {
             func_8003786C(0x19D);
             func_8001E4C4(D_8010CB98, D_8010CBC0);
-            rec->f04 = 0xFF;
+            ctl->f04 = 0xFF;
         }
     }
 }
