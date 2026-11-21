@@ -1361,6 +1361,17 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle9 r1: st0d text_80104C9C.c 80107EF8, St0d_init_camera_scene_actor and direct references | in progress |
 | farmhits (lane1) | m7-stgsingle9 r1: st05 text_8011A194.c 8011DE74, kind 9 initialization and direct fixture references | in progress |
 | farmhits (lane1) | m7-stgsingle9 r1: st0b text_8010A110.c 8010B118, scene variant initialization and direct fixture references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st00 text_80111718.c 80115330, St00_step_scene_flag_61C_prompt and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st00 text_80111718.c 801150CC, St00_step_scene_flag_61A_prompt and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st00 text_80111718.c 801148F4, St00_step_scene_flag_614_prompt and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st00 text_80111718.c 80118814, St00_step_drifting_effect_piece and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st00 text_80111718.c 80118960, St00_step_effect_piece_emitter and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st00 text_80102C9C.c 801045EC, St00_step_paired_effect_cues and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st06 text_80103438.c 801041FC, St06_step_message_06_actor_placement and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st06 text_80103438.c 801050EC, St06_step_message_0A_actor_placement and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st05 text_80116F7C.c 80118BD0, St05_step_paprika_turning_trail and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st0b text_80101270.c 8010295C, St0b_init_variant_script_actor and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st0a text.c 8010058C, St0a_step_woods_entry_flags and direct references | in progress |
 
 ## Coordination point: `game_80037534.c`
 
