@@ -550,39 +550,32 @@ extern s8 D_80137DF8;
 extern s16 D_8012EF00[];
 extern s32 D_800BC7D4;
 
-/* Per-frame function of the record, a switch on f04.
-   0: waits for func_80042238(D_800B51B0), then func_801019DC and f04 = 1.
-   1: when f08 == 0xFF, f04 = 2 and f05 += 1 and nothing else runs; otherwise, if func_8001DE84() is nonzero, f04 = 6 (f05 = 0, halfword at f06 = 0);
-      then, in either case, runs func_80101BE4, func_8001EC0C, func_8001F070.
-   2: waits until Cd_is_busy() is 0.   3: Cd_enqueue_4_id(0x20000000).
-   4: waits for func_8001D878(), then func_8003187C on the record at f28, func_80101A70, f04 = 5 and falls into 5.
-   5: like 1 (f08 == 0xFF -> f04 = 6 and nothing else runs; otherwise func_8001DE84() -> f04 = 6, halfword at f06 = 0, and the rest runs either way), plus func_80102944 when the byte D_80137DBC is
-      nonzero; D_80137DF8 selects D_800BC7D4: 0 -> 0, 1 -> D_8012EF00[scratchpad halfword at +2, & 3] << 16.
-   6: func_80101C24. */
-void func_801017C4(StgRec *rec) {
+/* Steps the title loader through setup, CD queue and completion, then advances to the closing
+ * handler. While active it also dispatches the title scripts and display updates. */
+void Title_step_disc_loader(StgRec *loader) {
     u32 phase;
 
-    phase = rec->f04;
+    phase = loader->f04;
     switch (phase) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
-            func_801019DC(rec);
-            rec->f04 += 1;
+            func_801019DC(loader);
+            loader->f04 += 1;
             return;
         }
         return;
     case 1:
-        if (rec->f08 == 0xFF) {
-            rec->f04 += 1;
-            rec->f05 += 1;
+        if (loader->f08 == 0xFF) {
+            loader->f04 += 1;
+            loader->f05 += 1;
             return;
         }
         if (func_8001DE84() != 0) {
-            rec->f04 = 6;
-            rec->f05 = 0;
-            STG_SET_BYTE_PAIR(rec->f06, rec->f07, 0, 0);
+            loader->f04 = 6;
+            loader->f05 = 0;
+            STG_SET_BYTE_PAIR(loader->f06, loader->f07, 0, 0);
         }
-        func_80101BE4((StgHdlRec *)rec);
+        func_80101BE4((StgHdlRec *)loader);
         func_8001EC0C();
         func_8001F070();
         return;
@@ -590,27 +583,27 @@ void func_801017C4(StgRec *rec) {
         if (Cd_is_busy() != 0) {
             return;
         }
-        rec->f04 += 1;
+        loader->f04 += 1;
         return;
     case 3:
         Cd_enqueue_4_id(0x20000000);
-        rec->f04 += 1;
+        loader->f04 += 1;
         return;
     case 4:
         if (func_8001D878() != 0) {
-            func_8003187C(PS1_P(u8, rec->f28));
-            func_80101A70(rec);
-            rec->f04 += 1;
+            func_8003187C(PS1_P(u8, loader->f28));
+            func_80101A70(loader);
+            loader->f04 += 1;
         case 5:
-            if (rec->f08 == 0xFF) {
-                rec->f04 += 1;
+            if (loader->f08 == 0xFF) {
+                loader->f04 += 1;
                 return;
             }
             if (func_8001DE84() != 0) {
-                rec->f04 = 6;
-                STG_SET_BYTE_PAIR(rec->f06, rec->f07, 0, 0);
+                loader->f04 = 6;
+                STG_SET_BYTE_PAIR(loader->f06, loader->f07, 0, 0);
             }
-            func_80101BE4((StgHdlRec *)rec);
+            func_80101BE4((StgHdlRec *)loader);
             func_8001EC0C();
             if (*(u8 *)&D_80137DBC != 0) {
                 func_80102944();
@@ -628,7 +621,7 @@ void func_801017C4(StgRec *rec) {
         }
         break;
     case 6:
-        func_80101C24(rec);
+        func_80101C24(loader);
         break;
     }
 }
@@ -722,7 +715,7 @@ void Hud_row_take(u8 *, s32, s32, s32, s32);
 extern s16 D_80098A72;
 extern u8 D_8012EDE0[];
 
-/* A state handler of the title (case 6 of func_801017C4's switch; f06 is its step, stepped at the end of steps 0 and 1). Step 0 waits or queues a CD command: with f05 == 0 it starts
+/* A state handler of the title (case 6 of Title_step_disc_loader's switch; f06 is its step, stepped at the end of steps 0 and 1). Step 0 waits or queues a CD command: with f05 == 0 it starts
  * sound 10 and func_8001D854(0x40) once (f07), then waits for D_80098A72 and D_80098788 to be zero and the CD to be idle; otherwise it queues Cd_enqueue_2(0, 1, 0) at once. It then falls into step 1:
  * func_8002EE90(0x156, 0x80), D_800BC7F0 = D_8012EDE0, and the player's saved position (0x400, -1, 0x1BE0) and saved fix words, saved rotation y 0x800, flags f00 bit 1 and fBD bit 4,
  * f09 stepped. Step 2 spawns an object (func_80031498; position (0x400, -1, 0x2100), fix words from it), hands it to Hud_row_take and the player to func_80042314, sets D_800A395C, copies f0B

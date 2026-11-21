@@ -162,3 +162,4 @@ St05_init_paprika = 0x801179D4; // type:func
 St05_step_paprika_scene_start = 0x80117FC4; // type:func
 St05_step_paprika_player_spacing = 0x8011822C; // type:func
 St05_run_paprika_scene = 0x801186FC; // type:func
+Title_step_disc_loader = 0x801017C4; // type:func
