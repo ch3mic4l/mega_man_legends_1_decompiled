@@ -53,3 +53,4 @@ St14_step_walk_and_turn = 0x8010CDB0; // type:func
 St14_spawn_crossing_fx = 0x8010D984; // type:func
 Stg_take_hit_stun_threshold = 0x8010B98C; // type:func
 Stg_lift_carry_player = 0x801028D8; // type:func
+Stg_lift_slide_to_limit = 0x80102718; // type:func

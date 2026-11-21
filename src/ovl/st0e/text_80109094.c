@@ -737,15 +737,10 @@ void func_8010A2A4(StgRec *obj) {
     }
 }
 
-/*
- * A per-frame step of a stage object that slides vertically (st13): the object's y (the halfword at +0x3A of f38) moves by the signed step f0E each frame.
- * Stages 0xE, 0x14 and 0x13 run a fixed number of frames (the counter f0D counts down to 0x30) and then play the sound 0xA and switch the object to
- * phase 3. Every other stage moves toward the limit in f2C: when the distance reaches 0x2E0 (first phase, f05 high nibble clear) or the limit is crossed
- * (later phases), the y is clamped back, the player's 0x40 flag in D_800B526D is cleared, the state clears and the sound 0x179 plays at the object.
- * The first-phase end also stores the y in D_800C1CA6 or D_800C1CA8 (by f0B); the later-phase end clears D_800C1CAA. The owner object is not known, so the name stays.
- * Argument: the object record. No return value.
- * The same function as st13's func_80106248 (identical asm: tools/families.py). */
-void func_8010A5D8(StgRec *obj) {
+/* A lift's slide: the object's y moves by f0E a frame; in stages 0xE, 0x14 and 0x13 for a fixed count (sound 0xA,
+ * phase 3), elsewhere toward the limit f2C, where it clamps, frees the player (flag 0x40 of D_800B526D) and plays sound
+ * 0x179. Also in st13, st14. */
+void Stg_lift_slide_to_limit(StgRec *obj) {
     s32 dist;
     s32 new_y;
     s16 step; /* s16: the signed step is loaded as lbu + sll/sra 24 only through a halfword temp */
