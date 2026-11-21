@@ -2295,13 +2295,10 @@ void func_8011057C(u8 *rec) {
     func_80031824(rec);
 }
 
-/* When mask 0x20 of the byte at +0x3B4 is set: counts f1D8 down, and when it is already 0 picks
- * state 1, 2 or 3 from f3B2 & 0xF below 4, 7 and 10, else state = 0, fAC = 0 with
- * func_800322A8(rec, 0, 0), and reloads f1D8 = 0x78; while state is nonzero it sets fAC = 1 once
- * (func_800322A8), turns f56 by +0x20 (state 1) or -0x20 (state 2) mod 0x1000 and calls
- * func_8002FEA4(rec, f44, 0, 0). Whether or not that ran, when mask 0x10 of the byte at +0x3B4
- * is set it sets mask 0x20 there, f09 = 2, f0B = 0 and f1D8 = 0. */
-void func_8011059C(StgRec *rec) {
+/* The gunner's idle state (entry 0 of its f09 table): while mask 0x20 of f3B4 is set, every 0x78 frames it picks from
+ * f3B2 to stand, turn left or right, or walk, and steps that (func_8002FEA4); mask 0x10 of f3B4 (the player noticed)
+ * sets mask 0x20 and sends it to the attack state (f09 2). Also in st1d. */
+void Stg_gunner_wander(StgRec *rec) {
     u8 *s2 = (u8 *)rec + 0x348; /* PS1-layout */
     s16 t; /* NEEDED: `t` stays s16: as s32 it changes 17 differing lines, size 400 -> 396 B */
     u32 k;

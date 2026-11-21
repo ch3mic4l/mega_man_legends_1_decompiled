@@ -56,3 +56,4 @@ St1d_step_countdown_point_fx = 0x8010B77C; // type:func
 Subcity_request_area_reentry = 0x80111C1C; // type:func
 Stg_gunner_attack_step = 0x8010C070; // type:func
 Stg_gunner_fire_shot = 0x8010C9AC; // type:func
+Stg_gunner_wander = 0x8010BE94; // type:func

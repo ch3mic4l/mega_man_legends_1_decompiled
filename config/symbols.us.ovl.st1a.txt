@@ -275,3 +275,4 @@ St1a_step_table_object = 0x8010FDE0; // type:func
 St1a_draw_packet_row = 0x80129714; // type:func
 Stg_gunner_attack_step = 0x80110778; // type:func
 Stg_gunner_fire_shot = 0x801110B4; // type:func
+Stg_gunner_wander = 0x8011059C; // type:func
