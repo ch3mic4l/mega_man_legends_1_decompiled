@@ -593,6 +593,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x8003DC5C` | `Actor_action_jump_land` (was `func_8003DC5C`) | func | Action 8 in the linked D_80089FA4 actor table. The jump edge in func_800406DC selects it. Its phases apply takeoff velocity, update airborne movement through Actor_stick_step, select landing animations and return to idle. |
 | `main 0x80067D10` | `Save_encode_title_glyphs` (was `func_80067D10`) | func | `Save_image_build` prepares the card title, then passes the title buffer to `Save_header_build`. The copies encode the save slot and the six digits produced by `Game_format_play_time`. |
 | `main 0x800664BC` | `Game_reset_start_work` (was `func_800664BC`) | func | `Game_init_state` calls this on the start path. Sets starting game state fields, initializes the mode byte from the stage and flag, and marks the related record active. |
 | `main 0x8003FFB0` | `Actor_action_choose_after_side_step` (was `func_8003FFB0`) | func | Action table `D_80089FF8[6]`. Held inputs select weapon, walk or turn actions or return the actor to idle. |

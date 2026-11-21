@@ -643,7 +643,7 @@ extern FtBdc8 *ft_hook_Map_part_collide;
 extern FtRotYXZ *ft_hook_RotMatrixYXZ;
 extern FtApplyRot *ft_hook_func_800301A8;
 
-/* func_8003DC5C's callees (src/pc/functest/func_8003DC5C.c): an observer around every call of the five, in the test's two runs and nowhere else (both pointers NULL in every other test, so the
+/* Actor_action_jump_land's callees (src/pc/functest/Actor_action_jump_land.c): an observer around every call of the five, in the test's two runs and nowhere else (both pointers NULL in every other test, so the
  * callee runs unchanged). `ft_obs_pre(fn, a)` runs before the call with the arguments in `a` (a pointer as the host pointer cast to long long, a value sign-extended or zero-extended per its
  * declared type; the observer may change them: the call is made with what it leaves) and `ft_obs_post(fn)` after the production function returned. Four of the callees live in the translation
  * unit of their caller (FUNCTEST_DOUBLES: the functest-only copy of game_8003BE40.c is compiled without inlining, its symbols weakened, the production bodies kept as `__real_<name>`) and

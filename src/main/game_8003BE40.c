@@ -1187,23 +1187,15 @@ void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
     *(s16 *)(rec + 0xA) = 2;              \
     Actor_anim_request(rec, 0x17, 0, 0)
 
-/* Steps action 8 from takeoff to landing and returns the actor to idle.
- * func_800406DC starts it on the jump edge. Actor_stick_step updates movement,
- * and the landing phases choose animations from the actor's facing. */
-/* The phase byte +0xA indexes an eight-entry table (held buttons at +0x11C). Phase 0: +0x74 = +0x44D = 1, the phase + 2, +0xAD = +0xAC, +0x46 = -0x320 or -0x1C0 by bit 0 of +0x16B, +0x48 = 0 unless the mask meets the halfword at
- * +0x148 + 8 * (the signed byte +0x112), func_800423C8, animation 0x14 (forced), one stick step (Actor_stick_step) and sound 0x92. Phases 1 and 2: stick step, then with the mask
- * meeting +0x138 add 0x30 to +0x46 and, when that is not negative, animation 0x15 (forced) and the phase + 3; with it clear the phase + 1. Phase 3: stick step, then +0x46 += 0x240
- * while -vertical_speed >= 0x241, else animation 0x15 (forced), +0x46 = 0 and the phase + 2. Phase 4: animation 0x12 (forced), +0x44 = 0x200, the phase + 1 and phase 5's code; phase 5: stick
- * step and +0x46 += 0x30. Phase 6, once the signed byte +0xA7 is -1: Actor_action_flags_reset, then by the signed byte +0x112 (0..3 pick a direction word at +0x124, +0x12C, +0x126 or +0x12E
- * and an animation 0x2A, 0x2B, 0x2D, 0x2C; anything else takes the "turn" arm): the mask meeting +0x134 starts the animation (not forced) and the phase + 1, except for the byte 0 with
- * +0x44A >= 0x11 (+9 = 3, the halfword +0xA = 1, +0x44 = 0x300, +0x48 = 0, animation 0x3B); the mask clear of +0x134 but meeting the direction word takes the "turn" arm (+0x44 = 0x200,
- * +9 = 2, +0x46 = 0, the halfword +0xA = 2, animation 0x17), else starts the animation. Phase 7, once +0xA7 is -1: resets +9, the halfword +0xA, +0x44, +0x48, +0x44A, func_800423C8,
- * animation 0 (not forced), the halfword +0x116, the byte +0x112 and the halfword +0xB4. Above 7: nothing.
- * MATCHING (m7-lane6big2; FUNCTIONAL before, docs/hard-ptrorder.md): phase 6 is a switch on +0x112 whose facings each keep their own start and
+/* Step action 8 from takeoff through landing. The jump edge in
+ * func_800406DC selects it. Held input affects airborne deceleration.
+ * The final phases choose recovery animations from facing and input,
+ * then clear the action and phase to return to idle. */
+/* MATCHING (m7-lane6big2; FUNCTIONAL before, docs/hard-ptrorder.md): phase 6 is a switch on +0x112 whose facings each keep their own start and
  * turn endings (gcc's cross-jumping folds the copies into the asm's shared tails; facings 1..3 as one `&&` test), phase 3 reads +0x46 again for
- * the step (`+=`), and phase 0 indexes the stick table with a shift. Equivalence test: src/pc/functest/func_8003DC5C.c. */
+ * the step (`+=`), and phase 0 indexes the stick table with a shift. Equivalence test: src/pc/functest/Actor_action_jump_land.c. */
 /* PS1-layout */
-void func_8003DC5C(u8 *rec) {
+void Actor_action_jump_land(u8 *rec) {
     u16 held_buttons = *(u16 *)(rec + 0x11C); /* PS1-layout; a halfword, as the asm keeps it (as u32 or s32: 10 differing lines) */
     s16 vertical_speed; /* the phase 1/2 sum is truncated to 16 bits before its sign test (as s32: 37 lines, 1,032 B) */
 

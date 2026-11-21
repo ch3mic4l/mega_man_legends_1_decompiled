@@ -316,7 +316,7 @@ static const struct {
     {"func_8002EE90", functest_func_8002EE90},
     {"Map_view_draw_cells", functest_Map_view_draw_cells},
     {"Actor_action_jump", functest_Actor_action_jump},
-    {"func_8003DC5C", functest_func_8003DC5C},
+    {"Actor_action_jump_land", functest_Actor_action_jump_land},
     {"func_8003EEC0", functest_func_8003EEC0},
     {"Actor_turn_heading", functest_Actor_turn_heading},
     {"func_80042094", functest_func_80042094},

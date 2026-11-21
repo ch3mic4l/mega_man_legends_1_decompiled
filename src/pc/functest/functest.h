@@ -223,7 +223,7 @@ void functest_func_80031930(void);
 void functest_func_8002EE90(void);
 void functest_Map_view_draw_cells(void);
 void functest_Actor_action_jump(void);
-void functest_func_8003DC5C(void);
+void functest_Actor_action_jump_land(void);
 void functest_func_8003EEC0(void);
 void functest_Actor_turn_heading(void);
 void functest_func_80042094(void);
