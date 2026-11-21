@@ -4329,6 +4329,7 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st1a 0x80124B18` | `MainGate_init_quad_actor_transform` | func | Behaviour (m7-stgsingle7 r1). D_80133234[0] via func_80124AB4. The following func_80125438 reads halfwords 1, 2 and 3 as the Y scale and the rotation angles about Y and Z. D_80133264 supplies the latter angle by actor variant. |
 | `st1a 0x80123C00` | `MainGate_move_and_reattach_foe_part` | func | Behaviour (m7-stgsingle7 r1). D_8013317C[3] in Stg_step_owner_driven_part. Stg_foe_init_combat_actor assigns part indices 5, 10, 6 and 11. Foe_set_tint covers all 16 entries of the pose table at +0x180. The part moves and hides, then returns to its indexed pose on the owner signal. |
 | `st17 0x8011606C` | `St17_spawn_air_battle_formation` | func | Behaviour (m7-stgsingle7 r1). Case 0 of St17_step_air_battle_605. The class 0x20 allocator supplies 0x3C0-byte slots; each target links back at +0x308 and is placed by its slot. St17_update_air_battle_remaining_targets uses D_80122B54 to reorganize the survivors. |
+| `st17 0x8010C994` | `St17_init_point_life_and_attachments` | func | Behaviour (m7-stgsingle7 r1). State 0 in D_8011BE08, dispatched by func_8010C880. Kind 0x0F uses the class 0x40 dispatch table D_8011A9CC and places this 0x158-byte work at +0x3C0 of a 0x5A4-byte slot. func_8010EBC0 reads point life, Stg_update_attachment_spawns restores it from the saved slots, and the initializer passes model points 0 and 3 to func_80105A0C and Stg_row_table_alloc. |
 
 ## Per-task naming notes
 

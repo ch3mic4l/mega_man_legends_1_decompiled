@@ -287,24 +287,38 @@ void func_8010C880(StgRec *obj, s32 *sub_words) {
     *(u16 *)((u8 *)sub_words + 0x142) = *(u16 *)((u8 *)sub_words + 0x142) + 1; /* PS1-layout */
 }
 
-/* The buffer the function fills (PS1-layout): a flag halfword at 0x14, a counter byte at 0x1F, 16 points (a StgPos each) from 0x20 and twelve
- * 8-byte link entries from 0xD0. */
+/* Work shared by the point-motion states and their attachments. */
 typedef struct {
-    u8 pad0[0x14];
+    u8 pad0[4];
+    s32 f04;
+    s32 f08;
+    s32 effect_handle;
+    u32 row_handle;
     u16 f14;
-    u8 pad16[9];
+    u8 pad16[2];
+    s16 f18;
+    s16 f1A;
+    u8 pad1C[2];
+    u8 f1E;
     u8 f1F;
     StgPos pts[16];
-    u8 padA0[0x30];
+    u16 point_life[12];
+    u16 initial_point_life[12];
     StgEnt8 links[12];
-    u8 f130[12]; /* per-point flags at +0x130..0x13B */
-    u8 pad13C[3];
+    u8 f130[12];
+    u8 f13C;
+    u8 f13D;
+    u8 f13E;
     u8 f13F;
     u8 f140;
     u8 f141;
     u16 f142;
 } StgPoints;
 PS1_LAYOUT(StgPoints, 0x144);
+STATIC_ASSERT(STG_OFF(StgPoints, pts) == 0x20, st17_point_positions_offset);
+STATIC_ASSERT(STG_OFF(StgPoints, point_life) == 0xA0, st17_point_life_offset);
+STATIC_ASSERT(STG_OFF(StgPoints, initial_point_life) == 0xB8, st17_initial_point_life_offset);
+STATIC_ASSERT(STG_OFF(StgPoints, links) == 0xD0, st17_point_links_offset);
 /* StgPoints and what follows it in the same object (PS1-layout): a word at 0x144 and a 0x10-byte sub-buffer at 0x148. */
 typedef struct {
     StgPoints pts;
@@ -324,92 +338,103 @@ typedef struct {
 PS1_LAYOUT(StgOfs, 8);
 extern StgOfs D_8011BE40[];
 
-/* Init state of a stage object with a point block: scale, flags, twelve halfwords of the block (and their copies) from bytes of
- * the D_8009884C entry for f02, four of them summed into fB0/fB2/f6E, 16 points D_8011BE40 + pos, two linked records (func_80105A0C,
- * Stg_row_table_alloc), cleared counters; f08 = 1. The object kind is not known, so the name stays. */
-void func_8010C994(StgRec *rec, s32 *block) {
-    StgPointsExt *buf = (StgPointsExt *)block;
-    s16 i; /* a signed halfword: the asm sign-extends it with an sll/sra pair by 0x10 on each use (an s32 index changes the code and the size) */
-    u8 *ent;
-    s32 sum;
+/* The point-life bytes in each model entry selected through D_8009884C. */
+typedef struct {
+    u8 prefix[8];
+    u8 life_9;
+    u8 f09;
+    u8 life_0_10;
+    u8 life_1_11;
+    u8 life_2;
+    u8 life_other;
+} St17PointLifeModel;
+PS1_LAYOUT(St17PointLifeModel, 0xE);
 
-    rec->f00 |= 0x42;
-    func_8002F9EC((u8 *)rec, (u8 *)0);
-    rec->f158 = 0x0C000C00;
-    STG_SET_SCALEZ_COLOUR(rec, 0xC00, 0);
-    ent = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4)); /* PS1-layout: entry of the table */
-    i = 0;
+/* Initializes twelve point life values and places sixteen model points.
+ * Opens the two point attachments and clears the work for the motion states. */
+void St17_init_point_life_and_attachments(StgRec *actor, s32 *point_storage) {
+    StgPointsExt *work = (StgPointsExt *)point_storage;
+    s16 slot; /* The original sign-extends slot with sll/sra by 16. Widening it changes 86 linked lines (704 to 636 B). */
+    const St17PointLifeModel *model_entry;
+    s32 life;
+
+    actor->f00 |= 0x42;
+    func_8002F9EC((u8 *)actor, (u8 *)0);
+    actor->f158 = 0x0C000C00;
+    STG_SET_SCALEZ_COLOUR(actor, 0xC00, 0);
+    model_entry = PS1_P(St17PointLifeModel, PS1_P(u32, D_8009884C)[actor->f02]);
+    slot = 0;
     do {
         /* the store is written in every arm: the address is formed per arm and the tail is merged */
-        switch (i) {
+        switch (slot) {
         case 9:
-            *(u16 *)((u8 *)buf + 0xA0 + i * 2) /* PS1-layout */ = (u32)ent[8] << 4; /* PS1-layout */
+            work->pts.point_life[slot] = (u32)model_entry->life_9 << 4;
             break;
         case 0:
         case 10:
-            *(u16 *)((u8 *)buf + 0xA0 + i * 2) /* PS1-layout */ = (u32)ent[0xA] << 4; /* PS1-layout */
+            work->pts.point_life[slot] = (u32)model_entry->life_0_10 << 4;
             break;
         case 1:
         case 11:
-            *(u16 *)((u8 *)buf + 0xA0 + i * 2) /* PS1-layout */ = (u32)ent[0xB] << 4; /* PS1-layout */
+            work->pts.point_life[slot] = (u32)model_entry->life_1_11 << 4;
             break;
         case 2:
-            *(u16 *)((u8 *)buf + 0xA0 + i * 2) /* PS1-layout */ = (u32)ent[0xC] << 4; /* PS1-layout */
+            work->pts.point_life[slot] = (u32)model_entry->life_2 << 4;
             break;
         default:
-            *(u16 *)((u8 *)buf + 0xA0 + i * 2) /* PS1-layout */ = (u32)ent[0xD] << 4; /* PS1-layout */
+            work->pts.point_life[slot] = (u32)model_entry->life_other << 4;
             break;
         }
-        *(u16 *)((u8 *)buf + 0xB8 + i * 2) /* PS1-layout */ = *(u16 *)((u8 *)buf + 0xA0 + i * 2); /* PS1-layout */
-        buf->pts.links[i].f4 = 0;
-        buf->pts.links[i].f0 = 0;
-        buf->pts.f130[i] = 0xFF;
-        i++;
-    } while (i < 0xC);
-    sum = *(u16 *)((u8 *)buf + 0xBC) + (*(u16 *)((u8 *)buf + 0xBA) + (*(u16 *)((u8 *)buf + 0xCA) + *(u16 *)((u8 *)buf + 0xB8))); /* PS1-layout */
-    rec->fB0 = sum;
-    rec->fB2 = sum;
-    rec->f6E = sum;
-    func_8010EBC0(rec, (u8 *)buf, 0xC, 0x4210);
-    for (i = 0; i < 0x10; i++) {
-        StgPos *pt = (StgPos *)((u8 *)buf + (i * 8 + 0x20)); /* PS1-layout */
+        work->pts.initial_point_life[slot] = work->pts.point_life[slot];
+        work->pts.links[slot].f4 = 0;
+        work->pts.links[slot].f0 = 0;
+        work->pts.f130[slot] = 0xFF;
+        slot++;
+    } while (slot < 0xC);
+    life = work->pts.initial_point_life[2] + (work->pts.initial_point_life[1] + (work->pts.initial_point_life[9] + work->pts.initial_point_life[0]));
+    actor->fB0 = life;
+    actor->fB2 = life;
+    actor->f6E = life;
+    func_8010EBC0(actor, (u8 *)work, 0xC, 0x4210);
+    for (slot = 0; slot < 0x10; slot++) {
+        StgPos *point = &work->pts.pts[slot];
 
-        pt->x = D_8011BE40[i].x + rec->pos.x;
-        pt->y = D_8011BE40[i].y + rec->pos.y;
-        pt->z = D_8011BE40[i].z + rec->pos.z;
+        point->x = D_8011BE40[slot].x + actor->pos.x;
+        point->y = D_8011BE40[slot].y + actor->pos.y;
+        point->z = D_8011BE40[slot].z + actor->pos.z;
     }
-    *(u8 *)((u8 *)buf + 0x1E) /* PS1-layout */ = ent[9]; /* PS1-layout */
-    *(s32 *)((u8 *)buf + 0xC) /* PS1-layout */ = func_80105A0C(rec, 0, (u8 *)buf + 0x20); /* PS1-layout */
-    *(s32 *)((u8 *)buf + 0x10) /* PS1-layout */ = PS1_A(Stg_row_table_alloc(rec, 1, (u8 *)buf + 0x38)); /* PS1-layout */
-    buf->pts.f14 = 2;
-    *(s16 *)((u8 *)buf + 0x18) /* PS1-layout */ = 0;
-    *(s16 *)((u8 *)buf + 0x1A) /* PS1-layout */ = 0;
-    *(s32 *)((u8 *)buf + 0x4) /* PS1-layout */ = 0;
-    *(s32 *)((u8 *)buf + 0x8) /* PS1-layout */ = 0;
-    buf->pts.f1F = 0;
-    *(u8 *)((u8 *)buf + 0x13C) /* PS1-layout */ = 0;
-    *(u8 *)((u8 *)buf + 0x13D) /* PS1-layout */ = 0;
-    *(u8 *)((u8 *)buf + 0x13E) /* PS1-layout */ = 0;
-    buf->pts.f13F = 0;
-    buf->pts.f141 = 0;
-    buf->pts.f140 = 0;
-    buf->pts.f142 = 0;
-    buf->f144 = 0;
-    func_80036478(buf->sub, 0, 0);
-    rec->fAD = 0xFF;
-    rec->f0C = 0;
-    rec->f48 = 0;
-    rec->f46 = 0;
-    rec->f44 = 0;
-    rec->f50 = 0;
-    rec->f4E = 0;
-    rec->f4C = 0;
-    rec->f78 = 0;
-    rec->fAC = 0;
-    rec->f08 = 1;
-    rec->f09 = 0;
-    rec->state = 0;
-    rec->f0B = 0;
+    work->pts.f1E = model_entry->f09;
+    work->pts.effect_handle = func_80105A0C(actor, 0, &work->pts.pts[0]);
+    work->pts.row_handle = PS1_A(Stg_row_table_alloc(actor, 1, (u8 *)&work->pts.pts[3]));
+    work->pts.f14 = 2;
+    work->pts.f18 = 0;
+    work->pts.f1A = 0;
+    work->pts.f04 = 0;
+    work->pts.f08 = 0;
+    work->pts.f1F = 0;
+    work->pts.f13C = 0;
+    work->pts.f13D = 0;
+    work->pts.f13E = 0;
+    work->pts.f13F = 0;
+    work->pts.f141 = 0;
+    work->pts.f140 = 0;
+    work->pts.f142 = 0;
+    work->f144 = 0;
+    func_80036478(work->sub, 0, 0);
+    actor->fAD = 0xFF;
+    actor->f0C = 0;
+    actor->f48 = 0;
+    actor->f46 = 0;
+    actor->f44 = 0;
+    actor->f50 = 0;
+    actor->f4E = 0;
+    actor->f4C = 0;
+    actor->f78 = 0;
+    actor->fAC = 0;
+    actor->f08 = 1;
+    actor->f09 = 0;
+    actor->state = 0;
+    actor->f0B = 0;
 }
 
 
