@@ -517,7 +517,7 @@ void func_80044BA0(u8 *rec) {
 extern u32 StgFx_sprite_handlers[]; /* per f08 of the record: PS1 code address of its handler */
 
 /* Dispatcher of the effect record that StgFx_init_sprite sets up: calls StgFx_sprite_handlers[state] (byte 8 of `rec`) with the record as a StgFx. Five entries,
- * the states in order: 0 StgFx_init_sprite (set-up), 1 func_80044D5C, 2 StgFx_step_sprite_phase_two, 3 StgFx_step_sprite_phase_three (three phases that each count byte 0xB down
+ * the states in order: 0 StgFx_init_sprite (set-up), 1 func_80044D5C, 2 func_80044E50, 3 func_80044F44 (three phases that each count byte 0xB down
  * and step the state), 4 StgFx_countdown_free (counts down once more, then ends and frees the record). */
 void func_80044C58(u8 *rec) {
     PS1_FN(StgFxFn, StgFx_sprite_handlers[rec[8]])((StgFx *)rec); /* PS1-layout: byte 8 of the record; the handlers take a StgFx */
@@ -606,7 +606,7 @@ extern u8 D_80097DE6[]; /* f0B reload per f3, a byte every 4 */
 
 /* Phase 2 of the effect (state 2 of func_80044C58): as func_80044D5C, but variant 2 moves f24 by -2 instead of +6 and lowers f18 like the others.
  * At the end of its countdown f0B is reloaded from D_80097DE6[4 * f3], f08 goes up by 1 and f22 becomes 0x60. */
-void StgFx_step_sprite_phase_two(StgFx *fx) {
+void func_80044E50(StgFx *fx) {
     switch (fx->f3) {
     case 0:
         fx->f1E--;
@@ -633,9 +633,9 @@ void StgFx_step_sprite_phase_two(StgFx *fx) {
 
 extern u8 D_80097DE7[]; /* f0B reload per f3, a byte every 4 */
 
-/* Phase 3 of the effect (state 3 of func_80044C58): as StgFx_step_sprite_phase_two, but variant 0 moves f1E by -2 instead of -1. At the end of its countdown f0B is
+/* Phase 3 of the effect (state 3 of func_80044C58): as func_80044E50, but variant 0 moves f1E by -2 instead of -1. At the end of its countdown f0B is
  * reloaded from D_80097DE7[4 * f3], f08 goes up by 1 (to StgFx_countdown_free, which ends the record) and f22 becomes 0x80. */
-void StgFx_step_sprite_phase_three(StgFx *fx) {
+void func_80044F44(StgFx *fx) {
     switch (fx->f3) {
     case 0:
         fx->f1E -= 2;
@@ -723,9 +723,9 @@ void func_80045170(StgFx *fx) {
 
 extern u32 StgFx_shot_effect_handlers[]; /* per f08 of the record: PS1 code address of its handler */
 
-/* Dispatcher for the shot effect (kind 0x85, set by Stg_shot_fx_spawn): calls StgFx_shot_effect_handlers[state] (byte 8 of `rec`). Eight entries: StgFx_init_shot_effect, StgFx_prepare_shot_effect, StgFx_launch_shot_effect,
+/* Dispatcher for the shot effect (kind 0x85, set by Stg_shot_fx_spawn): calls StgFx_shot_effect_handlers[state] (byte 8 of `rec`). Eight entries: func_80045274, StgFx_prepare_shot_effect, StgFx_launch_shot_effect,
  * StgFx_move_shot_effect, StgFx_free_shot_effect (frees the record), func_8004559C, func_80045608, func_80045650. */
-void StgFx_dispatch_shot_effect(u8 *rec) {
+void func_80045238(u8 *rec) {
     PS1_FN(ObjFn, StgFx_shot_effect_handlers[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
 }
 
@@ -742,10 +742,10 @@ typedef struct {
 PS1_LAYOUT(StgFxDef, 12);
 extern StgFxDef D_80097DF0[]; /* 12-byte rows; the asm reads the fields by lui/lw from the label, so no $gp */
 
-/* State 0 of the effect record that StgFx_shot_effect_handlers dispatches (StgFx_dispatch_shot_effect): sets the bits 0x22 of the flags and copies the row +3 of D_80097DF0 into the record (the words +0x14
+/* State 0 of the effect record that StgFx_shot_effect_handlers dispatches (func_80045238): sets the bits 0x22 of the flags and copies the row +3 of D_80097DF0 into the record (the words +0x14
  * and +0x18, the bytes +0x22 and +0x23, +8 = the next state); +0x24 is the row's byte, or 0x40 when +3 is 0x10 or more, in which case +3 drops by 0x10 first and the row is picked by the
  * lowered value. Clears +0xA. */
-void StgFx_init_shot_effect(u8 *rec) {
+void func_80045274(u8 *rec) {
     StgFx *fx = (StgFx *)rec;
     u32 row; /* an unsigned int, not a u8: the asm keeps the loaded byte in the register unmasked */
     u8 lowered;
