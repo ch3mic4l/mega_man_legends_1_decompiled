@@ -4304,6 +4304,7 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st17 0x80119DE8` | `St17_step_tint_scene_cue_03` | func | Behaviour (m7-stgsingle7 r1). Linked `D_80122A34` cue 0 step 3 at 0x80122A50. Releases f2C, spawns from D_80122718 and advances f30 at tick 20. |
 | `st17 0x8010F7DC` | `St17_init_actor_at_entry_position` | func | Behaviour (m7-stgsingle7 r1). Linked `D_8011BF78[0]`. Uses entry numbers 0, 9 and 0xA to select one of three positions and actor phases, then applies the alternate entry-table setup, scale and animation. |
 | `st14 0x8010D1E4` | `St14_step_forward_leap` | func | Behaviour (m7-stgsingle7 r1). Linked `D_80115C2C[3]`. Animation clips 0xC through 0xF bracket a 16-tick forward leap, recovery and chase-state reset before the group completion flag. |
+| `st18 0x80100298` | `St18_init_type_0E_child_effect` | func | Behaviour (m7-stgsingle7 r1). Linked D_80102184[0] initializes the child type 0x0E record selected by f0C == 1 in func_801006C0. Seeds packet words and a random frame variant before calling the phase-1 updater. |
 
 ## Per-task naming notes
 
