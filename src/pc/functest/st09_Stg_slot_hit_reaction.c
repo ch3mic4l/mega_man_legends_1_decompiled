@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic descriptors, hit flags, health and angular boundaries.
- * func_80109C94.s selects the sound/control path before calling sound,
+ * Stg_slot_hit_reaction.s selects the sound/control path before calling sound,
  * reloads +36A after sound and +56 after bearing, then writes state/counter
  * and tint. Keep the original numeric matrix and add focused call-effect
  * cases; sound IDs are checked as full s32 words. Descriptor/table/root
@@ -12,7 +12,7 @@
 #include "ovl/stgrec.h"
 #include "runtime.h"
 #include <string.h>
-s32 st09__func_80109C94(StgRec *);
+s32 st09__Stg_slot_hit_reaction(StgRec *);
 extern u32 D_80098844;
 #define REC 0x140000u
 #define TABLE 0x150000u
@@ -78,11 +78,11 @@ static void exercise(u32 damage,u32 mask,u32 health,u32 count,u32 grp,u8 positio
     /* PS1-layout: byte offsets below view the complete expected_record object. */
     if(hit)put16(expected+0x15E,0x7fff);
     memcpy(ps1ram+REC,initial,sizeof(initial));calls=0;
-    FT_CHECK(st09__func_80109C94((StgRec *)(ps1ram+REC))==1);
+    FT_CHECK(st09__Stg_slot_hit_reaction((StgRec *)(ps1ram+REC))==1);
     FT_CHECK(calls==(active?1+expect_turn:0));FT_CHECK(memcmp(ps1ram+REC,expected,sizeof(expected_record))==0);
     FT_CHECK(D_80098844==PS1_A(ps1ram+TABLE) && memcmp(ps1ram+TABLE,expected_table,sizeof(expected_table))==0 && memcmp(ps1ram+DESC,expected_desc,sizeof(expected_desc))==0);
 }
-void functest_st09_func_80109C94(void){
+void functest_st09_Stg_slot_hit_reaction(void){
     static const u32 damages[]={0,1,2,255,65536,((1u<<24)-1u),0x20000,0x40000,0x80000,0x100000,0x200000,0x400000,0x800000},masks[]={0,0x04000000,0x08000000,0x10000000,0x20000000,0x38000000,(1u<<31),0x09000000,0x0a000000,0x0c000000,0x48000000,((1u<<31)|0x08000000u)};
     static const u16 flags[]={0,2,8,0xffff},relative[]={0,0x3ff,0x400,0x401,0xbff,0xc00,0xc01};
     static const s32 bearings[]={0,0x8000,0xffff,0x10000,0x12345678};static const u8 limits[]={0,1,255};

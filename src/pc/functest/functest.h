@@ -783,7 +783,7 @@ void functest_st09_func_8010E94C(void);
 
 void functest_st05_func_8010B438(void);
 
-void functest_st09_func_80109C94(void);
+void functest_st09_Stg_slot_hit_reaction(void);
 
 void functest_st08_func_80108D18(void);
 

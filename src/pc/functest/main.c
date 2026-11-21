@@ -808,7 +808,7 @@ static const struct {
     {"st09_func_8010D6EC", functest_st09_func_8010D6EC},
     {"st09_func_8010E94C", functest_st09_func_8010E94C},
     {"st05_func_8010B438", functest_st05_func_8010B438},
-    {"st09_func_80109C94", functest_st09_func_80109C94},
+    {"st09_Stg_slot_hit_reaction", functest_st09_Stg_slot_hit_reaction},
     {"st08_func_80108D18", functest_st08_func_80108D18},
     {"st09_func_80118DC0", functest_st09_func_80118DC0},
 
