@@ -974,29 +974,53 @@ void func_801295C0(StgFx *hdr) {
     PS1_FN(StgFn, D_80138D94[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-/* f08 = 1; the halfword at +0x20 = 0x188; f09, state, f0B, f0E and f0F = 0; the halfwords at +0x1C
- * and +0x1E = 0 and -0xD4; the halfword at +0x28 = (s16)(f0D * 0xC + 0xF). */
-void func_801295FC(StgRec *rec) {
-    rec->f08 = 1;
-    *(s16 *)&rec->f20 = 0x188; /* PS1-layout */
-    rec->f09 = 0;
-    rec->state = 0;
-    rec->f0B = 0;
-    rec->f0E = 0;
-    rec->f0F = 0;
-    ((s16 *)&rec->f1C)[0] = 0; /* PS1-layout */
-    ((s16 *)&rec->f1C)[1] = -0xD4; /* PS1-layout */
-    *(s16 *)&rec->f28 = (s16)(rec->f0D * 0xC + 0xF); /* PS1-layout */
+/* Fields used by the timed panel states D_80138D94 in the 0x48-byte pool. */
+typedef struct {
+    u8 pad00[8];
+    u8 f08;
+    u8 f09;
+    u8 state;
+    u8 f0B;
+    u8 pad0C;
+    s8 f0D;
+    u8 f0E;
+    u8 f0F;
+    u8 pad10[0xC];
+    s16 x;
+    s16 y;
+    s16 z;
+    u8 pad22[6];
+    u16 timer;
+} MainGateTimedPanels;
+PS1_LAYOUT(MainGateTimedPanels, 0x2A);
+STATIC_ASSERT(STG_OFF(MainGateTimedPanels, timer) == 0x28, maingate_panels_timer_off);
+
+/* Sets the initial panel position and the variant-dependent wait time. */
+void MainGate_init_timed_panel_effect(StgRec *record) {
+    MainGateTimedPanels *panels = (MainGateTimedPanels *)record;
+
+    panels->f08 = 1;
+    panels->z = 0x188;
+    panels->f09 = 0;
+    panels->state = 0;
+    panels->f0B = 0;
+    panels->f0E = 0;
+    panels->f0F = 0;
+    panels->x = 0;
+    panels->y = -0xD4;
+    panels->timer = panels->f0D * 0xC + 0xF;
 }
 
-/* The halfword at +0x28 is decremented; when it reaches 0: f08 = 2. */
-void func_80129648(StgRec *rec) {
-    u16 left;
+/* Starts the panel motion when the wait timer reaches zero. */
+void MainGate_wait_for_panel_motion(StgRec *record) {
+    MainGateTimedPanels *panels = (MainGateTimedPanels *)record;
+    u32 ticks_left;
 
-    left = *(u16 *)&rec->f28 - 1;
-    *(u16 *)&rec->f28 = left;
-    if (((u32)left << 0x10) == 0) {
-        rec->f08 = 2;
+    ticks_left = panels->timer - 1;
+    panels->timer = ticks_left;
+    /* Preserve the original unsigned shift. A direct zero check emits andi in place of sll. */
+    if ((ticks_left << 16) == 0) {
+        panels->f08 = 2;
     }
 }
 
