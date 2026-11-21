@@ -1218,6 +1218,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle7 r1: st17 text_8010C36C.c scoped 8010D04C and 8010EA58 and its direct call | in progress |
 | lane4 | m7-stgsingle7 r1: st17 text_801039E0.c scoped 80105830 keyed transform | in progress |
 | lane4 | m7-stgsingle7 r1: st19 text_80107898.c 801080C0 and 80108270, plus their existing tail view | in progress |
+| lane4 | m7-stgsingle7 r1: scoped sections of st15/text.c (801008BC, 80100B34) | in progress |
 
 ## Coordination point: `game_80037534.c`
 
