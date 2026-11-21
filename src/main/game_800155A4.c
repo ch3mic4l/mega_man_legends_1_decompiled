@@ -199,11 +199,11 @@ void Game_entry_state(GameRec *game) {
     game->b82 &= 0xFE;
 }
 
-/* By the step byte: step 0, when D_800C356D[0] is 0, copies D_800C356F to byte +0x51 and byte +0x53
- * to +0x52 and calls Player_place_at_spawn(player, spawn D_800C3558, 1); then (either case) calls
- * func_80016D64() and falls through to step 1: func_80038648(), func_8001F3C8(), clears the spawn's
- * byte +0x14, sets state 3, step 0. Other steps do nothing. */
-void func_80015840(GameRec *rec) {
+/* Main state 2 completes the transition to normal stage play.
+ * Step 0 places the player at the spawn when requested and initializes
+ * the stage. Both steps then reset the view and weapon setup and enter
+ * the normal per-frame state 3. */
+void Game_spawn_state(GameRec *rec) {
     SpawnRec *spawn = &D_800C3558;
 
     switch (rec->sub) {

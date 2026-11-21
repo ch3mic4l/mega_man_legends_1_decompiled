@@ -592,6 +592,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x80015840` | `Game_spawn_state` (was `func_80015840`) | func | Linked D_80082114[2]. Calls the spawn-position helper and stage initializer in sub-step 0, then runs func_80038648 and func_8001F3C8 before selecting normal play. |
 | `0x80057924` | `Moji_cmd_C4_charge_count_fee` (was `func_80057924`) | func | Linked parser table D_8008A91C[0xC4]. Calls Game_zenny_add with the negated difference fee shown by Moji_draw_C5_write_count_fee, or the other fee selected by its operand. |
 | `0x80050808` | `Map_wall_probe_step_x` (was `func_80050808`) | func | func_8004F44C uses it for the default x-axis step probe. It tests the magnitude against scratchpad 0xD0 and the direction against bits 1 or 0 at 0xFF. |
 | `0x800508BC` | `Map_wall_probe_step_z` (was `func_800508BC`) | func | func_8004F44C uses it for the default z-axis step probe. Scratchpad 0xD4 supplies the distance and bits 3 or 2 at 0xFF gate the sign. |
