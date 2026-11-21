@@ -66,3 +66,4 @@ Stg_step_saved_path_return = 0x80114DC4; // type:func
 Stg_finish_city_hall_intro = 0x801026CC; // type:func
 Stg_step_intro_player_input = 0x80102908; // type:func
 Stg_step_scene_actor_reposition = 0x801142A8; // type:func
+Stg_select_actor_mode = 0x801107A0; // type:func
