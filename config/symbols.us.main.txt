@@ -172,6 +172,7 @@ Moji_cmd_D2_pay_price_zenny = 0x80057BB4; // type:func
 Moji_draw_price_number = 0x80057BFC; // type:func
 Game_zenny_add = 0x80043294; // type:func
 Weapon_kick_dispatch = 0x800433C0; // type:func
+Projectile_dispatch_homing = 0x800437A8; // type:func
 Moji_cmd_AD_choice_toggle = 0x80055CC4; // type:func
 Moji_draw_AD_choice_toggle_cursor = 0x80055CFC; // type:func
 Moji_draw_AE_var_shade = 0x800560D0; // type:func

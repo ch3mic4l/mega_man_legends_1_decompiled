@@ -540,12 +540,11 @@ void Weapon_kick_spawn_hit_effect(u8 *kick) {
 extern u32 D_8008A0D8[]; /* per record byte 8, PS1 code address of its handler */
 void func_80051BAC(u8 *rec);
 
-/* The linked weapon-object table puts this dispatcher after the kick.
- * Byte 8 selects the textured projectile setup or its moving collision step.
- * Both states run through func_80051BAC for the per-frame record update. */
-void func_800437A8(u8 *rec) {
-    PS1_FN(ObjFn, D_8008A0D8[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
-    func_80051BAC(rec);
+/* Dispatch the homing projectile by phase. The phase table selects its
+ * setup or moving collision step. Then update contact for the record. */
+void Projectile_dispatch_homing(u8 *projectile) {
+    PS1_FN(ObjFn, D_8008A0D8[projectile[8]])(projectile); /* PS1-layout: byte 8 of the record */
+    func_80051BAC(projectile);
 }
 
 extern u8 D_80097DCC[], D_80097DD4[];
