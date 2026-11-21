@@ -960,7 +960,7 @@ void St05_step_timed_trial_setup(StgRec *obj) {
 extern u8 D_80138018;
 void func_80053AA4(s32 slot);
 u8 St05_test_gate_crossed(StgRec *r);
-s32 func_8012BA14(StgRec *r);
+s32 St05_insert_trial_time(StgRec *r);
 /* Counts down f0D before starting the frame timer, with a periodic cue.
  * Uses St05_test_gate_crossed and the course limit to select the follow-up
  * state. The attempt count and course flag select the gate-success message. */
@@ -985,7 +985,7 @@ void St05_step_timed_trial(StgRec *obj) {
         break;
     case 2:
         func_8001A050(0x16A, &((PL_WORK *)D_800B51B0)->pos);
-        D_80138018 = func_8012BA14(obj);
+        D_80138018 = St05_insert_trial_time(obj);
         obj->f09 += 1;
         if (D_80138018 != 0) {
             /* NEEDED (formlint): cast `(s8)` removed: 1 differing line. */

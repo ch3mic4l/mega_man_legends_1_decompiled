@@ -2,13 +2,13 @@
 /* Equivalence test of st05's St05_step_timed_trial (text_8012BD2C.c, FUNCTIONAL): the timed step of the st05 record. Modelled from the asm, in
  * its order: lbu +0xD as a signed byte; zero: lw/+1/sw +0x48; else when it is a multiple of 7 (signed), jal func_8001A050(0x169,
  * &D_800B51C4), then lbu +0xD again, -1, sb. jal St05_test_gate_crossed(rec), andi 0xFF. 1: lbu +9, sb 0 at +0xA, sb f09 + 1. 2: jal
- * func_8001A050(0x16A, &D_800B51C4), jal func_8012BA14(rec), sb v0 to D_80138018, lbu/+1/sb +9, lbu D_80138018; lb +0xF, lw
+ * func_8001A050(0x16A, &D_800B51C4), jal St05_insert_trial_time(rec), sb v0 to D_80138018, lbu/+1/sb +9, lbu D_80138018; lb +0xF, lw
  * D_800C1BA0[f0F].count (rows of 0x30); only when it is 3, jal Sce_flag_test(f0F + 0x201); state (+0xA) 3/5 when that returns 0, else
  * 2/4 (D_80138018 nonzero/zero). 3: jal func_8001A050(0x167, ...), then case 0. 0: lb +0xF, the count, lw D_801379EC[f0F].limit[count]
  * (entries of 0x34), lw +0x48; when not below (unsigned), sb 1 at +0xA and f09 + 1. Others: nothing. Then lbu +9; when 2, jal
  * func_80053AA4(2), func_80053AA4(3), func_8001D854(0x40). All callees are recording doubles (order, arguments, the record, the count
  * rows and D_80138018 at each call); each rewrites +9, +0xD, +0xF, +0x48, a count and D_80138018, so a read hoisted above a call or
- * a store sunk below one shows. Cases: every f0D sign and residue, every St05_test_gate_crossed result, byte-truncated func_8012BA14 results,
+ * a store sunk below one shows. Cases: every f0D sign and residue, every St05_test_gate_crossed result, byte-truncated St05_insert_trial_time results,
  * Sce_flag_test results, the entry indexes 0..2, counts 0..3, +0x48 below, at and above the limit; branch coverage is checked. */
 #include "ftcov.h"
 #include "common.h"

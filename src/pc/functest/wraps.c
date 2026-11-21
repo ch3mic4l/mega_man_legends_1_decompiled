@@ -595,7 +595,7 @@ void st05__St05_set_message_value_by_count(StgRec *p) {
     if (ft_st05_callee_dbl && ft_gen_hook != NULL) ft_gen_hook(FTG_ST05_B948, FTG_ARG(p), 0, 0);
     else __real_st05__St05_set_message_value_by_count(p);
 }
-FTG_DR(FTG_ST05_BA14, st05__func_8012BA14, (StgRec *p), (p), p, 0, 0)
+FTG_DR(FTG_ST05_BA14, st05__St05_insert_trial_time, (StgRec *p), (p), p, 0, 0)
 /* St05_test_gate_crossed returns a byte: the double truncates the scripted result as the callee's own return would */
 u8 __real_st05__St05_test_gate_crossed(StgRec *p);
 u8 st05__St05_test_gate_crossed(StgRec *p) {

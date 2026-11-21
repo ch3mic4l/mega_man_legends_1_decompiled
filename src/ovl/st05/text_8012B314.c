@@ -1094,29 +1094,27 @@ typedef struct {
 PS1_LAYOUT(Row16, 16);
 extern Row16 D_800C1B98[];
 
-/* Insertion into a sorted three-slot list (D_800C1B94, 16-byte records, group = signed f0F * 3).
- * Finds the first slot j (0 to 2) whose word .a is >= the record's word at +0x48, moves slots
- * j..1 down one place (the word .a and the four halfwords at +4 of each) and stores the +0x48
- * word in slot j. Returns j & 0xFF, or 3 when no slot qualifies. */
-s32 func_8012BA14(StgRec *r) {
-    s32 j;
-    s32 k;
-    s32 n;
-    s32 m;
+/* Inserts the completed time into the course's three sorted records.
+ * Returns its zero-based slot, or 3 when the time does not qualify. */
+s32 St05_insert_trial_time(StgRec *trial) {
+    s32 rank;
+    s32 field;
+    s32 slot;
+    s32 index;
 
-    for (j = 0; j < 3; j++) {
-        /* r->f48 is read at each use: caching it in a local changes 9 lines and grows the function from 296 to 316 bytes */
-        if (*(u32 *)((u8 *)r + 0x48) /* PS1-layout */ <= D_800C1B94[*(s8 *)&r->f0F * 3 + j].a) {
-            for (n = 2; j < n; n--) {
-                m = *(s8 *)&r->f0F * 3 + n;
-                D_800C1B94[m].a = D_800C1B94[m - 1].a;
-                for (k = 0; k < 4; k++) {
-                    /* the record index is rebuilt here (not kept in m): the halfword store makes the original reload the byte at 0xF each time; the Row16 subscripts keep (n - 1) from folding into the base */
-                    D_800C1B98[*(s8 *)&r->f0F * 3 + n].h[k] = D_800C1B98[*(s8 *)&r->f0F * 3 + n - 1].h[k];
+    for (rank = 0; rank < 3; rank++) {
+        /* trial->f48 is read at each use: caching it in a local changes 9 lines and grows the function from 296 to 316 bytes */
+        if (*(u32 *)((u8 *)trial + 0x48) /* PS1-layout */ <= D_800C1B94[*(s8 *)&trial->f0F * 3 + rank].a) {
+            for (slot = 2; rank < slot; slot--) {
+                index = *(s8 *)&trial->f0F * 3 + slot;
+                D_800C1B94[index].a = D_800C1B94[index - 1].a;
+                for (field = 0; field < 4; field++) {
+                    /* the record index is rebuilt here (not kept in index): the halfword store makes the original reload the byte at 0xF each time; the Row16 subscripts keep (slot - 1) from folding into the base */
+                    D_800C1B98[*(s8 *)&trial->f0F * 3 + slot].h[field] = D_800C1B98[*(s8 *)&trial->f0F * 3 + slot - 1].h[field];
                 }
             }
-            D_800C1B94[*(s8 *)&r->f0F * 3 + j].a = *(u32 *)((u8 *)r + 0x48) /* PS1-layout */;
-            return j & 0xFF; /* the original masks the slot to a byte; without the mask 3 lines differ */
+            D_800C1B94[*(s8 *)&trial->f0F * 3 + rank].a = *(u32 *)((u8 *)trial + 0x48) /* PS1-layout */;
+            return rank & 0xFF; /* the original masks the slot to a byte; without the mask 3 lines differ */
         }
     }
     return 3;
