@@ -1281,10 +1281,10 @@ PS1_LAYOUT(StgSeqEnt, 0xC);
 extern u8 D_8011C0C8[];
 extern u8 D_8011C0F8[];
 extern s16 D_8011C154[3];
-/* The same function as st09's func_80110CA0 (identical asm: tools/families.py). */
-/* Advances the actor's table-driven movement and turns, sampling ground
- * height through func_80048E6C. Uses fA6 to trigger sounds and effects. */
-void func_801087D0(StgRec *rec) {
+/* Entry 9 of the two-child actor's f09 table: walks a four-point route (one of two tables by its heading), turning in
+ * each point's rectangle for 0x20 frames and walking on the ground between them; animation cues throw kind 5 effects with
+ * sound 0xC2. Sets the done flag after the last point. Also in st09. */
+void Stg_follow_four_point_route(StgRec *rec) {
     StgSeqTab *t;
     StgSeqEnt *e;
     StgFx *fx;

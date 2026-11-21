@@ -3719,7 +3719,7 @@ extern u8 D_8011E1C8[];
 extern u8 D_8011E1F8[];
 extern s16 D_8011E254[3];
 
-/* The sub-record at 0x4E0 as func_80110CA0 steps it (PS1-layout, 0x44 bytes): a flag halfword, a frame countdown, a spare halfword, the index of the
+/* The sub-record at 0x4E0 as Stg_follow_four_point_route steps it (PS1-layout, 0x44 bytes): a flag halfword, a frame countdown, a spare halfword, the index of the
  * current table entry and the address of the entry table (StgSeqEnt). */
 typedef struct {
     u16 f00;        /* 0x00 */
@@ -3744,8 +3744,10 @@ typedef struct {
 } StgSeqEnt;
 PS1_LAYOUT(StgSeqEnt, 0xC);
 
-/* Block at +0x4E0. State 0: state = 1, fAC = 2, f04 = 0x20, f08 = 0, f3E = 0, mask 4 cleared in f00; f40 = D_8011E1C8 when f56 >= 0x801, else D_8011E1F8; then state 1. State 1: entry e = f40 + f3E * 0xC; when pos.x - e.f04 is below e.f08 and pos.z - e.f06 is below e.f0A (unsigned): f04 counts down; when it goes negative, f04 = 0x20 and f3E += 1, and with f3E >= 4: state = 2, fAC = 2, then state 2; when f04 does not go negative, fAC = 3, f56 = (f56 + e.f00) & 0xFFF, return. Otherwise (outside that box): fAC = 2, func_8002FEA4 (record, 0x200, 0, 0), func_8004B414, pos.y = func_80048E6C, f20 = pos.y << 16. Then, on every state 1 path that did not return, when fA6 has mask 1: three times func_80031618 gives a record (kind 5, f2 = 0x80, f3 = 0x42, f0D = 2; func_8002FEA4 (record, D_8011E254[i], 0, 0); f38 = pos, with y from func_80048E6C in state 1; pos and fix restored from pos2 and fix2), then func_800398F8 (0x1E, 0x7D0, 0x1388, pos) and func_8001A050 (0xC2, pos). State 2: the same move and fA6 effects, then f04 counts down and mask 5 is set in f00 once it is negative. */
-void func_80110CA0(StgRec *r) {
+/* Entry 9 of the two-child actor's f09 table: walks a four-point route (one of two tables by its heading), turning in
+ * each point's rectangle for 0x20 frames and walking on the ground between them; animation cues throw kind 5 effects with
+ * sound 0xC2. Sets the done flag after the last point. Also in st00. */
+void Stg_follow_four_point_route(StgRec *r) {
     StgSeqTab *t;
     StgSeqEnt *e;
     StgFx *fx;
