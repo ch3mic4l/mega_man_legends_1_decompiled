@@ -1639,9 +1639,10 @@ void Game_format_play_time(void) {
 }
 
 extern u8 D_80097FF4[], D_80097FF5[], D_80097FF7[], D_80097FF8[], D_80097FFA[], D_80097FFB[];
-/* Formats Game_work's 30 Hz counter as hh:mm:ss. The st15 caller prepares
- * the digits before opening a Moji window. Kind 4 of Moji_draw_CD_write_number_glyphs
- * copies this eight-byte span, including the two existing separators. */
+/* Formats the 30 Hz play-time snapshot taken at the end of st1b as hh:mm:ss.
+ * The st15 epilogue prepares these digits before opening a Moji window.
+ * Kind 4 of Moji_draw_CD_write_number_glyphs copies the six glyphs and
+ * their two existing separators. */
 void func_80067B7C(void) {
     u32 seconds, minutes, hours, digit;
     seconds = (u32)D_800C1B24[0] / 30;
