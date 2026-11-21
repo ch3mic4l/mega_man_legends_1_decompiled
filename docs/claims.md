@@ -1211,6 +1211,8 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle8 r1: st0e_decls.h declarations for the named Cardon effect callbacks | in progress |
 | farmhits (lane1) | m7-stgsingle8 r1: st0b text_8010A110.c 8010C69C and 8010C8C0, st06 text_8010EE38.c 8010FD0C, st0a text_80103168.c 80104740, and their declarations and references | in progress |
 | farmhits (lane1) | m7-stgsingle8 r1: st0e text_8010148C.c 80108E00 and its declarations, the Cardon prompt step | in progress |
+| farmhits (lane1) | m7-stgsingle8 r1: st0b text_8010A110.c 8010C3B0, text_80101270.c 801019B0 and 8010552C, and their declarations, fixtures and references | in progress |
+| farmhits (lane1) | m7-stgsingle8 r1: st0a text_8010F1F0.c 801114D0, st0d text.c 80102628 and 80103474, and their declarations, fixtures and references | in progress |
 
 ## Coordination point: `game_80037534.c`
 
