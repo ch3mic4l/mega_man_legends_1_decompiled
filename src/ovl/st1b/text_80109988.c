@@ -318,7 +318,7 @@ void func_8010A528(StgRec *obj);
 /* Turns f56 by 0x14 per call toward the route heading (the shorter way round: a gap of 0x800 or more flips the direction); once it
  * passes or reaches the heading it snaps to it, sets f09 = 3 and calls func_8010A528. Then f44 -= f4C or += f4C (by f1A vs f1C),
  * func_8002FEA4, func_8010AA54 and the new heading from func_80031198 against route point D_8010EA98[point]. */
-void func_8010A380(StgRec *rec) {
+void Stg_route_turn_advance(StgRec *rec) {
     St1bRoute *route = (St1bRoute *)((u8 *)rec + 0xCC); /* PS1-layout */
     /* s16 as the asm's lh/sh show (signed compares, narrow stores back; the 10-23 narrow rule); this gives the original 0x48 frame. */
     s16 facing = rec->f56;
@@ -362,5 +362,5 @@ move:
     route->heading = func_80031198((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_8010EA98 + route->point * 8)) & 0xFFF;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_80109988", func_8010A380);
+INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_80109988", Stg_route_turn_advance);
 #endif

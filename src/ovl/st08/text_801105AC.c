@@ -27,7 +27,7 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10[];
-void func_801018CC(void *arg0);
+void Stg_update_score_scene(void *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern u8 D_8011206C[];
@@ -93,7 +93,7 @@ u8 *func_80031418(void);
 u8 *func_80031518(void);
 u8 *func_80031734(void);
 void func_80101478();
-void func_80101798(void);
+void Stg_spawn_score_scene_objects(void);
 void func_80101F84(void *arg0);
 extern u32 D_80113228[];
 void func_80101FA4(StgRec *arg0);
@@ -327,9 +327,9 @@ void func_80110084(ObjHdr *arg0);
 void func_8001A008(u16, s32, s32);
 void func_8001D854(u8);
 void func_801100C0();
-void func_80110150(void *);
+void Stg_spawn_trial_round_objects(void *);
 extern u8 D_80098788;
-void func_801104C8(StgRec *arg0);
+void Stg_step_trial_start(StgRec *arg0);
 extern s16 D_800AD146;
 extern s32 D_800C1C60[];
 extern s32 D_80114230[]; /* the second word of the 8-byte entries of D_8011422C */
@@ -348,7 +348,7 @@ s32 func_80110434(StgRec *);
  * comparing the counter with the row's limit; 4 judge (func_80110314 -> D_80118598, 0xFF when no judgement was made), pick the
  * reply and advance D_800C1C60 up to 3; 5 reply line, with func_8005C24C(D_80118598 + 0xC) when the judgement is under 3; 6 wait for
  * func_8001A0A8(0) to finish, then either restart at step 0 and advance obj->f08 or call func_80017C30(9); 7 func_8002EE90(0x18, 0x80);
- * 8 func_80110150, func_801100C0 and func_80017C30(1); 9 wait for D_80098A72 to clear and restart at 0. Every frame ends by handing the
+ * 8 Stg_spawn_trial_round_objects, func_801100C0 and func_80017C30(1); 9 wait for D_80098A72 to clear and restart at 0. Every frame ends by handing the
  * word at +0x48 to func_8005C230. What the scene is (the meaning of the messages and judgements) is not known from the code.
  */
 /* Start a round, count its frames and compare the result with its time limit.
@@ -476,7 +476,7 @@ void Stg_step_timed_trial(StgRec *trial) {
         }
         break;
     case 8:
-        func_80110150(trial);
+        Stg_spawn_trial_round_objects(trial);
         func_801100C0(0, -1, 0x300, 0);
         func_80017C30(1);
         trial->f09 = trial->f09 + 1;

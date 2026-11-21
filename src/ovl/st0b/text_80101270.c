@@ -1356,47 +1356,43 @@ void func_8010355C(ObjHdr *h) {
     func_80103C10((StgRec *)h, p);
 }
 
-/* Writes 0x02000200 into f158, 0x200 into f15C and 0x4210 into f15E (one word store), sets mask 0x02 of f00, calls
- * func_8002F9C4(rec, NULL), then switches on D_800C4C50 (tab is the block at +0x4E0). Case 0 calls
- * func_800322A8(rec, 8, 0) and func_80103BC8(rec, tab, 1) and sets f09 to 1. Case 3 calls
- * func_800322A8(rec, 0xC, 0) and func_80103BC8 with 6, sets pos to (0xFF, 0, 0x190), calls
- * func_80032488 and sets f09 to 5. Case 5 does the same with animation 0xD and 8 and sets f09 to
- * 6. Afterwards it sets state to 0 and increments f0D. */
-void func_801035D0(StgRec *rec) {
-    StgTabRec *tab;
+/* Sets up the scene actor, selecting its animation and table entry
+ * from the current scene mode. Places the actor for modes 3 and 5. */
+void Stg_init_lake_cued_actor(StgRec *actor) {
+    StgTabRec *track;
 
-    rec->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
-    rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, NULL);
-    tab = (StgTabRec *)rec->f4E0;
+    actor->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
+    actor->f00 |= 2;
+    func_8002F9C4((u8 *)actor, NULL);
+    track = (StgTabRec *)actor->f4E0;
     switch (D_800C4C50) {
     case 0:
-        func_800322A8((u8 *)rec, 8, 0);
-        func_80103BC8(rec, tab, 1);
-        rec->f09 = 1;
+        func_800322A8((u8 *)actor, 8, 0);
+        func_80103BC8(actor, track, 1);
+        actor->f09 = 1;
         break;
     case 3:
-        func_800322A8((u8 *)rec, 0xC, 0);
-        func_80103BC8(rec, tab, 6);
-        rec->pos.x = 0xFF;
-        rec->pos.y = 0;
-        rec->pos.z = 0x190;
-        func_80032488(rec);
-        rec->f09 = 5;
+        func_800322A8((u8 *)actor, 0xC, 0);
+        func_80103BC8(actor, track, 6);
+        actor->pos.x = 0xFF;
+        actor->pos.y = 0;
+        actor->pos.z = 0x190;
+        func_80032488(actor);
+        actor->f09 = 5;
         break;
     case 5:
-        func_800322A8((u8 *)rec, 0xD, 0);
-        func_80103BC8(rec, tab, 8);
-        rec->pos.x = 0xFF;
-        rec->pos.y = 0;
-        rec->pos.z = 0x190;
-        func_80032488(rec);
-        rec->f09 = 6;
+        func_800322A8((u8 *)actor, 0xD, 0);
+        func_80103BC8(actor, track, 8);
+        actor->pos.x = 0xFF;
+        actor->pos.y = 0;
+        actor->pos.z = 0x190;
+        func_80032488(actor);
+        actor->f09 = 6;
         break;
     }
-    rec->state = 0;
-    rec->f0D += 1;
+    actor->state = 0;
+    actor->f0D += 1;
 }
 
 /* When state is 0, calls func_800322A8(rec, 8, 0) and func_80103BC8(rec, tab, 1) (tab is the block
@@ -1491,48 +1487,45 @@ void func_8010395C(StgRec *rec) {
 
 extern u8 D_800C4C51;
 
-/* When state is 0, calls func_800322A8(rec, 0xD, 0) and func_80103BC8(rec, tab, 8) (tab is the
- * block at +0x4E0) and increments state. Then, only when the byte D_800C4C51 is 0, switches on
- * D_800C4C58 and calls func_80103BC8 with 0xB at 0x46 and 0x14; with 8 and f0D cleared at 0x32;
- * with 9 at 0x50; with 9 and f0D cleared at 0x10E; with 0xC at 0x172 and 0xF0; with 0xA and f0D
- * cleared at 0x190. At 0x11D and 0x39 it only increments f0D. */
-void func_80103A1C(StgRec *rec) {
-    StgTabRec *tab;
+/* Starts the animation and, in scene phase 0, applies frame cues
+ * that change the actor's table entry or gate animation updates. */
+void Stg_step_lake_actor_timed_cues(StgRec *actor) {
+    StgTabRec *track;
 
-    tab = (StgTabRec *)rec->f4E0;
-    if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 0xD, 0);
-        func_80103BC8(rec, tab, 8);
-        rec->state = rec->state + 1;
+    track = (StgTabRec *)actor->f4E0;
+    if (actor->state == 0) {
+        func_800322A8((u8 *)actor, 0xD, 0);
+        func_80103BC8(actor, track, 8);
+        actor->state = actor->state + 1;
     }
     if (D_800C4C51 == 0) {
         switch (D_800C4C58) {
         case 0x46:
         case 0x14:
-            func_80103BC8(rec, tab, 0xB);
+            func_80103BC8(actor, track, 0xB);
             return;
         case 0x32:
-            func_80103BC8(rec, tab, 8);
-            rec->f0D = 0;
+            func_80103BC8(actor, track, 8);
+            actor->f0D = 0;
             break;
         case 0x50:
-            func_80103BC8(rec, tab, 9);
+            func_80103BC8(actor, track, 9);
             return;
         case 0x10E:
-            func_80103BC8(rec, tab, 9);
-            rec->f0D = 0;
+            func_80103BC8(actor, track, 9);
+            actor->f0D = 0;
             break;
         case 0x11D:
         case 0x39:
-            rec->f0D = rec->f0D + 1;
+            actor->f0D = actor->f0D + 1;
             return;
         case 0x172:
         case 0xF0:
-            func_80103BC8(rec, tab, 0xC);
+            func_80103BC8(actor, track, 0xC);
             return;
         case 0x190:
-            func_80103BC8(rec, tab, 0xA);
-            rec->f0D = 0;
+            func_80103BC8(actor, track, 0xA);
+            actor->f0D = 0;
             break;
         }
     }
@@ -1888,7 +1881,7 @@ void func_80104598(ObjHdr *h) {
 }
 
 void func_80036478(u8 *, u8, u32);
-void func_801048FC(StgRec *);
+void Stg_update_multi_part_actor(StgRec *);
 extern u32 D_8009884C;
 u8 *func_80031418(void);
 extern u8 D_8011AAF0[];
@@ -1960,7 +1953,7 @@ PS1_LAYOUT(StgSub380, 0xEC);
 /* Initialiser of the record with the +0x380 sub-block: sets the 0x4210 brightness of f180[0..8], clears the motion fields, fills the
  * sub-block and its two 0x14-byte parts with shades from the descriptor D_8009884C[f02] (bytes 0xA, 0xB, 8, each << 5), then by f03
  * starts animation 0 (f08 = 3) or fAC (f08 = 1). Gets a position record from func_80031418 (none: func_8003187C); ends with
- * func_801048FC. */
+ * Stg_update_multi_part_actor. */
 /* FAKEMATCH(ps1-split, edited body): the three word stores at +0xA4/+0xAC/+0xB4 of the sub-record through PS1_SET_WORD_SCALAR (a scalar-view store, R1); the +0x44/+0x48/+0x64 words and the +0xA halfword through the pair macros (no hand casts); functest st0b_func_801045F8 */
 void func_801045F8(StgRec *actor) {
     StgSub380 *sub;
@@ -2069,7 +2062,7 @@ void func_801045F8(StgRec *actor) {
     } else {
         func_8003187C((u8 *)actor);
     }
-    func_801048FC(actor);
+    Stg_update_multi_part_actor(actor);
 }
 
 void func_80032304(u8 *arg0, s32 arg1, s32 arg2);
@@ -2144,7 +2137,7 @@ typedef struct {
     StgMultipartTail tail;
 } StgMultipartActor;
 PS1_LAYOUT(StgMultipartActor, 0x464);
-void func_801048FC(StgRec *obj) {
+void Stg_update_multi_part_actor(StgRec *obj) {
     StgMultipartActor *actor = (StgMultipartActor *)obj;
     StgMultipartTail *tail = &actor->tail;
     StgMultipartActor *companion;
@@ -2266,7 +2259,7 @@ void func_801048FC(StgRec *obj) {
     func_80106E4C((StgRec *)actor);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801048FC);
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", Stg_update_multi_part_actor);
 #endif
 
 /* Per-tick update of the record with the +0x380 sub-block: keeps last frame's pos/fix/rot/fAC, refreshes the 0x4210 brightness,
@@ -2517,7 +2510,7 @@ void func_80105790(StgRec *rec) {
     *(u32 *)(sub + 0x64) = *(u32 *)(sub + 0x64) + 1; /* PS1-layout */
 }
 
-/* Proposed Stg_waypoint_component_step: advances this actor along stage
+/* Advances this actor along stage
  * waypoints, adjusts its speed near the player, and retires component groups.
  * Reads the waypoint/count tables, updates the actor and calls turn/move/effect
  * helpers. The caller and the component identities are not yet established. */
@@ -2577,7 +2570,7 @@ typedef struct {
 } StgWalkerActor;
 /* PS1-layout: fields through +0x463 of the complete actor allocation. */
 PS1_LAYOUT(StgWalkerActor, 0x464);
-void func_801058E4(StgRec *obj) {
+void Stg_waypoint_component_step(StgRec *obj) {
     StgWalkerActor *actor = (StgWalkerActor *)obj;
     StgWalkerActorTail *tail = &actor->tail;
     StgPos *target;
@@ -2702,7 +2695,7 @@ store_speed2:
     tail->f3E4++;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801058E4);
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", Stg_waypoint_component_step);
 #endif
 
 /* Takes the 8-byte entry at +0x424 + (byte at +0x38E) * 8, clears its halfwords at +4 and +6 and
@@ -3185,13 +3178,13 @@ s32 func_80106B08(StgRec *rec, s32 positive_z) {
 
 #include "distbyte.h"
 #include "playerpos.h"
-void func_80115068(s32, s32, s32, StgPos *);
+void Stg_fx_spawn_radial_burst(s32, s32, s32, StgPos *);
 
 /* Copies the player's pos and fix into the work area at +0x3C8/+0x3D0, then moves it with
  * func_8002FFC4 by a random distance (0x100 plus a multiple of 0x80, times 0x10) along the bearing
  * func_80031198 (player pos, pos) plus a small random offset. Fills two effects from func_80031618
  * when non-NULL (kind 5, f2 0x10, f3 0 and 1, f0C 0, f38 = that position with y set to -1), then
- * calls func_800398F8(0x10, 0x400, 0x2000, the record's pos at +0x14) and func_80115068(1, 0, 8,
+ * calls func_800398F8(0x10, 0x400, 0x2000, the record's pos at +0x14) and Stg_fx_spawn_radial_burst(1, 0, 8,
  * that position). */
 void func_80106C90(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -3224,7 +3217,7 @@ void func_80106C90(StgRec *rec) {
         fx->f38.y = -1;
     }
     func_800398F8(0x10, 0x400, 0x2000, (s16 *)((u8 *)rec + 0x14)); /* PS1-layout: position at +0x14 */
-    func_80115068(1, 0, 8, pos);
+    Stg_fx_spawn_radial_burst(1, 0, 8, pos);
 }
 
 /* Effect emitter, one tick: every 16th call allocates a kind-5 effect record (func_80031618), sets the
@@ -3257,7 +3250,7 @@ void func_80106E4C(StgRec *rec) {
 
 /* Copies pos into the work area at +0x3C8 and the triple at +0x1C into +0x3D0, moves it by 0x1000
  * along f56 with func_8002FFC4 and fills two effects from func_80031618 when non-NULL (kind 5, f2
- * 0x10, f3 0 and 1, f0C 0, f38 = that position with y set to -1). Then calls func_80115068(1, 0,
+ * 0x10, f3 0 and 1, f0C 0, f38 = that position with y set to -1). Then calls Stg_fx_spawn_radial_burst(1, 0,
  * 8, that position). */
 void func_80106F6C(StgRec *rec) {
     StgPos *pos;
@@ -3287,7 +3280,7 @@ void func_80106F6C(StgRec *rec) {
         fx->f38 = *pos;
         fx->f38.y = -1;
     }
-    func_80115068(1, 0, 8, pos);
+    Stg_fx_spawn_radial_burst(1, 0, 8, pos);
 }
 
 /* One call: func_801053B0(rec). */

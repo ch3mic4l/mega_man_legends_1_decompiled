@@ -891,10 +891,10 @@ def test_real_main_context_parses_and_a_switch_comes_out_as_one(capsys):
 
 def test_real_main_shared_rodata_comes_from_the_standalone_rodata_file():
     folder = "asm/us/main/nonmatchings/game"
-    function = ROOT / folder / "func_8001246C.s"
+    function = ROOT / folder / "Debug_draw_crash_screen.s"
     if not function.is_file():
         pytest.skip("no main asm (splat writes a function's .s only while it is INCLUDE_ASM'd)")
-    files = decompile.asm_inputs(ROOT, folder, "func_8001246C")
+    files = decompile.asm_inputs(ROOT, folder, "Debug_draw_crash_screen")
     assert files == [function, ROOT / "asm/us/main/data/exception_names.rodata.s"]
 
 

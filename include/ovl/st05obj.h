@@ -10,7 +10,7 @@
 void func_8010FE4C(StgRec *obj);
 void func_8010FF58(StgRec *obj);
 /* The init of the stage object that the Item Development / Leave choices of the SUPPORT screen start (src/ovl/st05/text_80113E6C.c) and the step it ends with. */
-void func_80113E6C(StgRec *obj);
+void Stg_update_paired_actor(StgRec *obj);
 void func_80116528(StgRec *obj);
 void func_80115430(StgRec *obj);
 void func_801157E4(StgRec *obj);
@@ -18,7 +18,7 @@ void func_801157E4(StgRec *obj);
  * and keep the unextended copy, which only a word return builds; the definition's returns are sign-extended halfwords either way (make check). */
 s32 func_80115E98(StgRec *obj);
 s16 func_801160F8(StgRec *obj);
-void func_80116A2C(StgRec *obj);
+void Stg_init_support_choice_actor(StgRec *obj);
 void func_80116B70(StgRec *obj);
 /* The hit reaction of the stage objects with the sub-record at +0x308 (src/ovl/st05/text_80113E6C.c, called by func_801143D8): it returns 1 and the callers ignore it. */
 s32 func_80116254(StgRec *obj);
@@ -37,7 +37,7 @@ void func_80112B58(StgRec *obj);
 void Stg_shot_init(StgRec *obj);
 /* Entry 3 of the mode table D_80131988 (src/ovl/st05/text_8011A194.c, run by func_8011A9EC by the byte f08): the state machine of the object that func_8011ADB4 sets up (the byte f09 picks the state); StgFn. */
 void func_8011B0B4(StgRec *obj);
-s32 func_8011DA0C(StgRec *obj); /* the damage step of the object func_8011AFA0 steps (text_8011A194.c); always returns 1 */
+s32 Stg_actor_apply_hit_damage(StgRec *obj); /* the damage step of the object func_8011AFA0 steps (text_8011A194.c); always returns 1 */
 void func_8011D1E0(StgRec *obj); /* the object's next move by its state f09 (text_8011A194.c) */
 /* The state routine that func_8011B0B4 calls from its states 2 and 6 (src/ovl/st05/text_8011A194.c, asm): it takes the object. */
 void func_8011CF8C(StgRec *obj);

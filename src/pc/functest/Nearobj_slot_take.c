@@ -9,7 +9,7 @@
  *
  * The word at addr + 4 is read before the first store and written after the mask store and before the table store: a row word over the chosen table entry ends as the record address, over the
  * mask word as the mask with the bit, over another entry as that entry with the bit. The C receives fx as a host pointer (the PS1 address is 0x80000000 + its RAM offset: PS1_A) and addr as the KUSEG
- * address the callers pass (func_80035724: the row's first word & 0x7FFFFF).
+ * address the callers pass (Player_start_hit_effect: the row's first word & 0x7FFFFF).
  *
  * Expectations: (1) the literal rows `rows` (hand-derived complete images: the entry image plus exactly the listed word stores and the return value), compared byte for byte, the whole RAM and
  * scratchpad, with the C's result and with the model's; the far-store controls (RAM +0x1F0010, scratchpad +0x1F00) must be rejected for each row; (2) `model()`, the asm instruction by instruction on

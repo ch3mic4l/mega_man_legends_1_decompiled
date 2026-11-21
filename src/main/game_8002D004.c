@@ -348,14 +348,14 @@ void func_8002D50C(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D50C);
 #endif
 
-/* Effect_draw_queued_squares (proposed). Consumes and clears the queued square count, projecting each record.
+/* Consumes and clears the queued square count, projecting each record.
  * Applies depth culling and optional fog, then links visible packets
  * through the scratchpad ordering table and writes their screen corners. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: projects queued square effects, with optional depth colour.
- * Equivalence test: src/pc/functest/func_8002D9A0.c. */
+ * Equivalence test: src/pc/functest/Effect_draw_queued_squares.c. */
 extern MATRIX D_80097CD4[];
-void func_8002D9A0(void) {
+void Effect_draw_queued_squares(void) {
     u32 count = (u32)D_800988FC, i;
     D_800988FC = 0;
     for (i = 0; i < count; i++) {
@@ -421,7 +421,7 @@ void func_8002D9A0(void) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D9A0);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", Effect_draw_queued_squares);
 #endif
 
 /* Reads pair number `pair` of sublist number `sub` of a stage node (`node` is the node's address, StgNode in include/stagedata.h: the sublist address is the word at
@@ -887,7 +887,7 @@ u8 *func_80031418(void);
 u8 *func_80031498(void);
 u8 *func_80031518(void);
 u8 *func_80031618(void);
-u8 *func_800316BC(void);
+u8 *Pool_take_classC0_object(void);
 u8 *func_80031734(void);
 
 /* One 0x14-byte entry of a stage's spawn list: the first byte (-1 ends the list), the kind (0x00 a player, 0x20..0xE0 an object pool), a
@@ -1005,7 +1005,7 @@ void func_8002EA50(u8 *list, s32 place) {
             }
             break;
         case 0xC0:
-            s = func_800316BC();
+            s = Pool_take_classC0_object();
             if (s != 0) {
                 Spawn_head(s, r);
                 *(SVECTOR *)(s + 0x14) = r->v; /* PS1-layout */
@@ -1037,12 +1037,12 @@ void func_80031A4C(u8 *rec);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_8002EE90.c (pc_functest: every pool block, the kill and the hand-over, the holders' reference clear, six windows of literal images, 41 mutations of this C caught); the title-rung RAM compare (M7) is pending. */
-void func_8002F3A8(u8 *rec, s32 flags);
+void Pool_apply_hold_flags(u8 *slot, s32 flags);
 void func_80052528(s32 arg0); /* the address of the freed record, as its PS1 address (the callee compares it with the words stored in the records) */
 void func_800319F4(u8 *rec);
 
 /* One pool of `count` records of `stride` bytes at base (PS1-layout, each pool is its own RAM array): a record is live when bit 31 - n of the
- * pool's bit word is set; KILL runs on a live record when flags has bit 7, else func_8002F3A8 does (the hold/release flags). */
+ * pool's bit word is set; KILL runs on a live record when flags has bit 7, else Pool_apply_hold_flags does (the hold/release flags). */
 #define POOL_STEP(base, count, stride, bits, KILL)                  \
     do {                                                            \
         u8 *rec = (base);                                           \
@@ -1053,7 +1053,7 @@ void func_800319F4(u8 *rec);
                 if (flags & 0x80) {                                  \
                     KILL                                            \
                 } else {                                            \
-                    func_8002F3A8(rec, flags);                       \
+                    Pool_apply_hold_flags(rec, flags);                       \
                 }                                                   \
             }                                                       \
         }                                                           \
@@ -1062,7 +1062,7 @@ void func_800319F4(u8 *rec);
 /* Applies flags to the actor pools picked by pool_mask (bit 0 players, 1 the 16 of D_8009F108, 2 the 4 of D_800C3580, 3 D_800BFB20, 4 D_8009CF88
  * (whose records are also live while their byte 0 has bit 0 or 1 set), 5 and 6 the two 32-record halves of D_800A3B40 whose byte +2 is >= 0x80
  * or below, 7 D_800A2D08, 8 D_800BF118, 9 the title records D_800BBA90). With flags bit 7 the live records are removed, else they are handed to
- * func_8002F3A8; the title records instead get their two flag bits cleared (bit 7) or toggled / set by flags bits 0, 2 and 1, 3. */
+ * Pool_apply_hold_flags; the title records instead get their two flag bits cleared (bit 7) or toggled / set by flags bits 0, 2 and 1, 3. */
 void func_8002EE90(s32 pool_mask, s32 flags) {
     if (pool_mask & 1) {
         POOL_STEP(D_800B51B0, 2, 0x5F4, D_8009888C[0], {
@@ -1099,7 +1099,7 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
                     func_80052528(PS1_A(rec));
                     func_800318D8(rec);
                 } else {
-                    func_8002F3A8(rec, flags);
+                    Pool_apply_hold_flags(rec, flags);
                 }
             }
         }
@@ -1116,7 +1116,7 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
                     if (flags & 0x80) {
                         func_80031988(rec);
                     } else {
-                        func_8002F3A8(rec, flags);
+                        Pool_apply_hold_flags(rec, flags);
                     }
                 }
             }
@@ -1134,7 +1134,7 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
                     if (flags & 0x80) {
                         func_80031988(rec);
                     } else {
-                        func_8002F3A8(rec, flags);
+                        Pool_apply_hold_flags(rec, flags);
                     }
                 }
             }
@@ -1180,26 +1180,27 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002EE90);
 #endif
 
-/* Applies the hold/release flags of func_8002EE90 to a live record's flag byte at +6: bit 0 of flags toggles its bit 0, bit 2 toggles its bit 1, then
- * bit 1 sets bit 0 and bit 3 sets bit 1 (in that order: a record can end with the bit a toggle just flipped set again). */
-void func_8002F3A8(u8 *rec, s32 flags) {
+/* Applies the hold flags to a live pool slot. Flags 0x01 and 0x04
+ * toggle the two hold bits at +6. Flags 0x02 and 0x08 can set
+ * the same bits after the toggles. */
+void Pool_apply_hold_flags(u8 *slot, s32 flags) {
     if (flags & 1) {
-        rec[6] ^= 1;
+        slot[6] ^= 1; /* PS1-layout: hold flags at +6. */
     }
     if (flags & 4) {
-        rec[6] ^= 2;
+        slot[6] ^= 2; /* PS1-layout: hold flags at +6. */
     }
     if (flags & 2) {
-        rec[6] |= 1;
+        slot[6] |= 1; /* PS1-layout: hold flags at +6. */
     }
     if (flags & 8) {
-        rec[6] |= 2;
+        slot[6] |= 2; /* PS1-layout: hold flags at +6. */
     }
 }
 
-void func_8002F884(u8 *rec, s16 *v);
-void func_8002F928(u8 *rec, s16 *v);
-void func_8002F998(u8 *rec, s16 *v);
+void Pool_shift_dual_positions(u8 *slot, s16 *offset);
+void Pool_shift_selected_position(u8 *slot, s16 *offset);
+void Pool_shift_short_position(u8 *slot, s16 *offset);
 void func_800319F4(u8 *rec);
 
 /* Frees or shifts the live slots of the pools set in `pools` (0x2 D_8009F108, 0x4 D_800C3580, 0x8 D_800BFB20, 0x10 D_8009CF88, 0x20 / 0x40
@@ -1225,7 +1226,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
             if ((s32)(bits << i) < 0) {
                 if (rec02[6] & 0x20) {
                     if (offset != NULL) {
-                        func_8002F884(rec02, offset);
+                        Pool_shift_dual_positions(rec02, offset);
                     }
                 } else {
                     func_80031824(rec02);
@@ -1240,7 +1241,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
             if ((s32)(bits << i) < 0) {
                 if (rec04[6] & 0x20) {
                     if (offset != NULL) {
-                        func_8002F884(rec04, offset);
+                        Pool_shift_dual_positions(rec04, offset);
                     }
                 } else {
                     func_8003187C(rec04);
@@ -1255,7 +1256,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
             if ((s32)(bits << i) < 0) {
                 if (rec08[6] & 0x20) {
                     if (offset != NULL) {
-                        func_8002F884(rec08, offset);
+                        Pool_shift_dual_positions(rec08, offset);
                     }
                 } else {
                     func_80031930(rec08);
@@ -1270,7 +1271,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
             if ((s32)(bits << i) < 0) {
                 if (rec10[6] & 0x20) {
                     if (offset != NULL) {
-                        func_8002F884(rec10, offset);
+                        Pool_shift_dual_positions(rec10, offset);
                     }
                 } else {
                     func_800318D8(rec10);
@@ -1286,7 +1287,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
                 if ((s32)(bits << j) < 0 && rec64[2] >= 0x80) {
                     if (rec64[6] & 0x20) {
                         if (offset != NULL) {
-                            func_8002F928(rec64, offset);
+                            Pool_shift_selected_position(rec64, offset);
                         }
                     } else {
                         func_80031988(rec64);
@@ -1303,7 +1304,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
                 if ((s32)(bits << j) < 0 && rec64[2] < 0x80) {
                     if (rec64[6] & 0x20) {
                         if (offset != NULL) {
-                            func_8002F928(rec64, offset);
+                            Pool_shift_selected_position(rec64, offset);
                         }
                     } else {
                         func_80031988(rec64);
@@ -1319,7 +1320,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
             if ((s32)(bits << i) < 0) {
                 if (rec80[6] & 0x20) {
                     if (offset != NULL) {
-                        func_8002F998(rec80, offset);
+                        Pool_shift_short_position(rec80, offset);
                     }
                 } else {
                     func_800319F4(rec80);
@@ -1334,7 +1335,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
             if ((s32)(bits << i) < 0) {
                 if (rec100[6] & 0x20) {
                     if (offset != NULL) {
-                        func_8002F928(rec100, offset);
+                        Pool_shift_selected_position(rec100, offset);
                     }
                 } else {
                     func_80031A4C(rec100);
@@ -1345,34 +1346,37 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
 }
 
 
-/* Adds the 2D offset v (halfwords at +0 and +4) to two position sets of the pool record: the halfword pairs at +0x14/+0x18 and +0x2C/+0x30, and the same offset shifted up 16 bits (the
- * 16.16 form) to the words at +0x1C/+0x24 and +0x34/+0x3C. */
-void func_8002F884(u8 *rec, s16 *v) {
-    *(u16 *)(rec + 0x14) += v[0]; /* PS1-layout */
-    *(u16 *)(rec + 0x18) += v[2]; /* PS1-layout */
-    *(s32 *)(rec + 0x1C) += (u32)(s32)v[0] << 16; /* PS1-layout */
-    *(s32 *)(rec + 0x24) += (u32)(s32)v[2] << 16; /* PS1-layout */
-    *(u16 *)(rec + 0x2C) += v[0]; /* PS1-layout */
-    *(u16 *)(rec + 0x30) += v[2]; /* PS1-layout */
-    *(s32 *)(rec + 0x34) += (u32)(s32)v[0] << 16; /* PS1-layout */
-    *(s32 *)(rec + 0x3C) += (u32)(s32)v[2] << 16; /* PS1-layout */
+/* Moves both X/Z positions of a retained slot in the pools selected by masks
+ * 0x02 through 0x10. Applies the same offset to the short coordinates and
+ * to their 16.16 counterparts. */
+void Pool_shift_dual_positions(u8 *slot, s16 *offset) {
+    *(u16 *)(slot + 0x14) += offset[0]; /* PS1-layout */
+    *(u16 *)(slot + 0x18) += offset[2]; /* PS1-layout */
+    *(s32 *)(slot + 0x1C) += (u32)(s32)offset[0] << 16; /* PS1-layout */
+    *(s32 *)(slot + 0x24) += (u32)(s32)offset[2] << 16; /* PS1-layout */
+    *(u16 *)(slot + 0x2C) += offset[0]; /* PS1-layout */
+    *(u16 *)(slot + 0x30) += offset[2]; /* PS1-layout */
+    *(s32 *)(slot + 0x34) += (u32)(s32)offset[0] << 16; /* PS1-layout */
+    *(s32 *)(slot + 0x3C) += (u32)(s32)offset[2] << 16; /* PS1-layout */
 }
 
-/* Adds the 2D offset v (halfwords at +0 and +4) to one halfword pair of the pool record: +0x38/+0x3C when bit 2 of its first byte is set, +0x1C/+0x20 otherwise. */
-void func_8002F928(u8 *rec, s16 *v) {
-    if (rec[0] & 4) { /* PS1-layout: the pool record's flag byte (+0) and the halfword pairs at +0x1C and +0x38 */
-        *(u16 *)(rec + 0x38) += v[0]; /* PS1-layout */
-        *(u16 *)(rec + 0x3C) += v[2]; /* PS1-layout */
+/* Moves a retained slot's selected short X/Z position. Flag mask 0x04 in
+ * its first byte selects +0x38/+0x3C instead of +0x1C/+0x20. */
+void Pool_shift_selected_position(u8 *slot, s16 *offset) {
+    if (slot[0] & 4) { /* PS1-layout: the pool record's flag byte (+0) and the halfword pairs at +0x1C and +0x38 */
+        *(u16 *)(slot + 0x38) += offset[0]; /* PS1-layout */
+        *(u16 *)(slot + 0x3C) += offset[2]; /* PS1-layout */
     } else {
-        *(u16 *)(rec + 0x1C) += v[0]; /* PS1-layout */
-        *(u16 *)(rec + 0x20) += v[2]; /* PS1-layout */
+        *(u16 *)(slot + 0x1C) += offset[0]; /* PS1-layout */
+        *(u16 *)(slot + 0x20) += offset[2]; /* PS1-layout */
     }
 }
 
-/* Adds the 2D offset v (halfwords at +0 and +4) to the halfword pair at +0x14/+0x18 of the pool record: func_8002F884's first two lines alone. */
-void func_8002F998(u8 *rec, s16 *v) {
-    *(u16 *)(rec + 0x14) += v[0]; /* PS1-layout */
-    *(u16 *)(rec + 0x18) += v[2]; /* PS1-layout */
+/* Moves the X/Z position at +0x14/+0x18 of a retained 0x24-byte slot
+ * from the pool selected by mask 0x80. */
+void Pool_shift_short_position(u8 *slot, s16 *offset) {
+    *(u16 *)(slot + 0x14) += offset[0]; /* PS1-layout */
+    *(u16 *)(slot + 0x18) += offset[2]; /* PS1-layout */
 }
 
 s32 func_8002FA38(u8 *rec, u32 table, u8 *key);
@@ -1839,8 +1843,9 @@ s16 yaw;
     return r;
 }
 
-/* Where the point b lies seen from the point a turned by the angle (the twin of func_80030628 without the record layouts): b - a goes through the identity matrix
- * turned by RotMatrixY(0x800 - angle). Returns 0x10 when the turned z is negative, else 2 when |x| << (9 - c->vx) is below z, else 0. */
+/* Tests a point in the supplied view angle about the origin. The chase
+ * entry check uses mask 0x02 for a point within the horizontal limit.
+ * Mask 0x10 marks a point behind the origin. Only the x component of the limit vector is read. */
 s32 func_8003081C(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 angle) {
     MATRIX m;
     SVECTOR d;
@@ -2099,22 +2104,23 @@ typedef struct {
     Pos8 pos[8]; /* 0x180 */
 } Obj31324;
 PS1_LAYOUT(Obj31324, 0x1C0);
-/* Loads entry i of an owner record into the destination record dst: copies the 32-byte row at +0x240 + 32 * i, sets the pointer at +0x88 (the owner's table at +0x70, entry i + 1 of 20 bytes), the colour word
- * 0x808080 and the owner pointer, copies the position i (+0x180 + 8 * i) to dst twice (current and saved) and as 16.16 fixed point, and takes the flag byte at +0xF9 + 4 * i into dst->f0B, leaving -1 in
- * the owner. The owner and the destination are not identified yet, so the function keeps its address name. */
-void func_80031324(Obj31324 *obj, Dst31324 *dst, s16 i) {
-    dst->a = ((Row32 *)((u8 *)obj + i * 32 + 0x240))->a; /* PS1-layout: the rows start at +0x240; a local row pointer costs the order of the index add (1 line) */
-    dst->b = ((Row32 *)((u8 *)obj + i * 32 + 0x240))->b;
-    dst->f88 = *(u32 *)(PS1_P(u8, obj->p88) + 0x70) + (i + 1) * 20;
-    dst->fB4 = 0x808080;
-    dst->objB8 = PS1_A(obj);
-    dst->x2 = dst->x = obj->pos[i].x;
-    dst->y2 = dst->y = obj->pos[i].y;
-    dst->z2 = dst->z = obj->pos[i].z;
-    dst->sx = (u32)(s32)dst->x << 16;
-    dst->sy = (u32)(s32)dst->y << 16;
-    dst->sz = (u32)(s32)dst->z << 16;
-    obj = (Obj31324 *)((u8 *)obj + i * 4);
-    dst->f0B = obj->fl[0];
-    obj->fl[0] = -1;
+/* Initializes a destination record from one joint of a model owner.
+ * Copies the joint matrix and position, points to the near model row,
+ * and moves the owner's byte at +0xF9 + 4 * joint, leaving -1 there.
+ * The consumer of the destination record is unknown. */
+void func_80031324(Obj31324 *owner, Dst31324 *destination, s16 joint) {
+    destination->a = ((Row32 *)((u8 *)owner + joint * 32 + 0x240))->a; /* PS1-layout: the rows start at +0x240; a local row pointer costs the order of the index add (1 line) */
+    destination->b = ((Row32 *)((u8 *)owner + joint * 32 + 0x240))->b;
+    destination->f88 = *(u32 *)(PS1_P(u8, owner->p88) + 0x70) + (joint + 1) * 20;
+    destination->fB4 = 0x808080;
+    destination->objB8 = PS1_A(owner);
+    destination->x2 = destination->x = owner->pos[joint].x;
+    destination->y2 = destination->y = owner->pos[joint].y;
+    destination->z2 = destination->z = owner->pos[joint].z;
+    destination->sx = (u32)(s32)destination->x << 16;
+    destination->sy = (u32)(s32)destination->y << 16;
+    destination->sz = (u32)(s32)destination->z << 16;
+    owner = (Obj31324 *)((u8 *)owner + joint * 4);
+    destination->f0B = owner->fl[0];
+    owner->fl[0] = -1;
 }

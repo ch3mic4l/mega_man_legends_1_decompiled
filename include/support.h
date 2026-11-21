@@ -38,17 +38,17 @@ Support_step_fn Support_roll_menu_talk;
 Support_step_fn Support_roll_weapons_menu;
 Support_step_fn Support_roll_change_weapon; /* steps 2 and 3 of Support_roll_weapons_menu ("Special Weapons") */
 Support_step_fn Support_roll_enhance_weapon;
-Support_step_fn func_801D9C74; /* the weapon list's draw and update, called by Support_weapon_list_frame and Support_weapon_list_frame_2 (FUNCTIONAL) */
-/* The three C helpers under Support_roll_change_weapon ("Change Weapon"): the weapon list's set-up (step 2), the per-frame draw wrapper (one call of func_801D9C74) and the cursor step 4 runs while the CD is idle and the answer is 0 or any value but 1 and 2 */
+Support_step_fn Support_draw_weapon_list; /* the weapon list's draw and update, called by Support_weapon_list_frame and Support_weapon_list_frame_2 (FUNCTIONAL) */
+/* The three C helpers under Support_roll_change_weapon ("Change Weapon"): the weapon list's set-up (step 2), the per-frame draw wrapper (one call of Support_draw_weapon_list) and the cursor step 4 runs while the CD is idle and the answer is 0 or any value but 1 and 2 */
 Support_step_fn Support_build_weapon_list;
 Support_step_fn Support_weapon_list_frame;
 Support_step_fn Support_roll_change_weapon_cursor;
-/* The three more under Support_roll_enhance_weapon ("Enhance Weapon"): the cursor step 4 runs every frame, the choice step (step 5: which part to enhance, and the price) and the draw wrapper Support_weapon_list_frame_2 (one call of func_801D9C74) its later steps run */
+/* The three more under Support_roll_enhance_weapon ("Enhance Weapon"): the cursor step 4 runs every frame, the choice step (step 5: which part to enhance, and the price) and the draw wrapper Support_weapon_list_frame_2 (one call of Support_draw_weapon_list) its later steps run */
 Support_step_fn Support_roll_enhance_weapon_cursor;
 Support_step_fn Support_roll_enhance_choice;
 Support_step_fn Support_weapon_list_frame_2;
-/* The draw of one line of the weapon list (C on the PC build only): `len` is the gauge's length (0xFF: the full gauge with a box; the original compares the whole register), `y_off` the line's y step, `lit` 1 for the highlighted line (func_801D9C74 calls it five times with 0 for an owned weapon, and once with 1 on the Enhance choice steps when the value is not 0). */
-void func_801DA7DC(s32 len, s32 y_off, s32 lit);
+/* The draw of one line of the weapon list (C on the PC build only): `len` is the gauge's length (0xFF: the full gauge with a box; the original compares the whole register), `y_off` the line's y step, `lit` 1 for the highlighted line (Support_draw_weapon_list calls it five times with 0 for an owned weapon, and once with 1 on the Enhance choice steps when the value is not 0). */
+void Support_draw_weapon_gauge(s32 len, s32 y_off, s32 lit);
 Support_step_fn Support_roll_item_menu;
 Support_step_fn Support_roll_item_ok; /* step 2 of Support_roll_item_menu ("Item Development") */
 Support_step_fn Support_roll_car_menu;

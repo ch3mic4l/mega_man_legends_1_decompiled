@@ -710,11 +710,11 @@ void Support_build_weapon_list(void) {
     Support_menu_selection = selection;
 }
 
-/* The weapon list's per-frame call: runs func_801D9C74 (the list's record update and draw), no arguments, no result.
+/* The weapon list's per-frame call: runs Support_draw_weapon_list (the list's record update and draw), no arguments, no result.
  * Support_roll_change_weapon calls it in its list steps and Support_roll_enhance_weapon in its step 3;
  * Support_weapon_list_frame_2 has the same body. */
 void Support_weapon_list_frame(void) {
-    func_801D9C74();
+    Support_draw_weapon_list();
 }
 
 /* Empty: the body does nothing. */
@@ -1044,14 +1044,14 @@ static inline void sup_link(POLY_FT4 *p, u32 tagw, u32 *ot) {
 /* the address of ot[2] of the display buffer: the byte address plus the offset, no member access through the (unchecked, possibly odd) buffer pointer */
 #define SUP_OT(db) ((u32 *)(PS1_P(u8, db) + STG_OFF(SupDB, ot[2]))) /* PS1-layout */
 
-/* Proposed Support_draw_weapon_list (FUNCTIONAL, renamed when it matches): the weapon list's per-frame update and draw that
+/* The weapon list's per-frame update and draw (FUNCTIONAL) that
  * Support_weapon_list_frame and Support_weapon_list_frame_2 run for Change Weapon and Enhance Weapon. */
 #ifdef NON_MATCHING
 /* Updates the weapon menu records and draws its cursor, gauges and panels each frame.
  * Reads selection, scroll and panel position; updates record matrices and draws enabled models.
  * Primitive loads, stores and links retain their order because pool and state memory may overlap. */
 /* FUNCTIONAL: independent assembly fixture; 574 lines differ (2864/2920 B), including frame and register allocation. */
-void func_801D9C74(void) {
+void Support_draw_weapon_list(void) {
     s32 selected = SUPSCR->sel;
     SupWorkRec *records = MEMMAP_PTR(SUPPORT_WORK_FIRST);
     SupWorkRec *record;
@@ -1112,7 +1112,7 @@ void func_801D9C74(void) {
         u8 tex_coord;
 
         for (gauge_index = 0; gauge_index < 5; gauge_index++) {
-            func_801DA7DC(*SUP_AT(D_8008D7E8, (u32)selected * 20 + 4 * gauge_index + (u32)(s32)(s8)*SUP_AT(D_800B56A4, (u32)*entry * 8 + gauge_index)), 12 * gauge_index, 0);
+            Support_draw_weapon_gauge(*SUP_AT(D_8008D7E8, (u32)selected * 20 + 4 * gauge_index + (u32)(s32)(s8)*SUP_AT(D_800B56A4, (u32)*entry * 8 + gauge_index)), 12 * gauge_index, 0);
         }
         primitive = sup_prim_new();
         value = sup_ld16s(&SUPSCR->f0A);
@@ -1162,7 +1162,7 @@ void func_801D9C74(void) {
 
         value = *SUP_AT(D_8008D7E9, (((u32)gauge_row + (u32)selected * 5) << 2) + *SUP_AT(D_800B56A4, (u32)D_801DC0C8[selected] * 8 + (u32)gauge_row));
         if (value != 0) {
-            func_801DA7DC(value, gauge_row * 12, 1);
+            Support_draw_weapon_gauge(value, gauge_row * 12, 1);
         }
     }
     {
@@ -1354,15 +1354,14 @@ void func_801D9C74(void) {
 }
 
 #else
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D9C74);
+INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", Support_draw_weapon_list);
 #endif
 
 /* Draws one weapon-menu gauge at the requested row offset, with a highlighted texture when selected.
  * Reads panel position and scroll, scales the gauge width, and emits a box for the full-length entry.
  * Allocates and links the gauge quads in assembly order, including when primitive and state memory overlap.
- * Called by func_801D9C74: five ordinary gauges (highlighted 0, rows 0..4) when the selected weapon is owned, and one highlighted gauge
- * (highlighted 1, row D_801DC29E) when Support_sub_step is 3, Support_sub_step_2 is 5..7 and its value is not 0.
- * Proposed Support_draw_weapon_gauge (FUNCTIONAL). */
+ * Called by Support_draw_weapon_list: five ordinary gauges (highlighted 0, rows 0..4) when the selected weapon is owned, and one highlighted gauge
+ * (highlighted 1, row D_801DC29E) when Support_sub_step is 3, Support_sub_step_2 is 5..7 and its value is not 0. */
 #ifdef NON_MATCHING
 /* the same accessors as inline functions, a barrier on each side: this function comes out closer to the original with them than with the macro forms above */
 #undef sup_ld8
@@ -1420,7 +1419,7 @@ static inline void sup_st32(u32 *p, u32 v) {
     PS1_ORDER();
 }
 /* FUNCTIONAL: independent assembly fixture; 196 lines differ (856/892 B), including saved constants and frame size. */
-void func_801DA7DC(s32 length, s32 row_offset, s32 highlighted) {
+void Support_draw_weapon_gauge(s32 length, s32 row_offset, s32 highlighted) {
     POLY_FT4 *primitive;
     s32 width, scale;
     u32 x, y, y2, tag_word, right, display_buffer;
@@ -1528,7 +1527,7 @@ void func_801DA7DC(s32 length, s32 row_offset, s32 highlighted) {
     sup_link(primitive, tag_word, SUP_OT(display_buffer));
 }
 #else
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DA7DC);
+INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", Support_draw_weapon_gauge);
 #endif
 
 extern s32 D_801DC2A0;
@@ -1714,10 +1713,10 @@ void Support_roll_enhance_weapon(void) {
     }
 }
 
-/* The second copy of Support_weapon_list_frame (the same body: runs func_801D9C74 once), called by
+/* The second copy of Support_weapon_list_frame (the same body: runs Support_draw_weapon_list once), called by
  * Support_roll_enhance_weapon's list steps. No arguments, no result. */
 void Support_weapon_list_frame_2(void) {
-    func_801D9C74();
+    Support_draw_weapon_list();
 }
 
 /* The "Item Development" choice of Roll's menu (step 6 of Support_roll_talk_step): a state machine on the sub-step byte Support_sub_step. Sub-step 0 starts the text at SUPPORT_TEXT (slot 0, entry 0x14: "OK, I'll take a

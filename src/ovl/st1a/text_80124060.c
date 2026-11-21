@@ -91,61 +91,61 @@ extern u32 D_8013974C, D_80139750, D_80139754, D_80139758;
  * At the end the four pad words are copied to their copies. */
 void Stg_watch_update(StgRec *rec) {
     /* PS1-layout: the words at 0x14 and 0x18 and the byte 0x1C of the record */
-    u32 *w = (u32 *)((u8 *)rec + 0x14);
-    u32 entry_addr = w[0]; /* the entry's address as stored (KSEG0 or KSEG1): w[1] gets the same form */
+    u32 *watch_fields = (u32 *)((u8 *)rec + 0x14);
+    u32 entry_addr = watch_fields[0]; /* the entry's address as stored (KSEG0 or KSEG1): watch_fields[1] gets the same form */
     StgWatch *ent = PS1_P(StgWatch, entry_addr);
     u8 *code, *slot;
 
     if (ent->end != -1) {
         do {
-            if (ent->key != (s8)((u8 *)w)[8]) { /* PS1-layout */
+            if (ent->key != (s8)((u8 *)watch_fields)[8]) { /* PS1-layout */
                 u32 dx = (D_800B51C4[0] >> 9) - ent->x;
                 u32 dz = (D_800B51C8[0] >> 9) - ent->z;
 
                 if (dx < ent->w && dz < ent->h) {
-                    if ((s8)((u8 *)w)[8] != -1 && (slot = D_8013975C, D_8013975D != 0xFF)) { /* PS1-layout */
+                    if ((s8)((u8 *)watch_fields)[8] != -1 && (slot = D_8013975C, D_8013975D != 0xFF)) { /* PS1-layout */
                         code = slot + 1;
                         do {
-                            ObjHdr *o;
+                            ObjHdr *object;
 
                             switch (func_8002FE74(code[0])) {
                             case 0x20:
-                                o = (ObjHdr *)func_80036294(code[0]);
+                                object = (ObjHdr *)func_80036294(code[0]);
                                 if (STG_EDGE(D_800987E8, D_80139750, code[0]) != 0) {
                                     goto notify;
                                 }
-                                ((u8 *)o)[8] = 2; /* PS1-layout: the state byte of the object */
-                                PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[o->kind])[o->sub])(o);
+                                ((u8 *)object)[8] = 2; /* PS1-layout: the state byte of the object */
+                                PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[object->kind])[object->sub])(object);
                                 code += 2;
                                 break;
                             case 0x40:
-                                o = (ObjHdr *)func_80036294(code[0]);
+                                object = (ObjHdr *)func_80036294(code[0]);
                                 if (STG_EDGE(D_80098B20[0], D_8013974C, code[0]) != 0) {
                                     goto notify;
                                 }
-                                ((u8 *)o)[8] = 2; /* PS1-layout */
-                                PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[o->kind])[o->sub])(o);
+                                ((u8 *)object)[8] = 2; /* PS1-layout */
+                                PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[object->kind])[object->sub])(object);
                                 code += 2;
                                 break;
                             case 0x60:
-                                o = (ObjHdr *)func_80036294(code[0]);
+                                object = (ObjHdr *)func_80036294(code[0]);
                                 if (STG_EDGE(D_800987CC, D_80139754, code[0]) != 0) {
                                     goto notify;
                                 }
-                                ((u8 *)o)[8] = 2; /* PS1-layout */
-                                PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[o->kind])(o);
+                                ((u8 *)object)[8] = 2; /* PS1-layout */
+                                PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[object->kind])(object);
                                 code += 2;
                                 break;
                             case 0xE0:
-                                o = (ObjHdr *)func_80036294(code[0]);
+                                object = (ObjHdr *)func_80036294(code[0]);
                                 if (STG_EDGE(D_800989CC, D_80139758, code[0]) != 0) {
                                 notify:
                                     code += 2;
                                     func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)slot[0] * 24 + 0x14));
                                     break;
                                 }
-                                ((u8 *)o)[8] = 2; /* PS1-layout */
-                                PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[o->kind])(o);
+                                ((u8 *)object)[8] = 2; /* PS1-layout */
+                                PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[object->kind])(object);
                                 code += 2;
                                 break;
                             default:
@@ -155,7 +155,7 @@ void Stg_watch_update(StgRec *rec) {
                             slot += 2;
                         } while (code[0] != 0xFF);
                     }
-                    w[1] = entry_addr;
+                    watch_fields[1] = entry_addr;
                     rec->f08 = 2;
                 }
             } else if (slot = D_8013975C, D_8013975D != 0xFF) {
@@ -1154,9 +1154,9 @@ void Stg_spawn_pass(void) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", Stg_spawn_pass);
 #endif
 
-/* Calls D_801335C0[f08](rec, D_800C4C48, &f48), then func_8012642C(rec, &f48). */
-void func_80126224(ObjHdr *h) {
-    StgRec *record = (StgRec *)h;
+/* Runs the vertical effect's current state, then applies its yaw matrix. */
+void MainGate_step_kind_31_vertical_effect(ObjHdr *header) {
+    StgRec *record = (StgRec *)header;
     void *sub;
 
     sub = &record->f48;
@@ -1205,22 +1205,22 @@ void func_80126328(StgFx *fx, void *scene_data, void *unused) { /* a StgFxFnArgs
     }
 }
 
-/* Effect handler of D_801335C8 (StgFxFnArgs; the third argument is not used): state 0 waits until the scene record scene_data has
- * f09 4 and f10 0x55, then goes to state 1; state 1 raises f38.y by 8 each frame and, at 0x100, goes to state 2. */
-void func_801263A8(StgFx *fx, void *scene_data, void *unused) { /* a StgFxFnArgs handler: the third argument is not used */
+/* Starts rising on cue 4, frame 0x55.
+ * Stops after the vertical offset reaches 0x100. */
+void MainGate_raise_kind_31_effect_on_cue_04(StgFx *effect, void *scene_data, void *unused_data) { /* a StgFxFnArgs handler: the third argument is not used */
     StgRec *scene = (StgRec *)scene_data; /* the scene record the dispatcher func_801262EC passes on */
-    s32 state = fx->f09;
+    s32 state = effect->f09;
 
     switch (state) {
     case 0:
         if (scene->f09 == 4 && scene->f10 == 0x55) {
-            fx->f09++;
+            effect->f09++;
         }
         break;
     case 1:
-        fx->f38.y += 8;
-        if (fx->f38.y == 0x100) {
-            fx->f09++;
+        effect->f38.y += 8;
+        if (effect->f38.y == 0x100) {
+            effect->f09++;
         }
         break;
     case 2:
@@ -1230,7 +1230,7 @@ void func_801263A8(StgFx *fx, void *scene_data, void *unused) { /* a StgFxFnArgs
 
 /* Builds the object's rotation matrix at +0x18 (identity scaled by 0x1000 on every axis,
  * i.e. unscaled), then turns it about Y by the signed byte f0C << 6. Called by
- * func_80126224 after the state handler; the second parameter is not used. */
+ * MainGate_step_kind_31_vertical_effect after the state handler; the second parameter is not used. */
 void func_8012642C(void *h, void *unused) {
     StgRec *rec = (StgRec *)h;
     MATRIX *m = (MATRIX *)((u8 *)rec + 0x18); /* PS1-layout */
@@ -1252,9 +1252,10 @@ void func_8012642C(void *h, void *unused) {
     RotMatrixY((u32)(s32)(s8)rec->f0C << 6, m);
 }
 
-/* Calls D_801335D0[f08](rec), then func_801273A0(rec); when (s8)f0F != 0: func_8012751C(rec). */
-void func_801264AC(ObjHdr *h) {
-    StgRec *record = (StgRec *)h;
+/* Runs the tile pair's current state and updates its matrix.
+ * Applies the camera-facing shading test when requested. */
+void MainGate_step_kind_36_tile_pair(ObjHdr *header) {
+    StgRec *record = (StgRec *)header;
     PS1_FN(StgFn, D_801335D0[record->f08])(record);
     func_801273A0(record);
     if ((s8)record->f0F != 0) {
@@ -1365,15 +1366,16 @@ void func_80126830(StgFx *fx) {
     ((StgRec *)fx)->f0F = 0;
 }
 
-/* The word at +0x44 = 0; func_8012742C(rec); f0C = 2; f0F = 0; f0D = (f03 != 6). */
-void func_80126890(StgFx *fx) {
-    StgRec *r = (StgRec *)fx;
+/* Initializes kind 0x36 variants 6 and 7. Clears the companion
+ * address and sets the orientation from the variant. */
+void MainGate_init_kind_36_variants_6_7(StgFx *fx) {
+    StgRec *record = (StgRec *)fx;
 
-    STG_SET_HALF_PAIR(r->f44, r->f46, 0, 0);
-    func_8012742C(r);
-    r->f0C = 2;
-    r->f0F = 0;
-    r->f0D = r->f03 != 6;
+    STG_SET_HALF_PAIR(record->f44, record->f46, 0, 0);
+    func_8012742C(record);
+    record->f0C = 2;
+    record->f0F = 0;
+    record->f0D = record->f03 != 6;
 }
 
 /* Calls D_801335FC[f3](fx). */
@@ -1921,10 +1923,10 @@ void MainGate_init_kind_37_particle_source(StgFx *h) {
     record->f0B = 0;
 }
 
-/* f02 = 0x16, f03 = 1, f00 |= 6; func_8002F9C4(rec, &f03); f02 = 0x37, f03 = 3, f40 = 0x2C808080;
- * the word at +0x48 = 0; f08 = 1; f09 = 0; state = 0; f0B = 0. */
-void func_801279E8(StgFx *h) {
-    StgRec *record = (StgRec *)h;
+/* Registers the bank entry for kind 0x16, variant 1,
+ * then sets up kind 0x37, variant 3 for its first update. */
+void MainGate_init_kind_37_variant_3(StgFx *effect) {
+    StgRec *record = (StgRec *)effect;
     record->f02 = 0x16;
     record->f03 = 1;
     record->f00 |= 6;
@@ -1939,9 +1941,10 @@ void func_801279E8(StgFx *h) {
     record->f0B = 0;
 }
 
-/* func_8012800C(rec); f0C = 2; f0D = (f03 != 4). */
-void func_80127A68(StgFx *h) {
-    StgRec *record = (StgRec *)h;
+/* Initializes kind 0x37 variants 4 and 5. Both start in
+ * mode 2, with an orientation byte selected by the variant. */
+void MainGate_init_kind_37_variants_4_5(StgFx *effect) {
+    StgRec *record = (StgRec *)effect;
     func_8012800C(record);
     record->f0C = 2;
     record->f0D = record->f03 != 4;

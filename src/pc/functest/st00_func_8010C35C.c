@@ -13,7 +13,7 @@
  * is compared with the model's; func_80031618 runs for real over the pool windows. The record at +0x16 can be changed by func_80048E6C's double (the asm reads it again before the second call).
  * Each double also records the memory its real callee reads at its entry (the sound's eight position bytes, the record inputs of the two probes, the bytes func_80047228 reads), compared with the model's at the same point of the asm; and what the real callee
  * then follows: for both probes the vector whose address is the word at +0x78 (null: nothing; else its three words, which func_8004B3C0 copies), for func_80047228 the class func_8002FE74 gives the byte +1, the class-selected table's stored address
- * (D_80098844 / D_8009884C / D_80098928 / D_8009892C), its entry word [byte +2 * 4] and the descriptor row's first word [row * 16] that goes to func_80046B34 (the four tables differ, so a wrong class shows; a class of none of the four reads nothing).
+ * (D_80098844 / D_8009884C / D_80098928 / D_8009892C), its entry word [byte +2 * 4] and the descriptor row's first word [row * 16] that goes to Stage_pickup_spray (the four tables differ, so a wrong class shows; a class of none of the four reads nothing).
  * All of ps1ram and the scratchpad are compared after each call (sf_diff). Flawed models run on the same cases and must each be rejected at least once. */
 #include "functest.h"
 #include "ovl/stgrec.h"

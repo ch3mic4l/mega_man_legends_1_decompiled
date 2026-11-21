@@ -1272,13 +1272,13 @@ void func_80107E64(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-void func_801084C8(StgRec *);
+void Stg_track_player_pitch(StgRec *);
 
 /* Per-frame step of an actor with a timer f36C, flag byte f36A and counter +0x36B (PS1-layout, the block at +0x308). The timer counts down to 0. While bit 4 of f36A is
  * clear it counts +0x36B down and sets the bit when it was non-zero; while the bit is set it reloads +0x36B with 180 and, when f80 is in range, copies the player
  * position (pl->pos) to pl->fC4 and the actor's own position at +0x190 to +0xC4, then probes with func_80030628: a hit (bit 1 of the result) with the timer at zero
  * puts the actor in state f09 = 1 with +0x36D = 3 and +0x36E = 0. If bits 0x14 of the block byte +0x62 are set it turns the halfword at block +0x1A toward the player by up
- * to 0x10 and calls func_801084C8. The actor is unidentified, so it keeps its address name. */
+ * to 0x10 and calls Stg_track_player_pitch. The actor is unidentified, so it keeps its address name. */
 void func_80107E84(StgRec *actor) {
     u8 *sub = (u8 *)actor + 0x308; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1310,7 +1310,7 @@ void func_80107E84(StgRec *actor) {
         s32 base = actor->f56 + *(s16 *)(sub + 0x1A); /* PS1-layout */
 
         *(s16 *)(sub + 0x1A) = (*(s16 *)(sub + 0x1A) + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&pl->pos, base & 0xFFF, 0x10)) & 0xFFF; /* PS1-layout */
-        func_801084C8(actor);
+        Stg_track_player_pitch(actor);
     }
 }
 
@@ -1359,7 +1359,7 @@ void func_80108028(StgRec *actor) {
             player->fC4.z = actor->pos.z + ((u32)(cosine * actor->f80) >> 12);
         }
         func_80030968((u8 *)shot, player, shooter->f366, 0, 0xAC);
-        func_801084C8(actor);
+        Stg_track_player_pitch(actor);
         shot_fx = (StgFx *)func_80031618();
         if (shot_fx != NULL) {
             shot_fx->kind = 3;
@@ -1376,7 +1376,7 @@ void func_80108028(StgRec *actor) {
 }
 
 
-/* When f36A has mask 0x14 and f36E is below 0x3C: f320.vy = (f320.vy + func_80031BEC(&pos, player pos, (f56 + f320.vy) & 0xFFF, 0x10)) & 0xFFF, then func_801084C8(rec).
+/* When f36A has mask 0x14 and f36E is below 0x3C: f320.vy = (f320.vy + func_80031BEC(&pos, player pos, (f56 + f320.vy) & 0xFFF, 0x10)) & 0xFFF, then Stg_track_player_pitch(rec).
  * Then, when f36E is 0: if the (signed) byte at 0x36D is non-zero, f09 = 1; else the byte at 0x36D = 3, the byte at 0x36C = 0x3C, f09 = 0. Otherwise f36E--. */
 void func_801082F4(StgRec *rec) {
     u8 *sub = (u8 *)rec + 0x308; /* PS1-layout */
@@ -1386,7 +1386,7 @@ void func_801082F4(StgRec *rec) {
         s32 base = rec->f56 + rec->f320.vy; /* a local: the inline sum masked loads the halfwords unsigned (lhu) */
         s32 turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, base & 0xFFF, 0x10);
         rec->f320.vy = (rec->f320.vy + turn) & 0xFFF;
-        func_801084C8(rec);
+        Stg_track_player_pitch(rec);
     }
     if (sub[0x66] == 0) { /* PS1-layout: f36E through the +0x308 base; rec->f36E here and at the decrement costs 2 lines / 20 (lbu/sb 0x36e(s0) for 0x66(s1); m7-rul28a r2) */
         if (*(s8 *)(sub + 0x65) != 0) { /* PS1-layout */
@@ -1447,7 +1447,7 @@ void func_80108784(StgRec *, s16, s16);
 /* Turn the stored pitch toward its target in steps of 0x20. When the watched
  * word changes, recalculate the target from the player position and speed;
  * retain the watched word for the next update. */
-void func_801084C8(StgRec *r) {
+void Stg_track_player_pitch(StgRec *r) {
     u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
     /* first and second are the first and second angle arguments of the step calls: target then current in the
      * first arm, current then the new target in the second (each arm sets both before use) */
@@ -1496,7 +1496,7 @@ void func_801084C8(StgRec *r) {
     *(s32 *)(sub + 0x40) = r->f80; /* PS1-layout */
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_801084C8);
+INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", Stg_track_player_pitch);
 #endif
 
 /* Move the stored angle away from the target by 0x20 when their distance exceeds 0x20. */
@@ -2104,7 +2104,7 @@ void func_80109B1C(StgRec *rec);
 
 /* facing and heading are s16 as the asm's lh/sh show (st03's form): the two narrow test-and-store values give the
  * original's 0x48 frame (m7-frstudy1 B1). */
-void func_80109974(StgRec *rec) {
+void Stg_route_turn_advance(StgRec *rec) {
     St0cRoute *route = (St0cRoute *)((u8 *)rec + 0xCC); /* PS1-layout */
     s16 facing = rec->f56;
     s16 heading = route->heading;
@@ -2147,5 +2147,5 @@ move:
     route->heading = func_80031198((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_8010D738 + route->point * 8)) & 0xFFF;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_80109974);
+INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", Stg_route_turn_advance);
 #endif

@@ -59,11 +59,11 @@ extern u8 D_800A2D08[]; /* 16 slots of 0x24 bytes (the pool func_8002E7A8 emptie
 extern u32 D_800987EC; /* the pool's in-use bits (bit 31 - n: slot n) */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_800316BC.c (pc_functest: the 16-slot pool: first-free slot of every word, the low 16 bits ignored and kept, the six fields); the title-rung RAM compare (M7) is pending.
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/Pool_take_classC0_object.c (pc_functest: the 16-slot pool: first-free slot of every word, the low 16 bits ignored and kept, the six fields); the title-rung RAM compare (M7) is pending.
  * m7-retry41m: the in-use word read once before the loop and the slot indexed in the found arm: 3 differing lines in place (was 26), 120 / 120 B;
  * only the +0x10 clear is scheduled ahead of the in-use word's reload (farm permuter naep11np, 1500 s: no gain). */
 /* Reserves the first free class 0xC0 slot, clears its header and returns it. A full 16-slot pool returns NULL. */
-u8 *func_800316BC(void) {
+u8 *Pool_take_classC0_object(void) {
     s32 slot_index;
     u32 in_use = D_800987EC;
 
@@ -83,12 +83,12 @@ u8 *func_800316BC(void) {
     return 0;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_800316BC);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", Pool_take_classC0_object);
 #endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_80031734.c (pc_functest: the 32-record pool: first-free record of every word, the whole word used, the six fields); the title-rung RAM compare (M7) is pending. Same
- * shape as func_800316BC: 3 differing lines in place, 120 / 120 B with the same form and the same leftover (m7-retry41m). */
+ * shape as Pool_take_classC0_object: 3 differing lines in place, 120 / 120 B with the same form and the same leftover (m7-retry41m). */
 /* Reserves the first free class 0xE0 object slot in D_800BF118, clears its header and returns it. A full 32-slot pool returns NULL. */
 u8 *func_80031734(void) {
     s32 slot_index;

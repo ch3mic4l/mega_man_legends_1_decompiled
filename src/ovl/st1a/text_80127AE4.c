@@ -821,11 +821,11 @@ void func_80128E1C(StgRec *record) {
     }
 }
 
-void func_801292AC(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright);
+void Stg_fx_spark_line(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright);
 #ifdef NON_MATCHING
 /* Updates four sparks relative to their owner, emits their line packets,
  * and reseeds expired sparks from the stage configuration and RNG. */
-void func_80128F2C(StgRec *effect) {
+void Stg_fx_sparks_update(StgRec *effect) {
     Ent8 *ents = (Ent8 *)((u8 *)effect + 0x28); /* PS1-layout */
     StgRec *owner = (StgRec *)func_80036294((s8)effect->f0C);
     u8 i;
@@ -848,7 +848,7 @@ void func_80128F2C(StgRec *effect) {
             brightness = ents[i].h6 >= 24 ? 16 : ents[i].h6 - 8;
             /* The target passes the unwritten pads as the z words' upper halves; the
              * callee consumes only each low half. */
-            func_801292AC((u16)p0.vx | ((u32)(u16)p0.vy << 16), p0.vz,
+            Stg_fx_spark_line((u16)p0.vx | ((u32)(u16)p0.vy << 16), p0.vz,
                           (u16)p1.vx | ((u32)(u16)p1.vy << 16), p1.vz, brightness);
             if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && ents[i].b4 != 2)
                 ents[i].b4--;
@@ -867,7 +867,7 @@ void func_80128F2C(StgRec *effect) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80128F2C);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", Stg_fx_sparks_update);
 #endif
 
 
@@ -893,8 +893,8 @@ PS1_LAYOUT(St1aSparkLine, 0x20);
 u32 *func_8002D4B8(void);
 
 /* Spark-line effect: queues one shaded 3D line in a slot of func_8002D4B8's buffer, from start_xy (depth start_z) to end_xy (depth end_z),
- * each colour channel a random 6..13 times `bright`. Proposed name Stg_fx_spark_line. */
-void func_801292AC(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright) {
+ * each colour channel a random 6..13 times `bright`. */
+void Stg_fx_spark_line(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright) {
     St1aSparkLine *line;
     u32 red, green, blue;
 
@@ -913,7 +913,7 @@ void func_801292AC(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright) 
     line->z = ((u32)(s32)start_z << 16) + end_z;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_801292AC);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", Stg_fx_spark_line);
 #endif
 
 
@@ -952,14 +952,15 @@ void MainGate_init_offset_sprite(StgRec *record) {
     sprite->f24 = 0x10;
 }
 
-/* f22 and f23 from D_80138D5C and D_80138D5D at f0F * 2; f0F++; when f0F >= 8: f08 = 2. */
-void func_80129544(StgRec *h) {
-    StgFx *fx = (StgFx *)h;
-    fx->f22 = D_80138D5C[fx->f0F * 2];
-    fx->f23 = D_80138D5D[fx->f0F * 2];
-    fx->f0F++;
-    if (fx->f0F >= 8) {
-        fx->f08 = 2;
+/* Shows each of the eight texture frames once,
+ * then advances to the release state. */
+void MainGate_step_offset_sprite_frames(StgRec *record) {
+    StgFx *sprite = (StgFx *)record;
+    sprite->f22 = D_80138D5C[sprite->f0F * 2];
+    sprite->f23 = D_80138D5D[sprite->f0F * 2];
+    sprite->f0F++;
+    if (sprite->f0F >= 8) {
+        sprite->f08 = 2;
     }
 }
 
@@ -1080,17 +1081,17 @@ void MainGate_init_owner_sprite(StgRec *record) {
     sprite->f24 = D_80138D54[*(s8 *)&sprite->f0D * 2];
 }
 
-/* f22 and f23 from D_80138D5C and D_80138D5D at f0F * 2; f0F++; when f0F >= 8: f0F = 0.
- * Then, separately: when (s8)f0E != D_800C4C51: f08 = 2. */
-void func_80129990(StgRec *h) {
-    ((StgFx *)h)->f22 = D_80138D5C[((StgFx *)h)->f0F * 2];
-    ((StgFx *)h)->f23 = D_80138D5D[((StgFx *)h)->f0F * 2];
-    ((StgFx *)h)->f0F++;
-    if (((StgFx *)h)->f0F >= 8) {
-        ((StgFx *)h)->f0F = 0;
+/* Cycles the owner sprite's eight texture frames.
+ * When the scene cue changes, advances to the release state. */
+void MainGate_loop_owner_sprite_frames(StgRec *record) {
+    ((StgFx *)record)->f22 = D_80138D5C[((StgFx *)record)->f0F * 2];
+    ((StgFx *)record)->f23 = D_80138D5D[((StgFx *)record)->f0F * 2];
+    ((StgFx *)record)->f0F++;
+    if (((StgFx *)record)->f0F >= 8) {
+        ((StgFx *)record)->f0F = 0;
     }
-    if (*(s8 *)&((StgFx *)h)->f0E != D_800C4C51) {
-        ((StgFx *)h)->f08 = 2;
+    if (*(s8 *)&((StgFx *)record)->f0E != D_800C4C51) {
+        ((StgFx *)record)->f08 = 2;
     }
 }
 
@@ -1190,7 +1191,7 @@ void func_80129D28(StgFx *hdr) {
 }
 
 /* func_80036294((s8)f0C) is called and its result unused; f08 = 1; f09 and f0A = 0; f0B = 0x10;
- * kind |= 0x22; f0F = rand() & 1; calls func_80129EC4(rec). */
+ * kind |= 0x22; f0F = rand() & 1; calls Stg_place_owner_orbit_sprite(rec). */
 void func_80129D64(StgRec *h) {
     StgFx *fx = (StgFx *)h;
 
@@ -1201,17 +1202,17 @@ void func_80129D64(StgRec *h) {
     fx->f0B = 0x10;
     fx->kind |= 0x22;
     fx->f0F = rand() & 1;
-    func_80129EC4((u8 *)fx);
+    Stg_place_owner_orbit_sprite((u8 *)fx);
 }
 
-/* Same shape as func_80129AE0 but calls func_80129EC4(rec) and wraps f0F to 0 when it is >= 3: obj
- * = func_80036294(f0C); func_80129EC4(rec); f0F++; then, separately, func_80031988(rec) when mask
+/* Same shape as func_80129AE0 but calls Stg_place_owner_orbit_sprite(rec) and wraps f0F to 0 when it is >= 3: obj
+ * = func_80036294(f0C); Stg_place_owner_orbit_sprite(rec); f0F++; then, separately, func_80031988(rec) when mask
  * 0x01 of obj's f00 is clear, and f08 = 2 when obj's f38.y != 0. */
 void func_80129DCC(StgRec *h) {
     StgRec *obj;
 
     obj = (StgRec *)func_80036294(h->f0C);
-    func_80129EC4((u8 *)h);
+    Stg_place_owner_orbit_sprite((u8 *)h);
     ((StgFx *)h)->f0F++;
     if (((StgFx *)h)->f0F >= 3) {
         ((StgFx *)h)->f0F = 0;
@@ -1224,11 +1225,11 @@ void func_80129DCC(StgRec *h) {
     }
 }
 
-/* func_80036294((s8)f0C) is called and its result unused; calls func_80129EC4(rec); f0B -= 2; when
+/* func_80036294((s8)f0C) is called and its result unused; calls Stg_place_owner_orbit_sprite(rec); f0B -= 2; when
  * f0B == 0: func_80031988(rec). */
 void func_80129E68(StgRec *record) {
     func_80036294(*(s8 *)&record->f0C);
-    func_80129EC4((u8 *)record);
+    Stg_place_owner_orbit_sprite((u8 *)record);
     record->f0B -= 2;
     if (record->f0B == 0) {
         func_80031988((u8 *)record);
@@ -1245,7 +1246,7 @@ extern s16 D_80138DE8[], D_80138DEA[], D_80138DEC[];
  * Reads signed table selectors and sequences trig calls before table reloads.
  * Writes position, texture and shade, with scene-specific texture selection.
  * Runs while the owning effect updates its visible sprite. */
-void func_80129EC4(u8 *record) {
+void Stg_place_owner_orbit_sprite(u8 *record) {
     StgFx *sprite = (StgFx *)record;
     StgRec *owner = (StgRec *)func_80036294((s8)sprite->f0C);
     StgRec *player;
@@ -1279,7 +1280,7 @@ void func_80129EC4(u8 *record) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80129EC4);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", Stg_place_owner_orbit_sprite);
 #endif
 
 /* Calls D_80138EE8[f08](rec). */

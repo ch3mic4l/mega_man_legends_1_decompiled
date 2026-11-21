@@ -69,6 +69,7 @@ Logo_cd_idle = 0x80059BD4;
 Logo_cd_result = 0x80059C40; // size:0x8
 Logo_strip_get = 0x800110EC; // type:func
 Logo_cmd_nop = 0x800110E4; // type:func
+Logo_fade_setup = 0x80011DA8; // type:func
 Logo_slice_count = 0x80059BA0;
 Logo_slice_dst = 0x80059BB8;
 Logo_decode_busy = 0x80059C2C;

@@ -56,7 +56,7 @@ void func_8001D854(u8 a);
 s32 Sce_flag_test(u32 a);
 extern s16 D_80098A72;
 extern u8 D_800B526D;
-void func_80100820(StgRec *arg0);
+void St19_step_flag_52_transition_42(StgRec *arg0);
 void func_801008F0(StgRec *arg0);
 void func_8010094C(StgRec *arg0);
 void func_8001DF10(void *);
@@ -78,7 +78,7 @@ void func_80100C6C(StgRec *arg0);
 extern u8 D_801171C0;
 void func_80100CD0(StgRec *arg0);
 void func_8001E20C(s32);
-void func_80100D34(StgRec *arg0);
+void St19_release_scene_actors_by_flag_52(StgRec *arg0);
 extern u8 D_801171C8[];
 void func_80100DDC(StgRec *arg0);
 extern u8 D_801171A0[];
@@ -342,12 +342,12 @@ u8 *func_8001EAE8(u8 *arg0);
 extern s32 D_8011851C;
 void func_80111C08();
 void func_80111C6C();
-void func_80110BD0(StgHdlRec *h);
+void St19_phase_00_cue_04_start_linked_actors(StgHdlRec *h);
 void func_80111C6C(u8 *);
 void func_80110CCC(StgHdlRec *h);
 void func_80110D14(StgHdlRec *h);
 void func_80110DF0(StgHdlRec *h);
-void func_80110E44(StgHdlRec *h);
+void St19_phase_00_cue_0A_select_player_scripts(StgHdlRec *h);
 void func_80110F44(StgHdlRec *h);
 void func_801110B4(StgHdlRec *h);
 void func_80111144(StgHdlRec *h);
@@ -355,7 +355,7 @@ void func_8011119C(StgHdlRec *h);
 void func_8011122C(StgHdlRec *arg0);
 extern s32 D_800BC7D4;
 extern s16 D_80118E88[];
-void func_80111564(StgHdlRec *h);
+void St19_step_phase_03_linked_actor_cues(StgHdlRec *h);
 void func_80111DE4(s32 arg0);
 void func_801119DC(StgHdlRec *h);
 void func_8002EE90(s32 a, s32 b);
@@ -380,17 +380,17 @@ void func_8011251C(StgHdlRec *arg0);
 void func_80112544(StgHdlRec *h);
 void func_801126CC(StgHdlRec *h);
 void func_80112738(StgHdlRec *arg0);
-void func_8011277C(StgHdlRec *h);
+void St19_actor_cue_09_set_linked_actor_states(StgHdlRec *h);
 void func_80111E84(s32 a);
 void func_80111EC0(s32 a);
-void func_801128E8(StgHdlRec *h);
+void St19_actor_cue_0A_select_scripts_and_set_linked_actor_states(StgHdlRec *h);
 void func_801129C8(StgHdlRec *arg0);
 void func_80112A10(StgHdlRec *arg0);
 void func_80112A38(StgHdlRec *arg0);
 void func_80112A60(StgHdlRec *h);
 void func_80112A88(StgHdlRec *arg0);
 void func_80112ADC(StgHdlRec *arg0);
-void func_80112B04(StgHdlRec *h);
+void St19_actor_cue_11_advance_three_linked_actors(StgHdlRec *h);
 extern u8 D_801190D8[];
 extern u8 D_801197C0[];
 extern u8 D_8011909C[];
@@ -419,7 +419,7 @@ void func_801134E4(StgRec *arg0);
 void func_80113548(StgRec *arg0);
 void func_801136DC(StgRec *arg0);
 void func_80113708(StgRec *arg0);
-void func_80113874(StgRec *arg0);
+void St19_select_late_actor_script_cues(StgRec *arg0);
 void func_80113930(StgRec *arg0);
 extern s32 D_80119AE0[];
 extern s32 D_80119B60[];
@@ -442,11 +442,10 @@ extern u8 D_800C4C50;
 void func_80114668(void *arg0, St19ScriptCur *arg1, s32 arg2);
 void func_80114690(void *arg0, St19ScriptCur *arg1, s32 arg2);
 
-/* Saves the actor's transform and initializes its script cursor on entry.
- * Selects script indices from the scene keys and advances the cursor
- * with func_801146B8. */
+/* Saves the actor transform and initializes its cursors on entry.
+ * Selects scripts from the group 9 scene cue and frame, then advances the cursors. */
 /* FAKEMATCH(addr-across-call, edited body): `scene`, the address of the scene record, is taken once and kept across the calls for its one field f10 (refused 2026-11-09, st19 func_80113548). */
-void func_801141F4(ObjHdr *h) {
+void St19_step_group_09_actor_cues(ObjHdr *h) {
     SceneRec *scene;
     St19ScriptCur *sub;
 
@@ -966,37 +965,36 @@ void func_80115318(StgRec *r) {}
 /* Empty: the body does nothing. */
 void func_80115320(StgRec *r) {}
 
-/* Stage-object handler (table caller not visible in C): state 0 and 2..6 each
- * select an animation (func_800322A8 index 5, 6, 7, 8, 9, 0xA respectively) and
- * set state to 1; then steps the animation with func_80032488. State 1 only steps. */
-void func_80115328(StgRec *rec) {
-    switch (rec->state) {
+/* The group 0B mode 8 handler selects one of clips 5 through 0xA from the requested state.
+ * State 1 continues the selected clip. */
+void St19_group_0B_step_clips_05_to_0A(StgRec *actor) {
+    switch (actor->state) {
     case 0:
-        func_800322A8((u8 *)rec, 5, 0);
-        rec->state = 1;
+        func_800322A8((u8 *)actor, 5, 0);
+        actor->state = 1;
         break;
     case 2:
-        func_800322A8((u8 *)rec, 6, 0);
-        rec->state = 1;
+        func_800322A8((u8 *)actor, 6, 0);
+        actor->state = 1;
         break;
     case 3:
-        func_800322A8((u8 *)rec, 7, 0);
-        rec->state = 1;
+        func_800322A8((u8 *)actor, 7, 0);
+        actor->state = 1;
         break;
     case 4:
-        func_800322A8((u8 *)rec, 8, 0);
-        rec->state = 1;
+        func_800322A8((u8 *)actor, 8, 0);
+        actor->state = 1;
         break;
     case 5:
-        func_800322A8((u8 *)rec, 9, 0);
-        rec->state = 1;
+        func_800322A8((u8 *)actor, 9, 0);
+        actor->state = 1;
         break;
     case 6:
-        func_800322A8((u8 *)rec, 0xA, 0);
-        rec->state = 1;
+        func_800322A8((u8 *)actor, 0xA, 0);
+        actor->state = 1;
         break;
     }
-    func_80032488(rec);
+    func_80032488(actor);
 }
 
 /* Empty: the body does nothing. */
@@ -1129,27 +1127,26 @@ void func_80115764(StgRec *r) {
     }
 }
 
-/* Stage-object handler (table caller not visible in C): state 0 sets pos.x and
- * f56 and starts animation 0x11; states 1 and 2 start animation 0x12 / 0x13; each
- * moves to state 3, where only func_80032488 (animation step) runs. */
-void func_801157D0(StgRec *rec) {
-    switch (rec->state) {
+/* The group 0B mode 0x12 handler sets X and yaw on entry and selects clips 0x11 through 0x13.
+ * State 3 continues the selected clip. */
+void St19_group_0B_step_clips_11_to_13(StgRec *actor) {
+    switch (actor->state) {
     case 0:
-        rec->pos.x = -0xAF0;
-        rec->f56 = -0x400;
-        func_800322A8((u8 *)rec, 0x11, 0);
-        rec->state = 3;
+        actor->pos.x = -0xAF0;
+        actor->f56 = -0x400;
+        func_800322A8((u8 *)actor, 0x11, 0);
+        actor->state = 3;
         break;
     case 1:
-        func_800322A8((u8 *)rec, 0x12, 0);
-        rec->state = 3;
+        func_800322A8((u8 *)actor, 0x12, 0);
+        actor->state = 3;
         break;
     case 2:
-        func_800322A8((u8 *)rec, 0x13, 0);
-        rec->state = 3;
+        func_800322A8((u8 *)actor, 0x13, 0);
+        actor->state = 3;
         break;
     case 3:
-        func_80032488(rec);
+        func_80032488(actor);
         break;
     }
 }
@@ -1165,11 +1162,10 @@ void func_80116088(StgRec *, St19ScriptCur *);
 void func_80116038(void *arg0, St19ScriptCur *arg1, s32 arg2);
 void func_80116060(void *arg0, St19ScriptCur *arg1, s32 arg2);
 
-/* Saves the actor's transform and initializes its script cursor on entry.
- * Selects script indices from the scene keys and advances the cursor
- * with func_80116088. */
+/* Saves the actor transform and initializes its cursors on entry.
+ * Selects scripts from the group 0x0B scene cue and frame, then advances the cursors. */
 /* FAKEMATCH(addr-across-call, edited body): `scene`, the address of the scene record, is taken once and kept across the calls for its one field f10 (refused 2026-11-09, st19 func_80113548). */
-void func_801158C4(ObjHdr *h) {
+void St19_step_group_0B_actor_cues(ObjHdr *h) {
     SceneRec *scene;
     St19ScriptCur *sub;
 

@@ -88,11 +88,11 @@ requirements, not proof that a chest is reachable before Woods.
 | 6 Spread Buster | shl_06 `Shl06_register_collision` | 08 | 566,567,568 |
 | 7 Vacuum Arm | no accepted collision writer found in shl_07 | none established | 55E,55F,560 |
 | 8 Active Buster | shl_08 `func_800D8E38` | 08 | 563 |
-| 9 Blade Arm | shl_09 `func_800D8F50`, `Shl09_register_forward_span`; `Shl09_register_flying_collision` | 08+20 for span, 08 for flying | 564,565 |
+| 9 Blade Arm | shl_09 `Shl09_update_attachment_matrix`, `Shl09_register_forward_span`; `Shl09_register_flying_collision` | 08+20 for span, 08 for flying | 564,565 |
 | 10 Grand Grenade | shl_0a `func_800D8E48` | 08; subsequent explosion uses main handler | 561 |
 | 11 Splash Mine | shl_0b `Shl_update_effect_contact`; main `func_800441CC` | 08 contact, 10 explosion | 558; already owned |
 | 12 Shield Arm | shl_0c `func_800D8D74` | 08+20, word `0x28000001` | 55C,55D |
-| 13 Shining Laser | shl_0d `func_800D8D08` | 08 | 569,56A,56B |
+| 13 Shining Laser | shl_0d `Shl_append_beam_segments` | 08 | 569,56A,56B |
 
 ## Literal queue-writer inventory
 
@@ -120,13 +120,13 @@ not evidence of an object available in the Woods arena.
 | `src/ovl/shl_05/text.c` | `Shl05_dispatch_and_register_shot` | `D_80089C6C[D_800B56CC].f0 \| 0x08000000` |
 | `src/ovl/shl_06/text.c` | `Shl06_register_collision` | `contact_value \| 0x88000000` |
 | `src/ovl/shl_08/text.c` | `func_800D8E38` | `contact_value \| 0x88000000` |
-| `src/ovl/shl_09/text.c` | `func_800D8F50` | `contact_value \| 0x28000000` |
+| `src/ovl/shl_09/text.c` | `Shl09_update_attachment_matrix` | `contact_value \| 0x28000000` |
 | `src/ovl/shl_09/text.c` | `Shl09_register_forward_span` | `contact_value \| 0x28000000` |
 | `src/ovl/shl_09/text.c` | `Shl09_register_flying_collision` | `Shl09_flying_contact_values[(s8)level] \| 0x08000000` |
 | `src/ovl/shl_0a/text.c` | `func_800D8E48` | `damage \| 0x88000000` |
 | `src/ovl/shl_0b/text.c` | `Shl_update_effect_contact` | `rec->tail.ending \| 0x08000000` |
 | `src/ovl/shl_0c/text.c` | `func_800D8D74` | `0x28000001` |
-| `src/ovl/shl_0d/text.c` | `func_800D8D08` | `beam->color \| 0x08000000` |
+| `src/ovl/shl_0d/text.c` | `Shl_append_beam_segments` | `beam->color \| 0x08000000` |
 | `src/ovl/st00/text_8010A9C8.c` | `func_8010F354` | `0x08000000` |
 | `src/ovl/st00/text_8010A9C8.c` | `func_8011032C` | `tail->f08 \| 0x09880000` |
 | `src/ovl/st05/text_8011A194.c` | `func_80120560` | `*(s8 *)&obj->f0E \| 0x08000000` |
@@ -229,7 +229,7 @@ an accepted class alone does not solve these geometric conditions.
 
 The normal arm needs no development or money. `func_80060618`'s special-weapon
 removal branch clears player `+0x170` and `+0x44F`. With no special weapon,
-`func_80035724` selects metadata row0 (effect code80), whose main effect
+`Player_start_hit_effect` selects metadata row0 (effect code80), whose main effect
 dispatch reaches `func_800433C0` / `func_800433FC` and the accepted
 `func_800435F8` word. The `unequip-confirm` input sequence, from the ordinary
 road card and the existing mine-gauge prefix, reaches those functions at

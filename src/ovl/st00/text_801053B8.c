@@ -72,10 +72,10 @@ PS1_LAYOUT(StgTrig, 6);
 extern u8 D_800C4C48[]; /* main's scene record */
 extern s32 D_800C4C64;
 void func_8010C5D0(StgRec *, s32);
-void func_8010C6B8(StgRec *);
+void Stg_step_sequences_ab(StgRec *);
 extern s32 D_8011CD74[]; /* a table of s32 steps */
 extern u8 D_80122424;
-u8 *func_800316BC(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */
+u8 *Pool_take_classC0_object(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */
 typedef struct { u8 kind; u8 pad1; u8 f2; u8 f3; u8 f4; u8 f5; } StgPoolSlot; /* PS1-layout, partial: the pool slot's first bytes */
 PS1_LAYOUT(StgPoolSlot, 6); /* the view's extent, not the allocator's 0x24-byte stride */
 extern s8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
@@ -556,7 +556,7 @@ s32 Stg_react_pick_weighted(StgRec *rec) {
  * Without group flag 8 the counter is only tested for the sound (0xA0, or 0xA2 at or above the length). Then +0x15E = 0x7FFF. The twin of func_801041B0 for the group at +0x348. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a pointer to a local, taken at the start only to keep &origin in a saved register (D7, D10); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
-s32 func_80105DEC(StgRec *rec) {
+s32 Stg_slot_hit_reaction(StgRec *rec) {
     SVECTOR origin = {0, 0, 0, 0};
     SVECTOR *to_origin = &origin; /* the pointer keeps &origin in a register (s2) from the start, as the original does; passing &origin directly rebuilds it at the call */
     StgTail348 *grp = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
@@ -612,19 +612,19 @@ s32 func_80105DEC(StgRec *rec) {
     return 1;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_80105DEC);
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", Stg_slot_hit_reaction);
 /* The 8 zero bytes of the original's rodata that its `SVECTOR origin = {0, 0, 0, 0}` copy reads; the asm names them (the C above compiled to the same bytes). */
 const SVECTOR D_801000CC = {0, 0, 0, 0};
 #endif
 
-void func_80106218(StgRec *rec);
+void Stg_step_bobbing_object(StgRec *rec);
 void Stg_init_bobbing_object(StgRec *rec);
 /* The same function as st00's func_80104474 (identical asm: tools/families.py). */
-/* Calls Stg_init_bobbing_object on entry and func_80106218 on subsequent
+/* Calls Stg_init_bobbing_object on entry and Stg_step_bobbing_object on subsequent
  * updates, using f08 to select the call. */
 void func_8010602C(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
-        func_80106218((StgRec *)h);
+        Stg_step_bobbing_object((StgRec *)h);
         return;
     }
     Stg_init_bobbing_object((StgRec *)h);
@@ -639,7 +639,7 @@ void func_80030150(s32 *, s16 *);
 
 /* First frame of a bobbing object (state 0 of func_8010602C): places it from its row D_8011BF60[f03] (x, y, z as 16.16 words,
  * f44, yaw, f1D8 and the rest height f1DA), sets the scale to 0x200 and the colour to 0x4210, arms the wave at 0x1E0 (StgWave:
- * period and amp from the row, step = 0x1000 / period), starts the animation and advances f08; func_80106218 then bobs it. */
+ * period and amp from the row, step = 0x1000 / period), starts the animation and advances f08; Stg_step_bobbing_object then bobs it. */
 void Stg_init_bobbing_object(StgRec *rec) {
     StgScale *scale = (StgScale *)((u8 *)rec + 0x158); /* PS1-layout */
     StgWave *wave = (StgWave *)rec->pad1E0;
@@ -673,9 +673,9 @@ void Stg_init_bobbing_object(StgRec *rec) {
     rec->f08++;
 }
 
-/* Calls func_8002FEA4(record, f44, 0, 0) and adds f1D8 to f56 (masked with 0xFFF). With the wave at 0x1E0 (StgWave) it sets
- * pos.y = f1DA + ((amp * rsin(step * phase)) >> 12), then nx = (s16)(phase + 1) and phase = nx % period; ends with func_80032488(record). */
-void func_80106218(StgRec *rec) {
+/* Advances the bobbing object's yaw and sine phase, applies the vertical offset to pos.y,
+ * then steps its animation. Stg_init_bobbing_object loads the base height and wave parameters. */
+void Stg_step_bobbing_object(StgRec *rec) {
     StgWave *wave = (StgWave *)rec->pad1E0;
     /* unused frame slot shared with the sibling functions func_801131D8 (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
     s32 pad[2]; /* unused: the original's frame is 8 bytes larger */
@@ -683,13 +683,13 @@ void func_80106218(StgRec *rec) {
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
     rec->f56 = (rec->f56 + rec->f1D8) & 0xFFF;
     {
-        s32 sn = rsin(wave->step * wave->phase);
-        /* nx stays s16: the signed-halfword narrowing before the remainder is part of the original; an s32 local drops it (212 -> 204 bytes) */
-        s16 nx = wave->phase + 1;
+        s32 sine = rsin(wave->step * wave->phase);
+        /* next_phase stays s16: the signed-halfword narrowing before the remainder is part of the original; an s32 local drops it (212 -> 204 bytes) */
+        s16 next_phase = wave->phase + 1;
 
-        wave->phase = nx;
-        rec->pos.y = rec->f1DA + ((wave->amp * sn) >> 12);
-        wave->phase = nx % wave->period;
+        wave->phase = next_phase;
+        rec->pos.y = rec->f1DA + ((wave->amp * sine) >> 12);
+        wave->phase = next_phase % wave->period;
     }
     func_80032488(rec);
 }
@@ -868,10 +868,10 @@ void func_8010673C(StgRec *h) {
 
 /* The hit reaction of an actor slot whose group sits at +0x348 (PS1-layout; always returns 1): the word +0x35C gives the damage (low 24 bits) and the hit modes
  * (0x18000000; none: only the sound 0xA3). With a hit mode the sound 0xA3 plays, the damage is taken off +0x6E (the old value goes to +0xB2); at or below 0 the
- * record goes to +0x9 = 1, +0xA and +0xB cleared, and group flag 2 is swapped for flag 4. Then +0x15E = 0x7FFF. The simpler cousin of func_80105DEC. */
+ * record goes to +0x9 = 1, +0xA and +0xB cleared, and group flag 2 is swapped for flag 4. Then +0x15E = 0x7FFF. The simpler cousin of Stg_slot_hit_reaction. */
 s32 func_80106800(StgRec *rec) {
     u32 *hit_word = (u32 *)((u8 *)rec + 0x35C); /* PS1-layout: the word +0x35C, low 24 bits the damage, 0x18000000 the hit modes */
-    /* the low 24 bits (the same mask as func_80105DEC's 0xFFFFFF, spelled as a width so the PC lint does not take it for an OT-link mask) */
+    /* the low 24 bits (the same mask as Stg_slot_hit_reaction's 0xFFFFFF, spelled as a width so the PC lint does not take it for an OT-link mask) */
     s32 damage = *hit_word & ((1 << 24) - 1);
 
     if (damage != 0) {

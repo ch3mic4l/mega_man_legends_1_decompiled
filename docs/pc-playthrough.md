@@ -1041,7 +1041,7 @@ otherwise `0x10000000 | byte` is ORed into the hit word +0x454 and the mask stay
 path, called only when f440 bit 0x04 is set. So "no special hit on the main record" alone does not explain an unchanged life after
 the break: the parameter byte and the later flag transitions are not yet checked. A temporary PC probe (not
 committed) and a Redux watch on the same card and presses (`p20-mine3`: walk to (-5480, 6780), R2+TRIANGLE when the boss is within
-1500) agree. The mines' explosions land on the parts (0x10000000, `func_800441CC`'s effect records), and the part gauge falls
+1500) agree. The mines' explosions land on the parts (0x10000000, `StgFx_step_effect`'s effect records), and the part gauge falls
 1536 → 1116 → 468 → 0 (PC 8420..8450; Redux 1536 → 1408 → 1204 → 672 → 84 → 0, 8436..8460) while the life stays 1536 and Tron's
 lines run (msg slot 4). After that, on the PC the main record took only buster hits (0x04000000). About 200 TRIANGLE presses went out
 against 24 energy, and the player died at 12968 with the life still 1536. **Open:** the second phase. Mine energy may run out
@@ -1116,7 +1116,7 @@ state, f0F, f440, the part words, the Servbot records of `D_8009F108`, the playe
 and camera mode `D_800A3960`; none committed). Evidence under `build/pc/p23/` (a1, r300/r400, sd0/sd1, v620..v780, w500..w700,
 x800..x900, f1/f2, t1/t2).
 
-**The loop, from the code** (st0a `text_80108794.c` boss frame, `text_80103168.c` Servbots, `func_800441CC` effects):
+**The loop, from the code** (st0a `text_80108794.c` boss frame, `text_80103168.c` Servbots, `StgFx_step_effect` effects):
 1. After the gauge breaks (handler 10) the boss cycles about every 350 passes: handler 6 (wait), 4 or 2 (attacks: the mortars,
    about 12..18 hp each), then handler 3 (parked, hatch open). In handler 3 state 4 one Servbot spawns (pool kind 0, f08 1,
    f09 2, group +0x328 = 0x2E: hit checks on (4), damage counts (8), bomb carried (0x20)), measured at 8144/8558/8906/9256...
@@ -1125,13 +1125,13 @@ x800..x900, f1/f2, t1/t2).
 3. f0F bit 4 has exactly one writer: state 2 of the deliver handler `func_80104740`, reached through `func_8010490C` when the
    Servbot's hit word +0x33C has a bit of 0x38000000 while f328 has 8, and only if the bomb is still carried (0x20). The
    accumulated +0x332 must reach the kind row's byte 0x29 (30; it counts down 1 per frame) unless the word has 0x20000000.
-   Buster shots carry 0x08000000 (`func_80043E78`), mine explosions 0x10000000 (`func_800441CC`), and only `func_800441CC`'s
+   Buster shots carry 0x08000000 (`func_80043E78`), mine explosions 0x10000000 (`StgFx_step_effect`), and only `StgFx_step_effect`'s
    kind-0, flags-6, f0F-0 effect carries 0x20000000 (0x31000000). Nothing else sets the bit: not a bomb landing, not a bomb
    thrown back, not the boss's own attacks (0x04000000 / 0x04080000 are not in the mask), not a lock-on.
 4. At the end of handler 3, f0F bit 4 sends the boss to handler 5 (f440 0x400: life -255, byte 0xB of its parameter entry);
    otherwise to 6 and the cycle repeats. Seven deliveries empty the life of 1536. No aim-free path was found in the approaches
    tried (mines from the ground, buster shots at the stances below); the code proves only that a delivery needs a hit of class
-   0x38000000 on a bomb-carrying Servbot. Whether a mine's explosion volume (`func_800441CC`, radius `f38.w / 2`) can ever
+   0x38000000 on a bomb-carrying Servbot. Whether a mine's explosion volume (`StgFx_step_effect`, radius `f38.w / 2`) can ever
    reach the carrier at y -740 was not measured, and homing or lobbing special weapons are untried: both stay open.
 
 **Why the buster misses** (measured):
@@ -1210,7 +1210,7 @@ flags 0x604, 0x10, City Hall and scene 0x1A. Mine explosion reach and homing or 
 ### The woods boss's second phase: the locked shot homes, the same on Redux (P22, m7-pcplay25)
 
 **The target words, PC and Redux.** The lock is the near-object table (`src/main/nearobj_table.c`, `game_8003545C.c`). A shot
-fired with a lock row takes a slot (`func_80035724` -> `Nearobj_slot_take`): bit 31-k of `D_80098798`, the shot's PS1 address in
+fired with a lock row takes a slot (`Player_start_hit_effect` -> `Nearobj_slot_take`): bit 31-k of `D_80098798`, the shot's PS1 address in
 `D_800BE478[k]`, the same bit in the target's mask word (the Servbot's +0x340, the word after its hit word +0x33C), byte +3 =
 0x80. Every frame the Servbot registers its hit sphere (`func_800341BC` at the end of `text_80103168.c`'s frame) and, for each
 slot bit in its mask, copies that sphere's centre into the slot's shot at +0xBC (x, y) / +0xC0 (z). The shot's step
@@ -1244,11 +1244,11 @@ lobbing weapons stay open.
 
 ### The woods boss parked: mine reach ruled out, a disclosed 0x604 forge, flag 0x10 by inputs (P22, m7-pcplay26)
 
-**Mine reach (ruled out).** Measured on `route-woods_boss_mines` (same card; gdb on `func_800341BC` and `func_800441CC`, and
+**Mine reach (ruled out).** Measured on `route-woods_boss_mines` (same card; gdb on `func_800341BC` and `StgFx_step_effect`, and
 pcplay23's scratch probe applied and reverted; evidence `build/pc/p26/mx2.txt`, `my.jev`):
 - A Splash Mine is a shot-pool record of kind 139. It leaves the hand at y -55, moves 40 a pass and falls: -55, -53, -49, -43, -35,
   -25, -13, -9, then it rests on the ground at y -1, about 255 ahead. It never rises.
-- Its blast is `func_800441CC`'s kind-1 effect (shape 0x4000, class word `D_80097DDC[f0D] | 0x10000000` = 0x1000000C) at the mine's
+- Its blast is `StgFx_step_effect`'s kind-1 effect (shape 0x4000, class word `D_80097DDC[f0D] | 0x10000000` = 0x1000000C) at the mine's
   own position. Its radius argument grows 0, 37, 72, 105 ... 300 over 16 passes, then the blast ends.
 - `func_800346AC` tests two near-object records as spheres (centre distance against the sum of the radii).
 - The bomb carrier's sphere is 0x28 above its feet with radius 0x28, at y -779. In the probe logs checked (pcplay23 r300 and

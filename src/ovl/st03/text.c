@@ -204,46 +204,43 @@ void func_8010093C(TitleCtl *h) {
 void func_8001DCD0(u32 arg0);
 extern s8 D_80114F2C, D_80114F2D;
 extern u8 D_80114F2E, D_80114F2F;
-void func_80101918(s32);
+void Stg_spawn_forest_landing_effects(s32);
 
-/* Switch on c->state. State 0 picks by the first set flag of Sce_flag_test: 0xC -> func_80103AB0(5), state 0xFF; 0xE -> func_80103AB0(4), state 0xFF, func_80101918(1);
- * 0xD -> func_80103AB0(3), state 0xFF, func_80101918(1); 0 -> func_80103AB0(2), state 0xFF, func_80101918(0); 4 -> func_80103AB0(1), state 2, func_80101918(0);
- * 3 -> func_80103AB0(0), state 1, func_80101918(0); none -> func_80103AB0(0), func_8001DDE4(8), SCENE_STATE_BYTE = 0, state 1, func_80101918(0).
- * State 1: when flag 3 is set: flag 4 set -> state++; else when flag 0x605 is clear and the player cell ((half at D_800B51C4 >> 9) - D_80114F2C, (half at D_800B51C8 >> 9) -
- * D_80114F2D) is below (D_80114F2E, D_80114F2F) unsigned: func_8001DDE4(8), SCENE_STATE_BYTE = 1, func_8001DA8C(0x605).
- * State 2: flag 0 set -> state++; else when flag 0x604 is set: func_8001DCD0(0x604), func_8001DDE4(8), SCENE_STATE_BYTE = 2. */
-void func_80100990(TitleCtl *c) {
-    switch (c->state) {
+/* Set up the landing area from story flags. The police-car scene
+ * starts when the player enters its trigger cell. Flag 0x604 then
+ * starts the scene by the Flutter. */
+void Stg_step_forest_landing_area(TitleCtl *ctl) {
+    switch (ctl->state) {
     case 0:
         if (Sce_flag_test(0xC) != 0) {
             func_80103AB0(5);
-            c->state = 0xFF;
+            ctl->state = 0xFF;
         } else if (Sce_flag_test(0xE) != 0) {
             func_80103AB0(4);
-            c->state = 0xFF;
-            func_80101918(1);
+            ctl->state = 0xFF;
+            Stg_spawn_forest_landing_effects(1);
         } else if (Sce_flag_test(0xD) != 0) {
             func_80103AB0(3);
-            c->state = 0xFF;
-            func_80101918(1);
+            ctl->state = 0xFF;
+            Stg_spawn_forest_landing_effects(1);
         } else if (Sce_flag_test(0) != 0) {
             func_80103AB0(2);
-            c->state = 0xFF;
-            func_80101918(0);
+            ctl->state = 0xFF;
+            Stg_spawn_forest_landing_effects(0);
         } else if (Sce_flag_test(4) != 0) {
             func_80103AB0(1);
-            c->state = 2;
-            func_80101918(0);
+            ctl->state = 2;
+            Stg_spawn_forest_landing_effects(0);
         } else if (Sce_flag_test(3) != 0) {
             func_80103AB0(0);
-            c->state = 1;
-            func_80101918(0);
+            ctl->state = 1;
+            Stg_spawn_forest_landing_effects(0);
         } else {
             func_80103AB0(0);
             func_8001DDE4(8);
             SCENE_STATE_BYTE = 0;
-            c->state = 1;
-            func_80101918(0);
+            ctl->state = 1;
+            Stg_spawn_forest_landing_effects(0);
         }
         break;
     case 1:
@@ -252,9 +249,9 @@ void func_80100990(TitleCtl *c) {
                 goto adv;
             }
             if (Sce_flag_test(0x605) == 0) {
-                s32 x = ((s16) * (u16 *)D_800B51C4 >> 9) - D_80114F2C;
-                s32 y = ((s16) * (u16 *)D_800B51C8 >> 9) - D_80114F2D;
-                if ((u32)x < D_80114F2E && (u32)y < D_80114F2F) {
+                s32 cell_x = ((s16) * (u16 *)D_800B51C4 >> 9) - D_80114F2C;
+                s32 cell_z = ((s16) * (u16 *)D_800B51C8 >> 9) - D_80114F2D;
+                if ((u32)cell_x < D_80114F2E && (u32)cell_z < D_80114F2F) {
                     func_8001DDE4(8);
                     SCENE_STATE_BYTE = 1;
                     func_8001DA8C(0x605);
@@ -275,7 +272,7 @@ void func_80100990(TitleCtl *c) {
     }
     return;
 adv:
-    c->state++;
+    ctl->state++;
 }
 
 extern u32 D_800C4C6C[];
@@ -784,32 +781,31 @@ extern s16 D_801151C2;
 extern u32 D_801151C4;
 u8 *func_8010FD1C(u16 *, u8, u8, s16, u32, u8);
 
-/* D_801152E0 = 1. Case 0 (arg0): four records are made by func_8010FD1C(p, byte, byte, half, word, 0) with p = D_80115148, then +8 halfwords each time, and the byte/half/word
- * fields read from D_80115150, D_80115160, D_80115170, D_80115180 (16 bytes apart); their PS1 addresses go to D_8011CA70[0..3]. Case 1: the same with p = D_80115188 and the
- * fields at D_80115190, D_801151A0, D_801151B0, D_801151C0. */
-void func_80101918(s32 variant) {
-    u16 *p;
+/* Spawn four effects from the landing area's selected layout.
+ * Keep the handles in D_8011CA70 for the later state change. */
+void Stg_spawn_forest_landing_effects(s32 variant) {
+    u16 *spawn_entry;
     D_801152E0 = 1;
     switch (variant) {
     case 0:
-        p = D_80115148;
-        D_8011CA70[0] = PS1_A(func_8010FD1C(p, D_80115150, D_80115151, D_80115152, D_80115154, 0));
-        p += 8;
-        D_8011CA70[1] = PS1_A(func_8010FD1C(p, D_80115160, D_80115161, D_80115162, D_80115164, 0));
-        p += 8;
-        D_8011CA70[2] = PS1_A(func_8010FD1C(p, D_80115170, D_80115171, D_80115172, D_80115174, 0));
-        p += 8;
-        D_8011CA70[3] = PS1_A(func_8010FD1C(p, D_80115180, D_80115181, D_80115182, D_80115184, 0));
+        spawn_entry = D_80115148;
+        D_8011CA70[0] = PS1_A(func_8010FD1C(spawn_entry, D_80115150, D_80115151, D_80115152, D_80115154, 0));
+        spawn_entry += 8;
+        D_8011CA70[1] = PS1_A(func_8010FD1C(spawn_entry, D_80115160, D_80115161, D_80115162, D_80115164, 0));
+        spawn_entry += 8;
+        D_8011CA70[2] = PS1_A(func_8010FD1C(spawn_entry, D_80115170, D_80115171, D_80115172, D_80115174, 0));
+        spawn_entry += 8;
+        D_8011CA70[3] = PS1_A(func_8010FD1C(spawn_entry, D_80115180, D_80115181, D_80115182, D_80115184, 0));
         break;
     case 1:
-        p = D_80115188;
-        D_8011CA70[0] = PS1_A(func_8010FD1C(p, D_80115190, D_80115191, D_80115192, D_80115194, 0));
-        p += 8;
-        D_8011CA70[1] = PS1_A(func_8010FD1C(p, D_801151A0, D_801151A1, D_801151A2, D_801151A4, 0));
-        p += 8;
-        D_8011CA70[2] = PS1_A(func_8010FD1C(p, D_801151B0, D_801151B1, D_801151B2, D_801151B4, 0));
-        p += 8;
-        D_8011CA70[3] = PS1_A(func_8010FD1C(p, D_801151C0, D_801151C1, D_801151C2, D_801151C4, 0));
+        spawn_entry = D_80115188;
+        D_8011CA70[0] = PS1_A(func_8010FD1C(spawn_entry, D_80115190, D_80115191, D_80115192, D_80115194, 0));
+        spawn_entry += 8;
+        D_8011CA70[1] = PS1_A(func_8010FD1C(spawn_entry, D_801151A0, D_801151A1, D_801151A2, D_801151A4, 0));
+        spawn_entry += 8;
+        D_8011CA70[2] = PS1_A(func_8010FD1C(spawn_entry, D_801151B0, D_801151B1, D_801151B2, D_801151B4, 0));
+        spawn_entry += 8;
+        D_8011CA70[3] = PS1_A(func_8010FD1C(spawn_entry, D_801151C0, D_801151C1, D_801151C2, D_801151C4, 0));
     }
 }
 
@@ -1973,178 +1969,174 @@ extern s16 D_800C0F9A;
 extern u16 D_800C0F96[];
 extern s8 D_8011CA88;
 
-/* Title state: once the player record is free (func_80042238), spawn the sprite object (kind 1, type 0x24, sub 4) at (0x1884, -1, 0x5CDF) and
- * keep it in the controller's obj field, clear the halfwords D_800C0F9A and D_800C0F96[0] and the byte D_8011CA88, set bit 0x20 and clear bit 0x40 of the
- * player's flag byte fBD, reset the sub-state counters and go to the next state. */
-void func_80103DC4(StgRec *h) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    StgRec *r;
+/* Start the first D_801166A8 phase once the player record is free.
+ * Spawn the scene actor and clear its turn input and skip flag. */
+void Stg_setup_forest_turn_scene(StgRec *rec) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    StgRec *actor;
 
-    if (func_80042238((u8 *)pl) != 0) {
-        r = (StgRec *)func_80031418();
-        if (r != NULL) {
-            r->f00 = 1;
-            r->f02 = 0x24;
-            r->f04 = 4;
-            r->pos.x = 0x1884;
-            r->pos.y = -1;
-            r->pos.z = 0x5CDF;
-            r->f03 = 0;
-            r->f56 = 0;
-            r->f0E = 0;
-            r->f1C = (s32)((u32)r->pos.x << 16);
-            r->f20 = (s32)((u32)r->pos.y << 16);
-            r->f24 = (s32)((u32)r->pos.z << 16);
-            ((TitleCtl *)h)->obj = PS1_A(r);
+    if (func_80042238((u8 *)player) != 0) {
+        actor = (StgRec *)func_80031418();
+        if (actor != NULL) {
+            actor->f00 = 1;
+            actor->f02 = 0x24;
+            actor->f04 = 4;
+            actor->pos.x = 0x1884;
+            actor->pos.y = -1;
+            actor->pos.z = 0x5CDF;
+            actor->f03 = 0;
+            actor->f56 = 0;
+            actor->f0E = 0;
+            actor->f1C = (s32)((u32)actor->pos.x << 16);
+            actor->f20 = (s32)((u32)actor->pos.y << 16);
+            actor->f24 = (s32)((u32)actor->pos.z << 16);
+            ((TitleCtl *)rec)->obj = PS1_A(actor);
         }
         D_800C0F9A = 0;
         D_800C0F96[0] = 0;
         D_8011CA88 = 0;
-        pl->fBD = (pl->fBD | 0x20) & 0xBF;
-        ((TitleCtl *)h)->sub = 0;
-        ((TitleCtl *)h)->f06 = 0;
-        *((u8 *)h + 7) = 0; /* PS1-layout */
-        ((TitleCtl *)h)->state++;
+        player->fBD = (player->fBD | 0x20) & 0xBF;
+        ((TitleCtl *)rec)->sub = 0;
+        ((TitleCtl *)rec)->f06 = 0;
+        *((u8 *)rec + 7) = 0; /* PS1-layout */
+        ((TitleCtl *)rec)->state++;
     }
 }
 
 extern u8 D_800BC730[]; /* an object record (PS1-layout) */
 void func_80053AA4(s32);
 
-/* Title-flow step: c = the control record (sub, state, obj), pl = the player record, obj = D_800BC730. Sub 0: func_80053A08(0, 0x6D), sub++. Sub 1, once D_80098A58 has no
- * 0x08000000: the c->obj record gets f44 = 0x320, f0D = 1, f0E = 2; D_800C0F96[0] = pl->f12A when pl rot.y is below 0x800, else pl->f128; sub++. Sub 2: obj f44 = 0 when its
- * pos.z is below 0x4588; D_800C0F96[0] is cleared when D_800C0F96[0] & pl->f128 is non-zero and rot.y <= 0x800, or when that AND is zero and rot.y >= 0x800; when D_800C0F96[0] is then 0 and obj f44 is 0: obj f0D = 1,
- * f0E = 0, sub++. Sub 3: pl saved pos (0x1884, -1, 0x407E), saved fix = pos << 16, saved rot.y 0x800, rot.x and rot.z 0, kind = 3, f09 = 1, f448 = 0x30, fBD |= 0x10; obj f0D = 1,
- * f0E = 8, pos.z = 0x413C, f24 = 0x413C0000; func_8001E6C0(0, 0, 0); six constant words at +0x10, +0x14, +0x18, +0x40, +0x44, +0x48 of D_800BC730's record; func_80053A08(0, 0x68),
- * sub++ and falls into sub 4. Sub 4, once D_80098A58 has no 0x08000000: sub = 0, state++. After the switch, when func_8001DE84() is non-zero and state is 1: func_80053AA4(0),
- * D_8011CA88 = 1, sub = 0, state++. */
-void func_80103EBC(StgRec *rec) {
-    TitleCtl *c = (TitleCtl *)rec;
-    u8 *obj = D_800BC730; /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    StgRec *r;
+/* Run the middle D_801166A8 phase. Show 0x6D, turn the player
+ * and move the actor, then save the new pose and show 0x68.
+ * The skip input instead sets D_8011CA88 and advances to cleanup. */
+void Stg_step_forest_turn_scene(StgRec *rec) {
+    TitleCtl *ctl = (TitleCtl *)rec;
+    u8 *scene_obj = D_800BC730; /* PS1-layout */
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    StgRec *actor;
 
-    switch (c->sub) {
+    switch (ctl->sub) {
     case 0:
         func_80053A08(0, 0x6D);
-        c->sub++;
+        ctl->sub++;
         break;
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
-            PS1_P(StgRec, c->obj)->f44 = 0x320;
-            PS1_P(StgRec, c->obj)->f0D = 1;
-            PS1_P(StgRec, c->obj)->f0E = 2;
-            if (pl->rot.y < 0x800) {
-                D_800C0F96[0] = pl->f12A;
+            /* Caching ctl->obj changes 79 lines and shrinks this handler from 780 to 728 bytes. */
+            PS1_P(StgRec, ctl->obj)->f44 = 0x320;
+            PS1_P(StgRec, ctl->obj)->f0D = 1;
+            PS1_P(StgRec, ctl->obj)->f0E = 2;
+            /* Caching the yaw across its reads changes 23 lines and shrinks the handler from 780 to 776 bytes. */
+            if (player->rot.y < 0x800) {
+                D_800C0F96[0] = player->f12A;
             } else {
-                D_800C0F96[0] = pl->f128;
+                D_800C0F96[0] = player->f128;
             }
-            c->sub++;
+            ctl->sub++;
         }
         break;
     case 2:
-        r = PS1_P(StgRec, c->obj);
-        if (r->pos.z < 0x4588) {
-            r->f44 = 0;
+        actor = PS1_P(StgRec, ctl->obj);
+        if (actor->pos.z < 0x4588) {
+            actor->f44 = 0;
         }
-        if (D_800C0F96[0] & pl->f128) {
-            if (pl->rot.y < 0x801) {
+        if (D_800C0F96[0] & player->f128) {
+            if (player->rot.y < 0x801) {
                 D_800C0F96[0] = 0;
             }
-        } else if (pl->rot.y >= 0x800) {
+        } else if (player->rot.y >= 0x800) {
             D_800C0F96[0] = 0;
         }
         if (D_800C0F96[0] == 0) {
-            r = PS1_P(StgRec, c->obj);
-            if (r->f44 == 0) {
-                r->f0D = 1;
-                PS1_P(StgRec, c->obj)->f0E = 0;
-                c->sub++;
+            actor = PS1_P(StgRec, ctl->obj);
+            if (actor->f44 == 0) {
+                actor->f0D = 1;
+                PS1_P(StgRec, ctl->obj)->f0E = 0;
+                ctl->sub++;
             }
         }
         break;
     case 3:
-        pl->kind = 3;
-        pl->savedPos.x = 0x1884;
-        pl->savedPos.y = -1;
-        pl->savedPos.z = 0x407E;
-        pl->savedRot.y = 0x800;
-        pl->f448 = 0x30;
-        pl->f09 = 1;
-        pl->savedRot.x = 0;
-        pl->savedRot.z = 0;
-        pl->fBD |= 0x10;
-        pl->savedFix.x = (u32)(s32)pl->savedPos.x << 16;
-        pl->savedFix.y = (u32)(s32)pl->savedPos.y << 16;
-        pl->savedFix.z = (u32)(s32)pl->savedPos.z << 16;
-        PS1_P(StgRec, c->obj)->f0D = 1;
-        PS1_P(StgRec, c->obj)->f0E = 8;
-        PS1_P(StgRec, c->obj)->pos.z = 0x413C;
-        PS1_P(StgRec, c->obj)->f24 = 0x413C0000;
+        player->kind = 3;
+        player->savedPos.x = 0x1884;
+        player->savedPos.y = -1;
+        player->savedPos.z = 0x407E;
+        player->savedRot.y = 0x800;
+        player->f448 = 0x30;
+        player->f09 = 1;
+        player->savedRot.x = 0;
+        player->savedRot.z = 0;
+        player->fBD |= 0x10;
+        player->savedFix.x = (u32)(s32)player->savedPos.x << 16;
+        player->savedFix.y = (u32)(s32)player->savedPos.y << 16;
+        player->savedFix.z = (u32)(s32)player->savedPos.z << 16;
+        PS1_P(StgRec, ctl->obj)->f0D = 1;
+        PS1_P(StgRec, ctl->obj)->f0E = 8;
+        PS1_P(StgRec, ctl->obj)->pos.z = 0x413C;
+        PS1_P(StgRec, ctl->obj)->f24 = 0x413C0000;
         func_8001E6C0(0, 0, 0);
-        *(u32 *)(obj + 0x10) = 0x19A10000; /* PS1-layout */
-        *(u32 *)(obj + 0x14) = 0xFF740000; /* PS1-layout */
-        *(u32 *)(obj + 0x18) = 0x41B20000; /* PS1-layout */
-        *(u32 *)(obj + 0x40) = 0x0A8E0000; /* PS1-layout */
-        *(u32 *)(obj + 0x44) = 0x00400000; /* PS1-layout */
-        *(u32 *)(obj + 0x48) = 0; /* PS1-layout */
+        *(u32 *)(scene_obj + 0x10) = 0x19A10000; /* PS1-layout */
+        *(u32 *)(scene_obj + 0x14) = 0xFF740000; /* PS1-layout */
+        *(u32 *)(scene_obj + 0x18) = 0x41B20000; /* PS1-layout */
+        *(u32 *)(scene_obj + 0x40) = 0x0A8E0000; /* PS1-layout */
+        *(u32 *)(scene_obj + 0x44) = 0x00400000; /* PS1-layout */
+        *(u32 *)(scene_obj + 0x48) = 0; /* PS1-layout */
         func_80053A08(0, 0x68);
-        c->sub++;
+        ctl->sub++;
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
-            c->sub = 0;
-            c->state++;
+            ctl->sub = 0;
+            ctl->state++;
         }
         break;
     }
-    if (func_8001DE84() != 0 && c->state == 1) {
+    if (func_8001DE84() != 0 && ctl->state == 1) {
         func_80053AA4(0);
         D_8011CA88 = 1;
-        c->sub = 0;
-        c->state++;
+        ctl->sub = 0;
+        ctl->state++;
     }
 }
 
 void func_80039820(void);
 
-/* Title-flow step: sub 0 (once D_8011CA88 is set) stores the saved player position/fix/rotation, sets bit 4 of fBD and moves the
- * sprite object to z 0x413C, then puts the object into mode 0x69 (f0D, f08 and f04 cleared) and clears the two halfwords
- * D_800C0F9A and D_800C0F96[0]; sub 1 resets the player, queues the scene (D_800A395C) and clears the controller's byte 0. */
-void func_801041C8(StgRec *rec) {
-    TitleCtl *c = (TitleCtl *)rec;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Finish the D_801166A8 scene. Restore the saved pose on a skip,
+ * clear the actor mode and turn input, then reset the player. */
+void Stg_finish_forest_turn_scene(StgRec *rec) {
+    TitleCtl *ctl = (TitleCtl *)rec;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    switch (c->sub) {
+    switch (ctl->sub) {
     case 0:
-        if (*(u8 *)&D_8011CA88 != 0) { /* the original reads the flag unsigned (lbu); the file declares it s8 for func_80103DC4 */
-            pl->savedPos.x = 0x1884;
-            pl->savedPos.y = -1;
-            pl->savedPos.z = 0x407E;
-            pl->savedFix.x = 0x18840000;
-            pl->savedFix.y = 0xFFFF0000;
-            pl->savedFix.z = 0x407E0000;
-            pl->savedRot.x = 0;
-            pl->savedRot.y = 0x800;
-            pl->savedRot.z = 0;
-            pl->fBD |= 0x10;
-            /* c->obj is reread at every store (the original reloads 0x24(s0) each time): caching it in a local changes 31 lines
+        if (*(u8 *)&D_8011CA88 != 0) { /* the original reads the flag unsigned (lbu); the file declares it s8 for Stg_setup_forest_turn_scene */
+            player->savedPos.x = 0x1884;
+            player->savedPos.y = -1;
+            player->savedPos.z = 0x407E;
+            player->savedFix.x = 0x18840000;
+            player->savedFix.y = 0xFFFF0000;
+            player->savedFix.z = 0x407E0000;
+            player->savedRot.x = 0;
+            player->savedRot.y = 0x800;
+            player->savedRot.z = 0;
+            player->fBD |= 0x10;
+            /* ctl->obj is reread at every store (the original reloads 0x24(s0) each time): caching it in a local changes 31 lines
              * and shrinks the function from 352 to 316 bytes (formlint) */
-            PS1_P(StgRec, c->obj)->pos.z = 0x413C;
-            PS1_P(StgRec, c->obj)->f24 = 0x413C0000;
+            PS1_P(StgRec, ctl->obj)->pos.z = 0x413C;
+            PS1_P(StgRec, ctl->obj)->f24 = 0x413C0000;
         }
-        PS1_P(StgRec, c->obj)->f0C = 0x69;
-        PS1_P(StgRec, c->obj)->f0D = 0;
-        PS1_P(StgRec, c->obj)->f08 = 0;
-        PS1_P(StgRec, c->obj)->f04 = 0;
+        PS1_P(StgRec, ctl->obj)->f0C = 0x69;
+        PS1_P(StgRec, ctl->obj)->f0D = 0;
+        PS1_P(StgRec, ctl->obj)->f08 = 0;
+        PS1_P(StgRec, ctl->obj)->f04 = 0;
         D_800C0F9A = 0;
         D_800C0F96[0] = 0;
-        c->sub++;
+        ctl->sub++;
         break;
     case 1:
-        func_80042314((u8 *)pl);
+        func_80042314((u8 *)player);
         D_800A395C = 1;
         func_80039820();
-        c->f00 = 0;
+        ctl->f00 = 0;
         break;
     }
 }
@@ -2172,27 +2164,25 @@ extern StgPoolSlot0 D_8009F108[];
 extern s32 D_800BC740, D_800BC744, D_800BC748, D_800BC770, D_800BC774, D_800BC778;
 extern s8 D_8011CA90;
 
-/* Title state: once the player record is free (func_80042238), find the first pool slot in use of kind 9 with byte 4 == 2 (or the
- * slot past the pool) and keep it as the controller's obj; set bit 4 of the player's fBD, clear the scene flag D_8011CA90, save
- * the player's position (as halfwords and 16.16) and its y rotation (x and z zero), reset the sub-state counters and go to the
- * next state. */
-void func_80104364(StgRec *rec) {
-    TitleCtl *c = (TitleCtl *)rec;
-    StgPoolSlot0 *p;
-    s32 i;
+/* Set up Cardon Forest scene 0x1F. Find the live kind-9 actor,
+ * clear the skip flag and save the player's pose before advancing. */
+void Stg_setup_forest_north_scene(StgRec *rec) {
+    TitleCtl *ctl = (TitleCtl *)rec;
+    StgPoolSlot0 *slot;
+    s32 slot_index;
     u16 x, y, z; /* narrow copies as the original keeps them: widening any one of them to s32 or u32 changes one listing line */
 
     /* The player's fields are spelled through the record's address each time: a `pl` local is kept in a saved
      * register across the call and the loop by cc1 and the fields become register-relative; the original addresses
      * each field absolutely. */
     if (func_80042238(D_800B51B0) != 0) {
-        p = D_8009F108;
-        for (i = 0; i < 16; i++, p++) {
-            if (p->f0 != 0 && p->f2 == 9 && p->f4 == 2) {
+        slot = D_8009F108;
+        for (slot_index = 0; slot_index < 16; slot_index++, slot++) {
+            if (slot->f0 != 0 && slot->f2 == 9 && slot->f4 == 2) {
                 break;
             }
         }
-        c->obj = PS1_A(p);
+        ctl->obj = PS1_A(slot);
         ((PL_WORK *)D_800B51B0)->fBD |= 0x10;
         x = ((PL_WORK *)D_800B51B0)->pos.x;
         y = ((PL_WORK *)D_800B51B0)->pos.y;
@@ -2207,40 +2197,37 @@ void func_80104364(StgRec *rec) {
         ((PL_WORK *)D_800B51B0)->savedFix.y = (u32)y << 0x10;
         ((PL_WORK *)D_800B51B0)->savedFix.z = (u32)z << 0x10;
         ((PL_WORK *)D_800B51B0)->savedRot.y = ((PL_WORK *)D_800B51B0)->rot.y;
-        c->sub = 0;
-        c->f06 = 0;
-        *((u8 *)c + 7) = 0; /* PS1-layout: the frame counter at 7 (TitleScn f07), unnamed in TitleCtl */
-        c->state++;
+        ctl->sub = 0;
+        ctl->f06 = 0;
+        *((u8 *)ctl + 7) = 0; /* PS1-layout: the frame counter at 7 (TitleScn f07), unnamed in TitleCtl */
+        ctl->state++;
     }
 }
 
-/* Title-flow step: c = the control record, pl = the player record. Sub 0: func_80053A08(0, 0x70); c->obj f0D = 1, f0E = 8; pl saved pos (-0xB12, -1, -0x5289), saved fix
- * (0xF4EE0000, 0xFFFF0000, 0xAD770000), saved rot.x 0, fBD |= 0x10, saved rot.y = func_80031198(saved pos, obj pos), rot.z 0; func_8001E6C0(0, 0, 0); six constant words at
- * D_800BC740, D_800BC744, D_800BC748, D_800BC770, D_800BC774, D_800BC778; pl->f00 mask 0x02 cleared; sub++. Sub 1, once D_80098A58 has no 0x08000000: pl->f00 |= 2, obj f0D = 1,
- * f0E = 2, f44 = 0x320, D_800A395C = 1, func_80039820(), sub++. Sub 2: when obj f56 is 0x800: fBD |= 0x10, rot.y = func_80031198(pl pos, obj pos), and f56 = 0xC00 once obj pos.z
- * is -0x3B23 or more; else when obj pos.x is 0x12D or more, func_80031824(obj). When the object's f00 byte is 0: sub = 0, state++. After the switch, when func_8001DE84() is
- * non-zero and state is 1: D_8011CA90 = 1, func_80053AA4(0), sub = 0, state++. */
-void func_801044A4(StgRec *rec) {
-    TitleCtl *c = (TitleCtl *)rec;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    StgRec *r;
-    StgRec *r2;
+/* Play line 0x70 and run the north-end actor movement. Turn the
+ * player toward the actor and advance when the actor leaves or the
+ * player skips the scene. */
+void Stg_step_forest_north_scene(StgRec *rec) {
+    TitleCtl *ctl = (TitleCtl *)rec;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    StgRec *actor;
+    StgRec *reloaded_actor;
 
-    switch (c->sub) {
+    switch (ctl->sub) {
     case 0:
         func_80053A08(0, 0x70);
-        PS1_P(StgRec, c->obj)->f0D = 1;
-        PS1_P(StgRec, c->obj)->f0E = 8;
-        pl->savedPos.x = -0xB12;
-        pl->savedPos.y = -1;
-        pl->savedPos.z = -0x5289;
-        pl->savedFix.x = 0xF4EE0000;
-        pl->savedFix.y = 0xFFFF0000;
-        pl->savedFix.z = 0xAD770000;
-        pl->savedRot.x = 0;
-        pl->fBD |= 0x10;
-        pl->savedRot.y = func_80031198((SVECTOR *)&pl->savedPos, (SVECTOR *)&PS1_P(StgRec, c->obj)->pos);
-        pl->savedRot.z = 0;
+        PS1_P(StgRec, ctl->obj)->f0D = 1;
+        PS1_P(StgRec, ctl->obj)->f0E = 8;
+        player->savedPos.x = -0xB12;
+        player->savedPos.y = -1;
+        player->savedPos.z = -0x5289;
+        player->savedFix.x = 0xF4EE0000;
+        player->savedFix.y = 0xFFFF0000;
+        player->savedFix.z = 0xAD770000;
+        player->savedRot.x = 0;
+        player->fBD |= 0x10;
+        player->savedRot.y = func_80031198((SVECTOR *)&player->savedPos, (SVECTOR *)&PS1_P(StgRec, ctl->obj)->pos);
+        player->savedRot.z = 0;
         func_8001E6C0(0, 0, 0);
         D_800BC740 = 0xF6400000;
         D_800BC744 = 0xFF7C0000;
@@ -2248,79 +2235,78 @@ void func_801044A4(StgRec *rec) {
         D_800BC770 = 0x08000000;
         D_800BC774 = 0;
         D_800BC778 = 0;
-        pl->f00 &= 0xFD;
-        c->sub++;
+        player->f00 &= 0xFD;
+        ctl->sub++;
         break;
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
-            pl->f00 |= 2;
-            PS1_P(StgRec, c->obj)->f0D = 1;
-            PS1_P(StgRec, c->obj)->f0E = 2;
-            *(s16 *)(PS1_P(u8, c->obj) + 0x44) = 0x320; /* PS1-layout: StgRec f44 as a plain access, so it stays ordered before the global store */
+            player->f00 |= 2;
+            PS1_P(StgRec, ctl->obj)->f0D = 1;
+            PS1_P(StgRec, ctl->obj)->f0E = 2;
+            *(s16 *)(PS1_P(u8, ctl->obj) + 0x44) = 0x320; /* PS1-layout: StgRec f44 as a plain access, so it stays ordered before the global store */
             D_800A395C = 1;
             func_80039820();
-            c->sub++;
+            ctl->sub++;
         }
         break;
     case 2:
-        r = PS1_P(StgRec, c->obj);
-        if (r->f56 == 0x800) {
-            pl->fBD |= 0x10;
-            pl->savedRot.y = func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&PS1_P(StgRec, c->obj)->pos);
-            r2 = PS1_P(StgRec, c->obj); /* a second pointer: reusing r keeps the object in a0, the original reloads it into v1 */
-            if (r2->pos.z >= -0x3B23) {
-                r2->f56 = 0xC00;
+        actor = PS1_P(StgRec, ctl->obj);
+        if (actor->f56 == 0x800) {
+            player->fBD |= 0x10;
+            player->savedRot.y = func_80031198((SVECTOR *)&player->pos, (SVECTOR *)&PS1_P(StgRec, ctl->obj)->pos);
+            reloaded_actor = PS1_P(StgRec, ctl->obj); /* Reload to v1, as the original does. Reusing actor would keep it in a0. */
+            if (reloaded_actor->pos.z >= -0x3B23) {
+                reloaded_actor->f56 = 0xC00;
             }
-        } else if (r->pos.x >= 0x12D) {
-            func_80031824((u8 *)r);
+        } else if (actor->pos.x >= 0x12D) {
+            func_80031824((u8 *)actor);
         }
-        if ((s8)PS1_P(StgRec, c->obj)->f00 == 0) {
-            c->sub = 0;
-            c->state++;
+        if ((s8)PS1_P(StgRec, ctl->obj)->f00 == 0) {
+            ctl->sub = 0;
+            ctl->state++;
         }
         break;
     }
-    if (func_8001DE84() != 0 && c->state == 1) {
+    if (func_8001DE84() != 0 && ctl->state == 1) {
         D_8011CA90 = 1;
         func_80053AA4(0);
-        c->sub = 0;
-        c->state++;
+        ctl->sub = 0;
+        ctl->state++;
     }
 }
 
 void func_8001D974(void);
 
-/* Title-flow step: sub 0 (once D_8011CA90 is set) stores the saved player position/fix/rotation, flags the player
- * (f00 bit 1, fBD bit 4), starts the object's script and queues the scene (D_800A395C); sub 1 resets the player and
- * clears the controller's byte 0. */
-void func_80104778(StgRec *rec) {
-    TitleCtl *c = (TitleCtl *)rec;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Restore the north-end pose on a skip, then reset the player,
+ * advance the story chapter and release the scene controller. */
+void Stg_finish_forest_north_scene(StgRec *rec) {
+    TitleCtl *ctl = (TitleCtl *)rec;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    switch (c->sub) {
+    switch (ctl->sub) {
     case 0:
-        if (*(u8 *)&D_8011CA90 != 0) { /* the original reads the flag unsigned (lbu); the file declares it s8 for func_801044A4 */
-            pl->savedPos.x = -0xB12;
-            pl->savedPos.y = -1;
-            pl->savedPos.z = -0x5289;
-            pl->savedFix.x = 0xF4EE0000;
-            pl->savedFix.y = 0xFFFF0000;
-            pl->savedFix.z = 0xAD770000;
-            pl->savedRot.x = 0;
-            pl->savedRot.y = 0x800;
-            pl->savedRot.z = 0;
-            pl->f00 |= 2;
-            pl->fBD |= 0x10;
-            func_80031824(PS1_P(u8, c->obj));
+        if (*(u8 *)&D_8011CA90 != 0) { /* The original tests this flag with lbu. */
+            player->savedPos.x = -0xB12;
+            player->savedPos.y = -1;
+            player->savedPos.z = -0x5289;
+            player->savedFix.x = 0xF4EE0000;
+            player->savedFix.y = 0xFFFF0000;
+            player->savedFix.z = 0xAD770000;
+            player->savedRot.x = 0;
+            player->savedRot.y = 0x800;
+            player->savedRot.z = 0;
+            player->f00 |= 2;
+            player->fBD |= 0x10;
+            func_80031824(PS1_P(u8, ctl->obj));
             D_800A395C = 1;
             func_80039820();
         }
-        c->sub++;
+        ctl->sub++;
         break;
     case 1:
-        func_80042314((u8 *)pl);
+        func_80042314((u8 *)player);
         func_8001D974();
-        c->f00 = 0;
+        ctl->f00 = 0;
         break;
     }
 }

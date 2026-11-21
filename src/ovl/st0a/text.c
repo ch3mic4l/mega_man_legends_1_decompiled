@@ -126,13 +126,13 @@ void func_80100584(StgRec *r) {}
 void func_8001DF10(void *);
 s32 Sce_flag_test(u32 arg0);
 void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
-u8 *func_800316BC(void);
+u8 *Pool_take_classC0_object(void);
 extern u8 D_80114EB8[];
 
-/* Switch on the byte f04. State 0: if Sce_flag_test(0x26) is 0, func_8001DF10(D_80114EB8), then a record from func_800316BC
+/* Switch on the byte f04. State 0: if Sce_flag_test(0x26) is 0, func_8001DF10(D_80114EB8), then a record from Pool_take_classC0_object
  * (when not NULL: bytes +0 = 1, +2 = 0xD, +4 = 0, +3 = 0) and f04 = 1; otherwise f04 = 0xFF. State 1: when scene flag 0x26 is
  * set, func_8001DDE4(0x14), func_8001E460(1, 1, 1), f04 = 2. State 2: when scene flag 0x10 is set, func_8001DDE4(0x15),
- * func_8001E460(1, 0, 0), f04 = 3. State 3: a record from func_800316BC as in state 0 but with byte +3 = 1, then f04 = 0xFF. */
+ * func_8001E460(1, 0, 0), f04 = 3. State 3: a record from Pool_take_classC0_object as in state 0 but with byte +3 = 1, then f04 = 0xFF. */
 void func_8010058C(StgRec *r) {
     u8 *rec;
 
@@ -140,7 +140,7 @@ void func_8010058C(StgRec *r) {
     case 0:
         if (Sce_flag_test(0x26) == 0) {
             func_8001DF10(D_80114EB8);
-            rec = func_800316BC();
+            rec = Pool_take_classC0_object();
             if (rec != NULL) {
                 rec[0] = 1;
                 rec[2] = 0xD;
@@ -167,7 +167,7 @@ void func_8010058C(StgRec *r) {
         }
         break;
     case 3:
-        rec = func_800316BC();
+        rec = Pool_take_classC0_object();
         if (rec != NULL) {
             rec[0] = 1;
             rec[2] = 0xD;
@@ -384,25 +384,21 @@ extern u8 D_800B51B9;
 extern s8 D_800B55F8;
 extern u32 D_80098A58;
 
-/* Switch on the byte f05. State 0: when state has mask 0x01 and f0B is 0, func_8003187C(f28 object), func_80031824(f2C object),
- * func_80031824(f30 object); then func_8003697C(), Cd_enqueue_2(0, 1, 0), D_800B51B8 = 3, D_800B51B9 = 1, stores to the D_800B55xx
- * block (halfwords E8/EA/EC = -0xD00, -1, 0x1A00, words D8/DC/E0 = 0xF3000000, 0xFFFF0000, 0x1A000000, halfwords F0/F2/F4 = 0, 0x400,
- * 0, byte F8 = 0), mask 0x10 into D_800B526D, f05 += 1. State 1: func_80042314(D_800B51B0), D_800A395C = 1, func_80039820() when
- * state has mask 0x01 else Camera_reset_behind_player(), func_8010EB40(), func_8003187C(f24 object), func_80053A08(0, 0xA), f05 += 1. State 2: when
- * mask 0x08000000 of D_80098A58 is clear, f05 += 1. State 3: when D_80098788 is 0, func_8001A008(0xC, 0, 0), D_800AD146 = 0x73, f00 = 0. */
-void func_80100B98(StgRec *r) {
-    s32 sel;
-    u32 st;
+/* Closes the Woods entry scene and restores the player and camera at the saved pose.
+ * Requests message 0xA and retires the scene after the message and transition gates clear. */
+void Stg_finish_woods_entry_scene(StgRec *scene) {
+    s32 phase;
+    u32 phase_byte;
 
-    st = r->f05;
+    phase_byte = scene->f05;
     /* NEEDED: stripping the byte mask changes 23 asm lines and shrinks this function from 568 to 564 B. */
-    sel = st & 0xFF;
-    switch (sel) {
+    phase = phase_byte & 0xFF;
+    switch (phase) {
     case 0:
-        if ((r->state & 1) && (r->f0B == 0)) {
-            func_8003187C(PS1_P(u8, r->f28));
-            func_80031824(PS1_P(u8, r->f2C));
-            func_80031824(PS1_P(u8, r->f30));
+        if ((scene->state & 1) && (scene->f0B == 0)) {
+            func_8003187C(PS1_P(u8, scene->f28));
+            func_80031824(PS1_P(u8, scene->f2C));
+            func_80031824(PS1_P(u8, scene->f30));
         }
         func_8003697C();
         Cd_enqueue_2(0, 1, 0);
@@ -419,31 +415,31 @@ void func_80100B98(StgRec *r) {
         D_800B55F4 = 0;
         D_800B55F8 = 0;
         D_800B526D |= 0x10;
-        r->f05 = r->f05 + 1;
+        scene->f05 = scene->f05 + 1;
         break;
     case 1:
         func_80042314(D_800B51B0);
         D_800A395C = 1;
-        if (r->state & 1) {
+        if (scene->state & 1) {
             func_80039820();
         } else {
             Camera_reset_behind_player();
         }
         func_8010EB40();
-        func_8003187C(PS1_P(u8, r->f24));
+        func_8003187C(PS1_P(u8, scene->f24));
         func_80053A08(0, 0xA);
-        r->f05 = r->f05 + 1;
+        scene->f05 = scene->f05 + 1;
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            r->f05 = st + 1;
+            scene->f05 = phase_byte + 1;
         }
         break;
     case 3:
         if (D_80098788 == 0) {
             func_8001A008(0xC, 0, 0);
             D_800AD146 = 0x73;
-            r->f00 = 0;
+            scene->f00 = 0;
         }
         break;
     }
@@ -511,68 +507,70 @@ void func_80100EE0(StgRec *r) {}
 /* Empty: the body does nothing. */
 void func_80100EE8(StgRec *r) {}
 
-/* Sets D_800C0F96[0] to 0, then steps on f06. Case 0 waits for the player's pos.z to be below 0x1A00 and case 1 for (rot.y & 0xFFF) to
- * exceed 0x400; each then stores the player's saved position (-0xD00, -1, 0x1A00) with its fixed-point copy and rotation, sets mask 0x10 in fBD
- * and advances f06; until then D_800C0F96[0] gets the player's f124 (case 0) or f12A (case 1). Case 2 adds 1 to the player's f09 and case 3,
- * once it is 0, sets fBD mask 0x40 and clears 0x20. When f10 is 0 it frees the records at f28, f2C and f30 and sets f0B to 1; at f10 0 or 0x32 it adds 1 to f08 of the record at f24. */
-void func_80100EF0(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Waits for the player to cross the scene trigger and face the scripted direction.
+ * Saves the pose for each cue, releases the scene actors at the start, and advances
+ * the remaining actor at frames 0 and 50. */
+void Stg_step_woods_scene_player_cues(StgRec *scene) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
     D_800C0F96[0] = 0;
-    switch (r->f06) {
+    switch (scene->f06) {
     case 0:
-        if (pl->pos.z < 0x1A00) {
-            pl->savedPos.x = -0xD00;
-            pl->savedPos.y = -1;
-            pl->savedPos.z = 0x1A00;
-            pl->savedFix.x = 0xF3000000;
-            pl->savedFix.y = 0xFFFF0000;
-            pl->savedFix.z = 0x1A000000;
-            pl->savedRot.x = 0;
-            pl->savedRot.y = 0;
-            pl->savedRot.z = 0;
-            pl->fBD |= 0x10;
-            r->f06 = r->f06 + 1;
+        if (player->pos.z < 0x1A00) {
+            player->savedPos.x = -0xD00;
+            player->savedPos.y = -1;
+            player->savedPos.z = 0x1A00;
+            player->savedFix.x = 0xF3000000;
+            player->savedFix.y = 0xFFFF0000;
+            player->savedFix.z = 0x1A000000;
+            player->savedRot.x = 0;
+            player->savedRot.y = 0;
+            player->savedRot.z = 0;
+            player->fBD |= 0x10;
+            scene->f06 = scene->f06 + 1;
         } else {
-            D_800C0F96[0] = pl->f124;
+            D_800C0F96[0] = player->f124;
         }
         break;
     case 1:
-        if ((pl->rot.y & 0xFFF) > 0x400) {
-            pl->savedPos.x = -0xD00;
-            pl->savedPos.y = -1;
-            pl->savedPos.z = 0x1A00;
-            pl->savedFix.x = 0xF3000000;
-            pl->savedFix.y = 0xFFFF0000;
-            pl->savedFix.z = 0x1A000000;
-            pl->savedRot.x = 0;
-            pl->savedRot.y = 0x400;
-            pl->savedRot.z = 0;
-            pl->fBD |= 0x10;
-            r->f06 = r->f06 + 1;
+        if ((player->rot.y & 0xFFF) > 0x400) {
+            player->savedPos.x = -0xD00;
+            player->savedPos.y = -1;
+            player->savedPos.z = 0x1A00;
+            player->savedFix.x = 0xF3000000;
+            player->savedFix.y = 0xFFFF0000;
+            player->savedFix.z = 0x1A000000;
+            player->savedRot.x = 0;
+            player->savedRot.y = 0x400;
+            player->savedRot.z = 0;
+            player->fBD |= 0x10;
+            scene->f06 = scene->f06 + 1;
         } else {
-            D_800C0F96[0] = pl->f12A;
+            D_800C0F96[0] = player->f12A;
         }
         break;
     case 2:
-        pl->f09 = pl->f09 + 1;
-        r->f06 = r->f06 + 1;
+        /* NEEDED: caching player->f09 changes 19 lines, 648 -> 636 B. */
+        player->f09 = player->f09 + 1;
+        scene->f06 = scene->f06 + 1;
         break;
     case 3:
-        if (pl->f09 == 0) {
-            pl->fBD = (pl->fBD & 0xDF) | 0x40;
-            r->f06 = r->f06 + 1;
+        if (player->f09 == 0) {
+            player->fBD = (player->fBD & 0xDF) | 0x40;
+            scene->f06 = scene->f06 + 1;
         }
         break;
     }
-    if (r->f10 == 0) {
-        func_8003187C(PS1_P(u8, r->f28));
-        func_80031824(PS1_P(u8, r->f2C));
-        func_80031824(PS1_P(u8, r->f30));
-        r->f0B = 1;
+    if (scene->f10 == 0) {
+        func_8003187C(PS1_P(u8, scene->f28));
+        func_80031824(PS1_P(u8, scene->f2C));
+        func_80031824(PS1_P(u8, scene->f30));
+        scene->f0B = 1;
     }
-    if (r->f10 == 0 || r->f10 == 0x32) {
-        PS1_P(StgRec, r->f24)->f08 = PS1_P(StgRec, r->f24)->f08 + 1;
+    if (scene->f10 == 0 || scene->f10 == 0x32) {
+        u32 actor_addr = scene->f24;
+
+        PS1_P(StgRec, actor_addr)->f08 = PS1_P(StgRec, actor_addr)->f08 + 1;
     }
 }
 
@@ -739,92 +737,90 @@ void func_801015D4(StgRec *r) {
     }
 }
 
-s32 func_80101BB4(s32 arg0);
+s32 Stg_draw_woods_scene_fade(s32 arg0);
 s32 func_80101A78(s32 arg0);
 extern s8 D_8011B604;
 
-/* When f10 is 0 calls func_8001EAE8 on three records in the data at D_801154CC (offsets 0x50, 0x14 and 0x28) and clears f06. Steps on f06 and in
- * cases 1 to 5 and the default drives the fade func_80101BB4. Case 0 waits for f10 == 0x14, clears D_8011B604 and advances; case 1 advances when
- * func_80101BB4(0) returns non-zero; cases 3 and 4 advance at f10 == 0xB4 and 0x208; cases 2 and 5 advance when func_80101A78(0) or (1) returns non-zero. They also set
- * pos.y and f20 (y << 16) of the records f28 and f2C from D_8011B5FC - 0x54 (case 2) and of f24 from D_8011B5FC and f28 and f2C from D_8011B5FC - 0x34 (case 5).
- * Every call ends by storing D_8011B5FC in f38.y of the record at f34. */
-void func_8010162C(StgRec *r) {
-    u32 p;
+/* Places the three scene actors and steps the fade and timed height cues.
+ * Updates the linked records during the two height movements and writes the current
+ * height to the record at f34 each frame. */
+void Stg_step_woods_fade_scene_cue(StgRec *scene) {
+    u32 placement_addr;
 
-    if (r->f10 == 0) {
-        p = PS1_A(D_801154CC) + 0x50; /* PS1-layout: the records at D_801154CC + 0x14, + 0x28 and D_8011551C (the data after the block) */
-        func_8001EAE8(PS1_P(u8, p));
-        func_8001EAE8(PS1_P(u8, p - 0x3C));
-        func_8001EAE8(PS1_P(u8, p - 0x28));
-        r->f06 = 0;
+    if (scene->f10 == 0) {
+        placement_addr = PS1_A(D_801154CC) + 0x50; /* PS1-layout: the records at D_801154CC + 0x14, + 0x28 and D_8011551C (the data after the block) */
+        func_8001EAE8(PS1_P(u8, placement_addr));
+        func_8001EAE8(PS1_P(u8, placement_addr - 0x3C));
+        func_8001EAE8(PS1_P(u8, placement_addr - 0x28));
+        scene->f06 = 0;
     }
-    switch (r->f06) {
+    switch (scene->f06) {
     case 0:
-        if (r->f10 == 0x14) {
+        if (scene->f10 == 0x14) {
             D_8011B604 = 0;
-            r->f06++;
+            scene->f06++;
         }
         break;
     case 1:
-        if (func_80101BB4(0) != 0) {
-            r->f06++;
+        if (Stg_draw_woods_scene_fade(0) != 0) {
+            scene->f06++;
         }
         break;
-    case 2: { /* y and c are locals of the arm and the child stores are written out in cases 2 and 5: a shared tail (goto) or function-wide locals change registers (15 differing lines) */
-        s32 y;
-        StgRec *c;
+    case 2: { /* height and actor are locals of the arm and the child stores are written out in cases 2 and 5: a shared tail (goto) or function-wide locals change registers (15 differing lines) */
+        s32 height;
+        StgRec *actor;
 
-        func_80101BB4(1);
+        Stg_draw_woods_scene_fade(1);
         if (func_80101A78(0) != 0) {
-            r->f06++;
+            scene->f06++;
         }
-        y = (u16)D_8011B5FC - 0x54;
-        c = PS1_P(StgRec, r->f28);
-        c->pos.y = y;
-        c->f20 = (u32)y << 16;
-        c = PS1_P(StgRec, r->f2C);
-        c->pos.y = y;
-        c->f20 = (u32)y << 16;
+        height = (u16)D_8011B5FC - 0x54;
+        actor = PS1_P(StgRec, scene->f28);
+        actor->pos.y = height;
+        actor->f20 = (u32)height << 16;
+        actor = PS1_P(StgRec, scene->f2C);
+        actor->pos.y = height;
+        actor->f20 = (u32)height << 16;
         break;
     }
     case 3:
-        func_80101BB4(1);
-        if (r->f10 == 0xB4) {
-            r->f06++;
+        Stg_draw_woods_scene_fade(1);
+        if (scene->f10 == 0xB4) {
+            scene->f06++;
         }
         break;
     case 4:
-        func_80101BB4(1);
-        if (r->f10 == 0x208) {
-            r->f06++;
+        Stg_draw_woods_scene_fade(1);
+        if (scene->f10 == 0x208) {
+            scene->f06++;
         }
         break;
     case 5: {
-        s32 y;
-        StgRec *c;
+        s32 height;
+        StgRec *actor;
 
-        func_80101BB4(1);
+        Stg_draw_woods_scene_fade(1);
         if (func_80101A78(1) != 0) {
-            r->f06++;
+            scene->f06++;
         }
-        y = (u16)D_8011B5FC; /* (u16): D_8011B5FC is s16 and the original reads it with lhu; without the cast one line differs (formlint) */
-        c = PS1_P(StgRec, r->f24);
-        c->pos.y = y;
-        c->f20 = (u32)y << 16;
-        y -= 0x34;
-        c = PS1_P(StgRec, r->f28);
-        c->pos.y = y;
-        c->f20 = (u32)y << 16;
-        c = PS1_P(StgRec, r->f2C);
-        c->pos.y = y;
-        c->f20 = (u32)y << 16;
+        height = (u16)D_8011B5FC; /* (u16): D_8011B5FC is s16 and the original reads it with lhu; without the cast one line differs (formlint) */
+        actor = PS1_P(StgRec, scene->f24);
+        actor->pos.y = height;
+        actor->f20 = (u32)height << 16;
+        height -= 0x34;
+        actor = PS1_P(StgRec, scene->f28);
+        actor->pos.y = height;
+        actor->f20 = (u32)height << 16;
+        actor = PS1_P(StgRec, scene->f2C);
+        actor->pos.y = height;
+        actor->f20 = (u32)height << 16;
         break;
     }
     default:
-        func_80101BB4(1);
+        Stg_draw_woods_scene_fade(1);
         break;
     }
-    PS1_P(StgRec, r->f34)->f38.y = D_8011B5FC;
+    PS1_P(StgRec, scene->f34)->f38.y = D_8011B5FC;
 }
 
 void func_8003187C(u8 *rec);
@@ -875,7 +871,7 @@ extern s8 D_800B5318;
 extern s8 D_800B5319;
 
 /* When f10 is 0 calls func_80031A4C on the objects at +0x38 and +0x3C, clears the byte at +6, sets the player's f448 to 0x80, D_800B5318 to 0 and
- * D_800B5319 to 6 and sets mask 2 in the player's f00. Then on the byte at +6 (0 clears D_8011B604, adds 1 and falls into 1; 1 calls func_80101BB4(2)
+ * D_800B5319 to 6 and sets mask 2 in the player's f00. Then on the byte at +6 (0 clears D_8011B604, adds 1 and falls into 1; 1 calls Stg_draw_woods_scene_fade(2)
  * and adds 1 once it returns non-zero; 2 and up do nothing). */
 void func_801018B0(StgRec *r) {
     s32 state; /* signed: the original compares with slti; a u8 gives sltiu */
@@ -904,7 +900,7 @@ void func_801018B0(StgRec *r) {
         D_8011B604 = 0;
         ((StgRecF06 *)r)->f06++;
     }
-    if (func_80101BB4(2) != 0) {
+    if (Stg_draw_woods_scene_fade(2) != 0) {
         ((StgRecF06 *)r)->f06++;
     }
 }
@@ -1000,18 +996,18 @@ typedef struct {
 PS1_LAYOUT(StgDB, 0x78);
 extern u32 D_80098934[];
 
-/* Draws a 0x140 by 0xF0 grey tile at (0, 0) (code 0x62) and a draw-mode packet from the scratchpad primitive pointer, and links both into the ordering table of
- * D_80098934[0]. The level by mode is 0 for 2 * D_8011B604 up to 0x32, 1 for 0x32, 2 for 0x32 - 2 * D_8011B604 down to 0; cases 0 and 2 count D_8011B604 up
- * (to 0xFF) and return 1 once it is 0x19 or more, otherwise 0. */
-s32 func_80101BB4(s32 mode) {
+/* Draws a full-screen grey tile at the current fade level and links its draw-mode
+ * packet. Mode 1 holds the level. Modes 0 and 2 advance the fade and return 1
+ * when the counter reaches the end. */
+s32 Stg_draw_woods_scene_fade(s32 mode) {
     TILE *tile = PS1_P(TILE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
-    u32 *prim_ptr;
-    DR_MODE *dm; /* PS1-layout: the tile's slot is 0x28 bytes, the packet follows it */
-    u8 *p;
-    u32 *ot;
-    s32 done = 0;
+    u32 *packet_cursor;
+    DR_MODE *draw_mode; /* PS1-layout: the tile's slot is 0x28 bytes, the packet follows it */
+    u8 *packet_slot;
+    u32 *ordering_table;
+    s32 finished = 0;
     s32 level;
-    s32 t;
+    s32 fade_frame;
 
     setlen(tile, 3);
     setcode(tile, 0x60);
@@ -1022,11 +1018,11 @@ s32 func_80101BB4(s32 mode) {
     setcode(tile, getcode(tile) | 2);
     switch (mode) {
     case 0:
-        t = (u8)D_8011B604; /* (u8): D_8011B604 is declared s8 and the original reads it with lbu; without the cast lb is emitted (formlint: 1 line) */
-        if ((u8)t < 0x19) {
-            level = t * 2;
+        fade_frame = (u8)D_8011B604; /* (u8): D_8011B604 is declared s8 and the original reads it with lbu; without the cast lb is emitted (formlint: 1 line) */
+        if ((u8)fade_frame < 0x19) {
+            level = fade_frame * 2;
         } else {
-            done = 1;
+            finished = 1;
             level = 0x32;
         }
         tile->b0 = level;
@@ -1042,14 +1038,14 @@ s32 func_80101BB4(s32 mode) {
         tile->r0 = 0x32;
         break;
     case 2:
-        t = (u8)D_8011B604; /* (u8): as above, lbu not lb */
-        if ((u8)t < 0x19) {
-            level = 0x32 - t * 2;
+        fade_frame = (u8)D_8011B604; /* (u8): as above, lbu not lb */
+        if ((u8)fade_frame < 0x19) {
+            level = 0x32 - fade_frame * 2;
             tile->b0 = level;
             tile->g0 = level;
             tile->r0 = level;
         } else {
-            done = 1;
+            finished = 1;
             tile->b0 = 0;
             tile->g0 = 0;
             tile->r0 = 0;
@@ -1059,16 +1055,16 @@ s32 func_80101BB4(s32 mode) {
         }
         break;
     }
-    prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
-    p = PS1_P(u8, *prim_ptr);
-    dm = (DR_MODE *)(p + 0x28); /* PS1-layout: the packet after the 0x28-byte tile slot; the pointer is read a second time here, as the original does */
-    *prim_ptr = PS1_A(dm);
-    SetDrawMode(dm, 0, 0, 0x4F, NULL);
-    *prim_ptr += 0x28;
-    ot = &PS1_P(StgDB, D_80098934[0])->ot;
-    addPrim(ot, tile);
-    addPrim(ot, (P_TAG *)(p + 0x28)); /* PS1-layout: the same packet, addressed through p as the original does (not through dm) */
-    return done;
+    packet_cursor = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    packet_slot = PS1_P(u8, *packet_cursor);
+    draw_mode = (DR_MODE *)(packet_slot + 0x28); /* PS1-layout: the packet after the 0x28-byte tile slot; the pointer is read a second time here, as the original does */
+    *packet_cursor = PS1_A(draw_mode);
+    SetDrawMode(draw_mode, 0, 0, 0x4F, NULL);
+    *packet_cursor += 0x28;
+    ordering_table = &PS1_P(StgDB, D_80098934[0])->ot;
+    addPrim(ordering_table, tile);
+    addPrim(ordering_table, (P_TAG *)(packet_slot + 0x28)); /* PS1-layout: the same packet, addressed through packet_slot as the original does (not through draw_mode) */
+    return finished;
 }
 
 typedef void StgU8Fn(u8 *);

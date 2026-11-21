@@ -145,7 +145,7 @@ extern s16 D_800B55F0;
 extern s16 D_800B55F2;
 extern s16 D_800B55F4;
 extern s8 D_800B55F8;
-void func_80101E74(void);
+void St0d_set_preview_player_pose(void);
 u8 *func_80031418(void);
 extern s32 D_800BC740;
 extern s32 D_800BC744;
@@ -153,7 +153,7 @@ extern s32 D_800BC748;
 extern s32 D_800BC770;
 extern s32 D_800BC774;
 extern s32 D_800BC778;
-void func_80101F14(StgRec *arg0);
+void St0d_animation_preview_setup(StgRec *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void func_8010288C(u8 *, void *);
@@ -1853,10 +1853,10 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 void func_80107EF8(StgRec *, void *);
-void func_80108040(void *, void *);
+void Stg_camera_scene_step(void *, void *);
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2 and sets fAD = fAC. Calls func_80107EF8(rec,
- * rec + 0x348) when f08 == 0, else func_80108040; then func_80051B68(rec, 1, -1, 0). When mask
+ * rec + 0x348) when f08 == 0, else Stg_camera_scene_step; then func_80051B68(rec, 1, -1, 0). When mask
  * 0x02 of f00 is set: func_8002C8CC(rec, 0x30, 0x200, 0). Then when fAC != fAD:
  * func_800322A8(rec, fAC, 0) and return, else func_80032488(rec). */
 void func_80107DDC(ObjHdr *h) {
@@ -1871,7 +1871,7 @@ void func_80107DDC(ObjHdr *h) {
     if (rec->f08 == 0) {
         func_80107EF8(rec, (u8 *)rec + 0x348); /* PS1-layout */
     } else {
-        func_80108040(rec, (u8 *)rec + 0x348); /* PS1-layout */
+        Stg_camera_scene_step(rec, (u8 *)rec + 0x348); /* PS1-layout */
     }
     func_80051B68((u8 *)rec, 1, -1, 0);
     if (rec->f00 & 2) {
@@ -1953,9 +1953,9 @@ typedef struct {
 } St0dCamEnt;
 PS1_LAYOUT(St0dCamEnt, 12);
 
-/* Stg_camera_scene_step (proposed): holds the player during a camera scene, waits for dialogue/fades, then
+/* Holds the player during a camera scene, waits for dialogue/fades, then
  * restores control and optionally publishes a camera request before release. */
-void func_80108040(void *object, void *args) {
+void Stg_camera_scene_step(void *object, void *args) {
     StgRec *rec = (StgRec *)object;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 turn;
@@ -2064,7 +2064,7 @@ void func_80108040(void *object, void *args) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80108040);
+INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", Stg_camera_scene_step);
 #endif
 
 /* Stg_rowtab_create: takes a free object record (func_80031418; returns NULL when there is none) and sets it up as a table of rows. owner is the stage record
@@ -2802,45 +2802,43 @@ void St0d_animation_preview_init(StgRec *rec) {
 extern u16 D_800C0C26;
 extern u16 D_800C0C2A;
 
-/* sel = the byte at +0x360. When mask 0x2000 of D_800C0C2A is set: sel++ (back to 0 when it
- * reaches 4), func_800322A8(rec, sel, 0) and return. Otherwise by the masks of D_800C0C26:
- * 0x10 pos.x -= 10, 0x40 pos.x += 10, 0x80 pos.z -= 10, 0x20 pos.z += 10, 0x400 pos.y -= 10,
- * 0x100 pos.y += 10. Then fix = pos << 16 per axis and func_80032488(rec). */
-void func_80109A38(StgRec *rec) {
-    StgMove *m = (StgMove *)rec;
-    u8 *sel = &((St0dAnimationPreviewRec *)rec)->animation;
+/* Cycles through four animations on the select input. Otherwise, moves
+ * the preview actor on the input axes and updates the fixed-point position. */
+void St0d_animation_preview_step(StgRec *preview) {
+    StgMove *motion = (StgMove *)preview;
+    u8 *animation = &((St0dAnimationPreviewRec *)preview)->animation;
 
     if (D_800C0C2A & 0x2000) {
-        *sel = *sel + 1;
-        if (*sel >= 4) {
-            *sel = 0;
+        *animation = *animation + 1;
+        if (*animation >= 4) {
+            *animation = 0;
         }
-        func_800322A8((u8 *)rec, *sel, 0);
+        func_800322A8((u8 *)preview, *animation, 0);
         return;
     }
     if (D_800C0C26 & 0x10) {
-        m->pos.x = m->pos.x - 0xA;
+        motion->pos.x = motion->pos.x - 0xA;
     }
     if (D_800C0C26 & 0x40) {
-        m->pos.x = m->pos.x + 0xA;
+        motion->pos.x = motion->pos.x + 0xA;
     }
     if (D_800C0C26 & 0x80) {
-        m->pos.z = m->pos.z - 0xA;
+        motion->pos.z = motion->pos.z - 0xA;
     }
     if (D_800C0C26 & 0x20) {
-        m->pos.z = m->pos.z + 0xA;
+        motion->pos.z = motion->pos.z + 0xA;
     }
     if (D_800C0C26 & 0x400) {
-        m->pos.y = m->pos.y - 0xA;
+        motion->pos.y = motion->pos.y - 0xA;
     }
     if (D_800C0C26 & 0x100) {
-        m->pos.y = m->pos.y + 0xA;
+        motion->pos.y = motion->pos.y + 0xA;
     }
-    m->fix.x = (u32)m->pos.x << 0x10;
+    motion->fix.x = (u32)motion->pos.x << 0x10;
     /* z before y: the store order that matches */
-    m->fix.z = (u32)m->pos.z << 0x10;
-    m->fix.y = (u32)m->pos.y << 0x10;
-    func_80032488(rec);
+    motion->fix.z = (u32)motion->pos.z << 0x10;
+    motion->fix.y = (u32)motion->pos.y << 0x10;
+    func_80032488(preview);
 }
 
 extern u32 D_8010E4D4[];

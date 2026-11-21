@@ -6,7 +6,7 @@
 # Recipe and SHA-256: docs/pc-playthrough.md, Segments, m7-segroute18-r1. Made live (doorroute.Walker on pc_game --cd-timing cpu),
 # then each pass moment rewritten as its cd:N+K moment.
 # Walked backward up the steps to (0,118) below the chest at (0,-97,256), turned to yaw 2048 (two CIRCLE legs) and CIRCLE: the chest
-# (st1d func_80113238, f0C 99, f0E 0x37) calls func_8005C150(2, 0, 0x37, 0); its text's command func_80057A24 sets flag 0x537
+# (st1d Stg_interactive_object_state, f0C 99, f0E 0x37) calls func_8005C150(2, 0, 0x37, 0); its text's command Moji_cmd_call_selected sets flag 0x537
 # (0x500 | item), the chest sets 0x463 (0x400 + 99). End at pass 7300: stage 29 / area 3, (0,-97,118), HP 96; replay --end-pass 7300.
 # The next key's card is this route's live state saved by --save-at at pass 6500 (Continue from card 2; docs/pc-playthrough.md).
 cd:9+400 START,6

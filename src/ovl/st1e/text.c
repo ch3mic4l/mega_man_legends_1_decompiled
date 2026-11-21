@@ -718,7 +718,7 @@ void Ending_step_script_close(StgRec *rec) {
 void func_8001E6C0(s32, s32, s32);
 u8 *func_8001EAE8(u8 *);
 void func_8001F20C(u8 *, u8 *);
-u8 *func_800316BC(void);
+u8 *Pool_take_classC0_object(void);
 extern u8 D_8010444C[];
 extern u8 D_8010487C[];
 extern u8 D_8010496C[];
@@ -740,7 +740,7 @@ void Stg_start_scene_script(TitleCtl *ctl) { /* ctl is unused; Stg_step_scene_co
         i += 1;
         spawn_row += 0x14;
     } while (i < 0xC);
-    fx = func_800316BC();
+    fx = Pool_take_classC0_object();
     if (fx != NULL) {
         fx[0] = 1; /* PS1-layout */
         fx[2] = 6; /* PS1-layout */

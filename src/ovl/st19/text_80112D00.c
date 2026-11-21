@@ -57,7 +57,7 @@ void func_8001D854(u8 a);
 s32 Sce_flag_test(u32 a);
 extern s16 D_80098A72;
 extern u8 D_800B526D;
-void func_80100820(StgRec *arg0);
+void St19_step_flag_52_transition_42(StgRec *arg0);
 void func_801008F0(StgRec *arg0);
 void func_8010094C(StgRec *arg0);
 void func_8001DF10(void *);
@@ -79,7 +79,7 @@ void func_80100C6C(StgRec *arg0);
 extern u8 D_801171C0;
 void func_80100CD0(StgRec *arg0);
 void func_8001E20C(s32);
-void func_80100D34(StgRec *arg0);
+void St19_release_scene_actors_by_flag_52(StgRec *arg0);
 extern u8 D_801171C8[];
 void func_80100DDC(StgRec *arg0);
 extern u8 D_801171A0[];
@@ -343,12 +343,12 @@ u8 *func_8001EAE8(u8 *arg0);
 extern s32 D_8011851C;
 void func_80111C08();
 void func_80111C6C();
-void func_80110BD0(StgHdlRec *h);
+void St19_phase_00_cue_04_start_linked_actors(StgHdlRec *h);
 void func_80111C6C(u8 *);
 void func_80110CCC(StgHdlRec *h);
 void func_80110D14(StgHdlRec *h);
 void func_80110DF0(StgHdlRec *h);
-void func_80110E44(StgHdlRec *h);
+void St19_phase_00_cue_0A_select_player_scripts(StgHdlRec *h);
 void func_80110F44(StgHdlRec *h);
 void func_801110B4(StgHdlRec *h);
 void func_80111144(StgHdlRec *h);
@@ -356,7 +356,7 @@ void func_8011119C(StgHdlRec *h);
 void func_8011122C(StgHdlRec *arg0);
 extern s32 D_800BC7D4;
 extern s16 D_80118E88[];
-void func_80111564(StgHdlRec *h);
+void St19_step_phase_03_linked_actor_cues(StgHdlRec *h);
 void func_80111DE4(s32 arg0);
 void func_801119DC(StgHdlRec *h);
 void func_8002EE90(s32 a, s32 b);
@@ -381,17 +381,17 @@ void func_8011251C(StgHdlRec *arg0);
 void func_80112544(StgHdlRec *h);
 void func_801126CC(StgHdlRec *h);
 void func_80112738(StgHdlRec *arg0);
-void func_8011277C(StgHdlRec *h);
+void St19_actor_cue_09_set_linked_actor_states(StgHdlRec *h);
 void func_80111E84(s32 a);
 void func_80111EC0(s32 a);
-void func_801128E8(StgHdlRec *h);
+void St19_actor_cue_0A_select_scripts_and_set_linked_actor_states(StgHdlRec *h);
 void func_801129C8(StgHdlRec *arg0);
 void func_80112A10(StgHdlRec *arg0);
 void func_80112A38(StgHdlRec *arg0);
 void func_80112A60(StgHdlRec *h);
 void func_80112A88(StgHdlRec *arg0);
 void func_80112ADC(StgHdlRec *arg0);
-void func_80112B04(StgHdlRec *h);
+void St19_actor_cue_11_advance_three_linked_actors(StgHdlRec *h);
 extern u8 D_801190D8[];
 extern u8 D_801197C0[];
 extern u8 D_8011909C[];
@@ -796,23 +796,24 @@ void func_801137F0(StgRec *rec) {
     }
 }
 
-/* Switch on D_800C4C58. 0x9B: func_800322A8(rec, 0xB, 0), f114 = 0x14, func_801139E4(rec, rec + 0x4E0, 0x1B), f0D = 0. 0xAA: func_801139E4(rec, rec + 0x4E0, 0x1C). 0xC8: func_801139E4(rec, rec + 0x4E0, 0x1D). */
-void func_80113874(StgRec *rec) {
-    St19Rec14 *sub;
+/* At scene count 0x9B, starts clip 0xB and selects actor script 0x1B.
+ * Takes script cues 0x1C and 0x1D at the later counts 0xAA and 0xC8. */
+void St19_select_late_actor_script_cues(StgRec *actor) {
+    St19Rec14 *cursor;
 
-    sub = (St19Rec14 *)rec->f4E0;
+    cursor = (St19Rec14 *)actor->f4E0;
     switch (D_800C4C58) {
     case 0x9B:
-        func_800322A8((u8 *)rec, 0xB, 0);
-        rec->f114 = 0x14;
-        func_801139E4(rec, sub, 0x1B);
-        rec->f0D = 0;
+        func_800322A8((u8 *)actor, 0xB, 0);
+        actor->f114 = 0x14;
+        func_801139E4(actor, cursor, 0x1B);
+        actor->f0D = 0;
         break;
     case 0xAA:
-        func_801139E4(rec, sub, 0x1C);
+        func_801139E4(actor, cursor, 0x1C);
         break;
     case 0xC8:
-        func_801139E4(rec, sub, 0x1D);
+        func_801139E4(actor, cursor, 0x1D);
         break;
     }
 }

@@ -58,3 +58,4 @@ Stg_start_animation_5 = 0x80102C8C; // type:func
 Stg_start_animation_6 = 0x80102CD8; // type:func
 Stg_start_animation_3 = 0x80101DDC; // type:func
 Stg_start_animation_7 = 0x80102D24; // type:func
+Stg_scroll_sprite_list = 0x80102FD8; // type:func

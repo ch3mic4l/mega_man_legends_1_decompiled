@@ -161,9 +161,9 @@ def test_a_non_static_helper_or_an_original_is_never_caller():
 def test_a_helper_called_by_a_tested_matching_function():
     # Stg_fx_matrix: the caller is a C definition of the unit, not a FUNCTIONAL record
     units = [unit("main", [rec("main", "Stg_fx_matrix", "{ }", helper=True, static=True)],
-                  extra_defs={"func_8004441C": "{ Stg_fx_matrix(); }"})]
-    got = classes(uf.classify(units, {"func_8004441C"}, {}))
-    assert got[("main", "Stg_fx_matrix")] == ("caller", "called by func_8004441C")
+                  extra_defs={"Stage_fade_step": "{ Stg_fx_matrix(); }"})]
+    got = classes(uf.classify(units, {"Stage_fade_step"}, {}))
+    assert got[("main", "Stg_fx_matrix")] == ("caller", "called by Stage_fade_step")
 
 
 # --- static linkage ------------------------------------------------------------------------------

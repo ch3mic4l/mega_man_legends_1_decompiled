@@ -104,7 +104,7 @@ void func_80104FB4(StgHdlRec *scene);
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_8010D400(StgRec *);
+void Stg_face_near_obj_step(StgRec *);
 extern u32 D_80116864[];
 extern u16 Game_stage;
 void func_80105178(StgRec *rec);
@@ -206,7 +206,7 @@ void func_8001DCD0(u32 arg0);
 s32 func_8004B414(u8 *rec);
 extern SVECTOR D_801170A4;
 extern s16 D_801170A8;
-void func_8010AB8C(StgRec *rec);
+void Stg_forest_script_walk_on_cue(StgRec *rec);
 extern s32 D_801170AC;
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
@@ -236,7 +236,7 @@ void func_8010C7E8(StgRec *rec);
 void func_8010C934(StgRec *rec);
 void func_8010C954(StgRec *rec);
 s32 func_8001A050(s32 id, StgPos *pos);
-void func_8010CB4C(ObjHdr *rec);
+void Stg_step_forest_cued_actor(ObjHdr *rec);
 void func_8010D020(StgRec *rec);
 void func_8010D0B4(StgRec *rec);
 extern u32 D_80117104[];
@@ -249,16 +249,14 @@ void func_8010DAE8(StgRec *rec);
 void func_8010DC34(StgRec *rec);
 void func_8010DC54(StgRec *rec);
 void func_8010DC74(StgRec *rec);
-/* State machine of a walk toward two near objects in turn: state 0 starts the walk animation (fAC 1, speed 0x3C, turn rate 0x20) toward the object of id
- * +0xC (its position copied to +0x354), state 1 turns toward it until the turn is done (then sets scene flag 0x606 and steps the state), state 2 takes
- * the object of id +0xD, state 3 turns and walks (func_8002FEA4) until the distance squared is under 0x800 (stops the animation, sets flag 0x606).
- * Both walking states play sound 0x10C while fA6 is 1. */
-void func_8010DE18(StgRec *rec) {
+/* Turn toward the actor selected by f0C, then walk to the one
+ * selected by f0D. Flag 0x606 signals each completed phase. */
+void Stg_turn_then_walk_to_actor(StgRec *rec) {
     s32 turn;
     s32 dx;
     s32 dz;
     u8 *sub = (u8 *)rec + 0x348; /* PS1-layout: the StgSub and the position at +0xC, from the record base */
-    u8 *near;
+    u8 *target_actor;
 
     switch (rec->state) {
     case 0:
@@ -266,8 +264,8 @@ void func_8010DE18(StgRec *rec) {
         rec->f44 = 0x3C;
         rec->f64 = 0x20;
         rec->state = rec->state + 1;
-        near = func_80036294(rec->f0C);
-        *(StgPos *)(sub + 0xC) = ((StgMove *)near)->pos; /* PS1-layout */
+        target_actor = func_80036294(rec->f0C);
+        *(StgPos *)(sub + 0xC) = ((StgMove *)target_actor)->pos; /* PS1-layout */
         /* fallthrough */
     case 1:
         turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(sub + 0xC), rec->f56, rec->f64); /* PS1-layout */
@@ -282,8 +280,8 @@ void func_8010DE18(StgRec *rec) {
         break;
     case 2:
         rec->state = rec->state + 1;
-        near = func_80036294(rec->f0D);
-        *(StgPos *)(sub + 0xC) = ((StgMove *)near)->pos; /* PS1-layout */
+        target_actor = func_80036294(rec->f0D);
+        *(StgPos *)(sub + 0xC) = ((StgMove *)target_actor)->pos; /* PS1-layout */
         /* fallthrough */
     case 3:
         rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(sub + 0xC), rec->f56, rec->f64)) & 0xFFF; /* PS1-layout */

@@ -1,0 +1,10 @@
+/* DATA-OK: test fixtures, not game data. */
+/* Equivalence test of the FUNCTIONAL `Stg_route_turn_advance` of the st03 overlay (the C symbol of the PC build is st03__Stg_route_turn_advance): a walker's heading step of the 424 B family.
+ * The body of the test is walker424.h; this file names the overlay's route table (D_80117388) and its snap and step callees (func_80111524, func_80111A50). */
+#define WK_SYM st03__Stg_route_turn_advance
+#define WK_NAME "st03 Stg_route_turn_advance"
+#define WK_TAB 0x00117388u
+#define WK_SNAP FTG_ST03_1524
+#define WK_STEP FTG_ST03_1A50
+#define WK_ENTRY functest_st03_Stg_route_turn_advance
+#include "walker424.h"

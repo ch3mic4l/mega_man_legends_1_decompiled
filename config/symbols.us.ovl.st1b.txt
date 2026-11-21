@@ -121,3 +121,4 @@ Stg_start_animation_10 = 0x80108B9C; // type:func
 Stg_start_animation_11 = 0x80108BE8; // type:func
 Stg_near_mode2_pick = 0x801031BC; // type:func
 Stg_near_mode7_camera_begin = 0x80104694; // type:func
+Stg_route_turn_advance = 0x8010A380; // type:func

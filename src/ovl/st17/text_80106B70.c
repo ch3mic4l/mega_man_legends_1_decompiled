@@ -51,15 +51,10 @@ void func_80106EBC(void *arg0, StgInitB *arg1, s32 arg2);
 void func_80106EE4(u8 *rec, void *cur);
 extern u8 D_800C4C48[];
 
-/* State handler. Copies pos, fix, rot to pos2, fix2, rot2 and fAC to fAD, then switches on f08 (scene = D_800C4C48; scene byte +9 and word +0x10 are tested).
- * 0: f00 |= 2, func_8002F9C4(rec, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, fAC = 4, f78 = 0, fAD = 0xFF, the table at +0x4E0 gets f02 = 0, func_80106E94(.., 0) and func_80106EBC(.., 0), f08++.
- * 1: fAD = 0xFF; on byte 3 / word 0xA, func_80106EBC(.., 2), f08++.
- * 2: byte 3 / word 0x2D: func_80106E94(.., 2) and func_80106EBC(.., 0); byte 4 / word 1: func_80106E94(.., 1), func_80106EBC(.., 1), fAC = 5, f08++.
- * 3: fAD = 0xFF; on byte 4 / word 0xA, f08++.
- * 4: byte 5 / word 1: func_80106EBC(.., 3); byte 5 / word 0x1E: func_80106E94(.., 3). Then fA4 3, 0x11, 0x19, 0x20 sets scene byte +7 to 1, 2, 3, 4.
- * Finally func_80106EE4(rec, table); if fAC != fAD, func_800322A8(rec, fAC, table f02), else func_80032488(rec). */
-/* FAKEMATCH(ps1-split, edited body): the scene byte +7 (the top byte of SceneRec f04, the state word) goes in through PS1_SET_WORD_BYTE (a byte store inside a declared word, R1, user 2026-11-19); byte +9 and the counter word as SceneRec f09 / f10 (no hand casts); functest st17_func_80106B70 */
-void func_80106B70(ObjHdr *h) {
+/* Group 6 mode 1 selects two scripts and changes from clip 4 to clip 5.
+ * In the final mode, four animation frame cues write the top byte of the scene state. */
+/* FAKEMATCH(ps1-split, edited body): the scene byte +7 (the top byte of SceneRec f04, the state word) goes in through PS1_SET_WORD_BYTE (a byte store inside a declared word, R1, user 2026-11-19); byte +9 and the counter word as SceneRec f09 / f10 (no hand casts); functest st17_St17_group_06_step_scene_scripts */
+void St17_group_06_step_scene_scripts(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgTabRec *tab;
     SceneRec *scene;

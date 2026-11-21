@@ -640,10 +640,10 @@ void func_80100ED0(StgHdlRec *h) {
 }
 
 void func_80100D38(s32 value);
-StgFx *func_80104E7C(s16 *);
+StgFx *Stg_spawn_effect_0D(s16 *);
 
 /* f10 == 0: func_80100D38(6); f00 |= 0x02 on the records at f28, f2C, f30, f34, +0x38, +0x3C, f40 and +0x44; f09/state/f0C set on some (f28: f09 = 1, state = 0, f0C = 1;
-   f2C and f30: f09 = 0, state = 0; +0x38: f09 = 2, state = 0). func_80104E7C is called with five (x, y, z) halfword triples:
+   f2C and f30: f09 = 0, state = 0; +0x38: f09 = 2, state = 0). Stg_spawn_effect_0D is called with five (x, y, z) halfword triples:
    (0xB8,-0x6E,0x12C), (0x46,-0x6E,0x10E), (0x3F,-0x6E,0xB4), (0x3F,-0x6E,0x28), (0xC8,-0x6E,0x8C). The fx record at +0x48: f38 = (0xF0, -0x46, 0x7C), f09 = 2.
    f10 == 0x1E: f0C = 0 on the f28 record. f10 == 0x5A: f09 = 4, state = 0 on the f40 record. */
 /* Proposed Title_step_scene_6_effects. Initializes scene-6 linked actor modes and five effects, then changes linked actor controls at frames
@@ -684,18 +684,18 @@ void func_80100F8C(StgHdlRec *h) {
         sp[0] = 0xB8;
         sp[1] = -0x6E;
         sp[2] = 0x12C;
-        func_80104E7C(sp);
+        Stg_spawn_effect_0D(sp);
         sp[0] = 0x46;
         sp[2] = 0x10E;
-        func_80104E7C(sp);
+        Stg_spawn_effect_0D(sp);
         sp[0] = 0x3F;
         sp[2] = 0xB4;
-        func_80104E7C(sp);
+        Stg_spawn_effect_0D(sp);
         sp[2] = 0x28;
-        func_80104E7C(sp);
+        Stg_spawn_effect_0D(sp);
         sp[0] = 0xC8;
         sp[2] = 0x8C;
-        func_80104E7C(sp);
+        Stg_spawn_effect_0D(sp);
         fx = PS1_P(StgFx, *(u32 *)&((StgRec *)h)->f48);
         fx->f38.x = 0xF0;
         fx->f38.y = -0x46;
@@ -1013,7 +1013,7 @@ void func_80101810(StgHdlRec *h) {
 }
 
 /* When f10 == 0: func_80101678(6); f00 |= 0x02 on the records at f28, f2C, f30, f34, +0x38, +0x3C, f40 and +0x44; f28: f09 = 6, state = 0, f0C = 1;
-   f2C: f09 = 2, state = 0, f0C = 1. Then the same five func_80104E7C triples as func_80100F8C. */
+   f2C: f09 = 2, state = 0, f0C = 1. Then the same five Stg_spawn_effect_0D triples as func_80100F8C. */
 /* At counter zero enables eight linked records, starts actor modes 6 and 2 and spawns five effects. */
 void Title_start_scene_6_actors(StgHdlRec *h) {
     s16 spawn_pos[3];
@@ -1047,18 +1047,18 @@ void Title_start_scene_6_actors(StgHdlRec *h) {
         spawn_pos[0] = 0xB8;
         spawn_pos[1] = -0x6E;
         spawn_pos[2] = 0x12C;
-        func_80104E7C(spawn_pos);
+        Stg_spawn_effect_0D(spawn_pos);
         spawn_pos[0] = 0x46;
         spawn_pos[2] = 0x10E;
-        func_80104E7C(spawn_pos);
+        Stg_spawn_effect_0D(spawn_pos);
         spawn_pos[0] = 0x3F;
         spawn_pos[2] = 0xB4;
-        func_80104E7C(spawn_pos);
+        Stg_spawn_effect_0D(spawn_pos);
         spawn_pos[2] = 0x28;
-        func_80104E7C(spawn_pos);
+        Stg_spawn_effect_0D(spawn_pos);
         spawn_pos[0] = 0xC8;
         spawn_pos[2] = 0x8C;
-        func_80104E7C(spawn_pos);
+        Stg_spawn_effect_0D(spawn_pos);
     }
 }
 
@@ -1743,7 +1743,7 @@ void func_80102D48(ObjHdr *hdr) {
 }
 
 /* An actor slot's handler (ObjCall: D_801054D4[40][10], by kind 40 / sub 10, the table at scratchpad 0x58 of main's first object loop,
- * row D_80105394): on the first call (byte +8 == 0) the set-up of func_8010384C (flag bit 1, animation 0, size words 0x200, colour
+ * row D_80105394): on the first call (byte +8 == 0) the set-up of Stg_step_scripted_actor (flag bit 1, animation 0, size words 0x200, colour
  * 0x4210, the height func_80048E6C finds into pos.y and fix.y), then func_800322A8 with 0x13 and 0, and counts it. Afterwards it copies
  * the motion block (pos2 = pos, fix2 = fix, rot2 = rot) and runs func_80032488. Ends with func_8002C8CC and 0x30. */
 /* Proposed Stg_step_grounded_actor_anim_13. Initializes the grounded actor with animation 0x13, then
@@ -2094,7 +2094,7 @@ void func_80103810(ObjHdr *hdr) {
 
 extern u8 D_800C4C51;
 
-/* The two-script sub-record at +0x4E0 of the actor record func_8010384C handles (PS1-layout, 0xE bytes seen): the addresses of two byte
+/* The two-script sub-record at +0x4E0 of the actor record Stg_step_scripted_actor handles (PS1-layout, 0xE bytes seen): the addresses of two byte
  * scripts (u32, followed with PS1_P) and, per script, the index into it, the value at that index and the value kept from the last step
  * (Stg_step_byte_scripts); the kept values start at -1. */
 typedef struct {
@@ -2116,55 +2116,55 @@ void Stg_step_byte_scripts(StgRec *, StgSeq *);
  * counts it. Afterwards it copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot) and, while D_800C4C50 is 4, calls Stg_reset_byte_scripts:
  * at D_800C4C51 == 1 with 2 when D_800C4C58 is 10 and with 0 at 0x5A; at D_800C4C51 == 2 with 2 at 1 and with 1 at 0x32; then it runs
  * func_80032488. Every path ends with Stg_step_byte_scripts on the record and the sub-record. */
-/* Proposed Stg_step_scripted_actor. Initializes a grounded actor and two byte scripts, changes script
- * selection at scene cues and steps the scripts each frame. */
-void func_8010384C(ObjHdr *h) {
-    StgRec *a;
-    StgSeq *q;
-    s32 hgt;
-    s32 y;
+/* Sets the actor's initial height and starts its paired byte scripts.
+ * Switches scripts at scene cues and advances both scripts each frame. */
+void Stg_step_scripted_actor(ObjHdr *hdr) {
+    StgRec *actor;
+    StgSeq *scripts;
+    s32 height_delta;
+    s32 height;
 
-    a = (StgRec *)h;
-    q = (StgSeq *)((u8 *)a + 0x4E0); /* PS1-layout: a sub-record behind the record */
-    if (a->f08 == 0) {
-        a->f00 |= 2;
-        func_8002F9C4((u8 *)a, NULL);
-        a->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR(a, 0x200, 0);
-        a->f15E = 0x4210;
-        a->f78 = 0;
-        hgt = func_80048E6C((u8 *)a);
-        y = (u16)((StgMove *)a)->pos.y + hgt;
-        ((StgMove *)a)->pos.y = y;
-        ((StgMove *)a)->fix.y = (u32)y << 16;
-        func_800322A8((u8 *)a, 0, 0);
-        Stg_reset_byte_scripts(a, q, 0);
-        a->f08 = a->f08 + 1;
+    actor = (StgRec *)hdr;
+    scripts = (StgSeq *)((u8 *)actor + 0x4E0); /* PS1-layout: actor sub-record behind the record */
+    if (actor->f08 == 0) {
+        actor->f00 |= 2;
+        func_8002F9C4((u8 *)actor, NULL);
+        actor->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
+        actor->f15E = 0x4210;
+        actor->f78 = 0;
+        height_delta = func_80048E6C((u8 *)actor);
+        height = (u16)((StgMove *)actor)->pos.y + height_delta;
+        ((StgMove *)actor)->pos.y = height;
+        ((StgMove *)actor)->fix.y = (u32)height << 16;
+        func_800322A8((u8 *)actor, 0, 0);
+        Stg_reset_byte_scripts(actor, scripts, 0);
+        actor->f08 = actor->f08 + 1;
     } else {
-        ((StgMove *)a)->pos2 = ((StgMove *)a)->pos;
-        ((StgMove *)a)->fix2 = ((StgMove *)a)->fix;
-        ((StgMove *)a)->rot2 = ((StgMove *)a)->rot;
+        ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+        ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+        ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
         if (D_800C4C50 == 4) {
             if (D_800C4C51 == 1) {
                 if (D_800C4C58 == 10) {
-                    Stg_reset_byte_scripts(a, q, 2);
+                    Stg_reset_byte_scripts(actor, scripts, 2);
                 } else if (D_800C4C58 == 0x5A) {
-                    Stg_reset_byte_scripts(a, q, 0);
+                    Stg_reset_byte_scripts(actor, scripts, 0);
                 }
             } else if (D_800C4C51 == 2) {
                 if (D_800C4C58 == 1) {
-                    Stg_reset_byte_scripts(a, q, 2);
+                    Stg_reset_byte_scripts(actor, scripts, 2);
                 } else if (D_800C4C58 == 0x32) {
-                    Stg_reset_byte_scripts(a, q, 1);
+                    Stg_reset_byte_scripts(actor, scripts, 1);
                 }
             }
         }
-        func_80032488(a);
+        func_80032488(actor);
     }
-    Stg_step_byte_scripts(a, q);
+    Stg_step_byte_scripts(actor, scripts);
 }
 
-extern u32 D_80106944[], D_80106950[]; /* Resets the sub-record at +0x4E0 of func_8010384C's actor for script n (0..2): the bytes +0xA, +0x8, +0xD and +0xB to 0, +0xC and +0x9
+extern u32 D_80106944[], D_80106950[]; /* Resets the sub-record at +0x4E0 of Stg_step_scripted_actor's actor for script n (0..2): the bytes +0xA, +0x8, +0xD and +0xB to 0, +0xC and +0x9
  * to -1, and the two script addresses from D_80106944[n] and D_80106950[n]. The record itself is not used. */
 /* three entries each: the two script addresses of each of the three scripts */
 
@@ -2800,27 +2800,28 @@ void Stg_init_effect_delay(StgRec *r) {
 }
 
 /* f0D counts down; at 0 a new record from func_80031618() (when not NULL) gets kind = 1, f2 = 0xD, f3 = 1, f0C = 0xD, f28 = this record, mask 0x20 ORed into f06, f2C/f30/f34 = this record's f1C/f1E/f20 << 16; f0D is then reloaded with (rand() & 7) + 0x1E, whether or not a record was returned. */
-/* Proposed Stg_step_effect_emitter. Counts down f0D, allocates a linked type-0x0D effect when possible and reloads the 30..37-frame delay. */
-void func_80104D34(StgRec *h) {
+/* Counts down to emission and tries to allocate a linked effect at the
+ * emitter's position. Resets the 30–37 frame delay even if the pool is full. */
+void Stg_step_effect_emitter(StgRec *emitter) {
     StgFx *fx;
-    u8 n;
+    u32 frames_left;
 
-    n = ((StgFx *)h)->f0D - 1;
-    ((StgFx *)h)->f0D = n;
-    if (((u32)n << 24) == 0) {
+    frames_left = ((StgFx *)emitter)->f0D - 1;
+    ((StgFx *)emitter)->f0D = frames_left;
+    if (((u32)frames_left << 24) == 0) {
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
             fx->kind = 1;
             fx->f2 = 0xD;
             fx->f3 = 1;
             fx->f0C = 0xD;
-            fx->f28 = (s32)PS1_A((StgFx *)h);
+            fx->f28 = (s32)PS1_A((StgFx *)emitter);
             fx->f06 = fx->f06 | 0x20;
-            fx->f2C = (s32)((u32)((StgFx *)h)->f1C << 16);
-            fx->f30 = (s32)((u32)((StgFx *)h)->f1E << 16);
-            fx->f34 = (s32)((u32)((StgFx *)h)->f20 << 16);
+            fx->f2C = (s32)((u32)((StgFx *)emitter)->f1C << 16);
+            fx->f30 = (s32)((u32)((StgFx *)emitter)->f1E << 16);
+            fx->f34 = (s32)((u32)((StgFx *)emitter)->f20 << 16);
         }
-        ((StgFx *)h)->f0D = (u8)((rand() & 7) + 0x1E);
+        ((StgFx *)emitter)->f0D = (rand() & 7) + 0x1E;
     }
 }
 
@@ -2844,8 +2845,9 @@ void func_80104E10(ObjHdr *h) {
 }
 
 /* Spawns a kind-1 effect (f2 = f0C = 0xD, bit 0x20 of f06 set) at the three halfwords of pos; returns it, or 0 when the pool is full. */
-/* Proposed Stg_spawn_effect_0D. Allocates a kind-1 type-0x0D effect at the supplied position, returning NULL when allocation fails. */
-StgFx *func_80104E7C(s16 *pos) {
+/* Allocates a kind-1 type-0x0D effect at the supplied position.
+ * Returns NULL if the pool is full. */
+StgFx *Stg_spawn_effect_0D(s16 *position) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -2853,10 +2855,10 @@ StgFx *func_80104E7C(s16 *pos) {
         fx->kind = 1;
         fx->f2 = 0xD;
         fx->f0C = 0xD;
-        fx->f1C = pos[0];
-        fx->f1E = pos[1];
+        fx->f1C = position[0];
+        fx->f1E = position[1];
         /* store order kept for the match: f20 before f3/f06 (the f3, f06, f20 order: 19 differing lines, 124 B against 120 B) */
-        fx->f20 = pos[2];
+        fx->f20 = position[2];
         fx->f3 = 0;
         fx->f06 |= 0x20;
         return fx;

@@ -55,7 +55,7 @@ void func_8001D854(u8 a);
 s32 Sce_flag_test(u32 a);
 extern s16 D_80098A72;
 extern u8 D_800B526D;
-void func_80100820(StgRec *arg0);
+void St19_step_flag_52_transition_42(StgRec *arg0);
 void func_801008F0(StgRec *arg0);
 void func_8010094C(StgRec *arg0);
 void func_8001DF10(void *);
@@ -77,7 +77,7 @@ void func_80100C6C(StgRec *arg0);
 extern u8 D_801171C0;
 void func_80100CD0(StgRec *arg0);
 void func_8001E20C(s32);
-void func_80100D34(StgRec *arg0);
+void St19_release_scene_actors_by_flag_52(StgRec *arg0);
 extern u8 D_801171C8[];
 void func_80100DDC(StgRec *arg0);
 extern u8 D_801171A0[];
@@ -466,7 +466,7 @@ void func_8010FB00(StgFx *h) {
 
 extern u16 D_80118388[][3];
 
-/* The object fields func_8010FB3C sets up (PS1-layout: offsets in the comments; overlaps StgRec, so it is its own type). */
+/* The object fields St19_init_spark_phase_table sets up (PS1-layout: offsets in the comments; overlaps StgRec, so it is its own type). */
 typedef struct {
     u8 pad0[0x8];
     u8 f08;         /* 0x08 */
@@ -488,12 +488,12 @@ typedef struct {
 } StgDialRec;
 PS1_LAYOUT(StgDialRec, 0x48);
 
-/* Sets f08 = 1, f0D = 1, clears f09, f0A, f0B and f0F, sets f0E = f0C * 4, the halfwords f1C, f1E and f20 to the three halfwords
- * of D_80118388[f0C] and f24 = 8, then stores i * 8 at the byte +0x28 + 2 * i for i = 0..15. */
-void func_8010FB3C(StgRec *rec) {
-    StgDialRec *dial = (StgDialRec *)rec;
-    u32 i;
-    s8 *p;
+/* Initializes the timed-spark records from the three halfwords in their variant row.
+ * Seeds sixteen phase bytes at stride two, each eight units apart. */
+void St19_init_spark_phase_table(StgRec *effect) {
+    StgDialRec *dial = (StgDialRec *)effect;
+    u32 index;
+    s8 *phaseByte;
 
     dial->f08 = 1;
     dial->f0D = 1;
@@ -507,13 +507,13 @@ void func_8010FB3C(StgRec *rec) {
     dial->f1E = D_80118388[dial->f0C][1];
     dial->f20 = D_80118388[dial->f0C][2]; /* f20 before f24: the original's schedule */
     dial->f24 = 8;
-    i = 0;
-    p = (s8 *)((u8 *)dial + 0x28); /* PS1-layout */
+    index = 0;
+    phaseByte = (s8 *)((u8 *)dial + 0x28); /* PS1-layout */
     do { /* bottom-tested counted loop, the 16 entries are 2 bytes apart */
-        *p = i * 8;
-        i++;
-        p += 2;
-    } while (i < 0x10U);
+        *phaseByte = index * 8;
+        index++;
+        phaseByte += 2;
+    } while (index < 0x10U);
 }
 
 extern u8 D_8011835C[];
@@ -529,15 +529,15 @@ void func_8010FBF4(StgRec *r) {
     }
 }
 
-void func_8010FCD4(StgRec *);
+void St19_sparks_step_draw(StgRec *);
 
-/* Adds 1 to f0E when mask 0x01 of the scratchpad halfword at +0x2 is set, calls func_8010FCD4(record), and calls func_80031988(record)
+/* Adds 1 to f0E when mask 0x01 of the scratchpad halfword at +0x2 is set, calls St19_sparks_step_draw(record), and calls func_80031988(record)
  * when D_800C4C50 equals D_8011835C[f0C * 2 + 1]. */
 void St19_step_timed_sparks(StgRec *rec) {
     if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 1) {
         rec->f0E = (rec->f0E + 1);
     }
-    func_8010FCD4(rec);
+    St19_sparks_step_draw(rec);
     if (D_800C4C50 == D_8011835C[rec->f0C * 2 + 1]) {
         func_80031988((u8 *)rec);
     }
@@ -548,7 +548,7 @@ void St19_step_timed_sparks(StgRec *rec) {
 #ifdef NON_MATCHING
 extern s32 rsin(s32);
 u32 *func_8002D464(void);
-void func_8010FCD4(StgRec *rec) {
+void St19_sparks_step_draw(StgRec *rec) {
     u8 spark_index;
     for (spark_index = 0; spark_index < 16; spark_index++) {
         u8 *spark_counter = (u8 *)rec + 0x28 + spark_index * 2; /* PS1-layout: the counter bytes at +0x28, 2 apart */
@@ -582,7 +582,7 @@ void func_8010FCD4(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010F628", func_8010FCD4);
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010F628", St19_sparks_step_draw);
 #endif
 
 extern u32 D_80118494[];
@@ -681,37 +681,36 @@ extern u16 D_801184B2[];
 extern u16 D_801184B4[];
 extern u8 D_801184B8[];
 
-/* When f0F (signed byte) is 1: every 8th value of f09 (mask 0x07 clear) takes a record from func_80031618 and, if it got one, fills it
- * (kind 3, f2/f3/f0C/f0F from this record's f02/f03/f0C/f0F, f0D = 1, f0E = 0x40, f1C and f20 from D_801184B0/D_801184B4 minus
- * rand() & 0x7F, f1E from D_801184B2, f14 = 0x3D48000E, f18 = 0x2E808080, f22 = 0x40, f23 = 0, f24 from D_801184B8). Then f09 += 1. */
-void func_801100AC(StgRec *r) {
-    StgFx *fx;
-    s8 i; /* narrow index: s32 changes 4 differing lines and shrinks the function from 340 to 336 bytes (the original sign-extends the byte) */
+/* Emits a kind-3 particle every eight ticks while the emitter is enabled.
+ * Uses the emitter variant to select its position and randomizes two axes. */
+void St19_emit_kind_03_particles(StgRec *emitter) {
+    StgFx *particle;
+    s8 variant; /* narrow index: s32 changes 4 differing lines and shrinks the function from 340 to 336 bytes (the original sign-extends the byte) */
 
-    if (*(s8 *)&r->f0F == 1) {
-        if (!(r->f09 & 7)) {
-            fx = (StgFx *)func_80031618();
-            if (fx != NULL) {
+    if (*(s8 *)&emitter->f0F == 1) {
+        if (!(emitter->f09 & 7)) {
+            particle = (StgFx *)func_80031618();
+            if (particle != NULL) {
                 /* f0C and f03 are read again below, not cached: caching either changes 4-8 lines and shrinks the function from 340 to 336 bytes */
-                i = r->f0C + r->f03 * 2;
-                fx->kind = 3;
-                fx->f2 = r->f02;
-                fx->f3 = r->f03;
-                fx->f0C = r->f0C;
-                fx->f0D = 1;
-                fx->f0E = 0x40;
-                fx->f0F = r->f0F;
-                fx->f1C = D_801184B0[i * 8] - (rand() & 0x7F);
-                fx->f20 = D_801184B4[i * 8] - (rand() & 0x7F);
-                fx->f1E = D_801184B2[i * 8];
-                fx->f14 = 0x3D48000E;
-                fx->f18 = 0x2E808080;
-                fx->f22 = 0x40;
-                fx->f23 = 0;
-                fx->f24 = (s8)D_801184B8[i * 16]; /* the cast stays: without it 2 lines differ and the function shrinks from 340 to 332 bytes */
+                variant = emitter->f0C + emitter->f03 * 2;
+                particle->kind = 3;
+                particle->f2 = emitter->f02;
+                particle->f3 = emitter->f03;
+                particle->f0C = emitter->f0C;
+                particle->f0D = 1;
+                particle->f0E = 0x40;
+                particle->f0F = emitter->f0F;
+                particle->f1C = D_801184B0[variant * 8] - (rand() & 0x7F);
+                particle->f20 = D_801184B4[variant * 8] - (rand() & 0x7F);
+                particle->f1E = D_801184B2[variant * 8];
+                particle->f14 = 0x3D48000E;
+                particle->f18 = 0x2E808080;
+                particle->f22 = 0x40;
+                particle->f23 = 0;
+                particle->f24 = (s8)D_801184B8[variant * 16]; /* the cast stays: without it 2 lines differ and the function shrinks from 340 to 332 bytes */
             }
         }
-        r->f09++;
+        emitter->f09++;
     }
 }
 
@@ -729,24 +728,23 @@ extern s8 D_801184BD[];
 extern s8 D_801184BE[];
 extern s8 D_801184BF[];
 
-/* When f0E (signed byte) is above 0, with i = f0C + f3 * 2 (a signed byte) and every table indexed [i * 16]: adds D_801184B9 + (D_801184BD & rand())
- * to f1C, subtracts D_801184BA + (D_801184BE & rand()) from f1E, adds D_801184BB + (D_801184BF & rand()) to f20, adds D_801184BC to f24,
- * subtracts 0x010101 from f18 and subtracts 1 from f0E. Otherwise calls func_80031988(record). */
-void func_80110220(StgRec *h) {
-    StgFx *fx = (StgFx *)h;
-    s8 i; /* narrow index: s32 changes 14 differing lines and shrinks the function from 352 to 348 bytes (the original sign-extends the byte) */
+/* Moves and dims a live kind-3 particle, then decrements its lifetime.
+ * Releases the record once that lifetime expires. */
+void St19_step_kind_03_particle_motion_and_fade(StgRec *header) {
+    StgFx *particle = (StgFx *)header;
+    s8 variant; /* narrow index: s32 changes 14 differing lines and shrinks the function from 352 to 348 bytes (the original sign-extends the byte) */
 
-    if (*(s8 *)&fx->f0E > 0) {
-        i = fx->f0C + fx->f3 * 2;
-        fx->f1C += D_801184B9[i * 16] + (D_801184BD[i * 16] & rand());
-        fx->f1E -= D_801184BA[i * 16] + (D_801184BE[i * 16] & rand());
-        fx->f20 += D_801184BB[i * 16] + (D_801184BF[i * 16] & rand());
-        fx->f24 += D_801184BC[i * 16]; /* f24, f18, f0E in this order: the other orders move the f18 load and the f0E store */
-        fx->f18 += 0xFFFEFEFF;
-        fx->f0E--;
+    if (*(s8 *)&particle->f0E > 0) {
+        variant = particle->f0C + particle->f3 * 2;
+        particle->f1C += D_801184B9[variant * 16] + (D_801184BD[variant * 16] & rand());
+        particle->f1E -= D_801184BA[variant * 16] + (D_801184BE[variant * 16] & rand());
+        particle->f20 += D_801184BB[variant * 16] + (D_801184BF[variant * 16] & rand());
+        particle->f24 += D_801184BC[variant * 16]; /* f24, f18, f0E in this order: the other orders move the f18 load and the f0E store */
+        particle->f18 += 0xFFFEFEFF;
+        particle->f0E--;
         return;
     }
-    func_80031988((u8 *)h);
+    func_80031988((u8 *)header);
 }
 
 /* Calls func_80031988(record). */

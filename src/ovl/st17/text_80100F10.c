@@ -33,66 +33,59 @@ void func_8002FEA4(u8 *, s32, s32, s32);
 void func_800322A8(u8 *, s32, s32);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2, then switches on f08. States 1 and 3 do
- * nothing. State 0: sets mask 0x02 of f00, calls func_8002F9EC(rec, NULL), f158 = 0x02000200,
- * the f15C/f15E word = 0x200 then f15E = 0x4210, f44 = f48 = -0x10E, fAC = 1, f78 = f0C = f0D =
- * 0, fAD = 0xFF, f08 += 1. State 2: pos.x += 0xC and f1C = pos.x << 16. State 4: while f0C is
- * below 0x40 (signed), f58 -= 3 and f0C += 1; while f0D is below 0x3C, f44 -= 9, f48 -= 9 and
- * f0D += 1; then func_8002FEA4(rec, f44, 0, f48). After the switch: when the byte fAC differs
- * from fAD, calls func_800322A8(rec, 1, 0x2E) and fAD = fAC; otherwise calls func_80032538(rec)
- * and func_800334C4(rec) when f08 is 4, else func_80032488(rec). Ends with func_80051B68(rec, 1,
- * -1, 0). */
-void func_80100F10(ObjHdr *h) {
-    StgRec *obj = (StgRec *)h;
-    StgMove *r = (StgMove *)obj;
+/* Starts clip 1 at frame 0x2E and later moves along positive X.
+ * The final motion subtracts from roll and both horizontal velocities. */
+void St17_step_actor_positive_x_and_roll(ObjHdr *header) {
+    StgRec *actor = (StgRec *)header;
+    StgMove *motion = (StgMove *)actor;
 
-    r->pos2 = r->pos;
-    r->fix2 = r->fix;
-    r->rot2 = r->rot;
-    switch (obj->f08) {
+    motion->pos2 = motion->pos;
+    motion->fix2 = motion->fix;
+    motion->rot2 = motion->rot;
+    switch (actor->f08) {
     case 1:
     case 3:
         break;
     case 0:
-        obj->f00 |= 2;
-        func_8002F9EC((u8 *)obj, NULL);
-        obj->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* the word store, then f15E on top: both stay for the match */
-        obj->f15E = 0x4210;
-        obj->f44 = -0x10E;
-        obj->f48 = -0x10E;
-        obj->fAC = 1;
-        obj->f78 = 0;
-        obj->f0C = 0;
-        obj->f0D = 0;
-        obj->fAD = 0xFF;
-        obj->f08++;
+        actor->f00 |= 2;
+        func_8002F9EC((u8 *)actor, NULL);
+        actor->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR(actor, 0x200, 0); /* the word store, then f15E on top: both stay for the match */
+        actor->f15E = 0x4210;
+        actor->f44 = -0x10E;
+        actor->f48 = -0x10E;
+        actor->fAC = 1;
+        actor->f78 = 0;
+        actor->f0C = 0;
+        actor->f0D = 0;
+        actor->fAD = 0xFF;
+        actor->f08++;
         break;
     case 2:
-        obj->pos.x += 0xC;
-        obj->f1C = (u32)obj->pos.x << 0x10;
+        actor->pos.x += 0xC;
+        actor->f1C = (u32)actor->pos.x << 0x10;
         break;
     case 4:
-        if (obj->f0C < 0x40) {
-            obj->f58 -= 3;
-            obj->f0C++;
+        if (actor->f0C < 0x40) {
+            actor->f58 -= 3;
+            actor->f0C++;
         }
-        if (obj->f0D < 0x3C) {
-            obj->f44 -= 9;
-            obj->f48 -= 9;
-            obj->f0D++;
+        if (actor->f0D < 0x3C) {
+            actor->f44 -= 9;
+            actor->f48 -= 9;
+            actor->f0D++;
         }
-        func_8002FEA4((u8 *)obj, obj->f44, 0, obj->f48);
+        func_8002FEA4((u8 *)actor, actor->f44, 0, actor->f48);
         break;
     }
-    if ((u8)obj->fAC != obj->fAD) { /* the asm reads fAC as a byte (lbu), the field is s8 */
-        func_800322A8((u8 *)obj, 1, 0x2E);
-        obj->fAD = obj->fAC;
-    } else if (obj->f08 == 4) {
-        func_80032538(obj);
-        func_800334C4((u8 *)obj);
+    if ((u8)actor->fAC != actor->fAD) { /* the asm reads fAC as a byte (lbu), the field is s8 */
+        func_800322A8((u8 *)actor, 1, 0x2E);
+        actor->fAD = actor->fAC;
+    } else if (actor->f08 == 4) {
+        func_80032538(actor);
+        func_800334C4((u8 *)actor);
     } else {
-        func_80032488(obj);
+        func_80032488(actor);
     }
-    func_80051B68((u8 *)obj, 1, -1, 0);
+    func_80051B68((u8 *)actor, 1, -1, 0);
 }

@@ -200,7 +200,7 @@ void Cd_loader_init(void);
 void Card_init(void);
 void func_80019DE0(void);
 void Game_display_setup(void);
-void func_80012BC4(void);
+void Thread_init_slots(void);
 s32 Frame_vsync_cb(void);
 void Debug_clear_text_queue(void);
 
@@ -228,7 +228,7 @@ void Game_system_init(void) {
     func_80019DE0();
     ChangeClearPAD(0);
     Game_display_setup();
-    func_80012BC4();
+    Thread_init_slots();
     D_80098934 = PS1_A(D_800C0C48);
     D_800D9B00[0] = 0;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) = 0;
@@ -372,9 +372,9 @@ void Debug_mem_view_draw(u32 addr, u32 mode);
 
 /* The crash screen, handler of event 0xF0000010: copies the 16 exception-code names and the faulting thread's 48 TCB words, resets
  * both display buffers, then loops forever drawing the register page (cause, EPC, registers) or, on pages 1-3, a memory dump; pad bit 0 turns the
- * page, bit 0x1000 switches the dump between RAM and scratchpad. FUNCTIONAL (test src/pc/functest/func_8001246C.c); PC_HOOK(frame)
+ * page, bit 0x1000 switches the dump between RAM and scratchpad. FUNCTIONAL (test src/pc/functest/Debug_draw_crash_screen.c); PC_HOOK(frame)
  * at the loop top is the PC build's bounded exit (empty on PS1); the TCB and frame buffers are reached as PS1 addresses (C1). */
-s32 func_8001246C(void) {
+s32 Debug_draw_crash_screen(void) {
     u32 names[16];
     u32 cursors[2];
     u32 regs[48];
@@ -471,17 +471,17 @@ s32 func_8001246C(void) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001246C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game", Debug_draw_crash_screen);
 #endif
 
 extern s32 Debug_exception_event_handle;
-s32 func_8001246C(void);
+s32 Debug_draw_crash_screen(void);
 
 /* Installs the crash report handler when the main frame entry sees a zero debug flag.
  * Registers and enables event 0xF0000010 in a critical section, saving the handle in Debug_exception_event_handle. */
 void Debug_install_crash_handler(void) {
     EnterCriticalSection();
-    Debug_exception_event_handle = OpenEvent(0xF0000010, 0x1000, 0x1000, func_8001246C);
+    Debug_exception_event_handle = OpenEvent(0xF0000010, 0x1000, 0x1000, Debug_draw_crash_screen);
     EnableEvent(Debug_exception_event_handle);
     ExitCriticalSection();
 }
@@ -511,7 +511,7 @@ extern u8 Debug_memory_halfword_row_format[]; /* the halfword-row format */
 
 /* Memory-viewer dump: clears D_800987D4, then prints 16 rows of 8 bytes from the PS1 address addr at positions 0x5010, 0x6010, ...
  * (one text line per row): mode 0 as two words, mode 1 as four halfwords, mode 2 as eight bytes; any
- * other mode prints nothing. Only func_8001246C (the 0xF0000010 event handler, FUNCTIONAL) calls it. */
+ * other mode prints nothing. Only Debug_draw_crash_screen (the 0xF0000010 event handler, FUNCTIONAL) calls it. */
 void Debug_mem_view_draw(u32 addr, u32 mode) {
     u32 row;
 
@@ -543,12 +543,12 @@ void Debug_mem_view_draw(u32 addr, u32 mode) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_80012BC4.c (pc_functest: the four slots' fields, the TCBs' status words, the nine routine words and the running-slot word, every other byte kept, TCB table in KSEG0 or KSEG1 form). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/Thread_init_slots.c (pc_functest: the four slots' fields, the TCBs' status words, the nine routine words and the running-slot word, every other byte kept, TCB table in KSEG0 or KSEG1 form). */
 extern u32 Thread_routine_defaults[]; /* the nine thread routine words (code addresses), copied verbatim into THREAD_ROUTINES */
 
 /* Initializes all four thread slots and their BIOS TCB status words. Each gets its own stack and the BIOS gp.
  * Copies nine routine addresses to THREAD_ROUTINES and makes slot 0 current. */
-void func_80012BC4(void) {
+void Thread_init_slots(void) {
     ThreadSlot *slot = (ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS);
     u32 *routine_dst;
     s32 index;
@@ -578,7 +578,7 @@ void func_80012BC4(void) {
     D_801F8300[0] = THREAD_SLOTS;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012BC4);
+INCLUDE_ASM("asm/us/main/nonmatchings/game", Thread_init_slots);
 #endif
 
 typedef void ThreadFn(void);
@@ -773,7 +773,7 @@ void func_8001319C(void) {
 
 /* The body of task 0, installed by func_80011C90 before its frame loop: clears the two-byte record
  * D_80098B1C (TaskStateRec, include/taskrec.h: state +0, sub-step +1), then each frame calls the handler
- * that the state byte selects from Boot_task_handlers (Boot_init_task, func_800133D8 (title), Boot_idle_task_state),
+ * that the state byte selects from Boot_task_handlers (Boot_init_task, Boot_start_title_task (title), Boot_idle_task_state),
  * passing it the record, and yields (func_80012E98(1)). It never returns; the handlers step `state` and `sub` themselves. */
 typedef void TaskStateFn(TaskStateRec *rec);
 extern TaskStateRec D_80098B1C[1]; /* addressed by lui/%lo, not $gp: `absolute_externs` in config/compilers.yaml (D1) */
@@ -849,15 +849,15 @@ void func_80013420(void);
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
 /* m7-mainfix1: 9 differing lines, 52/64 B; independent assembly model
  * and mutant checks in src/pc/functest/main_task_controls.c. */
-/* Matching needs the D1 file-boundary decision for the Z tail after the cut window (docs/hard.md, func_800133D8). */
-void func_800133D8(TaskStateRec *unused) {
+/* Matching needs the D1 file-boundary decision for the Z tail after the cut window (docs/hard.md, Boot_start_title_task). */
+void Boot_start_title_task(TaskStateRec *unused) {
     *(s32 *)&D_80098AA8 = 0; /* PS1-layout: the record's first word */
     D_80098AAC = 0;
     D_80098AB0 = 0;
     func_80012F78(func_80013420);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800133D8);
+INCLUDE_ASM("asm/us/main/nonmatchings/game", Boot_start_title_task);
 #endif
 
 /* Leaves boot task state 2 idle until the dispatcher yields. */
@@ -883,14 +883,14 @@ void func_80031AA4(void);
 
 typedef void TaskFn(u8 *r);
 
-/* The title screen's task (func_800133D8, state 1 of Boot_run_task's table, installs it; the exits of several screens in main, st01, st07
+/* The title screen's task (Boot_start_title_task, state 1 of Boot_run_task's table, installs it; the exits of several screens in main, st01, st07
  * and st15 start it again through func_80012F78): sets the scratchpad byte 1 to 2, clears D_80098AB4 and three Game_work bytes, queues CD request 0x14 and runs the screen's set-up
  * calls, then each frame runs the handler of the title object's kind (task->b.state, table Title_state_handlers: kind 4 is Title_menu_step) and
  * yields. In kind 2 a confirm press (pad bits 0x4008) plays sound 0x82 and switches to the menu (kind 4), at step 1 when the fade-in
  * countdown D_80098A72 is positive or the countdown and the fade overlay flag D_80098A70 are both 0, else at step 0.
  * MATCHING (m7-swfix20; was FUNCTIONAL): the C unchanged but for D_80098AB4 and D_80098A70 as incomplete arrays (8 differing lines as
  * scalars, the two gp-relative accesses; every main file declares D_80098A70 so since m7-swfix21) and TaskRec moved out
- * of func_800133D8's NON_MATCHING block. Proposed name: Title_task. */
+ * of Boot_start_title_task's NON_MATCHING block. Proposed name: Title_task. */
 void func_80013420(void) {
     TaskRec *task = &D_80098AA8;
 
@@ -1032,7 +1032,7 @@ void func_800175D8(void);
 void func_800175FC(void);
 void func_80016FD4(void);
 void func_80038370(s32 *eye, s32 *target);
-void func_80028DE0(void);
+void Model_draw_jointed_pools(void);
 
 /* Per-frame set-up of the title scene: runs the shared update calls, then links the big ordering table of the current buffer (the one
  * the scratchpad byte 0 selects; 0x1000 words each) behind slot 4 of the buffer's small table, so the small table's chain continues
@@ -1046,7 +1046,7 @@ void Title_update_scene_frame(void) {
     func_80016FD4();
     func_80038370((s32 *)Title_scene_camera_eye, (s32 *)Title_scene_camera_target); /* PS1-layout: view uses the first three words of each vector */
     func_800175FC();
-    func_80028DE0();
+    Model_draw_jointed_pools();
     buffer_index = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
     db = PS1_P(GameDB, D_80098934);
     addPrims(&db->ot[4], (D_800A4D40 + buffer_index * 0x1000 + 0x1000) - 1, D_800A4D40 + buffer_index * 0x1000);

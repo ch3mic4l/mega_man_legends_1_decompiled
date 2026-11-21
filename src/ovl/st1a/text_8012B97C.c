@@ -82,7 +82,7 @@ void MainGate_step_south_terminal(StgFx *terminal) {
 
 typedef struct { u8 b[4]; } StgBlob4; /* alignment 1: the copy is a lwl/lwr/swl/swr pair */
 extern StgBlob4 D_801006E4; /* the rodata word 0x0104FEFE (INCLUDE_RODATA below) */
-s32 func_8012C1C0(StgRec *arg0, StgBlob4 *arg1);
+s32 Stg_player_in_box(StgRec *arg0, StgBlob4 *arg1);
 
 /* Sets trigger mask 1 after flag 0x35 or entry into the rectangle.
  * Entry before flag 0x35 also sets scene flag 0x604. */
@@ -90,7 +90,7 @@ void MainGate_step_flag_35_or_bounds_trigger(StgFx *trigger) {
     StgBlob4 player_bounds = D_801006E4;
 
     if (Sce_flag_test(0x35) == 0) {
-        if (func_8012C1C0((StgRec *)trigger, &player_bounds) == 0) {
+        if (Stg_player_in_box((StgRec *)trigger, &player_bounds) == 0) {
             return;
         }
         func_8001DA8C(0x604);
@@ -110,13 +110,13 @@ void MainGate_show_message_1B_in_bounds(StgFx *trigger) {
     case 0:
         if (Sce_flag_test(0x6D) != 0) {
             ((StgRec *)trigger)->f08 = 1;
-        } else if (func_8012C1C0((StgRec *)trigger, &player_bounds) != 0) {
+        } else if (Stg_player_in_box((StgRec *)trigger, &player_bounds) != 0) {
             ((StgRec *)trigger)->f09 += 1;
         }
         return;
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
-            if (func_8012C1C0((StgRec *)trigger, &player_bounds) != 0) {
+            if (Stg_player_in_box((StgRec *)trigger, &player_bounds) != 0) {
                 ((StgRec *)trigger)->f09 += 1;
             } else {
                 ((StgRec *)trigger)->f09 = 0;
@@ -141,7 +141,7 @@ void MainGate_show_message_1B_in_bounds(StgFx *trigger) {
 extern StgBlob4 D_801006EC; /* the rodata word copied to rect (INCLUDE_RODATA below) */
 
 /* Scene handler on f09: reads flag 0x56, mask 0x08 in D_800C1C8A
- * and the player box D_801006EC through func_8012C1C0.
+ * and the player box D_801006EC through Stg_player_in_box.
  * Waits on mask 0x00800000 in D_80098A58, calls func_80053A08(4, 6)
  * and sets mask 0x08; completed or already-selected paths set f08 to 1. */
 void func_8012BD4C(StgFx *fx) {
@@ -152,13 +152,13 @@ void func_8012BD4C(StgFx *fx) {
         if ((D_800C1C8A[0] & 8) || (Sce_flag_test(0x56) != 0)) {
             D_800C1C8A[0] |= 8;
             ((StgRec *)fx)->f08 = 1;
-        } else if (func_8012C1C0((StgRec *)fx, &rect) != 0) {
+        } else if (Stg_player_in_box((StgRec *)fx, &rect) != 0) {
             ((StgRec *)fx)->f09 += 1;
         }
         return;
     case 1:
         if (!(D_80098A58 & 0x800000)) {
-            if (func_8012C1C0((StgRec *)fx, &rect) != 0) {
+            if (Stg_player_in_box((StgRec *)fx, &rect) != 0) {
                 ((StgRec *)fx)->f09 += 1;
             } else {
                 ((StgRec *)fx)->f09 = 0;
@@ -181,7 +181,7 @@ void func_8012BD4C(StgFx *fx) {
 extern StgBlob4 D_801006F0; /* the rodata word copied to rect (INCLUDE_RODATA below) */
 
 /* Scene handler on f09: reads flag 0x56, mask 0x10 in D_800C1C8A
- * and the player box D_801006F0 through func_8012C1C0.
+ * and the player box D_801006F0 through Stg_player_in_box.
  * Waits on mask 0x00800000 in D_80098A58, calls func_80053A08(4, 8)
  * and sets mask 0x10; completed or already-selected paths set f08 to 1. */
 void func_8012BEC4(StgFx *fx) {
@@ -192,13 +192,13 @@ void func_8012BEC4(StgFx *fx) {
         if ((D_800C1C8A[0] & 0x10) || (Sce_flag_test(0x56) != 0)) {
             D_800C1C8A[0] |= 0x10;
             ((StgRec *)fx)->f08 = 1;
-        } else if (func_8012C1C0((StgRec *)fx, &rect) != 0) {
+        } else if (Stg_player_in_box((StgRec *)fx, &rect) != 0) {
             ((StgRec *)fx)->f09 += 1;
         }
         return;
     case 1:
         if (!(D_80098A58 & 0x800000)) {
-            if (func_8012C1C0((StgRec *)fx, &rect) != 0) {
+            if (Stg_player_in_box((StgRec *)fx, &rect) != 0) {
                 ((StgRec *)fx)->f09 += 1;
             } else {
                 ((StgRec *)fx)->f09 = 0;
@@ -222,7 +222,7 @@ extern StgBlob4 D_801006F4; /* rodata word, copied to the stack like D_801006E4 
 
 /* Scene handler on f09: in case 0, an already-set mask 0x20 in D_800C1C8A or flag 0x56 ends
  * at once (f08 = 1); flag 0x56 also sets mask 0x24. Otherwise the player box D_801006F4
- * through func_8012C1C0 and D_80098A58 gate func_80053A08(4, 7), mask 0x20 and f08 = 1. */
+ * through Stg_player_in_box and D_80098A58 gate func_80053A08(4, 7), mask 0x20 and f08 = 1. */
 void func_8012C03C(StgFx *fx) {
     StgBlob4 rect = D_801006F4;
 
@@ -234,7 +234,7 @@ void func_8012C03C(StgFx *fx) {
                 ((StgRec *)fx)->f08 = 1;
                 return;
             }
-            if (func_8012C1C0((StgRec *)fx, &rect) != 0) {
+            if (Stg_player_in_box((StgRec *)fx, &rect) != 0) {
                 ((StgRec *)fx)->f09 += 1;
             }
         } else {
@@ -243,7 +243,7 @@ void func_8012C03C(StgFx *fx) {
         return;
     case 1:
         if (!(D_80098A58 & 0x00800000)) {
-            if (func_8012C1C0((StgRec *)fx, &rect) != 0) {
+            if (Stg_player_in_box((StgRec *)fx, &rect) != 0) {
                 ((StgRec *)fx)->f09 += 1;
             } else {
                 ((StgRec *)fx)->f09 = 0;
@@ -268,20 +268,20 @@ void func_8012C1B4(StgFx *fx) {
     fx->f08 = 1;
 }
 
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1a_func_8012C1C0.c). The best hand form of this C is 15 differing lines (104 B, permuter score 395; a
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1a_Stg_player_in_box.c). The best hand form of this C is 15 differing lines (104 B, permuter score 395; a
  * permuter run of 4 x 10-25 min reached 120 only with a form that is not an honest one: docs/hard-m7-sweep71.md), register choices only.
  *
  * Whether the player (D_800B51C4, D_800B51C8: x and z, 512 units to the cell) is inside the box the four bytes of the blob describe, in cells: the player's cell minus the signed low corner
  * (b[0] for x, b[1] for z), taken as 16 bits, is below the extent (b[2] for x, b[3] for z). The z test runs only when the x test passes; returns 1 for inside, else 0; arg0 is not used. */
 #ifdef NON_MATCHING
-s32 func_8012C1C0(StgRec *rec, StgBlob4 *rect) {
+s32 Stg_player_in_box(StgRec *rec, StgBlob4 *rect) {
     if ((u16)((D_800B51C4[0] >> 9) - (s8)rect->b[0]) < rect->b[2]) {
         return (u16)((D_800B51C8[0] >> 9) - (s8)rect->b[1]) < rect->b[3];
     }
     return 0;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8012B97C", func_8012C1C0);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8012B97C", Stg_player_in_box);
 #endif
 
 /* Switch on rec->state. State 0: calls func_800398F8(4, 0x200, 0x400, D_800B51C4) and increments

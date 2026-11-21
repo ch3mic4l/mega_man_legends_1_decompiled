@@ -74,10 +74,10 @@ PS1_LAYOUT(StgTrig, 6);
 extern u8 D_800C4C48[]; /* main's scene record */
 extern s32 D_800C4C64;
 void func_8010C5D0(StgRec *, s32);
-void func_8010C6B8(StgRec *);
+void Stg_step_sequences_ab(StgRec *);
 extern s32 D_8011CD74[]; /* a table of s32 steps */
 extern u8 D_80122424;
-u8 *func_800316BC(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */
+u8 *Pool_take_classC0_object(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */
 typedef struct { u8 kind; u8 pad1; u8 f2; u8 f3; u8 f4; u8 f5; } StgPoolSlot; /* PS1-layout, partial: the pool slot's first bytes */
 PS1_LAYOUT(StgPoolSlot, 6); /* the view's extent, not the allocator's 0x24-byte stride */
 extern s8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
@@ -410,26 +410,26 @@ void func_80100A70(TitleCtl *c) {
     }
 }
 
-/* Title controller, by its counter f10: at 0 it takes three records from func_800316BC (kind 1; f2/f3 = 3/2, 3/3 and 4/0; f4 and f5 0);
+/* Title controller, by its counter f10: at 0 it takes three records from Pool_take_classC0_object (kind 1; f2/f3 = 3/2, 3/3 and 4/0; f4 and f5 0);
  * at 0x1A, 0x21 and 0x28 the records at f44, f48 and f40 take f09 = 1, state 0; at 0x31 the object takes f09 = 9, state 0 and
  * D_80122424 is set to 1. */
 void func_80100A94(TitleCtl *c) {
     StgPoolSlot *p;
 
     if (c->f10 == 0) {
-        p = (StgPoolSlot *)func_800316BC();
+        p = (StgPoolSlot *)Pool_take_classC0_object();
         p->kind = 1;
         p->f2 = 3;
         p->f4 = 0;
         p->f3 = 2;
         p->f5 = 0;
-        p = (StgPoolSlot *)func_800316BC();
+        p = (StgPoolSlot *)Pool_take_classC0_object();
         p->kind = 1;
         p->f2 = 3;
         p->f4 = 0;
         p->f3 = 3;
         p->f5 = 0;
-        p = (StgPoolSlot *)func_800316BC();
+        p = (StgPoolSlot *)Pool_take_classC0_object();
         p->kind = 1;
         p->f2 = 4;
         p->f4 = 0;
@@ -437,19 +437,19 @@ void func_80100A94(TitleCtl *c) {
         p->f5 = 0;
     }
     if (c->f10 == 0x1A) {
-        PS1_P(StgRec, c->f44)->f09 = 1;
+        PS1_P(StgRec, c->f44)->f09 = 1; /* f44 read twice: one cached local gives 8 differing lines, 340 -> 332 B (formlint) */
         PS1_P(StgRec, c->f44)->state = 0;
     }
     if (c->f10 == 0x21) {
-        PS1_P(StgRec, c->f48)->f09 = 1;
+        PS1_P(StgRec, c->f48)->f09 = 1; /* f48 read twice: one cached local gives 8 differing lines, 340 -> 332 B (formlint) */
         PS1_P(StgRec, c->f48)->state = 0;
     }
     if (c->f10 == 0x28) {
-        PS1_P(StgRec, c->f40)->f09 = 1;
+        PS1_P(StgRec, c->f40)->f09 = 1; /* f40 read twice: one cached local gives 8 differing lines, 340 -> 332 B (formlint) */
         PS1_P(StgRec, c->f40)->state = 0;
     }
     if (c->f10 == 0x31) {
-        PS1_P(StgRec, c->obj)->f09 = 9;
+        PS1_P(StgRec, c->obj)->f09 = 9; /* obj read twice: one cached local gives 7 differing lines, 340 -> 332 B (formlint) */
         PS1_P(StgRec, c->obj)->state = 0;
         D_80122424 = 1;
     }

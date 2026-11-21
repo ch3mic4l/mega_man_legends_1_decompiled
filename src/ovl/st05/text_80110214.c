@@ -386,13 +386,13 @@ void func_801100BC(StgRec *arg0);
 void func_801100DC(StgRec *arg0);
 void func_801100FC(StgRec *arg0);
 /* Turn toward the player during two timed animation phases, advancing the
- * state when each countdown expires. Proposed name: Stg_run_turn_countdown. */
+ * state when each countdown expires. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: cancelling pointer steps remain; plain decrement form is 12
  * lines / 300 B versus 304 B. Independent fixture covers all states and timer
  * wrap. Cast the countdown to u32 before shifting to keep top-bit values
  * defined; this preserves the 0-line / 304 B NON_MATCHING result. */
-void func_80110214(StgRec *rec) {
+void Stg_run_turn_countdown(StgRec *rec) {
     u8 *countdown = (u8 *)rec + 0x368; /* PS1-layout: the countdown-record; its halfword at +4 is the step's countdown, at +0xA the wander angle */
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     char state = rec->state;
@@ -432,7 +432,7 @@ void func_80110214(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110214", func_80110214);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110214", Stg_run_turn_countdown);
 #endif
 
 /* Switch on state. Case 0 sets state to 1 and fAC (+0xAC) to 0, then falls into case 1. Case 1

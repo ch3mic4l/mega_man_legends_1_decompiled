@@ -231,7 +231,7 @@ typedef struct {
 } AnimEntryPair;
 PS1_LAYOUT(AnimEntryPair, 8);
 
-/* The part of an actor record (PS1-layout) that func_800323FC reads and writes; +0x100 is a word and also the bytes (phase, hold count). */
+/* The part of an actor record (PS1-layout) that Actor_anim_step_secondary reads and writes; +0x100 is a word and also the bytes (phase, hold count). */
 typedef struct {
     u8 pad0[0xF8];
     u32 anim;
@@ -248,39 +248,39 @@ typedef struct {
 } ActAnimStep;
 PS1_LAYOUT(ActAnimStep, 0x108);
 
-/* Steps the animation's hold count (cur.b.hold) down by one and, at zero, moves to the next entry (control byte >= 0), reloads the hold
- * count (-1), or jumps to entry (control & 0x7F) of the animation (other negative values); the new entry's first word becomes the
- * record's +0x100. `val` is stored in +0x106 (the incoming `ctl` is unused). Same logic as func_80032488, for the record's second set of animation fields (+0xF8..+0x106).
- * MATCHING (m7-farmperm3: a farm permuter hit, reduced to two locals). Two things matter, both measured: a copy of the entry word (first) is taken before the hold
- * test, and the original u32 (ent) is then reused for the test's result; with a local of its own for the result the registers of the entry pointer, the control byte
- * and its copy come out rotated (7 differing lines). The copy is followed (PS1_P) only inside the test: the entry word of a finished animation need not be an address. */
-void func_800323FC(void *rec, s32 val, s32 ctl) {
-    ActAnimStep *r = rec;
-    AnimEntry *e;
-    u32 first;
-    u32 ent;
+/* Ticks the secondary animation after Actor_mode_step keeps its key.
+ * Saves the supplied low mode bits at +0x106; the incoming key is unused.
+ * At zero hold, advances, reloads the delay or branches by entry byte +3.
+ * MATCHING (m7-farmperm3): saves the entry before reusing its local for
+ * the zero test (separate test local: 7 differing lines). A finished
+ * animation can leave a nonaddress entry word; translate only at zero. */
+void Actor_anim_step_secondary(void *record, s32 mode_or_control, s32 control) {
+    ActAnimStep *actor = record;
+    AnimEntry *entry;
+    u32 entry_addr;
+    u32 entry_or_expired;
     /* unused frame slot shared with the sibling functions func_80012988, Sce_flag_test, Stage_copy_halfwords (in this unit): the same 8 B frame, registers saved at sp+none, unused local area sp+0..7 */
     u8 pad[8];
 
-    ent = r->entry;
-    r->h106 = val;
-    r->cur.b.hold--;
-    first = ent;
-    ent = r->cur.b.hold == 0;
-    if (ent) {
-        e = PS1_P(AnimEntry, first); /* only here: the address is followed only when the hold count reaches 0 (a stale entry word must not be translated before) */
-        ctl = e->b.b3;
-        val = ctl;
-        if (ctl < 0) {
-            if (ctl == -1) {
-                r->cur.b.hold = e->b.b1;
+    entry_or_expired = actor->entry;
+    actor->h106 = mode_or_control;
+    actor->cur.b.hold--;
+    entry_addr = entry_or_expired;
+    entry_or_expired = actor->cur.b.hold == 0;
+    if (entry_or_expired) {
+        entry = PS1_P(AnimEntry, entry_addr); /* only here: the address is followed only when the hold count reaches 0 (a stale entry word must not be translated before) */
+        control = entry->b.b3;
+        mode_or_control = control;
+        if (control < 0) {
+            if (control == -1) {
+                actor->cur.b.hold = entry->b.b1;
             } else {
-                r->entry = r->anim + (val & 0x7F) * 8;
-                r->cur.w = PS1_P(AnimEntry, r->entry)->w;
+                actor->entry = actor->anim + (mode_or_control & 0x7F) * 8;
+                actor->cur.w = PS1_P(AnimEntry, actor->entry)->w;
             }
         } else {
-            r->entry += 8;
-            r->cur.w = PS1_P(AnimEntry, r->entry)->w;
+            actor->entry += 8;
+            actor->cur.w = PS1_P(AnimEntry, actor->entry)->w;
         }
     }
 }
@@ -991,7 +991,7 @@ void Actor_pose_compose(MATRIX *src, MATRIX *dst, SVECTOR *rot, SVECTOR *offs) {
 
 extern s32 D_800988E0[], D_80098798[]; /* [] keeps lui addressing (outside the gp window) */
 
-/* Clears the near-object state: the record count D_800988E0 (func_8003450C's), the slot mask D_80098798 set to 0xFF (the 24 top bits that
+/* Clears the near-object state: the record count D_800988E0 (Nearobj_collide_pairs's), the slot mask D_80098798 set to 0xFF (the 24 top bits that
  * select near objects all clear: every slot free), the ids (byte +6) of the four 0x14-byte entries of the list D_8009A300, its count D_80098560 and the two
  * words after it.
  * MATCHING (m7-swfix17; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared externs, the form docs/compiler.md
@@ -1023,7 +1023,7 @@ extern VECTOR D_8009864C;
 /* Steers the direction dir towards cur: with (dir . cur) << 4 at or above b the result is dir itself. Else the frame (cur x (dir x cur), dir x cur, cur) (the columns
  * of the matrix) turns the two vectors (a, 0, b >> 16) and (-a, 0, b >> 16) to world axes, and the one that lies nearer to dir (the larger dot product; the second one
  * on a tie) is normalised into *out. Returns out. The dot products wrap in 32 bits, as the asm's. */
-SVECTOR *func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b) {
+SVECTOR *Math_steer_direction(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b) {
     u32 dot1;
     u32 dot2;
     s16 hi;
@@ -1065,5 +1065,5 @@ SVECTOR *func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b) {
     return out;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_80033F04);
+INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", Math_steer_direction);
 #endif

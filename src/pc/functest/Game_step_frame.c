@@ -15,7 +15,7 @@
 void __real_Game_format_play_time(void);
 void __real_Actor_step_pool_C0(void);
 void __real_Player_step_input(void);
-void __real_func_8003606C(void);
+void __real_Actor_pools_update_distances(void);
 void __real_Hud_step(void);
 void __real_func_80017094(void);
 void __real_Actor_step_pool_60(void);
@@ -26,12 +26,12 @@ void __real_Player_records_update(void);
 void __real_Actor_step_pool_10(void);
 void __real_Effect_step_main_pool(void);
 void __real_Camera_scene_step(void);
-void __real_func_8003450C(void);
+void __real_Nearobj_collide_pairs(void);
 void __real_func_80037F60(void);
 void __real_func_8005DCB4(void);
 void __real_Scene_draw_step(void);
-void __real_func_80023144(void);
-void __real_func_80027678(void);
+void __real_Backdrop_draw_layers(void);
+void __real_Actor_draw_all(void);
 void Game_step_frame(void);
 static u8 saved[PS1_RAM_SIZE], expected[PS1_RAM_SIZE];
 static u8 saved_sp[PS1_SCRATCH_SIZE];
@@ -74,8 +74,8 @@ void Actor_step_pool_C0(void) {
 void __wrap_Player_step_input(void) {
     if (!ft_game_frame_call(3)) __real_Player_step_input();
 }
-void __wrap_func_8003606C(void) {
-    if (!ft_game_frame_call(4)) __real_func_8003606C();
+void __wrap_Actor_pools_update_distances(void) {
+    if (!ft_game_frame_call(4)) __real_Actor_pools_update_distances();
 }
 void __wrap_Hud_step(void) {
     if (!ft_game_frame_call(5)) __real_Hud_step();
@@ -107,8 +107,8 @@ void Effect_step_main_pool(void) {
 void __wrap_Camera_scene_step(void) {
     if (!ft_game_frame_call(15)) __real_Camera_scene_step();
 }
-void __wrap_func_8003450C(void) {
-    if (!ft_game_frame_call(16)) __real_func_8003450C();
+void __wrap_Nearobj_collide_pairs(void) {
+    if (!ft_game_frame_call(16)) __real_Nearobj_collide_pairs();
 }
 void __wrap_func_80037F60(void) {
     if (!ft_game_frame_call(17)) __real_func_80037F60();
@@ -119,11 +119,11 @@ void __wrap_func_8005DCB4(void) {
 void __wrap_Scene_draw_step(void) {
     if (!ft_game_frame_call(19)) __real_Scene_draw_step();
 }
-void __wrap_func_80023144(void) {
-    if (!ft_game_frame_call(20)) __real_func_80023144();
+void __wrap_Backdrop_draw_layers(void) {
+    if (!ft_game_frame_call(20)) __real_Backdrop_draw_layers();
 }
-void __wrap_func_80027678(void) {
-    if (!ft_game_frame_call(21)) __real_func_80027678();
+void __wrap_Actor_draw_all(void) {
+    if (!ft_game_frame_call(21)) __real_Actor_draw_all();
 }
 static void run(u32 db, u8 buffer) {
     u32 table = 0xA4D40u + 0x4000u * buffer;
