@@ -1709,6 +1709,9 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle14 r1: st06 text_801142A8.c 801155E8 forward motion mode | in progress |
 | farmhits (lane1) | m7-stgsingle14 r1: st06 text_8010FF90.c 80110CFC scene path actor initializer | in progress |
 | farmhits (lane1) | m7-stgsingle14 r1: st05 text_8011A194.c 8012603C hit-spin slowdown and its declarations in text_8012B314.c, text_8012AB24.c and text_8012BD2C.c | in progress |
+| farmhits (lane1) | m7-stgsingle14 r1: st00 text_8010A9C8.c 8010ECF0 fixed-pose title actor initializer | in progress |
+| farmhits (lane1) | m7-stgsingle14 r1: st00 text_801010C4.c 801016EC title drifting effect pair | in progress |
+| farmhits (lane1) | m7-stgsingle14 r1: st08 text.c 80100984 area fallback pool callback | in progress |
 
 ## Coordination point: `game_80037534.c`
 
