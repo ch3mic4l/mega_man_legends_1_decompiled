@@ -560,7 +560,7 @@ void Stg_obj_init_links(StgRec *obj) {
     obj->f15E = 0x4210;
 }
 
-s32 Stg_obj_links_check_hit(StgRec *);
+s32 func_801031E8(StgRec *);
 extern u32 D_8011DDE8[];
 
 /* The group at 0x328 of the record as the wrapper Stg_obj_links_step_spin sees it (PS1-layout, offsets from 0x328): the flags at the start, a countdown halfword at +0xA,
@@ -599,7 +599,7 @@ void Stg_obj_links_step_head_track(StgRec *r) {
         r->f328 &= 0xFEFF;
     }
     if (g->flags & 2) {
-        Stg_obj_links_check_hit(r);
+        func_801031E8(r);
     }
     base = (r->f56 + g->f3C) & 0xFFF; /* a local: passed straight, cc1 narrows the load of f56 to lhu */
     turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, base, 0x40);
@@ -678,7 +678,7 @@ void Stg_obj_links_step_spin(StgRec *r) {
     StgPos *pos;
 
     if (g->flags & 2) {
-        Stg_obj_links_check_hit(r);
+        func_801031E8(r);
     }
     r->f364 = (s16)(((u16)r->f364 - 0x80 - *(u8 *)&r->f32A) & 0xFFF);
     PS1_FN(StgFn, D_8011DDE8[r->f09])(r);
@@ -1681,63 +1681,61 @@ s32 Stg_branch_pick_weighted(StgRec *r) {
 
 extern u8 D_8011DE34[];
 
-/* Hit check of the linked-object actor (the mode steps Stg_obj_links_step_* call it on group flag 2): the damage in f33C's low 24 bits goes to the
- * word at +0x374. A hit with mask 0x38000000 takes it from f6E (at 0 or below: group flags 0x820) and plays sound 0xA0 or 0xA2; with group mask 0x20
- * it adds to f332, and at the descriptor's byte 9 (or f33C mask 0x20000000) turns the actor by the bearing from D_8011DE34 or its position (f09 6 or 7). Another hit plays 0xA3. Returns 1. */
-s32 Stg_obj_links_check_hit(StgRec *rec) {
-    u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
-    s32 sound;
-    s32 damage;
+/* Damage/hit handling. Takes the count in f33C & PSX_TAG_ADDR_MASK (stored at +0x374); if nonzero and mask 0x38000000 of f33C is set: saves f6E in fB2, subtracts the count from f6E (when f6E <= 0 sets mask 0x820 and clears mask 2 of the group flags, count = byte +9 of the descriptor D_80098844[f02]), and if mask 0x20 is set adds the count to f332 and, when mask 0x20000000 is set or f332 has reached byte +9 of the descriptor, plays func_8001A050(0xA2), turns the record toward the source (func_80031198, f09 = 6 or 7, f56 set from the bearing) and clears the halfwords at +0xA and +0x332; otherwise plays 0xA0. Without mask 0x20 it plays 0xA2 or 0xA0 by the same test. Sets f15E = 0x7FFF whether or not mask 0x20 was set. If the count is nonzero but mask 0x38000000 is clear it plays 0xA3; with a zero count nothing happens. Returns 1. */
+s32 func_801031E8(StgRec *r) {
+    u8 *group = (u8 *)r + 0x328; /* PS1-layout */
+    s32 id;
+    s32 tick;
 
-    damage = rec->f33C & PSX_TAG_ADDR_MASK;
-    STG_SET_HALF_PAIR_WORD(rec->f374, rec->f376, damage);
-    if (damage != 0) {
-        if (rec->f33C & 0x38000000) {
-            rec->fB2 = rec->f6E;
-            rec->f6E -= *(u32 *)((u8 *)rec + 0x374); /* PS1-layout */
-            if (rec->f6E <= 0) {
+    tick = r->f33C & PSX_TAG_ADDR_MASK;
+    STG_SET_HALF_PAIR_WORD(r->f374, r->f376, tick);
+    if (tick != 0) {
+        if (r->f33C & 0x38000000) {
+            r->fB2 = r->f6E;
+            r->f6E -= *(u32 *)((u8 *)r + 0x374); /* PS1-layout */
+            if (r->f6E <= 0) {
                 *(u16 *)group = (*(u16 *)group & 0xFFFD) | 0x820;
-                STG_SET_HALF_PAIR_WORD(rec->f374, rec->f376, PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]);
+                STG_SET_HALF_PAIR_WORD(r->f374, r->f376, PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[9]);
             }
             if (*(u16 *)group & 0x20) {
-                rec->f332 += *(u32 *)((u8 *)rec + 0x374); /* PS1-layout */
-                if ((rec->f33C & 0x20000000) || !(rec->f332 < PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9])) { /* PS1-layout: per-kind descriptor byte +9 */
-                    func_8001A050(0xA2, &rec->pos);
+                r->f332 += *(u32 *)((u8 *)r + 0x374); /* PS1-layout */
+                if ((r->f33C & 0x20000000) || !(r->f332 < PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[9])) { /* PS1-layout: per-kind descriptor byte +9 */
+                    func_8001A050(0xA2, &r->pos);
                     if (*(u16 *)(group + 0x22) & 1) { /* PS1-layout */
-                        rec->f64 = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0x344)); /* PS1-layout */
-                        if ((((rec->f56 - rec->f64) + 0x400) & 0xFFF) < 0x800) {
-                            rec->f09 = 6;
-                            rec->f56 = rec->f64;
+                        r->f64 = func_80031198((SVECTOR *)&r->pos, (SVECTOR *)((u8 *)r + 0x344)); /* PS1-layout */
+                        if ((((r->f56 - r->f64) + 0x400) & 0xFFF) < 0x800) {
+                            r->f09 = 6;
+                            r->f56 = r->f64;
                         } else {
-                            rec->f09 = 7;
-                            rec->f56 = ((u16)rec->f64 + 0x800) & 0xFFF;
+                            r->f09 = 7;
+                            r->f56 = ((u16)r->f64 + 0x800) & 0xFFF;
                         }
                     } else {
-                        rec->f64 = func_80031198((SVECTOR *)D_8011DE34, (SVECTOR *)((u8 *)rec + 0x344)); /* PS1-layout */
-                        if ((((rec->f64 - rec->f56) + 0x400) & 0xFFF) < 0x800) {
-                            rec->f09 = 7;
-                            rec->f56 = rec->f64;
+                        r->f64 = func_80031198((SVECTOR *)D_8011DE34, (SVECTOR *)((u8 *)r + 0x344)); /* PS1-layout */
+                        if ((((r->f64 - r->f56) + 0x400) & 0xFFF) < 0x800) {
+                            r->f09 = 7;
+                            r->f56 = r->f64;
                         } else {
-                            rec->f09 = 6;
-                            rec->f56 = ((u16)rec->f64 + 0x800) & 0xFFF;
+                            r->f09 = 6;
+                            r->f56 = ((u16)r->f64 + 0x800) & 0xFFF;
                         }
                     }
-                    STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0); /* matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+                    STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0); /* matching: the combined halfword clear (two named byte clears change the code and grow the function) */
                     *(u16 *)(group + 0xA) = 0; /* PS1-layout */
                 } else {
-                    func_8001A050(0xA0, &rec->pos);
+                    func_8001A050(0xA0, &r->pos);
                 }
             } else {
-                if ((rec->f33C & 0x20000000) || !(rec->f332 < PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9])) { /* PS1-layout: per-kind descriptor byte +9 */
-                    sound = 0xA2;
+                if ((r->f33C & 0x20000000) || !(r->f332 < PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[9])) { /* PS1-layout: per-kind descriptor byte +9 */
+                    id = 0xA2;
                 } else {
-                    sound = 0xA0;
+                    id = 0xA0;
                 }
-                func_8001A050(sound, &rec->pos);
+                func_8001A050(id, &r->pos);
             }
-            rec->f15E = 0x7FFF;
+            r->f15E = 0x7FFF;
         } else {
-            func_8001A050(0xA3, &rec->pos);
+            func_8001A050(0xA3, &r->pos);
         }
     }
     return 1;
