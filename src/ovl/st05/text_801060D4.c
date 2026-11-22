@@ -1692,11 +1692,11 @@ void Stg_actor_chase_player(StgRec *obj) {
     }
 }
 
-/* State 0: state = 1, f44 = 0xC, f66 = 0x18, fAC = 9, word at +0x37C = 0x80000 when f0C != 0 else 0x8000; falls into state 1. State 1: when mask 0x10 of the sub flags is clear, sets mask 0x01 and returns;
- * turn = |func_80031BEC(pos, Player_work pos, f56, f66)|; when turn < 0x10 and f80 < the word at sub +0x34: f09 = 7 (f0C == 0) or 6, fAC = fAD, state and f0B = 0, return. Otherwise f56 += func_80031BEC(player pos, pos, f56, f66) (mod 0x1000),
- * func_8002FEA4(rec, f44 * 0x10, 0, 0), hit = func_8004B414, pos.y = func_80048E6C; pos.y - pos2.y >= 0x11: f09 = 0xC, state and f0B = 0, pos and fix restored from pos2/fix2, return; hit has mask 0xF00: f56 += 0x800, return;
- * when the sub halfword f2 & 0x1FF is 0: f09 = 0xA, state and f0B = 0. */
-void func_80108DFC(StgRec *obj) {
+/* Roaming actor behaviour f09 3 (st05 D_80130A50 entry 3): walks toward the player (speed f44 0xC, turn f66 0x18). Near and facing
+ * them it starts f09 7 (Stg_roamer_leap_attack) or, with a child (f0C), f09 6 (Stg_roamer_launch_child); a drop of 0x11 or more ahead
+ * gives f09 0xC (Stg_roamer_jump_off_ledge), a wall (hit mask 0x0F00) turns it round, and 1 frame in 512 at random gives f09 0xA
+ * (Stg_roamer_hop_forward). */
+void Stg_roamer_approach_player(StgRec *obj) {
     PL_WORK *pl;
     StgTail348 *sub;
     s32 hit;
