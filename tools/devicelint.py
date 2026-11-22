@@ -689,6 +689,27 @@ def ends_the_path(fn, blk):
     return k > blk[0] and bool(re.match(r"\s*return\b", fn.stmts[k][2]))
 
 
+def returns_before_use(fn, j, use):
+    """True if statement `j` lies in a `{ }` block that does not hold the use and always ends in `return` (m7-linttool1, ovlretry1fix review): no path
+    from `j` reaches the use. Every enclosing block is tried, innermost first, up to the first that holds the use. A block with a `goto`, `break`
+    or `continue` anywhere in it never qualifies (the jump may leave it before the `return`), nor does a call in the block's header (`if (f()) {`)."""
+    stack, chain = [], []
+    for k, (s, e, t) in enumerate(fn.stmts):
+        if t == "{":
+            stack.append(k)
+        elif t == "}" and stack:
+            o = stack.pop()
+            if o < j < k:
+                chain.append((o, k))
+    for blk in sorted(chain, key=lambda b: -b[0]):          # innermost first
+        if blk[0] < use < blk[1]:
+            return False
+        inner = "".join(t for _, _, t in fn.stmts[blk[0] + 1:blk[1]])
+        if ends_the_path(fn, blk) and not re.search(r"\b(?:goto|break|continue)\b", inner):
+            return True
+    return False
+
+
 def base_changes_before_use(fn, i0, j, use, name):
     """True if statement `j` (between the held address at `i0` and its use at `use`) changes the variable `name` in a way that reaches the use. Not counted
     (devicelint2-r3 review P2s): a write in an inner block that declares its own `name`, and a write in a block that ends in `return` while the use lies
@@ -837,6 +858,7 @@ def rule_d7(fn, out):
         calls = [j for j in mids if has_call(fn.stmts[j][2])]
         # The new allowance must also see a call in another local's initializer or through a callback.
         calls += [j for j in range(i0 + 1, i1) if d7_call_count(fn.stmts[j][2])]
+        calls = [j for j in calls if not returns_before_use(fn, j, i1)]     # a call in an arm that always returns is on no path to the use (linttool1)
         if calls and not any(re.search(r"\b" + re.escape(lc.name) + r"\b", fn.stmts[j][2]) for j in mids):
             if d7_real_member(fn, lc, i0, i1, first[1]):
                 continue
