@@ -1,6 +1,7 @@
 #include "common.h"
 #include "nearobj.h"
 #include "ps1ptr.h"
+#include "objhdr.h"
 #include "psyq/libc.h"
 #include "ovl/stgrec.h"
 #include "stgqueue.h"
@@ -397,7 +398,9 @@ extern u32 StgFx_animated_sprite_handlers[]; /* kind 0x82 animated sprite state 
 /* Runs the growing-model effect handler for the state in byte 8. State 0 sets up its model and timer,
  * state 1 grows and dims it, state 2 releases the slot, and states 3 and 4 are empty.
  * Kind 0x81 reaches this dispatcher through the outer entry at 0x80089A5C. */
-void func_8004495C(u8 *effect) {
+void func_8004495C(ObjHdr *slot) {
+    u8 *effect = (u8 *)slot;
+
     PS1_FN(ObjFn, StgFx_growing_model_handlers[effect[8]])(effect); /* PS1-layout: byte 8 of the record */
 }
 
@@ -453,7 +456,9 @@ void StgFx_idle_growing_model_4(u8 *unused) {
 
 /* Runs the kind 0x82 sprite's handler indexed by byte +8. State 0 initializes the texture and timing.
  * State 1 animates the texture and radius, then frees the record. */
-void func_80044AB0(u8 *rec) {
+void func_80044AB0(ObjHdr *slot) {
+    u8 *rec = (u8 *)slot;
+
     PS1_FN(ObjFn, StgFx_animated_sprite_handlers[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
 }
 
@@ -518,8 +523,10 @@ extern u32 StgFx_sprite_handlers[]; /* per f08 of the record: PS1 code address o
 /* Dispatcher of the effect record that StgFx_init_sprite sets up: calls StgFx_sprite_handlers[state] (byte 8 of `rec`) with the record as a StgFx. Five entries,
  * the states in order: 0 StgFx_init_sprite (set-up), 1 func_80044D5C, 2 func_80044E50, 3 func_80044F44 (three phases that each count byte 0xB down
  * and step the state), 4 StgFx_countdown_free (counts down once more, then ends and frees the record). */
-void func_80044C58(u8 *rec) {
-    PS1_FN(StgFxFn, StgFx_sprite_handlers[rec[8]])((StgFx *)rec); /* PS1-layout: byte 8 of the record; the handlers take a StgFx */
+void func_80044C58(ObjHdr *slot) {
+    StgFx *effect = (StgFx *)slot;
+
+    PS1_FN(StgFxFn, StgFx_sprite_handlers[effect->f08])(effect);
 }
 
 /* MATCHING (m7-swfix20; was FUNCTIONAL, 38 differing lines in place, 216 vs 200 B): the three bytes are rows of four (the data has 3,3,3,3 /
@@ -675,8 +682,10 @@ extern u32 StgFx_scaled_sprite_handlers[]; /* per f08 of the record: PS1 code ad
 
 /* Dispatch the scaled sprite by its state byte. State 0 initializes it;
  * state 1 advances its texture frames and frees it at the end. */
-void func_80045074(u8 *rec) {
-    PS1_FN(StgFxFn, StgFx_scaled_sprite_handlers[rec[8]])((StgFx *)rec); /* PS1-layout: byte 8 of the record; the handlers take a StgFx */
+void func_80045074(ObjHdr *slot) {
+    StgFx *effect = (StgFx *)slot;
+
+    PS1_FN(StgFxFn, StgFx_scaled_sprite_handlers[effect->f08])(effect);
 }
 
 extern u8 D_8008A26C[], D_8008A26D[], StgFx_scaled_sprite_frame_holds[], StgFx_scaled_sprite_radii[]; /* the first bytes of the effect defaults the asm reads by lui/lbu */
@@ -728,7 +737,9 @@ extern u32 StgFx_shot_effect_handlers[]; /* per f08 of the record: PS1 code addr
 
 /* Dispatcher for the shot effect (kind 0x85, set by Stg_shot_fx_spawn): calls StgFx_shot_effect_handlers[state] (byte 8 of `rec`). Eight entries: StgFx_init_shot_effect, StgFx_prepare_shot_effect, StgFx_launch_shot_effect,
  * StgFx_move_shot_effect, StgFx_free_shot_effect (frees the record), func_8004559C, func_80045608, func_80045650. */
-void func_80045238(u8 *rec) {
+void func_80045238(ObjHdr *slot) {
+    u8 *rec = (u8 *)slot;
+
     PS1_FN(ObjFn, StgFx_shot_effect_handlers[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
 }
 
