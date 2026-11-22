@@ -119,3 +119,5 @@ St0b_init_scene_variant_actor = 0x8010B118; // type:func
 St0b_init_variant_script_actor = 0x8010295C; // type:func
 St0b_spawn_kind_12_actor = 0x80117938; // type:func
 St0b_step_timed_contact_advance = 0x8010DDD8; // type:func
+St0b_step_scene_offset_ramp = 0x80102704; // type:func
+St0b_step_scene_offset_with_cues = 0x801027F4; // type:func

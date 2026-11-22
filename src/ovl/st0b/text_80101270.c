@@ -858,23 +858,20 @@ void func_801026E4(StgHdlRec *handler) {
 }
 
 
-/* Switch on f06. Case 0, while D_8012034C is above 0xC8, subtracts 8 from it; once it is at most
- * 0xC8, increments f06 when f10 is 0x74 or more. Case 1 adds 0x10 to D_8012034C while it is below
- * 0x3C0. Then rotates (D_8012034C, 0, 0) about y by f56 of the record whose address f24 holds with
- * Offset_rotate_y, converts the result with func_80030150 and adds its x and z to that record's
- * pos. */
-void func_80102704(StgHdlRec *h) {
-    StgRec *rec = (StgRec *)h;
+/* Ramps the scene offset down while waiting for the time cue, then
+ * ramps it back up. Applies the offset in the linked actor heading. */
+void St0b_step_scene_offset_ramp(StgHdlRec *handler) {
+    StgRec *scene = (StgRec *)handler;
     s32 offset[4];
     StgPosArr delta;
-    StgRec *o;
+    StgRec *actor;
 
-    o = PS1_P(StgRec, rec->f24);
-    switch (rec->f06) {
+    actor = PS1_P(StgRec, scene->f24);
+    switch (scene->f06) {
     case 0:
         if (D_8012034C < 0xC9) {
-            if (rec->f10 >= 0x74) {
-                rec->f06 = rec->f06 + 1;
+            if (scene->f10 >= 0x74) {
+                scene->f06 = scene->f06 + 1;
             }
         } else {
             D_8012034C = D_8012034C - 8;
@@ -886,30 +883,28 @@ void func_80102704(StgHdlRec *h) {
         }
         break;
     }
-    Offset_rotate_y(offset, o->f56, D_8012034C, 0, 0);
+    Offset_rotate_y(offset, actor->f56, D_8012034C, 0, 0);
     func_80030150(offset, delta.values);
-    o->pos.x = o->pos.x + delta.point.x;
-    o->pos.z = o->pos.z + delta.point.z;
+    actor->pos.x = actor->pos.x + delta.point.x;
+    actor->pos.z = actor->pos.z + delta.point.z;
 }
 
-/* Switch on f06. Cases 0 and 1 increment f06; case 2 calls func_80017C30(0xA) and increments f06;
- * case 3 calls func_8001F158 when D_80098A72 is 0. Then rotates (D_8012034C, 0, 0) about y by f56
- * of the record whose address f24 holds with Offset_rotate_y, converts it with func_80030150 and
- * adds its x and z to that record's pos. */
-void func_801027F4(StgHdlRec *h) {
+/* Maintains the offset while advancing through scene cues. The
+ * last phase waits for the cue gate before advancing the script. */
+void St0b_step_scene_offset_with_cues(StgHdlRec *handler) {
     s32 offset[4];
     StgPosArr delta;
-    StgRec *o;
+    StgRec *actor;
 
-    o = PS1_P(StgRec, ((StgRec *)h)->f24);
-    switch (((StgRec *)h)->f06) {
+    actor = PS1_P(StgRec, ((StgRec *)handler)->f24);
+    switch (((StgRec *)handler)->f06) {
     case 0:
     case 1:
-        ((StgRec *)h)->f06 = ((StgRec *)h)->f06 + 1;
+        ((StgRec *)handler)->f06 = ((StgRec *)handler)->f06 + 1;
         break;
     case 2:
         func_80017C30(0xA);
-        ((StgRec *)h)->f06 = ((StgRec *)h)->f06 + 1;
+        ((StgRec *)handler)->f06 = ((StgRec *)handler)->f06 + 1;
         break;
     case 3:
         if (D_80098A72 == 0) {
@@ -917,10 +912,10 @@ void func_801027F4(StgHdlRec *h) {
         }
         break;
     }
-    Offset_rotate_y(offset, o->f56, D_8012034C, 0, 0);
+    Offset_rotate_y(offset, actor->f56, D_8012034C, 0, 0);
     func_80030150(offset, delta.values);
-    o->pos.x = o->pos.x + delta.point.x;
-    o->pos.z = o->pos.z + delta.point.z;
+    actor->pos.x = actor->pos.x + delta.point.x;
+    actor->pos.z = actor->pos.z + delta.point.z;
 }
 
 void func_80032488(void *rec);
