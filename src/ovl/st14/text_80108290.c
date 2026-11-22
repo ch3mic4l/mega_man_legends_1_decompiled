@@ -2605,28 +2605,28 @@ void St14_step_lake_group_motion(StgRec *actor) {
 
 void func_8010D890(StgPos *);
 
-/* Switch on f0B. Case 0: f44, f46, f48 = 0, fAC = 4, f0B += 1. Case 1: f46 += 0x40,
- * func_8002FEA4(r, 0, f46, 0), and when pos.y >= -1: func_8010D890 on f180[0], f180[1],
- * f180[7] and f180[8], func_80047148(r, f180), func_80031824(r). Other values: nothing. */
-void func_8010C9CC(StgRec *r) {
-    switch (r->f0B) {
+/* Snapshot state 2 starts animation 4 and accelerates the actor downward
+ * (positive Y through Offset_rotate_y). At y >= -1 it spawns effects at
+ * model points 0, 1, 7 and 8, requests the pickup drop and releases the actor. */
+void func_8010C9CC(StgRec *actor) {
+    switch (actor->f0B) {
     case 0:
-        r->f44 = 0;
-        r->f46 = 0;
-        r->f48 = 0;
-        r->fAC = 4;
-        r->f0B = r->f0B + 1;
+        actor->f44 = 0;
+        actor->f46 = 0;
+        actor->f48 = 0;
+        actor->fAC = 4;
+        actor->f0B = actor->f0B + 1;
         break;
     case 1:
-        r->f46 = r->f46 + 0x40;
-        func_8002FEA4((u8 *)r, 0, r->f46, 0);
-        if (r->pos.y >= -1) {
-            func_8010D890((StgPos *)r->f180); /* SVECTOR and StgPos are both four halfwords */
-            func_8010D890((StgPos *)&r->f180[1]);
-            func_8010D890((StgPos *)&r->f180[7]);
-            func_8010D890((StgPos *)&r->f180[8]);
-            func_80047148(r, r->f180);
-            func_80031824((u8 *)r);
+        actor->f46 = actor->f46 + 0x40;
+        func_8002FEA4((u8 *)actor, 0, actor->f46, 0);
+        if (actor->pos.y >= -1) {
+            func_8010D890((StgPos *)actor->f180); /* SVECTOR and StgPos are both four halfwords */
+            func_8010D890((StgPos *)&actor->f180[1]);
+            func_8010D890((StgPos *)&actor->f180[7]);
+            func_8010D890((StgPos *)&actor->f180[8]);
+            func_80047148(actor, actor->f180);
+            func_80031824((u8 *)actor);
         }
         break;
     }
