@@ -106,7 +106,6 @@ St14_step_lake_group_motion = 0x8010C830; // type:func
 Stg_actor_variant_run = 0x80108E68; // type:func
 Stg_actor_reaction_step = 0x8010B29C; // type:func
 Stg_actor_hop_step = 0x8010AC08; // type:func
-Stg_actor_knockback_step = 0x8010AF40; // type:func
 Stg_actor_approach_chase = 0x8010A360; // type:func
 Stg_actor_face_player_fadeout = 0x8010AAFC; // type:func
 Stg_actor_patrol_step = 0x80109BC8; // type:func

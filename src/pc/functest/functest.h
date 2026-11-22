@@ -589,7 +589,7 @@ void functest_st19_St19_step_group_09_actor_cues(void);
 void functest_st19_St19_step_group_0B_actor_cues(void);
 
 
-void functest_st14_Stg_actor_knockback_step(void);
+void functest_st14_func_8010AF40(void);
 void functest_famport1_angles_toward(void);
 void functest_st11_Stg_launch_from_third_point(void);
 void functest_st10_Stg_launch_from_third_point(void);
