@@ -157,3 +157,4 @@ St0b_step_animation_0b_variant_script_cues = 0x80102CB4; // type:func
 St0b_step_lake_sway_phase_1 = 0x8010E698; // type:func
 St0b_step_lake_sway_phase_2 = 0x8010E72C; // type:func
 St0b_step_lake_sway_phase_3 = 0x8010E7C0; // type:func
+St0b_step_lake_entry_actor_modes = 0x80100FDC; // type:func
