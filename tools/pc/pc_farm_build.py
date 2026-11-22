@@ -303,30 +303,119 @@ VCS_NAMES = {"CVS", ".cvsignore", "RCS", "SCCS", ".git", ".gitignore", ".gitattr
              "=meta-update", "=update", ".bzr", ".bzrignore", ".bzrtags", ".hg", ".hgignore", ".hgtags", "_darcs"}
 
 
-def pack_matches_head(root, pack, zstd, rev):
-    """True when every file of commit REV that make_pack packs is in `pack` with REV's blob (content, and symlink or not), so a clean
-    provenance claim names what was packed even when the tree changed and changed back while tar read it. False on any difference, on a
-    hard-link member, or when git or the archive cannot be read."""
+# m7-checkhard4 #5: a submodule whose worktree keeps tracked patches applied (`ignore = dirty` in .gitmodules): its packed files are the
+# pinned commit plus REV's patches under this directory, applied as tools/maspsx-patch.sh does (a throwaway index)
+SUB_PATCHES = {"tools/maspsx": "tools/maspsx-patches/"}
+
+
+def _vcs(name):
+    return bool(VCS_NAMES.intersection(name.split("/")))
+
+
+def _gitlink_blobs(root, rev, sub, oid):
+    """{path: (is link, blob oid)} of the submodule at `sub` (relative to `root`) pinned at `oid`, with SUB_PATCHES' patches of REV
+    applied, and the nested gitlinks [(path, oid)]; None when the submodule's repository or a patch cannot be read."""
+    sub_dir = Path(root) / sub
+    with tempfile.TemporaryDirectory(prefix="pc-farm-sub-") as tmp:
+        env = dict(os.environ, GIT_INDEX_FILE=str(Path(tmp) / "index"))
+        git = lambda *a, **k: subprocess.run(["git", "-C", str(sub_dir), *a], env=env, capture_output=True, **k)
+        if git("read-tree", oid).returncode:
+            return None
+        pdir = SUB_PATCHES.get(sub)
+        if pdir:
+            names = subprocess.run(["git", "-C", str(root), "ls-tree", "--name-only", rev, pdir], capture_output=True, text=True)
+            if names.returncode:
+                return None
+            for pp in sorted(n for n in names.stdout.splitlines() if n.endswith(".patch")):
+                body = subprocess.run(["git", "-C", str(root), "show", f"{rev}:{pp}"], capture_output=True)
+                if body.returncode or git("apply", "--cached", "-", input=body.stdout).returncode:
+                    return None
+        ls = git("ls-files", "-s", "-z")
+        if ls.returncode:
+            return None
+    want, links = {}, []
+    for ent in ls.stdout.split(b"\0"):
+        if not ent:
+            continue
+        meta, path = ent.split(b"\t", 1)
+        mode, oid2, _stage = meta.split()
+        name = f"{sub}/{path.decode('utf-8', 'surrogateescape')}"
+        if mode == b"160000":
+            links.append((name, oid2.decode()))
+        elif not _vcs(name):
+            want[name] = (mode == b"120000", oid2.decode())
+    return want, links
+
+
+def expected_members(root, rev):
+    """({path: (is link, blob oid)} of every file make_pack packs from REV: the commit's blobs and, for each gitlink (tools/libchdr, ...),
+    the blobs of its pinned commit (SUB_PATCHES applied), recursively; [gitlink path, ...]) or None when one cannot be read."""
     ls = subprocess.run(["git", "-C", str(root), "ls-tree", "-r", "-z", rev], capture_output=True)
     if ls.returncode:
-        return False
-    want = {}
+        return None
+    want, links = {}, []
     for ent in ls.stdout.split(b"\0"):
         if not ent:
             continue
         meta, path = ent.split(b"\t", 1)
         mode, kind, oid = meta.split()
         name = path.decode("utf-8", "surrogateescape")
-        if kind == b"blob" and not VCS_NAMES.intersection(name.split("/")):
+        if kind == b"commit":
+            links.append((name, oid.decode()))
+        elif kind == b"blob" and not _vcs(name):
             want[name] = (mode == b"120000", oid.decode())
+    subs = []
+    while links:
+        sub, oid = links.pop()
+        got = _gitlink_blobs(root, rev, sub, oid)
+        if got is None:
+            return None
+        want.update(got[0])
+        links += got[1]
+        subs.append(sub)
+    return want, subs
+
+
+def _all_ignored(root, names, subs):
+    """True when every path of `names` (packed, but no file of the claimed revision) is an ignored path of the repository that holds it
+    (the superproject, or the innermost gitlink of `subs`): the PS1 build outputs, asm, the SDL3 source, a submodule's __pycache__. A
+    path git would track (a file another commit adds) is not."""
+    by = {}
+    for n in names:
+        sub = max((s for s in subs if n.startswith(s + "/")), key=len, default="")
+        by.setdefault(sub, []).append(n[len(sub) + 1:] if sub else n)
+    for sub, rel in by.items():
+        r = subprocess.run(["git", "-C", str(Path(root) / sub), "check-ignore", "--no-index", "-z", "--stdin"],
+                           input=b"\0".join(os.fsencode(n) for n in rel) + b"\0", capture_output=True)
+        if r.returncode not in (0, 1) or set(os.fsdecode(x) for x in r.stdout.split(b"\0") if x) != set(rel):
+            return False
+    return True
+
+
+def pack_matches_head(root, pack, zstd, rev):
+    """True when `pack` holds exactly what make_pack packs from commit REV (m7-checkhard4 #5: every member checked): each file of REV and of
+    its gitlink trees (pinned commits, SUB_PATCHES applied) with its blob (content, and symlink or not), and any other file member an
+    ignored path (a build output), so a clean provenance claim names what was packed even when the tree changed and changed back while
+    tar read it (a commit that adds a file, or moves a submodule). False on any difference, on a hard-link or special member, or when git
+    or the archive cannot be read."""
+    exp = expected_members(root, rev)
+    if exp is None:
+        return False
+    want, subs = exp
     z = subprocess.Popen([zstd, "-dc", str(pack)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-    seen, ok = set(), True
+    seen, extra, ok = set(), [], True
     try:
         with tarfile.open(fileobj=z.stdout, mode="r|") as t:
             for m in t:
-                name = m.name.removeprefix("./")
-                if name not in want:
+                name = m.name.removeprefix("./").rstrip("/")
+                if m.isdir():
                     continue
+                if name not in want:
+                    if m.isfile() or m.issym():
+                        extra.append(name)
+                        continue
+                    ok = False
+                    break
                 link, oid = want[name]
                 if m.issym() == link and (m.issym() or m.isfile()):
                     data = os.fsencode(m.linkname) if link else t.extractfile(m).read()
@@ -341,7 +430,7 @@ def pack_matches_head(root, pack, zstd, rev):
         z.stdout.close()
         z.kill()
         rc = z.wait()
-    return ok and (rc == 0 or rc == -9) and seen == set(want)
+    return ok and (rc == 0 or rc == -9) and seen == set(want) and _all_ignored(root, extra, subs)
 
 
 def snapshot_prov(root, pack, zstd, before):
