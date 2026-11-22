@@ -599,6 +599,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st05 0x80101A70` | `Title_setup_after_disc_load` | func | Behaviour (m7-stgsingle12 r1). State 4 of Title_step_disc_loader calls it when func_8001D878 signals completion. It installs D_8012E8E8 and D_8012EE38 and sets up six of the D_8012E7E8 text rows. |
 | `st05 0x8012B680` | `St05_set_trial_player_start_pose` | func | Behaviour (m7-stgsingle12 r1). State 2 of St05_step_timed_trial_setup selects the D_801379E4 row for the saved player position and yaw. |
 | `st06 0x801215CC` | `Stg_init_jittered_quad_effect` | func | Behaviour (m7-stgsingle12 r1). D_8012B94C[0] via func_80121560 fills D_8012BB88 from D_8012B954 and advances to the Stg_step_jittered_quad_effect table. |
 | `st06 0x8011661C` | `St06_step_scripted_actor_orbit` | func | Behaviour (m7-stgsingle12 r1). D_801255A0[12] via func_80115E04 changes scripts against the scene counter and counter-rotates the actor on a circle of radius 0x80. |

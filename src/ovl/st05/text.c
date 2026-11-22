@@ -541,7 +541,7 @@ void Cd_enqueue_4_id(u32);
 s32 Cd_is_busy(void);
 s32 func_8001D878(void);
 void func_801019DC(StgRec *);
-void func_80101A70(StgRec *);
+void Title_setup_after_disc_load(StgRec *);
 void func_80101BE4(StgHdlRec *);
 void func_80101C24(StgRec *);
 void func_80102944(void);
@@ -592,7 +592,7 @@ void Title_step_disc_loader(StgRec *loader) {
     case 4:
         if (func_8001D878() != 0) {
             func_8003187C(PS1_P(u8, loader->f28));
-            func_80101A70(loader);
+            Title_setup_after_disc_load(loader);
             loader->f04 += 1;
         case 5:
             if (loader->f08 == 0xFF) {
@@ -628,7 +628,7 @@ void Title_step_disc_loader(StgRec *loader) {
 
 extern u8 D_800A395A;
 extern u8 D_800A395B;
-extern u8 D_8012E7E8[0x8C]; /* seven 0x14-byte text-block records; func_801019DC passes the second, func_80101A70 the 1st, 3rd..7th */
+extern u8 D_8012E7E8[0x8C]; /* seven 0x14-byte text-block records; func_801019DC passes the second, Title_setup_after_disc_load the 1st, 3rd..7th */
 extern s32 D_8012E874[0x1D];
 extern s32 D_8012EE28[4];
 u8 *func_8001EAE8(u8 *arg0);
@@ -659,11 +659,10 @@ extern s8 D_80137DD4;
 extern s8 D_80137DD5;
 extern s8 D_80137DD6;
 
-/* After the title loader's CD read, initialise its record, six text blocks and two
- * full-screen tiles. Select the text and handler tables, reset the drawing setup
- * and clear the loader flags. */
-void func_80101A70(StgRec *loader) {
-    TILE *tile = PS1_P(TILE, PS1_A(D_80137DC0));
+/* After the title loader finishes its CD read, install the next title script and handler.
+ * Reset the draw state and prepare six text blocks and two full-screen tiles. */
+void Title_setup_after_disc_load(StgRec *loader) {
+    TILE *tiles = PS1_P(TILE, PS1_A(D_80137DC0));
     STG_SET_HALF_PAIR(loader->pos.x, loader->pos.y, 0, 0); /* the position's first word */
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_8012E8E8);
@@ -673,24 +672,24 @@ void func_80101A70(StgRec *loader) {
     func_8001EAE8(D_8012E7E8 + 0x50);
     func_8001EAE8(D_8012E7E8 + 0x64);
     func_8001EAE8(D_8012E7E8 + 0x78);
-    SetTile(&tile[0]);
-    SetTile(&tile[1]);
-    tile[1].r0 = 8;
-    tile[0].r0 = 8;
-    tile[1].g0 = 8;
-    tile[0].g0 = 8;
-    tile[1].b0 = 8;
-    tile[0].b0 = 8;
-    tile[1].w = 0x140;
-    tile[0].w = 0x140;
-    tile[1].h = 0xF0;
-    tile[0].h = 0xF0;
-    tile[1].x0 = 0;
-    tile[0].x0 = 0;
-    tile[1].y0 = 0;
-    tile[0].y0 = 0;
-    setSemiTrans(&tile[0], 1);
-    setSemiTrans(&tile[1], 1);
+    SetTile(&tiles[0]);
+    SetTile(&tiles[1]);
+    tiles[1].r0 = 8;
+    tiles[0].r0 = 8;
+    tiles[1].g0 = 8;
+    tiles[0].g0 = 8;
+    tiles[1].b0 = 8;
+    tiles[0].b0 = 8;
+    tiles[1].w = 0x140;
+    tiles[0].w = 0x140;
+    tiles[1].h = 0xF0;
+    tiles[0].h = 0xF0;
+    tiles[1].x0 = 0;
+    tiles[0].x0 = 0;
+    tiles[1].y0 = 0;
+    tiles[0].y0 = 0;
+    setSemiTrans(&tiles[0], 1);
+    setSemiTrans(&tiles[1], 1);
     ((StgHdlRec *)loader)->fA4 = PS1_A(D_8012EE38);
     loader->f0B = 0;
     loader->state = 0;
