@@ -913,7 +913,7 @@ void func_80031A4C(u8 *arg0);
  * f08++. If Game_stage == STAGE_AREA(STAGE_DOWNTOWN, 1), with t = f0D * 4: if Sce_flag_test(t + 0x681), func_80031A4C(rec) and return;
  * else if Sce_flag_test(t + 0x682), f0C |= 2, f03 += 4 and func_8002F9C4(rec, rec + 3); else if
  * Sce_flag_test(t + 0x683), f0C |= 1. */
-void func_8010C950(StgRec *rec) {
+void Stg_event_object_init(StgRec *rec) {
     /* unused frame slot shared with the sibling functions Stg_award_a_give, Stg_award_b_give (in this unit): the same 48 B frame, registers saved at sp+32/36/40/44, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original keeps 16 bytes of locals here (frame 0x30) */
     s32 t;
@@ -993,8 +993,8 @@ extern s32 D_8008CACC[];
 /* Starts the selected message D_8008CACC[f0B] (func_8005382C), controls the player's state until it
  * finishes (mask 0x08000000 of D_80098A58, func_8003A13C), and stops the messages (Moji_work_stop_all)
  * and resets the controller when the player cancels.
- * The same function as st05's func_80127F58 (identical asm: tools/families.py). */
-void func_8010CBA0(StgRec *r) {
+ * The same function as st05's Stg_message_event_step (identical asm: tools/families.py). */
+void Stg_message_event_step(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (r->state) {
