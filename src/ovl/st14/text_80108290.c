@@ -1203,7 +1203,7 @@ void Stg_actor_update_fade(StgRec *);
  * return. Otherwise f1DE--; when f80 <= 0x1387F (unsigned): fAC = 4, f09 = 2, fCA |= 2,
  * func_800322A8(rec, fAC, 0), func_8001A050(0x15B, &pos), the halfword +0xC8 = byte 0xC of
  * the descriptor D_80098844[f02], Stg_actor_update_fade(rec) and return; else Stg_chase_player_timed(rec). */
-void func_8010A360(StgRec *rec) {
+void Stg_actor_approach_chase(StgRec *rec) {
     /* NEEDED: rec->f1DE is read twice; cached in a local it is 26 differing lines */
     if ((func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (rec->f1DE == 0)) {
         if ((rec->f03 == 2) && (rec->f1DE == 0)) {

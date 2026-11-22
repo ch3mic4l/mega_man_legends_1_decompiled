@@ -1265,7 +1265,7 @@ void Stg_actor_update_fade(u8 *);
  * Otherwise state = 3, f385 = 0x14, the byte at 0xCB = 0, fCA |= 0x80, func_80103BB4(rec); returns.
  * Else f1DE decrements; when f80, compared unsigned, is at most 0x1387F: fAC = 4, f09 = 2, fCA |= 2, func_800322A8(rec, 4, 0), func_8001A050(0x15B, &pos), the s16 at 0xC8 = byte 0xC of the record D_80098844[f02] points to, Stg_actor_update_fade(rec).
  * Otherwise Stg_chase_player_timed(rec). */
-void func_80103A44(StgRec *rec) {
+void Stg_actor_approach_chase(StgRec *rec) {
     /* NEEDED: rec->f1DE is read twice; cached in a local it is 26 differing lines */
     if ((func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (rec->f1DE == 0)) {
         if ((rec->f03 == 2) && (rec->f1DE == 0)) {

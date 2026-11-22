@@ -4913,7 +4913,7 @@ extern u8 D_800B51CC[]; /* Player_work + 0x1C (PL_WORK fix), a symbol of its own
  * out, it goes back to state 0 with animation 6 (f03 2, timer out) or to state 3 through func_8010DDCC. Otherwise it counts
  * f1DE down; within range (f80 <= 0x1387F) it starts animation 4 with sound 0x15B, copies byte 0xC of its D_80098844
  * descriptor to +0xC8 and calls Stg_actor_update_fade, else Stg_chase_player_timed. */
-void func_8010DC5C(StgRec *rec) {
+void Stg_actor_approach_chase(StgRec *rec) {
     /* f1DE is read again below, not cached in a local: the local form differs in 26 lines */
     if ((func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (rec->f1DE == 0)) {
         if ((rec->f03 == 2) && (rec->f1DE == 0)) {

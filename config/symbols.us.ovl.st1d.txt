@@ -120,3 +120,4 @@ Stg_actor_reaction_step_alt = 0x8010F4DC; // type:func
 Stg_actor_hop_step = 0x8010A238; // type:func
 Stg_actor_hop_step_alt = 0x8010EE48; // type:func
 Stg_actor_knockback_step = 0x8010A570; // type:func
+Stg_actor_approach_chase = 0x80109990; // type:func
