@@ -1642,6 +1642,8 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle12 r1: st06 text_80103438.c 80103A8C scene actor swap and its declaration | in review: names and evidence in docs/naming.md |
 | farmhits (lane1) | m7-stgsingle12 r1: st05 title cue declaration identifiers for 801011A0 and 80101228 in text_801060D4.c, text_8010AECC.c, text_8010C8A0.c, text_80110214.c, text_80110D38.c, text_80111F80.c, text_80113E6C.c, text_80116F7C.c, text_8011A194.c, text_8012AB24.c, text_8012B314.c and text_8012BD2C.c | in review: declarations follow the two names in docs/naming.md |
 | lane4 | m7-stgsingle15 r1: st16 `text.c` flight cue 801003D8 and its symbol row | in progress |
+| lane4 | m7-stgsingle15 r1: st13 `text.c` sprite-effect initialization at 80104654 and its symbol row | in progress |
+| lane4 | m7-stgsingle15 r1: st17 `text_80101E74.c` spark-group callbacks at 80101E74 and 80102038 and their symbol rows | in progress |
 
 ## Coordination point: `game_80037534.c`
 
