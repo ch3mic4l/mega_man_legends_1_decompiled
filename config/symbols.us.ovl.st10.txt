@@ -173,3 +173,4 @@ Stg_npc_rise_away_run = 0x80105F44; // type:func
 Stg_sprite_drop_run = 0x8010A664; // type:func
 Stg_walker_slide_on_player_heading = 0x8010925C; // type:func
 Stg_walker_appear_at_player = 0x80109488; // type:func
+Stg_paid_event_step = 0x8010C1E8; // type:func
