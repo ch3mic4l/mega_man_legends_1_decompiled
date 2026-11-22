@@ -8779,3 +8779,11 @@ the claims. `Pool_flush_pending_frees` also crossed lane6's sections in st09 `te
 The reverts of the two mixed-unit commits (bca96d17f5, 7c9125f10d) leave no reapplied rename, so no historical claim or hard-log
 hunk is left in the range. Fixed in the rows: `func_8005382C` takes its offset table unless the low byte of `entry` is 0xFF; each spawn
 kind of `func_8002EA50` takes a slot from its own pool. The comments-only commit for `func_80067E6C` stays.
+## m7-stgsingle15 r1
+
+Named 22 single-overlay functions covering 3,428 linked bytes. st10 has 1 (512 B),
+st14 has 5 (584 B), st17 has 8 (1,084 B), st1a has 5 (904 B), and st1b has 3 (344 B).
+Clarified comments and locals in the Lake Ruins pickup callback and Flutter facing
+dialogue. Separate overlay commits verified the typed forms against the original
+linked bytes. The [Names table](naming.md#names) records the callers and dispatch
+entries. The lane report records the proposal and claim holds and the shared families.

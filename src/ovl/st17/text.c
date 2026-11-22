@@ -302,11 +302,11 @@ void St17_init_row_table(StgRec *obj, u8 *blk_arg) {
 void func_80100D2C(StgRec *arg0, u8 *arg1);
 void func_80100E5C(StgRec *rec, u8 *obj);
 
-/* Update the supplied object and sub-record through func_80100D2C, then
- * func_80100E5C. The sub-record role is not yet identified. */
-void func_80100CEC(StgRec *obj, u8 *record_bytes) {
-    func_80100D2C(obj, record_bytes);
-    func_80100E5C(obj, record_bytes);
+/* Mode 1 of the row-table actor. Apply the previous hit report to stage
+ * health, then register the three row hit points for the next pass. */
+void St17_step_row_table_hits(StgRec *actor, u8 *row_work) {
+    func_80100D2C(actor, row_work);
+    func_80100E5C(actor, row_work);
 }
 
 #include "distbyte.h"

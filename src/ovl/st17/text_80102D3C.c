@@ -141,19 +141,19 @@ void func_80103014(StgRec *rec) {
 
 extern s32 D_800C4C58;
 
-/* When D_800C4C58 is 0x14 or 0x50: func_800322A8(rec, 2, 0); when it is 0x64: func_800322A8(rec, 3, 0). Then, in every
- * case, func_80032488(rec). */
-void func_80103084(StgRec *obj) {
+/* Selects model animation 2 at scene ticks 0x14 and 0x50 and
+ * animation 3 at 0x64. Advances the current animation every tick. */
+void St17_step_timed_model_animation(StgRec *actor) {
     switch (D_800C4C58) {
     case 0x14:
     case 0x50:
-        func_800322A8((u8 *)obj, 2, 0);
+        func_800322A8((u8 *)actor, 2, 0);
         break;
     case 0x64:
-        func_800322A8((u8 *)obj, 3, 0);
+        func_800322A8((u8 *)actor, 3, 0);
         break;
     }
-    func_80032488(obj);
+    func_80032488(actor);
 }
 
 extern u32 D_8011B030[];
@@ -398,23 +398,22 @@ s32 func_8003648C(void *arg0, u8 *arg1);
 void func_80104900(void *, void *);
 extern u32 D_8011B044[];
 
-/* func_8003648C(sub + 0x30, rec), then D_8011B044[state](rec, sub). When (u8)fAC == 1 mask 0x08 of the halfword flags at
- * sub+4 is cleared. When mask 0x08 is set: func_80104900(rec, sub) if the halfword at sub+0xA has mask 0x03 clear, then
- * that halfword is incremented; otherwise it is set to 0. */
-void func_801036EC(StgRec *obj, s32 *sub_words) {
-    func_8003648C((u8 *)sub_words + 0x30 /* PS1-layout */, (u8 *)obj);
-    PS1_FN(StgFn2, D_8011B044[obj->state])(obj, sub_words);
-    if ((u8)obj->fAC == 1) {
-        *(u16 *)((u8 *)sub_words + 0x4) = (u16)(*(u16 *)((u8 *)sub_words + 0x4) & 0xFFF7); /* PS1-layout */
+/* Steps the air-battle part through D_8011B044. While work +0x4 has mask
+ * 0x08 set, runs the paired spawn helper every fourth tick. */
+void St17_step_air_battle_part(StgRec *part, s32 *work_words) {
+    func_8003648C(((Stg17Sub308 *)work_words)->chase, (u8 *)part);
+    PS1_FN(StgFn2, D_8011B044[part->state])(part, work_words);
+    if ((u8)part->fAC == 1) {
+        ((Stg17Sub308 *)work_words)->f04 &= 0xFFF7;
     }
-    if (*(u16 *)((u8 *)sub_words + 0x4) & 8) { /* PS1-layout */
-        if (!(*(u16 *)((u8 *)sub_words + 0xA) & 3)) { /* PS1-layout */
-            func_80104900(obj, sub_words);
+    if (((Stg17Sub308 *)work_words)->f04 & 8) {
+        if (!(((Stg17Sub308 *)work_words)->f0A & 3)) {
+            func_80104900(part, work_words);
         }
-        *(u16 *)((u8 *)sub_words + 0xA) = (u16)(*(u16 *)((u8 *)sub_words + 0xA) + 1); /* PS1-layout */
+        ((Stg17Sub308 *)work_words)->f0A++;
         return;
     }
-    *(u16 *)((u8 *)sub_words + 0xA) = 0; /* PS1-layout */
+    ((Stg17Sub308 *)work_words)->f0A = 0;
 }
 
 void func_8002FEA4(u8 *, s32, s32, s32);
