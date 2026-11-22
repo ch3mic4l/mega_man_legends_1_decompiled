@@ -384,7 +384,7 @@ void func_80051B68(u8 *, s32, s32, u32);
 void func_8010FF58(StgRec *arg0);
 void func_801100BC(StgRec *arg0);
 void func_801100DC(StgRec *arg0);
-void St05_step_raid_actor_animation_13(StgRec *arg0);
+void func_801100FC(StgRec *arg0);
 /* Turn toward the player during two timed animation phases, advancing the
  * state when each countdown expires. */
 #ifdef NON_MATCHING

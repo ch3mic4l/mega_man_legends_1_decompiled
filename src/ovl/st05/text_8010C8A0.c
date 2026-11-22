@@ -2211,7 +2211,7 @@ void func_801100DC(StgRec *obj) {
 /* Mode D_8013132C[1] (index f09) of the object func_8010FF58 runs, beside St05_step_raid_actor_animation_11 and _12:
  * starts animation 0x13, then waits for the animation-end byte fA7 to go negative and switches to mode 4 with
  * state/f0B cleared. */
-void St05_step_raid_actor_animation_13(StgRec *actor) {
+void func_801100FC(StgRec *actor) {
     /* NEEDED (formlint): local `step`: u8 -> u32: 5 differing lines, size 88 -> 80 B. */
     /* NEEDED (formlint): local `step`: u8 -> s32: 5 differing lines, size 88 -> 80 B. */
     u8 step = actor->state;
