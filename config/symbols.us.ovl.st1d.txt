@@ -78,3 +78,4 @@ Stg_interactive_object_spawn_ahead = 0x80113CF8; // type:func
 Stg_interactive_object_spawn_three = 0x80113958; // type:func
 Stg_turn_offset_by_heading = 0x80113C18; // type:func
 Stg_interactive_object_take_damage = 0x80113BB0; // type:func
+Stg_interactive_object_destroy = 0x80113A34; // type:func

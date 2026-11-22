@@ -64,3 +64,4 @@ Stg_actor_slot_run = 0x80109ED4; // type:func
 Stg_interactive_object_spawn_ahead = 0x8010ABFC; // type:func
 Stg_interactive_object_spawn_three = 0x8010A85C; // type:func
 Stg_interactive_object_take_damage = 0x8010AAB4; // type:func
+Stg_interactive_object_destroy = 0x8010A938; // type:func

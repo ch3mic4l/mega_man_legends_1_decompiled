@@ -233,7 +233,7 @@ void Stg_interactive_object_talk(StgRec *rec) {
 void Stg_interactive_object_take_damage(StgRec *);
 /* Switch on f09. Case 0: f09 += 1, then falls into case 1. Case 1: decrements the byte at +0xA and,
  * when it reaches 0, sets f08 to 3 and f09 to 0. Calls Stg_interactive_object_take_damage(rec) in every case.
- * Slot 1 of the interactive object's f08 table D_801155CC: ticks its countdown and steps on when it runs out; damage through func_80107488. */
+ * Slot 1 of the interactive object's f08 table D_801155CC: ticks its countdown and steps on when it runs out; damage through Stg_interactive_object_take_damage. */
 void Stg_interactive_object_countdown(StgRec *rec) {
     u8 step = rec->f09;
     u8 left; /* kept u8: u32 or s32 gives 5 differing lines (112 -> 108 B) */
@@ -297,8 +297,9 @@ void Stg_interactive_object_spawn_three(StgRec *rec) {
 
 /* Takes a record from func_80031618; when there is one: sets its kind to 5, f2 to 0x80, f3 to 0,
  * copies the 8 bytes at +0x310 of rec to its f38, then calls func_80047148(rec, &rec->pos) and
- * func_80031824(rec). */
-void func_80113A34(StgRec *rec) {
+ * func_80031824(rec).
+ * Slot 4 of the interactive object's f08 table D_801155CC; Stg_interactive_object_take_damage selects it when f6E reaches 0. */
+void Stg_interactive_object_destroy(StgRec *rec) {
     StgFx *fx = (StgFx *)func_80031618();
 
     if (fx != 0) {
