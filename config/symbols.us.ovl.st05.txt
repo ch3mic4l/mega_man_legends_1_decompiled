@@ -351,7 +351,6 @@ St05_step_companion_handoff = 0x801145D0; // type:func
 St05_step_high_hop = 0x8010CFC4; // type:func
 St05_step_low_hop = 0x8010C6D0; // type:func
 St05_step_message_38_exit_to_stage8 = 0x8012CA40; // type:func
-St05_update_mode_object = 0x8010FF58; // type:func
 St05_update_support_choice_actor = 0x80116B70; // type:func
 St05_step_damage_limit_reaction = 0x8011C5D8; // type:func
 St05_spawn_eight_effects = 0x80120268; // type:func

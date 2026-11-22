@@ -729,7 +729,7 @@ FTG_D(FTG_602C, st05__func_8010602C, (s32 a, s32 b), (a, b), a, b, 0)
 FTG_D(FTG_6074, st05__func_80106074, (s32 a), (a), a, 0, 0)
 FTG_D(FTG_ST0B_7938, st0b__St0b_spawn_kind_12_actor, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST0B_7A74, st0b__func_80117A74, (StgRec *p), (p), 0, 0, 0)
-FTG_D(FTG_ST05_FF58, st05__St05_update_mode_object, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST05_FF58, st05__func_8010FF58, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST0E_50A0, st0e__func_801050A0, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST0E_5148, st0e__func_80105148, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST0E_51B0, st0e__func_801051B0, (StgRec * a), (a), a, 0, 0)
@@ -1733,7 +1733,7 @@ _Static_assert(FT_SAME_TYPE(__real_func_80042044, func_80042044), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__real_Math_bearing_between_positions, Math_bearing_between_positions), "__real_Math_bearing_between_positions vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8003129C, func_8003129C), "__real_func_8003129C vs its declaration");
 
-/* st05_func_8010FE4C.c: the overlay's step (the double and its real alias) has the production type St05_update_mode_object (include/ovl/st05obj.h), the dispatch type of the state table */
+/* st05_func_8010FE4C.c: the overlay's step (the double and its real alias) has the production type func_8010FF58 (include/ovl/st05obj.h), the dispatch type of the state table */
 _Static_assert(FT_SAME_TYPE(st05__func_80105D08, func_80105D08), "st05__func_80105D08 (the FTG_D double) vs func_80105D08");
 _Static_assert(FT_SAME_TYPE(__real_st05__func_80105D08, func_80105D08), "__real_st05__func_80105D08 vs func_80105D08");
 _Static_assert(FT_SAME_TYPE(func_80107E08, ObjCall), "func_80107E08 (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012D8C4");
@@ -1741,9 +1741,9 @@ _Static_assert(FT_SAME_TYPE(func_801137AC, ObjCall), "func_801137AC (include/ovl
 _Static_assert(FT_SAME_TYPE(Stg_update_actor_and_companion, ObjCall), "Stg_update_actor_and_companion (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012D95C");
 _Static_assert(FT_SAME_TYPE(func_801228EC, ObjCall), "func_801228EC (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012DB2C");
 _Static_assert(FT_SAME_TYPE(func_80122C34, StgFn), "func_80122C34 (include/ovl/st05obj.h, as defined) vs the StgFn of the sub-handler table D_80132184");
-_Static_assert(FT_SAME_TYPE(st05__St05_update_mode_object, St05_update_mode_object), "st05__St05_update_mode_object (the FTG_D double) vs St05_update_mode_object");
-_Static_assert(FT_SAME_TYPE(__real_st05__St05_update_mode_object, St05_update_mode_object), "__real_st05__St05_update_mode_object vs St05_update_mode_object");
-_Static_assert(FT_SAME_TYPE(st05__St05_update_mode_object, StgFn), "st05__St05_update_mode_object vs the StgFn of the state tables");
+_Static_assert(FT_SAME_TYPE(st05__func_8010FF58, func_8010FF58), "st05__func_8010FF58 (the FTG_D double) vs func_8010FF58");
+_Static_assert(FT_SAME_TYPE(__real_st05__func_8010FF58, func_8010FF58), "__real_st05__func_8010FF58 vs func_8010FF58");
+_Static_assert(FT_SAME_TYPE(st05__func_8010FF58, StgFn), "st05__func_8010FF58 vs the StgFn of the state tables");
 /* st05_Stg_init_support_choice_actor.c: the second init's step */
 _Static_assert(FT_SAME_TYPE(st05__St05_update_support_choice_actor, St05_update_support_choice_actor), "st05__St05_update_support_choice_actor (the FTG_D double) vs St05_update_support_choice_actor");
 _Static_assert(FT_SAME_TYPE(__real_st05__St05_update_support_choice_actor, St05_update_support_choice_actor), "__real_st05__St05_update_support_choice_actor vs St05_update_support_choice_actor");

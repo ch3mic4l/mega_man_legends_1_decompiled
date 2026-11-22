@@ -4,11 +4,11 @@
 #include "objhdr.h"
 #include "ovl/stgrec.h"
 
-/* The st05 overlay's stage-object init and per-frame step (src/ovl/st05/text_8010C8A0.c): handlers of the state tables D_80131320 (func_8010FE10) and D_8013132C (St05_update_mode_object), so StgFn.
+/* The st05 overlay's stage-object init and per-frame step (src/ovl/st05/text_8010C8A0.c): handlers of the state tables D_80131320 (func_8010FE10) and D_8013132C (func_8010FF58), so StgFn.
  * One declaration for the production file and the tests (the PC build's overlay symbols carry the `st05__` prefix; src/pc/functest/wraps.c asserts the double of the step and
  * st05_func_8010FE4C.c the init against these). */
 void func_8010FE4C(StgRec *obj);
-void St05_update_mode_object(StgRec *obj);
+void func_8010FF58(StgRec *obj);
 /* The init of the stage object that the Item Development / Leave choices of the SUPPORT screen start (src/ovl/st05/text_80113E6C.c) and the step it ends with. */
 void Stg_update_paired_actor(StgRec *obj);
 void func_80116528(StgRec *obj);

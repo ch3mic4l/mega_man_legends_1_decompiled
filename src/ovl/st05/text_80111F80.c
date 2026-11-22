@@ -386,7 +386,7 @@ void func_80031824(u8 *);
 void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
-void St05_update_mode_object(StgRec *arg0);
+void func_8010FF58(StgRec *arg0);
 void func_801100BC(StgRec *arg0);
 void func_801100DC(StgRec *arg0);
 void St05_step_raid_actor_animation_13(StgRec *arg0);

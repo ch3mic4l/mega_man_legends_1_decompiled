@@ -2116,7 +2116,7 @@ PS1_LAYOUT(St05Sub368, 0x14);
 
 /* Step 0 of a stage object (table D_80131320, dispatched by func_8010FE10 on f08): sets mask 0x02 of f00, looks its entry up
  * (func_8002F9C4, key f03 when nonzero), sets scale 0x200 and colour 0x4210, clears sub-record +0x368 (its position set to
- * (-0xDFC, 0, 0x190)) and the motion words, sets f08 = 1, f09 = 0, starts animation 2 and runs St05_update_mode_object. Object kind unknown.
+ * (-0xDFC, 0, 0x190)) and the motion words, sets f08 = 1, f09 = 0, starts animation 2 and runs func_8010FF58. Object kind unknown.
  * codegen: the dead copy of fix into a local is the original's (without it 29 lines, 268 -> 236 B). */
 void func_8010FE4C(StgRec *obj) {
     St05Sub368 *sub = (St05Sub368 *)((u8 *)obj + 0x368); /* PS1-layout */
@@ -2151,7 +2151,7 @@ void func_8010FE4C(StgRec *obj) {
     obj->f09 = 0;
     STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
     func_800322A8((u8 *)obj, 2, 0);
-    St05_update_mode_object(obj);
+    func_8010FF58(obj);
 }
 
 extern u32 D_8013132C[];
@@ -2164,7 +2164,7 @@ void func_8003346C(u8 *);
  * animation index and motion, re-seeds f36A/f36B from rand() and runs the mode handler D_8013132C[f09]. Mask 0x0001 of f368
  * (the handler finished) hands the record back (func_80031824) and clears state/f0B. Then it applies or steps the animation,
  * runs func_8003346C, the effect func_8002C8CC (mask 0x02 of f00) and func_80051B68. Object kind unknown. */
-void St05_update_mode_object(StgRec *rec) {
+void func_8010FF58(StgRec *rec) {
     /* NEEDED (formlint): local `animation`: u8 -> u32: 2 differing lines. */
     /* NEEDED (formlint): local `animation`: u8 -> s32: 2 differing lines. */
     u8 animation;
@@ -2208,7 +2208,7 @@ void func_801100DC(StgRec *obj) {
     }
 }
 
-/* Mode D_8013132C[1] (index f09) of the object St05_update_mode_object runs, beside St05_step_raid_actor_animation_11 and _12:
+/* Mode D_8013132C[1] (index f09) of the object func_8010FF58 runs, beside St05_step_raid_actor_animation_11 and _12:
  * starts animation 0x13, then waits for the animation-end byte fA7 to go negative and switches to mode 4 with
  * state/f0B cleared. */
 void St05_step_raid_actor_animation_13(StgRec *actor) {
