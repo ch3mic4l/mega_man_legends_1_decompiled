@@ -109,3 +109,4 @@ Stg_step_face_tour_waypoint = 0x8010754C; // type:func
 St04_step_walk_to_scene_mark = 0x80104E28; // type:func
 Stg_talk_npc_wait_select = 0x8010528C; // type:func
 St04_actor_in_scene_bounds = 0x8010A484; // type:func
+Stg_watch_player_fidget = 0x801058CC; // type:func
