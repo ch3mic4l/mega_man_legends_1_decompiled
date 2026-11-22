@@ -756,14 +756,15 @@ restart:
     }
 }
 
-/* A state handler of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_actor_approach_pick_attack's tail): phase 0 sets +0xAC = 4, the group's +0x4 = 0x2D and +0x8 =
- * the descriptor byte +0xA of D_80098844 (by the byte +2, then the group's halfword +6) and falls into phase 1, which plays sound 0xB5 when +0xA6 is 1, counts the group's
- * +0x4 down (at or below 0: +0x36 = 0x2D and flag 1), turns +0x56 by func_80031BEC's angle (limit 0x20, kept in +0x44), moves the record, takes func_8004B414's result into
- * +0x48 and the height +0x16 from func_80048E6C; a height more than 0x20 from +0x2E restores the motion block from its second copy. */
-void func_80103DFC(StgRec *rec) {
-    u8 *s = (u8 *)rec + 0x328; /* PS1-layout */
+/* Mode 0xA of the hopping +0x328 actor (entry 10 of its f09 table st00 D_8011BEA8): a timed walk at the player, picked by
+ * Stg_actor_approach_pick_attack when the halfword +0x35E is 0 and f80 <= 0x11FFF. State 0 sets the counter +0x32C = 0x2D and
+ * f330 from byte 0xA of the kind row (D_80098844). Each frame: sound 0xB5 when fA6 == 1, counter - 1 (when it is <= 0: +0x35E = 0x2D
+ * and group flag 1, the wrapper's "mode done"), a turn toward the player (func_80031BEC, limit 0x20) and a walk of 0x34 on the
+ * ground; a height change of 0x21 or more restores the position. */
+void Stg_actor_walk_at_player_timed(StgRec *rec) {
+    u8 *grp = (u8 *)rec + 0x328; /* PS1-layout */
     s32 step;
-    s32 h;
+    s32 height;
     s32 y;
 
     switch (rec->state) {
@@ -777,19 +778,19 @@ void func_80103DFC(StgRec *rec) {
         if (rec->fA6 == 1) {
             func_8001A050(0xB5, &rec->pos);
         }
-        *(u16 *)(s + 4) -= 1;
-        if ((s16)*(u16 *)(s + 4) <= 0) {
-            *(s16 *)(s + 0x36) = 0x2D;
-            *(u16 *)s |= 1;
+        *(u16 *)(grp + 4) -= 1; /* PS1-layout */
+        if ((s16)*(u16 *)(grp + 4) <= 0) { /* PS1-layout */
+            *(s16 *)(grp + 0x36) = 0x2D; /* PS1-layout */
+            *(u16 *)grp |= 1;
         }
         step = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x20);
-        *(s16 *)(s + 0x44) = step;
+        *(s16 *)(grp + 0x44) = step; /* PS1-layout */
         rec->f56 = (rec->f56 + step) & 0xFFF;
         func_8002FEA4((u8 *)rec, 0x34, 0, 0);
-        *(s32 *)(s + 0x48) = func_8004B414((u8 *)rec); /* PS1-layout */
-        h = func_80048E6C((u8 *)rec);
-        rec->pos.y = h;
-        ((StgMove *)rec)->fix.y = (u32)h << 16;
+        *(s32 *)(grp + 0x48) = func_8004B414((u8 *)rec); /* PS1-layout */
+        height = func_80048E6C((u8 *)rec);
+        rec->pos.y = height;
+        ((StgMove *)rec)->fix.y = (u32)height << 16;
         y = rec->pos.y;
         if (y - ((StgMove *)rec)->pos2.y >= 0 ? y - ((StgMove *)rec)->pos2.y >= 0x21 : ((StgMove *)rec)->pos2.y - y >= 0x21) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;

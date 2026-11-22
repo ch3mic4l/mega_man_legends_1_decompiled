@@ -641,48 +641,45 @@ restart:
     }
 }
 
-/* Per-frame state switch. State 0 sets state 1, fAC = 4, +0x32C = 0x2D and +0x330 = byte 0xA of
- * row (+0x32E)*16 of entry f02 of D_80098844, and falls into state 1. State 1 calls
- * func_8001A050(0xB5, pos) when fA6 == 1, decrements the halfword at +0x32C and, when it is <= 0
- * (s16), sets +0x35E = 0x2D and mask 0x01 of the flags halfword at +0x328 (no return). It then
- * turns f56 toward D_800B51C4 by func_80031BEC(0x20) (step stored at +0x36C), calls
- * func_8002FEA4(0x34, 0, 0), stores func_8004B414's result at +0x370, sets pos.y from
- * func_80048E6C with fix.y = pos.y << 16 and restores pos and fix from pos2 and fix2 when pos.y is
- * more than 0x20 from pos2.y. */
-void func_80104FE0(StgRec *r) {
+/* Mode 0xA of the hopping +0x328 actor (entry 10 of its f09 table st09 D_8011DE48): a timed walk at the player, picked by
+ * Stg_actor_approach_pick_attack when the halfword +0x35E is 0 and f80 <= 0x11FFF. State 0 sets the counter +0x32C = 0x2D and
+ * f330 from byte 0xA of the kind row (D_80098844). Each frame: sound 0xB5 when fA6 == 1, counter - 1 (when it is <= 0: +0x35E = 0x2D
+ * and group flag 1, the wrapper's "mode done"), a turn toward the player (func_80031BEC, limit 0x20) and a walk of 0x34 on the
+ * ground; a height change of 0x21 or more restores the position. */
+void Stg_actor_walk_at_player_timed(StgRec *rec) {
     /* PS1-layout: +0x328 */
-    u8 *s = (u8 *)r + 0x328;
+    u8 *grp = (u8 *)rec + 0x328; /* PS1-layout */
     s16 step;
-    s32 h;
+    s32 height;
 
-    switch (r->state) {
+    switch (rec->state) {
     case 0:
-        r->state = 1;
-        r->fAC = 4;
+        rec->state = 1;
+        rec->fAC = 4;
         /* PS1-layout: +0x32C, +0x330, +0x32E */
-        *(s16 *)((u8 *)r + 0x32C) = 0x2D;
-        *(s16 *)((u8 *)r + 0x330) = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[*(s16 *)((u8 *)r + 0x32E) * 16 + 0xA]; /* PS1-layout */
+        *(s16 *)((u8 *)rec + 0x32C) = 0x2D; /* PS1-layout */
+        *(s16 *)((u8 *)rec + 0x330) = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[*(s16 *)((u8 *)rec + 0x32E) * 16 + 0xA]; /* PS1-layout */
     case 1:
-        if (r->fA6 == 1) {
-            func_8001A050(0xB5, &r->pos);
+        if (rec->fA6 == 1) {
+            func_8001A050(0xB5, &rec->pos);
         }
-        *(u16 *)(s + 4) -= 1;
-        if ((s16)*(u16 *)(s + 4) <= 0) {
-            *(s16 *)(s + 0x36) = 0x2D;
-            *(u16 *)s |= 1;
+        *(u16 *)(grp + 4) -= 1; /* PS1-layout */
+        if ((s16)*(u16 *)(grp + 4) <= 0) { /* PS1-layout */
+            *(s16 *)(grp + 0x36) = 0x2D; /* PS1-layout */
+            *(u16 *)grp |= 1;
         }
-        step = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, 0x20);
-        *(s16 *)(s + 0x44) = step;
-        r->f56 = (r->f56 + step) & 0xFFF;
-        func_8002FEA4((u8 *)r, 0x34, 0, 0);
-        /* PS1-layout: s +0x48 */
-        *(s32 *)(s + 0x48) = func_8004B414((u8 *)r);
-        h = func_80048E6C((u8 *)r);
-        r->pos.y = h;
-        ((StgMove *)r)->fix.y = (u32)h << 16;
-        if (r->pos.y - ((StgMove *)r)->pos2.y >= 0 ? r->pos.y - ((StgMove *)r)->pos2.y >= 0x21 : ((StgMove *)r)->pos2.y - r->pos.y >= 0x21) {
-            ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
-            ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
+        step = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x20);
+        *(s16 *)(grp + 0x44) = step; /* PS1-layout */
+        rec->f56 = (rec->f56 + step) & 0xFFF;
+        func_8002FEA4((u8 *)rec, 0x34, 0, 0);
+        /* PS1-layout: grp +0x48 */
+        *(s32 *)(grp + 0x48) = func_8004B414((u8 *)rec); /* PS1-layout */
+        height = func_80048E6C((u8 *)rec);
+        rec->pos.y = height;
+        ((StgMove *)rec)->fix.y = (u32)height << 16;
+        if (rec->pos.y - ((StgMove *)rec)->pos2.y >= 0 ? rec->pos.y - ((StgMove *)rec)->pos2.y >= 0x21 : ((StgMove *)rec)->pos2.y - rec->pos.y >= 0x21) {
+            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         }
         break;
     }

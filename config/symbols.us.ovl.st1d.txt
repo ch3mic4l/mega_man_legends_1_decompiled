@@ -131,3 +131,4 @@ Stg_actor_drop_to_floor = 0x80106868; // type:func
 Stg_actor_hops_back = 0x80106968; // type:func
 Stg_actor_hops_forward = 0x80106BA0; // type:func
 Stg_actor_approach_pick_attack = 0x80106E6C; // type:func
+Stg_actor_walk_at_player_timed = 0x80107110; // type:func

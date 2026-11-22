@@ -560,15 +560,15 @@ restart:
     }
 }
 
-/* Switch on state. Case 0 sets state = 1, fAC = 4, f32C = 0x2D, f330 from the table byte at +0xA,
- * and falls through. Case 1 plays sound 0xB5 when fA6 == 1, decrements s->f04 and, when it is <=
- * 0, sets s->f36 = 0x2D and s->f00 |= 1. Regardless of that, it then turns toward the player,
- * moves, sets pos.y from the ground height, and restores pos and fix from pos2 and fix2 when pos.y
- * differs from pos2.y by more than 0x20. */
-void func_80108EC8(StgRec *rec) {
-    StgGrp328 *s = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
+/* Mode 0xA of the hopping +0x328 actor (entry 10 of its f09 table st1a D_801315CC): a timed walk at the player, picked by
+ * Stg_actor_approach_pick_attack when the halfword +0x35E is 0 and f80 <= 0x11FFF. State 0 sets the counter +0x32C = 0x2D and
+ * f330 from byte 0xA of the kind row (D_80098844). Each frame: sound 0xB5 when fA6 == 1, counter - 1 (when it is <= 0: +0x35E = 0x2D
+ * and group flag 1, the wrapper's "mode done"), a turn toward the player (func_80031BEC, limit 0x20) and a walk of 0x34 on the
+ * ground; a height change of 0x21 or more restores the position. */
+void Stg_actor_walk_at_player_timed(StgRec *rec) {
+    StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     s16 step;
-    s32 h;
+    s32 height;
 
     switch (rec->state) {
     case 0:
@@ -580,19 +580,19 @@ void func_80108EC8(StgRec *rec) {
         if (rec->fA6 == 1) {
             func_8001A050(0xB5, &rec->pos);
         }
-        s->f04 -= 1;
-        if ((s16)(u16)s->f04 <= 0) {
-            s->f36 = 0x2D;
-            s->f00 |= 1;
+        grp->f04 -= 1;
+        if ((s16)(u16)grp->f04 <= 0) {
+            grp->f36 = 0x2D;
+            grp->f00 |= 1;
         }
         step = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x20);
-        s->f44 = step;
+        grp->f44 = step;
         rec->f56 = (rec->f56 + step) & 0xFFF;
         func_8002FEA4((u8 *)rec, 0x34, 0, 0);
-        s->f48 = func_8004B414((u8 *)rec);
-        h = func_80048E6C((u8 *)rec);
-        rec->pos.y = h;
-        ((StgMove *)rec)->fix.y = (u32)h << 16;
+        grp->f48 = func_8004B414((u8 *)rec);
+        height = func_80048E6C((u8 *)rec);
+        rec->pos.y = height;
+        ((StgMove *)rec)->fix.y = (u32)height << 16;
         if (rec->pos.y - ((StgMove *)rec)->pos2.y >= 0 ? rec->pos.y - ((StgMove *)rec)->pos2.y >= 0x21 : ((StgMove *)rec)->pos2.y - rec->pos.y >= 0x21) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
