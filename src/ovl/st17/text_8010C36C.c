@@ -3111,13 +3111,13 @@ void func_80111D54(StgRec *obj, s32 *sub_words) {
     obj->f1C = (u32)(s32)obj->pos.x << 0x10; /* pos.x is re-read for the halfword copy below; a local changes 20 lines, 300 -> 296 B */
     obj->f20 = (u32)(s32)obj->pos.y << 0x10; /* pos.y is re-read for the halfword copy below; a local changes 20 lines, 300 -> 296 B */
     obj->f24 = (u32)obj->pos.z << 0x10; /* pos.z is re-read for the halfword copy below; a local changes 21 lines, 300 -> 296 B */
-    *(u16 *)&obj->f90 = obj->pos.x;
-    *(u16 *)((u8 *)obj + 0x92) = obj->pos.y; /* PS1-layout */
-    *(u16 *)&obj->f94 = obj->pos.z;
+    ((StgEffectMotionRec *)obj)->effect_x = obj->pos.x;
+    ((StgEffectMotionRec *)obj)->effect_y = obj->pos.y;
+    ((StgEffectMotionRec *)obj)->effect_z = obj->pos.z;
     func_80112748(obj, (u8 *)sub_words);
-    flags = *(u8 *)sub_words; /* PS1-layout */
+    flags = ((StgDrift *)sub_words)->f0;
     if (flags & 1) {
-        *(u8 *)sub_words = flags & 0xFE; /* PS1-layout */
+        ((StgDrift *)sub_words)->f0 = flags & 0xFE;
         obj->f08 = 2;
         obj->f09 = 0;
     }
@@ -3128,17 +3128,17 @@ void func_80111D54(StgRec *obj, s32 *sub_words) {
  * non-NULL, sets bytes 0, 2, 3 and 0xD of that record to 5, 0x80, 0x41 and 0, and copies pos to its
  * StgPos at +0x38; f09++ in either case and returns. Case 1: calls func_800318D8(arg0). */
 void func_80111E80(StgRec *r, s32 *unused) {
-    u8 *c;
+    StgFx *c;
 
     switch (r->f09) {
     case 0:
-        c = func_80031618();
+        c = (StgFx *)func_80031618();
         if (c != NULL) {
-            c[0] = 5;
-            c[2] = 0x80;
-            c[3] = 0x41;
-            *(StgPos *)(c + 0x38) /* PS1-layout */ = ((StgMove *)r)->pos;
-            c[0xD] = 0;
+            c->kind = 5;
+            c->f2 = 0x80;
+            c->f3 = 0x41;
+            c->f38 = ((StgMove *)r)->pos;
+            c->f0D = 0;
         }
         r->f09 = r->f09 + 1;
         return;
@@ -3153,20 +3153,18 @@ void func_80111E80(StgRec *r, s32 *unused) {
  * bytes at +0x96 and +0x97 to D_8011C210[i] and D_8011C211[i] with i = ((t % 6) & 0xFF) * 2 and t =
  * byte 1 of fx >> 1, and increments byte 1 of fx. */
 void func_80111F2C(StgRec *obj, StgDrift *drift_slot) {
-    StgFx *fx = (StgFx *)drift_slot; /* the table's record viewed as an effect slot */
-    u16 *pos = (u16 *)((u8 *)obj + 0x14); /* PS1-layout */
-    u16 *ang = (u16 *)((u8 *)obj + 0x44); /* PS1-layout */
+    s16 *pos = ((StgMotionArr *)obj)->pos.values;
     u32 t;
     s32 frame_offset;
 
-    pos[0] = (pos[0] + ang[0]);
-    pos[1] = (pos[1] + ang[1]);
-    pos[2] = (pos[2] + ang[2]);
-    t = (u8)fx->pad1 >> 1;
+    pos[0] = (pos[0] + obj->f44);
+    pos[1] = (pos[1] + obj->f46);
+    pos[2] = (pos[2] + obj->f48);
+    t = (u8)drift_slot->f1 >> 1;
     frame_offset = ((t - (t / 6) * 6) & 0xFF) * 2;
-    *((u8 *)obj + 0x96) /* PS1-layout */ = D_8011C210[frame_offset];
-    *((u8 *)obj + 0x97) /* PS1-layout */ = D_8011C211[frame_offset];
-    fx->pad1 = (fx->pad1 + 1);
+    ((StgEffectMotionRec *)obj)->shape_u = D_8011C210[frame_offset];
+    ((StgEffectMotionRec *)obj)->shape_v = D_8011C211[frame_offset];
+    drift_slot->f1 = (drift_slot->f1 + 1);
 }
 
 /* Pick a signed X threshold, wait until the actor crosses it, then accelerate for 16 steps.
