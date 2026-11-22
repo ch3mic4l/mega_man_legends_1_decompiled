@@ -8797,3 +8797,15 @@ Clarified comments and locals in the Lake Ruins pickup callback and Flutter faci
 dialogue. Separate overlay commits verified the typed forms against the original
 linked bytes. The [Names table](naming.md#names) records the callers and dispatch
 entries. The lane report records the proposal and claim holds and the shared families.
+
+## m7-stgsingle18 r1
+
+Named 44 single-overlay functions covering 4,156 linked bytes. st03 has 5 (356 B),
+st04 has 24 (1,740 B), st05 has 4 (296 B), st06 has 2 (472 B), st0b has 2 (184 B),
+st0c has 2 (416 B), and st0d has 5 (692 B). Most are area-table handlers that spawn
+an object list on their first step; their names spell the list numbers while the
+lists' contents are open. The rest are the City Hall license scene step, two flag
+transitions, the Sub-Gate entry handoff, flag-table variants of Stg_flag_1FF_set and
+three stage-request helpers written in the Stg_req layout. Caller cleanup in st0d
+dropped a duplicate declaration and spelled Player_work f00 through PL_WORK. The
+[Names table](naming.md#names) records the table slots and callers.
