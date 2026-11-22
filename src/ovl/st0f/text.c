@@ -2141,7 +2141,7 @@ void func_80103C28(StgRec *r) {
 }
 
 extern s32 D_801061A0[4];
-/* The same function as st04's func_8010528C (identical asm: tools/families.py). */
+/* The same function as st04's Stg_talk_npc_wait_select (identical asm: tools/families.py). */
 s32 func_80103CD8(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     SVECTOR *pos;

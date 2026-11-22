@@ -104,3 +104,4 @@ Stg_tile_cube_wait_event_clear = 0x80108E40; // type:func
 Stg_tile_cube_restore = 0x80108EAC; // type:func
 Stg_step_face_tour_waypoint = 0x8010754C; // type:func
 Stg_follow_waypoint_route = 0x80107FF4; // type:func
+Stg_talk_npc_wait_select = 0x8010528C; // type:func

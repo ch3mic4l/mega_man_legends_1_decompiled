@@ -309,7 +309,7 @@ void func_80105BF4(u8 *obj_bytes, u8 enabled) {
     }
 }
 
-/* The same function as st04's func_8010528C (identical asm: tools/families.py).
+/* The same function as st04's Stg_talk_npc_wait_select (identical asm: tools/families.py).
  * State 1 of Stg_talk_npc_step: waits for the player to pick this record. */
 s32 Stg_talk_npc_wait_select(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;

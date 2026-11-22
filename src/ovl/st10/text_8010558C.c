@@ -438,7 +438,7 @@ void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 /* Reacts when the player has selected this record (D_800B5334): turns it toward the player, updates the
  * player's state flags and holds the scene camera above the record (Camera_move_start_scene_hold).
  * Returns 1 for the selected record, else 0.
- * The same function as st04's func_8010528C (identical asm: tools/families.py).
+ * The same function as st04's Stg_talk_npc_wait_select (identical asm: tools/families.py).
  * State 1 of Stg_talk_npc_step: waits for the player to pick this record. */
 s32 Stg_talk_npc_wait_select(u8 *h) {
     StgRec *obj = (StgRec *)h;

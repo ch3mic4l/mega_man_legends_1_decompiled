@@ -528,7 +528,7 @@ void func_80117130(StgRec *rec) {
 extern s32 D_80137F68[4];
 extern s32 D_800A396C;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
-/* The same function as st04's func_8010528C (identical asm: tools/families.py). */
+/* The same function as st04's Stg_talk_npc_wait_select (identical asm: tools/families.py). */
 /* Starts the scene hold only for the actor identified by D_800B5334. Uses the player and
  * actor positions to record a turn amount and sets player fields before handing the actor's
  * first f180 vector, raised by 0x20 (y - 0x20), to Camera_move_start_scene_hold. */

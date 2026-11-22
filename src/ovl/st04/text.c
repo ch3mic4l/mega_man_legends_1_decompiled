@@ -2649,10 +2649,10 @@ void func_80104F7C(ObjHdr *h) {
 }
 
 void func_801051EC(StgRec *arg0);
-s32 func_8010528C(StgRec *arg0);
+s32 Stg_talk_npc_wait_select(StgRec *arg0);
 s32 func_801053BC(void);
 /* Switch on f08, then always func_80051B68(obj, 1, -1, 0). Case 0 calls func_801051EC and advances f08; case 1
- * advances f08 when func_8010528C(obj) is nonzero; case 2 turns f56 toward the player by (s16)func_80031BEC(&pos,
+ * advances f08 when Stg_talk_npc_wait_select(obj) is nonzero; case 2 turns f56 toward the player by (s16)func_80031BEC(&pos,
  * player pos, f56, f64) and, once that turn is 0 and func_8003A13C() == 0, calls func_80063BC8(&pos, 3, 0,
  * func_801053BC()) and func_800322A8(obj, 8, 0), sets f09 = 0 and advances f08; case 3 waits for D_800987B0[0] ==
  * 0, then calls Camera_move_end_scene_restore() and advances f08; case 4 waits for func_8003A13C() == 0, then
@@ -2666,7 +2666,7 @@ void func_8010506C(StgRec *obj) {
         obj->f08++;
         break;
     case 1:
-        if (func_8010528C(obj) != 0) {
+        if (Stg_talk_npc_wait_select(obj) != 0) {
             obj->f08++;
         }
         break;
@@ -2734,8 +2734,9 @@ extern s32 D_80111D50[4];
 /* Returns 1 when D_800B5334 is the address of obj, else 0. In the 1 case it sets f64 = |(s16)func_80031BEC(&pos,
  * player pos, f56, 0x800)| >> 3, the player's f184 = 0, clears mask 0x02 of the player's f00 and sets mask 0x40 of
  * its fBD, fills D_80111D50 from f180[0] (vy - 0x20) and calls Camera_move_start_scene_hold(D_80111D50, 0x100,
- * func_80031198(player pos, &pos) + 0x800, D_800A396C). */
-s32 func_8010528C(StgRec *obj) {
+ * func_80031198(player pos, &pos) + 0x800, D_800A396C).
+ * The same function as st03's Stg_talk_npc_wait_select (identical asm: tools/families.py). */
+s32 Stg_talk_npc_wait_select(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     SVECTOR *pos;
     SVECTOR *ppos;
