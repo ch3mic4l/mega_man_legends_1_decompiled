@@ -356,5 +356,3 @@ St1a_step_carried_shot = 0x80122448; // type:func
 St1a_step_shot_end_burst = 0x80122A24; // type:func
 St1a_step_flash_fade_out = 0x80122D44; // type:func
 St1a_step_kind_FE_count_up = 0x80122DA4; // type:func
-MainGate_step_foe_part_idle = 0x8012369C; // type:func
-MainGate_step_foe_part_drop_and_return = 0x80123A64; // type:func
