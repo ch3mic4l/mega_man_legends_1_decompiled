@@ -6,10 +6,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
-/* Family 491 (264 B), all three copies: st09 Stg_ground_obj_mode6_walk, st13 Stg_ground_obj_mode6_walk, st1a func_8010F9A8. */
+/* Family 491 (264 B), all three copies: st09 Stg_ground_obj_mode6_walk, st13 Stg_ground_obj_mode6_walk, st1a Stg_ground_obj_mode6_walk. */
 void st09__Stg_ground_obj_mode6_walk(StgRec *);
 void st13__Stg_ground_obj_mode6_walk(StgRec *);
-void st1a__func_8010F9A8(StgRec *);
+void st1a__Stg_ground_obj_mode6_walk(StgRec *);
 s32 rcos(s32);s32 rsin(s32);
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: zero in the test's RAM until filled */
 #define REC 0x1a0000u
@@ -74,6 +74,6 @@ void functest_st13_Stg_ground_obj_mode6_walk(void) {
     test_copy(st13__Stg_ground_obj_mode6_walk);
 }
 
-void functest_st1a_func_8010F9A8(void) {
-    test_copy(st1a__func_8010F9A8);
+void functest_st1a_Stg_ground_obj_mode6_walk(void) {
+    test_copy(st1a__Stg_ground_obj_mode6_walk);
 }
