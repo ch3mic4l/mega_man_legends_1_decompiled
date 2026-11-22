@@ -605,6 +605,7 @@ What happens elsewhere (measured on the loader rename):
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `main 0x800437F8` | `Projectile_init_homing` (was `func_800437F8`) | func | Phase 0 at linked word 0x8008A0D8. Sets launch velocity and render words, then queues contact and advances to the steering phase. [m7-mainname11 r1](naming-log.md#m7-mainname11-r1) |
+| `main 0x80043DF8` | `Projectile_homing_setup_nop` (was `func_80043DF8`) | func | `Projectile_init_homing` calls it at 0x800439F0 with the projectile and launch rotation. The linked body consists of `jr ra` and `nop`. [m7-mainname12 r1](naming-log.md#m7-mainname12-r1) |
 | `main 0x80043E78` | `Projectile_queue_homing_contact` (was `func_80043E78`) | func | Called from setup at 0x80043A60 and steering at 0x80043DD8. Queues a segment from the current to the previous position with equal endpoint radii and the slot-1 hit value. [m7-mainname11 r1](naming-log.md#m7-mainname11-r1) |
 | `main 0x80097DA0` | `Projectile_homing_contact_bounds` (was `D_80097DA0`) | data | Three packed −16/+16 halfword pairs. Setup stores the address at +0x78. The queued target path sends it through `Contact_test_object` or `Contact_move_target` to `func_8004B3C0`. That copies three words to scratchpad +0x124..+0x12C for the box tests. [m7-mainname11 r1](naming-log.md#m7-mainname11-r1) |
 | `main 0x80097DAC` | `Projectile_homing_texture_words` (was `D_80097DAC`) | data | Eight four-byte words selected by player work +0x4FC. `Actor_draw_pools_10C` passes projectile +0x88 to the billboard draw path. `Model_draw_billboard` uses the low half as the texture page and the high half as the CLUT. [m7-mainname11 r1](naming-log.md#m7-mainname11-r1) |
@@ -1509,6 +1510,13 @@ What happens elsewhere (measured on the loader rename):
 | `main 0x800B6130` | `Save_image_scene_flags` (was `D_800B6130`) | data | The linked address is `Cd_sector_ring + 0x380`. `Save_image_build` writes the same eight blocks of `Sce_flag` there. |
 | `main 0x80062A50` | `Debug_menu_open` (was `func_80062A50`) | func | Linked `D_8008DBD4[0]` clears the five panels and opens text slots 0 and 1. Panel `D_8008DBE0[1]` is the fourteen-row special weapon debug menu in `func_80062CF0`, exercised by `Mode_menu_step.c`. |
 | `main 0x80062C6C` | `Debug_menu_close` (was `func_80062C6C`) | func | Linked `D_8008DBD4[2]` runs all five panels in mode 3 after the choice handler reports exit. The special-weapon panel commits its selected weapon in this mode. |
+| `main 0x800C4C10` | `Debug_menu_work` (was `D_800C4C10`) | data | The 0x38-byte block passed to the linked phase handlers by `func_800629F0`. `Debug_menu_clear_root_word` clears its first word. |
+| `main 0x800C4C14` | `Debug_menu_pad_edges` (was `D_800C4C14`) | data | `func_800629F0` copies pad 1's edge halfword to work +4. The selection handler tests that halfword for menu commands. |
+| `main 0x800C4C16` | `Debug_menu_pad_held` (was `D_800C4C16`) | data | `func_800629F0` copies pad 1's held halfword to work +6 beside the edge halfword. |
+| `main 0x800C4C18` | `Debug_menu_phase` (was `D_800C4C18`) | data | The byte at work +8 indexes the linked phase table at 0x8008DBD4. Open sets phase 1 and confirm or Start selects phase 2. |
+| `main 0x8008DBF4` | `Debug_menu_special_row_flags` (was `D_8008DBF4`) | data | Fourteen 16-byte rows in the special-weapon panel. The loop at 0x80062D64 clears mask 0x40000 in each flag word. Confirmation moves the mask to the selected row. |
+| `main 0x8008DBF8` | `Debug_menu_special_row_text` (was `D_8008DBF8`) | data | Text starts four bytes into each of the same fourteen rows. The store at 0x80062DF8 resets each cursor mark to a space. The active row gets `>` before `Debug_text_append` at 0x80062FD0. |
+| `main 0x80098700` | `Debug_menu_special_repeat_count` (was `D_80098700`) | data | The special-weapon step resets the count on a new direction edge or confirmation. Held-only directions wait until it reaches 16 (tests at 0x80062ED0 and 0x80062F30). |
 | `main 0x8001A63C` | `Sound_pitch_step_ratio` (was `func_8001A63C`) | func | The caller `func_8001A6DC` interpolates two successive results. `Sound_voice_start` uses the interpolation for `SpuVoiceAttr.pitch` with the difference of two unsigned tone bytes. |
 | `main 0x80082C70` | `Sound_pitch_up_ratios` (was `D_80082C70`) | data | Twelve 16.16 factors selected by the nonnegative semitone remainder in `Sound_pitch_step_ratio`. |
 | `main 0x80082CA0` | `Sound_pitch_down_ratios` (was `D_80082CA0`) | data | Twelve 16.16 factors selected by the magnitude of a negative semitone remainder in `Sound_pitch_step_ratio`. |
@@ -1668,7 +1676,7 @@ What happens elsewhere (measured on the loader rename):
 | `0x8003E224` | `Actor_action_leap_sideways` | func | Behaviour (m7-mainname1 r1). Actor_action_step dispatches Actor_action_second_handlers[9]. Actor_try_steered_leap and func_80040764 select the side. The handler first applies signed sideways speed, then forward movement with gravity and a landing transition. |
 | `0x8003E860` | `Actor_action_reel_from_hit` | func | Behaviour (m7-mainname1 r1). Actor_action_step dispatches Actor_action_second_handlers[0xC]. Actor_hit_reaction_start selects this slot for an airborne hit, a hit with mask 0x41000000 or depleted life, and Player_hit_react also selects it when the accumulated damage passes its threshold. |
 | `0x8003C07C` | `Player_step_input` | func | behaviour: Game_step_frame calls it to copy the controller or scripted input, then advance each live player mode; D_800C0C26 is PadState.now (include/padstate.h). |
-| `0x80042B58` | `Weapon_step_sustained_special` | func | behaviour: slots 4, 7, 12 and 13 in Weapon_special_handlers agree with the special-weapon menu order at D_8008DBF8; a held trigger and positive slot count keep the action going. |
+| `0x80042B58` | `Weapon_step_sustained_special` | func | behaviour: slots 4, 7, 12 and 13 in Weapon_special_handlers agree with the special-weapon menu order at Debug_menu_special_row_text; a held trigger and positive slot count keep the action going. |
 | `0x80098568` | `Nearobj_switch_cooldown` | data | behaviour: Nearobj_pick_nearest sets 0x18 frames on a change, counts down and rejects a different candidate while nonzero; Nearobj_state_clear zeros it. |
 | `0x80098564` | `Nearobj_selected_id` | data | behaviour: Nearobj_pick_nearest holds the selected record's ID here for its switch cooldown; Nearobj_state_clear zeros it. |
 | `0x80063334` | `Dbg_menu_step_headgear` | func | behaviour: D_8008DBE0 slot 2; the two labels at D_8008DCF8 identify the headgear option; syncs f16A with sound entry selection. |
@@ -6078,7 +6086,6 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `main 0x8001F5E4` | `Stage_sync_player_sounds` (was `func_8001F5E4`) | func | Linked calls at 0x800160E8, 0x8001F460, 0x800635D8 and SUPPORT 0x801D9774. Three player settings index linked sound ID tables at 0x80089200/04/08. Remembers each changed ID at Game_work +0x70/+0x72/+0x74 and queues it through Cd_enqueue_6. |
 
 ### m7-stgpair2 r1: stage families of 2 or 3 copies named
-
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st0b 0x80112004` | `Stg_aim_state_follow_path` (was `func_80112004`) | func | m7-stgpair2 r1: behaviour: slot 1 of the aim object's state table (st0b D_8011BBA0, st0d D_8010DBE8; slot 0 `Stg_aim_state_start`): counts f04 down to the next path entry (Stg_aim_load_path_step loads the per-step deltas), moves the record and Player_work by an entry's position offset, advances position and heading, and takes hits from the stage health D_800C1B6C (tools/pc/lake_damage.py watches it as the boat) |

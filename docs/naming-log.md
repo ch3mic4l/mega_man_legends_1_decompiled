@@ -8725,3 +8725,21 @@ Named two finished main functions (848 linked bytes) and four homing projectile 
 Clarified comments or local identifiers in 16 more functions (4,476 linked bytes). The [Names table](naming.md#names)
 records the dispatch entries, linked callers and field evidence. The task report at `.team/m7-mainname11-r1-report.md`
 records deferred proposals, claimed files and checks on the review tip.
+
+## m7-mainname12 r1
+
+Named four labels in the 0x38-byte main debug menu work block. The [Names table](naming.md#names)
+records the linked evidence for `Debug_menu_work`, `Debug_menu_pad_edges`, `Debug_menu_pad_held` and
+`Debug_menu_phase`. The two pad labels track the values copied from pad 1 before the phase dispatch.
+
+Named three labels used by the special-weapon panel. Its fourteen rows have a flag word and text
+starting four bytes later. The repeat counter gates movement on held pad directions. The
+`func_80062CF0` body changes only those three identifiers, with both spellings tied to the
+original linked addresses in the symbol table.
+
+Named the 8-byte `Projectile_homing_setup_nop` from its caller and empty linked body. Clarified
+comments and local identifiers in eight other address-named main functions (1,488 linked bytes).
+Other names remain proposals where callers or fixtures are claimed or call contracts need repair.
+The unsigned stage choice masks matched all 312 linked bytes in
+scratch. The snapshot rename still reaches claimed callers and fixtures.
+See `.team/m7-mainname12-r1-report.md` for the evidence and review range.
