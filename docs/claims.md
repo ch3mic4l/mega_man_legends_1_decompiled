@@ -1682,6 +1682,8 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle14 r1: st05 text.c 80101420 title player handoff and its PC fixture | released: lane3 m7-ps1split2fix r1 still lists Q3 in review |
 | farmhits (lane1) | m7-stgsingle14 r1: src/ovl/st04/text.c (80104E28), src/ovl/st0b/text_80101270.c (80106C90), and their symbol entries | in progress |
 | farmhits (lane1) | m7-stgsingle14 r1: src/ovl/st06/text_8010246C.c (8010305C); src/ovl/st0b/text.c (801006F0); src/ovl/st0a/text_8010F1F0.c (8010FBD0) with its header comment and PC fixture, and their symbol entries | in progress |
+| farmhits (lane1) | m7-stgsingle14 r1: st06 text_8010246C.c 80102F5C and 80102A70, st06 text_80106618.c 80107418, and their exact declaration lines in include/ovl/st06_decls.h | in progress |
+| farmhits (lane1) | m7-stgsingle14 r1: st05 text_80116F7C.c 801176C0 and st05 text_8012B314.c 8012BB3C, including exact declarations and references | in progress |
 
 ## Coordination point: `game_80037534.c`
 
