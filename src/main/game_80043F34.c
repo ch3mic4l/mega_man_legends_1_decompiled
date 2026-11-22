@@ -889,39 +889,37 @@ void StgFx_free_shot_effect(u8 *rec) {
     func_80031988(rec);
 }
 
-/* States 5, 6 and 7 of the effect record (entries 5..7 of StgFx_shot_effect_handlers): +0x22 and +0x23 take the halfwords of the row (state - 5) of the tables D_80097E08 and D_80097E0A (three rows used), then
- * the state moves up (5 and 6) or goes to 4 (7, which frees the record). State 5 also starts the sound 0x121 at the position +0x1C. Reached from the row 1 of D_80097DF0 (its next
- * state is 5): a record whose +3 is 1 at state 0 [M, debugger poke]. */
-/* Codegen of func_8004559C, func_80045608 and func_80045650 (all three): the table index is spelled `(fx->state - 5 << 2)`, not `(fx->state - 5) * 4`: with the multiplication all three
- * lose the match and come out 8 B shorter (the `- 5` is folded into the address); the explicit shift keeps it a separate addiu. The +0x22 store comes before the +0x23 store and
- * both before the state change (and in func_8004559C before the sound call) in the source, as in the asm. */
-/* Sets the bytes +0x22 and +0x23 from the halfword tables D_80097E08 and D_80097E0A at entry state - 5, moves to the next state and calls
- * func_8001A050(0x121) with the position at +0x1C. */
-void func_8004559C(u8 *rec) {
-    StgFxMv *fx = (StgFxMv *)rec;
+/* State 5 begins the alternate shot sprite sequence selected by row 1 of D_80097DF0.
+ * Loads the first texture origin, enters state 6 and plays sound 0x121 at the effect position. */
+void func_8004559C(u8 *record) {
+    StgFxMv *effect = (StgFxMv *)record;
 
-    fx->f22 = *(u16 *)(D_80097E08 + (fx->state - 5 << 2));
-    fx->f23 = *(u16 *)(D_80097E0A + (fx->state - 5 << 2));
-    fx->state++;
-    func_8001A050(0x121, (StgPos *)&rec[0x1C]); /* PS1-layout: the position at +0x1C */
+    /* Codegen in states 5–7: using * 4 shortens each function by 8 B. The shift keeps the subtract as a separate addiu. */
+    /* NEEDED: caching effect->state for both origin loads changes 10 lines (108 -> 100 B). */
+    effect->f22 = *(u16 *)(D_80097E08 + (effect->state - 5 << 2));
+    effect->f23 = *(u16 *)(D_80097E0A + (effect->state - 5 << 2));
+    effect->state++;
+    func_8001A050(0x121, (StgPos *)&record[0x1C]); /* PS1-layout: the position at +0x1C */
 }
 
-/* The same table load as func_8004559C, then the next state; no call. */
-void func_80045608(u8 *rec) {
-    StgFxMv *fx = (StgFxMv *)rec;
+/* State 6 loads the middle texture origin and advances to state 7. */
+void func_80045608(u8 *record) {
+    StgFxMv *effect = (StgFxMv *)record;
 
-    fx->f22 = *(u16 *)(D_80097E08 + (fx->state - 5 << 2));
-    fx->f23 = *(u16 *)(D_80097E0A + (fx->state - 5 << 2));
-    fx->state++;
+    /* NEEDED: caching effect->state for both origin loads changes 11 lines (72 -> 68 B). */
+    effect->f22 = *(u16 *)(D_80097E08 + (effect->state - 5 << 2));
+    effect->f23 = *(u16 *)(D_80097E0A + (effect->state - 5 << 2));
+    effect->state++;
 }
 
-/* The same table load as func_8004559C, then state 4. */
-void func_80045650(u8 *rec) {
-    StgFxMv *fx = (StgFxMv *)rec;
+/* State 7 loads the final texture origin and enters state 4 to release the effect. */
+void func_80045650(u8 *record) {
+    StgFxMv *effect = (StgFxMv *)record;
 
-    fx->f22 = *(u16 *)(D_80097E08 + (fx->state - 5 << 2));
-    fx->f23 = *(u16 *)(D_80097E0A + (fx->state - 5 << 2));
-    fx->state = 4;
+    /* NEEDED: caching effect->state for both origin loads changes 5 lines (76 -> 64 B). */
+    effect->f22 = *(u16 *)(D_80097E08 + (effect->state - 5 << 2));
+    effect->f23 = *(u16 *)(D_80097E0A + (effect->state - 5 << 2));
+    effect->state = 4;
 }
 
 extern u32 StgFx_spray_handlers[]; /* per record byte, PS1 code address of its handler */
