@@ -2292,7 +2292,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
 extern u8 D_8010A404[];
 /* Init of a stage object (kind not known): mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210, f64 = 0x40,
  * f78 = D_8010A404, the object put on the ground (func_80048E6C, f20 its 16.16 copy), f360 = 0xA, f44 = 0x80, f354.x = 0x80;
- * the sub-record at +0x348, f350/f352 and the work fields cleared. Same form as st0c Stg_talk_npc_setup.
+ * the sub-record at +0x348, f350/f352 and the work fields cleared. Same form as st0c func_80105794.
  * Called by Stg_talk_npc_step (f08 0) and the overlay's other NPC states: the talking NPC's shared set-up (ground height, scale, colour, f78 row). */
 void Stg_talk_npc_setup(StgRec *obj) {
     s32 height;
