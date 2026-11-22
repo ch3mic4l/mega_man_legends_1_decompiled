@@ -1185,27 +1185,28 @@ void func_801030BC(StgRec *rec) {
     rec->f0D = rec->f0D + 1;
 }
 
-/* Starts animation 2 and script row 2 on entry. At each listed scene tick,
- * selects row 3 or 0xB for the paired scripts. */
-void St0b_step_animation_2_script_cues(StgRec *actor) {
-    StgTabRec *scripts;
+/* When state is 0, calls func_800322A8(rec, 2, 0) and func_801033C8(rec, tab, 2) (tab is the block
+ * at +0x4E0) and increments state. Then switches on D_800C4C58. At 0x2D, 0x96 and 0xA it calls
+ * func_801033C8 with 3; at 0xC0, 0x87 and 0x1E it calls it with 0xB. */
+void func_80103144(StgRec *rec) {
+    StgTabRec *tab;
 
-    scripts = (StgTabRec *)actor->f4E0;
-    if (actor->state == 0) {
-        func_800322A8((u8 *)actor, 2, 0);
-        func_801033C8(actor, scripts, 2);
-        actor->state = actor->state + 1;
+    tab = (StgTabRec *)rec->f4E0;
+    if (rec->state == 0) {
+        func_800322A8((u8 *)rec, 2, 0);
+        func_801033C8(rec, tab, 2);
+        rec->state = rec->state + 1;
     }
     switch (D_800C4C58) {
     case 0x2D:
     case 0x96:
     case 0xA:
-        func_801033C8(actor, scripts, 3);
+        func_801033C8(rec, tab, 3);
         break;
     case 0xC0:
     case 0x87:
     case 0x1E:
-        func_801033C8(actor, scripts, 0xB);
+        func_801033C8(rec, tab, 0xB);
         break;
     }
 }

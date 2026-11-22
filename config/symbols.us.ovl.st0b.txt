@@ -154,4 +154,3 @@ St0b_spawn_trail_burst = 0x8011325C; // type:func
 St0b_finish_lake_boat_arrival = 0x80101524; // type:func
 St0b_step_animation_0a_script_cues = 0x80102BDC; // type:func
 St0b_step_animation_0b_variant_script_cues = 0x80102CB4; // type:func
-St0b_step_animation_2_script_cues = 0x80103144; // type:func
