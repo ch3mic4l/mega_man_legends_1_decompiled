@@ -571,8 +571,8 @@ s32 func_8010D4B4(StgRec *obj) {
     return 1;
 }
 
-/* The same function as st09's func_8010AAB4 (identical asm: tools/families.py).
- * The same function as st00's func_80107488 (identical asm: tools/families.py). */
+/* The same function as st09's Stg_interactive_object_take_damage (identical asm: tools/families.py).
+ * The same function as st00's Stg_interactive_object_take_damage (identical asm: tools/families.py). */
 /* Applies the low 24-bit damage value when the packed flags allow it.
  * Saves prior life, sets the damage countdown and brightness, and selects
  * f08 = 4 on nonpositive life. The actor identity is unknown. */

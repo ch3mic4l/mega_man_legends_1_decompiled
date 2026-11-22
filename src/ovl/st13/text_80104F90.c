@@ -4004,9 +4004,9 @@ void Stg_interactive_object_talk(StgRec *rec) {
     }
 }
 
-void func_8010C504(StgRec *);
+void Stg_interactive_object_take_damage(StgRec *);
 /* Switch on f09: 0 sets f09 = 1 and falls into 1, which decrements the byte at +0x0A (state) and,
- * when it reaches 0, sets f08 = 3 and f09 = 0. Always ends with func_8010C504(r).
+ * when it reaches 0, sets f08 = 3 and f09 = 0. Always ends with Stg_interactive_object_take_damage(r).
  * Slot 1 of the interactive object's f08 table D_80118448: ticks its countdown and steps on when it runs out; damage through func_80107488. */
 void Stg_interactive_object_countdown(StgRec *rec) {
     u8 step = rec->f09;
@@ -4025,7 +4025,7 @@ void Stg_interactive_object_countdown(StgRec *rec) {
         }
         break;
     }
-    func_8010C504(rec);
+    Stg_interactive_object_take_damage(rec);
 }
 
 s32 Stg_interactive_object_spawn_ahead(StgRec *);
@@ -4033,7 +4033,7 @@ s32 Stg_interactive_object_spawn_ahead(StgRec *);
 /* Switch on f09: 0 sets f09++ when mask 0x01 of the halfword at +0x308 is set; 1, 3 and 5 set
  * state = 4 and f09++ when Stg_interactive_object_spawn_ahead(r) returns nonzero; 2, 4 and 6 decrement state and do
  * f09++ when it reaches 0; 7 sets f08 = 1, f09 = 0, state = 0x1E. Always ends with
- * func_8010C504(r).
+ * Stg_interactive_object_take_damage(r).
  * Slot 3 of the interactive object's five-entry f08 table D_80118448 (slot 0 Stg_interactive_object_talk, slot 1 Stg_interactive_object_countdown): once group flag 1 of +0x308 is set it spawns three records (Stg_interactive_object_spawn_ahead) four frames apart, then goes back to slot 1 with state 0x1E. */
 void Stg_interactive_object_spawn_three(StgRec *rec) {
     u32 left;
@@ -4069,7 +4069,7 @@ void Stg_interactive_object_spawn_three(StgRec *rec) {
         rec->state = 0x1E;
         break;
     }
-    func_8010C504(rec);
+    Stg_interactive_object_take_damage(rec);
 }
 
 void func_80047148(void *, void *);
@@ -4125,8 +4125,9 @@ s32 func_8010C46C(StgRec *rec) {
 
 /* With w = the word at f320 and damage = w & 0xFFFFFF: when damage is nonzero and mask 0x38000000
  * of w is set, fB2 = f6E, f6E -= damage, f30A = 0xA, f08 = 4 and f09 = 0 when f6E is then <= 0
- * (s16), and f15E = 0x7FFF. */
-void func_8010C504(StgRec *rec) {
+ * (s16), and f15E = 0x7FFF.
+ * Called each frame by Stg_interactive_object_countdown and Stg_interactive_object_spawn_three; at zero f6E it selects slot 4 (Stg_interactive_object_destroy). */
+void Stg_interactive_object_take_damage(StgRec *rec) {
     u32 damage;
     u32 w;
 

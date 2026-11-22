@@ -63,3 +63,4 @@ Stg_actor_slot_run = 0x801068A8; // type:func
 Stg_interactive_object_spawn_ahead = 0x801075D0; // type:func
 Stg_interactive_object_spawn_three = 0x80107230; // type:func
 Stg_turn_offset_by_heading = 0x801074F0; // type:func
+Stg_interactive_object_take_damage = 0x80107488; // type:func

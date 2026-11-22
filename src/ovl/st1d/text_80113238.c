@@ -230,9 +230,9 @@ void Stg_interactive_object_talk(StgRec *rec) {
     }
 }
 
-void func_80113BB0(StgRec *);
+void Stg_interactive_object_take_damage(StgRec *);
 /* Switch on f09. Case 0: f09 += 1, then falls into case 1. Case 1: decrements the byte at +0xA and,
- * when it reaches 0, sets f08 to 3 and f09 to 0. Calls func_80113BB0(rec) in every case.
+ * when it reaches 0, sets f08 to 3 and f09 to 0. Calls Stg_interactive_object_take_damage(rec) in every case.
  * Slot 1 of the interactive object's f08 table D_801155CC: ticks its countdown and steps on when it runs out; damage through func_80107488. */
 void Stg_interactive_object_countdown(StgRec *rec) {
     u8 step = rec->f09;
@@ -250,7 +250,7 @@ void Stg_interactive_object_countdown(StgRec *rec) {
         }
         break;
     }
-    func_80113BB0(rec);
+    Stg_interactive_object_take_damage(rec);
 }
 
 s32 Stg_interactive_object_spawn_ahead(StgRec *);
@@ -292,7 +292,7 @@ void Stg_interactive_object_spawn_three(StgRec *rec) {
         rec->state = 0x1E;
         break;
     }
-    func_80113BB0(rec);
+    Stg_interactive_object_take_damage(rec);
 }
 
 /* Takes a record from func_80031618; when there is one: sets its kind to 5, f2 to 0x80, f3 to 0,
@@ -347,8 +347,9 @@ s32 func_80113B18(StgRec *rec) {
 
 /* Reads the word at f320 (vx, vy); when its low 24 bits are nonzero and mask 0x38000000 of the word
  * is set: fB2 = f6E, f6E -= the low 24 bits, f30A = 0xA, and when f6E is <= 0 (s16) f08 = 4 and f09
- * = 0; then f15E = 0x7FFF (inside the outer test, after the inner one). */
-void func_80113BB0(StgRec *rec) {
+ * = 0; then f15E = 0x7FFF (inside the outer test, after the inner one).
+ * Called each frame by Stg_interactive_object_countdown and Stg_interactive_object_spawn_three; at zero f6E it selects slot 4 (Stg_interactive_object_destroy). */
+void Stg_interactive_object_take_damage(StgRec *rec) {
     u32 damage_amount;
     u32 damage_flags;
 
