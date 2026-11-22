@@ -394,7 +394,7 @@ void func_80112B18(ObjHdr *arg0);
 void func_80112B54(StgRec *arg0);
 void func_80112B90(StgRec *arg0);
 void Subcity_step_street_sequence_fade(StgFx *ctl);
-void *func_80113C18(void *, s32, s16, s16, s16);
+void *Stg_turn_offset_by_heading(void *, s32, s16, s16, s16);
 s32 rcos(s32);
 s32 rsin(s32);
 extern u8 D_80113FC0[];

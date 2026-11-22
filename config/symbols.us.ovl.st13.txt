@@ -147,3 +147,4 @@ Stg_actor_slot_run = 0x8010B924; // type:func
 Stg_walker_run = 0x8011070C; // type:func
 Stg_interactive_object_spawn_ahead = 0x8010C64C; // type:func
 Stg_interactive_object_spawn_three = 0x8010C2AC; // type:func
+Stg_turn_offset_by_heading = 0x8010C56C; // type:func

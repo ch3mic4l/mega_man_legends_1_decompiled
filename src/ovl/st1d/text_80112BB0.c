@@ -201,7 +201,7 @@ void Stg_interactive_object_setup(StgRec *obj) {
     STG_SET_HALF_PAIR(obj->f30C, obj->f30E, 0, 0x888);
     obj->f30A = 0;
     func_80036478((u8 *)obj + 0x328, 0, -0x60); /* PS1-layout: the group at +0x328 */
-    func_80113C18(&turned, obj->f56, box->f0, box->f2, obj->f31C);
+    Stg_turn_offset_by_heading(&turned, obj->f56, box->f0, box->f2, obj->f31C);
     *sum = turned;
     sum->x += obj->pos.x;
     sum->y += obj->pos.y;

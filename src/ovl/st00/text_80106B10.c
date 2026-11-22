@@ -646,8 +646,9 @@ void func_80107488(StgRec *rec) {
 
 /* The point an offset (x, y, z) from an object's origin lands on when the object is turned by `yaw` about Y (PS1-layout: a rotation matrix of the angle on the stack, the vector
  * (z, y, -x) rotated by it): an offset whose x is negative is mirrored first (x and z negated, the angle turned half a circle, 0x800). Stores the rotated vector (x, y, z, w)
- * in `out` and returns it. */
-StgPos *func_801074F0(StgPos *out, s32 yaw, s16 x, s16 y, s16 z) {
+ * in `out` and returns it.
+ * Stg_interactive_object_setup turns its box corner by the heading f56 with it. */
+StgPos *Stg_turn_offset_by_heading(StgPos *out, s32 yaw, s16 x, s16 y, s16 z) {
     SVECTOR v;
     StgPos r;
     MATRIX m;

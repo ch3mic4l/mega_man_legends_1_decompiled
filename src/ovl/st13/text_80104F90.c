@@ -3730,7 +3730,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
 
 void func_80036478(u8 *, u8, u32);
 s32 func_80048E6C(u8 *);
-void *func_8010C56C(void *, s32, s16, s16, s32);
+void *Stg_turn_offset_by_heading(void *, s32, s16, s16, s32);
 extern u32 D_80098844;
 extern u8 D_80118474[];
 extern u8 D_8011845C[];
@@ -3773,7 +3773,7 @@ void Stg_interactive_object_setup(StgRec *rec) {
     STG_SET_HALF_PAIR(rec->f30C, rec->f30E, 0, 0x888);
     rec->f30A = 0;
     func_80036478((u8 *)rec + 0x328, 0, -0x60);
-    func_8010C56C(&turned, rec->f56, box->f0, box->f2, (s16)rec->f31C);
+    Stg_turn_offset_by_heading(&turned, rec->f56, box->f0, box->f2, (s16)rec->f31C);
     *sum = turned;
     sum->x += rec->pos.x;
     sum->y += rec->pos.y;
@@ -4146,8 +4146,9 @@ void func_8010C504(StgRec *rec) {
 
 /* Builds a Y-rotation matrix (angle yaw, plus 0x800 when dz < 0) and rotates the vector (dx,
  * dy, -dz) with ApplyMatrixSV, dx and dz negated first when dz < 0; stores the result at
- * dst and returns dst. */
-void *func_8010C56C(void *dst, s32 yaw, s16 dz, s16 dy, s32 dx) {
+ * dst and returns dst.
+ * Stg_interactive_object_setup turns its box corner by the heading f56 with it. */
+void *Stg_turn_offset_by_heading(void *dst, s32 yaw, s16 dz, s16 dy, s32 dx) {
     StgPos in;
     StgPos out;
     s32 mtx[8];

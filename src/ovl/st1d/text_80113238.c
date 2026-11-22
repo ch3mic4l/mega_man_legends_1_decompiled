@@ -368,8 +368,9 @@ void func_80113BB0(StgRec *rec) {
 
 /* Builds a matrix (words 0x1000 at mtx[0], [2], [4]), calls RotMatrixY with yaw (plus 0x800 when
  * z_extent < 0), and applies it with ApplyMatrixSV to the vector (x = x_offset, y = y_offset, z = -z_extent); when
- * z_extent < 0, x is -x_offset and z is z_extent. The result is stored (as a StgPos) at out_position, which is returned. */
-void *func_80113C18(void *out_position, s32 yaw, s16 z_extent, s16 y_offset, s16 x_offset) {
+ * z_extent < 0, x is -x_offset and z is z_extent. The result is stored (as a StgPos) at out_position, which is returned.
+ * Stg_interactive_object_setup turns its box corner by the heading f56 with it. */
+void *Stg_turn_offset_by_heading(void *out_position, s32 yaw, s16 z_extent, s16 y_offset, s16 x_offset) {
     StgPos in;
     StgPos out;
     s32 mtx[8];
