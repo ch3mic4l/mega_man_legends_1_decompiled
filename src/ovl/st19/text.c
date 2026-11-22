@@ -2985,9 +2985,7 @@ typedef struct {
     SVECTOR bounds;
     struct { s32 f0; s32 f4; } grp[4];
     u8 chase[0x10];
-    u32 waypoint_distance;
-    s32 previous_distance;
-    u8 reserved64[4];
+    u8 f5C[0xC];
     s16 muzzle_angles[2];
     u16 f6C[2];
     s16 shot_counts[2];
@@ -2997,6 +2995,7 @@ typedef struct {
     s8 fire_delay;
     u8 fire_step;
     s8 side;
+    u8 f7F;
     u8 direction;
     u8 direction_timer;
     u8 direction_mode;
@@ -3021,12 +3020,6 @@ STATIC_ASSERT(STG_OFF(St19MuzzleRec, muzzle.shot_counts) == 0x358, st19_muzzle_c
 STATIC_ASSERT(STG_OFF(St19MuzzleRec, muzzle.fire_delay) == 0x364, st19_muzzle_delay_off);
 STATIC_ASSERT(STG_OFF(St19MuzzleRec, muzzle.fire_step) == 0x365, st19_muzzle_step_off);
 STATIC_ASSERT(STG_OFF(St19MuzzleRec, muzzle.side) == 0x366, st19_muzzle_side_off);
-STATIC_ASSERT(STG_OFF(St19MuzzleRec, muzzle.bounds) == 0x30C, st19_waypoint_position_off);
-STATIC_ASSERT(STG_OFF(St19MuzzleRec, muzzle.waypoint_distance) == 0x344, st19_waypoint_distance_off);
-STATIC_ASSERT(STG_OFF(St19MuzzleRec, muzzle.previous_distance) == 0x348, st19_waypoint_previous_off);
-STATIC_ASSERT(STG_OFF(St19MuzzleRec, muzzle.direction) == 0x367, st19_waypoint_index_off);
-STATIC_ASSERT(STG_OFF(St19MuzzleRec, muzzle.direction_timer) == 0x368, st19_waypoint_timer_off);
-STATIC_ASSERT(STG_OFF(St19MuzzleRec, muzzle.direction_mode) == 0x369, st19_waypoint_mode_off);
 
 /* The muzzle piece uses the motion prefix in the allocator's 0x10C-byte slot. */
 typedef struct {
@@ -3257,7 +3250,8 @@ void func_801064A0(StgRec *obj) {
     }
 }
 
-extern u16 D_80117AD8[11][2];
+extern u8 D_80117AD8[];
+extern u8 D_80117ADA[];
 
 /* Only when mask 0x02 of the byte at +0x363 is set: func_8002FEA4(rec, f44, 0, 0), f30C and f310
  * from D_80117AD8 and D_80117ADA at index (byte 0x367) * 4, f30E = pos.y; when mask 0x08 of byte
@@ -3265,32 +3259,31 @@ extern u16 D_80117AD8[11][2];
  * word at +0x348, recomputes f344 with func_800302E4, and when the old value minus the new is
  * negative sets pos.x and pos.z from the table entries and f09 += 1. */
 void func_801066C0(StgRec *r) {
-    St19MuzzleWork *work = &((St19MuzzleRec *)r)->muzzle;
     s32 val;
     u16 tx;
     u16 tz;
     u8 n;
     u16 tw;
 
-    if (work->flags & 2) {
+    if (*(u8 *)((u8 *)r + 0x363) & 2) { /* PS1-layout: byte views +0x363/+0x367, positions +0x14/+0x30C, word +0x348 */
         func_8002FEA4((u8 *)r, r->f44, 0, 0);
-        work->bounds.vx = D_80117AD8[work->direction][0];
-        tz = D_80117AD8[work->direction][1];
-        work->bounds.vy = (u16)((StgMove *)r)->pos.y;
-        work->bounds.vz = tz;
-        if (work->flags & 8) {
-            work->waypoint_distance = func_800302E4((u8 *)&r->pos, (u8 *)&work->bounds);
-            work->flags = work->flags & 0xF7;
+        r->f30C = *(u16 *)(D_80117AD8 + (*(u8 *)((u8 *)r + 0x367) << 2)); /* PS1-layout: byte views +0x363/+0x367, positions +0x14/+0x30C, word +0x348 */
+        tz = *(u16 *)(D_80117ADA + (*(u8 *)((u8 *)r + 0x367) << 2)); /* PS1-layout: byte views +0x363/+0x367, positions +0x14/+0x30C, word +0x348 */
+        r->f30E = (u16)((StgMove *)r)->pos.y;
+        r->f310 = tz;
+        if (*(u8 *)((u8 *)r + 0x363) & 8) { /* PS1-layout: byte views +0x363/+0x367, positions +0x14/+0x30C, word +0x348 */
+            r->f344 = func_800302E4((u8 *)r + 0x14, (u8 *)r + 0x30C); /* PS1-layout: byte views +0x363/+0x367, positions +0x14/+0x30C, word +0x348 */
+            *(u8 *)((u8 *)r + 0x363) = *(u8 *)((u8 *)r + 0x363) & 0xF7; /* PS1-layout: byte views +0x363/+0x367, positions +0x14/+0x30C, word +0x348 */
         }
-        work->previous_distance = work->waypoint_distance;
-        val = func_800302E4((u8 *)&r->pos, (u8 *)&work->bounds);
-        work->waypoint_distance = val;
-        if ((work->previous_distance - val) < 0) {
-            tx = D_80117AD8[work->direction][0];
+        *(s32 *)((u8 *)r + 0x348) = r->f344; /* PS1-layout: byte views +0x363/+0x367, positions +0x14/+0x30C, word +0x348 */
+        val = func_800302E4((u8 *)r + 0x14, (u8 *)r + 0x30C); /* PS1-layout: byte views +0x363/+0x367, positions +0x14/+0x30C, word +0x348 */
+        r->f344 = val;
+        if ((*(s32 *)((u8 *)r + 0x348) - val) < 0) { /* PS1-layout: byte views +0x363/+0x367, positions +0x14/+0x30C, word +0x348 */
+            tx = *(u16 *)(D_80117AD8 + (*(u8 *)((u8 *)r + 0x367) << 2)); /* PS1-layout: byte views +0x363/+0x367, positions +0x14/+0x30C, word +0x348 */
             ((StgMove *)r)->pos.x = tx;
-            n = r->f09;
-            tw = D_80117AD8[work->direction][1];
-            r->f09 = n + 1;
+            n = *(u8 *)((u8 *)r + 9);
+            tw = *(u16 *)(D_80117ADA + (*(u8 *)((u8 *)r + 0x367) << 2)); /* PS1-layout: byte views +0x363/+0x367, positions +0x14/+0x30C, word +0x348 */
+            *(u8 *)((u8 *)r + 9) = n + 1;
             ((StgMove *)r)->pos.z = tw;
         }
     }
@@ -3321,21 +3314,21 @@ void func_801067D0(StgRec *r) {
  * bytes (and returns). With turn nonzero and fA7 not -1, mask 0x40 of fA6 resets them and sets
  * mask 0x10. */
 void func_80106860(StgRec *r) {
-    St19MuzzleWork *work = &((St19MuzzleRec *)r)->muzzle;
+    u8 *sub = (u8 *)r + 0x2E8; /* PS1-layout: st19's sub-record; its base is kept in a register for the match */
     s32 turn;
     s16 turn16; /* narrow copy of the turn: the original tests the halfword, not the word, after the call (needed for the match) */
     u8 cnt;
     u8 flags;
     u16 tz; /* the 0x310 value is read before the 0x30E store (needed for the match) */
 
-    if (work->flags & 4) {
-        work->bounds.vx = D_80117AD8[work->direction][0];
-        tz = D_80117AD8[work->direction][1];
-        work->bounds.vy = (u16)((StgMove *)r)->pos.y;
-        work->bounds.vz = tz;
-        turn = func_80031BEC((SVECTOR *)&r->pos, &work->bounds, r->f56, work->direction_timer);
+    if (*(u8 *)((u8 *)r + 0x363) & 4) { /* PS1-layout: byte views +0x363/+0x367 */
+        r->f30C = *(u16 *)(D_80117AD8 + ((u32)*(u8 *)((u8 *)r + 0x367) << 2)); /* PS1-layout */
+        tz = *(u16 *)(D_80117ADA + ((u32)*(u8 *)((u8 *)r + 0x367) << 2)); /* PS1-layout */
+        r->f30E = (u16)((StgMove *)r)->pos.y;
+        r->f310 = tz;
+        turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)((u8 *)r + 0x30C) /* PS1-layout */, r->f56, *(u8 *)((u8 *)r + 0x368)); /* PS1-layout */
         turn16 = turn;
-        if (!(work->flags & 0x10)) {
+        if (!(*(u8 *)((u8 *)r + 0x363) & 0x10)) { /* PS1-layout */
             r->f56 = ((u16)r->f56 + turn) & 0xFFF;
         }
         if ((turn16 != 0) && ((u8)r->fAC != r->fAD)) {
@@ -3349,30 +3342,30 @@ void func_80106860(StgRec *r) {
             func_80032304((u8 *)r, (u8)r->fAC, 0);
         }
         if ((u8)r->fA6 & 8) {
-            func_80036294(r->f0C)[0xD] = 4; /* PS1-layout: byte +0x0D of a near-object pool record. */
+            func_80036294(r->f0C)[0xD] = 4; /* PS1-layout */
         }
-        cnt = work->direction_mode + 8;
-        work->direction_mode = cnt;
-        work->direction_timer = cnt / 10 + 0xC;
-        work->direction_mode = work->direction_mode % 10;
+        cnt = sub[0x81] + 8; /* PS1-layout */
+        sub[0x81] = cnt; /* PS1-layout */
+        sub[0x80] = cnt / 10 + 0xC; /* PS1-layout */
+        sub[0x81] = sub[0x81] % 10; /* PS1-layout */
         if (turn16 == 0) {
             if (r->fA7 == -1) {
                 r->f09 = r->f09 + 1;
-                work->flags = (work->flags | 8) & 0xEF;
+                sub[0x7B] = (sub[0x7B] | 8) & 0xEF; /* PS1-layout */
             }
         } else {
             if (r->fA7 == -1) {
-                work->flags = work->flags & 0xEF;
+                sub[0x7B] = sub[0x7B] & 0xEF; /* PS1-layout */
                 func_80032304((u8 *)r, (u8)r->fAC, 0);
-                work->direction_timer = 0xC;
-                work->direction_mode = 8;
+                sub[0x80] = 0xC; /* PS1-layout */
+                sub[0x81] = 8; /* PS1-layout */
                 return;
             }
             if ((u8)r->fA6 & 0x40) {
-                work->direction_timer = 0xC;
-                flags = work->flags;
-                work->direction_mode = 8;
-                work->flags = flags | 0x10;
+                sub[0x80] = 0xC; /* PS1-layout */
+                flags = sub[0x7B]; /* PS1-layout */
+                sub[0x81] = 8; /* PS1-layout */
+                sub[0x7B] = flags | 0x10; /* PS1-layout */
             }
         }
     }
