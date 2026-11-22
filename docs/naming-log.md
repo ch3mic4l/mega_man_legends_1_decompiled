@@ -8779,3 +8779,14 @@ the claims. `Pool_flush_pending_frees` also crossed lane6's sections in st09 `te
 The reverts of the two mixed-unit commits (bca96d17f5, 7c9125f10d) leave no reapplied rename, so no historical claim or hard-log
 hunk is left in the range. Fixed in the rows: `func_8005382C` takes its offset table unless the low byte of `entry` is 0xFF; each spawn
 kind of `func_8002EA50` takes a slot from its own pool. The comments-only commit for `func_80067E6C` stays.
+
+## m7-stgname9fix r1
+
+Fix round of m7-stgname9 (lane6). Claims: the farmhits m7-stgsingle4 rows over the st02 callbacks (0x801012E8, 0x801019DC) and the
+st03 landing effect spawn (0x80101918) are stale under the 2026-11-22 rule (Servbot `mml-m7-stgsingle4-r1` done, master merge
+21f22e9de8 names it, no fix round), so those renames stay. The caller audit of the whole range found one open claim: decomp's
+m7-stageasm9 row names st17 `func_8010B68C` (St17_cursor_effect_start), a caller of the st17 emitter spawn; no master commit subject
+names that task, so st17 `func_80105530` is back to its address name and a proposal. `Stg_actor_face_player_fadeout`'s local `v`
+takes formlint's PLAIN MATCHES form (u32) in all five copies, and the functest `st09_Stg_actor_face_player_fadeout` covers their
+pack and countdown. Rows fixed: the knockback row lists only its three renamed copies; the emitter step row and comment give the
+equals-8 take and the reset on success; the fade-out row gives the third channel's step of 1 under mask 0x8000.
