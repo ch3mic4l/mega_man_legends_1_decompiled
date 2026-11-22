@@ -7,11 +7,11 @@
  *     (sp = the scratchpad; the sums are stored as bytes); D_800B55FE := 1; the words sp+0x4C := 0x8015C000, sp+0x48 := the row's word,
  *     sp+0x50 := D_80114A14[idx];
  *   - func_8002EA50(the list at the word D_801149C8[idx], place);
- *   - idx is read a third time; func_800371A0(0x80114A40 + 8*D_80114AD8[idx], 0x80114A18 + 40*idx); Map_overlay_select_stage_row(0); St0a_setup_area_locks().
+ *   - idx is read a third time; func_800371A0(0x80114A40 + 8*D_80114AD8[idx], 0x80114A18 + 40*idx); Map_overlay_select_stage_row(0); func_801004E4().
  *
  * Expectations. `model()` replays that on a copy of the state and logs the five callee calls with a snapshot of sp+0x40..0x53, D_800B55FE, idx and place,
  * so the order of the stores against the calls and the reloads of idx and place show. The C runs with typed hooks (wraps.h) for the four main-code callees
- * and a recording double (ft_gen_hook, FTG_ST0A_04E4) for the overlay's St0a_setup_area_locks. The hooks of func_80022FD4 and func_8002EA50 change idx and place
+ * and a recording double (ft_gen_hook, FTG_ST0A_04E4) for the overlay's func_801004E4. The hooks of func_80022FD4 and func_8002EA50 change idx and place
  * the way the real callees' side effects could, so a cached idx or place is caught. The call logs, the whole scratchpad and the whole RAM image must
  * be equal. Model-only controls: each flawed copy of the model must differ from the asm model on at least three cases (see FLAW below).
  *
