@@ -139,3 +139,4 @@ Stg_actor_approach_chase = 0x8010C20C; // type:func
 Stg_actor_face_player_fadeout = 0x8010C9A8; // type:func
 Stg_actor_patrol_step = 0x8010BA74; // type:func
 Stg_actor_patrol_walk = 0x8010BB60; // type:func
+Stg_actor_drop_to_floor = 0x80104738; // type:func

@@ -295,13 +295,13 @@ void Stg_bounce_update(StgRec *rec) {
     }
 }
 
-/* Switch on state. Case 0 sets state = 1, fAC = 6, f32C = 0xA, f330 = 0 and falls through. Case 1
- * stores f04 - 1 back; when that is below 0 it sets state = 2, otherwise f46 = 0xA minus the new
- * value; falls through. Case 2 calls func_8002FEA4(rec, 0, f46 << 7, 0); when func_8004B414 has
- * mask 0x1000 and s->f04 < 0, it sets s->f00 |= 1. */
-void func_80108620(StgRec *rec) {
-    StgGrp328 *s = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
-    u16 temp;
+/* Mode 6 of the hopping +0x328 actor (entry 6 of its f09 table st1a D_801315CC): a straight drop. The group counter +0x32C runs
+ * from 0xA down; while it is >= 0 the vertical speed f46 = 0xA - counter (1 up to 0xA), then it stays. Each frame moves the
+ * record by (0, f46 << 7, 0) (func_8002FEA4; f46 > 0 is down, negative Y is up). Once the counter is negative and
+ * func_8004B414 reports the floor (mask 0x1000) it sets group flag 1, the wrapper's "mode done". The charge and the take-hit handler pick it. */
+void Stg_actor_drop_to_floor(StgRec *rec) {
+    StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
+    u16 count;
 
     switch (rec->state) {
     case 0:
@@ -311,18 +311,18 @@ void func_80108620(StgRec *rec) {
         rec->f330 = 0;
         /* fallthrough */
     case 1:
-        temp = (u16)s->f04 - 1;
-        s->f04 = temp;
-        if ((s16)temp < 0) {
+        count = (u16)grp->f04 - 1;
+        grp->f04 = count;
+        if ((s16)count < 0) {
             rec->state = 2;
         } else {
-            rec->f46 = 0xA - temp;
+            rec->f46 = 0xA - count;
         }
         /* fallthrough */
     case 2:
         func_8002FEA4((u8 *)rec, 0, (u32)rec->f46 << 7, 0);
-        if ((func_8004B414((u8 *)rec) & 0x1000) && (s16)(u16)s->f04 < 0) {
-            s->f00 |= 1;
+        if ((func_8004B414((u8 *)rec) & 0x1000) && (s16)(u16)grp->f04 < 0) {
+            grp->f00 |= 1;
         }
         return;
     }

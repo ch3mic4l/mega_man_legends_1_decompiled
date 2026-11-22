@@ -360,35 +360,34 @@ void Stg_bounce_update(StgRec *rec) {
     }
 }
 
-/* Per-frame state switch. State 0 sets state 1, fAC = 6, the halfword at +0x32C = 0xA, +0x330 = 0
- * and falls into state 1, which decrements the halfword at +0x32C and sets state 2 when it is
- * negative (as an s16), else f46 = 0xA minus the new value. State 2 calls func_8002FEA4(rec, 0,
- * f46 << 7, 0) and sets mask 0x01 of the halfword at +0x328 when func_8004B414 returns mask 0x1000
- * and the halfword at +0x32C is negative. */
-void func_80104738(StgRec *r) {
-    u8 *s = (u8 *)r + 0x328; /* PS1-layout */
-    u16 temp;
+/* Mode 6 of the hopping +0x328 actor (entry 6 of its f09 table st09 D_8011DE48): a straight drop. The group counter +0x32C runs
+ * from 0xA down; while it is >= 0 the vertical speed f46 = 0xA - counter (1 up to 0xA), then it stays. Each frame moves the
+ * record by (0, f46 << 7, 0) (func_8002FEA4; f46 > 0 is down, negative Y is up). Once the counter is negative and
+ * func_8004B414 reports the floor (mask 0x1000) it sets group flag 1, the wrapper's "mode done". The charge and the take-hit handler pick it. */
+void Stg_actor_drop_to_floor(StgRec *rec) {
+    u8 *grp = (u8 *)rec + 0x328; /* PS1-layout */
+    u16 count;
 
-    switch (r->state) {
+    switch (rec->state) {
     case 0:
-        r->state = 1;
-        r->fAC = 6;
-        r->f32C = 0xA;
-        r->f330 = 0;
+        rec->state = 1;
+        rec->fAC = 6;
+        rec->f32C = 0xA;
+        rec->f330 = 0;
         /* fallthrough */
     case 1:
-        temp = *(u16 *)(s + 4) - 1; /* PS1-layout */
-        *(u16 *)(s + 4) = temp; /* PS1-layout */
-        if ((s16)temp < 0) {
-            r->state = 2;
+        count = *(u16 *)(grp + 4) - 1; /* PS1-layout */
+        *(u16 *)(grp + 4) = count; /* PS1-layout */
+        if ((s16)count < 0) {
+            rec->state = 2;
         } else {
-            r->f46 = 0xA - temp;
+            rec->f46 = 0xA - count;
         }
         /* fallthrough */
     case 2:
-        func_8002FEA4((u8 *)r, 0, (u32)r->f46 << 7, 0);
-        if ((func_8004B414((u8 *)r) & 0x1000) && (s16)*(u16 *)(s + 4) < 0) { /* PS1-layout */
-            *(u16 *)s |= 1; /* PS1-layout */
+        func_8002FEA4((u8 *)rec, 0, (u32)rec->f46 << 7, 0);
+        if ((func_8004B414((u8 *)rec) & 0x1000) && (s16)*(u16 *)(grp + 4) < 0) { /* PS1-layout */
+            *(u16 *)grp |= 1; /* PS1-layout */
         }
         return;
     }

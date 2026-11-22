@@ -476,11 +476,12 @@ void Stg_bounce_update(StgRec *rec) {
     }
 }
 
-/* A state handler of an actor slot of the first stage whose group sits at +0x328 (PS1-layout; the state byte +0xA; the group's +0x4 is a counter, +0x0 its flags; the sibling of
- * func_8010388C). Phase 0 sets the animation +0xAC = 6, the counter to 10 and the group's +0x8 to 0, and falls into phase 1: the counter counts down; while it is still >= 0, +0x46 =
- * 10 - counter, below 0 the state becomes 2. Phase 2 moves the record by (0, +0x46 * 128, 0) (func_8002FEA4) and, when func_8004B414's result has bit 0x1000 and the counter is negative,
- * sets the group flag 1. Reached on the play path with SQUARE+UP held (the st00-SQUARE variant). What the actor is stays unknown, so the name stays. */
-void func_80103554(StgRec *rec) {
+/* Mode 6 of the hopping +0x328 actor (entry 6 of its f09 table st00 D_8011BEA8): a straight drop. The group counter +0x32C runs
+ * from 0xA down; while it is >= 0 the vertical speed f46 = 0xA - counter (1 up to 0xA), then it stays. Each frame moves the
+ * record by (0, f46 << 7, 0) (func_8002FEA4; f46 > 0 is down, negative Y is up). Once the counter is negative and
+ * func_8004B414 reports the floor (mask 0x1000) it sets group flag 1, the wrapper's "mode done". The charge and the take-hit handler pick it.
+ * Reached on the play path with SQUARE+UP held (the st00-SQUARE variant). */
+void Stg_actor_drop_to_floor(StgRec *rec) {
     u8 *grp = (u8 *)rec + 0x328;
 
     switch (rec->state) {
