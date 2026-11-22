@@ -898,8 +898,8 @@ void functest_st03_func_8010B63C(void);
 void functest_st03_Stg_talk_npc_setup_case(void (*fn)(unsigned char *), unsigned addr);
 void functest_st03_Stg_step_forest_cued_actor(void);
 void functest_st03_func_8010D020(void);
-void functest_st0a_func_80102E8C(void);
-void functest_st0a_func_80103098(void);
+void functest_st0a_St0a_step_woods_actor_wait_for_cue_5(void);
+void functest_st0a_St0a_step_woods_actor_wait_at_anim_10(void);
 void functest_st0a_func_801038EC(void);
 void functest_st0a_Stg_leash_obj_init(void);
 void functest_st0a_Stg_step_woods_turning_actor(void);
@@ -1065,7 +1065,7 @@ void functest_st05_St05_step_message_37(void);
 void functest_st05_St05_step_message_35(void);
 void functest_st05_St05_step_timed_trial(void);
 
-void functest_st0a_func_80102F58(void);
+void functest_st0a_St0a_step_woods_actor_move_on_cue_5(void);
 void functest_st11_Stg_near_actor_init(void);
 
 void functest_Stack_switch_scratchpad(void);

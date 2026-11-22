@@ -885,8 +885,8 @@ static const struct {
     {"st03_func_8010B63C", functest_st03_func_8010B63C},
     {"st03_Stg_step_forest_cued_actor", functest_st03_Stg_step_forest_cued_actor},
     {"st03_func_8010D020", functest_st03_func_8010D020},
-    {"st0a_func_80102E8C", functest_st0a_func_80102E8C},
-    {"st0a_func_80103098", functest_st0a_func_80103098},
+    {"st0a_St0a_step_woods_actor_wait_for_cue_5", functest_st0a_St0a_step_woods_actor_wait_for_cue_5},
+    {"st0a_St0a_step_woods_actor_wait_at_anim_10", functest_st0a_St0a_step_woods_actor_wait_at_anim_10},
     {"st0a_func_801038EC", functest_st0a_func_801038EC},
     {"st0a_Stg_leash_obj_init", functest_st0a_Stg_leash_obj_init},
     {"st0a_Stg_step_woods_turning_actor", functest_st0a_Stg_step_woods_turning_actor},
@@ -1017,7 +1017,7 @@ static const struct {
     {"st05_St05_step_message_35", functest_st05_St05_step_message_35},
     {"st05_St05_step_timed_trial", functest_st05_St05_step_timed_trial},
 
-    {"st0a_func_80102F58", functest_st0a_func_80102F58},
+    {"st0a_St0a_step_woods_actor_move_on_cue_5", functest_st0a_St0a_step_woods_actor_move_on_cue_5},
     {"st11_Stg_near_actor_init", functest_st11_Stg_near_actor_init},
 
     {"Stack_switch_scratchpad", functest_Stack_switch_scratchpad},

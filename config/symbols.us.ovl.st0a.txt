@@ -174,3 +174,6 @@ Stg_npc_rise_away_step = 0x801082BC; // type:func
 Stg_npc_move_or_free = 0x801080B8; // type:func
 Stg_npc_set_turn_rate = 0x80107D7C; // type:func
 Stg_npc_turn_back_after_hits = 0x80108044; // type:func
+St0a_step_woods_actor_wait_for_cue_5 = 0x80102E8C; // type:func
+St0a_step_woods_actor_move_on_cue_5 = 0x80102F58; // type:func
+St0a_step_woods_actor_wait_at_anim_10 = 0x80103098; // type:func
