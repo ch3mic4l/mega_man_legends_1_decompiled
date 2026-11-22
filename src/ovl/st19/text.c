@@ -3259,37 +3259,39 @@ void func_801064A0(StgRec *obj) {
 
 extern u16 D_80117AD8[11][2];
 
-/* Kind 0x41 advances toward the selected X/Z waypoint while work flag 2 is set.
- * Capture the initial distance on entry. When a step increases the distance,
- * snap to the waypoint and select the next phase. */
-void St19_walk_and_snap_to_waypoint(StgRec *actor) {
-    St19MuzzleWork *work = &((St19MuzzleRec *)actor)->muzzle;
-    s32 distance;
-    u16 target_x;
-    u16 waypoint_z;
-    u8 phase;
-    u16 target_z;
+/* Only when mask 0x02 of the byte at +0x363 is set: func_8002FEA4(rec, f44, 0, 0), f30C and f310
+ * from D_80117AD8 and D_80117ADA at index (byte 0x367) * 4, f30E = pos.y; when mask 0x08 of byte
+ * 0x363 is set f344 = func_800302E4(&+0x14, &+0x30C) and the mask is cleared; saves f344 in the
+ * word at +0x348, recomputes f344 with func_800302E4, and when the old value minus the new is
+ * negative sets pos.x and pos.z from the table entries and f09 += 1. */
+void func_801066C0(StgRec *r) {
+    St19MuzzleWork *work = &((St19MuzzleRec *)r)->muzzle;
+    s32 val;
+    u16 tx;
+    u16 tz;
+    u8 n;
+    u16 tw;
 
     if (work->flags & 2) {
-        func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
+        func_8002FEA4((u8 *)r, r->f44, 0, 0);
         work->bounds.vx = D_80117AD8[work->direction][0];
-        waypoint_z = D_80117AD8[work->direction][1];
-        work->bounds.vy = (u16)((StgMove *)actor)->pos.y;
-        work->bounds.vz = waypoint_z;
+        tz = D_80117AD8[work->direction][1];
+        work->bounds.vy = (u16)((StgMove *)r)->pos.y;
+        work->bounds.vz = tz;
         if (work->flags & 8) {
-            work->waypoint_distance = func_800302E4((u8 *)&actor->pos, (u8 *)&work->bounds);
+            work->waypoint_distance = func_800302E4((u8 *)&r->pos, (u8 *)&work->bounds);
             work->flags = work->flags & 0xF7;
         }
         work->previous_distance = work->waypoint_distance;
-        distance = func_800302E4((u8 *)&actor->pos, (u8 *)&work->bounds);
-        work->waypoint_distance = distance;
-        if ((work->previous_distance - distance) < 0) {
-            target_x = D_80117AD8[work->direction][0];
-            ((StgMove *)actor)->pos.x = target_x;
-            phase = actor->f09;
-            target_z = D_80117AD8[work->direction][1];
-            actor->f09 = phase + 1;
-            ((StgMove *)actor)->pos.z = target_z;
+        val = func_800302E4((u8 *)&r->pos, (u8 *)&work->bounds);
+        work->waypoint_distance = val;
+        if ((work->previous_distance - val) < 0) {
+            tx = D_80117AD8[work->direction][0];
+            ((StgMove *)r)->pos.x = tx;
+            n = r->f09;
+            tw = D_80117AD8[work->direction][1];
+            r->f09 = n + 1;
+            ((StgMove *)r)->pos.z = tw;
         }
     }
 }
@@ -3309,58 +3311,64 @@ void func_801067D0(StgRec *r) {
     }
 }
 
-/* Kind 0x41 steers toward the selected waypoint while work flag 4 is set.
- * The signed turn selects its clip and the timer limits the per-frame turn.
- * When the clip ends on heading, advance to the phase that starts walking. */
-void St19_step_turn_to_waypoint(StgRec *actor) {
-    St19MuzzleWork *work = &((St19MuzzleRec *)actor)->muzzle;
+/* Only when mask 0x04 of the byte at +0x363 is set: f30C, f310 from D_80117AD8 and D_80117ADA at
+ * index (byte 0x367) * 4, f30E = pos.y, turn = func_80031BEC(&pos, &+0x30C, f56, byte 0x368), f56
+ * = (f56 + turn) & 0xFFF unless mask 0x10 of byte 0x363; when the s16 turn is nonzero and fAC !=
+ * fAD sets both to 2 (turn > 0) or 3 and calls func_80032304(rec, fAC, 0); sets byte 0xD of
+ * func_80036294(f0C) to 4 when mask 0x08 of fA6; steps the digit bytes at +0x369 and +0x368 (+= 8,
+ * / 10 + 0xC, % 10); then on fA7 == -1 either (turn 0) f09 += 1 and byte 0x363 = (b | 8) & 0xEF,
+ * or (turn nonzero) clears mask 0x10 of byte 0x363, calls func_80032304 and resets the two digit
+ * bytes (and returns). With turn nonzero and fA7 not -1, mask 0x40 of fA6 resets them and sets
+ * mask 0x10. */
+void func_80106860(StgRec *r) {
+    St19MuzzleWork *work = &((St19MuzzleRec *)r)->muzzle;
     s32 turn;
-    s16 turn_delta; /* narrow copy of the turn: the original tests the halfword, not the word, after the call (needed for the match) */
-    u8 timer_total;
+    s16 turn16; /* narrow copy of the turn: the original tests the halfword, not the word, after the call (needed for the match) */
+    u8 cnt;
     u8 flags;
-    u16 waypoint_z; /* the 0x310 value is read before the 0x30E store (needed for the match) */
+    u16 tz; /* the 0x310 value is read before the 0x30E store (needed for the match) */
 
     if (work->flags & 4) {
         work->bounds.vx = D_80117AD8[work->direction][0];
-        waypoint_z = D_80117AD8[work->direction][1];
-        work->bounds.vy = (u16)((StgMove *)actor)->pos.y;
-        work->bounds.vz = waypoint_z;
-        turn = func_80031BEC((SVECTOR *)&actor->pos, &work->bounds, actor->f56, work->direction_timer);
-        turn_delta = turn;
+        tz = D_80117AD8[work->direction][1];
+        work->bounds.vy = (u16)((StgMove *)r)->pos.y;
+        work->bounds.vz = tz;
+        turn = func_80031BEC((SVECTOR *)&r->pos, &work->bounds, r->f56, work->direction_timer);
+        turn16 = turn;
         if (!(work->flags & 0x10)) {
-            actor->f56 = ((u16)actor->f56 + turn) & 0xFFF;
+            r->f56 = ((u16)r->f56 + turn) & 0xFFF;
         }
-        if ((turn_delta != 0) && ((u8)actor->fAC != actor->fAD)) {
-            if (turn_delta > 0) { /* both stores repeated in each arm: a shared value compiles differently */
-                actor->fAC = 2;
-                actor->fAD = 2;
+        if ((turn16 != 0) && ((u8)r->fAC != r->fAD)) {
+            if (turn16 > 0) { /* both stores repeated in each arm: a shared value compiles differently */
+                r->fAC = 2;
+                r->fAD = 2;
             } else {
-                actor->fAC = 3;
-                actor->fAD = 3;
+                r->fAC = 3;
+                r->fAD = 3;
             }
-            func_80032304((u8 *)actor, (u8)actor->fAC, 0);
+            func_80032304((u8 *)r, (u8)r->fAC, 0);
         }
-        if ((u8)actor->fA6 & 8) {
-            func_80036294(actor->f0C)[0xD] = 4; /* PS1-layout: byte +0x0D of a near-object pool record. */
+        if ((u8)r->fA6 & 8) {
+            func_80036294(r->f0C)[0xD] = 4; /* PS1-layout: byte +0x0D of a near-object pool record. */
         }
-        timer_total = work->direction_mode + 8;
-        work->direction_mode = timer_total;
-        work->direction_timer = timer_total / 10 + 0xC;
+        cnt = work->direction_mode + 8;
+        work->direction_mode = cnt;
+        work->direction_timer = cnt / 10 + 0xC;
         work->direction_mode = work->direction_mode % 10;
-        if (turn_delta == 0) {
-            if (actor->fA7 == -1) {
-                actor->f09 = actor->f09 + 1;
+        if (turn16 == 0) {
+            if (r->fA7 == -1) {
+                r->f09 = r->f09 + 1;
                 work->flags = (work->flags | 8) & 0xEF;
             }
         } else {
-            if (actor->fA7 == -1) {
+            if (r->fA7 == -1) {
                 work->flags = work->flags & 0xEF;
-                func_80032304((u8 *)actor, (u8)actor->fAC, 0);
+                func_80032304((u8 *)r, (u8)r->fAC, 0);
                 work->direction_timer = 0xC;
                 work->direction_mode = 8;
                 return;
             }
-            if ((u8)actor->fA6 & 0x40) {
+            if ((u8)r->fA6 & 0x40) {
                 work->direction_timer = 0xC;
                 flags = work->flags;
                 work->direction_mode = 8;
