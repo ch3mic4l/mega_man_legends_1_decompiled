@@ -201,3 +201,4 @@ St08_setup_area_locks = 0x80100578; // type:func
 St08_unlock_museum_door_on_flag_225_or_37 = 0x80100690; // type:func
 St08_step_entry_requests_or_transition_51 = 0x801008D8; // type:func
 St08_flag_1FF_set_with_flag_7E6 = 0x80101280; // type:func
+St08_flag_1FF_set_with_flag_233_spawns = 0x80101360; // type:func
