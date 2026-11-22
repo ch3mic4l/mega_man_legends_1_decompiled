@@ -1320,14 +1320,14 @@ void Title_step_scene_54_exit(TitleCtl *c) {
 }
 
 extern u32 D_8010663C[];
-void Stg_init_scene_actor(StgRec *);
+void func_8010212C(StgRec *);
 
 /* Main's first object loop reaches this actor handler through D_801052DC[4].
  * Initialize on the first call, save position, fixed-point position and rotation,
  * then dispatch the state selected by f0C. */
 void Stg_dispatch_scene_actor(ObjHdr *header) {
     if (((StgRec *)header)->f08 == 0) {
-        Stg_init_scene_actor((StgRec *)header);
+        func_8010212C((StgRec *)header);
         ((StgRec *)header)->f08 = ((StgRec *)header)->f08 + 1;
     }
     ((StgMove *)header)->pos2 = ((StgMove *)header)->pos;
@@ -1342,34 +1342,34 @@ s32 func_80048E6C(u8 *);
 /* First-call set-up of the actor handled by Stg_dispatch_scene_actor: clears two rotation halfwords, sets flag bit 1, starts animation 0, picks
  * two size words and a colour halfword from the bytes +0xE and +0xF, then raises the halfword +0x16 by the height func_80048E6C finds
  * and keeps it as a 16.16 value at +0x20. */
-/* Initializes actor scale, colour and ground-relative position before
+/* Proposed Stg_init_scene_actor. Initializes actor scale, colour and ground-relative position before
  * Stg_dispatch_scene_actor dispatches it. */
-void Stg_init_scene_actor(StgRec *actor) {
-    s32 ground_height;
-    s32 adjusted_y;
+void func_8010212C(StgRec *a) {
+    s32 h;
+    s32 y;
 
-    ((StgMove *)actor)->rot.x = 0;
-    ((StgMove *)actor)->rot.z = 0;
-    actor->f00 |= 2;
-    func_8002F9C4((u8 *)actor, NULL);
-    if ((s8)actor->f0E == 1) {
-        actor->f158 = 0x04000400;
-        STG_SET_SCALEZ_COLOUR(actor, 0x400, 0);
+    ((StgMove *)a)->rot.x = 0;
+    ((StgMove *)a)->rot.z = 0;
+    a->f00 |= 2;
+    func_8002F9C4((u8 *)a, NULL);
+    if ((s8)a->f0E == 1) {
+        a->f158 = 0x04000400;
+        STG_SET_SCALEZ_COLOUR(a, 0x400, 0);
     } else {
-        actor->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
+        a->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR(a, 0x200, 0);
     }
-    if ((s8)actor->f0F == 1) {
-        actor->f15E = 0x318C;
+    if ((s8)a->f0F == 1) {
+        a->f15E = 0x318C;
     } else {
-        actor->f15E = 0x4210;
+        a->f15E = 0x4210;
     }
-    actor->f78 = 0;
-    ground_height = func_80048E6C((u8 *)actor);
-    actor->f09 = 0;
-    adjusted_y = (u16)((StgMove *)actor)->pos.y + ground_height;
-    ((StgMove *)actor)->pos.y = adjusted_y;
-    ((StgMove *)actor)->fix.y = (u32)adjusted_y << 16;
+    a->f78 = 0;
+    h = func_80048E6C((u8 *)a);
+    a->f09 = 0;
+    y = (u16)((StgMove *)a)->pos.y + h;
+    ((StgMove *)a)->pos.y = y;
+    ((StgMove *)a)->fix.y = (u32)y << 16;
 }
 
 /* A handler of D_8010663C (StgFn, eight of its entries): the first call / step tail the other handlers share (first call, byte +9
@@ -2112,7 +2112,7 @@ void Stg_reset_byte_scripts(StgRec *, StgSeq *, s32);
 void Stg_step_byte_scripts(StgRec *, StgSeq *);
 
 /* An actor slot's handler (ObjCall: D_80105584[11][10], by kind 11 / sub 10, the table at scratchpad 0x5C of main's second object loop):
- * on the first call (byte +8 == 0) the set-up of Stg_init_scene_actor (flag bit 1, animation 0, size words 0x200, colour 0x4210, the height
+ * on the first call (byte +8 == 0) the set-up of func_8010212C (flag bit 1, animation 0, size words 0x200, colour 0x4210, the height
  * func_80048E6C finds into pos.y and fix.y), then func_800322A8 with 0 and 0 and Stg_reset_byte_scripts with the sub-record at +0x4E0 and 0, and
  * counts it. Afterwards it copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot) and, while D_800C4C50 is 4, calls Stg_reset_byte_scripts:
  * at D_800C4C51 == 1 with 2 when D_800C4C58 is 10 and with 0 at 0x5A; at D_800C4C51 == 2 with 2 at 1 and with 1 at 0x32; then it runs

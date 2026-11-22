@@ -6265,4 +6265,3 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st07 0x801006D8` | `Title_handoff_game_task` (was `func_801006D8`) | func | Slot 2 of `D_80105B80` under `func_80100330`. Waits for the fade, queues CD stop, clears the title state and calls `Thread_request_reopen(Title_run_task)`. |
-| `st07 0x8010212C` | `Stg_init_scene_actor` (was `func_8010212C`) | func | First call from `Stg_dispatch_scene_actor`, slot 4 of `D_801052DC`. Starts animation 0 and initializes scale, colour and ground-relative position. |

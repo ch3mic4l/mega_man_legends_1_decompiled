@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record bytes, no game data.
- * st07 Stg_init_scene_actor (asm at 0x8010212C): halfwords +0x54/+0x58 = 0, f00 |= 2, F9C4(r, 0);
+ * st07 func_8010212C (asm): halfwords +0x54/+0x58 = 0, f00 |= 2, F9C4(r, 0);
  * signed bytes +0x0E/+0x0F read after it: 0x0E == 1 picks 0x04000400/0x400
  * (else 0x02000200/0x200) for the words +0x158/+0x15C, then +0x0F == 1 picks
  * halfword +0x15E = 0x318C (else 0x4210); word +0x78 = 0, v = 8E6C(r); then
@@ -9,7 +9,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st07__Stg_init_scene_actor(StgRec *);
+void st07__func_8010212C(StgRec *);
 #define REC 0x140000u
 #define WIN 0x200u
 static u8 expected[WIN];
@@ -52,10 +52,10 @@ static void exercise(u8 e, u8 f, u16 h, s32 v, unsigned seed) {
     expected[0] |= 2;
     put16(expected + 0x54, 0); put16(expected + 0x58, 0);
     phase = 0; e_byte = e; f_byte = f; h16 = h; ret = v;
-    st07__Stg_init_scene_actor((StgRec *)(ps1ram + REC));
+    st07__func_8010212C((StgRec *)(ps1ram + REC));
     FT_CHECK(phase == 2 && memcmp(ps1ram + REC, expected, WIN) == 0);
 }
-void functest_st07_Stg_init_scene_actor(void) {
+void functest_st07_func_8010212C(void) {
     static const u8 sel[] = {0, 1, 2, 0x7f, 0x81, 0xff};
     static const u16 hs[] = {0, 1, 0x7fff, 0x8000, 0xffff, 0x1234};
     static const s32 vs[] = {0, 1, -1, 0x10000, -0x12345, 0x7fffffff};

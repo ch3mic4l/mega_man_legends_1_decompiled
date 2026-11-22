@@ -887,7 +887,7 @@ void functest_st14_Stg_init_entry_object(void);
 
 void functest_st07_func_801026F8(void);
 
-void functest_st07_Stg_init_scene_actor(void);
+void functest_st07_func_8010212C(void);
 
 void functest_st07_func_80102B28(void);
 

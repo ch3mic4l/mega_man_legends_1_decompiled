@@ -877,7 +877,7 @@ static const struct {
     {"st13_Stg_init_entry_object", functest_st13_Stg_init_entry_object},
     {"st14_Stg_init_entry_object", functest_st14_Stg_init_entry_object},
     {"st07_func_801026F8", functest_st07_func_801026F8},
-    {"st07_Stg_init_scene_actor", functest_st07_Stg_init_scene_actor},
+    {"st07_func_8010212C", functest_st07_func_8010212C},
     {"st07_func_80102B28", functest_st07_func_80102B28},
     {"st07_func_80103EDC", functest_st07_func_80103EDC},
     {"st07_func_80102D84", functest_st07_func_80102D84},
