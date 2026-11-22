@@ -2922,43 +2922,40 @@ void func_80042314(u8 *);
 void func_80063BC8(s32, s32, s32, s32);
 extern s8 D_800987B0[];
 
-/* Switch on f09, with pl = D_800B51B0. Case 0: when func_80042238(pl) != 0, pl->kind = 3, pl->f09
- * = 0, the word at pl+0xC = 0, func_80063BC8(address of pos, 2, 0, 0xA), D_800B5334 = 0 and f09 +=
- * 1; nothing happens otherwise. Case 1: pl->f448 = 0x30, f09 += 1. Case 2: when D_800987B0[0] ==
- * 0, Camera_move_end_scene_restore() and f09 += 1. Case 3: when func_8003A13C() == 0,
- * func_80042314(pl), pl->f00 |= 0x02, f08 = 1, f09 = 0. */
-void func_80111E7C(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Starts the player scene when the player is ready, then waits for the
+ * scene and camera restore to finish before returning player control. */
+void St14_step_player_scene_and_restore_control(StgRec *actor) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    switch (rec->f09) {
+    switch (actor->f09) {
     case 0:
-        if (func_80042238((u8 *)pl) != 0) {
-            pl->kind = 3;
-            pl->f09 = 0;
-            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: word over bytes 0x0C..0x0F */
-            func_80063BC8((s32)PS1_A(&rec->pos), 2, 0, 0xA);
+        if (func_80042238((u8 *)player) != 0) {
+            player->kind = 3;
+            player->f09 = 0;
+            STG_SET_BYTE_QUAD(player->f0C, player->f0D, player->f0E, player->f0F, 0, 0, 0, 0);
+            func_80063BC8((s32)PS1_A(&actor->pos), 2, 0, 0xA);
             D_800B5334 = 0;
-            rec->f09 = rec->f09 + 1;
+            actor->f09 = actor->f09 + 1;
             return;
         }
         return;
     case 1:
-        pl->f448 = 0x30;
-        rec->f09 = rec->f09 + 1;
+        player->f448 = 0x30;
+        actor->f09 = actor->f09 + 1;
         return;
     case 2:
         if (D_800987B0[0] == 0) {
             Camera_move_end_scene_restore();
-            rec->f09 = rec->f09 + 1;
+            actor->f09 = actor->f09 + 1;
             return;
         }
         break;
     case 3:
         if (func_8003A13C() == 0) {
-            func_80042314((u8 *)pl);
-            pl->f00 |= 2;
-            rec->f08 = 1;
-            rec->f09 = 0;
+            func_80042314((u8 *)player);
+            player->f00 |= 2;
+            actor->f08 = 1;
+            actor->f09 = 0;
         }
         break;
     }

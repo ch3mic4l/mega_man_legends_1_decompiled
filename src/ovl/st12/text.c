@@ -320,35 +320,37 @@ void func_80100A74(StgHdlRec *unused) {}
 /* Empty handler; the argument is unused. */
 void func_80100A7C(StgHdlRec *unused) {}
 
-/* When f10 is 0: func_80100828(3); f00 = 0 on the records whose pointers are the words at 0x2C, 0x30, 0x34, 0x38, 0x44, 0x40, 0x3C; then, on the records pointed to by f24 and f28: f09 = 1, state = 0xA, f00 |= 6. */
-void func_80100A84(StgHdlRec *h) {
-    StgRec *child;
+/* Queues entry request 3 and clears the seven-actor group. On the entry
+ * tick, starts phase 1 and state 0xA on the two leading scene actors. */
+void St12_request_3_and_switch_to_linked_pair(StgHdlRec *handler) {
+    TitleCtl *scene = (TitleCtl *)handler;
+    StgRec *actor;
 
-    if (((StgRec *)h)->f10 == 0) {
+    if (scene->f10 == 0) {
         func_80100828(3);
-        child = PS1_P(StgRec, ((StgRec *)h)->f2C);
-        child->f00 = 0;
-        child = PS1_P(StgRec, ((StgRec *)h)->f30);
-        child->f00 = 0;
-        child = PS1_P(StgRec, ((StgRec *)h)->f34);
-        child->f00 = 0;
-        child = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x38)); /* PS1-layout */
-        child->f00 = 0;
-        child = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x44)); /* PS1-layout */
-        child->f00 = 0;
-        child = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x40)); /* PS1-layout */
-        child->f00 = 0;
-        child = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x3C)); /* PS1-layout */
-        child->f00 = 0;
-        if (((StgRec *)h)->f10 == 0) {
-            child = PS1_P(StgRec, ((StgRec *)h)->f24);
-            child->f09 = 1;
-            child->state = 0xA;
-            child->f00 |= 6;
-            child = PS1_P(StgRec, ((StgRec *)h)->f28);
-            child->f09 = 1;
-            child->state = 0xA;
-            child->f00 |= 6;
+        actor = PS1_P(StgRec, scene->f2C);
+        actor->f00 = 0;
+        actor = PS1_P(StgRec, scene->obj2);
+        actor->f00 = 0;
+        actor = PS1_P(StgRec, scene->f34);
+        actor->f00 = 0;
+        actor = PS1_P(StgRec, scene->f38);
+        actor->f00 = 0;
+        actor = PS1_P(StgRec, scene->f44);
+        actor->f00 = 0;
+        actor = PS1_P(StgRec, scene->f40);
+        actor->f00 = 0;
+        actor = PS1_P(StgRec, scene->f3C);
+        actor->f00 = 0;
+        if (scene->f10 == 0) {
+            actor = PS1_P(StgRec, scene->obj);
+            actor->f09 = 1;
+            actor->state = 0xA;
+            actor->f00 |= 6;
+            actor = PS1_P(StgRec, scene->f28);
+            actor->f09 = 1;
+            actor->state = 0xA;
+            actor->f00 |= 6;
         }
     }
 }
@@ -372,36 +374,38 @@ void Stg_reset_linked_pair_and_request_0(StgRec *controller) {
     }
 }
 
-/* When f10 is 0: func_80100828(4); f00 |= 6 on the records at the pointers f48, f4C and f50. */
-void func_80100BF8(StgHdlRec *obj) {
-    StgRec *r = (StgRec *)obj;
-    u8 *p;
+/* Queues entry request 4 and enables the actors in scene slots 9 to 11. */
+void St12_request_4_and_enable_linked_trio(StgHdlRec *handler) {
+    TitleCtl *scene = (TitleCtl *)handler;
+    StgRec *actor;
 
-    if (r->f10 == 0) {
+    if (scene->f10 == 0) {
         func_80100828(4);
-        p = PS1_P(u8, *(u32 *)&r->f48);
-        *p |= 6;
-        p = PS1_P(u8, *(u32 *)&r->f4C);
-        *p |= 6;
-        p = PS1_P(u8, *(u32 *)&r->f50);
-        *p |= 6;
+        actor = PS1_P(StgRec, scene->f48);
+        actor->f00 |= 6;
+        actor = PS1_P(StgRec, scene->f4C);
+        actor->f00 |= 6;
+        actor = PS1_P(StgRec, scene->f50);
+        actor->f00 |= 6;
     }
 }
 
-/* When the word at 0x10 is 0xA: on the records pointed to by the words at 0x48, 0x4C and 0x50: f09 = 1 and the byte at 0xA = 0x14, 0x15 and 0x16 respectively. */
-void func_80100C7C(StgHdlRec *obj) {
-    u8 *p;
+/* At tick ten, sets phase 1 and the individual states 0x14 through 0x16
+ * on the three linked actors enabled by the previous cue. */
+void St12_set_request_4_linked_trio_states(StgHdlRec *handler) {
+    TitleCtl *scene = (TitleCtl *)handler;
+    StgRec *actor;
 
-    if (*(u32 *)((u8 *)obj + 0x10) == 0xA) { /* PS1-layout */
-        p = PS1_P(u8, *(u32 *)((u8 *)obj + 0x48)); /* PS1-layout */
-        p[9] = 1;
-        p[10] = 0x14;
-        p = PS1_P(u8, *(u32 *)((u8 *)obj + 0x4C)); /* PS1-layout */
-        p[9] = 1;
-        p[10] = 0x15;
-        p = PS1_P(u8, *(u32 *)((u8 *)obj + 0x50)); /* PS1-layout */
-        p[9] = 1;
-        p[10] = 0x16;
+    if (scene->f10 == 0xA) {
+        actor = PS1_P(StgRec, scene->f48);
+        actor->f09 = 1;
+        actor->state = 0x14;
+        actor = PS1_P(StgRec, scene->f4C);
+        actor->f09 = 1;
+        actor->state = 0x15;
+        actor = PS1_P(StgRec, scene->f50);
+        actor->f09 = 1;
+        actor->state = 0x16;
     }
 }
 

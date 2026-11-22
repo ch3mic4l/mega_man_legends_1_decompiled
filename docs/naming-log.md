@@ -8551,3 +8551,10 @@ The lane report records all 90 prior proposals, linked trials, and candidates he
   `func_8010D9F8`, a stale instruction tail with a PC stop hook, not to `Stg_fx_spawn_radial_burst`. The st0e copy keeps
   `Stg_spawn_burst_square_and_finish`: its own body calls `Stg_fx_spawn_radial_burst` 16 times on a square of 0x3E steps.
 - Comments of all three copies and the stale-tail comments in st13 and st14 now name the actual callee.
+
+## m7-stgsingle10 r1
+
+Named 70 single-overlay functions covering 14,920 original bytes (st10 1, st12 3, st14 1, st15 2, st16 2, st17 30, st19 8, st1a 15, st1b 7, st1e 1).
+The Names table records the linked callbacks, callers and field uses for each symbol.
+
+The lane report records the earlier proposals, verified cross-overlay families, and callbacks held for active claims, unproved layouts or differing linked code.

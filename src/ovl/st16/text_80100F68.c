@@ -39,61 +39,69 @@ void func_80100C44(StgStepHdl *arg0);
 void func_80100F60(StgRec *arg0);
 void func_80017C30(u32 arg0);
 
-#define HALF_0E(o) (*(u16 *)((u8 *)(o) + 0xE)) /* PS1-layout: the halfword over f0E and f0F */
-#define HALF_0E_S(o) (*(s16 *)((u8 *)(o) + 0xE)) /* PS1-layout: the same, signed (the negative constants are s16 stores) */
-/* Step machine of a stage object (state in f0A): it drives the halfword over f0E / f0F (PS1-layout, read and written as a halfword) through a sequence of ramps.
- * 0 sinks it to -0x31F, 1 raises it back to -0x30C, 2 sets it to -0x44C, 3 sinks it to -0x12BF and calls func_80017C30(0xB), 4 sinks it to -0x176F and
- * ends in state 7, 5 resets it to -0x4E2 and the position to x 0x3E8, z 0xAF0, 6 moves z down to -0x12B. State 7 is an explicit empty case in the original
- * (its jump table entry is the end of the function, not the default). The negative constants stored in it are s16 stores (a u16 store folds to the positive constant). */
-void func_80100F68(StgRec *obj) {
-    switch (obj->state) {
+/* The flight height handler uses a single signed height at +0x0E. */
+typedef struct {
+    u8 pad00[0x0A];
+    u8 state;
+    u8 pad0B[3];
+    s16 height;
+    s32 f10;
+    StgPos pos;
+} St16FlightHeight;
+PS1_LAYOUT(St16FlightHeight, 0x1C);
+STATIC_ASSERT(STG_OFF(St16FlightHeight, height) == 0xE, st16_flight_height);
+
+/* Steps the flight actor through its hovering and descending heights.
+ * Signals cue 0xB at the descent threshold and finishes with a Z traverse. */
+void St16_step_flight_actor_height_ramps(StgRec *record) {
+    St16FlightHeight *flight = (St16FlightHeight *)record;
+
+    switch (flight->state) {
     case 0:
-        HALF_0E(obj) -= 1;
-        if ((s16)HALF_0E(obj) < -0x31F) {
-            obj->state += 1;
+        flight->height -= 1;
+        if (flight->height < -0x31F) {
+            flight->state += 1;
         }
         break;
     case 1:
-        HALF_0E(obj) += 1;
-        if ((s16)HALF_0E(obj) >= -0x30C) {
-            obj->state -= 1;
+        flight->height += 1;
+        if (flight->height >= -0x30C) {
+            flight->state -= 1;
         }
         break;
     case 2:
-        HALF_0E_S(obj) = -0x44C;
-        obj->state += 1;
+        flight->height = -0x44C;
+        flight->state += 1;
         break;
     case 3:
-        HALF_0E(obj) -= 6;
-        if ((s16)HALF_0E(obj) < -0x12BF) {
+        flight->height -= 6;
+        if (flight->height < -0x12BF) {
             func_80017C30(0xB);
-            obj->state += 1;
+            flight->state += 1;
         }
         break;
     case 4:
-        HALF_0E(obj) -= 6;
-        if ((s16)HALF_0E(obj) < -0x176F) {
-            obj->state = 7;
+        flight->height -= 6;
+        if (flight->height < -0x176F) {
+            flight->state = 7;
         }
         break;
     case 5:
-        HALF_0E_S(obj) = -0x4E2;
-        obj->pos.x = 0x3E8;
-        obj->pos.z = 0xAF0;
-        obj->state += 1;
+        flight->height = -0x4E2;
+        flight->pos.x = 0x3E8;
+        flight->pos.z = 0xAF0;
+        flight->state += 1;
         break;
     case 6:
-        obj->pos.z -= 8;
-        if (obj->pos.z < -0x12B) {
-            obj->state += 1;
+        flight->pos.z -= 8;
+        if (flight->pos.z < -0x12B) {
+            flight->state += 1;
         }
         break;
     case 7:
         break;
     }
 }
-#undef HALF_0E
-#undef HALF_0E_S
 
 /* Empty: the body does nothing. */
 void func_801010CC(StgRec *r) {}

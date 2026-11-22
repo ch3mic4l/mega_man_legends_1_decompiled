@@ -374,8 +374,8 @@ void functest_st17_Stg_spawn_linked_records(void) {
 
 /* The two callers execute the same stores after the independently modelled callee.
  * Compare whole player and callee images, including padding copied by the asm. */
-void st17__func_80115274(StgRec *);
-void st17__func_801153D0(StgRec *);
+void st17__St17_place_player_for_entry_mode_2(StgRec *);
+void st17__St17_place_player_for_entry_mode_3(StgRec *);
 #define PLAYER 0x000B51B0u
 #define PLAYER_WIN 0x100u
 
@@ -439,5 +439,5 @@ static void placement_test(void (*fn)(StgRec *)) {
     memcpy(ps1ram + ARG, keep_arg, GW); memcpy(ps1ram + TBLP, keep_p, sizeof keep_p); memcpy(ps1ram + TBLQ, keep_q, QW);
     memcpy(ps1ram + O_TBLP, keep_g, sizeof keep_g); memcpy(ps1ram + PLAYER, keep_player, sizeof keep_player);
 }
-void functest_st17_func_80115274(void) { placement_test(st17__func_80115274); }
-void functest_st17_func_801153D0(void) { placement_test(st17__func_801153D0); }
+void functest_st17_St17_place_player_for_entry_mode_2(void) { placement_test(st17__St17_place_player_for_entry_mode_2); }
+void functest_st17_St17_place_player_for_entry_mode_3(void) { placement_test(st17__St17_place_player_for_entry_mode_3); }
