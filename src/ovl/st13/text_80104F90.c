@@ -4267,7 +4267,7 @@ void func_8010C764(ObjHdr *h) {
 }
 
 void Stg_actor_variant_step(StgRec *);
-void func_8003354C(u8 *);
+void Actor_reset_13_joint_scales(u8 *);
 
 /* Sets the actor type, life and variant fields from the descriptor table.
  * Initializes the motion block, starts its animation and enters its first tick. */
@@ -4278,7 +4278,7 @@ void Stg_actor_variant_init(StgRec *actor) {
     s32 type_life;
     u32 type_flags;
 
-    func_8003354C((u8 *)actor);
+    Actor_reset_13_joint_scales((u8 *)actor);
     actor->f54 = 0;
     actor->f58 = 0;
     actor->f00 |= 2;

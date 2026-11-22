@@ -347,7 +347,7 @@ enum {
     FTG_ST0C_9B1C, FTG_ST0C_A048, FTG_FAMPORT2_DAMAGE,
     FTG_ST1B_A528, FTG_ST1B_AA54,
     FTG_ST05_3A20, FTG_ST05_3F4C,
-    /* st1d_Stg_actor_variant_init_alt.c (a stage record's set-up): main's colour-table reset func_8003354C (--wrap) and the overlay's per-frame step func_8010D424 (C, FTG_D) */
+    /* st1d_Stg_actor_variant_init_alt.c (a stage record's set-up): main's joint-scale reset Actor_reset_13_joint_scales (--wrap) and the overlay's per-frame step func_8010D424 (C, FTG_D) */
     FTG_3354C, FTG_ST1D_D424,
     FTG_ST08_B248, FTG_ST08_B774,
     FTG_ST19_4FC4, FTG_ST19_1C08, FTG_ST19_1B1C, FTG_ST19_1C6C,

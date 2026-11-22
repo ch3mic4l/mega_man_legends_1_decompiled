@@ -559,7 +559,7 @@ void func_80108E68(ObjHdr *hdr) {
 
 extern u8 D_80115B28[];
 void Stg_actor_variant_step(u8 *);
-void func_8003354C(u8 *);
+void Actor_reset_13_joint_scales(u8 *);
 /* Sets the actor type, life and variant fields from the descriptor table.
  * Initializes the motion block, starts its animation and enters its first tick. */
 /* FAKEMATCH(D7, edited body): holds the hit member address across func_800322A8 for the damage store (2026-10-26). */
@@ -569,7 +569,7 @@ void Stg_actor_variant_init(u8 *obj) {
     s32 type_life;
     u32 type_flags;
 
-    func_8003354C((u8 *)actor);
+    Actor_reset_13_joint_scales((u8 *)actor);
     actor->f54 = 0;
     actor->f58 = 0;
     actor->f00 |= 2;

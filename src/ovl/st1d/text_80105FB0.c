@@ -1164,7 +1164,7 @@ void func_80108498(ObjHdr *h) {
 extern u32 D_80098844;
 extern u8 D_80114CA4[];
 void Stg_actor_variant_step(StgRec *);
-void func_8003354C(u8 *);
+void Actor_reset_13_joint_scales(u8 *);
 /* Initializes actor motion and reads hit flags and life from its descriptor.
  * Selects the variant speed and animation, clears pending damage and starts its tick. */
 /* FAKEMATCH(D7, edited body): holds the hit member address across func_800322A8 for the damage store (2026-10-26). */
@@ -1173,7 +1173,7 @@ void Stg_actor_variant_init(StgRec *actor) {
     s32 type_life;
     u32 type_flags;
 
-    func_8003354C((u8 *)actor);
+    Actor_reset_13_joint_scales((u8 *)actor);
     actor->f54 = 0;
     actor->f58 = 0;
     actor->f00 |= 2;
