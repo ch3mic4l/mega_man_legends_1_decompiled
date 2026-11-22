@@ -599,6 +599,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st0d 0x80101A60` | `St0d_step_boat_shop_lake_departure` | func | Behaviour (m7-stgsingle12 r1). D_8010CF54[2] via func_80101608 after the Boat Shop scene. Retires actors, queues CD command (0, 1, 0) and restores the player before requesting st0b entry 2 at (0x3200, -0x262, 0x400) with heading 0x400. See docs/stages.md and the request layout in game_800485E4.c. |
 | `st06 0x80106780` | `St06_place_player_for_license_scene` | func | Behaviour (m7-stgsingle12 r1). D_801245B0+0x4 via func_801067CC and func_8010687C, main scene mode 0x1A. Sets saved fixed-point position (0, -0x1C2, 0) and yaw 0x800. |
 | `st05 0x80100B5C` | `Title_step_linked_actor_modes` | func | Behaviour (m7-stgsingle12 r1). D_8012E740+0x4 via func_80101330 and func_801013E0. Sets modes 5, 9 and 6 at frames 0, 0x3C and 0x5A. |
 | `st05 0x80102374` | `Title_step_actor_mode_5_and_fade` | func | Behaviour (m7-stgsingle12 r1). D_8012EE38+0x54 via Title_setup_after_disc_load and func_80101BE4. Clears the fade gate used by Title_step_disc_loader and puts the actor at f24 in sub-mode 5. |
