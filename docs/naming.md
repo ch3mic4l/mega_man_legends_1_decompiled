@@ -6205,3 +6205,4 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st09 0x8010ED68` | `Stg_ground_obj_mode2_after_shot` (was `func_8010ED68`) | func | m7-stgpair4 r1: behaviour: f09 step 4 of mode 2 (st09 D_8011E110[4], after the shot step [3]): on fA7 negative, fAC = 2, f09 + 1 |
 | `st13 0x8010F8BC` | `Stg_ground_obj_mode2_after_shot` (was `func_8010F8BC`) | func | m7-stgpair4 r1: as the st09 row (identical 40 B asm) |
 | `st1a 0x8010EF90` | `Stg_ground_obj_mode2_after_shot` (was `func_8010EF90`) | func | m7-stgpair4 r1: as the st09 row (identical 40 B asm) |
+| `st09 0x8010F780` | `Stg_ground_obj_mode6_walk` (was `func_8010F780`) | func (FAKEMATCH) | m7-stgpair4 r1: behaviour: f09 step 2 of mode 6 (st09 D_8011E144[2]): moves 6 along f56 + 0x800 (forward, as f44 = -rsin(f56) elsewhere) while f03 is clear or sub.f4 is nonzero; sound 0x1B6 at fA4 5 and 0x14; on fA7 negative and sub.f4 0, fAC 7, f09 + 1 |

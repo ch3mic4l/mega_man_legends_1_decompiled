@@ -6,8 +6,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
-/* Family 491 (264 B), all three copies: st09 func_8010F780, st13 func_801102D4, st1a func_8010F9A8. */
-void st09__func_8010F780(StgRec *);
+/* Family 491 (264 B), all three copies: st09 Stg_ground_obj_mode6_walk, st13 func_801102D4, st1a func_8010F9A8. */
+void st09__Stg_ground_obj_mode6_walk(StgRec *);
 void st13__func_801102D4(StgRec *);
 void st1a__func_8010F9A8(StgRec *);
 s32 rcos(s32);s32 rsin(s32);
@@ -66,8 +66,8 @@ static void test_copy(void (*copy)(StgRec *)){
     ft_hook_func_8001A050=old_sound;memcpy(ps1ram,saved,PS1_RAM_SIZE);free(saved);
 }
 
-void functest_st09_func_8010F780(void) {
-    test_copy(st09__func_8010F780);
+void functest_st09_Stg_ground_obj_mode6_walk(void) {
+    test_copy(st09__Stg_ground_obj_mode6_walk);
 }
 
 void functest_st13_func_801102D4(void) {
