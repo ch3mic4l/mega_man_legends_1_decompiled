@@ -276,51 +276,50 @@ typedef struct {
 } St12LinkedActor;
 PS1_LAYOUT(St12LinkedActor, 0xB);
 
-/* Queues entry request 2 and enables the seven linked actors.
- * At tick 30, switches the group to phase 1 and resets its state. */
-void St12_request_2_and_step_linked_group(StgHdlRec *handler) {
-    TitleCtl *scene = (TitleCtl *)handler;
-    St12LinkedActor *actor;
+/* When f10 is 0: func_80100828(2); f00 |= 6 on the records whose pointers are the words at 0x2C, 0x30, 0x34, 0x38, 0x44, 0x40, 0x3C. When f10 is 0x1E: f09 = 1 and state = 0 on the same records. */
+void func_80100910(StgHdlRec *obj) {
+    TitleCtl *scene = (TitleCtl *)obj;
+    St12LinkedActor *c;
 
     if (scene->f10 == 0) {
         func_80100828(2);
-        actor = PS1_P(St12LinkedActor, scene->f2C);
-        actor->f00 |= 6;
-        actor = PS1_P(St12LinkedActor, scene->obj2);
-        actor->f00 |= 6;
-        actor = PS1_P(St12LinkedActor, scene->f34);
-        actor->f00 |= 6;
-        actor = PS1_P(St12LinkedActor, scene->f38);
-        actor->f00 |= 6;
-        actor = PS1_P(St12LinkedActor, scene->f44);
-        actor->f00 |= 6;
-        actor = PS1_P(St12LinkedActor, scene->f40);
-        actor->f00 |= 6;
-        actor = PS1_P(St12LinkedActor, scene->f3C);
-        actor->f00 |= 6;
+        c = PS1_P(St12LinkedActor, scene->f2C);
+        c->f00 |= 6;
+        c = PS1_P(St12LinkedActor, scene->obj2);
+        c->f00 |= 6;
+        c = PS1_P(St12LinkedActor, scene->f34);
+        c->f00 |= 6;
+        c = PS1_P(St12LinkedActor, scene->f38);
+        c->f00 |= 6;
+        c = PS1_P(St12LinkedActor, scene->f44);
+        c->f00 |= 6;
+        c = PS1_P(St12LinkedActor, scene->f40);
+        c->f00 |= 6;
+        c = PS1_P(St12LinkedActor, scene->f3C);
+        c->f00 |= 6;
     }
-    if (((TitleCtl *)handler)->f10 == 0x1E) {
-        actor = PS1_P(St12LinkedActor, ((TitleCtl *)handler)->f2C);
-        actor->f09 = 1;
-        actor->state = 0;
-        actor = PS1_P(St12LinkedActor, ((TitleCtl *)handler)->obj2);
-        actor->f09 = 1;
-        actor->state = 0;
-        actor = PS1_P(St12LinkedActor, ((TitleCtl *)handler)->f34);
-        actor->f09 = 1;
-        actor->state = 0;
-        actor = PS1_P(St12LinkedActor, ((TitleCtl *)handler)->f38);
-        actor->f09 = 1;
-        actor->state = 0;
-        actor = PS1_P(St12LinkedActor, ((TitleCtl *)handler)->f44);
-        actor->f09 = 1;
-        actor->state = 0;
-        actor = PS1_P(St12LinkedActor, ((TitleCtl *)handler)->f40);
-        actor->f09 = 1;
-        actor->state = 0;
-        actor = PS1_P(St12LinkedActor, ((TitleCtl *)handler)->f3C);
-        actor->f09 = 1;
-        actor->state = 0;
+    if (((TitleCtl *)obj)->f10 == 0x1E) {
+        c = PS1_P(St12LinkedActor, ((TitleCtl *)obj)->f2C);
+        c->f09 = 1;
+        c->state = 0;
+        c = PS1_P(St12LinkedActor, ((TitleCtl *)obj)->obj2);
+        c->f09 = 1;
+        c->state = 0;
+        c = PS1_P(St12LinkedActor, ((TitleCtl *)obj)->f34);
+        c->f09 = 1;
+        c->state = 0;
+        c = PS1_P(St12LinkedActor, ((TitleCtl *)obj)->f38);
+        c->f09 = 1;
+        c->state = 0;
+        c = PS1_P(St12LinkedActor, ((TitleCtl *)obj)->f44);
+        c->f09 = 1;
+        c->state = 0;
+        c = PS1_P(St12LinkedActor, ((TitleCtl *)obj)->f40);
+        c->f09 = 1;
+        c->state = 0;
+        c = PS1_P(St12LinkedActor, ((TitleCtl *)obj)->f3C);
+        c->f09 = 1;
+        c->state = 0;
     }
 }
 
