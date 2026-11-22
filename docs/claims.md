@@ -1727,13 +1727,13 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle15 r1: st1a `src/ovl/st1a/text_80105278.c` 80105F88 and 80106018, st1a `src/ovl/st1a/text.c` 801031C8, and st17 `src/ovl/st17/text.c` 80100D2C | dropped: proposals pending byte-identical typed forms |
 | lane4 | m7-stgsingle15 r1: stage 17 group 0B script selector 8010A168 in `src/ovl/st17/text_80109334.c` and its symbol row | in progress |
 | lane4 | m7-stgsingle15 r1: redundant declaration of the Main Gate opening cue at 80101954 in `include/ovl/st1a_decls.h` | in progress |
-| lane4 | m7-stgsingle19 r1: st14 `src/ovl/st14/text.c` scene 0x25 phase rows 80100784, 8010098C, 80100A54 of D_80115088 and their symbol rows | in progress |
-| lane4 | m7-stgsingle19 r1: st17 `src/ovl/st17/text_80105A0C.c` effect row steps 80105EC8, 80105F90, 80106058, 80106120 and glow sparks 801062CC, 801063D8, and their symbol rows | in progress |
-| lane4 | m7-stgsingle19 r1: st19 `src/ovl/st19/text_801141F4.c` group 0B clip rows 80115154, 8011520C, 80115260, 801152BC of D_8011A3A8 and their symbol rows | in progress |
-| lane4 | m7-stgsingle19 r1: st19 `src/ovl/st19/text_801141F4.c` group 0A actor step 80114BDC (D_801162FC, the slot table of D_801166A4[0x0A]) and its symbol row | in progress |
-| lane4 | m7-stgsingle19 r1: st17 `src/ovl/st17/text_80109334.c` group 0B cue rows 80109F28, 80109FD4 of D_8011BAF4 and the scene actor 8010BF20, 8010C014 (D_8011BDBC[0]), and their symbol rows | in progress |
-| lane4 | m7-stgsingle19 r1: st17 `src/ovl/st17/text_8010702C.c` 80108998 (D_8011A7F4[1]) and 801078F0 (D_8011B648[0]) and their symbol rows | in progress |
-| lane4 | m7-stgsingle19 r1: st15 `src/ovl/st15/text.c` 80100264 (D_80102768[0]) and cue rows 80100534, 801007B8 of D_80102A78, and their symbol rows | in progress |
+| lane4 | m7-stgsingle19 r1: st14 `src/ovl/st14/text.c` scene 0x25 phase rows 80100784, 8010098C, 80100A54 of D_80115088 and their symbol rows | done 2026-11-22, in review; farm test: lane tip (orchestrator) |
+| lane4 | m7-stgsingle19 r1: st17 `src/ovl/st17/text_80105A0C.c` effect row steps 80105EC8, 80105F90, 80106058, 80106120 and glow sparks 801062CC, 801063D8, and their symbol rows | done 2026-11-22, in review; farm test: lane tip (orchestrator) |
+| lane4 | m7-stgsingle19 r1: st19 `src/ovl/st19/text_801141F4.c` group 0B clip rows 80115154, 8011520C, 80115260, 801152BC of D_8011A3A8 and their symbol rows | done 2026-11-22, in review; farm test: lane tip (orchestrator) |
+| lane4 | m7-stgsingle19 r1: st19 `src/ovl/st19/text_801141F4.c` group 0A actor step 80114BDC (D_801162FC, the slot table of D_801166A4[0x0A]) and its symbol row | done 2026-11-22, in review; farm test: lane tip (orchestrator) |
+| lane4 | m7-stgsingle19 r1: st17 `src/ovl/st17/text_80109334.c` group 0B cue rows 80109F28, 80109FD4 of D_8011BAF4 and the scene actor 8010BF20, 8010C014 (D_8011BDBC[0]), and their symbol rows | done 2026-11-22, in review; farm test: lane tip (orchestrator) |
+| lane4 | m7-stgsingle19 r1: st17 `src/ovl/st17/text_8010702C.c` 80108998 (D_8011A7F4[1]) and 801078F0 (D_8011B648[0]) and their symbol rows | done 2026-11-22, in review; farm test: lane tip (orchestrator) |
+| lane4 | m7-stgsingle19 r1: st15 `src/ovl/st15/text.c` 80100264 (D_80102768[0]) and cue rows 80100534, 801007B8 of D_80102A78, and their symbol rows | done 2026-11-22, in review; farm test: lane tip (orchestrator) |
 
 ## Coordination point: `game_80037534.c`
 

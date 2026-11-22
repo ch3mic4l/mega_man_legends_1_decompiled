@@ -8819,3 +8819,16 @@ Clarified comments and locals in the Lake Ruins pickup callback and Flutter faci
 dialogue. Separate overlay commits verified the typed forms against the original
 linked bytes. The [Names table](naming.md#names) records the callers and dispatch
 entries. The lane report records the proposal and claim holds and the shared families.
+## m7-stgsingle19 r1
+
+Named 23 single-overlay functions (4,060 linked bytes): st14 3 (1,028 B), st15 3 (156 B), st17 12 (2,288 B) and st19 5 (588 B).
+Each body was compared with every sized function in the built overlay ELFs, with call targets and `lui`-based address
+immediates masked: none has a copy in another overlay (st17 `0x80105EC8` and `0x80105F90` are identical to each other, both in
+st17). The [Names table](naming.md#names) rows give each table entry. The anchors are main's scene table `D_80089024[0x25]`,
+which holds the st14 dispatcher of `D_80115088` (scene 0x25, whose finish sets the red-refractor flag 0x529 per
+`docs/pc-playthrough.md`), and `D_80089024[0x4A]` (st15). The others are the st17 effect-object kind table `D_8011B4FC`, the
+spark table `D_8011B50C`, the group 0B cue table `D_8011BAF4`, the scene actor states `D_8011BDBC`, `D_8011A7F4`,
+`D_8011B648`, the st19 group tables `D_801166A4` / `D_8011A3A8` and the st15 cue table `D_80102A78`. Vertical words cite
+the sign: the st17 mode 1 and 2 sparks subtract from y each tick (negative Y is up). Families seen and left: the st14 phase
+dispatcher `0x80100748` (35 copies) and the st19 dispatchers `0x80114BA0` (49) and clip-1 row `0x801151B8` (3).
+The st14 cell-box test `0x801006DC` behaves like st1a `Stg_player_in_box` with different code, so it is left to the family lanes.
