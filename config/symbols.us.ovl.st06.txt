@@ -194,3 +194,4 @@ St06_step_city_hall_scene_cd_cue = 0x8010305C; // type:func
 St06_finish_city_hall_scene = 0x80102F5C; // type:func
 St06_select_city_hall_scene_branch = 0x80102A70; // type:func
 St06_step_scene_player_restore = 0x80107418; // type:func
+St06_step_actor_scene_trigger = 0x80114880; // type:func

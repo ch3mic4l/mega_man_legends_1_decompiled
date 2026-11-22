@@ -85,11 +85,11 @@ void func_80114450(ObjHdr *h) {
 }
 
 /* Per-frame step of a stage record: runs its state handler by f08, then func_80051BAC queues it (flag byte mask 3) and clears +0x7C.
- * Calls the handler D_80125480[f08](record), then func_80114880(record). */
+ * Calls the handler D_80125480[f08](record), then St06_step_actor_scene_trigger(record). */
 void Stg_dispatch_and_queue_contact(StgFx *h) {
     StgRec *stg_rec = (StgRec *)h;
     PS1_FN(StgFn, D_80125480[stg_rec->f08])(stg_rec);
-    func_80114880(stg_rec);
+    St06_step_actor_scene_trigger(stg_rec);
 }
 
 /* Handler with two phases on f09.
@@ -198,33 +198,33 @@ PS1_LAYOUT(StgTrig, 4);
 
 extern StgTrig D_801254C8[];
 
-/* Reads the entry D_801254C8[f0D]. When its first byte is not 0xFF, D_800C4C51 equals it and D_800C4C58 equals the entry's f2, it does
- * f0D += 1, f0F = 0 and flips f0E (f0E = f0E == 0). Then, when f0E is nonzero, it sets fFC to 1 if fFC was 0xB and to 0xB otherwise
- * (only while f0F == 0) and steps f0F = (f0F + 1) & 3; when f0E is zero it sets fFC = 0xB and f0F = 0. */
-void func_80114880(StgRec *r) {
-    StgTrig *e = &D_801254C8[r->f0D];
-    u32 stage = e->f0;
+/* After each actor state step, match the scene selector and frame
+ * against D_801254C8. A matched cue flips the four-frame alternation
+ * of the actor field fFC between 1 and 0xB. */
+void St06_step_actor_scene_trigger(StgRec *actor) {
+    StgTrig *trigger = &D_801254C8[actor->f0D];
+    u32 selector = trigger->f0;
 
-    if (stage != 0xFF && D_800C4C51 == stage && D_800C4C58 == e->f2) {
-        r->f0D++;
-        r->f0F = 0;
-        r->f0E = (s8)r->f0E == 0;
+    if (selector != 0xFF && D_800C4C51 == selector && D_800C4C58 == trigger->f2) {
+        actor->f0D++;
+        actor->f0F = 0;
+        actor->f0E = (s8)actor->f0E == 0;
     }
     /* f0E is read again here, not cached: a local copy changes 19 lines (204 -> 196 B) */
-    if ((s8)r->f0E != 0) {
-        if ((s8)r->f0F == 0) {
-            u8 next = 0xB; /* u8 local kept: widening it to u32/s32 changes 6 lines */
+    if ((s8)actor->f0E != 0) {
+        if ((s8)actor->f0F == 0) {
+            u8 next_value = 0xB; /* u8 local kept: widening it to u32/s32 changes 6 lines */
 
-            if (r->fFC == 0xB) {
-                next = 1;
+            if (actor->fFC == 0xB) {
+                next_value = 1;
             }
-            r->fFC = next;
+            actor->fFC = next_value;
         }
-        r->f0F = (r->f0F + 1) & 3;
+        actor->f0F = (actor->f0F + 1) & 3;
         return;
     }
-    r->fFC = 0xB;
-    r->f0F = 0;
+    actor->fFC = 0xB;
+    actor->f0F = 0;
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8012551C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */

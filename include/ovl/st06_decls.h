@@ -682,7 +682,7 @@ void Stg_dispatch_and_queue_contact(StgFx *h);
 void func_801144DC(StgRec *r);
 void func_80114648(StgRec *r);
 void func_80114798(StgRec *r);
-void func_80114880(StgRec *);
+void St06_step_actor_scene_trigger(StgRec *);
 void func_8011494C(ObjHdr *arg0);
 void func_80114AE8(StgRec *arg0);
 void func_80114AFC(StgRec *arg0);

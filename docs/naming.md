@@ -5135,6 +5135,7 @@ add rows of the table above here.
 
 | Address | Name | Kind | Source |
 | --- | --- | --- | --- |
+| `st06 0x80114880` | `St06_step_actor_scene_trigger` | func | Behaviour (m7-stgsingle14 r1). Stg_dispatch_and_queue_contact calls this after its state handler. D_801254C8 rows match the current scene selector and per-record frame from game_8001DDE4.c, then toggle the four-frame alternation of fFC. |
 | `st08 0x80101FE0` | `St08_step_scene_actor_setup` | func | Behaviour (m7-stgsingle14 r1). Uptown table D_80113228[0]. Creates the D_80113238 actor, installs script D_8011324C and handlers D_801132EC, then advances through func_8001F158 once func_80042238 reports the player is ready. |
 | `st05 0x801176C0` | `St05_step_actor_turn_to_scene_mark` | func | Behaviour (m7-stgsingle14 r1). D_8013183C[2] via func_80117490 waits for the scene animation, then uses func_80031BEC to turn toward D_80131858 and advances when the remaining step is zero. |
 | `st06 0x80107418` | `St06_step_scene_player_restore` | func | Behaviour (m7-stgsingle14 r1). D_801245F0[2] stages pose (0x1A9, -0x301, 0x1940) with heading 0x800 through func_80106A44. When the transition flag reaches 2, it restores the player and retires the scene record. |
