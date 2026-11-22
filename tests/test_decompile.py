@@ -184,7 +184,7 @@ def test_fix_declaration_takes_a_function_the_symbol_files_name_for_one():
     assert decompile.fix_declaration("extern ? Zz_made_up;", funcs) == "void Zz_made_up();"
     assert decompile.fix_declaration("extern ? Zz_made_up;") == "extern s32 Zz_made_up;"
     assert decompile.fix_declaration("extern ? Zz_data;", funcs) == "extern s32 Zz_data;"
-    assert decompile.fix_declaration("extern ? Thread_request_reopen;", funcs) == "void Thread_request_reopen();"
+    assert decompile.fix_declaration("extern ? func_80000000;", funcs) == "void func_80000000();"
     assert decompile.fix_declaration("extern ? Zz_made_up[4];", funcs) == "void Zz_made_up();"   # as `func_*` always did
     assert decompile.new_declarations([["extern ? Zz_made_up;"], ["extern ? Zz_data;"]], set(), funcs) == [
         "void Zz_made_up();", "extern s32 Zz_data;"]
