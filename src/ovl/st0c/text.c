@@ -2788,8 +2788,9 @@ void func_801056C8(ObjHdr *h) {
 extern u8 D_8010D65C[];
 /* Init of a stage object (not known): f54/f58 = 0, f64 = 0x40, mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210,
  * f78 = D_8010D65C; pos.y and the 16.16 f20 take the height func_80048E6C gives; f360 = 0xA, f44 = 0x80, f354.x = 0x80; the work fields (sub,
- * f350/f352, f362/f364, f6E, fB0, fB2, f10, f74, f46, f48, f09, f0C) are cleared. Same asm in st03, st0a, st0c and st10 (family F92). */
-void func_80105794(StgRec *rec) {
+ * f350/f352, f362/f364, f6E, fB0, fB2, f10, f74, f46, f48, f09, f0C) are cleared. Same asm in st03, st0a, st0c and st10 (family F92).
+ * The same function as st10's Stg_talk_npc_setup (identical asm: tools/families.py). */
+void Stg_talk_npc_setup(StgRec *rec) {
     s32 height;
 
     rec->f54 = 0;
