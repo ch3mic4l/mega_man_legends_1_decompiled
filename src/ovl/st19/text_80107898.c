@@ -191,7 +191,7 @@ void func_80104E94(StgRec *arg0);
 void func_80104F04(StgRec *arg0);
 void func_800398F8();
 s32 func_8004B414(u8 *);
-void func_80104F34(StgRec *arg0);
+void St19_step_actor_fall_and_impact(StgRec *arg0);
 void func_8010514C(StgRec *);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
