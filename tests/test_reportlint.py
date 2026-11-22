@@ -418,10 +418,10 @@ def sym_rename(t, old="func_80010000", new="Cd_read"):
     return git(t, "rev-parse", "HEAD")
 
 
-def real_preflight(t, base, tip, master="master"):
-    """What tools/namepreflight.py prints over BASE..TIP (with an empty --skipped report), as a report would paste it."""
+def real_preflight(t, base, tip, master="master", deferrals=""):
+    """What tools/namepreflight.py prints over BASE..TIP (with --skipped of a report holding only DEFERRALS), as a report would paste it."""
     empty = t / ".team/empty.md"
-    empty.write_text("")
+    empty.write_text(deferrals)
     buf = __import__("io").StringIO()
     with __import__("contextlib").redirect_stdout(buf):
         namepreflight.main([f"{base}..{tip}", "--repo", str(t), "--master", master, "--skipped", str(empty)])
@@ -538,10 +538,14 @@ def test_m1_the_paste_is_checked_against_a_real_run(ntree):
     assert any("prints the UNRELEASED row" in x for x in found) and any("is not one namepreflight prints" in x for x in found), found
     # a different count on the last line
     assert any("pasted result line is" in x for x in msgs(real.replace("UNRELEASED 1 claim row(s)", "UNRELEASED 2 claim row(s)")))
-    # a file the report defers (named in the skipped list) may stand for its UNRELEASED row
+    # a file the report defers (its real skipped entry pasted) may stand for its UNRELEASED row
+    defer = "## Deferrals\n\n- `src/main/cd.c`: lane3 holds it\n\n"
+    with_entry = real_preflight(ntree, base, head, deferrals=defer)
+    entry = next(x for x in with_entry.splitlines() if x.startswith("- `src/main/cd.c`: "))
     deferred = cut.replace("| `src/main/cd.c` | other | docs/claims.md:5 | lane3 / m7-cd1 r1 | own lane |\n", "")
-    deferred = deferred.replace("- none named", "- `src/main/cd.c`: lane3 / m7-cd1 r1 (docs/claims.md:5)")
-    assert msgs(deferred) == []
+    deferred = deferred.replace("- none named", entry)
+    assert msgs(defer + deferred) == []
+    assert any("is not one namepreflight prints for this report's deferrals" in x for x in msgs(deferred))   # not deferred
 
 
 def test_m1_a_run_that_cannot_be_done_is_a_finding(ntree):
@@ -550,3 +554,67 @@ def test_m1_a_run_that_cannot_be_done_is_a_finding(ntree):
     real = real_preflight(ntree, base, head)
     found = [x for _, x in m1(ntree, head, real.replace("master master)", "master no-such-ref)", 1))]
     assert any("cannot run tools/namepreflight.py" in x and "no-such-ref" in x for x in found), found
+
+
+def test_m1_only_exact_skipped_entries_stand_for_a_row(ntree):
+    """m7-orchtool1fix3 (review P2 #1): a skipped entry with a fabricated owner (`TODO`) cleared an UNRELEASED row, and so did a
+    bullet after the result line while the skipped section said `Skipped files: none`. An entry counts only when it is the real
+    run's entry (the report's deferrals, the real owners), inside the skipped section, for a file the range changes."""
+    (ntree / "src/main/other.c").write_text("void g(void) {}\n")
+    git(ntree, "add", "-A")
+    git(ntree, "commit", "-qm", "other.c, before the range")
+    base = git(ntree, "rev-parse", "HEAD")
+    head = sym_rename(ntree)
+    msgs = lambda extra: [x for r, _, x in rp.lint(report(ntree, head, checks=f"- make check: OK\n\nReview range: `{base}..{head}`.\n"
+                                                         f"{extra}"), None, ntree) if r == "M1"]  # noqa: E731
+    defer = "## Deferrals\n\n- `src/main/cd.c`, `src/main/other.c`: left to lane3\n\n"
+    real = real_preflight(ntree, base, head, deferrals=defer)
+    row = next(x for x in real.splitlines() if "| UNRELEASED |" in x)
+    entry = next(x for x in real.splitlines() if x.startswith("- `src/main/cd.c`: "))
+    no_row = real.replace(row + "\n", "")
+    others = [x for x in real.splitlines() if x.startswith("- `") and x != entry]
+    for x in others:
+        no_row = no_row.replace(x + "\n", "")
+    assert msgs(defer + no_row) == []                                         # the real entry, the file deferred and changed
+    todo = no_row.replace(entry, "- `src/main/cd.c`: TODO")
+    found = msgs(defer + todo)
+    assert any("`- `src/main/cd.c`: TODO` is not one namepreflight prints" in x for x in found), found
+    assert any("prints the UNRELEASED row" in x for x in found), found
+    outside = no_row.replace(entry + "\n", "").replace("Skipped files (from the report's deferrals):\n\n", "Skipped files: none\n\n")
+    outside = outside.rstrip("\n") + "\n" + entry + "\n"                    # the bullet after the result line
+    found = msgs(defer + outside)
+    assert any("prints the UNRELEASED row" in x for x in found), found
+    # a real entry for a file the range does not change stands for nothing (and the row stays missing)
+    unchanged = next(x for x in real.splitlines() if x.startswith("- `src/main/other.c`: "))
+    found = msgs(defer + no_row.replace(entry, unchanged))
+    assert any("`src/main/other.c` names a file the review range does not change" in x for x in found), found
+    assert any("prints the UNRELEASED row" in x for x in found), found
+
+
+def test_m1_one_result_line_equal_to_the_real_one(ntree):
+    """m7-orchtool1fix3 (review P2 #2): `Real result for reference: <the real UNRELEASED line>` followed by
+    `namepreflight: OK (999 ...)` passed, the structure check reading one line and the comparison another."""
+    base = git(ntree, "rev-parse", "HEAD")
+    head = sym_rename(ntree)
+    msgs = lambda extra: [x for _, x in m1(ntree, head, extra)]  # noqa: E731
+    real = real_preflight(ntree, base, head)
+    real_end = real.strip().splitlines()[-1]
+    probe = real.replace(real_end, f"Real result for reference: {real_end}\nnamepreflight: OK (999 rename(s) in 0 file(s))")
+    found = msgs(probe)
+    assert any("holds 2 result-like" in x for x in found), found
+    assert any("pasted result line is `Real result for reference:" in x for x in found), found
+    assert any("2 result-like" in x for x in msgs(real.replace(real_end, f"{real_end}\n{real_end}")))   # a second copy, too
+    assert any("byte for byte" in x for x in msgs(real.replace(real_end, f"`{real_end}`")))              # not the same bytes
+
+
+@pytest.mark.parametrize("which", ["base", "tip"])
+def test_m1_an_unresolved_review_range_is_a_finding(ntree, which):
+    """m7-orchtool1fix3 (review P2 #3): a valid Tested tip with a review BASE that resolves to no commit skipped every M1 check."""
+    base = git(ntree, "rev-parse", "HEAD")
+    head = sym_rename(ntree)
+    real = real_preflight(ntree, base, head)
+    bogus = "0123456789abcdef0123456789abcdef01234567"
+    a, b = (bogus, head) if which == "base" else (base, bogus)
+    p = report(ntree, head, checks=f"- make check: OK\n\nReview range: `{a}..{b}`.\n{real}")
+    found = [x for r, _, x in rp.lint(p, None, ntree) if r == "M1"]
+    assert any("does not resolve" in x and bogus in x for x in found), found
