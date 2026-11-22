@@ -876,8 +876,11 @@ void Stg_walk_chase_player(StgRec *r) {
 
 s32 func_80031E60(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2);
 
-/* State machine on state (group at +0x328). Stores D_800B51B0 at +0x380; clears f330 if mask 0x02000000 of f33C is set. 0: state = 1, fAC = 2, f330 = byte +0xA of the descriptor D_80098844[f02], falls into 1: plays func_8001A050(0xB6) when fA6 == 2; if mask 0x100 of the group flags is clear sets mask 1 and stops. Otherwise follows the ground (func_8002FEA4(0x200), func_8004B414 into +0x384, func_80048E6C into pos.y and fix.y); if pos.y differs from pos2.y by more than 0x20 it restores pos.y and fix.y from pos2 and fix2 and sets f09 = 0xA; else if the +0x384 value has mask 0xF00 or the +0x33C word has mask 0x02000000 it restores pos and fix from pos2 and fix2 and sets f09 = 0xB; else if f80 (as unsigned) > 0x480000 and func_80031E60 on the target at +0x380 (radii 0x800 and 0x400) is nonzero, sets f09 = 0xD and sets or clears mask 8 of the group flags by fA6 == 1. Each f09 change also clears the halfword at +0xA. */
-void func_80101C3C(StgRec *r) {
+/* Entry 3 of the f09 table of the linked-object actor (st09 D_8011DDE8): charges forward. Animation 2 with the attack value f330 (byte
+ * 0xA of the kind record D_80098844[f02]); while group flag 0x100 holds it moves 0x200 a frame on the ground, a height step of 0x21 or
+ * more sends it to f09 0xA, a wall to f09 0xB, and far from its target (f80 above 0x480000) facing it to f09 0xD. Without flag 0x100
+ * it is done (flag 1). */
+void Stg_obj_links_charge_forward(StgRec *r) {
     u8 *group = (u8 *)r + 0x328; /* PS1-layout */
     StgRec *target;
 
