@@ -272,7 +272,7 @@ enum {
     /* st05_Stg_turn_shoot_substate.c (the turn-and-shoot sub-state of a stage object): the pitch turn (its arguments are host pointers, the lim packed above the base) and the block routine func_80036470 */
     FTG_CA4, FTG_36470,
     /* st05_func_80111F80.c (the mode-table steps of a stage object that dispatch the sub-states): the block test func_800364B0 (main, FUNCTIONAL, called across objects from the overlay) */
-    /* st05_func_8010A9EC.c (the throw's object step): main's effect starter (cross-object, --wrap) and the overlay's asm sub-record routine func_8010B5BC (a strong stand-in) */
+    /* st05_func_8010A9EC.c (the throw's object step): main's effect starter (cross-object, --wrap) and the overlay's asm sub-record routine Stg_actor_shadow_take_hit (a strong stand-in) */
     FTG_C8CC, FTG_ST05_B5BC,
     FTG_364B0,
     /* Island_map_step.c (the SELECT menu's step machine): its two asm draws */

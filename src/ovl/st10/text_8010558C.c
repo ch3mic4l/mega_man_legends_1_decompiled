@@ -438,7 +438,7 @@ void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 /* Reacts when the player has selected this record (D_800B5334): turns it toward the player, updates the
  * player's state flags and holds the scene camera above the record (Camera_move_start_scene_hold).
  * Returns 1 for the selected record, else 0.
- * The same function as st04's func_8010528C (identical asm: tools/families.py).
+ * The same function as st04's Stg_talk_npc_wait_select (identical asm: tools/families.py).
  * State 1 of Stg_talk_npc_step: waits for the player to pick this record. */
 s32 Stg_talk_npc_wait_select(u8 *h) {
     StgRec *obj = (StgRec *)h;
@@ -511,8 +511,9 @@ void func_80105EE0(StgRec *obj) {
 }
 
 extern u32 D_80114684[];
-/* Copies pos, fix and rot into pos2, fix2 and rot2, then calls D_80114684[f08](obj). */
-void func_80105F44(ObjHdr *h) {
+/* Per-frame entry of the rise-away NPC: copies pos, fix and rot to pos2, fix2 and rot2, then runs state f08 of its
+ * table D_80114684 (slot 0 Stg_npc_rise_away_init, slot 1 Stg_npc_rise_away_step). */
+void Stg_npc_rise_away_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;

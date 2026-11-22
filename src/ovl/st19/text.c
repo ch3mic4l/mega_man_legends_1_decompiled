@@ -144,8 +144,9 @@ extern s8 D_800C1B61[];
 extern u32 D_80116C20[];
 extern u8 D_800989F8[];
 /* Calls the handler at index (signed byte D_800C1B61) of the table whose address is
- * D_80116C20[D_800C1B62[0]], with D_800989F8 as the record. */
-void func_801007CC(void) {
+ * D_80116C20[D_800C1B62[0]], with D_800989F8 as the record.
+ * The same function as st0e's Stg_area_row_handler_run (identical asm: tools/families.py). */
+void Stg_area_row_handler_run(void) {
     PS1_FN(StgFn, PS1_P(u32, D_80116C20[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 

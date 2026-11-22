@@ -2719,7 +2719,7 @@ void St05_actor_shadow_step(StgRec *actor) {
     actor->f15E = 0x4210;
     tail->control.random = rand();
     if ((tail->control.flags & 0x104) == 0x104)
-        func_8010B5BC(actor);
+        Stg_actor_shadow_take_hit(actor);
     PS1_FN(StgFn, D_80130AB8[actor->f09])(actor);
     if (tail->control.flags & 1) {
         /* Read f09 after the state handler, which can change it. Caching here changes 15 lines. */
@@ -2762,7 +2762,7 @@ void Stg_actor_shadow_release(StgRec *rec) {
 }
 
 /* Mode 0 of D_80130AB8 (the mode handler table of St05_actor_shadow_step, entry 0) of the object Stg_hopper_init sets up: it waits for a hit. State 0 becomes state 1 and clears the byte +0xAC; from then on, when bit 4 of the
- * sub-record's flags (+0x348) is set or the low 24 bits of the word at +0x35C (the damage taken this frame, func_8010B5BC reads the same word) are not zero, it sets bit 0 of the flags, which St05_actor_shadow_step answers by
+ * sub-record's flags (+0x348) is set or the low 24 bits of the word at +0x35C (the damage taken this frame, Stg_actor_shadow_take_hit reads the same word) are not zero, it sets bit 0 of the flags, which St05_actor_shadow_step answers by
  * sending the mode (0) to 4 and clearing the state. Reached by a poke (f09 := 0 on the throw's object, T9zk), not by the game's own throw, whose mode is 1 or 2 from the start.
  * Mode 0 of the hopping actor's mode table D_80130AB8: waits for a hit (or damage taken this frame), then sets the flag that sends it to mode 4. */
 void Stg_hopper_wait_hit(StgRec *obj) {

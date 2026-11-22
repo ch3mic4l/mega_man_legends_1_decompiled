@@ -31,7 +31,7 @@ rules:
     src/ovl/st00/text_8010A9C8.c: {"0xFFFFFF": 4}  # Stg_actor4e0_wait_for_flag, Stg_actor4e0_look_around, Stg_actor4e0_wander, Stg_take_hit_stagger_or_defeat: the damage word of the group at +0x4E0 (low 24 bits), not an OT link
     src/ovl/st00/text_80111718.c: {"0xFFFFFF": 2}  # func_80114370: the damage taken (low 24 bits of the word at +0x30 of an effect record) and the white colour 0xFFFFFF it then stores, not OT links
     src/ovl/st05/text_801060D4.c: {"0xFFFFFF": 1}  # func_8010AC90: the damage taken this frame (low 24 bits of the word at +0x35C of a stage record, nonzero tests it), not an OT link
-    src/ovl/st05/text_8010AECC.c: {"0xFFFFFF": 1}  # func_8010B5BC: the damage taken this frame (low 24 bits of the word at +0x35C of a stage record), not an OT link
+    src/ovl/st05/text_8010AECC.c: {"0xFFFFFF": 1}  # Stg_actor_shadow_take_hit: the damage taken this frame (low 24 bits of the word at +0x35C of a stage record), not an OT link
     src/ovl/st05/text_8011A194.c: {"0xFFFFFF": 1}  # HIT_DAMAGE_MASK (func_8011DA0C): the damage (low 24 bits) of each hit word of a stage record, not an OT link
     src/ovl/st09/text_801059D4.c: {"0xFFFFFF": 1}  # Stg_slot_hit_reaction: the damage tick (low 24 bits of the word at +0x35C of a stage record, nonzero tests it), not an OT link (a copy of st00 Stg_slot_hit_reaction)
     src/ovl/st0b/text_8010A110.c: {"0xFFFFFF": 1}  # HIT_DAMAGE_MASK (Stg_aim_state_follow_path): the damage (low 24 bits) of each hit word of a stage record, not an OT link

@@ -255,8 +255,8 @@ void Stg_interactive_object_talk(StgRec *rec) {
     }
 }
 
-void func_80101E04(StgRec *);
-/* Step f09 0: f09++, then falls into step 1: the byte at 0x0A counts down; at 0, f08 = 3 and f09 = 0. Ends with func_80101E04(rec).
+void Stg_interactive_object_take_damage(StgRec *);
+/* Step f09 0: f09++, then falls into step 1: the byte at 0x0A counts down; at 0, f08 = 3 and f09 = 0. Ends with Stg_interactive_object_take_damage(rec).
  * Slot 1 of the interactive object's f08 table D_8011029C: ticks its countdown and steps on when it runs out; damage through func_80107488. */
 void Stg_interactive_object_countdown(StgRec *rec) {
     u8 step = rec->f09;
@@ -275,16 +275,17 @@ void Stg_interactive_object_countdown(StgRec *rec) {
         }
         break;
     }
-    func_80101E04(rec);
+    Stg_interactive_object_take_damage(rec);
 }
 
 /* Steps on f09, with the u16 at 0x308 as flags:
  * 0: f09++ when the flags have mask 1.
- * 1, 3, 5: when func_80101F4C(arg0) is non-zero: state = 4, f09++.
+ * 1, 3, 5: when Stg_interactive_object_spawn_ahead(arg0) is non-zero: state = 4, f09++.
  * 2, 4, 6: state counts down; at 0, f09++.
  * 7: f08 = 1, f09 = 0, state = 0x1E.
- * Ends with func_80101E04(arg0). */
-void func_80101BAC(StgRec *r) {
+ * Ends with Stg_interactive_object_take_damage(arg0).
+ * Slot 3 of the interactive object's f08 table D_8011029C: once group flag 1 of +0x308 is set it tries a spawn (Stg_interactive_object_spawn_ahead) on each update; damage through Stg_interactive_object_take_damage. */
+void Stg_interactive_object_spawn_three(StgRec *r) {
     /* Widening the state temporary gives 9 differing lines (220 to 212 B). */
     u8 remaining;
     u16 *flags = (u16 *)((u8 *)r + 0x308); /* PS1-layout */
@@ -299,7 +300,7 @@ void func_80101BAC(StgRec *r) {
     case 3:
     case 5:
         /* Removing the return-value mask gives 10 differing lines (220 to 216 B). */
-        if (func_80101F4C(r) & 0xFF) {
+        if (Stg_interactive_object_spawn_ahead(r) & 0xFF) {
             r->state = 4;
             r->f09++;
         }
@@ -319,11 +320,12 @@ void func_80101BAC(StgRec *r) {
         r->state = 0x1E;
         break;
     }
-    func_80101E04(r);
+    Stg_interactive_object_take_damage(r);
 }
 
-/* When func_80031618() returns a record: its kind = 5, f2 = 0x80, f3 = 0, the position at its f38 = the position at rec + 0x310; then func_80047148(rec, &rec->pos) and func_80031824(rec). */
-void func_80101C88(StgRec *rec) {
+/* When func_80031618() returns a record: its kind = 5, f2 = 0x80, f3 = 0, the position at its f38 = the position at rec + 0x310; then func_80047148(rec, &rec->pos) and func_80031824(rec).
+ * Slot 4 of the interactive object's f08 table D_8011029C; Stg_interactive_object_take_damage selects it when f6E <= 0 after a hit. */
+void Stg_interactive_object_destroy(StgRec *rec) {
     StgFx *fx = (StgFx *)func_80031618();
 
     if (fx != 0) {
@@ -369,8 +371,9 @@ s32 func_80101D6C(StgRec *rec) {
 }
 
 /* The word of f320 (vx and vy): its low 24 bits are the amount. When the amount is non-zero and the word has mask 0x38000000: fB2 = f6E; f6E -= amount; f30A = 0xA;
- * when f6E is then 0 or below: f08 = 4, f09 = 0. f15E = 0x7FFF. */
-void func_80101E04(StgRec *rec) {
+ * when f6E is then 0 or below: f08 = 4, f09 = 0. f15E = 0x7FFF.
+ * Called each frame by Stg_interactive_object_countdown and by slot 3 of the interactive object's f08 table D_8011029C; at f6E <= 0 it selects slot 4. */
+void Stg_interactive_object_take_damage(StgRec *rec) {
     u32 amount;
     u32 word;
 
@@ -388,8 +391,9 @@ void func_80101E04(StgRec *rec) {
     }
 }
 
-/* Writes to dst the vector (px, py, -pz) rotated about Y by angle with RotMatrixY and ApplyMatrixSV; when pz is negative, pz and px are negated and 0x800 is added to the angle first. Returns dst. */
-void *func_80101E6C(void *dst, s32 angle, s16 pz, s16 py, s32 px) {
+/* Writes to dst the vector (px, py, -pz) rotated about Y by angle with RotMatrixY and ApplyMatrixSV; when pz is negative, pz and px are negated and 0x800 is added to the angle first. Returns dst.
+ * Stg_interactive_object_setup turns its box corner by the heading f56 with it. */
+void *Stg_turn_offset_by_heading(void *dst, s32 angle, s16 pz, s16 py, s32 px) {
     StgPos in;
     StgPos out;
     s32 mtx[8];
@@ -425,8 +429,9 @@ void *func_80101E6C(void *dst, s32 angle, s16 pz, s16 py, s32 px) {
 /* Takes a record from func_80031518 and, when there is one, sets it up as kind 6 (flag 3) at
  * rec's position raised by 0x3C (fix = pos << 16), with f64 = rec's f56, f9C = 0x20 and
  * fA0 = 0x10. rec's pos and fix are then restored from pos2/fix2 before
- * func_8001A050(0xB2, &rec->pos). Returns 1 when a record was taken, else 0. */
-s32 func_80101F4C(StgRec *rec) {
+ * func_8001A050(0xB2, &rec->pos). Returns 1 when a record was taken, else 0.
+ * Called by slot 3 of the interactive object's f08 table once per spawn; returns whether a record was taken. */
+s32 Stg_interactive_object_spawn_ahead(StgRec *rec) {
     StgRec *spawned;
     StgMove *rec_move;
     StgMove *spawned_move;

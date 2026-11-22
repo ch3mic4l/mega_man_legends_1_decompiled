@@ -535,7 +535,7 @@ extern s32 D_8011B608[4];
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
 extern s32 D_800A396C;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
-/* The same function as st04's func_8010528C (identical asm: tools/families.py).
+/* The same function as st04's Stg_talk_npc_wait_select (identical asm: tools/families.py).
  * State 1 of Stg_talk_npc_step: waits for the player to pick this record. */
 s32 Stg_talk_npc_wait_select(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -607,12 +607,13 @@ void func_80108128(StgRec *r) {
 }
 
 extern u32 D_80116130[];
-/* Per-frame update. pos2, fix2 and rot2 = pos, fix and rot, then runs the handler D_80116130[f08]. */
-void func_8010818C(StgRec *r) {
-    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
-    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
-    ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
-    PS1_FN(StgFn, D_80116130[r->f08])(r);
+/* Per-frame entry of the rise-away NPC: copies pos, fix and rot to pos2, fix2 and rot2, then runs state f08 of its
+ * table D_80116130 (slot 0 Stg_npc_rise_away_init, slot 1 Stg_npc_rise_away_step). */
+void func_8010818C(StgRec *rec) {
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
+    PS1_FN(StgFn, D_80116130[rec->f08])(rec);
 }
 
 /* Stg_talk_npc_setup (record); func_800322A8 (record, 3, rand () & 3); func_80107EEC (record, 1); func_80107ECC (record, 0); f46 = -0x10, f74 = 1; pos.y -= 0x50 and f20 = pos.y << 16; f08 advances; func_8001A050 (0x109, pos).

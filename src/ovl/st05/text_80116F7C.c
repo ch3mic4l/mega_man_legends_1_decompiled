@@ -409,7 +409,7 @@ void Stg_actor_slot_run(ObjHdr *h);
 void func_80111430(u8 *arg0, u8 arg1);
 void func_80111450(u8 *arg0, u8 arg1);
 extern u32 D_8013136C[];
-void func_801116F0(StgRec *arg0);
+void Stg_npc_rise_away_run(StgRec *arg0);
 void func_80112230(StgRec *arg0);
 extern u32 D_801313F8[];
 void func_801143D8(StgRec *arg0);
@@ -528,7 +528,7 @@ void func_80117130(StgRec *rec) {
 extern s32 D_80137F68[4];
 extern s32 D_800A396C;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
-/* The same function as st04's func_8010528C (identical asm: tools/families.py). */
+/* The same function as st04's Stg_talk_npc_wait_select (identical asm: tools/families.py). */
 /* Starts the scene hold only for the actor identified by D_800B5334. Uses the player and
  * actor positions to record a turn amount and sets player fields before handing the actor's
  * first f180 vector, raised by 0x20 (y - 0x20), to Camera_move_start_scene_hold. */

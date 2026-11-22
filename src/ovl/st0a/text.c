@@ -115,7 +115,8 @@ extern s8 D_800C1B61[];
 extern u32 D_80114B08[];
 extern u8 D_800989F8[];
 /* Calls the function at index D_800C1B61 (a signed byte) of the table whose address is D_80114B08[D_800C1B62[0]], with
- * the record D_800989F8 as its argument. */
+ * the record D_800989F8 as its argument.
+ * The same function as st0e's Stg_area_row_handler_run (identical asm: tools/families.py). */
 void func_80100530(void) {
     PS1_FN(StgFn, PS1_P(u32, D_80114B08[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
@@ -1147,7 +1148,7 @@ void Stg_hopper_init(u8 *h) {
 
 void func_80032488(void *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-s32 func_80102B50(StgRec *arg0);
+s32 Stg_actor_shadow_take_hit(StgRec *arg0);
 extern u32 St0a_shadow_handlers[];
 /* Saves the actor transform before its state handler runs each frame.
  * Advances animation, timers and collision, then draws the enabled effect
@@ -1163,7 +1164,7 @@ void Stg_actor_shadow_step(u8 *object) {
     actor->f15E = 0x4210;
     tail->control.random = rand();
     if ((tail->control.flags & 0x104) == 0x104)
-        func_80102B50(actor);
+        Stg_actor_shadow_take_hit(actor);
     PS1_FN(StgFn, St0a_shadow_handlers[actor->f09])(actor);
     if (tail->control.flags & 1) {
         /* Read f09 after the state handler, which can change it. Caching: 17 differing lines. */
@@ -1521,29 +1522,30 @@ void Stg_hopper_chase_player(StgRec *rec) {
 extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u8 D_80115934[];
 
-/* Always returns 1. Takes the word at +0x35C; when its low 24 bits (cnt) are not 0 and its mask 0x38000000 is set, copies f6E to fB2 and subtracts cnt from f6E. When f6E reaches 0
- * or less it sets fB2 and f6E to -1, clears sub-record flags mask 0xC, makes up to four effect records (kind 1, 0x83) at positions from f180[D_80115934[i]], sets f09 3 and clears the
- * state/f0B halfword. With flags mask 8 set it adds cnt to the sub-record's fA and, when the word has mask 0x20000000 or fA reaches byte 0x19 of the type's table entry (D_80098844 by f02),
- * plays sound 0xA2, takes f56 from func_80031F84 (+ 0x800), sets f09 to 1 or 2 by the upper half of its result and clears fA; it then clears the state/f0B halfword. Without flags mask 8 it
- * plays sound 0xA0. It then sets f15E to 0x7FFF. When the word lacks mask 0x38000000 it plays sound 0xA3 instead. */
-s32 func_80102B50(StgRec *rec) {
+/* Damage handler of the shadow actor, called by its per-frame step when the sub flags have both bits of mask 0x104;
+ * always returns 1. The damage is the low 24 bits of the word at +0x35C. With word mask 0x38000000 it moves f6E to fB2,
+ * subtracts the damage and, when (s16)f6E <= 0, sets f6E = fB2 = -1, spawns up to four kind-1 effects, sets f09 = 3 and
+ * takes byte 0x19 of the kind's record (the fA limit) as the amount. With sub flags mask 8 it adds the amount to fA and,
+ * on word mask 0x20000000 or fA >= that limit, plays 0xA2 and turns f56 away (f09 = 1 or 2). Else sound 0xA0 (no mask 8)
+ * or 0xA3 (no mask 0x38000000). */
+s32 Stg_actor_shadow_take_hit(StgRec *rec) {
     StgTail348 *sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
-    u32 w = *(u32 *)((u8 *)rec + 0x35C); /* PS1-layout: the word over f35C and f35E */
-    u32 cnt = w & 0x00FFFFFF; /* the low 24 bits are the damage; written 0x00FFFFFF so the PC lint does not take it for an OT-link mask */
+    u32 hit_word = *(u32 *)((u8 *)rec + 0x35C); /* PS1-layout: the word over f35C and f35E */
+    u32 amount = hit_word & 0x00FFFFFF; /* the low 24 bits are the damage; written 0x00FFFFFF so the PC lint does not take it for an OT-link mask */
     s16 i; /* narrow loop index: s32 changes 69 lines and shrinks the function from 600 to 588 bytes; asm: `sll a0,s0,16; sra a0,a0,16` narrows the counter (s0/a0) that an addiu steps */
     StgFx *fx;
     StgPos *pos;
-    s32 r;
+    s32 turn;
 
-    if (cnt != 0) {
-        if (w & 0x38000000) {
+    if (amount != 0) {
+        if (hit_word & 0x38000000) {
             rec->fB2 = rec->f6E;
-            rec->f6E -= cnt;
+            rec->f6E -= amount;
             if (rec->f6E <= 0) {
                 rec->fB2 = -1;
                 rec->f6E = -1;
                 rec->sub.flags &= 0xFFF3;
-                cnt = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0x19];
+                amount = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0x19];
                 for (i = 0; i < 4; i++) {
                     fx = (StgFx *)func_80031618();
                     if (fx == NULL) {
@@ -1560,14 +1562,14 @@ s32 func_80102B50(StgRec *rec) {
                 STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             }
             if (sub->flags & 8) {
-                sub->fA += cnt;
+                sub->fA += amount;
                 if ((*(u32 *)((u8 *)sub + 0x14) & 0x20000000) || /* PS1-layout: word at 0x35C */
                     sub->fA >= PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0x19]) {
                     pos = &rec->pos;
                     func_8001A050(0xA2, pos);
-                    r = func_80031F84(pos, (u8 *)sub + 0x1C, rec->f56, 0); /* PS1-layout */
-                    rec->f56 = r + 0x800;
-                    rec->f09 = (r & 0xFFFF0000) ? 1 : 2;
+                    turn = func_80031F84(pos, (u8 *)sub + 0x1C, rec->f56, 0); /* PS1-layout */
+                    rec->f56 = turn + 0x800;
+                    rec->f09 = (turn & 0xFFFF0000) ? 1 : 2;
                     sub->fA = 0;
                 }
                 STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);

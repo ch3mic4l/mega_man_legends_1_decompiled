@@ -137,7 +137,7 @@ extern u8 D_801090C4[];
 void func_80104DB0(u8 *arg0, u8 arg1);
 void func_80104DD0(u8 *arg0, u8 arg1);
 extern u32 D_80109380[];
-void func_80105070(StgRec *arg0);
+void Stg_npc_rise_away_run(StgRec *arg0);
 void Stg_leash_obj_wander(StgRec *arg0);
 void Stg_leash_obj_release(StgRec *arg0);
 void Stg_leash_obj_pick_wander(StgRec *arg0);
@@ -376,8 +376,9 @@ extern s16 D_800B5206[];
 /* Actor state machine (state 0: init, then 1): while the sub-record flag 0x2000000 is set it snaps the position back and stops;
  * else it moves by f44, slows f44 by the decay at sub+0x1C, snaps the position back when it is over 0x1000 from the target,
  * and resets to state 0 when fA7 < 0. Calls func_8002FEA4, func_8004B414, func_8004AC8C, func_800302E4, func_8010652C.
- * The same function as st10's func_8010925C (identical asm: tools/families.py). */
-void func_80105F88(StgRec *rec) {
+ * The same function as st10's Stg_walker_slide_on_player_heading (identical asm: tools/families.py).
+ * Slot 6 of the walker's state table (Stg_walker_run dispatches it); Stg_walker_step selects it when bit 0x20000000 of the word at +0x354 is set. Case 0 takes the player's heading (D_800B5206 = Player_work f56) and speed 0x200, slowed by 0x18 a frame; at fA7 < 0 it returns to slot 1. */
+void Stg_walker_slide_on_player_heading(StgRec *rec) {
     StgSteerSub *sub = (StgSteerSub *)((u8 *)rec + 0x348); /* PS1-layout */
     u32 contact;
     /* NEEDED s16: the fields are s16 (lh); as s32 speed/decel cost 16 and 19 differing lines (556 -> 552 B) */
@@ -437,8 +438,9 @@ void func_80105F88(StgRec *rec) {
 s32 func_80042238(u8 *);
 extern s16 D_80098A72;
 void func_80042314(u8 *);
-/* The same function as st08's func_8010912C (identical asm: tools/families.py). */
-void func_801061B4(StgRec *obj) {
+/* The same function as st08's Stg_walker_appear_at_player (identical asm: tools/families.py).
+ * Slot 7 of the walker's state table (Stg_walker_run dispatches it); the walker's init selects it when f03 == 2. It holds the player (kind 3) while it starts at the player's position 0x32 higher, waits until the StgSub halfword f4 == 0 (from 0xB4), then walks; when D_800987B0[0] == 0 it frees the player and returns to slot 1. */
+void Stg_walker_appear_at_player(StgRec *obj) {
     PL_WORK *pl;
     StgTail348 *sub;
     s32 mode = obj->f09; /* read before pl and sub are set: the original loads the mode first (identical code needs this order) */

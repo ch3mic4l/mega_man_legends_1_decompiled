@@ -135,7 +135,7 @@ extern u8 D_801090C4[];
 void func_80104DB0(u8 *arg0, u8 arg1);
 void func_80104DD0(u8 *arg0, u8 arg1);
 extern u32 D_80109380[];
-void func_80105070(StgRec *arg0);
+void Stg_npc_rise_away_run(StgRec *arg0);
 void Stg_leash_obj_wander(StgRec *arg0);
 void Stg_leash_obj_release(StgRec *arg0);
 void Stg_leash_obj_pick_wander(StgRec *arg0);
@@ -409,7 +409,7 @@ void Stg_facing_actor_run(StgFx *obj) {
 void func_8002F9C4(u8 *, u8 *);
 extern u8 D_801094A4[];
 extern u8 D_801094B0[];
-/* The same function as st05's func_801241A8 (identical asm: tools/families.py).
+/* The same function as st05's Stg_facing_actor_init (identical asm: tools/families.py).
  * Slot 0 of the facing actor's f08 table D_80109420 (slot 1 Stg_facing_check, slot 3 Stg_facing_actor_select_request; Stg_facing_actor_run dispatches it). */
 void Stg_facing_actor_init(StgRec *obj) {
     /* the four clears at +0x44, +0x48, +0x64, +0x74 are word stores over the halfword/byte fields; narrower stores covering the same bytes grow the function 184 -> 200 bytes */

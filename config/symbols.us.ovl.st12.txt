@@ -120,3 +120,6 @@ Stg_walker_run = 0x80105690; // type:func
 Stg_facing_actor_init = 0x80107858; // type:func
 Stg_facing_actor_select_request = 0x80107A68; // type:func
 Stg_route_actor_check_links = 0x80107668; // type:func
+Stg_npc_rise_away_run = 0x80105070; // type:func
+Stg_walker_slide_on_player_heading = 0x80105F88; // type:func
+Stg_walker_appear_at_player = 0x801061B4; // type:func

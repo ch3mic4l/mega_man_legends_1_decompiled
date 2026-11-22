@@ -822,7 +822,7 @@ FTG_V(FTG_5C224, func_8005C224, (s32 value), (value), value, 0, 0)
 FTG_R(FTG_4327C, func_8004327C, (s32 cost), (cost), cost, 0, 0)
 
 /* St05_actor_shadow_step's two callees that no test replaced before (st05_func_8010A9EC.c; its other callees have their hooks above): main's effect starter, whose fourth argument rides in the upper half of the
- * hook's third (the generic hook has three), and the overlay's damage handler func_8010B5BC (C now, called inside its overlay: a double like FTG_D's, but returning s32; with the hook set it records the call and returns 1) */
+ * hook's third (the generic hook has three), and the overlay's damage handler Stg_actor_shadow_take_hit (C now, called inside its overlay: a double like FTG_D's, but returning s32; with the hook set it records the call and returns 1) */
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void __real_func_8002C8CC(u8 *a, s32 b, s32 c, s32 d);
 void __wrap_func_8002C8CC(u8 *a, s32 b, s32 c, s32 d) {
@@ -833,16 +833,16 @@ void __wrap_func_8002C8CC(u8 *a, s32 b, s32 c, s32 d) {
     }
 }
 _Static_assert(FT_SAME_TYPE(__wrap_func_8002C8CC, func_8002C8CC), "__wrap_func_8002C8CC vs its declaration");
-s32 __real_st05__func_8010B5BC(StgRec *a);
-s32 st05__func_8010B5BC(StgRec *a) {
+s32 __real_st05__Stg_actor_shadow_take_hit(StgRec *a);
+s32 st05__Stg_actor_shadow_take_hit(StgRec *a) {
     if (ft_gen_hook != NULL) {
         ft_gen_hook(FTG_ST05_B5BC, FTG_ARG(a), 0, 0);
         return 1;
     }
-    return __real_st05__func_8010B5BC(a);
+    return __real_st05__Stg_actor_shadow_take_hit(a);
 }
-_Static_assert(FT_SAME_TYPE(st05__func_8010B5BC, func_8010B5BC), "st05__func_8010B5BC vs func_8010B5BC (include/ovl/st05obj.h)");
-_Static_assert(FT_SAME_TYPE(__real_st05__func_8010B5BC, func_8010B5BC), "__real_st05__func_8010B5BC vs func_8010B5BC");
+_Static_assert(FT_SAME_TYPE(st05__Stg_actor_shadow_take_hit, Stg_actor_shadow_take_hit), "st05__Stg_actor_shadow_take_hit vs Stg_actor_shadow_take_hit (include/ovl/st05obj.h)");
+_Static_assert(FT_SAME_TYPE(__real_st05__Stg_actor_shadow_take_hit, Stg_actor_shadow_take_hit), "__real_st05__Stg_actor_shadow_take_hit vs Stg_actor_shadow_take_hit");
 
 /* Stg_turn_shoot_substate's two callees that no test replaced before (st05_Stg_turn_shoot_substate.c; its other three, func_80031BEC, func_80031518 and func_8001A050, have their own hooks above): the pitch turn (the hook gets the two
  * vectors as host pointers and the base angle and the limit packed into one word) and the model-block routine */
@@ -857,7 +857,7 @@ s32 __real_func_80030418(u8 *obj, u8 *pl, s16 *a, s32 *b);
 s32 __wrap_func_80030418(u8 *obj, u8 *pl, s16 *a, s32 *b) {
     return ft_hook_func_80030418 != NULL ? ft_hook_func_80030418(obj, pl, a, b) : __real_func_80030418(obj, pl, a, b);
 }
-/* st05's func_8011CF8C (C now, called inside its overlay by Stg_landing_sequence_step: a double like the func_8010B5BC one; with the hook set it records the call, else the production function runs) */
+/* st05's func_8011CF8C (C now, called inside its overlay by Stg_landing_sequence_step: a double like the Stg_actor_shadow_take_hit one; with the hook set it records the call, else the production function runs) */
 FtObjCall *ft_hook_st05_8011CF8C;
 void __real_st05__func_8011CF8C(StgRec *obj);
 void st05__func_8011CF8C(StgRec *obj) {
@@ -2276,17 +2276,17 @@ s32 st0c__func_80102A60(StgRec *rec) {
         return (s32)ft_gen_hook(FTG_FAMPORT2_DAMAGE, FTG_ARG(rec), 0, 0);
     return __real_st0c__func_80102A60(rec);
 }
-s32 __real_st10__func_801020E0(StgRec *rec);
-s32 st10__func_801020E0(StgRec *rec) {
+s32 __real_st10__Stg_actor_shadow_take_hit(StgRec *rec);
+s32 st10__Stg_actor_shadow_take_hit(StgRec *rec) {
     if (ft_famport2_actor_wrap && ft_gen_hook)
         return (s32)ft_gen_hook(FTG_FAMPORT2_DAMAGE, FTG_ARG(rec), 0, 0);
-    return __real_st10__func_801020E0(rec);
+    return __real_st10__Stg_actor_shadow_take_hit(rec);
 }
-s32 __real_st11__func_8010139C(StgRec *rec);
-s32 st11__func_8010139C(StgRec *rec) {
+s32 __real_st11__Stg_actor_shadow_take_hit(StgRec *rec);
+s32 st11__Stg_actor_shadow_take_hit(StgRec *rec) {
     if (ft_famport2_actor_wrap && ft_gen_hook)
         return (s32)ft_gen_hook(FTG_FAMPORT2_DAMAGE, FTG_ARG(rec), 0, 0);
-    return __real_st11__func_8010139C(rec);
+    return __real_st11__Stg_actor_shadow_take_hit(rec);
 }
 FtSt05Direction *ft_hook_st05_direction, *ft_hook_st05_alternate;
 s16 __real_st05__St05_select_adjacent_route_exit(StgRec *);
@@ -2843,10 +2843,10 @@ void st06__func_8011DF9C(StgRec *a, StgFx *b) { if (ft_hook_st06_d4) ft_hook_st0
 /* st00_Stg_throwable_fly.c, st00_Stg_step_launched_object_blink_out.c (m7-fakematch3): the same three callees in st00; private, inactive for every other test. */
 FtGenHook *ft_hook_st00_fm3;
 void __real_st00__Stg_integrate_clamped_velocity(StgRec *a);
-s32 __real_st00__func_8010FDD4(StgRec *a);
+s32 __real_st00__Stg_throwable_hit_bounce(StgRec *a);
 void __real_st00__func_80110164(StgRec *a, StgFx *b);
 void st00__Stg_integrate_clamped_velocity(StgRec *a) { if (ft_hook_st00_fm3) ft_hook_st00_fm3(FTG_ST00_FM3_INTEG, FTG_ARG(a), 0, 0); else __real_st00__Stg_integrate_clamped_velocity(a); }
-s32 st00__func_8010FDD4(StgRec *a) { return ft_hook_st00_fm3 ? (s32)ft_hook_st00_fm3(FTG_ST00_FM3_FDD4, FTG_ARG(a), 0, 0) : __real_st00__func_8010FDD4(a); }
+s32 st00__Stg_throwable_hit_bounce(StgRec *a) { return ft_hook_st00_fm3 ? (s32)ft_hook_st00_fm3(FTG_ST00_FM3_FDD4, FTG_ARG(a), 0, 0) : __real_st00__Stg_throwable_hit_bounce(a); }
 void st00__func_80110164(StgRec *a, StgFx *b) { if (ft_hook_st00_fm3) ft_hook_st00_fm3(FTG_ST00_FM3_0164, FTG_ARG(a), FTG_ARG(b), 0); else __real_st00__func_80110164(a, b); }
 
 /* st05/st0a/st0b/st14 copies of st00_Stg_throwable_fly.c / st00_Stg_step_launched_object_blink_out.c (m7-fakematch4): the same three callees; private, inactive for every other test. */
@@ -2983,7 +2983,7 @@ FTG_D(FTG_ST0A_80101F80, st0a__Stg_actor_shadow_step, (u8 *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST10_80101510, st10__Stg_actor_shadow_step, (u8 *a), (a), a, 0, 0)
 
-FTG_D(FTG_ST11_801007CC, st11__func_801007CC, (u8 *a), (a), a, 0, 0)
+FTG_D(FTG_ST11_801007CC, st11__Stg_actor_shadow_step, (u8 *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST10_4EC4, st10__func_80104EC4, (StgRec *a), (a), a, 0, 0)
 
