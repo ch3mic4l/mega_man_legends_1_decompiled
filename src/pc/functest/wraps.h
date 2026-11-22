@@ -57,7 +57,7 @@ typedef s32 FtCell(s16 *p);                      /* Map_cell_tile */
 typedef s32 FtSwap(s32 slot, s32 key);           /* func_8003AC9C */
 typedef void FtSpawn(u8 *list, s32 place);       /* func_8002EA50 */
 typedef void FtEnv(u8 *src, u8 *p);              /* func_800371A0 */
-typedef void FtMode(s32 arg);                    /* func_8005DC10 */
+typedef void FtMode(s32 arg);                    /* Map_overlay_select_stage_row */
 typedef void FtRow(void *a, void *b);            /* func_8001E4C4 */
 typedef void FtNone(void);                       /* st05__func_80107DB4 */
 extern FtNone *ft_hook_st0c_entry_tail;
@@ -75,7 +75,7 @@ extern FtCell *ft_hook_Map_cell_tile;
 extern FtSwap *ft_hook_func_8003AC9C;
 extern FtSpawn *ft_hook_func_8002EA50;
 extern FtEnv *ft_hook_func_800371A0;
-extern FtMode *ft_hook_func_8005DC10;
+extern FtMode *ft_hook_Map_overlay_select_stage_row;
 extern FtRow *ft_hook_func_8001E4C4;
 extern FtNone *ft_hook_st05__func_80107DB4;
 

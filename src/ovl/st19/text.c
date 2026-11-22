@@ -85,7 +85,7 @@ extern s8 D_800C356D[];
 
 /* Draw set-up of the title entry D_800C1B61 selects (st19's copy of the family in the st0f..st1e overlays; the form is the one in st1e:Stg_entry_setup): the entry's rectangle (include/ovl/stgrect.h)
  * goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after func_80022FD4 on the entry's list. Entry 0 sets D_800B55FE to 1;
- * the others clear the player's byte f44E (entry 3 first requests flag 0x31D with func_8001DA8C); then the spawn list (func_8002EA50), the block and record (func_800371A0), func_8005DC10(0)
+ * the others clear the player's byte f44E (entry 3 first requests flag 0x31D with func_8001DA8C); then the spawn list (func_8002EA50), the block and record (func_800371A0), Map_overlay_select_stage_row(0)
  * and the controller's next step func_80100780 follow. */
 void Stg_entry_setup(void) {
     s32 w;
@@ -128,7 +128,7 @@ void Stg_entry_setup(void) {
     func_8002EA50(PS1_P(u8, D_80116970[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
     func_800371A0((u8 *)&D_80116B38[D_80116B90[entry] * 8], &D_80116A98[entry * 40]);
-    func_8005DC10(0);
+    Map_overlay_select_stage_row(0);
     func_80100780();
 }
 

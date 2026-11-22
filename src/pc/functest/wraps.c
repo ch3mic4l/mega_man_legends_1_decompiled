@@ -197,7 +197,7 @@ FtCell *ft_hook_Map_cell_tile;
 FtSwap *ft_hook_func_8003AC9C;
 FtSpawn *ft_hook_func_8002EA50;
 FtEnv *ft_hook_func_800371A0;
-FtMode *ft_hook_func_8005DC10;
+FtMode *ft_hook_Map_overlay_select_stage_row;
 FtRow *ft_hook_func_8001E4C4;
 FtNone *ft_hook_st05__func_80107DB4;
 
@@ -207,7 +207,7 @@ s32 __real_Map_cell_tile(s16 *p);
 s32 __real_func_8003AC9C(s32 slot, s32 key);
 void __real_func_8002EA50(u8 *list, s32 place);
 void __real_func_800371A0(u8 *src, u8 *p);
-void __real_func_8005DC10(s32 arg);
+void __real_Map_overlay_select_stage_row(s32 arg);
 void __real_func_8001E4C4(u8 *a, u8 *b);
 void __real_st05__func_80107DB4(void);
 
@@ -247,11 +247,11 @@ void __wrap_func_800371A0(u8 *src, u8 *p) {
     }
 }
 
-void __wrap_func_8005DC10(s32 arg) {
-    if (ft_hook_func_8005DC10 != NULL) {
-        ft_hook_func_8005DC10(arg);
+void __wrap_Map_overlay_select_stage_row(s32 arg) {
+    if (ft_hook_Map_overlay_select_stage_row != NULL) {
+        ft_hook_Map_overlay_select_stage_row(arg);
     } else {
-        __real_func_8005DC10(arg);
+        __real_Map_overlay_select_stage_row(arg);
     }
 }
 
@@ -1304,8 +1304,8 @@ _Static_assert(FT_SAME_TYPE(__real_Pool_take_child_effect_slot, Pool_take_child_
 _Static_assert(FT_SAME_TYPE(__wrap_Pool_take_child_effect_slot, Pool_take_child_effect_slot), "__wrap_Pool_take_child_effect_slot vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Nearobj_slot_take, Nearobj_slot_take), "__real_Nearobj_slot_take vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_Nearobj_slot_take, Nearobj_slot_take), "the lookup hook vs the declaration of Nearobj_slot_take");
-_Static_assert(FT_SAME_TYPE(__real_func_8005DC10, func_8005DC10), "__real_func_8005DC10 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_8005DC10, func_8005DC10), "__wrap_func_8005DC10 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Map_overlay_select_stage_row, Map_overlay_select_stage_row), "__real_Map_overlay_select_stage_row vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Map_overlay_select_stage_row, Map_overlay_select_stage_row), "__wrap_Map_overlay_select_stage_row vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8001E4C4, func_8001E4C4), "__real_func_8001E4C4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_8001E4C4, func_8001E4C4), "__wrap_func_8001E4C4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8002FEA4, func_8002FEA4), "__real_func_8002FEA4 vs its declaration");

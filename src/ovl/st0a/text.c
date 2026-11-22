@@ -91,7 +91,7 @@ void Stg_entry_setup(void) {
     func_8002EA50(PS1_P(void, D_801149C8[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
     func_800371A0((u8 *)&D_80114A40[D_80114AD8[entry] * 2], (u8 *)&D_80114A18[entry * 10]);
-    func_8005DC10(0);
+    Map_overlay_select_stage_row(0);
     func_801004E4();
 }
 

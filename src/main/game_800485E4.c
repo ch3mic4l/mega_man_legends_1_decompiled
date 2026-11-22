@@ -9764,27 +9764,27 @@ typedef struct {
 } StageRow;
 PS1_LAYOUT(StageRow, 12);
 extern StageRow D_8008D19C[];
-extern s32 D_80098004, Map_overlay_tile_address, Map_overlay_stage_row, Map_overlay_visited_address;
+extern s32 Map_overlay_flags, Map_overlay_tile_address, Map_overlay_stage_row, Map_overlay_visited_address;
 
 /* Enable the local map when the stage and substage match a table row
  * and a tile-map address is supplied. Save the tile and visited-map
  * addresses and the selected row for the draw step. */
-void func_8005DC10(s32 tile_address) {
-    s32 row;
+void Map_overlay_select_stage_row(s32 tile_address) {
+    s32 row_index;
 
-    D_80098004 = 0;
+    Map_overlay_flags = 0;
     if (tile_address == 0) {
         return;
     }
-    for (row = 0; row < 0x40; row++) {
-        if (D_8008D19C[row].stage == 0xFF) {
+    for (row_index = 0; row_index < 0x40; row_index++) {
+        if (D_8008D19C[row_index].stage == 0xFF) {
             return;
         }
-        if (D_8008D19C[row].stage == Game_stage[0] && D_8008D19C[row].sub == Game_stage[1]) {
-            D_80098004 = 3;
+        if (D_8008D19C[row_index].stage == Game_stage[0] && D_8008D19C[row_index].sub == Game_stage[1]) {
+            Map_overlay_flags = 3;
             Map_overlay_tile_address = tile_address;
-            Map_overlay_stage_row = row;
-            Map_overlay_visited_address = D_8008D19C[row].word;
+            Map_overlay_stage_row = row_index;
+            Map_overlay_visited_address = D_8008D19C[row_index].word;
             return;
         }
     }
@@ -9822,7 +9822,7 @@ PS1_LAYOUT(Offs9, 9);
  * through the [] field externs indexed by the row (a MATCHING form, the m7-swfix17 ruling), each origin into a local before its subtraction.
  * The old C (byte loops, a row pointer) was 66 differing lines, 288 vs 332 B (m7-swfix17); the struct copies with the origins subtracted in
  * place 18 lines, same size (in place, a temporary edit, `tools/diff.py Map_clear_near_bits`). Native test src/pc/functest/Map_clear_near_bits.c. */
-/* While D_80098004 bit 0 is set, clears the visited bits of the map bitmap Map_overlay_visited_address (row width and height from the stage table's row
+/* While Map_overlay_flags bit 0 is set, clears the visited bits of the map bitmap Map_overlay_visited_address (row width and height from the stage table's row
  * Map_overlay_stage_row at +2/+3, one bit per cell, rows of `width` bits): for each of the nine offset pairs, the player's cell (position minus the row's
  * origin halfwords, >> 9) plus the pair, if inside the map, gets its bit cleared. */
 void Map_clear_near_bits(void) {
@@ -9832,7 +9832,7 @@ void Map_clear_near_bits(void) {
 
     dx = *(Offs9 *)D_80098038;
     dy = *(Offs9 *)D_80098044;
-    if (D_80098004 & 1) {
+    if (Map_overlay_flags & 1) {
         row = Map_overlay_stage_row;
         /* PS1-layout: the stage table rows are 12 bytes, so the halfword fields D_8008D1A4/6 step by 6 */
         w = D_8008D19E[row * 12];
@@ -9856,7 +9856,7 @@ extern s8 D_800C1B69[]; /* Game_work byte (outside the gp window: [] keeps lui a
 void Map_view_draw_cells(RectU16 *pos, RectU16 *size, RectU16 *first_cell, RectU16 *frame);
 void Map_draw_marker_frame(RectU16 *arg0);
 
-/* Draws the stage marker on the map overlay while D_80098004 has bit 1 set and D_800C1B69 is 0: the cursor position D_80098014/D_80098018
+/* Draws the stage marker on the map overlay while Map_overlay_flags has bit 1 set and D_800C1B69 is 0: the cursor position D_80098014/D_80098018
  * (reset to (8, 0x60) while D_8009801C is 0), the player's offset from the current stage's table entry in units of 0x200, and a
  * 0x36-square frame behind it (Map_draw_marker_frame). */
 void Map_stage_marker_draw(void) {
@@ -9867,7 +9867,7 @@ void Map_stage_marker_draw(void) {
     if (D_800C1B69[0] != 0) {
         return;
     }
-    if ((D_80098004 & 2) == 0) {
+    if ((Map_overlay_flags & 2) == 0) {
         return;
     }
     if (D_8009801C == 0) {
@@ -9902,7 +9902,7 @@ void Map_view_reset(void) {
     Map_pan_y = 0;
 }
 
-/* The map view of the SELECT screen, one frame (Map_view_state step 1; the map: the gate is bit 1 of D_80098004, the bit Map_stage_marker_draw draws the stage marker for): the D-pad (D_800C0C26 bits 0x10 up, 0x40 down,
+/* The map view of the SELECT screen, one frame (Map_view_state step 1; the map: the gate is bit 1 of Map_overlay_flags, the bit Map_stage_marker_draw draws the stage marker for): the D-pad (D_800C0C26 bits 0x10 up, 0x40 down,
  * 0x80 left, 0x20 right) pans the view offsets Map_pan_x / Map_pan_y by 2 a frame, each clamped to +-0x20; the scale D_80098034 is set to 6, and the map's size in cells (the stage table row Map_overlay_stage_row at
  * +2 / +3) times the scale, centred in the 320 x 240 screen plus the pan, is the rectangle Map_view_draw_cells draws (clip: the whole screen, Map_backdrop_draw). */
 void Map_view_update(void) {
@@ -9910,7 +9910,7 @@ void Map_view_update(void) {
     u32 pad;
     u32 w, h, ox, oy;
 
-    if (D_80098004 & 2) {
+    if (Map_overlay_flags & 2) {
         pad = D_800C0C26[0];
         if (pad & 0x10) {
             Map_pan_y -= 2;

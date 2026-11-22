@@ -262,7 +262,7 @@ extern s8 D_800B55FF[];
 
 /* The set-up of the entry D_800C1B61 selects (the controller calls it once per entry, then its next step): the list func_80022FD4 gets from the overlay's table, the entry's row of the
  * rectangle table (include/ovl/stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, then the spawn list
- * (func_8002EA50, with the place D_800C356D), the block and record (func_800371A0), func_8005DC10 and the controller's next step (func_80100A20). Entry-specific: outside scene
+ * (func_8002EA50, with the place D_800C356D), the block and record (func_800371A0), Map_overlay_select_stage_row and the controller's next step (func_80100A20). Entry-specific: outside scene
  * D_800C1B62 == 0xB entries 0 and 2 set the player's f44E to 1, entry 1 also sets D_800C1B89 = 0x1B, D_800C1B8A = 1, D_800C1B8B = 0 first (the case falls into the next ones), any other
  * entry clears f44E; in scene 0xB it clears D_800C1B88, D_800C1B8B, D_800B55FE and D_800B55FF instead. */
 void Stg_entry_setup(void) {
@@ -312,7 +312,7 @@ void Stg_entry_setup(void) {
     func_8002EA50(PS1_P(u8, D_8010CB18[D_800C1B61[0]]), D_800C356D);
     rec = D_800C1B61[0];
     func_800371A0(&D_8010CF08[D_8010D108[rec] * 8], &D_8010CDA0[rec * 40]);
-    func_8005DC10(0);
+    Map_overlay_select_stage_row(0);
     func_80100A20();
 }
 

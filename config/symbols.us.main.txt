@@ -991,3 +991,5 @@ Thread_request_reopen = 0x80012F78; // type:func
 Actor_has_weapon_action = 0x8004324C; // type:func
 Contact_probe_damage_and_resolve = 0x80037694; // type:func
 Effect_take_line_primitive = 0x8002D4B8; // type:func
+Map_overlay_select_stage_row = 0x8005DC10; // type:func
+Map_overlay_flags = 0x80098004;

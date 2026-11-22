@@ -15,7 +15,7 @@ s32 Map_cell_tile(s16 *p);
 s32 func_8003AC9C(s32 slot, s32 key);
 void func_8002EA50(u8 *list, s32 place);
 void func_800371A0(u8 *src, u8 *p);
-void func_8005DC10(s32 arg);
+void Map_overlay_select_stage_row(s32 tile_address);
 s32 func_8004B414(u8 *rec);
 s32 Contact_probe_damage_and_resolve(u8 *record, s32 damage);
 s32 func_80048E6C(u8 *rec);

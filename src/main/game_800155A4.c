@@ -230,7 +230,7 @@ void Game_spawn_state(GameRec *rec) {
 typedef struct { s32 w[4]; } Blk16;
 extern Blk16 D_800A39F0, D_800A3A00; /* the camera block and its snapshot */
 extern s32 D_800A39F4, D_800A39F8; /* words 1 and 2 of D_800A39F0, written by their own names here */
-extern s32 D_80098004;
+extern s32 Map_overlay_flags;
 extern s32 D_80098A58[];
 extern u8 D_800C0C24, D_800C4C48;
 void Scene_step_transition(void);
@@ -308,7 +308,7 @@ void Game_play_state(GameRec *rec) {
                 break;
             }
             if ((D_800C0C2A & 1) && rec->b83 == 0) {
-                if (D_80098004 != 0) {
+                if (Map_overlay_flags != 0) {
                     *(u32 *)rec = 7;
                     break;
                 }
@@ -704,7 +704,7 @@ void Map_view_state(GameRec *rec) {
     }
 }
 
-/* Main-loop state 8 (D_80082114[8]): the island map entered with SELECT in play when the map flag D_80098004 is 0 (Game_play_state; state 7 shows the local map
+/* Main-loop state 8 (D_80082114[8]): the island map entered with SELECT in play when the map flag Map_overlay_flags is 0 (Game_play_state; state 7 shows the local map
  * otherwise). Steps by rec->sub: 0 freezes the player (PL_WORK fBD bit 0x40), clears the effects and queues the screen's CD file (0x21, or 0x23 when the
  * byte b52 is 9 or more); 1 waits for the CD and resets the menu state (Island_map_reset); 2 runs the menu until it is left (Island_map_step returns nonzero),
  * then unfreezes the player; 3 queues CD file 0x15; 4 waits for it and goes back to state 3, step 1 (play). Reached by the --state-at poke of docs/hard.md (state 8). */

@@ -40,6 +40,6 @@ void Stg_entry_setup(void) {
     func_8002EA50(PS1_P(u8, D_8010C468[D_800C1B61[0]]), D_800C356D[0]);
     rec = D_800C1B61[0];
     func_800371A0(&D_8010C588[D_8010C788[rec] * 8], &D_8010C4E8[rec * 40]);
-    func_8005DC10(0);
+    Map_overlay_select_stage_row(0);
     func_80100DE8();
 }

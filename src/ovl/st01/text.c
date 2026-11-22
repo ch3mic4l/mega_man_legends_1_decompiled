@@ -51,7 +51,7 @@ s32 func_8001DE84(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_8002EE90(s32, s32);
-void func_8005DC10(s32);
+void Map_overlay_select_stage_row(s32);
 void func_80039820(void);
 void func_80031824(u8 *);
 void func_8002F9C4(u8 *, u8 *);
@@ -75,7 +75,7 @@ void func_80100030(void) {
 /* Draw set-up of the title entry D_800C1B61 selects. The entry's rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to
  * scratchpad 0x40..0x47 (x, y, x + w, y + h as bytes, w and h as halfwords) and its word to 0x48, the clear area STAGE_CLEAR_FIRST to
  * 0x4C, a word of the entry's table to 0x50. Then the spawn list (func_8002EA50) and the block and record the entry's tables name
- * (func_800371A0) are started and func_8005DC10(0) runs. */
+ * (func_800371A0) are started and Map_overlay_select_stage_row(0) runs. */
 /* FAKEMATCH(F354, carry-temp, edited body): the table word's address is taken before the 0x48 store and read at the 0x50 store (the F354 early pointer, refused 2026-11-03), and the entry's rect word is carried in `off` across the 0x4C store (a carry temp, refused 2026-11-02); body edited under the 2026-11-18 ruling */
 void Stg_entry_setup(void) {
     s32 off;
@@ -102,7 +102,7 @@ void Stg_entry_setup(void) {
     func_8002EA50(PS1_P(void, D_80100D88[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
     func_800371A0((u8 *)&D_80100E20[D_80100EF8[entry] * 2], (u8 *)&D_80100DA8[entry * 10]);
-    func_8005DC10(0);
+    Map_overlay_select_stage_row(0);
 }
 
 /* Dispatches the selected title entry through D_80100F08 on the shared title controller. */
