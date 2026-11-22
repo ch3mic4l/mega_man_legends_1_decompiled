@@ -965,5 +965,3 @@ Player_camouflage_timer = 0x800BBD96;
 Map_wall_probe_actor = 0x8004976C; // type:func
 Actor_test_held_weapon_request = 0x80041044; // type:func
 Moji_format_clear_time = 0x80067B7C; // type:func
-Card_step_screen = 0x800665FC; // type:func
-Card_screen_state_handlers = 0x8008FD10;

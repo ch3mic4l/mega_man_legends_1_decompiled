@@ -600,8 +600,6 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `main 0x800665FC` | `Card_step_screen` (was `func_800665FC`) | func | Continue calls at `0x80013D54` and `0x80013D74` pass mode 0. The save state at `0x800164E4` and Data's Save menu pass mode 1. Each call snapshots the pad and steps the current screen state. |
-| `main 0x8008FD10` | `Card_screen_state_handlers` (was `D_8008FD10`) | data | Linked four-word table of `Card_open_screen`, `Card_step_save_screen`, `Card_step_load_screen`, and `Card_close_screen`. Indexed by `ScreenWork.state` in `Card_step_screen`. |
 | `main 0x80067B7C` | `Moji_format_clear_time` (was `func_80067B7C`) | func | Linked st15 epilogue call at `0x801009B8`. st1b snapshots the 30 Hz timer into `D_800C1B24`. This writes the six digit glyphs that draw kind 4 copies with the separators. |
 | `main 0x80041044` | `Actor_test_held_weapon_request` (was `func_80041044`) | func | `Actor_action_choose_by_facing` gates its movement starters on this result. The two held-button masks at +0x13C and +0x13A select weapon rows via +0x170 and +0x171. Either matching mask with byte zero clear gives 1. |
 | `main 0x800423DC` | `Weapon_select_normal_attack_animation` (was `func_800423DC`) | func | Linked `Weapon_step_normal_attack` call at `0x80043034`. Actions 2 and 8 select a directional animation in 0x60–0x63. The forward and strafe starters establish the direction byte at +0x112. |

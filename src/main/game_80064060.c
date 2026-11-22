@@ -971,8 +971,8 @@ void func_800665E8(void) {
     D_80098914[0] = 0;
 }
 
-/* The card screens' work block at D_80098910 (PS1-layout, 0x14 bytes): active byte, the mode word (the argument of Card_step_screen), the state
- * (index into Card_screen_state_handlers) and the sub-state (index into D_8008FD20) and step bytes, copies of the pad edge/state words taken at each call. */
+/* The card screens' work block at D_80098910 (PS1-layout, 0x14 bytes): active byte, the mode word (the argument of func_800665FC), the state
+ * (index into D_8008FD10) and the sub-state (index into D_8008FD20) and step bytes, copies of the pad edge/state words taken at each call. */
 typedef struct {
     u16 active;     /* 0x00 */
     u16 mode;       /* 0x02 */
@@ -988,7 +988,7 @@ typedef struct {
 PS1_LAYOUT(ScreenWork, 0x14);
 typedef s32 ScreenFn(ScreenWork *w);
 
-extern u32 Card_screen_state_handlers[]; /* per state: PS1 code address of the handler */
+extern u32 D_8008FD10[]; /* per state: PS1 code address of the handler */
 extern u32 D_8008FD20[]; /* per sub-state: PS1 code address of the handler */
 extern u16 D_800C0C26[], D_800C0C2A[];
 extern s16 D_80098912[];
@@ -1007,18 +1007,17 @@ extern u8 D_80097FC0[];
 extern u8 D_80097FFC[];  /* the 8 default bytes */
 extern u8 D_8008D029[];  /* per slot: the byte stored just before its 13-byte buffer */
 
-/* Continue requests mode 0 and Save requests mode 1.
- * Copy the mode, pad edges and held buttons into the screen work block.
- * Call the current state's handler and return its result to the caller. */
-s32 Card_step_screen(s32 mode) {
-    u16 pad_edges = D_800C0C2A[0];
-    u16 pad_held = D_800C0C26[0];
+/* One step of the card screens: takes the mode, the pad edge word (D_800C0C2A) and the pad state word (D_800C0C26) into the work block and
+ * runs the state's handler (the value it returns, 1 while the screen goes on, is the handler's). */
+s32 func_800665FC(s32 mode) {
+    u16 edge = D_800C0C2A[0];
+    u16 pad = D_800C0C26[0];
     s32 state = *(s8 *)D_80098914;
 
     D_80098912[0] = mode;
-    D_8009891A[0] = pad_edges;
-    D_80098918[0] = pad_held;
-    return PS1_FN(ScreenFn, Card_screen_state_handlers[state])((ScreenWork *)&D_80098910);
+    D_8009891A[0] = edge;
+    D_80098918[0] = pad;
+    return PS1_FN(ScreenFn, D_8008FD10[state])((ScreenWork *)&D_80098910);
 }
 
 void Save_slots_init(void);
