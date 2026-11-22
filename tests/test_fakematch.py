@@ -1559,3 +1559,30 @@ def test_scoped_proved_round_trip_with_a_given_back_local_rename_is_accepted(tmp
     _commit(tmp_path, "[sym] st05 name back")
     r = _check(tmp_path, "--range", "HEAD~3")
     assert r.returncode == 0 and not _refusals(r), r.stdout + r.stderr
+
+
+# m7-checkhard4 #1 (swfix m7-fmscope1fix2 review P2): the rows before a rename are read at its actual parent, not at the
+# simplified path history's parent, which skips a symbol-table-only commit between the promotion and the rename.
+def test_scoped_own_rename_reads_rows_at_the_actual_parent_past_a_config_only_commit(tmp_path):
+    _twins(tmp_path)
+    _write(tmp_path, {}, {"st05": [(TITLE, 0x80101420)]})       # the destination row lands first, in a config-only commit
+    _commit(tmp_path, "[sym] st05 symbol row")
+    _write(tmp_path, {"src/ovl/st05/text.c": TWIN_DECL + MARK + TWIN.replace("func_80101420", TITLE)})
+    _commit(tmp_path, f"[sym] st05 func_80101420 -> {TITLE}")
+    sha = subprocess.run(["git", "rev-parse", "--short=12", "HEAD"], cwd=tmp_path, capture_output=True, text=True,
+                         check=True).stdout.strip()
+    r = _check(tmp_path, "--range", "HEAD~3")
+    found = _refusals(r)
+    assert r.returncode == 1 and len(found) == 1 and sha in found[0] and f"func_80101420 -> {TITLE}" in found[0], r.stdout
+
+
+def test_scoped_own_rename_with_its_row_in_the_same_commit_after_a_config_only_commit(tmp_path):
+    # the control: an unrelated config-only commit in between, the destination row in the rename commit itself, is accepted
+    _twins(tmp_path)
+    _write(tmp_path, {}, {"st05": [("Stg_other", 0x80101500)]})
+    _commit(tmp_path, "[sym] st05 other row")
+    _write(tmp_path, {"src/ovl/st05/text.c": TWIN_DECL + MARK + TWIN.replace("func_80101420", TITLE)},
+           {"st05": [("Stg_other", 0x80101500), (TITLE, 0x80101420)]})
+    _commit(tmp_path, f"[sym] st05 func_80101420 -> {TITLE}")
+    r = _check(tmp_path, "--range", "HEAD~3")
+    assert r.returncode == 0 and not _refusals(r), r.stdout + r.stderr

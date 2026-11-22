@@ -1875,8 +1875,12 @@ def body_change(subject, old_def, new_def, old_text, text, old_path, path, paren
         # Only the own-name proof's refusal is carried; a commit refused for its other edits is judged by the final comparison
         # (an edit given back later leaves the promoted body, as st19 func_801141F4's local renames, 2026-11-21).
         scope = scope_of(path)
-        before, after = symbol_addresses(parent, scope), symbol_addresses(commit, scope)
-        if not (subject.startswith("[sym]") and own_renamable(old, name, before, after, symbol_rename(parent, commit, scope))):
+        after = symbol_addresses(commit, scope)
+        # m7-checkhard4 #1: the rows before the commit are its actual parent's (every one on the selected lineage), never the
+        # simplified path history's, which skips a symbol-table-only commit between the promotion and the rename
+        reals = lineage_parents(parent, commit, old_path, old_text)
+        if not (subject.startswith("[sym]") and reals and all(
+                own_renamable(old, name, symbol_addresses(q, scope), after, symbol_rename(q, commit, scope)) for q in reals)):
             refused = (f"FAKEMATCH own rename {old} -> {name} at {commit[:12]} has no scoped symbol proof (a [sym] commit with "
                        "the unit's own config/symbols rows at one address; docs/lane-rules.md)")
     return (*change, refused)
@@ -1897,8 +1901,12 @@ def _body_change(subject, old_def, new_def, old_text, text, old_path, path, pare
         names = ", ".join(f"{a} -> {b} ({header})" for a, b, header in shared)
         return {}, (old_def, new_def, f"shared-header rename at {commit[:12]}: {names}"), None
     hint = f"no shared-header rename proof at {commit[:12]}: {why}; split the rename into its own commit" if why else None
-    renames = sym_renames(subject, old_def, new_def, old_text, text, old_path, path, parent, commit,
-                          (old, name) if old != name else None)
+    # m7-checkhard4 #1: the renames are proved against the commit's actual parent(s) on the selected lineage (each must give the
+    # same map), not the simplified path history's parent, which skips symbol-table-only commits
+    reals = lineage_parents(parent, commit, old_path, old_text)
+    maps = [sym_renames(subject, old_def, new_def, old_text, text, old_path, path, q, commit,
+                        (old, name) if old != name else None) for q in reals]
+    renames = maps[0] if maps and all(m == maps[0] for m in maps) else {}
     shared_names = sym_shared_names(renames, old_def, new_def, old_path, path, before, commit)
     if shared_names:
         # m7-renamefm1fix6 review P3: a member, tag or typedef name is declared in a shared header, so its rename needs the
@@ -1909,8 +1917,7 @@ def _body_change(subject, old_def, new_def, old_text, text, old_path, path, pare
     if renames or old != name:
         return renames, None, hint
     # The path history skips commits that only changed headers. Use the real parent on the selected lineage.
-    parents = git_lines("rev-parse", f"{commit}^@")
-    candidates = [p for p in parents if git_show(p, old_path) == old_text and is_ancestor(parent, p)]
+    candidates = lineage_parents(parent, commit, old_path, old_text)
     if len(candidates) != 1:
         return {}, None, hint
     swaps = macro_swap(old_def, new_def, old_path, path, candidates[0], commit, name)
@@ -1918,6 +1925,13 @@ def _body_change(subject, old_def, new_def, old_text, text, old_path, path, pare
     if swaps:
         return {}, (old_def, new_def, f"PC macro swap at {commit[:12]}: {names} (identical PS1 preprocessed tokens)"), None
     return {}, None, hint
+
+
+def lineage_parents(parent, commit, old_path, old_text):
+    """The actual parents of `commit` on the lineage the walk selected: those that hold `old_path` as `old_text` and descend from (or
+    are) `parent`, the simplified path history's parent. That history skips commits that left the file alone, such as a
+    symbol-table-only commit, so a check of the rows before `commit` reads them here (m7-checkhard4 #1)."""
+    return [p for p in git_lines("rev-parse", f"{commit}^@") if git_show(p, old_path) == old_text and is_ancestor(parent, p)]
 
 
 @functools.lru_cache(maxsize=1024)
