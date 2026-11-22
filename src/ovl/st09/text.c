@@ -147,9 +147,9 @@ void func_8010061C(void) {
     PS1_FN(StgFn, PS1_P(u32, D_8011DD20[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-void St09_load_entry_actor_slots(s8 arg0);
+void func_80100B20(s8 arg0);
 
-/* Stage state machine on f04. If Sce_flag_test(0x7B0) is set: func_8001DDE4(0) and return. State 0: if Sce_flag_test(0xC) is clear, St09_load_entry_actor_slots(0) and f04 = 1, else f04 = 0xFF. State 1: once Sce_flag_test(0x60C) is set, func_8001DDE4(0x17), SCENE_STATE_BYTE = 0 and f04 = 0xFF. */
+/* Stage state machine on f04. If Sce_flag_test(0x7B0) is set: func_8001DDE4(0) and return. State 0: if Sce_flag_test(0xC) is clear, func_80100B20(0) and f04 = 1, else f04 = 0xFF. State 1: once Sce_flag_test(0x60C) is set, func_8001DDE4(0x17), SCENE_STATE_BYTE = 0 and f04 = 0xFF. */
 void func_80100670(StgRec *r) {
     s32 s;
 
@@ -166,7 +166,7 @@ void func_80100670(StgRec *r) {
             return;
         }
         if (Sce_flag_test(0xCU) == 0) {
-            St09_load_entry_actor_slots(0);
+            func_80100B20(0);
             r->f04 = 1;
         } else {
             r->f04 = 0xFF;
@@ -340,25 +340,23 @@ extern DispEnt D_8011DD68[];
 u8 *func_8001EAE8(u8 *arg0);
 extern s32 D_8011DD60;
 
-/* Clear the active slot mask. In mode zero, load the one entry
- * from D_8011DD68, publish its actor address and active bit,
- * and clear the actor f06 mask 0x20. */
-void St09_load_entry_actor_slots(s8 mode) {
-    s16 entry; /* asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
+/* Clears D_8011DD60; if mode is 0, for the one entry D_8011DD68[0]: calls func_8001EAE8 on it, sets D_8011EA60[slot] = D_800C4C6C[slot] (slot is the entry's .slot), clears mask 0x20 in that record's f06 and sets the slot's flag (0x80000000 >> slot) in D_8011DD60. */
+void func_80100B20(s8 mode) {
+    s16 i; /* asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
     s32 slot;
-    u32 actor_addr;
+    u32 addr;
 
     D_8011DD60 = 0;
     if (mode == 0) {
-        entry = 0;
+        i = 0;
         do {
-            slot = D_8011DD68[entry].slot;
-            func_8001EAE8((u8 *)&D_8011DD68[entry]);
-            entry++;
-            actor_addr = D_8011EA60[slot] = D_800C4C6C[slot];
-            PS1_P(StgRec, actor_addr)->f06 &= 0xDF;
+            slot = D_8011DD68[i].slot;
+            func_8001EAE8((u8 *)&D_8011DD68[i]);
+            i++;
+            addr = D_8011EA60[slot] = D_800C4C6C[slot];
+            PS1_P(StgRec, addr)->f06 &= 0xDF;
             D_8011DD60 |= (1U << 31) >> slot;
-        } while (entry <= 0);
+        } while (i <= 0);
     }
 }
 
