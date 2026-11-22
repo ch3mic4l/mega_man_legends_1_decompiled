@@ -13,6 +13,7 @@ Stg_apply_entry_tiles_A = 0x801005BC;
 Stg_apply_entry_tiles_B = 0x80100664;
 Stg_apply_entry_tiles_C = 0x8010070C;
 Stg_request_1_and_spawn_kind_1_effect = 0x80100880;
+St12_request_2_and_step_linked_group = 0x80100910; // type:func
 Stg_reset_linked_pair_and_request_0 = 0x80100B60;
 St12_spawn_flag_gated_entry_record = 0x801007B4; // type:func
 Stg_near_walk_anim = 0x801043E0; // type:func
