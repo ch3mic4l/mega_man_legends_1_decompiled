@@ -735,7 +735,7 @@ void func_800334C4(u8 *rec) {
 
 typedef struct { u8 r, g, b, pad; } AnimRgb;
 /* Actor scale view (PS1-layout) with a root triple at +0x540 and 24 joint triples. */
-typedef struct {
+typedef struct ActAnimColor {
     u8 pad0[6];
     u8 flags;
     u8 pad7[0x540 - 7];
