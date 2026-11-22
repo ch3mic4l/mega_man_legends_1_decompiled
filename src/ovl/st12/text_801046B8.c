@@ -412,7 +412,7 @@ extern s32 D_8010E55C[4];
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
 extern s32 D_800A396C;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
-/* The same function as st04's func_8010528C (identical asm: tools/families.py).
+/* The same function as st04's Stg_talk_npc_wait_select (identical asm: tools/families.py).
  * State 1 of Stg_talk_npc_step: waits for the player to pick this record. */
 s32 Stg_talk_npc_wait_select(u8 *h) {
     StgRec *obj = (StgRec *)h;
@@ -485,8 +485,9 @@ void func_8010500C(StgRec *obj) {
 }
 
 extern u32 D_80109380[];
-/* pos2 = pos, fix2 = fix, rot2 = rot; then calls D_80109380[f08](obj). */
-void func_80105070(StgRec *obj) {
+/* Per-frame entry of the rise-away NPC: copies pos, fix and rot to pos2, fix2 and rot2, then runs state f08 of its
+ * table D_80109380 (slot 0 Stg_npc_rise_away_init, slot 1 Stg_npc_rise_away_step). */
+void Stg_npc_rise_away_run(StgRec *obj) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;

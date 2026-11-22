@@ -104,8 +104,9 @@ extern s8 D_800C1B62[];
 extern u32 D_8011AEA4[];
 extern u8 D_800989F8[];
 /* Dispatch the stage controller through D_8011AEA4 using the two entry bytes,
- * passing D_800989F8 as the controller record. The table roles are not identified. */
-void func_8010070C(void) {
+ * passing D_800989F8 as the controller record. The table roles are not identified.
+ * The same function as st0e's Stg_area_row_handler_run (identical asm: tools/families.py). */
+void Stg_area_row_handler_run(void) {
     PS1_FN(StgFn, PS1_P(u32, D_8011AEA4[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
@@ -301,11 +302,11 @@ void St17_init_row_table(StgRec *obj, u8 *blk_arg) {
 void func_80100D2C(StgRec *arg0, u8 *arg1);
 void func_80100E5C(StgRec *rec, u8 *obj);
 
-/* Update the supplied object and sub-record through func_80100D2C, then
- * func_80100E5C. The sub-record role is not yet identified. */
-void func_80100CEC(StgRec *obj, u8 *record_bytes) {
-    func_80100D2C(obj, record_bytes);
-    func_80100E5C(obj, record_bytes);
+/* Mode 1 of the row-table actor. Apply the previous hit report to stage
+ * health, then register the three row hit points for the next pass. */
+void St17_step_row_table_hits(StgRec *actor, u8 *row_work) {
+    func_80100D2C(actor, row_work);
+    func_80100E5C(actor, row_work);
 }
 
 #include "distbyte.h"

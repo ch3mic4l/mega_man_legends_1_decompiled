@@ -236,7 +236,7 @@ void Stg_actor_slot_run(ObjHdr *h);
 void func_8010C204(u8 *rec, u8 on);
 void func_8010C224(u8 *rec, u8 on);
 extern u32 D_801170CC[];
-void func_8010C4C4(StgRec *rec);
+void Stg_npc_rise_away_run(StgRec *rec);
 extern u32 D_801170E0[];
 void func_8010C66C(ObjHdr *h);
 extern u32 D_801170EC[];
@@ -489,7 +489,8 @@ extern s16 D_800B5206[];
 /* Actor state machine (state 0: init, then 1): while the sub-record flag 0x2000000 is set it snaps the position back and stops;
  * else it moves by f44, slows f44 by the decay at sub+0x1C, snaps the position back when it is over 0x1000 from the target,
  * and resets to state 0 when fA7 < 0. Calls func_8002FEA4, func_8004B414, func_8004AC8C, func_800302E4, func_8010F7EC.
- * The same function as st10's func_8010925C (identical asm: tools/families.py). */
+ * The same function as st10's Stg_walker_slide_on_player_heading (identical asm: tools/families.py).
+ * Slot 6 of the walker's state table (Stg_walker_run dispatches it); Stg_walker_step selects it when bit 0x20000000 of the word at +0x354 is set. Case 0 takes the player's heading (D_800B5206 = Player_work f56) and speed 0x200, slowed by 0x18 a frame; at fA7 < 0 it returns to slot 1. */
 void func_8010F248(StgRec *rec) {
     StgSteerSub *sub = (StgSteerSub *)((u8 *)rec + 0x348); /* PS1-layout */
     u32 contact;
@@ -554,8 +555,9 @@ extern s16 D_80098A72;
 /* Switch on f09 with pl = the player record. 0: when func_80042238(pl) is non-zero: pl->kind = 3, pl->f09 = 0, the word at pl+0xC (f0C, f0D, two pad bytes) cleared, f09++.
  * 1: pl->f448 = 0x30, f09++, falls into 2. 2: when D_80098A72 == 0: func_80063BC8 on pos with (2, 0, 5), f44 = 0x200, f56 = 0xA8C, f00 |= 2, the StgSub halfword f4 (at +0x34C) = 0xB4,
  * pos/pos2/the vector at +0x36C and fix/fix2 are set from the player's pos and fix, pos.y -= 0x32, f09++. 3: f4--, f09++ when it reaches 0, falls into 4.
- * 4: func_8002FEA4(rec, f44, 0, 0), func_8010F7EC(rec, func_8004B414(rec)); when D_800987B0[0] == 0: func_80042314(pl), pl->f00 |= 2, func_8001DA8C(0x239), f08 = 1, f09 = 0. */
-void func_8010F474(StgRec *rec) {
+ * 4: func_8002FEA4(rec, f44, 0, 0), func_8010F7EC(rec, func_8004B414(rec)); when D_800987B0[0] == 0: func_80042314(pl), pl->f00 |= 2, func_8001DA8C(0x239), f08 = 1, f09 = 0.
+ * Slot 7 of the walker's state table (Stg_walker_run dispatches it); the walker's init selects it when f03 == 2. It holds the player (kind 3) while it starts at the player's position 0x32 higher, waits until the StgSub halfword f4 == 0 (from 0xB4), then walks; when D_800987B0[0] == 0 it frees the player and returns to slot 1. */
+void Stg_walker_appear_at_player(StgRec *rec) {
     StgTail348 *sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -1369,11 +1371,11 @@ void Stg_route_actor_init(u8 *h) {
     Stg_route_actor_step((u8 *)rec);
 }
 
-void func_80111ABC(StgRec *rec);
+void Stg_route_actor_check_links(StgRec *rec);
 extern u32 D_80117364[];
 extern u8 D_801173F8[];
 
-/* Only when f0C is 0: calls func_80111ABC(rec) and the handler D_80117364[f09]. With pl = the player record: when the byte at +0xF0 is 0, pl->life is below pl->fB0 / 2 and
+/* Only when f0C is 0: calls Stg_route_actor_check_links(rec) and the handler D_80117364[f09]. With pl = the player record: when the byte at +0xF0 is 0, pl->life is below pl->fB0 / 2 and
  * D_80098A58 has no 0x08000000, calls func_80053A08(0, 0x15) and sets that byte to 1. The byte at +0xF1 is cleared once pl->f71 is non-negative; while pl->f71 is negative,
  * that byte is 0 and the flag is clear, func_80053A08(0, D_801173F8[byte +0xF2]) is called, the +0xF1 byte becomes 1 and the +0xF2 byte increments up to 2.
  * When pl->f184 equals this record's PS1 address it is cleared and, if the flag is clear, pl->fBD |= 0x40, func_80042238(pl), func_80053A08(0, 0x13), f08 = 3, f09 = 0.
@@ -1385,7 +1387,7 @@ void Stg_route_actor_step(u8 *h) {
     u8 b26; /* narrow copy of sub[0x26] kept for the match: widening it to u32/s32 changes 4 lines and shrinks the function from 456 to 452 bytes */
 
     if (rec->f0C == 0) {
-        func_80111ABC(rec);
+        Stg_route_actor_check_links(rec);
         PS1_FN(StgFn, D_80117364[rec->f09])(rec);
         if (*(u8 *)((u8 *)rec + 0xF0) == 0 /* PS1-layout */ && pl->life < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) {
             func_80053A08(0, 0x15);

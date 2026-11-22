@@ -8720,6 +8720,25 @@ Named 24 single-overlay functions covering 5,256 original bytes (st14 1, st17 18
 Clarified the Lake Ruins snapshot animation comment and corrected three stgsingle11 naming sources.
 The naming table records each retained name and its linked callers or dispatch entries.
 The lane report records shared families and candidates held for active claims, unproved layouts or differing linked code.
+
+## m7-fnname5 r1
+
+Naming pass on main FUNCTIONAL functions still `func_` (identifiers and comments only, PS1 bytes unchanged; each name has its own
+`docs/naming.md` row). 23 named, 12,800 B:
+- Proposals now free: `Camera_build_eye` (func_8001E550), `Pool_flush_pending_frees` (func_80031AA4), `Actor_aim_turn_step`
+  (func_80042094; free after decomp's work reached master).
+- `game_80037534.c`: `Camera_build_orbit_matrix`, `Stage_idx_break_cell_step`, `Camera_scene_reset`; `game_8003BE40.c`:
+  `Actor_try_ledge_step`, `Actor_action_aim_target`; `game_8002D004.c`: `Pool_reset_actor_pools`, `Stage_spawn_entry_list`.
+- `game_800485E4.c`: `Map_clip_diamond`, `Map_clip_wall_right_top`, `Map_clip_wall_right_bottom`, `Map_clip_octagon`, `Map_probe_floor`,
+  `Map_probe_trigger_part`, `Map_probe_move_blocked`, `Moji_start_slot_message`.
+- `game_8005ECE0.c`: `Start_buster_bar_draw`, `Start_reset_player_if_changed`; `game_80017618.c`: `Memory_range_zero`,
+  `Memory_copy_blocks32`, `Sound_stop_used_slots` (its old comment said it starts the sounds; both callees stop sequence players).
+
+Left, because the rename would add a branch conflict (section skip rule): `Hud_row_remove_object` (func_8005D6E8; farmhits),
+`Bearing_step_toward_angle` (func_80031D5C; farmhits, lane4, lane6), `Bearing_turn_quadrant` (func_80031F84; lane6), `Shadow_queue_actor`
+(func_8002C8CC; farmhits, lane3, lane6), and the unnamed func_8002EE90 (farmhits, lane4), func_8004AC8C (lane6), func_8004B414 (lane3,
+lane6). `func_80067E6C` got a comment only (its caller `Game_init_state`); what its records are is not established. The st09 and st14
+comments next to lane6's lines keep `func_80031AA4`.
 - m7-stgsingle12 r1 named the two st05 intro actor spawn cues at 80103660 and 801036C8 from D_8012F3B8 and the linked spawn records.
 - m7-stgsingle12 r1 named `st0b:func_8010255C` as `St0b_finish_scene_and_request_boat_shop`. D_8011A2E8[3] via func_80102234 waits for the CD cue, restores the player and requests st0d entry 2 at (0x708,-0x81,-0x28).
 - m7-stgsingle12 r1 named `st05:func_801016F0` as `St05_spawn_tron_talk_point_and_paprika`. St05_step_tron_paprika_area reaches it on flag 2 before flag 1. docs/pc-playthrough.md route 27 identifies kind 9 as Tron’s talk point and kind 0x2A as Paprika.
@@ -8759,3 +8778,22 @@ plus ten proposals gated by matching forms, record types or pool availability.
 
 The task report at `.team/m7-stgsingle16-r1-report.md` records the review range, active fixture
 claims, shared functions and outstanding gates for earlier proposals.
+## m7-fnname5fix r1
+
+Fix round for m7-fnname5 r1 (review `m7-fnname5-r1-review.md`). `tools/namepreflight.py` over the m7-fnname5 range found every
+one of its 23 renames reaching claim rows still open at the rename's parent: each rename moved its functest in `src/pc/functest/`
+(a directory decomp's m7-mainr1 r1 and lane3's m7-segroute3 r1 rows cover), and most also touched files lane1 (m7-stgsingle*,
+m7-mainname*), lane4 (m7-stgsingle2..13) or lane6 (m7-padb3) hold. So all 23 are reverted to proposals in new commits, one per
+original rename group, each byte-identical with its functests passing; their rows in `docs/naming.md` say `(proposed)` and list
+the claims. `Pool_flush_pending_frees` also crossed lane6's sections in st09 `text_801178B4.c` and st14 `text_801011D4.c`.
+The reverts of the two mixed-unit commits (bca96d17f5, 7c9125f10d) leave no reapplied rename, so no historical claim or hard-log
+hunk is left in the range. Fixed in the rows: `func_8005382C` takes its offset table unless the low byte of `entry` is 0xFF; each spawn
+kind of `func_8002EA50` takes a slot from its own pool. The comments-only commit for `func_80067E6C` stays.
+## m7-stgsingle15 r1
+
+Named 22 single-overlay functions covering 3,428 linked bytes. st10 has 1 (512 B),
+st14 has 5 (584 B), st17 has 8 (1,084 B), st1a has 5 (904 B), and st1b has 3 (344 B).
+Clarified comments and locals in the Lake Ruins pickup callback and Flutter facing
+dialogue. Separate overlay commits verified the typed forms against the original
+linked bytes. The [Names table](naming.md#names) records the callers and dispatch
+entries. The lane report records the proposal and claim holds and the shared families.

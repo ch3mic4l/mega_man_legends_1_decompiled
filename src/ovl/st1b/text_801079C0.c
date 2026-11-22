@@ -236,8 +236,9 @@ void func_80107FA4(StgRec *obj) {
 /* Actor state machine (state 0: init, then 1): while the sub-record flag 0x2000000 is set it snaps the position back and stops;
  * else it moves by f44, slows f44 by the decay at sub+0x1C, snaps the position back when it is over 0x1000 from the target,
  * and resets to state 0 when fA7 < 0. Calls func_8002FEA4, func_8004B414, func_8004AC8C, func_800302E4, func_80108558.
- * The same function as st10's func_8010925C (identical asm: tools/families.py). */
-void func_80107FB4(StgRec *rec) {
+ * The same function as st10's Stg_walker_slide_on_player_heading (identical asm: tools/families.py).
+ * Slot 6 of the walker's state table (Stg_walker_run dispatches it); Stg_walker_step selects it when bit 0x20000000 of the word at +0x354 is set. Case 0 takes the player's heading (D_800B5206 = Player_work f56) and speed 0x200, slowed by 0x18 a frame; at fA7 < 0 it returns to slot 1. */
+void Stg_walker_slide_on_player_heading(StgRec *rec) {
     StgSteerSub *sub = (StgSteerSub *)((u8 *)rec + 0x348); /* PS1-layout */
     u32 contact;
     /* NEEDED s16: the fields are s16 (lh); as s32 speed/decel cost 16 and 19 differing lines (556 -> 552 B) */
@@ -302,8 +303,9 @@ extern s16 D_80098A72;
  1: player f448 = 0x30, f09++, then continues into 2.
  2: if D_80098A72 == 0: func_80063BC8(rec pos, 2, 0, 5); f44 = 0x200; f56 = 0xA8C; f00 |= 2; the halfword at +0x34C = 0xB4; pos = player pos; pos2 = pos; the 6 bytes at +0x36C = pos2; fix = player fix; fix2 = fix; pos.y -= 0x32; f09++.
  3: the halfword at +0x34C -= 1; if it is 0: f09++; continues into 4.
- 4: func_8002FEA4(rec, f44, 0, 0); func_80108558(rec, func_8004B414(rec)); if D_800987B0[0] == 0: func_80042314(player), player f00 |= 2, func_8001DA8C(0x239), f08 = 1, f09 = 0. */
-void func_801081E0(StgRec *obj) {
+ 4: func_8002FEA4(rec, f44, 0, 0); func_80108558(rec, func_8004B414(rec)); if D_800987B0[0] == 0: func_80042314(player), player f00 |= 2, func_8001DA8C(0x239), f08 = 1, f09 = 0.
+ Slot 7 of the walker's state table (Stg_walker_run dispatches it); the walker's init selects it when f03 == 2. It holds the player (kind 3) while it starts at the player's position 0x32 higher, waits until the StgSub halfword f4 == 0 (from 0xB4), then walks; when D_800987B0[0] == 0 it frees the player and returns to slot 1. */
+void Stg_walker_appear_at_player(StgRec *obj) {
     PL_WORK *pl;
     StgTail348 *sub;
     u8 step;
@@ -740,32 +742,48 @@ void func_80109048(StgRec *obj) {
     PS1_FN(StgFn, D_8010E910[obj->state])(obj);
 }
 
-/* fAC = 0; the halfword at +0x4E8 = D_8010E91C[rand() & 0xF]; state++. */
-void func_80109084(StgRec *obj) {
-    u8 idx;
-    /* NEEDED (formlint plain variants): local st: u8 -> u32: 8 differing lines, size 76 -> 80 B.
-     * local st: u8 -> s32: 8 differing lines, size 76 -> 80 B.
-     */
-    u8 st;
-    u8 val;
+/* Talk work at actor offset 0x4E0. D_8010E92C dispatches through
+ * the byte at 0x4E3, and D_8010E910 uses the idle timer at 0x4E8. */
+typedef struct {
+    u16 flags;
+    u8 saved_animation;
+    u8 step;
+    s16 saved_heading;
+    s16 turn_rate;
+    u16 idle_timer;
+} FlutterTalkWork;
+PS1_LAYOUT(FlutterTalkWork, 0xA);
+STATIC_ASSERT(STG_OFF(FlutterTalkWork, idle_timer) == 8, flutter_talk_timer_off);
 
-    obj->fAC = 0;
-    idx = rand() & 0xF;
-    st = obj->state + 1;
-    val = D_8010E91C[idx];
-    *(s16 *)&obj->f4E0[8] = (s16)val; /* PS1-layout */
-    obj->state = st;
+/* Selects animation 0, picks an idle delay from the Flutter table and
+ * advances the talk actor to its countdown state. */
+void Flutter_set_actor_idle_timer(StgRec *actor) {
+    u32 delay_index;
+    /* NEEDED (formlint plain variants): local next_state: u8 -> u32: 8 differing lines, size 76 -> 80 B.
+     * local next_state: u8 -> s32: 8 differing lines, size 76 -> 80 B.
+     */
+    u8 next_state;
+    u32 delay;
+
+    actor->fAC = 0;
+    delay_index = rand() & 0xF;
+    next_state = actor->state + 1;
+    delay = D_8010E91C[delay_index];
+    ((FlutterTalkWork *)actor->f4E0)->idle_timer = delay;
+    actor->state = next_state;
 }
 
-/* The halfword at +0x4E8 -= 1; if it is 0: fAC = 9, state++. */
-void func_801090D0(StgRec *obj) {
-    u16 timer;
+/* Counts down the talk actor's idle delay. At zero it selects animation 9
+ * and advances to the next idle state. */
+void Flutter_count_actor_idle_timer(StgRec *actor) {
+    FlutterTalkWork *talk = (FlutterTalkWork *)actor->f4E0;
+    u32 timer;
 
-    timer = *(u16 *)&obj->f4E0[8] /* PS1-layout */ - 1;
-    *(u16 *)&obj->f4E0[8] = timer; /* PS1-layout */
-    if (((u32)timer << 0x10) == 0) {
-        obj->fAC = 9;
-        obj->state = obj->state + 1;
+    timer = talk->idle_timer - 1;
+    talk->idle_timer = timer;
+    if ((timer << 0x10) == 0) {
+        actor->fAC = 9;
+        actor->state = actor->state + 1;
     }
 }
 
@@ -780,18 +798,6 @@ void func_80109104(StgRec *obj) {
 void Flutter_run_talk_actor_state(StgRec *actor) {
     PS1_FN(StgFn, D_8010E92C[actor->f4E0[3]])(actor);
 }
-
-/* Talk work at actor offset 0x4E0. D_8010E92C dispatches through
- * the byte at 0x4E3. The first step saves the animation and heading,
- * and steps 1 through 3 use the saved turn rate. */
-typedef struct {
-    u16 flags;
-    u8 saved_animation;
-    u8 step;
-    s16 saved_heading;
-    s16 turn_rate;
-} FlutterTalkWork;
-PS1_LAYOUT(FlutterTalkWork, 8);
 
 /* Saves the current heading and animation, calculates the turn rate
  * toward the player and starts the talk interaction. */

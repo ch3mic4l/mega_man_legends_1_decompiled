@@ -38,7 +38,7 @@ extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
 extern u32 D_80114FB8[];
 extern u8 D_800989F8[];
-void func_801003F4(void);
+void Stg_area_row_handler_run(void);
 void func_801004B4(StgRec *arg0);
 void func_801004E4(StgRec *arg0);
 extern u32 D_80115088[];
@@ -299,11 +299,11 @@ void Stg_interactive_object_talk(StgRec *rec) {
     }
 }
 
-void func_80108C08(StgRec *);
+void Stg_interactive_object_take_damage(StgRec *);
 
 /* Switch on f09: case 0 sets f09 = 1 and falls into case 1, which decrements the byte at +0xA
  * (state) and, when it reaches 0, sets f08 = 3 and f09 = 0. Other values do nothing.
- * func_80108C08(rec) is called afterwards in every case.
+ * Stg_interactive_object_take_damage(rec) is called afterwards in every case.
  * Slot 1 of the interactive object's f08 table D_80115AFC: ticks its countdown and steps on when it runs out; damage through func_80107488. */
 void Stg_interactive_object_countdown(StgRec *rec) {
     u8 step = rec->f09;
@@ -321,16 +321,17 @@ void Stg_interactive_object_countdown(StgRec *rec) {
         }
         break;
     }
-    func_80108C08(rec);
+    Stg_interactive_object_take_damage(rec);
 }
 
-s32 func_80108D50(StgRec *arg0);
+s32 Stg_interactive_object_spawn_ahead(StgRec *arg0);
 
 /* Switch on f09, with the halfword at +0x308 as flags. Case 0: f09++ when mask 0x0001 of the
- * flags is set. Cases 1, 3, 5: when func_80108D50(r) returns nonzero in its low byte, state =
+ * flags is set. Cases 1, 3, 5: when Stg_interactive_object_spawn_ahead(r) returns nonzero in its low byte, state =
  * 4 and f09++. Cases 2, 4, 6: state-- and f09++ when state is then 0. Case 7: f08 = 1, f09 =
- * 0, state = 0x1E. func_80108C08(r) is called afterwards in every case. */
-void func_801089B0(StgRec *r) {
+ * 0, state = 0x1E. Stg_interactive_object_take_damage(r) is called afterwards in every case.
+ * Slot 3 of the interactive object's f08 table D_80115AFC: once group flag 1 of +0x308 is set it tries a spawn (Stg_interactive_object_spawn_ahead) on each update; damage through Stg_interactive_object_take_damage. */
+void Stg_interactive_object_spawn_three(StgRec *r) {
     u8 left;
     u16 *flags = (u16 *)((u8 *)r + 0x308); /* PS1-layout */
 
@@ -343,7 +344,7 @@ void func_801089B0(StgRec *r) {
     case 1:
     case 3:
     case 5:
-        if (func_80108D50(r) & 0xFF) {
+        if (Stg_interactive_object_spawn_ahead(r) & 0xFF) {
             r->state = 4;
             r->f09 = (u8) (r->f09 + 1);
         }
@@ -365,13 +366,14 @@ void func_801089B0(StgRec *r) {
     default:
         break;
     }
-    func_80108C08(r);
+    Stg_interactive_object_take_damage(r);
 }
 
 /* fx = func_80031618(); when it is non-NULL: fx->kind = 5, f2 = 0x80, f3 = 0, f38 = the StgPos
  * at +0x310 of the record, then func_80047148(rec, &rec->pos) and func_80031824(rec).
- * Nothing happens when fx is NULL. */
-void func_80108A8C(StgRec *rec) {
+ * Nothing happens when fx is NULL.
+ * Slot 4 of the interactive object's f08 table D_80115AFC; Stg_interactive_object_take_damage selects it when f6E <= 0 after a hit. */
+void Stg_interactive_object_destroy(StgRec *rec) {
     StgFx *fx = (StgFx *)func_80031618();
 
     if (fx != 0) {
@@ -421,8 +423,9 @@ s32 func_80108B70(StgRec *rec) {
 
 /* Takes the word at f320 (vx and vy together); dmg is its low 24 bits. When dmg != 0 and mask
  * 0x38000000 of the word is set (any bit): fB2 = f6E, f6E -= dmg, f30A = 0xA, and when f6E <=
- * 0, f08 = 4 and f09 = 0; then f15E = 0x7FFF (inside the outer test, after the inner one). */
-void func_80108C08(StgRec *rec) {
+ * 0, f08 = 4 and f09 = 0; then f15E = 0x7FFF (inside the outer test, after the inner one).
+ * Called each frame by Stg_interactive_object_countdown and by slot 3 of the interactive object's f08 table D_80115AFC; at f6E <= 0 it selects slot 4. */
+void Stg_interactive_object_take_damage(StgRec *rec) {
     u32 damage;
     u32 hit_word;
 
@@ -443,8 +446,9 @@ void func_80108C08(StgRec *rec) {
 /* Writes a StgPos to *dst and returns dst. x = (s16)px, z = pz; when (s16)pz < 0: z and x are
  * negated and 0x800 is added to the angle. Builds a local matrix (0x1000 in words 0, 2 and 4,
  * zeros in 1 and 5 to 7, word 3 = 0), calls RotMatrixY(angle, mtx), then ApplyMatrixSV(mtx, {x,
- * py, -z}, out) and stores out at dst. */
-void *func_80108C70(void *dst, s32 angle, s16 pz, s16 py, s32 px) {
+ * py, -z}, out) and stores out at dst.
+ * Stg_interactive_object_setup turns its box corner by the heading f56 with it. */
+void *Stg_turn_offset_by_heading(void *dst, s32 angle, s16 pz, s16 py, s32 px) {
     StgPos in;
     StgPos out;
     s32 mtx[8];
@@ -480,8 +484,9 @@ void *func_80108C70(void *dst, s32 angle, s16 pz, s16 py, s32 px) {
 /* Takes a record from func_80031518 and, when there is one, sets it up as kind 6 (flag 3) at
  * rec's position raised by 0x3C (fix = pos << 16), with f64 = rec's f56, f9C = 0x20 and
  * fA0 = 0x10. rec's pos and fix are then restored from pos2/fix2 before
- * func_8001A050(0xB2, &rec->pos). Returns 1 when a record was taken, else 0. */
-s32 func_80108D50(StgRec *rec) {
+ * func_8001A050(0xB2, &rec->pos). Returns 1 when a record was taken, else 0.
+ * Called by slot 3 of the interactive object's f08 table once per spawn; returns whether a record was taken. */
+s32 Stg_interactive_object_spawn_ahead(StgRec *rec) {
     StgRec *spawned;
     StgMove *rec_move;
     StgMove *spawned_move;
@@ -2455,7 +2460,8 @@ typedef struct {
     u16 f02;
     u16 flags;
     u16 random;
-    u8 reserved08[6];
+    s16 probe_countdown;
+    u8 reserved0A[4];
     s16 timer;
     u8 reserved10[8];
     u32 transient;
@@ -2463,6 +2469,7 @@ typedef struct {
 PS1_LAYOUT(St14UpdateGroup, 0x1C);
 STATIC_ASSERT(STG_OFF(St14UpdateGroup, flags) == 4, st14_update_flags_off);
 STATIC_ASSERT(STG_OFF(St14UpdateGroup, random) == 6, st14_update_random_off);
+STATIC_ASSERT(STG_OFF(St14UpdateGroup, probe_countdown) == 8, st14_update_probe_countdown_off);
 STATIC_ASSERT(STG_OFF(St14UpdateGroup, timer) == 0xE, st14_update_timer_off);
 STATIC_ASSERT(STG_OFF(St14UpdateGroup, transient) == 0x18, st14_update_transient_off);
 
@@ -2603,75 +2610,72 @@ void St14_step_lake_group_motion(StgRec *actor) {
 
 void func_8010D890(StgPos *);
 
-/* Switch on f0B. Case 0: f44, f46, f48 = 0, fAC = 4, f0B += 1. Case 1: f46 += 0x40,
- * func_8002FEA4(r, 0, f46, 0), and when pos.y >= -1: func_8010D890 on f180[0], f180[1],
- * f180[7] and f180[8], func_80047148(r, f180), func_80031824(r). Other values: nothing. */
-void func_8010C9CC(StgRec *r) {
-    switch (r->f0B) {
+/* Snapshot state 2 starts animation 4 and accelerates the actor downward
+ * (positive Y through Offset_rotate_y). At y >= -1 it spawns effects at
+ * model points 0, 1, 7 and 8, requests the pickup drop and releases the actor. */
+void func_8010C9CC(StgRec *actor) {
+    switch (actor->f0B) {
     case 0:
-        r->f44 = 0;
-        r->f46 = 0;
-        r->f48 = 0;
-        r->fAC = 4;
-        r->f0B = r->f0B + 1;
+        actor->f44 = 0;
+        actor->f46 = 0;
+        actor->f48 = 0;
+        actor->fAC = 4;
+        actor->f0B = actor->f0B + 1;
         break;
     case 1:
-        r->f46 = r->f46 + 0x40;
-        func_8002FEA4((u8 *)r, 0, r->f46, 0);
-        if (r->pos.y >= -1) {
-            func_8010D890((StgPos *)r->f180); /* SVECTOR and StgPos are both four halfwords */
-            func_8010D890((StgPos *)&r->f180[1]);
-            func_8010D890((StgPos *)&r->f180[7]);
-            func_8010D890((StgPos *)&r->f180[8]);
-            func_80047148(r, r->f180);
-            func_80031824((u8 *)r);
+        actor->f46 = actor->f46 + 0x40;
+        func_8002FEA4((u8 *)actor, 0, actor->f46, 0);
+        if (actor->pos.y >= -1) {
+            func_8010D890((StgPos *)actor->f180); /* SVECTOR and StgPos are both four halfwords */
+            func_8010D890((StgPos *)&actor->f180[1]);
+            func_8010D890((StgPos *)&actor->f180[7]);
+            func_8010D890((StgPos *)&actor->f180[8]);
+            func_80047148(actor, actor->f180);
+            func_80031824((u8 *)actor);
         }
         break;
     }
 }
 
-/* fAC = 0. */
-void func_8010CAA4(StgRec *r) {
-    r->fAC = 0;
+/* Snapshot state 3 selects animation 0. The runner applies a changed selection. */
+void St14_reset_lake_group_animation(StgRec *actor) {
+    actor->fAC = 0;
 }
 
 s32 func_8010DA30(StgRec *, s32, s32);
 
-/* hit = func_8010DA30(rec, 2, 8), called before the switch on f0B. Case 0: f330 = 0x1E, fAC = 0,
- * f0B = 1. Case 1: f330 -= 1; when it is 0, f0B = 2. Case 2: when mask 0x20 of f32C is set, f32C
- * |= 0x80, and |= 0x180 instead when mask 0x02 of hit is set; then f32C |= 0x01 (also when mask
- * 0x20 is clear). Other values: nothing. */
-void func_8010CAAC(StgRec *rec) {
-    s32 hit;
-    u16 left;
-    u16 f32c;
-    u16 *sub;
+/* Turn toward the player while the 30-tick probe runs. Report the contact gate
+ * and alignment to St14_select_group_motion_state when the phase completes. */
+void St14_step_lake_group_turn_probe(StgRec *actor) {
+    s32 probe_result;
+    u16 ticks_left; /* NEEDED (formlint): widening changes one instruction in the zero test. */
+    u32 flags;
+    St14UpdateGroup *group = (St14UpdateGroup *)((u8 *)actor + 0x328) /* PS1-layout */;
 
-    sub = (u16 *)((u8 *)rec + 0x328) /* PS1-layout */;
-    hit = func_8010DA30(rec, 2, 8);
-    switch (rec->f0B) {
+    probe_result = func_8010DA30(actor, 2, 8);
+    switch (actor->f0B) {
     case 0:
-        rec->f330 = 0x1E;
-        rec->fAC = 0;
-        rec->f0B = 1;
+        group->probe_countdown = 0x1E;
+        actor->fAC = 0;
+        actor->f0B = 1;
         return;
     case 1:
-        left = rec->f330 - 1;
-        rec->f330 = left;
-        if (((u32) left << 0x10) == 0) {
-            rec->f0B = 2;
+        ticks_left = group->probe_countdown - 1;
+        group->probe_countdown = ticks_left;
+        if (((u32) ticks_left << 0x10) == 0) {
+            actor->f0B = 2;
             return;
         }
         return;
     case 2:
-        f32c = rec->f32C;
-        if (f32c & 0x20) {
-            rec->f32C = (u16) (f32c | 0x80);
-            if (hit & 2) {
-                rec->f32C = (u16) (f32c | 0x180);
+        flags = group->flags;
+        if (flags & 0x20) {
+            group->flags = flags | 0x80;
+            if (probe_result & 2) {
+                group->flags = flags | 0x180;
             }
         }
-        sub[2] = (u16) (sub[2] | 1);
+        group->flags |= 1;
         break;
     }
 }

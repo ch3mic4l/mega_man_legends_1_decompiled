@@ -228,10 +228,10 @@ void Stg_actor_slot_run(ObjHdr *h);
 void Stg_talk_npc_setup(u8 *);
 void func_8010C224(u8 *rec, u8 on);
 void func_8010C204(u8 *rec, u8 on);
-s32 func_8010C3F0(StgRec *rec, u32 *hit);
-void func_8010C0B4(StgRec *rec, s32 turn_flags);
+s32 Stg_npc_move_or_free(StgRec *rec, u32 *hit);
+void Stg_npc_set_turn_rate(StgRec *rec, s32 turn_flags);
 void Stg_npc_pick_mode_by_distance(StgRec *rec);
-void func_8010C37C(StgRec *rec, s32 advance);
+void Stg_npc_turn_back_after_hits(StgRec *rec, s32 advance);
 
 /* The same body as st1b func_801054DC (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 add func_80031BEC(player pos, own pos, f56, f64) to f56, 4 and 5 play
  * animations 4 and 3, 6 hold 0x258 above the ground, 8 turn by func_80031D5C). `probe` is the value the probe helper fills in and its consumer reads; its meaning
@@ -260,14 +260,14 @@ void func_8010BB0C(StgRec *actor, s32 unused) {
         actor->f54 = (actor->f54 + *(u16 *)(sub + 0x18)) & 0xFFF; /* PS1-layout */
         actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
         actor->f58 = (actor->f58 + *(u16 *)(sub + 0x1C)) & 0xFFF; /* PS1-layout */
-        if (func_8010C3F0(actor, &probe) & 0xFF) { /* & 0xFF kept: without it 40 differing lines, 1088 -> 1084 B */
+        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) { /* & 0xFF kept: without it 40 differing lines, 1088 -> 1084 B */
             return;
         }
         ground_y = func_80048E6C((u8 *)actor);
         actor->pos.y = ground_y;
         actor->f20 = (u32)ground_y << 0x10;
         if (probe != 0) {
-            func_8010C0B4(actor, probe);
+            Stg_npc_set_turn_rate(actor, probe);
         }
         Stg_npc_pick_mode_by_distance(actor);
         func_80032488(actor);
@@ -279,7 +279,7 @@ void func_8010BB0C(StgRec *actor, s32 unused) {
         break;
     case 2:
         if (actor->f09 == 0xA) {
-            func_8010C0B4(actor, 0);
+            Stg_npc_set_turn_rate(actor, 0);
             actor->f08 = 1;
             actor->f09 = rand() & 0x3F;
         }
@@ -290,14 +290,14 @@ void func_8010BB0C(StgRec *actor, s32 unused) {
         turn = (s16)func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&actor->pos, actor->f56, actor->f64); /* (s16) kept: without it 40 differing lines, 1088 -> 1080 B */
         probe = turn;
         actor->f56 = (actor->f56 + turn) & 0xFFF;
-        if (func_8010C3F0(actor, &probe) & 0xFF) { /* & 0xFF kept: 38 differing lines, 1088 -> 1084 B */
+        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) { /* & 0xFF kept: 38 differing lines, 1088 -> 1084 B */
             return;
         }
         ground_y2 = func_80048E6C((u8 *)actor);
         actor->pos.y = ground_y2;
         actor->f20 = (u32)ground_y2 << 0x10;
         if (probe != 0) {
-            func_8010C0B4(actor, probe);
+            Stg_npc_set_turn_rate(actor, probe);
         }
         Stg_npc_pick_mode_by_distance(actor);
         goto animate;
@@ -314,14 +314,14 @@ void func_8010BB0C(StgRec *actor, s32 unused) {
         } else {
             func_80032488(actor);
         }
-        if (func_8010C3F0(actor, &probe) & 0xFF) { /* & 0xFF kept: 36 differing lines, 1088 -> 1084 B */
+        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) { /* & 0xFF kept: 36 differing lines, 1088 -> 1084 B */
             return;
         }
         ground_y3 = func_80048E6C((u8 *)actor);
         actor->pos.y = ground_y3;
         actor->f20 = (u32)ground_y3 << 0x10;
         if (probe != 0) {
-            func_8010C0B4(actor, probe);
+            Stg_npc_set_turn_rate(actor, probe);
         }
         break;
     case 5:
@@ -333,11 +333,11 @@ void func_8010BB0C(StgRec *actor, s32 unused) {
         } else {
             func_80032488(actor);
         }
-        if (func_8010C3F0(actor, &probe) & 0xFF) { /* & 0xFF kept: 34 differing lines, 1088 -> 1084 B */
+        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) { /* & 0xFF kept: 34 differing lines, 1088 -> 1084 B */
             return;
         }
         if (probe != 0) {
-            func_8010C0B4(actor, probe);
+            Stg_npc_set_turn_rate(actor, probe);
         }
         break;
     case 6:
@@ -351,13 +351,13 @@ void func_8010BB0C(StgRec *actor, s32 unused) {
         } else {
             actor->f46 = 0;
         }
-        if (func_8010C3F0(actor, &probe) & 0xFF) { /* & 0xFF kept: 30 differing lines, 1088 -> 1084 B */
+        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) { /* & 0xFF kept: 30 differing lines, 1088 -> 1084 B */
             return;
         }
         if (probe != 0 || (actor->f09 & 0x3F) == 0) {
-            func_8010C0B4(actor, probe);
+            Stg_npc_set_turn_rate(actor, probe);
         }
-        func_8010C37C(actor, probe);
+        Stg_npc_turn_back_after_hits(actor, probe);
         actor->f09 = actor->f09 + 1;
         goto animate;
     case 8:
@@ -426,8 +426,9 @@ void Stg_talk_npc_step(StgRec *rec, s32 unused) {
 }
 
 /* Sets three halfwords of the StgSub view at +0x348 (+0x18 = 0, +0x1A = v, +0x1C = 0). v starts as f362. With turn_flags == 0 it becomes
- * (((rand() * scratchpad halfword at +0x2) & 0xF) - 8) * 4; otherwise, with t = turn_flags >> 12: mask 0x01 of t sets v = 0x10, then mask 0x02 of t negates v. */
-void func_8010C0B4(StgRec *rec, s32 turn_flags) {
+ * (((rand() * scratchpad halfword at +0x2) & 0xF) - 8) * 4; otherwise, with t = turn_flags >> 12: mask 0x01 of t sets v = 0x10, then mask 0x02 of t negates v.
+ * Called by the roaming NPC with Stg_npc_move_or_free's collision bits: 0 picks a random wander turn, bit 0x1000 sets the turn to 0x10 and bit 0x2000 negates the selected turn (the stored +0x362 rate when 0x1000 is clear). */
+void Stg_npc_set_turn_rate(StgRec *rec, s32 turn_flags) {
     s32 t;
     s32 sv;
     u32 v;
@@ -540,25 +541,27 @@ s32 Stg_talk_npc_wait_select(u8 *rec) {
     return 0;
 }
 
-/* When advance != 0: f0C++; once (s8)f0C reaches 0x3D it is reset to 0, f08 = 8 and f66 = (f56 + (rand() & 0x3F) + 0x7D0) & 0xFFF. */
-void func_8010C37C(StgRec *rec, s32 advance) {
-    s32 r;
+/* When advance != 0: f0C++; once (s8)f0C reaches 0x3D it is reset to 0, f08 = 8 and f66 = (f56 + (rand() & 0x3F) + 0x7D0) & 0xFFF.
+ * Called by the roaming NPC's hover mode 6 with Stg_npc_move_or_free's collision bits: after 0x3D frames with a hit ((s8)f0C >= 0x3D) it sends the NPC to mode 8 with the new heading f66 about half a turn away. */
+void Stg_npc_turn_back_after_hits(StgRec *rec, s32 advance) {
+    s32 turn_offset;
 
     if (advance != 0) {
         rec->f0C++;
         if ((s8)rec->f0C >= 0x3D) {
             rec->f0C = 0;
-            r = (rand() & 0x3F) + 0x7D0;
+            turn_offset = (rand() & 0x3F) + 0x7D0;
             rec->f08 = 8;
-            rec->f66 = (rec->f56 + r) & 0xFFF;
+            rec->f66 = (rec->f56 + turn_offset) & 0xFFF;
         }
     }
 }
 
 s32 func_80048DAC(StgPos *);
 /* func_8002FEA4(rec, f44, f46, 0). When func_80048DAC(&pos) is non-zero the record is freed with func_80031824 and 1 is returned. Otherwise
- * *hit = func_8004B414(rec) and 0 is returned. */
-s32 func_8010C3F0(StgRec *rec, u32 *hit) {
+ * *hit = func_8004B414(rec) and 0 is returned.
+ * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *hit. */
+s32 Stg_npc_move_or_free(StgRec *rec, u32 *hit) {
     func_8002FEA4((u8 *) rec, (s32) rec->f44, (s32) rec->f46, 0);
     if (func_80048DAC(&rec->pos) != 0) {
         func_80031824((u8 *) rec);
@@ -585,8 +588,9 @@ void func_8010C460(StgRec *rec) {
 }
 
 extern u32 D_801170CC[];
-/* Copies pos, fix and rot to pos2, fix2 and rot2, then calls D_801170CC[f08](rec). */
-void func_8010C4C4(StgRec *rec) {
+/* Per-frame entry of the rise-away NPC: copies pos, fix and rot to pos2, fix2 and rot2, then runs state f08 of its
+ * table D_801170CC (slot 0 Stg_npc_rise_away_init, slot 1 Stg_npc_rise_away_step). */
+void Stg_npc_rise_away_run(StgRec *rec) {
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
@@ -594,8 +598,9 @@ void func_8010C4C4(StgRec *rec) {
 }
 
 /* Set-up: Stg_talk_npc_setup(rec); func_800322A8(rec, 3, rand() & 3); func_8010C224(rec, 1); func_8010C204(rec, 0); f08++; f46 = -0x10; f74 = 1;
- * pos.y -= 0x50 with f20 = pos.y << 16; func_8001A050(0x109, &pos). */
-void func_8010C560(StgRec *rec) {
+ * pos.y -= 0x50 with f20 = pos.y << 16; func_8001A050(0x109, &pos).
+ * Slot 0 of the rise-away actor's two-entry state table D_801170CC (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109. */
+void Stg_npc_rise_away_init(StgRec *rec) {
     u16 new_y;
     u8 next_step; /* codegen: a byte copy of f08 + 1 (addiu, then sb); an s32 or u32 local changes 8 lines */
 
@@ -613,20 +618,21 @@ void func_8010C560(StgRec *rec) {
     func_8001A050(0x109, &rec->pos);
 }
 
-/* Frees the record (func_80031824) when pos.y is below func_80048E6C(rec) - 0x7D0. f46 -= 0x10; then func_8010C3F0(rec, &sp10), and when that returns 0
- * func_80032488(rec). */
-void func_8010C5F4(StgRec *r) {
+/* Frees the record (func_80031824) when pos.y is below func_80048E6C(rec) - 0x7D0. f46 -= 0x10; then Stg_npc_move_or_free(rec, &sp10), and when that returns 0
+ * func_80032488(rec).
+ * Slot 1 of the rise-away actor's two-entry state table D_801170CC (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
+void Stg_npc_rise_away_step(StgRec *rec) {
     u32 lim_word;
     u32 lim;
 
-    lim = (s16) func_80048E6C((u8 *)r) - 0x7D0; /* NEEDED: the return halfword; without the cast 2 differing lines, 120 -> 112 B */
+    lim = (s16) func_80048E6C((u8 *)rec) - 0x7D0; /* NEEDED: the return halfword; without the cast 2 differing lines, 120 -> 112 B */
     lim_word = lim;
-    if ((u32) r->pos.y < lim) {
-        func_80031824((u8 *)r);
+    if ((u32) rec->pos.y < lim) {
+        func_80031824((u8 *)rec);
     }
-    r->f46 = r->f46 - 0x10;
-    if (!(func_8010C3F0(r, &lim_word) & 0xFF)) { /* NEEDED: the return byte; without the mask 1 differing line, 120 -> 116 B */
-        func_80032488(r);
+    rec->f46 = rec->f46 - 0x10;
+    if (!(Stg_npc_move_or_free(rec, &lim_word) & 0xFF)) { /* NEEDED: the return byte; without the mask 1 differing line, 120 -> 116 B */
+        func_80032488(rec);
     }
 }
 

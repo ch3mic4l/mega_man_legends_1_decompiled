@@ -416,7 +416,7 @@ void Stg_actor_slot_run(ObjHdr *h);
 void func_80111430(u8 *arg0, u8 arg1);
 void func_80111450(u8 *arg0, u8 arg1);
 extern u32 D_8013136C[];
-void func_801116F0(StgRec *arg0);
+void Stg_npc_rise_away_run(StgRec *arg0);
 void func_80112230(StgRec *arg0);
 extern u32 D_801313F8[];
 void func_801143D8(StgRec *arg0);
@@ -3884,8 +3884,9 @@ void func_80120434(StgRec *obj) {
 }
 
 extern u32 D_80131CDC[];
-/* Copies pos, fix and rot to pos2, fix2 and rot2, then runs the handler that the table D_80131CDC holds at f08 with the record. */
-void func_801204C4(ObjHdr *h) {
+/* Copies pos, fix and rot to pos2, fix2 and rot2, then runs the handler that the table D_80131CDC holds at f08 with the record.
+ * The same function as st0c's Stg_sprite_drop_run (identical asm: tools/families.py): copies pos, fix and rot to pos2, fix2 and rot2, then runs state f08 of its table. */
+void Stg_sprite_drop_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
@@ -3900,7 +3901,7 @@ extern u8 D_80131CC5[11];
 extern u8 D_80131CD0[12];
 extern u8 D_80131CD1[11];
 
-/* Sets up the effect record that func_801204C4 steps from its table D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
+/* Sets up the effect record that Stg_sprite_drop_run steps from its table D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
  * texture bytes: 0x40 / 0x80, or the first pair of D_80131CC4 (flag 8 clear) / D_80131CD0 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
  * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when func_80049C24 returns nonzero, else to the next one.
  * Slot 0 of the sprite drop's state table (by f08) D_80131CDC. */
@@ -4603,7 +4604,7 @@ s32 Stg_throwable_hit_bounce(StgRec *arg0);
  * (-sin and -cos times the speed +0x9C, shifted down by 4; +0x46 = -(+0xA0 << 8)), the fixed-point position +0x34/+0x3C behind the record, the
  * shape bytes +0x96/+0x97 from the frame table (D_80132158 with flag 0x80 of byte +3, else D_80132140), and starts the motion: Stg_throwable_hit_bounce may
  * jump to state 3; +0x90..+0x94 get the position, +0x92 less 0x10. Then the state is stepped.
- * The same function as st00's func_8010F47C (identical asm: tools/families.py).
+ * The same function as st00's Stg_throwable_launch (identical asm: tools/families.py).
  * Launch state of a throwable object (the handler row's state 0); its hits go to Stg_throwable_hit_bounce. */
 void Stg_throwable_launch(StgRec *rec) {
     /* unused frame slot shared with the sibling functions func_8010F8E8, func_8010FC88 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
@@ -5377,9 +5378,9 @@ void Stg_route_actor_init(StgRec *obj) {
 
 extern u32 D_801321CC[];
 extern u8 D_80132260[];
-void func_80123FB8(StgRec *arg0);
+void Stg_route_actor_check_links(StgRec *arg0);
 
-/* Does nothing unless f0C is 0. Then it calls func_80123FB8 and the handler D_801321CC[f09]. If the byte fF0 is 0, the player's life is below
+/* Does nothing unless f0C is 0. Then it calls Stg_route_actor_check_links and the handler D_801321CC[f09]. If the byte fF0 is 0, the player's life is below
  * half of its fB0 and the mask 0x08000000 of D_80098A58 is clear, it plays func_80053A08(0, 0x15) and sets fF0 to 1. The player's f71
  * drives the byte +0xF1 of the record: a nonzero value is cleared when f71 is not negative; when f71 is negative, the value is 0 and the mask is
  * clear, func_80053A08(0, D_80132260[+0xF2]) plays, +0xF1 becomes 1 and +0xF2 counts up to 2. When the player's f184 holds this record's
@@ -5393,7 +5394,7 @@ void Stg_route_actor_step(StgRec *obj) {
     if (obj->f0C != 0) {
         return;
     }
-    func_80123FB8(obj);
+    Stg_route_actor_check_links(obj);
     PS1_FN(StgFn, D_801321CC[obj->f09])(obj);
     if (*(u8 *)&obj->fF0 == 0 && *(s16 *)((u8 *)pl + 0x6E) < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) { /* PS1-layout: the halfword at +0x6E */
         func_80053A08(0, 0x15);
@@ -5814,8 +5815,9 @@ void func_80123F4C(StgMove *obj) {
 }
 
 /* For each of the four addresses at +0xCC, +0xD0, +0xD4 and +0xD8, whose target's byte 2 is not 0x33, it clears the mask 1, 2, 4 and 8
- * of the byte +0xEE. */
-void func_80123FB8(StgRec *obj) {
+ * of the byte +0xEE.
+ * Called by Stg_route_actor_step on each frame where f0C == 0, before its f09 mode handler. */
+void Stg_route_actor_check_links(StgRec *obj) {
     if (PS1_P(u8, *(u32 *)((u8 *)obj + 0xCC))[2] != 0x33) { /* PS1-layout */
         *((u8 *)obj + 0xEE) &= 0xFE; /* PS1-layout */
     }
@@ -5860,8 +5862,9 @@ void Stg_facing_actor_run(StgFx *obj) {
 
 /* Set-up of a stage object. It copies the position to +0xAC, clears f54, f58, the words +0x44, +0x48, +0x64 and +0x74 and f70, sets the
  * mask 6 in f00, calls func_8002F9C4, sets +0x78 and f10 to the addresses of D_80132264 and D_80132270, f08 to 3 when f0D is not 0
- * else 1, the state to 0 and fB4 to 0x808080. */
-void func_801241A8(StgRec *obj) {
+ * else 1, the state to 0 and fB4 to 0x808080.
+ * Slot 0 of the facing actor's f08 table D_801321E0 (slot 1 Stg_facing_check, slot 3 Stg_facing_actor_select_request). */
+void Stg_facing_actor_init(StgRec *obj) {
     /* the four clears at +0x44, +0x48, +0x64, +0x74 are word stores over the halfword/byte fields; narrower stores covering the same bytes grow the function 184 -> 200 bytes */
     *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout */
     obj->f54 = 0;
@@ -5929,8 +5932,9 @@ void Stg_facing_check(StgRec *obj) {
 
 /* By state. 0 adds 1 to the state, clears the words +0x44 and +0x48 and continues as state 1. 1 waits for the player's f184 to hold this
  * record's address, then calls func_80063BC8 with the position, 0, 0 and f0C and adds 1 to the state. 2 sets the state back to 1 when
- * D_800987B0[0] is 0. */
-void func_801243B8(StgRec *obj) {
+ * D_800987B0[0] is 0.
+ * Slot 3 of the facing actor's f08 table (the second entry of D_801321E8; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
+void Stg_facing_actor_select_request(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 state_byte = obj->state;
     s32 state = state_byte & 0xFF;

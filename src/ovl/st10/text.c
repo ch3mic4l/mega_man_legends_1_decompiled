@@ -422,78 +422,78 @@ void func_800318D8(u8 *);
 extern s16 D_80098A72;
 extern u32 D_800C4C6C[]; /* main's table of actor addresses */
 
-/* A player sequence stepped by state byte f0D: puts the player at a fixed saved position and
- * rotation, then plays func_80053A08(0, 6 / 7 / 8) cues, each followed by a wait on mask 0x08000000 of
- * D_80098A58 (the first cue waits for D_80098A72 == 0). Then, only once func_80031618() allocates an
- * effect, places it above actor D_800C4C6C[0] and calls func_800318D8(actor); last step func_8001F158. */
-void func_80100E68(StgRec *h) {
-    PL_WORK *object_rec = (PL_WORK *)h; /* the record is the player: the table's type is StgRec */
-    StgRec *actor;
-    StgFx *fx;
+/* First-visit Yass player cue. Restores the scripted position and heading, then opens
+ * message entries 6, 7 and 8 in order and waits for the close flag after each.
+ * After an effect slot is available, places it at the scene actor with Y offset -0x64,
+ * queues that actor for release, and advances the scene script on the next state. */
+void Stg_step_yass_player_cue_sequence(StgRec *record) {
+    PL_WORK *player = (PL_WORK *)record; /* the cue table takes StgRec *; this entry receives player work */
+    StgRec *scene_actor;
+    StgFx *effect;
 
-    actor = PS1_P(StgRec, D_800C4C6C[0]);
-    switch (*(s8 *)&object_rec->f0D) { /* lb: the state byte is loaded signed */
+    scene_actor = PS1_P(StgRec, D_800C4C6C[0]);
+    switch ((s8)player->f0D) { /* lb: the state byte is loaded signed */
     case 0:
-        object_rec->savedPos.x = -0x220C;
-        object_rec->savedPos.y = -0x201;
-        object_rec->savedPos.z = -0x15B0;
-        object_rec->savedRot.y = 0x800;
-        object_rec->f448 = 0x30;
-        object_rec->savedRot.x = 0;
-        object_rec->savedRot.z = 0;
-        object_rec->f184 = 0;
-        object_rec->f00 &= 0xFD;
-        object_rec->savedFix.x = (u32)object_rec->savedPos.x << 16;
-        object_rec->f0D++;
-        object_rec->savedFix.y = (u32)object_rec->savedPos.y << 16;
-        object_rec->savedFix.z = (u32)object_rec->savedPos.z << 16;
+        player->savedPos.x = -0x220C;
+        player->savedPos.y = -0x201;
+        player->savedPos.z = -0x15B0;
+        player->savedRot.y = 0x800;
+        player->f448 = 0x30;
+        player->savedRot.x = 0;
+        player->savedRot.z = 0;
+        player->f184 = 0;
+        player->f00 &= 0xFD;
+        player->savedFix.x = (u32)player->savedPos.x << 16;
+        player->f0D++;
+        player->savedFix.y = (u32)player->savedPos.y << 16;
+        player->savedFix.z = (u32)player->savedPos.z << 16;
         return;
     case 1:
         if (D_80098A72 == 0) {
             func_80053A08(0, 6);
-            object_rec->f0D++;
+            player->f0D++;
         }
         return;
     case 2:
         if (D_80098A58 & 0x08000000) {
             return;
         }
-        object_rec->f0D++;
+        player->f0D++;
         return;
     case 3:
         func_80053A08(0, 7);
-        object_rec->f0D++;
+        player->f0D++;
         return;
     case 4:
         if (D_80098A58 & 0x08000000) {
             return;
         }
-        object_rec->f0D++;
+        player->f0D++;
         return;
     case 5:
         func_80053A08(0, 8);
-        object_rec->f0D++;
+        player->f0D++;
         return;
     case 6:
         if (D_80098A58 & 0x08000000) {
             return;
         }
-        object_rec->f0D++;
+        player->f0D++;
         return;
     case 7:
-        fx = (StgFx *)func_80031618();
-        if (fx != NULL) {
-            fx->kind = 5;
-            fx->f2 = 0x80;
-            fx->f3 = 0x41;
-            fx->f38 = actor->pos;
-            fx->f38.y = actor->pos.y - 0x64;
-            func_800318D8((u8 *)actor);
-            object_rec->f0D++;
+        effect = (StgFx *)func_80031618();
+        if (effect != NULL) {
+            effect->kind = 5;
+            effect->f2 = 0x80;
+            effect->f3 = 0x41;
+            effect->f38 = scene_actor->pos;
+            effect->f38.y = scene_actor->pos.y - 0x64;
+            func_800318D8((u8 *)scene_actor);
+            player->f0D++;
         }
         return;
     case 8:
-        object_rec->f0D++;
+        player->f0D++;
         func_8001F158();
         return;
     }
@@ -677,7 +677,7 @@ void Stg_hopper_init(u8 *hdr) {
 
 void func_80032488(void *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-s32 func_801020E0(StgRec *arg0);
+s32 Stg_actor_shadow_take_hit(StgRec *arg0);
 extern u32 St10_shadow_handlers[];
 /* Saves the actor transform before its state handler runs each frame.
  * Advances animation, timers and collision, then draws the enabled effect
@@ -693,7 +693,7 @@ void Stg_actor_shadow_step(u8 *object) {
     actor->f15E = 0x4210;
     tail->control.random = rand();
     if ((tail->control.flags & 0x104) == 0x104)
-        func_801020E0(actor);
+        Stg_actor_shadow_take_hit(actor);
     PS1_FN(StgFn, St10_shadow_handlers[actor->f09])(actor);
     if (tail->control.flags & 1) {
         /* Read f09 after the state handler, which can change it. Caching: 17 differing lines. */
@@ -1072,38 +1072,35 @@ void Stg_hopper_chase_player(StgRec *rec) {
 
 extern u8 D_80113EC4[4];
 
-/* Returns 1 always. When the low 24 bits (s2) of the word at 0x35C are non-zero: with any of
- * mask 0x38000000 set, fB2 = f6E, f6E -= s2 and, when (s16) f6E <= 0, fB2 = f6E = -1, sub flags
- * &= 0xFFF3, up to four StgFx (func_80031618, kind 1) from f180 rows D_80113EC4, f09 = 3, state
- * and f0B cleared (s2 then holds a table byte); then with sub flags mask 0x08 set: fA += s2,
- * and on a hit of mask 0x20000000 or (s16) fA >= the table byte plays func_8001A050(0xA2),
- * turns f56 via func_80031F84, f09 = 1 or 2, fA = 0; with mask 0x08 set the state and f0B are cleared whether or not
- * that test passes,
- * and with the flag clear it plays 0xA0; then f15E = 0x7FFF. Without mask 0x38000000 it plays
- * 0xA3. */
-s32 func_801020E0(StgRec *obj) {
-    StgDamageTail *t = (StgDamageTail *)((u8 *)obj + 0x348); /* PS1-layout */
-    s32 s2;
+/* Damage handler of the shadow actor, called by its per-frame step when the sub flags have both bits of mask 0x104;
+ * always returns 1. The damage is the low 24 bits of the word at +0x35C. With word mask 0x38000000 it moves f6E to fB2,
+ * subtracts the damage and, when (s16)f6E <= 0, sets f6E = fB2 = -1, spawns up to four kind-1 effects, sets f09 = 3 and
+ * takes byte 0x19 of the kind's record (the fA limit) as the amount. With sub flags mask 8 it adds the amount to fA and,
+ * on word mask 0x20000000 or fA >= that limit, plays 0xA2 and turns f56 away (f09 = 1 or 2). Else sound 0xA0 (no mask 8)
+ * or 0xA3 (no mask 0x38000000). */
+s32 Stg_actor_shadow_take_hit(StgRec *obj) {
+    StgDamageTail *tail = (StgDamageTail *)((u8 *)obj + 0x348); /* PS1-layout */
+    s32 amount;
     s16 i; /* matching form: a narrow loop index (an s32 index changes the sign extension and register allocation) */
-    u16 nw;
+    u16 new_life;
     StgFx *fx;
-    s32 r;
+    s32 turn;
 
-    s2 = *(u32 *)((u8 *)obj + 0x35C) /* PS1-layout */ & ((1u << 24) - 1);
-    if (s2 != 0) {
+    amount = *(u32 *)((u8 *)obj + 0x35C) /* PS1-layout */ & ((1u << 24) - 1);
+    if (amount != 0) {
         if (*(u32 *)((u8 *)obj + 0x35C) /* PS1-layout */ & 0x38000000) {
             /* NEEDED (formlint plain variants): reread obj->f6E x2 cached in a new local of the
              * field's own type: 13 differing lines, size 600 -> 604 B.
              */
             obj->fB2 = obj->f6E;
-            nw = obj->f6E - s2;
-            obj->f6E = nw;
-            if ((s16)nw <= 0) {
+            new_life = obj->f6E - amount;
+            obj->f6E = new_life;
+            if ((s16)new_life <= 0) {
                 obj->fB2 = -1;
                 obj->f6E = -1;
                 obj->sub.flags = obj->sub.flags & 0xFFF3;
                 i = 0;
-                s2 = PS1_P(u8, *PS1_P(u32, D_80098844 + obj->f02 * 4))[0x19]; /* PS1-layout */
+                amount = PS1_P(u8, *PS1_P(u32, D_80098844 + obj->f02 * 4))[0x19]; /* PS1-layout */
                 do {
                     fx = (StgFx *)func_80031618();
                     if (fx == NULL) {
@@ -1120,21 +1117,21 @@ s32 func_801020E0(StgRec *obj) {
                 obj->f09 = 3;
                 *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
             }
-            if (((StgSub *)t)->flags & 8) {
-                /* NEEDED (formlint plain variants): reread t->fA x2 cached in a new local of the
+            if (((StgSub *)tail)->flags & 8) {
+                /* NEEDED (formlint plain variants): reread tail->fA x2 cached in a new local of the
                  * field's own type: 7 differing lines, size 600 -> 604 B.
                  */
-                t->fA = t->fA + s2;
-                if ((*(u32 *)((u8 *)t + 0x14) /* PS1-layout */ & 0x20000000) || ((s16)t->fA >= PS1_P(u8, *PS1_P(u32, D_80098844 + obj->f02 * 4))[0x19] /* PS1-layout */)) {
+                tail->fA = tail->fA + amount;
+                if ((*(u32 *)((u8 *)tail + 0x14) /* PS1-layout */ & 0x20000000) || ((s16)tail->fA >= PS1_P(u8, *PS1_P(u32, D_80098844 + obj->f02 * 4))[0x19] /* PS1-layout */)) {
                     func_8001A050(0xA2, &obj->pos);
-                    r = func_80031F84(&obj->pos, (u8 *)t + 0x1C /* PS1-layout */, obj->f56, 0);
-                    obj->f56 = r + 0x800;
-                    if (r & 0xFFFF0000) {
+                    turn = func_80031F84(&obj->pos, (u8 *)tail + 0x1C /* PS1-layout */, obj->f56, 0);
+                    obj->f56 = turn + 0x800;
+                    if (turn & 0xFFFF0000) {
                         obj->f09 = 1;
                     } else {
                         obj->f09 = 2;
                     }
-                    t->fA = 0;
+                    tail->fA = 0;
                 }
                 *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
             } else {

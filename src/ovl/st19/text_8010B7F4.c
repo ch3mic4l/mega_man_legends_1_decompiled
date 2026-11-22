@@ -55,7 +55,7 @@ void func_80100780(void);
 extern s8 D_800C1B61[];
 extern u32 D_80116C20[];
 extern u8 D_800989F8[];
-void func_801007CC(void);
+void Stg_area_row_handler_run(void);
 void func_80017C30(u32 a);
 void func_8001D854(u8 a);
 s32 Sce_flag_test(u32 a);
@@ -244,7 +244,7 @@ extern u8 D_80117F17[];
 extern u8 D_80117F19[];
 void func_80109874(StgRec *arg0);
 extern u32 D_80118070[];
-void func_80109B18(ObjHdr *arg0);
+void Stg_sprite_drop_run(ObjHdr *arg0);
 void func_8010A04C(StgRec *arg0, StgFx *arg1);
 void func_8010A08C(StgRec *arg0, StgFx *arg1);
 extern u32 D_80118094[];
@@ -488,19 +488,20 @@ void func_8010BD20(StgMove *rec) {
 }
 
 /* For each of the four words at 0xCC, 0xD0, 0xD4, 0xD8: if the byte at +2 of the record it points to
- * is not 0x33, clear mask 0x01, 0x02, 0x04, 0x08 (in that order) of the byte at 0xEE. */
-void func_8010BD8C(StgRec *r) {
-    if (PS1_P(u8, *(u32 *)((u8 *)r + 0xCC))[2] != 0x33) { /* PS1-layout */
-        *((u8 *)r + 0xEE) &= 0xFE; /* PS1-layout */
+ * is not 0x33, clear mask 0x01, 0x02, 0x04, 0x08 (in that order) of the byte at 0xEE.
+ * Called by Stg_route_actor_step on each frame where f0C == 0, before its f09 mode handler. */
+void Stg_route_actor_check_links(StgRec *rec) {
+    if (PS1_P(u8, *(u32 *)((u8 *)rec + 0xCC))[2] != 0x33) { /* PS1-layout */
+        *((u8 *)rec + 0xEE) &= 0xFE; /* PS1-layout */
     }
-    if (PS1_P(u8, *(u32 *)((u8 *)r + 0xD0))[2] != 0x33) { /* PS1-layout */
-        *((u8 *)r + 0xEE) &= 0xFD; /* PS1-layout */
+    if (PS1_P(u8, *(u32 *)((u8 *)rec + 0xD0))[2] != 0x33) { /* PS1-layout */
+        *((u8 *)rec + 0xEE) &= 0xFD; /* PS1-layout */
     }
-    if (PS1_P(u8, *(u32 *)((u8 *)r + 0xD4))[2] != 0x33) { /* PS1-layout */
-        *((u8 *)r + 0xEE) &= 0xFB; /* PS1-layout */
+    if (PS1_P(u8, *(u32 *)((u8 *)rec + 0xD4))[2] != 0x33) { /* PS1-layout */
+        *((u8 *)rec + 0xEE) &= 0xFB; /* PS1-layout */
     }
-    if (PS1_P(u8, *(u32 *)((u8 *)r + 0xD8))[2] != 0x33) { /* PS1-layout */
-        *((u8 *)r + 0xEE) &= 0xF7; /* PS1-layout */
+    if (PS1_P(u8, *(u32 *)((u8 *)rec + 0xD8))[2] != 0x33) { /* PS1-layout */
+        *((u8 *)rec + 0xEE) &= 0xF7; /* PS1-layout */
     }
 }
 
@@ -553,28 +554,29 @@ extern u8 D_80118214[];
 extern u8 D_80118220[];
 /* Init: registers the record in the stage bank (func_8002F9C4), takes its values from D_80118214 and
  * D_80118220, and starts it in step 3 (f0D nonzero) or 1.
- * The same function as st05's func_801241A8 (identical asm: tools/families.py). */
-void func_8010BF7C(StgRec *r) {
+ * The same function as st05's Stg_facing_actor_init (identical asm: tools/families.py).
+ * Slot 0 of the facing actor's f08 table D_80118190 (slot 1 Stg_facing_check, slot 3 Stg_facing_actor_select_request). */
+void Stg_facing_actor_init(StgRec *rec) {
     /* the four clears at +0x44, +0x48, +0x64, +0x74 are word stores over the halfword/byte fields; narrower stores covering the same bytes grow the function 184 -> 200 bytes */
-    *(StgPos *)((u8 *)r + 0xAC) = r->pos; /* PS1-layout */
-    r->f54 = 0;
-    r->f58 = 0;
-    STG_SET_HALF_PAIR(r->f44, r->f46, 0, 0);
-    STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0);
-    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
-    STG_SET_BYTE_QUAD(r->f70, r->f71, r->f72, r->f73, 0, 0, 0, 0);
-    STG_SET_BYTE_QUAD(r->f74, r->f75, r->f76, r->f77, 0, 0, 0, 0);
-    r->f00 |= 6;
-    func_8002F9C4((u8 *)r, NULL);
-    r->f78 = (s32)PS1_A(D_80118214);
-    r->f10 = (s32)PS1_A(D_80118220);
-    if (r->f0D != 0) {
-        r->f08 = 3;
+    *(StgPos *)((u8 *)rec + 0xAC) = rec->pos; /* PS1-layout */
+    rec->f54 = 0;
+    rec->f58 = 0;
+    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
+    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
+    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
+    STG_SET_BYTE_QUAD(rec->f70, rec->f71, rec->f72, rec->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
+    rec->f00 |= 6;
+    func_8002F9C4((u8 *)rec, NULL);
+    rec->f78 = (s32)PS1_A(D_80118214);
+    rec->f10 = (s32)PS1_A(D_80118220);
+    if (rec->f0D != 0) {
+        rec->f08 = 3;
     } else {
-        r->f08 = 1;
+        rec->f08 = 1;
     }
-    r->state = 0;
-    r->fB4 = 0x808080;
+    rec->state = 0;
+    rec->fB4 = 0x808080;
 }
 
 extern s16 D_800B5206[];
@@ -622,27 +624,28 @@ void Stg_facing_check(StgRec *obj) {
 }
 
 /* Switch on state. 0: state++, f44 = 0, f48 = 0, then as 1. 1: if the player record's f184 == rec,
- * func_80063BC8(&pos, 0, 0, f0C) and state++. 2: if D_800987B0[0] == 0, state = 1. */
-void func_8010C18C(StgRec *r) {
+ * func_80063BC8(&pos, 0, 0, f0C) and state++. 2: if D_800987B0[0] == 0, state = 1.
+ * Slot 3 of the facing actor's f08 table (the second entry of D_80118198; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
+void Stg_facing_actor_select_request(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u32 st = r->state;
+    u32 st = rec->state;
     s32 sw = st & 0xFF; /* the mask stays: without it 10 differing lines, 188 -> 184 B */
 
     switch (sw) {
     case 0:
-        r->state = st + 1;
-        STG_SET_HALF_PAIR(r->f44, r->f46, 0, 0);
-        STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0);
+        rec->state = st + 1;
+        STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
+        STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
         /* fallthrough */
     case 1:
-        if (pl->f184 == PS1_A(r)) {
-            func_80063BC8((s32)PS1_A(&r->pos), 0, 0, r->f0C);
-            r->state = r->state + 1;
+        if (pl->f184 == PS1_A(rec)) {
+            func_80063BC8((s32)PS1_A(&rec->pos), 0, 0, rec->f0C);
+            rec->state = rec->state + 1;
         }
         return;
     case 2:
         if (D_800987B0[0] == 0) {
-            r->state = 1;
+            rec->state = 1;
         }
         break;
     }

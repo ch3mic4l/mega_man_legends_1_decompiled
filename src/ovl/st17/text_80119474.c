@@ -27,7 +27,7 @@ extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
 extern u32 D_8011AEA4[];
 extern u8 D_800989F8[];
-void func_8010070C(void);
+void Stg_area_row_handler_run(void);
 void func_80100760(StgRec *arg0);
 void func_80100768(StgRec *arg0);
 void func_80100770(StgRec *arg0);
@@ -87,7 +87,7 @@ void func_801103A0(StgRec *arg0);
 void func_801103F4(StgRec *arg0);
 void func_80110414(StgRec *arg0);
 extern u32 D_8011C104[];
-void func_801106D8(ObjHdr *arg0);
+void Stg_sprite_drop_run(ObjHdr *arg0);
 void func_80110C0C(StgRec *arg0, StgFx *arg1);
 void func_80110C4C(StgRec *arg0, StgFx *arg1);
 extern u32 D_8011C128[];
@@ -243,15 +243,14 @@ void func_80119838(u8 *arg0, s32 arg1);
 extern u8 D_800C3558[];
 extern u8 D_8012204C[];
 
-/* At f10 == 0, clear mask 0x02 of the object at f28, start D_8012204C
- * through func_8001EAE8 and initialize the shared controller through func_80119838.
- * The scene sequence and table roles are not identified. */
-void func_801196A8(StgRec *obj) {
-    u8 *temp;
+/* Timeline 06 group 1, cue 1 spawns from D_8012204C at age zero,
+ * clears mask 0x02 in the f28 actor and sets shared controller mode 0. */
+void St17_cue_timeline_06_spawn_actor(StgRec *cue) {
+    u8 *actor_flags;
 
-    if (obj->f10 == 0) {
-        temp = PS1_P(u8, obj->f28);
-        *temp &= 0xFD;
+    if (cue->f10 == 0) {
+        actor_flags = PS1_P(u8, cue->f28);
+        *actor_flags &= 0xFD;
         func_8001EAE8(D_8012204C);
         func_80119838(D_800C3558, 0);
     }
@@ -278,31 +277,31 @@ void func_80119770(StgRec *unused_0) {}
 
 void func_8003187C(u8 *arg0);
 
-/* At f10 == 0, release three linked objects, reposition the f28 object and
- * reset the shared controller. At f10 == 0xC8, set state mask 0x80 and call
- * func_80017C30. The scene sequence and object kinds are not identified. */
-void func_80119778(StgRec *obj) {
-    u8 *linked_obj;
+/* At entry, releases three scene links, repositions the f28 actor and
+ * starts shared controller mode 3. At tick 0xC8, marks the cue finished
+ * and requests fade 0xA. */
+void St17_finish_timeline_06_actor_sequence(StgRec *cue) {
+    u8 *actor_bytes;
 
-    if (obj->f10 == 0) {
-        func_8003187C(PS1_P(u8, obj->f2C));
-        obj->f2C = 0;
-        func_8003187C(PS1_P(u8, obj->f30));
-        obj->f30 = 0;
-        func_8003187C(PS1_P(u8, obj->f34));
-        linked_obj = PS1_P(u8, obj->f28);
-        obj->f34 = 0;
-        *(s16 *)(linked_obj + 0x16) = -0x100; /* PS1-layout */
-        *(s16 *)(linked_obj + 0x14) = 0; /* PS1-layout */
-        *(s16 *)(linked_obj + 0x18) = 0; /* PS1-layout */
-        *(s32 *)(linked_obj + 0x1C) = 0; /* PS1-layout */
-        *(u32 *)(linked_obj + 0x20) = (u32)0xFF << 0x18; /* PS1-layout */
-        *(s32 *)(linked_obj + 0x24) = 0; /* PS1-layout */
-        *linked_obj |= 2;
+    if (cue->f10 == 0) {
+        func_8003187C(PS1_P(u8, cue->f2C));
+        cue->f2C = 0;
+        func_8003187C(PS1_P(u8, cue->f30));
+        cue->f30 = 0;
+        func_8003187C(PS1_P(u8, cue->f34));
+        actor_bytes = PS1_P(u8, cue->f28);
+        cue->f34 = 0;
+        *(s16 *)(actor_bytes + 0x16) = -0x100; /* PS1-layout */
+        *(s16 *)(actor_bytes + 0x14) = 0; /* PS1-layout */
+        *(s16 *)(actor_bytes + 0x18) = 0; /* PS1-layout */
+        *(s32 *)(actor_bytes + 0x1C) = 0; /* PS1-layout */
+        *(u32 *)(actor_bytes + 0x20) = (u32)0xFF << 0x18; /* PS1-layout */
+        *(s32 *)(actor_bytes + 0x24) = 0; /* PS1-layout */
+        *actor_bytes |= 2;
         func_80119838(D_800C3558, 3);
     }
-    if (obj->f10 == 0xC8) {
-        obj->state |= 0x80;
+    if (cue->f10 == 0xC8) {
+        cue->state |= 0x80;
         func_80017C30(0xA);
     }
 }

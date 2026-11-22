@@ -3828,7 +3828,7 @@ void Stg_route_actor_init(StgRec *r) {
     Stg_route_actor_step(r);
 }
 
-/* Per-frame, only while f0C == 0: func_801203D4, then the handler D_8012B860[f09]. Calls func_80053A08(0, 0x15) once (fF0 set to 1)
+/* Per-frame, only while f0C == 0: Stg_route_actor_check_links, then the handler D_8012B860[f09]. Calls func_80053A08(0, 0x15) once (fF0 set to 1)
    when the s16 at PL_WORK +0x6E < fB0 / 2 and D_80098A58 lacks mask 0x08000000; calls func_80053A08(0, D_8012B8F4[+0xCC.f26]) when
    PL_WORK f71 < 0, +0xCC.f25 == 0 and D_80098A58 lacks mask 0x08000000 (f25 = 1, f26 steps up to 2). f25 is cleared once f71 >= 0. When PL_WORK f184 == r, it is
    cleared; unless D_80098A58 has mask 0x08000000: fBD |= 0x40, func_80042238(pl), func_80053A08(0, 0x13), f08 = 3, f09 = 0.
@@ -3836,15 +3836,16 @@ void Stg_route_actor_init(StgRec *r) {
 void Stg_route_actor_step(StgRec *r) {
     StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 cnt;
+    u8 cnt; /* matching form: a byte local for f26 (u32 or s32: 4 differing lines, 456 -> 452 B) */
 
     if (r->f0C == 0) {
-        func_801203D4(r);
+        Stg_route_actor_check_links(r);
         PS1_FN(StgFn, D_8012B860[r->f09])(r);
         if ((u8)r->fF0 == 0 && *(s16 *)((u8 *)pl + 0x6E) /* PS1-layout */ < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) {
             func_80053A08(0, 0x15);
             *(u8 *)&r->fF0 = 1;
         }
+        /* matching form: pl->f71 read in both tests below (one cached local: 11 differing lines, 456 -> 444 B) */
         if (sub->f25 != 0) {
             if (pl->f71 >= 0) {
                 sub->f25 = 0;
@@ -3852,6 +3853,7 @@ void Stg_route_actor_step(StgRec *r) {
         }
         if (pl->f71 < 0) {
             if (sub->f25 == 0 && !(D_80098A58 & 0x08000000)) {
+                /* matching form: sub->f26 read again after the call (one cached local: 57 differing lines, 456 -> 472 B) */
                 func_80053A08(0, D_8012B8F4[sub->f26]);
                 cnt = sub->f26;
                 sub->f25 = 1;

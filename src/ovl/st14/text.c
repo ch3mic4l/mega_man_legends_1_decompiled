@@ -97,21 +97,23 @@ void func_801003B0(void) {
 extern s8 D_800C1B61[];
 extern u32 D_80114FB8[];
 extern u8 D_800989F8[];
-/* Calls the function in word (s8)D_800C1B61 of the table D_80114FB8[D_800C1B62[0]] with D_800989F8. */
-void func_801003F4(void) {
+/* Calls the function in word (s8)D_800C1B61 of the table D_80114FB8[D_800C1B62[0]] with D_800989F8.
+ * The same function as st0e's Stg_area_row_handler_run (identical asm: tools/families.py). */
+void Stg_area_row_handler_run(void) {
     PS1_FN(StgFn, PS1_P(u32, D_80114FB8[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
 extern s16 D_800C1CA4[];
 
-/* Switch on the byte at 4. 0: D_800C1CA4[0] = 0; the byte at 4 += 1. 1: when Sce_flag_test(0x7B0) != 0: func_8001DDE4(0). */
-void func_80100448(StgRec *rec) {
-    u8 *state = (u8 *)rec + 4; /* PS1-layout */
+/* Entry 0 clears the Lake Ruins work halfword on its first step.
+ * Starts transition mode 0 once scenario flag 0x7B0 is set. */
+void St14_step_entry_0_flag_7B0_transition(StgRec *scene) {
+    u8 *entry_step = (u8 *)scene + 4; /* PS1-layout */
 
-    switch (*state) {
+    switch (*entry_step) {
     case 0:
         D_800C1CA4[0] = 0;
-        *state = (*state + 1);
+        *entry_step = (*entry_step + 1);
         break;
     case 1:
         if (Sce_flag_test(0x7B0) != 0) {
@@ -135,14 +137,15 @@ void func_801004E4(StgRec *rec) {
     }
 }
 
-/* Switch on the byte at 4. 0: D_800C1CA4[0] = 0; the byte at 4 += 1. 1: when Sce_flag_test(0x7B0) != 0: func_8001DDE4(0). */
-void func_80100514(StgRec *rec) {
-    u8 *state = (u8 *)rec + 4; /* PS1-layout */
+/* Entry 3 clears the Lake Ruins work halfword on its first step.
+ * Starts transition mode 0 once scenario flag 0x7B0 is set. */
+void St14_step_entry_3_flag_7B0_transition(StgRec *scene) {
+    u8 *entry_step = (u8 *)scene + 4; /* PS1-layout */
 
-    switch (*state) {
+    switch (*entry_step) {
     case 0:
         D_800C1CA4[0] = 0;
-        *state = (*state + 1);
+        *entry_step = (*entry_step + 1);
         break;
     case 1:
         if (Sce_flag_test(0x7B0) != 0) {
