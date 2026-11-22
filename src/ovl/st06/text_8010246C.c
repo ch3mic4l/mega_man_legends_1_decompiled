@@ -286,16 +286,17 @@ void func_80102C5C(StgRec *r) {
     func_8001F070();
 }
 
-/* Cd_enqueue_2(0, 1, 0), func_8003697C(), func_80042314(Player_work), D_800A395C = 1, func_80039820(), clears flag 0x621
- * (func_8001DCD0) and sets r->f00 = 0. */
-void func_80102CE8(StgRec *r) {
+/* End the initial City Hall script after its branch plays.
+ * Reset the disc mode, restore the player, clear flag 0x621
+ * and retire the controller. */
+void St06_finish_city_hall_initial_scene(StgRec *scene) {
     Cd_enqueue_2(0, 1, 0);
     func_8003697C();
     func_80042314(D_800B51B0);
     D_800A395C = 1;
     func_80039820();
     func_8001DCD0(0x621);
-    r->f00 = 0;
+    scene->f00 = 0;
 }
 
 void Stage_queue_sound_entry(s16 a, s32 b, s32 c);
@@ -439,21 +440,22 @@ void func_80103164(StgRec *r) {
     }
 }
 
-/* When f10 (+0x10) is 0, sets mask 0x02 of Player_work f00 and puts the record at f24 (+0x24) at position (0x200, -0x708,
- * 0x800) with rot.y = 0 and the 16.16 copies of the position. */
-void func_801031C4(StgRec *r) {
-    StgMove *c;
+/* At the start of City Hall cue 3, set the player control bit
+ * and place the linked actor at its script mark. Update the
+ * heading and both representations of the position. */
+void St06_place_city_hall_linked_actor(StgRec *scene) {
+    StgMove *actor;
 
-    if (r->f10 == 0) {
+    if (scene->f10 == 0) {
         ((PL_WORK *)D_800B51B0)->f00 |= 2;
-        c = PS1_P(StgMove, r->f24);
-        c->pos.x = 0x200;
-        c->pos.y = -0x708;
-        c->pos.z = 0x800;
-        c->rot.y = 0;
-        c->fix.x = (s32)((u32)c->pos.x << 16);
-        c->fix.y = (s32)((u32)c->pos.y << 16);
-        c->fix.z = (s32)((u32)c->pos.z << 16);
+        actor = PS1_P(StgMove, scene->f24);
+        actor->pos.x = 0x200;
+        actor->pos.y = -0x708;
+        actor->pos.z = 0x800;
+        actor->rot.y = 0;
+        actor->fix.x = (s32)((u32)actor->pos.x << 16);
+        actor->fix.y = (s32)((u32)actor->pos.y << 16);
+        actor->fix.z = (s32)((u32)actor->pos.z << 16);
     }
 }
 
