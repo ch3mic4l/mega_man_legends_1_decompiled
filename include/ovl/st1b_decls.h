@@ -480,7 +480,7 @@ void Flutter_run_talk_actor_state(StgRec *arg0);
 void Flutter_begin_actor_talk_turn(StgRec *arg0);
 void Flutter_step_talk_actor_turn(StgRec *arg0);
 void Flutter_step_talk_actor_anim_09(StgRec *arg0);
-void func_80109358(StgRec *arg0);
+void Flutter_restore_talk_actor_heading(StgRec *arg0);
 void func_801093EC(s32 arg0);
 void Stg_apply_slot6_vertex_pair_10(StgRec *arg0);
 void Stg_apply_slot6_vertex_pair_12(StgRec *arg0);

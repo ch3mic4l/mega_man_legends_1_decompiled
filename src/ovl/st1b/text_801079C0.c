@@ -851,24 +851,26 @@ void Flutter_step_talk_actor_anim_09(StgRec *actor) {
     }
 }
 
-/* d = func_80031D5C(the halfword at +0x4E4, f56, the halfword at +0x4E6). If (d << 16) == 0 or Sce_flag_test(0x4E) != 0: f09 = 1, fAC = the byte at +0x4E2, the halfword at +0x4E0 |= 2, return. Else f56 = (f56 + d) & 0xFFF. */
-void func_80109358(StgRec *obj) {
-    FlutterTalkWork *talk = (FlutterTalkWork *)obj->f4E0;
-    s32 turn;
+/* Turns toward the saved heading after talk ends. At a zero turn
+ * step or with story flag 0x4E set, restores the saved animation
+ * and sets the talk-complete flag. */
+void Flutter_restore_talk_actor_heading(StgRec *actor) {
+    FlutterTalkWork *talk = (FlutterTalkWork *)actor->f4E0;
+    s32 heading_step;
     u32 saved_animation;
-    /* u16 kept: widening `pos` to u32/s32 gives 1 differing line (formlint) */
-    u16 pos;
+    /* u16 kept: widening `heading` to u32/s32 gives 1 differing line (formlint) */
+    u16 heading;
 
-    turn = func_80031D5C(talk->saved_heading, obj->f56, talk->turn_rate);
-    if ((((u32)turn << 0x10) == 0) || (Sce_flag_test(0x4EU) != 0)) {
+    heading_step = func_80031D5C(talk->saved_heading, actor->f56, talk->turn_rate);
+    if ((((u32)heading_step << 0x10) == 0) || (Sce_flag_test(0x4EU) != 0)) {
         saved_animation = talk->saved_animation;
-        obj->f09 = 1;
-        obj->fAC = saved_animation;
+        actor->f09 = 1;
+        actor->fAC = saved_animation;
         talk->flags |= 2;
         return;
     }
-    pos = obj->f56;
-    obj->f56 = ((pos + turn) & 0xFFF);
+    heading = actor->f56;
+    actor->f56 = ((heading + heading_step) & 0xFFF);
 }
 
 /* If D_800B5334 == object_addr: obj = the record at D_800B5334; obj f09 = 1, the byte at +0x4E3 = 0, the halfword at +0x4E0 = (it | 4) & 0xFFFD. */
