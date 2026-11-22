@@ -775,7 +775,8 @@ void func_8011893C(StgRec *r) {
 
 /* State 4 of the floor trigger's state table (st09 D_8011E4C0): grows its X scale back from 0 to 0x1000 over 0x10 frames (the
  * halfword +0x18 = (0x10 - f0B) << 8, Y-turned by f0C << 10), the reverse of state 2's shrink; at the end goes to f08 5, plays
- * sound 0x186 and sets event 0x7B2 (func_8001DCD0). docs/emulator.md calls the object a door. */
+ * sound 0x186 and clears scene flag 0x7B2
+ * (func_8001DCD0). docs/emulator.md calls the object a door. */
 void Stg_tile_trigger_close(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 of the record */
     s32 *record_words = (s32 *)door;
