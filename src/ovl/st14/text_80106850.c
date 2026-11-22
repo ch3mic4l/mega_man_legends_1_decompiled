@@ -643,7 +643,8 @@ void Stg_actor_walk_at_player_timed(StgRec *rec) {
         rec->state = 1;
         rec->fAC = 4;
         *(s16 *)((u8 *)rec + 0x32C) = 0x2D; /* PS1-layout */
-        *(s16 *)((u8 *)rec + 0x330) = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[*(s16 *)((u8 *)rec + 0x32E) * 16 + 0xA]; /* PS1-layout */
+        /* PS1-layout: s16 at rec + 0x330 and rec + 0x32E */
+        *(s16 *)((u8 *)rec + 0x330) = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[*(s16 *)((u8 *)rec + 0x32E) * 16 + 0xA];
     case 1:
         if (rec->fA6 == 1) {
             func_8001A050(0xB5, &rec->pos);
