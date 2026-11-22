@@ -861,11 +861,10 @@ void Stg_tile_trigger_update(ObjHdr *h) {
 s32 func_8003AC24(s32);
 s32 Map_cell_tile(s16 *);
 
-/* The initial state handler of a stage-object record: byte 0 |= 6, the entry lookup of the record in the stage's entry table (func_8002F9C4 with the key
- * at +3), the rotation matrix of the record turned about Y by (signed byte +0xC) * 0x400 (words 0x18..0x28 start as the identity), the map tile of
- * the record's point (Map_cell_tile) into the word +0x44, byte +8 counted up, the IDX entry of that tile: its node word into +0x2C, and +0x30 = the
- * HED node func_8003AC24 gives for the first word of the node (read through its low 24 bits, KUSEG) with bit 0x1000 cleared. */
-void func_801124B0(StgRec *rec) {
+/* State 0 of the floor trigger's state table (st00 D_8011C928; run by Stg_tile_trigger_update): sets f00 mask 0x06, builds its
+ * Y-turned matrix at +0x18 (f0C << 10), takes the map tile under it (Map_cell_tile, word +0x44), saves that tile's stage-entry
+ * node (+0x2C) and the alternate node func_8003AC24 gives (+0x30), then goes to Stg_tile_trigger_wait. */
+void Stg_tile_trigger_init(StgRec *rec) {
     /* PS1-layout: the words at 0x18..0x30 and 0x44 of the record */
     s32 *w = (s32 *)rec;
     rec->f00 |= 6;
@@ -1039,7 +1038,7 @@ void func_801128CC(StgRec *door) {
     }
 }
 
-/* The door's state 5: puts the IDX entry of the tile in word +0x44 back to the node kept in word +0x2C by the init (func_801124B0) and returns the door to its
+/* The door's state 5: puts the IDX entry of the tile in word +0x44 back to the node kept in word +0x2C by the init (Stg_tile_trigger_init) and returns the door to its
  * state 0. */
 void func_80112968(StgRec *door) {
     /* PS1-layout: the words at 0x2C and 0x44 of the record */

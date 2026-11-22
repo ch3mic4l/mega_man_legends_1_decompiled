@@ -96,3 +96,4 @@ Stg_kind_actor_chase = 0x801050E8; // type:func
 Stg_kind_actor_fall = 0x80105740; // type:func
 Stg_kind_actor_leap = 0x80105974; // type:func
 Stg_tile_trigger_update = 0x8011216C; // type:func
+Stg_tile_trigger_init = 0x801124B0; // type:func

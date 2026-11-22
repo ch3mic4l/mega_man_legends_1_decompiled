@@ -467,7 +467,7 @@ s32 Map_cell_tile(s16 *);
  * at +3), the rotation matrix of the record turned about Y by (signed byte +0xC) * 0x400 (words 0x18..0x28 start as the identity), the map tile of
  * the record's point (Map_cell_tile) into the word +0x44, byte +8 counted up, the IDX entry of that tile: its node word into +0x2C, and +0x30 = the
  * HED node func_8003AC24 gives for the first word of the node (read through its low 24 bits, KUSEG) with bit 0x1000 cleared. */
-void func_801124B0(StgRec *rec);
+void Stg_tile_trigger_init(StgRec *rec);
 extern u32 D_800BE6D8[];
 extern u8 D_8011C918[];
 void Stg_tile_trigger_wait(StgRec *rec);

@@ -622,8 +622,10 @@ void Stg_tile_trigger_update(ObjHdr *h) {
 void func_8002F9C4(u8 *, u8 *);
 s32 Map_cell_tile(s16 *);
 s32 func_8003AC24(s32);
-/* Init: f00 |= 6, func_8002F9C4 on the record, identity matrix at +0x18, RotMatrixY with f0C << 10, word +0x44 = Map_cell_tile(&f38), f08 += 1, word +0x2C = STAGE_IDX[word +0x44].node, word +0x30 = func_8003AC24(*(node tag address) & ~0x1000). */
-void func_8011864C(StgRec *r) {
+/* State 0 of the floor trigger's state table (st09 D_8011E4C0; run by Stg_tile_trigger_update): sets f00 mask 0x06, builds its
+ * Y-turned matrix at +0x18 (f0C << 10), takes the map tile under it (Map_cell_tile, word +0x44), saves that tile's stage-entry
+ * node (+0x2C) and the alternate node func_8003AC24 gives (+0x30), then goes to Stg_tile_trigger_wait. */
+void Stg_tile_trigger_init(StgRec *r) {
     /* PS1-layout: the words at 0x18..0x30 and 0x44 of the record */
     s32 *w = (s32 *)r;
     r->f00 |= 6;
