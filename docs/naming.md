@@ -600,6 +600,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x80017C30` | `Fade_start_task` (proposal) | func | Main states 9 and 10 request 0xB and 0xF. Selects a fade or load-screen phase, prepares both display buffers and installs `Fade_dispatch_task` in thread slot 2 while the timer is idle. [m7-mainname11 r1](naming-log.md#m7-mainname11-r1) |
 | `main 0x8001E068` | `Scene_release_spawned_actors` (proposal) | func | Flutter's `func_801021BC` and `St19_step_flag_34_transition_42` call it at scene setup. It clears marked slots after release by actor class. m7-mainname11 r1. |
 | `main 0x8001E390` | `Scene_select_flag_in_group` (proposal) | func | Flutter takeoff selects 0x2EB and st0d first-time setup selects 0x2EA. Clears the other flags in 0x2E0..0x2EB. m7-mainname11 r1. |
 | `main 0x8001EC0C` | `Camera_step_scene_script` (proposal) | func | The scene-entry update in `game_envelope.c` runs the camera's command list and then advances the scene record counters. Frame and selector waits leave the command cursor in place, while three motion vectors continue to advance. m7-mainname11 r1. |
