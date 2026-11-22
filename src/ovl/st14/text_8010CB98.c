@@ -2958,137 +2958,121 @@ void func_80111FB8(ObjHdr *hdr) {
 }
 
 extern u8 D_80115ECC[];
-void St14_register_kind_28_near_object(StgRec *arg0);
+void func_801123AC(StgRec *arg0);
 
-/* Kind 0x28 uses the class 0x60 slot from func_80031518 (0x10C bytes).
- * Its matrix and draw position are followed by four near-object work words. */
-typedef struct {
-    u32 packet;
-    MATRIX matrix;
-    u16 x;
-    u16 y;
-    u16 z;
-    u8 pad2A[0xA];
-    u32 near_words[4];
-} St14Kind28Draw;
-PS1_LAYOUT(St14Kind28Draw, 0x44);
-STATIC_ASSERT(STG_OFF(St14Kind28Draw, matrix) == 4, st14_kind28_matrix);
-STATIC_ASSERT(STG_OFF(St14Kind28Draw, x) == 0x24, st14_kind28_pos);
-STATIC_ASSERT(STG_OFF(St14Kind28Draw, near_words) == 0x34, st14_kind28_near_words);
-STATIC_ASSERT(0x88 + sizeof(St14Kind28Draw) <= 0x10C, st14_kind28_slot);
-
-typedef struct {
-    u16 x_fraction, x;
-    u16 y_fraction, y;
-    u16 z_fraction, z;
-} St14Kind28FixHalves;
-PS1_LAYOUT(St14Kind28FixHalves, 0xC);
-
-/* Initialize the kind 0x28 effect pose and velocity, then register its initial near-object entry.
- * Advance to the frame handler with the age reset. */
-void St14_init_kind_28_expanding_effect(StgRec *effect) {
-    SVECTOR rotation;
+/*
+ * Start-up step of an st14 effect record: points the record's table pointer (f78) at D_80115ECC, clears the words at +0xBC..+0xCC, sets bits 1 and 2 (mask 0x6) of f00,
+ * builds the record's rotation matrix (at +0x8C) from its heading (f64 turned by 0x400, f66) and scales it (0x100, 0x200, 0x100). The record is moved 25 units
+ * along its heading (f66) by the velocity f44/f46/f48, the new position is saved in fAC/fAE/fB0 and in the fixed-point copy (f1C..f24), the position
+ * is copied to the second slot (StgMove fix2/pos2), then func_8002F9C4 and func_801123AC are called and the step advances (f08 + 1, f0F cleared).
+ * Argument: the record. No return value. The effect's owner is not known, so the name stays.
+ */
+void func_80111FF4(StgRec *rec) {
+    SVECTOR rot;
     VECTOR scale;
-    St14Kind28Draw *draw;
+    MATRIX *matrix;
 
-    effect->f78 = PS1_A(D_80115ECC);
-    draw = (St14Kind28Draw *)((u8 *)effect + 0x88); /* PS1-layout */
-    draw->near_words[0] = 0;
-    draw->near_words[1] = 0;
-    draw->near_words[2] = 0;
-    draw->near_words[3] = 0;
-    effect->f00 |= 6;
-    rotation.vx = (effect->f64 + 0x400) & 0xFFF;
-    rotation.vy = effect->f66 & 0xFFF;
-    rotation.vz = 0;
-    RotMatrixYXZ(&rotation, &draw->matrix);
+    rec->f78 = PS1_A(D_80115ECC);
+    matrix = (MATRIX *)((u8 *)rec + 0x8C) /* PS1-layout */;
+    *(s32 *)((u8 *)rec + 0xBC) /* PS1-layout */ = 0;
+    rec->fC0 = 0;
+    rec->fC4 = 0;
+    *(s32 *)((u8 *)rec + 0xC8) /* PS1-layout */ = 0;
+    rec->f00 |= 6;
+    rot.vx = (rec->f64 + 0x400) & 0xFFF;
+    rot.vy = rec->f66 & 0xFFF;
+    rot.vz = 0;
+    RotMatrixYXZ(&rot, matrix);
     scale.vz = 0x100;
     scale.vx = 0x100;
     scale.vy = 0x200;
-    ScaleMatrix(&draw->matrix, &scale);
-    effect->f44 = (u32)(-rsin(effect->f66) * 25) >> 11;
-    effect->f46 = 0;
-    effect->f48 = (u32)(-rcos(effect->f66) * 25) >> 11;
-    effect->pos.x += effect->f44;
-    effect->pos.y += effect->f46;
-    effect->pos.z += effect->f48;
-    effect->f4C = 0;
-    effect->f4E = 0;
-    effect->f50 = 0;
-    draw->x = effect->pos.x;
-    /* kept as written: reread `effect->pos.x/y/z` x2 cached in a local changes 23-31 lines (476 -> 472 B) */
-    draw->y = effect->pos.y;
-    draw->z = effect->pos.z;
-    effect->f1C = (u32)effect->pos.x << 16;
-    effect->f20 = (u32)effect->pos.y << 16;
-    effect->f24 = (u32)effect->pos.z << 16;
-    ((StgMove *)effect)->fix2 = ((StgMove *)effect)->fix;
-    ((StgMove *)effect)->pos2 = ((StgMove *)effect)->pos;
-    effect->fB4 = 0x2808080;
-    func_8002F9C4((u8 *)effect, 0);
-    St14_register_kind_28_near_object(effect);
-    effect->f08 = effect->f08 + 1;
-    effect->f0F = 0;
+    ScaleMatrix(matrix, &scale);
+    rec->f44 = (u32)(-rsin(rec->f66) * 25) >> 11;
+    rec->f46 = 0;
+    rec->f48 = (u32)(-rcos(rec->f66) * 25) >> 11;
+    rec->pos.x += rec->f44;
+    rec->pos.y += rec->f46;
+    rec->pos.z += rec->f48;
+    rec->f4C = 0;
+    rec->f4E = 0;
+    rec->f50 = 0;
+    *(s16 *)((u8 *)rec + 0xAC) = rec->pos.x; /* PS1-layout */
+    /* kept as written: reread `rec->pos.x/y/z` x2 cached in a local changes 23-31 lines (476 -> 472 B) */
+    rec->fAE = rec->pos.y;
+    rec->fB0 = rec->pos.z;
+    rec->f1C = (u32)rec->pos.x << 16;
+    rec->f20 = (u32)rec->pos.y << 16;
+    rec->f24 = (u32)rec->pos.z << 16;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    rec->fB4 = 0x2808080;
+    func_8002F9C4((u8 *)rec, 0);
+    func_801123AC(rec);
+    rec->f08 = rec->f08 + 1;
+    rec->f0F = 0;
 }
 
-/* Expand and move the kind 0x28 effect each frame.
- * Fade its color from tick 0x30 and release it at tick 0x40 or on the common exit gate. */
-void St14_step_kind_28_expanding_effect(StgRec *effect) {
-    SVECTOR rotation;
+/* Per frame: when func_80037694(rec, 0) != 0, or f0F + 1 (stored back into f0F; compared as s8) ==
+ * 0x40, func_800318D8(rec) and return. Otherwise n = (s8)f0F: fB4 = 0x02808080 when n < 0x30, else
+ * with c = (-0x80 - (n - 0x30) * 8) & 0xFF, fB4 = 0x02000000 + (c << 16) + (c << 8) + c. rot =
+ * ((f64 + 0x400) & 0xFFF, f66 & 0xFFF, 0) goes through RotMatrixYXZ into the matrix at +0x8C;
+ * ScaleMatrix with scale (s, 0x200, s), s = (n << 5) + 0x200. fix2 = fix, pos2 = pos; f1C, f20,
+ * f24 += (s32)f44, f46, f48 << 16. pos = the halfwords at +0x1E, +0x22, +0x26 (zero-extended),
+ * also stored to the halfwords at +0xAC, +0xAE, +0xB0. When (s8)f0F < 0x3C: func_801123AC(rec). */
+void func_801121D0(StgRec *r) {
+    SVECTOR rot;
     VECTOR scale;
-    s32 extent;
-    u32 shade;
-    MATRIX *matrix;
-    St14Kind28Draw *draw = (St14Kind28Draw *)((u8 *)effect + 0x88); /* PS1-layout */
-    u32 age;
+    s32 s;
+    u32 c;
+    MATRIX *m;
+    u8 *q = (u8 *)r + 0x88; /* PS1-layout; the sub-record the position is also copied into (the original keeps its address in a register) */
+    u8 n;
 
-    if (func_80037694((u8 *)effect, 0) != 0 || (age = effect->f0F + 1, effect->f0F = age, (s8)age == 0x40)) {
-        func_800318D8((u8 *)effect);
+    if (func_80037694((u8 *)r, 0) != 0 || (n = r->f0F + 1, r->f0F = n, (s8)n == 0x40)) {
+        func_800318D8((u8 *)r);
         return;
     }
-    if ((s8)age < 0x30) {
-        effect->fB4 = 0x02808080;
+    if ((s8)n < 0x30) {
+        r->fB4 = 0x02808080;
     } else {
-        shade = (-0x80 - (((s8)age - 0x30) * 8)) & 0xFF;
-        effect->fB4 = 0x02000000 + (shade << 16) + (shade << 8) + shade; /* the sum in this order keeps the original'extent register use */
+        c = (-0x80 - (((s8)n - 0x30) * 8)) & 0xFF;
+        r->fB4 = 0x02000000 + (c << 16) + (c << 8) + c; /* the sum in this order keeps the original's register use */
     }
-    matrix = &((St14Kind28Draw *)((u8 *)effect + 0x88))->matrix; /* PS1-layout */
-    rotation.vx = (effect->f64 + 0x400) & 0xFFF;
-    rotation.vy = effect->f66 & 0xFFF;
-    rotation.vz = 0; /* stores in this order match */
-    RotMatrixYXZ(&rotation, matrix);
-    extent = ((u32)(s32)(s8)effect->f0F << 5) + 0x200;
+    m = (MATRIX *)((u8 *)r + 0x8C) /* PS1-layout */;
+    rot.vx = (r->f64 + 0x400) & 0xFFF;
+    rot.vy = r->f66 & 0xFFF;
+    rot.vz = 0; /* stores in this order match */
+    RotMatrixYXZ(&rot, m);
+    s = ((u32)(s32)(s8)r->f0F << 5) + 0x200;
     scale.vy = 0x200;
-    scale.vz = extent;
-    scale.vx = extent;
-    ScaleMatrix(matrix, &scale);
-    ((StgMove *)effect)->fix2 = ((StgMove *)effect)->fix;
-    ((StgMove *)effect)->pos2 = ((StgMove *)effect)->pos;
-    effect->f1C += (u32)(s32)effect->f44 << 16;
-    effect->f20 += (u32)(s32)effect->f46 << 16;
-    effect->f24 += (u32)(s32)effect->f48 << 16;
-    effect->pos.x = ((St14Kind28FixHalves *)((u8 *)effect + STG_OFF(StgRec, f1C)))->x;
-    draw->x = effect->pos.x;
-    effect->pos.y = ((St14Kind28FixHalves *)((u8 *)effect + STG_OFF(StgRec, f1C)))->y;
-    draw->y = effect->pos.y;
-    effect->pos.z = ((St14Kind28FixHalves *)((u8 *)effect + STG_OFF(StgRec, f1C)))->z;
-    draw->z = effect->pos.z;
-    if ((s8)effect->f0F < 0x3C) {
-        St14_register_kind_28_near_object(effect);
+    scale.vz = s;
+    scale.vx = s;
+    ScaleMatrix(m, &scale);
+    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
+    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
+    r->f1C += (u32)(s32)r->f44 << 16;
+    r->f20 += (u32)(s32)r->f46 << 16;
+    r->f24 += (u32)(s32)r->f48 << 16;
+    r->pos.x = *(u16 *)((u8 *)r + 0x1E) /* PS1-layout */;
+    *(u16 *)(q + 0x24) = r->pos.x; /* PS1-layout */
+    r->pos.y = *(u16 *)((u8 *)r + 0x22) /* PS1-layout */;
+    *(u16 *)(q + 0x26) = r->pos.y; /* PS1-layout */
+    r->pos.z = *(u16 *)((u8 *)r + 0x26) /* PS1-layout */;
+    *(u16 *)(q + 0x28) = r->pos.z; /* PS1-layout */
+    if ((s8)r->f0F < 0x3C) {
+        func_801123AC(r);
     }
 }
 
 
-/* Register a near-object entry with radius 0x40 plus three times the effect age.
- * Clear the four words linked to the entry after registration. */
-void St14_register_kind_28_near_object(StgRec *effect) {
-    St14Kind28Draw *draw = (St14Kind28Draw *)((u8 *)effect + 0x88); /* PS1-layout */
-
-    func_800341BC((u8 *)&effect->pos, ((s8)effect->f0F * 3) + 0x40, 0, 0xA000, effect->f01, (u8 *)draw->near_words, 0x08000020, 0, 0x80);
-    draw->near_words[0] = 0;
-    draw->near_words[1] = 0;
-    draw->near_words[2] = 0;
-    draw->near_words[3] = 0;
+/* func_800341BC(&pos, (s8)f0F * 3 + 0x40, 0, 0xA000, f01, arg0 + 0xBC, 0x08000020, 0, 0x80); then
+ * the words at +0xBC, +0xC0, +0xC4, +0xC8 = 0. */
+void func_801123AC(StgRec *arg0) {
+    func_800341BC((u8 *)&arg0->pos, (*(s8 *)((u8 *)arg0 + 0xF) /* PS1-layout */ * 3) + 0x40, 0, 0xA000, arg0->f01, (u8 *)arg0 + 0xBC /* PS1-layout */, 0x08000020, 0, 0x80);
+    *(s32 *)&arg0->fBC = 0;
+    arg0->fC0 = 0;
+    arg0->fC4 = 0;
+    *(s32 *)((u8 *)arg0 + 0xC8) /* PS1-layout */ = 0;
 }
 
 extern u32 D_801161A8[];
