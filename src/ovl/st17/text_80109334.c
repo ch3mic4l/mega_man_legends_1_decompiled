@@ -567,7 +567,7 @@ void St17_group_0B_cue_script_pairs_08_and_09(StgRec *actor) {
  * The object and script contents are not identified. */
 void func_8010A168(StgRec *obj) {
     if (obj->state == 0) {
-        func_8010A364((u8 *)obj, (St19Ent *)((u8 *)obj + 0x4E0), 0xA); /* PS1-layout */
+        func_8010A364((u8 *)obj, (St19Ent *)obj->f4E0, 0xA); /* PS1-layout: f4E0 as St19Ent */
         obj->state = (u8) (obj->state + 1);
     }
 }
