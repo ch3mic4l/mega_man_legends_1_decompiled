@@ -408,11 +408,12 @@ void func_80100CD8(StgRec *obj) {
     }
 }
 
-/* when f04 == 0: calls func_80101E68(9), then increments f04 (to 1, not 0xFF). */
-void func_80100D1C(StgRec *obj) {
-    if (obj->f04 == 0) {
+/* Area 0 handler of the Apple Market area table D_8010ADFC (D_8010AEEC[3]): on its first step (f04 = 0) spawns list 9
+ * through func_80101E68, then advances to step 1 (not 0xFF), where it does nothing more. */
+void St04_spawn_area_list_09_to_step_1(StgRec *area) {
+    if (area->f04 == 0) {
         func_80101E68(9);
-        obj->f04 = (u8) (obj->f04 + 1);
+        area->f04 = area->f04 + 1;
     }
 }
 

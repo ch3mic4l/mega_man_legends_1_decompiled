@@ -57,7 +57,7 @@ void func_80100C0C(StgRec *arg0);
 void func_80100C50(StgRec *arg0);
 void func_80100C94(StgRec *arg0);
 void func_80100CD8(StgRec *arg0);
-void func_80100D1C(StgRec *arg0);
+void St04_spawn_area_list_09_to_step_1(StgRec *arg0);
 void func_80100D68(StgRec *arg0);
 void func_80100DAC(StgRec *arg0);
 void func_80100DF0(StgRec *arg0);
