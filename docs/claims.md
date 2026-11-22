@@ -1652,6 +1652,8 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle15 r1: st14 `text_80100D00.c` lake scene callback at 80101024 and its symbol row | in progress |
 | lane4 | m7-stgsingle15 r1: st17 `text_80102D3C.c` timed model animation at 80103084 and its symbol row | in progress |
 | lane4 | m7-stgsingle15 r1: st17 `text_80119474.c` timeline 06 cue at 801196A8 and its symbol row | in progress |
+| lane4 | m7-stgsingle15 r1: st17 `text_80109334.c` orbit effect allocator 8010BE04, its local declaration and symbol row | in progress |
+| lane4 | m7-stgsingle15 r1: st14 `text.c` entry transitions 80100448 and 80100514 and their symbol rows | in progress |
 
 ## Coordination point: `game_80037534.c`
 
