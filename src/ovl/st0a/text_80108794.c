@@ -1434,46 +1434,47 @@ void Stg_shooter_run(StgRec *rec) {
 
 /* Actor setup: registers the record (func_8002F9C4), sets scale and colour, flag byte f36A = 8, clears the block at
  * +0x310..+0x337 (the f320 SVECTOR with it) and the counters f36B, f36C and f370, f364 from descriptor byte 10 and the
- * height fields f6E/fB0/fB2 from byte 8 * 16. The object's kind is not known. */
-void func_8010AC9C(StgRec *r) {
+ * height fields f6E/fB0/fB2 from byte 8 * 16. The object's kind is not known.
+ * The same function as st0c's Stg_shooter_init (identical asm: tools/families.py). */
+void Stg_shooter_init(StgRec *rec) {
     s32 height;
-    r->f54 = 0;
-    r->f58 = 0;
-    r->f00 |= 2;
-    func_8002F9C4((u8 *)r, NULL);
-    STG_SET_HALF_PAIR(r->f328, r->f32A, 0, 0);
-    r->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
-    r->f36A = 8;
-    r->f366 = 0x28;
-    r->sub.f4 = 2;
-    r->sub.f6 = 9;
-    r->f350 = 4;
-    STG_SET_HALF_PAIR(r->f310, r->f312, 0, 0);
-    r->f314 = 0;
-    r->f318 = 0;
-    STG_SET_HALF_PAIR(r->f31C, r->f31E, 0, 0);
-    STG_SET_HALF_PAIR(r->f320.vx, r->f320.vy, 0, 0);
-    STG_SET_HALF_PAIR(r->f320.vz, r->f320.pad, 0, 0);
-    STG_SET_HALF_PAIR(r->f32C, r->f32E, 0, 0);
-    STG_SET_HALF_PAIR(r->f330, r->f332, 0, 0);
-    STG_SET_HALF_PAIR(r->f334, r->f336, 0, 0);
-    *(u8 *)&r->f36C = 0;
-    r->f36B = 0;
-    *(u8 *)&r->f370 = 0;
-    r->f368 = r->f328;
-    STG_SET_HALF_BYTE_BYTE_WORD(r->sub.flags, r->sub.f2, r->sub.cnt, r->f80);
-    r->f364 = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[10];
-    func_80036478((u8 *)r + 0x338, 12, (u32)-0x60); /* PS1-layout */
-    height = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[8] * 16;
-    r->f08 = 1;
-    r->f09 = 0;
-    r->state = 0;
-    r->f15E = 0x4210;
-    r->f78 = 0;
-    r->f6E = height;
-    r->fB0 = height;
-    r->fB2 = height;
+    rec->f54 = 0;
+    rec->f58 = 0;
+    rec->f00 |= 2;
+    func_8002F9C4((u8 *)rec, NULL);
+    STG_SET_HALF_PAIR(rec->f328, rec->f32A, 0, 0);
+    rec->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
+    rec->f36A = 8;
+    rec->f366 = 0x28;
+    rec->sub.f4 = 2;
+    rec->sub.f6 = 9;
+    rec->f350 = 4;
+    STG_SET_HALF_PAIR(rec->f310, rec->f312, 0, 0);
+    rec->f314 = 0;
+    rec->f318 = 0;
+    STG_SET_HALF_PAIR(rec->f31C, rec->f31E, 0, 0);
+    STG_SET_HALF_PAIR(rec->f320.vx, rec->f320.vy, 0, 0);
+    STG_SET_HALF_PAIR(rec->f320.vz, rec->f320.pad, 0, 0);
+    STG_SET_HALF_PAIR(rec->f32C, rec->f32E, 0, 0);
+    STG_SET_HALF_PAIR(rec->f330, rec->f332, 0, 0);
+    STG_SET_HALF_PAIR(rec->f334, rec->f336, 0, 0);
+    *(u8 *)&rec->f36C = 0;
+    rec->f36B = 0;
+    *(u8 *)&rec->f370 = 0;
+    rec->f368 = rec->f328;
+    STG_SET_HALF_BYTE_BYTE_WORD(rec->sub.flags, rec->sub.f2, rec->sub.cnt, rec->f80);
+    rec->f364 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[10];
+    func_80036478((u8 *)rec + 0x338, 12, (u32)-0x60); /* PS1-layout */
+    height = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] * 16;
+    rec->f08 = 1;
+    rec->f09 = 0;
+    rec->state = 0;
+    rec->f15E = 0x4210;
+    rec->f78 = 0;
+    rec->f6E = height;
+    rec->fB0 = height;
+    rec->fB2 = height;
 }
 
 extern u32 D_801161C8[];
