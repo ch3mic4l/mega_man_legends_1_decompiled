@@ -6894,18 +6894,19 @@ void func_80126440(StgRec *obj) {
 u32 func_8003A13C(void);
 void func_80042314(u8 *arg0);
 
-/* When func_8003A13C returns 0 it calls func_80042314 on the player, sets the mask 2 of the player's first byte, and sets f08 to 3 and f09,
- * state and f0B to 0. */
-void func_8012649C(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Wait for the camera gate to clear. Reset player work,
+ * enable the player flag, and advance the hit-spin actor to
+ * mode 3 with a fresh substate. */
+void St05_finish_hit_spin_and_reset_player(StgRec *actor) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
     if (func_8003A13C() == 0) {
-        func_80042314((u8 *)pl);
-        pl->f00 |= 2;
-        rec->f08 = 3;
-        rec->f09 = 0;
-        rec->state = 0;
-        rec->f0B = 0;
+        func_80042314((u8 *)player);
+        player->f00 |= 2;
+        actor->f08 = 3;
+        actor->f09 = 0;
+        actor->state = 0;
+        actor->f0B = 0;
     }
 }
 

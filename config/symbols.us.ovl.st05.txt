@@ -302,3 +302,4 @@ St05_step_downtown_contact_actor = 0x801178EC; // type:func
 St05_step_actor_camera_cut = 0x801266F0; // type:func
 St05_start_scene_camera_script_after_fade = 0x801066D4; // type:func
 St05_step_hit_spin_slowdown = 0x8012603C; // type:func
+St05_finish_hit_spin_and_reset_player = 0x8012649C; // type:func

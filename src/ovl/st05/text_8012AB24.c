@@ -703,7 +703,7 @@ void func_801260D0(StgRec *arg0);
 void func_80039820(void);
 void func_80126440(StgRec *arg0);
 void func_80042314(u8 *arg0);
-void func_8012649C(StgRec *arg0);
+void St05_finish_hit_spin_and_reset_player(StgRec *arg0);
 void func_80051BAC(u8 *rec);
 extern u32 D_80132400[];
 void Stg_dispatch_and_queue_contact(ObjHdr *h);
