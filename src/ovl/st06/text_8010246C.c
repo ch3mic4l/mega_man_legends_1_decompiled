@@ -392,26 +392,26 @@ void func_80102F5C(StgRec *r) {
 
 s32 Cd_is_busy(void);
 
-/* Three-step sequence: start event 0xA once the flag clears, queue a CD read
- * (0x20000013) after 100 frames once the CD is idle, then wait for the
- * fade and restart. */
-void func_8010305C(StgRec *r) {
-    switch (r->f06) {
+/* City Hall script cue D_801238A4[0]. Plays sound 0xA, queues CD
+ * request 0x20000013 from frame 0x65 once the drive is idle, then
+ * advances the script when the request is ready. */
+void St06_step_city_hall_scene_cd_cue(StgRec *scene) {
+    switch (scene->f06) {
     case 0:
         if (D_80098788 == 0) {
             func_8001A008(0xA, 0, 0);
-            r->f06 += 1;
+            scene->f06 += 1;
         }
         break;
     case 1:
-        if (Cd_is_busy() == 0 && r->f10 >= 0x65) {
+        if (Cd_is_busy() == 0 && scene->f10 >= 0x65) {
             Cd_enqueue_4_id(0x20000013U);
-            r->f06 += 1;
+            scene->f06 += 1;
         }
         break;
     case 2:
         if (func_8001D878() != 0) {
-            r->f06 = 0;
+            scene->f06 = 0;
             func_8001F158();
         }
         break;
