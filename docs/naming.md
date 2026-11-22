@@ -4769,7 +4769,7 @@ add rows of the table above here.
 | `st18 0x801018CC` | `Stg_start_animation_8` | func | Starts 0x8 once at state zero. |
 | `st18 0x80101918` | `Stg_step_scheduled_animation` | func | Dispatches phase, ticks animation, and steps scheduled scripts. |
 | `st18 80101AE4` | `Stg_step_sine_height` | func | The name is proposed because lint needs a body edit. |
-| `st18 0x80101C08` | `St18_build_object_matrix` | func | Behaviour (m7-stgsingle13 r1). St18 publishes `D_80101EA8` through scratchpad +0x6C. Entry 27 sets up a 0x50-byte object slot, expands its intensity to RGB and applies the rotation at +0xC to the matrix at +0x18. Earlier proposal: `Stg_build_object_matrix`. |
+| `st18 80101C08` | `Stg_build_object_matrix` | func | The proposed name denotes object-matrix and intensity construction. |
 | `st17 0x80109E5C` | `St17_group_0B_cue_script_pairs_00_to_02` (was `func_80109E5C`) | func | Behaviour (m7-stgsingle13 r1). The group 0x0B dispatcher reaches `D_8011BAF4[1]`, which selects pair 0 on entry and pairs 1 and 2 at scene ticks 0x23 and 0x122 via func_8010A364. |
 | `st17 0x8010A04C` | `St17_group_0B_cue_script_pairs_08_and_09` (was `func_8010A04C`) | func | Behaviour (m7-stgsingle13 r1). Group 0x0B callback `D_8011BAF4[4]` selects script pairs 8 and 9 via func_8010A364 and starts clips 5 and 6 via func_800322A8 at specific scene ticks. |
 | `st18 80101D94` | `Stg_spawn_type_0B` | func | The proposed name denotes allocation of a type-0x0B small-pool slot. |
