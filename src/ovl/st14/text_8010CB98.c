@@ -3050,7 +3050,7 @@ void func_801121D0(StgRec *r) {
     u32 c;
     MATRIX *m;
     St14Kind28Draw *q = (St14Kind28Draw *)((u8 *)r + 0x88); /* PS1-layout */
-    u8 n;
+    u32 n;
 
     if (func_80037694((u8 *)r, 0) != 0 || (n = r->f0F + 1, r->f0F = n, (s8)n == 0x40)) {
         func_800318D8((u8 *)r);
