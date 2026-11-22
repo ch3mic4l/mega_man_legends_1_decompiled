@@ -1700,6 +1700,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle16 r1: st03 8010B7DC scene 1F trigger in text_8010B444.c and its exact declarations in text_8010BB0C.c, text_8010CD68.c, text_8010DE18.c, text_8010E198.c, text_8010EC54.c, text_80111524.c and its scoped symbol row | in progress |
 | farmhits (lane1) | m7-stgsingle16 r1: st00 80101F7C and its call in 80102058 in text_801010C4.c; scoped symbol row | in progress |
 | farmhits (lane1) | m7-stgsingle16 r1: st06 80102CE8 and 801031C4 in text_8010246C.c and scoped symbol rows | in progress |
+| farmhits (lane1) | m7-stgsingle16 r1: st0b text.c 80100FDC Lake entry actor mode cues and its scoped symbol row | in progress |
 
 ## Coordination point: `game_80037534.c`
 
