@@ -5,7 +5,7 @@
  *
  *   - the state byte S = rec[8] (lbu) picks a block by the jump table jtbl_801000D4 (sltiu 0xB: 11 or more goes to the tail; the slots, decoded from the .word list: 0 ->
  *     6B5C, 1 -> 6B74, 2 -> 6BC8, 3 -> 6C00, 4 -> 6C58, 5 -> 6C64, 6 -> 6E70, 7 -> 6CB4, 8 -> 6E0C, 9 -> 6E70, 10 -> 6EA0); s0 = rec, s1 = the player (D_800B51B0), s2 = rec + 0x308;
- *   - 0: func_80106974(rec), then rec[8] = rec[8] + 1 (reloaded after the call) and on into 1; 1: func_801073A4(rec) & 0xFF nonzero: func_800322A8(rec, 0, 0); zero:
+ *   - 0: Stg_interactive_object_setup(rec), then rec[8] = rec[8] + 1 (reloaded after the call) and on into 1; 1: func_801073A4(rec) & 0xFF nonzero: func_800322A8(rec, 0, 0); zero:
  *     func_800322A8(rec, 2, 0x10) and the halfword +0x308 |= 2 (reloaded after the call); then rec[8] + 1 (reloaded) and on into 2;
  *   - 2: the player's word +0x184 must equal rec's PS1 address (anything else: the tail, no store); then func_801073F0(rec) & 0xFF nonzero: rec[8] = rec[8] + 1
  *     (reloaded), zero: the word +0x184 = 0; then the tail;
@@ -478,7 +478,7 @@ static void rows_init(void) {
     Case c;
     Row *r;
 
-    /* state 0: func_80106974, state 1, on into 1 (func_801073A4 = 1: animation 0), state 2, on into 2 (the player bound: func_801073F0 = 1: state 3) */
+    /* state 0: Stg_interactive_object_setup, state 1, on into 1 (func_801073A4 = 1: animation 0), state 2, on into 2 (the player bound: func_801073F0 = 1: state 3) */
     r = row("state 0: through 1 and 2 to state 3", mk(0));
     evt(r, EV_6974, 0, 1, 0x12345678u, REC, 0, 0, 0, 0, 0, 0, 0, 0);
     evt(r, EV_73A4, 1, 1, 0x12345678u, REC, 0, 0, 0, 0, 0, 0, 0, 0);
@@ -501,7 +501,7 @@ static void rows_init(void) {
     tail(r, 2, 1, 0x12345678u);
 
     c = mk(0);
-    c.pat = 0; /* func_80106974 sets the state byte to 5: the increment is of the reloaded byte */
+    c.pat = 0; /* Stg_interactive_object_setup sets the state byte to 5: the increment is of the reloaded byte */
     c.poff = REC + 8;
     c.pwid = 1;
     c.pval = 5;

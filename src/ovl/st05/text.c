@@ -38,7 +38,7 @@ s32 func_8003648C(void *, u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
 
-void func_801168C0(StgRec *);
+void Stg_leash_obj_hover(StgRec *);
 void func_801267B0(StgRec *, s32);
 
 s16 Stg_near_move_speed(StgRec *, s32);
@@ -363,7 +363,7 @@ void func_8001E6C0(s32, s32, s32);
 /* Sets a title object up: picks its text table (D_800BC7F0) and handler table (fA4) by scene flag 0x641, records the two objects
  * D_80138088/D_8013808C in f24/f28, clears f0B, f0C..f0F and sets the state to 1 (the original clears the state before it sets it). */
 void func_80101330(StgRec *obj) {
-    /* unused frame slot shared with the sibling functions func_80100E08, func_801168C0, func_801178EC (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
+    /* unused frame slot shared with the sibling functions func_80100E08, Stg_leash_obj_hover, func_801178EC (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
     s32 pad[2]; /* unused: the original's frame is 8 bytes larger than the C needs */
 
     func_8001E6C0(0, 0, 0);

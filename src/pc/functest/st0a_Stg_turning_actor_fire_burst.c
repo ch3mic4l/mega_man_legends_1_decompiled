@@ -6,10 +6,10 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-void st0a__func_8010A02C(StgRec *);
-void st0c__func_80106FAC(StgRec *);
-void st10__func_80106CD0(StgRec *);
-void st11__func_801058E8(StgRec *);
+void st0a__Stg_turning_actor_fire_burst(StgRec *);
+void st0c__Stg_turning_actor_fire_burst(StgRec *);
+void st10__Stg_turning_actor_fire_burst(StgRec *);
+void st11__Stg_turning_actor_fire_burst(StgRec *);
 #define REC 0x1d0000u
 #define SHOT 0x1d1000u
 #define FX 0x1d2000u
@@ -39,8 +39,8 @@ static s32 probe(u8 *r,u8 *p,SVECTOR *a,VECTOR *b,s32 angle) {
 }
 static void w16(u8 *p,unsigned n) { u16 v=(u16)n; memcpy(p,&v,2); }
 static void w32(u8 *p,u32 n) { memcpy(p,&n,4); }
-void functest_st0a_func_8010A02C(void) {
-    void (*const f[])(StgRec *)={st0a__func_8010A02C,st0c__func_80106FAC,st10__func_80106CD0,st11__func_801058E8};
+void functest_st0a_Stg_turning_actor_fire_burst(void) {
+    void (*const f[])(StgRec *)={st0a__Stg_turning_actor_fire_burst,st0c__Stg_turning_actor_fire_burst,st10__Stg_turning_actor_fire_burst,st11__Stg_turning_actor_fire_burst};
     u8 *saved=malloc(PS1_RAM_SIZE),r[SIZE],s[SIZE],p[0x100],x[0x48]; unsigned n,mode,a,e,h;
     FT_CHECK(saved!=NULL); if(!saved) return; memcpy(saved,ps1ram,PS1_RAM_SIZE);
     for(n=0;n<4;n++) for(mode=0;mode<7;mode++) for(a=0;a<2;a++) for(e=0;e<2;e++) for(h=0;h<2;h++) {

@@ -2495,8 +2495,9 @@ extern u32 D_8011C84C[];
 void func_80051BAC(u8 *);
 
 /* An object handler (row of D_8011A5D4): runs the state handler (the row D_8011C84C by byte +8), steps the animation frame +0xF (0..5) unless flag 1 of byte +3 is set and, with the flag
- * clear, starts the effect func_800341BC at the three halfwords +0x90 (0x4000 when the state +0xA is set, else 0x8000) and calls func_80051BAC, then func_8002C8CC. */
-void func_8010F354(ObjHdr *h) {
+ * clear, starts the effect func_800341BC at the three halfwords +0x90 (0x4000 when the state +0xA is set, else 0x8000) and calls func_80051BAC, then func_8002C8CC.
+ * The throwable object's per-frame wrapper: runs its five-entry handler row D_8011C84C (slot 0 func_8010F47C). */
+void Stg_throwable_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u16 pos[4]; /* the fourth halfword stands for the original's unwritten stack padding: func_800341BC reads eight bytes */
 
@@ -2529,7 +2530,7 @@ s32 func_8010FDD4(StgRec *);
  * shape bytes +0x96/+0x97 from the frame table (D_8011C834 with flag 0x80 of byte +3, else D_8011C81C), and starts the motion: func_8010FDD4 may
  * jump to state 3; +0x90..+0x94 get the position, +0x92 less 0x10. Then the state is stepped. */
 void func_8010F47C(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions func_8010F8E8, func_8010FC88 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_throwable_break, Stg_throwable_draw_still (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original's frame has these 16 bytes */
 
     rec->f0B = 0;
@@ -2580,9 +2581,10 @@ void func_80110164(StgRec *, StgFx *);
 
 /* Updates an object that a hit can launch along the player's heading.
  * On release, spawns its effect and frees the record. Otherwise saves
- * the position, integrates velocity and updates the effect position. */
+ * the position, integrates velocity and updates the effect position.
+ * Slot 1 of the throwable's handler row D_8011C84C: its flight after a launch: integrates the velocity until a bounce or the f0C timeout moves it to slot 3; a 0x20000000 hit kicks it again, other hits end it. */
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
-void func_8010F674(StgRec *rec) {
+void Stg_throwable_fly(StgRec *rec) {
     s32 pad[6]; /* unused: the original's frame has these 24 bytes */
     u32 f = rec->f9C;
     StgFx *fx;
@@ -2648,11 +2650,12 @@ hit:
     rec->f76 = 0;
 }
 
-/* The same function as st05's func_80121FDC (identical asm: tools/families.py). */
+/* The same function as st05's Stg_throwable_break (identical asm: tools/families.py). */
 /* Copies the integer position into the sprite fields and picks a texture pair
  * using f03 and f0F. Tries to allocate and initialize an effect, then releases
- * the actor through func_800318D8. */
-void func_8010F8E8(StgRec *rec) {
+ * the actor through func_800318D8.
+ * Slot 2 of the throwable's handler row D_8011C84C: ends the object with its break effect and frees the record. */
+void Stg_throwable_break(StgRec *rec) {
     s32 x;
     s32 y;
     s32 z;
@@ -2688,7 +2691,7 @@ void func_8010F8E8(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* State 3 of the f08 row D_8011C84C (func_8010F674 enters it on landing or timeout). A hit with mask 0x20000000 relaunches the record
+/* State 3 of the f08 row D_8011C84C (Stg_throwable_fly enters it on landing or timeout). A hit with mask 0x20000000 relaunches the record
  * along the player's yaw (f08 = 1); a hit with 0x1C000000 (moving) or 0x1A000000 (still) ends it (func_80110164, func_800318D8).
  * Otherwise it integrates (Stg_integrate_clamped_velocity, func_8010FDD4), copies pos to +0x90..+0x94 and blinks the colour word
  * +0x8C (odd ticks, every tick from f0D 0xF), ending the record at f0D 0x1E. */
@@ -2778,11 +2781,12 @@ void Stg_step_launched_object_blink_out(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", Stg_step_launched_object_blink_out);
 #endif
 
-/* The same function as st05's func_8012237C (identical asm: tools/families.py). */
+/* The same function as st05's Stg_throwable_draw_still (identical asm: tools/families.py). */
 /* Initializes the sprite fields using the actor's fixed-point position and
  * a texture pair selected by f03 and f0F. Saves the current position and
- * enables mask 0x02 of f00. */
-void func_8010FC88(StgRec *rec) {
+ * enables mask 0x02 of f00.
+ * Slot 4 of the throwable's handler row D_8011C84C: holds the object still, refreshing its sprite fields at its position. */
+void Stg_throwable_draw_still(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
     /* unused frame slot shared with the sibling functions func_80113100, func_8011E334, func_80121B70 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the C needs */

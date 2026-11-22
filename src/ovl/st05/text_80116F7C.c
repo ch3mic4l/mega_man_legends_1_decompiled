@@ -26,7 +26,7 @@ void func_80105C18(s32);
 s32 func_8003648C(void *, u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void func_801168C0(StgRec *);
+void Stg_leash_obj_hover(StgRec *);
 void func_801267B0(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
@@ -405,7 +405,7 @@ void func_80110A00(StgRec *arg0);
 void func_80110B78(StgRec *arg0);
 extern u32 D_80131364[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_80110B98(ObjHdr *h);
+void Stg_actor_slot_run(ObjHdr *h);
 void func_80111430(u8 *arg0, u8 arg1);
 void func_80111450(u8 *arg0, u8 arg1);
 extern u32 D_8013136C[];
@@ -425,9 +425,9 @@ void func_80114CA0(StgRec *arg0);
 void func_80115DD8(StgRec *r);
 extern u32 D_801317DC[];
 typedef void StgFnW(StgRec *, u32);
-void func_80116768(StgRec *arg0);
+void Stg_leash_obj_wander(StgRec *arg0);
 void Stg_leash_obj_release(StgRec *arg0);
-void func_8011699C(StgRec *arg0);
+void Stg_leash_obj_pick_wander(StgRec *arg0);
 extern u32 D_801317FC[];
 void func_801169F0(ObjHdr *arg0);
 extern u32 D_80131808[];
@@ -792,7 +792,7 @@ extern u32 D_80131868[]; /* per-kind init handlers (PS1_FN StgFn), indexed by f0
  * run on it, func_8002C8CC(0x30, 0x100) when flag bit 1 of f00 is set, then func_80051B68(3, -1, 0). */
 void func_801178EC(ObjHdr *h) {
     StgRec *r = (StgRec *)h; /* called through D_8012D988 as an ObjHdr handler */
-    /* unused frame slot shared with the sibling functions func_80100E08, func_80101330, func_801168C0 (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
+    /* unused frame slot shared with the sibling functions func_80100E08, func_80101330, Stg_leash_obj_hover (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
     s32 pad[2]; /* unused: the original's frame is 8 bytes larger than the C needs (0x20, not 0x18) */
 
     r->f15E = 0x4210;

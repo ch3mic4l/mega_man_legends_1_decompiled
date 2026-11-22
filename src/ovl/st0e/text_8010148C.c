@@ -45,7 +45,7 @@ STATIC_ASSERT(STG_OFF(St0eMotionBlock, timer) == 0x30, motion_timer_offset);
  * hygiene check's 1024-literal limit as more of its functions became C. */
 
 /* The state handler of an interactive stage object (the same machine as st00 Stg_interactive_object_state, st09 Stg_interactive_object_state, st13 func_8010BB8C and st14 func_80108290: identical asm).
- * State byte +8: 0 runs the set-up func_801012F0 and goes on; 1 starts animation 0 when func_80101D20 answers nonzero, else animation 2 (speed 0x10) and sets group
+ * State byte +8: 0 runs the set-up Stg_interactive_object_setup and goes on; 1 starts animation 0 when func_80101D20 answers nonzero, else animation 2 (speed 0x10) and sets group
  * flag 2; 2 waits until the player is bound to the record (PL_WORK f184) and lets func_80101D6C end the wait (nonzero: next state; zero: the player is released);
  * 3 waits for func_80042238 on the player, then puts the player in state 3 with the animation 0x30, clears his word +0xC, calls func_8002EE90(0x3FE, 1) and marks the
  * record (flag bits 1); 4 goes on; 5 starts animation 1 and sound 0x103 until group flag 2 comes up; 7 (nonzero func_80101D20) acts by the signed bytes +0xD, +0xE and
@@ -61,7 +61,7 @@ void func_8010148C(StgRec *obj, s32 unused) /* the state table D_80110294 passes
 
     switch (obj->f08) {
     case 0:
-        func_801012F0(obj);
+        Stg_interactive_object_setup(obj);
         obj->f08 = obj->f08 + 1;
         /* fallthrough */
     case 1:
@@ -175,8 +175,9 @@ void func_8010148C(StgRec *obj, s32 unused) /* the state table D_80110294 passes
 
 /* Per-frame handler: fAD = fAC; f15E = 0x4210. When f08 is non-zero, the u16 at 0x308 gets mask 1 set or cleared by func_8003648C(rec + 0x328, rec).
  * Calls D_8011029C[f08](rec). Then when f08 is 0: func_80051B68(rec, 1, -1, 0x01000000); otherwise func_800341BC(rec + 0x310, the s16 at 0x31E, 0, 0x8000, f01, rec + 0x320, the word at 0x30C, 0, 0).
- * When fAD still equals fAC: func_80032488(rec). Finally the word at 0x320 = 0. */
-void func_801018C4(StgRec *rec, s32 unused) {
+ * When fAD still equals fAC: func_80032488(rec). Finally the word at 0x320 = 0.
+ * Slot 1 of the interactive object's two-entry table D_80110294 (its slot 0 is this overlay's own handler, not st00's Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
+void Stg_interactive_object_run(StgRec *rec, s32 unused) {
     u8 *blk;
     u32 bits;
 
@@ -204,17 +205,18 @@ void func_801018C4(StgRec *rec, s32 unused) {
     *(u32 *)(blk + 0x18) = 0; /* PS1-layout */
 }
 
-/* A timed step handler on f09, the state byte its countdown: 0 calls func_801012F0 and animation 0; 1 waits until Player_work f184 holds this
+/* A timed step handler on f09, the state byte its countdown: 0 calls Stg_interactive_object_setup and animation 0; 1 waits until Player_work f184 holds this
  * record and func_80101D6C answers nonzero in its low byte (else clears f184); 3 starts text slot 4, animation 1 and sound 0x103, then 4 clears
  * f184 and sets the countdown to 1; 5 counts it down and at 0 sets f08 = 1, f09 = 0, the countdown 0x2D and f30C/f30E = 2/0x48C. Family
- * F164: st00 func_80107060, st09 func_8010A68C, st0e func_801019DC, st13 func_8010C0DC, st14 func_801087E0, st1a func_8010D124, st1d func_80113788. */
-void func_801019DC(StgRec *rec) {
+ * F164: st00 Stg_interactive_object_talk, st09 Stg_interactive_object_talk, st0e Stg_interactive_object_talk, st13 Stg_interactive_object_talk, st14 Stg_interactive_object_talk, st1a Stg_interactive_object_talk, st1d Stg_interactive_object_talk.
+ * Slot 0 of the interactive object's f08 table D_8011029C: waits to be the player's selection, then shows text slot 4. */
+void Stg_interactive_object_talk(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgArea308 *group = (StgArea308 *)((u8 *)rec + 0x308); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a0,s0,0x308 in the delay slot before the switch) and stores the f30C/f30E pair through it in case 5, with no call between */
 
     switch (rec->f09) {
     case 0:
-        func_801012F0(rec);
+        Stg_interactive_object_setup(rec);
         func_800322A8((u8 *)rec, 0, 0);
         rec->f09 = rec->f09 + 1;
         break;
@@ -254,8 +256,9 @@ void func_801019DC(StgRec *rec) {
 }
 
 void func_80101E04(StgRec *);
-/* Step f09 0: f09++, then falls into step 1: the byte at 0x0A counts down; at 0, f08 = 3 and f09 = 0. Ends with func_80101E04(rec). */
-void func_80101B3C(StgRec *rec) {
+/* Step f09 0: f09++, then falls into step 1: the byte at 0x0A counts down; at 0, f08 = 3 and f09 = 0. Ends with func_80101E04(rec).
+ * Slot 1 of the interactive object's f08 table D_8011029C: ticks its countdown and steps on when it runs out; damage through func_80107488. */
+void Stg_interactive_object_countdown(StgRec *rec) {
     u8 step = rec->f09;
     /* matching form: u8 `left` (as u32 or s32: 5 differing lines, 112 -> 108 B) */
     u8 left;

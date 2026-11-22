@@ -134,13 +134,13 @@ extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_80103EBC(s32 arg0);
 extern u8 D_8010A140[];
-void func_801040D0(StgRec *r);
+void Stg_talk_npc_setup(StgRec *r);
 void func_800322A8(u8 *, s32, s32);
 void func_801048BC(u8 *arg0, u8 arg1);
 void func_8010489C(u8 *arg0, u8 arg1);
 s32 func_80104A88(StgRec *arg0, u32 *arg1);
 void func_8010474C(StgRec *, s32);
-void func_801047D4(StgRec *arg0);
+void Stg_npc_pick_mode_by_distance(StgRec *arg0);
 void func_80104A14(StgRec *, s32);
 /* The same function as st05's func_80110D38 (identical asm: tools/families.py). */
 void func_801041A4(StgRec *obj, s32 unused) {
@@ -155,7 +155,7 @@ void func_801041A4(StgRec *obj, s32 unused) {
     pl = (PL_WORK *)D_800B51B0;
     switch (obj->f08) {
     case 0:
-        func_801040D0(obj);
+        Stg_talk_npc_setup(obj);
         func_800322A8((u8 *)obj, 1, 0);
         func_801048BC((u8 *)obj, 0);
         func_8010489C((u8 *)obj, 1);
@@ -175,7 +175,7 @@ void func_801041A4(StgRec *obj, s32 unused) {
         if (record != 0) {
             func_8010474C(obj, record);
         }
-        func_801047D4(obj);
+        Stg_npc_pick_mode_by_distance(obj);
         func_80032488(obj);
         if (obj->f09 == 0) {
             obj->f08 = 2;
@@ -189,7 +189,7 @@ void func_801041A4(StgRec *obj, s32 unused) {
             obj->f08 = 1;
             obj->f09 = rand() & 0x3F;
         }
-        func_801047D4(obj);
+        Stg_npc_pick_mode_by_distance(obj);
         obj->f09++;
         break;
     case 3:
@@ -205,7 +205,7 @@ void func_801041A4(StgRec *obj, s32 unused) {
         if (record != 0) {
             func_8010474C(obj, record);
         }
-        func_801047D4(obj);
+        Stg_npc_pick_mode_by_distance(obj);
         goto animate; /* the shared animation step: separate calls compile to a different delay-slot layout */
     case 4:
         fa4 = obj->fA4;
@@ -283,7 +283,7 @@ animate:
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 s32 Stg_talk_npc_wait_select(StgRec *r);
 
-/* Switch on f08. 0: func_801040D0(r); f08++. 1: when Stg_talk_npc_wait_select(r) is non-zero: f08++. 2: ret = func_80031BEC(&r->pos, &pl->pos, f56, f64); f56 = (f56 + ret) & 0xFFF; when the low 16 bits of ret are 0 and func_8003A13C() is 0: func_80053A08(0, 0x2A); func_800322A8(r, 8, 0); f09 = 0; f08++. 3: when D_80098A58 mask 0x08000000 is clear: Camera_move_end_scene_restore(); f08++. 4: when func_8003A13C() is 0: pl->fBD &= 0xBF; pl->f00 |= 2; f08 = 1. Then func_80051B68(r, 1, -1, 0).
+/* Switch on f08. 0: Stg_talk_npc_setup(r); f08++. 1: when Stg_talk_npc_wait_select(r) is non-zero: f08++. 2: ret = func_80031BEC(&r->pos, &pl->pos, f56, f64); f56 = (f56 + ret) & 0xFFF; when the low 16 bits of ret are 0 and func_8003A13C() is 0: func_80053A08(0, 0x2A); func_800322A8(r, 8, 0); f09 = 0; f08++. 3: when D_80098A58 mask 0x08000000 is clear: Camera_move_end_scene_restore(); f08++. 4: when func_8003A13C() is 0: pl->fBD &= 0xBF; pl->f00 |= 2; f08 = 1. Then func_80051B68(r, 1, -1, 0).
  * Slot 1 of the two-entry actor handler table D_8010A3F4. */
 void Stg_talk_npc_step(StgRec *r, s32 unused) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -291,7 +291,7 @@ void Stg_talk_npc_step(StgRec *r, s32 unused) {
 
     switch (r->f08) {
     case 0:
-        func_801040D0(r);
+        Stg_talk_npc_setup(r);
         r->f08 = r->f08 + 1;
         break;
     case 1:
@@ -358,8 +358,9 @@ void func_8010474C(StgRec *obj, s32 hit_flags) {
 }
 
 s32 func_80030254(u8 *, StgRec *);
-/* dist = func_80030254(D_800B51B0, obj). dist < 0x258: when dist < 0x190, f08 = 4; otherwise, when f08 is not 3: f08 = 3, func_800322A8(obj, 2, 0), func_801048BC(obj, 0), func_8010489C(obj, 1). dist >= 0x258: when f08 is not 1 or 2: f08 = 1, func_800322A8(obj, 1, 0), func_801048BC(obj, 0), func_8010489C(obj, 1). */
-void func_801047D4(StgRec *obj) {
+/* dist = func_80030254(D_800B51B0, obj). dist < 0x258: when dist < 0x190, f08 = 4; otherwise, when f08 is not 3: f08 = 3, func_800322A8(obj, 2, 0), func_801048BC(obj, 0), func_8010489C(obj, 1). dist >= 0x258: when f08 is not 1 or 2: f08 = 1, func_800322A8(obj, 1, 0), func_801048BC(obj, 0), func_8010489C(obj, 1).
+ * Called by the NPC state machine at slot 0 of the talking NPC's table: picks f08 (1, 3 or 4) by the player's distance, starting the matching animation. */
+void Stg_npc_pick_mode_by_distance(StgRec *obj) {
     u32 dist;
 
     dist = func_80030254(D_800B51B0, obj);
@@ -488,12 +489,12 @@ void func_80104B5C(StgRec *obj) {
 }
 
 s32 func_8001A050(s32 arg0, StgPos *arg1);
-/* func_801040D0(obj); func_800322A8(&f00, 3, rand() & 3); func_801048BC(&f00, 1); func_8010489C(&f00, 0); f46 = -0x10; f74 = 1; new_y = pos.y - 0x50 (u16) is stored in pos.y and f20 = (u32)new_y << 16; f08++; func_8001A050(0x109, &pos). */
+/* Stg_talk_npc_setup(obj); func_800322A8(&f00, 3, rand() & 3); func_801048BC(&f00, 1); func_8010489C(&f00, 0); f46 = -0x10; f74 = 1; new_y = pos.y - 0x50 (u16) is stored in pos.y and f20 = (u32)new_y << 16; f08++; func_8001A050(0x109, &pos). */
 void func_80104BF8(StgRec *obj) {
     u16 new_y;
     u8 next_state;
 
-    func_801040D0((StgRec *)obj);
+    Stg_talk_npc_setup((StgRec *)obj);
     func_800322A8(&obj->f00, 3, rand() & 3);
     func_801048BC(&obj->f00, 1U);
     func_8010489C(&obj->f00, 0U);
@@ -768,8 +769,9 @@ void func_80105214(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-/* When f03 has no mask 0xF0 bits: when the byte at 0x332 has mask 0x10, f09 = 1. Otherwise (f03 has mask 0xF0 bits), when that mask is set: f09 = 2; f32E = f0D * 0x3C. */
-void func_80105234(StgRec *obj) {
+/* When f03 has no mask 0xF0 bits: when the byte at 0x332 has mask 0x10, f09 = 1. Otherwise (f03 has mask 0xF0 bits), when that mask is set: f09 = 2; f32E = f0D * 0x3C.
+ * Slot 0 of the turning actor's f09 table D_8010A428: waits for the trigger bit (byte +0x332 mask 0x10), then slot 1 or 2. */
+void Stg_turning_actor_wait(StgRec *obj) {
     if (!(obj->f03 & 0xF0)) {
         if (*((u8 *)obj + 0x332) & 0x10) { /* PS1-layout */
             obj->f09 = 1;
@@ -780,11 +782,11 @@ void func_80105234(StgRec *obj) {
     }
 }
 
-void func_80105F7C(StgRec *);
+void Stg_turning_actor_check_attack(StgRec *);
 /* Mode handler of an actor with a turning part (mode = f03 & 0xF): turns the heading f56 toward the player
  * (mode 2: by the signed byte f0E) and the part angle sub->f44 after it, with sounds 0xDB / 0xDC while each
  * turns; modes 1 and 2 also move at speed 0xA0 (mode 1 follows the ground; hit mask 0xF00 sets f09 = 4), then
- * call the per-frame step func_80105F7C. Runs once func_801057C8's byte 0x332 mask 0x10 is set; the actor is unknown.
+ * call the per-frame step Stg_turning_actor_check_attack. Runs once Stg_turning_actor_approach's byte 0x332 mask 0x10 is set; the actor is unknown.
  * Slot 1 of the turning actor's two-entry handler table D_8010A428. */
 void Stg_turning_actor_step(StgRec *actor) {
     StgSub2E8 *sub = (StgSub2E8 *)((u8 *)actor + 0x2E8); /* PS1-layout */
@@ -829,7 +831,7 @@ void Stg_turning_actor_step(StgRec *actor) {
                 side = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, ang, 0x18);
             }
             sub->f44 = (sub->f44 + side) & 0xFFF;
-            func_80105F7C(actor);
+            Stg_turning_actor_check_attack(actor);
         }
     } else if (mode == 1) {
         if ((sub->f4A) & 0x10) {
@@ -890,7 +892,7 @@ void Stg_turning_actor_step(StgRec *actor) {
                 sub->countdown = 0x3C;
                 return;
             }
-            func_80105F7C(actor);
+            Stg_turning_actor_check_attack(actor);
         }
     } else if (mode == 2) {
         actor->f56 = (actor->f56 + (s8)actor->f0E) & 0xFFF;
@@ -922,14 +924,15 @@ void Stg_turning_actor_step(StgRec *actor) {
             sub->sound_timer--;
         }
         func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
-        func_80105F7C(actor);
+        Stg_turning_actor_check_attack(actor);
     }
 }
 
 void Stg_turning_actor_step(StgRec *);
-void func_80105234(StgRec *arg0);
-/* The same function as st0c's func_80106E8C (identical asm: tools/families.py). */
-void func_801057C8(StgRec *obj) {
+void Stg_turning_actor_wait(StgRec *arg0);
+/* The same function as st0c's Stg_turning_actor_approach (identical asm: tools/families.py).
+ * Slot 2 of the turning actor's f09 table D_8010A428: turns toward the player and walks at 0xA0 while f32E counts down. */
+void Stg_turning_actor_approach(StgRec *obj) {
     SVECTOR *pos;
     s32 turn;
     u16 ang; /* matching: ang stays u16 (widening it turns the heading load at 0x56 from lhu into lh) */
@@ -956,7 +959,7 @@ void func_801057C8(StgRec *obj) {
     } else {
         obj->f09 = 0;
         *((u8 *)obj + 0x330) /* PS1-layout */ = 0;
-        func_80105234(obj);
+        Stg_turning_actor_wait(obj);
     }
 }
 
@@ -976,8 +979,9 @@ PS1_LAYOUT(StgBurstTail, 0x54);
 /* Burst attack step (the caller's state 3). When fAD lags fAC and the +0x53 cooldown is 0, it passes fAC to func_80032304 and
  * fires: a pool object (kind 3) from the part at f180[1] with sound 0xDD, sent along heading f56 + turn, the player work's fC4 set
  * 0x2000 further on, and an effect (kind 3) on the shot. Otherwise, while the cooldown runs or once fA7 is -1, losing bit 2 of
- * func_80030628 restores the saved mode and state (cooldown 0x1E); keeping it with timer 0 re-arms the shot (fAC 1, fAD 0). */
-void func_801058E8(StgRec *actor) {
+ * func_80030628 restores the saved mode and state (cooldown 0x1E); keeping it with timer 0 re-arms the shot (fAC 1, fAD 0).
+ * Slot 3 of the turning actor's f09 table D_8010A428: fires a shot burst from its part along f56, then restores its saved state. */
+void Stg_turning_actor_fire_burst(StgRec *actor) {
     StgBurstTail *sub = (StgBurstTail *)((u8 *)actor + 0x2E8); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *shot;
@@ -1086,8 +1090,9 @@ void Stg_timed_retreat_step(StgRec *rec) {
  * func_80032304(rec, fAC, 0) and copies fAC to fAD; else when fA7 == -1 it sets f09 = 1, clears
  * the bytes at +0x336 and +0x33B and fAC, clears mask 0x04 of f4A, calls func_80032304(rec, 0,
  * 0) and copies fAC to fAD. Afterwards, when func_8004B414(rec) & 0x3000 is clear, pos.y =
- * func_80048E6C(rec) and f20 = that << 16. */
-void func_80105CE0(StgRec *obj) {
+ * func_80048E6C(rec) and f20 = that << 16.
+ * Slot 5 of the turning actor's f09 table D_8010A428: slides back (or forward) while its countdown runs, or waits out an animation, then slot 1. */
+void Stg_turning_actor_recoil(StgRec *obj) {
     StgMove *m = (StgMove *)obj;
     s16 yy;
     StgSub2E8 *s = (StgSub2E8 *)((u8 *)obj + 0x2E8); /* PS1-layout */
@@ -1170,11 +1175,12 @@ void func_80105E6C(StgRec *obj) {
 }
 
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
-void func_801058E8(StgRec *);
-void func_80106174(StgRec *);
+void Stg_turning_actor_fire_burst(StgRec *);
+void Stg_turning_actor_throw_fragments(StgRec *);
 
-/* The same body as st0c func_80107640 (a per-frame step of an actor with a probe, a cooldown and an attack state; see there). */
-void func_80105F7C(StgRec *actor) {
+/* The same body as st0c Stg_turning_actor_check_attack (a per-frame step of an actor with a probe, a cooldown and an attack state; see there).
+ * The turning actor's per-frame step (called by Stg_turning_actor_step): probes the player and enters the attack state 3, else runs Stg_turning_actor_throw_fragments. */
+void Stg_turning_actor_check_attack(StgRec *actor) {
     u8 *s = (u8 *)actor + 0x2E8; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -1205,9 +1211,9 @@ void func_80105F7C(StgRec *actor) {
         s[0x52] = 3; /* PS1-layout */
         s[0x53] = 0; /* PS1-layout */
         s[0x4E] &= 0xF5; /* PS1-layout */
-        func_801058E8(actor);
+        Stg_turning_actor_fire_burst(actor);
     } else {
-        func_80106174(actor);
+        Stg_turning_actor_throw_fragments(actor);
     }
 }
 
@@ -1215,8 +1221,9 @@ void func_80105F7C(StgRec *actor) {
  * 0x200000, `s[0x4E]` bits 2 and 8 (0xA) enable the step, `s[0x50]` and `s[0x51]` count down two delays, and `s[0x4F]` counts the throws left.
  * Each fragment starts at the actor's second saved position, 0x22 above it (0x78 when s[0x54] is set), and is moved by func_8002FFC4 along the
  * actor's heading, to one side or the other (the loop's two passes).
- * The same function as st0a's func_8010A8B8 (identical asm: tools/families.py). */
-void func_80106174(StgRec *obj) {
+ * The same function as st0a's Stg_turning_actor_throw_fragments (identical asm: tools/families.py).
+ * Called by Stg_turning_actor_check_attack: throws two fragments (pool objects kind 0x2E, sub-kind 0x42) to either side while its counters allow. */
+void Stg_turning_actor_throw_fragments(StgRec *obj) {
     u8 *s = (u8 *)obj + 0x2E8; /* PS1-layout */
     StgRec *o;
     s16 y; /* NEEDED: a halfword (5 listing lines differ as an s32) */

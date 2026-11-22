@@ -231,8 +231,9 @@ void func_8010AAC0(StgRec *obj) {
     }
 }
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2; calls D_8010EA88[f08](rec); RotMatrixYXZ(rot, the matrix at +0x8C); ScaleMatrix(that matrix, {0x200, 0x200, 0x200}); copies pos to the vector at +0xAC. If f00 mask 1 is set: func_80051B68(rec, 1, -1, 0x20000008). If f00 mask 2 is set: func_8002C8CC(rec, 0x104, 0x200, 1). */
-void func_8010AB68(StgFx *fx) {
+/* Copies pos, fix and rot to pos2, fix2 and rot2; calls D_8010EA88[f08](rec); RotMatrixYXZ(rot, the matrix at +0x8C); ScaleMatrix(that matrix, {0x200, 0x200, 0x200}); copies pos to the vector at +0xAC. If f00 mask 1 is set: func_80051B68(rec, 1, -1, 0x20000008). If f00 mask 2 is set: func_8002C8CC(rec, 0x104, 0x200, 1).
+ * Kind 1 of the two-entry kind table D_8010EA5C (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
+void Stg_facing_actor_run(StgFx *fx) {
     s32 scale[3];
 
     ((StgMove *)fx)->pos2 = ((StgMove *)fx)->pos;
@@ -433,8 +434,9 @@ void func_8010B278(ObjHdr *hdr) {
 #define CUBE_W(o, n, v) (*PS1_P(u32, (o)->f44 + (n)) = (v))
 /* Sets mask 0x06 in f00, calls func_8002F9C4(record, record + 3), writes the five words m[0..4] (0x1000, 0, 0x1000, 0, 0x1000),
  * builds RotMatrixY(f0C << 10) into m, sets f40 = 0x808080 and adds 1 to f08. Then f44 = Model_table_entry(f14, 0x10000) (as a PS1
- * address) and, by the byte f03 (0..3), writes eight words at offsets 0x0..0x28 of that table (the one for f03 == 1 ends in -0x18). */
-void func_8010B2B4(StgRec *obj) {
+ * address) and, by the byte f03 (0..3), writes eight words at offsets 0x0..0x28 of that table (the one for f03 == 1 ends in -0x18).
+ * Slot 0 of the tile cube's seven-entry handler table D_8010EB24 (slots 1-4 wait, flatten, wait, restore; 5-6 no-ops). */
+void Stg_tile_cube_init(StgRec *obj) {
     St05Cube *o = (St05Cube *)obj;
 
     o->f00 |= 6;
@@ -492,8 +494,9 @@ void func_8010B2B4(StgRec *obj) {
     }
 }
 
-/* If Map_cell_tile(&f38) == Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) != 0: f0B = 0x18, f08++. */
-void func_8010B56C(StgRec *obj) {
+/* If Map_cell_tile(&f38) == Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) != 0: f0B = 0x18, f08++.
+ * Slot 1 of the tile cube's handler table D_8010EB24: waits until the player stands on the cube's tile with event 0x7B1 set. */
+void Stg_tile_cube_wait_event_set(StgRec *obj) {
     s32 a = Map_cell_tile((s16 *)&obj->f38);
     s32 b = Map_cell_tile(D_800B51C4);
 
@@ -503,14 +506,15 @@ void func_8010B56C(StgRec *obj) {
     }
 }
 
-/* Fades the colour bytes of four 0xC-byte vertex records back up by the table and spins the matrix; steps the counter down. */
-void func_8010B5D8(StgRec *obj) {
+/* Fades the colour bytes of four 0xC-byte vertex records back up by the table and spins the matrix; steps the counter down.
+ * Slot 2 of the tile cube's handler table D_8010EB24: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
+void Stg_tile_cube_flatten(StgRec *obj) {
     s32 i;
     s32 k;
     s32 off;
     u8 *q;
     MATRIX *mat;
-    /* unused frame slot shared with the sibling functions func_8010B76C (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
+    /* unused frame slot shared with the sibling functions Stg_tile_cube_restore (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused frame local: the original frame is 0x10 larger */
 
     if (((St1bFade *)obj)->f0B != 0) {
@@ -543,8 +547,9 @@ void func_8010B5D8(StgRec *obj) {
     ((St1bFade *)obj)->f08++;
 }
 
-/* If Map_cell_tile(&f38) == Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) == 0: f0B = 0, f08++. */
-void func_8010B700(StgRec *obj) {
+/* If Map_cell_tile(&f38) == Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) == 0: f0B = 0, f08++.
+ * Slot 3 of the tile cube's handler table D_8010EB24: waits until the player stands on the cube's tile with event 0x7B1 clear. */
+void Stg_tile_cube_wait_event_clear(StgRec *obj) {
     s32 tile;
 
     tile = Map_cell_tile((s16 *)&obj->f38); /* PS1-layout */
@@ -554,14 +559,15 @@ void func_8010B700(StgRec *obj) {
     }
 }
 
-/* Fades the colour bytes of four 0xC-byte vertex records by the table and spins the matrix; marks done after 0x18 steps. */
-void func_8010B76C(StgRec *obj) {
+/* Fades the colour bytes of four 0xC-byte vertex records by the table and spins the matrix; marks done after 0x18 steps.
+ * Slot 4 of the tile cube's handler table D_8010EB24: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
+void Stg_tile_cube_restore(StgRec *obj) {
     s32 i;
     s32 k;
     s32 off;
     u8 *q;
     MATRIX *mat;
-    /* unused frame slot shared with the sibling functions func_8010B5D8 (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
+    /* unused frame slot shared with the sibling functions Stg_tile_cube_flatten (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused frame local: the original frame is 0x10 larger */
 
     if (((St1bFade *)obj)->f0B < 0x18U) {

@@ -26,7 +26,7 @@ void func_80105C18(s32);
 s32 func_8003648C(void *, u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void func_801168C0(StgRec *);
+void Stg_leash_obj_hover(StgRec *);
 void func_801267B0(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
@@ -404,19 +404,19 @@ void func_80110A00(StgRec *arg0);
 void func_80110B78(StgRec *arg0);
 extern u32 D_80131364[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_80110B98(ObjHdr *h);
-void func_80111368(u8 *);
+void Stg_actor_slot_run(ObjHdr *h);
+void Stg_npc_pick_mode_by_distance(u8 *);
 
-void func_80110C64(StgRec *);
+void Stg_talk_npc_setup(StgRec *);
 void func_80111430(u8 *, u8);
 void func_80111450(u8 *, u8);
 void func_801112E0(StgRec *, s32);
 void func_801115A8(StgRec *, s32);
 s32 func_8011161C(StgRec *, u32 *);
 /* Switch on f08, with the halfwords at +0x360/+0x362/+0x364 added to f54/f56/f58 in state 1 (f56 only in state 6). Common step of states 1, 3, 4, 5, 6: func_8011161C(rec, &hit) returns nonzero (low byte) -> return;
- * otherwise (states 1, 3, 4 only) pos.y = func_80048E6C(rec), f20 = pos.y << 16, then (states 1, 3, 4, 5) func_801112E0(rec, hit) when hit != 0. 0: func_80110C64, func_800322A8(rec, 1, 0), func_80111450(rec, 0),
- * func_80111430(rec, 1), f08 = 1. 1: func_80111368, func_80032488; f09 == 0 -> f08 = 2, else f09--. 2: at f09 == 0xA: func_801112E0(rec, 0), f08 = 1, f09 = rand() & 0x3F; then in either case func_80111368, f09++.
- * 3: f56 turns toward the player (func_80031BEC with pos, f56, f64), func_80111368, func_80032488. 4: when fA4 is 0 or 8: func_8001A050(0x109, pos), func_800322A8(rec, 4, 0), func_80111450(rec, 1),
+ * otherwise (states 1, 3, 4 only) pos.y = func_80048E6C(rec), f20 = pos.y << 16, then (states 1, 3, 4, 5) func_801112E0(rec, hit) when hit != 0. 0: Stg_talk_npc_setup, func_800322A8(rec, 1, 0), func_80111450(rec, 0),
+ * func_80111430(rec, 1), f08 = 1. 1: Stg_npc_pick_mode_by_distance, func_80032488; f09 == 0 -> f08 = 2, else f09--. 2: at f09 == 0xA: func_801112E0(rec, 0), f08 = 1, f09 = rand() & 0x3F; then in either case Stg_npc_pick_mode_by_distance, f09++.
+ * 3: f56 turns toward the player (func_80031BEC with pos, f56, f64), Stg_npc_pick_mode_by_distance, func_80032488. 4: when fA4 is 0 or 8: func_8001A050(0x109, pos), func_800322A8(rec, 4, 0), func_80111450(rec, 1),
  * func_80111430(rec, 1), f46 = -0x100, f74 = 1, f08++, else func_80032488. 5: when fA7 < 0: func_800322A8(rec, 3, 0), func_80111450(rec, 1), func_80111430(rec, 0), f08++, else func_80032488.
  * 6: f56 += the halfword at +0x362; f46 = -0x100 / 0x40 / 0 as pos.y (unsigned compare) is greater than / less than / equal to func_80048E6C(rec) - 0x258; func_801112E0 when hit != 0 or (f09 & 0x3F) == 0; func_801115A8(rec, hit), f09++, func_80032488.
  * 8: f56 turns by func_80031D5C(f66, f56, f64), f08 = 6 when that is 0, func_80032488. Ends by clearing the word at +0x348 (the returns above skip it). */
@@ -432,7 +432,7 @@ void func_80110D38(StgRec *obj, s32 *unused_context) {
     pl = (PL_WORK *)D_800B51B0;
     switch (obj->f08) {
     case 0:
-        func_80110C64(obj);
+        Stg_talk_npc_setup(obj);
         func_800322A8((u8 *)obj, 1, 0);
         func_80111450((u8 *)obj, 0);
         func_80111430((u8 *)obj, 1);
@@ -453,7 +453,7 @@ void func_80110D38(StgRec *obj, s32 *unused_context) {
         if (query_value != 0) {
             func_801112E0(obj, query_value);
         }
-        func_80111368((u8 *)obj);
+        Stg_npc_pick_mode_by_distance((u8 *)obj);
         func_80032488(obj);
         if (obj->f09 == 0) {
             obj->f08 = 2;
@@ -467,7 +467,7 @@ void func_80110D38(StgRec *obj, s32 *unused_context) {
             obj->f08 = 1;
             obj->f09 = rand() & 0x3F;
         }
-        func_80111368((u8 *)obj);
+        Stg_npc_pick_mode_by_distance((u8 *)obj);
         obj->f09++;
         break;
     case 3:
@@ -485,7 +485,7 @@ void func_80110D38(StgRec *obj, s32 *unused_context) {
         if (query_value != 0) {
             func_801112E0(obj, query_value);
         }
-        func_80111368((u8 *)obj);
+        Stg_npc_pick_mode_by_distance((u8 *)obj);
         goto animate; /* the shared animation step: separate calls compile to a different delay-slot layout */
     case 4:
         fa4 = obj->fA4;
@@ -566,7 +566,7 @@ animate:
 
 s32 Stg_talk_npc_wait_select(StgRec *);
 
-/* A five-phase greeting: phase 0 sets the object up (func_80110C64), phase 1 waits for Stg_talk_npc_wait_select, phase 2 turns the object
+/* A five-phase greeting: phase 0 sets the object up (Stg_talk_npc_setup), phase 1 waits for Stg_talk_npc_wait_select, phase 2 turns the object
  * (f56) toward the player and, once the step is 0 and func_8003A13C returns 0, calls func_80053A08(0, 0x2A) and func_800322A8(rec, 8, 0), phase 3 waits
  * for bit 27 of D_80098A58 to clear and calls Camera_move_end_scene_restore, and phase 4 waits for func_8003A13C to return 0, then clears bit 6 of the
  * player's fBD, sets bit 1 of its f00 and returns to phase 1. Every call ends with func_80051B68(rec, 1, -1, 0).
@@ -579,7 +579,7 @@ void Stg_talk_npc_step(StgRec *obj, s32 *unused_context) {
     pl = (PL_WORK *)D_800B51B0;
     switch (obj->f08) {
     case 0:
-        func_80110C64(obj);
+        Stg_talk_npc_setup(obj);
         obj->f08++;
         break;
     case 1:
@@ -648,8 +648,9 @@ void func_801112E0(StgRec *obj, s32 hit_flags) {
 s32 func_80030254(u8 *, StgRec *);
 
 /* Picks the object's mode byte f08 by its distance to the player (func_80030254): 4 when closer than 0x190, 3 up to 0x258 (restarting animation 2),
- * else 1 (restarting animation 1) unless it is already 1 or 2; a restart also clears the flag bytes at +0xFF/+0x103 and sets the one at +0x107. The st03 twin is func_8010C13C. */
-void func_80111368(u8 *record_bytes) {
+ * else 1 (restarting animation 1) unless it is already 1 or 2; a restart also clears the flag bytes at +0xFF/+0x103 and sets the one at +0x107. The st03 twin is func_8010C13C.
+ * Called by the NPC state machine at slot 0 of the talking NPC's table: picks f08 (1, 3 or 4) by the player's distance, starting the matching animation. */
+void Stg_npc_pick_mode_by_distance(u8 *record_bytes) {
     StgRec *r = (StgRec *)record_bytes;
     u32 dist;
 
@@ -796,12 +797,12 @@ void func_801116F0(StgRec *obj) {
     PS1_FN(StgFn, D_8013136C[obj->f08])(obj);
 }
 
-/* func_80110C64, func_800322A8(rec, 3, rand() & 3), func_80111450(rec, 1), func_80111430(rec, 0), f08++, f46 = -0x10, f74 = 1, pos.y -= 0x50, f20 = pos.y << 16, func_8001A050(0x109, pos). */
+/* Stg_talk_npc_setup, func_800322A8(rec, 3, rand() & 3), func_80111450(rec, 1), func_80111430(rec, 0), f08++, f46 = -0x10, f74 = 1, pos.y -= 0x50, f20 = pos.y << 16, func_8001A050(0x109, pos). */
 void func_8011178C(StgRec *obj) {
     u16 y;
     u8 next_step; /* codegen: a byte copy of f08 + 1 (addiu, then sb); an s32 or u32 local changes 8 lines */
 
-    func_80110C64(obj);
+    Stg_talk_npc_setup(obj);
     func_800322A8((u8 *) obj, 3, rand() & 3);
     func_80111450((u8 *) obj, 1U);
     func_80111430((u8 *) obj, 0U);

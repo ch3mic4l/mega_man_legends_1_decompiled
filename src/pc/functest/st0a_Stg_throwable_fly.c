@@ -1,18 +1,18 @@
 /* DATA-OK: synthetic PS1-layout records, lookup rows and callee replies.
- * Model: st00/text_8010A9C8/func_8010F674.s, the same asm as st06 func_8011D4AC (the 628 B family): a copy of that
+ * Model: st00/text_8010A9C8/func_8010F674.s, the same asm as st06 Stg_throwable_fly (the 628 B family): a copy of that
  * one's test with st00's tables and its three same-overlay callees doubled in wraps.c (ft_hook_fm4). Contact priority, state masks,
  * flags, lifetime, allocation, both size tables, signed low-halfword result,
  * byte timer threshold, copied motion and every ordered call/store. */
-/* m7-fakematch4: a copy of st00_func_8010F674.c (the same asm) with st14's tables and same-overlay callees renamed by position. */
+/* m7-fakematch4: a copy of st00_Stg_throwable_fly.c (the same asm) with st0a's tables and same-overlay callees renamed by position. */
 #include "functest.h"
 #include "wraps.h"
 #include "runtime.h"
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st14__func_8010FDB0(StgRec *);
+void st0a__Stg_throwable_fly(StgRec *);
 /* Six four-byte rows each: [C81C,C834) and [C834,C84C). */
-extern u16 D_80115E30[],D_80115E48[];
+extern u16 D_80116500[],D_80116518[];
 extern s16 D_800B5206[];
 #define BASE 0x140000u
 #define SIZE 0x620u
@@ -71,8 +71,8 @@ static void exercise(u32 contact,u8 state,u8 flags,u16 life,unsigned allocated,u
         model[R]=0;event(-1,ptr(R),0,0,0);
     }else{
         memcpy(model+R+0x34,model+R+0x1C,16);memcpy(model+R+0x2C,model+R+0x14,8);word(0x8C,0x2C808080);
-        model[R+0x96]=(u8)((flags&0x80?D_80115E48:D_80115E30)[row*2]);
-        model[R+0x97]=(u8)((flags&0x80?D_80115E48:D_80115E30)[row*2+1]);
+        model[R+0x96]=(u8)((flags&0x80?D_80116518:D_80116500)[row*2]);
+        model[R+0x97]=(u8)((flags&0x80?D_80116518:D_80116500)[row*2+1]);
         event(FTG_FM4_INTEG,ptr(R),0,0,0);
         event(FTG_30150,ptr(R+0x34),ptr(R+0x2C),0,0);
         event(FTG_30150,ptr(R+0x1C),ptr(R+0x14),0,0);
@@ -81,21 +81,21 @@ static void exercise(u32 contact,u8 state,u8 flags,u16 life,unsigned allocated,u
         if(model[R+0xC]>=0x96){model[R+8]=3;model[R+0xD]=0;}else model[R+0xC]++;
         half(0x90,gethalf(0x14));half(0x92,(u16)(gethalf(0x16)-0x10));half(0x94,gethalf(0x18));model[R+0x76]=0;
     }
-    st14__func_8010FDB0((StgRec *)(ps1ram+BASE+R));
+    st0a__Stg_throwable_fly((StgRec *)(ps1ram+BASE+R));
     FT_CHECK(seen==count && memcmp(ps1ram+BASE,model,SIZE)==0);
 }
-void functest_st14_func_8010FDB0(void){
+void functest_st0a_Stg_throwable_fly(void){
     static const u32 contacts[]={0,1,0x02000000,0x04000000,0x08000000,0x10000000,0x20000000,0x3E000000,(1u<<31),0xDEADBEEF};
     static const u8 states[]={0,1,0x80,0xFF},flags[]={0,1,0x80,0x81},timers[]={0,0x7F,0x95,0x96,0xFF};
     static const u16 lives[]={0,1,0x8000};static const s32 replies[]={0,1,-1,0x10000,0x18000};
     u8 saved[SIZE],saved_tables[48];s16 saved_angle=D_800B5206[0];unsigned c,s,f,l,a,r,v,t,m;
-    memcpy(saved,ps1ram+BASE,SIZE);memcpy(saved_tables,D_80115E30,48);
-    for(r=0;r<12;r++){D_80115E30[r]=(u16)(0xA100+r*7);D_80115E48[r]=(u16)(0xB180+r*11);}
+    memcpy(saved,ps1ram+BASE,SIZE);memcpy(saved_tables,D_80116500,48);
+    for(r=0;r<12;r++){D_80116500[r]=(u16)(0xA100+r*7);D_80116518[r]=(u16)(0xB180+r*11);}
     ft_gen_hook=call;ft_hook_debris=call;ft_hook_pool=release;ft_hook_fm4=call;
     for(c=0;c<10;c++)for(s=0;s<4;s++)for(f=0;f<4;f++)for(l=0;l<3;l++)for(a=0;a<2;a++)
         exercise(contacts[c],states[s],flags[f],lives[l],a,c%6,0,0x95,a);
     for(r=0;r<6;r++)for(v=0;v<5;v++)for(t=0;t<5;t++)for(m=0;m<2;m++)for(f=0;f<2;f++)
         exercise(0,1,(u8)(1|f*0x80),0,0,r,replies[v],timers[t],m);
     ft_gen_hook=NULL;ft_hook_debris=NULL;ft_hook_pool=NULL;ft_hook_fm4=NULL;
-    memcpy(ps1ram+BASE,saved,SIZE);memcpy(D_80115E30,saved_tables,48);D_800B5206[0]=saved_angle;
+    memcpy(ps1ram+BASE,saved,SIZE);memcpy(D_80116500,saved_tables,48);D_800B5206[0]=saved_angle;
 }
