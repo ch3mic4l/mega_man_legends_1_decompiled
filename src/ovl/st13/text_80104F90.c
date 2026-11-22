@@ -5912,17 +5912,17 @@ void func_8010F8E4(StgRec *rec) {
     }
 }
 
-s8 func_801105BC(StgRec *);
+s8 Stg_ground_obj_take_push_hit(StgRec *);
 extern u32 D_80118564[];
 
-/* t = func_801105BC(r) (s8). t < 0: f08 = 4, f09 = 0, fAC = 9, the halfword at +0x34C = 0, mask
+/* t = Stg_ground_obj_take_push_hit(r) (s8). t < 0: f08 = 4, f09 = 0, fAC = 9, the halfword at +0x34C = 0, mask
  * 0x02 cleared in the halfword at +0x348, return. t == 0 and the low byte of Stg_enemy_hit_step(r)
  * negative (s8): f08 = 5, f09 = 0, return. In the remaining cases (t > 0, or t == 0 and that byte
  * non-negative) calls D_80118564[f09](r). */
 void func_8010F928(StgRec *rec) {
     s32 res;
 
-    res = func_801105BC(rec);
+    res = Stg_ground_obj_take_push_hit(rec);
     if (res != 0) {
         if (res < 0) {
             rec->f08 = 4;
@@ -6145,7 +6145,7 @@ void Stg_push_step(StgRec *obj) {
 extern u32 D_80118580[];
 
 /* When f03 != 0: calls func_8001A050(0xA3, &pos) once for each of the words at +0x368 and +0x378
- * that has any of mask 0x38000000 set. Otherwise t = func_801105BC(r): t < 0 gives f08 = 4, f09 =
+ * that has any of mask 0x38000000 set. Otherwise t = Stg_ground_obj_take_push_hit(r): t < 0 gives f08 = 4, f09 =
  * 0, fAC = 9, sub.f4 = 0, mask 0x02 cleared in sub.flags and a return; t == 0 with (s8)
  * Stg_enemy_hit_step(r) < 0 gives f08 = 5, f09 = 0 and a return. All other paths end with
  * D_80118580[f09](r). */
@@ -6160,7 +6160,7 @@ void func_8010FEF4(StgRec *rec) {
             func_8001A050(0xA3, &rec->pos);
         }
     } else {
-        res = func_801105BC(rec);
+        res = Stg_ground_obj_take_push_hit(rec);
         if (res != 0) {
             if (res < 0) {
                 rec->f08 = 4;
@@ -6376,46 +6376,42 @@ s32 Stg_enemy_hit_step(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_enemy_hit_step);
 #endif
 
-/* Returns an s8, 0 unless the word at +0x378 has a nonzero low 24 bits (step) and any of mask
- * 0x38000000 set. Then f35E += step, hit = func_80031F84(&pos, the record at +0x380, f56, 0)
- * (+0x800 when its high halfword is nonzero) and ang = its low halfword (u16), kept in f354. When
- * f35E exceeds the limit byte at index 0xA of the record D_80098844[f02] points to, or mask
- * 0x20000000 is set in the word at +0x378: returns -1 and f35E = 0. Otherwise returns 1 and pos.x,
- * pos.z advance by rsin / rcos(ang + 0x800) * 0x19 >> 12. In both cases func_8001A050(0xA3, &pos)
- * is called. */
-s8 func_801105BC(StgRec *rec) {
-    u32 flags;
-    u32 step;
-    s32 hit;
-    s32 ang;
-    s32 lim;
-    s8 ret; /* matching: ret stays a signed byte (widening it replaces the return-path sll/sra with a move and shrinks the function from 336 to 332 bytes, even with an explicit return cast) */
+/* Push-hit test of the ground object (modes 3 and 6): a hit in the word at +0x378 with mask 0x38000000 adds its low 24 bits to f35E,
+ * takes the push heading f354 from the hit (func_80031F84) and plays sound 0xA3. Past the kind's descriptor byte 0xA (or with mask
+ * 0x20000000) it clears f35E and returns -1 (mode 4); else it moves 0x19 along f354 and returns 1. No hit: 0. */
+s8 Stg_ground_obj_take_push_hit(StgRec *rec) {
+    u32 hit_word;
+    u32 push;
+    s32 dir;
+    s32 angle;
+    s32 limit;
+    s8 result; /* matching: result stays a signed byte (widening it replaces the return-path sll/sra with a move and shrinks the function from 336 to 332 bytes, even with an explicit return cast) */
 
-    ret = 0;
-    flags = *(u32 *)((u8 *)rec + 0x378) /* PS1-layout */;
-    step = flags & 0x00FFFFFF; /* the low 24 bits of the word: a step count, not an OT link */
-    lim = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xA];
-    if (step != 0 && (flags & 0x38000000)) {
-        rec->f35E = rec->f35E + step;
-        hit = func_80031F84(&rec->pos, (u8 *)rec + 0x380 /* PS1-layout */, rec->f56, 0);
-        *(u32 *)&rec->f354 = hit; /* matching: word stores over the two halfwords at f354, including the later angle-only word store (named halfword stores change eleven listing lines and grow the function from 336 to 356 bytes; replacing just the final clear/store changes five lines and grows it by 4 bytes) */
-        if (hit & 0xFFFF0000) {
-            *(u32 *)&rec->f354 = hit + 0x800;
+    result = 0;
+    hit_word = *(u32 *)((u8 *)rec + 0x378) /* PS1-layout */;
+    push = hit_word & 0x00FFFFFF; /* the low 24 bits of the word: a step count, not an OT link */
+    limit = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xA];
+    if (push != 0 && (hit_word & 0x38000000)) {
+        rec->f35E = rec->f35E + push;
+        dir = func_80031F84(&rec->pos, (u8 *)rec + 0x380 /* PS1-layout */, rec->f56, 0);
+        *(u32 *)&rec->f354 = dir; /* matching: word stores over the two halfwords at f354, including the later angle-only word store (named halfword stores change eleven listing lines and grow the function from 336 to 356 bytes; replacing just the final clear/store changes five lines and grows it by 4 bytes) */
+        if (dir & 0xFFFF0000) {
+            *(u32 *)&rec->f354 = dir + 0x800;
         }
         /* (u16) kept: without it 1 differing line (formlint) */
-        ang = (u16)rec->f354.x;
-        *(u32 *)&rec->f354 = ang;
-        if (lim < rec->f35E || (*(u32 *)((u8 *)rec + 0x378) /* PS1-layout */ & 0x20000000)) {
-            ret = -1;
+        angle = (u16)rec->f354.x;
+        *(u32 *)&rec->f354 = angle;
+        if (limit < rec->f35E || (*(u32 *)((u8 *)rec + 0x378) /* PS1-layout */ & 0x20000000)) {
+            result = -1;
             rec->f35E = 0;
         } else {
-            ret = 1;
-            rec->pos.x = rec->pos.x + ((rsin(ang + 0x800) * 0x19) >> 12);
+            result = 1;
+            rec->pos.x = rec->pos.x + ((rsin(angle + 0x800) * 0x19) >> 12);
             rec->pos.z = rec->pos.z + ((rcos(*(u32 *)&rec->f354 + 0x800) * 0x19) >> 12);
         }
         func_8001A050(0xA3, &rec->pos);
     }
-    return ret;
+    return result;
 }
 
 extern u32 D_80118590[];

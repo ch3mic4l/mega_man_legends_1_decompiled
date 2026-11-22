@@ -1537,14 +1537,14 @@ void func_8010EFB8(StgRec *obj) {
     }
 }
 
-/* Calls func_8010FC90(rec) (an s8). When the result is negative it sets f08 = 4, f09 = 0, fAC =
+/* Calls Stg_ground_obj_take_push_hit(rec) (an s8). When the result is negative it sets f08 = 4, f09 = 0, fAC =
  * 9, sub.f4 = 0, clears mask 0x02 of sub.flags and returns. When the result is 0 and
  * Stg_enemy_hit_step(rec) (an s8) is negative it sets f08 = 5, f09 = 0 and returns. In every other
  * case it calls D_80131ED0[f09](rec). */
 void func_8010EFFC(StgRec *rec) {
     s32 step_result;
 
-    step_result = func_8010FC90(rec);
+    step_result = Stg_ground_obj_take_push_hit(rec);
     if (step_result != 0) {
         if (step_result < 0) {
             rec->f08 = 4;
@@ -1771,9 +1771,9 @@ void Stg_push_step(StgRec *obj) {
 }
 
 /* When f03 is nonzero: calls func_8001A050(0xA3, &pos) once for each of the words at +0x368 and
- * +0x378 that has any of mask 0x38000000 set. When f03 is 0: func_8010FC90 (an s8) negative sets
+ * +0x378 that has any of mask 0x38000000 set. When f03 is 0: Stg_ground_obj_take_push_hit (an s8) negative sets
  * f08 = 4, f09 = 0, fAC = 9, sub.f4 = 0, clears mask 0x02 of sub.flags and returns;
- * func_8010FC90 equal to 0 with Stg_enemy_hit_step (an s8) negative sets f08 = 5, f09 = 0 and
+ * Stg_ground_obj_take_push_hit equal to 0 with Stg_enemy_hit_step (an s8) negative sets f08 = 5, f09 = 0 and
  * returns. Every other path ends by calling D_80131EEC[f09](rec). */
 void func_8010F5C8(StgRec *rec) {
     s32 step_result;
@@ -1786,7 +1786,7 @@ void func_8010F5C8(StgRec *rec) {
             func_8001A050(0xA3, &rec->pos);
         }
     } else {
-        step_result = func_8010FC90(rec);
+        step_result = Stg_ground_obj_take_push_hit(rec);
         if (step_result != 0) {
             if (step_result < 0) {
                 rec->f08 = 4;
@@ -1991,46 +1991,41 @@ s32 Stg_enemy_hit_step(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_enemy_hit_step);
 #endif
 
-/* Returns an s8, 0 by default. Takes the word at +0x378, its low 24 bits as step and the byte at
- * index 0xA of the D_80098844[f02] record as the limit. When step is nonzero and the word has
- * any of mask 0x38000000: adds step to f35E, stores func_80031F84(pos, +0x380, f56, 0) in the
- * word at f354 (adding 0x800 when its upper halfword is nonzero) and then keeps only its low
- * halfword. If the limit is below f35E or the word at +0x378 has mask 0x20000000, sets the
- * result to -1 and f35E = 0; otherwise sets 1 and moves pos.x and pos.z by 0x19 times the sine
- * and cosine of (the angle + 0x800), shifted right by 12. In that step case it then calls
- * func_8001A050(0xA3, &pos). */
-s8 func_8010FC90(StgRec *rec) {
-    u32 flags;
-    u32 step;
-    s32 hit;
-    s32 ang;
-    s32 lim;
-    s8 ret; /* matching: ret stays a signed byte (widening it replaces the return-path sll/sra with a move and shrinks the function from 336 to 332 bytes, even with an explicit return cast) */
+/* Push-hit test of the ground object (modes 3 and 6): a hit in the word at +0x378 with mask 0x38000000 adds its low 24 bits to f35E,
+ * takes the push heading f354 from the hit (func_80031F84) and plays sound 0xA3. Past the kind's descriptor byte 0xA (or with mask
+ * 0x20000000) it clears f35E and returns -1 (mode 4); else it moves 0x19 along f354 and returns 1. No hit: 0. */
+s8 Stg_ground_obj_take_push_hit(StgRec *rec) {
+    u32 hit_word;
+    u32 push;
+    s32 dir;
+    s32 angle;
+    s32 limit;
+    s8 result; /* matching: result stays a signed byte (widening it replaces the return-path sll/sra with a move and shrinks the function from 336 to 332 bytes, even with an explicit return cast) */
 
-    ret = 0;
-    flags = *(u32 *)((u8 *)rec + 0x378) /* PS1-layout */;
-    step = flags & 0x00FFFFFF; /* the low 24 bits of the word: a step count, not an OT link */
-    lim = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xA];
-    if (step != 0 && (flags & 0x38000000)) {
-        rec->f35E = rec->f35E + step;
-        hit = func_80031F84(&rec->pos, (u8 *)rec + 0x380 /* PS1-layout */, rec->f56, 0);
-        *(u32 *)&rec->f354 = hit; /* matching: word stores over the two halfwords at f354, including the later angle-only word store (named halfword stores change eleven listing lines and grow the function from 336 to 356 bytes; replacing just the final clear/store changes five lines and grows it by 4 bytes) */
-        if (hit & 0xFFFF0000) {
-            *(u32 *)&rec->f354 = hit + 0x800;
+    result = 0;
+    hit_word = *(u32 *)((u8 *)rec + 0x378) /* PS1-layout */;
+    push = hit_word & 0x00FFFFFF; /* the low 24 bits of the word: a step count, not an OT link */
+    limit = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xA];
+    if (push != 0 && (hit_word & 0x38000000)) {
+        rec->f35E = rec->f35E + push;
+        dir = func_80031F84(&rec->pos, (u8 *)rec + 0x380 /* PS1-layout */, rec->f56, 0);
+        *(u32 *)&rec->f354 = dir; /* matching: word stores over the two halfwords at f354, including the later angle-only word store (named halfword stores change eleven listing lines and grow the function from 336 to 356 bytes; replacing just the final clear/store changes five lines and grows it by 4 bytes) */
+        if (dir & 0xFFFF0000) {
+            *(u32 *)&rec->f354 = dir + 0x800;
         }
-        ang = (u16)rec->f354.x;
-        *(u32 *)&rec->f354 = ang;
-        if (lim < rec->f35E || (*(u32 *)((u8 *)rec + 0x378) /* PS1-layout */ & 0x20000000)) {
-            ret = -1;
+        angle = (u16)rec->f354.x;
+        *(u32 *)&rec->f354 = angle;
+        if (limit < rec->f35E || (*(u32 *)((u8 *)rec + 0x378) /* PS1-layout */ & 0x20000000)) {
+            result = -1;
             rec->f35E = 0;
         } else {
-            ret = 1;
-            rec->pos.x = rec->pos.x + ((rsin(ang + 0x800) * 0x19) >> 12);
+            result = 1;
+            rec->pos.x = rec->pos.x + ((rsin(angle + 0x800) * 0x19) >> 12);
             rec->pos.z = rec->pos.z + ((rcos(*(u32 *)&rec->f354 + 0x800) * 0x19) >> 12);
         }
         func_8001A050(0xA3, &rec->pos);
     }
-    return ret;
+    return result;
 }
 
 /* Switches on f08. Case 0 sets mask 0x02 of f00, takes f03 and f02 from D_80131EFD / D_80131EFC

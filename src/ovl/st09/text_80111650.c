@@ -102,7 +102,7 @@ void func_8010E460(StgRec *arg0);
 s32 Stg_enemy_hit_step(StgRec *);
 extern u32 D_8011E110[];
 void func_8010EA34(StgRec *arg0);
-s8 func_8010FA68();
+s8 Stg_ground_obj_take_push_hit();
 extern u32 D_8011E128[];
 void func_8010EDD4(StgRec *arg0);
 extern u32 D_8011E134[];
