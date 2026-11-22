@@ -5544,7 +5544,6 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st00 0x8010F47C` | `Stg_throwable_launch` (was `func_`) | func | m7-stgname8 r1: behaviour: the copies left of the named family (st09 and the others named earlier); a same-function line in each comment. |
 | `st00 0x8010FDD4` | `Stg_throwable_hit_bounce` (was `func_`) | func | m7-stgname8 r1: behaviour: the copies left of the named family (st09 and the others named earlier); a same-function line in each comment. |
 | `st08 0x80108608` | `Stg_walker_run` (was `func_`) | func | m7-stgname8 r1: behaviour: the copies left of the named family (st10 and the others named earlier); a same-function line in each comment. |
-| `st09 0x80117E6C`, `st14 0x8010178C` | `Stg_watch_spawn_list` (was `func_`) | func | m7-stgname8 r1: behaviour: the copies left of the named family (st00 and the others named earlier); a same-function line in each comment. |
 | `st0c 0x80105794` | `Stg_talk_npc_setup` (was `func_`) | func | m7-stgname8 r1: behaviour: the copies left of the named family (st10 and the others named earlier); a same-function line in each comment. |
 | `st0c 0x801056C8` | `Stg_actor_slot_run` (was `func_`) | func | m7-stgname8 r1: behaviour: the copies left of the named family (st10 and the others named earlier); a same-function line in each comment. |
 | `st04 0x8010528C` | `Stg_talk_npc_wait_select` (was `func_`) | func | m7-stgname8 r1: behaviour: the copies left of the named family (st03 and the others named earlier); a same-function line in each comment. |
