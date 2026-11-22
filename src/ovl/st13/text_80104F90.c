@@ -4600,7 +4600,7 @@ extern u32 D_801184B4[];
  * channels kept in the bytes at +0x64..+0x66 into the colour halfword f15E (red | green << 5 | blue << 10), lowers the first
  * two channels by 4 each frame and, once the first drops below zero, zeroes both and sets bit 0x8000 of f15E; with that bit
  * set the third channel counts down by one to zero. The object's kind is not shown by the code. */
-void func_8010D4C4(StgRec *obj) {
+void Stg_actor_patrol_step(StgRec *obj) {
     u8 *chan = (u8 *)obj + 0x64; /* PS1-layout: the three colour bytes at 0x64..0x66 */
     s32 red, green, blue;
 
@@ -5431,7 +5431,7 @@ void func_8010EB10(StgRec *rec) {
 
 extern u32 D_8011850C[];
 
-/* Colour-fade step of a stage object (as func_8010D4C4): runs D_8011850C[state]; while the byte f387 is non-zero it only
+/* Colour-fade step of a stage object (as Stg_actor_patrol_step): runs D_8011850C[state]; while the byte f387 is non-zero it only
  * counts f387 down and sets the colour halfword f15E to 0x4210, otherwise it runs the same fade of the three 5-bit colour
  * channels at +0x64..+0x66 into f15E. The object's kind is not shown by the code. */
 void Stg_actor_reaction_step(StgRec *obj) {

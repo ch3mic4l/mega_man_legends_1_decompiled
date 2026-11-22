@@ -977,7 +977,7 @@ void func_801031F0(StgRec *rec) {
 
 /* Calls D_8011032C[state](rec). When f03 is 2: f15E is built from the three bytes at 0x64..0x66 (each masked with 0x1F; the first shifted left by 0, the second by 5, the third by 10);
  * the first two bytes then drop by 4 each, and when the first goes negative both are set to 0 and f15E gets mask 0x8000. When f15E has mask 0x8000 the third byte decrements, stopping at 0. */
-void func_801032AC(StgRec *rec) {
+void Stg_actor_patrol_step(StgRec *rec) {
     u8 *c = (u8 *)rec + 0x64; /* PS1-layout: the three colour bytes at 0x64..0x66 */
     s32 r, g, b;
 
