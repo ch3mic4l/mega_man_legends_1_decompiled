@@ -8749,3 +8749,13 @@ Other names remain proposals where callers or fixtures are claimed or call contr
 The unsigned stage choice masks matched all 312 linked bytes in
 scratch. The snapshot rename still reaches claimed callers and fixtures.
 See `.team/m7-mainname12-r1-report.md` for the evidence and review range.
+
+## m7-stgsingle16 r1
+
+Named 16 single-overlay functions covering 3,668 linked bytes. The overlay counts are st00 1,
+st03 1, st05 1, st06 3, st07 2 and st0b 8. No address-named function changed by comments alone.
+The [Names table](naming.md#names) records the dispatch entries, callers and field evidence,
+plus five proposals gated by matching forms or record types.
+
+The task report at `.team/m7-stgsingle16-r1-report.md` records the review range, active fixture
+claims, shared functions and outstanding gates for earlier proposals.
