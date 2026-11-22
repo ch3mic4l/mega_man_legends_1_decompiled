@@ -233,7 +233,7 @@ Task `m7-sndbgm1` (2026-11-10). **R5** is the long stage-music recording: `tools
 only). The route, every moment a CD-request anchor (`cd:N+K`, the same game event on both sides): the title menu (cursor down twice, CROSS
 into the Options screen, two moves there, TRIANGLE back, up twice, START), New Game, the first stage left idle for about 190 s of
 `m_op01b.sep` sequence 0 (`SsSepOpen(0x8013B000, 4, 2)`; three loop rewinds), the pause screen opened and closed, then SELECT+START held
-past the game's 0x3D count (`Game_check_soft_reset`, the soft reset): `func_8001B33C` stops the score, the banks reload, the boot intro and the
+past the game's 0x3D count (`Game_check_soft_reset`, the soft reset): `Sound_stop_used_slots` stops the score, the banks reload, the boot intro and the
 title come again, and New Game reaches the first stage again, where `Sound_command_start_sep` closes the slot's SEP and opens and plays it again;
 the run ends 65 s into that second play. All 17 presses went down and up on Redux, as on the PC (`pc_game --press-file`, the same file).
 

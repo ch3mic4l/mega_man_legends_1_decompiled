@@ -1060,3 +1060,6 @@ StgFx_dispatch_spray = 0x8004569C; // type:func
 Stage_queue_sound_entry = 0x8001F580; // type:func
 Stage_sync_player_sounds = 0x8001F5E4; // type:func
 Actor_aim_turn_step = 0x80042094; // type:func
+Memory_copy_blocks32 = 0x800176DC; // type:func
+Sound_stop_used_slots = 0x8001B33C; // type:func
+Moji_start_slot_message = 0x8005382C; // type:func

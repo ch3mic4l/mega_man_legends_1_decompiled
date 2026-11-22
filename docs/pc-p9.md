@@ -558,7 +558,7 @@ gives the same rows.
 
 **Why A2 pass 82 moves.** It is a CD copy at the sector edge, and BASE matches it
 by 0.01 ticks (38 cycles). In pass 81 the CD loader copies one sector (128 calls
-of `func_800176DC`) after `Cd_supervise`. On Redux the next sector's interrupt
+of `Memory_copy_blocks32`) after `Cd_supervise`. On Redux the next sector's interrupt
 comes 5.2 ticks after `Cd_supervise` starts and the copy ends after 2.6, so
 `Game_work` +0x1B8/+0x1B9 change in 82. On the PC the drive's sectors fall on whole
 ticks (the CPU-time carry is not part of the drive's time): BASE's copy loop ends

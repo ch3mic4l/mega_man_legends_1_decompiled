@@ -504,15 +504,15 @@ void func_801149A8(StgRec *rec) {
 
 void Player_change_life(s32 arg0, s32 arg1);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
-s32 func_8005382C(s32 slot, u32 text, s32 entry);
+s32 Moji_start_slot_message(s32 slot, u32 text, s32 entry);
 extern s32 D_8008CE04;
 extern s32 D_8008CE3C;
 
 /* Switch on f09 (pl = the player work D_800B51B0). 0: if func_80042238(pl) != 0: pl kind = 3, pl
  * f09 = 0, the word at pl + 0xC = 0, f09++. 1: pl f448 = 0x30, f09++. 2: if D_80098A58 mask
- * 0x08000000 is clear: pl f448 = 0x36, func_8005382C(0, D_8008CE04, -1), func_8001A008(0x13F, 0,
+ * 0x08000000 is clear: pl f448 = 0x36, Moji_start_slot_message(0, D_8008CE04, -1), func_8001A008(0x13F, 0,
  * 0), f09++. 3: if pl fA7 < 0: Player_change_life(pl fB0, 0), f09++. 4: if the mask is clear:
- * func_8005382C(0, D_8008CE3C, -1), pl f448 = 0x35, f09++. 5: if the mask is clear and pl fA7 < 0:
+ * Moji_start_slot_message(0, D_8008CE3C, -1), pl f448 = 0x35, f09++. 5: if the mask is clear and pl fA7 < 0:
  * f09++. 6: if func_8003A13C() == 0: func_80042314(pl), pl f184 = 0, pl f00 |= 2, f08 = 1, f09 =
  * 0, func_8001DCD0(0x60C). */
 void func_801149E4(StgRec *rec) {
@@ -534,7 +534,7 @@ void func_801149E4(StgRec *rec) {
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
             pl->f448 = 0x36;
-            func_8005382C(0, D_8008CE04, -1);
+            Moji_start_slot_message(0, D_8008CE04, -1);
             func_8001A008(0x13F, 0, 0);
             rec->f09++;
         }
@@ -547,7 +547,7 @@ void func_801149E4(StgRec *rec) {
         break;
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
-            func_8005382C(0, D_8008CE3C, -1);
+            Moji_start_slot_message(0, D_8008CE3C, -1);
             pl->f448 = 0x35;
             rec->f09++;
         }

@@ -110,11 +110,11 @@ s32 Moji_cmd_E9_number_entry(MojiSlot *slot);
 s32 func_80053A08(s32 slot, s32 entry);
 
 /* The text starter: starts the text at the address `text` (or, when `entry` is not -1 / 0xFF, that entry of the message data) in message slot `slot`; returns nonzero when it started one.
- * Shared by the definition (src/main/game_800485E4.c, FUNCTIONAL, test src/pc/functest/func_8005382C.c), its callers (main's card screens, the stage and SUPPORT overlays) and the functest wrapper
+ * Shared by the definition (src/main/game_800485E4.c, FUNCTIONAL, test src/pc/functest/Moji_start_slot_message.c), its callers (main's card screens, the stage and SUPPORT overlays) and the functest wrapper
  * (src/pc/functest/wraps.c). */
-s32 func_8005382C(s32 slot, u32 text, s32 entry);
+s32 Moji_start_slot_message(s32 slot, u32 text, s32 entry);
 
-/* Starts a message of the stage text starter func_8005382C in a message slot (src/main/game_800485E4.c, MATCHING): the table row `kind`, the mode (0, 1 or 2; unsigned, the
+/* Starts a message of the stage text starter Moji_start_slot_message in a message slot (src/main/game_800485E4.c, MATCHING): the table row `kind`, the mode (0, 1 or 2; unsigned, the
  * definition's type), a value and the slot. Shared by the definition, the stage overlays' door/object handlers and the functest wrapper (src/pc/functest/wraps.c). */
 void func_8005C150(s32 kind, u32 mode, u32 arg, s32 slot);
 

@@ -206,7 +206,7 @@ void func_8010049C(TitleCtl *ctl) {
         }
         return;
     case 1:
-        func_8001B33C();
+        Sound_stop_used_slots();
         Cd_enqueue_4_id(0x2000001E);
         ctl->state++;
         return;

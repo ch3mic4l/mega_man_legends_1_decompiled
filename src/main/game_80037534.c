@@ -2023,7 +2023,7 @@ void Stage_choice_init(s32 restore) {
             *choice_word-- = fill;
         } while (--words_left >= 0);
     } else {
-        func_800176DC(D_800B6230, D_800BD3B8, 0x70);
+        Memory_copy_blocks32(D_800B6230, D_800BD3B8, 0x70);
     }
 }
 

@@ -1429,7 +1429,7 @@ void Stg_anim_palette_step(StgRec *rec) {
         return;
     }
     if (((StgAnim *)rec)->ticks_shown == 0) {
-        func_800176DC(PS1_P(u8, ((StgAnim *)rec)->prev_image), D_800AD168 + palette_base * 2, colour_count / 16);
+        Memory_copy_blocks32(PS1_P(u8, ((StgAnim *)rec)->prev_image), D_800AD168 + palette_base * 2, colour_count / 16);
     }
 }
 

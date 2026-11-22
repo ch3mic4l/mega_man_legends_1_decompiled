@@ -1,11 +1,11 @@
 /* Equivalence test of `Card_choose_card` (MATCHING since m7-swfix25; src/main/game_80064060.c): the card screens' sub-state 0, the card choice (the title's Continue shows it
  * first). Group C of the card design. It is a step function on the work block at D_80098910 (active u16 +0, mode u16 +2, state s8 +4, sub s8 +5, step s8 +6,
- * flag byte +7, pad edge u16 +8, pad u16 +0xA, timer s32 +0xC, wait s32 +0x10). Its callees run for real: Moji_work_stop_all and func_8005382C (the text slots;
- * 5382C's own test is func_8005382C.c) and, through them, Cd_enqueue_2; the models of those (screenfix.h) only predict what they leave behind.
+ * flag byte +7, pad edge u16 +8, pad u16 +0xA, timer s32 +0xC, wait s32 +0x10). Its callees run for real: Moji_work_stop_all and Moji_start_slot_message (the text slots;
+ * 5382C's own test is Moji_start_slot_message.c) and, through them, Cd_enqueue_2; the models of those (screenfix.h) only predict what they leave behind.
  * The expectation comes from the original asm, read instruction by instruction (Card_choose_card.s of the matching build's split):
  *
  *   - step = the SIGNED byte +6 (lb): 0 starts the screen, 1 goes to the choice test, anything else returns 1 at once (v0 = 1 from the delay slot);
- *   - step 0: Moji_work_stop_all(); then the SIGNED byte +4 (the state) is compared with 1: equal: func_8005382C(0, word D_8008CAEC, -1), (1, D_8008CAF0, -1),
+ *   - step 0: Moji_work_stop_all(); then the SIGNED byte +4 (the state) is compared with 1: equal: Moji_start_slot_message(0, word D_8008CAEC, -1), (1, D_8008CAF0, -1),
  *     (2, D_8008CAF4, -1); else (0, D_8008CB40, -1), (1, D_8008CB44, -1), (2, D_8008CB48, -1); then the byte +6 (lbu) + 1 is stored (sb) and the code runs on
  *     into the choice test;
  *   - the choice test: D_80098A58 is loaded again (after the calls) and ANDed with 0x40000000: clear: return 1; set: the low byte (andi 0xFF, so 0..255; the
@@ -14,7 +14,7 @@
  *
  * Two independent expectations per case: (1) by construction: "step 0 starts the screen's three texts after clearing the slots and moves on; step 1 (or 0
  * after starting) reads the choice: 0 or 1 selects that card (sub-state 1, step and flag cleared, choice remembered), 2 sets state 3"; (2) `asm_model()`, the
- * asm's loads and stores in the asm's order on a shadow image (Moji_work_stop_all and func_8005382C by screenfix.h's models, which follow their asm). Neither calls
+ * asm's loads and stores in the asm's order on a shadow image (Moji_work_stop_all and Moji_start_slot_message by screenfix.h's models, which follow their asm). Neither calls
  * the C. Windows: the work block with margins, the text slots, queue, tail word, D_80098A58/D_80098A48, D_80098824, the six text words; every byte of every
  * window is compared after the call, and ALL of ps1ram and ALL of the scratchpad against the pre-image plus the expected changes (screenfix.h `sf_diff`, whose stray-store controls at 0x1EFFFF and in the
  * scratchpad go through the detection function and must return the injected byte's exact offset, on every case). The eight literal rows also compare the scratchpad

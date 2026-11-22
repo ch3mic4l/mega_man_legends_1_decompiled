@@ -2,7 +2,7 @@
 /* Equivalence test of `func_801006A8(h)` (MATCHING since m7-stagesingle3 r4) of the st16 overlay (src/ovl/st16/text.c; the C symbol of the PC build is st16__func_801006A8): the state machine of a
  * stage record, a switch on the byte at +4 (a jump table of 11 entries; 7, 8, 9 and every value above 10 only return). The asm, per state:
  *   0: if func_80042238(&Player_work) == 0 return; func_8001E6C0(0,0,0); +4 += 1;
- *   1: func_8001B33C(); halfword D_8010E050 = (rand() >> 8) & 3; byte D_800C4C48[0xA] = 0; by that value Cd_enqueue_4_id(0x20010010 / 0x20010011 / 0x20010012 (and D_800C4C48[0xA]
+ *   1: Sound_stop_used_slots(); halfword D_8010E050 = (rand() >> 8) & 3; byte D_800C4C48[0xA] = 0; by that value Cd_enqueue_4_id(0x20010010 / 0x20010011 / 0x20010012 (and D_800C4C48[0xA]
  *      = 0xFF) / 0x20010011); +4 += 1;
  *   2: if func_8001D878() == 0 return (bit 0x20 of the byte D_80098AB8); word +0xC = 2; +4 += 1;
  *   3: word +0xC -= 1; if it is not 0 return; +4 += 1;

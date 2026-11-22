@@ -1218,7 +1218,7 @@ extern u16 D_80103EE8[];
  * When D_80103EE8[k] != 0 and count != 0: for each of count halfword colours, blends the 5-bit
  * channels (masks 0x1F, 0x3E0, 0x7C00) from prev_image to cur_image by f0D / f0C and stores the
  * result with 0x8000 set into D_800AD168 halfword base + i. When D_80103EE8[k] == 0: when f0D ==
- * 0, func_800176DC(prev_image, D_800AD168 halfwords + base, count / 16). */
+ * 0, Memory_copy_blocks32(prev_image, D_800AD168 halfwords + base, count / 16). */
 void Stg_anim_palette_step(StgRec *rec) {
     s32 k = rec->f03 * 3;
     s32 base = D_80103EE4[k];
@@ -1246,7 +1246,7 @@ void Stg_anim_palette_step(StgRec *rec) {
         }
     } else {
         if (rec->f0D == 0) {
-            func_800176DC(PS1_P(u16, ((StgAnim *)rec)->prev_image), (u16 *)D_800AD168 + base, count / 16);
+            Memory_copy_blocks32(PS1_P(u16, ((StgAnim *)rec)->prev_image), (u16 *)D_800AD168 + base, count / 16);
         }
     }
 }

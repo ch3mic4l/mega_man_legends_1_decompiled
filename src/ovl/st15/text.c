@@ -375,7 +375,7 @@ void St15_cue_switch_actors_and_transition(StgRec *scene) {
 }
 
 void func_8002EE90(s32, s32);
-s32 func_8005382C(s32, u32, s32);
+s32 Moji_start_slot_message(s32, u32, s32);
 void Moji_work_stop_all(void);
 void Moji_format_clear_time(void);
 extern s16 D_80098A72;
@@ -418,7 +418,7 @@ void St15_step_timed_epilogue_transitions(StgRec *record) {
             scene->f0C = 0;
             scene->sub++;
             Moji_format_clear_time();
-            func_8005382C(0, D_8008CE90, -1);
+            Moji_start_slot_message(0, D_8008CE90, -1);
         }
         break;
     case 3:
@@ -1204,7 +1204,7 @@ extern u16 D_801030EC[];
  * 0x3E0, 0x7C00) of the halfwords prev_image[i] (c0) and cur_image[i] (c1) is blended as c0 + (c1
  * - c0) * f0D / f0C (signed division), and the result is stored with mask 0x8000 set in the
  * halfword D_800AD168[base + i]. When D_801030EC[k] is 0 instead: only if f0D == 0,
- * func_800176DC(prev_image, D_800AD168 + base, count / 16). */
+ * Memory_copy_blocks32(prev_image, D_800AD168 + base, count / 16). */
 void Stg_anim_palette_step(StgRec *rec) {
     s32 k = rec->f03 * 3;
     s32 base = D_801030E8[k];
@@ -1233,7 +1233,7 @@ void Stg_anim_palette_step(StgRec *rec) {
         }
     } else {
         if (rec->f0D == 0) {
-            func_800176DC(PS1_P(u16, ((StgAnim *)rec)->prev_image), (u16 *)D_800AD168 + base, count / 16);
+            Memory_copy_blocks32(PS1_P(u16, ((StgAnim *)rec)->prev_image), (u16 *)D_800AD168 + base, count / 16);
         }
     }
 }

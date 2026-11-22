@@ -8,11 +8,11 @@
  *     1; 4 finishes the request;
  *   - the consumer: the sub-state D_800989C8 (`sltiu 10`, others only step the ring) 0 reads the record header (type -1: Cd_state 4 and return, the flag left
  *     set), stores the type, the byte and sector counts and per type the parameters, sets the sub-state to type + 1 (types 4, 9, 10: the image goes out at once,
- *     sub-state 0); 1, 8, 9 copy data (0x800 bytes by func_800176DC, the rest byte by byte, 8 and 9 only when their flag byte is set); 2 and 4 send one 32 x 32
+ *     sub-state 0); 1, 8, 9 copy data (0x800 bytes by Memory_copy_blocks32, the rest byte by byte, 8 and 9 only when their flag byte is set); 2 and 4 send one 32 x 32
  *     block per sector by LoadImage; 6 is the sound bank (header copy by func_80017684 and SsVabOpenHeadSticky, then SsVabTransBodyPartly until it answers the
  *     bank's own id, SsVabTransCompleted(1) after each); every sector clears its flag and steps D_800987A8 (10 wraps to 0).
  *
- * The four CD routines, func_8001B33C and the five library calls are recorded (ft_hook_ldr, wraps.c), with Cd_state, the sub-state and the ring index at the
+ * The four CD routines, Sound_stop_used_slots and the five library calls are recorded (ft_hook_ldr, wraps.c), with Cd_state, the sub-state and the ring index at the
  * call and the rectangle LoadImage is given; the copy routines run for real in both runs. The model's and the C's whole RAM and call logs must agree, on
  * literal rows (their results written out here by hand) and on random scenes from every Cd_state, sub-state and record type. */
 #include "functest.h"
@@ -30,7 +30,7 @@
 void Cd_state_read_chunks(void);
 void func_80017684(s32 *src, s32 *dst, s32 count);
 void Memory_copy_blocks16(void *src, void *dst, s32 count);
-void func_800176DC(void *src, void *dst, s32 blocks);
+void Memory_copy_blocks32(void *src, void *dst, s32 blocks);
 
 #define D7A8 0x0987A8u   /* D_800987A8: the ring slot being consumed */
 #define D828 0x098828u   /* D_80098828: the delay / timeout counter */
@@ -318,7 +318,7 @@ static void model(void) {
                 break;
             case 1:
                 if (r32(W) >= 0x800) {
-                    func_800176DC(host(rec), host(r32(W + 8)), 0x40);
+                    Memory_copy_blocks32(host(rec), host(r32(W + 8)), 0x40);
                     w32(W, r32(W) - 0x800);
                     w32(W + 8, r32(W + 8) + 0x800);
                 } else {
@@ -366,7 +366,7 @@ static void model(void) {
                         w32(SUB, 0);
                     }
                 } else if ((s32)r32(W + 0x14) >= 0x800) {
-                    func_800176DC(host(rec), host(r32(W + 0x18)), 0x40);
+                    Memory_copy_blocks32(host(rec), host(r32(W + 0x18)), 0x40);
                     w32(W + 0x18, r32(W + 0x18) + 0x800);
                     w32(W + 0x14, r32(W + 0x14) - 0x800);
                 } else if (r32(W + 0x14) != 0) {
@@ -389,7 +389,7 @@ static void model(void) {
                 n = r32(SUB) == 8 ? W + 0x10 : W + 0x14; /* the target word; its flag byte follows it */
                 if (r32(W) >= 0x800) {
                     if (r8(n + 4) != 0) {
-                        func_800176DC(host(rec), host(r32(n)), 0x40);
+                        Memory_copy_blocks32(host(rec), host(r32(n)), 0x40);
                     }
                     w32(W, r32(W) - 0x800);
                     w32(n, r32(n) + 0x800);

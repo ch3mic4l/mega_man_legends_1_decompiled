@@ -11,7 +11,7 @@
  * in tenths of a CPU cycle; 1 model tick = 3,763.2 cycles (docs/pc-port.md, Timing: Redux cycles / 3763.2). */
 #define PC_CPU_TICK_DECICYCLES 37632u            /* one model tick */
 #define PC_CPU_COPY_BYTE_DECICYCLES 179u         /* Cd_state_read_chunks's byte-copy loop: 17.9 cycles a byte (one shared 8-instruction body) */
-#define PC_CPU_SECTOR_COPY_DECICYCLES 37250u     /* Cd_state_read_chunks: a whole sector copied by func_800176DC (0x40 blocks of 32 bytes), the ring loop's
+#define PC_CPU_SECTOR_COPY_DECICYCLES 37250u     /* Cd_state_read_chunks: a whole sector copied by Memory_copy_blocks32 (0x40 blocks of 32 bytes), the ring loop's
                                                   * turn included: 3,725 cycles (m7-inphase4: Main Gate's card, 41 of 55 Redux turns; 14 at 3,784) */
 #define PC_CPU_VAB_BODY_DECICYCLES 66380u        /* Cd_state_read_chunks: a sector of a sound bank's body (SsVabTransBodyPartly of 0x800 bytes, then
                                                   * SsVabTransCompleted(1)), the loop's turn included: 6,638 cycles (m7-inphase4: 82 of 110; 26 at 6,697) */

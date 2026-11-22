@@ -2,9 +2,9 @@
  * The original asm (Stack_switch_high.s, Stack_restore_high.s of the matching build's split):
  *
  *   - Stack_switch_high: `sw $sp, D_80098B68`; when $sp is on the scratchpad (`$sp >> 16 == 0x1F80`), `$sp = 0x80280800` and a tail call
- *     `func_800176DC(0x1F800000, 0x80280800 - ($sp & 0xFFFF), 0x20)` (the whole scratchpad, placed so that the old $sp lands on the new
- *     one); else `$sp = 0x80280800` and a tail call `func_800176DC(old $sp - 0x800, 0x80280000, 0x80)` (0x1000 bytes around the old $sp);
- *     it returns through func_800176DC's `jr $ra`;
+ *     `Memory_copy_blocks32(0x1F800000, 0x80280800 - ($sp & 0xFFFF), 0x20)` (the whole scratchpad, placed so that the old $sp lands on the new
+ *     one); else `$sp = 0x80280800` and a tail call `Memory_copy_blocks32(old $sp - 0x800, 0x80280000, 0x80)` (0x1000 bytes around the old $sp);
+ *     it returns through Memory_copy_blocks32's `jr $ra`;
  *   - Stack_restore_high: `lw $sp, D_80098B68`; return (nothing is copied back).
  *
  * No other code reads or writes D_80098B68 and no code calls either function (asm/us/main holds no other reference), so the saved word is

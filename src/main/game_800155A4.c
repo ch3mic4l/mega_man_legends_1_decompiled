@@ -560,7 +560,7 @@ void Support_screen_state(GameRec *rec) {
         break;
     case 2:
         if (D_80098788 == 0) {
-            func_8001B33C();
+            Sound_stop_used_slots();
             func_8001B314();
             Moji_work_stop_all();
             func_80063EF0();
@@ -782,7 +782,7 @@ void func_80016798(GameRec *game) {
         func_80063BA8();
         func_80063EF0();
         Cd_enqueue_2(0, 1, 0);
-        func_8001B33C();
+        Sound_stop_used_slots();
         func_8001B314();
         Cd_enqueue_6(0x19);
         Cd_wait_idle();
@@ -852,7 +852,7 @@ void func_800169AC(GameRec *game) {
         func_80063BA8();
         func_80063EF0();
         Cd_enqueue_2(0, 1, 0);
-        func_8001B33C();
+        Sound_stop_used_slots();
         func_8001B314();
         Cd_enqueue_6(0x19);
         Cd_wait_idle();
@@ -923,7 +923,7 @@ void Game_check_soft_reset(void) {
                 func_80063EF0();
                 Card_clear_screen_work();
                 func_8001B314();
-                func_8001B33C();
+                Sound_stop_used_slots();
                 Cd_enqueue_2(0, 1, 0);
                 D_80098A70[0] = 0;
                 func_80017C30(8);

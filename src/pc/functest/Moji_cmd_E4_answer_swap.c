@@ -12,7 +12,7 @@
  *       else, x = D_8009899C, y = D_800989D4 (bytes, unsigned compares): x != 0 and x < y: Screen_fx_start(0, 0x20018), Screen_fx_start(1, 0x20019); x != 0 otherwise: Screen_fx_start(0, 0x20018);
  *       x == 0 and 0 < y: Screen_fx_start(0, 0x20019); the call returns 0;
  *   - the common tail: text = the word +0x44 (read after the sound), the byte +0x79 = the byte +0x71 (read now), the word +0 &= 0xFEFFFFFF, D_80098A58 &= 0xFFFD7FFF, p = the word +0x6C,
- *     b4 = p[4], b3 = p[3] (bytes), the halfword +0xC2 = b4, func_8005382C(p[1], text, p[2]), func_8005382C(b3, text, b4) (b3, b4 and text kept over the first call); returns 0.
+ *     b4 = p[4], b3 = p[3] (bytes), the halfword +0xC2 = b4, Moji_start_slot_message(p[1], text, p[2]), Moji_start_slot_message(b3, text, b4) (b3, b4 and text kept over the first call); returns 0.
  *
  * The calls are **recording doubles** (wraps.c: the generic hook ft_gen_hook with the kinds FTG_63F28, FTG_A008, FTG_61320, FTG_SCRFX, FTG_5382C): each logs (kind, a, b, c), takes a snapshot of the whole RAM and scratchpad
  * (model run) or compares with it (C run), so a store before a call or a different argument is seen, and **changes what the asm reads afterwards** when the case says so (`scr`): the slot's +0x44, +0x71, +0xB8, +0xBA, the

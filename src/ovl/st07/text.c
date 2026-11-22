@@ -2917,9 +2917,9 @@ void Stg_anim_update(StgRec *r) {
 extern u16 D_80106E60[];
 extern u16 D_80106E62[];
 extern u16 D_80106E64[];
-void func_800176DC(void *, void *, s32);
+void Memory_copy_blocks32(void *, void *, s32);
 
-/* With k = f03 * 3 selecting base D_80106E60[k], count D_80106E62[k] and mode D_80106E64[k]: when the mode is nonzero, writes count colours into D_800AD168[base + i], each channel (5-bit R, G, B of a 16-bit colour) linearly interpolated from prev_image to cur_image by f0D / f0C, with the top bit set; when the mode is 0 and f0D == 0, copies count / 16 units from prev_image to D_800AD168 + base via func_800176DC. */
+/* With k = f03 * 3 selecting base D_80106E60[k], count D_80106E62[k] and mode D_80106E64[k]: when the mode is nonzero, writes count colours into D_800AD168[base + i], each channel (5-bit R, G, B of a 16-bit colour) linearly interpolated from prev_image to cur_image by f0D / f0C, with the top bit set; when the mode is 0 and f0D == 0, copies count / 16 units from prev_image to D_800AD168 + base via Memory_copy_blocks32. */
 /* The palette step of the animation record (called by Stg_anim_update).
  * Interpolates five-bit colour channels between palette images, or copies
  * the prior palette in copy mode. */
@@ -2952,7 +2952,7 @@ void Stg_anim_palette_step(StgRec *actor) {
         }
     } else {
         if (actor->f0D == 0) {
-            func_800176DC(PS1_P(u16, ((StgAnim *)actor)->prev_image), (u16 *)D_800AD168 + base, count / 16);
+            Memory_copy_blocks32(PS1_P(u16, ((StgAnim *)actor)->prev_image), (u16 *)D_800AD168 + base, count / 16);
         }
     }
 }

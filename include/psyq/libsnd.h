@@ -46,7 +46,7 @@ s16 SsUtKeyOnV(s16 vc, s16 vab, s16 prog, s16 tone, s16 note, s16 fine, s16 voll
 s32 SsUtGetVagAddr(s16 vab, s16 vag);
 void func_80070974(s32 arg0);
 
-/* The sequence player as Sound_command_start_sep (a SEP sound command), func_8001B33C and Sound_mixer_step call it: open a SEP at an address on a
+/* The sequence player as Sound_command_start_sep (a SEP sound command), Sound_stop_used_slots and Sound_mixer_step call it: open a SEP at an address on a
  * bank (the result is the access number the later calls take, -1 = none), play one of its sequences, stop, close. Types are the game's
  * own declarations (src/main/game_80017618.c): the SEP address is a u32 read from a table, the numbers halfwords, the mode a byte.
  * func_80070114 / _SsSndPlay_8007013c (stop a sequence player of the SEQ / SEP kind) and func_80070634 / func_80070694 (their volumes)

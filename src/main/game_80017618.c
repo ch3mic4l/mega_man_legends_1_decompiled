@@ -22,7 +22,7 @@
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by the native test src/pc/functest/Stack_switch_high.c. The original saves the
- * stack pointer in D_80098B68 and moves the stack to 0x80280800, copying the live stack around it there with func_800176DC (the whole
+ * stack pointer in D_80098B68 and moves the stack to 0x80280800, copying the live stack around it there with Memory_copy_blocks32 (the whole
  * scratchpad when the stack is on it, else 0x1000 bytes around the old $sp); its partner Stack_restore_high reloads $sp. C cannot move $sp, so the
  * native build stays on its own stack: both are empty here (no other code reads D_80098B68, and neither has a caller). */
 void Stack_switch_high(void) {
@@ -75,10 +75,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Memory_copy_blocks16);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_800176DC.c
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/Memory_copy_blocks32.c
  * (pc_functest: block counts and overlaps against the asm's loads and stores). Copies
- * `blocks` blocks of 32 bytes (a do-while: at least one block); no match found, docs/hard.md. */
-void func_800176DC(void *src, void *dst, s32 blocks) {
+ * `blocks` blocks of 32 bytes (a do-while: at least one block), the 32-byte twin of Memory_copy_blocks16; no match found, docs/hard.md. */
+void Memory_copy_blocks32(void *src, void *dst, s32 blocks) {
     u32 *s = src;
     u32 *d = dst;
     u32 w0, w1, w2, w3, w4, w5, w6, w7;
@@ -106,7 +106,7 @@ void func_800176DC(void *src, void *dst, s32 blocks) {
     } while (--blocks != 0);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800176DC);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Memory_copy_blocks32);
 #endif
 
 extern u32 D_80098868;
@@ -124,7 +124,7 @@ void Cd_flush_marked_image_pages(void) {
 
     for (i = 0; i < 32; i++) {
         if (mask & 1) {
-            func_800176DC(page, page + 0x4000, 0x10);
+            Memory_copy_blocks32(page, page + 0x4000, 0x10);
         }
         page += 0x200;
         mask >>= 1;
@@ -275,9 +275,9 @@ extern u8 D_800AD168[], D_80098B70[]; /* extents unknown; incomplete arrays pres
  * buffer occupy successive slots in D_80098B70. The copy count is in
  * units of 32 bytes. */
 void Title_copy_image_blocks(void) {
-    func_800176DC(D_800AD168, D_80098B70, 8);
-    func_800176DC(D_800AD168 + 0x100, D_80098B70 + 0x100, 8);
-    func_800176DC(D_800AD168 + 0x1300, D_80098B70 + 0x200, 8);
+    Memory_copy_blocks32(D_800AD168, D_80098B70, 8);
+    Memory_copy_blocks32(D_800AD168 + 0x100, D_80098B70 + 0x100, 8);
+    Memory_copy_blocks32(D_800AD168 + 0x1300, D_80098B70 + 0x200, 8);
 }
 
 extern u16 D_800C1B70[];     /* the fade level, a signed halfword (read as s16); extent unknown, an incomplete array keeps absolute addressing */
@@ -1445,7 +1445,7 @@ void Music_start_area_sequence(void) {
     if (has_sequence) {
         func_8001A008(sequence_id, 0, 0);
     } else {
-        func_8001B33C();
+        Sound_stop_used_slots();
     }
     D_80098958 &= ~0x800;
 }
@@ -2214,9 +2214,10 @@ void func_8001B314(void) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL (m7-names16-r1fix2): the matching form walks one sequence pointer 8 bytes a slot from +4 to +0x24 (0x80098B1C), past the
  * 32-byte slot table that ends at the flag word D_80098B18, and no honest C object covers that; the slot-record forms miss (this one
- * 20 lines, 152 of 168 B; the +4 field form 13 lines, 164 B). Checked by its functest. Starts the sound of each of the four 8-byte
- * slots at D_80098AF8 that is in use: by access number alone when the mode byte (+2) is 0, otherwise with its sequence number (+4). */
-void func_8001B33C(void) {
+ * 20 lines, 152 of 168 B; the +4 field form 13 lines, 164 B). Checked by its functest. Stops the sequence player of each of the four
+ * 8-byte slots at D_80098AF8 that is in use: by access number alone (SEQ) when the mode byte (+2) is 0, otherwise with its sequence
+ * number (+4, SEP). */
+void Sound_stop_used_slots(void) {
     SepSlot *slots = (SepSlot *)D_80098AF8; /* PS1-layout */
     s32 i;
 
@@ -2231,7 +2232,7 @@ void func_8001B33C(void) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001B33C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Sound_stop_used_slots);
 #endif
 
 /* One 16-byte record of the CD request queue; a zero kind ends the list. */
@@ -2702,7 +2703,7 @@ void Cd_state_read_chunks(void) {
                             *(u8 *)&q[5] = 0;
                         }
                         if (D_80098958 & 0x800) {
-                            func_8001B33C();
+                            Sound_stop_used_slots();
                             *(u8 *)&q[5] = 1;
                         }
                     }
@@ -2746,7 +2747,7 @@ void Cd_state_read_chunks(void) {
                 break;
             case 1: /* plain data: w[0] bytes to the address in w[2] */
                 if ((u32)w[0] >= 0x800) {
-                    func_800176DC(Cd_sector_ring.sectors[D_800987A8].data, PS1_P(u8, w[2]), 0x40);
+                    Memory_copy_blocks32(Cd_sector_ring.sectors[D_800987A8].data, PS1_P(u8, w[2]), 0x40);
                     PC_HOOK(cpu_sector_copy);
                     w[0] -= 0x800;
                     w[2] += 0x800;
@@ -2802,7 +2803,7 @@ void Cd_state_read_chunks(void) {
                         D_800989C8 = 0;
                     }
                 } else if (r[-2] >= 0x800) {
-                    func_800176DC(Cd_sector_ring.sectors[D_800987A8].data, PS1_P(u8, r[-1]), 0x40);
+                    Memory_copy_blocks32(Cd_sector_ring.sectors[D_800987A8].data, PS1_P(u8, r[-1]), 0x40);
                     PC_HOOK(cpu_sector_copy);
                     r[-1] += 0x800;
                     r[-2] -= 0x800;
@@ -2821,7 +2822,7 @@ void Cd_state_read_chunks(void) {
             case 8: /* sequence data (type 7): w[0] bytes to the address in w[4], when w[5] says so */
                 if ((u32)w[0] >= 0x800) {
                     if (*(u8 *)&w[5] != 0) {
-                        func_800176DC(Cd_sector_ring.sectors[D_800987A8].data, PS1_P(u8, w[4]), 0x40);
+                        Memory_copy_blocks32(Cd_sector_ring.sectors[D_800987A8].data, PS1_P(u8, w[4]), 0x40);
                         PC_HOOK(cpu_sector_copy);
                     }
                     w[0] -= 0x800;
@@ -2844,7 +2845,7 @@ void Cd_state_read_chunks(void) {
             case 9: /* the same for type 8: address w[5], flag w[6] */
                 if ((u32)w[0] >= 0x800) {
                     if (*(u8 *)&w[6] != 0) {
-                        func_800176DC(Cd_sector_ring.sectors[D_800987A8].data, PS1_P(u8, w[5]), 0x40);
+                        Memory_copy_blocks32(Cd_sector_ring.sectors[D_800987A8].data, PS1_P(u8, w[5]), 0x40);
                         PC_HOOK(cpu_sector_copy);
                     }
                     w[0] -= 0x800;
@@ -3457,7 +3458,7 @@ void Sce_flag_init(s32 restore) {
         Sce_flag_init_new_game_work();
         Sce_flag_enable_initial_weapon();
     } else {
-        func_800176DC(Save_image_scene_flags, Sce_flag, 8);
+        Memory_copy_blocks32(Save_image_scene_flags, Sce_flag, 8);
     }
 }
 

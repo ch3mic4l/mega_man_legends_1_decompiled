@@ -124,11 +124,11 @@
  * func_8003AC24 looks a key up in it. */
 #define STAGE_HED 0x8013A000
 
-/* The message data in the stage window that the stage overlays' request wrapper func_80053A08 hands to the text starter func_8005382C
+/* The message data in the stage window that the stage overlays' request wrapper func_80053A08 hands to the text starter Moji_start_slot_message
  * (contents not identified). Name tentative. */
 #define STAGE_MSG_DATA 0x80153000
 
-/* The text the SUPPORT screen's first step hands to the text starter func_8005382C (the address is in the window of the SUPPORT overlay's data; what it holds
+/* The text the SUPPORT screen's first step hands to the text starter Moji_start_slot_message (the address is in the window of the SUPPORT overlay's data; what it holds
  * is not identified). Name tentative. */
 #define SUPPORT_TEXT 0x801E4000
 /* The SUPPORT screen's first command buffer (its word at +0 is a command, the byte at +8 selects a handler; the second buffer is 0x801EE800). Name tentative. */
@@ -151,7 +151,7 @@
 /* The same lookup's table for the wrapper func_8002FA10, whose only callers are the SUPPORT overlay's weapon-list set-up. Name tentative. */
 #define ENTRY_TABLE_SUPPORT 0x801F2000
 
-/* The message data the START screen's second step hands to the text starter func_8005382C (entry 0x1D) right after it has queued the read of file 0x16 of the file table
+/* The message data the START screen's second step hands to the text starter Moji_start_slot_message (entry 0x1D) right after it has queued the read of file 0x16 of the file table
  * (Start_buster_screen_step; the address is the one the SUPPORT table above uses, so it is most likely where the file lands; contents not identified). Name tentative. */
 #define START_TEXT 0x801F2000
 

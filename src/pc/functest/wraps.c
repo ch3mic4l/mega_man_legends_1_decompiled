@@ -332,14 +332,14 @@ void __wrap_func_8002FFC4(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c) {
     }
 }
 
-/* st00 func_80119580's image copy (st00_func_80119580.c): the hook records the call and may forward to __real_func_800176DC */
-FtBlockCopy *ft_hook_func_800176DC;
-void __real_func_800176DC(void *src, void *dst, s32 blocks);
-void __wrap_func_800176DC(void *src, void *dst, s32 blocks) {
-    if (ft_hook_func_800176DC != NULL) {
-        ft_hook_func_800176DC(src, dst, blocks);
+/* st00 func_80119580's image copy (st00_func_80119580.c): the hook records the call and may forward to __real_Memory_copy_blocks32 */
+FtBlockCopy *ft_hook_Memory_copy_blocks32;
+void __real_Memory_copy_blocks32(void *src, void *dst, s32 blocks);
+void __wrap_Memory_copy_blocks32(void *src, void *dst, s32 blocks) {
+    if (ft_hook_Memory_copy_blocks32 != NULL) {
+        ft_hook_Memory_copy_blocks32(src, dst, blocks);
     } else {
-        __real_func_800176DC(src, dst, blocks);
+        __real_Memory_copy_blocks32(src, dst, blocks);
     }
 }
 
@@ -787,10 +787,10 @@ FTG_D(FTG_3A918, Light_bake_item_faces, (u8 * item), (item), item, 0, 0)
 
 /* Support_roll_talk_step's callees (support_Support_roll_talk_step.c): the text starter (cross-object), the C functions of the overlay (FUNCTEST_OVL_DOUBLES: the strong definition replaces the weakened
  * original, `__real_` is the production body) and the asm step routines (strong stand-ins: the PC build has no body for them; no hook, no effect) */
-/* func_8005382C (the text starter) is a FUNCTEST_DOUBLES entry: C in the unit of Moji_draw_D6_text_request, whose test records the call, and called from the overlays too */
-s32 __real_func_8005382C(s32 slot, u32 text, s32 entry);
-s32 func_8005382C(s32 slot, u32 text, s32 entry) {
-    return ft_gen_hook != NULL ? (s32)ft_gen_hook(FTG_5382C, FTG_ARG(slot), FTG_ARG(text), FTG_ARG(entry)) : __real_func_8005382C(slot, text, entry);
+/* Moji_start_slot_message (the text starter) is a FUNCTEST_DOUBLES entry: C in the unit of Moji_draw_D6_text_request, whose test records the call, and called from the overlays too */
+s32 __real_Moji_start_slot_message(s32 slot, u32 text, s32 entry);
+s32 Moji_start_slot_message(s32 slot, u32 text, s32 entry) {
+    return ft_gen_hook != NULL ? (s32)ft_gen_hook(FTG_5382C, FTG_ARG(slot), FTG_ARG(text), FTG_ARG(entry)) : __real_Moji_start_slot_message(slot, text, entry);
 }
 FTG_D(FTG_SUP_8490, support__Support_draw_frame, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_8B68, support__Support_interpolate_view, (void), (), 0, 0, 0)
@@ -1313,9 +1313,9 @@ _Static_assert(FT_SAME_TYPE(__wrap_func_8002FEA4, func_8002FEA4), "__wrap_func_8
 _Static_assert(FT_SAME_TYPE(__real_func_8002FFC4, func_8002FFC4), "__real_func_8002FFC4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_8002FFC4, func_8002FFC4), "__wrap_func_8002FFC4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_8002FFC4, func_8002FFC4), "the position hook vs the declaration of func_8002FFC4");
-_Static_assert(FT_SAME_TYPE(__real_func_800176DC, func_800176DC), "__real_func_800176DC vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_800176DC, func_800176DC), "__wrap_func_800176DC vs its declaration");
-_Static_assert(FT_SAME_TYPE(*ft_hook_func_800176DC, func_800176DC), "the block copy hook vs the declaration of func_800176DC");
+_Static_assert(FT_SAME_TYPE(__real_Memory_copy_blocks32, Memory_copy_blocks32), "__real_Memory_copy_blocks32 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Memory_copy_blocks32, Memory_copy_blocks32), "__wrap_Memory_copy_blocks32 vs its declaration");
+_Static_assert(FT_SAME_TYPE(*ft_hook_Memory_copy_blocks32, Memory_copy_blocks32), "the block copy hook vs the declaration of Memory_copy_blocks32");
 _Static_assert(FT_SAME_TYPE(__real_func_8004B414, func_8004B414), "__real_func_8004B414 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_8004B414, func_8004B414), "__wrap_func_8004B414 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_800341BC, func_800341BC), "__real_func_800341BC vs its declaration");
@@ -1349,7 +1349,7 @@ _Static_assert(FT_SAME_TYPE(__real_func_80031518, func_80031518), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031518, func_80031518), "__wrap_func_80031518 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80053A08, func_80053A08), "__real_func_80053A08 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80053A08, func_80053A08), "__wrap_func_80053A08 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8005382C, func_8005382C), "__real_func_8005382C vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Moji_start_slot_message, Moji_start_slot_message), "__real_Moji_start_slot_message vs its declaration");
 /* the SUPPORT doubles and stand-ins of the step tests (support.h's types); __real_ is the production body of an overlay double */
 _Static_assert(FT_SAME_TYPE(support__Support_draw_frame, Support_draw_fn), "support__Support_draw_frame vs Support_draw_fn");
 _Static_assert(FT_SAME_TYPE(__real_support__Support_draw_frame, Support_draw_fn), "__real_support__Support_draw_frame vs Support_draw_fn");
@@ -1819,15 +1819,15 @@ FTS_TYPES(func_80070114)
 FTS_TYPES(_SsSndPlay_8007013c)
 #undef FTS_TYPES
 
-/* Cd_state_read_chunks, the loader's chunk dispatcher (src/pc/functest/Cd_state_read_chunks.c): its four CD routines and func_8001B33C are C in its own unit (FUNCTEST_DOUBLES
- * entries), so these strong definitions are what every call reaches: the test's recording hook when it is set, else the production function (func_8001B33C: the
+/* Cd_state_read_chunks, the loader's chunk dispatcher (src/pc/functest/Cd_state_read_chunks.c): its four CD routines and Sound_stop_used_slots are C in its own unit (FUNCTEST_DOUBLES
+ * entries), so these strong definitions are what every call reaches: the test's recording hook when it is set, else the production function (Sound_stop_used_slots: the
  * generic hook of func_80016798's test first). Its library calls are `ld --wrap`s (FUNCTEST_FIXED_WRAPS) with the same hook. */
 FtGenHook *ft_hook_ldr;
 void __real_Cd_pause_drive(void);
 void __real_Cd_set_mode(u8 mode);
 void __real_Cd_ring_read_start(s32 file);
 void __real_Cd_request_finish(void);
-void __real_func_8001B33C(void);
+void __real_Sound_stop_used_slots(void);
 void __real_LoadImage(RECT *rect, u8 *p);
 void __real_SsVabClose(s16 vab_id);
 s16 __real_SsVabOpenHeadSticky(u8 *addr, s16 vab_id, s32 sb_addr);
@@ -1862,13 +1862,13 @@ void Cd_request_finish(void) {
         __real_Cd_request_finish();
     }
 }
-void func_8001B33C(void) {
+void Sound_stop_used_slots(void) {
     if (ft_hook_ldr != NULL) {
         ft_hook_ldr(FTL_B33C, 0, 0, 0);
     } else if (ft_gen_hook != NULL) {
         ft_gen_hook(FTG_B33C, 0, 0, 0);
     } else {
-        __real_func_8001B33C();
+        __real_Sound_stop_used_slots();
     }
 }
 void __wrap_LoadImage(RECT *rect, u8 *p) {
@@ -1894,7 +1894,7 @@ s16 __wrap_SsVabTransBodyPartly(u8 *addr, s32 size, s16 vab_id) {
 s16 __wrap_SsVabTransCompleted(s32 mode) {
     return ft_hook_ldr != NULL ? (s16)ft_hook_ldr(FTL_VABDONE, mode, 0, 0) : __real_SsVabTransCompleted(mode);
 }
-_Static_assert(FT_SAME_TYPE(__real_func_8001B33C, func_8001B33C), "__real_func_8001B33C vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Sound_stop_used_slots, Sound_stop_used_slots), "__real_Sound_stop_used_slots vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_LoadImage, LoadImage), "__wrap_LoadImage vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_MulMatrix2, MulMatrix2), "matrix multiply wrapper type");
 _Static_assert(FT_SAME_TYPE(__wrap_SsVabClose, SsVabClose), "__wrap_SsVabClose vs its declaration");

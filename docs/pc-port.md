@@ -2716,7 +2716,7 @@ game CPU time as m7-cdlag1/cdlag2/cdlag4 measured it on Redux (`-interpreter`, o
 model ticks of 3,763.2 cycles): `PC_HOOK(cpu_threads)` after `func_80012C80` in the main loop, 0.7 ticks a pass (the quiet-pass thread time),
 `PC_HOOK(cpu_copy_byte)` in `Cd_state_read_chunks`'s three byte-copy loops, 17.9 cycles a byte, and (cdlag4) `PC_HOOK(cpu_clear_word)` in `Memory_range_zero`'s word
 clear, 7 cycles a word, and (m7-inphase2) at `PC_HOOK(cpu_threads)` 684 cycles for each GTE RTPT run since the previous pass (`pc_gte_rtpt_count`,
-below), and (m7-inphase4) in `Cd_state_read_chunks`'s ring loop `PC_HOOK(cpu_sector_copy)` after each whole sector `func_800176DC` copies (3,725
+below), and (m7-inphase4) in `Cd_state_read_chunks`'s ring loop `PC_HOOK(cpu_sector_copy)` after each whole sector `Memory_copy_blocks32` copies (3,725
 cycles) and `PC_HOOK(cpu_vab_body)` after each sector of a sound bank's body sent to the SPU (6,638 cycles; "Main Gate's pass 5088, closed"
 below), and (m7-inphase6) `VSync(1)` 65 cycles instead of its whole tick, with the loop head's library calls at their Redux cost (`DrawSync`,
 `ResetGraph(1)`, `PutDispEnv`, `PutDrawEnv`, `DrawOTag`, `ClearOTagR`; "VSync(1) and the loop head's library calls" below); the same switch hides the drive's Seek bit (`pc_cd_set_seek_bit(0)`,
@@ -2943,7 +2943,7 @@ until enabled, so the function tests, `pc_cdtest` and `pc_gtetest` are unchanged
 `PCSX.getCPUCycles()`) against the PC's (gdb on `pc_game`, the drive model's clock) gives the cause. Redux takes the sound slot's record header
 (ring slot 9, type 5: `D_800C1CC8[4].id`/`.w4`, +0x1DA..+0x1DF) in pass 5087 and the bank's head (`SsVabOpenHeadSticky`, `.v` at +0x1D8) in
 5088; the PC took both in 5088. The PC ran one sector behind from the stream's start at 5044: Redux enters `Cd_state_read_chunks` 3.3 ticks after the
-loop's wake and its ring loop spends real time on each sector (the copy of a whole sector by `func_800176DC` is 3,725 cycles, a sector of a
+loop's wake and its ring loop spends real time on each sector (the copy of a whole sector by `Memory_copy_blocks32` is 3,725 cycles, a sector of a
 bank's body sent to the SPU 6,638), so a sector that the drive delivers while the loop works is taken in the same pass; on the PC the loop cost
 nothing, and the sector that arrived 2-3 ticks after the loop's entry waited a pass. Redux's per-sector costs (cycles, the loop's turn
 included): sector copy 3,725 (41 of 55 turns; 14 at 3,784), bank body 6,638 (82 of 110; 26 at 6,697), a
