@@ -3109,7 +3109,7 @@ void St1a_step_flash_fade_out(StgRec *rec) {
     u32 v;
 
     v = rec->f0B - 0x20;
-    t = v & 0xFF;
+    t = v & 0xFF; /* the mask stays: without it 2 lines differ (formlint) */
     rec->f0B = v;
     if (t <= 0) {
         func_800318D8((u8 *)rec);
