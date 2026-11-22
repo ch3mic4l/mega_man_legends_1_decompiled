@@ -319,7 +319,7 @@ static const struct {
     {"Actor_action_jump_land", functest_Actor_action_jump_land},
     {"func_8003EEC0", functest_func_8003EEC0},
     {"Actor_turn_heading", functest_Actor_turn_heading},
-    {"func_80042094", functest_func_80042094},
+    {"Actor_aim_turn_step", functest_Actor_aim_turn_step},
     {"Start_status_strip_draw", functest_Start_status_strip_draw},
     {"func_80062118", functest_func_80062118},
     {"Start_bar_draw", functest_Start_bar_draw},
