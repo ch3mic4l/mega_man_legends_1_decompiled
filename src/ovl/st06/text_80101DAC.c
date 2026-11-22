@@ -194,9 +194,10 @@ void func_8010214C(s32 which) {
     }
 }
 
-/* Despawns every actor this file's spawn lists placed (func_8010214C): calls func_80102288 for slot 0, 1, 2, ... while the
- * spawned-slot mask D_801228A4 is non-zero (re-read after every call). Stg_city_hall_step_three_actor_scene calls it at its end. */
-void St06_despawn_spawned_actors(void) {
+/* For every actor this file's spawn lists placed (func_8010214C), calls func_80102288 for slot 0, 1, 2, ... while the
+ * spawned-slot mask D_801228A4 is non-zero (re-read after every call). Each call sets that actor's state f08 to 2, runs its
+ * class handler once and clears its mask bit. Stg_city_hall_step_three_actor_scene calls it at its end. */
+void St06_set_spawned_actors_state_2(void) {
     s32 i;
 
     i = 0;

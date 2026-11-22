@@ -219,4 +219,4 @@ St06_step_actor_ground_snap_after_wait = 0x8010F850; // type:func
 St06_setup_city_hall_scene_script = 0x80102D54; // type:func
 St06_finish_city_hall_initial_scene = 0x80102CE8; // type:func
 St06_step_license_scene = 0x801068BC; // type:func
-St06_despawn_spawned_actors = 0x80102238; // type:func
+St06_set_spawned_actors_state_2 = 0x80102238; // type:func
