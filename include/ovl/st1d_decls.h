@@ -298,7 +298,7 @@ void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 s32 func_80053A08(s32, s32);
 void func_80100288(void);
 void func_80100460(void);
-void func_80100470(void);
+void Stg_area_row_handler_run(void);
 void func_801004C4(StgRec *h);
 void func_80100554(StgRec *h);
 void func_801005E4(StgRec *h);

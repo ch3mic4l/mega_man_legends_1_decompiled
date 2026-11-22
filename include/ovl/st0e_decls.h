@@ -211,7 +211,7 @@ s32 func_80053A08(s32, s32);
 void Moji_work_stop_all(void);
 void func_8010010C(void);
 void func_8010030C(void);
-void func_8010031C(void);
+void Stg_area_row_handler_run(void);
 void func_80100474(StgRec *arg0);
 void func_801004A4(StgRec *arg0);
 void func_801004D4(StgRec *arg0);
