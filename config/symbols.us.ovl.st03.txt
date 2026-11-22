@@ -132,3 +132,4 @@ Stg_roamer_spin = 0x80106398; // type:func
 Stg_roamer_launch_child = 0x80106508; // type:func
 Stg_roamer_defeat = 0x8010593C; // type:func
 Stg_roamer_approach_player = 0x8010616C; // type:func
+Stg_roamer_leap_attack = 0x801065F8; // type:func

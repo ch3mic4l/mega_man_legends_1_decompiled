@@ -5504,3 +5504,5 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st05 0x801085CC` | `Stg_roamer_defeat` (was `func_801085CC`) | func | m7-stgpair3 r1: as the st03 row (identical 700 B asm) |
 | `st03 0x8010616C` | `Stg_roamer_approach_player` (was `func_8010616C`) | func | m7-stgpair3 r1: behaviour: entry 3 of the f09 table (Stg_roamer_step sets it with no child and f03 < 2): turns toward the player and walks; near them starts f09 7 or 6, at a drop f09 0xC, at random f09 0xA |
 | `st05 0x80108DFC` | `Stg_roamer_approach_player` (was `func_80108DFC`) | func | m7-stgpair3 r1: as the st03 row (identical 556 B asm) |
+| `st03 0x801065F8` | `Stg_roamer_leap_attack` (was `func_801065F8`) | func | m7-stgpair3 r1: behaviour: entry 7, started by Stg_roamer_approach_player near the player with no child: crouch (animation 0x15), leap forward (f44 0xF) with the attack value sub.f8 from the kind record, landing, recovery |
+| `st05 0x80109288` | `Stg_roamer_leap_attack` (was `func_80109288`) | func | m7-stgpair3 r1: as the st03 row (identical 648 B asm) |

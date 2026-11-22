@@ -1086,18 +1086,10 @@ void Stg_roamer_launch_child(StgRec *rec) {
 }
 
 
-/* Per frame: first sets f350 = 0 when mask 0x02000000 of the word at +0x35C is set. Then a
- * switch on state. State 0 sets sub.f4 = 0xF, fAC = 0x15 and state = 1. State 1 counts sub.f4
- * down; when negative it sets state = 2, fAC = 0x18, f44 = 0xF, sub.f4 = 0xF and sub.f8 from
- * byte +0xA of the descriptor D_80098844[f02] points to, and falls into state 2. State 2 counts
- * sub.f4 down, clears f44 when that mask of the word at +0x35C is set, sets f46 from 8 - sub.f4,
- * calls func_8002FEA4 and func_8004B414; on a hit, mask 0x0F00 clears f44 and mask 0x1000 sets
- * sub.f4 = 0xF, sub.f8 = 0, fAC = 0x17 and state = 3. State 3 counts sub.f4 down (state = 4,
- * sub.f4 = 0x12, fAC = 0x23 when negative, else counts f44 down toward 0), calls func_8002FEA4
- * and func_8004B414, sets pos.y from func_80048E6C and restores pos and fix from pos2 and fix2
- * when pos.y is 0x11 or more above pos2.y. State 4 counts sub.f4 down and sets mask 0x01 of
- * sub.flags when negative. */
-void func_801065F8(StgRec *rec) {
+/* Roaming actor behaviour f09 7 (st03 D_80116870 entry 7): the leap attack. A crouch (animation 0x15, 15 frames), then a leap forward
+ * (speed f44 0xF, the vertical speed f46 = 8 - timer) carrying the attack value sub.f8 (byte 0xA of the kind record D_80098844[f02]);
+ * the landing (hit mask 0x1000) clears it and, after the recovery (animation 0x23), sets group flag 0x01. */
+void Stg_roamer_leap_attack(StgRec *rec) {
     StgTail348 *sub;
     s32 hit;
     s16 y;
