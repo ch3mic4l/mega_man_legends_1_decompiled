@@ -22,13 +22,21 @@ fails with `timeout: the N s cap was used up before FILES started`; m7-orchharde
 usage: mergetests.py --base REV [--cap SECS] [--times TSV] [--failed FILE] [--dry-run]
 exit 0: no selection, or every selected test passed; 1: a test failed (the ids `tests/x.py::name` one per line in FILE and on the last
 stdout line), or the run hit its hard timeout (the cap); 2: usage or git error.
-MERGETESTS_PYTEST overrides the pytest command (default: tools/mml_temp.py run --timeout T pytest .venv/bin/python -m pytest).
+MERGETESTS_PYTEST overrides the pytest command (default: tools/mml_temp.py run --grace 30 --timeout T+40 pytest .venv/bin/python -m
+pytest; the extra 40 s are a backstop only).
+
+At the cap (m7-orchtool1; t232 and gate 163 on 2026-11-21): this script owns the deadline. It sends SIGINT to the pytest call's process
+group first, so pytest runs its finally blocks and fixture teardown (a killed tests/test_configure.py shifted-tree test had left
+build/us-pytest-shift behind), waits up to GRACE (30) s, then SIGKILLs the group. pytest runs with -v, so the progress names each test
+as it starts: the INCONCLUSIVE line names the test that was running when the cap hit. Any FAILED/ERROR outcome (-v) or F/E progress
+character (-q output) seen before the cap makes the run FAILED, never INCONCLUSIVE.
 """
 import argparse
 import os
 from pathlib import Path
 import re
 import shlex
+import signal
 import subprocess
 import sys
 import time
@@ -40,6 +48,8 @@ FILTERS = {"tests/test_pc_shutdown.py": "not san"}      # a changed file run wit
 LONG_SECS = {"tests/test_team_sh.py": 600.0, "tests/test_session_cycle.py": 120.0}   # their cost without a stored time
 GENERIC = {"README.md", "__init__.py", "conftest.py", "Makefile.in", "CMakeLists.txt", "index.md", ".gitignore", "main.c", "main.py"}
 TEST = re.compile(r"tests/test_[^/]*\.py")
+GRACE = 30.0          # seconds from the SIGINT at the cap to SIGKILL
+BACKSTOP = 40.0       # mml_temp's own --timeout is the cap plus this: it never fires before GRACE has run out
 
 
 def git(*args):
@@ -109,14 +119,59 @@ def plan(selected, times, cap):
 
 
 def pytest_cmd(timeout):
-    """The pytest command for one call, killed after TIMEOUT seconds (MERGETESTS_PYTEST overrides, without a timeout)."""
+    """The pytest command for one call that this script stops after TIMEOUT seconds (run_call); mml_temp gets a SIGINT grace of GRACE
+    and a backstop timeout BACKSTOP s later (MERGETESTS_PYTEST overrides, without either)."""
     cmd = os.environ.get("MERGETESTS_PYTEST")
     if cmd:
         return shlex.split(cmd)
-    return [sys.executable, "tools/mml_temp.py", "run", "--timeout", str(timeout), "pytest", ".venv/bin/python", "-m", "pytest"]
+    return [sys.executable, "tools/mml_temp.py", "run", "--grace", f"{GRACE:g}", "--timeout", f"{round(timeout + BACKSTOP, 3):g}",
+            "pytest", ".venv/bin/python", "-m", "pytest"]
+
+
+def run_call(cmd, timeout):
+    """(returncode, stdout, stderr, hit the cap) for CMD stopped at TIMEOUT: SIGINT to its process group, GRACE s, then SIGKILL."""
+    p = subprocess.Popen(cmd, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL,
+                         start_new_session=True)
+    try:
+        out, err = p.communicate(timeout=timeout)
+        return p.returncode, out, err, False
+    except subprocess.TimeoutExpired:
+        pass
+    for sig, wait in ((signal.SIGINT, GRACE), (signal.SIGKILL, 10.0)):
+        try:
+            os.killpg(p.pid, sig)
+        except ProcessLookupError:
+            pass
+        try:
+            out, err = p.communicate(timeout=wait)
+            return p.returncode, out, err, True
+        except subprocess.TimeoutExpired:
+            pass
+    p.kill()            # a descendant outside the group still holds the pipes: take what was read and go on
+    out, err = p.communicate()
+    return p.returncode, out, err, True
 
 
 FAILED = re.compile(r"^(?:FAILED|ERROR) (tests/\S+?)(?: - .*)?$", re.M)
+NODE = re.compile(r"^(tests/\S+?::\S+)(?:[ \t]+(PASSED|FAILED|ERROR|SKIPPED|XFAIL|XPASS)\b)?", re.M)    # a -v progress line
+QUIET = re.compile(r"^(tests/\S+\.py )?([.FEsxX]+)[ \t]*(?:\[\s*\d+%\])?[ \t]*$", re.M)                 # a -q progress line
+
+
+def progress(stdout):
+    """(failed ids, running test or None) from a pytest run's progress: -v outcome words name the failed tests, a test line with no
+    outcome yet is the one running; -q progress characters F/E count as a failure without an id."""
+    bad, running = [], None
+    for m in NODE.finditer(stdout):
+        node, outcome = m.group(1), m.group(2)
+        if outcome in ("FAILED", "ERROR"):
+            bad.append(node)
+        running = None if outcome else node
+    if not bad:
+        for m in QUIET.finditer(stdout):
+            if "F" in m.group(2) or "E" in m.group(2):
+                bad.append(f"{(m.group(1) or 'pytest progress ').strip()} showed {'F' if 'F' in m.group(2) else 'E'} before the cap")
+                break
+    return list(dict.fromkeys(bad)), running
 
 
 def main(argv=None):
@@ -166,18 +221,22 @@ def main(argv=None):
             ids.append(f"timeout: the {a.cap:g} s cap was used up before {' '.join(rest)} started")
             break
         left = round(left, 3)
-        p = subprocess.run([*pytest_cmd(left), "-q", "-p", "no:cacheprovider", "-rfE", *files], text=True, capture_output=True,
-                           stdin=subprocess.DEVNULL)
-        sys.stdout.write(p.stdout[-20000:])
-        sys.stdout.write(p.stderr[-4000:])
-        if p.returncode != 0:
-            found = list(dict.fromkeys(FAILED.findall(p.stdout)))
-            if p.returncode == 124 and not found:
+        rc, out, err, capped = run_call([*pytest_cmd(left), "-v", "-p", "no:cacheprovider", "-rfE", *files], left)
+        sys.stdout.write(out[-20000:])
+        sys.stdout.write(err[-4000:])
+        capped = capped or rc == 124
+        if rc != 0 or capped:
+            bad, running = progress(out)
+            found = list(dict.fromkeys(FAILED.findall(out) + bad))
+            if capped and not found:
                 # the cap ran out with no failure seen: inconclusive, not a failure (t193/t194 2026-11-20 aborted on bare timeouts);
                 # the merge goes on and the gate runs the full suite
-                print(f"mergetests: INCONCLUSIVE timeout after {left} s with no failure; the gate covers the rest")
+                print(f"mergetests: INCONCLUSIVE timeout after {left} s with no failure (running: {running or 'not known'}; "
+                      f"stopped with SIGINT, SIGKILL after {GRACE:g} s); the gate covers the rest")
                 return 0
-            ids += found or [f"pytest exit {p.returncode}"]
+            if capped:
+                print(f"mergetests: the {left} s cap hit (running: {running or 'not known'}) after a failure; the run FAILED")
+            ids += found or [f"pytest exit {rc}"]
             break
     if not ids:
         print(f"mergetests: {len(run)} test files passed")

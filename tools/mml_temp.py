@@ -126,10 +126,10 @@ def warn_if_low(root, label, system_tmp=Path("/tmp")):
         print(f"{label}: warning: temp storage below 10% free ({', '.join(low)})", file=sys.stderr)
 
 
-def stop_group(child, signum):
+def stop_group(child, signum, grace=4.0):
     with suppress(ProcessLookupError):
         os.killpg(child.pid, signum)
-    deadline = time.monotonic() + 4
+    deadline = time.monotonic() + grace
     while time.monotonic() < deadline:
         child.poll()
         try:
@@ -142,7 +142,7 @@ def stop_group(child, signum):
     child.wait()
 
 
-def run_command(root, kind, command, timeout):
+def run_command(root, kind, command, timeout, grace=4.0):
     child = None
     interrupted = None
 
@@ -173,7 +173,9 @@ def run_command(root, kind, command, timeout):
                 if deadline is not None and time.monotonic() >= deadline:
                     stop_group(child, signal.SIGTERM)
                     return 124
-        stop_group(child, interrupted)
+        # a forwarded signal (SIGINT from tools/orch/mergetests.py at its cap) gets GRACE seconds before SIGKILL, so pytest can run
+        # its finally blocks and fixture teardown (m7-orchtool1)
+        stop_group(child, interrupted, grace)
         return 128 + interrupted
 
     handlers = {sig: signal.signal(sig, forward) for sig in (signal.SIGHUP, signal.SIGINT, signal.SIGTERM)}
@@ -199,6 +201,8 @@ def main(argv=None):
     run = actions.add_parser("run")
     run.add_argument("--sweep", action="store_true")
     run.add_argument("--timeout", type=float, metavar="SECONDS")
+    run.add_argument("--grace", type=float, default=4.0, metavar="SECONDS",
+                     help="after a forwarded signal, SIGKILL the command this long later (default 4)")
     run.add_argument("kind", choices=KINDS)
     run.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args(argv)
@@ -221,7 +225,7 @@ def main(argv=None):
             return 0
         if not args.command:
             parser.error("run needs a command")
-        return run_command(root, args.kind, args.command, args.timeout)
+        return run_command(root, args.kind, args.command, args.timeout, args.grace)
     except OSError as exc:
         print(f"mml-temp: {exc}", file=sys.stderr)
         return 2

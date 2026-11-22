@@ -81,7 +81,7 @@ def test_the_hard_timeout_is_the_cap(monkeypatch, tmp_path):
     """review m7-mergetests1 #2: the pytest call is killed at the cap (not twice it), the files in plan order, and a changed
     test_pc_shutdown.py runs in a call of its own with -k 'not san'."""
     monkeypatch.delenv("MERGETESTS_PYTEST", raising=False)
-    assert mt.pytest_cmd(600)[2:5] == ["run", "--timeout", "600"]
+    assert mt.pytest_cmd(600)[2:7] == ["run", "--grace", "30", "--timeout", "640"]     # mml_temp's timeout is a backstop only
     monkeypatch.chdir(tmp_path)
     (tmp_path / "tests").mkdir()
     names = ["tests/test_a.py", "tests/test_b.py", "tests/test_pc_shutdown.py"]
@@ -91,18 +91,21 @@ def test_the_hard_timeout_is_the_cap(monkeypatch, tmp_path):
     monkeypatch.setattr(mt, "changed_paths", lambda base: names)
     monkeypatch.setattr(mt, "git", lambda *a: "\0".join(names))
     calls = []
-    monkeypatch.setattr(mt.subprocess, "run", lambda cmd, **kw: calls.append(cmd) or subprocess.CompletedProcess(cmd, 0, "", ""))
+    monkeypatch.setattr(mt, "run_call", lambda cmd, t: calls.append((cmd, t)) or (0, "", "", False))
     assert mt.main(["--base", "B", "--cap", "300", "--times", "times.tsv"]) == 0
     assert len(calls) == 2
-    t = float(calls[0][calls[0].index("--timeout") + 1])
+    t, t2 = calls[0][1], calls[1][1]
+    assert float(calls[0][0][calls[0][0].index("--timeout") + 1]) == round(t + mt.BACKSTOP, 3)
+    calls[:] = [c for c, _ in calls]
     # m7-orchharden1 (mergetests1fix review #1): the calls keep plan order: the cheapest (pc_shutdown, filtered) first, then b, a
     assert 299 <= t <= 300 and calls[0][-3:] == ["-k", "not san", "tests/test_pc_shutdown.py"]
     assert calls[1][-2:] == ["tests/test_b.py", "tests/test_a.py"] and "tests/test_pc_shutdown.py" not in calls[1]
-    assert float(calls[1][calls[1].index("--timeout") + 1]) <= 300
+    assert t2 <= 300
     # a filtered file between two plain ones: three calls, in plan order
     (tmp_path / "times.tsv").write_text("1\ttests/test_a.py\n5\ttests/test_pc_shutdown.py\n50\ttests/test_b.py\n")
     calls.clear()
     assert mt.main(["--base", "B", "--cap", "300", "--times", "times.tsv"]) == 0
+    calls[:] = [c for c, _ in calls]
     assert [c[c.index("-rfE") + 1:] for c in calls] == [["tests/test_a.py"], ["-k", "not san", "tests/test_pc_shutdown.py"], ["tests/test_b.py"]]
 
 
@@ -122,14 +125,14 @@ def test_no_call_starts_once_the_shared_deadline_is_used_up(monkeypatch, tmp_pat
     monkeypatch.setattr(mt.time, "monotonic", lambda: clock[0])
     calls = []
 
-    def run(cmd, **kw):
-        calls.append(cmd)
+    def run(cmd, t):
+        calls.append((cmd, t))
         clock[0] += 599.75 if len(calls) == 1 else 0.5        # the first call leaves 0.25 s, the second uses it up
-        return subprocess.CompletedProcess(cmd, 0, "", "")
-    monkeypatch.setattr(mt.subprocess, "run", run)
+        return 0, "", "", False
+    monkeypatch.setattr(mt, "run_call", run)
     failed = tmp_path / "failed.txt"
     assert mt.main(["--base", "B", "--cap", "600", "--times", "times.tsv", "--failed", str(failed)]) == 1
-    assert len(calls) == 2 and float(calls[1][calls[1].index("--timeout") + 1]) == 0.25
+    assert len(calls) == 2 and calls[1][1] == 0.25
     out = capsys.readouterr().out
     assert "mergetests: FAILED timeout: the 600 s cap was used up before tests/test_b.py started" in out and "passed" not in out
     assert failed.read_text() == "timeout: the 600 s cap was used up before tests/test_b.py started\n"
@@ -248,9 +251,107 @@ def test_a_bare_timeout_is_inconclusive_but_a_failure_before_it_fails(monkeypatc
     monkeypatch.setattr(mt, "changed_paths", lambda base: ["tests/test_a.py"])
     monkeypatch.setattr(mt, "git", lambda *a: "tests/test_a.py")
     out = {"stdout": ""}
-    monkeypatch.setattr(mt.subprocess, "run", lambda cmd, **kw: subprocess.CompletedProcess(cmd, 124, out["stdout"], ""))
+    monkeypatch.setattr(mt, "run_call", lambda cmd, t: (124, out["stdout"], "", False))
     assert mt.main(["--base", "B", "--cap", "60", "--failed", str(tmp_path / "f")]) == 0
     assert (tmp_path / "f").read_text() == ""
     out["stdout"] = "FAILED tests/test_a.py::test_x - assert 0\n"
     assert mt.main(["--base", "B", "--cap", "60", "--failed", str(tmp_path / "f")]) == 1
     assert "tests/test_a.py::test_x" in (tmp_path / "f").read_text()
+
+
+# --- at the cap: SIGINT first, the running test named, a failure before the cap fails (m7-orchtool1) ---------------------------
+FAKE_SLOW = """#!/usr/bin/env python3
+import signal, sys, time
+marks = sys.argv[1]
+def stop(*_):
+    print("!!! KeyboardInterrupt !!!", flush=True)
+    open(marks, "a").write("teardown\\n")     # pytest's finally and fixture teardown run here
+    sys.exit(2)
+if {ignore}:
+    signal.signal(signal.SIGINT, signal.SIG_IGN)
+else:
+    signal.signal(signal.SIGINT, stop)
+print({progress!r}, flush=True)
+time.sleep(60)
+"""
+
+
+def one_file(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests/test_a.py").write_text("x\n")
+    (tmp_path / ".team/orch").mkdir(parents=True)
+    (tmp_path / ".team/orch/pytest-times.tsv").write_text("0.1\ttests/test_a.py\n")     # fits the 1 s cap
+    monkeypatch.setattr(mt, "changed_paths", lambda base: ["tests/test_a.py"])
+    monkeypatch.setattr(mt, "git", lambda *a: "tests/test_a.py")
+
+
+def fake_slow(monkeypatch, tmp_path, progress, ignore=False):
+    fp = tmp_path / "fakepytest"
+    fp.write_text(FAKE_SLOW.format(progress=progress, ignore=ignore))
+    fp.chmod(0o755)
+    marks = tmp_path / "marks"
+    monkeypatch.setenv("MERGETESTS_PYTEST", f"{sys.executable} {fp} {marks}")
+    return marks
+
+
+def test_the_cap_sends_sigint_first_and_names_the_running_test(monkeypatch, tmp_path, capsys):
+    """t232 2026-11-21: at the cap the pytest call gets SIGINT (its teardown runs: the marker), and the INCONCLUSIVE line names the
+    test that was running; no failure was seen, so the merge goes on."""
+    one_file(monkeypatch, tmp_path)
+    marks = fake_slow(monkeypatch, tmp_path, "tests/test_a.py::test_ok PASSED  [ 50%]\ntests/test_a.py::test_shift ")
+    assert mt.main(["--base", "B", "--cap", "1", "--failed", str(tmp_path / "f")]) == 0
+    out = capsys.readouterr().out
+    assert "mergetests: INCONCLUSIVE timeout after" in out and "running: tests/test_a.py::test_shift;" in out, out
+    assert marks.read_text() == "teardown\n" and (tmp_path / "f").read_text() == ""
+
+
+def test_a_failure_before_the_cap_fails_the_run(monkeypatch, tmp_path, capsys):
+    """t232: pytest printed F for a test and the cap cut the run before the summary: FAILED with that id, not INCONCLUSIVE."""
+    one_file(monkeypatch, tmp_path)
+    fake_slow(monkeypatch, tmp_path, "tests/test_a.py::test_bad FAILED  [ 50%]\ntests/test_a.py::test_slow ")
+    assert mt.main(["--base", "B", "--cap", "1", "--failed", str(tmp_path / "f")]) == 1
+    out = capsys.readouterr().out
+    assert "INCONCLUSIVE" not in out and "mergetests: FAILED tests/test_a.py::test_bad" in out
+    assert "running: tests/test_a.py::test_slow" in out
+    assert (tmp_path / "f").read_text() == "tests/test_a.py::test_bad\n"
+
+
+def test_quiet_progress_f_before_the_cap_fails(monkeypatch, tmp_path, capsys):
+    one_file(monkeypatch, tmp_path)
+    fake_slow(monkeypatch, tmp_path, "tests/test_a.py ..F.")
+    assert mt.main(["--base", "B", "--cap", "1"]) == 1
+    assert "mergetests: FAILED tests/test_a.py showed F before the cap" in capsys.readouterr().out
+
+
+def test_a_call_that_ignores_sigint_is_killed_after_the_grace(monkeypatch, tmp_path, capsys):
+    one_file(monkeypatch, tmp_path)
+    monkeypatch.setattr(mt, "GRACE", 0.5)
+    marks = fake_slow(monkeypatch, tmp_path, "tests/test_a.py::test_stuck ", ignore=True)
+    t0 = __import__("time").monotonic()
+    assert mt.main(["--base", "B", "--cap", "1"]) == 0
+    assert __import__("time").monotonic() - t0 < 20 and not marks.exists()
+    assert "running: tests/test_a.py::test_stuck;" in capsys.readouterr().out
+
+
+def test_progress_parsing():
+    out = ("tests/test_a.py::test_x PASSED   [ 33%]\ntests/test_a.py::test_y ERROR   [ 66%]\n"
+           "tests/test_b.py::test_z[p-1] \n!!! KeyboardInterrupt !!!\n")
+    assert mt.progress(out) == (["tests/test_a.py::test_y"], "tests/test_b.py::test_z[p-1]")
+    assert mt.progress("tests/test_a.py::test_x PASSED\n") == ([], None)
+    assert mt.progress("E       assert 0\n..s.\n") == ([], None)
+
+
+def test_mml_temp_forwards_sigint_with_the_grace(tmp_path):
+    """mml_temp run --grace: a forwarded SIGINT reaches the command, which gets the grace to finish its teardown."""
+    script = tmp_path / "child.py"
+    marks = tmp_path / "marks"
+    script.write_text("import signal, sys, time\n"
+                      f"def stop(*_):\n    time.sleep(1.5)\n    open({str(marks)!r}, 'w').write('done')\n    sys.exit(3)\n"
+                      "signal.signal(signal.SIGINT, stop)\nprint('up', flush=True)\ntime.sleep(60)\n")
+    env = dict(os.environ, MML_TMPDIR=str(tmp_path / "root"))
+    p = subprocess.Popen([sys.executable, str(ROOT / "tools/mml_temp.py"), "run", "--grace", "10", "pc", sys.executable, str(script)],
+                         stdout=subprocess.PIPE, text=True, env=env, start_new_session=True)
+    assert p.stdout.readline().strip() == "up"
+    os.killpg(p.pid, __import__("signal").SIGINT)
+    assert p.wait(timeout=30) == 130 and marks.read_text() == "done"      # a 5 s teardown: past the old fixed 4 s, inside the grace
