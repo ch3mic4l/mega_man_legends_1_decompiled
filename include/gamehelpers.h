@@ -11,7 +11,7 @@
 void func_80017C30(u32 arg0);
 
 /* Zeroes the words from `first` up to and including `last` (src/main/game_80017618.c; docs/hard.md) */
-void func_800177CC(void *first, void *last);
+void Memory_range_zero(void *first, void *last);
 
 /* Clears the four 12-byte records at Screen_fx_slot (src/main/game_800485E4.c) */
 void func_80063EF0(void);

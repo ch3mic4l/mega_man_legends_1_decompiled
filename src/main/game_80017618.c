@@ -136,10 +136,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Cd_flush_marked_image_page
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_800177CC.c
- * (pc_functest: one word to 0x400 words, the region's ends, random ranges). Zeroes
- * the words from `first` up to and including `last`; 2 lines / 24 vs 20 B, docs/hard-m7-mainretry3.md. */
-void func_800177CC(void *first, void *last) {
+/* Zeroes the words from `first` up to and including `last` (the zero twin of Memory_range_clear's -1 fill); the pool and record resets call it.
+ * FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/Memory_range_zero.c
+ * (pc_functest: one word to 0x400 words, the region's ends, random ranges); 2 lines / 24 vs 20 B, docs/hard-m7-mainretry3.md. */
+void Memory_range_zero(void *first, void *last) {
     u32 *p = first;
     u32 *end = last;
 
@@ -149,12 +149,12 @@ void func_800177CC(void *first, void *last) {
     } while (end != p++);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800177CC);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Memory_range_zero);
 #endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by the native test src/pc/functest/Memory_range_clear.c
- * (pc_functest). Fills the words from `first` up to and including `last` with -1 (the twin of func_800177CC); 4 lines / 28 vs 24 B, docs/hard-m7-mainretry3.md. */
+ * (pc_functest). Fills the words from `first` up to and including `last` with -1 (the twin of Memory_range_zero); 4 lines / 28 vs 24 B, docs/hard-m7-mainretry3.md. */
 void Memory_range_clear(void *first, void *last) {
     s32 *p = first;
     s32 *end = last;

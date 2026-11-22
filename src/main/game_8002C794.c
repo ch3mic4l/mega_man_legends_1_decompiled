@@ -289,7 +289,7 @@ void Shadow_draw_queued_quad(QueueRec *rec, s32 radius, s32 spread, s32 angle, s
  * the alternate stage frame step. Clears the low-RAM range and quad queue
  * count, then restores scratchpad flags and bounds to their defaults. */
 void Stage_reset_low_work(void) {
-    func_800177CC(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), MEMMAP_PTR(STAGE_CLEAR_LOW_LAST));
+    Memory_range_zero(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), MEMMAP_PTR(STAGE_CLEAR_LOW_LAST));
     D_800987D8 = 0;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x75)) = 0;
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x04)) = 0;

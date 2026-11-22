@@ -58,7 +58,7 @@ extern u32 D_800893BC[]; /* per stage: PS1 address of an s16 array (bank id, the
 extern u32 Stage_overlay_init_handlers[]; /* per stage: PS1 code address of the stage's step */
 void func_8001F740(void);
 void Sound_select_reverb_preset(s32 arg0);
-void func_800177CC(void *first, void *last);
+void Memory_range_zero(void *first, void *last);
 void Cd_yield_until_idle(s32 arg0);
 void Stage_idx_hed_init(void);
 void Stage_idx_apply_choices(void);
@@ -86,7 +86,7 @@ s32 Stage_main_step(void) {
     id = PS1_P(s16, D_800893BC[stage])[0];
     if (last != id) {
         D_800C1B10.sound_bank = id;
-        func_800177CC(MEMMAP_PTR(STAGE_CLEAR_FIRST), MEMMAP_PTR(STAGE_CLEAR_LAST));
+        Memory_range_zero(MEMMAP_PTR(STAGE_CLEAR_FIRST), MEMMAP_PTR(STAGE_CLEAR_LAST));
         Cd_enqueue_6(id);
         snd = PS1_P(s16, D_800893BC[stage])[entry + 1];
         D_800C1B10.sound_entry = snd;
