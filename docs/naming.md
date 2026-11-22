@@ -600,6 +600,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st06 0x80103280` | `St06_step_city_hall_linked_actor_modes` | func | Behaviour (m7-stgsingle14 r1). D_801239C0[5] via func_8010338C. Writes modes to the actors in f2C and f28 at four frames from 0xF through 0x3B. |
 | `st02 0x80101800` | `St02_cue_entry_1_linked_actors` | func | Behaviour (m7-stgsingle14 r1). Flight callback D_8010738C[65]. Calls func_801002C8(1), sets mode 8 on the f24 and f28 actors, sets bit 1 on the f34 actor and writes D_8010A5E0. |
 | `st02 0x80101500` | `St02_step_flight_scene_layers` | func | Behaviour (m7-stgsingle14 r1). D_8010738C[57] and D_80107B54[1]. Initializes title layer records 2, 4 and 5 relative to D_800BBB70, then sets D_8010A5E0 to 2 at frame 0x28. The record family is stepped in game_800203A8.c. |
 | `st05 0x80117608` | `St05_step_actor_pause_cycle` | func | Behaviour (m7-stgsingle14 r1). D_8013183C[1] via func_80117490. The callback waits on fA7, sets f36C from the seed pair at f36A/f36B, then returns to animation 0x11. |

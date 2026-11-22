@@ -197,3 +197,4 @@ St06_step_scene_player_restore = 0x80107418; // type:func
 St06_step_actor_scene_trigger = 0x80114880; // type:func
 St06_step_city_hall_actor_cues = 0x80103304; // type:func
 St06_select_city_hall_contribution_dialogue = 0x8010E34C; // type:func
+St06_step_city_hall_linked_actor_modes = 0x80103280; // type:func

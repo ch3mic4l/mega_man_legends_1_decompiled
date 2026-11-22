@@ -472,21 +472,21 @@ void func_80103240(StgHdlRec *h) {
     }
 }
 
-/* By the value of f10 (+0x10), sets f08 (+0x08) of the records at f2C (+0x2C) and f28 (+0x28): 0xF: f2C = 2; 0x1E: f28 =
- * 5; 0x37: f28 = 3; 0x3B: f2C = 1 and f28 = 4. */
-void func_80103280(StgHdlRec *h) {
-    if (((StgRec *)h)->f10 == 0xF) {
-        PS1_P(StgRec, ((StgRec *)h)->f2C)->f08 = 2;
+/* Cue the two linked actors at frames 0xF, 0x1E and 0x37.
+ * At frame 0x3B, switch both actors to their next modes. */
+void St06_step_city_hall_linked_actor_modes(StgHdlRec *scene) {
+    if (((StgRec *)scene)->f10 == 0xF) {
+        PS1_P(StgRec, ((StgRec *)scene)->f2C)->f08 = 2;
     }
-    if (((StgRec *)h)->f10 == 0x1E) {
-        PS1_P(StgRec, ((StgRec *)h)->f28)->f08 = 5;
+    if (((StgRec *)scene)->f10 == 0x1E) {
+        PS1_P(StgRec, ((StgRec *)scene)->f28)->f08 = 5;
     }
-    if (((StgRec *)h)->f10 == 0x37) {
-        PS1_P(StgRec, ((StgRec *)h)->f28)->f08 = 3;
+    if (((StgRec *)scene)->f10 == 0x37) {
+        PS1_P(StgRec, ((StgRec *)scene)->f28)->f08 = 3;
     }
-    if (((StgRec *)h)->f10 == 0x3B) {
-        PS1_P(StgRec, ((StgRec *)h)->f2C)->f08 = 1;
-        PS1_P(StgRec, ((StgRec *)h)->f28)->f08 = 4;
+    if (((StgRec *)scene)->f10 == 0x3B) {
+        PS1_P(StgRec, ((StgRec *)scene)->f2C)->f08 = 1;
+        PS1_P(StgRec, ((StgRec *)scene)->f28)->f08 = 4;
     }
 }
 

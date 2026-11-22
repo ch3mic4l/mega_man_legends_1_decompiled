@@ -496,7 +496,7 @@ void func_80103164(StgRec *arg0);
 void func_801031C4(StgRec *arg0);
 void func_80103238(StgHdlRec *arg0);
 void func_80103240(StgHdlRec *h);
-void func_80103280(StgHdlRec *h);
+void St06_step_city_hall_linked_actor_modes(StgHdlRec *h);
 void St06_step_city_hall_actor_cues(StgHdlRec *h);
 void func_80103384(void);
 void func_8010338C(StgRec *arg0);
