@@ -384,20 +384,19 @@ void St17_step_slow_growing_glow_spark(StgRec *unused, s32 *spark_words) {
     }
 }
 
-/* Spark step on the StgSpark in spark_bytes (arg0 not used), r = rand(). When phase is 0: phase++, life
- * = 0x40 - (r & 7), step = 0, f8 = 0x100 - ((r >> 2) & 7), and fA, fC, fE = x, y, z of the
- * StgPos at src; returns. Otherwise: life--, step++, f8 += 3, fA -= 0xC + (r & 7), fC -= 0xC +
- * (((s16)r >> 2) & 7), fE += 0x10 + (((s16)r >> 4) & 7); phase is cleared when life reaches 0. */
-void func_801062CC(StgRec *unused, s32 *spark_bytes) {
-    u32 r;
+/* Glow spark of mode 1 (D_8011B50C[1], from row mode 1 of the kind-0 object): starts at its source position with a random
+ * life below 0x40; each tick grows it by three and moves it towards -X, -Y (up, since negative Y is up) and +Z by random
+ * steps. Expiry restarts it. */
+void St17_step_glow_spark_rise_neg_x(StgRec *unused, s32 *spark_bytes) {
+    u32 random;
     s16 life; /* the decremented life is held across the step increment, as in the original */
 
-    r = rand();
+    random = rand();
     if (((StgSpark *)spark_bytes)->phase == 0) {
         ((StgSpark *)spark_bytes)->phase++;
-        ((StgSpark *)spark_bytes)->life = 0x40 - (r & 7);
+        ((StgSpark *)spark_bytes)->life = 0x40 - (random & 7);
         ((StgSpark *)spark_bytes)->step = 0;
-        ((StgSpark *)spark_bytes)->f8 = 0x100 - ((r >> 2) & 7);
+        ((StgSpark *)spark_bytes)->f8 = 0x100 - ((random >> 2) & 7);
         ((StgSpark *)spark_bytes)->fA = PS1_P(StgPos, ((StgSpark *)spark_bytes)->src)->x;
         ((StgSpark *)spark_bytes)->fC = PS1_P(StgPos, ((StgSpark *)spark_bytes)->src)->y;
         ((StgSpark *)spark_bytes)->fE = PS1_P(StgPos, ((StgSpark *)spark_bytes)->src)->z;
@@ -407,29 +406,25 @@ void func_801062CC(StgRec *unused, s32 *spark_bytes) {
     ((StgSpark *)spark_bytes)->step = ((StgSpark *)spark_bytes)->step + 1;
     ((StgSpark *)spark_bytes)->life = life;
     ((StgSpark *)spark_bytes)->f8 = (u16)((StgSpark *)spark_bytes)->f8 + 3;
-    ((StgSpark *)spark_bytes)->fA = (u16)((StgSpark *)spark_bytes)->fA - 0xC - (r & 7);
-    ((StgSpark *)spark_bytes)->fC = (u16)((StgSpark *)spark_bytes)->fC - 0xC - (((s16)r >> 2) & 7);
-    ((StgSpark *)spark_bytes)->fE = (u16)((StgSpark *)spark_bytes)->fE + 0x10 + (((s16)r >> 4) & 7);
+    ((StgSpark *)spark_bytes)->fA = (u16)((StgSpark *)spark_bytes)->fA - 0xC - (random & 7);
+    ((StgSpark *)spark_bytes)->fC = (u16)((StgSpark *)spark_bytes)->fC - 0xC - (((s16)random >> 2) & 7);
+    ((StgSpark *)spark_bytes)->fE = (u16)((StgSpark *)spark_bytes)->fE + 0x10 + (((s16)random >> 4) & 7);
     if (((StgSpark *)spark_bytes)->life == 0) {
         ((StgSpark *)spark_bytes)->phase = 0;
     }
 }
 
-/* Spark step on the StgSpark in spark_bytes (arg0 not used), r = rand(). When phase is 0: phase++, life
- * = 0x40 - (r & 7), step = 0, f8 = 0x100 - ((r >> 2) & 7), and fA, fC, fE = x, y, z of the
- * StgPos at src; returns. Otherwise: life--, step++, f8 += 3, fA += 0xC + (r & 7), fC -= 0xC +
- * (((s16)r >> 2) & 7), fE += 0x10 + (((s16)r >> 4) & 7); phase is cleared when life reaches 0
- * (like func_801062CC, but fA moves up instead of down). */
-void func_801063D8(StgRec *unused, s32 *spark_bytes) {
-    u32 r;
+/* Glow spark of mode 2 (D_8011B50C[2], from row mode 2 of the kind-0 object): as the mode-1 spark, but it moves towards +X. */
+void St17_step_glow_spark_rise_pos_x(StgRec *unused, s32 *spark_bytes) {
+    u32 random;
     s16 life; /* the decremented life is held across the step increment, as in the original */
 
-    r = rand();
+    random = rand();
     if (((StgSpark *)spark_bytes)->phase == 0) {
         ((StgSpark *)spark_bytes)->phase++;
-        ((StgSpark *)spark_bytes)->life = 0x40 - (r & 7);
+        ((StgSpark *)spark_bytes)->life = 0x40 - (random & 7);
         ((StgSpark *)spark_bytes)->step = 0;
-        ((StgSpark *)spark_bytes)->f8 = 0x100 - ((r >> 2) & 7);
+        ((StgSpark *)spark_bytes)->f8 = 0x100 - ((random >> 2) & 7);
         ((StgSpark *)spark_bytes)->fA = PS1_P(StgPos, ((StgSpark *)spark_bytes)->src)->x;
         ((StgSpark *)spark_bytes)->fC = PS1_P(StgPos, ((StgSpark *)spark_bytes)->src)->y;
         ((StgSpark *)spark_bytes)->fE = PS1_P(StgPos, ((StgSpark *)spark_bytes)->src)->z;
@@ -439,9 +434,9 @@ void func_801063D8(StgRec *unused, s32 *spark_bytes) {
     ((StgSpark *)spark_bytes)->step = ((StgSpark *)spark_bytes)->step + 1;
     ((StgSpark *)spark_bytes)->life = life;
     ((StgSpark *)spark_bytes)->f8 = (u16)((StgSpark *)spark_bytes)->f8 + 3;
-    ((StgSpark *)spark_bytes)->fA = (u16)((StgSpark *)spark_bytes)->fA + 0xC + (r & 7);
-    ((StgSpark *)spark_bytes)->fC = (u16)((StgSpark *)spark_bytes)->fC - 0xC - (((s16)r >> 2) & 7);
-    ((StgSpark *)spark_bytes)->fE = (u16)((StgSpark *)spark_bytes)->fE + 0x10 + (((s16)r >> 4) & 7);
+    ((StgSpark *)spark_bytes)->fA = (u16)((StgSpark *)spark_bytes)->fA + 0xC + (random & 7);
+    ((StgSpark *)spark_bytes)->fC = (u16)((StgSpark *)spark_bytes)->fC - 0xC - (((s16)random >> 2) & 7);
+    ((StgSpark *)spark_bytes)->fE = (u16)((StgSpark *)spark_bytes)->fE + 0x10 + (((s16)random >> 4) & 7);
     if (((StgSpark *)spark_bytes)->life == 0) {
         ((StgSpark *)spark_bytes)->phase = 0;
     }
