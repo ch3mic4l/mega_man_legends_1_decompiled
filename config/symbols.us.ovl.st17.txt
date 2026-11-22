@@ -1,4 +1,6 @@
 // Game symbols for overlay st17. Format: name = 0x8XXXXXXX; // type:func size:0x..
+St17_step_timeline_06_spawn_wait = 0x8011961C; // type:func
+St17_prepare_scene_2A_stream = 0x8011A2FC; // type:func
 Stg_rowtab_create = 0x80101A14; // type:func
 Stg_near_obj_register = 0x80112E44; // type:func
 Stg_row_prims_emit = 0x8011142C; // type:func

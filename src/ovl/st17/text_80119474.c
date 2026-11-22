@@ -219,9 +219,10 @@ void St17_step_timeline_linked_actors_and_cd(StgRec *controller) {
 }
 
 extern u8 D_80122038[];
-/* A scripted-scene handler of an st17 object (caller unknown, installed through a table), stepped by f06: step 0 starts the object table D_80122038 (func_8001EAE8)
- * and advances; step 1 waits until the flag word D_80098A72 is 0, then sets f05 to 3 and clears the top bit of state; step 2 does nothing. Argument: the object record. No return value. */
-void func_8011961C(StgRec *obj) {
+/* Entry 6 in the timeline for scene data 0x06. Start the actors described by
+ * D_80122038, then wait for D_80098A72 to clear before setting phase 3 and
+ * clearing state bit 0x80. */
+void St17_step_timeline_06_spawn_wait(StgRec *obj) {
     switch (obj->f06) {
     case 0:
         func_8001EAE8(D_80122038);
@@ -715,13 +716,10 @@ void func_8001E6C0(s32, s32, s32);
 void func_8001EC0C(void);
 void func_8001F070(void);
 
-/* Stage step on f05 that takes hold of the player (D_800B51B0): step 0 clears bit 1 of the player's f00, moves D_800B5320 into
- * D_80122B9C and clears it, calls func_8002EE90(0x7E, 0x80) and func_8001E6C0(0, 0, 0), sets D_800BC7F0 to the address of D_80122768 and the word at +0xA4 of
- * the record to the address of D_801227C4, clears the word at +0xC, calls func_8001EAE8(D_801226DC) and goes to step 1; step 1 waits
- * for func_80042238 on the player, calls func_80017C30(1) and goes to step 2; step 2 waits for D_80098A72 to be 0, clears D_80122B98,
- * queues Cd_enqueue_4_id(0x20010005), resets f05, f06 and f07 and moves f04 on. Every call ends with func_8001EC0C and func_8001F070.
- * What the tables and the stage are was not seen. */
-void func_8011A2FC(StgRec *obj) {
+/* Step 0 of D_80122A7C. Save the player mode, install the initial tables and
+ * spawn the scene actors. After the player check and D_80098A72 wait, queue
+ * stream 0x20010005 and advance to the script step. */
+void St17_prepare_scene_2A_stream(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 saved_mode;
 

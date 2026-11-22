@@ -3632,7 +3632,7 @@ Six overlay functions became MATCHING and got their comment, role names for loca
 | `st06 0x801189B4` | same | func | kept: spawns six objects round the owner (positions from `f180`, rotations from `f54`/`f56`, `RotMatrixYXZ` plus scale 0x200), returns 0; what the objects are is unknown. Locals `fxrot`, `piece`, `n` |
 | `st1a 0x80105598` | same | func | kept: two-step event (steps 0/1); what the event is in the stage was not seen. Parameter `event` |
 | `st17 0x8010C1C4` | same | func | kept: step table on `f09`, step 3 waits on `target->f10 < 0x97`, ends with `func_8002FEA4`; the object is unknown. Parameters `obj`, `target` |
-| `st17 0x8011A2FC` | same | func | kept: sets `D_800BC7F0` to the address of `D_80122768` and the word at +0xA4 to the address of `D_801227C4`; the purpose is unknown. Locals `pl`, `saved_mode` |
+| `st17 0x8011A2FC` | `St17_prepare_scene_2A_stream` | func | Behaviour (m7-stgsingle11 r1). Linked D_80122A7C[0] installs D_80122768 and D_801227C4, starts D_801226DC and queues stream 0x20010005 before handing off to St17_step_scene_2A_script. |
 | `st09 0x80115A0C` | same | func | kept: the per-frame step of one st09 object kind (pos copies, rand() noise, handler `D_8011E310[f09]`, scaled matrix, near-object record); the object is unknown. Locals `move`, `kind` (the file-local view `St09Tail8C`) |
 | `st09 0x80115BF0` | same | func | kept: per-frame pacing of an object that moves back and forth (`f0A` negated at each turn), states 0/1/2 and the `f0C` angle advance; the object is unknown. Local `sw` |
 | `st17 0x80100ACC` | same | func | kept: per-frame step of a stage object with a mode handler `D_8011AEE8[f08]` (called with the object and its 0x328 group); copies pos/fix/rot to their second copies, stores a random halfword in f32E, starts the animation (`func_800322A8`) when fAC differs from fAD else steps it (`func_80032488`), queues the collision test (`func_80051B68`, kind 1); the object is unknown. Parameter `obj`, local `grp` (`&f328`, `grp[3]` is f32E). MATCHING (m7-smallasm1) |
@@ -4650,6 +4650,8 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st17 0x8010AF08` | `St17_step_orbit_to_exit_pause` | func | Behaviour (m7-stgsingle10 r1). D_8011BD08[3]. The next slot is 0x8010B094, which moves until the 0x18-tick pause expires. |
 | `st17 0x8010B094` | `St17_step_orbit_exit_pause` | func | Behaviour (m7-stgsingle10 r1). D_8011BD08[4]. The preceding state at 0x8010AF08 starts the countdown and 0x8010B520 handles expiry. |
 | `st17 0x8010E514` | `St17_refresh_actor_point_positions_and_links` | func | Behaviour (m7-stgsingle10 r1). St17_step_point_motion_phases calls this refresh for points flag 2. D_8011BE40 rows supply the offsets and near-point arguments. |
+
+| `st17 0x8011961C` | `St17_step_timeline_06_spawn_wait` | func | Behaviour (m7-stgsingle11 r1). Linked D_80122628 entry 6 in the timeline after St17_queue_scene_data_06. Starts D_80122038 and waits for D_80098A72 before changing phase. |
 
 ## Per-task naming notes
 
