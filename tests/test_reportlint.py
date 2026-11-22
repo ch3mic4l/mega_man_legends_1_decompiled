@@ -407,7 +407,8 @@ def test_m1_a_sym_commit_needs_the_pasted_preflight(tree):
     found = m1(tree, head, "")
     assert len(found) == 1 and "1 `[sym]` commit(s)" in found[0][1] and "pastes no tools/namepreflight.py result" in found[0][1]
     assert m1(tree, head, preflight(base, head)) == []                  # the whole result over the review range
-    assert m1(tree, head, preflight(base, head, table=False).replace("\n\n- none", "\nNo renames in the range.\n\n- none")) == []
+    assert m1(tree, head, preflight(base, head, table=False, result="namepreflight: OK (0 rename(s) in 0 file(s))")
+              .replace("\n\nSkipped", "\nNo renames in the range.\n\nSkipped")) == []
     assert m1(tree, head, preflight(base, head, skipped="Skipped files: none\n")) == []
 
 
@@ -419,7 +420,7 @@ def test_m1_a_partial_or_wrong_range_preflight(tree):
     head = git(tree, "rev-parse", "HEAD")
     msgs = lambda extra: [x for _, x in m1(tree, head, extra)]
     assert any("has no table" in x for x in msgs(preflight(base, head, table=False)))
-    assert any("has no last line" in x for x in msgs(preflight(base, head, result="")))
+    assert any("has no complete last line" in x for x in msgs(preflight(base, head, result="")))
     assert any("no skipped-file owner list" in x for x in msgs(preflight(base, head, skipped="")))
     wrong = msgs(preflight(first, head))
     assert len(wrong) == 1 and f"ran over {first[:10]}..{head[:10]}, not the review range" in wrong[0]
@@ -436,3 +437,30 @@ def test_m1_a_sym_commit_a_merge_brought_in_is_not_the_lanes(tree):
     git(tree, "merge", "-q", "--no-ff", "-m", "Merge other", "other")
     head = git(tree, "rev-parse", "HEAD")
     assert head != head0 and m1(tree, head, "") == []
+
+
+def test_m1_an_empty_or_placeholder_paste_is_a_finding(tree):
+    """m7-orchtool1fix (review P2 #5): the review's probe passed [M1] with the right heading, the table's column headings, an empty
+    skipped-files heading and the truncated `namepreflight: OK (`; separate markers anywhere after the heading also counted."""
+    base = git(tree, "rev-list", "--max-parents=0", "HEAD")
+    (tree / "a.txt").write_text("three\n")
+    git(tree, "commit", "-qam", "[sym] main: Cd_read")
+    head = git(tree, "rev-parse", "HEAD")
+    msgs = lambda extra: [x for _, x in m1(tree, head, extra)]
+    probe = (f"## namepreflight {base[:10]}..{head[:10]}\n\n| file | rename | claim row | lane/task | disposition |\n"
+             "|---|---|---|---|---|\n\nSkipped files (from the report's deferrals):\n\nnamepreflight: OK (\n")
+    found = msgs(probe)
+    assert any("has no complete last line" in x for x in found), found
+    assert any("table has no rows" in x for x in found) and any("\"Skipped files\" section has no entries" in x for x in found)
+    # the parts in another section after the paste do not count
+    elsewhere = (f"## namepreflight {base[:10]}..{head[:10]}\n\nsee below\n\n## Notes\n\n"
+                 "| file | rename | claim row | lane/task | disposition |\n|---|---|---|---|---|\n| a | b | c | d | e |\n\n"
+                 "Skipped files: none\n\nnamepreflight: OK (1 rename(s) in 1 file(s))\n")
+    found = msgs(elsewhere)
+    assert any("has no complete last line" in x for x in found) and any("has no table" in x for x in found)
+    assert any("no skipped-file owner list" in x for x in found)
+    # a row with empty cells, a count that disagrees with the table
+    assert any("without its file, rename" in x for x in msgs(preflight(base, head).replace("| src/a.c |", "|  |")))
+    assert any("says 0 rename(s) but the paste has a table" in x
+               for x in msgs(preflight(base, head, result="namepreflight: OK (0 rename(s) in 0 file(s))")))
+    assert msgs(preflight(base, head, result="namepreflight: UNRELEASED 1 claim row(s) over renamed files (1 file(s); 0 of them reverted)")) == []
