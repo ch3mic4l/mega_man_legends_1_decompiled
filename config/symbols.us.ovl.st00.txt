@@ -126,3 +126,4 @@ St00_step_scene_flag_613_prompt = 0x80114838; // type:func
 St00_step_animation_script_switch = 0x80119470; // type:func
 Title_step_scene_actor_and_track_position = 0x8010EC54; // type:func
 Title_init_fixed_pose_scene_actor = 0x8010ECF0; // type:func
+Title_spawn_drifting_effect_pair = 0x801016EC; // type:func

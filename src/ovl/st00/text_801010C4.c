@@ -439,20 +439,21 @@ void func_801016B0(TitleCtl *c) {
 }
 
 void func_8011877C(StgPos *src, s16 ang_x, s16 ang_y);
-/* Title controller: at its counter 0 calls func_8011877C twice with a position on the stack (0x260, -0x1D70, -0xF0 and 0x1D0, -0x1D70, -0xB0) and the
- * angles 0x250/0x50 and 0x250/0x8E0. */
-void func_801016EC(TitleCtl *c) {
-    StgPos pos;
+/* Spawn two drifting pieces on the first frame of cue 0x10.
+ * Give both the same height and pitch, with separate X/Z
+ * positions and headings. */
+void Title_spawn_drifting_effect_pair(TitleCtl *scene) {
+    StgPos position;
 
-    if (c->f10 == 0) {
-        pos.x = 0x260;
-        pos.y = -0x1D70;
-        pos.z = -0xF0;
-        func_8011877C(&pos, 0x250, 0x50);
-        pos.x = 0x1D0;
-        pos.y = -0x1D70;
-        pos.z = -0xB0;
-        func_8011877C(&pos, 0x250, 0x8E0);
+    if (scene->f10 == 0) {
+        position.x = 0x260;
+        position.y = -0x1D70;
+        position.z = -0xF0;
+        func_8011877C(&position, 0x250, 0x50);
+        position.x = 0x1D0;
+        position.y = -0x1D70;
+        position.z = -0xB0;
+        func_8011877C(&position, 0x250, 0x8E0);
     }
 }
 
