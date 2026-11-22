@@ -589,7 +589,7 @@ extern u8 D_8009F108[];
 void Stg_step_area_clear_dialog(StgRec *rec, u8 *ent);
 void St00_step_scene_flag_616_prompt(StgRec *rec, u8 *ent);
 void St00_step_scene_flag_617_prompt(StgRec *rec, u8 *ent);
-void func_80114E98(StgRec *rec, u8 *ent);
+void St00_step_scene_flag_618_pose_prompt(StgRec *actor, u8 *entry);
 void func_80114FE0(StgRec *rec, u8 *ent);
 void St00_step_scene_flag_61A_prompt(StgRec *rec, u8 *ent);
 void St00_step_scene_flag_61B_prompt(StgRec *rec, u8 *ent);

@@ -2340,33 +2340,26 @@ void St00_step_scene_flag_617_prompt(StgRec *rec, u8 *trigger) {
     }
 }
 
-/* When flags 0x622 and 0x618 are both clear, switches on the signed byte ent[8]. Case 0, when
- * func_801159F8(rec, ent) != 0 and D_800B51C6[0] == -0xC1 it takes t = the signed halfword
- * at ent + 0xC. With t >= 0x5A it sets ent[8] = 1, calls func_80053A08(0, (s8)ent[1]), sets
- * mask 0x40 of D_800B526D, calls func_8002EE90(0x27E, 1) and sets mask 0x01 of f00. Otherwise
- * it stores t + 1 and returns. When the test fails it stores 0 in that halfword and returns.
- * Case 1, when mask 0x08000000 of D_80098A58 is clear calls func_8001D648(0x15) and
- * func_8001DA8C(0x618), clears mask 0x40 of D_800B526D, calls func_8002EE90(0x27E, 2) and sets
- * mask 0x01 of f00. */
-void func_80114E98(StgRec *rec, u8 *ent) {
+/* Wait for the player pose, then run the prompt that sets scene flag 0x618. */
+void St00_step_scene_flag_618_pose_prompt(StgRec *actor, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x618) == 0) {
-        switch ((s8)ent[8]) { /* PS1-layout */
+        switch ((s8)entry[8]) { /* PS1-layout */
         case 0:
-            if (func_801159F8(rec, ent) != 0 && D_800B51C6[0] == -0xC1) {
-                /* s16 kept: widening `t` to s32 gives 19 differing lines (328 -> 324 B) (formlint) */
-                s16 t = *(s16 *)(ent + 0xC); /* PS1-layout */
-                if (t >= 0x5A) {
-                    ent[8] = 1; /* PS1-layout */
-                    func_80053A08(0, (s8)ent[1]); /* PS1-layout */
+            if (func_801159F8(actor, entry) != 0 && D_800B51C6[0] == -0xC1) {
+                /* s16 kept: widening `pose_frames` to s32 gives 19 differing lines (328 -> 324 B) (formlint) */
+                s16 pose_frames = *(s16 *)(entry + 0xC); /* PS1-layout */
+                if (pose_frames >= 0x5A) {
+                    entry[8] = 1; /* PS1-layout */
+                    func_80053A08(0, (s8)entry[1]); /* PS1-layout */
                     D_800B526D |= 0x40;
                     func_8002EE90(0x27E, 1);
-                    rec->f00 |= 1;
+                    actor->f00 |= 1;
                 } else {
-                    *(s16 *)(ent + 0xC) = t + 1; /* PS1-layout */
+                    *(s16 *)(entry + 0xC) = pose_frames + 1; /* PS1-layout */
                     return;
                 }
             } else {
-                *(s16 *)(ent + 0xC) = 0; /* PS1-layout */
+                *(s16 *)(entry + 0xC) = 0; /* PS1-layout */
                 return;
             }
             break;
@@ -2376,7 +2369,7 @@ void func_80114E98(StgRec *rec, u8 *ent) {
                 func_8001DA8C(0x618);
                 D_800B526D &= 0xBF;
                 func_8002EE90(0x27E, 2);
-                rec->f00 |= 1;
+                actor->f00 |= 1;
             }
             break;
         }
@@ -2501,9 +2494,8 @@ void St00_step_scene_flag_61C_prompt(StgRec *rec, u8 *entry) {
     }
 }
 
-/* An opcode handler of func_80114504 (its sibling func_8011466C): unless event 0x622 or 0x61D is set, entry state 0 waits for event 0x60E, then opens the message
- * of the entry's byte +1, sets the 0x40 bit of D_800B526D and clears 0x60E; state 1 waits for the message window to answer (bit 27 of D_80098A58 clear), then sets 0x61D. */
-void func_80115480(StgRec *obj, u8 *entry) {
+/* Run the prompt for event 0x60E and set scene flag 0x61D. */
+void St00_step_scene_flag_61D_prompt(StgRec *actor, u8 *entry) {
     /* PS1-layout: the table entry's bytes +1 (the message) and +8 (the state) */
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x61D) == 0) {
         switch ((s8)entry[8]) { /* PS1-layout */
@@ -2513,7 +2505,7 @@ void func_80115480(StgRec *obj, u8 *entry) {
                 func_80053A08(0, (s8)entry[1]); /* PS1-layout */
                 D_800B526D |= 0x40;
                 func_8002EE90(0x27E, 1);
-                obj->f00 |= 1;
+                actor->f00 |= 1;
                 func_8001DCD0(0x60E);
             }
             break;
@@ -2522,26 +2514,25 @@ void func_80115480(StgRec *obj, u8 *entry) {
                 func_8001DA8C(0x61D);
                 D_800B526D &= 0xBF;
                 func_8002EE90(0x27E, 2);
-                obj->f00 |= 1;
+                actor->f00 |= 1;
             }
             break;
         }
     }
 }
 
-/* An opcode handler of func_80114504 (like func_8011466C, with the event 0x61E): state 0 opens the entry's message when func_801159F8 says the player is at the entry,
- * state 1 waits for the answer, then sets 0x61E and 0x622. */
-void func_801155A4(StgRec *obj, u8 *entry) {
+/* Open the prompt inside the cue bounds and set scene flags 0x61E and 0x622. */
+void St00_step_scene_flag_61E_prompt(StgRec *actor, u8 *entry) {
     /* PS1-layout: the table entry's bytes +1 (the message) and +8 (the state) */
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x61E) == 0) {
         switch ((s8)entry[8]) { /* PS1-layout */
         case 0:
-            if (func_801159F8(obj, entry) != 0) {
+            if (func_801159F8(actor, entry) != 0) {
                 entry[8] = 1; /* PS1-layout */
                 func_80053A08(0, (s8)entry[1]); /* PS1-layout */
                 D_800B526D |= 0x40;
                 func_8002EE90(0x27E, 1);
-                obj->f00 |= 1;
+                actor->f00 |= 1;
             }
             break;
         case 1:
@@ -2549,7 +2540,7 @@ void func_801155A4(StgRec *obj, u8 *entry) {
                 func_8001DA8C(0x61E);
                 D_800B526D &= 0xBF;
                 func_8002EE90(0x27E, 2);
-                obj->f00 |= 1;
+                actor->f00 |= 1;
                 func_8001DA8C(0x622);
             }
             break;
@@ -2557,29 +2548,28 @@ void func_801155A4(StgRec *obj, u8 *entry) {
     }
 }
 
-/* An opcode handler of func_80114504 with three states by the entry byte +8 (event 0x621 ends it): 0 waits for the player at the entry (func_801159F8) and event 0x620, then
- * starts a 0x3C-pass wait (the halfword at +0xC); 1 counts it out, then opens the message of byte +1; 2 waits for the answer, then sets 0x621. */
-void func_801156C8(StgRec *obj, u8 *entry) {
+/* Wait for event 0x620 and the cue delay before opening the prompt for flag 0x621. */
+void St00_step_scene_flag_621_delayed_prompt(StgRec *actor, u8 *entry) {
     /* PS1-layout: the table entry's bytes +1 (the message) and +8 (the state), the halfword counter at +0xC */
-    u16 *count = (u16 *)(entry + 0xC);
+    u16 *countdown = (u16 *)(entry + 0xC);
 
     if (Sce_flag_test(0x621) == 0) {
         switch ((s8)entry[8]) { /* PS1-layout */
         case 0:
-            if (func_801159F8(obj, entry) != 0) {
+            if (func_801159F8(actor, entry) != 0) {
                 if (Sce_flag_test(0x620) != 0) {
                     entry[8] = 1; /* PS1-layout */
                     D_800B526D |= 0x40;
                     func_8002EE90(0x256, 1);
-                    obj->f00 |= 1;
-                    *count = 0x3C;
+                    actor->f00 |= 1;
+                    *countdown = 0x3C;
                 }
             }
             func_8001DCD0(0x620);
             break;
         case 1:
-            *count = *count - 1;
-            if ((s16)*count < 0) {
+            *countdown = *countdown - 1;
+            if ((s16)*countdown < 0) {
                 entry[8] = 2; /* PS1-layout */
                 func_8002EE90(0x20, 1);
                 func_80053A08(0, (s8)entry[1]); /* PS1-layout */
@@ -2590,7 +2580,7 @@ void func_801156C8(StgRec *obj, u8 *entry) {
                 func_8001DA8C(0x621);
                 D_800B526D &= 0xBF;
                 func_8002EE90(0x276, 2);
-                obj->f00 |= 1;
+                actor->f00 |= 1;
             }
             break;
         }

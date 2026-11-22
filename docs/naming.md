@@ -599,6 +599,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st00 0x80114E98` | `St00_step_scene_flag_618_pose_prompt` | func | Behaviour (m7-stgsingle12 r1). D_8011CB24[9] waits for the player pose, opens the prompt and records scene flag 0x618 on dismissal. |
+| `st00 0x80115480` | `St00_step_scene_flag_61D_prompt` | func | Behaviour (m7-stgsingle12 r1). D_8011CB24[14] consumes event 0x60E and records scene flag 0x61D. |
+| `st00 0x801155A4` | `St00_step_scene_flag_61E_prompt` | func | Behaviour (m7-stgsingle12 r1). D_8011CB24[15] gates the prompt on the player entering the cue bounds and records flags 0x61E and 0x622. |
+| `st00 0x801156C8` | `St00_step_scene_flag_621_delayed_prompt` | func | Behaviour (m7-stgsingle12 r1). D_8011CB24[16] waits for event 0x620 and player proximity, counts down from 0x3C and records flag 0x621 after dismissal. |
+| `st06 0x8011AD8C` | `St06_init_texture_u_scroll` | func | Behaviour (m7-stgsingle12 r1). D_80125A6C[0] via func_8011AD50 resolves HED key 0x200000 with func_8003AC24 and resets the scroll counter before slot 1. |
 | `main 0x800981D2` | `Stage_apple_market_entry_0_sound_id` | data | Linked layout (m7-mainname8 r1). `D_800893BC[0x04]` points to the Apple Market list. `Stage_set_apple_market_sound_ids` writes this halfword at +2, which `Stage_main_step` reads for entry 0. |
 | `main 0x800981E2` | `Stage_downtown_entry_0_sound_id` | data | Linked layout (m7-mainname8 r1). `D_800893BC[0x05]` points to the Downtown list. `func_8001F9AC` writes this halfword at +2, which `Stage_main_step` reads for entry 0. |
 | `main 0x800981EE` | `Stage_city_hall_entry_0_sound_id` | data | Linked layout (m7-mainname8 r1). `D_800893BC[0x06]` points to the City Hall list. `func_8001FA94` writes this halfword at +2, which `Stage_main_step` reads for entry 0. |
@@ -5494,9 +5499,3 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st0d:func_80100DF0` | `St0d_step_boat_repair_scene_start` (proposed) | func | m7-stgsingle9 r1. D_8010C840[0] installs the repair scene records and waits for player readiness before requesting CD item 0x12. Extentlint flagged the existing word view over f0C and raw player flag read. |
 | `st0d:func_80101C64` | `St0d_step_boat_shop_entry_fade` (proposed) | func | m7-stgsingle9 r1. D_8010D258[5] queues entry 5 and fades at 0xFE. The existing raw access to Player_work byte 0 triggers extentlint. |
 | `st0d:func_80101D3C` | `St0d_step_boat_shop_entry_short_fade` (proposed) | func | m7-stgsingle9 r1. D_8010D430[1] queues entry 5 and fades at 0xDD. The existing raw access to Player_work byte 0 triggers extentlint. |
-
-### m7-stgsingle12 r1: single-copy stage functions named
-
-| Old | Name | Kind | Source |
-| --- | --- | --- | --- |
-| func_8011AD8C (st06) | St06_init_texture_u_scroll | func | Behaviour. D_80125A6C[0] via func_8011AD50 resolves HED key 0x200000 with func_8003AC24 and resets the scroll counter before slot 1. |
