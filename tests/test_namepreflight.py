@@ -93,9 +93,10 @@ def test_a_symbols_only_rename_reports_its_rename(tmp_path, capsys):
     run(repo, "commit", "-q", "-am", "[sym] config only")
     c = run(repo, "rev-parse", "HEAD")
     code, out, table = check(repo, base, capsys)
-    assert code == 0, out  # no claim row parses a config path (FULL_PATH is src/ only): listed, unclaimed
-    assert table == [f"| `config/symbols.us.main.txt` | Boot_start -> Boot_main ({c[:10]}) | none |  | unclaimed |"]
-    assert out.splitlines()[-1] == "namepreflight: OK (1 rename(s) in 1 file(s))"
+    assert code == 1, out  # fix2 item 2: an exact symbols-file path in a scope is a claim on that file
+    assert table == [f"| `config/symbols.us.main.txt` | Boot_start -> Boot_main ({c[:10]}) | docs/claims.md:5 at"
+                     f" {c[:10]}^ (in progress) | lane3 / m7-cfg1 r1 | UNRELEASED |"]
+    assert out.splitlines()[-1].startswith("namepreflight: UNRELEASED 1 claim row(s)")
 
 
 def test_a_claim_in_review_counts_too(tmp_path, capsys):
@@ -176,6 +177,19 @@ def test_a_closed_row_is_listed(tmp_path, capsys):
     assert "(done)" in row and "decomp / m7-old1 r1" in row
     assert row.endswith(f"| released at {run(repo, 'rev-list', '--max-parents=0', 'HEAD')[:10]} (done) |")
     assert "more row(s)" not in out
+
+
+def test_a_done_row_does_not_hide_an_open_row_of_the_same_lane_and_scope(tmp_path, capsys):
+    scope = "m7-stgsingle1 r1: st05/text_80110D38.c 80111898 actor"
+    repo, base = make_repo(tmp_path, ("farmhits", scope, "done: 3 named"), ("farmhits", scope, "in progress"))
+    rename(repo)
+    code, out, table = check(repo, base, capsys)
+    assert code == 1, out  # fix2 item 1: every covering parent row, each with its own disposition
+    rows = rows_for(table, FILE)
+    assert len(rows) == 2
+    assert "docs/claims.md:5 at" in rows[0] and "(done)" in rows[0] and "| released at " in rows[0]
+    assert "docs/claims.md:6 at" in rows[1] and "(in progress)" in rows[1] and rows[1].endswith("| UNRELEASED |")
+    assert out.splitlines()[-1].startswith("namepreflight: UNRELEASED 1 claim row(s)")
 
 
 def test_an_unclaimed_file_and_an_exclusion(tmp_path, capsys):
@@ -276,6 +290,20 @@ def test_skipped_files_from_a_deferral_section(tmp_path, capsys):
     assert code == 0
     skipped = out.split("Skipped files (from the report's deferrals):")[1].strip().split("\n\n")[0].splitlines()
     assert skipped == ["- `src/main/game_80031618.c`: no open claim on master"]
+
+
+def test_a_checks_line_starting_skipped_is_not_a_deferral(tmp_path, capsys):
+    repo, base = make_repo(tmp_path)
+    report = tmp_path / "report.md"
+    report.write_text("## Checks\n\n- Skipped running tests for `src/ovl/st05/text_80110D38.c` (tooling only)\n"
+                      "Skipped `src/pc/functest/func_80031734.c` as well\n\n## Notes\n\n"
+                      "| Skipped | `src/main/game_80031618.c` |\n")
+    code, out, _table = check(repo, base, capsys, "--skipped", str(report))
+    assert code == 0
+    skipped = out.split("Skipped files (from the report's deferrals):")[1].strip().split("\n\n")[0].splitlines()
+    assert skipped == ["- `src/main/game_80031618.c`: no open claim on master"]  # fix2 item 3: only the labelled row
+    assert namepreflight.deferral_lines("**Skipped:** `a.c`\n- Deferred: b.c\n| **Deferral** | c.c |\nSkipped x.c\n") == [
+        "**Skipped:** `a.c`", "- Deferred: b.c", "| **Deferral** | c.c |"]
 
 
 def test_bad_range_is_a_usage_error(tmp_path, capsys):

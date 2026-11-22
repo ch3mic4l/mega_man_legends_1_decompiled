@@ -5,8 +5,9 @@
 
 For every symbol rename the lane made in `BASE..TIP` (old -> new) it lists each file the rename changed (the
 `config/symbols.*.txt` file that records it included) and, for each file, **every** `docs/claims.md` row that covered the file
-at the rename commit's parent, whatever its state or lane, plus each other lane's open claim on master (`--master`, default
-`master`; pass an older master commit to replay a past review). Each row gets a disposition:
+at the rename commit's parent, whatever its state or lane (two rows with one lane and scope are two rows), plus each other
+lane's open claim on master (`--master`, default `master`; pass an older master commit to replay a past review). Each row
+gets a disposition:
 
 - `released at SHA (done[, after the rename])`: the row was already closed at the rename commit's parent; SHA is the
   first-parent master commit that brought that closed line in (`released (closed at the parent)` when master never had
@@ -28,14 +29,16 @@ identifiers, kept when one side is a symbols rename or the old name is a default
 own commits count (first-parent, no merges); the renames that merges brought in are listed as inherited, one line per
 merge, not checked and not counted. A renamed path (`git mv`) pairs to its base blob: the claims are checked for both paths.
 
-A claim row covers a file when its scope names it: a full `src/...` path, a directory `src/.../`, `UNIT/FILE` or
-``UNIT `FILE` `` (UNIT one of st00..st1e, shl_02..shl_0d, support, main, logo), or a bare file name (resolved in the unit
-named last before it in the row, else in any unit), unless the mention sits in an exclusion list (`not X`, `except X, Y`, up
-to the next `;` or `)`). A row that names only a unit or only an address covers no file.
+A claim row covers a file when its scope names it: a full `src/...` path, an exact `config/symbols.*.txt` path, a
+directory `src/.../`, `UNIT/FILE` or ``UNIT `FILE` `` (UNIT one of st00..st1e, shl_02..shl_0d, support, main, logo), or a
+bare file name (resolved in the unit named last before it in the row, else in any unit), unless the mention sits in an
+exclusion list (`not X`, `except X, Y`, up to the next `;` or `)`). A row that names only a unit or only an address covers
+no file.
 
 `--skipped REPORT`: also list every file the report's deferrals name, with its open claims on master. Deferrals are the
 lines under a heading naming deferrals or skipped files (`## Deferrals`, `### Skipped files`) up to the next heading, and
-elsewhere only rows starting `Deferred:`, `Deferral:` or `Skipped:` (as a bullet, a table row's first cell or in bold too).
+elsewhere only rows starting `Deferred:`, `Deferral:` or `Skipped:` (as a bullet, a table row's first cell or in bold too)
+or a table row whose whole first cell is that label (`| Skipped | ... |`); a label without a colon or cell end is prose.
 
 Output: a Markdown table to paste into a naming report (file | rename | claim row | lane/task | disposition), then the
 inherited and skipped lists. Last line `namepreflight: OK ...` (exit 0) or `namepreflight: UNRELEASED ...` (exit 1);
@@ -59,6 +62,7 @@ IDENT = re.compile(r"^[A-Za-z_]\w*$")
 UNIT = r"(?:st[0-9a-f]{2}|shl_[0-9a-f]{2}|support|main|logo)"
 FILE = r"[A-Za-z0-9_]+\.[ch]"
 FULL_PATH = re.compile(r"\bsrc/[A-Za-z0-9_/]+\.[ch]\b")
+SYMBOLS_PATH = re.compile(r"\bconfig/symbols\.[A-Za-z0-9_.]*[A-Za-z0-9_]\.txt\b")  # an exact symbols file (fix2 item 2)
 UNIT_FILE = re.compile(rf"\b({UNIT})(?:/|\s+`)({FILE})\b")
 UNIT_WORD = re.compile(rf"\b({UNIT})\b")
 BARE_FILE = re.compile(rf"(?<![/\w])({FILE})\b")
@@ -98,7 +102,7 @@ def excluded(scope, pos):
 def row_patterns(scope):
     """What files a claim scope names: ('path', p) exact, ('unit', dir, base), ('any', base)."""
     pats, spans = set(), []
-    for m in FULL_PATH.finditer(scope):
+    for m in (*FULL_PATH.finditer(scope), *SYMBOLS_PATH.finditer(scope)):
         spans.append(m.span())
         if not excluded(scope, m.start()):
             pats.add(("path", m.group(0)))
@@ -226,7 +230,7 @@ class Repo:
         closed line in, None when master never had it). A row open there, or a row only master shows (`at` None), is open;
         `note` says when master closed or removed it later (an annotation only: a later closing does not release it). A merge
         or commit subject naming the row's task never releases it (review of m7-namepreflight1, item 1)."""
-        key = (lane, scope, at[0] if at else None)
+        key = (lane, scope, at[:2] if at else None)  # by row identity: the parent and the raw line (fix2 item 1)
         if key in self._release:
             return self._release[key]
         if at and is_closed(at[2]):
@@ -345,7 +349,10 @@ def commit_renames(repo, commit, known=()):
 
 
 DEFER_HEADING = re.compile(r"^\s*#+\s.*\b(?:deferr\w*|skipped)\b", re.I)
-DEFER_ROW = re.compile(r"^\s*(?:[-*]\s+|\|\s*)?(?:\*\*|`)?(?:deferred|deferral|deferrals|skipped)\b", re.I)
+# An explicit deferral row needs a colon after its label or the label as a whole table cell (fix2 item 3): `Skipped:`,
+# `- **Deferred:**`, `| Skipped |`; "Skipped running tests for ..." is not one.
+_DEFER_LABEL = r"(?:\*\*|`)?(?:deferred|deferral|deferrals|skipped)(?:\*\*|`)?\s*"
+DEFER_ROW = re.compile(rf"^\s*(?:(?:[-*]\s+|\|\s*)?{_DEFER_LABEL}:|\|\s*{_DEFER_LABEL}\|)", re.I)
 
 
 def deferral_lines(text):
@@ -414,10 +421,11 @@ def run(a):
         ren = ", ".join(f"{o} -> {n}" for o, n in renames)
         rev_sha, undoes = one(reverted, c, path, renames), one(reverts, c, path, renames)
         rows, keys = [], set()
-        # Every row covering the file at the rename's parent, whatever its state or lane (item 2), then other lanes'
-        # rows master shows open that the parent did not have.
+        # Every row covering the file at the rename's parent, whatever its state or lane (item 2), each row on its own
+        # line even when two share a lane and scope (fix2 item 1), then other lanes' rows master shows open that the
+        # parent did not have.
         for n, lane, scope, state, raw, pats in r.claims_at(f"{c}^"):
-            if any(covers(pats, p) for p in paths) and (lane, scope) not in keys:
+            if any(covers(pats, p) for p in paths):
                 keys.add((lane, scope))
                 rows.append((f"{CLAIMS}:{n} at {short(c)}^ ({cell(state.split(':')[0], 24)})", lane, scope,
                              (f"{c}^", raw, state)))
