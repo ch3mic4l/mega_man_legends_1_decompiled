@@ -1053,12 +1053,11 @@ void func_8010BE3C(StgRec *h) {
  * func_80031BEC(pos, D_800B51C4, f56, f382) to f56 (mask 0xFFF), moves the record by f44 (func_8002FEA4) and counts up; at 0xB4
  * it clears the counter, sets f09 = 1 and state 0 and clears fCA bit 7 (mask 0x80). Otherwise it turns f56 the same way with
  * the halfword at +0x382 and moves by f44. */
-/* FUNCTIONAL: the mode test reads f08..f0B as one word through a cast (a cast word read over byte fields, refused 2026-11-03; re-tiered m7-fakematch3); equivalence test src/pc/functest/st09_Stg_chase_player_timed.c. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(ps1-split, D7, edited body): the mode test reads f08..f0B as one word through PS1_GET_BYTE_QUAD_WORD (a cast word read over byte fields, refused 2026-11-03; R1, user 2026-11-19); the tail pointer is formed at the top and read after the calls on the last path (D7, refused 2026-11-02); functest st09_Stg_chase_player_timed */
 void Stg_chase_player_timed(StgRec *r) {
     StgTail348 *tail = (StgTail348 *)((u8 *)r + 0x348); /* PS1-layout; D7 R1 (2026-11-11): one use, the f382 step of the last turn; the asm forms the base once at the top (addiu a1, s0, 0x348 in the delay slot of the f03 test) and reads +0x3A through it, with no call on that path */
 
-    if (r->f03 == 2 && (*(u32 *)((u8 *)r + 0x08) /* PS1-layout */ & 0xFFFF00) == 0x60000) {
+    if (r->f03 == 2 && (PS1_GET_BYTE_QUAD_WORD(r->f08, r->f09, r->state, r->f0B) & 0xFFFF00) == 0x60000) {
         if (r->fCB < 0xB4U) {
             r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, r->f382)) & 0xFFF;
             func_8002FEA4((u8 *)r, (s32)r->f44, 0, 0);
@@ -1074,9 +1073,6 @@ void Stg_chase_player_timed(StgRec *r) {
     r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, tail->u38.h.f382)) & 0xFFF;
     func_8002FEA4((u8 *)r, (s32)r->f44, 0, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", Stg_chase_player_timed);
-#endif
 
 extern u32 D_8011E04C[];
 /* An object-loop step: runs the record's per-state handler D_8011E04C[state], then, for a record with f03 == 2, steps its tint: while the countdown f387 is
