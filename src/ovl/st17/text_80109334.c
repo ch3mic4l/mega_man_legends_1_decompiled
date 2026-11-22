@@ -469,27 +469,27 @@ void func_80109D18(StgRec *obj) {
 }
 
 
-/* On entry reset f0D and select paired script 0; scene word D_800C4C58
- * later changes f0D or selects scripts 1 and 2. The object and scripts are not identified. */
-void func_80109E5C(StgRec *obj) {
+/* Group 0x0B starts script pair 0 on entry, then cues pairs 1 and 2
+ * on ticks 0x23 and 0x122. Tick 0x14 advances the actor's cue byte. */
+void St17_group_0B_cue_script_pairs_00_to_02(StgRec *actor) {
     St19Ent *cursor;
 
-    cursor = (St19Ent *)obj->f4E0;
+    cursor = (St19Ent *)actor->f4E0;
 
-    if (obj->state == 0) {
-        obj->f0D = 0;
-        obj->state += 1;
-        func_8010A364((u8 *)obj, cursor, 0);
+    if (actor->state == 0) {
+        actor->f0D = 0;
+        actor->state += 1;
+        func_8010A364((u8 *)actor, cursor, 0);
     }
     switch (D_800C4C58) {
     case 0x14:
-        obj->f0D = obj->f0D + 1;
+        actor->f0D = actor->f0D + 1;
         return;
     case 0x23:
-        func_8010A364((u8 *)obj, cursor, 1);
+        func_8010A364((u8 *)actor, cursor, 1);
         return;
     case 0x122:
-        func_8010A364((u8 *)obj, cursor, 2);
+        func_8010A364((u8 *)actor, cursor, 2);
         return;
     }
 }
@@ -533,32 +533,32 @@ void func_80109FD4(StgRec *obj) {
     }
 }
 
-/* Select paired scripts and animations, and update f0D, at specific values
- * of scene word D_800C4C58. The object and script contents are not identified. */
-void func_8010A04C(StgRec *obj) {
-    St19Ent *cursor = (St19Ent *)obj->f4E0;
+/* Group 0x0B uses scene ticks to cue script pairs 8 and 9 and clips
+ * 5 and 6. The last pair-9 cue advances the actor's cue byte. */
+void St17_group_0B_cue_script_pairs_08_and_09(StgRec *actor) {
+    St19Ent *cursor = (St19Ent *)actor->f4E0;
 
     switch (D_800C4C58) {
     case 0x2D:
     case 0x1:
-        func_8010A364((u8 *)obj, cursor, 8);
+        func_8010A364((u8 *)actor, cursor, 8);
         return;
     case 0x5:
-        func_8010A364((u8 *)obj, cursor, 9);
-        obj->f0D = 0;
+        func_8010A364((u8 *)actor, cursor, 9);
+        actor->f0D = 0;
         return;
     case 0x50:
-        func_800322A8((u8 *)obj, 5, 0);
-        obj->f0D = 0;
+        func_800322A8((u8 *)actor, 5, 0);
+        actor->f0D = 0;
         return;
     case 0x78:
-        func_800322A8((u8 *)obj, 6, 0);
-        func_8010A364((u8 *)obj, cursor, 8);
-        obj->f0D = 0;
+        func_800322A8((u8 *)actor, 6, 0);
+        func_8010A364((u8 *)actor, cursor, 8);
+        actor->f0D = 0;
         return;
     case 0xB4:
-        func_8010A364((u8 *)obj, cursor, 9);
-        obj->f0D = obj->f0D + 1;
+        func_8010A364((u8 *)actor, cursor, 9);
+        actor->f0D = actor->f0D + 1;
         return;
     }
 }
