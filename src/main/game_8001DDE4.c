@@ -138,20 +138,21 @@ void Scene_spawn_list_entry(u32 *list, s32 index) {
     D_800ACD40[slot] = actor_addr;
 }
 
-/* Releases the actors tracked by Scene_spawned_actor_mask, from slot 0 upward.
- * Sends the actor to its class-specific release handler, then clears the slot bit.
- * The class 0x20 kind 0x10 actor goes directly to the pool release helper. */
+/* Flutter calls this before installing the next scene actors. In st19 it
+ * runs when flag 0x34 starts the transition to mode 0x42.
+ * Walk Scene_spawned_actor_mask from slot 0 and clear each bit after dispatch.
+ * Class 0x20 kind 0x10 goes directly to the pool release helper. */
 void func_8001E068(void) {
-    s32 slot = 0;
+    s32 slot_index = 0;
 
     if (Scene_spawned_actor_mask != 0) {
         do {
-            if (Scene_spawned_actor_mask & ((1U << 31) >> slot)) {
-                ObjHdr *actor = PS1_P(ObjHdr, D_800ACD40[slot]);
+            if (Scene_spawned_actor_mask & ((1U << 31) >> slot_index)) {
+                ObjHdr *actor = PS1_P(ObjHdr, D_800ACD40[slot_index]);
                 u8 *actor_bytes = (u8 *)actor; /* PS1-layout: the bytes +1 and +8 of the actor */
-                s32 class = func_8002FE74(actor_bytes[1]); /* PS1-layout */
+                s32 actor_class = func_8002FE74(actor_bytes[1]); /* PS1-layout */
 
-                switch (class) {
+                switch (actor_class) {
                 case 0x40:
                     actor_bytes[8] = 2; /* PS1-layout */
                     PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[actor->kind])[actor->sub])(actor);
@@ -173,9 +174,9 @@ void func_8001E068(void) {
                     PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[actor->kind])(actor);
                     break;
                 }
-                Scene_spawned_actor_mask &= ~((1U << 31) >> slot);
+                Scene_spawned_actor_mask &= ~((1U << 31) >> slot_index);
             }
-            slot++;
+            slot_index++;
         } while (Scene_spawned_actor_mask != 0);
     }
 }
@@ -215,15 +216,16 @@ void func_8001E20C(s32 slot_index) {
 }
 
 /* Sets the selected flag in the 0x2E0..0x2EB scene group and clears its peers.
- * An argument outside the group clears all twelve flags. */
+ * An argument outside the group clears all twelve flags.
+ * Flutter takeoff selects 0x2EB. The first-time st0d setup selects 0x2EA. */
 void func_8001E390(u32 selected_flag) {
-    u32 flag;
+    u32 group_flag;
 
-    for (flag = 0x2E0; flag < 0x2EC; flag++) {
-        if (selected_flag == flag) {
-            func_8001DA8C(flag);
+    for (group_flag = 0x2E0; group_flag < 0x2EC; group_flag++) {
+        if (selected_flag == group_flag) {
+            func_8001DA8C(group_flag);
         } else {
-            func_8001DCD0(flag);
+            func_8001DCD0(group_flag);
         }
     }
 }
@@ -552,10 +554,10 @@ void Fog_third_setup(void);
     OW(c) = SCRIPT[3];            \
     *(u32 *)(camera + 0xC0) += 0x10
 
-/* Steps the camera command list until a frame or selector wait blocks it,
- * opcode 0xFF stops it, or the stop word already holds -1. Commands update
- * camera controls, vector words and fog. The three motion vectors advance
- * by their rates every call. The camera's PS1 byte layout is used here. */
+/* Runs camera commands until a frame or selector wait blocks, or opcode 0xFF
+ * holds the cursor on the end marker. A stop word of -1 skips command dispatch.
+ * Commands update camera controls, motion vectors and fog. The three motion
+ * vectors advance by their rates on every call, even while dispatch is stopped. */
 /* MATCHING (m7-lane6big2): keep the scene record local, reread the script cursor
  * after stores and put case 0 first. Fixture: src/pc/functest/func_8001EC0C.c. */
 void func_8001EC0C(void) {
@@ -725,9 +727,10 @@ void func_8001F1DC(void) {
 
 extern u32 D_800BC7F0[]; /* one word, the address of a word that is -1 while the script is stopped; extent unknown, an incomplete array keeps absolute addressing in the -G32 files */
 
-/* Installs the first eight-byte scene record and the camera script's stop word.
- * Copies the record's initial selector bytes into the state read by stage triggers.
- * Stage 15, 1B and 1E use this to start their scripts. */
+/* Installs the first eight-byte scene record and the address of the camera
+ * script word that reads -1 when stopped. Copies bytes +0 and +1 of the
+ * record into the selectors read by stage triggers. Flutter calls this
+ * after releasing the previous scene's actors. */
 void func_8001F20C(u8 *first_record, u8 *stop_word) {
     D_800BC7F0[0] = PS1_A(stop_word);
     Scene_script_record_address = PS1_A(first_record);
