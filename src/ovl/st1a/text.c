@@ -326,7 +326,7 @@ void func_80100DFC(StgRec *rec) {
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_8012EB4C);
         ((StgHdlRec *)rec)->fA4 = PS1_A(D_8012F580);
-        *(u32 *)((u8 *)rec + 0xC) = 0; /* PS1-layout: a word over f0C..f0F */
+        STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
         pl->kind = 3;
         pl->f09 = 1; /* stored second: written after savedRot.y it is scheduled three stores later than the original has it */
         pl->savedPos.y = -1;

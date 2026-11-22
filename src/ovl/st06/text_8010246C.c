@@ -314,7 +314,7 @@ void func_80102D54(StgRec *r) {
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = D_801238CC[r->f0B]; /* f0B is read again for the next table, not cached: a local changes 23 lines and shrinks the function from 356 to 344 bytes */
     ((StgHdlRec *)r)->fA4 = D_801238E0[r->f0B]; /* before the f0C clear: the other order moves this store after the player stores */
-    *(u32 *)((u8 *)r + 0xC) = 0; /* PS1-layout: a word over f0C..f0F */
+    STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
     pl->kind = 3;
     pl->f09 = 1;
     pl->savedPos.x = 0x200;
