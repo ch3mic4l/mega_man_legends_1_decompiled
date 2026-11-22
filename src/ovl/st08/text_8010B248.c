@@ -1402,66 +1402,65 @@ extern u32 D_8008CE04;
 extern u32 D_8008CE08;
 extern u32 D_8008CE3C;
 
-/* State machine on the player (D_800B51B0: f09 is set with byte +0xA = 0 in cases 0, 4, 8, 10 and 21). 0: f09 = 0x10. 1: func_8005382C(0, D_8008CACC[f0B], -1). 2: once D_80098A58 mask 0x08000000 is clear, state 3 if its low byte is 0, else 0x14. 3: func_8004327C(-0xA) < 0 -> func_8005382C(0, D_8008CE08, -1) and state 0x14; else Game_zenny_add(-0xA, 0, 0), f0E = 0x10. 4: f09 = 0x11. 5: when player fA7 < 0, f0E = 0x10. 6: counts f0E down, then func_8001A050(0x13E, &f38) and f0E = 0x10. 7: counts f0E down, then func_8005382C(0, D_8008CE00, -1). 8: when the mask is clear: f09 = 0x14, func_8005382C(0, D_8008CE04, -1), func_8001A050(0x13F, &f38), func_80043340(player fB0, 0), f0C |= 1, Stg_flag_681_set(f0D, 2). 9: waits for fA7 < 0. 10: when the mask is clear: func_8005382C(0, D_8008CE3C, -1), f09 = 0x13. 11: mask clear and fA7 < 0 -> state 0x14. 12 to 19 do nothing. 20: waits for the mask to clear. 21: when func_8003A13C() is 0: player f09 = 0 and f184 = 0, f08 = 1, f09 = 0, state = 0. Any other state does nothing. After the switch, when player f09 is 0xB or 0xC: Moji_work_stop_all(), f184 = 0, f08 = 1, f09 = 0, state = 0.
- * Slot 2 of the event object's four-entry handler table D_80114134 (slot 3 Stg_chance_event_step). On the first choice (D_80098A58 low byte == 0) it charges 10 zenny when func_8004327C(-0xA) >= 0, else shows the message D_8008CE08; player f09 0xB or 0xC aborts it. */
-void Stg_paid_event_step(StgRec *rec) {
+/* State machine on the player (D_800B51B0: f09 is set with byte +0xA = 0 in cases 0, 4, 8, 10 and 21). 0: f09 = 0x10. 1: func_8005382C(0, D_8008CACC[f0B], -1). 2: once D_80098A58 mask 0x08000000 is clear, state 3 if its low byte is 0, else 0x14. 3: func_8004327C(-0xA) < 0 -> func_8005382C(0, D_8008CE08, -1) and state 0x14; else Game_zenny_add(-0xA, 0, 0), f0E = 0x10. 4: f09 = 0x11. 5: when player fA7 < 0, f0E = 0x10. 6: counts f0E down, then func_8001A050(0x13E, &f38) and f0E = 0x10. 7: counts f0E down, then func_8005382C(0, D_8008CE00, -1). 8: when the mask is clear: f09 = 0x14, func_8005382C(0, D_8008CE04, -1), func_8001A050(0x13F, &f38), func_80043340(player fB0, 0), f0C |= 1, Stg_flag_681_set(f0D, 2). 9: waits for fA7 < 0. 10: when the mask is clear: func_8005382C(0, D_8008CE3C, -1), f09 = 0x13. 11: mask clear and fA7 < 0 -> state 0x14. 12 to 19 do nothing. 20: waits for the mask to clear. 21: when func_8003A13C() is 0: player f09 = 0 and f184 = 0, f08 = 1, f09 = 0, state = 0. Any other state does nothing. After the switch, when player f09 is 0xB or 0xC: Moji_work_stop_all(), f184 = 0, f08 = 1, f09 = 0, state = 0. */
+void func_8010D600(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    switch (rec->state) {
+    switch (r->state) {
     case 0:
         pl->f09 = 0x10;
         *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
-        rec->state++;
+        r->state++;
         break;
     case 1:
-        func_8005382C(0, D_8008CACC[rec->f0B], -1);
-        rec->state++;
+        func_8005382C(0, D_8008CACC[r->f0B], -1);
+        r->state++;
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
             if (!(D_80098A58 & 0xFF)) {
-                rec->state++;
+                r->state++;
             } else {
-                rec->state = 0x14;
+                r->state = 0x14;
             }
         }
         break;
     case 3:
         if (func_8004327C(-0xA) < 0) {
             func_8005382C(0, D_8008CE08, -1);
-            rec->state = 0x14;
+            r->state = 0x14;
         } else {
             Game_zenny_add(-0xA, 0, 0);
-            rec->f0E = 0x10;
-            rec->state++;
+            r->f0E = 0x10;
+            r->state++;
         }
         break;
     case 4:
         pl->f09 = 0x11;
         *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
-        rec->state++;
+        r->state++;
         break;
     case 5:
         if (pl->fA7 < 0) {
-            rec->f0E = 0x10;
-            rec->state++;
+            r->f0E = 0x10;
+            r->state++;
         }
         break;
     case 6:
-        if (*(s8 *)&rec->f0E == 0) {
-            func_8001A050(0x13E, &rec->f38);
-            rec->f0E = 0x10;
-            rec->state++;
+        if (*(s8 *)&r->f0E == 0) {
+            func_8001A050(0x13E, &r->f38);
+            r->f0E = 0x10;
+            r->state++;
         } else {
-            rec->f0E = *(s8 *)&rec->f0E - 1;
+            r->f0E = *(s8 *)&r->f0E - 1;
         }
         break;
     case 7:
-        if (*(s8 *)&rec->f0E != 0) {
-            rec->f0E = *(s8 *)&rec->f0E - 1;
+        if (*(s8 *)&r->f0E != 0) {
+            r->f0E = *(s8 *)&r->f0E - 1;
         } else {
             func_8005382C(0, D_8008CE00, -1);
-            rec->state++;
+            r->state++;
         }
         break;
     case 8:
@@ -1469,16 +1468,16 @@ void Stg_paid_event_step(StgRec *rec) {
             pl->f09 = 0x14;
             *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
             func_8005382C(0, D_8008CE04, -1);
-            func_8001A050(0x13F, &rec->f38);
+            func_8001A050(0x13F, &r->f38);
             func_80043340(pl->fB0, 0);
-            rec->f0C |= 1;
-            Stg_flag_681_set((u8)rec->f0D, 2);
-            rec->state++;
+            r->f0C |= 1;
+            Stg_flag_681_set((u8)r->f0D, 2);
+            r->state++;
         }
         break;
     case 9:
         if (pl->fA7 < 0) {
-            rec->state++;
+            r->state++;
         }
         break;
     case 10:
@@ -1486,19 +1485,19 @@ void Stg_paid_event_step(StgRec *rec) {
             func_8005382C(0, D_8008CE3C, -1);
             pl->f09 = 0x13;
             *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
-            rec->state++;
+            r->state++;
         }
         break;
     case 11:
         if (!(D_80098A58 & 0x08000000) && pl->fA7 < 0) {
-            rec->state = 0x14;
+            r->state = 0x14;
         }
         break;
     case 12: case 13: case 14: case 15: case 16: case 17: case 18: case 19:
         break;
     case 20:
         if (!(D_80098A58 & 0x08000000)) {
-            rec->state++;
+            r->state++;
         }
         break;
     case 21:
@@ -1506,18 +1505,18 @@ void Stg_paid_event_step(StgRec *rec) {
             pl->f09 = 0;
             *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
             pl->f184 = 0;
-            rec->f08 = 1;
-            rec->f09 = 0;
-            rec->state = 0;
+            r->f08 = 1;
+            r->f09 = 0;
+            r->state = 0;
         }
         break;
     }
     if ((u32)(pl->f09 - 0xB) < 2U) {
         Moji_work_stop_all();
         pl->f184 = 0;
-        rec->f08 = 1;
-        rec->f09 = 0;
-        rec->state = 0;
+        r->f08 = 1;
+        r->f09 = 0;
+        r->state = 0;
     }
 }
 

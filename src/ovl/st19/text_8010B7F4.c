@@ -1049,67 +1049,66 @@ extern s32 D_8008CE3C;
  * func_8005382C(0, D_8008CE3C, -1), pl f09 = 0x13, pl byte 0x0A = 0, state++. 11: if !W and pl fA7 < 0, state = 0x14.
  * 20: if !W, state++. 21: if func_8003A13C() == 0, pl f09 = 0, pl byte 0x0A = 0, pl f184 = 0, f08 = 1, f09 = 0,
  * state = 0.
- * After the switch, if pl f09 is 0xB or 0xC: Moji_work_stop_all(), pl f184 = 0, f08 = 1, f09 = 0, state = 0.
- * Slot 2 of the event object's four-entry handler table D_80118264 (slot 3 Stg_chance_event_step). On the first choice (D_80098A58 low byte == 0) it charges 10 zenny when func_8004327C(-0xA) >= 0, else shows the message D_8008CE08; player f09 0xB or 0xC aborts it. */
-void Stg_paid_event_step(StgRec *rec) {
+ * After the switch, if pl f09 is 0xB or 0xC: Moji_work_stop_all(), pl f184 = 0, f08 = 1, f09 = 0, state = 0. */
+void func_8010CCF0(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    switch (rec->state) {
+    switch (r->state) {
     case 0:
         pl->f09 = 0x10;
         *((u8 *)pl + 0xA) = 0; /* PS1-layout */
-        rec->state++;
+        r->state++;
         break;
     case 1:
-        func_8005382C(0, D_8008CACC[rec->f0B], -1);
-        rec->state++;
+        func_8005382C(0, D_8008CACC[r->f0B], -1);
+        r->state++;
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
             if ((D_80098A58 & 0xFF) == 0) {
-                rec->state++;
+                r->state++;
             } else {
-                rec->state = 0x14;
+                r->state = 0x14;
             }
         }
         break;
     case 3:
         if (func_8004327C(-0xA) < 0) {
             func_8005382C(0, D_8008CE08, -1);
-            rec->state = 0x14;
+            r->state = 0x14;
         } else {
             Game_zenny_add(-0xA, 0, 0);
-            rec->f0E = 0x10;
-            rec->state++;
+            r->f0E = 0x10;
+            r->state++;
         }
         break;
     case 4:
         pl->f09 = 0x11;
         *((u8 *)pl + 0xA) = 0; /* PS1-layout */
-        rec->state++;
+        r->state++;
         break;
     case 5:
         if (pl->fA7 < 0) {
-            rec->f0E = 0x10;
-            rec->state++;
+            r->f0E = 0x10;
+            r->state++;
         }
         break;
     case 6:
         /* the asm loads f0E as a signed byte (lb); the plain u8 form compiles differently */
-        if (*(s8 *)&rec->f0E == 0) {
-            func_8001A050(0x13E, &rec->f38);
-            rec->f0E = 0x10;
-            rec->state++;
+        if (*(s8 *)&r->f0E == 0) {
+            func_8001A050(0x13E, &r->f38);
+            r->f0E = 0x10;
+            r->state++;
         } else {
-            rec->f0E = *(s8 *)&rec->f0E - 1;
+            r->f0E = *(s8 *)&r->f0E - 1;
         }
         break;
     case 7:
-        if (*(s8 *)&rec->f0E != 0) {
-            rec->f0E = *(s8 *)&rec->f0E - 1;
+        if (*(s8 *)&r->f0E != 0) {
+            r->f0E = *(s8 *)&r->f0E - 1;
         } else {
             func_8005382C(0, D_8008CE00, -1);
-            rec->state++;
+            r->state++;
         }
         break;
     case 8:
@@ -1117,16 +1116,16 @@ void Stg_paid_event_step(StgRec *rec) {
             pl->f09 = 0x14;
             *((u8 *)pl + 0xA) = 0; /* PS1-layout */
             func_8005382C(0, D_8008CE04, -1);
-            func_8001A050(0x13F, &rec->f38);
+            func_8001A050(0x13F, &r->f38);
             func_80043340(pl->fB0, 0);
-            rec->f0C |= 1;
-            Stg_flag_681_set(*(u8 *)&rec->f0D, 2); /* f0D is s8; the call takes the byte unsigned */
-            rec->state++;
+            r->f0C |= 1;
+            Stg_flag_681_set(*(u8 *)&r->f0D, 2); /* f0D is s8; the call takes the byte unsigned */
+            r->state++;
         }
         break;
     case 9:
         if (pl->fA7 < 0) {
-            rec->state++;
+            r->state++;
         }
         break;
     case 10:
@@ -1134,19 +1133,19 @@ void Stg_paid_event_step(StgRec *rec) {
             func_8005382C(0, D_8008CE3C, -1);
             pl->f09 = 0x13;
             *((u8 *)pl + 0xA) = 0; /* PS1-layout */
-            rec->state++;
+            r->state++;
         }
         break;
     case 11:
         if (!(D_80098A58 & 0x08000000)) {
             if (pl->fA7 < 0) {
-                rec->state = 0x14;
+                r->state = 0x14;
             }
         }
         break;
     case 20:
         if (!(D_80098A58 & 0x08000000)) {
-            rec->state++;
+            r->state++;
         }
         break;
     case 21:
@@ -1154,18 +1153,18 @@ void Stg_paid_event_step(StgRec *rec) {
             pl->f09 = 0;
             *((u8 *)pl + 0xA) = 0; /* PS1-layout */
             pl->f184 = 0;
-            rec->f08 = 1;
-            rec->f09 = 0;
-            rec->state = 0;
+            r->f08 = 1;
+            r->f09 = 0;
+            r->state = 0;
         }
         break;
     }
     if ((u32)(pl->f09 - 0xB) < 2U) {
         Moji_work_stop_all();
         pl->f184 = 0;
-        rec->f08 = 1;
-        rec->f09 = 0;
-        rec->state = 0;
+        r->f08 = 1;
+        r->f09 = 0;
+        r->state = 0;
     }
 }
 
@@ -1178,7 +1177,7 @@ extern u16 D_80118280[8];
 /* Switch on state, with pl the player record and W = D_80098A58 & 0x08000000; f0E counts down as a signed byte.
  * 0: pl fBD |= 0x40; if func_8004324C(pl) == 0, pl f09 = 0x10, pl byte 0x0A = 0, state++. 1: if f0C has mask 2,
  * state = 0x1E; else if (rand() & 1), Stg_flag_681_set(f0D, 1), state = 0x14, f0C |= 2; else f0E = 0x10, state = 0xA.
- * 10, 11: as cases 6, 7 of Stg_paid_event_step. 12: as its case 8 without the f0C |= 1 and Stg_flag_681_set call.
+ * 10, 11: as cases 6, 7 of func_8010CCF0. 12: as its case 8 without the f0C |= 1 and Stg_flag_681_set call.
  * 13: as its case 9. 14: if !W, func_8001E3F0(0), state++. 15: as its case 10. 16: if !W and pl fA7 < 0, pl f09 =
  * 0x10, pl byte 0x0A = 0, state++. 17: if !W and pl fA7 < 0, state = 0x28.
  * 20: f03 += 4, func_8002F9C4(rec, &f03), matrix words m[0..7] = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0,

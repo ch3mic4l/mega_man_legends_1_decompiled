@@ -200,4 +200,3 @@ Stg_facing_actor_select_request = 0x8010C18C; // type:func
 Stg_route_actor_check_links = 0x8010BD8C; // type:func
 Stg_sprite_drop_run = 0x80109B18; // type:func
 Stg_area_row_handler_run = 0x801007CC; // type:func
-Stg_paid_event_step = 0x8010CCF0; // type:func

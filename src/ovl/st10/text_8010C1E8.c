@@ -198,9 +198,8 @@ extern s32 D_8008CE3C;
  * 9: when pl->fA7 < 0: state++. 10: when D_80098A58 has no mask 0x08000000: func_8005382C(0, D_8008CE3C, -1), pl->f09 = 0x13, pl byte 0xA = 0, state++.
  * 11: when D_80098A58 has no mask 0x08000000 and pl->fA7 < 0: state = 0x14. 12 to 19: nothing. 20: when D_80098A58 has no mask 0x08000000: state++.
  * 21: when func_8003A13C() is 0: pl->f09 = 0, pl byte 0xA = 0, pl->f184 = 0, f08 = 1, f09 = 0, state = 0.
- * After the switch, when pl->f09 is 0xB or 0xC: Moji_work_stop_all(), pl->f184 = 0, f08 = 1, f09 = 0, state = 0.
- * Slot 2 of the event object's four-entry handler table D_80114920 (slot 3 Stg_chance_event_step). On the first choice (D_80098A58 low byte == 0) it charges 10 zenny when func_8004327C(-0xA) >= 0, else shows the message D_8008CE08; player f09 0xB or 0xC aborts it. */
-void Stg_paid_event_step(StgRec *obj) {
+ * After the switch, when pl->f09 is 0xB or 0xC: Moji_work_stop_all(), pl->f184 = 0, f08 = 1, f09 = 0, state = 0. */
+void func_8010C1E8(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (obj->state) {

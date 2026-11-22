@@ -7937,9 +7937,8 @@ extern u32 D_8008CE04;
 void func_80043340(s32, s32);
 void Stg_flag_681_set(u8 arg0, u8 arg1);
 extern u32 D_8008CE3C;
-/* The same function as st08's Stg_paid_event_step (identical asm: tools/families.py).
- * Slot 2 of the event object's four-entry handler table D_80137664 (slot 3 Stg_chance_event_step). On the first choice (D_80098A58 low byte == 0) it charges 10 zenny when func_8004327C(-0xA) >= 0, else shows the message D_8008CE08; player f09 0xB or 0xC aborts it. */
-void Stg_paid_event_step(StgRec *obj) {
+/* The same function as st08's func_8010D600 (identical asm: tools/families.py). */
+void func_801280A8(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (obj->state) {
