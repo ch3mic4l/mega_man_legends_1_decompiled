@@ -4085,84 +4085,85 @@ void func_80120A68(ObjHdr *hdr) {
 extern u32 D_801320A0[];
 extern u32 D_801320CC[];
 extern u32 D_801320F8[];
-void func_80121770(StgRec *, s32);
+void Stg_track_actor_tilt_to_ground(StgRec *, s32);
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
-/* The same function as st06's func_8011C1E8 (identical asm: tools/families.py). */
-void func_80120AA4(StgRec *obj) {
+/* Slot 0 of the track actor's f08 table: takes its track tables (fCC, fD0, fD4) by f0C, places itself from its entry bytes (x, z,
+ * heading quarter, fDC, f03), clears the motion, sets pos.y to the ground height and tilts to it (Stg_track_actor_tilt_to_ground),
+ * builds its 0x200-scaled rotation matrix at +0x8C, then f09 = 0 and the next f08 state (Stg_track_actor_step). */
+void Stg_track_actor_init(StgRec *rec) {
     VECTOR scale;
     MATRIX *matrix;
-    u32 dir;
+    u32 quarter;
 
     /* f0C is reread for each table: caching it in a local changes 17 lines and shrinks the function from 656 to 644 bytes */
-    /* NEEDED (formlint): reread `obj->f0C` x3 cached in a new local of the field's own type: 17 differing lines,
+    /* NEEDED (formlint): reread `rec->f0C` x3 cached in a new local of the field's own type: 17 differing lines,
      * size 656 -> 644 B. */
-    obj->fCC = D_801320A0[obj->f0C];
-    obj->fD0 = D_801320CC[obj->f0C];
-    obj->fD4 = D_801320F8[obj->f0C];
-    obj->f00 |= 2;
-    ((StgMove *)obj)->pos.x = (s32)((u32)(ST06_ENT(obj)[0] - 0x40) << 9);
-    ((StgMove *)obj)->pos.y = 0;
-    ((StgMove *)obj)->pos.z = (s32)((u32)(ST06_ENT(obj)[1] - 0x40) << 9);
-    ((StgMove *)obj)->fix.y = (s32)((u32)((StgMove *)obj)->pos.y << 16);
-    obj->f54 = 0; /* store order kept for the match: here, after fix.y, the halfword store lands where the asm has it */
-    ((StgMove *)obj)->fix.x = (s32)((u32)((StgMove *)obj)->pos.x << 16);
-    ((StgMove *)obj)->fix.z = (s32)((u32)((StgMove *)obj)->pos.z << 16);
-    obj->f56 = (ST06_ENT(obj)[3] & 0x30) << 6;
-    obj->f58 = 0;
-    dir = (u32)(ST06_ENT(obj)[3] & 0x30) >> 4;
-    obj->fD9 = dir;
-    obj->fD8 = dir;
-    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
-    *(Bytes8 *)((u8 *)obj + 0x2C) = *(Bytes8 *)((u8 *)obj + 0x14); /* PS1-layout */
-    *(Bytes8 *)((u8 *)obj + 0x5C) = *(Bytes8 *)((u8 *)obj + 0x54); /* PS1-layout */
-    ((StgMove *)obj)->ang.x = 0;
-    ((StgMove *)obj)->ang.y = 0;
-    ((StgMove *)obj)->ang.z = 0;
-    ((StgMove *)obj)->ang.w = 0;
-    obj->fDC = ST06_ENT(obj)[2] << 4;
-    obj->fDB = 0;
-    obj->f78 = 0;
-    ((StgMove *)obj)->pos.y = Map_ground_height((s16 *)((u8 *)obj + 0x14)); /* PS1-layout */
-    func_80121770(obj, 0x100);
-    matrix = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout */
-    ((StgMove *)obj)->fix.y = (s32)((u32)((StgMove *)obj)->pos.y << 16);
-    *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)((u8 *)obj + 0x14); /* PS1-layout */
-    RotMatrix((SVECTOR *)((u8 *)obj + 0x54), matrix); /* PS1-layout */
+    rec->fCC = D_801320A0[rec->f0C];
+    rec->fD0 = D_801320CC[rec->f0C];
+    rec->fD4 = D_801320F8[rec->f0C];
+    rec->f00 |= 2;
+    ((StgMove *)rec)->pos.x = (s32)((u32)(ST06_ENT(rec)[0] - 0x40) << 9);
+    ((StgMove *)rec)->pos.y = 0;
+    ((StgMove *)rec)->pos.z = (s32)((u32)(ST06_ENT(rec)[1] - 0x40) << 9);
+    ((StgMove *)rec)->fix.y = (s32)((u32)((StgMove *)rec)->pos.y << 16);
+    rec->f54 = 0; /* store order kept for the match: here, after fix.y, the halfword store lands where the asm has it */
+    ((StgMove *)rec)->fix.x = (s32)((u32)((StgMove *)rec)->pos.x << 16);
+    ((StgMove *)rec)->fix.z = (s32)((u32)((StgMove *)rec)->pos.z << 16);
+    rec->f56 = (ST06_ENT(rec)[3] & 0x30) << 6;
+    rec->f58 = 0;
+    quarter = (u32)(ST06_ENT(rec)[3] & 0x30) >> 4;
+    rec->fD9 = quarter;
+    rec->fD8 = quarter;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    *(Bytes8 *)((u8 *)rec + 0x2C) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
+    *(Bytes8 *)((u8 *)rec + 0x5C) = *(Bytes8 *)((u8 *)rec + 0x54); /* PS1-layout */
+    ((StgMove *)rec)->ang.x = 0;
+    ((StgMove *)rec)->ang.y = 0;
+    ((StgMove *)rec)->ang.z = 0;
+    ((StgMove *)rec)->ang.w = 0;
+    rec->fDC = ST06_ENT(rec)[2] << 4;
+    rec->fDB = 0;
+    rec->f78 = 0;
+    ((StgMove *)rec)->pos.y = Map_ground_height((s16 *)((u8 *)rec + 0x14)); /* PS1-layout */
+    Stg_track_actor_tilt_to_ground(rec, 0x100);
+    matrix = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
+    ((StgMove *)rec)->fix.y = (s32)((u32)((StgMove *)rec)->pos.y << 16);
+    *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
+    RotMatrix((SVECTOR *)((u8 *)rec + 0x54), matrix); /* PS1-layout */
     scale.vx = 0x200;
     scale.vy = 0x200;
     scale.vz = 0x200;
     ScaleMatrix(matrix, &scale);
-    obj->f03 = ST06_ENT(obj)[4];
-    obj->fB4 = 0x808080;
-    func_8002F9C4((u8 *)obj, &obj->f03);
-    *(u16 *)((u8 *)obj + 0xE8) = 0; /* PS1-layout */
-    *(u16 *)((u8 *)obj + 0xE6) = 0; /* PS1-layout */
-    obj->f09 = 0;
-    obj->f08++;
+    rec->f03 = ST06_ENT(rec)[4];
+    rec->fB4 = 0x808080;
+    func_8002F9C4((u8 *)rec, &rec->f03);
+    *(u16 *)((u8 *)rec + 0xE8) = 0; /* PS1-layout */
+    *(u16 *)((u8 *)rec + 0xE6) = 0; /* PS1-layout */
+    rec->f09 = 0;
+    rec->f08++;
 }
 
 extern u32 D_80132134[];
 
-/* Per-frame step of a stage object (its kind is not known; the mode handlers are the table D_80132134, indexed by f09): saves the position, fixed-point position and rotation
- * (pos2, fix2, rot2), clears the halfwords f54 and f58, calls the mode handler and sets the height pos.y from the ground under the position (Map_ground_height, f20 = pos.y as 16.16),
- * then func_80121770 with 0x100. Last it copies the position to +0xAC, rebuilds the rotation matrix at +0x8C from the angles at +0x54 (RotMatrixYXZ) scaled by 0x200 on each axis
- * and queues the hit test func_80051B68 (kind 1, no id, flags 0x01000008). */
-void func_80120D34(StgRec *rec) {
+/* Slot 1 of the track actor's f08 table, every frame: saves the motion block, runs the f09 step (select the next cell, move along it,
+ * turn at its corner), sets pos.y from the ground and tilts to it (Stg_track_actor_tilt_to_ground), copies the position to +0xAC,
+ * rebuilds the rotation matrix at +0x8C and queues the hit test (func_80051B68). */
+void Stg_track_actor_step(StgRec *rec) {
     u8 *bytes = (u8 *)rec; /* PS1-layout */
-    StgMove *mv = (StgMove *)bytes; /* PS1-layout */
+    StgMove *motion = (StgMove *)bytes; /* PS1-layout */
     VECTOR scale;
     MATRIX *mtx;
 
-    mv->pos2 = mv->pos;
-    mv->fix2 = mv->fix;
-    mv->rot2 = mv->rot;
+    motion->pos2 = motion->pos;
+    motion->fix2 = motion->fix;
+    motion->rot2 = motion->rot;
     rec->f58 = 0;
     rec->f54 = 0;
     PS1_FN(StgFn, D_80132134[rec->f09])(rec);
     rec->pos.y = Map_ground_height((s16 *)&rec->pos);
-    func_80121770(rec, 0x100);
+    Stg_track_actor_tilt_to_ground(rec, 0x100);
     mtx = (MATRIX *)(bytes + 0x8C); /* PS1-layout */
     rec->f20 = (u32)rec->pos.y << 0x10;
     *(StgPos *)(bytes + 0xAC) = rec->pos; /* PS1-layout */
@@ -4184,29 +4185,29 @@ void func_80120E94(StgRec *obj) {}
 
 void Stg_cell_select_next(StgRec *);
 
-/* Calls Stg_cell_select_next() and adds 1 to f09. */
-void func_80120E9C(StgRec *obj) {
-    Stg_cell_select_next(obj);
-    obj->f09 = obj->f09 + 1;
+/* Track actor step 0: takes the next cell of its track (Stg_cell_select_next) and goes to step 1 (Stg_track_actor_move). */
+void Stg_track_actor_select_cell(StgRec *rec) {
+    Stg_cell_select_next(rec);
+    rec->f09 = rec->f09 + 1;
 }
 
 s32 Stg_route_check_entry(u8 *);
 void Stg_track_place_record(StgRec *);
 void Stg_route_update_speed(u8 *);
 
-/* Calls Stg_route_update_speed(rec). When the low halfword of Stg_route_check_entry(rec) is 0 it calls func_8002FEA4(rec, f44, 0, 0) and returns. Otherwise
- * it sets the byte +9 to 2, adds (f44 * 3) >> 5 to the halfword +0xDE and calls Stg_track_place_record(rec). */
-void func_80120ED4(StgRec *obj) {
-    Stg_route_update_speed((u8 *)obj);
-    if (((u32)Stg_route_check_entry((u8 *)obj) << 0x10) == 0) {
-        /* NEEDED (formlint): reread `obj->f44` x2 cached in a new local of the field's own type: 24 differing
+/* Track actor step 1: updates the speed (Stg_route_update_speed); until Stg_route_check_entry reports the cell's entry reached it
+ * moves forward by f44 (func_8002FEA4); then goes to step 2 (Stg_track_actor_turn_corner), starts the blend fDE and places the record. */
+void Stg_track_actor_move(StgRec *rec) {
+    Stg_route_update_speed((u8 *)rec);
+    if (((u32)Stg_route_check_entry((u8 *)rec) << 0x10) == 0) {
+        /* NEEDED (formlint): reread `rec->f44` x2 cached in a new local of the field's own type: 24 differing
          * lines, size 124 -> 144 B. */
-        func_8002FEA4((u8 *)obj, obj->f44, 0, 0); /* f44 read twice: cached in a local it is 24 differing lines, 144 B against 124 */
+        func_8002FEA4((u8 *)rec, rec->f44, 0, 0); /* f44 read twice: cached in a local it is 24 differing lines, 144 B against 124 */
         return;
     }
-    *((u8 *)obj + 0x9) /* PS1-layout */ = 2;
-    *(u16 *)((u8 *)obj + 0xDE) /* PS1-layout */ = *(u16 *)((u8 *)obj + 0xDE) /* PS1-layout */ + ((s32)(obj->f44 * 3) >> 5);
-    Stg_track_place_record(obj);
+    *((u8 *)rec + 0x9) /* PS1-layout */ = 2;
+    *(u16 *)((u8 *)rec + 0xDE) /* PS1-layout */ = *(u16 *)((u8 *)rec + 0xDE) /* PS1-layout */ + ((s32)(rec->f44 * 3) >> 5);
+    Stg_track_place_record(rec);
 }
 
 /* The sub-record at 0xCC as Stg_route_check_entry sees it (PS1-layout: offsets from 0xCC, with the StgRec offsets the same bytes have). */
@@ -4225,11 +4226,12 @@ typedef struct {
 } StgSubCCCell;
 PS1_LAYOUT(StgSubCCCell, 0x1C);
 
-/* Steps the record along the cell it is leaving: once fDE (the blend, f44 * 3 / 32 a frame) passes 0x400 it turns f56 a quarter,
- * puts pos on the next cell edge (offset by side * f12 along the cell, 0x200 across it) and sets f09 = 1; before that it only calls Stg_track_place_record. */
-void func_80120F50(StgRec *rec) {
+/* Track actor step 2: advances the blend fDE by (f44 * 3) >> 5 and places the record on the track (Stg_track_place_record); once it
+ * passes 0x400 the actor turns a quarter (left or right by cell flag 0x10), is put on the next cell's edge, takes the next cell
+ * (Stg_cell_select_next) and goes back to step 1. */
+void Stg_track_actor_turn_corner(StgRec *rec) {
     s8 side;
-    u32 cdir;
+    u32 cell_dir;
     StgSubCCCell *cell = (StgSubCCCell *)((u8 *)rec + 0xCC); /* PS1-layout */
 
     Stg_route_update_speed((u8 *)rec);
@@ -4246,15 +4248,15 @@ void func_80120F50(StgRec *rec) {
         }
         rec->pos.x = cell->f16;
         rec->pos.z = cell->f18;
-        cdir = cell->dir;
+        cell_dir = cell->dir;
         /* f12 read in each arm: cached in a local it is 46 differing lines, 476 B against 508 */
-        if (cdir == 0) {
+        if (cell_dir == 0) {
             rec->pos.x -= side * cell->f12;
             rec->pos.z -= 0x200;
-        } else if (cdir == 1) {
+        } else if (cell_dir == 1) {
             rec->pos.x -= 0x200;
             rec->pos.z += side * cell->f12;
-        } else if (cdir == 2) {
+        } else if (cell_dir == 2) {
             rec->pos.x += side * cell->f12;
             rec->pos.z += 0x200;
         } else {
@@ -4468,10 +4470,10 @@ void Stg_route_update_speed(u8 *record_bytes) {
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_route_update_speed);
 #endif
 
-/* Tilts a stage object to the ground slope: samples the ground height (Map_ground_height) at two points step apart along x (f56 bit 10 set) or z, centred on the
- * position and 0x80 above it, and adds three times the height difference, signed by f56 bit 11, to the pitch halfword f54. Then subtracts from f54 the
- * speed-like halfword f4C halved (f4C > 0) or doubled. Called with step 0x100 by func_80120D34; step 0 does nothing. */
-void func_80121770(StgRec *rec, s32 step) {
+/* Tilts the track actor to the ground slope: samples Map_ground_height step apart along x or z (f56 bit 10) around its position and
+ * adds three times the height difference, signed by f56 bit 11, to the pitch f54, less the speed f4C (halved when positive, else
+ * doubled). Called with step 0x100 by Stg_track_actor_init and Stg_track_actor_step; step 0 does nothing. */
+void Stg_track_actor_tilt_to_ground(StgRec *rec, s32 step) {
     s16 probe[4]; /* probe[3] is never written: Map_ground_height copies all 8 bytes to scratchpad 0xC0, and nothing reads 0xC6 (user 2026-11-16) */
     s16 dir_bits; /* NEEDED s16 (f56 >> 10 kept narrow): s32 costs 17 lines, 308 -> 304 B */
     s16 h_back;   /* NEEDED s16 (heights truncated to halfwords): s32 costs 16 lines, 308 -> 300 B */
