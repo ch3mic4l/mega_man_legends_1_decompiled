@@ -168,7 +168,7 @@ void func_80105D04(ObjHdr *h) {
     PS1_FN(StgFn2, D_8011B4FC[obj->f03])(obj, (s32 *)((u8 *)obj + 0x88) /* PS1-layout: the sub-record that starts at f88 */);
 }
 
-void St17_step_and_draw_effect_entry(StgRec *arg0, s32 arg1, s32 arg2);
+void func_80106120(StgRec *arg0, s32 arg1, s32 arg2);
 
 /* The 9-row work record installed at +0x88 by func_80105A0C. */
 typedef struct {
@@ -214,7 +214,7 @@ void St17_step_selected_effect_rows(StgRec *actor, s32 *group_words) {
         if (enabled != 0) {
             active_entries = groups->age[row] >> 3;
             for (entry = 0; entry < active_entries; entry++) {
-                St17_step_and_draw_effect_entry((StgRec *)groups, row, entry);
+                func_80106120((StgRec *)groups, row, entry);
             }
             if (groups->age[row] < 0x40) {
                 groups->age[row] = groups->age[row] + 1;
@@ -224,96 +224,100 @@ void St17_step_selected_effect_rows(StgRec *actor, s32 *group_words) {
     groups->tick = groups->tick + 1;
 }
 
-/* Row step of a kind-1 effect object (D_8011B4FC[1], called by func_80105D04 with the +0x88 work record; func_80105A0C
- * made the object): for each of the 9 rows, steps the row's first (age >> 3) entries through St17_step_and_draw_effect_entry and ages the row
- * (up to 0x40), then counts the work's tick halfword. */
-void St17_step_kind_1_effect_rows(StgRec *unused_0, s32 *sub_words) {
+/* Loops i over 0..8 on the record in sub_words (unused_0 is not used): n = byte (rec + 3 + i) >> 3; calls
+ * func_80106120(rec, i, j) for j in 0..n-1; then adds 1 to that byte if it is below 0x40. After
+ * the loop adds 1 to the halfword at rec + 0x12. */
+void func_80105EC8(StgRec *unused_0, s32 *sub_words) {
     StgRec *rec;
-    s32 row;
-    s32 entry;
-    u32 active;
-    u32 limit; /* matching: limit is a separate copy of active (using active changes five lines and the size) and row, entry are masked with & 0xFF throughout (removing the masks changes 33 lines and the size) */
-    u32 age;
+    s32 i;
+    s32 j;
+    u32 cnt;
+    u32 lim; /* matching: lim is a separate copy of cnt (using cnt changes five lines and the size) and i, j are masked with & 0xFF throughout (removing the masks changes 33 lines and the size) */
+    u32 v;
 
     rec = (StgRec *)sub_words;
-    row = 0;
+    i = 0;
     do {
-        active = *((u8 *)rec + (row & 0xFF) + 3) /* PS1-layout */ >> 3;
-        entry = 0;
-        if (active != 0) {
-            limit = active;
+        cnt = *((u8 *)rec + (i & 0xFF) + 3) /* PS1-layout */ >> 3;
+        j = 0;
+        if (cnt != 0) {
+            lim = cnt;
             do {
-                St17_step_and_draw_effect_entry(rec, row & 0xFF, entry & 0xFF);
-                entry += 1;
-            } while ((u32)(entry & 0xFF) < limit);
+                func_80106120(rec, i & 0xFF, j & 0xFF);
+                j += 1;
+            } while ((u32)(j & 0xFF) < lim);
         }
-        age = *((u8 *)rec + (row & 0xFF) + 3) /* PS1-layout */;
-        if (age < 0x40) {
-            *((u8 *)rec + (row & 0xFF) + 3) /* PS1-layout */ = age + 1;
+        v = *((u8 *)rec + (i & 0xFF) + 3) /* PS1-layout */;
+        if (v < 0x40) {
+            *((u8 *)rec + (i & 0xFF) + 3) /* PS1-layout */ = v + 1;
         }
-        row += 1;
-    } while ((u32)(row & 0xFF) < 9);
+        i += 1;
+    } while ((u32)(i & 0xFF) < 9);
     *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ = *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ + 1;
 }
 
-/* Row step of a kind-2 effect object (D_8011B4FC[2]): the same body as the kind-1 step St17_step_kind_1_effect_rows. */
-void St17_step_kind_2_effect_rows(StgRec *unused_0, s32 *sub_words) {
+/* Loops i over 0..8 on the record in sub_words (unused_0 is not used): n = byte (rec + 3 + i) >> 3; calls
+ * func_80106120(rec, i, j) for j in 0..n-1; then adds 1 to that byte if it is below 0x40. After
+ * the loop adds 1 to the halfword at rec + 0x12 (same body as func_80105EC8). */
+void func_80105F90(StgRec *unused_0, s32 *sub_words) {
     StgRec *rec;
-    s32 row;
-    s32 entry;
-    u32 active;
-    u32 limit; /* matching: limit is a separate copy of active (using active changes five lines and the size) and row, entry are masked with & 0xFF throughout (removing the masks changes 33 lines and the size) */
-    u32 age;
+    s32 i;
+    s32 j;
+    u32 cnt;
+    u32 lim; /* matching: lim is a separate copy of cnt (using cnt changes five lines and the size) and i, j are masked with & 0xFF throughout (removing the masks changes 33 lines and the size) */
+    u32 v;
 
     rec = (StgRec *)sub_words;
-    row = 0;
+    i = 0;
     do {
-        active = *((u8 *)rec + (row & 0xFF) + 3) /* PS1-layout */ >> 3;
-        entry = 0;
-        if (active != 0) {
-            limit = active;
+        cnt = *((u8 *)rec + (i & 0xFF) + 3) /* PS1-layout */ >> 3;
+        j = 0;
+        if (cnt != 0) {
+            lim = cnt;
             do {
-                St17_step_and_draw_effect_entry(rec, row & 0xFF, entry & 0xFF);
-                entry += 1;
-            } while ((u32)(entry & 0xFF) < limit);
+                func_80106120(rec, i & 0xFF, j & 0xFF);
+                j += 1;
+            } while ((u32)(j & 0xFF) < lim);
         }
-        age = *((u8 *)rec + (row & 0xFF) + 3) /* PS1-layout */;
-        if (age < 0x40) {
-            *((u8 *)rec + (row & 0xFF) + 3) /* PS1-layout */ = age + 1;
+        v = *((u8 *)rec + (i & 0xFF) + 3) /* PS1-layout */;
+        if (v < 0x40) {
+            *((u8 *)rec + (i & 0xFF) + 3) /* PS1-layout */ = v + 1;
         }
-        row += 1;
-    } while ((u32)(row & 0xFF) < 9);
+        i += 1;
+    } while ((u32)(i & 0xFF) < 9);
     *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ = *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ + 1;
 }
 
 
-/* Row step of a kind-3 effect object (D_8011B4FC[3]): as the kind-1 step, but over the first 7 rows only. */
-void St17_step_kind_3_effect_rows(StgRec *unused_0, s32 *sub_words) {
+/* As func_80105EC8 but with i over 0..6: n = byte (rec + 3 + i) >> 3; calls func_80106120(rec,
+ * i, j) for j in 0..n-1; adds 1 to that byte if it is below 0x40; after the loop adds 1 to the
+ * halfword at rec + 0x12. */
+void func_80106058(StgRec *unused_0, s32 *sub_words) {
     StgRec *rec;
-    s32 row;
-    s32 entry;
-    u32 active;
-    u32 limit;
-    u32 age;
+    s32 i;
+    s32 j;
+    u32 cnt;
+    u32 lim;
+    u32 v;
 
     rec = (StgRec *)sub_words;
-    row = 0;
+    i = 0;
     do {
-        active = *((u8 *)rec + (row & 0xFF) + 3) /* PS1-layout */ >> 3;
-        entry = 0;
-        if (active != 0) {
-            limit = active;
+        cnt = *((u8 *)rec + (i & 0xFF) + 3) /* PS1-layout */ >> 3;
+        j = 0;
+        if (cnt != 0) {
+            lim = cnt;
             do {
-                St17_step_and_draw_effect_entry(rec, row & 0xFF, entry & 0xFF);
-                entry += 1;
-            } while ((u32)(entry & 0xFF) < limit);
+                func_80106120(rec, i & 0xFF, j & 0xFF);
+                j += 1;
+            } while ((u32)(j & 0xFF) < lim);
         }
-        age = *((u8 *)rec + (row & 0xFF) + 3) /* PS1-layout */;
-        if (age < 0x40) {
-            *((u8 *)rec + (row & 0xFF) + 3) /* PS1-layout */ = age + 1;
+        v = *((u8 *)rec + (i & 0xFF) + 3) /* PS1-layout */;
+        if (v < 0x40) {
+            *((u8 *)rec + (i & 0xFF) + 3) /* PS1-layout */ = v + 1;
         }
-        row += 1;
-    } while ((u32)(row & 0xFF) < 7);
+        i += 1;
+    } while ((u32)(i & 0xFF) < 7);
     *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ = *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ + 1;
 }
 
@@ -322,10 +326,11 @@ extern u32 D_8011B524[];
 
 typedef void StgFnSub(void *, s32);
 
-/* Steps one effect entry (16 bytes; row group_index, entry entry_index of the work record): calls the spark step
- * D_8011B50C[mode byte +0x00] with it, then, when the row's bit is set in the halfword at +0x0C, its draw function
- * D_8011B524[byte +0x0E] with the colour word at +0x14. The row steps of D_8011B4FC call it. */
-void St17_step_and_draw_effect_entry(StgRec *groups, s32 group_index, s32 entry_index) {
+/* With i = group_index & 0xFF, the entry is at groups + i * 0x80 + 0x18 + (entry_index & 0xFF) * 0x10. Calls the
+ * function at D_8011B50C[signed byte at +0 of groups] with (groups, entry); then, when (halfword at
+ * +0xC of groups >> i) & 1 is nonzero, calls the function at D_8011B524[signed byte at +0xE] with
+ * (entry, word at +0x14). */
+void func_80106120(StgRec *groups, s32 group_index, s32 entry_index) {
     s32 i;
     u8 *sub;
 
@@ -382,19 +387,20 @@ void St17_step_slow_growing_glow_spark(StgRec *unused, s32 *spark_words) {
     }
 }
 
-/* Glow spark of mode 1 (D_8011B50C[1], from row mode 1 of the kind-0 object): starts at its source position with a random
- * life below 0x40; each tick grows it by three and moves it towards -X, -Y (up, since negative Y is up) and +Z by random
- * steps. Expiry restarts it. */
-void St17_step_glow_spark_rise_neg_x(StgRec *unused, s32 *spark_bytes) {
-    u32 random;
+/* Spark step on the StgSpark in spark_bytes (arg0 not used), r = rand(). When phase is 0: phase++, life
+ * = 0x40 - (r & 7), step = 0, f8 = 0x100 - ((r >> 2) & 7), and fA, fC, fE = x, y, z of the
+ * StgPos at src; returns. Otherwise: life--, step++, f8 += 3, fA -= 0xC + (r & 7), fC -= 0xC +
+ * (((s16)r >> 2) & 7), fE += 0x10 + (((s16)r >> 4) & 7); phase is cleared when life reaches 0. */
+void func_801062CC(StgRec *unused, s32 *spark_bytes) {
+    u32 r;
     s16 life; /* the decremented life is held across the step increment, as in the original */
 
-    random = rand();
+    r = rand();
     if (((StgSpark *)spark_bytes)->phase == 0) {
         ((StgSpark *)spark_bytes)->phase++;
-        ((StgSpark *)spark_bytes)->life = 0x40 - (random & 7);
+        ((StgSpark *)spark_bytes)->life = 0x40 - (r & 7);
         ((StgSpark *)spark_bytes)->step = 0;
-        ((StgSpark *)spark_bytes)->f8 = 0x100 - ((random >> 2) & 7);
+        ((StgSpark *)spark_bytes)->f8 = 0x100 - ((r >> 2) & 7);
         ((StgSpark *)spark_bytes)->fA = PS1_P(StgPos, ((StgSpark *)spark_bytes)->src)->x;
         ((StgSpark *)spark_bytes)->fC = PS1_P(StgPos, ((StgSpark *)spark_bytes)->src)->y;
         ((StgSpark *)spark_bytes)->fE = PS1_P(StgPos, ((StgSpark *)spark_bytes)->src)->z;
@@ -404,25 +410,29 @@ void St17_step_glow_spark_rise_neg_x(StgRec *unused, s32 *spark_bytes) {
     ((StgSpark *)spark_bytes)->step = ((StgSpark *)spark_bytes)->step + 1;
     ((StgSpark *)spark_bytes)->life = life;
     ((StgSpark *)spark_bytes)->f8 = (u16)((StgSpark *)spark_bytes)->f8 + 3;
-    ((StgSpark *)spark_bytes)->fA = (u16)((StgSpark *)spark_bytes)->fA - 0xC - (random & 7);
-    ((StgSpark *)spark_bytes)->fC = (u16)((StgSpark *)spark_bytes)->fC - 0xC - (((s16)random >> 2) & 7);
-    ((StgSpark *)spark_bytes)->fE = (u16)((StgSpark *)spark_bytes)->fE + 0x10 + (((s16)random >> 4) & 7);
+    ((StgSpark *)spark_bytes)->fA = (u16)((StgSpark *)spark_bytes)->fA - 0xC - (r & 7);
+    ((StgSpark *)spark_bytes)->fC = (u16)((StgSpark *)spark_bytes)->fC - 0xC - (((s16)r >> 2) & 7);
+    ((StgSpark *)spark_bytes)->fE = (u16)((StgSpark *)spark_bytes)->fE + 0x10 + (((s16)r >> 4) & 7);
     if (((StgSpark *)spark_bytes)->life == 0) {
         ((StgSpark *)spark_bytes)->phase = 0;
     }
 }
 
-/* Glow spark of mode 2 (D_8011B50C[2], from row mode 2 of the kind-0 object): as the mode-1 spark, but it moves towards +X. */
-void St17_step_glow_spark_rise_pos_x(StgRec *unused, s32 *spark_bytes) {
-    u32 random;
+/* Spark step on the StgSpark in spark_bytes (arg0 not used), r = rand(). When phase is 0: phase++, life
+ * = 0x40 - (r & 7), step = 0, f8 = 0x100 - ((r >> 2) & 7), and fA, fC, fE = x, y, z of the
+ * StgPos at src; returns. Otherwise: life--, step++, f8 += 3, fA += 0xC + (r & 7), fC -= 0xC +
+ * (((s16)r >> 2) & 7), fE += 0x10 + (((s16)r >> 4) & 7); phase is cleared when life reaches 0
+ * (like func_801062CC, but fA moves up instead of down). */
+void func_801063D8(StgRec *unused, s32 *spark_bytes) {
+    u32 r;
     s16 life; /* the decremented life is held across the step increment, as in the original */
 
-    random = rand();
+    r = rand();
     if (((StgSpark *)spark_bytes)->phase == 0) {
         ((StgSpark *)spark_bytes)->phase++;
-        ((StgSpark *)spark_bytes)->life = 0x40 - (random & 7);
+        ((StgSpark *)spark_bytes)->life = 0x40 - (r & 7);
         ((StgSpark *)spark_bytes)->step = 0;
-        ((StgSpark *)spark_bytes)->f8 = 0x100 - ((random >> 2) & 7);
+        ((StgSpark *)spark_bytes)->f8 = 0x100 - ((r >> 2) & 7);
         ((StgSpark *)spark_bytes)->fA = PS1_P(StgPos, ((StgSpark *)spark_bytes)->src)->x;
         ((StgSpark *)spark_bytes)->fC = PS1_P(StgPos, ((StgSpark *)spark_bytes)->src)->y;
         ((StgSpark *)spark_bytes)->fE = PS1_P(StgPos, ((StgSpark *)spark_bytes)->src)->z;
@@ -432,9 +442,9 @@ void St17_step_glow_spark_rise_pos_x(StgRec *unused, s32 *spark_bytes) {
     ((StgSpark *)spark_bytes)->step = ((StgSpark *)spark_bytes)->step + 1;
     ((StgSpark *)spark_bytes)->life = life;
     ((StgSpark *)spark_bytes)->f8 = (u16)((StgSpark *)spark_bytes)->f8 + 3;
-    ((StgSpark *)spark_bytes)->fA = (u16)((StgSpark *)spark_bytes)->fA + 0xC + (random & 7);
-    ((StgSpark *)spark_bytes)->fC = (u16)((StgSpark *)spark_bytes)->fC - 0xC - (((s16)random >> 2) & 7);
-    ((StgSpark *)spark_bytes)->fE = (u16)((StgSpark *)spark_bytes)->fE + 0x10 + (((s16)random >> 4) & 7);
+    ((StgSpark *)spark_bytes)->fA = (u16)((StgSpark *)spark_bytes)->fA + 0xC + (r & 7);
+    ((StgSpark *)spark_bytes)->fC = (u16)((StgSpark *)spark_bytes)->fC - 0xC - (((s16)r >> 2) & 7);
+    ((StgSpark *)spark_bytes)->fE = (u16)((StgSpark *)spark_bytes)->fE + 0x10 + (((s16)r >> 4) & 7);
     if (((StgSpark *)spark_bytes)->life == 0) {
         ((StgSpark *)spark_bytes)->phase = 0;
     }
