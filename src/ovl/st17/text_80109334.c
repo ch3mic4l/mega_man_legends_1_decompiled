@@ -563,12 +563,12 @@ void St17_group_0B_cue_script_pairs_08_and_09(StgRec *actor) {
     }
 }
 
-/* Select paired script 0x0A once when state is zero, then advance state.
- * The object and script contents are not identified. */
-void func_8010A168(StgRec *obj) {
-    if (obj->state == 0) {
-        func_8010A364((u8 *)obj, (St19Ent *)obj->f4E0, 0xA); /* PS1-layout: f4E0 as St19Ent */
-        obj->state = (u8) (obj->state + 1);
+/* Group 0x0B phase 5, reached through D_8011BAF4. On entry, bind both cursors to
+ * script 0x0A and advance the entry state so later ticks leave the cursors alone. */
+void St17_group_0B_cue_script_pair_0A(StgRec *actor) {
+    if (actor->state == 0) {
+        func_8010A364((u8 *)actor, (St19Ent *)actor->f4E0, 0xA); /* PS1-layout: f4E0 as St19Ent */
+        actor->state = (u8) (actor->state + 1);
     }
 }
 
