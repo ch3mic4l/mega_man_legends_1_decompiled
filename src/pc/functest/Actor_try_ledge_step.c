@@ -516,7 +516,7 @@ static void want_scratch(const Fx *fx, const ScLit *sl, const u8 *init, u8 *want
         return;
     {
         u8 pt[8];
-        u32 x = rd16u(init + 0x14), y = rd16u(init + 0x16), z = rd16u(init + 0x18); /* PS1-layout */
+        u32 x = rd16u(init + 0x14 /* PS1-layout */), y = rd16u(init + 0x16 /* PS1-layout */), z = rd16u(init + 0x18 /* PS1-layout */);
 
         memcpy(pt, init + 0x14, 8); /* PS1-layout */
         if (fx->stage >= 3) {
