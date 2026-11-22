@@ -38,6 +38,14 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
                         the function inventory under a heading with those words), in the report and in every doc the review range
                         changed (m7-bytepair1 r1: rollups that no longer summed; m7-retry33a r1: 20 / 11 / 10 against tables of 19 / 12 / 9).
 
+  [M1] rename evidence  When the review range's own commits (first parent, no merges) hold a `[sym]` commit, the report pastes
+                        tools/namepreflight.py's result over that range: its `## namepreflight BASE..TIP` heading (naming the
+                        review range's ends), its table (or "No renames in the range.") and its last line `namepreflight: OK ...`
+                        or `namepreflight: UNRELEASED ...`, plus a skipped-file owner list (namepreflight --skipped's "Skipped files"
+                        section, or a line `Skipped files: none`). Five of seven CHANGES verdicts on 2026-11-21/22 (stgname6fix,
+                        stgname8fix, stgsingle14, fnname5, stgpair3) were renames across an open claim or a report without its
+                        preflight (m7-orchtool1).
+
   [P1-P5] retry pool    Reconcile IDs and exclusions, require measured evidence or an explicit pending reason and check subtotals
                         against expected function symbol sizes for briefs with `Retry evidence: required` (tools/retrypool.py).
   [B1-B2] brief only    Check the pool's syntax, known exclusion codes and evidence requirement.
@@ -73,6 +81,43 @@ RANGE_IN_RE = re.compile(r"[0-9A-Za-z_./^~-]+\.\.[0-9A-Za-z_./^~-]+")
 BOX_RE = re.compile(r"\*\*Time box:\*\*\s*(\d+(?:\.\d+)?)\s*h", re.I)
 TASK_RE = re.compile(r"\bm7-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*\b")
 ATTEMPT_SUFFIX_RE = re.compile(r"-r\d+(?:fix\d*)?$")
+NP_HEAD_RE = re.compile(r"^\W*## namepreflight (\S+)\.\.(\S+)")
+NP_TABLE_RE = re.compile(r"^\W*\| file \| rename \| claim row \| lane/task \| disposition \|\s*$|^\W*No renames in the range\.\s*$")
+NP_RESULT_RE = re.compile(r"^\W*namepreflight: (?:OK \(|UNRELEASED \d)")
+NP_SKIPPED_RE = re.compile(r"^\W*Skipped files \(from the report's deferrals\):|^\W*skipped[- ]files?(?: owners?)?(?: list)?\W*:?\W*none\b", re.I)
+
+
+def rename_evidence(lines, tree, rbase, rtip, rline):
+    """[M1] findings: a `[sym]` commit among BASE..TIP's own commits needs the pasted namepreflight result and a skipped-file list."""
+    log = git(tree, "log", "--first-parent", "--no-merges", "--format=%h %s", f"{rbase}..{rtip}")
+    if log is None:
+        return [("M1", rline, "cannot list the review range's commits: its renames' preflight is unchecked")]
+    sym = [x for x in log.splitlines() if x.split(" ", 1)[1:2] and x.split(" ", 1)[1].startswith("[sym]")]
+    if not sym:
+        return []
+    what = f"the review range holds {len(sym)} `[sym]` commit(s) ({'; '.join(x[:60] for x in sym[:2])}{'; ...' if len(sym) > 2 else ''})"
+    out = []
+    heads = [(i, m) for i, x in enumerate(lines, 1) if (m := NP_HEAD_RE.match(x))]
+    if not heads:
+        out.append(("M1", rline, f"{what} and the report pastes no tools/namepreflight.py result: run `.venv/bin/python "
+                    "tools/namepreflight.py BASE..TIP --skipped REPORT` over the review range and paste its heading, table and last line"))
+        return out
+    hl, m = heads[-1]
+    a, b = (git(tree, "rev-parse", "--verify", "--quiet", r + "^{commit}") for r in m.groups())
+    if a != rbase or b != rtip:
+        out.append(("M1", hl, f"the pasted namepreflight ran over {m.group(1)}..{m.group(2)}, not the review range "
+                    f"{rbase[:9]}..{rtip[:9]}: run it over the range handed in"))
+    after = lines[hl:]
+    if not any(NP_TABLE_RE.match(x) for x in after):
+        out.append(("M1", hl, "the pasted namepreflight result has no table (`| file | rename | claim row | lane/task | disposition |`, or "
+                    "\"No renames in the range.\"): paste it whole"))
+    if not any(NP_RESULT_RE.match(x) for x in after):
+        out.append(("M1", hl, "the pasted namepreflight result has no last line (`namepreflight: OK ...` or `namepreflight: UNRELEASED ...`): "
+                    "paste it whole"))
+    if not any(NP_SKIPPED_RE.match(x) for x in lines):
+        out.append(("M1", hl, "no skipped-file owner list: run namepreflight with `--skipped REPORT` and paste its \"Skipped files\" section, "
+                    "or write `Skipped files: none`"))
+    return out
 
 
 def git(tree, *args):
@@ -297,6 +342,7 @@ def lint_text(text, brief, tree, revision=None):
                         "and run the lints over that whole range"))
         if rbase and rtip:
             at = head or rtip
+            out += rename_evidence(lines, tree, rbase, rtip, rline)
             changed, why = changed_names(tree, rbase, rtip, at)
             if why:
                 out.append(("V1", rline, f"cannot list the files {rng[0]}..{rng[1]} changed ({why}): their evidence claims are unchecked"))

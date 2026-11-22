@@ -383,3 +383,56 @@ def test_v1_a_changed_doc_git_cannot_show_is_a_finding(tree, monkeypatch):
                         if cmd[:2] == ["git", "show"] else real(cmd, *a, **k))
     found = [f for f in rp.lint(report(tree, head, checks=f"- make check: OK\n\nReview range: `{base}..{head}`.\n"), None, tree) if f[0] == "V1"]
     assert len(found) == 1 and found[0][2].startswith(f"docs/route.md: cannot read it at {head[:9]}")
+
+
+# --- [M1] rename evidence (m7-orchtool1) -------------------------------------------------------------------------------------------
+def preflight(base, tip, table=True, result="namepreflight: OK (1 rename(s) in 1 file(s))", skipped="Skipped files (from the report's deferrals):\n\n- none named\n"):
+    t = ("| file | rename | claim row | lane/task | disposition |\n|---|---|---|---|---|\n"
+         "| src/a.c | func_80010000 -> Cd_read (abc1234) | docs/claims.md:9 | swfix / m7-x r1 | own lane |\n") if table else ""
+    return f"## namepreflight {base[:10]}..{tip[:10]} (lane swfix, master master)\n\n{t}\n{skipped}\n{result}\n"
+
+
+def m1(tree, head, extra):
+    p = report(tree, head, checks=f"- make check: OK\n\nReview range: `{git(tree, 'rev-list', '--max-parents=0', 'HEAD')}..{head}`.\n{extra}")
+    return [(line, x) for r, line, x in rp.lint(p, None, tree) if r == "M1"]
+
+
+def test_m1_a_sym_commit_needs_the_pasted_preflight(tree):
+    base = git(tree, "rev-list", "--max-parents=0", "HEAD")
+    head = git(tree, "rev-parse", "HEAD")
+    assert m1(tree, head, "") == []                                     # no [sym] commit in the range: nothing asked
+    (tree / "a.txt").write_text("three\n")
+    git(tree, "commit", "-qam", "[sym] main: Cd_read")
+    head = git(tree, "rev-parse", "HEAD")
+    found = m1(tree, head, "")
+    assert len(found) == 1 and "1 `[sym]` commit(s)" in found[0][1] and "pastes no tools/namepreflight.py result" in found[0][1]
+    assert m1(tree, head, preflight(base, head)) == []                  # the whole result over the review range
+    assert m1(tree, head, preflight(base, head, table=False).replace("\n\n- none", "\nNo renames in the range.\n\n- none")) == []
+    assert m1(tree, head, preflight(base, head, skipped="Skipped files: none\n")) == []
+
+
+def test_m1_a_partial_or_wrong_range_preflight(tree):
+    base = git(tree, "rev-list", "--max-parents=0", "HEAD")
+    first = git(tree, "rev-parse", "HEAD")
+    (tree / "a.txt").write_text("three\n")
+    git(tree, "commit", "-qam", "[sym] main: Cd_read")
+    head = git(tree, "rev-parse", "HEAD")
+    msgs = lambda extra: [x for _, x in m1(tree, head, extra)]
+    assert any("has no table" in x for x in msgs(preflight(base, head, table=False)))
+    assert any("has no last line" in x for x in msgs(preflight(base, head, result="")))
+    assert any("no skipped-file owner list" in x for x in msgs(preflight(base, head, skipped="")))
+    wrong = msgs(preflight(first, head))
+    assert len(wrong) == 1 and f"ran over {first[:10]}..{head[:10]}, not the review range" in wrong[0]
+
+
+def test_m1_a_sym_commit_a_merge_brought_in_is_not_the_lanes(tree):
+    """A [sym] commit of another branch merged into the range is not the lane's own rename (first parent, no merges)."""
+    head0 = git(tree, "rev-parse", "HEAD")
+    git(tree, "checkout", "-q", "-b", "other")
+    (tree / "b.txt").write_text("b\n")
+    git(tree, "add", "b.txt")
+    git(tree, "commit", "-qm", "[sym] st05: other lane's rename")
+    git(tree, "checkout", "-q", "-")
+    git(tree, "merge", "-q", "--no-ff", "-m", "Merge other", "other")
+    head = git(tree, "rev-parse", "HEAD")
+    assert head != head0 and m1(tree, head, "") == []
