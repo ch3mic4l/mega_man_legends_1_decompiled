@@ -292,7 +292,7 @@ void func_80106E34(StgRec *arg0);
 s32 func_80106E54(u8 *arg0);
 s32 func_80106E78(u8 *arg0);
 void func_8010764C(StgRec *arg0, s32 arg1);
-void func_8010766C(ObjHdr *h);
+void Stg_hoverer_run(ObjHdr *h);
 void Stg_draw_cardon_stacked_billboards(StgRec *arg0);
 void func_80107B94(StgRec *arg0);
 void func_80107C40(StgRec *unused);
