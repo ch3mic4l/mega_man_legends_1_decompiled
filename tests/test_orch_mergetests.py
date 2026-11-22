@@ -81,7 +81,7 @@ def test_the_hard_timeout_is_the_cap(monkeypatch, tmp_path):
     """review m7-mergetests1 #2: the pytest call is killed at the cap (not twice it), the files in plan order, and a changed
     test_pc_shutdown.py runs in a call of its own with -k 'not san'."""
     monkeypatch.delenv("MERGETESTS_PYTEST", raising=False)
-    assert mt.pytest_cmd(600)[2:7] == ["run", "--grace", "30", "--timeout", "640"]     # mml_temp's timeout is a backstop only
+    assert mt.pytest_cmd(600)[2:8] == ["run", "--same-group", "--grace", "30", "--timeout", "640"]     # mml_temp's timeout is a backstop only
     monkeypatch.chdir(tmp_path)
     (tmp_path / "tests").mkdir()
     names = ["tests/test_a.py", "tests/test_b.py", "tests/test_pc_shutdown.py"]
@@ -91,7 +91,7 @@ def test_the_hard_timeout_is_the_cap(monkeypatch, tmp_path):
     monkeypatch.setattr(mt, "changed_paths", lambda base: names)
     monkeypatch.setattr(mt, "git", lambda *a: "\0".join(names))
     calls = []
-    monkeypatch.setattr(mt, "run_call", lambda cmd, t: calls.append((cmd, t)) or (0, "", "", False))
+    monkeypatch.setattr(mt, "run_call", lambda cmd, t: calls.append((cmd, t)) or (0, "", "", False, ""))
     assert mt.main(["--base", "B", "--cap", "300", "--times", "times.tsv"]) == 0
     assert len(calls) == 2
     t, t2 = calls[0][1], calls[1][1]
@@ -128,7 +128,7 @@ def test_no_call_starts_once_the_shared_deadline_is_used_up(monkeypatch, tmp_pat
     def run(cmd, t):
         calls.append((cmd, t))
         clock[0] += 599.75 if len(calls) == 1 else 0.5        # the first call leaves 0.25 s, the second uses it up
-        return 0, "", "", False
+        return 0, "", "", False, ""
     monkeypatch.setattr(mt, "run_call", run)
     failed = tmp_path / "failed.txt"
     assert mt.main(["--base", "B", "--cap", "600", "--times", "times.tsv", "--failed", str(failed)]) == 1
@@ -160,6 +160,7 @@ def repo(tmp_path):
     (r / "tools/orch").mkdir(parents=True)
     for f in ("mergetip.sh", "mergetests.py"):
         shutil.copyfile(ROOT / "tools/orch" / f, r / "tools/orch" / f)
+    shutil.copytree(ROOT / "tools/orch/pytest_hook", r / "tools/orch/pytest_hook")     # -p mergetests_hook (m7-orchtool1fix)
     (r / ".venv/bin").mkdir(parents=True)
     (r / ".venv/bin/python").symlink_to(sys.executable)
     (r / "configure.py").write_text("")
@@ -251,7 +252,7 @@ def test_a_bare_timeout_is_inconclusive_but_a_failure_before_it_fails(monkeypatc
     monkeypatch.setattr(mt, "changed_paths", lambda base: ["tests/test_a.py"])
     monkeypatch.setattr(mt, "git", lambda *a: "tests/test_a.py")
     out = {"stdout": ""}
-    monkeypatch.setattr(mt, "run_call", lambda cmd, t: (124, out["stdout"], "", False))
+    monkeypatch.setattr(mt, "run_call", lambda cmd, t: (124, out["stdout"], "", False, ""))
     assert mt.main(["--base", "B", "--cap", "60", "--failed", str(tmp_path / "f")]) == 0
     assert (tmp_path / "f").read_text() == ""
     out["stdout"] = "FAILED tests/test_a.py::test_x - assert 0\n"
@@ -347,7 +348,7 @@ def test_mml_temp_forwards_sigint_with_the_grace(tmp_path):
     script = tmp_path / "child.py"
     marks = tmp_path / "marks"
     script.write_text("import signal, sys, time\n"
-                      f"def stop(*_):\n    time.sleep(1.5)\n    open({str(marks)!r}, 'w').write('done')\n    sys.exit(3)\n"
+                      f"def stop(*_):\n    time.sleep(5)\n    open({str(marks)!r}, 'w').write('done')\n    sys.exit(3)\n"
                       "signal.signal(signal.SIGINT, stop)\nprint('up', flush=True)\ntime.sleep(60)\n")
     env = dict(os.environ, MML_TMPDIR=str(tmp_path / "root"))
     p = subprocess.Popen([sys.executable, str(ROOT / "tools/mml_temp.py"), "run", "--grace", "10", "pc", sys.executable, str(script)],
@@ -355,3 +356,103 @@ def test_mml_temp_forwards_sigint_with_the_grace(tmp_path):
     assert p.stdout.readline().strip() == "up"
     os.killpg(p.pid, __import__("signal").SIGINT)
     assert p.wait(timeout=30) == 130 and marks.read_text() == "done"      # a 5 s teardown: past the old fixed 4 s, inside the grace
+
+
+# --- m7-orchtool1fix: node ids with spaces (review P2 #2), one supervisor for the pytest group (review P2 #3) ----------------------
+SPACED = "tests/test_s.py::test_x[MML Coder]"
+
+
+def test_progress_reads_node_ids_with_spaces():
+    out = f"{SPACED} FAILED   [ 50%]\ntests/test_s.py::test_y[MML Coder] \n"
+    assert mt.progress(out) == ([SPACED], "tests/test_s.py::test_y[MML Coder]")
+    assert mt.FAILED.findall(f"FAILED {SPACED} - assert 0\nERROR tests/test_s.py - ImportError\n") == [SPACED, "tests/test_s.py"]
+    events = "".join(__import__("json").dumps(e) + "\n" for e in
+                     (["start", SPACED], ["failed", SPACED], ["finish", SPACED], ["start", "tests/test_s.py::test_y[MML Coder]"]))
+    assert mt.progress("", events + '["sta') == ([SPACED], "tests/test_s.py::test_y[MML Coder]")
+
+
+def test_a_spaced_failure_before_the_cap_fails(monkeypatch, tmp_path, capsys):
+    """The review's probe: a -v FAILED line for `[MML Coder]`, then the next test starts, then the cap: FAILED, not INCONCLUSIVE."""
+    one_file(monkeypatch, tmp_path)
+    fake_slow(monkeypatch, tmp_path, f"{SPACED} FAILED  [ 50%]\ntests/test_s.py::test_y[MML Coder] ")
+    assert mt.main(["--base", "B", "--cap", "1", "--failed", str(tmp_path / "f")]) == 1
+    out = capsys.readouterr().out
+    assert "INCONCLUSIVE" not in out and f"mergetests: FAILED {SPACED}" in out
+    assert "running: tests/test_s.py::test_y[MML Coder])" in out and (tmp_path / "f").read_text() == SPACED + "\n"
+
+
+def real_pytest_dir(monkeypatch, tmp_path, test_text):
+    """TMP_PATH as a repo root for the default command (tools/mml_temp.py, .venv/bin/python -m pytest) with one test file."""
+    monkeypatch.delenv("MERGETESTS_PYTEST", raising=False)
+    monkeypatch.setenv("MML_TMPDIR", str(tmp_path / "mmltmp"))
+    one_file(monkeypatch, tmp_path)
+    (tmp_path / "tools").symlink_to(ROOT / "tools")
+    (tmp_path / ".venv").symlink_to(ROOT / ".venv")
+    (tmp_path / "tests/test_a.py").write_text(test_text)
+
+
+def test_real_pytest_hooks_name_a_spaced_failure_and_the_spaced_running_test(monkeypatch, tmp_path, capsys):
+    """The default command with pytest's report hooks (-p mergetests_hook): the failed `[MML Coder]` case is the failure id and the
+    `[MML Coder]` case running at the cap is named."""
+    real_pytest_dir(monkeypatch, tmp_path, "import time\nimport pytest\n\n\n"
+                    "@pytest.mark.parametrize('who', ['MML Coder'], ids=['MML Coder'])\ndef test_x(who):\n    assert who == 'x'\n\n\n"
+                    "@pytest.mark.parametrize('who', ['MML Coder'], ids=['MML Coder'])\ndef test_y(who):\n    time.sleep(60)\n")
+    monkeypatch.setattr(mt, "GRACE", 5.0)
+    assert mt.main(["--base", "B", "--cap", "8", "--failed", str(tmp_path / "f")]) == 1
+    out = capsys.readouterr().out
+    assert "INCONCLUSIVE" not in out and "mergetests: FAILED tests/test_a.py::test_x[MML Coder]" in out, out[-3000:]
+    assert "running: tests/test_a.py::test_y[MML Coder])" in out
+    assert (tmp_path / "f").read_text() == "tests/test_a.py::test_x[MML Coder]\n"
+
+
+STUCK = """import os, signal, sys, time
+signal.signal(signal.SIGINT, signal.SIG_IGN)
+open(sys.argv[1], "w").write(str(os.getpid()))
+print("tests/test_a.py::test_stuck ", flush=True)
+os.close(1)
+os.close(2)
+time.sleep(60)
+"""
+
+
+def dead(pid):
+    try:
+        return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0] == "Z"
+    except FileNotFoundError:
+        return True
+
+
+def test_the_cap_returns_only_once_the_pytest_group_is_gone(monkeypatch, tmp_path):
+    """The review's probe: the real launcher (pytest_cmd's mml_temp wrapper) and a child that ignores SIGINT and closes its output.
+    run_call returned (-9, ..., True) while that child slept on in a group of its own; now the child is gone when it returns."""
+    real_pytest_dir(monkeypatch, tmp_path, "x\n")
+    monkeypatch.setattr(mt, "GRACE", 1.0)
+    (tmp_path / "stuck.py").write_text(STUCK)
+    pidfile = tmp_path / "pid"
+    cmd = mt.pytest_cmd(1.0)
+    cmd = [*cmd[:cmd.index("pytest") + 1], sys.executable, str(tmp_path / "stuck.py"), str(pidfile)]
+    rc, out, _, capped, _ = mt.run_call(cmd, 1.0)
+    pid = int(pidfile.read_text())
+    try:
+        assert capped and "tests/test_a.py::test_stuck" in out
+        assert dead(pid), "the SIGINT-ignoring child outlived run_call"
+    finally:
+        if not dead(pid):
+            os.kill(pid, __import__("signal").SIGKILL)
+
+
+def test_mml_temp_same_group_does_not_forward_a_second_sigint(tmp_path):
+    """--same-group: the caller's group SIGINT reaches the command once (a forwarded second one cuts pytest's teardown short); the
+    wrapper waits for it and exits 130."""
+    script = tmp_path / "child.py"
+    marks = tmp_path / "marks"
+    script.write_text("import signal, sys, time\nn = []\n"
+                      f"def stop(*_):\n    n.append(1)\n    time.sleep(1)\n    open({str(marks)!r}, 'w').write(str(len(n)))\n"
+                      "    sys.exit(3)\n"
+                      "signal.signal(signal.SIGINT, stop)\nprint('up', flush=True)\ntime.sleep(60)\n")
+    env = dict(os.environ, MML_TMPDIR=str(tmp_path / "root"))
+    p = subprocess.Popen([sys.executable, str(ROOT / "tools/mml_temp.py"), "run", "--same-group", "pc", sys.executable, str(script)],
+                         stdout=subprocess.PIPE, text=True, env=env, start_new_session=True)
+    assert p.stdout.readline().strip() == "up"
+    os.killpg(p.pid, __import__("signal").SIGINT)
+    assert p.wait(timeout=30) == 130 and marks.read_text() == "1"

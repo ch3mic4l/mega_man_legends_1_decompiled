@@ -29,6 +29,7 @@ def repo(tmp_path):
     (r / "tools/orch").mkdir(parents=True)
     for f in ("orch/mergetip.sh", "orch/mergetests.py", "claimslint.py"):
         shutil.copyfile(ROOT / "tools" / f, r / "tools" / f)
+    shutil.copytree(ROOT / "tools/orch/pytest_hook", r / "tools/orch/pytest_hook")
     (r / ".venv/bin").mkdir(parents=True)
     (r / ".venv/bin/python").symlink_to(sys.executable)
     (r / "configure.py").write_text("")

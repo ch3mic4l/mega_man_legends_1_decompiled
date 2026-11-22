@@ -142,14 +142,28 @@ def stop_group(child, signum, grace=4.0):
     child.wait()
 
 
-def run_command(root, kind, command, timeout, grace=4.0):
+def stop_child(child, grace=4.0):
+    """--same-group backstop: the child shares this wrapper's group, so it is signalled alone (SIGTERM, then SIGKILL)."""
+    with suppress(ProcessLookupError):
+        child.terminate()
+    try:
+        child.wait(timeout=grace)
+    except subprocess.TimeoutExpired:
+        with suppress(ProcessLookupError):
+            child.kill()
+        child.wait()
+
+
+def run_command(root, kind, command, timeout, grace=4.0, same_group=False):
     child = None
     interrupted = None
 
     def forward(signum, _frame):
         nonlocal interrupted
         interrupted = signum
-        if child is not None:
+        # --same-group (tools/orch/mergetests.py, m7-orchtool1fix): the caller signals the whole group, the child included, and owns
+        # the kill; forwarding would deliver a second SIGINT, which cuts pytest's teardown short
+        if child is not None and not same_group:
             with suppress(ProcessLookupError):
                 os.killpg(child.pid, signum)
 
@@ -159,7 +173,7 @@ def run_command(root, kind, command, timeout, grace=4.0):
             return 128 + interrupted
         env = dict(os.environ, MML_TMPDIR=str(work if kind == "pc" else root), TMPDIR=str(work))
         argv = [*command, "--basetemp", str(work / "pytest")] if kind == "pytest" else command
-        child = subprocess.Popen(argv, env=env, start_new_session=True)
+        child = subprocess.Popen(argv, env=env, start_new_session=not same_group)
         deadline = None if timeout is None else time.monotonic() + timeout
         # Check periodically so a signal to this wrapper can stop and reap a
         # child that ignores it, even without a run timeout.
@@ -171,11 +185,14 @@ def run_command(root, kind, command, timeout, grace=4.0):
                     return rc if rc >= 0 else 128 - rc
             except subprocess.TimeoutExpired:
                 if deadline is not None and time.monotonic() >= deadline:
-                    stop_group(child, signal.SIGTERM)
+                    stop_child(child) if same_group else stop_group(child, signal.SIGTERM)
                     return 124
         # a forwarded signal (SIGINT from tools/orch/mergetests.py at its cap) gets GRACE seconds before SIGKILL, so pytest can run
         # its finally blocks and fixture teardown (m7-orchtool1)
-        stop_group(child, interrupted, grace)
+        if same_group:
+            child.wait()        # the caller's group signal reached it; the caller SIGKILLs the group after its grace
+        else:
+            stop_group(child, interrupted, grace)
         return 128 + interrupted
 
     handlers = {sig: signal.signal(sig, forward) for sig in (signal.SIGHUP, signal.SIGINT, signal.SIGTERM)}
@@ -203,6 +220,8 @@ def main(argv=None):
     run.add_argument("--timeout", type=float, metavar="SECONDS")
     run.add_argument("--grace", type=float, default=4.0, metavar="SECONDS",
                      help="after a forwarded signal, SIGKILL the command this long later (default 4)")
+    run.add_argument("--same-group", action="store_true",
+                     help="run the command in this wrapper's process group, which the caller signals and kills (mergetests.py)")
     run.add_argument("kind", choices=KINDS)
     run.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args(argv)
@@ -225,7 +244,7 @@ def main(argv=None):
             return 0
         if not args.command:
             parser.error("run needs a command")
-        return run_command(root, args.kind, args.command, args.timeout, args.grace)
+        return run_command(root, args.kind, args.command, args.timeout, args.grace, args.same_group)
     except OSError as exc:
         print(f"mml-temp: {exc}", file=sys.stderr)
         return 2
