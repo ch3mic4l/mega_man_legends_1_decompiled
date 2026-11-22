@@ -400,20 +400,20 @@ extern u32 D_8011B044[];
 
 /* Steps the air-battle part through D_8011B044. While work +0x4 has mask
  * 0x08 set, runs the paired spawn helper every fourth tick. */
-void St17_step_air_battle_part(StgRec *part, s32 *work_words) {
-    func_8003648C((u8 *)work_words + 0x30 /* PS1-layout */, (u8 *)part);
-    PS1_FN(StgFn2, D_8011B044[part->state])(part, work_words);
+void St17_step_air_battle_part(StgRec *part, Stg17Sub308 *work) {
+    func_8003648C(work->chase, (u8 *)part);
+    PS1_FN(StgFn2, D_8011B044[part->state])(part, (s32 *)work);
     if ((u8)part->fAC == 1) {
-        *(u16 *)((u8 *)work_words + 0x4) = *(u16 *)((u8 *)work_words + 0x4) & 0xFFF7; /* PS1-layout */
+        work->f04 = work->f04 & 0xFFF7;
     }
-    if (*(u16 *)((u8 *)work_words + 0x4) & 8) { /* PS1-layout */
-        if (!(*(u16 *)((u8 *)work_words + 0xA) & 3)) { /* PS1-layout */
-            func_80104900(part, work_words);
+    if (work->f04 & 8) {
+        if (!(work->f0A & 3)) {
+            func_80104900(part, work);
         }
-        *(u16 *)((u8 *)work_words + 0xA) = *(u16 *)((u8 *)work_words + 0xA) + 1; /* PS1-layout */
+        work->f0A = work->f0A + 1;
         return;
     }
-    *(u16 *)((u8 *)work_words + 0xA) = 0; /* PS1-layout */
+    work->f0A = 0;
 }
 
 void func_8002FEA4(u8 *, s32, s32, s32);
