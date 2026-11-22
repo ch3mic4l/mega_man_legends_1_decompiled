@@ -183,21 +183,21 @@ void func_80100D54(s8, s8);
 extern s32 D_8010C780;
 extern u32 D_80098A58;
 
-/* Switch on f04. Case 0 calls func_8001DF10(&D_8010C780), func_80100BA4(1) and does f04 += 1. Case
- * 1, when mask 0x08000000 of D_80098A58 is clear and Sce_flag_test(0x606) is nonzero, calls
- * func_8001DCD0(0x606) and func_80100D54(0xD, 4) and does f04 += 1. */
-void func_801005B8(StgRec *rec) {
-    switch (rec->f04) {
+/* Install the Boat Shop entry data and pose. When flag 0x606 is set
+ * and mask 0x08000000 is clear, consume the flag and stage
+ * the transition to entry (0xD, 4). */
+void St0d_step_entry_flag_606_transition(StgRec *scene) {
+    switch (scene->f04) {
     case 0:
         func_8001DF10(&D_8010C780);
         func_80100BA4(1);
-        rec->f04++;
+        scene->f04++;
         break;
     case 1:
         if (!(D_80098A58 & 0x08000000) && Sce_flag_test(0x606) != 0) {
             func_8001DCD0(0x606);
             func_80100D54(0xD, 4);
-            rec->f04++;
+            scene->f04++;
         }
         break;
     }

@@ -52,7 +52,7 @@ void func_80100BA4(s32);
 void func_80100D54(s8, s8);
 extern s32 D_8010C780;
 extern u32 D_80098A58;
-void func_801005B8(StgRec *arg0);
+void St0d_step_entry_flag_606_transition(StgRec *arg0);
 void func_801006EC(StgRec *arg0);
 extern u32 D_8010C788[2]; /* a scene descriptor: the count word, the PS1 address word */
 void func_8010072C(StgRec *arg0);
