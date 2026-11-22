@@ -133,26 +133,26 @@ STATIC_ASSERT(STG_OFF(MainGateScaledPose, render_pos) == 0xAC, maingate_scaled_p
 
 extern VECTOR D_80133198[];
 void func_8002F9C4(u8 *, u8 *);
-/* Object step: on the first call (f08 == 0) sets flag bits 1-2, copies the position block to +0xAC, starts the animation 0x31 then 0x35, sets the tint to
- * 0x808080 and advances f08. Every call turns the position into the fixed-point words f1C / f20 / f24 (<< 16), rebuilds the rotation matrix at +0x8C from the
- * angles at +0x54, scales it by D_80133198 and copies the position block to +0xAC again. */
-void func_80123F24(ObjHdr *h) {
-    if (((MainGateScaledPose *)h)->f08 == 0) {
-        ((MainGateScaledPose *)h)->f00 |= 6;
-        ((MainGateScaledPose *)h)->render_pos = ((MainGateScaledPose *)h)->pos;
-        ((MainGateScaledPose *)h)->f02 = 0x31;
-        func_8002F9C4((u8 *)h, &((MainGateScaledPose *)h)->f03);
-        ((MainGateScaledPose *)h)->f02 = 0x35;
-        ((MainGateScaledPose *)h)->fB4 = 0x808080;
-        ((MainGateScaledPose *)h)->f78 = 0;
-        ((MainGateScaledPose *)h)->f08++;
+/* Binds the model using kind 0x31 on entry, then restores kind 0x35 and sets the tint.
+ * Each tick rebuilds the fixed-point position and scaled rotation matrix and
+ * copies the position to the render record. */
+void MainGate_update_scaled_actor_pose(ObjHdr *actor) {
+    if (((MainGateScaledPose *)actor)->f08 == 0) {
+        ((MainGateScaledPose *)actor)->f00 |= 6;
+        ((MainGateScaledPose *)actor)->render_pos = ((MainGateScaledPose *)actor)->pos;
+        ((MainGateScaledPose *)actor)->f02 = 0x31;
+        func_8002F9C4((u8 *)actor, &((MainGateScaledPose *)actor)->f03);
+        ((MainGateScaledPose *)actor)->f02 = 0x35;
+        ((MainGateScaledPose *)actor)->fB4 = 0x808080;
+        ((MainGateScaledPose *)actor)->f78 = 0;
+        ((MainGateScaledPose *)actor)->f08++;
     }
-    ((MainGateScaledPose *)h)->f1C = (u32)(s32)((MainGateScaledPose *)h)->pos.x << 16;
-    ((MainGateScaledPose *)h)->f20 = (u32)(s32)((MainGateScaledPose *)h)->pos.y << 16;
-    ((MainGateScaledPose *)h)->f24 = (u32)(s32)((MainGateScaledPose *)h)->pos.z << 16;
-    RotMatrixYXZ(&((MainGateScaledPose *)h)->angles, &((MainGateScaledPose *)h)->matrix);
-    ScaleMatrix(&((MainGateScaledPose *)h)->matrix, D_80133198);
-    ((MainGateScaledPose *)h)->render_pos = ((MainGateScaledPose *)h)->pos;
+    ((MainGateScaledPose *)actor)->f1C = (u32)(s32)((MainGateScaledPose *)actor)->pos.x << 16;
+    ((MainGateScaledPose *)actor)->f20 = (u32)(s32)((MainGateScaledPose *)actor)->pos.y << 16;
+    ((MainGateScaledPose *)actor)->f24 = (u32)(s32)((MainGateScaledPose *)actor)->pos.z << 16;
+    RotMatrixYXZ(&((MainGateScaledPose *)actor)->angles, &((MainGateScaledPose *)actor)->matrix);
+    ScaleMatrix(&((MainGateScaledPose *)actor)->matrix, D_80133198);
+    ((MainGateScaledPose *)actor)->render_pos = ((MainGateScaledPose *)actor)->pos;
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_801331A8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */

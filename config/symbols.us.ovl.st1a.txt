@@ -324,3 +324,4 @@ MainGate_init_two_cursor_scene_actor = 0x801115A0; // type:func
 MainGate_step_actor_tracks = 0x8011259C; // type:func
 MainGate_step_scripted_text_actor = 0x801125F8;
 MainGate_step_kind_3B_vertical_actor = 0x801281F8; // type:func
+MainGate_update_scaled_actor_pose = 0x80123F24; // type:func
