@@ -591,8 +591,8 @@ static void put_rec(s16 x, s16 y, s16 z, s16 ang, s16 off116, s16 h2e, s16 hp, u
     wr16(r, 0x46, (u32)(u16)hp);
     wr16(r, 0x56, (u32)(u16)ang);
     wr16(r, 0x116, (u32)(u16)off116);
-    r[1] = type;
-    r[0x74] = (u8)flag;
+    r[1] = type; /* PS1-layout */
+    r[0x74] = (u8)flag; /* PS1-layout */
     wr32(r, 0x78, vecaddr);
     memset(ps1ram + RING_HEAD, 0x77, 8);
     memset(ps1ram + RING_BUF, 0x66, 32);
