@@ -16,7 +16,7 @@
 #include "ovl/st06_decls.h"
 void Stg_npc_pick_mode_by_distance(StgRec *arg0);
 void func_8010CF08(StgRec *arg0, s32 arg1);
-void func_8010CC40(StgRec *arg0, s32 arg1);
+void Stg_npc_set_turn_rate(StgRec *arg0, s32 arg1);
 
 /* The same body as st1b func_801054DC (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 add func_80031BEC(player pos, own pos, f56, f64) to f56, 4 and 5 play
  * animations 4 and 3, 6 hold 0x258 above the ground, 8 turn by func_80031D5C). `probe` is the value the probe helper fills in and its consumer reads; its meaning
@@ -53,7 +53,7 @@ void func_8010C698(StgRec *actor, s32 param) {
         actor->pos.y = ground_y;
         actor->f20 = (u32)ground_y << 0x10;
         if (probe != 0) {
-            func_8010CC40(actor, probe);
+            Stg_npc_set_turn_rate(actor, probe);
         }
         Stg_npc_pick_mode_by_distance(actor);
         func_80032488(actor);
@@ -65,7 +65,7 @@ void func_8010C698(StgRec *actor, s32 param) {
         break;
     case 2:
         if (actor->f09 == 0xA) {
-            func_8010CC40(actor, 0);
+            Stg_npc_set_turn_rate(actor, 0);
             actor->f08 = 1;
             actor->f09 = rand() & 0x3F;
         }
@@ -85,7 +85,7 @@ void func_8010C698(StgRec *actor, s32 param) {
         actor->pos.y = ground_y2;
         actor->f20 = (u32)ground_y2 << 0x10;
         if (probe != 0) {
-            func_8010CC40(actor, probe);
+            Stg_npc_set_turn_rate(actor, probe);
         }
         Stg_npc_pick_mode_by_distance(actor);
         goto animate;
@@ -110,7 +110,7 @@ void func_8010C698(StgRec *actor, s32 param) {
         actor->pos.y = ground_y3;
         actor->f20 = (u32)ground_y3 << 0x10;
         if (probe != 0) {
-            func_8010CC40(actor, probe);
+            Stg_npc_set_turn_rate(actor, probe);
         }
         break;
     case 5:
@@ -127,7 +127,7 @@ void func_8010C698(StgRec *actor, s32 param) {
             return;
         }
         if (probe != 0) {
-            func_8010CC40(actor, probe);
+            Stg_npc_set_turn_rate(actor, probe);
         }
         break;
     case 6:
@@ -147,7 +147,7 @@ void func_8010C698(StgRec *actor, s32 param) {
             return;
         }
         if (probe != 0 || (actor->f09 & 0x3F) == 0) {
-            func_8010CC40(actor, probe);
+            Stg_npc_set_turn_rate(actor, probe);
         }
         func_8010CF08(actor, probe);
         actor->f09 = actor->f09 + 1;
@@ -219,8 +219,9 @@ void Stg_talk_npc_step(StgRec *r, s32 param2) {
 
 /* Sets the sub-record at +0x348 (StgSubTail): f18 = 0, the halfword at +0x1A = a turn value and the halfword at +0x1C = 0.
  * The turn value is ((rand() * halfword at scratchpad 0x2) & 0xF) - 8, times 4, when arg1 is 0; otherwise 0x10 if mask 0x1000 of
- * arg1 is set, and negated if mask 0x2000 is set; with neither mask it keeps the halfword at +0x362. */
-void func_8010CC40(StgRec *r, s32 turn_flags) {
+ * arg1 is set, and negated if mask 0x2000 is set; with neither mask it keeps the halfword at +0x362.
+ * Called by the roaming NPC with Stg_npc_move_or_free's collision bits: 0 picks a random wander turn, bit 0x1000 or 0x2000 a fixed 0x10 turn one way or the other; the rate goes to the sub-record's +0x1A, which mode 1 adds to f56 each frame. */
+void Stg_npc_set_turn_rate(StgRec *r, s32 turn_flags) {
     s32 bits;
     s32 sv;
     u32 ang;

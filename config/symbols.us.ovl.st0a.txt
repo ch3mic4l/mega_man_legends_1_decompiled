@@ -164,3 +164,4 @@ Stg_step_woods_homing_object_turn = 0x801113CC; // type:func
 Stg_npc_rise_away_init = 0x80108228; // type:func
 Stg_npc_rise_away_step = 0x801082BC; // type:func
 Stg_npc_move_or_free = 0x801080B8; // type:func
+Stg_npc_set_turn_rate = 0x80107D7C; // type:func

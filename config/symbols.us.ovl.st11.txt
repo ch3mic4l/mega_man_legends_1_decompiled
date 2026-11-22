@@ -114,3 +114,4 @@ Stg_hopper_chase_player = 0x80101218; // type:func
 Stg_npc_rise_away_init = 0x80104BF8; // type:func
 Stg_npc_rise_away_step = 0x80104C8C; // type:func
 Stg_npc_move_or_free = 0x80104A88; // type:func
+Stg_npc_set_turn_rate = 0x8010474C; // type:func

@@ -110,3 +110,4 @@ St12_step_entry_scene = 0x80100D88; // type:func
 Stg_npc_rise_away_init = 0x8010510C; // type:func
 Stg_npc_rise_away_step = 0x801051A0; // type:func
 Stg_npc_move_or_free = 0x80104F9C; // type:func
+Stg_npc_set_turn_rate = 0x80104C60; // type:func

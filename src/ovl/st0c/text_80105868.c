@@ -22,14 +22,14 @@ void Stg_npc_pick_mode_by_distance(StgRec *arg0);
 void func_801060D8(StgRec *rec, s32 val);
 
 /* A state machine on f08; the word at 0x348 = 0 at the end (skipped by the early returns). In the cases below, "ground" means: Stg_npc_move_or_free(rec, &val) returning non-zero (low byte) returns at once; otherwise
- * pos.y = func_80048E6C(rec), f20 = pos.y << 16, and func_80105E10(rec, val) when val is non-zero (val is set by Stg_npc_move_or_free).
+ * pos.y = func_80048E6C(rec), f20 = pos.y << 16, and Stg_npc_set_turn_rate(rec, val) when val is non-zero (val is set by Stg_npc_move_or_free).
  * 0: func_80105794, func_800322A8(rec, 1, 0), func_80105F80(rec, 0), func_80105F60(rec, 1), f08 = 1.
  * 1: f54, f56, f58 += the halfwords at 0x360, 0x362, 0x364 (each & 0xFFF); ground; Stg_npc_pick_mode_by_distance; func_80032488; f08 = 2 when f09 is 0, else f09--.
- * 2: when f09 is 0xA: func_80105E10(rec, 0), f08 = 1, f09 = rand() & 0x3F. Then Stg_npc_pick_mode_by_distance and f09++.
+ * 2: when f09 is 0xA: Stg_npc_set_turn_rate(rec, 0), f08 = 1, f09 = rand() & 0x3F. Then Stg_npc_pick_mode_by_distance and f09++.
  * 3: f56 += (s16)func_80031BEC(player pos, pos, f56, f64) (& 0xFFF); ground; Stg_npc_pick_mode_by_distance; func_80032488.
  * 4: when fA4 is 0 or 8: func_8001A050(0x109, &pos), func_800322A8(rec, 4, 0), func_80105F80(rec, 1), func_80105F60(rec, 1), f46 = -0x100, f74 = 1, f08++; else func_80032488. Then ground.
- * 5: when fA7 is negative: func_800322A8(rec, 3, 0), func_80105F80(rec, 1), func_80105F60(rec, 0), f08++; else func_80032488. Then Stg_npc_move_or_free and func_80105E10 as above (no pos.y update).
- * 6: f56 += the halfword at 0x362 (& 0xFFF); f46 = -0x100, 0x40 or 0 as pos.y is above, below or equal to (s16)func_80048E6C(rec) - 0x258; Stg_npc_move_or_free; func_80105E10(rec, val) when val is non-zero or f09 & 0x3F is 0;
+ * 5: when fA7 is negative: func_800322A8(rec, 3, 0), func_80105F80(rec, 1), func_80105F60(rec, 0), f08++; else func_80032488. Then Stg_npc_move_or_free and Stg_npc_set_turn_rate as above (no pos.y update).
+ * 6: f56 += the halfword at 0x362 (& 0xFFF); f46 = -0x100, 0x40 or 0 as pos.y is above, below or equal to (s16)func_80048E6C(rec) - 0x258; Stg_npc_move_or_free; Stg_npc_set_turn_rate(rec, val) when val is non-zero or f09 & 0x3F is 0;
  *    func_801060D8(rec, val); f09++; func_80032488.
  * 8: r = func_80031D5C(f66, f56, f64); f56 += r (& 0xFFF); f08 = 6 when r is 0; func_80032488. */
 void func_80105868(StgRec *rec) {
@@ -65,7 +65,7 @@ void func_80105868(StgRec *rec) {
         rec->pos.y = h;
         rec->f20 = (u32)h << 0x10;
         if (val != 0) {
-            func_80105E10(rec, val);
+            Stg_npc_set_turn_rate(rec, val);
         }
         Stg_npc_pick_mode_by_distance(rec);
         func_80032488(rec);
@@ -77,7 +77,7 @@ void func_80105868(StgRec *rec) {
         break;
     case 2:
         if (rec->f09 == 0xA) {
-            func_80105E10(rec, 0);
+            Stg_npc_set_turn_rate(rec, 0);
             rec->f08 = 1;
             rec->f09 = rand() & 0x3F;
         }
@@ -95,7 +95,7 @@ void func_80105868(StgRec *rec) {
         rec->pos.y = h;
         rec->f20 = (u32)h << 0x10;
         if (val != 0) {
-            func_80105E10(rec, val);
+            Stg_npc_set_turn_rate(rec, val);
         }
         Stg_npc_pick_mode_by_distance(rec);
         goto step_anim;
@@ -119,7 +119,7 @@ void func_80105868(StgRec *rec) {
         rec->pos.y = h;
         rec->f20 = (u32)h << 0x10;
         if (val != 0) {
-            func_80105E10(rec, val);
+            Stg_npc_set_turn_rate(rec, val);
         }
         break;
     case 5:
@@ -135,7 +135,7 @@ void func_80105868(StgRec *rec) {
             return;
         }
         if (val != 0) {
-            func_80105E10(rec, val);
+            Stg_npc_set_turn_rate(rec, val);
         }
         break;
     case 6:
@@ -153,7 +153,7 @@ void func_80105868(StgRec *rec) {
             return;
         }
         if (val != 0 || !(rec->f09 & 0x3F)) {
-            func_80105E10(rec, val);
+            Stg_npc_set_turn_rate(rec, val);
         }
         func_801060D8(rec, val);
         rec->f09 += 1;
@@ -222,8 +222,9 @@ void Stg_talk_npc_step(StgRec *obj) {
     func_80051B68((u8 *)obj, 1, -1, 0U);
 }
 
-/* Sets the halfwords at 0x360 = 0, 0x362 = v, 0x364 = 0. v: when code is 0, (((rand() * the halfword at scratchpad offset 0x2) & 0xF) - 8) * 4; else from t = code >> 12: 0x10 when mask 1 of t is set (otherwise the old f362), negated when mask 2 is set. */
-void func_80105E10(StgRec *rec, s32 code) {
+/* Sets the halfwords at 0x360 = 0, 0x362 = v, 0x364 = 0. v: when code is 0, (((rand() * the halfword at scratchpad offset 0x2) & 0xF) - 8) * 4; else from t = code >> 12: 0x10 when mask 1 of t is set (otherwise the old f362), negated when mask 2 is set.
+ * Called by the roaming NPC with Stg_npc_move_or_free's collision bits: 0 picks a random wander turn, bit 0x1000 or 0x2000 a fixed 0x10 turn one way or the other; the rate goes to the sub-record's +0x1A, which mode 1 adds to f56 each frame. */
+void Stg_npc_set_turn_rate(StgRec *rec, s32 code) {
     s32 t;
     s32 neg;
     u32 v;

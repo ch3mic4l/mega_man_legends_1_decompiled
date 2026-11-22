@@ -265,7 +265,7 @@ void Stg_talk_npc_setup(StgRec *);
 void func_80107EEC(u8 *arg0, u8 arg1);
 void func_80107ECC(u8 *arg0, u8 arg1);
 s32 Stg_npc_move_or_free(StgRec *arg0, u32 *arg1);
-void func_80107D7C(StgRec *arg0, s32 arg1);
+void Stg_npc_set_turn_rate(StgRec *arg0, s32 arg1);
 void Stg_npc_pick_mode_by_distance(StgRec *arg0);
 void func_80108044(StgRec *arg0, s32 arg1);
 
@@ -301,7 +301,7 @@ void func_801077D4(StgRec *actor) {
         actor->pos.y = ground_y;
         actor->f20 = (u32)ground_y << 0x10;
         if (probe != 0) {
-            func_80107D7C(actor, probe);
+            Stg_npc_set_turn_rate(actor, probe);
         }
         Stg_npc_pick_mode_by_distance(actor);
         func_80032488(actor);
@@ -313,7 +313,7 @@ void func_801077D4(StgRec *actor) {
         break;
     case 2:
         if (actor->f09 == 0xA) {
-            func_80107D7C(actor, 0);
+            Stg_npc_set_turn_rate(actor, 0);
             actor->f08 = 1;
             actor->f09 = rand() & 0x3F;
         }
@@ -331,7 +331,7 @@ void func_801077D4(StgRec *actor) {
         actor->pos.y = ground_y2;
         actor->f20 = (u32)ground_y2 << 0x10;
         if (probe != 0) {
-            func_80107D7C(actor, probe);
+            Stg_npc_set_turn_rate(actor, probe);
         }
         Stg_npc_pick_mode_by_distance(actor);
         goto animate;
@@ -354,7 +354,7 @@ void func_801077D4(StgRec *actor) {
         actor->pos.y = ground_y3;
         actor->f20 = (u32)ground_y3 << 0x10;
         if (probe != 0) {
-            func_80107D7C(actor, probe);
+            Stg_npc_set_turn_rate(actor, probe);
         }
         break;
     case 5:
@@ -370,7 +370,7 @@ void func_801077D4(StgRec *actor) {
             return;
         }
         if (probe != 0) {
-            func_80107D7C(actor, probe);
+            Stg_npc_set_turn_rate(actor, probe);
         }
         break;
     case 6:
@@ -387,7 +387,7 @@ void func_801077D4(StgRec *actor) {
             return;
         }
         if (probe != 0 || (actor->f09 & 0x3F) == 0) {
-            func_80107D7C(actor, probe);
+            Stg_npc_set_turn_rate(actor, probe);
         }
         func_80108044(actor, probe);
         actor->f09 = actor->f09 + 1;
@@ -455,8 +455,9 @@ void Stg_talk_npc_step(StgRec *r) {
     func_80051B68((u8 *)r, 1, -1, 0);
 }
 
-/* Writes the halfwords at +0x360, +0x362 and +0x364 (blk = +0x348, offsets 0x18, 0x1A and 0x1C) as 0, v and 0. v starts as f362; with sel = 0 it is ((rand () * the halfword at scratchpad +2) & 0xF) - 8) * 4; otherwise t = sel >> 12: mask 0x01 sets v = 0x10, then mask 0x02 negates (s16)v. */
-void func_80107D7C(StgRec *r, s32 sel) {
+/* Writes the halfwords at +0x360, +0x362 and +0x364 (blk = +0x348, offsets 0x18, 0x1A and 0x1C) as 0, v and 0. v starts as f362; with sel = 0 it is ((rand () * the halfword at scratchpad +2) & 0xF) - 8) * 4; otherwise t = sel >> 12: mask 0x01 sets v = 0x10, then mask 0x02 negates (s16)v.
+ * Called by the roaming NPC with Stg_npc_move_or_free's collision bits: 0 picks a random wander turn, bit 0x1000 or 0x2000 a fixed 0x10 turn one way or the other; the rate goes to the sub-record's +0x1A, which mode 1 adds to f56 each frame. */
+void Stg_npc_set_turn_rate(StgRec *r, s32 sel) {
     s32 t;
     s32 sv;
     u16 v;

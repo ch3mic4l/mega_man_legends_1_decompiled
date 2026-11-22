@@ -324,7 +324,7 @@ s16 Stg_near_move_speed(StgRec *arg0, s32 arg1);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_801056C8(ObjHdr *h);
 void func_80105794(StgRec *);
-void func_80105E10(StgRec *arg0, s32 arg1);
+void Stg_npc_set_turn_rate(StgRec *arg0, s32 arg1);
 void func_80105F60(u8 *arg0, u8 arg1);
 void func_80105F80(u8 *arg0, u8 arg1);
 s32 Stg_talk_npc_wait_select(StgRec *);

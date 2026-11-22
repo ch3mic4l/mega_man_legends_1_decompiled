@@ -23,7 +23,7 @@ void func_80105D4C(StgRec *arg0, s32 arg1);
  * to the ground height (func_80048E6C) and counts f09 down, then state 2; 2 waits (f09 counts up; at 10 it draws a random delay and returns to 1);
  * 3 adds func_80031BEC(player pos, own pos, f56, f64) to f56; 4 plays animation 4 once the animation word fA4 is 0 or 8 (sound 0x109, f46 = -0x100), then 5;
  * 5 plays animation 3 once fA7 is negative, then 6; 6 holds 0x258 above the ground (f46 set to rise, sink or stay) while turning by the rates; 8 turns by
- * func_80031D5C(f66, f56, f64) and goes to 6 when that turn is 0. `probe` is what Stg_npc_move_or_free fills in and func_80105A84 consumes; its meaning is
+ * func_80031D5C(f66, f56, f64) and goes to 6 when that turn is 0. `probe` is what Stg_npc_move_or_free fills in and Stg_npc_set_turn_rate consumes; its meaning is
  * not read. The first word of the block at +0x348 is cleared at the end of the function, except on the early returns taken when Stg_npc_move_or_free returns nonzero. The actor is unidentified, so it keeps its address name. */
 void func_801054DC(StgRec *actor, s32 *unused_sub) {
     u32 probe;
@@ -57,7 +57,7 @@ void func_801054DC(StgRec *actor, s32 *unused_sub) {
         actor->pos.y = ground_y;
         actor->f20 = (u32)ground_y << 0x10;
         if (probe != 0) {
-            func_80105A84(actor, probe);
+            Stg_npc_set_turn_rate(actor, probe);
         }
         Stg_npc_pick_mode_by_distance(actor);
         func_80032488(actor);
@@ -69,7 +69,7 @@ void func_801054DC(StgRec *actor, s32 *unused_sub) {
         break;
     case 2:
         if (actor->f09 == 0xA) {
-            func_80105A84(actor, 0);
+            Stg_npc_set_turn_rate(actor, 0);
             actor->f08 = 1;
             actor->f09 = rand() & 0x3F;
         }
@@ -93,7 +93,7 @@ void func_801054DC(StgRec *actor, s32 *unused_sub) {
         actor->pos.y = ground_y2;
         actor->f20 = (u32)ground_y2 << 0x10;
         if (probe != 0) {
-            func_80105A84(actor, probe);
+            Stg_npc_set_turn_rate(actor, probe);
         }
         Stg_npc_pick_mode_by_distance(actor);
         goto animate;
@@ -119,7 +119,7 @@ void func_801054DC(StgRec *actor, s32 *unused_sub) {
         actor->pos.y = ground_y3;
         actor->f20 = (u32)ground_y3 << 0x10;
         if (probe != 0) {
-            func_80105A84(actor, probe);
+            Stg_npc_set_turn_rate(actor, probe);
         }
         break;
     case 5:
@@ -138,7 +138,7 @@ void func_801054DC(StgRec *actor, s32 *unused_sub) {
             return;
         }
         if (probe != 0) {
-            func_80105A84(actor, probe);
+            Stg_npc_set_turn_rate(actor, probe);
         }
         break;
     case 6:
@@ -161,7 +161,7 @@ void func_801054DC(StgRec *actor, s32 *unused_sub) {
             return;
         }
         if (probe != 0 || (actor->f09 & 0x3F) == 0) {
-            func_80105A84(actor, probe);
+            Stg_npc_set_turn_rate(actor, probe);
         }
         func_80105D4C(actor, probe);
         actor->f09 = actor->f09 + 1;
@@ -231,8 +231,9 @@ void Stg_talk_npc_step(StgRec *obj, s32 *unused_sub) {
     func_80051B68((u8 *)obj, 1, -1, 0);
 }
 
-/* v = f362. If hit_flags == 0: v = (((rand() * the scratchpad halfword at +0x2) & 0xF) - 8) * 4. Otherwise t = hit_flags >> 12: if t mask 0x1 is set, v = 0x10; if t mask 0x2 is set, v = -v. Stores the halfwords at +0x360 = 0, +0x362 = v, +0x364 = 0. */
-void func_80105A84(StgRec *obj, s32 hit_flags) {
+/* v = f362. If hit_flags == 0: v = (((rand() * the scratchpad halfword at +0x2) & 0xF) - 8) * 4. Otherwise t = hit_flags >> 12: if t mask 0x1 is set, v = 0x10; if t mask 0x2 is set, v = -v. Stores the halfwords at +0x360 = 0, +0x362 = v, +0x364 = 0.
+ * Called by the roaming NPC with Stg_npc_move_or_free's collision bits: 0 picks a random wander turn, bit 0x1000 or 0x2000 a fixed 0x10 turn one way or the other; the rate goes to the sub-record's +0x1A, which mode 1 adds to f56 each frame. */
+void Stg_npc_set_turn_rate(StgRec *obj, s32 hit_flags) {
     s32 direction_flags;
     s32 signed_velocity;
     u16 velocity;

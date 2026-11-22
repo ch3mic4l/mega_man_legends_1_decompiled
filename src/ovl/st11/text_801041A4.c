@@ -139,7 +139,7 @@ void func_800322A8(u8 *, s32, s32);
 void func_801048BC(u8 *arg0, u8 arg1);
 void func_8010489C(u8 *arg0, u8 arg1);
 s32 Stg_npc_move_or_free(StgRec *arg0, u32 *arg1);
-void func_8010474C(StgRec *, s32);
+void Stg_npc_set_turn_rate(StgRec *, s32);
 void Stg_npc_pick_mode_by_distance(StgRec *arg0);
 void func_80104A14(StgRec *, s32);
 /* The same function as st05's func_80110D38 (identical asm: tools/families.py). */
@@ -173,7 +173,7 @@ void func_801041A4(StgRec *obj, s32 unused) {
         obj->pos.y = y;
         obj->f20 = (u32)y << 16;
         if (record != 0) {
-            func_8010474C(obj, record);
+            Stg_npc_set_turn_rate(obj, record);
         }
         Stg_npc_pick_mode_by_distance(obj);
         func_80032488(obj);
@@ -185,7 +185,7 @@ void func_801041A4(StgRec *obj, s32 unused) {
         break;
     case 2:
         if (obj->f09 == 0xA) {
-            func_8010474C(obj, 0);
+            Stg_npc_set_turn_rate(obj, 0);
             obj->f08 = 1;
             obj->f09 = rand() & 0x3F;
         }
@@ -203,7 +203,7 @@ void func_801041A4(StgRec *obj, s32 unused) {
         obj->pos.y = y;
         obj->f20 = (u32)y << 16;
         if (record != 0) {
-            func_8010474C(obj, record);
+            Stg_npc_set_turn_rate(obj, record);
         }
         Stg_npc_pick_mode_by_distance(obj);
         goto animate; /* the shared animation step: separate calls compile to a different delay-slot layout */
@@ -227,7 +227,7 @@ void func_801041A4(StgRec *obj, s32 unused) {
         obj->pos.y = y;
         obj->f20 = (u32)y << 16;
         if (record != 0) {
-            func_8010474C(obj, record);
+            Stg_npc_set_turn_rate(obj, record);
         }
         break;
     case 5:
@@ -243,7 +243,7 @@ void func_801041A4(StgRec *obj, s32 unused) {
             return;
         }
         if (record != 0) {
-            func_8010474C(obj, record);
+            Stg_npc_set_turn_rate(obj, record);
         }
         break;
     case 6:
@@ -262,7 +262,7 @@ void func_801041A4(StgRec *obj, s32 unused) {
             return;
         }
         if (record != 0 || !(obj->f09 & 0x3F)) {
-            func_8010474C(obj, record);
+            Stg_npc_set_turn_rate(obj, record);
         }
         func_80104A14(obj, record);
         obj->f09++;
@@ -328,8 +328,9 @@ void Stg_talk_npc_step(StgRec *r, s32 unused) {
     func_80051B68((u8 *)r, 1, -1, 0);
 }
 
-/* Writes the halfwords at 0x360, 0x362, 0x364 of the record (0x348 + 0x18, 0x1A, 0x1C): 0, v, 0. hit_flags = 0: v = (((rand() * scratchpad halfword at 0x2) & 0xF) - 8) * 4. Otherwise v = f362, replaced by 0x10 when (hit_flags >> 12) mask 1 is set, then negated when (hit_flags >> 12) mask 2 is set. */
-void func_8010474C(StgRec *obj, s32 hit_flags) {
+/* Writes the halfwords at 0x360, 0x362, 0x364 of the record (0x348 + 0x18, 0x1A, 0x1C): 0, v, 0. hit_flags = 0: v = (((rand() * scratchpad halfword at 0x2) & 0xF) - 8) * 4. Otherwise v = f362, replaced by 0x10 when (hit_flags >> 12) mask 1 is set, then negated when (hit_flags >> 12) mask 2 is set.
+ * Called by the roaming NPC with Stg_npc_move_or_free's collision bits: 0 picks a random wander turn, bit 0x1000 or 0x2000 a fixed 0x10 turn one way or the other; the rate goes to the sub-record's +0x1A, which mode 1 adds to f56 each frame. */
+void Stg_npc_set_turn_rate(StgRec *obj, s32 hit_flags) {
     s32 direction_flags;
     s32 signed_velocity;
     u16 velocity;

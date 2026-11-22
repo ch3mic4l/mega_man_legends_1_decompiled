@@ -155,3 +155,4 @@ Flutter_step_bobbing_actor = 0x80105078; // type:func
 Stg_npc_rise_away_init = 0x80105F30; // type:func
 Stg_npc_rise_away_step = 0x80105FC4; // type:func
 Stg_npc_move_or_free = 0x80105DC0; // type:func
+Stg_npc_set_turn_rate = 0x80105A84; // type:func

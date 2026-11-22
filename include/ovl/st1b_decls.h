@@ -402,7 +402,7 @@ void func_80105290(StgRec *arg0);
 void func_801052F8(ObjHdr *h);
 void Stg_actor_slot_run(ObjHdr *h);
 void Stg_talk_npc_setup(StgRec *arg0);
-void func_80105A84(StgRec *arg0, s32 arg1);
+void Stg_npc_set_turn_rate(StgRec *arg0, s32 arg1);
 void func_80105BD4(u8 *arg0, u8 arg1);
 void func_80105BF4(u8 *arg0, u8 arg1);
 s32 Stg_npc_move_or_free(StgRec *arg0, u32 *arg1);
