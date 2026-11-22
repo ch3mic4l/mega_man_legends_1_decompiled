@@ -3596,41 +3596,39 @@ void func_8011FBA4(StgRec *obj, void *sub_record) {
     func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
 }
 
-/* A handler of the table D_80131B9C. When f09 is 0 it sets f56 to 0x800, starts the animation D_80131BBC[f08], clears the block's byte
- * +0x14 and adds 1 to f09. Otherwise: if the mask 0x80 of fA7 is set and the byte +0x14 is not 0, it clears f09 and adds 1 to f08; if
- * the mask is set and the byte is 0, it sets the byte to 1 and moves; if the mask is clear it moves (f24 += 0x43E1D, pos.z += 4).
- * Then func_80032488. When fA6 is not 0, plays the sound 0x111 (func_8001A008). Ends with func_8002C8CC(rec, 0x30, 0x200, 0). */
-void func_8011FC88(StgRec *obj, void *sub_record) {
+/* Starts the animation and moves forward along z. The first end
+ * marker latches the phase. The second advances the actor state. */
+void St05_step_actor_animated_advance(StgRec *actor, void *sub_record) {
     /* NEEDED (formlint): local `phase`: u8 -> u32: 1 differing line. */
     /* NEEDED (formlint): local `phase`: u8 -> s32: 1 differing line. */
     u8 phase;
 
-    if (obj->f09 == 0) {
-        obj->f56 = 0x800;
-        func_800322A8((u8 *)obj, (s32)D_80131BBC[obj->f08], 0);
+    if (actor->f09 == 0) {
+        actor->f56 = 0x800;
+        func_800322A8((u8 *)actor, (s32)D_80131BBC[actor->f08], 0);
         *((u8 *)sub_record + 0x14) = 0; /* PS1-layout */
-        obj->f09 += 1;
+        actor->f09 += 1;
     } else {
-        if (obj->fA7 & 0x80) {
+        if (actor->fA7 & 0x80) {
             phase = *((u8 *)sub_record + 0x14); /* PS1-layout */
             if (phase != 0) {
-                obj->f09 = 0;
-                obj->f08 += 1;
+                actor->f09 = 0;
+                actor->f08 += 1;
             } else {
                 *((u8 *)sub_record + 0x14) = phase + 1; /* PS1-layout */
                 goto advance;
             }
         } else {
 advance:
-            obj->f24 += 0x43E1D;
-            ((StgMove *)obj)->pos.z += 4;
+            actor->f24 += 0x43E1D;
+            ((StgMove *)actor)->pos.z += 4;
         }
-        func_80032488(obj);
+        func_80032488(actor);
     }
-    if (obj->fA6 != 0) {
+    if (actor->fA6 != 0) {
         func_8001A008(0x111, 0, 0);
     }
-    func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
+    func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
 }
 
 /* A handler of the table D_80131B9C. When f09 is 0 it starts the animation D_80131BBC[f08], clears the block's byte +0x15 and adds 1 to
