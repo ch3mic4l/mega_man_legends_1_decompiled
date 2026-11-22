@@ -153,3 +153,4 @@ St17_step_scene_data_06_timeline = 0x80118EC0; // type:func
 St17_group_06_step_text_cursors = 0x801074B8; // type:func
 St17_group_09_step_text_cursors = 0x80108504; // type:func
 St17_group_0B_step_text_cursors = 0x801098F4; // type:func
+St17_init_group_orbit_actor = 0x8010A530;

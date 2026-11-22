@@ -699,7 +699,7 @@ typedef struct {
 PS1_LAYOUT(St17OrbitNearState, 4);
 
 
-/* The sub-record at 0x4E0 as func_8010A530 fills it (PS1-layout: offsets in the comments): three halfwords, then a position pair and its copy. */
+/* The sub-record at 0x4E0 as St17_init_group_orbit_actor fills it (PS1-layout: offsets in the comments): three halfwords, then a position pair and its copy. */
 typedef struct {
     s16 f00;        /* 0x00 */
     s16 f02;        /* 0x02 */
@@ -710,9 +710,9 @@ typedef struct {
 } StgSpawnCur;
 PS1_LAYOUT(StgSpawnCur, 0x18);
 
-/* Initialize the object transform, life, animation and sub-record at +0x4E0.
- * Clear eight paired table words and enter f08 == 1. The object kind and tables are unknown. */
-void func_8010A530(StgRec *obj) {
+/* Initialize the kind 0x0F orbit actor's transform, life and movement cursor.
+ * Clear the eight paired hit and status words before entering phase 1. */
+void St17_init_group_orbit_actor(StgRec *obj) {
     StgSpawnCur *c;
     u32 i;
     s32 h;
