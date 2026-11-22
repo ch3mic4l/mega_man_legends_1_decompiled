@@ -132,7 +132,7 @@ extern u8 D_8010A140[];
 void func_8010489C(u8 *arg0, u8 arg1);
 void func_801048BC(u8 *arg0, u8 arg1);
 extern u32 D_8010A3FC[];
-void func_80104B5C(StgRec *arg0);
+void Stg_npc_rise_away_run(StgRec *arg0);
 void func_80105214(StgRec *arg0);
 void func_801067A0(u8 *arg0);
 extern u32 D_8010A478[];

@@ -120,3 +120,4 @@ Stg_circle_around_start_point = 0x80107B44; // type:func
 St12_request_3_and_switch_to_linked_pair = 0x80100A84; // type:func
 St12_request_4_and_enable_linked_trio = 0x80100BF8; // type:func
 St12_set_request_4_linked_trio_states = 0x80100C7C; // type:func
+Stg_npc_rise_away_run = 0x80105070; // type:func

@@ -135,7 +135,7 @@ extern u8 D_801090C4[];
 void func_80104DB0(u8 *arg0, u8 arg1);
 void func_80104DD0(u8 *arg0, u8 arg1);
 extern u32 D_80109380[];
-void func_80105070(StgRec *arg0);
+void Stg_npc_rise_away_run(StgRec *arg0);
 void Stg_leash_obj_wander(StgRec *arg0);
 void Stg_leash_obj_release(StgRec *arg0);
 void Stg_leash_obj_pick_wander(StgRec *arg0);

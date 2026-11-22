@@ -262,7 +262,7 @@ void Stg_step_woods_rising_actor(ObjHdr *h);
 void func_80107ECC(u8 *arg0, u8 arg1);
 void func_80107EEC(u8 *arg0, u8 arg1);
 extern u32 D_80116130[];
-void func_8010818C(StgRec *arg0);
+void Stg_npc_rise_away_run(StgRec *arg0);
 void func_80108624(StgRec89 *arg0, s32 arg1);
 extern u32 D_80116144[];
 void func_80108630(ObjHdr *arg0);

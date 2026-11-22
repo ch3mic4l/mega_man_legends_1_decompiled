@@ -485,8 +485,9 @@ void func_8010500C(StgRec *obj) {
 }
 
 extern u32 D_80109380[];
-/* pos2 = pos, fix2 = fix, rot2 = rot; then calls D_80109380[f08](obj). */
-void func_80105070(StgRec *obj) {
+/* Per-frame entry of the rise-away NPC: copies pos, fix and rot to pos2, fix2 and rot2, then runs state f08 of its
+ * table D_80109380 (slot 0 Stg_npc_rise_away_init, slot 1 Stg_npc_rise_away_step). */
+void Stg_npc_rise_away_run(StgRec *obj) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;

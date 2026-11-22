@@ -155,7 +155,7 @@ void func_80105068(StgRec *arg0);
 void func_80105C84(u8 *arg0, u8 arg1);
 void func_80105CA4(u8 *arg0, u8 arg1);
 extern u32 D_80114684[];
-void func_80105F44(ObjHdr *arg0);
+void Stg_npc_rise_away_run(ObjHdr *arg0);
 void func_801065FC(u8 *arg0);
 void func_80107B88(u8 *arg0);
 void Stg_leash_obj_wander(StgRec *arg0);

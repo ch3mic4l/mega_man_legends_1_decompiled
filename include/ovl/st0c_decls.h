@@ -329,7 +329,7 @@ void func_80105F60(u8 *arg0, u8 arg1);
 void func_80105F80(u8 *arg0, u8 arg1);
 s32 Stg_talk_npc_wait_select(StgRec *);
 s32 Stg_npc_move_or_free(StgRec *arg0, u32 *arg1);
-void func_80106220(StgRec *arg0);
+void Stg_npc_rise_away_run(StgRec *arg0);
 void Stg_npc_rise_away_init(StgRec *arg0);
 void Stg_npc_rise_away_step(StgRec *r);
 void func_801063C8(ObjHdr *h);
