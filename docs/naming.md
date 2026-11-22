@@ -5516,3 +5516,5 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st05 0x80109AE4` | `Stg_roamer_jump_off_ledge` (was `func_80109AE4`) | func | m7-stgpair3 r1: as the st03 row (identical 608 B asm) |
 | `st03 0x801070B4` | `Stg_roamer_rest` (was `func_801070B4`) | func | m7-stgpair3 r1: behaviour: entry 13: three timed animations on the spot (0xC, 0xD for a random 8 to 39 frames, 0xE), no movement; Stg_roamer_step repeats it f0D times |
 | `st05 0x80109D44` | `Stg_roamer_rest` (was `func_80109D44`) | func | m7-stgpair3 r1: as the st03 row (identical 300 B asm) |
+| `st03 0x801071F4` | `Stg_roamer_rise_and_drop` (was `func_801071F4`) | func | m7-stgpair3 r1: behaviour: entry 16 (the m7-card-t9zb row "keeps its name" stands as history): phase 1 rises 4 a frame for 8 frames, phase 4 drops 8 a frame for 8 frames, shown then hidden (f00 mask 0x02) |
+| `st05 0x80109E84` | `Stg_roamer_rise_and_drop` (was `func_80109E84`) | func | m7-stgpair3 r1: as the st03 row (identical 256 B asm) |

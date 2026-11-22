@@ -1507,13 +1507,10 @@ void func_801071E0(StgRec *rec) {
     rec->f00 &= 0xFD;
 }
 
-/* Per frame: a switch on state. State 1 sets state = 2, fAC = 0x11, f00 mask 0x02, sub.f4 = 8,
- * sub.f8 = 0 and bytes +0x10B and +0x10F to -1, then falls into state 2, which counts sub.f4
- * down, subtracting 4 from pos.y each frame and setting state = 3, fAC = 0xA when it goes
- * negative. State 4 sets state = 5, fAC = 0x11 and sub.f4 = 8 and falls into state 5, which
- * counts sub.f4 down, adding 8 to pos.y each frame and, when it goes negative, sets state = 6
- * and clears mask 0x02 of f00. States 0 and 3 do nothing. */
-void func_801071F4(StgRec *rec) {
+/* Roaming actor behaviour f09 0x10 (st03 D_80116870 entry 16), driven from outside through its phase: phase 1 shows it (f00 mask 0x02)
+ * and rises 4 a frame for 8 frames (animation 0x11), stopping in phase 3; phase 4 drops it 8 a frame for 8 frames and hides it again
+ * in phase 6. Phases 0 and 3 wait. */
+void Stg_roamer_rise_and_drop(StgRec *rec) {
     StgTail348 *sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
 
     switch (rec->state) {

@@ -2302,12 +2302,10 @@ void func_80109E70(StgRec *obj) {
     obj->f00 &= 0xFD;
 }
 
-/* Entry 16 of the handler table D_80130A50 (see Stg_roamer_step): a stage object that rises and then drops. Argument: the object.
- * State 1 sets flag 2, the animation byte fAC = 0x11, an eight-frame countdown in sub f4 and clears sub f8, sets the bytes +0x10B and
- * +0x10F to -1; states 1 and 2 raise y by 4 a frame until the countdown is below 0, then state 3 (fAC = 0xA) waits. State 4 starts the
- * drop: fAC = 0x11 and eight frames at +8 a frame; after it state 6 and flag 2 is cleared. States 0 and 3 do nothing. What object this
- * is was not seen. */
-void func_80109E84(StgRec *obj) {
+/* Roaming actor behaviour f09 0x10 (st05 D_80130A50 entry 16), driven from outside through its phase: phase 1 shows it (f00 mask 0x02)
+ * and rises 4 a frame for 8 frames (animation 0x11), stopping in phase 3; phase 4 drops it 8 a frame for 8 frames and hides it again
+ * in phase 6. Phases 0 and 3 wait. */
+void Stg_roamer_rise_and_drop(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
 
     switch (obj->state) {
