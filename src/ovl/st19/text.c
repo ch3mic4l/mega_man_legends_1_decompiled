@@ -3311,7 +3311,7 @@ void func_801067D0(StgRec *r) {
 
 /* Kind 0x41 steers toward the selected waypoint while work flag 4 is set.
  * The signed turn selects its clip and the timer limits the per-frame turn.
- * When the clip ends on heading, advance to the next phase. */
+ * When the clip ends on heading, advance to the phase that starts walking. */
 void St19_step_turn_to_waypoint(StgRec *actor) {
     St19MuzzleWork *work = &((St19MuzzleRec *)actor)->muzzle;
     s32 turn;
