@@ -9008,7 +9008,7 @@ typedef struct {
 } StgSubCCTimer;
 PS1_LAYOUT(StgSubCCTimer, 0x1E);
 void Stg_route_check_separation(StgRec *, StgRec *);
-s16 func_8012A3A8(StgRec *, StgRec *);
+s16 Stg_route_way_clear(StgRec *, StgRec *);
 /* Per-frame spacing pass over the route actors of a group (the record's f03 picks the group): each actor's flags 0x06 (fDB) are
  * cleared and Stg_route_check_separation runs it against every other one. An actor that waits (sub flag 0x20) moves on (flag 0x01,
  * unless 0x40; 0x30 cleared) once Stg_route_way_clear has held against all the others for 16 frames in a row; with 0x50 set a 15-frame
@@ -9044,7 +9044,7 @@ void Stg_route_group_keep_distance(StgRec *obj) {
             }
             for (j = 0; j < D_801376EC[obj->f03].count; j++) {
                 if (i != j) {
-                    hit = func_8012A3A8(r, (StgRec *)(D_8009CF88 + D_80138008[j] * 0x10C)); /* PS1-layout */
+                    hit = Stg_route_way_clear(r, (StgRec *)(D_8009CF88 + D_80138008[j] * 0x10C)); /* PS1-layout */
                     if (hit == 0) {
                         break;
                     }
@@ -9141,9 +9141,10 @@ PS1_LAYOUT(StgBox, 8);
 
 s16 func_8012A5E0(StgBox *arg0, s16 arg1, s16 arg2, s16 arg3);
 
-/* Whether the move of the stage record `a` (heading `fD9`) stays inside the cells the record `b` allows: a four-halfword box of `a`'s cell and
- * `b`'s cell is tested by func_8012A5E0 once per flag bit of the cell's table entry (`f`); returns 0 as soon as one test fails. */
-s16 func_8012A3A8(StgRec *a, StgRec *b) {
+/* Whether the way of the route actor `a` is clear of the actor `b`: takes `a`'s grid cell (pos >> 9, one further along when its
+ * heading fD9 is 2 or 3) and `b`'s, and runs Stg_route_cell_clear for each cell that the flag byte of `a`'s current route entry marks
+ * (up to eight tests); returns 0 when one is taken, else 1. */
+s16 Stg_route_way_clear(StgRec *a, StgRec *b) {
     StgBox box;
     StgSubCC *sub = (StgSubCC *)((u8 *)a + 0xCC); /* PS1-layout */
     s16 d; /* s16 needed: s32 is 17 differing lines, 568 -> 564 B */

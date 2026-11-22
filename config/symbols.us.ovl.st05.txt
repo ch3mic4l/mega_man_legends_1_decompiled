@@ -221,3 +221,4 @@ Stg_roamer_throw_child = 0x80109F84; // type:func
 Stg_roamer_throw_companion = 0x8010A21C; // type:func
 Stg_roamer_check_hit = 0x8010A608; // type:func
 Stg_route_group_keep_distance = 0x80129E84; // type:func
+Stg_route_way_clear = 0x8012A3A8; // type:func

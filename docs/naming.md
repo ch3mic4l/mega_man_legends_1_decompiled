@@ -5527,3 +5527,6 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st05 0x80129E84` | `Stg_route_group_keep_distance` (was `func_80129E84`) | func | m7-stgpair3 r1: behaviour: called each frame by the group record's step (st05 func_80129CE4) after the slot list is unpacked: Stg_route_check_separation for every pair of the group's route actors, and a waiting actor (flag 0x20) is released (flag 0x01) after Stg_route_way_clear holds 16 frames |
 | `st06 0x8011A2B4` | `Stg_route_group_keep_distance` (was `func_8011A2B4`) | func | m7-stgpair3 r1: as the st05 row (identical 744 B asm) |
 | `st08 0x8010F3DC` | `Stg_route_group_keep_distance` (was `func_8010F3DC`) | func | m7-stgpair3 r1: as the st05 row (identical 744 B asm) |
+| `st05 0x8012A3A8` | `Stg_route_way_clear` (was `func_8012A3A8`) | func | m7-stgpair3 r1: behaviour: called only by Stg_route_group_keep_distance for a waiting actor against each other actor: builds the two grid cells and returns 0 when Stg_route_cell_clear finds b in one of the cells the route entry's flag byte marks |
+| `st06 0x8011A7D8` | `Stg_route_way_clear` (was `func_8011A7D8`) | func | m7-stgpair3 r1: as the st05 row (identical 568 B asm) |
+| `st08 0x8010F900` | `Stg_route_way_clear` (was `func_8010F900`) | func | m7-stgpair3 r1: as the st05 row (identical 568 B asm) |

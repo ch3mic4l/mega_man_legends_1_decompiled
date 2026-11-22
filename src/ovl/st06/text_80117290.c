@@ -1472,7 +1472,7 @@ void func_8011A204(StgRec *r) {
 }
 
 void Stg_route_check_separation(StgRec *, StgRec *);
-s16 func_8011A7D8(StgRec *, StgRec *);
+s16 Stg_route_way_clear(StgRec *, StgRec *);
 
 /* The flag byte and the timer halfword of the sub-record at 0xCC (PS1-layout: StgRec 0xDB and 0xE8). */
 typedef struct {
@@ -1515,7 +1515,7 @@ void Stg_route_group_keep_distance(StgRec *rec) {
             }
             for (j = 0; j < D_80125A04[rec->f03].count; j++) {
                 if (i != j) {
-                    hit = func_8011A7D8(r, (StgRec *)(D_8009CF88 + D_8012BB08[j] * 0x10C)); /* PS1-layout */
+                    hit = Stg_route_way_clear(r, (StgRec *)(D_8009CF88 + D_8012BB08[j] * 0x10C)); /* PS1-layout */
                     if (hit == 0) {
                         break;
                     }
@@ -1611,8 +1611,10 @@ PS1_LAYOUT(StgBox, 8);
 
 s16 func_8011AA10(StgBox *arg0, s16 arg1, s16 arg2, s16 arg3);
 
-/* The same function as st05's func_8012A3A8 (identical asm: tools/families.py). */
-s16 func_8011A7D8(StgRec *a, StgRec *b) {
+/* Whether the way of the route actor `a` is clear of the actor `b`: takes `a`'s grid cell (pos >> 9, one further along when its
+ * heading fD9 is 2 or 3) and `b`'s, and runs Stg_route_cell_clear for each cell that the flag byte of `a`'s current route entry marks
+ * (up to eight tests); returns 0 when one is taken, else 1. */
+s16 Stg_route_way_clear(StgRec *a, StgRec *b) {
     StgBox box;
     StgSubCC *sub = (StgSubCC *)((u8 *)a + 0xCC); /* PS1-layout */
     s16 d; /* s16 needed: s32 is 17 differing lines, 568 -> 564 B */
