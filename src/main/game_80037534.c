@@ -1299,7 +1299,7 @@ extern s32 D_800A399C[]; /* extent unknown; incomplete array preserves absolute 
 /* Copy the destination vector and set the distance, yaw and pitch used
  * by Camera_scene_step's move interpolation. The vector copy starts at
  * CamPos.tx and spans the whole 16-byte destination. */
-void func_80039CEC(s32 *target, s32 distance, s32 yaw, s32 pitch) {
+void Camera_set_move_destination(s32 *target, s32 distance, s32 yaw, s32 pitch) {
     memcpy(&D_800A39C0[0].tx, target, 16);
     D_800A3994[0] = distance;
     D_800A3998[0] = yaw;

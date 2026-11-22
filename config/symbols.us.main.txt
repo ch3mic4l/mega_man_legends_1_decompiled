@@ -1017,3 +1017,4 @@ Actor_reset_24_joint_scales = 0x80033500; // type:func
 StgFx_start_shot_sprite_sequence = 0x8004559C; // type:func
 StgFx_step_shot_sprite_sequence = 0x80045608; // type:func
 StgFx_end_shot_sprite_sequence = 0x80045650; // type:func
+Camera_set_move_destination = 0x80039CEC; // type:func
