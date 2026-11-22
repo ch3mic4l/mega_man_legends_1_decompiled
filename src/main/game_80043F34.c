@@ -928,7 +928,7 @@ extern u32 StgFx_spray_handlers[]; /* per record byte, PS1 code address of its h
 /* Kind 0x86 enters here from the main effect pool. The state byte at +8
  * selects one of eight spray handlers for setup, movement, countdown,
  * release or a hop that ends with sound 0xCF and releases the record. */
-void func_8004569C(ObjHdr *slot) {
+void StgFx_dispatch_spray(ObjHdr *slot) {
     u8 *effect = (u8 *)slot;
 
     PS1_FN(ObjFn, StgFx_spray_handlers[effect[8]])(effect); /* PS1-layout: byte 8 of the record */
@@ -1032,7 +1032,7 @@ void StgFx_spray_start_hop(u8 *rec) {
 
 extern u16 StgFx_spray_scales[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* State 6 of the dispatcher func_8004569C (PS1-layout): clears the halfwords +0x1A..+0x26 of the record's matrix block, sets +0x18 and +0x28 to half of the signed halfword at +0x3E and +0x20 to the halfword itself, builds
+/* State 6 of the dispatcher StgFx_dispatch_spray (PS1-layout): clears the halfwords +0x1A..+0x26 of the record's matrix block, sets +0x18 and +0x28 to half of the signed halfword at +0x3E and +0x20 to the halfword itself, builds
  * the Y rotation 0x180 into the matrix at +0x18, then adds the halfword +0x34 to +0x2E and that sum to +0x3A, takes StgFx_spray_scales[byte +0xA] >> 3 off +0x3E and steps the state (byte +8) once +0x2E is not negative. */
 void StgFx_spray_hop(u8 *rec) {
     s32 half_scale;

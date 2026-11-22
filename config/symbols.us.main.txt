@@ -1011,3 +1011,4 @@ StgFx_dispatch_sprite = 0x80044C58; // type:func
 StgFx_dispatch_scaled_sprite = 0x80045074; // type:func
 StgFx_dispatch_shot_effect = 0x80045238; // type:func
 Player_change_life = 0x80043340; // type:func
+StgFx_dispatch_spray = 0x8004569C; // type:func
