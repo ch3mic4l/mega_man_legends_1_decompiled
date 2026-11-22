@@ -18,19 +18,10 @@
 #include "bearing.h"
 #include "ovl/st1d_decls.h"
 #include "stage_id.h"
-/* State machine on the group at +0x328 (s): s->f08 = 0 first when s->f14 & 0x02000000. Case 0:
- * state 1, fAC = 2, f64 = 0, s->f04 = 5, s->f08 = byte [s->f06 * 16 + 0xA] of the table
- * D_80098844[f02]; case 1 counts s->f04 down (s16 < 0: state 2, f04 = 5, else return); case 2
- * counts down and at <= 0 sets state 3, plays func_8001A050(0xB4, &pos) and sets f04 = f0D
- * (clearing group flag 0x20) or 0x2D, then returns. Case 3: when s->f04 < 4, state 4 and f64 =
- * 0x100; falls into 4. Case 4: counts down; negative goes to state 5 (fAC + 1, f04 = 0xA, f08 =
- * 0) and runs case 5; else with f14 & 0x02000000 sets f09 = 6 and returns; otherwise turns f56
- * by func_80031BEC toward the player, moves with func_8002FEA4(rec, 0x300, 0, 0), stores
- * func_8004B414 in s->f48, snaps y to func_80048E6C, and when y is more than 0x20 from pos2.y
- * sets f09 = 8, f03 |= 0x40, restores pos/fix from pos2/fix2 and s->f04 = -1; s->f04 = -1 also
- * when s->f48 & 0xF00. Case 5: func_80031824 when f03 & 0x20, counts down, and when negative
- * sets s->f34 = 0x1E and group flag 1. */
-void func_80105FB0(StgRec *rec) {
+/* Entry 3 of the +0x328 actor's f09 table (st1d D_80114C14; Stg_bounce_update is entry 5): winds up (sound 0xB4, 0x2D frames or
+ * f0D), then charges, turning toward the player (func_80031BEC) and moving 0x300 per frame on the ground. A hit (+0x33C mask
+ * 0x02000000) sends it to f09 6, a ledge to f09 8; when the charge runs out it recovers for 0xA frames and sets group flag 1. */
+void Stg_actor_charge_at_player(StgRec *rec) {
     StgGrp328 *s = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     s32 a;
     s32 b;

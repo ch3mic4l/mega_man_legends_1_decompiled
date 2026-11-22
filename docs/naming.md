@@ -5305,3 +5305,6 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st1d 0x80107FE4` | `Stg_actor_with_children_turn_in_place` (was `func_80107FE4`) | func | m7-stgpair2 r1: as the st09 row (identical 72 B asm) |
 | `st09 0x80107A14` | `Stg_actor_with_children_defeat` (was `func_80107A14`) | func | m7-stgpair2 r1: behaviour: entry 1 of the actor-with-children f09 table (st09 D_8011DF18, st1d D_80114C88), which `Stg_actor_damage_take` sets when the life f6E reaches 0 (sound 0xA2): two burst effects, a short hop, then frees the record and its children |
 | `st1d 0x801081D0` | `Stg_actor_with_children_defeat` (was `func_801081D0`) | func | m7-stgpair2 r1: as the st09 row (identical 532 B asm) |
+| `st09 0x80103E80` | `Stg_actor_charge_at_player` (was `func_80103E80`) | func | m7-stgpair2 r1: behaviour: entry 3 of the +0x328 actor's 11-entry f09 table (st09 D_8011DE48, st14 D_80115A8C, st1d D_80114C14; entry 5 `Stg_bounce_update`): a wind-up (sound 0xB4) then a run at the player (func_80031BEC turn, func_8002FEA4 0x300), to f09 6 on a hit and f09 8 at a ledge |
+| `st14 0x80106850` | `Stg_actor_charge_at_player` (was `func_80106850`) | func | m7-stgpair2 r1: as the st09 row (identical 804 B asm) |
+| `st1d 0x80105FB0` | `Stg_actor_charge_at_player` (was `func_80105FB0`) | func | m7-stgpair2 r1: as the st09 row (identical 804 B asm) |

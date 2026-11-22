@@ -75,23 +75,10 @@ PS1_LAYOUT(Stg09Grp48, 0x4C);
 
 void func_8010525C(StgRec *arg0);
 
-/* Per-frame state switch with fallthrough from state 0 through 5. Before it, f330 = 0 when mask
- * 0x02000000 of the word at +0x33C is set. State 0 sets state 1, fAC = 2, f64 = 0, the counter at
- * +0x32C = 5 and the halfword at +0x330 = byte 0xA of row (+0x32E)*16 of entry f02 of D_80098844.
- * State 1 decrements the counter and returns while it is >= 0, then sets state 2 and counter 5.
- * State 2 decrements it and returns while it is > 0, then sets state 3, calls func_8001A050(0xB4,
- * pos) and sets the counter to f0D (clearing mask 0x20 of the flags halfword at +0x328) when that
- * mask is set, else to 0x2D, and returns. State 3 goes to state 4 with f64 = 0x100 when the
- * counter is below 4. State 4 decrements the counter; while it stays >= 0 it either (mask
- * 0x02000000 of +0x33C) sets f09 = 6 and zeroes the halfword at +0xA, or turns f56 toward the
- * player by func_80031BEC(f64), moves with func_8002FEA4(0x300, 0, 0), stores the func_8004B414
- * result at +0x370, sets pos.y from func_80048E6C and, when it is more than 0x20 away from pos2.y,
- * sets f09 = 8, zeroes the halfword at +0xA, sets mask 0x40 of f03, restores pos and fix from pos2
- * and fix2 and sets the counter to -1 (also -1 when mask 0xF00 of the result is set). Once the
- * counter is below 0 it sets state 5, fAC += 1, counter 0xA, +0x330 = 0 and runs state 5, which
- * calls func_80031824 when mask 0x20 of f03 is set, decrements the counter and, below 0, sets the
- * halfword at +0x35C = 0x1E and mask 0x01 of the flags. */
-void func_80103E80(StgRec *r) {
+/* Entry 3 of the +0x328 actor's f09 table (st09 D_8011DE48; Stg_bounce_update is entry 5): winds up (sound 0xB4, 0x2D frames or
+ * f0D), then charges, turning toward the player (func_80031BEC) and moving 0x300 per frame on the ground. A hit (+0x33C mask
+ * 0x02000000) sends it to f09 6, a ledge to f09 8; when the charge runs out it recovers for 0xA frames and sets group flag 1. */
+void Stg_actor_charge_at_player(StgRec *r) {
     Stg09Grp48 *g = (Stg09Grp48 *)((u8 *)r + 0x328); /* PS1-layout */
     PL_WORK *pl;
     s32 step;
