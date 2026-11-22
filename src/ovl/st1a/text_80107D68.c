@@ -328,15 +328,12 @@ void Stg_actor_drop_to_floor(StgRec *rec) {
     }
 }
 
-/* A state handler of an actor slot of the first stage whose group sits at +0x328 (PS1-layout; the state byte +0xA, the group's +0x0 flags, +0x4 counter), the twin of func_8010388C with
- * the step table D_80131604 (byte 0 the first counter, byte +0xB + 1 the delta). Phase 0 sets +0xAC = 7, +0x44 = -0x10 and the counter to the table's first byte, clears group flag 8 (and 4
- * when +0x6E is not positive) and falls into phase 1, which goes to 2 when the counter is negative. Phase 2 counts it down, sets +0x46 = (table byte - counter) * 8 and moves the record by
- * (+0x44 * 16, +0x46 * 16, 0) (func_8002FEA4); func_8004B414's result goes to the group's +0x48: 0 ends the step, bits 0xF00 clear +0x44, bit 0x1000 plays sound 0xDE and steps +0xB by 2:
- * below 0xA the phase goes back to 1 (+0xAC + 1, +0x44 = -0x10, counter = the next table byte, group flag 8), else group flag 1 when +0x6E is not positive or phase 3 (+0xAC = 0x11,
- * counter 0x12). Phase 3 counts down (group flags 9 when it goes negative) and turns +0x56 by func_80031BEC's angle toward the player. Reached on the play path with TRIANGLE held after
- * UP (the st00-TRIANGLE variant). What the actor is stays unknown, so the name stays.
- * The same function as st00's func_80103654 (identical asm: tools/families.py). */
-void func_80108720(StgRec *rec) {
+/* Mode 7 of the hopping +0x328 actor (entry 7 of its f09 table st1a D_801315CC): five hops backward over the byte table D_80131604. Each
+ * frame moves by (f44 * 16, f46 * 16, 0) along the heading (func_8002FEA4) with f44 = -0x10 and f46 = (D_80131604[f0B + 1] - counter) * 8,
+ * negative (up, negative Y is up) early in the hop and positive late. On the floor (func_8004B414 mask 0x1000, sound 0xDE) f0B steps
+ * by 2 to the next hop; a wall (mask 0xF00) zeroes f44. After the fifth (f0B >= 0xA): group flag 1 when f6E <= 0, else 0x12 frames
+ * turning toward the player (func_80031BEC, limit 0x80), then group flags 9. The take-hit handler picks 7 or 8 by the bearing to the point at +0x344. */
+void Stg_actor_hops_back(StgRec *rec) {
     u8 *grp = (u8 *)rec + 0x328; /* PS1-layout */
     s32 step;
     s32 hit;

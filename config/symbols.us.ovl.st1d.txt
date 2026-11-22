@@ -128,3 +128,4 @@ Stg_actor_patrol_step_alt = 0x8010DE14; // type:func
 Stg_actor_patrol_walk = 0x801092E4; // type:func
 Stg_actor_patrol_walk_alt = 0x8010DF00; // type:func
 Stg_actor_drop_to_floor = 0x80106868; // type:func
+Stg_actor_hops_back = 0x80106968; // type:func

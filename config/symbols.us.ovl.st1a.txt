@@ -347,3 +347,4 @@ Stg_hoverer_idle = 0x801207A0; // type:func
 Stg_hoverer_chase_player = 0x80120950; // type:func
 MainGate_step_kind_3B_vertical_actor = 0x801281F8; // type:func
 Stg_actor_drop_to_floor = 0x80108620; // type:func
+Stg_actor_hops_back = 0x80108720; // type:func

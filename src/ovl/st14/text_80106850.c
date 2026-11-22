@@ -384,12 +384,16 @@ void Stg_actor_drop_to_floor(StgRec *rec) {
 
 extern u8 D_80115AC4[];
 
-/* Handler on state; 0x32C is a countdown, 0x328 flags, 0x370 the result of func_8004B414. 0: state = 1, fAC = 7, f44 = -0x10, f32C = D_80115AC4[0], f330 = 0, clears mask 0x08 of f328, and clears mask 0x0C when f6E <= 0; falls through. 1: when the halfword 0x32C is < 0: state = 2; falls through. 2: 0x32C -= 1 (call it t); v = D_80115AC4[1 + f0B] - t; f46 = v * 8; func_8002FEA4(rec, f44 * 16, (v << 19) >> 12, 0); 0x370 = func_8004B414(rec). When it is nonzero: mask 0xF00 sets f44 = 0; mask 0x1000: func_8001A050(0xDE, pos), f0B += 2; when f0B < 0xA: state = 1, f44 = -0x10, fAC++, 0x32C = D_80115AC4[f0B], 0x328 |= 8, returns; else when f6E <= 0: 0x328 |= 1, returns; else state = 3, fAC = 0x11, 0x32C = 0x12. 3: f32C -= 1; when it is < 0: f328 |= 9, returns. Otherwise f36C = func_80031BEC(pos, player pos, f56, 0x80); f56 = (f56 + f36C) & 0xFFF. */
-void func_80107208(StgRec *rec) {
-    u8 *s = (u8 *)rec + 0x328; /* PS1-layout */
-    s32 v;
-    s32 t;
-    s32 r;
+/* Mode 7 of the hopping +0x328 actor (entry 7 of its f09 table st14 D_80115A8C): five hops backward over the byte table D_80115AC4. Each
+ * frame moves by (f44 * 16, f46 * 16, 0) along the heading (func_8002FEA4) with f44 = -0x10 and f46 = (D_80115AC4[f0B + 1] - counter) * 8,
+ * negative (up, negative Y is up) early in the hop and positive late. On the floor (func_8004B414 mask 0x1000, sound 0xDE) f0B steps
+ * by 2 to the next hop; a wall (mask 0xF00) zeroes f44. After the fifth (f0B >= 0xA): group flag 1 when f6E <= 0, else 0x12 frames
+ * turning toward the player (func_80031BEC, limit 0x80), then group flags 9. The take-hit handler picks 7 or 8 by the bearing to the point at +0x344. */
+void Stg_actor_hops_back(StgRec *rec) {
+    u8 *grp = (u8 *)rec + 0x328; /* PS1-layout */
+    s32 step;
+    s32 count;
+    s32 result;
 
     switch (rec->state) {
     case 0:
@@ -404,40 +408,40 @@ void func_80107208(StgRec *rec) {
         }
         /* fallthrough */
     case 1:
-        if (*(s16 *)(s + 4) < 0) { /* PS1-layout */
+        if (*(s16 *)(grp + 4) < 0) { /* PS1-layout */
             rec->state = 2;
         }
         /* fallthrough */
     case 2:
-        t = *(u16 *)(s + 4) - 1; /* PS1-layout */
-        *(u16 *)(s + 4) = t; /* PS1-layout */
-        v = D_80115AC4[1 + rec->f0B] - t;
-        rec->f46 = v * 8;
-        func_8002FEA4((u8 *)rec, rec->f44 * 16, (s32)((u32)v << 19) >> 12, 0);
-        r = func_8004B414((u8 *)rec);
-        *(s32 *)(s + 0x48) = r; /* PS1-layout */
-        if (r != 0) {
-            if (r & 0xF00) {
+        count = *(u16 *)(grp + 4) - 1; /* PS1-layout */
+        *(u16 *)(grp + 4) = count; /* PS1-layout */
+        step = D_80115AC4[1 + rec->f0B] - count;
+        rec->f46 = step * 8;
+        func_8002FEA4((u8 *)rec, rec->f44 * 16, (s32)((u32)step << 19) >> 12, 0);
+        result = func_8004B414((u8 *)rec);
+        *(s32 *)(grp + 0x48) = result; /* PS1-layout */
+        if (result != 0) {
+            if (result & 0xF00) {
                 rec->f44 = 0;
             }
-            if (*(s32 *)(s + 0x48) & 0x1000) { /* PS1-layout */
+            if (*(s32 *)(grp + 0x48) & 0x1000) { /* PS1-layout */
                 func_8001A050(0xDE, &rec->pos);
                 rec->f0B += 2;
                 if (rec->f0B < 0xA) {
                     rec->state = 1;
                     rec->f44 = -0x10;
                     rec->fAC++;
-                    *(u16 *)(s + 4) = D_80115AC4[rec->f0B]; /* PS1-layout */
-                    *(u16 *)s |= 8; /* PS1-layout */
+                    *(u16 *)(grp + 4) = D_80115AC4[rec->f0B]; /* PS1-layout */
+                    *(u16 *)grp |= 8; /* PS1-layout */
                     return;
                 }
                 if (rec->f6E <= 0) {
-                    *(u16 *)s |= 1; /* PS1-layout */
+                    *(u16 *)grp |= 1; /* PS1-layout */
                     return;
                 }
                 rec->state = 3;
                 rec->fAC = 0x11;
-                *(u16 *)(s + 4) = 0x12; /* PS1-layout */
+                *(u16 *)(grp + 4) = 0x12; /* PS1-layout */
                 return;
             }
         }
@@ -448,9 +452,9 @@ void func_80107208(StgRec *rec) {
             rec->f328 |= 9;
             return;
         }
-        r = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f56, 0x80);
-        rec->f36C = r;
-        rec->f56 = (rec->f56 + r) & 0xFFF;
+        result = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f56, 0x80);
+        rec->f36C = result;
+        rec->f56 = (rec->f56 + result) & 0xFFF;
         break;
     }
 }

@@ -395,16 +395,16 @@ void Stg_actor_drop_to_floor(StgRec *rec) {
 
 extern u8 D_8011DE80[];
 
-/* A state handler of an actor slot whose group sits at +0x328 (PS1-layout; the twin of func_80104A70 with the step table D_8011DE80): phase 0 sets the animation 7, +0x44 = -0x10,
- * the counter +0x32C from the table and clears group flag 8 (and 4 when +0x6E is not positive) and falls into phase 1, which goes to 2 when the counter is negative. Phase 2
- * counts the counter down and moves the record by the table byte +0xB+1 less the counter (func_8002FEA4), takes func_8004B414's result into +0x48: 0x1000 plays sound 0xDE and
- * steps +0xB by 2: below 0xA back to phase 1 with the next table byte as the counter and group flag 8, else flag 1 (when +0x6E is not positive) or phase 3 (animation 0x11,
- * counter 0x12). Phase 3 counts the counter down (flags 9 when it goes negative), else turns +0x56 by func_80031BEC's angle toward the player (kept in +0x36C). */
-void func_80104838(StgRec *rec) {
-    StgGrp328 *s = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout */
-    s32 v;
-    s32 t;
-    s32 r;
+/* Mode 7 of the hopping +0x328 actor (entry 7 of its f09 table st09 D_8011DE48): five hops backward over the byte table D_8011DE80. Each
+ * frame moves by (f44 * 16, f46 * 16, 0) along the heading (func_8002FEA4) with f44 = -0x10 and f46 = (D_8011DE80[f0B + 1] - counter) * 8,
+ * negative (up, negative Y is up) early in the hop and positive late. On the floor (func_8004B414 mask 0x1000, sound 0xDE) f0B steps
+ * by 2 to the next hop; a wall (mask 0xF00) zeroes f44. After the fifth (f0B >= 0xA): group flag 1 when f6E <= 0, else 0x12 frames
+ * turning toward the player (func_80031BEC, limit 0x80), then group flags 9. The take-hit handler picks 7 or 8 by the bearing to the point at +0x344. */
+void Stg_actor_hops_back(StgRec *rec) {
+    StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout */
+    s32 step;
+    s32 count;
+    s32 hit;
     s32 turn;
     u32 flags;
 
@@ -421,38 +421,38 @@ void func_80104838(StgRec *rec) {
             rec->f328 = flags & 0xFFF3;
         }
     case 1:
-        if (s->f04 < 0) {
+        if (grp->f04 < 0) {
             rec->state = 2;
         }
     case 2:
-        t = *(u16 *)&s->f04 - 1; /* a local: re-reading s->f04 below instead changes 21 lines and grows the function from 568 to 576 B (tools/formlint.py) */
-        s->f04 = t;
-        v = D_8011DE80[rec->f0B + 1] - t;
-        rec->f46 = v * 8;
+        count = *(u16 *)&grp->f04 - 1; /* a local: re-reading grp->f04 below instead changes 21 lines and grows the function from 568 to 576 B (tools/formlint.py) */
+        grp->f04 = count;
+        step = D_8011DE80[rec->f0B + 1] - count;
+        rec->f46 = step * 8;
         func_8002FEA4((u8 *)rec, rec->f44 * 16, rec->f46 * 16, 0);
-        r = func_8004B414((u8 *)rec);
-        s->f48 = r;
-        if (r == 0) {
+        hit = func_8004B414((u8 *)rec);
+        grp->f48 = hit;
+        if (hit == 0) {
             return;
         }
-        if (r & 0xF00) {
+        if (hit & 0xF00) {
             rec->f44 = 0;
         }
-        if (s->f48 & 0x1000) {
+        if (grp->f48 & 0x1000) {
             func_8001A050(0xDE, &rec->pos);
             rec->f0B += 2;
             if (rec->f0B < 0xA) {
                 rec->state = 1;
                 rec->f44 = -0x10;
                 rec->fAC += 1;
-                s->f04 = D_8011DE80[rec->f0B];
-                s->f00 |= 8;
+                grp->f04 = D_8011DE80[rec->f0B];
+                grp->f00 |= 8;
             } else if (rec->f6E <= 0) {
-                s->f00 |= 1;
+                grp->f00 |= 1;
             } else {
                 rec->state = 3;
                 rec->fAC = 0x11;
-                s->f04 = 0x12;
+                grp->f04 = 0x12;
             }
         }
         break;
