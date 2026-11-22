@@ -5533,3 +5533,4 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st0c 0x801021A0` | `Stg_hopper_hop_short` (was `func_`) | func | m7-stgname8 r1: behaviour: the st0c copy of the hopper family (st05/st06/st0a/st10/st11 named); a same-function line in its comment. |
 | `st0c 0x80102568` | `Stg_hopper_bounce_drop` (was `func_`) | func | m7-stgname8 r1: behaviour: the st0c copy of the hopper family (st05/st06/st0a/st10/st11 named); a same-function line in its comment. |
 | `st0c 0x80102134` | `Stg_hopper_wait_hit` (was `func_`) | func | m7-stgname8 r1: behaviour: the st0c copy of the hopper family (st05/st06/st0a/st10/st11 named); a same-function line in its comment. |
+| `st0a 0x8010AAD8` | `Stg_shooter_run` (was `func_`) | func | m7-stgname8 r1: behaviour: the st0a copy of the m7-stgname7 family (st0c/st10/st11 named); the farmhits claims on `text_80108794.c` name single-copy functions. |

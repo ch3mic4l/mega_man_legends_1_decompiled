@@ -1399,33 +1399,34 @@ extern u32 D_801161BC[];
 /* Per-frame entry of a record: copies pos and fix to pos2 and fix2, the point at 0x320 to rot2, sets f15E to 0x4210 and calls the handler
  * D_801161BC[f08]. It then calls func_80017684 on the words at 0x310 with a scratchpad area (0x120, 8), func_8003346C, and func_8002C8CC(rec, 0x50,
  * 0x200, 0) when mask 0x02 of f00 is set. With mask 0x08 of f36A set: when the word at 0x5C differs from the word at f320 it plays sound 0x147 (every
- * 0xB calls, counted down in f370), else f370 is cleared; then the point at 0x190 is copied to 0x308 and func_800341BC is called. The word at 0x330 is cleared at the end. */
-void func_8010AAD8(StgRec *r) {
-    u8 *s = (u8 *)r + 0x308; /* PS1-layout */
+ * 0xB calls, counted down in f370), else f370 is cleared; then the point at 0x190 is copied to 0x308 and func_800341BC is called. The word at 0x330 is cleared at the end.
+ * The same function as st0c's Stg_shooter_run (identical asm: tools/families.py). */
+void Stg_shooter_run(StgRec *rec) {
+    u8 *s = (u8 *)rec + 0x308; /* PS1-layout */
 
-    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
-    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
-    ((StgMove *)r)->rot2 = *(StgPos *)((u8 *)r + 0x320); /* PS1-layout */
-    r->f15E = 0x4210;
-    PS1_FN(StgFn, D_801161BC[r->f08])(r);
-    func_80017684((s32 *)((u8 *)r + 0x310), (s32 *)MEMMAP_PTR(SCRATCHPAD(0x120)), 8); /* PS1-layout */
-    func_8003346C((u8 *)r);
-    if (r->f00 & 2) {
-        func_8002C8CC((u8 *)r, 0x50, 0x200, 0);
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->rot2 = *(StgPos *)((u8 *)rec + 0x320); /* PS1-layout */
+    rec->f15E = 0x4210;
+    PS1_FN(StgFn, D_801161BC[rec->f08])(rec);
+    func_80017684((s32 *)((u8 *)rec + 0x310), (s32 *)MEMMAP_PTR(SCRATCHPAD(0x120)), 8); /* PS1-layout */
+    func_8003346C((u8 *)rec);
+    if (rec->f00 & 2) {
+        func_8002C8CC((u8 *)rec, 0x50, 0x200, 0);
     }
-    if (r->f36A & 8) {
-        if (*(s32 *)((u8 *)r + 0x5C) != *(s32 *)&r->f320) { /* PS1-layout */
-            if (*(s8 *)&r->f370 == 0) {
-                func_8001A050(0x147, &r->pos);
-                *(s8 *)&r->f370 = 0xA;
+    if (rec->f36A & 8) {
+        if (*(s32 *)((u8 *)rec + 0x5C) != *(s32 *)&rec->f320) { /* PS1-layout */
+            if (*(s8 *)&rec->f370 == 0) {
+                func_8001A050(0x147, &rec->pos);
+                *(s8 *)&rec->f370 = 0xA;
             } else {
-                *(s8 *)&r->f370 = *(s8 *)&r->f370 - 1;
+                *(s8 *)&rec->f370 = *(s8 *)&rec->f370 - 1;
             }
         } else {
-            *(s8 *)&r->f370 = 0;
+            *(s8 *)&rec->f370 = 0;
         }
-        *(StgPos *)s = *(StgPos *)((u8 *)r + 0x190); /* PS1-layout */
-        func_800341BC(s, 0xA0, 0, 0x8000, r->f01, s + 0x28 /* PS1-layout */,
+        *(StgPos *)s = *(StgPos *)((u8 *)rec + 0x190); /* PS1-layout */
+        func_800341BC(s, 0xA0, 0, 0x8000, rec->f01, s + 0x28 /* PS1-layout */,
                      *(u16 *)(s + 0x5C) /* PS1-layout */ | 0x4080000, 0, 0);
     }
     *(u32 *)(s + 0x28) = 0; /* PS1-layout */
