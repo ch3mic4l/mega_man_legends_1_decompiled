@@ -141,7 +141,7 @@ typedef struct {
 } StgRecF3A;
 STATIC_ASSERT(sizeof(StgRecF3A) == 0x3C, stgrecf3a_size);
 void func_801017F0(StgRec *arg0);
-void func_8010198C(StgRec *arg0);
+void St0a_step_scene_player_mode_30_cue(StgRec *arg0);
 void func_801019B0(StgRec *arg0);
 typedef void StgU8Fn(u8 *);
 extern u32 D_801158F4[];

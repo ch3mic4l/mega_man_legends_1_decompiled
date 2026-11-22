@@ -167,3 +167,4 @@ St0a_step_woods_scene_player_restore = 0x801014B0; // type:func
 St0a_step_woods_boss_cued_animation = 0x8010DC08; // type:func
 St0a_step_woods_actor_backstep_handoff = 0x80103530; // type:func
 St0a_init_scripted_actor_timer_rows = 0x8010FBD0; // type:func
+St0a_step_scene_player_mode_30_cue = 0x8010198C; // type:func

@@ -907,10 +907,11 @@ void func_801018B0(StgRec *r) {
 
 extern s8 D_800B55F8;
 
-/* When f10 is 0 clears f06 and sets D_800B55F8 to 0x30. */
-void func_8010198C(StgRec *r) {
-    if (r->f10 == 0) {
-        r->f06 = 0;
+/* On the cue's first frame, reset the scene substep and set
+ * the player mode byte at +0x448 to 0x30. */
+void St0a_step_scene_player_mode_30_cue(StgRec *scene) {
+    if (scene->f10 == 0) {
+        scene->f06 = 0;
         D_800B55F8 = 0x30;
     }
 }

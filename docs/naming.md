@@ -600,6 +600,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st0a 0x8010198C` | `St0a_step_scene_player_mode_30_cue` | func | Behaviour (m7-stgsingle14 r1). Woods fade scene table D_801158BC row 4 dispatches this cue. D_800B55F8 is the byte at D_800B51B0 + 0x448, used as PL_WORK.f448 by the preceding cue. |
 | `st05 0x801066D4` | `St05_start_scene_camera_script_after_fade` | func | Behaviour (m7-stgsingle14 r1). D_801307FC second eight-byte row via func_801068F4 and func_80106934 phase 3. D_800BC7F0 stores the camera command address, and func_8001F158 selects the next cue. |
 | `st05 0x801266F0` | `St05_step_actor_camera_cut` | func | Behaviour (m7-stgsingle14 r1). D_801323E4[2] via func_80125FF8 in Stg_hit_spin_step. func_8001E6C0 selects scripted camera mode. The position and angle triples are the same storage used by Camera_set_motion_position and Camera_set_motion_angles. |
 | `st02 0x801026E8` | `Stg_scene_step_ascending_actor` | func | Behaviour (m7-stgsingle14 r1). Opening Flight D_80107504[5] dispatches the actor. D_801074F4 leads through the ascent to Stg_scene_step_actor_departure at slot 2. func_80105724 positions the two effects relative to this actor. |
