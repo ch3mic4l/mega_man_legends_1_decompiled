@@ -578,7 +578,7 @@ void St06_step_message_06_actor_placement(StgHdlRec *ctl) {
 
 /* Moves the player's saved position 5 units along z each frame (16.16 copy and integer copy); sets f44 of the
  * linked record on frame 1 and on frame 0x96 requests stage 6, entry 1 and resets the handler. The request stores
- * follow the order St06_step_intro and func_80103ED0 use (func_80106A44 orders them differently); the unsigned addition
+ * follow the order St06_step_intro and func_80103ED0 use (St06_set_city_hall_entry_request orders them differently); the unsigned addition
  * keeps the wrapping position update defined. */
 void Stg_advance_player_entry1(StgHdlRec *hdr) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
