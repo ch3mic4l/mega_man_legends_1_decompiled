@@ -115,12 +115,12 @@ void Stg_entry_setup(void) {
     func_80100570();
 }
 
-void func_8001DEE4(void);
+void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
 
-/* Calls func_8001DEE4() and sets D_800989FC = 0. */
+/* Calls Scene_clear_spawned_actor_tracking() and sets D_800989FC = 0. */
 void func_80100570(void) {
-    func_8001DEE4();
+    Scene_clear_spawned_actor_tracking();
     D_800989FC = 0;
 }
 

@@ -134,7 +134,7 @@ void Stg_entry_setup(void) {
     Stg_reset_tracking_and_set_yass_entry_flags();
 }
 
-void func_8001DEE4(void);
+void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 extern u8 D_80110094[];
@@ -144,7 +144,7 @@ extern u8 D_8011009C[];
  * Yass entry's eight-byte flag row. */
 void Stg_reset_tracking_and_set_yass_entry_flags(void) {
     D_800989FC = 0;
-    func_8001DEE4();
+    Scene_clear_spawned_actor_tracking();
     func_8001E4C4(D_80110094, D_8011009C + D_800C1B62[0] * 8);
 }
 

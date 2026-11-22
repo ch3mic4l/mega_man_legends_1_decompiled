@@ -993,3 +993,5 @@ Contact_probe_damage_and_resolve = 0x80037694; // type:func
 Effect_take_line_primitive = 0x8002D4B8; // type:func
 Map_overlay_select_stage_row = 0x8005DC10; // type:func
 Map_overlay_flags = 0x80098004;
+Scene_clear_spawned_actor_tracking = 0x8001DEE4; // type:func
+Scene_spawned_actor_last_address = 0x800ACDBC;

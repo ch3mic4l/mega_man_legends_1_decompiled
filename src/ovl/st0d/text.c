@@ -19,7 +19,7 @@
 #include "cdqueue.h"
 #include "stage_id.h"
 
-void func_8001DEE4(void);
+void Scene_clear_spawned_actor_tracking(void);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
@@ -107,10 +107,10 @@ void Stg_entry_setup(void) {
     func_80100358();
 }
 
-/* Calls func_8001DEE4(), then func_8001E4C4(&D_8010C7D8, &D_8010C7E0[D_800C1B62[0]]), then sets
+/* Calls Scene_clear_spawned_actor_tracking(), then func_8001E4C4(&D_8010C7D8, &D_8010C7E0[D_800C1B62[0]]), then sets
  * D_800989FC to 0. */
 void func_80100358(void) {
-    func_8001DEE4();
+    Scene_clear_spawned_actor_tracking();
     func_8001E4C4((u8 *)&D_8010C7D8, (u8 *)&D_8010C7E0[D_800C1B62[0]]);
     D_800989FC = 0;
 }

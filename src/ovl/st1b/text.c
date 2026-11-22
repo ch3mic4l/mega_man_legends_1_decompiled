@@ -316,9 +316,9 @@ void Stg_entry_setup(void) {
     func_80100A20();
 }
 
-/* func_8001DEE4(); func_8001E4C4(D_8010DAA0, &D_8010DAA8[D_800C1B62[0]]); D_800989FC = 0. */
+/* Scene_clear_spawned_actor_tracking(); func_8001E4C4(D_8010DAA0, &D_8010DAA8[D_800C1B62[0]]); D_800989FC = 0. */
 void func_80100A20(void) {
-    func_8001DEE4();
+    Scene_clear_spawned_actor_tracking();
     func_8001E4C4((u8 *)D_8010DAA0, (u8 *)&D_8010DAA8[D_800C1B62[0]]);
     D_800989FC = 0;
 }

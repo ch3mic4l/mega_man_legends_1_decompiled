@@ -38,7 +38,7 @@ extern u8 D_80112300[];
 extern u8 D_8011234C[];
 void func_8010031C(void);
 void func_8001DCD0(u32);
-void func_8001DEE4(void);
+void Scene_clear_spawned_actor_tracking(void);
 void func_8001E460(s32, s32, s32);
 void func_8001E4C4(u8 *, u8 *);
 s32 Sce_flag_test(u32 arg0);

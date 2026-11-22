@@ -18,7 +18,7 @@
 #include "playerpos.h"
 #include "mojislot.h"
 #include "stage_id.h"
-void func_8001DEE4(void);
+void Scene_clear_spawned_actor_tracking(void);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];

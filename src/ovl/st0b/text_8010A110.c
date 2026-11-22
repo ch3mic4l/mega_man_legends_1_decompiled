@@ -47,7 +47,7 @@ extern u8 D_80119260[];
 extern u8 D_801192C8[];
 extern u8 D_801192FC[];
 void func_8010037C(void);
-void func_8001DEE4(void);
+void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
 void func_80100570(void);
 extern s8 D_800C1B62[];

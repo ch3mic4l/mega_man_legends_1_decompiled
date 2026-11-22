@@ -31,7 +31,7 @@ void Stg_script_cursors_advance(void);
 
 extern s32 D_800C4C58;
 
-void func_8001DEE4(void);
+void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 extern s32 D_801171D0;
@@ -132,10 +132,10 @@ void Stg_entry_setup(void) {
     func_80100780();
 }
 
-/* Calls func_8001DEE4(), then func_8001E4C4(&D_801171D0, &D_801171D8[D_800C1B62[0]]), then
+/* Calls Scene_clear_spawned_actor_tracking(), then func_8001E4C4(&D_801171D0, &D_801171D8[D_800C1B62[0]]), then
  * D_800989FC = 0. */
 void func_80100780(void) {
-    func_8001DEE4();
+    Scene_clear_spawned_actor_tracking();
     func_8001E4C4((u8 *)&D_801171D0, (u8 *)&D_801171D8[D_800C1B62[0]]);
     D_800989FC = 0;
 }

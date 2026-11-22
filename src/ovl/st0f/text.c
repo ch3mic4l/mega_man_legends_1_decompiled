@@ -15,7 +15,7 @@
 #include "ovl/stgrect.h"
 #include "playerpos.h"
 
-void func_8001DEE4(void);
+void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 extern s32 D_801058F8;
@@ -90,10 +90,10 @@ void Stg_entry_setup(void) {
     func_80100210();
 }
 
-/* Calls func_8001DEE4(), then func_8001E4C4(&D_801058F8, &D_80105900[D_800C1B62[0]]), then
+/* Calls Scene_clear_spawned_actor_tracking(), then func_8001E4C4(&D_801058F8, &D_80105900[D_800C1B62[0]]), then
  * clears D_800989FC. */
 void func_80100210(void) {
-    func_8001DEE4();
+    Scene_clear_spawned_actor_tracking();
     func_8001E4C4((u8 *)&D_801058F8, (u8 *)&D_80105900[D_800C1B62[0]]);
     D_800989FC = 0;
 }
