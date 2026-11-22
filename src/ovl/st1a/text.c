@@ -543,9 +543,9 @@ typedef struct {
     u8 pad00[0x10];
     s32 f10;
     u8 pad14[0x10];
-    u32 links[12];
+    u32 links[18];
 } MainGateOpeningCtl;
-PS1_LAYOUT(MainGateOpeningCtl, 0x54);
+PS1_LAYOUT(MainGateOpeningCtl, 0x6C);
 
 /* On opening cue 07 entry, clears flag mask 0x02 on scene actors
  * in link slots 4 through 9. */
@@ -733,18 +733,18 @@ void func_8010194C(StgRec *unused) {}
 void func_80101954(StgRec *rec) {
     u8 i; /* asm: andi v0,s0,0xff narrows s0; u32/s32: 43 lines, 308 vs 312 B. */
     StgFx *fx;
-    u8 *child;
+    ObjHdr *child;
 
     if (rec->f10 == 0) {
         i = 0;
         do {
-            child = PS1_P(u8, *(u32 *)((u8 *)rec + ((u32)i << 2) + 0x5C) /* PS1-layout */);
+            child = PS1_P(ObjHdr, ((MainGateOpeningCtl *)rec)->links[14 + (u32)i]);
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 ((ObjHdr *)fx)->flag = 1;
                 ((ObjHdr *)fx)->kind = 0x1C;
                 fx->f3 = 3;
-                fx->f0C = child[1]; /* PS1-layout: pool ID of the child object stored in the word at 0x5C + 4 * i */
+                fx->f0C = child->pool_id;
                 fx->f0D = 0;
             }
             fx = (StgFx *)func_80031618();
@@ -752,7 +752,7 @@ void func_80101954(StgRec *rec) {
                 ((ObjHdr *)fx)->flag = 1;
                 ((ObjHdr *)fx)->kind = 0x1C;
                 fx->f3 = 4;
-                fx->f0C = child[1]; /* PS1-layout: pool ID of the child object stored in the word at 0x5C + 4 * i */
+                fx->f0C = child->pool_id;
                 fx->f0D = i;
                 fx->f0E = 0;
             }
@@ -761,7 +761,7 @@ void func_80101954(StgRec *rec) {
                 ((ObjHdr *)fx)->flag = 1;
                 ((ObjHdr *)fx)->kind = 0x1C;
                 fx->f3 = 4;
-                fx->f0C = child[1]; /* PS1-layout: pool ID of the child object stored in the word at 0x5C + 4 * i */
+                fx->f0C = child->pool_id;
                 fx->f0D = i;
                 fx->f0E = 1;
             }
