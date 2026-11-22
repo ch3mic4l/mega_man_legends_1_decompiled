@@ -299,22 +299,23 @@ void func_8010E248(StgFx *fx) {
 extern u32 D_80114A60[];
 extern u32 D_80114A70[];
 
-/* Calls D_80114A60[f03](obj) when f0D is 0, otherwise D_80114A70[f03](obj). */
-void func_8010E264(ObjHdr *obj) {
-    if (((StgRec *)obj)->f0D == 0) {
-        PS1_FN(StgFn, D_80114A60[((StgRec *)obj)->f03])((StgRec *)obj);
+/* Step of a pool record of kind 3 (the kind table at 0x8010F2CC), a rising "puff" effect: its type f03 picks the handler, from the emitter table
+ * D_80114A60 while f0D is 0, from the particle table D_80114A70 once f0D is 1. Each emitter makes kind-3 records of its own type with f0D = 1, so
+ * the particles come back here. The puffs rise (f1E falls: negative Y is up), grow (f24) and fade (the colour word f18 steps down). */
+void Stg_puff_fx_step(ObjHdr *rec) {
+    if (((StgRec *)rec)->f0D == 0) {
+        PS1_FN(StgFn, D_80114A60[((StgRec *)rec)->f03])((StgRec *)rec);
     } else {
-        PS1_FN(StgFn, D_80114A70[((StgRec *)obj)->f03])((StgRec *)obj);
+        PS1_FN(StgFn, D_80114A70[((StgRec *)rec)->f03])((StgRec *)rec);
     }
 }
 
-/* The effect-record steps below are entries of the tables D_80137AB0/C0 (called as StgFn, taking a StgRec); the record is an effect record (StgFx). */
+/* The puff steps below are entries of the tables D_80114A60/70 (called as StgFn, taking a StgRec); the record is an effect record (StgFx). */
 #define FX(r) ((StgFx *)(r))
-/* Step of a short-lived spark effect record (called by the pool dispatcher func_800172F4 once a frame): every 4th count of its age (f09 below 7) it takes a free record
- * (func_80031618) and copies its position words, colour (f0C) and owner bytes into it as a kind-3 trail record living 8 frames (f0E) with the fixed colour words
- * 0x3D48004E / 0x2E404040, a start brightness of 0x20 and a size of 1 or 2; the age advances by 0 or 1 a frame, and at 7 the record frees itself (func_80031988).
- * The same function as st05's func_8012CC84 (identical asm: tools/families.py). */
-void func_8010E2D0(StgRec *rec) {
+/* Type 0 emitter of the puff effect: while its age f09 is below 7, every 4th count it takes a free pool record (func_80031618) and starts a
+ * type-0 particle there (kind 3, f0D = 1, life f0E 8, the parent's position words, colour words 0x3D48004E / 0x2E404040, brightness 0x20,
+ * size 1 or 2); the age advances by 0 or 1 a frame, and at 7 the record frees itself (func_80031988). Same asm as st05's func_8012CC84. */
+void Stg_puff_emit_short(StgRec *rec) {
     StgFx *child;
     u32 age = FX(rec)->f09; /* frames the record has lived (f09) */
 
@@ -344,13 +345,12 @@ void func_8010E2D0(StgRec *rec) {
     }
 }
 
-/* The effect-record steps below are entries of the tables D_80137AB0/C0 (called as StgFn, taking a StgRec); the record is an effect record (StgFx). */
+/* The puff steps below are entries of the tables D_80114A60/70 (called as StgFn, taking a StgRec); the record is an effect record (StgFx). */
 #define FX(r) ((StgFx *)(r))
-/* A third spark step with a life count (f0E, a signed byte of frames left; an odd/even count picks the drift): while it is above 0, every 3rd count the brightness f22 (below 0x80) rises by 0x20;
- * the position words f1C and f20 each drift by a random 0 or 1, f1E falls by 1 or 2 (the count's parity) plus a random 0 or 1, and on an even count the size f24 grows by 1; the word f18 steps by -0x20202
- * and the count falls by 1. At 0 or below the record frees itself (func_80031988).
- * The same function as st05's func_8012CD7C (identical asm: tools/families.py). */
-void func_8010E3C8(StgRec *rec) {
+/* Type 0 particle of the puff effect: while its life f0E (signed byte) is above 0, every 3rd count the brightness f22 (below 0x80) gains 0x20;
+ * f1C and f20 drift by 0 or 1, f1E falls by 1 or 2 (odd or even life) plus 0 or 1, so the puff rises (negative Y is up); on even lives the size
+ * f24 grows by 1; the colour word f18 steps by -0x20202 and the life counts down. At 0 the record frees itself. Same asm as st05's func_8012CD7C. */
+void Stg_puff_particle_short(StgRec *rec) {
     s8 life = FX(rec)->f0E; /* signed byte local: an s32 gives 300 B (9 differing lines) instead of 316 B */
 
     if (life > 0) {
@@ -374,10 +374,10 @@ void func_8010E3C8(StgRec *rec) {
     }
 }
 
-/* The same step with a longer life (age below 0x30, a trail record every 16th count): the new kind-3 record lives 0x10 frames, its position is the parent's plus a random
- * 0..3 on each axis, its size is 2 or 3, and the age advances by 0..3 a frame.
- * The same function as st05's func_8012CEB8 (identical asm: tools/families.py). */
-void func_8010E504(StgRec *rec) {
+/* Type 1 emitter of the puff effect, the longer one: while its age f09 is below 0x30, every 16th count it starts a type-1 particle living 0x10
+ * frames at its position plus 0..3 on each axis, size 2 or 3 (otherwise as the type 0 emitter); the age advances by 0..3 a frame, then the record
+ * frees itself (func_80031988). Same asm as st05's func_8012CEB8. */
+void Stg_puff_emit_long(StgRec *rec) {
     StgFx *child;
     s32 r;
     u32 age = FX(rec)->f09; /* frames the record has lived (f09) */
@@ -409,13 +409,11 @@ void func_8010E504(StgRec *rec) {
     }
 }
 
-/* The effect-record steps below are entries of the tables D_80137AB0/C0 (called as StgFn, taking a StgRec); the record is an effect record (StgFx). */
+/* The puff steps below are entries of the tables D_80114A60/70 (called as StgFn, taking a StgRec); the record is an effect record (StgFx). */
 #define FX(r) ((StgFx *)(r))
-/* Step of a kind-3 trail record: f0E is its remaining life in frames. While it is above 0, every frame the position words f1C and f20 drift by a random 0 or 1 and f1E falls by
- * 1 or 2 plus a random 0 or 1 (2 on even lives, 1 on odd); on every 6th life (life % 6 == 0) the brightness f22 first grows by 0x20 while it is below 0x80; the size f24 grows on
- * even lives, the colour word f18 goes darker by 0x20202 and the life counts down. At 0 the record frees itself (func_80031988).
- * The same function as st05's func_8012CFDC (identical asm: tools/families.py). */
-void func_8010E628(StgRec *rec) {
+/* Type 1 particle of the puff effect: the type 0 particle with the brightness step on every 6th life instead of every 3rd. It rises (f1E falls
+ * by 1 or 2 plus 0 or 1: negative Y is up), grows on even lives, fades (f18 -0x20202) and frees itself at life 0. Same asm as st05's func_8012CFDC. */
+void Stg_puff_particle_long(StgRec *rec) {
     s8 life = FX(rec)->f0E; /* signed byte: the sign test and the `% 6` narrow to a byte in the original (s32 gives 304 B) */
 
     if (life > 0) {
@@ -439,37 +437,39 @@ void func_8010E628(StgRec *rec) {
     }
 }
 
-/* Does nothing unless f0F is 1. Then, when f09 has none of the bits of mask 0x07 set: fx = func_80031618(); when it is non-null: fx->kind = 3; f2, f3, f0C, f0F copied from obj; f0D = 1; f0E = 0x40 - (rand() & 0xF); f1C = obj's f1C - (rand() & 0x7F); f20 likewise; f1E copied; f14 = 0x3D48004E; f18 = 0x2E404040; f22 = 0x20; f23 = 0; f24 = (rand() & 0x3F) + 0xDC. In either case f09 += rand() & 3. */
-void func_8010E768(StgRec *r) {
-    StgFx *obj = (StgFx *)r;
-    StgFx *fx;
+/* Type 2 emitter of the puff effect, a continuous one: it runs only while f0F is 1 and never frees itself. Every 8th count of f09 it starts a
+ * type-2 particle (life 0x31..0x40, position spread back by 0..0x7F on X and Z, size 0xDC..0x11B, f0F copied); f09 advances by 0..3 a frame.
+ * Same asm as st05's func_8012D11C. */
+void Stg_puff_emit_continuous(StgRec *rec) {
+    StgFx *emitter = (StgFx *)rec;
+    StgFx *child;
 
-    if (obj->f0F == 1) {
-        if (!(obj->f09 & 7)) {
-            fx = (StgFx *)func_80031618();
-            if (fx != NULL) {
-                fx->kind = 3;
-                fx->f2 = obj->f2;
-                fx->f3 = obj->f3;
-                fx->f0C = obj->f0C; /* f0C copied before the f0D store: store order kept for the match */
-                fx->f0D = 1;
-                fx->f0E = 0x40 - (rand() & 0xF);
-                fx->f0F = obj->f0F;
-                fx->f1C = obj->f1C - (rand() & 0x7F);
-                fx->f20 = obj->f20 - (rand() & 0x7F);
-                fx->f1E = obj->f1E; /* f1E before f14/f18: store order kept for the match */
-                fx->f14 = 0x3D48004E;
-                fx->f18 = 0x2E404040;
-                fx->f22 = 0x20;
-                fx->f23 = 0;
-                fx->f24 = (rand() & 0x3F) + 0xDC;
+    if (emitter->f0F == 1) {
+        if (!(emitter->f09 & 7)) {
+            child = (StgFx *)func_80031618();
+            if (child != NULL) {
+                child->kind = 3;
+                child->f2 = emitter->f2;
+                child->f3 = emitter->f3;
+                child->f0C = emitter->f0C; /* f0C copied before the f0D store: store order kept for the match */
+                child->f0D = 1;
+                child->f0E = 0x40 - (rand() & 0xF);
+                child->f0F = emitter->f0F;
+                child->f1C = emitter->f1C - (rand() & 0x7F);
+                child->f20 = emitter->f20 - (rand() & 0x7F);
+                child->f1E = emitter->f1E; /* f1E before f14/f18: store order kept for the match */
+                child->f14 = 0x3D48004E;
+                child->f18 = 0x2E404040;
+                child->f22 = 0x20;
+                child->f23 = 0;
+                child->f24 = (rand() & 0x3F) + 0xDC;
             }
         }
-        obj->f09 += rand() & 3;
+        emitter->f09 += rand() & 3;
     }
 }
 
-/* The record func_8011408C steps (a falling debris piece: PS1-layout, 0x26 bytes seen): a life counter at 0xE, a word at 0x18 and four halfwords at 0x1C..0x24. */
+/* The record Stg_puff_particle_fast steps (a rising puff particle, st0b func_8011408C; PS1-layout, 0x26 bytes seen): a life counter at 0xE, a word at 0x18 and four halfwords at 0x1C..0x24. */
 typedef struct {
     u8 pad00[0x0E];
     s8 life;    /* 0x0E */
@@ -482,67 +482,71 @@ typedef struct {
     u16 f24;    /* 0x24 */
 } Stg114Debris;
 PS1_LAYOUT(Stg114Debris, 0x28);
-/* When life is above 0: f1C -= rand() & 7; f20 -= rand() & 7; f1E = f1E - 0xA - (rand() & 7); life--; f24 += 2; f18 += 0xFFFEFEFF. Otherwise func_80031988(h). */
-void func_8010E890(StgRec *h) {
-    Stg114Debris *debris = (Stg114Debris *)h; /* PS1-layout */
+/* Type 2 particle of the puff effect, a fast riser: while its life is above 0, f1C and f20 drift back by 0..7 and f1E falls by 0xA..0x11 a frame
+ * (it rises: negative Y is up); the size f24 grows by 2, the colour word f18 steps by 0xFFFEFEFF and the life counts down. At 0 the record frees
+ * itself (func_80031988). Same asm as st05's func_8012D244. */
+void Stg_puff_particle_fast(StgRec *rec) {
+    Stg114Debris *puff = (Stg114Debris *)rec; /* PS1-layout */
 
-    if (debris->life > 0) {
-        debris->f1C = debris->f1C - (rand() & 7);
-        debris->f20 = debris->f20 - (rand() & 7);
-        debris->f1E = (u16)(debris->f1E - 0xA) - (rand() & 7); /* the narrow cast of the first step keeps cc1 from folding 0xA into the random term */
-        debris->life--;
-        debris->f24 += 2;
-        debris->f18 += 0xFFFEFEFF;
+    if (puff->life > 0) {
+        puff->f1C = puff->f1C - (rand() & 7);
+        puff->f20 = puff->f20 - (rand() & 7);
+        puff->f1E = (u16)(puff->f1E - 0xA) - (rand() & 7); /* the narrow cast of the first step keeps cc1 from folding 0xA into the random term */
+        puff->life--;
+        puff->f24 += 2;
+        puff->f18 += 0xFFFEFEFF;
         return;
     }
-    func_80031988((u8 *)h);
+    func_80031988((u8 *)rec);
 }
 
-/* A spawner: makes kind-3 copies of this record at random offsets from pool records (func_80031618)
- * until its count f09 reaches 7, and frees itself (func_80031988) when done.
- * The same function as st05's func_8012D2F4 (identical asm: tools/families.py). */
-void func_8010E940(StgRec *obj) {
-    StgFx *fx; /* every use of obj is cast: a StgFx * local copy of it lands in s2 (308 B, 17 differing lines) */
+/* Type 3 emitter of the puff effect, a burst: while its age f09 is below 7, every 4th count it starts a type-3 particle (life its own f0E less
+ * 0..0xF, rise speed f0F copied, position spread back by 0..0x3F on X and Z, size 0xA0..0xBF); the age advances by 0 or 1 a frame, and at 7 the
+ * record frees itself (func_80031988). Same asm as st05's func_8012D2F4. */
+void Stg_puff_emit_burst(StgRec *rec) {
+    StgFx *child; /* every use of rec is cast: a StgFx * local copy of it lands in s2 (308 B, 17 differing lines) */
 
-    if (((StgFx *)obj)->f09 < 7U) {
-        if (!(((StgFx *)obj)->f09 & 3)) {
-            fx = (StgFx *)func_80031618();
-            if (fx != NULL) {
-                fx->kind = 3;
-                fx->f2 = ((StgFx *)obj)->f2;
-                fx->f3 = ((StgFx *)obj)->f3;
-                fx->f0C = ((StgFx *)obj)->f0C; /* f0C copied before the f0D store: store order kept for the match */
-                fx->f0D = 1;
-                fx->f0E = ((StgFx *)obj)->f0E - (rand() & 0xF);
-                fx->f0F = ((StgFx *)obj)->f0F;
-                fx->f1C = ((StgFx *)obj)->f1C - (rand() & 0x3F);
-                fx->f20 = ((StgFx *)obj)->f20 - (rand() & 0x3F);
-                fx->f1E = ((StgFx *)obj)->f1E;
-                fx->f14 = 0x3D48004E;
-                fx->f18 = 0x2E404040;
-                fx->f22 = 0x20;
-                fx->f23 = 0;
-                fx->f24 = (rand() & 0x1F) + 0xA0;
+    if (((StgFx *)rec)->f09 < 7U) {
+        if (!(((StgFx *)rec)->f09 & 3)) {
+            child = (StgFx *)func_80031618();
+            if (child != NULL) {
+                child->kind = 3;
+                child->f2 = ((StgFx *)rec)->f2;
+                child->f3 = ((StgFx *)rec)->f3;
+                child->f0C = ((StgFx *)rec)->f0C; /* f0C copied before the f0D store: store order kept for the match */
+                child->f0D = 1;
+                child->f0E = ((StgFx *)rec)->f0E - (rand() & 0xF);
+                child->f0F = ((StgFx *)rec)->f0F;
+                child->f1C = ((StgFx *)rec)->f1C - (rand() & 0x3F);
+                child->f20 = ((StgFx *)rec)->f20 - (rand() & 0x3F);
+                child->f1E = ((StgFx *)rec)->f1E;
+                child->f14 = 0x3D48004E;
+                child->f18 = 0x2E404040;
+                child->f22 = 0x20;
+                child->f23 = 0;
+                child->f24 = (rand() & 0x1F) + 0xA0;
             }
         }
-        ((StgFx *)obj)->f09 += rand() & 1;
+        ((StgFx *)rec)->f09 += rand() & 1;
         return;
     }
-    func_80031988((u8 *)obj);
+    func_80031988((u8 *)rec);
 }
 
-/* When the signed byte at f0E is above 0: f1C -= rand() & 3; f20 -= rand() & 3; f1E -= f0F + (rand() & 3); f0E--; f24 += 2; f18 += 0xFFFEFEFF. Otherwise func_80031988(obj). */
-void func_8010EA6C(StgRec *obj) {
-    if (*(s8 *)&((StgFx *)obj)->f0E > 0) {
-        ((StgFx *)obj)->f1C = ((StgFx *)obj)->f1C - (rand() & 3);
-        ((StgFx *)obj)->f20 = ((StgFx *)obj)->f20 - (rand() & 3);
-        ((StgFx *)obj)->f1E = ((StgFx *)obj)->f1E - (((StgFx *)obj)->f0F + (rand() & 3));
-        ((StgFx *)obj)->f0E--;
-        ((StgFx *)obj)->f24 += 2;
-        ((StgFx *)obj)->f18 += 0xFFFEFEFF;
+/* Type 3 particle of the puff effect: while its life f0E is above 0, f1C and f20 drift back by 0..3 and f1E falls by the rise speed f0F plus
+ * 0..3 (it rises: negative Y is up); the size f24 grows by 2, f18 steps by 0xFFFEFEFF and the life counts down. At 0 it frees itself
+ * (func_80031988). Same asm as st05's func_8012D420. */
+void Stg_puff_particle_burst(StgRec *rec) {
+    if (*(s8 *)&((StgFx *)rec)->f0E > 0) {
+        ((StgFx *)rec)->f1C = ((StgFx *)rec)->f1C - (rand() & 3);
+        ((StgFx *)rec)->f20 = ((StgFx *)rec)->f20 - (rand() & 3);
+        ((StgFx *)rec)->f1E = ((StgFx *)rec)->f1E - (((StgFx *)rec)->f0F + (rand() & 3));
+        ((StgFx *)rec)->f0E--;
+        ((StgFx *)rec)->f24 += 2;
+        ((StgFx *)rec)->f18 += 0xFFFEFEFF;
         return;
     }
-    func_80031988((u8 *)obj);
+    func_80031988((u8 *)rec);
 }
 
 extern u32 D_80114A80[];
