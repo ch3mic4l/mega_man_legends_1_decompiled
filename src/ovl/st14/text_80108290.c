@@ -2636,7 +2636,7 @@ s32 func_8010DA30(StgRec *, s32, s32);
 
 /* Wait 0x1E ticks in the group contact phase. Record the applicable contact result
  * and mark the phase complete for the group motion handler. */
-void St14_step_lake_group_contact_delay(StgRec *actor) {
+void func_8010CAAC(StgRec *actor) {
     s32 hit;
     /* NEEDED: widening ticks_left to u32 or s32 changes 1 instruction line. */
     u16 ticks_left;
