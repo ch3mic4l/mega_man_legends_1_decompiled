@@ -2020,7 +2020,7 @@ s32 Stg_react_pick_weighted(StgRec *r) {
     return 1;
 }
 
-/* The hit reaction of an actor slot whose group sits at +0x348 (PS1-layout; called by st00's Stg_kind_actor_update when group flag bit 1 is set; always returns 1): the word +0x35C gives the
+/* The hit reaction of an actor slot whose group sits at +0x348 (PS1-layout; called by this overlay's Stg_kind_actor_update (st09, above) when group flag mask 0x02 is set; always returns 1): the word +0x35C gives the
  * damage (low 24 bits) and the hit modes (0x38000000; none: sound 0xA3). The damage is taken off +0x6E (the old value goes to +0xB2); at or below 0 the group flag 2 is cleared and
  * 0x88 set, and the damage becomes the step length of the descriptor (D_80098844 by the byte +2, byte +9). With group flag 8 the step counter +0x352 runs up by the damage:
  * below the length (and bit 0x20000000 clear) the sound is 0xA0, else sound 0xA2 and the turn: func_80031198 gives the bearing to the target (the record's position, or the

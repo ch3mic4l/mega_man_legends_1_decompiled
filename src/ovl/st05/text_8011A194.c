@@ -9005,9 +9005,9 @@ PS1_LAYOUT(StgSubCCTimer, 0x1E);
 void Stg_route_check_separation(StgRec *, StgRec *);
 s16 Stg_route_way_clear(StgRec *, StgRec *);
 /* Per-frame spacing pass over the route actors of a group (the record's f03 picks the group): each actor's flags 0x06 (fDB) are
- * cleared and Stg_route_check_separation runs it against every other one. An actor that waits (sub flag 0x20) moves on (flag 0x01,
- * unless 0x40; 0x30 cleared) once Stg_route_way_clear has held against all the others for 16 frames in a row; with 0x50 set a 15-frame
- * pause comes first. */
+ * cleared and Stg_route_check_separation runs it against every other one. A waiting actor (sub flag 0x20) moves on (flag 0x01,
+ * unless 0x40; 0x30 cleared) when its counter fE8 reaches 16: +1 per update in which Stg_route_way_clear holds against all the others,
+ * 0 when one blocks. With 0x50 set it first counts fE8 down, then seeds it to 15 and checks in that update: one clear check releases it. */
 void Stg_route_group_keep_distance(StgRec *obj) {
     StgRec *actor;
     StgSubCCTimer *sub;

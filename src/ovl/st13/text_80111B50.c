@@ -396,8 +396,8 @@ void Stg_actor4e0_wait_for_flag(StgRec *obj) {
 
 /* Entry 1 of the f09 table of the +0x4E0 actor (st13 D_801185DC; entry 0 Stg_actor4e0_wait_for_flag): looks around on the spot. It
  * turns its angle +0x518 by 0x200 a frame either way (twice that, and shorter runs, when bit 0 of the random +0x4E2 is set) for 10 or
- * 5 frames, pauses 8 and repeats; after four turns with the scene flag set it is done (group flag 1). With the flag set, a close
- * player (f80 <= 0x1FFFF) or a hit sends it to f09 4 (Stg_actor4e0_drop_and_land). */
+ * 5 frames, pauses 8 and repeats; after four turns it is done (group flag 1) when f03 mask 0x80 or the scene flag is set. With
+ * either set, a close player (f80 <= 0x1FFFF) or a hit sends it to f09 4 (Stg_actor4e0_drop_and_land). */
 void Stg_actor4e0_look_around(StgRec *rec) {
     StgLiftSub *sub;
     s32 shift;
