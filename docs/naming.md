@@ -5494,3 +5494,9 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st0d:func_80100DF0` | `St0d_step_boat_repair_scene_start` (proposed) | func | m7-stgsingle9 r1. D_8010C840[0] installs the repair scene records and waits for player readiness before requesting CD item 0x12. Extentlint flagged the existing word view over f0C and raw player flag read. |
 | `st0d:func_80101C64` | `St0d_step_boat_shop_entry_fade` (proposed) | func | m7-stgsingle9 r1. D_8010D258[5] queues entry 5 and fades at 0xFE. The existing raw access to Player_work byte 0 triggers extentlint. |
 | `st0d:func_80101D3C` | `St0d_step_boat_shop_entry_short_fade` (proposed) | func | m7-stgsingle9 r1. D_8010D430[1] queues entry 5 and fades at 0xDD. The existing raw access to Player_work byte 0 triggers extentlint. |
+
+### m7-stgsingle12 r1: single-copy stage functions named
+
+| Old | Name | Kind | Source |
+| --- | --- | --- | --- |
+| func_8011AD8C (st06) | St06_init_texture_u_scroll | func | Behaviour. D_80125A6C[0] via func_8011AD50 resolves HED key 0x200000 with func_8003AC24 and resets the scroll counter before slot 1. |
