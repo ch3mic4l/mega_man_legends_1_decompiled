@@ -3191,7 +3191,7 @@ void func_80107450(StgRec *r) {
 /* When fE8 is non-zero: mask 0x20000000 sets f0C = 1, f09 = 2 and f66 = Math_heading_xz(0, 0, the halfword at fF0, the halfword at fF4); mask 0x02000000 sets f09 = 2;
  * mask 0x08000000 together with any of 0x00FFFFFF sets f09 = 2.
  * Calls D_8011048C[f09](rec); func_800341BC(&pos, 0x20, 0, 0x8000, f01, rec + 0xE8, 0x04080000, 0x800000, 0); fE8 = 0. */
-void func_8010753C(StgRec *rec, s32 unused) {
+void Stg_hoverer_step(StgRec *rec, s32 unused) {
     u32 flags = rec->fE8;
     StgSubCC *s = (StgSubCC *)((u8 *)rec + 0xCC); /* PS1-layout: the sub-record at +0xCC, viewed as StgSubCC */
 

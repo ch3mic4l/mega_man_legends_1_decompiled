@@ -6164,7 +6164,7 @@ extern u32 D_80132288[];
 /* Per-frame step of a stage object. When fE8 is nonzero: the mask 0x20000000 sets f0C 1, f09 2 and f66 from Math_heading_xz(0, 0, fF0, fF4); the
  * mask 0x02000000 sets f09 2; the mask 0x08000000 together with a nonzero low 24 bits sets f09 2. It then runs the handler D_80132288[f09], registers
  * the record with func_800341BC (0x20 and the position at +0x14) and clears the word +0xE8. */
-void func_80124B7C(StgRec *obj) {
+void Stg_hoverer_step(StgRec *obj) {
     u32 hit_flags;
     u8 *sub_bytes;
 

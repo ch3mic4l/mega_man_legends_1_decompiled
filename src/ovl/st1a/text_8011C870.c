@@ -2246,7 +2246,7 @@ void func_80120C54(StgRec *r) {
  * nonzero low 24 bits sets f09 to 2. Then calls the handler D_801330B8[f09] and
  * func_800341BC(&pos, 0x20, 0, 0x8000, f01, the word at offset 0xE8, 0x04080000, 0x800000, 0),
  * and clears that word at 0xE8. */
-void func_80120D40(StgRec *record) {
+void Stg_hoverer_step(StgRec *record) {
     u32 hit_flags;
     StgSubCC *sub;
 

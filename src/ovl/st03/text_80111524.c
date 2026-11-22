@@ -967,7 +967,7 @@ extern u32 D_80117448[];
 
 /* When fE8 is non-zero: with mask 0x20000000, f0C = 1, f09 = 2, f66 = Math_heading_xz(0, 0, fF0, fF4); with mask 0x02000000, f09 = 2; with mask 0x08000000 and any of the
  * low 24 bits, f09 = 2. Then calls the handler D_80117448[f09], func_800341BC(pos, 0x20, 0, 0x8000, f01, rec + 0xE8, 0x04080000, 0x800000, 0) and clears the word at +0xE8. */
-void func_801129E8(StgRec *rec) {
+void Stg_hoverer_step(StgRec *rec) {
     u8 *sub;
     u32 flags;
 

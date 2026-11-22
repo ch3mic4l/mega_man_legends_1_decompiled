@@ -2765,7 +2765,7 @@ extern u32 D_80115E9C[];
  * of mask 0x00FFFFFF: f09 = 2. Then, always: D_80115E9C[f09](rec), func_800341BC(rec + 0x14, 0x20,
  * 0, 0x8000, f01, rec + 0xCC + 0x1C, 0x04080000, 0x800000, 0), and the word at rec + 0xCC + 0x1C =
  * 0. */
-void func_801119D0(StgRec *rec) {
+void Stg_hoverer_step(StgRec *rec) {
     u32 flags;
     StgSubCC *sub = (StgSubCC *)((u8 *)rec + 0xCC); /* PS1-layout */
 

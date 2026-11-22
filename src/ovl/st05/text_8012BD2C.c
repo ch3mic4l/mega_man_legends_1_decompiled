@@ -667,7 +667,7 @@ s32 func_80124494(u8 *arg0);
 s32 func_801244B8(u8 *arg0);
 s32 Math_heading_xz(s32, s32, s32, s32);
 extern u32 D_80132288[];
-void func_80124B7C(StgRec *arg0);
+void Stg_hoverer_step(StgRec *arg0);
 void func_80124C8C(StgRec *arg0);
 void func_80124E28(u8 *arg0, s16 arg1);
 void St05_init_actor_at_floor(StgRec *arg0);
