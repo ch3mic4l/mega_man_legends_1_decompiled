@@ -1680,50 +1680,50 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle12 r1: st06 text_80103438.c 80103A8C scene actor swap and its declaration | in review: names and evidence in docs/naming.md |
 | farmhits (lane1) | m7-stgsingle12 r1: st05 title cue declaration identifiers for 801011A0 and 80101228 in text_801060D4.c, text_8010AECC.c, text_8010C8A0.c, text_80110214.c, text_80110D38.c, text_80111F80.c, text_80113E6C.c, text_80116F7C.c, text_8011A194.c, text_8012AB24.c, text_8012B314.c and text_8012BD2C.c | in review: declarations follow the two names in docs/naming.md |
 | farmhits (lane1) | m7-stgsingle14 r1: st05 text.c 80101420 title player handoff and its PC fixture | released: lane3 m7-ps1split2fix r1 still lists Q3 in review |
-| farmhits (lane1) | m7-stgsingle14 r1: src/ovl/st04/text.c (80104E28), src/ovl/st0b/text_80101270.c (80106C90), and their symbol entries | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: src/ovl/st06/text_8010246C.c (8010305C); src/ovl/st0b/text.c (801006F0); src/ovl/st0a/text_8010F1F0.c (8010FBD0) with its header comment and PC fixture, and their symbol entries | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st06 text_8010246C.c 80102F5C and 80102A70, st06 text_80106618.c 80107418, and their exact declaration lines in include/ovl/st06_decls.h | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st05 text_80116F7C.c 801176C0 and st05 text_8012B314.c 8012BB3C, including exact declarations and references | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st08 text.c 80101FE0; st04 text_8010A32C.c 8010A484 and its call and declarations in text_8010A044.c; st05 text_80116F7C.c 80118748 | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st06 text_801142A8.c 80114880 and text_8010246C.c 80103304, with their exact declaration lines in include/ovl/st06_decls.h | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st0d text.c 801005B8 and its declaration in text_80104C9C.c; st0b text.c 80100C34 and its declarations in text_80101270.c, text_8010A110.c, text_80116A88.c and text_80118D40.c | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st06 text_8010D2E8.c 8010E34C contribution dialogue selector | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st0b text_80116A88.c 80117220 encounter cue wait and its declaration in text_80118D40.c | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st05 text_8010AECC.c 8010BE64 animation timer and text_80116F7C.c 80117608 pause cycle | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st09 text.c 80100B20 entry actor slot setup and direct refs | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st0d text.c 80101548 entry request setup and its declaration in text_80104C9C.c | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st02 text.c flight cues 80101800 and 80101500, including the declaration in text_80103D8C.c | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st06 text_8010246C.c 80103280 mode cues and the exact declaration line in include/ovl/st06_decls.h | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st0b text.c 801005EC, declarations in text_80101270.c, text_8010A110.c, text_80116A88.c and text_80118D40.c; text_80116A88.c 80117E2C sound cue and its exact caller | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st00 text_80118B1C.c 80119470 animation script switch | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st00 text_8010A9C8.c 8010EC54 title actor tracking | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st03 text_8010A5D0.c 8010A9A8 animation cue wait | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st0b text_8010A110.c 8011325C trail burst, exact callers and declaration | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st06 text_801142A8.c 80115078 and 80115128, including its exact declaration in include/ovl/st06_decls.h | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st05 text_80116F7C.c 801178EC actor contact update and table slot | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st02 text.c 801026E8 ascent dispatcher and declaration in text_80103D8C.c | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st05 text_8011A194.c 801266F0 scripted camera cut and its symbol entry | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st05 text_801060D4.c 801066D4 fade cue and its linked callback slot | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st0a text.c 8010198C and 80102F58 with their exact declarations in text_801077D4.c, text_80108794.c, text_8010F1F0.c, text_80103168.c, text_80114268.c and text_80113D90.c | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st07 text.c 8010212C attract-demo scene actor initializer | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st06 text_801142A8.c 801155E8 forward motion mode | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st06 text_8010FF90.c 80110CFC scene path actor initializer | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st05 text_8011A194.c 8012603C hit-spin slowdown and its declarations in text_8012B314.c, text_8012AB24.c and text_8012BD2C.c | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st00 text_8010A9C8.c 8010ECF0 fixed-pose title actor initializer | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st00 text_801010C4.c 801016EC title drifting effect pair | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st08 text.c 80100984 area fallback pool callback | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st0d text.c 801012DC spawn cue and declaration in text_80104C9C.c | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st0a text.c 80103028 Woods mode callback and declarations in text_801077D4.c, text_80108794.c, text_8010F1F0.c, text_80103168.c, text_80114268.c and text_80113D90.c | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st06 text_8010EE38.c 8010F850 actor ground snap | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st05 text_8011A194.c 8012649C hit-spin reset and declarations in text_8012B314.c, text_8012AB24.c and text_8012BD2C.c | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st05 text_8010C8A0.c 80110154 and 801101C0 raid dialogue animations | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st00 text_8010A9C8.c 8010E34C, 8010E3FC, 8010EA34 and 8010EB44 pose callbacks and declaration in text_80106B10.c | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st00 text_801010C4.c 801014EC, 80101528, 80101794 and 80101844 actor and effect cues | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st05 text_8010AECC.c 8010BF3C offset actor animation | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st05 text_8011A194.c 8011F5A0 animation block cue | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st00 text_801010C4.c 801015C8 title turn cue | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: st00 `src/ovl/st00/text_8010A9C8.c` 8010E0AC and 8010E198, `src/ovl/st00/text.c` 801009B0, symbol and naming rows | in progress |
-| farmhits (lane1) | m7-stgsingle14 r1: `src/ovl/st05/text_80113E6C.c`, `801145D0` companion handoff | in progress |
+| farmhits (lane1) | m7-stgsingle14 r1: src/ovl/st04/text.c (80104E28), src/ovl/st0b/text_80101270.c (80106C90), and their symbol entries | in review: see .team/m7-stgsingle14-r1-report.md for st04. Released: st0b 80106C90 retains an unresolved record view. |
+| farmhits (lane1) | m7-stgsingle14 r1: src/ovl/st06/text_8010246C.c (8010305C); src/ovl/st0b/text.c (801006F0); src/ovl/st0a/text_8010F1F0.c (8010FBD0) with its header comment and PC fixture, and their symbol entries | in review: see .team/m7-stgsingle14-r1-report.md |
+| farmhits (lane1) | m7-stgsingle14 r1: st06 text_8010246C.c 80102F5C and 80102A70, st06 text_80106618.c 80107418, and their exact declaration lines in include/ovl/st06_decls.h | in review: see .team/m7-stgsingle14-r1-report.md |
+| farmhits (lane1) | m7-stgsingle14 r1: st05 text_80116F7C.c 801176C0 and st05 text_8012B314.c 8012BB3C, including exact declarations and references | in review: see .team/m7-stgsingle14-r1-report.md for st05 801176C0. Released: 8012BB3C trial reverted after caller form findings. |
+| farmhits (lane1) | m7-stgsingle14 r1: st08 text.c 80101FE0; st04 text_8010A32C.c 8010A484 and its call and declarations in text_8010A044.c; st05 text_80116F7C.c 80118748 | in review: see .team/m7-stgsingle14-r1-report.md for st04 8010A484 and st05 80118748. Released: st08 trial reverted pending an allocator-capacity proof. |
+| farmhits (lane1) | m7-stgsingle14 r1: st06 text_801142A8.c 80114880 and text_8010246C.c 80103304, with their exact declaration lines in include/ovl/st06_decls.h | in review: see .team/m7-stgsingle14-r1-report.md |
+| farmhits (lane1) | m7-stgsingle14 r1: st0d text.c 801005B8 and its declaration in text_80104C9C.c; st0b text.c 80100C34 and its declarations in text_80101270.c, text_8010A110.c, text_80116A88.c and text_80118D40.c | in review: see .team/m7-stgsingle14-r1-report.md |
+| farmhits (lane1) | m7-stgsingle14 r1: st06 text_8010D2E8.c 8010E34C contribution dialogue selector | in review: see .team/m7-stgsingle14-r1-report.md |
+| farmhits (lane1) | m7-stgsingle14 r1: st0b text_80116A88.c 80117220 encounter cue wait and its declaration in text_80118D40.c | in review: see .team/m7-stgsingle14-r1-report.md |
+| farmhits (lane1) | m7-stgsingle14 r1: st05 text_8010AECC.c 8010BE64 animation timer and text_80116F7C.c 80117608 pause cycle | in review: see .team/m7-stgsingle14-r1-report.md |
+| farmhits (lane1) | m7-stgsingle14 r1: st09 text.c 80100B20 entry actor slot setup and direct refs | released: entry loader trial reverted pending an allocator-capacity proof |
+| farmhits (lane1) | m7-stgsingle14 r1: st0d text.c 80101548 entry request setup and its declaration in text_80104C9C.c | in review: see .team/m7-stgsingle14-r1-report.md |
+| farmhits (lane1) | m7-stgsingle14 r1: st02 text.c flight cues 80101800 and 80101500, including the declaration in text_80103D8C.c | in review: see .team/m7-stgsingle14-r1-report.md |
+| farmhits (lane1) | m7-stgsingle14 r1: st06 text_8010246C.c 80103280 mode cues and the exact declaration line in include/ovl/st06_decls.h | in review: see .team/m7-stgsingle14-r1-report.md |
+| farmhits (lane1) | m7-stgsingle14 r1: st0b text.c 801005EC, declarations in text_80101270.c, text_8010A110.c, text_80116A88.c and text_80118D40.c; text_80116A88.c 80117E2C sound cue and its exact caller | in review: see .team/m7-stgsingle14-r1-report.md |
+| farmhits (lane1) | m7-stgsingle14 r1: st00 text_80118B1C.c 80119470 animation script switch | in review: see .team/m7-stgsingle14-r1-report.md |
+| farmhits (lane1) | m7-stgsingle14 r1: st00 text_8010A9C8.c 8010EC54 title actor tracking | in review: see .team/m7-stgsingle14-r1-report.md |
+| farmhits (lane1) | m7-stgsingle14 r1: st03 text_8010A5D0.c 8010A9A8 animation cue wait | in review: see .team/m7-stgsingle14-r1-report.md |
+| farmhits (lane1) | m7-stgsingle14 r1: st0b text_8010A110.c 8011325C trail burst, exact callers and declaration | released: trail burst trial reverted after a swfix source conflict |
+| farmhits (lane1) | m7-stgsingle14 r1: st06 text_801142A8.c 80115078 and 80115128, including its exact declaration in include/ovl/st06_decls.h | in review: see .team/m7-stgsingle14-r1-report.md |
+| farmhits (lane1) | m7-stgsingle14 r1: st05 text_80116F7C.c 801178EC actor contact update and table slot | in review: see .team/m7-stgsingle14-r1-report.md |
+| farmhits (lane1) | m7-stgsingle14 r1: st02 text.c 801026E8 ascent dispatcher and declaration in text_80103D8C.c | in review: see .team/m7-stgsingle14-r1-report.md |
+| farmhits (lane1) | m7-stgsingle14 r1: st05 text_8011A194.c 801266F0 scripted camera cut and its symbol entry | in review: see .team/m7-stgsingle14-r1-report.md |
+| farmhits (lane1) | m7-stgsingle14 r1: st05 text_801060D4.c 801066D4 fade cue and its linked callback slot | in review: see .team/m7-stgsingle14-r1-report.md |
+| farmhits (lane1) | m7-stgsingle14 r1: st0a text.c 8010198C and 80102F58 with their exact declarations in text_801077D4.c, text_80108794.c, text_8010F1F0.c, text_80103168.c, text_80114268.c and text_80113D90.c | in review: see .team/m7-stgsingle14-r1-report.md for the player cue. Released: 80102F58 awaits the shared PC fixture review. |
+| farmhits (lane1) | m7-stgsingle14 r1: st07 text.c 8010212C attract-demo scene actor initializer | released: initializer proposal awaits the shared PC fixture review |
+| farmhits (lane1) | m7-stgsingle14 r1: st06 text_801142A8.c 801155E8 forward motion mode | in review: see .team/m7-stgsingle14-r1-report.md |
+| farmhits (lane1) | m7-stgsingle14 r1: st06 text_8010FF90.c 80110CFC scene path actor initializer | in review: see .team/m7-stgsingle14-r1-report.md |
+| farmhits (lane1) | m7-stgsingle14 r1: st05 text_8011A194.c 8012603C hit-spin slowdown and its declarations in text_8012B314.c, text_8012AB24.c and text_8012BD2C.c | in review: see .team/m7-stgsingle14-r1-report.md |
+| farmhits (lane1) | m7-stgsingle14 r1: st00 text_8010A9C8.c 8010ECF0 fixed-pose title actor initializer | in review: see .team/m7-stgsingle14-r1-report.md |
+| farmhits (lane1) | m7-stgsingle14 r1: st00 text_801010C4.c 801016EC title drifting effect pair | in review: see .team/m7-stgsingle14-r1-report.md |
+| farmhits (lane1) | m7-stgsingle14 r1: st08 text.c 80100984 area fallback pool callback | in review: see .team/m7-stgsingle14-r1-report.md |
+| farmhits (lane1) | m7-stgsingle14 r1: st0d text.c 801012DC spawn cue and declaration in text_80104C9C.c | in review: see .team/m7-stgsingle14-r1-report.md |
+| farmhits (lane1) | m7-stgsingle14 r1: st0a text.c 80103028 Woods mode callback and declarations in text_801077D4.c, text_80108794.c, text_8010F1F0.c, text_80103168.c, text_80114268.c and text_80113D90.c | in review: see .team/m7-stgsingle14-r1-report.md |
+| farmhits (lane1) | m7-stgsingle14 r1: st06 text_8010EE38.c 8010F850 actor ground snap | in review: see .team/m7-stgsingle14-r1-report.md |
+| farmhits (lane1) | m7-stgsingle14 r1: st05 text_8011A194.c 8012649C hit-spin reset and declarations in text_8012B314.c, text_8012AB24.c and text_8012BD2C.c | in review: see .team/m7-stgsingle14-r1-report.md |
+| farmhits (lane1) | m7-stgsingle14 r1: st05 text_8010C8A0.c 80110154 and 801101C0 raid dialogue animations | in review: see .team/m7-stgsingle14-r1-report.md |
+| farmhits (lane1) | m7-stgsingle14 r1: st00 text_8010A9C8.c 8010E34C, 8010E3FC, 8010EA34 and 8010EB44 pose callbacks and declaration in text_80106B10.c | in review: see .team/m7-stgsingle14-r1-report.md |
+| farmhits (lane1) | m7-stgsingle14 r1: st00 text_801010C4.c 801014EC, 80101528, 80101794 and 80101844 actor and effect cues | in review: see .team/m7-stgsingle14-r1-report.md |
+| farmhits (lane1) | m7-stgsingle14 r1: st05 text_8010AECC.c 8010BF3C offset actor animation | in review: see .team/m7-stgsingle14-r1-report.md |
+| farmhits (lane1) | m7-stgsingle14 r1: st05 text_8011A194.c 8011F5A0 animation block cue | in review: see .team/m7-stgsingle14-r1-report.md |
+| farmhits (lane1) | m7-stgsingle14 r1: st00 text_801010C4.c 801015C8 title turn cue | in review: see .team/m7-stgsingle14-r1-report.md |
+| farmhits (lane1) | m7-stgsingle14 r1: st00 `src/ovl/st00/text_8010A9C8.c` 8010E0AC and 8010E198, `src/ovl/st00/text.c` 801009B0, symbol and naming rows | in review: see .team/m7-stgsingle14-r1-report.md |
+| farmhits (lane1) | m7-stgsingle14 r1: `src/ovl/st05/text_80113E6C.c`, `801145D0` companion handoff | in review: see .team/m7-stgsingle14-r1-report.md |
 
 ## Coordination point: `game_80037534.c`
 
