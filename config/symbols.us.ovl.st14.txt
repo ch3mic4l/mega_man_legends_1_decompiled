@@ -119,3 +119,4 @@ Stg_actor_hops_forward = 0x80107440; // type:func
 Stg_actor_approach_pick_attack = 0x8010770C; // type:func
 Stg_actor_walk_at_player_timed = 0x801079B0; // type:func
 Stg_actor_spawn_shot = 0x80107C2C; // type:func
+Stg_actor_take_hit = 0x80107D64; // type:func

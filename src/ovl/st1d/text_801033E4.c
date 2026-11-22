@@ -1235,7 +1235,7 @@ void func_80105724(StgRec *rec) {
     rec->f15E = 0x4210;
 }
 
-/* Per-frame update. Flags are the halfword at +0x328. When f03 lacks mask 0x20 and func_8003648C(+0x34C, rec) is nonzero, sets flags mask 0x10, else clears it. Flags mask 2: calls func_801074C4(rec). Calls D_80114C14[f09](rec). Flags mask 1: switch on f09. 1: f09 = f0E. 6: f09 = 5 when f6E < 0x33, else 9 when flags mask 0x10 is set, else Stg_turn_pick_weighted(rec). Others: f09 = 9 when mask 0x10 is set, else Stg_turn_pick_weighted(rec). Then clears the state/f0B halfword, mask 0x40 of f03 and flags mask 1. Decrements f34, f36 and f0A (group at +0x328) when nonzero. Flags mask 0x40: decrements f38, and once it is negative gets a node from func_80031618 into f40; when non-null sets its kind 5, f2 0x80, f3 0x41 and f38 = the position of rec; then, whether or not it was non-null, func_80031824(rec), func_80047228(rec, f180, f06) and sound 0xA1 at f180. */
+/* Per-frame update. Flags are the halfword at +0x328. When f03 lacks mask 0x20 and func_8003648C(+0x34C, rec) is nonzero, sets flags mask 0x10, else clears it. Flags mask 2: calls Stg_actor_take_hit(rec). Calls D_80114C14[f09](rec). Flags mask 1: switch on f09. 1: f09 = f0E. 6: f09 = 5 when f6E < 0x33, else 9 when flags mask 0x10 is set, else Stg_turn_pick_weighted(rec). Others: f09 = 9 when mask 0x10 is set, else Stg_turn_pick_weighted(rec). Then clears the state/f0B halfword, mask 0x40 of f03 and flags mask 1. Decrements f34, f36 and f0A (group at +0x328) when nonzero. Flags mask 0x40: decrements f38, and once it is negative gets a node from func_80031618 into f40; when non-null sets its kind 5, f2 0x80, f3 0x41 and f38 = the position of rec; then, whether or not it was non-null, func_80031824(rec), func_80047228(rec, f180, f06) and sound 0xA1 at f180. */
 void func_80105914(StgRec *rec) {
     Stg1dGrp328D *s = (Stg1dGrp328D *)((u8 *)rec + 0x328); /* PS1-layout */
     StgFx *fx;
@@ -1246,7 +1246,7 @@ void func_80105914(StgRec *rec) {
         s->flags &= 0xFFEF;
     }
     if (s->flags & 2) {
-        func_801074C4(rec);
+        Stg_actor_take_hit(rec);
     }
     PS1_FN(StgFn, D_80114C14[rec->f09])(rec); /* NEEDED: `rec->f09` is read again at each of its 2 uses, as the original does: a local for it changes 24 differing lines */
     if (s->flags & 1) {

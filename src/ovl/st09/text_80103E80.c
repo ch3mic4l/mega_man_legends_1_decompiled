@@ -766,98 +766,92 @@ void Stg_actor_spawn_shot(StgRec *rec) {
 }
 
 extern StgPos D_8011DEA8;
-/* Always returns 1. Only when the low 24 bits a of the word at +0x33C are nonzero. With any of
- * mask 0x38000000 set there, +0xB2 = +0x6E (halfwords), +0x6E -= a and, when +0x6E is <= 0 (s16),
- * the flags halfword at +0x328 gets mask 0x02 cleared and 0x48 set and a becomes byte 9 of row
- * (+0x32E)*16 of entry f02 of D_80098844. With mask 0x08 of the flags, +0x332 += a (u16) and then
- * func_8001A050(0xA0, pos) is called alone when mask 0x20000000 of +0x33C is clear and +0x332 is
- * below that table byte (also setting f09 = 6, and zeroing the state halfword if f09 was not 6,
- * when +0x32E is 0), or when f09 == 5; otherwise func_8001A050(0xA2, pos), then takes the angle
- * func_80031198 gives from pos (from D_8011DEA8 when mask 0x01 of the halfword at +0x34A is clear)
- * to the point at +0x344, stores it at +0x36C, sets f09 = 7 or 8 and f56 = that angle (angle +
- * 0x800, & 0xFFF, in the other direction case), and zeroes the state halfword and +0x332. With
- * mask 0x08 clear, func_8001A050(0xA2, pos) is called when mask 0x20000000 is set or +0x332 >= the
- * table byte, except 0xA0 when f09 == 5, else 0xA0. Then f15E = 0x7FFF and mask 0x40 of f03 is
- * cleared. Without any of mask 0x38000000: func_8001A050(0xA3, pos). */
-s32 func_80105394(StgRec *r) {
+/* The take-hit step of the hopping +0x328 actor, run by its per-frame wrapper while group flag 2 is set; returns 1. The word +0x33C
+ * holds the hit: amount = its low 24 bits (nothing when 0), any of mask 0x38000000 = it hurts (else only sound 0xA3). A hurting hit
+ * keeps the old HP f6E in fB2 and takes the amount off f6E; when f6E <= 0 group flag 2 clears, flags 0x48 set and the amount becomes
+ * byte 9 of the kind row. With group flag 8 the amount adds up in +0x332: under that byte (and mask 0x20000000 clear) sound 0xA0
+ * (f09 = 6 when f32E == 0), else unless f09 == 5 sound 0xA2 and the knock-back: f09 = 7 or 8 and f56 from the bearing to the point
+ * +0x344 (Stg_actor_hops_back / _forward), +0x332 cleared. Then the flash colour f15E = 0x7FFF and f03 mask 0x40 clears. */
+s32 Stg_actor_take_hit(StgRec *rec) {
     /* PS1-layout: +0x328 */
-    u8 *s = (u8 *)r + 0x328;
-    u32 w = *(u32 *)(s + 0x14);
-    s32 a = w & PSX_TAG_ADDR_MASK;
-    u32 sum;
-    s32 id;
+    u8 *grp = (u8 *)rec + 0x328; /* PS1-layout */
+    u32 hit = *(u32 *)(grp + 0x14); /* PS1-layout */
+    s32 amount = hit & PSX_TAG_ADDR_MASK;
+    u32 total;
+    s32 sound;
 
-    if (a != 0) {
-        if (w & 0x38000000) {
+    if (amount != 0) {
+        if (hit & 0x38000000) {
             /* PS1-layout: +0xB2, +0x6E */
-            *(u16 *)((u8 *)r + 0xB2) = *(u16 *)((u8 *)r + 0x6E);
-            *(u16 *)((u8 *)r + 0x6E) -= a; /* PS1-layout */
-            if ((s16)*(u16 *)((u8 *)r + 0x6E) <= 0) { /* PS1-layout */
-                *(u16 *)s = (*(u16 *)s & 0xFFFD) | 0x48;
-                /* PS1-layout: s +0x6 */
-                a = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[*(s16 *)(s + 6) * 16 + 9];
+            *(u16 *)((u8 *)rec + 0xB2) = *(u16 *)((u8 *)rec + 0x6E); /* PS1-layout */
+            *(u16 *)((u8 *)rec + 0x6E) -= amount; /* PS1-layout */
+            if ((s16)*(u16 *)((u8 *)rec + 0x6E) <= 0) { /* PS1-layout */
+                *(u16 *)grp = (*(u16 *)grp & 0xFFFD) | 0x48;
+                /* PS1-layout: grp +0x6 */
+                amount = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[*(s16 *)(grp + 6) * 16 + 9]; /* PS1-layout */
             }
-            if (*(u16 *)s & 8) {
-                sum = *(u16 *)(s + 0xA) + a;
-                *(u16 *)(s + 0xA) = sum;
-                if (!(*(u32 *)(s + 0x14) & 0x20000000)
-                    /* PS1-layout: s +0x6 */
-                    && (s16)sum < PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[*(s16 *)(s + 6) * 16 + 9]) {
-                    if (*(s16 *)(s + 6) == 0) {
-                        if (r->f09 != 6) {
-                            STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
+            if (*(u16 *)grp & 8) {
+                total = *(u16 *)(grp + 0xA) + amount; /* PS1-layout */
+                *(u16 *)(grp + 0xA) = total; /* PS1-layout */
+                if (!(*(u32 *)(grp + 0x14) & 0x20000000) /* PS1-layout */
+                    /* PS1-layout: grp +0x6 */
+                    && (s16)total < PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[*(s16 *)(grp + 6) * 16 + 9]) { /* PS1-layout */
+                    if (*(s16 *)(grp + 6) == 0) { /* PS1-layout */
+                        if (rec->f09 != 6) {
+                            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
                         }
-                        r->f09 = 6;
+                        rec->f09 = 6;
                     }
                     goto call_a0;
                 }
-                if (r->f09 == 5) {
+                if (rec->f09 == 5) {
                     goto call_a0;
                 }
-                func_8001A050(0xA2, &r->pos);
-                if (*(u16 *)(s + 0x22) & 1) {
-                    /* PS1-layout: s +0x44, s +0x1C */
-                    *(s16 *)(s + 0x44) = func_80031198((SVECTOR *)&r->pos, (SVECTOR *)(s + 0x1C));
-                    if ((((r->f56 - *(s16 *)(s + 0x44)) + 0x400) & 0xFFF) < 0x800) {
-                        r->f09 = 7;
-                        /* PS1-layout: s +0x44 */
-                        r->f56 = *(u16 *)(s + 0x44);
+                func_8001A050(0xA2, &rec->pos);
+                if (*(u16 *)(grp + 0x22) & 1) { /* PS1-layout */
+                    /* PS1-layout: grp +0x44, grp +0x1C */
+                    *(s16 *)(grp + 0x44) = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)(grp + 0x1C)); /* PS1-layout */
+                    if ((((rec->f56 - *(s16 *)(grp + 0x44)) + 0x400) & 0xFFF) < 0x800) { /* PS1-layout */
+                        rec->f09 = 7;
+                        /* PS1-layout: grp +0x44 */
+                        rec->f56 = *(u16 *)(grp + 0x44); /* PS1-layout */
                     } else {
-                        r->f09 = 8;
-                        /* PS1-layout: s +0x44 */
-                        r->f56 = (*(u16 *)(s + 0x44) + 0x800) & 0xFFF;
+                        rec->f09 = 8;
+                        /* PS1-layout: grp +0x44 */
+                        rec->f56 = (*(u16 *)(grp + 0x44) + 0x800) & 0xFFF; /* PS1-layout */
                     }
                 } else {
-                    *(s16 *)(s + 0x44) = func_80031198((SVECTOR *)&D_8011DEA8, (SVECTOR *)(s + 0x1C));
-                    /* PS1-layout: s +0x44 */
-                    if ((((*(s16 *)(s + 0x44) - r->f56) + 0x400) & 0xFFF) < 0x800) {
-                        r->f09 = 8;
-                        /* PS1-layout: s +0x44 */
-                        r->f56 = *(u16 *)(s + 0x44);
+                    /* PS1-layout: grp + 0x1C, + 0x44 */
+                    *(s16 *)(grp + 0x44) = func_80031198((SVECTOR *)&D_8011DEA8, (SVECTOR *)(grp + 0x1C)); /* PS1-layout */
+                    /* PS1-layout: grp +0x44 */
+                    if ((((*(s16 *)(grp + 0x44) - rec->f56) + 0x400) & 0xFFF) < 0x800) { /* PS1-layout */
+                        rec->f09 = 8;
+                        /* PS1-layout: grp +0x44 */
+                        rec->f56 = *(u16 *)(grp + 0x44); /* PS1-layout */
                     } else {
-                        r->f09 = 7;
-                        /* PS1-layout: s +0x44 */
-                        r->f56 = (*(u16 *)(s + 0x44) + 0x800) & 0xFFF;
+                        rec->f09 = 7;
+                        /* PS1-layout: grp +0x44 */
+                        rec->f56 = (*(u16 *)(grp + 0x44) + 0x800) & 0xFFF; /* PS1-layout */
                     }
                 }
-                STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
-                *(u16 *)(s + 0xA) = 0;
+                STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
+                *(u16 *)(grp + 0xA) = 0; /* PS1-layout */
             } else {
-                if ((*(u32 *)(s + 0x14) & 0x20000000)
-                    /* PS1-layout: s +0xA, s +0x6 */
-                    || (id = 0xA0, !(*(s16 *)(s + 0xA) < PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[*(s16 *)(s + 6) * 16 + 9]))) {
-                    id = 0xA2;
-                    if (r->f09 == 5) {
+                if ((*(u32 *)(grp + 0x14) & 0x20000000) /* PS1-layout */
+                    /* PS1-layout: grp +0xA, grp +0x6 */
+                    || (sound = 0xA0, !(*(s16 *)(grp + 0xA) < PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[*(s16 *)(grp + 6) * 16 + 9]))) { /* PS1-layout */
+                    sound = 0xA2;
+                    if (rec->f09 == 5) {
 call_a0:
-                        id = 0xA0;
+                        sound = 0xA0;
                     }
                 }
-                func_8001A050(id, &r->pos);
+                func_8001A050(sound, &rec->pos);
             }
-            r->f15E = 0x7FFF;
-            r->f03 &= 0xBF;
+            rec->f15E = 0x7FFF;
+            rec->f03 &= 0xBF;
         } else {
-            func_8001A050(0xA3, &r->pos);
+            func_8001A050(0xA3, &rec->pos);
         }
     }
     return 1;

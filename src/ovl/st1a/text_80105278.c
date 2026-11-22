@@ -1246,7 +1246,7 @@ void func_801076CC(StgRec *rec) {
         group->f00 &= 0xFFEF;
     }
     if (group->f00 & 2) {
-        func_8010927C(rec);
+        Stg_actor_take_hit(rec);
     }
     PS1_FN(StgFn, D_801315CC[rec->f09])(rec); /* NEEDED (formlint): reread rec->f09 x2 cached in a new local of the field's own type: 24 differing lines. */
     if (group->f00 & 1) {

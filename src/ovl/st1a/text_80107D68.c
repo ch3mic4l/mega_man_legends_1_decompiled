@@ -667,36 +667,35 @@ void Stg_actor_spawn_shot(StgRec *rec) {
     }
 }
 
-/* Returns 1. a = f33C & PSX_TAG_ADDR_MASK; nothing happens when a is 0, and f33C without mask
- * 0x38000000 only plays sound 0xA3. Otherwise fB2 = f6E, f6E -= a, and when f6E <= 0 (s16) s->f00
- * = (s->f00 & 0xFFFD) | 0x48 and a = table byte +9. With mask 0x08 in s->f00, f332 += a; f33C
- * lacking 0x20000000 and (s16)f332 below the table byte +9 sets f09 = 6 (for f32E == 0) and plays
- * 0xA0; f09 == 5 also plays 0xA0; any other hit plays 0xA2, sets f09 = 7 or 8 and f56 from a
- * heading, and clears state, f0B and s->f0A. Without mask 0x08 only the sound is chosen (0xA0 or
- * 0xA2) and played. Regardless, in the 0x38000000 case f15E = 0x7FFF and f03 &= 0xBF. */
-s32 func_8010927C(StgRec *rec) {
-    StgGrp328 *s = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
-    u32 w = rec->f33C;
-    s32 a = w & PSX_TAG_ADDR_MASK;
-    u16 sum;
-    s16 id;
+/* The take-hit step of the hopping +0x328 actor, run by its per-frame wrapper while group flag 2 is set; returns 1. The word +0x33C
+ * holds the hit: amount = its low 24 bits (nothing when 0), any of mask 0x38000000 = it hurts (else only sound 0xA3). A hurting hit
+ * keeps the old HP f6E in fB2 and takes the amount off f6E; when f6E <= 0 group flag 2 clears, flags 0x48 set and the amount becomes
+ * byte 9 of the kind row. With group flag 8 the amount adds up in +0x332: under that byte (and mask 0x20000000 clear) sound 0xA0
+ * (f09 = 6 when f32E == 0), else unless f09 == 5 sound 0xA2 and the knock-back: f09 = 7 or 8 and f56 from the bearing to the point
+ * +0x344 (Stg_actor_hops_back / _forward), +0x332 cleared. Then the flash colour f15E = 0x7FFF and f03 mask 0x40 clears. */
+s32 Stg_actor_take_hit(StgRec *rec) {
+    StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
+    u32 hit = rec->f33C;
+    s32 amount = hit & PSX_TAG_ADDR_MASK;
+    u16 total;
+    s16 sound;
 
-    if (a != 0) {
-        if (w & 0x38000000) {
+    if (amount != 0) {
+        if (hit & 0x38000000) {
             rec->fB2 = (u16)rec->f6E;
-            rec->f6E -= a;
+            rec->f6E -= amount;
             if ((s16)(u16)rec->f6E <= 0) {
-                s->f00 = (s->f00 & 0xFFFD) | 0x48;
-                a = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[(s16)rec->f32E * 16 + 9];
+                grp->f00 = (grp->f00 & 0xFFFD) | 0x48;
+                amount = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[(s16)rec->f32E * 16 + 9];
             }
-            if (s->f00 & 8) {
-                sum = (u16)rec->f332 + a;
-                rec->f332 = sum;
+            if (grp->f00 & 8) {
+                total = (u16)rec->f332 + amount;
+                rec->f332 = total;
                 if (!(rec->f33C & 0x20000000)
-                    && (s16)sum < PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[(s16)rec->f32E * 16 + 9]) {
+                    && (s16)total < PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[(s16)rec->f32E * 16 + 9]) {
                     if ((s16)rec->f32E == 0) {
                         if (rec->f09 != 6) {
-                            ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: a halfword over state and f0B */
+                            ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: amount halfword over state and f0B */
                         }
                         rec->f09 = 6;
                     }
@@ -706,37 +705,37 @@ s32 func_8010927C(StgRec *rec) {
                     goto call_a0;
                 }
                 func_8001A050(0xA2, &rec->pos);
-                if (s->f22 & 1) {
-                    s->f44 = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)s + 0x1C) /* PS1-layout: the address of +0x1C of the sub-record at +0x328 passed to func_80031198 as a byte pointer */);
-                    if ((((rec->f56 - s->f44) + 0x400) & 0xFFF) < 0x800) {
+                if (grp->f22 & 1) {
+                    grp->f44 = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)grp + 0x1C) /* PS1-layout: the address of +0x1C of the sub-record at +0x328 passed to func_80031198 as amount byte pointer */);
+                    if ((((rec->f56 - grp->f44) + 0x400) & 0xFFF) < 0x800) {
                         rec->f09 = 7;
-                        rec->f56 = (u16)s->f44;
+                        rec->f56 = (u16)grp->f44;
                     } else {
                         rec->f09 = 8;
-                        rec->f56 = ((u16)s->f44 + 0x800) & 0xFFF;
+                        rec->f56 = ((u16)grp->f44 + 0x800) & 0xFFF;
                     }
                 } else {
-                    s->f44 = func_80031198((SVECTOR *)&D_8013162C, (SVECTOR *)((u8 *)s + 0x1C) /* PS1-layout: the address of +0x1C of the sub-record at +0x328 passed to func_80031198 as a byte pointer */);
-                    if ((((s->f44 - rec->f56) + 0x400) & 0xFFF) < 0x800) {
+                    grp->f44 = func_80031198((SVECTOR *)&D_8013162C, (SVECTOR *)((u8 *)grp + 0x1C) /* PS1-layout: the address of +0x1C of the sub-record at +0x328 passed to func_80031198 as amount byte pointer */);
+                    if ((((grp->f44 - rec->f56) + 0x400) & 0xFFF) < 0x800) {
                         rec->f09 = 8;
-                        rec->f56 = (u16)s->f44;
+                        rec->f56 = (u16)grp->f44;
                     } else {
                         rec->f09 = 7;
-                        rec->f56 = ((u16)s->f44 + 0x800) & 0xFFF;
+                        rec->f56 = ((u16)grp->f44 + 0x800) & 0xFFF;
                     }
                 }
-                ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: a halfword over state and f0B */
-                s->f0A = 0;
+                ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: amount halfword over state and f0B */
+                grp->f0A = 0;
             } else {
                 if ((rec->f33C & 0x20000000)
-                    || (id = 0xA0, !(rec->f332 < PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[(s16)rec->f32E * 16 + 9]))) {
-                    id = 0xA2;
+                    || (sound = 0xA0, !(rec->f332 < PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[(s16)rec->f32E * 16 + 9]))) {
+                    sound = 0xA2;
                     if (rec->f09 == 5) {
 call_a0:
-                        id = 0xA0;
+                        sound = 0xA0;
                     }
                 }
-                func_8001A050(id, &rec->pos);
+                func_8001A050(sound, &rec->pos);
             }
             rec->f15E = 0x7FFF;
             rec->f03 &= 0xBF;

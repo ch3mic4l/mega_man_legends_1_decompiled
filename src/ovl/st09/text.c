@@ -1841,7 +1841,7 @@ void func_801035F4(u8 *h) {
 
 s32 func_8003648C(void *, u8 *);
 s32 Stg_turn_pick_weighted(StgRec *arg0);
-s32 func_80105394(StgRec *arg0);
+s32 Stg_actor_take_hit(StgRec *arg0);
 extern u32 D_8011DE48[];
 
 /* The group at 0x328 as the wrapper func_801037E4 sees it (PS1-layout, offsets from 0x328): the flags at the start, a halfword at +0x6, three countdown halfwords
@@ -1862,7 +1862,7 @@ typedef struct {
 PS1_LAYOUT(Stg09Grp328BB, 0x44);
 
 /* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_obj_links_step_spin with the state handler row D_8011DE48): flag 0x10 is set
- * when func_8003648C finds the +0x34C record in contact (unless +3 has 0x20), group flag 2 runs func_80105394; the handler runs; group flag 1 (state done) moves the phase
+ * when func_8003648C finds the +0x34C record in contact (unless +3 has 0x20), group flag 2 runs Stg_actor_take_hit; the handler runs; group flag 1 (state done) moves the phase
  * +9 (1 to +0xE, 6 to 5 when +0x6E is below 0x33, else 9 with flag 0x10 or Stg_turn_pick_weighted; any other the same without the 5), clears +0xA, bit 0x40 of +3 and the flag.
  * Counts the group halfwords +0x34, +0x36 and +0xA down; with group flag 0x40 counts +0x38 down and on underflow starts an effect record (kind 5, 0x80, 0x41, the position)
  * and the sound 0xA1 at +0x180. */
@@ -1878,7 +1878,7 @@ void func_801037E4(u8 *h) {
         g->flags &= 0xFFEF;
     }
     if (g->flags & 2) {
-        func_80105394(rec);
+        Stg_actor_take_hit(rec);
     }
     /* NEEDED: rec->f09 is re-read for the switch; cached in a local it is 22 differing lines (formlint) */
     PS1_FN(StgFn, D_8011DE48[rec->f09])(rec);
