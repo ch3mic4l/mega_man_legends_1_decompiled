@@ -7916,7 +7916,7 @@ void func_80127F58(StgRec *obj) {
 extern u32 D_8008CE08;
 extern u32 D_8008CE00;
 extern u32 D_8008CE04;
-void func_80043340(s32, s32);
+void Player_change_life(s32, s32);
 void Stg_flag_681_set(u8 arg0, u8 arg1);
 extern u32 D_8008CE3C;
 /* The same function as st08's func_8010D600 (identical asm: tools/families.py). */
@@ -7987,7 +7987,7 @@ void func_801280A8(StgRec *obj) {
             *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
             func_8005382C(0, D_8008CE04, -1);
             func_8001A050(0x13F, &obj->f38);
-            func_80043340(pl->fB0, 0);
+            Player_change_life(pl->fB0, 0);
             obj->f0C |= 1;
             Stg_flag_681_set((u8)obj->f0D, 2);
             obj->state++;
@@ -8096,7 +8096,7 @@ void Stg_chance_event_step(StgRec *obj) {
             *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
             func_8005382C(0, D_8008CE04, -1);
             func_8001A050(0x13F, &obj->f38);
-            func_80043340(pl->fB0, 0);
+            Player_change_life(pl->fB0, 0);
             obj->state++;
         }
         break;

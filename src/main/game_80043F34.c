@@ -1527,7 +1527,7 @@ void Stage_pickup_spin(u8 *rec) {
 
 extern u16 Pickup_reach[];   /* rows of four halfwords per kind f03, entry f0A: the reach of the record's trigger box (flat: the entry is not bounded to 4) */
 extern u16 Pickup_amounts[]; /* rows of eight halfwords per mode byte D_800C1B6B: [0..3] the amount Game_zenny_add takes (kind 0) */
-extern u16 D_8008A680[];     /* the same rows from their halfword 4: the first argument of func_80043340 (other kinds) */
+extern u16 D_8008A680[];     /* the same rows from their halfword 4: the first argument of Player_change_life (other kinds) */
 extern s8 D_800C1B6B[];  /* the row of the two tables above (outside the gp window: [] keeps lui addressing) */
 
 #ifdef NON_MATCHING
@@ -1539,7 +1539,7 @@ extern s8 D_800C1B6B[];  /* the row of the two tables above (outside the gp wind
 /* The pick-up test of a stage effect record (296 bytes): with the reach r = the halfword of Pickup_reach for the kind f03 and the entry f0A, the player (D_800B51C4/C6/C8) is
  * inside the record's box (+0x38 StgPos) when, as unsigned words, (x - rec.x) + r + 0x32 and (z - rec.z) + r + 0x32 do not exceed 2r + 0x64 and (y - rec.y) + r does not exceed 2r + 0x96.
  * Then the state byte f08 is 5 and the kind 0 takes the amount Pickup_amounts[row D_800C1B6B * 8 + f0A] with Game_zenny_add (mode 0, selector 0), any other kind the amount of D_8008A680
- * with func_80043340. */
+ * with Player_change_life. */
 void Stage_effect_pickup_test(u8 *rec) {
     u16 *table = Pickup_reach;
     StgPos *pos = (StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 */
@@ -1566,7 +1566,7 @@ void Stage_effect_pickup_test(u8 *rec) {
         Game_zenny_add(amounts[entry], 0, 0);
     } else {
         amounts = D_8008A680 + D_800C1B6B[0] * 8;
-        func_80043340(amounts[entry], 0);
+        Player_change_life(amounts[entry], 0);
     }
 }
 #else

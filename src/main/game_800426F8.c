@@ -409,7 +409,7 @@ extern s32 D_800C1B5C[]; /* inside Game_work (+0x4C) */
 /* Adds an amount to the selected player's life and caps the signed result
  * at that player's maximum. The HUD reads slot 0's life at the same offset.
  * A negative amount in slot 0 also increases the running loss total. */
-void func_80043340(s32 amount, s32 player_slot) {
+void Player_change_life(s32 amount, s32 player_slot) {
     PL_WORK *player = (PL_WORK *)(D_800B51B0 + player_slot * 0x5F4); /* PS1-layout: the player records are 0x5F4 apart */
     u32 life = (u16)player->life + amount;
     s16 max_life; /* Keep the signed cap for the halfword store. Widening changes 13 linked lines. */
