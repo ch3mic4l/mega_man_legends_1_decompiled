@@ -116,7 +116,7 @@ void func_80063F28(s32 arg0);
 void func_80053AA4(s32);
 void St0a_step_woods_scene_player_restore(StgRec *arg0);
 extern s16 D_80098A72;
-void func_801015D4(StgRec *arg0);
+void St0a_clear_woods_scene_skip_hold(StgRec *arg0);
 u8 *func_8001EAE8(u8 *arg0);
 void func_8003187C(u8 *rec);
 void func_80031A4C(u8 *rec);

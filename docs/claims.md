@@ -1701,7 +1701,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle16 r1: st00 80101F7C and its call in 80102058 in text_801010C4.c; scoped symbol row | released (rename restored, frame pad gate) |
 | farmhits (lane1) | m7-stgsingle16 r1: st06 80102CE8 and 801031C4 in text_8010246C.c and scoped symbol rows | in review |
 | farmhits (lane1) | m7-stgsingle16 r1: st0b text.c 80100FDC Lake entry actor mode cues and its scoped symbol row | in review |
-| farmhits (lane1) | m7-stgsingle16 r1: st0a text.c 801015D4 Woods scene skip hold, its exact declarations in text_80103168.c, text_801077D4.c, text_80108794.c, text_8010F1F0.c, text_80113D90.c and text_80114268.c, and the st0a symbol row | in progress |
+| farmhits (lane1) | m7-stgsingle16 r1: st0a text.c 801015D4 Woods scene skip hold, its exact declarations in text_80103168.c, text_801077D4.c, text_80108794.c, text_8010F1F0.c, text_80113D90.c and text_80114268.c, and the st0a symbol row | in review |
 
 ## Coordination point: `game_80037534.c`
 
