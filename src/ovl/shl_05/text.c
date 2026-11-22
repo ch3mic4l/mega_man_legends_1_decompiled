@@ -147,7 +147,7 @@ extern s8 Game_stage[];
 void Stg_integrate_clamped_velocity(StgRec *rec);
 void Shl05_fill_impact_effect(StgRec *, StgRec *);
 
-/* Per-frame step of the object: a hit (func_80037694) or a set f7C ends it (an effect record from the pool, if one is free, is set up by
+/* Per-frame step of the object: a hit (Contact_probe_damage_and_resolve) or a set f7C ends it (an effect record from the pool, if one is free, is set up by
  * Shl05_fill_impact_effect; then the record is cleared and released); otherwise the previous fix/pos are saved at 0x34/0x2C, the display word reset,
  * the motion stepped (Stg_integrate_clamped_velocity) and both positions refreshed. In stages 0x10/0x11 at or above y -1 the object is released too.
  * A landing (Shl05_resolve_shot_contact) or the 150th frame of the state counter switches to handler 3; otherwise the counter and the 6-frame size
@@ -160,7 +160,7 @@ void Shl05_update_flying_shot(StgRec *shot) {
     u8 *fx;
 
     Shl05_update_distance_value(shot);
-    if (func_80037694((u8 *)shot, 0) != 0 || shot->f7C != 0) {
+    if (Contact_probe_damage_and_resolve((u8 *)shot, 0) != 0 || shot->f7C != 0) {
         shot->f9C = 0;
         fx = func_80031618();
         if (fx != NULL) {
@@ -238,7 +238,7 @@ void Shl05_release_shot(StgRec *rec) {
     func_80031930((u8 *)rec);
 }
 
-/* Per-frame step of the object once it has landed: a hit (func_80037694) or a set f7C releases it (an effect record from the pool, if one is
+/* Per-frame step of the object once it has landed: a hit (Contact_probe_damage_and_resolve) or a set f7C releases it (an effect record from the pool, if one is
  * free, is set up by Shl05_fill_impact_effect, then the record is cleared and released); otherwise the previous fix/pos are saved at 0x34/0x2C, the
  * motion stepped (Stg_integrate_clamped_velocity) and both positions refreshed. In stages 0x10/0x11 at or above y -1 the record is cleared and released at
  * once. Then the landing test (Shl05_resolve_shot_contact), the display position at 0x90 (y raised by 8) with the size pair of the cycle f09 at
@@ -254,7 +254,7 @@ void Shl05_update_landed_shot(StgRec *shot) {
     s32 fade_age;
     s16 blink_mask; /* a halfword mask (sll/sra 16 before the and): an s32 one changes 11 lines and shrinks the function from 504 to 496 bytes */
 
-    if (func_80037694((u8 *)shot, 0) != 0 || shot->f7C != 0) {
+    if (Contact_probe_damage_and_resolve((u8 *)shot, 0) != 0 || shot->f7C != 0) {
         shot->f9C = 0;
     } else {
         motion->fix2 = motion->fix;

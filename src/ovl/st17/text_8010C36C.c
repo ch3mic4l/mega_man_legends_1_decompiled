@@ -2223,7 +2223,7 @@ void Stg_homing_shot_step(StgRec *proj) {
     u32 hy;
     u32 hz;
 
-    hit = func_80037694((u8 *)proj, D_8011BFAE[proj->f03 * 0x2C]);
+    hit = Contact_probe_damage_and_resolve((u8 *)proj, D_8011BFAE[proj->f03 * 0x2C]);
     if (hit != 0) {
         if (hit != 0x7FFF) {
             goto done;
@@ -3518,7 +3518,7 @@ void Stg_shot_init(StgRec *r) {
 }
 
 /* Per-frame step of an aimed shot (shl_02's Shl_update_aimed_shot is the same code).
- * When func_80037694(r, 0) is nonzero or f7C is nonzero: calls func_800318D8(r) if f03 has the mask
+ * When Contact_probe_damage_and_resolve(r, 0) is nonzero or f7C is nonzero: calls func_800318D8(r) if f03 has the mask
  * 0x40, else func_80031930(r), then Stg_shot_fx_spawn(r, 1), and returns. Otherwise copies f1C to f34,
  * f20 and f24 to the words at +0x38 and +0x3C, f28 to f40 and pos to the StgPos at +0x2C, then
  * post-decrements f0B. When its old value was nonzero, adds f44, f46 and f48 (sign-extended,
@@ -3530,7 +3530,7 @@ void Stg_update_aimed_shot(StgRec *r) {
     u32 y;
     u32 z;
 
-    if ((func_80037694((u8 *)r, 0) != 0) || (r->f7C != 0)) {
+    if ((Contact_probe_damage_and_resolve((u8 *)r, 0) != 0) || (r->f7C != 0)) {
         if (r->f03 & 0x40) {
             func_800318D8((u8 *)r);
         } else {

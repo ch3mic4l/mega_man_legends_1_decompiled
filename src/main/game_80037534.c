@@ -91,7 +91,7 @@ void Stage_idx_damage(u16 rec_no, s32 damage);
 /* Return the hit mask for an actor or effect record. The flag byte at
  * +0xC7 bypasses the probe with 0x7FFF. Damage an eligible stage IDX
  * hit, then apply the collision response on any nonzero probe result. */
-s32 func_80037694(u8 *record, s32 damage) {
+s32 Contact_probe_damage_and_resolve(u8 *record, s32 damage) {
     s32 hit_mask;
 
     if (*(u32 *)(record + 0xC4) & 0xFF000000) { /* PS1-layout: the byte at +0xC7 */
@@ -109,7 +109,7 @@ s32 func_80037694(u8 *record, s32 damage) {
     return hit_mask;
 }
 
-/* The hit-mask step of func_80037694 on its own: a positive mask whose 16-bit part is at most 0x7FFF and that has bits in 0xF0000 goes to Stage_idx_damage with damage. */
+/* The hit-mask step of Contact_probe_damage_and_resolve on its own: a positive mask whose 16-bit part is at most 0x7FFF and that has bits in 0xF0000 goes to Stage_idx_damage with damage. */
 void func_80037738(s32 mask, s32 damage) {
     if (mask > 0 && (mask & 0xFFFF) <= 0x7FFF && (mask & 0xF0000)) {
         Stage_idx_damage(mask, damage);

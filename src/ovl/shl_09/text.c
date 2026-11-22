@@ -171,7 +171,7 @@ void Shl09_initialize_flying_effect(StgRec *rec) {
 }
 
 
-/* The flight step: counts the life byte +0xF down; at 0, or when the hit test (func_80037694) hits, the state byte +8 goes to 2. Otherwise it keeps the
+/* The flight step: counts the life byte +0xF down; at 0, or when the hit test (Contact_probe_damage_and_resolve) hits, the state byte +8 goes to 2. Otherwise it keeps the
  * previous fix and position (fix2, pos2), moves fix by the 16.16 velocity +0x44..+0x48 (each halfword << 8), copies the upper halves of fix into pos and
  * into the halfwords +0xAC..+0xB0, and registers the record in the near-object table (Shl09_register_flying_collision). */
 /* Advances the flying effect and its saved positions, then refreshes collision.
@@ -188,7 +188,7 @@ void Shl09_update_flying_effect(StgRec *rec) {
         rec->f08 = 2;
         return;
     }
-    if (func_80037694((u8 *)rec, 0) != 0) {
+    if (Contact_probe_damage_and_resolve((u8 *)rec, 0) != 0) {
         rec->f08 = 2;
         return;
     }

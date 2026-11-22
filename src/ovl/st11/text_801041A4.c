@@ -1990,7 +1990,7 @@ void Stg_shot_init(StgRec *rec) {
 }
 
 /* Per-frame step of an aimed shot (shl_02's Shl_update_aimed_shot is the same code).
- * If func_80037694(rec, 0) is nonzero or f7C is nonzero, frees the record (func_800318D8 when
+ * If Contact_probe_damage_and_resolve(rec, 0) is nonzero or f7C is nonzero, frees the record (func_800318D8 when
  * f03 has mask 0x40, else func_80031930), calls Stg_shot_fx_spawn(rec, 1) and returns. Otherwise it
  * saves f1C to f34, f20 and f24 to the words at +0x38 and +0x3C, f28 to f40 and pos to +0x2C. If
  * f0B (post-decrement, so it drops even from 0) was nonzero, f1C, f20, f24 += (f44, f46, f48) <<
@@ -2001,7 +2001,7 @@ void Stg_update_aimed_shot(StgRec *r) {
     u32 y;
     u32 z;
 
-    if ((func_80037694((u8 *)r, 0) != 0) || (r->f7C != 0)) {
+    if ((Contact_probe_damage_and_resolve((u8 *)r, 0) != 0) || (r->f7C != 0)) {
         if (r->f03 & 0x40) {
             func_800318D8((u8 *)r);
         } else {

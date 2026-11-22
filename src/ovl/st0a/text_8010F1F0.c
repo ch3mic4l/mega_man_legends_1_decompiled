@@ -2224,7 +2224,7 @@ void Stg_shot_init(StgRec *r) {
     func_8001A050(0x120, &r->pos);
 }
 /* Per-frame step of an aimed shot (shl_02's Shl_update_aimed_shot is the same code).
- * If func_80037694(r, 0) != 0 or f7C != 0: func_800318D8(r) if f03 & 0x40 else func_80031930(r),
+ * If Contact_probe_damage_and_resolve(r, 0) != 0 or f7C != 0: func_800318D8(r) if f03 & 0x40 else func_80031930(r),
  * then Stg_shot_fx_spawn(r, 1) and return. Otherwise copies f1C, f20, f24, f28 to f34, +0x38, +0x3C,
  * f40 and the position to +0x2C. Then, if the old f0B (u8, decremented either way) is nonzero:
  * f1C, f20, f24 += f44, f46, f48 (sign-extended) << 8; the high halfwords of those three words
@@ -2236,7 +2236,7 @@ void Stg_update_aimed_shot(StgRec *r) {
     u32 y;
     u32 z;
 
-    if ((func_80037694((u8 *)r, 0) != 0) || (r->f7C != 0)) {
+    if ((Contact_probe_damage_and_resolve((u8 *)r, 0) != 0) || (r->f7C != 0)) {
         if (r->f03 & 0x40) {
             func_800318D8((u8 *)r);
         } else {

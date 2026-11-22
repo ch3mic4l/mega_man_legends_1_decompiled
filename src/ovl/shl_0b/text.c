@@ -166,7 +166,7 @@ s32 func_8004B414(u8 *rec);
 
 void Shl_spawn_ending_effect(u8 *rec);
 
-/* When func_80037694(rec, 0) is 0x7FFF, f7C is nonzero or Map_cell_tile at +0x14 is 0: Shl_spawn_ending_effect, func_80031930
+/* When Contact_probe_damage_and_resolve(rec, 0) is 0x7FFF, f7C is nonzero or Map_cell_tile at +0x14 is 0: Shl_spawn_ending_effect, func_80031930
  * and return. Otherwise: copies f1C/f20/f24/f28 to f34..f40 and the 8 bytes at +0x14 to f2C, adds f4E to the halfword
  * f46, adds f44/f46/f48 << 8 to f1C/f20/f24 and copies their upper halves to f14/f16/f18 and fAC/fAE/fB0. Then
  * func_8004B414(rec): a negative result sets f74 = 0 and f08 = 2; otherwise mask 0x1000 of it does the same, and
@@ -178,7 +178,7 @@ void Shl_update_airborne_effect(u8 *effect_ptr) {
     u32 pos_x;
     u32 pos_z;
 
-    if ((func_80037694((u8 *)effect, 0) == 0x7FFF) || (effect->f7C != 0) || (Map_cell_tile((s16 *)((u8 *)effect + 0x14)) == 0 /* PS1-layout */)) {
+    if ((Contact_probe_damage_and_resolve((u8 *)effect, 0) == 0x7FFF) || (effect->f7C != 0) || (Map_cell_tile((s16 *)((u8 *)effect + 0x14)) == 0 /* PS1-layout */)) {
         Shl_spawn_ending_effect((u8 *)effect);
         func_80031930((u8 *)effect);
         return;
@@ -219,7 +219,7 @@ void Shl_update_airborne_effect(u8 *effect_ptr) {
 u16 Stage_trigger_test(u8 *rec);
 s32 func_80048E6C(u8 *arg0);
 
-/* Per-frame step of a grounded SHL effect: when the probe func_80037694 finds no floor (0x7FFF) it spawns the
+/* Per-frame step of a grounded SHL effect: when the probe Contact_probe_damage_and_resolve finds no floor (0x7FFF) it spawns the
  * end effect and frees the record; otherwise it saves the previous motion (fix2 = fix, pos2 = pos), runs the
  * motion/collision helpers, snaps the height to the floor func_80048E6C finds (the halfword +0x16 and its 16.16
  * copy +0x20), copies the position into +0xAC..+0xB0, and when the existing timer (+0xCC) expires, reloads it with 60 and goes to
@@ -227,7 +227,7 @@ s32 func_80048E6C(u8 *arg0);
 void Shl_update_grounded_effect(u8 *effect_ptr) {
     ShlFxRec *effect;
 
-    if (func_80037694(effect_ptr, 0) == 0x7FFF) {
+    if (Contact_probe_damage_and_resolve(effect_ptr, 0) == 0x7FFF) {
         Shl_spawn_ending_effect(effect_ptr);
         func_80031930(effect_ptr);
         return;
@@ -262,7 +262,7 @@ void Shl_update_timed_effect(u8 *fx) {
     u32 pad;
 
     tail = &((ShlFxRec *)fx)->tail;
-    if (func_80037694(fx, 0) == 0x7FFF) {
+    if (Contact_probe_damage_and_resolve(fx, 0) == 0x7FFF) {
         Shl_spawn_ending_effect(fx);
         func_80031930(fx);
     } else {

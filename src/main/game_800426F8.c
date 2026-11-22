@@ -474,7 +474,7 @@ void Weapon_kick_step(u8 *kick) {
         func_80031930(kick);
         return;
     }
-    if (func_80037694(kick, 0) != 0) {
+    if (Contact_probe_damage_and_resolve(kick, 0) != 0) {
         Weapon_kick_spawn_hit_effect(kick);
         kick[8] += 1; /* PS1-layout */
         *(s32 *)(target + 0x198) = 1; /* PS1-layout */
@@ -646,7 +646,7 @@ void Projectile_step_homing(u8 *rec) {
     s32 r;
     s32 k;
 
-    r = func_80037694(rec, 0);
+    r = Contact_probe_damage_and_resolve(rec, 0);
     if (r != 0 || *(s16 *)(rec + 0x7C) != 0) {
         if (r == 0x7FFF) {
             Projectile_spawn_homing_end_effect(rec, 0);
