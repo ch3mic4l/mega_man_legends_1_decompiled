@@ -1638,7 +1638,9 @@ void Game_format_play_time(void) {
     D_80098800[0] = digit;
 }
 
-extern u8 D_80097FF4[], D_80097FF5[], D_80097FF7[], D_80097FF8[], D_80097FFA[], D_80097FFB[];
+extern u8 Moji_clear_time_hours_tens[], Moji_clear_time_hours_ones[];
+extern u8 Moji_clear_time_minutes_tens[], Moji_clear_time_minutes_ones[];
+extern u8 Moji_clear_time_seconds_tens[], Moji_clear_time_seconds_ones[];
 /* Formats the 30 Hz play-time snapshot taken at the end of st1b as hh:mm:ss.
  * The st15 epilogue prepares these digits before opening a Moji window.
  * Kind 4 of Moji_draw_CD_write_number_glyphs copies the six glyphs and
@@ -1648,18 +1650,18 @@ void Moji_format_clear_time(void) {
     seconds = (u32)D_800C1B24[0] / 30;
     minutes = seconds / 60;
     digit = seconds % 10;
-    D_80097FFB[0] = D_8008D028[digit];
+    Moji_clear_time_seconds_ones[0] = D_8008D028[digit];
     digit = (seconds % 60) / 10;
-    D_80097FFA[0] = D_8008D028[digit];
+    Moji_clear_time_seconds_tens[0] = D_8008D028[digit];
     hours = minutes / 60;
     digit = minutes % 10;
-    D_80097FF8[0] = D_8008D028[digit];
+    Moji_clear_time_minutes_ones[0] = D_8008D028[digit];
     digit = (minutes % 60) / 10;
-    D_80097FF7[0] = D_8008D028[digit];
+    Moji_clear_time_minutes_tens[0] = D_8008D028[digit];
     digit = hours % 10;
-    D_80097FF5[0] = D_8008D028[digit];
+    Moji_clear_time_hours_ones[0] = D_8008D028[digit];
     digit = (hours % 100) / 10;
-    D_80097FF4[0] = D_8008D028[digit];
+    Moji_clear_time_hours_tens[0] = D_8008D028[digit];
 }
 
 extern u8 D_80098800[], D_80098801[], D_80098802[], D_80098803[], D_80098804[], D_80098805[]; /* the six digits */

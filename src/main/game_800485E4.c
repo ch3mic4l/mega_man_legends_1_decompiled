@@ -6988,7 +6988,10 @@ s32 func_80057DF4(MojiSlot *slot) {
 
 extern s32 D_800989E0;
 extern s32 D_800989EC[]; /* extent unknown; incomplete array preserves absolute addressing */
-extern u8 D_80097FF4[], D_80097FF5[], D_80097FF6[], D_80097FF7[], D_80097FF8[], D_80097FF9[], D_80097FFA[], D_80097FFB[]; /* eight bytes, copied to the text by the kind 4 of Moji_draw_CD_write_number_glyphs ([]: lui addressing) */
+/* Keep each glyph byte separate for the kind 4 copy absolute loads. */
+extern u8 Moji_clear_time_hours_tens[], Moji_clear_time_hours_ones[], Moji_clear_time_first_separator[];
+extern u8 Moji_clear_time_minutes_tens[], Moji_clear_time_minutes_ones[], Moji_clear_time_second_separator[];
+extern u8 Moji_clear_time_seconds_tens[], Moji_clear_time_seconds_ones[];
 void Timer_write_glyphs(u32 value, u8 *out);
 void Moji_write_two_digits(u32 value, u8 *out);
 
@@ -7023,14 +7026,14 @@ fill:
         PS1_P(u8, slot->draw)[7] = 0xC6;
     } else if (number_kind == 4) {
         /* PS1-layout: the eight copied bytes +3..+10 */
-        command[3] = D_80097FF4[0];
-        PS1_P(u8, slot->draw)[4] = D_80097FF5[0];
-        PS1_P(u8, slot->draw)[5] = D_80097FF6[0];
-        PS1_P(u8, slot->draw)[6] = D_80097FF7[0];
-        PS1_P(u8, slot->draw)[7] = D_80097FF8[0];
-        PS1_P(u8, slot->draw)[8] = D_80097FF9[0];
-        PS1_P(u8, slot->draw)[9] = D_80097FFA[0];
-        PS1_P(u8, slot->draw)[10] = D_80097FFB[0];
+        command[3] = Moji_clear_time_hours_tens[0];
+        PS1_P(u8, slot->draw)[4] = Moji_clear_time_hours_ones[0];
+        PS1_P(u8, slot->draw)[5] = Moji_clear_time_first_separator[0];
+        PS1_P(u8, slot->draw)[6] = Moji_clear_time_minutes_tens[0];
+        PS1_P(u8, slot->draw)[7] = Moji_clear_time_minutes_ones[0];
+        PS1_P(u8, slot->draw)[8] = Moji_clear_time_second_separator[0];
+        PS1_P(u8, slot->draw)[9] = Moji_clear_time_seconds_tens[0];
+        PS1_P(u8, slot->draw)[10] = Moji_clear_time_seconds_ones[0];
     }
     slot->draw += 3;
 }
