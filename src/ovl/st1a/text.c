@@ -694,26 +694,26 @@ void func_8010188C(StgRec *unused) {}
  * The owning object is unidentified. */
 void func_80101894(StgRec *unused) {}
 
-/* When f10 == 0, sets the StgMove at the word at +0x50 to pos = (0, -1, 0x400), fix = (0,
- * -0x10000, 0x04000000) and rot = 0, then calls func_8001EAE8(D_8012E958 + n * 0x14) for n =
- * 0xE to 0x11. */
-void func_8010189C(StgRec *rec) {
+/* Places the opening scene's slot-11 actor at (0, -1, 0x400) on cue entry
+ * and resets its fixed-point position and rotation. Then spawns the four
+ * actors from D_8012E958 entries 0xE through 0x11. */
+void MainGate_cue_19_place_actor_and_spawn_group(StgRec *scene) {
     s8 next_index;
     s8 entry_index; /* NEEDED (formlint): local entry_index: s8 -> s32: 9 differing lines, size 176 -> 164 B. */
-    StgMove *linked_motion;
+    StgMove *actor_motion;
 
     entry_index = 0xE;
-    if (rec->f10 == 0) {
-        linked_motion = PS1_P(StgMove, ((MainGateOpeningCtl *)rec)->links[11]);
-        linked_motion->pos.y = -1;
-        linked_motion->pos.z = 0x400;
-        linked_motion->fix.y = -0x10000;
-        linked_motion->pos.x = 0;
-        linked_motion->fix.x = 0;
-        linked_motion->fix.z = 0x04000000;
-        linked_motion->rot.z = 0;
-        linked_motion->rot.x = 0;
-        linked_motion->rot.y = 0;
+    if (scene->f10 == 0) {
+        actor_motion = PS1_P(StgMove, ((MainGateOpeningCtl *)scene)->links[11]);
+        actor_motion->pos.y = -1;
+        actor_motion->pos.z = 0x400;
+        actor_motion->fix.y = -0x10000;
+        actor_motion->pos.x = 0;
+        actor_motion->fix.x = 0;
+        actor_motion->fix.z = 0x04000000;
+        actor_motion->rot.z = 0;
+        actor_motion->rot.x = 0;
+        actor_motion->rot.y = 0;
         do {
             func_8001EAE8(D_8012E958 + entry_index * 0x14);
             next_index = entry_index + 1;
