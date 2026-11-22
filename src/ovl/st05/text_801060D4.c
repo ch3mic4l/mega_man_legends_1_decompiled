@@ -1326,7 +1326,7 @@ extern u32 D_80130A50[];
 s32 func_8010A608(StgRec *arg0);
 s32 Stg_drift_pick_weighted(StgRec *arg0);
 
-/* Mode slot 1 (per-frame step) of the roaming actor (st05 D_80130A44): with group flag 0x04 runs func_80107978 (the pick filter),
+/* Mode slot 1 (per-frame step) of the roaming actor (st05 D_80130A44): with group flag 0x04 runs func_8010A608 (the pick filter),
  * then its f09 behaviour (D_80130A50[f09]). When group flag 0x01 says the behaviour ended, picks the next f09 from the current one
  * (Stg_drift_pick_weighted on 1, func_80031824 frees it on 8) and clears the phase. Keeps a linked child 0x64 above it; counts
  * sub.fA down. */

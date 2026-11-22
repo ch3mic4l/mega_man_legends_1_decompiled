@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, camera and point coordinates, GTE register numbers and expected words derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_tile_trigger_update` of the st00 overlay (src/ovl/st00/text.c; the C symbol of the PC build is st00__Stg_tile_trigger_update): the per-frame step of a
+/* Equivalence test of the MATCHING `Stg_tile_trigger_update` of the st00 overlay (st00:0x8011216C, src/ovl/st00/text_80111718.c; the C symbol of the PC build is st00__Stg_tile_trigger_update): the per-frame step of a
  * stage-object record that runs its state handler and then colours the record by where it lies against the player. The asm is Stg_tile_trigger_update.s of the matching build's split:
  *
  *   - the handler is the code address D_8011C928[byte +8] (a table of u32 at 0x8011C928), called with the record; it may change any field, and everything below reads the
