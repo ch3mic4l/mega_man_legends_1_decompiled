@@ -1664,7 +1664,7 @@ void func_8010D0C0(StgRec *r) {
 extern u32 D_8011E088[];
 
 /* Runs the handler D_8011E088[state]. When f387 is 0 the bytes at +0x64..+0x66 do the same packing and countdown into f15E as func_8010C9A8 (without its f03 test); otherwise f387 counts down and f15E = 0x4210. */
-void func_8010D148(StgRec *rec) {
+void Stg_actor_reaction_step(StgRec *rec) {
     u8 *c = (u8 *)rec + 0x64; /* PS1-layout: the three colour bytes at 0x64..0x66 */
     s32 r, g, b;
     s8 timer; /* narrow s8: an s32 local changes 10 lines and shrinks the function from 256 to 252 bytes */

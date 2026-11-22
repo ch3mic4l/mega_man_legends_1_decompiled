@@ -115,3 +115,5 @@ Stg_obj_links_charge_forward = 0x80103D6C; // type:func
 Stg_actor_with_children_launch_pair = 0x8010802C; // type:func
 Stg_actor_variant_run = 0x80108498; // type:func
 Stg_actor_variant_run_alt = 0x8010D0A4; // type:func
+Stg_actor_reaction_step = 0x8010A8CC; // type:func
+Stg_actor_reaction_step_alt = 0x8010F4DC; // type:func

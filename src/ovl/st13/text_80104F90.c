@@ -5434,7 +5434,7 @@ extern u32 D_8011850C[];
 /* Colour-fade step of a stage object (as func_8010D4C4): runs D_8011850C[state]; while the byte f387 is non-zero it only
  * counts f387 down and sets the colour halfword f15E to 0x4210, otherwise it runs the same fade of the three 5-bit colour
  * channels at +0x64..+0x66 into f15E. The object's kind is not shown by the code. */
-void func_8010EB98(StgRec *obj) {
+void Stg_actor_reaction_step(StgRec *obj) {
     u8 *chan;
     s32 red, green, blue;
     s8 hold; /* an s8 local: as an s32, 10 differing lines, size 256 -> 252 B (formlint) */
