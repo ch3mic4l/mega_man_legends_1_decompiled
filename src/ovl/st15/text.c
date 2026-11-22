@@ -472,7 +472,7 @@ void func_80042314(u8 *);
 void Cd_enqueue_4_id(u32);
 void Cd_enqueue_2(s32, s32, s32);
 void func_80039820(void);
-void func_80012F78(void (*)(void));
+void Thread_request_reopen(void (*)(void));
 void func_8001EC0C(void);
 void func_8001F070(void);
 void Title_run_task(void);
@@ -527,7 +527,7 @@ void St15_step_epilogue_exit(TitleCtl *scene) {
             func_80039820();
             D_80098AA8 = 0;
             D_800C1B92[0] &= 0x7F;
-            func_80012F78(Title_run_task);
+            Thread_request_reopen(Title_run_task);
         }
         break;
     }

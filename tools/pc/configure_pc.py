@@ -159,7 +159,7 @@ DOUBLE_NOINLINE = ["-fno-inline", "-fno-ipa-ra", "-fno-ipa-cp", "-fno-ipa-sra", 
 # Several entries may name the same source: its one functest-only copy has each of their symbols weakened (Debug_text_format_number in game_800203A8.c, func_80031198 and func_800310CC in game_8002D004.c).
 FUNCTEST_DOUBLES = [
     ("src/main/game_800485E4.c", "Moji_read_u16", "real"),
-    ("src/main/game.c", "func_80012F78", "real"),
+    ("src/main/game.c", "Thread_request_reopen", "real"),
     ("src/main/game_80017618.c", "Cd_control_b_retry", "real"),
     ("src/main/game_80017618.c", "Cd_enqueue_4_id", "real"),
     ("src/main/game_800426F8.c", "Weapon_kick_queue_contact", "real"),

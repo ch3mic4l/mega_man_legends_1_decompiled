@@ -589,7 +589,7 @@ typedef void ThreadFn(void);
 
 /* One pass over the four thread slots: run each one that is ready (state 2, 4 or 0x7F) or whose wait is over
  * (state 1 counts val down). After a slot ran, a pending restore re-installs the VSync callback, and a pending
- * reopen request (Thread_reopen_pending, from func_80012F78) closes the slot's thread and opens it again on D_80098158.
+ * reopen request (Thread_reopen_pending, from Thread_request_reopen) closes the slot's thread and opens it again on D_80098158.
  * The running-slot word is reached through its address (CURRENT_SLOT_WORD) at every use but the first two (other forms: 28 differing lines). */
 void Thread_slots_run(void) {
     D_801F8300[0] = THREAD_SLOTS;
@@ -683,9 +683,11 @@ void Thread_close_slot(s32 slot_index) {
     ExitCriticalSection();
 }
 
-/* Asks the thread scheduler to reopen the running thread on `fn` (D_80098158 = fn, reopen request Thread_reopen_pending = 1; Thread_slots_run acts on it) and switches to the main thread. */
-void func_80012F78(void (*fn)(void)) {
-    D_80098158 = PS1_FN_ADDR(fn); /* a code address: the R4 table's PS1 address of the native function (PS1: the address itself) */
+/* Hand a replacement entry to Thread_slots_run and yield to the main
+ * thread. The scheduler consumes the flag and reopens the running slot
+ * at the saved PS1 code address. Title and game transitions use this. */
+void Thread_request_reopen(void (*entry)(void)) {
+    D_80098158 = PS1_FN_ADDR(entry); /* a code address: the R4 table's PS1 address of the native function (PS1: the address itself) */
     Thread_reopen_pending = 1;
     ChangeTh(TH_HANDLE(0));
 }
@@ -746,7 +748,7 @@ void Thread_reload_current_program(char *filename) {
     }
     PCclose(file);
     FlushCache();
-    func_80012F78(PS1_FN(LoadedFn, PS1_P(ThreadSlot, D_801F8300[0])->entry));
+    Thread_request_reopen(PS1_FN(LoadedFn, PS1_P(ThreadSlot, D_801F8300[0])->entry));
 }
 
 /* The running thread's slot seen as the original clears it (PS1-layout): eight halfwords from +0x60 and sixteen bytes from +0x71 (the last byte is
@@ -856,7 +858,7 @@ void Boot_start_title_task(TaskStateRec *unused) {
     *(s32 *)&D_80098AA8 = 0; /* PS1-layout: the record's first word */
     D_80098AAC = 0;
     D_80098AB0 = 0;
-    func_80012F78(Title_run_task);
+    Thread_request_reopen(Title_run_task);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game", Boot_start_title_task);
@@ -937,7 +939,7 @@ void Title_toggle_stage(u8 *task) {
         D_800C1B61[0] = 0;
     }
     D_800C1B92[0] = -0x80;
-    func_80012F78(Game_run_main_task);
+    Thread_request_reopen(Game_run_main_task);
 }
 
 extern s32 D_80098810[]; /* nonzero: skip DrawOTag */
@@ -1183,7 +1185,7 @@ void Title_menu_step(u8 *obj) {
         Title_menu_tabs_draw((s8)obj[0xC]); /* PS1-layout */
         Moji_work_stop_all();
         D_800C1B92[0] = 0;
-        func_80012F78(Game_run_main_task);
+        Thread_request_reopen(Game_run_main_task);
         break;
     }
 }
@@ -1230,7 +1232,7 @@ void Title_continue_step(u8 *task) {
         if (D_800C1B92[0] == 1) {
             func_80017C30(0x16);
             Menu_draw_backdrop();
-            func_80012F78(Game_run_main_task);
+            Thread_request_reopen(Game_run_main_task);
         } else {
             func_80017C30(9);
             Title_update_scene_frame();

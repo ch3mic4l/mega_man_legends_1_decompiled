@@ -78,7 +78,7 @@ extern s16 D_80098A70[];
 void func_80063BA8(void);
 void func_800665E8(void);
 void Title_run_task(void);
-void func_80012F78(void (*)(void));
+void Thread_request_reopen(void (*)(void));
 void Cd_enqueue_2(s32, s32, s32);
 extern u32 D_80082114[];
 void func_80031AA4(void);
@@ -817,7 +817,7 @@ wait:
     case 6:
         func_8001DCD0(0x1FE);
         D_80098AA8.state_sub = 1;
-        func_80012F78(Title_run_task);
+        Thread_request_reopen(Title_run_task);
         break;
     }
 }
@@ -887,7 +887,7 @@ wait:
     case 6:
         func_8001DCD0(0x1FE);
         D_80098AA8.state_sub = 1;
-        func_80012F78(Title_run_task);
+        Thread_request_reopen(Title_run_task);
         break;
     }
 }
@@ -929,7 +929,7 @@ void Game_check_soft_reset(void) {
                 func_80017C30(8);
                 func_8001DCD0(0x1FE);
                 D_80098AA8.state_sub = 1;
-                func_80012F78(Title_run_task);
+                Thread_request_reopen(Title_run_task);
             }
         } else {
             D_800C1B1A = 0;
