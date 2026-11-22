@@ -1776,12 +1776,74 @@ def test_an_ignored_member_outside_the_inventory_sends_none(tmp_path, path):
 def test_the_inventory_names_the_generated_inputs_and_gitlink_bytecode_only():
     subs = ["tools/maspsx", "tools/decomp-permuter"]
     for n in ("build/us/main.elf", "build/us/main.ld", "build/us/logo.undefined_funcs_auto.txt", "build/us/ovl/st05.bin",
-              "extract/us/disc/CDDATA", "extract/us/ovl/x", "objdiff.json", "bin/.sdl3-src.sha256", "bin/sdl3-src/a/b.c",
+              "extract/us/disc/CDDATA", "objdiff.json", "bin/.sdl3-src.sha256", "bin/sdl3-src/a/b.c",
               "tools/maspsx/maspsx/__pycache__/__init__.cpython-314.pyc", "tools/decomp-permuter/__pycache__/import.cpython-314.pyc"):
         assert pfb.inventory_member(n, subs), n
     for n in ("src/pc/functest/__pycache__/extra.c", "src/pc/functest/__pycache__/x.pyc", "build/us/ovl/a/b", "build/main.elf",
               "tools/maspsx/__pycache__/x.c", "tools/other/__pycache__/x.pyc", "asm/us/x.s", "build/us/main.elfx"):
         assert not pfb.inventory_member(n, subs), n
+    # m7-checkhard5 #1: an overlay extract only by exact membership in the claimed revision's splat inputs
+    splat = frozenset({"extract/us/ovl/st05.bin"})
+    assert pfb.inventory_member("extract/us/ovl/st05.bin", subs, splat)
+    for n in ("extract/us/ovl/x", "extract/us/ovl/extra.c", "extract/us/ovl/st05.bin.bak", "extract/us/ovl/a/st05.bin"):
+        assert not pfb.inventory_member(n, subs, splat), n
+
+
+def splat_tree(tree):
+    """sub_tree() plus a minimal committed config (configure's units, one overlay st05, two splat yamls) whose splat inputs name
+    extract/us/disc/ROCK_NEO.EXE and extract/us/ovl/st05.bin; extract/ is ignored and both extracts exist; -> HEAD."""
+    sub_tree(tree, patched=True)
+    cfg = {"config/units.us.yaml": "units:\n  main:\n    splat: config/splat.us.main.yaml\n"
+                                   "overlays:\n  compiler: gcc\n  splat: config/splat.us.ovl.{id}.yaml\n"
+                                   "  output: build/{version}/ovl/{id}.bin\n  symbols_from: main\n",
+           "config/overlays.us.yaml": "units:\n- id: st05\n  archives:\n  - archive: ST05.BIN\n  kind: stage\n"
+                                      "  vram: '80100000'\n  size: 4\n",
+           "config/splat.us.main.yaml": "options:\n  base_path: ..\n  target_path: extract/us/disc/ROCK_NEO.EXE\n",
+           "config/splat.us.ovl.st05.yaml": "options:\n  base_path: ..\n  target_path: extract/us/ovl/st05.bin\n",
+           ".gitignore": "extract/\n"}
+    for n, text in cfg.items():
+        (tree / n).parent.mkdir(parents=True, exist_ok=True)
+        (tree / n).write_text(text)
+    g(tree, "add", *cfg)
+    g(tree, "commit", "-qm", "config")
+    for n in ("extract/us/disc/ROCK_NEO.EXE", "extract/us/ovl/st05.bin"):
+        (tree / n).parent.mkdir(parents=True, exist_ok=True)
+        (tree / n).write_text("extract")
+    return g(tree, "rev-parse", "HEAD")
+
+
+def test_the_splat_inputs_are_read_at_the_claimed_revision(tmp_path):
+    """m7-checkhard5 #1: the overlay extracts of the revision's configs, not the working tree's: an uncommitted edit naming
+    extract/us/ovl/extra.c is not read; a revision without config/units.us.yaml has none."""
+    tree = tmp_path / "tree"
+    tree.mkdir()
+    head = splat_tree(tree)
+    first = g(tree, "rev-parse", "HEAD~1")                   # sub_tree()'s commit: no config yet
+    (tree / "config/splat.us.ovl.st05.yaml").write_text("options:\n  base_path: ..\n  target_path: extract/us/ovl/extra.c\n")
+    got = pfb.splat_inputs_at(tree, head)
+    assert {"extract/us/ovl/st05.bin", "extract/us/disc/ROCK_NEO.EXE"} <= got and "extract/us/ovl/extra.c" not in got
+    assert pfb.splat_inputs_at(tree, first) == frozenset()
+
+
+@needs_zstd
+@pytest.mark.parametrize("case", ["splat-input", "force-tracked-extra"])
+def test_an_overlay_extract_counts_only_as_a_splat_input_of_the_revision(tmp_path, case):
+    """m7-checkhard5 #1: extract/us/ovl/st05.bin, one of the revision's splat inputs, packs clean; the checkout race with a commit
+    that force-tracks extract/us/ovl/extra.c (a direct child of extract/us/ovl/, but no splat input) sends `none`."""
+    tree = tmp_path / "tree"
+    tree.mkdir()
+    head = splat_tree(tree)
+    paths = tracked(tree) + ["extract/us/disc/ROCK_NEO.EXE", "extract/us/ovl/st05.bin"]
+    if case == "force-tracked-extra":
+        (tree / "extract/us/ovl/extra.c").write_text("int extra;\n")
+        g(tree, "add", "-f", "extract/us/ovl/extra.c")
+        g(tree, "commit", "-qm", "force-track")
+        paths = tracked(tree) + ["extract/us/disc/ROCK_NEO.EXE", "extract/us/ovl/st05.bin"]
+        g(tree, "checkout", "-q", head)
+        (tree / "extract/us/ovl/extra.c").write_text("int extra;\n")   # left behind, ignored, once HEAD is back
+        assert subprocess.run(["git", "-C", str(tree), "check-ignore", "-q", "extract/us/ovl/extra.c"]).returncode == 0
+    pack = tar_of(tree, paths, tmp_path / "p.tar.zst")
+    assert pfb.pack_matches_head(tree, pack, ZSTD, head) == (case == "splat-input")
 
 
 @needs_zstd
