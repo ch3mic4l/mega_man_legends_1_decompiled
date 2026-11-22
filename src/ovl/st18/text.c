@@ -289,7 +289,7 @@ void St18_emit_type_0E_child_every_5_ticks(StgRec *emitter) {
 
     countdown = emitter->f0D - 1;
     emitter->f0D = countdown;
-    if ((countdown << 24) == 0) {
+    if (((u32)countdown << 24) == 0) {
         child = (StgRec *)func_80031618();
         if (child != NULL) {
             child->f00 = 1;
