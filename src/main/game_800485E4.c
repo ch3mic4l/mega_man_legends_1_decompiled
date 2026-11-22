@@ -9547,24 +9547,24 @@ void func_8005D6E8(void *object) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D6E8);
 #endif
 
-/* Clears D_80098AF0 and the first eight words of each of the three 0x24-byte rows of the table at D_800BBDC0 (what the rows are was not read; Hud_step reads the
- * table). Called by st05's Stg_step_attack_item_scene (state 1), which a poke of the object family func_80122C54 belongs to reaches (f09 := 4, T9zk).
- * codegen: the stride is written as the index i * 9 over an s32 array; a struct array leaves the loop unreduced (one lui/addu per store). */
 extern s32 D_800BBDC0[];
 
+/* Reset the HUD object count and clear the first eight words of rows 2..4,
+ * keeping their object words. Stage scene entry uses this before taking rows.
+ * Codegen: indexing the word view by row_index * 9 keeps the reduced loop. */
 void func_8005D7C0(void) {
-    u32 i;
+    u32 row_index;
 
     D_80098AF0 = 0;
-    for (i = 0; i < 3; i++) {
-        D_800BBDC0[i * 9 + 0] = 0;
-        D_800BBDC0[i * 9 + 1] = 0;
-        D_800BBDC0[i * 9 + 2] = 0;
-        D_800BBDC0[i * 9 + 3] = 0;
-        D_800BBDC0[i * 9 + 4] = 0;
-        D_800BBDC0[i * 9 + 5] = 0;
-        D_800BBDC0[i * 9 + 6] = 0;
-        D_800BBDC0[i * 9 + 7] = 0;
+    for (row_index = 0; row_index < 3; row_index++) {
+        D_800BBDC0[row_index * 9 + 0] = 0;
+        D_800BBDC0[row_index * 9 + 1] = 0;
+        D_800BBDC0[row_index * 9 + 2] = 0;
+        D_800BBDC0[row_index * 9 + 3] = 0;
+        D_800BBDC0[row_index * 9 + 4] = 0;
+        D_800BBDC0[row_index * 9 + 5] = 0;
+        D_800BBDC0[row_index * 9 + 6] = 0;
+        D_800BBDC0[row_index * 9 + 7] = 0;
     }
 }
 
@@ -9575,12 +9575,14 @@ extern s32 D_800BBE2C[], D_800BBE30[], D_800BBE34[], D_800BBE38[], D_800BBE3C[],
 extern s8 D_800BBE39[];
 extern s16 D_800BBE46[];
 
-/* The third parameter is a u8: both callers (st0b func_80116728, st17 Stg_spawn_linked_records) load it with lbu and pass it without a sign extension. */
-void func_8005D844(s16 x, s16 y, u8 arg2) {
+/* Set up HUD row 5 in mode 3 with the supplied position halfwords and
+ * stage value, then mark it active. Both stage callers use lbu for the value
+ * (st0b func_80116728 and st17 Stg_spawn_linked_records). */
+void func_8005D844(s16 x, s16 y, u8 row_value) {
     *(s8 *)D_800BBE2C = 3;
     *(s16 *)D_800BBE44 = x;
     D_800BBE46[0] = y;
-    *(s8 *)D_800BBE38 = arg2;
+    *(s8 *)D_800BBE38 = row_value;
     D_800BBE39[0] = 1;
 }
 
