@@ -216,7 +216,7 @@ void func_8001E20C(s32 slot_index) {
 
 /* Sets the selected flag in the 0x2E0..0x2EB scene group and clears its peers.
  * An argument outside the group clears all twelve flags. */
-void func_8001E390(u32 selected_flag) {
+void Scene_select_flag_in_group(u32 selected_flag) {
     u32 flag;
 
     for (flag = 0x2E0; flag < 0x2EC; flag++) {

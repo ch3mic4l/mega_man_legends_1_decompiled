@@ -622,7 +622,7 @@ void Cd_enqueue_2(s32, s32, s32);
 void Game_advance_pending_chapter(void);
 s32 func_8001D878(void);
 s32 func_8001DE84(void);
-void func_8001E390(u32 which);
+void Scene_select_flag_in_group(u32 which);
 void func_8001EC0C(void);
 void func_8001F070(void);
 s32 func_80042238(u8 *);
@@ -693,7 +693,7 @@ void Scene_step_flutter_takeoff(u8 *rec) {
             Cd_enqueue_2(0, 1, 0);
             ((PL_WORK *)D_800B51B0)->f00 |= 1;
             func_80042314(D_800B51B0);
-            func_8001E390(0x2EB);
+            Scene_select_flag_in_group(0x2EB);
             func_8001DA8C(0x55);
             Game_advance_pending_chapter();
         }

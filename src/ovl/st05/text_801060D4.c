@@ -1038,7 +1038,7 @@ void func_80107950(TitleCtl *h) {
 
 u8 *func_8001EB98(u8 *);
 void func_8001DDE4(s32);
-void func_8001E390(u32);
+void Scene_select_flag_in_group(u32);
 extern u8 D_8013776C[], D_80137780[], D_801377D0[], D_8013232C[], D_8013098C[];
 extern s8 D_800C1B88;
 
@@ -1098,7 +1098,7 @@ s32 Stg_step_downtown_title_scenarios(TitleCtl *title) {
                 func_8001DA8C(0x24A);
                 func_8001DA8C(0x213);
                 func_8001DA8C(0x214);
-                func_8001E390(0x2E4);
+                Scene_select_flag_in_group(0x2E4);
                 func_8001E3F0(6);
                 D_800C1B88 = 1;
                 title->state = 0xFE;

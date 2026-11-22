@@ -314,7 +314,7 @@ void Stg_step_painter_scene(StgRec *scene) {
 }
 
 void Cd_enqueue_2(s32, s32, s32);
-void func_8001E390(u32);
+void Scene_select_flag_in_group(u32);
 void func_80039820(void);
 void func_80042314(u8 *);
 extern u8 D_800A395C;
@@ -322,8 +322,8 @@ extern u8 D_800A395C;
 /* Per frame: a switch on f05. Case 0 sets mask 0x10 of the player's fBD; when the byte at
  * D_80118514 is nonzero it sets the player's saved position and fix to fixed values and calls
  * func_80031824 on the records at f24 and f28; then sets the saved rotation y to 0x400 and
- * f05++. Case 1 calls Cd_enqueue_2, func_8001DCD0, func_8001DA8C, func_8001E3F0, func_8001E390
- * and func_80042314(player), sets D_800A395C = 1, increments the player's byte at +0xA, calls
+ * f05++. Case 1 calls Cd_enqueue_2, func_8001DCD0, func_8001DA8C, func_8001E3F0, Scene_select_flag_in_group
+ * and func_80042314(player), sets D_800A395C = 1, increments the player's f0A, calls
  * func_80039820() and sets f00 = 0. */
 void func_80102A24(StgRec *r) {
     switch (r->f05) {
@@ -346,7 +346,7 @@ void func_80102A24(StgRec *r) {
         func_8001DCD0(0x549);
         func_8001DA8C(0x37);
         func_8001E3F0(0x18);
-        func_8001E390(0x2E8);
+        Scene_select_flag_in_group(0x2E8);
         func_80042314(D_800B51B0);
         D_800A395C = 1;
         ((PL_WORK *)D_800B51B0)->f0A += 1;
