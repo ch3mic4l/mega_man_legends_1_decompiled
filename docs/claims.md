@@ -1654,6 +1654,8 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle15 r1: st17 `text_80119474.c` timeline 06 cue at 801196A8 and its symbol row | in progress |
 | lane4 | m7-stgsingle15 r1: st17 `text_80109334.c` orbit effect allocator 8010BE04, its local declaration and symbol row | in progress |
 | lane4 | m7-stgsingle15 r1: st14 `text.c` entry transitions 80100448 and 80100514 and their symbol rows | in progress |
+| lane4 | m7-stgsingle15 r1: st17 `text_8010702C.c` group 06 and 09 cursor resets 80107478/80107498/801084C4/801084E4 and `text_80109334.c` group 0B cursor resets 801098B4/801098D4, including callers and symbol rows | in progress |
+| lane4 | m7-stgsingle15 r1: st17 six cursor-reset fixtures and registration identifiers in `src/pc/functest/st17_func_80107478.c`, `src/pc/functest/main.c`, `src/pc/functest/wraps.c`, and `tools/pc/configure_pc.py` | in progress |
 
 ## Coordination point: `game_80037534.c`
 
