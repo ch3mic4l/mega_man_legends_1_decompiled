@@ -21,15 +21,15 @@
 void Stg_npc_pick_mode_by_distance(StgRec *arg0);
 void func_801060D8(StgRec *rec, s32 val);
 
-/* A state machine on f08; the word at 0x348 = 0 at the end (skipped by the early returns). In the cases below, "ground" means: func_8010614C(rec, &val) returning non-zero (low byte) returns at once; otherwise
- * pos.y = func_80048E6C(rec), f20 = pos.y << 16, and func_80105E10(rec, val) when val is non-zero (val is set by func_8010614C).
+/* A state machine on f08; the word at 0x348 = 0 at the end (skipped by the early returns). In the cases below, "ground" means: Stg_npc_move_or_free(rec, &val) returning non-zero (low byte) returns at once; otherwise
+ * pos.y = func_80048E6C(rec), f20 = pos.y << 16, and func_80105E10(rec, val) when val is non-zero (val is set by Stg_npc_move_or_free).
  * 0: func_80105794, func_800322A8(rec, 1, 0), func_80105F80(rec, 0), func_80105F60(rec, 1), f08 = 1.
  * 1: f54, f56, f58 += the halfwords at 0x360, 0x362, 0x364 (each & 0xFFF); ground; Stg_npc_pick_mode_by_distance; func_80032488; f08 = 2 when f09 is 0, else f09--.
  * 2: when f09 is 0xA: func_80105E10(rec, 0), f08 = 1, f09 = rand() & 0x3F. Then Stg_npc_pick_mode_by_distance and f09++.
  * 3: f56 += (s16)func_80031BEC(player pos, pos, f56, f64) (& 0xFFF); ground; Stg_npc_pick_mode_by_distance; func_80032488.
  * 4: when fA4 is 0 or 8: func_8001A050(0x109, &pos), func_800322A8(rec, 4, 0), func_80105F80(rec, 1), func_80105F60(rec, 1), f46 = -0x100, f74 = 1, f08++; else func_80032488. Then ground.
- * 5: when fA7 is negative: func_800322A8(rec, 3, 0), func_80105F80(rec, 1), func_80105F60(rec, 0), f08++; else func_80032488. Then func_8010614C and func_80105E10 as above (no pos.y update).
- * 6: f56 += the halfword at 0x362 (& 0xFFF); f46 = -0x100, 0x40 or 0 as pos.y is above, below or equal to (s16)func_80048E6C(rec) - 0x258; func_8010614C; func_80105E10(rec, val) when val is non-zero or f09 & 0x3F is 0;
+ * 5: when fA7 is negative: func_800322A8(rec, 3, 0), func_80105F80(rec, 1), func_80105F60(rec, 0), f08++; else func_80032488. Then Stg_npc_move_or_free and func_80105E10 as above (no pos.y update).
+ * 6: f56 += the halfword at 0x362 (& 0xFFF); f46 = -0x100, 0x40 or 0 as pos.y is above, below or equal to (s16)func_80048E6C(rec) - 0x258; Stg_npc_move_or_free; func_80105E10(rec, val) when val is non-zero or f09 & 0x3F is 0;
  *    func_801060D8(rec, val); f09++; func_80032488.
  * 8: r = func_80031D5C(f66, f56, f64); f56 += r (& 0xFFF); f08 = 6 when r is 0; func_80032488. */
 void func_80105868(StgRec *rec) {
@@ -58,7 +58,7 @@ void func_80105868(StgRec *rec) {
         rec->f54 = (rec->f54 + *(u16 *)(sub + 0x18) /* PS1-layout */) & 0xFFF;
         rec->f56 = (rec->f56 + *(u16 *)(sub + 0x1A) /* PS1-layout */) & 0xFFF;
         rec->f58 = (rec->f58 + *(u16 *)(sub + 0x1C) /* PS1-layout */) & 0xFFF;
-        if (func_8010614C(rec, &val) & 0xFF) { /* the original reads the result as a byte: without the mask the function is 4 bytes shorter and 30+ lines differ */
+        if (Stg_npc_move_or_free(rec, &val) & 0xFF) { /* the original reads the result as a byte: without the mask the function is 4 bytes shorter and 30+ lines differ */
             return;
         }
         h = func_80048E6C((u8 *)rec);
@@ -88,7 +88,7 @@ void func_80105868(StgRec *rec) {
         /* the halfword result is sign-extended: without the (s16) the function is 8 bytes shorter and 40 lines differ */
         val = (s16)func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos, rec->f56, rec->f64);
         rec->f56 = (rec->f56 + val) & 0xFFF;
-        if (func_8010614C(rec, &val) & 0xFF) { /* byte result, as above */
+        if (Stg_npc_move_or_free(rec, &val) & 0xFF) { /* byte result, as above */
             return;
         }
         h = func_80048E6C((u8 *)rec);
@@ -112,7 +112,7 @@ void func_80105868(StgRec *rec) {
         } else {
             func_80032488(rec);
         }
-        if (func_8010614C(rec, &val) & 0xFF) { /* byte result, as above */
+        if (Stg_npc_move_or_free(rec, &val) & 0xFF) { /* byte result, as above */
             return;
         }
         h = func_80048E6C((u8 *)rec);
@@ -131,7 +131,7 @@ void func_80105868(StgRec *rec) {
         } else {
             func_80032488(rec);
         }
-        if (func_8010614C(rec, &val) & 0xFF) { /* byte result, as above */
+        if (Stg_npc_move_or_free(rec, &val) & 0xFF) { /* byte result, as above */
             return;
         }
         if (val != 0) {
@@ -149,7 +149,7 @@ void func_80105868(StgRec *rec) {
         } else {
             rec->f46 = 0;
         }
-        if (func_8010614C(rec, &val) & 0xFF) { /* byte result, as above */
+        if (Stg_npc_move_or_free(rec, &val) & 0xFF) { /* byte result, as above */
             return;
         }
         if (val != 0 || !(rec->f09 & 0x3F)) {
@@ -339,8 +339,9 @@ void func_801060D8(StgRec *rec, s32 val) {
     }
 }
 
-/* func_8002FEA4(rec, f44, f46, 0). When func_80048DAC(&pos) is non-zero: func_80031824(rec), return 1. Otherwise *out = func_8004B414(rec), return 0. */
-s32 func_8010614C(StgRec *rec, u32 *out) {
+/* func_8002FEA4(rec, f44, f46, 0). When func_80048DAC(&pos) is non-zero: func_80031824(rec), return 1. Otherwise *out = func_8004B414(rec), return 0.
+ * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
+s32 Stg_npc_move_or_free(StgRec *rec, u32 *out) {
     func_8002FEA4((u8 *)rec, (s32) rec->f44, (s32) rec->f46, 0);
     if (func_80048DAC(&rec->pos) != 0) {
         func_80031824((u8 *)rec);
@@ -396,7 +397,7 @@ void Stg_npc_rise_away_init(StgRec *rec) {
     func_8001A050(0x109, &rec->pos);
 }
 
-/* t = (s16)func_80048E6C(r) - 0x7D0; when pos.y is below t (unsigned), func_80031824(r). f46 -= 0x10; when func_8010614C(r, &t) returns 0 (low byte), func_80032488(r).
+/* t = (s16)func_80048E6C(r) - 0x7D0; when pos.y is below t (unsigned), func_80031824(r). f46 -= 0x10; when Stg_npc_move_or_free(r, &t) returns 0 (low byte), func_80032488(r).
  * Slot 1 of the rise-away actor's two-entry state table D_8010D654 (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
 void Stg_npc_rise_away_step(StgRec *r) {
     u32 val;
@@ -408,7 +409,7 @@ void Stg_npc_rise_away_step(StgRec *r) {
         func_80031824((u8 *)r);
     }
     r->f46 = (s16) (r->f46 - 0x10);
-    if (!(func_8010614C(r, &val) & 0xFF)) {
+    if (!(Stg_npc_move_or_free(r, &val) & 0xFF)) {
         func_80032488(r);
     }
 }

@@ -264,7 +264,7 @@ void Stg_step_woods_rising_actor(ObjHdr *h);
 void Stg_talk_npc_setup(StgRec *);
 void func_80107EEC(u8 *arg0, u8 arg1);
 void func_80107ECC(u8 *arg0, u8 arg1);
-s32 func_801080B8(StgRec *arg0, u32 *arg1);
+s32 Stg_npc_move_or_free(StgRec *arg0, u32 *arg1);
 void func_80107D7C(StgRec *arg0, s32 arg1);
 void Stg_npc_pick_mode_by_distance(StgRec *arg0);
 void func_80108044(StgRec *arg0, s32 arg1);
@@ -294,7 +294,7 @@ void func_801077D4(StgRec *actor) {
         actor->f54 = (actor->f54 + *(u16 *)(sub + 0x18)) & 0xFFF; /* PS1-layout */
         actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
         actor->f58 = (actor->f58 + *(u16 *)(sub + 0x1C)) & 0xFFF; /* PS1-layout */
-        if (func_801080B8(actor, &probe) & 0xFF) {
+        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) {
             return;
         }
         ground_y = func_80048E6C((u8 *)actor);
@@ -324,7 +324,7 @@ void func_801077D4(StgRec *actor) {
         turn = (s16)func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&actor->pos, actor->f56, actor->f64);
         probe = turn;
         actor->f56 = (actor->f56 + turn) & 0xFFF;
-        if (func_801080B8(actor, &probe) & 0xFF) {
+        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) {
             return;
         }
         ground_y2 = func_80048E6C((u8 *)actor);
@@ -347,7 +347,7 @@ void func_801077D4(StgRec *actor) {
         } else {
             func_80032488(actor);
         }
-        if (func_801080B8(actor, &probe) & 0xFF) {
+        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) {
             return;
         }
         ground_y3 = func_80048E6C((u8 *)actor);
@@ -366,7 +366,7 @@ void func_801077D4(StgRec *actor) {
         } else {
             func_80032488(actor);
         }
-        if (func_801080B8(actor, &probe) & 0xFF) {
+        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) {
             return;
         }
         if (probe != 0) {
@@ -383,7 +383,7 @@ void func_801077D4(StgRec *actor) {
         } else {
             actor->f46 = 0;
         }
-        if (func_801080B8(actor, &probe) & 0xFF) {
+        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) {
             return;
         }
         if (probe != 0 || (actor->f09 & 0x3F) == 0) {
@@ -576,8 +576,9 @@ void func_80108044(StgRec *rec, s32 advance) {
 
 s32 func_80048DAC(StgPos *);
 s32 func_8004B414(u8 *);
-/* func_8002FEA4 (record, f44, f46, 0); when func_80048DAC (pos) is nonzero: func_80031824 (record), returns 1. Otherwise *out = func_8004B414 (record), returns 0. */
-s32 func_801080B8(StgRec *r, u32 *out) {
+/* func_8002FEA4 (record, f44, f46, 0); when func_80048DAC (pos) is nonzero: func_80031824 (record), returns 1. Otherwise *out = func_8004B414 (record), returns 0.
+ * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
+s32 Stg_npc_move_or_free(StgRec *r, u32 *out) {
     func_8002FEA4((u8 *) r, (s32) r->f44, (s32) r->f46, 0);
     if (func_80048DAC(&r->pos) != 0) {
         func_80031824((u8 *) r);
@@ -633,7 +634,7 @@ void Stg_npc_rise_away_init(StgRec *r) {
 }
 
 s32 func_80048E6C(u8 *arg0);
-/* When pos.y (unsigned) is below func_80048E6C (record) - 0x7D0, func_80031824 (record). f46 -= 0x10. When func_801080B8 (record, &lim_copy) returns 0 (low byte): func_80032488 (record).
+/* When pos.y (unsigned) is below func_80048E6C (record) - 0x7D0, func_80031824 (record). f46 -= 0x10. When Stg_npc_move_or_free (record, &lim_copy) returns 0 (low byte): func_80032488 (record).
  * Slot 1 of the rise-away actor's two-entry state table D_80116130 (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
 void Stg_npc_rise_away_step(StgRec *r) {
     u32 lim_copy;
@@ -645,7 +646,7 @@ void Stg_npc_rise_away_step(StgRec *r) {
         func_80031824((u8 *)r);
     }
     r->f46 = (s16) (r->f46 - 0x10);
-    if (!(func_801080B8(r, &lim_copy) & 0xFF)) {
+    if (!(Stg_npc_move_or_free(r, &lim_copy) & 0xFF)) {
         func_80032488(r);
     }
 }

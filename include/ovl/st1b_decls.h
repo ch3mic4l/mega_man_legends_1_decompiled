@@ -405,7 +405,7 @@ void Stg_talk_npc_setup(StgRec *arg0);
 void func_80105A84(StgRec *arg0, s32 arg1);
 void func_80105BD4(u8 *arg0, u8 arg1);
 void func_80105BF4(u8 *arg0, u8 arg1);
-s32 func_80105DC0(StgRec *arg0, u32 *arg1);
+s32 Stg_npc_move_or_free(StgRec *arg0, u32 *arg1);
 void func_80105E94(StgRec *arg0);
 void Stg_npc_rise_away_init(StgRec *arg0);
 void Stg_npc_rise_away_step(StgRec *r);

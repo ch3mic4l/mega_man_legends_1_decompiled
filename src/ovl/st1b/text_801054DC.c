@@ -23,8 +23,8 @@ void func_80105D4C(StgRec *arg0, s32 arg1);
  * to the ground height (func_80048E6C) and counts f09 down, then state 2; 2 waits (f09 counts up; at 10 it draws a random delay and returns to 1);
  * 3 adds func_80031BEC(player pos, own pos, f56, f64) to f56; 4 plays animation 4 once the animation word fA4 is 0 or 8 (sound 0x109, f46 = -0x100), then 5;
  * 5 plays animation 3 once fA7 is negative, then 6; 6 holds 0x258 above the ground (f46 set to rise, sink or stay) while turning by the rates; 8 turns by
- * func_80031D5C(f66, f56, f64) and goes to 6 when that turn is 0. `probe` is what func_80105DC0 fills in and func_80105A84 consumes; its meaning is
- * not read. The first word of the block at +0x348 is cleared at the end of the function, except on the early returns taken when func_80105DC0 returns nonzero. The actor is unidentified, so it keeps its address name. */
+ * func_80031D5C(f66, f56, f64) and goes to 6 when that turn is 0. `probe` is what Stg_npc_move_or_free fills in and func_80105A84 consumes; its meaning is
+ * not read. The first word of the block at +0x348 is cleared at the end of the function, except on the early returns taken when Stg_npc_move_or_free returns nonzero. The actor is unidentified, so it keeps its address name. */
 void func_801054DC(StgRec *actor, s32 *unused_sub) {
     u32 probe;
     s32 turn;
@@ -50,7 +50,7 @@ void func_801054DC(StgRec *actor, s32 *unused_sub) {
         /* NEEDED (formlint plain variants): mask & 0xFF removed: 40 differing lines, size 1088 ->
          * 1084 B.
          */
-        if (func_80105DC0(actor, &probe) & 0xFF) {
+        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) {
             return;
         }
         ground_y = func_80048E6C((u8 *)actor);
@@ -86,7 +86,7 @@ void func_801054DC(StgRec *actor, s32 *unused_sub) {
         /* NEEDED (formlint plain variants): mask & 0xFF removed: 38 differing lines, size 1088 ->
          * 1084 B.
          */
-        if (func_80105DC0(actor, &probe) & 0xFF) {
+        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) {
             return;
         }
         ground_y2 = func_80048E6C((u8 *)actor);
@@ -112,7 +112,7 @@ void func_801054DC(StgRec *actor, s32 *unused_sub) {
         /* NEEDED (formlint plain variants): mask & 0xFF removed: 36 differing lines, size 1088 ->
          * 1084 B.
          */
-        if (func_80105DC0(actor, &probe) & 0xFF) {
+        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) {
             return;
         }
         ground_y3 = func_80048E6C((u8 *)actor);
@@ -134,7 +134,7 @@ void func_801054DC(StgRec *actor, s32 *unused_sub) {
         /* NEEDED (formlint plain variants): mask & 0xFF removed: 34 differing lines, size 1088 ->
          * 1084 B.
          */
-        if (func_80105DC0(actor, &probe) & 0xFF) {
+        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) {
             return;
         }
         if (probe != 0) {
@@ -157,7 +157,7 @@ void func_801054DC(StgRec *actor, s32 *unused_sub) {
         /* NEEDED (formlint plain variants): mask & 0xFF removed: 30 differing lines, size 1088 ->
          * 1084 B.
          */
-        if (func_80105DC0(actor, &probe) & 0xFF) {
+        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) {
             return;
         }
         if (probe != 0 || (actor->f09 & 0x3F) == 0) {
@@ -348,8 +348,9 @@ void func_80105D4C(StgRec *obj, s32 advance) {
     }
 }
 
-/* func_8002FEA4(rec, f44, f46, 0). If func_80048DAC(rec pos) != 0: func_80031824(rec), returns 1. Otherwise *result = func_8004B414(rec), returns 0. */
-s32 func_80105DC0(StgRec *obj, u32 *result) {
+/* func_8002FEA4(rec, f44, f46, 0). If func_80048DAC(rec pos) != 0: func_80031824(rec), returns 1. Otherwise *result = func_8004B414(rec), returns 0.
+ * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
+s32 Stg_npc_move_or_free(StgRec *obj, u32 *result) {
     func_8002FEA4((u8 *)obj, (s32) obj->f44, (s32) obj->f46, 0);
     if (func_80048DAC(&obj->pos) != 0) {
         func_80031824((u8 *)obj);
@@ -406,7 +407,7 @@ void Stg_npc_rise_away_init(StgRec *obj) {
     func_8001A050(0x109, &obj->pos);
 }
 
-/* limit = (s16)func_80048E6C(rec) - 0x7D0; if pos.y < limit (unsigned): func_80031824(rec). f46 -= 0x10. If func_80105DC0(rec, &limit) returns 0: func_80032488(rec).
+/* limit = (s16)func_80048E6C(rec) - 0x7D0; if pos.y < limit (unsigned): func_80031824(rec). f46 -= 0x10. If Stg_npc_move_or_free(rec, &limit) returns 0: func_80032488(rec).
  * Slot 1 of the rise-away actor's two-entry state table D_8010E708 (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
 void Stg_npc_rise_away_step(StgRec *r) {
     u32 result;
@@ -422,7 +423,7 @@ void Stg_npc_rise_away_step(StgRec *r) {
     r->f46 = (s16) (r->f46 - 0x10);
     /* NEEDED (formlint plain variants): mask & 0xFF removed: 1 differing lines, size 120 -> 116 B.
      */
-    if (!(func_80105DC0(r, &result) & 0xFF)) {
+    if (!(Stg_npc_move_or_free(r, &result) & 0xFF)) {
         func_80032488(r);
     }
 }
