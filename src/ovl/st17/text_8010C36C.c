@@ -3879,13 +3879,25 @@ typedef struct {
 PS1_LAYOUT(St17FxOffset, 4);
 extern St17FxOffset D_8011C2A4[];
 
+/* The kind 0x4F parent uses the class 0x20 joint layout from
+ * Actor_joint_pose_build. Its kind 0x1A children use slots 1 through 3. */
+typedef struct {
+    u8 pad0[0x180];
+    StgPos joint_pos[4];
+    u8 pad1A0[0x48];
+    MATRIX joint_mtx[4];
+} St17FlashParentPose;
+PS1_LAYOUT(St17FlashParentPose, 0x268);
+STATIC_ASSERT(STG_OFF(St17FlashParentPose, joint_pos) == 0x180, st17_flash_parent_joint_pos_off);
+STATIC_ASSERT(STG_OFF(St17FlashParentPose, joint_mtx) == 0x1E8, st17_flash_parent_joint_mtx_off);
+
 /* Effect init (state 1): sets the effect's state and draw fields, takes f22/f23 from D_8011C270 by f0F, then places it on
  * slot f0D of the entry func_80036294(f0C): the slot's {x, z} offset from D_8011C2A4, turned by the slot's matrix
  * (ApplyMatrix) and added to the slot's position, goes to f1C/f1E/f20; f28 = f0D * 10 + 0xA0 (the countdown). */
 void func_80113894(StgRec *rec)
 {
     StgFx *fx = (StgFx *)rec;
-    u8 *obj;
+    St17FlashParentPose *obj;
     SVECTOR in;
     StgPos pos;
     VECTOR out;
@@ -3903,13 +3915,13 @@ void func_80113894(StgRec *rec)
     fx->f22 = D_8011C270[fx->f0F * 2]; /* NEEDED: f0F reread for both bytes; one u8 local costs 12 lines, 476 -> 472 B (formlint) */
     fx->f23 = D_8011C271[fx->f0F * 2];
     fx->f24 = 0x30;
-    obj = func_80036294((s8)fx->f0C);
-    mtx = *(MATRIX *)(obj + (s8)fx->f0D * 0x20 + 0x1E8); /* PS1-layout */
+    obj = (St17FlashParentPose *)func_80036294((s8)fx->f0C);
+    mtx = obj->joint_mtx[(s8)fx->f0D];
     in.vx = D_8011C2A4[(s8)fx->f0D - 1].x;
     in.vy = 0;
     in.vz = D_8011C2A4[(s8)fx->f0D - 1].z;
     ApplyMatrix(&mtx, &in, &out);
-    pos = *(StgPos *)(obj + (s8)fx->f0D * 8 + 0x180); /* PS1-layout */
+    pos = obj->joint_pos[(s8)fx->f0D];
     out.vx += pos.x;
     out.vy += pos.y;
     out.vz += pos.z;
