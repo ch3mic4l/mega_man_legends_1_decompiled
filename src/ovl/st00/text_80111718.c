@@ -573,7 +573,7 @@ extern u8 D_801224EC[];
 u8 *func_80031418(void);
 u8 *func_80031498(void);
 u8 *func_80031518(void);
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 
 /* A 0x18-byte entry of the stage's spawn list (PS1-layout); the list ends at a first byte of -1. */
 typedef struct {
@@ -709,7 +709,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
                     break;
                 }
                 case 0xE0: {
-                    u8 *o = func_80031734();
+                    u8 *o = Pool_take_classE0_object();
                     if (o != 0) {
                         u32 code;
                         /* u16 kept: widening `h` to u32/s32 gives 1 differing line (formlint) */
@@ -896,7 +896,7 @@ extern u8 D_8011C918[];
 /* A state handler of a stage-object record. Event 0x7B1 set, the tile of the player's point (Map_cell_tile) equal to the word +0x44 and the flag
  * 0x7E0 + (signed byte +0xD) clear: state byte +8 = 2, +0xB = 0x10, event 0x7B2 and the sound/effect 0x105 at the record's point (+0x38). Then, with the
  * signed byte +0xD equal to 4, the byte +3 non-zero and the event 0x7E1 set: a 0x28-byte effect record is taken from the primitive buffer (scratchpad 0x70) and
- * queued in D_800BE6D8 (count D_800988FC, drawn by func_8002D50C): its word +4 is D_8011C918[byte +9] | 0x2E000000 (byte +9 counted up modulo 16), +8 and +0x10 the
+ * queued in D_800BE6D8 (count D_800988FC, drawn by Effect_draw_queued_sprites): its word +4 is D_8011C918[byte +9] | 0x2E000000 (byte +9 counted up modulo 16), +8 and +0x10 the
  * vector (0x4F80, -0x216, 0x2BF0) as two words, +0xC colour 0x3EC0E0E0, +0x14 0x25E0FF, +0x18 0x20, +0x1C 0xFFE0, +0x20 0, +0x24 0xFFFF. The asm's order of
  * memory accesses is kept: the tile word +0x44 is read after Map_cell_tile returns, the count before the list store, the table byte before the store of +9. */
 typedef struct {

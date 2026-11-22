@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table placements and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_800598C8` (src/main/game_800485E4.c, 636 bytes, a message window's two-way answer command with a swap of two list entries, a MojiCmdFn, m7-userpath58). The asm is
- * func_800598C8.s of the matching build's split, in the order of its accesses (b = the slot, MojiSlot of include/mojislot.h):
+/* Equivalence test of the FUNCTIONAL `Moji_cmd_E4_answer_swap` (src/main/game_800485E4.c, 636 bytes, a message window's two-way answer command with a swap of two list entries, a MojiCmdFn, m7-userpath58). The asm is
+ * Moji_cmd_E4_answer_swap.s of the matching build's split, in the order of its accesses (b = the slot, MojiSlot of include/mojislot.h):
  *
  *   - if the flag 0x1000000 of the word +0 is clear: the word +0 = (it | 0x1000000) & 0xFFFF7FFF, the halfword +4 = 5, the byte +0x71 = the byte +0x79;
  *   - the word +0 &= 0xFFBFFFFF; L0 = D_800B5600 (3 bytes), L4 = D_800B5604 (32 bytes); the pad word D_80098B30 = L0[(s8)D_800BB7ED] (the byte of slot 1's +0x71) and then
@@ -29,7 +29,7 @@
 #include "wraps.h"
 
 /* the function is a handler of the message command table: the one handler type MojiCmdFn */
-_Static_assert(FT_SAME_TYPE(func_800598C8, MojiCmdFn), "func_800598C8 vs MojiCmdFn");
+_Static_assert(FT_SAME_TYPE(Moji_cmd_E4_answer_swap, MojiCmdFn), "Moji_cmd_E4_answer_swap vs MojiCmdFn");
 
 #define O_L0 0x000B5600u    /* D_800B5600 */
 #define O_L4 0x000B5604u    /* D_800B5604 */
@@ -222,7 +222,7 @@ static long long hook(int kind, long long a, long long b, long long c) {
             n_entry_checks++;
             if (!fm_equal(&im_now, &im_at[n])) {
                 if (entry_bad == 0)
-                    (void)fm_cmp("func_800598C8", "the image at a call", &im_at[n], &im_now);
+                    (void)fm_cmp("Moji_cmd_E4_answer_swap", "the image at a call", &im_at[n], &im_now);
                 entry_bad++;
             }
         }
@@ -526,7 +526,7 @@ static int row_run(const Row *r, unsigned idx) {
     memset(&lg, 0, sizeof(lg));
     ft_gen_hook = hook;
     snapmode = 2;
-    ret_c = func_800598C8(PS1_P(MojiSlot, PS1(c.slot)));
+    ret_c = Moji_cmd_E4_answer_swap(PS1_P(MojiSlot, PS1(c.slot)));
     snapmode = 0;
     ft_gen_hook = NULL;
     lg.ret = ret_c;
@@ -538,7 +538,7 @@ static int row_run(const Row *r, unsigned idx) {
     ok = ok && same_log(&lg, &want) && same_log(&log_m, &want) && entry_bad == 0;
     if (!ok) {
         fx_fail++;
-        fprintf(stderr, "func_800598C8: row %u (%s) failed (calls %u, ret %d)\n", idx + 1, r->name, lg.n, lg.ret);
+        fprintf(stderr, "Moji_cmd_E4_answer_swap: row %u (%s) failed (calls %u, ret %d)\n", idx + 1, r->name, lg.n, lg.ret);
     }
     FT_CHECK(ok);
     n_far_ok += (unsigned)fm_far_controls(&im_want, &im_c, &im_m, &n_far);
@@ -649,14 +649,14 @@ static void run_case(void) {
     memset(&lg, 0, sizeof(lg));
     ft_gen_hook = hook;
     snapmode = 2;
-    ret_c = func_800598C8(PS1_P(MojiSlot, PS1(c.slot)));
+    ret_c = Moji_cmd_E4_answer_swap(PS1_P(MojiSlot, PS1(c.slot)));
     snapmode = 0;
     ft_gen_hook = NULL;
     lg.ret = ret_c;
     fm_save(&im_c);
     ok = fm_equal(&im_c, &im_m) && same_log(&lg, &log_m) && ret_c == 0;
     if (!ok) {
-        fprintf(stderr, "func_800598C8: random case %u (flags 0x%X cnt 0x%X hba 0x%X x %u y %u scr %d): the C and the model differ (calls %u/%u, ret %d/%d)\n", n_cases, c.flags, c.cnt, c.hba, c.x, c.y, c.scr,
+        fprintf(stderr, "Moji_cmd_E4_answer_swap: random case %u (flags 0x%X cnt 0x%X hba 0x%X x %u y %u scr %d): the C and the model differ (calls %u/%u, ret %d/%d)\n", n_cases, c.flags, c.cnt, c.hba, c.x, c.y, c.scr,
                 lg.n, log_m.n, ret_c, ret_m);
         (void)fm_cmp("random case", "the C", &im_m, &im_c);
         n_bad++;
@@ -691,7 +691,7 @@ static void run_case(void) {
     n_cases++;
 }
 
-void functest_func_800598C8(void) {
+void functest_Moji_cmd_E4_answer_swap(void) {
     unsigned i, nrows = (unsigned)(sizeof(rows) / sizeof(rows[0]));
     int f;
 
@@ -715,10 +715,10 @@ void functest_func_800598C8(void) {
     FT_CHECK(n_far > 100 && n_far_ok == n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++) {
         if (rej[f] < 3)
-            fprintf(stderr, "func_800598C8: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
+            fprintf(stderr, "Moji_cmd_E4_answer_swap: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
         FT_CHECK(rej[f] >= 3);
     }
-    printf("func_800598C8: %u rows + %u cases; %u far-store controls; flawed models rejected:", nrows, n_cases, n_far);
+    printf("Moji_cmd_E4_answer_swap: %u rows + %u cases; %u far-store controls; flawed models rejected:", nrows, n_cases, n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++)
         printf(" %u/%u", rej[f], flawruns[f]);
     printf("\n");

@@ -1,5 +1,5 @@
-/* Equivalence test of the FUNCTIONAL `func_8001782C` (src/main/game_80017618.c): clears in `dst` (64 words) every bit set in `src`.
- * The expectation comes from the original asm, read instruction by instruction (func_8001782C.s of the matching build's split):
+/* Equivalence test of the FUNCTIONAL `Memory_clear_mask_bits` (src/main/game_80017618.c): clears in `dst` (64 words) every bit set in `src`.
+ * The expectation comes from the original asm, read instruction by instruction (Memory_clear_mask_bits.s of the matching build's split):
  *
  *   - the end is src + 0x100 (a2) and the constant -1 sits in v0; the loop is a do-while over 64 words;
  *   - per word: t0 = *src, t1 = *dst, src advances 4, a3 = t0 & t1, a3 ^= -1, t1 &= a3, *dst = t1, and dst advances 4 in the branch delay slot;
@@ -21,7 +21,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_8001782C(s32 *src, s32 *dst);
+void Memory_clear_mask_bits(s32 *src, s32 *dst);
 
 #define REGION 0x00188000u
 #define REGION_WORDS 0x300u
@@ -63,7 +63,7 @@ static void asm_model(u32 *img, u32 a0, u32 a1) {
 }
 
 static void report(const char *what, u32 got_word, u32 want_word, u32 at, u32 src_w, u32 dst_w) {
-    fprintf(stderr, "func_8001782C(src word %u, dst word %u): %s: word %u got 0x%08X, want 0x%08X\n", src_w, dst_w, what, at, got_word, want_word);
+    fprintf(stderr, "Memory_clear_mask_bits(src word %u, dst word %u): %s: word %u got 0x%08X, want 0x%08X\n", src_w, dst_w, what, at, got_word, want_word);
 }
 
 /* One call on a region filled by `init`; `construct`: the ranges do not overlap, so the by-construction image is checked as well */
@@ -76,7 +76,7 @@ static void run_case(u32 src_w, u32 dst_w, const u32 *init, int construct) {
     memcpy(shadow, init, sizeof(shadow));
     asm_model(shadow, src_w, dst_w);
 
-    func_8001782C((s32 *)(ram() + src_w), (s32 *)(ram() + dst_w));
+    Memory_clear_mask_bits((s32 *)(ram() + src_w), (s32 *)(ram() + dst_w));
 
     for (i = 0; i < REGION_WORDS; i++)
         if (ram()[i] != shadow[i]) {
@@ -108,7 +108,7 @@ static void fill_edges(u32 *img, u32 c) {
         img[i] = EDGE[(i + c) % NEDGE]; /* guard words and both ranges take edge values; the shift moves the pairs around */
 }
 
-void functest_func_8001782C(void) {
+void functest_Memory_clear_mask_bits(void) {
     static u32 init[REGION_WORDS];
     static const int DELTAS[] = {-0x41, -0x40, -0x3F, -0x20, -2, -1, 0, 1, 2, 0x20, 0x3F, 0x40, 0x41};
     unsigned c, d, k;

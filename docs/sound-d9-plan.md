@@ -156,7 +156,7 @@ from disc work for the 9 opens recorded. The other 173 VAB occurrences and 74 SE
 (`sound_census` checks the formats in Python, not in `libsnd.c`). (S16 has since run all of them through it: "S16 census figures".)
 
 **(c) XA.** The game streams XA at the door scene on the play path: `CdControlB` Setmode, Setfilter, Setloc, ReadS from the loader
-`func_8001B89C` (`docs/pc-port.md`, "Buffer phase", item 7). The drive model already routes a real-time audio sector that passes the
+`Cd_state_read_range` (`docs/pc-port.md`, "Buffer phase", item 7). The drive model already routes a real-time audio sector that passes the
 filter to the XA sink (`cd_drive.c`, `xa_to_sink`). The decoder is sample-exact against the Python reference (`make pc-xa`), and S6's
 resampler and the sink's `cd_input` exist. **What is missing:** `pc_game` installs no XA sink. Only `pc_xacheck` calls
 `pc_xa_sink_init`, so the game's XA sectors are dropped and the door scene is silent. The join is `pc_xa_sink_init(&sink, NULL,

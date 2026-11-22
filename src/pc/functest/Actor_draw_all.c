@@ -17,7 +17,7 @@ void __real_Actor_draw_pools_10C(void);
 void __real_Actor_draw_pool_48(void);
 void __real_Actor_draw_pool_50(void);
 void __real_func_8002CB18(void);
-void __real_func_8002D50C(void);
+void __real_Effect_draw_queued_sprites(void);
 s32 __real_VSync(s32 mode);
 
 enum { PROJECT, DRAW, SYNC, STEP0, STEP1, STEP2, STEP3, STEP4 };
@@ -91,8 +91,8 @@ void Actor_draw_pool_50(void) {
 void __wrap_func_8002CB18(void) {
     if (!active) __real_func_8002CB18(); else observe(STEP3, 0, 0);
 }
-void __wrap_func_8002D50C(void) {
-    if (!active) __real_func_8002D50C(); else observe(STEP4, 0, 0);
+void __wrap_Effect_draw_queued_sprites(void) {
+    if (!active) __real_Effect_draw_queued_sprites(); else observe(STEP4, 0, 0);
 }
 extern s32 (*ft_scene_vsync)(s32);
 s32 __wrap_VSync(s32 mode) {

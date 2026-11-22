@@ -1,8 +1,8 @@
-/* Equivalence test of the FUNCTIONAL pair `func_800175D8` / `func_800175FC` (src/main/game_800155A4.c): the stack switch to the scratchpad.
- * The original asm (func_800175D8.s, func_800175FC.s of the matching build's split):
+/* Equivalence test of the FUNCTIONAL pair `Stack_switch_scratchpad` / `Stack_restore_scratchpad` (src/main/game_800155A4.c): the stack switch to the scratchpad.
+ * The original asm (Stack_switch_scratchpad.s, Stack_restore_scratchpad.s of the matching build's split):
  *
- *   - func_800175D8: `sw $sp, D_80098B44`; `$sp = 0x1F800400` (the top of the scratchpad); return;
- *   - func_800175FC: `lw $sp, D_80098B44`; return.
+ *   - Stack_switch_scratchpad: `sw $sp, D_80098B44`; `$sp = 0x1F800400` (the top of the scratchpad); return;
+ *   - Stack_restore_scratchpad: `lw $sp, D_80098B44`; return.
  *
  * No other code reads or writes D_80098B44 (asm/us/main holds no other reference), so the saved word is private to the pair, and between
  * the two calls the caller runs on the scratchpad stack. The native build keeps its own stack (C cannot move $sp; the comment in
@@ -19,8 +19,8 @@
 #include <stdio.h>
 #include <string.h>
 
-void __real_func_800175D8(void);
-void __real_func_800175FC(void);
+void __real_Stack_switch_scratchpad(void);
+void __real_Stack_restore_scratchpad(void);
 
 static u8 ram_before[PS1_RAM_SIZE];
 static u8 sp_before[PS1_SCRATCH_SIZE];
@@ -46,20 +46,20 @@ static int run_pair(int nest) {
 
     for (i = 0; i < 8; i++)
         want[i] = canary[i] = rng();
-    __real_func_800175D8();
+    __real_Stack_switch_scratchpad();
     for (i = 0; i < 8; i++)
         ok &= canary[i] == want[i];
     if (nest) {
-        __real_func_800175D8();
-        __real_func_800175FC();
+        __real_Stack_switch_scratchpad();
+        __real_Stack_restore_scratchpad();
     }
-    __real_func_800175FC();
+    __real_Stack_restore_scratchpad();
     for (i = 0; i < 8; i++)
         ok &= canary[i] == want[i];
     return ok;
 }
 
-void functest_func_800175D8(void) {
+void functest_Stack_switch_scratchpad(void) {
     static u8 saved_ram[PS1_RAM_SIZE];
     static u8 saved_sp[PS1_SCRATCH_SIZE];
     u32 i;
@@ -78,9 +78,9 @@ void functest_func_800175D8(void) {
         FT_CHECK(run_pair(c & 1));
         FT_CHECK(same_as_before());
         /* only the pair's halves alone, as a caller that bails out between them would do: still no byte changes */
-        __real_func_800175D8();
+        __real_Stack_switch_scratchpad();
         FT_CHECK(same_as_before());
-        __real_func_800175FC();
+        __real_Stack_restore_scratchpad();
         FT_CHECK(same_as_before());
     }
     /* negative control: a perturbed snapshot is seen (the compare is not vacuous) */

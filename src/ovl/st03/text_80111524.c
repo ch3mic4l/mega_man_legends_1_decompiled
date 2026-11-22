@@ -1482,14 +1482,14 @@ void func_801138D8(StgRec *rec) {
 }
 
 s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
-u8 *func_8002DD1C(u8 *arg0, u32 arg1, s32 arg2);
+u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 extern u8 D_8011C810[][8];
 extern u8 D_8011C910[];
 
 /* Walks a script of byte pairs at D_8011C8C0[f0C] (first byte of the script: the value f0E is reloaded with, pair n at +n*2: time byte, tile byte), at pair f0D. When the pair's
  * first byte is non-zero: func_8002DC84(res, f20, 0, D_8011C910[f03]), f0E--; when f0E is then 0 the pair index f0D advances (back to 0 on a 0xFF pair; on a 0 pair the function returns here) and
- * f0E is reloaded from the script's first byte. Then, in the same non-zero case, func_8002DD1C(buf, res[2], 0), the 8 bytes of row [tile byte] of D_8011C810 are copied to buf and
+ * f0E is reloaded from the script's first byte. Then, in the same non-zero case, Table_copy_row8(buf, res[2], 0), the 8 bytes of row [tile byte] of D_8011C810 are copied to buf and
  * func_8002DE04(res[2] as a PS1 pointer, 0, buf) is called. */
 void func_80113A30(StgRec *rec) {
     u8 buf[8];
@@ -1512,7 +1512,7 @@ void func_80113A30(StgRec *rec) {
             }
             rec->f0E = *PS1_P(u8, D_8011C8C0[rec->f0C]);
         }
-        func_8002DD1C(buf, res[2], 0);
+        Table_copy_row8(buf, res[2], 0);
         /* PS1-layout: cur[1] is the pair's tile index byte, indexing the 8-byte rows of D_8011C810 */
         buf[0] = D_8011C810[(s8)cur[1]][0];
         buf[1] = D_8011C810[(s8)cur[1]][1];
@@ -1647,7 +1647,7 @@ void func_80113EA4(StgRec *rec) {
             }
             b[0x11] = D_8011C914[i][b[0xC]].time; /* PS1-layout */
             func_8002DC84(res, *(s32 *)((u8 *)rec + D_8011CA54[i] * 4 + 0x1C) /* PS1-layout */, 0, 2);
-            func_8002DD1C(buf, res[2], D_8011CA4C[i]);
+            Table_copy_row8(buf, res[2], D_8011CA4C[i]);
             buf[0] = D_8011CA38[i][0] + ((u32)D_8011C914[i][b[0xC]].frame << 6); /* PS1-layout */
             buf[2] = D_8011CA38[i][1] + ((u32)D_8011C914[i][b[0xC]].frame << 6); /* PS1-layout */
             buf[4] = D_8011CA38[i][2] + ((u32)D_8011C914[i][b[0xC]].frame << 6); /* PS1-layout */

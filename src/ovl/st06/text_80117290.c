@@ -1776,10 +1776,10 @@ void func_8011AD8C(StgRec *r) {
 }
 
 s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
-u8 *func_8002DD1C(u8 *arg0, u32 arg1, s32 arg2);
+u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 
-/* Adds 1 to D_8012BB18. With the descriptor func_8002DC84(words, f1C, 0, 2) it reads 8 entries (func_8002DD1C), adds 1 to bytes 0, 2, 4
+/* Adds 1 to D_8012BB18. With the descriptor func_8002DC84(words, f1C, 0, 2) it reads 8 entries (Table_copy_row8), adds 1 to bytes 0, 2, 4
  * and 6 of each, or subtracts 0x1F once entry 0's byte 0 is 0xA0 or more (then for every later entry), and writes them back (func_8002DE04).
  * Then the same for 4 entries of func_8002DC84(words, f1C, 1, 2), subtracting when the first pass did. */
 void func_8011ADD0(StgRec *rec) {
@@ -1792,7 +1792,7 @@ void func_8011ADD0(StgRec *rec) {
     D_8012BB18 += 1;
     func_8002DC84(words, rec->f1C, 0, 2);
     for (i = 0; i < 8; i++) {
-        func_8002DD1C(bytes, words[2], i);
+        Table_copy_row8(bytes, words[2], i);
         if (shifted != 0 || (i == 0 && bytes[0] >= 0xA0)) {
             shifted = 1;
             bytes[0] -= 0x1F;
@@ -1809,7 +1809,7 @@ void func_8011ADD0(StgRec *rec) {
     }
     func_8002DC84(words, rec->f1C, 1, 2);
     for (i = 0; i < 4; i++) {
-        func_8002DD1C(bytes, words[2], i);
+        Table_copy_row8(bytes, words[2], i);
         if (shifted != 0) {
             bytes[0] -= 0x1F;
             bytes[2] -= 0x1F;
@@ -1831,7 +1831,7 @@ void func_8011AFD0(ObjHdr *h) {
     PS1_FN(StgFn, D_80125A74[stg->f08])(stg);
 }
 
-/* When Sce_flag_test(0x640) is 0: a record from func_80031734() gets [0] = 1, [2] = 0x13, [3] = [4] = 0, the word at +0xC = 0, and f1C = its address; a record from func_80031518() gets [0] = 1, [2] = 0xF, [3] = 0, the word at +0xC = 0. For i = 0..5 a record from func_80031618() (when non-NULL) is stored at D_8012BB20[i] and gets kind = 1, f2 = 0xC, f3 = 0, f0C = f0D = 0, f0E = i, f0F = 0, f09 = 6 - i * 2, f0A = 0. For i = 0..6, D_8012BB3C[i] = func_80037C14(Map_cell_tile(the position at D_80125A80 + i * 8 bytes)). Then f09 = 0, f08 += 1. When the flag is nonzero: f08 = 2. */
+/* When Sce_flag_test(0x640) is 0: a record from Pool_take_classE0_object() gets [0] = 1, [2] = 0x13, [3] = [4] = 0, the word at +0xC = 0, and f1C = its address; a record from func_80031518() gets [0] = 1, [2] = 0xF, [3] = 0, the word at +0xC = 0. For i = 0..5 a record from func_80031618() (when non-NULL) is stored at D_8012BB20[i] and gets kind = 1, f2 = 0xC, f3 = 0, f0C = f0D = 0, f0E = i, f0F = 0, f09 = 6 - i * 2, f0A = 0. For i = 0..6, D_8012BB3C[i] = func_80037C14(Map_cell_tile(the position at D_80125A80 + i * 8 bytes)). Then f09 = 0, f08 += 1. When the flag is nonzero: f08 = 2. */
 void func_8011B00C(StgRec *r) {
     u8 *rec;
     StgFx *fx;
@@ -1841,7 +1841,7 @@ void func_8011B00C(StgRec *r) {
     u32 next;
 
     if (Sce_flag_test(0x640) == 0) {
-        rec = func_80031734();
+        rec = Pool_take_classE0_object();
         if (rec != NULL) {
             /* PS1-layout: rec[0], rec[2..4] and the word at 0xC of the pool record */
             rec[0] = 1;
@@ -2288,7 +2288,7 @@ extern u32 D_8012B648[];
 
 /* Init from the 8-byte entry ST06_ENT (f0C * 8 + fD0, after fCC, fD0 and fD4 come from D_8012B5F0, D_8012B61C and D_8012B648 by f0C):
  * pos.x and pos.z from bytes 0 and 1 ((b - 0x40) << 9), f56, fD8 and fD9 from byte 3 mask 0x30, fDC = byte 2 << 4, f03 = byte 4; pos.y =
- * func_8004920C, func_8011CEB4(rec, 0x100), the matrix at +0x8C = RotMatrix of +0x54 scaled by 0x200, fB4 = 0x808080, func_8002F9C4, f08 += 1. */
+ * Map_ground_height, func_8011CEB4(rec, 0x100), the matrix at +0x8C = RotMatrix of +0x54 scaled by 0x200, fB4 = 0x808080, func_8002F9C4, f08 += 1. */
 void func_8011C1E8(StgRec *rec) {
     VECTOR scale;
     MATRIX *mat;
@@ -2321,7 +2321,7 @@ void func_8011C1E8(StgRec *rec) {
     rec->fDC = ST06_ENT(rec)[2] << 4;
     rec->fDB = 0;
     rec->f78 = 0;
-    ((StgMove *)rec)->pos.y = func_8004920C((s16 *)((u8 *)rec + 0x14)); /* PS1-layout */
+    ((StgMove *)rec)->pos.y = Map_ground_height((s16 *)((u8 *)rec + 0x14)); /* PS1-layout */
     func_8011CEB4(rec, 0x100);
     mat = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
     ((StgMove *)rec)->fix.y = (s32)((u32)((StgMove *)rec)->pos.y << 16);
@@ -2340,7 +2340,7 @@ void func_8011C1E8(StgRec *rec) {
     rec->f08++;
 }
 
-/* Record +0x2C = the 8 bytes at +0x14, fix2 = fix, f40 = f28, +0x5C = the 8 bytes at +0x54, f58 = f54 = 0; calls the handler D_8012B684[f09](r, f28). pos.y = func_8004920C(&pos); func_8011CEB4(r, 0x100); fix.y = pos.y << 16; +0xAC = the 8 bytes at +0x14; RotMatrixYXZ of the vector at +0x54 into the matrix at +0x8C, then ScaleMatrix(matrix, (0x200, 0x200, 0x200)); func_80051B68(r, 1, -1, 0x01000008). */
+/* Record +0x2C = the 8 bytes at +0x14, fix2 = fix, f40 = f28, +0x5C = the 8 bytes at +0x54, f58 = f54 = 0; calls the handler D_8012B684[f09](r, f28). pos.y = Map_ground_height(&pos); func_8011CEB4(r, 0x100); fix.y = pos.y << 16; +0xAC = the 8 bytes at +0x14; RotMatrixYXZ of the vector at +0x54 into the matrix at +0x8C, then ScaleMatrix(matrix, (0x200, 0x200, 0x200)); func_80051B68(r, 1, -1, 0x01000008). */
 void func_8011C478(StgRec *r) {
     VECTOR scale;
     MATRIX *mtx;
@@ -2362,7 +2362,7 @@ void func_8011C478(StgRec *r) {
     r->f58 = 0;
     r->f54 = 0;
     PS1_FN(StgFnPA, D_8012B684[r->f09])(r, saved_f28);
-    ((StgMove *)r)->pos.y = func_8004920C((s16 *)((u8 *)r + 0x14)); /* PS1-layout */
+    ((StgMove *)r)->pos.y = Map_ground_height((s16 *)((u8 *)r + 0x14)); /* PS1-layout */
     func_8011CEB4(r, 0x100);
     mtx = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
     ((StgMove *)r)->fix.y = (s32)((u32)((StgMove *)r)->pos.y << 16);
@@ -2672,7 +2672,7 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", Stg_route_update_speed
  * difference and the actor's speed at f4C to adjust the pitch at f54.
  * The st06 setup callers pass a sample span of 0x100. */
 void func_8011CEB4(StgRec *rec, s32 sample_span) {
-    s16 probe[4]; /* probe[3] is never written: func_8004920C copies all 8 bytes to scratchpad 0xC0, and nothing reads 0xC6 (user 2026-11-16) */
+    s16 probe[4]; /* probe[3] is never written: Map_ground_height copies all 8 bytes to scratchpad 0xC0, and nothing reads 0xC6 (user 2026-11-16) */
     s16 dir_bits; /* NEEDED s16 (f56 >> 10 kept narrow): s32 costs 17 lines, 308 -> 304 B */
     s16 h_back;   /* NEEDED s16 (heights truncated to halfwords): s32 costs 16 lines, 308 -> 300 B */
     s16 h_fwd;    /* NEEDED s16 likewise: s32 costs 17 lines, 308 -> 304 B */
@@ -2684,14 +2684,14 @@ void func_8011CEB4(StgRec *rec, s32 sample_span) {
         probe[2] = rec->pos.z;
         if (dir_bits & 1) {
             probe[0] = probe[0] - ((s16)sample_span >> 1);
-            h_back = func_8004920C(probe);
+            h_back = Map_ground_height(probe);
             probe[0] += sample_span;
-            h_fwd = func_8004920C(probe);
+            h_fwd = Map_ground_height(probe);
         } else {
             probe[2] = probe[2] - ((s16)sample_span >> 1);
-            h_back = func_8004920C(probe);
+            h_back = Map_ground_height(probe);
             probe[2] += sample_span;
-            h_fwd = func_8004920C(probe);
+            h_fwd = Map_ground_height(probe);
         }
         rec->f54 += ((dir_bits & 2) - 1) * (h_fwd - h_back) * 3;
         speed = rec->f4C;

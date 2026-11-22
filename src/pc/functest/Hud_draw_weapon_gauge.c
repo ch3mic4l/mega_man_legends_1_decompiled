@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are table addresses, record offsets, sentinel values and expected sprite-call arguments derived by hand from the asm and an independent script. */
-/* Equivalence test of the FUNCTIONAL `func_8005CCF4` (src/main/game_800485E4.c): the second gauge of an object, drawn with up to five calls of func_8005D298.
- * The asm is func_8005CCF4.s of the matching build's split. In words:
+/* Equivalence test of the FUNCTIONAL `Hud_draw_weapon_gauge` (src/main/game_800485E4.c): the second gauge of an object, drawn with up to five calls of func_8005D298.
+ * The asm is Hud_draw_weapon_gauge.s of the matching build's split. In words:
  *
  *   - D_80098B18 |= 2. x, y: (0x118, 0xBE), or the halfwords at +0x14 and +0x16 of the object `arg0` when its byte +0xE is nonzero; h = the halfword at +0x1A when the
  *     byte +0xD is nonzero, else 0. Call 1: sprite D_8008D610 at (x, y), size 0.
@@ -41,7 +41,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void func_8005CCF4(u8 *arg0);
+void Hud_draw_weapon_gauge(u8 *rec);
 
 #define SGN (1u << 31) /* KSEG0 base: the address is set by the sign bit, no literal 0x80... in this file */
 #define K(x) (SGN + (x))
@@ -123,7 +123,7 @@ static u8 *ip(Img *m, u32 phys, u32 len) {
             return m->b + off + (phys - seg[s].base);
         off += seg[s].len;
     }
-    fprintf(stderr, "func_8005CCF4 test: 0x%X..+%u is outside the windows\n", phys, len);
+    fprintf(stderr, "Hud_draw_weapon_gauge test: 0x%X..+%u is outside the windows\n", phys, len);
     functest_check(0, "address inside the windows", __FILE__, __LINE__);
     return m->b;
 }
@@ -518,7 +518,7 @@ static void run_c(Img *m) {
 
     take(&keep);
     put(m);
-    func_8005CCF4(ps1ram + cur_obj);
+    Hud_draw_weapon_gauge(ps1ram + cur_obj);
     take(m);
     put(&keep);
 }
@@ -661,11 +661,11 @@ static void check_flawed(int w) {
         rejected += same(&mi, &want) != NULL;
     }
     if (rejected == 0)
-        fprintf(stderr, "func_8005CCF4 test: flawed model %d is accepted by every literal row\n", w);
+        fprintf(stderr, "Hud_draw_weapon_gauge test: flawed model %d is accepted by every literal row\n", w);
     FT_CHECK(rejected >= 1);
 }
 
-void functest_func_8005CCF4(void) {
+void functest_Hud_draw_weapon_gauge(void) {
     int i, w, seen;
     u32 tag = 1;
 
@@ -700,7 +700,7 @@ void functest_func_8005CCF4(void) {
         if (cov[i] > 150)
             seen++;
         else
-            fprintf(stderr, "func_8005CCF4 test: path %s reached only %u times\n", cov_name[i], cov[i]);
+            fprintf(stderr, "Hud_draw_weapon_gauge test: path %s reached only %u times\n", cov_name[i], cov[i]);
     }
     FT_CHECK(seen == NCOV);
     layout(OBJ, PRIM, 0);

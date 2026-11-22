@@ -5,7 +5,7 @@
 #include "fullmem.h"
 #include "ps1ptr.h"
 #include "wraps.h"
-void func_80019DE0(void);
+void Sound_init(void);
 void __real_SsInit(void);
 void __real_SsSetTableSize(void *,s16,s16);
 void __real_SsSetTickMode(s32);
@@ -55,16 +55,16 @@ void __wrap_SsStart(void) {
     if(!active) {__real_SsStart();return;}event(6);
     w32(ps1ram,0x98958,start_flags);w32(want.ram,0x98958,start_flags);
 }
-void functest_func_80019DE0(void) {
+void functest_Sound_init(void) {
     static const u32 flags[]={0,0x80,0xFFFFFFFEu};unsigned k,killed=0;
     fm_save(&saved);fm_pattern();
     for(k=0;k<3;++k) {
         at=0;start_flags=flags[k];fm_save(&want);active=1;ft_hook_sndmix=serial;
-        func_80019DE0();active=0;ft_hook_sndmix=NULL;
+        Sound_init();active=0;ft_hook_sndmix=NULL;
         w32(want.ram,0x98958,start_flags|1);fm_save(&got);FT_CHECK(at==7 && fm_equal(&want,&got));
         fm_copy(&control,&want);w32(control.ram,0x98958,1);killed+=!fm_equal(&want,&control); /* assignment in place of OR */
     }
     FT_CHECK(killed==2);fm_copy(&control,&got);
     {unsigned runs=0;FT_CHECK(fm_far_controls(&want,&got,&control,&runs)==2 && runs==2);}
-    FT_CHECK(fm_cmp("func_80019DE0","C",&want,&got)==0);fm_load(&saved);
+    FT_CHECK(fm_cmp("Sound_init","C",&want,&got)==0);fm_load(&saved);
 }

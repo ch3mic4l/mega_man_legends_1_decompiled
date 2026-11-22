@@ -118,7 +118,7 @@ void Museum_setup_entry_gallery(StgRec *ctl) {
     }
 }
 
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 extern u8 D_80103C5C[];
 
 /* Selects the upper gallery spawn list by donation score and spawns
@@ -133,7 +133,7 @@ void Museum_setup_upper_gallery(StgRec *ctl) {
         relic_index = 0;
         do {
             if (Sce_flag_test(relic_index + 0x38) != 0) {
-                u8 *display_bytes = func_80031734();
+                u8 *display_bytes = Pool_take_classE0_object();
                 if (display_bytes != NULL) {
                     display_bytes[2] = 0x22;   /* PS1-layout */
                     display_bytes[0xC] = relic_index;    /* PS1-layout */

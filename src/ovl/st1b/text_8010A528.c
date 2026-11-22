@@ -700,7 +700,7 @@ void func_8010B9DC(StgRec *obj) {
     }
 }
 
-/* Walks a list of byte pairs at the address in D_80113CAC[f0C], entry f0D. If the entry byte at +0 != 0: func_8002DC84(packet_info, f20, 0, D_80113CFC[f03]); f0E -= 1; if that is 0: the entry advances by 2 and f0D++; if the new entry byte at +0 is 0xFF: f0D = 0 and the entry returns to the list start; else if it is 0: return; f0E = the byte at the list start. Then func_8002DD1C(uvs, packet_info[2], 0); uvs[0..7] = D_80113BFC[entry byte at +1][0..7]; func_8002DE04(the table at the address in packet_info[2], 0, uvs). */
+/* Walks a list of byte pairs at the address in D_80113CAC[f0C], entry f0D. If the entry byte at +0 != 0: func_8002DC84(packet_info, f20, 0, D_80113CFC[f03]); f0E -= 1; if that is 0: the entry advances by 2 and f0D++; if the new entry byte at +0 is 0xFF: f0D = 0 and the entry returns to the list start; else if it is 0: return; f0E = the byte at the list start. Then Table_copy_row8(uvs, packet_info[2], 0); uvs[0..7] = D_80113BFC[entry byte at +1][0..7]; func_8002DE04(the table at the address in packet_info[2], 0, uvs). */
 void func_8010BB34(StgRec *obj) {
     u8 uvs[8];
     s32 packet_info[4];
@@ -721,7 +721,7 @@ void func_8010BB34(StgRec *obj) {
             }
             obj->f0E = *PS1_P(u8, D_80113CAC[obj->f0C]);
         }
-        func_8002DD1C(uvs, packet_info[2], 0);
+        Table_copy_row8(uvs, packet_info[2], 0);
         /* PS1-layout: script_pair walks a script of byte pairs (frame time, tile index); script_pair[1] is the pair's index byte */
         uvs[0] = D_80113BFC[(s8)script_pair[1]][0];
         uvs[1] = D_80113BFC[(s8)script_pair[1]][1];
@@ -827,7 +827,7 @@ void func_8010BFA8(StgRec *obj) {
             }
             b[0x11] = D_80113D00[i][b[0xC]].time; /* PS1-layout */
             func_8002DC84(packet_info, *(s32 *)((u8 *)obj + D_80113E40[i] * 4 + 0x1C) /* PS1-layout */, 0, 2);
-            func_8002DD1C(uvs, packet_info[2], D_80113E38[i]);
+            Table_copy_row8(uvs, packet_info[2], D_80113E38[i]);
             uvs[0] = D_80113E24[i][0] + ((u32)D_80113D00[i][b[0xC]].frame << 6); /* PS1-layout */
             uvs[2] = D_80113E24[i][1] + ((u32)D_80113D00[i][b[0xC]].frame << 6); /* PS1-layout */
             uvs[4] = D_80113E24[i][2] + ((u32)D_80113D00[i][b[0xC]].frame << 6); /* PS1-layout */

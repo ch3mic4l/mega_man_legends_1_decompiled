@@ -4386,9 +4386,9 @@ void func_8011475C(StgRec *obj) {
 }
 
 s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
-u8 *func_8002DD1C(u8 *arg0, u32 arg1, s32 arg2);
+u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
-/* Calls func_8002DC84(packet_info, f1C, 0, 4) and func_8002DD1C(uvs, packet_info[2], 0), increments the byte f0C
+/* Calls func_8002DC84(packet_info, f1C, 0, 4) and Table_copy_row8(uvs, packet_info[2], 0), increments the byte f0C
  * and with t = (f0C & 0x18) * 8 stores t + 6, t + 1, t + 0x3D and t + 0x3F into the bytes 0, 2, 4
  * and 6 of uvs, then calls func_8002DE04 on the address packet_info[2], 0 and uvs. */
 void func_80114854(StgRec *obj) {
@@ -4398,7 +4398,7 @@ void func_80114854(StgRec *obj) {
     s32 u_offset;
 
     func_8002DC84(packet_info, obj->f1C, 0, 4);
-    func_8002DD1C(uvs, packet_info[2], 0);
+    Table_copy_row8(uvs, packet_info[2], 0);
     timer = (u8)obj->f0C + 1;
     obj->f0C = timer;
     u_offset = (timer & 0x18) * 8;
@@ -4412,7 +4412,7 @@ void func_80114854(StgRec *obj) {
 extern u8 D_8011C5B8[];
 extern u8 D_8011C5B9[];
 
-/* Calls func_8002DC84(packet_info, f1C, 0, 4) and func_8002DD1C(uvs, packet_info[2], 0), increments the byte
+/* Calls func_8002DC84(packet_info, f1C, 0, 4) and Table_copy_row8(uvs, packet_info[2], 0), increments the byte
  * f0C; when (s8)f0C equals D_8011C5B9[f0D * 2], increments f0D, clears f0C and sets f0D = 0 if it
  * reached 0xE. With t = D_8011C5B8[f0D * 2] * 0x30 stores t + 1, t + 0x2E, t + 1 and t + 0x2E into
  * the bytes 0, 2, 4 and 6 of uvs, then calls func_8002DE04 on the address packet_info[2], 0 and uvs. */
@@ -4423,7 +4423,7 @@ void func_801148E0(StgRec *obj) {
     s32 u_offset;
 
     func_8002DC84(packet_info, obj->f1C, 0, 4);
-    func_8002DD1C(uvs, packet_info[2], 0);
+    Table_copy_row8(uvs, packet_info[2], 0);
     timer = (u8)obj->f0C + 1;
     obj->f0C = timer;
     if ((s8)timer == D_8011C5B9[obj->f0D * 2]) {
@@ -4454,7 +4454,7 @@ void func_801149C0(StgRec *obj) {
     s32 u_offset;
 
     func_8002DC84(packet_info, obj->f1C, 0, 5);
-    func_8002DD1C(uvs, packet_info[2], 0);
+    Table_copy_row8(uvs, packet_info[2], 0);
     timer = (u8)obj->f0C + 1;
     obj->f0C = timer;
     if ((s8)timer == D_8011C5D5[obj->f0D * 2]) {
@@ -4488,7 +4488,7 @@ void func_80114AA0(StgRec *obj) {
     u8 u_offset;
 
     func_8002DC84(packet_info, obj->f1C, 0, 6);
-    func_8002DD1C(uvs, packet_info[2], 0);
+    Table_copy_row8(uvs, packet_info[2], 0);
     timer = (u8)obj->f0C + 1;
     obj->f0C = timer;
     if ((s8)timer == D_8011C5E1[obj->f0D * 2]) {
@@ -4534,7 +4534,7 @@ void func_80114B80(StgRec *obj) {
     x = cell % 6 * 0x28;
     y = cell / 6 * 0x28;
     func_8002DC84(packet_info, obj->f1C, 0, 7);
-    func_8002DD1C(uvs, packet_info[2], 0);
+    Table_copy_row8(uvs, packet_info[2], 0);
     uvs[0] = x + 0x23;
     uvs[2] = x + 0x26;
     uvs[4] = x + 4;
@@ -4544,7 +4544,7 @@ void func_80114B80(StgRec *obj) {
     uvs[5] = y + 0x54;
     uvs[7] = y + 0x67;
     func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)packet_info[2]), 0, (s32 *)uvs);
-    func_8002DD1C(uvs, packet_info[2], 1);
+    Table_copy_row8(uvs, packet_info[2], 1);
     uvs[0] = x + 0x20;
     uvs[2] = x + 0x23;
     uvs[4] = x + 7;

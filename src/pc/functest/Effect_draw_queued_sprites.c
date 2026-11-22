@@ -1,9 +1,9 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived layout offsets, depths, slot numbers, screen words and tag lengths of the rows. */
-/* Equivalence test of the FUNCTIONAL `func_8002D50C` (src/main/game_8002D004.c), pattern T of the ptrorder audit: draws the effect records queued in D_800BE6D8 (count in
+/* Equivalence test of the FUNCTIONAL `Effect_draw_queued_sprites` (src/main/game_8002D004.c), pattern T of the ptrorder audit: draws the effect records queued in D_800BE6D8 (count in
  * D_800988FC, reset to 0) as primitives built in place in the records themselves, linked into the ordering table at scratchpad 0x3C. Stage21 fixture rule (rendtest.h):
  * complete images, literal rows, the asm model, random sweeps, controls.
  *
- * The asm (func_8002D50C.s), transcribed as `model()`: the identity matrix (0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0) is stored at scratchpad 0x100, the count D_800988FC is read
+ * The asm (Effect_draw_queued_sprites.s), transcribed as `model()`: the identity matrix (0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0) is stored at scratchpad 0x100, the count D_800988FC is read
  * and then set to 0, the eight words at scratchpad 0x08 (the camera matrix and translation) go into the control registers 0..7. Per record (the address from D_800BE6D8):
  *  - a quad (byte 7 of the record, = the top byte of the word at +4, has 1 in its top three bits): V0 = the words at +8 and +0x10 (z = the low half), `mvmva 1,0,0,0,0`, MAC1..3
  *    (x, y, depth); dropped (next record) when the halfword at scratchpad 6 times 4 is below the depth (signed) or the depth is below 0xC0; RTPS, SXY2 off the window (sx + 0x160 or
@@ -28,7 +28,7 @@
  * the camera translation z at 0x90 so that the zero vertex has a depth the closed-form division covers. The model poisons the unused pad halves and VZ loads skip them. NOT covered: scenes whose slot leaves the table; more than 8 records. */
 #include "rendtest.h"
 
-void func_8002D50C(void);
+void Effect_draw_queued_sprites(void);
 
 #define COUNT 0x000988FCu /* D_800988FC */
 #define LIST 0x000BE6D8u  /* D_800BE6D8 */
@@ -212,7 +212,7 @@ static void model(void) {
     }
 }
 static void run_c(void) {
-    func_8002D50C();
+    Effect_draw_queued_sprites();
 }
 static const RtTest test = {model, run_c, M_NMUT - 1};
 
@@ -553,7 +553,7 @@ static void sweep_scene(Counts *ct) {
     ct->dirty += (u32)dirty;
 }
 
-void functest_func_8002D50C(void) {
+void functest_Effect_draw_queued_sprites(void) {
     static Counts ct;
     static char what[40];
     unsigned i;

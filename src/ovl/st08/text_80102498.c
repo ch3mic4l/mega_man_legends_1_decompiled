@@ -89,7 +89,7 @@ typedef struct {
 } St08Obj;
 u8 *func_80031418(void);
 u8 *func_80031518(void);
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 void func_80101478();
 void Stg_spawn_score_scene_objects(void);
 void func_80101F84(void *arg0);
@@ -1789,7 +1789,7 @@ typedef struct {
 } St08Words70;
 PS1_LAYOUT(St08Words70, 8);
 
-/* A helper record from func_80031734 (kind 0x1F) that points back at the actor that spawned it (PS1-layout). */
+/* A helper record from Pool_take_classE0_object (kind 0x1F) that points back at the actor that spawned it (PS1-layout). */
 typedef struct {
     u8 f00;         /* 0x00 */
     u8 pad01;
@@ -1802,7 +1802,7 @@ PS1_LAYOUT(St08Helper, 0x48);
 
 /* Init state of one of a pair of moving stage objects (f03 picks which, 0 or 1): places it at
  * x = (f03 ^ 1) << 8, z = 0x328 and a height by f03, sets its motion words and spawns a linked
- * helper record (func_80031734) that points back at it. */
+ * helper record (Pool_take_classE0_object) that points back at it. */
 void Stg_init_paired_mover(StgRec *object) {
     StgSub348 *motion_state;
     St08Helper *helper;
@@ -1842,7 +1842,7 @@ void Stg_init_paired_mover(StgRec *object) {
     ((StgMove *)object)->fix.z = ((StgMove *)object)->fix2.z = (u32)(s32)object->pos.z << 0x10;
     ((StgMove *)object)->fix.y = ((StgMove *)object)->fix2.y = (u32)(s32)object->pos.y << 0x10;
     func_800322A8((u8 *)object, 0, 0);
-    helper = (St08Helper *)func_80031734();
+    helper = (St08Helper *)Pool_take_classE0_object();
     if (helper != NULL) {
         helper->f00 = 1;
         helper->f02 = 0x1F;
@@ -2222,7 +2222,7 @@ void Stg_init_inward_slide(StgRec *object) {
     ((StgMove *)object)->rot2 = ((StgMove *)object)->rot;
     object->f15E = 0x4210;
     func_800322A8((u8 *)object, 0, 0);
-    helper = (St08Helper *)func_80031734();
+    helper = (St08Helper *)Pool_take_classE0_object();
     if (helper != NULL) {
         helper->f00 = 1;
         helper->f02 = 0x1F;

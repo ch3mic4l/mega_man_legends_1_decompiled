@@ -432,7 +432,7 @@ s32 Math_heading_xz(s32 x0, s32 z0, s32 x1, s32 z1) {
 u8 *func_80031418(void);
 u8 *func_80031498(void);
 u8 *func_80031518(void);
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 
 /* Allocates from the pool selected by the actor class (c). Initializes the
  * live flags, kind byte (b) and class-specific fields from the spawn data (d),
@@ -455,7 +455,7 @@ u8 *func_8001E968(s32 a, s32 b, s32 c, u8 *d) {
         p = func_80031498();
         break;
     case 0xE0:
-        p = func_80031734();
+        p = Pool_take_classE0_object();
         if (p != 0) {
             /* PS1-layout: the actor's bytes +0, +2, +6 and words +0x38, +0x3C; the block's words +0, +4 */
             p[0] = 1;

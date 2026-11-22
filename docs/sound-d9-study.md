@@ -266,9 +266,9 @@ branches can share one machine call, as with `SsSeqPlay`. File references abbrev
 
 | Purpose | Entry points and site counts | Immediate game caller and evidence |
 |---|---|---|
-| Start and tick | `SsInit` 1; `SsSetTableSize` 1; `SsSetTickMode` 1; `SsStart` 1 | `func_80019DE0`, S:1411–1449; A`func_80019DE0.s:6`, `:11`, `:13`, `:103` |
-| CD input setup | `SsSetSerialAttr` 1; `SsSetSerialVol` 2 | `func_80019DE0`, S:1432; serial volume also `Sound_mixer_step`, S:2030 |
-| SPU environment | `SpuSetEnv` 1 | `func_80019DE0`, S:1446–1448, two-word mask/value record |
+| Start and tick | `SsInit` 1; `SsSetTableSize` 1; `SsSetTickMode` 1; `SsStart` 1 | `Sound_init`, S:1411–1449; A`Sound_init.s:6`, `:11`, `:13`, `:103` |
+| CD input setup | `SsSetSerialAttr` 1; `SsSetSerialVol` 2 | `Sound_init`, S:1432; serial volume also `Sound_mixer_step`, S:2030 |
+| SPU environment | `SpuSetEnv` 1 | `Sound_init`, S:1446–1448, two-word mask/value record |
 | VAB loading | `SsVabClose` 1; `SsVabOpenHeadSticky` 1; `SsVabTransBodyPartly` 1; `SsVabTransCompleted` 1 | `Cd_state_read_chunks`, S:2607, :2697–2702; A`Cd_state_read_chunks.s:468`, `:736`, `:755`, `:769` |
 | SEQ player | `SsSeqOpen` 1; `SsSeqPlay` 1; `SsSeqClose` 2 | `Sound_command_start_sequence`, S:1851–1864; close also `Sound_command_start_sep`, S:1923 |
 | SEP player | `SsSepOpen` 1; `SsSepPlay` 1; `SsSepClose` 2 | `Sound_command_start_sep`, S:1926–1938; close also `Sound_command_start_sequence`, S:1854 |
@@ -309,7 +309,7 @@ two bits of `Sound_command_records[id * 4]`, and empties the queue (S:1536–155
 `func_8001A968` → priority/distance check `func_8001A834` → `Sound_voice_start`, SEQ `Sound_command_start_sequence`, and
 SEP `Sound_command_start_sep`. The SE path walks 0x20-byte tone records and caps voice indices at 24 (S:1793–1814).
 
-System initialization calls `func_80019DE0` (`src/main/game.c:231`). The CD supervisor/loader reaches
+System initialization calls `Sound_init` (`src/main/game.c:231`). The CD supervisor/loader reaches
 `Cd_state_read_chunks` for archive payloads (S:2440); it also invokes `func_8001B33C` when replacing the music
 bank under its reload flag (S:2594–2600). Game-over setup calls the all-player operation and keys off
 voices 15–23 before loading file 0x19 (`src/main/game_800155A4.c:802–805`). LOGO's separate

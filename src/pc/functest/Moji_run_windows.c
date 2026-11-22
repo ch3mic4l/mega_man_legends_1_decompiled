@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets, record offsets, flag bits and the values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80053B40` (src/main/game_800485E4.c): the message windows' once-a-frame step over the five 0xC4-byte text slots of Moji_work
- * (include/mojislot.h). The expectation comes from the original asm (func_80053B40.s of the matching build's split), read instruction by instruction; R is a slot, P the word
+/* Equivalence test of the FUNCTIONAL `Moji_run_windows` (src/main/game_800485E4.c): the message windows' once-a-frame step over the five 0xC4-byte text slots of Moji_work
+ * (include/mojislot.h). The expectation comes from the original asm (Moji_run_windows.s of the matching build's split), read instruction by instruction; R is a slot, P the word
  * at scratchpad 0x70 (the next free primitive), B the scratchpad byte 0 (the display buffer), DB the display buffer whose address is the word D_80098934, ot[n] its word +0x70 + 4n:
  *
  *   - D_80098A58 & 0x400000, then the word D_80098824: either nonzero returns with nothing touched. D_80098A58 &= 0x3043FFFF; D_80098B2C := 0.
@@ -49,9 +49,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-void func_80053B40(void);
+void Moji_run_windows(void);
 
-_Static_assert(FT_SAME_TYPE(func_80053B40, void (void)), "func_80053B40 takes nothing and returns nothing");
+_Static_assert(FT_SAME_TYPE(Moji_run_windows, void (void)), "Moji_run_windows takes nothing and returns nothing");
 
 #define K PS1_KSEG0_BASE
 #define SGN (1u << 31)    /* the active bit, a value (no literal 0x8... in this file) */
@@ -164,7 +164,7 @@ static jmp_buf g_jb; /* a run that calls its doubles too often (a loop that does
 static int g_runaway;
 
 #define W(n) (g_wrong == (n))
-#define RK(c) do { int ok_ = (c) != 0; functest_check(ok_, #c, __FILE__, __LINE__); if (!ok_) { fx_fail++; fprintf(stderr, "func_80053B40 (%s): the check above failed\n", what); } } while (0)
+#define RK(c) do { int ok_ = (c) != 0; functest_check(ok_, #c, __FILE__, __LINE__); if (!ok_) { fx_fail++; fprintf(stderr, "Moji_run_windows (%s): the check above failed\n", what); } } while (0)
 #define SEEN(n) do { if (g_count) { g_seen[n]++; } } while (0)
 
 static u8 rd8(u32 off) {
@@ -685,7 +685,7 @@ static void run_one(const Case *c, int is_model, Log *out) {
         if (is_model) {
             model();
         } else {
-            func_80053B40();
+            Moji_run_windows();
         }
     }
     ft_gen_hook = NULL;
@@ -745,7 +745,7 @@ static int differ(const Case *c, const char *what) {
     run_one(c, 0, &k);
     d = image_diff(ps1ram, g_scratch, ram_model, sp_model);
     if (!g_wrong && (d != 0 || !same_log(&m, &k) || bad)) {
-        fprintf(stderr, "func_80053B40 (%s): ", what);
+        fprintf(stderr, "Moji_run_windows (%s): ", what);
         if (d != 0) {
             fprintf(stderr, "the image differs at %s 0x%X", d > PS1_RAM_SIZE ? "scratchpad" : "ps1ram", d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
         } else if (bad) {
@@ -1060,7 +1060,7 @@ static int row_ok(const Row *r, int is_model) {
         if (!g_wrong) {
             u32 d = image_diff(ps1ram, g_scratch, img, scr);
 
-            fprintf(stderr, "func_80053B40: row '%s' (%s): differs at %s 0x%X\n", r->name, is_model ? "model" : "C", d > PS1_RAM_SIZE ? "scratchpad" : "ps1ram",
+            fprintf(stderr, "Moji_run_windows: row '%s' (%s): differs at %s 0x%X\n", r->name, is_model ? "model" : "C", d > PS1_RAM_SIZE ? "scratchpad" : "ps1ram",
                     d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
         }
         return 0;
@@ -1176,8 +1176,8 @@ static void seeded(Case *c) {
 
 #define NWRONG 20
 
-void functest_func_80053B40(void) {
-    static const char *const what = "func_80053B40";
+void functest_Moji_run_windows(void) {
+    static const char *const what = "Moji_run_windows";
     unsigned i, n, w, ncases = 0;
     Case c;
 
@@ -1201,7 +1201,7 @@ void functest_func_80053B40(void) {
         int okm = row_ok(&rows[i], 1), okc = row_ok(&rows[i], 0);
 
         if (!okm || !okc) {
-            fprintf(stderr, "func_80053B40: literal row '%s': model %s, C %s\n", rows[i].name, okm ? "ok" : "differs", okc ? "ok" : "differs");
+            fprintf(stderr, "Moji_run_windows: literal row '%s': model %s, C %s\n", rows[i].name, okm ? "ok" : "differs", okc ? "ok" : "differs");
         }
         RK(okm);
         RK(okc);
@@ -1246,7 +1246,7 @@ void functest_func_80053B40(void) {
         }
         g_wrong = 0;
         if (rej_row + rej_seed == 0) {
-            fprintf(stderr, "func_80053B40: flawed model %u not rejected\n", w);
+            fprintf(stderr, "Moji_run_windows: flawed model %u not rejected\n", w);
         }
         RK(rej_seed > 0);
     }
@@ -1263,7 +1263,7 @@ void functest_func_80053B40(void) {
         ncases++;
     }
     if (getenv("FT_COUNTS") != NULL) {
-        fprintf(stderr, "func_80053B40 paths:");
+        fprintf(stderr, "Moji_run_windows paths:");
         for (i = 0; i < 21; i++) {
             fprintf(stderr, " %u", g_seen[i]);
         }
@@ -1271,11 +1271,11 @@ void functest_func_80053B40(void) {
     }
     for (i = 0; i < 21; i++) {
         if (g_seen[i] <= 20u) {
-            fprintf(stderr, "func_80053B40: path %u reached %u times\n", i, g_seen[i]);
+            fprintf(stderr, "Moji_run_windows: path %u reached %u times\n", i, g_seen[i]);
         }
         RK(g_seen[i] > 20u);
     }
-    printf("func_80053B40: %u literal rows, %u seeded cases, %u flawed models rejected\n", NROWS, ncases, NWRONG);
+    printf("Moji_run_windows: %u literal rows, %u seeded cases, %u flawed models rejected\n", NROWS, ncases, NWRONG);
 
     FT_CHECK(fx_fail == 0);
     memcpy(ps1ram, ram_save, PS1_RAM_SIZE);

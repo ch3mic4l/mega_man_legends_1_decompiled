@@ -1,7 +1,7 @@
-/* Equivalence test of the FUNCTIONAL `func_80031734` (src/main/game_80031618.c): takes the first free record of the 32-record pool D_800BF118 (records of
+/* Equivalence test of the FUNCTIONAL `Pool_take_classE0_object` (src/main/game_80031618.c): takes the first free record of the 32-record pool D_800BF118 (records of
  * 0x50 bytes), in-use word D_800989CC: the first record whose bit is clear is marked in use and its header fields are cleared, its address is
  * returned; 0 when all 32 are in use.
- * The expectation comes from the original asm, read instruction by instruction (func_80031734.s of the matching build's split):
+ * The expectation comes from the original asm, read instruction by instruction (Pool_take_classE0_object.s of the matching build's split):
  *
  *   - the in-use word is loaded once before the loop; the index i runs 0..31 and the record cursor starts at D_800BF118, advancing 0x50 per index
  *     (in the delay slot of the loop branch);
@@ -29,7 +29,7 @@
 #include <stdio.h>
 #include <string.h>
 
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 
 #define NSLOT 32
 #define STRIDE 0x50u
@@ -77,11 +77,11 @@ static u32 asm_model(u8 *lo, u8 *hi) {
             v |= (1u << 31) >> a1;
             put32(s, 0x10, 0);
             put32(lo, INUSE_OFF - AREA_LO, v);
-            memset(s + 2, 0, 2);
+            memset(s + 2, 0, 2); /* PS1-layout */
             put32(s, 4, 0);
             put32(s, 0xC, 0);
             put32(s, 8, 0);
-            s[6] = 3;
+            s[6] = 3; /* PS1-layout */
             return slot;
         }
     }
@@ -120,13 +120,13 @@ static void run_case(u32 in_use, u32 tag) {
         u8 *s = want_hi + (POOL_OFF + STRIDE * (u32)want_slot - AREA_HI);
 
         put32(want_lo, INUSE_OFF - AREA_LO, in_use | ((1u << 31) >> want_slot));
-        memset(s + 0x10, 0, 4);
+        memset(s + 0x10, 0, 4); /* PS1-layout */
         /* (no +0x74 / +0x78: this record has no such fields) */
-        memset(s + 2, 0, 2);
-        memset(s + 4, 0, 4);
-        memset(s + 0xC, 0, 4);
-        memset(s + 8, 0, 4);
-        s[6] = 3;
+        memset(s + 2, 0, 2); /* PS1-layout */
+        memset(s + 4, 0, 4); /* PS1-layout */
+        memset(s + 0xC, 0, 4); /* PS1-layout */
+        memset(s + 8, 0, 4); /* PS1-layout */
+        s[6] = 3; /* PS1-layout */
     }
 
     /* the asm model on its own copy gives the same image and slot */
@@ -136,7 +136,7 @@ static void run_case(u32 in_use, u32 tag) {
         FT_CHECK(memcmp(shadow_lo, want_lo, sizeof(want_lo)) == 0 && memcmp(shadow_hi, want_hi, sizeof(want_hi)) == 0);
     }
 
-    ret = func_80031734();
+    ret = Pool_take_classE0_object();
 
     if (want_slot < 0)
         FT_CHECK(ret == NULL);
@@ -146,7 +146,7 @@ static void run_case(u32 in_use, u32 tag) {
     ok = memcmp(ps1ram + AREA_LO, want_lo, sizeof(want_lo)) == 0 && memcmp(ps1ram + AREA_HI, want_hi, sizeof(want_hi)) == 0;
     if (!ok) {
         u32 j;
-        fprintf(stderr, "func_80031734(in use 0x%08X): memory differs from the expected image (slot %d)\n", in_use, want_slot);
+        fprintf(stderr, "Pool_take_classE0_object(in use 0x%08X): memory differs from the expected image (slot %d)\n", in_use, want_slot);
         for (j = 0; j < AREA_LO_LEN; j++)
             if (ps1ram[AREA_LO + j] != want_lo[j]) {
                 fprintf(stderr, "  in-use area +0x%X: got 0x%02X want 0x%02X\n", j, ps1ram[AREA_LO + j], want_lo[j]);
@@ -164,7 +164,7 @@ static void run_case(u32 in_use, u32 tag) {
 /* the word's bits 31 .. 32 - NSLOT, the ones the function looks at */
 #define POOLBITS (NSLOT == 32 ? 0xFFFFFFFFu : (0xFFFFFFFFu << (32 - NSLOT)))
 
-void functest_func_80031734(void) {
+void functest_Pool_take_classE0_object(void) {
     static const u32 EDGE[] = {0u, (1u << 31), 0xC0000000u, 0xFFFFFFFFu, 0x7FFFFFFFu, 0x00000001u, 0x0000FFFFu, 0xFFFF0000u, 0xFFFFFFFEu,
                                0xAAAAAAAAu, 0x55555555u, 0xFFFE0000u, ((1u << 31) | 1u), 0xF0000000u, 0xFFFFFFF0u};
     unsigned i, k;

@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (scratchpad offsets and synthetic values only). */
-/* Equivalence test of func_8004FF14 (FUNCTIONAL C in src/main/game_800485E4.c; asm src: asm/us/main/nonmatchings/game_800485E4/func_8004FF14.s): moves the position arg0
+/* Equivalence test of Map_wall_resolve_diagonal (FUNCTIONAL C in src/main/game_800485E4.c; asm src: asm/us/main/nonmatchings/game_800485E4/Map_wall_resolve_diagonal.s): moves the position arg0
  * (halfwords x y z) towards the contact edges for the mode arg1 (0..3; others return 0): the distances dx, dz (32 bit), t = dx * dz, den = dx * dx + dz * dz,
  * e[0] = t * dz / den, e[2] = t * dx / den (signed 32-bit products and quotients, the results kept in 16 bits), e[1] from S+0xD2/0xF2/0xFA/0xC2, then the y move (result 1)
  * or the x and z move with the setters func_80050B74 and func_80050BB4 (result 0). The harness is wmtest.h (literal images, model, collateral-store control, sweeps, the
@@ -11,7 +11,7 @@
  * 4 xz move because |e2| < |e1|. Hand mutations of the C this test fails are listed in the commit. */
 #include "wmtest.h"
 
-s32 func_8004FF14(s16 *arg0, s32 arg1);
+s32 Map_wall_resolve_diagonal(s16 *arg0, s32 arg1);
 
 static s32 model(u8 *img, s32 mode, int *trap, int *path) {
     s16 e[3];
@@ -64,10 +64,10 @@ static s32 model(u8 *img, s32 mode, int *trap, int *path) {
 
 static s32 call(s16 *a0, s16 *a1, s32 m) {
     (void)a1;
-    return func_8004FF14(a0, m);
+    return Map_wall_resolve_diagonal(a0, m);
 }
 
-static const WTest T = {"func_8004FF14", call, model, 0, 0xFF14u, 0x1Fu, 1};
+static const WTest T = {"Map_wall_resolve_diagonal", call, model, 0, 0xFF14u, 0x1Fu, 1};
 
 /* Rows: IN(mode, a x y z, b x y z, D0 D2 D4, FF, F0 F2 F4 F8 FA FC, C0 C2 C4), the result, the changes. x 100, y 2, z 200 unless said. The quotients truncate towards zero. */
 static const WFix fixtures[] = {
@@ -115,7 +115,7 @@ static const WIn trap_rows[] = {
     IN(3, 100, 2, 200, 0, 0, 0, 0, 1, 0, 0, 104, 0x10, 0xF4, 0x7E, 0x60, 196, 0x40, 2, 0x10),
 };
 
-void functest_func_8004FF14(void) {
+void functest_Map_wall_resolve_diagonal(void) {
     size_t i;
 
     wm_run(&T, fixtures, (int)(sizeof(fixtures) / sizeof(fixtures[0])), 0, 60000);

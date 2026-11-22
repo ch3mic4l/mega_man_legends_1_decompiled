@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets, message and effect ids, flag masks and the expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80060618` (src/main/game_8005ECE0.c): the START screen's "START-DOWN" step, a step routine of the table D_8008DBB0 (StateStepFn) over the
- * state word D_800A38F0 (byte 1 the sub-step, byte 4 the choice, byte 5 the list position). The expectation comes from the original asm, read instruction by instruction (func_80060618.s of the
+/* Equivalence test of the FUNCTIONAL `Start_down_menu_step` (src/main/game_8005ECE0.c): the START screen's "START-DOWN" step, a step routine of the table D_8008DBB0 (StateStepFn) over the
+ * state word D_800A38F0 (byte 1 the sub-step, byte 4 the choice, byte 5 the list position). The expectation comes from the original asm, read instruction by instruction (Start_down_menu_step.s of the
  * matching build's split, the jump table jtbl_8001134C). At entry the pad halfword D_800C0C2A is loaded (kept in a register for sub-step 3), then the signed byte +1 picks one of seven sub-steps
  * (an unsigned compare with 7: a negative byte and 7 and above leave at once). Always returns 0.
  *
@@ -61,7 +61,7 @@
 /* the rows override single fields of the BASE initializer on purpose */
 #pragma GCC diagnostic ignored "-Woverride-init"
 
-_Static_assert(FT_SAME_TYPE(func_80060618, StateStepFn), "func_80060618 is a START-screen step routine (StateStepFn)");
+_Static_assert(FT_SAME_TYPE(Start_down_menu_step, StateStepFn), "Start_down_menu_step is a START-screen step routine (StateStepFn)");
 
 #define SW 0x000A38F0u    /* D_800A38F0: the state word's record */
 #define P170 0x000B5320u  /* Player_work (0x800B51B0) + 0x170 */
@@ -135,7 +135,7 @@ static struct {
 } g_tr; /* the transient-change control: a byte XORed for the duration of one kind of call, as a caller that changes an input of its callee and restores it would */
 #define INJECT_SP 0x321u
 
-#define RK(c) do { if (!(c)) { fx_fail++; if (!g_wrong) { fprintf(stderr, "func_80060618 (%s): check failed: %s (line %d)\n", what, #c, __LINE__); } } } while (0)
+#define RK(c) do { if (!(c)) { fx_fail++; if (!g_wrong) { fprintf(stderr, "Start_down_menu_step (%s): check failed: %s (line %d)\n", what, #c, __LINE__); } } } while (0)
 #define W(n) (g_wrong == (n))
 
 static void snap_ram(u8 *d) {
@@ -854,10 +854,10 @@ static unsigned run_cmp(const Case *c, const char *what, int report) {
     g_da = 0;
     g_out_bad = 0;
     g_hook_bad = 0;
-    cret = func_80060618((u32 *)(ps1ram + SW));
+    cret = Start_down_menu_step((u32 *)(ps1ram + SW));
     d = sf_diff(&want);
     if (d != 0 && report) {
-        fprintf(stderr, "func_80060618: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram", d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
+        fprintf(stderr, "Start_down_menu_step: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram", d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
     }
     CK(BAD_RAM, d == 0);
     CK(BAD_HOOK, g_hook_bad == 0);
@@ -916,7 +916,7 @@ static void transient_controls(void) {
         bad = run_cmp(&T[i].c, T[i].name, 0);
         g_tr.on = 0;
         if ((bad & T[i].want) == 0 || (bad & BAD_RAM) != 0) {
-            fprintf(stderr, "func_80060618: transient control %u (%s): mask 0x%X, wanted 0x%X without the final image differing\n", i, T[i].name, bad, T[i].want);
+            fprintf(stderr, "Start_down_menu_step: transient control %u (%s): mask 0x%X, wanted 0x%X without the final image differing\n", i, T[i].name, bad, T[i].want);
         }
         FT_CHECK((bad & T[i].want) != 0);
         FT_CHECK((bad & BAD_RAM) == 0);
@@ -944,7 +944,7 @@ static void scratch_write_control(void) {
     g_ps = 0;
     g_da = 0;
     g_inject_sp = 1;
-    func_80060618((u32 *)(ps1ram + SW));
+    Start_down_menu_step((u32 *)(ps1ram + SW));
     g_inject_sp = 0;
     FT_CHECK(g_out_bad != 0); /* the call-time sweep saw the scratchpad write too */
     g_out_bad = 0;
@@ -952,7 +952,7 @@ static void scratch_write_control(void) {
     FT_CHECK(d == PS1_RAM_SIZE + INJECT_SP + 1u);
 }
 
-void functest_func_80060618(void) {
+void functest_Start_down_menu_step(void) {
     static u8 ram_save[PS1_RAM_SIZE], sp_save[PS1_SCRATCH_SIZE];
     Case c;
     unsigned i, w, flawed, nrows = (unsigned)(sizeof(rows) / sizeof(rows[0]));
@@ -986,7 +986,7 @@ void functest_func_80060618(void) {
         g_wrong = 0;
         ret = model(&m, &rows[i].c, &lg);
         if (check_row(&rows[i], &m, &pre, &lg, ret, what) != 0) {
-            fprintf(stderr, "func_80060618: literal row %u (%s) fails\n", i, what);
+            fprintf(stderr, "Start_down_menu_step: literal row %u (%s) fails\n", i, what);
         }
         FT_CHECK(fx_fail == 0);
         run_case(&rows[i].c, what);
@@ -1014,7 +1014,7 @@ void functest_func_80060618(void) {
         }
         g_wrong = 0;
         if (flawed == 0) {
-            fprintf(stderr, "func_80060618: flawed model %u was not rejected by any literal row\n", w);
+            fprintf(stderr, "Start_down_menu_step: flawed model %u was not rejected by any literal row\n", w);
         }
         FT_CHECK(flawed > 0);
     }
@@ -1066,7 +1066,7 @@ void functest_func_80060618(void) {
         run_case(&c, "seeded");
     }
     if (getenv("FT_COUNTS") != NULL) {
-        fprintf(stderr, "func_80060618 paths:");
+        fprintf(stderr, "Start_down_menu_step paths:");
         for (i = 0; i < N_NN; i++) {
             fprintf(stderr, " %u", c_seen[i]);
         }

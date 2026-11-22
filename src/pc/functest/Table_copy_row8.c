@@ -1,4 +1,4 @@
-/* Native regression test of `func_8002DD1C` (src/main/game_8002D004.c, MATCHING): copies row `i` of an 8-byte-row table to a destination that need not
+/* Native regression test of `Table_copy_row8` (src/main/game_8002D004.c, MATCHING): copies row `i` of an 8-byte-row table to a destination that need not
  * be word-aligned, and returns the destination. The overlay callers hand it the table address as they read it from a record: a stored PS1 address. The
  * expectation comes from the asm (two word loads at table + 8 * i and + 8 * i + 4, stored to the stack, copied to the destination byte-aligned with
  * lwl/lwr/swl/swr, the destination returned in v0); the data is synthetic, in `ps1ram`.
@@ -13,7 +13,7 @@
 
 #include <string.h>
 
-u8 *func_8002DD1C(u8 *dst, u32 table, s32 i);
+u8 *Table_copy_row8(u8 *dst, u32 table, s32 i);
 
 #define TABLE_OFF 0x001F0000u /* a synthetic table in ps1ram */
 #define ROWS 5
@@ -22,7 +22,7 @@ static void put_word(u8 *p, u32 v) {
     memcpy(p, &v, 4);
 }
 
-void functest_func_8002DD1C(void) {
+void functest_Table_copy_row8(void) {
     u8 *table = ps1ram + TABLE_OFF;
     u32 table_addr = PS1_A(table); /* what a record stores: the PS1 address (an s32 in the callers) */
     u8 buf[24];
@@ -38,7 +38,7 @@ void functest_func_8002DD1C(void) {
             u8 *ret;
 
             memset(buf, 0x5A, sizeof(buf));
-            ret = func_8002DD1C(dst, table_addr, row);
+            ret = Table_copy_row8(dst, table_addr, row);
             FT_CHECK(ret == dst);
             FT_CHECK(memcmp(dst, table + 8 * row, 8) == 0); /* PS1-layout: the row's eight bytes */
             /* nothing outside the eight destination bytes changed */

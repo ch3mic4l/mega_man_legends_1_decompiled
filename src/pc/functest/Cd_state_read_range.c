@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic CD state, requests, file entries and drive responses.
- * Model: main/game_80017618/func_8001B89C.s. Every state/default and
+ * Model: main/game_80017618/Cd_state_read_range.s. Every state/default and
  * readiness/wait/skip/status/timeout gate, command order and parameter bytes,
  * all 127 volume calls, call-time global snapshots and final whole RAM. */
 #include "functest.h"
@@ -8,7 +8,7 @@
 #include "memmap.h"
 #include <stdint.h>
 #include <string.h>
-void func_8001B89C(void);
+void Cd_state_read_range(void);
 #define CD 0x98820u
 #define CD_SIZE 0x400u
 #define MIX 0xAD140u
@@ -80,7 +80,7 @@ static void model(s32 selector,s32 lba,u32 arg8,u32 argC){
     for(i=0;i<0x7F;i++)event(VOLUME,i,NULL,0);
     expected[0x98B42]=0;half(expected,0xAD142,readhalf(expected,0xAD142)&0x7FFF);event(FINISH,0,NULL,0);
 }
-void functest_func_8001B89C(void){
+void functest_Cd_state_read_range(void){
     static const s32 states[]={-1,0,1,2,3,4,255},timers[]={-2,-1,0,1,148,149,150},lbas[]={0,150,12345,-150};
     /* PS1-layout: Cd_file_table is 0xBA0 bytes, 248 12-byte entries. */
     static const u32 files[]={0,1,2,247};
@@ -94,7 +94,7 @@ void functest_func_8001B89C(void){
         half(expected,0xAD142,(u16)(0x8001+p));word(expected,0x98A84,PS1_KSEG0_BASE+REQUEST);word(expected,REQUEST+4,files[p]);word(expected,REQUEST+8,args8[p]);word(expected,REQUEST+12,argsC[p]);word(expected,0x82CD0+12*files[p],(u32)lbas[p]);
         pause_ready=(u8)ready;mode_wait=delay?2:0;result_status=(p&1)?0x20:0;for(i=0;i<8;i++)position[i]=(u8)(0x91+i*3+p);
         memcpy(ps1ram,expected,PS1_RAM_SIZE);count=cursor=0;model(states[s],lbas[p],args8[p],argsC[p]);FT_CHECK(count<=136);
-        func_8001B89C();FT_CHECK(cursor==count);FT_CHECK(memcmp(ps1ram,expected,PS1_RAM_SIZE)==0);
+        Cd_state_read_range();FT_CHECK(cursor==count);FT_CHECK(memcmp(ps1ram,expected,PS1_RAM_SIZE)==0);
     }
     ft_hook_ldr=oldldr;ft_hook_solsw105=oldprivate;memcpy(ps1ram,saved,PS1_RAM_SIZE);
 }

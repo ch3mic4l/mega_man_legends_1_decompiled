@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, tile bits, record offsets, scratchpad offsets and expected values of the truth table. */
-/* Equivalence test of the FUNCTIONAL `func_80049470` (src/main/game_800485E4.c): the ceiling probe, "what is the highest top of a part that lies below the point?" (the callee
- * of func_80049448, which passes a record's position, vector and class byte). The asm is read from func_80049470.s of the matching build's split (0x2FC bytes). The callees are
+/* Equivalence test of the FUNCTIONAL `Map_probe_ceiling` (src/main/game_800485E4.c): the ceiling probe, "what is the highest top of a part that lies below the point?" (the callee
+ * of func_80049448, which passes a record's position, vector and class byte). The asm is read from Map_probe_ceiling.s of the matching build's split (0x2FC bytes). The callees are
  * the production ones, nothing is replaced: Map_cells_around_point, func_8004B3C0, func_8002FE74, Map_tile_by_index, Map_cell_index and the box tests through the table D_8008AA24 (E304
  * at the indices 0 and 1, E490, E750, EA10, ECD0, EF90, F150 at 2..7, all C). The indices 8..15 of the table (the 16-entry window the type byte can reach: (type & 0xF0) >> 4)
  * hold three recording test callbacks of this test (accept with 1, reject with 0, accept with -1; they are the table's data, not a replacement of a game function; they write
@@ -48,7 +48,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-s32 func_80049470(SVECTOR *pos, s32 *vec, u32 arg2);
+s32 Map_probe_ceiling(SVECTOR *pos, s32 *vec, u32 arg2);
 s32 Map_cells_around_point(SVECTOR *, s32);
 s32 Map_tile_by_index(s32 arg0);
 s32 Map_cell_index(s16 *arg0);
@@ -852,7 +852,7 @@ static void run_one(const Fx *fx, const char *what, const In *in) {
     }
     img_put(&init);
     sb_calls = 0;
-    ret = func_80049470((SVECTOR *)p, vec, in->arg2);
+    ret = Map_probe_ceiling((SVECTOR *)p, vec, in->arg2);
     stray_store();
     check_outside(what, "the C");
     c_calls = sb_calls;
@@ -865,14 +865,14 @@ static void run_one(const Fx *fx, const char *what, const In *in) {
     }
     ok = ret == mret && memcmp(&img_m, &img_c, sizeof(Img)) == 0 && m_calls == c_calls && (m_calls == 0 || (m_type == c_type && memcmp(m_box, c_box, 8) == 0));
     if (!ok && !quiet)
-        fprintf(stderr, "func_80049470 %s: C %d (0x%X) model %d (0x%X); callbacks %u/%u; the images %s\n", what, (int)ret, (unsigned)ret, (int)mret, (unsigned)mret, c_calls, m_calls,
+        fprintf(stderr, "Map_probe_ceiling %s: C %d (0x%X) model %d (0x%X); callbacks %u/%u; the images %s\n", what, (int)ret, (unsigned)ret, (int)mret, (unsigned)mret, c_calls, m_calls,
                 memcmp(&img_m, &img_c, sizeof(Img)) == 0 ? "equal" : "differ");
     RK(ok);
     if (fx != NULL) {
         ok = mret == fx->ret && ret == fx->ret && c_calls == fx->sbc && (fx->sbc == 0 || (c_type == fx->sbt && memcmp(c_box, fx->sbb, 8) == 0));
         if (!ok) {
             if (!quiet)
-                fprintf(stderr, "func_80049470 fixture \"%s\": model %d C %d want %d; callbacks %u want %u\n", what, (int)mret, (int)ret, (int)fx->ret, c_calls, (unsigned)fx->sbc);
+                fprintf(stderr, "Map_probe_ceiling fixture \"%s\": model %d C %d want %d; callbacks %u want %u\n", what, (int)mret, (int)ret, (int)fx->ret, c_calls, (unsigned)fx->sbc);
             fx_fail++;
         }
         RK(ok);
@@ -1253,7 +1253,7 @@ static void zero_controls(void) {
     }
 }
 
-void functest_func_80049470(void) {
+void functest_Map_probe_ceiling(void) {
     int i;
     u32 i_off;
     static Img saved;

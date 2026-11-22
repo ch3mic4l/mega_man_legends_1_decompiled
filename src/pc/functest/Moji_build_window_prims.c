@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (offsets and synthetic values only). */
-/* Equivalence test of the FUNCTIONAL `func_8005BCE4(slot, entry)` (src/main/game_800485E4.c; asm: asm/us/main/nonmatchings/game_800485E4/func_8005BCE4.s of the
+/* Equivalence test of the FUNCTIONAL `Moji_build_window_prims(slot, entry)` (src/main/game_800485E4.c; asm: asm/us/main/nonmatchings/game_800485E4/Moji_build_window_prims.s of the
  * matching build's split): builds the six primitives of a message window's background from the primitive buffer (m7-card-t8g). The expectation is
  * mojiprim.h's `mp_bce4()`, the asm's loads and stores in the asm's order (it states them), and the literal rows, hand-derived images written without it (the
  * model is itself checked against every row, and the C against both). ALL of ps1ram and ALL of the scratchpad are compared after every call (sf_diff: the stray-byte
@@ -43,7 +43,7 @@ static void overlay_windows(SfImg *m) {
 }
 
 static void report(const char *what, u32 d) {
-    fprintf(stderr, "func_8005BCE4: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram", d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
+    fprintf(stderr, "Moji_build_window_prims: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram", d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
 }
 
 static void scratch_random(u32 sp70) {
@@ -59,7 +59,7 @@ static void scratch_random(u32 sp70) {
 }
 
 static void call(u32 r, u32 entry) {
-    func_8005BCE4((MojiSlot *)(ps1ram + r), (s32)entry);
+    Moji_build_window_prims((MojiSlot *)(ps1ram + r), (s32)entry);
 }
 
 /* the expected scratchpad word goes into the scratchpad's shadow (sf_diff compares the scratchpad against it) */
@@ -530,7 +530,7 @@ static void literal_rows(void) {
     }
 }
 
-void functest_func_8005BCE4(void) {
+void functest_Moji_build_window_prims(void) {
     u32 fl, bad;
 
     memset(lit_detect, 0, sizeof(lit_detect));
@@ -539,7 +539,7 @@ void functest_func_8005BCE4(void) {
     sf_snapshot();
     for (fl = 1; fl <= FLAW_MAX; fl++) {
         if (lit_detect[fl] == 0) {
-            fprintf(stderr, "func_8005BCE4: flawed model %u is not rejected by any literal row\n", fl);
+            fprintf(stderr, "Moji_build_window_prims: flawed model %u is not rejected by any literal row\n", fl);
             FT_CHECK(0);
         }
     }
@@ -552,19 +552,19 @@ void functest_func_8005BCE4(void) {
         bad = alias_sweep(600, (int)fl);
         sf_quiet = 0;
         if (bad == 0) {
-            fprintf(stderr, "func_8005BCE4: flawed order %u not detected by the alias sweep\n", fl);
+            fprintf(stderr, "Moji_build_window_prims: flawed order %u not detected by the alias sweep\n", fl);
         }
         FT_CHECK(bad > 0);
     }
     pin_audit(400000);
-    fprintf(stderr, "func_8005BCE4: pin audit: %u valid of 400000 (%u directed, %u of them valid); separations 15:%u 16:%u 17:%u 18:%u 19:%u 20:%u\n", audit_valid, audit_dir, audit_dir_valid, audit_sep[15], audit_sep[16], audit_sep[17], audit_sep[18], audit_sep[19], audit_sep[20]);
+    fprintf(stderr, "Moji_build_window_prims: pin audit: %u valid of 400000 (%u directed, %u of them valid); separations 15:%u 16:%u 17:%u 18:%u 19:%u 20:%u\n", audit_valid, audit_dir, audit_dir_valid, audit_sep[15], audit_sep[16], audit_sep[17], audit_sep[18], audit_sep[19], audit_sep[20]);
     FT_CHECK(audit_valid > 200000 && audit_dir_valid > 80000 && audit_sep[15] > 1000);
     FT_CHECK(audit_sep[16] == 0 && audit_sep[17] == 0 && audit_sep[18] == 0 && audit_sep[19] == 0 && audit_sep[20] == 0);
     overlay_literal();
     overlay_literal_odd();
     c_ovl_try = c_ovl_valid = c_ovl_dir = c_ovl_dir_valid = 0;
     FT_CHECK(overlay_sweep(6000, 0) == 0);
-    fprintf(stderr, "func_8005BCE4: overlay sweep: %u tried, %u valid, %u directed, %u of them valid\n", c_ovl_try, c_ovl_valid, c_ovl_dir, c_ovl_dir_valid);
+    fprintf(stderr, "Moji_build_window_prims: overlay sweep: %u tried, %u valid, %u directed, %u of them valid\n", c_ovl_try, c_ovl_valid, c_ovl_dir, c_ovl_dir_valid);
     FT_CHECK(c_ovl_valid > 500 && c_ovl_dir_valid > 100);
     for (fl = MP_FLAW_KEEP_GRAD; fl <= MP_FLAW_LAST_ORDER; fl++) {
         sf_quiet = 1;
@@ -572,12 +572,12 @@ void functest_func_8005BCE4(void) {
         sf_quiet = 0;
         if (fl == MP_FLAW_KEEP_GRAD) {
             if (bad == 0) {
-                fprintf(stderr, "func_8005BCE4: flawed lifetime %u (the gradient pointer kept) not detected by the overlay sweep\n", fl);
+                fprintf(stderr, "Moji_build_window_prims: flawed lifetime %u (the gradient pointer kept) not detected by the overlay sweep\n", fl);
             }
             FT_CHECK(bad > 0);
         } else {
             if (bad != 0) {
-                fprintf(stderr, "func_8005BCE4: flawed lifetime %u differs on a valid overlay run (the claim of docs/hard-ptrorder.md is pinned)\n", fl);
+                fprintf(stderr, "Moji_build_window_prims: flawed lifetime %u differs on a valid overlay run (the claim of docs/hard-ptrorder.md is pinned)\n", fl);
             }
             FT_CHECK(bad == 0);
         }
@@ -588,7 +588,7 @@ void functest_func_8005BCE4(void) {
         bad = sweep(300, (int)fl);
         sf_quiet = 0;
         if (bad == 0) {
-            fprintf(stderr, "func_8005BCE4: flaw %u not detected by the sweep\n", fl);
+            fprintf(stderr, "Moji_build_window_prims: flaw %u not detected by the sweep\n", fl);
         }
         FT_CHECK(bad > 0);
     }

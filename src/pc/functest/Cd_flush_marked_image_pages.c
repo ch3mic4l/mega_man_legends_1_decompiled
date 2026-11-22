@@ -1,5 +1,5 @@
-/* Equivalence test of the FUNCTIONAL `func_80017734` (src/main/game_80017618.c): copies the 0x200-byte image pages the loader marked in a bit set.
- * The expectation comes from the original asm, read instruction by instruction (func_80017734.s of the matching build's split):
+/* Equivalence test of the FUNCTIONAL `Cd_flush_marked_image_pages` (src/main/game_80017618.c): copies the 0x200-byte image pages the loader marked in a bit set.
+ * The expectation comes from the original asm, read instruction by instruction (Cd_flush_marked_image_pages.s of the matching build's split):
  *
  *   - the set is the word at D_80098868 (loaded once into t9), the page pointer starts at D_800AD168 (t6) and its limit is that + 0x4000 (t7);
  *   - per page: bit 0 of the set (andi 1) picks it; a marked page is copied as 16 blocks of 32 bytes (eight word loads, then eight stores 0x4000
@@ -23,7 +23,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_80017734(void);
+void Cd_flush_marked_image_pages(void);
 
 #define SET_OFF 0x00098868u /* the data symbol D_80098868 (a word) */
 #define PAGES_OFF 0x000AD168u /* the data symbol D_800AD168: 32 pages of 0x200 bytes, then their destinations */
@@ -110,14 +110,14 @@ static void run_case(u32 set) {
     asm_model(shadow, set);
     wr(ps1ram + SET_OFF, set);
 
-    func_80017734();
+    Cd_flush_marked_image_pages();
 
     ok = memcmp(a, shadow, sizeof(shadow)) == 0;
     if (!ok) {
         u32 i;
         for (i = 0; i < sizeof(shadow); i++)
             if (a[i] != shadow[i]) {
-                fprintf(stderr, "func_80017734(set 0x%08X): the asm's loops: first difference at area offset 0x%X: got 0x%02X, want 0x%02X\n", set,
+                fprintf(stderr, "Cd_flush_marked_image_pages(set 0x%08X): the asm's loops: first difference at area offset 0x%X: got 0x%02X, want 0x%02X\n", set,
                         i, a[i], shadow[i]);
                 break;
             }
@@ -126,7 +126,7 @@ static void run_case(u32 set) {
 
     after = rd(ps1ram + SET_OFF);
     if (after != 0)
-        fprintf(stderr, "func_80017734(set 0x%08X): the set reads 0x%08X afterwards, the asm stores 0\n", set, after);
+        fprintf(stderr, "Cd_flush_marked_image_pages(set 0x%08X): the set reads 0x%08X afterwards, the asm stores 0\n", set, after);
     FT_CHECK(after == 0);
 
     /* by construction: page p of the destination is its source (marked) or still the sentinel; sources intact; the guards intact */
@@ -139,7 +139,7 @@ static void run_case(u32 set) {
             u32 got = rd(a + GUARD + 0x4000 + 0x200 * p + 4 * k);
             u32 src_got = rd(a + GUARD + 0x200 * p + 4 * k);
             if (got != want || src_got != src_word(p, k)) {
-                fprintf(stderr, "func_80017734(set 0x%08X): page %u word %u: destination 0x%08X (want 0x%08X), source 0x%08X (want 0x%08X)\n", set,
+                fprintf(stderr, "Cd_flush_marked_image_pages(set 0x%08X): page %u word %u: destination 0x%08X (want 0x%08X), source 0x%08X (want 0x%08X)\n", set,
                         p, k, got, want, src_got, src_word(p, k));
                 ok = 0;
                 break;
@@ -147,14 +147,14 @@ static void run_case(u32 set) {
         }
     }
     for (k = 0; k < GUARD / 4 && ok; k++)
-        if (rd(a + 4 * k) != sentinel(k) || rd(a + GUARD + AREA + 4 * k) != sentinel((GUARD + AREA) / 4 + k)) {
-            fprintf(stderr, "func_80017734(set 0x%08X): a guard word %u changed\n", set, k);
+        if (rd(a + 4 * k) != sentinel(k) || rd(a + GUARD + AREA + 4 * k) != sentinel((GUARD + AREA) / 4 + k)) { /* PS1-layout */
+            fprintf(stderr, "Cd_flush_marked_image_pages(set 0x%08X): a guard word %u changed\n", set, k);
             ok = 0;
         }
     FT_CHECK(ok);
 }
 
-void functest_func_80017734(void) {
+void functest_Cd_flush_marked_image_pages(void) {
     static const u32 EDGE[] = {0u, 1u, 2u, (1u << 31), 0x40000000u, 0xFFFFFFFFu, 0x7FFFFFFFu, 0x55555555u, 0xAAAAAAAAu,
                                0x0000FFFFu, 0xFFFF0000u, 0x00010001u, ((1u << 31) | 1u), 0x0F0F0F0Fu};
     unsigned i;

@@ -449,8 +449,8 @@ void Model_block_draw(void *head) {
     }
 }
 
-/* Model_draw_jointed_unflagged is C (FUNCTIONAL) in its caller func_8002DE5C's unit (a FUNCTEST_DOUBLES entry, as Model_block_draw above): this strong definition is what the caller reaches, the recording
- * hook of func_8002DE5C's test when it is set, else the production function (the equivalence test of the same file, src/pc/functest/Model_draw_jointed_unflagged.c) */
+/* Model_draw_jointed_unflagged is C (FUNCTIONAL) in its caller Model_draw_jointed_pools_unflagged's unit (a FUNCTEST_DOUBLES entry, as Model_block_draw above): this strong definition is what the caller reaches, the recording
+ * hook of Model_draw_jointed_pools_unflagged's test when it is set, else the production function (the equivalence test of the same file, src/pc/functest/Model_draw_jointed_unflagged.c) */
 FtModelBlock *ft_hook_Model_draw_jointed_unflagged;
 void __real_Model_draw_jointed_unflagged(u8 *obj);
 void Model_draw_jointed_unflagged(u8 *obj);
@@ -779,11 +779,11 @@ _Static_assert(FT_SAME_TYPE(__wrap_Actor_pad_masks_load, Actor_pad_masks_load), 
 /* the thread's end, called by Load_screen_end_step (src/pc/functest/Load_screen_end_step.c): the generic hook again, so the test does not switch threads */
 FTG_V(FTG_12ECC, func_80012ECC, (void), (), 0, 0, 0)
 
-/* Light_fixed_models's callees (src/pc/functest/Light_fixed_models.c): the generic hook again; func_8003A918 is C in the same translation unit (a FUNCTEST_DOUBLES entry: FTG_D) */
+/* Light_fixed_models's callees (src/pc/functest/Light_fixed_models.c): the generic hook again; Light_bake_item_faces is C in the same translation unit (a FUNCTEST_DOUBLES entry: FTG_D) */
 FTG_V(FTG_BACKCOL, SetBackColor, (s32 r, s32 g, s32 b), (r, g, b), r, g, b)
 FTG_V(FTG_LIGHTM, SetLightMatrix, (MATRIX * m), (m), m, 0, 0)
 FTG_V(FTG_COLORM, SetColorMatrix, (MATRIX * m), (m), m, 0, 0)
-FTG_D(FTG_3A918, func_8003A918, (u8 * item), (item), item, 0, 0)
+FTG_D(FTG_3A918, Light_bake_item_faces, (u8 * item), (item), item, 0, 0)
 
 /* Support_roll_talk_step's callees (support_Support_roll_talk_step.c): the text starter (cross-object), the C functions of the overlay (FUNCTEST_OVL_DOUBLES: the strong definition replaces the weakened
  * original, `__real_` is the production body) and the asm step routines (strong stand-ins: the PC build has no body for them; no hook, no effect) */
@@ -957,7 +957,7 @@ s32 __wrap_rsin(s32 a) {
 /* st05_func_80111F80.c: the block test (gamehelpers.h declares it; the wrapper pair is checked against that declaration) */
 FTG_R(FTG_364B0, func_800364B0, (u8 * blk, u8 * obj, s32 arg2), (blk, obj, arg2), blk, obj, arg2)
 
-/* func_80060618's callees (func_80060618.c): the generic hook again. func_8005C218 is called with the unnarrowed sum (gamehelpers.h declares it with an s32 parameter, the definition stores the low byte), Start_buster_bars_begin_blend, Start_choice_cycle, Start_load_bar_targets and
+/* Start_down_menu_step's callees (Start_down_menu_step.c): the generic hook again. func_8005C218 is called with the unnarrowed sum (gamehelpers.h declares it with an s32 parameter, the definition stores the low byte), Start_buster_bars_begin_blend, Start_choice_cycle, Start_load_bar_targets and
  * Start_buster_bars_blend are C in the same unit (FUNCTEST_DOUBLES: FTG_D) */
 FTG_V(FTG_63F28, func_80063F28, (s32 idx), (idx), idx, 0, 0)
 FTG_V(FTG_ENQ7, Cd_enqueue_7_file, (s32 a), (a), a, 0, 0)
@@ -993,12 +993,12 @@ FTG_D(FTG_627D8, Island_map_draw, (void), (), 0, 0, 0)
 FTG_D(FTG_5C868, Hud_weapon_charge_dispatch, (u8 * rec), (rec), rec, 0, 0)
 FTG_D(FTG_5C720, Hud_life_gauge_dispatch, (u8 * rec), (rec), rec, 0, 0)
 FTG_D(FTG_5C9BC, Hud_draw_life_gauge, (u8 * rec), (rec), rec, 0, 0)
-FTG_D(FTG_5CCF4, func_8005CCF4, (u8 * rec), (rec), rec, 0, 0)
+FTG_D(FTG_5CCF4, Hud_draw_weapon_gauge, (u8 * rec), (rec), rec, 0, 0)
 FTG_D(FTG_5C978, func_8005C978, (u8 * rec), (rec), rec, 0, 0)
 FTG_D(FTG_5CEFC, Hud_draw_object_bar, (u8 * rec), (rec), rec, 0, 0)
 FTG_D(FTG_5D0FC, Hud_draw_stage_health_bar, (u8 * rec), (rec), rec, 0, 0)
 
-/* func_8003AD14's first callee (func_8003AD14.c): the stage 5 and 6 timers' set-up, C in game_8003B5B4.c (--wrap; its own test calls it with the hook NULL) */
+/* Stage_idx_apply_choices's first callee (Stage_idx_apply_choices.c): the stage 5 and 6 timers' set-up, C in game_8003B5B4.c (--wrap; its own test calls it with the hook NULL) */
 FTG_V(FTG_B5B4, Stage_choice_setup, (void), (), 0, 0, 0)
 /* Camera_scene_step.c: the camera steps it hands over to */
 FTG_V(FTG_1E550, func_8001E550, (void), (), 0, 0, 0)
@@ -1394,7 +1394,7 @@ _Static_assert(FT_SAME_TYPE(__wrap_func_80063EF0, func_80063EF0), "__wrap_func_8
 _Static_assert(FT_SAME_TYPE(__real_func_80017C30, func_80017C30), "__real_func_80017C30 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80017C30, func_80017C30), "__wrap_func_80017C30 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80012ECC, func_80012ECC), "__real_func_80012ECC vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8003A918, func_8003A918), "__real_func_8003A918 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Light_bake_item_faces, Light_bake_item_faces), "__real_Light_bake_item_faces vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_SetBackColor, SetBackColor), "__real_SetBackColor vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_SetLightMatrix, SetLightMatrix), "__real_SetLightMatrix vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_SetColorMatrix, SetColorMatrix), "__real_SetColorMatrix vs its declaration");
@@ -1447,7 +1447,7 @@ _Static_assert(FT_SAME_TYPE(__real_Island_map_draw, Island_map_draw), "__real_Is
 _Static_assert(FT_SAME_TYPE(__real_Hud_weapon_charge_dispatch, Hud_weapon_charge_dispatch), "__real_Hud_weapon_charge_dispatch vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Hud_life_gauge_dispatch, Hud_life_gauge_dispatch), "__real_Hud_life_gauge_dispatch vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Hud_draw_life_gauge, Hud_draw_life_gauge), "__real_Hud_draw_life_gauge vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8005CCF4, func_8005CCF4), "__real_func_8005CCF4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Hud_draw_weapon_gauge, Hud_draw_weapon_gauge), "__real_Hud_draw_weapon_gauge vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8005C978, func_8005C978), "__real_func_8005C978 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Hud_draw_object_bar, Hud_draw_object_bar), "__real_Hud_draw_object_bar vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Hud_draw_stage_health_bar, Hud_draw_stage_health_bar), "__real_Hud_draw_stage_health_bar vs its declaration");
@@ -2026,9 +2026,9 @@ void __wrap_Camera_move_start_scene_hold(s32 *target, s32 dist, s32 yaw, s32 pit
 
 /* st08 terrain tilt test: inspect the full terrain-probe position. */
 s32 (*ft_hook_terrain_probe)(s16 *);
-s32 __real_func_8004920C(s16 *p);
-s32 __wrap_func_8004920C(s16 *p) {
-    return ft_hook_terrain_probe ? ft_hook_terrain_probe(p) : __real_func_8004920C(p);
+s32 __real_Map_ground_height(s16 *p);
+s32 __wrap_Map_ground_height(s16 *p) {
+    return ft_hook_terrain_probe ? ft_hook_terrain_probe(p) : __real_Map_ground_height(p);
 }
 
 FtSpray *ft_hook_StgFx_spray;
@@ -2574,9 +2574,9 @@ FTG_D(FTG_ST1D_8808, st1d__Stg_actor_variant_step, (StgRec *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST14_3B10, st14__func_80103B10, (u8 *a), (a), a, 0, 0)
 
-FtAlloc *ft_hook_func_80031734;
-u8 *__real_func_80031734(void);
-u8 *func_80031734(void) { if (ft_hook_func_80031734) return ft_hook_func_80031734(); if (ft_hook_solsw105) return (u8 *)(intptr_t)ft_hook_solsw105(FTG_31734, 0, 0, 0); return __real_func_80031734(); }
+FtAlloc *ft_hook_Pool_take_classE0_object;
+u8 *__real_Pool_take_classE0_object(void);
+u8 *Pool_take_classE0_object(void) { if (ft_hook_Pool_take_classE0_object) return ft_hook_Pool_take_classE0_object(); if (ft_hook_solsw105) return (u8 *)(intptr_t)ft_hook_solsw105(FTG_31734, 0, 0, 0); return __real_Pool_take_classE0_object(); }
 
 FTG_D(FTG_ST14_80F4, st14__Stg_interactive_object_setup, (StgRec *a), (a), a, 0, 0)
 
@@ -2649,20 +2649,20 @@ void __real_Debug_install_crash_handler(void);
 void Debug_install_crash_handler(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STARTUP,0,0,0);else __real_Debug_install_crash_handler(); }
 void __real_Thread_slots_run(void);
 void Thread_slots_run(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP12C80,0,0,0);else __real_Thread_slots_run(); }
-void __real_func_80017734(void);
-void func_80017734(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP17734,0,0,0);else __real_func_80017734(); }
+void __real_Cd_flush_marked_image_pages(void);
+void Cd_flush_marked_image_pages(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP17734,0,0,0);else __real_Cd_flush_marked_image_pages(); }
 void __real_func_800178FC(void);
 void func_800178FC(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP178FC,0,0,0);else __real_func_800178FC(); }
-void __real_func_80017B24(void);
-void func_80017B24(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP17B24,0,0,0);else __real_func_80017B24(); }
+void __real_Fade_draw_overlay(void);
+void Fade_draw_overlay(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP17B24,0,0,0);else __real_Fade_draw_overlay(); }
 void __real_func_8001A110(void);
 void func_8001A110(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP1A110,0,0,0);else __real_func_8001A110(); }
 void __real_Cd_supervise(void);
 void Cd_supervise(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_CD_SUPERVISE,0,0,0);else __real_Cd_supervise(); }
 void __real_Debug_draw_text(void);
 void Debug_draw_text(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP203A8,0,0,0);else __real_Debug_draw_text(); }
-void __real_func_80053B40(void);
-void func_80053B40(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP53B40,0,0,0);else __real_func_80053B40(); }
+void __real_Moji_run_windows(void);
+void Moji_run_windows(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP53B40,0,0,0);else __real_Moji_run_windows(); }
 void __real_func_80064060(void);
 void func_80064060(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP64060,0,0,0);else __real_func_80064060(); }
 void __real_Thread_open_slot(s32 a,void (*b)(void));

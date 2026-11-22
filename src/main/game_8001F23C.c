@@ -61,7 +61,7 @@ void Sound_select_reverb_preset(s32 arg0);
 void func_800177CC(void *first, void *last);
 void Cd_yield_until_idle(s32 arg0);
 void Stage_idx_hed_init(void);
-void func_8003AD14(void);
+void Stage_idx_apply_choices(void);
 void func_8001D928(s32 arg0);
 void func_80017944(void);
 
@@ -95,7 +95,7 @@ s32 Stage_main_step(void) {
         }
         Cd_yield_until_idle(0);
         Stage_idx_hed_init();
-        func_8003AD14();
+        Stage_idx_apply_choices();
     }
     PS1_FN(StepFn, Stage_overlay_init_handlers[stage])();
     func_8001D928(D_800C1B92[0] & 1);

@@ -1,6 +1,6 @@
 /* DATA-OK: test fixture, not game data (offsets and synthetic values only). */
-/* Shared by the tests of func_8005BCE4 and Moji_draw_window_background (src/main/game_800485E4.c, the message-window background; m7-card-t8g): the model of
- * func_8005BCE4 written from its asm (asm/us/main/nonmatchings/game_800485E4/func_8005BCE4.s of the matching build's split), in the asm's load/store order, on an
+/* Shared by the tests of Moji_build_window_prims and Moji_draw_window_background (src/main/game_800485E4.c, the message-window background; m7-card-t8g): the model of
+ * Moji_build_window_prims written from its asm (asm/us/main/nonmatchings/game_800485E4/Moji_build_window_prims.s of the matching build's split), in the asm's load/store order, on an
  * `SfImg` of ps1ram windows plus the primitive write pointer (the word at scratchpad 0x70, kept in a variable and compared through the scratchpad's shadow).
  * What the asm does, instruction by instruction:
  *   - v = the write pointer; the pointer := v + 0x18, then slot[0x98] := v, the pointer := v + 0x30, slot[0x9C] := v + 0x18;
@@ -42,12 +42,12 @@ static __attribute__((unused)) u32 mp_off(u32 a) {
  * byte lvalues, so an odd pointer is defined behaviour in every build, the sanitizers included) */
 #define MP_PRIM(a) mp_off(a)
 #define MP_FLAW_BCE4 12
-#define MP_FLAW_ORDER_COLOUR 13 /* flawed orders only an alias with the tables shows (func_8005BCE4.c) */
+#define MP_FLAW_ORDER_COLOUR 13 /* flawed orders only an alias with the tables shows (Moji_build_window_prims.c) */
 #define MP_FLAW_ORDER_GRAD 14
 /* flawed models of the slot-pointer lifetimes (m7-card-t8g r3): 15 keeps the gradient quad's pointer for its twelve channel stores (the asm loads it again for each),
  * 16 and 17 keep the pointer of the first and the second flat quad across the three colour stores, 18 loads slot +0x98 after the store to +0x9C, 19 reloads the gradient
  * pointer for the length store instead of keeping the allocated one, 20 loads the last channel's destination pointer before its source byte. Only 15 can differ on a
- * valid run (func_8005BCE4.c, "the overlay sweep"); 16..20 are pinned equal there. */
+ * valid run (Moji_build_window_prims.c, "the overlay sweep"); 16..20 are pinned equal there. */
 #define MP_FLAW_KEEP_GRAD 15
 #define MP_FLAW_KEEP_FLAT0 16
 #define MP_FLAW_KEEP_FLAT1 17

@@ -110,13 +110,13 @@ void Debug_install_crash_handler(void);
 void Thread_open_slot(s32 slot_index, void (*entry)(void));
 void Boot_run_task(void);
 void Thread_slots_run(void);
-void func_80017734(void);
+void Cd_flush_marked_image_pages(void);
 void func_8001A110(void);
 void Cd_supervise(void);
 void Debug_draw_text(void);
-void func_80053B40(void);
+void Moji_run_windows(void);
 void func_80064060(void);
-void func_80017B24(void);
+void Fade_draw_overlay(void);
 void func_800178FC(void);
 void Game_system_init(void);
 void Pads_update(void);
@@ -158,7 +158,7 @@ void func_80011C90(void) {
             PutDispEnv(PS1_P(GameDB, D_80098934));
             PutDrawEnv(&PS1_P(GameDB, D_80098934)->draw);
         }
-        func_80017734();
+        Cd_flush_marked_image_pages();
         if (D_80098810[0] == 0) {
             DrawOTag(&PS1_P(GameDB, D_80098934)->ot[7]);
         }
@@ -180,10 +180,10 @@ void func_80011C90(void) {
         func_8001A110();
         Cd_supervise();
         Debug_draw_text();
-        func_80053B40();
+        Moji_run_windows();
         func_80064060();
         DrawSync(0);
-        func_80017B24();
+        Fade_draw_overlay();
         func_800178FC();
         if (D_80097864 != 0) {
             /* Q-F2, user 2026-11-11 11:25: the original debug trap is break 1,0. */
@@ -199,7 +199,7 @@ extern s32 D_800D9B00[], D_80098824[], D_80098864[];
 extern s16 D_800BAEB0[]; /* the 64-entry cosine and sine tables, filled below */
 void Cd_loader_init(void);
 void Card_init(void);
-void func_80019DE0(void);
+void Sound_init(void);
 void Game_display_setup(void);
 void Thread_init_slots(void);
 s32 Frame_vsync_cb(void);
@@ -226,7 +226,7 @@ void Game_system_init(void) {
     angle = 0;
     StartPAD();
     Card_init();
-    func_80019DE0();
+    Sound_init();
     ChangeClearPAD(0);
     Game_display_setup();
     Thread_init_slots();
@@ -1028,8 +1028,8 @@ void Title_step_scene_hold(u8 *task) {
 
 extern u8 Title_scene_camera_eye[], Title_scene_camera_target[]; /* linked four-word camera vectors */
 extern u32 D_800A4D40[]; /* the big ordering tables, 0x1000 words each (two buffers) */
-void func_800175D8(void);
-void func_800175FC(void);
+void Stack_switch_scratchpad(void);
+void Stack_restore_scratchpad(void);
 void func_80016FD4(void);
 void func_80038370(s32 *eye, s32 *target);
 void Model_draw_jointed_pools(void);
@@ -1041,11 +1041,11 @@ void Title_update_scene_frame(void) {
     u32 buffer_index;
     GameDB *db;
 
-    func_800175D8();
+    Stack_switch_scratchpad();
     Title_step_scene_objects((u8 *)&D_80098AA8); /* the TaskRec above */
     func_80016FD4();
     func_80038370((s32 *)Title_scene_camera_eye, (s32 *)Title_scene_camera_target); /* PS1-layout: view uses the first three words of each vector */
-    func_800175FC();
+    Stack_restore_scratchpad();
     Model_draw_jointed_pools();
     buffer_index = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
     db = PS1_P(GameDB, D_80098934);

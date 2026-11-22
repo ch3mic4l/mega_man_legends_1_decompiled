@@ -1,11 +1,11 @@
-/* Equivalence test of the FUNCTIONAL pair `func_80017618` / `func_80017668` (src/main/game_80017618.c): the stack switch to 0x80280800.
- * The original asm (func_80017618.s, func_80017668.s of the matching build's split):
+/* Equivalence test of the FUNCTIONAL pair `Stack_switch_high` / `Stack_restore_high` (src/main/game_80017618.c): the stack switch to 0x80280800.
+ * The original asm (Stack_switch_high.s, Stack_restore_high.s of the matching build's split):
  *
- *   - func_80017618: `sw $sp, D_80098B68`; when $sp is on the scratchpad (`$sp >> 16 == 0x1F80`), `$sp = 0x80280800` and a tail call
+ *   - Stack_switch_high: `sw $sp, D_80098B68`; when $sp is on the scratchpad (`$sp >> 16 == 0x1F80`), `$sp = 0x80280800` and a tail call
  *     `func_800176DC(0x1F800000, 0x80280800 - ($sp & 0xFFFF), 0x20)` (the whole scratchpad, placed so that the old $sp lands on the new
  *     one); else `$sp = 0x80280800` and a tail call `func_800176DC(old $sp - 0x800, 0x80280000, 0x80)` (0x1000 bytes around the old $sp);
  *     it returns through func_800176DC's `jr $ra`;
- *   - func_80017668: `lw $sp, D_80098B68`; return (nothing is copied back).
+ *   - Stack_restore_high: `lw $sp, D_80098B68`; return (nothing is copied back).
  *
  * No other code reads or writes D_80098B68 and no code calls either function (asm/us/main holds no other reference), so the saved word is
  * private to the pair and the copy only duplicates the caller's own stack. The native build keeps its own stack (C cannot move $sp; the
@@ -22,8 +22,8 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_80017618(void);
-void func_80017668(void);
+void Stack_switch_high(void);
+void Stack_restore_high(void);
 
 static u8 ram_before[PS1_RAM_SIZE];
 static u8 sp_before[PS1_SCRATCH_SIZE];
@@ -49,20 +49,20 @@ static int run_pair(int nest) {
 
     for (i = 0; i < 8; i++)
         want[i] = canary[i] = rng();
-    func_80017618();
+    Stack_switch_high();
     for (i = 0; i < 8; i++)
         ok &= canary[i] == want[i];
     if (nest) {
-        func_80017618();
-        func_80017668();
+        Stack_switch_high();
+        Stack_restore_high();
     }
-    func_80017668();
+    Stack_restore_high();
     for (i = 0; i < 8; i++)
         ok &= canary[i] == want[i];
     return ok;
 }
 
-void functest_func_80017618(void) {
+void functest_Stack_switch_high(void) {
     static u8 saved_ram[PS1_RAM_SIZE];
     static u8 saved_sp[PS1_SCRATCH_SIZE];
     u32 i;
@@ -83,9 +83,9 @@ void functest_func_80017618(void) {
         FT_CHECK(run_pair(c & 1));
         FT_CHECK(same_as_before());
         /* only the pair's halves alone, as a caller that bails out between them would do: still no byte changes */
-        func_80017618();
+        Stack_switch_high();
         FT_CHECK(same_as_before());
-        func_80017668();
+        Stack_restore_high();
         FT_CHECK(same_as_before());
     }
     /* negative control: a perturbed snapshot is seen (the compare is not vacuous) */
