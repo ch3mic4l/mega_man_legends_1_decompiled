@@ -234,3 +234,6 @@ Stg_track_actor_tilt_to_ground = 0x8011CEB4; // type:func
 Stg_track_actor_move = 0x8011C618; // type:func
 Stg_track_actor_select_cell = 0x8011C5E0; // type:func
 St06_set_city_hall_entry_request = 0x80106A44; // type:func
+St06_flag_1FF_set_with_flags_7E1_7E5 = 0x80100FD4; // type:func
+St06_flag_1FF_set_with_scene_2_spawn = 0x80101084; // type:func
+St06_setup_area_locks = 0x801006B8; // type:func
