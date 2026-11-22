@@ -349,7 +349,7 @@ void func_80102A24(StgRec *r) {
         func_8001E390(0x2E8);
         func_80042314(D_800B51B0);
         D_800A395C = 1;
-        *(u8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0xA) += 1; /* PS1-layout: the unnamed byte at Player_work + 0xA */
+        ((PL_WORK *)D_800B51B0)->f0A += 1;
         func_80039820();
         r->f00 = 0;
         return;
