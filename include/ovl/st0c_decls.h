@@ -390,7 +390,7 @@ void func_8010B698(StgRec *r);
 void func_8010B6D8(ObjHdr *arg0);
 void func_8010B7EC(ObjHdr *arg0);
 void func_8010BAE8(StgRec *h);
-void func_8010BE64(StgFx *fx);
+void St06_init_interaction_actor_pose(StgFx *fx);
 void Cd_enqueue_2(s32, s32, s32);
 void Cd_enqueue_4_id(u32);
 /* Stg_facing_check: handler of a stage record (obj) that is the player's current selection (D_800B5334 holds its address), reached through the overlay's handler

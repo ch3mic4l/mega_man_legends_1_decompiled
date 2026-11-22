@@ -243,7 +243,7 @@ P_PAIRS = [
          "typedef struct { s32 a; u16 h; u8 b2, b3; s32 src; } HbwB;\n"
          "extern u32 g_half_byte_byte_word;\n"
          "s32 f_half_byte_byte_word(HbwB *r) { ((struct { u32 w; } *)&r->h)->w = r->src; return g_half_byte_byte_word; }\n"),
-    # the read twin (user ruling 2026-11-10, question 31): one lhu, masked and added as st05 func_8010BE64 does with +0x36A
+    # the read twin (user ruling 2026-11-10, question 31): one lhu, masked and added as st05 St06_init_interaction_actor_pose does with +0x36A
     Pair("get_pair_half_mask",
          "typedef struct { u8 pad[2]; u8 lo, hi; } GhA;\n"
          "s32 f_get_pair_half_mask(GhA *r) { return (PS1_GET_BYTE_PAIR_HALF(r->lo, r->hi) & 0x3F) + 0x10; }\n",
