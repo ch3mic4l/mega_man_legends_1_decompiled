@@ -349,3 +349,4 @@ MainGate_step_kind_3B_vertical_actor = 0x801281F8; // type:func
 Stg_actor_drop_to_floor = 0x80108620; // type:func
 Stg_actor_hops_back = 0x80108720; // type:func
 Stg_actor_hops_forward = 0x80108958; // type:func
+Stg_actor_approach_pick_attack = 0x80108C24; // type:func
