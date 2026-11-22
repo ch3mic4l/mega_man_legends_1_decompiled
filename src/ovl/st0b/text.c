@@ -172,15 +172,17 @@ void func_8001DF10(void *);
 extern u8 D_80119890[];
 extern u8 D_80119898[];
 
-/* Step handler on f04. 0: when Sce_flag_test(0x27) is not 0, func_8001DF10 of D_80119890 (Sce_flag_test(0x54) not 0) or D_80119898 and f04 = 0xFF; else func_8001DF10(D_80119890) and f04 = 0xFF when Sce_flag_test(0x29) is not 0, else 1. 1: when Sce_flag_test(0x29) is not 0, func_8001DDE4(0x27) and f04 = 0xFF. */
-void func_801006F0(StgRec *rec) {
-    s32 s = rec->f04; /* signed local: the original compares with slti, not sltiu; the if chain (no jump table) follows the asm order */
+/* Lake Jyun battle setup in D_801197B4[2]. Selects an actor list
+ * using flags 0x27 and 0x54. If the scene is pending, waits for
+ * flag 0x29 before requesting scene 0x27. */
+void St0b_step_lake_battle_setup(StgRec *rec) {
+    s32 phase = rec->f04; /* signed local: the original compares with slti, not sltiu; the if chain (no jump table) follows the asm order */
 
-    if (s != 1) {
-        if (s >= 2) {
+    if (phase != 1) {
+        if (phase >= 2) {
             return;
         }
-        if (s != 0) {
+        if (phase != 0) {
             return;
         }
         if (Sce_flag_test(0x27) != 0) {
