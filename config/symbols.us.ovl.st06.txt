@@ -225,3 +225,4 @@ St06_spawn_area_list_03_and_start_slot_actors = 0x80100CE8; // type:func
 St06_spawn_area_list_04_and_start_slot_actors = 0x80100D94; // type:func
 St06_spawn_area_list_05_and_start_slot_actors = 0x80100E24; // type:func
 St06_spawn_area_list_06_and_start_slot_actors = 0x80100EB4; // type:func
+St06_spawn_area_list_07_and_start_slot_actors = 0x80100F44; // type:func

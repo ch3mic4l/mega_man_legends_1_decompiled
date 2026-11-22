@@ -362,10 +362,13 @@ void St06_spawn_area_list_06_and_start_slot_actors(TitleCtl *ctl) {
     }
 }
 
-/* When f04 is 0: func_8010214C(7), then func_80102288(5 if func_80048E18(&D_80122668) is 0x4B, else 1), then func_80102288(3) when func_80048E18(&D_80122680) is not 0x4B. f04 = 0xFF. */
-void func_80100F44(TitleCtl *h) {
-    StgRec *stg = (StgRec *)h;
-    if (stg->f04 == 0) {
+/* Area 0 handler of the City Hall area table D_801225E0 (D_80122610[10]): on its first step (f04 = 0) spawns list 7 through func_8010214C,
+ * then starts slot actor 5 when the map cell under point D_80122668 has attribute 0x4B (func_80048E18), else slot 1;
+ * slot 3 also starts unless the cell under D_80122680 is 0x4B. Starting a slot (func_80102288) sets its actor's f08 to 2
+ * and runs its class handler. Then it marks the step 0xFF (done). */
+void St06_spawn_area_list_07_and_start_slot_actors(TitleCtl *ctl) {
+    StgRec *area = (StgRec *)ctl;
+    if (area->f04 == 0) {
         func_8010214C(7);
         if (func_80048E18(&D_80122668) == 0x4B) {
             func_80102288(5);
@@ -375,7 +378,7 @@ void func_80100F44(TitleCtl *h) {
         if (func_80048E18(&D_80122680) != 0x4B) {
             func_80102288(3);
         }
-        stg->f04 = 0xFFU;
+        area->f04 = 0xFFU;
     }
 }
 
