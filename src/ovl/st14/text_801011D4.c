@@ -2689,24 +2689,27 @@ s32 Stg_actor_take_hit(StgRec *);
 u8 *func_80031618(void);
 extern u32 D_80115A8C[];
 
-/* State block b = halfword at +0x328. If f03 lacks mask 0x20 and func_8003648C(+0x34C, rec) != 0: b |= 0x10, else b &= ~0x10. If b has mask 2: Stg_actor_take_hit(rec). Calls D_80115A8C[f09](rec).
- * If b has mask 1: f09 = f0E when f09 == 1; when f09 == 6 and the halfword at +0x6E < 0x33, f09 = 5; otherwise (including 6 above that) f09 = 9 if b has mask 0x10, else Stg_turn_pick_weighted(rec). Then the halfword at +0xA = 0, f03 &= 0xBF, b &= ~1.
- * The halfwords at +0x35C, +0x35E and +0x332 are each decremented when not 0. If b has mask 0x40: the halfword at +0x360 -= 1; when it goes below 0: func_80031618() slot stored in the word at +0x368; a non-NULL slot gets kind = 5, f2 = 0x80, f3 = 0x41, f38 = pos; then, NULL or not, func_80031824(rec), func_80047228(rec, rec + 0x180, the halfword at +0x32E), func_8001A050(0xA1, rec + 0x180). */
-void func_801061B4(u8 *h) {
+/* The mode wrapper of the hopping +0x328 actor (outer handler f08 = 1): group flag 0x10 = func_8003648C finds the +0x34C record in
+ * contact (never with f03 mask 0x20); group flag 2 runs Stg_actor_take_hit; then the mode st14 D_80115A8C[f09]. When the mode sets group
+ * flag 1 ("done"): mode 1 returns to f0E; mode 6 goes to 5 (Stg_bounce_update) when f6E < 0x33; else mode 9 with flag 0x10, or
+ * Stg_turn_pick_weighted. Counts +0x35C, +0x35E and +0x332 down to 0; with group flag 0x40 counts +0x360 and, below 0, starts an
+ * effect (func_80031618, kind 5, at pos), calls func_80031824 and func_80047228 (with +0x32E) and plays sound 0xA1 (the death
+ * path: Stg_actor_take_hit sets flag 0x40 when f6E <= 0). */
+void Stg_actor_mode_update(u8 *h) {
     StgRec *rec = (StgRec *)h; /* PS1-layout */
-    u8 *s = (u8 *)rec + 0x328; /* PS1-layout */
+    u8 *grp = (u8 *)rec + 0x328; /* PS1-layout */
     StgFx *fx;
 
     if (!(rec->f03 & 0x20) && func_8003648C((u8 *)rec + 0x34C /* PS1-layout */, (u8 *)rec) != 0) {
         *(u16 *)((u8 *)rec + 0x328) |= 0x10; /* PS1-layout */
     } else {
-        *(u16 *)s &= 0xFFEF;
+        *(u16 *)grp &= 0xFFEF;
     }
-    if (*(u16 *)s & 2) {
+    if (*(u16 *)grp & 2) {
         Stg_actor_take_hit(rec);
     }
     PS1_FN(StgFn, D_80115A8C[rec->f09])(rec); /* f09 is reread here, not cached in a local: a local changes 24 lines */
-    if (*(u16 *)s & 1) {
+    if (*(u16 *)grp & 1) {
         switch (rec->f09) {
         case 1:
             rec->f09 = rec->f0E;
@@ -2714,14 +2717,14 @@ void func_801061B4(u8 *h) {
         case 6:
             if (*(s16 *)((u8 *)rec + 0x6E) /* PS1-layout */ < 0x33) {
                 rec->f09 = 5;
-            } else if (*(u16 *)s & 0x10) {
+            } else if (*(u16 *)grp & 0x10) {
                 rec->f09 = 9;
             } else {
                 Stg_turn_pick_weighted(rec);
             }
             break;
         default:
-            if (*(u16 *)s & 0x10) {
+            if (*(u16 *)grp & 0x10) {
                 rec->f09 = 9;
             } else {
                 Stg_turn_pick_weighted(rec);
@@ -2730,30 +2733,30 @@ void func_801061B4(u8 *h) {
         }
         STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         rec->f03 &= 0xBF;
-        *(u16 *)s &= 0xFFFE;
+        *(u16 *)grp &= 0xFFFE;
     }
-    if (*(s16 *)(s + 0x34) != 0) { /* PS1-layout */
-        *(s16 *)(s + 0x34) -= 1; /* PS1-layout */
+    if (*(s16 *)(grp + 0x34) != 0) { /* PS1-layout */
+        *(s16 *)(grp + 0x34) -= 1; /* PS1-layout */
     }
-    if (*(s16 *)(s + 0x36) != 0) { /* PS1-layout */
-        *(s16 *)(s + 0x36) -= 1; /* PS1-layout */
+    if (*(s16 *)(grp + 0x36) != 0) { /* PS1-layout */
+        *(s16 *)(grp + 0x36) -= 1; /* PS1-layout */
     }
-    if (*(s16 *)(s + 0xA) != 0) { /* PS1-layout */
-        *(s16 *)(s + 0xA) -= 1; /* PS1-layout */
+    if (*(s16 *)(grp + 0xA) != 0) { /* PS1-layout */
+        *(s16 *)(grp + 0xA) -= 1; /* PS1-layout */
     }
-    if (*(u16 *)s & 0x40) {
-        *(u16 *)(s + 0x38) -= 1; /* PS1-layout */
-        if (*(s16 *)(s + 0x38) < 0) { /* PS1-layout */
+    if (*(u16 *)grp & 0x40) {
+        *(u16 *)(grp + 0x38) -= 1; /* PS1-layout */
+        if (*(s16 *)(grp + 0x38) < 0) { /* PS1-layout */
             fx = (StgFx *)func_80031618();
-            *(u32 *)(s + 0x40) = PS1_A(fx); /* PS1-layout */
+            *(u32 *)(grp + 0x40) = PS1_A(fx); /* PS1-layout */
             if (fx != 0) {
                 fx->kind = 5;
-                PS1_P(StgFx, *(u32 *)(s + 0x40))->f2 = 0x80; /* PS1-layout */
-                PS1_P(StgFx, *(u32 *)(s + 0x40))->f3 = 0x41; /* PS1-layout */
-                PS1_P(StgFx, *(u32 *)(s + 0x40))->f38 = rec->pos; /* PS1-layout */
+                PS1_P(StgFx, *(u32 *)(grp + 0x40))->f2 = 0x80; /* PS1-layout */
+                PS1_P(StgFx, *(u32 *)(grp + 0x40))->f3 = 0x41; /* PS1-layout */
+                PS1_P(StgFx, *(u32 *)(grp + 0x40))->f38 = rec->pos; /* PS1-layout */
             }
             func_80031824((u8 *)rec);
-            func_80047228(rec, (u8 *)rec + 0x180 /* PS1-layout */, *(s16 *)(s + 6)); /* PS1-layout */
+            func_80047228(rec, (u8 *)rec + 0x180 /* PS1-layout */, *(s16 *)(grp + 6)); /* PS1-layout */
             func_8001A050(0xA1, (StgPos *)((u8 *)rec + 0x180) /* PS1-layout */);
         }
     }

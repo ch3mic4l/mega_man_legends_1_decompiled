@@ -692,7 +692,7 @@ extern u8 D_8011DEA4[];
  * obj: the stage object; the low nibble of its byte +0x32A is the roll. D_8011DEA4 holds four weights: the pick is the first
  * index whose running total is above the roll (4 when the roll is not below the total of all four).
  * Picks 0, 1 and 2 set the step at +0x66 to 0, 0x10 and -0x10 and leave +9 at 2; any other pick sets +9 back to 0.
- * Clears the halfword at +0xA. Always returns 1. Called by func_801037E4 when a phase is done and flag 0x10 is clear.
+ * Clears the halfword at +0xA. Always returns 1. Called by Stg_actor_mode_update when a phase is done and flag 0x10 is clear.
  * The object kind and the meaning of +0x32A are not read here; the name says what the pick does.
  */
 s32 Stg_turn_pick_weighted(StgRec *obj) {
