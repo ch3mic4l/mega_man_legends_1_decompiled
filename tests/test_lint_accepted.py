@@ -12,6 +12,7 @@ import lint_accepted  # noqa: E402
 
 DEVICELINT = ROOT / "tools" / "devicelint.py"
 FAKEMATCH = ROOT / "tools" / "fakematch.py"
+LIST = ROOT / "config" / "lint_accepted.yaml"
 
 # The D7 shape of Stg_chase_player_timed: the calls before the one read sit in an arm that returns. The lint flags it (no relaxation).
 D7_SRC = ("void f(StgRec *a) {\n    u8 *g = (u8 *)a + 0x348;\n    if (a->f03 == 2) {\n        func_8002F9C4(a);\n        return;\n    }\n"
@@ -190,3 +191,15 @@ def test_a_history_entry_with_no_reviewer_file_is_a_load_error(tmp_path):
     write_list(tmp_path, [history_entry(tmp_path, sha)], review=False)
     rc, out, err = fm(tmp_path)
     assert rc == 2 and "no reviewer verdict file" in err, out + err
+
+
+# --- the real list ------------------------------------------------------------------------------------------------------------------------
+
+def test_the_real_list_parses_and_names_only_the_ruled_findings():
+    entries = lint_accepted.parse(LIST.read_text())
+    assert len(entries) == 9
+    assert sorted(e["function"] for e in entries if e["tool"] == "devicelint") == ["Stg_chase_player_timed"] * 3
+    commits = {e["commit"][:10] for e in entries if e["tool"] == "fakematch"}
+    assert commits == {"4cfb0e79ac", "e4b8f58934", "6f07728cb5"}
+    for e in entries:
+        assert e["ruling"] and e["review"].endswith("-review.md")
