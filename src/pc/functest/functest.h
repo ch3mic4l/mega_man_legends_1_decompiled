@@ -778,7 +778,7 @@ void functest_st09_Stg_enemy_hit_step(void);
 
 
 void functest_st09_Stg_actor_update(void);
-void functest_st09_func_8010E94C(void);
+void functest_st09_Stg_ground_obj_mode1_watch(void);
 
 
 void functest_st05_Stg_hopper_chase_player(void);
