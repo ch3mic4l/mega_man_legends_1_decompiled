@@ -2854,42 +2854,41 @@ void Stg_ground_obj_mode5_hop_back(StgRec *rec) {
     }
 }
 
-/* Mode 5 step 2: slides 5 a frame along f354. On the animation's end: with no hit points left (f6E 0) spawns effect kind 5 at its
- * position and goes to mode 7; else fAC = 0xC (0xF with sub flag 8), sub.f4 = 0 and the next step (Stg_push_step). */
-void Stg_ground_obj_mode5_slide(StgRec *rec) {
+/* Forward drift that spawns an effect or sets the mode when the animation ends. */
+void func_8010F1B8(StgRec *r) {
     StgSub *sub;
     StgFx *fx;
 
-    rec->pos.x = (u16)rec->pos.x + ((rsin(*(s32 *)&rec->f354 + 0x800) * 5) >> 0xC);
-    rec->pos.z = (u16)rec->pos.z + ((rcos(*(s32 *)&rec->f354 + 0x800) * 5) >> 0xC);
-    sub = &rec->sub;
-    if (rec->fA7 < 0) {
-        if (rec->f6E == 0) {
+    r->pos.x = (u16)r->pos.x + ((rsin(*(s32 *)&r->f354 + 0x800) * 5) >> 0xC);
+    r->pos.z = (u16)r->pos.z + ((rcos(*(s32 *)&r->f354 + 0x800) * 5) >> 0xC);
+    sub = &r->sub;
+    if (r->fA7 < 0) {
+        if (r->f6E == 0) {
             fx = (StgFx *)func_80031618();
             if (fx != 0) {
                 fx->kind = 5;
                 fx->f2 = 0x80;
                 fx->f3 = 0x41;
-                fx->f38 = rec->pos;
+                fx->f38 = r->pos;
             }
             /* The two arms are identical on purpose: they reproduce the original's two return paths; one shared return changes the code. */
             if (sub) {
-                rec->f08 = 7;
-                rec->f09 = 0;
+                r->f08 = 7;
+                r->f09 = 0;
                 return;
             } else {
-                rec->f08 = 7;
-                rec->f09 = 0;
+                r->f08 = 7;
+                r->f09 = 0;
                 return;
             }
         }
-        if (!(rec->sub.flags & 8)) {
-            rec->fAC = 0xC;
+        if (!(r->sub.flags & 8)) {
+            r->fAC = 0xC;
         } else {
-            rec->fAC = 0xF;
+            r->fAC = 0xF;
         }
         sub->f4 = 0;
-        rec->f09++;
+        r->f09++;
     }
 }
 
@@ -3089,7 +3088,7 @@ void Stg_ground_obj_mode6_end(StgRec *rec) {
     }
 }
 
-/* Mode 7 of the ground object (after Stg_ground_obj_mode5_slide's defeat): func_80047148 (record, record + 0x180), then hands
+/* Mode 7 of the ground object (after func_8010F1B8's defeat): func_80047148 (record, record + 0x180), then hands
  * the record back to its pool (func_80031824, the deferred release). */
 void Stg_ground_obj_mode7_release(StgRec *rec) {
     u8 *raw = (u8 *)rec;
