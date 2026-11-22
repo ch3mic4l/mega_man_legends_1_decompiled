@@ -152,3 +152,4 @@ St06_update_bobbing_actor_matrix = 0x8011F1B4; // type:func
 St06_init_interaction_actor_pose = 0x8010BE64; // type:func
 St06_step_scene_effect_model = 0x801157A0; // type:func
 St06_init_texture_u_scroll = 0x8011AD8C; // type:func
+St06_step_player_message_13_cue = 0x80107F24; // type:func
