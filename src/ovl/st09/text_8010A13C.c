@@ -2711,19 +2711,19 @@ void Stg_ground_obj_mode3_run(StgRec *rec) {
     PS1_FN(StgFn, D_8011E128[rec->f09])(rec);
 }
 
-/* fAC = 5, mask 2 set in sub.flags, sub.f4 = (the halfword at +0x34A & 0x1F) + 0x1E, f09 += 1. */
-void func_8010EE7C(StgRec *r) {
-    u8 n = r->f09;
+/* Mode 3 step 0: fAC = 5, sub flag 2 set, the timer sub.f4 = (the halfword at +0x34A & 0x1F) + 0x1E; next step. */
+void Stg_ground_obj_mode3_start(StgRec *rec) {
+    u8 next_step = rec->f09;
     u16 flags;
-    u16 h;
+    u16 seed;
 
-    r->fAC = 5;
-    flags = r->sub.flags;
-    h = *(u16 *)((u8 *)r + 0x34A); /* PS1-layout */
-    n = (u8) (n + 1);
-    r->sub.flags = (u16) (flags | 2);
-    r->sub.f4 = (s16) ((h & 0x1F) + 0x1E);
-    r->f09 = n;
+    rec->fAC = 5;
+    flags = rec->sub.flags;
+    seed = *(u16 *)((u8 *)rec + 0x34A); /* PS1-layout */
+    next_step = (u8) (next_step + 1);
+    rec->sub.flags = (u16) (flags | 2);
+    rec->sub.f4 = (s16) ((seed & 0x1F) + 0x1E);
+    rec->f09 = next_step;
 }
 
 /* Mode 3 step 1: on each animation end counts the timer sub.f4 down; at 0, fAC = 0 and the next step. */

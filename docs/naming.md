@@ -6190,3 +6190,6 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st09 0x8010EEB0` | `Stg_ground_obj_mode3_count_down` (was `func_8010EEB0`) | func | m7-stgpair4 r1: behaviour: f09 step 1 of mode 3 (st09 D_8011E128[1]): on fA7 negative sub.f4 - 1; at 0, fAC 0, f09 + 1 |
 | `st13 0x8010FA04` | `Stg_ground_obj_mode3_count_down` (was `func_8010FA04`) | func | m7-stgpair4 r1: as the st09 row (identical 68 B asm) |
 | `st1a 0x8010F0D8` | `Stg_ground_obj_mode3_count_down` (was `func_8010F0D8`) | func | m7-stgpair4 r1: as the st09 row (identical 68 B asm) |
+| `st09 0x8010EE7C` | `Stg_ground_obj_mode3_start` (was `func_8010EE7C`) | func | m7-stgpair4 r1: behaviour: f09 step 0 of mode 3 (st09 D_8011E128[0]): fAC 5, sub flag 2, sub.f4 = (+0x34A & 0x1F) + 0x1E, f09 + 1 |
+| `st13 0x8010F9D0` | `Stg_ground_obj_mode3_start` (was `func_8010F9D0`) | func | m7-stgpair4 r1: as the st09 row (identical 52 B asm) |
+| `st1a 0x8010F0A4` | `Stg_ground_obj_mode3_start` (was `func_8010F0A4`) | func | m7-stgpair4 r1: as the st09 row (identical 52 B asm) |
