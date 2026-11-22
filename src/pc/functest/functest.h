@@ -230,7 +230,7 @@ void functest_func_80042094(void);
 void functest_Start_status_strip_draw(void);
 void functest_func_80062118(void);
 void functest_Start_bar_draw(void);
-void functest_func_80061C50(void);
+void functest_Start_buster_bar_draw(void);
 void functest_Moji_cmd_DD_list_choice(void);
 void functest_Moji_cmd_D7_choice(void);
 void functest_StgFx_refill_spray_entries(void);
@@ -1073,7 +1073,7 @@ void functest_Stack_switch_high(void);
 
 void functest_Cd_enqueue_4_id(void);
 void functest_st05_func_80117380(void);
-void functest_func_80060DB8(void);
+void functest_Start_reset_player_if_changed(void);
 
 void functest_Camera_build_eye(void);
 void functest_Map_draw_queued_tiles(void);

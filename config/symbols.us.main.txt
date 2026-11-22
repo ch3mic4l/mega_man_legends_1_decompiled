@@ -1002,3 +1002,5 @@ Actor_try_ledge_step = 0x80040818; // type:func
 Memory_range_zero = 0x800177CC; // type:func
 Pool_reset_actor_pools = 0x8002E7A8; // type:func
 Map_clip_diamond = 0x8004EF90; // type:func
+Start_buster_bar_draw = 0x80061C50; // type:func
+Start_reset_player_if_changed = 0x80060DB8; // type:func

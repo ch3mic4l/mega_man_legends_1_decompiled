@@ -775,7 +775,7 @@ void func_80062118(s32 n);
 /* A START-screen helper (state word `state_word`, whose record holds five pairs of "from" (+0x10, +0x13, ...) and "to" cells (+0x11, +0x14, ...) and the blended results in front of them): with the
  * step counter in byte 6 (signed) non-zero, every result cell (+0x12, +0x15, +0x1A, +0x1D, +0x22, +0x25, +0x2A, +0x2D, +0x32, +0x35) is the "to" cell minus ((to - from) * counter >> 2) and the
  * counter is stepped down once (after the last cell); with it zero the results are the "to" cells. Then mode == 0 draws the eight cells +0x12 ... +0x2D with Start_bar_draw (x 0xCB, rows 0x28,
- * 0x32, 0x3C, 0x46 and the which flag 0 / 1), else the five cells +0x12, +0x1A, +0x22, +0x2A, +0x32 with their flags (+0x16, ...) through func_80061C50 (x 0xA4, rows 0x9E, 0xA8, 0xB2, 0xBC, 0xC6) and, when
+ * 0x32, 0x3C, 0x46 and the which flag 0 / 1), else the five cells +0x12, +0x1A, +0x22, +0x2A, +0x32 with their flags (+0x16, ...) through Start_buster_bar_draw (x 0xA4, rows 0x9E, 0xA8, 0xB2, 0xBC, 0xC6) and, when
  * byte 5 is non-zero, func_80062118(byte 5). */
 void Start_buster_bars_blend(u32 *state_word, s32 mode) {
     s32 last; /* artificial local: the last cell's byte (ST(0x34)) is read once into a register, as the original does (the same ST() expression twice gives a second load) */
@@ -817,11 +817,11 @@ void Start_buster_bars_blend(u32 *state_word, s32 mode) {
         Start_bar_draw(0xCB, 0x46, ST(0x2D), 1);
         return;
     }
-    func_80061C50(0xA4, 0x9E, ST(0x12), ST(0x16));
-    func_80061C50(0xA4, 0xA8, ST(0x1A), ST(0x1E));
-    func_80061C50(0xA4, 0xB2, ST(0x22), ST(0x26));
-    func_80061C50(0xA4, 0xBC, ST(0x2A), ST(0x2E));
-    func_80061C50(0xA4, 0xC6, ST(0x32), ST(0x36));
+    Start_buster_bar_draw(0xA4, 0x9E, ST(0x12), ST(0x16));
+    Start_buster_bar_draw(0xA4, 0xA8, ST(0x1A), ST(0x1E));
+    Start_buster_bar_draw(0xA4, 0xB2, ST(0x22), ST(0x26));
+    Start_buster_bar_draw(0xA4, 0xBC, ST(0x2A), ST(0x2E));
+    Start_buster_bar_draw(0xA4, 0xC6, ST(0x32), ST(0x36));
     if (ST(5) != 0) {
         func_80062118(ST(5));
     }
@@ -1094,11 +1094,11 @@ s32 Start_confirm_return_to_title(u32 *state_word) {
     return 0;
 }
 
-#ifdef NON_MATCHING /* FUNCTIONAL: m7-bytepair3 (2026-11-17): the halfword read of D_800B5600 bytes 0 and 1 builds byte-identical only as one lhu over two elements of one byte array, a cast read (D16) the pair-read macro's limits refuse (devicelint: `X` or `X[0]` of two adjacent byte objects); docs/hard-m7-bytepair3.md; equiv: src/pc/functest/func_80060DB8.c */
+#ifdef NON_MATCHING /* FUNCTIONAL: m7-bytepair3 (2026-11-17): the halfword read of D_800B5600 bytes 0 and 1 builds byte-identical only as one lhu over two elements of one byte array, a cast read (D16) the pair-read macro's limits refuse (devicelint: `X` or `X[0]` of two adjacent byte objects); docs/hard-m7-bytepair3.md; equiv: src/pc/functest/Start_reset_player_if_changed.c */
 /* A step of the START screen (D_800A38F8 holds the snapshot record `snap`): compares the snapshot's values (the halfword at +8 with D_800B5600, the byte +0xA with
  * D_800B5602, the signed byte +0xB with D_800B5320) with the world; if any differ it runs Actor_action_flags_reset and func_800423C8 on the player, asks for func_8002EE90(8, 0x80)
  * when the saved mode (+0xB) is not the player's current one (+0x170) and clears the player's +0x110. Always returns 1 (the step is done). */
-s32 func_80060DB8(u8 *snap) {
+s32 Start_reset_player_if_changed(u8 *snap) {
     u8 *player = D_800B51B0;
 
     /* PS1-layout: the snapshot bytes +8..+0xB; the halfword at +8 assembled little-endian from its two bytes */
@@ -1113,7 +1113,7 @@ s32 func_80060DB8(u8 *snap) {
     return 1;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80060DB8);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", Start_reset_player_if_changed);
 #endif
 
 /* A START-screen helper (the sub-step that waits for the answer calls it): when the pad halfword D_800C0C2A has bit 0x8 or 0x1000 it plays sound 0x83, closes the message windows, stops all screen
@@ -1477,7 +1477,7 @@ void Start_load_bar_targets(u32 *state_word, s32 selected_slot) {
     }
 }
 
-/* A POLY_FT4 (0x28 bytes) with the texture coordinates as halfwords, which the original stores in one go (Start_bar_draw, func_80061C50). */
+/* A POLY_FT4 (0x28 bytes) with the texture coordinates as halfwords, which the original stores in one go (Start_bar_draw, Start_buster_bar_draw). */
 typedef struct {
     u32 tag, rgb;
     s16 x0, y0;
@@ -1569,11 +1569,11 @@ void Start_bar_draw(s32 x, s32 y, s32 width, s32 which) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", Start_bar_draw);
 #endif
 
-#ifdef NON_MATCHING /* FUNCTIONAL: 96 differing lines, 412 B built against the original's 444 (score 5235): the original keeps the packet pointer in a register that it advances by 0x28 after each packet (a copy for the final link); gcc folds the chain of packet addresses into offsets of one base (size and registers differ, docs/hard-ptrorder.md); equiv: src/pc/functest/func_80061C50.c */
+#ifdef NON_MATCHING /* FUNCTIONAL: 96 differing lines, 412 B built against the original's 444 (score 5235): the original keeps the packet pointer in a register that it advances by 0x28 after each packet (a copy for the final link); gcc folds the chain of packet addresses into offsets of one base (size and registers differ, docs/hard-ptrorder.md); equiv: src/pc/functest/Start_buster_bar_draw.c */
 /* Draws two textured quads (width wide, the second 4 wider) 8 high at (x, y), and, when flag is not 0 and width is 0x58, a sprite (code 0x64) at x + 0x18, as one packet chain from the scratchpad's
- * packet pointer (0x1F800070), linked into the ordering table of the display buffer D_80098934 points at. The START-DOWN step's cells (Start_buster_bars_blend: x 0xA4, rows 0x9E ... 0xC6, the width
- * and the flag from the cell bytes); which screen part they are is not identified. */
-void func_80061C50(s32 x, s32 y, s32 width, s32 flag) {
+ * packet pointer (0x1F800070), linked into the ordering table of the display buffer D_80098934 points at. Its only caller, Start_buster_bars_blend, draws its
+ * rows with it (x 0xA4, rows 0x9E ... 0xC6, the width and the flag from the cell bytes). */
+void Start_buster_bar_draw(s32 x, s32 y, s32 width, s32 flag) {
     u32 *start = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
     Ft4H *p = (Ft4H *)start;
     Ft4H *q = p + 1;
@@ -1633,7 +1633,7 @@ void func_80061C50(s32 x, s32 y, s32 width, s32 flag) {
     addPrims(&ot->ot, start, (u32 *)p - 10);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80061C50);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", Start_buster_bar_draw);
 #endif
 
 
