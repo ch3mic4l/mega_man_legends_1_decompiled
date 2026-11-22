@@ -600,6 +600,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x8002D2DC` | `Model_secondary_table_entry` (was `func_8002D2DC`) | func | Linked st0a Woods actor calls at `0x8010EA1C` and `0x8010EA34` select two 8-byte model records and adjust their +2 halfwords. The sibling `Model_table_entry` reads 12-byte entries through a different word of the same row. |
 | `main 0x80067B7C` | `Moji_format_clear_time` (was `func_80067B7C`) | func | Linked st15 epilogue call at `0x801009B8`. st1b snapshots the 30 Hz timer into `D_800C1B24`. This writes the six digit glyphs that draw kind 4 copies with the separators. |
 | `main 0x80041044` | `Actor_test_held_weapon_request` (was `func_80041044`) | func | `Actor_action_choose_by_facing` gates its movement starters on this result. The two held-button masks at +0x13C and +0x13A select weapon rows via +0x170 and +0x171. Either matching mask with byte zero clear gives 1. |
 | `main 0x800423DC` | `Weapon_select_normal_attack_animation` (was `func_800423DC`) | func | Linked `Weapon_step_normal_attack` call at `0x80043034`. Actions 2 and 8 select a directional animation in 0x60–0x63. The forward and strafe starters establish the direction byte at +0x112. |

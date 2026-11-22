@@ -116,11 +116,12 @@ void Model_table_entry_set(u32 model, u32 index, u8 *value) {
     slot[1] = ((u32 *)value)[1];
 }
 
-/* Finds an 8-byte entry of a model's packed table, like Model_table_entry but for the other table: `model` is the model's address as a word (C1), `index` packs three byte indices: the top byte picks
- * a word of the model at +0x70, which holds the address of a block of 0x14-byte rows; byte 1 picks the row, the word at +0x24 of the row is the base of the entries, byte 0 picks the entry
- * (8 bytes each). Returns the entry's address. */
-u8 *func_8002D2DC(u32 model, u32 index) {
-    u32 block = *PS1_P(u32, model + (index >> 24) * 4 + 0x70); /* PS1-layout: the word table at +0x70 */
+/* Finds an 8-byte entry in the model's secondary table.
+ * The top byte selects a block through the model's +0x70 table.
+ * Byte 1 selects the 0x14-byte row, whose +0x24 word points to the entries.
+ * Byte 0 selects the entry within that array. */
+u8 *Model_secondary_table_entry(u32 model_addr, u32 index) {
+    u32 block = *PS1_P(u32, model_addr + (index >> 24) * 4 + 0x70); /* PS1-layout: the word table at +0x70 */
     u32 entries = *PS1_P(u32, block + ((index >> 8) & 0xFF) * 0x14 + 0x24); /* PS1-layout: row, then the word at +0x24 */
 
     return PS1_P(u8, entries + (index & 0xFF) * 8);
