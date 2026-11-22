@@ -8,7 +8,7 @@
 #include "plwork.h"
 
 extern u32 Shl09_mode_handlers[];
-u8 *func_80031598(void);
+u8 *Pool_take_child_effect_slot(void);
 
 /* The effect dispatcher: clears bit 7 of the record's byte +3 and calls the handler the table Shl09_mode_handlers gives for the rest. */
 /* Clears mask 0x80 from the effect selector and runs the selected Shl09_mode_handlers handler.
@@ -431,7 +431,7 @@ void Shl09_register_flying_collision(StgRec *rec) {
 void Shl09_spawn_flying_child(ShlSrc *src) {
     StgFx *fx;
 
-    fx = (StgFx *)func_80031598();
+    fx = (StgFx *)Pool_take_child_effect_slot();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = src->b2;
@@ -447,7 +447,7 @@ typedef struct {
 extern ShlVecRaw D_800B5558;
 
 /* Copies 8 bytes from D_800B5558, calls Shl09_calculate_forward_step(out, 0x64) and adds each of its 3 results << 8 to the matching source
- * halfword << 16. If func_80031598 returns a record: sets its kind = 1, f3 = 2, f2 = b2 and f0C = b1 of the caller's record, and
+ * halfword << 16. If Pool_take_child_effect_slot returns a record: sets its kind = 1, f3 = 2, f2 = b2 and f0C = b1 of the caller's record, and
  * stores the upper halfword of each of the 3 sums at +0x90, +0x92 and +0x94. */
 /* Allocates a transient effect carrying the source effect type and owner.
  * Places its display 0x64 scaled units forward of D_800B5558 using current aim and player yaw.
@@ -472,7 +472,7 @@ void Shl09_spawn_forward_effect(ShlSrc *rec) {
     acc.w[0] = (s32)(((u32)src.h[0] << 0x10) + ((u32)out[0] << 8));
     acc.w[1] = (s32)(((u32)src.h[1] << 0x10) + ((u32)out[1] << 8));
     acc.w[2] = (s32)(((u32)src.h[2] << 0x10) + ((u32)out[2] << 8));
-    fx = (StgFx *)func_80031598();
+    fx = (StgFx *)Pool_take_child_effect_slot();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = rec->b2;

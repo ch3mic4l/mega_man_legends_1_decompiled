@@ -264,7 +264,7 @@ slot, through `func_8001EAE8` / `func_8001DF10` / `Scene_spawn_list_entry` / `fu
 | main `func_800323FC` (`ActAnimStep.entry`, `actor_anim.c`) | Lane3's file (m7-segroute3) | Not edited here | |
 
 *Measurement (m7-lowram2).* Every call of the seven pool allocators (`func_80031418` 16 slots, `func_80031498` 4,
-`func_80031518` 32, `func_80031598` 16, `func_80031618` 64, `func_800316BC` 16, `func_80031734` 32) logs its pool's in-use
+`func_80031518` 32, `Pool_take_child_effect_slot` 16, `func_80031618` 64, `func_800316BC` 16, `func_80031734` 32) logs its pool's in-use
 count at entry (a full pool returns 0), with the caller and the overlay; scratch probes only (a copy of `redux/jev_probe.lua`
 with Exec breakpoints; gdb on `pc_game`). Routes: **R1** `config/pc_play_attack.press` on the PC (`cpu`), passes 1-43200,
 where it still follows the recorded route (it leaves it in the husband leg, P21): st02, st03, st04, st09. **R2** the

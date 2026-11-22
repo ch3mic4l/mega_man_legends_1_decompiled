@@ -358,7 +358,7 @@ static const struct {
     {"func_8004AC8C", functest_func_8004AC8C},
     {"Player_start_hit_effect", functest_Player_start_hit_effect},
     {"Nearobj_slot_take", functest_Nearobj_slot_take},
-    {"func_80031598", functest_func_80031598},
+    {"Pool_take_child_effect_slot", functest_Pool_take_child_effect_slot},
     {"Player_hit_react", functest_Player_hit_react},
     {"Actor_seek_target", functest_Actor_seek_target},
     {"Actor_probe_reach_box", functest_Actor_probe_reach_box},

@@ -451,13 +451,13 @@ entries with `__real_` aliases, `func_8001A008` through its own `__wrap_`): orde
 the scratchpad, the GTE and the rest of the RAM, against the asm-order model and a literal list per fixture row, plus change-then-restore controls on one input of
 one real call (all rejected). `func_8004AC8C` is a leaf and needs no such boundary.
 
-m7-userpath23 (decomp lane, r1): `st00:Stg_step_launched_object_blink_out`, `func_80040764`, `Weapon_dispatch_normal` and `func_80042F78` matched; `Player_start_hit_effect` and `func_80031598` FUNCTIONAL with
+m7-userpath23 (decomp lane, r1): `st00:Stg_step_launched_object_blink_out`, `func_80040764`, `Weapon_dispatch_normal` and `func_80042F78` matched; `Player_start_hit_effect` and `Pool_take_child_effect_slot` FUNCTIONAL with
 tests (`FUNCTEST_FX_WRAPS` in `tools/pc/configure_pc.py` observes the two helpers of `Player_start_hit_effect` at their entry). The play path now stops at `pc_missing_func: func_800437F8`
 (660 B asm; 13 of 21 presses down); the user, scripted and Continue paths reach `frames 40000`. Next: `func_800437F8` (660 B: a near-match attempt, then FUNCTIONAL with a test),
-then the next stop. `func_80031598` and its siblings `func_80031418`, `func_80031498`, `func_80031518` look like a -G0 part of `game_8001F23C.c`: a D1 gate for the user (`docs/hard-ptrorder.md`).
+then the next stop. `Pool_take_child_effect_slot` and its siblings `func_80031418`, `func_80031498`, `func_80031518` look like a -G0 part of `game_8001F23C.c`: a D1 gate for the user (`docs/hard-ptrorder.md`).
 
 m7-userpath24 (decomp lane, r2 + r3): `func_800437F8` and `func_80043E78` matched; the D1 amendment (2026-10-11) is done: `src/main/pool_alloc.c` at `-G0` holds the four
-pool allocators `func_80031418`, `func_80031498`, `func_80031518` and `func_80031598`, all MATCHING (their tests stay), the rest of the cut-out block is `game_80031618.c`
+pool allocators `func_80031418`, `func_80031498`, `func_80031518` and `Pool_take_child_effect_slot`, all MATCHING (their tests stay), the rest of the cut-out block is `game_80031618.c`
 at `-G32`; `func_8003430C` FUNCTIONAL with a test (`func_8003430C` and `func_800341BC` match at `-G0`, which needs one more `-G0` file: a D1 gate for the user, `docs/hard-ptrorder.md`).
 The play path now stops at `pc_missing_func: func_80043A8C` (876 B asm, a steering update of a moving record; a hand draft is 21 lines from a match, `docs/hard-ptrorder.md`; 13 of 21 presses down); the
 user, scripted and Continue paths reach `frames 40000`. Next: `func_80043A8C` (the flag argument of `func_80043E00` and the `lhu` order), then the next stop.

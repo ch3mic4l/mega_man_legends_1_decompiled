@@ -1037,14 +1037,14 @@ u32 Start_strip_digits_draw(u32 prim, u32 xy, s32 value, s32 flags) {
 }
 
 /* the two helpers of Player_start_hit_effect (src/pc/functest/Player_start_hit_effect.c): own hooks, a NULL hook calls the production function */
-FtFxAlloc *ft_hook_func_80031598;
+FtFxAlloc *ft_hook_Pool_take_child_effect_slot;
 FtFxLookup *ft_hook_Nearobj_slot_take;
 
-u8 *__real_func_80031598(void);
+u8 *__real_Pool_take_child_effect_slot(void);
 s32 __real_Nearobj_slot_take(u8 *fx, s32 addr);
 
-u8 *__wrap_func_80031598(void) {
-    return ft_hook_func_80031598 != NULL ? ft_hook_func_80031598() : __real_func_80031598();
+u8 *__wrap_Pool_take_child_effect_slot(void) {
+    return ft_hook_Pool_take_child_effect_slot != NULL ? ft_hook_Pool_take_child_effect_slot() : __real_Pool_take_child_effect_slot();
 }
 
 /* Nearobj_slot_take is C in its caller Player_start_hit_effect's unit now (a FUNCTEST_DOUBLES entry, no --wrap reaches it): this strong definition replaces it in the test link */
@@ -1300,8 +1300,8 @@ _Static_assert(FT_SAME_TYPE(__real_func_800371A0, func_800371A0), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_800371A0, func_800371A0), "__wrap_func_800371A0 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Start_strip_digits_draw, Start_strip_digits_draw), "__real_Start_strip_digits_draw vs its declaration");
 _Static_assert(FT_SAME_TYPE(FtNumDraw, Start_strip_digits_draw), "FtNumDraw (ft_hook_Start_strip_digits_draw) vs Start_strip_digits_draw");
-_Static_assert(FT_SAME_TYPE(__real_func_80031598, func_80031598), "__real_func_80031598 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80031598, func_80031598), "__wrap_func_80031598 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Pool_take_child_effect_slot, Pool_take_child_effect_slot), "__real_Pool_take_child_effect_slot vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Pool_take_child_effect_slot, Pool_take_child_effect_slot), "__wrap_Pool_take_child_effect_slot vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Nearobj_slot_take, Nearobj_slot_take), "__real_Nearobj_slot_take vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_Nearobj_slot_take, Nearobj_slot_take), "the lookup hook vs the declaration of Nearobj_slot_take");
 _Static_assert(FT_SAME_TYPE(__real_func_8005DC10, func_8005DC10), "__real_func_8005DC10 vs its declaration");

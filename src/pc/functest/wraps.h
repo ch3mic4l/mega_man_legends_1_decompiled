@@ -659,11 +659,11 @@ extern int ft_skip_func_80042044; /* nonzero: func_80042044 runs only the observ
 typedef s32 FtStep(u8 *rec, s32 a1, s32 a2, s32 a3);
 extern FtStep *ft_hook_Actor_turn_accel;
 
-/* Player_start_hit_effect (src/main/game_8003545C.c, include/actorhelpers.h): its two asm helpers, the effect record allocation func_80031598 and the animation lookup Nearobj_slot_take, as recording
+/* Player_start_hit_effect (src/main/game_8003545C.c, include/actorhelpers.h): its two asm helpers, the effect record allocation Pool_take_child_effect_slot and the animation lookup Nearobj_slot_take, as recording
  * doubles of src/pc/functest/Player_start_hit_effect.c (each hook is NULL in every other test, so the wrapper calls the production function). */
 typedef u8 *FtFxAlloc(void);
 typedef s32 FtFxLookup(u8 *fx, s32 addr);
-extern FtFxAlloc *ft_hook_func_80031598;
+extern FtFxAlloc *ft_hook_Pool_take_child_effect_slot;
 extern FtFxLookup *ft_hook_Nearobj_slot_take;
 
 /* Weapon_dispatch_normal (C since m7-userpath23): Actor_action_step's test replaces it by the effect-less stand-in the asm stub was; a NULL hook calls the production function */

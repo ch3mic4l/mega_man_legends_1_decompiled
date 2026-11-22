@@ -2,7 +2,7 @@
 /* Equivalence test of the FUNCTIONAL `Player_start_hit_effect` (src/main/game_8003545C.c, 452 bytes, the play path's stop after Weapon_step_normal_attack, m7-userpath23): the effect record of one hit.
  * The asm is Player_start_hit_effect.s of the matching build's split. With R the actor record (a2), `index` (a3) and `side` (the fifth argument, on the stack; a0 and a1 are not used):
  *
- *   - fx = func_80031598() (asm, takes no argument); 0 ends the function at once, nothing written;
+ *   - fx = Pool_take_child_effect_slot() (asm, takes no argument); 0 ends the function at once, nothing written;
  *   - fx[3] = 0 (before the lookup); when index >= 0 (signed): r = Nearobj_slot_take(fx, D_800A2F50[index * 3] & 0x7FFFFF) (a signed byte), fx[0xD] = r, and fx[3] = 0x80 when r >= 0;
  *   - fx[0] = 1; the signed byte idx is R[0x170] for side != 0 and R[0x171] for side 0 (every access below is relative to that side: the position halfwords R+0x3C8/0x3CA/0x3CC for
  *     side != 0, R+0x3E0/0x3E2/0x3E4 for side 0): fx[2] = D_80089A8B[idx * 12], the halfwords fx+0x14/0x16/0x18 = the position halfwords, in this order, one load and one store each;
@@ -11,7 +11,7 @@
  *   - then, reading fx and R again in this order: fx+0x1A = side (a halfword store), fx[0xC] = R[1], fx+0x1C = (s16 at fx+0x14) << 16, fx+0x20 = (s16 at fx+0x16) << 16,
  *     fx+0x24 = (s16 at fx+0x18) << 16, fx+0x64 = the halfword R+0x56.
  *
- * The two helpers are **recording doubles** (wraps.h: ft_hook_func_80031598 and ft_hook_Nearobj_slot_take, `ld --wrap` in the test link only; the C calls them through the wrappers, the model
+ * The two helpers are **recording doubles** (wraps.h: ft_hook_Pool_take_child_effect_slot and ft_hook_Nearobj_slot_take, `ld --wrap` in the test link only; the C calls them through the wrappers, the model
  * directly). A double logs a record at its **entry**: the call kind, the argument (the record as the RAM offset it points to, the address argument) and the whole RAM and scratchpad, which
  * must be **exactly the expected image at that point** (the entry image for the allocation; the entry image with the allocation double's scripted store and fx[3] = 0 for the lookup),
  * so the helper's inputs (the record, the row and everything else a production helper could read) are what the asm leaves there, and a store the C makes before a call, or makes
@@ -43,7 +43,7 @@ extern u8 D_80089A8B[];  /* the 12-byte rows of D_80089A84, byte +7 */
 #define REC_A 0x00124000u   /* the actor, three placements */
 #define REC_B 0x00001000u
 #define REC_C 0x001FF000u
-#define ALLOC_IN_USE_OFF 0x000989F0u /* D_800989F0: the in-use bits func_80031598 reads */
+#define ALLOC_IN_USE_OFF 0x000989F0u /* D_800989F0: the in-use bits Pool_take_child_effect_slot reads */
 #define REC_LEN 0xA00u /* the window: the slot counters reach +0x8F4, the idx bytes +0x171 */
 
 /* the deliberately flawed models */
@@ -141,7 +141,7 @@ static int entry_ok(const FmImg *exp, const char *which) {
     if (!ok) {
         if (quiet_mode) {
             ctl_fail++;
-            ctl_fail_by[strcmp(which, "func_80031598") == 0 ? 0 : strcmp(which, "Nearobj_slot_take") == 0 ? 1 : 2]++;
+            ctl_fail_by[strcmp(which, "Pool_take_child_effect_slot") == 0 ? 0 : strcmp(which, "Nearobj_slot_take") == 0 ? 1 : 2]++;
         } else
             entry_fail++;
         if (!quiet_mode) {
@@ -166,7 +166,7 @@ static u8 *h_alloc(void) {
     lg->b[lg->n_calls] = 0;
     lg->n_calls++;
     if (validate)
-        entry_check(alloc_exp, "func_80031598");
+        entry_check(alloc_exp, "Pool_take_child_effect_slot");
     if (cur.s1off >= 0)
         ps1ram[recoff + (u32)cur.s1off] = cur.s1val;
     return cur.null ? NULL : ps1ram + FX_OFF;
@@ -599,7 +599,7 @@ static void entry_controls(void) {
         ct.ctl_ok += k < 2 ? ctl_fail == before + 1 : ctl_fail == before;
         fm_load(&im_entry);
     }
-    /* the allocation's own control: the input func_80031598 reads (its in-use word D_800989F0) is changed in the live image after an independent copy of the starting image was saved (the allocation
+    /* the allocation's own control: the input Pool_take_child_effect_slot reads (its in-use word D_800989F0) is changed in the live image after an independent copy of the starting image was saved (the allocation
      * double compares with that copy), and the compiled caller runs (the C, then the model): the change must register as an allocation-entry failure (and, as the double does not put it back, as a
      * lookup-entry failure too); with the word restored first, the same runs must register neither */
     for (k = 0; k < 4; k++) {
@@ -642,7 +642,7 @@ void functest_Player_start_hit_effect(void) {
     fm_save(&saved);
     fm_pattern();
     fm_save(&im_base);
-    ft_hook_func_80031598 = h_alloc;
+    ft_hook_Pool_take_child_effect_slot = h_alloc;
     ft_hook_Nearobj_slot_take = h_look;
     FT_CHECK((u8 *)D_800A2F50 == ps1ram + ROW_OFF && (u8 *)D_80089A8B == ps1ram + TB_OFF);
     for (i = 0; i < (int)nrows; i++)
@@ -674,7 +674,7 @@ void functest_Player_start_hit_effect(void) {
     for (f = F_NONE + 1; f < F_NFLAW; f++)
         printf(" %u/%u", rej[f], flawruns[f]);
     printf("\n");
-    ft_hook_func_80031598 = NULL;
+    ft_hook_Pool_take_child_effect_slot = NULL;
     ft_hook_Nearobj_slot_take = NULL;
     recoff = REC_A;
     fm_load(&saved);

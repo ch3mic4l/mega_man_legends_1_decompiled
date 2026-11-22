@@ -39,7 +39,7 @@ void functest_shl_06_Shl06_initialize_spread_shots(void) {
     static const s8 levels[]={-1,0,1,2,127};
     u8 save[0x400], oldlevel=ps1ram[LEVEL]; unsigned l,m,ch,i; int want[40], wn, wa[8], an, count,d;
     memcpy(save,ps1ram+REC,sizeof(save));
-    ft_gen_hook=hook; ft_hook_func_80031598=alloc; ft_hook_func_8001A050=sound;
+    ft_gen_hook=hook; ft_hook_Pool_take_child_effect_slot=alloc; ft_hook_func_8001A050=sound;
     for(l=0;l<5;l++) for(m=0;m<8;m++) for(ch=0;ch<2;ch++) {
         StgRec *r=(StgRec *)(ps1ram+REC); memset(r,0,0x400); r->f0D=-9; r->f64=777; ps1ram[LEVEL]=(u8)levels[l];
         mask=(m*9)&63; change_level=ch; n=allocations=draws=aims=0;
@@ -49,5 +49,5 @@ void functest_shl_06_Shl06_initialize_spread_shots(void) {
         want[wn++]=7; shl_06__Shl06_initialize_spread_shots((StgHdlRec *)r);
         FT_CHECK(n==wn && memcmp(events,want,wn*sizeof(int))==0); FT_CHECK(aims==an && memcmp(args,wa,an*sizeof(int))==0); FT_CHECK(allocations==count && draws==d);
     }
-    ft_gen_hook=NULL; ft_hook_func_80031598=NULL; ft_hook_func_8001A050=NULL; memcpy(ps1ram+REC,save,sizeof(save)); ps1ram[LEVEL]=oldlevel;
+    ft_gen_hook=NULL; ft_hook_Pool_take_child_effect_slot=NULL; ft_hook_func_8001A050=NULL; memcpy(ps1ram+REC,save,sizeof(save)); ps1ram[LEVEL]=oldlevel;
 }

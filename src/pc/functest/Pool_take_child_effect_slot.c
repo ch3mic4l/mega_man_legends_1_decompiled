@@ -1,8 +1,8 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are pool placements, in-use words and expected values derived by hand from the asm. */
-/* Equivalence test of `func_80031598` (src/main/pool_alloc.c, MATCHING since m7-userpath24 r3, the test stays; 128 bytes, the play path's stop after Player_start_hit_effect, m7-userpath23): takes the first free slot of the
+/* Equivalence test of `Pool_take_child_effect_slot` (src/main/pool_alloc.c, MATCHING since m7-userpath24 r3, the test stays; 128 bytes, the play path's stop after Player_start_hit_effect, m7-userpath23): takes the first free slot of the
  * 16-slot pool D_800BFB20 (slots of 0x10C bytes), in-use word D_800989F0 (bit 31 - n: slot n): the first slot whose bit is clear is marked in use and its header fields are cleared,
  * its address is returned; 0 when all 16 are in use. A sibling of func_80031518 (32 slots, D_8009CF88, D_800987CC), whose test it follows.
- * The expectation comes from the original asm, read instruction by instruction (func_80031598.s of the matching build's split):
+ * The expectation comes from the original asm, read instruction by instruction (Pool_take_child_effect_slot.s of the matching build's split):
  *
  *   - the in-use word is loaded once before the loop; the index i runs 0..15, the slot cursor starts at D_800BFB20 and advances 0x10C per index (in the delay slot of the loop branch);
  *   - slot i is free when the loaded word shifted left by i (variable shift) is not negative (signed branch on the sign): bit 31 - i clear; the low 16 bits of the word are never looked at;
@@ -151,7 +151,7 @@ static void run_both(u32 in_use, u32 tag, u32 *rm, u8 **rc) {
     *rm = model();
     fm_save(&im_m);
     fm_load(&im_entry);
-    *rc = func_80031598();
+    *rc = Pool_take_child_effect_slot();
     fm_save(&im_c);
     fm_load(&im_entry);
 }
@@ -259,7 +259,7 @@ static void run_case(void) {
     ct.n_cases++;
 }
 
-void functest_func_80031598(void) {
+void functest_Pool_take_child_effect_slot(void) {
     int i, f;
     static FmImg saved;
     unsigned nrows = (unsigned)(sizeof(rows) / sizeof(rows[0]));
@@ -286,10 +286,10 @@ void functest_func_80031598(void) {
     FT_CHECK(ct.n_far > 700 && ct.n_far_ok == ct.n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++) {
         if (rej[f] < 3)
-            fprintf(stderr, "func_80031598: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
+            fprintf(stderr, "Pool_take_child_effect_slot: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
         FT_CHECK(rej[f] >= 3);
     }
-    printf("func_80031598: %u rows + %u cases; %u far-store controls (all rejected); flawed models rejected:", nrows, ct.n_cases, ct.n_far);
+    printf("Pool_take_child_effect_slot: %u rows + %u cases; %u far-store controls (all rejected); flawed models rejected:", nrows, ct.n_cases, ct.n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++)
         printf(" %u/%u", rej[f], flawruns[f]);
     printf("\n");

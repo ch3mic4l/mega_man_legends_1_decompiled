@@ -53,7 +53,7 @@ extern u8 D_8009F108[];           /* the pool of 16 records of 0x3C0 (the spawn 
 extern u32 D_800987E8;            /* its in-use bits (bit 31 - n: record n), as main declares it */
 extern u8 D_800C3580[];           /* the big-actor pool, 4 records of 0x5A4 (src/main/pool_alloc.c), as main declares it */
 extern u8 D_8009CF88[];           /* m7-segroute62: the pool of 32 records of 0x10C (func_80031518; the arena boss's kind-0x30 shots) */
-extern u8 D_800BFB20[];           /* m7-segroute62: the pool of 16 records of 0x10C (func_80031598) */
+extern u8 D_800BFB20[];           /* m7-segroute62: the pool of 16 records of 0x10C (Pool_take_child_effect_slot) */
 extern u32 D_800987CC, D_800989F0; /* their in-use bits (bit 31 - n: record n) */
 extern u32 D_80098B20;            /* its in-use bits, as main declares it */
 extern s32 D_80097D08[];          /* the PS1 address of the R2 lock target record (0 for none), as main declares it */

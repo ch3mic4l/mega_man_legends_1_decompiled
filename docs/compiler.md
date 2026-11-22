@@ -236,12 +236,12 @@ main, unsigned char) and vary one axis.
     (`$gp` and absolute word in one function) and the `func_8005C2xx` setters are not explained by a flag.
 
 - *D1 amendment, 2026-10-11: `src/main/pool_alloc.c` (the four pool allocators `func_80031418`, `func_80031498`, `func_80031518`
-  and `func_80031598`, 0x80031418..0x80031618) is compiled at `-G0`, the rest of main stays `-G32` (provisional).* Approved by the
+  and `Pool_take_child_effect_slot`, 0x80031418..0x80031618) is compiled at `-G0`, the rest of main stays `-G32` (provisional).* Approved by the
   user (the decision gate put to them after m7-userpath23), adopted in m7-userpath24. Evidence, measured on the binary and the C:
   - Each allocator reaches its in-use word (`D_800987E8`, `D_80098B20`, `D_800987CC`, `D_800989F0`) by `lui`/`lw` for the test
     word before the loop and again by `lui`/`lw`, `lui at`/`sw` for the update, where a scalar `extern u32` of a `-G32` file is
     `$gp`-relative (`%gp_rel`); the incomplete-array form builds the address once. All four stopped at that spot at `-G32` (26
-    differing lines for `func_80031598`, 24 at `-G0` with the old C), and match at `-G0` (`make check` byte-identical).
+    differing lines for `Pool_take_child_effect_slot`, 24 at `-G0` with the old C), and match at `-G0` (`make check` byte-identical).
   - The block is a clean cut: the four functions were the head of the tail of `src/main/game_8001F23C.c` (from 0x80031418 to the
     start of `actor_anim.c`); the cut is `pool_alloc.c` (0x80031418..0x80031618, `-G0`) and `game_80031618.c` (0x80031618..
     0x800320B8, `-G32` as before). The functions after the four have no `$gp` access at all (neither the original instructions of

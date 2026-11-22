@@ -26,10 +26,10 @@ s32 func_8003AC24(s32 key);
 void Hud_life_gauge_close(void);
 /* The bounce of a speed vector by a hit mask (func_8004B414's): the three halfwords x/y/z, the fourth unused; returns 1 when any of the three mask groups was set. */
 s32 func_8004AC8C(SVECTOR *spd, s32 mask);
-/* The effect record of a hit (main, actor_anim.c): takes a record from the pool (func_80031598, asm: returns 0 when none is free), looks up the animation of the row `index` of
+/* The effect record of a hit (main, actor_anim.c): takes a record from the pool (Pool_take_child_effect_slot, asm: returns 0 when none is free), looks up the animation of the row `index` of
  * D_800A2F50 (Nearobj_slot_take, asm: the record and the 23 bit address of the row; the result's sign bit tells "none") and fills the record from the actor `rec`'s hit slot of the side `side`
  * (0 or 1). `vec` and `found` are not used. */
-u8 *func_80031598(void);
+u8 *Pool_take_child_effect_slot(void);
 s32 Nearobj_slot_take(u8 *fx, s32 addr);
 void Player_start_hit_effect(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side);
 /* Both attack handlers add this signed table value to the phase-2 frame.
