@@ -8684,3 +8684,15 @@ The lane report records the remaining proposals and cross-overlay families.
 | `st1a 0x8011259C` | `MainGate_step_actor_tracks` | 92 | Behaviour (m7-stgsingle3 r1, named in m7-stgsingle11 r1). The callback word at 0x8012D640 dispatches `D_801321F8[f08]`, then steps both tracks. The record at `+0x348` is passed as a `StgRec *` view. |
 | `st1a 0x801125F8` | `MainGate_step_scripted_text_actor` | 388 | Behaviour (m7-stgsingle11 r1). Linked D_8012D644[0], reached from D_8012D648[0x5D]. D_80132200 dispatches MainGate_init_scripted_text_actor and MainGate_step_actor_cue_run. The callback advances StgTextCur and uses its clip entry and draw mode. |
 | `st1a 0x801281F8` | `MainGate_step_kind_3B_vertical_actor` | 280 | Behaviour (m7-stgsingle11 r1). The linked callback in D_8012DA0C[0x3B] dispatches D_801336B8. MainGate_init_kind_3B_vertical_actor sets the initial step; the vertical motion cues update it before the actor transform is rebuilt. |
+
+## m7-mainname12 r1
+
+Named four labels in the 0x38-byte main debug menu work block. The [Names table](naming.md#names)
+records the linked evidence for `Debug_menu_work`, `Debug_menu_pad_edges`, `Debug_menu_pad_held` and
+`Debug_menu_phase`. The two pad labels track the values copied from pad 1 before the phase dispatch.
+
+Clarified comments and local identifiers in nine address-named main functions (1,496 linked bytes).
+Main function names from this pass remain proposals where callers or fixtures are claimed, or where
+call contracts still need repair. The unsigned stage choice masks matched all 312 linked bytes in
+scratch. The snapshot rename still reaches claimed callers and fixtures.
+See `.team/m7-mainname12-r1-report.md` for the evidence and review range.
