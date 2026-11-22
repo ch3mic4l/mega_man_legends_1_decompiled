@@ -925,11 +925,13 @@ void func_80045650(u8 *rec) {
 
 extern u32 StgFx_spray_handlers[]; /* per record byte, PS1 code address of its handler */
 
-/* Dispatcher for the kind 0x86 spray record: calls StgFx_spray_handlers[state] (byte 8 of `rec`). Eight entries: 0 StgFx_spray_start and 1 StgFx_spray_move,
- * 2 StgFx_countdown_skip and 3 StgFx_countdown_next (count byte 0xB down, then step the state by 2 or by 1), 4 StgFx_spray_release (frees the record), 5 StgFx_spray_start_hop
- * (sets two halfwords, steps the state), 6 StgFx_spray_hop, 7 StgFx_spray_finish (plays sound 0xCF at the record's position and frees it). */
-void func_8004569C(u8 *rec) {
-    PS1_FN(ObjFn, StgFx_spray_handlers[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
+/* Kind 0x86 enters here from the main effect pool. The state byte at +8
+ * selects one of eight spray handlers for setup, movement, countdown,
+ * release or a hop that ends with sound 0xCF and releases the record. */
+void func_8004569C(ObjHdr *slot) {
+    u8 *effect = (u8 *)slot;
+
+    PS1_FN(ObjFn, StgFx_spray_handlers[effect[8]])(effect); /* PS1-layout: byte 8 of the record */
 }
 
 void StgFx_spray_tumble(u8 *rec);
