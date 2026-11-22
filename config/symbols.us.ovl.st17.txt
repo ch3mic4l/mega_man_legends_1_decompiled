@@ -196,3 +196,7 @@ St17_step_kind_3_effect_rows = 0x80106058; // type:func
 St17_step_and_draw_effect_entry = 0x80106120; // type:func
 St17_step_glow_spark_rise_neg_x = 0x801062CC; // type:func
 St17_step_glow_spark_rise_pos_x = 0x801063D8; // type:func
+St17_group_0B_cue_script_pairs_03_to_05 = 0x80109F28; // type:func
+St17_group_0B_cue_script_pairs_06_and_07 = 0x80109FD4; // type:func
+St17_step_scene_actor = 0x8010BF20; // type:func
+St17_init_scene_actor = 0x8010C014; // type:func

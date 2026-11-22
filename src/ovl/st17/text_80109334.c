@@ -495,9 +495,9 @@ void St17_group_0B_cue_script_pairs_00_to_02(StgRec *actor) {
 }
 
 
-/* On entry select animation 2 and paired script 3, then select scripts 4 and 5
- * at the specified scene-word values. The object and scripts are not identified. */
-void func_80109F28(StgRec *obj) {
+/* Group 0B cue row 2 (D_8011BAF4[2], between the pairs 0-2 and 8-9 rows): on entry starts clip 2 and paired script 3,
+ * then cues script 4 at scene tick 0x19 and script 5 at 0x55 (D_800C4C58). */
+void St17_group_0B_cue_script_pairs_03_to_05(StgRec *obj) {
     St19Ent *cursor;
 
     cursor = (St19Ent *)obj->f4E0;
@@ -518,9 +518,8 @@ void func_80109F28(StgRec *obj) {
     }
 }
 
-/* On entry reset f0D and select paired script 6; select script 7 when
- * D_800C4C58 reaches 0x37. The object and scripts are not identified. */
-void func_80109FD4(StgRec *obj) {
+/* Group 0B cue row 3 (D_8011BAF4[3]): on entry clears f0D and cues paired script 6, then script 7 at scene tick 0x37. */
+void St17_group_0B_cue_script_pairs_06_and_07(StgRec *obj) {
     St19Ent *cursor = (St19Ent *)obj->f4E0;
 
     if (obj->state == 0) {
@@ -1583,10 +1582,10 @@ void St17_copy_scene_actor_spark_points(StgRec *, St17SparkPointWork *);
 extern u32 D_8011BDBC[];
 typedef void StgFnScene3(StgRec *, StgRec *, u32 *);
 
-/* Kind 0x0F saves its transform and dispatches its scene state through
- * D_8011BDBC. Starts or advances animation before refreshing the linked
- * glow spark source points. */
-void func_8010BF20(ObjHdr *h) {
+/* Per-frame step of the st17 scene actor (D_8011A810[1]): saves its pose, runs the state D_8011BDBC[f08] with the scene
+ * record D_800C4C48 and its effect handle, starts the clip in fAC when it changed or ticks the current one, then copies
+ * its spark source points (St17_copy_scene_actor_spark_points). */
+void St17_step_scene_actor(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
@@ -1604,10 +1603,10 @@ void func_8010BF20(ObjHdr *h) {
 }
 s32 func_80105A0C(StgRec *arg0, s32 arg1, void *arg2);
 
-/* Init of a stage object (kind not known): mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210, fAD = 0xFF,
- * f44 = 0x300, the work fields cleared; stores what func_80105A0C(obj, 2, sub + 1) returns in sub[0], then f09 = 0 and advances
- * f08. The second argument is unused. */
-void func_8010C014(StgRec *obj, StgRec *unused_1, u32 *sub) {
+/* State 0 of the st17 scene actor (D_8011BDBC[0]): sets f00 mask 0x02, scale, colour 0x4210 and f44 0x300, clears its motion
+ * words, makes its kind-2 glow effect object (func_80105A0C, the handle in work[0]) and moves to the approach state. The
+ * scene record argument is unused. */
+void St17_init_scene_actor(StgRec *obj, StgRec *unused_scene, u32 *work) {
     obj->f00 = obj->f00 | 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
@@ -1621,7 +1620,7 @@ void func_8010C014(StgRec *obj, StgRec *unused_1, u32 *sub) {
     obj->f48 = 0;
     obj->f0C = 0;
     obj->f0D = 0;
-    *sub = func_80105A0C(obj, 2, sub + 1);
+    *work = func_80105A0C(obj, 2, work + 1);
     obj->f09 = 0;
     obj->f08 = obj->f08 + 1;
 }
