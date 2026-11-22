@@ -253,7 +253,7 @@ void func_8010A248(ObjHdr *arg0);
 u8 *func_8001EAE8(u8 *arg0);
 extern u8 D_80111D2C[0x14]; /* a 0x14-byte spawn record */
 void func_8010A284(StgRec *arg0);
-s32 func_8010A484(StgRec *arg0);
+s32 St04_actor_in_scene_bounds(StgRec *arg0);
 void func_8010A2D4(StgRec *arg0);
 void func_8001E3F0(s32);
 s32 func_80042238(u8 *);
@@ -326,7 +326,7 @@ extern s16 D_80111D4C;
  * pos.y and pos.z are read twice from the record: a local read up front hoists their loads before the first
  * test (lhu + sll/sra; 9 and 7 differing lines), only pos.x takes a local. */
 /* Is the record inside the box D_80111D40..D_80111D4C (max x, y, z at +0, +2, +4; min x, y, z at +8, +A, +C)? */
-s32 func_8010A484(StgRec *obj) {
+s32 St04_actor_in_scene_bounds(StgRec *obj) {
     /* NEEDED (formlint): local `x`: s16 -> s32: 4 differing lines. */
     s16 x = obj->pos.x; /* s16: an s32 local sign-extends the halfword (4 lines) */
 
