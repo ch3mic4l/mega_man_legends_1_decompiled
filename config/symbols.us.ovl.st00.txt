@@ -123,3 +123,4 @@ St00_step_scene_flag_610_stream_cue = 0x801145F4; // type:func
 St00_step_scene_flag_615_stream_cue = 0x80114A34; // type:func
 St00_step_scene_flag_612_prompt = 0x80114774; // type:func
 St00_step_scene_flag_613_prompt = 0x80114838; // type:func
+St00_step_animation_script_switch = 0x80119470; // type:func
