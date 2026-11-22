@@ -6144,13 +6144,11 @@ void Stg_push_step(StgRec *obj) {
 
 extern u32 D_80118580[];
 
-/* When f03 != 0: calls func_8001A050(0xA3, &pos) once for each of the words at +0x368 and +0x378
- * that has any of mask 0x38000000 set. Otherwise t = Stg_ground_obj_take_push_hit(r): t < 0 gives f08 = 4, f09 =
- * 0, fAC = 9, sub.f4 = 0, mask 0x02 cleared in sub.flags and a return; t == 0 with (s8)
- * Stg_enemy_hit_step(r) < 0 gives f08 = 5, f09 = 0 and a return. All other paths end with
- * D_80118580[f09](r). */
-void func_8010FEF4(StgRec *rec) {
-    s32 res;
+/* Mode 6 of the ground object (a walk, toward the home point when tethered): a tethered one (f03) only plays sound 0xA3 for each hit
+ * word (+0x368, +0x378) with mask 0x38000000; an untethered one goes to mode 4 on a negative Stg_ground_obj_take_push_hit and to
+ * mode 5 on a negative Stg_enemy_hit_step byte. Then runs its f09 step. */
+void Stg_ground_obj_mode6_run(StgRec *rec) {
+    s32 push;
 
     if (rec->f03 != 0) {
         if (*(u32 *)((u8 *)rec + 0x368) & 0x38000000) /* PS1-layout: the word over f368 and f36A */ {
@@ -6160,9 +6158,9 @@ void func_8010FEF4(StgRec *rec) {
             func_8001A050(0xA3, &rec->pos);
         }
     } else {
-        res = Stg_ground_obj_take_push_hit(rec);
-        if (res != 0) {
-            if (res < 0) {
+        push = Stg_ground_obj_take_push_hit(rec);
+        if (push != 0) {
+            if (push < 0) {
                 rec->f08 = 4;
                 rec->f09 = 0;
                 rec->fAC = 9;

@@ -338,3 +338,4 @@ Stg_ground_obj_mode6_set_walk_frames = 0x8010F744; // type:func
 Stg_ground_obj_take_push_hit = 0x8010FC90; // type:func
 Stg_ground_obj_mode5_slide = 0x8010F3E0; // type:func
 Stg_ground_obj_mode5_hop_back = 0x8010F2CC; // type:func
+Stg_ground_obj_mode6_run = 0x8010F5C8; // type:func

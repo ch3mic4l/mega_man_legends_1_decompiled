@@ -2918,38 +2918,40 @@ void Stg_push_step(StgRec *obj) {
 
 extern u32 D_8011E144[];
 
-/* When f03 is nonzero: func_8001A050 (0xA3, pos) once for each of the words at +0x368 and +0x378 that has mask 0x38000000. When f03 is 0: Stg_ground_obj_take_push_hit negative gives f08 = 4, f09 = 0, fAC = 9, sub.f4 = 0, mask 2 cleared in sub.flags, return; result 0 and the signed byte Stg_enemy_hit_step returns negative gives f08 = 5, f09 = 0, return. Any other case runs the handler D_8011E144[f09]. */
-void func_8010F3A0(StgRec *r) {
-    s32 res;
+/* Mode 6 of the ground object (a walk, toward the home point when tethered): a tethered one (f03) only plays sound 0xA3 for each hit
+ * word (+0x368, +0x378) with mask 0x38000000; an untethered one goes to mode 4 on a negative Stg_ground_obj_take_push_hit and to
+ * mode 5 on a negative Stg_enemy_hit_step byte. Then runs its f09 step. */
+void Stg_ground_obj_mode6_run(StgRec *rec) {
+    s32 push;
 
-    if (r->f03 != 0) {
-        if (*(u32 *)((u8 *)r + 0x368) & 0x38000000) { /* PS1-layout: word over f368/f36A */
-            func_8001A050(0xA3, &r->pos);
+    if (rec->f03 != 0) {
+        if (*(u32 *)((u8 *)rec + 0x368) & 0x38000000) { /* PS1-layout: word over f368/f36A */
+            func_8001A050(0xA3, &rec->pos);
         }
-        if (*(u32 *)((u8 *)r + 0x378) & 0x38000000) { /* PS1-layout: word over f378/f37A */
-            func_8001A050(0xA3, &r->pos);
+        if (*(u32 *)((u8 *)rec + 0x378) & 0x38000000) { /* PS1-layout: word over f378/f37A */
+            func_8001A050(0xA3, &rec->pos);
         }
     } else {
-        res = Stg_ground_obj_take_push_hit(r);
-        if (res != 0) {
-            if (res < 0) {
-                r->f08 = 4;
-                r->f09 = 0;
-                r->fAC = 9;
-                r->sub.f4 = 0;
-                r->sub.flags &= 0xFFFD;
+        push = Stg_ground_obj_take_push_hit(rec);
+        if (push != 0) {
+            if (push < 0) {
+                rec->f08 = 4;
+                rec->f09 = 0;
+                rec->fAC = 9;
+                rec->sub.f4 = 0;
+                rec->sub.flags &= 0xFFFD;
                 return;
             }
         } else {
             /* tests bit 7 of the result as a sign (sll 24, bgez); "& 0x80" compiles to andi/beqz instead */
-            if ((s32)((u32)Stg_enemy_hit_step(r) << 24) < 0) {
-                r->f08 = 5;
-                r->f09 = 0;
+            if ((s32)((u32)Stg_enemy_hit_step(rec) << 24) < 0) {
+                rec->f08 = 5;
+                rec->f09 = 0;
                 return;
             }
         }
     }
-    PS1_FN(StgFn, D_8011E144[r->f09])(r);
+    PS1_FN(StgFn, D_8011E144[rec->f09])(rec);
 }
 
 /* When f03 is nonzero: f56 = (f56 + func_80031BEC (pos, the vector at +0x398, f56, 0x100)) & 0xFFF. Then fAC = 6, mask 2 set in sub.flags, f09 += 1. */

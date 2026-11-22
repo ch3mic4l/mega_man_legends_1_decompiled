@@ -6166,3 +6166,6 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st09 0x8010F0A4` | `Stg_ground_obj_mode5_hop_back` (was `func_8010F0A4`) | func | m7-stgpair4 r1: behaviour: f09 step 1 of mode 5 (st09 D_8011E134[1]): moves along f354 + 0x800 by 0x38/0x18/0 by sub.f4 and changes pos.y by -0x15 (sub.f6 below 5: up, negative Y is up) then +0x15 (below 9); on fA7 negative fAC 0xB/0xE, f74 = 0, f09 + 1 |
 | `st13 0x8010FBF8` | `Stg_ground_obj_mode5_hop_back` (was `func_8010FBF8`) | func | m7-stgpair4 r1: as the st09 row (identical 276 B asm) |
 | `st1a 0x8010F2CC` | `Stg_ground_obj_mode5_hop_back` (was `func_8010F2CC`) | func | m7-stgpair4 r1: as the st09 row (identical 276 B asm) |
+| `st09 0x8010F3A0` | `Stg_ground_obj_mode6_run` (was `func_8010F3A0`) | func | m7-stgpair4 r1: behaviour: f08 table slot 6 (st09 D_8011E0F0[6]): with f03 set only the 0xA3 sounds; else take_push_hit negative gives mode 4, its 0 plus a negative Stg_enemy_hit_step mode 5; then D_8011E144[f09] (st09). Entered from mode 1 (tethered, 0xB or more from home), mode 2 (untethered), modes 4 and 5 |
+| `st13 0x8010FEF4` | `Stg_ground_obj_mode6_run` (was `func_8010FEF4`) | func | m7-stgpair4 r1: as the st09 row (identical 260 B asm) |
+| `st1a 0x8010F5C8` | `Stg_ground_obj_mode6_run` (was `func_8010F5C8`) | func | m7-stgpair4 r1: as the st09 row (identical 260 B asm) |
