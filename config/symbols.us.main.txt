@@ -1001,3 +1001,4 @@ Stage_idx_break_cell_step = 0x80037CD8; // type:func
 Actor_try_ledge_step = 0x80040818; // type:func
 Memory_range_zero = 0x800177CC; // type:func
 Pool_reset_actor_pools = 0x8002E7A8; // type:func
+Map_clip_diamond = 0x8004EF90; // type:func

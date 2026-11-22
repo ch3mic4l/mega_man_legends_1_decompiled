@@ -198,7 +198,7 @@ void functest_Model_draw_entry_mode2(void);
 void functest_Model_draw_entry_mode1(void);
 void functest_func_8002EA50(void);
 void functest_Backdrop_draw_layers(void);
-void functest_func_8004EF90(void);
+void functest_Map_clip_diamond(void);
 void functest_func_8004EA10(void);
 void functest_Map_clip_wall_left_bottom(void);
 void functest_func_8004F150(void);

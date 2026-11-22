@@ -167,7 +167,7 @@ and the literal rows keep the camera's z at 0x90, and the pad halves of a quad's
 closed-form GTE domain (depth 1..0xFFFF, H < 2 * depth); a scene whose slot leaves the ordering table is not covered. `Model_split_quad` (the 3 x 3 split callee of
 `Model_draw_entry_mode2`) is FUNCTIONAL C, has no test of its own, and links with the bit-field `addPrims`, which matches its asm (`and 0xFF000000` / `and 0xFFFFFF` / `or`).
 
-**m7-bdc8 and m7-bdc8c** (the listed big stop `Map_part_collide` and its callees; batches A, B, C). Batch A: `func_8004EF90` (448 B; 315,907 checks), `func_8004EA10` (704 B;
+**m7-bdc8 and m7-bdc8c** (the listed big stop `Map_part_collide` and its callees; batches A, B, C). Batch A: `Map_clip_diamond` (448 B; 315,907 checks), `func_8004EA10` (704 B;
 366,876), `func_8004ECD0` (704 B; 365,104) and `func_8004F150` (764 B; 323,876), the box tests behind `D_8008AA24`'s indices 4..7, and `Map_wall_resolve_yz` (812 B; 60,068),
 `Map_wall_resolve_xy` (812 B; 60,064), `Map_wall_resolve_diagonal` (724 B; 60,067) and `Map_wall_resolve_corner` (536 B; 60,073), the wall moves on BDC8's path: FUNCTIONAL, one pc_functest each
 (`boxtest.h` / `wmtest.h`: complete literal images of every row, model == literal row == C on the result and the whole image, a collateral-store control, seeded sweeps of
@@ -183,7 +183,7 @@ controls: a wall test runs one row through a deliberately wrong model and assert
 had repeated the C's other reading (all four written from the C and the symmetry with the x clamp), so the test could not see it. The model, the construction and the 12
 literal rows that change (the row with box 0..10 square and P (5, 5): F4 was 0, now -2; and eleven more) were re-derived from the asm's operand order (a separate
 evaluation of the asm's register sequence, not committed); with the C put back to `f < y0` the test fails 30,022 of 323,876 checks, and the model with the reversed
-comparison is rejected on the two rows that tell the senses apart. The comparison sense and the stores of `func_8004EA10`, `func_8004ECD0` and `func_8004EF90` were
+comparison is rejected on the two rows that tell the senses apart. The comparison sense and the stores of `func_8004EA10`, `func_8004ECD0` and `Map_clip_diamond` were
 checked against the asm for the same slip: none. **Limits:** the batch A wall-move tests never alias arg0 and arg1; batch B's two functions also run 30,000 cases each
 with arg1 == arg0 (the asm stores arg0's halfword, then loads arg1's: an aliased call adds twice; model == C); `Map_wall_resolve_diagonal`'s trapping inputs (den 0, INT_MIN / -1) are
 skipped in the sweeps (5 of 60,000 cases) and avoided by the rows, not tested. Batch C: `Map_part_collide` (9,532 B, the collision of the working position with one box part

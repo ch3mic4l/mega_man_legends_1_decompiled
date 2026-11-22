@@ -1,5 +1,5 @@
 /* DATA-OK: test harness, not game data. The hex literals are scratchpad offsets, sentinel patterns and addresses of synthetic data. */
-/* The shared harness of the equivalence tests of the box tests `func_8004EA10`, `Map_clip_wall_left_bottom`, `func_8004EF90`, `func_8004F150` (src/pc/functest/func_8004*.c;
+/* The shared harness of the equivalence tests of the box tests `func_8004EA10`, `Map_clip_wall_left_bottom`, `Map_clip_diamond`, `func_8004F150` (src/pc/functest/func_8004*.c;
  * the table D_8008AA24 of Map_collide_move at the indices 4..7). All four have the same frame: a box of four halfwords at the first argument is moved by the four
  * unsigned scratchpad halfwords 0x126, 0x124, 0x12A, 0x128 (a sign pattern per function, flipped by one value of the second argument for the two-argument
  * functions), a point P (scratchpad halfwords 0xC0, 0xC4, signed) is tested against the trimmed box, on a pass the trimmed box goes to 0xF0, 0xF4, 0xF8, 0xFC and
