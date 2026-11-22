@@ -584,26 +584,23 @@ void func_8010E234(StgRec *rec) {
 
 s32 Stg_city_hall_flag_contribution_options(void);
 
-/* Turns f56 (+0x56) by func_80031D5C(D_8012BA38, f56, f64) (mask 0xFFF); while the turn is non-zero or func_8003A13C() is
- * non-zero calls func_80032488(record). Otherwise picks by mask 0x80 of f03 and by Stg_city_hall_flag_contribution_options() (narrowed to s16): bit set,
- * non-zero: func_80053A08(0, 0x48), f09 = 0xA; bit set, zero: func_80053A08(0, 0x7C), f09 = 0xFF; bit clear, non-zero:
- * func_80053A08(0, 0x66) when Sce_flag_test(0x232) is set and Sce_flag_test(0x233) is not, else 0x65, f09 = 0; bit clear,
- * zero: the same test with 0x61 / 0x60, f09 = 8. Then func_800322A8(record, 8, 0), f0E = 8, f0D = 1, f0B = 1 and next mode
- * f08 (+0x08). */
-void func_8010E34C(StgRec *r) {
-    s32 n;
+/* Turn toward the stored meeting direction before choosing the
+ * contribution dialogue from the actor mode and scene flags. Set
+ * the continuation state and start animation 8. */
+void St06_select_city_hall_contribution_dialogue(StgRec *actor) {
+    s32 turn;
 
-    n = func_80031D5C((s32)D_8012BA38, (s32)r->f56, (s32)r->f64);
-    r->f56 = ((u16)r->f56 + n) & 0xFFF;
-    if ((((u32)n << 0x10) == 0) && (func_8003A13C() == 0)) {
-        if (r->f03 & 0x80) {
+    turn = func_80031D5C((s32)D_8012BA38, (s32)actor->f56, (s32)actor->f64);
+    actor->f56 = ((u16)actor->f56 + turn) & 0xFFF;
+    if ((((u32)turn << 0x10) == 0) && (func_8003A13C() == 0)) {
+        if (actor->f03 & 0x80) {
             /* the (s16) narrows the result like the original (sll 16); widening it changes 7 lines and shrinks the function from 376 to 372 bytes */
             if ((s16)Stg_city_hall_flag_contribution_options() != 0) {
                 func_80053A08(0, 0x48);
-                r->f09 = 0xA;
+                actor->f09 = 0xA;
             } else {
                 func_80053A08(0, 0x7C);
-                r->f09 = 0xFF;
+                actor->f09 = 0xFF;
             }
         /* same (s16) narrowing as above */
         } else if ((s16)Stg_city_hall_flag_contribution_options() != 0) {
@@ -613,7 +610,7 @@ void func_8010E34C(StgRec *r) {
             } else {
                 func_80053A08(0, 0x65);
             }
-            r->f09 = 0;
+            actor->f09 = 0;
         } else {
             /* one call per arm, as above */
             if (Sce_flag_test(0x232) != 0 && Sce_flag_test(0x233) == 0) {
@@ -621,14 +618,14 @@ void func_8010E34C(StgRec *r) {
             } else {
                 func_80053A08(0, 0x60);
             }
-            r->f09 = 8;
+            actor->f09 = 8;
         }
-        func_800322A8((u8 *)r, 8, 0);
-        r->f0E = 8;
-        r->f0D = 1;
-        r->f0B = 1;
-        r->f08 = r->f08 + 1;
+        func_800322A8((u8 *)actor, 8, 0);
+        actor->f0E = 8;
+        actor->f0D = 1;
+        actor->f0B = 1;
+        actor->f08 = actor->f08 + 1;
         return;
     }
-    func_80032488(r);
+    func_80032488(actor);
 }
