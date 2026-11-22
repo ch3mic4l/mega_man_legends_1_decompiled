@@ -139,3 +139,4 @@ Stg_route_actor_check_links = 0x8010A0B4; // type:func
 Stg_npc_rise_away_run = 0x80106220; // type:func
 Stg_sprite_drop_run = 0x80108C40; // type:func
 Stg_step_subgate_entry_scene_handoff = 0x801008FC; // type:func
+St0c_flag_1FF_set_with_flag_21B_spawn = 0x801012D4; // type:func

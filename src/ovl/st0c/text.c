@@ -568,9 +568,10 @@ void func_80101280(StgRec *rec) {
 u8 *func_8001EB98(u8 *);
 extern u8 D_8010D874[];
 
-/* When the byte at D_800989FC is 0, Sce_flag_test(0x21B) != 0 and Sce_flag_test(0x22A) == 0:
- * func_8001EB98(D_8010D874). Always then func_8001DA8C(0x1FF); returns 0. */
-s32 func_801012D4(StgRec *h) {
+/* Area 0 handler of the South Cardon flag table D_8010C888, whose other areas are Stg_flag_1FF_set. When the byte at
+ * D_800989FC is 0, scene flag 0x21B is set and 0x22A is clear, it spawns record D_8010D874 (func_8001EB98). It always
+ * sets flag 0x1FF and returns 0. */
+s32 St0c_flag_1FF_set_with_flag_21B_spawn(StgRec *area) {
     if ((*(u8 *)&D_800989FC == 0) && (Sce_flag_test(0x21B) != 0) && (Sce_flag_test(0x22A) == 0)) {
         func_8001EB98(D_8010D874);
     }
