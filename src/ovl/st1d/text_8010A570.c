@@ -1963,14 +1963,14 @@ void func_8010E1DC(StgRec *h) {
 /* Turns f56 toward the player position D_800B51C4 (func_80031BEC) and moves with func_8002FEA4. When f03 is 2, f09 is 0 and the state is 6 it
  * does so for up to 0xB4 calls (counter in fCB); after that it clears the counter and the state, sets f09 to 1 and clears bit 7 of fCA.
  * In every other case it does one turn and move per call. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FAKEMATCH(ps1-split, D7, edited body): the mode test reads f08..f0B as one word through PS1_GET_BYTE_QUAD_WORD (a cast word read over byte fields, refused 2026-11-03; R1, user 2026-11-19); the tail pointer is formed at the top and read after the calls on the last path (D7, refused 2026-11-02); functest st1d_Stg_chase_player_timed */
 void Stg_chase_player_timed(StgRec *rec) {
-    u8 *sub = (u8 *)rec + 0x348; /* PS1-layout */
+    StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a1,s0,0x348)
+                                                           * and reads f382 through it (lh a3,0x3A(a1)) on the last path, with no call between */
 
-    if (rec->f03 == 2 && (*(u32 *)((u8 *)rec + 0x08) /* PS1-layout */ & 0xFFFF00) == 0x60000) {
+    if (rec->f03 == 2 && (PS1_GET_BYTE_QUAD_WORD(rec->f08, rec->f09, rec->state, rec->f0B) & 0xFFFF00) == 0x60000) {
         if (rec->fCB < 0xB4U) {
-            rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382)) & 0xFFF);
+            rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382)) & 0xFFF;
             func_8002FEA4((u8 *)rec, (s32)rec->f44, 0, 0);
             rec->fCB++;
             return;
@@ -1981,12 +1981,9 @@ void Stg_chase_player_timed(StgRec *rec) {
         rec->fCA &= 0x7F;
         return;
     }
-    rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, ((StgTail348 *)sub)->u38.h.f382)) & 0xFFF);
+    rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, tail->u38.h.f382)) & 0xFFF;
     func_8002FEA4((u8 *)rec, (s32)rec->f44, 0, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", Stg_chase_player_timed);
-#endif
 
 extern u32 D_80114E94[];
 
