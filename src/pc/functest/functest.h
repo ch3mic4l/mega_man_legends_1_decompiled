@@ -779,6 +779,7 @@ void functest_st09_Stg_enemy_hit_step(void);
 
 
 void functest_st09_Stg_actor_update(void);
+void functest_st09_Stg_two_child_actor_update(void);
 void functest_st09_func_8010E94C(void);
 
 
