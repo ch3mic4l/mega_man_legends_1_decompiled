@@ -1134,7 +1134,8 @@ s32 func_80107CC8(TitleCtl *c) {
 /* Spawns the two kind-0x32 actors when the Uptown attack starts. Each actor
  * receives its own index at +0xC. An exhausted class-0x20 pool skips that actor. */
 void St05_spawn_uptown_kind_32_pair(void) {
-    s8 index = 0; /* The linked loop sign-extends the counter after each increment. */
+    /* The linked loop sign-extends each increment. An s32 counter changes five lines and shrinks 124 B to 112 B. */
+    s8 index = 0;
     u8 *actor;
 
     do {
