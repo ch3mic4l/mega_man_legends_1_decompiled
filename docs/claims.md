@@ -1467,6 +1467,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle13 r1: st17 text_80109334.c orbit spread callback 8010AE0C and its local cursor types | in progress |
 | lane4 | m7-stgsingle13 r1: st17 text_80105A0C.c spark callbacks 801061CC and 80106760 and their symbol rows | in progress |
 | lane4 | m7-stgsingle13 r1: st1a text_80123C00.c kind 35 pose callback 80123F24 and its local layout and symbol row | in progress |
+| lane4 | m7-stgsingle13 r1: st17 text_80109334.c orbit helpers 8010B300, 8010B520, 8010B58C, 8010B5DC and their local cursor types | in progress |
 
 ## Coordination point: `game_80037534.c`
 
