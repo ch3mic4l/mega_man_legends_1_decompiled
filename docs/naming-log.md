@@ -8871,3 +8871,18 @@ entries. The lane report records the proposal and claim holds and the shared fam
 - Left for a later round: the 512 B st00/st09 FAKEMATCH pair (dying state of a big actor), the 496 B st0b/st0d pair (its
   st0d copy waits for a repair), the families other lanes hold
   (504/488/440 B, lane6; 532/520 B, open claim rows) and the st03/st13/st1b player-request helpers (no honest name yet).
+
+## m7-stgpair5fix r1
+
+- Review fixes for m7-stgpair5 r1 (from the master merge d69331e5de). 12 families (30 functions) keep their names.
+- `Stg_tile_script_event_run` (st03 func_801138D8, st13 func_8011417C, st1b func_8010B9DC) is back to its address
+  names and is a proposal in `docs/naming.md`. All three copies keep the inherited D16 word store at PL_WORK +0xC, and
+  that store waits for a form repair.
+- st09 `Stg_two_child_actor_update` has its original cast halfword store at +0x15E again. A typed access is form work
+  for a task of its own.
+- Comment fixes: the chase pair's `tail->f36 == 0` attack cooldown gate, and the spawn walkers' selective spawning
+  (kinds 0x20 / 0xE0 only when the pool hands out a record). The st0e floater's s16 evidence was measured on the st0e
+  copy itself.
+- Claims: every row the preflight lists as UNRELEASED belongs to a task that is done in Servbot, whose bare name is in a
+  master commit subject, and that has no open fix round. The stale-claim rule (2026-11-22) releases them, so no other
+  rename was reverted.
