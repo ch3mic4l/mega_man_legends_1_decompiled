@@ -796,9 +796,11 @@ extern u8 D_800BFB20[], D_8009F108[], D_800C3580[], D_8009CF88[], D_800A3B40[], 
 extern u32 D_800989F0[], D_800987E8[], D_80098B20[], D_800987CC[], D_800987EC[], D_800989CC[]; /* [] externs: the original reads them by lui/lw (this file has no $gp access) */
 extern s32 D_80098838[]; /* the 64-record pool's two in-use words */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002E7A8.c (pc_functest); the boot-rung RAM compare (M7) is pending. Remains FUNCTIONAL after the mainretry5 inline pool reset retry. Empties the actor pools (the player pool only when with_players is nonzero) and numbers their slots:
- * each slot's byte at +1 holds the pool's kind in the high bits and its index in the low ones. Their allocation counters and pending bits
- * are cleared too. */
+/* Empties the actor pools (the two player records only when with_players is nonzero) with Memory_range_zero, clears each pool's in-use and
+ * pending-free words and numbers the slots: byte +1 holds the pool's kind in the high bits and the slot index in the low ones.
+ * Game_init_state and Title_start_scene call it with 1.
+ * FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/Pool_reset_actor_pools.c
+ * (pc_functest); the boot-rung RAM compare (M7) is pending. Remains FUNCTIONAL after the mainretry5 inline pool reset retry. */
 extern u32 D_80098A60, D_8009880C, D_80098B64, D_80098808, D_800988CC, D_80098818, D_80098A4C, D_8009883C;
 extern s32 D_800988C8[];
 
@@ -815,7 +817,7 @@ typedef struct { u8 state, slot; u8 rest[0x22]; } PoolSlot24;
 PS1_LAYOUT(PoolSlot24, 0x24);
 typedef struct { u8 state, slot; u8 rest[0x4E]; } PoolSlot50;
 PS1_LAYOUT(PoolSlot50, 0x50);
-void func_8002E7A8(s32 with_players) {
+void Pool_reset_actor_pools(s32 with_players) {
     u32 i;
     if (with_players != 0) {
         PL_WORK *players = (PL_WORK *)D_800B51B0;
@@ -874,7 +876,7 @@ void func_8002E7A8(s32 with_players) {
 }
 
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002E7A8);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", Pool_reset_actor_pools);
 #endif
 
 extern u32 D_8009888C[]; /* bit 31 - n: the player n has been placed */

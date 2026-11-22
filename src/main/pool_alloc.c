@@ -21,7 +21,7 @@
 /* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses, masks and GTE register numbers; the unit passed the
  * hygiene check's 1024-literal limit as more of its functions became C. */
 
-extern u8 D_8009F108[]; /* 16 slots of 0x3C0 bytes (the pool func_8002E7A8 empties) */
+extern u8 D_8009F108[]; /* 16 slots of 0x3C0 bytes (the pool Pool_reset_actor_pools empties) */
 extern u8 D_800C3580[]; /* 4 records of 0x5A4 bytes */
 extern u8 D_8009CF88[]; /* 32 slots of 0x10C bytes */
 extern u8 D_800BFB20[]; /* 16 slots of 0x10C bytes */
