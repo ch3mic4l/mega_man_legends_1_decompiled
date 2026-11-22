@@ -1040,7 +1040,7 @@ extern s32 D_8010CF74;
  * record and on the f30 record, func_8001EAE8(&D_8010CF74), St0d_load_boat_shop_stage_request(3). */
 void func_80101BE8(StgRec *rec) {
     if (rec->f10 == 0) {
-        D_800B51B0[0] &= 0xFD;
+        ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
         func_80031824(PS1_P(u8, rec->f2C));
         func_80031824(PS1_P(u8, rec->f30));
         func_8001EAE8((u8 *)&D_8010CF74);
@@ -1059,7 +1059,7 @@ extern u8 D_8010CFD8[];
  * func_8001EAE8(D_8010CFD8 + 0x14). Else when f10 is 0xFE - state |= 0x80, func_80017C30(0xA). */
 void func_80101C64(StgRec *rec) {
     if (rec->f10 == 0) {
-        D_800B51B0[0] |= 2;
+        ((PL_WORK *)D_800B51B0)->f00 |= 2;
         func_8003187C(PS1_P(u8, rec->f28));
         func_8001EAE8(D_8010CFB0);
         func_8001EAE8(D_8010CFB0 + 0x14);
@@ -1081,7 +1081,7 @@ extern u8 D_8010CFD8[];
  * set to 1, and the last branch triggers when f10 is 0xDD. */
 void func_80101D3C(StgRec *rec) {
     if (rec->f10 == 0) {
-        D_800B51B0[0] |= 2;
+        ((PL_WORK *)D_800B51B0)->f00 |= 2;
         func_8001EAE8(D_8010CFB0);
         func_8001EAE8(D_8010CFB0 + 0x14);
         PS1_P(u8, rec->f24)[9] = 1;
