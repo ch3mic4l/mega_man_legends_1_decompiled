@@ -1436,11 +1436,10 @@ void func_80042314(u8 *);
 void Stg_tile_script_step(StgRec *);
 void func_80113C50(void);
 
-/* With pl = the player record, switch on f09. Case 0: when func_80042238(pl) is non-zero: pl->kind = 3, pl->f09 = 0, pl->f448 = 0x30, the word at pl+0xC = 0, f09++.
- * Case 2: func_80113C50(), f09++. Case 3: once D_80098A58 has no 0x08000000: f0C = 2, f0D = 0, f0E = the first byte of the script D_8011C8C0[f0C], f09++.
- * Cases 1 and 4: Stg_tile_script_step(rec); when f0D is 4, f09++. Case 5: func_80042314(pl), pl->f00 |= 2, func_8001DCD0(0x60D), f0C = 1, f0D = 0, f0E = the first byte
- * of D_8011C8C0[1]'s script, f08 = 1. */
-void func_801138D8(StgRec *rec) {
+/* Mode 2 of the tile-script object's event kind (f08 table D_8011C8D8, entered on scene flag 0x60D): holds the player in a
+ * scripted state (kind 3, animation 0x30), plays script 1 to its pair 4 (Stg_tile_script_step), posts a player request
+ * through func_80113C50, then plays script 2 to pair 4; hands the player back, clears flag 0x60D and returns to mode 1 on script 1. */
+void Stg_tile_script_event_run(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (rec->f09) {
@@ -1492,7 +1491,7 @@ extern u8 D_8011C910[];
 
 /* One tick of a tile script (byte pairs at D_8011C8C0[f0C], pair f0D; f0E ticks left, reloaded from the script's first byte):
  * a pair whose first byte is 0 stops it, 0xFF loops it to the start. Copies the current tile's 8-byte UV row of D_8011C810
- * into row 0 of pair D_8011C910[f03] of node f20 (func_8002DC84, Table_copy_row8, func_8002DE04). Mode 1 of D_8011C8D0; also steps 1 and 4 of func_801138D8. */
+ * into row 0 of pair D_8011C910[f03] of node f20 (func_8002DC84, Table_copy_row8, func_8002DE04). Mode 1 of D_8011C8D0; also steps 1 and 4 of Stg_tile_script_event_run. */
 void Stg_tile_script_step(StgRec *rec) {
     u8 uvs[8];
     s32 pair_info[4];
