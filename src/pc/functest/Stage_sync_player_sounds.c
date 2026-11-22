@@ -130,7 +130,7 @@ static void asm_model(Img *m) {
     v1 = (s8)PB(m, P22); /* lb */
     if (v1 < 2)
         return;
-    v0 = v1 << 1;
+    v0 = (s32)((u32)v1 << 1);
     a0 = get16(TBL(m, T2 + (u32)v0));
     v0 = get16(LST(m, L2));
     if (v0 == a0)
