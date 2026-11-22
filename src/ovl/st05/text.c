@@ -496,42 +496,41 @@ void func_801016E8(TitleCtl *ctl) {}
 u8 *func_80031418(void);
 u8 *func_80031498(void);
 
-/* Allocates one record with func_80031498 and one with func_80031418 and fills each that is not NULL: f00 = 1, f0C..f0F and f03 = 0,
-   f20 = 0xFFFF0000, f24 = 0x145F0000, then func_80030150 converts the fix at +0x1C to pos.
-   First: f02 = 9, f04 = 5, f1C = 0x072C0000. Second: f02 = 0x2A, f04 = 0, f1C = 0x07EC0000. */
-void func_801016F0(void) {
-    StgRec *first_rec;
-    StgRec *second_rec;
+/* Spawn the kind-9 Tron talk point and the kind-0x2A Paprika actor.
+ * Each slot is optional and begins at its own position on the same street. */
+void St05_spawn_tron_talk_point_and_paprika(void) {
+    StgRec *talk_point;
+    StgRec *paprika;
 
-    first_rec = (StgRec *)func_80031498();
-    if (first_rec != NULL) {
-        first_rec->f00 = 1;
-        first_rec->f02 = 9;
-        first_rec->f04 = 5;
-        first_rec->f1C = 0x072C0000;
-        first_rec->f20 = 0xFFFF0000;
-        first_rec->f03 = 0;
-        first_rec->f0C = 0;
-        first_rec->f0D = 0;
-        first_rec->f0E = 0;
-        first_rec->f0F = 0;
-        first_rec->f24 = 0x145F0000;
-        func_80030150(((StgMotionArr *)first_rec)->fix.values, ((StgMotionArr *)first_rec)->pos.values);
+    talk_point = (StgRec *)func_80031498();
+    if (talk_point != NULL) {
+        talk_point->f00 = 1;
+        talk_point->f02 = 9;
+        talk_point->f04 = 5;
+        talk_point->f1C = 0x072C0000;
+        talk_point->f20 = 0xFFFF0000;
+        talk_point->f03 = 0;
+        talk_point->f0C = 0;
+        talk_point->f0D = 0;
+        talk_point->f0E = 0;
+        talk_point->f0F = 0;
+        talk_point->f24 = 0x145F0000;
+        func_80030150(((StgMotionArr *)talk_point)->fix.values, ((StgMotionArr *)talk_point)->pos.values);
     }
-    second_rec = (StgRec *)func_80031418();
-    if (second_rec != NULL) {
-        second_rec->f00 = 1;
-        second_rec->f02 = 0x2A;
-        second_rec->f1C = 0x07EC0000;
-        second_rec->f20 = 0xFFFF0000;
-        second_rec->f04 = 0;
-        second_rec->f03 = 0;
-        second_rec->f0C = 0;
-        second_rec->f0D = 0;
-        second_rec->f0E = 0;
-        second_rec->f0F = 0;
-        second_rec->f24 = 0x145F0000;
-        func_80030150(((StgMotionArr *)second_rec)->fix.values, ((StgMotionArr *)second_rec)->pos.values);
+    paprika = (StgRec *)func_80031418();
+    if (paprika != NULL) {
+        paprika->f00 = 1;
+        paprika->f02 = 0x2A;
+        paprika->f1C = 0x07EC0000;
+        paprika->f20 = 0xFFFF0000;
+        paprika->f04 = 0;
+        paprika->f03 = 0;
+        paprika->f0C = 0;
+        paprika->f0D = 0;
+        paprika->f0E = 0;
+        paprika->f0F = 0;
+        paprika->f24 = 0x145F0000;
+        func_80030150(((StgMotionArr *)paprika)->fix.values, ((StgMotionArr *)paprika)->pos.values);
     }
 }
 

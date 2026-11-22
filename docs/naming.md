@@ -599,6 +599,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st05 0x801016F0` | `St05_spawn_tron_talk_point_and_paprika` | func | Behaviour (m7-stgsingle12 r1). St05_step_tron_paprika_area reaches it on flag 2 before flag 1. docs/pc-playthrough.md route 27 identifies kind 9 as Tron’s talk point and kind 0x2A as Paprika. |
 | `st0b 0x8010255C` | `St0b_finish_scene_and_request_boat_shop` | func | Behaviour (m7-stgsingle12 r1). D_8011A2E8[3] via func_80102234 waits for the CD cue, restores the player and requests st0d entry 2 at (0x708,-0x81,-0x28). |
 | `st05 0x80103660` | `St05_release_effect_pool_and_spawn_intro_actor` | func | Behaviour (m7-stgsingle12 r1). D_8012F3B8+0x1C queues the 64 effect slots for release through func_80031988, then spawns class 0x20 kind 7 in slot 1 from D_8012EF28. |
 | `st05 0x801036C8` | `St05_spawn_intro_actor_on_cue` | func | Behaviour (m7-stgsingle12 r1). D_8012F3B8+0x24 calls St05_advance_intro_actor_mode at tick zero and spawns class 0x20 kind 0 in slot 2 from D_8012EF3C on cue f07 == 1. |

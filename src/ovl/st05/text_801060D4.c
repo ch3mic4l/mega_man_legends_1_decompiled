@@ -67,7 +67,7 @@ void func_801016E8(TitleCtl *arg0);
 u8 *func_80031418(void);
 u8 *func_80031498(void);
 void func_80030150(s32 *, s16 *);
-void func_801016F0(void);
+void St05_spawn_tron_talk_point_and_paprika(void);
 extern u8 D_800A395A;
 extern u8 D_800A395B;
 extern s32 D_8012E874[0x1D];
@@ -609,7 +609,7 @@ void St05_step_tron_paprika_area(TitleCtl *ctl) {
                     func_80105E2C(1);
                     func_80105E2C(2);
                 } else {
-                    func_801016F0();
+                    St05_spawn_tron_talk_point_and_paprika();
                     ctl->state = 1;
                     return;
                 }
