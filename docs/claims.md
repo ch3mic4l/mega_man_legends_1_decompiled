@@ -1688,6 +1688,38 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle14 r1: st00 text_801010C4.c 801015C8 title turn cue | in review: see .team/m7-stgsingle14-r1-report.md |
 | farmhits (lane1) | m7-stgsingle14 r1: st00 `src/ovl/st00/text_8010A9C8.c` 8010E0AC and 8010E198, `src/ovl/st00/text.c` 801009B0, symbol and naming rows | in review: see .team/m7-stgsingle14-r1-report.md |
 | farmhits (lane1) | m7-stgsingle14 r1: `src/ovl/st05/text_80113E6C.c`, `801145D0` companion handoff | in review: see .team/m7-stgsingle14-r1-report.md |
+| lane4 | m7-stgsingle15 r1: st16 `text.c` flight cue 801003D8 and its symbol row | in progress |
+| lane4 | m7-stgsingle15 r1: st13 `text.c` sprite-effect initialization at 80104654 and its symbol row | in progress |
+| lane4 | m7-stgsingle15 r1: st17 `text_80101E74.c` spark-group callbacks at 80101E74 and 80102038 and their symbol rows | in progress |
+| lane4 | m7-stgsingle15 r1: st13 `text.c` 80104654 and st17 `text_80101E74.c` 80101E74 and 80102038 | done: withdrawn after the full linked extents showed cross-overlay copies |
+| lane4 | m7-stgsingle15 r1: st1a `text_80105278.c` cues at 80105E70 and 80105F88, including their symbol rows and declarations | in progress |
+| lane4 | m7-stgsingle15 r1: st17 `text_80102D3C.c` air-battle part dispatcher at 801036EC and its symbol row | in progress |
+| lane4 | m7-stgsingle15 r1: st17 `text_80119474.c` timeline 06 final cue at 80119778 and its symbol row | in progress |
+| lane4 | m7-stgsingle15 r1: st1a `text_80105278.c` cues at 80105918 and 8010599C, including their symbol rows and declarations | in progress |
+| lane4 | m7-stgsingle15 r1: st14 `text_80100D00.c` lake scene callback at 80101024 and its symbol row | in progress |
+| lane4 | m7-stgsingle15 r1: st17 `text_80102D3C.c` timed model animation at 80103084 and its symbol row | in progress |
+| lane4 | m7-stgsingle15 r1: st17 `text_80119474.c` timeline 06 cue at 801196A8 and its symbol row | in progress |
+| lane4 | m7-stgsingle15 r1: st17 `text_80109334.c` orbit effect allocator 8010BE04, its local declaration and symbol row | in progress |
+| lane4 | m7-stgsingle15 r1: st14 `text.c` entry transitions 80100448 and 80100514 and their symbol rows | in progress |
+| lane4 | m7-stgsingle15 r1: st17 `text_8010702C.c` group 06 and 09 cursor resets 80107478/80107498/801084C4/801084E4 and `text_80109334.c` group 0B cursor resets 801098B4/801098D4, including callers and symbol rows | in progress |
+| lane4 | m7-stgsingle15 r1: st17 six cursor-reset fixtures and registration identifiers in `src/pc/functest/st17_func_80107478.c`, `src/pc/functest/main.c`, `src/pc/functest/wraps.c`, and `tools/pc/configure_pc.py` | in progress |
+| lane4 | m7-stgsingle15 r1: withdraw six st17 cursor-reset claims and their fixture and registration touchpoints after preflight | dropped |
+| lane4 | m7-stgsingle15 r1: st14 `text_80108290.c` animation reset 8010CAA4 and symbol row | in progress |
+| lane4 | m7-stgsingle15 r1: st1a `text.c` opening cue 8010189C and its symbol row | in progress |
+| lane4 | m7-stgsingle15 r1: st1a `text.c` opening cue 80101954 and its symbol row | in progress |
+| lane4 | m7-stgsingle15 r1: `src/ovl/st1b/text_801079C0.c` Flutter talk actor idle states 0x80109084 and 0x801090D0 and their declaration and symbol rows | in progress |
+| lane4 | m7-stgsingle15 r1: st1a `text.c` arena intro cue 0x0E at 801031C8 and its symbol row | in progress |
+| lane4 | m7-stgsingle15 r1: `src/ovl/st10/text.c` Yass player cue sequence 0x80100E68 and its symbol row | in progress |
+| lane4 | m7-stgsingle15 r1: `src/ovl/st1a/text_80105278.c` Main Gate finale cue 0x14 at 80106018 and its symbol row | in progress |
+| lane4 | m7-stgsingle15 r1: `src/ovl/st17/text.c` row-table hit update 80100CEC, damage check 80100D2C, their local declarations and symbol rows | in progress |
+| lane4 | m7-stgsingle15 r1: Flutter ending initialization at 801021BC in `src/ovl/st1b/text.c`, its declaration in `include/ovl/st1b_decls.h` and call/countdown in `src/ovl/st1b/text_801022D4.c` | in progress |
+| lane4 | m7-stgsingle15 r1: stage 17 point copy at 8010C30C, its declaration and its call in 8010BF20 in `src/ovl/st17/text_80109334.c` and symbol row | in progress |
+| lane4 | m7-stgsingle15 r1: st14 motion phase at 8010CAAC in `src/ovl/st14/text_80108290.c` and its symbol row | in progress |
+| lane4 | m7-stgsingle15 r1: comment and local identifiers for st14 `src/ovl/st14/text_80108290.c` 8010C9CC and st1b `src/ovl/st1b/text_80106810.c` 80106810 | in progress |
+| lane4 | m7-stgsingle15 r1: st16 `src/ovl/st16/text.c` 801003D8 and its symbol row | dropped: restored the address name for the open stageasm20 claim |
+| lane4 | m7-stgsingle15 r1: st1a `src/ovl/st1a/text_80105278.c` 80105F88 and 80106018, st1a `src/ovl/st1a/text.c` 801031C8, and st17 `src/ovl/st17/text.c` 80100D2C | dropped: proposals pending byte-identical typed forms |
+| lane4 | m7-stgsingle15 r1: stage 17 group 0B script selector 8010A168 in `src/ovl/st17/text_80109334.c` and its symbol row | in progress |
+| lane4 | m7-stgsingle15 r1: redundant declaration of the Main Gate opening cue at 80101954 in `include/ovl/st1a_decls.h` | in progress |
 
 ## Coordination point: `game_80037534.c`
 

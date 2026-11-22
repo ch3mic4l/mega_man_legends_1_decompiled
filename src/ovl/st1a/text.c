@@ -543,9 +543,9 @@ typedef struct {
     u8 pad00[0x10];
     s32 f10;
     u8 pad14[0x10];
-    u32 links[12];
+    u32 links[18];
 } MainGateOpeningCtl;
-PS1_LAYOUT(MainGateOpeningCtl, 0x54);
+PS1_LAYOUT(MainGateOpeningCtl, 0x6C);
 
 /* On opening cue 07 entry, clears flag mask 0x02 on scene actors
  * in link slots 4 through 9. */
@@ -694,26 +694,26 @@ void func_8010188C(StgRec *unused) {}
  * The owning object is unidentified. */
 void func_80101894(StgRec *unused) {}
 
-/* When f10 == 0, sets the StgMove at the word at +0x50 to pos = (0, -1, 0x400), fix = (0,
- * -0x10000, 0x04000000) and rot = 0, then calls func_8001EAE8(D_8012E958 + n * 0x14) for n =
- * 0xE to 0x11. */
-void func_8010189C(StgRec *rec) {
+/* Places the opening scene's slot-11 actor at (0, -1, 0x400) on cue entry
+ * and resets its fixed-point position and rotation. Then spawns the four
+ * actors from D_8012E958 entries 0xE through 0x11. */
+void MainGate_cue_19_place_actor_and_spawn_group(StgRec *scene) {
     s8 next_index;
     s8 entry_index; /* NEEDED (formlint): local entry_index: s8 -> s32: 9 differing lines, size 176 -> 164 B. */
-    StgMove *linked_motion;
+    StgMove *actor_motion;
 
     entry_index = 0xE;
-    if (rec->f10 == 0) {
-        linked_motion = PS1_P(StgMove, *(u32 *)((u8 *)rec + 0x50)); /* PS1-layout: a word over f50 and f52 */
-        linked_motion->pos.y = -1;
-        linked_motion->pos.z = 0x400;
-        linked_motion->fix.y = -0x10000;
-        linked_motion->pos.x = 0;
-        linked_motion->fix.x = 0;
-        linked_motion->fix.z = 0x04000000;
-        linked_motion->rot.z = 0;
-        linked_motion->rot.x = 0;
-        linked_motion->rot.y = 0;
+    if (scene->f10 == 0) {
+        actor_motion = PS1_P(StgMove, ((MainGateOpeningCtl *)scene)->links[11]);
+        actor_motion->pos.y = -1;
+        actor_motion->pos.z = 0x400;
+        actor_motion->fix.y = -0x10000;
+        actor_motion->pos.x = 0;
+        actor_motion->fix.x = 0;
+        actor_motion->fix.z = 0x04000000;
+        actor_motion->rot.z = 0;
+        actor_motion->rot.x = 0;
+        actor_motion->rot.y = 0;
         do {
             func_8001EAE8(D_8012E958 + entry_index * 0x14);
             next_index = entry_index + 1;
@@ -726,50 +726,48 @@ void func_8010189C(StgRec *rec) {
  * The owning object is unidentified. */
 void func_8010194C(StgRec *unused) {}
 
-/* When f10 == 0, for i = 0 to 3 and the child object at the word 0x5C + 4 * i, makes three
- * func_80031618() objects (each when non-NULL, with flag = 1 and kind = 0x1C, f0C = the
- * child's byte +1) with f3 = 3 and f0D = 0, then f3 = 4, f0D = i and f0E = 0, then f3 = 4, f0D
- * = i and f0E = 1. Outside that test, when f10 >= 5, calls St1a_draw_screen_flash(rec, 0). */
-void func_80101954(StgRec *rec) {
-    u8 i; /* asm: andi v0,s0,0xff narrows s0; u32/s32: 43 lines, 308 vs 312 B. */
-    StgFx *fx;
-    u8 *child;
+/* On cue entry, spawns three kind-0x1C effects for each actor in slots 14 through 17.
+ * Each effect stores its source actor's pool ID. Draws flash mode 0 from age five. */
+void MainGate_cue_1B_spawn_linked_effects_and_flash(StgRec *scene) {
+    u8 source_index; /* asm: andi v0,s0,0xff narrows s0; u32/s32: 43 lines, 308 vs 312 B. */
+    StgFx *effect;
+    ObjHdr *source_actor;
 
-    if (rec->f10 == 0) {
-        i = 0;
+    if (scene->f10 == 0) {
+        source_index = 0;
         do {
-            child = PS1_P(u8, *(u32 *)((u8 *)rec + ((u32)i << 2) + 0x5C) /* PS1-layout */);
-            fx = (StgFx *)func_80031618();
-            if (fx != NULL) {
-                ((ObjHdr *)fx)->flag = 1;
-                ((ObjHdr *)fx)->kind = 0x1C;
-                fx->f3 = 3;
-                fx->f0C = child[1]; /* PS1-layout: pool ID of the child object stored in the word at 0x5C + 4 * i */
-                fx->f0D = 0;
+            source_actor = PS1_P(ObjHdr, ((MainGateOpeningCtl *)scene)->links[14 + (u32)source_index]);
+            effect = (StgFx *)func_80031618();
+            if (effect != NULL) {
+                ((ObjHdr *)effect)->flag = 1;
+                ((ObjHdr *)effect)->kind = 0x1C;
+                effect->f3 = 3;
+                effect->f0C = source_actor->pool_id;
+                effect->f0D = 0;
             }
-            fx = (StgFx *)func_80031618();
-            if (fx != NULL) {
-                ((ObjHdr *)fx)->flag = 1;
-                ((ObjHdr *)fx)->kind = 0x1C;
-                fx->f3 = 4;
-                fx->f0C = child[1]; /* PS1-layout: pool ID of the child object stored in the word at 0x5C + 4 * i */
-                fx->f0D = i;
-                fx->f0E = 0;
+            effect = (StgFx *)func_80031618();
+            if (effect != NULL) {
+                ((ObjHdr *)effect)->flag = 1;
+                ((ObjHdr *)effect)->kind = 0x1C;
+                effect->f3 = 4;
+                effect->f0C = source_actor->pool_id;
+                effect->f0D = source_index;
+                effect->f0E = 0;
             }
-            fx = (StgFx *)func_80031618();
-            if (fx != NULL) {
-                ((ObjHdr *)fx)->flag = 1;
-                ((ObjHdr *)fx)->kind = 0x1C;
-                fx->f3 = 4;
-                fx->f0C = child[1]; /* PS1-layout: pool ID of the child object stored in the word at 0x5C + 4 * i */
-                fx->f0D = i;
-                fx->f0E = 1;
+            effect = (StgFx *)func_80031618();
+            if (effect != NULL) {
+                ((ObjHdr *)effect)->flag = 1;
+                ((ObjHdr *)effect)->kind = 0x1C;
+                effect->f3 = 4;
+                effect->f0C = source_actor->pool_id;
+                effect->f0D = source_index;
+                effect->f0E = 1;
             }
-            i++;
-        } while (i < 4);
+            source_index++;
+        } while (source_index < 4);
     }
-    if (rec->f10 >= 5) {
-        St1a_draw_screen_flash((s32)PS1_A(rec), 0);
+    if (scene->f10 >= 5) {
+        St1a_draw_screen_flash((s32)PS1_A(scene), 0);
     }
 }
 

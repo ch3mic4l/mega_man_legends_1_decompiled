@@ -160,26 +160,26 @@ void St14_finish_lake_scene_and_restore_player(StgRec *controller) {
     controller->f00 = 0;
 }
 
-/* Switch on f10, acting on the object at f24. 0xEB: sets its f09 to 1 and f0D and f0E to 0. 0x14F:
- * increments its f0D and f0E. 0x163: sets its f09 to 2 and state to 0. Other values do nothing. */
-void func_80101024(StgHdlRec *h) {
-    StgRec *rec = (StgRec *)h;
-    StgRec *linked_rec;
+/* Lake Ruins cue 0 sets the linked actor to phases 1 and 2 at ticks
+ * 0xEB and 0x163. At tick 0x14F it increments both actor counters. */
+void St14_cue_00_step_linked_actor_phases(StgHdlRec *handler) {
+    StgRec *scene = (StgRec *)handler;
+    StgRec *actor;
 
-    linked_rec = PS1_P(StgRec, rec->f24);
-    switch (rec->f10) {
+    actor = PS1_P(StgRec, scene->f24);
+    switch (scene->f10) {
     case 0xEB:
-        linked_rec->f09 = 1;
-        linked_rec->f0D = 0;
-        linked_rec->f0E = 0;
+        actor->f09 = 1;
+        actor->f0D = 0;
+        actor->f0E = 0;
         return;
     case 0x14F:
-        linked_rec->f0D++;
-        linked_rec->f0E++;
+        actor->f0D++;
+        actor->f0E++;
         return;
     case 0x163:
-        linked_rec->f09 = 2;
-        linked_rec->state = 0;
+        actor->f09 = 2;
+        actor->state = 0;
         return;
     }
 }

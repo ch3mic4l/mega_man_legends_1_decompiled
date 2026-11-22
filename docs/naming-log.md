@@ -8809,3 +8809,11 @@ commits; their rows in `docs/naming.md` say `(proposed; stays func_...)` and giv
 21 MATCHING families stay named (63 functions, 11,928 B). `Stg_ground_obj_mode6_start`, `_mode2_after_shot` and `_mode3_start`
 take formlint's plain forms in st09 and st1a (byte-identical), st1a `Stg_ground_obj_take_push_hit` gets the figure for its NEEDED
 cast, and the st05/st08 track-actor copies get role names (`matrix`, `step_arg`, `motion`).
+## m7-stgsingle15 r1
+
+Named 22 single-overlay functions covering 3,428 linked bytes. st10 has 1 (512 B),
+st14 has 5 (584 B), st17 has 8 (1,084 B), st1a has 5 (904 B), and st1b has 3 (344 B).
+Clarified comments and locals in the Lake Ruins pickup callback and Flutter facing
+dialogue. Separate overlay commits verified the typed forms against the original
+linked bytes. The [Names table](naming.md#names) records the callers and dispatch
+entries. The lane report records the proposal and claim holds and the shared families.
