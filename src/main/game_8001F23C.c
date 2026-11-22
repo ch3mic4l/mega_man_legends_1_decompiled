@@ -121,7 +121,7 @@ void func_80031AA4(void);
 void Stage_reset_low_work(void);
 void Hit_queues_reset(void);
 void Nearobj_state_clear(void);
-void func_800629E0(void);
+void Debug_menu_clear_root_word(void);
 void Fade_build_darkened_palettes(void);
 
 /* Dispatches the current stage overlay entry and resets transient work for the new area.
@@ -170,7 +170,7 @@ s32 Stage_enter_selected_area(void) {
     Stage_reset_low_work();
     Hit_queues_reset();
     Nearobj_state_clear();
-    func_800629E0();
+    Debug_menu_clear_root_word();
     Fade_build_darkened_palettes();
     work->b7E = 0;
     func_8001DCD0(0x1FF);

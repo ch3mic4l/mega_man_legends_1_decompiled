@@ -982,3 +982,4 @@ Game_advance_step_after_fade = 0x80016D0C; // type:func
 Game_advance_stage_change_after_fade = 0x80016D38; // type:func
 Sound_wait_for_fade_and_key_off = 0x80016D64; // type:func
 Title_run_task = 0x80013420; // type:func
+Debug_menu_clear_root_word = 0x800629E0; // type:func

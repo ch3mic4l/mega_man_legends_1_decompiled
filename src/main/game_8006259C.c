@@ -223,8 +223,9 @@ void Island_map_marker_draw(void) {
 
 extern s32 D_800C4C10[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Clears the word D_800C4C10. */
-void func_800629E0(void) {
+/* Stage_enter_selected_area clears the first word of the debug menu
+ * block after resetting the hit and nearby-object queues. */
+void Debug_menu_clear_root_word(void) {
     D_800C4C10[0] = 0;
 }
 
@@ -254,7 +255,9 @@ extern s8 D_800C4C18[];
 extern u32 D_8008DBD4[]; /* code addresses of the handlers picked by the mode byte D_800C4C18 (PS1_FN) */
 typedef s32 BlockFn(ChannelBlock *);
 
-/* Copies the pad edge word and the pad state word of the first pad record to D_800C4C14 and D_800C4C16, then calls the handler D_8008DBD4[D_800C4C18] on the block D_800C4C10. */
+/* Copies pad 1 edge and held input into the menu block at +4 and +6.
+ * Dispatches on the mode byte at +8 and passes the whole block to
+ * the selected open, select or close handler. */
 void func_800629F0(void) {
     D_800C4C14[0] = D_800C0C2A[0];
     D_800C4C16[0] = D_800C0C26[0];
@@ -382,80 +385,80 @@ extern s8 D_800987D4[];
  * writes the confirmed choice to Player_work +0x170 and +0x172 and updates
  * the sound requests. Weapon_dispatch_special uses the index at +0x170. */
 /* FAKEMATCH(carry-temp): each row's flag word is read into `flags` before the unrelated D_800987D4 store and passed after it; the two are distinct objects, so carry Q2 does not apply (refused 2026-11-02) */
-s32 func_80062CF0(ModeMenuRec *rec) {
-    s32 i;
-    s8 sel; /* the field's type; s32 gives 35 differing lines, 872 -> 868 B */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    ModeMenuSub *sub = &rec->sub;
+s32 func_80062CF0(ModeMenuRec *menu) {
+    s32 row;
+    s8 requested_row; /* the field's type; s32 gives 35 differing lines, 872 -> 868 B */
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    ModeMenuSub *cursor = &menu->sub;
 
-    switch (rec->sub.step) {
+    switch (menu->sub.step) {
     case 0:
-        for (i = 0; i < 14; i++) {
-            D_8008DBF4[i][0] &= 0xFFFBFFFF;
+        for (row = 0; row < 14; row++) {
+            D_8008DBF4[row][0] &= 0xFFFBFFFF;
         }
-        sub->prev = pl->f170;
-        D_8008DBF4[sub->prev][0] |= 0x40000; /* sub->prev is reread, not cached; caching gives 34 differing lines, 872 -> 876 B */
+        cursor->prev = player->f170;
+        D_8008DBF4[cursor->prev][0] |= 0x40000; /* cursor->prev is reread, not cached; caching gives 34 differing lines, 872 -> 876 B */
     case 2:
-        sel = rec->sel;
-        if (sel >= 14) {
-            sub->sel = 13;
+        requested_row = menu->sel;
+        if (requested_row >= 14) {
+            cursor->sel = 13;
         } else {
-            sub->sel = sel;
+            cursor->sel = requested_row;
         }
-        sub->step = 1;
+        cursor->step = 1;
     case 1:
-        for (i = 13; i >= 0; i--) {
-            D_8008DBF8[i][0] = 0x20;
+        for (row = 13; row >= 0; row--) {
+            D_8008DBF8[row][0] = 0x20;
         }
-        if (rec->active == 1) {
-            u32 buttons = rec->pad.buttons;
+        if (menu->active == 1) {
+            u32 buttons = menu->pad.buttons;
 
             if (buttons & 0x2000) {
-                D_8008DBF4[sub->prev][0] &= 0xFFFBFFFF;
-                D_8008DBF4[(s8)sub->sel][0] |= 0x40000;
-                sub->prev = (s8)sub->sel; /* the (s8) narrowing; without it 18 differing lines, 872 -> 864 B */
+                D_8008DBF4[cursor->prev][0] &= 0xFFFBFFFF;
+                D_8008DBF4[(s8)cursor->sel][0] |= 0x40000;
+                cursor->prev = (s8)cursor->sel; /* the (s8) narrowing; without it 18 differing lines, 872 -> 864 B */
                 D_80098700 = 0;
             } else if (buttons & 0x10) {
-                sub->sel--;
+                cursor->sel--;
                 D_80098700 = 0;
-            } else if ((rec->pad.word & 0x100010) == 0x100000) {
+            } else if ((menu->pad.word & 0x100010) == 0x100000) {
                 if (D_80098700 >= 0x10) {
-                    sub->sel--;
+                    cursor->sel--;
                 } else {
                     D_80098700++;
                 }
             } else if (buttons & 0x40) {
-                sub->sel++;
+                cursor->sel++;
                 D_80098700 = 0;
-            } else if ((rec->pad.word & 0x400040) == 0x400000) {
+            } else if ((menu->pad.word & 0x400040) == 0x400000) {
                 if (D_80098700 >= 0x10) {
-                    sub->sel++;
+                    cursor->sel++;
                 } else {
                     D_80098700++;
                 }
             }
-            if ((s8)sub->sel < 0) {
-                sub->sel = 13;
+            if ((s8)cursor->sel < 0) {
+                cursor->sel = 13;
             }
-            if ((s8)sub->sel >= 14) {
-                sub->sel = 0;
+            if ((s8)cursor->sel >= 14) {
+                cursor->sel = 0;
             }
-            rec->sel = sub->sel;
-            D_8008DBF8[(s8)sub->sel][0] = 0x3E;
+            menu->sel = cursor->sel;
+            D_8008DBF8[(s8)cursor->sel][0] = 0x3E;
         }
-        for (i = 0; i < 14; i++) {
-            u32 flags = D_8008DBF4[i][0];
+        for (row = 0; row < 14; row++) {
+            u32 flags = D_8008DBF4[row][0];
 
             D_800987D4[0] = 0;
-            Debug_text_append(flags, D_8008DBF8[i]);
+            Debug_text_append(flags, D_8008DBF8[row]);
         }
         return 0;
     case 3: {
         /* through Player_work, not D_800B5320; the scalar mode byte gives 8 differing lines (its address is not shared) */
-        s16 prev = rec->sub.prev; /* the field's type; s32 gives 17 differing lines, 872 -> 868 B */
+        s16 confirmed_row = menu->sub.prev; /* the field's type; s32 gives 17 differing lines, 872 -> 868 B */
 
-        if (prev != ((PL_WORK *)D_800B51B0)->f170) {
-            ((PL_WORK *)D_800B51B0)->f170 = ((PL_WORK *)D_800B51B0)->f172 = prev;
+        if (confirmed_row != ((PL_WORK *)D_800B51B0)->f170) {
+            ((PL_WORK *)D_800B51B0)->f170 = ((PL_WORK *)D_800B51B0)->f172 = confirmed_row;
             if (((PL_WORK *)D_800B51B0)->f170 != 0) {
                 ((PL_WORK *)D_800B51B0)->f44F = 1;
             }
