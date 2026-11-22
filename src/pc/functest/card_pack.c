@@ -2,10 +2,10 @@
 /* The save-data packer in the end-to-end card check (docs/pc-card.md, "T7: card layer in C", Group B): `Save_image_build` builds the save image in
  * Cd_sector_ring (RING below) from Game_work and Player_work, the title, the display glyphs and six blocks, and the card layer saves it. All five Group B
  * functions are MATCHING (make check proves their code); this test proves what the PC does with them: the real compiled `Save_image_build`, `Save_encode_title_glyphs`,
- * `Stage_choice_get_packed`, `Stage_reset_tagged_counter` and `Stage_count_tagged_records` on `ps1ram`, with the real `func_8003B140` (FUNCTIONAL, its own test) and the real card layer on the card
+ * `Stage_choice_get_packed`, `func_8003BD0C` and `func_8003BDC0` on `ps1ram`, with the real `func_8003B140` (FUNCTIONAL, its own test) and the real card layer on the card
  * HLE. Parts:
  *
- *   1. `Stage_choice_get_packed`, `Stage_reset_tagged_counter`, `Stage_count_tagged_records` against models written from the asm (the walk of the records at RECS in the asm's load order, the
+ *   1. `Stage_choice_get_packed`, `func_8003BD0C`, `func_8003BDC0` against models written from the asm (the walk of the records at RECS in the asm's load order, the
  *      byte, halfword and word loads and the compares), on hand-derived rows and a seeded sweep (random record lists, flag words, halfwords, groups,
  *      stages, lists that fill the table); path counters; whole-RAM comparison (a collateral store shows); flawed-model controls.
  *   2. `Save_encode_title_glyphs` against its model (seven table lookups into seven halfwords) and by construction (the title's other bytes untouched).
@@ -37,8 +37,8 @@ void Save_image_build(void);
 void Save_encode_title_glyphs(void);
 void func_8003B140(void);
 s32 Stage_choice_get_packed(s32 arg0);
-void Stage_reset_tagged_counter(u8 *out, s32 tag);
-void Stage_count_tagged_records(u8 *count, s32 tagA, u32 tagB);
+void func_8003BD0C(u8 *out, s32 tag);
+void func_8003BDC0(u8 *count, s32 tagA, u32 tagB);
 
 #define SGN ((u32)PS1_KSEG0_BASE)
 #define K(x) (SGN + (x))
@@ -155,7 +155,7 @@ static unsigned c0[6], c1[5], c2[5];
 enum { C0_END, C0_NULL, C0_HI, C0_D, C0_CHOICE0, C0_HIT };
 enum { C1_END, C1_NULL, C1_A1, C1_A2, C1_SKIP };
 
-/* Stage_reset_tagged_counter(out, a1): n = 1, p = the record 1's halfword; loop: node = the word at p + 2; 0 -> return; flag = the word at node; (flag & 0xFFFF0000) != a1 or the
+/* func_8003BD0C(out, a1): n = 1, p = the record 1's halfword; loop: node = the word at p + 2; 0 -> return; flag = the word at node; (flag & 0xFFFF0000) != a1 or the
  * halfword at p != 0 -> next; B420(n) > 0 -> store 0 at out, return; else next; n < 0x800. */
 static void m_BD0C(u32 out, s32 a1) {
     u32 n, p = RECS + 12 + 6;
@@ -185,7 +185,7 @@ static void m_BD0C(u32 out, s32 a1) {
     c0[C0_END]++;
 }
 
-/* Stage_count_tagged_records(out, a1, a2): *out = 0 first; the same walk; (flag & 0xFFFF0000) equal to a1 or a2 and the halfword 0: *out += 1 (a byte). */
+/* func_8003BDC0(out, a1, a2): *out = 0 first; the same walk; (flag & 0xFFFF0000) equal to a1 or a2 and the halfword 0: *out += 1 (a byte). */
 static void m_BDC0(u32 out, s32 a1, u32 a2) {
     u32 n, p = RECS + 12 + 6;
 
@@ -278,7 +278,7 @@ static unsigned walks_sweep(unsigned iters, u32 seed0) {
         m_BD0C(out, a1);
         memcpy(ram2, ps1ram, PS1_RAM_SIZE);
         memcpy(ps1ram, ram1, PS1_RAM_SIZE);
-        Stage_reset_tagged_counter(at(out), a1);
+        func_8003BD0C(at(out), a1);
         mism |= memcmp(ps1ram, ram2, PS1_RAM_SIZE) != 0;
 
         memcpy(ps1ram, ram1, PS1_RAM_SIZE);
@@ -287,7 +287,7 @@ static unsigned walks_sweep(unsigned iters, u32 seed0) {
         m_BDC0(out, a1, a2);
         memcpy(ram2, ps1ram, PS1_RAM_SIZE);
         memcpy(ps1ram, ram1, PS1_RAM_SIZE);
-        Stage_count_tagged_records(at(out), a1, a2);
+        func_8003BDC0(at(out), a1, a2);
         mism |= memcmp(ps1ram, ram2, PS1_RAM_SIZE) != 0;
 
         for (i = 0; i < 16; i++) {
@@ -356,37 +356,37 @@ static void walks_rows(void) {
     put_rec(8, 7, 0x56780000u, 0);
     /* BD0C(0x1234): record 2 (choice 0) goes on, 3 has d, 4 has choice 1 > 0: out = 0 */
     wr32(OUT, 0xDEADBEEFu);
-    Stage_reset_tagged_counter(at(OUT), (s32)0x12340000);
+    func_8003BD0C(at(OUT), (s32)0x12340000);
     FT_CHECK(rd32(OUT) == 0);
     /* BD0C(0x5678): record 5 has choice 3: out = 0 (only 4 bytes) */
     wr32(OUT, 0xDEADBEEFu);
     wr32(OUT + 4, 0x11223344u);
-    Stage_reset_tagged_counter(at(OUT), (s32)0x56780000);
+    func_8003BD0C(at(OUT), (s32)0x56780000);
     FT_CHECK(rd32(OUT) == 0 && rd32(OUT + 4) == 0x11223344u);
     /* BD0C(0x8FFF): record 1 has choice 2: out = 0 */
     wr32(OUT, 0xDEADBEEFu);
-    Stage_reset_tagged_counter(at(OUT), (s32)0x8FFF0000);
+    func_8003BD0C(at(OUT), (s32)0x8FFF0000);
     FT_CHECK(rd32(OUT) == 0);
     /* no record has the high half: the list ends at the null node, out untouched */
     wr32(OUT, 0xDEADBEEFu);
-    Stage_reset_tagged_counter(at(OUT), (s32)0x99990000);
+    func_8003BD0C(at(OUT), (s32)0x99990000);
     FT_CHECK(rd32(OUT) == 0xDEADBEEFu);
     /* BDC0(0x5678, 0x8FFF): records 1, 5, 8 count (6 and 7 have d): 3, a byte; the byte after it is left */
     wr32(OUT, 0xAAAAAAAAu);
-    Stage_count_tagged_records(at(OUT), (s32)0x56780000, 0x8FFF0000u);
+    func_8003BDC0(at(OUT), (s32)0x56780000, 0x8FFF0000u);
     FT_CHECK(rd32(OUT) == 0xAAAAAA03u);
     /* BDC0(0x1234, 0x1234): records 2 and 4: 2 */
     wr32(OUT, 0xAAAAAAAAu);
-    Stage_count_tagged_records(at(OUT), (s32)0x12340000, 0x12340000u);
+    func_8003BDC0(at(OUT), (s32)0x12340000, 0x12340000u);
     FT_CHECK(rd32(OUT) == 0xAAAAAA02u);
     /* none: the byte is cleared first */
     wr32(OUT, 0xAAAAAAAAu);
-    Stage_count_tagged_records(at(OUT), (s32)0x99990000, 0x99990000u);
+    func_8003BDC0(at(OUT), (s32)0x99990000, 0x99990000u);
     FT_CHECK(rd32(OUT) == 0xAAAAAA00u);
     /* all choices 0: records with the half and d = 0 are passed over */
     wr32(GROUPS + 0x200, 0);
     wr32(OUT, 0xDEADBEEFu);
-    Stage_reset_tagged_counter(at(OUT), (s32)0x12340000);
+    func_8003BD0C(at(OUT), (s32)0x12340000);
     FT_CHECK(rd32(OUT) == 0xDEADBEEFu);
     memset(at(GROUPS), 0, 0x400);
     /* a full table (no null node): 0x7FF records of (8FFF, 0), choices 0: BD0C passes them all (out untouched); BDC0 counts 0x7FF in a byte: 0xFF */
@@ -395,10 +395,10 @@ static void walks_rows(void) {
         wr16(RECS + 12 * k + 6, 0);
     }
     wr32(OUT, 0xAAAAAAAAu);
-    Stage_count_tagged_records(at(OUT), (s32)0x8FFF0000, 0x8FFF0000u);
+    func_8003BDC0(at(OUT), (s32)0x8FFF0000, 0x8FFF0000u);
     FT_CHECK(rd32(OUT) == 0xAAAAAAFFu);
     wr32(OUT, 0xDEADBEEFu);
-    Stage_reset_tagged_counter(at(OUT), (s32)0x8FFF0000);
+    func_8003BD0C(at(OUT), (s32)0x8FFF0000);
     FT_CHECK(rd32(OUT) == 0xDEADBEEFu);
 }
 

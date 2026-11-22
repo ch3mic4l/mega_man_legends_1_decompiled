@@ -141,7 +141,7 @@ void Scene_spawn_list_entry(u32 *list, s32 index) {
 /* Releases the actors tracked by Scene_spawned_actor_mask, from slot 0 upward.
  * Sends the actor to its class-specific release handler, then clears the slot bit.
  * The class 0x20 kind 0x10 actor goes directly to the pool release helper. */
-void Scene_release_spawned_actors(void) {
+void func_8001E068(void) {
     s32 slot = 0;
 
     if (Scene_spawned_actor_mask != 0) {
@@ -180,7 +180,7 @@ void Scene_release_spawned_actors(void) {
     }
 }
 
-/* Releases one tracked actor using the class dispatch from Scene_release_spawned_actors.
+/* Releases one tracked actor using the class dispatch from func_8001E068.
  * If the narrowed slot index is marked in Scene_spawned_actor_mask, clear its bit after dispatch. */
 void func_8001E20C(s32 slot_index) {
     s8 slot = slot_index; /* the asm narrows the argument to a byte (sll/sra 24) */
@@ -216,7 +216,7 @@ void func_8001E20C(s32 slot_index) {
 
 /* Sets the selected flag in the 0x2E0..0x2EB scene group and clears its peers.
  * An argument outside the group clears all twelve flags. */
-void Scene_select_flag_in_group(u32 selected_flag) {
+void func_8001E390(u32 selected_flag) {
     u32 flag;
 
     for (flag = 0x2E0; flag < 0x2EC; flag++) {
@@ -728,7 +728,7 @@ extern u32 D_800BC7F0[]; /* one word, the address of a word that is -1 while the
 /* Installs the first eight-byte scene record and the camera script's stop word.
  * Copies the record's initial selector bytes into the state read by stage triggers.
  * Stage 15, 1B and 1E use this to start their scripts. */
-void Scene_start_script(u8 *first_record, u8 *stop_word) {
+void func_8001F20C(u8 *first_record, u8 *stop_word) {
     D_800BC7F0[0] = PS1_A(stop_word);
     Scene_script_record_address = PS1_A(first_record);
     /* PS1-layout: the bytes +0x00 and +0x01 of the first record */

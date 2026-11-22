@@ -41,7 +41,7 @@ s32 func_8002FE74(u32 arg0);
 s32 func_80037634(u8 *arg0, s32 arg1);
 /* The same table halfword at +1 of the row chosen by the byte +0x4F5 (Weapon_refill_normal_row_one and Weapon_charge_selected_special compare it with counters; 0x7FFF = no limit): an int return for the same reason (it was declared s16 here before m7-card-t9t: the sign extension
  * after the call is not in the original). */
-s32 Weapon_get_slot_max_charge(u8 *arg0, s32 arg1);
+s32 func_80037604(u8 *arg0, s32 arg1);
 /* The offset of a player slot's row in the per-player words of Player_work (+0x4F4.., 8 bytes per slot). A function, not a macro: the original's code for Weapon_charge_selected_special reads the slot byte afresh
  * for it, which only the inline expansion gives (tools/progress.py leaves a header's inline helpers out of the function census). */
 static inline s32 Player_row_offset(s8 slot) {
@@ -81,7 +81,7 @@ s32 func_8003081C(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 d);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 void func_800176DC(void *src, void *dst, s32 blocks);
 s32 Math_bearing_between_positions(void *from, void *to); /* the bearing (0x1000 = a turn) of the position at `from` (halfwords x +0, z +4) to the one at `to`, +0x800 (game_8002D004.c) */
-s32 Math_elevation_between_positions(void *from, void *to); /* the elevation (0x1000 - ratan2(horizontal distance, dy), & 0xFFF; halfwords x +0, y +2, z +4) of the same two positions (game_8002D004.c) */
+s32 func_8003129C(void *from, void *to); /* the elevation (0x1000 - ratan2(horizontal distance, dy), & 0xFFF; halfwords x +0, y +2, z +4) of the same two positions (game_8002D004.c) */
 void Camera_set_aim_pitch(s32 pitch, s32 unused);
 void Camera_reset_aim_view(void);
 void Camera_start_player(void); /* the camera's start on the player (game_80037534.c) */

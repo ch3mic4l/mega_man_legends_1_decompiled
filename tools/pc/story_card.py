@@ -146,7 +146,7 @@ def parts_table(exe):
 
 
 def slot_energy(exe, slot, level):
-    """Weapon_get_slot_max_charge: halfword 1 of row `level` of slot `slot`'s table (the energy the slot holds when full)."""
+    """func_80037604: halfword 1 of row `level` of slot `slot`'s table (the energy the slot holds when full)."""
     table = int.from_bytes(exe_bytes(exe, SLOT_TABLES + 4 * slot, 4), "little")
     return int.from_bytes(exe_bytes(exe, table + 8 * level + 2, 2), "little", signed=True)
 

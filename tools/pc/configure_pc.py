@@ -294,8 +294,8 @@ FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickM
                         # the bearing turn of st13's Stg_start_hit_knockback (src/pc/functest/st13_Stg_start_hit_knockback.c; ft_hook_func_80031F84)
                         "func_80031F84",
                         # the five asm callees of func_8003EEC0 (src/pc/functest/func_8003EEC0.c; one hook, ft_hook_func_8003EEC0; Actor_manual_aim_requested and Actor_turn_heading are C in its own unit: FUNCTEST_DOUBLES entries): two are asm in its own unit (the stubs are undefined there),
-                        # Math_bearing_between_positions and Math_elevation_between_positions are in game_8002D004.c, Camera_set_aim_pitch in game_80037534.c
-                        "Camera_set_aim_pitch", "Math_bearing_between_positions", "Math_elevation_between_positions",
+                        # Math_bearing_between_positions and func_8003129C are in game_8002D004.c, Camera_set_aim_pitch in game_80037534.c
+                        "Camera_set_aim_pitch", "Math_bearing_between_positions", "func_8003129C",
                         # Scene_view_draw itself (its own test calls it; the SUPPORT draw's test replaces it by a stand-in: src/pc/functest/support_Support_draw_frame.c)
                         "Scene_view_draw",
                         # the thirteen library calls of the sound mixer Sound_mixer_step (stubs of src/pc/psyq/libsnd.c and libcd.c: other objects; src/pc/functest/Sound_mixer_step.c, ft_hook_sndmix)
@@ -314,7 +314,7 @@ FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickM
 # sends a call of each to __wrap_<name>, which calls the hook when a test sets it and else the production function (a cross-object call only: the callers are st05's object
 # and no main object defines them next to a caller)
 # The first three hand wrappers are gated on ft_st05_collision_wrap; the first also serves st1a's tone fixture.
-FUNCTEST_GEN_WRAPS = ["Actor_reset_24_joint_scales", "func_800177CC", "func_8005D7C0", "Stage_trigger_test", "func_8001D854", "func_8001E3F0", "func_8004AC8C", "func_80042238", "func_80042314", "func_8001F1DC", "func_8001E6C0", "func_8001A008", "func_80030150", "func_8001DE84", "func_80063BA8",
+FUNCTEST_GEN_WRAPS = ["func_80033500", "func_800177CC", "func_8005D7C0", "Stage_trigger_test", "func_8001D854", "func_8001E3F0", "func_8004AC8C", "func_80042238", "func_80042314", "func_8001F1DC", "func_8001E6C0", "func_8001A008", "func_80030150", "func_8001DE84", "func_80063BA8",
                       "Cd_enqueue_2", "func_8001B314", "func_80053A08", "Moji_work_stop_all", "func_8001DA8C", "func_8001DCD0", "func_8001F158",
                       "psyq_rand", "func_800322A8", "func_80032304", "func_80032488", "func_80032538", "func_8003346C", "func_8004B414", "func_80048E6C",
                       "func_800341BC", "func_8003430C", "func_80036478", "func_8002F9C4",
@@ -384,7 +384,7 @@ FUNCTEST_GEN_WRAPS = ["Actor_reset_24_joint_scales", "func_800177CC", "func_8005
                       "func_8005D6E8",
                       # func_80062118.c: sprite-table value (actorhelpers.h, cross-object);
                       # its digit drawer Start_pair_digits_draw is now a FUNCTEST_DOUBLES entry on master.
-                      "Weapon_get_slot_max_charge",
+                      "func_80037604",
                       # st08 Stg_update_bouncing_actor's test (src/pc/functest/st08_Stg_update_bouncing_actor.c): the stage record's collision step (main, cross-object); its other callees are above or FUNCTEST_OVL_DOUBLES
                       "func_80033A28",
                       # (func_8005382C, the text starter, is a FUNCTEST_DOUBLES entry now: it is C in the unit of Moji_draw_D6_text_request (m7-userpath32) and of the SUPPORT test's callers)
@@ -395,7 +395,7 @@ FUNCTEST_GEN_WRAPS = ["Actor_reset_24_joint_scales", "func_800177CC", "func_8005
                       # st0b_Stg_waypoint_component_step.c: distance; st05_Stg_update_paired_actor.c: cone; st0b_Stg_update_multi_part_actor.c: bearing/sound;
                       # st08_Stg_update_score_scene.c: rank, message and scene calls; st05_Stg_hit_spin_step.c: sound.
                       "func_800303CC", "func_80031EF0", "func_8005D4C0", "func_8005C230", "func_8005C23C", "func_8001A0A8",
-                      "func_8002F9EC", "Contact_carry_actor_pose",
+                      "func_8002F9EC", "func_80053158",
                       "MulMatrix0",
                       "SquareRoot0",
                       "ratan2",

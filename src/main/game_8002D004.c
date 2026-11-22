@@ -1642,13 +1642,13 @@ void func_800301A8(MATRIX *rotation, VECTOR *point, VECTOR *pivot) {
     VECTOR relative;
     VECTOR rotated;
 
-    relative.vx = (u32)point->vx - pivot->vx;
-    relative.vy = (u32)point->vy - pivot->vy;
-    relative.vz = (u32)point->vz - pivot->vz;
+    relative.vx = point->vx - pivot->vx;
+    relative.vy = point->vy - pivot->vy;
+    relative.vz = point->vz - pivot->vz;
     ApplyMatrixLV(rotation, &relative, &rotated);
-    point->vx = (u32)pivot->vx + rotated.vx;
-    point->vy = (u32)pivot->vy + rotated.vy;
-    point->vz = (u32)pivot->vz + rotated.vz;
+    point->vx = pivot->vx + rotated.vx;
+    point->vy = pivot->vy + rotated.vy;
+    point->vz = pivot->vz + rotated.vz;
 }
 
 /* The part of an actor record that holds its position (three halfwords at +0x14). */
@@ -1681,13 +1681,10 @@ s32 func_800302E4(u8 *a, u8 *b) {
 /* The distance in the horizontal plane (x and z, halfwords) between the points a and b: SquareRoot0 of the sum of the squares. */
 s32 func_80030374(s16 *a, s16 *b) {
     VECTOR d;
-    s32 dx, dz;
 
     d.vx = b[0] - a[0];
     d.vz = b[2] - a[2];
-    dx = d.vx;
-    dz = d.vz;
-    return SquareRoot0((u32)dx * dx + (u32)dz * dz);
+    return SquareRoot0(d.vx * d.vx + d.vz * d.vz);
 }
 
 /* The squared distance in the horizontal plane (x and z) between the positions a and b: func_80030374 without the square root. */
@@ -1699,7 +1696,7 @@ s32 func_800303CC(StgPos *a, StgPos *b) {
     d.vz = b->z - a->z;
     dx = d.vx;
     dz = d.vz;
-    return (s32)((u32)dx * dx + (u32)dz * dz);
+    return dx * dx + dz * dz;
 }
 
 void SetRotMatrix(MATRIX *m);
@@ -1862,41 +1859,36 @@ s16 yaw;
  * marks the horizontal window used to admit the chase. The X halfword
  * of limits controls the X scaling before comparison with local Z. */
 s32 func_8003081C(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 angle) {
-    union {
-        MATRIX value;
-        u32 words[8];
-    } matrix;
+    MATRIX m;
     SVECTOR d;
     VECTOR o;
     s32 flag;
     s32 r;
     s32 x;
     s32 sh;
-    s32 z;
 
-    matrix.words[1] = 0;
-    matrix.words[2] = 0x1000;
-    matrix.words[3] = 0;
-    matrix.words[4] = 0x1000;
-    matrix.words[5] = 0;
-    matrix.words[6] = 0;
-    matrix.words[7] = 0;
+    ((s32 *)&m)[1] = 0;
+    ((s32 *)&m)[2] = 0x1000;
+    ((s32 *)&m)[3] = 0;
+    ((s32 *)&m)[4] = 0x1000;
+    ((s32 *)&m)[5] = 0;
+    ((s32 *)&m)[6] = 0;
+    ((s32 *)&m)[7] = 0;
     d.vx = b->vx - a->vx;
     d.vy = b->vy - a->vy;
     d.vz = b->vz - a->vz;
-    matrix.words[0] = 0x1000;
-    RotMatrixY(0x800 - angle, &matrix.value);
-    SetRotMatrix(&matrix.value);
-    SetTransMatrix(&matrix.value);
+    ((s32 *)&m)[0] = 0x1000;
+    RotMatrixY(0x800 - angle, &m);
+    SetRotMatrix(&m);
+    SetTransMatrix(&m);
     RotTrans(&d, &o, &flag);
-    z = o.vz;
     r = 0;
-    if (z < 0) {
+    if (o.vz < 0) {
         r = 0x10;
     } else {
         sh = 9 - c->vx;
         x = o.vx;
-        if (x >= 0 ? (s32)((u32)x << PS1_SHIFT_COUNT(sh)) < z : (s32)((0u - x) << PS1_SHIFT_COUNT(sh)) < z) {
+        if (x >= 0 ? (x << sh) < o.vz : (-x << sh) < o.vz) {
             r |= 2;
         }
     }
@@ -2052,14 +2044,14 @@ void func_80030EE8(u8 *effect, StgPos *target, s32 speed) {
 /* The bearing from the position `a` to `b`, each a VECTOR of 16.16 words (x +0, z +8), 0..0xFFF: func_80031198's twin on words (catan of dx / (dz >> 12), +0x800; the dz == 0 case
  * is 0xC00 for dx >= 0, else 0x400). */
 s32 func_800310CC(VECTOR *a, VECTOR *b) {
-    s32 dz = (s32)((u32)b->vz - a->vz) >> 12;
-    s32 dx = (u32)b->vx - a->vx;
+    s32 dz = (b->vz - a->vz) >> 12;
+    s32 dx = b->vx - a->vx;
     s32 result;
 
     if (dz > 0) {
         result = catan(dx / dz) + 0x800;
     } else if (dz < 0) {
-        result = (0x1000 - catan(PS1_DIV((s32)(0u - dx), dz))) & 0xFFF;
+        result = (0x1000 - catan(-dx / dz)) & 0xFFF;
     } else {
         result = (dx >= 0) ? 0xC00 : 0x400;
     }
@@ -2093,15 +2085,11 @@ s32 Math_bearing_between_positions(void *origin, void *target) {
     return ratan2(to->vx - from->vx, to->vz - from->vz) + 0x800;
 }
 
-/* Compute the elevation between halfword positions. SquareRoot0 takes the
- * wrapped sum of squared X/Z deltas. The vertical delta supplies the second
- * argument to ratan2 and the result is wrapped to a 12-bit angle. */
-s32 Math_elevation_between_positions(void *origin, void *target) {
-    SVECTOR *from = origin;
-    SVECTOR *to = target;
-    s32 dx = to->vx - from->vx;
-    s32 dz = to->vz - from->vz;
-    s32 dist = SquareRoot0((s32)((u32)dx * dx + (u32)dz * dz));
+/* The elevation from `a` to `b`: (0x1000 - ratan2(horizontal distance, dy)) & 0xFFF, the distance SquareRoot0(dx * dx + dz * dz). */
+s32 func_8003129C(void *a, void *b) {
+    SVECTOR *from = a;
+    SVECTOR *to = b;
+    s32 dist = SquareRoot0((to->vx - from->vx) * (to->vx - from->vx) + (to->vz - from->vz) * (to->vz - from->vz));
 
     return (0x1000 - ratan2(dist, to->vy - from->vy)) & 0xFFF;
 }

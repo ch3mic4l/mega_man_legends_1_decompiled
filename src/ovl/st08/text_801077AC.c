@@ -245,7 +245,7 @@ typedef void StgFnPA(StgRec *, u32);
 void func_80032488(void *);
 void func_801076BC(ObjHdr *arg0);
 void func_80107AE4(StgRec *);
-void Scene_select_flag_in_group(u32);
+void func_8001E390(u32);
 void func_8001E6C0(s32, s32, s32);
 void func_80039820(void);
 void func_80042314(u8 *);
@@ -256,7 +256,7 @@ extern u8 D_800BC730[]; /* an object record (PS1-layout) */
  * 2: places the player (savedPos 0x64, -1, -0xDE, savedRot.y 0x800, f448 = 0x30). 3: waits for D_80098A72 == 0. 4: turns both towards
  * each other with func_80031BEC until both turns are 0 (func_80053A08(0, 0x2A)). 5: moves 0x28 frames with func_8002FEA4(0x80). 6 and 7
  * wait for D_80098A58 mask 0x08000000 (bit 27) clear; 7 sets D_800A395C = 1, f0C = 0x2C, zeroes f04, f08, f09, state, f0B, f0D..f0F and
- * calls func_8001DA8C(0x234), Scene_select_flag_in_group(0x2E9). unused is never read. */
+ * calls func_8001DA8C(0x234), func_8001E390(0x2E9). unused is never read. */
 void func_801077AC(StgRec *r, u32 unused) {
     u8 *obj = D_800BC730; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -279,7 +279,7 @@ void func_801077AC(StgRec *r, u32 unused) {
         if (func_80042238((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
-            PS1_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
+            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout */
             r->f09 = r->f09 + 1;
         }
         break;
@@ -303,10 +303,9 @@ void func_801077AC(StgRec *r, u32 unused) {
         break;
     case 4:
         turn_r = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
-        r->f56 = (r->f56 + turn_r) & 0xFFF;
+        r->f56 = ((u16)r->f56 + turn_r) & 0xFFF;
         turn_pl = func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos, pl->rot.y, r->f64);
-        /* Reread pl->rot.y after the call. Caching it differs by 24 lines at 824 B. */
-        pl->savedRot.y = (pl->rot.y + turn_pl) & 0xFFF;
+        pl->savedRot.y = ((u16)pl->rot.y + turn_pl) & 0xFFF;
         if ((u16)turn_r + (u16)turn_pl == 0) {
             func_80053A08(0, 0x2A);
             func_800322A8((u8 *)r, 2, 0);
@@ -318,7 +317,6 @@ void func_801077AC(StgRec *r, u32 unused) {
     case 5:
         func_8002FEA4((u8 *)r, 0x80, 0, 0);
         r->f0C = r->f0C - 1;
-        /* The countdown test reloads the byte. Caching it differs by 16 lines (824 -> 820 B). */
         if (r->f0C == 0) {
             func_800322A8((u8 *)r, 0, 0);
             r->state = 0;
@@ -356,7 +354,7 @@ void func_801077AC(StgRec *r, u32 unused) {
             r->state = 0;
             r->f0B = 0;
             func_8001DA8C(0x234U);
-            Scene_select_flag_in_group(0x2E9);
+            func_8001E390(0x2E9);
         }
         break;
     }

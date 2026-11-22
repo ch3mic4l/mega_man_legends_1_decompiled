@@ -88,7 +88,7 @@ void St17_step_actor_positive_z_and_roll(ObjHdr *header) {
     func_80051B68((u8 *)actor, 1, -1, 0);
 }
 
-void Contact_carry_actor_pose(u8 *rec, u8 *o);
+void func_80053158(u8 *rec, u8 *o);
 extern u32 D_800C4C6C[];
 
 /* Snapshots the previous transform and initializes the actor on entry.
@@ -121,7 +121,7 @@ void St17_step_actor_negative_x(ObjHdr *header) {
         motion->fix.x = (u32)(u16)motion->pos.x << 16;
         motion->fix.y = (u32)(s32)motion->pos.y << 16;
         motion->fix.z = (u32)(s32)motion->pos.z << 16;
-        Contact_carry_actor_pose(PS1_P(u8, D_800C4C6C[2]), (u8 *)actor);
+        func_80053158(PS1_P(u8, D_800C4C6C[2]), (u8 *)actor);
         /* fallthrough */
     case 2:
         func_80032488(actor);

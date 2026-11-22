@@ -53,7 +53,7 @@ s32 Map_cells_around_point(SVECTOR *, s32);
 s32 Map_tile_by_index(s32 arg0);
 s32 Map_cell_index(s16 *arg0);
 s32 func_8002FE74(u32 arg0);
-s32 Map_classify_wall_box(s16 *box, s32 arg1);
+s32 func_8004E304(s16 *box, s32 arg1);
 s32 func_8004E490(s16 *box, s32 arg1);
 s32 Map_clip_wall_left_top(s16 *box, s32 arg1);
 s32 func_8004EA10(s16 *box, s32 arg1);
@@ -102,18 +102,18 @@ static s32 sb_accept2(s16 *box, s32 type) {
 }
 
 static const Ps1FnEntry r4_e[] = {
-    {PS1_KSEG0_BASE + 0x4E304u, (void (*)(void))Map_classify_wall_box}, {PS1_KSEG0_BASE + 0x4E490u, (void (*)(void))func_8004E490},
+    {PS1_KSEG0_BASE + 0x4E304u, (void (*)(void))func_8004E304}, {PS1_KSEG0_BASE + 0x4E490u, (void (*)(void))func_8004E490},
     {PS1_KSEG0_BASE + 0x4E750u, (void (*)(void))Map_clip_wall_left_top}, {PS1_KSEG0_BASE + 0x4EA10u, (void (*)(void))func_8004EA10},
     {PS1_KSEG0_BASE + 0x4ECD0u, (void (*)(void))Map_clip_wall_left_bottom}, {PS1_KSEG0_BASE + 0x4EF90u, (void (*)(void))func_8004EF90},
     {PS1_KSEG0_BASE + 0x4F150u, (void (*)(void))func_8004F150}, {PS1_KSEG0_BASE + 0x4F200u, (void (*)(void))sb_accept},
     {PS1_KSEG0_BASE + 0x4F240u, (void (*)(void))sb_reject},    {PS1_KSEG0_BASE + 0x4F280u, (void (*)(void))sb_accept2}};
-static const char *const r4_n[] = {"Map_classify_wall_box", "func_8004E490", "Map_clip_wall_left_top", "func_8004EA10", "Map_clip_wall_left_bottom",
+static const char *const r4_n[] = {"func_8004E304", "func_8004E490", "Map_clip_wall_left_top", "func_8004EA10", "Map_clip_wall_left_bottom",
                                    "func_8004EF90", "func_8004F150", "sb_accept",     "sb_reject",     "sb_accept2"};
 static const Ps1FnTable r4_t = {r4_e, r4_n, 10, NULL, 0};
 
 static void set_table(TsScene *s) {
-    s->table[0] = PS1_FN_ADDR(Map_classify_wall_box);
-    s->table[1] = PS1_FN_ADDR(Map_classify_wall_box);
+    s->table[0] = PS1_FN_ADDR(func_8004E304);
+    s->table[1] = PS1_FN_ADDR(func_8004E304);
     s->table[2] = PS1_FN_ADDR(func_8004E490);
     s->table[3] = PS1_FN_ADDR(Map_clip_wall_left_top);
     s->table[4] = PS1_FN_ADDR(func_8004EA10);

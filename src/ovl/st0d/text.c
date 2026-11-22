@@ -40,7 +40,7 @@ void func_80017C30(u32);
 s32 Sce_flag_test(u32 arg0);
 void func_8001DA8C(u32);
 void func_8001DF10(void *);
-void Scene_select_flag_in_group(u32);
+void func_8001E390(u32);
 
 extern u8 D_8010BC98[];
 extern u8 D_8010BDF0[];
@@ -219,12 +219,12 @@ void func_80100668(StgRec *rec) {
     }
 }
 
-/* When Sce_flag_test(0x11) is 0 - func_8001DA8C(0x11), func_8001DDE4(0x20), Scene_select_flag_in_group(0x2EA). */
+/* When Sce_flag_test(0x11) is 0 - func_8001DA8C(0x11), func_8001DDE4(0x20), func_8001E390(0x2EA). */
 void func_801006EC(StgRec *rec) {
     if (Sce_flag_test(0x11) == 0) {
         func_8001DA8C(0x11);
         func_8001DDE4(0x20);
-        Scene_select_flag_in_group(0x2EA);
+        func_8001E390(0x2EA);
     }
 }
 

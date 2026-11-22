@@ -257,7 +257,7 @@ void func_80100AD0(StgRec *r) {
     }
 }
 
-void Scene_release_spawned_actors(void);
+void func_8001E068(void);
 void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 extern u8 D_80098788[];
 
@@ -269,7 +269,7 @@ void St19_step_flag_34_transition_42(StgRec *scene) {
         if (Sce_flag_test(0x52) != 0) {
             scene->f04 = 0xFF;
         } else if (Sce_flag_test(0x34) != 0) {
-            Scene_release_spawned_actors();
+            func_8001E068();
             func_8001E460(0, 1, 0);
             scene->f04++;
         }

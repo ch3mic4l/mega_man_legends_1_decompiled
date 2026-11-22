@@ -173,8 +173,8 @@ void Stage_apply_city_hall_level(u32 *counter, u32 limit, u32 tag, s32 stage) {
 
 extern s8 Game_stage[];
 extern s32 Stage_downtown_reset_tag[], Stage_downtown_count_tag[], Stage_city_hall_reset_tag_0[], Stage_city_hall_reset_tag_1[], Stage_city_hall_reset_tag_2[], Stage_city_hall_count_tag[]; /* one word per tag; incomplete arrays retain the original address loads */
-void Stage_reset_tagged_counter(u8 *out, s32 tag);
-void Stage_count_tagged_records(u8 *count, s32 tagA, u32 tagB);
+void func_8003BD0C(u8 *out, s32 tag);
+void func_8003BDC0(u8 *count, s32 tagA, u32 tagB);
 
 /* Reset eligible tagged counters and count matching IDX records when entering
  * Downtown or City Hall. City Hall has three counters to reset. */
@@ -182,36 +182,36 @@ void Stage_prepare_downtown_city_hall(void) {
     /* NEEDED: dropping the u8 stage cast changes 18 lines and shrinks 200 B to 192 B. */
     if ((u32)((u8)Game_stage[0] - 5) < 2) {
         if (Game_stage[0] == STAGE_DOWNTOWN) {
-            Stage_reset_tagged_counter((u8 *)Game_stage - 0x1C, Stage_downtown_reset_tag[0]);
-            Stage_count_tagged_records((u8 *)Game_stage + 0x16, Stage_downtown_count_tag[0], 0x8FFF0000);
+            func_8003BD0C((u8 *)Game_stage - 0x1C, Stage_downtown_reset_tag[0]);
+            func_8003BDC0((u8 *)Game_stage + 0x16, Stage_downtown_count_tag[0], 0x8FFF0000);
         }
         if (Game_stage[0] == STAGE_CITY_HALL) {
-            Stage_reset_tagged_counter((u8 *)Game_stage - 0x28, Stage_city_hall_reset_tag_0[0]);
-            Stage_reset_tagged_counter((u8 *)Game_stage - 0x24, Stage_city_hall_reset_tag_1[0]);
-            Stage_reset_tagged_counter((u8 *)Game_stage - 0x20, Stage_city_hall_reset_tag_2[0]);
-            Stage_count_tagged_records((u8 *)Game_stage + 0x17, Stage_city_hall_count_tag[0], 0x8FFF0000);
+            func_8003BD0C((u8 *)Game_stage - 0x28, Stage_city_hall_reset_tag_0[0]);
+            func_8003BD0C((u8 *)Game_stage - 0x24, Stage_city_hall_reset_tag_1[0]);
+            func_8003BD0C((u8 *)Game_stage - 0x20, Stage_city_hall_reset_tag_2[0]);
+            func_8003BDC0((u8 *)Game_stage + 0x17, Stage_city_hall_count_tag[0], 0x8FFF0000);
         }
     }
 }
 
 /* Walk IDX from record 1 until a null node or the end of the table.
  * Clear the supplied 32-bit counter on the first record whose node tag
- * matches, whose status halfword is zero and whose packed choice is positive. */
-void Stage_reset_tagged_counter(u8 *counter, s32 tag) {
+ * matches, whose status halfword is zero and whose packed choice is positive.
+ * Proposed name: Stage_reset_tagged_counter. */
+void func_8003BD0C(u8 *counter, s32 tag) {
     u32 record_index;
-    IdxRecord *record;
+    s16 *status_word; /* PS1-layout: the cursor sits on the record's halfword d (+6); its node word (+8) follows it */
     u32 mask;
 
     record_index = 1;
     mask = 0xFFFF0000;
-    for (record = (IdxRecord *)MEMMAP_PTR(STAGE_IDX) + 1; record_index < 0x800; record_index++, record++) {
-        u32 node = record->node;
+    for (status_word = (s16 *)&((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[1].d; record_index < 0x800; record_index++, status_word += 6) {
+        u32 node = ((IdxRecord *)(status_word - 3))->node;
 
         if (node == 0) {
             break;
         }
-        /* NEEDED: without the cast, the status load changes from lh to lhu. */
-        if ((*PS1_P(u32, node) & mask) == tag && (s16)record->d == 0) {
+        if ((*PS1_P(u32, node) & mask) == tag && *status_word == 0) {
             if (Stage_choice_get_packed(record_index) > 0) {
                 *(s32 *)counter = 0;
                 break;
@@ -221,25 +221,25 @@ void Stage_reset_tagged_counter(u8 *counter, s32 tag) {
 }
 
 /* Clear the output byte and walk the same IDX range as the counter reset.
- * Increment the byte for each record with either node tag and zero status. */
-void Stage_count_tagged_records(u8 *count, s32 first_tag, u32 second_tag) {
+ * Increment the byte for each record with either node tag and zero status.
+ * Proposed name: Stage_count_tagged_records. */
+void func_8003BDC0(u8 *count, s32 first_tag, u32 second_tag) {
     u32 record_index;
-    IdxRecord *record;
+    s16 *status_word; /* PS1-layout: as in func_8003BD0C */
     u32 mask;
 
     *count = 0;
     record_index = 1;
     mask = 0xFFFF0000;
-    for (record = (IdxRecord *)MEMMAP_PTR(STAGE_IDX) + 1; record_index < 0x800; record_index++, record++) {
-        u32 node = record->node;
+    for (status_word = (s16 *)&((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[1].d; record_index < 0x800; record_index++, status_word += 6) {
+        u32 node = ((IdxRecord *)(status_word - 3))->node;
         u32 object_tag;
 
         if (node == 0) {
             break;
         }
         object_tag = *PS1_P(u32, node) & mask;
-        /* NEEDED: without the cast, the status load changes from lh to lhu. */
-        if ((object_tag == first_tag || object_tag == second_tag) && (s16)record->d == 0) {
+        if ((object_tag == first_tag || object_tag == second_tag) && *status_word == 0) {
             (*count)++;
         }
     }

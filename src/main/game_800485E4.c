@@ -1569,7 +1569,7 @@ s32 Contact_move_effect(StgPos *position, StgPos *previous_pos, s32 mode, void *
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/Map_collide_move.c (pc_functest: 48 truth-table rows and random scenes against a model of the asm walk, on the production callees Map_cells_around_point, Map_tile_by_index, Map_cell_index and Map_part_collide (its asm model, bdmodel.h, in the walk's model) behind the real box tests Map_classify_wall_box at the table's indices 0 and 1: BDC8's arguments, its nonzero result, the adjustment's additions of 0x106/0x108/0x10A and the shifts of nonzero corrections are covered; the box tests at indices 2..7 are not reached by the scenes); a match attempt (20 minutes: the plain scratchpad form compiles to 1,740 bytes against 1,820, frame 0x80 against 0x70, cc1 keeps the addresses of 0xD2 and 0xC2 in stack slots; volatile accesses 1,988 bytes) was not close; m7-lane6big5 brought it to 1,840 of 1,820 bytes, docs/hard-m7-lane6.md; m7-lane6big6
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/Map_collide_move.c (pc_functest: 48 truth-table rows and random scenes against a model of the asm walk, on the production callees Map_cells_around_point, Map_tile_by_index, Map_cell_index and Map_part_collide (its asm model, bdmodel.h, in the walk's model) behind the real box tests func_8004E304 at the table's indices 0 and 1: BDC8's arguments, its nonzero result, the adjustment's additions of 0x106/0x108/0x10A and the shifts of nonzero corrections are covered; the box tests at indices 2..7 are not reached by the scenes); a match attempt (20 minutes: the plain scratchpad form compiles to 1,740 bytes against 1,820, frame 0x80 against 0x70, cc1 keeps the addresses of 0xD2 and 0xC2 in stack slots; volatile accesses 1,988 bytes) was not close; m7-lane6big5 brought it to 1,840 of 1,820 bytes, docs/hard-m7-lane6.md; m7-lane6big6
  * from 237 differing lines, score 8,243 to 168 lines, 1,824 bytes, score 5,278 (tools/diff.py --nonmatching): the passes and the cells as the asm's gotos (a cell loop
  * written as a for or a do-while 1,844 bytes, 5,965), `flag ^ 0x8000` once per pass, the part's top read at part + 2, the adjustment written out plainly (in one block
  * with its reads first 5,588). The residue: cc1 keeps the addresses of 0xC2, 0xD2 and 0xC4 in registers across the function (the asm builds each access from lui; y read
@@ -2336,7 +2336,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_part_collide);
 /* Wall box slots 0 and 1 subtract the scratchpad offsets in place and test
  * the point from the scratchpad. Returns 0 outside. Inside, stores the
  * box bounds and returns 1 plus the comparison bits for the two diagonals. */
-s32 Map_classify_wall_box(s16 *box, s32 unused_type) {
+s32 func_8004E304(s16 *box, s32 unused_type) {
     s32 x0, x1, y0, y1;
     s32 point_x, point_y;
     s32 diagonal_bits;
@@ -2354,8 +2354,8 @@ s32 Map_classify_wall_box(s16 *box, s32 unused_type) {
             scratch[0xF8 / 2] = x1;
             scratch[0xF4 / 2] = y0;
             scratch[0xFC / 2] = y1;
-            diagonal_bits = (point_x < x0 + (s32)((u32)(point_y - y0) * (x1 - x0)) / (y1 - y0)) * 2;
-            if (point_x < x0 + (s32)((u32)(y1 - point_y) * (x1 - x0)) / (y1 - y0)) {
+            diagonal_bits = (point_x < x0 + ((point_y - y0) * (x1 - x0)) / (y1 - y0)) * 2;
+            if (point_x < x0 + ((y1 - point_y) * (x1 - x0)) / (y1 - y0)) {
                 diagonal_bits |= 1;
             }
             return diagonal_bits + 1;
@@ -2371,7 +2371,7 @@ int func_8004E488(void) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004E490.c (pc_functest: the left-leaning wall clip on every box position, both signs, the scratchpad offsets and the 32-bit products); the title-rung RAM compare (M7) is pending. */
-/* The same box clip as Map_classify_wall_box for a slanted wall, the left-leaning kind (type == 0x25 flips the sign of the offsets): moves the box
+/* The same box clip as func_8004E304 for a slanted wall, the left-leaning kind (type == 0x25 flips the sign of the offsets): moves the box
  * box[0..1] (x), box[2..3] (y) by the scratchpad offsets (0x126, 0x124, 0x12A, 0x128), trims its right edge to the line through the point (halfwords
  * 0xC0, 0xC4) and its top edge likewise, stores the trimmed box in 0xF0, 0xF8, 0xF4 and 0xFC, and returns 0 when the point (0xC0, 0xC4) is outside it,
  * 1 when the second point (0xC8, 0xCC) lies beyond the slanted edge in either axis and 2 otherwise. */
@@ -4599,7 +4599,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Contact_push_out);
 /* Carries the actor with the contacted object's translation and change of turn.
  * Actor_frame_update uses this path for actions 1 and 2. It rounds the result
  * into the actor's short position and adds the object's yaw delta. */
-void Contact_carry_actor_pose(u8 *actor, u8 *carrier) {
+void func_80053158(u8 *actor, u8 *carrier) {
     /* PS1-layout: actor and carrier are raw records; actor +0x14 (position), +0x1C (fixed-point position), +0x56 (angle); carrier +0x1C, +0x34 (vectors), +0x54..+0x60 (angles) */
     MATRIX rotation;
     VECTOR position;
@@ -4624,9 +4624,9 @@ void Contact_carry_actor_pose(u8 *actor, u8 *carrier) {
             RotMatrixYXZ(&turn, &rotation);
             func_800301A8(&rotation, &position, &carrier_prev);
         }
-        *(s32 *)(actor + 0x1C) = (u32)position.vx + carrier_pos.vx - carrier_prev.vx; /* PS1-layout */
-        *(s32 *)(actor + 0x20) = (u32)position.vy + carrier_pos.vy - carrier_prev.vy; /* PS1-layout */
-        *(s32 *)(actor + 0x24) = (u32)position.vz + carrier_pos.vz - carrier_prev.vz; /* PS1-layout */
+        *(s32 *)(actor + 0x1C) = position.vx + carrier_pos.vx - carrier_prev.vx; /* PS1-layout */
+        *(s32 *)(actor + 0x20) = position.vy + carrier_pos.vy - carrier_prev.vy; /* PS1-layout */
+        *(s32 *)(actor + 0x24) = position.vz + carrier_pos.vz - carrier_prev.vz; /* PS1-layout */
         func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values);
         *(u16 *)(actor + 0x56) += *(u16 *)(carrier + 0x56) - *(u16 *)(carrier + 0x5E); /* PS1-layout */
     }
@@ -9056,7 +9056,7 @@ void Weapon_refill_normal_row_one(u8 *gauge_record) {
     s32 interval;
     s32 weapon_row;
 
-    max_charge = Weapon_get_slot_max_charge((u8 *)pl, 1);
+    max_charge = func_80037604((u8 *)pl, 1);
     weapon_row = D_800B5321[0];
     interval = -(*((s8 *)pl + weapon_row * 8 + 0x4F5) != 7) & 0x11; /* PS1-layout: per-player bytes 8 apart */
     if (weapon_row == 1) {
@@ -9713,7 +9713,7 @@ extern s8 D_800B5322[]; /* Player_work + 0x172: the player slot (outside the gp 
  * With charge nonzero, adds 16 units up to the table limit before returning.
  * The unlimited-charge entry is always treated as full. */
 s32 Weapon_charge_selected_special(s32 charge) {
-    s32 max_charge = Weapon_get_slot_max_charge(D_800B51B0, D_800B5322[0]);
+    s32 max_charge = func_80037604(D_800B51B0, D_800B5322[0]);
     u8 *row;
     s16 current_charge;
     u32 charge_offset = 0x4FA; /* the offset of the halfword in the row, kept out of the address constant (the original adds it after the row address) */

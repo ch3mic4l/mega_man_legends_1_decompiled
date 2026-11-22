@@ -69,7 +69,7 @@ s32 func_800375D4(u8 *player, s32 slot_index) {
 
 /* Read the maximum charge from halfword 1, indexed by the slot's charge level.
  * The equip menu compares it against the current charge at slot +6. */
-s32 Weapon_get_slot_max_charge(u8 *player, s32 slot_index) {
+s32 func_80037604(u8 *player, s32 slot_index) {
     return PS1_P(s16, D_80089EAC[slot_index])[*((s8 *)player + (s32)((u32)slot_index << 3) + 0x4F5) * 4 + 1];
 }
 
@@ -474,49 +474,37 @@ void Camera_aim_scene_at_point(s32 *eye, s32 *target, s32 unused_c, void *unused
     func_80038370(eye, target);
 }
 
-/* The matrix begins at scratchpad +0xE0. Its translation begins at
- * +0xF4, where ApplyMatrixLV uses a VECTOR view and writes x, y and z.
- * The eight-word view copies +0xE0..+0xFF, including the matrix pad. */
-typedef union {
-    MATRIX matrix;
-    struct {
-        u32 words[8];
-    } copy;
-    struct {
-        u32 rotation_words[5];
-        VECTOR translation;
-    } view;
-} CameraScratchView;
-PS1_LAYOUT(CameraScratchView, 0x24);
+typedef struct {
+    u32 w[8];
+} Words32;
 
-/* Builds the view from the eye position and the Y and X angles.
- * Stores the transposed rotation and transformed negative eye at
- * scratchpad +0x08 for projection. Saves the narrowed eye at +0x28
- * and D_800A39F0. No linked caller identified. */
-void Camera_set_view_from_eye(s32 *eye, s32 angle_y, s32 angle_x) {
-    CameraScratchView *inverse = MEMMAP_PTR(SCRATCHPAD(0xE0));
-    VECTOR negated_eye;
-    s32 eye_x, eye_y, eye_z;
+/* Builds a camera rotation and its transpose from pitch and negated yaw in D_800A3A10.
+ * Applies the transpose to the negated eye vector, storing the result at scratchpad +0xF4.
+ * The original eye coordinates are narrowed into scratchpad +0x28 and D_800A39F0.
+ * Copies the scratchpad matrix at +0xE0 to +0x08 after writing the translation. */
+void func_800384F0(s32 *eye, s32 pitch, s32 yaw) {
+    VECTOR pos;
+    s32 x, y, z;
 
-    D_800A3A10[0].vx = (0u - angle_x) & 0xFFF;
-    D_800A3A10[0].vy = angle_y & 0xFFF;
+    D_800A3A10[0].vx = -yaw & 0xFFF;
+    D_800A3A10[0].vy = pitch & 0xFFF;
     D_800A3A10[0].vz = 0;
     RotMatrixYXZ(&D_800A3A10[0], (MATRIX *)MEMMAP_PTR(SCRATCHPAD(0xC0)));
-    TransposeMatrix((MATRIX *)MEMMAP_PTR(SCRATCHPAD(0xC0)), &inverse->matrix);
-    negated_eye.vx = 0u - eye[0];
-    negated_eye.vy = 0u - eye[1];
-    negated_eye.vz = 0u - eye[2];
-    ApplyMatrixLV(&inverse->matrix, &negated_eye, &inverse->view.translation);
-    eye_x = 0u - negated_eye.vx;
-    eye_y = 0u - negated_eye.vy;
-    eye_z = 0u - negated_eye.vz;
-    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x28)) = eye_x;
-    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2A)) = eye_y;
-    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2C)) = eye_z;
-    ((CameraScratchView *)MEMMAP_PTR(SCRATCHPAD(8)))->copy = inverse->copy;
-    D_800A39F0[0] = (s16)eye_x; /* codegen: the cast is needed: without it 15 differing lines, 344 -> 336 B */
-    D_800A39F0[1] = (s16)eye_y; /* codegen: the cast is needed: without it 11 differing lines, 344 -> 336 B */
-    D_800A39F0[2] = (s16)eye_z; /* codegen: the cast is needed: without it 4 differing lines, 344 -> 336 B */
+    TransposeMatrix((MATRIX *)MEMMAP_PTR(SCRATCHPAD(0xC0)), (MATRIX *)MEMMAP_PTR(SCRATCHPAD(0xE0)));
+    pos.vx = -eye[0];
+    pos.vy = -eye[1];
+    pos.vz = -eye[2];
+    ApplyMatrixLV((MATRIX *)MEMMAP_PTR(SCRATCHPAD(0xE0)), &pos, (VECTOR *)MEMMAP_PTR(SCRATCHPAD(0xF4)));
+    x = -pos.vx;
+    y = -pos.vy;
+    z = -pos.vz;
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x28)) = x;
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2A)) = y;
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2C)) = z;
+    *(Words32 *)MEMMAP_PTR(SCRATCHPAD(8)) = *(Words32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
+    D_800A39F0[0] = (s16)x; /* codegen: the cast is needed: without it 15 differing lines, 344 -> 336 B */
+    D_800A39F0[1] = (s16)y; /* codegen: the cast is needed: without it 11 differing lines, 344 -> 336 B */
+    D_800A39F0[2] = (s16)z; /* codegen: the cast is needed: without it 4 differing lines, 344 -> 336 B */
 }
 
 typedef struct {
@@ -1311,7 +1299,7 @@ extern s32 D_800A399C[]; /* extent unknown; incomplete array preserves absolute 
 /* Copy the destination vector and set the distance, yaw and pitch used
  * by Camera_scene_step's move interpolation. The vector copy starts at
  * CamPos.tx and spans the whole 16-byte destination. */
-void Camera_set_move_destination(s32 *target, s32 distance, s32 yaw, s32 pitch) {
+void func_80039CEC(s32 *target, s32 distance, s32 yaw, s32 pitch) {
     memcpy(&D_800A39C0[0].tx, target, 16);
     D_800A3994[0] = distance;
     D_800A3998[0] = yaw;

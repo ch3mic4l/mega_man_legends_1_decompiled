@@ -1267,21 +1267,21 @@ void func_80105C14(void) {
 void func_80105C34(void) {}
 
 /* Calls func_8001E6C0(0, 0, 0). If Sce_flag_test(0x629) is set, D_800BC7F0 = &D_8012411C, the handler-table pointer fA4
- * (+0xA4) = &D_80124374 and Scene_select_flag_in_group(0x2E1) is called; otherwise D_800BC7F0 = &D_80123F74 and fA4 = &D_801242C4.
+ * (+0xA4) = &D_80124374 and func_8001E390(0x2E1) is called; otherwise D_800BC7F0 = &D_80123F74 and fA4 = &D_801242C4.
  * Then clears f0B, the state byte (+0x0A) and the word at +0x0C, and calls func_8001DA8C(0x52C). */
 void func_80105C3C(StgRec *r) {
     func_8001E6C0(0, 0, 0);
     if (Sce_flag_test(0x629U) != 0) {
         D_800BC7F0 = PS1_A(&D_8012411C);
         ((StgHdlRec *)r)->fA4 = PS1_A(&D_80124374);
-        Scene_select_flag_in_group(0x2E1);
+        func_8001E390(0x2E1);
     } else {
         D_800BC7F0 = PS1_A(&D_80123F74);
         ((StgHdlRec *)r)->fA4 = PS1_A(&D_801242C4);
     }
     r->f0B = 0;
     r->state = 0;
-    STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
+    *(u32 *)((u8 *)r + 0xC) = 0; /* PS1-layout */
     r->f0B = 0;
     r->state = 0;
     func_8001DA8C(0x52CU);

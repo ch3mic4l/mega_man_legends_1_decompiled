@@ -2379,7 +2379,7 @@ void func_8011C5C4(ObjHdr *h) {
 
 void func_800177CC(void *, void *);
 typedef struct ActAnimColor ActAnimColor; /* defined in src/main/actor_anim.c; only passed by pointer here */
-void Actor_reset_24_joint_scales(ActAnimColor *);
+void func_80033500(ActAnimColor *);
 
 /* The tail of this record from 0x440 (PS1-layout view over the record from its base, like StgMove): the 0x440 sub-record, the flag
  * word at 0x51C and the colour row word at 0x520 (both read by the text_8011C870 handlers). */
@@ -2391,7 +2391,7 @@ typedef struct {
 } St1aRecTail;
 PS1_LAYOUT(St1aRecTail, 0x524);
 
-/* Init of a stage record: f00 mask 0x42, func_8002F9C4, Actor_reset_24_joint_scales, zeroes 0x440..0x520 (func_800177CC); then scale/colour,
+/* Init of a stage record: f00 mask 0x42, func_8002F9C4, func_80033500, zeroes 0x440..0x520 (func_800177CC); then scale/colour,
  * flags 0, row 1 when D_800C1B6B >= 2 (else 0), pos, fix and their copies, f08 = 1, clears f44..f4A, f54..f58, f64/f66, f78,
  * f10, f09. Last it posts an animation request (0, 0) in the sub-record and serves it at once (func_800322A8). Kind not known. */
 void func_8011C620(StgRec *record) {
@@ -2399,7 +2399,7 @@ void func_8011C620(StgRec *record) {
 
     record->f00 |= 0x42;
     func_8002F9C4((u8 *)record, NULL);
-    Actor_reset_24_joint_scales((ActAnimColor *)record);
+    func_80033500((ActAnimColor *)record);
     func_800177CC(sub, &((St1aRecTail *)record)->row);
     record->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(record, 0x200, 0x4210);

@@ -190,7 +190,7 @@ static const struct {
     {"func_80031AA4", functest_func_80031AA4},
     {"func_80031D5C", functest_func_80031D5C},
     {"Load_screen_quads_init", functest_Load_screen_quads_init},
-    {"Map_classify_wall_box", functest_Map_classify_wall_box},
+    {"func_8004E304", functest_func_8004E304},
     {"Camera_yaw_limit", functest_Camera_yaw_limit},
     {"Game_format_play_time", functest_Game_format_play_time},
     {"func_80022FD4", functest_func_80022FD4},
