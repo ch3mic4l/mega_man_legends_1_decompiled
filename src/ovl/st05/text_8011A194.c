@@ -4576,7 +4576,7 @@ void func_80051BAC(u8 *rec);
  * is cleared. The halfwords f90, +0x92 and f94 are gathered into a position; when the mask 1 of f03 is clear, func_800341BC registers a
  * 0x20 area there (flag 0x4000 when the state byte is not 0, else 0x8000, handle word +0x9C) and func_80051BAC(rec) is called. Ends with
  * func_8002C8CC(rec, 0x3C, 0x200, 0).
- * The throwable object's per-frame wrapper: runs its five-entry handler row D_8012DB2C (slot 0 Stg_throwable_launch). */
+ * The throwable object's per-frame wrapper: runs its five-entry handler row D_80132170 (slot 0 Stg_throwable_launch). */
 void Stg_throwable_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     u16 effect_pos[4]; /* func_800341BC copies 8 bytes from its first argument: the fourth halfword is never written (stack residue on the PS1) */

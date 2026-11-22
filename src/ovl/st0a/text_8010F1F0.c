@@ -1407,7 +1407,7 @@ extern u32 D_80116530[];
 /* An object handler (row of D_8011A5D4): runs the state handler (the row D_80116530 by byte +8), steps the animation frame +0xF (0..5) unless flag 1 of byte +3 is set and, with the flag
  * clear, starts the effect func_800341BC at the three halfwords +0x90 (0x4000 when the state +0xA is set, else 0x8000) and calls func_80051BAC, then func_8002C8CC.
  * The same function as st00's Stg_throwable_run (identical asm: tools/families.py).
- * The throwable object's per-frame wrapper: runs its five-entry handler row D_80114818 (slot 0 Stg_throwable_launch). */
+ * The throwable object's per-frame wrapper: runs its five-entry handler row D_80116530 (slot 0 Stg_throwable_launch). */
 void Stg_throwable_run(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     u16 at[4]; /* the fourth halfword stands for the original's unwritten stack padding: func_800341BC reads eight bytes */

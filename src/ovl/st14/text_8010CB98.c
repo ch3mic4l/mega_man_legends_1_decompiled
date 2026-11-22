@@ -1813,7 +1813,7 @@ extern u32 D_80115E60[];
  * f03 has mask 0x01 clear: func_800341BC(&pos, 0x20, 0, 0x4000 if state != 0 else 0x8000, f01, rec
  * + 0x9C, 0x08000000, 0, 0x80), then func_80051BAC(rec). Always last: func_8002C8CC(rec, 0x3C,
  * 0x200, 0).
- * The throwable object's per-frame wrapper: runs its five-entry handler row D_80114694 (slot 0 Stg_throwable_launch). */
+ * The throwable object's per-frame wrapper: runs its five-entry handler row D_80115E60 (slot 0 Stg_throwable_launch). */
 void Stg_throwable_run(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     StgPos pos; /* w is never written: the source is read as 8 bytes (stack residue on the PS1, PS1_RESIDUE below) */

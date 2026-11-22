@@ -794,7 +794,7 @@ void func_80051BAC(u8 *);
 extern u32 D_8011E2A8[];
 
 /* Per-frame wrapper: calls the handler D_8011E2A8[f08] with the record; when f03 mask 1 is clear, f0F + 1, and in every case f0F = 0 when it is 6; copies the halfwords at +0x90/+0x92/+0x94 into an 8-byte source and, with f03 mask 1 clear, calls func_800341BC (mode 0x4000 when state != 0, otherwise 0x8000, 0x20, f01, the +0x9C area) and func_80051BAC; ends with func_8002C8CC(0x3C, 0x200, 0).
- * The throwable object's per-frame wrapper: runs its five-entry handler row D_8011CDD8 (slot 0 Stg_throwable_launch). */
+ * The throwable object's per-frame wrapper: runs its five-entry handler row D_8011E2A8 (slot 0 Stg_throwable_launch). */
 void Stg_throwable_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u16 src[4]; /* the 8-byte position source func_800341BC reads: x, y, z and one unwritten halfword */
