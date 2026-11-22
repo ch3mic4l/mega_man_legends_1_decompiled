@@ -842,7 +842,7 @@ void St05_set_trial_player_start_pose(StgRec *arg0);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 void func_8012B8FC(StgRec *arg0);
 void func_8001D854(u8);
-void func_8012BB3C(void);
+void St05_release_scene_objects(void);
 extern u8 D_80098788;
 extern s16 D_80098A72;
 extern s16 D_800AD146;
