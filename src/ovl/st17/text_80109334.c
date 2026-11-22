@@ -686,6 +686,19 @@ extern u32 D_8009884C;
 extern u8 D_80122AC8[0x40];
 extern u8 D_80122ACC[0x3C];
 
+typedef struct {
+    u32 hit;
+    u32 near_state;
+} St17OrbitHit;
+PS1_LAYOUT(St17OrbitHit, 8);
+
+/* The split label for the second word of each hit entry. */
+typedef struct {
+    u32 near_state;
+} St17OrbitNearState;
+PS1_LAYOUT(St17OrbitNearState, 4);
+
+
 /* The sub-record at 0x4E0 as func_8010A530 fills it (PS1-layout: offsets in the comments): three halfwords, then a position pair and its copy. */
 typedef struct {
     s16 f00;        /* 0x00 */
@@ -704,10 +717,10 @@ void func_8010A530(StgRec *obj) {
     u32 i;
     s16 h;
 
-    *(u16 *)&obj->f158 = 0x200; /* PS1-layout: halfword at the low half of the word */
-    *(u16 *)((u8 *)obj + 0x15A) = 0x200; /* PS1-layout */
-    obj->f15C = 0x200;
-    obj->f15E = 0x4210;
+    ((StgScale *)((u8 *)obj + STG_OFF(StgRec, f158)))->x = 0x200;
+    ((StgScale *)((u8 *)obj + STG_OFF(StgRec, f158)))->y = 0x200;
+    ((StgScale *)((u8 *)obj + STG_OFF(StgRec, f158)))->z = 0x200;
+    ((StgScale *)((u8 *)obj + STG_OFF(StgRec, f158)))->colour = 0x4210;
     obj->f54 = 0;
     obj->f56 = 0x400;
     obj->f58 = 0;
@@ -740,8 +753,8 @@ void func_8010A530(StgRec *obj) {
     obj->f24 = (u32)(s32)obj->pos.z << 0x10;
     obj->f20 = (u32)(s32)obj->pos.y << 0x10;
     for (i = 0; i < 0x40; i += 8) {
-        *(u32 *)(D_80122AC8 + i) = 0;
-        *(u32 *)(D_80122ACC + i) = 0;
+        ((St17OrbitHit *)(D_80122AC8 + i))->hit = 0;
+        ((St17OrbitNearState *)(D_80122ACC + i))->near_state = 0;
     }
     c->f02 = 0x80;
     c->f04 = 0x3C;
