@@ -1566,7 +1566,7 @@ void Stg_ground_obj_mode3_run(StgRec *rec) {
 
 /* Mode 3 step 0: fAC = 5, sub flag 2 set, the timer sub.f4 = (the halfword at +0x34A & 0x1F) + 0x1E; next step. */
 void Stg_ground_obj_mode3_start(StgRec *rec) {
-    u8 next_step = rec->f09;
+    u32 next_step = rec->f09;
     u32 flags;
     u32 seed;
 
