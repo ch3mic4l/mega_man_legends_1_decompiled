@@ -3891,17 +3891,17 @@ PS1_LAYOUT(St17FlashParentPose, 0x268);
 STATIC_ASSERT(STG_OFF(St17FlashParentPose, joint_pos) == 0x180, st17_flash_parent_joint_pos_off);
 STATIC_ASSERT(STG_OFF(St17FlashParentPose, joint_mtx) == 0x1E8, st17_flash_parent_joint_mtx_off);
 
-/* Effect init (state 1): sets the effect's state and draw fields, takes f22/f23 from D_8011C270 by f0F, then places it on
- * slot f0D of the entry func_80036294(f0C): the slot's {x, z} offset from D_8011C2A4, turned by the slot's matrix
- * (ApplyMatrix) and added to the slot's position, goes to f1C/f1E/f20; f28 = f0D * 10 + 0xA0 (the countdown). */
-void func_80113894(StgRec *rec)
+/* Initializes the kind 0x1A effect before its screen flash.
+ * Rotates the selected offset by the parent joint's matrix and adds the joint position.
+ * The joint number (1 through 3) sets the delay before state 1 starts the flash. */
+void St17_init_type_1A_screen_flash(StgRec *rec)
 {
     StgFx *fx = (StgFx *)rec;
-    St17FlashParentPose *obj;
-    SVECTOR in;
-    StgPos pos;
-    VECTOR out;
-    MATRIX mtx;
+    St17FlashParentPose *parent;
+    SVECTOR offset;
+    StgPos joint_pos;
+    VECTOR rotated;
+    MATRIX joint_mtx;
 
     fx->f08 = 1;
     fx->f0E = 2;
@@ -3915,19 +3915,19 @@ void func_80113894(StgRec *rec)
     fx->f22 = D_8011C270[fx->f0F * 2]; /* NEEDED: f0F reread for both bytes; one u8 local costs 12 lines, 476 -> 472 B (formlint) */
     fx->f23 = D_8011C271[fx->f0F * 2];
     fx->f24 = 0x30;
-    obj = (St17FlashParentPose *)func_80036294((s8)fx->f0C);
-    mtx = obj->joint_mtx[(s8)fx->f0D];
-    in.vx = D_8011C2A4[(s8)fx->f0D - 1].x;
-    in.vy = 0;
-    in.vz = D_8011C2A4[(s8)fx->f0D - 1].z;
-    ApplyMatrix(&mtx, &in, &out);
-    pos = obj->joint_pos[(s8)fx->f0D];
-    out.vx += pos.x;
-    out.vy += pos.y;
-    out.vz += pos.z;
-    fx->f1C = out.vx;
-    fx->f1E = out.vy;
-    fx->f20 = out.vz;
+    parent = (St17FlashParentPose *)func_80036294((s8)fx->f0C);
+    joint_mtx = parent->joint_mtx[(s8)fx->f0D];
+    offset.vx = D_8011C2A4[(s8)fx->f0D - 1].x;
+    offset.vy = 0;
+    offset.vz = D_8011C2A4[(s8)fx->f0D - 1].z;
+    ApplyMatrix(&joint_mtx, &offset, &rotated);
+    joint_pos = parent->joint_pos[(s8)fx->f0D];
+    rotated.vx += joint_pos.x;
+    rotated.vy += joint_pos.y;
+    rotated.vz += joint_pos.z;
+    fx->f1C = rotated.vx;
+    fx->f1E = rotated.vy;
+    fx->f20 = rotated.vz;
     fx->f28 = (s8)fx->f0D * 10 + 0xA0;
 }
 
