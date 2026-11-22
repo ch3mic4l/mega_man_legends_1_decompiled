@@ -715,7 +715,7 @@ PS1_LAYOUT(StgSpawnCur, 0x18);
 void func_8010A530(StgRec *obj) {
     StgSpawnCur *c;
     u32 i;
-    s16 h;
+    s32 h;
 
     ((StgScale *)((u8 *)obj + STG_OFF(StgRec, f158)))->x = 0x200;
     ((StgScale *)((u8 *)obj + STG_OFF(StgRec, f158)))->y = 0x200;
@@ -746,7 +746,7 @@ void func_8010A530(StgRec *obj) {
     obj->f6E = h;
     c->pos2 = c->pos;
     c->f00 = (u16)obj->f56 + 0x400;
-    obj->pos.x = (u16)c->pos.x;
+    obj->pos.x = c->pos.x;
     obj->pos.z = (u16)c->pos.z - 0xE00;
     obj->pos.y = (u16)c->pos.y - 0x800;
     obj->f1C = (u32)(s32)obj->pos.x << 0x10;
