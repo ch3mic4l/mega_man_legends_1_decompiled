@@ -497,11 +497,12 @@ void func_8011214C(StgRec *obj) {
     }
 }
 
-/* Mode 2 of the stage object's mode table D_80131380: gives the object's pool slot back and then the slot of the object linked at +0x36C. The link is 0 when the allocation
- * of that companion failed (the pool was full); the original then still runs func_80031824 on address 0 (PS1_P_LOW, as the companion update in Stg_update_actor_and_companion does). */
-void func_80112230(StgRec *obj) {
-    func_80031824((u8 *)obj);
-    func_80031824(PS1_P_LOW(u8, *(u32 *)((u8 *)obj + 0x36C))); /* PS1-layout: the link word at +0x36C (the member f36C is two bytes wide) */
+/* Mode D_80131380[2]: frees the object's pool slot (func_80031824) and then the companion's, linked by the word at +0x36C.
+ * The link is 0 when the companion's allocation failed (the pool was full); the original then still frees address 0
+ * (PS1_P_LOW, as Stg_update_actor_and_companion's companion update does). */
+void St05_free_actor_and_companion(StgRec *actor) {
+    func_80031824((u8 *)actor);
+    func_80031824(PS1_P_LOW(u8, *(u32 *)((u8 *)actor + 0x36C))); /* PS1-layout: the link word at +0x36C (the member f36C is two bytes wide) */
 }
 
 /* Calls func_80112284(rec). */

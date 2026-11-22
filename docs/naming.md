@@ -604,6 +604,9 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st05 0x8012CBA8` | `St05_update_timed_trial_object` | func | Behaviour (m7-stgsingle20 r1). Slot 50 of the object call table D_8012DC30. Runs D_80137AA4[f08] (St05_update_timed_trial is [1]), then copies the player's pos2 (Player_work +0x2C) to +0x14. |
+| `st05 0x80117300` | `St05_select_talk_message` | func | Behaviour (m7-stgsingle20 r1). Called by func_80116F7C for func_80063BC8: message 0x4A when Sce flag 0x679 is set, else 0x48 when flag 0x546 is set, else 0x46. |
+| `st05 0x80112230` | `St05_free_actor_and_companion` | func | Behaviour (m7-stgsingle20 r1). D_80131380[2]. func_80031824 on the object, then on the companion linked at +0x36C (0 when its allocation failed). |
 | `st05 0x8011DDF8` | `St05_update_kind9_scene_actor` | func | Behaviour (m7-stgsingle20 r1). Slot 5 of the object call table D_8012D9A4. Runs D_80131A5C[f08], whose entries are St05_init_kind9_scene_actor, St05_step_kind9_animation and the kind-9 modes, then the func_8002C8CC effect. |
 | `st05 0x80125678` | `St05_update_hit_spin_actor` | func | Behaviour (m7-stgsingle20 r1). Slot 34 of the object call table D_8012DB2C. Saves motion and runs D_801323AC[f08] (Stg_hit_spin_step is entry 1), then clears the word +0xBC. |
 | `st05 0x8011EBAC` | `St05_update_animation_block_actor` | func | Behaviour (m7-stgsingle20 r1). D_80131B10[1], after Stg_init_animation_block (D_80131B10[0]). Runs D_80131B1C[f09] (Stg_step_actor_anim_timeline, Stg_step_animation_state), then St05_step_animation_block_cue. |

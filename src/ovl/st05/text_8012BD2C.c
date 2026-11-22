@@ -411,7 +411,7 @@ void func_80111430(u8 *arg0, u8 arg1);
 void func_80111450(u8 *arg0, u8 arg1);
 extern u32 D_8013136C[];
 void Stg_npc_rise_away_run(StgRec *arg0);
-void func_80112230(StgRec *arg0);
+void St05_free_actor_and_companion(StgRec *arg0);
 extern u32 D_801313F8[];
 void func_801143D8(StgRec *arg0);
 void func_801144D4(StgRec *arg0);
@@ -438,7 +438,7 @@ void func_80116CF0(StgRec *arg0);
 extern u32 D_80131820[];
 extern s32 D_80131824[3];
 void func_80117130(StgRec *arg0);
-s32 func_80117300(void);
+s32 St05_select_talk_message(void);
 extern u32 D_80131830[];
 void func_80117344(ObjHdr *arg0);
 extern u32 D_8013183C[];
@@ -1260,7 +1260,7 @@ void func_8012C9B0(StgRec *obj) {
 void func_8005C230(s32);
 extern u32 D_80137A98[];
 
-/* Step D_80137AA4[1] (run by func_8012CBA8): runs the timed-trial state D_80137A98[f09] (St05_step_timed_trial_setup,
+/* Step D_80137AA4[1] (run by St05_update_timed_trial_object): runs the timed-trial state D_80137A98[f09] (St05_step_timed_trial_setup,
  * St05_step_timed_trial, ...), then func_8005C230 with the word at f48. */
 void St05_update_timed_trial(StgRec *rec) {
     PS1_FN(StgFn, D_80137A98[rec->f09])(rec);
@@ -1271,7 +1271,7 @@ extern s8 D_800C1B88;
 extern u8 D_800C356E;
 extern u8 D_800C356F;
 
-/* Step D_80137AA4[2] of an st05 record (state f09; called through func_8012CBA8): requests message 0x38, waits for the
+/* Step D_80137AA4[2] of an st05 record (state f09; called through St05_update_timed_trial_object): requests message 0x38, waits for the
  * message window to close (D_80098A58 mask 0x08000000), then fills the stage request D_800C3560..D_800C3571 for stage 8,
  * entry 2 (mode 1). Once the request mode reads 2 it steps it to 3, sets D_800AD146 = 0x7F, flags 0x7E0 and 0x200 and
  * D_800C1B88 = 1, and calls func_80042314 on the player and func_80031A4C on the record. */
@@ -1316,12 +1316,14 @@ typedef struct {
 
 extern u32 D_80137AA4[];
 
-/* Calls the function in D_80137AA4 at index f08 with the record, then copies 8 bytes from D_800B51DC to offset 0x14 of the record. */
-void func_8012CBA8(ObjHdr *h) {
-    StgRec *obj = (StgRec *)h;
-    PS1_FN(StgFn, D_80137AA4[obj->f08])(obj);
+/* Per-frame step in slot 50 of the object call table D_8012DC30: runs the timed-trial step D_80137AA4[f08]
+ * (St05_update_timed_trial, St05_step_message_38_exit_to_stage8, ...), then copies the player's pos2 (Player_work +0x2C)
+ * to the record's position at +0x14. */
+void St05_update_timed_trial_object(ObjHdr *hdr) {
+    StgRec *rec = (StgRec *)hdr;
+    PS1_FN(StgFn, D_80137AA4[rec->f08])(rec);
     /* PS1-layout: record views use the explicit byte offsets below. */
-    *(Bytes8 *)((u8 *)obj + 0x14) = *(Bytes8 *)D_800B51DC;
+    *(Bytes8 *)((u8 *)rec + 0x14) = *(Bytes8 *)D_800B51DC;
 }
 
 extern u32 D_80137AB0[];

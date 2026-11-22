@@ -410,7 +410,7 @@ void func_80111430(u8 *arg0, u8 arg1);
 void func_80111450(u8 *arg0, u8 arg1);
 extern u32 D_8013136C[];
 void Stg_npc_rise_away_run(StgRec *arg0);
-void func_80112230(StgRec *arg0);
+void St05_free_actor_and_companion(StgRec *arg0);
 extern u32 D_801313F8[];
 void func_801143D8(StgRec *arg0);
 void func_801144D4(StgRec *arg0);
@@ -439,12 +439,12 @@ s32 func_801171D0(StgRec *);
 extern u8 D_800987B5;
 
 void func_80117130(StgRec *rec);
-s32 func_80117300(void);
+s32 St05_select_talk_message(void);
 
 /* Switch on f08. Case 0: func_80117130(rec), f08++. Case 1: f08++ when func_801171D0(rec) is
  * nonzero. Case 2: turns f56 toward the player (f56 = (f56 + func_80031BEC(&pos, &pl->pos, f56,
  * f64)) & 0xFFF); when the turn is 0 as an s16 and func_8003A13C() is 0: func_80063BC8(&pos, 3,
- * 0, func_80117300()), func_800322A8(rec, 8, 0), f09 = 0, f08++. Case 3: when D_800987B0[0] is
+ * 0, St05_select_talk_message()), func_800322A8(rec, 8, 0), f09 = 0, f08++. Case 3: when D_800987B0[0] is
  * 0: Camera_move_end_scene_restore(); when D_800987B5 is 0x48 also func_8001DCD0(0x546),
  * func_8001DCD0(0x235), func_8001DA8C(0x213), f08 = 0xA; then f08++. Case 4: when
  * func_8003A13C() is 0: pl->fBD &= 0xBF, pl->f00 |= 2, f08 = 1. Always ends with
@@ -469,7 +469,7 @@ void func_80116F7C(StgRec *obj) {
         /* NEEDED (formlint): cast `(s16)` removed (expression): 12 differing lines, size 436 -> 432 B. */
         if ((s16)turn == 0) {
             if (func_8003A13C() == 0) {
-                func_80063BC8((s32)PS1_A(&obj->pos), 3, 0, func_80117300());
+                func_80063BC8((s32)PS1_A(&obj->pos), 3, 0, St05_select_talk_message());
                 func_800322A8((u8 *)obj, 8, 0);
                 obj->f09 = 0;
                 obj->f08 = obj->f08 + 1;
@@ -559,21 +559,21 @@ s32 func_801171D0(StgRec *obj) {
     return 0;
 }
 
-/* Returns 0x4A when Sce_flag_test(0x679) is nonzero; otherwise 0x48 when Sce_flag_test(0x546) is
- * nonzero, else 0x46. */
-s32 func_80117300(void) {
-    s32 selection;
+/* The message that func_80116F7C's actor opens (func_80063BC8) once it faces the player: 0x4A when story flag 0x679 is
+ * set, else 0x48 when flag 0x546 is set, else 0x46. */
+s32 St05_select_talk_message(void) {
+    s32 message;
 
     if (Sce_flag_test(0x679) == 0) {
         if (Sce_flag_test(0x546) != 0) {
-            selection = 0x48;
+            message = 0x48;
         } else {
-            selection = 0x46;
+            message = 0x46;
         }
     } else {
-        selection = 0x4A;
+        message = 0x4A;
     }
-    return selection;
+    return message;
 }
 
 extern u32 D_80131830[];
