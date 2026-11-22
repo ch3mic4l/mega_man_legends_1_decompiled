@@ -1472,6 +1472,28 @@ extern SndSlot D_800C1CC8[5];
 extern u8 D_80098788; /* gp-relative */
 extern s16 D_800AD14E[]; /* CD volume */
 
+/* Five resource slots, with the ID at +0 and the loaded data address at +4. */
+typedef struct {
+    u8 id, b1;
+    u8 pad2[2];
+    u32 addr;
+} SeqSlot;
+PS1_LAYOUT(SeqSlot, 8);
+
+/* One 8-byte slot of the sequence players at D_80098AF8 (four): the access number (-1 = free), the mode byte (-1 = none, 0 = a sequence,
+ * else a sequence of a SEP), the priority it was started with, the sequence number, a played flag and the command id that started it. */
+typedef struct {
+    s16 acc;
+    s8 mode;
+    s8 prio;
+    u8 seq;
+    u8 played;
+    s16 cmd;
+} SepSlot;
+PS1_LAYOUT(SepSlot, 8);
+extern SeqSlot D_80098AD0[5];
+extern SepSlot D_80098AF8[4];
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending.
  * 25 differing lines, sizes equal (m7-swfix23; 39 with the slot loop counting slots, `[i * 8]`: cc1 then keeps a pointer per array, the
@@ -1488,15 +1510,6 @@ extern u32 D_800AD160[];
 extern u8 D_80098840; /* gp-relative */
 extern u32 D_80098A50;            /* the address of the player's actor record */
 extern s8 D_80098AFA[]; /* as declared below */
-extern u8 D_80098AD0[]; /* with D_80098AFA, two fields of four 8-byte sound slots, 8 bytes apart (indexed by i * 8) */
-
-/* One 8-byte sequence slot (four, at D_80098AD0): two bytes and a data address. */
-typedef struct {
-    u8 id, b1;
-    u8 pad2[2];
-    u32 addr;
-} SeqSlot;
-PS1_LAYOUT(SeqSlot, 8);
 
 /* The two-word record SpuSetEnv gets. */
 typedef struct {
@@ -1540,7 +1553,7 @@ void Sound_init(void) {
     }
     for (i = 0; i < 0x20; i += 8) { /* i: the slot's byte offset */
         D_80098AFA[i] = -1;
-        D_80098AD0[i] = 0xFF;
+        ((u8 *)&D_80098AD0)[i] = 0xFF;
     }
     D_80098A50 = PS1_A(D_800B51B0);
     env.mask = 1;
@@ -1612,9 +1625,7 @@ s32 func_8001A050(s32 id, StgPos *at) {
     }
 }
 
-/* 8-byte sequence slots (PS1-layout), reached through three symbols: access number (s16), a byte that is -1 when the
- * slot is unused, a sequence number */
-extern s16 D_80098AF8[];
+/* Separate linker labels for the player slot mode and sequence bytes. */
 extern s8 D_80098AFA[];
 extern u8 D_80098AFC[];
 
@@ -1625,8 +1636,8 @@ s32 func_8001A0A8(s32 slot_index) {
     s32 playing = 0;
 
     if (D_80098AFA[slot_index * 8] != -1) {
-        if (D_80098AF8[slot_index * 4] != -1) {
-            playing = SsIsEos(D_80098AF8[slot_index * 4], D_80098AFC[slot_index * 8]);
+        if (D_80098AF8[slot_index].acc != -1) {
+            playing = SsIsEos(D_80098AF8[slot_index].acc, D_80098AFC[slot_index * 8]);
         }
     }
     return playing;
@@ -1679,8 +1690,6 @@ s32 Sound_find_bank_slot(s32 bank_id) {
     return -1;
 }
 
-extern u8 D_80098AD0[]; /* PS1-layout: 5 records of 8 bytes, id byte first (the SEP table; Sound_find_bank_slot's twin for the bank slots) */
-
 /* Find the loaded sequence resource for this command's sequence ID.
  * The open handlers use its slot to fetch the SEQ or SEP data address.
  * Returns -1 if the resource is absent. */
@@ -1689,7 +1698,7 @@ s32 Sound_find_sequence_slot(s32 sequence_id) {
     s32 slot_offset;
 
     for (slot = 0, slot_offset = 0; slot < 5; slot++, slot_offset += 8) {
-        if (D_80098AD0[slot_offset] == sequence_id) {
+        if (((const u8 *)&D_80098AD0)[slot_offset] == sequence_id) {
             return slot;
         }
     }
@@ -1940,61 +1949,48 @@ extern u8 D_80098AD4[]; /* sequence table addresses at stride eight */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: sequence-player twin of the SEP command below.
  * Equivalence test: src/pc/functest/Sound_command_start_sequence.c. */
-typedef struct { s16 access; s8 mode, priority; u8 sequence, played; s16 command; } MainSeqSlot;
-PS1_LAYOUT(MainSeqSlot, 8);
 s16 SsSeqOpen(u32 address, s16 bank);
 void SsSeqPlay(s16 access, s8 mode, s16 repeats);
 void Sound_command_start_sequence(u8 *request) {
-    /* PS1-layout: 8-byte command argument: signed id +2, force word +4; 4-byte command: bank +0, sequence +1, slot/priority +2; player slots use MainSeqSlot (8 bytes). */
+    /* PS1-layout: 8-byte command argument: signed id +2, force word +4; 4-byte command: bank +0, sequence +1, slot/priority +2; player slots use SepSlot (8 bytes). */
     u8 *command = Sound_command_records + *(s16 *)(request + 2) * 4;
     s32 bank = Sound_find_bank_slot(command[0] & 0x3F);
     s32 sequence;
-    MainSeqSlot *slot;
+    SepSlot *slot;
     if (bank == -1) return;
     sequence = Sound_find_sequence_slot(command[1] & 0x7F);
     if (sequence == -1) return;
-    slot = (MainSeqSlot *)D_80098AF8 + (command[2] >> 4);
-    if (*(s32 *)(request + 4) == 0 && slot->played && slot->command == *(s16 *)(request + 2)) return;
-    if ((command[2] & 15) < slot->priority) return;
-    if (slot->access != -1 && slot->mode != -1) {
+    slot = D_80098AF8 + (command[2] >> 4);
+    if (*(s32 *)(request + 4) == 0 && slot->played && slot->cmd == *(s16 *)(request + 2)) return;
+    if ((command[2] & 15) < slot->prio) return;
+    if (slot->acc != -1 && slot->mode != -1) {
         if (slot->mode == 0) {
-            func_80070114(slot->access);
-            SsSeqClose(slot->access);
+            func_80070114(slot->acc);
+            SsSeqClose(slot->acc);
         } else {
-            _SsSndPlay_8007013c(slot->access, slot->sequence);
-            SsSepClose(slot->access);
+            _SsSndPlay_8007013c(slot->acc, slot->seq);
+            SsSepClose(slot->acc);
         }
     }
-    slot->access = SsSeqOpen(*(u32 *)(D_80098AD4 + sequence * 8), D_800C1CC8[bank].v);
-    slot->priority = command[2] & 15;
+    slot->acc = SsSeqOpen(*(u32 *)(D_80098AD4 + sequence * 8), D_800C1CC8[bank].v);
+    slot->prio = command[2] & 15;
     slot->mode = 0;
-    if (slot->access != -1) {
+    if (slot->acc != -1) {
         if (command[1]) {
-            SsSeqPlay(slot->access, 1, 0);
+            SsSeqPlay(slot->acc, 1, 0);
         } else {
-            SsSeqPlay(slot->access, 1, 1);
+            SsSeqPlay(slot->acc, 1, 1);
         }
         D_800AD152[0] = 0x7F;
-        /* PS1-layout: 8-byte command argument: signed id +2, force word +4; 4-byte command: bank +0, sequence +1, slot/priority +2; player slots use MainSeqSlot (8 bytes). */
-        slot->command = *(u16 *)(request + 2);
+        /* PS1-layout: 8-byte command argument: signed id +2, force word +4; 4-byte command: bank +0, sequence +1, slot/priority +2; player slots use SepSlot (8 bytes). */
+        slot->cmd = *(u16 *)(request + 2);
     }
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Sound_command_start_sequence);
 #endif
 
-/* One 8-byte slot of the sequence players at D_80098AF8 (four): the access number (-1 = free), the mode byte (-1 = none, 0 = a sequence,
- * else a sequence of a SEP), the priority it was started with, the sequence number, a played flag and the command id that started it. */
-typedef struct {
-    s16 acc;
-    s8 mode;
-    s8 prio;
-    u8 seq;
-    u8 played;
-    s16 cmd;
-} SepSlot;
-PS1_LAYOUT(SepSlot, 8);
-extern u8 D_80098AD1[]; /* the SeqSlot table's byte b1 and its address, reached through their own symbols */
+extern u8 D_80098AD1[]; /* the SeqSlot table's b1 byte at its own linker label */
 extern s16 D_800AD152[];
 s16 SsSepOpen(u32 addr, s16 vab_id, s16 seq_num);
 void SsSepPlay(s16 access_num, s16 seq_num, s8 play_mode, s16 l_count);
@@ -2020,7 +2016,7 @@ void Sound_command_start_sep(u8 *request) {
     if (sep_index == -1) {
         return;
     }
-    slot = (SepSlot *)D_80098AF8 + (cmd[2] >> 4);
+    slot = D_80098AF8 + (cmd[2] >> 4);
     if (*(s32 *)(request + 4) == 0 && slot->played != 0 && slot->cmd == *(s16 *)(request + 2)) { /* PS1-layout */
         D_800AD152[0] = 0x7F;
         return;
@@ -2100,9 +2096,7 @@ typedef struct {
     u32 reverbCur; /* 0x20: the one in effect */
 } SndCtl;
 PS1_LAYOUT(SndCtl, 0x24); /* the view's extent (the fields the mixer uses from D_800AD140), not the size of the whole object */
-extern u8 D_800AD140[];
 extern s8 D_800C1B68[];
-extern s16 D_80098AF8[];
 extern s8 D_80098AFA[];
 extern u8 D_80098AFC[];
 void func_80070974(s32 arg0);
@@ -2158,7 +2152,7 @@ void Sound_mixer_step(void) {
     } else {
         SsSetStereo();
     }
-    sl = (SepSlot *)D_80098AF8;
+    sl = D_80098AF8;
     for (i = 0; i < 4; i++, sl++) {
         if (sl->acc != -1 && D_80098AFA[i * 8] != -1) {
             v = (s16)s->levelA * (s16)s->fade12 / 127;
@@ -2726,8 +2720,8 @@ void Cd_state_read_chunks(void) {
                     D_800C5604[4] = *(u32 *)(D_80098AD4 + rec[3] * 8) = rec[5] + SEQ_AREA;
                     *(u8 *)&D_800C5604[5] = 0;
                     offset = rec[3] * 8;
-                    if (D_80098AD0[offset] != rec[4]) {
-                        D_80098AD0[offset] = rec[4];
+                    if (((u8 *)&D_80098AD0)[offset] != rec[4]) {
+                        ((u8 *)&D_80098AD0)[offset] = rec[4];
                         *(u8 *)&D_800C5604[5] = 1;
                     }
                     break;
@@ -2738,8 +2732,8 @@ void Cd_state_read_chunks(void) {
                     D_800C5604[5] = *(u32 *)(D_80098AD4 + rec[3] * 8) = rec[6] + SEQ_AREA;
                     *(u8 *)&D_800C5604[6] = 0;
                     offset = rec[3] * 8;
-                    if (D_80098AD0[offset] != rec[4]) {
-                        D_80098AD0[offset] = rec[4];
+                    if (((u8 *)&D_80098AD0)[offset] != rec[4]) {
+                        ((u8 *)&D_80098AD0)[offset] = rec[4];
                         D_80098AD1[offset] = rec[5];
                         *(u8 *)&D_800C5604[6] = 1;
                     }
