@@ -18,8 +18,9 @@ What it does, in this order (every farm command runs from inside /farm/home/chri
    requirements.txt's pins, runs `configure_pc.py --repo-root <this tree>` and `--sanitize` (PC_REPO_ROOT names this tree, where the
    programs run), `ninja -j16` for build/pc (`pc` plus DISC_PROGRAMS, the disc checks' programs outside `pc`) and then
    build/pc-san (pc-san reuses build/pc's SDL3), records memory.peak and packs the top-level programs (build/pc/pc_*, build/pc-san/pc_*), their
-   build-revision sidecars (pc_*.rev: the link step's build_rev.py records the packed snapshot's revision and dirty flag, read here just before
-   packing and passed as job.sh's 4th argument, MML_BUILD_REV) and each tree's syms.ld into out.tar.zst with its sha256;
+   build-revision sidecars (pc_*.rev: the link step's build_rev.py records the packed snapshot's revision and dirty flag, read here from git
+   (never an inherited MML_BUILD_REV) just before packing, checked again after it (snapshot_prov(): `none` when the checkout moved or a clean
+   claim's pack differs from HEAD) and passed as job.sh's 4th argument, MML_BUILD_REV) and each tree's syms.ld into out.tar.zst with its sha256;
 5. waits (`farm wait ID` in 300 s steps), judges the job by `farm status --json` and job.sh's status file, fetches out.tar.zst,
    checks its sha256 and unpacks it here (every old local pc_*.rev sidecar deleted first);
 5b. a job the farm ended by its time limit or reported lost is resubmitted once with the same options and the next attempt's key
@@ -97,6 +98,7 @@ import secrets
 import shlex
 import shutil
 import subprocess
+import tarfile
 import sys
 import tempfile
 import time
@@ -294,6 +296,63 @@ def make_pack(root, dest, zstd):
     if trc or z.returncode:
         raise ff.FarmError(f"packing the tree failed (tar exit {trc}, zstd exit {z.returncode})")
     return len(files), dest.stat().st_size
+
+
+# what GNU tar's --exclude-vcs leaves out of the pack (make_pack): a tracked file under one of these names is no packed input
+VCS_NAMES = {"CVS", ".cvsignore", "RCS", "SCCS", ".git", ".gitignore", ".gitattributes", ".gitmodules", ".arch-ids", "{arch}", "=RELEASE-ID",
+             "=meta-update", "=update", ".bzr", ".bzrignore", ".bzrtags", ".hg", ".hgignore", ".hgtags", "_darcs"}
+
+
+def pack_matches_head(root, pack, zstd, rev):
+    """True when every file of commit REV that make_pack packs is in `pack` with REV's blob (content, and symlink or not), so a clean
+    provenance claim names what was packed even when the tree changed and changed back while tar read it. False on any difference, on a
+    hard-link member, or when git or the archive cannot be read."""
+    ls = subprocess.run(["git", "-C", str(root), "ls-tree", "-r", "-z", rev], capture_output=True)
+    if ls.returncode:
+        return False
+    want = {}
+    for ent in ls.stdout.split(b"\0"):
+        if not ent:
+            continue
+        meta, path = ent.split(b"\t", 1)
+        mode, kind, oid = meta.split()
+        name = path.decode("utf-8", "surrogateescape")
+        if kind == b"blob" and not VCS_NAMES.intersection(name.split("/")):
+            want[name] = (mode == b"120000", oid.decode())
+    z = subprocess.Popen([zstd, "-dc", str(pack)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    seen, ok = set(), True
+    try:
+        with tarfile.open(fileobj=z.stdout, mode="r|") as t:
+            for m in t:
+                name = m.name.removeprefix("./")
+                if name not in want:
+                    continue
+                link, oid = want[name]
+                if m.issym() == link and (m.issym() or m.isfile()):
+                    data = os.fsencode(m.linkname) if link else t.extractfile(m).read()
+                    if hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest() == oid:
+                        seen.add(name)
+                        continue
+                ok = False
+                break
+    except (tarfile.TarError, OSError):
+        ok = False
+    finally:
+        z.stdout.close()
+        z.kill()
+        rc = z.wait()
+    return ok and (rc == 0 or rc == -9) and seen == set(want)
+
+
+def snapshot_prov(root, pack, zstd, before):
+    """MML_BUILD_REV for the job (m7-farmid1fix3): BEFORE (git_state() just before make_pack) only when the checkout is still in that state
+    after the pack (same HEAD, same dirty flag) and, for a clean claim, the pack holds HEAD's files; otherwise `none`."""
+    rev, dirty = before
+    if not rev or build_rev.git_state(root) != before:
+        return "none"
+    if not dirty and not pack_matches_head(root, pack, zstd, rev):
+        return "none"
+    return build_rev.prov_text(rev, dirty)
 
 
 class Build:
@@ -963,8 +1022,9 @@ class Build:
         try:
             self.prepare()
             pack, jobsh = work / "src.tar.zst", work / "job.sh"
-            self.prov = build_rev.prov_text(*build_rev.tree_state(self.root))    # the packed snapshot's provenance, read just before packing
+            before = build_rev.git_state(self.root)     # the checkout's own state (git, never an inherited MML_BUILD_REV), read just before packing
             nfiles, nbytes = make_pack(self.root, pack, zstd)
+            self.prov = snapshot_prov(self.root, pack, zstd, before)    # `none` unless the pack is provably that state
             jobsh.write_text(job_script())
             say(f"{self.rev[:12]}: packed {nfiles} files ({nbytes / 1e6:.1f} MB); uploading to {self.dir}")
             self.stage(pack, jobsh)

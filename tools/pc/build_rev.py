@@ -49,9 +49,16 @@ def parse_prov(text):
 
 
 def tree_state(root=None):
-    """(HEAD's 40 hex digits, dirty flag), or (None, False) when git cannot tell. MML_BUILD_REV, when set, answers instead of git (a snapshot build)."""
+    """(HEAD's 40 hex digits, dirty flag), or (None, False) when git cannot tell. MML_BUILD_REV, when set, answers instead of git (a snapshot build:
+    the link step in the unpacked farm job reads it here). A checkout's own state is git_state()'s."""
     if ENV in os.environ:
         return parse_prov(os.environ[ENV])
+    return git_state(root)
+
+
+def git_state(root=None):
+    """tree_state() from git alone, never from MML_BUILD_REV (m7-farmid1fix3): the packer's view of the checkout it packs, so an inherited value
+    cannot name another tree's revision."""
     root = root or ROOT
     try:
         head = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True, timeout=60)

@@ -277,12 +277,26 @@ def env(tmp_path, monkeypatch):
         made["rem"] = FakeRemote(fake, sig)
         return made["rem"]
 
-    def pack(root, dest, zstd):
-        dest.write_bytes(b"pack")
-        return 1, 4
+    real_pack = pfb.make_pack
 
+    def pack(root, dest, zstd):
+        """A git tree (git_tree()) gets the real make_pack of its tracked files, so snapshot_prov() checks a real archive; fake.on_pack
+        (before, after) changes the checkout inside the pack, between the provenance lookup and the re-read."""
+        before, after = fake.on_pack
+        before()
+        if not (Path(root) / ".git").exists():
+            dest.write_bytes(b"pack")
+            n = (1, 4)
+        else:
+            n = real_pack(root, dest, zstd)
+        after()
+        return n
+
+    fake.on_pack = (lambda: None, lambda: None)
     monkeypatch.setattr(ff, "Remote", remote)
     monkeypatch.setattr(pfb, "make_pack", pack)
+    monkeypatch.setattr(pfb, "pack_list", lambda root: sorted(subprocess.run(["git", "ls-files", "-z"], cwd=root, check=True,
+                                                                             capture_output=True).stdout.decode().split("\0")[:-1]))
     monkeypatch.setattr(pfb, "local_gcc", lambda: "13.3.0")
     monkeypatch.setenv("PC_FARM_BUILD_FAST", "1")
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
@@ -1562,6 +1576,69 @@ def test_a_farm_build_without_provenance_leaves_no_stale_sidecar(env, capsys, mo
     for tree in ("build/pc", "build/pc-san"):
         assert (env["tree"] / tree / "pc_functest").read_text() == data
         assert not (env["tree"] / tree / "pc_functest.rev").exists() and build_rev.read(env["tree"] / tree / "pc_functest") == ""
+
+
+@needs_zstd
+@pytest.mark.parametrize("inherited", ["f" * 40, "f" * 40 + "+dirty", "none"])
+def test_the_packer_reads_git_never_an_inherited_build_rev(env, capsys, monkeypatch, inherited):
+    """m7-farmid1fix3 #1: a valid MML_BUILD_REV in the packer's environment (another tree's revision) neither reaches job.sh nor the sidecars:
+    the packer asks git (build_rev.git_state()); only the unpacked job's link step reads the value it passes."""
+    monkeypatch.setenv(build_rev.ENV, inherited)
+    head = git_tree(env["tree"])
+    data = "\x7fELF pc_functest"
+    env["fake"].functest = data
+    assert env["main"]() == 0
+    run = [c for c in env["fake"].calls if c[0] == "run"][0]
+    assert run[-1] == head
+    for tree in ("build/pc", "build/pc-san"):
+        assert build_rev.read(env["tree"] / tree / "pc_functest") == head[:12]
+
+
+def test_git_state_ignores_the_environment_and_tree_state_honours_it(tmp_path, monkeypatch):
+    head = git_tree(tmp_path)
+    monkeypatch.setenv(build_rev.ENV, "f" * 40 + "+dirty")
+    assert build_rev.git_state(tmp_path) == (head, False)
+    assert build_rev.tree_state(tmp_path) == ("f" * 40, True)
+
+
+def checkout_moves(tree, how):
+    """(before, after) for fake.on_pack: the checkout change made inside the pack."""
+    git = ["git", "-C", str(tree), "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
+    def commit():
+        (tree / "a.c").write_text("B")
+        subprocess.run(git + ["commit", "-qam", "b"], check=True)
+    nothing = lambda: None
+    return {"new-head": (commit, nothing),
+            "edited": (lambda: (tree / "a.c").write_text("X"), nothing),
+            "untracked": (lambda: (tree / "new.c").write_text("2"), nothing),
+            # an edit that is undone before the re-read: HEAD and the clean flag agree, but the pack holds X, not HEAD's a.c
+            "edited-and-restored": (lambda: (tree / "a.c").write_text("X"), lambda: (tree / "a.c").write_text("1"))}[how]
+
+
+@needs_zstd
+@pytest.mark.parametrize("how", ["new-head", "edited", "untracked", "edited-and-restored"])
+def test_a_checkout_change_during_the_pack_sends_no_revision(env, capsys, monkeypatch, how):
+    """m7-farmid1fix3 #2: the checkout changes between the provenance lookup and the end of the pack (HEAD, the clean flag, or a packed
+    file that differs from HEAD for a clean claim): the job gets `none` and the fetched binaries report no revision."""
+    monkeypatch.delenv(build_rev.ENV, raising=False)
+    git_tree(env["tree"])
+    env["fake"].on_pack = checkout_moves(env["tree"], how)
+    env["fake"].functest = "\x7fELF pc_functest"
+    assert env["main"]() == 0
+    run = [c for c in env["fake"].calls if c[0] == "run"][0]
+    assert run[-1] == "none"
+    for tree in ("build/pc", "build/pc-san"):
+        assert build_rev.read(env["tree"] / tree / "pc_functest") == ""
+
+
+@needs_zstd
+def test_a_dirty_claim_that_stays_dirty_keeps_its_revision(env, capsys, monkeypatch):
+    """A tree dirty before and after the pack (same HEAD) keeps `REV+dirty`: the flag already says the files are not HEAD's."""
+    monkeypatch.delenv(build_rev.ENV, raising=False)
+    head = git_tree(env["tree"], untracked=True)
+    env["fake"].on_pack = (lambda: (env["tree"] / "a.c").write_text("X"), lambda: None)
+    assert env["main"]() == 0
+    assert [c for c in env["fake"].calls if c[0] == "run"][0][-1] == head + "+dirty"
 
 
 def test_the_job_passes_the_provenance_to_the_link_step_and_packs_the_sidecars():
