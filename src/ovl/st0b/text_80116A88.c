@@ -105,7 +105,7 @@ void func_801018BC(StgHdlRec *h);
 void func_801018E8(StgHdlRec *h);
 void func_80017C30(u32);
 void func_80101FB4(StgRec *);
-void func_80101E2C(s8 arg0);
+void St0b_load_lake_stage_request(s8 arg0);
 extern u8 D_80119D50[];
 void func_80101914(StgHdlRec *h);
 void func_80101BD0(StgHdlRec *h);

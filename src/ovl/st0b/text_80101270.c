@@ -112,12 +112,12 @@ void func_8001E6C0(s32, s32, s32);
 void func_8001F1DC(void);
 void func_80017C30(u32);
 void Cd_enqueue_4_id(u32);
-void func_80101E2C(s8 arg0);
+void St0b_load_lake_stage_request(s8 arg0);
 s32 func_80042238(u8 *);
 
 /* Switch on f05, one step per call. Case 0 calls func_8002EE90(0x7E, 0x80) and func_8001E6C0(0, 0,
  * 0), sets state to 0x80, clears the word at +0x0C, points D_800BC7F0 and fA4 at D_80119DDC and
- * D_8011A238, calls func_80101E2C(4) and Cd_enqueue_6(0x7F). Case 1 waits for
+ * D_8011A238, calls St0b_load_lake_stage_request(4) and Cd_enqueue_6(0x7F). Case 1 waits for
  * func_80042238(player) to be nonzero, then sets the player kind to 3, f09 to 0, clears mask 0x03
  * of its f00 and sets mask 0x10 of fBD. Case 2 increments the player f09. Case 3 waits for
  * Cd_is_busy() to be 0, calls func_8001EAE8 on three entries of D_80119D14 (+0, +0x14, +0x28) and
@@ -138,7 +138,7 @@ void func_80101270(StgRec *r) {
         *(u32 *)((u8 *)r + 0x0C) = 0; /* PS1-layout */
         D_800BC7F0 = PS1_A(D_80119DDC);
         ((StgHdlRec *)r)->fA4 = PS1_A(D_8011A238); /* PS1-layout */
-        func_80101E2C(4);
+        St0b_load_lake_stage_request(4);
         Cd_enqueue_6(0x7F);
         r->f05++;
         break;
@@ -393,7 +393,7 @@ extern u8 D_80119D50[];
 
 /* When f10 is 0 it calls func_8003187C on the records at f24 and f28, func_80031824 on the record
  * at the word at +0x3C and func_8001EAE8(D_80119D50), sets f09 of the f24 record to 2 and calls
- * func_80101E2C(5). When f10 is 0x46 it calls func_80017C30(0xE). It always ends with
+ * St0b_load_lake_stage_request(5). When f10 is 0x46 it calls func_80017C30(0xE). It always ends with
  * func_80101FB4(record). */
 void func_80101914(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
@@ -402,7 +402,7 @@ void func_80101914(StgHdlRec *h) {
         func_80031824(PS1_P(u8, *(u32 *)&((StgRec *)h)->f38.z)); /* PS1-layout */
         func_8001EAE8(D_80119D50);
         PS1_P(StgRec, ((StgRec *)h)->f24)->f09 = 2;
-        func_80101E2C(5);
+        St0b_load_lake_stage_request(5);
     }
     if (((StgRec *)h)->f10 == 0x46) {
         func_80017C30(0xE);
@@ -464,7 +464,7 @@ void Stg_step_lake_disc_transition(StgHdlRec *h) {
             func_80031824(PS1_P(u8, *(u32 *)&r->f38.z)); /* PS1-layout */
             func_800318D8(PS1_P(u8, *(u32 *)&r->f38.x)); /* PS1-layout */
             func_8001EAE8(D_80119D14);
-            func_80101E2C(1);
+            St0b_load_lake_stage_request(1);
         }
         break;
     }
@@ -499,7 +499,7 @@ void func_80101C24(StgHdlRec *h) {
 }
 
 /* When f10 is 0, calls func_8003187C on the records at f24 and f28, func_8001EAE8 on D_80119D3C +
- * 0x28, D_80119D3C and D_80119D3C + 0x8C, then func_80101E2C(5). */
+ * 0x28, D_80119D3C and D_80119D3C + 0x8C, then St0b_load_lake_stage_request(5). */
 void func_80101C54(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_8003187C(PS1_P(u8, ((StgRec *)h)->f24));
@@ -507,14 +507,14 @@ void func_80101C54(StgHdlRec *h) {
         func_8001EAE8(D_80119D3C + 0x28);
         func_8001EAE8(D_80119D3C);
         func_8001EAE8(D_80119D3C + 0x8C);
-        func_80101E2C(5);
+        St0b_load_lake_stage_request(5);
     }
 }
 
 
 /* When f10 is 0, calls func_80031824 on the record at the word at +0x3C, func_800318D8 on the
  * record at +0x38, func_80031824 on the f24 record, func_8001EAE8 on D_80119D14 and D_80119D14 +
- * 0x14, then func_80101E2C(1). */
+ * 0x14, then St0b_load_lake_stage_request(1). */
 void func_80101CC8(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_80031824(PS1_P(u8, *(u32 *)&((StgRec *)h)->f38.z)); /* PS1-layout */
@@ -522,7 +522,7 @@ void func_80101CC8(StgHdlRec *h) {
         func_80031824(PS1_P(u8, ((StgRec *)h)->f24));
         func_8001EAE8(D_80119D14);
         func_8001EAE8(D_80119D14 + 0x14);
-        func_80101E2C(1);
+        St0b_load_lake_stage_request(1);
     }
 }
 
@@ -544,7 +544,7 @@ void func_80101D40(StgHdlRec *h) {
 
 /* When f10 is 0, calls func_8003187C on the records at f24 and f28, func_8001EAE8 on D_80119D3C
  * and D_80119D3C + 0x8C and on five entries starting at D_80119D3C + 0x28 in steps of 0x14, then
- * func_80101E2C(5). */
+ * St0b_load_lake_stage_request(5). */
 void func_80101D98(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     s32 i;
@@ -564,7 +564,7 @@ void func_80101D98(StgHdlRec *h) {
             i++;
             p += 0x14;
         } while (i < 5);
-        func_80101E2C(5);
+        St0b_load_lake_stage_request(5);
     }
 }
 
@@ -577,10 +577,10 @@ extern s8 D_800C356D;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 
-/* Stores constants into the D_800C3560 to D_800C3571 globals: 0xB into D_800C356E, -1 into
- * D_800C356C, entry into D_800C356F, 0xFF into D_800C3570 and D_800C3571, and 0 into D_800C356D,
- * D_800C3560, D_800C3562, D_800C3564 and D_800C356A. */
-void func_80101E2C(s8 entry) {
+/* Fills the stage request (Stg_req at D_800C3558) for a return to Lake Jyun: mode -1 (as St19_load_stage_request writes
+ * it), stage 0xB, the given entry, zero destination, angle and b15, and branch bytes b18/b19 = 0xFF. The lake scene
+ * callbacks in this file pass entries 1, 4 and 5. */
+void St0b_load_lake_stage_request(s8 entry) {
     D_800C356E = 0xB;
     D_800C356C = -1;
     D_800C356F = entry;
