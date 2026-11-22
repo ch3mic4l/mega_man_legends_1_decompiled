@@ -1327,7 +1327,7 @@ def _callee_case(tmp_path, new_decl, new_body, symbols):
     others = {st09: "s8 Stg_enemy_hit_step(void *rec) {\n    return 0;\n}\n",
               st02: "s8 func_8010FB10(void *rec) {\n    return 1;\n}\n"}
     syms = {"st09": [("Stg_enemy_hit_step", 0x8010F8E8)]}
-    _scoped_repo(tmp_path, {st1a: decl + WRAP.format(body=body, name="func_8010EB74"), **others}, ["st1a_Stg_ground_obj_mode1_watch"], syms)
+    _scoped_repo(tmp_path, {st1a: decl + WRAP.format(body=body, name="func_8010EB74"), **others}, ["st1a_func_8010EB74"], syms)
     _write(tmp_path, {st1a: decl + MARK + body})
     _commit(tmp_path, "[st1a] promote")
     assert _range(tmp_path).returncode == 0, _range(tmp_path).stdout
