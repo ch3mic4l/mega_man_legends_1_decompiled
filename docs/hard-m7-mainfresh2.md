@@ -38,3 +38,7 @@ All searches use `tools/permute_farm.py --where any`, limited to 1,800 seconds a
 | `func_80019210`, BASE | `ozpiyr6s` |
 | `func_80035724`, BASE | `ozov31oa` |
 | `func_80035724`, pad-free | `p0hd31a0` |
+
+## 2026-11-22 m7-mainretry6 r1
+
+`Effect_scale_start` (848 B) remains FUNCTIONAL. R1 matrix pad and matrix-view splits increased the diff. A scratch-only PS1 eight-byte aggregate assignment with a PC overlap-safe copy measured 39 changed diff lines, score 2,210, and 804 of 848 bytes. The signed-byte selector variant reached 38/2,010/804. The original takes a snapshot before writing a potentially overlapping destination, as exercised by two fixture placements. R3 still bars the incompatible spray view over live matrix state. Distinct switch-exit stores and an extra stack store remained. No near-match farm run.

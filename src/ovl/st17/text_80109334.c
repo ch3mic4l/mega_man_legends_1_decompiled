@@ -563,12 +563,12 @@ void St17_group_0B_cue_script_pairs_08_and_09(StgRec *actor) {
     }
 }
 
-/* Select paired script 0x0A once when state is zero, then advance state.
- * The object and script contents are not identified. */
-void func_8010A168(StgRec *obj) {
-    if (obj->state == 0) {
-        func_8010A364((u8 *)obj, (St19Ent *)((u8 *)obj + 0x4E0), 0xA); /* PS1-layout */
-        obj->state = (u8) (obj->state + 1);
+/* Group 0x0B phase 5, reached through D_8011BAF4. On entry, bind both cursors to
+ * script 0x0A and advance the entry state so later ticks leave the cursors alone. */
+void St17_group_0B_cue_script_pair_0A(StgRec *actor) {
+    if (actor->state == 0) {
+        func_8010A364((u8 *)actor, (St19Ent *)actor->f4E0, 0xA); /* PS1-layout: f4E0 as St19Ent */
+        actor->state = actor->state + 1;
     }
 }
 
@@ -848,7 +848,7 @@ void func_8010A884(StgRec *obj) {
 }
 void St17_begin_orbit_approach(StgRec *arg0);
 void St17_begin_orbit_opposite_path(StgRec *arg0);
-void func_8010BE04(StgRec *arg0);
+void St17_spawn_orbit_homing_shot(StgRec *actor);
 
 /* Updates the actor’s orbit angle and position. Uses two timers to
  * schedule an effect cue and occasional transitions out of the orbit. */
@@ -878,7 +878,7 @@ void St17_step_actor_orbit_with_effects(StgRec *actor) {
             cursor->f04 = 0xF;
             cursor->f06 = (u16) cursor->f06 + 1;
         }
-        func_8010BE04(actor);
+        St17_spawn_orbit_homing_shot(actor);
         func_8001A008(0x1A3, 0, 0);
     } else {
         cursor->f04 = cursor->f04 - 1;
@@ -1262,11 +1262,6 @@ void St17_restore_orbit_start_pose(StgRec *actor) {
     actor->f24 = (u32)(s32)actor->pos.z << 0x10;
 }
 
-typedef struct {
-    u8 b[8];
-} Bytes8; /* unaligned-capable 8-byte copy unit */
-PS1_LAYOUT(Bytes8, 8);
-
 /* Saves the orbit actor's position and heading and starts the timed forward approach. */
 void St17_begin_orbit_approach(StgRec *actor) {
     StgCursorFx *cursor = &((St17CursorRec *)actor)->cursor;
@@ -1527,35 +1522,36 @@ void St17_spawn_at_actor_point_5(StgRec *actor, s32 placement) {
     }
 }
 
-/* Allocate a record with f03 == 6 at stored vector 10, targeting the player sub-record.
- * Build its matrix from random rotation and constant scale. The record role is not identified. */
-void func_8010BE04(StgRec *obj) {
-    VECTOR record;
-    SVECTOR object_rec;
-    MATRIX *m;
-    StgRec *o;
+/* On the orbit timer, allocate a kind 6 homing shot at the actor's stored vector 10
+ * with a Y offset of -0x100. Target the player sub-record and initialize the
+ * shot matrix with random rotation and uniform scale. */
+void St17_spawn_orbit_homing_shot(StgRec *actor) {
+    VECTOR scale;
+    SVECTOR rotation;
+    MATRIX *matrix;
+    StgRec *shot;
 
-    o = (StgRec *)func_80031518();
-    if (o != NULL) {
-        o->f00 = 1;
-        o->f03 = 6;
-        o->f02 = 0;
-        o->fB8 = PS1_A((u8 *)((PL_WORK *)D_800B51B0) + 0x3A8) /* PS1-layout */;
-        o->pos.x = obj->f180[10].vx;
-        o->pos.y = obj->f180[10].vy - 0x100;
-        o->pos.z = obj->f180[10].vz;
-        o->f1C = (u32)(s32)o->pos.x << 0x10;
-        o->f20 = (u32)(s32)o->pos.y << 0x10;
-        o->f24 = (u32)(s32)o->pos.z << 0x10;
-        object_rec.vz = 0; /* the zero rotation store stays before the random calls: after the second one four lines change */
-        object_rec.vx = -(rand() & 0x3FF);
-        m = (MATRIX *)((u8 *)o + 0x8C); /* PS1-layout */
-        object_rec.vy = rand() & 0xFFF;
-        RotMatrixYXZ(&object_rec, m);
-        record.vz = 0x200; /* scale stores in z, y, x order: x, y, z changes two lines */
-        record.vy = 0x200;
-        record.vx = 0x200;
-        ScaleMatrix(m, &record);
+    shot = (StgRec *)func_80031518();
+    if (shot != NULL) {
+        shot->f00 = 1;
+        shot->f03 = 6;
+        shot->f02 = 0;
+        shot->fB8 = PS1_A((u8 *)((PL_WORK *)D_800B51B0) + 0x3A8) /* PS1-layout */;
+        shot->pos.x = actor->f180[10].vx;
+        shot->pos.y = actor->f180[10].vy - 0x100;
+        shot->pos.z = actor->f180[10].vz;
+        shot->f1C = (u32)(s32)shot->pos.x << 0x10;
+        shot->f20 = (u32)(s32)shot->pos.y << 0x10;
+        shot->f24 = (u32)(s32)shot->pos.z << 0x10;
+        rotation.vz = 0; /* the zero rotation store stays before the random calls: after the second one four lines change */
+        rotation.vx = -(rand() & 0x3FF);
+        matrix = (MATRIX *)((u8 *)shot + 0x8C); /* PS1-layout */
+        rotation.vy = rand() & 0xFFF;
+        RotMatrixYXZ(&rotation, matrix);
+        scale.vz = 0x200; /* scale stores in z, y, x order: x, y, z changes two lines */
+        scale.vy = 0x200;
+        scale.vx = 0x200;
+        ScaleMatrix(matrix, &scale);
     }
 }
 
@@ -1567,13 +1563,29 @@ void func_8010BEF0(StgRec *h) {
     func_80032488(record_bytes);
 }
 
-void func_8010C30C(StgRec *, u8 *);
+/* Kind 0x0F keeps the glow spark group handle and nine source vectors at +0x440.
+ * The setup handler passes the vector array to the kind-2 effect allocator. */
+typedef struct {
+    u32 effect_handle;
+    SVECTOR points[9];
+} St17SparkPointWork;
+PS1_LAYOUT(St17SparkPointWork, 0x4C);
+STATIC_ASSERT(STG_OFF(St17SparkPointWork, points) == 4, st17_spark_points_off);
+
+typedef struct {
+    u8 prefix[0x440];
+    St17SparkPointWork spark;
+} St17SceneSparkActor;
+PS1_LAYOUT(St17SceneSparkActor, 0x48C);
+STATIC_ASSERT(STG_OFF(St17SceneSparkActor, spark) == 0x440, st17_scene_spark_work_off);
+
+void St17_copy_scene_actor_spark_points(StgRec *, St17SparkPointWork *);
 extern u32 D_8011BDBC[];
 typedef void StgFnScene3(StgRec *, StgRec *, u32 *);
 
-/* Save the transform, dispatch f08 with the scene and +0x440 sub-record,
- * select or advance animation, then copy stored vectors through func_8010C30C.
- * The object and handler table are not identified. */
+/* Kind 0x0F saves its transform and dispatches its scene state through
+ * D_8011BDBC. Starts or advances animation before refreshing the linked
+ * glow spark source points. */
 void func_8010BF20(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
@@ -1581,13 +1593,14 @@ void func_8010BF20(ObjHdr *h) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->fAD = obj->fAC;
-    PS1_FN(StgFnScene3, D_8011BDBC[obj->f08])(obj, (StgRec *)D_800C4C48, (u32 *)((u8 *)obj + 0x440) /* PS1-layout */);
+    PS1_FN(StgFnScene3, D_8011BDBC[obj->f08])(
+        obj, (StgRec *)D_800C4C48, &((St17SceneSparkActor *)obj)->spark.effect_handle);
     if ((u8)obj->fAC != obj->fAD) {
         func_800322A8((u8 *)obj, (u8)obj->fAC, obj->f0D);
     } else {
         func_80032488(obj);
     }
-    func_8010C30C(obj, (u8 *)obj + 0x440 /* PS1-layout */);
+    St17_copy_scene_actor_spark_points(obj, &((St17SceneSparkActor *)obj)->spark);
 }
 s32 func_80105A0C(StgRec *arg0, s32 arg1, void *arg2);
 
@@ -1690,16 +1703,14 @@ void St17_step_scene_actor_brake_and_descend(StgRec *actor, StgRec *scene, u32 *
     func_8002FEA4((u8 *)actor, actor->f44, actor->f46, 0);
 }
 
-/* Copy nine stored vectors beginning at object +0x188 to sub-record +4.
- * The destination sub-record role is not identified. */
-void func_8010C30C(StgRec *obj, u8 *record_bytes) {
-    s8 i; /* matching: a signed-byte loop index (an s32 i changes 22 lines and the size); asm: `sll v0,v0,24; sra v0,v0,24` narrows the counter (v0/v0) that an addiu steps */
-    s32 off;
+/* Copy the nine model vectors from elements 1 through 9. Each vector
+ * supplies one row of the linked glow spark group. */
+void St17_copy_scene_actor_spark_points(StgRec *actor, St17SparkPointWork *work) {
+    s8 row; /* NEEDED: s32 changes 22 lines and shrinks 96 to 72 B; asm: sll/sra 24 sign-extends the counter. */
 
-    i = 0;
+    row = 0;
     do {
-        off = i * 8; /* the source offset is a separate local and the destination recomputes i * 8: this keeps the two address adds in the original operand order */
-        *(Bytes8 *)(record_bytes + i * 8 + 4) = *(Bytes8 *)((u8 *)obj + off + 0x188); /* PS1-layout */
-        i++;
-    } while (i < 9);
+        work->points[row] = actor->f180[row + 1];
+        row++;
+    } while (row < 9);
 }

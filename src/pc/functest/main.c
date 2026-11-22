@@ -996,6 +996,7 @@ static const struct {
     {"st13_Stg_actor4e0_wait_for_flag", functest_st13_Stg_actor4e0_wait_for_flag},
 
     {"st15_func_80101C40", functest_st15_func_80101C40},
+    {"stg_ground_obj_mode_starts", functest_stg_ground_obj_mode_starts},
     {"st0d_St0d_animation_preview_init", functest_st0d_St0d_animation_preview_init},
     {"st1b_Flutter_step_talk_actor", functest_st1b_Flutter_step_talk_actor},
     {"st05_St05_step_timed_trial_setup", functest_st05_St05_step_timed_trial_setup},

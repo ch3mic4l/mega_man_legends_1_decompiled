@@ -778,3 +778,7 @@ Reordered the initial loads with signed halfword u0 and v0 in both grids and the
 | `func_8002626C` | 6 | 145 | 1340/1344 | 143052 143205 145023 150342 150423 152043 152304 153024 204531 205341 205413 |
 
 `func_8002466C` measured 296 of 720 orders. `func_8002626C` measured 297 of 720 orders.
+
+## 2026-11-22 m7-mainretry6 r1
+
+`Effect_scale_step_fade` (1,064 B) remains FUNCTIONAL. The baseline measured 72 changed diff lines, score 3,220, and the original size. The pad-word split gave 166/6,262/1,132. Reordering typed matrix and angle/scale stores reached 178/7,312/1,176 with the fully typed form. A refused cast-access trial reached score 3,085 at 1,056 bytes. Store ordering and address rematerialization remained. No near-match farm run.

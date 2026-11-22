@@ -215,28 +215,25 @@ void func_80101480(StgRec *r) {
 void Game_advance_pending_chapter(void);
 extern u8 D_800C1B93[]; /* flag byte in Game_work */
 
-/* Only while D_80098A72 is 0, a switch on f05. Case 0 calls Cd_enqueue_2(0, 1, 0) and
- * func_8002EE90(0x7E, 0x80), then increments f05. Case 1 calls func_8003697C, sets D_800A395C to
- * 1, calls func_80039820 and func_80042314(player), then increments f05. Case 2 stores constants
- * into the D_800C3560 to D_800C3571 globals, clears the player f76 and D_800C1B93, sets mask 0x03
- * of the player f00, calls Game_advance_pending_chapter and clears f00 of the record. Afterwards, whenever state
- * is nonzero, it calls func_8001EC0C and func_8001F070. */
-void func_80101524(StgRec *r) {
-    PL_WORK *pl;
+/* Finish the Lake Jyun boat arrival once the CD gate is clear.
+ * Stop the CD, load the next records, then send the player to
+ * Lake Jyun entry 2 and advance the pending chapter. */
+void St0b_finish_lake_boat_arrival(StgRec *scene) {
+    PL_WORK *player;
 
     if (D_80098A72 == 0) {
-        switch (r->f05) {
+        switch (scene->f05) {
         case 0:
             Cd_enqueue_2(0, 1, 0);
             func_8002EE90(0x7E, 0x80);
-            r->f05 = r->f05 + 1;
+            scene->f05 = scene->f05 + 1;
             break;
         case 1:
             func_8003697C();
             D_800A395C = 1;
             func_80039820();
             func_80042314(D_800B51B0);
-            r->f05 = r->f05 + 1;
+            scene->f05 = scene->f05 + 1;
             break;
         case 2:
             /* the two stores of 2 come first in the source: cc1 then loads the constant first, as the original does */
@@ -252,14 +249,14 @@ void func_80101524(StgRec *r) {
             D_800C3570 = 2;
             ((PL_WORK *)D_800B51B0)->f76 = 0;
             D_800C1B93[0] = 0;
-            pl = (PL_WORK *)D_800B51B0;
-            pl->f00 |= 3;
+            player = (PL_WORK *)D_800B51B0;
+            player->f00 |= 3;
             Game_advance_pending_chapter();
-            r->f00 = 0;
+            scene->f00 = 0;
             break;
         }
     }
-    if (r->state != 0) {
+    if (scene->state != 0) {
         func_8001EC0C();
         func_8001F070();
     }
@@ -1010,52 +1007,50 @@ void func_80102B30(StgRec *rec) {
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 0xA, 0) and increments state. Then switches on
- * D_800C4C58. At 1 it calls func_80102D90(rec, tab, 4) and clears f0D; at 0x55 it calls the same
- * with 4; at 0x48 and 0xAA it calls it with 6 (tab is the block at +0x4E0). */
-void func_80102BDC(StgRec *rec) {
-    StgTabRec *tab = (StgTabRec *)rec->f4E0;
+/* Starts animation 0xA on entry. Sets script row 4 at scene ticks 1 and 0x55
+ * and row 6 at ticks 0x48 and 0xAA. Tick 1 also resumes animation stepping. */
+void St0b_step_animation_0a_script_cues(StgRec *actor) {
+    StgTabRec *scripts = (StgTabRec *)actor->f4E0;
 
-    if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 0xA, 0);
-        rec->state += 1;
+    if (actor->state == 0) {
+        func_800322A8((u8 *)actor, 0xA, 0);
+        actor->state += 1;
     }
     switch (D_800C4C58) {
     case 0x1:
-        func_80102D90(rec, tab, 4);
-        rec->f0D = 0;
+        func_80102D90(actor, scripts, 4);
+        actor->f0D = 0;
         return;
     case 0x55:
-        func_80102D90(rec, tab, 4);
+        func_80102D90(actor, scripts, 4);
         return;
     case 0x48:
     case 0xAA:
-        func_80102D90(rec, tab, 6);
+        func_80102D90(actor, scripts, 6);
         return;
     }
 }
 
 extern u8 D_800C4C51;
 
-/* When state is 0, calls func_800322A8(rec, 0xB, 0) and func_80102D90(rec, tab, 7) (tab is the
- * block at +0x4E0) and increments state. Then, only when the byte D_800C4C51 is 1, switches on
- * D_800C4C58. At 0x20 it calls func_80102D90 with 8; at 0x12C and 0x15E it calls it with 9. */
-void func_80102CB4(StgRec *rec) {
-    StgTabRec *tab = (StgTabRec *)rec->f4E0;
+/* Starts animation 0xB and script row 7 on entry. Scene variant 1 also
+ * selects row 8 at tick 0x20 and row 9 at ticks 0x12C and 0x15E. */
+void St0b_step_animation_0b_variant_script_cues(StgRec *actor) {
+    StgTabRec *scripts = (StgTabRec *)actor->f4E0;
 
-    if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 0xB, 0);
-        func_80102D90(rec, tab, 7);
-        rec->state += 1;
+    if (actor->state == 0) {
+        func_800322A8((u8 *)actor, 0xB, 0);
+        func_80102D90(actor, scripts, 7);
+        actor->state += 1;
     }
     if (D_800C4C51 == 1) {
         switch (D_800C4C58) {
         case 0x20:
-            func_80102D90(rec, tab, 8);
+            func_80102D90(actor, scripts, 8);
             break;
         case 0x12C:
         case 0x15E:
-            func_80102D90(rec, tab, 9);
+            func_80102D90(actor, scripts, 9);
             break;
         }
     }

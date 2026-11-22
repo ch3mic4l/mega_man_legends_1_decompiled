@@ -11,7 +11,7 @@
  * Stg_route_point_event, func_8002FEA4, func_80120368 and func_80031198 are the real functions (their own tests cover them); the model calls them on the same arguments, with the whole memory put back
  * between the model and the C, so what they see is equal. Nothing else is read or written: the whole RAM and scratchpad must equal the model's.
  *
- * Fixture. The table D_8012B884 (8-byte entries, indexed by the byte at +0xEC) holds random bytes; a 16 x 16 map of flat tiles (see st06_func_8011CEB4) is in the scratchpad, and half of the cases
+ * Fixture. The table D_8012B884 (8-byte entries, indexed by the byte at +0xEC) holds random bytes; a 16 x 16 map of flat tiles (see st06_Stg_track_actor_tilt_to_ground) is in the scratchpad, and half of the cases
  * keep the positions inside it, so func_80120368's probe walks no boxes. Two modes: A (the byte at +0xEC = 2, +0x0A = 1, bit 0 of +0xEE set) in which Stg_route_point_event is a no-op, so the f09 = 3 store and
  * the f56 = t store stay visible; B (+0xEC in 0, 1, 3) in which Stg_route_point_event resets f09 and rewrites f56 from the table (a skipped call is visible).
  *
@@ -224,7 +224,7 @@ void functest_st06_Stg_route_turn_advance(void) {
     fm_save(keep);
     ft_hook_func_8001A050 = h_snd;
     fm_pattern();
-    /* the map of flat tiles (as st06_func_8011CEB4), and a random table of 8-byte entries from one entry before D_8012B884 on */
+    /* the map of flat tiles (as st06_Stg_track_actor_tilt_to_ground), and a random table of 8-byte entries from one entry before D_8012B884 on */
     g_scratch[0x40] = 0x40;
     g_scratch[0x41] = 0x40;
     wr16g(g_scratch + 0x44, 16);

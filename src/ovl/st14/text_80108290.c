@@ -2460,7 +2460,8 @@ typedef struct {
     u16 f02;
     u16 flags;
     u16 random;
-    u8 reserved08[6];
+    s16 probe_countdown;
+    u8 reserved0A[4];
     s16 timer;
     u8 reserved10[8];
     u32 transient;
@@ -2468,6 +2469,7 @@ typedef struct {
 PS1_LAYOUT(St14UpdateGroup, 0x1C);
 STATIC_ASSERT(STG_OFF(St14UpdateGroup, flags) == 4, st14_update_flags_off);
 STATIC_ASSERT(STG_OFF(St14UpdateGroup, random) == 6, st14_update_random_off);
+STATIC_ASSERT(STG_OFF(St14UpdateGroup, probe_countdown) == 8, st14_update_probe_countdown_off);
 STATIC_ASSERT(STG_OFF(St14UpdateGroup, timer) == 0xE, st14_update_timer_off);
 STATIC_ASSERT(STG_OFF(St14UpdateGroup, transient) == 0x18, st14_update_transient_off);
 
@@ -2608,75 +2610,72 @@ void St14_step_lake_group_motion(StgRec *actor) {
 
 void func_8010D890(StgPos *);
 
-/* Switch on f0B. Case 0: f44, f46, f48 = 0, fAC = 4, f0B += 1. Case 1: f46 += 0x40,
- * func_8002FEA4(r, 0, f46, 0), and when pos.y >= -1: func_8010D890 on f180[0], f180[1],
- * f180[7] and f180[8], func_80047148(r, f180), func_80031824(r). Other values: nothing. */
-void func_8010C9CC(StgRec *r) {
-    switch (r->f0B) {
+/* Snapshot state 2 starts animation 4 and accelerates the actor downward
+ * (positive Y through Offset_rotate_y). At y >= -1 it spawns effects at
+ * model points 0, 1, 7 and 8, requests the pickup drop and releases the actor. */
+void func_8010C9CC(StgRec *actor) {
+    switch (actor->f0B) {
     case 0:
-        r->f44 = 0;
-        r->f46 = 0;
-        r->f48 = 0;
-        r->fAC = 4;
-        r->f0B = r->f0B + 1;
+        actor->f44 = 0;
+        actor->f46 = 0;
+        actor->f48 = 0;
+        actor->fAC = 4;
+        actor->f0B = actor->f0B + 1;
         break;
     case 1:
-        r->f46 = r->f46 + 0x40;
-        func_8002FEA4((u8 *)r, 0, r->f46, 0);
-        if (r->pos.y >= -1) {
-            func_8010D890((StgPos *)r->f180); /* SVECTOR and StgPos are both four halfwords */
-            func_8010D890((StgPos *)&r->f180[1]);
-            func_8010D890((StgPos *)&r->f180[7]);
-            func_8010D890((StgPos *)&r->f180[8]);
-            func_80047148(r, r->f180);
-            func_80031824((u8 *)r);
+        actor->f46 = actor->f46 + 0x40;
+        func_8002FEA4((u8 *)actor, 0, actor->f46, 0);
+        if (actor->pos.y >= -1) {
+            func_8010D890((StgPos *)actor->f180); /* SVECTOR and StgPos are both four halfwords */
+            func_8010D890((StgPos *)&actor->f180[1]);
+            func_8010D890((StgPos *)&actor->f180[7]);
+            func_8010D890((StgPos *)&actor->f180[8]);
+            func_80047148(actor, actor->f180);
+            func_80031824((u8 *)actor);
         }
         break;
     }
 }
 
-/* fAC = 0. */
-void func_8010CAA4(StgRec *r) {
-    r->fAC = 0;
+/* Snapshot state 3 selects animation 0. The runner applies a changed selection. */
+void St14_reset_lake_group_animation(StgRec *actor) {
+    actor->fAC = 0;
 }
 
 s32 func_8010DA30(StgRec *, s32, s32);
 
-/* hit = func_8010DA30(rec, 2, 8), called before the switch on f0B. Case 0: f330 = 0x1E, fAC = 0,
- * f0B = 1. Case 1: f330 -= 1; when it is 0, f0B = 2. Case 2: when mask 0x20 of f32C is set, f32C
- * |= 0x80, and |= 0x180 instead when mask 0x02 of hit is set; then f32C |= 0x01 (also when mask
- * 0x20 is clear). Other values: nothing. */
-void func_8010CAAC(StgRec *rec) {
-    s32 hit;
-    u16 left;
-    u16 f32c;
-    u16 *sub;
+/* Turn toward the player while the 30-tick probe runs. Report the contact gate
+ * and alignment to St14_select_group_motion_state when the phase completes. */
+void St14_step_lake_group_turn_probe(StgRec *actor) {
+    s32 probe_result;
+    u16 ticks_left; /* NEEDED (formlint): widening changes one instruction in the zero test. */
+    u32 flags;
+    St14UpdateGroup *group = (St14UpdateGroup *)((u8 *)actor + 0x328) /* PS1-layout */;
 
-    sub = (u16 *)((u8 *)rec + 0x328) /* PS1-layout */;
-    hit = func_8010DA30(rec, 2, 8);
-    switch (rec->f0B) {
+    probe_result = func_8010DA30(actor, 2, 8);
+    switch (actor->f0B) {
     case 0:
-        rec->f330 = 0x1E;
-        rec->fAC = 0;
-        rec->f0B = 1;
+        group->probe_countdown = 0x1E;
+        actor->fAC = 0;
+        actor->f0B = 1;
         return;
     case 1:
-        left = rec->f330 - 1;
-        rec->f330 = left;
-        if (((u32) left << 0x10) == 0) {
-            rec->f0B = 2;
+        ticks_left = group->probe_countdown - 1;
+        group->probe_countdown = ticks_left;
+        if (((u32) ticks_left << 0x10) == 0) {
+            actor->f0B = 2;
             return;
         }
         return;
     case 2:
-        f32c = rec->f32C;
-        if (f32c & 0x20) {
-            rec->f32C = (u16) (f32c | 0x80);
-            if (hit & 2) {
-                rec->f32C = (u16) (f32c | 0x180);
+        flags = group->flags;
+        if (flags & 0x20) {
+            group->flags = flags | 0x80;
+            if (probe_result & 2) {
+                group->flags = flags | 0x180;
             }
         }
-        sub[2] = (u16) (sub[2] | 1);
+        group->flags |= 1;
         break;
     }
 }
