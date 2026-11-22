@@ -546,7 +546,7 @@ void func_801067C4(StgHdlRec *arg0);
 void func_801067CC(StgHdlRec *);
 void func_8010687C(StgHdlRec *arg0);
 void func_80106A44(s16 arg0, s16 arg1, s16 arg2, s16 arg3);
-void func_80107418(StgRec *h);
+void St06_step_scene_player_restore(StgRec *h);
 void func_801074F0(StgRec *arg0);
 void func_8010752C(StgHdlRec *h);
 void func_8010775C(StgHdlRec *h);

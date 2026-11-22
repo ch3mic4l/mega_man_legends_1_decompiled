@@ -516,28 +516,28 @@ void Stg_city_hall_step_scene(StgRec *scene) {
     }
 }
 
-/* Switch on the sub-step f05 (+0x05). 0: func_80106A44(0x1A9, -0x301, 0x1940, 0x800) and next sub-step. 1: when
- * D_800C356C == 2: calls Camera_start_player() if D_8012BA00 is non-zero, increments D_800C356C, calls
- * func_80042314(Player_work), sets D_800A395C = 1, calls func_80039820() and clears byte 0. */
-void func_80107418(StgRec *h) {
-    s8 *ptr;
+/* Stage the player pose through func_80106A44. Once the pose
+ * transition reaches 2, restore player control and optionally start
+ * the player camera, then retire the scene record. */
+void St06_step_scene_player_restore(StgRec *scene) {
+    s8 *transition;
 
-    switch (h->f05) {
+    switch (scene->f05) {
     case 0:
         func_80106A44(0x1A9, -0x301, 0x1940, 0x800);
-        h->f05 = h->f05 + 1;
+        scene->f05 = scene->f05 + 1;
         break;
     case 1:
-        ptr = &D_800C356C;
-        if (*ptr == 2) {
+        transition = &D_800C356C;
+        if (*transition == 2) {
             if (D_8012BA00 != 0) {
                 Camera_start_player();
             }
-            *ptr = *ptr + 1;
+            *transition = *transition + 1;
             func_80042314(D_800B51B0);
             D_800A395C = 1;
             func_80039820();
-            h->f00 = 0;
+            scene->f00 = 0;
         }
         break;
     }
