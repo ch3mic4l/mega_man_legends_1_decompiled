@@ -8817,3 +8817,17 @@ Clarified comments and locals in the Lake Ruins pickup callback and Flutter faci
 dialogue. Separate overlay commits verified the typed forms against the original
 linked bytes. The [Names table](naming.md#names) records the callers and dispatch
 entries. The lane report records the proposal and claim holds and the shared families.
+
+## m7-stgpair5 r1
+
+- Named 13 more stage families of 2 or 3 identical copies, all MATCHING: 33 functions and 13,860 linked bytes (5,616 B
+  counting one copy per family), each family in one commit across its units. The rows are in `docs/naming.md`, section
+  "m7-stgpair5 r1".
+- The st03/st13/st1b tile-script object: `Stg_tile_script_step`, `_event_run`, `Stg_five_tile_anim_init` / `_step` and the
+  life refill pair `Stg_life_refill_wait_flag` / `_run`.
+- Stage helpers: `Stg_spawn_effect_pair_below`, `Stg_actor_chase_player`, `Stg_floater_rise_and_bob` (its old comment
+  had the vertical sign swapped: the object rises), `Stg_row_spawn_walk_all`, `Stg_two_child_actor_update`,
+  `Stg_take_hit_knock_back` and `Stg_watch_player_fidget`.
+- Left for a later round: the 512 B st00/st09 FAKEMATCH pair (dying state of a big actor), the 496 B st0b/st0d pair (its
+  st0d copy waits for a repair), the families other lanes hold
+  (504/488/440 B, lane6; 532/520 B, open claim rows) and the st03/st13/st1b player-request helpers (no honest name yet).
