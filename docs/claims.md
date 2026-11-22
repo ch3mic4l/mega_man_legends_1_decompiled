@@ -1719,6 +1719,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle15 r1: st1a `src/ovl/st1a/text_80105278.c` 80105F88 and 80106018, st1a `src/ovl/st1a/text.c` 801031C8, and st17 `src/ovl/st17/text.c` 80100D2C | dropped: proposals pending byte-identical typed forms |
 | lane4 | m7-stgsingle15 r1: stage 17 group 0B script selector 8010A168 in `src/ovl/st17/text_80109334.c` and its symbol row | in progress |
 | lane4 | m7-stgsingle15 r1: redundant declaration of the Main Gate opening cue at 80101954 in `include/ovl/st1a_decls.h` | in progress |
+| swfix | m7-fnname6 r1: naming pass (comments, locals, parameters; names as proposals while claims block them) on main FUNCTIONAL functions still `func_`, only in files no other lane claims now: `game_8002D004.c`, `game_80037534.c`, `game_8003BE40.c`, `game_8005ECE0.c`, `game_80064060.c`, `game_80017618.c`; no PS1 codegen change | in progress |
 
 ## Coordination point: `game_80037534.c`
 
