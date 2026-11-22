@@ -2455,7 +2455,8 @@ typedef struct {
     u16 f02;
     u16 flags;
     u16 random;
-    u8 reserved08[6];
+    s16 probe_countdown;
+    u8 reserved0A[4];
     s16 timer;
     u8 reserved10[8];
     u32 transient;
@@ -2463,6 +2464,7 @@ typedef struct {
 PS1_LAYOUT(St14UpdateGroup, 0x1C);
 STATIC_ASSERT(STG_OFF(St14UpdateGroup, flags) == 4, st14_update_flags_off);
 STATIC_ASSERT(STG_OFF(St14UpdateGroup, random) == 6, st14_update_random_off);
+STATIC_ASSERT(STG_OFF(St14UpdateGroup, probe_countdown) == 8, st14_update_probe_countdown_off);
 STATIC_ASSERT(STG_OFF(St14UpdateGroup, timer) == 0xE, st14_update_timer_off);
 STATIC_ASSERT(STG_OFF(St14UpdateGroup, transient) == 0x18, st14_update_transient_off);
 
@@ -2643,35 +2645,34 @@ s32 func_8010DA30(StgRec *, s32, s32);
  * 0x20 is clear). Other values: nothing. */
 void func_8010CAAC(StgRec *rec) {
     s32 hit;
-    u16 left;
-    u16 f32c;
-    u16 *sub;
+    u16 left; /* NEEDED (formlint): widening changes one instruction in the zero test. */
+    u32 f32c;
+    St14UpdateGroup *group = (St14UpdateGroup *)((u8 *)rec + 0x328) /* PS1-layout */;
 
-    sub = (u16 *)((u8 *)rec + 0x328) /* PS1-layout */;
     hit = func_8010DA30(rec, 2, 8);
     switch (rec->f0B) {
     case 0:
-        rec->f330 = 0x1E;
+        group->probe_countdown = 0x1E;
         rec->fAC = 0;
         rec->f0B = 1;
         return;
     case 1:
-        left = rec->f330 - 1;
-        rec->f330 = left;
+        left = group->probe_countdown - 1;
+        group->probe_countdown = left;
         if (((u32) left << 0x10) == 0) {
             rec->f0B = 2;
             return;
         }
         return;
     case 2:
-        f32c = rec->f32C;
+        f32c = group->flags;
         if (f32c & 0x20) {
-            rec->f32C = (u16) (f32c | 0x80);
+            group->flags = f32c | 0x80;
             if (hit & 2) {
-                rec->f32C = (u16) (f32c | 0x180);
+                group->flags = f32c | 0x180;
             }
         }
-        sub[2] = (u16) (sub[2] | 1);
+        group->flags |= 1;
         break;
     }
 }
