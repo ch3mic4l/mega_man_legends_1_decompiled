@@ -2280,23 +2280,23 @@ void func_8010EBE4(StgRec *obj) {
     func_8002C8CC((u8 *)obj, 0x32, 0x2AB, 0);
 }
 
-/* The per-frame step of a st00 stage handler (an ObjCall table entry): like func_8010E500 it publishes the record's position to the camera position words
- * (D_800B51DC.. before the step, D_800B51C4.. after it); it runs func_8010EBE4 while f08 is set, else func_8010E928, then func_8010E818. */
-void func_8010EC54(ObjHdr *h) {
-    StgRec *rec = (StgRec *)h;
+/* Save the scene actor position before stepping its motion and
+ * sprite cues. Publish its updated position for the camera. */
+void Title_step_scene_actor_and_track_position(ObjHdr *actor_header) {
+    StgRec *actor = (StgRec *)actor_header;
 
-    D_800B51DC[0] = rec->pos.x;
-    D_800B51DE[0] = rec->pos.y;
-    D_800B51E0[0] = rec->pos.z;
-    if (rec->f08 != 0) {
-        func_8010EBE4(rec);
+    D_800B51DC[0] = actor->pos.x;
+    D_800B51DE[0] = actor->pos.y;
+    D_800B51E0[0] = actor->pos.z;
+    if (actor->f08 != 0) {
+        func_8010EBE4(actor);
     } else {
-        func_8010E928(rec);
+        func_8010E928(actor);
     }
-    func_8010E818(rec);
-    D_800B51C4[0] = rec->pos.x;
-    D_800B51C6[0] = rec->pos.y;
-    D_800B51C8[0] = rec->pos.z;
+    func_8010E818(actor);
+    D_800B51C4[0] = actor->pos.x;
+    D_800B51C6[0] = actor->pos.y;
+    D_800B51C8[0] = actor->pos.z;
 }
 
 /* Init step of a stage object (run while f08 is 0): sets fixed values in f1C/f20/f24, resets the animation (fAC = 0), sets the

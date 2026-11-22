@@ -600,6 +600,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st00 0x8010EC54` | `Title_step_scene_actor_and_track_position` | func | Behaviour (m7-stgsingle14 r1). D_8011A4B0[3] runs func_8010E928 or func_8010EBE4 and advances sprite cues through func_8010E818. The main camera in game_80037534.c compares the position at D_800B51C4 to the prior value at D_800B51DC. |
 | `st00 0x80119470` | `St00_step_animation_script_switch` | func | Behaviour (m7-stgsingle14 r1). D_8011CF48[1] via func_80119398. At script 1 command 0x70, moves to state 2 and resets script and entry from D_8011CF2C before func_80119580 updates the palette. |
 | `st0b 0x80117E2C` | `St0b_step_encounter_sound_cue` | func | Behaviour (m7-stgsingle14 r1). Phase 3 of Stg_lake_step_hud_encounter. Requests fade 0x10 through func_8001D854, whose implementation lowers sequence volume, then waits for D_80098788 before playing sound 0x2A. |
 | `st0b 0x801005EC` | `St0b_step_lake_flag_transition` | func | Behaviour (m7-stgsingle14 r1). Lake Jyun transition table D_80119794[2]. Selects one of two flags by 0x1C, calls func_8001DDE4 with mode 0x21 or 0x26, and marks the step 0xFF. |
