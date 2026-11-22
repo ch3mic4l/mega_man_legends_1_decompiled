@@ -1492,7 +1492,7 @@ extern u8 D_8011C910[];
 
 /* One tick of a tile script (byte pairs at D_8011C8C0[f0C], pair f0D; f0E ticks left, reloaded from the script's first byte):
  * a pair whose first byte is 0 stops it, 0xFF loops it to the start. Copies the current tile's 8-byte UV row of D_8011C810
- * into row 0 of pair D_8011C910[f03] of node f20 (func_8002DC84, Table_copy_row8, func_8002DE04). Called by func_801138D8. */
+ * into row 0 of pair D_8011C910[f03] of node f20 (func_8002DC84, Table_copy_row8, func_8002DE04). Mode 1 of D_8011C8D0; also steps 1 and 4 of func_801138D8. */
 void Stg_tile_script_step(StgRec *rec) {
     u8 uvs[8];
     s32 pair_info[4];

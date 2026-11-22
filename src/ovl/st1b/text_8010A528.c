@@ -705,7 +705,7 @@ void func_8010B9DC(StgRec *obj) {
 
 /* One tick of a tile script (byte pairs at D_80113CAC[f0C], pair f0D; f0E ticks left, reloaded from the script's first byte):
  * a pair whose first byte is 0 stops it, 0xFF loops it to the start. Copies the current tile's 8-byte UV row of D_80113BFC
- * into row 0 of pair D_80113CFC[f03] of node f20 (func_8002DC84, Table_copy_row8, func_8002DE04). Called by func_8010B9DC. */
+ * into row 0 of pair D_80113CFC[f03] of node f20 (func_8002DC84, Table_copy_row8, func_8002DE04). Mode 1 of D_80113CBC; also steps 1 and 4 of func_8010B9DC. */
 void Stg_tile_script_step(StgRec *rec) {
     u8 uvs[8];
     s32 pair_info[4];
