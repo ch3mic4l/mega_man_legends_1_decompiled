@@ -600,6 +600,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st02 0x801026E8` | `Stg_scene_step_ascending_actor` | func | Behaviour (m7-stgsingle14 r1). Opening Flight D_80107504[5] dispatches the actor. D_801074F4 leads through the ascent to Stg_scene_step_actor_departure at slot 2. func_80105724 positions the two effects relative to this actor. |
 | `st05 0x801178EC` | `St05_step_downtown_contact_actor` | func | Behaviour (m7-stgsingle14 r1). D_8012D988[0] dispatches the actor through ObjCall, then D_80131868[f08] (including St05_init_paprika and St05_step_paprika_idle), func_8002C8CC and func_80051B68. |
 | `st06 0x80115078` | `St06_step_bouncing_actor` | func | Behaviour (m7-stgsingle14 r1). D_80121BA8[0] dispatches the ObjCall. It queues the shadow through func_8002C8CC and calls D_80125538[f08], whose mode 6 is St06_step_actor_three_bounces. |
 | `st06 0x80115128` | `St06_init_bouncing_actor` | func | Behaviour (m7-stgsingle14 r1). D_80125538[0], run by St06_step_bouncing_actor. The f0C sentinel 0xFF enters St06_step_actor_three_bounces at slot 6, while ordinary initialization advances to slot 1. |

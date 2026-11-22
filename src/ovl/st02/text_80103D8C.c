@@ -121,7 +121,7 @@ void func_80102538(StgRec *arg0);
 void Stg_scene_step_actor_departure(StgRec *arg0);
 void func_801026E0(StgRec *arg0);
 extern u32 D_801074F4[];
-void func_801026E8(StgRec *arg0);
+void Stg_scene_step_ascending_actor(StgRec *arg0);
 s32 rsin(s32);
 void func_801027A8(StgRec *arg0);
 extern u32 D_80107504[];
