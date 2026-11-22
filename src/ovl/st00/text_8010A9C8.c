@@ -2024,12 +2024,13 @@ void func_8010E31C(StgRec *obj) {
     }
 }
 
-/* State step: moves f24 back by 0x140000; once the byte pointed to by f98 equals 0x1A, adds 0x300000 to f20 and advances state. */
-void func_8010E34C(StgRec *obj) {
-    obj->f24 += 0xFFEC0000;
-    if (*PS1_P(u8, obj->f98) == 0x1A) {
-        obj->f20 += 0x300000;
-        obj->state++;
+/* Move the actor back along Z. At pose 0x1A, increase its
+ * fixed-point Y by 0x300000 and advance the state. */
+void Title_step_actor_recede_and_shift_y_on_pose_1A(StgRec *actor) {
+    actor->f24 += 0xFFEC0000;
+    if (*PS1_P(u8, actor->f98) == 0x1A) {
+        actor->f20 += 0x300000;
+        actor->state++;
     }
 }
 
@@ -2045,18 +2046,19 @@ void func_8010E3A8(StgRec *obj) {
     func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
 }
 
-/* State step: on state 0 sets the three position-like words f1C/f20/f24 to fixed values, starts animation 0x1B and advances state;
- * runs func_80030150 on obj every call. */
-void func_8010E3FC(StgRec *obj) {
-    if (obj->state == 0) {
-        obj->f1C = 0x01F40000;
-        obj->f20 = 0xE5EA0000;
-        obj->f24 = 0xFB2C0000;
-        obj->fAC = 0x1B;
-        func_800322A8((u8 *)obj, 0x1B, 0);
-        obj->state++;
+/* On entry, set the fixed-point position and start animation 0x1B.
+ * Refresh the rounded display position from the motion block
+ * on every call. */
+void Title_step_fixed_position_animation_1B(StgRec *actor) {
+    if (actor->state == 0) {
+        actor->f1C = 0x01F40000;
+        actor->f20 = 0xE5EA0000;
+        actor->f24 = 0xFB2C0000;
+        actor->fAC = 0x1B;
+        func_800322A8((u8 *)actor, 0x1B, 0);
+        actor->state++;
     }
-    func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
+    func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values);
 }
 
 extern u32 D_8011C72C[];
@@ -2229,13 +2231,15 @@ void func_8010EA04(StgRec *obj) {
     }
 }
 
-/* State step: adds 0x50000 to the word at f24; once the byte pointed to by f98 equals 0x36 it starts animation 0x11, turns the yaw by 0x800 and advances state. */
-void func_8010EA34(StgRec *obj) {
-    obj->f24 += 0x50000;
-    if (*PS1_P(u8, obj->f98) == 0x36) {
-        func_800322A8((u8 *)obj, 0x11, 0);
-        obj->f56 += 0x800;
-        obj->state++;
+/* Move the actor five units along Z on every call. When the
+ * animation entry selects pose 0x36, start animation 0x11,
+ * turn the actor halfway around, and advance the state. */
+void Title_step_actor_move_and_turn_on_pose_36(StgRec *actor) {
+    actor->f24 += 0x50000;
+    if (*PS1_P(u8, actor->f98) == 0x36) {
+        func_800322A8((u8 *)actor, 0x11, 0);
+        actor->f56 += 0x800;
+        actor->state++;
     }
 }
 
@@ -2256,13 +2260,14 @@ void func_8010EAE0(StgRec *obj) {
     }
 }
 
-/* State step: plays sound effect 0x91 when the byte pointed to by f98 is 4 or 0xC, and adds 0x200000 to f24 each call. */
-void func_8010EB44(StgRec *obj) {
-    u32 v = *PS1_P(u8, obj->f98);
-    if (v == 4 || v == 0xC) {
+/* Move the actor 32 units along Z each call and play sound
+ * 0x91 on pose 4 or 0xC of the current animation. */
+void Title_step_actor_move_with_pose_sound(StgRec *actor) {
+    u32 pose = *PS1_P(u8, actor->f98);
+    if (pose == 4 || pose == 0xC) {
         func_8001A008(0x91, 0, 0x64);
     }
-    obj->f24 += 0x200000;
+    actor->f24 += 0x200000;
 }
 
 extern u32 D_8011C7C4[];

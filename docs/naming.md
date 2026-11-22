@@ -600,6 +600,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st00 0x8010E34C` | `Title_step_actor_recede_and_shift_y_on_pose_1A` | func | Behaviour (m7-stgsingle14 r1). D_8011C718[3] via func_8010E3A8, whose motion update rounds the fixed-point position. The f98 entry byte is the frame index. |
+| `st00 0x8010E3FC` | `Title_step_fixed_position_animation_1B` | func | Behaviour (m7-stgsingle14 r1). D_8011C72C[11] via the f09 dispatch. On state 0 this sets fixed X/Y/Z and starts 0x1B; func_80030150 rounds the high halfwords into the displayed position. |
+| `st00 0x8010EA34` | `Title_step_actor_move_and_turn_on_pose_36` | func | Behaviour (m7-stgsingle14 r1). D_8011C7C4[2] via func_8010EBA8. func_800322A8 sets f98 to the animation entry and the pose decoder reads its first byte as the frame index. |
+| `st00 0x8010EB44` | `Title_step_actor_move_with_pose_sound` | func | Behaviour (m7-stgsingle14 r1). D_8011C7C4[5] via func_8010EBA8. The first byte of the animation entry at f98 is the pose index used by the main pose decoder. |
 | `st05 0x80110154` | `St05_step_raid_actor_animation_11` | func | Behaviour (m7-stgsingle14 r1). D_8013132C[2] via func_8010FF58. Stg_step_raid_dialogue_actor_1 waits on flag 0x61F after selecting mode 2. |
 | `st05 0x801101C0` | `St05_step_raid_actor_animation_12` | func | Behaviour (m7-stgsingle14 r1). D_8013132C[3] via func_8010FF58. Stg_step_raid_dialogue_actor_1 selects mode 3 after flag 0x61F is set and the message clears. |
 | `st05 0x8012649C` | `St05_finish_hit_spin_and_reset_player` | func | Behaviour (m7-stgsingle14 r1). D_801323CC[5] via func_80125FBC in Stg_hit_spin_step. func_8003A13C gates the transition and func_80042314 resets the player work. |
