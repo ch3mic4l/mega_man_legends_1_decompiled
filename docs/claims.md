@@ -1660,6 +1660,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle15 r1: st14 `text_80108290.c` animation reset 8010CAA4 and symbol row | in progress |
 | lane4 | m7-stgsingle15 r1: st1a `text.c` opening cue 8010189C and its symbol row | in progress |
 | lane4 | m7-stgsingle15 r1: st1a `text.c` opening cue 80101954 and its symbol row | in progress |
+| lane4 | m7-stgsingle15 r1: `src/ovl/st1b/text_801079C0.c` Flutter talk actor idle states 0x80109084 and 0x801090D0 and their declaration and symbol rows | in progress |
 
 ## Coordination point: `game_80037534.c`
 
