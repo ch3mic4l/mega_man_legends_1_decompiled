@@ -112,9 +112,7 @@ typedef struct {
     u16 f6;
     u16 f8;
     s16 fA;
-    u8 padC[2];
-    s16 damage_timer;
-    u8 pad10[0x28];
+    u8 padC[0x2C];
     s16 f38;
     s16 f3A;
     s16 f3C;
@@ -122,7 +120,6 @@ typedef struct {
 } StgGrp14;
 PS1_LAYOUT(StgGrp14, 0x40);
 STATIC_ASSERT(STG_OFF(StgGrp14, fA) == 0xA, stggrp14_off_fA);
-STATIC_ASSERT(STG_OFF(StgGrp14, damage_timer) == 0xE, stggrp14_damage_timer_off);
 STATIC_ASSERT(STG_OFF(StgGrp14, f38) == 0x38, stggrp14_off_f38);
 STATIC_ASSERT(STG_OFF(StgGrp14, f3A) == 0x3A, stggrp14_off_f3A);
 STATIC_ASSERT(STG_OFF(StgGrp14, f3C) == 0x3C, stggrp14_off_f3C);
@@ -800,7 +797,7 @@ s32 func_8010DDD0(StgRec *r) {
 s32 func_8010DEF8(StgRec *rec) {
     u32 flags = rec->f340; /* a flag word here (the field is an object address elsewhere) */
     s32 step = flags & 0x00FFFFFF; /* the low 24 bits of the word: a step count, not an OT link */
-    StgGrp14 *grp = (StgGrp14 *)((u8 *)rec + 0x328); /* PS1-layout */
+    u8 *grp = (u8 *)rec + 0x328; /* PS1-layout: the group at 0x328, which the compiler reaches through a register */
     u16 n;
 
     rec->fB2 = rec->f6E;
@@ -816,17 +813,17 @@ s32 func_8010DEF8(StgRec *rec) {
                 func_8010D890(&rec->pos);
                 rec->f08 = 2;
                 rec->f09 = 0;
-                STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
+                *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: a halfword over state and f0B */
                 return 1;
             }
             rec->f6E = 1;
         }
-        if (grp->f4 & 4) {
-            n = (u16)grp->damage_timer + step;
-            grp->damage_timer = (s16)n;
+        if (*(u16 *)(grp + 4) & 4) { /* PS1-layout */
+            n = *(u16 *)(grp + 0xE) + step; /* PS1-layout */
+            *(u16 *)(grp + 0xE) = n; /* PS1-layout */
             if ((s16)n >= PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9] * 4) { /* PS1-layout: model record byte */
-                grp->damage_timer = 0;
-                grp->f4 |= 0x201;
+                *(u16 *)(grp + 0xE) = 0; /* PS1-layout */
+                *(u16 *)(grp + 4) |= 0x201; /* PS1-layout */
             }
         }
     }
