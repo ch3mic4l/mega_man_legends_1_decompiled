@@ -46,6 +46,7 @@ extern u8 D_800C3571;
  * step. 6: func_80102294(record), func_8001EC0C(), func_8001F070(); then, when f04 is 6 and
  * D_80098A72 is 0, stores to the D_800C35xx bytes and halfwords, f00 = 0, Cd_enqueue_2(0, 1, 0),
  * sets mask 0x01 of pl->f00 and calls func_80042314(player). */
+/* NEEDED (formlint): caching the scene record pointer changes 11 linked lines (score 250). */
 void func_801022D4(StgRec *obj) {
     s32 cnt;
 
@@ -67,13 +68,13 @@ void func_801022D4(StgRec *obj) {
     }
     case 2:
         if (func_8001D878() != 0) {
-            STG_SET_BYTE_QUAD(obj->f0C, obj->f0D, obj->f0E, obj->f0F, 0x14, 0, 0, 0); /* a countdown word at 0x0C */
+            ((StgStepHdl *)obj)->f0C = 0x14;
             obj->f04++;
         }
         break;
     case 3:
-        cnt = *(s32 *)((u8 *)obj + 0xC) - 1; /* PS1-layout */
-        *(s32 *)((u8 *)obj + 0xC) = cnt; /* PS1-layout */
+        cnt = ((StgStepHdl *)obj)->f0C - 1;
+        ((StgStepHdl *)obj)->f0C = cnt;
         if (cnt == 0) {
             func_80017C30(2);
             obj->f04++;
