@@ -704,7 +704,7 @@ void func_8010189C(StgRec *rec) {
 
     entry_index = 0xE;
     if (rec->f10 == 0) {
-        linked_motion = PS1_P(StgMove, *(u32 *)((u8 *)rec + 0x50)); /* PS1-layout: a word over f50 and f52 */
+        linked_motion = PS1_P(StgMove, ((MainGateOpeningCtl *)rec)->links[11]);
         linked_motion->pos.y = -1;
         linked_motion->pos.z = 0x400;
         linked_motion->fix.y = -0x10000;
