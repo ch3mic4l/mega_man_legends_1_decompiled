@@ -404,11 +404,14 @@ void Stg_face_near_obj_step(StgRec *);
 extern u32 D_80116864[];
 extern u16 Game_stage;
 
-/* Per-frame kind entry of the roaming actor (st05 kind table D_8012D8C4 entry 0): in Game_stage 5 it only runs
- * Stg_face_near_obj_step. Else saves the motion block, seeds the group halfword +0x34A from rand(), runs its mode handler
- * (D_80116864[f08]: init, step, release), steps its animation (func_800322A8 / func_80032488), adds its shadow call func_8002C8CC
- * and, with f00 mask 0x01 and group flag 0x02, its near-object entry (func_800341BC) 0x28 below pos. */
-void Stg_roamer_frame(StgRec *rec) {
+/* Per frame: when Game_stage is 5, calls Stg_face_near_obj_step(rec) and returns. Otherwise copies fAC to
+ * fAD, saves pos, fix and rot into pos2, fix2 and rot2, sets f15E = 0x4210, stores rand() in the
+ * halfword sub.f2 and calls D_80116864[f08](rec). Then calls func_800322A8(rec, fAC, 0) if fAD
+ * differs from fAC, else func_80032488(rec). Calls func_8002C8CC(rec, 0x30, 0x200, 0) when f00
+ * mask 0x02 is set and tail flags mask 0x20 is clear. When f00 mask 0x01 and tail flags mask
+ * 0x02 are set, copies pos to the tail position at +0x354, lowers its y by 0x28 and calls
+ * func_800341BC. Finally clears the word at +0x35C. */
+void func_80105178(StgRec *rec) {
     StgTail348 *sub;
     StgPos *tp;
     u8 cur; /* codegen: a u32 or an s32 local each gives 2 differing lines (formlint) */

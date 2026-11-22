@@ -124,4 +124,3 @@ Stg_step_forest_actor_footsteps = 0x8010B858; // type:func
 St03_step_area_2_scene_select = 0x80100BF8; // type:func
 Stg_follow_waypoint_route = 0x801107FC; // type:func
 Stg_step_forest_actor_bounce = 0x80110148; // type:func
-Stg_roamer_frame = 0x80105178; // type:func

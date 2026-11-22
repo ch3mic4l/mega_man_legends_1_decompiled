@@ -1184,11 +1184,11 @@ void Stg_near_actor_run(ObjHdr *arg0);
 void func_800322A8(u8 *, s32, s32);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
-/* Per-frame kind entry of the roaming actor (st05 kind table D_8012D8C4 entry 0): in Game_stage 5 it only runs
- * Stg_face_near_obj_step. Else saves the motion block, seeds the group halfword +0x34A from rand(), runs its mode handler
- * (D_80130A44[f08]: init, step, release), steps its animation (func_800322A8 / func_80032488), adds its shadow call func_8002C8CC
- * and, with f00 mask 0x01 and group flag 0x02, its near-object entry (func_800341BC) 0x28 below pos. */
-void Stg_roamer_frame(ObjHdr *h) {
+/* Per-frame wrapper of a stage object with the sub-record at +0x348 (the twin of st00's func_8010226C): in stage 5 only Stg_near_actor_run runs. Otherwise the previous position, fixed position and
+ * heading are saved to the +0x2C/+0x34/+0x5C copies, the colour halfword is set to 0x4210 and a random halfword is stored at +0x34A; the mode handler D_80130A44[f08] runs, then the animation is
+ * advanced (func_80032488), or restarted with func_800322A8 if the animation number was changed by the handler. If bit 1 of f00 is set and bit 0x20 of the sub-record flags is clear a sound/effect
+ * is started (func_8002C8CC), and if bit 0 of f00 and bit 2 of the flags are set a shadow primitive is queued with func_800341BC; the word at +0x14 of the sub-record is cleared in the end. */
+void func_80107E08(ObjHdr *h) {
     StgRec *obj = (StgRec *)h; /* the slot viewed as its own record */
     u8 *sub;
 
@@ -1326,7 +1326,7 @@ extern u32 D_80130A50[];
 s32 func_8010A608(StgRec *arg0);
 s32 Stg_drift_pick_weighted(StgRec *arg0);
 
-/* Entry 1 of the mode table D_80130A44 (selected by the record's byte f08 in Stg_roamer_frame); it dispatches the handler table D_80130A50 by f09: the per-frame step of a stage object with the
+/* Entry 1 of the mode table D_80130A44 (selected by the record's byte f08 in func_80107E08); it dispatches the handler table D_80130A50 by f09: the per-frame step of a stage object with the
  * sub-record at +0x348 (the tail StgTail348). Argument: the object. If sub flag 4 is set it first calls func_8010A608; then it
  * runs the handler D_80130A50[f09]. When the handler has set sub flag 1 (the state is finished), the next state is chosen from
  * the one just done: state 8 returns the object to its pool (func_80031824); 5, 6, 7 go to 3 (f03 < 2 and f0C = 0) or 2; 9, 10, 11 go
