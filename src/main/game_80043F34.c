@@ -726,14 +726,14 @@ void func_80045170(StgFx *fx) {
 
 extern u32 StgFx_shot_effect_handlers[]; /* per f08 of the record: PS1 code address of its handler */
 
-/* Dispatcher for the shot effect (kind 0x85, set by Stg_shot_fx_spawn): calls StgFx_shot_effect_handlers[state] (byte 8 of `rec`). Eight entries: func_80045274, StgFx_prepare_shot_effect, StgFx_launch_shot_effect,
+/* Dispatcher for the shot effect (kind 0x85, set by Stg_shot_fx_spawn): calls StgFx_shot_effect_handlers[state] (byte 8 of `rec`). Eight entries: StgFx_init_shot_effect, StgFx_prepare_shot_effect, StgFx_launch_shot_effect,
  * StgFx_move_shot_effect, StgFx_free_shot_effect (frees the record), func_8004559C, func_80045608, func_80045650. */
 void func_80045238(u8 *rec) {
     PS1_FN(ObjFn, StgFx_shot_effect_handlers[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
 }
 
-/* One row of the defaults table D_80097DF0 (12 bytes, indexed by the record's byte +3): the words for +0x14 and +0x18, the byte pair for +0x22/+0x23, the half for +0x24
- * (a byte in the table) and the next state for +8. */
+/* One 12-byte row of the shot defaults, indexed by the variant at +3.
+ * Fields are named for the record offsets they fill. */
 typedef struct {
     u32 w14;
     s32 w18;
@@ -745,11 +745,11 @@ typedef struct {
 PS1_LAYOUT(StgFxDef, 12);
 extern StgFxDef D_80097DF0[]; /* 12-byte rows; the asm reads the fields by lui/lw from the label, so no $gp */
 
-/* State 0 of the effect record that StgFx_shot_effect_handlers dispatches (func_80045238): sets the bits 0x22 of the flags and copies the row +3 of D_80097DF0 into the record (the words +0x14
- * and +0x18, the bytes +0x22 and +0x23, +8 = the next state); +0x24 is the row's byte, or 0x40 when +3 is 0x10 or more, in which case +3 drops by 0x10 first and the row is picked by the
- * lowered value. Clears +0xA. */
-void func_80045274(u8 *rec) {
-    StgFx *fx = (StgFx *)rec;
+/* State 0 of the effect made by Stg_shot_fx_spawn. Loads the variant's
+ * render bytes and next state from D_80097DF0 and clears the step counter.
+ * Variants with the 0x10 offset use the same rows with a larger radius. */
+void StgFx_init_shot_effect(u8 *effect_bytes) {
+    StgFx *fx = (StgFx *)effect_bytes;
     u32 row; /* an unsigned int, not a u8: the asm keeps the loaded byte in the register unmasked */
     u8 lowered;
 
