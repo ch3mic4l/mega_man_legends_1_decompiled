@@ -3963,22 +3963,20 @@ void St17_step_screen_flash(StgRec *effect) {
     }
 }
 
-/* Decrements f0E. When it reaches 0: f0E = 2, f0F++, sets the bytes +0x22 and +0x23 to
- * D_8011C270[(s8)f0F * 2] and the byte immediately after it, sets the word at +0x18 to 0x2E808080 only
- * when (s8)f0F is 2, and sets the word at +0x14 to 0x3D480009. Always adds 1 to the halfword f24,
- * and sets f08 = 4 when (s8)f0F is 0xB. */
-void func_80113AF4(StgRec *obj) {
-    StgFx *fx = (StgFx *)obj;
+/* Advances the flash frame pair every two ticks and widens the quad each tick.
+ * Frame 2 changes its colour word. Frame 11 advances to the release step. */
+void St17_step_screen_flash_frames(StgRec *effect) {
+    StgFx *fx = (StgFx *)effect;
     u32 timer;
-    u8 phase; /* NEEDED: widening to u32 or s32 changes one instruction (formlint). */
+    u8 frame; /* NEEDED: widening to u32 or s32 changes one instruction (formlint). */
 
     timer = fx->f0E - 1;
     fx->f0E = timer;
     if (((u32)timer << 0x18) == 0) {
         fx->f0E = 2;
-        phase = fx->f0F + 1;
-        fx->f0F = phase;
-        fx->f22 = D_8011C270[((s32)((u32)phase << 0x18)) >> 0x17];
+        frame = fx->f0F + 1;
+        fx->f0F = frame;
+        fx->f22 = D_8011C270[((s32)((u32)frame << 0x18)) >> 0x17];
         fx->f23 = D_8011C271[(s8)fx->f0F * 2];
         if (fx->f0F == 2) {
             fx->f18 = 0x2E808080;

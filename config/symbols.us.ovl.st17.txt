@@ -146,3 +146,4 @@ St17_refresh_actor_point_positions_and_links = 0x8010E514; // type:func
 St17_draw_screen_flash = 0x80114250; // type:func
 St17_step_air_battle_transitions = 0x80100778; // type:func
 St17_init_type_1A_screen_flash = 0x80113894;
+St17_step_screen_flash_frames = 0x80113AF4;
