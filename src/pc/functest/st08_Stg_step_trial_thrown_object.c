@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8010C784` of the st08 overlay (src/ovl/st08/text_8010B248.c; the C symbol of the PC build is st08__func_8010C784), 928 bytes. The per-frame
+/* Equivalence test of the MATCHING `Stg_step_trial_thrown_object` of the st08 overlay (src/ovl/st08/text_8010B248.c; the C symbol of the PC build is st08__Stg_step_trial_thrown_object), 928 bytes. The per-frame
  * step of a stage projectile: record s0 = arg0, object s1 = arg1. The asm, in order:
  *   1: the 8 bytes +0x14 to +0x2C, the 16 bytes +0x1C to +0x34, the 8 bytes +0x54 to +0x5C.
  *   2: if (s8)+0xE != 0 and the u16 at scratchpad +2 & 3 == 0: byte +3 += 1; if f0C * 4 + 3 < byte +3: byte +3 = f0C * 4, byte +0xE = 0; func_8002F9C4(rec, rec + 3).
@@ -36,7 +36,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st08__func_8010C784(StgRec *arg0, u8 *arg1);
+void st08__Stg_step_trial_thrown_object(StgRec *arg0, u8 *arg1);
 extern u8 D_801140D0[];
 extern s16 D_80092348[1025];
 
@@ -615,7 +615,7 @@ static int run_case(const char *what, const char *fn, Step8C784Fn *step, u32 see
     return ok;
 }
 
-void functest_st08_func_8010C784(void) {
+void functest_st08_Stg_step_trial_thrown_object(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     s16 old_tab[1025];
@@ -638,20 +638,20 @@ void functest_st08_func_8010C784(void) {
         char name[32];
 
         snprintf(name, sizeof name, "case %u", i);
-        FT_CHECK(run_case(name, "st08 func_8010C784", st08__func_8010C784, 0x9000u + i * 7u, i, 0, seen));
+        FT_CHECK(run_case(name, "st08 Stg_step_trial_thrown_object", st08__Stg_step_trial_thrown_object, 0x9000u + i * 7u, i, 0, seen));
     }
     for (i = 0; i < 400; i++) {
         char name[32];
 
         snprintf(name, sizeof name, "boundary case %u", i);
-        FT_CHECK(run_case(name, "st08 func_8010C784", st08__func_8010C784, 0xA000u + i * 13u, i, 1, NULL));
+        FT_CHECK(run_case(name, "st08 Stg_step_trial_thrown_object", st08__Stg_step_trial_thrown_object, 0xA000u + i * 13u, i, 1, NULL));
     }
     if (ovf_pos < 20 || ovf_neg < 20)
-        fprintf(stderr, "st08 func_8010C784: the boundary cases reach the positive limit %u times and the negative limit %u times\n", ovf_pos, ovf_neg);
+        fprintf(stderr, "st08 Stg_step_trial_thrown_object: the boundary cases reach the positive limit %u times and the negative limit %u times\n", ovf_pos, ovf_neg);
     FT_CHECK(ovf_pos >= 20 && ovf_neg >= 20);
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st08 func_8010C784: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st08 Stg_step_trial_thrown_object: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(D_80092348, old_tab, sizeof old_tab);

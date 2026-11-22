@@ -292,8 +292,9 @@ extern StgTri D_80100420;
 extern StgTri D_80100424;
 
 /* Sets up a sprite effect record by its kind (f3): colour words, size, timing and the sub-mode in f0C; kind 3 picks f24 and a new f0C from a
- * two-row byte table indexed by the old f0C. */
-void func_8010F628(StgRec *h) {
+ * two-row byte table indexed by the old f0C.
+ * Slot 0 of the sprite effect's state table (by f08) D_80118348. */
+void Stg_sprite_fx_init(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     StgTri2 loc;
 
@@ -375,8 +376,9 @@ void func_8010F628(StgRec *h) {
 }
 
 /* Subtracts 1 from f0B; at 0 calls func_80031988(record) and returns. Otherwise subtracts 0x202020 from the word at +0x18 and adds 8
- * to the halfword at +0x24. */
-void func_8010F8B8(StgRec *r) {
+ * to the halfword at +0x24.
+ * Slot 1 of the sprite effect's state table (by f08) D_80118348. */
+void Stg_sprite_fx_fade_grow(StgRec *r) {
     r->f0B--;
     if (r->f0B == 0) {
         func_80031988((u8 *)r);
@@ -388,8 +390,9 @@ void func_8010F8B8(StgRec *r) {
 
 /* Switch on f09: above 1 it returns. At 0 it sets f09 = 1 and, by f0C (0, 1 or 2), sets f18 to 0x2E000080, 0x2E008000 or 0x2E008080 and
  * f26 to 8, 0x800 or 0x808 (other f0C leave them). From 0 or 1: when f24 is at least 0x20 it sets f09 = 2 and f24 = 0, otherwise it adds
- * 6 to f24 and f26 to f18. */
-void func_8010F91C(StgRec *h) {
+ * 6 to f24 and f26 to f18.
+ * Slot 2 of the sprite effect's state table (by f08) D_80118348. */
+void Stg_sprite_fx_brighten(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     s16 temp; /* matching: temp stays an s16 (an s32 local removes the original extra move and the eight-byte frame, changes twelve listing lines and shrinks the function from 228 to 216 bytes) */
     s32 mode;
@@ -428,8 +431,9 @@ void func_8010F91C(StgRec *h) {
     fx->f18 += fx->f26;
 }
 
-/* When f24 is 0 or less calls func_80031988(record) and returns; otherwise subtracts 8 from f24 and f26 from f18. */
-void func_8010FA00(StgRec *h) {
+/* When f24 is 0 or less calls func_80031988(record) and returns; otherwise subtracts 8 from f24 and f26 from f18.
+ * Slot 3 of the sprite effect's state table (by f08) D_80118348. */
+void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
         func_80031988((u8 *)h);
         return;
@@ -439,8 +443,9 @@ void func_8010FA00(StgRec *h) {
 }
 
 /* When f09 is 0 calls func_80031988(record) and returns; otherwise subtracts 0x0A0A0A from the word at +0x18, adds f0C to the halfword
- * at +0x24 and subtracts 1 from f09. */
-void func_8010FA54(StgRec *r) {
+ * at +0x24 and subtracts 1 from f09.
+ * Slot 4 of the sprite effect's state table (by f08) D_80118348. */
+void Stg_sprite_fx_fade_spread(StgRec *r) {
     if (r->f09 == 0) {
         func_80031988((u8 *)r);
         return;

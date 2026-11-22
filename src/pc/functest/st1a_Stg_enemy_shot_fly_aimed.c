@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets, masks and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8011FFAC` of the st1a overlay (src/ovl/st1a/text_8011C870.c; the C symbol of the PC build is st1a__func_8011FFAC): the per-tick step of an effect
- * object. The asm (func_8011FFAC.s of the matching build's split), in its order, on the record r (r+N = the byte offset N):
+/* Equivalence test of the FUNCTIONAL `Stg_enemy_shot_fly_aimed` of the st1a overlay (src/ovl/st1a/text_8011C870.c; the C symbol of the PC build is st1a__Stg_enemy_shot_fly_aimed): the per-tick step of an effect
+ * object. The asm (Stg_enemy_shot_fly_aimed.s of the matching build's split), in its order, on the record r (r+N = the byte offset N):
  *   - copies the four words r+0x1C..0x28 to r+0x34..0x40 and the eight bytes r+0x14..0x1B to r+0x2C..0x33 (lwl/lwr, swl/swr);
  *   - r+0xB := r+0xB - 1 (a byte); when the byte is 0 it calls func_800318D8(r) and goes on at the hit section below, else:
  *   - v0 := r+0xA (a byte); v0 := (v0 == 6) ? 0 : v0 + 2; r+0xA := v0; r+0x96 := D_801330A4[v0 & 0xFF]; the state is read again; the halfword r+0x9A := (r+0x9A + 8) & 0x3F; r+0x97 := D_801330A5[state];
@@ -34,7 +34,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st1a__func_8011FFAC(StgRec *arg0);
+void st1a__Stg_enemy_shot_fly_aimed(StgRec *arg0);
 
 #define TAB4 0x001330A4u /* D_801330A4 */
 #define TAB5 0x001330A5u /* D_801330A5 */
@@ -371,12 +371,12 @@ static int same_log(const char *what, const Log *a, const Log *b) {
     u32 i;
 
     if (a->n != b->n) {
-        fprintf(stderr, "st1a func_8011FFAC(%s): %u calls, %u expected\n", what, a->n, b->n);
+        fprintf(stderr, "st1a Stg_enemy_shot_fly_aimed(%s): %u calls, %u expected\n", what, a->n, b->n);
         return 0;
     }
     for (i = 0; i < a->n; i++) {
         if (a->c[i].kind != b->c[i].kind || memcmp(a->c[i].v, b->c[i].v, sizeof a->c[i].v) != 0) {
-            fprintf(stderr, "st1a func_8011FFAC(%s): call %u differs (kind %d / %d)\n", what, i, a->c[i].kind, b->c[i].kind);
+            fprintf(stderr, "st1a Stg_enemy_shot_fly_aimed(%s): call %u differs (kind %d / %d)\n", what, i, a->c[i].kind, b->c[i].kind);
             return 0;
         }
         if (memcmp(a->c[i].rec, b->c[i].rec, SZ_R) != 0) {
@@ -384,7 +384,7 @@ static int same_log(const char *what, const Log *a, const Log *b) {
 
             for (k = 0; k < SZ_R && a->c[i].rec[k] == b->c[i].rec[k]; k++)
                 ;
-            fprintf(stderr, "st1a func_8011FFAC(%s): call %u sees a different record, first byte +0x%X (%02X, model %02X)\n", what, i, k, a->c[i].rec[k], b->c[i].rec[k]);
+            fprintf(stderr, "st1a Stg_enemy_shot_fly_aimed(%s): call %u sees a different record, first byte +0x%X (%02X, model %02X)\n", what, i, k, a->c[i].rec[k], b->c[i].rec[k]);
             return 0;
         }
     }
@@ -396,7 +396,7 @@ static void first_diff(const char *what, const char *who, const u8 *a, const u8 
 
     for (k = 0; k < PS1_RAM_SIZE && a[k] == b[k]; k++)
         ;
-    fprintf(stderr, "st1a func_8011FFAC(%s): %s differs from the expectation at RAM 0x%X (%02X, expected %02X)\n", what, who, k, a[k], b[k]);
+    fprintf(stderr, "st1a Stg_enemy_shot_fly_aimed(%s): %s differs from the expectation at RAM 0x%X (%02X, expected %02X)\n", what, who, k, a[k], b[k]);
 }
 
 /* runs the model (flaw 0) and the C on the case; `lit` (or NULL) adds the hand-written expectation */
@@ -422,7 +422,7 @@ static int run(const Case *cs, const Lit *lit, unsigned seen[F_NFLAW]) {
     ft_hook_debris = debris_hook;
     ft_hook_func_80049C24 = hit_hook;
     ft_hook_func_800341BC = fx_hook;
-    st1a__func_8011FFAC((StgRec *)(ps1ram + cs->rec));
+    st1a__Stg_enemy_shot_fly_aimed((StgRec *)(ps1ram + cs->rec));
     ft_gen_hook = NULL;
     ft_hook_pool = NULL;
     ft_hook_debris = NULL;
@@ -435,7 +435,7 @@ static int run(const Case *cs, const Lit *lit, unsigned seen[F_NFLAW]) {
         ok = 0;
     }
     if (memcmp(g_scratch, init_scr, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "st1a func_8011FFAC(%s): the scratchpad changed\n", cs->name);
+        fprintf(stderr, "st1a Stg_enemy_shot_fly_aimed(%s): the scratchpad changed\n", cs->name);
         ok = 0;
     }
     if (lit != NULL) {
@@ -443,12 +443,12 @@ static int run(const Case *cs, const Lit *lit, unsigned seen[F_NFLAW]) {
 
         /* the hand-written call list */
         if (c_log.n != lit->nex) {
-            fprintf(stderr, "st1a func_8011FFAC(%s): %u calls, the row has %u\n", cs->name, c_log.n, lit->nex);
+            fprintf(stderr, "st1a Stg_enemy_shot_fly_aimed(%s): %u calls, the row has %u\n", cs->name, c_log.n, lit->nex);
             ok = 0;
         }
         for (i = 0; i < c_log.n && i < lit->nex; i++) {
             if (c_log.c[i].kind != lit->ex[i].kind || memcmp(c_log.c[i].v, lit->ex[i].v, lit->ex[i].nv * sizeof(long long)) != 0) {
-                fprintf(stderr, "st1a func_8011FFAC(%s): call %u differs from the row (kind %d, row %d)\n", cs->name, i, c_log.c[i].kind, lit->ex[i].kind);
+                fprintf(stderr, "st1a Stg_enemy_shot_fly_aimed(%s): call %u differs from the row (kind %d, row %d)\n", cs->name, i, c_log.c[i].kind, lit->ex[i].kind);
                 ok = 0;
             }
         }
@@ -586,7 +586,7 @@ static void random_case(Case *cs, u32 n) {
     cs->hit = rng() % 4 == 0 ? (s32)(rng() | 1u) : 0;
 }
 
-void functest_st1a_func_8011FFAC(void) {
+void functest_st1a_Stg_enemy_shot_fly_aimed(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     FtGenHook *old_gen = ft_gen_hook;
@@ -613,7 +613,7 @@ void functest_st1a_func_8011FFAC(void) {
         FT_CHECK(run(&lits[i].cs, NULL, seen));
     for (f = 1; f < F_NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st1a func_8011FFAC: the model-only control \"%s\" differs from the asm on %u cases\n", FLAW_NAME[f], seen[f]);
+            fprintf(stderr, "st1a Stg_enemy_shot_fly_aimed: the model-only control \"%s\" differs from the asm on %u cases\n", FLAW_NAME[f], seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     ft_gen_hook = old_gen;

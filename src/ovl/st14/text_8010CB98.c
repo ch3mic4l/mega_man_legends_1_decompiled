@@ -78,7 +78,7 @@ void Stg_obj_child_release(u8 *arg0);
 void func_801047EC(StgRec *arg0);
 extern u32 D_801159E0[];
 void func_80104EDC(ObjHdr *arg0);
-void func_801052F0(StgRec *arg0);
+void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_80115A58[];
 void func_801053B4(ObjHdr *arg0);
 void func_8010583C(StgRec *arg0);
@@ -1844,13 +1844,14 @@ extern u16 D_80115E48[];
 extern u16 D_80115E4A[];
 extern u16 D_80115E30[];
 extern u16 D_80115E32[];
-s32 func_80110510(StgRec *arg0);
+s32 Stg_throwable_hit_bounce(StgRec *arg0);
 /* State 0 of the record's handler row: clears the state bytes and the animation frame, sets the velocity words +0x44/+0x48 from the yaw +0x64
  * (-sin and -cos times the speed +0x9C, shifted down by 4; +0x46 = -(+0xA0 << 8)), the fixed-point position +0x34/+0x3C behind the record, the
- * shape bytes +0x96/+0x97 from the frame table (D_80115E48 with flag 0x80 of byte +3, else D_80115E30), and starts the motion: func_80110510 may
+ * shape bytes +0x96/+0x97 from the frame table (D_80115E48 with flag 0x80 of byte +3, else D_80115E30), and starts the motion: Stg_throwable_hit_bounce may
  * jump to state 3; +0x90..+0x94 get the position, +0x92 less 0x10. Then the state is stepped.
- * The same function as st00's func_8010F47C (identical asm: tools/families.py). */
-void func_8010FBB8(StgRec *rec) {
+ * The same function as st00's func_8010F47C (identical asm: tools/families.py).
+ * Launch state of a throwable object (the handler row's state 0); its hits go to Stg_throwable_hit_bounce. */
+void Stg_throwable_launch(StgRec *rec) {
     /* unused frame slot shared with the sibling functions func_8010F8E8, func_8010FC88 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 unused_frame[4]; /* unused: the original's frame has these 16 bytes */
 
@@ -1886,7 +1887,7 @@ void func_8010FBB8(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x98) = 0x20; /* PS1-layout */
     rec->f74 = 1;
     rec->f00 |= 2;
-    if ((s16)func_80110510(rec)) { /* kept as written: cast `(s16)` removed changes 2 lines (504 -> 500 B) */
+    if ((s16)Stg_throwable_hit_bounce(rec)) { /* kept as written: cast `(s16)` removed changes 2 lines (504 -> 500 B) */
         rec->f08 = 3;
         rec->f0D = 0;
     }
@@ -1972,7 +1973,7 @@ void func_8010FDB0(StgRec *rec) {
     Stg_integrate_clamped_velocity(rec);
     func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-    if ((func_80110510(rec) << 0x10) != 0) {
+    if ((Stg_throwable_hit_bounce(rec) << 0x10) != 0) {
         rec->f08 = 3;
         rec->f0D = 0;
     }
@@ -1998,7 +1999,7 @@ void func_80110024(StgRec *rec) {
     s32 y;
     s32 z;
     u8 *fx;
-    /* unused frame slot shared with the sibling functions Stg_state_tint_step, func_8010FBB8, func_801103C4 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_state_tint_step, Stg_throwable_launch, func_801103C4 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 unused_frame[4]; /* unused: the original frame is 0x10 bytes larger (matching form) */
 
     x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout */
@@ -2087,7 +2088,7 @@ void func_80110130(StgRec *rec) {
     Stg_integrate_clamped_velocity(rec);
     func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values); /* PS1-layout */
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout */
-    func_80110510(rec);
+    Stg_throwable_hit_bounce(rec);
     ((StgEffectMotionRec *)rec)->effect_x = rec->pos.x;
     ((StgEffectMotionRec *)rec)->effect_y = rec->pos.y - 0x10;
     ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
@@ -2121,7 +2122,7 @@ void func_80110130(StgRec *rec) {
  * D_80115E4A when f03 has mask 0x80, else D_80115E30 and D_80115E32, indexed by (s8)f0F * 2. The
  * halfword at +0x98 = 0x20, f00 |= 2. */
 void func_801103C4(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions Stg_state_tint_step, func_8010FBB8, func_80110024 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_state_tint_step, Stg_throwable_launch, func_80110024 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 unused_frame[4]; /* unused: the original frame is 0x10 bytes larger (matching form) */
 
     rec->f88 = 0x3D48000E;
@@ -2160,8 +2161,9 @@ void Stg_fill_position_effect_19(StgRec *, StgFx *);
  * not NULL: kind = 1, f2 = 0x83, f3 = 0 and the same 0x34-byte copy. When hit has no mask 0x1000:
  * func_8001A050(0xB3, &pos) unless Game_stage[0] == STAGE_LAKE_JYUN and pos.y == -1; then fx =
  * func_80031618() and, when fx is not NULL, the same kind / f2 / f3 and copy. For every nonzero
- * hit, last: func_8004AC8C(rec + 0x44, hit). Returns ret. */
-s32 func_80110510(StgRec *rec) {
+ * hit, last: func_8004AC8C(rec + 0x44, hit). Returns ret.
+ * The bounce hit test of a throwable object (called from Stg_throwable_launch and the flight states). */
+s32 Stg_throwable_hit_bounce(StgRec *rec) {
     s32 ret = 0;
     s32 hit = func_8004B414((u8 *)rec);
     StgFx *fx;
@@ -2293,8 +2295,9 @@ s32 func_80049C24(u8 *);
  * f0B = 0x3C, f09, state, f0E = 0, f44 = 0x200, f46, f48, f4C, f4E, f50, f54, f58 = 0, f56 =
  * (u16)f64. Case 2: f08 = 3, f0B = 0x3C, f09, state, f0E = 0, f46, f48, f4C, f4E, f50, f54, f58 =
  * 0, f44 = (s32)((u32)(u8)f0C << 24) >> 20, f56 = (u16)f64. After the switch: when
- * func_80049C24(rec) != 0, func_800318D8(rec); then f9C = 0 and func_8001A050(0x1AF, &pos). */
-void func_80110970(StgRec *rec) {
+ * func_80049C24(rec) != 0, func_800318D8(rec); then f9C = 0 and func_8001A050(0x1AF, &pos).
+ * Slot 0 of the enemy shot's state table (by f08) D_80115E74. */
+void Stg_enemy_shot_init(StgRec *rec) {
     u16 x, y, z;
     s32 mode;
     PL_WORK *pl = (PL_WORK *)D_800B51B0; /* held in a register across the calls (matching form) */
@@ -2388,8 +2391,9 @@ extern u8 D_80115E89[];
  * +0x9A), moves by the velocity and runs func_80030150. Every second frame it drops a kind-1 effect at the
  * previous position. When func_80049C24 reports a hit or bit 25 of +0x9C is set it sets f08 = 4 and
  * +0x96/+0x97 = 0/0x40; otherwise, with bit 0 of f00, it adds a near-object entry (func_800341BC).
- * The same function as st09's func_80113D08 (identical asm: tools/families.py). */
-void func_80110C3C(StgRec *rec) {
+ * The same function as st09's Stg_enemy_shot_fly_aimed (identical asm: tools/families.py).
+ * Slot 1 of the enemy shot's state table (by f08) D_80115E74. */
+void Stg_enemy_shot_fly_aimed(StgRec *rec) {
     StgFx *trail; /* the trail effect (kind 1) dropped every second frame */
     s32 step; /* the next phase of the 0,2,4,6 cycle */
 
@@ -2448,8 +2452,9 @@ void func_80110C3C(StgRec *rec) {
  * f0E = 2. Still in that else: the halfwords at +0x90, +0x92, +0x94 = pos.x, pos.y, pos.z. Then,
  * in both cases: when func_80049C24(rec) != 0 or f9C has mask 0x02000000: f08 = 4, the byte at
  * +0x96 = 0, +0x97 = 0x40; else when f00 has mask 0x01: func_800341BC(&pos, halfword at +0x98 +
- * 0x10, 0, 0xA000, f01, rec + 0x9C, f0D | 0x08000000, 0, 0x80). Last, f9C = 0. */
-void func_80110E98(StgRec *rec) {
+ * 0x10, 0, 0xA000, f01, rec + 0x9C, f0D | 0x08000000, 0, 0x80). Last, f9C = 0.
+ * Slot 2 of the enemy shot's state table (by f08) D_80115E74. */
+void Stg_enemy_shot_fly_kind1(StgRec *rec) {
     StgFx *fx;
     u32 v;
     s32 n;
@@ -2508,8 +2513,9 @@ void func_80110E98(StgRec *rec) {
  * f0E = 2. Still in that else: the halfwords at +0x90, +0x92, +0x94 = pos.x, pos.y, pos.z. Then,
  * in both cases: when func_80049C24(rec) != 0 or f9C has mask 0x02000000: f08 = 4, the byte at
  * +0x96 = 0, +0x97 = 0x40; else when f00 has mask 0x01: func_800341BC(&pos, halfword at +0x98 +
- * 0x10, 0, 0xA000, f01, rec + 0x9C, f0D | 0x08000000, 0, 0x80). Last, f9C = 0. */
-void func_801110B0(StgRec *rec) {
+ * 0x10, 0, 0xA000, f01, rec + 0x9C, f0D | 0x08000000, 0, 0x80). Last, f9C = 0.
+ * Slot 3 of the enemy shot's state table (by f08) D_80115E74. */
+void Stg_enemy_shot_fly_kind2(StgRec *rec) {
     StgFx *fx;
     u32 v;
     s32 n;
@@ -2560,8 +2566,9 @@ void func_801110B0(StgRec *rec) {
     rec->f9C = 0;
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
-void func_801112C8(StgRec *rec) {
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later.
+ * Slot 4 of the enemy shot's state table (by f08) D_80115E74. */
+void Stg_enemy_shot_release(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
@@ -2757,10 +2764,10 @@ void func_801118E4(StgRec *r) {
     func_8004B414((u8 *)r);
 }
 
-s32 func_8001E83C(s32 x0, s32 z0, s32 x1, s32 z1);
+s32 Math_heading_xz(s32 x0, s32 z0, s32 x1, s32 z1);
 extern u32 D_80115E9C[];
 
-/* When fE8 != 0: with mask 0x20000000 in fE8: f0C = 1, f09 = 2, f66 = func_8001E83C(0, 0,
+/* When fE8 != 0: with mask 0x20000000 in fE8: f0C = 1, f09 = 2, f66 = Math_heading_xz(0, 0,
  * (s16)fF0, (s16)fF4); when fE8 has mask 0x02000000: f09 = 2; when fE8 has mask 0x08000000 and any
  * of mask 0x00FFFFFF: f09 = 2. Then, always: D_80115E9C[f09](rec), func_800341BC(rec + 0x14, 0x20,
  * 0, 0x8000, f01, rec + 0xCC + 0x1C, 0x04080000, 0x800000, 0), and the word at rec + 0xCC + 0x1C =
@@ -2774,7 +2781,7 @@ void func_801119D0(StgRec *rec) {
         if (flags & 0x20000000) {
             rec->f0C = 1;
             rec->f09 = 2;
-            rec->f66 = func_8001E83C(0, 0, *(s16 *)&rec->fF0, *(s16 *)&rec->fF4);
+            rec->f66 = Math_heading_xz(0, 0, *(s16 *)&rec->fF0, *(s16 *)&rec->fF4);
         }
         if (rec->fE8 & 0x02000000) {
             rec->f09 = 2;

@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm; the two three-byte tables are made up. */
-/* Equivalence test of the FUNCTIONAL `func_80116C14` of the st09 overlay (src/ovl/st09/text_80116C14.c; the C symbol of the PC build is st09__func_80116C14): the set-up of a stage 9
- * effect record by the kind in its byte +3. It calls nothing. The asm (func_80116C14.s of the matching build's split, 656 bytes), in its order, R the record (a0):
+/* Equivalence test of the FUNCTIONAL `Stg_sprite_fx_init` of the st09 overlay (src/ovl/st09/text_80116C14.c; the C symbol of the PC build is st09__Stg_sprite_fx_init): the set-up of a stage 9
+ * effect record by the kind in its byte +3. It calls nothing. The asm (Stg_sprite_fx_init.s of the matching build's split, 656 bytes), in its order, R the record (a0):
  *   - R[0] |= 2; R[3] > 4 (unsigned): nothing else;
  *   - kind 0: +0x14 = 0x3D48000E, +0x22 = 0x40, +0x23 = 0x20, the halfword +0x24 = 0x30, +8 = 1, +0x18 = 0x2E808080, +0xB = 3;
  *   - kind 1: +0x14 = 0x3D48000E, s = (s8)R[0xC], the halfword +0x24 = 1, +8 = 2, +9 = 1, +0x22 = 0x40, +0x23 = 0x20, the halfword +0xA = 0; s 0: +0x18 = 0x2E000080, the halfword +0x26 = 8;
@@ -25,7 +25,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void st09__func_80116C14(void *h);
+void st09__Stg_sprite_fx_init(void *h);
 
 #define T0 0x0010029Cu /* D_8010029C: three bytes */
 #define T1 0x001002A0u /* D_801002A0: three bytes */
@@ -218,7 +218,7 @@ static void report_diff(const char *what, const char *which, const u8 *a, const 
 
     for (i = 0; i < PS1_RAM_SIZE; i++) {
         if (a[i] != b[i]) {
-            fprintf(stderr, "func_80116C14: %s: %s: ram differs at 0x%X: 0x%02X vs 0x%02X\n", what, which, i, a[i], b[i]);
+            fprintf(stderr, "Stg_sprite_fx_init: %s: %s: ram differs at 0x%X: 0x%02X vs 0x%02X\n", what, which, i, a[i], b[i]);
             return;
         }
     }
@@ -229,7 +229,7 @@ static void run_all(const Case *cs, int fl) {
     setup(cs);
     memcpy(init_ram, ps1ram, PS1_RAM_SIZE);
     if (fl == F_NONE) {
-        st09__func_80116C14(ps1ram + cs->rec);
+        st09__Stg_sprite_fx_init(ps1ram + cs->rec);
         memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
     }
     memcpy(ps1ram, init_ram, PS1_RAM_SIZE);
@@ -246,7 +246,7 @@ static void check_case(const Case *cs) {
     run_all(cs, F_NONE);
     ncases++;
     if (memcmp(c_ram, m_ram, PS1_RAM_SIZE) != 0) {
-        fprintf(stderr, "func_80116C14: case %s (rec 0x%X, kind %u, +0xC %d): the C differs from the model\n", cs->name, cs->rec, cs->f3, cs->f0C);
+        fprintf(stderr, "Stg_sprite_fx_init: case %s (rec 0x%X, kind %u, +0xC %d): the C differs from the model\n", cs->name, cs->rec, cs->f3, cs->f0C);
         report_diff(cs->name, "C vs model", c_ram, m_ram);
     }
     FT_CHECK(memcmp(c_ram, m_ram, PS1_RAM_SIZE) == 0);
@@ -353,9 +353,9 @@ static void literal_rows(void) {
             }
         }
         /* the C */
-        st09__func_80116C14(ps1ram + l->cs.rec);
+        st09__Stg_sprite_fx_init(ps1ram + l->cs.rec);
         if (memcmp(ps1ram, exp_ram, PS1_RAM_SIZE) != 0) {
-            fprintf(stderr, "func_80116C14: literal row %s (%u): the C differs from the literal image\n", l->cs.name, r);
+            fprintf(stderr, "Stg_sprite_fx_init: literal row %s (%u): the C differs from the literal image\n", l->cs.name, r);
             report_diff(l->cs.name, "C vs literal", ps1ram, exp_ram);
         }
         FT_CHECK(memcmp(ps1ram, exp_ram, PS1_RAM_SIZE) == 0);
@@ -417,7 +417,7 @@ static void sweep(u32 n) {
     }
 }
 
-void functest_st09_func_80116C14(void) {
+void functest_st09_Stg_sprite_fx_init(void) {
     u32 i;
 
     memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);
@@ -433,14 +433,14 @@ void functest_st09_func_80116C14(void) {
         memcpy(base_ram + i, &w, 4);
     }
     sweep(2000);
-    printf("func_80116C14: %d cases (%d literal rows); %d stray-byte controls; flawed models rejected:", ncases, nlit, ncontrols);
+    printf("Stg_sprite_fx_init: %d cases (%d literal rows); %d stray-byte controls; flawed models rejected:", ncases, nlit, ncontrols);
     for (i = F_NO_OR2; i < F_STRAY; i++) {
         printf(" %d", rejected[i]);
     }
     printf("\n");
     for (i = F_NO_OR2; i < F_STRAY; i++) {
         if (rejected[i] == 0) {
-            fprintf(stderr, "func_80116C14: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
+            fprintf(stderr, "Stg_sprite_fx_init: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
         }
         FT_CHECK(rejected[i] > 0);
     }

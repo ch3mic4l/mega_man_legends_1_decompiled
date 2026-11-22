@@ -286,7 +286,7 @@ extern u32 D_80118338[];
 void func_8010ED28(ObjHdr *h);
 extern u32 D_80118348[];
 void func_8010F5EC(ObjHdr *arg0);
-void func_8010FA00(StgRec *arg0);
+void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_80118480[];
 void func_8010FAC4(ObjHdr *arg0);
 extern u32 D_80118488[];

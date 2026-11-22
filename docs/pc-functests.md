@@ -38,12 +38,12 @@ aliasing pair, a model reached through its KSEG1 alias, and 150 seeded random in
 runs against the closure's `pc_missing_func` stubs (loud abort), so test such a function only once its callees are C or give the test the data they need.
 The `.c` file may not hold a `0x80xxxxxx` literal (`make pc-check`, rule `addr`): use `PS1_KSEG0_BASE + RAM offset`.
 
-**Tested so far** (145 entries, 23,651,681 checks in all: 140 FUNCTIONAL functions, the three MATCHING ones `func_80040E00`, `func_80040E9C` and `st00:func_80111CD0`, and the two card entries `card_layer` and `card_pack`, which test groups of functions, with `make pc-test`'s `pc-functest: PASS (...)` line the authority): `Model_table_entry` (above); and, from the
+**Tested so far** (145 entries, 23,651,681 checks in all: 140 FUNCTIONAL functions, the three MATCHING ones `func_80040E00`, `func_80040E9C` and `st00:Stg_watch_spawn_list`, and the two card entries `card_layer` and `card_pack`, which test groups of functions, with `make pc-test`'s `pc-functest: PASS (...)` line the authority): `Model_table_entry` (above); and, from the
 boot/title rungs of `build/pc/fncov/default.json` (leaf, or calling only C), `func_800176DC` (32-byte block copy: the whole block is read before it is stored,
 so overlapping ranges, with the asm's loads and stores as a model on a shadow image; 420 checks), `func_80017734` (the loader's page set: 32 pages LSB first,
 0x200 bytes each, the inner loop's compare before its delay slot gives 16 blocks, the set cleared; every single-bit set and its complement, edge and random
 sets; 474), `func_8001782C` (`dst &= ~src` over 64 words in order: the 100 edge-value pairs, `src == dst` giving zeros, every overlap delta; 1,450),
-`func_800179FC` (the palette darkening: every one of the 65,536 colours at seven levels around both thresholds incl. a negative one, run 1 reading run 0's output,
+`Fade_build_darkened_palettes` (the palette darkening: every one of the 65,536 colours at seven levels around both thresholds incl. a negative one, run 1 reading run 0's output,
 the table's stride of 4, random positions; 4,234) and `Stage_copy_halfwords` (the stage copy: all 64 stages with entries of their own, counts 0 and below and at
 their edges, KSEG1 addresses, odd halfword alignment, the forward smear, the entry's count, source and destination words as the copy's destination (the asm re-reads all three per element: source and destination before the halfword is read and stored, the count after; 159). Round 2 added `func_800176A4` and `func_800177CC` (the 16-byte block copy and the inclusive word clear: counts, overlaps, the pointer compared before its
 delay slot's increment; 415 and 468 checks), `Camera_yaw_distance` (the shorter arc on a circle of 0x1000: all 4096 x 4096 masked pairs with random bits above bit 11,
@@ -298,7 +298,7 @@ complete literal images (incl. the record whose +9 is on the count word, the cou
 record over the record's bytes, the count word and the table, the record's +9 on the count word, counts up to the last list word of ps1ram); 48 checks. 26 of 27
 mutants of the C rejected (the survivor re-reads the count after the list store, which the host compiler moves back before it; rejected once a barrier forces
 it). The effect record's bytes +0x12/+0x13 are normalized to 0 (stack residue in the original; the consumer `func_8002D50C` reads the word into VZ0, low halfword
-only). Both paths now stop at `st00:func_80111CD0` (1,180 bytes of asm).
+only). Both paths now stop at `st00:Stg_watch_spawn_list` (1,180 bytes of asm).
 m7-card-t7 (lane 3; `docs/pc-card.md` "T7"): the card layer of `game_80064060.c` in C (Group A: 11 functions, nine matched) and the save-data packer
 (Group B), tested on the real card HLE. `func_80064A7C` (the memory-card ready check, FUNCTIONAL; 1,353,004 checks): the C against the asm's block sequence
 written as a client of the BIOS calls, both on the card HLE from the same world, compared on returns, event records, clock, model state (change flags,
@@ -318,7 +318,7 @@ observation itself (`cf_obs_selftest`); C == model in every scenario. `card_pack
 the asm's load/store order and a by-construction image, on 480 seeded worlds over the whole `ps1ram`, hand rows for stages 5 and 6, 11 flawed-model controls,
 37 selected mutants killed; and the packer's 0x1F00 bytes saved through the C card layer into the HLE image and loaded back in four scenarios, C against model,
 with absolute sizes, block counts and checksums.
-m7-userpath9: `st00:func_80111CD0` (1,180 bytes, the stage spawn-list walk; listed FUNCTIONAL-first by the user, 2026-10-07, but the short attempt matched it,
+m7-userpath9: `st00:Stg_watch_spawn_list` (1,180 bytes, the stage spawn-list walk; listed FUNCTIONAL-first by the user, 2026-10-07, but the short attempt matched it,
 so it is MATCHING; tested because its C runs on the PC with `PS1_ORDER()` barriers, `PS1_P` follows and unaligned copies): 13 complete fixture images, the
 collateral-store control, 20 flawed models, 16 path-coverage assertions and a seeded sweep of 2,389 accepted cases out of 2,500 (111 with an outside-RAM flag read
 dropped, none endless); 40 checks. Mutants: 54 attempted, 53 executed, 49 rejected, four passing: the zero- against sign-extended halfword before `<< 16` is
@@ -565,7 +565,7 @@ M7 task 20 T9zz (lane 3): st03 `func_8010D400` (FUNCTIONAL, functest, and `R4_EN
 differently: 258 `#ifdef NON_MATCHING` blocks (`grep -c "^#ifdef NON_MATCHING"` over `src/main` and `src/ovl`); **261 FUNCTIONAL functions** (the original's function
 symbols that `tools/progress.py` classifies FUNCTIONAL: 239 in main, 22 in the stage overlays, none in LOGO, SHL or SUPPORT), three more than the blocks because three
 blocks define two (one of `game.c`, at `func_80013420`, one of `game_8001F23C.c` and one of `game_8003BE40.c`); and 239 is the main ones only (the ones `make nonmatching-check` compiles as C: the overlays are not compiled with
-`-DNON_MATCHING` in that tree). The 149 with a test are 143 FUNCTIONAL functions (134 of main, nine of `st00`: `func_80117740`, `func_8011216C`, `func_80111718`, `func_80111810`, `func_80115B64`, `func_80115D38`, `func_801159F8`, `func_80112568`, `func_80104A08`), four MATCHING ones, `func_80040E00`, `func_80040E9C`, `st00:func_80111CD0` and `st00:func_80102600`, which have native
+`-DNON_MATCHING` in that tree). The 149 with a test are 143 FUNCTIONAL functions (134 of main, nine of `st00`: `func_80117740`, `func_8011216C`, `func_80111718`, `func_80111810`, `func_80115B64`, `func_80115D38`, `func_801159F8`, `func_80112568`, `func_80104A08`), four MATCHING ones, `func_80040E00`, `func_80040E9C`, `st00:Stg_watch_spawn_list` and `st00:func_80102600`, which have native
 tests and are not subtracted below, and the two group entries `card_layer` and `card_pack` (MATCHING card functions, above); no tested FUNCTIONAL function has become MATCHING. Untested, by file
 (functions): main: `game.c` 15, `game_80014AC0.c` 2, `game_800155A4.c` 4,
 `game_80017618.c` 18, `game_8001F23C.c` 35, `game_800320B8.c` (now `actor_anim.c` and `game_8003450C.c`) 11, `game_80037534.c` 9, `game_8003BE40.c` 2, `game_800485E4.c` 8, `game_80064060.c` 1

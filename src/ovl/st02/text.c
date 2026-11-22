@@ -1143,7 +1143,7 @@ void Stg_scene_init_script(StgHdlRec *scene) {
     s32 effect_index;
     StgFx *fx;
     StgFxNode *node;
-    /* unused frame slot shared with the sibling functions st03:func_8010EC54, st08:func_8010890C, st09:func_8010D838 (in other stage overlays): the same 48 B frame, registers saved at sp+24/28/32/36/40, unused local area sp+16..23, sp+44..47 */
+    /* unused frame slot shared with the sibling functions st03:Stg_walker_step, st08:Stg_walker_step, st09:func_8010D838 (in other stage overlays): the same 48 B frame, registers saved at sp+24/28/32/36/40, unused local area sp+16..23, sp+44..47 */
     s32 unused_frame[2]; /* unused: the original frame is 8 bytes larger than the locals need */
 
     func_8001E6C0(0, 0, 0);
@@ -1283,7 +1283,7 @@ void Stg_scene_step_start(StgHdlRec *scene) {
             func_8001DCD0(0x600);
             func_8001DCD0(0);
             ((StgRec *)scene)->f00 = 0;
-            /* +0xC is not consumed for routine 1: Cd_state_dispatch -> func_8001B644. */
+            /* +0xC is not consumed for routine 1: Cd_state_dispatch -> Cd_fade_pause_for_reseek. */
             Cd_enqueue_2(0, 1, cd_extra);
             ((PL_WORK *)D_800B51B0)->f00 |= 1;
             func_80042314(D_800B51B0);

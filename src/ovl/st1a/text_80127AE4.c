@@ -449,8 +449,9 @@ INCLUDE_RODATA("asm/us/ovl/st1a/nonmatchings/text_80127AE4", D_8010069C);
  * with the byte tables {0x20, 0x20, 0x08} and {0x08, 0x08, 0x02} indexed by the old (s8)f0C: f24 =
  * first table entry, f0C = second table entry; kind |= 0x20. Case 4: f14 = 0x3D08000E, f22 = 0xE0,
  * f23 = 0x20, f08 = 3, f18 = 0x2E000080, f09 = 0, the halfword over f0A and f0B = 0, f26 = 0, f24
- * = 0x28, kind |= 0x20. */
-void func_801284E0(StgRec *rec) {
+ * = 0x28, kind |= 0x20.
+ * Slot 0 of the sprite effect's state table (by f08) D_80138CC8. */
+void Stg_sprite_fx_init(StgRec *rec) {
     StgFx *h = (StgFx *)rec;
     s32 c;
 
@@ -538,8 +539,9 @@ void func_801284E0(StgRec *rec) {
 }
 
 /* f0B--; when f0B == 0: func_80031988(rec) and return. Otherwise: the word at +0x18 += 0xFFDFDFE0
- * and the halfword at +0x24 += 8. */
-void func_80128770(StgRec *record) {
+ * and the halfword at +0x24 += 8.
+ * Slot 1 of the sprite effect's state table (by f08) D_80138CC8. */
+void Stg_sprite_fx_fade_grow(StgRec *record) {
     record->f0B--;
     if (record->f0B == 0) {
         func_80031988((u8 *)record);
@@ -552,8 +554,9 @@ void func_80128770(StgRec *record) {
 /* Switch on f09. When 0: f09 = 1 and, on (s8)f0C, 0 gives f18 = 0x2E000080 and f26 = 8, 1 gives
  * 0x2E008000 and 0x800, 2 gives 0x2E008080 and 0x808; then continues below. When 1: continues
  * below. Other values return. Below: when the s16 f24 >= 0x20: f09 = 2, f24 = 0, return; otherwise
- * f24 += 6 and f18 += f26. */
-void func_801287D4(StgRec *h) {
+ * f24 += 6 and f18 += f26.
+ * Slot 2 of the sprite effect's state table (by f08) D_80138CC8. */
+void Stg_sprite_fx_brighten(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     s16 ramp_progress; /* matching: ramp_progress stays an s16 (an s32 local removes the original extra move and the eight-byte frame, changes twelve listing lines and shrinks the function from 228 to 216 bytes) */
     s32 mode;
@@ -592,8 +595,9 @@ void func_801287D4(StgRec *h) {
     fx->f18 += fx->f26;
 }
 
-/* When the s16 f24 <= 0: func_80031988(rec) and return. Otherwise f24 -= 8 and f18 -= f26. */
-void func_801288B8(StgRec *h) {
+/* When the s16 f24 <= 0: func_80031988(rec) and return. Otherwise f24 -= 8 and f18 -= f26.
+ * Slot 3 of the sprite effect's state table (by f08) D_80138CC8. */
+void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
         func_80031988((u8 *)h);
         return;
@@ -603,8 +607,9 @@ void func_801288B8(StgRec *h) {
 }
 
 /* When f09 == 0: func_80031988(rec) and return. Otherwise: the word at +0x18 += 0xFFF5F5F6, the
- * halfword at +0x24 += f0C (a signed byte), f09--. */
-void func_8012890C(StgRec *record) {
+ * halfword at +0x24 += f0C (a signed byte), f09--.
+ * Slot 4 of the sprite effect's state table (by f08) D_80138CC8. */
+void Stg_sprite_fx_fade_spread(StgRec *record) {
     if (record->f09 == 0) {
         func_80031988((u8 *)record);
         return;

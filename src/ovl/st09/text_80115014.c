@@ -124,7 +124,7 @@ void func_8011396C(StgRec *arg0, StgFx *arg1);
 void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
 extern u32 D_8011E2BC[];
 void func_80113A00(ObjHdr *h);
-void func_80114394(StgRec *arg0);
+void Stg_enemy_shot_release(StgRec *arg0);
 extern u32 D_8011E2D8[];
 void func_801143B4(ObjHdr *h);
 void func_801149F0(StgRec *h);
@@ -406,7 +406,7 @@ extern s32 D_8011E9B8[3]; /* the scale vector: x here, y = D_8011E9BC, z = D_801
 extern s32 D_8011E9BC;
 extern s32 D_8011E9C0;
 /* This object kind's record as func_80115A0C sees it (PS1-layout); the bytes before 0x8C are the common StgRec fields. For this kind the halfwords at 0xCC and 0xCE and the
- * words at 0xBC are its own fields: the init above clears 0xCC as a halfword and 0xBC as a word, func_80115BF0 tests masks of the 0xBC word. */
+ * words at 0xBC are its own fields: the init above clears 0xCC as a halfword and 0xBC as a word, Stg_step_pacing_object tests masks of the 0xBC word. */
 typedef struct {
     u8 pad00[0x8C];  /* the common StgRec fields */
     MATRIX mat;      /* 0x8C, the model's rotation, scaled by 0x200 on each axis */
@@ -462,13 +462,10 @@ typedef struct {
     s16 f0C;
 } StgSub6;
 
-/* Per-frame pacing of an object that moves back and forth (f0A is negated at each turn). Reads and writes a block at +0xCC (halfwords f06, f08, f0A, f0C). State 0 counts the halfword
- * at +0xD0 down, then falls into state 1; state 1 moves the object with func_8002FEA4(obj, f0A << 4, 0, 0) until f06 has counted below 0
- * (when bit 0x04000000 of the word at +0xBC is set it first negates f0A and refills f06 from the difference with f0D), then falls into state 2;
- * state 2 counts f08 down, then reloads f06 from f0D and f08 from f0E, negates f0A and goes back to state 1. Every frame it sets f56 from
- * f0C and then advances f0C by (f03 & 0x7F) * 0x10, masked to 0xFFF, so f0C is a turning angle. What the object is in the stage was not seen. */
-void func_80115BF0(StgRec *obj) {
-    StgSub6 *sw = (StgSub6 *)((u8 *)obj + 0xCC); /* PS1-layout */
+/* Steps the pacing object's alternating runs and pauses. Reverses its signed speed at each
+ * turnaround and advances the displayed yaw independently. */
+void Stg_step_pacing_object(StgRec *obj) {
+    StgSub6 *motion = (StgSub6 *)((u8 *)obj + 0xCC); /* PS1-layout */
 
     obj->f56 = *(u16 *)((u8 *)obj + 0xDA); /* PS1-layout */
     switch (obj->state) {
@@ -481,29 +478,29 @@ void func_80115BF0(StgRec *obj) {
         /* fallthrough */
     case 1:
         if (*(u32 *)((u8 *)obj + 0xBC) & 0x04000000) { /* PS1-layout */
-            sw->f0A = -sw->f0A;
-            sw->f06 = (obj->f0D - sw->f06 < 0) ? (sw->f06 - obj->f0D) : (obj->f0D - sw->f06);
+            motion->f0A = -motion->f0A;
+            motion->f06 = (obj->f0D - motion->f06 < 0) ? (motion->f06 - obj->f0D) : (obj->f0D - motion->f06);
         }
-        sw->f06 -= 1;
-        if (sw->f06 >= 0) {
-            func_8002FEA4((u8 *)obj, (u32)(s32)sw->f0A << 4, 0, 0);
+        motion->f06 -= 1;
+        if (motion->f06 >= 0) {
+            func_8002FEA4((u8 *)obj, (u32)(s32)motion->f0A << 4, 0, 0);
             break;
         }
         obj->state = 2;
         /* fallthrough */
     case 2:
-        sw->f08 -= 1;
-        if (sw->f08 >= 0) {
+        motion->f08 -= 1;
+        if (motion->f08 >= 0) {
             break;
         }
         obj->state = 1;
-        sw->f06 = obj->f0D;
-        sw->f08 = (s8)obj->f0E; /* cast stays: without it 5 differing lines (392 -> 384 B) */
-        sw->f0A = -sw->f0A;
+        motion->f06 = obj->f0D;
+        motion->f08 = (s8)obj->f0E; /* cast stays: without it 5 differing lines (392 -> 384 B) */
+        motion->f0A = -motion->f0A;
         break;
     }
-    obj->f56 = sw->f0C;
-    sw->f0C = (sw->f0C + ((obj->f03 & 0x7F) * 0x10)) & 0xFFF;
+    obj->f56 = motion->f0C;
+    motion->f0C = (motion->f0C + ((obj->f03 & 0x7F) * 0x10)) & 0xFFF;
 }
 
 extern u32 D_8011E314[];

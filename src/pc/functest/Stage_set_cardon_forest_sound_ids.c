@@ -2,7 +2,7 @@
  * Game_work byte at +0x52 (`D_800C1B62`). The expectation comes from the original asm, read instruction by instruction (Stage_set_cardon_forest_sound_ids.s of the
  * matching build's split):
  *
- *   - `lb` the byte (signed); equal to 1: `Stage_cardon_forest_bank_id` = 0x32, `D_800981C2`, `Stage_cardon_forest_entry_1_sound_id` and `Stage_cardon_forest_entry_0_sound_id` = 0x36 (the three stores in that order);
+ *   - `lb` the byte (signed); equal to 1: `Stage_cardon_forest_bank_id` = 0x32, `Stage_cardon_forest_entry_2_sound_id`, `Stage_cardon_forest_entry_1_sound_id` and `Stage_cardon_forest_entry_0_sound_id` = 0x36 (the three stores in that order);
  *   - `slti 2` taken (the byte is 0 or negative): 0 calls `Sce_flag_test(0xC)` (bit 0x08 of the second byte of the scenario-flag array `Sce_flag`):
  *     set stores 0x32, clear 0x31 in `Stage_cardon_forest_bank_id` and returns with nothing else written; a negative byte goes on as "any other" below;
  *   - 2..5 (`slti 6`): `Stage_cardon_forest_bank_id` = 0x32, the three = 0x34; 6 and up and the negative bytes: `Stage_cardon_forest_bank_id` = 0x32, the three = 0x35.

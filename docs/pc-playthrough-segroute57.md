@@ -30,7 +30,7 @@ the Servbot still holds its bomb:
    the carrier metadata byte at `+0x29`, or a hit with class `0x20000000`,
    switches `f09` to 1, clears the state halfword and turns it opposite
    its partner boss's facing. Target lock alone does not satisfy this.
-2. `func_80104740`, state 2, waits for signed `f32E < 0`. Only with
+2. `Stg_step_servbot_hit_reaction`, state 2, waits for signed `f32E < 0`. Only with
    `f328 & 0x20` still set does it release the carried bomb and set mask `0x04`
    in the partner boss's byte `+0x0F` (partner address at carrier `+0x368`).
    Hitting after the normal throw has cleared that bit cannot deliver it.

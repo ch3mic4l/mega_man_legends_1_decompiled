@@ -281,10 +281,11 @@ animate:
 }
 
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
-s32 func_801048E4(StgRec *r);
+s32 Stg_talk_npc_wait_select(StgRec *r);
 
-/* Switch on f08. 0: func_801040D0(r); f08++. 1: when func_801048E4(r) is non-zero: f08++. 2: ret = func_80031BEC(&r->pos, &pl->pos, f56, f64); f56 = (f56 + ret) & 0xFFF; when the low 16 bits of ret are 0 and func_8003A13C() is 0: func_80053A08(0, 0x2A); func_800322A8(r, 8, 0); f09 = 0; f08++. 3: when D_80098A58 mask 0x08000000 is clear: Camera_move_end_scene_restore(); f08++. 4: when func_8003A13C() is 0: pl->fBD &= 0xBF; pl->f00 |= 2; f08 = 1. Then func_80051B68(r, 1, -1, 0). */
-void func_801045E4(StgRec *r, s32 unused) {
+/* Switch on f08. 0: func_801040D0(r); f08++. 1: when Stg_talk_npc_wait_select(r) is non-zero: f08++. 2: ret = func_80031BEC(&r->pos, &pl->pos, f56, f64); f56 = (f56 + ret) & 0xFFF; when the low 16 bits of ret are 0 and func_8003A13C() is 0: func_80053A08(0, 0x2A); func_800322A8(r, 8, 0); f09 = 0; f08++. 3: when D_80098A58 mask 0x08000000 is clear: Camera_move_end_scene_restore(); f08++. 4: when func_8003A13C() is 0: pl->fBD &= 0xBF; pl->f00 |= 2; f08 = 1. Then func_80051B68(r, 1, -1, 0).
+ * Slot 1 of the two-entry actor handler table D_8010A3F4. */
+void Stg_talk_npc_step(StgRec *r, s32 unused) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
 
@@ -294,7 +295,7 @@ void func_801045E4(StgRec *r, s32 unused) {
         r->f08 = r->f08 + 1;
         break;
     case 1:
-        if (func_801048E4(r) != 0) {
+        if (Stg_talk_npc_wait_select(r) != 0) {
             r->f08 = r->f08 + 1;
         }
         break;
@@ -408,8 +409,9 @@ extern s32 D_8010E274[4];
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
 extern s32 D_800A396C;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
-/* The same function as st04's func_8010528C (identical asm: tools/families.py). */
-s32 func_801048E4(StgRec *obj) {
+/* The same function as st04's func_8010528C (identical asm: tools/families.py).
+ * State 1 of Stg_talk_npc_step: waits for the player to pick this record. */
+s32 Stg_talk_npc_wait_select(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     SVECTOR *pos;
     SVECTOR *ppos;
@@ -782,8 +784,9 @@ void func_80105F7C(StgRec *);
 /* Mode handler of an actor with a turning part (mode = f03 & 0xF): turns the heading f56 toward the player
  * (mode 2: by the signed byte f0E) and the part angle sub->f44 after it, with sounds 0xDB / 0xDC while each
  * turns; modes 1 and 2 also move at speed 0xA0 (mode 1 follows the ground; hit mask 0xF00 sets f09 = 4), then
- * call the per-frame step func_80105F7C. Runs once func_801057C8's byte 0x332 mask 0x10 is set; the actor is unknown. */
-void func_80105298(StgRec *actor) {
+ * call the per-frame step func_80105F7C. Runs once func_801057C8's byte 0x332 mask 0x10 is set; the actor is unknown.
+ * Slot 1 of the turning actor's two-entry handler table D_8010A428. */
+void Stg_turning_actor_step(StgRec *actor) {
     StgSub2E8 *sub = (StgSub2E8 *)((u8 *)actor + 0x2E8); /* PS1-layout */
     s32 mode = actor->f03 & 0xF;
     s16 turn; /* s16: the asm sign-extends each turn result */
@@ -923,7 +926,7 @@ void func_80105298(StgRec *actor) {
     }
 }
 
-void func_80105298(StgRec *);
+void Stg_turning_actor_step(StgRec *);
 void func_80105234(StgRec *arg0);
 /* The same function as st0c's func_80106E8C (identical asm: tools/families.py). */
 void func_801057C8(StgRec *obj) {
@@ -948,7 +951,7 @@ void func_801057C8(StgRec *obj) {
         obj->f32E = obj->f32E - 1;
         if (*((u8 *)obj + 0x332) /* PS1-layout */ & 0x10) {
             obj->f09 = 1;
-            func_80105298(obj);
+            Stg_turning_actor_step(obj);
         }
     } else {
         obj->f09 = 0;
@@ -1700,8 +1703,9 @@ extern u8 D_8010A46D[11];
 /* Sets up the effect record that st05's func_801204C4 steps from its table st05's D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
  * texture bytes: 0x40 / 0x80, or the first pair of D_8010A460 (flag 8 clear) / D_8010A46C with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
  * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when func_80049C24 returns nonzero, else to the next one.
- * The same function as st05's func_80120560 (identical asm: tools/families.py). */
-void func_801071A0(StgRec *obj) {
+ * The same function as st05's Stg_sprite_drop_init (identical asm: tools/families.py).
+ * Slot 0 of the sprite drop's state table (by f08) D_8010A478. */
+void Stg_sprite_drop_init(StgRec *obj) {
     u32 flags;
 
     obj->f00 |= 0x22;
@@ -1769,8 +1773,9 @@ extern u8 D_8010A46D[11]; /* PS1-layout: the same for the table D_8010A46C */
 /* Counts f0B down and updates the look that f0F selects (the halfword +0x9A, or the bytes +0x96/+0x97 from
  * D_8010A460/D_8010A46C with func_8002CA10). While f0B runs and pos.y < 0 it moves the record; otherwise it
  * clears f00 (func_800318D8). Unless word +0xBC mask 0x02000000 ends the pass early, it submits the position
- * (func_800341BC) and processes the record func_80049C24 returns (func_80037738); f08 advances. */
-void func_80107364(StgRec *obj) {
+ * (func_800341BC) and processes the record func_80049C24 returns (func_80037738); f08 advances.
+ * Slot 1 of the sprite drop's state table (by f08) D_8010A478. */
+void Stg_sprite_drop_step(StgRec *obj) {
     s32 r;
     s32 idx;
     s32 cnt;
@@ -1829,8 +1834,9 @@ void func_80107364(StgRec *obj) {
 
 void func_80107638(StgRec *arg0, StgFx *arg1);
 void func_80107678(StgRec *arg0, StgFx *arg1);
-/* fx = func_80031618(); when it is non-null: calls func_80107638(obj, fx) when f0F mask 1 is set, else func_80107678(obj, fx). f00 = 0 in every case; then func_800318D8(obj). */
-void func_801075CC(StgRec *obj) {
+/* fx = func_80031618(); when it is non-null: calls func_80107638(obj, fx) when f0F mask 1 is set, else func_80107678(obj, fx). f00 = 0 in every case; then func_800318D8(obj).
+ * Slot 2 of the sprite drop's state table (by f08) D_8010A478. */
+void Stg_sprite_drop_end(StgRec *obj) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80106C5C` of the st04 overlay (src/ovl/st04/text_801061D8.c; the C symbol of the PC build is st04__func_80106C5C): the asm (552 bytes), step by step.
+/* Equivalence test of the MATCHING `Stg_step_waypoint_box_tour` of the st04 overlay (src/ovl/st04/text_801061D8.c; the C symbol of the PC build is st04__Stg_step_waypoint_box_tour): the asm (552 bytes), step by step.
  * s0 = the record, s1 = s0 + 0x348 (the tail); the tables are D_8010CA7C (x), CA7E (z), CA80 (w), CA82 (d): entries of 8 bytes, the index counts entries (index * 4 halfwords).
  *   - state = byte 0xA. 0: state = 1, byte 0xAC = 1, halfword 0x44 = 0x31; i = lhu 0x384; halfword 0x37C = x[i] + ((s16)w[i] >> 1), halfword 0x37E = 0, halfword 0x380 = z[i] + ((s16)d[i] >> 1),
  *     halfword 0x350 = 0; then state 1's body. 1: the body alone. Any other state: nothing happens.
@@ -29,7 +29,7 @@
 #include <string.h>
 
 #include "ovl/stgrec.h"
-void st04__func_80106C5C(StgRec *arg0);
+void st04__Stg_step_waypoint_box_tour(StgRec *arg0);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_80031BEC, func_80031BEC), "turn hook type");
@@ -231,23 +231,23 @@ static int sf_run(const char *what, const Case *c, unsigned seen[NFLAW + 1]) {
     cur_log = &mlog;
     model(model_ram, 0);
     cur_log = &clog;
-    st04__func_80106C5C((StgRec *)(ps1ram + O_ARG));
+    st04__Stg_step_waypoint_box_tour((StgRec *)(ps1ram + O_ARG));
     if (memcmp(model_ram, ps1ram, PS1_RAM_SIZE) != 0) {
         u32 k;
 
         for (k = 0; k < PS1_RAM_SIZE; k++)
             if (model_ram[k] != ps1ram[k]) {
-                fprintf(stderr, "st04 func_80106C5C(%s): ram[%06X] got %02X, model %02X\n", what, k, ps1ram[k], model_ram[k]);
+                fprintf(stderr, "st04 Stg_step_waypoint_box_tour(%s): ram[%06X] got %02X, model %02X\n", what, k, ps1ram[k], model_ram[k]);
                 break;
             }
         ok = 0;
     }
     if (memcmp(&mlog, &clog, sizeof mlog) != 0) {
-        fprintf(stderr, "st04 func_80106C5C(%s): the callee log differs (calls %u, model %u)\n", what, clog.n, mlog.n);
+        fprintf(stderr, "st04 Stg_step_waypoint_box_tour(%s): the callee log differs (calls %u, model %u)\n", what, clog.n, mlog.n);
         ok = 0;
     }
     if (memcmp(keep_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "st04 func_80106C5C(%s): a scratchpad store\n", what);
+        fprintf(stderr, "st04 Stg_step_waypoint_box_tour(%s): a scratchpad store\n", what);
         ok = 0;
     }
     if (seen)
@@ -362,7 +362,7 @@ static void gen_case(Case *c, const Lit *lit) {
     c->sc2e = v == 0 ? (u16)(nx() % 0x40u) : 0;
 }
 
-void functest_st04_func_80106C5C(void) {
+void functest_st04_Stg_step_waypoint_box_tour(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 1] = {0};
@@ -401,7 +401,7 @@ void functest_st04_func_80106C5C(void) {
     ft_hook_func_80048E6C = NULL;
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st04 func_80106C5C: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st04 Stg_step_waypoint_box_tour: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

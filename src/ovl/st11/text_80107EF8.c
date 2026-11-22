@@ -146,14 +146,15 @@ void func_80107EBC(ObjHdr *arg0);
  * byte; kinds above 4 do no more. It stores the three words of the picture (+0x14, +0x18 and the halfwords +0x24 / +0x26), the size bytes +0x22 / +0x23 and the state bytes
  * +8 / +9 (+0xA / +0xB) of each kind: kind 0 and kind 2 are the plain ones, kind 1 picks the colour word and the halfword +0x26 by the signed byte +0xC (0, 1, 2),
  * kind 4 is kind 2's twin with the flag 0x20. Kind 3 copies the two three-byte tables D_8010029C and D_801002A0 to the stack and sets the halfword +0x24 from the first by
- * the index in +0xC and replaces +0xC by the entry of the second, with flag 0x20. What the kinds stand for is not decoded. Proposed name: Stg09_fx_init (docs/naming.md); its equivalence test, src/pc/functest/st09_func_80116C14.c, stays. */
+ * the index in +0xC and replaces +0xC by the entry of the second, with flag 0x20. What the kinds stand for is not decoded. Its equivalence test, src/pc/functest/st09_Stg_sprite_fx_init.c, stays. */
 typedef struct {
     s8 b[3];
 } Bytes3;
 extern Bytes3 D_8010006C;
 extern Bytes3 D_80100070;
-/* The same function as st09's func_80116C14 (identical asm: tools/families.py). */
-void func_80107EF8(StgRec *h) {
+/* The same function as st09's Stg_sprite_fx_init (identical asm: tools/families.py).
+ * Slot 0 of the sprite effect's state table (by f08) D_8010E138. */
+void Stg_sprite_fx_init(StgRec *h) {
     StgFx *obj = (StgFx *)h;
     Bytes3 f24_values;
     Bytes3 f0c_values;
@@ -233,8 +234,9 @@ void func_80107EF8(StgRec *h) {
     }
 }
 
-/* f0B--; when it reaches 0: func_80031988(obj) and return. Otherwise the word at 0x18 += 0xFFDFDFE0 and the halfword at 0x24 += 8. */
-void func_80108188(StgRec *obj) {
+/* f0B--; when it reaches 0: func_80031988(obj) and return. Otherwise the word at 0x18 += 0xFFDFDFE0 and the halfword at 0x24 += 8.
+ * Slot 1 of the sprite effect's state table (by f08) D_8010E138. */
+void Stg_sprite_fx_fade_grow(StgRec *obj) {
     obj->f0B--;
     if (obj->f0B == 0) {
         func_80031988((u8 *)obj);
@@ -244,8 +246,9 @@ void func_80108188(StgRec *obj) {
     *(u16 *)((u8 *)obj + 0x24) += 8; /* PS1-layout */
 }
 
-/* Switch on f09 (signed). 0: f09 = 1; by the byte f0C: 0: f18 = 0x2E000080, f26 = 8; 1: f18 = 0x2E008000, f26 = 0x800; 2: f18 = 0x2E008080, f26 = 0x808; then, as for 1: when f24 >= 0x20: f09 = 2, f24 = 0, return; otherwise f24 += 6 and f18 += f26. 2 and above: return. */
-void func_801081EC(StgRec *h) {
+/* Switch on f09 (signed). 0: f09 = 1; by the byte f0C: 0: f18 = 0x2E000080, f26 = 8; 1: f18 = 0x2E008000, f26 = 0x800; 2: f18 = 0x2E008080, f26 = 0x808; then, as for 1: when f24 >= 0x20: f09 = 2, f24 = 0, return; otherwise f24 += 6 and f18 += f26. 2 and above: return.
+ * Slot 2 of the sprite effect's state table (by f08) D_8010E138. */
+void Stg_sprite_fx_brighten(StgRec *h) {
     StgFx *obj = (StgFx *)h;
     s16 cur; /* matching: cur (the f24 value) stays an s16 (an s32 local removes the eight-byte frame, changes twelve listing lines and shrinks the function by 12 bytes) */
     s32 mode;
@@ -284,8 +287,9 @@ void func_801081EC(StgRec *h) {
     obj->f18 += obj->f26;
 }
 
-/* When f24 <= 0: func_80031988(h) and return. Otherwise f24 -= 8 and f18 -= f26. */
-void func_801082D0(StgRec *h) {
+/* When f24 <= 0: func_80031988(h) and return. Otherwise f24 -= 8 and f18 -= f26.
+ * Slot 3 of the sprite effect's state table (by f08) D_8010E138. */
+void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
         func_80031988((u8 *)h);
         return;
@@ -294,8 +298,9 @@ void func_801082D0(StgRec *h) {
     ((StgFx *)h)->f18 -= ((StgFx *)h)->f26;
 }
 
-/* When f09 is 0: func_80031988(obj) and return. Otherwise the word at 0x18 += 0xFFF5F5F6, the halfword at 0x24 += f0C, f09--. */
-void func_80108324(StgRec *obj) {
+/* When f09 is 0: func_80031988(obj) and return. Otherwise the word at 0x18 += 0xFFF5F5F6, the halfword at 0x24 += f0C, f09--.
+ * Slot 4 of the sprite effect's state table (by f08) D_8010E138. */
+void Stg_sprite_fx_fade_spread(StgRec *obj) {
     if (obj->f09 == 0) {
         func_80031988((u8 *)obj);
         return;

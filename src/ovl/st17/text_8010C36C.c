@@ -2126,14 +2126,15 @@ extern u8 D_8011BFAC[];
 void func_80110434(StgRec *);
 extern u8 D_8011BFA8[];
 extern u32 D_8011C0C0[];
-/* The same function as st06's func_8011B5F0 (identical asm: tools/families.py). */
-void func_8010FB1C(StgRec *obj) {
+/* The same function as st06's Stg_homing_shot_init (identical asm: tools/families.py).
+ * Slot 0 of the homing projectile's state table (by f08) D_8011C0E0. */
+void Stg_homing_shot_init(StgRec *obj) {
     SVECTOR sv;
     VECTOR dir;
     VECTOR out;
     s32 tv;
     s32 m; /* the sign-extended copy of tv, a separate s32 local: an s16 local gets another register */
-    /* unused frame slot shared with the sibling functions st0b:func_8010E8DC, st10:func_80109AA8, st17:func_8010FB1C (in other stage overlays): the same 104 B frame, registers saved at sp+88/92/96/100, unused local area sp+36..39 */
+    /* unused frame slot shared with the sibling functions st0b:Stg_homing_shot_init, st10:Stg_homing_shot_init, st17:Stg_homing_shot_init (in other stage overlays): the same 104 B frame, registers saved at sp+88/92/96/100, unused local area sp+36..39 */
     s32 pad[8]; /* unused: the original frame is 0x20 bytes larger */
 
     *(u32 *)((u8 *)obj + 0xBC) = 0; /* PS1-layout */
@@ -2194,8 +2195,9 @@ extern u8 D_8011BFB0[];
 extern u32 D_8011C0C8[];
 extern u32 D_8011C0D0[];
 
-/* The same body as st19 func_80109304 (a homing projectile's per-frame step; see there). */
-void func_8010FEC4(StgRec *proj) {
+/* The same body as st19 Stg_homing_shot_step (a homing projectile's per-frame step; see there).
+ * Slot 1 of the homing projectile's state table (by f08) D_8011C0E0, after Stg_homing_shot_init. */
+void Stg_homing_shot_step(StgRec *proj) {
     SVECTOR heading;
     SVECTOR dir;
     s32 to_target[3];
@@ -2409,8 +2411,9 @@ extern u8 D_8011C0F9[11];
 /* Sets up the effect record that st05's func_801204C4 steps from its table st05's D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
  * texture bytes: 0x40 / 0x80, or the first pair of D_8011C0EC (flag 8 clear) / D_8011C0F8 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
  * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when func_80049C24 returns nonzero, else to the next one.
- * The same function as st05's func_80120560 (identical asm: tools/families.py). */
-void func_80110774(StgRec *obj) {
+ * The same function as st05's Stg_sprite_drop_init (identical asm: tools/families.py).
+ * Slot 0 of the sprite drop's state table (by f08) D_8011C104. */
+void Stg_sprite_drop_init(StgRec *obj) {
     u32 flags;
 
     obj->f00 |= 0x22;
@@ -2477,8 +2480,9 @@ extern u8 D_8011C0F9[]; /* element 1 of D_8011C0F8 */
 /* Per-frame step of a timed record: counts its timer f0B down and animates it (by mask 0x01 of f0F,
  * from the D_8011C0EC / D_8011C0F8 tables with func_8002CA10). It moves while f0B is nonzero and pos.y is
  * negative, else ends (func_800318D8). Unless +0xBC has mask 0x02000000 it calls func_800341BC and
- * func_80049C24, then func_80037738 when f0F lacks mask 0x04. */
-void func_80110938(StgRec *r) {
+ * func_80049C24, then func_80037738 when f0F lacks mask 0x04.
+ * Slot 1 of the sprite drop's state table (by f08) D_8011C104. */
+void Stg_sprite_drop_step(StgRec *r) {
     s32 idx;
     s32 hit;
     /* Widening `left`: u8 -> u32: formlint 19 differing lines, size 616 -> 608 B. */
@@ -2539,8 +2543,9 @@ void func_80110C4C(StgRec *arg0, StgFx *arg1);
 
 /* Allocates a record with func_80031618; when it is non-NULL calls func_80110C0C(rec, fx) if the
  * mask 0x01 of f0F is set, else func_80110C4C(rec, fx). Sets f00 = 0 in every case, then calls
- * func_800318D8 on the record. */
-void func_80110BA0(StgRec *obj) {
+ * func_800318D8 on the record.
+ * Slot 2 of the sprite drop's state table (by f08) D_8011C104. */
+void Stg_sprite_drop_end(StgRec *obj) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();

@@ -237,7 +237,7 @@ void func_80107CEC(void);
 /* A title controller handler, a state machine on c->state: 0 starts the scene (flag 0x59 set: straight to 5, flag 9 set: to 3), 1 and 2 wait for the
  * flags 0x611 and 0x620, 3 applies a flag row, 4 waits for 0x660, 5 ends it (state 0xFF). The original has no jump table (cc1 makes
  * one for a six-way switch), only the balanced compare tree 3, 1, <2, 0, 5, <5, so the dispatch is written out with gotos. */
-void func_80106E38(TitleCtl *c);
+void Stg_step_uptown_attack(TitleCtl *c);
 void func_80107010(TitleCtl *arg0);
 s32 func_80048E18();
 s32 func_80107D68(void);
@@ -454,7 +454,7 @@ extern u8 D_800C4C49;
 extern s32 D_80131894[];
 void func_80118684(StgRec *arg0);
 extern u32 D_801318D8[];
-void func_801186FC(StgRec *arg0);
+void St05_run_paprika_scene(StgRec *arg0);
 void func_801187DC(StgRec *arg0);
 void func_80118BD0(StgRec *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
@@ -665,7 +665,7 @@ void func_8012354C(StgRec *arg0);
 void func_80124474(StgRec *arg0);
 s32 func_80124494(u8 *arg0);
 s32 func_801244B8(u8 *arg0);
-s32 func_8001E83C(s32, s32, s32, s32);
+s32 Math_heading_xz(s32, s32, s32, s32);
 extern u32 D_80132288[];
 void func_80124B7C(StgRec *arg0);
 void func_80124C8C(StgRec *arg0);
@@ -1071,7 +1071,7 @@ void func_8005C224(s32 value);
 #ifdef NON_MATCHING
 void St05_set_message_value_by_count(StgRec *rec) {
     /* NEEDED: original unused sp+0x10..0x17, shared in the original asm of
-     * sibling st03 func_80110148 (0x20 frame, ra at 0x18). Without it: four frame
+     * sibling st03 Stg_step_forest_actor_bounce (0x20 frame, ra at 0x18). Without it: four frame
      * instructions differ (204/204 B, score 26 before relocation display noise). */
     s32 unused[2];
     s32 index = (s8)rec->f0F; /* NEEDED: original signed byte index; removing the cast changes one instruction. */

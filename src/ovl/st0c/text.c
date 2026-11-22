@@ -937,9 +937,9 @@ void func_80101CB8(ObjHdr *hdr) {
     STG_SET_HALF_PAIR(((StgRec *)hdr)->f35C, ((StgRec *)hdr)->f35E, 0, 0);
 }
 
-/* Entry 0 of the mode table D_8010CE74: set-up of the object the throw makes (st05 func_80112444). Sets the scale words, colour, sub flags
+/* Entry 0 of the mode table D_8010CE74: set-up of the object the throw makes (st05 Stg_step_companion_throw). Sets the scale words, colour, sub flags
  * 0x10E, f37E = 0x12C, f78 = D_8010CE94 and f6E/fB0/fB2 from byte 0x18 of its kind row, clears its work fields; f03 = 0, 1 or 2 sets mode 1
- * with f09 = 0, 2 or 3 and starts animation 0 (1 also clears flags mask 0x100). Then func_80101E90. Same asm: st05 func_8010A860. */
+ * with f09 = 0, 2 or 3 and starts animation 0 (1 also clears flags mask 0x100). Then Stg_actor_shadow_step. Same asm: st05 func_8010A860. */
 void func_80101D04(u8 *hdr) {
     StgRec *obj = (StgRec *)hdr;
     StgTail348 *sub;
@@ -992,7 +992,7 @@ void func_80101D04(u8 *hdr) {
         func_800322A8((u8 *)obj, 0, 0);
         break;
     }
-    func_80101E90((u8 *)obj);
+    Stg_actor_shadow_step((u8 *)obj);
 }
 
 void func_80032488(void *);
@@ -1001,9 +1001,10 @@ s32 func_80102A60(StgRec *arg0);
 extern u32 St0c_shadow_handlers[];
 /* Saves the actor transform before its state handler runs each frame.
  * Advances animation, timers and collision, then draws the enabled effect
- * from a shadow position lowered by 0x28. The two effect words are callee state. */
+ * from a shadow position lowered by 0x28. The two effect words are callee state.
+ * Slot 1 of st0c's shadow actor table (as st10's Stg_actor_shadow_step): the copy of Stg_actor_shadow_step. */
 /* FAKEMATCH(D12, edited body): duplicate shadow-position updates selected by f01 (F2, 2026-11-18 ruling). */
-void func_80101E90(u8 *object) {
+void Stg_actor_shadow_step(u8 *object) {
     StgRec *actor = (StgRec *)object;
     StgEffectStepTail *tail = (StgEffectStepTail *)((u8 *)actor + 0x348); /* PS1-layout */
     actor->fAD = actor->fAC;

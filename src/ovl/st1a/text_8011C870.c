@@ -1501,8 +1501,9 @@ void func_8011F4DC(ObjHdr *h) {
 /* Sets up the effect record that st05's func_801204C4 steps from its table st05's D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
  * texture bytes: 0x40 / 0x80, or the first pair of D_80133060 (flag 8 clear) / D_8013306C with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
  * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when func_80049C24 returns nonzero, else to the next one.
- * The same function as st05's func_80120560 (identical asm: tools/families.py). */
-void func_8011F578(StgRec *record) {
+ * The same function as st05's Stg_sprite_drop_init (identical asm: tools/families.py).
+ * Slot 0 of the sprite drop's state table (by f08) D_80133078. */
+void Stg_sprite_drop_init(StgRec *record) {
     u32 flags;
 
     record->f00 |= 0x22;
@@ -1569,8 +1570,9 @@ void func_8011F578(StgRec *record) {
  * f00 and calls func_800318D8. Then, when mask 0x02000000 of the word at 0xBC is set, it clears
  * that word, advances f08 and returns; otherwise it calls func_800341BC, clears the word, calls
  * func_80049C24 (nonzero advances f08) and, with mask 0x04 of f0F clear, calls func_80037738(r,
- * 0x28). */
-void func_8011F73C(StgRec *record) {
+ * 0x28).
+ * Slot 1 of the sprite drop's state table (by f08) D_80133078. */
+void Stg_sprite_drop_step(StgRec *record) {
     s32 idx;
     s32 r;
     u32 flags;
@@ -1631,8 +1633,9 @@ void func_8011F73C(StgRec *record) {
 
 /* Allocates a func_80031618 effect. When non-NULL, fills it with func_8011FA10(rec, fx) if mask
  * 0x01 of f0F is set, else func_8011FA50(rec, fx). In every case it then clears f00 and calls
- * func_800318D8(rec). */
-void func_8011F9A4(StgRec *record) {
+ * func_800318D8(rec).
+ * Slot 2 of the sprite drop's state table (by f08) D_80133078. */
+void Stg_sprite_drop_end(StgRec *record) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -1758,8 +1761,9 @@ void func_8011FCA4(ObjHdr *hdr) {
  * and f46 from the player's f3EA (case 3 first changes the halfword at 0x98, f8C and f0D); case
  * 1 sets f08 to 2, f0B to 0x3C and f56 from f64; case 2 sets f08 to 3, f0B to 0x3C, f44 from f0C
  * and f56 from f64. Ends with func_80049C24 (nonzero calls func_800318D8), f9C = 0 and
- * func_8001A050(0x1AF, &pos). */
-void func_8011FCE0(StgRec *rec) {
+ * func_8001A050(0x1AF, &pos).
+ * Slot 0 of the enemy shot's state table (by f08) D_80133090. */
+void Stg_enemy_shot_init(StgRec *rec) {
     u16 x, y, z;
     s32 mode;
     PL_WORK *pl = (PL_WORK *)D_800B51B0; /* held in a register across the calls (matching form) */
@@ -1846,7 +1850,7 @@ void func_8011FCE0(StgRec *rec) {
     func_8001A050(0x1AF, &rec->pos);
 }
 
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1a_func_8011FFAC.c). The best plain form is 13 differing lines (600 B against 604 B, permuter score 515):
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1a_Stg_enemy_shot_fly_aimed.c). The best plain form is 13 differing lines (600 B against 604 B, permuter score 515):
  * cc1 computes &f1C and &pos, the arguments of func_80030150, before the join of the state update where the original computes them after it (docs/hard-m7-sweep83.md).
  *
  * The per-tick step of an effect object (PS1-layout record): saves the motion block (fix2 = fix, pos2 = pos), counts the byte f0B down and ends the object (func_800318D8) when it reaches 0.
@@ -1865,8 +1869,9 @@ extern u8 D_801330A5[];
  * halfwords at 0x90 to 0x94 (then f0E = 2), and copies pos to those halfwords. Then, when
  * func_80049C24 is nonzero or mask 0x02000000 of f9C is set, it sets f08 to 4 and the bytes at
  * 0x96 and 0x97 to 0 and 0x40; else when mask 0x01 of f00 is set it calls func_800341BC. It
- * always clears f9C. */
-void func_8011FFAC(StgRec *record) {
+ * always clears f9C.
+ * Slot 1 of the enemy shot's state table (by f08) D_80133090. */
+void Stg_enemy_shot_fly_aimed(StgRec *record) {
     StgFx *fx;
     s8 cnt; /* narrow, as the original (lb, then sll 24 for the test): an s32 changes 14 lines and shrinks the function from 604 to 592 bytes */
     s32 s;
@@ -1924,11 +1929,12 @@ void func_8011FFAC(StgRec *record) {
     record->f9C = 0;
 }
 
-/* The same function as st09's func_80113F64 (identical asm: tools/families.py). */
+/* The same function as st09's Stg_enemy_shot_fly_kind1 (identical asm: tools/families.py). */
 /* Saves position and fixed position, counts down f0B and updates movement,
  * texture fields and periodic effects. Collision selects f08 = 4; the expiry
- * path calls func_800318D8. The object identity is unknown. */
-void func_80120208(StgRec *rec) {
+ * path calls func_800318D8. The object identity is unknown.
+ * Slot 2 of the enemy shot's state table (by f08) D_80133090. */
+void Stg_enemy_shot_fly_kind1(StgRec *rec) {
     StgFx *effect;
     u32 current_state;
     s32 next_state;
@@ -1979,11 +1985,12 @@ void func_80120208(StgRec *rec) {
     rec->f9C = 0;
 }
 
-/* The same function as st09's func_80113F64 (identical asm: tools/families.py). */
+/* The same function as st09's Stg_enemy_shot_fly_kind1 (identical asm: tools/families.py). */
 /* Saves position and fixed position, counts down f0B and updates movement,
  * texture fields and periodic effects. Collision selects f08 = 4; the expiry
- * path calls func_800318D8. The object identity is unknown. */
-void func_80120420(StgRec *rec) {
+ * path calls func_800318D8. The object identity is unknown.
+ * Slot 3 of the enemy shot's state table (by f08) D_80133090. */
+void Stg_enemy_shot_fly_kind2(StgRec *rec) {
     StgFx *effect;
     u32 current_state;
     s32 next_state;
@@ -2034,8 +2041,9 @@ void func_80120420(StgRec *rec) {
     rec->f9C = 0;
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
-void func_80120638(StgRec *rec) {
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later.
+ * Slot 4 of the enemy shot's state table (by f08) D_80133090. */
+void Stg_enemy_shot_release(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
@@ -2233,7 +2241,7 @@ void func_80120C54(StgRec *r) {
     func_8004B414((u8 *)r);
 }
 
-/* When fE8 is nonzero: mask 0x20000000 sets f0C to 1, f09 to 2 and f66 to func_8001E83C(0, 0,
+/* When fE8 is nonzero: mask 0x20000000 sets f0C to 1, f09 to 2 and f66 to Math_heading_xz(0, 0,
  * the halfwords at fF0 and fF4); mask 0x02000000 sets f09 to 2; mask 0x08000000 together with a
  * nonzero low 24 bits sets f09 to 2. Then calls the handler D_801330B8[f09] and
  * func_800341BC(&pos, 0x20, 0, 0x8000, f01, the word at offset 0xE8, 0x04080000, 0x800000, 0),
@@ -2248,7 +2256,7 @@ void func_80120D40(StgRec *record) {
         if (hit_flags & 0x20000000) {
             record->f0C = 1;
             record->f09 = 2;
-            record->f66 = func_8001E83C(0, 0, *(s16 *)&record->fF0, *(s16 *)&record->fF4); /* PS1-layout */
+            record->f66 = Math_heading_xz(0, 0, *(s16 *)&record->fF0, *(s16 *)&record->fF4); /* PS1-layout */
         }
         if (record->fE8 & 0x02000000) {
             record->f09 = 2;
@@ -2779,14 +2787,14 @@ void func_8012222C(ObjHdr *h) {
     PS1_FN(StgFn, D_80133134[record->f08])(record);
 }
 
-/* The 8-byte record func_80036B00 (src/main/game_800358F0.c) fills: four halfwords, the same type as its definition. */
+/* The 8-byte record Fog_get_far_color_and_near (src/main/game_800358F0.c) fills: four halfwords, the same type as its definition. */
 typedef struct {
     s16 w0;
     s16 w2;
     s16 w4;
     u16 w6;
 } CopyRec;
-void func_80036B00(CopyRec *arg0);
+void Fog_get_far_color_and_near(CopyRec *arg0);
 extern u8 D_8013311C[];
 void func_80122CC8(StgRec *arg0);
 
@@ -2809,7 +2817,7 @@ void St1a_init_carrier_attachment(StgRec *rec) {
     } else if (rec->f03 == 0xFD) {
         rec->f08 = 9;
     } else if (rec->f03 == 0xFC) {
-        func_80036B00((CopyRec *)((u8 *)rec + 0x2C)); /* PS1-layout */
+        Fog_get_far_color_and_near((CopyRec *)((u8 *)rec + 0x2C)); /* PS1-layout */
         rec->f08 = 0xA;
     } else {
         motion = (StgMove *)rec;
@@ -3140,10 +3148,10 @@ typedef struct {
 } StgFade;
 PS1_LAYOUT(StgFade, 0x34);
 
-void func_80036A88(s32 r, s32 g, s32 b, s32 near);
+void Fog_set_far_color_and_near(s32 r, s32 g, s32 b, s32 near);
 
 #ifdef NON_MATCHING
-/* Blends the colour at 0x14 towards the one at 0x2C over f0B steps and hands it to func_80036A88; frees the record after the last step. */
+/* Blends the colour at 0x14 towards the one at 0x2C over f0B steps and hands it to Fog_set_far_color_and_near; frees the record after the last step. */
 void Stg_colour_fade_step(StgRec *rec) {
     StgFade *fade = (StgFade *)rec; /* PS1-layout: the fade view of the record */
     s32 step = fade->step;
@@ -3151,7 +3159,7 @@ void Stg_colour_fade_step(StgRec *rec) {
 
     if (fade->steps != 0) {
         left = fade->steps - step;
-        func_80036A88((fade->to.x * left + fade->from.x * step) / fade->steps,
+        Fog_set_far_color_and_near((fade->to.x * left + fade->from.x * step) / fade->steps,
                        (fade->to.y * left + fade->from.y * step) / fade->steps,
                        (fade->to.z * left + fade->from.z * step) / fade->steps,
                        (fade->to.w * left + fade->from.w * step) / fade->steps);
@@ -3168,7 +3176,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", Stg_colour_fade_step);
 #endif
 
 #ifdef NON_MATCHING
-/* Identical to Stg_colour_fade_step (family of two). Blends the colour at 0x14 towards the one at 0x2C over f0B steps and hands it to func_80036A88; frees the record after the last step. */
+/* Identical to Stg_colour_fade_step (family of two). Blends the colour at 0x14 towards the one at 0x2C over f0B steps and hands it to Fog_set_far_color_and_near; frees the record after the last step. */
 void Stg_colour_fade_step_alt(StgRec *rec) {
     StgFade *fade = (StgFade *)rec; /* PS1-layout: the fade view of the record */
     s32 step = fade->step;
@@ -3176,7 +3184,7 @@ void Stg_colour_fade_step_alt(StgRec *rec) {
 
     if (fade->steps != 0) {
         left = fade->steps - step;
-        func_80036A88((fade->to.x * left + fade->from.x * step) / fade->steps,
+        Fog_set_far_color_and_near((fade->to.x * left + fade->from.x * step) / fade->steps,
                        (fade->to.y * left + fade->from.y * step) / fade->steps,
                        (fade->to.z * left + fade->from.z * step) / fade->steps,
                        (fade->to.w * left + fade->from.w * step) / fade->steps);

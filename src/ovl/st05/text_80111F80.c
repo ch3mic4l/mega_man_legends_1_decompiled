@@ -239,7 +239,7 @@ void func_80107CEC(void);
 /* A title controller handler, a state machine on c->state: 0 starts the scene (flag 0x59 set: straight to 5, flag 9 set: to 3), 1 and 2 wait for the
  * flags 0x611 and 0x620, 3 applies a flag row, 4 waits for 0x660, 5 ends it (state 0xFF). The original has no jump table (cc1 makes
  * one for a six-way switch), only the balanced compare tree 3, 1, <2, 0, 5, <5, so the dispatch is written out with gotos. */
-void func_80106E38(TitleCtl *c);
+void Stg_step_uptown_attack(TitleCtl *c);
 void func_80107010(TitleCtl *arg0);
 s32 func_80048E18();
 s32 func_80107D68(void);
@@ -551,17 +551,10 @@ void func_80112284(StgRec *obj) {
 extern u32 D_80138094;
 void func_8002FEA4(u8 *, s32, s32, s32);
 u8 *func_80031618(void);
-/* Sub-state 2 of the sub-record at +0x328 (D_80131398[2], so StgFn; f09 = 2): the throw. No store of 2 into f09 of this object class exists in the overlay's C or asm, and the set-up func_80111CEC
- * overwrites any creation value with 1, 3 or 4 [A]; it was reached by setting f09 = 2 with gdb on a live object of mode 1 (docs/pc-card-t9.md, T9zf). State 0: state 1, the animation byte +0xAC = 0xA, the sub-record's
- * countdown +4 = 0x3C and +8 = 0, bit 6 of the flags, the heading +0x56 = the heading of the object linked at +0x35C, func_80052528 on the object, and the byte +9 = 0xF in the object linked at +0x36C.
- * State 1 (also the rest of state 0): when the countdown is 0x2B the flags' bit 7 is cleared and the companion (sub-record +0x44) is restarted: mode 0, bytes +3 and +4 = 1, the heading of the near-object
- * entry at sub-record +0x34, its position the vector +0x188 of the object (and the fixed-point words +0x1C..+0x24 from it), func_8002FEA4 with -0x300, -0x400, and the effect 0xE4 at the object. Each frame the
- * countdown steps down; below 0: with bit 6 of the byte +0xF the record D_80138094 names gets the byte +9 = 3, the halfword +0xA = 0, the object's position (+0x14, 8 bytes) and the four words +0x1C..+0x28;
- * a new object (func_80031618: byte +0 = 5, +2 = 0x80, +3 = 0x42, its position the vector +0x180 of the object) is linked at sub-record +0x4C (none free: nothing); with bit 9 of the flags the
- * object is given back (func_80031824); the byte +0xF is cleared and the bits 0 and 1 of the byte +0.
- * The companion link (sub-record +0x44, the word at +0x36C) is 0 when func_80111CEC found the 16-slot pool full (seen on Redux and the PC on the uptown
- * attack, m7-lowram2); the original follows it untested into low RAM, so the PC does too (PS1_P_LOW). */
-void func_80112444(StgRec *obj) {
+/* Starts the throw animation and releases the linked companion when the countdown reaches 0x2B.
+ * On expiry it tries to spawn a follow-up effect and may release the source actor. A full
+ * companion pool leaves a zero link, which the original follows into low RAM (PS1_P_LOW). */
+void Stg_step_companion_throw(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
     u16 heading; /* NEEDED: `heading` stays u16: as u32 or s32 it changes 1 differing line */
 
@@ -724,24 +717,14 @@ void Stg_turn_shoot_substate(StgRec *obj) {
 
 extern u32 D_801313C8[];
 extern u8 D_801313D8[];
-/* Sub-state 6 of the sub-record at +0x328 (D_80131398[6], f09 = 6; the second turn-and-shoot part). No store of 6 into f09 comes from outside func_80111F80's hand-over
- * (from sub-state 0, 6, 7 or 8 when a hit is pending), and the set-up func_80111CEC forces 1, 3 or 4 [A]; it was reached by setting f09 = 6 with gdb on a live object of mode 1 (docs/pc-card-t9.md, T9zf). As in sub-state 3 the
- * sub-record's word +0x54 is set to the address of the player's record first. Steps 0 to 3 of the byte +0xA: 0 starts it (state 1, counter +8 cleared, flags bit 2, func_80036470 on the block at +0x34C, the halfword
- * +6 = 0x5A); 1 picks the side by the turn toward the player (vector index 3, angle +0x40, or 5, angle +0x42); 2 turns the heading (limit 0x20) and that angle (limit 0x10) toward the player's vector +0x3E8 and, when
- * the counter +0x38 is 0 and both turns came to less than their limits, goes to 3 with the countdown +4 from the byte table D_801313D8 by the byte +3; 3 keeps turning the angle and, when +0x38 is 0 and the
- * word +0x80 is below D_801313C8[byte +3], makes a shot object like sub-state 3's (func_80031518: byte +0 = 1, +2 = 0x2E, +3 = 0x40 or 0x41 by the side, +0x64 = the heading, +0x66 = the angle + 0x400, the vector
- * as its position, sound 0xE3, +0x38 = 5); the countdown +4 steps down and below 0 the step goes back to 1, +0x38 = 0x2D and, unless the flags have bit 8, bit 0 of the flags is set. Then, whatever the step, unless bit 6 of the
- * byte +0xF or bit 9 of the flags is set or the halfword +6 is not 0, the phase byte +0xB (0 to 4) runs: 0 waits until the word +0x80 is at most 0x200000 and func_80031DCC (main) says 0 (object, near-object heading, 0x600,
- * player, player heading, 0x800), then phase 1 with bits 3 and 7 of the byte +0xE, the 8 bytes +0x54 of the object copied to the companion (+0x44), its height +0x16 = the object's +0x182 - 0xD0 (and the word +0x20 from it);
- * 1 sound 0xDF, phase 2, the counter +0xC = 8, +0xAC = 1; 2 counts +0xC down and at 0 goes to phase 3 with the companion's byte +9 = 0x11 and halfword +0xA = 0; 3 waits for the companion's byte +0xD to be 1, then phase 4,
- * +0xC = 8, +0xAC = 2; 4 counts +0xC down and at 0 goes to phase 0 with +0xAC = 0, bit 7 of the byte +0xE cleared, the halfword +6 = 0x5A and bit 3 of the byte +0xE cleared. Last, the halfword +6 counts down to 0.
- * The companion link (sub-record +0x44, the word at +0x36C) is 0 when func_80111CEC found the 16-slot pool full (seen on Redux and the PC on the uptown
- * attack, m7-lowram2); the original follows it untested into low RAM, so the PC does too (PS1_P_LOW). */
-void func_80112B58(StgRec *obj) {
+/* Chooses a firing side, tracks the player and fires a burst. Starts the companion
+ * sequence when the player enters the view cone. A full companion pool leaves a
+ * zero link, which the original follows into low RAM (PS1_P_LOW, m7-lowram2). */
+void Stg_step_tracking_fire(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
     s32 yaw;
     u16 pitch; /* NEEDED: `pitch` stays u16: as u32 it changes 23 differing lines, size 1448 -> 1444 B */
-    u16 *ang;
+    u16 *pitch_field;
     u8 *shot;
 
     sub->f54 = PS1_A(D_800B51B0);
@@ -766,8 +749,8 @@ void func_80112B58(StgRec *obj) {
         yaw = func_80031BEC(F180_AT(obj, sub->f3A), (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), obj->f56, 0x20);
         obj->f56 = (obj->f56 + yaw) & 0xFFF;
         pitch = func_80031CA4(F180_AT(obj, sub->f3A), (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), *PS1_P(s16, sub->f3C), 0x10);
-        ang = PS1_P(u16, sub->f3C);
-        *ang = (*ang + pitch) & 0xFFF;
+        pitch_field = PS1_P(u16, sub->f3C);
+        *pitch_field = (*pitch_field + pitch) & 0xFFF;
         if (sub->f38 == 0) {
             if ((s16)yaw >= 0 ? (s16)yaw < 0x20 : -(s16)yaw < 0x20) {
                 if ((s16)pitch >= 0 ? (s16)pitch < 0x10 : -(s16)pitch < 0x10) {
@@ -779,8 +762,8 @@ void func_80112B58(StgRec *obj) {
         break;
     case 3:
         pitch = func_80031CA4(F180_AT(obj, sub->f3A), (SVECTOR *)(D_800B51B0 + 0x3E8 /* PS1-layout: the player's vector */), *PS1_P(s16, sub->f3C), 0x10);
-        ang = PS1_P(u16, sub->f3C);
-        *ang = (*ang + pitch) & 0xFFF;
+        pitch_field = PS1_P(u16, sub->f3C);
+        *pitch_field = (*pitch_field + pitch) & 0xFFF;
         if (sub->f38 == 0 && (u32)obj->f80 < D_801313C8[obj->f03]) {
             shot = func_80031518();
             sub->f50 = PS1_A(shot);
@@ -928,7 +911,7 @@ void func_80113100(StgRec *obj) {
  * +0xE = the byte +0xD, the 8 bytes +0x54 of the object, the height +0x16 = the object's halfword +0x182 - 0xD0 (also as the word +0x20 shifted up by 16), the byte +9 = 0x12 and the halfword +0xA = 0; state 2
  * waits until the object linked at +0x36C has the byte +0xD equal to 1, then state 3, +0xAC = 2, countdown 8, bit 4 of the byte +0xE; state 3 counts down and below 0 clears +0xAC, bit 7 and bits 1 and 4 of the
  * byte +0xE and sets the sub-record's flags bit 0.
- * The companion link (sub-record +0x44, the word at +0x36C) is 0 when func_80111CEC found the 16-slot pool full (seen on Redux and the PC on the uptown
+ * The companion link (sub-record +0x44, the word at +0x36C) is 0 when St05_init_near_object_with_companion found the 16-slot pool full (seen on Redux and the PC on the uptown
  * attack, m7-lowram2); the original follows it untested into low RAM, so the PC does too (PS1_P_LOW). */
 void func_801132AC(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
