@@ -1979,7 +1979,6 @@ void Stg_roamer_flinch(StgRec *obj) {
     }
 }
 
-/* The same function as st03's Stg_roamer_hop_forward (identical asm: tools/families.py). */
 /* Roaming actor behaviour f09 0xA (st05 D_80130A50 entry 10): a hop forward along the heading (speed f44 0xD, vertical speed f46 from
  * -0x18) after a 4-frame hold, ending at the landing (hit mask 0x1000; animation 0x23) with group flags 0x01 and 0x08.
  * Stg_roamer_check_hit picks it, turned away from the hit, as the knock-back from behind; Stg_roamer_approach_player picks it at
@@ -2345,7 +2344,6 @@ void Stg_roamer_rise_and_drop(StgRec *obj) {
     }
 }
 
-/* The same function as st03's Stg_roamer_throw_child (identical asm: tools/families.py). */
 /* Roaming actor behaviour f09 0x11 (st05 D_80130A50 entry 17): takes a child from the pool (func_80031518; none: f09 0xF) and lifts
  * it, rising 4 a frame for 15 frames while turning toward the player with the child 0x64 above, then throws it along the heading
  * (child f08 0, f9C 0x18, fA0 8) and drops back 8 a frame; ends in f09 0xF with f0D = 1. */
