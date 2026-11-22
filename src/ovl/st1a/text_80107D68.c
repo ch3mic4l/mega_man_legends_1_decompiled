@@ -402,7 +402,7 @@ void Stg_actor_hops_back(StgRec *rec) {
 
 /* Mode 8 of the hopping +0x328 actor (entry 8 of its f09 table st1a D_801315CC): five hops forward, as Stg_actor_hops_back but with
  * f44 = 0x10 over the byte table D_80131610, or f44 = 8 over D_8013161C (plus f32A = 7 and f330 from byte 0xB of the kind row) when f03 has
- * mask 0x40, the raised start the init sends here. Each hop's f46 = (steps[f0B + 1] - counter) * 8 runs from up to down (negative Y
+ * mask 0x40 (an init start 0x20 lower, pos.y += 0x20; also set by a charge on a height step). Each hop's f46 = (steps[f0B + 1] - counter) * 8 runs from up to down (negative Y
  * is up); the floor (func_8004B414 mask 0x1000, sound 0xDE) takes the next hop, a wall (mask 0xF00) zeroes f44. After the fifth:
  * group flag 1 when f6E <= 0, else 0x12 frames turning toward the player (func_80031BEC, limit 0x80), then group flags 9. */
 void Stg_actor_hops_forward(StgRec *rec) {
