@@ -319,7 +319,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
                         *(P8 *)(o + 0x38) = *(P8 *)((u8 *)e + 0xC); /* PS1-layout: an 8-byte copy over x, y, z and pad12 */
                         PS1_ORDER();
                         h = e->x;
-                        code = o[1]; /* PS1-layout: pad1 of the pool header (ObjHdr) */
+                        code = o[1]; /* PS1-layout: ObjHdr pool ID */
                         OH(o, 0x1C) = h;
                         PS1_ORDER();
                         OH(o, 0x1E) = e->y;

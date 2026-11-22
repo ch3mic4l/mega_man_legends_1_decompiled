@@ -744,7 +744,7 @@ void func_80101954(StgRec *rec) {
                 ((ObjHdr *)fx)->flag = 1;
                 ((ObjHdr *)fx)->kind = 0x1C;
                 fx->f3 = 3;
-                fx->f0C = child[1]; /* PS1-layout: byte +1 of the child object stored in the word at 0x5C + 4 * i: ObjHdr pad1, unnamed */
+                fx->f0C = child[1]; /* PS1-layout: pool ID of the child object stored in the word at 0x5C + 4 * i */
                 fx->f0D = 0;
             }
             fx = (StgFx *)func_80031618();
@@ -752,7 +752,7 @@ void func_80101954(StgRec *rec) {
                 ((ObjHdr *)fx)->flag = 1;
                 ((ObjHdr *)fx)->kind = 0x1C;
                 fx->f3 = 4;
-                fx->f0C = child[1]; /* PS1-layout: byte +1 of the child object stored in the word at 0x5C + 4 * i: ObjHdr pad1, unnamed */
+                fx->f0C = child[1]; /* PS1-layout: pool ID of the child object stored in the word at 0x5C + 4 * i */
                 fx->f0D = i;
                 fx->f0E = 0;
             }
@@ -761,7 +761,7 @@ void func_80101954(StgRec *rec) {
                 ((ObjHdr *)fx)->flag = 1;
                 ((ObjHdr *)fx)->kind = 0x1C;
                 fx->f3 = 4;
-                fx->f0C = child[1]; /* PS1-layout: byte +1 of the child object stored in the word at 0x5C + 4 * i: ObjHdr pad1, unnamed */
+                fx->f0C = child[1]; /* PS1-layout: pool ID of the child object stored in the word at 0x5C + 4 * i */
                 fx->f0D = i;
                 fx->f0E = 1;
             }
@@ -826,7 +826,7 @@ void MainGate_cue_20_spawn_flash_effect(StgRec *rec) {
             ((ObjHdr *)fx)->flag = 1;
             ((ObjHdr *)fx)->kind = 0x1C;
             fx->f3 = 2;
-            fx->f0C = source_actor[1]; /* PS1-layout: byte +1 of the object at f24 (ObjHdr pad1, unnamed) */
+            fx->f0C = source_actor[1]; /* PS1-layout: pool ID of the object at f24 */
             fx->f0D = 1;
         }
     }
@@ -959,7 +959,7 @@ void MainGate_cue_group1_03_spawn_effects_and_place_actors(StgRec *scene) {
                 ((ObjHdr *)effect)->flag = 1;
                 effect->f2 = 0x1C;
                 effect->f3 = 3;
-                effect->f0C = source_actor->pad1;
+                effect->f0C = source_actor->pool_id;
                 effect->f0D = 0;
             }
             effect = (StgFx *)func_80031618();
@@ -967,7 +967,7 @@ void MainGate_cue_group1_03_spawn_effects_and_place_actors(StgRec *scene) {
                 ((ObjHdr *)effect)->flag = 1;
                 effect->f2 = 0x1C;
                 effect->f3 = 4;
-                effect->f0C = source_actor->pad1;
+                effect->f0C = source_actor->pool_id;
                 effect->f0D = source_index;
                 effect->f0E = 0;
             }
@@ -976,7 +976,7 @@ void MainGate_cue_group1_03_spawn_effects_and_place_actors(StgRec *scene) {
                 ((ObjHdr *)effect)->flag = 1;
                 effect->f2 = 0x1C;
                 effect->f3 = 4;
-                effect->f0C = source_actor->pad1;
+                effect->f0C = source_actor->pool_id;
                 effect->f0D = source_index;
                 effect->f0E = 1;
             }
