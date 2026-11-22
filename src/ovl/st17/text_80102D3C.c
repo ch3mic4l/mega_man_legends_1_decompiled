@@ -398,23 +398,22 @@ s32 func_8003648C(void *arg0, u8 *arg1);
 void func_80104900(void *, void *);
 extern u32 D_8011B044[];
 
-/* func_8003648C(sub + 0x30, rec), then D_8011B044[state](rec, sub). When (u8)fAC == 1 mask 0x08 of the halfword flags at
- * sub+4 is cleared. When mask 0x08 is set: func_80104900(rec, sub) if the halfword at sub+0xA has mask 0x03 clear, then
- * that halfword is incremented; otherwise it is set to 0. */
-void func_801036EC(StgRec *obj, s32 *sub_words) {
-    func_8003648C((u8 *)sub_words + 0x30 /* PS1-layout */, (u8 *)obj);
-    PS1_FN(StgFn2, D_8011B044[obj->state])(obj, sub_words);
-    if ((u8)obj->fAC == 1) {
-        *(u16 *)((u8 *)sub_words + 0x4) = (u16)(*(u16 *)((u8 *)sub_words + 0x4) & 0xFFF7); /* PS1-layout */
+/* Steps the air-battle part through D_8011B044. While work +0x4 has mask
+ * 0x08 set, runs the paired spawn helper every fourth tick. */
+void St17_step_air_battle_part(StgRec *part, s32 *work_words) {
+    func_8003648C((u8 *)work_words + 0x30 /* PS1-layout */, (u8 *)part);
+    PS1_FN(StgFn2, D_8011B044[part->state])(part, work_words);
+    if ((u8)part->fAC == 1) {
+        *(u16 *)((u8 *)work_words + 0x4) = (u16)(*(u16 *)((u8 *)work_words + 0x4) & 0xFFF7); /* PS1-layout */
     }
-    if (*(u16 *)((u8 *)sub_words + 0x4) & 8) { /* PS1-layout */
-        if (!(*(u16 *)((u8 *)sub_words + 0xA) & 3)) { /* PS1-layout */
-            func_80104900(obj, sub_words);
+    if (*(u16 *)((u8 *)work_words + 0x4) & 8) { /* PS1-layout */
+        if (!(*(u16 *)((u8 *)work_words + 0xA) & 3)) { /* PS1-layout */
+            func_80104900(part, work_words);
         }
-        *(u16 *)((u8 *)sub_words + 0xA) = (u16)(*(u16 *)((u8 *)sub_words + 0xA) + 1); /* PS1-layout */
+        *(u16 *)((u8 *)work_words + 0xA) = (u16)(*(u16 *)((u8 *)work_words + 0xA) + 1); /* PS1-layout */
         return;
     }
-    *(u16 *)((u8 *)sub_words + 0xA) = 0; /* PS1-layout */
+    *(u16 *)((u8 *)work_words + 0xA) = 0; /* PS1-layout */
 }
 
 void func_8002FEA4(u8 *, s32, s32, s32);
