@@ -604,7 +604,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_801091EC",
                                   "func_801084C4",
                                   "func_801084E4",
-                                  "func_80108504",
+                                  "St17_group_09_step_text_cursors",
                                   "func_80107EA8",
                                   "func_80107ED0",
                                   "func_80107EF8",
@@ -616,7 +616,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_80107330",
                                   "func_80107478",
                                   "func_80107498",
-                                  "func_801074B8",
+                                  "St17_group_06_step_text_cursors",
                                   "func_8010A364",
                                   "func_8010B7A4", "func_80100704"]),
                         # the controller's next step each Stg_entry_setup copy ends with (src/pc/functest/st0a_Stg_entry_setup.c); the
