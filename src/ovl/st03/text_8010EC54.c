@@ -1436,8 +1436,12 @@ extern u8 D_800C3571;
 extern s8 D_800C356C;
 extern s8 D_800C356D[];
 extern u8 D_800C3570;
-/* The same function as st05's func_8012356C (identical asm: tools/families.py). */
-void func_80111070(u8 *rec) { /* the table's type; the StgRec view is cast in place (a local StgRec * copy adds a move) */
+/* Slot 3 of the route actor's state table D_80117354 (Stg_route_actor_step sets f08 = 3 when the player's f184 is this record). While mask
+ * 0x08000000 of D_80098A58 is clear: f09 0 starts func_80017C30(0xA); f09 1 fills the request record at D_800C3558 (D_800C356C = 1,
+ * stage index D_800C356E = 3, entry D_800C356F = 1, the position words); then, when D_800C356C == 2 and D_80098A72 == 0, it bumps
+ * D_800C356C and calls func_80042314 on the player.
+ * The same function as st05's Stg_route_actor_request_stage_change (identical asm: tools/families.py). */
+void Stg_route_actor_request_stage_change(u8 *rec) { /* the table's type; the StgRec view is cast in place (a local StgRec * copy adds a move) */
     if (!(D_80098A58 & 0x08000000)) {
         if (((StgRec *)rec)->f09 == 0) {
             func_80017C30(0xA);

@@ -16,7 +16,7 @@ exceptions:
       - src/ovl/st12/text.c
       - src/ovl/st12/text_80105994.c
     reason: >-
-      text.c only stores to it (the unsized-array form matches those stores); in text_80105994.c func_80106C1C does `D_800C356C += 1` after a
+      text.c only stores to it (the unsized-array form matches those stores); in text_80105994.c Stg_route_actor_request_stage_change (func_80106C1C) does `D_800C356C += 1` after a
       compare, which matches only as the scalar (the array form keeps the address in a register across the call: 304 vs 308 B, 9 differing lines)
   - globals: [D_80098824]
     files:

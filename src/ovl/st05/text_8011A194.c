@@ -5438,7 +5438,7 @@ extern s16 D_80098A72;
 /* With the mask 0x08000000 of D_80098A58 clear. f09 0 calls func_80017C30(0xA) and moves to f09 1 (returns). f09 1 stores constants in
  * D_800C3560..D_800C3571 and D_800C1B89/8A and moves to f09 2 (returns). Otherwise, when D_800C356C is 2 and D_80098A72 is 0, it adds 1
  * to D_800C356C and calls func_80042314 on the player's record. */
-void func_8012356C(StgRec *obj) {
+void Stg_route_actor_request_stage_change(StgRec *obj) {
     if (!(D_80098A58 & 0x08000000)) {
         if (obj->f09 == 0) {
             func_80017C30(0xA);

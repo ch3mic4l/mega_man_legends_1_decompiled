@@ -794,8 +794,8 @@ extern u8 D_800C3571[];
 extern s8 D_800C356C;
 extern s8 D_800C356D[];
 extern s8 D_800C3570[];
-/* The same function as st05's func_8012356C (identical asm: tools/families.py). */
-void func_80106C1C(StgRec *obj) {
+/* The same function as st05's Stg_route_actor_request_stage_change (identical asm: tools/families.py). */
+void Stg_route_actor_request_stage_change(StgRec *obj) {
     if (!(D_80098A58 & 0x08000000)) {
         if (obj->f09 == 0) {
             func_80017C30(0xA);

@@ -205,3 +205,4 @@ St19_spawn_kind_1F_pair = 0x80111DE4; // type:func
 Stg_paid_heal_event_step = 0x8010CCF0; // type:func
 Stg_event_object_init = 0x8010C950; // type:func
 Stg_message_event_step = 0x8010CBA0; // type:func
+Stg_route_actor_request_stage_change = 0x8010B340; // type:func

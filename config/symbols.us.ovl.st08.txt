@@ -183,3 +183,4 @@ St08_init_trial_thrown_object = 0x8010C670; // type:func
 Stg_paid_heal_event_step = 0x8010D600; // type:func
 Stg_event_object_init = 0x8010D260; // type:func
 Stg_message_event_step = 0x8010D4B0; // type:func
+Stg_route_actor_request_stage_change = 0x8010AD94; // type:func
