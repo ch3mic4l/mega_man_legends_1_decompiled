@@ -554,7 +554,7 @@ void Projectile_dispatch_homing(u8 *projectile) {
 extern u8 Projectile_homing_radius_table[], Projectile_homing_speed_table[];
 extern u32 Projectile_homing_texture_words[];
 extern u8 Projectile_homing_contact_bounds[];
-void func_80043DF8(u8 *rec, MATRIX *m);
+void func_80043DF8(u8 *projectile, MATRIX *launch_rotation);
 void Projectile_queue_homing_contact(u8 *);
 
 /* Set up the homing projectile before its first steering step.
@@ -724,8 +724,9 @@ void Projectile_step_homing(u8 *rec) {
     Projectile_queue_homing_contact(rec);
 }
 
-/* Empty body: takes (rec, m) and does nothing. */
-void func_80043DF8(u8 *rec, MATRIX *m) {
+/* Homing projectile setup passes the projectile and its launch rotation.
+ * The empty body gives no evidence of the intended operation. */
+void func_80043DF8(u8 *projectile, MATRIX *launch_rotation) {
 }
 
 /* Starts the kind-0x82 effect in a 0x48-byte slot at the homing
