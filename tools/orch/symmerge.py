@@ -10,11 +10,15 @@ already in OURS, each inserted after the nearest preceding THEIRS line that is i
 result's entries up to the next THEIRS line that is in the result (two lanes naming neighbouring functions); without a
 preceding one it is appended at the end (m7-orchharden1). The comment and blank lines come from the side that changed
 them, text or place: a comment's place is where it stands among the entries all three files share (from THEIRS, with
-OURS's entry changes applied the same way, when only THEIRS changed them). Exit 0 and write OUT; exit 1 (nothing
-written), for the orchestrator to resolve by hand, when a side repeats an entry line; when both sides changed or moved
-the comment/blank lines differently; when both sides removed one BASE entry and either side added any entry (it may be
-two different replacements; m7-orchharden1: no exemption, also not the same rename on both sides); or when the result
-names one symbol on two lines or gives one address two names, whichever side brought the lines (both from one side too).
+OURS's entry changes applied the same way, when only THEIRS changed them). When both sides changed or moved them
+differently (m7-automerge2), OURS's lines are the skeleton and every comment line of THEIRS that OURS lacks is added once,
+after the nearest preceding THEIRS line in the result (else before the nearest following one, else at the end); THEIRS's
+blank lines and its moves of common entries are not taken. An exact entry line repeated in BASE is one entry
+(m7-automerge2): its copies are collapsed to the first in BASE and in each side that repeats it too. Exit 0 and write OUT;
+exit 1 (nothing written), for the orchestrator to resolve by hand, when a side repeats an entry line BASE does not repeat;
+when both sides removed one BASE entry and either side added any entry (it may be two different replacements;
+m7-orchharden1: no exemption, also not the same rename on both sides); or when the result names one symbol on two lines or
+gives one address two names, whichever side brought the lines (both from one side too).
 """
 import re
 import sys
@@ -93,9 +97,45 @@ def apply(primary, other, base):
     return result
 
 
+def collapse(lines, repeated):
+    """LINES with each line of REPEATED kept at its first copy only."""
+    seen, out = set(), []
+    for line in lines:
+        if line in repeated:
+            if line in seen:
+                continue
+            seen.add(line)
+        out.append(line)
+    return out
+
+
+def add_comments(result, theirs):
+    """RESULT plus each comment line of THEIRS it lacks, once: after the nearest preceding THEIRS line found in RESULT, else
+    before the nearest following one, else at the end (m7-automerge2: both sides changed the comments)."""
+    result = list(result)
+    for i, line in enumerate(theirs):
+        if entry(line) or not line.strip() or line in result:
+            continue
+        k = None
+        for j in range(i - 1, -1, -1):
+            if theirs[j].strip() and theirs[j] in result:
+                k = len(result) - result[::-1].index(theirs[j])
+                break
+        if k is None:
+            for later in theirs[i + 1:]:
+                if later.strip() and later in result:
+                    k = result.index(later)
+                    break
+        result.insert(len(result) if k is None else k, line)
+    return result
+
+
 def merge(base, ours, theirs):
     """Return (result lines, None) or (None, reason)."""
-    for name, lines in (("BASE", base), ("OURS", ours), ("THEIRS", theirs)):
+    # an exact entry line BASE repeats is one entry (m7-automerge2): collapsed in BASE and in a side that inherited the copies
+    base_dup = {line for line, n in Counter(base).items() if n > 1 and entry(line)}
+    base, ours, theirs = (collapse(x, base_dup) for x in (base, ours, theirs))
+    for name, lines in (("OURS", ours), ("THEIRS", theirs)):
         dup = [line for line, n in Counter(lines).items() if n > 1 and entry(line)]
         if dup:
             return None, f"entry repeated in {name}: {dup[0]!r}"
@@ -113,8 +153,9 @@ def merge(base, ours, theirs):
     common = bset & entries(ours) & entries(theirs)
     s_base, s_ours, s_theirs = layout(base, common), layout(ours, common), layout(theirs, common)
     if s_ours != s_base and s_theirs not in (s_base, s_ours):
-        return None, "comment or blank lines changed or moved differently on both sides"
-    if s_ours == s_base and s_theirs != s_base:
+        # both sides changed or moved the comment/blank lines differently (m7-automerge2): OURS's skeleton, THEIRS's comments added
+        result = add_comments(apply(ours, theirs, base), theirs)
+    elif s_ours == s_base and s_theirs != s_base:
         result = apply(theirs, ours, base)  # only THEIRS changed the comments: its lines are the skeleton
     else:
         result = apply(ours, theirs, base)
