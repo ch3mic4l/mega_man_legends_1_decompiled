@@ -2518,50 +2518,53 @@ void func_8010E5F0(StgRec *rec) {
 
 extern s32 D_800C4C58;
 
-/* When state is 0: func_800322A8(rec, 0, 0), state++. Every call, when D_800C4C50 == 2:
- * D_800C4C58 == 0x64 gives f0D++, D_800C4C58 == 0x17C gives f0D = 0. */
-void func_8010E698(StgRec *rec) {
-    if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 0, 0);
-        rec->state++;
+/* Lake sway dispatch phase 1. Starts animation 0 on entry.
+ * While scene mode 2 is active, enables the stored offsets at tick 0x64
+ * and returns to the base sway at tick 0x17C. */
+void St0b_step_lake_sway_phase_1(StgRec *actor) {
+    if (actor->state == 0) {
+        func_800322A8((u8 *)actor, 0, 0);
+        actor->state++;
     }
     if (D_800C4C50 == 2) {
         if (D_800C4C58 == 0x64) {
-            *(u8 *)&rec->f0D = *(u8 *)&rec->f0D + 1;
+            *(u8 *)&actor->f0D = *(u8 *)&actor->f0D + 1;
         } else if (D_800C4C58 == 0x17C) {
-            rec->f0D = 0;
+            actor->f0D = 0;
         }
     }
 }
 
-/* When state is 0: func_800322A8(rec, 0, 0), state++. Every call, when D_800C4C50 == 2:
- * D_800C4C58 == 0x64 gives f0D++, D_800C4C58 == 0x118 gives f0D = 0. */
-void func_8010E72C(StgRec *rec) {
-    if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 0, 0);
-        rec->state++;
+/* Lake sway dispatch phase 2. Starts animation 0 on entry.
+ * While scene mode 2 is active, enables the stored offsets at tick 0x64
+ * and returns to the base sway at tick 0x118. */
+void St0b_step_lake_sway_phase_2(StgRec *actor) {
+    if (actor->state == 0) {
+        func_800322A8((u8 *)actor, 0, 0);
+        actor->state++;
     }
     if (D_800C4C50 == 2) {
         if (D_800C4C58 == 0x64) {
-            rec->f0D++;
+            actor->f0D++;
         } else if (D_800C4C58 == 0x118) {
-            rec->f0D = 0;
+            actor->f0D = 0;
         }
     }
 }
 
-/* When state is 0: func_800322A8(rec, 0, 0), state++. Every call, when D_800C4C50 == 2:
- * D_800C4C58 == 0x1E gives f0D++, D_800C4C58 == 0x8C gives f0D = 0. */
-void func_8010E7C0(StgRec *rec) {
-    if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 0, 0);
-        rec->state++;
+/* Lake sway dispatch phase 3. Starts animation 0 on entry.
+ * While scene mode 2 is active, enables the stored offsets at tick 0x1E
+ * and returns to the base sway at tick 0x8C. */
+void St0b_step_lake_sway_phase_3(StgRec *actor) {
+    if (actor->state == 0) {
+        func_800322A8((u8 *)actor, 0, 0);
+        actor->state++;
     }
     if (D_800C4C50 == 2) {
         if (D_800C4C58 == 0x1E) {
-            rec->f0D++;
+            actor->f0D++;
         } else if (D_800C4C58 == 0x8C) {
-            rec->f0D = 0;
+            actor->f0D = 0;
         }
     }
 }
