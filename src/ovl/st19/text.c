@@ -38,7 +38,7 @@ extern s32 D_801171D0;
 extern StgEnt8 D_801171D8[];
 
 void func_8010E7B8(StgRec *);
-void func_8010E7F4(StgRec *);
+void Stg_particle_emitter_step(StgRec *);
 
 void func_8010E6D8(StgRec *);
 
@@ -2397,7 +2397,7 @@ extern u8 D_80117A5D;
 extern s16 D_80117A5E;
 extern u32 D_80117A60;
 u8 *func_80031618(void);
-u8 *func_8010E99C(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
+u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 
 /* st19's sub-record at 0x2C8 as the two parts use it (PS1-layout: offsets from 0x2C8 in the comments) */
 typedef struct {
@@ -2415,7 +2415,7 @@ PS1_LAYOUT(St19PartSub, 0x68);
 
 /* The damage step of the two parts of a stage-19 body (rows 1 and 2 of the sub-record at 0x2C8). The damage taken this frame (the low 24 bits of the row's timer word)
  * plays effect 0xA0 at the part's vector pair, lowers the part's hit points and sets the vector's brightness to 0x7FFF. Once the hit points are negative the part makes a
- * marker object (func_8010E99C) and a kind-5 pool object (func_80031618) at its position, or moves the marker there. */
+ * marker object (Stg_particle_emitter_spawn_warmed) and a kind-5 pool object (func_80031618) at its position, or moves the marker there. */
 void St19_step_part_damage(StgRec *rec) {
     St19PartSub *sub = (St19PartSub *)((u8 *)rec + 0x2C8); /* PS1-layout */
     u8 *pool_obj;
@@ -2431,7 +2431,7 @@ void St19_step_part_damage(StgRec *rec) {
         }
         if (sub->hp[part_index - 1] < 0) {
             if (sub->slot[part_index - 1] == 0) {
-                sub->slot[part_index - 1] = PS1_A(func_8010E99C((u16 *)&sub->pos[part_index - 1], D_80117A5C, D_80117A5D, D_80117A5E, D_80117A60, 0));
+                sub->slot[part_index - 1] = PS1_A(Stg_particle_emitter_spawn_warmed((u16 *)&sub->pos[part_index - 1], D_80117A5C, D_80117A5D, D_80117A5E, D_80117A60, 0));
                 pool_obj = func_80031618();
                 if (pool_obj != NULL) {
                     pool_obj[0] = 5; /* PS1-layout */
@@ -3458,7 +3458,7 @@ extern u8 D_80117B30;
 extern u8 D_80117B31;
 extern s16 D_80117B32;
 extern u32 D_80117B34;
-/* func_8010E99C has six parameters (text_8010B7F4.c), but func_80106CF4 passes five: the sixth, `flag`, is the unwritten outgoing-argument word at the caller's sp+0x14, old stack content
+/* Stg_particle_emitter_spawn_warmed has six parameters (text_8010B7F4.c), but func_80106CF4 passes five: the sixth, `flag`, is the unwritten outgoing-argument word at the caller's sp+0x14, old stack content
  * with no constant value. The PS1 build calls it through a five-parameter type to get that code; the PC build makes the typed six-argument call with flag 0 (PC_HOOK(marker_make),
  * the native residue policy: not a proven PS1 value). */
 typedef u8 *MakeMarkerFn5(u16 *, u8, u8, s16, u32);
@@ -3479,9 +3479,9 @@ PS1_LAYOUT(StgSub2E8, 0x74);
 
 /* The damage step of a stage object with a body and two parts (rows 0 and 1 of the sub-record). The damage taken this frame is the low 24 bits of f314: it lowers the body's
  * hit points f6E, and while they stay non-negative the eight vectors' brightness is set to 0x7FFF, the owner object's byte +0xE is set and effect 0xA0 is played at the position. Once
- * f6E is negative the object goes to state 3 (animation 6, the owner told too) and makes (func_8010E99C) or moves a marker object at the first vector f180[0]. Each row does the
+ * f6E is negative the object goes to state 3 (animation 6, the owner told too) and makes (Stg_particle_emitter_spawn_warmed) or moves a marker object at the first vector f180[0]. Each row does the
  * same with its own timer and halfword: while the halfword is non-negative the timer lowers it; once negative the row makes a marker object at its vector f180[3 * row + 4] and
- * a kind-5 pool object (func_80031618) 0x20 above it, or moves the marker there. func_8010E99C is called with five arguments although it takes six (see its declaration; the PC build passes flag 0 through a hook). */
+ * a kind-5 pool object (func_80031618) 0x20 above it, or moves the marker there. Stg_particle_emitter_spawn_warmed is called with five arguments although it takes six (see its declaration; the PC build passes flag 0 through a hook). */
 void func_80106CF4(StgRec *r) {
     StgSub2E8 *sub = (StgSub2E8 *)((u8 *)r + 0x2E8); /* PS1-layout */
     u8 *owner;
@@ -3521,7 +3521,7 @@ body:
 #ifdef VERSION_PC
             sub->obj = PS1_A(PC_HOOK(marker_make, &r->f180[0], D_80117B30, D_80117B31, D_80117B32, D_80117B34));
 #else
-            sub->obj = PS1_A(((MakeMarkerFn5 *)func_8010E99C)((u16 *)&r->f180[0], D_80117B30, D_80117B31, D_80117B32, D_80117B34));
+            sub->obj = PS1_A(((MakeMarkerFn5 *)Stg_particle_emitter_spawn_warmed)((u16 *)&r->f180[0], D_80117B30, D_80117B31, D_80117B32, D_80117B34));
 #endif
         } else {
             fx = PS1_P(u8, sub->obj);
@@ -3545,7 +3545,7 @@ body:
 #ifdef VERSION_PC
                 sub->slot[row] = PS1_A(PC_HOOK(marker_make, &r->f180[base + 4], D_80117B30, D_80117B31, D_80117B32, D_80117B34));
 #else
-                sub->slot[row] = PS1_A(((MakeMarkerFn5 *)func_8010E99C)((u16 *)&r->f180[base + 4], D_80117B30, D_80117B31, D_80117B32, D_80117B34));
+                sub->slot[row] = PS1_A(((MakeMarkerFn5 *)Stg_particle_emitter_spawn_warmed)((u16 *)&r->f180[base + 4], D_80117B30, D_80117B31, D_80117B32, D_80117B34));
 #endif
                 slot = base + 4;
                 *((s8 *)r - (-(slot * 4)) + 0xFB) = -1; /* PS1-layout: byte +0xF of the 12-byte entry j + 1 at 0xFC; the negated index gives the operand order of the addu (permuter) */

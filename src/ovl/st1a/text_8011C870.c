@@ -2101,8 +2101,8 @@ void func_801206A0(StgRec *rec) {
  * A stage object's per-frame step (st0e; the same code as the copies in the other stages): the phase fDC advances by 0x22 and, with the sine of it, sets f20 (the y
  * word, from fDE + fE0); f44 counts down by 5 to 0; func_8002FFC4 moves the object and, while func_8004B414 reports no hit, the height func_80048E6C returns pulls
  * the sub-record's halfword +0x12 toward it by at most 0xA per frame, and func_80030150 rounds the position.
- * The same function as st0e's func_80106F9C (identical asm: tools/families.py). */
-void func_801207A0(StgRec *r) {
+ * The same function as st0e's Stg_hoverer_idle (identical asm: tools/families.py). */
+void Stg_hoverer_idle(StgRec *r) {
     StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout: the sub-record starts at +0xCC */
     u16 h; /* u16 needed: s32 / u32 differ by 6 lines */
     s16 d; /* s16 needed: s32 differs by 12 lines, 432 -> 420 B */
@@ -2143,7 +2143,7 @@ s32 Map_reflect_collision_heading(u16 *angle, s32 flags);
  * adjust heading through Map_reflect_collision_heading. The object identity is unknown. */
 /* The same function in st03 (func_801125F8), st05 (func_8012478C), st0e (func_8010714C), st14 (func_801115E0) is in other files (refused as a frame sibling 2026-11-07). */
 /* FAKEMATCH(frame-pad): an unused s32 pad[4] gives the original 0x10 bytes at sp+0x20..0x2F (unused pad locals, refused 2026-11-03; no same-file frame sibling covers the gap, refused 2026-11-07) */
-void func_80120950(StgRec *rec) {
+void Stg_hoverer_chase_player(StgRec *rec) {
     StgSubCC *sub = (StgSubCC *)((u8 *)rec + 0xCC); /* PS1-layout: the sub-record starts at +0xCC */
     u16 ground_height; /* the floor height as a halfword: the asm compares and stores its low 16 bits */
     s16 height_delta; /* the height difference narrowed to 16 bits, as the asm tests it */
@@ -2246,7 +2246,7 @@ void func_80120C54(StgRec *r) {
  * nonzero low 24 bits sets f09 to 2. Then calls the handler D_801330B8[f09] and
  * func_800341BC(&pos, 0x20, 0, 0x8000, f01, the word at offset 0xE8, 0x04080000, 0x800000, 0),
  * and clears that word at 0xE8. */
-void func_80120D40(StgRec *record) {
+void Stg_hoverer_step(StgRec *record) {
     u32 hit_flags;
     StgSubCC *sub;
 
@@ -2281,7 +2281,7 @@ void func_80120E50(StgRec *rec) {
  * at 0x8C: diagonal entries 0x1000, scaled by the vector at 0xF8 (all three words set from the
  * halfword at 0xE6) and multiplied by a RotMatrix of the rotation at 0x54. When mask 0x02 of f00
  * is set it calls func_8002CA10(the copy at 0xAC, 0x30, 0x200, f56). */
-void func_80120E70(ObjHdr *h) {
+void Stg_hoverer_run(ObjHdr *h) {
     StgRec *record = (StgRec *)h;
     s32 rotation_words[8];
     MATRIX *matrix;

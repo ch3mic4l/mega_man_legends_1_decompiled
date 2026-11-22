@@ -17,7 +17,7 @@
 #include "stgreq_ids.h"
 #include "stage_id.h"
 void func_801134F0(StgRec *);
-void func_8011352C(StgRec *);
+void Stg_particle_emitter_step(StgRec *);
 void func_80113410(StgRec *);
 void func_800322A8(u8 *, s32, s32);
 void func_8002F9C4(u8 *, u8 *);

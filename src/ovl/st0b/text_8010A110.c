@@ -20,7 +20,7 @@
 #include "stgreq_ids.h"
 #include "stage_id.h"
 void func_801134F0(StgRec *);
-void func_8011352C(StgRec *arg0);
+void Stg_particle_emitter_step(StgRec *arg0);
 void func_80113410(StgRec *);
 void func_800322A8(u8 *, s32, s32);
 void func_8002F9C4(u8 *, u8 *);
@@ -4750,7 +4750,7 @@ void func_801134F0(StgRec *obj) {
  * 0x20 + 0x20, byte 0x23 = 0, the halfword at +0x24 = (s8)f0E, byte 0xF = f0F, the word at +0x28
  * = f28, the word at +0x2C = this record's address. Then func_801134F0(p) is called once for
  * each count in the halfword at +0x26, that halfword is cleared, and f0B = rand() & 3. */
-void func_8011352C(StgRec *rec) {
+void Stg_particle_emitter_step(StgRec *rec) {
     u8 *p;
     s32 i;
     s32 r;
@@ -4790,7 +4790,7 @@ void func_80113674(ObjHdr *h) {
         return;
     }
     if (((StgRec *)h)->f08 != 2) {
-        func_8011352C((StgRec *)h);
+        Stg_particle_emitter_step((StgRec *)h);
         return;
     }
     func_80031988((u8 *)h);
@@ -4799,8 +4799,8 @@ void func_80113674(ObjHdr *h) {
 /* Returns a func_80031618() record p (NULL if none). When non-NULL: byte 0 = 1, bytes 2, 3, 0xC
  * = 0, byte 0xE = a, byte 0xF = b, the halfwords at +0x1C, +0x1E, +0x20 = pos[0..2], the
  * halfword at +0x26 = n, mask 0x20 of byte 6 set when flag != 0 and cleared otherwise, the word
- * at +0x28 = w; then func_8011352C(p) is called n times. */
-u8 *func_801136D4(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
+ * at +0x28 = w; then Stg_particle_emitter_step(p) is called n times. */
+u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
     u8 *p = func_80031618();
     s32 i;
 
@@ -4822,7 +4822,7 @@ u8 *func_801136D4(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
         }
         *(u32 *)(p + 0x28) = w;
         for (i = 0; i < n; i++) {
-            func_8011352C((StgRec *)p);
+            Stg_particle_emitter_step((StgRec *)p);
         }
     }
     return p;

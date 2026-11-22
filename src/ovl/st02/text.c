@@ -25,7 +25,7 @@ void StgFx_step_growing_fade(StgRec *);
 void StgFx_step_radial_fall(StgRec *);
 
 void func_80104264(StgRec *);
-void func_801042A0(StgRec *);
+void Stg_particle_emitter_step(StgRec *);
 
 void func_80104184(StgRec *);
 
@@ -535,11 +535,11 @@ void Stg_step_scene_start_fx7(StgHdlRec *scene) {
     }
 }
 
-u8 * func_80104448(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
+u8 * Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 
 /* Scene step of an st02 handler; acts only on its first frame (f10 == 0): func_801002C8(1), D_800BBCC0[0] = 0, mask 0x02 set in the
  * first byte of the f2C record and cleared in the f30 one, D_8010A5E4..F4 set (1, 0x20 x3, 2), the actors of pool mask 0x40 killed
- * (func_8002EE90(0x40, 0x80)) and func_80104448 called for two fixed positions (0x18, 0, 0x1E, -3, 1). Caller and object unknown. */
+ * (func_8002EE90(0x40, 0x80)) and Stg_particle_emitter_spawn_warmed called for two fixed positions (0x18, 0, 0x1E, -3, 1). Caller and object unknown. */
 void Stg_scene_pair_spawn(StgHdlRec *scene) {
     s16 spawn_pos[3];
     u8 *obj_a;
@@ -563,11 +563,11 @@ void Stg_scene_pair_spawn(StgHdlRec *scene) {
         spawn_pos[0] = -0x7DA;
         spawn_pos[1] = -0x17;
         spawn_pos[2] = 0x82A;
-        func_80104448(spawn_pos, 0x18, 0, 0x1E, -3, 1);
+        Stg_particle_emitter_spawn_warmed(spawn_pos, 0x18, 0, 0x1E, -3, 1);
         spawn_pos[0] = -0x7BC;
         spawn_pos[1] = -0x64;
         spawn_pos[2] = 0x88E;
-        func_80104448(spawn_pos, 0x18, 0, 0x1E, -3, 1);
+        Stg_particle_emitter_spawn_warmed(spawn_pos, 0x18, 0, 0x1E, -3, 1);
     }
 }
 
@@ -817,7 +817,7 @@ void func_801012A0(StgHdlRec *scene) {
 }
 
 /* When f10 == 0: calls func_801002C8(1); mask 0x02 of the first byte of the record at f2C is set; func_8002EE90(0x40, 0x80); then three calls
- * func_80104448(pos, 0x18, 0, 0x1E, -3, 1) with pos = (-0x7DA, -0x17, 0x82A), (-0x7BC, -0x64, 0x88E) and (-0x794, -0x14, 0x834).
+ * Stg_particle_emitter_spawn_warmed(pos, 0x18, 0, 0x1E, -3, 1) with pos = (-0x7DA, -0x17, 0x82A), (-0x7BC, -0x64, 0x88E) and (-0x794, -0x14, 0x834).
  * Every frame: D_8010A5E4 = 1, D_8010A5E8/EC/F0 = 0x20, D_8010A5F4 = 2. */
 /* Enables the linked actor and spawns three effects on entry.
  * Updates the scene fill color and blend on every frame. */
@@ -833,15 +833,15 @@ void Stg_scene_enable_actor_with_fill(StgHdlRec *scene) {
         pos[0] = -0x7DA;
         pos[1] = -0x17;
         pos[2] = 0x82A;
-        func_80104448(pos, 0x18, 0, 0x1E, -3, 1);
+        Stg_particle_emitter_spawn_warmed(pos, 0x18, 0, 0x1E, -3, 1);
         pos[0] = -0x7BC;
         pos[1] = -0x64;
         pos[2] = 0x88E;
-        func_80104448(pos, 0x18, 0, 0x1E, -3, 1);
+        Stg_particle_emitter_spawn_warmed(pos, 0x18, 0, 0x1E, -3, 1);
         pos[0] = -0x794;
         pos[1] = -0x14;
         pos[2] = 0x834;
-        func_80104448(pos, 0x18, 0, 0x1E, -3, 1);
+        Stg_particle_emitter_spawn_warmed(pos, 0x18, 0, 0x1E, -3, 1);
     }
     D_8010A5E4 = 1;
     D_8010A5F0 = 0x20;
@@ -1055,7 +1055,7 @@ void func_8010189C(StgHdlRec *scene) {
 }
 
 /* Setup step of a scene: on its first frame (f10 == 0) it clears bit 1 of the first byte of the object at f28 (three
- * times, as the original does), places two markers with func_80104448 and starts mode 3; on frame 0x3B it fades in.
+ * times, as the original does), places two markers with Stg_particle_emitter_spawn_warmed and starts mode 3; on frame 0x3B it fades in.
  * The masked byte goes through an int, so -3 stays in one register for the masks and the first call's fifth argument. */
 /* The original comment's bit 1 is mask 0x02. */
 void Stg_scene_pair_start(StgHdlRec *scene) {
@@ -1072,11 +1072,11 @@ void Stg_scene_pair_start(StgHdlRec *scene) {
         spawn_pos[0] = 0x12C;
         spawn_pos[1] = -0x1F4;
         spawn_pos[2] = 0x1900;
-        func_80104448(spawn_pos, 0x30, 1, 0x1E, -3, 1);
+        Stg_particle_emitter_spawn_warmed(spawn_pos, 0x30, 1, 0x1E, -3, 1);
         spawn_pos[0] = -0x12C;
         spawn_pos[1] = -0x190;
         spawn_pos[2] = 0x1900;
-        func_80104448(spawn_pos, 0x30, 1, 0x1E, -2, 1);
+        Stg_particle_emitter_spawn_warmed(spawn_pos, 0x30, 1, 0x1E, -2, 1);
         func_801002C8(3);
     }
     if (((StgRec *)scene)->f10 == 0x3B) {
@@ -1084,10 +1084,9 @@ void Stg_scene_pair_start(StgHdlRec *scene) {
     }
 }
 
-u8 * func_80104448(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 
 /* When f10 == 0: calls func_801002C8(1); the record at f2C gets f09 = 2, f1C = 0xF8680000, f24 = 0x08000000, state = 0, f20 = 0, f56 = 0x130 and
- * mask 0x02 of f00 set; func_80104448(pos, 0x10, 0, 0x1E, -2, 1) is called three times, with pos (-0x7EE, -0x17, 0x802), (-0x76C, -0xA, 0x7EE) and
+ * mask 0x02 of f00 set; Stg_particle_emitter_spawn_warmed(pos, 0x10, 0, 0x1E, -2, 1) is called three times, with pos (-0x7EE, -0x17, 0x802), (-0x76C, -0xA, 0x7EE) and
  * (-0x7C6, 0, 0x866). Always (also when f10 != 0): D_8010A5E4 = 1, D_8010A5F0, D_8010A5EC and D_8010A5E8 = 0x20, D_8010A5F4 = 2. */
 /* Starts linked actor movement and animation and spawns three effects.
  * Updates the scene fill color and blend on every frame. */
@@ -1109,15 +1108,15 @@ void Stg_scene_start_actor_with_fill(StgHdlRec *scene) {
         pos[0] = -0x7EE;
         pos[1] = -0x17;
         pos[2] = 0x802;
-        func_80104448(pos, 0x10, 0, 0x1E, -2, 1);
+        Stg_particle_emitter_spawn_warmed(pos, 0x10, 0, 0x1E, -2, 1);
         pos[0] = -0x76C;
         pos[1] = -0xA;
         pos[2] = 0x7EE;
-        func_80104448(pos, 0x10, 0, 0x1E, -2, 1);
+        Stg_particle_emitter_spawn_warmed(pos, 0x10, 0, 0x1E, -2, 1);
         pos[0] = -0x7C6;
         pos[1] = 0;
         pos[2] = 0x866;
-        func_80104448(pos, 0x10, 0, 0x1E, -2, 1);
+        Stg_particle_emitter_spawn_warmed(pos, 0x10, 0, 0x1E, -2, 1);
     }
     D_8010A5E4 = 1;
     D_8010A5F0 = 0x20;

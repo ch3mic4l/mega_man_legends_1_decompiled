@@ -2033,8 +2033,8 @@ void func_80109648(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* The same function as st05's func_8012356C (identical asm: tools/families.py). */
-void func_80109668(StgRec *rec) {
+/* The same function as st05's Stg_route_actor_request_stage_change (identical asm: tools/families.py). */
+void Stg_route_actor_request_stage_change(StgRec *rec) {
     if (!(D_80098A58 & 0x08000000)) {
         if (rec->f09 == 0) {
             func_80017C30(0xA);

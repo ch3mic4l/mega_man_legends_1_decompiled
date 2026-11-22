@@ -19,7 +19,7 @@
 #include "bearing.h"
 #include "ovl/st0a_decls.h"
 void func_80113A68(StgRec *);
-void func_80113AA4(StgRec *);
+void Stg_particle_emitter_step(StgRec *);
 void func_80113988(StgRec *);
 void Stg_leash_obj_hover(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
@@ -3547,7 +3547,7 @@ s32 func_8010EE60(StgRec *r, s32 index) {
     return 0;
 }
 
-u8 *func_80113C4C(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
+u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 typedef struct { u8 a; u8 b; s16 n; u32 w; } StgSlotDef; /* an 8-byte entry of the table at D_801161F8 */
 PS1_LAYOUT(StgSlotDef, 8);
 extern StgSlotDef D_801161F8[2];
@@ -3582,7 +3582,7 @@ s32 St0a_apply_woods_boss_damage(StgRec *rec) {
                     *(u16 *)blk = (*(u16 *)blk | 0x8000) & 0xEFFF; /* PS1-layout */
                     rec->f64 = rec->f64 >> 1;
                     do {
-                        *(u32 *)(blk + 0xE8 + i * 4) = PS1_A(func_80113C4C((u16 *)((u8 *)rec + 0x1D8) /* PS1-layout */, tab[i].a, tab[i].b, tab[i].n, tab[i].w, 0));
+                        *(u32 *)(blk + 0xE8 + i * 4) = PS1_A(Stg_particle_emitter_spawn_warmed((u16 *)((u8 *)rec + 0x1D8) /* PS1-layout */, tab[i].a, tab[i].b, tab[i].n, tab[i].w, 0));
                         i++;
                     } while (i < 2);
                     rec->f09 = 0xA;
