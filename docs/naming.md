@@ -5135,6 +5135,7 @@ add rows of the table above here.
 
 | Address | Name | Kind | Source |
 | --- | --- | --- | --- |
+| `st04 0x8010A484` | `St04_actor_in_scene_bounds` | func | Behaviour (m7-stgsingle14 r1). Called by func_8010A2D4 to gate a child actor state transition. Compares its position against the six linked D_80111D40 through D_80111D4C bounds. |
 | `st0b 0x80100C34` | `St0b_step_scene_overlay_fade` | func | Behaviour (m7-stgsingle14 r1). Lake Jyun D_80119CAC[1], run by func_80100A64. Attenuates the grayscale overlay with Stg_draw_color_overlay_a and clears f0D on the actor at f24 at frame 0x64. |
 | `st06 0x80103304` | `St06_step_city_hall_actor_cues` | func | Behaviour (m7-stgsingle14 r1). Scene callback D_801239C0[7], installed by func_8010338C. Sets the f24 and f28 actors to states 4 and 2 at frame 0, requests screen fade 0xA at frame 0x3B and sets the f24 actor to state 1 at frame 0x59. |
 | `st05 0x80118748` | `St05_step_actor_at_fixed_pose` | func | Behaviour (m7-stgsingle14 r1). D_80131868[5] via func_801178EC sets fixed X and Z, copies position through func_80030150, sets heading 0x800 and starts D_80131890[0]. Subsequent calls run func_80032488. |
