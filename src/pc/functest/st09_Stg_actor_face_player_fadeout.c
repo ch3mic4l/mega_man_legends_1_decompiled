@@ -104,7 +104,7 @@ static void model(u8 *im, Log *l, unsigned flaw) {
     s32 base = (s16)rd16(r + 0x56), lim = (s16)rd16(r + 0x382); /* PS1-layout */
 
     log_call(l, im, REC + 0x14, TURN_B, base, lim);
-    wr16(r + 0x56, (rd16(r + 0x56) + (u32)cur_ret) & (flaw == 11 ? 0xFFFFu : 0xFFFu)); /* PS1-layout */
+    wr16(r + 0x56 /* PS1-layout */, (rd16(r + 0x56 /* PS1-layout */) + (u32)cur_ret) & (flaw == 11 ? 0xFFFFu : 0xFFFu));
     if ((s8)r[0xA7] == -1) { /* PS1-layout */
         if (flaw != 12)
             r[9] = 1; /* PS1-layout */
