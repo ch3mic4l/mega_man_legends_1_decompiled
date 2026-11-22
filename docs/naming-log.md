@@ -8803,9 +8803,11 @@ entries. The lane report records the proposal and claim holds and the shared fam
 Main still has 31 FUNCTIONAL functions named `func_` (16,408 B). Every one already has its comment and readable
 locals and parameters from earlier passes, so only the function names were left to do. A rename of a FUNCTIONAL
 function also edits its functest, its `src/pc/functest/main.c` and `functest.h` rows and its `tools/pc/configure_pc.py`
-entries. Every such rename therefore reaches three open claim rows: decomp m7-mainr1 r1 (still open on master;
-m7-claimsweep1 released it on swfix only), lane3 m7-segroute3 r1 (`src/pc/functest/`, "done, in review") and lane4
-m7-stgsingle15 r1 (`src/pc/functest/main.c`, `wraps.c`, "in progress").
+entries. Every such rename therefore reaches the open rows of three task groups (four row occurrences on master,
+`docs/claims.md:694`, `:812`, `:821`, `:1704`): decomp m7-mainr1 r1 (still open on master; m7-claimsweep1 released it
+on swfix only), lane3 m7-segroute3 r1 (two rows over `src/pc/functest/`, "done, in review") and lane4 m7-stgsingle15 r1
+(`src/pc/functest/main.c`, `wraps.c`, "in progress"; the checker still counts this historical fixture row although the
+next row withdraws those fixture touchpoints).
 
 A dry run checked each name in a scratch worktree: the rename was committed there and then `tools/namepreflight.py`
 was run over it. All 28 proposals (the 23 that m7-fnname5 left as proposals, plus 5 new ones) came out UNRELEASED,
@@ -8816,8 +8818,16 @@ m7-fnname1's `Actor_pools_apply_flags`), `Shadow_queue_actor` (`func_8002C8CC`, 
 into them and the st05 trials count in them), `Contact_reflect_speed` (`func_8004AC8C`) and `Contact_move_actor`
 (`func_8004B414`, the actor twin of `Contact_move_effect`). The task report lists the rows that block each name.
 
-`func_8004AC8C` still has no behaviour comment in its code. Its file, `game_800485E4.c`, sits under the open row of
-lane1's m7-stgsingle8 r1, so its Names-table row carries the behaviour for now.
+`func_8004AC8C` already has its behaviour comment (`src/main/game_800485E4.c:1143`: the three masks, the x/z exchange
+at corners, the return value), so that comment was left as it is; this is not because of the open lane1 m7-stgsingle8 r1
+row on the file, which only blocks edits. The 31-function census also holds three functions outside the 28 dry-run rows,
+each with an earlier proposal that this task did not revisit: `func_80031D5C` `Bearing_step_toward_angle` and
+`func_80031F84` `Bearing_turn_quadrant` (m7-mainname2 r1), and `func_8005D6E8` `Hud_row_remove_object` (m7-names25 r1).
+
+Fix round m7-fnname6fix r1: the dry run was redone with the functest fixture file moved to the new name, and
+`tools/branchclash.py` ran on each candidate against every open lane branch (table in the task report). Five candidates
+would also add game-code conflicts: `func_80048EA4`, `func_8005382C`, `func_8002EE90`, `func_8002C8CC`, `func_8004B414`.
+
 ## m7-stgname9fix r1
 
 Fix round of m7-stgname9 (lane6). Claims: the farmhits m7-stgsingle4 rows over the st02 callbacks (0x801012E8, 0x801019DC) and the
