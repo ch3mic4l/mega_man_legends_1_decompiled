@@ -1371,11 +1371,14 @@ void Stg_ground_obj_init(StgRec *rec) {
 }
 
 s32 func_800302E4(u8 *, u8 *);
-/* Mode 1 of the ground object (f08 1, after Stg_ground_obj_init): a tethered one (f03) 0xB or more from its home point (+0x398)
- * goes to mode 6; a negative Stg_enemy_hit_step byte sends it to mode 5, a positive one to mode 2. With sub flag 0x20 it turns toward
- * the player and goes to mode 2 on the animation's end. */
+/* When f03 is nonzero and func_800302E4 between pos and the point saved at +0x398 is 0xB or more: f08 = 6, f09 = 0. Otherwise Stg_enemy_hit_step
+ * decides: a negative result gives f08 = 5, a positive one f08 = 2 and fAC = 0, both with f09 = 0. With a zero result and sub-record flag
+ * 0x20 set, it adds func_80031BEC(own pos, player pos, f56, 0x34) to f56 (mod 0x1000) and, when fA7 is negative, clears fAC and increments
+ * f08. */
+/* D7 R2 (user 2026-11-11): the asm forms &rec->sub at entry (addiu s1, s0, 0x348) and keeps it in s1 across func_800302E4 /
+ * Stg_enemy_hit_step for its one read (the flags test); sub is a real member's own type, set at its declaration. */
 /* FAKEMATCH(D7): the real member &rec->sub is formed before func_800302E4 and read once (flags) after two calls; D7 R2 covers exactly one call (D7, refused 2026-11-02; R2 scope 2026-11-11 11:25) */
-void Stg_ground_obj_mode1_watch(StgRec *rec) {
+void func_8010EB74(StgRec *rec) {
     StgSub *sub = &rec->sub;
     s8 verdict; /* matching: verdict stays a signed byte (widening it removes the original sign extension of the call result, changes six listing lines and shrinks the function from 232 to 224 bytes) */
 

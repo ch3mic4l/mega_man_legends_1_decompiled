@@ -874,7 +874,7 @@ void functest_st0e_Stg_title_controller_init(void);
 
 
 
-void functest_st1a_Stg_ground_obj_mode1_watch(void);
+void functest_st1a_func_8010EB74(void);
 void functest_st1a_Stg_enemy_hit_step(void);
 
 void functest_st1a_Stg_actor_update(void);
