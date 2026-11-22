@@ -1517,7 +1517,7 @@ void Stg_actor_patrol_step(StgRec *obj) {
     }
 }
 
-/* If fC4 has mask 0xF00: f380 = (f56 + 0x800) & 0xFFF, state = 5, fAC = 0xE when f56 is above f380 and 0xD otherwise, func_800322A8(rec, fAC, 0), func_801095C0(rec), return. Otherwise calls func_8002FEA4(rec, f44, 0, 0). If f385 is non-zero it only decrements it. Else, when fA6 is 1: if f1DA lacks mask 1, adds 1 to the byte at +0x384 when f0F is 0, and when that byte is not 1 sets f385 = 0x78, f0F = 0 and returns. Then state = 3, f0D = -0x80, f0E = 0, f0F = 3, copies pos to +0x378, f385 = 0xA, clears the byte at +0x384 and f380 = f56. */
+/* If fC4 has mask 0xF00: f380 = (f56 + 0x800) & 0xFFF, state = 5, fAC = 0xE when f56 is above f380 and 0xD otherwise, func_800322A8(rec, fAC, 0), Stg_actor_patrol_turn_back(rec), return. Otherwise calls func_8002FEA4(rec, f44, 0, 0). If f385 is non-zero it only decrements it. Else, when fA6 is 1: if f1DA lacks mask 1, adds 1 to the byte at +0x384 when f0F is 0, and when that byte is not 1 sets f385 = 0x78, f0F = 0 and returns. Then state = 3, f0D = -0x80, f0E = 0, f0F = 3, copies pos to +0x378, f385 = 0xA, clears the byte at +0x384 and f380 = f56. */
 void Stg_actor_patrol_walk(StgRec *rec) {
     s8 timer;
     s32 grp;
@@ -1531,7 +1531,7 @@ void Stg_actor_patrol_walk(StgRec *rec) {
             rec->fAC = 0xD;
         }
         func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
-        func_801095C0((StgRec *)rec);
+        Stg_actor_patrol_turn_back((StgRec *)rec);
         return;
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
@@ -1592,8 +1592,9 @@ masked:
     r->f56 = (s16) ((u16) r->f56 & 0xFFF);
 }
 
-/* Decrements the byte f385; when its low byte reaches 0: f44 = 0x50, f385 = 0x78, state = 0, fAC = 1, clears mask 1 of fCA and calls func_800322A8(rec, 1, 0). */
-void func_801094D4(StgRec *rec) {
+/* State 2 of the kind-0x37 foe's patrol table D_80114CE4: the pause after the look-aside turn. The byte timer f385 counts down; at 0 the
+ * foe walks on: speed f44 = 0x50, next look in f385 = 0x78 frames, state 0 (`Stg_actor_patrol_walk`), animation 1, fCA bit 0 cleared. */
+void Stg_actor_patrol_resume_walk(StgRec *rec) {
     s32 timer;
 
     timer = *(u8 *)&rec->f385 - 1;
@@ -1609,8 +1610,9 @@ void func_801094D4(StgRec *rec) {
     }
 }
 
-/* state = 1, f385 = 0xA. If f1DA has mask 1: f0E = 0, fAC = 0xD; else f0E = 1, fAC = 0xE. Then func_800322A8(rec, fAC, 0). */
-void func_80109538(StgRec *rec) {
+/* State 3 of the kind-0x37 foe's patrol table D_80114CE4: starts the look-aside turn (state 1, f385 = 0xA). Bit 0 of f1DA picks the side:
+ * set gives f0E = 0 and animation 0xD, clear gives f0E = 1 and animation 0xE (func_800322A8). */
+void Stg_actor_patrol_look_start(StgRec *rec) {
     rec->state = 1;
     rec->f385 = 0xA;
     if ((u16)rec->f1DA & 1) {
@@ -1632,8 +1634,10 @@ void func_80109590(StgRec *rec) {
     rec->f385--;
 }
 
-/* When f56 equals f380: f44 = 0x50, state = 0, f0F = 0, clears the byte at +0x384, fAC = 1, clears mask 1 of fCA and calls func_800322A8(rec, 1, 0). Otherwise f56 moves by 0x80 towards f380 (up when f380 >= f56, else down). Finally f56 &= 0xFFF. */
-void func_801095C0(StgRec *h) {
+/* State 5 of the kind-0x37 foe's patrol table D_80114CE4: the turn back after a wall contact (the walkers set f380 = f56 + 0x800 when fC4 has
+ * a bit of mask 0xF00). Turns f56 by 0x80 a frame toward f380; on arriving the foe walks on: f44 = 0x50, state 0, f0F = 0, the look
+ * count at +0x384 = 0, animation 1, fCA bit 0 cleared. Also called at once by those walkers and by `Stg_actor_approach_give_up`. */
+void Stg_actor_patrol_turn_back(StgRec *h) {
     u8 *rec = (u8 *)h;
     StgRec *r = (StgRec *)rec;
     /* kept s16: widening changes the code (the function shrinks by 8 bytes) */
@@ -1733,8 +1737,9 @@ void Stg_state_tint_step_alt(StgRec *obj) {
     }
 }
 
-/* fAC = 0 with func_800322A8(rec, 0, 0), f385 = 0xA, f1DE = 0x5A, state = 1, f387 = 1. */
-void func_80109878(StgRec *rec) {
+/* State 0 of the kind-0x37 foe's approach table D_80114D00: animation 0, an aim time of f385 = 0xA frames, a chase time of f1DE = 0x5A
+ * frames, state 1 (`Stg_actor_approach_aim`) and f387 = 1. */
+void Stg_actor_approach_start(StgRec *rec) {
     rec->fAC = 0;
     func_800322A8((u8 *)rec, 0, 0);
     rec->f385 = 0xA;
@@ -1743,14 +1748,16 @@ void func_80109878(StgRec *rec) {
     rec->f387 = 1;
 }
 
-/* Sets f387 = 1. While f385 is non-zero: decrements it, f56 = (f56 + func_80031BEC(pos, the player pos, f56, 0x80)) & 0xFFF, return. When it is 0: fAC = 2 with func_800322A8(rec, 2, 0); if f03 is 2, f387 = 7 and the bytes at +0x64 to +0x66 are cleared; f44 = 0x1E0, state = 2, f382 = 0x10. */
-void func_801098C8(StgRec *rec) {
-    s8 t;
+/* State 1 of the kind-0x37 foe's approach table D_80114D00: for f385 frames turns f56 toward the player (func_80031BEC, at most 0x80 a frame);
+ * then animation 2, speed f44 = 0x1E0, turn rate f382 = 0x10 and state 2 (`Stg_actor_approach_chase`). With f03 == 2 it also sets
+ * f387 = 7 and clears the colour bytes +0x64..+0x66. f387 is 1 meanwhile. */
+void Stg_actor_approach_aim(StgRec *rec) {
+    s8 timer;
 
     rec->f387 = 1;
-    t = rec->f385;
-    if (t != 0) {
-        rec->f385 = --t;
+    timer = rec->f385;
+    if (timer != 0) {
+        rec->f385 = --timer;
         rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f56, 0x80)) & 0xFFF;
         return;
     }
@@ -1767,7 +1774,7 @@ void func_801098C8(StgRec *rec) {
     rec->f382 = 0x10;
 }
 
-/* When func_80031DCC(the point at +0x1C, f56, 0x400, D_800B51CC, D_800B5206[0], 0x400) returns 0 or f1DE is 0: if f03 is 2 and f1DE is 0 it sets f09 = 5, state = 0, fAC = 6, calls func_800322A8(rec, 6, 0), sets mask 0x40 of fCA and returns; otherwise state = 3, f385 = 0x14, clears the byte at +0xCB, sets mask 0x80 of fCA and calls func_80109B00(rec). Otherwise decrements f1DE and, when f80 (unsigned) <= 0x1387F: fAC = 4, f09 = 2, sets mask 2 of fCA, calls func_800322A8(rec, fAC, 0), plays sound 0x15B, sets the halfword at +0xC8 to descriptor byte [0xC] of D_80098844[f02] and calls Stg_actor_update_fade(rec); else calls func_8010965C(rec). */
+/* When func_80031DCC(the point at +0x1C, f56, 0x400, D_800B51CC, D_800B5206[0], 0x400) returns 0 or f1DE is 0: if f03 is 2 and f1DE is 0 it sets f09 = 5, state = 0, fAC = 6, calls func_800322A8(rec, 6, 0), sets mask 0x40 of fCA and returns; otherwise state = 3, f385 = 0x14, clears the byte at +0xCB, sets mask 0x80 of fCA and calls Stg_actor_approach_give_up(rec). Otherwise decrements f1DE and, when f80 (unsigned) <= 0x1387F: fAC = 4, f09 = 2, sets mask 2 of fCA, calls func_800322A8(rec, fAC, 0), plays sound 0x15B, sets the halfword at +0xC8 to descriptor byte [0xC] of D_80098844[f02] and calls Stg_actor_update_fade(rec); else calls func_8010965C(rec). */
 void Stg_actor_approach_chase(StgRec *rec) {
     /* NEEDED: rec->f1DE is read twice; cached in a local it is 26 differing lines */
     if ((func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (rec->f1DE == 0)) {
@@ -1783,7 +1790,7 @@ void Stg_actor_approach_chase(StgRec *rec) {
         rec->f385 = 0x14;
         rec->fCB = 0;
         rec->fCA |= 0x80;
-        func_80109B00(rec);
+        Stg_actor_approach_give_up(rec);
         return;
     }
     rec->f1DE--;
@@ -1800,8 +1807,10 @@ void Stg_actor_approach_chase(StgRec *rec) {
     func_8010965C(rec);
 }
 
-/* If fC4 has mask 0xF00: f44 = 0x50, state = 5, f09 = 0, f380 = (f56 + 0x800) & 0xFFF, fAC = 0xE when f380 is below f56 and 0xD otherwise, func_800322A8(rec, fAC, 0), func_801095C0(rec), return. Else if f385 is non-zero: func_8002FEA4(rec, f44, 0, 0), decrements f385, return. Else if fA6 is not 1: func_8002FEA4(rec, f44, 0, 0), return. Else f09 = 0 and f44 = 0x50. */
-void func_80109B00(StgRec *rec) {
+/* State 3 of the kind-0x37 foe's approach table D_80114D00, entered when `Stg_actor_approach_chase` loses the player: walks on at f44 for
+ * f385 (0x14) frames, then, once fA6 is 1, goes back to the patrol (f09 = 0, f44 = 0x50). A wall contact (fC4 mask 0xF00) goes back to
+ * the patrol at once with the turn back (state 5, f380 = f56 + 0x800, animation 0xD or 0xE, `Stg_actor_patrol_turn_back`). */
+void Stg_actor_approach_give_up(StgRec *rec) {
     if (rec->fC4 & 0xF00) {
         rec->f44 = 0x50;
         rec->state = 5;
@@ -1813,7 +1822,7 @@ void func_80109B00(StgRec *rec) {
             rec->fAC = 0xD;
         }
         func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
-        func_801095C0((void *)rec); /* void *: the copies in other overlays declare this callee with a StgRec * or a u8 * parameter */
+        Stg_actor_patrol_turn_back((void *)rec); /* void *: the copies in other overlays declare this callee with a StgRec * or a u8 * parameter */
         return;
     }
     if (rec->f385 != 0) {
