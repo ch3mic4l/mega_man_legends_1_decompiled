@@ -142,7 +142,7 @@ static s32 model(const u8 *src, Stat *st) {
     u32 p0, p4;
 
     memcpy(&p0, src, 4); /* lwl/lwr of both words first, then the two stores (the source may lie on 0xBC..0xC3) */
-    memcpy(&p4, src + 4, 4);
+    memcpy(&p4, src + 4, 4); /* PS1-layout */
     wr32(sc, 0xC0, p0);
     wr32(sc, 0xC4, p4);
     s5 = Map_cells_around_point((SVECTOR *)(sc + 0xC0), 0); /* PS1-layout */
@@ -153,18 +153,18 @@ static s32 model(const u8 *src, Stat *st) {
         return 0;
     s5 -= 1;
     for (;;) {
-        s16 cell = (s16)rd16s(sc + 0x118 + s5 * 2);
+        s16 cell = (s16)rd16s(sc + 0x118 + s5 * 2); /* PS1-layout */
         s16 t = Map_tile_by_index(cell);
 
         s1 = t;
         st->cells++;
         if (s1 <= 0) {
-            s32 s0 = (s16)rd16s(sc + 0x118 + s5 * 2);
+            s32 s0 = (s16)rd16s(sc + 0x118 + s5 * 2); /* PS1-layout */
 
-            if (s0 == Map_cell_index((s16 *)(sc + 0xC0))) {
+            if (s0 == Map_cell_index((s16 *)(sc + 0xC0))) { /* PS1-layout */
                 s32 want = ~(((u32)s1 & 0x1F00u) >> 1);
-                s32 v1 = rd16s(sc + 0x12E);
-                s32 a0 = rd16s(sc + 0xC2);
+                s32 v1 = rd16s(sc + 0x12E); /* PS1-layout */
+                s32 a0 = rd16s(sc + 0xC2); /* PS1-layout */
 
                 if (a0 == want - v1) {
                     st->flat++;
@@ -172,7 +172,7 @@ static s32 model(const u8 *src, Stat *st) {
                 }
             }
         } else {
-            u32 a1 = rd32(sc + 0x4C) + (u32)(s1 * 2 + s1) * 4u;
+            u32 a1 = rd32(sc + 0x4C) + (u32)(s1 * 2 + s1) * 4u; /* PS1-layout */
             u32 v1 = rd32(at(a1) + 8) & PSX_TAG_ADDR_MASK;
             u32 s4, s1p;
             u32 b;
@@ -212,7 +212,7 @@ static s32 model(const u8 *src, Stat *st) {
                             st->parts_run++;
                             if ((rd16u(at(s0)) & 0x4000u) != 0) {
                                 if ((s8)ps1ram[F5224] == 0) {
-                                    v0 = (s8)sc[0xFE];
+                                    v0 = (s8)sc[0xFE]; /* PS1-layout */
                                     if (v0 != 0) {
                                         st->stop++;
                                         return v0;
