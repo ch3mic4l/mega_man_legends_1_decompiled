@@ -1259,7 +1259,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle8 r1: st05 `text_80113E6C.c` 80115E98 exit selector and its declaration and wrapper | released: naming deferred, see task report |
 | farmhits (lane1) | m7-stgsingle8 r1: st05 `text_80116F7C.c` 80118460 hop step, and st0b `text_8010A110.c` 80112F18 trail step | in review: names and references in task report |
 | farmhits (lane1) | m7-stgsingle8 r1: st05 `text_8011A194.c` 8011E92C animation-block step and its fixture references | released: naming deferred, see task report |
-| farmhits (lane1) | m7-stgsingle8 r1: comment cross-references to stage 05 `80112444` in st0c, st10 and st11 `text.c` and stage 03 `80110148` in st05 `text_8012B314.c`; leave sibling forms intact | in review: names and references in task report |
+| farmhits (lane1) | m7-stgsingle8 r1: comment cross-references to stage 05 `80112444` in st0c, st10 and st11 `text.c` and stage 03 `80110148` in st05 `text_8012B314.c`; leave sibling forms intact | done: merged in t222 |
 | farmhits (lane1) | m7-stgsingle8 r1: st0b text_8010A110.c 80112D10 trail initializer and reference comments | in review: names and references in task report |
 | farmhits (lane1) | m7-stgsingle8 r1: st0a text_8010F1F0.c 80111118, 801112C0 and 801113CC Woods object steps, and their references | in review: names and references in task report |
 | farmhits (lane1) | m7-stgsingle8 r1: st04 text_801061D8.c 8010754C and 80106E84 sentinel waypoint and pose steps, and their decl lines in text_801094D8.c, text_8010A044.c and text_8010A32C.c | in review: 8010754C; released 80106E84 |
@@ -1456,6 +1456,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle4 r1: st10/text_80108C68.c 8010AE98 Yass timed effect | in progress |
 | farmhits (lane1) | m7-stgsingle4 r1: st12/text.c 80100510 actor scene transition 0x33 | in progress |
 | farmhits (lane1) | m7-stgsingle4 r1: include/ovl/st05obj.h and st06_decls.h, st0c_decls.h, st0e_decls.h, declarations only for the four already named functions | in progress |
+| farmhits (lane1) | m7-stgsingle12 r1: st05 text_8011A194.c St05_select_actor_response and text_80113E6C.c St05_select_actor_exit_direction and St05_select_adjacent_route_exit locals | active |
 | mml-coder4 (lane4) | m7-stgsingle7 r1: st1e/text.c ending cue tick reload comments at 80100910 and 80100B34 | in progress |
 | mml-coder4 (lane4) | m7-stgsingle7 r1: st17/text_8010C36C.c timed path handler 8010CE88 only | in progress |
 | mml-coder4 (lane4) | m7-stgsingle7 r1: st14/text_8010CB98.c cell box predicate 80113084 and its message call sites only | in progress |
