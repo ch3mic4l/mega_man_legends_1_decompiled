@@ -701,7 +701,7 @@ void func_801152B0(StgRec *arg0);
 void func_801154E4(ObjHdr *h);
 void func_80115524(StgRec *arg0);
 void func_801155C8(StgRec *h);
-void func_801155E8(StgRec *arg0);
+void St06_step_actor_forward_motion(StgRec *actor);
 void func_80115670(StgRec *h);
 void func_8011569C(StgRec *r);
 void func_80115764(ObjHdr *arg0);
