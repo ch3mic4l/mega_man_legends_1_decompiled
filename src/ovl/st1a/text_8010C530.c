@@ -1537,16 +1537,14 @@ void func_8010EFB8(StgRec *obj) {
     }
 }
 
-/* Calls Stg_ground_obj_take_push_hit(rec) (an s8). When the result is negative it sets f08 = 4, f09 = 0, fAC =
- * 9, sub.f4 = 0, clears mask 0x02 of sub.flags and returns. When the result is 0 and
- * Stg_enemy_hit_step(rec) (an s8) is negative it sets f08 = 5, f09 = 0 and returns. In every other
- * case it calls D_80131ED0[f09](rec). */
-void func_8010EFFC(StgRec *rec) {
-    s32 step_result;
+/* Mode 3 of the ground object (f08 3, entered from mode 2 only when tethered, f03): a negative Stg_ground_obj_take_push_hit sends it
+ * to mode 4 (fAC 9, sub flag 2 cleared); with no push hit, a negative Stg_enemy_hit_step byte to mode 5; else runs its f09 step. */
+void Stg_ground_obj_mode3_run(StgRec *rec) {
+    s32 push;
 
-    step_result = Stg_ground_obj_take_push_hit(rec);
-    if (step_result != 0) {
-        if (step_result < 0) {
+    push = Stg_ground_obj_take_push_hit(rec);
+    if (push != 0) {
+        if (push < 0) {
             rec->f08 = 4;
             rec->f09 = 0;
             rec->fAC = 9;

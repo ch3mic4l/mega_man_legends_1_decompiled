@@ -837,7 +837,7 @@ void func_8010E624(StgRec *arg0);
 void func_8010E658(StgRec *arg0);
 void Stg_actor_release(StgRec *arg0);
 void func_8010EC5C(StgRec *arg0);
-void func_8010EFFC(StgRec *arg0);
+void Stg_ground_obj_mode3_run(StgRec *arg0);
 void Stg_ground_obj_mode5_run(StgRec *arg0);
 s32 Stg_enemy_hit_step(StgRec *);
 s8 Stg_ground_obj_take_push_hit(StgRec *);

@@ -105,7 +105,7 @@ extern u32 D_8011E110[];
 void func_8010EA34(StgRec *arg0);
 s8 Stg_ground_obj_take_push_hit();
 extern u32 D_8011E128[];
-void func_8010EDD4(StgRec *arg0);
+void Stg_ground_obj_mode3_run(StgRec *arg0);
 extern u32 D_8011E134[];
 void Stg_ground_obj_mode5_run(StgRec *arg0);
 void func_8003346C(u8 *arg0);

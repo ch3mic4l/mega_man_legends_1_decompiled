@@ -174,3 +174,4 @@ Stg_ground_obj_mode5_slide = 0x8010FD0C; // type:func
 Stg_ground_obj_mode5_hop_back = 0x8010FBF8; // type:func
 Stg_ground_obj_mode6_run = 0x8010FEF4; // type:func
 Stg_ground_obj_mode4_pushed = 0x8010FA74; // type:func
+Stg_ground_obj_mode3_run = 0x8010F928; // type:func

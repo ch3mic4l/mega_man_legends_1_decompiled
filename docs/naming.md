@@ -6172,3 +6172,6 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st09 0x8010EF20` | `Stg_ground_obj_mode4_pushed` (was `func_8010EF20`) | func | m7-stgpair4 r1: behaviour: f08 table slot 4 (st09 D_8011E0F0[4]), entered from modes 3 and 6 when take_push_hit is negative: steps along f354 + 0x800 (the forward direction, as f44 = -rsin(f56) elsewhere) by a speed from sub.f4; on fA7 negative f08 = 2 (f03 clear) or 6 |
 | `st13 0x8010FA74` | `Stg_ground_obj_mode4_pushed` (was `func_8010FA74`) | func | m7-stgpair4 r1: as the st09 row (identical 256 B asm) |
 | `st1a 0x8010F148` | `Stg_ground_obj_mode4_pushed` (was `func_8010F148`) | func | m7-stgpair4 r1: as the st09 row (identical 256 B asm) |
+| `st09 0x8010EDD4` | `Stg_ground_obj_mode3_run` (was `func_8010EDD4`) | func | m7-stgpair4 r1: behaviour: f08 table slot 3 (st09 D_8011E0F0[3]): take_push_hit negative gives mode 4, its 0 plus a negative Stg_enemy_hit_step gives mode 5, else runs D_8011E128[f09] (st09). Mode 3 is entered from `Stg_ground_obj_mode2_repeat` only with f03 set |
+| `st13 0x8010F928` | `Stg_ground_obj_mode3_run` (was `func_8010F928`) | func | m7-stgpair4 r1: as the st09 row (identical 168 B asm) |
+| `st1a 0x8010EFFC` | `Stg_ground_obj_mode3_run` (was `func_8010EFFC`) | func | m7-stgpair4 r1: as the st09 row (identical 168 B asm) |

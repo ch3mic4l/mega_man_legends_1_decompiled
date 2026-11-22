@@ -5915,16 +5915,14 @@ void func_8010F8E4(StgRec *rec) {
 s8 Stg_ground_obj_take_push_hit(StgRec *);
 extern u32 D_80118564[];
 
-/* t = Stg_ground_obj_take_push_hit(r) (s8). t < 0: f08 = 4, f09 = 0, fAC = 9, the halfword at +0x34C = 0, mask
- * 0x02 cleared in the halfword at +0x348, return. t == 0 and the low byte of Stg_enemy_hit_step(r)
- * negative (s8): f08 = 5, f09 = 0, return. In the remaining cases (t > 0, or t == 0 and that byte
- * non-negative) calls D_80118564[f09](r). */
-void func_8010F928(StgRec *rec) {
-    s32 res;
+/* Mode 3 of the ground object (f08 3, entered from mode 2 only when tethered, f03): a negative Stg_ground_obj_take_push_hit sends it
+ * to mode 4 (fAC 9, sub flag 2 cleared); with no push hit, a negative Stg_enemy_hit_step byte to mode 5; else runs its f09 step. */
+void Stg_ground_obj_mode3_run(StgRec *rec) {
+    s32 push;
 
-    res = Stg_ground_obj_take_push_hit(rec);
-    if (res != 0) {
-        if (res < 0) {
+    push = Stg_ground_obj_take_push_hit(rec);
+    if (push != 0) {
+        if (push < 0) {
             rec->f08 = 4;
             rec->f09 = 0;
             rec->fAC = 9;

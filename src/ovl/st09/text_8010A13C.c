@@ -2685,27 +2685,28 @@ void func_8010ED90(StgRec *r) {
 s8 Stg_ground_obj_take_push_hit(StgRec *);
 extern u32 D_8011E128[];
 
-/* Stg_ground_obj_take_push_hit negative: f08 = 4, f09 = 0, fAC = 9, sub.f4 = 0, mask 2 cleared in sub.flags, return. Result 0 and the signed byte Stg_enemy_hit_step returns negative: f08 = 5, f09 = 0, return. Any other case runs the handler D_8011E128[f09]. */
-void func_8010EDD4(StgRec *r) {
-    s32 res;
+/* Mode 3 of the ground object (f08 3, entered from mode 2 only when tethered, f03): a negative Stg_ground_obj_take_push_hit sends it
+ * to mode 4 (fAC 9, sub flag 2 cleared); with no push hit, a negative Stg_enemy_hit_step byte to mode 5; else runs its f09 step. */
+void Stg_ground_obj_mode3_run(StgRec *rec) {
+    s32 push;
 
-    res = Stg_ground_obj_take_push_hit(r);
-    if (res != 0) {
-        if (res < 0) {
-            r->f08 = 4;
-            r->f09 = 0;
-            r->fAC = 9;
-            r->sub.f4 = 0;
-            r->sub.flags &= 0xFFFD;
+    push = Stg_ground_obj_take_push_hit(rec);
+    if (push != 0) {
+        if (push < 0) {
+            rec->f08 = 4;
+            rec->f09 = 0;
+            rec->fAC = 9;
+            rec->sub.f4 = 0;
+            rec->sub.flags &= 0xFFFD;
             return;
         }
     /* (s8) kept: without it 7 differing lines (168 -> 164 B) (formlint) */
-    } else if ((s8) Stg_enemy_hit_step(r) < 0) {
-        r->f08 = 5;
-        r->f09 = 0;
+    } else if ((s8) Stg_enemy_hit_step(rec) < 0) {
+        rec->f08 = 5;
+        rec->f09 = 0;
         return;
     }
-    PS1_FN(StgFn, D_8011E128[r->f09])(r);
+    PS1_FN(StgFn, D_8011E128[rec->f09])(rec);
 }
 
 /* fAC = 5, mask 2 set in sub.flags, sub.f4 = (the halfword at +0x34A & 0x1F) + 0x1E, f09 += 1. */
