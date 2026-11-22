@@ -1699,6 +1699,9 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle14 r1: st00 text_8010A9C8.c 8010EC54 title actor tracking | in progress |
 | farmhits (lane1) | m7-stgsingle14 r1: st03 text_8010A5D0.c 8010A9A8 animation cue wait | in progress |
 | farmhits (lane1) | m7-stgsingle14 r1: st0b text_8010A110.c 8011325C trail burst, exact callers and declaration | in progress |
+| farmhits (lane1) | m7-stgsingle14 r1: st06 text_801142A8.c 80115078 and 80115128, including its exact declaration in include/ovl/st06_decls.h | in progress |
+| farmhits (lane1) | m7-stgsingle14 r1: st05 text_80116F7C.c 801178EC actor contact update and table slot | in progress |
+| farmhits (lane1) | m7-stgsingle14 r1: st02 text.c 801026E8 ascent dispatcher and declaration in text_80103D8C.c | in progress |
 
 ## Coordination point: `game_80037534.c`
 
