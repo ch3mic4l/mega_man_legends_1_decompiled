@@ -452,45 +452,38 @@ void func_801063D8(StgRec *unused, s32 *spark_bytes) {
     }
 }
 
-/* The step of a spark of the scatter effect (the siblings func_801061CC and func_80102368; the first parameter, the owner, is not used). Phase 0 starts it: life 0x40 - (rand & 7),
- * size 0x12C minus a random 0..0x1F, and a position near its source (x + 0..0xF, y - 0..0x1F, z + 0..0x1F, from the bits of rand); later calls count the step byte up, the life down, grow
- * the size by 3 and drift the position (x + 0xA.., y - 0xA.., z + 0x2A..) until the life reaches 0, which sets the phase back to 0. */
-void func_801064E4(StgRec *unused, s32 *spark_bytes) {
-    s32 r;
+/* Seeds the mode-3 glow spark near its source with random offsets and life.
+ * Each live tick grows and drifts the spark until expiry restarts it. */
+void St17_step_drifting_glow_spark(StgRec *unused, s32 *spark_bytes) {
+    s32 random;
     s16 life; /* the decremented life is held across the step increment, as in the original */
 
-    r = rand();
+    random = rand();
     if (((StgSpark *)spark_bytes)->phase == 0) {
         ((StgSpark *)spark_bytes)->phase++;
-        ((StgSpark *)spark_bytes)->life = 0x40 - (r & 7);
-        ((StgSpark *)spark_bytes)->f8 = 0x12C - (((s16)r >> 2) & 0x1F);
+        ((StgSpark *)spark_bytes)->life = 0x40 - (random & 7);
+        ((StgSpark *)spark_bytes)->f8 = 0x12C - (((s16)random >> 2) & 0x1F);
         ((StgSpark *)spark_bytes)->step = 0;
-        ((StgSpark *)spark_bytes)->fA = PS1_P(StgPos, ((StgSpark *)spark_bytes)->src)->x + (((s16)r >> 4) & 0xF);
-        ((StgSpark *)spark_bytes)->fC = PS1_P(StgPos, ((StgSpark *)spark_bytes)->src)->y - (((s16)r >> 6) & 0x1F);
-        ((StgSpark *)spark_bytes)->fE = PS1_P(StgPos, ((StgSpark *)spark_bytes)->src)->z + (((s16)r >> 8) & 0x1F);
+        ((StgSpark *)spark_bytes)->fA = PS1_P(StgPos, ((StgSpark *)spark_bytes)->src)->x + (((s16)random >> 4) & 0xF);
+        ((StgSpark *)spark_bytes)->fC = PS1_P(StgPos, ((StgSpark *)spark_bytes)->src)->y - (((s16)random >> 6) & 0x1F);
+        ((StgSpark *)spark_bytes)->fE = PS1_P(StgPos, ((StgSpark *)spark_bytes)->src)->z + (((s16)random >> 8) & 0x1F);
         return;
     }
     life = (u16)((StgSpark *)spark_bytes)->life - 1;
     ((StgSpark *)spark_bytes)->step = ((StgSpark *)spark_bytes)->step + 1;
     ((StgSpark *)spark_bytes)->life = life;
     ((StgSpark *)spark_bytes)->f8 = (u16)((StgSpark *)spark_bytes)->f8 + 3;
-    ((StgSpark *)spark_bytes)->fA = (u16)((StgSpark *)spark_bytes)->fA + 0xA + (((s16)r >> 2) & 7);
-    ((StgSpark *)spark_bytes)->fC = (u16)((StgSpark *)spark_bytes)->fC - 0xA - (((s16)r >> 4) & 7);
-    ((StgSpark *)spark_bytes)->fE = (u16)((StgSpark *)spark_bytes)->fE + 0x2A + (((s16)r >> 6) & 0xF);
+    ((StgSpark *)spark_bytes)->fA = (u16)((StgSpark *)spark_bytes)->fA + 0xA + (((s16)random >> 2) & 7);
+    ((StgSpark *)spark_bytes)->fC = (u16)((StgSpark *)spark_bytes)->fC - 0xA - (((s16)random >> 4) & 7);
+    ((StgSpark *)spark_bytes)->fE = (u16)((StgSpark *)spark_bytes)->fE + 0x2A + (((s16)random >> 6) & 0xF);
     if (((StgSpark *)spark_bytes)->life == 0) {
         ((StgSpark *)spark_bytes)->phase = 0;
     }
 }
 
-/* Spark step on the 0x10-byte entry in sub_words, with t = rand() taken as an s16. When the byte at
- * +4 is 0, sets it to 1, halfword +6 = 0x40 - (t & 7), byte +5 = 0, halfword +8 = 0xC8 - ((t >>
- * 2) & 0x1F), halfword +0xA = the first halfword at the address in the word at +0, +0xC = the
- * second minus ((t >> 6) & 0x1F), +0xE = the third minus ((t >> 8) & 0x1F); returns. When it is
- * 1, byte +5 += 2, halfword +6 -= 1, halfword +8 += 2, halfword +0xC = (+0xC - 2) - ((t >> 4) &
- * 7), halfword +0xE = (+0xE + 0x18) + ((t >> 6) & 0xF); if the signed halfword +6 is then 0, the
- * byte at +4 becomes 2 (and it returns) when the signed halfword at +0x12 of obj is >= 0xB5,
- * else 0. Other values of the byte at +4 do nothing. */
-void func_80106618(StgRec *obj, s32 *sub_words) {
+/* Seeds the mode-4 glow spark at its source X, then grows and drifts it along Y and Z.
+ * An expired spark restarts until group tick 0xB5, then enters the hidden phase. */
+void St17_step_retiring_glow_spark(StgRec *owner, s32 *spark_words) {
     s16 random16;
     /* NEEDED (formlint plain variants): local phase: u8 -> u32: 5 differing lines, size 328 -> 324
      * B. local phase: u8 -> s32: 5 differing lines, size 328 -> 324 B.
@@ -499,7 +492,7 @@ void func_80106618(StgRec *obj, s32 *sub_words) {
     StgSpark *spark;
 
     random16 = rand(); /* the asm sign-extends the random value to 16 bits (sll/sra 16) before taking bit fields */
-    spark = (StgSpark *)sub_words;
+    spark = (StgSpark *)spark_words;
     phase = spark->phase;
     if (phase == 0) {
         spark->phase = phase + 1;
@@ -512,19 +505,18 @@ void func_80106618(StgRec *obj, s32 *sub_words) {
         return;
     }
     if (phase == 1) {
-        /* read and decremented before the byte at 0x5 is stored: the original loads 0x6 first */
-        u16 *y = (u16 *)&spark->fC;
-        u16 *z = (u16 *)&spark->fE;
-        u16 age = spark->life - 1;
+        u16 *drift_y = (u16 *)&spark->fC;
+        u16 *drift_z = (u16 *)&spark->fE;
+        u16 life = spark->life - 1;
 
         spark->step = spark->step + 2;
-        spark->life = age;
+        spark->life = life;
         spark->f8 = spark->f8 + 2;
-        /* Drift uses modulo-halfword Y/Z arithmetic. Signed member access changes the linked listing. */
-        *y = (u16)(*y - 2) - ((random16 >> 4) & 7);
-        *z = (u16)(*z + 0x18) + ((random16 >> 6) & 0xF);
+        /* NEEDED: signed Y access changes 29 lines (328 B); signed Z changes 25 lines (328 -> 332 B). */
+        *drift_y = (u16)(*drift_y - 2) - ((random16 >> 4) & 7);
+        *drift_z = (u16)(*drift_z + 0x18) + ((random16 >> 6) & 0xF);
         if (spark->life == 0) {
-            if ((s16)((St17EffectRowCounters *)obj)->tick >= 0xB5) {
+            if ((s16)((St17EffectRowCounters *)owner)->tick >= 0xB5) {
                 spark->phase = 2;
                 return;
             }
@@ -539,7 +531,7 @@ void func_80106618(StgRec *obj, s32 *sub_words) {
  * 0x10-byte spark entry (StgSpark view). unused: the owner record, not read. */
 void func_80106760(StgRec *unused, s32 *spark) {
     u32 r;
-    s16 life; /* the decremented life is held across the step increment, as in func_801064E4 */
+    s16 life; /* the decremented life is held across the step increment, as in St17_step_drifting_glow_spark */
 
     r = rand();
     if (((StgSpark *)spark)->phase == 0) {
