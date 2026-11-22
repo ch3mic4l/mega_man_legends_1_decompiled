@@ -966,3 +966,4 @@ Map_wall_probe_actor = 0x8004976C; // type:func
 Actor_test_held_weapon_request = 0x80041044; // type:func
 Moji_format_clear_time = 0x80067B7C; // type:func
 Model_secondary_table_entry = 0x8002D2DC; // type:func
+Actor_action_try_phase_two_leap = 0x80040140; // type:func

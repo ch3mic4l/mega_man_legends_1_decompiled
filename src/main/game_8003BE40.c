@@ -2492,9 +2492,9 @@ void func_80040138(void) {
 }
 
 
-/* Post-collision hook for action 11. Try a sideways leap when that
- * action has reached phase 2. */
-void func_80040140(u8 *actor) {
+/* Action 11 in Actor_action_first_handlers. After collision, try a
+ * sideways leap when the actor is in phase 2. */
+void Actor_action_try_phase_two_leap(u8 *actor) {
     if (actor[0xA] == 2) { /* PS1-layout: byte 0xA of the record */
         Actor_try_sideways_leap(actor);
     }
