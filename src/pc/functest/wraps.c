@@ -1687,13 +1687,13 @@ s32 Actor_turn_accel(u8 *rec, s32 a1, s32 a2, s32 a3) {
 }
 /* Stage_choice_setup's four callees (wraps.h, FTT_*), C in game_80037534.c and game_8003B8B0.c (FUNCTEST_DOUBLES): the hook when a test sets one, else the production function */
 FtTimerHook *ft_hook_Stage_choice_setup;
-s32 __real_func_8003B360(s32 rec);
+s32 __real_Stage_choice_get(s32 rec);
 s32 __real_Stage_choice_set(s32 stage, s32 rec, s32 state);
 void __real_Stage_apply_record_level(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag);
 void __real_Stage_apply_city_hall_level(u32 *rec, u32 limit, u32 tag, s32 stage);
 
-s32 func_8003B360(s32 rec) {
-    return ft_hook_Stage_choice_setup != NULL ? (s32)ft_hook_Stage_choice_setup(FTT_B360, rec, 0, 0, 0, 0) : __real_func_8003B360(rec);
+s32 Stage_choice_get(s32 rec) {
+    return ft_hook_Stage_choice_setup != NULL ? (s32)ft_hook_Stage_choice_setup(FTT_B360, rec, 0, 0, 0, 0) : __real_Stage_choice_get(rec);
 }
 s32 Stage_choice_set(s32 stage, s32 rec, s32 state) {
     if (ft_hook_Stage_choice_setup != NULL) {

@@ -339,7 +339,7 @@ main, unsigned char) and vary one axis.
     block, so no `.rodata` start is added (the main link keeps 17 `.rodata` inputs). The shift-census entry was split by `tools/absrefs.py --update` (bss 229 + 4 = the old 233). The test list
     `tests/test_expected.py`, `tests/test_compilers_config.py` follow (24 main C files).
   - Mechanism: `units.main.files: {src/main/game_8003B5B4.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed". The functest of `Stage_choice_setup` (dropped in m7-q34type1, when the function matched with the request bytes as u8 scalars) kept its four callees as recording doubles
-    (`FUNCTEST_DOUBLES`: `func_8003B360`, `Stage_choice_set` in `game_80037534.c`, `func_8003B8B0`, `Stage_apply_city_hall_level` in `game_8003B8B0.c`).
+    (`FUNCTEST_DOUBLES`: `Stage_choice_get`, `Stage_choice_set` in `game_80037534.c`, `func_8003B8B0`, `Stage_apply_city_hall_level` in `game_8003B8B0.c`).
 - *D1 amendment, 2026-10-19 (tenth): `src/main/game_8002037C.c` (`Debug_clear_text_queue` alone, 44 B, 0x8002037C..0x800203A8) is compiled at `-G0`, the rest of main stays `-G32` (provisional).* Approved by the user
   (2026-10-19, the second block of the T9zl sweep), adopted in m7-card-t9zn. Evidence, measured on the binary and the C:
   - Measured again on the current source, linked ELF resolved (`tools/diff.py FUNC -G N --nonmatching`, N = 0 and 32): `Debug_clear_text_queue` 6 lines (relocation-name `i` lines only, the instructions are equal) and the same size at `-G0`,
