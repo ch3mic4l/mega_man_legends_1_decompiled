@@ -763,7 +763,7 @@ void func_8011C5D8(StgRec *arg0);
 s32 Stg_route_check_entry(u8 *);
 void Stg_track_place_record(u8 *);
 void Stg_route_update_speed(u8 *);
-void func_8011CEB4(StgRec *, s32);
+void Stg_track_actor_tilt_to_ground(StgRec *, s32);
 void Stg_cell_select_next(StgRec *);
 s32 Stg_throwable_hit_bounce(StgRec *arg0);
 void Stg_integrate_clamped_velocity(StgRec *arg0);
