@@ -125,7 +125,7 @@ extern u32 D_8010CF54[];
 void func_80101608(StgRec *arg0);
 void func_80101BE0(StgRec *arg0);
 extern s32 D_8010CF74;
-void St0d_load_boat_shop_stage_request(s8 arg0);
+void func_80101E04(s8 arg0);
 void func_80101BE8(StgRec *arg0);
 void func_8003187C(u8 *);
 extern u8 D_8010CFB0[];
