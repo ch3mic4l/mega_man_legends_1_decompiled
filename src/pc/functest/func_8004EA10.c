@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived coordinates, scratchpad offsets and expected values of the truth table. */
-/* Equivalence test of the FUNCTIONAL `Map_clip_wall_right_bottom` (src/main/game_800485E4.c): the box test of the types 0x40..0x4F (index 4 of the table D_8008AA24 of
+/* Equivalence test of the FUNCTIONAL `func_8004EA10` (src/main/game_800485E4.c): the box test of the types 0x40..0x4F (index 4 of the table D_8008AA24 of
  * Map_collide_move), a right-leaning slanted wall whose right and bottom edges are trimmed. Stage rung of `build/pc/fncov/default.json`. A leaf: nothing is replaced.
- * The harness (boxtest.h) holds the images and the sweeps; this file holds what is specific to the function, read from Map_clip_wall_right_bottom.s of the matching build's split:
+ * The harness (boxtest.h) holds the images and the sweeps; this file holds what is specific to the function, read from func_8004EA10.s of the matching build's split:
  *
  *   - the second argument is compared with 0x45 and only then. The box is four halfwords at arg0 (x0 x1 y0 y1, each loaded unsigned, each stored back as the low
  *     16 bits and kept sign-extended from 16 bits): for any other value x0 = box[0] + sp[0x126], x1 = box[1] - sp[0x124], y0 = box[2] + sp[0x12A], y1 = box[3] -
@@ -20,10 +20,10 @@
  * Hand mutations of the C that this test fails are listed in the commit that added it. */
 #include "boxtest.h"
 
-s32 Map_clip_wall_right_bottom(s16 *box, s32 arg1);
+s32 func_8004EA10(s16 *box, s32 arg1);
 
 static s32 call_c(s16 *box, s32 mode) {
-    return Map_clip_wall_right_bottom(box, mode);
+    return func_8004EA10(box, mode);
 }
 
 static const BTest T;
@@ -131,7 +131,7 @@ static BRes construct(const BIn *in) {
     return r;
 }
 
-static const BTest T = {"Map_clip_wall_right_bottom", call_c, model, construct, {1, -1, 1, -1}, 0x45, 0x4EA10u, 1, 1};
+static const BTest T = {"func_8004EA10", call_c, model, construct, {1, -1, 1, -1}, 0x45, 0x4EA10u, 1, 1};
 
 /* literal trap rows (the C's divisions are PS1_DIV): mode, the stored box, the offsets, P, the break code, the box halfwords after the call (stored before the
  * first division; nothing else is written) */
@@ -210,7 +210,7 @@ static const BFix fixtures[] = {
     ROW(0x45, -3, 14, -2, 11, 3, 4, 2, 1, 5, 5, 2, 5, 1, -6, 18, -4, 12, 1, -6, -4, 9, 9),
 };
 
-void functest_Map_clip_wall_right_bottom(void) {
+void functest_func_8004EA10(void) {
     size_t i;
 
     bt_rng_state = T.seed;

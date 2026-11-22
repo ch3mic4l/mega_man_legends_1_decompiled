@@ -53,12 +53,12 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
 void Camera_replace_queued_command(s32 arg0);
 s32 func_8002FE74(u32 arg0);
 s32 func_8004E304(s16 *box, s32 arg1);
-s32 Map_clip_wall_right_top(s16 *box, s32 arg1);
+s32 func_8004E490(s16 *box, s32 arg1);
 s32 Map_clip_wall_left_top(s16 *box, s32 arg1);
-s32 Map_clip_wall_right_bottom(s16 *box, s32 arg1);
+s32 func_8004EA10(s16 *box, s32 arg1);
 s32 Map_clip_wall_left_bottom(s16 *box, s32 arg1);
 s32 Map_clip_diamond(s16 *box);
-s32 Map_clip_octagon(s16 *box);
+s32 func_8004F150(s16 *box);
 
 #define REC 0x00124000u
 #define REC_LEN 0x180u
@@ -451,22 +451,22 @@ static int quiet;
     } while (0)
 
 /* the R4 table: the seven box tests of D_8008AA24 (the production C), the game's own addresses */
-static const Ps1FnEntry r4_e[] = {{PS1_KSEG0_BASE + 0x4E304u, (void (*)(void))func_8004E304}, {PS1_KSEG0_BASE + 0x4E490u, (void (*)(void))Map_clip_wall_right_top},
-                                  {PS1_KSEG0_BASE + 0x4E750u, (void (*)(void))Map_clip_wall_left_top}, {PS1_KSEG0_BASE + 0x4EA10u, (void (*)(void))Map_clip_wall_right_bottom},
+static const Ps1FnEntry r4_e[] = {{PS1_KSEG0_BASE + 0x4E304u, (void (*)(void))func_8004E304}, {PS1_KSEG0_BASE + 0x4E490u, (void (*)(void))func_8004E490},
+                                  {PS1_KSEG0_BASE + 0x4E750u, (void (*)(void))Map_clip_wall_left_top}, {PS1_KSEG0_BASE + 0x4EA10u, (void (*)(void))func_8004EA10},
                                   {PS1_KSEG0_BASE + 0x4ECD0u, (void (*)(void))Map_clip_wall_left_bottom}, {PS1_KSEG0_BASE + 0x4EF90u, (void (*)(void))Map_clip_diamond},
-                                  {PS1_KSEG0_BASE + 0x4F150u, (void (*)(void))Map_clip_octagon}};
-static const char *const r4_n[] = {"func_8004E304", "Map_clip_wall_right_top", "Map_clip_wall_left_top", "Map_clip_wall_right_bottom", "Map_clip_wall_left_bottom", "Map_clip_diamond", "Map_clip_octagon"};
+                                  {PS1_KSEG0_BASE + 0x4F150u, (void (*)(void))func_8004F150}};
+static const char *const r4_n[] = {"func_8004E304", "func_8004E490", "Map_clip_wall_left_top", "func_8004EA10", "Map_clip_wall_left_bottom", "Map_clip_diamond", "func_8004F150"};
 static const Ps1FnTable r4_t = {r4_e, r4_n, 7, NULL, 0};
 
 static void set_table(TsScene *s) {
     s->table[0] = PS1_FN_ADDR(func_8004E304);
     s->table[1] = PS1_FN_ADDR(func_8004E304);
-    s->table[2] = PS1_FN_ADDR(Map_clip_wall_right_top);
+    s->table[2] = PS1_FN_ADDR(func_8004E490);
     s->table[3] = PS1_FN_ADDR(Map_clip_wall_left_top);
-    s->table[4] = PS1_FN_ADDR(Map_clip_wall_right_bottom);
+    s->table[4] = PS1_FN_ADDR(func_8004EA10);
     s->table[5] = PS1_FN_ADDR(Map_clip_wall_left_bottom);
     s->table[6] = PS1_FN_ADDR(Map_clip_diamond);
-    s->table[7] = PS1_FN_ADDR(Map_clip_octagon);
+    s->table[7] = PS1_FN_ADDR(func_8004F150);
 }
 
 static void fill_scratch(void) {
