@@ -56,6 +56,7 @@ import argparse
 import collections
 import difflib
 import functools
+import hashlib
 import os
 import re
 import shutil
@@ -2051,15 +2052,28 @@ def promotion_finding(func, final, c, opath, old, old_def, changes, name, promot
             + hints]
 
 
-def body_findings(path, func, text, rev, hops=8, notices=None, base=None):
+def compared_sha256(defn):
+    """SHA-256 (hex) of a definition's token list, the exact body the history check compares (comments removed; one `kind<TAB>text`
+    line per token). The accepted-findings list keys a history finding on it (m7-linttool1fix3 #1)."""
+    return hashlib.sha256("".join(f"{k}\t{t}\n" for k, t in defn).encode("utf-8")).hexdigest()
+
+
+def body_findings(path, func, text, rev, hops=8, notices=None, base=None, trace=None):
     """[message] for a marked function whose definition is not the FUNCTIONAL one it replaced. Walks the history of `path` back
     from `rev` commit by commit down to the promotion, finding the function in each parent by name or by its place (predecessor),
     and keeping the renames of [sym] commits (sym_renames); a function that moved files (a unit split) is followed to the file of
-    the commit's parent that held it. `text` is `path` at `rev`."""
+    the commit's parent that held it. `text` is `path` at `rev`. `trace`, a dict, receives when the walk reaches the promotion
+    `body` (compared_sha256 of the compared body at `rev`) and `commits` (the full shas of the promotion and of every later commit
+    on the walk that changed the definition's tokens: the finding's causal commits; m7-linttool1fix3 #1)."""
     cur = pick_definition(definitions(text), func)
     if cur is None:
         return []
-    final, name, changes = cur[0], func, []
+    final, name, changes, causal = cur[0], func, [], []
+
+    def at_promotion(c, *a):
+        if trace is not None:
+            trace.update(body=compared_sha256(final), commits=tuple([c] + causal))
+        return promotion_finding(func, final, c, *a)
     edited = edited_marker(text, func)
     for _ in range(hops):
         graph = file_graph(rev, path)
@@ -2084,8 +2098,9 @@ def body_findings(path, func, text, rev, hops=8, notices=None, base=None):
                 break           # not in this file before c: created here, or moved in from another file
             p, (old, old_def, old_marked), old_text = chosen
             if not old_marked:
-                return promotion_finding(func, final, c, path, old, old_def, changes, name, d[0],
-                                         edited and edited_marker(text_c, name), notices)
+                return at_promotion(c, path, old, old_def, changes, name, d[0], edited and edited_marker(text_c, name), notices)
+            if old_def != d[0]:
+                causal.append(c)
             changes.append(body_change(subject, old_def, d[0], old_text, text_c, path, path, p, c, old, name, base))
             name, c = old, p
         if c is None:
@@ -2111,8 +2126,9 @@ def body_findings(path, func, text, rev, hops=8, notices=None, base=None):
                     "holds it"]
         q, (old, old_def, old_marked) = found
         if not old_marked:
-            return promotion_finding(func, final, c, q, old, old_def, changes, name, d[0],
-                                     edited and edited_marker(text_c, name), notices)
+            return at_promotion(c, q, old, old_def, changes, name, d[0], edited and edited_marker(text_c, name), notices)
+        if old_def != d[0]:
+            causal.append(c)
         changes.append(body_change(graph[c][1], old_def, d[0], git_show(parent[0], q), text_c, q, path,
                                    parent[0], c, old, name, base))
         rev, path, name = parent[0], q, old
@@ -2209,11 +2225,11 @@ def main(argv=None):
                     total += 1
         for func in sorted(funcs) if args.range else ():
             # The promoted body is the FUNCTIONAL body it replaced (the history of HEAD; range mode only, orchestrator 2026-11-17).
-            notices = []
-            for msg in body_findings(p, func, text, head, notices=notices, base=base):
+            notices, trace = [], {}
+            for msg in body_findings(p, func, text, head, notices=notices, base=base, trace=trace):
                 # The accepted-findings list (config/lint_accepted.yaml, m7-linttool1fix2): only an exact listed history finding.
                 try:
-                    hit = accepted.history(p, func, msg, head)
+                    hit = accepted.history(p, func, msg, trace)
                 except lint_accepted.LoadError as e:
                     print(f"fakematch: {e}", file=sys.stderr)
                     return 2

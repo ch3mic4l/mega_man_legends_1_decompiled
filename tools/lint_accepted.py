@@ -8,15 +8,20 @@ No lint rule is relaxed for a shape a reviewer has cleared: the one finding is l
   file         the source file, repository-relative (`src/ovl/st09/text_8010A13C.c`)
   function     the function the finding names
   text         the finding's text exactly as the tool prints it after `file:line: FUNC: [rule] ` (devicelint) or `file: ` (fakematch)
-  body_sha256  devicelint: the SHA-256 of the function's definition as it is now (header to closing brace, raw bytes, `--body-hash`)
-  commit       fakematch history: the full sha of the commit the finding is about; the text must name it (its first 12 digits) and it
-               must be in the checked head's history
+  body_sha256  the SHA-256 of the exact body the tool compares: devicelint the function's definition as it is now (header to closing
+               brace, raw bytes); fakematch history the definition's token list at the checked head (`fakematch.compared_sha256`,
+               comments removed). `--body-hash FILE FUNC` / `--history-key FILE FUNC [REV]` print it
+  commits      fakematch history: the full shas, space-separated, of the finding's causal commits: the promotion and every later
+               commit on the history walk that changed the definition's tokens (m7-linttool1fix3 #1). The walk at the checked head
+               must give exactly this set, and the text must name each commit it cites (first 12 digits) from it
   review       the reviewer verdict file that cleared the finding (it must exist)
   ruling       the orchestrator ruling that accepted it
 
-A finding matches an entry only when tool, rule, file, function and text are all equal and the hash (or the commit) still holds; then
-the tool prints it as `ACCEPTED (<id>): ...` and does not count it. If the body changes by one byte, the text changes (a line shift in
-the message included) or the commit is no longer named or reachable, the finding counts again. Nothing else is accepted.
+A finding matches an entry only when tool, rule, file, function and text are all equal and the body hash (and, for a history finding,
+the causal commit set) still holds; then the tool prints it as `ACCEPTED (<id>): ...` and does not count it. If the compared body
+changes by one token (devicelint: one byte), the text changes (a line shift in the message included) or a later commit changes the
+definition, the finding counts again, even when the printed first-difference excerpt is the same (m7-linttool1fix3 #1: never a match on
+commit reachability alone). Nothing else is accepted.
 
 The file is a restricted YAML subset read with the standard library (devicelint is stdlib-only): `#` comment lines, and a list of
 mappings written `- key: "value"` / `  key: "value"`, every value a double-quoted JSON string. It is read only when a finding is about
@@ -27,11 +32,10 @@ import hashlib
 import json
 import os
 import re
-import subprocess
 
 PATH = os.path.join("config", "lint_accepted.yaml")
 COMMON = ("id", "tool", "rule", "file", "function", "text", "review", "ruling")
-KEYED = {"devicelint": "body_sha256", "fakematch": "commit"}
+KEYED = {"devicelint": ("body_sha256",), "fakematch": ("body_sha256", "commits")}
 
 
 class LoadError(Exception):
@@ -70,7 +74,7 @@ def validate(entries, where=PATH, root="."):
         tool = e.get("tool")
         if tool not in KEYED:
             raise LoadError(f"{where}: entry {name}: tool must be devicelint or fakematch, not {tool!r}")
-        want = set(COMMON) | {KEYED[tool]}
+        want = set(COMMON) | set(KEYED[tool])
         if set(e) != want:
             missing, extra = sorted(want - set(e)), sorted(set(e) - want)
             raise LoadError(f"{where}: entry {name}: " + "; ".join(
@@ -81,10 +85,12 @@ def validate(entries, where=PATH, root="."):
         if name in ids:
             raise LoadError(f"{where}: entry id {name} given twice")
         ids.add(name)
-        if tool == "devicelint" and not re.fullmatch(r"[0-9a-f]{64}", e["body_sha256"]):
+        if not re.fullmatch(r"[0-9a-f]{64}", e["body_sha256"]):
             raise LoadError(f"{where}: entry {name}: body_sha256 is not 64 lower-case hex digits")
-        if tool == "fakematch" and not re.fullmatch(r"[0-9a-f]{40}", e["commit"]):
-            raise LoadError(f"{where}: entry {name}: commit is not a full 40-digit sha")
+        if tool == "fakematch" and not all(re.fullmatch(r"[0-9a-f]{40}", c) for c in e["commits"].split(" ")):
+            raise LoadError(f"{where}: entry {name}: commits is not a list of full 40-digit shas, one space apart")
+        if tool == "fakematch" and len(set(e["commits"].split())) != len(e["commits"].split()):
+            raise LoadError(f"{where}: entry {name}: a commit is given twice in commits")
         if tool == "fakematch" and e["rule"] != "fakematch history":
             raise LoadError(f"{where}: entry {name}: the only fakematch rule is `fakematch history`")
         if tool == "devicelint" and not re.fullmatch(r"D\d+ [\w-]+", e["rule"]):
@@ -134,19 +140,34 @@ class Accepted:
                 return e["id"]
         return None
 
-    def history(self, path, func, text, head):
-        """The id of the fakematch history entry that accepts the finding `text` (as printed after `file: `), or None."""
+    def history(self, path, func, text, trace):
+        """The id of the fakematch history entry that accepts the finding `text` (as printed after `file: `), or None. `trace` is
+        what fakematch.body_findings recorded for the function: `body` (compared_sha256 of the compared body) and `commits` (the
+        causal commits); with no trace (a walk that never reached the promotion) nothing matches."""
         path = os.path.normpath(path)
+        if not trace or "body" not in trace:
+            return None
+        walk = set(trace["commits"])
         for e in self.entries():
             if (e["tool"] == "fakematch" and os.path.normpath(e["file"]) == path and e["function"] == func and e["text"] == text
-                    and e["commit"][:12] in text and reachable(e["commit"], head, self.root)):
+                    and e["body_sha256"] == trace["body"] and set(e["commits"].split()) == walk
+                    and cited(text) <= {c[:12] for c in walk}):
                 return e["id"]
         return None
 
 
-def reachable(commit, head, root="."):
-    r = subprocess.run(["git", "merge-base", "--is-ancestor", commit, head], cwd=root, capture_output=True)
-    return r.returncode == 0
+def cited(text):
+    """The 12-digit commit prefixes a history finding names (`at X`, `in X`, `X^`)."""
+    return set(re.findall(r"(?<![0-9a-f])([0-9a-f]{12})(?![0-9a-f])", text))
+
+
+def history_key(path, func, rev="HEAD"):
+    """(body_sha256, [causal commits], [messages]) of `func` in `path` at `rev`, as fakematch --check --range computes them."""
+    import fakematch
+    text = fakematch.git_show(rev, path) or ""
+    trace = {}
+    msgs = fakematch.body_findings(path, func, text, rev, notices=[], base=None, trace=trace)
+    return trace.get("body"), list(trace.get("commits", ())), msgs
 
 
 def main(argv):
@@ -159,6 +180,15 @@ def main(argv):
             return 2
         print(d)
         return 0
+    if len(argv) in (3, 4) and argv[0] == "--history-key":
+        body, commits, msgs = history_key(argv[1], argv[2], *argv[3:])
+        if body is None:
+            print(f"lint_accepted: the history walk of {argv[2]} in {argv[1]} reaches no promotion", file=sys.stderr)
+            return 2
+        print(f"body_sha256: {json.dumps(body)}\ncommits: {json.dumps(' '.join(commits))}")
+        for m in msgs:
+            print(f"finding: {m}")
+        return 0
     if argv == ["--check"]:
         try:
             n = len(Accepted().entries())
@@ -167,7 +197,7 @@ def main(argv):
             return 2
         print(f"lint_accepted: {n} entr{'y' if n == 1 else 'ies'}", file=sys.stderr)
         return 0
-    print("usage: lint_accepted.py --body-hash FILE FUNC | --check", file=sys.stderr)
+    print("usage: lint_accepted.py --body-hash FILE FUNC | --history-key FILE FUNC [REV] | --check", file=sys.stderr)
     return 2
 
 

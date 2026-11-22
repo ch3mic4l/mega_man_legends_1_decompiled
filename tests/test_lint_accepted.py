@@ -1,5 +1,6 @@
 """tools/lint_accepted.py: the exact accepted-findings list of devicelint and fakematch (m7-linttool1fix2, orchestrator 2026-11-22 11:50)."""
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -75,8 +76,7 @@ def test_each_field_must_match(tmp_path, field, value):
     e = d7_entry(tmp_path, D7_SRC)
     e[field] = value
     if field == "tool":
-        del e["body_sha256"]
-        e.update(commit="0" * 40, rule="fakematch history")
+        e.update(commits="0" * 40, rule="fakematch history")
     write_list(tmp_path, [e])
     rc, out, err = tree(tmp_path, D7_SRC)
     assert rc == 1 and "ACCEPTED" not in out, out + err
@@ -113,9 +113,14 @@ def test_bad_values_are_load_errors(tmp_path):
             lint_accepted.validate([e], root=str(tmp_path))
     with pytest.raises(lint_accepted.LoadError, match="given twice"):
         lint_accepted.validate([base, dict(base)], root=str(tmp_path))
-    with pytest.raises(lint_accepted.LoadError, match="full 40-digit"):
-        lint_accepted.validate([{k: v for k, v in base.items() if k != "body_sha256"} | {"tool": "fakematch", "rule": "fakematch history",
-                                                                                         "commit": "abc"}], root=str(tmp_path))
+    hist = base | {"tool": "fakematch", "rule": "fakematch history"}
+    for commits, msg in (("abc", "full 40-digit"), ("1" * 40 + "  " + "2" * 40, "full 40-digit"), ("1" * 40 + " " + "1" * 40, "twice")):
+        with pytest.raises(lint_accepted.LoadError, match=msg):
+            lint_accepted.validate([hist | {"commits": commits}], root=str(tmp_path))
+    with pytest.raises(lint_accepted.LoadError, match="missing commits"):
+        lint_accepted.validate([hist], root=str(tmp_path))
+    with pytest.raises(lint_accepted.LoadError, match="unknown commit"):        # the m7-linttool1fix2 single-commit key is gone
+        lint_accepted.validate([hist | {"commits": "1" * 40, "commit": "1" * 40}], root=str(tmp_path))
 
 
 def test_the_list_is_read_only_when_a_finding_is_printed(tmp_path):
@@ -135,18 +140,23 @@ def git(cwd, *args):
                           text=True).stdout.strip()
 
 
+# Statements after the first difference, beyond the excerpt's three tokens: a later edit there leaves the printed text the same.
+TAIL = "    a->f08 = 5;\n    a->f0c = 7;\n    a->f10 = 9;\n"
+
+
 def history_repo(tmp_path):
     """A promotion whose body is not the FUNCTIONAL one it replaced: a history finding naming the promotion commit."""
     (tmp_path / "src/ovl/st05").mkdir(parents=True)
     (tmp_path / "src/pc/functest").mkdir(parents=True)
     (tmp_path / "src/pc/functest/main.c").write_text('} tests[] = {\n    {"st05_func_A", t},\n    {"st05_func_B", t},\n')
     src = tmp_path / "src/ovl/st05/text.c"
-    fun = lambda n, v: f"#ifdef NON_MATCHING\nvoid func_{n}(StgRec *a) {{\n    a->f04 = {v};\n}}\n#else\nINCLUDE_ASM(\"x\", func_{n});\n#endif\n"
+    fun = lambda n, v: (f"#ifdef NON_MATCHING\nvoid func_{n}(StgRec *a) {{\n    a->f04 = {v};\n{TAIL}}}\n#else\n"
+                        f"INCLUDE_ASM(\"x\", func_{n});\n#endif\n")
     src.write_text(fun("A", 1) + fun("B", 1))
     git(tmp_path, "init", "-q")
     git(tmp_path, "add", ".")
     git(tmp_path, "commit", "-qm", "base")
-    body = lambda n: MARK + f"void func_{n}(StgRec *a) {{\n    a->f04 = 2;\n}}\n"
+    body = lambda n: MARK + f"void func_{n}(StgRec *a) {{\n    a->f04 = 2;\n{TAIL}}}\n"
     src.write_text(body("A") + body("B"))
     git(tmp_path, "commit", "-qam", "promote")
     return git(tmp_path, "rev-parse", "HEAD")
@@ -157,12 +167,21 @@ def fm(tmp_path):
     return r.returncode, r.stdout, r.stderr
 
 
+def history_key(cwd, path, func, rev="HEAD"):
+    r = subprocess.run([sys.executable, str(ROOT / "tools/lint_accepted.py"), "--history-key", path, func, rev], cwd=cwd,
+                       capture_output=True, text=True, check=True)
+    keys = dict(l.split(": ", 1) for l in r.stdout.splitlines() if not l.startswith("finding: "))
+    return json.loads(keys["body_sha256"]), json.loads(keys["commits"])
+
+
 def history_entry(tmp_path, sha, func="func_A"):
     (tmp_path / "config/lint_accepted.yaml").unlink(missing_ok=True)
     _, out, _ = fm(tmp_path)
     line = next(l for l in out.splitlines() if l.startswith(f"src/ovl/st05/text.c: {func}: "))
+    body, commits = history_key(tmp_path, "src/ovl/st05/text.c", func)
+    assert commits == sha
     return {"id": f"t-{func}", "tool": "fakematch", "rule": "fakematch history", "file": "src/ovl/st05/text.c", "function": func,
-            "text": line.split(": ", 1)[1], "commit": sha, "review": "review.md", "ruling": "test ruling"}
+            "text": line.split(": ", 1)[1], "body_sha256": body, "commits": commits, "review": "review.md", "ruling": "test ruling"}
 
 
 def test_an_accepted_history_finding_is_not_counted_and_others_still_count(tmp_path):
@@ -180,10 +199,76 @@ def test_an_accepted_history_finding_is_not_counted_and_others_still_count(tmp_p
 def test_a_history_entry_with_another_commit_or_text_counts(tmp_path):
     sha = history_repo(tmp_path)
     base = git(tmp_path, "rev-parse", "HEAD~1")
-    for change in ({"commit": base}, {"commit": "1" * 40}, {"text": "func_A: something else " + sha[:12]}):
+    for change in ({"commits": base}, {"commits": "1" * 40}, {"commits": f"{sha} {base}"}, {"body_sha256": "0" * 64},
+                   {"text": "func_A: something else " + sha[:12]}):
         write_list(tmp_path, [dict(history_entry(tmp_path, sha), **change)])
         rc, out, err = fm(tmp_path)
         assert rc == 1 and "ACCEPTED" not in out and "2 finding(s)" in err, (change, out + err)
+
+
+@pytest.mark.parametrize("old,new", [
+    ("a->f0c = 7;", "a->f0c = 8;"),             # a literal
+    ("a->f0c = 7;", "a->f0c |= 7;"),            # an operator
+    ("a->f10 = 9;\n", "a->f10 = 9;\n    a->f14 = 0;\n"),   # new tokens at the end of the body
+])
+def test_a_later_body_edit_after_an_accepted_history_finding_counts(tmp_path, old, new):
+    """m7-linttool1fix3 #1/#2: the accepted finding's printed text is unchanged by a later edit past its excerpt; the compared body and
+    the causal commits are not, so the finding counts again (the hole of the m7-linttool1fix2 review: a match on reachability alone)."""
+    sha = history_repo(tmp_path)
+    entry = history_entry(tmp_path, sha)
+    src = tmp_path / "src/ovl/st05/text.c"
+    text = src.read_text()
+    a = text.index("void func_A")
+    src.write_text(text[:a] + text[a:].replace(old, new, 1))
+    git(tmp_path, "commit", "-qam", "a later edit")
+    write_list(tmp_path, [entry])
+    rc, out, err = fm(tmp_path)
+    line = next(l for l in out.splitlines() if ": func_A: " in l)
+    assert line == f"src/ovl/st05/text.c: {entry['text']}", out          # the same printed text ...
+    assert rc == 1 and "ACCEPTED" not in out and "fakematch --check: 2 finding(s)" in err, out + err    # ... and it counts
+
+
+def test_an_edit_given_back_still_counts(tmp_path):
+    """The same body by an edit and its revert: the body hash holds, the causal commit set does not (two more commits)."""
+    sha = history_repo(tmp_path)
+    entry = history_entry(tmp_path, sha)
+    src = tmp_path / "src/ovl/st05/text.c"
+    text = src.read_text()
+    src.write_text(text.replace("a->f0c = 7;", "a->f0c = 8;", 1))
+    git(tmp_path, "commit", "-qam", "edit")
+    src.write_text(text)
+    git(tmp_path, "commit", "-qam", "edit back")
+    assert history_key(tmp_path, "src/ovl/st05/text.c", "func_A")[0] == entry["body_sha256"]
+    write_list(tmp_path, [entry])
+    rc, out, err = fm(tmp_path)
+    assert rc == 1 and "ACCEPTED" not in out, out + err
+
+
+def test_a_comment_or_another_functions_edit_keeps_the_acceptance(tmp_path):
+    """The untouched accepted body still passes: a later commit that changes only a comment in it, or only another function of the
+    file, changes neither the compared tokens nor the causal set."""
+    sha = history_repo(tmp_path)
+    entry = history_entry(tmp_path, sha)
+    src = tmp_path / "src/ovl/st05/text.c"
+    text = src.read_text()
+    a = text.index("void func_A")
+    src.write_text(text[:a] + text[a:].replace("a->f0c = 7;", "a->f0c = 7; /* a comment */", 1))
+    git(tmp_path, "commit", "-qam", "comment")
+    write_list(tmp_path, [entry])
+    rc, out, err = fm(tmp_path)
+    assert "ACCEPTED (t-func_A): src/ovl/st05/text.c: func_A: " in out and "fakematch --check: 1 finding(s)" in err, out + err
+
+
+def test_a_later_edit_after_an_accepted_d7_entry_counts(tmp_path):
+    """m7-linttool1fix3 #2: the D7 returning-arm entry stops matching after any later edit of the body, the D7 text unchanged."""
+    entry = d7_entry(tmp_path, D7_SRC)
+    write_list(tmp_path, [entry])
+    for edited in (D7_SRC.replace("a->f56 = g[0];", "a->f56 = g[0] + 1;"), D7_SRC.replace("return;", "return; /* x */"),
+                   D7_SRC[:-2] + "    a->f57 = 0;\n}\n"):
+        rc, out, err = tree(tmp_path, edited)
+        finding = next(l for l in out.splitlines() if "[D7 early-address]" in l)
+        assert finding.endswith(entry["text"]) and not finding.startswith("ACCEPTED") and rc == 1, (edited, out + err)
+    assert tree(tmp_path, D7_SRC)[0] == 0          # the untouched body still passes
 
 
 def test_a_history_entry_with_no_reviewer_file_is_a_load_error(tmp_path):
@@ -199,7 +284,62 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
     entries = lint_accepted.parse(LIST.read_text())
     assert len(entries) == 9
     assert sorted(e["function"] for e in entries if e["tool"] == "devicelint") == ["Stg_chase_player_timed"] * 3
-    commits = {e["commit"][:10] for e in entries if e["tool"] == "fakematch"}
-    assert commits == {"4cfb0e79ac", "e4b8f58934", "6f07728cb5"}
+    reverts = {"func_8010E94C": "4cfb0e79ac", "func_8010F4A0": "e4b8f58934", "func_8010EB74": "6f07728cb5"}
+    hist = [e for e in entries if e["tool"] == "fakematch"]
+    assert sorted(e["function"] for e in hist) == sorted(list(reverts) * 2) and len({e["id"] for e in hist}) == 6
+    for e in hist:
+        commits = e["commits"].split()
+        assert commits[0].startswith("ad04dd18e3a5") and any(c.startswith(reverts[e["function"]]) for c in commits), e["id"]
+        assert lint_accepted.cited(e["text"]) <= {c[:12] for c in commits}, e["id"]
     for e in entries:
         assert e["ruling"] and e["review"].endswith("-review.md")
+
+
+# --- the reviewer's probe on the real history (m7-linttool1fix2 review P2) ------------------------------------------------------------------
+
+LANE3_TIP = "9815873fc5"      # lane3's tip the m7-stgpair4fix2 review cleared; on master since its merge
+ST09 = "src/ovl/st09/text_8010A13C.c"
+
+
+def probe_commit(clone, old, new):
+    """A commit on LANE3_TIP whose st09 file differs by one replacement, written with a scratch index (no checkout)."""
+    env = dict(os.environ, GIT_INDEX_FILE=str(clone / "probe.index"))
+    run = lambda *a, **k: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=clone, env=env, check=True,
+                                         capture_output=True, text=True, **k).stdout.strip()
+    text = run("show", f"{LANE3_TIP}:{ST09}")
+    assert text.count(old) == 1
+    blob = run("hash-object", "-w", "--stdin", input=text.replace(old, new) + "\n")
+    run("read-tree", LANE3_TIP)
+    mode = run("ls-tree", LANE3_TIP, ST09).split()[0]
+    run("update-index", "--cacheinfo", f"{mode},{blob},{ST09}")
+    return run("commit-tree", run("write-tree"), "-p", LANE3_TIP, "-m", "probe")
+
+
+def real_history(clone, rev):
+    """{finding text: accepted id or None} of st09 func_8010E94C at `rev`, keyed with the real list."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import fakematch
+    old = os.getcwd()
+    os.chdir(clone)
+    try:
+        trace = {}
+        msgs = fakematch.body_findings(ST09, "func_8010E94C", fakematch.git_show(rev, ST09), rev, notices=[], trace=trace)
+        acc = lint_accepted.Accepted(path=str(LIST), root=str(ROOT))
+        return {m: acc.history(ST09, "func_8010E94C", m, trace) for m in msgs}
+    finally:
+        os.chdir(old)
+
+
+@pytest.mark.skipif(subprocess.run(["git", "cat-file", "-e", f"{LANE3_TIP}^{{commit}}"], cwd=ROOT).returncode != 0,
+                    reason="lane3's tip is not in this clone")
+def test_the_reviewers_probe_counts_on_the_real_history(tmp_path):
+    """The review's probe: st09 func_8010E94C at lane3's tip, with `>= 0xB` -> `>= 0xC` on top of the accepted revert. Both listed
+    findings are accepted at the tip; after the edit the body finding's text is the same, and it counts (as does the rename one)."""
+    clone = tmp_path / "clone"
+    subprocess.run(["git", "clone", "-q", "--shared", "--no-checkout", str(ROOT), str(clone)], check=True, capture_output=True)
+    at_tip = real_history(clone, LANE3_TIP)
+    assert sorted(at_tip.values()) == ["fm-st09-watch-revert-body", "fm-st09-watch-revert-rename"], at_tip
+    probe = probe_commit(clone, ">= 0xB", ">= 0xC")
+    after = real_history(clone, probe)
+    assert set(after) == set(at_tip), after              # the same printed texts ...
+    assert set(after.values()) == {None}, after          # ... and none is accepted

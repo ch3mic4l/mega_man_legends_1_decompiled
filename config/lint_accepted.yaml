@@ -1,7 +1,11 @@
 # The accepted-findings list (tools/lint_accepted.py; m7-linttool1fix2, orchestrator 2026-11-22 11:50): no general lint relaxation;
-# each entry accepts one exact finding a reviewer cleared, while the body hash (devicelint) or the named commit (fakematch history)
-# still holds. A changed body byte, a changed finding text or a commit no longer named makes the finding count again. Values are
-# double-quoted JSON strings; `.venv/bin/python tools/lint_accepted.py --body-hash FILE FUNC` gives a body_sha256.
+# each entry accepts one exact finding a reviewer cleared, while the exact compared body still holds: devicelint the definition's raw
+# bytes, fakematch history the definition's token list (body_sha256) and the walk's causal commits (commits: the promotion and every later
+# commit that changed the definition; m7-linttool1fix3 #1). A changed body token or byte, a changed finding text or a different causal
+# commit set makes the finding count again, even with the same printed excerpt. Values are double-quoted JSON strings;
+# `.venv/bin/python tools/lint_accepted.py --body-hash FILE FUNC` (devicelint) and `--history-key FILE FUNC REV` (fakematch) print the keys.
+# The history entries' keys are those of lane3's tip 9815873fc5 (the head the m7-stgpair4fix2 review cleared); at master the walk of
+# st09/st13 passes the merge's first parent and gives no finding, the body hashes are the same there.
 
 - id: "d7-st09-chase"
   tool: "devicelint"
@@ -36,7 +40,8 @@
   file: "src/ovl/st09/text_8010A13C.c"
   function: "func_8010E94C"
   text: "func_8010E94C: FAKEMATCH own rename Stg_ground_obj_mode1_watch -> func_8010E94C at 4cfb0e79acbb has no scoped symbol proof (a [sym] commit with the unit's own config/symbols rows at one address; docs/lane-rules.md) (src/ovl/st09/text_8010A13C.c at ad04dd18e3a5^; promoted in ad04dd18e3a5)"
-  commit: "4cfb0e79acbbe95b3bb1fb9496a2679c3b6a590c"
+  body_sha256: "361d9dd9acdce359049af5a51debe5a6217601997c48c6c5f85ac5610d4539e2"
+  commits: "ad04dd18e3a5253d1fcdd7bdbec277797e30ff5c 4cfb0e79acbbe95b3bb1fb9496a2679c3b6a590c b87827d1589931f0bf4570267238c45b8696d9d1 533d529416416ead7d1bae0254b1b7ba9fd87922"
   review: "/home/chris/MML1/.team/m7-stgpair4fix2-r1-review.md"
   ruling: "orchestrator 2026-11-22 10:45 (the review's P2 #1: lane3's three Revert \"[sym] ...\" commits of the stgpair4 watch renames are rename-only; m7-linttool1 brief); one exact entry per finding, 11:50 (m7-linttool1fix2)"
 - id: "fm-st09-watch-revert-body"
@@ -45,7 +50,8 @@
   file: "src/ovl/st09/text_8010A13C.c"
   function: "func_8010E94C"
   text: "func_8010E94C: FAKEMATCH body differs from the body promoted in ad04dd18e3a5 (src/ovl/st09/text_8010A13C.c at ad04dd18e3a5^): `void Stg_ground_obj_mode1_watch ( StgRec *` -> `void func_8010E94C ( StgRec *`; after the promotion only comments, verified PC macro swaps, shared-header renames and [sym] default-name renames may change; no shared-header rename proof at 4cfb0e79acbb: no identifier is renamed in a header the unit includes; split the rename into its own commit; no shared-header rename proof at b87827d15899: no identifier is renamed in a header the unit includes; split the rename into its own commit; no shared-header rename proof at 533d52941641: no identifier is renamed in a header the unit includes; split the rename into its own commit"
-  commit: "4cfb0e79acbbe95b3bb1fb9496a2679c3b6a590c"
+  body_sha256: "361d9dd9acdce359049af5a51debe5a6217601997c48c6c5f85ac5610d4539e2"
+  commits: "ad04dd18e3a5253d1fcdd7bdbec277797e30ff5c 4cfb0e79acbbe95b3bb1fb9496a2679c3b6a590c b87827d1589931f0bf4570267238c45b8696d9d1 533d529416416ead7d1bae0254b1b7ba9fd87922"
   review: "/home/chris/MML1/.team/m7-stgpair4fix2-r1-review.md"
   ruling: "orchestrator 2026-11-22 10:45 (the review's P2 #1: lane3's three Revert \"[sym] ...\" commits of the stgpair4 watch renames are rename-only; m7-linttool1 brief); one exact entry per finding, 11:50 (m7-linttool1fix2)"
 - id: "fm-st13-watch-revert-rename"
@@ -54,7 +60,8 @@
   file: "src/ovl/st13/text_80104F90.c"
   function: "func_8010F4A0"
   text: "func_8010F4A0: FAKEMATCH own rename Stg_ground_obj_mode1_watch -> func_8010F4A0 at e4b8f58934bc has no scoped symbol proof (a [sym] commit with the unit's own config/symbols rows at one address; docs/lane-rules.md) (src/ovl/st13/text_80104F90.c at ad04dd18e3a5^; promoted in ad04dd18e3a5)"
-  commit: "e4b8f58934bc6e1d118cd0dca63de939b728567e"
+  body_sha256: "354511b413e614307c71e334ea4653195990df293d1019225f45259b7331dd0c"
+  commits: "ad04dd18e3a5253d1fcdd7bdbec277797e30ff5c e4b8f58934bc6e1d118cd0dca63de939b728567e 469bf302aea0fa946bca1f9845bbd0e01b314834 ce069bde0de141cb8adee678ad4d456f8bcec264"
   review: "/home/chris/MML1/.team/m7-stgpair4fix2-r1-review.md"
   ruling: "orchestrator 2026-11-22 10:45 (the review's P2 #1: lane3's three Revert \"[sym] ...\" commits of the stgpair4 watch renames are rename-only; m7-linttool1 brief); one exact entry per finding, 11:50 (m7-linttool1fix2)"
 - id: "fm-st13-watch-revert-body"
@@ -63,7 +70,8 @@
   file: "src/ovl/st13/text_80104F90.c"
   function: "func_8010F4A0"
   text: "func_8010F4A0: FAKEMATCH body differs from the body promoted in ad04dd18e3a5 (src/ovl/st13/text_80104F90.c at ad04dd18e3a5^): `void Stg_ground_obj_mode1_watch ( StgRec *` -> `void func_8010F4A0 ( StgRec *`; after the promotion only comments, verified PC macro swaps, shared-header renames and [sym] default-name renames may change; no shared-header rename proof at e4b8f58934bc: no identifier is renamed in a header the unit includes; split the rename into its own commit; no shared-header rename proof at 469bf302aea0: no identifier is renamed in a header the unit includes; split the rename into its own commit; no shared-header rename proof at ce069bde0de1: no identifier is renamed in a header the unit includes; split the rename into its own commit"
-  commit: "e4b8f58934bc6e1d118cd0dca63de939b728567e"
+  body_sha256: "354511b413e614307c71e334ea4653195990df293d1019225f45259b7331dd0c"
+  commits: "ad04dd18e3a5253d1fcdd7bdbec277797e30ff5c e4b8f58934bc6e1d118cd0dca63de939b728567e 469bf302aea0fa946bca1f9845bbd0e01b314834 ce069bde0de141cb8adee678ad4d456f8bcec264"
   review: "/home/chris/MML1/.team/m7-stgpair4fix2-r1-review.md"
   ruling: "orchestrator 2026-11-22 10:45 (the review's P2 #1: lane3's three Revert \"[sym] ...\" commits of the stgpair4 watch renames are rename-only; m7-linttool1 brief); one exact entry per finding, 11:50 (m7-linttool1fix2)"
 - id: "fm-st1a-watch-revert-rename"
@@ -72,7 +80,8 @@
   file: "src/ovl/st1a/text_8010C530.c"
   function: "func_8010EB74"
   text: "func_8010EB74: FAKEMATCH own rename Stg_ground_obj_mode1_watch -> func_8010EB74 at 6f07728cb560 has no scoped symbol proof (a [sym] commit with the unit's own config/symbols rows at one address; docs/lane-rules.md) (src/ovl/st1a/text_8010C530.c at ad04dd18e3a5^; promoted in ad04dd18e3a5)"
-  commit: "6f07728cb560aba96daeecf667ad673626220f4f"
+  body_sha256: "cb5f6b78091787df78c39edbc1763ae1de60ac64d9000068acd5eab947e494a6"
+  commits: "ad04dd18e3a5253d1fcdd7bdbec277797e30ff5c 6f07728cb560aba96daeecf667ad673626220f4f 9aea59c5a6edf567bcc9bbbc5fa2d92c9d050944 9f899cff53a6d1c20d7468bf81552a6264c01946 47a85245d4247f1cf62610ffcaba87c323c7f883 cb319e6230821be6dfe5440b2a39edbe336d7413 8ee29da41f7083eeb2542d6eddeceb24dab0e9d7 5a59a5bfe57e26290dbe386673dc056740ebaa1b"
   review: "/home/chris/MML1/.team/m7-stgpair4fix2-r1-review.md"
   ruling: "orchestrator 2026-11-22 10:45 (the review's P2 #1: lane3's three Revert \"[sym] ...\" commits of the stgpair4 watch renames are rename-only; m7-linttool1 brief); one exact entry per finding, 11:50 (m7-linttool1fix2)"
 - id: "fm-st1a-watch-revert-body"
@@ -81,6 +90,7 @@
   file: "src/ovl/st1a/text_8010C530.c"
   function: "func_8010EB74"
   text: "func_8010EB74: FAKEMATCH body differs from the body promoted in ad04dd18e3a5 (src/ovl/st1a/text_8010C530.c at ad04dd18e3a5^): `void Stg_ground_obj_mode1_watch ( StgRec *` -> `void func_8010EB74 ( StgRec *`; after the promotion only comments, verified PC macro swaps, shared-header renames and [sym] default-name renames may change; no shared-header rename proof at 6f07728cb560: no identifier is renamed in a header the unit includes; split the rename into its own commit; no shared-header rename proof at 9aea59c5a6ed: no identifier is renamed in a header the unit includes; split the rename into its own commit; no shared-header rename proof at 9f899cff53a6: `func_8010FB10` -> `Stg_enemy_hit_step` in include/ovl/st1a_decls.h: an ordinary name, not a struct or union member declarator (the rename-only proof takes struct or union member renames only); split the rename into its own commit; no shared-header rename proof at 47a85245d424: `Stg_enemy_hit_step` -> `func_8010FB10` in include/ovl/st1a_decls.h: an ordinary name, not a struct or union member declarator (the rename-only proof takes struct or union member renames only); split the rename into its own commit; no shared-header rename proof at cb319e623082: `func_8010FB10` -> `Stg_enemy_hit_step` in include/ovl/st1a_decls.h: an ordinary name, not a struct or union member declarator (the rename-only proof takes struct or union member renames only); split the rename into its own commit; no shared-header rename proof at 8ee29da41f70: `func_8010DDAC` -> `Stg_ground_check_flags` in include/ovl/st1a_decls.h: an ordinary name, not a struct or union member declarator (the rename-only proof takes struct or union member renames only); split the rename into its own commit; no shared-header rename proof at 5a59a5bfe57e: `func_80117B0C` -> `St1a_actor_init_with_owner` in include/ovl/st1a_decls.h: an ordinary name, not a struct or union member declarator (the rename-only proof takes struct or union member renames only); split the rename into its own commit"
-  commit: "6f07728cb560aba96daeecf667ad673626220f4f"
+  body_sha256: "cb5f6b78091787df78c39edbc1763ae1de60ac64d9000068acd5eab947e494a6"
+  commits: "ad04dd18e3a5253d1fcdd7bdbec277797e30ff5c 6f07728cb560aba96daeecf667ad673626220f4f 9aea59c5a6edf567bcc9bbbc5fa2d92c9d050944 9f899cff53a6d1c20d7468bf81552a6264c01946 47a85245d4247f1cf62610ffcaba87c323c7f883 cb319e6230821be6dfe5440b2a39edbe336d7413 8ee29da41f7083eeb2542d6eddeceb24dab0e9d7 5a59a5bfe57e26290dbe386673dc056740ebaa1b"
   review: "/home/chris/MML1/.team/m7-stgpair4fix2-r1-review.md"
   ruling: "orchestrator 2026-11-22 10:45 (the review's P2 #1: lane3's three Revert \"[sym] ...\" commits of the stgpair4 watch renames are rename-only; m7-linttool1 brief); one exact entry per finding, 11:50 (m7-linttool1fix2)"
