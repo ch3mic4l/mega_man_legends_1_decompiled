@@ -133,18 +133,25 @@ def test_stale(tmp_path):
                                       "| swfix | m7-beta r1: tool | done |\n"                     # line 6: stale, on master directly
                                       "| swfix | m7-gamma r2: docs | released 11-21 |\n"         # released: not listed
                                       "| swfix | m7-delta r1: open | active |\n"                  # no commit: not listed
-                                      "| swfix | m7-gamma r1: old attempt | review |\n")         # r1 not done, r2's commit not r1's
+                                      "| swfix | m7-gamma r1: old attempt | review |\n"          # r1 not done, r2's commit not r1's
+                                      "| swfix | m7-probe r1: x | active: needs m7-alpha r1 |\n"  # P3 #6: its own task is probe
+                                      "| swfix | `func_1` (m7-beta r1) | open |\n"               # own task not told: unsure
+                                      "| m7-alpha-r1 | tool | review |\n")                       # line 12: first cell, dash form
     (tmp_path / "tasks").write_text("mml-m7-alpha-r1 done\nm7-beta-r1 done  # short form\nmml-m7-gamma-r2 done\n"
-                                    "mml-m7-delta-r1 done\nmml-m7-gamma-r1 running\n")
+                                    "mml-m7-delta-r1 done\nmml-m7-gamma-r1 running\nmml-m7-probe-r1 running\n")
     code, out, err = run("--stale", "--tasks", str(tmp_path / "tasks"), cwd=r)
     assert code == 0, err
     lines = out.splitlines()
-    assert len(lines) == 3 and lines[-1].startswith("claimslint: --stale: 2 row(s) of done, merged tasks not marked released")
+    assert len(lines) == 5 and lines[-2].startswith("claimslint: --stale: 3 row(s) of done, merged tasks not marked released")
+    assert lines[-1] == "claimslint: --stale: 1 row(s) not released whose own task cannot be told (unsure, left out)"
+    assert lines[2].startswith("claimslint: stale: docs/claims.md:12: m7-alpha r1 done;")
+    assert ":10:" not in out and ":11:" not in out
     assert lines[0].startswith("claimslint: stale: docs/claims.md:5: m7-alpha r1 done; named by ") and "[sym] m7-alpha r1" in lines[0]
     assert "first on master in " in lines[0] and "Merge lane at x: alpha" in lines[0]
     assert lines[1].startswith("claimslint: stale: docs/claims.md:6: m7-beta r1 done;") and lines[1].endswith("[tools] direct")
-    assert (r / "docs/claims.md").read_text().count("review") == 2        # report only: nothing edited
+    assert (r / "docs/claims.md").read_text().count("review") == 3        # report only: nothing edited
     # a task servbot does not know (no --tasks entry) is never listed
     (tmp_path / "tasks").write_text("")
     assert run("--stale", "--tasks", str(tmp_path / "tasks"), cwd=r)[1].splitlines() == [
-        "claimslint: --stale: 0 row(s) of done, merged tasks not marked released (report only, nothing edited)"]
+        "claimslint: --stale: 0 row(s) of done, merged tasks not marked released (report only, nothing edited)",
+        "claimslint: --stale: 1 row(s) not released whose own task cannot be told (unsure, left out)"]

@@ -10,8 +10,10 @@ Usage:
                            twice (tools/orch/mergetip.sh after its `git merge-file --union` of docs/claims.md; t234 2026-11-21:
                            the union added 89 copies of master's rows after a blank line; m7-orchtool1)
   claimslint.py --stale [--tasks FILE] [--rev REV] [FILE]
-                           report only: rows whose state is not `released` while their task (`m7-NAME rN` in the row) is done in
-                           Servbot and a commit on REV (default master) names it; prints the row's line, the task and that commit
+                           report only: rows whose state is not `released` while their own task (the `m7-NAME rN` its scope cell,
+                           else its first cell, starts with; not a task its state note mentions) is done in Servbot and a commit on
+                           REV (default master) names it; prints the row's line, the task and that commit, and counts the rows whose
+                           own task cannot be told (unsure, left out)
 
 The table starts at its `| lane | scope | state |` header and ends at the first line that is not a row; text may
 follow it, more rows may not. Every row has three non-empty cells. A blank line or any other line among the rows
@@ -196,20 +198,36 @@ def merge_of(commit, rev):
     return subprocess.run(["git", "log", "-1", "--format=%h %s", line[lo]], capture_output=True, text=True).stdout.strip()
 
 
+OWN = re.compile(r"[\s`*]*(m7-[A-Za-z0-9_-]+?)[ -]r(\d+)\b")     # the task a cell starts with: `m7-NAME rN` or `m7-NAME-rN`
+
+
+def own_task(cells):
+    """The row's own task `m7-NAME rN`: the one its scope (task) cell starts with, else its first cell; None when neither starts with
+    one (m7-orchtool1fix, review P3 #6: a task named only in the state note, a dependency, is not the row's)."""
+    for cell in (cells[1], cells[0]):
+        m = OWN.match(cell)
+        if m:
+            return f"{m.group(1)} r{m.group(2)}"
+    return None
+
+
 def stale(text, state, commit):
-    """[(line, task, commit)] for rows not `released` whose task is `done` (STATE(task id)) and named by a commit (COMMIT(task))."""
-    out = []
+    """([(line, task, commit)], unsure) for rows not `released` whose own task (own_task) is `done` (STATE(task id)) and named by a
+    commit (COMMIT(task)); UNSURE counts the rows not `released` whose own task cannot be told (left out)."""
+    out, unsure = [], 0
     for n, line in table_rows(text):
         cells = split_cells(line)
         if not cells or len(cells) != 3 or cells[2].lower().startswith("released"):
             continue
-        for name, att in dict.fromkeys(TASK.findall(line)):
-            tid = f"mml-{name}-r{att}"
-            c = commit(f"{name} r{att}")
-            if c and state(tid) == "done":
-                out.append((n, f"{name} r{att}", c))
-                break
-    return out
+        task = own_task(cells)
+        if task is None:
+            unsure += 1
+            continue
+        name, att = task.rsplit(" r", 1)
+        c = commit(task)
+        if c and state(f"mml-{name}-r{att}") == "done":
+            out.append((n, task, c))
+    return out, unsure
 
 
 def main():
@@ -234,11 +252,12 @@ def main():
         except subprocess.CalledProcessError as e:
             print(f"claimslint: --stale: git log {args.rev} failed: {e.stderr.strip()[:200]}", file=sys.stderr)
             return 2
-        rows = stale(text, state, commits)
+        rows, unsure = stale(text, state, commits)
         for n, task, c in rows:
             m = merge_of(c.split()[0], args.rev)
             print(f"claimslint: stale: {args.file}:{n}: {task} done; named by {c[:90]}; first on {args.rev} in {(m or 'not found')[:90]}")
         print(f"claimslint: --stale: {len(rows)} row(s) of done, merged tasks not marked released (report only, nothing edited)")
+        print(f"claimslint: --stale: {unsure} row(s) not released whose own task cannot be told (unsure, left out)")
         return 0
     if args.staged:
         staged = subprocess.run(["git", "diff", "--cached", "--name-only", "--", CLAIMS],
