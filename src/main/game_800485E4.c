@@ -9426,21 +9426,23 @@ void func_8005D39C(u8 *rec, s32 x, s32 y, u32 size, u32 extra) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D39C);
 #endif
 
-extern u8 D_800BBD84[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern u8 Hud_life_gauge_blink[]; /* byte +0xC of HUD record 0; [] preserves absolute addressing */
 
-/* Sets the byte D_800BBD84 to 1. */
+/* Requests the life gauge blink sprite for its next draw.
+ * Hud_draw_life_gauge clears state 1 after drawing the sprite. */
 void func_8005D4C0(void) {
-    D_800BBD84[0] = 1;
+    Hud_life_gauge_blink[0] = 1;
 }
 
-/* Sets the byte D_800BBD84 to 2. */
+/* Enables the life gauge blink sprite across draws.
+ * Hud_draw_life_gauge leaves state 2 set. */
 void func_8005D4D4(void) {
-    D_800BBD84[0] = 2;
+    Hud_life_gauge_blink[0] = 2;
 }
 
-/* Clears the byte D_800BBD84. */
+/* Stops drawing the life gauge blink sprite by clearing the draw gate. */
 void func_8005D4E8(void) {
-    D_800BBD84[0] = 0;
+    Hud_life_gauge_blink[0] = 0;
 }
 
 extern u8 D_800BBD81[], D_800BBD85[]; /* extents unknown; incomplete arrays preserve absolute addressing */
@@ -9645,7 +9647,8 @@ void func_8005D974(void) {
 
 extern u8 D_800BBDAB[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Clears the byte D_800BBDAB. */
+/* Zeroes HUD record 1's refill interval counter when setting up a homing shot.
+ * Weapon_refill_normal_row_one uses the same byte at +0xF. */
 void func_8005D97C(void) {
     D_800BBDAB[0] = 0;
 }
@@ -9665,8 +9668,9 @@ void func_8005D9C4(void) {
     Hud_life_gauge_close();
 }
 
-/* Refills the player's life to the maximum (PL_WORK life = fB0), then runs func_8005D9C4. */
-void func_8005D9EC(void) {
+/* Restores the player's life to its maximum and releases the hold on the gauge.
+ * The first ruin's opening controller calls this when its scene finishes. */
+void Player_refill_life(void) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     pl->life = pl->fB0;

@@ -5,7 +5,7 @@
  *   - if D_80098AF0 (a word) is not below 3 as an unsigned number (so also a negative one), nothing happens;
  *   - otherwise the rows are scanned in order (offset 0x48, then + 0x24, up to three): the first whose state byte (lb at D_800BBD78 + offset) is zero is taken; no zero state: nothing happens;
  *   - the row R (offset o = 0x48 + 0x24 * i) is filled: halfword at D_800BBD90 + o = a1 and at D_800BBD92 + o = a2 (the low 16 bits of the 32-bit arguments), D_80098AF0 + 1 (the word is
- *     read again after the scan), the state byte at D_800BBD78 + o = 3, the byte at D_800BBD85 + o = 1, the byte at D_800BBD84 + o = a3 (low 8 bits), the word at D_800BBDD0 + 0x24 * i = the 5th
+ *     read again after the scan), the state byte at D_800BBD78 + o = 3, the byte at D_800BBD85 + o = 1, the byte at Hud_life_gauge_blink + o = a3 (low 8 bits), the word at D_800BBDD0 + 0x24 * i = the 5th
  *     argument (the stack word 0x10(sp)), the word at D_800BBD98 + o = a0 (the object address). Nothing else is written.
  *
  * Two independent expectations: (1) the literal rows (numbers worked out by hand); (2) `model()`, the asm's list over a copy of the whole RAM (any stray byte anywhere is a difference), for
