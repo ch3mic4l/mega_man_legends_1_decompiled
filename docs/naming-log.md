@@ -8635,6 +8635,12 @@ Fix round of m7-stgname6's review (2026-11-21). The st0c copies of seven family 
 (`Stg_actor_slot_run`) and `func_80105794` (`Stg_talk_npc_setup`). Proposal, for after lane1's claim closes: give these seven st0c
 copies the family names above (owner of the file: lane1). The names-table rows of m7-stgname6 no longer list the st0c addresses.
 The `Stg_throwable_run` purpose lines now name the `PS1_FN` table each copy calls.
+
+## m7-stgsingle14 r1
+
+Named 61 single-copy stage functions (9,696 B): st00 16 (1760 B), st02 3 (484 B), st03 1 (128 B), st04 2 (500 B), st05 14 (2264 B), st06 13 (2616 B), st08 1 (196 B), st0a 3 (380 B), st0b 5 (888 B), st0d 3 (480 B).
+The [Names table](naming.md#names) records the linked callbacks, callers and field evidence.
+The [lane report](../.team/m7-stgsingle14-r1-report.md) records 26 proposals, the shared-family handoff, the review range and the exact-tip checks.
 ## m7-mainname10 r1
 
 Named 38 finished main functions (3,648 linked bytes) and 12 data symbols. Clarified comments or local identifiers in 11 more functions.

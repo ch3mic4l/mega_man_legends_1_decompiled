@@ -208,32 +208,32 @@ void func_80102A34(StgRec *r) {
     PS1_FN(StgFn, D_80123490[r->f04])(r);
 }
 
-/* Runs once func_80042238(Player_work) is non-zero. If Sce_flag_test(0x626): f0B = 4 and f04 = 4. Otherwise, if flag 0x622
- * is set and 0x62A is not, it calls func_8001DA8C(0x62A) and sets f0B = 0; else f0B is set to 1, 2 or 3 for the flags
- * 0x623, 0x624 and 0x625 (a later flag wins); f04 = 1 follows either of these. Ends with f05 = 0 in both cases. */
-void func_80102A70(StgRec *r) {
+/* Wait until the player ends the preceding action, then choose the
+ * City Hall script branch from flags 0x622–0x626. Flag 0x626 sends
+ * the scene straight to step 4. */
+void St06_select_city_hall_scene_branch(StgRec *scene) {
     if (func_80042238(D_800B51B0) != 0) {
         if (Sce_flag_test(0x626U) != 0) {
-            r->f0B = 4;
-            r->f04 = 4;
+            scene->f0B = 4;
+            scene->f04 = 4;
         } else {
             if ((Sce_flag_test(0x622U) != 0) && (Sce_flag_test(0x62AU) == 0)) {
                 func_8001DA8C(0x62AU);
-                r->f0B = 0;
+                scene->f0B = 0;
             } else {
                 if (Sce_flag_test(0x623U) != 0) {
-                    r->f0B = 1;
+                    scene->f0B = 1;
                 }
                 if (Sce_flag_test(0x624U) != 0) {
-                    r->f0B = 2;
+                    scene->f0B = 2;
                 }
                 if (Sce_flag_test(0x625U) != 0) {
-                    r->f0B = 3;
+                    scene->f0B = 3;
                 }
             }
-            r->f04 = 1;
+            scene->f04 = 1;
         }
-        r->f05 = 0;
+        scene->f05 = 0;
     }
 }
 
@@ -359,59 +359,58 @@ void func_80102EB8(StgRec *r) {
     func_8001F070();
 }
 
-/* Cd_enqueue_2(0, 1, 0), func_8003697C(), D_800A395C = 1. With mask 0x01 of state (+0x0A) set: sets mask 0x02 of Player_work f00,
- * puts the record at f24 (+0x24) at position (0x200, -0x4B0, 0x800) with f56 = 0 and its 16.16 copies, and calls
- * func_80039820(); without it calls Camera_reset_behind_player(). Then func_80042314(Player_work), clears flag 0x621, calls func_801188E4
- * and func_8003187C on the f24 record and sets r->f00 = 0. */
-void func_80102F5C(StgRec *r) {
-    StgRec *obj;
+/* Finish the City Hall scene after its branch steps. Reset the CD
+ * mode, restore the player and camera, then clear flag 0x621 and
+ * release the actor linked through f24. */
+void St06_finish_city_hall_scene(StgRec *scene) {
+    StgRec *actor;
 
-    obj = PS1_P(StgRec, r->f24);
+    actor = PS1_P(StgRec, scene->f24);
     Cd_enqueue_2(0, 1, 0);
     func_8003697C();
     D_800A395C = 1;
-    if (r->state & 1) {
+    if (scene->state & 1) {
         ((PL_WORK *)D_800B51B0)->f00 |= 2;
-        obj->pos.x = 0x200;
-        obj->pos.y = -0x4B0;
-        obj->pos.z = 0x800;
-        obj->f56 = 0;
-        obj->f1C = (s32)((u32)obj->pos.x << 0x10);
-        obj->f20 = (s32)((u32)obj->pos.y << 0x10);
-        obj->f24 = (s32)((u32)obj->pos.z << 0x10);
+        actor->pos.x = 0x200;
+        actor->pos.y = -0x4B0;
+        actor->pos.z = 0x800;
+        actor->f56 = 0;
+        actor->f1C = (s32)((u32)actor->pos.x << 0x10);
+        actor->f20 = (s32)((u32)actor->pos.y << 0x10);
+        actor->f24 = (s32)((u32)actor->pos.z << 0x10);
         func_80039820();
     } else {
         Camera_reset_behind_player();
     }
     func_80042314(D_800B51B0);
     func_8001DCD0(0x621U);
-    func_801188E4(obj);
-    func_8003187C((u8 *)obj);
-    r->f00 = 0;
+    func_801188E4(actor);
+    func_8003187C((u8 *)actor);
+    scene->f00 = 0;
 }
 
 s32 Cd_is_busy(void);
 
-/* Three-step sequence: start event 0xA once the flag clears, queue a CD read
- * (0x20000013) after 100 frames once the CD is idle, then wait for the
- * fade and restart. */
-void func_8010305C(StgRec *r) {
-    switch (r->f06) {
+/* City Hall script cue D_801238A4[0]. Plays sound 0xA, queues CD
+ * request 0x20000013 from frame 0x65 once the drive is idle, then
+ * advances the script when the request is ready. */
+void St06_step_city_hall_scene_cd_cue(StgRec *scene) {
+    switch (scene->f06) {
     case 0:
         if (D_80098788 == 0) {
             func_8001A008(0xA, 0, 0);
-            r->f06 += 1;
+            scene->f06 += 1;
         }
         break;
     case 1:
-        if (Cd_is_busy() == 0 && r->f10 >= 0x65) {
+        if (Cd_is_busy() == 0 && scene->f10 >= 0x65) {
             Cd_enqueue_4_id(0x20000013U);
-            r->f06 += 1;
+            scene->f06 += 1;
         }
         break;
     case 2:
         if (func_8001D878() != 0) {
-            r->f06 = 0;
+            scene->f06 = 0;
             func_8001F158();
         }
         break;
@@ -473,36 +472,36 @@ void func_80103240(StgHdlRec *h) {
     }
 }
 
-/* By the value of f10 (+0x10), sets f08 (+0x08) of the records at f2C (+0x2C) and f28 (+0x28): 0xF: f2C = 2; 0x1E: f28 =
- * 5; 0x37: f28 = 3; 0x3B: f2C = 1 and f28 = 4. */
-void func_80103280(StgHdlRec *h) {
-    if (((StgRec *)h)->f10 == 0xF) {
-        PS1_P(StgRec, ((StgRec *)h)->f2C)->f08 = 2;
+/* Cue the two linked actors at frames 0xF, 0x1E and 0x37.
+ * At frame 0x3B, switch both actors to their next modes. */
+void St06_step_city_hall_linked_actor_modes(StgHdlRec *scene) {
+    if (((StgRec *)scene)->f10 == 0xF) {
+        PS1_P(StgRec, ((StgRec *)scene)->f2C)->f08 = 2;
     }
-    if (((StgRec *)h)->f10 == 0x1E) {
-        PS1_P(StgRec, ((StgRec *)h)->f28)->f08 = 5;
+    if (((StgRec *)scene)->f10 == 0x1E) {
+        PS1_P(StgRec, ((StgRec *)scene)->f28)->f08 = 5;
     }
-    if (((StgRec *)h)->f10 == 0x37) {
-        PS1_P(StgRec, ((StgRec *)h)->f28)->f08 = 3;
+    if (((StgRec *)scene)->f10 == 0x37) {
+        PS1_P(StgRec, ((StgRec *)scene)->f28)->f08 = 3;
     }
-    if (((StgRec *)h)->f10 == 0x3B) {
-        PS1_P(StgRec, ((StgRec *)h)->f2C)->f08 = 1;
-        PS1_P(StgRec, ((StgRec *)h)->f28)->f08 = 4;
+    if (((StgRec *)scene)->f10 == 0x3B) {
+        PS1_P(StgRec, ((StgRec *)scene)->f2C)->f08 = 1;
+        PS1_P(StgRec, ((StgRec *)scene)->f28)->f08 = 4;
     }
 }
 
-/* By the value of f10 (+0x10): at 0 sets f08 (+0x08) of the record at f24 to 4 and of the record at f28 to 2; at 0x3B calls
- * func_80017C30(0xA); at 0x59 sets f08 of the f24 record to 1. */
-void func_80103304(StgHdlRec *h) {
-    if (((StgRec *)h)->f10 == 0) {
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f08 = 4;
-        PS1_P(StgRec, ((StgRec *)h)->f28)->f08 = 2;
+/* Cue the linked City Hall actors when the scene begins, request screen fade
+ * 0xA at frame 0x3B and cue the first actor again at frame 0x59. */
+void St06_step_city_hall_actor_cues(StgHdlRec *scene) {
+    if (((StgRec *)scene)->f10 == 0) {
+        PS1_P(StgRec, ((StgRec *)scene)->f24)->f08 = 4;
+        PS1_P(StgRec, ((StgRec *)scene)->f28)->f08 = 2;
     }
-    if (((StgRec *)h)->f10 == 0x3B) {
+    if (((StgRec *)scene)->f10 == 0x3B) {
         func_80017C30(0xA);
     }
-    if (((StgRec *)h)->f10 == 0x59) {
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f08 = 1;
+    if (((StgRec *)scene)->f10 == 0x59) {
+        PS1_P(StgRec, ((StgRec *)scene)->f24)->f08 = 1;
     }
 }
 

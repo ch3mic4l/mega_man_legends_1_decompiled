@@ -106,4 +106,6 @@ Stg_tile_cube_flatten = 0x80108D18; // type:func
 Stg_tile_cube_wait_event_clear = 0x80108E40; // type:func
 Stg_tile_cube_restore = 0x80108EAC; // type:func
 Stg_step_face_tour_waypoint = 0x8010754C; // type:func
+St04_step_walk_to_scene_mark = 0x80104E28; // type:func
 Stg_talk_npc_wait_select = 0x8010528C; // type:func
+St04_actor_in_scene_bounds = 0x8010A484; // type:func

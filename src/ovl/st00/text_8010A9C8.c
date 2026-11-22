@@ -1943,19 +1943,19 @@ void func_8010E058(StgRec *obj) {
     }
 }
 
-/* State step: on state 0 starts animation 0x18 and advances state; every call runs func_8002FEA4 on obj with -0x17 and plays sound
- * effect 0x90 when the byte pointed to by f98 is 2 or 0x25. */
-void func_8010E0AC(StgRec *obj) {
-    u32 v;
+/* Start animation 0x18 on entry and move the actor backward
+ * along its heading. Play sound 0x90 on poses 2 and 0x25. */
+void St00_step_actor_recede_with_pose_sound(StgRec *actor) {
+    u32 pose;
 
-    if (obj->state == 0) {
-        obj->fAC = 0x18;
-        func_800322A8((u8 *)obj, 0x18, 0);
-        obj->state++;
+    if (actor->state == 0) {
+        actor->fAC = 0x18;
+        func_800322A8((u8 *)actor, 0x18, 0);
+        actor->state++;
     }
-    func_8002FEA4((u8 *)obj, -0x17, 0, 0);
-    v = *PS1_P(u8, obj->f98);
-    if (v == 2 || v == 0x25) {
+    func_8002FEA4((u8 *)actor, -0x17, 0, 0);
+    pose = *PS1_P(u8, actor->f98);
+    if (pose == 2 || pose == 0x25) {
         func_8001A008(0x90, 0, 0x64);
     }
 }
@@ -1968,12 +1968,13 @@ void func_8010E144(StgRec *obj) {
     obj->state++;
 }
 
-/* State step: advances state once the byte pointed to by f98 equals 0x1A; every call runs func_8002FEA4 on obj with -0x17. */
-void func_8010E198(StgRec *obj) {
-    if (*PS1_P(u8, obj->f98) == 0x1A) {
-        obj->state++;
+/* Move backward along the actor heading. Advance the state
+ * when the animation entry selects pose 0x1A. */
+void St00_step_actor_recede_until_pose_1A(StgRec *actor) {
+    if (*PS1_P(u8, actor->f98) == 0x1A) {
+        actor->state++;
     }
-    func_8002FEA4((u8 *)obj, -0x17, 0, 0);
+    func_8002FEA4((u8 *)actor, -0x17, 0, 0);
 }
 
 /* The same function as st00's func_80104764 (identical asm: tools/families.py). */
@@ -2022,12 +2023,13 @@ void func_8010E31C(StgRec *obj) {
     }
 }
 
-/* State step: moves f24 back by 0x140000; once the byte pointed to by f98 equals 0x1A, adds 0x300000 to f20 and advances state. */
-void func_8010E34C(StgRec *obj) {
-    obj->f24 += 0xFFEC0000;
-    if (*PS1_P(u8, obj->f98) == 0x1A) {
-        obj->f20 += 0x300000;
-        obj->state++;
+/* Move the actor back along Z. At pose 0x1A, increase its
+ * fixed-point Y by 0x300000 and advance the state. */
+void St00_step_actor_recede_and_shift_y_on_pose_1A(StgRec *actor) {
+    actor->f24 += 0xFFEC0000;
+    if (*PS1_P(u8, actor->f98) == 0x1A) {
+        actor->f20 += 0x300000;
+        actor->state++;
     }
 }
 
@@ -2043,18 +2045,19 @@ void func_8010E3A8(StgRec *obj) {
     func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
 }
 
-/* State step: on state 0 sets the three position-like words f1C/f20/f24 to fixed values, starts animation 0x1B and advances state;
- * runs func_80030150 on obj every call. */
-void func_8010E3FC(StgRec *obj) {
-    if (obj->state == 0) {
-        obj->f1C = 0x01F40000;
-        obj->f20 = 0xE5EA0000;
-        obj->f24 = 0xFB2C0000;
-        obj->fAC = 0x1B;
-        func_800322A8((u8 *)obj, 0x1B, 0);
-        obj->state++;
+/* On entry, set the fixed-point position and start animation 0x1B.
+ * Refresh the rounded display position from the motion block
+ * on every call. */
+void St00_step_fixed_position_animation_1B(StgRec *actor) {
+    if (actor->state == 0) {
+        actor->f1C = 0x01F40000;
+        actor->f20 = 0xE5EA0000;
+        actor->f24 = 0xFB2C0000;
+        actor->fAC = 0x1B;
+        func_800322A8((u8 *)actor, 0x1B, 0);
+        actor->state++;
     }
-    func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
+    func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values);
 }
 
 extern u32 D_8011C72C[];
@@ -2227,13 +2230,15 @@ void func_8010EA04(StgRec *obj) {
     }
 }
 
-/* State step: adds 0x50000 to the word at f24; once the byte pointed to by f98 equals 0x36 it starts animation 0x11, turns the yaw by 0x800 and advances state. */
-void func_8010EA34(StgRec *obj) {
-    obj->f24 += 0x50000;
-    if (*PS1_P(u8, obj->f98) == 0x36) {
-        func_800322A8((u8 *)obj, 0x11, 0);
-        obj->f56 += 0x800;
-        obj->state++;
+/* Move the actor five units along Z on every call. When the
+ * animation entry selects pose 0x36, start animation 0x11,
+ * turn the actor halfway around, and advance the state. */
+void St00_step_actor_move_and_turn_on_pose_36(StgRec *actor) {
+    actor->f24 += 0x50000;
+    if (*PS1_P(u8, actor->f98) == 0x36) {
+        func_800322A8((u8 *)actor, 0x11, 0);
+        actor->f56 += 0x800;
+        actor->state++;
     }
 }
 
@@ -2254,13 +2259,14 @@ void func_8010EAE0(StgRec *obj) {
     }
 }
 
-/* State step: plays sound effect 0x91 when the byte pointed to by f98 is 4 or 0xC, and adds 0x200000 to f24 each call. */
-void func_8010EB44(StgRec *obj) {
-    u32 v = *PS1_P(u8, obj->f98);
-    if (v == 4 || v == 0xC) {
+/* Move the actor 32 units along Z each call and play sound
+ * 0x91 on pose 4 or 0xC of the current animation. */
+void St00_step_actor_move_with_pose_sound(StgRec *actor) {
+    u32 pose = *PS1_P(u8, actor->f98);
+    if (pose == 4 || pose == 0xC) {
         func_8001A008(0x91, 0, 0x64);
     }
-    obj->f24 += 0x200000;
+    actor->f24 += 0x200000;
 }
 
 extern u32 D_8011C7C4[];
@@ -2278,46 +2284,47 @@ void func_8010EBE4(StgRec *obj) {
     func_8002C8CC((u8 *)obj, 0x32, 0x2AB, 0);
 }
 
-/* The per-frame step of a st00 stage handler (an ObjCall table entry): like func_8010E500 it publishes the record's position to the camera position words
- * (D_800B51DC.. before the step, D_800B51C4.. after it); it runs func_8010EBE4 while f08 is set, else func_8010E928, then func_8010E818. */
-void func_8010EC54(ObjHdr *h) {
-    StgRec *rec = (StgRec *)h;
+/* Save the scene actor position before stepping its motion and
+ * sprite cues. Publish its updated position for the camera. */
+void St00_step_scene_actor_and_track_position(ObjHdr *actor_header) {
+    StgRec *actor = (StgRec *)actor_header;
 
-    D_800B51DC[0] = rec->pos.x;
-    D_800B51DE[0] = rec->pos.y;
-    D_800B51E0[0] = rec->pos.z;
-    if (rec->f08 != 0) {
-        func_8010EBE4(rec);
+    D_800B51DC[0] = actor->pos.x;
+    D_800B51DE[0] = actor->pos.y;
+    D_800B51E0[0] = actor->pos.z;
+    if (actor->f08 != 0) {
+        func_8010EBE4(actor);
     } else {
-        func_8010E928(rec);
+        func_8010E928(actor);
     }
-    func_8010E818(rec);
-    D_800B51C4[0] = rec->pos.x;
-    D_800B51C6[0] = rec->pos.y;
-    D_800B51C8[0] = rec->pos.z;
+    func_8010E818(actor);
+    D_800B51C4[0] = actor->pos.x;
+    D_800B51C6[0] = actor->pos.y;
+    D_800B51C8[0] = actor->pos.z;
 }
 
-/* Init step of a stage object (run while f08 is 0): sets fixed values in f1C/f20/f24, resets the animation (fAC = 0), sets the
- * scale halfwords to 0x200, clears f78 and a few bytes in the padding area, sets f15E and advances f08. Run by func_8010F074. */
-void func_8010ECF0(StgRec *obj) {
-    StgScale *scale = (StgScale *)((u8 *)obj + 0x158); /* PS1-layout */
+/* Initialize the title scene actor at its fixed pose.
+ * Reset the animation and tracking fields, set the scale
+ * and colour, and advance to the per-frame actor handler. */
+void St00_init_fixed_pose_scene_actor(StgRec *actor) {
+    StgScale *scale = (StgScale *)((u8 *)actor + 0x158); /* PS1-layout */
 
-    func_8002F9C4((u8 *)obj, 0);
-    obj->f1C = 0x02000000;
-    obj->f20 = 0xE3FF0000;
-    obj->fAC = 0;
-    obj->f24 = 0x03000000;
-    func_800322A8((u8 *)obj, *(u8 *)&obj->fAC, 0); /* lbu: fAC is s8 */
-    obj->f10B = -1;
-    obj->f107 = -1;
-    obj->f128 = 0xD;
+    func_8002F9C4((u8 *)actor, 0);
+    actor->f1C = 0x02000000;
+    actor->f20 = 0xE3FF0000;
+    actor->fAC = 0;
+    actor->f24 = 0x03000000;
+    func_800322A8((u8 *)actor, *(u8 *)&actor->fAC, 0); /* lbu: fAC is s8 */
+    actor->f10B = -1;
+    actor->f107 = -1;
+    actor->f128 = 0xD;
     scale->z = 0x200;
     scale->y = 0x200;
     scale->x = 0x200;
-    obj->f78 = 0;
-    obj->f103 = 0;
-    obj->f15E = 0x14A5;
-    obj->f08++;
+    actor->f78 = 0;
+    actor->f103 = 0;
+    actor->f15E = 0x14A5;
+    actor->f08++;
 }
 
 /* When state is 0: func_800322A8(rec, 0, 0) and state += 1. */
@@ -2399,15 +2406,15 @@ void func_8010F004(StgRec *obj) {
 }
 
 void func_8010F004(StgRec *obj);
-void func_8010ECF0(StgRec *obj);
+void St00_init_fixed_pose_scene_actor(StgRec *obj);
 /* The same function as st00's func_80104474 (identical asm: tools/families.py). */
-/* Dispatches this object's record to func_8010ECF0 or func_8010F004 using f08. */
+/* Dispatches this object's record to St00_init_fixed_pose_scene_actor or func_8010F004 using f08. */
 void func_8010F074(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
         func_8010F004((StgRec *)h);
         return;
     }
-    func_8010ECF0((StgRec *)h);
+    St00_init_fixed_pose_scene_actor((StgRec *)h);
 }
 
 /* Init step of a stage object: sets bit 1 (mask 2) of f00, calls func_8002F9C4(obj, 0), clears f78, sets f158 = 0x02000200 and the word at

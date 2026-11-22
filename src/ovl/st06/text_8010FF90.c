@@ -448,44 +448,44 @@ void func_80110BA4(ObjHdr *h) {
 extern u8 D_8012526C[];
 extern u8 D_80125278[];
 
-/* Init of an st06 record: clears its motion and link fields, registers it in the bank (func_8002F9C4 with &f03),
- * points +0x364 at the 0x50-byte entry f03 of D_80125278 and sets f36A = f32E & 1. Hit points are byte 8 of its kind
- * row (D_80098844[f02]) times 0x10; mode 3 when f0C mask 0x10 is set, else 1; animation 4. */
-void func_80110CFC(StgRec *r) {
+/* Register the actor, initialize scale and hit points, and select its
+ * path data by bank slot. Choose the initial mode from the spawn
+ * flags and start animation 4. */
+void St06_init_scene_path_actor(StgRec *actor) {
     s32 hit_points;
 
-    r->f54 = 0;
-    r->f58 = 0;
-    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
-    r->f00 |= 2;
-    func_8002F9C4((u8 *)r, &r->f03);
-    r->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
-    r->f32C = 0x5E;
-    STG_SET_HALF_PAIR(r->f330, r->f332, 0, 0);
-    STG_SET_HALF_PAIR(r->f334, r->f336, 0, 0);
-    r->f340 = 0;
-    r->f344 = 0;
-    STG_SET_HALF_PAIR(r->f354.x, r->f354.y, 0, 0);
-    *(u8 *)&r->f36C = 0;
-    r->f36B = 0;
-    STG_SET_HALF_PAIR_WORD(r->f364, r->f366, PS1_A(D_80125278) + r->f03 * 0x50);
-    r->f36A = r->f32E & 1;
-    hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[8] * 0x10;
-    r->f78 = PS1_A(D_8012526C);
-    r->f6E = hit_points;
-    r->fB0 = hit_points;
-    r->fB2 = hit_points;
-    if (r->f0C & 0x10) {
-        r->f08 = 3;
+    actor->f54 = 0;
+    actor->f58 = 0;
+    STG_SET_HALF_PAIR(actor->f64, actor->f66, 0, 0);
+    actor->f00 |= 2;
+    func_8002F9C4((u8 *)actor, &actor->f03);
+    actor->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
+    actor->f32C = 0x5E;
+    STG_SET_HALF_PAIR(actor->f330, actor->f332, 0, 0);
+    STG_SET_HALF_PAIR(actor->f334, actor->f336, 0, 0);
+    actor->f340 = 0;
+    actor->f344 = 0;
+    STG_SET_HALF_PAIR(actor->f354.x, actor->f354.y, 0, 0);
+    *(u8 *)&actor->f36C = 0;
+    actor->f36B = 0;
+    STG_SET_HALF_PAIR_WORD(actor->f364, actor->f366, PS1_A(D_80125278) + actor->f03 * 0x50);
+    actor->f36A = actor->f32E & 1;
+    hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] * 0x10;
+    actor->f78 = PS1_A(D_8012526C);
+    actor->f6E = hit_points;
+    actor->fB0 = hit_points;
+    actor->fB2 = hit_points;
+    if (actor->f0C & 0x10) {
+        actor->f08 = 3;
     } else {
-        r->f08 = 1;
+        actor->f08 = 1;
     }
-    r->f09 = 0;
-    r->state = 0;
-    r->f0B = 0;
-    func_800322A8((u8 *)r, 4, 0);
-    r->f15E = 0x4210;
+    actor->f09 = 0;
+    actor->state = 0;
+    actor->f0B = 0;
+    func_800322A8((u8 *)actor, 4, 0);
+    actor->f15E = 0x4210;
 }
 
 /* Mode handler. When mask 2 of f32C is set calls func_80111DF0(record); calls the handler D_8012525C[f09]. Unless mask 0x200 of f32C
