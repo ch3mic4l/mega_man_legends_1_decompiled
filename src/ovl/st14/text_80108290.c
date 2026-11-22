@@ -2446,13 +2446,26 @@ void Stg_actor_release(StgRec *rec) {
 s32 func_8010DDD0(StgRec *r);
 extern u32 gStgSnapshotHandlers[];
 
-/* Saves the animation and transform before dispatching the current state, and refreshes brightness and random.
- * A changed animation selects its first frame; otherwise mask 0x10 selects animation advance.
- * Mask 0x08 after animation runs the additional state update. The +328 group contains flags and random. */
-typedef struct { u16 f00; u16 f02; u16 flags; u16 random; } St14UpdateGroup;
-PS1_LAYOUT(St14UpdateGroup, 8);
+/* Group work at +0x328 of the Lake Ruins actor slot. */
+typedef struct {
+    u16 f00;
+    u16 f02;
+    u16 flags;
+    u16 random;
+    u8 reserved08[6];
+    s16 timer;
+    u8 reserved10[8];
+    u32 transient;
+} St14UpdateGroup;
+PS1_LAYOUT(St14UpdateGroup, 0x1C);
 STATIC_ASSERT(STG_OFF(St14UpdateGroup, flags) == 4, st14_update_flags_off);
 STATIC_ASSERT(STG_OFF(St14UpdateGroup, random) == 6, st14_update_random_off);
+STATIC_ASSERT(STG_OFF(St14UpdateGroup, timer) == 0xE, st14_update_timer_off);
+STATIC_ASSERT(STG_OFF(St14UpdateGroup, transient) == 0x18, st14_update_transient_off);
+
+/* Saves the animation and transform before dispatching the current state, and refreshes brightness and random.
+ * A changed animation selects its first frame; otherwise mask 0x10 selects animation advance.
+ * Mask 0x08 after animation runs the additional state update. */
 void Stg_snapshot_anim_step(ObjHdr *hdr) {
     u8 *h = (u8 *)hdr; /* PS1-layout */
     StgRec *rec = (StgRec *)h; /* PS1-layout */
@@ -2549,7 +2562,7 @@ extern u32 D_80115C2C[];
  * that mask is cleared. Then the halfword at +0x336 counts down when nonzero, and the word at
  * +0x340 = 0. */
 void func_8010C830(StgRec *rec) {
-    u8 *sub = (u8 *)rec + 0x328; /* PS1-layout: the group at 0x328; +4 flags, +0xE timer, +0x18 word */
+    St14UpdateGroup *sub = (St14UpdateGroup *)((u8 *)rec + 0x328); /* PS1-layout */
     s32 old_x;
     s32 cross;
 
@@ -2558,7 +2571,7 @@ void func_8010C830(StgRec *rec) {
     } else {
         rec->f32C = rec->f32C & 0xFFDF;
     }
-    if (*(u16 *)(sub + 4) /* PS1-layout */ & 2) {
+    if (sub->flags & 2) {
         func_8010DEF8(rec);
     }
     PS1_FN(StgFn, D_80115C2C[rec->f09])(rec);
@@ -2580,15 +2593,15 @@ void func_8010C830(StgRec *rec) {
     if (cross != 0) {
         St14_spawn_crossing_fx(rec, cross - 1);
     }
-    if (*(u16 *)(sub + 4) /* PS1-layout */ & 1) {
+    if (sub->flags & 1) {
         St14_select_group_motion_state(rec);
         STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-        *(u16 *)(sub + 4) = *(u16 *)(sub + 4) & 0xFFFE; /* PS1-layout */
+        sub->flags = sub->flags & 0xFFFE;
     }
-    if (*(s16 *)(sub + 0xE) != 0) { /* PS1-layout */
-        *(s16 *)(sub + 0xE) = *(s16 *)(sub + 0xE) - 1; /* PS1-layout */
+    if (sub->timer != 0) {
+        sub->timer = sub->timer - 1;
     }
-    *(u32 *)(sub + 0x18) = 0; /* PS1-layout */
+    sub->transient = 0;
 }
 
 void func_8010D890(StgPos *);
@@ -2635,9 +2648,9 @@ void func_8010CAAC(StgRec *rec) {
     s32 hit;
     u16 left;
     u16 f32c;
-    u16 *sub;
+    St14UpdateGroup *sub;
 
-    sub = (u16 *)((u8 *)rec + 0x328) /* PS1-layout */;
+    sub = (St14UpdateGroup *)((u8 *)rec + 0x328) /* PS1-layout */;
     hit = func_8010DA30(rec, 2, 8);
     switch (rec->f0B) {
     case 0:
@@ -2661,7 +2674,7 @@ void func_8010CAAC(StgRec *rec) {
                 rec->f32C = (u16) (f32c | 0x180);
             }
         }
-        sub[2] = (u16) (sub[2] | 1);
+        sub->flags = (u16) (sub->flags | 1);
         break;
     }
 }
