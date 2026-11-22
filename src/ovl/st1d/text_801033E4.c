@@ -34,7 +34,7 @@ void Stg_obj_links_step_head_track(StgRec *rec) {
     }
     rec->f328 = v;
     if (s->flags & 2) {
-        func_80105318(rec);
+        Stg_obj_links_check_hit(rec);
     }
     pl = (PL_WORK *)D_800B51B0;
     base = (rec->f56 + s->f3C) & 0xFFF; /* kept in an s32 local: passed inline, the halfword f56 loads as lhu */
@@ -118,7 +118,7 @@ void Stg_obj_links_step_spin(StgRec *rec) {
     Stg1dGrp328D *grp = (Stg1dGrp328D *)((u8 *)rec + 0x328); /* PS1-layout */
 
     if (grp->flags & 2) {
-        func_80105318(rec);
+        Stg_obj_links_check_hit(rec);
     }
     rec->f364 = ((u16)rec->f364 - 0x80 - (u8)rec->f32A) & 0xFFF;
     PS1_FN(StgFn, D_80114BB4[rec->f09])(rec);
@@ -1078,15 +1078,17 @@ s32 Stg_branch_pick_weighted(StgRec *rec) {
 }
 
 extern u8 D_80114C00[];
-/* Takes the masked address bits of f33C as a tick and stores it in the word at +0x374; does nothing more when it is 0. Otherwise, if f33C has mask 0x38000000: copies f6E to fB2, subtracts the tick from f6E, and when f6E is then <= 0 sets the halfword at +0x328 to (it & 0xFFFD) | 0x820 and reloads the word at +0x374 from byte 9 of the per-kind descriptor D_80098844[f02]. When the halfword at +0x328 has mask 0x20: adds the tick to f332, and when f33C has mask 0x20000000 or f332 has reached descriptor byte 9, plays sound 0xA2 and, by the halfword at +0x34A (mask 1), turns f56 toward func_80031198 of the position and the point at +0x344 (or of D_80114C00 and that point) with f09 = 6 or 7, then clears the state/f0B halfword and the halfword at +0x332; else plays sound 0xA0. Without mask 0x20 it plays 0xA2 or 0xA0 by the same test. Sets f15E = 0x7FFF. Without mask 0x38000000 it plays sound 0xA3. Returns 1. */
-s32 func_80105318(StgRec *rec) {
+/* Hit check of the linked-object actor (the mode steps Stg_obj_links_step_* call it on group flag 2): the damage in f33C's low 24 bits goes to the
+ * word at +0x374. A hit with mask 0x38000000 takes it from f6E (at 0 or below: group flags 0x820) and plays sound 0xA0 or 0xA2; with group mask 0x20
+ * it adds to f332, and at the descriptor's byte 9 (or f33C mask 0x20000000) turns the actor by the bearing from D_80114C00 or its position (f09 6 or 7). Another hit plays 0xA3. Returns 1. */
+s32 Stg_obj_links_check_hit(StgRec *rec) {
     u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
-    s32 id;
-    s32 tick;
+    s32 sound;
+    s32 damage;
 
-    tick = rec->f33C & PSX_TAG_ADDR_MASK;
-    *(u32 *)((u8 *)rec + 0x374) = tick; /* PS1-layout */
-    if (tick != 0) {
+    damage = rec->f33C & PSX_TAG_ADDR_MASK;
+    *(u32 *)((u8 *)rec + 0x374) = damage; /* PS1-layout */
+    if (damage != 0) {
         if (rec->f33C & 0x38000000) {
             rec->fB2 = rec->f6E;
             rec->f6E -= *(u32 *)((u8 *)rec + 0x374); /* PS1-layout */
@@ -1124,11 +1126,11 @@ s32 func_80105318(StgRec *rec) {
                 }
             } else {
                 if ((rec->f33C & 0x20000000) || !(rec->f332 < PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9])) { /* PS1-layout: per-kind descriptor byte +9 */
-                    id = 0xA2;
+                    sound = 0xA2;
                 } else {
-                    id = 0xA0;
+                    sound = 0xA0;
                 }
-                func_8001A050(id, &rec->pos);
+                func_8001A050(sound, &rec->pos);
             }
             rec->f15E = 0x7FFF;
         } else {
