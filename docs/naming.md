@@ -5514,3 +5514,5 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st05 0x8010984C` | `Stg_roamer_hop_back` (was `func_8010984C`) | func | m7-stgpair3 r1: as the st03 row (identical 664 B asm) |
 | `st03 0x80106E54` | `Stg_roamer_jump_off_ledge` (was `func_80106E54`) | func | m7-stgpair3 r1: behaviour: entry 12, picked by Stg_roamer_approach_player when the ground drops 0x11 or more ahead (pos restored): jumps forward (offset (8, -14)) and moves until it lands |
 | `st05 0x80109AE4` | `Stg_roamer_jump_off_ledge` (was `func_80109AE4`) | func | m7-stgpair3 r1: as the st03 row (identical 608 B asm) |
+| `st03 0x801070B4` | `Stg_roamer_rest` (was `func_801070B4`) | func | m7-stgpair3 r1: behaviour: entry 13: three timed animations on the spot (0xC, 0xD for a random 8 to 39 frames, 0xE), no movement; Stg_roamer_step repeats it f0D times |
+| `st05 0x80109D44` | `Stg_roamer_rest` (was `func_80109D44`) | func | m7-stgpair3 r1: as the st03 row (identical 300 B asm) |

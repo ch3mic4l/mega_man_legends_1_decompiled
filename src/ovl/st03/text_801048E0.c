@@ -1465,12 +1465,10 @@ void Stg_roamer_jump_off_ledge(StgRec *obj) {
     }
 }
 
-/* Per frame: state 0 sets sub.f4 = 0xE, state = 1, f350 = 0 and fAC = 0xC. Then three timer
- * stages follow in a chain: when sub.f4 goes negative, state 1 sets sub.f4 = (sub.f2 & 0x1F) +
- * 8, state = 2, fAC = 0xD; state 2 sets sub.f4 = 7, state = 3, fAC = 0xE; state 3 sets mask 0x01
- * of sub.flags. After the switch, when mask 0x10 of sub.flags is set, sets f0D = 0 and mask 0x01
- * of sub.flags. */
-void func_801070B4(StgRec *rec) {
+/* Roaming actor behaviour f09 0xD (st03 D_80116870 entry 13): rests on the spot through three timed animations (0xC for 14 frames, 0xD
+ * for 8 to 39 at random, 0xE for 7), then sets group flag 0x01; group flag 0x10 cuts it short with f0D = 0. Stg_roamer_step repeats it
+ * f0D times. */
+void Stg_roamer_rest(StgRec *rec) {
     StgTail348 *sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
 
     switch (rec->state) {
