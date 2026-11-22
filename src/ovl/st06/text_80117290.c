@@ -2398,17 +2398,18 @@ void func_8011C5E0(StgRec *rec, u32 dispatch_arg) {
     rec->f09 = rec->f09 + 1;
 }
 
-/* Stg_route_update_speed(r). When Stg_route_check_entry(r) is 0 (low halfword): func_8002FEA4(r, f44, 0, 0). Otherwise f09 = 2, fDE += f44 * 3 >> 5 and Stg_track_place_record(r). */
-void func_8011C618(StgRec *r, u32 extra) {
-    Stg_route_update_speed((u8 *)r);
-    if (((u32)Stg_route_check_entry((u8 *)r) << 0x10) == 0) {
+/* Track actor step 1: updates the speed (Stg_route_update_speed); until Stg_route_check_entry reports the cell's entry reached it
+ * moves forward by f44 (func_8002FEA4); then goes to step 2 (Stg_track_actor_turn_corner), starts the blend fDE and places the record. */
+void Stg_track_actor_move(StgRec *rec, u32 extra) {
+    Stg_route_update_speed((u8 *)rec);
+    if (((u32)Stg_route_check_entry((u8 *)rec) << 0x10) == 0) {
         /* NEEDED: Caching f44 changes 24 lines (124 -> 144 B). */
-        func_8002FEA4((u8 *)r, r->f44, 0, 0);
+        func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
         return;
     }
-    r->f09 = 2;
-    r->fDE = (u16)r->fDE + ((s32)(r->f44 * 3) >> 5);
-    Stg_track_place_record((u8 *)r);
+    rec->f09 = 2;
+    rec->fDE = (u16)rec->fDE + ((s32)(rec->f44 * 3) >> 5);
+    Stg_track_place_record((u8 *)rec);
 }
 
 /* Cell transition state at record offset 0xCC. */

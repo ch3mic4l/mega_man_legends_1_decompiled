@@ -1477,17 +1477,18 @@ void func_80109B44(StgRec *r, u32 unused) {
 void Stg_route_update_speed(u8 *);
 void Stg_track_place_record(StgRec *);
 s32 Stg_route_check_entry(u8 *);
-/* Calls Stg_route_update_speed(rec). When the halfword result of Stg_route_check_entry(rec) is 0 it moves the record with func_8002FEA4(rec, f44, 0, 0); otherwise f09 = 2, the halfword at +0xDE += (f44 * 3) >> 5 and Stg_track_place_record(rec) is called. */
-void func_80109B7C(StgRec *r, u32 unused) {
-    Stg_route_update_speed((u8 *)r);
+/* Track actor step 1: updates the speed (Stg_route_update_speed); until Stg_route_check_entry reports the cell's entry reached it
+ * moves forward by f44 (func_8002FEA4); then goes to step 2 (Stg_track_actor_turn_corner), starts the blend fDE and places the record. */
+void Stg_track_actor_move(StgRec *rec, u32 unused) {
+    Stg_route_update_speed((u8 *)rec);
     /* arg0->f44 stays two rereads: a local for it costs 24 differing lines (124 -> 144 B). */
-    if (((u32)Stg_route_check_entry((u8 *)r) << 0x10) == 0) {
-        func_8002FEA4((u8 *)r, r->f44, 0, 0);
+    if (((u32)Stg_route_check_entry((u8 *)rec) << 0x10) == 0) {
+        func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
         return;
     }
-    *((u8 *)r + 0x9) /* PS1-layout */ = 2;
-    *(u16 *)((u8 *)r + 0xDE) /* PS1-layout */ = *(u16 *)((u8 *)r + 0xDE) /* PS1-layout */ + ((s32)(r->f44 * 3) >> 5);
-    Stg_track_place_record(r);
+    *((u8 *)rec + 0x9) /* PS1-layout */ = 2;
+    *(u16 *)((u8 *)rec + 0xDE) /* PS1-layout */ = *(u16 *)((u8 *)rec + 0xDE) /* PS1-layout */ + ((s32)(rec->f44 * 3) >> 5);
+    Stg_track_place_record(rec);
 }
 
 /* The sub-record at 0xCC as Stg_track_actor_turn_corner sees it (PS1-layout: offsets from 0xCC, with the StgRec offsets the same bytes have). */

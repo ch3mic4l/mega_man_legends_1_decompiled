@@ -4194,19 +4194,19 @@ s32 Stg_route_check_entry(u8 *);
 void Stg_track_place_record(StgRec *);
 void Stg_route_update_speed(u8 *);
 
-/* Calls Stg_route_update_speed(rec). When the low halfword of Stg_route_check_entry(rec) is 0 it calls func_8002FEA4(rec, f44, 0, 0) and returns. Otherwise
- * it sets the byte +9 to 2, adds (f44 * 3) >> 5 to the halfword +0xDE and calls Stg_track_place_record(rec). */
-void func_80120ED4(StgRec *obj) {
-    Stg_route_update_speed((u8 *)obj);
-    if (((u32)Stg_route_check_entry((u8 *)obj) << 0x10) == 0) {
+/* Track actor step 1: updates the speed (Stg_route_update_speed); until Stg_route_check_entry reports the cell's entry reached it
+ * moves forward by f44 (func_8002FEA4); then goes to step 2 (Stg_track_actor_turn_corner), starts the blend fDE and places the record. */
+void Stg_track_actor_move(StgRec *rec) {
+    Stg_route_update_speed((u8 *)rec);
+    if (((u32)Stg_route_check_entry((u8 *)rec) << 0x10) == 0) {
         /* NEEDED (formlint): reread `obj->f44` x2 cached in a new local of the field's own type: 24 differing
          * lines, size 124 -> 144 B. */
-        func_8002FEA4((u8 *)obj, obj->f44, 0, 0); /* f44 read twice: cached in a local it is 24 differing lines, 144 B against 124 */
+        func_8002FEA4((u8 *)rec, rec->f44, 0, 0); /* f44 read twice: cached in a local it is 24 differing lines, 144 B against 124 */
         return;
     }
-    *((u8 *)obj + 0x9) /* PS1-layout */ = 2;
-    *(u16 *)((u8 *)obj + 0xDE) /* PS1-layout */ = *(u16 *)((u8 *)obj + 0xDE) /* PS1-layout */ + ((s32)(obj->f44 * 3) >> 5);
-    Stg_track_place_record(obj);
+    *((u8 *)rec + 0x9) /* PS1-layout */ = 2;
+    *(u16 *)((u8 *)rec + 0xDE) /* PS1-layout */ = *(u16 *)((u8 *)rec + 0xDE) /* PS1-layout */ + ((s32)(rec->f44 * 3) >> 5);
+    Stg_track_place_record(rec);
 }
 
 /* The sub-record at 0xCC as Stg_route_check_entry sees it (PS1-layout: offsets from 0xCC, with the StgRec offsets the same bytes have). */
