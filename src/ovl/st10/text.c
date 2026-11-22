@@ -432,7 +432,7 @@ void func_80100E68(StgRec *h) {
     StgFx *fx;
 
     actor = PS1_P(StgRec, D_800C4C6C[0]);
-    switch (*(s8 *)&object_rec->f0D) { /* lb: the state byte is loaded signed */
+    switch ((s8)object_rec->f0D) { /* lb: the state byte is loaded signed */
     case 0:
         object_rec->savedPos.x = -0x220C;
         object_rec->savedPos.y = -0x201;
