@@ -6682,15 +6682,17 @@ s32 Moji_cmd_BF_jump(MojiSlot *slot) {
     return 1;
 }
 
-/* Steps the draw position over one element of the message text: a 0xD5 element is its length byte (+1) plus 2 long, any other is 3 bytes. */
-void func_8005753C(MojiSlot *slot) {
-    u8 *p = PS1_P(u8, slot->draw);
+/* Draw opcodes 0xBF and 0xD5 share this handler. The 0xD5 byte
+ * supplies a payload length at +1. Advance past that payload and its
+ * two-byte header, or past the fixed three-byte 0xBF element. */
+void Moji_draw_skip_element(MojiSlot *slot) {
+    u8 *element = PS1_P(u8, slot->draw);
     u8 *next;
 
-    if (p[0] == 0xD5) { /* PS1-layout: the element's tag byte +0 */
-        next = p + (p[1] + 2); /* PS1-layout: its length byte +1 */
+    if (element[0] == 0xD5) { /* PS1-layout: the element's tag byte +0 */
+        next = element + (element[1] + 2); /* PS1-layout: its length byte +1 */
     } else {
-        next = p + 3; /* PS1-layout: the fixed size */
+        next = element + 3; /* PS1-layout: the fixed size */
     }
     slot->draw = PS1_A(next);
 }

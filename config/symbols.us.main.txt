@@ -977,3 +977,4 @@ Moji_clear_time_seconds_tens = 0x80097FFA;
 Moji_clear_time_seconds_ones = 0x80097FFB;
 Stage_choice_get = 0x8003B360; // type:func
 Pool_take_child_effect_slot = 0x80031598; // type:func
+Moji_draw_skip_element = 0x8005753C; // type:func

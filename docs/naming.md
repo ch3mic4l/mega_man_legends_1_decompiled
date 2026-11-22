@@ -5234,3 +5234,9 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st05:func_801183FC` | `St05_step_paprika_voice_cue` (proposed) | func | m7-stgsingle8 r1. D_801318D8[3]; mandatory counter width and cast changes stay for body review. |
 | `st05:func_80118640` | `St05_step_paprika_scene_flag` (proposed) | func | m7-stgsingle8 r1. D_801318D8[5] signals 0x641. Its mandatory plain cast removal stays for body review. |
 | `st05:func_80118684` | `St05_finish_paprika_scene` (proposed) | func | m7-stgsingle8 r1. D_801318D8[6] returns to the idle handler. Its mandatory plain cast removal stays for body review. |
+
+### m7-mainname10 r1 continued
+
+| Symbol | Name | Kind | Evidence |
+| --- | --- | --- | --- |
+| `main 0x8005753C` | `Moji_draw_skip_element` (was `func_8005753C`) | func | Linked draw opcode entries 0xBF and 0xD5 at 0x8008ADC0 and 0x8008AE18 point here. The handler advances the draw cursor by 3 for 0xBF or by the length byte plus 2 for 0xD5. |
