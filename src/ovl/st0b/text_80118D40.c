@@ -76,7 +76,7 @@ void func_8001F070(void);
 void func_80100AF8(StgRec *arg0);
 void Stg_draw_color_overlay_a(u8 r, u8 g, u8 b, u16 t);
 extern u8 D_80119D04;
-void func_80100C34(StgHdlRec *h);
+void St0b_step_scene_overlay_fade(StgHdlRec *h);
 void func_80100CAC(StgHdlRec *h);
 void func_8003187C(u8 *arg0);
 void func_80100D10(StgHdlRec *h);

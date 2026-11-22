@@ -144,3 +144,4 @@ St0b_step_scene_offset_ramp = 0x80102704; // type:func
 St0b_step_scene_offset_with_cues = 0x801027F4; // type:func
 St0b_finish_scene_and_request_boat_shop = 0x8010255C; // type:func
 St0b_step_lake_battle_setup = 0x801006F0; // type:func
+St0b_step_scene_overlay_fade = 0x80100C34; // type:func

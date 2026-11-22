@@ -376,14 +376,15 @@ void func_80100AF8(StgRec *rec) {
 }
 
 
-/* When D_80119D04 is not 0: Stg_draw_color_overlay_a(D_80119D04, D_80119D04, D_80119D04, 2) and D_80119D04 decrements. When f10 is 0x64, f0D of the record at f24 = 0. */
-void func_80100C34(StgHdlRec *h) {
+/* Draw and decrement the grayscale scene overlay while its level
+ * is nonzero. At scene frame 0x64, reset the linked actor cue byte. */
+void St0b_step_scene_overlay_fade(StgHdlRec *scene) {
     if (D_80119D04 != 0) {
         Stg_draw_color_overlay_a(D_80119D04, D_80119D04, D_80119D04, 2);
         D_80119D04 -= 1;
     }
-    if (((StgRec *)h)->f10 == 0x64) {
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f0D = 0;
+    if (((StgRec *)scene)->f10 == 0x64) {
+        PS1_P(StgRec, ((StgRec *)scene)->f24)->f0D = 0;
     }
 }
 
