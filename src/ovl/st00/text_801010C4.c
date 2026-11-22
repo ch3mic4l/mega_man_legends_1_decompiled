@@ -1167,11 +1167,11 @@ void Stg_actor_turn_to_player(StgRec *rec) {
     }
 }
 
-/* Mode 2 of the hopping +0x328 actor (entry 2 of its f09 table st00 D_8011BEA8): the wander walk. Each frame it turns f56 by the fixed
- * step f66 (0 or +-0x10 from Stg_turn_pick_weighted), walks 0x34 on the ground (sound 0xB0 when fA6 == 1) and probes the walls.
- * A height change of 0x21 or more (position restored) or a wall (func_8004B414 mask 0xF00) gives mode 1 (Stg_actor_turn_to_player)
- * with f0E = 4 when group flag 0x10 is set, else 2; otherwise group flag 0x10 set means group flag 1 ("mode done") at once. */
-void Stg_actor_wander_walk(StgRec *rec) {
+/* A state handler of an actor slot whose group sits at +0x328 (PS1-layout, as Stg_actor_approach_pick_attack's; the byte +0xA is the phase, 0 sets +0xAC = 1 and the group's +0x8 = 0 and falls into 1).
+ * Phase 1 plays sound 0xB0 when +0xA6 is 1, turns +0x56 by the constant +0x66, moves the record (func_8002FEA4), takes func_8004B414's result into the group's +0x48 and the height
+ * +0x16 from func_80048E6C. A height more than 0x20 from +0x2E restores the motion block from its second copy and, like a +0x48 with bits 0xF00, sends the record to +0x9 = 1, +0xA = 0 and
+ * +0xE = 4 (group flag 0x10 set) or 2; otherwise group flag 0x10 set also sets flag 1. */
+void func_80102AE0(StgRec *rec) {
     u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
     s32 height;
 
