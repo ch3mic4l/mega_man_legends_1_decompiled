@@ -175,3 +175,4 @@ St17_step_orbit_turn_countdown = 0x8010B190; // type:func
 St17_start_orbit_rise_on_cue = 0x8010B224; // type:func
 St17_step_orbit_rise_countdown = 0x8010B290; // type:func
 St17_step_orbit_return_move_countdown = 0x8010B3B4; // type:func
+St17_step_orbit_turn_to_pose_restore = 0x8010B420; // type:func

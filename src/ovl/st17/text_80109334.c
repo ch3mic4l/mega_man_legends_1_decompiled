@@ -1205,12 +1205,11 @@ void St17_step_orbit_return_move_countdown(StgRec *actor) {
     ((St17CursorRec *)actor)->cursor.f02 -= 1;
 }
 
-/* Turn the object heading and call St17_restore_orbit_start_pose when fA7 is nonzero.
- * The object kind is not identified. */
-void func_8010B420(StgRec *obj) {
-    obj->f56 = (obj->f56 - 0x20) & 0xFFF;
-    if (obj->fA7 != 0) {
-        St17_restore_orbit_start_pose(obj);
+/* Turn the actor and restore its saved start pose when fA7 signals a cue. */
+void St17_step_orbit_turn_to_pose_restore(StgRec *actor) {
+    actor->f56 = (actor->f56 - 0x20) & 0xFFF;
+    if (actor->fA7 != 0) {
+        St17_restore_orbit_start_pose(actor);
     }
 }
 
