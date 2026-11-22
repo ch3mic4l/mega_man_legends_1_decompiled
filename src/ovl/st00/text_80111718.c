@@ -2817,7 +2817,7 @@ void func_80115E34(StgRec *h) {
 void func_80115E48(StgRec *rec) {
 }
 
-/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80115E50(StgRec *rec) {
     func_80031A4C((u8 *)rec);
 }
@@ -3198,7 +3198,7 @@ void func_80116A68(StgRec *obj) {
     obj->f08++;
 }
 
-/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80116A7C(StgRec *rec) {
     func_80031A4C((u8 *)rec);
 }
@@ -3229,7 +3229,7 @@ void func_80116B28(StgRec *rec) {
     func_80116A9C(rec);
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80116B5C(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
@@ -3694,7 +3694,7 @@ void func_80117A94(u8 *record_bytes) {
     }
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80117B68(u8 *rec) {
     func_80031988(rec);
 }

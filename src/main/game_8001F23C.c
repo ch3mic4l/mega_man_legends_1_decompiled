@@ -117,7 +117,7 @@ extern s8 D_800C356C[]; /* beyond the gp window: an incomplete array only so the
 extern u8 D_800C4C48[];
 extern u32 Stage_overlay_entry_handlers[]; /* per stage: PS1 code address of the stage's step */
 void func_8002EE90(s32 a, s32 b);
-void func_80031AA4(void);
+void Pool_flush_pending_frees(void);
 void Stage_reset_low_work(void);
 void Hit_queues_reset(void);
 void Nearobj_state_clear(void);
@@ -144,7 +144,7 @@ s32 Stage_enter_selected_area(void) {
         func_8001F5E4();
         Cd_yield_until_idle(0);
         func_8002EE90(0x3FE, 0x80);
-        func_80031AA4();
+        Pool_flush_pending_frees();
     }
     PS1_FN(StepFn, Stage_overlay_entry_handlers[stage])();
     if (D_800C4C48[0] == 0) {

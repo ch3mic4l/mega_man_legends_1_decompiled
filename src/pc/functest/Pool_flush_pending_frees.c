@@ -1,6 +1,6 @@
-/* Equivalence test of the FUNCTIONAL `func_80031AA4` (src/main/game_80031618.c): the pool frame's release step. It takes the eight "pending free" words
+/* Equivalence test of the FUNCTIONAL `Pool_flush_pending_frees` (src/main/game_80031618.c): the pool frame's release step. It takes the eight "pending free" words
  * (clearing them) and clears those bits in the eight in-use words they belong to. Boot rung of `build/pc/fncov/default.json`.
- * The expectation comes from the original asm, read instruction by instruction (func_80031AA4.s of the matching build's split):
+ * The expectation comes from the original asm, read instruction by instruction (Pool_flush_pending_frees.s of the matching build's split):
  *
  *   - the eight pending words are loaded first, all of them, into eight registers (D_80098A60, D_8009880C, D_80098B64, D_80098808, D_800988C8,
  *     D_800988CC, D_80098818, D_80098A4C), then the in-use word of the first pair is loaded, then all eight pending words are stored as zero;
@@ -26,7 +26,7 @@
 
 #define SIGN_BIT (1u << 31) /* a 32-bit value, not an address */
 
-void func_80031AA4(void);
+void Pool_flush_pending_frees(void);
 
 #define AREA_LO 0x00097F00u /* the sixteen words lie in 0x987CC..0x98B64; margins on both sides */
 #define AREA_LEN 0xD00u
@@ -105,12 +105,12 @@ static void run_case(const u32 pending[8], const u32 inuse[8], u32 tag) {
     asm_model(shadow);
     FT_CHECK(memcmp(shadow, want, AREA_LEN) == 0);
 
-    func_80031AA4();
+    Pool_flush_pending_frees();
 
     ok = memcmp(ps1ram + AREA_LO, want, AREA_LEN) == 0;
     if (!ok) {
         u32 j;
-        fprintf(stderr, "func_80031AA4: memory differs from the expected image (case %u)\n", tag);
+        fprintf(stderr, "Pool_flush_pending_frees: memory differs from the expected image (case %u)\n", tag);
         for (j = 0; j < AREA_LEN; j++)
             if (ps1ram[AREA_LO + j] != want[j]) {
                 fprintf(stderr, "  +0x%X (0x%X): got 0x%02X want 0x%02X\n", j, AREA_LO + j, ps1ram[AREA_LO + j], want[j]);
@@ -120,7 +120,7 @@ static void run_case(const u32 pending[8], const u32 inuse[8], u32 tag) {
     FT_CHECK(ok);
 }
 
-void functest_func_80031AA4(void) {
+void functest_Pool_flush_pending_frees(void) {
     static const u32 EDGE[] = {0u, 1u, SIGN_BIT, 0xFFFFFFFFu, 0x7FFFFFFFu, 0xFFFFFFFEu, 0x55555555u, 0xAAAAAAAAu, 0x0000FFFFu, 0xFFFF0000u};
     enum { NEDGE = sizeof(EDGE) / sizeof(EDGE[0]) };
     u32 pending[8], inuse[8], tag = 1, i, j, k;

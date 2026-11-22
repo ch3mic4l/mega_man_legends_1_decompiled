@@ -97,7 +97,7 @@ void functest_func_80031618(void);
 void functest_func_8001DCD0(void);
 void functest_func_80039820(void);
 void functest_st00_Stg_spawn_effect_rows(void);
-void functest_func_80031AA4(void);
+void functest_Pool_flush_pending_frees(void);
 void functest_func_80031D5C(void);
 void functest_Load_screen_quads_init(void);
 void functest_func_8004E304(void);
