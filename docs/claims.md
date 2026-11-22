@@ -1696,6 +1696,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle16 r1: st0b text_80101270.c 80101524 Lake Jyun boat arrival and exact symbol entry | in progress |
 | farmhits (lane1) | m7-stgsingle16 r1: st0b 80102BDC, 80102CB4 and 80103144 in text_80101270.c and declarations in text_8010A110.c, text_80116A88.c and text_80118D40.c; st05 801075B4, 801076E8 and 8010781C in text_801060D4.c and their exact st05 declarations and symbol rows | in progress |
 | farmhits (lane1) | m7-stgsingle16 r1: st04 text.c 801053BC scene dialogue entry selector, its call in 8010506C and its exact symbol row | in progress |
+| farmhits (lane1) | m7-stgsingle16 r1: st0b 8010E698, 8010E72C and 8010E7C0 in text_8010A110.c and their declarations in text_80116A88.c and text_80118D40.c, plus scoped symbol rows | in progress |
 
 ## Coordination point: `game_80037534.c`
 
