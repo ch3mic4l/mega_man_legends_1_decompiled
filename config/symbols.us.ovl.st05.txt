@@ -326,3 +326,4 @@ St05_advance_intro_actor_mode = 0x80103744; // type:func
 St05_release_effect_pool_and_spawn_intro_actor = 0x80103660; // type:func
 St05_spawn_intro_actor_on_cue = 0x801036C8; // type:func
 St05_spawn_tron_talk_point_and_paprika = 0x801016F0; // type:func
+Stg_paid_heal_event_step = 0x801280A8; // type:func
