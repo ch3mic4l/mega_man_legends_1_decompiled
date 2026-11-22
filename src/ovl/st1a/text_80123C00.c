@@ -110,28 +110,49 @@ void MainGate_move_and_reattach_foe_part(StgRec *part) {
     }
 }
 
+/* Kind 0x35 of the class-0x60 pool, dispatched by D_8012D81C[0x35].
+ * Each slot is 0x10C bytes. Its matrix ends at 0xAC, before the render position. */
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    STG_REC_010_A
+    STG_REC_048_GENERIC
+    u8 pad4C[8];
+    SVECTOR angles;
+    u8 pad5C[0x1C];
+    s32 f78;
+    u8 pad7C[0x10];
+    MATRIX matrix;
+    StgPos render_pos;
+    s32 fB4;
+} MainGateScaledPose;
+PS1_LAYOUT(MainGateScaledPose, 0xB8);
+STATIC_ASSERT(STG_OFF(MainGateScaledPose, angles) == 0x54, maingate_scaled_pose_angles);
+STATIC_ASSERT(STG_OFF(MainGateScaledPose, matrix) == 0x8C, maingate_scaled_pose_matrix);
+STATIC_ASSERT(STG_OFF(MainGateScaledPose, render_pos) == 0xAC, maingate_scaled_pose_render_pos);
+
 extern VECTOR D_80133198[];
 void func_8002F9C4(u8 *, u8 *);
 /* Object step: on the first call (f08 == 0) sets flag bits 1-2, copies the position block to +0xAC, starts the animation 0x31 then 0x35, sets the tint to
  * 0x808080 and advances f08. Every call turns the position into the fixed-point words f1C / f20 / f24 (<< 16), rebuilds the rotation matrix at +0x8C from the
  * angles at +0x54, scales it by D_80133198 and copies the position block to +0xAC again. */
 void func_80123F24(ObjHdr *h) {
-    if (((StgRec *)h)->f08 == 0) {
-        ((StgRec *)h)->f00 |= 6;
-        *(Bytes8 *)((u8 *)h + 0xAC) = *(Bytes8 *)((u8 *)h + 0x14); /* PS1-layout */
-        ((StgRec *)h)->f02 = 0x31;
-        func_8002F9C4((u8 *)h, (u8 *)&((StgRec *)h)->f03);
-        ((StgRec *)h)->f02 = 0x35;
-        ((StgRec *)h)->fB4 = 0x808080;
-        ((StgRec *)h)->f78 = 0;
-        ((StgRec *)h)->f08++;
+    if (((MainGateScaledPose *)h)->f08 == 0) {
+        ((MainGateScaledPose *)h)->f00 |= 6;
+        PS1_COPY_BYTES8(((MainGateScaledPose *)h)->render_pos, ((MainGateScaledPose *)h)->pos);
+        ((MainGateScaledPose *)h)->f02 = 0x31;
+        func_8002F9C4((u8 *)h, (u8 *)&((MainGateScaledPose *)h)->f03);
+        ((MainGateScaledPose *)h)->f02 = 0x35;
+        ((MainGateScaledPose *)h)->fB4 = 0x808080;
+        ((MainGateScaledPose *)h)->f78 = 0;
+        ((MainGateScaledPose *)h)->f08++;
     }
-    ((StgRec *)h)->f1C = (u32)(s32)((StgRec *)h)->pos.x << 16;
-    ((StgRec *)h)->f20 = (u32)(s32)((StgRec *)h)->pos.y << 16;
-    ((StgRec *)h)->f24 = (u32)(s32)((StgRec *)h)->pos.z << 16;
-    RotMatrixYXZ((SVECTOR *)((u8 *)h + 0x54) /* PS1-layout */, (MATRIX *)((u8 *)h + 0x8C) /* PS1-layout */);
-    ScaleMatrix((MATRIX *)((u8 *)h + 0x8C), D_80133198); /* PS1-layout */
-    *(Bytes8 *)((u8 *)h + 0xAC) = *(Bytes8 *)((u8 *)h + 0x14); /* PS1-layout */
+    ((MainGateScaledPose *)h)->f1C = (u32)(s32)((MainGateScaledPose *)h)->pos.x << 16;
+    ((MainGateScaledPose *)h)->f20 = (u32)(s32)((MainGateScaledPose *)h)->pos.y << 16;
+    ((MainGateScaledPose *)h)->f24 = (u32)(s32)((MainGateScaledPose *)h)->pos.z << 16;
+    RotMatrixYXZ(&((MainGateScaledPose *)h)->angles, &((MainGateScaledPose *)h)->matrix);
+    ScaleMatrix(&((MainGateScaledPose *)h)->matrix, D_80133198);
+    PS1_COPY_BYTES8(((MainGateScaledPose *)h)->render_pos, ((MainGateScaledPose *)h)->pos);
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_801331A8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
