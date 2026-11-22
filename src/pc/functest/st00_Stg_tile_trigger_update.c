@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, camera and point coordinates, GTE register numbers and expected words derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8011216C` of the st00 overlay (src/ovl/st00/text.c; the C symbol of the PC build is st00__func_8011216C): the per-frame step of a
- * stage-object record that runs its state handler and then colours the record by where it lies against the player. The asm is func_8011216C.s of the matching build's split:
+/* Equivalence test of the FUNCTIONAL `Stg_tile_trigger_update` of the st00 overlay (src/ovl/st00/text.c; the C symbol of the PC build is st00__Stg_tile_trigger_update): the per-frame step of a
+ * stage-object record that runs its state handler and then colours the record by where it lies against the player. The asm is Stg_tile_trigger_update.s of the matching build's split:
  *
  *   - the handler is the code address D_8011C928[byte +8] (a table of u32 at 0x8011C928), called with the record; it may change any field, and everything below reads the
  *     record after it;
@@ -50,7 +50,7 @@
 #define M_PI 3.14159265358979323846
 #endif
 
-void st00__func_8011216C(void *rec);
+void st00__Stg_tile_trigger_update(void *rec);
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: zero in the test's RAM until filled */
 
 #define REC_OFF 0x001F0000u   /* the record */
@@ -371,7 +371,7 @@ typedef struct {
 } Lit;
 
 static unsigned fx_fail;
-#define RK(c) do { if (!(c)) { fx_fail++; fprintf(stderr, "st00 func_8011216C (%s): check failed: %s (line %d)\n", what, #c, __LINE__); } } while (0)
+#define RK(c) do { if (!(c)) { fx_fail++; fprintf(stderr, "st00 Stg_tile_trigger_update (%s): check failed: %s (line %d)\n", what, #c, __LINE__); } } while (0)
 
 static int run_case(const Case *c, const char *what, const Lit *lit) {
     Img img_m, img_c;
@@ -398,7 +398,7 @@ static int run_case(const Case *c, const char *what, const Lit *lit) {
 
     setup(c);
     restore_gte();
-    st00__func_8011216C(rec);
+    st00__Stg_tile_trigger_update(rec);
     snap(&img_c);
     pc_gte_get_regs(gte_c);
     memcpy(calls_c, h_calls, sizeof(calls_c));
@@ -407,7 +407,7 @@ static int run_case(const Case *c, const char *what, const Lit *lit) {
     if (memcmp(&img_m, &img_c, sizeof(Img)) != 0) {
         for (k = 0; k < sizeof(Img); k++)
             if (((u8 *)&img_m)[k] != ((u8 *)&img_c)[k]) {
-                fprintf(stderr, "st00 func_8011216C (%s): the image differs from the model at offset 0x%X (%s +0x%X): C 0x%02X, model 0x%02X\n", what, k,
+                fprintf(stderr, "st00 Stg_tile_trigger_update (%s): the image differs from the model at offset 0x%X (%s +0x%X): C 0x%02X, model 0x%02X\n", what, k,
                         k < REC_LEN ? "record" : k < REC_LEN + IDX_LEN ? "idx" : "other", k < REC_LEN ? k : k - REC_LEN, ((u8 *)&img_c)[k], ((u8 *)&img_m)[k]);
                 break;
             }
@@ -415,7 +415,7 @@ static int run_case(const Case *c, const char *what, const Lit *lit) {
     }
     for (k = 0; k < 64; k++)
         if (gte_m[k] != gte_c[k]) {
-            fprintf(stderr, "st00 func_8011216C (%s): GTE register %u differs from the model: C 0x%08X, model 0x%08X\n", what, k, gte_c[k], gte_m[k]);
+            fprintf(stderr, "st00 Stg_tile_trigger_update (%s): GTE register %u differs from the model: C 0x%08X, model 0x%08X\n", what, k, gte_c[k], gte_m[k]);
             ok = 0;
             break;
         }
@@ -438,21 +438,21 @@ static int run_case(const Case *c, const char *what, const Lit *lit) {
             ok = 0;
         if (lit->gte_mode == 1) {
             if (memcmp(gte_c, g_gte_pre, sizeof(gte_c)) != 0) {
-                fprintf(stderr, "st00 func_8011216C (%s): the GTE changed, the row expects it untouched\n", what);
+                fprintf(stderr, "st00 Stg_tile_trigger_update (%s): the GTE changed, the row expects it untouched\n", what);
                 ok = 0;
             }
         } else if (lit->gte_mode == 2) {
             for (j = 0; j < 3; j++) {
                 if ((s32)gte_c[17 + j] != lit->sz[j]) {
-                    fprintf(stderr, "st00 func_8011216C (%s): SZ%u = 0x%X, want 0x%X\n", what, 1 + j, gte_c[17 + j], (u32)lit->sz[j]);
+                    fprintf(stderr, "st00 Stg_tile_trigger_update (%s): SZ%u = 0x%X, want 0x%X\n", what, 1 + j, gte_c[17 + j], (u32)lit->sz[j]);
                     ok = 0;
                 }
                 if ((s32)gte_c[25 + j] != lit->mac[j]) {
-                    fprintf(stderr, "st00 func_8011216C (%s): MAC%u = 0x%X, want 0x%X\n", what, 1 + j, gte_c[25 + j], (u32)lit->mac[j]);
+                    fprintf(stderr, "st00 Stg_tile_trigger_update (%s): MAC%u = 0x%X, want 0x%X\n", what, 1 + j, gte_c[25 + j], (u32)lit->mac[j]);
                     ok = 0;
                 }
                 if (lit->sx[j] != INT_MIN && (s16)(gte_c[12 + j] & 0xFFFFu) != (s16)lit->sx[j]) {
-                    fprintf(stderr, "st00 func_8011216C (%s): SX%u = %d, want %d\n", what, j, (s16)(gte_c[12 + j] & 0xFFFFu), lit->sx[j]);
+                    fprintf(stderr, "st00 Stg_tile_trigger_update (%s): SX%u = %d, want %d\n", what, j, (s16)(gte_c[12 + j] & 0xFFFFu), lit->sx[j]);
                     ok = 0;
                 }
             }
@@ -702,7 +702,7 @@ static void model_controls(void) {
             dup2(saved, 2);
         }
         if (fx_fail == before)
-            fprintf(stderr, "st00 func_8011216C: the wrong model %d is not rejected by any row\n", w);
+            fprintf(stderr, "st00 Stg_tile_trigger_update: the wrong model %d is not rejected by any row\n", w);
         FT_CHECK(fx_fail > before);
         fx_fail = before;
         if (saved >= 0 && nul >= 0)
@@ -718,7 +718,7 @@ static void model_controls(void) {
         close(nul);
 }
 
-void functest_st00_func_8011216C(void) {
+void functest_st00_Stg_tile_trigger_update(void) {
     s16 old_table[1025];
     u32 i;
     Img saved;
@@ -749,7 +749,7 @@ void functest_st00_func_8011216C(void) {
     }
     FT_CHECK(fx_fail == fails0);
     if (getenv("FT_COUNTS") != NULL)
-        fprintf(stderr, "st00 func_8011216C: n %u skipped %u h %u %u %u %u %u %u %u %u kind_a %u k17f %u k17n %u 7b0 %u gte %u gz %u cf %u ct %u d1 %u d2 %u lo %u le %u\n", cnt.n, cnt.skipped,
+        fprintf(stderr, "st00 Stg_tile_trigger_update: n %u skipped %u h %u %u %u %u %u %u %u %u kind_a %u k17f %u k17n %u 7b0 %u gte %u gz %u cf %u ct %u d1 %u d2 %u lo %u le %u\n", cnt.n, cnt.skipped,
                 cnt.hidx[0], cnt.hidx[1], cnt.hidx[2], cnt.hidx[3], cnt.hidx[4], cnt.hidx[5], cnt.hidx[6], cnt.hidx[7], cnt.kind_a, cnt.k17_flag, cnt.k17_noflag, cnt.fl7b0, cnt.gte,
                 cnt.guard_zero, cnt.cond_false, cnt.cond_true, cnt.dark1, cnt.dark2, cnt.light_out, cnt.light_eq);
     for (i = 0; i < 8; i++)

@@ -275,7 +275,7 @@ void functest_Camera_scene_step(void);
 void functest_func_800317AC(void);
 void functest_func_8005CCF4(void);
 void functest_func_8003AC24(void);
-void functest_st00_func_8011216C(void);
+void functest_st00_Stg_tile_trigger_update(void);
 void functest_st00_func_80111718(void);
 void functest_st00_Stg_watch_update(void);
 void functest_st05_Stg_entry_setup(void);

@@ -758,15 +758,11 @@ void Stg_watch_spawn_list(StgRec *rec) {
  */
 extern u32 D_8011C928[];
 
-/* Calls D_8011C928[f08](obj). When f0D == 0xA it clears mask 0x02 of f00 and sets the node
- * word of record [word 0x44] of the STAGE_IDX table to the word at 0x30. When flag 0x606 is
- * set and f0D == 0x17 it clears mask 0x02 of f00. When flag 0x7B0 is clear it makes an offset
- * of 0x100 along X rotated about Y by f0C * 0x400 + f03 * 0x800 + 0x800, adds f38 to it, and
- * projects (scratchpad 0x08 matrix) the position at D_800B51C4 (a), that point (b) and f38
- * (c). When view c.vx != b.vx, the vz of the line b-c at a.vx plus b.vz is below a.vz, and the
- * screen x of a lies strictly between those of b and c, it sets f40 = 0x2404040 and returns.
- * Every other path sets f40 = 0x808080. */
-void func_8011216C(ObjHdr *h) {
+/* Per-frame update of the floor trigger (kind table st00 D_8011A6CC; its state table D_8011C928 holds Stg_tile_trigger_wait): runs
+ * the state, clears f00 mask 0x02 for kind 0xA (handing the word +0x30 to the stage entry table as the node of entry +0x44) and,
+ * with scene flag 0x606, for kind 0x17. Unless scene flag 0x7B0 is set it tints the trigger 0x2404040 when the player's screen
+ * point lies past its edge line, else 0x808080 (word +0x40). */
+void Stg_tile_trigger_update(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     SVECTOR scr_a, scr_b, scr_c, edge;
     VECTOR edge_off, view_a, view_b, view_c;

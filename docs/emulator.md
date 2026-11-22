@@ -1351,7 +1351,7 @@ ang 2048)` -> `(-256, -1, 6272, 2048)`** (flags 0x8000, `b7` = 2: the transfer t
 `(-256, -385, -1920)`). The decoded rectangles and coordinates are the data's; that the hit boxes are these entries' 512-unit cells is **not measured** (the position test compares the
 hit's computed position with the entry's, which `Map_trigger_lookup` derives from the trigger data).
 
-*What consumes 0x7B1: the door object (st00, `D_8011C928`, per object from `func_8011216C`, state byte `+8`).* Event 0x7B1 starts a local door opening, and the lock and the tile are the conditions:
+*What consumes 0x7B1: the door object (st00, `D_8011C928`, per object from `Stg_tile_trigger_update`, state byte `+8`).* Event 0x7B1 starts a local door opening, and the lock and the tile are the conditions:
  - state 0 `func_801124B0`: set-up (identity matrix, the tile `Map_cell_tile` of the object's point `+0x38` into `+0x44`, `+0x2C` = the IDX node word of that tile, `+0x30` = the HED node of that
    word's first word with bit 0x1000 cleared), state 1.
  - state 1 `func_80112568` (waiting): with 0x7B1 set, **the player's tile equal to `+0x44`** and **flag `0x7E0 + (s8 +0xD)` clear** it goes to state 2 (`+0xB` = 0x10, sets event 0x7B2, sound 0x105 at the object's point). (A

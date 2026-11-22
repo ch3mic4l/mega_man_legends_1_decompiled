@@ -519,16 +519,11 @@ void func_80117E6C(StgRec *r) {
 
 extern u32 D_8011E4C0[];
 
-/*
- * Per-frame step of an st09 stage object, the sibling of func_80119074 with the state table D_8011E4C0 (indexed by the byte at +0x08).
- * After the state handler: when the kind byte (+0x0D) is 0xA the object clears bit 1 of its flags and hands the word at +0x30 to the
- * stage entry table as the node of the entry that the word at +0x44 names; when scene flag 0x606 is set and the kind is 0x17, bit 1 of
- * the flags is cleared too. Unless scene flag 0x7B0 is set it then shades the object like func_80119074: it projects the player's
- * point, an edge point (0x100, 0, 0) turned by the angles at +0x0C and +0x03 and moved to the position at +0x38, and that position
- * itself, and stores 0x2404040 at +0x40 when the player's projection lies between the other two on screen and its depth is in front
- * of the line through them, else 0x808080.
- */
-void func_80118308(ObjHdr *h) {
+/* Per-frame update of the floor trigger (kind table st09 D_8011CEF0; its state table D_8011E4C0 holds Stg_tile_trigger_wait): runs
+ * the state, clears f00 mask 0x02 for kind 0xA (handing the word +0x30 to the stage entry table as the node of entry +0x44) and,
+ * with scene flag 0x606, for kind 0x17. Unless scene flag 0x7B0 is set it tints the trigger 0x2404040 when the player's screen
+ * point lies past its edge line, else 0x808080 (word +0x40). */
+void Stg_tile_trigger_update(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     SVECTOR scr_a, scr_b, scr_c, edge;
     VECTOR edge_off, view_a, view_b, view_c;

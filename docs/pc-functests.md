@@ -259,7 +259,7 @@ at the visited cell, the first quad's scale kept, `D_80098934` / byte 0 after `y
 The stops measured in r1: the user path (`--press cd:9+400 START --press cd:9+700 START --press pass:4400 START --frames 12000`) stopped at `Player_hit_react`
 (`frame_calls=4420`), the scripted path (`--press cd:9+400 START --press cd:9+700 CROSS --frames 9000`) at `func_80040818` (7340); neither moved because of this batch.
 The next stops of the user path (m7-userpath4): `func_8003AC24` (main, the HED lookup of the node paired with a key: literal rows, an asm model, flawed-model
-controls and seeded sweeps; 72,223 checks; the final C is 108 bytes against the original's 120, 15 differing lines); `st00:func_8011216C` (the per-frame step of a
+controls and seeded sweeps; 72,223 checks; the final C is 108 bytes against the original's 120, 15 differing lines); `st00:Stg_tile_trigger_update` (the per-frame step of a
 stage-object record: the state handler by byte +8, the IDX node for kind 0xA, bit 1 of byte 0 for kinds 0xA and 0x17, the colour 0x808080 / 0x2404040 from three RTPS
 projections and a depth interpolation; 856 bytes of C against 836, 59 differing lines: hand-written GTE code and the division): 20 literal rows (the image, the SZ /
 MAC / SXY registers by hand), the asm model on the real `RotMatrixY` / `ApplyMatrix` / GTE, nine flawed models, the collateral-store control, 60,000 seeded cases,

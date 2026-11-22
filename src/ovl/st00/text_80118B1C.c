@@ -460,7 +460,7 @@ PS1_LAYOUT(StgSpawnHdr, 12);
  * (the entry's index in the list, the record's byte 1) is appended to D_801224EC, which ends with 0xFF, 0xFF. Then the record's bytes 0x1C and 0x1D get
  * the low bytes of the header's halfwords +2 and +0 and its byte +8 = 1. */
 void Stg_watch_spawn_list(StgRec *rec);
-void func_8011216C(ObjHdr *h);
+void Stg_tile_trigger_update(ObjHdr *h);
 s32 func_8003AC24(s32);
 s32 Map_cell_tile(s16 *);
 /* The initial state handler of a stage-object record: byte 0 |= 6, the entry lookup of the record in the stage's entry table (func_8002F9C4 with the key
