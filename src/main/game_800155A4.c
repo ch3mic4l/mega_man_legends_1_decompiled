@@ -81,7 +81,7 @@ void Title_run_task(void);
 void Thread_request_reopen(void (*)(void));
 void Cd_enqueue_2(s32, s32, s32);
 extern u32 D_80082114[];
-void Pool_flush_pending_frees(void);
+void func_80031AA4(void);
 void Game_update_play_time(void);
 void Game_check_soft_reset(void);
 extern s16 D_80098A72[];
@@ -111,7 +111,7 @@ void Game_run_main_task(void) {
     PS1_SET_BYTE_QUAD(state->state, state->sub, state->cleared2, state->cleared3, 0, 0, 0, 0);
     while (1) {
         PS1_FN(StateCall, D_80082114[state->state])(state);
-        Pool_flush_pending_frees();
+        func_80031AA4();
         Game_update_play_time();
         Game_check_soft_reset();
         Thread_yield_with_value(1);

@@ -186,7 +186,7 @@ extern s32 D_800988C8[]; /* extent unknown; incomplete array preserves absolute 
 extern s32 D_80098838[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* Schedules a 0x48-byte effect slot to be freed and clears its first byte. Sets the slot's pending bit,
- * masks the pending word with the bank's in-use bits and leaves the final release to Pool_flush_pending_frees. */
+ * masks the pending word with the bank's in-use bits and leaves the final release to func_80031AA4. */
 void func_80031988(u8 *rec) {
     s32 bank_offset;
     s32 *pending;
@@ -228,14 +228,15 @@ void func_80031A4C(u8 *rec) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/Pool_flush_pending_frees.c (pc_functest: the pending-bit words cleared and the in-use words and-not'ed pair by pair, every other byte kept). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_80031AA4.c (pc_functest: the pending-bit words cleared and the in-use words and-not'ed pair by pair, every other byte kept). */
 /* Matching stopped at 94 differing lines: every access of the target is a full address pair, nothing shared (docs/hard.md). */
 /* D_800988C8 and D_80098838 are the first words of two bit-set arrays (declared above). */
 extern u32 D_80098A60, D_8009880C, D_80098B64, D_80098808, D_800988CC, D_80098818, D_80098A4C; /* pending bits */
 extern u32 D_800989F0, D_800987E8, D_80098B20, D_800987CC, D_8009883C, D_800987EC, D_800989CC;  /* the words they are cleared from */
 
-/* Flushes the deferred frees during stage frame housekeeping by taking and clearing all eight pending words, then clearing the corresponding in-use bits. */
-void Pool_flush_pending_frees(void) {
+/* Flushes the deferred frees during stage frame housekeeping by taking and clearing all eight pending words, then clearing the corresponding in-use bits.
+ * Proposed name: Pool_flush_pending_frees. */
+void func_80031AA4(void) {
     u32 pending_16x10c = D_80098A60, pending_3c0 = D_8009880C, pending_5a4 = D_80098B64, pending_32x10c = D_80098808;
     u32 pending_48_bank0 = D_800988C8[0], pending_48_bank1 = D_800988CC, pending_24 = D_80098818, pending_50 = D_80098A4C;
 
@@ -257,7 +258,7 @@ void Pool_flush_pending_frees(void) {
     D_800989CC &= ~pending_50;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", Pool_flush_pending_frees);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_80031AA4);
 #endif
 
 /* Return a signed yaw step from current_angle toward the target bearing.

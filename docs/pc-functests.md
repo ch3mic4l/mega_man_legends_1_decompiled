@@ -66,7 +66,7 @@ The stage rung added the first overlay test, `st00_Stg_spawn_effect_rows` (calls
 `func_80031618`'s pool, no `rand()` drawn for a pass whose allocation fails; the pool, the in-use words, the effect record and the generator's next 8 draws
 against an asm model, every free count 0..64, scattered and edge patterns; 1,211 checks; m7-stage14).
 Round 4 (functest4) added six more leaf functions of the boot, title, stage-load and stage rungs, each with two independent expectations (by construction and an
-instruction-by-instruction asm model in the test) and 2-7 hand mutations that fail the test (in the task's report): `Pool_flush_pending_frees` (the pool release: eight pending
+instruction-by-instruction asm model in the test) and 2-7 hand mutations that fail the test (in the task's report): `func_80031AA4` (the pool release: eight pending
 words cleared into their in-use words, pair by pair, every other byte kept; 2,424 checks), `Load_screen_quads_init` (the two sets of ten POLY_FT4 texture fills: strips, the
 narrow last strip, the second row at 0x77, the page field, a full-image compare over four starting images; 320), `Map_overlay_select_stage_row` (the stage-table lookup: the byte
 loaded unsigned against `Game_stage` loaded signed, the 0xFF terminator tested first, decoy rows, a zero argument, every row; 31,392), `func_8004E304` (the box
