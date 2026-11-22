@@ -450,10 +450,10 @@ void func_80105178(StgRec *rec) {
 void func_8002F9C4(u8 *, u8 *);
 void func_80036478(u8 *, u8, u32);
 extern u32 D_80098844;
-/* Init of a stage object: flag bit 1, facing from f0C unless the kind (f03 & 0xF0) is 0x50, size words 0x200, group flags 0xE, work pairs cleared,
- * func_80036478 on +0x36C, sub->f34 = 0x7FFFFFFF, f6E/fB0/fB2 = descriptor byte 8, height from func_80048E6C (not kind 0x50). The kind picks f09
- * and the animation (func_800322A8). With f0C set, links a child from func_80031518 at sub->u38.link, placed 0x64 above the object. Colour 0x4210 last. */
-void func_80105360(StgRec *obj) {
+/* Mode slot 0 (init) of the roaming actor (st03 D_80116864): sets f00 mask 0x02, its facing from f0C (not for kind f03 & 0xF0 ==
+ * 0x50), group flags 0xE, the life f6E/fB0/fB2 from descriptor byte 8 and the ground height; the kind picks the first f09 state
+ * and animation. With f0C set it links a child from func_80031518 at sub.u38.link, 0x64 above it. Colour 0x4210 last. */
+void Stg_roamer_init(StgRec *obj) {
     StgTail348 *sub;
     StgRec *child;
 

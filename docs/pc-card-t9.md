@@ -610,8 +610,8 @@ Evidence tags as in T9p. The recipe is T9u's (`--support-at pass:7000` after the
 | Choice (recipe of T9u/T9v) | Stops cleared in this task, in order | Next stop now |
 |---|---|---|
 | **Support Car** (`pass:22000 DOWN`, `22300 DOWN`, `22600 DOWN`, `23000 CROSS`) | none | none in 200,000 frames (all 10 presses down) |
-| **Leave** (`pass:9000 DOWN`, `9200 DOWN`, `9400 CROSS`, 30,000 frames) | `st05:func_80110154` (108 B), `func_801101C0` (84 B), `func_80110214` (304 B), `func_80105D08` (292 B), `func_80107E08` (488 B) | **`st05:func_80107FF0`** (820 B, asm; all 9 presses down) |
-| **Item Development / OK** (`pass:22000 DOWN`, `22300 DOWN`, `22700 CROSS`, `27000 CROSS`, 120,000 frames) | the same five | **`st05:func_80107FF0`** (9 of 10 presses down, the last, pass 27,000, never went down: the run stops first) |
+| **Leave** (`pass:9000 DOWN`, `9200 DOWN`, `9400 CROSS`, 30,000 frames) | `st05:func_80110154` (108 B), `func_801101C0` (84 B), `func_80110214` (304 B), `func_80105D08` (292 B), `func_80107E08` (488 B) | **`st05:Stg_roamer_init`** (820 B, asm; all 9 presses down) |
+| **Item Development / OK** (`pass:22000 DOWN`, `22300 DOWN`, `22700 CROSS`, `27000 CROSS`, 120,000 frames) | the same five | **`st05:Stg_roamer_init`** (9 of 10 presses down, the last, pass 27,000, never went down: the run stops first) |
 | **Change Weapon** (`pass:9000 CROSS`, `9300 CROSS,12000`, `22000 DOWN`, `22400 CROSS`, `27500 CROSS`) | none | none in 150,000 frames (all 11 presses down) |
 | **Enhance Weapon** (the same first four, then `27500 DOWN`, `27900 CROSS`, 70,000 frames) | `support:Support_roll_enhance_weapon_cursor` (568 B) | **`main:func_80057144`** (64 B, asm; all 12 presses down) |
 
@@ -632,9 +632,9 @@ Test plumbing: `func_80105D08` and `func_801D9794` are C in their own overlays n
 
 **The cases [M].** After the last code commit of the series (`5ae75d11`; the later r2 commits do not touch the code paths; the PS1 side is `make check` green): two saves slot 1 and slot 2 (60,000 frames, six and seven presses), the corrupted card slot 1 and slot 2, Continue with the reference save (300,000 frames), without a card (four presses, 60,000 frames), the scripted New Game (9,000 frames): all exit status 0 at the frame limit and every press went down; none stops.
 
-**Left / the next stops.** Leave and Item Development "OK": `st05:func_80107FF0` (820 B). Enhance Weapon: `main:func_80057144` (64 B). Change Weapon and Support Car: none in 150,000 and 200,000 frames.
+**Left / the next stops.** Leave and Item Development "OK": `st05:Stg_roamer_init` (820 B). Enhance Weapon: `main:func_80057144` (64 B). Change Weapon and Support Car: none in 150,000 and 200,000 frames.
 
-### T9z: Enhance Weapon and Leave's stage objects, Item Development "OK" corrected (m7-card-t9z: `main:func_80057144`, `main:func_8005BF10`, `st05:func_80107FF0`, `func_801137AC`, `func_801139EC`, `func_80116254`; six of the six allowed)
+### T9z: Enhance Weapon and Leave's stage objects, Item Development "OK" corrected (m7-card-t9z: `main:func_80057144`, `main:func_8005BF10`, `st05:Stg_roamer_init`, `func_801137AC`, `func_801139EC`, `func_80116254`; six of the six allowed)
 
 Evidence tags as in T9p. The recipe is T9u's (`--support-at pass:7000` after the six Continue presses on the reference card, the presses of each choice after them, `--timeout` raised, each parallel run with its own `--log`). Every stop was measured at the commit that cleared the one before it; the table gives the final tip (`5c0ec6d6`; the code of the last conversion is `8d01fefe`).
 
@@ -643,7 +643,7 @@ Evidence tags as in T9p. The recipe is T9u's (`--support-at pass:7000` after the
 | Choice (recipe of T9u/T9v) | Stops cleared in this task, in order | Next stop now |
 |---|---|---|
 | **Support Car** (`pass:22000 DOWN`, `22300 DOWN`, `22600 DOWN`, `23000 CROSS`) | not rerun (T9y: none in 200,000 frames) | none in 200,000 frames (T9y) |
-| **Leave** (`pass:9000 DOWN`, `9200 DOWN`, `9400 CROSS`, 30,000 frames) | `st05:func_80107FF0` (820 B), `func_801137AC` (576 B), `func_801139EC` (1,152 B), `func_80116254` (300 B) | **`st05:func_80111898`** (1,108 B, asm: over 1,000 B, so FUNCTIONAL-first with a test; all 9 presses down) |
+| **Leave** (`pass:9000 DOWN`, `9200 DOWN`, `9400 CROSS`, 30,000 frames) | `st05:Stg_roamer_init` (820 B), `func_801137AC` (576 B), `func_801139EC` (1,152 B), `func_80116254` (300 B) | **`st05:func_80111898`** (1,108 B, asm: over 1,000 B, so FUNCTIONAL-first with a test; all 9 presses down) |
 | **Item Development / OK** (`pass:9000 CROSS`, `9300 CROSS,12000`, `22000 DOWN`, `22300 DOWN`, `22700 CROSS`, `27000 CROSS`, 120,000 frames; 12 presses with the six Continue ones) | none (see the correction below) | **none in 120,000 frames** (all 12 presses down) |
 | **Change Weapon** (`pass:9000 CROSS`, `9300 CROSS,12000`, `22000 DOWN`, `22400 CROSS`, `27500 CROSS`) | not rerun (T9y: none in 150,000 frames) | none in 150,000 frames (T9y) |
 | **Enhance Weapon** (`pass:9000 CROSS`, `9300 CROSS,12000`, `22000 DOWN`, `22400 CROSS`, `27500 DOWN`, `27900 CROSS`, 70,000 frames) | `main:func_80057144` (64 B), `main:func_8005BF10` (176 B) | **none in 70,000 frames** (all 12 presses down); screenshots at 66,000 and 130,000 frames: the weapon list "First choose a weapon..." with Roll, the Normal Arm shown and every stat N/A, waiting for a press |
@@ -656,7 +656,7 @@ Evidence tags as in T9p. The recipe is T9u's (`--support-at pass:7000` after the
 |---|---|---|---|---|---|---|
 | 1 | `main:func_80057144` | 64 B | MATCHING (first try) | none needed | `MojiDrawFn`, entry 0xBA of the draw table `D_8008AAC4` (the twin of `Moji_cmd_BA_copy_game_word`) | `Moji_draw_BA_copy_game_word` |
 | 2 | `main:func_8005BF10` | 176 B | MATCHING (a `s32 one` for the compare and the store; the divisor pointer assigned before the byte pointer) | none needed | called by asm only (the message windows' number commands) | `Moji_write_number` |
-| 3 | `st05:func_80107FF0` | 820 B | MATCHING (one `func_800322A8` call per `case`; word views over the halfword pairs the original stores as words) | none needed | entry 0 of the mode table `D_80130A44` (`StgFn`) | keeps its name |
+| 3 | `st05:Stg_roamer_init` | 820 B | MATCHING (one `func_800322A8` call per `case`; word views over the halfword pairs the original stores as words) | none needed | entry 0 of the mode table `D_80130A44` (`StgFn`) | keeps its name |
 | 4 | `st05:func_801137AC` | 576 B | MATCHING (the sub-record at +0x308 read as scalars: the original reloads the angle after the scratchpad store) | none needed | entry of the dispatch table `D_8012D960` (`ObjCall`, shared declaration in `include/ovl/st05obj.h`, `FT_SAME_TYPE` assert in `wraps.c`) | keeps its name |
 | 5 | `st05:Stg_init_actor_companion` | 1,152 B | MATCHING (permuter: a copy of the object pointer made after the kind is masked, the scratchpad pointer in a local, the kind in a local, an `if (1)`) | none needed | entry 0 of the mode table `D_801313DC` (`StgFn`) | keeps its name |
 | 6 | `st05:func_80116254` | 300 B | MATCHING (first try; the `done` label is the original's shared tail) | none needed | called by `func_801143D8` (and the `StgRec *` declaration of `func_80116254` in `text_80113E6C.c` is now `s32`: it returns 1) | keeps its name |
