@@ -1720,6 +1720,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle14 r1: st00 `src/ovl/st00/text_8010A9C8.c` 8010E0AC and 8010E198, `src/ovl/st00/text.c` 801009B0, symbol and naming rows | in review: see .team/m7-stgsingle14-r1-report.md |
 | farmhits (lane1) | m7-stgsingle14 r1: `src/ovl/st05/text_80113E6C.c`, `801145D0` companion handoff | in review: see .team/m7-stgsingle14-r1-report.md |
 | lane4 | m7-stgsingle17 r1: st10-st1f single-overlay naming pass, starting with st19 `src/ovl/st19/text_8010F628.c` 801103DC (CD scene start step) and its symbol row | in progress |
+| lane4 | m7-stgsingle17 r1: st17 `src/ovl/st17/text_801039E0.c` part steps 80103E6C, 80104498, 80104BBC, 80104D78 (farmhits m7-stgsingle1 claim stale: Servbot done, merged 11a0765d14, fix round done) | in progress |
 
 ## Coordination point: `game_80037534.c`
 
