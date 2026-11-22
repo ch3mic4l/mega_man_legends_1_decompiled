@@ -2169,6 +2169,8 @@ def main(argv=None):
         print("body check: range mode only; docs/lane-rules.md", file=sys.stderr)
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import devicelint   # imported here: devicelint imports this module for the marker classes
+    import lint_accepted
+    accepted = lint_accepted.Accepted()
     tmp = None
     if args.range:
         # The layouts of the reviewed revision, not of the working tree: a later header edit must not change an old commit's verdict.
@@ -2209,6 +2211,15 @@ def main(argv=None):
             # The promoted body is the FUNCTIONAL body it replaced (the history of HEAD; range mode only, orchestrator 2026-11-17).
             notices = []
             for msg in body_findings(p, func, text, head, notices=notices, base=base):
+                # The accepted-findings list (config/lint_accepted.yaml, m7-linttool1fix2): only an exact listed history finding.
+                try:
+                    hit = accepted.history(p, func, msg, head)
+                except lint_accepted.LoadError as e:
+                    print(f"fakematch: {e}", file=sys.stderr)
+                    return 2
+                if hit:
+                    print(f"ACCEPTED ({hit}): {p}: {msg}")
+                    continue
                 print(f"{p}: {msg}")
                 total += 1
             for msg in notices:
