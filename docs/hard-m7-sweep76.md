@@ -17,7 +17,7 @@ Range base `b7842c9d` (m7-sweep75's merge), then master merged in (`e1e7ce89`, t
 
 | function | bytes | tier |
 |---|---|---|
-| `st12:Stg_walker_run` | 356 | MATCHING (an `ObjCall` outer handler: the motion copies, a table call by f08, the shadow flag, the `StgSubTail` clears) |
+| `st12:func_80105690` | 356 | MATCHING (an `ObjCall` outer handler: the motion copies, a table call by f08, the shadow flag, the `StgSubTail` clears) |
 | `st12:func_801057F4` | 384 | MATCHING (the st1b `func_80107820` body with st12's tables) |
 | `st12:func_80104470` | 168 | MATCHING (the player-in-a-box test, the body of st03 `func_8010A4EC`) |
 | `st12:func_80104518` | 204 | MATCHING (a stage object's tick, retyped to `ObjHdr *` for its table) |
