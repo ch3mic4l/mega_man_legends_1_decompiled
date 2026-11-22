@@ -324,7 +324,7 @@ void func_8010C1E8(StgRec *obj) {
 }
 
 void func_8001E3F0(s32);
-s32 func_8004324C(s8 *);
+s32 Actor_has_weapon_action(s8 *);
 void func_8002F9C4(u8 *, u8 *);
 void func_80031A4C(u8 *);
 void Stg_flags_220_advance(void);
@@ -332,7 +332,7 @@ extern u32 D_8008CE0C;
 extern s16 D_8011493C[4][2];
 
 /* Switch on state (pl = Player_work); state++ unless stated.
- * 0: pl->fBD |= 0x40; when func_8004324C(pl) is 0: pl->f09 = 0x10, pl byte 0xA = 0, state++.
+ * 0: pl->fBD |= 0x40; when Actor_has_weapon_action(pl) is 0: pl->f09 = 0x10, pl byte 0xA = 0, state++.
  * 1: when f0C has mask 2: state = 0x1E; else when rand() & 1: Stg_flag_681_set(f0D, 1), state = 0x14, f0C |= 2; else f0E = 0x10, state = 0xA.
  * 10: when f0E is 0: func_8001A050(0x13E, &f38), f0E = 0x10, state++; else f0E--. 11: when f0E is 0: func_8005382C(0, D_8008CE00, -1), state++; else f0E--.
  * 12: when D_80098A58 has no mask 0x08000000: pl->f09 = 0x14, pl byte 0xA = 0, func_8005382C(0, D_8008CE04, -1), func_8001A050(0x13F, &f38), func_80043340(pl->fB0, 0), state++.
@@ -356,7 +356,7 @@ void Stg_chance_event_step(StgRec *obj) {
     switch (obj->state) {
     case 0:
         pl->fBD |= 0x40;
-        if (func_8004324C((s8 *)pl) == 0) {
+        if (Actor_has_weapon_action((s8 *)pl) == 0) {
             pl->f09 = 0x10;
             *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
             obj->state++;

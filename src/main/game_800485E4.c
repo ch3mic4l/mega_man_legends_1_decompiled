@@ -3847,7 +3847,7 @@ s32 Map_trigger_lookup(u8 *rec, u32 vec, Stg_hit *out) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_trigger_lookup);
 #endif
 
-s32 func_8004324C(s8 *arg0);
+s32 Actor_has_weapon_action(s8 *arg0);
 
 /* Allow a trigger when the actor is unbound, in action 0, 1 or 4, and
  * has newly pressed its interaction button while free to act. */
@@ -3860,7 +3860,7 @@ s32 Stage_trigger_actor_can_use(u8 *actor) {
         if (*(s32 *)(actor + 0x184) == 0) { /* PS1-layout */
             if (action < 2 || action == 4) {
                 if ((*(u16 *)(actor + 0x136) & pressed) != 0) { /* PS1-layout */
-                    if (func_8004324C((s8 *)actor) == 0) {
+                    if (Actor_has_weapon_action((s8 *)actor) == 0) {
                         return 1;
                     }
                 }

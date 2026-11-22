@@ -1511,12 +1511,12 @@ void func_8010D600(StgRec *r) {
     }
 }
 
-s32 func_8004324C(s8 *);
+s32 Actor_has_weapon_action(s8 *);
 extern s16 D_80114150[4][2];
 extern u32 D_8008CE0C;
 void Stg_flags_220_advance(void);
 /* The same function as st10's Stg_chance_event_step (identical asm: tools/families.py). */
-/* Event run once func_8004324C holds the player. With f0C mask 0x02 set it spawns a record (func_80031618) and calls
+/* Event run once Actor_has_weapon_action holds the player. With f0C mask 0x02 set it spawns a record (func_80031618) and calls
  * func_8001E3F0(1); otherwise rand() & 1 picks an effect burst (sound 0xA4) or a message scene (sounds 0x13E/0x13F,
  * func_8005382C) ending in func_8001E3F0(0). It then releases the player; f0C mask 0x04 frees the record (func_80031A4C).
  * Player f09 0xB or 0xC aborts it (Moji_work_stop_all).
@@ -1530,7 +1530,7 @@ void Stg_chance_event_step(StgRec *r) {
     switch (r->state) {
     case 0:
         pl->fBD |= 0x40;
-        if (func_8004324C((s8 *)pl) == 0) {
+        if (Actor_has_weapon_action((s8 *)pl) == 0) {
             pl->f09 = 0x10;
             *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
             r->state++;

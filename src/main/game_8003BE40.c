@@ -256,7 +256,7 @@ typedef void ActFn(ActRec *r);
 extern u32 D_80089F94[]; /* per mode: PS1 code address of the handler; unsized, so not gp-relative */
 void Actor_anim_step_primary(u8 *actor, u8 unused);
 void Actor_anim_step_secondary(void *, s32, s32);
-s32 func_8004324C(s8 *rec);
+s32 Actor_has_weapon_action(s8 *rec);
 
 /* Player_step_input calls this once for each live player record.
  * Dispatches the actor mode and updates both animation channels,
@@ -265,7 +265,7 @@ void Actor_mode_step(void *rec) {
     ActRec *actor = rec;
 
     PS1_FN(ActFn, D_80089F94[actor->mode])(actor);
-    if (func_8004324C((s8 *)actor) == 0) {
+    if (Actor_has_weapon_action((s8 *)actor) == 0) {
         actor->f104 = actor->fAC;
         actor->f100 = actor->fA4;
     }
@@ -3759,7 +3759,7 @@ s32 func_80042208(void) {
  * window), a MATCHING form since the m7-swfix17 ruling (docs/compiler.md "Extern redeclaration"). Native test src/pc/functest/func_80042238.c
  * (pc_functest: every branch of the record check, the flag byte, the want-check bytes, the 0x20D00 mask and the two key-offs). */
 /* Per-frame check of an actor record: marks the record (+0x449 = -1, +0xBD |= 0x40) and, while it is live (bit 0 of byte 0) and in kind 1
- * with sub-kind 0 (or 0xE with D_800C1B93 set) asks func_8004324C whether it is still wanted. A record that ends (not live, wanted no more, or
+ * with sub-kind 0 (or 0xE with D_800C1B93 set) asks Actor_has_weapon_action whether it is still wanted. A record that ends (not live, wanted no more, or
  * kind 3) has its halfword at +0xB4 cleared, the sound voices 0x16 and 0x17 keyed off, and returns 1; otherwise 0. */
 s32 func_80042238(u8 *rec) {
     s32 k;
@@ -3772,7 +3772,7 @@ s32 func_80042238(u8 *rec) {
     if (rec[8] == 1) { /* PS1-layout */
         k = rec[9]; /* PS1-layout */
         if (k == 0 || (k == 0xE && D_800C1B93[0] != 0)) {
-            if (func_8004324C(rec) == 0) {
+            if (Actor_has_weapon_action(rec) == 0) {
                 goto done;
             }
         }

@@ -988,3 +988,4 @@ Actor_reset_13_joint_scales = 0x8003354C; // type:func
 Start_step_menu_screen = 0x8005EC34; // type:func
 Start_open_menu_screen = 0x8005EC80; // type:func
 Thread_request_reopen = 0x80012F78; // type:func
+Actor_has_weapon_action = 0x8004324C; // type:func

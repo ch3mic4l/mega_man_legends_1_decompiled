@@ -1160,13 +1160,13 @@ void func_8010CCF0(StgRec *r) {
 }
 
 void func_8001E3F0(s32);
-s32 func_8004324C(s8 *);
+s32 Actor_has_weapon_action(s8 *);
 void Stg_flags_220_advance(void);
 extern s32 D_8008CE0C;
 extern u16 D_80118280[8];
 
 /* Switch on state, with pl the player record and W = D_80098A58 & 0x08000000; f0E counts down as a signed byte.
- * 0: pl fBD |= 0x40; if func_8004324C(pl) == 0, pl f09 = 0x10, pl byte 0x0A = 0, state++. 1: if f0C has mask 2,
+ * 0: pl fBD |= 0x40; if Actor_has_weapon_action(pl) == 0, pl f09 = 0x10, pl byte 0x0A = 0, state++. 1: if f0C has mask 2,
  * state = 0x1E; else if (rand() & 1), Stg_flag_681_set(f0D, 1), state = 0x14, f0C |= 2; else f0E = 0x10, state = 0xA.
  * 10, 11: as cases 6, 7 of func_8010CCF0. 12: as its case 8 without the f0C |= 1 and Stg_flag_681_set call.
  * 13: as its case 9. 14: if !W, func_8001E3F0(0), state++. 15: as its case 10. 16: if !W and pl fA7 < 0, pl f09 =
@@ -1191,7 +1191,7 @@ void Stg_chance_event_step(StgRec *r) {
     switch (r->state) {
     case 0:
         pl->fBD |= 0x40;
-        if (func_8004324C((s8 *)pl) == 0) {
+        if (Actor_has_weapon_action((s8 *)pl) == 0) {
             pl->f09 = 0x10;
             *((u8 *)pl + 0xA) = 0; /* PS1-layout */
             r->state++;

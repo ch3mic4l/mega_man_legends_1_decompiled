@@ -7,7 +7,7 @@
 
 extern u16 D_800B52CC;
 extern u16 D_800B52EC;
-s32 func_8004324C(s8 *arg0);
+s32 Actor_has_weapon_action(s8 *arg0);
 
 extern u32 Shl0c_state_handlers[];
 
@@ -166,13 +166,13 @@ void Shl_update_player_bound_effect(StgRec *rec) {
     }
 }
 
-/* Returns 0 when the flag halfwords 0x52CC and 0x52EC share a bit and func_8004324C returns nonzero for the player record; otherwise 1. */
+/* Returns 0 when the flag halfwords 0x52CC and 0x52EC share a bit and Actor_has_weapon_action returns nonzero for the player record; otherwise 1. */
 /* Returns zero only when the player flag halfwords share a mask and
- * func_8004324C succeeds; otherwise one. The player-bound effect's end gate;
+ * Actor_has_weapon_action succeeds; otherwise one. The player-bound effect's end gate;
  * the same family as shl_0d's copy. */
 s32 Shl_test_player_effect_end(void) {
     if (D_800B52CC & D_800B52EC) {
-        if (func_8004324C((s8 *)D_800B51B0) != 0) {
+        if (Actor_has_weapon_action((s8 *)D_800B51B0) != 0) {
             return 0;
         }
     }

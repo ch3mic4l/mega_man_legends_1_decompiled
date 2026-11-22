@@ -8038,7 +8038,7 @@ void func_801280A8(StgRec *obj) {
     }
 }
 
-s32 func_8004324C(s8 *);
+s32 Actor_has_weapon_action(s8 *);
 extern s16 D_80137680[4][2];
 extern u32 D_8008CE0C;
 void Stg_flags_220_advance(void);
@@ -8053,7 +8053,7 @@ void Stg_chance_event_step(StgRec *obj) {
     switch (obj->state) {
     case 0:
         pl->fBD |= 0x40;
-        if (func_8004324C((s8 *)pl) == 0) {
+        if (Actor_has_weapon_action((s8 *)pl) == 0) {
             pl->f09 = 0x10;
             *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
             obj->state++;

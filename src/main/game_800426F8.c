@@ -363,9 +363,11 @@ case3:
 }
 
 
-/* Returns 1 when the record has any of the top two bits of its byte 0x174 set or a non-zero byte 0x177, else 0. */
-s32 func_8004324C(s8 *rec) {
-    if ((rec[0x174] & 0xC0) || rec[0x177]) { /* PS1-layout: byte view of a player record */
+/* Tests the normal or special weapon mode bits at +0x174 and the
+ * weapon action latch at +0x177. The actor mode step waits for both
+ * to clear before replacing a secondary animation with a primary one. */
+s32 Actor_has_weapon_action(s8 *actor) {
+    if ((actor[0x174] & 0xC0) || actor[0x177]) { /* PS1-layout: byte view of a player record */
         return 1;
     }
     return 0;
