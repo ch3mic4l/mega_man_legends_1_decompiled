@@ -208,6 +208,7 @@ OUTCOME = r"(PASSED|FAILED|ERROR|SKIPPED|XFAIL|XPASS)"
 NODE_LINE = re.compile(r"^tests/[^\s:]+\.py::\S")
 DONE_LINE = re.compile(rf"^(tests/[^\s:]+\.py::\S.*?)[ \t]+{OUTCOME}(?:[ \t]+\[\s*\d+%\])?[ \t]*$")
 OUTCOME_WORD = re.compile(rf"[ \t]{OUTCOME}\b")
+PCT_END = re.compile(r"\[\s*\d+%\][ \t]*$")                                    # a completion suffix
 QUIET = re.compile(r"^(tests/\S+\.py )?([.FEsxX]+)[ \t]*(?:\[\s*\d+%\])?[ \t]*$", re.M)                 # a -q progress line
 
 
@@ -232,26 +233,23 @@ def progress(stdout, events=""):
     """(failed ids, running test or None) from a pytest run: the hook's EVENTS first (whole node ids, spaces too), then the progress
     text: -v outcome words name the failed tests, a test line with no outcome yet is the one running; -q progress characters F/E count
     as a failure without an id. A test line it cannot read (no outcome yet another test line follows, or an outcome word it does not
-    end with) is a failure too, named `unreadable progress line: ...`, so a capped run with one is FAILED, never INCONCLUSIVE."""
+    end with, or a `[ NN%]` suffix with no outcome it can read) is a failure too, named `unreadable progress line: ...`, so a capped
+    run with one is FAILED, never INCONCLUSIVE, whatever lines follow it."""
     bad, running = hook_events(events)
+    # by construction (m7-orchtool1fix3, review P2 #4): every test line must be a completed one (DONE_LINE) except the LAST test
+    # line, which may be the running one only when it holds no outcome word and no `[ NN%]` completion suffix. Any other test line
+    # is unreadable and stays a failure whatever lines follow it (sticky: a later completion never clears it)
+    nodes = [x.rstrip() for x in stdout.splitlines() if NODE_LINE.match(x)]
     seen, unread = None, []
-    for line in stdout.splitlines():
-        if not NODE_LINE.match(line):
-            continue
+    for i, line in enumerate(nodes):
         m = DONE_LINE.match(line)
         if m:
             if m.group(2) in ("FAILED", "ERROR"):
                 bad.append(m.group(1))
-            seen = None
-            continue
-        # a test line without its outcome: the running one, unless another test line follows it or it holds an outcome word it
-        # does not end with; such a line this parser cannot read is a failure, never a pass (m7-orchtool1fix2, review P2 #2)
-        if seen is not None:
-            unread.append(seen)
-        seen = line.rstrip()
-        if OUTCOME_WORD.search(seen):
-            unread.append(seen)
-            seen = None
+        elif i == len(nodes) - 1 and not OUTCOME_WORD.search(line) and not PCT_END.search(line):
+            seen = line
+        else:
+            unread.append(line)
     running = running or seen
     bad += [f"unreadable progress line: {x[:160]}" for x in unread]
     if not bad:

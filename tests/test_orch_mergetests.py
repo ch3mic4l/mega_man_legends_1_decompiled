@@ -493,3 +493,22 @@ def test_an_unreadable_line_under_the_cap_fails(monkeypatch, tmp_path, capsys):
     assert mt.main(["--base", "B", "--cap", "1"]) == 1
     out = capsys.readouterr().out
     assert "INCONCLUSIVE" not in out and "mergetests: FAILED unreadable progress line: tests/test_s.py::test_x[a] FAILED ???" in out
+
+
+def test_an_unknown_outcome_stays_unreadable_whatever_follows():
+    """m7-orchtool1fix3 (review P2 #4): `test_x UNKNOWN [ 50%]` became the pending line and the next completion cleared it."""
+    unknown = "tests/test_s.py::test_x UNKNOWN [ 50%]"
+    assert mt.progress(f"{unknown}\ntests/test_s.py::test_y PASSED [ 75%]\n") == ([f"unreadable progress line: {unknown}"], None)
+    assert mt.progress(f"{unknown}\n") == ([f"unreadable progress line: {unknown}"], None)            # alone: not the running test
+    assert mt.progress("tests/test_s.py::test_x \ntests/test_s.py::test_y PASSED [ 75%]\n")[0] == [
+        "unreadable progress line: tests/test_s.py::test_x"]                                         # a start a completion follows
+
+
+@pytest.mark.parametrize("tail", ["\ntests/test_s.py::test_y PASSED [ 75%]\n", "\n"])
+def test_an_unknown_outcome_under_the_cap_fails(monkeypatch, tmp_path, capsys, tail):
+    """The review's capped probes, no hook events: the unknown line followed by a completion, and the unknown line alone."""
+    one_file(monkeypatch, tmp_path)
+    fake_slow(monkeypatch, tmp_path, "tests/test_s.py::test_x UNKNOWN [ 50%]" + tail)
+    assert mt.main(["--base", "B", "--cap", "1"]) == 1
+    out = capsys.readouterr().out
+    assert "INCONCLUSIVE" not in out and "mergetests: FAILED unreadable progress line: tests/test_s.py::test_x UNKNOWN [ 50%]" in out, out
