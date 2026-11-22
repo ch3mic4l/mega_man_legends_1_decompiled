@@ -778,29 +778,24 @@ s32 St14_group_path_is_blocked(StgRec *rec) {
 
 extern u32 D_80098844;
 
-/* The call is written in each arm: one shared call (flags in a local) takes the argument registers differently. */
-s32 func_8010DDD0(StgRec *r) {
-    StgGrp14 *group = (StgGrp14 *)((u8 *)r + 0x328); /* PS1-layout */
+/* Registers the group contact at the current model anchor. Phase 6,
+ * substate 1 uses anchor 8 and the alternate model contact byte. */
+/* A shared append call changes the argument registers. */
+s32 St14_register_lake_group_contact(StgRec *actor) {
+    StgGrp14 *group = (StgGrp14 *)((u8 *)actor + 0x328); /* PS1-layout */
 
-    if (r->f09 == 6 && r->f0B == 1) {
-        r->f334 = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xB]; /* PS1-layout: model record byte */
-        group->anchor = r->f180[8];
-        func_800341BC((u8 *)&group->anchor, 0x80, 0, 0x8000, r->f01, (u8 *)r + 0x340 /* PS1-layout: two-word near-object owner */, (u16)r->f334 | 0x05880000, 0x800000, 0);
+    if (actor->f09 == 6 && actor->f0B == 1) {
+        actor->f334 = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xB]; /* PS1-layout: model record byte */
+        group->anchor = actor->f180[8];
+        func_800341BC((u8 *)&group->anchor, 0x80, 0, 0x8000, actor->f01, (u8 *)actor + 0x340 /* PS1-layout: two-word near-object owner */, (u16)actor->f334 | 0x05880000, 0x800000, 0);
     } else {
-        r->f334 = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xA]; /* PS1-layout: model record byte */
-        group->anchor = r->f180[0];
-        func_800341BC((u8 *)&group->anchor, 0x80, 0, 0x8000, r->f01, (u8 *)r + 0x340 /* PS1-layout: two-word near-object owner */, (u16)r->f334 | 0x04880000, 0x800000, 0);
+        actor->f334 = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xA]; /* PS1-layout: model record byte */
+        group->anchor = actor->f180[0];
+        func_800341BC((u8 *)&group->anchor, 0x80, 0, 0x8000, actor->f01, (u8 *)actor + 0x340 /* PS1-layout: two-word near-object owner */, (u16)actor->f334 | 0x04880000, 0x800000, 0);
     }
     return 1;
 }
 
-/* Always returns 1. step = the low 24 bits (mask 0x00FFFFFF) of the word f340; fB2 = f6E. When
- * step != 0 and mask 0x18000000 of f340 is set: f15E = 0x7FFF, f6E -= step, func_8001A050(0xA0,
- * &pos). Then step = fB2 - f6E; when it is nonzero: if f6E <= 0 (s16): when (u16)(pos.x + 0x400) <
- * 0x401, func_8010D890(&pos), f08 = 2, f09 = 0, the halfword at +0xA = 0 and return 1; otherwise
- * f6E = 1. Then, when mask 0x0004 of f32C is set: the halfword at +0x336 += step and, when it is
- * >= (as s16) 4 * byte 9 of the record at D_80098844[f02], it is reset to 0 and mask 0x0201 is set
- * in f32C. */
 /* Applies flagged hits to the Lake Ruins group actor and plays the hit sound.
  * A defeated actor near the center starts the removal phase. The group's
  * damage timer can also set its response flags at the model threshold. */
