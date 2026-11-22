@@ -1210,14 +1210,11 @@ void Stg_roamer_flinch(StgRec *rec) {
 
 void func_8002FEA4(u8 *, s32, s32, s32);
 
-/* A step handler of a stage object (PS1-layout: the counters at +0x34C and +0x34E, the flag halfword at +0x348), phase byte +0xA. Phase 0 starts it: counter +0x34C = 4, animation
- * +0xAC = 0x21, the offset pair +0x44 / +0x46 = 0xD / -0x18, +0x110 = 7, flag bit 3 and the word +0x350 cleared, the heading +0x56 kept to 12 bits, and with +0xC set the linked
- * object (+0x380) is reset (+8 = 0, +0x64 = the heading, +0x9C = 0x20, +0xA0 = 0x10, +0xC cleared); it falls into phase 1. Phase 1 counts +0x34C down: while it stays
- * non-negative and below 2 the object moves (func_8002FEA4 with +0x44 / +0x46) and func_8004B414 runs; below zero the counter becomes 7, phase 2, animation 0x22. Phase 2 counts
- * down, sets +0x46 = (4 - counter) * 8, moves by +0x44 * 0x10 and a turned height, and reads func_8004B414's mask: bits 0xF00 clear +0x44, bit 0x1000 with the counter at or below 0
- * goes on to phase 3 (counter 0x12, animation 0x23). Phase 3 counts down and, once negative, sets flag bits 1 and 8 and +0x110 = 6. Every call sets record flag 2 and steps the
- * counter +0x34E mod 4; flag 2 is cleared again when the hit points +0x6E are at or below 0 and that counter is 0. */
-void func_80106950(StgRec *obj) {
+/* Roaming actor behaviour f09 0xA (st03 D_80116870 entry 10): a hop forward along the heading (speed f44 0xD, vertical speed f46 from
+ * -0x18) after a 4-frame hold, ending at the landing (hit mask 0x1000; animation 0x23) with group flags 0x01 and 0x08.
+ * Stg_roamer_check_hit picks it, turned away from the hit, as the knock-back from behind; Stg_roamer_approach_player picks it at
+ * random. */
+void Stg_roamer_hop_forward(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 hit;
     s32 n;

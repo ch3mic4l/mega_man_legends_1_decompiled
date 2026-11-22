@@ -1979,11 +1979,12 @@ void Stg_roamer_flinch(StgRec *obj) {
     }
 }
 
-/* The same function as st03's func_80106950 (identical asm: tools/families.py). */
-/* Updates the actor and its linked record as the movement and animation advance.
- * Drives the actor with func_8002FEA4 and uses the collision result from func_8004B414
- * to adjust velocity and advance the state. */
-void func_801095E0(StgRec *obj) {
+/* The same function as st03's Stg_roamer_hop_forward (identical asm: tools/families.py). */
+/* Roaming actor behaviour f09 0xA (st05 D_80130A50 entry 10): a hop forward along the heading (speed f44 0xD, vertical speed f46 from
+ * -0x18) after a 4-frame hold, ending at the landing (hit mask 0x1000; animation 0x23) with group flags 0x01 and 0x08.
+ * Stg_roamer_check_hit picks it, turned away from the hit, as the knock-back from behind; Stg_roamer_approach_player picks it at
+ * random. */
+void Stg_roamer_hop_forward(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 hit;
     s32 velocity_step;
