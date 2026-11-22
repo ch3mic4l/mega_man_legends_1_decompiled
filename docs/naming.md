@@ -6253,19 +6253,13 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st17 0x8010B290` | `St17_step_orbit_descent_countdown` (was `func_8010B290`) | func | Behaviour (m7-stgsingle13 r1). Alternate orbit path of class-0x40 kind-0x0F through func_8010B0F4 and D_8011BD1C[3]. Counts down the descent and prepares the height and spawn-pair state. |
 | `st17 0x8010B3B4` | `St17_step_orbit_return_move_countdown` (was `func_8010B3B4`) | func | Behaviour (m7-stgsingle13 r1). Alternate orbit path of class-0x40 kind-0x0F through func_8010B0F4 and D_8011BD1C[5]. Moves with the preceding state's return velocity. Selects animation 8 at expiry. |
 | `st17 0x8010B420` | `St17_step_orbit_turn_to_pose_restore` (was `func_8010B420`) | func | Behaviour (m7-stgsingle13 r1). Alternate orbit path of class-0x40 kind-0x0F through func_8010B0F4 and D_8011BD1C[6]. Turns on each tick and calls St17_restore_orbit_start_pose when fA7 is set. |
-
-| Address | Name | Kind | Source |
-|---|---|---|---|
 | `st0b 0x8011325C` | `St0b_spawn_trail_burst` | func | Behaviour (m7-stgsingle16 r1). Both trail updates call it when releasing the actor to place the two kind-5 effect variants and request an eight-part radial burst at the actor. |
 | `st07 0x80101430` | `Stg_step_scene_disc_cue_08` | func | Behaviour (m7-stgsingle16 r1). Requests Cd_enqueue_4_id(0x20000008), then loads the scene records, restores player control and sets scene flag 0x19. The cue is the distinguishing evidence. |
 | `st05 0x8011214C` | `St05_step_attack_mode_reset` | func | Behaviour (m7-stgsingle16 r1). D_80131380[5] runs D_80131398 and resets the sub-state selector to 1 when the handler sets completion bit 0. docs/pc-card-t9.md T9za and T9ze and the mode-1/mode-5 fixture establish the reset path. |
-
-### m7-stgsingle16 r1
-
-| Address | Name | Kind | Source |
-|---|---|---|---|
 | `st07 0x801006D8` | `Title_handoff_game_task` (was `func_801006D8`) | func | Slot 2 of `D_80105B80` under `func_80100330`. Waits for the fade, queues CD stop, clears the title state and calls `Thread_request_reopen(Title_run_task)`. |
 | `st07 0x8010212C` | `Stg_init_scene_actor` (was `func_8010212C`) | func | First call from `Stg_dispatch_scene_actor`, slot 4 of `D_801052DC`. Starts animation 0 and initializes scale, colour and ground-relative position. |
 | `st0a 0x80102E8C` | `St0a_step_woods_actor_wait_for_cue_5` (was `func_80102E8C`) | func | Slot 0 of `D_80115938` through the Woods scene actor dispatcher. Sets animation 0x19 and advances on owner byte 9 equal to 5. |
 | `st0a 0x80102F58` | `St0a_step_woods_actor_move_on_cue_5` (was `func_80102F58`) | func | Slot 1 of `D_80115938`. Sets animation 9 and calls the movement helper with 0x80 on owner cue 5. |
 | `st0a 0x80103098` | `St0a_step_woods_actor_wait_at_anim_10` (was `func_80103098`) | func | Slot 0 of `D_80115948`, called by `St0a_step_woods_scene_actor_mode`. Sets animation 0x10, clears the shadow counter and advances on owner byte 6 equal to 4. |
+| `st07 0x80103460` | `Stg_init_scene_tracks` (was `func_80103460`) | func | Slot 0 of D_80106908. Sets up animation 0 and stores a pair of stage-selected tracks before the first scheduled step. |
+| `st07 0x80103EDC` | `Stg_init_scene_tracks_alt` (was `func_80103EDC`) | func | Slot 0 of D_80106BFC. Selects the alternate track pair, using D_80106B7C for both tracks in stage 6, and runs the first alternate scheduled step. |
