@@ -100,3 +100,4 @@ Stg_actor_with_children_frame = 0x80106FCC; // type:func
 Stg_actor_with_children_step = 0x801076FC; // type:func
 Stg_actor_with_children_release = 0x8010779C; // type:func
 Stg_actor_with_children_turn_in_place = 0x80107828; // type:func
+Stg_actor_with_children_defeat = 0x80107A14; // type:func

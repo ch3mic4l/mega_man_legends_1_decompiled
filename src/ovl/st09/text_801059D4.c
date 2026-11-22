@@ -1013,8 +1013,10 @@ void func_80107870(StgRec *r) {
     r->f20 = (u32) y << 0x10;
 }
 
-/* State 0: state = 1, f46 = -0x1E, f4E = 3, an effect record (kind 5, f2 = 0x80, f3 = 0x41, f38 copied from +0x180), the byte +0xFB = -1, f330 = 0, f32C = 0xA, f328 = (f328 & 0xFFFB) | 8. State 1: the halfword at +0x32C counts down (sub f04); while not negative, func_8002FEA4 with 0 and f46 * 16, f46 += f4E, func_8004B414, return. When negative: state 2, f00 mask 2 cleared, f0F |= 4, an effect record (kind 5, f2 = 0x80, f3 = 0x40, f38 copied from +0x188), func_80047148 with +0x180, and with f0F mask 0x42 clear byte +8 of the record at +0x374 = 4 (the pointer is the word at sub +0x4C). State 2: with f0F mask 0x40 clear and mask 2 set, frees this record (func_80031824) and the records at sub +0x50 and +0x54 (func_80031988); with f0F mask 0x40 set only func_80031824. */
-void func_80107A14(StgRec *r) {
+/* State 1 of the actor with children's f09 table (st09 D_8011DF18), entered when Stg_actor_damage_take empties its life: a burst
+ * effect (kind 5) at +0x180, a 0xA-frame hop under gravity, then a second burst at +0x188, func_80047148 on +0x180 and, unless f0F
+ * masks 0x42, byte +8 = 4 of the linked record at +0x374. Phase 2 frees the record and, by the f0F masks, its children. */
+void Stg_actor_with_children_defeat(StgRec *r) {
     u8 *g = (u8 *)r + 0x328; /* PS1-layout: the sub-record at +0x328 as bytes (StgGrp328 f04 at +4, f4C at +0x4C, and the words at +0x50 and +0x54 past its end) */
     StgFx *fx;
     u16 t;
