@@ -9076,25 +9076,30 @@ void Stg_route_group_keep_distance(StgRec *obj) {
 /* Compares route actors on the same axis cell using signed separation.
  * A nearer accepted actor can lower the target speed and sets mask 0x02;
  * separation below 0x3C0 sets mask 0x04 and a zero target speed. Saves the accepted distance. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(F1, edited body): single-statement boundaries around the speed comparison and the mask 0x02 store (ruling 2026-11-18). */
 void Stg_route_check_separation(StgRec *obj, StgRec *other) {
     StgSubCC *cell = (StgSubCC *)((u8 *)obj + 0xCC); /* PS1-layout */
     StgSubCC *other_cell = (StgSubCC *)((u8 *)other + 0xCC); /* PS1-layout */
-    u16 directions; /* four flag bytes combine to at most 0x3FFF */
+    /* Four flag bytes combine to at most 0x3FFF. Widening directions gives 568 B
+     * instead of 572 B and 33 differing lines. */
+    u16 directions;
     s16 obj_axis_cell;
-    s16 other_axis_cell;
+    s16 other_axis_cell; /* Widening either axis cell gives 568 B and 34 or 35 differing lines. */
     s32 distance_limit;
     s32 signed_distance;
     s32 speed_delta;
-    s16 narrow_distance;
+    s32 narrow_distance;
+    s16 other_speed; /* Widening the speed cache gives 560 B instead of 572 B (37 differing lines). */
 
     directions = obj->fD9 | (obj->fD8 << 2) | (other->fD9 << 4) | (other->fD8 << 6);
     if (directions & 1) {
         obj_axis_cell = (obj->pos.z >> 9) + 0x40;
+        /* See docs/hard-m7-retry45o.md for the position and f09 cache trials. */
         other_axis_cell = (other->pos.z >> 9) + 0x40;
         if (obj->f09 == 2 && (directions & 0xC) == 8) {
             obj_axis_cell += 1;
         }
+        /* The same log records the separate other->f09 cache trial. */
         if (other->f09 == 2 && ((directions & 0x30) == 0 || (directions & 0xF3) == 0xB3 || (directions & 0xF3) == 0x91)) {
             other_axis_cell += 1;
         }
@@ -9111,6 +9116,7 @@ void Stg_route_check_separation(StgRec *obj, StgRec *other) {
     if (obj_axis_cell != other_axis_cell) {
         return;
     }
+    /* See docs/hard-m7-retry45o.md for the obj->f44 cache trial. */
     speed_delta = obj->f44 - other->f44;
     distance_limit = (speed_delta * ((speed_delta >> 4) + 6)) >> 4;
     if (obj->f44 > 0x100 || obj->f44 == 0) {
@@ -9119,26 +9125,30 @@ void Stg_route_check_separation(StgRec *obj, StgRec *other) {
         distance_limit += 0x400;
     }
     if (directions & 1) {
-        narrow_distance = signed_distance = ((directions & 3) - 2) * (other->pos.x - obj->pos.x);
+        signed_distance = ((directions & 3) - 2) * (other->pos.x - obj->pos.x);
+        narrow_distance = (s32)((u32)signed_distance << 16) >> 16;
     } else {
-        narrow_distance = signed_distance = ((directions & 3) - 1) * (other->pos.z - obj->pos.z);
+        signed_distance = ((directions & 3) - 1) * (other->pos.z - obj->pos.z);
+        narrow_distance = (s32)((u32)signed_distance << 16) >> 16;
     }
     if (narrow_distance < 0 || narrow_distance >= distance_limit || narrow_distance >= cell->f14) {
         return;
     }
-    if (obj->f44 > other_cell->f10) {
-        cell->f10 = other_cell->f10;
-    }
-    cell->f0F |= 2;
+    other_speed = other_cell->f10;
+    do {
+        if (obj->f44 > other_speed) {
+            cell->f10 = other_speed;
+        }
+    } while (0);
+    do {
+        cell->f0F |= 2;
+    } while (0);
     if (narrow_distance < 0x3C0) {
         cell->f0F |= 4;
         cell->f10 = 0;
     }
     cell->f14 = signed_distance;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_route_check_separation);
-#endif
 
 /* Four halfwords of a box (PS1-layout, 8 bytes). */
 typedef struct {

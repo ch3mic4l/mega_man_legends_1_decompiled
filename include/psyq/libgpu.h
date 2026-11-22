@@ -52,6 +52,18 @@ typedef struct {
 
 STATIC_ASSERT(sizeof(P_TAG) == 4, p_tag_size);
 
+/* A whole-tag word store on PS1 and the same two fields on PC (R1 wide store).
+ * ps1-split macros: PS1_SET_TAG_WORD */
+#ifdef VERSION_PC
+static inline void ps1_set_tag_word_(P_TAG *tag, u32 word) {
+    tag->addr = word & PSX_TAG_ADDR_MASK;
+    tag->len = word >> PSX_TAG_LEN_SHIFT;
+}
+#define PS1_SET_TAG_WORD(tag, word) ps1_set_tag_word_(&(tag), (u32)(word))
+#else
+#define PS1_SET_TAG_WORD(tag, word) (*(u32 *)&(tag) = (u32)(word))
+#endif
+
 #define getaddr(p) ((u32)(((P_TAG *)(p))->addr))
 #define setaddr(p, _addr) (((P_TAG *)(p))->addr = (u32)(_addr))
 #define getlen(p) ((u8)(((P_TAG *)(p))->len))

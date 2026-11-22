@@ -28,6 +28,7 @@ enum { READ = 1, BEARING, HOLD, START, BUSY };
 typedef struct {
     u32 kind, flags, script, request;
     s32 a, b, c, v[4];
+    s32 to[4];
 } Event;
 static Event actual[8], expected[8];
 static unsigned count, active;
@@ -67,11 +68,14 @@ s32 Moji_read_u16(u8 *bytes) {
 }
 static s32 bearing(SVECTOR *from, SVECTOR *to) {
     Event *e = record(BEARING);
-    e->a = (s32)((u8 *)to - ps1ram);
     e->v[0] = from->vx;
     e->v[1] = from->vy;
     e->v[2] = from->vz;
     e->v[3] = from->pad;
+    e->to[0] = to->vx;
+    e->to[1] = to->vy;
+    e->to[2] = to->vz;
+    e->to[3] = to->pad;
     return bearing_result;
 }
 static void camera(u32 kind, s32 *look, s32 distance, s32 yaw, s32 pitch) {
@@ -142,11 +146,15 @@ static void run(u8 scene, u32 flags, u32 result, unsigned high) {
     }
     if (n == 8) {
         expected[2].kind = BEARING;
-        expected[2].a = PLAYER + 0x14;
+        expected[2].a = 0;
         expected[2].v[0] = -321;
         expected[2].v[1] = -2345;
         expected[2].v[2] = 12345;
         expected[2].v[3] = 0x2468;
+        expected[2].to[0] = 101;
+        expected[2].to[1] = 202;
+        expected[2].to[2] = 303;
+        expected[2].to[3] = 404;
         expected[5].kind = scene ? START : HOLD;
         expected[5].a = distance;
         expected[5].b = bearing_result + turn;
@@ -182,6 +190,7 @@ static void run(u8 scene, u32 flags, u32 result, unsigned high) {
         FT_CHECK(actual[i].b == expected[i].b);
         FT_CHECK(actual[i].c == expected[i].c);
         FT_CHECK(memcmp(actual[i].v, expected[i].v, sizeof(actual[i].v)) == 0);
+        FT_CHECK(memcmp(actual[i].to, expected[i].to, sizeof(actual[i].to)) == 0);
         FT_CHECK(actual[i].flags == expected[i].flags);
         FT_CHECK(actual[i].script == expected[i].script);
         FT_CHECK(actual[i].request == expected[i].request);

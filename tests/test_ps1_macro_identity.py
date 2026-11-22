@@ -447,6 +447,10 @@ SET = [
     # setTagLen's PS1 arm (decomp 70ddaca26): both tag fields in one word store, a zero link and the length in the top byte
     ("setTagLen", "void", "void *p, u32 n", "setTagLen(p, n);", "*(u32 *)p = n << 24;"),
     ("setTagLen_const", "void", "void *p", "setTagLen(p, 9);", "*(u32 *)p = 9 << 24;"),
+    # PS1_SET_TAG_WORD's PS1 arm (5bbca00912, a ps1-split macro): the whole tag word in one store through the tag member
+    ("PS1_SET_TAG_WORD", "void", "POLY_G4 *p, u32 w", "PS1_SET_TAG_WORD(p->tag, w);", "*(u32 *)&p->tag = w;"),
+    ("PS1_SET_TAG_WORD_const", "void", "POLY_G4 *p", "PS1_SET_TAG_WORD(p->tag, 0x08000000);",
+     "*(u32 *)&p->tag = 0x08000000;"),
 ]
 
 # the m2c mask form of the length store: the tag word read-modified-written, then the command byte
@@ -468,8 +472,23 @@ TAGLEN_PC_ARM = [
      "((((P_TAG *)(p))->addr = (u32)(0)), (((P_TAG *)(p))->len = (u32)(n)));"),
     ("setTagLen_const", "void", "void *p", "setTagLen(p, 9);",
      "((((P_TAG *)(p))->addr = (u32)(0)), (((P_TAG *)(p))->len = (u32)(9)));"),
+    # PS1_SET_TAG_WORD's PC arm: a call of the VERSION_PC-only inline helper, whose live text the B side takes from the header
+    ("PS1_SET_TAG_WORD", "void", "POLY_G4 *p, u32 w", "PS1_SET_TAG_WORD(p->tag, w);",
+     "ps1_set_tag_word_(&(p->tag), (u32)(w));"),
+    ("PS1_SET_TAG_WORD_const", "void", "POLY_G4 *p", "PS1_SET_TAG_WORD(p->tag, 0x08000000);",
+     "ps1_set_tag_word_(&(p->tag), (u32)(0x08000000));"),
 ]
-TAGLEN_PC_ARM_DIFFERS = {"setTagLen", "setTagLen_const"}
+TAGLEN_PC_ARM_DIFFERS = {"setTagLen", "setTagLen_const", "PS1_SET_TAG_WORD", "PS1_SET_TAG_WORD_const"}
+# the macro each PC-arm row proves, and the VERSION_PC-only helper text its B side needs (read from the header, not copied)
+TAGLEN_PC_ARM_MACRO = {"setTagLen": "setTagLen", "setTagLen_const": "setTagLen",
+                       "PS1_SET_TAG_WORD": "PS1_SET_TAG_WORD", "PS1_SET_TAG_WORD_const": "PS1_SET_TAG_WORD"}
+
+
+def pc_arm_helper(name):
+    """The `static inline` definition of `name` in include/psyq/libgpu.h's VERSION_PC arm, as written there."""
+    m = re.search(rf"^static inline void {name}\(.*?^}}\n", (ROOT / "include" / "psyq" / "libgpu.h").read_text(), re.M | re.S)
+    assert m, name
+    return m.group(0)
 
 
 def set_pairs(rows, prefix):
@@ -480,6 +499,9 @@ def set_pairs(rows, prefix):
 SET_PAIRS = set_pairs(SET, "set")
 SET_MASK_PAIRS = set_pairs(SET_MASK, "setmask")
 TAGLEN_PC_ARM_PAIRS = set_pairs(TAGLEN_PC_ARM, "pcarm")
+# the first PS1_SET_TAG_WORD row's B side carries the helper's live definition (one copy per B file; A never calls it)
+TAGLEN_PC_ARM_PAIRS = [p._replace(b=pc_arm_helper("ps1_set_tag_word_") + p.b) if p.name == "pcarm_PS1_SET_TAG_WORD" else p
+                       for p in TAGLEN_PC_ARM_PAIRS]
 
 PAIRS = P_PAIRS + CLASSIC + MASK_SAME + SET_PAIRS
 LOADER = "src/main/game_80017618.c"
@@ -803,7 +825,8 @@ def test_the_pairs_are_unique_and_cover_every_link_macro():
     assert macros - covered == set(), f"libgpu.h macros without a pair: {sorted(macros - covered)}"
     # a macro with a PS1 and a PC arm has both proved: the PS1 arm identical (SET), the PC arm pinned (TAGLEN_PC_ARM)
     assert {r[0] for r in TAGLEN_PC_ARM} <= {r[0] for r in SET}
-    assert all(re.search(r"\bsetTagLen\(", p.a) for p in TAGLEN_PC_ARM_PAIRS)
+    assert set(TAGLEN_PC_ARM_MACRO) == {r[0] for r in TAGLEN_PC_ARM}
+    assert all(re.search(rf"\b{TAGLEN_PC_ARM_MACRO[p.name.split('_', 1)[1]]}\(", p.a) for p in TAGLEN_PC_ARM_PAIRS)
     p_text = " ".join(p.a for p in P_PAIRS)
     assert re.search(r"\bPS1_P\(", p_text) and re.search(r"\bPS1_A\(", p_text) and re.search(r"\bPS1_FN\(", p_text)
     assert re.search(r"\bPS1_SLLV\(", p_text) and re.search(r"\bPS1_SRAV\(", p_text)
