@@ -1023,9 +1023,11 @@ void func_8001EC0C(void);
 void func_8001F070(void);
 void func_8005D9C4(void);
 
-/* Switch on f04. 0: if func_80042238(D_800B51B0) != 0: pl kind = 3, pl f09 = 1, savedFix x, y, z = 0xF1C00000, 0xFFFF0000, 0xFF790000; savedPos x, y, z = -0xE40, -1, -0x87; savedRot.y = 0x800; pl f00 &= 0xFD; Cd_enqueue_4_id(0x20010009); f04++. 1: the word at +0x0C = 0x32, f04++. 2: the word at +0x0C -= 1; if it is 0: func_80017C30(2), f04++. 3: func_80101C00(rec), f04++, then falls into 4. 4: if D_80098A72 == 0 and (the byte at the address in fA4 == 0xFF or func_8001DE84() != 0): func_80017C30(0xA), f04++; falls into 5. 5: func_80101C70(rec); func_8001EC0C(); func_8001F070(); if f04 == 5 and D_80098A72 == 0: Cd_enqueue_2(0, 1, 0); D_800A395C = 1; func_80039820(); pl f00 |= 2; func_80042314(pl); pl life = pl fB0; func_8005D9C4(); func_8002EE90(0x56, 0x80); f04++. 6: f00 = 0. */
-void func_80101CB0(StgRec *obj) {
-    s32 cnt;
+/* Places the player for the chapter 11 scene in the Flutter and queues the CD cue.
+ * Starts the scene script after the countdown, then restores player control
+ * and replenishes life when the scene releases the player. */
+void Flutter_step_post_maingate_scene(StgRec *obj) {
+    s32 countdown;
 
     switch (obj->f04) {
     case 0: {
@@ -1048,13 +1050,13 @@ void func_80101CB0(StgRec *obj) {
         break;
     }
     case 1:
-        STG_SET_BYTE_QUAD(obj->f0C, obj->f0D, obj->f0E, obj->f0F, 0x32, 0, 0, 0); /* a countdown word at 0x0C */
+        ((StgStepHdl *)obj)->f0C = 0x32;
         obj->f04++;
         break;
     case 2:
-        cnt = *(s32 *)((u8 *)obj + 0xC) - 1; /* PS1-layout */
-        *(s32 *)((u8 *)obj + 0xC) = cnt; /* PS1-layout */
-        if (cnt == 0) {
+        countdown = ((StgStepHdl *)obj)->f0C - 1;
+        ((StgStepHdl *)obj)->f0C = countdown;
+        if (countdown == 0) {
             func_80017C30(2);
             obj->f04++;
         }
