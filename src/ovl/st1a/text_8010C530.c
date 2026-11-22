@@ -1520,7 +1520,7 @@ void func_8010EE8C(StgRec *rec) {
 void Stg_ground_obj_mode2_after_shot(StgRec *rec) {
     if (rec->fA7 < 0) {
         rec->fAC = 2;
-        rec->f09 = (u8) (rec->f09 + 1);
+        rec->f09 = rec->f09 + 1;
     }
 }
 
