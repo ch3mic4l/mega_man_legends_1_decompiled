@@ -1753,9 +1753,10 @@ typedef struct {
     u8 pad12[2];
 } StgSpawnRow20;
 PS1_LAYOUT(StgSpawnRow20, 0x14);
-/* Walks the 0x14-byte spawn rows at `table` up to the f00 == -1 row and spawns every one, unlike Stg_row_spawn_walk with no
- * scene-flag skip: kind 0x20 from the pool func_80031418 (the row's bytes, f56 = row f07 << 4, pos and f1C/f20/f24 = pos << 16),
- * kind 0xE0 from Pool_take_classE0_object (the row's bytes, the position in f38). `rec` is not read. */
+/* Walks every 0x14-byte spawn row at `table` up to the f00 == -1 row, unlike Stg_row_spawn_walk with no scene-flag skip, and
+ * spawns only kinds 0x20 and 0xE0, each when its pool hands out a record: kind 0x20 from func_80031418 (the row's bytes,
+ * f56 = row f07 << 4, pos and f1C/f20/f24 = pos << 16), kind 0xE0 from Pool_take_classE0_object (the row's bytes, the
+ * position in f38). Other kinds and a NULL from the pool spawn nothing. `rec` is not read. */
 void Stg_row_spawn_walk_all(StgRec *rec, u32 table) {
     StgSpawnRow20 *row;
     StgRec *actor;
