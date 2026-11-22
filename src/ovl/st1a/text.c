@@ -944,7 +944,9 @@ void MainGate_cue_group1_02_place_linked_actors(StgRec *scene) {
  * each of the four linked sources, then places the two linked actors.
  * Draws the screen flash on every cue tick. */
 void MainGate_cue_group1_03_spawn_effects_and_place_actors(StgRec *scene) {
-    u8 source_index; /* NEEDED: widening to s32 changes 39 lines and reduces 424 B to 420 B. */
+    /* andi s0 with 0xFF at 0x80101F38 narrows the increment before the loop test.
+     * Widening to s32 changes 39 lines and reduces 424 B to 420 B. */
+    u8 source_index;
     ObjHdr *source_actor;
     StgFx *effect;
     StgMove *motion;
