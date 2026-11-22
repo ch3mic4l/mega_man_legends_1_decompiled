@@ -1445,6 +1445,14 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle9 r1: st05 text_80113E6C.c 80115B98, St05_step_actor_timed_release_gate and direct references | in progress |
 | farmhits (lane1) | m7-stgsingle9 r1: st0d text.c 80100DF0, St0d_step_boat_repair_scene_start and direct references | in progress |
 | farmhits (lane1) | m7-stgsingle9 r1: st00 text_801053B8.c 80106584, St00_step_actor_contact_dispatch and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st0a text_80103168.c 80103530, St0a_step_woods_actor_backstep_handoff and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st05 text_80116F7C.c 80117CFC, St05_step_actor_hop_with_sound and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st06 text_80117290.c 8011F1B4, St06_update_bobbing_actor_matrix and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st05 text.c 801037CC, St05_step_dual_scene_cursors and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st0b text_80101270.c 80102704, St0b_step_scene_offset_ramp and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st0b text_80101270.c 801027F4, St0b_step_scene_offset_with_cues and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st05 text_8011A194.c 8012AA30, St05_step_actor_flag_670_wait and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st05 text_8011A194.c 80125D68, St05_step_actor_waypoint_approach and direct references | in progress |
 
 ## Coordination point: `game_80037534.c`
 
