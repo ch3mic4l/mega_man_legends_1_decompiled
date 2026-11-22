@@ -2496,7 +2496,7 @@ void func_80051BAC(u8 *);
 
 /* An object handler (row of D_8011A5D4): runs the state handler (the row D_8011C84C by byte +8), steps the animation frame +0xF (0..5) unless flag 1 of byte +3 is set and, with the flag
  * clear, starts the effect func_800341BC at the three halfwords +0x90 (0x4000 when the state +0xA is set, else 0x8000) and calls func_80051BAC, then func_8002C8CC.
- * The throwable object's per-frame wrapper: runs its five-entry handler row D_8011C84C (slot 0 func_8010F47C). */
+ * The throwable object's per-frame wrapper: runs its five-entry handler row D_8011C84C (slot 0 Stg_throwable_launch). */
 void Stg_throwable_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u16 pos[4]; /* the fourth halfword stands for the original's unwritten stack padding: func_800341BC reads eight bytes */
@@ -2528,8 +2528,9 @@ s32 func_8010FDD4(StgRec *);
 /* State 0 of the record's handler row: clears the state bytes and the animation frame, sets the velocity words +0x44/+0x48 from the yaw +0x64
  * (-sin and -cos times the speed +0x9C, shifted down by 4; +0x46 = -(+0xA0 << 8)), the fixed-point position +0x34/+0x3C behind the record, the
  * shape bytes +0x96/+0x97 from the frame table (D_8011C834 with flag 0x80 of byte +3, else D_8011C81C), and starts the motion: func_8010FDD4 may
- * jump to state 3; +0x90..+0x94 get the position, +0x92 less 0x10. Then the state is stepped. */
-void func_8010F47C(StgRec *rec) {
+ * jump to state 3; +0x90..+0x94 get the position, +0x92 less 0x10. Then the state is stepped.
+ * The same function as st09's Stg_throwable_launch (identical asm: tools/families.py). */
+void Stg_throwable_launch(StgRec *rec) {
     /* unused frame slot shared with the sibling functions Stg_throwable_break, Stg_throwable_draw_still (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original's frame has these 16 bytes */
 
