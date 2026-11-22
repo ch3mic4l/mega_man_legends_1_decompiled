@@ -312,10 +312,10 @@ u8 *func_80031418(void);
 u8 *func_80031498(void);
 u8 *func_80031518(void);
 u8 *Pool_take_classE0_object(void);
-/* Walks the entry list of the header pointed to by the word at +0x18, until an entry with id == -1.
- * For each entry whose Sce_flag_test(flag) == 0, switch on its cls: 0x20 takes a slot from func_80031418, 0x40 from func_80031498, 0x60 from func_80031518, 0xE0 from Pool_take_classE0_object; when the slot is not NULL it is filled from the entry (the SPAWN_ macros, plus the halfwords at +0x1C, +0x1E, +0x20 for 0xE0).
- * Afterwards the next free pair of D_80116260 (past the pairs written) = -1, 0xFF, the bytes at +0x1C and +0x1D = the header halfword fields h2 and h0, f08 = 1. */
-void func_8010178C(StgRec *rec) {
+/* State 2 of the watch record's f08 table (slot 1 Stg_watch_update; the same family in st00/st0e/st13/st1a/st1d): walks the spawn list of the header at
+ * the record's word +0x18 up to id -1. Each entry whose Sce_flag_test is 0 takes a record from its class pool (0x20/0x40/0x60/0xE0), filled from the
+ * entry, and appends (entry index, record byte 1) to the pair list D_80116260, which then ends in -1, 0xFF. Copies the header's h2/h0 into bytes +0x1C/+0x1D, f08 = 1. */
+void Stg_watch_spawn_list(StgRec *rec) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
     StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, *(u32 *)((u8 *)rec + 0x18)); /* PS1-layout */

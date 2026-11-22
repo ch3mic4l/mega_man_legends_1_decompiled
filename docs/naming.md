@@ -6145,3 +6145,10 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st17 0x80111D54` | `St17_step_kind_07_drift_motion` (was `func_80111D54`) | func | Behaviour (m7-stgsingle11 r1). Linked D_8011C1F8[1]. Snapshots the pose, seeds the drift record, dispatches D_8011C204 and updates the draw position. A finished bit selects the exit phase. |
 | `st17 0x80111E80` | `St17_finish_kind_07_drift_motion` (was `func_80111E80`) | func | Behaviour (m7-stgsingle11 r1). Linked D_8011C1F8[2]. Attempts to spawn kind 5 variant 0x41 at the actor position, advances f09 even if allocation fails and then releases the actor. |
 | `st17 0x80111F2C` | `St17_step_actor_linear_drift` (was `func_80111F2C`) | func | Behaviour (m7-stgsingle11 r1). Linked D_8011C204[0]. Adds the three +0x44 velocities to position and advances the six pairs at D_8011C210/D_8011C211. |
+
+### m7-stgpair4 r1: stage families of 2 or 3 copies named
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st09 0x80117E6C` | `Stg_watch_spawn_list` (was `func_80117E6C`) | func | m7-stgpair4 r1: behaviour (identical asm to the five m7-stgname5 r1 copies, st00 `Stg_watch_spawn_list`): slot 2 of the watch record's f08 table D_8011E424 (slot 1 `Stg_watch_update`): walks the spawn list, takes a pool record for each entry whose scene flag is clear, fills it and logs the pair in D_8011E9E0; then f08 = 1. The stgpair2/stgpair3 proposal, free now that swfix no longer edits the body |
+| `st14 0x8010178C` | `Stg_watch_spawn_list` (was `func_8010178C`) | func | m7-stgpair4 r1: as the st09 row; slot 2 of D_80115414 (slot 1 `Stg_watch_update`), pair list D_80116260 |

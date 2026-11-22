@@ -96,3 +96,4 @@ St14_boss_finish_defeat_clip = 0x8010F4F4; // type:func
 St14_boss_finish_and_set_flag_50 = 0x8010F9F8; // type:func
 St14_boss_init_combat = 0x8010EA18;
 St14_select_group_motion_state = 0x8010DB28;
+Stg_watch_spawn_list = 0x8010178C; // type:func
