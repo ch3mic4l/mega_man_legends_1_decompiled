@@ -274,7 +274,7 @@ void St14_start_scene_25(StgRec *rec) {
             func_8002EE90(0x28, 0x80);
             func_8001E6C0(0, 0, 0);
             rec->state = 2;
-            *(s32 *)((u8 *)rec + 0xC) = 0; /* PS1-layout */
+            STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
             D_800BC7F0 = PS1_A(D_801150BC);
             *(u32 *)((u8 *)rec + 0xA4) = PS1_A(D_80115214); /* PS1-layout */
             func_8001EAE8(D_80115094);
