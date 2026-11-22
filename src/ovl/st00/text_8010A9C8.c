@@ -1945,19 +1945,19 @@ void func_8010E058(StgRec *obj) {
     }
 }
 
-/* State step: on state 0 starts animation 0x18 and advances state; every call runs func_8002FEA4 on obj with -0x17 and plays sound
- * effect 0x90 when the byte pointed to by f98 is 2 or 0x25. */
-void func_8010E0AC(StgRec *obj) {
-    u32 v;
+/* Start animation 0x18 on entry and move the actor backward
+ * along its heading. Play sound 0x90 on poses 2 and 0x25. */
+void Title_step_actor_recede_with_pose_sound(StgRec *actor) {
+    u32 pose;
 
-    if (obj->state == 0) {
-        obj->fAC = 0x18;
-        func_800322A8((u8 *)obj, 0x18, 0);
-        obj->state++;
+    if (actor->state == 0) {
+        actor->fAC = 0x18;
+        func_800322A8((u8 *)actor, 0x18, 0);
+        actor->state++;
     }
-    func_8002FEA4((u8 *)obj, -0x17, 0, 0);
-    v = *PS1_P(u8, obj->f98);
-    if (v == 2 || v == 0x25) {
+    func_8002FEA4((u8 *)actor, -0x17, 0, 0);
+    pose = *PS1_P(u8, actor->f98);
+    if (pose == 2 || pose == 0x25) {
         func_8001A008(0x90, 0, 0x64);
     }
 }
@@ -1970,12 +1970,13 @@ void func_8010E144(StgRec *obj) {
     obj->state++;
 }
 
-/* State step: advances state once the byte pointed to by f98 equals 0x1A; every call runs func_8002FEA4 on obj with -0x17. */
-void func_8010E198(StgRec *obj) {
-    if (*PS1_P(u8, obj->f98) == 0x1A) {
-        obj->state++;
+/* Move backward along the actor heading. Advance the state
+ * when the animation entry selects pose 0x1A. */
+void Title_step_actor_recede_until_pose_1A(StgRec *actor) {
+    if (*PS1_P(u8, actor->f98) == 0x1A) {
+        actor->state++;
     }
-    func_8002FEA4((u8 *)obj, -0x17, 0, 0);
+    func_8002FEA4((u8 *)actor, -0x17, 0, 0);
 }
 
 /* The same function as st00's func_80104764 (identical asm: tools/families.py). */
