@@ -1659,6 +1659,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle15 r1: withdraw six st17 cursor-reset claims and their fixture and registration touchpoints after preflight | dropped |
 | lane4 | m7-stgsingle15 r1: st14 `text_80108290.c` animation reset 8010CAA4 and symbol row | in progress |
 | lane4 | m7-stgsingle15 r1: st1a `text.c` opening cue 8010189C and its symbol row | in progress |
+| lane4 | m7-stgsingle15 r1: st1a `text.c` opening cue 80101954 and its symbol row | in progress |
 
 ## Coordination point: `game_80037534.c`
 
