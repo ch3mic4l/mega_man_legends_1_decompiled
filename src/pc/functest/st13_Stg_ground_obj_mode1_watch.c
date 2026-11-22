@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic actor records and callee responses.
- * Model: st13/text_80104F90/func_8010F4A0.s. Signed distance threshold,
+ * Model: st13/text_80104F90/Stg_ground_obj_mode1_watch.s. Signed distance threshold,
  * low-byte signed hit response, flag and signed animation gates, heading
  * mask and state-byte wrap; ordered calls and every guarded record byte. */
 #include "functest.h"
@@ -8,7 +8,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st13__func_8010F4A0(StgRec *);
+void st13__Stg_ground_obj_mode1_watch(StgRec *);
 #define BASE 0x140000u
 #define SIZE 0x620u
 static u8 expected[SIZE];
@@ -27,7 +27,7 @@ static s32 turn(SVECTOR *a,SVECTOR *b,s16 angle,s32 limit){
     FT_CHECK((u8 *)a==ps1ram+BASE+16+0x14 && (u8 *)b==ps1ram+0xB51C4 && angle==heading && limit==0x34);
     FT_CHECK(calls++==(variant?2u:1u));observe();return delta;
 }
-void functest_st13_func_8010F4A0(void){
+void functest_st13_Stg_ground_obj_mode1_watch(void){
     static const u8 variants[]={0,1,0xFF},flags[]={0,0x10,0x20,0xFF},anim[]={0,0x7F,0x80,0xFF};
     static const u8 states[]={0,1,0x7F,0x80,0xFE,0xFF};
     static const s32 distances[]={-1,10,11,12},responses[]={0,1,127,128,255,256,257,-129};
@@ -40,7 +40,7 @@ void functest_st13_func_8010F4A0(void){
         for(i=0;i<SIZE;i++)expected[i]=(u8)(i*37+r+d);
         variant=variants[v];separation=distances[d];response=responses[r];heading=headings[h];delta=deltas[h];
         expected[16+3]=(u8)variant;expected[16+8]=states[s];expected[16+0xA7]=anim[a];half(0x348,flags[f]);half(0x56,heading);
-        memcpy(ps1ram+BASE,expected,SIZE);calls=0;st13__func_8010F4A0((StgRec *)(ps1ram+BASE+16));
+        memcpy(ps1ram+BASE,expected,SIZE);calls=0;st13__Stg_ground_obj_mode1_watch((StgRec *)(ps1ram+BASE+16));
         if(variant && separation>=11){expected[16+8]=6;expected[16+9]=0;}
         else{
             ++want;
