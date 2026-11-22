@@ -822,27 +822,27 @@ wait:
     }
 }
 
-/* Main state 10 runs the same game-over steps as func_80016798.
- * It selects fade 0xF for the entry curtain, then loads the same
- * screen and sound, waits for the exit fade and schedules the title. */
+/* Main state 10 uses entry fade 0x0F and loads the state 9 game-over screen.
+ * Pad edge mask 0x08 or the end of sequence-slot 0 playback starts the exit
+ * fade. Once the curtain finishes, reschedule the title task. */
 void func_800169AC(GameRec *game) {
-    u8 *rec = (u8 *)game; /* PS1-layout: the step byte +1 and the halfwords +6 and +8 (the timers) of the game record */
+    u8 *game_bytes = (u8 *)game; /* PS1-layout: the step byte +1 and the halfwords +6 and +8 (the timers) of the game record */
 
-    switch (*(s8 *)(rec + 1)) {
+    switch (*(s8 *)(game_bytes + 1)) {
     case 0:
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 4;
         Game_step_frame();
         Cd_enqueue_7_file(0x19);
         func_80017C30(0xF);
-        *(u16 *)(rec + 8) = 0x78; /* PS1-layout */
-        rec[1]++; /* PS1-layout */
+        *(u16 *)(game_bytes + 8) = 0x78; /* PS1-layout */
+        game_bytes[1]++; /* PS1-layout */
         break;
     case 1:
         Game_step_frame();
         Screen_curtain_draw();
-        *(u16 *)(rec + 8) -= 2; /* PS1-layout */
-        if (*(s16 *)(rec + 8) < 0) { /* PS1-layout */
-            *(u16 *)(rec + 8) = 0; /* PS1-layout */
+        *(u16 *)(game_bytes + 8) -= 2; /* PS1-layout */
+        if (*(s16 *)(game_bytes + 8) < 0) { /* PS1-layout */
+            *(u16 *)(game_bytes + 8) = 0; /* PS1-layout */
         }
         goto wait;
     case 2:
@@ -856,8 +856,8 @@ void func_800169AC(GameRec *game) {
         func_8001B314();
         Cd_enqueue_6(0x19);
         Cd_wait_idle();
-        *(u16 *)(rec + 6) = 0x96; /* PS1-layout */
-        rec[1]++; /* PS1-layout */
+        *(u16 *)(game_bytes + 6) = 0x96; /* PS1-layout */
+        game_bytes[1]++; /* PS1-layout */
 #ifdef VERSION_PC
         PC_HOOK(sound_request, 0x41);
 #else
@@ -867,12 +867,12 @@ void func_800169AC(GameRec *game) {
         break;
     case 3:
         Game_over_draw();
-        Game_advance_step_after_fade(rec);
+        Game_advance_step_after_fade(game_bytes);
         break;
     case 4:
         Game_over_draw();
         if ((D_800C0C2A & 8) || func_8001A0A8(0) == 0) {
-            rec[1]++; /* PS1-layout */
+            game_bytes[1]++; /* PS1-layout */
             func_8001D854(0x10);
             func_80017C30(0xA);
         }
@@ -881,7 +881,7 @@ void func_800169AC(GameRec *game) {
         Game_over_draw();
 wait:
         if (D_80098A72[0] == 0 && D_80098788 == 0) {
-            rec[1]++; /* PS1-layout */
+            game_bytes[1]++; /* PS1-layout */
         }
         break;
     case 6:
