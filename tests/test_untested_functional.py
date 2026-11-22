@@ -92,7 +92,7 @@ def test_family_with_other_c_stays_untested():
 def test_family_member_called_directly_is_tested():
     units = [unit("st00", [rec("st00", "func_80106974")]), unit("st09", [rec("st09", "func_80109FA0")])]
     fams = [[("st00", "func_80106974"), ("st09", "func_80109FA0")]]
-    fixtures = {"src/pc/functest/x.c": {"st09__Stg_interactive_object_setup": "", "st00__Stg_interactive_object_setup": "copies"}}
+    fixtures = {"src/pc/functest/x.c": {"st09__func_80109FA0": "", "st00__func_80106974": "copies"}}
     got = classes(uf.classify(units, set(), fixtures, fams))
     assert got[("st09", "func_80109FA0")] == ("tested", "src/pc/functest/x.c")      # a body call wins over the table
     assert got[("st00", "func_80106974")] == ("family", "src/pc/functest/x.c (table copies)")
@@ -102,12 +102,12 @@ def test_family_member_through_an_exercised_family_table():
     units = [unit("st00", [rec("st00", "func_80106974")]), unit("st09", [rec("st09", "func_80109FA0")]),
              unit("st0a", [rec("st0a", "func_8010A000")])]
     fams = [[("st00", "func_80106974"), ("st09", "func_80109FA0"), ("st0a", "func_8010A000")]]
-    fixtures = {"src/pc/functest/x.c": {"st09__Stg_interactive_object_setup": "copies", "__real_st00__Stg_interactive_object_setup": "copies"}}
-    got = classes(uf.classify(units, set(), fixtures, fams, replaced={"st00__Stg_interactive_object_setup"}))
+    fixtures = {"src/pc/functest/x.c": {"st09__func_80109FA0": "copies", "__real_st00__func_80106974": "copies"}}
+    got = classes(uf.classify(units, set(), fixtures, fams, replaced={"st00__func_80106974"}))
     assert got[("st09", "func_80109FA0")] == ("family", "src/pc/functest/x.c (table copies)")
     assert got[("st00", "func_80106974")] == ("family", "src/pc/functest/x.c (table copies) (__real_)")
     # a member the table does not hold is not covered by its siblings
-    assert got[("st0a", "func_8010A000")] == ("untested", "family st00 Stg_interactive_object_setup is family, but no fixture calls this member")
+    assert got[("st0a", "func_8010A000")] == ("untested", "family st00 func_80106974 is family, but no fixture calls this member")
 
 
 def test_a_table_entry_of_a_non_family_function_is_a_dispatch_call():
@@ -119,7 +119,7 @@ def test_a_table_entry_of_a_non_family_function_is_a_dispatch_call():
 def test_a_family_member_covers_its_static_helper():
     units = [unit("st09", [rec("st09", "func_80109FA0", "{ Help(); }"), rec("st09", "Help", "{ }", helper=True, static=True)])]
     fams = [[("st00", "func_80106974"), ("st09", "func_80109FA0")]]
-    got = classes(uf.classify(units, set(), {"src/pc/functest/x.c": {"st09__Stg_interactive_object_setup": "copies"}}, fams))
+    got = classes(uf.classify(units, set(), {"src/pc/functest/x.c": {"st09__func_80109FA0": "copies"}}, fams))
     assert got[("st09", "Help")] == ("caller", "called by func_80109FA0")
 
 
