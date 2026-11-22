@@ -135,26 +135,27 @@ void func_80100598(void) {
 
 s32 Sce_flag_test(u32 arg0);
 
-/* Step handler on f04. 0: f04 = 1 when Sce_flag_test(0x1C) is 0, else 2. 1: when Sce_flag_test(0x1B) is not 0, func_8001DDE4(0x21) and f04 = 0xFF. 2: when Sce_flag_test(0x1F) is not 0, func_8001DDE4(0x26) and f04 = 0xFF. */
-void func_801005EC(StgRec *rec) {
-    switch (rec->f04) {
+/* Use flag 0x1C to select the wait for flag 0x1B or 0x1F.
+ * Start the corresponding transition and retire the handler. */
+void St0b_step_lake_flag_transition(StgRec *scene) {
+    switch (scene->f04) {
     case 0:
         if (Sce_flag_test(0x1C) == 0) {
-            rec->f04 = 1;
+            scene->f04 = 1;
         } else {
-            rec->f04 = 2;
+            scene->f04 = 2;
         }
         return;
     case 1:
         if (Sce_flag_test(0x1B) != 0) {
             func_8001DDE4(0x21);
-            rec->f04 = 0xFF;
+            scene->f04 = 0xFF;
         }
         return;
     case 2:
         if (Sce_flag_test(0x1F) != 0) {
             func_8001DDE4(0x26);
-            rec->f04 = 0xFF;
+            scene->f04 = 0xFF;
         }
         return;
     }
