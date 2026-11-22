@@ -3095,75 +3095,70 @@ STATIC_ASSERT(STG_OFF(StgDrift, x_threshold) == 8, st17_drift_threshold_off);
 
 typedef void StgFnFx(StgRec *, StgDrift *);
 
-/* Copies pos, fix and rot into pos2, fix2 and rot2, stores rand() as a halfword at sub_words + 2, calls
- * the handler D_8011C204[f03] with (obj, sub_words), sets f1C, f20 and f24 to pos.x, pos.y and pos.z
- * shifted left by 0x10, copies pos.x, pos.y and pos.z to the halfwords f90, +0x92 and f94, and
- * calls func_80112748(obj, sub_words). When the byte at sub_words has the mask 0x01 set afterwards, it
- * clears that mask and sets f08 = 2 and f09 = 0. */
-void func_80111D54(StgRec *obj, s32 *sub_words) {
+/* Snapshot the drift actor pose, run its motion variant and update its draw position.
+ * Apply the draw and proximity step, then switch to the exit phase when finished. */
+void St17_step_kind_07_drift_motion(StgRec *actor, s32 *sub_words) {
     s32 flags;
 
-    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
-    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
-    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+    ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
     ((StgDrift *)sub_words)->f2 = rand();
-    PS1_FN(StgFnFx, D_8011C204[obj->f03])(obj, (StgDrift *)sub_words);
-    obj->f1C = (u32)(s32)obj->pos.x << 0x10; /* pos.x is re-read for the halfword copy below; a local changes 20 lines, 300 -> 296 B */
-    obj->f20 = (u32)(s32)obj->pos.y << 0x10; /* pos.y is re-read for the halfword copy below; a local changes 20 lines, 300 -> 296 B */
-    obj->f24 = (u32)obj->pos.z << 0x10; /* pos.z is re-read for the halfword copy below; a local changes 21 lines, 300 -> 296 B */
-    ((StgEffectMotionRec *)obj)->effect_x = obj->pos.x;
-    ((StgEffectMotionRec *)obj)->effect_y = obj->pos.y;
-    ((StgEffectMotionRec *)obj)->effect_z = obj->pos.z;
-    func_80112748(obj, (u8 *)sub_words);
+    PS1_FN(StgFnFx, D_8011C204[actor->f03])(actor, (StgDrift *)sub_words);
+    actor->f1C = (u32)(s32)actor->pos.x << 0x10; /* pos.x is re-read for the halfword copy below; a local changes 20 lines, 300 -> 296 B */
+    actor->f20 = (u32)(s32)actor->pos.y << 0x10; /* pos.y is re-read for the halfword copy below; a local changes 20 lines, 300 -> 296 B */
+    actor->f24 = (u32)actor->pos.z << 0x10; /* pos.z is re-read for the halfword copy below; a local changes 21 lines, 300 -> 296 B */
+    ((StgEffectMotionRec *)actor)->effect_x = actor->pos.x;
+    ((StgEffectMotionRec *)actor)->effect_y = actor->pos.y;
+    ((StgEffectMotionRec *)actor)->effect_z = actor->pos.z;
+    func_80112748(actor, (u8 *)sub_words);
     flags = ((StgDrift *)sub_words)->f0;
     if (flags & 1) {
         ((StgDrift *)sub_words)->f0 = flags & 0xFE;
-        obj->f08 = 2;
-        obj->f09 = 0;
+        actor->f08 = 2;
+        actor->f09 = 0;
     }
 }
 
 
-/* Switch on f09 (the second argument is unused). Case 0: calls func_80031618(); when it returns
- * non-NULL, sets bytes 0, 2, 3 and 0xD of that record to 5, 0x80, 0x41 and 0, and copies pos to its
- * StgPos at +0x38; f09++ in either case and returns. Case 1: calls func_800318D8(arg0). */
-void func_80111E80(StgRec *r, s32 *unused) {
-    StgFx *c;
+/* Try to spawn the kind 5 variant 0x41 effect at the drift actor’s position.
+ * Release the drift actor on the next step. */
+void St17_finish_kind_07_drift_motion(StgRec *actor, s32 *unused) {
+    StgFx *effect;
 
-    switch (r->f09) {
+    switch (actor->f09) {
     case 0:
-        c = (StgFx *)func_80031618();
-        if (c != NULL) {
-            c->kind = 5;
-            c->f2 = 0x80;
-            c->f3 = 0x41;
-            c->f38 = ((StgMove *)r)->pos;
-            c->f0D = 0;
+        effect = (StgFx *)func_80031618();
+        if (effect != NULL) {
+            effect->kind = 5;
+            effect->f2 = 0x80;
+            effect->f3 = 0x41;
+            effect->f38 = ((StgMove *)actor)->pos;
+            effect->f0D = 0;
         }
-        r->f09 = r->f09 + 1;
+        actor->f09 = actor->f09 + 1;
         return;
     case 1:
-        func_800318D8((u8 *)r);
+        func_800318D8((u8 *)actor);
         return;
     }
 }
 
 
-/* Adds the halfwords at +0x44, +0x46 and +0x48 to those at +0x14, +0x16 and +0x18, then sets the
- * bytes at +0x96 and +0x97 to D_8011C210[i] and D_8011C211[i] with i = ((t % 6) & 0xFF) * 2 and t =
- * byte 1 of fx >> 1, and increments byte 1 of fx. */
-void func_80111F2C(StgRec *obj, StgDrift *drift_slot) {
-    s16 *pos = ((StgMotionArr *)obj)->pos.values;
-    u32 t;
+/* Advance the actor’s position by its three velocity components.
+ * Read the next repeating shape pair every two steps. */
+void St17_step_actor_linear_drift(StgRec *actor, StgDrift *drift_slot) {
+    s16 *position = ((StgMotionArr *)actor)->pos.values;
+    u32 pair_tick;
     s32 frame_offset;
 
-    pos[0] = (pos[0] + obj->f44);
-    pos[1] = (pos[1] + obj->f46);
-    pos[2] = (pos[2] + obj->f48);
-    t = (u8)drift_slot->f1 >> 1;
-    frame_offset = ((t - (t / 6) * 6) & 0xFF) * 2;
-    ((StgEffectMotionRec *)obj)->shape_u = D_8011C210[frame_offset];
-    ((StgEffectMotionRec *)obj)->shape_v = D_8011C211[frame_offset];
+    position[0] = (position[0] + actor->f44);
+    position[1] = (position[1] + actor->f46);
+    position[2] = (position[2] + actor->f48);
+    pair_tick = (u8)drift_slot->f1 >> 1;
+    frame_offset = ((pair_tick - (pair_tick / 6) * 6) & 0xFF) * 2;
+    ((StgEffectMotionRec *)actor)->shape_u = D_8011C210[frame_offset];
+    ((StgEffectMotionRec *)actor)->shape_v = D_8011C211[frame_offset];
     drift_slot->f1 = (drift_slot->f1 + 1);
 }
 
