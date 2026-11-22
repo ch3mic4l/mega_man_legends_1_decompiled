@@ -2018,6 +2018,7 @@ s8 Stg_ground_obj_take_push_hit(StgRec *rec) {
         if (dir & 0xFFFF0000) {
             *(u32 *)&rec->f354 = dir + 0x800;
         }
+        /* (u16) kept: without it 1 differing line (formlint) */
         angle = (u16)rec->f354.x;
         *(u32 *)&rec->f354 = angle;
         if (limit < rec->f35E || (*(u32 *)((u8 *)rec + 0x378) /* PS1-layout */ & 0x20000000)) {
