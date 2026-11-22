@@ -1877,7 +1877,8 @@ def body_change(subject, old_def, new_def, old_text, text, old_path, path, paren
     change = _body_change(subject, old_def, new_def, old_text, text, old_path, path, parent, commit, old, name, base)
     refused = None
     if old != name and change[0].get(old) != name and change[1] is None:
-        # Only the own-name proof's refusal is carried; a commit refused for its other edits is judged by the final comparison
+        # Only the own-name proof's refusal (and, below, a callee or global rename's) is carried; a commit refused for its other
+        # edits is judged by the final comparison
         # (an edit given back later leaves the promoted body, as st19 func_801141F4's local renames, 2026-11-21).
         scope = scope_of(path)
         after = symbol_addresses(commit, scope)
@@ -1888,7 +1889,56 @@ def body_change(subject, old_def, new_def, old_text, text, old_path, path, paren
                 own_renamable(old, name, symbol_addresses(q, scope), after, symbol_rename(q, commit, scope)) for q in reals)):
             refused = (f"FAKEMATCH own rename {old} -> {name} at {commit[:12]} has no scoped symbol proof (a [sym] commit with "
                        "the unit's own config/symbols rows at one address; docs/lane-rules.md)")
+    if change[1] is None:
+        # m7-checkhard4fix #2: a rename-shaped step of a callee or global that sym_renames refused is carried too, so a later
+        # step that gives the old spelling back (refused or proved) cannot hide it; a local's refused rename is still judged
+        # by the final comparison (st19 func_801141F4's locals, given back)
+        lost = refused_global_renames(old_def, new_def, change[0], old_text, text, old_path, path, parent, commit, old, name)
+        if lost:
+            pairs = ", ".join(f"{a} -> {b}" for a, b in lost)
+            refused = "; ".join(filter(None, [refused, (
+                f"FAKEMATCH callee or global rename {pairs} at {commit[:12]} is refused: no proved [sym] rename (a [sym] commit, "
+                "scoped config/symbols rows putting both spellings at one address, the old name declared nowhere after it; "
+                "docs/lane-rules.md)")]))
     return (*change, refused, (old, name) if old != name else None, commit)
+
+
+STATEMENT_IDS = {"return", "goto", "case", "else", "do", "sizeof", "break", "continue", "default"}
+
+
+def def_declared_names(defn):
+    """The names a definition's token list declares itself (its parameters and locals: an identifier right after a type, as `s32 i`,
+    or after a type and `*`s where the type starts a declaration, as `StgRec *rec`, `u8 **pp`), never the return type or the function's
+    own name (the identifiers before the first `(`); a callee or a global is none of them."""
+    toks = [t for _, t in defn]
+    kinds = [k for k, _ in defn]
+    head = toks.index("(") if "(" in toks else len(toks)
+    out = set()
+    for i in range(head + 1, len(toks)):
+        if kinds[i] != "id" or toks[i] in FIXED_IDS:
+            continue
+        j = i
+        while j > head and toks[j - 1] == "*":
+            j -= 1
+        if j - 1 <= head - 1 or kinds[j - 1] != "id" or toks[j - 1] in STATEMENT_IDS:
+            continue
+        if j < i and toks[j - 2] not in ("{", ";", ",", "(", "}"):
+            continue            # `a * b`: a product, no declaration
+        out.add(toks[i])
+    return out
+
+
+def refused_global_renames(old_def, new_def, renames, old_text, text, old_path, path, parent, commit, old, name):
+    """[(a, b)] of a step whose definitions differ only by a one-to-one identifier rename: each pair other than the function's own
+    that `renames` (the accepted [sym] map) does not hold and that names a file-scope symbol (an address-spelled name, or one
+    declared at file scope in the step's link scope before or after it: a callee or a global); [] for any other step."""
+    m = rename_map(old_def, new_def, lambda a, b: True)
+    if not m:
+        return []
+    own = def_declared_names(old_def) | def_declared_names(new_def)
+    return [(a, b) for a, b in m.items() if (a, b) != (old, name) and renames.get(a) != b and a not in own and b not in own
+            and (ADDRESS_NAME_RE.match(a) or ADDRESS_NAME_RE.match(b) or declared_at(parent, old_path, old_text, a)
+                 or declared_at(commit, path, text, b))]
 
 
 def _body_change(subject, old_def, new_def, old_text, text, old_path, path, parent, commit, old, name, base):

@@ -1634,6 +1634,17 @@ def test_callee_pair_with_a_refused_first_step_keeps_its_finding(tmp_path):
     assert "Stg_step -> func_80042314" in found[0], r.stdout
 
 
+def test_callee_pair_with_both_steps_refused_keeps_its_findings(tmp_path):
+    # m7-checkhard4fix #2: two non-[sym] commits rename the callee and give it back; the body returns to the promoted one, but each
+    # refused rename-shaped step stays a finding
+    r, shas = _callee_steps(tmp_path, [("[st05] name the callee", "Stg_step", [("Stg_step", 0x80042314)]),
+                                       ("[st05] restore", "func_80042314", [])])
+    found = [ln for ln in r.stdout.splitlines() if "FAKEMATCH callee or global rename" in ln]
+    assert r.returncode == 1 and len(found) == 2, r.stdout
+    assert shas[0] in found[0] and "func_80042314 -> Stg_step" in found[0], r.stdout
+    assert shas[1] in found[1] and "Stg_step -> func_80042314" in found[1], r.stdout
+
+
 def test_callee_give_back_without_an_earlier_step_is_a_finding(tmp_path):
     # a callee promoted under a name, then given back to its default spelling: no pair in the history, a finding
     files = {ST05: TWIN_DECL.replace("func_80042314", "Stg_step")
@@ -1645,3 +1656,11 @@ def test_callee_give_back_without_an_earlier_step_is_a_finding(tmp_path):
     _commit(tmp_path, "[sym] st05 restore")
     r = _check(tmp_path, "--range", "HEAD~2")
     assert r.returncode == 1 and "FAKEMATCH give-back Stg_step -> func_80042314" in r.stdout, r.stdout
+
+
+def test_def_declared_names_takes_parameters_and_locals_not_callees_or_globals():
+    # m7-checkhard4fix #2: a refused rename of these names is a local's (judged by the final comparison), never a callee's or a global's
+    src = ("void func_80101420(StgRec *rec, s32 n) {\n    s32 i;\n    u8 **pp;\n    v = a * D_80001000;\n    i = n;\n"
+           "    Stg_step(rec);\n    return x;\n}\n")
+    d = [(k, t) for k, t, _ in fakematch.tokens(src)]
+    assert fakematch.def_declared_names(d) == {"rec", "n", "i", "pp"}
