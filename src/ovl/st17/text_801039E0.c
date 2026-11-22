@@ -548,7 +548,7 @@ void St17_run_part_velocity_script_1(StgRec *arg0, s32 *arg1);
  * 0x0040 snaps pos to the target. Then the position words and the func_8001A050 test as row 1. */
 void St17_step_part_velocity_moves(StgRec *obj, s32 *sub_words) {
     StgStepRec *st = (StgStepRec *)sub_words;
-    s16 tick;
+    s32 tick;
 
     switch (obj->f0B) {
     case 0:
