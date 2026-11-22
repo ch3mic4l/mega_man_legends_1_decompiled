@@ -21,7 +21,7 @@ TR="
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01YFDT4yWRMxqLpEDjetVZFV"
 echo "=== $(date '+%F %T') $LANE $SHA" >> $L
-note=""; rel=0
+note=""; rel=0; rest=""
 # the three index stages of conflicted file $1 into $S/mt.base, mt.u, mt.theirs (m7-symunion1fix): a missing stage (a delete/modify
 # or add/add conflict) exits 1 with the file left unmerged; before, the failed read left an empty input and the resolver staged a
 # truncated file
@@ -88,21 +88,33 @@ $f: release list appends merged (relmerge.py: both sides' entries by id, count, 
         note="$note
 $f: hub merged three ways; monolithic segment edits, if any, routed into docs/playthrough/ (tools/playthrough_split.py merge)." ;;
       *)
-        # any other file (m7-renamemerge1): a conflict that is only the two sides' renames is merged on renamed texts
-        # (tools/orch/renamemerge.py: each side's symbols-file rename map applied to the other side's text, both to the base);
-        # refused (a rename clash, a new name with another meaning, a missing or non-regular stage (symlink, submodule) or worktree
-        # file, or a conflict left) leaves Git's conflict open; the resolution is noted only once it is installed and staged
-        if regular_stages "$f" \
-          && git show ":1:$f" > "$S/mt.base" 2>> "$L" && git show ":2:$f" > "$S/mt.u" 2>> "$L" && git show ":3:$f" > "$S/mt.theirs" 2>> "$L" \
-          && .venv/bin/python tools/orch/renamemerge.py --ours HEAD --theirs "$SHA" --path "$f" "$S/mt.base" "$S/mt.u" "$S/mt.theirs" "$S/mt.out" >> "$L" 2>&1; then
-          cp "$S/mt.out" "$f" && git add "$f" \
-            || { echo "MERGE CONFLICT in $LANE: $f (could not install or stage the renamed merge; merge left open for the orchestrator)"; exit 1; }
-          note="$note
-$f: renames merged (renamemerge.py: each side's renames applied to the other side's text)."
-        else
-          echo "MERGE CONFLICT in $LANE: $f (merge left open for the orchestrator)"; exit 1
-        fi ;;
+        rest="$rest $f" ;;  # the fall-through files, after every owned resolver (m7-automerge2: the token merge reads the merged symbols)
     esac
+  done
+  for f in $rest; do
+    # any other file (m7-renamemerge1): a conflict that is only the two sides' renames is merged on renamed texts
+    # (tools/orch/renamemerge.py: each side's symbols-file rename map applied to the other side's text, both to the base);
+    # else (m7-automerge2) a conflict whose every hunk differs only by default names against real names defined at those
+    # addresses in the merged tree's symbols files (tools/orch/tokenmerge.py: the real names taken). Refused by both (a rename
+    # clash, a new name with another meaning, two real names, a real name at another address, a missing or non-regular stage
+    # (symlink, submodule) or worktree file, or a conflict left) leaves Git's conflict open; the resolution is noted only once
+    # it is installed and staged
+    if regular_stages "$f" \
+      && git show ":1:$f" > "$S/mt.base" 2>> "$L" && git show ":2:$f" > "$S/mt.u" 2>> "$L" && git show ":3:$f" > "$S/mt.theirs" 2>> "$L"; then
+      if .venv/bin/python tools/orch/renamemerge.py --ours HEAD --theirs "$SHA" --path "$f" "$S/mt.base" "$S/mt.u" "$S/mt.theirs" "$S/mt.out" >> "$L" 2>&1; then
+        how="renames merged (renamemerge.py: each side's renames applied to the other side's text)."
+      elif .venv/bin/python tools/orch/tokenmerge.py "$S/mt.base" "$S/mt.u" "$S/mt.theirs" "$S/mt.out" >> "$L" 2>&1; then
+        how="token merge, real names over default names (checked at their addresses)."
+      else
+        echo "MERGE CONFLICT in $LANE: $f (merge left open for the orchestrator)"; exit 1
+      fi
+      cp "$S/mt.out" "$f" && git add "$f" \
+        || { echo "MERGE CONFLICT in $LANE: $f (could not install or stage the merged file; merge left open for the orchestrator)"; exit 1; }
+      note="$note
+$f: $how"
+    else
+      echo "MERGE CONFLICT in $LANE: $f (merge left open for the orchestrator)"; exit 1
+    fi
   done
 fi
 # release list: always block-merged when the lane changed it (a clean line merge had brought back retired entries)
