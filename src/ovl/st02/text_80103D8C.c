@@ -88,7 +88,7 @@ extern s8 D_800BBC50;
 extern s8 D_800BBC88;
 void func_80101588(StgHdlRec *h);
 extern s8 D_8010A5E0;
-void func_80101800(StgHdlRec *h);
+void St02_cue_entry_1_linked_actors(StgHdlRec *h);
 void func_8010189C(StgHdlRec *h);
 void Stg_scene_start_actor_with_fill(StgHdlRec *h);
 void func_80101C80(StgHdlRec *arg0);
