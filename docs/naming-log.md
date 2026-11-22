@@ -8915,3 +8915,19 @@ stay, none named in an earlier family list: st17 `St17_init_scene_actor` (`8010C
 `St19_group_0B_hold_clip_01_pose`, `St19_group_0B_step_clip_02`, `_03`, `_04` (`80115154`, `8011520C`, `80115260`,
 `801152BC`). Their claims and the release evidence of the stale rows they reach are in the task report. The st14 clear now
 has a focused functest, `st14_func_80100784`.
+
+## m7-stgsingle22 r1
+
+Named 8 single-overlay functions (680 linked bytes): st19 6 (564 B) and st18 2 (208 B, after a `[st18]` form commit that
+applies formlint's plain matches and comments the NEEDED byte countdown). The st19 anchor is the phase/cue table
+`D_80118DA8` (each row word: phase in byte 0, cue in byte 1, duration in the high halfword), which holds the cue 05, 08, 0B, 0D
+and 0E callbacks and the phase 1 row; the st18 anchor is the emitter state table `D_80102178` that `func_801006C0` indexes by
+`f08`. The st18 names take m7-names62 r1's proposals (lane1; Servbot `mml-m7-names62-r1` done, review APPROVE, master merge
+b05e05b1f1 names it), held there only for formlint body edits, with the unit prefix `St18_`. Each body was compared, call
+targets and `lui` immediates masked, with every function of the built overlay ELFs and main: none has a copy above 0.70 (st19)
+or 0.34 (st18) in another overlay. Y words cite no direction: cue 05 sets saved Y to -5 and the name says only `saved_y`.
+
+Proposals: nine more st19 cue callbacks of `D_80118DA8` (phase 0 cues 06, 07, 09, 0C, 0F, 10, 11 and phase 5 cues 1 and 2)
+are declared in `src/ovl/st19/text_80112D00.c`, which lane1's m7-stgsingle1 row still claims in the table, so namepreflight
+reports it UNRELEASED; the names wait in the [Names table](naming.md#names). Cue 12 (`0x8011122C`, 48 B) has copies in st00
+(0x80101DAC, 0x80101598, 0x801014BC: same opcodes, 0.92 with operands) and is left to the family lanes.
