@@ -551,88 +551,95 @@ void Projectile_dispatch_homing(u8 *projectile) {
     func_80051BAC(projectile);
 }
 
-extern u8 D_80097DCC[], D_80097DD4[];
-extern u32 D_80097DAC[];
+extern u8 Projectile_homing_radius_table[], Projectile_homing_speed_table[];
+extern u32 Projectile_homing_texture_words[];
 extern u8 D_80097DA0[];
 void func_80043DF8(u8 *rec, MATRIX *m);
-void func_80043E78(u8 *);
+void Projectile_queue_homing_contact(u8 *);
 
 /* Set up the homing projectile before its first steering step.
  * Turn the forward vector by the launch angles and scale it by weapon speed.
  * Copy the spawn position and select the textured quad's color and frame.
  * Update near-object tracking, queue contact and play the launch sound. */
-void func_800437F8(u8 *rec) {
-    SVECTOR sv;
-    VECTOR v;
-    MATRIX m;
-    s32 k;
-    u32 t22, t26, t1e;
+void Projectile_init_homing(u8 *projectile) {
+    SVECTOR launch_vector;
+    VECTOR rotated_axis;
+    MATRIX launch_rotation;
+    s32 speed;
+    u32 spawn_y, spawn_z, spawn_x;
 
-    rec[0] |= 0x2A;
-    rec[6] |= 0x20;
+    /* PS1-layout: flags +0/+6, contact results +0xC4/+0xC8, render address +0x78. */
+    projectile[0] |= 0x2A;
+    projectile[6] |= 0x20;
     func_8005D97C();
-    *(s32 *)(rec + 0xC4) = 0;
-    *(s32 *)(rec + 0xC8) = 0;
-    *(u32 *)(rec + 0x78) = PS1_A(D_80097DA0);
-    sv.vx = func_80039B80();
-    sv.vy = *(u16 *)(rec + 0x64) & 0xFFF;
-    sv.vz = 0;
-    RotMatrixYXZ(&sv, &m);
-    sv.vx = 0;
-    sv.vy = 0;
-    sv.vz = -0x1000;
-    ApplyMatrix(&m, &sv, &v);
-    sv.vy = v.vy;
-    sv.vx = v.vx;
-    sv.vz = v.vz;
-    k = D_80097DD4[((PL_WORK *)D_800B51B0)->f4F4.f4FE];
-    *(s16 *)(rec + 0x44) = (sv.vx * k) >> 4;
-    *(s16 *)(rec + 0x46) = (sv.vy * k) >> 4;
-    *(s16 *)(rec + 0x48) = (sv.vz * k) >> 4;
+    *(s32 *)(projectile + 0xC4) = 0;
+    *(s32 *)(projectile + 0xC8) = 0;
+    *(u32 *)(projectile + 0x78) = PS1_A(D_80097DA0);
+    launch_vector.vx = func_80039B80();
+    launch_vector.vy = *(u16 *)(projectile + 0x64) & 0xFFF; /* PS1-layout: launch yaw. */
+    launch_vector.vz = 0;
+    RotMatrixYXZ(&launch_vector, &launch_rotation);
+    launch_vector.vx = 0;
+    launch_vector.vy = 0;
+    launch_vector.vz = -0x1000;
+    ApplyMatrix(&launch_rotation, &launch_vector, &rotated_axis);
+    launch_vector.vy = rotated_axis.vy;
+    launch_vector.vx = rotated_axis.vx;
+    launch_vector.vz = rotated_axis.vz;
+    speed = Projectile_homing_speed_table[((PL_WORK *)D_800B51B0)->f4F4.f4FE];
+    /* PS1-layout: the three launch velocity halfwords at +0x44/+0x46/+0x48. */
+    *(s16 *)(projectile + 0x44) = (launch_vector.vx * speed) >> 4;
+    *(s16 *)(projectile + 0x46) = (launch_vector.vy * speed) >> 4;
+    *(s16 *)(projectile + 0x48) = (launch_vector.vz * speed) >> 4;
     /* PS1-layout: the full steering vector at +0xA4 includes its pad.
      * Math_steer_direction reads the three components of this vector.
      * The homing step may replace the full vector and nothing uses +0xAA. */
-    PS1_RESIDUE(sv.pad);
-    *(SVECTOR *)(rec + 0xA4) = sv;
-    *(s16 *)(rec + 0x4C) = 0;
-    *(s16 *)(rec + 0x4E) = 0;
-    *(s16 *)(rec + 0x50) = 0;
-    *(u32 *)(rec + 0x88) = 0x3D48002E;
-    t22 = *(u16 *)(rec + 0x22);
-    t26 = *(u16 *)(rec + 0x26);
-    /* Keep the indexed load here. cc1 schedules the store after the position copies. */
-    *(u32 *)(rec + 0x88) = D_80097DAC[((PL_WORK *)D_800B51B0)->f4F4.f4FC];
-    t1e = *(u16 *)(rec + 0x1E);
-    *(u32 *)(rec + 0x8C) = 0x2E808080;
-    *(u16 *)(rec + 0x16) = t22;
-    *(u16 *)(rec + 0x92) = t22;
-    *(u16 *)(rec + 0x18) = t26;
-    *(u16 *)(rec + 0x94) = t26;
-    *(u16 *)(rec + 0x14) = t1e;
-    *(u16 *)(rec + 0x90) = t1e;
-    *(StgPos32 *)(rec + 0x34) = *(StgPos32 *)(rec + 0x1C);
-    *(StgPos *)(rec + 0x2C) = *(StgPos *)(rec + 0x14);
-    rec[0x96] = 0xC0;
-    rec[0x97] = 0x60;
-    *(s16 *)(rec + 0x98) = D_80097DCC[((PL_WORK *)D_800B51B0)->f4F4.f4FC]; /* PS1-layout: halfword 0x98 of the record */
-    *(s16 *)(rec + 0x7C) = 0;
-    rec[0xB] = 0;
-    func_80043DF8(rec, &m);
-    rec[9] = 0;
-    rec[8] += 1;
-    if (rec[0xA] != 0) {
-        *(u16 *)(rec + 0x1A) = 0x6208;
-        *(u16 *)(rec + 0x32) = 0x6208;
+    PS1_RESIDUE(launch_vector.pad);
+    *(SVECTOR *)(projectile + 0xA4) = launch_vector;
+    *(s16 *)(projectile + 0x4C) = 0;
+    *(s16 *)(projectile + 0x4E) = 0;
+    *(s16 *)(projectile + 0x50) = 0;
+    *(u32 *)(projectile + 0x88) = 0x3D48002E;
+    spawn_y = *(u16 *)(projectile + 0x22);
+    spawn_z = *(u16 *)(projectile + 0x26);
+    /* Select the render word using the same level as the contact radius. */
+    *(u32 *)(projectile + 0x88) = Projectile_homing_texture_words[((PL_WORK *)D_800B51B0)->f4F4.f4FC];
+    spawn_x = *(u16 *)(projectile + 0x1E);
+    *(u32 *)(projectile + 0x8C) = 0x2E808080;
+    *(u16 *)(projectile + 0x16) = spawn_y;
+    *(u16 *)(projectile + 0x92) = spawn_y;
+    *(u16 *)(projectile + 0x18) = spawn_z;
+    *(u16 *)(projectile + 0x94) = spawn_z;
+    *(u16 *)(projectile + 0x14) = spawn_x;
+    *(u16 *)(projectile + 0x90) = spawn_x;
+    *(StgPos32 *)(projectile + 0x34) = *(StgPos32 *)(projectile + 0x1C);
+    *(StgPos *)(projectile + 0x2C) = *(StgPos *)(projectile + 0x14);
+    projectile[0x96] = 0xC0;
+    projectile[0x97] = 0x60;
+    *(s16 *)(projectile + 0x98) = Projectile_homing_radius_table[((PL_WORK *)D_800B51B0)->f4F4.f4FC]; /* PS1-layout: halfword 0x98 of the record */
+    *(s16 *)(projectile + 0x7C) = 0;
+    projectile[0xB] = 0;
+    func_80043DF8(projectile, &launch_rotation);
+    projectile[9] = 0;
+    projectile[8] += 1;
+    /* PS1-layout: byte +0xA selects the render flags at +0x1A/+0x32. */
+    if (projectile[0xA] != 0) {
+        /* PS1-layout: current and previous render flags at +0x1A/+0x32. */
+        *(u16 *)(projectile + 0x1A) = 0x6208;
+        *(u16 *)(projectile + 0x32) = 0x6208;
     } else {
-        *(u16 *)(rec + 0x1A) = 0x4208;
-        *(u16 *)(rec + 0x32) = 0x4208;
+        /* PS1-layout: current and previous render flags at +0x1A/+0x32. */
+        *(u16 *)(projectile + 0x1A) = 0x4208;
+        *(u16 *)(projectile + 0x32) = 0x4208;
     }
-    if (rec[3] >= 0x80 && (*(s32 *)(rec + 0xBC) | *(s32 *)(rec + 0xC0)) == 0) {
-        Nearobj_mask_clear(*(s8 *)(rec + 0xD));
-        rec[3] = 0;
+    /* PS1-layout: target kind +3, ID +0xD and target position +0xBC..+0xC0. */
+    if (projectile[3] >= 0x80 && (*(s32 *)(projectile + 0xBC) | *(s32 *)(projectile + 0xC0)) == 0) {
+        /* PS1-layout: release the target slot in +0xD and clear its kind at +3. */
+        Nearobj_mask_clear(*(s8 *)(projectile + 0xD));
+        projectile[3] = 0;
     }
-    func_80043E78(rec);
-    func_8001A050(0x9A, (StgPos *)(rec + 0x14));
+    Projectile_queue_homing_contact(projectile);
+    func_8001A050(0x9A, (StgPos *)(projectile + 0x14)); /* PS1-layout: launch position. */
 }
 
 extern s8 D_800B56AE[]; /* not $gp in the asm: size over 32 or unsized */
@@ -689,7 +696,7 @@ void Projectile_step_homing(u8 *rec) {
                 /* PS1-layout: copy the full steering vector from Math_steer_direction to +0xA4.
                  * Its pad goes to +0xAA, which no steering, motion or collision consumer reads. */
                 *(SVECTOR *)(rec + 0xA4) = a;
-                k = D_80097DD4[D_800B56AE[0]];
+                k = Projectile_homing_speed_table[D_800B56AE[0]];
                 *(s16 *)(rec + 0x44) = (a.vx * k) >> 4;
                 *(s16 *)(rec + 0x46) = (a.vy * k) >> 4;
                 *(s16 *)(rec + 0x48) = (a.vz * k) >> 4;
@@ -714,7 +721,7 @@ void Projectile_step_homing(u8 *rec) {
         }
         return;
     }
-    func_80043E78(rec);
+    Projectile_queue_homing_contact(rec);
 }
 
 /* Empty body: takes (rec, m) and does nothing. */
@@ -742,7 +749,7 @@ void Projectile_spawn_homing_end_effect(u8 *projectile, s32 variant) {
 /* Queues contact between the homing projectile's current and
  * previous position. Uses the player's slot-1 hit value and selects
  * contact flags 0x4000 or 0x6000 from projectile byte +0x0C. */
-void func_80043E78(u8 *projectile) {
+void Projectile_queue_homing_contact(u8 *projectile) {
     /* PS1-layout: projectile radius at +0x98. */
     s32 radius = *(u16 *)(projectile + 0x98);
     s32 hit_value = func_800375D4(D_800B51B0, 1);
