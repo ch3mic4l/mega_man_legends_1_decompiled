@@ -1,4 +1,4 @@
-/* Assembly model of the st14 drift, fade, animation and floor-impact step (func_8010AF40, MATCHING since m7-stagerule1). */
+/* Assembly model of the st14 drift, fade, animation and floor-impact step (Stg_actor_knockback_step, MATCHING since m7-stagerule1). */
 #include "functest.h"
 #include "wraps.h"
 #include "common.h"
@@ -8,7 +8,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st14__func_8010AF40(StgRec *);
+void st14__Stg_actor_knockback_step(StgRec *);
 #define REC 0x1f0000u
 #define SZ 0x400u
 typedef struct { int kind; long long a,b,c,d,e,f; u8 rec[SZ]; } Event;
@@ -66,12 +66,12 @@ static void model(u8 *r) {
         v=r[0xa]==0 ? 9 : 11; r[0xac]=v; event(&want,r,FTG_22A8,REC,v,0,0,0,0); r[0xa]=2; r[0xca]|=0x20; /* PS1-layout */
     }
 }
-void functest_st14_func_8010AF40(void) {
+void functest_st14_Stg_actor_knockback_step(void) {
     u8 saved[SZ], expected[SZ]; unsigned i;
     reset_eight=reset_call=0; memcpy(saved,ps1ram+REC,SZ); ft_gen_hook=gen; ft_hook_func_8002FFC4=move_hook; ft_hook_func_80031BEC=turn_hook; ft_hook_func_8004B414=hit_hook; ft_hook_func_80048E6C=floor_hook;
     for (i=0;i<360;i++) {
         u8 *r=ps1ram+REC; memset(r,0x5a,SZ); r[3] /* PS1-layout */=((i/6)%3==0)?2:1; r[0xa] /* PS1-layout */=i%6; r[0xa7] /* PS1-layout */=((i/18)%2)?0xff:0; r[0x64] /* PS1-layout */=(i%2)?16:0xf0; r[0x65] /* PS1-layout */=i; r[0x66] /* PS1-layout */=(u8)(i%4==0?15:(i%4==1?0x7f:0xfe)); r[0xca] /* PS1-layout */=(i%8<4)?0x10:0; wr16(r+0x16 /* PS1-layout */,0xfff4); wr16(r+0x56 /* PS1-layout */,0xaffe); wr16(r+0x44 /* PS1-layout */,0xfff1); wr16(r+0x46 /* PS1-layout */,0x7ff0); wr16(r+0x4e /* PS1-layout */,0x22); r[0xcb] /* PS1-layout */=(i%5<3)?0x10:0x30;
-        height=(i%7)?-12:12; turn=(i%11==0) ? 0x7fffffff : -37; memcpy(expected,r,SZ); memset(&got,0,sizeof got); memset(&want,0,sizeof want); model(expected); st14__func_8010AF40((StgRec *)r);
+        height=(i%7)?-12:12; turn=(i%11==0) ? 0x7fffffff : -37; memcpy(expected,r,SZ); memset(&got,0,sizeof got); memset(&want,0,sizeof want); model(expected); st14__Stg_actor_knockback_step((StgRec *)r);
         FT_CHECK(!memcmp(r,expected,SZ)); FT_CHECK(got.n==want.n); FT_CHECK(!memcmp(got.v,want.v,sizeof got.v));
     }
     FT_CHECK(reset_eight>0); FT_CHECK(reset_call>0);

@@ -23,7 +23,7 @@
  * -1 (animation and state changes); case 4 also turns f56 with func_80031BEC. Then func_80032488,
  * fC4 = func_8004B414, and when func_80048E6C equals pos.y and mask 0x300000 of the word at +0xC8
  * is 0x100000, plays animation 9 (state 0) or 0xB and sets state = 2. */
-void func_8010A570(StgRec *rec) {
+void Stg_actor_knockback_step(StgRec *rec) {
     u8 *s2;
     u8 *s1;
     u8 *c;
