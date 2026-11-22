@@ -1950,7 +1950,8 @@ void SsSeqPlay(s16 access, s8 mode, s16 repeats);
 
 /* FAKEMATCH(ps1-split, D7, edited body): split packed request reads and store to the fade halfword at +0x12 (R1, 2026-11-19). The base is formed before SsSeqPlay and used once afterward (D7, refused 2026-11-02). PC stores to D_800AD152[0]. Functest Sound_command_start_sequence. */
 void Sound_command_start_sequence(u8 *request) {
-    /* The request has a signed ID at +2 and a force word at +4. */
+    /* PS1-layout: 8-byte request with signed ID at +2 and force word at +4.
+     * The 4-byte command has bank at +0, sequence at +1 and slot/priority at +2. */
     u8 *command = Sound_command_records + (s16)PS1_GET_BYTES_HALF(request + 2) * 4;
     s32 bank = Sound_find_bank_slot(command[0] & 0x3F);
     s32 sequence;
@@ -1971,6 +1972,7 @@ void Sound_command_start_sequence(u8 *request) {
             SsSepClose(slot->acc);
         }
     }
+    /* PS1-layout: command priority is the low nibble at +2. */
     slot->acc = SsSeqOpen(D_80098AD0[sequence].addr, D_800C1CC8[bank].v);
     slot->prio = command[2] & 15;
     slot->mode = 0;
@@ -1982,6 +1984,7 @@ void Sound_command_start_sequence(u8 *request) {
             SsSeqPlay(slot->acc, 1, 1);
         }
         PS1_SET_HALF_VIA(control, 0x12, D_800AD152[0], 0x7F);
+        /* PS1-layout: command ID comes from request +2. */
         slot->cmd = PS1_GET_BYTES_HALF(request + 2);
     }
 }
@@ -2011,7 +2014,7 @@ void Sound_command_start_sep(u8 *request) {
     if (sep_index == -1) {
         return;
     }
-    slot = D_80098AF8 + (cmd[2] >> 4);
+    slot = D_80098AF8 + (cmd[2] >> 4); /* PS1-layout: player slot from the high nibble at +2. */
     if (*(s32 *)(request + 4) == 0 && slot->played != 0 && slot->cmd == *(s16 *)(request + 2)) { /* PS1-layout */
         D_800AD152[0] = 0x7F;
         return;
