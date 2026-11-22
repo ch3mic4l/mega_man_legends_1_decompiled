@@ -2014,10 +2014,10 @@ void func_8010D494(StgRec *rec, StgRec *grp) {
     *(u16 *)&grp->pos.x = flags;
 }
 
-void func_8010D6AC(StgRec *, StgRec *);
+void Stg_spawn_effect_pair_below(StgRec *, StgRec *);
 
 /* Flags are the halfword at other +0x14, the counter is the halfword at +0x1A. When fAC (as u8)
- * == 1, clears mask 0x20. Mask 0x20 set: with mask 0x40 set, calls func_8010D6AC(rec, other)
+ * == 1, clears mask 0x20. Mask 0x20 set: with mask 0x40 set, calls Stg_spawn_effect_pair_below(rec, other)
  * when counter & 3 is 0, then counter++; without it, f54 >= 0x200 sets f54 = 0x200 and mask
  * 0x40, else f54 += 0x20. Mask 0x20 clear: counter = 0, clears mask 0x40, f54 -= 0x20 while f54
  * > 0. Then, when (u32)f80 <= 0x8FFFF and mask 0x200 is clear, sets mask 0x200 and calls
@@ -2030,7 +2030,7 @@ void func_8010D558(StgRec *rec, StgRec *other) {
     if (*(u16 *)&((StgMove *)other)->pos.x & 0x20) {
         if (*(u16 *)&((StgMove *)other)->pos.x & 0x40) {
             if (!(*(u16 *)&((StgMove *)other)->pos.w & 3)) {
-                func_8010D6AC(rec, other);
+                Stg_spawn_effect_pair_below(rec, other);
             }
             *(u16 *)&((StgMove *)other)->pos.w = *(u16 *)&((StgMove *)other)->pos.w + 1;
         } else if (rec->f54 >= 0x200) {
@@ -2057,64 +2057,64 @@ void func_8010D558(StgRec *rec, StgRec *other) {
     }
 }
 
-/* Spawns the pair of objects either side of the record (the offset 0xC80 ahead, 0x1900 up, +-0x480 across, turned by the heading f56) and sends them off at
- * the angles of a vector 0x600 ahead; a sound (0xD0) plays at the second when any object came out. unused is not used.
- * The same function as st05's func_8011986C (identical asm: tools/families.py). */
-void func_8010D6AC(StgRec *rec, StgRec *unused) {
-    s32 vec[4];
-    StgPosArr ang;
-    StgPos32 off;
-    StgRec *o1;
-    StgRec *o2;
-    s32 n = 0;
+/* Spawns two kind-0x24 records (pool func_80031518) 0xC80 ahead of the record, 0x1900 below it (Offset_rotate_y's
+ * vertical argument: positive Y is down) and 0x480 to either side, turned by the heading f56; f44/f48 come from a 0x600
+ * forward vector (func_80030150) and f46 = 0x6000. Sound 0xD0 when either came out. Called every fourth tick by func_8010D558. */
+void Stg_spawn_effect_pair_below(StgRec *rec, StgRec *unused) {
+    s32 forward[4];
+    StgPosArr angles;
+    StgPos32 offset;
+    StgRec *first;
+    StgRec *second;
+    s32 spawned = 0;
 
-    Offset_rotate_y(vec, rec->f56, 0x600, 0, 0);
-    func_80030150(vec, ang.values);
-    o1 = (StgRec *)func_80031518();
-    if (o1 != NULL) {
-        o1->f00 = 3;
-        o1->f02 = 1;
-        o1->f04 = 0;
-        o1->f0F = 0x24;
-        Offset_rotate_y((s32 *)&off, rec->f56, 0xC80, 0x1900, 0x480);
-        ((StgMove *)o1)->fix = off;
-        ((StgMove *)o1)->fix.x += rec->f1C;
-        ((StgMove *)o1)->fix.y += rec->f20;
-        ((StgMove *)o1)->fix.z += rec->f24;
-        func_80030150(((StgMotionArr *)o1)->fix.values, ((StgMotionArr *)o1)->pos.values);
-        o1->f44 = (u32)(s32)ang.point.x << 8;
-        o1->f46 = 0x6000;
-        o1->f48 = (u32)(s32)ang.point.z << 8;
-        n = 1;
-        o1->f4A = 0;
-        o1->f50 = 0;
-        o1->f4E = 0;
-        o1->f4C = 0;
+    Offset_rotate_y(forward, rec->f56, 0x600, 0, 0);
+    func_80030150(forward, angles.values);
+    first = (StgRec *)func_80031518();
+    if (first != NULL) {
+        first->f00 = 3;
+        first->f02 = 1;
+        first->f04 = 0;
+        first->f0F = 0x24;
+        Offset_rotate_y((s32 *)&offset, rec->f56, 0xC80, 0x1900, 0x480);
+        ((StgMove *)first)->fix = offset;
+        ((StgMove *)first)->fix.x += rec->f1C;
+        ((StgMove *)first)->fix.y += rec->f20;
+        ((StgMove *)first)->fix.z += rec->f24;
+        func_80030150(((StgMotionArr *)first)->fix.values, ((StgMotionArr *)first)->pos.values);
+        first->f44 = (u32)(s32)angles.point.x << 8;
+        first->f46 = 0x6000;
+        first->f48 = (u32)(s32)angles.point.z << 8;
+        spawned = 1;
+        first->f4A = 0;
+        first->f50 = 0;
+        first->f4E = 0;
+        first->f4C = 0;
     }
-    o2 = (StgRec *)func_80031518();
-    if (o2 != NULL) {
-        o2->f00 = 3;
-        o2->f02 = 1;
-        o2->f04 = 0;
-        o2->f0F = 0x24;
-        Offset_rotate_y((s32 *)&off, rec->f56, 0xC80, 0x1900, -0x480);
-        ((StgMove *)o2)->fix = off;
-        ((StgMove *)o2)->fix.x += rec->f1C;
-        ((StgMove *)o2)->fix.y += rec->f20;
-        ((StgMove *)o2)->fix.z += rec->f24;
-        func_80030150(((StgMotionArr *)o2)->fix.values, ((StgMotionArr *)o2)->pos.values);
-        o2->f44 = (u32)(s32)ang.point.x << 8;
-        o2->f46 = 0x6000;
-        o2->f48 = (u32)(s32)ang.point.z << 8;
-        n = 1;
-        o2->f4A = 0;
-        o2->f50 = 0;
-        o2->f4E = 0;
-        o2->f4C = 0;
+    second = (StgRec *)func_80031518();
+    if (second != NULL) {
+        second->f00 = 3;
+        second->f02 = 1;
+        second->f04 = 0;
+        second->f0F = 0x24;
+        Offset_rotate_y((s32 *)&offset, rec->f56, 0xC80, 0x1900, -0x480);
+        ((StgMove *)second)->fix = offset;
+        ((StgMove *)second)->fix.x += rec->f1C;
+        ((StgMove *)second)->fix.y += rec->f20;
+        ((StgMove *)second)->fix.z += rec->f24;
+        func_80030150(((StgMotionArr *)second)->fix.values, ((StgMotionArr *)second)->pos.values);
+        second->f44 = (u32)(s32)angles.point.x << 8;
+        second->f46 = 0x6000;
+        second->f48 = (u32)(s32)angles.point.z << 8;
+        spawned = 1;
+        second->f4A = 0;
+        second->f50 = 0;
+        second->f4E = 0;
+        second->f4C = 0;
     }
-    if (n != 0) {
-        /* o2 is NULL when only the first spawn succeeded: the original passes o2 + 0x14 unchecked (RAM 0x14; m7-sanplay1) */
-        func_8001A050(0xD0, &PS1_LOW_IF_NULL(StgMove, (StgMove *)o2)->pos);
+    if (spawned != 0) {
+        /* second is NULL when only the first spawn succeeded: the original passes second + 0x14 unchecked (RAM 0x14; m7-sanplay1) */
+        func_8001A050(0xD0, &PS1_LOW_IF_NULL(StgMove, (StgMove *)second)->pos);
     }
 }
 
