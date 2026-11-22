@@ -36,7 +36,7 @@ extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
 extern u32 D_8010440C[];
 extern u8 D_800989F8[];
-void Stg_area_row_handler_run(void);
+void func_8010029C(void);
 void Ending_start_scene(StgRec *arg0);
 void Ending_cue_09_set_actor_modes(StgRec *arg0);
 void Ending_cue_0A_set_actor_modes(StgRec *arg0);
