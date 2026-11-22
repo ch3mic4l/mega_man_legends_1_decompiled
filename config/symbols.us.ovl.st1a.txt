@@ -334,3 +334,4 @@ Stg_actor_update = 0x8010D914; // type:func
 MainGate_step_actor_tracks = 0x8011259C; // type:func
 MainGate_step_scripted_text_actor = 0x801125F8;
 MainGate_step_kind_3B_vertical_actor = 0x801281F8; // type:func
+Stg_ground_obj_mode6_set_walk_frames = 0x8010F744; // type:func
