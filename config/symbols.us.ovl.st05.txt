@@ -202,3 +202,4 @@ Title_step_disc_loader = 0x801017C4; // type:func
 St05_test_gate_crossed = 0x8012B788; // type:func
 St05_set_message_value_by_count = 0x8012B948; // type:func
 St05_step_message_35 = 0x8012C344; // type:func
+Stg_roamer_frame = 0x80107E08; // type:func
