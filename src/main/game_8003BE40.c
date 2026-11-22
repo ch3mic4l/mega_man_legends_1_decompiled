@@ -3758,61 +3758,63 @@ s32 func_80042208(void) {
 /* MATCHING (m7-swfix18; was FUNCTIONAL): the C was already byte for byte the asm with D_800C1B93 declared [] (a scalar outside the gp
  * window), a MATCHING form since the m7-swfix17 ruling (docs/compiler.md "Extern redeclaration"). Native test src/pc/functest/func_80042238.c
  * (pc_functest: every branch of the record check, the flag byte, the want-check bytes, the 0x20D00 mask and the two key-offs). */
-/* Per-frame check of an actor record: marks the record (+0x449 = -1, +0xBD |= 0x40) and, while it is live (bit 0 of byte 0) and in kind 1
- * with sub-kind 0 (or 0xE with D_800C1B93 set) asks Actor_has_weapon_action whether it is still wanted. A record that ends (not live, wanted no more, or
- * kind 3) has its halfword at +0xB4 cleared, the sound voices 0x16 and 0x17 keyed off, and returns 1; otherwise 0. */
-s32 func_80042238(u8 *rec) {
-    s32 k;
+/* Scene entry waits for this check to return 1 before taking over the player.
+ * Marks the actor and ends it if inactive, in state 3, or if Actor_has_weapon_action
+ * rejects a kind-1 action 0 (or 0x0E when D_800C1B93 is set). Ending clears +0xB4
+ * and keys off voices 0x16 and 0x17. Kind-1 action 0x0D advances from phase 2 to 6. */
+s32 func_80042238(u8 *actor) {
+    s32 action;
 
-    *(s8 *)(rec + 0x449) = -1; /* PS1-layout */
-    rec[0xBD] |= 0x40; /* PS1-layout */
-    if (!(rec[0] & 1)) { /* PS1-layout */
+    *(s8 *)(actor + 0x449) = -1; /* PS1-layout */
+    actor[0xBD] |= 0x40; /* PS1-layout */
+    if (!(actor[0] & 1)) { /* PS1-layout */
         goto done;
     }
-    if (rec[8] == 1) { /* PS1-layout */
-        k = rec[9]; /* PS1-layout */
-        if (k == 0 || (k == 0xE && D_800C1B93[0] != 0)) {
-            if (Actor_has_weapon_action(rec) == 0) {
+    if (actor[8] == 1) { /* PS1-layout */
+        action = actor[9]; /* PS1-layout */
+        if (action == 0 || (action == 0xE && D_800C1B93[0] != 0)) {
+            if (Actor_has_weapon_action(actor) == 0) {
                 goto done;
             }
         }
-        if ((*(u32 *)(rec + 8) & 0xFFFF00) == 0x20D00) { /* PS1-layout */
-            rec[0xA] = 6; /* PS1-layout */
+        if ((*(u32 *)(actor + 8) & 0xFFFF00) == 0x20D00) { /* PS1-layout */
+            actor[0xA] = 6; /* PS1-layout */
         }
     }
-    if (rec[8] != 3) { /* PS1-layout */
+    if (actor[8] != 3) { /* PS1-layout */
         return 0;
     }
 done:
-    *(s16 *)(rec + 0xB4) = 0; /* PS1-layout */
+    *(s16 *)(actor + 0xB4) = 0; /* PS1-layout */
     func_8001B2F0(0x16);
     func_8001B2F0(0x17);
     return 1;
 }
 
-/* Clears an actor record's work fields (its first argument is forwarded to Actor_texture_select_cells in a0). If the record is live (bit 0) it is
- * switched to state 3; a record that was not, or whose byte at +8 is not 3, gets 8 in +0xBD. Proposed name: Actor_work_clear (not renamed: a consumer in another lane's file). */
-void func_80042314(u8 *rec) {
-    Actor_texture_select_cells((s32)PS1_A(rec), 0, 0);
-    rec[0x449] = 0; /* PS1-layout */
-    rec[0x111] = 0; /* PS1-layout */
-    rec[0x71] = 0; /* PS1-layout */
-    rec[0x73] = 0; /* PS1-layout */
-    *(s32 *)(rec + 0x188) = 0; /* PS1-layout */
-    *(s32 *)(rec + 0x18C) = 0; /* PS1-layout */
-    *(s32 *)(rec + 0x190) = 0; /* PS1-layout */
-    *(s32 *)(rec + 0x194) = 0; /* PS1-layout */
-    rec[0x168] = 0; /* PS1-layout */
-    rec[0x169] = 0; /* PS1-layout */
-    if (rec[0] & 1) { /* PS1-layout */
-        rec[0] = 3; /* PS1-layout */
-        rec[6] = 3; /* PS1-layout */
-        if (rec[8] == 3) { /* PS1-layout */
-            rec[9] = 3; /* PS1-layout */
+/* Scene transitions reset the actor's texture-cell selection and work fields here.
+ * For a live actor, sets bytes +0 and +6 to 3. If it is also in state 3,
+ * sets action 3 and returns. All other paths write 0x08 to +0xBD. */
+void func_80042314(u8 *actor) {
+    Actor_texture_select_cells((s32)PS1_A(actor), 0, 0);
+    actor[0x449] = 0; /* PS1-layout */
+    actor[0x111] = 0; /* PS1-layout */
+    actor[0x71] = 0; /* PS1-layout */
+    actor[0x73] = 0; /* PS1-layout */
+    *(s32 *)(actor + 0x188) = 0; /* PS1-layout */
+    *(s32 *)(actor + 0x18C) = 0; /* PS1-layout */
+    *(s32 *)(actor + 0x190) = 0; /* PS1-layout */
+    *(s32 *)(actor + 0x194) = 0; /* PS1-layout */
+    actor[0x168] = 0; /* PS1-layout */
+    actor[0x169] = 0; /* PS1-layout */
+    if (actor[0] & 1) { /* PS1-layout */
+        actor[0] = 3; /* PS1-layout */
+        actor[6] = 3; /* PS1-layout */
+        if (actor[8] == 3) { /* PS1-layout */
+            actor[9] = 3; /* PS1-layout */
             return;
         }
     }
-    rec[0xBD] = 8; /* PS1-layout */
+    actor[0xBD] = 8; /* PS1-layout */
 }
 
 /* Resets the actor's action flags and saves its current animation and phase for later action checks. */

@@ -981,7 +981,7 @@ HUD's enemy row names the woods' boss: life 1536 at (-5376, 6656), hits of 8 on 
 **The boss is not beaten.** Ten KITE / rush legs (near 250..1600, strafe both sides, rapid, TRIANGLE hold) left its life at 1536
 while hp went to 0. A temporary probe of its record (not committed) shows why: the buster's hits land (the hit word at +0x454 reads
 0x04000000 while firing from about 430 units), but st0a `func_8010EBE8` (the damage intake) takes life off only when that word
-carries mask 0x18000000; any other hit plays sound 0xA3 and does nothing. 0x08000000 is or'ed in by main `func_80043E78`, the
+carries mask 0x18000000; any other hit plays sound 0xA3 and does nothing. 0x08000000 is or'ed in by main `Projectile_queue_homing_contact`, the
 player's special-weapon shot (its damage from `func_800375D4` slot 1). So the boss's death row 8 (`func_80114268`'s flag 0x604 via
 `func_8010E254` state 3), then flag 0x10, scene 0x15 and the license scene 0x1A need a special weapon at chapter 1. The card's
 `uptown` loadout has none; the same card re-forged with `maingate` (special slot 13) changes the Continue path (the replay ends on
@@ -1078,7 +1078,7 @@ the boss enters from f09 = 3 when its f0F has bit 4. That bit is set by a Servbo
 spawns on the boss carrying a bomb (f328 0x20): when it is hit (`func_8010490C`: hit mask 0x38000000 with f328 mask 8, enough to
 reach its kind row's byte 0x29) its hit reaction `Stg_step_servbot_hit_reaction` drops the bomb into the boss. A gdb injection (diagnostic only:
 0x08000040 into the first Servbot's hit word at vbl 15627) confirms it: deliver at 15641, handler 5 at 15913, life 1536 → 1281 at
-15985; about 7 such hits empty it. Buster shots carry 0x08000000 (`func_80043E78`), so a buster hit on a Servbot counts, but on the
+15985; about 7 such hits empty it. Buster shots carry 0x08000000 (`Projectile_queue_homing_contact`), so a buster hit on a Servbot counts, but on the
 routes tried no shot reached one: they spawn at y about -740, 200 units from the boss's centre, and buster shots home vertically only
 on the lock target (`func_80043A8C`), the nearest near-object within 2000 (`Nearobj_pick_nearest`, `D_80097D08`), which in these runs was
 never a Servbot. **Open:** a leg that locks on to (or stands under) a bomb-carrying Servbot within about 30 frames of its spawn
@@ -1125,7 +1125,7 @@ x800..x900, f1/f2, t1/t2).
 3. f0F bit 4 has exactly one writer: state 2 of `Stg_step_servbot_hit_reaction`, reached through `func_8010490C` when the
    Servbot's hit word +0x33C has a bit of 0x38000000 while f328 has 8, and only if the bomb is still carried (0x20). The
    accumulated +0x332 must reach the kind row's byte 0x29 (30; it counts down 1 per frame) unless the word has 0x20000000.
-   Buster shots carry 0x08000000 (`func_80043E78`), mine explosions 0x10000000 (`StgFx_step_effect`), and only `StgFx_step_effect`'s
+   Buster shots carry 0x08000000 (`Projectile_queue_homing_contact`), mine explosions 0x10000000 (`StgFx_step_effect`), and only `StgFx_step_effect`'s
    kind-0, flags-6, f0F-0 effect carries 0x20000000 (0x31000000). Nothing else sets the bit: not a bomb landing, not a bomb
    thrown back, not the boss's own attacks (0x04000000 / 0x04080000 are not in the mask), not a lock-on.
 4. At the end of handler 3, f0F bit 4 sends the boss to handler 5 (f440 0x400: life -255, byte 0xB of its parameter entry);
