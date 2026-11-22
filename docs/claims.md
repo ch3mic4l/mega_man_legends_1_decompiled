@@ -1245,8 +1245,8 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane3 | m7-stgpair2 r1 (from 3d040df6c5): naming pass on stage families of 2 or 3 copies continued (`src/ovl/st*`, MATCHING first, largest first); each family named is listed in `docs/naming.md` section "m7-stgpair2 r1"; sections other lanes hold are skipped | r1 done 2026-11-21: 27 families named (56 functions, 26,944 B), MATCHING only; the list is in `docs/naming.md` |
 | lane3 | m7-stgpair3 r1 (from 12a31cc8be): naming pass on stage families of 2 or 3 copies continued (`src/ovl/st*`, MATCHING first, largest first); each family named is listed in `docs/naming.md` section "m7-stgpair3 r1"; sections other lanes hold are skipped | r1 done 2026-11-21: 21 families named (46 functions, 24,788 B), MATCHING only; the list is in `docs/naming.md` |
 | lane3 | m7-stgpair4 r1 (from b8e8993bb6): naming pass on stage families of 2 or 3 copies continued (`src/ovl/st*`, MATCHING first, then identifier-only renames of FAKEMATCH copies, one unit per commit); each function named is listed in `docs/naming.md` section "m7-stgpair4 r1"; sections other lanes hold are skipped | r1 done 2026-11-22: 27 families named (79 functions, 19,696 B); fix r1 (m7-stgpair4fix) 2026-11-22: 6 families back to proposals (16 functions, 7,768 B: watch spawn for lane6, links hit check, mode6 walk frames, mode5 slide, the two FAKEMATCH families), 21 MATCHING families kept (63 functions, 11,928 B), formlint PLAIN forms in three; in review |
-| farmhits (lane1) | m7-stgsingle8 r1: st05/text_801060D4.c 801060D4 and st05/text_8012AB24.c 8012AB24 scene steps | in review: 801060D4; released 8012AB24 |
-| farmhits (lane1) | m7-stgsingle8 r1: st08/text_8010B248.c 8010C784 thrown trial object step and its PC fixture | in review: names and references in task report |
+| farmhits (lane1) | m7-stgsingle8 r1: st05/text_801060D4.c 801060D4 and st05/text_8012AB24.c 8012AB24 scene steps | released (merged 2941cfdb20 2026-11-21; fnname7) |
+| farmhits (lane1) | m7-stgsingle8 r1: st08/text_8010B248.c 8010C784 thrown trial object step and its PC fixture | released (merged 2941cfdb20 2026-11-21; fnname7) |
 | farmhits (lane1) | m7-stgsingle8 r1: st0b/text.c 80101070 Lake Jyun entry request and its declarations | released: naming deferred, see task report |
 | farmhits (lane1) | m7-stgsingle8 r1: correct three stale stgsingle6 references in game_800485E4.c, ps1ops.h and docs/naming.md | released (merged 2941cfdb20 2026-11-21; fnname7) |
 | farmhits (lane1) | m7-stgsingle8 r1: st06/text_80117290.c 801197D0, 80119C8C and 8011EA08 slot group and path steps, naming only | released (merged 2941cfdb20 2026-11-21; fnname7) |
@@ -1697,22 +1697,22 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle14 r1: `src/ovl/st05/text_80113E6C.c`, `801145D0` companion handoff | released (merged 733e9dcf6c 2026-11-22; fnname7) |
 | lane4 | m7-stgsingle15 r1: st16 `text.c` flight cue 801003D8 and its symbol row | released (merged 8ed39c6089 2026-11-22; fnname7) |
 | lane4 | m7-stgsingle15 r1: st13 `text.c` sprite-effect initialization at 80104654 and its symbol row | released (merged 8ed39c6089 2026-11-22; fnname7) |
-| farmhits (lane1) | m7-stgsingle14 r1: st05 text_8011A194.c 8012603C hit-spin slowdown and its declarations in text_8012B314.c, text_8012AB24.c and text_8012BD2C.c | in review: see .team/m7-stgsingle14-r1-report.md |
-| farmhits (lane1) | m7-stgsingle14 r1: st00 text_8010A9C8.c 8010ECF0 fixed-pose title actor initializer | in review: see .team/m7-stgsingle14-r1-report.md |
-| farmhits (lane1) | m7-stgsingle14 r1: st00 text_801010C4.c 801016EC title drifting effect pair | in review: see .team/m7-stgsingle14-r1-report.md |
-| farmhits (lane1) | m7-stgsingle14 r1: st08 text.c 80100984 area fallback pool callback | in review: see .team/m7-stgsingle14-r1-report.md |
-| farmhits (lane1) | m7-stgsingle14 r1: st0d text.c 801012DC spawn cue and declaration in text_80104C9C.c | in review: see .team/m7-stgsingle14-r1-report.md |
-| farmhits (lane1) | m7-stgsingle14 r1: st0a text.c 80103028 Woods mode callback and declarations in text_801077D4.c, text_80108794.c, text_8010F1F0.c, text_80103168.c, text_80114268.c and text_80113D90.c | in review: see .team/m7-stgsingle14-r1-report.md |
-| farmhits (lane1) | m7-stgsingle14 r1: st06 text_8010EE38.c 8010F850 actor ground snap | in review: see .team/m7-stgsingle14-r1-report.md |
-| farmhits (lane1) | m7-stgsingle14 r1: st05 text_8011A194.c 8012649C hit-spin reset and declarations in text_8012B314.c, text_8012AB24.c and text_8012BD2C.c | in review: see .team/m7-stgsingle14-r1-report.md |
-| farmhits (lane1) | m7-stgsingle14 r1: st05 text_8010C8A0.c 80110154 and 801101C0 raid dialogue animations | in review: see .team/m7-stgsingle14-r1-report.md |
-| farmhits (lane1) | m7-stgsingle14 r1: st00 text_8010A9C8.c 8010E34C, 8010E3FC, 8010EA34 and 8010EB44 pose callbacks and declaration in text_80106B10.c | in review: see .team/m7-stgsingle14-r1-report.md |
-| farmhits (lane1) | m7-stgsingle14 r1: st00 text_801010C4.c 801014EC, 80101528, 80101794 and 80101844 actor and effect cues | in review: see .team/m7-stgsingle14-r1-report.md |
-| farmhits (lane1) | m7-stgsingle14 r1: st05 text_8010AECC.c 8010BF3C offset actor animation | in review: see .team/m7-stgsingle14-r1-report.md |
-| farmhits (lane1) | m7-stgsingle14 r1: st05 text_8011A194.c 8011F5A0 animation block cue | in review: see .team/m7-stgsingle14-r1-report.md |
-| farmhits (lane1) | m7-stgsingle14 r1: st00 text_801010C4.c 801015C8 title turn cue | in review: see .team/m7-stgsingle14-r1-report.md |
-| farmhits (lane1) | m7-stgsingle14 r1: st00 `src/ovl/st00/text_8010A9C8.c` 8010E0AC and 8010E198, `src/ovl/st00/text.c` 801009B0, symbol and naming rows | in review: see .team/m7-stgsingle14-r1-report.md |
-| farmhits (lane1) | m7-stgsingle14 r1: `src/ovl/st05/text_80113E6C.c`, `801145D0` companion handoff | in review: see .team/m7-stgsingle14-r1-report.md |
+| farmhits (lane1) | m7-stgsingle14 r1: st05 text_8011A194.c 8012603C hit-spin slowdown and its declarations in text_8012B314.c, text_8012AB24.c and text_8012BD2C.c | released (merged 733e9dcf6c 2026-11-22; fnname7) |
+| farmhits (lane1) | m7-stgsingle14 r1: st00 text_8010A9C8.c 8010ECF0 fixed-pose title actor initializer | released (merged 733e9dcf6c 2026-11-22; fnname7) |
+| farmhits (lane1) | m7-stgsingle14 r1: st00 text_801010C4.c 801016EC title drifting effect pair | released (merged 733e9dcf6c 2026-11-22; fnname7) |
+| farmhits (lane1) | m7-stgsingle14 r1: st08 text.c 80100984 area fallback pool callback | released (merged 733e9dcf6c 2026-11-22; fnname7) |
+| farmhits (lane1) | m7-stgsingle14 r1: st0d text.c 801012DC spawn cue and declaration in text_80104C9C.c | released (merged 733e9dcf6c 2026-11-22; fnname7) |
+| farmhits (lane1) | m7-stgsingle14 r1: st0a text.c 80103028 Woods mode callback and declarations in text_801077D4.c, text_80108794.c, text_8010F1F0.c, text_80103168.c, text_80114268.c and text_80113D90.c | released (merged 733e9dcf6c 2026-11-22; fnname7) |
+| farmhits (lane1) | m7-stgsingle14 r1: st06 text_8010EE38.c 8010F850 actor ground snap | released (merged 733e9dcf6c 2026-11-22; fnname7) |
+| farmhits (lane1) | m7-stgsingle14 r1: st05 text_8011A194.c 8012649C hit-spin reset and declarations in text_8012B314.c, text_8012AB24.c and text_8012BD2C.c | released (merged 733e9dcf6c 2026-11-22; fnname7) |
+| farmhits (lane1) | m7-stgsingle14 r1: st05 text_8010C8A0.c 80110154 and 801101C0 raid dialogue animations | released (merged 733e9dcf6c 2026-11-22; fnname7) |
+| farmhits (lane1) | m7-stgsingle14 r1: st00 text_8010A9C8.c 8010E34C, 8010E3FC, 8010EA34 and 8010EB44 pose callbacks and declaration in text_80106B10.c | released (merged 733e9dcf6c 2026-11-22; fnname7) |
+| farmhits (lane1) | m7-stgsingle14 r1: st00 text_801010C4.c 801014EC, 80101528, 80101794 and 80101844 actor and effect cues | released (merged 733e9dcf6c 2026-11-22; fnname7) |
+| farmhits (lane1) | m7-stgsingle14 r1: st05 text_8010AECC.c 8010BF3C offset actor animation | released (merged 733e9dcf6c 2026-11-22; fnname7) |
+| farmhits (lane1) | m7-stgsingle14 r1: st05 text_8011A194.c 8011F5A0 animation block cue | released (merged 733e9dcf6c 2026-11-22; fnname7) |
+| farmhits (lane1) | m7-stgsingle14 r1: st00 text_801010C4.c 801015C8 title turn cue | released (merged 733e9dcf6c 2026-11-22; fnname7) |
+| farmhits (lane1) | m7-stgsingle14 r1: st00 `src/ovl/st00/text_8010A9C8.c` 8010E0AC and 8010E198, `src/ovl/st00/text.c` 801009B0, symbol and naming rows | released (merged 733e9dcf6c 2026-11-22; fnname7) |
+| farmhits (lane1) | m7-stgsingle14 r1: `src/ovl/st05/text_80113E6C.c`, `801145D0` companion handoff | released (merged 733e9dcf6c 2026-11-22; fnname7) |
 | lane4 | m7-stgsingle17 r1: st10-st1f single-overlay naming pass, starting with st19 `src/ovl/st19/text_8010F628.c` 801103DC (CD scene start step) and its symbol row | dropped (m7-stgsingle17fix r1): the renames are reverted to proposals in docs/naming.md; the farmhits m7-stgsingle1 r1 claims on these files are still open |
 | lane4 | m7-stgsingle17 r1: st17 `src/ovl/st17/text_801039E0.c` part steps 80103E6C, 80104498, 80104BBC, 80104D78 (farmhits m7-stgsingle1 claim stale: Servbot done, merged 11a0765d14, fix round done) | dropped (m7-stgsingle17fix r1): the renames are reverted to proposals in docs/naming.md; the farmhits m7-stgsingle1 r1 claims on these files are still open |
 | lane4 | m7-stgsingle17 r1: st1a `src/ovl/st1a/text_8011C870.c` boss states 8011CAB4, 8011CB80, 8011DA38, 8011DCD8, 8011E9D0 and the 8011CB80 functest file (farmhits m7-stgsingle1, m7-farmhits12 and m7-retry27a claims stale: Servbot done, merged) | dropped (m7-stgsingle17fix r1): the renames are reverted to proposals in docs/naming.md; the farmhits m7-stgsingle1 r1 claims on these files are still open |
@@ -1721,8 +1721,8 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle17 r1: st1a `src/ovl/st1a/text_8011C870.c` carried shot rows 80122448, 80122A24, 80122D44, 80122DA4 of D_80133134 | dropped (m7-stgsingle17fix r1): the renames are reverted to proposals in docs/naming.md; the farmhits m7-stgsingle1 r1 claims on these files are still open |
 | lane4 | m7-stgsingle17 r1: st14 `src/ovl/st14/text_8010CB98.c` lake group rows 8010CB98, 8010D374, 8010D7D8, 8010D834 of D_80115C2C (farmhits m7-stgsingle1 and m7-retry25a claims stale: Servbot done, merged) | dropped (m7-stgsingle17fix r1): the renames are reverted to proposals in docs/naming.md; the farmhits m7-stgsingle1 r1 claims on these files are still open |
 | lane4 | m7-stgsingle17 r1: st1a `src/ovl/st1a/text_8011C870.c` foe part rows 8012369C and 80123A64 of D_8013317C | dropped (m7-stgsingle17fix r1): the renames are reverted to proposals in docs/naming.md; the farmhits m7-stgsingle1 r1 claims on these files are still open |
-| lane4 | m7-stgsingle15 r1: st16 `text.c` flight cue 801003D8 and its symbol row | in progress |
-| lane4 | m7-stgsingle15 r1: st13 `text.c` sprite-effect initialization at 80104654 and its symbol row | in progress |
+| lane4 | m7-stgsingle15 r1: st16 `text.c` flight cue 801003D8 and its symbol row | released (merged 8ed39c6089 2026-11-22; fnname7) |
+| lane4 | m7-stgsingle15 r1: st13 `text.c` sprite-effect initialization at 80104654 and its symbol row | released (merged 8ed39c6089 2026-11-22; fnname7) |
 | lane4 | m7-stgsingle15 r1: st17 `text_80101E74.c` spark-group callbacks at 80101E74 and 80102038 and their symbol rows | in progress |
 | lane4 | m7-stgsingle15 r1: st13 `text.c` 80104654 and st17 `text_80101E74.c` 80101E74 and 80102038 | done: withdrawn after the full linked extents showed cross-overlay copies |
 | lane4 | m7-stgsingle15 r1: st1a `text_80105278.c` cues at 80105E70 and 80105F88, including their symbol rows and declarations | released (merged 8ed39c6089 2026-11-22; fnname7) |
