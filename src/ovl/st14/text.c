@@ -356,14 +356,14 @@ extern u8 D_800A395C;
  * through Cd_enqueue_2(0, 1, 0) and hands control back to the player (f00 mask 0x03), then sets scene flag 0x529
  * (func_8001DA8C), clears its own f00 and calls func_80017C30(2). Steps the scene script while state is non-zero. */
 void St14_finish_scene_25_and_set_flag_529(StgRec *rec) {
-    u8 step;
+    s32 step;
 
     if (D_80098A72[0] == 0) {
         step = rec->f05;
         switch (step) {
         case 0:
             func_8003187C(PS1_P(u8, rec->f24));
-            rec->f05 = (u8)(rec->f05 + 1);
+            rec->f05 = rec->f05 + 1;
             break;
         case 1:
             Cd_enqueue_2(0, 1, 0);
@@ -372,7 +372,7 @@ void St14_finish_scene_25_and_set_flag_529(StgRec *rec) {
             func_80039820();
             func_80042314(D_800B51B0);
             ((PL_WORK *)D_800B51B0)->f00 |= 3;
-            rec->f05 = (u8)(rec->f05 + 1);
+            rec->f05 = rec->f05 + 1;
             break;
         case 2:
             func_8002EE90(0x56, 0xA);
