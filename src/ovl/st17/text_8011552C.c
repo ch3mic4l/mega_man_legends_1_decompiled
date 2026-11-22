@@ -1031,7 +1031,7 @@ void St17_run_cd_scene_script(StgRec *r) {
     }
     func_80017C30(fade_mode);
     r->f05 = 0;
-    r->f04 = (u8) (r->f04 + 1);
+    r->f04 = r->f04 + 1;
 skip_reset:
     func_8001EC0C();
     func_8001F070();
