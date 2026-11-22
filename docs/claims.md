@@ -1664,6 +1664,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle15 r1: st1a `text.c` arena intro cue 0x0E at 801031C8 and its symbol row | in progress |
 | lane4 | m7-stgsingle15 r1: `src/ovl/st10/text.c` Yass player cue sequence 0x80100E68 and its symbol row | in progress |
 | lane4 | m7-stgsingle15 r1: `src/ovl/st1a/text_80105278.c` Main Gate finale cue 0x14 at 80106018 and its symbol row | in progress |
+| lane4 | m7-stgsingle15 r1: `src/ovl/st17/text.c` row-table hit update 80100CEC, damage check 80100D2C, their local declarations and symbol rows | in progress |
 
 ## Coordination point: `game_80037534.c`
 
