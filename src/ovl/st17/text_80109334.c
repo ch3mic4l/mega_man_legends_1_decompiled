@@ -568,7 +568,7 @@ void St17_group_0B_cue_script_pairs_08_and_09(StgRec *actor) {
 void St17_group_0B_cue_script_pair_0A(StgRec *actor) {
     if (actor->state == 0) {
         func_8010A364((u8 *)actor, (St19Ent *)actor->f4E0, 0xA); /* PS1-layout: f4E0 as St19Ent */
-        actor->state = (u8) (actor->state + 1);
+        actor->state = actor->state + 1;
     }
 }
 
