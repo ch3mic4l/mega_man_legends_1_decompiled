@@ -333,8 +333,9 @@ void Stg_interactive_object_countdown(u8 *obj) {
     func_8010AAB4(rec);
 }
 
-/* Handler (table D_8011DFC4): f09 0 waits for mask 1 of f308, then steps f09. Cases 1, 3 and 5 call Stg_interactive_object_spawn_ahead; when it returns nonzero (low byte), state = 4 and f09 steps. Cases 2, 4 and 6 count state down and step f09 at 0. Case 7: f08 = 1, f09 = 0, state = 0x1E. Then func_8010AAB4. */
-void func_8010A85C(u8 *h) {
+/* Handler (table D_8011DFC4): f09 0 waits for mask 1 of f308, then steps f09. Cases 1, 3 and 5 call Stg_interactive_object_spawn_ahead; when it returns nonzero (low byte), state = 4 and f09 steps. Cases 2, 4 and 6 count state down and step f09 at 0. Case 7: f08 = 1, f09 = 0, state = 0x1E. Then func_8010AAB4.
+ * Slot 3 of the interactive object's five-entry f08 table D_8011DFC4 (slot 0 Stg_interactive_object_talk, slot 1 Stg_interactive_object_countdown): once group flag 1 of +0x308 is set it spawns three records (Stg_interactive_object_spawn_ahead) four frames apart, then goes back to slot 1 with state 0x1E. */
+void Stg_interactive_object_spawn_three(u8 *h) {
     StgRec *rec = (StgRec *)h; /* the table passes the record as u8 * */
     u16 *pad;
 

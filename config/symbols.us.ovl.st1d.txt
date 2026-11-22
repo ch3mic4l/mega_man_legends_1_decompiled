@@ -75,3 +75,4 @@ Stg_interactive_object_countdown = 0x801138E8; // type:func
 Stg_interactive_object_setup = 0x8011309C; // type:func
 Stg_actor_slot_run = 0x80112FD0; // type:func
 Stg_interactive_object_spawn_ahead = 0x80113CF8; // type:func
+Stg_interactive_object_spawn_three = 0x80113958; // type:func

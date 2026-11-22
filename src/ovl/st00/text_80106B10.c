@@ -526,10 +526,11 @@ void Stg_interactive_object_countdown(u8 *obj) {
 }
 
 s32 Stg_interactive_object_spawn_ahead(StgRec *);
-/* The same function as st09's func_8010A85C (identical asm: tools/families.py). */
+/* The same function as st09's Stg_interactive_object_spawn_three (identical asm: tools/families.py). */
 /* Waits for mask 0x01 of f308 before running the timed animation sequence.
- * Calls func_80107488 to process damage. */
-void func_80107230(u8 *h) {
+ * Calls func_80107488 to process damage.
+ * Slot 3 of the interactive object's five-entry f08 table D_8011C028 (slot 0 Stg_interactive_object_talk, slot 1 Stg_interactive_object_countdown): once group flag 1 of +0x308 is set it spawns three records (Stg_interactive_object_spawn_ahead) four frames apart, then goes back to slot 1 with state 0x1E. */
+void Stg_interactive_object_spawn_three(u8 *h) {
     StgRec *rec = (StgRec *)h; /* the table passes the record as u8 * */
     u16 *pad;
 

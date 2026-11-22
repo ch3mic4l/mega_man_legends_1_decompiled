@@ -254,11 +254,12 @@ void Stg_interactive_object_countdown(StgRec *rec) {
 }
 
 s32 Stg_interactive_object_spawn_ahead(StgRec *);
-/* The same function as st09's func_8010A85C (identical asm: tools/families.py). */
+/* The same function as st09's Stg_interactive_object_spawn_three (identical asm: tools/families.py). */
 /* Waits for the group flag, then alternates allocation attempts through
  * Stg_interactive_object_spawn_ahead with four-step waits. Finally selects f08 = 1 and calls the
- * damage helper on every step; the actor identity is unknown. */
-void func_80113958(StgRec *rec) {
+ * damage helper on every step; the actor identity is unknown.
+ * Slot 3 of the interactive object's five-entry f08 table D_801155CC (slot 0 Stg_interactive_object_talk, slot 1 Stg_interactive_object_countdown): once group flag 1 of +0x308 is set it spawns three records (Stg_interactive_object_spawn_ahead) four frames apart, then goes back to slot 1 with state 0x1E. */
+void Stg_interactive_object_spawn_three(StgRec *rec) {
     u16 *group_flags;
 
     group_flags = &rec->f308; /* the original forms this address before the switch (addiu a0,s0,0x308); reading rec->f308 in the case compiles lhu 0x308(s0) instead */

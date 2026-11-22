@@ -4033,8 +4033,9 @@ s32 Stg_interactive_object_spawn_ahead(StgRec *);
 /* Switch on f09: 0 sets f09++ when mask 0x01 of the halfword at +0x308 is set; 1, 3 and 5 set
  * state = 4 and f09++ when Stg_interactive_object_spawn_ahead(r) returns nonzero; 2, 4 and 6 decrement state and do
  * f09++ when it reaches 0; 7 sets f08 = 1, f09 = 0, state = 0x1E. Always ends with
- * func_8010C504(r). */
-void func_8010C2AC(StgRec *rec) {
+ * func_8010C504(r).
+ * Slot 3 of the interactive object's five-entry f08 table D_80118448 (slot 0 Stg_interactive_object_talk, slot 1 Stg_interactive_object_countdown): once group flag 1 of +0x308 is set it spawns three records (Stg_interactive_object_spawn_ahead) four frames apart, then goes back to slot 1 with state 0x1E. */
+void Stg_interactive_object_spawn_three(StgRec *rec) {
     u32 left;
     u16 *flags = (u16 *)((u8 *)rec + 0x308); /* PS1-layout */
 
