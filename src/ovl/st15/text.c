@@ -1116,10 +1116,10 @@ typedef struct {
 PS1_LAYOUT(St15SpinAngle, 0x10);
 STATIC_ASSERT(STG_OFF(St15SpinAngle, angle) == 0xE, st15_spin_angle_off);
 
-/* If f08 == 0: St15_init_spinning_actor(rec). Then func_80101F3C(rec); the halfword at +0xE += 4.
- * Builds an identity-scale matrix m (diagonal 0x1000), RotMatrixY(halfword at +0xE, m), copies it to m2,
- * MulMatrix(matrix at +0x248, m2) and MulMatrix(matrix at +0x288, m). */
-void func_80101FA4(ObjHdr *h) {
+/* Initialize the epilogue actor on entry and dispatch its current phase.
+ * Advance the yaw by four and apply the resulting rotation to two
+ * joint matrices in the actor's pose. */
+void St15_step_spinning_actor(ObjHdr *h) {
     St15SpinMatrix m;
     MATRIX m2;
 
