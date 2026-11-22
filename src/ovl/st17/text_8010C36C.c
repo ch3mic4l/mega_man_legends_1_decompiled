@@ -3969,8 +3969,8 @@ void St17_step_screen_flash(StgRec *effect) {
  * and sets f08 = 4 when (s8)f0F is 0xB. */
 void func_80113AF4(StgRec *obj) {
     StgFx *fx = (StgFx *)obj;
-    u8 timer;
-    u8 phase;
+    u32 timer;
+    u8 phase; /* NEEDED: widening to u32 or s32 changes one instruction (formlint). */
 
     timer = fx->f0E - 1;
     fx->f0E = timer;
