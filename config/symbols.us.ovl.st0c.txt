@@ -132,3 +132,5 @@ Stg_shooter_fire = 0x80108028; // type:func
 Stg_shooter_wait_next_shot = 0x801082F4; // type:func
 Stg_turning_actor_init = 0x80106478; // type:func
 Stg_turning_actor_update = 0x801065E4; // type:func
+Stg_facing_actor_init = 0x8010A2A4; // type:func
+Stg_facing_actor_select_request = 0x8010A4B4; // type:func

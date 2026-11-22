@@ -408,8 +408,9 @@ void Stg_facing_actor_run(StgFx *obj) {
 void func_8002F9C4(u8 *, u8 *);
 extern u8 D_801094A4[];
 extern u8 D_801094B0[];
-/* The same function as st05's func_801241A8 (identical asm: tools/families.py). */
-void func_80107858(StgRec *obj) {
+/* The same function as st05's func_801241A8 (identical asm: tools/families.py).
+ * Slot 0 of the facing actor's f08 table D_80109420 (slot 1 Stg_facing_check, slot 3 Stg_facing_actor_select_request; Stg_facing_actor_run dispatches it). */
+void Stg_facing_actor_init(StgRec *obj) {
     /* the four clears at +0x44, +0x48, +0x64, +0x74 are word stores over the halfword/byte fields; narrower stores covering the same bytes grow the function 184 -> 200 bytes */
     *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout */
     obj->f54 = 0;
@@ -477,8 +478,9 @@ void Stg_facing_check(StgRec *obj) {
     }
 }
 
-/* Switch on state. 0: state++; the words at 0x44, 0x48 = 0; falls into 1. 1: when D_800B51B0 (Player_work) f184 is obj: func_80063BC8(&pos, 0, 0, f0C), state++. 2: when D_800987B0[0] is 0: state = 1. */
-void func_80107A68(StgRec *obj) {
+/* Switch on state. 0: state++; the words at 0x44, 0x48 = 0; falls into 1. 1: when D_800B51B0 (Player_work) f184 is obj: func_80063BC8(&pos, 0, 0, f0C), state++. 2: when D_800987B0[0] is 0: state = 1.
+ * Slot 3 of the facing actor's f08 table (the second entry of D_80109428; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
+void Stg_facing_actor_select_request(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 record = obj->state;
     /* NEEDED (formlint): the & 0xFF mask; without it 10 differing lines, size 188 -> 184 B. */

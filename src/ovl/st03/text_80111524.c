@@ -549,8 +549,9 @@ extern u8 D_801173FC[];
 extern u8 D_80117408[];
 
 /* Set-up: copies pos to +0xAC, clears f54, f58, the words at +0x44, +0x48, +0x64, +0x74 and f70, f00 |= 6, func_8002F9C4(rec, NULL), f78 = PS1_A(D_801173FC),
- * f10 = PS1_A(D_80117408), f08 = 3 when f0D is non-zero, else 1, state = 0, fB4 = 0x808080. */
-void func_80111CAC(StgRec *r) {
+ * f10 = PS1_A(D_80117408), f08 = 3 when f0D is non-zero, else 1, state = 0, fB4 = 0x808080.
+ * Slot 0 of the facing actor's f08 table D_80117378 (slot 1 Stg_facing_check, slot 3 Stg_facing_actor_select_request; Stg_facing_actor_run dispatches it). */
+void Stg_facing_actor_init(StgRec *r) {
     *(StgPos *)((u8 *)r + 0xAC) = r->pos; /* PS1-layout */
     r->f54 = 0;
     r->f58 = 0;
@@ -618,8 +619,9 @@ void Stg_facing_check(StgRec *obj) {
 }
 
 /* With pl = the player record. State 0: state++, the words at +0x44 and +0x48 = 0, falls into state 1. State 1: when pl->f184 is this record's PS1 address,
- * func_80063BC8(pos address, 0, 0, f0C) and state++; returns. State 2: when D_800987B0[0] is 0, state = 1. */
-void func_80111EBC(StgRec *rec) {
+ * func_80063BC8(pos address, 0, 0, f0C) and state++; returns. State 2: when D_800987B0[0] is 0, state = 1.
+ * Slot 3 of the facing actor's f08 table (the second entry of D_80117380; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
+void Stg_facing_actor_select_request(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 st = rec->state;
     /* NEEDED (formlint): the & 0xFF mask; without it 10 differing lines, size 188 -> 184 B. */
@@ -736,7 +738,7 @@ void func_80112220(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* The three-state handler of an object that binds the player (the twin of func_80111EBC, which starts the same way): state 0 clears the halfword at +0xC0 and the words +0x44 and
+/* The three-state handler of an object that binds the player (the twin of Stg_facing_actor_select_request, which starts the same way): state 0 clears the halfword at +0xC0 and the words +0x44 and
  * +0x48 and falls into 1; 1 waits until the player is bound to this object (Player_work +0x184), then calls func_80063BC8 on its position with its f0C and moves to 2;
  * 2 goes back to 1 once D_800987B0 is zero. */
 void func_80112240(StgRec *obj) {

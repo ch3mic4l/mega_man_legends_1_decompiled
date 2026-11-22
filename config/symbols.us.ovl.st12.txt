@@ -113,3 +113,5 @@ Stg_npc_move_or_free = 0x80104F9C; // type:func
 Stg_npc_set_turn_rate = 0x80104C60; // type:func
 Stg_npc_turn_back_after_hits = 0x80104F28; // type:func
 Stg_walker_run = 0x80105690; // type:func
+Stg_facing_actor_init = 0x80107858; // type:func
+Stg_facing_actor_select_request = 0x80107A68; // type:func
