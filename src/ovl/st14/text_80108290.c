@@ -2553,55 +2553,49 @@ void St14_select_group_motion_state(StgRec *);
 s32 func_8010DEF8(StgRec *);
 extern u32 D_80115C2C[];
 
-/* f32C |= 0x20 when func_8003648C(+0x350, rec) != 0, else f32C &= 0xFFDF. When mask 0x02 of f32C
- * is set: func_8010DEF8(rec). Calls D_80115C2C[f09](rec). Then cross = 0, and from pos2.x and
- * pos.x: cross = (pos.x >= -0x500) when pos2.x < -0x500; cross = 2 when pos2.x >= -0x2FF and
- * pos.x < -0x2FF; cross = 3 when pos2.x >= 0x101 and pos.x < 0x101; cross = 4 when pos2.x <
- * -0x100 and pos.x >= -0x100 (later tests override earlier). When cross != 0: St14_spawn_crossing_fx(rec,
- * cross - 1). When mask 0x01 of f32C is set: St14_select_group_motion_state(rec), the halfword at +0xA = 0, and
- * that mask is cleared. Then the halfword at +0x336 counts down when nonzero, and the word at
- * +0x340 = 0. */
-void func_8010C830(StgRec *rec) {
-    St14UpdateGroup *sub = (St14UpdateGroup *)((u8 *)rec + 0x328); /* PS1-layout */
+/* Advance Lake Ruins group movement, apply damage when enabled and trigger effects
+ * at the four X crossings. When the phase completes, select the next motion. */
+void St14_step_lake_group_motion(StgRec *actor) {
+    St14UpdateGroup *group = (St14UpdateGroup *)((u8 *)actor + 0x328); /* PS1-layout */
     s32 old_x;
-    s32 cross;
+    s32 crossing;
 
-    if (func_8003648C((u8 *)rec + 0x350 /* PS1-layout */, (u8 *)rec) != 0) {
-        rec->f32C = rec->f32C | 0x20;
+    if (func_8003648C((u8 *)actor + 0x350 /* PS1-layout */, (u8 *)actor) != 0) {
+        actor->f32C = actor->f32C | 0x20;
     } else {
-        rec->f32C = rec->f32C & 0xFFDF;
+        actor->f32C = actor->f32C & 0xFFDF;
     }
-    if (sub->flags & 2) {
-        func_8010DEF8(rec);
+    if (group->flags & 2) {
+        func_8010DEF8(actor);
     }
-    PS1_FN(StgFn, D_80115C2C[rec->f09])(rec);
-    old_x = ((StgMove *)rec)->pos2.x;
-    cross = 0;
+    PS1_FN(StgFn, D_80115C2C[actor->f09])(actor);
+    old_x = ((StgMove *)actor)->pos2.x;
+    crossing = 0;
     /* NEEDED (formlint): pos.x read in each of the four tests; cached, 15 differing lines, size 412 -> 400 B. */
     if (old_x < -0x500) {
-        cross = rec->pos.x >= -0x500;
+        crossing = actor->pos.x >= -0x500;
     }
-    if (old_x >= -0x2FF && rec->pos.x < -0x2FF) {
-        cross = 2;
+    if (old_x >= -0x2FF && actor->pos.x < -0x2FF) {
+        crossing = 2;
     }
-    if (((StgMove *)rec)->pos2.x >= 0x101 && rec->pos.x < 0x101) {
-        cross = 3;
+    if (((StgMove *)actor)->pos2.x >= 0x101 && actor->pos.x < 0x101) {
+        crossing = 3;
     }
-    if (((StgMove *)rec)->pos2.x < -0x100 && rec->pos.x >= -0x100) {
-        cross = 4;
+    if (((StgMove *)actor)->pos2.x < -0x100 && actor->pos.x >= -0x100) {
+        crossing = 4;
     }
-    if (cross != 0) {
-        St14_spawn_crossing_fx(rec, cross - 1);
+    if (crossing != 0) {
+        St14_spawn_crossing_fx(actor, crossing - 1);
     }
-    if (sub->flags & 1) {
-        St14_select_group_motion_state(rec);
-        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-        sub->flags = sub->flags & 0xFFFE;
+    if (group->flags & 1) {
+        St14_select_group_motion_state(actor);
+        STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
+        group->flags = group->flags & 0xFFFE;
     }
-    if (sub->timer != 0) {
-        sub->timer = sub->timer - 1;
+    if (group->timer != 0) {
+        group->timer = group->timer - 1;
     }
-    sub->transient = 0;
+    group->transient = 0;
 }
 
 void func_8010D890(StgPos *);
@@ -2640,41 +2634,39 @@ void func_8010CAA4(StgRec *r) {
 
 s32 func_8010DA30(StgRec *, s32, s32);
 
-/* hit = func_8010DA30(rec, 2, 8), called before the switch on f0B. Case 0: f330 = 0x1E, fAC = 0,
- * f0B = 1. Case 1: f330 -= 1; when it is 0, f0B = 2. Case 2: when mask 0x20 of f32C is set, f32C
- * |= 0x80, and |= 0x180 instead when mask 0x02 of hit is set; then f32C |= 0x01 (also when mask
- * 0x20 is clear). Other values: nothing. */
-void func_8010CAAC(StgRec *rec) {
+/* Wait 0x1E ticks in the group contact phase. Record the applicable contact result
+ * and mark the phase complete for the group motion handler. */
+void St14_step_lake_group_contact_delay(StgRec *actor) {
     s32 hit;
-    u16 left;
-    u16 f32c;
-    St14UpdateGroup *sub;
+    u16 ticks_left;
+    u16 flags;
+    St14UpdateGroup *group;
 
-    sub = (St14UpdateGroup *)((u8 *)rec + 0x328) /* PS1-layout */;
-    hit = func_8010DA30(rec, 2, 8);
-    switch (rec->f0B) {
+    group = (St14UpdateGroup *)((u8 *)actor + 0x328) /* PS1-layout */;
+    hit = func_8010DA30(actor, 2, 8);
+    switch (actor->f0B) {
     case 0:
-        rec->f330 = 0x1E;
-        rec->fAC = 0;
-        rec->f0B = 1;
+        actor->f330 = 0x1E;
+        actor->fAC = 0;
+        actor->f0B = 1;
         return;
     case 1:
-        left = rec->f330 - 1;
-        rec->f330 = left;
-        if (((u32) left << 0x10) == 0) {
-            rec->f0B = 2;
+        ticks_left = actor->f330 - 1;
+        actor->f330 = ticks_left;
+        if (((u32) ticks_left << 0x10) == 0) {
+            actor->f0B = 2;
             return;
         }
         return;
     case 2:
-        f32c = rec->f32C;
-        if (f32c & 0x20) {
-            rec->f32C = (u16) (f32c | 0x80);
+        flags = actor->f32C;
+        if (flags & 0x20) {
+            actor->f32C = (u16) (flags | 0x80);
             if (hit & 2) {
-                rec->f32C = (u16) (f32c | 0x180);
+                actor->f32C = (u16) (flags | 0x180);
             }
         }
-        sub->flags = (u16) (sub->flags | 1);
+        group->flags = (u16) (group->flags | 1);
         break;
     }
 }
