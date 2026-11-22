@@ -95,7 +95,6 @@ extern s8 D_800C356C;
 extern s8 D_800C356D;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
-void St0b_load_lake_stage_request_placed(s32 arg0, s32 arg1);
 extern u32 D_80119D08[];
 void func_80101234(StgRec *arg0);
 void func_80101864(StgHdlRec *h);
