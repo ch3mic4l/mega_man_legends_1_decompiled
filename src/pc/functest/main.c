@@ -303,7 +303,7 @@ static const struct {
     {"Moji_run_windows", functest_Moji_run_windows},
     {"Map_edge_move", functest_Map_edge_move},
     {"Map_wall_probe", functest_Map_wall_probe},
-    {"func_80040818", functest_func_80040818},
+    {"Actor_try_ledge_step", functest_Actor_try_ledge_step},
     {"Actor_test_pool_room", functest_Actor_test_pool_room},
     {"Weapon_apply_attack_selection", functest_Weapon_apply_attack_selection},
     {"Weapon_dispatch_attack_request", functest_Weapon_dispatch_attack_request},

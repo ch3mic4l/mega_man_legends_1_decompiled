@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, scratchpad offsets, grid geometry and expected values derived by hand. */
-/* Equivalence test of the FUNCTIONAL `func_80040818` (src/main/game_8003BE40.c): the ledge step of an actor record (stage rung of `build/pc/fncov/default.json`;
- * the first of Actor_action_choose_jump_followup's three asm helpers). The asm is read from func_80040818.s of the matching build's split. R is the record in `ps1ram`:
+/* Equivalence test of the FUNCTIONAL `Actor_try_ledge_step` (src/main/game_8003BE40.c): the ledge step of an actor record (stage rung of `build/pc/fncov/default.json`;
+ * the first of Actor_action_choose_jump_followup's three asm helpers). The asm is read from Actor_try_ledge_step.s of the matching build's split. R is the record in `ps1ram`:
  *
  *   - the 8 bytes R+0x14..0x1B are copied to a probe point b2 on the stack and from there to b1 (two 8-byte copies, each loaded before the stores);
  *   - R+0x74 (signed byte) zero, or the halfword R+0x46 not above 0: return 0; y = the halfword R+0x16; V = the word R+0x78 (a PS1 address of six halfwords);
@@ -45,7 +45,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-s32 func_80040818(u8 *rec);
+s32 Actor_try_ledge_step(u8 *rec);
 s32 func_80048E6C(u8 *rec);
 s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 arg3);
 s32 Map_wall_probe_actor(u8 *rec);
@@ -617,11 +617,11 @@ static void run_one(const Fx *fx, const char *what) {
     mret = model(ps1ram + REC, &st);
     img_get(img_m);
     img_put(init);
-    ret = func_80040818(ps1ram + REC);
+    ret = Actor_try_ledge_step(ps1ram + REC);
     img_get(img_c);
     ok = ret == mret && memcmp(img_c, img_m, IMG_LEN) == 0;
     if (!ok && !quiet)
-        fprintf(stderr, "func_80040818 %s: result %d model %d, record/ring/window %s\n", what, (int)ret, (int)mret, memcmp(img_c, img_m, IMG_LEN) == 0 ? "equal" : "differs");
+        fprintf(stderr, "Actor_try_ledge_step %s: result %d model %d, record/ring/window %s\n", what, (int)ret, (int)mret, memcmp(img_c, img_m, IMG_LEN) == 0 ? "equal" : "differs");
     RK(ok);
     RK(memcmp(ps1ram + TS_AREA, area_before, TS_AREA_LEN) == 0);
     if (fx != NULL) {
@@ -630,14 +630,14 @@ static void run_one(const Fx *fx, const char *what) {
         const ScLit *sl = &sc_lit[fx - fixtures];
 
         if (strncmp(sl->pre, fx->name, 14) != 0) {
-            fprintf(stderr, "func_80040818 fixture \"%s\": the literal table row is for \"%s\"\n", what, sl->pre);
+            fprintf(stderr, "Actor_try_ledge_step fixture \"%s\": the literal table row is for \"%s\"\n", what, sl->pre);
             fx_fail++;
         }
         build_want(fx, sl, init, want);
         ok = mret == fx->succ && ret == fx->succ;
         if (!ok) {
             if (!quiet)
-                fprintf(stderr, "func_80040818 fixture \"%s\": model %d C %d want %d\n", what, (int)mret, (int)ret, fx->succ);
+                fprintf(stderr, "Actor_try_ledge_step fixture \"%s\": model %d C %d want %d\n", what, (int)mret, (int)ret, fx->succ);
             fx_fail++;
         }
         RK(ok);
@@ -650,7 +650,7 @@ static void run_one(const Fx *fx, const char *what) {
         ok = mstage == fx->stage;
         if (!ok) {
             if (!quiet)
-                fprintf(stderr, "func_80040818 fixture \"%s\": model stage %d, row stage %d\n", what, mstage, fx->stage);
+                fprintf(stderr, "Actor_try_ledge_step fixture \"%s\": model stage %d, row stage %d\n", what, mstage, fx->stage);
             fx_fail++;
         }
         RK(ok);
@@ -941,7 +941,7 @@ static void model_controls(void) {
     }
 }
 
-void functest_func_80040818(void) {
+void functest_Actor_try_ledge_step(void) {
     int i;
     u8 old_area[TS_AREA_LEN], old_img[IMG_LEN];
 

@@ -1718,7 +1718,7 @@ void Actor_action_reel_from_hit(u8 *rec) {
 
 void Actor_fall_start(u8 *rec);
 
-/* Actor action 13, entered by func_80040818 on reaching a ledge. Wait for the initial animation,
+/* Actor action 13, entered by Actor_try_ledge_step on reaching a ledge. Wait for the initial animation,
  * then probe ahead of the actor with func_80048EA4. Step onto a valid floor or start a fall.
  * Held buttons select the follow-up animation or drop. Record accesses use the PS1 layout. */
 void Actor_action_step_ledge(u8 *rec) {
@@ -2471,14 +2471,14 @@ void Actor_action_choose_after_side_step(u8 *actor) {
     *(s16 *)(actor + 0xA) = 0;
 }
 
-s32 func_80040818(u8 *rec);
+s32 Actor_try_ledge_step(u8 *rec);
 s32 Actor_try_steered_leap(u8 *actor);
 
 /* Jump follow-up for actions 7 and 8 in Actor_action_first_handlers. Try the ledge step first.
  * Phase 1 on the ground may start a sideways leap. Otherwise try weapon
  * request 2 when the facing byte permits it. */
 void Actor_action_choose_jump_followup(u8 *actor) {
-    if (func_80040818(actor) == 0 && (*(s8 *)(actor + 0x74) != 0 || actor[0xA] != 1 || Actor_try_steered_leap(actor) == 0) && *(s8 *)(actor + 0x112) != 2) { /* PS1-layout */
+    if (Actor_try_ledge_step(actor) == 0 && (*(s8 *)(actor + 0x74) != 0 || actor[0xA] != 1 || Actor_try_steered_leap(actor) == 0) && *(s8 *)(actor + 0x112) != 2) { /* PS1-layout */
         Actor_try_weapon_request(actor, 2);
     }
 }
@@ -2828,33 +2828,27 @@ s32 Actor_try_sideways_leap(u8 *actor) {
 s32 Map_wall_probe_actor(u8 *rec);
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
 
-/* A sideways step of the actor record rec onto a ledge (Actor_action_first_handlers entries 7 and 8 call it first): only while the mode byte +0x74 is not 0 and the
- * halfword +0x46 is above 0, and the floor func_80048E6C finds, less 0x30 and the halfword at +0xA of the block at +0x78, is not below the height +0x16.
- * Map_wall_probe_actor gives the wall coordinate along the axis the direction ((+0x56 - +0x116 + 0x200) >> 10) names (odd: x, even: z); its distance to the probe
- * point (scratchpad 0xC0 or 0xC4) must be at most 0x40. Two probe points are built from the position (the halfwords x, y, z at +0x14): both moved
- * onto the wall by that distance (plus or minus one, by the direction's bit 1, and the block's offsets halfwords 0..3 at +0x78), the other axis by the
- * block's halfwords 2 / 3 (x) or 0 / 1 (z), both 0x98 below the height; func_80048EA4 must find the same floor for both, between 0x98 and 0x68 below the height.
- * Then the record steps: +0x14 / +0x18 move by the distance along the axis (0 on the other), the height +0x16 is that floor + 0x98 (+0x20 its 16.16 form),
- * +0x56 becomes the direction & 3 turns, +0x116 and +0x112 are cleared, Camera_replace_queued_command is called with the record D_80097D9C, the mode byte +9 becomes 0xD and
- * +0xA the direction & 3 as a high byte; returns 1. Any failed test returns 0 and leaves the record.
- * FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80040818.c (pc_functest: the truth table of every test and boundary, a model of the asm
- * over the real callee chain, random scenes; 61 mutations of this C all rejected but two equivalent ones: the logical shift of the direction (only its low two
- * bits are used) and the second read of the height (nothing writes it between)). mainretry4: 125 differing lines, 760 against 724 bytes (the
- * compiler orders the two probe points' stores and keeps the vector pointer in a register where the asm reloads it), not matched. */
+/* Steps the actor `rec` sideways onto a ledge (Actor_action_choose_jump_followup tries it first): with mode +0x74 set, +0x46 above 0 and a floor
+ * not too far below, it probes the wall along the facing axis (Map_wall_probe_actor, at most 0x40 away) and two points past it (func_80048EA4);
+ * when both find the same floor 0x68..0x98 below the height, it moves the actor onto it, faces it, queues the camera record D_80097D9C and
+ * sets action 0xD; returns 1, else 0 with the record unchanged.
+ * FUNCTIONAL: equivalence checked by the native test src/pc/functest/Actor_try_ledge_step.c (truth table of every test and boundary, an asm model over the
+ * real callee chain, random scenes, 61 mutations). mainretry4: 125 differing lines, 760 against 724 bytes (store order of the two probe points,
+ * the vector pointer kept in a register where the asm reloads it), not matched. */
 #ifdef NON_MATCHING
-s32 func_80040818(u8 *rec) {
-    SVECTOR b1;
-    SVECTOR b2;
-    SVECTOR d;
+s32 Actor_try_ledge_step(u8 *rec) {
+    SVECTOR probe_a;
+    SVECTOR probe_b;
+    SVECTOR step;
     s32 y;
     s32 dir;
     s32 turn;
     s32 dist;
     s32 floor;
-    s32 chk;
+    s32 floor_b;
 
-    *(Bytes8 *)&b2 = *(Bytes8 *)(rec + 0x14); /* PS1-layout: eight position bytes at actor +0x14 */
-    b1 = b2;
+    *(Bytes8 *)&probe_b = *(Bytes8 *)(rec + 0x14); /* PS1-layout: eight position bytes at actor +0x14 */
+    probe_a = probe_b;
     if (*(s8 *)(rec + 0x74) == 0) {
         return 0;
     }
@@ -2871,25 +2865,25 @@ s32 func_80040818(u8 *rec) {
     turn = dir & 3;
     if (dir & 1) {
         dist -= *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
-        b1.vz += *PS1_P(u16, *(u32 *)(rec + 0x78) + 4);
-        d.vx = dist;
-        d.vz = 0;
-        b2.vz += *PS1_P(u16, *(u32 *)(rec + 0x78) + 6);
+        probe_a.vz += *PS1_P(u16, *(u32 *)(rec + 0x78) + 4);
+        step.vx = dist;
+        step.vz = 0;
+        probe_b.vz += *PS1_P(u16, *(u32 *)(rec + 0x78) + 6);
         if (dir & 2) {
-            b1.vx = b2.vx = b2.vx + 1 + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 2) + dist);
+            probe_a.vx = probe_b.vx = probe_b.vx + 1 + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 2) + dist);
         } else {
-            b1.vx = b2.vx = b2.vx - 1 + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 0) + dist);
+            probe_a.vx = probe_b.vx = probe_b.vx - 1 + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 0) + dist);
         }
     } else {
         dist -= *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
-        b1.vx += *PS1_P(u16, *(u32 *)(rec + 0x78) + 0);
-        d.vx = 0;
-        d.vz = dist;
-        b2.vx += *PS1_P(u16, *(u32 *)(rec + 0x78) + 2);
+        probe_a.vx += *PS1_P(u16, *(u32 *)(rec + 0x78) + 0);
+        step.vx = 0;
+        step.vz = dist;
+        probe_b.vx += *PS1_P(u16, *(u32 *)(rec + 0x78) + 2);
         if (dir & 2) {
-            b1.vz = b2.vz = b2.vz + 1 + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 6) + dist);
+            probe_a.vz = probe_b.vz = probe_b.vz + 1 + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 6) + dist);
         } else {
-            b1.vz = b2.vz = b2.vz - 1 + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 4) + dist);
+            probe_a.vz = probe_b.vz = probe_b.vz - 1 + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 4) + dist);
         }
     }
     if (dist < 0) {
@@ -2898,11 +2892,11 @@ s32 func_80040818(u8 *rec) {
     if (dist >= 0x41) {
         return 0;
     }
-    b1.vy -= 0x98;
-    b2.vy -= 0x98;
-    floor = func_80048EA4((u8 *)&b1, 0, 0, rec[1]);
-    chk = func_80048EA4((u8 *)&b2, 0, 0, rec[1]);
-    if (floor != chk) {
+    probe_a.vy -= 0x98;
+    probe_b.vy -= 0x98;
+    floor = func_80048EA4((u8 *)&probe_a, 0, 0, rec[1]);
+    floor_b = func_80048EA4((u8 *)&probe_b, 0, 0, rec[1]);
+    if (floor != floor_b) {
         return 0;
     }
     y = *(s16 *)(rec + 0x16);
@@ -2912,20 +2906,20 @@ s32 func_80040818(u8 *rec) {
     if (!(y - 0x98 < floor)) {
         return 0;
     }
-    *(s16 *)(rec + 0x14) += d.vx;
+    *(s16 *)(rec + 0x14) += step.vx;
     *(s16 *)(rec + 0x16) = floor + 0x98;
     *(s32 *)(rec + 0x20) = (s32)((u32)(floor + 0x98) * 0x10000u); /* PS1-layout: fixed-point actor Y */
     *(s16 *)(rec + 0x56) = (u32)turn << 10; /* PS1-layout: actor heading */
     *(s16 *)(rec + 0x116) = 0;
     rec[0x112] = 0;
-    *(s16 *)(rec + 0x18) += d.vz;
+    *(s16 *)(rec + 0x18) += step.vz;
     Camera_replace_queued_command(PS1_A(D_80097D9C));
     rec[9] = 0xD;
     *(s16 *)(rec + 0xA) = (u32)turn << 8; /* PS1-layout: actor mode angle */
     return 1;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80040818);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", Actor_try_ledge_step);
 #endif
 
 

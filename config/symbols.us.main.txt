@@ -998,3 +998,4 @@ Camera_build_eye = 0x8001E550; // type:func
 Pool_flush_pending_frees = 0x80031AA4; // type:func
 Camera_build_orbit_matrix = 0x80037FB4; // type:func
 Stage_idx_break_cell_step = 0x80037CD8; // type:func
+Actor_try_ledge_step = 0x80040818; // type:func
