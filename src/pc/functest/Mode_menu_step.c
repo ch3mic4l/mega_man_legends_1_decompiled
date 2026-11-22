@@ -6,7 +6,7 @@
  * f172, set f44F when it is not 0, then call func_8001F5E4 and Cd_wait_idle; any other state: nothing). The body blanks the 14 marks;
  * when the record's active byte is 1 it checks the cursor row (0x2000), moves the cursor up (0x10) or down (0x40), or repeats a held
  * key (0x100000 / 0x400000 without the press bit) once the counter at 0x98700 has reached 16, wraps the cursor, copies it to the
- * selection and marks its row; then the 14 rows are printed with func_8001FE38, which runs for real: the compare covers the whole RAM
+ * selection and marks its row; then the 14 rows are printed with Debug_text_append, which runs for real: the compare covers the whole RAM
  * image and scratchpad, so the debug-text buffer and its cursor are checked as well.
  * The callees func_8001F5E4 and Cd_wait_idle are doubles that record the call and the synced bytes (and may overwrite the sub-record's
  * checked-row halfword, as another task would).
@@ -111,7 +111,7 @@ static long long ev_record(int kind, long long a, long long b, long long c)
 
 static long long gen(int kind, long long a, long long b, long long c) { return ev_record(kind, a, b, c); }
 
-/* func_8001FE38 as the asm does it (for the model): gates, 4 header bytes, the text, a 0; the cursor moves on */
+/* Debug_text_append as the asm does it (for the model): gates, 4 header bytes, the text, a 0; the cursor moves on */
 static void model_fe38(u32 arg0, u32 fmt)
 {
     u32 c, p;

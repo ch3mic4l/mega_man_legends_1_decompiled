@@ -6,7 +6,7 @@
  * selection; 1: the menu body; 3: copy the checked row back to the synced byte, with a call of Actor_pad_masks_load (variant 2) or of
  * func_8001F5E4 and Cd_wait_idle (the others); any other state: nothing). The body blanks both marks, and when the record's hold
  * byte has the variant's value it moves the cursor by the pad (0x10 up, 0x40 down, wrapping) or checks the row of the cursor (0x2000),
- * copies the cursor to the selection and marks the cursor row; then both rows are printed with func_8001FE38, which runs for real:
+ * copies the cursor to the selection and marks the cursor row; then both rows are printed with Debug_text_append, which runs for real:
  * the compare covers the whole RAM image and scratchpad, so the debug-text buffer and its cursor are checked as well.
  * The callees func_8001F5E4, Cd_wait_idle and Actor_pad_masks_load are doubles that record their arguments (and may overwrite the sub-record's
  * checked-row halfword, as another task would).
@@ -130,7 +130,7 @@ static long long gen(int kind, long long a, long long b, long long c) { return e
 /* the checked row of the variant's sub-record as a row index: unsigned for the call variant, else signed */
 static int row_idx(int var, u16 prev) { return vars[var].call ? (int)prev : (int)(s16)prev; }
 
-/* func_8001FE38 as the asm does it (for the model): gates, 4 header bytes, the text, a 0; the cursor moves on */
+/* Debug_text_append as the asm does it (for the model): gates, 4 header bytes, the text, a 0; the cursor moves on */
 static void model_fe38(u32 arg0, u32 fmt)
 {
     u32 c, p;

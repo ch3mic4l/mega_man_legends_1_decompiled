@@ -9,7 +9,7 @@
  *   - sub+0x14 += (s16 r+0x46) >> 4; when sub+0x16 < (s16 sub+0x14): sub+0x14 = sub+0x16 and r+0x46 = 0;
  *   - r+0x20 = ((sub+0x12 + sub+0x14) << 16) + rsin(sub+0x10) * 0x190;  r+0x56 = (r+0x56 + 0x14) & 0xFFF;
  *   - r+0x66 = (r+0x66 + func_80031BEC(r+0x14, player+0x14, r+0x66, 0x20)) & 0xFFF;  r+0x44 += 5, at most 0xA0;  func_8002FFC4(r+0x14, r+0x1C, r+0x66, r+0x44, 0, 0);
- *   - hit = func_8004B414(r): when nonzero, func_8004AE88(r+0x66, hit) (the reflect of the angle, modelled here from its comment);
+ *   - hit = func_8004B414(r): when nonzero, Map_reflect_collision_heading(r+0x66, hit) (the reflect of the angle, modelled here from its comment);
  *   - else h = func_80048E6C(r); when (s16)h != sub+0x12: d = (s16)(h - sub+0x12); |d| <= 10 sets sub+0x12 = h, else +-0xA by the sign of d; then r+0x20 as above and func_80030150(r+0x1C, r+0x14).
  *
  * Paths counted: both results of 801244B8, both signs of the step, the clamp of r+0x46 on each side, the lim clamp, the hit path, equal, near (each sign) and far (each sign). */
@@ -118,7 +118,7 @@ static s32 h_8e6c(u8 *rec) {
     return g_h;
 }
 
-/* func_8004AE88, from its comment */
+/* Map_reflect_collision_heading, from its comment */
 static void reflect(u8 *m, u32 off, s32 flags) {
     s32 a = (u16)rd16(m, off) & 0xFFF;
 

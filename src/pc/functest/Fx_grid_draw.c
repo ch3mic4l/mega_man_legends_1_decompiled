@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table placements, masks and expected values derived by hand from the asm (the rows by a second, independent derivation). */
-/* Equivalence test of the FUNCTIONAL `Fx_grid_draw` (src/main/game_80064060.c, 1,040 bytes, entry 1 of the screen-effect handler table D_8008DD64, START-L2-CROSS's stop, m7-userpath45): the handler of an
+/* Equivalence test of the FUNCTIONAL `Fx_grid_draw` (src/main/game_80064060.c, 1,040 bytes, entry 1 of the screen-effect handler table Screen_fx_handlers, START-L2-CROSS's stop, m7-userpath45): the handler of an
  * EffectRec (include/gamehelpers.h) that draws a grid of item sprites from a table of 16-byte FxItemEntry and links the chain into the display buffer's ordering table. The asm is Fx_grid_draw.s of the
  * matching build's split, in the order of its accesses (r = the record, tb = the word r+8, a PS1 address of the entries; S = the word at scratchpad +0x70):
  *

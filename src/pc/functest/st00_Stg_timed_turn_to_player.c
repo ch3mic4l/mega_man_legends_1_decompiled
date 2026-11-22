@@ -5,8 +5,8 @@
 #include "runtime.h"
 #include <string.h>
 
-void st00__func_80108C18(StgRec *rec);
-_Static_assert(FT_SAME_TYPE(st00__func_80108C18, StgFn), "stage handler signature");
+void st00__Stg_timed_turn_to_player(StgRec *rec);
+_Static_assert(FT_SAME_TYPE(st00__Stg_timed_turn_to_player, StgFn), "stage handler signature");
 static u8 *record;
 static s32 results[2];
 static int calls, sounds;
@@ -29,7 +29,7 @@ static void sound_hook(s16 id, void *pos) {
 static u16 get16(const u8 *p) { u16 n; memcpy(&n, p, 2); return n; }
 static void put16(u8 *p, u16 n) { memcpy(p, &n, 2); }
 
-void functest_st00_func_80108C18(void) {
+void functest_st00_Stg_timed_turn_to_player(void) {
     static const u16 counts[] = {0, 1, 2, 0x7FFF, 0x8000, 0xFFFF};
     static const s32 turns[] = {-393216, -25, 0, 25, 393204};
     u8 saved[0x500], expected[0x500];
@@ -63,7 +63,7 @@ void functest_st00_func_80108C18(void) {
             if ((s16)count <= 0) put16(expected + 0x4E0, get16(expected + 0x4E0) | 1);
             put16(expected + 0x56, (u16)((0xABCD + (state == 0) + (u32)results[state == 0]) & 0xFFF));
         }
-        st00__func_80108C18((StgRec *)record);
+        st00__Stg_timed_turn_to_player((StgRec *)record);
         FT_CHECK(memcmp(record, expected, sizeof(expected)) == 0);
         FT_CHECK(calls == (state == 0 ? 2 : state == 1 ? 1 : 0));
         FT_CHECK(sounds == (state < 2 && sound));

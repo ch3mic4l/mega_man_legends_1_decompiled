@@ -8475,6 +8475,12 @@ Scope: the naming pass on the stage overlays' FUNCTIONAL functions still called 
   (`Stg_ground_check_flags`), st14 `func_8010A02C` and st1d `func_8010965C` (`Stg_chase_player_timed`).
 - Ruling records and `docs/hard*.md`, `docs/fakematch-census.md` and old `docs/claims.md` rows keep the address names.
 
+## m7-mainname8 r1
+
+Named 44 finished main functions (6,016 B) and 15 data symbols. Clarified comments or local identifiers in 21 more functions.
+The [Names table](naming.md#names) records linked callers, dispatch entries, and the body or field evidence. The task report
+records deferred names and the relevant lane sections or existing source forms. See `.team/m7-mainname8-r1-report.md`
+for the applied names, proposals and tested revision.
 ## m7-stgsingle8 r1
 
 Named 52 single-copy stage functions (30,656 linked bytes) in st00–st0f. The ledger records their dispatch slots, callers and route evidence. The code changes are symbol and local names, comments and corresponding references. The three stgsingle6 reference corrections are separate. Proposals cover the functions held for existing form, extent, device or branch findings. Cross-overlay families remain with lane6.
@@ -8510,15 +8516,26 @@ it is); locals and parameters were already readable. 41 rows in the names table 
 - Deferred `Title_finish_player_handoff` (st05 `80101420`, FAKEMATCH audit cannot track the rename past the st02 homonym); `Stg_step_tracking_fire` (st05 `80112B58`, lane6 declaration overlap); and `Stg_request_lake_entry` (st0b `80101070`, other lanes' overlapping scene hunk). The Uptown initializer at `8010BDC0` was also reverted after confirming its st1c family peer in `docs/hard-m7-sweep65.md`. All four were byte-identical before their reverts. Master took the Cardon departure controller under `Stg_step_cardon_entry_3_gate` while this pass was open.
 - Raid proposals for st05 `80104250`, `80104E08` and `80104FFC`: `Stg_step_raid_deploy_actor_2`, `Stg_step_raid_dialogue_actor_2` and `Stg_step_raid_dialogue_actor_3`. Their record accesses need layout work before the names land. Retained the st07 title-confirmation proposal (`80100598`), where a local replacing the reread matched. Other deferred proposals are `Title_step_glyph_cues` (st05 `80100E08`, interleaved scalar externs) and `Stg_scene_step_actor_ascent` (st02 `80102538`, incompatible argument to an unprototyped callee).
 - Family leads for lane6 include the st07 `801046A0` effect variant dispatcher and the st00 `801172FC` sprite dispatcher. The st04 `801053BC` and st0f `80103E08` dialogue selectors have equivalent roles under closely related player-turn dispatchers. The report lists their peers and the larger masked-body families.
+## m7-stgpair1 r1
 
-## m7-stgsingle10 r1
-
-Named 70 single-overlay functions covering 14,920 original bytes (st10 1, st12 3, st14 1, st15 2, st16 2, st17 30, st19 8, st1a 15, st1b 7, st1e 1).
-The Names table records the linked callbacks, callers and field uses for each symbol.
-
-The lane report records the earlier proposals, verified cross-overlay families, and callbacks held for active claims, unproved layouts or differing linked code.
+- Named 66 stage families of 2 or 3 identical copies: 59 of 2 copies and 7 of 3, which is 139 functions and 75,464 linked bytes (35,412 B counting one copy per family). (m7-stgpair1fix r1: the st13 and st14 copies of `Stg_spawn_burst_square_and_finish` went back to `func_80106A9C` and `func_80102F6C`, since they call the overlay-local stale tail `func_8010D9F8`; now 65 families plus st0e alone, 137 functions, 73,816 B.) All are MATCHING. Each family has a short comment above every copy and a `docs/naming.md` row (section "m7-stgpair1 r1") that cites the table entry or the behaviour behind the name.
+- Kinds named through their tables:
+  - The st00/st09 child actor and the st00/st09 two-child actor with its states.
+  - The st1a/st1d gunner.
+  - The st09/st1d linked-object actor (`Stg_obj_init_links`'s mode table `D_8011DDD4` and f09 table `D_8011DDE8`).
+  - The st13/st00 +0x4E0 actor (`Stg_actor4e0_*`, mode table `D_801185D0`, f09 table `D_801185DC`).
+  - The st0e/st13/st14 lift helpers.
+- Kept st09 `func_80112E7C`'s FAKEMATCH marker on the old name `func_801012B4`: lane6 edits the line above it (`tools/branchclash.py`).
+- Kept st02 `text.c`'s cross-reference to `st09:func_8010D838` (`Stg_take_hit_stun_threshold`) for the same reason.
+- History docs (`docs/hard*.md`, `docs/fakematch-census.md`, old `docs/claims.md` rows) keep the address names.
+- The stgfn2 FUNCTIONAL leftovers are unchanged: st13 and st14 `func_8010D9F8` are stale st0e tails, and st03 `func_8010D3E4` hits the ptrorder file-growth stop.
 ## m7-mainname8 r1
 
+## m7-mainname9 r1
+
+Named 29 finished main functions (5,732 linked bytes) and nine data symbols. Clarified comments or local identifiers in 57 more functions.
+The [Names table](naming.md#names) records the linked callers, dispatch entries and field evidence. The report at
+`.team/m7-mainname9-r1-report.md` records the deferred proposals, lane sections, review range and checks.
 Named 44 finished main functions (6,016 B) and 15 data symbols. Clarified comments or local identifiers in 21 more functions.
 The [Names table](naming.md#names) records linked callers, dispatch entries, and the body or field evidence. The task report
 records deferred names and the relevant lane sections or existing source forms. See `.team/m7-mainname8-r1-report.md`
@@ -8566,3 +8583,15 @@ The lane report records the remaining proposals and cross-overlay families.
 | `st1a 0x8011259C` | `MainGate_step_actor_tracks` | 92 | Behaviour (m7-stgsingle3 r1, named in m7-stgsingle11 r1). The callback word at 0x8012D640 dispatches `D_801321F8[f08]`, then steps both tracks. The record at `+0x348` is passed as a `StgRec *` view. |
 | `st1a 0x801125F8` | `MainGate_step_scripted_text_actor` | 388 | Behaviour (m7-stgsingle11 r1). Linked D_8012D644[0], reached from D_8012D648[0x5D]. D_80132200 dispatches MainGate_init_scripted_text_actor and MainGate_step_actor_cue_run. The callback advances StgTextCur and uses its clip entry and draw mode. |
 | `st1a 0x801281F8` | `MainGate_step_kind_3B_vertical_actor` | 280 | Behaviour (m7-stgsingle11 r1). The linked callback in D_8012DA0C[0x3B] dispatches D_801336B8. MainGate_init_kind_3B_vertical_actor sets the initial step; the vertical motion cues update it before the actor transform is rebuilt. |
+## m7-stgpair1fix r1
+- st13 `func_80106A9C` and st14 `func_80102F6C` (824 B each) keep their address names: their 16 calls go to overlay-local
+  `func_8010D9F8`, a stale instruction tail with a PC stop hook, not to `Stg_fx_spawn_radial_burst`. The st0e copy keeps
+  `Stg_spawn_burst_square_and_finish`: its own body calls `Stg_fx_spawn_radial_burst` 16 times on a square of 0x3E steps.
+- Comments of all three copies and the stale-tail comments in st13 and st14 now name the actual callee.
+
+## m7-stgsingle10 r1
+
+Named 70 single-overlay functions covering 14,920 original bytes (st10 1, st12 3, st14 1, st15 2, st16 2, st17 30, st19 8, st1a 15, st1b 7, st1e 1).
+The Names table records the linked callbacks, callers and field uses for each symbol.
+
+The lane report records the earlier proposals, verified cross-overlay families, and callbacks held for active claims, unproved layouts or differing linked code.

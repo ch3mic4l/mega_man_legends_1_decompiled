@@ -10,7 +10,7 @@
  *   halfword +0x66 = (+0x66 + func_80031BEC(rec + 0x14, D_800B51B0 + 0x14, (s16)+0x66, 0x20)) & 0xFFF.
  *   halfword +0x44 += 5; if (s16)+0x44 > 0xA0: +0x44 = 0xA0.
  *   func_8002FFC4(rec + 0x14, rec + 0x1C, (s16)+0x66, (s16)+0x44, 0, 0).
- *   hit = func_8004B414(rec). hit != 0: func_8004AE88(rec + 0x66, hit) (a real function, mirrored in the model); return.
+ *   hit = func_8004B414(rec). hit != 0: Map_reflect_collision_heading(rec + 0x66, hit) (a real function, mirrored in the model); return.
  *   else h = (u16)func_80048E6C(rec); h == +0xDE: return. d = (s16)(h - +0xDE); |d| >= 0xB: +0xDE += 0xA (d > 0) or -= 0xA (d < 0), else +0xDE = h;
  *   word +0x20 recomputed as above; func_80030150(rec + 0x1C, rec + 0x14).
  *
@@ -18,7 +18,7 @@
  * own hooks, func_80030150 and the overlay's callee through ft_gen_hook); one log record per call (callee, arguments with pointers as RAM offsets, a snapshot of the record at the call). The C's
  * call log and the whole of ps1ram afterwards equal the model's. rsin is the real one on both sides. (2) By construction (independent of the model): the call sequence, the counters, the
  * angle fields, the invariant word +0x20 = (+0xDE + +0xE0) << 16 + rsin(+0xDC) * 0x190 on every path. Model-only controls (each must differ from the asm model on at least three cases):
- * step sign inverted; clamp 0xB0; shift 3; no negative clamp; sine factor 0x180; +0x56 step 0x15; +0x66 mask 0x7FF; +0x44 step 6; func_8004AE88 skipped; threshold 0xC; step 9; no early exit
+ * step sign inverted; clamp 0xB0; shift 3; no negative clamp; sine factor 0x180; +0x56 step 0x15; +0x66 mask 0x7FF; +0x44 step 6; Map_reflect_collision_heading skipped; threshold 0xC; step 9; no early exit
  * on h == +0xDE; the byte +9 kept when the callee is nonzero. */
 #include "functest.h"
 #include "wraps.h"
@@ -111,7 +111,7 @@ static long long h_gen(int kind, long long a, long long b, long long c) {
     return ret_cb;
 }
 
-/* func_8004AE88 (src/main/game_800485E4.c), as the asm does it, on the image */
+/* Map_reflect_collision_heading (src/main/game_800485E4.c), as the asm does it, on the image */
 static void reflect(u8 *ram, u32 off, s32 flags) {
     s32 a = (s32)(rd16(ram + off) & 0xFFF);
 

@@ -1,12 +1,12 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, scratchpad offsets, grid geometry and expected values derived by hand. */
 /* Equivalence test of the FUNCTIONAL `func_80040818` (src/main/game_8003BE40.c): the ledge step of an actor record (stage rung of `build/pc/fncov/default.json`;
- * the first of func_800400B8's three asm helpers). The asm is read from func_80040818.s of the matching build's split. R is the record in `ps1ram`:
+ * the first of Actor_action_choose_jump_followup's three asm helpers). The asm is read from func_80040818.s of the matching build's split. R is the record in `ps1ram`:
  *
  *   - the 8 bytes R+0x14..0x1B are copied to a probe point b2 on the stack and from there to b1 (two 8-byte copies, each loaded before the stores);
  *   - R+0x74 (signed byte) zero, or the halfword R+0x46 not above 0: return 0; y = the halfword R+0x16; V = the word R+0x78 (a PS1 address of six halfwords);
  *     func_80048E6C(R) (real: the ceiling over the record's point) - 0x30 - the halfword V+0xA below y: return 0;
- *   - dist = func_8004976C(R) (real: the wall probe Map_wall_probe in the direction its own angle rule gives, the callee chain real); dir = (the halfword R+0x56 minus
- *     the halfword R+0x116 + 0x200) >> 10 (arithmetic; the asm uses R+0x116 whatever the actor's class: func_8004976C leaves it out for the classes of
+ *   - dist = Map_wall_probe_actor(R) (real: the wall probe Map_wall_probe in the direction its own angle rule gives, the callee chain real); dir = (the halfword R+0x56 minus
+ *     the halfword R+0x116 + 0x200) >> 10 (arithmetic; the asm uses R+0x116 whatever the actor's class: Map_wall_probe_actor leaves it out for the classes of
  *     func_8002FE74 other than 0, so the two can disagree), turn = dir & 3;
  *   - dir odd: dist -= the halfword S+0xC0; b1.z += V+4, b2.z += V+6, the step is (dist, 0); dir & 2: b1.x = b2.x = b2.x + 1 + (V+2 + dist), else b2.x - 1 + (V+0 + dist);
  *     dir even: dist -= the halfword S+0xC4; b1.x += V+0, b2.x += V+2, the step is (0, dist); dir & 2: b1.z = b2.z = b2.z + 1 + (V+6 + dist), else b2.z - 1 + (V+4 + dist)
@@ -48,7 +48,7 @@
 s32 func_80040818(u8 *rec);
 s32 func_80048E6C(u8 *rec);
 s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 arg3);
-s32 func_8004976C(u8 *rec);
+s32 Map_wall_probe_actor(u8 *rec);
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
 void Camera_replace_queued_command(s32 arg0);
 s32 func_8002FE74(u32 arg0);
@@ -153,7 +153,7 @@ static s32 model(u8 *s1, Stat *st) {
         st->exit_ceil++;
         return 0;
     }
-    v0 = func_8004976C(s1);
+    v0 = Map_wall_probe_actor(s1);
     v1 = rd16s(s1 + 0x56);
     {
         s32 a0 = model_wrong == 5 ? 0 : rd16s(s1 + 0x116);
@@ -356,7 +356,7 @@ static const Fx fixtures[] = {
      .r1 = {{-20, 20, -40, -10, 0x70, 0x140, 0, 0x8000}}, N2},
     {.name = "type byte 0x05 (class 0), the same flagged part runs: succeeds", B, .type = 0x05, .ang = 0, .n1 = 1, .r1 = {{-20, 20, -40, -10, 0x70, 0x140, 0, 0x8000}},
      OK(0, -10, 0x70, 0)},
-    {.name = "type byte 0x20 and +0x116 = 0x400, angle 0x400: func_8004976C ignores +0x116 (dir 1 wall), the step uses it (dir 0): z step -10", B, .type = 0x20, .off116 = 0x400,
+    {.name = "type byte 0x20 and +0x116 = 0x400, angle 0x400: Map_wall_probe_actor ignores +0x116 (dir 1 wall), the step uses it (dir 0): z step -10", B, .type = 0x20, .off116 = 0x400,
      .ang = 0x400, WALLS4, OK(0, -10, 0x70, 0)},
     {.name = "type byte 0x05 and +0x116 = 0x400, angle 0x400: both use it (dir 0)", B, .type = 0x05, .off116 = 0x400, .ang = 0x400, WALLS4, OK(0, -10, 0x70, 0)},
     {.name = "+0x116 = -0x200, angle 0, class 0: dir (0 + 0x200 + 0x200) >> 10 = 1 for both", B, .off116 = -0x200, .ang = 0, WALLS4, OK(-10, 0, 0x70, 1)},
@@ -796,7 +796,7 @@ static void run_case(void) {
     off116 = (cls0 || rng() % 10 < 7) ? 0 : rnd(-0x600, 0x600);
     ceil_off = cls0 ? off116 : 0;
     d = (s32)(rng() % 4);
-    ang = (s16)(ceil_off + (d << 10) - 0x200 + rnd(0, 0x3FF) + 0x1000 * rnd(-3, 3)); /* func_8004976C's dir is d */
+    ang = (s16)(ceil_off + (d * 0x400) - 0x200 + rnd(0, 0x3FF) + 0x1000 * rnd(-3, 3)); /* Map_wall_probe_actor's dir is d */
     ct.n_mism += (((ang - off116 + 0x200) >> 10) & 3) != d;
     ct.n_class0 += cls0;
     ct.n_class1 += !cls0;

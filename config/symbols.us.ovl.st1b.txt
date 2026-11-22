@@ -135,6 +135,7 @@ Stg_walker_init = 0x80107820; // type:func
 Stg_walker_step = 0x801079C0; // type:func
 Flutter_init_bobbing_actor = 0x80104FE4; // type:func
 Flutter_step_bobbing_actor = 0x80105078; // type:func
+Stg_circle_around_start_point = 0x8010AF9C; // type:func
 Flutter_begin_actor_talk_turn = 0x8010915C; // type:func
 Flutter_step_talk_actor_turn = 0x80109228; // type:func
 Flutter_step_talk_actor_anim_09 = 0x801092C8; // type:func

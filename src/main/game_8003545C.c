@@ -60,7 +60,7 @@ void Nearobj_mask_clear(s8 id) {
  * two words at +0xBC and +0xC0. The original also leaves SZ3 / 4 and SXY2 in two stack slots no one reads (z, sxy); the object's
  * address is read from D_800BE478 again after each store, as the asm does. */
 /* FAKEMATCH(frame-pad): the unused pad word sxy[1] gives the empty frame word between SXY2 (sp+0) and the depth (sp+8); no same-file sibling frame covers it (unused pad locals, refused 2026-11-03 / 11-07) */
-void func_80035508(void) {
+void Nearobj_project_and_clear_vertices(void) {
     s32 sxy[2]; /* sxy[1] is never used: the frame pad the marker names */
     s32 z;
     u32 bits;

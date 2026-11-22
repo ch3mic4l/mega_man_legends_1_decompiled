@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, button-mask bits and expected byte values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Actor_action_choose_by_facing` (src/main/game_8003BE40.c): the walk/stand step of an actor record, word 2 of the action table D_80089FF8. The asm is read
+/* Equivalence test of the FUNCTIONAL `Actor_action_choose_by_facing` (src/main/game_8003BE40.c): the walk/stand step of an actor record, word 2 of the action table Actor_action_first_handlers. The asm is read
  * from Actor_action_choose_by_facing.s of the matching build's split (0x42C bytes). s1 = the halfword +0x11C (held), v1 = the signed byte +0x112 (d), a2 = the halfword +0x11E (edge), all three
  * loaded at entry, in this order:
  *
@@ -14,7 +14,7 @@
  *     held & (+0x134) non-zero: D_800C1B93 non-zero is the default, else x = held & (+0x126);
  *   - any other d: the default. The default: the unsigned byte +0xA below 5: the byte +0xA = 5. "x": x zero is the default; else the unsigned byte +0xA below 5: +9 = 5, the halfword +0xA = 0
  *     and Actor_action_flags_reset(rec); in every case the end.
- * Every callee runs for real: Actor_try_weapon_request over the chain func_80040E00 / func_80040E9C / Actor_anim_request / func_800423DC / func_80042458 and Actor_test_pool_room over the pool, func_80041044 over
+ * Every callee runs for real: Actor_try_weapon_request over the chain Weapon_dispatch_attack_request / Weapon_apply_attack_selection / Actor_anim_request / Weapon_select_normal_attack_animation / Weapon_select_special_attack_animation and Actor_test_pool_room over the pool, func_80041044 over
  * the table D_80089A88, the starters on the record, Actor_action_flags_reset.
  *
  * Expectations: (1) the literal rows `fixtures`: the complete image (the record's 0x900 bytes, the table window around D_80089A88, the pool, the counter bytes and the global bytes) = the initial
@@ -575,7 +575,7 @@ static const Fx fixtures[] = {
     {.name = "d0: held = +0x12C: the default after Actor_try_weapon_request", D0, .d = 0, .held = 0x04, .out = {Z68, SET0}},
     {.name = "d0: held = +0x124: Actor_try_weapon_request, +0x134 not held: the end with no other store", D0, .d = 0, .held = 0x01, .out = {Z68}},
     {.name = "d0: held = +0x124 | +0x134: +9 = 1, +0xA = 0", D0, .d = 0, .held = 0x11, .out = {Z68, B(9, 1), H(0xA, 0)}},
-    {.name = "d0: held = +0x124 | +0x13A | edge 0 (Actor_try_weapon_request unblocked, row byte 0: func_80040E00 request 1 refuses and clears +9, +0xA, +0xB): argument 1 reaches it",
+    {.name = "d0: held = +0x124 | +0x13A | edge 0 (Actor_try_weapon_request unblocked, row byte 0: Weapon_dispatch_attack_request request 1 refuses and clears +9, +0xA, +0xB): argument 1 reaches it",
      D0, .d = 0, .held = 0x41, .t170 = 0, .t171 = 0, .in = {B(0x174, 0), B(0x175, 0xFF), B(0x177, 1), B(0x170, 0), B(0x171, 0)}, .out = {B(0x174, 0), B(0x175, 0xFF), B(0x177, 1), B(9, 0), H(0xA, 0), Z68}},
     {.name = "d0: edge +0x138 (Actor_try_jump_with_recovery): +9 = 8, +0xA = 0 and nothing after it", D0, .d = 0, .held = 0x13, .edge = 0x20, .out = {Z68, B(9, 8), H(0xA, 0)}},
     {.name = "d0: edge +0x138 | +0x126, held +0x124: the same", D0, .d = 0, .held = 0x01, .edge = 0x22, .out = {Z68, B(9, 8), H(0xA, 0)}},

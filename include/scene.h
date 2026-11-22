@@ -48,7 +48,7 @@ extern s32 D_800C1B48[], D_800C1B4C[];
 
 /* A typed view of Game_work (D_800C1B10, 0x210 bytes, the block the save copies) for code that reaches several of its fields from one base, as
  * Stage_choice_setup's asm does (every access below is an offset of one register): f28..f3C the six stage 5 / stage 6 counters (st06 reads them as
- * D_800C1B38..D_800C1B4C; f28..f34 go to Stage_apply_record_level / func_8003BA58 as their u32 records, f38 / f3C are D_800C1B48 / D_800C1B4C), stage the
+ * D_800C1B38..D_800C1B4C; f28..f34 go to Stage_apply_record_level / Stage_apply_city_hall_level as their u32 records, f38 / f3C are D_800C1B48 / D_800C1B4C), stage the
  * stage index (Game_stage), f66 / f67 the stage 5 / stage 6 unit counts (D_800C1B76 / D_800C1B77). The other units keep their own declarations of
  * D_800C1B10 (config/xdecl_exceptions.yaml); the request bytes at +0x64 / +0x65 stay their own objects (D_800C1B74 / D_800C1B75, question 34). */
 typedef struct {

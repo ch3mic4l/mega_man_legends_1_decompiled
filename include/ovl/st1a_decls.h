@@ -821,7 +821,7 @@ void func_8010D54C(StgRec *);
 void *func_8010D5B4(void *, s32, s16, s16, s32);
 s32 func_8010D694(StgRec *arg0);
 void Stg_actor_run(ObjHdr *arg0);
-void func_8010DA60(StgRec *);
+void Stg_take_hit_stun_threshold(StgRec *);
 void func_8010DC90(void *);
 void func_8010DD24(StgRec *);
 void Stg_ground_check_flags(StgRec *);

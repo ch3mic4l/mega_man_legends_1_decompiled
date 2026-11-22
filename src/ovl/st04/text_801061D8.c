@@ -1343,11 +1343,10 @@ extern SVECTOR D_80111D78[1];
 extern StgPos D_80111D80[1];
 extern u8 D_80111D88;
 
-/* Uses St04Blk at +0xBC and the St04Box tables D_8010CACC (6 entries) or D_8010CAFC (5 entries), chosen by f0F & 0x40. State 0: halfword at +0xC0 = 0x1E, f00 |= 2, f44 = 0 or 0x240 with
- * D_80111D88 = 4 or 5, f4C = 0x16, blk f08 = 1, then falls through into state 1. State 1: head toward the box centre (func_80031BEC, step 0x20), func_8002FEA4; on entering the box blk f08 advances, and at blk f08 == D_80111D88
- * mask 0x01 of blk f00 is set and the speeds are zeroed; f44 grows by f4C while f44 < 0x320 when the squared distance is at least 0x4001, otherwise it shrinks by f4C while f44 >= 0x161. Then, whatever the state, when the scratchpad halfword at 0x2 & 3 is 0, up to 4 records
- * from func_80031618 (type 1, 0x83, 1) are placed at the D_8010CB24[variant][i] sparkle positions with func_8002FFC4. */
-void func_80107FF4(StgRec *r) {
+/* Follows a waypoint route (one of two tables, by f0F mask 0x40): steers toward the current point's centre
+ * (func_80031BEC), speeds up far from it and slows near it, steps to the next point inside its rectangle and sets the
+ * done flag (mask 0x01 at +0xBC) and stops at the last one; every fourth frame up to 4 trail effects. Also in st03, st06. */
+void Stg_follow_waypoint_route(StgRec *r) {
     St04Blk *blk = (St04Blk *)((u8 *)r + 0xBC); /* PS1-layout */
     St04Box *box;
     s32 turn;

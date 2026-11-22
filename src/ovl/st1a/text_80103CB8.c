@@ -611,7 +611,7 @@ void MainGate_step_title_input(StgRec *record) {
 extern u8 D_800B526D;
 extern s8 D_800B5318;
 extern s8 D_800B5319;
-s32 func_80048D08(s32, s16 *);
+s32 Map_tile_in_stage_rect(s32, s16 *);
 StgRec *func_8011F27C(void);
 
 /* Resets the player pose and waits for the CD when the scene requests it.
@@ -672,13 +672,13 @@ void MainGate_step_arena_entry_setup(StgRec *scene) {
         effect_pos[0] = -0x100;
         effect_pos[1] = 0;
         effect_pos[2] = 0xB00;
-        func_8003AC9C(func_80048D08(2, effect_pos), 0x40A00);
-        func_8003AC9C(func_80048D08(0xF, effect_pos), 0x40A00);
+        func_8003AC9C(Map_tile_in_stage_rect(2, effect_pos), 0x40A00);
+        func_8003AC9C(Map_tile_in_stage_rect(0xF, effect_pos), 0x40A00);
         effect_pos[0] = 0x100;
         effect_pos[1] = 0;
         effect_pos[2] = 0xB00;
-        func_8003AC9C(func_80048D08(2, effect_pos), 0x40B00);
-        func_8003AC9C(func_80048D08(0xF, effect_pos), 0x40B00);
+        func_8003AC9C(Map_tile_in_stage_rect(2, effect_pos), 0x40B00);
+        func_8003AC9C(Map_tile_in_stage_rect(0xF, effect_pos), 0x40B00);
         D_800C356C = -1;
         D_800C356E = 0x1A;
         D_800C356F = 0xF;
