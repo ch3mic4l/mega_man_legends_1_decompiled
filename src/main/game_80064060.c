@@ -1643,7 +1643,7 @@ extern u8 D_80097FF4[], D_80097FF5[], D_80097FF7[], D_80097FF8[], D_80097FFA[], 
  * The st15 epilogue prepares these digits before opening a Moji window.
  * Kind 4 of Moji_draw_CD_write_number_glyphs copies the six glyphs and
  * their two existing separators. */
-void func_80067B7C(void) {
+void Moji_format_clear_time(void) {
     u32 seconds, minutes, hours, digit;
     seconds = (u32)D_800C1B24[0] / 30;
     minutes = seconds / 60;

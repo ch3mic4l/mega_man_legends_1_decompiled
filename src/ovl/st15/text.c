@@ -371,7 +371,7 @@ void St15_cue_switch_actors_and_transition(StgRec *scene) {
 void func_8002EE90(s32, s32);
 s32 func_8005382C(s32, u32, s32);
 void Moji_work_stop_all(void);
-void func_80067B7C(void);
+void Moji_format_clear_time(void);
 extern s16 D_80098A72;
 extern u32 D_8008CE90;
 extern u8 D_800BBA90[];
@@ -411,7 +411,7 @@ void St15_step_timed_epilogue_transitions(StgRec *record) {
             func_80017C30(2);
             scene->f0C = 0;
             scene->sub++;
-            func_80067B7C();
+            Moji_format_clear_time();
             func_8005382C(0, D_8008CE90, -1);
         }
         break;

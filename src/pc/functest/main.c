@@ -132,7 +132,7 @@ static const struct {
     {"func_8005D6E8", functest_func_8005D6E8},
     {"Start_pair_digits_draw", functest_Start_pair_digits_draw},
     {"Camera_reset_behind_player", functest_Camera_reset_behind_player},
-    {"func_80067B7C", functest_func_80067B7C},
+    {"Moji_format_clear_time", functest_Moji_format_clear_time},
     {"func_80030D30", functest_func_80030D30},
     {"Actor_select_forward_target", functest_Actor_select_forward_target},
     {"Effect_scale_start", functest_Effect_scale_start},
