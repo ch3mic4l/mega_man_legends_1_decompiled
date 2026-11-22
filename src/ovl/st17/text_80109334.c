@@ -1111,9 +1111,9 @@ void func_8010B0F4(StgRec *obj) {
     PS1_FN(StgFn, D_8011BD1C[obj->state])(obj);
 }
 
-/* Move with the descent velocity until fA7 signals a cue.
+/* Rise until fA7 signals a cue.
  * Select animation 4 and start a 0x22-tick turning countdown. */
-void St17_step_orbit_descent_until_cue(StgRec *actor) {
+void St17_step_orbit_rise_until_cue(StgRec *actor) {
     func_8002FEA4((u8 *)actor, actor->f44, actor->f46, actor->f48);
     if (actor->fA7 != 0) {
         actor->fAC = 4;
@@ -1137,9 +1137,9 @@ void St17_step_orbit_turn_countdown(StgRec *actor) {
     ((St17CursorRec *)actor)->cursor.f02--;
 }
 
-/* When fA7 signals a cue, set forward and rising velocity, play sound 0x1A7
- * and advance to the 0x20-tick rise. */
-void St17_start_orbit_rise_on_cue(StgRec *actor) {
+/* When fA7 signals a cue, set forward and downward velocity, play sound 0x1A7
+ * and advance to the 0x20-tick descent. */
+void St17_start_orbit_descent_on_cue(StgRec *actor) {
     if (actor->fA7 != 0) {
         actor->f44 = 0x400;
         actor->f46 = 0x900;
@@ -1150,9 +1150,9 @@ void St17_start_orbit_rise_on_cue(StgRec *actor) {
     }
 }
 
-/* Move at the rise velocity until the timer expires. Set a 0x5A-tick timer
+/* Descend until the timer expires. Set a 0x5A-tick timer
  * and reset the spawn-pair counter for the next state. */
-void St17_step_orbit_rise_countdown(StgRec *actor) {
+void St17_step_orbit_descent_countdown(StgRec *actor) {
     if (((St17CursorRec *)actor)->cursor.f02 == 0) {
         ((St17CursorRec *)actor)->cursor.f02 = 0x5A;
         ((St17CursorRec *)actor)->cursor.f04 = 0;
@@ -1281,7 +1281,7 @@ void St17_begin_orbit_approach(StgRec *actor) {
 }
 
 /* Sets the return pose on the opposite side of the orbit, selects animation 5
- * and plays sound 0x1A6 before descending into the alternate path. */
+ * and plays sound 0x1A6 before rising into the alternate path. */
 void St17_begin_orbit_opposite_path(StgRec *actor) {
     StgCursorFx *cursor = &((St17CursorRec *)actor)->cursor;
     s32 orbit_angle;
