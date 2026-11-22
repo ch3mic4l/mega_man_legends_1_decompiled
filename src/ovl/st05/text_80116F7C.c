@@ -686,28 +686,28 @@ void func_801175E8(StgRec *obj) {
     }
 }
 
-/* A three-state timer: state 0 sets the anim byte fAC to 0x11 and goes to state 1; state 1 waits for the animation's end flag fA7 to go negative,
- * then clears fAC, sets a countdown f36C of 0x10..0x2F from the random seed f36A and goes to state 2; state 2 counts f36C down and at -1 sets
- * fAC back to 0x11 and returns to state 1. */
-void func_80117608(StgRec *obj) {
-    switch (obj->state) {
+/* Start animation 0x11. When it ends, clear the animation
+ * until a seeded 0x10 to 0x2F countdown expires, then restart
+ * the cycle. */
+void St05_step_actor_pause_cycle(StgRec *actor) {
+    switch (actor->state) {
     case 0:
-        obj->state++;
-        obj->fAC = 0x11;
+        actor->state++;
+        actor->fAC = 0x11;
         break;
     case 1:
-        if (obj->fA7 < 0) {
-            obj->fAC = 0;
-            obj->state++; /* stored before the countdown, as the original orders it */
-            obj->f36C = (STG_GET_BYTE_PAIR_HALF(obj->f36A, obj->f36B) & 0x1F) + 0x10;
+        if (actor->fA7 < 0) {
+            actor->fAC = 0;
+            actor->state++; /* stored before the countdown, as the original orders it */
+            actor->f36C = (STG_GET_BYTE_PAIR_HALF(actor->f36A, actor->f36B) & 0x1F) + 0x10;
         }
         break;
     case 2:
-        obj->f36C--;
+        actor->f36C--;
         /* NEEDED (formlint): cast `(s16)` removed (expression): 11 differing lines, size 184 -> 156 B. */
-        if ((s16)obj->f36C < 0) {
-            obj->fAC = 0x11;
-            obj->state--;
+        if ((s16)actor->f36C < 0) {
+            actor->fAC = 0x11;
+            actor->state--;
         }
         break;
     }

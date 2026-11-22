@@ -600,6 +600,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st05 0x80117608` | `St05_step_actor_pause_cycle` | func | Behaviour (m7-stgsingle14 r1). D_8013183C[1] via func_80117490. The callback waits on fA7, sets f36C from the seed pair at f36A/f36B, then returns to animation 0x11. |
 | `st0d 0x80101548` | `St0d_set_boat_shop_entry_request` | func | Behaviour (m7-stgsingle14 r1). The callback at 80100F00 and timed callbacks at 80101118 and 801014F0 pass the three modes. The request at D_800C3558 selects stage 0xD and writes the supplied entry at +0x17 and the fixed destination. |
 | `st05 0x8010BE64` | `St05_step_actor_animation_timer` | func | Behaviour (m7-stgsingle14 r1). D_80130B08[0] is called by the per-frame actor dispatcher, which writes the random seed before dispatch. This callback alternates f110 and checks the signed f36C countdown. |
 | `st06 0x8010E34C` | `St06_select_city_hall_contribution_dialogue` | func | Behaviour (m7-stgsingle14 r1). D_801251CC[2] uses the direction toward the player stored earlier; Stg_city_hall_flag_contribution_options and flags 0x232/0x233 choose the message and f09 continuation. |
