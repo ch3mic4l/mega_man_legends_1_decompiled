@@ -1252,7 +1252,7 @@ static void fx_run(const Fx *x) {
         b->cnt = 1;
         b->part[0].y0 = (u16)(hy - oy - 32);
         b->part[0].y1 = (u16)(hy - oy + 32);
-        b->part[0].type = (u16)((x->type << 8) | 3);
+        b->part[0].type = (u16)(((u32)x->type << 8) | 3);
         b->part[0].param = x->par;
         s.table[0] = PS1_FN_ADDR(func_8004E304);
     }
