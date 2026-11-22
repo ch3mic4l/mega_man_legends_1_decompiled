@@ -908,7 +908,7 @@ typedef struct {
 } StgCounters;
 PS1_LAYOUT(StgCounters, 0x148);
 void St17_choose_effect_cycle_flags(StgRec *arg0, StgCounters *arg1);
-void func_8010EE0C(StgRec *arg0, StgRec *arg1, s32 arg2);
+void St17_spawn_kind_07_at_selected_point(StgRec *actor, StgRec *point_work, s32 cue_index);
 void func_8010EFC8(StgRec *arg0, StgRec *arg1, s32 arg2);
 
 extern s16 D_800BBCF8[];
@@ -958,7 +958,7 @@ void St17_step_timed_effect_bob(StgRec *actor, StgSubTail *sub) {
         St17_choose_effect_cycle_flags(actor, ramp);
     }
     if (effect_index != -1) {
-        func_8010EE0C(actor, (StgRec *)ramp, effect_index);
+        St17_spawn_kind_07_at_selected_point(actor, (StgRec *)ramp, effect_index);
     }
     if (ramp->f18 == 0xC0) {
         if (!(ramp->f140 & 4) && (ramp->f144 != 0)) {
@@ -1722,59 +1722,55 @@ void St17_choose_effect_cycle_flags(StgRec *actor, StgCounters *counters) {
     }
 }
 
-/* With idx = index + 3 when f09 is 8, else index + 6, does nothing unless the byte at source + 0x130 +
- * idx is 0xFF. Then allocates o with func_80031518 and, if non-NULL, sets o f00 = 1, f02 = 7, f04 =
- * 0, f03 = source pos.y & 1, f0C = 0 when f09 is 8 else 1, f0E = 1, f0D = ((s16)pos.y >> 4) % 3, f0F
- * = the byte at source + 0x1E, pos = the StgPos at source + 0x20 + idx * 8, and f1C, f20, f24 = pos x,
- * y, z << 16. It allocates an entry with func_80031618 and, if non-NULL, sets kind = 1, f2 = 0x14,
- * byte +4 = 0, f3 = 0 and f1C, f1E, f20 = o pos x, y, z; then it calls func_8001A050(0x1A2,
- * &o->pos) and adds 1 to the word at source + 0x144 (these two run whenever o was allocated). */
-void func_8010EE0C(StgRec *obj, StgRec *source, s32 index) {
-    s32 idx;
-    s16 t;
-    StgRec *o;
-    StgFx *fx;
+/* On a timed bob cue, use the actor phase to select one of two point ranges.
+ * At an available point, spawn a kind 7 object and try to add its companion effect.
+ * Play sound 0x1A2 and count the successful object spawn. */
+void St17_spawn_kind_07_at_selected_point(StgRec *actor, StgRec *point_work, s32 cue_index) {
+    s32 point_index;
+    s16 point_variant;
+    StgRec *spawned;
+    StgFx *effect;
 
-    if (obj->f09 == 8) {
-        idx = index + 3;
+    if (actor->f09 == 8) {
+        point_index = cue_index + 3;
     } else {
-        idx = index + 6;
+        point_index = cue_index + 6;
     }
-    if (((StgPointsExt *)source)->pts.f130[idx] == 0xFF) { /* PS1-layout */
-        o = (StgRec *)func_80031518();
-        if (o != NULL) {
-            o->f00 = 1;
-            o->f02 = 7;
-            o->f04 = 0;
-            /* NEEDED (formlint plain variants): reread ((StgCounters *)source)->f16 x2 cached in a new local of
+    if (((StgPointsExt *)point_work)->pts.f130[point_index] == 0xFF) { /* PS1-layout */
+        spawned = (StgRec *)func_80031518();
+        if (spawned != NULL) {
+            spawned->f00 = 1;
+            spawned->f02 = 7;
+            spawned->f04 = 0;
+            /* NEEDED (formlint plain variants): reread ((StgCounters *)point_work)->f16 x2 cached in a new local of
              * the field's own type: 22 differing lines, size 444 -> 440 B.
              */
-            o->f03 = ((StgCounters *)source)->f16 & 1;
-            if (obj->f09 == 8) {
-                o->f0C = 0;
+            spawned->f03 = ((StgCounters *)point_work)->f16 & 1;
+            if (actor->f09 == 8) {
+                spawned->f0C = 0;
             } else {
-                o->f0C = 1;
+                spawned->f0C = 1;
             }
-            t = (s16)((StgCounters *)source)->f16 >> 4;
-            o->f0E = 1;
-            o->f0D = t % 3;
-            o->f0F = ((StgPointsExt *)source)->pts.f1E; /* PS1-layout */
-            o->pos = ((StgPointsExt *)source)->pts.pts[idx]; /* PS1-layout */
-            o->f1C = (u32)o->pos.x << 0x10;
-            o->f20 = (u32)o->pos.y << 0x10;
-            o->f24 = (u32)o->pos.z << 0x10;
-            fx = (StgFx *)func_80031618();
-            if (fx != NULL) {
-                fx->kind = 1;
-                fx->f2 = 0x14;
-                fx->pad4[0] = 0; /* PS1-layout: StgFx pad4 */
-                fx->f3 = 0;
-                fx->f1C = o->pos.x;
-                fx->f1E = o->pos.y;
-                fx->f20 = o->pos.z;
+            point_variant = (s16)((StgCounters *)point_work)->f16 >> 4;
+            spawned->f0E = 1;
+            spawned->f0D = point_variant % 3;
+            spawned->f0F = ((StgPointsExt *)point_work)->pts.f1E; /* PS1-layout */
+            spawned->pos = ((StgPointsExt *)point_work)->pts.pts[point_index]; /* PS1-layout */
+            spawned->f1C = (u32)spawned->pos.x << 0x10;
+            spawned->f20 = (u32)spawned->pos.y << 0x10;
+            spawned->f24 = (u32)spawned->pos.z << 0x10;
+            effect = (StgFx *)func_80031618();
+            if (effect != NULL) {
+                effect->kind = 1;
+                effect->f2 = 0x14;
+                effect->pad4[0] = 0; /* PS1-layout: StgFx pad4 */
+                effect->f3 = 0;
+                effect->f1C = spawned->pos.x;
+                effect->f1E = spawned->pos.y;
+                effect->f20 = spawned->pos.z;
             }
-            func_8001A050(0x1A2, &o->pos);
-            ((StgPointsExt *)source)->f144 += 1; /* PS1-layout */
+            func_8001A050(0x1A2, &spawned->pos);
+            ((StgPointsExt *)point_work)->f144 += 1; /* PS1-layout */
         }
     }
 }

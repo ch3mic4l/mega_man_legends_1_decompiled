@@ -158,3 +158,4 @@ St17_step_actor_random_drift = 0x80111FCC;
 St17_step_kind_07_drift_motion = 0x80111D54;
 St17_finish_kind_07_drift_motion = 0x80111E80;
 St17_step_actor_linear_drift = 0x80111F2C;
+St17_spawn_kind_07_at_selected_point = 0x8010EE0C; // type:func
