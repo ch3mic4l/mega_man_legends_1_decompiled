@@ -363,9 +363,11 @@ case3:
 }
 
 
-/* Returns 1 when the record has any of the top two bits of its byte 0x174 set or a non-zero byte 0x177, else 0. */
-s32 func_8004324C(s8 *rec) {
-    if ((rec[0x174] & 0xC0) || rec[0x177]) { /* PS1-layout: byte view of a player record */
+/* Tests the normal or special weapon mode bits at +0x174 and the
+ * weapon action latch at +0x177. The actor mode step waits for both
+ * to clear before replacing a secondary animation with a primary one. */
+s32 Actor_has_weapon_action(s8 *actor) {
+    if ((actor[0x174] & 0xC0) || actor[0x177]) { /* PS1-layout: byte view of a player record */
         return 1;
     }
     return 0;
@@ -407,7 +409,7 @@ extern s32 D_800C1B5C[]; /* inside Game_work (+0x4C) */
 /* Adds an amount to the selected player's life and caps the signed result
  * at that player's maximum. The HUD reads slot 0's life at the same offset.
  * A negative amount in slot 0 also increases the running loss total. */
-void func_80043340(s32 amount, s32 player_slot) {
+void Player_change_life(s32 amount, s32 player_slot) {
     PL_WORK *player = (PL_WORK *)(D_800B51B0 + player_slot * 0x5F4); /* PS1-layout: the player records are 0x5F4 apart */
     u32 life = (u16)player->life + amount;
     s16 max_life; /* Keep the signed cap for the halfword store. Widening changes 13 linked lines. */
@@ -469,7 +471,7 @@ void Weapon_kick_step(u8 *kick) {
     *(StgPos *)(kick + 0x2C) = *(StgPos *)(position_source + 0x14); /* PS1-layout */
     kick[0xB] -= 1; /* PS1-layout */
     if (kick[0xB] == 0) { /* PS1-layout */
-        func_80031930(kick);
+        Pool_defer_child_effect_free(kick);
         return;
     }
     if (func_80037694(kick, 0) != 0) {
@@ -486,7 +488,7 @@ void Weapon_kick_finish(u8 *kick) {
     u8 *target = func_80036294(kick[0xC]); /* PS1-layout */
 
     *(s32 *)(target + 0x198) = 0; /* PS1-layout */
-    func_80031930(kick);
+    Pool_defer_child_effect_free(kick);
 }
 
 /* Queues the ground kick's contact at setup and on frames without a hit.
@@ -651,7 +653,7 @@ void Projectile_step_homing(u8 *rec) {
         } else {
             Projectile_spawn_homing_end_effect(rec, 1);
         }
-        func_80031930(rec);
+        Pool_defer_child_effect_free(rec);
         if (rec[3] >= 0x80) {
             Nearobj_mask_clear(*(s8 *)(rec + 0xD));
         }
@@ -704,7 +706,7 @@ void Projectile_step_homing(u8 *rec) {
         *(u16 *)(rec + 0x94) = *(u16 *)(rec + 0x18) = *(u16 *)(rec + 0x26);
         *(u16 *)(rec + 0x9A) += 5;
     } else {
-        func_80031930(rec);
+        Pool_defer_child_effect_free(rec);
         if (rec[3] >= 0x80) {
             Nearobj_mask_clear(*(s8 *)(rec + 0xD));
         }

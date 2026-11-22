@@ -31,7 +31,7 @@ Moved from `CLAUDE.md` (2026-10-10). These come from exploration. M1 scripts mus
   SELECT screen's map) reads it, drawing the visited cells. Cosmetic: no enemy, pickup, door or event code reads it (m7-pcplay69fix).
 - Save image +0x380..+0x47F is the `Sce_flag` copy (`D_800B6130`, restored by `func_8001D8C0` mode 1) and +0x480..+0x127F the stage
   window records' 2-bit states `D_800BD3B8` (copy `D_800B6230`, restored by `func_8003B278`: `func_800176DC` count 0x70, units of 0x20
-  bytes; read per record by `func_8003B360`). Not cosmetic: two Uptown fights that leave bytes +0x605..+0x610 of it in other
+  bytes; read per record by `Stage_choice_get`). Not cosmetic: two Uptown fights that leave bytes +0x605..+0x610 of it in other
   states make the next leg's replay differ for a while (m7-uptown1). The records are the stage's destructible pieces: record n's live
   halfword d (stage index `0x8015C000` + n * 12 + 6, low 12 bits) is its strength, worn by shots; `func_8003B140` (callers not traced; one
   write each in the two Uptown fights) writes state 3 for a piece whose flag word's top nibble is 0 and clears the state of one whose d reached 0. Of the

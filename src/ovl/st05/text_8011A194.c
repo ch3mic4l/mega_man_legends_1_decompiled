@@ -50,7 +50,7 @@ extern s8 D_800C1B61[], D_800C356D[];
 extern s8 D_800B5320[], D_800B5321[], D_800B55FE[];
 extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
-void func_8005DC10(s32);
+void Map_overlay_select_stage_row(s32);
 void func_80106B28(void);
 s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
@@ -268,7 +268,7 @@ void func_80107950(TitleCtl *h);
 s32 func_80107CC8(TitleCtl *c);
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 void func_80109E70(StgRec *arg0);
 extern u32 D_80130AAC[];
 void func_8010A814(ObjHdr *h);
@@ -4123,7 +4123,7 @@ void func_80120AA4(StgRec *obj) {
     obj->fDC = ST06_ENT(obj)[2] << 4;
     obj->fDB = 0;
     obj->f78 = 0;
-    ((StgMove *)obj)->pos.y = func_8004920C((s16 *)((u8 *)obj + 0x14)); /* PS1-layout */
+    ((StgMove *)obj)->pos.y = Map_ground_height((s16 *)((u8 *)obj + 0x14)); /* PS1-layout */
     func_80121770(obj, 0x100);
     matrix = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout */
     ((StgMove *)obj)->fix.y = (s32)((u32)((StgMove *)obj)->pos.y << 16);
@@ -4145,7 +4145,7 @@ void func_80120AA4(StgRec *obj) {
 extern u32 D_80132134[];
 
 /* Per-frame step of a stage object (its kind is not known; the mode handlers are the table D_80132134, indexed by f09): saves the position, fixed-point position and rotation
- * (pos2, fix2, rot2), clears the halfwords f54 and f58, calls the mode handler and sets the height pos.y from the ground under the position (func_8004920C, f20 = pos.y as 16.16),
+ * (pos2, fix2, rot2), clears the halfwords f54 and f58, calls the mode handler and sets the height pos.y from the ground under the position (Map_ground_height, f20 = pos.y as 16.16),
  * then func_80121770 with 0x100. Last it copies the position to +0xAC, rebuilds the rotation matrix at +0x8C from the angles at +0x54 (RotMatrixYXZ) scaled by 0x200 on each axis
  * and queues the hit test func_80051B68 (kind 1, no id, flags 0x01000008). */
 void func_80120D34(StgRec *rec) {
@@ -4160,7 +4160,7 @@ void func_80120D34(StgRec *rec) {
     rec->f58 = 0;
     rec->f54 = 0;
     PS1_FN(StgFn, D_80132134[rec->f09])(rec);
-    rec->pos.y = func_8004920C((s16 *)&rec->pos);
+    rec->pos.y = Map_ground_height((s16 *)&rec->pos);
     func_80121770(rec, 0x100);
     mtx = (MATRIX *)(bytes + 0x8C); /* PS1-layout */
     rec->f20 = (u32)rec->pos.y << 0x10;
@@ -4467,11 +4467,11 @@ void Stg_route_update_speed(u8 *record_bytes) {
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_route_update_speed);
 #endif
 
-/* Tilts a stage object to the ground slope: samples the ground height (func_8004920C) at two points step apart along x (f56 bit 10 set) or z, centred on the
+/* Tilts a stage object to the ground slope: samples the ground height (Map_ground_height) at two points step apart along x (f56 bit 10 set) or z, centred on the
  * position and 0x80 above it, and adds three times the height difference, signed by f56 bit 11, to the pitch halfword f54. Then subtracts from f54 the
  * speed-like halfword f4C halved (f4C > 0) or doubled. Called with step 0x100 by func_80120D34; step 0 does nothing. */
 void func_80121770(StgRec *rec, s32 step) {
-    s16 probe[4]; /* probe[3] is never written: func_8004920C copies all 8 bytes to scratchpad 0xC0, and nothing reads 0xC6 (user 2026-11-16) */
+    s16 probe[4]; /* probe[3] is never written: Map_ground_height copies all 8 bytes to scratchpad 0xC0, and nothing reads 0xC6 (user 2026-11-16) */
     s16 dir_bits; /* NEEDED s16 (f56 >> 10 kept narrow): s32 costs 17 lines, 308 -> 304 B */
     s16 h_back;   /* NEEDED s16 (heights truncated to halfwords): s32 costs 16 lines, 308 -> 300 B */
     s16 h_fwd;    /* NEEDED s16 likewise: s32 costs 17 lines, 308 -> 304 B */
@@ -4483,14 +4483,14 @@ void func_80121770(StgRec *rec, s32 step) {
         probe[2] = rec->pos.z;
         if (dir_bits & 1) {
             probe[0] = probe[0] - ((s16)step >> 1);
-            h_back = func_8004920C(probe);
+            h_back = Map_ground_height(probe);
             probe[0] += step;
-            h_fwd = func_8004920C(probe);
+            h_fwd = Map_ground_height(probe);
         } else {
             probe[2] = probe[2] - ((s16)step >> 1);
-            h_back = func_8004920C(probe);
+            h_back = Map_ground_height(probe);
             probe[2] += step;
-            h_fwd = func_8004920C(probe);
+            h_fwd = Map_ground_height(probe);
         }
         rec->f54 += ((dir_bits & 2) - 1) * (h_fwd - h_back) * 3;
         speed = rec->f4C;
@@ -4920,7 +4920,7 @@ PS1_LAYOUT(StgBlk52, 0x34);
 void Stg_fill_position_effect_19(StgRec *, StgFx *);
 /* Returns 1 only in the hit-mask 0x1000 branch when |f46| is at most 0xA00 (it then clears f44, f46, f48, f4C, f4E and f50), else 0.
  * It gets the hit mask from func_8004B414; with the mask 0x1000 and a larger |f46|, f46 becomes |f46 * 0xA0| >> 8 and f44 and f48 are
- * halved. Effects follow when the mask is nonzero. With 0x1000 and Game_stage 0xB with pos.y -1, the record is freed (func_80031930),
+ * halved. Effects follow when the mask is nonzero. With 0x1000 and Game_stage 0xB with pos.y -1, the record is freed (Pool_defer_child_effect_free),
  * sound 0x102 plays (func_8001A050) and Stg_fill_position_effect_19 fills an effect record from func_80031618, which first gets the 0x34 bytes at +0x88
  * copied to its +0x14. Otherwise sound 0xB3 plays (skipped without 0x1000 when that stage and pos.y hold) and the effect record gets
  * kind 1, f2 0x83, f3 0 and the same copy. Last func_8004AC8C is called on the words at +0x44 with the hit mask.
@@ -4953,7 +4953,7 @@ s32 Stg_throwable_hit_bounce(StgRec *obj) {
                 obj->f48 = obj->f48 >> 1;
             }
             if (*(s8 *)&Game_stage == STAGE_LAKE_JYUN && obj->pos.y == -1) {
-                func_80031930((u8 *)obj);
+                Pool_defer_child_effect_free((u8 *)obj);
                 func_8001A050(0x102, &obj->pos);
                 fx = (StgFx *)func_80031618();
                 if (fx != 0) {
@@ -6485,19 +6485,19 @@ extern u16 D_8013231E[];
 extern u16 D_80132320[];
 
 /* Set-up of a stage record from the table entry f03 (8 bytes an entry) of the halfwords D_8013231C, D_8013231E and D_80132320: they give pos.x,
- * pos.y and pos.z; f1C, f20 and f24 are those shifted left by 16 (the y word from the table's y), then pos.y is replaced by func_8004920C. It sets
+ * pos.y and pos.z; f1C, f20 and f24 are those shifted left by 16 (the y word from the table's y), then pos.y is replaced by Map_ground_height. It sets
  * the mask 6 in f00, f4C to 0x10, f64 to 0x40, clears f44-f4E, f50, f54, f58, fCC and f78, copies pos to +0xAC, builds the matrix at +0x8C (RotMatrix
  * of the angles at +0x54, scaled by 0x200), sets fB4 to 0x808080, calls func_8002F9C4, sets f08 to 1 and f09, state and f0B to 0. */
 void func_80125724(StgRec *obj) {
     VECTOR sc;
     MATRIX *matrix;
-    u16 initial_z;
+    u32 initial_z;
 
     obj->f00 |= 6;
     /* NEEDED (formlint): reread `obj->f03` x3 cached in a new local of the field's own type: 10 differing lines,
      * size 348 -> 340 B. */
-    obj->pos.x = (s16)D_8013231C[obj->f03 * 4];
-    obj->pos.y = (s16)D_8013231E[obj->f03 * 4];
+    obj->pos.x = D_8013231C[obj->f03 * 4];
+    obj->pos.y = D_8013231E[obj->f03 * 4];
     initial_z = D_80132320[obj->f03 * 4];
     obj->f1C = (s32)((u32)obj->pos.x << 0x10);
     obj->f4C = 0x10;
@@ -6516,7 +6516,7 @@ void func_80125724(StgRec *obj) {
     obj->f24 = (s32)((u32)obj->pos.z << 0x10);
     /* NEEDED (formlint): reread `obj->pos` x2 cached in a new local of the field's own type: 23 differing lines,
      * size 348 -> 380 B. */
-    obj->pos.y = func_8004920C((s16 *)&obj->pos);
+    obj->pos.y = Map_ground_height((s16 *)&obj->pos);
     *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout */
     matrix = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout */
     /* PS1-layout: record views use the explicit byte offsets below. */
@@ -7210,7 +7210,7 @@ void Stg_shot_init(StgRec *shot) {
 }
 
 /* Per-frame step of an aimed shot (shl_02's Shl_update_aimed_shot is the same code).
- * Step of the shot: if func_80037694(rec, 0) is not 0 or f7C is not 0, frees the record (func_800318D8 when the mask 0x40 of f03 is set, else func_80031930)
+ * Step of the shot: if func_80037694(rec, 0) is not 0 or f7C is not 0, frees the record (func_800318D8 when the mask 0x40 of f03 is set, else Pool_defer_child_effect_free)
  * and spawns the end effect (Stg_shot_fx_spawn with 1). Otherwise saves the fixed-point words 0x1C..0x28 at 0x34..0x40 and the position at +0x2C and, when the
  * counter f0B (post-decremented) was not 0, adds the velocity f44/f46/f48 shifted left by 8 to the words f1C/f20/f24, copies their high halves into pos and
  * fAC/fAE/fB0 and re-registers the record (Stg_near_obj_register). When the counter was 0 it frees the record as above. */
@@ -7223,7 +7223,7 @@ void Stg_update_aimed_shot(StgRec *r) {
         if (r->f03 & 0x40) {
             func_800318D8((u8 *)r);
         } else {
-            func_80031930((u8 *)r);
+            Pool_defer_child_effect_free((u8 *)r);
         }
         Stg_shot_fx_spawn(r, 1);
         return;
@@ -7251,7 +7251,7 @@ void Stg_update_aimed_shot(StgRec *r) {
             func_800318D8((u8 *)r);
             return;
         }
-        func_80031930((u8 *)r);
+        Pool_defer_child_effect_free((u8 *)r);
         return;
     }
     Stg_near_obj_register(r);
@@ -7911,7 +7911,7 @@ void func_80127F58(StgRec *obj) {
 extern u32 D_8008CE08;
 extern u32 D_8008CE00;
 extern u32 D_8008CE04;
-void func_80043340(s32, s32);
+void Player_change_life(s32, s32);
 void Stg_flag_681_set(u8 arg0, u8 arg1);
 extern u32 D_8008CE3C;
 /* The same function as st08's func_8010D600 (identical asm: tools/families.py). */
@@ -7982,7 +7982,7 @@ void func_801280A8(StgRec *obj) {
             *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
             func_8005382C(0, D_8008CE04, -1);
             func_8001A050(0x13F, &obj->f38);
-            func_80043340(pl->fB0, 0);
+            Player_change_life(pl->fB0, 0);
             obj->f0C |= 1;
             Stg_flag_681_set((u8)obj->f0D, 2);
             obj->state++;
@@ -8033,7 +8033,7 @@ void func_801280A8(StgRec *obj) {
     }
 }
 
-s32 func_8004324C(s8 *);
+s32 Actor_has_weapon_action(s8 *);
 extern s16 D_80137680[4][2];
 extern u32 D_8008CE0C;
 void Stg_flags_220_advance(void);
@@ -8048,7 +8048,7 @@ void Stg_chance_event_step(StgRec *obj) {
     switch (obj->state) {
     case 0:
         pl->fBD |= 0x40;
-        if (func_8004324C((s8 *)pl) == 0) {
+        if (Actor_has_weapon_action((s8 *)pl) == 0) {
             pl->f09 = 0x10;
             *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
             obj->state++;
@@ -8091,7 +8091,7 @@ void Stg_chance_event_step(StgRec *obj) {
             *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
             func_8005382C(0, D_8008CE04, -1);
             func_8001A050(0x13F, &obj->f38);
-            func_80043340(pl->fB0, 0);
+            Player_change_life(pl->fB0, 0);
             obj->state++;
         }
         break;
@@ -8537,14 +8537,14 @@ void Stg_award_a_turn(StgRec *rec) {
     }
 }
 
-/* Spawns a companion with func_80031734, copying the parent's f00/f02 and pose with y lowered by 0x50.
+/* Spawns a companion with Pool_take_classE0_object, copying the parent's f00/f02 and pose with y lowered by 0x50.
  * Links the companion to the parent, starts it at state 2 and advances the parent to state 1.
  * Calls func_8002F9C4 for both records and initializes the parent's matrix with its f0F Y rotation.
  * Nothing happens when no record is free. */
 void Stg_award_a_part_spawn(StgRec *parent) {
     StgRec *child;
 
-    child = (StgRec *)func_80031734();
+    child = (StgRec *)Pool_take_classE0_object();
     if (child != NULL) {
         /* Carry Q1: child may alias parent. The asm reads parent->f00 before the child
          * state store, and parent->f38.y before the child link/byte stores below. */

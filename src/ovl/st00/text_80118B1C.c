@@ -105,7 +105,7 @@ void func_8001DA8C(u32);
 void func_80022FD4(u32 *);
 void func_8002EA50(u8 *, s32);
 void func_800371A0(u8 *, u8 *);
-void func_8005DC10(s32);
+void Map_overlay_select_stage_row(s32);
 typedef struct {
     u8 pad0[0x74];
     u32 ot;
@@ -368,7 +368,7 @@ PS1_LAYOUT(StgBlk52, 0x34);
 void Stg_fill_position_effect_19(StgRec *, StgFx *);
 /* The hit handler of the record: func_8004B414's hit mask (0: nothing happens). With mask bit 0x1000 (a bounce) a vertical speed +0x46 within
  * +-0xA00 stops the record (the six speed halfwords cleared, returns 1), else +0x46 becomes |v * 0xA0| >> 8 and +0x44/+0x48 are halved. The hit
- * effect: in stage 0xB with the height +0x16 = -1 (bounce only) func_80031930, sound 0x102 and the effect Stg_fill_position_effect_19 (given func_80031618's
+ * effect: in stage 0xB with the height +0x16 = -1 (bounce only) Pool_defer_child_effect_free, sound 0x102 and the effect Stg_fill_position_effect_19 (given func_80031618's
  * record even when it is 0); else sound 0xB3 (not for the other mask in that stage case) and an effect record (kind 1, 0x83) that takes the 0x34
  * bytes at +0x88. func_8004AC8C gets the speeds and the mask. */
 s32 func_8010FDD4(StgRec *rec);
@@ -384,7 +384,7 @@ void Stg_watch_update(StgRec *rec);
 extern u8 D_801224EC[];
 u8 *func_80031418(void);
 u8 *func_80031498(void);
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 typedef struct {
     s8 id;       /* 0x00: becomes the object's byte 0 */
     u8 cls;      /* 0x01: the object class: 0x20, 0x40, 0x60 or 0xE0 (any other: the entry is skipped) */
@@ -887,12 +887,12 @@ PS1_LAYOUT(StgImgList, 0x10);
 
 extern StgImgList D_8011CE88[4];
 s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
-u8 *func_8002DD1C(u8 *dst, u32 table, s32 i);
+u8 *Table_copy_row8(u8 *dst, u32 table, s32 i);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 
 /* Palette-animation step, per call: advances its phase and count, refreshes the three
  * image sources from D_80122640, and updates every entry of the four lists in D_8011CE88 through
- * func_8002DD1C / func_8002DE04, compensating when the phase wraps. */
+ * Table_copy_row8 / func_8002DE04, compensating when the phase wraps. */
 #ifdef NON_MATCHING
 void St00_palette_anim_step(StgRec *rec) {
     StgPalAnim *a = (StgPalAnim *)rec; /* PS1-layout */
@@ -929,7 +929,7 @@ void St00_palette_anim_step(StgRec *rec) {
     for (n = 0; n < 4; n++) {
         func_8002DC84(list, func_8003AC24(D_8011CE88[n].key), D_8011CE88[n].sub, D_8011CE88[n].pair);
         for (i = 0; i < D_8011CE88[n].count; i++) {
-            func_8002DD1C(ent.b, (u32)list[2], i);
+            Table_copy_row8(ent.b, (u32)list[2], i);
             ent.b[0]++;
             ent.b[2]++;
             ent.b[4]++;

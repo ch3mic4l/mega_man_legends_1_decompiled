@@ -102,7 +102,7 @@ void Shl08_draw_trail(StgRec *rec);
 extern s8 D_800B56E6;
 extern u16 Shl08_speed_scales[];
 
-/* Per frame. When func_80037694(rec, 0x20) is nonzero or f7C is nonzero: func_80031930(rec),
+/* Per frame. When func_80037694(rec, 0x20) is nonzero or f7C is nonzero: Pool_defer_child_effect_free(rec),
  * Nearobj_mask_clear(f0D) if f03 >= 0x80, then Shl08_spawn_impact(rec) (no return; execution
  * continues). Then fix2/pos2 = fix/pos and the history slots at +0xD4..+0xEC shift by one (each
  * copied from the one before it, +0xD4 = pos). If f0B (post-decrement) was nonzero: when f03 >=
@@ -112,7 +112,7 @@ extern u16 Shl08_speed_scales[];
  * with both zero it calls Nearobj_mask_clear(f0D) and sets f03 = 0. Then f1C, f20, f24 += f44,
  * f46, f48 * Shl08_speed_scales[D_800B56E6] * 0x10; pos.x, y, z and the halfwords at +0xAC, +0xAE, +0xB0 =
  * the upper halves of the 16.16 coordinates at +0x1E, +0x22, +0x26. Otherwise (f0B was 0):
- * func_80031930(rec), Nearobj_mask_clear(f0D) if f03 >= 0x80, and returns. When not returned:
+ * Pool_defer_child_effect_free(rec), Nearobj_mask_clear(f0D) if f03 >= 0x80, and returns. When not returned:
  * Shl08_register_collision(rec); Shl08_draw_trail(rec). */
 /* Updates shot history, steering toward stored target coordinates while homing is active.
  * Advances by the selected speed, registers collision and draws its saved-position trail.
@@ -127,7 +127,7 @@ void Shl08_update_homing_shot(StgRec *rec) {
     u32 pos_x, pos_y, pos_z; /* each loaded halfword is held for both of its stores: re-reading pos.x costs an extra load */
 
     if (func_80037694((u8 *)rec, 0x20) != 0 || rec->f7C != 0) {
-        func_80031930((u8 *)rec);
+        Pool_defer_child_effect_free((u8 *)rec);
         if (rec->f03 >= 0x80) {
             Nearobj_mask_clear(rec->f0D);
         }
@@ -176,7 +176,7 @@ void Shl08_update_homing_shot(StgRec *rec) {
         rec->pos.z = pos_z;
         *(u16 *)(pos_copy + 0x28) = pos_z; /* PS1-layout */
     } else {
-        func_80031930((u8 *)rec);
+        Pool_defer_child_effect_free((u8 *)rec);
         if (rec->f03 >= 0x80) {
             Nearobj_mask_clear(rec->f0D);
         }
@@ -228,7 +228,7 @@ void Shl08_spawn_impact(ShlSrc *src) {
     }
 }
 
-/* A 0x20-byte slot of the line buffer func_8002D4B8 hands out: a shaded 3D line (LINE_G2 code 0x52) from one position to the next, the two z
+/* A 0x20-byte slot of the line buffer Effect_take_line_primitive hands out: a shaded 3D line (LINE_G2 code 0x52) from one position to the next, the two z
  * values packed in one word and a texture-page word (PS1-layout, 0x20 bytes). */
 typedef struct {
     u32 xy0;        /* 0x00, the x and y halfwords of the first position */
@@ -242,7 +242,7 @@ typedef struct {
 } ShlTrailLine;
 PS1_LAYOUT(ShlTrailLine, 0x20);
 
-u32 *func_8002D4B8(void);
+u32 *Effect_take_line_primitive(void);
 extern u32 Shl08_trail_colours[5]; /* Draws the record's trail as four shaded 3D lines: from the position +0x14 to the first saved position (+0xD4), then between the
  * saved positions +0xD4, +0xDC, +0xE4 and +0xEC, each line coloured from the pair of table entries that fades along the trail. */
 /* the trail colours, brightest first */
@@ -256,7 +256,7 @@ void Shl08_draw_trail(StgRec *rec) {
     u8 *segment;
     s32 segment_index;
 
-    line = (ShlTrailLine *)func_8002D4B8();
+    line = (ShlTrailLine *)Effect_take_line_primitive();
     if (line != NULL) {
         line->xy0 = *(u32 *)&rec->pos;
         line->rgb0 = Shl08_trail_colours[1] | 0x52000000;
@@ -266,7 +266,7 @@ void Shl08_draw_trail(StgRec *rec) {
         line->tpage = 0xE1000020; /* stored after z: written before it, the constant's store moves ahead of z's loads and takes another register (13 lines per block) */
     }
     for (segment_index = 0; segment_index < 3; segment_index++) {
-        line = (ShlTrailLine *)func_8002D4B8();
+        line = (ShlTrailLine *)Effect_take_line_primitive();
         if (line != NULL) {
             segment = (u8 *)rec + segment_index * 8; /* PS1-layout: segment i runs between the saved positions at +0xD4 + segment_index * 8 and the next one */
             line->xy0 = *(u32 *)(segment + 0xD4); /* PS1-layout */

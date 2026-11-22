@@ -4,7 +4,7 @@
  *
  *   - the two lists of nine signed bytes (D_80098038 for the column offsets, D_80098044 for the row offsets) are always copied to the stack first; their only
  *     use is to be read again in the loop, so the copies are not observable;
- *   - the gate: the word D_80098004 and 1. Zero: nothing else happens, no store anywhere;
+ *   - the gate: the word Map_overlay_flags and 1. Zero: nothing else happens, no store anywhere;
  *   - the row of the stage table: Map_overlay_stage_row (a signed word) times 12 (shift and add) plus the table's base. Its byte +2 is the map's width w, its byte +3
  *     the height h (both unsigned); its halfwords +8 and +10 (signed) are the origin; the player's position halfwords D_800B51C4 (x) and D_800B51C8 (z) are
  *     signed too. The cell is the 32-bit difference arithmetically shifted right by 9 (floor division by 512), once for each axis;
@@ -37,7 +37,7 @@ void Map_clear_near_bits(void);
 
 #define OFF_LISTX 0x00098038u /* D_80098038: nine signed bytes */
 #define OFF_LISTY 0x00098044u /* D_80098044: nine signed bytes */
-#define OFF_GATE 0x00098004u  /* D_80098004 */
+#define OFF_GATE 0x00098004u  /* Map_overlay_flags */
 #define OFF_ROW 0x00098794u   /* Map_overlay_stage_row: the row index */
 #define OFF_BMP 0x0009882Cu   /* Map_overlay_visited_address: the bitmap's address */
 #define OFF_TAB 0x0008D19Cu   /* D_8008D19C: the stage table, 12-byte rows */

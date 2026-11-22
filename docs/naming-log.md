@@ -8474,6 +8474,28 @@ Scope: the naming pass on the stage overlays' FUNCTIONAL functions still called 
   (`Stg_interactive_object_state`), st08 `func_8010F6C4` (`Stg_route_check_separation`), st14 `func_8010BCD8`
   (`Stg_ground_check_flags`), st14 `func_8010A02C` and st1d `func_8010965C` (`Stg_chase_player_timed`).
 - Ruling records and `docs/hard*.md`, `docs/fakematch-census.md` and old `docs/claims.md` rows keep the address names.
+## m7-fnname4 r1
+
+Naming pass on main FUNCTIONAL functions still `func_` (identifiers and comments only, PS1 bytes unchanged; each name has its own
+`docs/naming.md` row with its source). 31 named, 14,700 B:
+- fnname3's leftover proposal `Pool_take_classE0_object` (func_80031734), free now.
+- `game_800485E4.c`: `Moji_run_windows`, `Contact_run_queue`, `Map_probe_ceiling`, `Map_ground_height`, `Map_wall_resolve_diagonal`,
+  `Map_wall_resolve_corner`, `Moji_cmd_E4_answer_swap`, `Moji_build_window_prims`, `Hud_draw_weapon_gauge`, `Moji_sub_03_frame_place`,
+  `Hud_draw_sprite_coloured`.
+- `game_8005ECE0.c` `Start_down_menu_step`; `game_80037534.c` `Stage_idx_apply_choices`, `Light_bake_item_faces`.
+- `game_8002D004.c`: `Table_lookup_entry`, `Model_draw_jointed_pools_unflagged`, `Table_copy_row8`, `Effect_draw_queued_sprites`.
+- `game_80017618.c`: `Sound_init`, `Cd_state_read_range`, `Cd_flush_marked_image_pages`, `Fade_draw_overlay`, `Memory_copy_blocks16`,
+  `Memory_clear_mask_bits`, `Memory_range_is_clear` (the earlier proposal), `Memory_range_clear`, `Stack_switch_high`, `Stack_restore_high`;
+  `game_800155A4.c` `Stack_switch_scratchpad`, `Stack_restore_scratchpad`.
+
+Left as proposals, because the rename would add a branch conflict (section skip rule): `Hud_row_remove_object` (func_8005D6E8; its
+`wraps.c` wrapper line is the line lane3 changes), `Pool_flush_pending_frees` (func_80031AA4; lane6), `Bearing_step_toward_angle`
+(func_80031D5C; lane6), `Bearing_turn_quadrant` (func_80031F84; lane3, lane6), `Shadow_queue_actor` (func_8002C8CC; farmhits, lane4),
+`Camera_build_eye` (func_8001E550; decomp), `Actor_aim_turn_step` (func_80042094; decomp). `func_80067E6C` (the fifteen records at
+`D_800C1B94`, set up or restored in `Game_init_state`) keeps its name: what the records are is not established.
+Two comments keep an old name because the line next to them is another lane's: the `Buster_levels_rebuild` wrapper comment in
+`src/pc/functest/wraps.c` (`func_800598C8.c`) and the `ENTRY_TABLE_ALT` wrapper comment in `game_8002D004.c` (`func_8002FA38`); the
+merge that brings both sides together can update them.
 
 ## m7-mainname8 r1
 
@@ -8574,24 +8596,6 @@ The lane report records all 90 prior proposals, linked trials, and candidates he
   `func_8010D9F8`, a stale instruction tail with a PC stop hook, not to `Stg_fx_spawn_radial_burst`. The st0e copy keeps
   `Stg_spawn_burst_square_and_finish`: its own body calls `Stg_fx_spawn_radial_burst` 16 times on a square of 0x3E steps.
 - Comments of all three copies and the stale-tail comments in st13 and st14 now name the actual callee.
-## m7-stgpair2 r1
-
-- Named 27 more stage families of 2 or 3 identical copies, all MATCHING: 25 of 2 copies and 2 of 3, which is 56 functions
-  and 26,944 linked bytes (12,744 B counting one copy per family). The rows are in `docs/naming.md`, section "m7-stgpair2 r1".
-- Kinds named through their tables:
-  - The st00/st09 kind actor's f09 states (`Stg_kind_actor_wait`, `_wander`, `_chase`, `_fall`, `_leap`).
-  - The st0b/st0d aim object's path states (`Stg_aim_state_follow_path`, `Stg_aim_load_path_step`).
-  - The st1a/st1d gunner (`Stg_gunner_update` and two attack pickers).
-  - The st09/st1d actor with children (`Stg_actor_with_children_*`) and `Stg_obj_links_update`.
-  - The st09/st14/st1d charge and back-off states.
-  - The st00/st09 floor trigger, the door of `docs/emulator.md` (`Stg_tile_trigger_update`, `_init`, `_close`).
-  - The st03/st05 roaming actor (`Stg_roamer_init`, `_step`, `_release`, and the f09 behaviours `_idle`, `_spin`, `_launch_child`).
-- Skipped by section (`tools/branchclash.py`), names kept as proposals:
-  - st09 `func_80117E6C` / st14 `func_8010178C` -> `Stg_watch_spawn_list` (swfix renames a callee in its body).
-  - st03 `func_80105178` / st05 `func_80107E08` -> `Stg_roamer_frame` (lane6 edits `src/pc/functest/st05_func_8010A9EC.c`).
-- History docs (`docs/hard*.md`, `docs/pc-card-t9.md`, old `docs/claims.md` rows) keep the address names.
-- The stgfn2 FUNCTIONAL leftovers are unchanged: st13 and st14 `func_8010D9F8` are stale st0e tails, and st03 `func_8010D3E4`
-  hits the ptrorder file-growth stop.
 
 ## m7-stgsingle10 r1
 
@@ -8631,3 +8635,63 @@ Fix round of m7-stgname6's review (2026-11-21). The st0c copies of seven family 
 (`Stg_actor_slot_run`) and `func_80105794` (`Stg_talk_npc_setup`). Proposal, for after lane1's claim closes: give these seven st0c
 copies the family names above (owner of the file: lane1). The names-table rows of m7-stgname6 no longer list the st0c addresses.
 The `Stg_throwable_run` purpose lines now name the `PS1_FN` table each copy calls.
+## m7-mainname10 r1
+
+Named 38 finished main functions (3,648 linked bytes) and 12 data symbols. Clarified comments or local identifiers in 11 more functions.
+The [Names table](naming.md#names) records the evidence for these names. The applied names, deferred proposals and checks are in
+`.team/m7-mainname10-r1-report.md`.
+## m7-stgpair2 r1
+
+- Named 27 more stage families of 2 or 3 identical copies, all MATCHING: 25 of 2 copies and 2 of 3, which is 56 functions
+  and 26,944 linked bytes (12,744 B counting one copy per family). The rows are in `docs/naming.md`, section "m7-stgpair2 r1".
+- Kinds named through their tables:
+  - The st00/st09 kind actor's f09 states (`Stg_kind_actor_wait`, `_wander`, `_chase`, `_fall`, `_leap`).
+  - The st0b/st0d aim object's path states (`Stg_aim_state_follow_path`, `Stg_aim_load_path_step`).
+  - The st1a/st1d gunner (`Stg_gunner_update` and two attack pickers).
+  - The st09/st1d actor with children (`Stg_actor_with_children_*`) and `Stg_obj_links_update`.
+  - The st09/st14/st1d charge and back-off states.
+  - The st00/st09 floor trigger, the door of `docs/emulator.md` (`Stg_tile_trigger_update`, `_init`, `_close`).
+  - The st03/st05 roaming actor (`Stg_roamer_init`, `_step`, `_release`, and the f09 behaviours `_idle`, `_spin`, `_launch_child`).
+- Skipped by section (`tools/branchclash.py`), names kept as proposals:
+  - st09 `func_80117E6C` / st14 `func_8010178C` -> `Stg_watch_spawn_list` (swfix renames a callee in its body).
+  - st03 `func_80105178` / st05 `func_80107E08` -> `Stg_roamer_frame` (lane6 edits `src/pc/functest/st05_func_8010A9EC.c`).
+- History docs (`docs/hard*.md`, `docs/pc-card-t9.md`, old `docs/claims.md` rows) keep the address names.
+- The stgfn2 FUNCTIONAL leftovers are unchanged: st13 and st14 `func_8010D9F8` are stale st0e tails, and st03 `func_8010D3E4`
+  hits the ptrorder file-growth stop.
+## m7-stgsingle11 r1
+
+Named 29 single-overlay functions covering 8,344 original linked bytes (st14 4, st15 1, st17 18, st18 1, st19 2, st1a 3).
+The source evidence below identifies the dispatch entries, callers and record accesses.
+The lane report records the remaining proposals and cross-overlay families.
+
+| Address | Name | Bytes | Source |
+|---|---|---:|---|
+| `st14 0x8010DB28` | `St14_select_group_motion_state` | 420 | Behaviour (m7-stgsingle11 r1). func_8010C830 calls this when the motion completion flag is set. Selects the next f09 state using the +0x32C group flags, +0x366 retry count and movement bounds. |
+| `st14 0x8010EA18` | `St14_boss_init_combat` | 344 | Behaviour (m7-stgsingle11 r1). Linked D_80115DB0[0]. Sets the grounded pose, initializes the six near and draw slots at +0x4E0, reads health from the object table and enters combat. |
+| `st14 0x8010F4F4` | `St14_boss_finish_defeat_clip` | 184 | Behaviour (m7-stgsingle11 r1). Linked D_80115DC8[5] after the negative hit result selects clip 4. On completion, spawns effect 5/0x80, removes the HUD row and enters f08 = 2. |
+| `st14 0x8010F9F8` | `St14_boss_finish_and_set_flag_50` | 152 | Behaviour (m7-stgsingle11 r1). Linked D_80115DB0[2]. Starts request 0x10 and waits for D_80098788 to clear, then sets flag 0x50, plays cue 0x27 and releases the record. |
+| `st15 0x80101FA4` | `St15_step_spinning_actor` | 220 | Behaviour (m7-stgsingle11 r1). Linked D_80102474[0] via D_80102480[0x60]. Calls St15_init_spinning_actor and runs the phase handler, then applies the incremented yaw to the +0x248 and +0x288 joint matrices built by Actor_joint_pose_build. |
+| `st17 0x80100778` | `St17_step_air_battle_transitions` | 176 | Behaviour (m7-stgsingle11 r1). Linked D_8011AE84[3]. Requests scene modes 0x34 through 0x37, advancing after the air battle sets flags 0x605 through 0x607. |
+| `st17 0x801074B8` | `St17_group_06_step_text_cursors` | 356 | Behaviour (m7-stgsingle11 r1). St17_group_06_step_motion_and_timed_text supplies the +0x4E0 cursor; the D_8011B63C scripts draw at slots 0x110010 and 0x130012. |
+| `st17 0x80107970` | `St17_step_timed_paired_script_cues` | 308 | Linked D_8011B648[1] from the callback at D_8011A7CC[5]. D_800C4C58 schedules paired halfword scripts 0–5 via func_80107AA4 and clips 2/3 via func_800322A8. |
+| `st17 0x80108504` | `St17_group_09_step_text_cursors` | 356 | Behaviour (m7-stgsingle11 r1). St17_group_09_step_timed_text supplies the +0x4E0 cursor; the D_8011B83C scripts draw at slots 0x10000F and 0x120011. |
+| `st17 0x801098F4` | `St17_group_0B_step_text_cursors` | 356 | Behaviour (m7-stgsingle11 r1). St17_group_0B_step_timed_text supplies the +0x4E0 cursor; its glyphs use font arguments 0x2A, 0x40 and 6. |
+| `st17 0x8010A530` | `St17_init_group_orbit_actor` | 416 | Behaviour (m7-stgsingle11 r1). Linked D_8011BCD4[0] via func_8010A4F4 and D_8011A9CC[0xF]. Seeds the +0x4E0 orbit cursor and clears D_80122AC8/D_80122ACC pairs used by St17_apply_first_hit before entering phase 1. |
+| `st17 0x80111D54` | `St17_step_kind_07_drift_motion` | 300 | Behaviour (m7-stgsingle11 r1). Linked D_8011C1F8[1]. Snapshots the pose, seeds the drift record, dispatches D_8011C204 and updates the draw position. A finished bit selects the exit phase. |
+| `st17 0x80111E80` | `St17_finish_kind_07_drift_motion` | 172 | Behaviour (m7-stgsingle11 r1). Linked D_8011C1F8[2]. Attempts to spawn kind 5 variant 0x41 at the actor position, advances f09 even if allocation fails and then releases the actor. |
+| `st17 0x80111F2C` | `St17_step_actor_linear_drift` | 160 | Behaviour (m7-stgsingle11 r1). Linked D_8011C204[0]. Adds the three +0x44 velocities to position and advances the six pairs at D_8011C210/D_8011C211. |
+| `st17 0x80111FCC` | `St17_step_actor_random_drift` | 512 | Behaviour (m7-stgsingle11 r1). Linked D_8011C204[1]. Sets the signed random X gate in the +0xD0 drift work record, accelerates after crossing it and updates position and shape pairs every tick. |
+| `st17 0x80113894` | `St17_init_type_1A_screen_flash` | 476 | Linked D_8011C290[0]. The kind 0x1A group setup supplies joint slots 1–3 on the kind 0x4F parent. Uses Actor_joint_pose_build's +0x180 positions and +0x1E8 matrices and the three X/Z offsets at D_8011C2A4 before starting the slot-dependent delay. |
+| `st17 0x80113AF4` | `St17_step_screen_flash_frames` | 176 | Linked D_8011C290[3], reached from St17_step_screen_flash. Reads two interleaved frame bytes every two ticks, increments the quad extent and enters the release state at frame 11. |
+| `st17 0x80114250` | `St17_draw_screen_flash` | 292 | Behaviour (m7-stgsingle11 r1). The sole linked call is from `St17_step_screen_flash`, state 2 of D_8011C290. Queues the full-screen semitransparent grey tile at that state’s countdown shade. |
+| `st17 0x80117EFC` | `St17_step_scene_data_03_timeline` | 440 | Behaviour (m7-stgsingle11 r1). Linked D_80121A38[1] follows St17_queue_scene_data_03. It installs D_80121B18 and D_80121F08, waits for D_80098A72 and calls handler slot 1. |
+| `st17 0x80118EC0` | `St17_step_scene_data_06_timeline` | 424 | Behaviour (m7-stgsingle11 r1). Linked D_80121FDC[1] follows St17_queue_scene_data_06. It installs D_801220E4 and D_80122628; the seventh cue record runs the spawn wait. |
+| `st17 0x8011961C` | `St17_step_timeline_06_spawn_wait` | 140 | Behaviour (m7-stgsingle11 r1). Linked D_80122628 entry 6 in the timeline after St17_queue_scene_data_06. Starts D_80122038 and waits for D_80098A72 before changing phase. |
+| `st17 0x8011A2FC` | `St17_prepare_scene_2A_stream` | 336 | Behaviour (m7-stgsingle11 r1). Linked D_80122A7C[0] installs D_80122768 and D_801227C4, starts D_801226DC and queues stream 0x20010005 before handing off to St17_step_scene_2A_script. |
+| `st17 0x8011A44C` | `St17_step_scene_2A_script` | 296 | Behaviour (m7-stgsingle11 r1). Linked `D_80122A7C[1]` waits for CD readiness, installs the scene tables and steps handler 1. The completion and skip paths advance to `St17_finish_scene_and_set_flag_2A`. |
+| `st18 0x801004C8` | `St18_step_type_0E_frame_pairs` | 232 | Behaviour (m7-stgsingle11 r1). Linked D_80102184[1], also called by St18_init_type_0E_child_effect. Dispatches the step in D_80102128, extracts the integer position and updates the frame pair using D_80102164 and D_80102174. |
+| `st19 0x80104F34` | `St19_step_actor_fall_and_impact` | 180 | Behaviour (m7-stgsingle11 r1). D_80117A00[2] applies vertical motion and acceleration, then sound 0x1B5, clip 2 and a distance effect on contact mask 0x3000. |
+| `st19 0x80111DE4` | `St19_spawn_kind_1F_pair` | 160 | Behaviour (m7-stgsingle11 r1). St19_step_phase_05_cd_scene and callbacks 801119DC and 80111A78 pass modes 0, 1 and 2. The helper allocates up to two type 0x1F actors and publishes each in D_8011F4A8. |
+| `st1a 0x8011259C` | `MainGate_step_actor_tracks` | 92 | Behaviour (m7-stgsingle3 r1, named in m7-stgsingle11 r1). The callback word at 0x8012D640 dispatches `D_801321F8[f08]`, then steps both tracks. The record at `+0x348` is passed as a `StgRec *` view. |
+| `st1a 0x801125F8` | `MainGate_step_scripted_text_actor` | 388 | Behaviour (m7-stgsingle11 r1). Linked D_8012D644[0], reached from D_8012D648[0x5D]. D_80132200 dispatches MainGate_init_scripted_text_actor and MainGate_step_actor_cue_run. The callback advances StgTextCur and uses its clip entry and draw mode. |
+| `st1a 0x801281F8` | `MainGate_step_kind_3B_vertical_actor` | 280 | Behaviour (m7-stgsingle11 r1). The linked callback in D_8012DA0C[0x3B] dispatches D_801336B8. MainGate_init_kind_3B_vertical_actor sets the initial step; the vertical motion cues update it before the actor transform is rebuilt. |

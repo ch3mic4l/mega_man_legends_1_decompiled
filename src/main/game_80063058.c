@@ -88,7 +88,7 @@ s32 Dbg_menu_step_normal_weapon(DbgMenuRec *rec) {
     case 3:
         if (rec->sub[0].prev != D_800B5321) {
             D_800B5321 = D_800B5323 = rec->sub[0].prev;
-            func_8001F5E4();
+            Stage_sync_player_sounds();
             Cd_wait_idle();
         }
         return 0;
@@ -161,7 +161,7 @@ s32 Dbg_menu_step_headgear(DbgMenuRec *menu) {
     case 3:
         if (cursor->prev != D_800B531A) {
             D_800B531A = cursor->prev;
-            func_8001F5E4();
+            Stage_sync_player_sounds();
             Cd_wait_idle();
         }
         return 0;
@@ -305,7 +305,7 @@ s32 func_800638D8(DbgMenuRec *rec) {
     case 3:
         if (cursor->prev != (s8)D_800B531B) {
             D_800B531B = cursor->prev;
-            func_8001F5E4();
+            Stage_sync_player_sounds();
             Cd_wait_idle();
         }
         return 0;

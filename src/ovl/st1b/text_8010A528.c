@@ -700,7 +700,7 @@ void func_8010B9DC(StgRec *obj) {
     }
 }
 
-/* Walks a list of byte pairs at the address in D_80113CAC[f0C], entry f0D. If the entry byte at +0 != 0: func_8002DC84(packet_info, f20, 0, D_80113CFC[f03]); f0E -= 1; if that is 0: the entry advances by 2 and f0D++; if the new entry byte at +0 is 0xFF: f0D = 0 and the entry returns to the list start; else if it is 0: return; f0E = the byte at the list start. Then func_8002DD1C(uvs, packet_info[2], 0); uvs[0..7] = D_80113BFC[entry byte at +1][0..7]; func_8002DE04(the table at the address in packet_info[2], 0, uvs). */
+/* Walks a list of byte pairs at the address in D_80113CAC[f0C], entry f0D. If the entry byte at +0 != 0: func_8002DC84(packet_info, f20, 0, D_80113CFC[f03]); f0E -= 1; if that is 0: the entry advances by 2 and f0D++; if the new entry byte at +0 is 0xFF: f0D = 0 and the entry returns to the list start; else if it is 0: return; f0E = the byte at the list start. Then Table_copy_row8(uvs, packet_info[2], 0); uvs[0..7] = D_80113BFC[entry byte at +1][0..7]; func_8002DE04(the table at the address in packet_info[2], 0, uvs). */
 void func_8010BB34(StgRec *obj) {
     u8 uvs[8];
     s32 packet_info[4];
@@ -721,7 +721,7 @@ void func_8010BB34(StgRec *obj) {
             }
             obj->f0E = *PS1_P(u8, D_80113CAC[obj->f0C]);
         }
-        func_8002DD1C(uvs, packet_info[2], 0);
+        Table_copy_row8(uvs, packet_info[2], 0);
         /* PS1-layout: script_pair walks a script of byte pairs (frame time, tile index); script_pair[1] is the pair's index byte */
         uvs[0] = D_80113BFC[(s8)script_pair[1]][0];
         uvs[1] = D_80113BFC[(s8)script_pair[1]][1];
@@ -827,7 +827,7 @@ void func_8010BFA8(StgRec *obj) {
             }
             b[0x11] = D_80113D00[i][b[0xC]].time; /* PS1-layout */
             func_8002DC84(packet_info, *(s32 *)((u8 *)obj + D_80113E40[i] * 4 + 0x1C) /* PS1-layout */, 0, 2);
-            func_8002DD1C(uvs, packet_info[2], D_80113E38[i]);
+            Table_copy_row8(uvs, packet_info[2], D_80113E38[i]);
             uvs[0] = D_80113E24[i][0] + ((u32)D_80113D00[i][b[0xC]].frame << 6); /* PS1-layout */
             uvs[2] = D_80113E24[i][1] + ((u32)D_80113D00[i][b[0xC]].frame << 6); /* PS1-layout */
             uvs[4] = D_80113E24[i][2] + ((u32)D_80113D00[i][b[0xC]].frame << 6); /* PS1-layout */
@@ -857,12 +857,12 @@ void func_8010C208(StgRec *obj) {
     }
 }
 
-void func_80043340(s32, s32);
+void Player_change_life(s32, s32);
 s32 func_8005382C(s32, u32, s32);
 extern u32 D_8008CE04;
 extern u32 D_8008CE3C;
 
-/* pl = the player work (D_800B51B0). Switch on f09. 0: if func_80042238(pl) != 0: pl kind = 3, pl f09 = 0, the word at +0x0C of pl = 0, f09++. 1: pl f448 = 0x30, f09++. 2: if D_80098A58 mask 0x08000000 is clear: pl f448 = 0x36; func_8005382C(0, D_8008CE04, -1); func_8001A008(0x13F, 0, 0); f09++. 3: if pl fA7 < 0: func_80043340(pl fB0, 0), f09++. 4: if D_80098A58 mask 0x08000000 is clear: func_8005382C(0, D_8008CE3C, -1); pl f448 = 0x35; f09++. 5: if that mask is clear and pl fA7 < 0: f09++. 6: if func_8003A13C() == 0: func_80042314(D_800B51B0); pl f00 |= 2; pl f184 = 0; f08 = 1, f09 = 0; func_8001DCD0(0x60C). */
+/* pl = the player work (D_800B51B0). Switch on f09. 0: if func_80042238(pl) != 0: pl kind = 3, pl f09 = 0, the word at +0x0C of pl = 0, f09++. 1: pl f448 = 0x30, f09++. 2: if D_80098A58 mask 0x08000000 is clear: pl f448 = 0x36; func_8005382C(0, D_8008CE04, -1); func_8001A008(0x13F, 0, 0); f09++. 3: if pl fA7 < 0: Player_change_life(pl fB0, 0), f09++. 4: if D_80098A58 mask 0x08000000 is clear: func_8005382C(0, D_8008CE3C, -1); pl f448 = 0x35; f09++. 5: if that mask is clear and pl fA7 < 0: f09++. 6: if func_8003A13C() == 0: func_80042314(D_800B51B0); pl f00 |= 2; pl f184 = 0; f08 = 1, f09 = 0; func_8001DCD0(0x60C). */
 void func_8010C244(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -871,7 +871,7 @@ void func_8010C244(StgRec *obj) {
         if (func_80042238((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
-            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: a word store over f0C..f0F */
+            STG_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
             obj->f09 += 1;
         }
         return;
@@ -889,7 +889,7 @@ void func_8010C244(StgRec *obj) {
         return;
     case 3:
         if (pl->fA7 < 0) {
-            func_80043340(pl->fB0, 0);
+            Player_change_life(pl->fB0, 0);
             obj->f09 += 1;
         }
         return;

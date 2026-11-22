@@ -3,7 +3,7 @@
  * The expectation comes from the original asm, read instruction by instruction (func_80067E6C.s of the matching build's split):
  *
  *   - arg0 is a 32-bit register tested against zero only: any nonzero value (negative, 0x80000000, 0x10000, ...) takes the restore path;
- *   - restore: func_800176A4(D_800B7AF0, D_800C1B94, 15): 15 blocks of 16 bytes, so 0xF0 bytes, nothing outside them;
+ *   - restore: Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 15): 15 blocks of 16 bytes, so 0xF0 bytes, nothing outside them;
  *   - fill, first loop, i = 0..8 (9 records starting at D_800C1B94, 16 bytes apart; a record is words r+0, +4, +8, +0xC from D_800C1B94 + i * 16): word 0
  *     = word i of D_8008FF64 (4 bytes apart); word 1 = the word at D_8008D034 + i * 8 and word 2 the word at D_8008D034 + i * 8 + 4; word 3 = 0;
  *   - fill, second loop, i = 0..2: record 9 + i (start D_800C1B94 + 0x90 + i * 16): word 0 = word i of D_8009813C, word 1 = D_8008D07C + i * 8, word 2 =

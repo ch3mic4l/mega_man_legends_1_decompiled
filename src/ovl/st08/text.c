@@ -72,7 +72,7 @@ void func_80100578(void);
 /* Draw set-up of the title entry D_800C1B61 selects (st08's copy of the family in the st0b..st1e overlays): the list func_80022FD4 gets from D_80112434, the entry's rectangle
  * (include/ovl/stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50. Entry 0 sets scene flag 0x31B, clears D_800B55FE and,
  * from scene D_800C1B62 = 5 on, hands func_8003AC9C the slot Map_cell_tile makes of D_80112974 with the key 0x93300; entry 4 sets D_800B5321 to 1, D_800B5320 to 0 and D_800B55FE to -1; any other entry
- * clears the player's byte f44E. Then the spawn list (func_8002EA50), the block and record (func_800371A0), func_8005DC10(0) and the controller's next step func_80100578. */
+ * clears the player's byte f44E. Then the spawn list (func_8002EA50), the block and record (func_800371A0), Map_overlay_select_stage_row(0) and the controller's next step func_80100578. */
 void Stg_entry_setup(void) {
     s32 rect_off; /* byte offset 8 * entry into the rectangle table; reused for the entry's word once the corners are read (matching form) */
     s32 x, y, w, h;
@@ -117,12 +117,12 @@ void Stg_entry_setup(void) {
     func_8002EA50(PS1_P(u8, D_8011262C[D_800C1B61[0]]), D_800C356D);
     rec = D_800C1B61[0];
     func_800371A0(&D_801128E4[D_8011295C[rec] * 8], &D_801127F4[rec * 40]);
-    func_8005DC10(0);
+    Map_overlay_select_stage_row(0);
     func_80100578();
 }
 
 void func_8001DCD0(u32);
-void func_8001DEE4(void);
+void Scene_clear_spawned_actor_tracking(void);
 void func_8001E460(s32, s32, s32);
 void func_8001E4C4(u8 *, u8 *);
 s32 Sce_flag_test(u32 arg0);
@@ -130,9 +130,9 @@ extern s32 D_800989FC;
 extern s32 D_80113128;
 extern StgEnt8 D_80113130[];
 
-/* Calls func_8001DEE4(), func_8001DCD0(0x604) and (0x605), then func_8001E4C4(&D_80113128, &D_80113130[D_800C1B62[0]]). When scene flag 0x37 is set it calls func_8001E460(4, 0, 0). Finally D_800989FC = 0. */
+/* Calls Scene_clear_spawned_actor_tracking(), func_8001DCD0(0x604) and (0x605), then func_8001E4C4(&D_80113128, &D_80113130[D_800C1B62[0]]). When scene flag 0x37 is set it calls func_8001E460(4, 0, 0). Finally D_800989FC = 0. */
 void func_80100578(void) {
-    func_8001DEE4();
+    Scene_clear_spawned_actor_tracking();
     func_8001DCD0(0x604);
     func_8001DCD0(0x605);
     func_8001E4C4((u8 *)&D_80113128, (u8 *)&D_80113130[D_800C1B62[0]]);
@@ -272,9 +272,9 @@ void func_801008D8(StgRec *r) {
     }
 }
 
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 
-/* Same entry walk as func_801008D8 over D_8011297C (first set scene flag -> func_8001DDE4(entry[2]), return). If none is set and byte 4 of the record is 0: func_80031734() returns a record; when it is not NULL its byte 0 = 1 and byte 2 = 0x33. The record's byte 4 = 0xFF in either case. */
+/* Same entry walk as func_801008D8 over D_8011297C (first set scene flag -> func_8001DDE4(entry[2]), return). If none is set and byte 4 of the record is 0: Pool_take_classE0_object() returns a record; when it is not NULL its byte 0 = 1 and byte 2 = 0x33. The record's byte 4 = 0xFF in either case. */
 void func_80100984(StgRec *r) {
     u8 *p = (u8 *)r;
     u8 *e;
@@ -294,7 +294,7 @@ void func_80100984(StgRec *r) {
         } while (id != 0xFFFF);
     }
     if (p[4] == 0) { /* PS1-layout: byte 4 of the caller's record */
-        obj = func_80031734();
+        obj = Pool_take_classE0_object();
         if (obj != NULL) {
             obj[0] = 1; /* PS1-layout: first free pool record */
             obj[2] = 0x33; /* PS1-layout */
@@ -804,7 +804,7 @@ void Stg_spawn_score_scene_objects(void) {
         scene_object->f0 = 1;
         scene_object->f2 = 0x21;
     }
-    aux_object = (St08Obj *)func_80031734();
+    aux_object = (St08Obj *)Pool_take_classE0_object();
     if (aux_object != NULL) {
         aux_object->f0 = 1;
         aux_object->f2 = 0x1F;

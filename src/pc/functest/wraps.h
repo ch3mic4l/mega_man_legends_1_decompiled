@@ -57,7 +57,7 @@ typedef s32 FtCell(s16 *p);                      /* Map_cell_tile */
 typedef s32 FtSwap(s32 slot, s32 key);           /* func_8003AC9C */
 typedef void FtSpawn(u8 *list, s32 place);       /* func_8002EA50 */
 typedef void FtEnv(u8 *src, u8 *p);              /* func_800371A0 */
-typedef void FtMode(s32 arg);                    /* func_8005DC10 */
+typedef void FtMode(s32 arg);                    /* Map_overlay_select_stage_row */
 typedef void FtRow(void *a, void *b);            /* func_8001E4C4 */
 typedef void FtNone(void);                       /* st05__func_80107DB4 */
 extern FtNone *ft_hook_st0c_entry_tail;
@@ -75,7 +75,7 @@ extern FtCell *ft_hook_Map_cell_tile;
 extern FtSwap *ft_hook_func_8003AC9C;
 extern FtSpawn *ft_hook_func_8002EA50;
 extern FtEnv *ft_hook_func_800371A0;
-extern FtMode *ft_hook_func_8005DC10;
+extern FtMode *ft_hook_Map_overlay_select_stage_row;
 extern FtRow *ft_hook_func_8001E4C4;
 extern FtNone *ft_hook_st05__func_80107DB4;
 
@@ -129,7 +129,7 @@ typedef void FtModelBlock(void *head);
 extern FtModelBlock *ft_hook_Model_draw_jointed_block;
 /* the model block drawer Model_block_draw, called by Model_draw_jointed_unflagged in its own unit (Model_draw_jointed_unflagged.c; a FUNCTEST_DOUBLES entry); NULL outside that test */
 extern FtModelBlock *ft_hook_Model_block_draw;
-/* the jointed model drawer Model_draw_jointed_unflagged, called by func_8002DE5C in its own unit (Model_draw_jointed_unflagged.c; a FUNCTEST_DOUBLES entry); NULL outside that test */
+/* the jointed model drawer Model_draw_jointed_unflagged, called by Model_draw_jointed_pools_unflagged in its own unit (Model_draw_jointed_unflagged.c; a FUNCTEST_DOUBLES entry); NULL outside that test */
 extern FtModelBlock *ft_hook_Model_draw_jointed_unflagged;
 
 /* func_8003AC24 (the HED lookup) is defined in the object of its caller func_8003AC9C: pc_functest links a -fno-inline, weakened copy of that object (FUNCTEST_DOUBLES) and wraps.c defines
@@ -257,7 +257,7 @@ enum {
     FTG_ST05_FF58,
     /* support_Support_draw_weapon_list.c (the weapon list's draw): the line draw (asm) and the model draw (main); the library's two matrix routines have their own hooks (below) */
     FTG_SUP_A7DC, FTG_2A160,
-    /* func_80060618.c (the START-DOWN step): the callees that no test replaced before; Start_buster_bars_begin_blend is C in its own unit (FTG_D) */
+    /* Start_down_menu_step.c (the START-DOWN step): the callees that no test replaced before; Start_buster_bars_begin_blend is C in its own unit (FTG_D) */
     FTG_63F28, FTG_ENQ7, FTG_SCRFX, FTG_5C218, FTG_602A4, FTG_60EC0, FTG_61840, FTG_60248,
     /* st05_Stg_init_support_choice_actor.c (a stage object's second init): the object's per-frame step func_80116B70, C in its own overlay (FTG_D) */
     FTG_ST05_6B70,
@@ -265,7 +265,7 @@ enum {
     FTG_ST09_E33C, FTG_ST09_E360,
     /* st1a_func_8010E470.c (the same setup step in st1a): its callees func_8010E564 and func_8010E588 (FTG_D) */
     FTG_ST1A_E564, FTG_ST1A_E588,
-    /* func_80043340, the second pick-up routine (the first is FTG_43294), used by the Stage_effect_pickup_test fixture */
+    /* Player_change_life, the second pick-up routine (the first is FTG_43294), used by the Stage_effect_pickup_test fixture */
     FTG_43340,
     /* support_Support_roll_enhance_choice.c (the choice step of "Enhance Weapon"): the price setter and the Zenny test (main, C, called across objects from the overlay: --wrap) */
     FTG_5C224, FTG_4327C,
@@ -293,11 +293,11 @@ enum {
     FTG_31618, FTG_398F8, FTG_RCOS, FTG_RSIN,
     /* st05_Stg_step_intro_player_walk.c (an intro step): the CD chunk request (main, C, called across objects from the overlay) */
     FTG_ENQ4ID,
-    /* func_800598C8.c (a message window's two-way answer with a list swap): the argument-less asm routine it calls after the swap (main, asm in game_8005ECE0.c, --wrap); its other callees have kinds above */
+    /* Moji_cmd_E4_answer_swap.c (a message window's two-way answer with a list swap): the argument-less asm routine it calls after the swap (main, asm in game_8005ECE0.c, --wrap); its other callees have kinds above */
     FTG_61320,
     /* Hud_step.c (the HUD's per-frame step): the seven update and draw routines of its records, C in its own unit (FTG_D) */
     FTG_5C868, FTG_5C720, FTG_5C9BC, FTG_5CCF4, FTG_5C978, FTG_5CEFC, FTG_5D0FC,
-    /* func_8003AD14.c (the stage's choice walk): the stage 5 and 6 timers' set-up it calls first (main, C in game_8003B5B4.c, --wrap) */
+    /* Stage_idx_apply_choices.c (the stage's choice walk): the stage 5 and 6 timers' set-up it calls first (main, C in game_8003B5B4.c, --wrap) */
     FTG_B5B4,
     /* st1d_St1d_step_burst_then_fade.c (an effect-timer step): the effect-set starter its state 1 calls (main, asm in game_800485E4.c, --wrap) */
     FTG_5D6E8,
@@ -329,7 +329,7 @@ enum {
     FTG_F580, FTG_EAE8, FTG_EC0C, FTG_F070,
     /* func_80062118's callees */
     FTG_6227C, FTG_37604,
-    /* Dbg_menu_step.c (the debug menu's four cursor-menu steps): the sound sync func_8001F5E4 and the player-record copy Actor_pad_masks_load (main, --wrap) */
+    /* Dbg_menu_step.c (the debug menu's four cursor-menu steps): the sound sync Stage_sync_player_sounds and the player-record copy Actor_pad_masks_load (main, --wrap) */
     FTG_1F5E4, FTG_425FC,
     /* st0a_Stg_launch_from_third_point.c (an effect record's hand-over): main's func_80047148 (--wrap) */
     FTG_47148,
@@ -347,7 +347,7 @@ enum {
     FTG_ST0C_9B1C, FTG_ST0C_A048, FTG_FAMPORT2_DAMAGE,
     FTG_ST1B_A528, FTG_ST1B_AA54,
     FTG_ST05_3A20, FTG_ST05_3F4C,
-    /* st1d_Stg_actor_variant_init_alt.c (a stage record's set-up): main's colour-table reset func_8003354C (--wrap) and the overlay's per-frame step func_8010D424 (C, FTG_D) */
+    /* st1d_Stg_actor_variant_init_alt.c (a stage record's set-up): main's joint-scale reset Actor_reset_13_joint_scales (--wrap) and the overlay's per-frame step func_8010D424 (C, FTG_D) */
     FTG_3354C, FTG_ST1D_D424,
     FTG_ST08_B248, FTG_ST08_B774,
     FTG_ST19_4FC4, FTG_ST19_1C08, FTG_ST19_1B1C, FTG_ST19_1C6C,
@@ -659,11 +659,11 @@ extern int ft_skip_func_80042044; /* nonzero: func_80042044 runs only the observ
 typedef s32 FtStep(u8 *rec, s32 a1, s32 a2, s32 a3);
 extern FtStep *ft_hook_Actor_turn_accel;
 
-/* Player_start_hit_effect (src/main/game_8003545C.c, include/actorhelpers.h): its two asm helpers, the effect record allocation func_80031598 and the animation lookup Nearobj_slot_take, as recording
+/* Player_start_hit_effect (src/main/game_8003545C.c, include/actorhelpers.h): its two asm helpers, the effect record allocation Pool_take_child_effect_slot and the animation lookup Nearobj_slot_take, as recording
  * doubles of src/pc/functest/Player_start_hit_effect.c (each hook is NULL in every other test, so the wrapper calls the production function). */
 typedef u8 *FtFxAlloc(void);
 typedef s32 FtFxLookup(u8 *fx, s32 addr);
-extern FtFxAlloc *ft_hook_func_80031598;
+extern FtFxAlloc *ft_hook_Pool_take_child_effect_slot;
 extern FtFxLookup *ft_hook_Nearobj_slot_take;
 
 /* Weapon_dispatch_normal (C since m7-userpath23): Actor_action_step's test replaces it by the effect-less stand-in the asm stub was; a NULL hook calls the production function */
@@ -681,7 +681,7 @@ extern FtEecHook *ft_hook_func_8003EEC0;
 enum { FTE_3F224 = 1, FTE_3F188, FTE_41EF4, FTE_42094, FTE_39630, FTE_31268, FTE_3129C };
 
 /* Stage_choice_setup (src/main/game_8003B5B4.c, MATCHING since m7-q34type1, its functest dropped; the hook is NULL now, kept for a later test): its four asm callees through ONE recording hook, `ft_hook_Stage_choice_setup(fn, a, b, c, d, e)` (FTT_ number, up to five
- * arguments, a pointer as the host pointer cast to long long, a value sign-extended); the hook returns the callee's result (func_8003B360's answer; the others: ignored). NULL (every other test)
+ * arguments, a pointer as the host pointer cast to long long, a value sign-extended); the hook returns the callee's result (Stage_choice_get's answer; the others: ignored). NULL (every other test)
  * calls the production function. */
 typedef long long FtTimerHook(int fn, long long a, long long b, long long c, long long d, long long e);
 extern FtTimerHook *ft_hook_Stage_choice_setup;
@@ -791,7 +791,7 @@ enum { FTG_ST19_4668 = 120100, FTG_ST19_4690 = 120101, FTG_ST19_41B8 = 120102, F
 enum { FTG_SOLSW100_F9EC = 67500 };
 extern int ft_solsw100_entry_wrap;
 
-extern FtAlloc *ft_hook_func_80031734;
+extern FtAlloc *ft_hook_Pool_take_classE0_object;
 
 extern FtGenHook *ft_hook_st14_B840;
 

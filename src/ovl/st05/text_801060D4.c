@@ -45,7 +45,7 @@ extern s8 D_800C1B61[], D_800C356D[];
 extern s8 D_800B5320[], D_800B5321[], D_800B55FE[];
 extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
-void func_8005DC10(s32);
+void Map_overlay_select_stage_row(s32);
 void func_80106B28(void);
 s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
@@ -1149,14 +1149,14 @@ void func_80107CEC(void) {
     } while (i < 2);
 }
 
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 
-/* Returns 1 when Sce_flag_test(0x200) is set, else 0; when set, it first sets byte 0 of the record func_80031734() returns to 1 and byte 2 to 0x32 (when it is not NULL). */
+/* Returns 1 when Sce_flag_test(0x200) is set, else 0; when set, it first sets byte 0 of the record Pool_take_classE0_object() returns to 1 and byte 2 to 0x32 (when it is not NULL). */
 s32 func_80107D68(void) {
     u8 *spawned_record;
 
     if (Sce_flag_test(0x200) != 0) {
-        spawned_record = func_80031734();
+        spawned_record = Pool_take_classE0_object();
         if (spawned_record != NULL) {
             /* PS1-layout: record views use the explicit byte offsets below. */
             spawned_record[0] = 1;

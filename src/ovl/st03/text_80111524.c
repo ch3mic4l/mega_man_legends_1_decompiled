@@ -1482,14 +1482,14 @@ void func_801138D8(StgRec *rec) {
 }
 
 s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
-u8 *func_8002DD1C(u8 *arg0, u32 arg1, s32 arg2);
+u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 extern u8 D_8011C810[][8];
 extern u8 D_8011C910[];
 
 /* Walks a script of byte pairs at D_8011C8C0[f0C] (first byte of the script: the value f0E is reloaded with, pair n at +n*2: time byte, tile byte), at pair f0D. When the pair's
  * first byte is non-zero: func_8002DC84(res, f20, 0, D_8011C910[f03]), f0E--; when f0E is then 0 the pair index f0D advances (back to 0 on a 0xFF pair; on a 0 pair the function returns here) and
- * f0E is reloaded from the script's first byte. Then, in the same non-zero case, func_8002DD1C(buf, res[2], 0), the 8 bytes of row [tile byte] of D_8011C810 are copied to buf and
+ * f0E is reloaded from the script's first byte. Then, in the same non-zero case, Table_copy_row8(buf, res[2], 0), the 8 bytes of row [tile byte] of D_8011C810 are copied to buf and
  * func_8002DE04(res[2] as a PS1 pointer, 0, buf) is called. */
 void func_80113A30(StgRec *rec) {
     u8 buf[8];
@@ -1512,7 +1512,7 @@ void func_80113A30(StgRec *rec) {
             }
             rec->f0E = *PS1_P(u8, D_8011C8C0[rec->f0C]);
         }
-        func_8002DD1C(buf, res[2], 0);
+        Table_copy_row8(buf, res[2], 0);
         /* PS1-layout: cur[1] is the pair's tile index byte, indexing the 8-byte rows of D_8011C810 */
         buf[0] = D_8011C810[(s8)cur[1]][0];
         buf[1] = D_8011C810[(s8)cur[1]][1];
@@ -1647,7 +1647,7 @@ void func_80113EA4(StgRec *rec) {
             }
             b[0x11] = D_8011C914[i][b[0xC]].time; /* PS1-layout */
             func_8002DC84(res, *(s32 *)((u8 *)rec + D_8011CA54[i] * 4 + 0x1C) /* PS1-layout */, 0, 2);
-            func_8002DD1C(buf, res[2], D_8011CA4C[i]);
+            Table_copy_row8(buf, res[2], D_8011CA4C[i]);
             buf[0] = D_8011CA38[i][0] + ((u32)D_8011C914[i][b[0xC]].frame << 6); /* PS1-layout */
             buf[2] = D_8011CA38[i][1] + ((u32)D_8011C914[i][b[0xC]].frame << 6); /* PS1-layout */
             buf[4] = D_8011CA38[i][2] + ((u32)D_8011C914[i][b[0xC]].frame << 6); /* PS1-layout */
@@ -1684,7 +1684,7 @@ extern s32 D_8008CE3C;
 
 /* With pl = the player record, switch on f09. Case 0: when func_80042238(pl) is non-zero: pl->kind = 3, pl->f09 = 0, the word at pl+0xC = 0, f09++. Case 1:
  * pl->f448 = 0x30, f09++. Case 2: once D_80098A58 has no 0x08000000: pl->f448 = 0x36, func_8005382C(0, D_8008CE04, -1), func_8001A008(0x13F, 0, 0), f09++.
- * Case 3: when pl->fA7 is negative: func_80043340(pl->fB0, 0), f09++. Case 4: once mask 0x08000000 of D_80098A58 is clear: func_8005382C(0, D_8008CE3C, -1), pl->f448 = 0x35, f09++.
+ * Case 3: when pl->fA7 is negative: Player_change_life(pl->fB0, 0), f09++. Case 4: once mask 0x08000000 of D_80098A58 is clear: func_8005382C(0, D_8008CE3C, -1), pl->f448 = 0x35, f09++.
  * Case 5: when that mask is clear and pl->fA7 is negative: f09++. Case 6: when func_8003A13C() is 0: func_80042314(pl), pl->f184 = 0, pl->f00 |= 2, f08 = 1, f09 = 0,
  * func_8001DCD0(0x60C). */
 void func_80114140(StgRec *rec) {
@@ -1695,7 +1695,7 @@ void func_80114140(StgRec *rec) {
         if (func_80042238((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
-            *(u32 *)((u8 *)(pl) + 0xC) = 0; /* PS1-layout */
+            STG_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
             rec->f09++;
         }
         break;
@@ -1713,7 +1713,7 @@ void func_80114140(StgRec *rec) {
         break;
     case 3:
         if (pl->fA7 < 0) {
-            func_80043340(pl->fB0, 0);
+            Player_change_life(pl->fB0, 0);
             rec->f09++;
         }
         break;

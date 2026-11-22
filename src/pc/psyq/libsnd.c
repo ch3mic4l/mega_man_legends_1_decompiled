@@ -414,7 +414,7 @@ void func_80070974(s32 arg0) {
     pc_snd_note(PC_SND_func_80070974, arg0, 0, 0);
 }
 
-/* [R] the set-up calls of func_80019DE0 (`SsInit(); SsSetTableSize(...); SsSetTickMode(1); ... SsSetSerialAttr(0, 0, 1);
+/* [R] the set-up calls of Sound_init (`SsInit(); SsSetTableSize(...); SsSetTickMode(1); ... SsSetSerialAttr(0, 0, 1);
  * SsSetSerialVol(0, 0x7F, 0x7F); ... SsStart();`) and the volume calls of Sound_mixer_step: void in every declaration, the results
  * unread. The original's v0 after them was a leftover register (0, 0x3C, 5, ...) [M], not a value. The volumes reach the software
  * SPU (SsSetSerialVol, SsSetMVol below); the rest is recorded only. */
@@ -426,7 +426,7 @@ void SsInit(void) {
     rvb_out_volume(0, 0);
 }
 
-/* [R] void and ignored (func_80019DE0 passes its table buffer and (4, 4)). [P] `s_max` is the number of access numbers the sequence calls
+/* [R] void and ignored (Sound_init passes its table buffer and (4, 4)). [P] `s_max` is the number of access numbers the sequence calls
  * below hand out (kept here, clamped to 0..32); the table buffer is not used. [A] a second call changes the limit only: sequences that
  * are open stay open. */
 void SsSetTableSize(void *addr, s16 s_max, s16 t_max) {

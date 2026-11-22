@@ -148,7 +148,7 @@ Static and per-object primitives (not in the frame buffers). The probe's `static
 | `D_800977D4` (`0x14`, `.data`) | one, 4 words: the library's `ClearOTagR` terminator | every phase | `ClearOTag`/`ClearOTagR` (library) | [M][S] |
 | `D_80098160` (`0x18`, first object of `.bss`) | two, 2 words at +0 and +`0xC` (draw-mode packets, one per buffer index [A]) | STAGE (7 frames), LIVE (56 of 594 frames): the two packets `0x80098160`/`0x8009816C` are met 28 times each in LIVE (one per buffer slot, so 56 frames together) | linked by open-coded math in `Load_screen_expand_ring`, `Load_screen_close_ring`, `func_80019210` (into small-OT entry 2) and `Load_screen_step_grey_overlay` | [M][S] |
 | `D_80098178` (`0x20`) | two, 3 words at +0 and +`0x10` (16-byte rectangles [A]) | same frames as `D_80098160` (`0x80098178`/`0x80098188`: 28 each in LIVE, 56 frames together) | `Load_screen_step_grey_overlay` only (the only function that names its address) | [M][S] |
-| `D_80098A10` (`0x18`) and `D_80098A28` (`0x20` by use; the ELF symbol is 4 bytes) | two draw-mode packets (+0, +`0xC`) and two 3-word primitives (+0, +`0x10`) | MENU (150 of 255 frames), STAGE (9 of 23), LIVE (149 of 594): per buffer slot 76/74, 4/5 and 75/74 (`0x80098A10`/`0x80098A1C`; `0x80098A28`/`0x80098A38` the same) | `Boot_init_task`, `func_80017B24`, `func_80017C30` | [M][S] |
+| `D_80098A10` (`0x18`) and `D_80098A28` (`0x20` by use; the ELF symbol is 4 bytes) | two draw-mode packets (+0, +`0xC`) and two 3-word primitives (+0, +`0x10`) | MENU (150 of 255 frames), STAGE (9 of 23), LIVE (149 of 594): per buffer slot 76/74, 4/5 and 75/74 (`0x80098A10`/`0x80098A1C`; `0x80098A28`/`0x80098A38` the same) | `Boot_init_task`, `Fade_draw_overlay`, `func_80017C30` | [M][S] |
 | `D_800991D8` (`0x900`, ELF extent) | two banks of 32 records of `0x24` bytes (tag length 8), bank stride `0x480`, bank = the scratch byte `0x1F800000` | **not seen**: no primitive of it in any drawn chain of the measured run | `Load_screen_expand_ring` and `Load_screen_close_ring` (initialise the 2 x 32 records and link the selected bank into small-OT entry 2); `func_80019210` (the first two records of each bank) | [S]; not-drawn [M] |
 | model polygon blocks (512-OT path) | 2 slots per record: `0x20` bytes (tag length 7) or `0x28` (length 9), record stride `0x44` / `0x54` | **not seen** in the measured run | `Mesh_draw_gouraud_tris`, `Mesh_draw_gouraud_quads` | [S] |
 
@@ -202,9 +202,9 @@ out of SUPPORT's way. Whether SUPPORT was resident during the 64 mode-1 frames s
 neither reading is decided.
 
 **Corrections.** `0x801F2000` is a *chunk load address* (SUPPORT's EBD, `SUB_KEY`/`SUB_WPN`'s MSG), passed as a data pointer
-(`a1`) to the sound/sequence starter `func_8005382C` by the `Start_choice_list_step` family and to `func_8002FA38` by `func_8002FA10`;
+(`a1`) to the sound/sequence starter `func_8005382C` by the `Start_choice_list_step` family and to `Table_lookup_entry` by `func_8002FA10`;
 no primitive of any chain walk lay there [M]. `0x8015BC00` and `0x8015BD00` are flag bitmaps just below the IDX chunk at
-`0x8015C000` (`func_800177CC` zero-fills `0x8015BC00`..`0x8015BFFC`; `func_8001782C` clears bits in `0x8015BD00`), not OT or primitive
+`0x8015C000` (`func_800177CC` zero-fills `0x8015BC00`..`0x8015BFFC`; `Memory_clear_mask_bits` clears bits in `0x8015BD00`), not OT or primitive
 buffers [S]. A cluster of constants `0x801F8000`..`0x801FFF80` in main (`Thread_init_slots`, `Thread_slots_run`, `Thread_open_slot` and
 `Thread_yield_with_value` to `func_8001319C`) is another work area at the top of RAM; no chain touched it [M]; its identity is open.
 `0x801FFF00` in LOGO is the stack hint passed to `LoadExec` (`docs/boot-flow.md`).
@@ -248,8 +248,8 @@ site). Functions with the `0x00FFFFFF` and `0xFF000000` masks together: main 39 
 the rest library). Of main's 33 game functions 32 are `INCLUDE_ASM`; `Map_draw_marker_frame` is C (already `addPrim`).
 
 - **Main, linking into the small OT through `D_80098934`:** `Title_update_scene_frame`, `func_80015DB4` (the big OT's head into entry 4),
-  `func_80017B24`, `Load_screen_spin_step`, `Load_screen_expand_ring`, `Load_screen_close_ring`, `Debug_draw_text`, `Backdrop_draw_layers`, `Effect_draw_radial_mesh`,
-  `func_80053B40`, `Moji_draw_window_background`, `Moji_sub_0A_frame_flash`, `func_8005D298`, `func_8005D39C`, `Map_view_draw_cells`, `Map_backdrop_draw`,
+  `Fade_draw_overlay`, `Load_screen_spin_step`, `Load_screen_expand_ring`, `Load_screen_close_ring`, `Debug_draw_text`, `Backdrop_draw_layers`, `Effect_draw_radial_mesh`,
+  `Moji_run_windows`, `Moji_draw_window_background`, `Moji_sub_0A_frame_flash`, `func_8005D298`, `Hud_draw_sprite_coloured`, `Map_view_draw_cells`, `Map_backdrop_draw`,
   `Start_bar_draw`, `func_80061C50`, `Start_status_strip_draw`, `func_80062118`, `func_80062368`, `func_800640F0`, `Fx_grid_draw`, `Scene_draw_color_overlay`.
 - **Main, 512-entry-OT path:** `Player_draw_prepare` (the splice into the big OT: GTE with the scratch matrix, no `0x3C`/`0x70`),
   `Mesh_draw_gouraud_tris`, `Mesh_draw_gouraud_quads` (per-polygon link into the table passed in `a1`); `func_8002786C` and `Actor_draw_all` call
@@ -258,9 +258,9 @@ the rest library). Of main's 33 game functions 32 are `INCLUDE_ASM`; `Map_draw_m
   `Load_screen_expand_ring` and `Load_screen_close_ring` above; all three of those also use `D_800991D8`).
 - **Main, link math plus scratch `0x3C`:** `Model_draw_entry_mode1`, `Mesh_draw_indexed_colours`. **Functions that only name scratch `0x3C` / `0x70` without both masks in the scan** (they may link by another form): `Tile_draw`, `Tile_draw_subdivided`,
   `Model_draw_entry_mode0`, `Model_draw_entry_mode2`, `Model_draw_entry_mode3`, `Model_draw_block_bounded`, `Model_draw_jointed_block`, `Model_draw_billboard`, `Mesh_draw_textured`, `Mesh_draw_colour_attributes`,
-  `Mesh_draw_sequential_colours`, `Shadow_draw_queued_quad`, `func_8002D50C`, `Effect_draw_queued_squares`, `Model_block_draw`, `func_8002D464`, `func_8002D4B8`, `func_8005BCE4`.
+  `Mesh_draw_sequential_colours`, `Shadow_draw_queued_quad`, `Effect_draw_queued_sprites`, `Effect_draw_queued_squares`, `Model_block_draw`, `func_8002D464`, `Effect_take_line_primitive`, `Moji_build_window_prims`.
 - **Main, link math through scratch `0x70` only, or with no recognised buffer word:** `Tile_split_quad`, `Model_split_quad`, `Model_split_quad_copy`
-  (scratch `0x70`), `func_8003A918`, `StgFx_step_effect` (none).
+  (scratch `0x70`), `Light_bake_item_faces`, `StgFx_step_effect` (none).
 - **Overlays (all `INCLUDE_ASM`):** st00 `80100614`; st01 `80100A70`; st02 `8010032C`, `8010469C`, `8010592C`; st05 `80102944`; st09
   `801174E0`; st0a `80101BB4`; st0b `80101110`, `80101E90`, `80117F30`; st0e `8010E424`; st11 `801090A8`; st14 `80112868`; st17
   `80114250`, `801189F0`, `80119A78`; st1a `801022DC`, `801025F4`, `80103B9C`, `80107110`, `8012AE60`; st1e `8010320C`; support

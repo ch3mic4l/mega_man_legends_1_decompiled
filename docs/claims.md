@@ -1069,6 +1069,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | swfix | m7-fnname1 r1: naming pass on the FUNCTIONAL functions still `func_`, largest first, in main files no open lane branch changes (`game_800485E4.c`, `game_800203A8.c`, `game_80017618.c`, `game_8002D004.c`, `game_8005ECE0.c`, `game_80037534.c`, ...); first the functest label `st05_Stg_near_obj_register` | in review: 58 FUNCTIONAL functions named (92,672 B), 11 proposals and 9 kept on address names in docs/naming-log.md; farm test: lane tip (orchestrator) |
 | swfix | m7-fnname3 r1: naming pass on main FUNCTIONAL functions still `func_`, only in files no open lane claims or changes: `game_80031618.c` (fnname2 leftover proposals and their overlay callers where free), `game_800203A8.c`, `game_80043F34.c`, `game_8001DDE4.c`, `game_8002C794.c`, `game_800358F0.c`; others only after a claims re-check; 27 named (14,748 B; docs/naming-log.md, "m7-fnname3 r1"); farm test: j1714 | done |
 | swfix | m7-fnname3fix r1: the m7-fnname3 r1 review's five findings (shift cast out of the rename into its own `[main]` fix, role names in six renamed bodies, claim and skipped-file inventory in the report); the m7-fnname3 r1 row's exact-tip farm test is j1715 (make pc-san-test-farm PASS at `63996a846a717d2e2af9a8c94e4823a559fa0734`), not j1714 (ran at `8b591bbac`) | in review; farm test: lane tip (orchestrator) |
+| swfix | m7-fnname4 r1: naming pass on main FUNCTIONAL functions still `func_` (59 left, 31 KB): fnname3's 7 leftover proposals where now free, then main files by section (branchclash per commit; a section another open branch changes is skipped); no PS1 codegen change | done: 31 named (14,700 B; docs/naming-log.md, "m7-fnname4 r1"); farm test: lane tip (orchestrator) |
 | lane4 | m7-stgsingle3 r1: remaining eligible Main Gate singles in st1a `text.c` and `text_80105278.c`, outside other lanes' claimed sections | in progress |
 | lane4 | m7-stgsingle3 r1: st1a `text_80124060.c` kind-0x36 and kind-0x37 singles, outside swfix and lane6 hunks | in progress |
 | lane4 | m7-stgsingle3 r1: st1a `text_80127AE4.c` kind-0x3B motion and sprite frame handlers, outside farmhits and lane6 hunks | in progress |
@@ -1178,7 +1179,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle5 r1: st13/text_80111B50.c 801138C0, 80113910 and 80113958 scene cues | in progress |
 | lane4 | m7-stgsingle5 r1: st14 text_80100D00.c Lake exit phase and HUD actors; text_8010CB98.c timed clip 05–07 | in progress |
 | lane4 | m7-stgsingle5 r1: st1d text_801108AC.c dispatch slots 52–53 | in progress |
-| lane4 | m7-stgsingle5 r1: st10 text.c Yass entry flag setup and 1E record spawning | in progress |
+| lane4 | m7-stgsingle5 r1: st10 text.c Yass entry flag setup and 1E record spawning | done (merged in t215) |
 | lane4 | m7-stgsingle5 r1: st17 text_8011552C.c, the 0x605 controller and remaining target update outside current lane hunks | in progress |
 | lane4 | m7-stgsingle5 r1: st14 text_8010CB98.c 8010DCCC and caller reference for the floor probe | in progress |
 | lane4 | m7-stgsingle5 r1: st15 text.c 80101B94 epilogue actor handler | in progress |
@@ -1567,6 +1568,30 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle9 r1: st06 text_80107B94.c 8010BE64, St06_init_interaction_actor_pose and direct references | in review: names and references in task report |
 | farmhits (lane1) | m7-stgsingle9 r1: st06 text_801142A8.c 801157A0, St06_step_scene_effect_model and direct references | in review: names and references in task report |
 | farmhits (lane1) | m7-stgsingle9 r1: final naming ledger and naming-log for this task and closing the task’s claims | in review: naming ledger and naming-log |
+| lane4 | m7-stgsingle11 r1: st1a `text_8010C530.c` 8011259C and its declaration, outside the 80111658 section | in progress |
+| lane4 | m7-stgsingle11 r1: st17 `text_8010C36C.c` 80113894 effect initializer and its dispatch references | in progress |
+| lane4 | m7-stgsingle11 r1: st17 `text_8010C36C.c` screen-flash draw helper 80114250 and its call | in progress |
+| lane4 | m7-stgsingle11 r1: st17 `text_80119474.c` scene-controller steps 8011A2FC and 8011A44C | in progress |
+| lane4 | m7-stgsingle11 r1: st14 `text_8010CB98.c` 8010F4F4 and 8010F9F8 boss exit steps and 80111C7C shadow callback | in progress |
+| lane4 | m7-stgsingle11 r1: st19 `text.c` contact callback 80104F34 under D_80117A00[2] and its distance-effect declaration | in progress |
+| lane4 | m7-stgsingle11 r1: st19 80104F34 declaration lines in `text_80107898.c`, `text_8010B7F4.c`, `text_8010F628.c`, `text_801106C4.c`, `text_80112D00.c` and `text_801141F4.c` | in progress |
+| lane4 | m7-stgsingle11 r1: st19 `text_801106C4.c` type 0x1F pair allocator 80111DE4 and its declaration, calls and declaration lines in `text_80112D00.c` and `text_801141F4.c` | in progress |
+| lane4 | m7-stgsingle11 r1: st17 `text.c` transition sequence 80100778, st17 `text_80119474.c` scene handler 8011961C | in progress |
+| lane4 | m7-stgsingle11 r1: st17 `text_8010C36C.c` flash state 3 at 80113AF4, st17 `text_8010702C.c` timed cues at 80107970 | in progress |
+| lane4 | m7-stgsingle11 r1: st14 `text_8010CB98.c` boss initializer at 8010EA18 | in progress |
+| lane4 | m7-stgsingle11 r1: st19 `text_80107898.c` 80107DD4 and its two calls and declarations (excluding 8010896C and dispatch rows in the earlier lane1 claim) | in progress |
+| lane4 | m7-stgsingle11 r1: st19 80107DD4 PC wrapper and double registration only in `src/pc/functest/wraps.c` and `tools/pc/configure_pc.py` | in progress |
+| lane4 | m7-stgsingle11 r1: st1a `text_8010C530.c` scripted text actor 801125F8 and its `StgTextCur` view in `st1a_decls.h` | in progress |
+| lane4 | m7-stgsingle11 r1: st17 `text_80109334.c` orbit initializer 8010A530 and its two interleaved near-table declarations and uses | in progress |
+| lane4 | m7-stgsingle11 r1: st14 `text_8010CB98.c` motion state selector 8010DB28 and its direct call only | in progress |
+| lane4 | m7-stgsingle11 r1: st1a `text_80127AE4.c` kind 0x3B vertical callback 801281F8 only | in progress |
+| lane4 | m7-stgsingle11 r1: st15 `text.c` spinning actor callback 80101FA4 only | in progress |
+| lane4 | m7-stgsingle11 r1: st18 `text.c` callbacks 80100318, 801004C8 and 80101C08, and the declaration and call for 801004C8 | in progress |
+| lane4 | m7-stgsingle11 r1: st17 `text_8011552C.c` scene-data 03 and 06 timelines 80117EFC and 80118EC0 | in progress |
+| lane4 | m7-stgsingle11 r1: st17 `text_8010702C.c` text cursors 801074B8 and 80108504 and their callers; `text_80109334.c` cursor 801098F4 and its call; PC wrapper and double entries for all three | in progress |
+| lane4 | m7-stgsingle11 r1: st17 text_8010C36C.c kind 7 drift work record and callbacks 80111D54, 80111E80, 80111F2C and 80111FCC outside the farmhits point and timer sections | in progress |
+| lane4 | m7-stgsingle11 r1: st14 text_8010CB98.c D_80115ED8 kind 0x28 effect callbacks 80111FF4 and 801121D0, and their 801123AC helper | in progress |
+
 
 ## Coordination point: `game_80037534.c`
 

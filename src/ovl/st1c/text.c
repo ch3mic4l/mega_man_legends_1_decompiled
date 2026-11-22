@@ -51,7 +51,7 @@ extern s8 D_800C356D[], D_800B55FE[];
 
 /* Draw set-up of the title entry D_800C1B61 selects. The entry's rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to scratchpad 0x40..0x47
  * (x, y, x + w, y + h as bytes, w and h as halfwords) and its word to 0x48, the clear area STAGE_CLEAR_FIRST to 0x4C, a word of the entry's table to 0x50. D_800B55FE is cleared first.
- * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (func_800371A0) are started and func_8005DC10(0) runs and the controller's next step func_801001D0 follows. */
+ * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (func_800371A0) are started and Map_overlay_select_stage_row(0) runs and the controller's next step func_801001D0 follows. */
 /* FAKEMATCH(F354): the table word's address is taken early, before the 0x48 store, and read once after it (the F354 early pointer, refused 2026-11-03) */
 void Stg_entry_setup(void) {
     s32 off;
@@ -79,7 +79,7 @@ void Stg_entry_setup(void) {
     func_8002EA50(PS1_P(u8, D_801038C0[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
     func_800371A0((u8 *)&D_80103998[D_80103A18[entry] * 8], &D_80103948[entry * 40]);
-    func_8005DC10(0);
+    Map_overlay_select_stage_row(0);
     func_801001D0();
 }
 
@@ -118,7 +118,7 @@ void Museum_setup_entry_gallery(StgRec *ctl) {
     }
 }
 
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 extern u8 D_80103C5C[];
 
 /* Selects the upper gallery spawn list by donation score and spawns
@@ -133,7 +133,7 @@ void Museum_setup_upper_gallery(StgRec *ctl) {
         relic_index = 0;
         do {
             if (Sce_flag_test(relic_index + 0x38) != 0) {
-                u8 *display_bytes = func_80031734();
+                u8 *display_bytes = Pool_take_classE0_object();
                 if (display_bytes != NULL) {
                     display_bytes[2] = 0x22;   /* PS1-layout */
                     display_bytes[0xC] = relic_index;    /* PS1-layout */

@@ -17,7 +17,7 @@
 #include "stgqueue.h"
 #include "gamehelpers.h"
 #include "movecheck.h"
-void func_8001DEE4(void);
+void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 extern s32 D_80109BB4;
@@ -1998,7 +1998,7 @@ void Stg_shot_init(StgRec *rec) {
 
 /* Per-frame step of an aimed shot (shl_02's Shl_update_aimed_shot is the same code).
  * If func_80037694(rec, 0) is nonzero or f7C is nonzero, frees the record (func_800318D8 when
- * f03 has mask 0x40, else func_80031930), calls Stg_shot_fx_spawn(rec, 1) and returns. Otherwise it
+ * f03 has mask 0x40, else Pool_defer_child_effect_free), calls Stg_shot_fx_spawn(rec, 1) and returns. Otherwise it
  * saves f1C to f34, f20 and f24 to the words at +0x38 and +0x3C, f28 to f40 and pos to +0x2C. If
  * f0B (post-decrement, so it drops even from 0) was nonzero, f1C, f20, f24 += (f44, f46, f48) <<
  * 8, and pos x, y, z and the halfwords at +0xAC, fAE, fB0 take the high halfwords of f1C, f20,
@@ -2012,7 +2012,7 @@ void Stg_update_aimed_shot(StgRec *r) {
         if (r->f03 & 0x40) {
             func_800318D8((u8 *)r);
         } else {
-            func_80031930((u8 *)r);
+            Pool_defer_child_effect_free((u8 *)r);
         }
         Stg_shot_fx_spawn(r, 1);
         return;
@@ -2040,7 +2040,7 @@ void Stg_update_aimed_shot(StgRec *r) {
             func_800318D8((u8 *)r);
             return;
         }
-        func_80031930((u8 *)r);
+        Pool_defer_child_effect_free((u8 *)r);
         return;
     }
     Stg_near_obj_register(r);

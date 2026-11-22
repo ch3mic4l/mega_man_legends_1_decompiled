@@ -3320,43 +3320,42 @@ void MainGate_dispatch_actor_track_cue(StgRec *actor, StgRec *tracks) {
     }
 }
 
-/* Calls D_801321F8[f08](rec, tail at +0x348), then MainGate_step_actor_script_pair(rec, tail). */
-void func_8011259C(ObjHdr *h) {
-    StgRec *obj = (StgRec *)h;
+/* The D_8012D640 callback dispatches the actor's current mode with its
+ * track state, then advances the actor's paired scripts. */
+void MainGate_step_actor_tracks(ObjHdr *header) {
+    StgRec *actor = (StgRec *)header;
     void *tracks;
 
-    tracks = (u8 *)obj + 0x348; /* PS1-layout: the sub-record at +0x348 */
-    PS1_FN(StgFnRec2, D_801321F8[obj->f08])(obj, (StgRec *)tracks);
-    MainGate_step_actor_script_pair(obj, tracks);
+    tracks = (u8 *)actor + 0x348; /* PS1-layout: the sub-record at +0x348 */
+    PS1_FN(StgFnRec2, D_801321F8[actor->f08])(actor, (StgRec *)tracks);
+    MainGate_step_actor_script_pair(actor, tracks);
 }
 
-/* Per-frame step of a stage object of this overlay (an entry of the object table, handler table D_80132200 indexed by the mode byte +8): the position, fixed-point
- * position and rotation are copied to their "previous" slots, the animation number (fAC into fAD) is remembered, and the mode handler runs with the record, the scene
- * record D_800C4C48 and the group at +0x348 (StgFnRec3). The group at +0x348 is also a scrolling-text cursor (StgTextCur) that Stg_text_advance_cursor advances. If the animation number
- * changed, the new animation is started with the entry halfword at +0x34A (func_800322A8), else it is ticked (func_80032488). With bit 1 of the flag byte f00 set: byte +0x353 = 1 queues a record
- * for the draw pass (func_8002C8CC, 0x24, 0x200) and = 2 queues one for the position 0x70 lower in z (func_8002CA10). The object is not known, so the function keeps its address name. */
-void func_801125F8(ObjHdr *h) {
+/* Dispatch the Main Gate text actor's mode and advance its text cursor.
+ * Restart a changed animation at the cursor's clip entry. The cursor draw mode
+ * selects the actor position or its position shifted back by 0x70 on Z. */
+void MainGate_step_scripted_text_actor(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgMove *mover = (StgMove *)obj;
-    u8 *text;
+    StgTextCur *text;
     StgPos draw_pos;
 
     mover->pos2 = mover->pos;
     mover->fix2 = mover->fix;
     mover->rot2 = mover->rot;
     obj->fAD = obj->fAC;
-    text = (u8 *)obj + 0x348; /* PS1-layout */
+    text = (StgTextCur *)((u8 *)obj + 0x348); /* PS1-layout */
     PS1_FN(StgFnRec3, D_80132200[obj->f08])(obj, (StgRec *)D_800C4C48, (StgRec *)text);
-    Stg_text_advance_cursor(obj, (StgTextCur *)text);
+    Stg_text_advance_cursor(obj, text);
     if ((u8)obj->fAC != obj->fAD) {
-        func_800322A8((u8 *)obj, (u8)obj->fAC, *(s16 *)((u8 *)obj + 0x34A) /* PS1-layout */);
+        func_800322A8((u8 *)obj, (u8)obj->fAC, text->clip_entry);
     } else {
         func_80032488(obj);
     }
     if (obj->f00 & 2) {
-        if (((StgRec *)text)->f0B == 1) {
+        if (text->draw_mode == 1) {
             func_8002C8CC((u8 *)obj, 0x24, 0x200, 0);
-        } else if (((StgRec *)text)->f0B == 2) {
+        } else if (text->draw_mode == 2) {
             draw_pos = ((StgMove *)obj)->pos;
             draw_pos.z -= 0x70;
             func_8002CA10(&draw_pos, 0x24, 0x200, 0);

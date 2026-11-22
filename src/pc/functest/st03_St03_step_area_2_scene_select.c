@@ -342,7 +342,7 @@ static void build_image(const Case *k) {
     wr32(0x000987E8, poolw(16)); /* func_80031418's pool: 16 slots */
     wr32(0x00098B20, poolw(4));  /* func_80031498's: 4 */
     wr32(0x000987CC, poolw(32)); /* func_80031518's: 32 */
-    wr32(0x000989CC, poolw(32)); /* func_80031734's: 32 */
+    wr32(0x000989CC, poolw(32)); /* Pool_take_classE0_object's: 32 */
     memcpy(ps1ram + O_LIFE, &k->life, 2);
     ps1ram[ctl + 4] = k->state;
     cur_ctl = ctl;

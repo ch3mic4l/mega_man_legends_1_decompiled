@@ -61,39 +61,39 @@ void Shl06_initialize_spread_shots(StgHdlRec *header) {
     Nearobj_mask_clear(shot->f0D);
     rotation.vx = func_80039B80();
     Shl06_launch_shot(shot, rotation.vx, shot->f64);
-    child = func_80031598();
+    child = Pool_take_child_effect_slot();
     if (child != NULL) {
         Shl06_copy_shot((Shl06Rec *)shot, (Shl06Rec *)child);
         spread = (rand() & 0x1F) + 0x80;
         Shl06_launch_shot((StgRec *)child, rotation.vx, shot->f64 + spread);
     }
-    child = func_80031598();
+    child = Pool_take_child_effect_slot();
     if (child != NULL) {
         Shl06_copy_shot((Shl06Rec *)shot, (Shl06Rec *)child);
         spread = (rand() & 0x1F) - 0x80;
         Shl06_launch_shot((StgRec *)child, rotation.vx, shot->f64 + spread);
     }
     if (*(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x528) > 0) { /* PS1-layout: the player's signed level byte +0x528 */
-        child = func_80031598();
+        child = Pool_take_child_effect_slot();
         if (child != NULL) {
             Shl06_copy_shot((Shl06Rec *)shot, (Shl06Rec *)child);
             spread = (rand() & 0x1F) + 0x100;
             Shl06_launch_shot((StgRec *)child, rotation.vx, shot->f64 + spread);
         }
-        child = func_80031598();
+        child = Pool_take_child_effect_slot();
         if (child != NULL) {
             Shl06_copy_shot((Shl06Rec *)shot, (Shl06Rec *)child);
             spread = (rand() & 0x1F) - 0x100;
             Shl06_launch_shot((StgRec *)child, rotation.vx, shot->f64 + spread);
         }
         if (*(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x528) >= 2) { /* PS1-layout */
-            child = func_80031598();
+            child = Pool_take_child_effect_slot();
             if (child != NULL) {
                 Shl06_copy_shot((Shl06Rec *)shot, (Shl06Rec *)child);
                 spread = (rand() & 0x1F) + 0x180;
                 Shl06_launch_shot((StgRec *)child, rotation.vx, shot->f64 + spread);
             }
-            child = func_80031598();
+            child = Pool_take_child_effect_slot();
             if (child != NULL) {
                 Shl06_copy_shot((Shl06Rec *)shot, (Shl06Rec *)child);
                 spread = (rand() & 0x1F) - 0x180;
@@ -133,7 +133,7 @@ void Shl06_update_shot(StgHdlRec *header) {
 
     if (func_80037694((u8 *)shot, 0x20) != 0 || shot->f7C != 0) {
         Shl06_spawn_impact(shot);
-        func_80031930((u8 *)shot);
+        Pool_defer_child_effect_free((u8 *)shot);
         return;
     }
     ((StgMove *)shot)->fix2 = ((StgMove *)shot)->fix;
@@ -143,7 +143,7 @@ void Shl06_update_shot(StgHdlRec *header) {
     shot->f46 = (u16)shot->f46 + (u16)shot->f4E;
     shot->f48 = (u16)shot->f48 + (u16)shot->f50;
     if (shot->f0B++ >= 0x5A) {
-        func_80031930((u8 *)shot);
+        Pool_defer_child_effect_free((u8 *)shot);
         return;
     }
     /* NEEDED: caching the f1C reread changes 21 lines (448 B baseline). */

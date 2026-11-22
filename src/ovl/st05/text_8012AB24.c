@@ -44,7 +44,7 @@ extern s8 D_800C1B61[], D_800C356D[];
 extern s8 D_800B5320[], D_800B5321[], D_800B55FE[];
 extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
-void func_8005DC10(s32);
+void Map_overlay_select_stage_row(s32);
 void func_80106B28(void);
 s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
@@ -262,7 +262,7 @@ void func_80107950(TitleCtl *h);
 s32 func_80107CC8(TitleCtl *c);
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 void func_80109E70(StgRec *arg0);
 extern u32 D_80130AAC[];
 void func_8010A814(ObjHdr *h);
@@ -1072,11 +1072,11 @@ void func_8012B0B4(StgRec *obj) {
     obj->f08++;
 }
 
-s32 func_8004920C(s16 *p);
+s32 Map_ground_height(s16 *p);
 
 /* Fall step of the same object (sub-state 1 of func_8012B078's mode table): rebuilds the matrix at +0x18 as the identity each frame; f09 0 starts the fall (fall speed
  * word f4C = 0x400000 = 64.0, fixed-point height f48 = the position's y), then every frame lowers the height by the speed, slows the speed by 4.0 (it falls, then rises),
- * puts the integer height into the position and, while it is still above the ground (func_8004920C's height at the position minus 0x14), tumbles the matrix by
+ * puts the integer height into the position and, while it is still above the ground (Map_ground_height's height at the position minus 0x14), tumbles the matrix by
  * state * 16 about X and Y (state += 13 each frame); once at or below the ground it sets the position on the ground, lays the matrix flat (a quarter turn about X),
  * clears the state byte and moves the record to the next mode. The matrix is then scaled by func_8012B44C. The y values are 1/4 turn and 16.16 units; the word
  * views over the halfword pairs are PS1 layout. */
@@ -1104,7 +1104,7 @@ void func_8012B15C(StgRec *obj) {
         obj->f09++;
         /* fallthrough */
     case 1:
-        ground = func_8004920C((s16 *)&obj->f38) - 0x14;
+        ground = Map_ground_height((s16 *)&obj->f38) - 0x14;
         *(s32 *)((u8 *)obj + 0x48) -= *(s32 *)((u8 *)obj + 0x4C); /* PS1-layout */
         *(s32 *)((u8 *)obj + 0x4C) += -0x40000; /* PS1-layout */
         height = obj->f4A; /* the integer half of the fixed-point height f48, read once (u16: the original loads it with lhu and sign-extends it for the compare) */

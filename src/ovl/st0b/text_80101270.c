@@ -47,7 +47,7 @@ extern u8 D_80119260[];
 extern u8 D_801192C8[];
 extern u8 D_801192FC[];
 void func_8010037C(void);
-void func_8001DEE4(void);
+void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
 void func_80100570(void);
 extern s8 D_800C1B62[];
@@ -212,14 +212,14 @@ void func_80101480(StgRec *r) {
     func_8001F070();
 }
 
-void func_8001D974(void);
+void Game_advance_pending_chapter(void);
 extern u8 D_800C1B93[]; /* flag byte in Game_work */
 
 /* Only while D_80098A72 is 0, a switch on f05. Case 0 calls Cd_enqueue_2(0, 1, 0) and
  * func_8002EE90(0x7E, 0x80), then increments f05. Case 1 calls func_8003697C, sets D_800A395C to
  * 1, calls func_80039820 and func_80042314(player), then increments f05. Case 2 stores constants
  * into the D_800C3560 to D_800C3571 globals, clears the player f76 and D_800C1B93, sets mask 0x03
- * of the player f00, calls func_8001D974 and clears f00 of the record. Afterwards, whenever state
+ * of the player f00, calls Game_advance_pending_chapter and clears f00 of the record. Afterwards, whenever state
  * is nonzero, it calls func_8001EC0C and func_8001F070. */
 void func_80101524(StgRec *r) {
     PL_WORK *pl;
@@ -254,7 +254,7 @@ void func_80101524(StgRec *r) {
             D_800C1B93[0] = 0;
             pl = (PL_WORK *)D_800B51B0;
             pl->f00 |= 3;
-            func_8001D974();
+            Game_advance_pending_chapter();
             r->f00 = 0;
             break;
         }

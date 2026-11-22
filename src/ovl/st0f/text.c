@@ -15,7 +15,7 @@
 #include "ovl/stgrect.h"
 #include "playerpos.h"
 
-void func_8001DEE4(void);
+void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 extern s32 D_801058F8;
@@ -58,7 +58,7 @@ extern s8 D_800C356D[], D_800B55FE[];
 
 /* Draw set-up of the title entry D_800C1B61 selects. The entry's rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to scratchpad 0x40..0x47
  * (x, y, x + w, y + h as bytes, w and h as halfwords) and its word to 0x48, the clear area STAGE_CLEAR_FIRST to 0x4C, a word of the entry's table to 0x50. D_800B55FE is cleared first.
- * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (func_800371A0) are started and func_8005DC10(0) runs and the controller's next step func_80100210 follows. */
+ * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (func_800371A0) are started and Map_overlay_select_stage_row(0) runs and the controller's next step func_80100210 follows. */
 /* FAKEMATCH(F354): the table word's address is taken early, before the 0x48 store, and read once after it (the F354 early pointer, refused 2026-11-03) */
 void Stg_entry_setup(void) {
     s32 off;
@@ -86,14 +86,14 @@ void Stg_entry_setup(void) {
     func_8002EA50(PS1_P(u8, D_80104B24[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
     func_800371A0((u8 *)&D_80104D04[D_80104D14[entry] * 8], &D_80104C64[entry * 40]);
-    func_8005DC10(0);
+    Map_overlay_select_stage_row(0);
     func_80100210();
 }
 
-/* Calls func_8001DEE4(), then func_8001E4C4(&D_801058F8, &D_80105900[D_800C1B62[0]]), then
+/* Calls Scene_clear_spawned_actor_tracking(), then func_8001E4C4(&D_801058F8, &D_80105900[D_800C1B62[0]]), then
  * clears D_800989FC. */
 void func_80100210(void) {
-    func_8001DEE4();
+    Scene_clear_spawned_actor_tracking();
     func_8001E4C4((u8 *)&D_801058F8, (u8 *)&D_80105900[D_800C1B62[0]]);
     D_800989FC = 0;
 }

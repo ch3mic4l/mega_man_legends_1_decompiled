@@ -18,7 +18,7 @@
 #include "playerpos.h"
 #include "mojislot.h"
 #include "stage_id.h"
-void func_8001DEE4(void);
+void Scene_clear_spawned_actor_tracking(void);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
@@ -84,7 +84,7 @@ extern u8 D_800B51B9;
 u8 *func_8001EAE8(u8 *arg0);
 void func_80100DF0(StgRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
-void func_8001D974(void);
+void Game_advance_pending_chapter(void);
 void func_8002EE90(s32 a, s32 b);
 void func_8003697C(void);
 void func_80039820(void);
@@ -3223,16 +3223,16 @@ void Stg_award_a_turn(StgRec *rec) {
     }
 }
 
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 
-/* Spawns a child record from func_80031734(): it copies rec's f00/f02 and f38 (raised by 0x50),
+/* Spawns a child record from Pool_take_classE0_object(): it copies rec's f00/f02 and f38 (raised by 0x50),
  * links back to rec through the word at +0x44 and starts at state 2. rec then moves to state 1,
  * resets its matrix at +0x18 to the identity and turns it about Y by (s8)f0F * 64.
  * Nothing happens when no record is free. */
 void Stg_award_a_part_spawn(StgRec *rec) {
     StgRec *child;
 
-    child = (StgRec *)func_80031734();
+    child = (StgRec *)Pool_take_classE0_object();
     if (child != NULL) {
         /* Carry Q1: child may alias rec. The asm reads rec->f00 before the child
          * state store, and rec->f38.y before the child link/byte stores below. */

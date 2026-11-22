@@ -619,7 +619,7 @@ void Scene_idle_takeoff_hook(void) {
 
 extern s16 D_80098A72[]; /* the fade-in countdown; extent unknown, an incomplete array preserves absolute addressing */
 void Cd_enqueue_2(s32, s32, s32);
-void func_8001D974(void);
+void Game_advance_pending_chapter(void);
 s32 func_8001D878(void);
 s32 func_8001DE84(void);
 void func_8001E390(u32 which);
@@ -695,7 +695,7 @@ void Scene_step_flutter_takeoff(u8 *rec) {
             func_80042314(D_800B51B0);
             func_8001E390(0x2EB);
             func_8001DA8C(0x55);
-            func_8001D974();
+            Game_advance_pending_chapter();
         }
         break;
     }

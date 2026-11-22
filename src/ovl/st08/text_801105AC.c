@@ -38,7 +38,7 @@ extern u8 D_80112300[];
 extern u8 D_8011234C[];
 void func_8010031C(void);
 void func_8001DCD0(u32);
-void func_8001DEE4(void);
+void Scene_clear_spawned_actor_tracking(void);
 void func_8001E460(s32, s32, s32);
 void func_8001E4C4(u8 *, u8 *);
 s32 Sce_flag_test(u32 arg0);
@@ -91,7 +91,7 @@ typedef struct {
 } St08Obj;
 u8 *func_80031418(void);
 u8 *func_80031518(void);
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 void func_80101478();
 void Stg_spawn_score_scene_objects(void);
 void func_80101F84(void *arg0);
@@ -1028,7 +1028,7 @@ extern u8 D_80118469[];
 extern u8 D_8011846A[];
 extern u8 D_8011846B[];
 s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
-u8 *func_8002DD1C(u8 *arg0, u32 arg1, s32 arg2);
+u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 
 /* Per-frame step of the five animated tiles of this object (the twin of Stg_tile_anim_step): each slot counts its ticks down and, at zero, takes the
@@ -1051,7 +1051,7 @@ void func_80111B08(StgRec *r) {
                 slot[0x14] = 0; /* PS1-layout */
             }
             slot[0x19] = D_80118344[i][slot[0x14]].ticks; /* PS1-layout */
-            func_8002DD1C(buf, vec[2], i);
+            Table_copy_row8(buf, vec[2], i);
             buf[0] = D_80118468[i * 4] + D_80118344[i][slot[0x14]].frame * 0x30; /* PS1-layout */
             buf[2] = D_80118469[i * 4] + D_80118344[i][slot[0x14]].frame * 0x30; /* PS1-layout */
             buf[4] = D_8011846A[i * 4] + D_80118344[i][slot[0x14]].frame * 0x30; /* PS1-layout */
@@ -1136,7 +1136,7 @@ void Stg_tile_anim_step(StgRec *r) {
             }
             slot[0x16] = D_80118484[i][slot[0x14]].ticks; /* PS1-layout */
             func_8002DC84(vec, r->f1C, 0, 5);
-            func_8002DD1C(buf, vec[2], i);
+            Table_copy_row8(buf, vec[2], i);
             /* the frame goes through a left shift by 16 first: with plain shifts (frame << 6, (frame >> 2) * 48) the original's
                sll/srl pair is lost (16 differing lines) */
             frame16 = D_80118484[i][slot[0x14]].frame << 16; /* PS1-layout */

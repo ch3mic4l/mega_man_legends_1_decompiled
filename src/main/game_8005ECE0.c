@@ -516,7 +516,7 @@ void Start_choice_show_message(u32 *state_word) {
 
 extern s8 D_800C1B11; /* Game_work + 1: the sub-state */
 extern u32 D_80098958;
-void func_80016D64(void);
+void Sound_wait_for_fade_and_key_off(void);
 void Music_request_area_sequence_change(void);
 void func_8003B140(void);
 void func_8001B314(void);
@@ -573,7 +573,7 @@ void Start_choice_open_support(u32 *state_word) {
         }
         break;
     case 4:
-        func_80016D64();
+        Sound_wait_for_fade_and_key_off();
         func_8001B33C();
         func_8001B314();
         D_80098958 |= 0x800;
@@ -841,10 +841,10 @@ void Start_buster_bars_draw(void) {
  * player bytes +0x44F and +0x170), no answer runs Start_choice_cycle; 3 is the choice list (D_80098B2D picks the entry, Sce_flag_test asks whether it exists, the effects 0x2000x / 0x2001C / 0x20016
  * are its cursor, D_80098B30 bit 18 runs Start_buster_bars_begin_blend, an answer starts the entry's message 0xE4 + choice, the pad buttons 0x1008 leave); 4 and 5 wait for window bit 27 to clear and go back to
  * 3 and 1; 6 waits for the CD and clears the state word. Always returns 0. FUNCTIONAL: 24 differing lines of the asm (score 220, 1,252 B against 1,256: case 3's one Start_load_bar_targets(state_word, list_pos) call after the f172 test, the asm's shared tail, puts pl in s1; the asm copies the choice byte into a second register, this C does not; m7-regperm2); typed player fields, no second player pointer; the form with 16 lines (score 135) wrapped case 1 in a one-iteration do-while, a scheduling device, and was dropped by m7-dwaudit; docs/hard-ptrorder.md,
- * "The START-DOWN step"); test src/pc/functest/func_80060618.c. The screen is not identified, so the name stays. */
+ * "The START-DOWN step"); test src/pc/functest/Start_down_menu_step.c. */
 extern u8 D_80098B2D;
 
-s32 func_80060618(u32 *state_word) {
+s32 Start_down_menu_step(u32 *state_word) {
     u32 list_pos;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u16 pad = D_800C0C2A[0];
@@ -995,7 +995,7 @@ s32 func_80060618(u32 *state_word) {
     return 0;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80060618);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", Start_down_menu_step);
 #endif
 
 extern u32 D_8008CB64[]; /* a data word read as the message text address; unsized, so not gp-relative */
@@ -1042,9 +1042,9 @@ s32 Start_pad_layout_step(u32 *state_word) {
 
 extern u32 D_8008CE78;
 extern u32 D_8008CE84;
-void func_80013420(void);
-void func_80012F78(void (*fn)(void));
-void func_800665E8(void);
+void Title_run_task(void);
+void Thread_request_reopen(void (*fn)(void));
+void Card_clear_screen_work(void);
 void Cd_enqueue_2(s32 file, s32 routine, s32 extra);
 
 /* Offers two confirmations before returning from START to the title.
@@ -1080,13 +1080,13 @@ s32 Start_confirm_return_to_title(u32 *state_word) {
                 Moji_work_stop_all();
                 func_80063BA8();
                 func_80063EF0();
-                func_800665E8();
+                Card_clear_screen_work();
                 func_8001B314();
                 func_8001B33C();
                 Cd_enqueue_2(0, 1, 0);
                 func_8001DCD0(0x1FE);
                 D_80098AA8.state_sub = 1;
-                func_80012F78(func_80013420);
+                Thread_request_reopen(Title_run_task);
             }
         }
         break;
@@ -1748,7 +1748,7 @@ void func_80062118(s32 slot_index) {
     s32 charge_limit = func_80037604(D_800B51B0, slot_index);
     u32 *digits;
     u32 *disp_slot;
-    /* unused frame slot shared with the sibling functions func_8005CCF4 and Cd_state_read_chunks (their asm): the same 56 B frame, unused local area sp+16..23 */
+    /* unused frame slot shared with the sibling functions Hud_draw_weapon_gauge and Cd_state_read_chunks (their asm): the same 56 B frame, unused local area sp+16..23 */
     u8 pad[8];
 
     if (charge_limit < 0x7FFF) {

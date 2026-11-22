@@ -1469,7 +1469,7 @@ void Stg_actor_variant_init_alt(u8 *actor_bytes) {
     u8 *tail;
     s32 type_life;
 
-    func_8003354C((u8 *)rec);
+    Actor_reset_13_joint_scales((u8 *)rec);
     rec->f54 = 0;
     rec->f58 = 0;
     rec->f02 = 0x37;
