@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, tile bits, scratchpad offsets and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `Map_collide_move` (src/main/game_800485E4.c): the collision move of an actor. Stage rung of `build/pc/fncov/default.json`
  * (the stop at pass 7339 after func_8004B414's callers). Its callees Map_cells_around_point, Map_tile_by_index, Map_cell_index and Map_part_collide (with its own callees) run for real;
- * the box tests of the table D_8008AA24 are the real func_8004E304 behind recording wrappers (indices 0 and 1). The expectation comes from the original asm, read instruction by
+ * the box tests of the table D_8008AA24 are the real Map_classify_wall_box behind recording wrappers (indices 0 and 1). The expectation comes from the original asm, read instruction by
  * instruction (Map_collide_move.s of the matching build's split); S is the scratchpad:
  *
  *   - S+0xFF = 0; the 8 bytes at `dst` go to S+0xC8, the 8 bytes at `pos` to S+0xC0 (halfwords x y z pad: the working position), S+0xF6 = low byte of `mode`; the
@@ -30,7 +30,7 @@
  *
  * Map_part_collide (9,532 bytes, FUNCTIONAL C with its own test Map_part_collide.c) is the production callee here: a box test's nonzero answer hands every sub-part that is not skipped
  * to it (the box words, box[4] = org y + that sub-part's y0, box[5] = org y + its y1, the sub-part's type halfword, the test's result), and its result is `moved`. The box tests of
- * the table are the real func_8004E304 behind recording wrappers (indices 0 and 1: the game has it at both) and a trap (2..7: the game has func_8004E490, E750 and the FUNCTIONAL
+ * the table are the real Map_classify_wall_box behind recording wrappers (indices 0 and 1: the game has it at both) and a trap (2..7: the game has func_8004E490, E750 and the FUNCTIONAL
  * callees func_8004EA10, ECD0, EF90, F150 there; the scenes do not exercise indices 4..7: the first sub-part's type nibble, which picks the test, is 0 or 1; `bt_trap` counts and
  * returns 0, so a wrong index shows as a failed check, not as a call to address 0; the real table is in func_8004B414.c). The later sub-parts of a box carry any type, so BDC8's
  * whole jump table is reachable.
@@ -73,7 +73,7 @@
 #include "bdmodel.h"
 
 s32 Map_collide_move(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag);
-s32 func_8004E304(s16 *box, s32 arg1);
+s32 Map_classify_wall_box(s16 *box, s32 arg1);
 
 #define SP_LO 0x30u
 #define SP_LEN 0x110u /* the window 0x30..0x13F compared */
@@ -84,7 +84,7 @@ s32 func_8004E304(s16 *box, s32 arg1);
 typedef struct {
     s16 box[4];
     s32 type;
-    int idx; /* which table entry answered: 0 or 1 (func_8004E304) */
+    int idx; /* which table entry answered: 0 or 1 (Map_classify_wall_box) */
 } Call;
 
 static Call spy_log[LOGMAX];
@@ -104,11 +104,11 @@ static void spy_add(int idx, const s16 *box, s32 type) {
 
 static s32 bt0(s16 *box, s32 type) {
     spy_add(0, box, type);
-    return func_8004E304(box, type);
+    return Map_classify_wall_box(box, type);
 }
 static s32 bt1(s16 *box, s32 type) {
     spy_add(1, box, type);
-    return func_8004E304(box, type);
+    return Map_classify_wall_box(box, type);
 }
 static s32 bt_trap(s16 *box, s32 type) {
     (void)box;
@@ -683,7 +683,7 @@ static const Fx fixtures[] = {
     {.name = "flag 0x8000: a type >= 0x100 box needs no skip", .pos = {0, 0x40, 0, 0x1234}, .dst = {0, 0x20, 0, 0x5678}, .mode = 0x55, .flag = 0x8000,
      .w12c = 0x10, .w12e = 0x10, .tile = {1}, .rec = {{.nbox = 1, .box = {{-5, 5, -5, 5, 1, {{-5, 5, 0x0200, 0x0000}}}}}},
      .ret = 0, .c = {0, 0x40, 0}, .dd = {0, 0x20, 0}, .dvis = 1, .d = {0, 0x20, 0}, .n = 1, .list = {34}},
-    /* ---- the production Map_part_collide behind the real func_8004E304 (index 0): the box (0x30, 0x60) of the sub-part gives lo = 0x30 - 12E = 0x20 and hi = 0x60 - 12C = 0x50 (box scene G,
+    /* ---- the production Map_part_collide behind the real Map_classify_wall_box (index 0): the box (0x30, 0x60) of the sub-part gives lo = 0x30 - 12E = 0x20 and hi = 0x60 - 12C = 0x50 (box scene G,
      * 12C = 12E = 0x10); the working y 0x40 lies between. The rows are derived by hand from BDC8's asm and the callees' rows (Map_edge_move.c: the probes S+0xD0/D2/D4 against the
      * distances e, the moves, S+0xFF after a move: 2 for an x move to the left edge, 1 to the right, 8 / 4 for z, 0x20 / 0x10 for y); F2 = lo and FA = hi are stored by every body
      * that gets past the range test (all but type 0 and the types >= 0x56). A pass that has a nonzero BDC8 result goes to the adjustment at once: the passes below that end in

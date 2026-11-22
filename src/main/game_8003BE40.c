@@ -286,7 +286,7 @@ void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *arg0);
 s32 func_8004B414(u8 *rec);
 u16 Stage_trigger_test(u8 *rec);
-void func_80053158(u8 *rec, u8 *o);
+void Contact_carry_actor_pose(u8 *rec, u8 *o);
 void Contact_carry_actor_saved_pose(u8 *rec, u8 *o);
 void Shadow_queue_actor_unclamped(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Actor_texture_select_cells(s32 rec, u32 cell_a, u32 cell_b);
@@ -308,7 +308,7 @@ void Actor_frame_update(u8 *rec) {
         *(s16 *)(rec + 0x4E) = 0;
     }
     if ((u8)(rec[8] - 1) < 2 && *(s8 *)(rec + 0x76) != 0) {
-        func_80053158(rec, PS1_P(u8, *(u32 *)(rec + 0xC0))); /* PS1-layout */
+        Contact_carry_actor_pose(rec, PS1_P(u8, *(u32 *)(rec + 0xC0))); /* PS1-layout */
     }
     if (rec[8] == 3 && *(s8 *)(rec + 0x76) != 0) {
         Contact_carry_actor_saved_pose(rec, PS1_P(u8, *(u32 *)(rec + 0xC0))); /* PS1-layout */

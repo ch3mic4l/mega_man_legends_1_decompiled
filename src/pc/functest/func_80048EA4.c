@@ -30,7 +30,7 @@
 #include <string.h>
 
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
-s32 func_8004E304(s16 *box, s32 arg1);
+s32 Map_classify_wall_box(s16 *box, s32 arg1);
 s32 func_8004E490(s16 *box, s32 arg1);
 s32 Map_clip_wall_left_top(s16 *box, s32 arg1);
 s32 func_8004EA10(s16 *box, s32 arg1);
@@ -63,7 +63,7 @@ static s32 box_8004F150(s16 *box, s32 type) {
 
 /* the box tests the table names, as PS1 code addresses (the types the generator draws use the entries 0, 1, 5, 6, 7) */
 static const Ps1FnEntry r4_e[] = {
-    {PS1_KSEG0_BASE + 0x4E304u, (void (*)(void))func_8004E304},
+    {PS1_KSEG0_BASE + 0x4E304u, (void (*)(void))Map_classify_wall_box},
     {PS1_KSEG0_BASE + 0x4E490u, (void (*)(void))func_8004E490},
     {PS1_KSEG0_BASE + 0x4E750u, (void (*)(void))Map_clip_wall_left_top},
     {PS1_KSEG0_BASE + 0x4EA10u, (void (*)(void))func_8004EA10},
@@ -71,12 +71,12 @@ static const Ps1FnEntry r4_e[] = {
     {PS1_KSEG0_BASE + 0x4EF90u, (void (*)(void))box_8004EF90},
     {PS1_KSEG0_BASE + 0x4F150u, (void (*)(void))box_8004F150},
 };
-static const char *const r4_n[] = {"func_8004E304", "func_8004E490", "Map_clip_wall_left_top", "func_8004EA10", "Map_clip_wall_left_bottom", "func_8004EF90", "func_8004F150"};
+static const char *const r4_n[] = {"Map_classify_wall_box", "func_8004E490", "Map_clip_wall_left_top", "func_8004EA10", "Map_clip_wall_left_bottom", "func_8004EF90", "func_8004F150"};
 static const Ps1FnTable r4_t = {r4_e, r4_n, 7, NULL, 0};
 
 static void set_table(TsScene *s) {
-    s->table[0] = PS1_FN_ADDR(func_8004E304);
-    s->table[1] = PS1_FN_ADDR(func_8004E304);
+    s->table[0] = PS1_FN_ADDR(Map_classify_wall_box);
+    s->table[1] = PS1_FN_ADDR(Map_classify_wall_box);
     s->table[2] = PS1_FN_ADDR(func_8004E490);
     s->table[3] = PS1_FN_ADDR(Map_clip_wall_left_top);
     s->table[4] = PS1_FN_ADDR(func_8004EA10);

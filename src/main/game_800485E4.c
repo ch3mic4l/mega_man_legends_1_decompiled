@@ -1569,7 +1569,7 @@ s32 Contact_move_effect(StgPos *position, StgPos *previous_pos, s32 mode, void *
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/Map_collide_move.c (pc_functest: 48 truth-table rows and random scenes against a model of the asm walk, on the production callees Map_cells_around_point, Map_tile_by_index, Map_cell_index and Map_part_collide (its asm model, bdmodel.h, in the walk's model) behind the real box tests func_8004E304 at the table's indices 0 and 1: BDC8's arguments, its nonzero result, the adjustment's additions of 0x106/0x108/0x10A and the shifts of nonzero corrections are covered; the box tests at indices 2..7 are not reached by the scenes); a match attempt (20 minutes: the plain scratchpad form compiles to 1,740 bytes against 1,820, frame 0x80 against 0x70, cc1 keeps the addresses of 0xD2 and 0xC2 in stack slots; volatile accesses 1,988 bytes) was not close; m7-lane6big5 brought it to 1,840 of 1,820 bytes, docs/hard-m7-lane6.md; m7-lane6big6
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/Map_collide_move.c (pc_functest: 48 truth-table rows and random scenes against a model of the asm walk, on the production callees Map_cells_around_point, Map_tile_by_index, Map_cell_index and Map_part_collide (its asm model, bdmodel.h, in the walk's model) behind the real box tests Map_classify_wall_box at the table's indices 0 and 1: BDC8's arguments, its nonzero result, the adjustment's additions of 0x106/0x108/0x10A and the shifts of nonzero corrections are covered; the box tests at indices 2..7 are not reached by the scenes); a match attempt (20 minutes: the plain scratchpad form compiles to 1,740 bytes against 1,820, frame 0x80 against 0x70, cc1 keeps the addresses of 0xD2 and 0xC2 in stack slots; volatile accesses 1,988 bytes) was not close; m7-lane6big5 brought it to 1,840 of 1,820 bytes, docs/hard-m7-lane6.md; m7-lane6big6
  * from 237 differing lines, score 8,243 to 168 lines, 1,824 bytes, score 5,278 (tools/diff.py --nonmatching): the passes and the cells as the asm's gotos (a cell loop
  * written as a for or a do-while 1,844 bytes, 5,965), `flag ^ 0x8000` once per pass, the part's top read at part + 2, the adjustment written out plainly (in one block
  * with its reads first 5,588). The residue: cc1 keeps the addresses of 0xC2, 0xD2 and 0xC4 in registers across the function (the asm builds each access from lui; y read
@@ -2336,7 +2336,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_part_collide);
 /* Wall box slots 0 and 1 subtract the scratchpad offsets in place and test
  * the point from the scratchpad. Returns 0 outside. Inside, stores the
  * box bounds and returns 1 plus the comparison bits for the two diagonals. */
-s32 func_8004E304(s16 *box, s32 unused_type) {
+s32 Map_classify_wall_box(s16 *box, s32 unused_type) {
     s32 x0, x1, y0, y1;
     s32 point_x, point_y;
     s32 diagonal_bits;
@@ -2371,7 +2371,7 @@ int func_8004E488(void) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004E490.c (pc_functest: the left-leaning wall clip on every box position, both signs, the scratchpad offsets and the 32-bit products); the title-rung RAM compare (M7) is pending. */
-/* The same box clip as func_8004E304 for a slanted wall, the left-leaning kind (type == 0x25 flips the sign of the offsets): moves the box
+/* The same box clip as Map_classify_wall_box for a slanted wall, the left-leaning kind (type == 0x25 flips the sign of the offsets): moves the box
  * box[0..1] (x), box[2..3] (y) by the scratchpad offsets (0x126, 0x124, 0x12A, 0x128), trims its right edge to the line through the point (halfwords
  * 0xC0, 0xC4) and its top edge likewise, stores the trimmed box in 0xF0, 0xF8, 0xF4 and 0xFC, and returns 0 when the point (0xC0, 0xC4) is outside it,
  * 1 when the second point (0xC8, 0xCC) lies beyond the slanted edge in either axis and 2 otherwise. */
@@ -4599,7 +4599,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Contact_push_out);
 /* Carries the actor with the contacted object's translation and change of turn.
  * Actor_frame_update uses this path for actions 1 and 2. It rounds the result
  * into the actor's short position and adds the object's yaw delta. */
-void func_80053158(u8 *actor, u8 *carrier) {
+void Contact_carry_actor_pose(u8 *actor, u8 *carrier) {
     /* PS1-layout: actor and carrier are raw records; actor +0x14 (position), +0x1C (fixed-point position), +0x56 (angle); carrier +0x1C, +0x34 (vectors), +0x54..+0x60 (angles) */
     MATRIX rotation;
     VECTOR position;

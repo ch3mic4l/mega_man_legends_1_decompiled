@@ -1030,3 +1030,5 @@ Stage_reset_tagged_counter = 0x8003BD0C; // type:func
 Stage_count_tagged_records = 0x8003BDC0; // type:func
 Math_elevation_between_positions = 0x8003129C; // type:func
 Camera_set_view_from_eye = 0x800384F0; // type:func
+Map_classify_wall_box = 0x8004E304; // type:func
+Contact_carry_actor_pose = 0x80053158; // type:func
