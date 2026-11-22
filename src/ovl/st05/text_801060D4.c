@@ -845,12 +845,13 @@ void func_80107364(TitleCtl *h) {
     }
 }
 
-/* When state == 0: func_80105C18(0xC), func_80105C18(0x19), state = 0xFF. */
-void func_801073E0(TitleCtl *ctl) {
-    if (ctl->state == 0) {
+/* Area 2 handler of the Downtown area table D_80130890 (D_80130930[5]): on its first step (state 0) spawns lists 0xC and
+ * 0x19 through func_80105C18, then marks the step 0xFF (done). */
+void St05_spawn_area_lists_0C_19(TitleCtl *area) {
+    if (area->state == 0) {
         func_80105C18(0xC);
         func_80105C18(0x19);
-        ctl->state = 0xFF;
+        area->state = 0xFF;
     }
 }
 /* When f04 == 0: unless func_80107D68() & 0xFF, func_80105C18(0xD) and, when func_80048E18(D_80130984) == 0x100, func_80105E2C(0). Then f04 = 0xFF. */
@@ -868,12 +869,13 @@ void func_8010742C(TitleCtl *h) {
     }
 }
 
-/* When state == 0: func_80105C18(0xE), func_80105C18(0x19), state = 0xFF. */
-void func_801074A8(TitleCtl *ctl) {
-    if (ctl->state == 0) {
+/* Area 2 handler of the Downtown area table D_801308A4 (D_80130930[6]): on its first step (state 0) spawns lists 0xE and
+ * 0x19 through func_80105C18, then marks the step 0xFF (done). */
+void St05_spawn_area_lists_0E_19(TitleCtl *area) {
+    if (area->state == 0) {
         func_80105C18(0xE);
         func_80105C18(0x19);
-        ctl->state = 0xFF;
+        area->state = 0xFF;
     }
 }
 
