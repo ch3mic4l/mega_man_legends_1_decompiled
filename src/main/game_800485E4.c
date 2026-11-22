@@ -5979,12 +5979,12 @@ void Moji_draw_AD_choice_toggle_cursor(MojiSlot *slot) {
             u8 *d = PS1_P(u8, slot->draw);
 
             code = d[*PS1_P(u8, D_8008D0D4[d[3]]) + 5];
-            Moji_start_slot_message(d[4], text, code);
+            Moji_start_slot_message(d[4], text, code); /* PS1-layout */
         } else {
             u8 *d = PS1_P(u8, slot->draw);
 
             text = D_8008CACC[d[*PS1_P(u8, D_8008D0D4[d[3]]) + 5]];
-            Moji_start_slot_message(d[4], text, code);
+            Moji_start_slot_message(d[4], text, code); /* PS1-layout */
         }
         PS1_P(u8, slot->draw)[7] = 0x60;
         slot->w74 = slot->draw + 7;
