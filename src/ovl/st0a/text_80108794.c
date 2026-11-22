@@ -776,7 +776,7 @@ STATIC_ASSERT(STG_OFF(StgSub2E8, side_sound_timer) == 0x49, stgsub2e8_side_sound
  * (sounds 0xA0/0xA2; func_80031F84 sets state and fAC), runs the D_801161A0[f09] handler while scene byte 0 is 0,
  * then animates with func_80032538 and func_8003346C; mask 0x08 of the sub-record f4A also calls func_80051B68 and
  * func_800341BC. */
-void func_80109664(u8 *h) { /* the type D_80116194 is called as */
+void Stg_turning_actor_update(u8 *h) { /* the type D_80116194 is called as */
     StgRec *rec = (StgRec *)h;
     StgSub2E8 *s = (StgSub2E8 *)((u8 *)rec + 0x2E8); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
