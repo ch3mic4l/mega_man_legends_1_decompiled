@@ -114,8 +114,7 @@ typedef struct {
     s16 fA;
     u8 padC[2];
     s16 damage_timer;
-    SVECTOR anchor;
-    u8 pad18[0x20];
+    u8 pad10[0x28];
     s16 f38;
     s16 f3A;
     s16 f3C;
@@ -124,7 +123,6 @@ typedef struct {
 PS1_LAYOUT(StgGrp14, 0x40);
 STATIC_ASSERT(STG_OFF(StgGrp14, fA) == 0xA, stggrp14_off_fA);
 STATIC_ASSERT(STG_OFF(StgGrp14, damage_timer) == 0xE, stggrp14_damage_timer_off);
-STATIC_ASSERT(STG_OFF(StgGrp14, anchor) == 0x10, stggrp14_anchor_off);
 STATIC_ASSERT(STG_OFF(StgGrp14, f38) == 0x38, stggrp14_off_f38);
 STATIC_ASSERT(STG_OFF(StgGrp14, f3A) == 0x3A, stggrp14_off_f3A);
 STATIC_ASSERT(STG_OFF(StgGrp14, f3C) == 0x3C, stggrp14_off_f3C);
@@ -780,16 +778,14 @@ extern u32 D_80098844;
 
 /* The call is written in each arm: one shared call (flags in a local) takes the argument registers differently. */
 s32 func_8010DDD0(StgRec *r) {
-    StgGrp14 *group = (StgGrp14 *)((u8 *)r + 0x328); /* PS1-layout */
-
-    if (r->f09 == 6 && r->f0B == 1) {
+    if ((*(u32 *)((u8 *)r + 8) /* PS1-layout */ & 0xFF00FF00) == 0x01000600) {
         r->f334 = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xB]; /* PS1-layout: model record byte */
-        group->anchor = r->f180[8];
-        func_800341BC((u8 *)&group->anchor, 0x80, 0, 0x8000, r->f01, (u8 *)r + 0x340 /* PS1-layout: two-word near-object owner */, (u16)r->f334 | 0x05880000, 0x800000, 0);
+        *(StgPos *)((u8 *)r + 0x338) /* PS1-layout */ = *(StgPos *)&r->f180[8];
+        func_800341BC((u8 *)r + 0x338 /* PS1-layout */, 0x80, 0, 0x8000, r->f01, (u8 *)r + 0x340 /* PS1-layout */, (u16)r->f334 | 0x05880000, 0x800000, 0);
     } else {
         r->f334 = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xA]; /* PS1-layout: model record byte */
-        group->anchor = r->f180[0];
-        func_800341BC((u8 *)&group->anchor, 0x80, 0, 0x8000, r->f01, (u8 *)r + 0x340 /* PS1-layout: two-word near-object owner */, (u16)r->f334 | 0x04880000, 0x800000, 0);
+        *(StgPos *)((u8 *)r + 0x338) /* PS1-layout */ = *(StgPos *)&r->f180[0];
+        func_800341BC((u8 *)r + 0x338 /* PS1-layout */, 0x80, 0, 0x8000, r->f01, (u8 *)r + 0x340 /* PS1-layout */, (u16)r->f334 | 0x04880000, 0x800000, 0);
     }
     return 1;
 }
