@@ -8677,3 +8677,22 @@ The lane report records the remaining proposals and cross-overlay families.
 | `st1a 0x8011259C` | `MainGate_step_actor_tracks` | 92 | Behaviour (m7-stgsingle3 r1, named in m7-stgsingle11 r1). The callback word at 0x8012D640 dispatches `D_801321F8[f08]`, then steps both tracks. The record at `+0x348` is passed as a `StgRec *` view. |
 | `st1a 0x801125F8` | `MainGate_step_scripted_text_actor` | 388 | Behaviour (m7-stgsingle11 r1). Linked D_8012D644[0], reached from D_8012D648[0x5D]. D_80132200 dispatches MainGate_init_scripted_text_actor and MainGate_step_actor_cue_run. The callback advances StgTextCur and uses its clip entry and draw mode. |
 | `st1a 0x801281F8` | `MainGate_step_kind_3B_vertical_actor` | 280 | Behaviour (m7-stgsingle11 r1). The linked callback in D_8012DA0C[0x3B] dispatches D_801336B8. MainGate_init_kind_3B_vertical_actor sets the initial step; the vertical motion cues update it before the actor transform is rebuilt. |
+
+## m7-fnname5 r1
+
+Naming pass on main FUNCTIONAL functions still `func_` (identifiers and comments only, PS1 bytes unchanged; each name has its own
+`docs/naming.md` row). 23 named, 12,800 B:
+- Proposals now free: `Camera_build_eye` (func_8001E550), `Pool_flush_pending_frees` (func_80031AA4), `Actor_aim_turn_step`
+  (func_80042094; free after decomp's work reached master).
+- `game_80037534.c`: `Camera_build_orbit_matrix`, `Stage_idx_break_cell_step`, `Camera_scene_reset`; `game_8003BE40.c`:
+  `Actor_try_ledge_step`, `Actor_action_aim_target`; `game_8002D004.c`: `Pool_reset_actor_pools`, `Stage_spawn_entry_list`.
+- `game_800485E4.c`: `Map_clip_diamond`, `Map_clip_wall_right_top`, `Map_clip_wall_right_bottom`, `Map_clip_octagon`, `Map_probe_floor`,
+  `Map_probe_trigger_part`, `Map_probe_move_blocked`, `Moji_start_slot_message`.
+- `game_8005ECE0.c`: `Start_buster_bar_draw`, `Start_reset_player_if_changed`; `game_80017618.c`: `Memory_range_zero`,
+  `Memory_copy_blocks32`, `Sound_stop_used_slots` (its old comment said it starts the sounds; both callees stop sequence players).
+
+Left, because the rename would add a branch conflict (section skip rule): `Hud_row_remove_object` (func_8005D6E8; farmhits),
+`Bearing_step_toward_angle` (func_80031D5C; farmhits, lane4, lane6), `Bearing_turn_quadrant` (func_80031F84; lane6), `Shadow_queue_actor`
+(func_8002C8CC; farmhits, lane3, lane6), and the unnamed func_8002EE90 (farmhits, lane4), func_8004AC8C (lane6), func_8004B414 (lane3,
+lane6). `func_80067E6C` got a comment only (its caller `Game_init_state`); what its records are is not established. The st09 and st14
+comments next to lane6's lines keep `func_80031AA4`.
