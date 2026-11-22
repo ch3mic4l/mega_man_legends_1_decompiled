@@ -1963,6 +1963,7 @@ void Sound_command_start_sequence(u8 *request) {
     if (PS1_GET_BYTE_QUAD_WORD(request[4], request[5], request[6], request[7]) == 0 &&
         slot->played && slot->cmd == (s16)PS1_GET_BYTES_HALF(request + 2)) return;
     if ((command[2] & 15) < slot->prio) return;
+    /* Keep both mode reads. Caching them shrinks the PS1 command by one word. */
     if (slot->acc != -1 && slot->mode != -1) {
         if (slot->mode == 0) {
             func_80070114(slot->acc);
