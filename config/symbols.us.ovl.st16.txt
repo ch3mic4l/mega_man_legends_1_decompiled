@@ -34,4 +34,3 @@ Stg_step_flight_variant_animation = 0x80101C4C; // type:func
 Stg_step_flight_actor_rise = 0x80101B20; // type:func
 St16_step_flight_actor_height_ramps = 0x80100F68; // type:func
 St16_cue_request_0A_and_switch_actor_flags = 0x80100A08; // type:func
-Stg_cue_start_linked_flight_phase = 0x801003D8; // type:func
