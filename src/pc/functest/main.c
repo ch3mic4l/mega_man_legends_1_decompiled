@@ -914,7 +914,7 @@ static const struct {
 
     {"st06_func_801160B4", functest_st06_func_801160B4},
     {"st06_func_80116294", functest_st06_func_80116294},
-    {"st06_func_801157A0", functest_st06_func_801157A0},
+    {"st06_St06_step_scene_effect_model", functest_st06_St06_step_scene_effect_model},
     {"st06_func_80116D28", functest_st06_func_80116D28},
     {"st06_func_801144DC", functest_st06_func_801144DC},
     {"st0f_func_801043CC", functest_st0f_func_801043CC},

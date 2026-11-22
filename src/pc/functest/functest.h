@@ -927,7 +927,7 @@ void functest_st19_Stg_near_actor_init(void);
 
 void functest_st06_func_801160B4(void);
 void functest_st06_func_80116294(void);
-void functest_st06_func_801157A0(void);
+void functest_st06_St06_step_scene_effect_model(void);
 void functest_st06_func_80116D28(void);
 void functest_st06_func_801144DC(void);
 void functest_st0f_func_801043CC(void);

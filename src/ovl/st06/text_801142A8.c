@@ -669,31 +669,30 @@ void func_80115764(ObjHdr *h) {
     PS1_FN(StgFxFn, D_80125568[fx_rec->f3])(fx_rec);
 }
 
-/* When f08 == 0: ORs 2 into f00, calls func_8002F9C4(r, 0), sets f158 = 0x04000400, the word at +0x15C = 0x400, f15E = 0x4210, f56 = 0x8C0,
- * calls func_800322A8(r, 3, 0) and f08 += 1. Every call: fFC = 0xB when (D_800C4C58 & 7) >= 4, else 1; pos2 = pos, fix2 = fix, rot2 = rot;
- * calls func_80032488(r). */
-void func_801157A0(StgFx *h) {
-    StgRec *r = (StgRec *)h;
+/* Sets up the effect model on its first step, then updates fFC
+ * from the shared counter, saves the pose and advances animation. */
+void St06_step_scene_effect_model(StgFx *effect) {
+    StgRec *actor = (StgRec *)effect;
 
-    if (r->f08 == 0) {
-        r->f00 |= 2;
-        func_8002F9C4((u8 *)r, 0);
-        r->f158 = 0x04000400;
-        STG_SET_SCALEZ_COLOUR(r, 0x400, 0);
-        r->f15E = 0x4210;
-        r->f56 = 0x8C0;
-        func_800322A8((u8 *)r, 3, 0);
-        r->f08 = r->f08 + 1;
+    if (actor->f08 == 0) {
+        actor->f00 |= 2;
+        func_8002F9C4((u8 *)actor, 0);
+        actor->f158 = 0x04000400;
+        STG_SET_SCALEZ_COLOUR(actor, 0x400, 0);
+        actor->f15E = 0x4210;
+        actor->f56 = 0x8C0;
+        func_800322A8((u8 *)actor, 3, 0);
+        actor->f08 = actor->f08 + 1;
     }
     if ((D_800C4C58 & 7) >= 4) {
-        r->fFC = 0xB;
+        actor->fFC = 0xB;
     } else {
-        r->fFC = 1;
+        actor->fFC = 1;
     }
-    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
-    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
-    ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
-    func_80032488((u8 *)r);
+    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+    ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+    func_80032488((u8 *)actor);
 }
 
 extern u32 D_8012556C[];
