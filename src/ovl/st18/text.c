@@ -76,11 +76,11 @@ extern s8 D_800C356D[];
 void func_80022FD4(u32 *tab);
 void func_8002EA50(u8 *, s32);
 void func_800371A0(u8 *, u8 *);
-void func_8005DC10(s32);
+void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st18's copy of the family in the st0f..st1e overlays; the form is the one in st1e:Stg_entry_setup without the x byte pointer): the entry's
  * rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after func_80022FD4 on the entry's list;
- * D_800B55FE is cleared; then the spawn list (func_8002EA50), the block and record (func_800371A0), func_8005DC10(0) and the controller's next step func_801001D8 follow. */
+ * D_800B55FE is cleared; then the spawn list (func_8002EA50), the block and record (func_800371A0), Map_overlay_select_stage_row(0) and the controller's next step func_801001D8 follow. */
 /* FAKEMATCH(F354): the table word's address is taken early, before the 0x48 store, and read once after it (the F354 early pointer, refused 2026-11-03) */
 void Stg_entry_setup(void) {
     s32 off;
@@ -110,7 +110,7 @@ void Stg_entry_setup(void) {
     func_8002EA50(PS1_P(u8, D_80101F9C[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
     func_800371A0((u8 *)&D_80102044[D_801020C4[entry] * 8], &D_80101FCC[entry * 40]);
-    func_8005DC10(0);
+    Map_overlay_select_stage_row(0);
     func_801001D8();
 }
 
@@ -148,7 +148,7 @@ void func_80100288(StgRec *r) {}
 /* Empty: the body does nothing. */
 void func_80100290(StgRec *r) {}
 
-void func_801004C8(StgRec *);
+void St18_step_type_0E_frame_pairs(StgRec *);
 
 /* Seeds the type 0x0E child effect's packet fields and random frame variant,
  * then runs its first frame update. */
@@ -167,7 +167,7 @@ void St18_init_type_0E_child_effect(StgRec *record) {
     effect->f26 = 0;
     effect->f38.z = 0;
     effect->f08 += 1;
-    func_801004C8(record);
+    St18_step_type_0E_frame_pairs(record);
 }
 
 /* Step of a rising stage object: in state 0 counts f0D up (state 1 at 0x10), turns f38.z by 128 and places f2C/f34 at the
@@ -223,16 +223,32 @@ extern u8 D_80102174[]; /* the frame count of each table, indexed by f0F */
 extern u32 D_80102178[]; /* a table of handler addresses (StgFn), indexed by f08 */
 extern u32 D_80102184[]; /* a table of handler addresses (StgFn), indexed by f08 */
 
-/* A StgFx handler (D_80102128 / D_80102178 / D_80102184 slots call it as a StgRec one). Every access casts h itself: a StgFx *arg0 = (StgFx *)h local
- * gets its own register (an extra s1 and a 8-byte larger frame, 18 differing lines). */
-void func_801004C8(StgRec *h) {
+/* Signed upper halfwords of the three 16.16 positions in the 0x48-byte StgFx slot. */
+typedef struct {
+    u8 pad00[0x2E];
+    s16 x;
+    u16 y_fraction;
+    s16 y;
+    u16 z_fraction;
+    s16 z;
+} St18ChildPosition;
+PS1_LAYOUT(St18ChildPosition, 0x38);
+STATIC_ASSERT(STG_OFF(St18ChildPosition, x) == 0x2E, st18_child_x_off);
+STATIC_ASSERT(STG_OFF(St18ChildPosition, y) == 0x32, st18_child_y_off);
+STATIC_ASSERT(STG_OFF(St18ChildPosition, z) == 0x36, st18_child_z_off);
+
+/* Step the type 0x0E child's motion and refresh its draw packet.
+ * Copy the integer position, compute rotation and step the selected
+ * frame table, wrapping at the variant's frame count. */
+/* NEEDED (formlint): a local holding the StgFx view changes 18 lines and increases the frame by eight bytes. */
+void St18_step_type_0E_frame_pairs(StgRec *h) {
     s32 x, y, w; /* s32 temporaries: an s16 copy folds to lhu where the original has lh */
     u8 *pair;
 
     PS1_FN(StgFn, D_80102128[((StgFx *)h)->f09])(h);
-    x = ((StgMove *)h)->pos2.y; /* PS1-layout */
-    y = ((StgMove *)h)->pos2.w; /* PS1-layout */
-    w = *(s16 *)((u8 *)h + 0x36); /* PS1-layout */
+    x = ((St18ChildPosition *)h)->x;
+    y = ((St18ChildPosition *)h)->y;
+    w = ((St18ChildPosition *)h)->z;
     ((StgFx *)h)->f1C = x;
     ((StgFx *)h)->f1E = y;
     ((StgFx *)h)->f20 = w;

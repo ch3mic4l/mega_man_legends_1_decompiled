@@ -48,29 +48,29 @@ extern s8 D_800C1B61[], D_800C356D[];
 extern s8 D_800B5320[], D_800B5321[], D_800B55FE[];
 extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
-void func_8005DC10(s32);
+void Map_overlay_select_stage_row(s32);
 void func_80106B28(void);
 s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
-void func_80100B5C(TitleCtl *arg0);
+void Title_step_linked_actor_modes(TitleCtl *controller);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
 void func_80100D90(TitleCtl *h);
 void func_8003187C(u8 *rec);
-void func_801011A0(TitleCtl *h);
+void Title_open_message_05_and_release_actor(TitleCtl *h);
 void func_80101220(TitleCtl *arg0);
-void func_80101228(TitleCtl *h);
+void Title_open_message_0E_and_cue_paprika(TitleCtl *h);
 void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
 extern s8 D_8012E45C;
 extern s8 D_8012E45D;
-void func_8010127C(TitleCtl *h);
+void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
 void func_801013E0(StgHdlRec *arg0);
 void func_801016E8(TitleCtl *arg0);
 u8 *func_80031418(void);
 u8 *func_80031498(void);
 void func_80030150(s32 *, s16 *);
-void func_801016F0(void);
+void St05_spawn_tron_talk_point_and_paprika(void);
 extern u8 D_800A395A;
 extern u8 D_800A395B;
 extern s32 D_8012E874[0x1D];
@@ -85,7 +85,7 @@ void func_80101BE4(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
 void Pool_free_below_entry_area(u8 *);
 extern s16 D_800B51B8;
-void func_80101ED0(TitleCtl *h);
+void Title_request_stream_55(TitleCtl *handler);
 typedef struct {
     u8 pad0[0xA];
     s16 fA;         /* 0x0A */
@@ -118,12 +118,12 @@ extern s16 D_800B55F4;
 extern u8 D_800B55F8;
 extern s8 D_800B5318;
 extern s8 D_800B5319;
-void func_801021F4(TitleCtl *arg0);
-void func_80102374(TitleCtl *h);
+void St05_step_title_scene_channel_ramp(TitleCtl *arg0);
+void Title_step_actor_mode_5_and_fade(TitleCtl *handler);
 extern s8 D_800B5224[];
 extern s16 D_80137DA8;
-void func_801023AC(TitleCtl *h);
-void func_8010249C(TitleCtl *h);
+void Title_step_scene_player_arc(TitleCtl *h);
+void Title_finish_scene_player_arc(TitleCtl *h);
 void func_80102854(TitleCtl *h);
 void func_801028B8(TitleCtl *arg0);
 extern s16 D_800C3560;
@@ -143,15 +143,15 @@ void func_80102A6C(StgRec *arg0);
 void func_80103558(TitleCtl *arg0);
 void func_80103768(s32);
 void func_801037CC(u8 *);
-void func_80103560(TitleCtl *h);
-void func_80103744(StgRec *rec);
-void func_80103610(TitleCtl *h);
+void St05_step_intro_cursor_cues(TitleCtl *h);
+void St05_advance_intro_actor_mode(StgRec *rec);
+void St05_finish_intro_cursor_cues(TitleCtl *h);
 void func_80031988(u8 *arg0);
 extern u8 D_800A3B40[];
 extern u8 D_8012EF28[0x14];
-void func_80103660(TitleCtl *arg0);
+void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *arg0);
 extern u8 D_8012EF3C[];
-void func_801036C8(TitleCtl *h);
+void St05_spawn_intro_actor_on_cue(TitleCtl *h);
 void func_80103734(TitleCtl *arg0);
 void func_8010373C(TitleCtl *arg0);
 typedef struct {
@@ -266,7 +266,7 @@ void func_80107950(TitleCtl *h);
 s32 func_80107CC8(TitleCtl *c);
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 void func_80109E70(StgRec *arg0);
 extern u32 D_80130AAC[];
 void func_8010A814(ObjHdr *h);
@@ -905,15 +905,11 @@ void func_80113100(StgRec *obj) {
     }
 }
 
-/* Sub-state 8 of the sub-record at +0x328 (D_80131398[8], so StgFn): selected by f09 = 8, which no store in the overlay's C or asm gives to this object class either (see func_80113100) [A] (docs/pc-card-t9.md, T9ze). State 0 sets the state 1, the byte +0xAC to 1, the sub-record's
- * counter +8 to 0, its countdown +4 to 8 and bit 7 of the byte +0xE; state 1 turns the heading +0x56 toward the vector +0x14 of the object D_801380A0 holds for the byte +0xD (func_80031BEC, limit 0x20)
- * while the countdown runs down, and when it is 0 and the turn comes to 0 and that object has bit 4 or bit 6 in its byte +0xE, goes to state 2: the companion (the sub-record's address at +0x44) gets the byte
- * +0xE = the byte +0xD, the 8 bytes +0x54 of the object, the height +0x16 = the object's halfword +0x182 - 0xD0 (also as the word +0x20 shifted up by 16), the byte +9 = 0x12 and the halfword +0xA = 0; state 2
- * waits until the object linked at +0x36C has the byte +0xD equal to 1, then state 3, +0xAC = 2, countdown 8, bit 4 of the byte +0xE; state 3 counts down and below 0 clears +0xAC, bit 7 and bits 1 and 4 of the
- * byte +0xE and sets the sub-record's flags bit 0.
- * The companion link (sub-record +0x44, the word at +0x36C) is 0 when St05_init_near_object_with_companion found the 16-slot pool full (seen on Redux and the PC on the uptown
- * attack, m7-lowram2); the original follows it untested into low RAM, so the PC does too (PS1_P_LOW). */
-void func_801132AC(StgRec *obj) {
+/* Aims at the selected target, configures the companion and waits for
+ * its acknowledgement before the closing countdown. The companion
+ * link can be zero when its pool is full (m7-lowram2). The original
+ * follows it into low RAM through PS1_P_LOW. */
+void Stg_step_aimed_companion_release(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
     s32 yaw;
 
@@ -966,12 +962,9 @@ void func_801132AC(StgRec *obj) {
 }
 
 extern u8 D_800B51B0[];
-/* Sub-state 4 of func_8011214C (the sub-state table D_80131398, entry 4): the part turns toward the player. The sub-record's word +0x54 is set to the address of the player's
- * record every frame, and the target is the vector at +0x3E8 in it. The step byte +0xA is 0 until bit 3 of the byte +0xF of the near-object entry (sub-record +0x34) is set, then
- * 1: the counters at sub-record +0x38 (7) and +0x8 (0) are set, bit 2 of the flags is set and the sounds 0xE1 and 0xE2 play at the object's position; step 2 is the turning:
- * the heading +0x56 turns toward the target by up to 0x80 per frame (func_80031BEC) and the two pitch angles at sub-record +0x40 and +0x42 (func_80031CA4, from the vectors
- * at +0x198 and +0x1A8) the same; when all three steps are 0 the sub-state becomes 5 and the step 0. */
-void func_801134E0(StgRec *obj) {
+/* After the near-object signal, turns one heading and two pitch angles
+ * toward the player. All three must settle before it advances to mode 5. */
+void St05_step_near_object_face_player(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
     s32 yaw;
     s32 pitch_a;
@@ -1007,7 +1000,7 @@ void func_801134E0(StgRec *obj) {
     }
 }
 
-/* Entry 5 of the sub-state table D_80131398 (the stage object with the sub-record at +0x328; the turn of func_801134E0 is entry 4):
+/* Entry 5 of the sub-state table D_80131398 (the stage object with the sub-record at +0x328; the turn of St05_step_near_object_face_player is entry 4):
  * the two sounds of its part. Argument: the object. State 0 looks at the flag byte at +0xF of the record that sub +0x34 points
  * to: bit 0x20 sends the object to f08 = 1, f09 = 3 (state byte cleared); bit 0x10 starts the first phase. The first phase (state 1)
  * sets fAC = 1, an eight-frame countdown in sub f4, clears sub f8 and the bit 0x10, and plays sound 0xDF at the object; state 2 waits

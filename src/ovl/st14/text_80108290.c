@@ -567,7 +567,7 @@ void func_80108E68(ObjHdr *hdr) {
 
 extern u8 D_80115B28[];
 void Stg_actor_variant_step(u8 *);
-void func_8003354C(u8 *);
+void Actor_reset_13_joint_scales(u8 *);
 /* Sets the actor type, life and variant fields from the descriptor table.
  * Initializes the motion block, starts its animation and enters its first tick. */
 /* FAKEMATCH(D7, edited body): holds the hit member address across func_800322A8 for the damage store (2026-10-26). */
@@ -577,7 +577,7 @@ void Stg_actor_variant_init(u8 *obj) {
     s32 type_life;
     u32 type_flags;
 
-    func_8003354C((u8 *)actor);
+    Actor_reset_13_joint_scales((u8 *)actor);
     actor->f54 = 0;
     actor->f58 = 0;
     actor->f00 |= 2;
@@ -1932,11 +1932,11 @@ void Stg_take_hit_stun_threshold(StgRec *r);
 void func_8010BC50(StgRec *r);
 void Stg_ground_check_flags(StgRec *r);
 
-/* Per-frame step of a stage object (its kind is not known; the mode handlers are the table D_80115BEC, indexed by f09): saves the position, fixed-point position and rotation
- * (pos2, fix2, rot2), sets the colour halfword f15E to 0x4210 and copies the animation number fAC to fAD (the previous one), then runs Stg_take_hit_stun_threshold. Unless f08 is 2 it
- * steps the chase record at +0x348 (StgChase348: func_8003648C, result stored in hit at +0x358), calls the mode handler, restarts the animation when fAC changed (func_800322A8; the plain tick
- * func_80032488 otherwise), runs Stg_ground_check_flags and func_8010BC50 and, with f00 bit 1 set, draws the object (func_8002C8CC). */
-void func_8010B840(StgRec *rec) {
+/* Mode slot 1 of the actor (st14 D_80115BD4; slot 0 Stg_actor_init): the per-frame update. Saves pos/fix/rot to pos2/fix2/rot2, sets
+ * f15E to 0x4210 and keeps fAC and f74, runs Stg_take_hit_stun_threshold and, unless f08 is 2, stores the func_8003648C chase result
+ * at +0x358 and runs the f09 state D_80115BEC[f09], then steps the animation, checks the ground (Stg_ground_check_flags) and queues
+ * the shadow (func_8002C8CC, 0x78) when f00 bit 1 is set. */
+void Stg_actor_update(StgRec *rec) {
     StgMove *mv = (StgMove *)rec; /* PS1-layout */
     StgChase348 *tail = (StgChase348 *)((u8 *)rec + 0x348); /* PS1-layout; D7 ruling: a typed sub-record, two field uses (chase, hit) */
 
@@ -2544,7 +2544,7 @@ void Stg_init_lake_group_actor(StgRec *actor) {
 }
 
 void St14_spawn_crossing_fx(StgRec *, s32);
-void func_8010DB28(StgRec *);
+void St14_select_group_motion_state(StgRec *);
 s32 func_8010DEF8(StgRec *);
 extern u32 D_80115C2C[];
 
@@ -2553,7 +2553,7 @@ extern u32 D_80115C2C[];
  * pos.x: cross = (pos.x >= -0x500) when pos2.x < -0x500; cross = 2 when pos2.x >= -0x2FF and
  * pos.x < -0x2FF; cross = 3 when pos2.x >= 0x101 and pos.x < 0x101; cross = 4 when pos2.x <
  * -0x100 and pos.x >= -0x100 (later tests override earlier). When cross != 0: St14_spawn_crossing_fx(rec,
- * cross - 1). When mask 0x01 of f32C is set: func_8010DB28(rec), the halfword at +0xA = 0, and
+ * cross - 1). When mask 0x01 of f32C is set: St14_select_group_motion_state(rec), the halfword at +0xA = 0, and
  * that mask is cleared. Then the halfword at +0x336 counts down when nonzero, and the word at
  * +0x340 = 0. */
 void func_8010C830(StgRec *rec) {
@@ -2589,7 +2589,7 @@ void func_8010C830(StgRec *rec) {
         St14_spawn_crossing_fx(rec, cross - 1);
     }
     if (*(u16 *)(sub + 4) /* PS1-layout */ & 1) {
-        func_8010DB28(rec);
+        St14_select_group_motion_state(rec);
         STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         *(u16 *)(sub + 4) = *(u16 *)(sub + 4) & 0xFFFE; /* PS1-layout */
     }

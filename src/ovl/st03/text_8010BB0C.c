@@ -740,20 +740,18 @@ void func_8010C954(StgRec *rec) {
 u8 *func_80036294(s32 arg);
 void func_8002FEA4(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 
-/* A two-state approach step: state 0 steps to 1, sets +0xAC = 1, the speed +0x44 = 0x2C and the turn step +0x64 = 0x20 and copies the position of the object func_80036294
- * finds for the id +0x0C into the target +0x354; state 1 (and the fresh state 0) turns the heading +0x56 toward the target by func_80031BEC's angle, moves by the speed
- * (func_8002FEA4), plays sound 0x10A while the animation byte +0xA6 is 1 and, once the squared x/z distance to the target is under 0x800, stops (+0xAC, +0x44, +0x64 = 0),
- * steps to state 2 and sets scene flag 0x606. Other states do nothing. */
-void func_8010C974(StgRec *r) {
-    u8 st; /* codegen: a byte copy of the state (lbu, then andi for the widened compares); an s32 or u32 local changes 9 lines and shrinks the function from 324 to 316 bytes */
+/* Walks to the registered near object at speed 0x2C and plays the
+ * step cue during the walk. Stops and sets 0x606 on arrival. */
+void St03_step_slow_walk_to_near_object(StgRec *rec) {
+    u8 entry_state; /* codegen: a byte copy of the state (lbu, then andi for the widened compares); an s32 or u32 local changes 9 lines and shrinks the function from 324 to 316 bytes */
     s32 state;
     s32 turn;
     s32 dx;
     s32 dz;
     u8 *target;
 
-    st = r->state;
-    state = st; /* codegen: the compares use a widened signed copy of the byte (andi, then slti); comparing the u8 itself gives sltiu */
+    entry_state = rec->state;
+    state = entry_state; /* codegen: the compares use a widened signed copy of the byte (andi, then slti); comparing the u8 itself gives sltiu */
     if (state != 1) { /* codegen: the two-case switch is written as the compare chain the original dispatch produces (mode 1 first, then the range, then mode 0) */
         if (state >= 2) {
             return;
@@ -761,26 +759,26 @@ void func_8010C974(StgRec *r) {
         if (state != 0) {
             return;
         }
-        r->state = st + 1;
-        r->fAC = 1;
-        r->f44 = 0x2C;
-        r->f64 = 0x20;
-        target = func_80036294(r->f0C);
-        *(Bytes8 *)&r->f354 = *(Bytes8 *)(target + 0x14); /* PS1-layout */
+        rec->state = entry_state + 1;
+        rec->fAC = 1;
+        rec->f44 = 0x2C;
+        rec->f64 = 0x20;
+        target = func_80036294(rec->f0C);
+        *(Bytes8 *)&rec->f354 = *(Bytes8 *)(target + 0x14); /* PS1-layout */
     }
-    turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&r->f354, r->f56, r->f64);
-    r->f56 = (r->f56 + turn) & 0xFFF;
-    func_8002FEA4((u8 *)r, r->f44, 0, 0);
-    if (r->fA6 == 1) {
+    turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&rec->f354, rec->f56, rec->f64);
+    rec->f56 = (rec->f56 + turn) & 0xFFF;
+    func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
+    if (rec->fA6 == 1) {
         func_8001A008(0x10A, 0, 0);
     }
-    dx = r->pos.x - r->f354.x;
-    dz = r->pos.z - r->f354.z;
+    dx = rec->pos.x - rec->f354.x;
+    dz = rec->pos.z - rec->f354.z;
     if (dx * dx + dz * dz < 0x800) {
-        r->fAC = 0;
-        r->f44 = 0;
-        r->f64 = 0;
-        r->state++;
+        rec->fAC = 0;
+        rec->f44 = 0;
+        rec->f64 = 0;
+        rec->state++;
         func_8001DA8C(0x606);
     }
 }

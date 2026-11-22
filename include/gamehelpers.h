@@ -31,13 +31,13 @@ void func_8001B2F0(s16 voice);
 void func_80012ECC(void);
 
 /* One item of the lit-model lists (src/main/game_80037534.c; Light_stage_models and Light_fixed_models hand it each eight-byte entry) */
-void func_8003A918(u8 *item);
+void Light_bake_item_faces(u8 *item);
 
 /* Helpers used when opening, stepping and closing the START menu. */
-void func_8001F5E4(void);
+void Stage_sync_player_sounds(void);
 void Start_init_menu_state(void);
 /* Returns the increment to add to the menu's sub-state. */
-s32 func_8005EC34(void);
+s32 Start_step_menu_screen(void);
 
 /* The player's sound requests on the return to play (src/main/game_8005ECE0.c, C): each screen that hands back to play (main state 3, step 1) calls it,
  * Start_menu_state (state 4, START), Map_view_state (state 7, the map view) and Island_map_screen_state (state 8, SELECT). It takes the player's record (D_800B51B0; a host pointer on the PC). */
@@ -55,7 +55,7 @@ void Buster_sort_parts_by_stat1(u8 *unused); /* the siblings of Buster_sort_part
 void Buster_sort_parts_by_stat2(u8 *unused);
 void Buster_sort_parts_by_stat3(u8 *unused);
 void Buster_sort_parts_by_stat4(u8 *unused); /* sorts the player's 32 list bytes at +0x454 by a key byte of the rows at 0x8008FE60 (game_8005ECE0.c; the argument is not used) */
-void Buster_levels_rebuild(void); /* called by the message-window answer command func_800598C8 after its list swap; takes no argument (the asm overwrites a0 at once); C in game_8005ECE0.c */
+void Buster_levels_rebuild(void); /* called by the message-window answer command Moji_cmd_E4_answer_swap after its list swap; takes no argument (the asm overwrites a0 at once); C in game_8005ECE0.c */
 
 /* One of the four 12-byte records at Screen_fx_slot (the screen-effect slots that func_80064060 steps by the handler Screen_fx_handlers[kind]): the active byte, the started byte, the handler kind, a parameter, a mode byte and a word */
 typedef struct {
@@ -108,16 +108,16 @@ u32 Start_strip_digits_draw(u32 prim, u32 xy, s32 value, s32 flags);
 /* The second digit drawer (src/main/game_8005ECE0.c, asm): same arguments and result as Start_strip_digits_draw; func_80062118 calls it for the two status numbers */
 u32 Start_pair_digits_draw(u32 prim, u32 xy, s32 value, s32 flags);
 
-/* The frame's display work (src/main/game_800485E4.c): draws the 7 x 5 sprite grid into the display buffer's ordering table; Title_continue_step and func_8005EC34 call it */
+/* The frame's display work (src/main/game_800485E4.c): draws the 7 x 5 sprite grid into the display buffer's ordering table; Title_continue_step and Start_step_menu_screen call it */
 void Menu_draw_backdrop(void);
 
-/* The type of the START screen's step routines (the table D_8008DBB0, called by func_8005EC34 through PS1_FN with the address of the state word D_800A38F0; the answer is added to the step number) */
+/* The type of the START screen's step routines (the table D_8008DBB0, called by Start_step_menu_screen through PS1_FN with the address of the state word D_800A38F0; the answer is added to the step number) */
 typedef s32 StateStepFn(u32 *state_word);
 
 /* The START screen's second step (entry 1 of D_8008DBB0; src/main/game_8005ECE0.c, MATCHING; its test is src/pc/functest/Start_select_main_step.c, which asserts the type): draws the status strip, then
  * chooses the next step from the message window's answer or the pad */
 StateStepFn Start_select_main_step;
-StateStepFn func_80060618; /* the START-DOWN step (src/main/game_8005ECE0.c, FUNCTIONAL; test src/pc/functest/func_80060618.c) */
+StateStepFn Start_down_menu_step; /* the START-DOWN step (src/main/game_8005ECE0.c, FUNCTIONAL; test src/pc/functest/Start_down_menu_step.c) */
 
 /* The type of the stage-load step routines (the tables Fade_task_handlers and D_800821BC, called through PS1_FN) */
 typedef void ModeFn(void);
@@ -149,7 +149,7 @@ void Model_draw_jointed(u8 *obj);
  * amount, a mode word (0 in the call) and a selector (0 in the call): it adds the amount to the Zenny D_800C1B2C, clamped, and subtracts it from D_800C1B30 (selector 0) or D_800C1B34 */
 void Player_refill_selected_weapon(void);
 void func_8005C24C(s32 value);
-/* Sets the byte D_80098830 from the low byte of a word (src/main/game_800485E4.c, C): func_80060618 passes the unnarrowed sum slot + 0x80, so the parameter is a word and the byte store narrows */
+/* Sets the byte D_80098830 from the low byte of a word (src/main/game_800485E4.c, C): Start_down_menu_step passes the unnarrowed sum slot + 0x80, so the parameter is a word and the byte store narrows */
 void func_8005C218(s32 value);
 void func_80053AA4(s32 slot);
 /* Sets the word D_80098AF4 (src/main/game_800485E4.c, C): the SUPPORT screen's weapon steps hand it the price (ten times a table halfword) of the part the cursor is on, and the stage text calls it too */
@@ -170,7 +170,7 @@ static inline s32 Zenny_spent_sub(s32 total, s32 cost) {
     return total - cost;
 }
 /* The sibling of Game_zenny_add for the other pick-up kinds (game_800426F8.c, asm): an amount (a halfword, loaded unsigned) and a mode word (0 in the call); Stage_effect_pickup_test calls it. */
-void func_80043340(s32 amount, s32 player_slot);
+void Player_change_life(s32 amount, s32 player_slot);
 /* The pick-up test of a stage effect record (src/main/game_80043F34.c, FUNCTIONAL; test src/pc/functest/Stage_effect_pickup_test.c): rec is the host pointer of the record. */
 void Stage_effect_pickup_test(u8 *rec);
 /* The model draw (game_8001F23C.c, FUNCTIONAL): draws the record at rec (the block at +0x14 of a SUPPORT work record) with the flag byte; and the 64-entry sine table (game.c fills it, step 0x40 of 0x1000). */

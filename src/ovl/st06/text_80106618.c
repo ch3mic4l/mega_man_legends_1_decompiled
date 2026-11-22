@@ -71,10 +71,10 @@ void func_80106720(u8 *h) {
     func_80030150(((StgMotionArr *)h)->fix.values, ((StgMotionArr *)h)->pos.values);
 }
 
-/* At f10 (+0x10) == 0: D_800B55E0 = 0xFE3E0000, D_800B55D8 = 0, D_800B55DC = 0, D_800B55F2 = 0x800. */
-void func_80106780(StgHdlRec *h) {
-    StgRec *stg = (StgRec *)h;
-    if (stg->f10 == 0) {
+/* Set the player's saved position and heading on the first frame of the license scene. */
+void St06_place_player_for_license_scene(StgHdlRec *handler) {
+    StgRec *scene = (StgRec *)handler;
+    if (scene->f10 == 0) {
         D_800B55E0 = 0xFE3E0000;
         D_800B55D8 = 0;
         D_800B55DC = 0;
@@ -129,13 +129,13 @@ void func_8010687C(StgHdlRec *h) {
  * func_8001DE84() is non-zero; falls into 4. 4: runs func_8010687C, func_80106720(Player_work), func_8001EC0C and
  * func_8001F070; if still at step 4 moves to 0xB. 10: func_80053AA4(0), Cd_enqueue_2(0, 1, 0), D_800A395C = 1,
  * func_80039820, func_8001DA8C(0x52B), step. 11: func_80042314(Player_work), D_800A395C = 1, Camera_reset_behind_player, D_800989FD = 1,
- * clears byte 0, func_8001E3F0(0x16), func_8001D974. */
+ * clears byte 0, func_8001E3F0(0x16), Game_advance_pending_chapter. */
 /* Switch on the step byte f04 (+0x04). 0: when func_80042238(Player_work) is non-zero calls func_801067CC and
  * func_8001EC0C and steps. 1, 2: step. 3: steps if the first byte of the fA4 (+0xA4) table is 0xFF; jumps to step 10 if
  * func_8001DE84() is non-zero; falls into 4. 4: runs func_8010687C, func_80106720(Player_work), func_8001EC0C and
  * func_8001F070; if still at step 4 moves to 0xB. 10: func_80053AA4(0), Cd_enqueue_2(0, 1, 0), D_800A395C = 1,
  * func_80039820, func_8001DA8C(0x52B), step. 11: func_80042314(Player_work), D_800A395C = 1, Camera_reset_behind_player, D_800989FD = 1,
- * clears byte 0, func_8001E3F0(0x16), func_8001D974. */
+ * clears byte 0, func_8001E3F0(0x16), Game_advance_pending_chapter. */
 void func_801068BC(StgHdlRec *h) {
     switch (h->pad0[4]) {
     case 0:
@@ -181,7 +181,7 @@ void func_801068BC(StgHdlRec *h) {
         D_800989FD = 1;
         h->pad0[0] = 0;
         func_8001E3F0(0x16);
-        func_8001D974();
+        Game_advance_pending_chapter();
         break;
     }
 }

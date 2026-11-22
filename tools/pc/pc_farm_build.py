@@ -17,9 +17,12 @@ What it does, in this order (every farm command runs from inside /farm/home/chri
 4. the job (job.sh, in the run folder on the NFS: the farm's /scratch is a tmpfs sized to -m) unpacks the tree, makes a uv venv with
    requirements.txt's pins, runs `configure_pc.py --repo-root <this tree>` and `--sanitize` (PC_REPO_ROOT names this tree, where the
    programs run), `ninja -j16` for build/pc (`pc` plus DISC_PROGRAMS, the disc checks' programs outside `pc`) and then
-   build/pc-san (pc-san reuses build/pc's SDL3), records memory.peak and packs the top-level programs (build/pc/pc_*, build/pc-san/pc_*) and each tree's syms.ld into out.tar.zst with its sha256;
+   build/pc-san (pc-san reuses build/pc's SDL3), records memory.peak and packs the top-level programs (build/pc/pc_*, build/pc-san/pc_*), their
+   build-revision sidecars (pc_*.rev: the link step's build_rev.py records the packed snapshot's revision and dirty flag, read here from git
+   (never an inherited MML_BUILD_REV) just before packing, checked again after it (snapshot_prov(): `none` when the checkout moved or a clean
+   claim's pack differs from HEAD) and passed as job.sh's 4th argument, MML_BUILD_REV) and each tree's syms.ld into out.tar.zst with its sha256;
 5. waits (`farm wait ID` in 300 s steps), judges the job by `farm status --json` and job.sh's status file, fetches out.tar.zst,
-   checks its sha256 and unpacks it here;
+   checks its sha256 and unpacks it here (every old local pc_*.rev sidecar deleted first);
 5b. a job the farm ended by its time limit or reported lost is resubmitted once with the same options and the next attempt's key
    after the run folder's job outputs are deleted (the upload stays). A second failure fails the run.
 5a. core fallback (m7-farmfit1, user 2026-11-17): a first job of more than FALLBACK_CPUS cores still `queued` FALLBACK_WAIT seconds
@@ -95,6 +98,7 @@ import secrets
 import shlex
 import shutil
 import subprocess
+import tarfile
 import sys
 import tempfile
 import time
@@ -103,6 +107,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import functest_farm as ff                       # noqa: E402  (the farm plumbing: Remote, Signals, keys, the local window)
+import build_rev                                # noqa: E402  (the link step's build-revision sidecars: the packed snapshot's provenance)
 
 KEY_PREFIX = "mml-pcb-"
 RUN_PREFIX = "pcb-"
@@ -140,7 +145,7 @@ DISC_PROGRAMS = ("build/pc/pc_cdcheck", "build/pc/pc_xacheck", "build/pc/pc_data
 JOB_SH = r"""#!/bin/bash
 # pc_farm_build.py's farm job (generated; see tools/pc/pc_farm_build.py): unpack the tree, build build/pc and build/pc-san, pack the programs.
 set -uo pipefail
-REPO_ROOT=$1 FORCE_FAIL=$2 JOBS=$3
+REPO_ROOT=$1 FORCE_FAIL=$2 JOBS=$3 PROV=${4:-none}
 D=$(pwd -P)
 exec 3>&1 >>"$D/build.log" 2>&1
 st() { printf '%s\n' "$*" > "$D/status.tmp" && mv -f "$D/status.tmp" "$D/status"; }
@@ -151,7 +156,8 @@ echo "== $(hostname) $(date -Is) cpus=$(nproc)"
 mkdir tree && cd tree || fail "mkdir tree"
 zstd -dc ../src.tar.zst | tar --no-same-owner -xf - || fail "unpack"
 # MML_SDL3_HEADLESS: the farm image has no X11/Wayland development packages (tools/pc/build_sdl3.py); PC_JOBS: its job cap
-export UV_CACHE_DIR=$D/.uv UV_PYTHON_INSTALL_DIR=$D/.uvpy MML_CPP=cpp MML_SDL3_HEADLESS=1 PC_JOBS=$JOBS
+# MML_BUILD_REV: the packed snapshot's revision (it has no .git): the link step's build_rev.py sidecars record it
+export UV_CACHE_DIR=$D/.uv UV_PYTHON_INSTALL_DIR=$D/.uvpy MML_CPP=cpp MML_SDL3_HEADLESS=1 PC_JOBS=$JOBS MML_BUILD_REV=$PROV
 uv venv -q --python '>=3.12' .venv || fail "uv venv"
 uv pip install -q --python .venv/bin/python @PIPS@ || fail "uv pip install"
 export PATH=$PWD/.venv/bin:$PATH
@@ -170,7 +176,9 @@ progs=$(find build/pc build/pc-san -maxdepth 1 -type f -name 'pc_*' -perm -u+x |
 [ -n "$progs" ] || fail "no programs built"
 # each tree's syms.ld too: the disc checks (pc-cd, pc-gtelib) read it beside the program; ci_local runs them all with --no-build
 for s in build/pc/syms.ld build/pc-san/syms.ld; do [ -f "$s" ] || fail "$s not built"; done
-printf '%s\n' $progs build/pc/syms.ld build/pc-san/syms.ld | tar -cf - -T - | zstd -q -3 -T"$JOBS" > ../out.tar.zst || fail "pack"
+# the link step's build-revision sidecars (pc_functest.rev, tools/pc/build_rev.py) go back with their programs
+revs=$(find build/pc build/pc-san -maxdepth 1 -type f -name 'pc_*.rev' | sort)
+printf '%s\n' $progs $revs build/pc/syms.ld build/pc-san/syms.ld | tar -cf - -T - | zstd -q -3 -T"$JOBS" > ../out.tar.zst || fail "pack"
 (cd .. && sha256sum out.tar.zst > out.sha256) || fail "sha256"
 echo "== build/pc $(tail -n1 "$D/time.pc"), build/pc-san $(tail -n1 "$D/time.san") (wall user sys); peak $peak"
 st ok "$(printf '%s\n' $progs | wc -l)" "$wall" "$peak" "$(tail -n1 "$D/time.pc" | tr ' ' ,)" "$(tail -n1 "$D/time.san" | tr ' ' ,)"
@@ -290,6 +298,193 @@ def make_pack(root, dest, zstd):
     return len(files), dest.stat().st_size
 
 
+# what GNU tar's --exclude-vcs leaves out of the pack (make_pack): a tracked file under one of these names is no packed input
+VCS_NAMES = {"CVS", ".cvsignore", "RCS", "SCCS", ".git", ".gitignore", ".gitattributes", ".gitmodules", ".arch-ids", "{arch}", "=RELEASE-ID",
+             "=meta-update", "=update", ".bzr", ".bzrignore", ".bzrtags", ".hg", ".hgignore", ".hgtags", "_darcs"}
+
+
+# m7-checkhard4 #5: a submodule whose worktree keeps tracked patches applied (`ignore = dirty` in .gitmodules): its packed files are the
+# pinned commit plus REV's patches under this directory, applied as tools/maspsx-patch.sh does (a throwaway index)
+SUB_PATCHES = {"tools/maspsx": "tools/maspsx-patches/"}
+
+
+def _vcs(name):
+    return bool(VCS_NAMES.intersection(name.split("/")))
+
+
+def _gitlink_blobs(root, rev, sub, oid):
+    """{path: (is link, blob oid)} of the submodule at `sub` (relative to `root`) pinned at `oid`, with SUB_PATCHES' patches of REV
+    applied, and the nested gitlinks [(path, oid)]; None when the submodule's repository or a patch cannot be read."""
+    sub_dir = Path(root) / sub
+    with tempfile.TemporaryDirectory(prefix="pc-farm-sub-") as tmp:
+        env = dict(os.environ, GIT_INDEX_FILE=str(Path(tmp) / "index"))
+        git = lambda *a, **k: subprocess.run(["git", "-C", str(sub_dir), *a], env=env, capture_output=True, **k)
+        if git("read-tree", oid).returncode:
+            return None
+        pdir = SUB_PATCHES.get(sub)
+        if pdir:
+            names = subprocess.run(["git", "-C", str(root), "ls-tree", "--name-only", rev, pdir], capture_output=True, text=True)
+            if names.returncode:
+                return None
+            for pp in sorted(n for n in names.stdout.splitlines() if n.endswith(".patch")):
+                body = subprocess.run(["git", "-C", str(root), "show", f"{rev}:{pp}"], capture_output=True)
+                if body.returncode or git("apply", "--cached", "-", input=body.stdout).returncode:
+                    return None
+        ls = git("ls-files", "-s", "-z")
+        if ls.returncode:
+            return None
+    want, links = {}, []
+    for ent in ls.stdout.split(b"\0"):
+        if not ent:
+            continue
+        meta, path = ent.split(b"\t", 1)
+        mode, oid2, _stage = meta.split()
+        name = f"{sub}/{path.decode('utf-8', 'surrogateescape')}"
+        if mode == b"160000":
+            links.append((name, oid2.decode()))
+        elif not _vcs(name):
+            want[name] = (mode == b"120000", oid2.decode())
+    return want, links
+
+
+def expected_members(root, rev):
+    """({path: (is link, blob oid)} of every file make_pack packs from REV: the commit's blobs and, for each gitlink (tools/libchdr, ...),
+    the blobs of its pinned commit (SUB_PATCHES applied), recursively; [gitlink path, ...]) or None when one cannot be read."""
+    ls = subprocess.run(["git", "-C", str(root), "ls-tree", "-r", "-z", rev], capture_output=True)
+    if ls.returncode:
+        return None
+    want, links = {}, []
+    for ent in ls.stdout.split(b"\0"):
+        if not ent:
+            continue
+        meta, path = ent.split(b"\t", 1)
+        mode, kind, oid = meta.split()
+        name = path.decode("utf-8", "surrogateescape")
+        if kind == b"commit":
+            links.append((name, oid.decode()))
+        elif kind == b"blob" and not _vcs(name):
+            want[name] = (mode == b"120000", oid.decode())
+    subs = []
+    while links:
+        sub, oid = links.pop()
+        got = _gitlink_blobs(root, rev, sub, oid)
+        if got is None:
+            return None
+        want.update(got[0])
+        links += got[1]
+        subs.append(sub)
+    return want, subs
+
+
+# m7-checkhard4fix #1: the generated and external inputs pack_list adds besides the claimed revision's files, named one by one (git
+# ignore rules are no proof: a commit can force-track an ignored path, and a checkout race packs it): the PS1 build outputs configure_pc
+# reads (build/us/main.elf, the linker scripts and splat's undefined-symbol lists, the overlay outputs), the splat inputs outside
+# config/ and src/ (the disc extracts), objdiff.json and the SDL3 source with its hash. A path is matched whole (`[^/]+` never spans a
+# directory); anything else is no inventory member.
+GENERATED_INPUTS = [re.compile(x) for x in (
+    r"build/us/main\.elf", r"build/us/[^/]+\.ld", r"build/us/[^/]+\.undefined_(funcs|syms)_auto\.txt", r"build/us/ovl/[^/]+",
+    r"extract/us/disc/[^/]+", r"objdiff\.json", r"bin/\.sdl3-src\.sha256", r"bin/sdl3-src/.+")]
+# m7-checkhard5 #1: an overlay extract is an input only when it is one of the splat configs' input paths of the claimed revision
+# (splat_inputs_at(); a direct child of extract/us/ovl/ is no proof: a checkout race can pack a force-tracked extract/us/ovl/extra.c)
+OVL_EXTRACTS = "extract/us/ovl/"
+# configure's own unit and splat input logic, its yaml read from the claimed revision (`git show REV:path`), not the working tree
+SPLAT_INPUTS_AT = (
+    "import os, subprocess, sys, yaml\n"
+    "root, rev = sys.argv[1], sys.argv[2]\n"
+    "sys.path.insert(0, sys.argv[3])\n"
+    "import configure\n"
+    "def load(path):\n"
+    "    r = subprocess.run(['git', '-C', root, 'show', f'{rev}:{os.fspath(path)}'], capture_output=True)\n"
+    "    if r.returncode:\n"
+    "        raise SystemExit(f'cannot read {path} at {rev}')\n"
+    "    return yaml.safe_load(r.stdout)\n"
+    "configure.load_yaml = load\n"
+    "for name, u in configure.load_units('us').items():\n"
+    "    for p in configure.splat_inputs(u['splat'])[0]:\n"
+    "        print(os.path.relpath(p, configure.ROOT).replace(os.sep, '/'))\n")
+# the cache files a gitlink's worktree holds that tar packs with it (a gitlink is one ls-files path, packed recursively): Python
+# bytecode under __pycache__ (tools/decomp-permuter, tools/asm-differ, tools/maspsx run from their checkouts)
+SUBMODULE_CACHE = re.compile(r"(.+/)?__pycache__/[^/]+\.pyc")
+
+
+def splat_inputs_at(root, rev):
+    """frozenset of the splat configs' input paths (repo-relative) at commit REV: config/units.us.yaml, its overlays and each splat yaml
+    read from REV; empty when REV has no units config, None when one cannot be read or parsed."""
+    if subprocess.run(["git", "-C", str(root), "cat-file", "-e", f"{rev}:config/units.us.yaml"], capture_output=True).returncode:
+        return frozenset()
+    r = subprocess.run([sys.executable, "-c", SPLAT_INPUTS_AT, str(root), rev, str(Path(__file__).resolve().parents[2])],
+                       capture_output=True, text=True)
+    return None if r.returncode else frozenset(l for l in r.stdout.splitlines() if l)
+
+
+def inventory_member(name, subs, splat_inputs=frozenset()):
+    """True when NAME, a packed file of no claimed-revision blob, is one of GENERATED_INPUTS, an overlay extract among `splat_inputs`
+    (splat_inputs_at() of the claimed revision; exact path) or a SUBMODULE_CACHE file inside one of the gitlinks `subs` (the innermost
+    one holding it); never a superproject source path, ignored or not."""
+    if name.startswith(OVL_EXTRACTS):
+        return name in splat_inputs
+    if any(r.fullmatch(name) for r in GENERATED_INPUTS):
+        return True
+    sub = max((s for s in subs if name.startswith(s + "/")), key=len, default="")
+    return bool(sub) and bool(SUBMODULE_CACHE.fullmatch(name[len(sub) + 1:]))
+
+
+def pack_matches_head(root, pack, zstd, rev):
+    """True when `pack` holds exactly what make_pack packs from commit REV (m7-checkhard4 #5: every member checked): each file of REV and of
+    its gitlink trees (pinned commits, SUB_PATCHES applied) with its blob (content, and symlink or not), and any other file member one of
+    the named generated inputs an overlay extract the revision's splat configs name or a gitlink's bytecode cache (inventory_member(); m7-checkhard4fix #1,
+    m7-checkhard5 #1), so a clean provenance claim names what was packed even when the tree changed and changed back while
+    tar read it (a commit that adds a file, or moves a submodule). False on any difference, on a hard-link or special member, or when git
+    or the archive cannot be read."""
+    exp = expected_members(root, rev)
+    if exp is None:
+        return False
+    want, subs = exp
+    z = subprocess.Popen([zstd, "-dc", str(pack)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    seen, extra, ok = set(), [], True
+    try:
+        with tarfile.open(fileobj=z.stdout, mode="r|") as t:
+            for m in t:
+                name = m.name.removeprefix("./").rstrip("/")
+                if m.isdir():
+                    continue
+                if name not in want:
+                    if m.isfile() or m.issym():
+                        extra.append(name)
+                        continue
+                    ok = False
+                    break
+                link, oid = want[name]
+                if m.issym() == link and (m.issym() or m.isfile()):
+                    data = os.fsencode(m.linkname) if link else t.extractfile(m).read()
+                    if hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest() == oid:
+                        seen.add(name)
+                        continue
+                ok = False
+                break
+    except (tarfile.TarError, OSError):
+        ok = False
+    finally:
+        z.stdout.close()
+        z.kill()
+        rc = z.wait()
+    if not (ok and (rc == 0 or rc == -9) and seen == set(want)):
+        return False
+    splat = splat_inputs_at(root, rev) if any(n.startswith(OVL_EXTRACTS) for n in extra) else frozenset()
+    return splat is not None and all(inventory_member(n, subs, splat) for n in extra)
+
+
+def snapshot_prov(root, pack, zstd, before):
+    """MML_BUILD_REV for the job (m7-farmid1fix3): BEFORE (git_state() just before make_pack) only when the checkout is still in that state
+    after the pack (same HEAD, same dirty flag) and, for a clean claim, the pack holds HEAD's files; otherwise `none`."""
+    rev, dirty = before
+    if not rev or build_rev.git_state(root) != before:
+        return "none"
+    if not dirty and not pack_matches_head(root, pack, zstd, rev):
+        return "none"
+    return build_rev.prov_text(rev, dirty)
+
+
 class Build:
     def __init__(self, a, rem, root):
         self.a, self.rem, self.root = a, rem, Path(root)
@@ -301,6 +496,7 @@ class Build:
         self.attempt = 1
         self.key = ff.tagged_key(self.prefix, 1, self.tag)
         self.rev = self.git_rev()
+        self.prov = "none"                              # MML_BUILD_REV for the job (job.sh's 4th argument): set by run() when it packs the snapshot
         self.name = f"{RUN_PREFIX}{self.rev[:12]}-{self.token}"
         self.dir = f"{self.runs}/{self.name}"
         self.lock = f"{self.runs}/.{self.name}.lock"     # the creation's flock, and its record: line 1 = nonce (or `closed`), then `made`
@@ -552,7 +748,7 @@ class Build:
         force = "1" if os.environ.get("PC_FARM_BUILD_FORCE_FAIL") == "1" else "0"
         post_arg = f" --post {ff.q(post)}" if post else ""
         cmd = (f"run -d --key {ff.q(self.key)} -c {self.cpus} -m {self.a.mem} -t {self.time} --where {self.where}{post_arg} --no-venv -n mml-pcb"
-               f" bash job.sh {ff.q(self.a.repo_root)} {force} {self.cpus}")
+               f" bash job.sh {ff.q(self.a.repo_root)} {force} {self.cpus} {ff.q(self.prov)}")
         self.submitting = True
         for k in range(4):
             rc, out, err = self.rem.farm(self.dir, cmd, timeout=120)
@@ -787,7 +983,11 @@ class Build:
               f"{head}last {LOG_TAIL} lines of build.log:\n{tail}\n---", file=sys.stderr, flush=True)
 
     def fetch(self, zstd, rec=None):
-        """out.tar.zst -> build/pc-farm/, its sha256 checked, unpacked into the tree (build/pc/pc_*, build/pc-san/pc_*, both syms.ld)."""
+        """out.tar.zst -> build/pc-farm/, its sha256 checked, unpacked into the tree (build/pc/pc_*, build/pc-san/pc_*, their .rev sidecars,
+        both syms.ld). Every old local sidecar is deleted first: one the archive does not bring back must not vouch for a fetched binary."""
+        for tree in ("build/pc", "build/pc-san"):
+            for old in (self.root / tree).glob("pc_*.rev"):
+                old.unlink(missing_ok=True)
         work = self.root / WORK
         dest = work / "out.tar.zst"
         want = self.read("out.sha256", rec=rec).split()
@@ -952,7 +1152,9 @@ class Build:
         try:
             self.prepare()
             pack, jobsh = work / "src.tar.zst", work / "job.sh"
+            before = build_rev.git_state(self.root)     # the checkout's own state (git, never an inherited MML_BUILD_REV), read just before packing
             nfiles, nbytes = make_pack(self.root, pack, zstd)
+            self.prov = snapshot_prov(self.root, pack, zstd, before)    # `none` unless the pack is provably that state
             jobsh.write_text(job_script())
             say(f"{self.rev[:12]}: packed {nfiles} files ({nbytes / 1e6:.1f} MB); uploading to {self.dir}")
             self.stage(pack, jobsh)

@@ -84,8 +84,8 @@ extern s8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
 extern u32 D_8011C338[], D_8011C3A4[];
 extern u32 D_80122470, D_80122474; /* stored addresses (u32 slots) */
 void func_8010C820(StgRec *);
-void func_80118960(StgRec *);
-void func_80118814(StgRec *);
+void St00_step_effect_piece_emitter(StgRec *);
+void St00_step_drifting_effect_piece(StgRec *);
 void func_80118518(StgRec *);
 void func_80118264(StgRec *);
 void StgFx_step_growing_fade(StgFx *);
@@ -110,7 +110,7 @@ void func_8001DA8C(u32);
 void func_80022FD4(u32 *);
 void func_8002EA50(u8 *, s32);
 void func_800371A0(u8 *, u8 *);
-void func_8005DC10(s32);
+void Map_overlay_select_stage_row(s32);
 typedef struct {
     u8 pad0[0x74];
     u32 ot;
@@ -152,11 +152,11 @@ extern s8 D_800A2D0B;
 void func_801009B0(TitleCtl *c);
 void func_80100A3C(TitleCtl *c);
 void func_80100A70(TitleCtl *c);
-void func_80100A94(TitleCtl *c);
+void St00_step_title_actor_cues(TitleCtl *c);
 void func_80100BE8(TitleCtl *c);
 void func_80100C30(TitleCtl *c);
 void func_80100D34(TitleCtl *c);
-void func_80100D6C(TitleCtl *c);
+void St00_step_title_sprite_effects(TitleCtl *c);
 void func_80100E9C(TitleCtl *c);
 void func_80100ECC(TitleCtl *c);
 /* Title controller state 5: sets up the 16 records of D_8011AE0C (each 0x14 bytes, a stored address per record from the table
@@ -189,7 +189,7 @@ s32 func_8003648C(void *, u8 *);
 void func_80047228(void *, void *, s32);
 s32 Stg_turn_pick_weighted(StgRec *);
 s32 func_801041B0(StgRec *);
-/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of func_80104BE4 with the state handler row D_8011BEA8): group flag 4
+/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_update with the state handler row D_8011BEA8): group flag 4
  * of +0x10 follows func_8003648C on the group's +0x24 unless record flag bit 5 of +3; group flag bit 1 runs func_801041B0; the handler runs; group flag bit 0 (state
  * done) picks the next state (1: from +0xE; 6: 5 below +0x6E < 0x33, else 9 with group flag 0x10, else Stg_turn_pick_weighted; any other: 9 or Stg_turn_pick_weighted), clears +0xA, flag
  * bit 6 of +3 and the group flag. Counts the group halfwords +0x34, +0x36, +0xA down; with group flag 0x40 counts +0x38 down and on underflow starts an effect record
@@ -245,9 +245,9 @@ void func_80104864(ObjHdr *h);
 void Stg_kind_actor_init(StgRec *actor);
 extern u32 D_8011BF38[];
 void func_80047148(void *, void *);
-void func_80104BE4(StgRec *rec);
+void Stg_kind_actor_update(StgRec *rec);
 void Stg_kind_actor_release(StgRec *rec);
-void func_80105740(StgRec *rec);
+void Stg_kind_actor_fall(StgRec *rec);
 extern u32 D_8011C000[];
 /* An actor slot's per-frame wrapper (PS1-layout: the matrix at +0x208, the group at +0x348 and its record at +0x37C): remembers the animation
  * (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at

@@ -42,7 +42,7 @@ extern u8 D_80112300[];
 extern u8 D_8011234C[];
 void func_8010031C(void);
 void func_8001DCD0(u32);
-void func_8001DEE4(void);
+void Scene_clear_spawned_actor_tracking(void);
 void func_8001E460(s32, s32, s32);
 void func_8001E4C4(u8 *, u8 *);
 s32 Sce_flag_test(u32 arg0);
@@ -95,7 +95,7 @@ typedef struct {
 } St08Obj;
 u8 *func_80031418(void);
 u8 *func_80031518(void);
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 void func_80101478();
 void Stg_spawn_score_scene_objects(void);
 void func_80101F84(void *arg0);
@@ -223,7 +223,7 @@ typedef struct {
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 void func_8002F9C4(u8 *, u8 *);
 void func_800322A8(u8 *, s32, s32);
-void func_80105C2C(StgRec *arg0);
+void St08_init_react_or_slide_actor(StgRec *arg0);
 extern u32 D_80113AB4[];
 void Stg_react_or_slide_run(StgRec *arg0);
 extern u32 D_80113AC4[];
@@ -1370,7 +1370,7 @@ extern u32 D_80113F98[];
 void func_8010A418(StgRec *, s32);
 /* The same function as st06's func_8011C1E8 (identical asm: tools/families.py). */
 /* Set-up: fCC/fD0/fD4 from the D_80113F40/D_80113F6C/D_80113F98 tables by f0C, position and facing from the ST06_ENT entry,
- * pos.y from func_8004920C, a scaled rotation matrix at +0x8C and the colour word fB4; calls func_8002F9C4 and steps f08. */
+ * pos.y from Map_ground_height, a scaled rotation matrix at +0x8C and the colour word fB4; calls func_8002F9C4 and steps f08. */
 void func_8010974C(StgRec *r) {
     VECTOR scale;
     MATRIX *m;
@@ -1403,7 +1403,7 @@ void func_8010974C(StgRec *r) {
     r->fDC = ST06_ENT(r)[2] << 4;
     r->fDB = 0;
     r->f78 = 0;
-    ((StgMove *)r)->pos.y = func_8004920C((s16 *)((u8 *)r + 0x14)); /* PS1-layout */
+    ((StgMove *)r)->pos.y = Map_ground_height((s16 *)((u8 *)r + 0x14)); /* PS1-layout */
     func_8010A418(r, 0x100);
     m = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
     ((StgMove *)r)->fix.y = (s32)((u32)((StgMove *)r)->pos.y << 16);
@@ -1424,7 +1424,7 @@ void func_8010974C(StgRec *r) {
 
 extern u32 D_80113FD4[];
 
-/* Per-frame: saves the previous values (8 bytes at +0x14 to +0x2C, fix to fix2, f28 to f40, 8 bytes at +0x54 to +0x5C), clears f54/f58, calls the handler D_80113FD4[f09](rec, f28), then pos.y = func_8004920C(&pos), func_8010A418(rec, 0x100), fix.y = pos.y shifted up 16 and +0x14 (8 bytes) is copied to +0xAC. Builds RotMatrixYXZ from the angles at +0x54 into the matrix at +0x8C, scales it by 0x200 on each axis and ends with func_80051B68(rec, 1, -1, 0x01000008). */
+/* Per-frame: saves the previous values (8 bytes at +0x14 to +0x2C, fix to fix2, f28 to f40, 8 bytes at +0x54 to +0x5C), clears f54/f58, calls the handler D_80113FD4[f09](rec, f28), then pos.y = Map_ground_height(&pos), func_8010A418(rec, 0x100), fix.y = pos.y shifted up 16 and +0x14 (8 bytes) is copied to +0xAC. Builds RotMatrixYXZ from the angles at +0x54 into the matrix at +0x8C, scales it by 0x200 on each axis and ends with func_80051B68(rec, 1, -1, 0x01000008). */
 void func_801099DC(StgRec *r) {
     VECTOR scale;
     MATRIX *m;
@@ -1447,7 +1447,7 @@ void func_801099DC(StgRec *r) {
     r->f58 = 0;
     r->f54 = 0;
     PS1_FN(StgFnPA, D_80113FD4[r->f09])(r, v);
-    ((StgMove *)r)->pos.y = func_8004920C((s16 *)&((StgMove *)r)->pos);
+    ((StgMove *)r)->pos.y = Map_ground_height((s16 *)&((StgMove *)r)->pos);
     func_8010A418(r, 0x100);
     m = (MATRIX *)((u8 *)r + 0x8C);
     ((StgMove *)r)->fix.y = (s32)((u32)((StgMove *)r)->pos.y << 16);
@@ -1748,10 +1748,10 @@ void Stg_route_update_speed(u8 *record_bytes) {
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", Stg_route_update_speed);
 #endif
 
-/* Tilts the record to the ground slope: samples func_8004920C at two points step apart (x if f56 bit 10, else z), adds 3x the height
+/* Tilts the record to the ground slope: samples Map_ground_height at two points step apart (x if f56 bit 10, else z), adds 3x the height
  * difference (sign from f56 bit 11) to the pitch f54, then subtracts f4C halved (f4C > 0) or doubled. Called with step 0x100; step 0 does nothing. */
 void func_8010A418(StgRec *rec, s32 step) {
-    s16 probe[4]; /* probe[3] is never written: func_8004920C copies all 8 bytes to scratchpad 0xC0, and nothing reads 0xC6 (user 2026-11-16) */
+    s16 probe[4]; /* probe[3] is never written: Map_ground_height copies all 8 bytes to scratchpad 0xC0, and nothing reads 0xC6 (user 2026-11-16) */
     s16 dir_bits; /* NEEDED s16 (f56 >> 10 kept narrow): s32 costs 17 lines, 308 -> 304 B */
     s16 h_back;   /* NEEDED s16 (heights truncated to halfwords): s32 costs 16 lines, 308 -> 300 B */
     s16 h_fwd;    /* NEEDED s16 likewise: s32 costs 17 lines, 308 -> 304 B */
@@ -1763,14 +1763,14 @@ void func_8010A418(StgRec *rec, s32 step) {
         probe[2] = rec->pos.z;
         if (dir_bits & 1) {
             probe[0] = probe[0] - ((s16)step >> 1);
-            h_back = func_8004920C(probe);
+            h_back = Map_ground_height(probe);
             probe[0] += step;
-            h_fwd = func_8004920C(probe);
+            h_fwd = Map_ground_height(probe);
         } else {
             probe[2] = probe[2] - ((s16)step >> 1);
-            h_back = func_8004920C(probe);
+            h_back = Map_ground_height(probe);
             probe[2] += step;
-            h_fwd = func_8004920C(probe);
+            h_fwd = Map_ground_height(probe);
         }
         rec->f54 += ((dir_bits & 2) - 1) * (h_fwd - h_back) * 3;
         speed = rec->f4C;

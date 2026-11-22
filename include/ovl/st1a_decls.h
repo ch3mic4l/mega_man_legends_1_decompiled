@@ -89,13 +89,17 @@ PS1_LAYOUT(StgBurst, 0x54);
 typedef void StgFnArgs(StgRec *, void *, void *);
 typedef void StgFxFnArgs(StgFx *, void *, void *); /* an effect handler also handed the scene record and the part at +0x48 (D_8013323C) */
 typedef struct {
-    u8 pad0[4];
+    u8 pad0[2];
+    s16 clip_entry; /* 0x02 */
     u32 str;        /* 0x04 */
     u8 cur;         /* 0x08 */
     s8 prev;        /* 0x09 */
     s8 idx;         /* 0x0A */
+    u8 draw_mode;   /* 0x0B */
 } StgTextCur;
 PS1_LAYOUT(StgTextCur, 0xC);
+STATIC_ASSERT(STG_OFF(StgTextCur, clip_entry) == 0x02, st1a_text_cursor_clip_entry_off);
+STATIC_ASSERT(STG_OFF(StgTextCur, draw_mode) == 0x0B, st1a_text_cursor_draw_mode_off);
 typedef void StgFnRecArg(StgRec *, void *);
 typedef void StgFnSub(void *, void *);
 
@@ -545,7 +549,7 @@ void func_8001A008(u16, s32, s32);
 s32 func_8001A050(s32, StgPos *);
 void func_8001D854(u8);
 s32 func_8001D878(void);
-void func_8001D974(void);
+void Game_advance_pending_chapter(void);
 s32 Sce_flag_test(u32 n);
 void func_8001DCD0(u32 arg0);
 s32 func_8001DE84(void);
@@ -556,7 +560,7 @@ void func_8001EC0C(void);
 void func_8001F070(void);
 void func_8001F158(void);
 void func_8001F1DC(void);
-void func_8001F580(s16, s32, s32);
+void Stage_queue_sound_entry(s16, s32, s32);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_8002CA10(void *, s32, s32, s32);
 void func_8002D320(u32, u32, s32);
@@ -573,7 +577,7 @@ u8 *func_80031418(void);
 u8 *func_80031498(void);
 u8 *func_80031518(void);
 u8 *func_80031618(void);
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 u8 *func_800317AC(s32 arg0);
 void func_80031824(u8 *arg0);
 void func_8003187C(u8 *arg0);
@@ -850,7 +854,7 @@ void MainGate_cue_03_select_actor_tracks(StgRec *arg0, StgRec *arg1);
 void MainGate_cue_05_step_track_actor_height(StgRec *arg0, StgRec *arg1);
 void MainGate_cue_07_step_track_actor_motion(StgRec *arg0, StgRec *arg1);
 void MainGate_cue_08_step_track_actor_motion(StgRec *, StgRec *);
-void func_8011259C(ObjHdr *h);
+void MainGate_step_actor_tracks(ObjHdr *header);
 void MainGate_init_scripted_text_actor(StgRec *arg0, StgRec *arg1, StgRec *arg2);
 void MainGate_step_actor_cue_run(StgRec *, StgRec *, StgRec *);
 void func_801130A0(StgRec *, StgRec *, StgRec *);

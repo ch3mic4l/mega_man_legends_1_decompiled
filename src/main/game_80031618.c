@@ -87,10 +87,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", Pool_take_classC0_object);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_80031734.c (pc_functest: the 32-record pool: first-free record of every word, the whole word used, the six fields); the title-rung RAM compare (M7) is pending. Same
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/Pool_take_classE0_object.c (pc_functest: the 32-record pool: first-free record of every word, the whole word used, the six fields); the title-rung RAM compare (M7) is pending. Same
  * shape as Pool_take_classC0_object: 3 differing lines in place, 120 / 120 B with the same form and the same leftover (m7-retry41m). */
 /* Reserves the first free class 0xE0 object slot in D_800BF118, clears its header and returns it. A full 32-slot pool returns NULL. */
-u8 *func_80031734(void) {
+u8 *Pool_take_classE0_object(void) {
     s32 slot_index;
     u32 in_use = D_800989CC;
 
@@ -110,7 +110,7 @@ u8 *func_80031734(void) {
     return 0;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_80031734);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", Pool_take_classE0_object);
 #endif
 
 /* Reserves slot_index in the class 0xE0 pool and clears its header. Callers supply indices 0 through 31.
@@ -170,14 +170,15 @@ void func_800318D8(u8 *rec) {
     *rec = 0;
 }
 
-/* The same for the 16-slot pool at D_800BFB20 (0x10C bytes each) with the pending word D_80098A60 and the in-use word D_800989F0.
- * Native test: src/pc/functest/func_80031930.c, as func_800318D8. */
-void func_80031930(u8 *rec) {
-    u32 slot_index = (u32)(rec - D_800BFB20) / 0x10C;
+/* Queues a slot from the 16-record child-effect pool for release and clears its flag byte.
+ * Records its pending bit only while its in-use bit is set. The pool sweep clears the
+ * in-use bit later. Native test: src/pc/functest/Pool_defer_child_effect_free.c. */
+void Pool_defer_child_effect_free(u8 *slot) {
+    u32 slot_index = (u32)(slot - D_800BFB20) / 0x10C;
 
     D_80098A60 |= (1u << 31) >> PS1_SHIFT_COUNT(slot_index);
     D_80098A60 &= D_800989F0;
-    *rec = 0;
+    *slot = 0;
 }
 
 extern u8 D_800A3B40[]; /* extent unknown; incomplete array preserves absolute addressing */

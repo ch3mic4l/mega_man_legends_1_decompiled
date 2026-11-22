@@ -9,7 +9,7 @@
  * and change the record: func_8002F9C4 rewrites the fields read after it (+0xE, +0x14..+0x19, +0x56), func_800322A8 rewrites +8 and
  * +0xD, so a read hoisted above a call shows. Cases: halfword signs and the 16-bit top, a signed +0xE, +8 wrapping at 0xFF.
  * func_80113784 differs only in its constants: sw 0x01D701D7 at +0x158, sw 0x1D7 at +0x15C, sw &D_80125440 at +0x10 (no sw 0 there);
- * func_80113A1C as func_80113784 without the sb 0 at +9. func_8010BE64 (text_80107B94.c) as func_8010DAE0 without the sw at +0x3C
+ * func_80113A1C as func_80113784 without the sb 0 at +9. St06_init_interaction_actor_pose (text_80107B94.c) as func_8010DAE0 without the sw at +0x3C
  * (it stores +0x30 twice instead). */
 #include "ftcov.h"
 #include "common.h"
@@ -18,7 +18,7 @@
 void st06__func_8010DAE0(StgRec *);
 void st06__func_80113784(StgRec *);
 void st06__func_80113A1C(StgRec *);
-void st06__func_8010BE64(StgRec *);
+void st06__St06_init_interaction_actor_pose(StgRec *);
 #define REC 0x1a0000u
 
 static u16 e14, e16, e18, e56;
@@ -117,5 +117,5 @@ void functest_st06_func_8010DAE0(void) {
     run_case(st06__func_8010DAE0, 0x02000200u, 0x200u, 0, 1, 1);
     run_case(st06__func_80113784, 0x01D701D7u, 0x1D7u, d440, 1, 1);
     run_case(st06__func_80113A1C, 0x01D701D7u, 0x1D7u, d440, 0, 1);
-    run_case(st06__func_8010BE64, 0x02000200u, 0x200u, 0, 1, 0);
+    run_case(st06__St06_init_interaction_actor_pose, 0x02000200u, 0x200u, 0, 1, 0);
 }

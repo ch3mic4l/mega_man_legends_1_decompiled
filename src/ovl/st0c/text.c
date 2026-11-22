@@ -369,7 +369,7 @@ extern s8 D_800B55FE[];
 /* Draw set-up of the title entry D_800C1B61 selects (st0c's copy of the family in the st0b..st1e overlays): the list func_80022FD4 gets from D_8010C3A4, the entry's rectangle
  * (include/ovl/stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50. In scene D_800C1B62 = 0 D_800B55FE becomes 1 when
  * flag 0x1A is set, else 0; in any other scene D_8010C47E becomes 3 (below scene 7) or 0x1B and the player's byte f44E 1. Then the spawn list (func_8002EA50), the block and record
- * (func_800371A0), func_8005DC10(0) and the controller's next step func_80100DE8. The player pointer is formed after the 0x48 store, before the scene branch (v1),
+ * (func_800371A0), Map_overlay_select_stage_row(0) and the controller's next step func_80100DE8. The player pointer is formed after the 0x48 store, before the scene branch (v1),
  * and used only in the nonzero-scene arm, which never calls Sce_flag_test (device class D7, see the marker below). */
 /* FAKEMATCH(frame-pad, D7): `entry` is an unused local (frame-pad, refused 2026-11-02), and the player pointer pl is formed early, after the 0x48 store and before the scene branch, for its one use in the nonzero-scene arm (D7, refused 2026-10-26 / 11-02) */
 void Stg_entry_setup(void) {
@@ -414,14 +414,14 @@ void Stg_entry_setup(void) {
     func_8002EA50(PS1_P(u8, D_8010C468[D_800C1B61[0]]), D_800C356D[0]);
     rec = D_800C1B61[0];
     func_800371A0(&D_8010C588[D_8010C788[rec] * 8], &D_8010C4E8[rec * 40]);
-    func_8005DC10(0);
+    Map_overlay_select_stage_row(0);
     func_80100DE8();
 }
 
-/* func_8001DEE4(), then func_8001E4C4(D_8010CB98, &D_8010CBA0[D_800C1B62[0]]), then D_800989FC =
+/* Scene_clear_spawned_actor_tracking(), then func_8001E4C4(D_8010CB98, &D_8010CBA0[D_800C1B62[0]]), then D_800989FC =
  * 0. */
 void func_80100DE8(void) {
-    func_8001DEE4();
+    Scene_clear_spawned_actor_tracking();
     func_8001E4C4(D_8010CB98, (u8 *)&D_8010CBA0[D_800C1B62[0]]);
     D_800989FC = 0;
 }
@@ -504,8 +504,8 @@ void Stg_step_subgate_flag_transition(StgRec *ctl) {
     }
 }
 
-/* When Sce_flag_test(0x28) != 0: func_8001DDE4(0x18). */
-void func_801010AC(StgRec *rec) {
+/* Requests Sub-Gate transition 0x18 once story flag 0x28 is set. */
+void St0c_step_flag_28_transition(StgRec *rec) {
     if (Sce_flag_test(0x28) != 0) {
         func_8001DDE4(0x18);
     }

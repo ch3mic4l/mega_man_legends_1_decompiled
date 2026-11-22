@@ -3,12 +3,12 @@
  * func_80062CF0: the 14-row cursor step of the debug menu (the menu record at 0x1F0000, its sub-record at +0x10; a table of 14 rows of a
  * flag word and a 12-byte text at 0x8DBF4). The functest models the asm: a state byte (0: set the checked row from Player_work f170 and
  * fall into 2; 2: take the cursor from the record's selection, capped at 13; 1: the menu body; 3: copy a changed checked row to f170 and
- * f172, set f44F when it is not 0, then call func_8001F5E4 and Cd_wait_idle; any other state: nothing). The body blanks the 14 marks;
+ * f172, set f44F when it is not 0, then call Stage_sync_player_sounds and Cd_wait_idle; any other state: nothing). The body blanks the 14 marks;
  * when the record's active byte is 1 it checks the cursor row (0x2000), moves the cursor up (0x10) or down (0x40), or repeats a held
  * key (0x100000 / 0x400000 without the press bit) once the counter at 0x98700 has reached 16, wraps the cursor, copies it to the
  * selection and marks its row; then the 14 rows are printed with Debug_text_append, which runs for real: the compare covers the whole RAM
  * image and scratchpad, so the debug-text buffer and its cursor are checked as well.
- * The callees func_8001F5E4 and Cd_wait_idle are doubles that record the call and the synced bytes (and may overwrite the sub-record's
+ * The callees Stage_sync_player_sounds and Cd_wait_idle are doubles that record the call and the synced bytes (and may overwrite the sub-record's
  * checked-row halfword, as another task would).
  * Literal rows give the expected edits by hand; the model must also match them. Flawed models (one deviation each) must be rejected
  * by a row and by the seeded sweep.

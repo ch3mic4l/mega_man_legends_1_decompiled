@@ -259,7 +259,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", Stg_watch_update);
 /* Spawns objects from the list the word at +0x18 points to (hdr = that address, entries from
  * hdr->list, until an entry with id == -1). For each entry with Sce_flag_test(flag) == 0, by cls:
  * 0x20 allocates with func_80031418, 0x40 with func_80031498, 0x60 with func_80031518, 0xE0 with
- * func_80031734; other classes are skipped. A non-NULL object is filled from the entry (which
+ * Pool_take_classE0_object; other classes are skipped. A non-NULL object is filled from the entry (which
  * fields depends on the class) and the pair (entry index, the object's byte +1) is appended at
  * D_8013975C. After the loop: the next pair slot gets -1 and 0xFF, the byte at +0x1C =
  * (u8)hdr->h2, the byte at +0x1D = (u8)hdr->h0, f08 = 1.
@@ -315,7 +315,7 @@ void Stg_watch_spawn_list(StgRec *record) {
                     break;
                 }
                 case 0xE0: {
-                    u8 *o = func_80031734();
+                    u8 *o = Pool_take_classE0_object();
                     if (o != 0) {
                         u32 code;
                         /* u16 kept: widening `h` to u32/s32 gives 1 differing line (formlint) */
@@ -1129,7 +1129,7 @@ void Stg_spawn_pass(void) {
                     do {
                         if (row->key == key) {
                             for (i = 0; i < 2; i++) {
-                                rec = func_80031734();
+                                rec = Pool_take_classE0_object();
                                 if (rec != NULL) {
                                     o = (StgRec *)rec;
                                     o->f00 = 5;
@@ -1744,11 +1744,11 @@ void func_8012742C(StgRec *record) {
     record->f0B = 0;
 }
 
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 /* A companion object of kind 0x36 (state 5) whose position is the record's f38 with x moved by 0x300 (0x200 when the record's byte +3 is 4)
  * and y and z copied; the two point at each other through the word at +0x44 (PS1-layout). */
 void func_8012748C(StgRec *record) {
-    StgRec *obj = (StgRec *)func_80031734();
+    StgRec *obj = (StgRec *)Pool_take_classE0_object();
 
     if (obj != NULL) {
         obj->f00 = 1;

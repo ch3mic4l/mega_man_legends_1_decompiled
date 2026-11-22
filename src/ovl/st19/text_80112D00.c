@@ -23,7 +23,7 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void Stg_script_cursors_advance(void);
 extern s32 D_800C4C58;
-void func_8001DEE4(void);
+void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 extern s32 D_801171D0;
@@ -190,7 +190,7 @@ void func_80104E94(StgRec *arg0);
 void func_80104F04(StgRec *arg0);
 void func_800398F8();
 s32 func_8004B414(u8 *);
-void func_80104F34(StgRec *arg0);
+void St19_step_actor_fall_and_impact(StgRec *arg0);
 void func_8010514C(StgRec *);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
@@ -356,7 +356,7 @@ void func_8011122C(StgHdlRec *arg0);
 extern s32 D_800BC7D4;
 extern s16 D_80118E88[];
 void St19_step_phase_03_linked_actor_cues(StgHdlRec *h);
-void func_80111DE4(s32 arg0);
+void St19_spawn_kind_1F_pair(s32 mode);
 void func_801119DC(StgHdlRec *h);
 void func_8002EE90(s32 a, s32 b);
 void func_80111A78(StgHdlRec *h);
@@ -399,7 +399,7 @@ void func_80112CC0(StgHdlRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
 s32 Cd_is_busy(void);
 void func_8001E3F0(s32);
-void func_8001F580(s16, s32, s32);
+void Stage_queue_sound_entry(s16, s32, s32);
 void func_80042314(u8 *);
 extern u8 D_80098788[];
 extern s16 D_800C3560;
@@ -417,7 +417,7 @@ void func_80030150(s32 *fix, s16 *pos);
 
 /* Switch on state (the player record is D_800B51B0).
  * 0: when D_80098788[0] == 0 and func_80042238(player) != 0: player kind = 3, f09 = 1, savedFix = (0x02300000, 0xFFFF0000, 0x017C0000), fBD |= 0x10, func_80030150(&savedFix, &savedPos); f170 and f171 are kept in D_8011F4DC and D_8011F4E0, then cleared; savedRot = (0, 0x400, 0); f448 = 0x30; func_8001E3F0(0xF), func_8001E6C0(0, 0, 0), func_8002EE90(0x56, 0x80), Moji_work_stop_all(); state++.
- * 1: func_8001F580(0xB6, 1, 1), state++. 2: when Cd_is_busy() == 0: Cd_enqueue_4_id(0x20010014), state++. 3: when func_8001D878() != 0: f0C = 5, state++. 4: when --f0C == 0: state++.
+ * 1: Stage_queue_sound_entry(0xB6, 1, 1), state++. 2: when Cd_is_busy() == 0: Cd_enqueue_4_id(0x20010014), state++. 3: when func_8001D878() != 0: f0C = 5, state++. 4: when --f0C == 0: state++.
  * 5: func_80017C30(5), player f00 |= 2, state++, falls into 6: func_80112BD8(rec), state++, falls into 7: when D_80098A72 == 0 and (the byte at cb == 0xFF or func_8001DE84() != 0): func_80017C30(0xB), state = 0xA. Falls into 10.
  * 10: func_80112CC0(rec), func_8001EC0C(), func_8001F070(). When state == 0xA and D_80098A72 == 0: sets D_800C356C = 2, D_800C356E = 0x19, D_800C356F = 3, D_800C3560, D_800C3562, D_800C3564, D_800C356A, D_800C356D[0] = 0, D_800C3571 = 0xFF, D_800C3570 = 2; f00 = 0; savedFix = (0x01040000, 0xFFFF0000, 0x017C0000); player f170 and f171 = D_8011F4DC and D_8011F4E0; func_80030150(&savedFix, &savedPos); savedRot = 0; func_8002EE90(0x56, 0x80); Cd_enqueue_2(0, 1, 0); func_80042314(player). */
 /* Set the player pose and queue CD commands as the scene advances.
@@ -456,7 +456,7 @@ void St19_step_cd_cued_scene(StgHdlRec *handler) {
         }
         return;
     case 1:
-        func_8001F580(0xB6, 1, 1);
+        Stage_queue_sound_entry(0xB6, 1, 1);
         scene->state++;
         return;
     case 2:

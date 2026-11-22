@@ -472,10 +472,10 @@ void Stg_shot_init(StgRec *r) {
 }
 
 /* Per-frame step of an aimed shot (shl_02's Shl_update_aimed_shot is the same code).
- * When func_80037694(r, 0) is non-zero or f7C is non-zero: func_800318D8(r) if mask 0x40 of f03 is set, else func_80031930(r); then Stg_shot_fx_spawn(r, 1) and return.
+ * When func_80037694(r, 0) is non-zero or f7C is non-zero: func_800318D8(r) if mask 0x40 of f03 is set, else Pool_defer_child_effect_free(r); then Stg_shot_fx_spawn(r, 1) and return.
  * Otherwise f34 = f1C, the words at 0x38 and 0x3C = f20 and f24, f40 = f28, the position at 0x2C = pos. When f0B was non-zero (it is decremented either way): f1C += f44 << 8, f20 += f46 << 8, f24 += f48 << 8,
  * pos.x, pos.y and pos.z = the halfwords at 0x1E, 0x22 and 0x26 (the high halves of those words), copied to the halfwords at 0xAC, 0xAE and 0xB0, then Stg_near_obj_register(r).
- * When f0B was 0: func_800318D8(r) if mask 0x40 of f03 is set, else func_80031930(r), and return without registering. */
+ * When f0B was 0: func_800318D8(r) if mask 0x40 of f03 is set, else Pool_defer_child_effect_free(r), and return without registering. */
 void Stg_update_aimed_shot(StgRec *r) {
     u32 x;
     u32 y;
@@ -485,7 +485,7 @@ void Stg_update_aimed_shot(StgRec *r) {
         if (r->f03 & 0x40) {
             func_800318D8((u8 *)r);
         } else {
-            func_80031930((u8 *)r);
+            Pool_defer_child_effect_free((u8 *)r);
         }
         Stg_shot_fx_spawn(r, 1);
         return;
@@ -513,7 +513,7 @@ void Stg_update_aimed_shot(StgRec *r) {
             func_800318D8((u8 *)r);
             return;
         }
-        func_80031930((u8 *)r);
+        Pool_defer_child_effect_free((u8 *)r);
         return;
     }
     Stg_near_obj_register(r);

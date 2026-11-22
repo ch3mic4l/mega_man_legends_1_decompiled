@@ -27,7 +27,7 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void Stg_script_cursors_advance(void);
 extern s32 D_800C4C58;
-void func_8001DEE4(void);
+void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 extern s32 D_801171D0;
@@ -194,7 +194,7 @@ void func_80104E94(StgRec *arg0);
 void func_80104F04(StgRec *arg0);
 void func_800398F8();
 s32 func_8004B414(u8 *);
-void func_80104F34(StgRec *arg0);
+void St19_step_actor_fall_and_impact(StgRec *arg0);
 void func_8010514C(StgRec *);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
@@ -1045,7 +1045,7 @@ extern s32 D_8008CE3C;
  * 0x0A = 0, state++. 5: if pl fA7 < 0, f0E = 0x10, state++. 6: if f0E == 0, func_8001A050(0x13E, &f38),
  * f0E = 0x10, state++; else f0E--. 7: if f0E != 0, f0E--; else func_8005382C(0, D_8008CE00, -1), state++.
  * 8: if !W: pl f09 = 0x14, pl byte 0x0A = 0, func_8005382C(0, D_8008CE04, -1), func_8001A050(0x13F, &f38),
- * func_80043340(pl fB0, 0), f0C |= 1, Stg_flag_681_set(f0D, 2), state++. 9: if pl fA7 < 0, state++. 10: if !W,
+ * Player_change_life(pl fB0, 0), f0C |= 1, Stg_flag_681_set(f0D, 2), state++. 9: if pl fA7 < 0, state++. 10: if !W,
  * func_8005382C(0, D_8008CE3C, -1), pl f09 = 0x13, pl byte 0x0A = 0, state++. 11: if !W and pl fA7 < 0, state = 0x14.
  * 20: if !W, state++. 21: if func_8003A13C() == 0, pl f09 = 0, pl byte 0x0A = 0, pl f184 = 0, f08 = 1, f09 = 0,
  * state = 0.
@@ -1117,7 +1117,7 @@ void func_8010CCF0(StgRec *r) {
             *((u8 *)pl + 0xA) = 0; /* PS1-layout */
             func_8005382C(0, D_8008CE04, -1);
             func_8001A050(0x13F, &r->f38);
-            func_80043340(pl->fB0, 0);
+            Player_change_life(pl->fB0, 0);
             r->f0C |= 1;
             Stg_flag_681_set(*(u8 *)&r->f0D, 2); /* f0D is s8; the call takes the byte unsigned */
             r->state++;
@@ -1169,13 +1169,13 @@ void func_8010CCF0(StgRec *r) {
 }
 
 void func_8001E3F0(s32);
-s32 func_8004324C(s8 *);
+s32 Actor_has_weapon_action(s8 *);
 void Stg_flags_220_advance(void);
 extern s32 D_8008CE0C;
 extern u16 D_80118280[8];
 
 /* Switch on state, with pl the player record and W = D_80098A58 & 0x08000000; f0E counts down as a signed byte.
- * 0: pl fBD |= 0x40; if func_8004324C(pl) == 0, pl f09 = 0x10, pl byte 0x0A = 0, state++. 1: if f0C has mask 2,
+ * 0: pl fBD |= 0x40; if Actor_has_weapon_action(pl) == 0, pl f09 = 0x10, pl byte 0x0A = 0, state++. 1: if f0C has mask 2,
  * state = 0x1E; else if (rand() & 1), Stg_flag_681_set(f0D, 1), state = 0x14, f0C |= 2; else f0E = 0x10, state = 0xA.
  * 10, 11: as cases 6, 7 of func_8010CCF0. 12: as its case 8 without the f0C |= 1 and Stg_flag_681_set call.
  * 13: as its case 9. 14: if !W, func_8001E3F0(0), state++. 15: as its case 10. 16: if !W and pl fA7 < 0, pl f09 =
@@ -1200,7 +1200,7 @@ void Stg_chance_event_step(StgRec *r) {
     switch (r->state) {
     case 0:
         pl->fBD |= 0x40;
-        if (func_8004324C((s8 *)pl) == 0) {
+        if (Actor_has_weapon_action((s8 *)pl) == 0) {
             pl->f09 = 0x10;
             *((u8 *)pl + 0xA) = 0; /* PS1-layout */
             r->state++;
@@ -1241,7 +1241,7 @@ void Stg_chance_event_step(StgRec *r) {
             *((u8 *)pl + 0xA) = 0; /* PS1-layout */
             func_8005382C(0, D_8008CE04, -1);
             func_8001A050(0x13F, &r->f38);
-            func_80043340(pl->fB0, 0);
+            Player_change_life(pl->fB0, 0);
             r->state++;
         }
         break;
@@ -1686,15 +1686,15 @@ void Stg_award_a_turn(StgRec *obj) {
     }
 }
 
-u8 *func_80031734(void);
-/* Spawns a child record from func_80031734(): it copies rec's f00/f02 and f38 (raised by 0x50),
+u8 *Pool_take_classE0_object(void);
+/* Spawns a child record from Pool_take_classE0_object(): it copies rec's f00/f02 and f38 (raised by 0x50),
  * links back to rec through the word at +0x44 and starts at state 2. rec then moves to state 1,
  * resets its matrix at +0x18 to the identity and turns it about Y by (s8)f0F * 64.
  * Nothing happens when no record is free. */
 void Stg_award_a_part_spawn(StgRec *rec) {
     StgRec *child;
 
-    child = (StgRec *)func_80031734();
+    child = (StgRec *)Pool_take_classE0_object();
     if (child != NULL) {
         /* Carry Q1: allocator-returned child may alias rec; asm reads f00 before
          * its independent child f03 store, so this direct assignment goes first. */

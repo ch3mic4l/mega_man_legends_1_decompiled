@@ -1031,18 +1031,18 @@ void func_80110284(StgRec *rec) {
 
 void func_80030150(s32 *, s16 *);
 
-/* D_801171F0 entry (state 3): state 0 starts the fall (counter 0x82 at +0xC0, vertical speed -0x10, acceleration -4, sound 0x156) and
- * falls through to state 1, which steps the speed, adds it (<< 12) to the fixed-point y, refreshes the position, and counts down: at -1 the state advances. */
-void func_801103F0(StgRec *rec) {
-    s32 st = rec->state;
+/* Starts a timed fall with sound 0x156. Integrates the vertical
+ * acceleration and advances the state when the countdown ends. */
+void St03_step_timed_actor_fall(StgRec *rec) {
+    s32 phase = rec->state;
     s16 speed; /* codegen: the halfword sum kept narrow for the << 12 (an s32 local changes 12 lines, 208 -> 204 bytes) */
-    s32 count;
+    s32 frames_left;
 
-    if (st != 1) { /* codegen: the two-case switch is written as the compare chain the original dispatch produces (state 1 first, then the range, then state 0) */
-        if (st >= 2) {
+    if (phase != 1) { /* codegen: the two-case switch is written as the compare chain the original dispatch produces (state 1 first, then the range, then state 0) */
+        if (phase >= 2) {
             return;
         }
-        if (st != 0) {
+        if (phase != 0) {
             return;
         }
         rec->state++;
@@ -1055,9 +1055,9 @@ void func_801103F0(StgRec *rec) {
     rec->f46 = speed;
     ((StgMove *)rec)->fix.y += (s32)((u32)speed << 12);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-    count = *(u16 *)((u8 *)rec + 0xC0) - 1; /* PS1-layout: the counter halfword in fC0 */
-    *(u16 *)((u8 *)rec + 0xC0) = count; /* PS1-layout */
-    if ((s16)count < 0) {
+    frames_left = *(u16 *)((u8 *)rec + 0xC0) - 1; /* PS1-layout: the counter halfword in fC0 */
+    *(u16 *)((u8 *)rec + 0xC0) = frames_left; /* PS1-layout */
+    if ((s16)frames_left < 0) {
         rec->state++;
     }
 }

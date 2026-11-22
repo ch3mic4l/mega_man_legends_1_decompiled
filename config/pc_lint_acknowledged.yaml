@@ -25,17 +25,17 @@ rules:
     src/main/actor_anim.c: {"0xFF000000": 3}  # func_80033A28: the top byte of a word of a packed animation frame (12-bit fields), not an OT link
     src/main/game_80017618.c: {"0xFFFFFF": 3}
     src/main/game_80037534.c: {"0xFF000000": 1}  # func_80037694: the top byte of the word at +0xC4 of an actor record, not an OT link
-    src/main/game_800485E4.c: {"0xFFFFFF": 1}  # func_8005D39C: the colour (low 24 bits) of the extra word of a HUD sprite, not an OT link
+    src/main/game_800485E4.c: {"0xFFFFFF": 1}  # Hud_draw_sprite_coloured: the colour (low 24 bits) of the extra word of a HUD sprite, not an OT link
     src/ovl/st00/text_801010C4.c: {"0xFFFFFF": 1}  # func_80102884: the low 24 bits of the word at +0x33C of an actor record (nonzero tests it), not an OT link
     src/ovl/st00/text_801053B8.c: {"0xFFFFFF": 1}  # Stg_slot_hit_reaction: the damage tick (low 24 bits of the word at +0x35C of a stage record, nonzero tests it), not an OT link
-    src/ovl/st00/text_8010A9C8.c: {"0xFFFFFF": 4}  # Stg_actor4e0_wait_for_flag, func_8010AE00, Stg_actor4e0_wander, Stg_take_hit_stagger_or_defeat: the damage word of the group at +0x4E0 (low 24 bits), not an OT link
+    src/ovl/st00/text_8010A9C8.c: {"0xFFFFFF": 4}  # Stg_actor4e0_wait_for_flag, Stg_actor4e0_look_around, Stg_actor4e0_wander, Stg_take_hit_stagger_or_defeat: the damage word of the group at +0x4E0 (low 24 bits), not an OT link
     src/ovl/st00/text_80111718.c: {"0xFFFFFF": 2}  # func_80114370: the damage taken (low 24 bits of the word at +0x30 of an effect record) and the white colour 0xFFFFFF it then stores, not OT links
     src/ovl/st05/text_801060D4.c: {"0xFFFFFF": 1}  # func_8010AC90: the damage taken this frame (low 24 bits of the word at +0x35C of a stage record, nonzero tests it), not an OT link
     src/ovl/st05/text_8010AECC.c: {"0xFFFFFF": 1}  # Stg_actor_shadow_take_hit: the damage taken this frame (low 24 bits of the word at +0x35C of a stage record), not an OT link
     src/ovl/st05/text_8011A194.c: {"0xFFFFFF": 1}  # HIT_DAMAGE_MASK (func_8011DA0C): the damage (low 24 bits) of each hit word of a stage record, not an OT link
     src/ovl/st09/text_801059D4.c: {"0xFFFFFF": 1}  # Stg_slot_hit_reaction: the damage tick (low 24 bits of the word at +0x35C of a stage record, nonzero tests it), not an OT link (a copy of st00 Stg_slot_hit_reaction)
-    src/ovl/st0b/text_8010A110.c: {"0xFFFFFF": 1}  # HIT_DAMAGE_MASK (func_80112004): the damage (low 24 bits) of each hit word of a stage record, not an OT link
-    src/ovl/st0d/text.c: {"0xFFFFFF": 1}  # HIT_DAMAGE_MASK (func_80104444): the damage (low 24 bits) of each hit word of a stage record, not an OT link (a copy of st0b func_80112004)
+    src/ovl/st0b/text_8010A110.c: {"0xFFFFFF": 1}  # HIT_DAMAGE_MASK (Stg_aim_state_follow_path): the damage (low 24 bits) of each hit word of a stage record, not an OT link
+    src/ovl/st0d/text.c: {"0xFFFFFF": 1}  # HIT_DAMAGE_MASK (Stg_aim_state_follow_path): the damage (low 24 bits) of each hit word of a stage record, not an OT link (a copy of st0b Stg_aim_state_follow_path)
     src/ovl/st13/text_80111B50.c: {"0xFFFFFF": 1}  # Stg_actor4e0_wait_for_flag: the damage word of the group at +0x4E0 (low 24 bits), not an OT link (a copy of st00 Stg_actor4e0_wait_for_flag)
     src/ovl/st19/text.c: {"0xFFFFFF": 2}  # func_80106CF4: the damage taken this frame (low 24 bits of the word at +0x314 and of each row timer), not an OT link
     src/pc/functest/Model_block_draw.c: {"0xFFFFFF": 5}  # the test: the 24-bit primitive address of a link word and the colour mask, the model of the asm's own link

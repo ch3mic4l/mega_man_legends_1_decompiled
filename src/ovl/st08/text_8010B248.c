@@ -41,7 +41,7 @@ extern u8 D_80112300[];
 extern u8 D_8011234C[];
 void func_8010031C(void);
 void func_8001DCD0(u32);
-void func_8001DEE4(void);
+void Scene_clear_spawned_actor_tracking(void);
 void func_8001E460(s32, s32, s32);
 void func_8001E4C4(u8 *, u8 *);
 s32 Sce_flag_test(u32 arg0);
@@ -94,7 +94,7 @@ typedef struct {
 } St08Obj;
 u8 *func_80031418(void);
 u8 *func_80031518(void);
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 void func_80101478();
 void Stg_spawn_score_scene_objects(void);
 void func_80101F84(void *arg0);
@@ -222,7 +222,7 @@ typedef struct {
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 void func_8002F9C4(u8 *, u8 *);
 void func_800322A8(u8 *, s32, s32);
-void func_80105C2C(StgRec *arg0);
+void St08_init_react_or_slide_actor(StgRec *arg0);
 extern u32 D_80113AB4[];
 void Stg_react_or_slide_run(StgRec *arg0);
 extern u32 D_80113AC4[];
@@ -889,36 +889,36 @@ void Stg_spawn_trial_split_object(StgRec *source, s32 bearing) {
 void func_8010C3D8(StgRec *arg0);
 extern u8 D_801140D0[];
 
-/* A D_801140F4 handler: zeroes +0x64, the words at rot.x and rot.z, f70, +0x74, f46, f4C, f50; f56 = 0x400, f00 |= mask 0x06, pos2 = pos,
- * f4E = 0x10, fB4 = 0x808080, fix and fix2 = (u32)(s32)pos << 0x10 per axis, f78 = D_801140D0 + f0D * 0xC. Then func_8010C3D8(r),
- * f03 = f0C * 4, func_8002F9C4(r, &f03), func_8010C4AC(r) and f08 += 1. */
-void func_8010C670(StgRec *r, u8 *unused_arg) { /* unused_arg is unused: the handler table D_801140F4 calls it with a second argument */
-    StgMove *m = (StgMove *)r;
+/* Sets the starting orientation and fixed-point position.
+ * Selects the configuration row, registers the variant's model
+ * and finishes the thrown object's motion setup. */
+void St08_init_trial_thrown_object(StgRec *thrown, u8 *unused_arg) { /* unused_arg is unused: the handler table D_801140F4 calls it with a second argument */
+    StgMove *motion = (StgMove *)thrown;
 
-    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
-    STG_SET_HALF_PAIR(m->rot.x, m->rot.y, 0, 0);
-    STG_SET_HALF_PAIR(m->rot.z, m->rot.w, 0, 0);
-    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0); /* the repeated zero store stays for the match, removing the second one changes four lines */
-    STG_SET_BYTE_QUAD(r->f70, r->f71, r->f72, r->f73, 0, 0, 0, 0);
-    STG_SET_BYTE_QUAD(r->f74, r->f75, r->f76, r->f77, 0, 0, 0, 0);
-    r->f56 = 0x400;
-    r->f00 |= 6;
-    m->pos2 = m->pos;
-    r->f4E = 0x10;
-    r->f46 = 0;
-    r->f4C = 0;
-    r->f50 = 0;
-    r->fB4 = 0x808080;
+    STG_SET_HALF_PAIR(thrown->f64, thrown->f66, 0, 0);
+    STG_SET_HALF_PAIR(motion->rot.x, motion->rot.y, 0, 0);
+    STG_SET_HALF_PAIR(motion->rot.z, motion->rot.w, 0, 0);
+    STG_SET_HALF_PAIR(thrown->f64, thrown->f66, 0, 0); /* the repeated zero store stays for the match, removing the second one changes four lines */
+    STG_SET_BYTE_QUAD(thrown->f70, thrown->f71, thrown->f72, thrown->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(thrown->f74, thrown->f75, thrown->f76, thrown->f77, 0, 0, 0, 0);
+    thrown->f56 = 0x400;
+    thrown->f00 |= 6;
+    motion->pos2 = motion->pos;
+    thrown->f4E = 0x10;
+    thrown->f46 = 0;
+    thrown->f4C = 0;
+    thrown->f50 = 0;
+    thrown->fB4 = 0x808080;
     /* each copy (fix2) is stored before the current value and the components go x, z, y, as in the original: any other order changes six lines */
-    m->fix.x = m->fix2.x = (u32)(s32)r->pos.x << 0x10;
-    m->fix.z = m->fix2.z = (u32)(s32)r->pos.z << 0x10;
-    m->fix.y = m->fix2.y = (u32)(s32)r->pos.y << 0x10;
-    r->f78 = PS1_A(D_801140D0) + r->f0D * 0xC;
-    func_8010C3D8(r);
-    r->f03 = r->f0C * 4;
-    func_8002F9C4((u8 *)r, &r->f03);
-    func_8010C4AC(r);
-    r->f08 += 1;
+    motion->fix.x = motion->fix2.x = (u32)(s32)thrown->pos.x << 0x10;
+    motion->fix.z = motion->fix2.z = (u32)(s32)thrown->pos.z << 0x10;
+    motion->fix.y = motion->fix2.y = (u32)(s32)thrown->pos.y << 0x10;
+    thrown->f78 = PS1_A(D_801140D0) + thrown->f0D * 0xC;
+    func_8010C3D8(thrown);
+    thrown->f03 = thrown->f0C * 4;
+    func_8002F9C4((u8 *)thrown, &thrown->f03);
+    func_8010C4AC(thrown);
+    thrown->f08 += 1;
 }
 
 /* Steps a thrown trial object in D_801140F4[1]. Animates and steers toward the player or the saved point at +0xC4.
@@ -1395,14 +1395,14 @@ void func_8010D4B0(StgRec *r) {
 }
 
 s32 func_8005382C(s32, u32, s32);
-void func_80043340(s32, s32);
+void Player_change_life(s32, s32);
 void Stg_flag_681_set(u8 arg0, u8 arg1);
 extern u32 D_8008CE00;
 extern u32 D_8008CE04;
 extern u32 D_8008CE08;
 extern u32 D_8008CE3C;
 
-/* State machine on the player (D_800B51B0: f09 is set with byte +0xA = 0 in cases 0, 4, 8, 10 and 21). 0: f09 = 0x10. 1: func_8005382C(0, D_8008CACC[f0B], -1). 2: once D_80098A58 mask 0x08000000 is clear, state 3 if its low byte is 0, else 0x14. 3: func_8004327C(-0xA) < 0 -> func_8005382C(0, D_8008CE08, -1) and state 0x14; else Game_zenny_add(-0xA, 0, 0), f0E = 0x10. 4: f09 = 0x11. 5: when player fA7 < 0, f0E = 0x10. 6: counts f0E down, then func_8001A050(0x13E, &f38) and f0E = 0x10. 7: counts f0E down, then func_8005382C(0, D_8008CE00, -1). 8: when the mask is clear: f09 = 0x14, func_8005382C(0, D_8008CE04, -1), func_8001A050(0x13F, &f38), func_80043340(player fB0, 0), f0C |= 1, Stg_flag_681_set(f0D, 2). 9: waits for fA7 < 0. 10: when the mask is clear: func_8005382C(0, D_8008CE3C, -1), f09 = 0x13. 11: mask clear and fA7 < 0 -> state 0x14. 12 to 19 do nothing. 20: waits for the mask to clear. 21: when func_8003A13C() is 0: player f09 = 0 and f184 = 0, f08 = 1, f09 = 0, state = 0. Any other state does nothing. After the switch, when player f09 is 0xB or 0xC: Moji_work_stop_all(), f184 = 0, f08 = 1, f09 = 0, state = 0. */
+/* State machine on the player (D_800B51B0: f09 is set with byte +0xA = 0 in cases 0, 4, 8, 10 and 21). 0: f09 = 0x10. 1: func_8005382C(0, D_8008CACC[f0B], -1). 2: once D_80098A58 mask 0x08000000 is clear, state 3 if its low byte is 0, else 0x14. 3: func_8004327C(-0xA) < 0 -> func_8005382C(0, D_8008CE08, -1) and state 0x14; else Game_zenny_add(-0xA, 0, 0), f0E = 0x10. 4: f09 = 0x11. 5: when player fA7 < 0, f0E = 0x10. 6: counts f0E down, then func_8001A050(0x13E, &f38) and f0E = 0x10. 7: counts f0E down, then func_8005382C(0, D_8008CE00, -1). 8: when the mask is clear: f09 = 0x14, func_8005382C(0, D_8008CE04, -1), func_8001A050(0x13F, &f38), Player_change_life(player fB0, 0), f0C |= 1, Stg_flag_681_set(f0D, 2). 9: waits for fA7 < 0. 10: when the mask is clear: func_8005382C(0, D_8008CE3C, -1), f09 = 0x13. 11: mask clear and fA7 < 0 -> state 0x14. 12 to 19 do nothing. 20: waits for the mask to clear. 21: when func_8003A13C() is 0: player f09 = 0 and f184 = 0, f08 = 1, f09 = 0, state = 0. Any other state does nothing. After the switch, when player f09 is 0xB or 0xC: Moji_work_stop_all(), f184 = 0, f08 = 1, f09 = 0, state = 0. */
 void func_8010D600(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -1469,7 +1469,7 @@ void func_8010D600(StgRec *r) {
             *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
             func_8005382C(0, D_8008CE04, -1);
             func_8001A050(0x13F, &r->f38);
-            func_80043340(pl->fB0, 0);
+            Player_change_life(pl->fB0, 0);
             r->f0C |= 1;
             Stg_flag_681_set((u8)r->f0D, 2);
             r->state++;
@@ -1520,12 +1520,12 @@ void func_8010D600(StgRec *r) {
     }
 }
 
-s32 func_8004324C(s8 *);
+s32 Actor_has_weapon_action(s8 *);
 extern s16 D_80114150[4][2];
 extern u32 D_8008CE0C;
 void Stg_flags_220_advance(void);
 /* The same function as st10's Stg_chance_event_step (identical asm: tools/families.py). */
-/* Event run once func_8004324C holds the player. With f0C mask 0x02 set it spawns a record (func_80031618) and calls
+/* Event run once Actor_has_weapon_action holds the player. With f0C mask 0x02 set it spawns a record (func_80031618) and calls
  * func_8001E3F0(1); otherwise rand() & 1 picks an effect burst (sound 0xA4) or a message scene (sounds 0x13E/0x13F,
  * func_8005382C) ending in func_8001E3F0(0). It then releases the player; f0C mask 0x04 frees the record (func_80031A4C).
  * Player f09 0xB or 0xC aborts it (Moji_work_stop_all).
@@ -1539,7 +1539,7 @@ void Stg_chance_event_step(StgRec *r) {
     switch (r->state) {
     case 0:
         pl->fBD |= 0x40;
-        if (func_8004324C((s8 *)pl) == 0) {
+        if (Actor_has_weapon_action((s8 *)pl) == 0) {
             pl->f09 = 0x10;
             *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
             r->state++;
@@ -1580,7 +1580,7 @@ void Stg_chance_event_step(StgRec *r) {
             *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
             func_8005382C(0, D_8008CE04, -1);
             func_8001A050(0x13F, &r->f38);
-            func_80043340(pl->fB0, 0);
+            Player_change_life(pl->fB0, 0);
             r->state++;
         }
         break;
@@ -2013,11 +2013,11 @@ void Stg_award_a_turn(StgRec *r) {
     }
 }
 
-/* Takes a record from func_80031734; when there is one it gets f03 = 2, f00 and f02 copied from this record, f38 copied with y lowered by 0x50, f09 = 0, f0B = 0 and the word at +0x44 = this record's PS1 address, then func_8002F9C4(new, new + 3). In that case this record also gets f03 = 1, func_8002F9C4(rec, rec + 3), the eight words at +0x18 set to the identity and RotMatrixY((s8)f0F * 64), f09 = 0. */
+/* Takes a record from Pool_take_classE0_object; when there is one it gets f03 = 2, f00 and f02 copied from this record, f38 copied with y lowered by 0x50, f09 = 0, f0B = 0 and the word at +0x44 = this record's PS1 address, then func_8002F9C4(new, new + 3). In that case this record also gets f03 = 1, func_8002F9C4(rec, rec + 3), the eight words at +0x18 set to the identity and RotMatrixY((s8)f0F * 64), f09 = 0. */
 void Stg_award_a_part_spawn(StgRec *r) {
     StgRec *child;
 
-    child = (StgRec *)func_80031734();
+    child = (StgRec *)Pool_take_classE0_object();
     if (child != NULL) {
         child->f00 = r->f00;
         child->f03 = 2;
@@ -2396,12 +2396,12 @@ void Stg_stage_slots_create(StgRec *rec) {
 }
 
 void func_8010F32C(StgRec *);
-void func_8010F3DC(StgRec *);
+void Stg_route_group_keep_distance(StgRec *);
 void func_8010FCD0(StgRec *);
-/* Calls func_8010F32C, func_8010F3DC and func_8010FCD0 with the record. */
+/* Calls func_8010F32C, Stg_route_group_keep_distance and func_8010FCD0 with the record. */
 void func_8010F23C(StgRec *r) {
     func_8010F32C(r);
-    func_8010F3DC(r);
+    Stg_route_group_keep_distance(r);
     func_8010FCD0(r);
 }
 
@@ -2448,13 +2448,13 @@ typedef struct {
 } StgSubCCTimer;
 PS1_LAYOUT(StgSubCCTimer, 0x1E);
 void Stg_route_check_separation(StgRec *, StgRec *);
-s16 func_8010F900(StgRec *, StgRec *);
-/* The same function as st06's func_8011A2B4 (identical asm: tools/families.py). */
-/* Walks the D_801141BC[f03].count records of D_8009CF88: clears fDB mask 0x06 and tests each against the others
- * (Stg_route_check_separation). A record whose sub f0F has mask 0x20 counts sub->f1C up to 0x10 while func_8010F900 allows, then sets
- * f0F mask 0x01 (unless mask 0x40) and clears mask 0x30. */
-void func_8010F3DC(StgRec *rec) {
-    StgRec *r;
+s16 Stg_route_way_clear(StgRec *, StgRec *);
+/* Per-frame spacing pass over the route actors of a group (the record's f03 picks the group): each actor's flags 0x06 (fDB) are
+ * cleared and Stg_route_check_separation runs it against every other one. A waiting actor (sub flag 0x20) moves on (flag 0x01,
+ * unless 0x40; 0x30 cleared) when its counter fE8 reaches 16: +1 per update in which Stg_route_way_clear holds against all the others,
+ * 0 when one blocks. With 0x50 set it first counts fE8 down, then seeds it to 15 and checks in that update: one clear check releases it. */
+void Stg_route_group_keep_distance(StgRec *rec) {
+    StgRec *actor;
     StgSubCCTimer *sub;
     s16 j;   /* narrow loop index kept: widening it to s32 changes 54 lines and shrinks the function from 744 to 712 bytes; asm: `sll v0,s6,16; sra a0,v0,16` narrows the counter (s6/a0) that an addiu steps */
     s16 hit; /* narrow result kept: s32 changes 33 lines and shrinks the function from 744 to 740 bytes */
@@ -2462,12 +2462,12 @@ void func_8010F3DC(StgRec *rec) {
 
     hit = 0;
     for (i = 0; i < D_801141BC[rec->f03].count; i++) {
-        r = (StgRec *)(D_8009CF88 + D_80118588[i] * 0x10C); /* PS1-layout: 0x10C-byte slots */
-        r->fDB &= 0xF9;
-        sub = (StgSubCCTimer *)((u8 *)r + 0xCC); /* PS1-layout */
+        actor = (StgRec *)(D_8009CF88 + D_80118588[i] * 0x10C); /* PS1-layout: 0x10C-byte slots */
+        actor->fDB &= 0xF9;
+        sub = (StgSubCCTimer *)((u8 *)actor + 0xCC); /* PS1-layout */
         for (j = 0; j < D_801141BC[rec->f03].count; j++) {
             if (i != j) {
-                Stg_route_check_separation(r, (StgRec *)(D_8009CF88 + D_80118588[j] * 0x10C)); /* PS1-layout */
+                Stg_route_check_separation(actor, (StgRec *)(D_8009CF88 + D_80118588[j] * 0x10C)); /* PS1-layout */
             }
         }
         if (sub->f0F & 0x20) {
@@ -2481,7 +2481,7 @@ void func_8010F3DC(StgRec *rec) {
             }
             for (j = 0; j < D_801141BC[rec->f03].count; j++) {
                 if (i != j) {
-                    hit = func_8010F900(r, (StgRec *)(D_8009CF88 + D_80118588[j] * 0x10C)); /* PS1-layout */
+                    hit = Stg_route_way_clear(actor, (StgRec *)(D_8009CF88 + D_80118588[j] * 0x10C)); /* PS1-layout */
                     if (hit == 0) {
                         break;
                     }
@@ -2586,45 +2586,45 @@ typedef struct {
 } StgBox;
 PS1_LAYOUT(StgBox, 8);
 
-s16 func_8010FB38(StgBox *arg0, s16 arg1, s16 arg2, s16 arg3);
+s16 Stg_route_cell_clear(StgBox *arg0, s16 arg1, s16 arg2, s16 arg3);
 
-/* The same function as st05's func_8012A3A8 (identical asm: tools/families.py). */
-/* Builds an StgBox from a's and b's grid cells (pos >> 9) and probes it with func_8010FB38 in each direction flagged in
- * byte 3 of the sub->f00 entry for f0E. Returns 0 if a probe fails, else 1. */
-s16 func_8010F900(StgRec *a, StgRec *b) {
+/* Whether the way of the route actor `actor` is clear of `other`: takes the actor's grid cell (pos >> 9, one further along when
+ * its heading fD9 is 2 or 3) and the other's, and runs Stg_route_cell_clear for each cell that `entry_flags`, the flag byte of the
+ * actor's current route entry, marks (up to eight tests); returns 0 when one is taken, else 1. */
+s16 Stg_route_way_clear(StgRec *actor, StgRec *other) {
     StgBox box;
-    StgSubCC *sub = (StgSubCC *)((u8 *)a + 0xCC); /* PS1-layout */
-    s16 d; /* s16 needed: s32 is 17 differing lines, 568 -> 564 B */
-    u32 f;
+    StgSubCC *sub = (StgSubCC *)((u8 *)actor + 0xCC); /* PS1-layout */
+    s16 heading; /* s16 needed: s32 is 17 differing lines, 568 -> 564 B */
+    u32 entry_flags;
     s32 ok;
     s32 cx;
     s32 cz;
 
-    d = a->fD9;
-    cx = (a->pos.x >> 9) + 0x40;
-    if (d == 3) {
+    heading = actor->fD9;
+    cx = (actor->pos.x >> 9) + 0x40;
+    if (heading == 3) {
         box.w0 = cx + 1;
     } else {
         box.w0 = cx;
     }
-    cz = (a->pos.z >> 9) + 0x40;
-    if (d == 2) {
+    cz = (actor->pos.z >> 9) + 0x40;
+    if (heading == 2) {
         box.w1 = cz + 1;
     } else {
         box.w1 = cz;
     }
-    box.w2 = (b->pos.x >> 9) + 0x40;
-    box.w3 = (b->pos.z >> 9) + 0x40;
-    f = PS1_P(u8, sub->f00 + sub->f0E * 8)[3]; /* PS1-layout */
+    box.w2 = (other->pos.x >> 9) + 0x40;
+    box.w3 = (other->pos.z >> 9) + 0x40;
+    entry_flags = PS1_P(u8, sub->f00 + sub->f0E * 8)[3]; /* PS1-layout */
     ok = 1;
-    if ((!(f & 1) || func_8010FB38(&box, d, 1, 0x10) != 0)
-        && (!(f & 0x10) || func_8010FB38(&box, (d + 2) & 3, -1, 0x10) != 0)
-        && (!(f & 2) || func_8010FB38(&box, d, 2, 0x10) != 0)
-        && (!(f & 0x20) || func_8010FB38(&box, (d + 2) & 3, -2, 0x10) != 0)
-        && (!(f & 4) || func_8010FB38(&box, d, 3, 0x10) != 0)
-        && (!(f & 0x40) || func_8010FB38(&box, (d + 2) & 3, -3, 0x10) != 0)
-        && (!(f & 8) || func_8010FB38(&box, (d + 3) & 3, -1, 0x10) != 0)) {
-        if ((f & 0x80) && func_8010FB38(&box, (d + 3) & 3, 0, 6) == 0) {
+    if ((!(entry_flags & 1) || Stg_route_cell_clear(&box, heading, 1, 0x10) != 0)
+        && (!(entry_flags & 0x10) || Stg_route_cell_clear(&box, (heading + 2) & 3, -1, 0x10) != 0)
+        && (!(entry_flags & 2) || Stg_route_cell_clear(&box, heading, 2, 0x10) != 0)
+        && (!(entry_flags & 0x20) || Stg_route_cell_clear(&box, (heading + 2) & 3, -2, 0x10) != 0)
+        && (!(entry_flags & 4) || Stg_route_cell_clear(&box, heading, 3, 0x10) != 0)
+        && (!(entry_flags & 0x40) || Stg_route_cell_clear(&box, (heading + 2) & 3, -3, 0x10) != 0)
+        && (!(entry_flags & 8) || Stg_route_cell_clear(&box, (heading + 3) & 3, -1, 0x10) != 0)) {
+        if ((entry_flags & 0x80) && Stg_route_cell_clear(&box, (heading + 3) & 3, 0, 6) == 0) {
             ok = 0;
         }
     } else {
@@ -2633,47 +2633,48 @@ s16 func_8010F900(StgRec *a, StgRec *b) {
     return ok;
 }
 
-/* A test on the four halfwords of `box`, one arrangement per side `side` (0..3): returns 0 when one pair differs by `gap` and the other coordinate lies
- * in the span `span` wide, else 1. The result and every local are s16 (the callers sign-extend the result); the figures of an s32 local are on its line. */
-s16 func_8010FB38(StgBox *box, s16 side, s16 gap, s16 span) {
-    s16 w0 = box->w0; /* s32 here: 43 differing lines, 408 -> 384 B (the sign extensions fold away) */
-    s16 w1 = box->w1; /* s32: 44 lines, 384 B */
-    s16 w2 = box->w2; /* s32: 41 lines, 376 B */
-    s16 w3 = box->w3; /* s32: 40 lines, 376 B */
+/* One cell test of Stg_route_way_clear. The box holds the route actor's cell (x, z) and the other actor's cell (x, z); returns 0 when
+ * the other's cell lies the given number of cells from the actor's along the side (0..3) and within the span beside it, else 1. The result and every local are s16
+ * (the callers sign-extend the result); the figures of an s32 local are on its line. */
+s16 Stg_route_cell_clear(StgBox *box, s16 side, s16 gap, s16 span) {
+    s16 actor_x = box->w0; /* s32 here: 43 differing lines, 408 -> 384 B (the sign extensions fold away) */
+    s16 actor_z = box->w1; /* s32: 44 lines, 384 B */
+    s16 other_x = box->w2; /* s32: 41 lines, 376 B */
+    s16 other_z = box->w3; /* s32: 40 lines, 376 B */
     s16 res = 1; /* s32: 9 lines, 404 B (the constant 1 is shared with the switch compare) */
     s16 lo; /* s32: 17 lines (lo and hi swap registers) */
     s16 hi; /* s32: 7 lines */
 
     switch (side) {
     case 0:
-        if (w3 == w1 - gap) {
-            lo = w2;
-            hi = w0;
+        if (other_z == actor_z - gap) {
+            lo = other_x;
+            hi = actor_x;
             if (lo >= hi - span && hi + 1 >= lo) {
                 res = 0;
             }
         }
         break;
     case 1:
-        if (w2 == w0 - gap) {
-            lo = w3;
-            if (lo >= w1 - 1 && w1 + span >= lo) {
+        if (other_x == actor_x - gap) {
+            lo = other_z;
+            if (lo >= actor_z - 1 && actor_z + span >= lo) {
                 res = 0;
             }
         }
         break;
     case 2:
-        if (w3 == w1 + gap) {
-            lo = w2;
-            if (lo >= w0 - 1 && w0 + span >= lo) {
+        if (other_z == actor_z + gap) {
+            lo = other_x;
+            if (lo >= actor_x - 1 && actor_x + span >= lo) {
                 res = 0;
             }
         }
         break;
     case 3:
-        if (w2 == w0 + gap) {
-            lo = w3;
-            hi = w1;
+        if (other_x == actor_x + gap) {
+            lo = other_z;
+            hi = actor_z;
             if (lo >= hi - span && hi + 1 >= lo) {
                 res = 0;
             }

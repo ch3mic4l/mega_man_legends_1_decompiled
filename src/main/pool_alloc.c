@@ -116,7 +116,7 @@ u8 *func_80031518(void) {
 /* Takes the first free child effect slot in D_800BFB20 and initializes its header.
  * The hit-effect and SHL effect spawners use this 16-slot bank.
  * Returns 0 when all 16 slots are in use. */
-u8 *func_80031598(void) {
+u8 *Pool_take_child_effect_slot(void) {
     s32 slot_index;
     u32 in_use = D_800989F0;
 

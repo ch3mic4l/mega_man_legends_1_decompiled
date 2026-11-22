@@ -10,10 +10,10 @@
  *   - the tile is the signed halfword at word(S+0x48) + 2 * ((x - byte S+0x40) + (y - byte S+0x41) * half(S+0x44)): the origin bytes, the
  *     width and the map pointer are all RE-READ for every tile (so the index is column first, rows scaled by the width, and a callback that
  *     changes them moves the next tile); a nonzero tile goes to Map_cell_cull(x, y, tile, &pos);
- *   - after both loops: func_8001782C(STAGE_CLEAR_LOW_FIRST, STAGE_CLEAR_LOW_FIRST + 0x100) (64 words: dst &= ~src), then Map_draw_queued_tiles().
+ *   - after both loops: Memory_clear_mask_bits(STAGE_CLEAR_LOW_FIRST, STAGE_CLEAR_LOW_FIRST + 0x100) (64 words: dst &= ~src), then Map_draw_queued_tiles().
  *
  * Map_cell_cull and Map_draw_queued_tiles are **recording doubles** (wraps.h: ft_hook_Map_cell_cull, ft_hook_Map_draw_queued_tiles; test doubles of pc_functest
- * only); func_8001782C runs for real. The Map_cell_cull double logs (x, y, tile, vx, vz, pad), checks the clear area is still untouched (the
+ * only); Memory_clear_mask_bits runs for real. The Map_cell_cull double logs (x, y, tile, vx, vz, pad), checks the clear area is still untouched (the
  * clear comes after the loops) and then applies the case's scratchpad mutation (an origin byte, the width, the map pointer, or all four bytes
  * 0x40..0x43), the same one the model applies at the same call. The Map_draw_queued_tiles double checks the clear area is already cleared and counts.
  *
@@ -235,7 +235,7 @@ static void run_case(const char *name, u32 x0, u32 y0, u32 x1, u32 y1, u32 width
         memcpy(clr_before + 4 * i, &v, 4);
     }
     memcpy(clr_want, clr_before, CLR_BYTES);
-    for (i = 0; i < 64; i++) { /* func_8001782C: dst &= ~src, src = first 64 words, dst = the next 64 */
+    for (i = 0; i < 64; i++) { /* Memory_clear_mask_bits: dst &= ~src, src = first 64 words, dst = the next 64 */
         u32 s = get32(clr_before, 4 * i);
         u32 d = get32(clr_before, 0x100 + 4 * i);
         put32(clr_want, 0x100 + 4 * i, d & ~s);

@@ -218,7 +218,7 @@ void func_80107330(u8 *rec, void *cur) {
     cursor->f10 = cursor->fF;
 }
 
-/* The script cursors (two text streams) at 0x4 of the sub-record handed to func_801074B8 and func_80108504 (PS1-layout). */
+/* The script cursors (two text streams) at 0x4 of the sub-record handed to St17_group_06_step_text_cursors and St17_group_09_step_text_cursors (PS1-layout). */
 typedef struct {
     u8 pad0[4];
     s8 f4, f5, f6, f7;
@@ -246,38 +246,39 @@ void func_80107498(StgTxtCur *cursor, s32 script_index) {
     cursor->f7 = 0;
 }
 
-/* Steps two text scripts of record_bytes (first: pointer f8, index f4, wait f5; second: pointer fC, index f6, wait f7). When the wait byte is 0 and the byte at the index is not 0x7E: (a 0x7F byte first resets the index to 0) calls func_8002D320(rec f88, 0x110010 (0x130012 for the second), func_8002D404(byte, 0x33, 0x37, 5)), loads the wait from the next byte and advances the index by 2. A nonzero wait is decremented. */
-void func_801074B8(u8 *obj_bytes, StgTxtCur *t) {
+/* Step group 06's two timed text cursors. Decrement a pending delay,
+ * hold at 0x7E or restart at 0x7F, then submit a glyph and its delay. */
+void St17_group_06_step_text_cursors(u8 *obj_bytes, StgTxtCur *cursor) {
     /* The text pointer is re-read at every use (a local copy changes the register use and the load order). */
-    if (t->f5 == 0) {
-        if (PS1_P(s8, t->f8)[t->f4] != 0x7E) {
-            if (PS1_P(s8, t->f8)[t->f4] == 0x7F) {
-                t->f4 = 0;
+    if (cursor->f5 == 0) {
+        if (PS1_P(s8, cursor->f8)[cursor->f4] != 0x7E) {
+            if (PS1_P(s8, cursor->f8)[cursor->f4] == 0x7F) {
+                cursor->f4 = 0;
             }
-            func_8002D320(((StgRec *)obj_bytes)->f88, 0x110010, func_8002D404(PS1_P(s8, t->f8)[t->f4], 0x33, 0x37, 5));
-            t->f5 = PS1_P(s8, t->f8)[t->f4 + 1];
-            t->f4 = t->f4 + 2;
+            func_8002D320(((StgRec *)obj_bytes)->f88, 0x110010, func_8002D404(PS1_P(s8, cursor->f8)[cursor->f4], 0x33, 0x37, 5));
+            cursor->f5 = PS1_P(s8, cursor->f8)[cursor->f4 + 1];
+            cursor->f4 = cursor->f4 + 2;
         }
     } else {
-        t->f5 = t->f5 - 1;
+        cursor->f5 = cursor->f5 - 1;
     }
-    if (t->f7 == 0) {
-        if (PS1_P(s8, t->fC)[t->f6] != 0x7E) {
-            if (PS1_P(s8, t->fC)[t->f6] == 0x7F) {
-                t->f6 = 0;
+    if (cursor->f7 == 0) {
+        if (PS1_P(s8, cursor->fC)[cursor->f6] != 0x7E) {
+            if (PS1_P(s8, cursor->fC)[cursor->f6] == 0x7F) {
+                cursor->f6 = 0;
             }
-            func_8002D320(((StgRec *)obj_bytes)->f88, 0x130012, func_8002D404(PS1_P(s8, t->fC)[t->f6], 0x33, 0x37, 5));
-            t->f7 = PS1_P(s8, t->fC)[t->f6 + 1];
-            t->f6 = t->f6 + 2;
+            func_8002D320(((StgRec *)obj_bytes)->f88, 0x130012, func_8002D404(PS1_P(s8, cursor->fC)[cursor->f6], 0x33, 0x37, 5));
+            cursor->f7 = PS1_P(s8, cursor->fC)[cursor->f6 + 1];
+            cursor->f6 = cursor->f6 + 2;
         }
     } else {
-        t->f7 = t->f7 - 1;
+        cursor->f7 = cursor->f7 - 1;
     }
 }
 
 void func_80033A28(u8 *rec);
 void func_8003346C(u8 *rec);
-void func_801074B8(u8 *, StgTxtCur *);
+void St17_group_06_step_text_cursors(u8 *, StgTxtCur *);
 extern u8 D_800C4C48[];
 
 /* Group 6 mode 3 saves the pose and updates the actor's movement.
@@ -349,7 +350,7 @@ void St17_group_06_step_motion_and_timed_text(ObjHdr *header) {
         } else if (scene_counter == 0xE6) {
             func_80107498(cursor, 0);
         }
-        func_801074B8((u8 *)actor, cursor);
+        St17_group_06_step_text_cursors((u8 *)actor, cursor);
     }
 }
 
@@ -384,34 +385,35 @@ void func_801078F0(StgRec *obj) {
     obj->f09 += 1;
 }
 
-/* By the scene counter D_800C4C58, starts script 0..5 of the StgTabRec cursor at +0x4E0 (func_80107AA4) and animation 2 (at 0x1E) or
- * 3 (at 0x78, alone) with func_800322A8. What the object is is not known. The cursor goes unchanged to six C calls, which the asm
- * merges onto one jal ("two calls" counts C calls, user 2026-11-10). */
-void func_80107970(StgRec *obj) {
-    StgTabRec *cursor = (StgTabRec *)obj->f4E0;
+/* Runs the timed cues from D_8011B648[1].
+ * At fixed scene ticks, loads paired halfword scripts 0–5 and starts clips 2 and 3.
+ * The cursor is passed to six C calls that the compiler merges onto one jal
+ * (user ruling 2026-11-10 counts the C calls). */
+void St17_step_timed_paired_script_cues(StgRec *actor) {
+    StgTabRec *cursor = (StgTabRec *)actor->f4E0;
 
     switch (D_800C4C58) {
     case 0x1E:
-        func_800322A8((u8 *)obj, 2, 0);
-        func_80107AA4(obj, cursor, 0);
+        func_800322A8((u8 *)actor, 2, 0);
+        func_80107AA4(actor, cursor, 0);
         break;
     case 0x2D:
-        func_80107AA4(obj, cursor, 1);
+        func_80107AA4(actor, cursor, 1);
         break;
     case 0x5F:
-        func_80107AA4(obj, cursor, 2);
+        func_80107AA4(actor, cursor, 2);
         break;
     case 0x64:
-        func_80107AA4(obj, cursor, 3);
+        func_80107AA4(actor, cursor, 3);
         break;
     case 0x78:
-        func_800322A8((u8 *)obj, 3, 0);
+        func_800322A8((u8 *)actor, 3, 0);
         break;
     case 0x8C:
-        func_80107AA4(obj, cursor, 4);
+        func_80107AA4(actor, cursor, 4);
         break;
     case 0xBE:
-        func_80107AA4(obj, cursor, 5);
+        func_80107AA4(actor, cursor, 5);
         break;
     }
 }
@@ -773,38 +775,39 @@ void func_801084E4(u8 *cursor_bytes, s32 script_index) {
     cursor->f7 = 0;
 }
 
-/* Steps two text scripts of record_bytes (first: pointer f8, index f4, wait f5; second: pointer fC, index f6, wait f7). When the wait byte is 0 and the byte at the index is not 0x7E: (a 0x7F byte first resets the index to 0) calls func_8002D320(rec f88, 0x10000F (0x120011 for the second), func_8002D404(byte, 0x33, 0x37, 5)), loads the wait from the next byte and advances the index by 2. A nonzero wait is decremented. */
-void func_80108504(u8 *obj_bytes, u8 *record_bytes) {
-    StgTxtCur *t = (StgTxtCur *)record_bytes;
+/* Step group 09's two timed text cursors. Decrement a pending delay,
+ * hold at 0x7E or restart at 0x7F, then submit a glyph and its delay. */
+void St17_group_09_step_text_cursors(u8 *obj_bytes, u8 *record_bytes) {
+    StgTxtCur *cursor = (StgTxtCur *)record_bytes;
 
     /* The text pointer is re-read at every use (a local copy changes the register use and the load order). */
-    if (t->f5 == 0) {
-        if (PS1_P(s8, t->f8)[t->f4] != 0x7E) {
-            if (PS1_P(s8, t->f8)[t->f4] == 0x7F) {
-                t->f4 = 0;
+    if (cursor->f5 == 0) {
+        if (PS1_P(s8, cursor->f8)[cursor->f4] != 0x7E) {
+            if (PS1_P(s8, cursor->f8)[cursor->f4] == 0x7F) {
+                cursor->f4 = 0;
             }
-            func_8002D320(((StgRec *)obj_bytes)->f88, 0x10000F, func_8002D404(PS1_P(s8, t->f8)[t->f4], 0x33, 0x37, 5));
-            t->f5 = PS1_P(s8, t->f8)[t->f4 + 1];
-            t->f4 = t->f4 + 2;
+            func_8002D320(((StgRec *)obj_bytes)->f88, 0x10000F, func_8002D404(PS1_P(s8, cursor->f8)[cursor->f4], 0x33, 0x37, 5));
+            cursor->f5 = PS1_P(s8, cursor->f8)[cursor->f4 + 1];
+            cursor->f4 = cursor->f4 + 2;
         }
     } else {
-        t->f5 = t->f5 - 1;
+        cursor->f5 = cursor->f5 - 1;
     }
-    if (t->f7 == 0) {
-        if (PS1_P(s8, t->fC)[t->f6] != 0x7E) {
-            if (PS1_P(s8, t->fC)[t->f6] == 0x7F) {
-                t->f6 = 0;
+    if (cursor->f7 == 0) {
+        if (PS1_P(s8, cursor->fC)[cursor->f6] != 0x7E) {
+            if (PS1_P(s8, cursor->fC)[cursor->f6] == 0x7F) {
+                cursor->f6 = 0;
             }
-            func_8002D320(((StgRec *)obj_bytes)->f88, 0x120011, func_8002D404(PS1_P(s8, t->fC)[t->f6], 0x33, 0x37, 5));
-            t->f7 = PS1_P(s8, t->fC)[t->f6 + 1];
-            t->f6 = t->f6 + 2;
+            func_8002D320(((StgRec *)obj_bytes)->f88, 0x120011, func_8002D404(PS1_P(s8, cursor->fC)[cursor->f6], 0x33, 0x37, 5));
+            cursor->f7 = PS1_P(s8, cursor->fC)[cursor->f6 + 1];
+            cursor->f6 = cursor->f6 + 2;
         }
     } else {
-        t->f7 = t->f7 - 1;
+        cursor->f7 = cursor->f7 - 1;
     }
 }
 
-void func_80108504(u8 *arg0, u8 *arg1);
+void St17_group_09_step_text_cursors(u8 *arg0, u8 *arg1);
 
 /* Group 9 mode 3 saves the pose and starts clip 3 and both text cursors.
  * Changes the two strings at selected scene ticks before advancing the cursors. */
@@ -863,7 +866,7 @@ set_first:
 set_second:
         func_801084C4(tab, 1);
     }
-    func_80108504((u8 *)obj, tab);
+    St17_group_09_step_text_cursors((u8 *)obj, tab);
 }
 
 /* Saves the previous pose and starts clip 1 on entry.

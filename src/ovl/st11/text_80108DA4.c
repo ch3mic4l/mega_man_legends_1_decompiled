@@ -12,7 +12,7 @@
 #include "plwork.h"
 #include "objhdr.h"
 #include "mojislot.h"
-void func_8001DEE4(void);
+void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 extern s32 D_80109BB4;

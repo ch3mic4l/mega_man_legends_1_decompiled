@@ -186,16 +186,16 @@ void func_80103CDC(StgRec *arg0);
 void func_80032488(void *rec);
 void func_801035F4(StgRec *a);
 void Stg_init_sequence_actor_cd(StgRec *h);
-void func_80103D8C(StgRec *);
+void Stg_sync_linked_roll_to_anim(StgRec *);
 void func_80103D18(ObjHdr *h);
 extern u32 D_800C4C7C; /* the address of a stage-object record (PS1_P) */
 extern s16 D_801079E4[];
 extern s16 D_80107A26[];
 extern s16 D_80107A6C[];
 
-/* Updates the record at D_800C4C7C from the source animation byte fAC and frame at f98.
- * Writes f58 and the f0C enable byte; the target subsystem is unknown. */
-void func_80103D8C(StgRec *rec) {
+/* Drives the linked actor roll from the source animation and frame.
+ * The closing frames in two sequences also clear its enable byte. */
+void Stg_sync_linked_roll_to_anim(StgRec *source) {
     StgRec *target = PS1_P(StgRec, D_800C4C7C);
     u32 frame;
     s16 *samples; /* shared by case 3 and case 7: taking case 3's address through it keeps case 7's index and table in the original registers (plain form differs by 6 listing lines) */
@@ -203,24 +203,24 @@ void func_80103D8C(StgRec *rec) {
 
     target->f0C = 1;
     /* NEEDED: caching the f98 address changes 58 lines (380 -> 340 B); each arm reads the source frame. */
-    switch ((u8)rec->fAC) { /* NEEDED: cast (u8) removed (expression); 1 differing line (formlint). */
+    switch ((u8)source->fAC) { /* NEEDED: cast (u8) removed (expression); 1 differing line (formlint). */
     case 0:
         return;
     case 1:
-        sample = D_801079E4[*PS1_P(u8, rec->f98)]; /* NEEDED: reread rec->f98 x6 cached in a new local of the field's own type; 58 differing lines, size 380 -> 340 B (formlint). */
+        sample = D_801079E4[*PS1_P(u8, source->f98)]; /* NEEDED: reread source->f98 x6 cached in a new local of the field's own type; 58 differing lines, size 380 -> 340 B (formlint). */
         target->f58 = -sample;
         return;
     case 2: /* the same body as case 1, kept as its own arm: merging the labels changes 56 listing lines */
-        sample = D_801079E4[*PS1_P(u8, rec->f98)];
+        sample = D_801079E4[*PS1_P(u8, source->f98)];
         target->f58 = -sample;
         return;
     case 3: /* as case 1 and 2, through the shared samples pointer */
-        samples = &D_801079E4[*PS1_P(u8, rec->f98)];
+        samples = &D_801079E4[*PS1_P(u8, source->f98)];
         sample = *samples;
         target->f58 = -sample;
         return;
     case 4:
-        sample = D_80107A26[*PS1_P(u8, rec->f98)];
+        sample = D_80107A26[*PS1_P(u8, source->f98)];
         target->f58 = -sample;
         return;
     case 5:
@@ -230,7 +230,7 @@ void func_80103D8C(StgRec *rec) {
         target->f58 = -0x3F;
         return;
     case 7:
-        frame = *PS1_P(u8, rec->f98);
+        frame = *PS1_P(u8, source->f98);
         samples = D_80107A6C;
         if (frame < 0x1F) {
             sample = samples[frame];
@@ -245,7 +245,7 @@ void func_80103D8C(StgRec *rec) {
         return;
     case 9:
         target->f58 = -0x13E;
-        if (*PS1_P(u8, rec->f98) >= 0x12) {
+        if (*PS1_P(u8, source->f98) >= 0x12) {
             target->f0C = 0;
         }
         return;
@@ -1313,7 +1313,7 @@ void St02_step_tumbling_arc_fx(ObjHdr *fx) {
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", St02_step_tumbling_arc_fx);
 #endif
 
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 
 /* Allocates a kind-0x0D record, rotates its local offset by the parent yaw and adds
  * the parent fixed-point position. Sets grey 0x808080; the rendered object identity is unknown. */
@@ -1323,7 +1323,7 @@ void func_80105C28(StgRec *rec, s32 offset_x, s32 offset_y, s32 offset_z) {
     StgPos local_offset;
     s32 yaw;
 
-    fx = (StgFx *)func_80031734();
+    fx = (StgFx *)Pool_take_classE0_object();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 0xD;
@@ -1495,19 +1495,19 @@ void func_80106108(StgRec *rec) {
 }
 
 s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
-u8 *func_8002DD1C(u8 *arg0, u32 arg1, s32 arg2);
+u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 
-/* Cycles tile 4 texture columns from f0C, reading its UV data with func_8002DD1C
+/* Cycles tile 4 texture columns from f0C, reading its UV data with Table_copy_row8
  * and writing it through func_8002DE04. Proposed name: Stg_texture_scroll_tile4 (copies outside pool). */
 void func_80106200(StgRec *rec) {
     u8 uv[8];
     s32 tile_info[4];
-    u8 tick;
+    u32 tick;
     s32 u_base;
 
     func_8002DC84(tile_info, rec->f1C, 0, 4);
-    func_8002DD1C(uv, tile_info[2], 0);
+    Table_copy_row8(uv, tile_info[2], 0);
     tick = (u8)rec->f0C + 1;
     rec->f0C = tick;
     u_base = (tick & 0x18) * 8;
@@ -1526,11 +1526,11 @@ extern u8 D_80107E4D[];
 void func_8010628C(StgRec *rec) {
     u8 uv[8];
     s32 tile_info[4];
-    u8 tick;
+    u32 tick;
     s32 u_base;
 
     func_8002DC84(tile_info, rec->f1C, 0, 4);
-    func_8002DD1C(uv, tile_info[2], 0);
+    Table_copy_row8(uv, tile_info[2], 0);
     tick = (u8)rec->f0C + 1;
     rec->f0C = tick;
     if ((s8)tick == D_80107E4D[rec->f0D * 2]) { /* NEEDED: cast (s8) removed (expression); 10 differing lines, size 224 -> 220 B (formlint). */
@@ -1555,11 +1555,11 @@ extern u8 D_80107E69[];
 void func_8010636C(StgRec *rec) {
     u8 uv[8];
     s32 tile_info[4];
-    u8 tick;
+    u32 tick;
     s32 u_base;
 
     func_8002DC84(tile_info, rec->f1C, 0, 5);
-    func_8002DD1C(uv, tile_info[2], 0);
+    Table_copy_row8(uv, tile_info[2], 0);
     tick = (u8)rec->f0C + 1;
     rec->f0C = tick;
     if ((s8)tick == D_80107E69[rec->f0D * 2]) { /* NEEDED: cast (s8) removed (expression); 10 differing lines, size 224 -> 220 B (formlint). */
@@ -1588,7 +1588,7 @@ void func_8010644C(StgRec *rec) {
     u8 u_base; /* narrow on purpose: widening it to s32/u32 changes 6 lines and shrinks the function from 224 to 220 bytes (the move/addiu pair before the tile stores goes; as st17:func_80114AA0) */ /* NEEDED: local u_base; u8 -> u32: 6 differing lines, size 224 -> 220 B (formlint). NEEDED: local u_base; u8 -> s32: 6 differing lines, size 224 -> 220 B (formlint). */
 
     func_8002DC84(tile_info, rec->f1C, 0, 6);
-    func_8002DD1C(uv, tile_info[2], 0);
+    Table_copy_row8(uv, tile_info[2], 0);
     tick = rec->f0C + 1;
     rec->f0C = tick;
     if ((s8)tick == D_80107E75[rec->f0D * 2]) { /* NEEDED: cast (s8) removed (expression); 10 differing lines, size 224 -> 220 B (formlint). */
@@ -1611,7 +1611,7 @@ extern u8 D_80107E89[];
 
 /* f0C += 1; when (s8)f0C equals D_80107E89[f0D * 2]: f0D += 1, f0C = 0, and f0D wraps to 0 on
  * reaching 0xC. With k = D_80107E88[f0D * 2]: s0 = (k % 6) * 0x28, s1 = (k / 6) * 0x28.
- * func_8002DC84(tile_info, f1C, 0, 7); then for slot 0 and slot 1 in turn: func_8002DD1C(uv, tile_info[2],
+ * func_8002DC84(tile_info, f1C, 0, 7); then for slot 0 and slot 1 in turn: Table_copy_row8(uv, tile_info[2],
  * slot), sets the eight bytes of uv from s0 (even bytes) and s1 (odd bytes) plus constants, and
  * calls func_8002DE04(the address tile_info[2], slot, uv). */
 /* Proposed name: Stg_texture_animate_tile7 (copies outside pool). */
@@ -1634,7 +1634,7 @@ void func_8010652C(StgRec *rec) {
     u_base = (D_80107E88[rec->f0D * 2] % 6) * 0x28;
     v_base = (D_80107E88[rec->f0D * 2] / 6) * 0x28;
     func_8002DC84(tile_info, rec->f1C, 0, 7);
-    func_8002DD1C(uv, tile_info[2], 0);
+    Table_copy_row8(uv, tile_info[2], 0);
     uv[0] = u_base + 0x23;
     uv[2] = u_base + 0x26;
     uv[4] = u_base + 4;
@@ -1644,7 +1644,7 @@ void func_8010652C(StgRec *rec) {
     uv[5] = v_base + 0x54;
     uv[7] = v_base + 0x67;
     func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)tile_info[2]), 0, (s32 *)uv);
-    func_8002DD1C(uv, tile_info[2], 1);
+    Table_copy_row8(uv, tile_info[2], 1);
     uv[0] = u_base + 0x20;
     uv[2] = u_base + 0x23;
     uv[4] = u_base + 7;

@@ -35,6 +35,7 @@ else:
 spec = importlib.util.spec_from_file_location("pc_farm_build", ROOT / "tools/pc/pc_farm_build.py")
 pfb = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pfb)
+import build_rev  # noqa: E402  (tools/pc is on sys.path once pc_farm_build is loaded)
 
 INSIDE, OUTSIDE = "2026-11-02T05:30", "2026-11-02T06:30"
 ZSTD = pfb.find_zstd()
@@ -58,6 +59,8 @@ class FakeFarm:
         self.others = []                # other runs' and lanes' farm records (listed and `farm status`-able like this run's job)
         self.ls_cap = 200               # the real `ls` lists only the newest records (~200; ~2000 with -a; `--active` filters after the cut)
         self.ls_all_cap = None          # None: uncapped
+        self.functest = None            # m7-farmid1fix2: the pc_functest bytes the job builds in both trees (None: no pc_functest)
+        self.functest_no_sidecar = False  # with no provenance, the job's archive holds no sidecar at all
         self.gcc = "13.3.0"             # what job.sh's `gcc -dumpfullversion` leaves in the run folder (None: no gcc file)
         self.job_files = []             # the run folder's job file at each `farm wait` (record_job() ran before it)
         self.time_limit = 0             # the next N jobs end by the farm's time limit (using the assigned host)
@@ -100,7 +103,7 @@ class FakeFarm:
                 if len(self.jobs) <= self.lose_jobs:
                     self.jobs[jid]["lose"] = True
                     (Path(cwd) / "tree").mkdir(exist_ok=True)       # what a lost job.sh may have left: the next attempt's `mkdir tree` must work
-                self.run_job(cwd, job[3] == "1")
+                self.run_job(cwd, job[3] == "1", *job[5:6])
                 assert "--node" not in argv
                 if node:
                     self.jobs[jid].update(node=node, cwd=str(Path(argv_cwd)), ran_in=cwd)
@@ -161,8 +164,9 @@ class FakeFarm:
         self.calls.append(["status", jid, "--json"])
         return ([r for r in self.listable() if r["id"] == jid] or [None])[0]
 
-    def run_job(self, cwd, force_fail):
-        """What job.sh leaves in the run folder."""
+    def run_job(self, cwd, force_fail, prov=None):
+        """What job.sh leaves in the run folder. With functest set, pc_functest in both trees too, each with the sidecar the link step's
+        build_rev.py writes from job.sh's 4th argument (MML_BUILD_REV)."""
         d = Path(cwd)
         j = list(self.jobs.values())[-1]                  # the job just recorded (its cwd may be the node's copy)
         if self.gcc:
@@ -190,6 +194,17 @@ class FakeFarm:
                 ti = tarfile.TarInfo(name)
                 ti.size, ti.mode = len(data), 0o755
                 t.addfile(ti, io.BytesIO(data))
+            if self.functest:
+                for name in ("build/pc/pc_functest", "build/pc-san/pc_functest"):
+                    data = self.functest.encode()
+                    rev, dirty = build_rev.parse_prov(prov)
+                    side = (json.dumps({"rev": rev, "dirty": dirty, "sha256": hashlib.sha256(data).hexdigest()}) + "\n").encode()
+                    for n, b, mode in ((name, data, 0o755), (name + ".rev", side, 0o644)):
+                        if n.endswith(".rev") and rev is None and self.functest_no_sidecar:
+                            continue
+                        ti = tarfile.TarInfo(n)
+                        ti.size, ti.mode = len(b), mode
+                        t.addfile(ti, io.BytesIO(b))
         blob = subprocess.run([ZSTD, "-q", "-c"], input=buf.getvalue(), capture_output=True, check=True).stdout
         (d / "out.tar.zst").write_bytes(blob)
         (d / "out.sha256").write_text(f"{hashlib.sha256(blob).hexdigest()}  out.tar.zst\n")
@@ -262,16 +277,30 @@ def env(tmp_path, monkeypatch):
         made["rem"] = FakeRemote(fake, sig)
         return made["rem"]
 
-    def pack(root, dest, zstd):
-        dest.write_bytes(b"pack")
-        return 1, 4
+    real_pack = pfb.make_pack
 
+    def pack(root, dest, zstd):
+        """A git tree (git_tree()) gets the real make_pack of its tracked files, so snapshot_prov() checks a real archive; fake.on_pack
+        (before, after) changes the checkout inside the pack, between the provenance lookup and the re-read."""
+        before, after = fake.on_pack
+        before()
+        if not (Path(root) / ".git").exists():
+            dest.write_bytes(b"pack")
+            n = (1, 4)
+        else:
+            n = real_pack(root, dest, zstd)
+        after()
+        return n
+
+    fake.on_pack = (lambda: None, lambda: None)
     monkeypatch.setattr(ff, "Remote", remote)
     monkeypatch.setattr(pfb, "make_pack", pack)
+    monkeypatch.setattr(pfb, "pack_list", lambda root: sorted(subprocess.run(["git", "ls-files", "-z"], cwd=root, check=True,
+                                                                             capture_output=True).stdout.decode().split("\0")[:-1]))
     monkeypatch.setattr(pfb, "local_gcc", lambda: "13.3.0")
     monkeypatch.setenv("PC_FARM_BUILD_FAST", "1")
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
-    for v in ("PC_FARM_BUILD_FORCE_FAIL", "PC_FARM_BUILD_TEST_FORCE_FULL", "PC_FARM_BUILD_TEST_CLOCK", "LOCAL_WINDOW_NOW"):
+    for v in ("PC_FARM_BUILD_FORCE_FAIL", "PC_FARM_BUILD_TEST_FORCE_FULL", "PC_FARM_BUILD_TEST_CLOCK", "LOCAL_WINDOW_NOW", "MML_BUILD_REV"):
         monkeypatch.delenv(v, raising=False)
 
     node = (tmp_path / "node").resolve()
@@ -305,7 +334,7 @@ def test_pass_fetches_the_programs_and_deletes_the_folder(env, capsys):
     assert run[0][:3] == ["run", "-d", "--key"] and run[0][3].startswith("mml-pcb-")
     for opt, val in (("-c", "16"), ("-m", "4G"), ("-t", "45m"), ("--where", "nfs")):
         assert run[0][run[0].index(opt) + 1] == val
-    assert run[0][-4:] == ["job.sh", str(env["tree"]), "0", "16"]
+    assert run[0][-5:] == ["job.sh", str(env["tree"]), "0", "16", "none"]       # the fake tree is no git checkout: no provenance
     assert not (env["tree"] / "build/pc-farm/out.tar.zst").exists() and not (env["tree"] / "build/pc-farm/src.tar.zst").exists()
 
 
@@ -318,7 +347,7 @@ def test_a_failed_build_fails_with_the_log_tail_and_deletes_the_folder(env, caps
     assert 'error: #error "PC_FARM_BUILD_FORCE_FAIL=1"' in cap.err
     assert "compile line 99" in cap.err and "compile line 40" not in cap.err       # the last 60 lines only
     assert run_dirs(env) == []
-    assert [c for c in env["fake"].calls if c[0] == "run"][0][-2] == "1"
+    assert [c for c in env["fake"].calls if c[0] == "run"][0][-3] == "1"
 
 
 @needs_zstd
@@ -629,7 +658,7 @@ def test_release_removes_disc_on_every_exit(env, monkeypatch, capsys, outcome):
     paths = []
     post_commands = []
 
-    def job(cwd, force_fail):
+    def job(cwd, force_fail, prov=None):
         path = Path(cwd)
         assert all((path / name).is_file() for name in expected_inputs)
         post_commands.append(fake.calls[-1][fake.calls[-1].index("--post") + 1])
@@ -1081,7 +1110,7 @@ def test_a_build_queued_past_the_fallback_wait_is_cancelled_and_resubmitted_once
     assert len(run) == 2
     assert [c for c in env["fake"].calls if c[0] == "cancel"] == [["cancel", "--wait", "--timeout", "60", "job0001"]]
     first, second = run
-    assert first[first.index("-c") + 1] == "16" and second[second.index("-c") + 1] == "8" and second[-1] == "8"        # -c and ninja -j
+    assert first[first.index("-c") + 1] == "16" and second[second.index("-c") + 1] == "8" and second[-2] == "8"        # -c and ninja -j
     assert second[second.index("-t") + 1] == "90m" and second[second.index("-m") + 1] == first[first.index("-m") + 1]
     k1, k2 = first[first.index("--key") + 1], second[second.index("--key") + 1]
     assert k1 != k2 and k1.endswith("-a1") and k2.endswith("-a2")
@@ -1184,7 +1213,7 @@ def test_a_job_that_starts_between_the_look_and_the_cancel_is_a_lost_attempt_not
     assert re.search(r"^pc-farm-build: PASS \(000000000000: job job0002 on big-box, -c 16 \(job job0001 cancelled after its start: "
                      r"resubmitted on the original rule\), 2 programs", cap.out, re.M), cap.out
     first, second = runs_of(env)
-    assert second[second.index("-c") + 1] == "16" and second[-1] == "16" and second[second.index("-t") + 1] == "45m"   # the original rule
+    assert second[second.index("-c") + 1] == "16" and second[-2] == "16" and second[second.index("-t") + 1] == "45m"   # the original rule
     assert "--node" not in second and second[second.index("--key") + 1].endswith("-a2")
     assert run_dirs(env) == []
 
@@ -1491,3 +1520,346 @@ def test_release_farm_builds_never_use_the_node():
     b = pfb.Build(SimpleNamespace(remote="r", runs_dir="/farm/home/chris/ftruns", cpus=8, mem="4G", time="90m", deadline=1, repo_root="/x",
                                   local_in_window=False, tag="", farm_wait=1), None, ROOT)
     assert b.where == "nfs"
+
+
+def git_tree(tree, untracked=False):
+    """Make `tree` a git checkout with one commit; -> HEAD."""
+    git = ["git", "-C", str(tree), "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
+    subprocess.run(git + ["init", "-q"], check=True)
+    (tree / "a.c").write_text("1")
+    (tree / ".gitignore").write_text("build/\n")      # as in the repo: build outputs (and stale sidecars) are no build inputs
+    subprocess.run(git + ["add", "a.c", ".gitignore"], check=True)
+    subprocess.run(git + ["commit", "-qm", "a"], check=True)
+    if untracked:
+        (tree / "new.c").write_text("2")
+    return subprocess.run(git + ["rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+
+
+def stale_sidecars(env, data):
+    """A sidecar from an earlier build at another revision in both trees, for the very bytes the farm builds now (a source-only change),
+    and one beside a program the archive brings back without a sidecar."""
+    for tree in ("build/pc", "build/pc-san"):
+        d = env["tree"] / tree
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "pc_functest.rev").write_text(json.dumps({"rev": "e" * 40, "dirty": False, "sha256": hashlib.sha256(data).hexdigest()}) + "\n")
+        (d / "pc_selftest.rev").write_text(json.dumps({"rev": "e" * 40, "dirty": False, "sha256": "0" * 64}) + "\n")
+
+
+@needs_zstd
+@pytest.mark.parametrize("untracked", [False, True])
+def test_the_packed_revision_comes_back_with_both_functest_binaries(env, capsys, monkeypatch, untracked):
+    """m7-farmid1fix2: the snapshot's provenance (read when it is packed) reaches the farm job as job.sh's 4th argument, the sidecars built
+    there come back with the programs, and every stale local sidecar is gone after the fetch."""
+    monkeypatch.delenv(build_rev.ENV, raising=False)
+    head = git_tree(env["tree"], untracked)
+    data = "\x7fELF pc_functest"
+    env["fake"].functest = data
+    stale_sidecars(env, data.encode())
+    assert env["main"]() == 0
+    want = head + ("+dirty" if untracked else "")
+    run = [c for c in env["fake"].calls if c[0] == "run"][0]
+    assert run[-5:] == ["job.sh", str(env["tree"]), "0", "16", want]
+    for tree in ("build/pc", "build/pc-san"):
+        assert build_rev.read(env["tree"] / tree / "pc_functest") == head[:12] + ("+dirty" if untracked else "")
+        assert not (env["tree"] / tree / "pc_selftest.rev").exists()
+
+
+@needs_zstd
+def test_a_farm_build_without_provenance_leaves_no_stale_sidecar(env, capsys, monkeypatch):
+    """No revision for the snapshot and no sidecar in the archive: the old local sidecar (identical bytes, another revision) is deleted, so
+    the fetched binary reports no revision rather than the old one."""
+    monkeypatch.delenv(build_rev.ENV, raising=False)
+    data = "\x7fELF pc_functest"
+    env["fake"].functest, env["fake"].functest_no_sidecar = data, True
+    stale_sidecars(env, data.encode())
+    assert env["main"]() == 0
+    for tree in ("build/pc", "build/pc-san"):
+        assert (env["tree"] / tree / "pc_functest").read_text() == data
+        assert not (env["tree"] / tree / "pc_functest.rev").exists() and build_rev.read(env["tree"] / tree / "pc_functest") == ""
+
+
+@needs_zstd
+@pytest.mark.parametrize("inherited", ["f" * 40, "f" * 40 + "+dirty", "none"])
+def test_the_packer_reads_git_never_an_inherited_build_rev(env, capsys, monkeypatch, inherited):
+    """m7-farmid1fix3 #1: a valid MML_BUILD_REV in the packer's environment (another tree's revision) neither reaches job.sh nor the sidecars:
+    the packer asks git (build_rev.git_state()); only the unpacked job's link step reads the value it passes."""
+    monkeypatch.setenv(build_rev.ENV, inherited)
+    head = git_tree(env["tree"])
+    data = "\x7fELF pc_functest"
+    env["fake"].functest = data
+    assert env["main"]() == 0
+    run = [c for c in env["fake"].calls if c[0] == "run"][0]
+    assert run[-1] == head
+    for tree in ("build/pc", "build/pc-san"):
+        assert build_rev.read(env["tree"] / tree / "pc_functest") == head[:12]
+
+
+def test_git_state_ignores_the_environment_and_tree_state_honours_it(tmp_path, monkeypatch):
+    head = git_tree(tmp_path)
+    monkeypatch.setenv(build_rev.ENV, "f" * 40 + "+dirty")
+    assert build_rev.git_state(tmp_path) == (head, False)
+    assert build_rev.tree_state(tmp_path) == ("f" * 40, True)
+
+
+def checkout_moves(tree, how):
+    """(before, after) for fake.on_pack: the checkout change made inside the pack."""
+    git = ["git", "-C", str(tree), "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
+    def commit():
+        (tree / "a.c").write_text("B")
+        subprocess.run(git + ["commit", "-qam", "b"], check=True)
+    nothing = lambda: None
+    return {"new-head": (commit, nothing),
+            "edited": (lambda: (tree / "a.c").write_text("X"), nothing),
+            "untracked": (lambda: (tree / "new.c").write_text("2"), nothing),
+            # an edit that is undone before the re-read: HEAD and the clean flag agree, but the pack holds X, not HEAD's a.c
+            "edited-and-restored": (lambda: (tree / "a.c").write_text("X"), lambda: (tree / "a.c").write_text("1"))}[how]
+
+
+@needs_zstd
+@pytest.mark.parametrize("how", ["new-head", "edited", "untracked", "edited-and-restored"])
+def test_a_checkout_change_during_the_pack_sends_no_revision(env, capsys, monkeypatch, how):
+    """m7-farmid1fix3 #2: the checkout changes between the provenance lookup and the end of the pack (HEAD, the clean flag, or a packed
+    file that differs from HEAD for a clean claim): the job gets `none` and the fetched binaries report no revision."""
+    monkeypatch.delenv(build_rev.ENV, raising=False)
+    git_tree(env["tree"])
+    env["fake"].on_pack = checkout_moves(env["tree"], how)
+    env["fake"].functest = "\x7fELF pc_functest"
+    assert env["main"]() == 0
+    run = [c for c in env["fake"].calls if c[0] == "run"][0]
+    assert run[-1] == "none"
+    for tree in ("build/pc", "build/pc-san"):
+        assert build_rev.read(env["tree"] / tree / "pc_functest") == ""
+
+
+@needs_zstd
+def test_a_dirty_claim_that_stays_dirty_keeps_its_revision(env, capsys, monkeypatch):
+    """A tree dirty before and after the pack (same HEAD) keeps `REV+dirty`: the flag already says the files are not HEAD's."""
+    monkeypatch.delenv(build_rev.ENV, raising=False)
+    head = git_tree(env["tree"], untracked=True)
+    env["fake"].on_pack = (lambda: (env["tree"] / "a.c").write_text("X"), lambda: None)
+    assert env["main"]() == 0
+    assert [c for c in env["fake"].calls if c[0] == "run"][0][-1] == head + "+dirty"
+
+
+def test_the_job_passes_the_provenance_to_the_link_step_and_packs_the_sidecars():
+    js = pfb.job_script()
+    assert "PROV=${4:-none}" in js and "MML_BUILD_REV=$PROV" in js
+    assert "-name 'pc_*.rev'" in js and "$progs $revs build/pc/syms.ld" in js
+
+
+# --- m7-checkhard4 #5 (swfix m7-farmid1fix3 review P2, user ruling 2026-11-21 17:10): every packed member is checked against the claimed
+# revision, gitlink trees (tools/libchdr, the patched tools/maspsx) included; anything else sends `none` -------------------------------
+
+GIT = ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "-c", "advice.addEmbeddedRepo=false"]
+
+
+def g(tree, *a):
+    return subprocess.run(["git", "-C", str(tree), *GIT, *a], check=True, capture_output=True, text=True).stdout.strip()
+
+
+def sub_tree(tree, patched=False):
+    """git_tree() plus a gitlink tools/libchdr (one file and an ignored __pycache__) and, with `patched`, a tools/maspsx submodule whose
+    worktree keeps tools/maspsx-patches/0001.patch applied (as `make maspsx-patch` leaves it); -> HEAD."""
+    git_tree(tree)
+    subs = {"tools/libchdr": {"chd.c": "chd 1\n", ".gitignore": "__pycache__/\n"}}
+    if patched:
+        subs["tools/maspsx"] = {"maspsx.py": "a = 1\n", ".gitignore": "__pycache__/\n"}
+    for sub, files in subs.items():
+        d = tree / sub
+        d.mkdir(parents=True)
+        g(d, "init", "-q")
+        for n, s in files.items():
+            (d / n).write_text(s)
+        g(d, "add", ".")
+        g(d, "commit", "-qm", "sub")
+        (d / "__pycache__").mkdir()
+        (d / "__pycache__/x.pyc").write_text("pyc")
+        g(tree, "add", sub)
+    if patched:
+        (tree / "tools/maspsx-patches").mkdir()
+        (tree / "tools/maspsx-patches/0001.patch").write_text(
+            "--- a/maspsx.py\n+++ b/maspsx.py\n@@ -1 +1 @@\n-a = 1\n+a = 2\n")
+        (tree / "tools/maspsx/maspsx.py").write_text("a = 2\n")
+        g(tree, "add", "tools/maspsx-patches")
+    g(tree, "commit", "-qm", "subs")
+    return g(tree, "rev-parse", "HEAD")
+
+
+def tar_of(tree, paths, dest):
+    """make_pack's archive of `paths` (as tar -T reads them: a directory recursively, VCS files left out) at `dest`."""
+    lst = dest.with_suffix(".list")
+    lst.write_text("\n".join(paths) + "\n")
+    with open(dest, "wb") as f:
+        tar = subprocess.Popen(["tar", "-cf", "-", "--exclude-vcs", "-T", str(lst)], cwd=tree, stdout=subprocess.PIPE)
+        subprocess.run([ZSTD, "-q", "-3"], stdin=tar.stdout, stdout=f, check=True)
+        tar.stdout.close()
+        assert tar.wait() == 0
+    return dest
+
+
+def tracked(tree):
+    return subprocess.run(["git", "ls-files", "-z"], cwd=tree, check=True, capture_output=True).stdout.decode().split("\0")[:-1]
+
+
+@needs_zstd
+def test_every_member_of_a_clean_pack_matches_its_revision(tmp_path):
+    tree = tmp_path / "tree"
+    tree.mkdir()
+    head = sub_tree(tree, patched=True)
+    (tree / "build/us/ovl").mkdir(parents=True)
+    (tree / "build/us/main.elf").write_text("elf")          # generated inputs (GENERATED_INPUTS): packed, no file of the revision
+    (tree / "build/us/ovl/st05.bin").write_text("ovl")
+    pack = tar_of(tree, tracked(tree) + ["build/us/main.elf", "build/us/ovl/st05.bin"], tmp_path / "p.tar.zst")
+    assert pfb.pack_matches_head(tree, pack, ZSTD, head)
+
+
+@needs_zstd
+@pytest.mark.parametrize("case", ["extra-file", "gitlink-edit", "gitlink-untracked", "gitlink-extra-tracked", "unpatched"])
+def test_a_packed_member_the_revision_does_not_hold_sends_none(tmp_path, case):
+    """An archive with an extra src/pc/functest/extra.c (a commit that adds a file, checked out while tar read the tree), an edited
+    tools/libchdr file, an untracked (not ignored) file in it, a file of another libchdr commit, or tools/maspsx without its patch."""
+    tree = tmp_path / "tree"
+    tree.mkdir()
+    head = sub_tree(tree, patched=True)
+    paths = tracked(tree)
+    if case == "extra-file":
+        (tree / "src/pc/functest").mkdir(parents=True)
+        (tree / "src/pc/functest/extra.c").write_text("int extra;\n")
+        paths.append("src/pc/functest/extra.c")
+    elif case == "gitlink-edit":
+        (tree / "tools/libchdr/chd.c").write_text("chd 2\n")
+    elif case == "gitlink-untracked":
+        (tree / "tools/libchdr/new.c").write_text("new\n")
+    elif case == "gitlink-extra-tracked":
+        (tree / "tools/libchdr/later.c").write_text("later\n")
+        g(tree / "tools/libchdr", "add", "later.c")
+        g(tree / "tools/libchdr", "commit", "-qm", "later")
+        g(tree / "tools/libchdr", "checkout", "-q", "HEAD~1")
+        (tree / "tools/libchdr/later.c").write_text("later\n")
+    else:
+        (tree / "tools/maspsx/maspsx.py").write_text("a = 1\n")
+    pack = tar_of(tree, paths, tmp_path / "p.tar.zst")
+    assert not pfb.pack_matches_head(tree, pack, ZSTD, head)
+
+
+@needs_zstd
+@pytest.mark.parametrize("path", ["src/pc/functest/__pycache__/extra.c", "build/main.elf", "build/us/ovl/sub/x.bin",
+                                  "tools/libchdr/__pycache__/x.c"])
+def test_an_ignored_member_outside_the_inventory_sends_none(tmp_path, path):
+    """m7-checkhard4fix #1: git ignore rules are no proof. The checkout race with a commit that force-tracks an ignored path
+    (src/pc/functest/__pycache__/extra.c, ignored by the checkout's own rules): pack_list's `git ls-files` packs it while that commit is
+    checked out, the original checkout's ignore rule would pass it after the switch back; only GENERATED_INPUTS and a gitlink's
+    __pycache__/*.pyc are accepted, so it (or any other ignored path outside the inventory) sends `none`."""
+    tree = tmp_path / "tree"
+    tree.mkdir()
+    head = sub_tree(tree, patched=True)
+    (tree / ".gitignore").write_text("__pycache__/\nbuild/\n")
+    g(tree, "add", ".gitignore")
+    g(tree, "commit", "-qm", "ignore")
+    head = g(tree, "rev-parse", "HEAD")
+    (tree / path).parent.mkdir(parents=True, exist_ok=True)
+    (tree / path).write_text("int extra;\n")
+    if path.startswith("src/"):                              # the race: a later commit force-tracks it, the pack runs on that checkout
+        g(tree, "add", "-f", path)
+        g(tree, "commit", "-qm", "force-track")
+        paths = tracked(tree)
+        g(tree, "checkout", "-q", head)
+        (tree / path).parent.mkdir(parents=True, exist_ok=True)
+        (tree / path).write_text("int extra;\n")         # left behind as an ignored file once HEAD is back
+        assert subprocess.run(["git", "-C", str(tree), "check-ignore", "-q", path]).returncode == 0
+    else:
+        paths = tracked(tree) + ([path] if not path.startswith("tools/") else [])
+    pack = tar_of(tree, paths, tmp_path / "p.tar.zst")
+    assert not pfb.pack_matches_head(tree, pack, ZSTD, head)
+
+
+def test_the_inventory_names_the_generated_inputs_and_gitlink_bytecode_only():
+    subs = ["tools/maspsx", "tools/decomp-permuter"]
+    for n in ("build/us/main.elf", "build/us/main.ld", "build/us/logo.undefined_funcs_auto.txt", "build/us/ovl/st05.bin",
+              "extract/us/disc/CDDATA", "objdiff.json", "bin/.sdl3-src.sha256", "bin/sdl3-src/a/b.c",
+              "tools/maspsx/maspsx/__pycache__/__init__.cpython-314.pyc", "tools/decomp-permuter/__pycache__/import.cpython-314.pyc"):
+        assert pfb.inventory_member(n, subs), n
+    for n in ("src/pc/functest/__pycache__/extra.c", "src/pc/functest/__pycache__/x.pyc", "build/us/ovl/a/b", "build/main.elf",
+              "tools/maspsx/__pycache__/x.c", "tools/other/__pycache__/x.pyc", "asm/us/x.s", "build/us/main.elfx"):
+        assert not pfb.inventory_member(n, subs), n
+    # m7-checkhard5 #1: an overlay extract only by exact membership in the claimed revision's splat inputs
+    splat = frozenset({"extract/us/ovl/st05.bin"})
+    assert pfb.inventory_member("extract/us/ovl/st05.bin", subs, splat)
+    for n in ("extract/us/ovl/x", "extract/us/ovl/extra.c", "extract/us/ovl/st05.bin.bak", "extract/us/ovl/a/st05.bin"):
+        assert not pfb.inventory_member(n, subs, splat), n
+
+
+def splat_tree(tree):
+    """sub_tree() plus a minimal committed config (configure's units, one overlay st05, two splat yamls) whose splat inputs name
+    extract/us/disc/ROCK_NEO.EXE and extract/us/ovl/st05.bin; extract/ is ignored and both extracts exist; -> HEAD."""
+    sub_tree(tree, patched=True)
+    cfg = {"config/units.us.yaml": "units:\n  main:\n    splat: config/splat.us.main.yaml\n"
+                                   "overlays:\n  compiler: gcc\n  splat: config/splat.us.ovl.{id}.yaml\n"
+                                   "  output: build/{version}/ovl/{id}.bin\n  symbols_from: main\n",
+           "config/overlays.us.yaml": "units:\n- id: st05\n  archives:\n  - archive: ST05.BIN\n  kind: stage\n"
+                                      "  vram: '80100000'\n  size: 4\n",
+           "config/splat.us.main.yaml": "options:\n  base_path: ..\n  target_path: extract/us/disc/ROCK_NEO.EXE\n",
+           "config/splat.us.ovl.st05.yaml": "options:\n  base_path: ..\n  target_path: extract/us/ovl/st05.bin\n",
+           ".gitignore": "extract/\n"}
+    for n, text in cfg.items():
+        (tree / n).parent.mkdir(parents=True, exist_ok=True)
+        (tree / n).write_text(text)
+    g(tree, "add", *cfg)
+    g(tree, "commit", "-qm", "config")
+    for n in ("extract/us/disc/ROCK_NEO.EXE", "extract/us/ovl/st05.bin"):
+        (tree / n).parent.mkdir(parents=True, exist_ok=True)
+        (tree / n).write_text("extract")
+    return g(tree, "rev-parse", "HEAD")
+
+
+def test_the_splat_inputs_are_read_at_the_claimed_revision(tmp_path):
+    """m7-checkhard5 #1: the overlay extracts of the revision's configs, not the working tree's: an uncommitted edit naming
+    extract/us/ovl/extra.c is not read; a revision without config/units.us.yaml has none."""
+    tree = tmp_path / "tree"
+    tree.mkdir()
+    head = splat_tree(tree)
+    first = g(tree, "rev-parse", "HEAD~1")                   # sub_tree()'s commit: no config yet
+    (tree / "config/splat.us.ovl.st05.yaml").write_text("options:\n  base_path: ..\n  target_path: extract/us/ovl/extra.c\n")
+    got = pfb.splat_inputs_at(tree, head)
+    assert {"extract/us/ovl/st05.bin", "extract/us/disc/ROCK_NEO.EXE"} <= got and "extract/us/ovl/extra.c" not in got
+    assert pfb.splat_inputs_at(tree, first) == frozenset()
+
+
+@needs_zstd
+@pytest.mark.parametrize("case", ["splat-input", "force-tracked-extra"])
+def test_an_overlay_extract_counts_only_as_a_splat_input_of_the_revision(tmp_path, case):
+    """m7-checkhard5 #1: extract/us/ovl/st05.bin, one of the revision's splat inputs, packs clean; the checkout race with a commit
+    that force-tracks extract/us/ovl/extra.c (a direct child of extract/us/ovl/, but no splat input) sends `none`."""
+    tree = tmp_path / "tree"
+    tree.mkdir()
+    head = splat_tree(tree)
+    paths = tracked(tree) + ["extract/us/disc/ROCK_NEO.EXE", "extract/us/ovl/st05.bin"]
+    if case == "force-tracked-extra":
+        (tree / "extract/us/ovl/extra.c").write_text("int extra;\n")
+        g(tree, "add", "-f", "extract/us/ovl/extra.c")
+        g(tree, "commit", "-qm", "force-track")
+        paths = tracked(tree) + ["extract/us/disc/ROCK_NEO.EXE", "extract/us/ovl/st05.bin"]
+        g(tree, "checkout", "-q", head)
+        (tree / "extract/us/ovl/extra.c").write_text("int extra;\n")   # left behind, ignored, once HEAD is back
+        assert subprocess.run(["git", "-C", str(tree), "check-ignore", "-q", "extract/us/ovl/extra.c"]).returncode == 0
+    pack = tar_of(tree, paths, tmp_path / "p.tar.zst")
+    assert pfb.pack_matches_head(tree, pack, ZSTD, head) == (case == "splat-input")
+
+
+@needs_zstd
+def test_a_checkout_that_adds_a_file_and_moves_back_during_the_pack_sends_none(env, capsys, monkeypatch):
+    """The carried probe through the run: the checkout moves to a commit adding src/pc/functest/extra.c while tar reads it, and back
+    before the re-read (same HEAD, clean): the job gets `none`."""
+    monkeypatch.delenv(build_rev.ENV, raising=False)
+    tree = env["tree"]
+    head = git_tree(tree)
+    (tree / "src/pc/functest").mkdir(parents=True)
+    (tree / "src/pc/functest/extra.c").write_text("int extra;\n")
+    g(tree, "add", "src/pc/functest/extra.c")
+    g(tree, "commit", "-qm", "extra")
+    g(tree, "checkout", "-q", head)
+    env["fake"].on_pack = (lambda: g(tree, "checkout", "-q", "master" if g(tree, "branch", "--list", "master") else "main"),
+                           lambda: g(tree, "checkout", "-q", head))
+    env["fake"].functest = "\x7fELF pc_functest"
+    assert env["main"]() == 0
+    assert [c for c in env["fake"].calls if c[0] == "run"][0][-1] == "none"

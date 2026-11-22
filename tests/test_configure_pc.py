@@ -945,6 +945,8 @@ def test_the_functest_program_links_the_game_without_sdl(tmp_path):
     assert "build/pc/pc_functest" in e["pc"][1].split()
     link = [ln for ln in text.splitlines() if ln.startswith("rule linkfunctest")]
     assert link and "libpcsdl" not in text.split("rule linkfunctest")[1].split("rule ")[0] and "pkg-config" not in text.split("rule linkfunctest")[1].split("rule ")[0]
+    # m7-farmid1fix: the link step writes the build revision beside the binary (pc_functest.rev, functest_farm.py's verdict line)
+    assert "&& .venv/bin/python tools/pc/build_rev.py --write $out" in text.split("rule linkfunctest")[1].split("rule ")[0]
     assert "-Ibuild/pc/sdl3/install/include" not in e["build/pc/obj/src/pc/functest/main.o"][2]["cflags"]
 
 

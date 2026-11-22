@@ -35,7 +35,7 @@ void func_8002F9C4(u8 *, u8 *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
 void func_80031824(u8 *arg0);
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 void func_8002EE90(s32 a, s32 b);
 
 extern s8 D_800B5320;
@@ -60,11 +60,11 @@ extern s8 D_800C356D;
 void func_80022FD4(u32 *tab);
 void func_8002EA50(u8 *, s32);
 void func_800371A0(u8 *, u8 *);
-void func_8005DC10(s32);
+void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects. The entry's rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to scratchpad 0x40..0x47
  * (x, y, x + w, y + h as bytes, w and h as halfwords) and its word to 0x48, the clear area STAGE_CLEAR_FIRST to 0x4C, a word of the entry's table to 0x50. D_800B55FE is cleared first.
- * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (func_800371A0) are started and func_8005DC10(0) runs and the controller's next step func_8010028C follows. */
+ * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (func_800371A0) are started and Map_overlay_select_stage_row(0) runs and the controller's next step func_8010028C follows. */
 /* FAKEMATCH(F354, addr-across-call): the table word's address is taken early, before the 0x48 store (the F354 early pointer, refused 2026-11-03), and the rect entry's x-byte address is formed before func_80022FD4 and read after it (an address across a call, refused 2026-11-02) */
 void Stg_entry_setup(void) {
     s32 off;
@@ -95,7 +95,7 @@ void Stg_entry_setup(void) {
     func_8002EA50(PS1_P(u8, D_80104238[D_800C1B61[0]]), D_800C356D);
     entry = D_800C1B61[0];
     func_800371A0((u8 *)&D_801043A0[D_801043B8[entry] * 8], &D_80104288[entry * 40]);
-    func_8005DC10(0);
+    Map_overlay_select_stage_row(0);
     func_8010028C();
 }
 
@@ -392,7 +392,7 @@ void Ending_cue_12_spawn_effects(StgRec *ctl) {
         *flags &= ~2;
         effect_index = 0;
         do {
-            effect = (StgRec *)func_80031734();
+            effect = (StgRec *)Pool_take_classE0_object();
             if (effect != NULL) {
                 effect->f00 = 1;
                 effect->f03 = effect_index;

@@ -36,7 +36,7 @@ extern u8 D_80112300[];
 extern u8 D_8011234C[];
 void func_8010031C(void);
 void func_8001DCD0(u32);
-void func_8001DEE4(void);
+void Scene_clear_spawned_actor_tracking(void);
 void func_8001E460(s32, s32, s32);
 void func_8001E4C4(u8 *, u8 *);
 s32 Sce_flag_test(u32 arg0);
@@ -89,7 +89,7 @@ typedef struct {
 } St08Obj;
 u8 *func_80031418(void);
 u8 *func_80031518(void);
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 void func_80101478();
 void Stg_spawn_score_scene_objects(void);
 void func_80101F84(void *arg0);
@@ -1789,7 +1789,7 @@ typedef struct {
 } St08Words70;
 PS1_LAYOUT(St08Words70, 8);
 
-/* A helper record from func_80031734 (kind 0x1F) that points back at the actor that spawned it (PS1-layout). */
+/* A helper record from Pool_take_classE0_object (kind 0x1F) that points back at the actor that spawned it (PS1-layout). */
 typedef struct {
     u8 f00;         /* 0x00 */
     u8 pad01;
@@ -1802,7 +1802,7 @@ PS1_LAYOUT(St08Helper, 0x48);
 
 /* Init state of one of a pair of moving stage objects (f03 picks which, 0 or 1): places it at
  * x = (f03 ^ 1) << 8, z = 0x328 and a height by f03, sets its motion words and spawns a linked
- * helper record (func_80031734) that points back at it. */
+ * helper record (Pool_take_classE0_object) that points back at it. */
 void Stg_init_paired_mover(StgRec *object) {
     StgSub348 *motion_state;
     St08Helper *helper;
@@ -1842,7 +1842,7 @@ void Stg_init_paired_mover(StgRec *object) {
     ((StgMove *)object)->fix.z = ((StgMove *)object)->fix2.z = (u32)(s32)object->pos.z << 0x10;
     ((StgMove *)object)->fix.y = ((StgMove *)object)->fix2.y = (u32)(s32)object->pos.y << 0x10;
     func_800322A8((u8 *)object, 0, 0);
-    helper = (St08Helper *)func_80031734();
+    helper = (St08Helper *)Pool_take_classE0_object();
     if (helper != NULL) {
         helper->f00 = 1;
         helper->f02 = 0x1F;
@@ -1978,48 +1978,47 @@ typedef struct {
 void func_8002F9C4(u8 *, u8 *);
 void func_800322A8(u8 *, s32, s32);
 
-/* Init: places the object at (0x1F4, -1, -0xA0) facing 0x400, clears its motion words, copies position and rotation to their
- * saved copies and the position to both fixed-point copies, sets scale 0x200 and colour 0x4210, starts animation 0 and
- * advances f09. */
-void func_80105C2C(StgRec *r) {
-    St08Words70 *words = (St08Words70 *)((u8 *)r + 0x70); /* PS1-layout */
+/* Sets the starting pose and clears movement for the reaction and
+ * slide actor. Starts animation 0 and advances to its reaction step. */
+void St08_init_react_or_slide_actor(StgRec *actor) {
+    St08Words70 *motion_words = (St08Words70 *)((u8 *)actor + 0x70); /* PS1-layout */
     s32 fx;
     s32 fz;
     s32 fy;
 
-    r->pos.x = 0x1F4;
-    r->pos.y = -1;
-    r->pos.z = -0xA0;
-    STG_SET_HALF_PAIR(r->f54, r->f56, 0, 0);
-    r->f56 = 0x400;
-    r->f03 = 0;
+    actor->pos.x = 0x1F4;
+    actor->pos.y = -1;
+    actor->pos.z = -0xA0;
+    STG_SET_HALF_PAIR(actor->f54, actor->f56, 0, 0);
+    actor->f56 = 0x400;
+    actor->f03 = 0;
     /* NEEDED: the original stores this word twice; a cached local of f64 gives 36 differing lines, 296 -> 304 B (f66 is an lvalue macro argument, not a read) */
-    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
-    STG_SET_HALF_PAIR(r->f58, r->f5A, 0, 0);
-    STG_SET_HALF_PAIR(r->f44, r->f46, 0, 0);
-    STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0);
-    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
-    words->w0 = 0;
-    words->w4 = 0;
-    r->f00 |= 2;
-    fx = (s32)((u32)r->pos.x << 16);
-    ((StgMove *)r)->fix2.x = fx;
-    ((StgMove *)r)->fix.x = fx;
-    fz = (s32)((u32)r->pos.z << 16);
-    fy = (s32)((u32)r->pos.y << 16);
-    ((StgMove *)r)->fix2.z = fz;
-    ((StgMove *)r)->fix.z = fz;
-    ((StgMove *)r)->fix2.y = fy;
-    ((StgMove *)r)->fix.y = fy;
-    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
-    ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
-    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
-    r->f158 = 0x02000200;
-    r->f15E = 0x4210;
-    func_8002F9C4((u8 *)r, &r->f03);
-    func_800322A8((u8 *)r, 0, 0);
-    STG_SET_HALF_PAIR(r->f350, r->f352, 0, 0);
-    r->f09 += 1;
+    STG_SET_HALF_PAIR(actor->f64, actor->f66, 0, 0);
+    STG_SET_HALF_PAIR(actor->f58, actor->f5A, 0, 0);
+    STG_SET_HALF_PAIR(actor->f44, actor->f46, 0, 0);
+    STG_SET_HALF_PAIR(actor->f48, actor->f4A, 0, 0);
+    STG_SET_HALF_PAIR(actor->f64, actor->f66, 0, 0);
+    motion_words->w0 = 0;
+    motion_words->w4 = 0;
+    actor->f00 |= 2;
+    fx = (s32)((u32)actor->pos.x << 16);
+    ((StgMove *)actor)->fix2.x = fx;
+    ((StgMove *)actor)->fix.x = fx;
+    fz = (s32)((u32)actor->pos.z << 16);
+    fy = (s32)((u32)actor->pos.y << 16);
+    ((StgMove *)actor)->fix2.z = fz;
+    ((StgMove *)actor)->fix.z = fz;
+    ((StgMove *)actor)->fix2.y = fy;
+    ((StgMove *)actor)->fix.y = fy;
+    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
+    actor->f158 = 0x02000200;
+    actor->f15E = 0x4210;
+    func_8002F9C4((u8 *)actor, &actor->f03);
+    func_800322A8((u8 *)actor, 0, 0);
+    STG_SET_HALF_PAIR(actor->f350, actor->f352, 0, 0);
+    actor->f09 += 1;
 }
 
 extern u8 D_800C4C53;
@@ -2223,7 +2222,7 @@ void Stg_init_inward_slide(StgRec *object) {
     ((StgMove *)object)->rot2 = ((StgMove *)object)->rot;
     object->f15E = 0x4210;
     func_800322A8((u8 *)object, 0, 0);
-    helper = (St08Helper *)func_80031734();
+    helper = (St08Helper *)Pool_take_classE0_object();
     if (helper != NULL) {
         helper->f00 = 1;
         helper->f02 = 0x1F;

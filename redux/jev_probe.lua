@@ -127,7 +127,7 @@ local function s8(v) local x = mem[off(v)]; return x >= 128 and x - 256 or x end
 --          0x87008800 in the 13x3 "Read instructions again?" window, where RIGHT changed the byte at +0x71 from 0 to 1 and CROSS then closed
 --          the window; with the byte at 0 CROSS restarted the text. One question only: GUESS beyond it
 --   sel    the signed byte at +0x71 of the first question slot (0 = the first answer selected, 1 = the second; 0 without a question).
---          It is also what func_80053B40 ors into D_80098B2C (the answer word)
+--          It is also what Moji_run_windows ors into D_80098B2C (the answer word)
 --   txt    the RAM offset of the parse position (+0x6C) of the first open slot: it moves while the text is typed, stops while the window
 --          waits, and jumps back when the text restarts
 --   stun   1 when the low halfword of the word at Player_work+0x168 (0x800B5318) is not 0: the player's hit reaction (knocked down). Measured

@@ -44,6 +44,8 @@ __pycache__/
 build.ninja
 .ninja_deps
 .ninja_log
+# ninja holds this lock file while it runs: unignored, every link step's build_rev.py saw an untracked file (+dirty) (m7-farmid1fix2)
+.ninja_lock
 objdiff.json
 *.o
 *.elf

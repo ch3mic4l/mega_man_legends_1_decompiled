@@ -7,9 +7,9 @@
 #include "taskrec.h"
 void Boot_start_title_task(TaskStateRec *);
 void Title_toggle_stage(u8 *);
-void func_80013420(void);
+void Title_run_task(void);
 void Game_run_main_task(void);
-void __real_func_80012F78(void (*)(void));
+void __real_Thread_request_reopen(void (*)(void));
 static FmImg saved,want,got,control;
 static int active,calls;
 static void (*entry)(void);
@@ -20,12 +20,12 @@ static void finish(const char *name) {
     FT_CHECK(fm_far_controls(&want,&got,&control,&runs)==2 && runs==2);
     FT_CHECK(fm_cmp(name,"C",&want,&got)==0);fm_load(&saved);
 }
-void func_80012F78(void (*fn)(void)) {
-    if(!active) {__real_func_80012F78(fn);return;}
+void Thread_request_reopen(void (*fn)(void)) {
+    if(!active) {__real_Thread_request_reopen(fn);return;}
     FT_CHECK(calls++==0 && fn==entry);check();
 }
 void functest_Boot_start_title_task(void) {
-    unsigned k,killed=0;fm_save(&saved);fm_pattern();entry=func_80013420;
+    unsigned k,killed=0;fm_save(&saved);fm_pattern();entry=Title_run_task;
     for(k=0;k<4;++k) {
         w32(ps1ram,0x98AA8,0x12340000+k);w32(ps1ram,0x98AAC,0xABCDEF01+k);w32(ps1ram,0x98AB0,0x98765432+k);
         fm_save(&want);memset(want.ram+0x98AA8,0,12);calls=0;active=1;

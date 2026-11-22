@@ -38,3 +38,4 @@ Stg_step_actor_positive_turn = 0x80100EFC; // type:func
 Stg_step_actor_negative_turn = 0x80101014; // type:func
 St18_init_type_0E_child_effect = 0x80100298; // type:func
 Stg_area_row_handler_run = 0x801001E8; // type:func
+St18_step_type_0E_frame_pairs = 0x801004C8; // type:func

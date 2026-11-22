@@ -2,7 +2,7 @@
 /* Equivalence test of `Stg_entry_setup` (MATCHING since m7-farmhits7) of the st03 overlay (src/ovl/st03/text.c; the C symbol of the PC build is st03__Stg_entry_setup; m7-card-t9i).
  * It sets up the draw parameters of the title controller's entry D_800C1B61 selects (the sibling of st05's `Stg_entry_setup` (was `func_801008F4`), whose test is st05_Stg_entry_setup_dbl.c).
  * All six callees are replaced by **recording doubles** (test doubles of pc_functest, not the production functions; the hooks are NULL outside this test):
- *   func_80022FD4 (the table), Sce_flag_test (flag query), func_8002EA50 (spawn list), func_800371A0 (block and record), func_8005DC10 (mode) and the asm
+ *   func_80022FD4 (the table), Sce_flag_test (flag query), func_8002EA50 (spawn list), func_800371A0 (block and record), Map_overlay_select_stage_row (mode) and the asm
  *   Stg_setup_area_locks (C since the commit after this one's, but in the same translation unit, so tools/pc/configure_pc.py FUNCTEST_OVL_DOUBLES weakens it and wraps.c defines
  *   the strong st03__Stg_setup_area_locks: the generic hook, FTG_ST03_7B4).
  * Every double logs one record at entry: the kind, both arguments (a pointer as the RAM offset it points to), a snapshot of the state the asm's stores depend on (scratchpad
@@ -125,7 +125,7 @@ enum {
 };
 static const char *const FLAW_NAME[F_NFLAW] = {"none", "cached entry byte (tables after the queries)", "cached entry byte (after func_8002EA50)", "D_800C1B62 branches swapped",
                                                "flags 0x1A and 3 swapped", "flag 3 also asked after 0x1A", "|= 1", "entry 0/2 byte 0x44E zero", "default byte 0x44E one",
-                                               "unsigned place", "Game_work byte 0x89 wrong", "calls swapped (800371A0 before 8002EA50)", "func_8005DC10 never called",
+                                               "unsigned place", "Game_work byte 0x89 wrong", "calls swapped (800371A0 before 8002EA50)", "Map_overlay_select_stage_row never called",
                                                "Stg_setup_area_locks never called", "stray RAM store", "stray scratchpad store", "entry 1 (b62 != 0) leaves 0x8B"};
 
 static u8 init_ram[PS1_RAM_SIZE], c_ram[PS1_RAM_SIZE], keep_ram[PS1_RAM_SIZE];
@@ -187,7 +187,7 @@ static int is_term(u32 off) { return in_ram(off, 1) && (s8)ps1ram[off] == -1; }
  *   func_8002EA50(l, p)   place, every 20-byte record of the list up to and including the one whose flag byte is -1 (a list without one: the first LSTMAX records), the word D_800C1B88,
  *                         Game_stage's halfword, D_8009888C and the seven in-use words of the six pools its helpers allocate from;
  *   func_800371A0(s, p)   the 256 bytes at s and the 40 at p (nothing else: its stores and the libgpu calls read only these);
- *   func_8005DC10(0)      nothing but its argument: a zero argument stores D_80098004 and returns before the table;
+ *   Map_overlay_select_stage_row(0)      nothing but its argument: a zero argument stores Map_overlay_flags and returns before the table;
  *   st03 Stg_setup_area_locks()  D_800C1B62, D_801152E0, the 8-byte table D_801152E4, its entry D_801152EC[D_800C1B62] and the entries 12..14, the flag bytes 0 and 1 of Sce_flag (flags 0, 2
  *                         and 0xE; func_8001E4C4's own reads are the 8 bytes of each of the two tables), the Sce_flag bytes func_8001E4C4 -> func_8001E460 read and write for
  *                         the first table's entries a (flags a + 0x7C0 and a + 0x7E0: bytes (a + 0x7C0) >> 3 and (a + 0x7E0) >> 3), taken for every entry up to the first zero (a
@@ -348,7 +348,7 @@ static void install(void) {
     ft_hook_func_80022FD4 = h_22;
     ft_hook_func_8002EA50 = h_ea;
     ft_hook_func_800371A0 = h_71;
-    ft_hook_func_8005DC10 = h_dc;
+    ft_hook_Map_overlay_select_stage_row = h_dc;
     ft_gen_hook = h_gen;
 }
 
@@ -357,7 +357,7 @@ static void uninstall(void) {
     ft_hook_func_80022FD4 = NULL;
     ft_hook_func_8002EA50 = NULL;
     ft_hook_func_800371A0 = NULL;
-    ft_hook_func_8005DC10 = NULL;
+    ft_hook_Map_overlay_select_stage_row = NULL;
     ft_gen_hook = NULL;
 }
 

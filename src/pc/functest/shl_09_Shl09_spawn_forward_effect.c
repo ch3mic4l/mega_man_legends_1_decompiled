@@ -41,11 +41,11 @@ static u8 *allocate(void) { FT_CHECK(step == 3); step = 4; return available ? ps
 void functest_shl_09_Shl09_spawn_forward_effect(void) {
     u8 *saved = malloc(PS1_RAM_SIZE), *initial = malloc(PS1_RAM_SIZE), want[FXSIZE];
     FtRotYXZ *old_rot = ft_hook_RotMatrixYXZ; FtScaleMat *old_scale = ft_hook_ScaleMatrix;
-    FtApplyMatrix *old_apply = ft_hook_ApplyMatrix; FtFxAlloc *old_alloc = ft_hook_func_80031598;
+    FtApplyMatrix *old_apply = ft_hook_ApplyMatrix; FtFxAlloc *old_alloc = ft_hook_Pool_take_child_effect_slot;
     u8 *r = ps1ram + REC, *fx = ps1ram + FX; unsigned i;
     FT_CHECK(saved != NULL && initial != NULL); if (!saved || !initial) { free(saved); free(initial); return; }
     memcpy(saved, ps1ram, PS1_RAM_SIZE);
-    ft_hook_RotMatrixYXZ = rotate; ft_hook_ScaleMatrix = scale; ft_hook_ApplyMatrix = apply; ft_hook_func_80031598 = allocate;
+    ft_hook_RotMatrixYXZ = rotate; ft_hook_ScaleMatrix = scale; ft_hook_ApplyMatrix = apply; ft_hook_Pool_take_child_effect_slot = allocate;
     for (available = 0; available < 2; available++) for (seed = 0; seed < 128; seed++) {
         s16 out[3];
         for (i = 0; i < 0x20; i++) r[i] = (u8)(seed * 11u + i * 37u + 1u);
@@ -70,6 +70,6 @@ void functest_shl_09_Shl09_spawn_forward_effect(void) {
         memcpy(fx, initial + FX, FXSIZE);
         FT_CHECK(memcmp(ps1ram, initial, PS1_RAM_SIZE) == 0); /* the caller's record and the source are only read */
     }
-    ft_hook_RotMatrixYXZ = old_rot; ft_hook_ScaleMatrix = old_scale; ft_hook_ApplyMatrix = old_apply; ft_hook_func_80031598 = old_alloc;
+    ft_hook_RotMatrixYXZ = old_rot; ft_hook_ScaleMatrix = old_scale; ft_hook_ApplyMatrix = old_apply; ft_hook_Pool_take_child_effect_slot = old_alloc;
     memcpy(ps1ram, saved, PS1_RAM_SIZE); free(saved); free(initial);
 }

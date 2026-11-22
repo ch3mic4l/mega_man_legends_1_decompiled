@@ -79,8 +79,8 @@ extern s8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
 extern u32 D_8011C338[], D_8011C3A4[];
 extern u32 D_80122470, D_80122474; /* stored addresses (u32 slots) */
 void func_8010C820(StgRec *);
-void func_80118960(StgRec *);
-void func_80118814(StgRec *);
+void St00_step_effect_piece_emitter(StgRec *);
+void St00_step_drifting_effect_piece(StgRec *);
 void func_80118518(StgRec *);
 void func_80118264(StgRec *);
 void StgFx_step_growing_fade(StgFx *);
@@ -105,7 +105,7 @@ void func_8001DA8C(u32);
 void func_80022FD4(u32 *);
 void func_8002EA50(u8 *, s32);
 void func_800371A0(u8 *, u8 *);
-void func_8005DC10(s32);
+void Map_overlay_select_stage_row(s32);
 typedef struct {
     u8 pad0[0x74];
     u32 ot;
@@ -147,11 +147,11 @@ extern s8 D_800A2D0B;
 void func_801009B0(TitleCtl *c);
 void func_80100A3C(TitleCtl *c);
 void func_80100A70(TitleCtl *c);
-void func_80100A94(TitleCtl *c);
+void St00_step_title_actor_cues(TitleCtl *c);
 void func_80100BE8(TitleCtl *c);
 void func_80100C30(TitleCtl *c);
 void func_80100D34(TitleCtl *c);
-void func_80100D6C(TitleCtl *c);
+void St00_step_title_sprite_effects(TitleCtl *c);
 void func_80100E9C(TitleCtl *c);
 void func_80100ECC(TitleCtl *c);
 /* Title controller state 5: sets up the 16 records of D_8011AE0C (each 0x14 bytes, a stored address per record from the table
@@ -184,7 +184,7 @@ s32 func_8003648C(void *, u8 *);
 void func_80047228(void *, void *, s32);
 s32 Stg_turn_pick_weighted(StgRec *);
 s32 func_801041B0(StgRec *);
-/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of func_80104BE4 with the state handler row D_8011BEA8): group flag 4
+/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_update with the state handler row D_8011BEA8): group flag 4
  * of +0x10 follows func_8003648C on the group's +0x24 unless record flag bit 5 of +3; group flag bit 1 runs func_801041B0; the handler runs; group flag bit 0 (state
  * done) picks the next state (1: from +0xE; 6: 5 below +0x6E < 0x33, else 9 with group flag 0x10, else Stg_turn_pick_weighted; any other: 9 or Stg_turn_pick_weighted), clears +0xA, flag
  * bit 6 of +3 and the group flag. Counts the group halfwords +0x34, +0x36, +0xA down; with group flag 0x40 counts +0x38 down and on underflow starts an effect record
@@ -240,9 +240,9 @@ void func_80104864(ObjHdr *h);
 void Stg_kind_actor_init(StgRec *actor);
 extern u32 D_8011BF38[];
 void func_80047148(void *, void *);
-void func_80104BE4(StgRec *rec);
+void Stg_kind_actor_update(StgRec *rec);
 void Stg_kind_actor_release(StgRec *rec);
-void func_80105740(StgRec *rec);
+void Stg_kind_actor_fall(StgRec *rec);
 extern u32 D_8011C000[];
 /* An actor slot's per-frame wrapper (PS1-layout: the matrix at +0x208, the group at +0x348 and its record at +0x37C): remembers the animation
  * (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at
@@ -368,7 +368,7 @@ PS1_LAYOUT(StgBlk52, 0x34);
 void Stg_fill_position_effect_19(StgRec *, StgFx *);
 /* The hit handler of the record: func_8004B414's hit mask (0: nothing happens). With mask bit 0x1000 (a bounce) a vertical speed +0x46 within
  * +-0xA00 stops the record (the six speed halfwords cleared, returns 1), else +0x46 becomes |v * 0xA0| >> 8 and +0x44/+0x48 are halved. The hit
- * effect: in stage 0xB with the height +0x16 = -1 (bounce only) func_80031930, sound 0x102 and the effect Stg_fill_position_effect_19 (given func_80031618's
+ * effect: in stage 0xB with the height +0x16 = -1 (bounce only) Pool_defer_child_effect_free, sound 0x102 and the effect Stg_fill_position_effect_19 (given func_80031618's
  * record even when it is 0); else sound 0xB3 (not for the other mask in that stage case) and an effect record (kind 1, 0x83) that takes the 0x34
  * bytes at +0x88. func_8004AC8C gets the speeds and the mask. */
 /* Steps the record's speeds and position: the speed halfwords +0x44/+0x46/+0x48 grow by the accelerations +0x4C/+0x4E/+0x50, are clamped to +-0x6000, and the
@@ -383,7 +383,7 @@ void Stg_watch_update(StgRec *rec);
 extern u8 D_801224EC[];
 u8 *func_80031418(void);
 u8 *func_80031498(void);
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 typedef struct {
     s8 id;       /* 0x00: becomes the object's byte 0 */
     u8 cls;      /* 0x01: the object class: 0x20, 0x40, 0x60 or 0xE0 (any other: the entry is skipped) */
@@ -459,14 +459,14 @@ PS1_LAYOUT(StgSpawnHdr, 12);
  * (the entry's index in the list, the record's byte 1) is appended to D_801224EC, which ends with 0xFF, 0xFF. Then the record's bytes 0x1C and 0x1D get
  * the low bytes of the header's halfwords +2 and +0 and its byte +8 = 1. */
 void Stg_watch_spawn_list(StgRec *rec);
-void func_8011216C(ObjHdr *h);
+void Stg_tile_trigger_update(ObjHdr *h);
 s32 func_8003AC24(s32);
 s32 Map_cell_tile(s16 *);
 /* The initial state handler of a stage-object record: byte 0 |= 6, the entry lookup of the record in the stage's entry table (func_8002F9C4 with the key
  * at +3), the rotation matrix of the record turned about Y by (signed byte +0xC) * 0x400 (words 0x18..0x28 start as the identity), the map tile of
  * the record's point (Map_cell_tile) into the word +0x44, byte +8 counted up, the IDX entry of that tile: its node word into +0x2C, and +0x30 = the
  * HED node func_8003AC24 gives for the first word of the node (read through its low 24 bits, KUSEG) with bit 0x1000 cleared. */
-void func_801124B0(StgRec *rec);
+void Stg_tile_trigger_init(StgRec *rec);
 extern u32 D_800BE6D8[];
 extern u8 D_8011C918[];
 void Stg_tile_trigger_wait(StgRec *rec);
@@ -477,7 +477,7 @@ void func_80112C84(StgRec *rec);
 void func_80112C9C(StgRec *rec);
 extern u32 D_800C4C6C[]; /* main's table of actor addresses */
 SVECTOR *ApplyMatrixSV(MATRIX *m, SVECTOR *v0, SVECTOR *v1); /* v1 = m * v0, halfword vectors in and out (no HLE yet) */
-void func_80112D14(StgRec *rec);
+void St00_step_slot0_offset_attachment(StgRec *rec);
 void func_80112E80(StgRec *rec);
 /* The matrix at 0x18 becomes the rotation of 0x400 about x (func_80112E80's rotation without the actor's matrix); the position is the halfwords
  * at 0x180..0x184 of the actor at slot 0 (x less 0x14), the colour 0x02808080. */
@@ -558,7 +558,7 @@ PS1_LAYOUT(StgRow, 0x10);
 extern u32 D_8011CC9C[];
 void func_80114460(StgRec *rec);
 /* A 0x10-byte entry of a stage object's table (PS1-layout; the dispatch of func_80114504 steps by 0x10 and passes it): the opcode and a byte, the offsets from
- * the record's position, then the extents, the state byte the handlers keep at +8 (func_801145F4 and func_8011466C read and set it through the byte pointer)
+ * the record's position, then the extents, the state byte the handlers keep at +8 (St00_step_scene_flag_610_stream_cue and St00_step_scene_flag_610_prompt read and set it through the byte pointer)
  * and seven bytes nothing here reads. */
 typedef struct {
     u8 f0, f1;
@@ -574,25 +574,25 @@ void func_80114504(StgRec *rec);
 void func_801145D4(StgRec *h);
 s32 func_801159F8(StgRec *, u8 *);
 void func_8001D648(u32);
-void func_801145F4(StgRec *rec, u8 *ent);
+void St00_step_scene_flag_610_stream_cue(StgRec *rec, u8 *entry);
 s32 func_80053A08(s32, s32);
 void func_8002EE90(s32, s32);
 extern u32 D_80098A58;
 extern u8 D_800B526D;
-void func_8011466C(StgRec *rec, u8 *ent);
-void func_80114774(StgRec *rec, u8 *ent);
-void func_80114838(StgRec *rec, u8 *ent);
-void func_801148F4(StgRec *rec, u8 *ent);
-void func_80114A34(StgRec *rec, u8 *ent);
+void St00_step_scene_flag_610_prompt(StgRec *rec, u8 *entry);
+void St00_step_scene_flag_612_prompt(StgRec *rec, u8 *entry);
+void St00_step_scene_flag_613_prompt(StgRec *rec, u8 *entry);
+void St00_step_scene_flag_614_prompt(StgRec *rec, u8 *ent);
+void St00_step_scene_flag_615_stream_cue(StgRec *rec, u8 *entry);
 extern u8 D_8009F108[];
 void Stg_step_area_clear_dialog(StgRec *rec, u8 *ent);
-void func_80114C88(StgRec *rec, u8 *ent);
-void func_80114D90(StgRec *rec, u8 *ent);
-void func_80114E98(StgRec *rec, u8 *ent);
-void func_80114FE0(StgRec *rec, u8 *ent);
-void func_801150CC(StgRec *rec, u8 *ent);
-void func_80115210(StgRec *rec, u8 *ent);
-void func_80115330(StgRec *rec, u8 *ent);
+void St00_step_scene_flag_616_prompt(StgRec *rec, u8 *ent);
+void St00_step_scene_flag_617_prompt(StgRec *rec, u8 *ent);
+void St00_step_scene_flag_618_pose_prompt(StgRec *actor, u8 *entry);
+void St00_step_scene_flag_619_prompt(StgRec *rec, u8 *entry);
+void St00_step_scene_flag_61A_prompt(StgRec *rec, u8 *ent);
+void St00_step_scene_flag_61B_prompt(StgRec *rec, u8 *ent);
+void St00_step_scene_flag_61C_prompt(StgRec *rec, u8 *ent);
 s32 func_801159F8(StgRec *rec, u8 *entry);
 extern u32 D_8011CCE4[];
 void func_80115A4C(ObjHdr *hdr);
@@ -614,7 +614,7 @@ void func_80116ED4(StgFx *a);
 /* Every eighth call (f0B counts them) spawns a kind-3 effect at the object's position with the colour word picked by f0E == 7 and
  * the table step D_8011CD74[f0E] in f18; after 0x10 calls it hands the object to func_80031988. */
 void func_80117094(StgFx *a);
-void func_801171CC(StgFx *a);
+void St00_step_pulse_effect_piece(StgFx *a);
 void func_801172DC(StgFx *a);
 void func_801172FC(ObjHdr *a);
 void Stg_emit_jittered_sprites(StgFx *emitter);
@@ -833,31 +833,31 @@ typedef struct {
     u32 src; /* 0x08 */
 } StgAnimSrc;
 
-/* Look up the three image sets D_8011CE7C names (func_8003AC24 gives their addresses, none loaded: delete the object) and store them at +0x18, +0x1C
- * and +0x20; then advance the state byte, clear the tick/entry fields, and copy the first words of each set's two sub-records to D_80122640 (32 bytes
- * apiece). The stored addresses and the sub-records' data words are masked to 24 bits (KUSEG on the PS1), so they are followed with PS1_KUSEG_P (on the
- * PC PS1_P aborts on KUSEG: area 4 of the first ruin, m7-pcplay3). */
-void func_80118FF4(StgRec *rec) {
-    StgAnim *a = (StgAnim *)rec; /* the slot viewed as an animation record */
-    u32 i = 0;
-    for (; i < 3; i++) {
-        s32 addr = func_8003AC24(D_8011CE7C[i]);
-        if (addr == 0) {
+/* Loads the three palette animation image sets, deleting the slot if any are absent.
+ * Copies the two baseline entries per set to D_80122640 for the animation step.
+ * The image set and data addresses are KUSEG on PS1. PS1_KUSEG_P on PC also
+ * covers the area 4 path of the first ruin (m7-pcplay3). */
+void St00_init_palette_anim(StgRec *rec) {
+    StgAnim *anim = (StgAnim *)rec; /* the slot viewed as an animation record */
+    u32 set = 0;
+    for (; set < 3; set++) {
+        s32 image_addr = func_8003AC24(D_8011CE7C[set]);
+        if (image_addr == 0) {
             func_800319F4((u8 *)rec);
             return;
         }
-        *(u32 *)((u8 *)a + 0x18 + i * 4) = (u32)addr & PSX_TAG_ADDR_MASK; /* PS1-layout */
+        *(u32 *)((u8 *)anim + 0x18 + set * 4) = (u32)image_addr & PSX_TAG_ADDR_MASK; /* PS1-layout */
     }
-    a->f08++;
-    *(u32 *)((u8 *)a + 0xC) = 0; /* PS1-layout */
-    a->prev_image = 0;
-    *((u8 *)a + 0xB) = 0; /* PS1-layout */
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, a->cur_image)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640, 1);
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, a->cur_image)->sub1C)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x20, 1);
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, a->script)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x40, 1);
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, a->script)->sub1C)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x60, 1);
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, a->entry)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x80, 1);
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, a->entry)->sub1C)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0xA0, 1);
+    anim->f08++;
+    *(u32 *)((u8 *)anim + 0xC) = 0; /* PS1-layout */
+    anim->prev_image = 0;
+    *((u8 *)anim + 0xB) = 0; /* PS1-layout */
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->cur_image)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640, 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->cur_image)->sub1C)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x20, 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->script)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x40, 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->script)->sub1C)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x60, 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->entry)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x80, 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->entry)->sub1C)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0xA0, 1);
 }
 
 /* The animation slot as St00_palette_anim_step uses it (PS1-layout): the state counter at +0xB, the phase at +0xC and the three image sets at +0x18. */
@@ -886,12 +886,12 @@ PS1_LAYOUT(StgImgList, 0x10);
 
 extern StgImgList D_8011CE88[4];
 s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
-u8 *func_8002DD1C(u8 *dst, u32 table, s32 i);
+u8 *Table_copy_row8(u8 *dst, u32 table, s32 i);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 
 /* Palette-animation step, per call: advances its phase and count, refreshes the three
  * image sources from D_80122640, and updates every entry of the four lists in D_8011CE88 through
- * func_8002DD1C / func_8002DE04, compensating when the phase wraps. */
+ * Table_copy_row8 / func_8002DE04, compensating when the phase wraps. */
 #ifdef NON_MATCHING
 void St00_palette_anim_step(StgRec *rec) {
     StgPalAnim *a = (StgPalAnim *)rec; /* PS1-layout */
@@ -928,7 +928,7 @@ void St00_palette_anim_step(StgRec *rec) {
     for (n = 0; n < 4; n++) {
         func_8002DC84(list, func_8003AC24(D_8011CE88[n].key), D_8011CE88[n].sub, D_8011CE88[n].pair);
         for (i = 0; i < D_8011CE88[n].count; i++) {
-            func_8002DD1C(ent.b, (u32)list[2], i);
+            Table_copy_row8(ent.b, (u32)list[2], i);
             ent.b[0]++;
             ent.b[2]++;
             ent.b[4]++;

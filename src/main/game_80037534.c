@@ -1643,7 +1643,7 @@ void Light_reset_defaults(void) {
 
 /* Loads the scene's GTE lighting and walks linked model blocks in STAGE_HED.
  * Stage_idx_hed_init calls it after resetting the lighting. In each block,
- * six tagged headers supply the primitive lists lit by func_8003A918. */
+ * six tagged headers supply the primitive lists lit by Light_bake_item_faces. */
 void Light_stage_models(void) {
     MATRIX matrix;
     HedRecord *entry;
@@ -1684,7 +1684,7 @@ void Light_stage_models(void) {
             words += 1 + (header_word & 0xFF);
 
             for (item_word = 0; item_word < twice_count; item_word += 2) {
-                func_8003A918((u8 *)&words[item_word]);
+                Light_bake_item_faces((u8 *)&words[item_word]);
             }
         }
     }
@@ -1692,7 +1692,7 @@ void Light_stage_models(void) {
 
 /* Loads the scene's GTE lighting and walks six fixed model lists.
  * Support_screen_state calls it for the lists at DRAW_LIST_FIRST. Each
- * tagged header supplies primitive lists lit by func_8003A918. */
+ * tagged header supplies primitive lists lit by Light_bake_item_faces. */
 void Light_fixed_models(void) {
     MATRIX matrix;
     u32 slot_index = 6;
@@ -1729,18 +1729,18 @@ void Light_fixed_models(void) {
         /* The header value is consumed before words becomes the item cursor. */
         words += 1 + (header_word & 0xFF);
         for (item_word = 0; item_word < twice_count; item_word += 2) {
-            func_8003A918((u8 *)&words[item_word]);
+            Light_bake_item_faces((u8 *)&words[item_word]);
         }
     }
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: 122 differing lines, 808 / 780 B. Independent whole-RAM fixture: src/pc/functest/func_8003A918.c; see docs/hard-m7-mainretry4.md. */
+/* FUNCTIONAL: 122 differing lines, 808 / 780 B. Independent whole-RAM fixture: src/pc/functest/Light_bake_item_faces.c; see docs/hard-m7-mainretry4.md. */
 /* An item (+4: a primitive count in the top byte, the address of the primitive array below it): lights each 16-byte primitive: a flags
  * word (skipped when bit 26 is set and bit 24 is clear), then three packed corners (signed bytes, the y bytes negated); the face normal (the cross
  * product of two edges, scaled down to keep its largest component under 0x6883, then VectorNormal) goes through NormalColorCol with a
  * mid-grey colour and the result replaces the low 24 bits of the flags word. */
-void func_8003A918(u8 *item) {
+void Light_bake_item_faces(u8 *item) {
     SVECTOR v[3];
     CVECTOR in, out;
     VECTOR e1, e2, n, ns;
@@ -1806,7 +1806,7 @@ void func_8003A918(u8 *item) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A918);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", Light_bake_item_faces);
 #endif
 
 /* The node address the stage's HED table (include/stagedata.h, STAGE_HED) pairs with the key key: the first record whose key word equals it, going on
@@ -1848,23 +1848,23 @@ void Stage_idx_set_node(s32 rec, u32 node) {
 extern u32 D_80089F64[], D_80089F68[], D_80089F6C[], D_80089F70[], D_80089F74[], D_80089F78[]; /* outside the gp window: [] */
 void Stage_apply_record_level(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag);
 void Stage_apply_city_hall_level(u32 *rec, u32 limit, u32 tag, s32 stage);
-s32 func_8003B360(s32 rec);
+s32 Stage_choice_get(s32 rec);
 s32 Stage_choice_set(s32 stage, s32 rec, s32 state);
 extern s8 Game_stage[], D_80089F04[];
 extern u8 Stage_city_hall_level_choices[][7]; /* Choice states indexed by level and IDX slot. */
 extern s32 D_800BD3B8[]; /* per group, 0x80 words of 2-bit choices for the 16 records of a block (0x200 bytes a group) */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence test src/pc/functest/func_8003AD14.c (an asm model on the whole RAM, the calls recorded).
+/* FUNCTIONAL: equivalence test src/pc/functest/Stage_idx_apply_choices.c (an asm model on the whole RAM, the calls recorded).
  * Objects outside the -G32 gp window are declared [] here, a MATCHING form (the m7-swfix17 ruling, docs/compiler.md "Extern redeclaration").
- * m7-lane6big10: 15,922 -> 312 (`tools/diff.py func_8003AD14 --nonmatching`: 57 lines, the asm's 1,068 B; the old form 760 B). The forms, each
+ * m7-lane6big10: 15,922 -> 312 (`tools/diff.py Stage_idx_apply_choices --nonmatching`: 57 lines, the asm's 1,068 B; the old form 760 B). The forms, each
  * measured: the table as three nested loops over [2][2][4] and the walk as 0x800 records in blocks of 16, one choice word read per block
  * (`base[i >> 4]`; together 6,791), the record number written `i + j` at each use (a local of its own is strength-reduced: 4,972); the
  * halfword +6 through the literal `STAGE_IDX + 6` (the asm's hoisted 0x8015C006: 1,082 from 3,207); the walk reusing the table's `i` / `j`
  * (NEEDED: the asm's saved registers and spill slots; fresh counters 547, the other pairs 337 to 397, `k` outer with `i = k + j` 982).
  * Left: register choice only (the walk's outer counter in s5 against the asm's s3, the table loop's pointer and `k` swapped); every
  * declaration order gives the same. */
-extern u32 D_80089F24[2][2][4]; /* the 16 keys of func_8003AD14's table: [untagged][choice - 1][group] */
+extern u32 D_80089F24[2][2][4]; /* the 16 keys of Stage_idx_apply_choices's table: [untagged][choice - 1][group] */
 extern s16 D_8015D554[], D_8015D7A0[]; /* two vectors of three halfwords in the stage window */
 s32 func_8003AC24(s32 key);
 s32 func_8003B2D4(s32 stage, s32 rec);
@@ -1877,7 +1877,7 @@ extern u8 D_800C1B74[], D_800C1B75[]; /* Game_work +0x64 / +0x65, the timer set-
  * names, the choice by the choice and by whether the object is a 0x8100xxxx-tagged one in stage 5 or 6). Before that, in stage 6, two
  * vectors in the stage window are set from func_8003B2D4's answers for 0x1C7 and 0x1F8. The first record's word is 1 during the walk and
  * 0 after it. Nothing runs when the stage's group byte D_80089F04 is negative. */
-void func_8003AD14(void) {
+void Stage_idx_apply_choices(void) {
     s32 tbl[2][2][4];
     s32 stage, grp, i, j, k;
     u32 bits;
@@ -1959,14 +1959,14 @@ void func_8003AD14(void) {
     ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 0;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003AD14);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", Stage_idx_apply_choices);
 #endif
 
 /* MATCHING (m7-swfix18; was FUNCTIONAL): the flag word is read through PS1_KUSEG_P (include/memmap.h), which is the plain 24-bit address on the PS1 and
  * the KSEG0 alias on the PC, so the PS1 code has no extra `or`; the IDX records are indexed by number at their literal address (IdxRecord from STAGE_IDX),
  * which gives the asm's `addu at,offset,at`. The old C (PS1_KSEG0_BASE ored in, byte offsets over the [] symbols D_8015C008/6) was 31 differing lines,
  * 320 vs 312 B (in place, a temporary edit, `tools/diff.py func_8003B140`). Native test src/pc/functest/func_8003B140.c.
- * The twin of func_8003AD14's walk over the 0x800 records of D_8015C008 (it stops at the first record whose address word is 0), for the stage's
+ * The twin of Stage_idx_apply_choices's walk over the 0x800 records of D_8015C008 (it stops at the first record whose address word is 0), for the stage's
  * group of 2-bit words D_800BD3B8: for each record but the first, the object's flag word (the word at the address stored at the object's +0x18) with a bit in its
  * top nibble leaves the record's 2-bit choice alone unless the record's halfword d (+6) has no bit in 0xFFF, which clears it; a flag word with an empty top nibble sets
  * the choice to 3. The first record's word is 1 during the walk and 0 after a complete one (an early stop leaves the 1). Runs Stage_prepare_downtown_city_hall first; nothing
@@ -2026,7 +2026,7 @@ void Stage_choice_init(s32 restore) {
     }
 }
 
-/* func_8003B360 for the stage `stage` and without its object check: the 2-bit choice of the stage window record `rec` in the group's bitmap D_800BD3B8; -1 for a negative record or a
+/* Stage_choice_get for the stage `stage` and without its object check: the 2-bit choice of the stage window record `rec` in the group's bitmap D_800BD3B8; -1 for a negative record or a
  * stage without a group. */
 s32 func_8003B2D4(s32 stage, s32 rec) {
     s32 grp;
@@ -2059,7 +2059,7 @@ s32 func_8003B2D4(s32 stage, s32 rec) {
 /* Read the two-bit choice that Stage_choice_set packs for this IDX record.
  * Return -1 for a negative index or group and 0 if the record's object ID
  * is zero. The group comes from the currently loaded stage. */
-s32 func_8003B360(s32 record_index) {
+s32 Stage_choice_get(s32 record_index) {
     s32 group;
     u8 *group_choices;
     u32 choice_word;
