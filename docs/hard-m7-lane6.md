@@ -212,7 +212,7 @@ counter in s5 against the asm's s3, the table loop's pointer and `k` swapped); e
 conditional store that changes what the function does, not used.
 
 **func_80038894, the test.** An asm model of the scene camera's step over the whole RAM and scratchpad image, its calls recorded in order:
-`func_8001E550` and `func_800392CC` through the generic hook (new kinds `FTG_1E550`, `FTG_392CC`), `func_80049C54` through its hook, and
+`Camera_build_eye` and `func_800392CC` through the generic hook (new kinds `FTG_1E550`, `FTG_392CC`), `func_80049C54` through its hook, and
 `func_80037FB4` through its hook as a `FUNCTEST_DOUBLES` double now (the step calls it in its own object, where `--wrap` does not reach;
 `Scene_view_draw`'s test keeps the same hook). 10 literal rows, 20,000 seeded cases (the mode and hold bytes off only 1/8 of the time, the yaw
 edges 0x1FF / 0x200 and 0x60 / 0x61), 27 paths each run 100 times or more, 14 flawed models rejected. Hand mutants of the C: the blend limit

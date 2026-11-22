@@ -306,7 +306,7 @@ FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickM
                         # the five library calls of the loader's chunk dispatcher Cd_state_read_chunks (src/pc/functest/Cd_state_read_chunks.c, ft_hook_ldr)
                         "LoadImage", "SsVabClose", "SsVabOpenHeadSticky", "SsVabTransBodyPartly", "SsVabTransCompleted",
                         "Hud_row_take",
-                        # the two camera calls of func_8001E550 (game_80037534.c, cross-object; src/pc/functest/func_8001E550.c, ft_hook_Camera_set_orbit_view / ft_hook_Camera_aim_scene_at_point)
+                        # the two camera calls of Camera_build_eye (game_80037534.c, cross-object; src/pc/functest/Camera_build_eye.c, ft_hook_Camera_set_orbit_view / ft_hook_Camera_aim_scene_at_point)
                         "Camera_set_orbit_view", "Camera_aim_scene_at_point",
                         # the ten clut calls of Load_screen_spin_step (src/pc/psyq/libgpu.c: another object), logged in order with its transform; the wrap forwards (src/pc/functest/Load_screen_spin_step.c)
                         "GetClut"]
@@ -376,8 +376,8 @@ FUNCTEST_GEN_WRAPS = ["func_80033500", "func_800177CC", "func_8005D7C0", "Stage_
                       "func_80031618", "rcos", "rsin",
                       # Moji_cmd_E4_answer_swap's test (src/pc/functest/Moji_cmd_E4_answer_swap.c): the argument-less routine it calls after the list swap (the other callees are above)
                       "Buster_levels_rebuild",
-                      # Camera_scene_step's test (src/pc/functest/Camera_scene_step.c): the camera's other step func_8001E550 (game_8001DDE4.c; Camera_step_behind_player is C in its own unit since m7-lastasm1: a FUNCTEST_DOUBLES entry)
-                      "func_8001E550",
+                      # Camera_scene_step's test (src/pc/functest/Camera_scene_step.c): the camera's other step Camera_build_eye (game_8001DDE4.c; Camera_step_behind_player is C in its own unit since m7-lastasm1: a FUNCTEST_DOUBLES entry)
+                      "Camera_build_eye",
                       # Stage_idx_apply_choices's test (src/pc/functest/Stage_idx_apply_choices.c): the stage 5 and 6 timers' set-up it calls first (game_8003B5B4.c, cross-object)
                       "Stage_choice_setup",
                       # st1d St1d_step_burst_then_fade's test (src/pc/functest/st1d_St1d_step_burst_then_fade.c): the effect-set starter its state 1 calls (asm in game_800485E4.c)

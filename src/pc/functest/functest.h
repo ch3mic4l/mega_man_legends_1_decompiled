@@ -1075,7 +1075,7 @@ void functest_Cd_enqueue_4_id(void);
 void functest_st05_func_80117380(void);
 void functest_func_80060DB8(void);
 
-void functest_func_8001E550(void);
+void functest_Camera_build_eye(void);
 void functest_Map_draw_queued_tiles(void);
 
 void functest_st17_St17_init_row_table(void);

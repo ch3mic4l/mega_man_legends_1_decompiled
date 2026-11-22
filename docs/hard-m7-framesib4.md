@@ -262,7 +262,7 @@ comparisons for each function.
 | `st1d:func_801109A4` | [Measured retry](hard-m7-codegen4.md#L15) |
 | `main:func_80027BE0` | [Measured retry](hard-m7-codegen4.md#L16) |
 | `main:func_8003AD14` | [Measured retry](hard-m7-codegen4.md#L17) |
-| `main:func_8001E550` | [Measured retry](hard-m7-codegen4.md#L18) |
+| `main:Camera_build_eye` | [Measured retry](hard-m7-codegen4.md#L18) |
 | `main:func_80047354` | [Measured retry](hard-m7-codegen4.md#L19) |
 | `main:func_8002D50C` | [Measured retry](hard-m7-codegen4.md#L20) |
 | `main:func_800477A0` | [Measured retry](hard-m7-codegen4.md#L21) |

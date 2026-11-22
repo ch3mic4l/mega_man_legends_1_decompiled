@@ -214,7 +214,7 @@ not proven (8002786C). None of the re-opened rows reached a MATCH.
 | `func_8002C794` | `game_8002C794.c` | 312 | ? | mainretry1 | regalloc | - | n | excluded: regalloc |
 | `func_8002C8CC` | `game_8002C794.c` | 324 | ? | mainretry1 | regalloc | - | n | excluded: regalloc |
 | `func_80062118` | `game_8005ECE0.c` | 356 | ? | mainretry1 | scheduling order | - | n | excluded: scheduling |
-| `func_8001E550` | `game_8001DDE4.c` | 368 | ? | mainretry1 | UB form needed | - | n | excluded: UB |
+| `Camera_build_eye` | `game_8001DDE4.c` | 368 | ? | mainretry1 | UB form needed | - | n | excluded: UB |
 | `func_80067E6C` | `game_80064060.c` | 396 | ? | mainretry1 | cursor form tried, regalloc | R5 tried | n | excluded: R5 form already tried, regalloc |
 | `Contact_move_target` | `game_800485E4.c` | 404 | ? devsweep2 | devsweep2,mainsecond1 | unused frame pad, no sibling shares offsets | - | n | excluded: device: unused frame pad |
 | `func_80067B7C` | `game_80064060.c` | 404 | ? | mainretry1 | regalloc | - | n | excluded: regalloc |

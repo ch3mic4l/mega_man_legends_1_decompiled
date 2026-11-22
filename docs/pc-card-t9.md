@@ -1108,7 +1108,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zn/` (not committed
 
 | # | Function | Size | Tier | Test | Table / type | Name |
 |---|---|---|---|---|---|---|
-| 1 | `main:func_800384A4` | 76 B | MATCHING | none | called by `func_8001E550` (the declaration in `game_80017618.c` is left as it is) | kept; comment and readable parameters in a `[sym]` commit |
+| 1 | `main:func_800384A4` | 76 B | MATCHING | none | called by `Camera_build_eye` (the declaration in `game_80017618.c` is left as it is) | kept; comment and readable parameters in a `[sym]` commit |
 | 2 | `st05:func_8011EFF8` | 1,448 B | FUNCTIONAL (`--nonmatching`: 89 differing lines, 1,420 B against 1,448; `docs/hard.md`) | `src/pc/functest/st05_func_8011EFF8.c`: 41,515 checks, 13 flawed models all rejected, 25 hand mutations of the production C all rejected (one grid hole in the first set closed) | the animation-block step of the second state handler | kept |
 | 3 | `st05:func_80101C24` | 684 B | MATCHING (permuting the statement order: `f00 \|= 2`, the saved position, `f09++`, `fBD \|= 0x10`) | none | a title state handler, three steps (step 0 falls into step 1); the unguarded `fB0 = 0; f6E = 0` after `if (obj != NULL)` is the asm's | kept |
 | 4 | `main:Hud_row_take` | 200 B | FUNCTIONAL (30 differing lines, same size, score 405 on the final tree, a register allocation; permuter 16 min, best 310; `docs/hard.md`) | `src/pc/functest/Hud_row_take.c`: 2,156 checks, 13 flawed models all rejected, 15 hand mutations all rejected (140 to 594 failing checks each) | takes a free row of the three rows at `D_800BBD78 + 0x48` | kept |

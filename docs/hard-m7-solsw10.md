@@ -23,7 +23,7 @@ An exact diff of a FUNCTIONAL body does not establish that its form is allowed.
 | `func_800175FC` | 4 / 400 | 8 / 24 | Untried: architectural stack restore; native body is a no-op. |
 | `func_800175D8` | 6 / 600 | 8 / 32 | Untried: architectural stack save/switch; native body is a no-op. |
 | `func_80035724` | 17 / 1000 | 432 / 452 | Fresh miss: typed coordinate sub-records. |
-| `func_8001E550` | 63 / 2503 | 364 / 368 | Untried: original reads an unset stack word; no defined replacement lead. |
+| `Camera_build_eye` | 63 / 2503 | 364 / 368 | Untried: original reads an unset stack word; no defined replacement lead. |
 | `func_80037440` | 44 / 2560 | 240 / 244 | Untried: mixed byte/word small-data addressing; previous structural cut failed. |
 | `func_8003450C` | 51 / 2893 | 416 / 416 | Untried: two-argument form omits a third argument the callee reads. |
 | `func_80033F04` | 98 / 3498 | 780 / 696 | Untried: earlier near form requires single-member scalar wrappers and unresolved extern addressing. |

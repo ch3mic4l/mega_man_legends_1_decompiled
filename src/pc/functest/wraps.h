@@ -301,7 +301,7 @@ enum {
     FTG_B5B4,
     /* st1d_St1d_step_burst_then_fade.c (an effect-timer step): the effect-set starter its state 1 calls (main, asm in game_800485E4.c, --wrap) */
     FTG_5D6E8,
-    /* Camera_scene_step.c (the scene camera's step): the two steps it hands over to, func_8001E550 (main, C in game_8001DDE4.c) and Camera_step_behind_player (C in its own unit: FTG_D, a FUNCTEST_DOUBLES double) */
+    /* Camera_scene_step.c (the scene camera's step): the two steps it hands over to, Camera_build_eye (main, C in game_8001DDE4.c) and Camera_step_behind_player (C in its own unit: FTG_D, a FUNCTEST_DOUBLES double) */
     FTG_1E550, FTG_392CC,
     /* st08_Stg_update_bouncing_actor.c (a stage record's move step): main's func_80033A28 (--wrap) and the overlay's func_80105B9C (C, FTG_D) */
     FTG_33A28, FTG_ST08_5B9C,
@@ -906,7 +906,7 @@ extern int ft_st1a_motion_wrap;
 typedef void FtHudTake(u8 *, s32, s32, s32, s32);
 extern FtHudTake *ft_hook_Hud_row_take;
 
-/* func_8001E550.c: its two camera calls (FUNCTEST_FIXED_WRAPS, game_80037534.c) */
+/* Camera_build_eye.c: its two camera calls (FUNCTEST_FIXED_WRAPS, game_80037534.c) */
 typedef void FtCamOrbit(s32 *vec, s32 dist, s32 yaw, s32 pitch);
 typedef void FtCamLook(s32 *eye, s32 *target, s32 unused_c, void *unused_obj);
 extern FtCamOrbit *ft_hook_Camera_set_orbit_view;

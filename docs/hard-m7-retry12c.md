@@ -20,6 +20,6 @@ tries below were made in place and the files left unchanged.
 | `func_80011C90` | main/game | 51 lines, 620 vs 628 B | the same D1 volatile/`-G` boundary plus the boot frame loop; too far for the time box | none |
 | `func_80016E90` | main/game_800155A4 | 74 lines, 328 vs 324 B | array-base lifetime; the scalar and `-G` experiments are D1 (mainleast1, mainold1) | none |
 | `func_800175D8`, `func_800175FC` | main/game_800155A4 | 6 and 4 lines, 8 vs 32 B and 8 vs 24 B | stack-switch stubs (`$sp` writes C cannot express) | none |
-| `func_8001E550` | main/game_8001DDE4 | 60 lines, 364 vs 368 B | reads a never-assigned stack word (`a[3]`): UB, stays FUNCTIONAL (mainsecond4) | none |
+| `Camera_build_eye` | main/game_8001DDE4 | 60 lines, 364 vs 368 B | reads a never-assigned stack word (`a[3]`): UB, stays FUNCTIONAL (mainsecond4) | none |
 
 No family port: nothing matched, so `tools/families.py` copies were not touched.

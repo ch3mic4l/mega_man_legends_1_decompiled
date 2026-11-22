@@ -108,7 +108,7 @@ The honest version needs two things:
   None applied.
 - `func_8005CCF4` (520 B): 61 lines. Too many separate differences: the table address held in a register, an `x` copy, a hoisted
   0x7FFF.
-- `func_8001E550`: reads an uninitialised stack word (`a[3]`). By the 2026-10-23 ruling that form stays FUNCTIONAL.
+- `Camera_build_eye`: reads an uninitialised stack word (`a[3]`). By the 2026-10-23 ruling that form stays FUNCTIONAL.
 - `func_8001E4C4`: a `for` loop with the steps in the comma list (8 lines), indexed (13), pointer copies (11). The swfix21 form stays the
   best: 6 lines, register numbering.
 - `func_8001A968`, `func_8001782C`, `Title_toggle_stage`, `Moji_cmd_EC_swap_answers`, `Moji_cmd_87_wait_color`, `func_8005B5D8`: worked through by

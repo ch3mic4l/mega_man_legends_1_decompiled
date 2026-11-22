@@ -132,7 +132,7 @@ start). `not reached` = still queued or running in the sweep when this was writt
 | st00:func_8010C6B8 | 360 B | - | - | not reached (#1 pending, #2 pending) |
 | st02:func_80102ADC | 360 B | - | - | not reached (#1 pending, #2 pending) |
 | st02:func_8010348C | 360 B | - | - | not reached (#1 pending, #2 pending) |
-| main:func_8001E550 | 368 B | - | - | not reached (#1 pending, #2 pending) |
+| main:Camera_build_eye | 368 B | - | - | not reached (#1 pending, #2 pending) |
 | st05:func_8012B788 | 372 B | - | - | not reached (#1 pending, #2 pending) |
 | st09:func_80118704 | 372 B | - | - | not reached (#1 pending, #2 pending) |
 | st06:func_8011CA58 | 396 B | - | - | not reached (#1 pending, #2 pending) |
