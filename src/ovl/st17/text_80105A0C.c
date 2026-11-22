@@ -168,7 +168,7 @@ void func_80105D04(ObjHdr *h) {
     PS1_FN(StgFn2, D_8011B4FC[obj->f03])(obj, (s32 *)((u8 *)obj + 0x88) /* PS1-layout: the sub-record that starts at f88 */);
 }
 
-void func_80106120(StgRec *arg0, s32 arg1, s32 arg2);
+void St17_step_and_draw_effect_entry(StgRec *arg0, s32 arg1, s32 arg2);
 
 /* The 9-row work record installed at +0x88 by func_80105A0C. */
 typedef struct {
@@ -214,7 +214,7 @@ void St17_step_selected_effect_rows(StgRec *actor, s32 *group_words) {
         if (enabled != 0) {
             active_entries = groups->age[row] >> 3;
             for (entry = 0; entry < active_entries; entry++) {
-                func_80106120((StgRec *)groups, row, entry);
+                St17_step_and_draw_effect_entry((StgRec *)groups, row, entry);
             }
             if (groups->age[row] < 0x40) {
                 groups->age[row] = groups->age[row] + 1;
@@ -224,102 +224,98 @@ void St17_step_selected_effect_rows(StgRec *actor, s32 *group_words) {
     groups->tick = groups->tick + 1;
 }
 
-/* Loops i over 0..8 on the record in sub_words (unused_0 is not used): n = byte (rec + 3 + i) >> 3; calls
- * func_80106120(rec, i, j) for j in 0..n-1; then adds 1 to that byte if it is below 0x40. After
- * the loop adds 1 to the halfword at rec + 0x12. */
-void func_80105EC8(StgRec *unused_0, s32 *sub_words) {
+/* Row step of a kind-1 effect object (D_8011B4FC[1], called by func_80105D04 with the +0x88 work record; func_80105A0C
+ * made the object): for each of the 9 rows, steps the row's first (age >> 3) entries through St17_step_and_draw_effect_entry and ages the row
+ * (up to 0x40), then counts the work's tick halfword. */
+void St17_step_kind_1_effect_rows(StgRec *unused_0, s32 *sub_words) {
     StgRec *rec;
-    s32 i;
-    s32 j;
-    u32 cnt;
-    u32 lim; /* matching: lim is a separate copy of cnt (using cnt changes five lines and the size) and i, j are masked with & 0xFF throughout (removing the masks changes 33 lines and the size) */
-    u8 v;
+    s32 row;
+    s32 entry;
+    u32 active;
+    u32 limit; /* matching: limit is a separate copy of active (using active changes five lines and the size) and row, entry are masked with & 0xFF throughout (removing the masks changes 33 lines and the size) */
+    u8 age;
 
     rec = (StgRec *)sub_words;
-    i = 0;
+    row = 0;
     do {
-        cnt = *((u8 *)rec + (i & 0xFF) + 3) /* PS1-layout */ >> 3;
-        j = 0;
-        if (cnt != 0) {
-            lim = cnt;
+        active = *((u8 *)rec + (row & 0xFF) + 3) /* PS1-layout */ >> 3;
+        entry = 0;
+        if (active != 0) {
+            limit = active;
             do {
-                func_80106120(rec, i & 0xFF, j & 0xFF);
-                j += 1;
-            } while ((u32)(j & 0xFF) < lim);
+                St17_step_and_draw_effect_entry(rec, row & 0xFF, entry & 0xFF);
+                entry += 1;
+            } while ((u32)(entry & 0xFF) < limit);
         }
-        v = *((u8 *)rec + (i & 0xFF) + 3) /* PS1-layout */;
-        if (v < 0x40) {
-            *((u8 *)rec + (i & 0xFF) + 3) /* PS1-layout */ = v + 1;
+        age = *((u8 *)rec + (row & 0xFF) + 3) /* PS1-layout */;
+        if (age < 0x40) {
+            *((u8 *)rec + (row & 0xFF) + 3) /* PS1-layout */ = age + 1;
         }
-        i += 1;
-    } while ((u32)(i & 0xFF) < 9);
+        row += 1;
+    } while ((u32)(row & 0xFF) < 9);
     *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ = (u16)(*(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ + 1);
 }
 
-/* Loops i over 0..8 on the record in sub_words (unused_0 is not used): n = byte (rec + 3 + i) >> 3; calls
- * func_80106120(rec, i, j) for j in 0..n-1; then adds 1 to that byte if it is below 0x40. After
- * the loop adds 1 to the halfword at rec + 0x12 (same body as func_80105EC8). */
-void func_80105F90(StgRec *unused_0, s32 *sub_words) {
+/* Row step of a kind-2 effect object (D_8011B4FC[2]): the same body as the kind-1 step St17_step_kind_1_effect_rows. */
+void St17_step_kind_2_effect_rows(StgRec *unused_0, s32 *sub_words) {
     StgRec *rec;
-    s32 i;
-    s32 j;
-    u32 cnt;
-    u32 lim; /* matching: lim is a separate copy of cnt (using cnt changes five lines and the size) and i, j are masked with & 0xFF throughout (removing the masks changes 33 lines and the size) */
-    u8 v;
+    s32 row;
+    s32 entry;
+    u32 active;
+    u32 limit; /* matching: limit is a separate copy of active (using active changes five lines and the size) and row, entry are masked with & 0xFF throughout (removing the masks changes 33 lines and the size) */
+    u8 age;
 
     rec = (StgRec *)sub_words;
-    i = 0;
+    row = 0;
     do {
-        cnt = *((u8 *)rec + (i & 0xFF) + 3) /* PS1-layout */ >> 3;
-        j = 0;
-        if (cnt != 0) {
-            lim = cnt;
+        active = *((u8 *)rec + (row & 0xFF) + 3) /* PS1-layout */ >> 3;
+        entry = 0;
+        if (active != 0) {
+            limit = active;
             do {
-                func_80106120(rec, i & 0xFF, j & 0xFF);
-                j += 1;
-            } while ((u32)(j & 0xFF) < lim);
+                St17_step_and_draw_effect_entry(rec, row & 0xFF, entry & 0xFF);
+                entry += 1;
+            } while ((u32)(entry & 0xFF) < limit);
         }
-        v = *((u8 *)rec + (i & 0xFF) + 3) /* PS1-layout */;
-        if (v < 0x40) {
-            *((u8 *)rec + (i & 0xFF) + 3) /* PS1-layout */ = v + 1;
+        age = *((u8 *)rec + (row & 0xFF) + 3) /* PS1-layout */;
+        if (age < 0x40) {
+            *((u8 *)rec + (row & 0xFF) + 3) /* PS1-layout */ = age + 1;
         }
-        i += 1;
-    } while ((u32)(i & 0xFF) < 9);
+        row += 1;
+    } while ((u32)(row & 0xFF) < 9);
     *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ = (u16)(*(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ + 1);
 }
 
 
-/* As func_80105EC8 but with i over 0..6: n = byte (rec + 3 + i) >> 3; calls func_80106120(rec,
- * i, j) for j in 0..n-1; adds 1 to that byte if it is below 0x40; after the loop adds 1 to the
- * halfword at rec + 0x12. */
-void func_80106058(StgRec *unused_0, s32 *sub_words) {
+/* Row step of a kind-3 effect object (D_8011B4FC[3]): as the kind-1 step, but over the first 7 rows only. */
+void St17_step_kind_3_effect_rows(StgRec *unused_0, s32 *sub_words) {
     StgRec *rec;
-    s32 i;
-    s32 j;
-    u32 cnt;
-    u32 lim;
-    /* NEEDED (formlint plain variants): local v: u8 -> s32: 1 differing lines.
+    s32 row;
+    s32 entry;
+    u32 active;
+    u32 limit;
+    /* NEEDED (formlint plain variants): local age: u8 -> s32: 1 differing lines.
      */
-    u8 v;
+    u8 age;
 
     rec = (StgRec *)sub_words;
-    i = 0;
+    row = 0;
     do {
-        cnt = *((u8 *)rec + (i & 0xFF) + 3) /* PS1-layout */ >> 3;
-        j = 0;
-        if (cnt != 0) {
-            lim = cnt;
+        active = *((u8 *)rec + (row & 0xFF) + 3) /* PS1-layout */ >> 3;
+        entry = 0;
+        if (active != 0) {
+            limit = active;
             do {
-                func_80106120(rec, i & 0xFF, j & 0xFF);
-                j += 1;
-            } while ((u32)(j & 0xFF) < lim);
+                St17_step_and_draw_effect_entry(rec, row & 0xFF, entry & 0xFF);
+                entry += 1;
+            } while ((u32)(entry & 0xFF) < limit);
         }
-        v = *((u8 *)rec + (i & 0xFF) + 3) /* PS1-layout */;
-        if (v < 0x40) {
-            *((u8 *)rec + (i & 0xFF) + 3) /* PS1-layout */ = v + 1;
+        age = *((u8 *)rec + (row & 0xFF) + 3) /* PS1-layout */;
+        if (age < 0x40) {
+            *((u8 *)rec + (row & 0xFF) + 3) /* PS1-layout */ = age + 1;
         }
-        i += 1;
-    } while ((u32)(i & 0xFF) < 7);
+        row += 1;
+    } while ((u32)(row & 0xFF) < 7);
     *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ = (u16)(*(u16 *)((u8 *)rec + 0x12) + 1);
 }
 
@@ -328,11 +324,10 @@ extern u32 D_8011B524[];
 
 typedef void StgFnSub(void *, s32);
 
-/* With i = group_index & 0xFF, the entry is at groups + i * 0x80 + 0x18 + (entry_index & 0xFF) * 0x10. Calls the
- * function at D_8011B50C[signed byte at +0 of groups] with (groups, entry); then, when (halfword at
- * +0xC of groups >> i) & 1 is nonzero, calls the function at D_8011B524[signed byte at +0xE] with
- * (entry, word at +0x14). */
-void func_80106120(StgRec *groups, s32 group_index, s32 entry_index) {
+/* Steps one effect entry (16 bytes; row group_index, entry entry_index of the work record): calls the spark step
+ * D_8011B50C[mode byte +0x00] with it, then, when the row's bit is set in the halfword at +0x0C, its draw function
+ * D_8011B524[byte +0x0E] with the colour word at +0x14. The row steps of D_8011B4FC call it. */
+void St17_step_and_draw_effect_entry(StgRec *groups, s32 group_index, s32 entry_index) {
     s32 i;
     u8 *sub;
 
