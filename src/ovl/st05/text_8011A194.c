@@ -6674,29 +6674,28 @@ extern u8 D_801322CC[];
 extern u8 D_801322CD[];
 extern u8 D_801322E4[];
 
-/* Adds f4C to f44, capped at 0x300. It then turns f56 toward a target point with func_80031BEC (angle f56, limit f64): the target's x and z are
- * D_801322CC and D_801322CD entries (indexed by the first byte of the 4-byte entry D_801322E4[state] times 2) shifted left by 8, and its y is pos.y.
- * f56 is kept to 12 bits. When Stg_route_point_reached returns nonzero (as an s16) f09 becomes 2. */
-void func_80125D68(StgRec *obj) {
-    SVECTOR v;
-    u8 *e;
+/* Accelerates and steers toward the current route point. The
+ * reach test advances the action to the next phase. */
+void St05_step_actor_waypoint_approach(StgRec *actor) {
+    SVECTOR target;
+    u8 *route_entry;
 
-    obj->f44 += obj->f4C;
-    if (obj->f44 > 0x300) {
-        obj->f44 = 0x300;
+    actor->f44 += actor->f4C;
+    if (actor->f44 > 0x300) {
+        actor->f44 = 0x300;
     }
-    e = D_801322E4 + obj->state * 4;
-    v.vx = (u32)D_801322CC[*e * 2] << 8;
-    v.vz = (u32)D_801322CD[*e * 2] << 8;
-    v.vy = obj->pos.y;
-    obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, &v, obj->f56, obj->f64)) & 0xFFF;
+    route_entry = D_801322E4 + actor->state * 4;
+    target.vx = (u32)D_801322CC[*route_entry * 2] << 8;
+    target.vz = (u32)D_801322CD[*route_entry * 2] << 8;
+    target.vy = actor->pos.y;
+    actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, &target, actor->f56, actor->f64)) & 0xFFF;
     /* The asm tests the result's low 16 bits (sll 16); without the cast, 2 differing lines (240 -> 236 B). */
-    if ((s16)Stg_route_point_reached(obj) != 0) {
-        obj->f09 = 2;
+    if ((s16)Stg_route_point_reached(actor) != 0) {
+        actor->f09 = 2;
     }
 }
 
-/* Same turn toward a target as func_80125D68, but the target comes from the entry's fourth byte (D_801322E4[state] byte 3). When func_80031BEC
+/* Same turn toward a target as St05_step_actor_waypoint_approach, but the target comes from the entry's fourth byte (D_801322E4[state] byte 3). When func_80031BEC
  * returns 0 the state goes up by 1 (back to 0 once it reaches 0xE) and f09 becomes 1. */
 void func_80125E58(StgRec *obj) {
     SVECTOR sp;
@@ -6723,7 +6722,7 @@ void func_80125E58(StgRec *obj) {
 
 /* Returns 1 when the object is within 0x200 of its route point on both x and z:
  * the point is the D_801322CC/D_801322CD byte pair (times 256) picked by the first
- * byte of entry D_801322E4[state]. func_80125D68 then sets f09 to 2. */
+ * byte of entry D_801322E4[state]. St05_step_actor_waypoint_approach then sets f09 to 2. */
 s32 Stg_route_point_reached(StgRec *obj) {
     u8 *entry;
     s32 x;
