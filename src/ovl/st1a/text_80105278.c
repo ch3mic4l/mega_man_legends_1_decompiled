@@ -1138,12 +1138,12 @@ s32 MainGate_draw_screen_fade(s32 mode) {
 
 extern u32 D_801315C0[];
 
-/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): copies fAC to fAD, saves the previous position,
- * fixed-point position and rotation, sets f15E to 0x4210 and a random halfword at f32A, runs the state handler
- * D_801315C0[f08], restarts the animation when fAC changed or steps it, calls func_8002C8CC with 0x30 when f00 bit 1 is set,
- * and with f00 bit 0 and group flag 4 fires func_800341BC (0x50) from the group at +0x328. The group word +0x14 is cleared
- * every frame. */
-void func_80107338(ObjHdr *h) {
+/* The per-frame step (ObjCall) of the hopping +0x328 actor: copies fAC to fAD and pos, fix and rot to their previous copies,
+ * sets the colour f15E = 0x4210 and a random f32A (rand()), runs the outer handler st1a D_801315C0[f08] (init, modes, ...), then restarts
+ * the animation (func_800322A8) when fAC changed, else steps it (func_80032488). With f00 mask 2 it draws (func_8002C8CC, 0x30,
+ * 0x200); with f00 mask 1 and group flag 4 it copies the 8 bytes at +0x180 to +0x334 and calls func_800341BC (0x50) from there.
+ * The hit word +0x33C is cleared every frame. */
+void Stg_actor_frame_update(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgGrp328 *grp;
     obj->fAD = obj->fAC;

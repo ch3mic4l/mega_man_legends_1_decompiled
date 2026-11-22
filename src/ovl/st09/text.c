@@ -1744,10 +1744,14 @@ s32 func_801031E8(StgRec *r) {
 extern u32 D_8011DE3C[];
 typedef void StgU8Fn(u8 *);
 
-/* Per-frame update: fAD = fAC, copies pos, fix and rot into pos2, fix2 and rot2, f15E = 0x4210, f32A = rand(), calls the f08 handler D_8011DE3C[f08]. If fAD != fAC calls func_800322A8 with fAC, else func_80032488. If mask 2 of f00 is set calls func_8002C8CC(0x30, 0x200). If mask 1 of f00 and mask 4 of the group flags (+0x328) are set, copies the 8 bytes at +0x180 into the group at +0x334 and calls func_800341BC. In every case it clears the word at +0x33C. */
-void func_80103450(ObjHdr *h) {
+/* The per-frame step (ObjCall) of the hopping +0x328 actor: copies fAC to fAD and pos, fix and rot to their previous copies,
+ * sets the colour f15E = 0x4210 and a random f32A (rand()), runs the outer handler st09 D_8011DE3C[f08] (init, modes, ...), then restarts
+ * the animation (func_800322A8) when fAC changed, else steps it (func_80032488). With f00 mask 2 it draws (func_8002C8CC, 0x30,
+ * 0x200); with f00 mask 1 and group flag 4 it copies the 8 bytes at +0x180 to +0x334 and calls func_800341BC (0x50) from there.
+ * The hit word +0x33C is cleared every frame. */
+void Stg_actor_frame_update(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
-    Stg02Timer *g;
+    Stg02Timer *grp;
 
     rec->fAD = rec->fAC;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
@@ -1756,7 +1760,7 @@ void func_80103450(ObjHdr *h) {
     rec->f15E = 0x4210;
     rec->f32A = rand();
     PS1_FN(StgU8Fn, D_8011DE3C[rec->f08])((u8 *)rec);
-    g = (Stg02Timer *)((u8 *)rec + 0x328); /* PS1-layout */
+    grp = (Stg02Timer *)((u8 *)rec + 0x328); /* PS1-layout */
     if (rec->fAD != *(u8 *)&rec->fAC) {
         func_800322A8((u8 *)rec, *(u8 *)&rec->fAC, 0);
     } else {
@@ -1765,11 +1769,11 @@ void func_80103450(ObjHdr *h) {
     if (rec->f00 & 2) {
         func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
     }
-    if ((rec->f00 & 1) && (g->flags & 4)) {
-        g->fC = *(P8 *)((u8 *)rec + 0x180); /* PS1-layout */
-        func_800341BC((u8 *)g + 0xC /* PS1-layout */, 0x50, 0, 0x8000, rec->f01, (u8 *)g + 0x14 /* PS1-layout */, g->f08 | 0x4880000, 0x800000, 0);
+    if ((rec->f00 & 1) && (grp->flags & 4)) {
+        grp->fC = *(P8 *)((u8 *)rec + 0x180); /* PS1-layout */
+        func_800341BC((u8 *)grp + 0xC /* PS1-layout */, 0x50, 0, 0x8000, rec->f01, (u8 *)grp + 0x14 /* PS1-layout */, grp->f08 | 0x4880000, 0x800000, 0);
     }
-    g->f14 = 0;
+    grp->f14 = 0;
 }
 
 extern u8 D_8011DE74[];

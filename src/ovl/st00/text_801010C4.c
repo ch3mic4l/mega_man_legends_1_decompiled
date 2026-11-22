@@ -905,14 +905,14 @@ typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr 
 PS1_LAYOUT(P8, 8);
 extern u32 D_8011BE9C[];
 
-/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of func_80104864 with the state handler row D_8011BE9C): remembers
- * the animation (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at
- * +0x32A, runs the handler, restarts the animation (func_800322A8) if it changed it or else steps it (func_80032488), runs func_8002C8CC with 0x30 and
- * 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 4, copies the 8 bytes at +0x180 to +0x334 and starts the effect func_800341BC
- * on them. Clears the word +0x33C. */
-void func_8010226C(ObjHdr *h) {
+/* The per-frame step (ObjCall) of the hopping +0x328 actor: copies fAC to fAD and pos, fix and rot to their previous copies,
+ * sets the colour f15E = 0x4210 and a random f32A (rand()), runs the outer handler st00 D_8011BE9C[f08] (init, modes, ...), then restarts
+ * the animation (func_800322A8) when fAC changed, else steps it (func_80032488). With f00 mask 2 it draws (func_8002C8CC, 0x30,
+ * 0x200); with f00 mask 1 and group flag 4 it copies the 8 bytes at +0x180 to +0x334 and calls func_800341BC (0x50) from there.
+ * The hit word +0x33C is cleared every frame. */
+void Stg_actor_frame_update(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
-    u8 *s;
+    u8 *grp;
 
     rec->fAD = rec->fAC;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
@@ -921,7 +921,7 @@ void func_8010226C(ObjHdr *h) {
     rec->f15E = 0x4210;
     *(u16 *)((u8 *)rec + 0x32A) = rand(); /* PS1-layout */
     PS1_FN(StgFn, D_8011BE9C[rec->f08])(rec);
-    s = (u8 *)rec + 0x328; /* PS1-layout */
+    grp = (u8 *)rec + 0x328; /* PS1-layout */
     if (rec->fAD != *(u8 *)&rec->fAC) {
         func_800322A8((u8 *)rec, *(u8 *)&rec->fAC, 0);
     } else {
@@ -930,12 +930,12 @@ void func_8010226C(ObjHdr *h) {
     if (rec->f00 & 2) {
         func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
     }
-    if ((rec->f00 & 1) && (*(u16 *)s & 4)) {
-        *(P8 *)(s + 0xC) = *(P8 *)((u8 *)rec + 0x180); /* PS1-layout */
-        /* PS1-layout: s + 0xC, s + 0x14, u16 at s + 0x8 */
-        func_800341BC(s + 0xC, 0x50, 0, 0x8000, ((u8 *)rec)[1], s + 0x14, *(u16 *)(s + 8) | 0x4880000, 0x800000, 0);
+    if ((rec->f00 & 1) && (*(u16 *)grp & 4)) {
+        *(P8 *)(grp + 0xC) = *(P8 *)((u8 *)rec + 0x180); /* PS1-layout */
+        /* PS1-layout: grp + 0xC, grp + 0x14, u16 at grp + 0x8 */
+        func_800341BC(grp + 0xC, 0x50, 0, 0x8000, ((u8 *)rec)[1], grp + 0x14, *(u16 *)(grp + 8) | 0x4880000, 0x800000, 0); /* PS1-layout */
     }
-    *(u32 *)(s + 0x14) = 0;
+    *(u32 *)(grp + 0x14) = 0; /* PS1-layout */
 }
 
 extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */

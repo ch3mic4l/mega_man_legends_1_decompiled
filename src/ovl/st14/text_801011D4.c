@@ -2583,11 +2583,14 @@ void func_80032488(void *rec);
 void func_800322A8(u8 *, s32, s32);
 extern u32 D_80115A80[];
 
-/* Per tick: fAD = fAC; pos2, fix2, rot2 = pos, fix, rot; f15E = 0x4210; f32A = rand(); calls D_80115A80[f08](rec).
- * Then if fAD != the byte fAC: func_800322A8(rec, fAC byte, 0), else func_80032488(rec). If f00 has mask 2: func_8002C8CC(rec, 0x30, 0x200, 0). If f00 has mask 1 and the halfword at +0x328 has mask 4: copies the 8-byte value at +0x180 to +0x334 and calls func_800341BC(+0x334, 0x50, 0, 0x8000, f01, +0x33C, halfword(+0x330) | 0x4880000, 0x800000, 0). Finally the word at +0x33C = 0. */
-void func_80105E20(ObjHdr *h) {
+/* The per-frame step (ObjCall) of the hopping +0x328 actor: copies fAC to fAD and pos, fix and rot to their previous copies,
+ * sets the colour f15E = 0x4210 and a random f32A (rand()), runs the outer handler st14 D_80115A80[f08] (init, modes, ...), then restarts
+ * the animation (func_800322A8) when fAC changed, else steps it (func_80032488). With f00 mask 2 it draws (func_8002C8CC, 0x30,
+ * 0x200); with f00 mask 1 and group flag 4 it copies the 8 bytes at +0x180 to +0x334 and calls func_800341BC (0x50) from there.
+ * The hit word +0x33C is cleared every frame. */
+void Stg_actor_frame_update(ObjHdr *h) {
     StgRec *rec = (StgRec *)h; /* PS1-layout */
-    u8 *s;
+    u8 *grp;
 
     rec->fAD = rec->fAC;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
@@ -2596,7 +2599,7 @@ void func_80105E20(ObjHdr *h) {
     rec->f15E = 0x4210;
     rec->f32A = rand();
     PS1_FN(StgU8Fn, D_80115A80[rec->f08])((u8 *)rec);
-    s = (u8 *)rec + 0x328; /* PS1-layout */
+    grp = (u8 *)rec + 0x328; /* PS1-layout */
     if (rec->fAD != *(u8 *)&rec->fAC) {
         func_800322A8((u8 *)rec, *(u8 *)&rec->fAC, 0);
     } else {
@@ -2605,11 +2608,11 @@ void func_80105E20(ObjHdr *h) {
     if (rec->f00 & 2) {
         func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
     }
-    if ((rec->f00 & 1) && (*(u16 *)s & 4)) {
-        *(P8 *)(s + 0xC) = *(P8 *)((u8 *)rec + 0x180); /* PS1-layout */
-        func_800341BC(s + 0xC /* PS1-layout */, 0x50, 0, 0x8000, rec->f01, s + 0x14 /* PS1-layout */, *(u16 *)(s + 8) /* PS1-layout */ | 0x4880000, 0x800000, 0);
+    if ((rec->f00 & 1) && (*(u16 *)grp & 4)) {
+        *(P8 *)(grp + 0xC) = *(P8 *)((u8 *)rec + 0x180); /* PS1-layout */
+        func_800341BC(grp + 0xC /* PS1-layout */, 0x50, 0, 0x8000, rec->f01, grp + 0x14 /* PS1-layout */, *(u16 *)(grp + 8) /* PS1-layout */ | 0x4880000, 0x800000, 0);
     }
-    *(u32 *)(s + 0x14) = 0; /* PS1-layout */
+    *(u32 *)(grp + 0x14) = 0; /* PS1-layout */
 }
 
 void func_80036478(u8 *, u8, u32);

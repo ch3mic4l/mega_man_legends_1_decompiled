@@ -356,3 +356,4 @@ Stg_actor_take_hit = 0x8010927C; // type:func
 Stg_actor_wait_or_wake = 0x80107950; // type:func
 Stg_actor_turn_to_player = 0x80107A80; // type:func
 Stg_actor_wander_walk = 0x80107BAC; // type:func
+Stg_actor_frame_update = 0x80107338; // type:func

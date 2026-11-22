@@ -167,3 +167,4 @@ Stg_actor_spawn_shot = 0x80104078; // type:func
 Stg_actor_wait_or_wake = 0x80102884; // type:func
 Stg_actor_turn_to_player = 0x801029B4; // type:func
 Stg_actor_wander_walk = 0x80102AE0; // type:func
+Stg_actor_frame_update = 0x8010226C; // type:func
