@@ -626,7 +626,7 @@ void Stg_actor_variant_init(u8 *obj) {
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", Stg_actor_variant_init);
 #endif
 
-void func_8010D4FC(StgRec *arg0);
+void Stg_actor_ground_follow(StgRec *arg0);
 extern u32 D_8011E00C[];
 
 /* Per-tick handler of a record that takes hits (the kind is unknown; twin of st0e Stg_actor_variant_step): counts f1DD and f1D8 down, applies the damage in
@@ -808,7 +808,7 @@ void Stg_actor_variant_step(u8 *h) {
     }
     st = actor->f09; /* Matching form: u8 copy and range test, as above */
     if (!(st >= 5 && st < 7) && st != 7) {
-        func_8010D4FC(actor);
+        Stg_actor_ground_follow(actor);
     }
     if (actor->f03 == 2) {
         if (((s16)actor->f15E & 0x8000) && bytes64->f2 == 0) { /* PS1-layout */
@@ -1298,22 +1298,24 @@ void func_8010C5F8(StgRec *obj) {
     PS1_FN(StgFn, D_8011E060[obj->state])(obj);
 }
 
-/* step = func_80031BEC (pos, the player's pos, f56, f382); f56 += step, masked 0xFFF; when step (as s16) is 0: fAC = 3, fCA |= 2, func_800322A8 (record, fAC, 0), state = 1, the halfword at +0xC8 = byte +0xB of the record D_80098844[f02] translates to. */
-void func_8010C634(StgRec *r) {
+/* State 0 of the kind-0x37 foe's close-range mode (mode 3, table D_8011E060), entered near the player (f80 <= 0x1E847) once the cooldown
+ * +0x386 is 0: turns f56 toward the player at the rate f382 (func_80031BEC); once facing, animation 3, fCA bit 1, state 1 and the
+ * halfword +0xC8 from byte +0xB of the type descriptor (D_80098844[f02]). */
+void Stg_actor_close_face_player(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 step;
     s32 model;
 
-    step = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f382);
-    r->f56 = (r->f56 + step) & 0xFFF;
+    step = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, rec->f382);
+    rec->f56 = (rec->f56 + step) & 0xFFF;
     if ((s16)step == 0) {
-        r->fAC = 3;
-        r->fCA = r->fCA | 2;
-        func_800322A8((u8 *)r, (u8)r->fAC /* unsigned reload (lbu) of the s8 field, kept for the match */, 0);
+        rec->fAC = 3;
+        rec->fCA = rec->fCA | 2;
+        func_800322A8((u8 *)rec, (u8)rec->fAC /* unsigned reload (lbu) of the s8 field, kept for the match */, 0);
         /* the descriptor byte is read before the state store, kept for the match */
-        model = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xB]; /* PS1-layout: model byte at descriptor +0xB */
-        r->state = 1;
-        *(s16 *)((u8 *)r + 0xC8) = model; /* PS1-layout */
+        model = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xB]; /* PS1-layout: model byte at descriptor +0xB */
+        rec->state = 1;
+        *(s16 *)((u8 *)rec + 0xC8) = model; /* PS1-layout */
     }
 }
 
@@ -1341,27 +1343,29 @@ void func_8010C720(StgRec *r) {
     }
 }
 
-/* When fA7 == -1: the byte at +0x386 = 0x3C; f03 != 2 gives f09 = 0, state = 6, else f09 = 8, state = 0; when the byte at +0xCA has mask 0x80, the byte at +0xCB = 0 (and mask 0x80 is ORed into +0xCA again); the halfword at +0x382 = 0x10, fAC = 1, func_800322A8 (record, 1, 0). */
-void func_8010C758(StgRec *r) {
-    u8 *grp = (u8 *)r + 0x348; /* PS1-layout */
-    u8 *flags = (u8 *)r + 0xC4; /* PS1-layout */
+/* State 4 of the foe's close-range mode (table D_8011E060): when the animation ends (fA7 == -1) it sets the cooldown +0x386 = 0x3C and
+ * returns to the patrol's timed chase (f09 0, state 6), or with f03 == 2 to mode 8 (`Stg_actor_reaction_step`); turn rate f382 = 0x10,
+ * animation 1, and the fCB counter is cleared when fCA bit 7 is set. */
+void Stg_actor_close_end(StgRec *rec) {
+    u8 *grp = (u8 *)rec + 0x348; /* PS1-layout */
+    u8 *flags = (u8 *)rec + 0xC4; /* PS1-layout */
 
-    if (r->fA7 == -1) {
-        *((u8 *)r + 0x386) = 0x3C; /* PS1-layout */
-        if (r->f03 != 2) {
-            r->f09 = 0;
-            r->state = 6;
+    if (rec->fA7 == -1) {
+        *((u8 *)rec + 0x386) = 0x3C; /* PS1-layout */
+        if (rec->f03 != 2) {
+            rec->f09 = 0;
+            rec->state = 6;
         } else {
-            r->f09 = 8;
-            r->state = 0;
+            rec->f09 = 8;
+            rec->state = 0;
         }
         if (flags[6] & 0x80) { /* PS1-layout */
             flags[7] = 0; /* PS1-layout */
             flags[6] = flags[6] | 0x80; /* PS1-layout */
         }
         *(s16 *)(grp + 0x3A) = 0x10; /* PS1-layout */
-        r->fAC = 1;
-        func_800322A8((u8 *)r, 1, 0);
+        rec->fAC = 1;
+        func_800322A8((u8 *)rec, 1, 0);
     }
 }
 
@@ -1533,33 +1537,36 @@ void func_8010CC98(StgRec *r) {
     }
 }
 
-/* func_8002FEA4 (record, f44, f46, 0); f46 += f4E; when f46 >= 0: with f1DC == 2, f56 += func_80031BEC (pos, D_800B51C4, f56, 0x10), masked 0xFFF; fCA &= 0xBF. */
-void func_8010CCE0(StgRec *r) {
-    s16 next; /* s16 kept: s32 gives 6 differing lines, 156 -> 148 B */
+/* State 1 of the foe's hop mode (table D_8011E07C): moves by f44 forward and f46 vertically (func_8002FEA4), then adds the gravity f4E to f46;
+ * from the top of the arc (f46 >= 0, no longer rising: negative Y is up) it turns toward the player by up to 0x10 when f1DC is 2 and
+ * clears fCA bit 6. */
+void Stg_actor_hop_airborne(StgRec *rec) {
+    s16 vel_y; /* s16 kept: s32 gives 6 differing lines, 156 -> 148 B */
 
-    func_8002FEA4((u8 *)r, r->f44, r->f46, 0); /* r->f46 read twice: one cached local gives 26 differing lines, 156 -> 164 B */
-    next = r->f46 + r->f4E;
-    r->f46 = next;
-    if (next >= 0) {
-        if (r->f1DC == 2) {
-            r->f56 = ((u16)r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, 0x10)) & 0xFFF;
+    func_8002FEA4((u8 *)rec, rec->f44, rec->f46, 0); /* rec->f46 read twice: one cached local gives 26 differing lines, 156 -> 164 B */
+    vel_y = rec->f46 + rec->f4E;
+    rec->f46 = vel_y;
+    if (vel_y >= 0) {
+        if (rec->f1DC == 2) {
+            rec->f56 = ((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x10)) & 0xFFF;
         }
-        r->fCA &= 0xBF;
+        rec->fCA &= 0xBF;
     }
 }
 
-/* When fA7 == -1: fAC = 1, func_800322A8 (record, 1, 0), f44 = 0x50, f09 = 0, state = 0, f0F = 0, f385 = 0x78, the byte at +0x384 = 0, fCA &= 0xFC. */
-void func_8010CD7C(StgRec *r) {
-    if (r->fA7 == -1) {
-        r->fAC = 1;
-        func_800322A8((u8 *)r, 1, 0);
-        r->f44 = 0x50;
-        r->f09 = 0;
-        r->state = 0;
-        r->f0F = 0;
-        r->f385 = 0x78;
-        *(u8 *)((u8 *)r + 0x384) = 0; /* PS1-layout */
-        r->fCA &= 0xFC;
+/* State 2 of the foe's hop mode (table D_8011E07C): when the animation ends (fA7 == -1) the foe walks its patrol again: animation 1, f44 = 0x50,
+ * f09 = 0, state 0, f0F = 0, f385 = 0x78, the look count +0x384 = 0, fCA bits 0-1 cleared. */
+void Stg_actor_hop_end(StgRec *rec) {
+    if (rec->fA7 == -1) {
+        rec->fAC = 1;
+        func_800322A8((u8 *)rec, 1, 0);
+        rec->f44 = 0x50;
+        rec->f09 = 0;
+        rec->state = 0;
+        rec->f0F = 0;
+        rec->f385 = 0x78;
+        *(u8 *)((u8 *)rec + 0x384) = 0; /* PS1-layout */
+        rec->fCA &= 0xFC;
     }
 }
 
@@ -1652,20 +1659,22 @@ void Stg_actor_knockback_step(StgRec *rec) {
     }
 }
 
-/* The same function as st0e's func_801048F8 (identical asm: tools/families.py). */
-void func_8010D0C0(StgRec *r) {
-    StgFx *fx;
+/* Mode 7 of the kind-0x37 foe (slot 7 of D_8011E00C; `Stg_actor_variant_step` picks it when the hit points f6E reach 0): takes a pool
+ * record (func_80031618) for a kind-0x80 effect (flag 5, f3 = 0x40) at the point f180[0] and calls func_80047148 there, then sets f08 = 2
+ * (slot 2 of D_8011DFFC, the release) and clears f00 bit 1. */
+void Stg_actor_defeat_release(StgRec *rec) {
+    StgFx *effect;
 
-    fx = (StgFx *)func_80031618();
-    if (fx != NULL) {
-        ((ObjHdr *)fx)->flag = 5;
-        ((ObjHdr *)fx)->kind = 0x80;
-        fx->f3 = 0x40;
-        *(Bytes8 *)&fx->f38 = *(Bytes8 *)&r->f180[0];
-        func_80047148(r, &r->f180[0]);
+    effect = (StgFx *)func_80031618();
+    if (effect != NULL) {
+        ((ObjHdr *)effect)->flag = 5;
+        ((ObjHdr *)effect)->kind = 0x80;
+        effect->f3 = 0x40;
+        *(Bytes8 *)&effect->f38 = *(Bytes8 *)&rec->f180[0];
+        func_80047148(rec, &rec->f180[0]);
     }
-    r->f08 = 2;
-    r->f00 &= 0xFD;
+    rec->f08 = 2;
+    rec->f00 &= 0xFD;
 }
 
 extern u32 D_8011E088[];
@@ -1740,8 +1749,9 @@ void func_8010D2FC(u8 *rec) {
     rec[0x66] = 0x10;
 }
 
-/* fAC = 2, func_800322A8 (record, 2, 0), state = 3, f44 = 0x1E0, f382 = 0x10, f387 = 0xF, the bytes at +0x64..+0x66 = 0x10. */
-void func_8010D33C(u8 *h) {
+/* State 2 of the foe's reaction mode (mode 8, table D_8011E088): starts a run: animation 2, state 3, f44 = 0x1E0, turn rate f382 = 0x10,
+ * the tint time f387 = 0xF and the colour bytes +0x64..+0x66 = 0x10. */
+void Stg_actor_reaction_run_start(u8 *h) {
     StgRec *rec = (StgRec *)h; /* the table passes the record as u8 * */
     rec->fAC = 2;
     func_800322A8((u8 *)rec, 2, 0);
@@ -1774,15 +1784,16 @@ void func_8010D3A4(u8 *hdr) {
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
 }
 
-/* Same as Stg_actor_patrol_turn_back: turns f56 by 0x80 toward f380; when they are equal: f44 = 0x50, f09 = 0, state = 0, f0F = 0, the byte at +0x384 = 0, fAC = 1, fCA &= 0xFE, func_800322A8 (record, 1, 0). f56 is masked 0xFFF. */
-void func_8010D45C(u8 *h) {
+/* State 4 of the foe's reaction mode (table D_8011E088): turns f56 by 0x80 a frame toward f380 (set by the run, state 3, at a wall or far
+ * from home); on arriving it walks its patrol again (f44 = 0x50, f09 = 0, state 0, f0F = 0, +0x384 = 0, animation 1, fCA bit 0 cleared). */
+void Stg_actor_reaction_turn_back(u8 *h) {
     StgRec *rec = (StgRec *)h; /* the table passes the record as u8 * */
     /* kept s16: an s32 local changes twelve instructions and shrinks the function by 8 bytes */
-    s16 cur;
+    s16 heading;
 
-    cur = rec->f56;
+    heading = rec->f56;
 
-    if (cur == rec->f380) {
+    if (heading == rec->f380) {
         rec->f44 = 0x50;
         rec->f09 = 0;
         rec->state = 0;
@@ -1792,27 +1803,29 @@ void func_8010D45C(u8 *h) {
         rec->fCA = rec->fCA & 0xFE;
         func_800322A8((u8 *)rec, 1, 0);
     } else {
-        rec->f56 = (rec->f380 < cur) ? cur - 0x80 : cur + 0x80;
+        rec->f56 = (rec->f380 < heading) ? heading - 0x80 : heading + 0x80;
     }
     rec->f56 = (u16)rec->f56 & 0xFFF;
 }
 
-/* func_80032488; fC4 = func_8004B414; y = func_80048E6C. When y minus pos2.y is >= 0x10: f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0); otherwise pos.y = y and f20 = y << 16. */
-void func_8010D4FC(StgRec *r) {
-    s32 y;
+/* The kind-0x37 foe's ground follow, run by `Stg_actor_variant_step` after the mode handler in every mode but 5-7: func_80032488, the
+ * contact flags fC4 = func_8004B414, then the ground height y (func_80048E6C). When the ground is 0x10 or more below the previous height
+ * pos2.y (Y grows downward) the foe starts the hop mode (f09 = 5, state 0, animation 6); otherwise it stands on it (pos.y = y, f20 = y << 16). */
+void Stg_actor_ground_follow(StgRec *rec) {
+    s32 ground_y;
 
-    func_80032488(r);
-    r->fC4 = func_8004B414((u8 *)r);
-    y = func_80048E6C((u8 *)r);
-    if (y - ((StgMove *)r)->pos2.y >= 0x10) {
-        r->f09 = 5;
-        r->state = 0;
-        r->fAC = 6;
-        func_800322A8((u8 *)r, 6, 0);
+    func_80032488(rec);
+    rec->fC4 = func_8004B414((u8 *)rec);
+    ground_y = func_80048E6C((u8 *)rec);
+    if (ground_y - ((StgMove *)rec)->pos2.y >= 0x10) {
+        rec->f09 = 5;
+        rec->state = 0;
+        rec->fAC = 6;
+        func_800322A8((u8 *)rec, 6, 0);
         return;
     }
-    r->pos.y = y;
-    r->f20 = (u32)y << 16;
+    rec->pos.y = ground_y;
+    rec->f20 = (u32)ground_y << 16;
 }
 
 extern u32 D_8011E09C[];

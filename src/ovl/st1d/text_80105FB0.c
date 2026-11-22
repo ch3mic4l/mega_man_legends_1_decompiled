@@ -1897,8 +1897,10 @@ void func_80109D7C(StgRec *obj) {
     PS1_FN(StgFn, D_80114D14[obj->state])(obj);
 }
 
-/* Steps f56 towards the player: f56 = (f56 + func_80031BEC(pos, the player pos, f56, f382)) & 0xFFF. When that step is 0 (as a halfword): fAC = 3, sets mask 2 of fCA, calls func_800322A8(rec, fAC, 0), reads descriptor byte [0xB] of D_80098844[f02], sets state = 1 and stores the byte in the halfword at +0xC8. */
-void func_80109DB8(StgRec *rec) {
+/* State 0 of the kind-0x37 foe's close-range mode (mode 3, table D_80114D14), entered near the player (f80 <= 0x1E847) once the cooldown
+ * +0x386 is 0: turns f56 toward the player at the rate f382 (func_80031BEC); once facing, animation 3, fCA bit 1, state 1 and the
+ * halfword +0xC8 from byte +0xB of the type descriptor (D_80098844[f02]). */
+void Stg_actor_close_face_player(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 step;
     s32 model;
@@ -1916,23 +1918,24 @@ void func_80109DB8(StgRec *rec) {
     }
 }
 
-/* Sets state = 2 when fA6 is 2. */
-void func_80109E60(StgRec *rec) {
+/* State 1 of the foe's close-range mode (table D_80114D14): waits for the animation event fA6 == 2, then state 2. */
+void Stg_actor_close_wait_event(StgRec *rec) {
     if (rec->fA6 == 2) {
         rec->state = 2;
     }
 }
 
-/* f395 += 8; sets state = 3 when fA6 is 1. */
-void func_80109E7C(StgRec *rec) {
+/* State 2 of the foe's close-range mode (table D_80114D14): raises the byte f395 by 8 a frame until the animation event fA6 == 1 (state 3).
+ * What f395 drives is not read here. */
+void Stg_actor_close_ramp_up(StgRec *rec) {
     rec->f395 += 8;
     if (rec->fA6 == 1) {
         rec->state = 3;
     }
 }
 
-/* f395 -= 8; once f395 is below 0x21: state = 4 and clears mask 2 of fCA. */
-void func_80109EA4(StgRec *rec) {
+/* State 3 of the foe's close-range mode (table D_80114D14): lowers f395 by 8 a frame; below 0x21 it goes to state 4 and clears fCA bit 1. */
+void Stg_actor_close_ramp_down(StgRec *rec) {
     rec->f395 -= 8;
     if (rec->f395 < 0x21) {
         rec->state = 4;
@@ -1940,8 +1943,10 @@ void func_80109EA4(StgRec *rec) {
     }
 }
 
-/* When fA7 is -1: the byte at +0x386 = 0x3C; if f03 is not 2 then f09 = 0 and state = 6, else f09 = 8 and state = 0. If the byte at +0xCA has mask 0x80 the byte at +0xCB = 0 (and the mask is set again in +0xCA). Then the halfword at +0x382 = 0x10, fAC = 1 and func_800322A8(rec, 1, 0). */
-void func_80109EDC(StgRec *rec) {
+/* State 4 of the foe's close-range mode (table D_80114D14): when the animation ends (fA7 == -1) it sets the cooldown +0x386 = 0x3C and
+ * returns to the patrol's timed chase (f09 0, state 6), or with f03 == 2 to mode 8 (`Stg_actor_reaction_step`); turn rate f382 = 0x10,
+ * animation 1, and the fCB counter is cleared when fCA bit 7 is set. */
+void Stg_actor_close_end(StgRec *rec) {
     u8 *grp = (u8 *)rec + 0x348; /* PS1-layout */
     u8 *flags = (u8 *)rec + 0xC4; /* PS1-layout */
 
@@ -2116,8 +2121,9 @@ void Stg_actor_hop_step(StgRec *rec) {
     }
 }
 
-/* When fA6 is 1: f46 = -0x200, state = 1, f74 = 1 and func_8001A050(0x15F, pos). */
-void func_8010A41C(StgRec *rec) {
+/* State 0 of the kind-0x37 foe's hop mode (mode 5, table D_80114D30): on the animation event fA6 == 1 it jumps: f46 = -0x200 (upward: negative
+ * Y is up), state 1, f74 = 1, sound 0x15F at the position. */
+void Stg_actor_hop_start(StgRec *rec) {
     if (rec->fA6 == 1) {
         rec->f46 = -0x200;
         rec->state = 1;
@@ -2126,8 +2132,10 @@ void func_8010A41C(StgRec *rec) {
     }
 }
 
-/* func_8002FEA4(rec, f44, f46, 0), then f46 += f4E. Once f46 is >= 0: if f1DC is 2, f56 = (f56 + func_80031BEC(pos, D_800B51C4, f56, 0x10)) & 0xFFF; clears mask 0x40 of fCA. */
-void func_8010A464(StgRec *rec) {
+/* State 1 of the foe's hop mode (table D_80114D30): moves by f44 forward and f46 vertically (func_8002FEA4), then adds the gravity f4E to f46;
+ * from the top of the arc (f46 >= 0, no longer rising: negative Y is up) it turns toward the player by up to 0x10 when f1DC is 2 and
+ * clears fCA bit 6. */
+void Stg_actor_hop_airborne(StgRec *rec) {
     s16 vertical_velocity;
 
     func_8002FEA4((u8 *)rec, rec->f44, rec->f46, 0); /* NEEDED (formlint): reread rec->f46 x2 cached in a new local of the field's own type: 27 differing lines, size 156 -> 164 B. */
@@ -2141,8 +2149,9 @@ void func_8010A464(StgRec *rec) {
     }
 }
 
-/* When fA7 is -1: fAC = 1 with func_800322A8(rec, 1, 0), f44 = 0x50, f09 = 0, state = 0, f0F = 0, f385 = 0x78, the byte at +0x384 = 0 and fCA &= 0xFC. */
-void func_8010A500(StgRec *rec) {
+/* State 2 of the foe's hop mode (table D_80114D30): when the animation ends (fA7 == -1) the foe walks its patrol again: animation 1, f44 = 0x50,
+ * f09 = 0, state 0, f0F = 0, f385 = 0x78, the look count +0x384 = 0, fCA bits 0-1 cleared. */
+void Stg_actor_hop_end(StgRec *rec) {
     if (rec->fA7 == -1) {
         rec->fAC = 1;
         func_800322A8((u8 *)rec, 1, 0);
