@@ -8560,7 +8560,7 @@ The [Names table](naming.md#names) records the evidence for these names. The app
 
 ## m7-mainname11 r1
 
-Named two finished main functions (848 linked bytes) and three homing projectile tables (48 bytes).
+Named two finished main functions (848 linked bytes) and four homing projectile tables (60 bytes).
 Clarified comments or local identifiers in 16 more functions (4,476 linked bytes). The [Names table](naming.md#names)
 records the dispatch entries, linked callers and field evidence. The task report at `.team/m7-mainname11-r1-report.md`
 records deferred proposals, claimed files and checks on the review tip.

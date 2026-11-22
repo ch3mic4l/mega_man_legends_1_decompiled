@@ -553,7 +553,7 @@ void Projectile_dispatch_homing(u8 *projectile) {
 
 extern u8 Projectile_homing_radius_table[], Projectile_homing_speed_table[];
 extern u32 Projectile_homing_texture_words[];
-extern u8 D_80097DA0[];
+extern u8 Projectile_homing_contact_bounds[];
 void func_80043DF8(u8 *rec, MATRIX *m);
 void Projectile_queue_homing_contact(u8 *);
 
@@ -568,13 +568,13 @@ void Projectile_init_homing(u8 *projectile) {
     s32 speed;
     u32 spawn_y, spawn_z, spawn_x;
 
-    /* PS1-layout: flags +0/+6, contact results +0xC4/+0xC8, render address +0x78. */
+    /* PS1-layout: flags +0/+6, contact results +0xC4/+0xC8, contact bounds address +0x78. */
     projectile[0] |= 0x2A;
     projectile[6] |= 0x20;
     func_8005D97C();
     *(s32 *)(projectile + 0xC4) = 0;
     *(s32 *)(projectile + 0xC8) = 0;
-    *(u32 *)(projectile + 0x78) = PS1_A(D_80097DA0);
+    *(u32 *)(projectile + 0x78) = PS1_A(Projectile_homing_contact_bounds);
     launch_vector.vx = func_80039B80();
     launch_vector.vy = *(u16 *)(projectile + 0x64) & 0xFFF; /* PS1-layout: launch yaw. */
     launch_vector.vz = 0;
