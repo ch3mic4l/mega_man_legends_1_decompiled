@@ -600,6 +600,9 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x8004559C` | `StgFx_begin_shot_sprite` (proposal) | func | Linked kind 0x85 dispatch word 0x8008A2A4. Loads the first origin, advances to state 6 and plays positional sound 0x121. Clarified the record and effect locals. [m7-mainname11 r1](naming-log.md#m7-mainname11-r1) |
+| `main 0x80045608` | `StgFx_advance_shot_sprite` (proposal) | func | Linked word 0x8008A2A8. Loads the second origin and advances to state 7. Clarified the record and effect locals. [m7-mainname11 r1](naming-log.md#m7-mainname11-r1) |
+| `main 0x80045650` | `StgFx_finish_shot_sprite` (proposal) | func | Linked word 0x8008A2AC. Loads the last origin and selects the release state. Clarified the record and effect locals. [m7-mainname11 r1](naming-log.md#m7-mainname11-r1) |
 | `main 0x80040140` | `Actor_action_try_phase_two_leap` (was `func_80040140`) | func | Slot 11 in the linked `Actor_action_first_handlers` table. It calls `Actor_try_sideways_leap` only with actor phase 2. |
 | `main 0x8002D2DC` | `Model_secondary_table_entry` (was `func_8002D2DC`) | func | Linked st0a Woods actor calls at `0x8010EA1C` and `0x8010EA34` select two 8-byte model records and adjust their +2 halfwords. The sibling `Model_table_entry` reads 12-byte entries through a different word of the same row. |
 | `main 0x8003B360` | `Stage_choice_get` (was `func_8003B360`) | func | The linked load at 0x8003B398 checks the live IDX object ID. `Stage_choice_setup` (calls at 0x8003B69C and 0x8003B808) reads the packed two-bit choice for that record in the current stage group. The st06 flyer uses a positive choice to allow its transition. |
