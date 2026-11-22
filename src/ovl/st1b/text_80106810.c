@@ -19,17 +19,15 @@
 void func_80042314(u8 *);
 extern s16 D_80098A72;
 
-/* Switch on state. 0: if func_80042238(player) != 0: player kind = 3, player f09 = 0, the word at player+0x0C = 0, state++.
- 1: if D_80098A72 == 0: player f448 = 0x30; builds a point from f180[0] (vx, vy - 0x20, vz); calls Camera_move_start_scene_hold(point, 0x100, func_80031198(player pos, rec pos) + 0x800, D_800A396C); player f00 &= 0xFD; state++.
- 2: obj_add = func_80031BEC(rec pos, player pos, f56, f64); pl_add = func_80031BEC(player pos, rec pos, player rot.y, f64); f56 = (f56 + obj_add) & 0xFFF; the halfword at player+0x442 = (itself + pl_add) & 0xFFF; if (s16)obj_add + (s16)pl_add == 0 and func_8003A13C() == 0: func_80053A08(0, 0x35), func_800322A8(rec, 8, 0), f09 = 0, state++.
- 3: if D_80098A58 mask 0x08000000 is clear: Camera_move_end_scene_restore(), state++.
- 4: if func_8003A13C() == 0: func_80042314(player), player f00 |= 2; f0B, state, f09, f08, f0C, f0F, f0E, f0D = 0; f04 = 1. */
-void func_80106810(u8 *h) {
-    StgRec *obj = (StgRec *)h;
+/* Facing-dialogue mode holds the scene camera and turns the actor and
+ * player toward each other. It opens message 0x35 when the turn and
+ * camera are ready, then restores the camera and player after the message. */
+void func_80106810(u8 *header) {
+    StgRec *obj = (StgRec *)header;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 camera_pos[4];
-    SVECTOR *a;
-    SVECTOR *b;
+    SVECTOR *actor_pos;
+    SVECTOR *player_pos;
     s32 pl_add;
     s32 obj_add;
 
@@ -38,7 +36,7 @@ void func_80106810(u8 *h) {
         if (func_80042238((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
-            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: the original clears the word at 0x0C (f0C..f0F) */
+            STG_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
             obj->state++;
         }
         break;
@@ -55,12 +53,12 @@ void func_80106810(u8 *h) {
         }
         break;
     case 2:
-        a = (SVECTOR *)&obj->pos;
-        b = (SVECTOR *)&pl->pos;
-        obj_add = func_80031BEC(a, b, obj->f56, obj->f64);
-        pl_add = func_80031BEC(b, a, pl->rot.y, obj->f64);
-        obj->f56 = ((u16)obj->f56 + obj_add) & 0xFFF;
-        *(u16 *)((u8 *)pl + 0x442) = (*(u16 *)((u8 *)pl + 0x442) + pl_add) & 0xFFF; /* PS1-layout */
+        actor_pos = (SVECTOR *)&obj->pos;
+        player_pos = (SVECTOR *)&pl->pos;
+        obj_add = func_80031BEC(actor_pos, player_pos, obj->f56, obj->f64);
+        pl_add = func_80031BEC(player_pos, actor_pos, pl->rot.y, obj->f64);
+        obj->f56 = (obj->f56 + obj_add) & 0xFFF;
+        pl->savedRot.y = ((u16)pl->savedRot.y + pl_add) & 0xFFF;
         if (((s16)obj_add + (s16)pl_add) == 0 && func_8003A13C() == 0) {
             func_80053A08(0, 0x35);
             func_800322A8((u8 *)obj, 8, 0);
