@@ -1508,6 +1508,9 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle12 r1: st05 text.c 80100C9C title actor and player cues | in progress |
 | farmhits (lane1) | m7-stgsingle12 r1: st05 text_8010AECC.c 8010B9E4 actor animation pair | in progress |
 | farmhits (lane1) | m7-stgsingle12 r1: st06 text_80103438.c 80103CD8 timed actor mode cues and include/ovl/st06_decls.h declaration | in progress |
+| farmhits (lane1) | m7-stgsingle12 r1: st00 text_80111718.c 801145F4, 80114A34 stream cues and 80114774, 80114838 prompts, with text_80118B1C.c declarations | in progress |
+| farmhits (lane1) | m7-stgsingle12 r1: st06 text_80103438.c 80103B0C actor modes and 8010478C, 8010483C, 801048C4, 80105070 message cues, with st06_decls.h declarations | in progress |
+| farmhits (lane1) | m7-stgsingle12 r1: st05 text.c 80100BDC and 801024FC title player and actor placement cues | in progress |
 
 ## Coordination point: `game_80037534.c`
 
