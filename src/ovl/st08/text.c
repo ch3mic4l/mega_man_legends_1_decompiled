@@ -50,9 +50,8 @@ extern u8 D_80112210[];
 extern u8 D_801122D0[];
 extern u8 D_80112300[];
 extern u8 D_8011234C[];
-/* Installs six Uptown table addresses (D_8011206C .. D_8011234C) in the scratchpad words 0x58..0x6C, like St17_install_scratchpad_tables
- * without its D_800B5320 clear. The tables keep their address names: their contents are not identified. */
-void St08_install_scratchpad_tables(void) {
+/* Stores the addresses of D_8011206C, D_8011220C, D_80112210, D_801122D0, D_80112300 and D_8011234C into the scratchpad words at 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C. */
+void func_8010031C(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8011206C);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_8011220C);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_80112210);

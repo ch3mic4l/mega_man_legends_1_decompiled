@@ -197,7 +197,6 @@ St08_set_uptown_entry_request = 0x8010159C; // type:func
 St08_flag_1FF_set_with_flag_22F = 0x80101228; // type:func
 St08_insert_score_rank = 0x80101508; // type:func
 St08_set_message_value_by_count = 0x80101858; // type:func
-St08_install_scratchpad_tables = 0x8010031C; // type:func
 St08_setup_area_locks = 0x80100578; // type:func
 St08_unlock_museum_door_on_flag_225_or_37 = 0x80100690; // type:func
 St08_step_entry_requests_or_transition_51 = 0x801008D8; // type:func
