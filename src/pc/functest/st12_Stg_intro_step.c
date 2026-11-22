@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80105DA0` of the st12 overlay (src/ovl/st12/text_80105994.c; the C symbol of the PC build is st12__func_80105DA0) and of `Stg_intro_step` of st03
- * (src/ovl/st03/text_8010EC54.c, st03__Stg_intro_step), `Stg_intro_step` of st10 (src/ovl/st10/text_80108C68.c, st10__Stg_intro_step) and `Stg_intro_step` of st1b (src/ovl/st1b/text_801079C0.c, st1b__Stg_intro_step), and `func_80110E1C` of st13 (src/ovl/st13/text_80110A10.c, st13__func_80110E1C): equivalent 472-byte asm in the five overlays (m7-walkstops1 r2; st10 added by m7-stageasm15 r1). A stage-intro step on the byte at +9 of its record (s0), with the player record
+/* Equivalence test of the FUNCTIONAL `Stg_intro_step` of the st12 overlay (src/ovl/st12/text_80105994.c; the C symbol of the PC build is st12__Stg_intro_step) and of `Stg_intro_step` of st03
+ * (src/ovl/st03/text_8010EC54.c, st03__Stg_intro_step), `Stg_intro_step` of st10 (src/ovl/st10/text_80108C68.c, st10__Stg_intro_step) and `Stg_intro_step` of st1b (src/ovl/st1b/text_801079C0.c, st1b__Stg_intro_step), and `func_80110E1C` of st13 (src/ovl/st13/text_80110A10.c, st13__Stg_intro_step): equivalent 472-byte asm in the five overlays (m7-walkstops1 r2; st10 added by m7-stageasm15 r1). A stage-intro step on the byte at +9 of its record (s0), with the player record
  * s1 = D_800B51B0. The asm, in order (s2 is a register that is always 0: it is added to the halfword at +0x56 and tested, so both are no-ops):
  *   state >= 0x17: return. The table: 0 -> A, 1 -> B, 2 -> C, 3 and 21 -> E, 4 -> D, 20 -> F, 22 -> G, every other state returns.
  *   A (0): if the byte +0xAC != 3: func_800322A8(rec, 0, 0); byte +0xB = 0; byte +9 += 1. Falls into B.
@@ -33,11 +33,11 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st12__func_80105DA0(StgRec *arg0);
+void st12__Stg_intro_step(StgRec *arg0);
 void st03__Stg_intro_step(StgRec *arg0);
 void st10__Stg_intro_step(StgRec *arg0);
 void st1b__Stg_intro_step(StgRec *arg0);
-void st13__func_80110E1C(StgRec *arg0);
+void st13__Stg_intro_step(StgRec *arg0);
 
 #define REC 0x001F0000u
 #define SZ_R 0x100u
@@ -322,7 +322,7 @@ static int run_case(const char *what, const char *fn, StepFn *step, u32 seed, un
     return ok;
 }
 
-void functest_st12_func_80105DA0(void) {
+void functest_st12_Stg_intro_step(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 1] = {0};
@@ -337,14 +337,14 @@ void functest_st12_func_80105DA0(void) {
         char name[32];
 
         snprintf(name, sizeof name, "case %u", i);
-        FT_CHECK(run_case(name, "st12 func_80105DA0", st12__func_80105DA0, 0x7000u + i * 7u, i, seen));
+        FT_CHECK(run_case(name, "st12 Stg_intro_step", st12__Stg_intro_step, 0x7000u + i * 7u, i, seen));
         FT_CHECK(run_case(name, "st03 Stg_intro_step", st03__Stg_intro_step, 0x9000u + i * 11u, i, NULL));
         FT_CHECK(run_case(name, "st10 Stg_intro_step", st10__Stg_intro_step, 0xB000u + i * 13u, i, NULL));
         FT_CHECK(run_case(name, "st1b Stg_intro_step", st1b__Stg_intro_step, 0xD000u + i * 17u, i, NULL));
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st12 func_80105DA0: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st12 Stg_intro_step: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
@@ -352,8 +352,8 @@ void functest_st12_func_80105DA0(void) {
     free(old_ram);
 }
 
-/* st13 func_80110E1C (FAKEMATCH, m7-retry33b) has its own registry row: the same cases as before, run on their own. */
-void functest_st13_func_80110E1C(void) {
+/* st13 Stg_intro_step (FAKEMATCH, m7-retry33b) has its own registry row: the same cases as before, run on their own. */
+void functest_st13_Stg_intro_step(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i;
@@ -368,7 +368,7 @@ void functest_st13_func_80110E1C(void) {
         char name[32];
 
         snprintf(name, sizeof name, "case %u", i);
-        FT_CHECK(run_case(name, "st13 func_80110E1C", st13__func_80110E1C, 0xF000u + i * 19u, i, NULL));
+        FT_CHECK(run_case(name, "st13 Stg_intro_step", st13__Stg_intro_step, 0xF000u + i * 19u, i, NULL));
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
     memcpy(g_scratch, old_scr, PS1_SCRATCH_SIZE);

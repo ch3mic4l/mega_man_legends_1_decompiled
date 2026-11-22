@@ -286,7 +286,7 @@ extern u32 D_80118338[];
 void func_8010ED28(ObjHdr *h);
 extern u32 D_80118348[];
 void func_8010F5EC(ObjHdr *arg0);
-void func_8010FA00(StgRec *arg0);
+void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_80118480[];
 void func_8010FAC4(ObjHdr *arg0);
 extern u32 D_80118488[];
@@ -1070,26 +1070,28 @@ void func_80114078(StgRec *r) {
     }
 }
 
-/* Switch on state. 0: pos.x = -0xA5A, f56 = 0x4FC, the halfword at +0x18 = 0x15E, func_800322A8(rec, 0xA, 0), state = 2. 1: func_800322A8(rec, 0xB, 0), state = 3. 2: func_80033A28(rec), func_8003346C(rec). 3: func_80032488(rec). */
-void func_801140E4(StgRec *r) {
-    switch (r->state) {
+/* Places the group 9 actor and starts clip 0x0A in the entry state.
+ * The alternate state starts clip 0x0B. The remaining states
+ * advance the active clip. */
+void St19_group_09_step_clips_0A_and_0B(StgRec *actor) {
+    switch (actor->state) {
     case 0:
-        r->pos.x = -0xA5A;
-        r->f56 = 0x4FC;
-        *(s16 *)((u8 *)r + 0x18) = 0x15E; /* PS1-layout */
-        func_800322A8((u8 *)r, 0xA, 0);
-        r->state = 2;
+        actor->pos.x = -0xA5A;
+        actor->f56 = 0x4FC;
+        actor->pos.z = 0x15E;
+        func_800322A8((u8 *)actor, 0xA, 0);
+        actor->state = 2;
         break;
     case 1:
-        func_800322A8((u8 *)r, 0xB, 0);
-        r->state = 3;
+        func_800322A8((u8 *)actor, 0xB, 0);
+        actor->state = 3;
         break;
     case 2:
-        func_80033A28((u8 *)r);
-        func_8003346C((u8 *)r);
+        func_80033A28((u8 *)actor);
+        func_8003346C((u8 *)actor);
         break;
     case 3:
-        func_80032488((u8 *)r);
+        func_80032488((u8 *)actor);
         break;
     }
 }

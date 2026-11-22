@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, scratchpad offsets and values derived by hand from the asm. */
-/* Equivalence test of `Stg_entry_setup(void)` of the st11 overlay (src/ovl/st11/text.c, FUNCTIONAL after m7-stagerule1-r2; the C symbol of the PC build is st11__func_8010011C):
+/* Equivalence test of `Stg_entry_setup(void)` of the st11 overlay (src/ovl/st11/text.c, FUNCTIONAL after m7-stagerule1-r2; the C symbol of the PC build is st11__Stg_entry_setup):
  * the stage entry set-up. The asm, in its order (idx = the signed byte D_800C1B61, place = the signed byte D_800C356D, rows of the rect table at
  * 0x80164004 are 8 bytes: x, y, w, h, word):
  *   - func_80022FD4(the table at the word D_80109768[idx]);
@@ -27,7 +27,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st11__func_8010011C(void);
+void st11__Stg_entry_setup(void);
 
 #define O_IDX 0x000C1B61u    /* D_800C1B61 */
 #define O_PLACE 0x000C356Du  /* D_800C356D */
@@ -360,7 +360,7 @@ static void run_case(const Case *c, const u8 *saved, const u8 *saved_scr, int ch
     g_log = cl;
     g_case = c;
     install();
-    st11__func_8010011C();
+    st11__Stg_entry_setup();
     uninstall();
     if (check) {
         FT_CHECK(same_log(lg, cl));
@@ -380,7 +380,7 @@ static void run_case(const Case *c, const u8 *saved, const u8 *saved_scr, int ch
     }
 }
 
-void functest_st11_func_8010011C(void) {
+void functest_st11_Stg_entry_setup(void) {
     u8 *saved = malloc(PS1_RAM_SIZE);
     u8 *saved_scr = malloc(PS1_SCRATCH_SIZE);
     Log *lg = malloc(sizeof(Log)), *ml = malloc(sizeof(Log)), *cl = malloc(sizeof(Log));
@@ -423,7 +423,7 @@ void functest_st11_func_8010011C(void) {
     g_log = cl;
     g_case = cs;
     install();
-    st11__func_8010011C();
+    st11__Stg_entry_setup();
     uninstall();
     FT_CHECK(cl->n == 5);
     FT_CHECK(cl->c[0].kind == K_22 && cl->c[0].v[0] == 0x100000);

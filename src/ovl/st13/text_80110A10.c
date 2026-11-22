@@ -70,7 +70,7 @@ void func_80102D70(StgRec *arg0, StgFx *arg1);
 void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
 extern u32 D_80117590[];
 void func_80102E04(ObjHdr *arg0);
-void func_80103798(StgRec *arg0);
+void Stg_enemy_shot_release(StgRec *arg0);
 extern u32 D_801175AC[];
 void func_801037B8(ObjHdr *arg0);
 void func_80103DF4(StgRec *);
@@ -85,7 +85,7 @@ void func_80104368(StgRec *arg0);
 void func_801045F8(StgRec *arg0);
 extern u32 D_80117630[];
 void func_80104618(ObjHdr *arg0);
-void func_80104A2C(StgRec *arg0);
+void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_80117660[];
 void func_80104AF0(ObjHdr *arg0);
 extern u32 D_80117664[];
@@ -231,8 +231,9 @@ s32 func_801116A4(StgRec *r);
  * moves the record and reads the hit mask; when the target point sub->target is farther than the byte f0D times 128 it takes sub-state 0xA with a countdown of
  * f0D * 4, else it steers by the heading step f66 and counts the countdown down, at 0 it draws a short new one (1..32) and goes to 2; 2 waits for the animation to
  * end (fA7 < 0), stops it and goes to 3, which counts the countdown down to 0 and returns to 0; 10 turns toward sub->target and goes to 11 when the turn is done; 11 and 15
- * keep walking while the countdown runs; 20 turns toward the heading sub->heading and goes to 1. */
-void func_80110A10(StgRec *obj) {
+ * keep walking while the countdown runs; 20 turns toward the heading sub->heading and goes to 1.
+ * Slot 1 of the walking object's two-entry handler table D_80118590. */
+void Stg_walker_step(StgRec *obj) {
     StgSteerSub *sub = (StgSteerSub *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 turn;
     u32 hit;
@@ -370,9 +371,10 @@ void func_80110D6C(StgRec *rec) {
 extern s8 Game_stage[];
 
 /* Advance the stage-intro state, coordinate the scene camera and update player control.
- * The PC form is checked against the family asm model in st12_func_80105DA0. */
+ * The PC form is checked against the family asm model in st12_Stg_intro_step.
+ * Slot 2 of st13's intro table (as st10's Stg_intro_step): the copy of Stg_intro_step. */
 /* FAKEMATCH(parked-const): the zero turn is parked in an s16 local that the switch adds to f56 and tests (a constant parked in a local, refused 2026-11-01) */
-void func_80110E1C(StgRec *rec) {
+void Stg_intro_step(StgRec *rec) {
     PL_WORK *pl;
     s16 turn = 0; /* the original keeps this zero in a saved register (cc1 does not fold it across the switch): the turn added to f56 and the test before the wait; plain constants change the code */
     s32 mode = rec->f09;
@@ -774,11 +776,10 @@ typedef struct {
     s16 f3E;        /* 0x3E, the height */
 } StgSlot4E0;
 PS1_LAYOUT(StgSlot4E0, 0x40);
-/* Sets an actor slot up: mask 0x02 of f00, the scale and colour, its group at +0x4E0 (flags 0x2E, counters cleared, func_80036478 on
- * f24), life from the descriptor D_8009884C[f02] row f0D (byte 8 * 16) into f6E, fB0 and fB2, and the handler row D_8011860C. With the
- * low bits of f03 clear the height comes from func_80049448 and f09 = 1, else the ground height (func_80048E6C) and f09 = 0.
- * The same function as st00's func_8010A844 (identical asm: tools/families.py). */
-void func_801119CC(StgRec *obj) {
+/* Mode 0 (init) of the +0x4E0 actor: scale, colour, the group at +0x4E0 (flags 0x2E), life from the
+ * descriptor row into f6E/fB0/fB2 and the f09 handler row; starts in the air (f09 1) or on the ground (f09 0).
+ * Also in st00. */
+void Stg_actor4e0_init(StgRec *obj) {
     StgSlot4E0 *grp;
     s32 life;
     s16 height; /* codegen: s16 (s32: 21 differing lines) */

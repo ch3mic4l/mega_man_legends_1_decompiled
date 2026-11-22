@@ -21,8 +21,9 @@
 void func_8001D648(u32 id);
 extern u8 D_8010EA90[];
 
-/* Switch on the byte at +0xEC. 2: by state. 0: if D_80098A58 mask 0x08000000 is clear: func_80053A08(0, 0x17), f44 = 0, state++. 1: if the byte at +0xEE has mask 1 clear and D_80098A58 mask 0x08000000 is clear: state = 2, func_8001D648(0x140006). 2: func_80053A08(0, 0x16), state++. 3: if D_80098A58 mask 0x08000000 is clear: f09 = 0, func_8001A050(0x17C, pos), f44 = 0, func_8010A1A8(rec), state = 0. 5, 7, 10: test mask 2, 4, 8 of the byte at +0xEE. If it is clear: state++. Else: if the byte at +0xEF == 0: func_8001A050(0x17D, pos), the byte at +0xEF = 1; f44 = 0 whether or not that ran. Then if state != 0: f09 = 0; if f44 == 0: func_8001A050(0x17C, pos); then, f44 or not, the byte at +0xEF = 0; func_8010A1A8(rec); state = 0 (case 10 then calls func_8001D648(0x140009)). 12: state 0: if the byte at +0xEF == 0: func_8001A050(0x17D, pos), the byte at +0xEF = 1; if D_80098A58 mask 0x08000000 is clear: state++, func_80053A08(0, 0x18), d = func_800302E4(D_8010EA90 + the byte at +0xEC * 8, D_8010EA90 + 0x10 + the byte at +0xEC * 8), the words at +0xDC and +0xE0 = d, f44 = 0. State 1: if D_80098A58 mask 0x08000000 is clear: f09 = 4, func_8001A050(0x17B, pos), state++. Any other state: if the byte at +0xED != 0 it is decremented; else f09 = 1, f4C = 0xF, func_8001A050(0x17E, pos), state = 0. 13: if f44 > 0: func_8002FEA4(rec, f44, 0, 0), f44 -= f4C; else f03 = 1, f44, f08, f09, state = 0, D_800C1B89[0] = 0xC, D_800C1B8A[0] = 0. Default: f09 = 0, func_8010A1A8(rec). */
-void func_8010A528(StgRec *obj) {
+/* Switch on the byte at +0xEC. 2: by state. 0: if D_80098A58 mask 0x08000000 is clear: func_80053A08(0, 0x17), f44 = 0, state++. 1: if the byte at +0xEE has mask 1 clear and D_80098A58 mask 0x08000000 is clear: state = 2, func_8001D648(0x140006). 2: func_80053A08(0, 0x16), state++. 3: if D_80098A58 mask 0x08000000 is clear: f09 = 0, func_8001A050(0x17C, pos), f44 = 0, Stg_route_aim_point(rec), state = 0. 5, 7, 10: test mask 2, 4, 8 of the byte at +0xEE. If it is clear: state++. Else: if the byte at +0xEF == 0: func_8001A050(0x17D, pos), the byte at +0xEF = 1; f44 = 0 whether or not that ran. Then if state != 0: f09 = 0; if f44 == 0: func_8001A050(0x17C, pos); then, f44 or not, the byte at +0xEF = 0; Stg_route_aim_point(rec); state = 0 (case 10 then calls func_8001D648(0x140009)). 12: state 0: if the byte at +0xEF == 0: func_8001A050(0x17D, pos), the byte at +0xEF = 1; if D_80098A58 mask 0x08000000 is clear: state++, func_80053A08(0, 0x18), d = func_800302E4(D_8010EA90 + the byte at +0xEC * 8, D_8010EA90 + 0x10 + the byte at +0xEC * 8), the words at +0xDC and +0xE0 = d, f44 = 0. State 1: if D_80098A58 mask 0x08000000 is clear: f09 = 4, func_8001A050(0x17B, pos), state++. Any other state: if the byte at +0xED != 0 it is decremented; else f09 = 1, f4C = 0xF, func_8001A050(0x17E, pos), state = 0. 13: if f44 > 0: func_8002FEA4(rec, f44, 0, 0), f44 -= f4C; else f03 = 1, f44, f08, f09, state = 0, D_800C1B89[0] = 0xC, D_800C1B8A[0] = 0. Default: f09 = 0, Stg_route_aim_point(rec).
+ * Slot 3 of the route actor's mode table D_8010EA74 (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_point_event(StgRec *obj) {
     u8 *sub = (u8 *)obj + 0xCC; /* PS1-layout */
     u8 st; /* matching form: u8 like the original's byte state; an s32 local changes 35 listing lines and shrinks the function from 1036 to 1032 bytes */
 
@@ -48,7 +49,7 @@ void func_8010A528(StgRec *obj) {
                 obj->f09 = 0;
                 func_8001A050(0x17C, &obj->pos);
                 obj->f44 = 0;
-                func_8010A1A8(obj);
+                Stg_route_aim_point(obj);
                 obj->state = 0;
             }
         }
@@ -69,7 +70,7 @@ void func_8010A528(StgRec *obj) {
                 func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
-            func_8010A1A8(obj);
+            Stg_route_aim_point(obj);
             obj->state = 0;
         }
         break;
@@ -89,7 +90,7 @@ void func_8010A528(StgRec *obj) {
                 func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
-            func_8010A1A8(obj);
+            Stg_route_aim_point(obj);
             obj->state = 0;
         }
         break;
@@ -109,7 +110,7 @@ void func_8010A528(StgRec *obj) {
                 func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
-            func_8010A1A8(obj);
+            Stg_route_aim_point(obj);
             obj->state = 0;
             func_8001D648(0x140009);
         }
@@ -162,13 +163,14 @@ void func_8010A528(StgRec *obj) {
         break;
     default:
         obj->f09 = 0;
-        func_8010A1A8(obj);
+        Stg_route_aim_point(obj);
         break;
     }
 }
 
-/* If f44 != 0x140: f44 += f4C. If f56 != 0x800: f56 -= 10, then at least 0x800. func_8002FFC4(pos, the three words at +0x1C, f56 + 0x800, f44, 0, 0); func_8010AA54(rec). v = func_800302E4(pos, D_8010EAA0 + the byte at +0xEC * 8); the word at +0xDC = v. If v < 0x25D: v = func_800302E4(pos, D_8010EAA0 + the byte at +0xEC * 8 - 8); the words at +0xDC and +0xE0 = v; f09 = 3; the byte at +0xED = 0x3C; the halfword at +0xEA = 0x400; f44 = 0. */
-void func_8010A934(StgRec *r) {
+/* If f44 != 0x140: f44 += f4C. If f56 != 0x800: f56 -= 10, then at least 0x800. func_8002FFC4(pos, the three words at +0x1C, f56 + 0x800, f44, 0, 0); func_8010AA54(rec). v = func_800302E4(pos, D_8010EAA0 + the byte at +0xEC * 8); the word at +0xDC = v. If v < 0x25D: v = func_800302E4(pos, D_8010EAA0 + the byte at +0xEC * 8 - 8); the words at +0xDC and +0xE0 = v; f09 = 3; the byte at +0xED = 0x3C; the halfword at +0xEA = 0x400; f44 = 0.
+ * Slot 4 of the route actor's mode table D_8010EA74 (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_curve_to_point(StgRec *r) {
     u8 *sub;
     s32 v;
 
@@ -362,8 +364,10 @@ typedef struct {
 PS1_LAYOUT(StgOrbit, 0x10);
 extern VECTOR D_801001D8;
 void func_8002F9EC(u8 *, u8 *);
-/* The orbit group at +0xCC holds ang, cx, cy, cz, radius and spd. If f08 == 0: ang = 0x800; rot.x, rot.z = 0; f00 |= 6; cx, cy, cz = pos; radius = f0D * 10; if f0F == 0: rot.y = 0x400, spd = f0E; else rot.y = 0xC00, spd = -f0E. pos.x = cx + ((radius * rsin(0x800)) >> 12); pos.z = cz + ((radius * rcos(0x800)) >> 12); copies pos to the vector at +0xAC; if f0C == 0: func_8002F9C4(rec, 0); else func_8002F9EC(rec, 0); fB4 = 0x808080; f08++. Else: copies pos, fix and rot to pos2, fix2 and rot2; ang = (ang + spd) & 0xFFF; rot.y = (rot.y + spd) & 0xFFF; pos.x and pos.z as above from ang. Then always: fix = pos << 16 per axis; RotMatrixYXZ(rot, the matrix at +0x8C); ScaleMatrix(that matrix, D_801001D8 copy); copies pos to the vector at +0xAC. */
-void func_8010AF9C(ObjHdr *h) {
+/* Moves the record on a circle: the first call (f08 0) keeps the start position as the centre, the radius f0D * 10 and
+ * the turn step f0E (negated when f0F is set) in the area at +0xCC; later calls step the angle and the heading and place
+ * it on the circle; each call rebuilds the scaled matrix at +0x8C. Also in st12, st0d. */
+void Stg_circle_around_start_point(ObjHdr *h) {
     StgMove *m = (StgMove *)h;
     StgOrbit *o = (StgOrbit *)((u8 *)(StgRec *)m + 0xCC); /* PS1-layout */
     VECTOR scale;

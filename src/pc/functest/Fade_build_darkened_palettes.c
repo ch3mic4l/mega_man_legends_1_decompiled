@@ -1,5 +1,5 @@
-/* Equivalence test of `func_800179FC` (MATCHING since m7-swfix23) (src/main/game_80017618.c): writes the darkened copy of two 128-colour runs of the palette image
- * D_8008F168. The expectation comes from the original asm, read instruction by instruction (func_800179FC.s of the matching build's split):
+/* Equivalence test of `Fade_build_darkened_palettes` (MATCHING since m7-swfix23) (src/main/game_80017618.c): writes the darkened copy of two 128-colour runs of the palette image
+ * D_8008F168. The expectation comes from the original asm, read instruction by instruction (Fade_build_darkened_palettes.s of the matching build's split):
  *
  *   - the fade level is a signed halfword (lh) at D_800C1B70; the two thresholds are unsigned compares (sltiu) against 0x41 and 0x21 of that
  *     sign-extended value, so a negative level is a huge unsigned one: the colours are copied unchanged, as for every level above 0x40;
@@ -27,7 +27,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_800179FC(void);
+void Fade_build_darkened_palettes(void);
 
 #define LEVEL_OFF 0x000C1B70u /* D_800C1B70, s16 */
 #define ENTRY_OFF 0x00097A38u /* D_80097A38: {x0, y0, x1, y1} halfwords (D_80097A3A is +2) */
@@ -154,7 +154,7 @@ static void run_case(u32 lvl16, u32 x0, u32 y0, u32 x1, u32 y1, const u16 *cols)
         for (run = 0; run < 2; run++) {
             u32 x = run ? x1 : x0, y = run ? y1 : y0;
             for (i = 0; i < 0x80; i++)
-                wr16(pal + 2 * ((y << 8) + i + x), cols[run * 0x80 + i]);
+                wr16(pal + 2 * ((y << 8) + i + x), cols[run * 0x80 + i]); /* PS1-layout: two bytes per palette entry */
         }
 
     memcpy(shadow, pal, AREA);
@@ -170,11 +170,11 @@ static void run_case(u32 lvl16, u32 x0, u32 y0, u32 x1, u32 y1, const u16 *cols)
         }
     }
 
-    func_800179FC();
+    Fade_build_darkened_palettes();
 
     for (i = 0; i < AREA; i += 2)
         if (rd16(pal + i) != rd16(shadow + i)) {
-            fprintf(stderr, "func_800179FC(level 0x%04X, runs (%u,%u) (%u,%u)): the asm's loops: colour at area offset 0x%X got 0x%04X, want 0x%04X\n",
+            fprintf(stderr, "Fade_build_darkened_palettes(level 0x%04X, runs (%u,%u) (%u,%u)): the asm's loops: colour at area offset 0x%X got 0x%04X, want 0x%04X\n",
                     lvl16, x0, y0, x1, y1, i, rd16(pal + i), rd16(shadow + i));
             mism = 1;
             break;
@@ -183,7 +183,7 @@ static void run_case(u32 lvl16, u32 x0, u32 y0, u32 x1, u32 y1, const u16 *cols)
     mism = 0;
     for (i = 0; i < AREA; i += 2)
         if (rd16(pal + i) != rd16(want_img + i)) {
-            fprintf(stderr, "func_800179FC(level 0x%04X, runs (%u,%u) (%u,%u)): by construction: colour at area offset 0x%X got 0x%04X, want 0x%04X\n",
+            fprintf(stderr, "Fade_build_darkened_palettes(level 0x%04X, runs (%u,%u) (%u,%u)): by construction: colour at area offset 0x%X got 0x%04X, want 0x%04X\n",
                     lvl16, x0, y0, x1, y1, i, rd16(pal + i), rd16(want_img + i));
             mism = 1;
             break;
@@ -191,7 +191,7 @@ static void run_case(u32 lvl16, u32 x0, u32 y0, u32 x1, u32 y1, const u16 *cols)
     FT_CHECK(!mism);
 }
 
-void functest_func_800179FC(void) {
+void functest_Fade_build_darkened_palettes(void) {
     static const u32 LEVELS[] = {0x0000, 0x0001, 0x0010, 0x0020, 0x0021, 0x0022, 0x003F, 0x0040, 0x0041, 0x0042, 0x0100, 0x7FFF, 0x8000, 0xFFFE, 0xFFFF};
     static u16 cols[256];
     unsigned li, call, k;

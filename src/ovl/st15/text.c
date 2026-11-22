@@ -379,28 +379,27 @@ extern u8 D_800BBAC8;
 extern u8 D_800BBB00;
 extern u16 D_800C0C2A;
 
-/* Switch on f05, with the word at +0xC as a timer that is incremented at the end.
- * 0: if D_80098A72 == 0: D_800BBA90[0] &= 0xFC, D_800BBAC8 |= 3, func_8002EE90(0x56, 0x80), func_80017C30(2), timer = 0, f05++.
- * 1: timer == 0x12C: func_80017C30(0xA), f05++.
- * 2: if D_80098A72 == 0: byte at D_800BBA90 + 0x38 &= 0xFC, D_800BBB00 |= 3, func_80017C30(2), timer = 0, f05++, func_80067B7C(), func_8005382C(0, D_8008CE90, -1).
- * 3: timer == 0x12C: f05++. 4: timer == 0x5DC or D_800C0C2A & 8: func_80017C30(0xB), f05++.
- * 5: if D_80098A72 == 0: f04++, Moji_work_stop_all(). */
-void func_801008BC(StgRec *r) {
-    switch (r->f05) {
+/* Switches the title records between transitions. The final wait ends
+ * on its timer or the skip input, and the scene advances once the last
+ * transition clears. */
+void St15_step_timed_epilogue_transitions(StgRec *record) {
+    TitleCtl *scene = (TitleCtl *)record;
+
+    switch (scene->sub) {
     case 0:
         if (D_80098A72 == 0) {
             D_800BBA90[0] &= 0xFC;
             D_800BBAC8 |= 3;
             func_8002EE90(0x56, 0x80);
             func_80017C30(2);
-            STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
-            r->f05++;
+            scene->f0C = 0;
+            scene->sub++;
         }
         break;
     case 1:
-        if (*(s32 *)((u8 *)r + 0xC) == 0x12C) { /* PS1-layout */
+        if (scene->f0C == 0x12C) {
             func_80017C30(0xA);
-            r->f05++;
+            scene->sub++;
         }
         break;
     case 2:
@@ -410,31 +409,31 @@ void func_801008BC(StgRec *r) {
             *flags &= 0xFC;
             D_800BBB00 |= 3;
             func_80017C30(2);
-            STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
-            r->f05++;
+            scene->f0C = 0;
+            scene->sub++;
             func_80067B7C();
             func_8005382C(0, D_8008CE90, -1);
         }
         break;
     case 3:
-        if (*(s32 *)((u8 *)r + 0xC) == 0x12C) { /* PS1-layout */
-            r->f05++;
+        if (scene->f0C == 0x12C) {
+            scene->sub++;
         }
         break;
     case 4:
-        if (*(s32 *)((u8 *)r + 0xC) == 0x5DC || (D_800C0C2A & 8)) { /* PS1-layout */
+        if (scene->f0C == 0x5DC || (D_800C0C2A & 8)) {
             func_80017C30(0xB);
-            r->f05++;
+            scene->sub++;
         }
         break;
     case 5:
         if (D_80098A72 == 0) {
-            r->f04++;
+            scene->state++;
             Moji_work_stop_all();
         }
         break;
     }
-    *(s32 *)((u8 *)r + 0xC) += 1; /* PS1-layout */
+    scene->f0C = scene->f0C + 1u;
 }
 
 void func_8001E6C0(s32, s32, s32);
@@ -481,47 +480,47 @@ extern s32 D_80098AA8;
 extern u8 D_800A395C;
 extern u8 D_800C1B92[];
 
-/* Step of the stage object that sequences the leave of the stage (kind unknown), state in f04: 0 waits for func_80042238 on the work area and queues CD request 0x2001000A;
- * 1 waits for func_8001D878 and starts a one-frame countdown at +0xC; 2 counts it down and calls func_80017C30(2); 3 runs func_80100A84 once and falls into 4 and 5, which
- * run func_80100AF4, func_8001EC0C and func_8001F070 each frame. In state 5, once D_80098A72 is zero, it queues CD request (0, 1, 0), clears the record's flags, sets
- * bit 0 of the work area, calls func_80042314, sets D_800A395C, runs func_80039820, clears D_80098AA8 and bit 7 of D_800C1B92 and registers func_80013420 with func_80012F78. */
-void func_80100B34(StgRec *rec) {
-    switch (rec->f04) {
+/* Starts the epilogue exit after the player work is ready. Waits
+ * for the CD request and title transition, then clears the scene
+ * and installs the exit callback. */
+void St15_step_epilogue_exit(TitleCtl *scene) {
+    switch (scene->state) {
     case 0:
         if (func_80042238(D_800B51B0) == 0) {
             return;
         }
         ((PL_WORK *)D_800B51B0)->f00 &= 0xFC;
         Cd_enqueue_4_id(0x2001000A);
-        rec->f04++;
+        scene->state++;
         return;
     case 1:
         if (func_8001D878() == 0) {
             return;
         }
-        STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0x1, 0, 0, 0);
-        rec->f04++;
+        scene->f0C = 1;
+        scene->state++;
         return;
     case 2:
-        *(s32 *)((u8 *)rec + 0xC) -= 1; /* PS1-layout */
-        if (*(s32 *)((u8 *)rec + 0xC) != 0) { /* PS1-layout */
+        /* Rereading the timer preserves the match. Caching changes three instructions. */
+        scene->f0C = scene->f0C - 1u;
+        if (scene->f0C != 0) {
             return;
         }
         func_80017C30(2);
-        rec->f04++;
+        scene->state++;
         return;
     case 3:
-        func_80100A84(rec);
-        rec->f04++;
+        func_80100A84((StgRec *)scene);
+        scene->state++;
         /* fall through */
     case 4:
     case 5:
-        func_80100AF4((StgHdlRec *)rec);
+        func_80100AF4((StgHdlRec *)scene);
         func_8001EC0C();
         func_8001F070();
-        if (rec->f04 == 5 && D_80098A72 == 0) {
+        if (scene->state == 5 && D_80098A72 == 0) {
             Cd_enqueue_2(0, 1, 0);
-            rec->f00 = 0;
+            scene->f00 = 0;
             ((PL_WORK *)D_800B51B0)->f00 |= 1;
             func_80042314(D_800B51B0);
             D_800A395C = 1;

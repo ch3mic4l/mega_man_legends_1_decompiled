@@ -258,7 +258,7 @@ void Actor_anim_step_secondary(void *record, s32 mode_or_control, s32 control) {
     AnimEntry *entry;
     u32 entry_addr;
     u32 entry_or_expired;
-    /* unused frame slot shared with the sibling functions func_80012988, Sce_flag_test, Stage_copy_halfwords (in this unit): the same 8 B frame, registers saved at sp+none, unused local area sp+0..7 */
+    /* unused frame slot shared with the sibling functions Debug_move_memory_cursor, Sce_flag_test, Stage_copy_halfwords (in this unit): the same 8 B frame, registers saved at sp+none, unused local area sp+0..7 */
     u8 pad[8];
 
     entry_or_expired = actor->entry;
@@ -893,20 +893,21 @@ void Actor_joint_pose_build(u8 *rec, MATRIX *m) {
 
 void func_80017684(s32 *src, s32 *dst, s32 count);
 
-/* Decode the packed pose selected by the animation record. Copy the frame to scratchpad 0x180,
- * unpack 75 little-endian 12-bit fields into 25 vectors at scratchpad 0x120 and sign-extend the root.
- * Each output vector retains its unused pad halfword. */
-void func_80033A28(u8 *rec) {
+/* Copy the actor's selected frame to scratchpad +0x180 (32 words).
+ * Unpack 25 vectors of 12-bit components at +0x120, preserving each pad.
+ * The output overlaps the input but stays behind the unread words.
+ * Sign-extend the root vector at +0x120 after unpacking. */
+void func_80033A28(u8 *actor) {
     /* PS1-layout: byte offsets into the record and the packed frame words */
-    u32 *anim_frame_tables = PS1_P(u32, *(u32 *)(rec + 0xA0)); /* PS1-layout */
-    u32 *frame_addresses = PS1_P(u32, anim_frame_tables[rec[0xAC]]);
+    u32 *anim_frame_tables = PS1_P(u32, *(u32 *)(actor + 0xA0)); /* PS1-layout */
+    u32 *frame_addresses = PS1_P(u32, anim_frame_tables[actor[0xAC]]);
     u16 *pose_out;
     u32 *packed_words;
     SVECTOR *root;
     s32 groups_left;
 
     /* PS1-layout: byte offsets into the record and the packed frame words */
-    func_80017684(PS1_P(s32, frame_addresses[*PS1_P(u8, *(u32 *)(rec + 0x98))]), MEMMAP_PTR(SCRATCHPAD(0x180)), 0x20);
+    func_80017684(PS1_P(s32, frame_addresses[*PS1_P(u8, *(u32 *)(actor + 0x98))]), MEMMAP_PTR(SCRATCHPAD(0x180)), 0x20);
     pose_out = MEMMAP_PTR(SCRATCHPAD(0x120));
     packed_words = MEMMAP_PTR(SCRATCHPAD(0x180));
     /* Each group uses nine packed words for eight vectors. The bit pattern repeats every three words. */

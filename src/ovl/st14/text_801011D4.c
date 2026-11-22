@@ -61,7 +61,7 @@ extern u8 D_80116261;
 extern s8 Game_stage[];
 void Stg_watch_update(StgRec *arg0);
 
-/* The set-up of the stage-watch record of stage 20's overlay (the same function as st13's func_80104F90 and its five siblings, whose watch-list form
+/* The set-up of the stage-watch record of stage 20's overlay (the same function as st13's Stg_watch_init and its five siblings, whose watch-list form
  * is in include/ovl/stgwatch.h): marks the record in use (f00 = 1), clears its two key bytes at +0x1C / +0x1D to -1, loads its first word from the per-stage
  * table D_80115420[Game_stage] indexed by the entry-point byte D_800C1B61, clears the next word, empties the list at D_80116260 and starts the stage's
  * sound/event request through func_8001DCD0 (a number per stage: 0x630, 0x610, 0x620, 0x609, 0x605, 0x604), then goes to state 1 and runs Stg_watch_update. */
@@ -805,15 +805,10 @@ void func_801023E4(StgRec *obj) {
 }
 
 extern u8 D_800B526D;
-/*
- * A per-frame step of a stage object that slides vertically (st13): the object's y (the halfword at +0x3A of f38) moves by the signed step f0E each frame.
- * Stages 0xE, 0x14 and 0x13 run a fixed number of frames (the counter f0D counts down to 0x30) and then play the sound 0xA and switch the object to
- * phase 3. Every other stage moves toward the limit in f2C: when the distance reaches 0x2E0 (first phase, f05 high nibble clear) or the limit is crossed
- * (later phases), the y is clamped back, the player's 0x40 flag in D_800B526D is cleared, the state clears and the sound 0x179 plays at the object.
- * The first-phase end also stores the y in D_800C1CA6 or D_800C1CA8 (by f0B); the later-phase end clears D_800C1CAA. The owner object is not known, so the name stays.
- * Argument: the object record. No return value.
- * The same function as st13's func_80106248 (identical asm: tools/families.py). */
-void func_80102718(StgRec *obj) {
+/* A lift's slide: the object's y moves by f0E a frame; in stages 0xE, 0x14 and 0x13 for a fixed count (sound 0xA,
+ * phase 3), elsewhere toward the limit f2C, where it clamps, frees the player (flag 0x40 of D_800B526D) and plays sound
+ * 0x179. Also in st0e, st13. */
+void Stg_lift_slide_to_limit(StgRec *obj) {
     s32 dist;
     s32 new_y;
     s16 step; /* s16: the signed step is loaded as lbu + sll/sra 24 only through a halfword temp */
@@ -867,16 +862,12 @@ void func_80042314(u8 *);
 extern u16 D_800B55EA;
 extern s32 D_800B55DC;
 extern s16 D_800B5206[];
-/*
- * A ramp step of a stage object (st13; the same code as st0e's func_8010A798 and st14's func_801028D8): the position's y (f38.y) moves by the signed step f0E each frame
- * toward the limit in f2C. Stages 0xE, 0x14 and 0x13 also move the player's counter (Player_work +0x43A, mirrored shifted up 16 into +0x42C); the other stages move
- * the globals D_800B55EA / D_800B55DC instead. On reaching the limit the player is released (func_80042314, the 0x40 flag of +0xBD or D_800B526D), the state clears and
- * the sound 0x177 plays at the object. Once the game is past the first phase (f05 high nibble set) the step only runs while the heading D_800B5206 is 0x7FF and ends by
- * distance (0x460) instead of at the limit, remembering the position in D_800C1CAA.
- * PS1-layout: Player_work +0x42C / +0x43A have no named fields, and the object's y is read and written as a plain halfword at +0x3A (the named f38.y lets cc1 hoist
- * the D_800B55EA load above the store; the halfword view keeps the original's order).
- * The same function as st13's func_80106408 (identical asm: tools/families.py). */
-void func_801028D8(StgRec *rec) {
+/* A lift step: the object's y moves by f0E a frame toward the limit f2C, carrying the player (Player_work +0x43A, or
+ * D_800B55EA in other stages); at the limit it frees the player (func_80042314), clears its state and plays sound 0x177.
+ * PS1-layout: Player_work +0x42C / +0x43A have no named fields, and the object's y is read and written as a plain halfword
+ * at +0x3A (the named f38.y lets cc1 hoist the D_800B55EA load above the store; the halfword view keeps the original's order).
+ * Also in st0e, st13. */
+void Stg_lift_carry_player(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 *p2c = &rec->f2C;
     s32 d;
@@ -943,11 +934,9 @@ extern s16 D_800C3560[];
 extern s16 D_800C3562[];
 extern s16 D_800C3564[];
 extern s16 D_800C356A[];
-/* D_800C356C = 1; func_8001A050(0x179, &f38). Then D_800C356E, D_800C356F, D_800C3560[0], D_800C3562[0], D_800C3564[0], D_800C356A[0] by Game_stage[0]:
- * 0xE: 0xC, 0, 0xBEC, -1, 0x13FD, 0. 0x14: 0xB, 2, -0x200, -0x101, -0x271, 0.
- * else if the signed byte D_800C1B8B[0] != 0: 0x13, 0xC, 0, -1, -0x1C0, 0x800. Otherwise: 0xA, 0, -0x1A00, -0x601, 0x17E0, 0.
- * Then the request at D_800C3558 gets b19 = 0xFF, b15 = 0, b18 = 2; f09++. */
-void func_80102B7C(StgRec *rec) {
+/* Plays sound 0x179 and loads a fixed camera entry (D_800C3560..D_800C3571, D_800C356C = 1) chosen by the stage, then
+ * f09++. Also in st0e, st13. */
+void Stg_set_camera_by_stage(StgRec *rec) {
     St13Req *req = (St13Req *)D_800C3558;
 
     D_800C356C = 1;
@@ -1069,9 +1058,9 @@ void func_80102EE4(StgRec *rec) {
 
 void func_8010D9F8(s32, s32, s32, void *);
 void func_80052528(s32 arg0);
-/* If f0D != 0: f0D--, func_80051B68(rec, 5, -1, 0), return.
- * Otherwise 16 calls of func_8010D9F8(0, kind, 1, &p) with p starting at f38 (y - 0x301): four diagonal runs from f38, each stepping x and z by 0x3E (the first two steps of each run move x and z: -x/-z, then +x/+z, -x/+z, +x/-z for the four runs; the third and fourth step of a run move only x). Kinds per run: 4,5,6,6 / 6,5,4,6 / 5,6,6,4 / 6,4,5,4.
- * Then func_80052528(rec); if f05 != 0 func_8001DA8C(0x60C); f08 = 2; func_8001A050(0x114, &f38). */
+/* After the f0D delay, 16 calls of overlay-local func_8010D9F8(0, kind, 1, &p) (a stale instruction tail: the PC
+ * build stops there) on a square around a point 0x301 above the object, func_80052528, scene flag 0x60C when f05
+ * is set; then f08 = 2 and sound 0x114. Same body as st0e Stg_spawn_burst_square_and_finish and st13 func_80106A9C. */
 void func_80102F6C(StgRec *rec) {
     StgPos p;
 
@@ -2134,17 +2123,18 @@ INCLUDE_RODATA("asm/us/ovl/st14/nonmatchings/text_801011D4", D_801000A8);
  * byte; kinds above 4 do no more. It stores the three words of the picture (+0x14, +0x18 and the halfwords +0x24 / +0x26), the size bytes +0x22 / +0x23 and the state bytes
  * +8 / +9 (+0xA / +0xB) of each kind: kind 0 and kind 2 are the plain ones, kind 1 picks the colour word and the halfword +0x26 by the signed byte +0xC (0, 1, 2),
  * kind 4 is kind 2's twin with the flag 0x20. Kind 3 copies the two three-byte tables D_8010029C and D_801002A0 to the stack and sets the halfword +0x24 from the first by
- * the index in +0xC and replaces +0xC by the entry of the second, with flag 0x20. What the kinds stand for is not decoded. Proposed name: Stg09_fx_init (docs/naming.md); its equivalence test, src/pc/functest/st09_func_80116C14.c, stays. */
+ * the index in +0xC and replaces +0xC by the entry of the second, with flag 0x20. What the kinds stand for is not decoded. Its equivalence test, src/pc/functest/st09_Stg_sprite_fx_init.c, stays. */
 typedef struct {
     s8 b[3];
 } Bytes3;
 extern Bytes3 D_801000A4;
 extern Bytes3 D_801000A8;
-/* The same function as st09's func_80116C14 (identical asm: tools/families.py). */
+/* The same function as st09's Stg_sprite_fx_init (identical asm: tools/families.py). */
 /* Initializes effect packet fields and state according to f3, with f0C
  * selecting colour or table entries in some cases. Sets mask 0x02 in kind,
- * and mask 0x20 for modes 3 and 4; the effect identity is unknown. */
-void func_80104F18(StgRec *h) {
+ * and mask 0x20 for modes 3 and 4; the effect identity is unknown.
+ * Slot 0 of the sprite effect's state table (by f08) D_801159E0. */
+void Stg_sprite_fx_init(StgRec *h) {
     StgFx *obj = (StgFx *)h;
     Bytes3 size_table;
     Bytes3 mode_table;
@@ -2224,8 +2214,9 @@ void func_80104F18(StgRec *h) {
     }
 }
 
-/* f0B--; when it reaches 0: func_80031988(rec), return. Otherwise the word at +0x18 -= 0x202020 and the halfword at +0x24 += 8. */
-void func_801051A8(StgRec *rec) {
+/* f0B--; when it reaches 0: func_80031988(rec), return. Otherwise the word at +0x18 -= 0x202020 and the halfword at +0x24 += 8.
+ * Slot 1 of the sprite effect's state table (by f08) D_801159E0. */
+void Stg_sprite_fx_fade_grow(StgRec *rec) {
     rec->f0B--;
     if (rec->f0B == 0) {
         func_80031988((u8 *)rec);
@@ -2235,8 +2226,9 @@ void func_801051A8(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x24) += 8; /* PS1-layout */
 }
 
-/* State f09. 0: f09 = 1 and by the signed byte f0C, 0: f18 = 0x2E000080, f26 = 8; 1: f18 = 0x2E008000, f26 = 0x800; 2: f18 = 0x2E008080, f26 = 0x808 (then falls into the step). 1: if f24 >= 0x20, f09 = 2 and f24 = 0; else f24 += 6 and f18 += f26. 2 and above: nothing. */
-void func_8010520C(StgRec *h) {
+/* State f09. 0: f09 = 1 and by the signed byte f0C, 0: f18 = 0x2E000080, f26 = 8; 1: f18 = 0x2E008000, f26 = 0x800; 2: f18 = 0x2E008080, f26 = 0x808 (then falls into the step). 1: if f24 >= 0x20, f09 = 2 and f24 = 0; else f24 += 6 and f18 += f26. 2 and above: nothing.
+ * Slot 2 of the sprite effect's state table (by f08) D_801159E0. */
+void Stg_sprite_fx_brighten(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     s16 temp; /* matching: temp stays an s16 (an s32 local removes the original extra move and the eight-byte frame, changes twelve listing lines and shrinks the function from 228 to 216 bytes) */
     s32 mode;
@@ -2275,8 +2267,9 @@ void func_8010520C(StgRec *h) {
     fx->f18 += fx->f26;
 }
 
-/* If f24 <= 0: func_80031988(rec), return. Otherwise f24 -= 8 and f18 -= f26. */
-void func_801052F0(StgRec *h) {
+/* If f24 <= 0: func_80031988(rec), return. Otherwise f24 -= 8 and f18 -= f26.
+ * Slot 3 of the sprite effect's state table (by f08) D_801159E0. */
+void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
         func_80031988((u8 *)h);
         return;
@@ -2285,8 +2278,9 @@ void func_801052F0(StgRec *h) {
     ((StgFx *)h)->f18 -= ((StgFx *)h)->f26;
 }
 
-/* If f09 == 0: func_80031988(rec), return. Otherwise the word at +0x18 -= 0x0A0A0A, the halfword at +0x24 += f0C, f09--. */
-void func_80105344(StgRec *rec) {
+/* If f09 == 0: func_80031988(rec), return. Otherwise the word at +0x18 -= 0x0A0A0A, the halfword at +0x24 += f0C, f09--.
+ * Slot 4 of the sprite effect's state table (by f08) D_801159E0. */
+void Stg_sprite_fx_fade_spread(StgRec *rec) {
     if (rec->f09 == 0) {
         func_80031988((u8 *)rec);
         return;

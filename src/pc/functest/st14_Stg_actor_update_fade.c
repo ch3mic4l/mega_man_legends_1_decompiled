@@ -1,13 +1,13 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
 /* Equivalence test of the former FUNCTIONAL, now MATCHING `Stg_actor_update_fade` (`func_8010A5F8`) of the st14 overlay (src/ovl/st14/text_80108290.c; the C symbol of the PC build is st14__Stg_actor_update_fade): an actor's update, 340 bytes.
  * The asm (func_8010A5F8.s of the matching build's split), in order, s0 = the record:
- *   - when the signed byte at +0xA6 is 0: halfword +0x382 = 0x20 (stored in the delay slot of the call), then func_8010A02C(rec) (the same overlay's turn step);
+ *   - when the signed byte at +0xA6 is 0: halfword +0x382 = 0x20 (stored in the delay slot of the call), then Stg_chase_player_timed(rec) (the same overlay's turn step);
  *   - when the byte at +3 is 2: the colour fade of Stg_actor_face_player_fade (0x8010AA10) (the bytes b0, b1, b2 at +0x64, +0x65, +0x66; halfword 0x15E = (b0 & 0x1F) | ((b1 & 0x1F) << 5) | ((b2 & 0x1F) << 10) | 0x8000;
  *     byte 0x66 = b2 + 1; when that byte (signed) >= 0x10: bit 15 cleared, byte 0x66 = 0x10, and when the signed byte at 0x64 is not 0x10: +0x64 += 4, +0x65 = b1 + 4);
  *   - when the signed byte at +0xA7 is -1: with +3 == 2: byte +9 = 8, byte +0xA = 0; else byte +0xCA &= 0xFD, halfword +0x44 = 0x50, byte +9 = 0, halfword +0x382 = 0x10, byte +0x386 = 0x3C,
  *     byte +0xCA |= 0x80, byte +0xCB = 0.
  *
- * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram. func_8010A02C is not modelled again: both the C and the model call the **production** func_8010A02C (a
+ * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram. Stg_chase_player_timed is not modelled again: both the C and the model call the **production** Stg_chase_player_timed (a
  * function of the same translation unit, so it cannot be doubled) on the record, and its two callees func_80031BEC and func_8002FEA4 are **recording doubles** (wraps.h; test doubles of pc_functest
  * only) that log the arguments and a snapshot of the record. The C's call log and the whole of ps1ram must equal the model's. (2) By construction (independent of the model): literal rows of the
  * update. Model-only controls (each must differ from the asm model on at least three cases): the call not made when +0xA6 is 0 / made when it is not, +0x382 not set before the call, the fade
@@ -28,7 +28,7 @@
 #include <string.h>
 
 void st14__Stg_actor_update_fade(StgRec *rec);
-void st14__func_8010A02C(StgRec *rec);
+void st14__Stg_chase_player_timed(StgRec *rec);
 
 #define REC 0x001F0000u /* the record */
 #define SZ_R 0x400u
@@ -77,7 +77,7 @@ static void log_call(Log *l, int kind, long long a, long long b, long long c, lo
     l->n++;
 }
 
-/* the callees of func_8010A02C, for both the C and the model */
+/* the callees of Stg_chase_player_timed, for both the C and the model */
 static s32 h_turn(SVECTOR *a, SVECTOR *b, s16 base, s32 lim) {
     log_call(cur_log, 1, hoff(a), hoff(b), base, lim);
     if (cur_scr >= 0)
@@ -86,7 +86,7 @@ static s32 h_turn(SVECTOR *a, SVECTOR *b, s16 base, s32 lim) {
 }
 static void h_move(u8 *rec, s32 a, s32 b, s32 c) { log_call(cur_log, 2, hoff(rec), a, b, c); }
 
-/* the production func_8010A02C on the image `im`'s record (it works on ps1ram: the record bytes go in and out, ps1ram's own are put back) */
+/* the production Stg_chase_player_timed on the image `im`'s record (it works on ps1ram: the record bytes go in and out, ps1ram's own are put back) */
 static void call_callee(u8 *im, Log *l) {
     static u8 save[SZ_R];
 
@@ -97,7 +97,7 @@ static void call_callee(u8 *im, Log *l) {
     cur_log = l;
     ft_hook_func_80031BEC = h_turn;
     ft_hook_func_8002FEA4 = h_move;
-    st14__func_8010A02C((StgRec *)(ps1ram + REC));
+    st14__Stg_chase_player_timed((StgRec *)(ps1ram + REC));
     ft_hook_func_80031BEC = NULL;
     ft_hook_func_8002FEA4 = NULL;
     if (im != ps1ram) {

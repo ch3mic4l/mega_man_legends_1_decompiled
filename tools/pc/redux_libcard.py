@@ -8,7 +8,7 @@ The library is a black box here: a stub of ours (tools/pc/redux/libcard_stub.S, 
 own crt0 has run (`-exe` of the built ROCK_NEO.EXE, byte-identical to the original) and calls the game's own card functions (libcard's
 InitCARD / StartCARD / _bu_init / _card_info / _card_load / _card_clear / _new_card / _card_write, the BIOS file calls open / read /
 write / close / format / firstfile / nextfile on "bu00:" and "bu10:", and VSync) with chosen arguments, one per step, in the order the
-game's own card layer (Card_init .. func_80064FF0) uses them. The 8 card events the game opens (classes 0xF4000001 and 0xF0000011,
+game's own card layer (Card_init .. Card_write_sector_zero) uses them. The 8 card events the game opens (classes 0xF4000001 and 0xF0000011,
 specs 0x0004, 0x8000, 0x0100, 0x2000, mode 0x2000) are opened by the stub the same way and polled with TestEvent the way the game's
 polling functions do. redux/libcard_probe.lua records, per step, the return value and the cycles of the call, **every store to the
 status word of each event's control block in the kernel's event table** (the kernel's own state change: ready 0x4000 after a delivery,

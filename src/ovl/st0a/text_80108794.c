@@ -888,8 +888,9 @@ void func_8010A6C0(StgRec *);
 /* Mode handler of an actor with a turning part (mode = f03 & 0xF): turns the heading f56 toward the player
  * (mode 2: by the signed byte f0E) and the part angle sub->f44 after it, with sounds 0xDB / 0xDC while each
  * turns; modes 1 and 2 also move at speed 0xA0 (mode 1 follows the ground; hit mask 0xF00 sets f09 = 4), then
- * call the per-frame step func_8010A6C0. Runs once func_80109F0C's byte 0x332 mask 0x10 is set; the actor is unknown. */
-void func_801099DC(StgRec *actor) {
+ * call the per-frame step func_8010A6C0. Runs once func_80109F0C's byte 0x332 mask 0x10 is set; the actor is unknown.
+ * Slot 1 of the turning actor's two-entry handler table D_801161A0. */
+void Stg_turning_actor_step(StgRec *actor) {
     StgSub2E8 *sub = (StgSub2E8 *)((u8 *)actor + 0x2E8); /* PS1-layout */
     s32 mode = actor->f03 & 0xF;
     s16 turn; /* s16: the asm sign-extends each turn result */
@@ -1029,7 +1030,7 @@ void func_801099DC(StgRec *actor) {
     }
 }
 
-void func_801099DC(StgRec *);
+void Stg_turning_actor_step(StgRec *);
 void func_80109978(StgRec *arg0);
 /* The same function as st0c's func_80106E8C (identical asm: tools/families.py). */
 void func_80109F0C(StgRec *r) {
@@ -1054,7 +1055,7 @@ void func_80109F0C(StgRec *r) {
         r->f32E = r->f32E - 1;
         if (*((u8 *)r + 0x332) /* PS1-layout */ & 0x10) {
             r->f09 = 1;
-            func_801099DC(r);
+            Stg_turning_actor_step(r);
         }
     } else {
         r->f09 = 0;

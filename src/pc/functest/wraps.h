@@ -93,7 +93,7 @@ typedef void FtBlockCopy(void *src, void *dst, s32 blocks);
 extern FtBlockCopy *ft_hook_func_800176DC;
 extern FtProbeRec *ft_hook_func_8004B414;
 extern FtProbeRec *ft_hook_func_80048E6C;
-extern FtProbeRec *ft_hook_func_80049C24; /* st1a_func_8011FFAC.c */
+extern FtProbeRec *ft_hook_func_80049C24; /* st1a_Stg_enemy_shot_fly_aimed.c */
 extern FtSound *ft_hook_func_8001A050;
 extern FtHeight *ft_hook_func_80048EA4;
 extern FtAlloc *ft_hook_func_80031518;
@@ -113,7 +113,7 @@ extern FtFree *ft_hook_func_800319F4;
 typedef s32 FtBearingTurn(void *pos, u8 *sub, s16 angle, s32 flag);
 extern FtBearingTurn *ft_hook_func_80031F84;
 
-/* st12_func_80105DA0.c: the camera restore Camera_move_end_scene_restore of main (--wrap), recorded by the test; NULL outside it */
+/* st12_Stg_intro_step.c: the camera restore Camera_move_end_scene_restore of main (--wrap), recorded by the test; NULL outside it */
 typedef void FtVoidHook(void);
 extern FtVoidHook *ft_hook_camera_end_restore;
 typedef void FtCamHoldHook(s32 *target, s32 dist, s32 yaw, s32 pitch);
@@ -285,7 +285,7 @@ enum {
     FTG_ST05_D6F8,
     /* Stage_idx_damage.c (the damage to an IDX record): its two callees, C in its own unit (FTG_D) */
     FTG_37818, FTG_37C50,
-    /* st00_func_8010C35C.c (the damage step of an actor slot, group at +0x4E0): the height probe func_80049448 (main, asm, called across objects from the overlay) */
+    /* st00_Stg_take_hit_stagger_or_defeat.c (the damage step of an actor slot, group at +0x4E0): the height probe func_80049448 (main, asm, called across objects from the overlay) */
     FTG_49448,
     /* Stage_idx_break_record.c (kills an IDX record): its one callee, C in its own unit now (FTG_D) */
     FTG_37890,
@@ -301,7 +301,7 @@ enum {
     FTG_B5B4,
     /* st1d_St1d_step_burst_then_fade.c (an effect-timer step): the effect-set starter its state 1 calls (main, asm in game_800485E4.c, --wrap) */
     FTG_5D6E8,
-    /* Camera_scene_step.c (the scene camera's step): the two steps it hands over to, func_8001E550 (main, C in game_8001DDE4.c) and func_800392CC (C in its own unit: FTG_D, a FUNCTEST_DOUBLES double) */
+    /* Camera_scene_step.c (the scene camera's step): the two steps it hands over to, func_8001E550 (main, C in game_8001DDE4.c) and Camera_step_behind_player (C in its own unit: FTG_D, a FUNCTEST_DOUBLES double) */
     FTG_1E550, FTG_392CC,
     /* st08_Stg_update_bouncing_actor.c (a stage record's move step): main's func_80033A28 (--wrap) and the overlay's func_80105B9C (C, FTG_D) */
     FTG_33A28, FTG_ST08_5B9C,
@@ -909,5 +909,5 @@ extern FtHudTake *ft_hook_Hud_row_take;
 /* func_8001E550.c: its two camera calls (FUNCTEST_FIXED_WRAPS, game_80037534.c) */
 typedef void FtCamOrbit(s32 *vec, s32 dist, s32 yaw, s32 pitch);
 typedef void FtCamLook(s32 *eye, s32 *target, s32 unused_c, void *unused_obj);
-extern FtCamOrbit *ft_hook_func_80038324;
-extern FtCamLook *ft_hook_func_800384A4;
+extern FtCamOrbit *ft_hook_Camera_set_orbit_view;
+extern FtCamLook *ft_hook_Camera_aim_scene_at_point;

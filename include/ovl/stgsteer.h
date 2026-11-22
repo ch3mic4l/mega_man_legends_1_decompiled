@@ -5,8 +5,8 @@
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
 
-/* The block at 0x348 of the stage record as the steering handler of a walking object keeps its address in a register (st03 func_8010EC54, st13
- * func_80110A10, st12 func_80105994: the same handler in each overlay). PS1-layout: offsets from 0x348 in the comments, with the StgRec fields they overlay
+/* The block at 0x348 of the stage record as the steering handler of a walking object keeps its address in a register (st03 Stg_walker_step, st13
+ * Stg_walker_step, st12 Stg_walker_step: the same handler in each overlay). PS1-layout: offsets from 0x348 in the comments, with the StgRec fields they overlay
  * (sub, f350, f354 and the target position at f36C). Reach it with a cast of (u8 *)rec + 0x348 tagged PS1-layout. */
 typedef struct {
     u16 flags;      /* 0x00 */

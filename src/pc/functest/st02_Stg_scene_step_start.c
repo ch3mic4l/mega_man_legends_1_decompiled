@@ -2,7 +2,7 @@
  * Covers all seven steps and out-of-range steps, countdown wrap, both wait
  * outcomes, fade and camera modes, signed table values, and scratch indices.
  * Call-entry snapshots and scripted state/global changes expose reload/order.
- * Queue +0xC is unused by routine 1 (Cd_state_dispatch -> func_8001B644).
+ * Queue +0xC is unused by routine 1 (Cd_state_dispatch -> Cd_fade_pause_for_reseek).
  * Its defined fade-mask value is checked; zero elsewhere is the selected
  * unobservable-value policy, not an assembly register-residue prediction.
  * No undefined-a2 states need skipping under this consumer equivalence.

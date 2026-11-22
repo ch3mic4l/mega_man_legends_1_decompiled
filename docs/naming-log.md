@@ -8234,6 +8234,13 @@ Placeholders left in fnname3's renamed bodies (its review's finding 3), renamed 
 - Checked in the other renamed definitions: `Start_bar_draw` `p`/`q`/`s` -> `prim`/`next`/`sprite`, `Start_strip_digits_draw` `p` ->
   `prim_ptr`, `Load_screen_spin_step` `p` -> `quad`. The GTE vectors and temporaries (`v`, `z`, `t[]`, `vt`) and the level-of-detail
   address `p` in `Tile_draw_by_depth`/`Map_draw_queued_tiles` stay: no role name for them is clearer than the asm-model letter.
+
+## m7-stgsingle5 r1
+
+- Named 77 stage-overlay singles (st10 2, st11 1, st12 1, st13 5, st14 7, st15 4, st16 5, st17 7, st18 2, st19 13, st1a 13, st1b 3, st1d 3, st1e 11). The Names table records the linked callback word or the C call site for each name.
+- The pass carried forward 108 earlier proposal rows. 18 now have committed names, and 90 retain their proposals.
+- Kept shared callbacks in the lane6 pool. Restored the Old City introduction and first-tick actor setup, the Uptown entry request and the epilogue vertex initializer after reviewing cross-overlay evidence.
+- Kept the selected PS1 bytes and the PC fixture registrations. The task report records the measured trials and the checks on the review tip.
 ## m7-mainname5 r1
 
 39 main functions, 4,964 B. 3 data names. 11 functions with comments or local names only. 77 function names left as proposals. The linked evidence for each applied name is in [naming.md](naming.md#names).
@@ -8477,6 +8484,26 @@ Named 52 single-copy stage functions (30,656 linked bytes) in st00–st0f. The l
 - The pass carried forward 108 earlier proposal rows. 18 now have committed names, and 90 retain their proposals.
 - Kept shared callbacks in the lane6 pool. Restored the Old City introduction and first-tick actor setup the Uptown entry request, and the epilogue vertex initializer after reviewing cross-overlay evidence.
 - Kept the selected PS1 bytes and the PC fixture registrations. The task report records the measured trials and the checks on the review tip.
+## m7-stgname5 r1
+Scope: the next shared stage families after m7-stgname4 (code repeated across overlays), MATCHING first, then FAKEMATCH copies of
+named functions (2026-11-21). Each copy keeps its comment, with one purpose line added (the table slot that holds it, or whose copy
+it is); locals and parameters were already readable. 41 rows in the names table (`m7-stgname5 r1:`): 237 copies, 119,456 B.
+- Modules named slot by slot from the table that dispatches them (checked per overlay): the route actor's f09 modes 0, 1, 3, 4
+  (`Stg_route_aim_point`, `_walk_to_point`, `_point_event`, `_curve_to_point`), the sprite effect (`Stg_sprite_fx_init`,
+  `_fade_grow`, `_brighten`, `_fade_shrink`, `_fade_spread`), the homing projectile (`Stg_homing_shot_init`, `_step`), the sprite
+  drop (`Stg_sprite_drop_init`, `_step`, `_end`), the enemy shot (`Stg_enemy_shot_init`, `_fly_aimed`, `_fly_kind1`, `_fly_kind2`,
+  `_release`), the walking object (`Stg_walker_init`, `_step`), the watch record (`Stg_watch_init`, `Stg_watch_spawn_list`),
+  `Stg_actor_variant_step`, `Stg_talk_npc_step` with its select wait `Stg_talk_npc_wait_select`, the throwable object
+  (`Stg_throwable_launch`, `Stg_throwable_hit_bounce`), `Stg_chance_event_step` and `Stg_turning_actor_step`.
+- Copies of named functions: MATCHING `Stg_idle_anim_wait` (st08), `Stg_state_tint_step` (st09), `Stg_effect_fade_step` (st0e);
+  FAKEMATCH, rename only, one unit per commit: `Stg_intro_step` (st08, st12, st13), `Stg_actor_shadow_step` (st0c),
+  `Stg_chase_player_timed` (st14), `Stg_entry_setup` (st11), `Stg_route_check_separation` (st08), `Stg_ground_check_flags` (st14).
+- Left out (proposals for the owners): st09's and st14's watch copies (swfix edits the lines beside them), st11's
+  `Stg_actor_shadow_step` copy (farmhits edits st11/text.c), st00's throwable copies func_8010F47C and func_8010FDD4 (lane3 edits
+  st00/text_8010A9C8.c), st1d func_8010965C (`Stg_chase_player_timed` is taken in that unit), st1b func_80109104 (a different
+  table from `Stg_idle_anim_wait`'s), and the 1,088-byte family whose comment records that the actor stays unnamed.
+- Two `git revert` commits (314a1342eb, 3fc9873cd7) undo the first watch commits (the swfix clash); their subjects are git's default
+  text. 0ba7e09961 renamed `Stg_sprite_fx_fade_shrink` without its comments; 570bedb411 adds them and the row.
 ## m7-stgsingle6 r1
 
 - Second pass over st00–st0f. Named 32 single-overlay MATCHING or FAKEMATCH functions (9,868 linked bytes). Each source is in the symbol's `docs/naming.md` row. Kept the st02 scene link initializer's D7 FAKEMATCH and existing fixture. No comments-only functions.
@@ -8489,3 +8516,33 @@ Named 52 single-copy stage functions (30,656 linked bytes) in st00–st0f. The l
 Named 112 single-copy stage functions (39,700 linked bytes) in st00–st0f. By overlay, st00 14, st02 2, st03 4, st04 2, st05 41, st06 16, st07 1, st08 2, st09 4, st0a 5, st0b 9, st0c 1, st0d 3, st0e 5, st0f 3. The ledger records the linked table slots, direct callers and scene evidence.
 
 Added 56 proposals. The report records held bodies, scoped form and history checks, and the lane3 and lane6 family leads. The changes passed the byte-identical PS1 build.
+## m7-stgpair1 r1
+
+- Named 66 stage families of 2 or 3 identical copies: 59 of 2 copies and 7 of 3, which is 139 functions and 75,464 linked bytes (35,412 B counting one copy per family). (m7-stgpair1fix r1: the st13 and st14 copies of `Stg_spawn_burst_square_and_finish` went back to `func_80106A9C` and `func_80102F6C`, since they call the overlay-local stale tail `func_8010D9F8`; now 65 families plus st0e alone, 137 functions, 73,816 B.) All are MATCHING. Each family has a short comment above every copy and a `docs/naming.md` row (section "m7-stgpair1 r1") that cites the table entry or the behaviour behind the name.
+- Kinds named through their tables:
+  - The st00/st09 child actor and the st00/st09 two-child actor with its states.
+  - The st1a/st1d gunner.
+  - The st09/st1d linked-object actor (`Stg_obj_init_links`'s mode table `D_8011DDD4` and f09 table `D_8011DDE8`).
+  - The st13/st00 +0x4E0 actor (`Stg_actor4e0_*`, mode table `D_801185D0`, f09 table `D_801185DC`).
+  - The st0e/st13/st14 lift helpers.
+- Kept st09 `func_80112E7C`'s FAKEMATCH marker on the old name `func_801012B4`: lane6 edits the line above it (`tools/branchclash.py`).
+- Kept st02 `text.c`'s cross-reference to `st09:func_8010D838` (`Stg_take_hit_stun_threshold`) for the same reason.
+- History docs (`docs/hard*.md`, `docs/fakematch-census.md`, old `docs/claims.md` rows) keep the address names.
+- The stgfn2 FUNCTIONAL leftovers are unchanged: st13 and st14 `func_8010D9F8` are stale st0e tails, and st03 `func_8010D3E4` hits the ptrorder file-growth stop.
+## m7-mainname8 r1
+
+Named 44 finished main functions (6,016 B) and 15 data symbols. Clarified comments or local identifiers in 21 more functions.
+The [Names table](naming.md#names) records linked callers, dispatch entries, and the body or field evidence. The task report
+records deferred names and the relevant lane sections or existing source forms. See `.team/m7-mainname8-r1-report.md`
+for the applied names, proposals and tested revision.
+## m7-stgsingle7 r1
+
+Named 59 single-copy stage functions, covering 17,616 original bytes. The new entries in `docs/naming.md` cite the dispatch tables, callers and body evidence. Corrected two matching-form comments in the epilogue and punctuation in the earlier naming entry.
+
+The lane report records all 90 prior proposals, linked trials, and candidates held for record layout, branch overlap, or shared-family review.
+
+## m7-stgpair1fix r1
+- st13 `func_80106A9C` and st14 `func_80102F6C` (824 B each) keep their address names: their 16 calls go to overlay-local
+  `func_8010D9F8`, a stale instruction tail with a PC stop hook, not to `Stg_fx_spawn_radial_burst`. The st0e copy keeps
+  `Stg_spawn_burst_square_and_finish`: its own body calls `Stg_fx_spawn_radial_burst` 16 times on a square of 0x3E steps.
+- Comments of all three copies and the stale-tail comments in st13 and st14 now name the actual callee.

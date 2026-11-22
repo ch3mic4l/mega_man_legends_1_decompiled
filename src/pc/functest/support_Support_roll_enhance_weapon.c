@@ -19,7 +19,7 @@
  *   - 6 and 9: Support_weapon_list_frame_2(); the word D_80098A58 (read AFTER): when bit 0x08000000 is set nothing more; else func_8005382C(1, 0x801E4000, 0x84), Support_sub_step_2 = 5, D_801DC2A4 = 1.
  *   - 7: Support_weapon_list_frame_2(); the word D_80098A58 (read once, AFTER): bit 0x08000000 set: nothing more; low byte not 0: as 6 and 9 from the text start on; else Support_sub_step_2 = 8.
  *   - 8: the byte at D_800B56A4 + (D_801DC0C8[Support_menu_selection] << 3) + (the halfword D_801DC29E, sign-extended) counts up (the table is 16 bits an entry, the row eight bytes); Game_zenny_add(-D_801DC2A0, 0, 0);
- *     Support_weapon_list_frame_2(); func_80037594(); func_8005382C(0, 0x801E4000, 0x87); func_8001A008(0x89, 0, 0); Support_sub_step_2 (read AFTER the calls) counts up.
+ *     Support_weapon_list_frame_2(); Player_refill_selected_weapon(); func_8005382C(0, 0x801E4000, 0x87); func_8001A008(0x89, 0, 0); Support_sub_step_2 (read AFTER the calls) counts up.
  *   - 12: the WORD Support_state_block = 0x503.
  *
  * Two independent expectations per case: (1) `construct()`, step by step from the description (final image and call kinds); (2) `asm_model()`, the asm's loads and stores in order on a shadow image

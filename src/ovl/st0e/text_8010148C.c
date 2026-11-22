@@ -661,7 +661,7 @@ void func_8010254C(ObjHdr *h) {
 
 extern u32 D_80098844;
 extern u8 D_801102EC[];
-void func_801028BC(StgRec *);
+void Stg_actor_variant_step(StgRec *);
 void func_8003354C(u8 *);
 /* Initializes actor motion and reads hit flags and life from its descriptor.
  * Selects the variant speed and animation, clears pending damage and starts its tick. */
@@ -718,7 +718,7 @@ void Stg_actor_variant_init(StgRec *actor) {
     actor->f4E = 0x30;
     func_800322A8((u8 *)actor, (u8)actor->fAC, 0); /* (u8) kept: fAC is s8, the plain form loads it with lb where the original has lbu (1 differing line) */
     STG_SET_HALF_PAIR(block->f8, block->fA, 0, 0);
-    func_801028BC(actor);
+    Stg_actor_variant_step(actor);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", Stg_actor_variant_init);
@@ -729,8 +729,9 @@ void func_80104D34(StgRec *arg0);
 
 /* Per-tick update of a record that takes hits (the kind is unknown): counts f1DD and f1D8 down, applies the damage in the word at +0x350 to f6E
  * (f09 = 7 at 0 or less, else hit sound and f09 / animation by f1D8), otherwise picks f09 and the state from f80 and func_80031DCC, then runs
- * D_80110308[f09], plays sound 0x159 / 0x15A for fA6 mask 0x04 / 0x08 and emits the packets (func_800341BC, func_8002C8CC). */
-void func_801028BC(StgRec *rec) {
+ * D_80110308[f09], plays sound 0x159 / 0x15A for fA6 mask 0x04 / 0x08 and emits the packets (func_800341BC, func_8002C8CC).
+ * Slot 1 of the actor variant's state table (D_801102F8), after Stg_actor_variant_init: the per-frame step. */
+void Stg_actor_variant_step(StgRec *rec) {
     u8 *tail = (u8 *)rec + 0x348; /* PS1-layout */
     u8 *flags = (u8 *)rec + 0xC4; /* PS1-layout */
     u8 *cnt = (u8 *)rec + 0x1D8; /* PS1-layout */
@@ -1137,7 +1138,7 @@ void func_80103674(StgRec *r) {
 /* Turns f56 toward the player position D_800B51C4 (func_80031BEC, with f382) and moves by f44 (func_8002FEA4). When f03 is 2, f09 is 0 and
  * the state is 6 (the word at +0x08 masked 0xFFFF00) it does so for up to 0xB4 calls, counting in fCB, then clears the counter and the
  * state, sets f09 to 1 and clears mask 0x80 of fCA. Called by Stg_actor_update_fade. Family F301: st09 Stg_chase_player_timed, st0e Stg_chase_player_timed,
- * st14 func_8010A02C, st1d func_8010965C and func_8010E278. */
+ * st14 Stg_chase_player_timed, st1d func_8010965C and func_8010E278. */
 /* FUNCTIONAL: the mode test reads f08..f0B as one word through a cast (a cast word read over byte fields, refused 2026-11-03; re-tiered m7-fakematch3); equivalence test src/pc/functest/st0e_Stg_chase_player_timed.c. */
 #ifdef NON_MATCHING
 void Stg_chase_player_timed(StgRec *rec) {
@@ -3179,7 +3180,7 @@ void func_80107450(StgRec *r) {
     func_8004B414((u8 *)r);
 }
 
-/* When fE8 is non-zero: mask 0x20000000 sets f0C = 1, f09 = 2 and f66 = func_8001E83C(0, 0, the halfword at fF0, the halfword at fF4); mask 0x02000000 sets f09 = 2;
+/* When fE8 is non-zero: mask 0x20000000 sets f0C = 1, f09 = 2 and f66 = Math_heading_xz(0, 0, the halfword at fF0, the halfword at fF4); mask 0x02000000 sets f09 = 2;
  * mask 0x08000000 together with any of 0x00FFFFFF sets f09 = 2.
  * Calls D_8011048C[f09](rec); func_800341BC(&pos, 0x20, 0, 0x8000, f01, rec + 0xE8, 0x04080000, 0x800000, 0); fE8 = 0. */
 void func_8010753C(StgRec *rec, s32 unused) {
@@ -3190,7 +3191,7 @@ void func_8010753C(StgRec *rec, s32 unused) {
         if (flags & 0x20000000) {
             rec->f0C = 1;
             rec->f09 = 2;
-            rec->f66 = func_8001E83C(0, 0, *(s16 *)&rec->fF0, *(s16 *)&rec->fF4);
+            rec->f66 = Math_heading_xz(0, 0, *(s16 *)&rec->fF0, *(s16 *)&rec->fF4);
         }
         if (rec->fE8 & 0x02000000) {
             rec->f09 = 2;

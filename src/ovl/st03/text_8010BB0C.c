@@ -374,14 +374,15 @@ void func_8010BB0C(StgRec *actor, s32 unused) {
     *(u32 *)sub = 0;
 }
 
-s32 func_8010C24C(u8 *);
+s32 Stg_talk_npc_wait_select(u8 *);
 
-/* State machine on f08, then func_80051B68(rec, 1, -1, 0) every pass. 0: func_8010BA38(rec), f08++. 1: f08++ once func_8010C24C(rec) returns non-zero.
+/* State machine on f08, then func_80051B68(rec, 1, -1, 0) every pass. 0: func_8010BA38(rec), f08++. 1: f08++ once Stg_talk_npc_wait_select(rec) returns non-zero.
  * 2: turns f56 toward the player's position (func_80031BEC on the vectors at +0x14 of the record and of the player, with f56 and f64; f56 is advanced
  * by the result, & 0xFFF); when the low halfword of that result is 0 and func_8003A13C() == 0: func_80053A08(0, 0x2A), func_800322A8(rec, 8, 0), f09 = 0, f08++.
  * 3: when mask 0x08000000 of D_80098A58 is clear: Camera_move_end_scene_restore(), f08++. 4: when func_8003A13C() == 0: clears mask 0x40 of the player's fBD,
- * sets mask 0x02 of the player's f00 and goes back to f08 = 1. */
-void func_8010BF4C(StgRec *rec, s32 unused) {
+ * sets mask 0x02 of the player's f00 and goes back to f08 = 1.
+ * Slot 1 of the two-entry actor handler table D_801170C4. */
+void Stg_talk_npc_step(StgRec *rec, s32 unused) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
 
@@ -391,7 +392,7 @@ void func_8010BF4C(StgRec *rec, s32 unused) {
         rec->f08 = rec->f08 + 1;
         break;
     case 1:
-        if (func_8010C24C((u8 *)rec) != 0) {
+        if (Stg_talk_npc_wait_select((u8 *)rec) != 0) {
             rec->f08 = rec->f08 + 1;
         }
         break;
@@ -506,11 +507,12 @@ void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
 extern s32 D_8011CAA8[4];
 
-/* The selection step of func_8010BF4C (state 1): waits until D_800B5334 holds the record's own address, then sets the turn step +0x64 to an eighth of the (positive) angle
+/* The selection step of Stg_talk_npc_step (state 1): waits until D_800B5334 holds the record's own address, then sets the turn step +0x64 to an eighth of the (positive) angle
  * func_80031BEC measures from the record to the player at the limit 0x800, unbinds the player (+0x184 = 0, bit 2 of +0x00 cleared, bit 0x40 of +0xBD set), copies the record's
  * point +0x180 (y lowered by 0x20) to the camera target D_8011CAA8 and asks Camera_move_start_scene_hold for a 0x100-step camera move facing the record from the player (+0x800), and returns 1;
- * 0 while waiting. */
-s32 func_8010C24C(u8 *rec) {
+ * 0 while waiting.
+ * State 1 of Stg_talk_npc_step: waits for the player to pick this record. */
+s32 Stg_talk_npc_wait_select(u8 *rec) {
     StgRec *obj = (StgRec *)rec;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;

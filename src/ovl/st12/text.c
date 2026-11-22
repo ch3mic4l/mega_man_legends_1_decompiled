@@ -5,6 +5,7 @@
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
+#include "ovl/titlectl.h"
 
 #include "psyq/libc.h"
 #include "memmap.h"
@@ -451,18 +452,20 @@ extern s16 D_80098A72;
 extern s8 D_800C3570[];
 extern u8 D_800C3571[];
 
-/* Switch on f04. 0: when func_80042238(Player_work) != 0: player kind = 3, f09 = 1, fBD |= 0x10, func_8001E6C0(0, 0, 0), f04++, player f00 ^= 2. 1: func_8001B33C(); func_8001B314(); Cd_enqueue_4_id(0x20010015); f04++. 2: when func_8001D878() != 0: word 0xC = 5, f04++. 3: word 0xC -= 1; when it reaches 0: f04++. 4: func_80017C30(3); f04++; falls through. 5: func_80100CC4(obj); f04++; falls through. 6: when D_80098A72 is 0 and (the byte at fA4 is 0xFF or func_8001DE84() != 0): func_80017C30(0xA), f04 = 0xA; falls through. 10: func_80100D48(obj); func_8001EC0C(); func_8001F070(); when f04 is 0xA and D_80098A72 is 0: D_800C356C[0] = 2, D_800C356E = 0x13, D_800C3560[0] = 0x100, D_800C3562[0] = -0x61, D_800C3564[0] = 0x80, D_800C356A[0] = 0x800, D_800C3571[0] = 0xFF, D_800C356F = 2, D_800C356D[0] = 0, D_800C3570[0] = 2; f00 = 0; player savedFix = (0xFE0000, 0xFF9F0000, 0xBF0000); player f00 |= 3; func_80030150(savedFix, savedPos); savedRot = (0, 0x804, 0); Cd_enqueue_2(0, 1, 0); func_80042314(Player_work). */
-void func_80100D88(StgHdlRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    switch (((StgRec *)obj)->f04) {
+/* Loads and runs the entry scene after the player is ready. On
+ * completion, sets the next player position and facing and
+ * resets the player actor work. */
+void St12_step_entry_scene(TitleCtl *scene) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    switch (scene->state) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
-            pl->kind = 3;
-            pl->f09 = 1;
-            pl->fBD |= 0x10;
+            player->kind = 3;
+            player->f09 = 1;
+            player->fBD |= 0x10;
             func_8001E6C0(0, 0, 0);
-            ((StgRec *)obj)->f04++;
-            pl->f00 ^= 2;
+            scene->state++;
+            player->f00 ^= 2;
         }
         break;
 
@@ -470,42 +473,43 @@ void func_80100D88(StgHdlRec *obj) {
         func_8001B33C();
         func_8001B314();
         Cd_enqueue_4_id(0x20010015);
-        ((StgRec *)obj)->f04++;
+        scene->state++;
         break;
 
     case 2:
         if (func_8001D878() != 0) {
-            *(s32 *)((u8 *)obj + 0xC) = 5; /* PS1-layout */
-            ((StgRec *)obj)->f04++;
+            scene->f0C = 5;
+            scene->state++;
         }
         break;
 
     case 3:
-        *(s32 *)((u8 *)obj + 0xC) -= 1; /* PS1-layout */
-        if (*(s32 *)((u8 *)obj + 0xC) == 0) { /* PS1-layout */
-            ((StgRec *)obj)->f04++;
+        /* Rereading the timer preserves the match. Caching changes three instructions. */
+        scene->f0C = scene->f0C - 1u;
+        if (scene->f0C == 0) {
+            scene->state++;
         }
         break;
 
     case 4:
         func_80017C30(3);
-        ((StgRec *)obj)->f04++;
+        scene->state++;
         /* fallthrough */
     case 5:
-        func_80100CC4(obj);
-        ((StgRec *)obj)->f04++;
+        func_80100CC4((StgHdlRec *)scene);
+        scene->state++;
         /* fallthrough */
     case 6:
-        if (D_80098A72 == 0 && (*PS1_P(u8, obj->fA4) == 0xFF || func_8001DE84() != 0)) {
+        if (D_80098A72 == 0 && (*PS1_P(u8, scene->cb) == 0xFF || func_8001DE84() != 0)) {
             func_80017C30(0xA);
-            ((StgRec *)obj)->f04 = 0xA;
+            scene->state = 0xA;
         }
         /* fallthrough */
     case 10:
-        func_80100D48(obj);
+        func_80100D48((StgHdlRec *)scene);
         func_8001EC0C();
         func_8001F070();
-        if (((StgRec *)obj)->f04 == 0xA && D_80098A72 == 0) {
+        if (scene->state == 0xA && D_80098A72 == 0) {
             D_800C356C[0] = 2; /* stored first: the original loads the constant 2 before 0x13 (fixed store order) */
             D_800C356E = 0x13;
             D_800C3560[0] = 0x100;
@@ -516,15 +520,15 @@ void func_80100D88(StgHdlRec *obj) {
             D_800C356F = 2;
             D_800C356D[0] = 0;
             D_800C3570[0] = 2;
-            ((StgRec *)obj)->f00 = 0;
-            pl->savedFix.x = 0xFE0000;
-            pl->savedFix.y = 0xFF9F0000;
-            pl->savedFix.z = 0xBF0000;
-            pl->f00 |= 3;
-            func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values); /* PS1-layout: complete saved vectors */
-            pl->savedRot.x = 0;
-            pl->savedRot.y = 0x804;
-            pl->savedRot.z = 0;
+            scene->f00 = 0;
+            player->savedFix.x = 0xFE0000;
+            player->savedFix.y = 0xFF9F0000;
+            player->savedFix.z = 0xBF0000;
+            player->f00 |= 3;
+            func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values); /* PS1-layout: complete saved vectors */
+            player->savedRot.x = 0;
+            player->savedRot.y = 0x804;
+            player->savedRot.z = 0;
             Cd_enqueue_2(0, 1, 0);
             func_80042314(D_800B51B0);
         }

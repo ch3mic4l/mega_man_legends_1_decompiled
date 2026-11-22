@@ -32,9 +32,9 @@ s32 func_8004AC8C(SVECTOR *spd, s32 mask);
 u8 *func_80031598(void);
 s32 Nearobj_slot_take(u8 *fx, s32 addr);
 void Player_start_hit_effect(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side);
-/* A halfword of a table row chosen by the byte +0x4F7 of the slot arg1 of the record (the sibling of func_800375D4, func_80037604, func_80037634): declared as
- * returning the int the caller Weapon_step_normal_attack adds with (an s16 return would add a sign extension at its call; the definition's code is the same). */
-s32 func_80037664(u8 *arg0, s32 arg1);
+/* Both attack handlers add this signed table value to the phase-2 frame.
+ * Keep the s32 result so the callers do not add a redundant sign extension. */
+s32 Weapon_get_attack_frame_offset(u8 *player, s32 slot_index);
 /* The class of an animation-set number (0x40 picks the second joint layout of func_8002FE74's callers in actor_anim.c and game_800358F0.c). */
 s32 func_8002FE74(u32 arg0);
 /* The same table halfword at +2 of the row chosen by the byte +0x4F6 (Projectile_step_homing compares a counter with it): an int return for the same reason. */
@@ -99,7 +99,7 @@ void Actor_aim_pitch_step(u8 *rec, s32 accel_step, s32 speed_limit, u32 sel); /*
 s32 func_80042094(u8 *rec, s32 turn_step, s32 turn_limit, s32 force); /* the R2 turn step: Actor_turn_accel or +0xB4 = 0, with the animation when `force` */
 s32 Actor_turn_accel(u8 *rec, s32 a1, s32 a2, s32 a3); /* steps the turn +0xB4 by a1 up to a2 (returns 1 or 2) */
 s32 func_80041044(u8 *rec);
-s32 func_80041158(u8 *actor);
+s32 Actor_weapon_blocks_turn_movement(u8 *actor);
 
 /* Three helpers of main that the actor handlers, the stage-object handlers and the functests share (the one declaration is included by the definitions, the callers and the test
  * wrappers): Actor_action_flags_reset and func_800423C8 (src/main/game_8003BE40.c) reset and set the animation flags of an actor record (+0x174, +0x175, +0x177 and the copies +0x100 / +0x104;

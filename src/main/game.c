@@ -365,7 +365,7 @@ extern u16 D_800C0D92[];      /* pad bits of the second PadState record (D_800C0
 extern s8 D_800987D4[];
 extern u32 Debug_exception_name_table[];      /* 16 PS1 addresses of the exception-code names */
 void func_80020A40(void);
-void func_80012988(u32 *cursor);
+void Debug_move_memory_cursor(u32 *cursor);
 void Debug_mem_view_draw(u32 addr, u32 mode);
 
 #define CRASH_POS(r) (((u32)(r).x << 3) | ((u32)(r).y << 12) | ((u32)(r).z << 17))
@@ -440,7 +440,7 @@ s32 Debug_draw_crash_screen(void) {
             memory_region ^= 1;
         }
         if (page != 0) {
-            func_80012988(&cursors[memory_region]);
+            Debug_move_memory_cursor(&cursors[memory_region]);
             Debug_mem_view_draw(cursors[memory_region], page - 1);
             continue;
         }
@@ -486,23 +486,23 @@ void Debug_install_crash_handler(void) {
     ExitCriticalSection();
 }
 
-/* Memory-viewer cursor: subtracts (mask 0x10) or adds (mask 0x40) 8 * step to the address *cursor, where the second pad's mask
- * 0x8000/0x4000/0x2000 picks step 0x10/0x100/0x1000 (else 1). The new address is kept only if it stays inside RAM (KSEG0 up to
- * PS1_KSEG0_CURSOR_LIMIT) or the scratchpad (up to PS1_SCRATCH_CURSOR_LIMIT), the region it started in; else *cursor is restored. */
-void func_80012988(u32 *cursor) {
-    u32 saved = *cursor;
+/* Moves the crash viewer's cursor by 8, 128, 2048 or 32768 bytes using controller 2.
+ * Up subtracts and down adds. Restore the old address if the move leaves
+ * the selected RAM or scratchpad viewing range. */
+void Debug_move_memory_cursor(u32 *cursor) {
+    u32 saved_address = *cursor;
     u32 step = 1;
     if (D_800C0D8E[0] & 0x8000) { step = 0x10; }
     if (D_800C0D8E[0] & 0x4000) { step = 0x100; }
     if (D_800C0D8E[0] & 0x2000) { step = 0x1000; }
-    if (D_800C0D8E[0] & 0x10) { *cursor = saved - (step << 3); }
+    if (D_800C0D8E[0] & 0x10) { *cursor = saved_address - (step << 3); }
     if (D_800C0D8E[0] & 0x40) { *cursor += step << 3; }
-    if (saved >= PS1_KSEG0_BASE) {
+    if (saved_address >= PS1_KSEG0_BASE) {
         if (*cursor >= PS1_KSEG0_BASE) { if (*cursor <= PS1_KSEG0_CURSOR_LIMIT) { return; } }
     } else {
         if (*cursor >= PS1_SCRATCH_BASE) { if (*cursor <= PS1_SCRATCH_CURSOR_LIMIT) { return; } }
     }
-    *cursor = saved;
+    *cursor = saved_address;
 }
 
 extern s8 D_800987D4[]; /* unsized, as in game_800485E4.c and game_8006259C.c */
@@ -865,7 +865,7 @@ void Boot_idle_task_state(TaskStateRec *unused) {
 }
 
 extern s8 Game_stage[], D_800C1B61[], D_800C1B62[], D_800C1B63[], D_800C1B92[];
-void func_800155A4(void);
+void Game_run_main_task(void);
 
 extern u32 Title_state_handlers[];     /* per state: PS1 code address of its handler */
 extern s32 D_80098AB4[];     /* incomplete arrays: the original addresses these two absolutely (lui), as scalars this -G32 file goes gp-relative */
@@ -873,7 +873,7 @@ extern s16 D_80098A70[];
 extern s16 D_80098A72[]; /* the fade-in countdown the title states wait on (also below) */
 /* beyond the gp window: scalars would be gp-relative and fail to link, so these stay incomplete arrays (linking only, not a layout claim) */
 extern u16 D_800C0C2A[];
-void func_8005C258(void);
+void Hud_reset_work(void);
 void func_8001D888(s32 arg0);
 void func_80019FB4(void);
 void func_80063BA8(void);
@@ -883,11 +883,9 @@ void func_80031AA4(void);
 
 typedef void TaskFn(u8 *r);
 
-/* The title screen's task (Boot_start_title_task, state 1 of Boot_run_task's table, installs it; the exits of several screens in main, st01, st07
- * and st15 start it again through func_80012F78): sets the scratchpad byte 1 to 2, clears D_80098AB4 and three Game_work bytes, queues CD request 0x14 and runs the screen's set-up
- * calls, then each frame runs the handler of the title object's kind (task->b.state, table Title_state_handlers: kind 4 is Title_menu_step) and
- * yields. In kind 2 a confirm press (pad bits 0x4008) plays sound 0x82 and switches to the menu (kind 4), at step 1 when the fade-in
- * countdown D_80098A72 is positive or the countdown and the fade overlay flag D_80098A70 are both 0, else at step 0.
+/* Enter the title mode, reset the HUD and queue the title's CD requests.
+ * Run one Title_state_handlers entry per frame and yield. A confirm press
+ * in state 2 opens the menu, with its initial step selected by the fade.
  * MATCHING (m7-swfix20; was FUNCTIONAL): the C unchanged but for D_80098AB4 and D_80098A70 as incomplete arrays (8 differing lines as
  * scalars, the two gp-relative accesses; every main file declares D_80098A70 so since m7-swfix21) and TaskRec moved out
  * of Boot_start_title_task's NON_MATCHING block. Proposed name: Title_task. */
@@ -899,7 +897,7 @@ void func_80013420(void) {
     D_800C1B62[0] = 0;
     D_800C1B63[0] = 0;
     D_800C1B92[0] = 0;
-    func_8005C258();
+    Hud_reset_work();
     Cd_enqueue_6(0x14);
     func_8001D888(1);
     func_80019FB4();
@@ -937,7 +935,7 @@ void Title_toggle_stage(u8 *task) {
         D_800C1B61[0] = 0;
     }
     D_800C1B92[0] = -0x80;
-    func_80012F78(func_800155A4);
+    func_80012F78(Game_run_main_task);
 }
 
 extern s32 D_80098810[]; /* nonzero: skip DrawOTag */
@@ -1068,7 +1066,7 @@ void Title_menu_tabs_draw(s32 tab);
  * (u16 at +4) to 0x384, step 2 runs the shared updates, step 3 is the menu itself: Up and Down (0x10, 0x40) move the cursor (four entries, the
  * last only when the u16 at Game_work+0x18 is set), Left and Right (0x80, 0x20) at the cursor 3 step the byte at Game_work+0x5B between 0 or 1
  * and 2 (0 is allowed only when the u16 at +0x1A is set), and a confirm press (0x4008) acts on the cursor: 0 goes to step 2 of this object,
- * 1 and 2 switch the object to kinds 5 and 6, 3 steps the byte at +0x5B once more; 0x1000 returns to kind 2 step 1. Step 5 leaves for func_800155A4.
+ * 1 and 2 switch the object to kinds 5 and 6, 3 steps the byte at +0x5B once more; 0x1000 returns to kind 2 step 1. Step 5 leaves for Game_run_main_task.
  * MATCHING (m7-swfix17; was FUNCTIONAL): the C was already instruction for instruction the asm with the []-declared externs, the form
  * docs/compiler.md ("Extern redeclaration") prescribes for objects reached by absolute address; it was kept FUNCTIONAL for that declaration
  * and its jump table. The table is the object's .rodata (make check byte-identical); the declarations it used from the other NON_MATCHING
@@ -1183,7 +1181,7 @@ void Title_menu_step(u8 *obj) {
         Title_menu_tabs_draw((s8)obj[0xC]); /* PS1-layout */
         Moji_work_stop_all();
         D_800C1B92[0] = 0;
-        func_80012F78(func_800155A4);
+        func_80012F78(Game_run_main_task);
         break;
     }
 }
@@ -1195,8 +1193,8 @@ void Title_menu_step(u8 *obj) {
  * starts fade 1 (func_80017C30) and steps on; step 1 runs Moji_work_stop_all, sets the hold timer to 0x384 and steps on; step 2 clears the pad edge
  * and state words, opens the card screens (func_800665FC(0), the load screen's state machine), runs the shared update Title_update_scene_frame and steps
  * on once the fade is done (Title_advance_step_after_fade); step 3 steps the card screens until they are done (the step byte moves by what func_800665FC
- * returns); step 4 calls func_80017C30(0x16) and leaves for func_800155A4 when D_800C1B92 is 1, otherwise starts fade 9 and goes back to kind 4
- * step 0. Every call ends in func_80062368. */
+ * returns); step 4 calls func_80017C30(0x16) and leaves for Game_run_main_task when D_800C1B92 is 1, otherwise starts fade 9 and goes back to kind 4
+ * step 0. Every call ends in Menu_draw_backdrop. */
 s32 func_800665FC(s32 arg0);
 
 void Title_continue_step(u8 *task) {
@@ -1229,8 +1227,8 @@ void Title_continue_step(u8 *task) {
     case 4:
         if (D_800C1B92[0] == 1) {
             func_80017C30(0x16);
-            func_80062368();
-            func_80012F78(func_800155A4);
+            Menu_draw_backdrop();
+            func_80012F78(Game_run_main_task);
         } else {
             func_80017C30(9);
             Title_update_scene_frame();
@@ -1239,7 +1237,7 @@ void Title_continue_step(u8 *task) {
         }
         break;
     }
-    func_80062368();
+    Menu_draw_backdrop();
 }
 
 extern s32 D_80098A58[]; /* the debug/option flag word (bit 0x40000000 ends the wait of step 2) */
@@ -1278,7 +1276,7 @@ void Title_message_step(u8 *task) {
         Title_update_scene_frame();
         break;
     }
-    func_80062368();
+    Menu_draw_backdrop();
 }
 
 /* When the fade countdown reaches zero, advances the title task's step byte at +1. */

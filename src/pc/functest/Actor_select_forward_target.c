@@ -10,7 +10,7 @@
 #include <stdint.h>
 #include <limits.h>
 #include <string.h>
-u8 *func_80035C90(u8*,s32,u32,s32);
+u8 *Actor_select_forward_target(u8*,s32,u32,s32);
 extern s16 D_80092348[];
 #define P0 0x9F108u
 #define P1 0xC3580u
@@ -52,13 +52,13 @@ static void run(s32 turn,u32 limit,s32 threshold) {
         best=along[i];want=ps1ram+(i<16?P0+i*0x3C0:P1+(i-16)*0x5A4);
     }
     memcpy(ps1ram+ACTOR,a,sizeof(a));memcpy(ps1ram+P0-16,p0,sizeof(p0));memcpy(ps1ram+P1-16,p1,sizeof(p1));
-    pc_gte=before;got=func_80035C90(ps1ram+ACTOR,turn,limit,threshold);
+    pc_gte=before;got=Actor_select_forward_target(ps1ram+ACTOR,turn,limit,threshold);
     FT_CHECK(got==want);
     FT_CHECK(memcmp(&pc_gte,&after,sizeof(after))==0);
     FT_CHECK(memcmp(ps1ram+ACTOR,a,sizeof(a))==0);
     FT_CHECK(memcmp(ps1ram+P0-16,p0,sizeof(p0))==0 && memcmp(ps1ram+P1-16,p1,sizeof(p1))==0);
 }
-void functest_func_80035C90(void) {
+void functest_Actor_select_forward_target(void) {
     unsigned i,j,k;static const s32 turns[]={0,1,1024,2048,3072,-1,INT_MIN,INT_MAX};
     static const s32 thresholds[]={INT_MIN,-1,0,1,0x1000000,INT_MAX};
     for(i=0;i<=1024;i++)D_80092348[i]=(s16)(i*4);

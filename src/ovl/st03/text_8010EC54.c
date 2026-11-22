@@ -277,8 +277,9 @@ s32 func_800302E4(u8 *, u8 *);
  * moves the record and reads the hit mask; when the target point sub->target is farther than the byte f0D times 128 it takes sub-state 0xA with a countdown of
  * f0D * 4, else it steers by the heading step f66 and counts the countdown down, at 0 it draws a short new one (1..32) and goes to 2; 2 waits for the animation to
  * end (fA7 < 0), stops it and goes to 3, which counts the countdown down to 0 and returns to 0; 10 turns toward sub->target and goes to 11 when the turn is done; 11 and 15
- * keep walking while the countdown runs; 20 turns toward the heading sub->heading and goes to 1. */
-void func_8010EC54(StgRec *obj) {
+ * keep walking while the countdown runs; 20 turns toward the heading sub->heading and goes to 1.
+ * Slot 1 of the walking object's two-entry handler table D_80117198. */
+void Stg_walker_step(StgRec *obj) {
     StgSteerSub *sub = (StgSteerSub *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 turn;
     u32 hit;
@@ -1192,16 +1193,10 @@ typedef struct {
 } St03Cnt;
 PS1_LAYOUT(St03Cnt, 0xA);
 
-/* State 0: state = 1, the halfword at +0xC0 = 0x1E, f00 |= 2; when f0F has mask 0x40: f44 = 0, D_8011CB28 = 4, else f44 = 0x240, D_8011CB28 = 5; f4C = 0x16, f48 = 0,
- * the counter at +0xC4 = 1; falls into state 1.
- * State 1: t = entry [counter] of D_801172A4 (f0F mask 0x40) or D_80117274; D_8011CB18 = (t->x, 0, t->z); turn = func_80031BEC(pos, D_8011CB18, f56, 0x20), f48 = turn * 4,
- * f58 = (turn << 19) >> 20, f56 = (f56 + turn) & 0xFFF, func_8002FEA4(rec, f44, 0, f48). When pos lies inside the rectangle of t (offset from t->x - w/2, t->z - h/2 below w and h):
- * if the counter equals D_8011CB28 the flag mask 0x01 at +0xBC is set and f44, f46, f48, f54, f58 = 0; the counter then increments. The x/z difference to the old target is
- * stored back into D_8011CB18; when its squared length is 0x4001 or more f44 grows by f4C while f44 < 0x320, otherwise it shrinks by f4C while f44 >= 0x161.
- * After the switch, when the scratchpad halfword at +0x2 has its low two bits clear, up to 4 objects from func_80031618() are filled (byte 0 = 1, byte 2 = 0x83, byte 3 = 1,
- * halfwords 0x1C..0x20 = a point from func_8002FFC4(pos, fix, f56, three halfwords of D_801172CC at i * 8 + (halfword at +0xBE & 3) * 32)); the loop ends early when
- * func_80031618 returns NULL. */
-void func_801107FC(StgRec *rec) {
+/* Follows a waypoint route (one of two tables, by f0F mask 0x40): steers toward the current point's centre
+ * (func_80031BEC), speeds up far from it and slows near it, steps to the next point inside its rectangle and sets the
+ * done flag (mask 0x01 at +0xBC) and stops at the last one; every fourth frame up to 4 trail effects. Also in st04, st06. */
+void Stg_follow_waypoint_route(StgRec *rec) {
     St03Cnt *cnt = (St03Cnt *)((u8 *)rec + 0xBC); /* PS1-layout */
     St03Rect *t;
     s32 off;
@@ -1470,8 +1465,9 @@ void func_80111070(u8 *rec) { /* the table's type; the StgRec view is cast in pl
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
 extern u8 D_80117388[];
 /* With i = the byte at +0xEC: f56 = func_80031198(pos, D_80117388 + i * 8) & 0xFFF, f09 = 1, and the words at +0xDC and +0xE0 = func_800302E4(D_80117388 + i * 8 - 8,
- * D_80117388 + i * 8). */
-void func_801111A4(StgRec *rec) {
+ * D_80117388 + i * 8).
+ * Slot 0 of the route actor's mode table D_80117364 (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_aim_point(StgRec *rec) {
     s32 off;
     s32 d;
 
@@ -1487,8 +1483,9 @@ void func_80111A50(StgMove *mv);
 /* When f44 differs from the halfword at +0xEA it grows by f4C (once per call). Calls func_8002FEA4(rec, f44, 0, 0) and func_80111A50(rec), moves the word at +0xDC to +0xE0 and stores
  * func_800302E4(pos, D_80117388 + i * 8) at +0xDC (i = the byte at +0xEC). When the old value is below the new one, i++: when i is then 0xD, f09 = 3, f4C = 0x200 and func_8001A050(0x180, pos);
  * otherwise (i not 0xD) f09 = 2, the halfword at +0xE4 = func_80031198(pos, D_80117388 + i * 8) & 0xFFF, the halfword at +0xE6 = |f56 - that| & 0xFFF (0x1000 minus it from 0x800 up)
- * and the halfword at +0xE8 = half of the one at +0xE6. */
-void func_8011121C(StgRec *rec) {
+ * and the halfword at +0xE8 = half of the one at +0xE6.
+ * Slot 1 of the route actor's mode table D_80117364 (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_walk_to_point(StgRec *rec) {
     s32 ang;
     s16 f44v;
     s16 adiff;
@@ -1541,7 +1538,7 @@ typedef struct {
 } St03Route;
 PS1_LAYOUT(St03Route, 0x22);
 
-void func_80111524(StgRec *obj);
+void Stg_route_point_event(StgRec *obj);
 
 /* Turns the actor toward its route heading, then advances its speed and position.
  * On reaching the heading, enters state 3 and runs its transition handler.
@@ -1578,7 +1575,7 @@ void Stg_route_turn_advance(StgRec *rec) {
     }
     rec->f56 = heading;
     rec->f09 = 3;
-    func_80111524(rec);
+    Stg_route_point_event(rec);
 move:
     if (route->f1A > route->f1C) {
         rec->f44 = rec->f44 - rec->f4C;

@@ -560,8 +560,9 @@ void Stg_idle_action_end(StgRec *r) {
     }
 }
 
-/* When fA7 is negative, sets state = 0. */
-void func_801030F4(StgRec *r) {
+/* When fA7 is negative, sets state = 0.
+ * State 3 of the idle mode (st08's table D_801138A4): the copy of Stg_idle_anim_wait. */
+void Stg_idle_anim_wait(StgRec *r) {
     if (r->fA7 < 0) {
         r->state = 0;
     }
@@ -2526,16 +2527,17 @@ void func_80106910(StgRec *actor, u32 unused) {
 }
 
 void func_8010683C(StgRec *arg0);
-s32 func_80107050(StgRec *);
+s32 Stg_talk_npc_wait_select(StgRec *);
 
 /* Per frame: a switch on f08 then func_80051B68(rec, 1, -1, 0). Case 0 calls func_8010683C and
- * f08++. Case 1 does f08++ once func_80107050(rec) is nonzero. Case 2 turns f56 toward the
+ * f08++. Case 1 does f08++ once Stg_talk_npc_wait_select(rec) is nonzero. Case 2 turns f56 toward the
  * player (func_80031BEC with f64) and, once the turn's low halfword is 0 and func_8003A13C() is
  * 0, calls func_80053A08(0, 0x2A) and func_800322A8(rec, 8, 0), sets f09 = 0 and f08++. Case 3
  * waits for mask 0x08000000 of D_80098A58 to clear, then Camera_move_end_scene_restore() and
  * f08++. Case 4 when func_8003A13C() is 0: clears mask 0x40 of the player's fBD, sets mask 0x02
- * of its f00 and f08 = 1. */
-void func_80106D50(StgRec *r, u32 unused) {
+ * of its f00 and f08 = 1.
+ * Slot 1 of the two-entry actor handler table D_80113AD8. */
+void Stg_talk_npc_step(StgRec *r, u32 unused) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
 
@@ -2545,7 +2547,7 @@ void func_80106D50(StgRec *r, u32 unused) {
         r->f08 = r->f08 + 1;
         break;
     case 1:
-        if (func_80107050(r) != 0) {
+        if (Stg_talk_npc_wait_select(r) != 0) {
             r->f08 = r->f08 + 1;
         }
         break;
@@ -2662,8 +2664,9 @@ extern s32 D_80118518[4];
 /* The same function as st04's func_8010528C (identical asm: tools/families.py). */
 /* When this record is the player's target (D_800B5334), sets f64 from its turn toward the player, clears the player's f184 and
  * f00 mask 0x02, sets its fBD mask 0x40 and starts a scene-hold camera move (Camera_move_start_scene_hold) aimed just above
- * f180[0]. Returns 1, else 0. */
-s32 func_80107050(StgRec *r) {
+ * f180[0]. Returns 1, else 0.
+ * State 1 of Stg_talk_npc_step: waits for the player to pick this record. */
+s32 Stg_talk_npc_wait_select(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     SVECTOR *pos;
     SVECTOR *ppos;
