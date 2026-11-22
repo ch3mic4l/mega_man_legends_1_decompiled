@@ -40,13 +40,12 @@ extern u8 D_800C3571;
 /* Sequence driven by the byte f04, one step per call. 0: func_80017C30(0xA). 1: when
  * func_80042238(player) is nonzero, clears mask 0x03 of pl->f00, calls func_8002EE90(0x56, 0x80)
  * and Cd_enqueue_4_id(0x20000020). 2: when func_8001D878() is nonzero, stores 0x14 in the word at
- * +0xC. 3: counts that word down and at 0 calls func_80017C30(2). 4: Flutter_begin_ending_departure(record). 5:
+ * +0xC. 3: counts that word down and at 0 calls func_80017C30(2). 4: func_801021BC(record). 5:
  * when D_80098A72 is 0 and the byte at the address held in fA4 is 0xFF, calls func_80017C30(0xB).
  * Steps 0 to 5 each add 1 to f04 when they act; 0 and 4 always do, and 4 and 5 fall into the next
  * step. 6: func_80102294(record), func_8001EC0C(), func_8001F070(); then, when f04 is 6 and
  * D_80098A72 is 0, stores to the D_800C35xx bytes and halfwords, f00 = 0, Cd_enqueue_2(0, 1, 0),
  * sets mask 0x01 of pl->f00 and calls func_80042314(player). */
-/* NEEDED (formlint): caching the scene record pointer changes 11 linked lines (score 250). */
 void func_801022D4(StgRec *obj) {
     s32 cnt;
 
@@ -68,20 +67,20 @@ void func_801022D4(StgRec *obj) {
     }
     case 2:
         if (func_8001D878() != 0) {
-            ((StgStepHdl *)obj)->f0C = 0x14;
+            STG_SET_BYTE_QUAD(obj->f0C, obj->f0D, obj->f0E, obj->f0F, 0x14, 0, 0, 0); /* a countdown word at 0x0C */
             obj->f04++;
         }
         break;
     case 3:
-        cnt = ((StgStepHdl *)obj)->f0C - 1;
-        ((StgStepHdl *)obj)->f0C = cnt;
+        cnt = *(s32 *)((u8 *)obj + 0xC) - 1; /* PS1-layout */
+        *(s32 *)((u8 *)obj + 0xC) = cnt; /* PS1-layout */
         if (cnt == 0) {
             func_80017C30(2);
             obj->f04++;
         }
         break;
     case 4:
-        Flutter_begin_ending_departure(obj);
+        func_801021BC(obj);
         obj->f04++;
         /* fall through */
     case 5:
