@@ -314,7 +314,7 @@ void St17_step_kind_3_effect_rows(StgRec *unused_0, s32 *sub_words) {
         }
         row += 1;
     } while ((u32)(row & 0xFF) < 7);
-    *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ = *(u16 *)((u8 *)rec + 0x12) + 1;
+    *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ = *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ + 1;
 }
 
 extern u32 D_8011B50C[];
