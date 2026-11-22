@@ -132,7 +132,7 @@ void functest_st00_Stg_entry_setup(void) {
         put(initial + TEA + e * 4, PS1_KSEG0_BASE | (0x1800u + k * 0x1238u));
     }
     ft_hook_func_80022FD4 = table; ft_gen_hook = gen;
-    ft_hook_func_8002EA50 = spawn; ft_hook_func_800371A0 = block;
+    ft_hook_Stage_spawn_entry_list = spawn; ft_hook_func_800371A0 = block;
     ft_hook_Map_overlay_select_stage_row = mode;
     for (k = 0; k < NENT; k++) for (fx = 0; fx < 64; fx++) for (i = 0; i < 2; i++) {
         effects = fx << 1;
@@ -151,7 +151,7 @@ void functest_st00_Stg_entry_setup(void) {
         FT_CHECK(memcmp(g_scratch, expected_scr, sizeof(expected_scr)) == 0);
     }
     ft_hook_func_80022FD4 = NULL; ft_gen_hook = NULL;
-    ft_hook_func_8002EA50 = NULL; ft_hook_func_800371A0 = NULL;
+    ft_hook_Stage_spawn_entry_list = NULL; ft_hook_func_800371A0 = NULL;
     ft_hook_Map_overlay_select_stage_row = NULL;
     memcpy(ps1ram, saved, sizeof(saved)); memcpy(g_scratch, saved_scr, sizeof(saved_scr));
 }

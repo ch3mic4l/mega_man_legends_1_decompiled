@@ -74,13 +74,13 @@ extern u32 D_80116AF0[], D_80116F78[], D_80117220[], D_80115C64[];
 extern u8 D_80116FB0[], D_801171E0[];
 extern s8 D_800B55FE[];
 extern s8 D_800C356D[];
-void func_8002EA50(u8 *, s32);
+void Stage_spawn_entry_list(u8 *, s32);
 void func_800371A0(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st13's copy of the family in the st0f..st1e overlays, without the func_80022FD4 list and with the sound
  * request func_8001DCD0(0x642) for the entries from 10 on, which clear D_800B55FE where the lower ones set it): the entry's rectangle (include/ovl/stgrect.h)
- * goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50; then the spawn list (func_8002EA50),
+ * goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50; then the spawn list (Stage_spawn_entry_list),
  * the block and record (func_800371A0), Map_overlay_select_stage_row on the entry's word and the controller's next step func_801004D8 follow. */
 void Stg_entry_setup(void) {
     s32 rect_off; /* byte offset 8 * entry into the rectangle table; reused for the entry's word once the corners are read (matching form) */
@@ -108,7 +108,7 @@ void Stg_entry_setup(void) {
         func_8001DCD0(0x642);
     }
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_80116F78[D_800C1B61[0]];
-    func_8002EA50(PS1_P(u8, D_80116AF0[D_800C1B61[0]]), D_800C356D[0]);
+    Stage_spawn_entry_list(PS1_P(u8, D_80116AF0[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
     func_800371A0((u8 *)&D_801171E0[D_80117220[entry] * 8], &D_80116FB0[entry * 40]);
     Map_overlay_select_stage_row(D_80115C64[D_800C1B61[0]]);
@@ -2640,7 +2640,7 @@ void func_80104B68(StgRec *h) {
 }
 
 s32 Map_probe_floor(u8 *, s32 *, s32, u32);
-s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
+s32 Map_probe_move_blocked(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
 extern s32 D_80117654[3];
 
 /* PS1-layout: the effect record (the StgFx slot, 0x48 bytes) as this handler sees the part before 0x28 and the flags. */
@@ -2681,7 +2681,7 @@ typedef struct {
 } StgFxSparkTail;
 PS1_LAYOUT(StgFxSparkTail, 0x1C);
 
-/* When func_80049C54(rec+0x1C, rec+0x1C, D_80117654, f01) is 0 and mask 0x02000000 of f30 is clear: f40 = 0x80
+/* When Map_probe_move_blocked(rec+0x1C, rec+0x1C, D_80117654, f01) is 0 and mask 0x02000000 of f30 is clear: f40 = 0x80
  * when the s16 at +0x2E is >= 6, else that value * 0x10; f18 = 0x2E000000 with f40 in each colour byte; steps the
  * byte at +0x41 (back to 0 at 7) and loads f22/f23 from D_80117644/D_80117645[that * 2]; f24 += 2; moves f1C/f20
  * by rsin/rcos terms and sets f1E from the halfword at +0x3A plus an rsin term (lowered to Map_probe_floor's height
@@ -2693,7 +2693,7 @@ void func_80104C9C(StgRec *h) {
     StgPos sp; /* Map_probe_floor copies all eight bytes of the position; w is never written (stack residue on the PS1) */
     s32 ang;
 
-    if (func_80049C54((u8 *)fx + 0x1C /* PS1-layout */, (u8 *)fx + 0x1C /* PS1-layout */, D_80117654, fx->f01) == 0 && !(fx->f30 & 0x02000000)) {
+    if (Map_probe_move_blocked((u8 *)fx + 0x1C /* PS1-layout */, (u8 *)fx + 0x1C /* PS1-layout */, D_80117654, fx->f01) == 0 && !(fx->f30 & 0x02000000)) {
         if (fx->f2E >= 6) {
             fx->f40 = 0x80;
         } else {

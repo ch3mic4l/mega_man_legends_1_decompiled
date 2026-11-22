@@ -13,7 +13,7 @@ void func_80047228(void *rec, void *pos, s32 arg);
 void func_80022FD4(u32 *tab);
 s32 Map_cell_tile(s16 *p);
 s32 func_8003AC9C(s32 slot, s32 key);
-void func_8002EA50(u8 *list, s32 place);
+void Stage_spawn_entry_list(u8 *list, s32 place);
 void func_800371A0(u8 *src, u8 *p);
 void Map_overlay_select_stage_row(s32 tile_address);
 s32 func_8004B414(u8 *rec);
@@ -88,7 +88,7 @@ void Camera_start_player(void); /* the camera's start on the player (game_800375
 
 /* The actor-record handlers and helpers of game_8003BE40.c that its FUNCTIONAL functions call and that the pc_functest tests and doubles (src/pc/functest/wraps.c) consume: one declaration each,
  * included by the definer, the tests and the wrapping unit. Actor_aim_turn_step is asm there; the others are C. */
-void func_8003EEC0(u8 *rec); /* one step of the player record's aim at a target record */
+void Actor_action_aim_target(u8 *rec); /* one step of the player record's aim at a target record */
 void func_8003D6DC(u8 *rec); /* an action handler's animation pick and turn step */
 void Actor_turn_heading(u8 *rec, s32 turn, s32 flag); /* turns the heading +0x56 towards the bearing +0x10A */
 s32 Actor_manual_aim_requested(u8 *actor, s32 unused);

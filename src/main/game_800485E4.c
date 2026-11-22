@@ -814,14 +814,14 @@ s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 cls) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_wall_probe);
 #endif
 
-/* The collision probe of an actor record: func_80049C54 on the position at +0x14 and the saved position at +0x2C, with the vector the pointer at +0x78 names (C1) and the
+/* The collision probe of an actor record: Map_probe_move_blocked on the position at +0x14 and the saved position at +0x2C, with the vector the pointer at +0x78 names (C1) and the
  * byte +1 (the record's class). Returns its result. */
 s32 func_80049C24(u8 *rec) {
-    return func_80049C54(rec + 0x14, rec + 0x2C, PS1_P(s32, *(u32 *)(rec + 0x78)), rec[1]);
+    return Map_probe_move_blocked(rec + 0x14, rec + 0x2C, PS1_P(s32, *(u32 *)(rec + 0x78)), rec[1]);
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_80049C54.c (pc_functest); the title-rung RAM compare (M7) is pending.
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/Map_probe_move_blocked.c (pc_functest); the title-rung RAM compare (M7) is pending.
  * Not matched (docs/hard-m7-lane6.md): 29 differing lines at the asm's 1,036 B, score 160 (m7-lane6big3; 179 lines, 1,100 B, score 8,225 at 5b03b98c); what is left is register allocation of the box walk (the asm holds the entry in s4, its +8 in s1, the part
  * in s2 and the flag halfword in s5; cc1 swaps each pair). m7-mainsixteenth1: loading `part` before the box stores gives 15 differing lines, 1,028 B, score 320
  * (docs/hard-m7-mainsixteenth1.md); left: the header's masked address in s4 instead of a temp, and the `part` load hoisted.
@@ -841,7 +841,7 @@ s32 func_80049C24(u8 *rec) {
  * scratchpad offsets), taken when the table D_8008AA24 accepts its first part's type (< 0x100), runs its parts (a part is skipped when its flag halfword has a bit
  * outside `flip ^ 0x8000`; box[4], box[5] = the record's height + the part's two heights, cut by Map_part_slope_height); the first part whose heights hold the point's height
  * strictly blocks, returning the tile's low 16 bits with the part's flag bits 0..3 above them. No cell blocks: 0. The part list is walked with a do-while (a count of 0 would not stop). */
-s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 cls) {
+s32 Map_probe_move_blocked(u8 *pos, u8 *pos2, s32 *vec, u32 cls) {
     s16 box[6]; /* x0, x1, z0, z1 of the box under test, then the part's two heights (the callee reads all six) */
     u16 org[3]; /* the cell record's position */
     s32 n, flip;
@@ -943,7 +943,7 @@ s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 cls) {
 #undef SP32
 #undef SPU16
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80049C54);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_probe_move_blocked);
 #endif
 
 #ifdef NON_MATCHING

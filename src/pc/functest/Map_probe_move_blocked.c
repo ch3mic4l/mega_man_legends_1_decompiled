@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, tile bits, record offsets, scratchpad offsets and expected values of the truth table. */
-/* Equivalence test of the FUNCTIONAL `func_80049C54` (src/main/game_800485E4.c): the move probe, "is the step from the point `pos` to the point `pos2` blocked?" (the callee of
- * Chase_step_toward_object and Player_reset_weapon_slots). The asm is read from func_80049C54.s of the matching build's split (0x40C bytes). The callees are the production ones, nothing is replaced:
+/* Equivalence test of the FUNCTIONAL `Map_probe_move_blocked` (src/main/game_800485E4.c): the move probe, "is the step from the point `pos` to the point `pos2` blocked?" (the callee of
+ * Chase_step_toward_object and Player_reset_weapon_slots). The asm is read from Map_probe_move_blocked.s of the matching build's split (0x40C bytes). The callees are the production ones, nothing is replaced:
  * Map_cell_tile, Map_cells_around_point, func_8004B3C0, func_8002FE74, Map_tile_by_index, Map_cell_index, Map_part_slope_height and the box tests through the table D_8008AA24 (E304 at the indices 0 and 1,
  * E490, E750, EA10, ECD0, EF90, F150 at 2..7, all C). The indices 8..15 of the table (the 16-entry window the type byte can reach: (type & 0xF0) >> 4) hold three recording test
  * callbacks of this test (accept with 1, reject with 0, accept with -1; they are the table's data, not a replacement of a game function; they write nothing but their own
@@ -939,7 +939,7 @@ static void run_one(const Fx *fx, const char *what, const In *in) {
     }
     img_put(&init);
     sb_calls = 0;
-    ret = func_80049C54(p, q, vec, in->arg3);
+    ret = Map_probe_move_blocked(p, q, vec, in->arg3);
     stray_store();
     check_outside(what, "the C");
     c_calls = sb_calls;
@@ -952,14 +952,14 @@ static void run_one(const Fx *fx, const char *what, const In *in) {
     }
     ok = ret == mret && memcmp(&img_m, &img_c, sizeof(Img)) == 0 && m_calls == c_calls && (m_calls == 0 || (m_type == c_type && memcmp(m_box, c_box, 8) == 0));
     if (!ok && !quiet)
-        fprintf(stderr, "func_80049C54 %s: C %d (0x%X) model %d (0x%X); callbacks %u/%u; the images %s\n", what, (int)ret, (unsigned)ret, (int)mret, (unsigned)mret, c_calls, m_calls,
+        fprintf(stderr, "Map_probe_move_blocked %s: C %d (0x%X) model %d (0x%X); callbacks %u/%u; the images %s\n", what, (int)ret, (unsigned)ret, (int)mret, (unsigned)mret, c_calls, m_calls,
                 memcmp(&img_m, &img_c, sizeof(Img)) == 0 ? "equal" : "differ");
     RK(ok);
     if (fx != NULL) {
         ok = mret == fx->ret && ret == fx->ret && c_calls == fx->sbc && (fx->sbc == 0 || (c_type == fx->sbt && memcmp(c_box, fx->sbb, 8) == 0));
         if (!ok) {
             if (!quiet)
-                fprintf(stderr, "func_80049C54 fixture \"%s\": model 0x%X C 0x%X want 0x%X; callbacks %u want %u\n", what, (unsigned)mret, (unsigned)ret, (unsigned)fx->ret, c_calls,
+                fprintf(stderr, "Map_probe_move_blocked fixture \"%s\": model 0x%X C 0x%X want 0x%X; callbacks %u want %u\n", what, (unsigned)mret, (unsigned)ret, (unsigned)fx->ret, c_calls,
                         (unsigned)fx->sbc);
             fx_fail++;
         }
@@ -1329,7 +1329,7 @@ static void stray_controls(void) {
     }
 }
 
-void functest_func_80049C54(void) {
+void functest_Map_probe_move_blocked(void) {
     int i;
     static Img saved;
 

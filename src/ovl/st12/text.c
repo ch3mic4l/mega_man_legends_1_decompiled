@@ -62,7 +62,7 @@ extern s8 D_800C356D[];
 
 /* Draw set-up of the title entry D_800C1B61 selects. The entry's rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to scratchpad 0x40..0x47
  * (x, y, x + w, y + h as bytes, w and h as halfwords) and its word to 0x48, the clear area STAGE_CLEAR_FIRST to 0x4C, a word of the entry's table to 0x50. Entry 0 also sets scene flag 0x31F (func_8001DA8C) and D_800B55FE is cleared.
- * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (func_800371A0) are started and Map_overlay_select_stage_row(0) runs and the controller's next step func_801003B8 follows. */
+ * Then the spawn list (Stage_spawn_entry_list) and the block and record the entry's tables name (func_800371A0) are started and Map_overlay_select_stage_row(0) runs and the controller's next step func_801003B8 follows. */
 void Stg_entry_setup(void) {
     s32 off;
     s32 x, y, w, h;
@@ -88,7 +88,7 @@ void Stg_entry_setup(void) {
     }
     D_800B55FE[0] = 0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_801081D4[D_800C1B61[0]];
-    func_8002EA50(PS1_P(u8, D_80108160[D_800C1B61[0]]), D_800C356D[0]);
+    Stage_spawn_entry_list(PS1_P(u8, D_80108160[D_800C1B61[0]]), D_800C356D[0]);
     entry2 = D_800C1B61[0];
     func_800371A0((u8 *)&D_801082B0[D_80108330[entry2] * 8], &D_801081E8[entry2 * 40]);
     Map_overlay_select_stage_row(0);

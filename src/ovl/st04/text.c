@@ -58,7 +58,7 @@ void func_8010044C(void);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st04's copy of the family in the st0b..st1e overlays): the list func_80022FD4 gets from D_8010A8C8, the entry's rectangle
  * (include/ovl/stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, the player's byte f44E cleared; entry 0 also
- * sets D_8010AABB (1 when flag 6 is set and flag 0x2C is clear, else 0) and D_8010AAA2 (3 below scene D_800C1B62 = 7, else 0x1B). Then the spawn list (func_8002EA50), the block and
+ * sets D_8010AABB (1 when flag 6 is set and flag 0x2C is clear, else 0) and D_8010AAA2 (3 below scene D_800C1B62 = 7, else 0x1B). Then the spawn list (Stage_spawn_entry_list), the block and
  * record (func_800371A0), Map_overlay_select_stage_row(0) and the controller's next step func_8010044C. */
 void Stg_entry_setup(void) {
     s32 rect_off; /* byte offset 8 * entry into the rectangle table; reused for the entry's word once the corners are read (matching form) */
@@ -97,7 +97,7 @@ void Stg_entry_setup(void) {
     }
     pl->f44E = 0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8010AC4C[D_800C1B61[0]];
-    func_8002EA50(PS1_P(u8, D_8010AA84[D_800C1B61[0]]), D_800C356D);
+    Stage_spawn_entry_list(PS1_P(u8, D_8010AA84[D_800C1B61[0]]), D_800C356D);
     rec = D_800C1B61[0];
     func_800371A0(&D_8010AD54[D_8010AD9C[rec] * 8], &D_8010AC64[rec * 40]);
     Map_overlay_select_stage_row(0);

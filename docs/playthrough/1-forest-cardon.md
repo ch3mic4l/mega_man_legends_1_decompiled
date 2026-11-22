@@ -912,7 +912,7 @@ observations come from the separate passive read, not that checkpoint.
 
 **Roll prerequisite and bounded stop.** At the key endpoint, saved
 Game_work+0x78..+0x7b is `(0,12,0,0)`: the support car is marked out=0,
-with stage/area 12/0. `func_8002EA50` suppresses 60/11 car spawns when
+with stage/area 12/0. `Stage_spawn_entry_list` suppresses 60/11 car spawns when
 out is zero, even in the parked stage/area. Thus this seed cannot use
 that support-car interaction to reach Roll. Spring Set is earned, but
 Roll's live development menu remains unexecuted; no car-out or equipment

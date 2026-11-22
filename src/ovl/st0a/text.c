@@ -88,7 +88,7 @@ void Stg_entry_setup(void) {
     extra = &D_80114A14[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
-    func_8002EA50(PS1_P(void, D_801149C8[D_800C1B61[0]]), D_800C356D[0]);
+    Stage_spawn_entry_list(PS1_P(void, D_801149C8[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
     func_800371A0((u8 *)&D_80114A40[D_80114AD8[entry] * 2], (u8 *)&D_80114A18[entry * 10]);
     Map_overlay_select_stage_row(0);

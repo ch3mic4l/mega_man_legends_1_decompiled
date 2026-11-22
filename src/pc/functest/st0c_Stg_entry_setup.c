@@ -109,7 +109,7 @@ void functest_st0c_Stg_entry_setup(void) {
         put(initial + WORDS + 4 * i, 0x17305127u + i * 0x112233u);
     }
     ft_hook_func_80022FD4 = table; ft_hook_Sce_flag_test = flag;
-    ft_hook_func_8002EA50 = spawn; ft_hook_func_800371A0 = block;
+    ft_hook_Stage_spawn_entry_list = spawn; ft_hook_func_800371A0 = block;
     ft_hook_Map_overlay_select_stage_row = mode; ft_hook_st0c_entry_tail = tail;
     for (e = 0; e < 5; e++) for (scene = 0; scene < 256; scene++) for (f = 0; f < 2; f++) {
         effects = (scene + e) & 7; flag_result = f;
@@ -125,7 +125,7 @@ void functest_st0c_Stg_entry_setup(void) {
         FT_CHECK(memcmp(g_scratch, expected_scr, sizeof(expected_scr)) == 0);
     }
     ft_hook_func_80022FD4 = NULL; ft_hook_Sce_flag_test = NULL;
-    ft_hook_func_8002EA50 = NULL; ft_hook_func_800371A0 = NULL;
+    ft_hook_Stage_spawn_entry_list = NULL; ft_hook_func_800371A0 = NULL;
     ft_hook_Map_overlay_select_stage_row = NULL; ft_hook_st0c_entry_tail = NULL;
     memcpy(ps1ram, saved, sizeof(saved)); memcpy(g_scratch, saved_scr, sizeof(saved_scr));
 }

@@ -383,7 +383,7 @@ s32 rcos(s32 a);
 /* Builds the view for a camera orbiting the point `focus` (x, y, z, pad) at the distance `cam_dist` and the angles `yaw` and `pitch`:
  * saves them (D_80098678.., D_80098688..), stores the rotation (scratchpad 0xC0, its transpose at 0xE0, copied to 0x08), the camera's
  * offset rotated into view (0xF4 and 0x30..0x38) and the negated offsets (0x28..0x2C, D_800A39F0..F8). Camera_set_orbit_view,
- * func_80038370 (eye to target), the scene camera func_80038648 and Scene_view_draw call it. */
+ * func_80038370 (eye to target), the scene camera Camera_scene_reset and Scene_view_draw call it. */
 void Camera_build_orbit_matrix(s32 *focus, s32 cam_dist, s32 yaw, s32 pitch) {
     s32 dist;
     VECTOR p;
@@ -533,7 +533,7 @@ void Camera_replace_queued_command(s32 command_address);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 /* m7-mainfix1: 86 differing lines, 628/588 B; independent assembly model
- * and mutant checks in src/pc/functest/func_80038648.c. */
+ * and mutant checks in src/pc/functest/Camera_scene_reset.c. */
 extern s32 D_80098670, D_80098674, D_8009867C, D_80098680, D_80098698;
 extern s32 D_80097D30, D_80097D34, D_80097D38, D_80097D3C, D_80097D40, D_80097D44;
 extern s32 Camera_distance_blend_active, Camera_distance_blend_frames, Camera_distance_blend_target;
@@ -547,7 +547,7 @@ void Camera_distances_reset(void);
  * puts the player's position (D_800B51C4/C6/C8) in the four vector slots (+0x48, +0x68, +0x88, +0x98), zeroes the camera's globals,
  * sets their tuning words, clears the 16-word table ending at D_8009A598 and starts the aim (Camera_build_orbit_matrix on the +0x48 vector), the
  * record queue (Camera_replace_queued_command) and the mode (Camera_distances_reset). */
-void func_80038648(void) {
+void Camera_scene_reset(void) {
     u8 *b = (u8 *)&D_800A3958;
     s32 x = D_800B51C4[0];
     s32 y = D_800B51C6[0];
@@ -625,7 +625,7 @@ void func_80038648(void) {
 }
 #undef CAMW
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80038648);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", Camera_scene_reset);
 #endif
 
 #ifdef NON_MATCHING
@@ -666,7 +666,7 @@ s32 Camera_yaw_distance(s32 yaw, s32 cam_yaw);
  * the position / angle words (+0xC, +0x10, +0x14 and +0x48..+0x50 from the two goal sets at +0x24.. / +0x3C.. and +0x68.. / +0x88..) by the
  * blend byte +0xA toward the player (stepped by +9; -1 = settled) or, settled and not locked (+1), follows the player with a speed-dependent
  * turn (D_80097D28, from D_800B5264 and Camera_yaw_limit / Camera_yaw_distance) and a distance word D_80097D2C (0x200..0x300, grown by 10 while the
- * collision probe func_80049C54 on the +0x98 vector says clear, held 0x3C frames, shrunk otherwise); 1, 2, 3 and 5 wait for the button bit
+ * collision probe Map_probe_move_blocked on the +0x98 vector says clear, held 0x3C frames, shrunk otherwise); 1, 2, 3 and 5 wait for the button bit
  * 0x400 of D_800C0D92 to go to the next state (2 and 3 follow the object whose address is at +0xE0, 3 and 5 the player); 4 turns the angle
  * toward the player's by at most 0x60 a frame and then calls Camera_replace_queued_command; 6 does nothing. Then the camera is aimed with Camera_build_orbit_matrix:
  * blended by the fade bytes +2 / +3 (0x100 - +3 steps, +2 of them) with the second goal set (+0x30, +0x34, +0x38, +0x78..+0x80), the angle
@@ -771,7 +771,7 @@ void Camera_scene_step(void) {
                     D_80098660 = cam->f98;
                     D_80098662 = cam->f9C;
                     D_80098664 = cam->fA0;
-                    if (func_80049C54((u8 *)&D_80098660, (u8 *)&D_80098660, (s32 *)D_80097D60, 0xFFFF) == 0) {
+                    if (Map_probe_move_blocked((u8 *)&D_80098660, (u8 *)&D_80098660, (s32 *)D_80097D60, 0xFFFF) == 0) {
                         D_80097D48 = 0x3C;
                         D_80097D2C += 0xA;
                     } else if (D_80097D48 == 0) {

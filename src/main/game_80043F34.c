@@ -858,7 +858,7 @@ void StgFx_launch_shot_effect(u8 *rec) {
     fx->acc_y = 5;
 }
 
-/* State 3 of the effect record: moves it for 0x10 steps (the counter +0xA) while func_80049C54 finds no obstacle on the way (it is handed the position +0x1C twice, no vector and the
+/* State 3 of the effect record: moves it for 0x10 steps (the counter +0xA) while Map_probe_move_blocked finds no obstacle on the way (it is handed the position +0x1C twice, no vector and the
  * byte +1): sets the two words +0x14 = 0x3D48002E and +0x18 from the counter (n << 3 | n << 11 | n << 19 | 0x2E000000), adds the acceleration halves +0x28..+0x2C to the velocity +0x30..+0x34
  * and the velocity to the position, +0x26 += 8. When the counter ran out or the probe hit something, moves to state 4. */
 void StgFx_move_shot_effect(u8 *rec) {
@@ -866,7 +866,7 @@ void StgFx_move_shot_effect(u8 *rec) {
     int green_and_code; /* the green channel and command byte are kept in their own int: the plain one-expression forms schedule the shifts differently (permuter) */
     u32 steps_left;
 
-    if (func_80049C54(&rec[0x1C] /* PS1-layout: the position */, &rec[0x1C] /* PS1-layout */, NULL, fx->f01) == 0) {
+    if (Map_probe_move_blocked(&rec[0x1C] /* PS1-layout: the position */, &rec[0x1C] /* PS1-layout */, NULL, fx->f01) == 0) {
         fx->f14 = 0x3D48002E;
         steps_left = fx->steps_left;
         fx->f18 = ((steps_left << 3) | (green_and_code = (steps_left << 11) | 0x2E000000)) | (steps_left << 19);

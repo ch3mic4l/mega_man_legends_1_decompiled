@@ -13,7 +13,7 @@
  *        The follow (+0xA negative): only when +1 is 0; +8 == 3: +0x10 = yaw + 0x800. Else +0x48 / +0x4C / +0x50 = the player (y less +0x5C); then +0x10 = yaw + 0x800 when D_80098668 is 1,
  *        else d = |the speed halfword D_800B5264| (stored in D_80098694): d >= 0x48: D_80097D28 += 6, at most 0x48; 0 < d < 0x48: D_80097D28 = d * 7 / 8; d == 0: t = Camera_yaw_distance(yaw
  *        + 0x800) (the asm also passes +0x10 in a1), D_80097D28 = 0x80 when t >= 0x200, else t / 4, at least 0x18; then +0x10 = Camera_yaw_limit(yaw + 0x800, D_80097D28, 0x200).
- *        Then, with the byte D_800B55FD == 1, the halfwords D_80098660/62/64 = the words +0x98/+0x9C/+0xA0 and func_80049C54(&D_80098660, &D_80098660, D_80097D60, 0xFFFF): 0 gives
+ *        Then, with the byte D_800B55FD == 1, the halfwords D_80098660/62/64 = the words +0x98/+0x9C/+0xA0 and Map_probe_move_blocked(&D_80098660, &D_80098660, D_80097D60, 0xFFFF): 0 gives
  *        D_80097D48 = 0x3C and D_80097D2C += 10; otherwise (and without the byte) D_80097D48 counts down, or at 0 D_80097D2C -= 10. D_80097D2C is held to 0x200..0x300 and +0xC = it.
  *     1: the button bit 0x400 of D_800C0D92 (lhu) sets +5 = 2.   2: the bit sets +5 = 3; with +0xE0 nonzero, +0x48 / +0x4C / +0x50 = the object's halfwords +0x14, +0x16 - +0x5C, +0x18 and
  *        +0x10 = its +0x56 + 0x800.   3: the bit sets +5 = 5 and goes to the player follow of 5; else, with +0xE0 nonzero, the same three without +0x10.
@@ -23,7 +23,7 @@
  *     ((+0x78 * t3 + +0x48 * t2) / t1, the same of +0x7C/+0x4C, of +0x80/+0x50; its fourth word never written) and Camera_build_orbit_matrix(vec, (+0x30, +0xC), (+0x34, a2), (+0x38, +0x14) blended
  *     the same way), return. t2 zero: +0x4C -= the shake byte +7; Camera_build_orbit_matrix(block + 0x48, +0xC, +0x10 + +0x1C, +0x14 + +0x20); then +7 (read again) counts down by 10 to 0.
  *
- * The callees: Camera_build_eye and Camera_step_behind_player through the generic hook (FTG_1E550 by --wrap, FTG_392CC a FUNCTEST_DOUBLES double), func_80049C54 and Camera_build_orbit_matrix through their own hooks (the second a FUNCTEST_DOUBLES
+ * The callees: Camera_build_eye and Camera_step_behind_player through the generic hook (FTG_1E550 by --wrap, FTG_392CC a FUNCTEST_DOUBLES double), Map_probe_move_blocked and Camera_build_orbit_matrix through their own hooks (the second a FUNCTEST_DOUBLES
  * double), all recorded in order with their arguments and the probe's halfwords at the call; the probe answers `r49`, the aim may store a byte into +7 (`fx7`: the asm reads +7 again after it).
  * Camera_run_queued_command runs for real with its count word Camera_command_count at 0 (it returns at once), Camera_yaw_distance and Camera_yaw_limit run for real (both MATCHING, tested on their own),
  * Camera_replace_queued_command is empty. The vector's fourth word is not compared (the C writes 0 there, the asm leaves the stack).
@@ -47,7 +47,7 @@ void Camera_build_eye(void);
 void Camera_step_behind_player(void);
 s32 Camera_yaw_distance(s32 yaw, s32 cam_yaw);
 s32 Camera_yaw_limit(s32 yaw, s32 margin, s32 step);
-s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
+s32 Map_probe_move_blocked(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
 void Camera_build_orbit_matrix(s32 *vec, s32 a1, s32 a2, s32 a3);
 
 #define CAM 0x000A3958u   /* D_800A3958, the camera block */
@@ -298,7 +298,7 @@ static void model(void) {
             put16(H660, CW(FL(F_PROBESWAP) ? 0x9C : 0x98));
             put16(H660 + 2, CW(FL(F_PROBESWAP) ? 0x98 : 0x9C));
             put16(H660 + 4, CW(0xA0));
-            if (func_80049C54(ps1ram + H660, ps1ram + H660, (s32 *)(ps1ram + D60), 0xFFFF) == 0) {
+            if (Map_probe_move_blocked(ps1ram + H660, ps1ram + H660, (s32 *)(ps1ram + D60), 0xFFFF) == 0) {
                 cov[P_CLEAR]++;
                 wr32(D48, 0x3C);
                 wr32(D2C, rd32(D2C) + 10);
@@ -433,12 +433,12 @@ static void set_hooks(Log *l) {
     cur = l;
     in_test = 1;
     ft_gen_hook = gen_hook;
-    ft_hook_func_80049C54 = probe;
+    ft_hook_Map_probe_move_blocked = probe;
     ft_hook_Camera_build_orbit_matrix = aim;
 }
 static void clear_hooks(void) {
     ft_gen_hook = NULL;
-    ft_hook_func_80049C54 = NULL;
+    ft_hook_Map_probe_move_blocked = NULL;
     ft_hook_Camera_build_orbit_matrix = NULL;
     in_test = 0;
     cur = NULL;

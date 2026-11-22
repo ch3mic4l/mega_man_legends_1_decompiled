@@ -1,4 +1,4 @@
-/* Hooks for the callees pc_functest links with `--wrap` (tools/pc/configure_pc.py, rule `linkfunctest`): func_80049C54 (the move probe), func_80030628 (C now; it calls SetRotMatrix, SetTransMatrix and RotTrans, which have an HLE since m7-gtemat2, so the double stays only for the recorded calls) and
+/* Hooks for the callees pc_functest links with `--wrap` (tools/pc/configure_pc.py, rule `linkfunctest`): Map_probe_move_blocked (the move probe), func_80030628 (C now; it calls SetRotMatrix, SetTransMatrix and RotTrans, which have an HLE since m7-gtemat2, so the double stays only for the recorded calls) and
  * Math_steer_direction (FUNCTIONAL since m7-userpath18, its own test; a recording double in func_800364B0.c and Chase_step_toward_object.c; a FUNCTEST_DOUBLES entry, wraps.c) and func_80047228 (asm; st00_func_80102600.c). A game call of one of them goes to `__wrap_<name>` (wraps.c): with the hook NULL it calls `__real_<name>`, the
  * production function, so a test that sets no hook sees the callee unchanged; a test that sets one replaces the callee for
  * its own run and puts the hook back to NULL at its end. */
@@ -55,7 +55,7 @@ typedef s32 FtFlagQuery(u32 n);                  /* Sce_flag_test */
 typedef void FtStore54(u32 *tab);                /* func_80022FD4 */
 typedef s32 FtCell(s16 *p);                      /* Map_cell_tile */
 typedef s32 FtSwap(s32 slot, s32 key);           /* func_8003AC9C */
-typedef void FtSpawn(u8 *list, s32 place);       /* func_8002EA50 */
+typedef void FtSpawn(u8 *list, s32 place);       /* Stage_spawn_entry_list */
 typedef void FtEnv(u8 *src, u8 *p);              /* func_800371A0 */
 typedef void FtMode(s32 arg);                    /* Map_overlay_select_stage_row */
 typedef void FtRow(void *a, void *b);            /* func_8001E4C4 */
@@ -73,7 +73,7 @@ extern FtSupportLookup *ft_hook_func_8002FA10;
 extern FtStore54 *ft_hook_func_80022FD4;
 extern FtCell *ft_hook_Map_cell_tile;
 extern FtSwap *ft_hook_func_8003AC9C;
-extern FtSpawn *ft_hook_func_8002EA50;
+extern FtSpawn *ft_hook_Stage_spawn_entry_list;
 extern FtEnv *ft_hook_func_800371A0;
 extern FtMode *ft_hook_Map_overlay_select_stage_row;
 extern FtRow *ft_hook_func_8001E4C4;
@@ -147,7 +147,7 @@ extern FtBearing *ft_hook_func_80031198;
 typedef s32 FtBearingW(VECTOR *a, VECTOR *b);
 extern FtBearingW *ft_hook_func_800310CC;
 
-extern FtMoveProbe *ft_hook_func_80049C54;
+extern FtMoveProbe *ft_hook_Map_probe_move_blocked;
 extern FtObjProbe *ft_hook_func_80030628;
 extern FtSteer *ft_hook_Math_steer_direction;
 extern FtHitFx *ft_hook_Player_start_hit_effect;
@@ -673,11 +673,11 @@ extern FtSub42734 *ft_hook_Weapon_dispatch_normal;
 typedef void FtSub426F8(u8 *arg0);
 extern FtSub426F8 *ft_hook_Weapon_dispatch_special;
 
-/* func_8003EEC0 (src/main/game_8003BE40.c, FUNCTIONAL; src/pc/functest/func_8003EEC0.c): its seven asm callees through ONE recording hook, `ft_hook_func_8003EEC0(fn, a, b, c, d)` (FTE_ number,
+/* Actor_action_aim_target (src/main/game_8003BE40.c, FUNCTIONAL; src/pc/functest/Actor_action_aim_target.c): its seven asm callees through ONE recording hook, `ft_hook_Actor_action_aim_target(fn, a, b, c, d)` (FTE_ number,
  * up to four arguments, a pointer as the host pointer cast to long long, a value sign-extended); the hook returns the callee's result (void callees: ignored). NULL (every other test) calls the
  * production function. */
 typedef long long FtEecHook(int fn, long long a, long long b, long long c, long long d);
-extern FtEecHook *ft_hook_func_8003EEC0;
+extern FtEecHook *ft_hook_Actor_action_aim_target;
 enum { FTE_3F224 = 1, FTE_3F188, FTE_41EF4, FTE_42094, FTE_39630, FTE_31268, FTE_3129C };
 
 /* Stage_choice_setup (src/main/game_8003B5B4.c, MATCHING since m7-q34type1, its functest dropped; the hook is NULL now, kept for a later test): its four asm callees through ONE recording hook, `ft_hook_Stage_choice_setup(fn, a, b, c, d, e)` (FTT_ number, up to five

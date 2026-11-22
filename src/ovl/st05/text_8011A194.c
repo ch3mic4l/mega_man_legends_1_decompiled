@@ -2029,7 +2029,7 @@ s32 func_800302E4(u8 *, u8 *);
 void func_80037738(s32 a, s32 b);
 
 /* Called by func_8011BF0C on even counts: spawns fx kind 7 on the ground ahead of the record (distance (state + 4) << 6 along
- * f56 + 0x800). Clears mask 0x40 of f440 (ends the wave) when it is past range (state >= 0x3D), when func_80049C54 hits a tile
+ * f56 + 0x800). Clears mask 0x40 of f440 (ends the wave) when it is past range (state >= 0x3D), when Map_probe_move_blocked hits a tile
  * (then func_80037738(hit, 0x190)) or when the height probe is below -0x80. With no fx record it still probes address 0x24 (aborts on PC). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the defined plain form is 39 lines off / score 426, 440 B against
@@ -2063,7 +2063,7 @@ void St05_step_ground_wave(StgRec *rec) {
         rec->f440 &= 0xFFBF;
     }
     pos += 0x24; /* the effect's position copy at +0x38 */
-    hit_mask = func_80049C54(PS1_P(u8, pos), PS1_P(u8, pos), NULL, 0xFFFF);
+    hit_mask = Map_probe_move_blocked(PS1_P(u8, pos), PS1_P(u8, pos), NULL, 0xFFFF);
     if (hit_mask != 0) {
         if ((s16)func_80037BB4(hit_mask) != 0) { /* The asm tests the low signed halfword. */
             func_80037738(hit_mask, 0x190);

@@ -2,7 +2,7 @@
 /* Equivalence test of `Stg_entry_setup` (MATCHING since m7-farmhits7) of the st03 overlay (src/ovl/st03/text.c; the C symbol of the PC build is st03__Stg_entry_setup; m7-card-t9i).
  * It sets up the draw parameters of the title controller's entry D_800C1B61 selects (the sibling of st05's `Stg_entry_setup` (was `func_801008F4`), whose test is st05_Stg_entry_setup_dbl.c).
  * All six callees are replaced by **recording doubles** (test doubles of pc_functest, not the production functions; the hooks are NULL outside this test):
- *   func_80022FD4 (the table), Sce_flag_test (flag query), func_8002EA50 (spawn list), func_800371A0 (block and record), Map_overlay_select_stage_row (mode) and the asm
+ *   func_80022FD4 (the table), Sce_flag_test (flag query), Stage_spawn_entry_list (spawn list), func_800371A0 (block and record), Map_overlay_select_stage_row (mode) and the asm
  *   Stg_setup_area_locks (C since the commit after this one's, but in the same translation unit, so tools/pc/configure_pc.py FUNCTEST_OVL_DOUBLES weakens it and wraps.c defines
  *   the strong st03__Stg_setup_area_locks: the generic hook, FTG_ST03_7B4).
  * Every double logs one record at entry: the kind, both arguments (a pointer as the RAM offset it points to), a snapshot of the state the asm's stores depend on (scratchpad
@@ -30,11 +30,11 @@
  *
  * The expectation is `model()`, the asm of Stg_entry_setup step by step in its order (Stg_entry_setup.s of the matching build's split) on a copy of the start image, with its
  * registers: **the entry byte is loaded into t0 after func_80022FD4 and the branch tests use t0**; the tables after the branch read it again (the flag queries may have
- * changed it), and the block and record indices read it again after func_8002EA50. D_800C1B62 is loaded once, signed, after the draw parameters. It makes the same calls through
+ * changed it), and the block and record indices read it again after Stage_spawn_entry_list. D_800C1B62 is loaded once, signed, after the draw parameters. It makes the same calls through
  * the same record function, so the call log (count, order, arguments, snapshots) and the final 2 MiB image and scratchpad must equal the C run's.
  *
  * Independent of the model, `literal rows` state the expected call list (kind, arguments), the scratchpad 0x40..0x57 and the state bytes by literal numbers and require the
- * rest of the image to be unchanged. Flawed models (the controls: a cached entry byte after the queries or after func_8002EA50, the branches of D_800C1B62 swapped, flag 0x1A
+ * rest of the image to be unchanged. Flawed models (the controls: a cached entry byte after the queries or after Stage_spawn_entry_list, the branches of D_800C1B62 swapped, flag 0x1A
  * and 3 swapped, the 0x1A branch of entry 1 also asking flag 3, the |= 3 turned into |= 1, a wrong byte 0x44E value for entries 0 and 2 or for the others, an unsigned
  * `place`, the wrong Game_work bytes, two calls swapped, a call missing, a stray RAM store and a stray scratchpad store) run on the same cases and **must each be rejected** at
  * least once; the unflawed model must never be. The entry byte takes 0..8, 0x7F, 0x80, 0xFE and 0xFF (negative values reach the table rows before the first), D_800C1B62 any
@@ -66,11 +66,11 @@ void st03__Stg_entry_setup(void);
 #define O_BLK 0x00114D08u  /* the blocks (8 bytes apart in the index) */
 #define O_BIDX 0x00114F08u /* five words: the block index */
 #define O_T4 0x00164004u   /* five 8-byte entries x, y, w, h, word */
-#define O_STAGE 0x000C1B60u /* Game_stage; func_8002EA50 reads the halfword (the entry byte D_800C1B61 is its high byte) */
+#define O_STAGE 0x000C1B60u /* Game_stage; Stage_spawn_entry_list reads the halfword (the entry byte D_800C1B61 is its high byte) */
 #define O_356C 0x000C356Cu  /* func_80022FD4 reads this byte (-1: look at the scene record's first byte) */
 #define O_4C48 0x000C4C48u  /* the scene record; func_80022FD4 reads its first byte */
 #define O_SCEF 0x000BE378u  /* Sce_flag: Sce_flag_test reads the byte (flag >> 3) */
-#define O_88 0x000C1B88u    /* the word func_8002EA50 compares with the stage for a kind 0x60 entry of selector 0x11 */
+#define O_88 0x000C1B88u    /* the word Stage_spawn_entry_list compares with the stage for a kind 0x60 entry of selector 0x11 */
 #define O_PLACED 0x0009888Cu /* D_8009888C: read and written for a kind 0 entry */
 #define O_7E0 0x001152E0u   /* st03 D_801152E0 (Stg_setup_area_locks compares it with 1) */
 #define O_7E4 0x001152E4u   /* st03 D_801152E4: the 8-byte table Stg_setup_area_locks hands to func_8001E4C4 */
@@ -86,7 +86,7 @@ void st03__Stg_entry_setup(void);
 #define NREC 5u             /* records of a spawn list (up to), terminator not counted */
 #define LSTMAX 9u           /* the snapshot walks up to this many 20-byte records (an unterminated list stops here) */
 
-/* the in-use words of the six pools func_8002EA50's helpers allocate from (func_80031418/498/518/618/6BC/734): the only state they read */
+/* the in-use words of the six pools Stage_spawn_entry_list's helpers allocate from (func_80031418/498/518/618/6BC/734): the only state they read */
 static const u32 POOLW[] = {0x000987E8u, 0x00098B20u, 0x000987CCu, 0x00098838u, 0x0009883Cu, 0x000987ECu, 0x000989CCu};
 
 enum { K_Q = 1, K_22, K_EA, K_71, K_DC, K_7B, K_N };
@@ -123,7 +123,7 @@ enum {
     F_NONE, F_CACHE_IDX, F_CACHE_IDX2, F_B62_SWAP, F_Q_SWAP, F_Q3_ALWAYS, F_OR1, F_E0_ZERO, F_DEF_ONE, F_PLACE_U, F_89_WRONG, F_ORDER, F_NO_DC, F_NO_7B, F_STRAY_RAM, F_STRAY_SCR,
     F_B1_NO_8B, F_NFLAW
 };
-static const char *const FLAW_NAME[F_NFLAW] = {"none", "cached entry byte (tables after the queries)", "cached entry byte (after func_8002EA50)", "D_800C1B62 branches swapped",
+static const char *const FLAW_NAME[F_NFLAW] = {"none", "cached entry byte (tables after the queries)", "cached entry byte (after Stage_spawn_entry_list)", "D_800C1B62 branches swapped",
                                                "flags 0x1A and 3 swapped", "flag 3 also asked after 0x1A", "|= 1", "entry 0/2 byte 0x44E zero", "default byte 0x44E one",
                                                "unsigned place", "Game_work byte 0x89 wrong", "calls swapped (800371A0 before 8002EA50)", "Map_overlay_select_stage_row never called",
                                                "Stg_setup_area_locks never called", "stray RAM store", "stray scratchpad store", "entry 1 (b62 != 0) leaves 0x8B"};
@@ -184,7 +184,7 @@ static int is_term(u32 off) { return in_ram(off, 1) && (s8)ps1ram[off] == -1; }
  *   Sce_flag_test(n)      the flag number and the byte (n >> 3) of Sce_flag;
  *   func_80022FD4(tab)    D_800C356C, the scene record's first byte, the eleven table words (44 bytes) and, for each word that is not null, the 22 bytes (eleven
  *                         halfwords) of the record it points to;
- *   func_8002EA50(l, p)   place, every 20-byte record of the list up to and including the one whose flag byte is -1 (a list without one: the first LSTMAX records), the word D_800C1B88,
+ *   Stage_spawn_entry_list(l, p)   place, every 20-byte record of the list up to and including the one whose flag byte is -1 (a list without one: the first LSTMAX records), the word D_800C1B88,
  *                         Game_stage's halfword, D_8009888C and the seven in-use words of the six pools its helpers allocate from;
  *   func_800371A0(s, p)   the 256 bytes at s and the 40 at p (nothing else: its stores and the libgpu calls read only these);
  *   Map_overlay_select_stage_row(0)      nothing but its argument: a zero argument stores Map_overlay_flags and returns before the table;
@@ -346,7 +346,7 @@ static long long h_gen(int kind, long long a, long long b, long long c) {
 static void install(void) {
     ft_hook_Sce_flag_test = h_q;
     ft_hook_func_80022FD4 = h_22;
-    ft_hook_func_8002EA50 = h_ea;
+    ft_hook_Stage_spawn_entry_list = h_ea;
     ft_hook_func_800371A0 = h_71;
     ft_hook_Map_overlay_select_stage_row = h_dc;
     ft_gen_hook = h_gen;
@@ -355,7 +355,7 @@ static void install(void) {
 static void uninstall(void) {
     ft_hook_Sce_flag_test = NULL;
     ft_hook_func_80022FD4 = NULL;
-    ft_hook_func_8002EA50 = NULL;
+    ft_hook_Stage_spawn_entry_list = NULL;
     ft_hook_func_800371A0 = NULL;
     ft_hook_Map_overlay_select_stage_row = NULL;
     ft_gen_hook = NULL;
@@ -437,7 +437,7 @@ static void model(void) {
         call(K_EA, ea_a, (u32)place);
     } else {
         call(K_EA, ea_a, (u32)place);
-        a1 = (flaw == F_CACHE_IDX2 ? t0 : sb(O_IDX)); /* the reload after func_8002EA50 */
+        a1 = (flaw == F_CACHE_IDX2 ? t0 : sb(O_IDX)); /* the reload after Stage_spawn_entry_list */
         v1 = a1 * 4;
         a1 = (v1 + a1) * 8; /* 40 * entry */
         a0 = (s32)rd32(O_BIDX + (u32)v1);
@@ -1040,8 +1040,8 @@ static const Row ROWS[] = {
     /* 12: entry 0 becomes 3 during the first flag query: the branch was decided by t0 = 0 (byte 0x44E = 1), the tables after it are entry 3's (the word at 0x50, the spawn list,
      * the block, the record) */
     {{"row 12: entry byte becomes 3 during the query", 0, 0, 1, {1, 0}, {{K_Q, 0, O_IDX, 3}}, 1, 0, 0}, 6, {{K_22, TAB(0), 0}, {K_Q, 0x1A, 0}, TAIL(3, 1)}, 0, 3, I89, I8A, I8B, IP0, 1},
-    /* 13: entry 0 becomes 4 during func_8002EA50: the block and the record are entry 4's, the spawn list entry 0's */
-    {{"row 13: entry byte becomes 4 during func_8002EA50", 0, 0, 1, {0, 0}, {{K_EA, 0, O_IDX, 4}}, 1, 0, 0}, 6,
+    /* 13: entry 0 becomes 4 during Stage_spawn_entry_list: the block and the record are entry 4's, the spawn list entry 0's */
+    {{"row 13: entry byte becomes 4 during Stage_spawn_entry_list", 0, 0, 1, {0, 0}, {{K_EA, 0, O_IDX, 4}}, 1, 0, 0}, 6,
      {{K_22, TAB(0), 0}, {K_Q, 0x1A, 0}, {K_EA, LST(0), 1}, {K_71, SRC(4), REC(4)}, {K_DC, 0, 0}, {K_7B, 0, 0}}, 0, 0, I89, I8A, I8B, IP0, 0},
     /* 14: entry 0 becomes 1 during func_80022FD4: t0 = 1 (the branch of entry 1, flag 0x1A set), the rectangle is entry 1's */
     {{"row 14: entry byte becomes 1 during func_80022FD4", 0, 0, 1, {1, 0}, {{K_22, 0, O_IDX, 1}}, 1, 0, 0}, 6, {{K_22, TAB(0), 0}, {K_Q, 0x1A, 0}, TAIL(1, 1)}, 1, 1, 3, 1, 0, IP0, 1},

@@ -72,13 +72,13 @@ extern s8 D_800B55FE[];
 extern s8 D_800C1B88;
 extern s8 D_800C356D;
 void func_80022FD4(u32 *tab);
-void func_8002EA50(u8 *, s32);
+void Stage_spawn_entry_list(u8 *, s32);
 void func_800371A0(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st0b's copy of the family in the st0f..st1e overlays): the entry's rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47 and
  * its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after func_80022FD4 on the entry's list; D_800B55FE is set to 1, and if D_800C1B88 is set D_800C1B89
- * becomes 8 and D_800C1B8A 0; then the spawn list (func_8002EA50), the block and record (func_800371A0), Map_overlay_select_stage_row(0) and the controller's next step func_80100570 follow. */
+ * becomes 8 and D_800C1B8A 0; then the spawn list (Stage_spawn_entry_list), the block and record (func_800371A0), Map_overlay_select_stage_row(0) and the controller's next step func_80100570 follow. */
 void Stg_entry_setup(void) {
     s32 rect_off; /* byte offset 8 * entry into the rectangle table; reused for the entry's word once the corners are read (matching form) */
     s32 x, y, w, h;
@@ -108,7 +108,7 @@ void Stg_entry_setup(void) {
     }
     extra = &D_801195EC[entry];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
-    func_8002EA50(PS1_P(u8, D_80119554[entry]), D_800C356D);
+    Stage_spawn_entry_list(PS1_P(u8, D_80119554[entry]), D_800C356D);
     rec = D_800C1B61[0];
     func_800371A0((u8 *)&D_8011974C[D_80119774[rec] * 8], &D_8011960C[rec * 40]);
     Map_overlay_select_stage_row(0);

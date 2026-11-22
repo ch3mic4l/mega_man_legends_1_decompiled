@@ -35,7 +35,7 @@
 
 #include <stdint.h>
 
-FtMoveProbe *ft_hook_func_80049C54;
+FtMoveProbe *ft_hook_Map_probe_move_blocked;
 FtObjProbe *ft_hook_func_80030628;
 FtSteer *ft_hook_Math_steer_direction;
 FtHitFx *ft_hook_Player_start_hit_effect;
@@ -53,7 +53,7 @@ FtMapQuad *ft_hook_Map_scan_columns;
 FtMapQuad *ft_hook_Map_scan_rows;
 FtMapDrain *ft_hook_Map_draw_queued_tiles;
 
-s32 __real_func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
+s32 __real_Map_probe_move_blocked(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
 s32 __real_func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s32 c);
 SVECTOR *__real_Math_steer_direction(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
 void __real_Player_start_hit_effect(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side);
@@ -122,8 +122,8 @@ void Map_draw_queued_tiles(void) {
 }
 
 /* the wrapper has the production type (movecheck.h); the recording hook keeps its own (SVECTOR) interface, the arguments are converted at the hook boundary */
-s32 __wrap_func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3) {
-    return ft_hook_func_80049C54 != NULL ? ft_hook_func_80049C54((SVECTOR *)pos, (SVECTOR *)pos2, (u8 *)vec, arg3) : __real_func_80049C54(pos, pos2, vec, arg3);
+s32 __wrap_Map_probe_move_blocked(u8 *pos, u8 *pos2, s32 *vec, u32 arg3) {
+    return ft_hook_Map_probe_move_blocked != NULL ? ft_hook_Map_probe_move_blocked((SVECTOR *)pos, (SVECTOR *)pos2, (u8 *)vec, arg3) : __real_Map_probe_move_blocked(pos, pos2, vec, arg3);
 }
 
 s32 __wrap_func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s32 c) {
@@ -195,7 +195,7 @@ void st0c__func_80100DE8(void) {
 FtStore54 *ft_hook_func_80022FD4;
 FtCell *ft_hook_Map_cell_tile;
 FtSwap *ft_hook_func_8003AC9C;
-FtSpawn *ft_hook_func_8002EA50;
+FtSpawn *ft_hook_Stage_spawn_entry_list;
 FtEnv *ft_hook_func_800371A0;
 FtMode *ft_hook_Map_overlay_select_stage_row;
 FtRow *ft_hook_func_8001E4C4;
@@ -205,7 +205,7 @@ s32 __real_Sce_flag_test(u32 n);
 void __real_func_80022FD4(u32 *tab);
 s32 __real_Map_cell_tile(s16 *p);
 s32 __real_func_8003AC9C(s32 slot, s32 key);
-void __real_func_8002EA50(u8 *list, s32 place);
+void __real_Stage_spawn_entry_list(u8 *list, s32 place);
 void __real_func_800371A0(u8 *src, u8 *p);
 void __real_Map_overlay_select_stage_row(s32 arg);
 void __real_func_8001E4C4(u8 *a, u8 *b);
@@ -231,11 +231,11 @@ s32 __wrap_func_8003AC9C(s32 slot, s32 key) {
     return ft_hook_func_8003AC9C != NULL ? ft_hook_func_8003AC9C(slot, key) : __real_func_8003AC9C(slot, key);
 }
 
-void __wrap_func_8002EA50(u8 *list, s32 place) {
-    if (ft_hook_func_8002EA50 != NULL) {
-        ft_hook_func_8002EA50(list, place);
+void __wrap_Stage_spawn_entry_list(u8 *list, s32 place) {
+    if (ft_hook_Stage_spawn_entry_list != NULL) {
+        ft_hook_Stage_spawn_entry_list(list, place);
     } else {
-        __real_func_8002EA50(list, place);
+        __real_Stage_spawn_entry_list(list, place);
     }
 }
 
@@ -1280,8 +1280,8 @@ void __wrap_func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b) {
 /* Every `__real_` and `__wrap_` entry point has the production type: the compiler compares each with the declaration the definition and its callers share (actorhelpers.h,
  * mojislot.h, movecheck.h, scene.h, stgmove.h, stgqueue.h). The recording hooks (wraps.h) are their own interface; the wrappers convert the arguments at that boundary.
  * Math_steer_direction and func_8003AC24 are defined here under the production name (a conflicting type is a compile error); st05's func_80107DB4 (C, in an overlay, a FUNCTEST_OVL_DOUBLES entry) is `void (void)` like its production definition. */
-_Static_assert(FT_SAME_TYPE(__real_func_80049C54, func_80049C54), "__real_func_80049C54 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80049C54, func_80049C54), "__wrap_func_80049C54 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Map_probe_move_blocked, Map_probe_move_blocked), "__real_Map_probe_move_blocked vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Map_probe_move_blocked, Map_probe_move_blocked), "__wrap_Map_probe_move_blocked vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80030628, func_80030628), "__real_func_80030628 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80030628, func_80030628), "__wrap_func_80030628 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80047228, func_80047228), "__real_func_80047228 vs its declaration");
@@ -1294,8 +1294,8 @@ _Static_assert(FT_SAME_TYPE(__real_Map_cell_tile, Map_cell_tile), "__real_Map_ce
 _Static_assert(FT_SAME_TYPE(__wrap_Map_cell_tile, Map_cell_tile), "__wrap_Map_cell_tile vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8003AC9C, func_8003AC9C), "__real_func_8003AC9C vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_8003AC9C, func_8003AC9C), "__wrap_func_8003AC9C vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8002EA50, func_8002EA50), "__real_func_8002EA50 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_8002EA50, func_8002EA50), "__wrap_func_8002EA50 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Stage_spawn_entry_list, Stage_spawn_entry_list), "__real_Stage_spawn_entry_list vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Stage_spawn_entry_list, Stage_spawn_entry_list), "__wrap_Stage_spawn_entry_list vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_800371A0, func_800371A0), "__real_func_800371A0 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_800371A0, func_800371A0), "__wrap_func_800371A0 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Start_strip_digits_draw, Start_strip_digits_draw), "__real_Start_strip_digits_draw vs its declaration");
@@ -1630,51 +1630,51 @@ s32 *__wrap_Offset_rotate_y(s32 *out, s32 ang, s16 a2, s16 a3, s16 d) {
     return ret;
 }
 
-/* func_8003EEC0's seven asm callees (wraps.h, FTE_*): the hook when a test sets one, else the production function (a stub on the PC) */
-FtEecHook *ft_hook_func_8003EEC0;
+/* Actor_action_aim_target's seven asm callees (wraps.h, FTE_*): the hook when a test sets one, else the production function (a stub on the PC) */
+FtEecHook *ft_hook_Actor_action_aim_target;
 
 #define FTE_R(K, NAME, PARAMS, CALL, A, B, C, D)                                                                                                          \
     s32 __real_##NAME PARAMS;                                                                                                                             \
     s32 __wrap_##NAME PARAMS {                                                                                                                            \
-        return ft_hook_func_8003EEC0 != NULL ? (s32)ft_hook_func_8003EEC0(K, FTG_ARG(A), FTG_ARG(B), FTG_ARG(C), FTG_ARG(D)) : __real_##NAME CALL;         \
+        return ft_hook_Actor_action_aim_target != NULL ? (s32)ft_hook_Actor_action_aim_target(K, FTG_ARG(A), FTG_ARG(B), FTG_ARG(C), FTG_ARG(D)) : __real_##NAME CALL;         \
     }
 #define FTE_V(K, NAME, PARAMS, CALL, A, B, C, D)                                                                                                          \
     void __real_##NAME PARAMS;                                                                                                                            \
     void __wrap_##NAME PARAMS {                                                                                                                           \
-        if (ft_hook_func_8003EEC0 != NULL) {                                                                                                              \
-            ft_hook_func_8003EEC0(K, FTG_ARG(A), FTG_ARG(B), FTG_ARG(C), FTG_ARG(D));                                                                     \
+        if (ft_hook_Actor_action_aim_target != NULL) {                                                                                                              \
+            ft_hook_Actor_action_aim_target(K, FTG_ARG(A), FTG_ARG(B), FTG_ARG(C), FTG_ARG(D));                                                                     \
         } else {                                                                                                                                          \
             __real_##NAME CALL;                                                                                                                           \
         }                                                                                                                                                 \
     }
 
-/* Actor_manual_aim_requested and Actor_turn_heading are C in func_8003EEC0's own unit (FUNCTEST_DOUBLES): the strong definition below is what the caller reaches, the production body is `__real_Actor_manual_aim_requested` */
+/* Actor_manual_aim_requested and Actor_turn_heading are C in Actor_action_aim_target's own unit (FUNCTEST_DOUBLES): the strong definition below is what the caller reaches, the production body is `__real_Actor_manual_aim_requested` */
 s32 __real_Actor_manual_aim_requested(u8 *rec, s32 a);
 s32 Actor_manual_aim_requested(u8 *rec, s32 a) {
-    return ft_hook_func_8003EEC0 != NULL ? (s32)ft_hook_func_8003EEC0(FTE_3F224, FTG_ARG(rec), FTG_ARG(a), 0, 0) : __real_Actor_manual_aim_requested(rec, a);
+    return ft_hook_Actor_action_aim_target != NULL ? (s32)ft_hook_Actor_action_aim_target(FTE_3F224, FTG_ARG(rec), FTG_ARG(a), 0, 0) : __real_Actor_manual_aim_requested(rec, a);
 }
 void __real_Actor_turn_heading(u8 *rec, s32 a, s32 b);
 void Actor_turn_heading(u8 *rec, s32 a, s32 b) {
-    if (ft_hook_func_8003EEC0 != NULL) {
-        ft_hook_func_8003EEC0(FTE_3F188, FTG_ARG(rec), FTG_ARG(a), FTG_ARG(b), 0);
+    if (ft_hook_Actor_action_aim_target != NULL) {
+        ft_hook_Actor_action_aim_target(FTE_3F188, FTG_ARG(rec), FTG_ARG(a), FTG_ARG(b), 0);
     } else {
         __real_Actor_turn_heading(rec, a, b);
     }
 }
-/* Actor_aim_pitch_from_input is C in func_8003EEC0's own unit too (FUNCTEST_DOUBLES) */
+/* Actor_aim_pitch_from_input is C in Actor_action_aim_target's own unit too (FUNCTEST_DOUBLES) */
 void __real_Actor_aim_pitch_from_input(u8 *rec, s32 a, s32 b);
 void Actor_aim_pitch_from_input(u8 *rec, s32 a, s32 b) {
-    if (ft_hook_func_8003EEC0 != NULL) {
-        ft_hook_func_8003EEC0(FTE_41EF4, FTG_ARG(rec), FTG_ARG(a), FTG_ARG(b), 0);
+    if (ft_hook_Actor_action_aim_target != NULL) {
+        ft_hook_Actor_action_aim_target(FTE_41EF4, FTG_ARG(rec), FTG_ARG(a), FTG_ARG(b), 0);
     } else {
         __real_Actor_aim_pitch_from_input(rec, a, b);
     }
 }
-/* Actor_aim_turn_step is C in func_8003EEC0's own unit too (FUNCTEST_DOUBLES; its own test calls the double with no hook set, which runs the production body) */
+/* Actor_aim_turn_step is C in Actor_action_aim_target's own unit too (FUNCTEST_DOUBLES; its own test calls the double with no hook set, which runs the production body) */
 s32 __real_Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force);
 s32 Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
-    if (ft_hook_func_8003EEC0 != NULL) {
-        ft_hook_func_8003EEC0(FTE_42094, FTG_ARG(rec), FTG_ARG(turn_step), FTG_ARG(turn_limit), FTG_ARG(force));
+    if (ft_hook_Actor_action_aim_target != NULL) {
+        ft_hook_Actor_action_aim_target(FTE_42094, FTG_ARG(rec), FTG_ARG(turn_step), FTG_ARG(turn_limit), FTG_ARG(force));
         return 0;
     }
     return __real_Actor_aim_turn_step(rec, turn_step, turn_limit, force);
