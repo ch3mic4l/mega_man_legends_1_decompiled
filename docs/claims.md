@@ -1700,8 +1700,8 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle16 r1: st0b 8010E698, 8010E72C and 8010E7C0 in text_8010A110.c and their declarations in text_80116A88.c and text_80118D40.c, plus scoped symbol rows | in review |
 | farmhits (lane1) | m7-stgsingle16 r1: st03 8010B7DC scene 1F trigger in text_8010B444.c and its exact declarations in text_8010BB0C.c, text_8010CD68.c, text_8010DE18.c, text_8010E198.c, text_8010EC54.c, text_80111524.c and its scoped symbol row | in review |
 | farmhits (lane1) | m7-stgsingle16 r1: st00 80101F7C and its call in 80102058 in text_801010C4.c; scoped symbol row | released (rename restored, frame pad gate) |
-| farmhits (lane1) | m7-stgsingle16 r1: st06 80102CE8 and 801031C4 in text_8010246C.c and scoped symbol rows | in review |
-| farmhits (lane1) | m7-stgsingle16 r1: st0b text.c 80100FDC Lake entry actor mode cues and its scoped symbol row | in review |
+| farmhits (lane1) | m7-stgsingle16 r1: st06 80102CE8 and 801031C4 in text_8010246C.c and scoped symbol rows | in review: 80102CE8 only |
+| farmhits (lane1) | m7-stgsingle16 r1: st0b text.c 80100FDC Lake entry actor mode cues and its scoped symbol row | released (rename restored in 1af212181f) |
 | farmhits (lane1) | m7-stgsingle16 r1: st0a text.c 801015D4 Woods scene skip hold, its exact declarations in text_80103168.c, text_801077D4.c, text_80108794.c, text_8010F1F0.c, text_80113D90.c and text_80114268.c, and the st0a symbol row | in review |
 | farmhits (lane1) | m7-stgsingle16 r1: st02 text.c 80100874 and 80100970 Opening Flight actor cues, their exact declarations in text_80103D8C.c and the st02 symbol rows | released: class-0x40 slot availability remains unproved |
 | farmhits (lane1) | m7-stgsingle16 r1: st0b text.c 80100FDC Lake entry actor mode cues and its scoped symbol row | released: class-0x40 replacement slot availability remains unproved |

@@ -215,7 +215,7 @@ void func_80101480(StgRec *r) {
 void Game_advance_pending_chapter(void);
 extern u8 D_800C1B93[]; /* flag byte in Game_work */
 
-/* Finish the Lake Jyun boat arrival once the CD gate is clear.
+/* Finish the Lake Jyun boat arrival once the fade/loading flag D_80098A72 clears.
  * Stop the CD, load the next records, then send the player to
  * Lake Jyun entry 2 and advance the pending chapter. */
 void St0b_finish_lake_boat_arrival(StgRec *scene) {
