@@ -124,7 +124,7 @@ void func_8001DDE4(s32 arg0);
 void St15_start_scene_4A(StgRec *scene) {
     if (scene->f04 == 0) {
         func_8001DDE4(0x4A);
-        scene->f04 = (u8) (scene->f04 + 1);
+        scene->f04 = scene->f04 + 1;
     }
 }
 
