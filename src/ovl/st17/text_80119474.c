@@ -17,7 +17,7 @@ extern u8 D_80121AA8[];
 void func_800334C4(u8 *arg0);
 void func_8010B7A4(u8 *arg0);
 void func_8010534C(StgRec *);
-void func_80105388(StgRec *);
+void Stg_particle_emitter_step(StgRec *);
 void func_8010526C(StgRec *);
 void func_8011058C(void *arg0);
 void func_800319F4(u8 *arg0);
@@ -478,7 +478,7 @@ void func_80119BD4(StgRec *unused_0) {}
 extern u8 D_801226F0[];
 extern u16 D_80122A04[12]; /* three tint rows of four halfwords */
 
-u8 * func_80105530(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
+u8 * Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 void St17_draw_screen_tint(void);
 
 /* Requests entry 0 and starts the linked actor on tick zero. Sets up
@@ -498,9 +498,9 @@ void St17_step_tint_scene_cue_01(StgRec *controller) {
         func_8002EE90(0x60, 0x80);
         break;
     case 1:
-        func_80105530(D_80122A04, 4, 1, 0x14, -3, 0);
-        func_80105530(D_80122A04 + 4, 5, 2, 0x14, -4, 0);
-        func_80105530(D_80122A04 + 8, 0xA, 3, 0x14, -6, 0);
+        Stg_particle_emitter_spawn_warmed(D_80122A04, 4, 1, 0x14, -3, 0);
+        Stg_particle_emitter_spawn_warmed(D_80122A04 + 4, 5, 2, 0x14, -4, 0);
+        Stg_particle_emitter_spawn_warmed(D_80122A04 + 8, 0xA, 3, 0x14, -6, 0);
         break;
     case 21:
     case 31:
@@ -524,8 +524,8 @@ void St17_step_tint_scene_cue_02(StgRec *controller) {
         func_8002EE90(0x60, 0x80);
         break;
     case 1:
-        func_80105530(D_80122A1C, 0xA, 3, 0x14, -5, 0);
-        func_80105530(D_80122A1C + 4, 5, 1, 0x14, -6, 0);
+        Stg_particle_emitter_spawn_warmed(D_80122A1C, 0xA, 3, 0x14, -5, 0);
+        Stg_particle_emitter_spawn_warmed(D_80122A1C + 4, 5, 1, 0x14, -6, 0);
         break;
     case 2:
         break;
@@ -549,7 +549,7 @@ void St17_step_tint_scene_cue_03(StgRec *controller) {
         func_8002EE90(0x60, 0x80);
         break;
     case 1:
-        func_80105530(D_80122A2C, 0xA, 3, 0x14, -5, 0);
+        Stg_particle_emitter_spawn_warmed(D_80122A2C, 0xA, 3, 0x14, -5, 0);
         break;
     case 20:
         linked_actor = PS1_P(StgRec, controller->f30);

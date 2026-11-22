@@ -91,7 +91,7 @@ void func_80118264(StgRec *);
 void StgFx_step_growing_fade(StgFx *);
 void StgFx_step_radial_fall(StgRec *);
 void func_80116B7C(StgRec *);
-void func_80116BB8(StgRec *);
+void Stg_particle_emitter_step(StgRec *);
 void func_80116A9C(StgRec *);
 void func_800322A8(u8 *, s32, s32);
 void func_80031988(u8 *arg0);
@@ -3210,10 +3210,11 @@ void func_80116B7C(StgRec *obj) {
     PS1_FN(StgFn, D_8011CD54[obj->f08])(obj);
 }
 
-/* The same function as st02's func_801042A0 (identical asm: tools/families.py). */
-/* Periodically tries to allocate an effect near the caller's position.
- * Copies the caller's settings, adds random offsets and runs its handler. */
-void func_80116BB8(StgRec *rec) {
+/* The same function as st02's Stg_particle_emitter_step (identical asm: tools/families.py). */
+/* The particle emitter's step: every 8 ticks takes a pool record (func_80031618) at the emitter's position plus a random 0..15 on x
+ * and z, copies the emitter's settings into it and runs the particle's step +0x26 times. Stg_particle_emitter_spawn_warmed calls it n
+ * times to warm a new emitter up (the precedent is st1a MainGate_step_particle_emitter). */
+void Stg_particle_emitter_step(StgRec *rec) {
     u8 *p;
     s32 i;
     s32 r;
@@ -3254,16 +3255,16 @@ void func_80116D00(ObjHdr *h) {
         return;
     }
     if (((StgRec *)h)->f08 != 2) {
-        func_80116BB8((StgRec *)h);
+        Stg_particle_emitter_step((StgRec *)h);
         return;
     }
     func_80031988((u8 *)h);
 }
 
-/* The same function as st02's func_80104448 (identical asm: tools/families.py). */
-/* Allocates a kind 1 record and initializes it from the position and
- * settings provided. Calls func_80116BB8 to prime its updates. */
-u8 *func_80116D60(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
+/* The same function as st02's Stg_particle_emitter_spawn_warmed (identical asm: tools/families.py). */
+/* Allocates a kind 1 record (the particle emitter) and initializes it from the position and settings provided, then
+ * calls Stg_particle_emitter_step n times to warm it up (st1a MainGate_spawn_warmed_particle_emitter is the precedent). */
+u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
     u8 *p = func_80031618();
     s32 i;
 
@@ -3285,7 +3286,7 @@ u8 *func_80116D60(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
         }
         *(u32 *)(p + 0x28) = w; /* PS1-layout */
         for (i = 0; i < n; i++) {
-            func_80116BB8((StgRec *)p);
+            Stg_particle_emitter_step((StgRec *)p);
         }
     }
     return p;

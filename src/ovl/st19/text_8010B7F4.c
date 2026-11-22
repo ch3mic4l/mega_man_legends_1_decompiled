@@ -33,7 +33,7 @@ extern s8 D_800C1B62[];
 extern s32 D_801171D0;
 extern StgEnt8 D_801171D8[];
 void func_8010E7B8(StgRec *);
-void func_8010E7F4(StgRec *arg0);
+void Stg_particle_emitter_step(StgRec *arg0);
 void func_8010E6D8(StgRec *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
@@ -2040,7 +2040,7 @@ u8 *func_80031618(void);
  * u16 0x20 = rec u16 0x20 + (rand() & 0xF), word 0x14 = 0x3D48004E, byte 0x22 = (rand() & 3) * 0x20 + 0x20,
  * byte 0x23 = 0, u16 0x24 = signed f0E, byte 0xF = f0F, word 0x28 = f28, word 0x2C = a pointer to rec;
  * then func_8010E7B8(p) is called rec u16 0x26 times, rec u16 0x26 = 0 and f0B = rand() & 3. */
-void func_8010E7F4(StgRec *rec) {
+void Stg_particle_emitter_step(StgRec *rec) {
     u8 *p;
     s32 i;
     s32 r;
@@ -2080,7 +2080,7 @@ void func_8010E93C(ObjHdr *h) {
         return;
     }
     if (((StgRec *)h)->f08 != 2) {
-        func_8010E7F4((StgRec *)h);
+        Stg_particle_emitter_step((StgRec *)h);
         return;
     }
     func_80031988((u8 *)h);
@@ -2088,8 +2088,8 @@ void func_8010E93C(ObjHdr *h) {
 
 /* p = func_80031618(); if non-null: p byte 0 = 1, bytes 2, 3 = 0, byte 0xC = 0, byte 0xE = a, byte 0xF = b,
  * u16 0x1C, 0x1E, 0x20 = pos[0..2], u16 0x26 = n, byte 6 mask 0x20 set if flag != 0 else cleared, word 0x28 = w;
- * then func_8010E7F4(p) is called n times. Returns p. */
-u8 *func_8010E99C(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
+ * then Stg_particle_emitter_step(p) is called n times. Returns p. */
+u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
     u8 *p = func_80031618();
     s32 i;
 
@@ -2111,7 +2111,7 @@ u8 *func_8010E99C(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
         }
         *(u32 *)(p + 0x28) = w;
         for (i = 0; i < n; i++) {
-            func_8010E7F4((StgRec *)p);
+            Stg_particle_emitter_step((StgRec *)p);
         }
     }
     return p;

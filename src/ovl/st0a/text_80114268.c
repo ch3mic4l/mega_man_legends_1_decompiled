@@ -13,7 +13,7 @@
 #include "plwork.h"
 #include "stgreq_ids.h"
 void func_80113A68(StgRec *);
-void func_80113AA4(StgRec *);
+void Stg_particle_emitter_step(StgRec *);
 void func_80113988(StgRec *);
 void Stg_leash_obj_hover(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);

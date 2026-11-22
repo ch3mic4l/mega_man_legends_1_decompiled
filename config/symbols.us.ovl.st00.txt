@@ -140,3 +140,5 @@ St00_step_scene_flag_610_stream_cue = 0x801145F4; // type:func
 St00_step_scene_flag_615_stream_cue = 0x80114A34; // type:func
 St00_step_scene_flag_612_prompt = 0x80114774; // type:func
 St00_step_scene_flag_613_prompt = 0x80114838; // type:func
+Stg_particle_emitter_step = 0x80116BB8; // type:func
+Stg_particle_emitter_spawn_warmed = 0x80116D60; // type:func

@@ -2,9 +2,9 @@
 /* Equivalence test of the FUNCTIONAL `St17_cursor_effect_start` of the st17 overlay (src/ovl/st17/text_80109334.c; the C symbol of the PC build is st17__St17_cursor_effect_start). The expectation comes from the original
  * asm, read instruction by instruction: func_800322A8(rec, 9, 0); halfword +0x4E2 = 0x96; halfword +0x44 = 0x280; halfword +0x4E4 = 0; halfword +0x46 = 1; func_8001B2F0(0x11), func_8001B2F0(0x13)
  * (SsUtKeyOffV, recorded by the sound stub). Then four rounds i = 0..3 with j = 2 * i: a copy of the 8-byte vector rec[0x180 + 8 * D_8011BCC8[j]], its vy lowered by the byte D_8011BCC9[j], handed to
- * func_80105530(&vec, 0x80, 1, 0x10, -8) (five arguments: the sixth, the flag, is whatever the stack holds, so the test does not look at bit 0x20 of byte +6 of the record it returns); the returned
- * pool record's PS1 address goes into the word at rec + 0x504 + 4 * i. At the end byte +9 = 3 and byte +0xA = 0. func_80105530 is C (the real one runs): the pool allocator func_80031618 is steered
- * through ft_hook_debris to four fake records, whose byte +0xB starts at 0x20 so the 16 calls of func_80105388 never reach the value 8 (nothing else runs in that routine). */
+ * Stg_particle_emitter_spawn_warmed(&vec, 0x80, 1, 0x10, -8) (five arguments: the sixth, the flag, is whatever the stack holds, so the test does not look at bit 0x20 of byte +6 of the record it returns); the returned
+ * pool record's PS1 address goes into the word at rec + 0x504 + 4 * i. At the end byte +9 = 3 and byte +0xA = 0. Stg_particle_emitter_spawn_warmed is C (the real one runs): the pool allocator func_80031618 is steered
+ * through ft_hook_debris to four fake records, whose byte +0xB starts at 0x20 so the 16 calls of Stg_particle_emitter_step never reach the value 8 (nothing else runs in that routine). */
 #include "functest.h"
 #include "wraps.h"
 
@@ -112,7 +112,7 @@ void functest_st17_St17_cursor_effect_start(void) {
             u8 vi = ps1ram[T8 + 2 * i];
             u16 want_vy = (u16)(vec[vi][1] - ps1ram[T9 + 2 * i]);
 
-            /* PS1-layout: the fake pool record p is read at the offsets func_80105530 writes (0..0x2C) */
+            /* PS1-layout: the fake pool record p is read at the offsets Stg_particle_emitter_spawn_warmed writes (0..0x2C) */
             FT_CHECK(rd32(REC + 0x504 + 4 * i) == PS1_KSEG0_BASE + POOL + POOLSZ * i);
             FT_CHECK(p[0] == 1 && p[2] == 0 && p[3] == 0 && p[0xC] == 0 && p[0xE] == 0x80 && p[0xF] == 1);
             FT_CHECK(rd16(POOL + POOLSZ * i + 0x1C) == vec[vi][0]);
@@ -120,8 +120,8 @@ void functest_st17_St17_cursor_effect_start(void) {
             FT_CHECK(rd16(POOL + POOLSZ * i + 0x20) == vec[vi][2]);
             FT_CHECK(rd16(POOL + POOLSZ * i + 0x26) == 0x10);
             FT_CHECK(rd32(POOL + POOLSZ * i + 0x28) == 0xFFFFFFF8u);
-            FT_CHECK(p[0xB] == 0x30); /* 0x20 plus one increment per func_80105388 call */
-            /* the bytes func_80105530 does not write stay as they were (byte +6 is the flag-dependent one) */
+            FT_CHECK(p[0xB] == 0x30); /* 0x20 plus one increment per Stg_particle_emitter_step call */
+            /* the bytes Stg_particle_emitter_spawn_warmed does not write stay as they were (byte +6 is the flag-dependent one) */
             FT_CHECK(p[1] == 0xCD && p[4] == 0xCD && p[5] == 0xCD && p[7] == 0xCD && p[0xA] == 0xCD && p[0xD] == 0xCD);
             FT_CHECK(p[0x10] == 0xCD && p[0x1B] == 0xCD && p[0x22] == 0xCD && p[0x25] == 0xCD && p[0x2C] == 0xCD && p[POOLSZ - 1] == 0xCD);
         }

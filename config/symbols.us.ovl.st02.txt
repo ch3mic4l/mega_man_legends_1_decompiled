@@ -68,3 +68,5 @@ Stg_start_animation_18 = 0x80103120; // type:func
 Stg_start_animation_8 = 0x80103B9C; // type:func
 Stg_sync_linked_roll_to_anim = 0x80103D8C; // type:func
 St02_step_flight_effect_handoff = 0x80100C90; // type:func
+Stg_particle_emitter_step = 0x801042A0; // type:func
+Stg_particle_emitter_spawn_warmed = 0x80104448; // type:func

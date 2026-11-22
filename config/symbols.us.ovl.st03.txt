@@ -176,3 +176,5 @@ Stg_roamer_throw_companion = 0x8010758C; // type:func
 Stg_roamer_check_hit = 0x80107978; // type:func
 Stg_route_actor_request_stage_change = 0x80111070; // type:func
 Stg_walker_check_player_behind = 0x8010F8E8; // type:func
+Stg_particle_emitter_step = 0x8010FB74; // type:func
+Stg_particle_emitter_spawn_warmed = 0x8010FD1C; // type:func

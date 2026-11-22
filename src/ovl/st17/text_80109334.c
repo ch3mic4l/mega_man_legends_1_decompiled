@@ -17,7 +17,7 @@ extern u8 D_80121AA8[];
 void func_800334C4(u8 *arg0);
 void func_8010B7A4(u8 *arg0);
 void func_8010534C(StgRec *);
-void func_80105388(StgRec *);
+void Stg_particle_emitter_step(StgRec *);
 void func_8010526C(StgRec *);
 void func_8011058C(void *arg0);
 void func_800319F4(u8 *arg0);
@@ -1305,7 +1305,7 @@ void St17_begin_orbit_opposite_path(StgRec *actor) {
     actor->state = 0;
 }
 void func_8001B2F0(s16 arg0);
-u8 *func_80105530(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
+u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 
 /* One pick of the cursor effect group: an effect point and how far its y is lowered (the asm's D_8011BCC9 is .drop of entry 0). */
 typedef struct {
@@ -1323,7 +1323,7 @@ typedef struct {
 PS1_LAYOUT(StgEffectPoints, 0x1F8);
 
 /* Start of the cursor effect group (called by St17_apply_first_hit when the life runs out): resets the cursor block at +0x4E0, silences voices
- * 0x11 and 0x13, then makes four records (func_80105530) at the effect points named by D_8011BCC8[i].point, lowered by .drop, and keeps
+ * 0x11 and 0x13, then makes four records (Stg_particle_emitter_spawn_warmed) at the effect points named by D_8011BCC8[i].point, lowered by .drop, and keeps
  * their addresses at +0x504. Leaves f09 = 3 and state = 0. */
 #ifdef NON_MATCHING
 void St17_cursor_effect_start(StgRec *obj) {
@@ -1342,7 +1342,7 @@ void St17_cursor_effect_start(StgRec *obj) {
     for (i = 0; i < 4; i++) {
         *(SVECTOR *)point = ((StgEffectPoints *)obj)->points[D_8011BCC8[i].point]; /* PS1-layout */
         point[1] -= D_8011BCC8[i].drop;
-        cursor->fx[i] = PS1_A(func_80105530(point, 0x80, 1, 0x10, -8, 0));
+        cursor->fx[i] = PS1_A(Stg_particle_emitter_spawn_warmed(point, 0x80, 1, 0x10, -8, 0));
     }
     obj->f09 = 3;
     obj->state = 0;

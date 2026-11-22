@@ -147,3 +147,5 @@ St0b_step_timed_contact_advance = 0x8010DDD8; // type:func
 St0b_step_scene_offset_ramp = 0x80102704; // type:func
 St0b_step_scene_offset_with_cues = 0x801027F4; // type:func
 St0b_finish_scene_and_request_boat_shop = 0x8010255C; // type:func
+Stg_particle_emitter_step = 0x8011352C; // type:func
+Stg_particle_emitter_spawn_warmed = 0x801136D4; // type:func

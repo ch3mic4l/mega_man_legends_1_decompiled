@@ -17,7 +17,7 @@ extern u8 D_80121AA8[];
 void func_800334C4(u8 *arg0);
 void func_8010B7A4(u8 *arg0);
 void func_8010534C(StgRec *);
-void func_80105388(StgRec *arg0);
+void Stg_particle_emitter_step(StgRec *arg0);
 void func_8010526C(StgRec *);
 void func_8011058C(void *arg0);
 void func_800319F4(u8 *arg0);
@@ -1090,7 +1090,7 @@ void func_8010534C(StgRec *obj) {
  * p[0x23] = 0, halfword +0x24 = (s8)f0E, p[0xF] = f0F, word +0x28 = f28, word +0x2C = the address
  * of obj. It then calls func_8010534C(p) as many times as the halfword at obj + 0x26 says (signed
  * compare), zeroes that halfword and sets f0B = rand() & 3. */
-void func_80105388(StgRec *obj) {
+void Stg_particle_emitter_step(StgRec *obj) {
     u8 *p;
     s32 i;
     s32 r;
@@ -1136,7 +1136,7 @@ void func_801054D0(ObjHdr *h) {
         return;
     }
     if (((StgRec *)h)->f08 != 2) {
-        func_80105388((StgRec *)h);
+        Stg_particle_emitter_step((StgRec *)h);
         return;
     }
     func_80031988((u8 *)h);
@@ -1145,8 +1145,8 @@ void func_801054D0(ObjHdr *h) {
 /* Takes a record p from func_80031618(); when non-NULL: p[0] = 1, p[2] = 0, p[3] = 0, p[0xC] = 0,
  * p[0xE] = a, p[0xF] = b, halfwords +0x1C, +0x1E and +0x20 = pos[0], pos[1] and pos[2], halfword
  * +0x26 = n, the mask 0x20 of p[6] set when flag is nonzero, else cleared, word +0x28 = w, then
- * func_80105388(p) is called n times. Returns p (NULL when no record was available). */
-u8 *func_80105530(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
+ * Stg_particle_emitter_step(p) is called n times. Returns p (NULL when no record was available). */
+u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
     u8 *p = func_80031618();
     s32 i;
 
@@ -1168,7 +1168,7 @@ u8 *func_80105530(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
         }
         *(u32 *)(p + 0x28) = w;
         for (i = 0; i < n; i++) {
-            func_80105388((StgRec *)p);
+            Stg_particle_emitter_step((StgRec *)p);
         }
     }
     return p;
