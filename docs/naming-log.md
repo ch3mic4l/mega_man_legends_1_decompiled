@@ -8918,7 +8918,7 @@ has a focused functest, `st14_func_80100784`.
 
 ## m7-stgsingle22 r1
 
-Named 8 single-overlay functions (680 linked bytes): st19 6 (564 B) and st18 2 (208 B, after a `[st18]` form commit that
+Named 8 single-overlay functions (772 linked bytes): st19 6 (564 B) and st18 2 (208 B, after a `[st18]` form commit that
 applies formlint's plain matches and comments the NEEDED byte countdown). The st19 anchor is the phase/cue table
 `D_80118DA8` (each row word: phase in byte 0, cue in byte 1, duration in the high halfword), which holds the cue 05, 08, 0B, 0D
 and 0E callbacks and the phase 1 row; the st18 anchor is the emitter state table `D_80102178` that `func_801006C0` indexes by
