@@ -1741,6 +1741,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle15 r1: redundant declaration of the Main Gate opening cue at 80101954 in `include/ovl/st1a_decls.h` | in progress |
 | farmhits (lane1) | m7-stgsingle18 r1: st06 text_80106618.c 801068BC license scene step, st06 text_80101DAC.c 80102238 spawned-actor despawn loop, st0d text.c 8010134C Boat Shop entry actor placement, and their scoped symbol rows | in progress |
 | farmhits (lane1) | m7-stgsingle18 r1: st0c text.c 801008FC Sub-Gate entry scene row 1, st0b text.c 8010069C Lake Jyun flag 0x1D transition with its declarations in text_80118D40.c, text_80116A88.c, text_80101270.c and text_8010A110.c, and their scoped symbol rows | in progress |
+| farmhits (lane1) | m7-stgsingle18 r1: area handlers st04 text.c 80101A3C and 80101A80 (declarations in text_8010A044.c, text_8010A32C.c, text_801094D8.c, text_801061D8.c), st05 text_801060D4.c 801073E0 and 801074A8 (declarations in text_80110214.c, text_80110D38.c), st0d text.c 801006EC and 8010072C (declarations in text_80104C9C.c), and their scoped symbol rows | in progress |
 
 ## Coordination point: `game_80037534.c`
 
