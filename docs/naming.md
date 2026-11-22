@@ -4652,6 +4652,7 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st17 0x8010E514` | `St17_refresh_actor_point_positions_and_links` | func | Behaviour (m7-stgsingle10 r1). St17_step_point_motion_phases calls this refresh for points flag 2. D_8011BE40 rows supply the offsets and near-point arguments. |
 
 | `st17 0x8011961C` | `St17_step_timeline_06_spawn_wait` | func | Behaviour (m7-stgsingle11 r1). Linked D_80122628 entry 6 in the timeline after St17_queue_scene_data_06. Starts D_80122038 and waits for D_80098A72 before changing phase. |
+| `st19 0x80111DE4` | `St19_spawn_kind_1F_pair` | func | Behaviour (m7-stgsingle11 r1). St19_step_phase_05_cd_scene and callbacks 801119DC and 80111A78 pass modes 0, 1 and 2. The helper allocates up to two type 0x1F actors and publishes each in D_8011F4A8. |
 
 ## Per-task naming notes
 

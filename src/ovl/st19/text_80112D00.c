@@ -356,7 +356,7 @@ void func_8011122C(StgHdlRec *arg0);
 extern s32 D_800BC7D4;
 extern s16 D_80118E88[];
 void St19_step_phase_03_linked_actor_cues(StgHdlRec *h);
-void func_80111DE4(s32 arg0);
+void St19_spawn_kind_1F_pair(s32 mode);
 void func_801119DC(StgHdlRec *h);
 void func_8002EE90(s32 a, s32 b);
 void func_80111A78(StgHdlRec *h);
