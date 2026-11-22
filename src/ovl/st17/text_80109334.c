@@ -914,15 +914,20 @@ typedef struct {
 } StgCursor;
 PS1_LAYOUT(StgCursor, 0x24);
 
-/* PS1-layout: StgCursor followed by the four effect pointers func_8010B7A4 reads at 0x24..0x30. */
+/* Cursor work at 0x4E0, shared by the orbit and cursor effect handlers. */
 typedef struct {
-    u8 pad0[0x2];
-    s16 f02;        /* 0x02 */
-    s16 f04;        /* 0x04 */
-    u8 pad6[0x14];
-    StgPosArr pos;     /* 0x1A */
-    s16 f22;        /* 0x22 */
-    u32 fx[4];      /* 0x24 */
+    s16 angle;
+    s16 f02;
+    s16 f04;
+    u16 f06;
+    u8 pad8[2];
+    s16 f0A;
+    u8 padC[4];
+    StgPos home;
+    s16 home_heading;
+    StgPosArr pos;
+    s16 f22;
+    u32 fx[4];
 } StgCursorFx;
 PS1_LAYOUT(StgCursorFx, 0x34);
 
@@ -1166,17 +1171,18 @@ void St17_step_point_5_spawn_pair(StgRec *arg0);
  * St17_step_point_5_spawn_pair. At zero, set movement fields, play sound 0x1A8 and advance state.
  * The object and height table are not identified. */
 void func_8010B300(StgRec *obj) {
+    StgCursorFx *cursor = &((St17CursorRec *)obj)->cursor;
     s16 timer;
     /* NEEDED (formlint plain variants): local height: u16 -> u32: 9 differing lines, size 180 ->
      * 172 B. local height: u16 -> s32: 9 differing lines, size 180 -> 172 B.
      */
     u16 height;
 
-    timer = *(s16 *)((u8 *)obj + 0x4E2) /* PS1-layout */;
+    timer = cursor->f02;
     if (timer == 0) {
         obj->f44 = 0x500;
         obj->f46 = 0x180;
-        *(s16 *)((u8 *)obj + 0x4E2) /* PS1-layout */ = 0x40;
+        cursor->f02 = 0x40;
         func_8001A008(0x1A8, 0, 0);
         obj->state += 1;
         return;
@@ -1185,7 +1191,7 @@ void func_8010B300(StgRec *obj) {
     obj->pos.y = height;
     obj->f20 = (u32) height << 0x10;
     St17_step_point_5_spawn_pair(obj);
-    *(s16 *)((u8 *)obj + 0x4E2) /* PS1-layout */ -= 1;
+    cursor->f02 -= 1;
 }
 
 /* Move the object and count down +0x4E2; at zero, select animation 8
@@ -1244,14 +1250,15 @@ void func_8010B458(StgRec *obj) {
 /* Restore the saved position and heading, synchronize fixed-point position,
  * reset the three sub-record counters and return to f09/state zero. The object kind is unknown. */
 void func_8010B520(StgRec *obj) {
-    obj->pos = *(StgPos *)((u8 *)obj + 0x4F0); /* PS1-layout */
-    *(u16 *)((u8 *)obj + 0x4E2) = 0x80; /* PS1-layout */
-    *(u16 *)((u8 *)obj + 0x4E4) = 0x1E; /* PS1-layout */
-    *(u16 *)((u8 *)obj + 0x4E6) = 0; /* PS1-layout */
+    StgCursorFx *cursor = &((St17CursorRec *)obj)->cursor;
+    obj->pos = cursor->home;
+    cursor->f02 = 0x80;
+    cursor->f04 = 0x1E;
+    cursor->f06 = 0;
     obj->f09 = 0;
     obj->state = 0;
     /* the heading copy is written before the fixed-point positions: placed after them, its load is scheduled later and 4 lines differ */
-    obj->f56 = *(u16 *)((u8 *)obj + 0x4F8); /* PS1-layout */
+    obj->f56 = cursor->home_heading;
     obj->f1C = (u32)(s32)obj->pos.x << 0x10;
     obj->f20 = (u32)(s32)obj->pos.y << 0x10;
     obj->f24 = (u32)(s32)obj->pos.z << 0x10;
@@ -1265,19 +1272,21 @@ PS1_LAYOUT(Bytes8, 8);
 /* Save position and heading, initialize movement and the +0x4E2 timer,
  * and enter f09 == 1 with state zero. The object kind is not identified. */
 void func_8010B58C(StgRec *obj) {
-    *(Bytes8 *)((u8 *)obj + 0x4F0) = *(Bytes8 *)((u8 *)obj + 0x14); /* PS1-layout */
-    *(u16 *)((u8 *)obj + 0x4E2) = 0x40; /* PS1-layout */
+    StgCursorFx *cursor = &((St17CursorRec *)obj)->cursor;
+    cursor->home = obj->pos;
+    cursor->f02 = 0x40;
     obj->f44 = 0x600;
     obj->f46 = 0;
     obj->f48 = 0;
     obj->f09 = 1;
     obj->state = 0;
-    *(u16 *)((u8 *)obj + 0x4F8) = obj->f56; /* PS1-layout */
+    cursor->home_heading = obj->f56;
 }
 
 /* Set a saved position opposite the current heading, select animation 5,
  * play sound 0x1A6 and enter f09 == 2 with state zero. The object kind is unknown. */
 void func_8010B5DC(StgRec *obj) {
+    StgCursorFx *cursor = &((St17CursorRec *)obj)->cursor;
     s16 orbit_angle;
     /* NEEDED (formlint plain variants): local heading: s16 -> s32: 1 differing lines.
      */
@@ -1285,11 +1294,11 @@ void func_8010B5DC(StgRec *obj) {
 
     heading = (obj->f56 + 0x800) & 0xFFF;
     orbit_angle = (heading - 0x400) & 0xFFF;
-    *(s16 *)((u8 *)obj + 0x4F8) = heading; /* PS1-layout */
-    *(s16 *)((u8 *)obj + 0x4E0) = orbit_angle; /* PS1-layout */
-    *(s16 *)((u8 *)obj + 0x4F0) = (s16) ((u32) (rsin((s32) orbit_angle) * 7) >> 3); /* PS1-layout */
-    *(s16 *)((u8 *)obj + 0x4F2) = (s16) (*(s16 *)((u8 *)obj + 0x4EA) - 0x800); /* PS1-layout */
-    *(s16 *)((u8 *)obj + 0x4F4) = (s16) ((u32) (rcos((s32) *(s16 *)((u8 *)obj + 0x4E0)) * 7) >> 3); /* PS1-layout */
+    cursor->home_heading = heading;
+    cursor->angle = orbit_angle;
+    cursor->home.x = (s16) ((u32) (rsin((s32) orbit_angle) * 7) >> 3);
+    cursor->home.y = (s16) (cursor->f0A - 0x800);
+    cursor->home.z = (s16) ((u32) (rcos((s32) cursor->angle) * 7) >> 3);
     obj->fAC = 5;
     func_8001A008(0x1A6, 0, 0);
     obj->f46 = -0x600;
