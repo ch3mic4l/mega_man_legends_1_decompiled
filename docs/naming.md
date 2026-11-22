@@ -5135,6 +5135,8 @@ add rows of the table above here.
 
 | Address | Name | Kind | Source |
 | --- | --- | --- | --- |
+| `st06 0x80102A70` | `St06_select_city_hall_scene_branch` | func | Behaviour (m7-stgsingle14 r1). D_80123490[0] waits for func_80042238 on the player and chooses the branch and next step from flags 0x622–0x626. The next step uses f0B to select the script in D_801238CC. |
+| `st06 0x80102F5C` | `St06_finish_city_hall_scene` | func | Behaviour (m7-stgsingle14 r1). The last City Hall branch handler D_80123490[6] restores player and camera control, clears flag 0x621 and releases the linked actor. |
 | `st0b 0x801006F0` | `St0b_step_lake_battle_setup` | func | Behaviour (m7-stgsingle14 r1). D_801197B4[2] dispatches the handler. func_8001DF10 spawns the actor list selected by flags 0x27 and 0x54. If needed, flag 0x29 gates the request for scene 0x27, the Lake battle in docs/playthrough/3-clozer.md. |
 | `st06 0x8010305C` | `St06_step_city_hall_scene_cd_cue` | func | Behaviour (m7-stgsingle14 r1). D_801238E0[4] selects D_801238A4. Its first callback plays sound 0xA, queues CD request 0x20000013 from frame 0x65 once idle, and advances through func_8001F158. |
 | `st0a 0x8010FBD0` | `St0a_init_scripted_actor_timer_rows` | func | Behaviour (m7-stgsingle14 r1). State 0 of Stg_step_scene_actor_reply uses Stg_row_table_alloc to allocate a kind-3 row table over the timer positions. D_801163A4 supplies six offsets relative to the scripted actor. |

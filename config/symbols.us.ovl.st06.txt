@@ -191,3 +191,5 @@ St06_step_message_09_cue = 0x80105070; // type:func
 St06_place_player_for_license_scene = 0x80106780; // type:func
 St06_start_scene_actor_mode_1 = 0x80103A8C; // type:func
 St06_step_city_hall_scene_cd_cue = 0x8010305C; // type:func
+St06_finish_city_hall_scene = 0x80102F5C; // type:func
+St06_select_city_hall_scene_branch = 0x80102A70; // type:func
