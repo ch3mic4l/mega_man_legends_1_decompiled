@@ -1004,3 +1004,6 @@ Pool_reset_actor_pools = 0x8002E7A8; // type:func
 Map_clip_diamond = 0x8004EF90; // type:func
 Start_buster_bar_draw = 0x80061C50; // type:func
 Start_reset_player_if_changed = 0x80060DB8; // type:func
+Map_clip_wall_right_top = 0x8004E490; // type:func
+Map_clip_wall_right_bottom = 0x8004EA10; // type:func
+Map_clip_octagon = 0x8004F150; // type:func

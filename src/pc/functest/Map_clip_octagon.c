@@ -1,8 +1,8 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived coordinates, scratchpad offsets and expected values of the truth table. */
-/* Equivalence test of the FUNCTIONAL `func_8004F150` (src/main/game_800485E4.c): the box test of the types 0x70..0x7F (index 7 of the table D_8008AA24 of
+/* Equivalence test of the FUNCTIONAL `Map_clip_octagon` (src/main/game_800485E4.c): the box test of the types 0x70..0x7F (index 7 of the table D_8008AA24 of
  * Map_collide_move), a rounded box: the diamond of Map_clip_diamond with its cuts scaled by 0x16A1 / 4096 (sqrt 2) and the result grown by 0x35 / 256 of the extent
  * and clamped to the box. Stage rung of `build/pc/fncov/default.json`. A leaf: nothing is replaced. The harness (boxtest.h) holds the images and the sweeps;
- * this file holds what is specific to the function, read from func_8004F150.s of the matching build's split:
+ * this file holds what is specific to the function, read from Map_clip_octagon.s of the matching build's split:
  *
  *   - the box is four halfwords at the argument (x0 x1 y0 y1, each loaded unsigned), all four loaded before the first store; each is stored back (the low 16
  *     bits) as box[i] - sp[0x126], - sp[0x124], - sp[0x12A], - sp[0x128] (unsigned halfwords, 32-bit arithmetic), the register copies sign-extended from 16 bits;
@@ -23,11 +23,11 @@
  * listed in the commit that added it. */
 #include "boxtest.h"
 
-s32 func_8004F150(s16 *box);
+s32 Map_clip_octagon(s16 *box);
 
 static s32 call_c(s16 *box, s32 mode) {
     (void)mode;
-    return func_8004F150(box);
+    return Map_clip_octagon(box);
 }
 
 static const BTest T;
@@ -143,7 +143,7 @@ static BRes construct(const BIn *in) {
     return r;
 }
 
-static const BTest T = {"func_8004F150", call_c, model, construct, {-1, -1, -1, -1}, BT_NOFLIP, 0x4F150u, 0, 0};
+static const BTest T = {"Map_clip_octagon", call_c, model, construct, {-1, -1, -1, -1}, BT_NOFLIP, 0x4F150u, 0, 0};
 
 /* a literal row: the stored box, the offsets (sp 0x126, 0x124, 0x12A, 0x128), P, the result, the box halfwords after the call, whether the four outputs are
  * written and their values (sp 0xF0, 0xF4, 0xF8, 0xFC) */
@@ -206,7 +206,7 @@ static const BFix fixtures[] = {
     ROW(0, 100, 0, 100, 0x8000, 0, 0, 0, -20000, 50, 1, 0x8000, 100, 0, 100, 1, 25964, -5, 100, 100),
 };
 
-void functest_func_8004F150(void) {
+void functest_Map_clip_octagon(void) {
     size_t i;
 
     bt_rng_state = T.seed;
