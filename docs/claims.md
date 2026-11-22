@@ -1726,6 +1726,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle17 r1: st17 `src/ovl/st17/text_8011552C.c` scene sequence rows 80116B04 and 80116D94 (farmhits m7-stgsingle1 claim on 801161C8 stale: Servbot done, merged 11a0765d14) | in progress |
 | lane4 | m7-stgsingle17 r1: st1a `src/ovl/st1a/text_8011C870.c` carried shot rows 80122448, 80122A24, 80122D44, 80122DA4 of D_80133134 | in progress |
 | lane4 | m7-stgsingle17 r1: st14 `src/ovl/st14/text_8010CB98.c` lake group rows 8010CB98, 8010D374, 8010D7D8, 8010D834 of D_80115C2C (farmhits m7-stgsingle1 and m7-retry25a claims stale: Servbot done, merged) | in progress |
+| lane4 | m7-stgsingle17 r1: st1a `src/ovl/st1a/text_8011C870.c` foe part rows 8012369C and 80123A64 of D_8013317C | in progress |
 
 ## Coordination point: `game_80037534.c`
 
