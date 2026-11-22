@@ -384,34 +384,35 @@ void func_801078F0(StgRec *obj) {
     obj->f09 += 1;
 }
 
-/* By the scene counter D_800C4C58, starts script 0..5 of the StgTabRec cursor at +0x4E0 (func_80107AA4) and animation 2 (at 0x1E) or
- * 3 (at 0x78, alone) with func_800322A8. What the object is is not known. The cursor goes unchanged to six C calls, which the asm
- * merges onto one jal ("two calls" counts C calls, user 2026-11-10). */
-void func_80107970(StgRec *obj) {
-    StgTabRec *cursor = (StgTabRec *)obj->f4E0;
+/* Runs the timed cues from D_8011B648[1].
+ * At fixed scene ticks, loads paired halfword scripts 0–5 and starts clips 2 and 3.
+ * The cursor is passed to six C calls that the compiler merges onto one jal
+ * (user ruling 2026-11-10 counts the C calls). */
+void St17_step_timed_paired_script_cues(StgRec *actor) {
+    StgTabRec *cursor = (StgTabRec *)actor->f4E0;
 
     switch (D_800C4C58) {
     case 0x1E:
-        func_800322A8((u8 *)obj, 2, 0);
-        func_80107AA4(obj, cursor, 0);
+        func_800322A8((u8 *)actor, 2, 0);
+        func_80107AA4(actor, cursor, 0);
         break;
     case 0x2D:
-        func_80107AA4(obj, cursor, 1);
+        func_80107AA4(actor, cursor, 1);
         break;
     case 0x5F:
-        func_80107AA4(obj, cursor, 2);
+        func_80107AA4(actor, cursor, 2);
         break;
     case 0x64:
-        func_80107AA4(obj, cursor, 3);
+        func_80107AA4(actor, cursor, 3);
         break;
     case 0x78:
-        func_800322A8((u8 *)obj, 3, 0);
+        func_800322A8((u8 *)actor, 3, 0);
         break;
     case 0x8C:
-        func_80107AA4(obj, cursor, 4);
+        func_80107AA4(actor, cursor, 4);
         break;
     case 0xBE:
-        func_80107AA4(obj, cursor, 5);
+        func_80107AA4(actor, cursor, 5);
         break;
     }
 }

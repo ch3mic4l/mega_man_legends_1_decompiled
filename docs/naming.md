@@ -5263,3 +5263,4 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st05:func_80118640` | `St05_step_paprika_scene_flag` (proposed) | func | m7-stgsingle8 r1. D_801318D8[5] signals 0x641. Its mandatory plain cast removal stays for body review. |
 | `st05:func_80118684` | `St05_finish_paprika_scene` (proposed) | func | m7-stgsingle8 r1. D_801318D8[6] returns to the idle handler. Its mandatory plain cast removal stays for body review. |
 | `st17 0x80113AF4` | `St17_step_screen_flash_frames` (was `func_80113AF4`) | func | Linked D_8011C290[3], reached from St17_step_screen_flash. Reads two interleaved frame bytes every two ticks, increments the quad extent and enters the release state at frame 11. |
+| `st17 0x80107970` | `St17_step_timed_paired_script_cues` (was `func_80107970`) | func | Linked D_8011B648[1] from the callback at D_8011A7CC[5]. D_800C4C58 schedules paired halfword scripts 0–5 via func_80107AA4 and clips 2/3 via func_800322A8. |
