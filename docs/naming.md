@@ -6181,3 +6181,6 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st09 0x8010F4A4` | `Stg_ground_obj_mode6_start` (was `func_8010F4A4`) | func | m7-stgpair4 r1: behaviour: f09 step 0 of mode 6 (st09 D_8011E144[0]): with f03 set f56 += func_80031BEC(pos, +0x398, f56, 0x100); fAC 6, sub flag 2, f09 + 1. `Stg_ground_obj_init` stores pos at +0x398 |
 | `st13 0x8010FFF8` | `Stg_ground_obj_mode6_start` (was `func_8010FFF8`) | func | m7-stgpair4 r1: as the st09 row (identical 120 B asm) |
 | `st1a 0x8010F6CC` | `Stg_ground_obj_mode6_start` (was `func_8010F6CC`) | func | m7-stgpair4 r1: as the st09 row (identical 120 B asm) |
+| `st09 0x8010F05C` | `Stg_ground_obj_mode5_start` (was `func_8010F05C`) | func | m7-stgpair4 r1: behaviour: f09 step 0 of mode 5 (st09 D_8011E134[0], run by `Stg_ground_obj_mode5_run`): fAC 0xD/0xA by sub flag 8, f74 = 1, sub.f4 = sub.f6 = 0, f09 + 1 |
+| `st13 0x8010FBB0` | `Stg_ground_obj_mode5_start` (was `func_8010FBB0`) | func | m7-stgpair4 r1: as the st09 row (identical 72 B asm) |
+| `st1a 0x8010F284` | `Stg_ground_obj_mode5_start` (was `func_8010F284`) | func | m7-stgpair4 r1: as the st09 row (identical 72 B asm) |

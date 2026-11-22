@@ -6024,9 +6024,9 @@ void Stg_ground_obj_mode5_run(StgRec *obj) {
     PS1_FN(StgFn, D_80118570[obj->f09])(obj);
 }
 
-/* fAC = 0xD when mask 0x08 of sub.flags is set, else 0xA; then always f74 = 1, sub.f4 = 0, sub.f6
- * = 0, f09 += 1. */
-void func_8010FBB0(StgRec *rec) {
+/* Mode 5 step 0 (the knock-back after a hit, Stg_enemy_hit_step negative): fAC = 0xD with sub flag 8, else 0xA; f74 = 1 (no ground
+ * follow in Stg_ground_obj_run), both sub counters cleared; next step. */
+void Stg_ground_obj_mode5_start(StgRec *rec) {
     StgSub *sub = &rec->sub;
 
     if (sub->flags & 8) {

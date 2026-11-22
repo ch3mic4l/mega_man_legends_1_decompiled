@@ -2795,19 +2795,20 @@ void Stg_ground_obj_mode5_run(StgRec *obj) {
     PS1_FN(StgFn, D_8011E134[obj->f09])(obj);
 }
 
-/* fAC = 0xD when sub.flags has mask 8, else 0xA; f74 = 1, sub.f4 = 0, sub.f6 = 0, f09 += 1. */
-void func_8010F05C(StgRec *r) {
-    StgSub *sub = &r->sub;
+/* Mode 5 step 0 (the knock-back after a hit, Stg_enemy_hit_step negative): fAC = 0xD with sub flag 8, else 0xA; f74 = 1 (no ground
+ * follow in Stg_ground_obj_run), both sub counters cleared; next step. */
+void Stg_ground_obj_mode5_start(StgRec *rec) {
+    StgSub *sub = &rec->sub;
 
     if (sub->flags & 8) {
-        r->fAC = 0xD;
+        rec->fAC = 0xD;
     } else {
-        r->fAC = 0xA;
+        rec->fAC = 0xA;
     }
-    r->f74 = 1;
+    rec->f74 = 1;
     sub->f4 = 0;
     sub->f6 = 0;
-    r->f09++;
+    rec->f09++;
 }
 
 /* Mode 5 step 1: thrown along f354 (speed 0x38 for 5 frames, 0x18 to frame 8, then 0) with a hop: y - 0x15 a frame for 5 frames (up:
