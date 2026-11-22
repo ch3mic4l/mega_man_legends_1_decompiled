@@ -214,11 +214,11 @@ void func_80036478(u8 *, u8, u32);
 extern u32 D_80098844;
 extern u8 D_80109C3C[]; /* data whose address goes to +0x78 */
 void func_800322A8(u8 *, s32, s32);
-void func_801007CC(u8 *obj);
+void Stg_actor_shadow_step(u8 *obj);
 /* Entry 0 of the mode table D_80109C1C: set-up of the stage object the throw makes (st05 Stg_step_companion_throw). Sets mask 0x02 of f00, the draw
  * words and colour 0x4210, clears the work pairs, sets the sub-record flags to 0x10E and f37E to 0x12C, calls func_80036478 on +0x36C and
  * copies byte +0x18 of the type's D_80098844 entry to f6E/fB0/fB2. Kind f03 0..2 picks f09 and animation 0 (kind 1 also clears flags
- * mask 0x100); then func_801007CC. The same function as st05 Stg_hopper_init (tools/families.py).
+ * mask 0x100); then Stg_actor_shadow_step. The same function as st05 Stg_hopper_init (tools/families.py).
  * Slot 0 of the hopping actor's three-entry state table D_80109C1C (slot 1 its shadow step, which runs the five-entry mode table). */
 void Stg_hopper_init(u8 *h) {
     StgRec *obj = (StgRec *)h;
@@ -272,7 +272,7 @@ void Stg_hopper_init(u8 *h) {
         func_800322A8((u8 *)obj, 0, 0);
         break;
     }
-    func_801007CC((u8 *)obj);
+    Stg_actor_shadow_step((u8 *)obj);
 }
 
 void func_80032488(void *);
@@ -281,9 +281,10 @@ s32 Stg_actor_shadow_take_hit(StgRec *arg0);
 extern u32 St11_shadow_handlers[];
 /* Saves the actor transform before its state handler runs each frame.
  * Advances animation, timers and collision, then draws the enabled effect
- * from a shadow position lowered by 0x28. The two effect words are callee state. */
+ * from a shadow position lowered by 0x28. The two effect words are callee state.
+ * The same function as st0a's Stg_actor_shadow_step (identical asm: tools/families.py). */
 /* FAKEMATCH(D12, edited body): duplicate shadow-position updates selected by f01 (F2, 2026-11-18 ruling). */
-void func_801007CC(u8 *object) {
+void Stg_actor_shadow_step(u8 *object) {
     StgRec *actor = (StgRec *)object;
     StgEffectStepTail *tail = (StgEffectStepTail *)((u8 *)actor + 0x348); /* PS1-layout */
     actor->fAD = actor->fAC;

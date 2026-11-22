@@ -2983,7 +2983,7 @@ FTG_D(FTG_ST0A_80101F80, st0a__Stg_actor_shadow_step, (u8 *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST10_80101510, st10__Stg_actor_shadow_step, (u8 *a), (a), a, 0, 0)
 
-FTG_D(FTG_ST11_801007CC, st11__func_801007CC, (u8 *a), (a), a, 0, 0)
+FTG_D(FTG_ST11_801007CC, st11__Stg_actor_shadow_step, (u8 *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST10_4EC4, st10__func_80104EC4, (StgRec *a), (a), a, 0, 0)
 

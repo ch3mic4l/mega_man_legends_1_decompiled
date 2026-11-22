@@ -572,7 +572,7 @@ static const struct {
     {"st0a_Stg_ring_rows_emit_fade", functest_st0a_Stg_ring_rows_emit_fade},
     {"st0a_Stg_actor_shadow_step", functest_st0a_Stg_actor_shadow_step},
     {"st06_Stg_actor_shadow_step", functest_st0a_Stg_actor_shadow_step},
-    {"st11_func_801007CC", functest_st0a_Stg_actor_shadow_step},
+    {"st11_Stg_actor_shadow_step", functest_st0a_Stg_actor_shadow_step},
     {"st10_Stg_actor_shadow_step", functest_st0a_Stg_actor_shadow_step},
     {"st0c_Stg_actor_shadow_step", functest_st0a_Stg_actor_shadow_step},
     {"st14_func_8010C39C", functest_st14_func_8010C39C},
