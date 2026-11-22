@@ -8598,7 +8598,7 @@ The lane report records the earlier proposals, verified cross-overlay families, 
 
 ## m7-stgsingle13 r1
 
-Named 25 single-overlay functions covering 5,492 original bytes (st14 2, st17 18, st1a 3, st1b 2).
+Named 24 single-overlay functions covering 5,256 original bytes (st14 1, st17 18, st1a 3, st1b 2).
 Clarified the Lake Ruins snapshot animation comment and corrected three stgsingle11 naming sources.
 The naming table records each retained name and its linked callers or dispatch entries.
 The lane report records shared families and candidates held for active claims, unproved layouts or differing linked code.
