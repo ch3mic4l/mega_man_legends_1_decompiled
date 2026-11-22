@@ -119,12 +119,11 @@ void Stg_area_row_handler_run(void) {
 
 void func_8001DDE4(s32 arg0);
 
-/* D_80102768[0] (row 1 is empty): once (f04 0) requests scene mode 0x4A through func_8001DDE4 (Scene_start_transition,
- * proposal); main's scene table D_80089024[0x4A] runs St15_step_epilogue_exit for that mode. */
-void St15_start_scene_4A(StgRec *scene) {
-    if (scene->f04 == 0) {
+/* If f04 == 0: func_8001DDE4(0x4A), f04++. */
+void func_80100264(StgRec *r) {
+    if (r->f04 == 0) {
         func_8001DDE4(0x4A);
-        scene->f04 = scene->f04 + 1;
+        r->f04 = r->f04 + 1;
     }
 }
 
@@ -241,14 +240,14 @@ void St15_cue_step_first_actor_phases_2_and_3(StgRec *scene) {
     }
 }
 
-/* Cue 5 of D_80102A78 (tick 0xB4): when the scene's f10 timer is 0, puts the first linked actor (f24) in phase 4 (f09 4, state 0). */
-void St15_cue_first_actor_phase_4(StgRec *scene) {
-    StgRec *actor;
+/* On f10 == 0: record at f24 gets f09 = 4, state = 0. */
+void func_80100534(StgRec *r) {
+    StgRec *rec24;
 
-    if (scene->f10 == 0) {
-        actor = PS1_P(StgRec, scene->f24);
-        actor->f09 = 4;
-        actor->state = 0;
+    if (r->f10 == 0) {
+        rec24 = PS1_P(StgRec, r->f24);
+        rec24->f09 = 4;
+        rec24->state = 0;
     }
 }
 
@@ -334,14 +333,14 @@ void St15_cue_actor_phase_1_and_clear_timer_flag(StgRec *scene) {
     }
 }
 
-/* Cue 9 of D_80102A78 (tick 0x118): when the scene's f10 timer is 0, puts the second linked actor (f28) in phase 2 (f09 2, state 0). */
-void St15_cue_second_actor_phase_2(StgRec *scene) {
-    StgRec *actor;
+/* On f10 == 0: record at f28 gets f09 = 2, state = 0. */
+void func_801007B8(StgRec *r) {
+    StgRec *rec28;
 
-    if (scene->f10 == 0) {
-        actor = PS1_P(StgRec, scene->f28);
-        actor->f09 = 2;
-        actor->state = 0;
+    if (r->f10 == 0) {
+        rec28 = PS1_P(StgRec, r->f28);
+        rec28->f09 = 2;
+        rec28->state = 0;
     }
 }
 
