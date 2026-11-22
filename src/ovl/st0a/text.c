@@ -1668,11 +1668,12 @@ extern u32 D_80115948[];
  * array (the handlers' *counters and counters[1]), which their dispatchers pass on. */
 typedef void StgFn3(StgRec *, u8 *, s16 *);
 
-/* Calls the function that D_80115948 holds at f08 with (rec, owner_bytes, counters), then func_8002C8CC(rec, 0x28, 0x200, 0) when counters[1] is not 0. */
-void func_80103028(StgRec *r, u8 *owner_bytes, s16 *counters) {
-    PS1_FN(StgFn3, D_80115948[r->f08])(r, owner_bytes, counters);
+/* Run the Woods scene actor mode with the owner bytes and
+ * counters. Queue its shadow when the second counter is nonzero. */
+void St0a_step_woods_scene_actor_mode(StgRec *actor, u8 *owner_bytes, s16 *counters) {
+    PS1_FN(StgFn3, D_80115948[actor->f08])(actor, owner_bytes, counters);
     if (counters[1] != 0) {
-        func_8002C8CC((u8 *)r, 0x28, 0x200, 0);
+        func_8002C8CC((u8 *)actor, 0x28, 0x200, 0);
     }
 }
 
