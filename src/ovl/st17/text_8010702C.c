@@ -372,9 +372,9 @@ void func_8010787C(ObjHdr *h) {
 
 void func_80107AA4(StgRec *unused, StgTabRec *t, s32 arg2);
 
-/* Init step of a stage object (kind not known): the scale words and colour 0x4210, mask 0x02 of f00, func_8002F9C4, animation 1,
- * then the table record at +0x4E0 set up by func_80107AA4 with 6; clears f0D and advances f09. */
-void func_801078F0(StgRec *obj) {
+/* State 0 of the timed paired-script actor (D_8011B648[0], before St17_step_timed_paired_script_cues): sets scale, colour
+ * 0x4210 and f00 mask 0x02, starts clip 1, cues paired script 6 on the +0x4E0 cursor (func_80107AA4) and advances f09. */
+void St17_init_timed_paired_script_actor(StgRec *obj) {
     obj->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     obj->f00 |= 0x2;
@@ -899,9 +899,9 @@ void St17_step_gated_clip_01_actor(ObjHdr *header) {
     }
 }
 
-/* State handler of a stage object (kind not known): in mode 0 sets mask 0x02 of f00, func_8002F9C4, the scale words and colour
- * 0x4210, clears f78, starts animation 0 and advances f08; in any other mode plays the animation (func_80032488). */
-void func_80108998(ObjHdr *hdr) {
+/* Group 0A actor row 1 (D_8011A7F4[1], after St17_step_gated_clip_01_actor): on the first frame sets f00 mask 0x02, scale
+ * and colour 0x4210 and starts clip 0; afterwards ticks the clip (func_80032488). */
+void St17_step_clip_00_actor(ObjHdr *hdr) {
     if (((StgRec *)hdr)->f08 == 0) {
         ((StgRec *)hdr)->f00 |= 0x2;
         func_8002F9C4((u8 *)hdr, NULL);
