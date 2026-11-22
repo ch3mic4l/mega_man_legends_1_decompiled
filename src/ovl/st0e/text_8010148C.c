@@ -1513,7 +1513,7 @@ void Stg_actor_face_player_fadeout(StgRec *r) {
     u8 *c0;
     u8 *c1;
     u8 *c2;
-    u8 v;
+    u32 v;
     s32 a, b, c;
 
     r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, r->f382)) & 0xFFF;
