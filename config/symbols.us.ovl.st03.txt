@@ -176,3 +176,7 @@ Stg_roamer_throw_child = 0x801072F4; // type:func
 Stg_roamer_throw_companion = 0x8010758C; // type:func
 Stg_roamer_check_hit = 0x80107978; // type:func
 St03_trigger_north_forest_scene = 0x8010B7DC; // type:func
+St03_spawn_area_list_1D = 0x80101418; // type:func
+St03_spawn_area_list_1E = 0x8010145C; // type:func
+St03_spawn_area_list_1F = 0x801014A0; // type:func
+St03_spawn_area_list_21 = 0x80101528; // type:func
