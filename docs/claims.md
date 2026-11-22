@@ -1705,7 +1705,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle16 r1: st02 text.c 80100874 and 80100970 Opening Flight actor cues, their exact declarations in text_80103D8C.c and the st02 symbol rows | released: class-0x40 slot availability remains unproved |
 | farmhits (lane1) | m7-stgsingle16 r1: st0b text.c 80100FDC Lake entry actor mode cues and its scoped symbol row | released: class-0x40 replacement slot availability remains unproved |
 | farmhits (lane1) | m7-stgsingle16 r1: st06 801031C4 in text_8010246C.c and its scoped symbol row | released: class-0x40 slot availability remains unproved |
-| farmhits (lane1) | m7-stgsingle16 r1: st05 80107CEC Uptown actor pair in text_801060D4.c, its exact declarations in text_8010AECC.c, text_8010C8A0.c, text_80110214.c, text_80110D38.c, text_80111F80.c, text_80113E6C.c, text_80116F7C.c, text_8011A194.c, text_8012AB24.c, text_8012B314.c and text_8012BD2C.c, and scoped symbol row | in progress |
+| farmhits (lane1) | m7-stgsingle16 r1: st05 80107CEC Uptown actor pair in text_801060D4.c, its exact declarations in text_8010AECC.c, text_8010C8A0.c, text_80110214.c, text_80110D38.c, text_80111F80.c, text_80113E6C.c, text_80116F7C.c, text_8011A194.c, text_8012AB24.c, text_8012B314.c and text_8012BD2C.c, and scoped symbol row | in review |
 
 ## Coordination point: `game_80037534.c`
 

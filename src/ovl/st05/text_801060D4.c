@@ -640,7 +640,7 @@ void St05_step_tron_paprika_area(TitleCtl *ctl) {
 
 extern s32 D_80130A2C, D_80130A34;
 extern s16 D_80130A3C[];
-void func_80107CEC(void);
+void St05_spawn_uptown_kind_32_pair(void);
 u8 *func_80031418(void);
 
 /* Advances the Uptown attack scene as its event flags arrive, applies the completion flags and
@@ -679,7 +679,7 @@ s0:
         func_8001DDE4(0xE);
         func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_80130A2C);
         SCENE_STATE_BYTE = 1;
-        func_80107CEC();
+        St05_spawn_uptown_kind_32_pair();
         ctl->state++;
     }
     return;
@@ -1131,23 +1131,24 @@ s32 func_80107CC8(TitleCtl *c) {
     return 0;
 }
 
-/* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
- * A full pool skips the object. */
-void func_80107CEC(void) {
-    s8 i = 0; /* asm: `sll v0,v0,24; sra v0,v0,24` narrows the counter (v0/v0) that an addiu steps */
-    u8 *o;
+/* Spawns the two kind-0x32 actors when the Uptown attack starts. Each actor
+ * receives its own index at +0xC. An exhausted class-0x20 pool skips that actor. */
+void St05_spawn_uptown_kind_32_pair(void) {
+    s8 index = 0; /* The linked loop sign-extends the counter after each increment. */
+    u8 *actor;
 
     do {
-        o = func_80031418();
-        if (o != 0) {
-            o[0] = 1;
-            o[2] = 0x32;
-            o[4] = 0;
-            o[3] = 0;
-            o[0xC] = i;
+        actor = func_80031418();
+        if (actor != 0) {
+            /* PS1-layout: actor header bytes at +0, +2, +3, +4 and +0xC. */
+            actor[0] = 1;
+            actor[2] = 0x32;
+            actor[4] = 0;
+            actor[3] = 0;
+            actor[0xC] = index;
         }
-        i++;
-    } while (i < 2);
+        index++;
+    } while (index < 2);
 }
 
 u8 *Pool_take_classE0_object(void);
