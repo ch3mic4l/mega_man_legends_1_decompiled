@@ -1708,7 +1708,7 @@ void func_80116780(StgRec *rec) {
     rec->f0B = 0;
 }
 
-void func_801169B0(StgRec *arg0);
+void Stg_take_hit_knock_back(StgRec *arg0);
 void func_80116B78(StgRec *arg0);
 void func_80116C10(StgRec *r);
 
@@ -1767,12 +1767,12 @@ STATIC_ASSERT(STG_OFF(St1aActorRec, work) == 0x4E0, st1a_actor_off_work);
 STATIC_ASSERT(STG_OFF(Stg1aActorTail, ground_flags) == 0x14, st1a_actor_off_ground_flags);
 #endif
 
-/* Per-frame actor update: saves pos/fix/rot to the *2 copies, calls func_801169B0, stores 1 (f0C == 0) or
+/* Per-frame actor update: saves pos/fix/rot to the *2 copies, calls Stg_take_hit_knock_back, stores 1 (f0C == 0) or
  * func_8003648C(sub-record at +0x4E0) in the word at +0x4F0, then runs the state handler D_80132AEC[f09];
  * unless f08 == 2 it also calls func_80116C10 and func_80116B78, and func_8002C8CC(0x118, 0x200) when f00 & 2.
  * Kind 0x11 is initialized with f09 = 0. Its handlers and the pre-dispatch hit check keep f09 in 0..6,
  * within the seven entries of D_80132AEC. The same function as st13 func_80100CA0 (identical asm, F789). */
-/* FAKEMATCH(D7, edited body): the typed pursuit work address is held across func_801169B0. The original forms it after that call (D7, refused 2026-11-02, R2 scope 2026-11-11). */
+/* FAKEMATCH(D7, edited body): the typed pursuit work address is held across Stg_take_hit_knock_back. The original forms it after that call (D7, refused 2026-11-02, R2 scope 2026-11-11). */
 void func_80116874(StgRec *rec) {
     St1aActorMotion *m = &((St1aActorMotionRec *)rec)->motion;
     Stg1aActorTail *sub;
@@ -1784,7 +1784,7 @@ void func_80116874(StgRec *rec) {
     rec->f15E = 0x4210;
     rec->fAD = rec->fAC;
     rec->f75 = rec->f74;
-    func_801169B0(rec);
+    Stg_take_hit_knock_back(rec);
     if (rec->f0C == 0) {
         sub->f10 = 1;
     } else {
@@ -1800,15 +1800,11 @@ void func_80116874(StgRec *rec) {
     }
 }
 
-/* Does nothing when f0D == 0. Otherwise fB2 counts down (if nonzero) when the scratchpad halfword
- * at +2 has none of mask 0x3 set. a2 is the low 24 bits of the word at +0x20 of f4E0. With a2 != 0
- * and f09 == 6 only func_8001A050(0xA3, pos) runs. With a2 != 0 and f09 != 6: f6E -= a2, fB2 +=
- * a2, func_8001A050(0xA0, pos), f15E = 0x7FFF; then when (s16)f6E <= 0 (f6E zeroed) or fB2 >= 0x10
- * * byte +9 of the f02 table record: func_800322A8(rec, 0xB, 0), fB2 = 0, the word at +0x30 of
- * f4E0 = 0, f56 from func_80031F84, f44 = -0x400, f46 = -0x100, f4E = 0x40, f74 = 1,
- * func_8002FEA4(rec, f44, f46, f48), f09 = 6, state = 0, f46 += f4E.
- */
-void func_801169B0(StgRec *rec) {
+/* Hit response of a stage actor, called each frame by its update; with f0D set, fB2 cools down while the scratchpad halfword +2 has no mask 3; the
+ * damage in the low 24 bits of tail +0x500 lowers f6E and raises fB2 (sound 0xA0, f15E = 0x7FFF; in f09 6 only sound 0xA3).
+ * At zero health or fB2 >= 16 * byte 9 of the kind's record: animation 0xB, a heading away from tail's point (func_80031F84),
+ * a knock-back (f44 = -0x400, f46 = -0x100, up since negative Y is up; f4E = 0x40 falls), f09 = 6, state 0. */
+void Stg_take_hit_knock_back(StgRec *rec) {
     s16 hit_meter; /* NEEDED: halfword hit meter; s32 differs by 19 lines, 452 vs 456 B. */
     s32 bearing;
     s32 damage;

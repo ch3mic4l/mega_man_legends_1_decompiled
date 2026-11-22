@@ -420,19 +420,19 @@ void func_80100BAC(StgRec *rec) {
     rec->f0B = 0;
 }
 
-void func_80100DDC(StgRec *arg0);
+void Stg_take_hit_knock_back(StgRec *arg0);
 void func_8010103C(StgRec *r);
 void func_80100FA4(StgRec *arg0);
 s32 func_8003648C(void *, u8 *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 D_80117518[];
 
-/* Per-frame actor update: saves pos/fix/rot to the *2 copies, calls func_80100DDC, stores 1 (f0C == 0) or
+/* Per-frame actor update: saves pos/fix/rot to the *2 copies, calls Stg_take_hit_knock_back, stores 1 (f0C == 0) or
  * func_8003648C(the StgTabRec sub-record at +0x4E0) in its word f10 (+0x4F0), then runs the state handler D_80117518[f09];
  * unless f08 == 2 it also calls func_8010103C and func_80100FA4, and func_8002C8CC(0x118, 0x200) when f00 & 2.
  * The same function as st1a func_80116874 (identical asm, F789). */
-/* Functest: src/pc/functest/st13_func_80100CA0.c. With tab set after func_80100DDC it is 16 lines off, 304 vs 316 B (docs/hard-m7-rul111c.md). */
-/* FAKEMATCH(addr-across-call): the sub-record's address tab is formed at entry and held across func_80100DDC for the call and the f10 stores (D7 R1, refused 2026-11-09) */
+/* Functest: src/pc/functest/st13_func_80100CA0.c. With tab set after Stg_take_hit_knock_back it is 16 lines off, 304 vs 316 B (docs/hard-m7-rul111c.md). */
+/* FAKEMATCH(addr-across-call): the sub-record's address tab is formed at entry and held across Stg_take_hit_knock_back for the call and the f10 stores (D7 R1, refused 2026-11-09) */
 void func_80100CA0(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
     StgTabRec *tab = (StgTabRec *)rec->f4E0;
@@ -443,7 +443,7 @@ void func_80100CA0(StgRec *rec) {
     rec->f15E = 0x4210;
     rec->fAD = rec->fAC;
     *((u8 *)rec + 0x75) /* PS1-layout */ = rec->f74;
-    func_80100DDC(rec);
+    Stg_take_hit_knock_back(rec);
     if (rec->f0C == 0) {
         tab->f10 = 1;
     } else {
@@ -478,10 +478,11 @@ typedef struct {
 } StgActorTail4E0;
 PS1_LAYOUT(StgActorTail4E0, 0x3C);
 
-/* Hit response of a stage actor. When f0D is nonzero, fB2 cools down; the damage in the low 24 bits of tail f20 lowers f6E, plays
- * a sound and whitens f15E. At zero health or a full meter it starts recoil: animation 0xB, a heading from func_80031F84,
- * knock-back and f09 = 6. No other caller is read, so the name stays func_. */
-void func_80100DDC(StgRec *rec) {
+/* Hit response of a stage actor, called each frame by its update; with f0D set, fB2 cools down while the scratchpad halfword +2 has no mask 3; the
+ * damage in the low 24 bits of tail +0x500 lowers f6E and raises fB2 (sound 0xA0, f15E = 0x7FFF; in f09 6 only sound 0xA3).
+ * At zero health or fB2 >= 16 * byte 9 of the kind's record: animation 0xB, a heading away from tail's point (func_80031F84),
+ * a knock-back (f44 = -0x400, f46 = -0x100, up since negative Y is up; f4E = 0x40 falls), f09 = 6, state 0. */
+void Stg_take_hit_knock_back(StgRec *rec) {
     s16 hit_meter;
     s32 bearing;
     s32 damage;
