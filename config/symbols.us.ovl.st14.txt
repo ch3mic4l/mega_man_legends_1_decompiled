@@ -84,4 +84,3 @@ St14_boss_init_combat = 0x8010EA18;
 St14_select_group_motion_state = 0x8010DB28;
 St14_step_lake_group_motion = 0x8010C830; // type:func
 St14_step_lake_group_contact_delay = 0x8010CAAC; // type:func
-St14_apply_lake_group_damage = 0x8010DEF8;
