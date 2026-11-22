@@ -304,22 +304,22 @@ static s32 model(const u8 *p, const u8 *q, const s32 *vec, u32 arg3, Stat *st) {
 
     if (model_wrong == 22) {
         q0 = rd32(q);
-        q1 = rd32(q + 4);
+        q1 = rd32(q + 4); /* PS1-layout */
     }
     w0 = rd32(p); /* lwl/lwr of both words first, then the two stores (the source may lie on 0xBC..0xC3) */
-    w1 = rd32(p + 4);
+    w1 = rd32(p + 4); /* PS1-layout */
     wr32(sc, 0xC0, w0);
     if (model_wrong == 23)
-        w1 = rd32(p + 4);
+        w1 = rd32(p + 4); /* PS1-layout */
     wr32(sc, 0xC4, w1);
     if (model_wrong != 22) {
         q0 = rd32(q); /* pos2: loaded after the first two stores, both words before either of the next two */
-        q1 = rd32(q + 4);
+        q1 = rd32(q + 4); /* PS1-layout */
     }
     wr32(sc, 0xC8, q0);
     wr32(sc, 0xCC, q1);
-    v1 = rd16u(sc + 0xC0);
-    v0 = rd16u(sc + 0xC8);
+    v1 = rd16u(sc + 0xC0); /* PS1-layout */
+    v0 = rd16u(sc + 0xC8); /* PS1-layout */
     if (model_wrong == 3 || ((v1 ^ v0) & 0x8000) != 0) {
         t = (s16)(model_wrong == 5 ? v0 : v1);
         if (t < 0)
@@ -358,12 +358,12 @@ static s32 model(const u8 *p, const u8 *q, const s32 *vec, u32 arg3, Stat *st) {
         return 0;
     for (;;) {
         s32 idx = model_wrong == 8 ? n0 - 1 - s7 : s7;
-        s32 cell = rd16s(sc + 0x118 + idx * 2);
+        s32 cell = rd16s(sc + 0x118 + idx * 2); /* PS1-layout */
 
         s6 = Map_tile_by_index(cell);
         st->cells++;
         if (s6 > 0) {
-            u32 a1 = rd32(sc + 0x4C) + (u32)s6 * (model_wrong == 24 ? 16u : 12u);
+            u32 a1 = rd32(sc + 0x4C) + (u32)s6 * (model_wrong == 24 ? 16u : 12u); /* PS1-layout */
             u32 w = rd32(at(a1) + 8) & PSX_TAG_ADDR_MASK;
             u32 s4, s1;
             int sel = (rd16u(at(a1) + 6) & 0xFFF) != 0;
@@ -414,7 +414,7 @@ static s32 model(const u8 *p, const u8 *q, const s32 *vec, u32 arg3, Stat *st) {
                                     sp10[5] = (s16)(sp20[1] + rd16u(at(s0 - 2)));
                                     Map_part_slope_height(sp10, (u16)rd16u(at(s0)));
                                     st->parts_run++;
-                                    c2 = rd16s(sc + 0xC2);
+                                    c2 = rd16s(sc + 0xC2); /* PS1-layout */
                                     b4 = sp10[4];
                                     b5 = sp10[5];
                                     if ((model_wrong == 20 ? b4 <= c2 : b4 < c2) && (model_wrong == 21 ? c2 <= b5 : c2 < b5)) {
@@ -441,16 +441,16 @@ static s32 model(const u8 *p, const u8 *q, const s32 *vec, u32 arg3, Stat *st) {
                 }
             }
         } else {
-            s32 s0 = rd16s(sc + 0x118 + idx * 2);
-            s32 here = Map_cell_index((s16 *)(sc + 0xC0));
+            s32 s0 = rd16s(sc + 0x118 + idx * 2); /* PS1-layout */
+            s32 here = Map_cell_index((s16 *)(sc + 0xC0)); /* PS1-layout */
 
             if (s0 == here || model_wrong == 13) {
                 s32 a0 = -((s6 & 0x1F00) >> 1), a1, off;
 
                 st->floor_own++;
                 v0 = a0 - 1;
-                v1 = model_wrong == 9 ? 0 : rd16s(sc + 0x12E);
-                a1 = rd16s(sc + 0xC2);
+                v1 = model_wrong == 9 ? 0 : rd16s(sc + 0x12E); /* PS1-layout */
+                a1 = rd16s(sc + 0xC2); /* PS1-layout */
                 v0 = v0 - v1;
                 if (v0 < a1) {
                     st->floor_hit1++;
@@ -813,21 +813,21 @@ static void lit_copy(const In *in, u8 *out) {
     switch (in->src2) {
     case 0:
     case 1:
-        memcpy(out + 8, b, 8);
+        memcpy(out + 8, b, 8); /* PS1-layout */
         break;
     case 2: /* the bytes 0xC4..0xCB after the first copy: pos's second word, then pos2's second word as it lay */
-        memcpy(out + 8, a + 4, 4);
-        memcpy(out + 12, b + 4, 4);
+        memcpy(out + 8, a + 4, 4); /* PS1-layout */
+        memcpy(out + 12, b + 4, 4); /* PS1-layout */
         break;
     case 3: /* the bytes 0xC0..0xC7 after the first copy: pos */
-        memcpy(out + 8, a, 8);
+        memcpy(out + 8, a, 8); /* PS1-layout */
         break;
     default:
         if (in->src == 2) { /* pos2 = S+0xBC: 0xBC..0xBF (pos's first word, untouched), 0xC0..0xC3 (the first copy's first word, again pos's) */
-            memcpy(out + 8, a, 4);
-            memcpy(out + 12, a, 4);
+            memcpy(out + 8, a, 4); /* PS1-layout */
+            memcpy(out + 12, a, 4); /* PS1-layout */
         } else {
-            memcpy(out + 8, a, 8);
+            memcpy(out + 8, a, 8); /* PS1-layout */
         }
         break;
     }

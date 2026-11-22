@@ -817,7 +817,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_wall_probe);
 /* The collision probe of an actor record: Map_probe_move_blocked on the position at +0x14 and the saved position at +0x2C, with the vector the pointer at +0x78 names (C1) and the
  * byte +1 (the record's class). Returns its result. */
 s32 func_80049C24(u8 *rec) {
-    return Map_probe_move_blocked(rec + 0x14, rec + 0x2C, PS1_P(s32, *(u32 *)(rec + 0x78)), rec[1]);
+    return Map_probe_move_blocked(rec + 0x14, rec + 0x2C, PS1_P(s32, *(u32 *)(rec + 0x78)), rec[1]); /* PS1-layout */
 }
 
 #ifdef NON_MATCHING

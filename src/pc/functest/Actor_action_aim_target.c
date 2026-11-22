@@ -155,16 +155,16 @@ typedef struct {
 } Stat;
 
 static int m41044(const u8 *rec) {
-    u32 held = (u32)rd16u(rec + 0x11C);
+    u32 held = (u32)rd16u(rec + 0x11C); /* PS1-layout */
 
-    if (((held & (u32)rd16u(rec + 0x13C)) && ps1ram[TAB1 + (s32)(s8)rec[0x170] * 12] == 0) || ((held & (u32)rd16u(rec + 0x13A)) && ps1ram[TAB1 + (s32)(s8)rec[0x171] * 12] == 0))
+    if (((held & (u32)rd16u(rec + 0x13C)) && ps1ram[TAB1 + (s32)(s8)rec[0x170] * 12] == 0) || ((held & (u32)rd16u(rec + 0x13A)) && ps1ram[TAB1 + (s32)(s8)rec[0x171] * 12] == 0)) /* PS1-layout */
         return 1;
     return 0;
 }
 static int m41158(const u8 *rec) {
-    s32 a = (s32)(s8)rec[0x174] & 0xC0;
+    s32 a = (s32)(s8)rec[0x174] & 0xC0; /* PS1-layout */
 
-    if ((a == 0x40 && ps1ram[TAB3 + (s32)(s8)rec[0x170] * 12] == 0) || (a == 0x80 && ps1ram[TAB3 + (s32)(s8)rec[0x171] * 12] == 0))
+    if ((a == 0x40 && ps1ram[TAB3 + (s32)(s8)rec[0x170] * 12] == 0) || (a == 0x80 && ps1ram[TAB3 + (s32)(s8)rec[0x171] * 12] == 0)) /* PS1-layout */
         return 1;
     return 0;
 }
@@ -175,9 +175,9 @@ static void model(Stat *st) {
     s32 s1, v1, a0, a1, v, head = 0;
     int aim = 0;
 
-    if (rec[0xA] == 0) {
+    if (rec[0xA] == 0) { /* PS1-layout */
         st->init++;
-        rec[0xA] = 1;
+        rec[0xA] = 1; /* PS1-layout */
         w16(0x44, 0);
         w16(0x46, 0);
         w16(0x48, 0);
@@ -201,7 +201,7 @@ static void model(Stat *st) {
         st->aim++;
         if (FL(F_HEAD_EARLY))
             head = r16(0x56);
-        v = (s32)call(FTE_31268, rec + 0x14, (long long)(intptr_t)to, 0, 0);
+        v = (s32)call(FTE_31268, rec + 0x14, (long long)(intptr_t)to, 0, 0); /* PS1-layout */
         if (!FL(F_NOMASK))
             v &= 0xFFF;
         w16(0x10A, v);
@@ -214,7 +214,7 @@ static void model(Stat *st) {
             st->wlo++;
             s1 += 0x1000;
         }
-        if (((s32)(s8)rec[0x174] & 0xC0) == 0) {
+        if (((s32)(s8)rec[0x174] & 0xC0) == 0) { /* PS1-layout */
             st->nolock++;
             call(FTE_3F188, rec, s1, 1, 0);
         } else if (m41044(rec) == 0) {
@@ -223,7 +223,7 @@ static void model(Stat *st) {
             st->held++;
         }
         v1 = FL(F_CUR_EARLY) ? r16(0x108) : 0;
-        s1 = (s32)((u32)call(FTE_3129C, rec + 0x14, (long long)(intptr_t)to, 0, 0) + (FL(F_ELEV_SIGN) ? 0xC00u : (u32)-0xC00));
+        s1 = (s32)((u32)call(FTE_3129C, rec + 0x14, (long long)(intptr_t)to, 0, 0) + (FL(F_ELEV_SIGN) ? 0xC00u : (u32)-0xC00)); /* PS1-layout */
         if (!FL(F_CUR_EARLY))
             v1 = r16(0x108);
         if (s1 == v1) {
@@ -288,7 +288,7 @@ static void model(Stat *st) {
     hook(FTE_39630, r16(0x108), 0x15E, 0, 0);
     if (!FL(F_STORE_LATE))
         w16(0x10E, 0);
-    if (((s32)(s8)rec[0x174] & 0xC0) == 0) {
+    if (((s32)(s8)rec[0x174] & 0xC0) == 0) { /* PS1-layout */
         st->tnolock++;
         call(FTE_42094, rec, 4, 0x48, 1);
     } else if ((FL(F_TAIL_SEL) ? m41044(rec) : m41158(rec)) == 0) {
@@ -297,7 +297,7 @@ static void model(Stat *st) {
     } else {
         st->tb4++;
         if (FL(F_B4_BYTE))
-            rec[0xB4] = 0;
+            rec[0xB4] = 0; /* PS1-layout */
         else
             w16(0xB4, 0);
     }
@@ -536,17 +536,17 @@ static void setup_case(void) {
     fm_load(&im_base);
     rec = ps1ram + REC;
     memset(&sc, 0, sizeof(sc));
-    rec[0xA] = rng() % 4 == 0 ? 0 : (u8)(1 + rng() % 200);
+    rec[0xA] = rng() % 4 == 0 ? 0 : (u8)(1 + rng() % 200); /* PS1-layout */
     t = rng() % 4;
-    rec[0x174] = (u8)((t << 6) | (rng() & 0x3F));
+    rec[0x174] = (u8)((t << 6) | (rng() & 0x3F)); /* PS1-layout */
     w16(0x56, rng() % 3 == 0 ? pick16() : rnd(-0x1800, 0x1800));
     w16(0x108, pick16());
     w16(0x10E, pick16());
     w16(0x11C, (s32)(rng() & 0xFFFF));
     w16(0x13C, rng() % 2 ? (s32)(rng() & 0xFFFF) : r16(0x11C));
     w16(0x13A, rng() % 2 ? (s32)(rng() & 0xFFFF) : r16(0x11C));
-    rec[0x170] = rng() % 10 == 0 ? (u8)rng() : (u8)rnd(-4, 4);
-    rec[0x171] = rng() % 10 == 0 ? (u8)rng() : (u8)rnd(-4, 4);
+    rec[0x170] = rng() % 10 == 0 ? (u8)rng() : (u8)rnd(-4, 4); /* PS1-layout */
+    rec[0x171] = rng() % 10 == 0 ? (u8)rng() : (u8)rnd(-4, 4); /* PS1-layout */
     for (i = -4; i <= 4; i++) {
         ps1ram[TAB1 + i * 12] = rng() % 2 ? 0 : (u8)(1 + rng() % 255);
         ps1ram[TAB3 + i * 12] = rng() % 2 ? 0 : (u8)(1 + rng() % 255);
