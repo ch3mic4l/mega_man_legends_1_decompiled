@@ -1664,3 +1664,36 @@ def test_def_declared_names_takes_parameters_and_locals_not_callees_or_globals()
            "    Stg_step(rec);\n    return x;\n}\n")
     d = [(k, t) for k, t, _ in fakematch.tokens(src)]
     assert fakematch.def_declared_names(d) == {"rec", "n", "i", "pp"}
+
+
+def test_def_declared_names_needs_declaration_context():
+    # m7-checkhard5 #2: a type and `*`s declare only after `{`, `;`, `}`, a specifier or in the parameter list, never after a bare
+    # `(` or an argument's `,`
+    src = ("s32 func_80101420(StgRec *rec, const u8 *tab, s32 x) {\n    static u8 *cur;\n    register s32 *sp;\n"
+           "    struct Rec *r;\n    Stg_step(rec, x * D_80042318);\n    return (x * D_80042314);\n}\n")
+    d = [(k, t) for k, t, _ in fakematch.tokens(src)]
+    assert fakematch.def_declared_names(d) == {"rec", "tab", "x", "cur", "sp", "r"}
+
+
+# m7-checkhard5 #2: a global in a parenthesised product (`return (x * D_80042314);`) renamed by two refused non-[sym] steps and given
+# back: each step stays a finding (the `(` is no declaration boundary, so the global is no local)
+PRODUCT = "s32 func_80101420(s32 x) {\n    return (x * D_80042314);\n}\n"
+PRODUCT_DECL = "extern s32 D_80042314;\n"
+
+
+def test_global_in_a_parenthesised_product_renamed_and_back_keeps_its_findings(tmp_path):
+    files = {f"src/ovl/{o}/text.c": PRODUCT_DECL + WRAP.format(body=PRODUCT, name="func_80101420") for o in ("st02", "st05")}
+    _scoped_repo(tmp_path, files, ["st02_func_80101420", "st05_func_80101420"])
+    _write(tmp_path, {p: PRODUCT_DECL + MARK + PRODUCT for p in files})
+    _commit(tmp_path, "[stage] promote")
+    shas = []
+    for subject, glob in (("[st05] name the global", "Stage_value"), ("[st05] restore", "D_80042314")):
+        _write(tmp_path, {ST05: (PRODUCT_DECL + MARK + PRODUCT).replace("D_80042314", glob)})
+        _commit(tmp_path, subject)
+        shas.append(subprocess.run(["git", "rev-parse", "--short=12", "HEAD"], cwd=tmp_path, capture_output=True, text=True,
+                                   check=True).stdout.strip())
+    r = _check(tmp_path, "--range", "HEAD~3")
+    found = [ln for ln in r.stdout.splitlines() if "FAKEMATCH callee or global rename" in ln]
+    assert r.returncode == 1 and len(found) == 2, r.stdout + r.stderr
+    assert shas[0] in found[0] and "D_80042314 -> Stage_value" in found[0], r.stdout
+    assert shas[1] in found[1] and "Stage_value -> D_80042314" in found[1], r.stdout
