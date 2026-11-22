@@ -1644,6 +1644,10 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle15 r1: st16 `text.c` flight cue 801003D8 and its symbol row | in progress |
 | lane4 | m7-stgsingle15 r1: st13 `text.c` sprite-effect initialization at 80104654 and its symbol row | in progress |
 | lane4 | m7-stgsingle15 r1: st17 `text_80101E74.c` spark-group callbacks at 80101E74 and 80102038 and their symbol rows | in progress |
+| lane4 | m7-stgsingle15 r1: st13 `text.c` 80104654 and st17 `text_80101E74.c` 80101E74 and 80102038 | done: withdrawn after the full linked extents showed cross-overlay copies |
+| lane4 | m7-stgsingle15 r1: st1a `text_80105278.c` cues at 80105E70 and 80105F88, including their symbol rows and declarations | in progress |
+| lane4 | m7-stgsingle15 r1: st17 `text_80102D3C.c` air-battle part dispatcher at 801036EC and its symbol row | in progress |
+| lane4 | m7-stgsingle15 r1: st17 `text_80119474.c` timeline 06 final cue at 80119778 and its symbol row | in progress |
 
 ## Coordination point: `game_80037534.c`
 
