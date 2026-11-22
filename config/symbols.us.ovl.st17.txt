@@ -185,3 +185,7 @@ St17_finish_timeline_06_actor_sequence = 0x80119778; // type:func
 St17_step_timed_model_animation = 0x80103084; // type:func
 St17_cue_timeline_06_spawn_actor = 0x801196A8; // type:func
 St17_spawn_orbit_homing_shot = 0x8010BE04; // type:func
+St17_group_06_reset_first_text_cursor = 0x80107478; // type:func
+St17_group_06_reset_second_text_cursor = 0x80107498; // type:func
+St17_group_09_reset_first_text_cursor = 0x801084C4; // type:func
+St17_group_09_reset_second_text_cursor = 0x801084E4; // type:func

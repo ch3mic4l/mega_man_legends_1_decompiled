@@ -35,10 +35,10 @@ void functest_st1d_Subcity_request_area_reentry(void);
 void functest_st17_func_80102974(void);
 void functest_st17_func_801068EC(void);
 void functest_st17_func_80106AA0(void);
-void functest_st17_func_80107478(void);
-void functest_st17_func_80107498(void);
-void functest_st17_func_801084C4(void);
-void functest_st17_func_801084E4(void);
+void functest_st17_St17_group_06_reset_first_text_cursor(void);
+void functest_st17_St17_group_06_reset_second_text_cursor(void);
+void functest_st17_St17_group_09_reset_first_text_cursor(void);
+void functest_st17_St17_group_09_reset_second_text_cursor(void);
 void functest_st17_func_801098B4(void);
 void functest_st17_func_801098D4(void);
 void functest_st19_Stg_select_script_pair(void);
@@ -1037,10 +1037,10 @@ static const struct {
     {"st17_func_80102974", functest_st17_func_80102974},
     {"st17_func_801068EC", functest_st17_func_801068EC},
     {"st17_func_80106AA0", functest_st17_func_80106AA0},
-    {"st17_func_80107478", functest_st17_func_80107478},
-    {"st17_func_80107498", functest_st17_func_80107498},
-    {"st17_func_801084C4", functest_st17_func_801084C4},
-    {"st17_func_801084E4", functest_st17_func_801084E4},
+    {"st17_St17_group_06_reset_first_text_cursor", functest_st17_St17_group_06_reset_first_text_cursor},
+    {"st17_St17_group_06_reset_second_text_cursor", functest_st17_St17_group_06_reset_second_text_cursor},
+    {"st17_St17_group_09_reset_first_text_cursor", functest_st17_St17_group_09_reset_first_text_cursor},
+    {"st17_St17_group_09_reset_second_text_cursor", functest_st17_St17_group_09_reset_second_text_cursor},
     {"st17_func_801098B4", functest_st17_func_801098B4},
     {"st17_func_801098D4", functest_st17_func_801098D4},
     {"st19_Stg_select_script_pair", functest_st19_Stg_select_script_pair},
