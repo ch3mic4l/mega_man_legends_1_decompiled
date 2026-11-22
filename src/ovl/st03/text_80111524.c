@@ -22,7 +22,7 @@
 void func_80103AB0(s32);
 s32 func_8003648C(void *, u8 *);
 void func_8010FB38(StgRec *);
-void func_8010FB74(StgRec *);
+void Stg_particle_emitter_step(StgRec *);
 void func_8010FA58(StgRec *);
 void func_8001EC0C(void);
 void func_8001F070(void);
@@ -221,7 +221,7 @@ s32 func_80048E6C(u8 *rec);
 void func_8010B2CC(StgRec *rec);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
-void func_8010B7DC(StgRec *rec);
+void St03_trigger_north_forest_scene(StgRec *actor);
 s32 func_8001A050(s32, StgPos *);
 void Stg_step_forest_actor_footsteps(StgRec *actor);
 extern u32 D_801170B8[];
@@ -818,9 +818,9 @@ s32 func_80112300(u8 *rec);
  * A stage object's per-frame step (st0e; the same code as the copies in the other stages): the phase fDC advances by 0x22 and, with the sine of it, sets f20 (the y
  * word, from fDE + fE0); f44 counts down by 5 to 0; func_8002FFC4 moves the object and, while func_8004B414 reports no hit, the height func_80048E6C returns pulls
  * the sub-record's halfword +0x12 toward it by at most 0xA per frame, and func_80030150 rounds the position.
- * The same function as st0e's func_80106F9C (identical asm: tools/families.py).
- * The same function as st05's func_801245DC (identical asm: tools/families.py). */
-void func_80112448(StgRec *r) {
+ * The same function as st0e's Stg_hoverer_idle (identical asm: tools/families.py).
+ * The same function as st05's Stg_hoverer_idle (identical asm: tools/families.py). */
+void Stg_hoverer_idle(StgRec *r) {
     StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout: the sub-record starts at +0xCC */
     u16 h; /* u16 needed: s32 / u32 differ by 6 lines */
     s16 d; /* s16 needed: s32 differs by 12 lines, 432 -> 420 B */
@@ -859,10 +859,10 @@ s32 Map_reflect_collision_heading(u16 *angle, s32 flags);
 /* Steps the +0xCC sub-record's height offset toward the target, capped by its f16,
  * and adds a sine offset; turns toward the player and calls func_8002FFC4. With no hit from
  * func_8004B414, approaches the height returned by func_80048E6C; otherwise adjusts f66 via Map_reflect_collision_heading.
- * Equivalence test: src/pc/functest/st03_func_801125F8.c. */
+ * Equivalence test: src/pc/functest/st03_Stg_hoverer_chase_player.c. */
 /* The same function in st05 (func_8012478C), st0e (func_8010714C), st14 (func_801115E0) and st1a (func_80120950) is in other files (refused as a frame sibling 2026-11-07). */
 /* FAKEMATCH(frame-pad): an unused s32 pad[4] gives the original 0x10 bytes at sp+0x20..0x2F (unused pad locals, refused 2026-11-03; no same-file frame sibling covers the gap, refused 2026-11-07) */
-void func_801125F8(StgRec *r) {
+void Stg_hoverer_chase_player(StgRec *r) {
     StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout: the sub-record starts at +0xCC */
     u16 h; /* the floor height as a halfword: the asm compares and stores its low 16 bits */
     s16 d; /* the height difference narrowed to 16 bits, as the asm tests it */
@@ -967,7 +967,7 @@ extern u32 D_80117448[];
 
 /* When fE8 is non-zero: with mask 0x20000000, f0C = 1, f09 = 2, f66 = Math_heading_xz(0, 0, fF0, fF4); with mask 0x02000000, f09 = 2; with mask 0x08000000 and any of the
  * low 24 bits, f09 = 2. Then calls the handler D_80117448[f09], func_800341BC(pos, 0x20, 0, 0x8000, f01, rec + 0xE8, 0x04080000, 0x800000, 0) and clears the word at +0xE8. */
-void func_801129E8(StgRec *rec) {
+void Stg_hoverer_step(StgRec *rec) {
     u8 *sub;
     u32 flags;
 
@@ -1002,7 +1002,7 @@ extern u32 D_80117454[];
 /* Per-frame update: pos, fix and rot are copied to pos2, fix2, rot2, the handler D_80117454[f08] is called, pos is copied to +0xAC. With scale = the halfword at +0xE6,
  * the matrix at +0x8C is set to the words 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0 and the VECTOR at +0xF8 to (scale, scale, scale); ScaleMatrix(+0x8C, +0xF8). A second
  * matrix of the same words is rotated with RotMatrix(rot) and multiplied into the first with MulMatrix. When mask 0x02 of f00 is set: func_8002CA10(rec + 0xAC, 0x30, 0x200, f56). */
-void func_80112B18(ObjHdr *obj) {
+void Stg_hoverer_run(ObjHdr *obj) {
     StgRec *rec = (StgRec *)obj;
     /* PS1-layout: the words at 0x8C..0xA8 of the record hold a MATRIX (rotation words), the VECTOR scale at 0xF8 */
     s32 *w = (s32 *)rec;

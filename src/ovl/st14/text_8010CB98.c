@@ -2617,8 +2617,8 @@ s32 func_801112E8(u8 *arg0);
  * A stage object's per-frame step (st0e; the same code as the copies in the other stages): the phase fDC advances by 0x22 and, with the sine of it, sets f20 (the y
  * word, from fDE + fE0); f44 counts down by 5 to 0; func_8002FFC4 moves the object and, while func_8004B414 reports no hit, the height func_80048E6C returns pulls
  * the sub-record's halfword +0x12 toward it by at most 0xA per frame, and func_80030150 rounds the position.
- * The same function as st0e's func_80106F9C (identical asm: tools/families.py). */
-void func_80111430(StgRec *r) {
+ * The same function as st0e's Stg_hoverer_idle (identical asm: tools/families.py). */
+void Stg_hoverer_idle(StgRec *r) {
     StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout: the sub-record starts at +0xCC */
     u16 h; /* u16 needed: s32 / u32 differ by 6 lines */
     s16 d; /* s16 needed: s32 differs by 12 lines, 432 -> 420 B */
@@ -2765,7 +2765,7 @@ extern u32 D_80115E9C[];
  * of mask 0x00FFFFFF: f09 = 2. Then, always: D_80115E9C[f09](rec), func_800341BC(rec + 0x14, 0x20,
  * 0, 0x8000, f01, rec + 0xCC + 0x1C, 0x04080000, 0x800000, 0), and the word at rec + 0xCC + 0x1C =
  * 0. */
-void func_801119D0(StgRec *rec) {
+void Stg_hoverer_step(StgRec *rec) {
     u32 flags;
     StgSubCC *sub = (StgSubCC *)((u8 *)rec + 0xCC); /* PS1-layout */
 
@@ -2802,7 +2802,7 @@ extern u32 D_80115EA8[];
  * 0; the words at +0x100, +0xFC, +0xF8 = v; ScaleMatrix(matrix, VECTOR at +0xF8). A local matrix
  * is set the same way, RotMatrix(rot at +0x54, &local), MulMatrix(matrix, &local). When f00 has
  * mask 0x02: func_8002CA10(rec + 0xAC, 0x30, 0x200, (s16)f56). */
-void func_80111B00(ObjHdr *h) {
+void Stg_hoverer_run(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     StgMove *m = (StgMove *)h;
     MATRIX *mat;

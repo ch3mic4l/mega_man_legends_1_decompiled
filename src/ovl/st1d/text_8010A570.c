@@ -23,7 +23,7 @@
  * -1 (animation and state changes); case 4 also turns f56 with func_80031BEC. Then func_80032488,
  * fC4 = func_8004B414, and when func_80048E6C equals pos.y and mask 0x300000 of the word at +0xC8
  * is 0x100000, plays animation 9 (state 0) or 0xB and sets state = 2. */
-void func_8010A570(StgRec *rec) {
+void Stg_actor_knockback_step(StgRec *rec) {
     u8 *s2;
     u8 *s1;
     u8 *c;
@@ -130,7 +130,7 @@ void func_8010A844(StgRec *rec) {
  * at +0x64..+0x66 and subtracts 4 from the first two (both zeroed and mask 0x8000 set in f15E when
  * the first goes negative); while f15E (as s16) has mask 0x8000 the third byte is decremented,
  * floored at 0. Otherwise f387 -= 1 and f15E = 0x4210. */
-void func_8010A8CC(StgRec *rec) {
+void Stg_actor_reaction_step(StgRec *rec) {
     u8 *c = (u8 *)rec + 0x64; /* PS1-layout: three colour channel bytes */
     s8 v; /* kept s8: s32 gives 10 differing lines (256 -> 252 B) */
     s32 r, g, b;
@@ -1419,7 +1419,7 @@ void func_8010D084(u8 *rec) {
  * plays sound 0x190 or 0x191 on changes of the byte at +0x67 against the (s8) byte at +0x64, and
  * clears mask 0x02 of f00 when f15E (as s16) has mask 0x8000 and the byte at +0x66 is 0. For f03
  * == 2 a nonzero word at +0x350 & 0x00FFFFFF sets f15E = 0x7FFF. Finally the word at +0x350 = 0. */
-void func_8010D0A4(ObjHdr *h) {
+void Stg_actor_variant_run_alt(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     s8 *channels;
     u8 *tail_bytes;
@@ -1782,7 +1782,7 @@ extern u32 D_80114E78[];
  * channels kept in the bytes at +0x64..+0x66 into the colour halfword f15E (red | green << 5 | blue << 10), lowers the first
  * two channels by 4 each frame and, once the first drops below zero, zeroes both and sets bit 0x8000 of f15E; with that bit
  * set the third channel counts down by one to zero. The object's kind is not shown by the code. */
-void func_8010DE14(StgRec *obj) {
+void Stg_actor_patrol_step_alt(StgRec *obj) {
     u8 *chan = (u8 *)obj + 0x64; /* PS1-layout: the three colour bytes at +0x64..+0x66 */
     s32 level;
     s32 red, green, blue;
@@ -1818,7 +1818,7 @@ void func_8010DE14(StgRec *obj) {
  * 0x01 of f1DA is set, or the byte at +0x384 incremented from f0F == 0 now equals 1), sets state =
  * 3, f0D = -0x80, f0E = 0, f0F = 3, copies pos to +0x378, f385 = 0xA, the byte at +0x384 = 0 and
  * f380 = f56; otherwise (mask clear, byte != 1) f385 = 0x78, f0F = 0 and returns. */
-void func_8010DF00(StgRec *rec) {
+void Stg_actor_patrol_walk_alt(StgRec *rec) {
     s8 timer;
     s32 grp;
 
@@ -2349,7 +2349,7 @@ void Stg_actor_face_player_fade_alt(StgRec *obj) {
  * +0x64..+0x66 and subtracts 4 from the first two (both zeroed and mask 0x8000 set in f15E when
  * the first goes negative); while f15E (as s16) has mask 0x8000 the third byte is decremented,
  * floored at 0. */
-void func_8010ED3C(StgRec *r) {
+void Stg_actor_face_player_fadeout_alt(StgRec *r) {
     u8 *c0;
     u8 *c1;
     u8 *c2;
@@ -2393,7 +2393,7 @@ void func_8010ED3C(StgRec *r) {
  * result of func_8004B414 and `ground_y` the height probe (func_80048E6C). Unless bit 6 of the byte +0xCA is set: `ground_y` exceeding the previous y (pos2.y) by 0x10 or more
  * switches the record to byte +9 = 5, state 0, animation 6 (once); otherwise the record is put on the ground (pos.y and the fixed-point y f20), and if it was in byte +9 = 5 and not
  * yet in state 2 it moves to state 2 with animation 7 and clears f74. `hit` is the group at +0xC4. The object is not known, so the function keeps its address name. */
-void func_8010EE48(StgRec *obj) {
+void Stg_actor_hop_step_alt(StgRec *obj) {
     u8 *hit;
     u8 *red;
     u8 *green;

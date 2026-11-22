@@ -17,7 +17,7 @@
 void func_80103AB0(s32);
 s32 func_8003648C(void *, u8 *);
 void func_8010FB38(StgRec *);
-void func_8010FB74(StgRec *);
+void Stg_particle_emitter_step(StgRec *);
 void func_8010FA58(StgRec *);
 void func_8001EC0C(void);
 void func_8001F070(void);
@@ -351,16 +351,17 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void func_80051B68(u8 *, s32, s32, u32);
 
-/* When D_800B51C8[0] is below -0x5153: func_8001DDE4(0x1F) and f08++. Every pass then calls func_80032488(rec), func_8002C8CC(rec, 0x30, 0x200, 0) and
- * func_80051B68(rec, 1, -1, 0). */
-void func_8010B7DC(StgRec *rec) {
+/* Waits for the player to pass z=-0x5153, then requests the north Forest
+ * scene (0x1F) and advances the actor state. Steps animation and queues
+ * drawing and interaction work each frame. */
+void St03_trigger_north_forest_scene(StgRec *actor) {
     if (D_800B51C8[0] < -0x5153) {
         func_8001DDE4(0x1F);
-        rec->f08 = rec->f08 + 1;
+        actor->f08 = actor->f08 + 1;
     }
-    func_80032488(rec);
-    func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
-    func_80051B68((u8 *)rec, 1, -1, 0);
+    func_80032488(actor);
+    func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
+    func_80051B68((u8 *)actor, 1, -1, 0);
 }
 
 s32 func_8001A050(s32, StgPos *);

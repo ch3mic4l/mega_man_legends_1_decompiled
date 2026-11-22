@@ -889,7 +889,7 @@ s32 func_801093EC(StgRec *arg0);
 void func_80109370(StgRec *arg0, u32 arg1);
 void func_801094A4(StgRec *arg0, u32 arg1);
 void func_80109530(StgRec *arg0, s32 arg1);
-s32 func_801095A0(StgRec *r);
+s32 Stg_walker_check_player_behind(StgRec *r);
 s32 func_8004B414(u8 *);
 s32 func_80030254(u8 *, StgRec *);
 
@@ -926,7 +926,7 @@ void Stg_walker_step(StgRec *obj) {
         obj->f09 += 1;
         /* fallthrough */
     case 1:
-        if (!(func_801095A0(obj) & 0xFF)) {
+        if (!(Stg_walker_check_player_behind(obj) & 0xFF)) {
             return;
         }
         if (sub->dist < 0x12C) {
@@ -986,7 +986,7 @@ void Stg_walker_step(StgRec *obj) {
         }
         break;
     case 11:
-        if (!(func_801095A0(obj) & 0xFF)) {
+        if (!(Stg_walker_check_player_behind(obj) & 0xFF)) {
             break;
         }
     case 15:
@@ -1322,7 +1322,7 @@ PS1_LAYOUT(StgWords4, 0x10);
 extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
 /* Returns 1 when the value at +0x350 is 0x64 or more, or func_80030418(rec, Player_work, {2, 9, 4}, out) returns a result with mask 0x10 set; returns 0 otherwise. When that value is below 0x64, before the call it copies the position at +0x180 to +0xC4 and the player position to D_800B5274. In the 0 case: pos = pos2, the 16 bytes at +0x34 are copied to +0x1C, then if the byte at +0xAC is non-zero func_800322A8(rec, 0, 0) and f0B = 0, else f0B++ and at 0x3D or more func_800322A8(rec, 1, 0), f09 = 0x14, the halfword at +0x34A = (f56 + 0x800) & 0xFFF. */
-s32 func_801095A0(StgRec *r) {
+s32 Stg_walker_check_player_behind(StgRec *r) {
     s32 outbuf[4];
     s16 spec[3];
     u8 n;
@@ -2049,10 +2049,10 @@ void func_8010AD74(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* The same function as st05's func_8012356C (identical asm: tools/families.py). */
+/* The same function as st05's Stg_route_actor_request_stage_change (identical asm: tools/families.py). */
 /* Runs only while D_80098A58 mask 0x08000000 is clear: calls func_80017C30(0xA), sets the D_800C356x camera globals and
  * D_800C1B89/D_800C1B8A, then, once D_800C356C is 2 and D_80098A72 is 0, bumps D_800C356C and calls func_80042314 on the player. */
-void func_8010AD94(StgRec *r) {
+void Stg_route_actor_request_stage_change(StgRec *r) {
     if (!(D_80098A58 & 0x08000000)) {
         if (r->f09 == 0) {
             func_80017C30(0xA);

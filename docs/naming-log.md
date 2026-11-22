@@ -8701,25 +8701,6 @@ The lane report records the remaining proposals and cross-overlay families.
 | `st1a 0x8011259C` | `MainGate_step_actor_tracks` | 92 | Behaviour (m7-stgsingle3 r1, named in m7-stgsingle11 r1). The callback word at 0x8012D640 dispatches `D_801321F8[f08]`, then steps both tracks. The record at `+0x348` is passed as a `StgRec *` view. |
 | `st1a 0x801125F8` | `MainGate_step_scripted_text_actor` | 388 | Behaviour (m7-stgsingle11 r1). Linked D_8012D644[0], reached from D_8012D648[0x5D]. D_80132200 dispatches MainGate_init_scripted_text_actor and MainGate_step_actor_cue_run. The callback advances StgTextCur and uses its clip entry and draw mode. |
 | `st1a 0x801281F8` | `MainGate_step_kind_3B_vertical_actor` | 280 | Behaviour (m7-stgsingle11 r1). The linked callback in D_8012DA0C[0x3B] dispatches D_801336B8. MainGate_init_kind_3B_vertical_actor sets the initial step; the vertical motion cues update it before the actor transform is rebuilt. |
-## m7-stgpair1fix r1
-- st13 `func_80106A9C` and st14 `func_80102F6C` (824 B each) keep their address names: their 16 calls go to overlay-local
-  `func_8010D9F8`, a stale instruction tail with a PC stop hook, not to `Stg_fx_spawn_radial_burst`. The st0e copy keeps
-  `Stg_spawn_burst_square_and_finish`: its own body calls `Stg_fx_spawn_radial_burst` 16 times on a square of 0x3E steps.
-- Comments of all three copies and the stale-tail comments in st13 and st14 now name the actual callee.
-
-## m7-stgsingle10 r1
-
-Named 70 single-overlay functions covering 14,920 original bytes (st10 1, st12 3, st14 1, st15 2, st16 2, st17 30, st19 8, st1a 15, st1b 7, st1e 1).
-The Names table records the linked callbacks, callers and field uses for each symbol.
-
-The lane report records the earlier proposals, verified cross-overlay families, and callbacks held for active claims, unproved layouts or differing linked code.
-
-## m7-stgsingle13 r1
-
-Named 24 single-overlay functions covering 5,256 original bytes (st14 1, st17 18, st1a 3, st1b 2).
-Clarified the Lake Ruins snapshot animation comment and corrected three stgsingle11 naming sources.
-The naming table records each retained name and its linked callers or dispatch entries.
-The lane report records shared families and candidates held for active claims, unproved layouts or differing linked code.
 
 ## m7-fnname5 r1
 
@@ -8739,6 +8720,25 @@ Left, because the rename would add a branch conflict (section skip rule): `Hud_r
 (func_8002C8CC; farmhits, lane3, lane6), and the unnamed func_8002EE90 (farmhits, lane4), func_8004AC8C (lane6), func_8004B414 (lane3,
 lane6). `func_80067E6C` got a comment only (its caller `Game_init_state`); what its records are is not established. The st09 and st14
 comments next to lane6's lines keep `func_80031AA4`.
+## m7-stgpair1fix r1
+- st13 `func_80106A9C` and st14 `func_80102F6C` (824 B each) keep their address names: their 16 calls go to overlay-local
+  `func_8010D9F8`, a stale instruction tail with a PC stop hook, not to `Stg_fx_spawn_radial_burst`. The st0e copy keeps
+  `Stg_spawn_burst_square_and_finish`: its own body calls `Stg_fx_spawn_radial_burst` 16 times on a square of 0x3E steps.
+- Comments of all three copies and the stale-tail comments in st13 and st14 now name the actual callee.
+
+## m7-stgsingle10 r1
+
+Named 70 single-overlay functions covering 14,920 original bytes (st10 1, st12 3, st14 1, st15 2, st16 2, st17 30, st19 8, st1a 15, st1b 7, st1e 1).
+The Names table records the linked callbacks, callers and field uses for each symbol.
+
+The lane report records the earlier proposals, verified cross-overlay families, and callbacks held for active claims, unproved layouts or differing linked code.
+
+## m7-stgsingle13 r1
+
+Named 24 single-overlay functions covering 5,256 original bytes (st14 1, st17 18, st1a 3, st1b 2).
+Clarified the Lake Ruins snapshot animation comment and corrected three stgsingle11 naming sources.
+The naming table records each retained name and its linked callers or dispatch entries.
+The lane report records shared families and candidates held for active claims, unproved layouts or differing linked code.
 - m7-stgsingle12 r1 named the two st05 intro actor spawn cues at 80103660 and 801036C8 from D_8012F3B8 and the linked spawn records.
 - m7-stgsingle12 r1 named `st0b:func_8010255C` as `St0b_finish_scene_and_request_boat_shop`. D_8011A2E8[3] via func_80102234 waits for the CD cue, restores the player and requests st0d entry 2 at (0x708,-0x81,-0x28).
 - m7-stgsingle12 r1 named `st05:func_801016F0` as `St05_spawn_tron_talk_point_and_paprika`. St05_step_tron_paprika_area reaches it on flag 2 before flag 1. docs/pc-playthrough.md route 27 identifies kind 9 as Tron’s talk point and kind 0x2A as Paprika.
@@ -8751,6 +8751,17 @@ Clarified comments or local identifiers in 16 more functions (4,476 linked bytes
 records the dispatch entries, linked callers and field evidence. The task report at `.team/m7-mainname11-r1-report.md`
 records deferred proposals, claimed files and checks on the review tip.
 
+## m7-fnname5fix r1
+
+Fix round for m7-fnname5 r1 (review `m7-fnname5-r1-review.md`). `tools/namepreflight.py` over the m7-fnname5 range found every
+one of its 23 renames reaching claim rows still open at the rename's parent: each rename moved its functest in `src/pc/functest/`
+(a directory decomp's m7-mainr1 r1 and lane3's m7-segroute3 r1 rows cover), and most also touched files lane1 (m7-stgsingle*,
+m7-mainname*), lane4 (m7-stgsingle2..13) or lane6 (m7-padb3) hold. So all 23 are reverted to proposals in new commits, one per
+original rename group, each byte-identical with its functests passing; their rows in `docs/naming.md` say `(proposed)` and list
+the claims. `Pool_flush_pending_frees` also crossed lane6's sections in st09 `text_801178B4.c` and st14 `text_801011D4.c`.
+The reverts of the two mixed-unit commits (bca96d17f5, 7c9125f10d) leave no reapplied rename, so no historical claim or hard-log
+hunk is left in the range. Fixed in the rows: `func_8005382C` takes its offset table unless the low byte of `entry` is 0xFF; each spawn
+kind of `func_8002EA50` takes a slot from its own pool. The comments-only commit for `func_80067E6C` stays.
 ## m7-mainname12 r1
 
 Named four labels in the 0x38-byte main debug menu work block. The [Names table](naming.md#names)
@@ -8787,3 +8798,24 @@ Clarified comments and locals in the Lake Ruins pickup callback and Flutter faci
 dialogue. Separate overlay commits verified the typed forms against the original
 linked bytes. The [Names table](naming.md#names) records the callers and dispatch
 entries. The lane report records the proposal and claim holds and the shared families.
+
+## m7-stgname9fix r1
+
+Fix round of m7-stgname9 (lane6). Claims: the farmhits m7-stgsingle4 rows over the st02 callbacks (0x801012E8, 0x801019DC) and the
+st03 landing effect spawn (0x80101918) are stale under the 2026-11-22 rule (Servbot `mml-m7-stgsingle4-r1` done, master merge
+21f22e9de8 names it, no fix round), so those renames stay. The caller audit of the whole range found one open claim: decomp's
+m7-stageasm9 row names st17 `func_8010B68C` (St17_cursor_effect_start), a caller of the st17 emitter spawn; no master commit subject
+names that task, so st17 `func_80105530` is back to its address name and a proposal. `Stg_actor_face_player_fadeout`'s local `v`
+takes formlint's PLAIN MATCHES form (u32) in all five copies, and the functest `st09_Stg_actor_face_player_fadeout` covers their
+pack and countdown. Rows fixed: the knockback row lists only its three renamed copies; the emitter step row and comment give the
+equals-8 take and the reset on success; the fade-out row gives the third channel's step of 1 under mask 0x8000.
+
+## m7-stgsingle16 r1
+
+Named 15 single-overlay functions covering 3,500 linked bytes. The overlay counts are st03 1,
+st05 2, st06 2, st07 2, st0a 1 and st0b 7. No address-named function changed by comments alone.
+The [Names table](naming.md#names) records the dispatch entries, callers and field evidence,
+plus ten proposals gated by matching forms, record types or pool availability.
+
+The task report at `.team/m7-stgsingle16-r1-report.md` records the review range, active fixture
+claims, shared functions and outstanding gates for earlier proposals.

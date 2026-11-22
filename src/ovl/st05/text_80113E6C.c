@@ -230,7 +230,7 @@ extern TitleCtl D_800989F8;
 void func_80106C08(void);
 extern s32 D_80130A2C, D_80130A34;
 extern s16 D_80130A3C[];
-void func_80107CEC(void);
+void St05_spawn_uptown_kind_32_pair(void);
 /* A title controller handler, a state machine on c->state: 0 starts the scene (flag 0x59 set: straight to 5, flag 9 set: to 3), 1 and 2 wait for the
  * flags 0x611 and 0x620, 3 applies a flag row, 4 waits for 0x660, 5 ends it (state 0xFF). The original has no jump table (cc1 makes
  * one for a six-way switch), only the balanced compare tree 3, 1, <2, 0, 5, <5, so the dispatch is written out with gotos. */

@@ -166,8 +166,25 @@ def test_review_changes_handling(link, handled, tmp_path):
 def test_review_changes_tip_links(field, state, hours, handled):
     r, _ = review("r", "code", "changes", NOW - H)
     tip = {"state": state, "created": NOW - hours * H, field: ["code"]}
+    handled = handled or (field == "fixes" and state in ("open", "merged"))   # m7-orchtool2: `--fixes` links whenever recorded
     assert fr.unhandled_reviews([r], [tip], NOW, TH["review_changes_unhandled"],
                                 TH["review_changes_max_age_hours"]) == ([] if handled else [r])
+
+
+@pytest.mark.parametrize("state,handled", [("merged", True), ("open", True), ("superseded", False)])
+def test_review_changes_a_fixes_tip_recorded_before_the_verdict(state, handled):
+    """m7-orchtool2: tip t230 (`--fixes mml-m7-stgpair2-r1 mml-m7-stgpair2fix-r1`) was recorded 8 min before the stgpair2fix
+    review asked for changes, so the alert repeated after the tip merged. A tip whose fixes name the reviewed task is its follow-up."""
+    r, _ = review("mml-m7-stgpair2fix-r1-review", "mml-m7-stgpair2fix-r1", "changes", NOW - 2 * H)
+    tip = {"id": "t230", "state": state, "created": NOW - 2 * H - 8 * M, "tasks": [],
+           "fixes": ["mml-m7-stgpair2-r1", "mml-m7-stgpair2fix-r1"]}
+    assert fr.unhandled_reviews([r], [tip], NOW, TH["review_changes_unhandled"],
+                                TH["review_changes_max_age_hours"]) == ([] if handled else [r])
+    _, alerts = run(data(tasks=[r], tips=[tip], unhandled_reviews=fr.unhandled_reviews(
+        [r], [tip], NOW, TH["review_changes_unhandled"], TH["review_changes_max_age_hours"])))
+    assert [a for a in alerts if a[0] == "review_changes_unhandled"] == ([] if handled else [
+        ("review_changes_unhandled", r["id"], "review of mml-m7-stgpair2fix-r1 asked for changes 120.0m ago and has no linked "
+         "follow-up (limit 20m)")])
 
 
 @pytest.mark.parametrize("id,state,handled", [

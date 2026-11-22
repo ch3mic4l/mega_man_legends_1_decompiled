@@ -91,7 +91,7 @@ void func_80118264(StgRec *);
 void StgFx_step_growing_fade(StgFx *);
 void StgFx_step_radial_fall(StgRec *);
 void func_80116B7C(StgRec *);
-void func_80116BB8(StgRec *);
+void Stg_particle_emitter_step(StgRec *);
 void func_80116A9C(StgRec *);
 void func_800322A8(u8 *, s32, s32);
 void func_80031988(u8 *arg0);

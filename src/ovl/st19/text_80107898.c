@@ -30,7 +30,7 @@ extern s8 D_800C1B62[];
 extern s32 D_801171D0;
 extern StgEnt8 D_801171D8[];
 void func_8010E7B8(StgRec *);
-void func_8010E7F4(StgRec *);
+void Stg_particle_emitter_step(StgRec *);
 void func_8010E6D8(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
@@ -1837,8 +1837,8 @@ extern u8 D_800C3570;
 void func_80042314(u8 *);
 /* Drives the sequence state D_800C356C (with func_80017C30(0xA)) while mask 0x08000000 of D_80098A58 is
  * clear, and releases the player (func_80042314) when the sequence is done.
- * The same function as st05's func_8012356C (identical asm: tools/families.py). */
-void func_8010B340(u8 *h) {
+ * The same function as st05's Stg_route_actor_request_stage_change (identical asm: tools/families.py). */
+void Stg_route_actor_request_stage_change(u8 *h) {
     if (!(D_80098A58 & 0x08000000)) {
         if (((StgRec *)h)->f09 == 0) {
             func_80017C30(0xA);

@@ -23,7 +23,7 @@ extern s32 D_800A396C;
 void func_80103AB0(s32);
 s32 func_8003648C(void *, u8 *);
 void func_8010FB38(StgRec *);
-void func_8010FB74(StgRec *);
+void Stg_particle_emitter_step(StgRec *);
 void func_8010FA58(StgRec *);
 void func_8001EC0C(void);
 void func_8001F070(void);
@@ -222,7 +222,7 @@ s32 func_80048E6C(u8 *rec);
 void func_8010B2CC(StgRec *rec);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
-void func_8010B7DC(StgRec *rec);
+void St03_trigger_north_forest_scene(StgRec *actor);
 s32 func_8001A050(s32, StgPos *);
 void Stg_step_forest_actor_footsteps(StgRec *actor);
 extern u32 D_801170B8[];
@@ -265,7 +265,7 @@ s32 func_8010F734(StgRec *rec);
 void func_8010F6B8(StgRec *rec, u32 bits);
 void func_8010F7EC(StgRec *rec, u32 bits);
 void func_8010F878(StgRec *rec, s32 go);
-s32 func_8010F8E8(StgRec *r);
+s32 Stg_walker_check_player_behind(StgRec *r);
 void func_8001E3F0(s32);
 s32 func_80030254(u8 *, StgRec *);
 s32 func_800302E4(u8 *, u8 *);
@@ -304,7 +304,7 @@ void Stg_walker_step(StgRec *obj) {
         obj->f09 += 1;
         /* fallthrough */
     case 1:
-        if (!(func_8010F8E8(obj) & 0xFF)) {
+        if (!(Stg_walker_check_player_behind(obj) & 0xFF)) {
             return;
         }
         if (sub->dist < 0x12C) {
@@ -364,7 +364,7 @@ void Stg_walker_step(StgRec *obj) {
         }
         break;
     case 11:
-        if (!(func_8010F8E8(obj) & 0xFF)) {
+        if (!(Stg_walker_check_player_behind(obj) & 0xFF)) {
             break;
         }
     case 15:
@@ -703,8 +703,11 @@ extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the 
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
 /* Returns 1 without effect when the word at +0x350 is 0x64 or more. Otherwise copies the vector at +0x180 to +0xC4 and D_800B51C4's vector to D_800B5274, and calls
  * func_80030418(rec, player, {2, 9, 4}, out); when mask 0x10 of its result is set, returns 1. Else: pos = pos2, a 16-byte block from +0x34 to +0x1C, and if fAC != 0:
- * func_800322A8(rec, 0, 0), f0B = 0; otherwise f0B++ and, when f0B is 0x3D or more, func_800322A8(rec, 1, 0), f09 = 0x14, the halfword at +0x34A = (f56 + 0x800) & 0xFFF. Returns 0. */
-s32 func_8010F8E8(StgRec *r) {
+ * func_800322A8(rec, 0, 0), f0B = 0; otherwise f0B++ and, when f0B is 0x3D or more, func_800322A8(rec, 1, 0), f09 = 0x14, the halfword at +0x34A = (f56 + 0x800) & 0xFFF. Returns 0.
+ * Mask 0x10 is a negative local Z of the player against the heading, the side behind the object (Offset_rotate_y moves forward along
+ * local -Z through RotMatrixY(heading); func_80030418 turns by 0x800 - heading): so Stg_walker_step (its sub-states 1 and 11) walks on
+ * while the player is behind and, with the player ahead, steps back to pos2 and after 0x3D frames turns half round. */
+s32 Stg_walker_check_player_behind(StgRec *r) {
     s32 out[4];
     s16 parm[3];
     u8 n;
@@ -776,7 +779,7 @@ void func_8010FB38(StgRec *obj) {
 /* Counts to 8, then spawns a child effect object (func_80031618's pool) at the parent's position plus a small random offset, runs func_8010FB38 on it
  * as often as the parent's halfword at 0x26 says and starts the count again at a random 0..3. The halfwords at 0x1C..0x26 lie inside StgRec's words
  * (PS1-layout views). */
-void func_8010FB74(StgRec *rec) {
+void Stg_particle_emitter_step(StgRec *rec) {
     u8 *p;
     s32 i;
     s32 r;
@@ -817,7 +820,7 @@ void func_8010FCBC(ObjHdr *h) {
         return;
     }
     if (((StgRec *)h)->f08 != 2) {
-        func_8010FB74((StgRec *)h);
+        Stg_particle_emitter_step((StgRec *)h);
         return;
     }
     func_80031988((u8 *)h);
@@ -825,8 +828,8 @@ void func_8010FCBC(ObjHdr *h) {
 
 u8 *func_80031618(void);
 
-/* Creates the effect object (func_80031618's pool): the position halfwords from pos, a and b (bytes 0xE, 0xF), the word w, bit 0x20 of byte 6 from flag, and n rounds of func_8010FB74. */
-u8 *func_8010FD1C(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
+/* Creates the effect object (func_80031618's pool): the position halfwords from pos, a and b (bytes 0xE, 0xF), the word w, bit 0x20 of byte 6 from flag, and n rounds of Stg_particle_emitter_step. */
+u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
     u8 *p = func_80031618();
     s32 i;
 
@@ -848,7 +851,7 @@ u8 *func_8010FD1C(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
         }
         *(u32 *)(p + 0x28) = w;
         for (i = 0; i < n; i++) {
-            func_8010FB74((StgRec *)p);
+            Stg_particle_emitter_step((StgRec *)p);
         }
     }
     return p;
@@ -1436,8 +1439,12 @@ extern u8 D_800C3571;
 extern s8 D_800C356C;
 extern s8 D_800C356D[];
 extern u8 D_800C3570;
-/* The same function as st05's func_8012356C (identical asm: tools/families.py). */
-void func_80111070(u8 *rec) { /* the table's type; the StgRec view is cast in place (a local StgRec * copy adds a move) */
+/* Slot 3 of the route actor's state table D_80117354 (Stg_route_actor_step sets f08 = 3 when the player's f184 is this record). While mask
+ * 0x08000000 of D_80098A58 is clear: f09 0 starts func_80017C30(0xA); f09 1 fills the request record at D_800C3558 (D_800C356C = 1,
+ * stage index D_800C356E = 3, entry D_800C356F = 1, the position words); then, when D_800C356C == 2 and D_80098A72 == 0, it bumps
+ * D_800C356C and calls func_80042314 on the player.
+ * The same function as st05's Stg_route_actor_request_stage_change (identical asm: tools/families.py). */
+void Stg_route_actor_request_stage_change(u8 *rec) { /* the table's type; the StgRec view is cast in place (a local StgRec * copy adds a move) */
     if (!(D_80098A58 & 0x08000000)) {
         if (((StgRec *)rec)->f09 == 0) {
             func_80017C30(0xA);

@@ -33,7 +33,7 @@ extern s8 D_800C1B62[];
 extern s32 D_801171D0;
 extern StgEnt8 D_801171D8[];
 void func_8010E7B8(StgRec *);
-void func_8010E7F4(StgRec *arg0);
+void Stg_particle_emitter_step(StgRec *arg0);
 void func_8010E6D8(StgRec *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
@@ -913,7 +913,7 @@ void func_80031A4C(u8 *arg0);
  * f08++. If Game_stage == STAGE_AREA(STAGE_DOWNTOWN, 1), with t = f0D * 4: if Sce_flag_test(t + 0x681), func_80031A4C(rec) and return;
  * else if Sce_flag_test(t + 0x682), f0C |= 2, f03 += 4 and func_8002F9C4(rec, rec + 3); else if
  * Sce_flag_test(t + 0x683), f0C |= 1. */
-void func_8010C950(StgRec *rec) {
+void Stg_event_object_init(StgRec *rec) {
     /* unused frame slot shared with the sibling functions Stg_award_a_give, Stg_award_b_give (in this unit): the same 48 B frame, registers saved at sp+32/36/40/44, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original keeps 16 bytes of locals here (frame 0x30) */
     s32 t;
@@ -993,8 +993,8 @@ extern s32 D_8008CACC[];
 /* Starts the selected message D_8008CACC[f0B] (func_8005382C), controls the player's state until it
  * finishes (mask 0x08000000 of D_80098A58, func_8003A13C), and stops the messages (Moji_work_stop_all)
  * and resets the controller when the player cancels.
- * The same function as st05's func_80127F58 (identical asm: tools/families.py). */
-void func_8010CBA0(StgRec *r) {
+ * The same function as st05's Stg_message_event_step (identical asm: tools/families.py). */
+void Stg_message_event_step(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (r->state) {
@@ -1038,7 +1038,10 @@ extern s32 D_8008CE04;
 extern s32 D_8008CE08;
 extern s32 D_8008CE3C;
 
-/* Switch on state, with pl the player record and W = D_80098A58 & 0x08000000; f0E counts down as a signed byte.
+/* The paid heal event: shows the message D_8008CACC[f0B]; when the low byte of D_80098A58 (the choice) is 0,
+ * func_8004327C(-0xA) < 0 (too few zenny) shows D_8008CE08, otherwise Game_zenny_add(-0xA, 0, 0) pays 10 zenny and
+ * case 8 calls Player_change_life(pl->fB0, 0), which refills the life to the maximum fB0, and Stg_flag_681_set(f0D, 2).
+ * Switch on state, with pl the player record and W = D_80098A58 & 0x08000000; f0E counts down as a signed byte.
  * 0: pl f09 = 0x10, pl byte 0x0A = 0, state++. 1: func_8005382C(0, D_8008CACC[f0B], -1), state++. 2: if !W: if
  * (D_80098A58 & 0xFF) == 0, state++, else state = 0x14. 3: if func_8004327C(-0xA) < 0, func_8005382C(0,
  * D_8008CE08, -1), state = 0x14; else Game_zenny_add(-0xA, 0, 0), f0E = 0x10, state++. 4: pl f09 = 0x11, pl byte
@@ -1050,7 +1053,7 @@ extern s32 D_8008CE3C;
  * 20: if !W, state++. 21: if func_8003A13C() == 0, pl f09 = 0, pl byte 0x0A = 0, pl f184 = 0, f08 = 1, f09 = 0,
  * state = 0.
  * After the switch, if pl f09 is 0xB or 0xC: Moji_work_stop_all(), pl f184 = 0, f08 = 1, f09 = 0, state = 0. */
-void func_8010CCF0(StgRec *r) {
+void Stg_paid_heal_event_step(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (r->state) {
@@ -1177,7 +1180,7 @@ extern u16 D_80118280[8];
 /* Switch on state, with pl the player record and W = D_80098A58 & 0x08000000; f0E counts down as a signed byte.
  * 0: pl fBD |= 0x40; if Actor_has_weapon_action(pl) == 0, pl f09 = 0x10, pl byte 0x0A = 0, state++. 1: if f0C has mask 2,
  * state = 0x1E; else if (rand() & 1), Stg_flag_681_set(f0D, 1), state = 0x14, f0C |= 2; else f0E = 0x10, state = 0xA.
- * 10, 11: as cases 6, 7 of func_8010CCF0. 12: as its case 8 without the f0C |= 1 and Stg_flag_681_set call.
+ * 10, 11: as cases 6, 7 of Stg_paid_heal_event_step. 12: as its case 8 without the f0C |= 1 and Stg_flag_681_set call.
  * 13: as its case 9. 14: if !W, func_8001E3F0(0), state++. 15: as its case 10. 16: if !W and pl fA7 < 0, pl f09 =
  * 0x10, pl byte 0x0A = 0, state++. 17: if !W and pl fA7 < 0, state = 0x28.
  * 20: f03 += 4, func_8002F9C4(rec, &f03), matrix words m[0..7] = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0,
@@ -2037,7 +2040,7 @@ u8 *func_80031618(void);
  * u16 0x20 = rec u16 0x20 + (rand() & 0xF), word 0x14 = 0x3D48004E, byte 0x22 = (rand() & 3) * 0x20 + 0x20,
  * byte 0x23 = 0, u16 0x24 = signed f0E, byte 0xF = f0F, word 0x28 = f28, word 0x2C = a pointer to rec;
  * then func_8010E7B8(p) is called rec u16 0x26 times, rec u16 0x26 = 0 and f0B = rand() & 3. */
-void func_8010E7F4(StgRec *rec) {
+void Stg_particle_emitter_step(StgRec *rec) {
     u8 *p;
     s32 i;
     s32 r;
@@ -2077,7 +2080,7 @@ void func_8010E93C(ObjHdr *h) {
         return;
     }
     if (((StgRec *)h)->f08 != 2) {
-        func_8010E7F4((StgRec *)h);
+        Stg_particle_emitter_step((StgRec *)h);
         return;
     }
     func_80031988((u8 *)h);
@@ -2085,8 +2088,8 @@ void func_8010E93C(ObjHdr *h) {
 
 /* p = func_80031618(); if non-null: p byte 0 = 1, bytes 2, 3 = 0, byte 0xC = 0, byte 0xE = a, byte 0xF = b,
  * u16 0x1C, 0x1E, 0x20 = pos[0..2], u16 0x26 = n, byte 6 mask 0x20 set if flag != 0 else cleared, word 0x28 = w;
- * then func_8010E7F4(p) is called n times. Returns p. */
-u8 *func_8010E99C(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
+ * then Stg_particle_emitter_step(p) is called n times. Returns p. */
+u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
     u8 *p = func_80031618();
     s32 i;
 
@@ -2108,7 +2111,7 @@ u8 *func_8010E99C(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
         }
         *(u32 *)(p + 0x28) = w;
         for (i = 0; i < n; i++) {
-            func_8010E7F4((StgRec *)p);
+            Stg_particle_emitter_step((StgRec *)p);
         }
     }
     return p;

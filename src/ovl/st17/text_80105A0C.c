@@ -13,7 +13,7 @@ extern u8 D_80121AA8[];
 void func_800334C4(u8 *arg0);
 void func_8010B7A4(u8 *arg0);
 void func_8010534C(StgRec *);
-void func_80105388(StgRec *);
+void Stg_particle_emitter_step(StgRec *);
 void func_8010526C(StgRec *);
 void func_8011058C(void *arg0);
 void func_800319F4(u8 *arg0);

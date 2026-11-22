@@ -4217,7 +4217,7 @@ extern u32 D_80118480[];
  * record's position when it turns positive and 0x190 when it is back to zero, the byte at +0x67 remembering which one was played. If the colour has bit 15
  * set and the byte at +0x66 is zero, the flag bit is cleared again. For a record of type 2 (any mode) a nonzero low 24 bits of the word at +0x350 force the colour to 0x7FFF. The word
  * at +0x350 is cleared last. `ext` is the group at +0x348. The object is not known, so the function keeps its address name. */
-void func_8010C764(ObjHdr *h) {
+void Stg_actor_variant_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h; /* table handler type */
     s8 *flash;
     u8 *ext;
@@ -4600,7 +4600,7 @@ extern u32 D_801184B4[];
  * channels kept in the bytes at +0x64..+0x66 into the colour halfword f15E (red | green << 5 | blue << 10), lowers the first
  * two channels by 4 each frame and, once the first drops below zero, zeroes both and sets bit 0x8000 of f15E; with that bit
  * set the third channel counts down by one to zero. The object's kind is not shown by the code. */
-void func_8010D4C4(StgRec *obj) {
+void Stg_actor_patrol_step(StgRec *obj) {
     u8 *chan = (u8 *)obj + 0x64; /* PS1-layout: the three colour bytes at 0x64..0x66 */
     s32 red, green, blue;
 
@@ -4634,7 +4634,7 @@ void func_8010D88C(StgRec *arg0);
  * (mask 0x01 of f1DA set or the byte at +0x384, bumped first when f0F is 0, equals 1) it sets
  * state = 3, f0D = -0x80, f0E = 0, f0F = 3, copies pos to the StgPos at +0x378, f385 = 0xA, byte
  * +0x384 = 0, f380 = f56. If that byte is not 1 it sets f385 = 0x78 and f0F = 0 instead. */
-void func_8010D5B0(StgRec *rec) {
+void Stg_actor_patrol_walk(StgRec *rec) {
     s8 timer;
     s32 grp;
 
@@ -4913,7 +4913,7 @@ extern u8 D_800B51CC[]; /* Player_work + 0x1C (PL_WORK fix), a symbol of its own
  * out, it goes back to state 0 with animation 6 (f03 2, timer out) or to state 3 through func_8010DDCC. Otherwise it counts
  * f1DE down; within range (f80 <= 0x1387F) it starts animation 4 with sound 0x15B, copies byte 0xC of its D_80098844
  * descriptor to +0xC8 and calls Stg_actor_update_fade, else Stg_chase_player_timed. */
-void func_8010DC5C(StgRec *rec) {
+void Stg_actor_approach_chase(StgRec *rec) {
     /* f1DE is read again below, not cached in a local: the local form differs in 26 lines */
     if ((func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (rec->f1DE == 0)) {
         if ((rec->f03 == 2) && (rec->f1DE == 0)) {
@@ -5165,11 +5165,11 @@ void Stg_actor_face_player_fade(StgRec *rec) {
  * 5, 10; then bytes +0x64 and +0x65 -= 4, and when (s8) byte +0x64 < 0 both become 0 and mask
  * 0x8000 is set in f15E; when mask 0x8000 of f15E is set, byte +0x66 -= 1 and is clamped to 0 when
  * (s8) negative. */
-void func_8010E3F8(StgRec *r) {
+void Stg_actor_face_player_fadeout(StgRec *r) {
     u8 *c0;
     u8 *c1;
     u8 *c2;
-    u8 v;
+    u32 v;
     s32 a, b, c;
 
     r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, r->f382)) & 0xFFF;
@@ -5184,7 +5184,7 @@ void func_8010E3F8(StgRec *r) {
         a = *c0 & 0x1F;
         b = *c1 & 0x1F;
         c = *c2 & 0x1F;
-        r->f15E = a | (b << 5) | (c << 10);
+        r->f15E = a | ((u32)b << 5) | ((u32)c << 10);
         *c0 -= 4;
         *c1 -= 4;
         if ((s8)*c0 < 0) {
@@ -5213,7 +5213,7 @@ extern u32 D_80118500[];
  * is already 5); if y - pos2.y < 0x10: when f09 == 5 and state != 2, state = 2, fAC = 7,
  * func_800322A8(r, 7, 0), f74 = 0; and in every y - pos2.y < 0x10 case pos.y = y and f20 = y << 16 (neither store
  * happens in the >= 0x10 case or when mask 0x40 is set). */
-void func_8010E504(StgRec *rec) {
+void Stg_actor_hop_step(StgRec *rec) {
     u8 *p = (u8 *)rec; /* PS1-layout: the bytes +0x64..+0x66 and the word +0xC4 */
     u8 *c4;
     s32 y;
@@ -5321,7 +5321,7 @@ void func_8010E7CC(StgRec *rec) {
  * 0x10). Then it runs the state: 0 and 1 advance the position along the heading (f56, or f56 + 0x800) and the pitch f46; 2 waits for fA7 == -1 and starts
  * animation 0xC; 3 and 4 wait for fA7 == -1 and return to state 0 (animation 1, or mode 8 with the bit 0x10 of +0xCA), state 4 also turns f56 toward the player.
  * Finally it bounces the record (func_8004B414 into +0xC4), and with the hit bits 0x300000 == 0x100000 at floor height it starts animation 9 or 0xB. */
-void func_8010E83C(StgRec *rec) {
+void Stg_actor_knockback_step(StgRec *rec) {
     u8 *col = (u8 *)rec + 0x64;  /* PS1-layout: the three colour channels at +0x64..+0x66 */
     u8 *tail = (u8 *)rec + 0x348; /* PS1-layout */
     u8 *grp = (u8 *)rec + 0xC4;   /* PS1-layout */
@@ -5431,10 +5431,10 @@ void func_8010EB10(StgRec *rec) {
 
 extern u32 D_8011850C[];
 
-/* Colour-fade step of a stage object (as func_8010D4C4): runs D_8011850C[state]; while the byte f387 is non-zero it only
+/* Colour-fade step of a stage object (as Stg_actor_patrol_step): runs D_8011850C[state]; while the byte f387 is non-zero it only
  * counts f387 down and sets the colour halfword f15E to 0x4210, otherwise it runs the same fade of the three 5-bit colour
  * channels at +0x64..+0x66 into f15E. The object's kind is not shown by the code. */
-void func_8010EB98(StgRec *obj) {
+void Stg_actor_reaction_step(StgRec *obj) {
     u8 *chan;
     s32 red, green, blue;
     s8 hold; /* an s8 local: as an s32, 10 differing lines, size 256 -> 252 B (formlint) */

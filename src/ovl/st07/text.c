@@ -270,24 +270,21 @@ void func_8003697C(void);
 void Cd_enqueue_2(s32, s32, s32);
 void func_80039820(void);
 
-/* A title controller handler (entry 2 of D_80105B80, called by func_80100330), on the sub-state at +5: 0 waits for D_80098A72 to be 0,
- * then plays sound 0x56 (0x80), runs func_8003697C, queues Cd_enqueue_2(0, 1, 0) and goes to sub-state 1; every pass of 0 then runs
- * func_8001EC0C once bit 0 and not bit 7 of +0xA is set. 1 hands over to the game: sets D_800A395C, runs func_80039820, clears bit 7
- * of D_800C1B92, zeroes +0 and D_80098AA9, counts D_80098AA8 and starts the thread on Title_run_task (Thread_request_reopen). The relocation of
- * the last call names D_80013420 in the original; the function's name is used so the PC build passes a native function. */
-/* Proposed Title_handoff_game_task. Waits for the fade, stops CD playback and starts Title_run_task after clearing the title flags. */
-void func_801006D8(TitleCtl *c) {
+/* D_80105B80[2] waits for the fade, stops CD playback and clears the title flags
+ * before reopening the thread on Title_run_task (D_80013420 in the linked call). */
+void Title_handoff_game_task(TitleCtl *title) {
+    /* Widening to u32 or s32 changes 14 lines and shrinks the function from 264 B to 256 B. */
     u8 title_flags;
 
-    switch (c->sub) {
+    switch (title->sub) {
     case 0:
         if (D_80098A72 == 0) {
             func_8002EE90(0x56, 0x80);
             func_8003697C();
             Cd_enqueue_2(0, 1, 0);
-            c->sub++;
+            title->sub++;
         }
-        title_flags = c->f0A;
+        title_flags = title->f0A;
         if ((title_flags & 1) && !(title_flags & 0x80)) {
             func_8001EC0C();
         }
@@ -296,7 +293,7 @@ void func_801006D8(TitleCtl *c) {
         D_800A395C = 1;
         func_80039820();
         ((u8 *)D_800C1B92)[0] &= 0x7F;
-        c->f00 = 0;
+        title->f00 = 0;
         D_80098AA9 = 0;
         D_80098AA8[0]++;
         Thread_request_reopen(Title_run_task);
@@ -872,52 +869,52 @@ void func_80042314(u8 *);
    5: func_801013F0(c), func_8001EC0C(), func_8001F070(); then, if state is 5 by then and D_80098A72 == 0, the D_800C3560..D_800C3571 block is set
    (D_800C356C = 2, D_800C356E = 6, D_800C356F = 1 if func_8003B2D4(6, 0x205) == 3 else 4, D_800C3564 = -0x1C2, D_800C356A = 0x800, D_800C3571 = 0xFF, D_800C3560, D_800C3562 and D_800C356D[0] = 0, D_800C3570 = 2),
    c->f00 = 0, Cd_enqueue_2(0, 1, 0), pl->f00 |= 1, func_80042314(pl), func_8001DA8C(0x19). */
-/* Proposed Title_step_scene_19_exit. Loads CD request 0x20000008, runs the scene callbacks, restores
- * player control and sets scene flag 0x19. */
-void func_80101430(TitleCtl *c) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Advances the title scene after requesting disc cue 0x20000008.
+ * Restores player control and sets scene flag 0x19 on completion. */
+void Stg_step_scene_disc_cue_08(TitleCtl *scene) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    switch (c->state) {
+    switch (scene->state) {
     case 0:
-        if (func_80042238((u8 *)pl) != 0) {
-            pl->kind = 3;
-            pl->f09 = 1;
-            pl->fBD |= 0x10;
-            pl->f00 &= 0xFC;
+        if (func_80042238((u8 *)player) != 0) {
+            player->kind = 3;
+            player->f09 = 1;
+            player->fBD |= 0x10;
+            player->f00 &= 0xFC;
             Cd_enqueue_4_id(0x20000008);
-            c->state++;
+            scene->state++;
         }
         break;
     case 1:
         if (func_8001D878() != 0) {
-            c->f0C = 0x19;
-            c->state++;
+            scene->f0C = 0x19;
+            scene->state++;
         }
         break;
     case 2:
-        c->f0C--;
-        if (c->f0C == 0) {
+        scene->f0C--;
+        if (scene->f0C == 0) {
             func_80017C30(2);
-            c->state++;
+            scene->state++;
         }
         break;
     case 3:
-        Title_load_scene_records(c);
-        c->state++;
+        Title_load_scene_records(scene);
+        scene->state++;
         /* fallthrough */
     case 4:
         if (D_80098A72 == 0) {
-            if (*PS1_P(u8, c->cb) == 0xFF || func_8001DE84() != 0) {
+            if (*PS1_P(u8, scene->cb) == 0xFF || func_8001DE84() != 0) {
                 func_80017C30(0xA);
-                c->state++;
+                scene->state++;
             }
         }
         /* fallthrough */
     case 5:
-        func_801013F0((StgHdlRec *)c);
+        func_801013F0((StgHdlRec *)scene);
         func_8001EC0C();
         func_8001F070();
-        if (c->state == 5 && D_80098A72 == 0) {
+        if (scene->state == 5 && D_80098A72 == 0) {
             D_800C356C = 2;
             D_800C356E = 6;
             /* the store is repeated in each arm (the ?: form is 588 B against 584) */
@@ -933,10 +930,10 @@ void func_80101430(TitleCtl *c) {
             D_800C3562 = 0;
             D_800C356D[0] = 0;
             D_800C3570 = 2;
-            c->f00 = 0;
+            scene->f00 = 0;
             Cd_enqueue_2(0, 1, 0);
-            pl->f00 |= 1;
-            func_80042314((u8 *)pl);
+            player->f00 |= 1;
+            func_80042314((u8 *)player);
             func_8001DA8C(0x19);
         }
         break;
@@ -1252,7 +1249,7 @@ void func_80101DE0(StgHdlRec *h) {
     }
 }
 
-/* Same state machine as func_80101430 (states 0-5), calling Title_load_scene_records_alt and func_80101DE0, with Cd_enqueue_4_id(0x20000011) in state 0. The final block (state 5, D_80098A72 == 0)
+/* Same state machine as Stg_step_scene_disc_cue_08 (states 0-5), calling Title_load_scene_records_alt and func_80101DE0, with Cd_enqueue_4_id(0x20000011) in state 0. The final block (state 5, D_80098A72 == 0)
    sets D_800C356C = 2, D_800C356E = 0xD, D_800C3560 = 0x708, D_800C3562 = -0x81, D_800C3564 = 0x50, D_800C356A = 0x800, D_800C356F = 0, D_800C3570 = 2, D_800C3571 = 0xFF;
    then c->f00 = 0, Cd_enqueue_2(0, 1, 0), pl->f00 |= 1, func_80042314(pl), func_8001DA8C(0x54). */
 /* Loads CD request 0x20000011, runs the scene callbacks, restores player control and sets scene flag 0x54. */

@@ -13,7 +13,7 @@
 
 void st02__Stg_scene_pair_spawn(StgHdlRec *);
 void __real_st02__func_801002C8(s8);
-u8 *__real_st02__func_80104448(u16 *, u8, u8, s16, u32, u8);
+u8 *__real_st02__Stg_particle_emitter_spawn_warmed(u16 *, u8, u8, s16, u32, u8);
 #define REC 0x1E0000u
 #define A 0x1F0000u
 #define B 0x1F1000u
@@ -51,8 +51,8 @@ void st02__func_801002C8(s8 mode) {
     record(&actual, ps1ram, 1, (u32)(s32)mode, 0, 0, 0, 0, NULL);
     mode_effect(ps1ram);
 }
-u8 *st02__func_80104448(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
-    if (!active) return __real_st02__func_80104448(pos, a, b, n, w, flag);
+u8 *st02__Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
+    if (!active) return __real_st02__Stg_particle_emitter_spawn_warmed(pos, a, b, n, w, flag);
     record(&actual, ps1ram, 3, a, b, (u32)(s32)n, w, flag, (s16 *)pos);
     ps1ram[REC + 0x3C] ^= 0x5A;
     return ps1ram + A;

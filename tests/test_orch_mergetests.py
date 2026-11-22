@@ -2,6 +2,7 @@
 `make pc`; a failing one aborts the merge (nothing committed, the tree back to master's HEAD) with its ids on the last line. Gate 155's two
 shapes on the real tests, the cap and its order, tmp repos with fake build tools (configure.py, ninja and make are no-ops), a fake pytest
 for the failure and a real pytest on a tmp test file for the rest."""
+import json
 import os
 import shutil
 import subprocess
@@ -81,7 +82,7 @@ def test_the_hard_timeout_is_the_cap(monkeypatch, tmp_path):
     """review m7-mergetests1 #2: the pytest call is killed at the cap (not twice it), the files in plan order, and a changed
     test_pc_shutdown.py runs in a call of its own with -k 'not san'."""
     monkeypatch.delenv("MERGETESTS_PYTEST", raising=False)
-    assert mt.pytest_cmd(600)[2:5] == ["run", "--timeout", "600"]
+    assert mt.pytest_cmd(600)[2:8] == ["run", "--same-group", "--grace", "30", "--timeout", "640"]     # mml_temp's timeout is a backstop only
     monkeypatch.chdir(tmp_path)
     (tmp_path / "tests").mkdir()
     names = ["tests/test_a.py", "tests/test_b.py", "tests/test_pc_shutdown.py"]
@@ -91,18 +92,21 @@ def test_the_hard_timeout_is_the_cap(monkeypatch, tmp_path):
     monkeypatch.setattr(mt, "changed_paths", lambda base: names)
     monkeypatch.setattr(mt, "git", lambda *a: "\0".join(names))
     calls = []
-    monkeypatch.setattr(mt.subprocess, "run", lambda cmd, **kw: calls.append(cmd) or subprocess.CompletedProcess(cmd, 0, "", ""))
+    monkeypatch.setattr(mt, "run_call", lambda cmd, t: calls.append((cmd, t)) or (0, "", "", False, ""))
     assert mt.main(["--base", "B", "--cap", "300", "--times", "times.tsv"]) == 0
     assert len(calls) == 2
-    t = float(calls[0][calls[0].index("--timeout") + 1])
+    t, t2 = calls[0][1], calls[1][1]
+    assert float(calls[0][0][calls[0][0].index("--timeout") + 1]) == round(t + mt.BACKSTOP, 3)
+    calls[:] = [c for c, _ in calls]
     # m7-orchharden1 (mergetests1fix review #1): the calls keep plan order: the cheapest (pc_shutdown, filtered) first, then b, a
     assert 299 <= t <= 300 and calls[0][-3:] == ["-k", "not san", "tests/test_pc_shutdown.py"]
     assert calls[1][-2:] == ["tests/test_b.py", "tests/test_a.py"] and "tests/test_pc_shutdown.py" not in calls[1]
-    assert float(calls[1][calls[1].index("--timeout") + 1]) <= 300
+    assert t2 <= 300
     # a filtered file between two plain ones: three calls, in plan order
     (tmp_path / "times.tsv").write_text("1\ttests/test_a.py\n5\ttests/test_pc_shutdown.py\n50\ttests/test_b.py\n")
     calls.clear()
     assert mt.main(["--base", "B", "--cap", "300", "--times", "times.tsv"]) == 0
+    calls[:] = [c for c, _ in calls]
     assert [c[c.index("-rfE") + 1:] for c in calls] == [["tests/test_a.py"], ["-k", "not san", "tests/test_pc_shutdown.py"], ["tests/test_b.py"]]
 
 
@@ -122,14 +126,14 @@ def test_no_call_starts_once_the_shared_deadline_is_used_up(monkeypatch, tmp_pat
     monkeypatch.setattr(mt.time, "monotonic", lambda: clock[0])
     calls = []
 
-    def run(cmd, **kw):
-        calls.append(cmd)
+    def run(cmd, t):
+        calls.append((cmd, t))
         clock[0] += 599.75 if len(calls) == 1 else 0.5        # the first call leaves 0.25 s, the second uses it up
-        return subprocess.CompletedProcess(cmd, 0, "", "")
-    monkeypatch.setattr(mt.subprocess, "run", run)
+        return 0, "", "", False, ""
+    monkeypatch.setattr(mt, "run_call", run)
     failed = tmp_path / "failed.txt"
     assert mt.main(["--base", "B", "--cap", "600", "--times", "times.tsv", "--failed", str(failed)]) == 1
-    assert len(calls) == 2 and float(calls[1][calls[1].index("--timeout") + 1]) == 0.25
+    assert len(calls) == 2 and calls[1][1] == 0.25
     out = capsys.readouterr().out
     assert "mergetests: FAILED timeout: the 600 s cap was used up before tests/test_b.py started" in out and "passed" not in out
     assert failed.read_text() == "timeout: the 600 s cap was used up before tests/test_b.py started\n"
@@ -157,6 +161,7 @@ def repo(tmp_path):
     (r / "tools/orch").mkdir(parents=True)
     for f in ("mergetip.sh", "mergetests.py"):
         shutil.copyfile(ROOT / "tools/orch" / f, r / "tools/orch" / f)
+    shutil.copytree(ROOT / "tools/orch/pytest_hook", r / "tools/orch/pytest_hook")     # -p mergetests_hook (m7-orchtool1fix)
     (r / ".venv/bin").mkdir(parents=True)
     (r / ".venv/bin/python").symlink_to(sys.executable)
     (r / "configure.py").write_text("")
@@ -248,9 +253,322 @@ def test_a_bare_timeout_is_inconclusive_but_a_failure_before_it_fails(monkeypatc
     monkeypatch.setattr(mt, "changed_paths", lambda base: ["tests/test_a.py"])
     monkeypatch.setattr(mt, "git", lambda *a: "tests/test_a.py")
     out = {"stdout": ""}
-    monkeypatch.setattr(mt.subprocess, "run", lambda cmd, **kw: subprocess.CompletedProcess(cmd, 124, out["stdout"], ""))
+    monkeypatch.setattr(mt, "run_call", lambda cmd, t: (124, out["stdout"], "", False, ""))
     assert mt.main(["--base", "B", "--cap", "60", "--failed", str(tmp_path / "f")]) == 0
     assert (tmp_path / "f").read_text() == ""
     out["stdout"] = "FAILED tests/test_a.py::test_x - assert 0\n"
     assert mt.main(["--base", "B", "--cap", "60", "--failed", str(tmp_path / "f")]) == 1
     assert "tests/test_a.py::test_x" in (tmp_path / "f").read_text()
+
+
+# --- at the cap: SIGINT first, the running test named, a failure before the cap fails (m7-orchtool1) ---------------------------
+FAKE_SLOW = """#!/usr/bin/env python3
+import signal, sys, time
+marks = sys.argv[1]
+def stop(*_):
+    print("!!! KeyboardInterrupt !!!", flush=True)
+    open(marks, "a").write("teardown\\n")     # pytest's finally and fixture teardown run here
+    sys.exit(2)
+if {ignore}:
+    signal.signal(signal.SIGINT, signal.SIG_IGN)
+else:
+    signal.signal(signal.SIGINT, stop)
+print({progress!r}, flush=True)
+time.sleep(60)
+"""
+
+
+def one_file(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests/test_a.py").write_text("x\n")
+    (tmp_path / ".team/orch").mkdir(parents=True)
+    (tmp_path / ".team/orch/pytest-times.tsv").write_text("0.1\ttests/test_a.py\n")     # fits the 1 s cap
+    monkeypatch.setattr(mt, "changed_paths", lambda base: ["tests/test_a.py"])
+    monkeypatch.setattr(mt, "git", lambda *a: "tests/test_a.py")
+
+
+def fake_slow(monkeypatch, tmp_path, progress, ignore=False):
+    fp = tmp_path / "fakepytest"
+    fp.write_text(FAKE_SLOW.format(progress=progress, ignore=ignore))
+    fp.chmod(0o755)
+    marks = tmp_path / "marks"
+    monkeypatch.setenv("MERGETESTS_PYTEST", f"{sys.executable} {fp} {marks}")
+    return marks
+
+
+def test_the_cap_sends_sigint_first_and_names_the_running_test(monkeypatch, tmp_path, capsys):
+    """t232 2026-11-21: at the cap the pytest call gets SIGINT (its teardown runs: the marker), and the INCONCLUSIVE line names the
+    test that was running; no failure was seen, so the merge goes on."""
+    one_file(monkeypatch, tmp_path)
+    marks = fake_slow(monkeypatch, tmp_path, "tests/test_a.py::test_ok PASSED  [ 50%]\ntests/test_a.py::test_shift ")
+    assert mt.main(["--base", "B", "--cap", "1", "--failed", str(tmp_path / "f")]) == 0
+    out = capsys.readouterr().out
+    assert "mergetests: INCONCLUSIVE timeout after" in out and "running: tests/test_a.py::test_shift;" in out, out
+    assert marks.read_text() == "teardown\n" and (tmp_path / "f").read_text() == ""
+
+
+def test_a_failure_before_the_cap_fails_the_run(monkeypatch, tmp_path, capsys):
+    """t232: pytest printed F for a test and the cap cut the run before the summary: FAILED with that id, not INCONCLUSIVE."""
+    one_file(monkeypatch, tmp_path)
+    fake_slow(monkeypatch, tmp_path, "tests/test_a.py::test_bad FAILED  [ 50%]\ntests/test_a.py::test_slow ")
+    assert mt.main(["--base", "B", "--cap", "1", "--failed", str(tmp_path / "f")]) == 1
+    out = capsys.readouterr().out
+    assert "INCONCLUSIVE" not in out and "mergetests: FAILED tests/test_a.py::test_bad" in out
+    assert "running: tests/test_a.py::test_slow" in out
+    assert (tmp_path / "f").read_text() == "tests/test_a.py::test_bad\n"
+
+
+def test_quiet_progress_f_before_the_cap_fails(monkeypatch, tmp_path, capsys):
+    one_file(monkeypatch, tmp_path)
+    fake_slow(monkeypatch, tmp_path, "tests/test_a.py ..F.")
+    assert mt.main(["--base", "B", "--cap", "1"]) == 1
+    assert "mergetests: FAILED tests/test_a.py showed F before the cap" in capsys.readouterr().out
+
+
+def test_a_call_that_ignores_sigint_is_killed_after_the_grace(monkeypatch, tmp_path, capsys):
+    one_file(monkeypatch, tmp_path)
+    monkeypatch.setattr(mt, "GRACE", 0.5)
+    marks = fake_slow(monkeypatch, tmp_path, "tests/test_a.py::test_stuck ", ignore=True)
+    t0 = __import__("time").monotonic()
+    assert mt.main(["--base", "B", "--cap", "1"]) == 0
+    assert __import__("time").monotonic() - t0 < 20 and not marks.exists()
+    assert "running: tests/test_a.py::test_stuck;" in capsys.readouterr().out
+
+
+def test_progress_parsing():
+    out = ("tests/test_a.py::test_x PASSED   [ 33%]\ntests/test_a.py::test_y ERROR   [ 66%]\n"
+           "tests/test_b.py::test_z[p-1] \n!!! KeyboardInterrupt !!!\n")
+    assert mt.progress(out) == (["tests/test_a.py::test_y"], "tests/test_b.py::test_z[p-1]")
+    assert mt.progress("tests/test_a.py::test_x PASSED\n") == ([], None)
+    assert mt.progress("E       assert 0\n..s.\n") == ([], None)
+
+
+def test_mml_temp_forwards_sigint_with_the_grace(tmp_path):
+    """mml_temp run --grace: a forwarded SIGINT reaches the command, which gets the grace to finish its teardown."""
+    script = tmp_path / "child.py"
+    marks = tmp_path / "marks"
+    script.write_text("import signal, sys, time\n"
+                      f"def stop(*_):\n    time.sleep(5)\n    open({str(marks)!r}, 'w').write('done')\n    sys.exit(3)\n"
+                      "signal.signal(signal.SIGINT, stop)\nprint('up', flush=True)\ntime.sleep(60)\n")
+    env = dict(os.environ, MML_TMPDIR=str(tmp_path / "root"))
+    p = subprocess.Popen([sys.executable, str(ROOT / "tools/mml_temp.py"), "run", "--grace", "10", "pc", sys.executable, str(script)],
+                         stdout=subprocess.PIPE, text=True, env=env, start_new_session=True)
+    assert p.stdout.readline().strip() == "up"
+    os.killpg(p.pid, __import__("signal").SIGINT)
+    assert p.wait(timeout=30) == 130 and marks.read_text() == "done"      # a 5 s teardown: past the old fixed 4 s, inside the grace
+
+
+# --- m7-orchtool1fix: node ids with spaces (review P2 #2), one supervisor for the pytest group (review P2 #3) ----------------------
+SPACED = "tests/test_s.py::test_x[MML Coder]"
+
+
+def test_progress_reads_node_ids_with_spaces():
+    out = f"{SPACED} FAILED   [ 50%]\ntests/test_s.py::test_y[MML Coder] \n"
+    assert mt.progress(out) == ([SPACED], "tests/test_s.py::test_y[MML Coder]")
+    assert mt.FAILED.findall(f"FAILED {SPACED} - assert 0\nERROR tests/test_s.py - ImportError\n") == [SPACED, "tests/test_s.py"]
+    events = "".join(__import__("json").dumps(e) + "\n" for e in
+                     (["start", SPACED], ["failed", SPACED], ["finish", SPACED], ["start", "tests/test_s.py::test_y[MML Coder]"]))
+    assert mt.progress("", events + '["sta') == ([SPACED], "tests/test_s.py::test_y[MML Coder]")
+
+
+def test_a_spaced_failure_before_the_cap_fails(monkeypatch, tmp_path, capsys):
+    """The review's probe: a -v FAILED line for `[MML Coder]`, then the next test starts, then the cap: FAILED, not INCONCLUSIVE."""
+    one_file(monkeypatch, tmp_path)
+    fake_slow(monkeypatch, tmp_path, f"{SPACED} FAILED  [ 50%]\ntests/test_s.py::test_y[MML Coder] ")
+    assert mt.main(["--base", "B", "--cap", "1", "--failed", str(tmp_path / "f")]) == 1
+    out = capsys.readouterr().out
+    assert "INCONCLUSIVE" not in out and f"mergetests: FAILED {SPACED}" in out
+    assert "running: tests/test_s.py::test_y[MML Coder])" in out and (tmp_path / "f").read_text() == SPACED + "\n"
+
+
+def real_pytest_dir(monkeypatch, tmp_path, test_text):
+    """TMP_PATH as a repo root for the default command (tools/mml_temp.py, .venv/bin/python -m pytest) with one test file."""
+    monkeypatch.delenv("MERGETESTS_PYTEST", raising=False)
+    monkeypatch.setenv("MML_TMPDIR", str(tmp_path / "mmltmp"))
+    one_file(monkeypatch, tmp_path)
+    (tmp_path / "tools").symlink_to(ROOT / "tools")
+    (tmp_path / ".venv").symlink_to(ROOT / ".venv")
+    (tmp_path / "tests/test_a.py").write_text(test_text)
+
+
+def test_real_pytest_hooks_name_a_spaced_failure_and_the_spaced_running_test(monkeypatch, tmp_path, capsys):
+    """The default command with pytest's report hooks (-p mergetests_hook): the failed `[MML Coder]` case is the failure id and the
+    `[MML Coder]` case running at the cap is named."""
+    real_pytest_dir(monkeypatch, tmp_path, "import time\nimport pytest\n\n\n"
+                    "@pytest.mark.parametrize('who', ['MML Coder'], ids=['MML Coder'])\ndef test_x(who):\n    assert who == 'x'\n\n\n"
+                    "@pytest.mark.parametrize('who', ['MML Coder'], ids=['MML Coder'])\ndef test_y(who):\n    time.sleep(60)\n")
+    monkeypatch.setattr(mt, "GRACE", 5.0)
+    assert mt.main(["--base", "B", "--cap", "8", "--failed", str(tmp_path / "f")]) == 1
+    out = capsys.readouterr().out
+    assert "INCONCLUSIVE" not in out and "mergetests: FAILED tests/test_a.py::test_x[MML Coder]" in out, out[-3000:]
+    assert "running: tests/test_a.py::test_y[MML Coder])" in out
+    assert (tmp_path / "f").read_text() == "tests/test_a.py::test_x[MML Coder]\n"
+
+
+STUCK = """import os, signal, sys, time
+signal.signal(signal.SIGINT, signal.SIG_IGN)
+open(sys.argv[1], "w").write(str(os.getpid()))
+print("tests/test_a.py::test_stuck ", flush=True)
+os.close(1)
+os.close(2)
+time.sleep(60)
+"""
+
+
+def dead(pid):
+    try:
+        return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0] == "Z"
+    except FileNotFoundError:
+        return True
+
+
+def test_the_cap_returns_only_once_the_pytest_group_is_gone(monkeypatch, tmp_path):
+    """The review's probe: the real launcher (pytest_cmd's mml_temp wrapper) and a child that ignores SIGINT and closes its output.
+    run_call returned (-9, ..., True) while that child slept on in a group of its own; now the child is gone when it returns."""
+    real_pytest_dir(monkeypatch, tmp_path, "x\n")
+    monkeypatch.setattr(mt, "GRACE", 1.0)
+    (tmp_path / "stuck.py").write_text(STUCK)
+    pidfile = tmp_path / "pid"
+    cmd = mt.pytest_cmd(1.0)
+    cmd = [*cmd[:cmd.index("pytest") + 1], sys.executable, str(tmp_path / "stuck.py"), str(pidfile)]
+    rc, out, _, capped, _ = mt.run_call(cmd, 1.0)
+    pid = int(pidfile.read_text())
+    try:
+        assert capped and "tests/test_a.py::test_stuck" in out
+        assert dead(pid), "the SIGINT-ignoring child outlived run_call"
+    finally:
+        if not dead(pid):
+            os.kill(pid, __import__("signal").SIGKILL)
+
+
+def test_mml_temp_same_group_does_not_forward_a_second_sigint(tmp_path):
+    """--same-group: the caller's group SIGINT reaches the command once (a forwarded second one cuts pytest's teardown short); the
+    wrapper waits for it and exits 130."""
+    script = tmp_path / "child.py"
+    marks = tmp_path / "marks"
+    script.write_text("import signal, sys, time\nn = []\n"
+                      f"def stop(*_):\n    n.append(1)\n    time.sleep(1)\n    open({str(marks)!r}, 'w').write(str(len(n)))\n"
+                      "    sys.exit(3)\n"
+                      "signal.signal(signal.SIGINT, stop)\nprint('up', flush=True)\ntime.sleep(60)\n")
+    env = dict(os.environ, MML_TMPDIR=str(tmp_path / "root"))
+    p = subprocess.Popen([sys.executable, str(ROOT / "tools/mml_temp.py"), "run", "--same-group", "pc", sys.executable, str(script)],
+                         stdout=subprocess.PIPE, text=True, env=env, start_new_session=True)
+    assert p.stdout.readline().strip() == "up"
+    os.killpg(p.pid, __import__("signal").SIGINT)
+    assert p.wait(timeout=30) == 130 and marks.read_text() == "1"
+
+
+# --- m7-orchtool1fix2 (review P2 #2): the text fallback reads a node id up to its outcome word ---------------------------------------
+NESTED = "tests/test_s.py::test_x[a[b]c]"
+
+
+def test_progress_reads_a_bracket_inside_the_parameter_id():
+    out = f"{NESTED} FAILED [ 50%]\ntests/test_s.py::test_y[a] PASSED [ 75%]\ntests/test_s.py::test_z[q[r]s t] \n"
+    assert mt.progress(out) == ([NESTED], "tests/test_s.py::test_z[q[r]s t]")
+    assert mt.progress("tests/test_s.py::test_x[a PASSED] FAILED [ 50%]\n") == (["tests/test_s.py::test_x[a PASSED]"], None)
+    assert mt.FAILED.findall(f"FAILED {NESTED} - assert 0\n") == [NESTED]
+
+
+def test_a_progress_line_the_parser_cannot_read_is_a_failure():
+    bad, running = mt.progress("tests/test_s.py::test_x[a] FAILED oops\ntests/test_s.py::test_y \n")
+    assert bad == ["unreadable progress line: tests/test_s.py::test_x[a] FAILED oops"] and running == "tests/test_s.py::test_y"
+    bad, running = mt.progress("tests/test_s.py::test_x \ntests/test_s.py::test_y \n")      # a start whose outcome never came
+    assert bad == ["unreadable progress line: tests/test_s.py::test_x"] and running == "tests/test_s.py::test_y"
+
+
+def test_a_nested_bracket_failure_before_the_cap_fails(monkeypatch, tmp_path, capsys):
+    """The review's probe: a progress-only override prints `test_x[a[b]c] FAILED [ 50%]`, starts a second test and reaches the cap
+    before any summary: FAILED with the whole id, not INCONCLUSIVE."""
+    one_file(monkeypatch, tmp_path)
+    fake_slow(monkeypatch, tmp_path, f"{NESTED} FAILED [ 50%]\ntests/test_s.py::test_y ")
+    assert mt.main(["--base", "B", "--cap", "1", "--failed", str(tmp_path / "f")]) == 1
+    out = capsys.readouterr().out
+    assert "INCONCLUSIVE" not in out and f"mergetests: FAILED {NESTED}" in out and "running: tests/test_s.py::test_y)" in out, out
+    assert (tmp_path / "f").read_text() == NESTED + "\n"
+
+
+def test_an_unreadable_line_under_the_cap_fails(monkeypatch, tmp_path, capsys):
+    one_file(monkeypatch, tmp_path)
+    fake_slow(monkeypatch, tmp_path, "tests/test_s.py::test_x[a] FAILED ???\ntests/test_s.py::test_y ")
+    assert mt.main(["--base", "B", "--cap", "1"]) == 1
+    out = capsys.readouterr().out
+    assert "INCONCLUSIVE" not in out and "mergetests: FAILED unreadable progress line: tests/test_s.py::test_x[a] FAILED ???" in out
+
+
+def test_an_unknown_outcome_stays_unreadable_whatever_follows():
+    """m7-orchtool1fix3 (review P2 #4): `test_x UNKNOWN [ 50%]` became the pending line and the next completion cleared it."""
+    unknown = "tests/test_s.py::test_x UNKNOWN [ 50%]"
+    assert mt.progress(f"{unknown}\ntests/test_s.py::test_y PASSED [ 75%]\n") == ([f"unreadable progress line: {unknown}"], None)
+    assert mt.progress(f"{unknown}\n") == ([f"unreadable progress line: {unknown}"], None)            # alone: not the running test
+    assert mt.progress("tests/test_s.py::test_x \ntests/test_s.py::test_y PASSED [ 75%]\n")[0] == [
+        "unreadable progress line: tests/test_s.py::test_x"]                                         # a start a completion follows
+
+
+@pytest.mark.parametrize("tail", ["\ntests/test_s.py::test_y PASSED [ 75%]\n", "\n"])
+def test_an_unknown_outcome_under_the_cap_fails(monkeypatch, tmp_path, capsys, tail):
+    """The review's capped probes, no hook events: the unknown line followed by a completion, and the unknown line alone."""
+    one_file(monkeypatch, tmp_path)
+    fake_slow(monkeypatch, tmp_path, "tests/test_s.py::test_x UNKNOWN [ 50%]" + tail)
+    assert mt.main(["--base", "B", "--cap", "1"]) == 1
+    out = capsys.readouterr().out
+    assert "INCONCLUSIVE" not in out and "mergetests: FAILED unreadable progress line: tests/test_s.py::test_x UNKNOWN [ 50%]" in out, out
+
+
+# --- m7-orchtool2: the carried gaps (m7-orchtool1fix3 review P2 #3, m7-orchtool1fix review P3 #3) -----------------------------------
+def test_the_running_line_must_be_a_bare_node_id():
+    """Review P2 #3: a final `test_x UNKNOWN` (or a torn `UNKNOWN [ 50%`) was taken for the running test."""
+    for line in ("tests/test_s.py::test_x UNKNOWN", "tests/test_s.py::test_x UNKNOWN [ 50%", "tests/test_s.py::test_x[a [ 50%",
+                 "tests/test_s.py::test_x[a] b", "tests/test_s.py::test_x[a]]"):
+        assert mt.progress(line + "\n") == ([f"unreadable progress line: {line}"], None), line
+    for line in ("tests/test_s.py::test_x", "tests/test_s.py::test_x[MML Coder]", "tests/test_s.py::test_x[q[r]s t]",
+                 "tests/test_s.py::TestA::test_x[a PASSED]"):
+        assert mt.progress(line + " \n") == ([], line), line
+    # the hook's running id counts as is, even when the text alone would not read as one
+    odd = "tests/test_s.py::test_x[a] [b]"
+    assert mt.progress(odd + "\n", json.dumps(["start", odd]) + "\n") == ([], odd)
+
+
+@pytest.mark.parametrize("line", ["tests/test_s.py::test_x UNKNOWN", "tests/test_s.py::test_x UNKNOWN [ 50%"])
+def test_a_final_unreadable_line_under_the_cap_fails(monkeypatch, tmp_path, capsys, line):
+    """The review's capped probes, no hook events: the final line with an unknown outcome, and the same line torn."""
+    one_file(monkeypatch, tmp_path)
+    fake_slow(monkeypatch, tmp_path, line)
+    assert mt.main(["--base", "B", "--cap", "1"]) == 1
+    out = capsys.readouterr().out
+    assert "INCONCLUSIVE" not in out and f"mergetests: FAILED unreadable progress line: {line}" in out, out
+
+
+ZOMBIE_GROUP = """import os, sys, time
+r, w = os.pipe()
+if os.fork() == 0:                       # M: forks Z inside the leader's group, then leaves the group (or not) and never reaps
+    if os.fork() == 0:
+        os._exit(0)                      # Z: exits at once and stays a zombie of M, in the leader's group
+    if sys.argv[2] == "leave":
+        os.setpgid(0, 0)
+    open(sys.argv[1], "w").write(str(os.getpid()))
+    os.write(w, b"x")
+    time.sleep(60)
+    os._exit(0)
+os.read(r, 1)
+time.sleep(0.2)
+"""
+
+
+def test_the_group_wait_skips_a_zombie_but_waits_for_a_live_member(tmp_path):
+    """Review P3 #3: the leader gone and one unreaped member in state Z kept group_alive true, and the wait with no limit hung.
+    A zombie member is no live member; a live member still holds the wait."""
+    (tmp_path / "z.py").write_text(ZOMBIE_GROUP)
+    for mode, alive in (("leave", False), ("stay", True)):
+        pidf = tmp_path / f"m-{mode}"
+        p = subprocess.Popen([sys.executable, str(tmp_path / "z.py"), str(pidf), mode], start_new_session=True)
+        p.wait(timeout=30)
+        m = int(pidf.read_text())
+        try:
+            members = mt.group_members(p.pid)
+            assert members is not None and set(members.values()) <= ({"Z"} if mode == "leave" else {"Z", "S", "R"}), members
+            assert "Z" in members.values(), members
+            assert mt.group_alive(p) is alive
+            assert mt.wait_group(p, 0.5) is (not alive)
+        finally:
+            os.kill(m, __import__("signal").SIGKILL)

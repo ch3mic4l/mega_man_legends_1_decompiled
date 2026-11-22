@@ -456,7 +456,7 @@ void func_80108424(StgRec *arg0, u32 arg1);
 s32 func_801084A0(StgRec *arg0);
 void func_80108558(StgRec *arg0, u32 arg1);
 void func_801085E4(StgRec *arg0, s32 arg1);
-s32 func_80108654(StgRec *r);
+s32 Stg_walker_check_player_behind(StgRec *r);
 void Stg_apply_slot5_vertex_pair_10(StgRec *arg0);
 void Stg_apply_slot5_vertex_pair_12(StgRec *arg0);
 void func_8010887C(void *);
