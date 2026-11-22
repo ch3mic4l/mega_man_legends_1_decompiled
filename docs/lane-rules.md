@@ -57,7 +57,7 @@ no naming pass is needed. `make check` must be green (an "in place" near-match t
   `F354` (the F354 early pointer), `addr-across-call` (an address across a call), `volatile` (a forcing `volatile`),
   `F1` (a one-statement `do { S; } while (0);` boundary), `D12` (F2 duplicate identical if/else arms), `ps1-varargs` and `ps1-split`
   (below). The 2026-11-18 ruling requires the corresponding marker for F1 and F2. Both forms stay out of plain MATCHING.
-- `ps1-varargs` (user 2026-11-19) allows `(char *)&format + 4` for main `func_8001FE38` on PS1. The PC build uses `va_start` and `va_arg`.
+- `ps1-varargs` (user 2026-11-19) allows `(char *)&format + 4` for main `Debug_text_append` on PS1. The PC build uses `va_start` and `va_arg`.
 - **`ps1-split` (user 2026-11-19 ~21:25, R1/R2).** The access-width UB forms (`cast-read`, `wide-store` with the PL_WORK +0xC word
   store, the +0x15C cast or union `f15C-union`, `incompatible-view`, `matrix-padding`, `partial-field-store`) and `unset-local` may
   go FAKEMATCH through a **named split macro**, never by hand: the macro lives in the record's header (`include/ovl/stgrec.h`, ...)

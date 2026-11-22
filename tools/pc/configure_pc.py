@@ -140,7 +140,7 @@ JOBS = jobs.PC_JOBS
 PC_FLAGS = ["-m64", "-std=gnu17", "-O2", "-g", "-DVERSION_PC", "-DNON_MATCHING", "-funsigned-char", "-fno-strict-aliasing",
             "-fwrapv", "-fno-pie", "-fcommon", "-fdata-sections", "-ffunction-sections"]
 # -fno-inline for the functest-only copy of a translation unit that defines a function the tests replace: the function stays a call to its
-# symbol, so the test double (func_800207F8 in func_8001FE38's test) sees every call, also those inside the defining translation unit (gcc at
+# symbol, so the test double (Debug_text_format_number in Debug_text_append's test) sees every call, also those inside the defining translation unit (gcc at
 # -O2 inlines a global function into a caller of the same file, which no test double can reach). The game's own objects (libgame.a,
 # libpcovl.a, in the normal and the sanitizer graph) are not compiled with it.
 # The call must also be an ordinary call to whatever the symbol becomes: -fipa-ra would keep a value in a register across a call of a local function that
@@ -156,7 +156,7 @@ DOUBLE_NOINLINE = ["-fno-inline", "-fno-ipa-ra", "-fno-ipa-cp", "-fno-ipa-sra", 
 # links a second compilation of that source, with the symbol weakened, instead of the one in libgame.a
 # An optional third item is the name the unweakened original stays reachable under (`__real_<symbol>`, an objcopy alias of its function section), for a
 # double that forwards to the production function when no test replaces it (src/pc/functest/wraps.c).
-# Several entries may name the same source: its one functest-only copy has each of their symbols weakened (func_800207F8 in game_800203A8.c, func_80031198 and func_800310CC in game_8002D004.c).
+# Several entries may name the same source: its one functest-only copy has each of their symbols weakened (Debug_text_format_number in game_800203A8.c, func_80031198 and func_800310CC in game_8002D004.c).
 FUNCTEST_DOUBLES = [
     ("src/main/game_800485E4.c", "Moji_read_u16", "real"),
     ("src/main/game.c", "func_80012F78", "real"),
@@ -191,7 +191,7 @@ FUNCTEST_DOUBLES = [
                     ("src/main/game_800155A4.c", "Actor_step_pool_10", "real"),
                     ("src/main/game_800155A4.c", "Effect_step_main_pool", "real"),
                     ("src/main/game_800155A4.c", "func_800175FC", "real"),
-                    ("src/main/game_8002C794.c", "Shadow_draw_queued_quad", "real"), ("src/main/game_80047318.c", "Effect_scale_spray_init", "real"), ("src/main/game_8005ECE0.c", "Start_pair_digits_draw", "real"), ("src/main/game_800203A8.c", "func_800207F8"), ("src/main/game_800203A8.c", "Map_cell_cull", "real"), ("src/main/game_800203A8.c", "Map_scan_columns", "real"), ("src/main/game_800203A8.c", "Map_scan_rows", "real"), ("src/main/game_800203A8.c", "Map_draw_queued_tiles", "real"), ("src/main/game_800203A8.c", "Mesh_draw_indexed_colours", "real"), ("src/main/game_800203A8.c", "Mesh_draw_sequential_colours", "real"), ("src/main/game_800203A8.c", "Model_draw_jointed_block", "real"), ("src/main/game_8002D004.c", "func_80031198", "real"), ("src/main/game_8002D004.c", "Model_block_draw", "real"), ("src/main/game_8002D004.c", "func_800310CC", "real"), ("src/main/game_8002D004.c", "Model_draw_jointed_unflagged", "real"),
+                    ("src/main/game_8002C794.c", "Shadow_draw_queued_quad", "real"), ("src/main/game_80047318.c", "Effect_scale_spray_init", "real"), ("src/main/game_8005ECE0.c", "Start_pair_digits_draw", "real"), ("src/main/game_800203A8.c", "Debug_text_format_number"), ("src/main/game_800203A8.c", "Map_cell_cull", "real"), ("src/main/game_800203A8.c", "Map_scan_columns", "real"), ("src/main/game_800203A8.c", "Map_scan_rows", "real"), ("src/main/game_800203A8.c", "Map_draw_queued_tiles", "real"), ("src/main/game_800203A8.c", "Mesh_draw_indexed_colours", "real"), ("src/main/game_800203A8.c", "Mesh_draw_sequential_colours", "real"), ("src/main/game_800203A8.c", "Model_draw_jointed_block", "real"), ("src/main/game_8002D004.c", "func_80031198", "real"), ("src/main/game_8002D004.c", "Model_block_draw", "real"), ("src/main/game_8002D004.c", "func_800310CC", "real"), ("src/main/game_8002D004.c", "Model_draw_jointed_unflagged", "real"),
                     ("src/main/actor_anim.c", "Math_steer_direction", "real"), ("src/main/game_8003545C.c", "Player_start_hit_effect", "real"), ("src/main/game_8003545C.c", "Nearobj_slot_take", "real"), ("src/main/game_80037534.c", "func_8003AC24"), ("src/main/game_80037534.c", "Stage_idx_push_break_cell", "real"), ("src/main/game_80037534.c", "Stage_idx_break_record", "real"), ("src/main/game_80037534.c", "Stage_idx_debris", "real"), ("src/main/game_80037534.c", "func_800398F8", "real"),
                     # the camera aim: Scene_view_draw (cross-object) and Camera_scene_step (its own unit; src/pc/functest/Camera_scene_step.c) replace it through ft_hook_func_80037FB4
                     ("src/main/game_80037534.c", "func_80037FB4", "real"),
@@ -202,8 +202,8 @@ FUNCTEST_DOUBLES = [
                     ("src/main/game_800485E4.c", "Map_part_collide", "real"),
                     # func_8003A918 (the lit item), called by Light_fixed_models in its own unit (its test records the calls: wraps.c, FTG_3A918)
                     ("src/main/game_80037534.c", "func_8003A918", "real"),
-                    # the four callees of Stage_choice_setup (game_8003B5B4.c, its own -G0 unit since the eighth D1 amendment: MATCHING since m7-q34type1, its functest dropped; one hook, NULL now, ft_hook_Stage_choice_setup); func_8003B360 and Stage_choice_set (FUNCTIONAL) stay in game_80037534.c, Stage_apply_record_level and func_8003BA58 (C, MATCHING) moved to game_8003B8B0.c
-                    ("src/main/game_80037534.c", "func_8003B360", "real"), ("src/main/game_80037534.c", "Stage_choice_set", "real"), ("src/main/game_8003B8B0.c", "Stage_apply_record_level", "real"), ("src/main/game_8003B8B0.c", "func_8003BA58", "real"),
+                    # the four callees of Stage_choice_setup (game_8003B5B4.c, its own -G0 unit since the eighth D1 amendment: MATCHING since m7-q34type1, its functest dropped; one hook, NULL now, ft_hook_Stage_choice_setup); func_8003B360 and Stage_choice_set (FUNCTIONAL) stay in game_80037534.c, Stage_apply_record_level and Stage_apply_city_hall_level (C, MATCHING) moved to game_8003B8B0.c
+                    ("src/main/game_80037534.c", "func_8003B360", "real"), ("src/main/game_80037534.c", "Stage_choice_set", "real"), ("src/main/game_8003B8B0.c", "Stage_apply_record_level", "real"), ("src/main/game_8003B8B0.c", "Stage_apply_city_hall_level", "real"),
                     # the four callees of Actor_action_jump_land that live in its own translation unit (its test observes every call: wraps.c, ft_obs_pre/ft_obs_post)
                     ("src/main/game_8003BE40.c", "Actor_action_flags_reset", "real"), ("src/main/game_8003BE40.c", "func_800423C8", "real"),
                     ("src/main/game_8003BE40.c", "Actor_anim_request", "real"), ("src/main/game_8003BE40.c", "Actor_stick_step", "real"),
@@ -256,7 +256,7 @@ FUNCTEST_DOUBLES = [
     ("src/main/game.c", "Pads_update", "real"),
     ("src/main/game.c", "Debug_install_crash_handler", "real"),
     ("src/main/game.c", "Thread_slots_run", "real"),
-    ("src/main/game.c", "func_80012E10", "real"),
+    ("src/main/game.c", "Thread_open_slot", "real"),
     ("src/main/game_80017618.c", "func_80017734", "real"),
     ("src/main/game_80017618.c", "func_800178FC", "real"),
     ("src/main/game_80017618.c", "func_80017B24", "real"),
@@ -271,7 +271,7 @@ FUNCTEST_DOUBLES = [
 # body, which the copy also exports under this name (objcopy --add-symbol at the start of the function's own section, -ffunction-sections)
 FUNCTEST_REAL_ALIAS = {"func_8003AC24": "ft_real_func_8003AC24"}
 # the callees pc_functest replaces by `ld --wrap` besides the three lists below (the rule of `linkfunctest` links them all; see the comment there for who uses which)
-FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickMode", "SsSetSerialAttr", "SpuSetEnv", "SsStart", "CdSyncCallback", "CdReadyCallback", "CdReset", "CdPosToInt", "Nearobj_pick_nearest", "VSync", "func_8002CB18", "func_8002D50C", "pc_gte_cmd", "Game_format_play_time", "Player_step_input", "Actor_pools_update_distances", "Hud_step", "func_80051BE4", "Player_records_update", "Camera_scene_step", "Nearobj_collide_pairs", "Stage_idx_drain_break_cells", "Map_step_stage_marker", "Scene_draw_step", "Backdrop_draw_layers", "Actor_draw_all", "Title_step_scene_objects", "func_80038370", "Model_draw_jointed_pools", "func_80048D08", "func_80030968", "StgFx_spray", "func_8004920C", "func_80049C54", "func_80030628", "func_80047228", "Sce_flag_test", "func_80022FD4", "Map_cell_tile", "func_8003AC9C", "func_8002EA50",
+FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickMode", "SsSetSerialAttr", "SpuSetEnv", "SsStart", "CdSyncCallback", "CdReadyCallback", "CdReset", "CdPosToInt", "Nearobj_pick_nearest", "VSync", "func_8002CB18", "func_8002D50C", "pc_gte_cmd", "Game_format_play_time", "Player_step_input", "Actor_pools_update_distances", "Hud_step", "func_80051BE4", "Player_records_update", "Camera_scene_step", "Nearobj_collide_pairs", "Stage_idx_drain_break_cells", "Map_step_stage_marker", "Scene_draw_step", "Backdrop_draw_layers", "Actor_draw_all", "Title_step_scene_objects", "func_80038370", "Model_draw_jointed_pools", "Map_tile_in_stage_rect", "func_80030968", "StgFx_spray", "func_8004920C", "func_80049C54", "func_80030628", "func_80047228", "Sce_flag_test", "func_80022FD4", "Map_cell_tile", "func_8003AC9C", "func_8002EA50",
                         "func_800371A0", "func_8005DC10", "func_8001E4C4", "func_8002FEA4", "func_8001A050", "func_80031518", "func_80031418", "Offset_rotate_y",
                         # func_8002CA10's height probe (game_8002C794.c calls game_800485E4.c: cross-object; src/pc/functest/func_8002CA10.c)
                         "func_80048EA4",
@@ -346,7 +346,7 @@ FUNCTEST_GEN_WRAPS = ["func_80033500", "func_800177CC", "func_8005D7C0", "Stage_
                       "func_8003648C",
                       # st1a func_80100DFC's test (src/pc/functest/st1a_func_80100DFC.c, also st06_func_801067CC.c for func_8001EAE8): main's effect starters
                       "func_8001F580", "func_8001EAE8", "func_8001EC0C", "func_8001F070",
-                      # Dbg_menu_step's and Mode_menu_step's tests (src/pc/functest/Dbg_menu_step.c, Mode_menu_step.c): the sound sync and the player-record copy (func_8001FE38 runs for real)
+                      # Dbg_menu_step's and Mode_menu_step's tests (src/pc/functest/Dbg_menu_step.c, Mode_menu_step.c): the sound sync and the player-record copy (Debug_text_append runs for real)
                       "func_8001F5E4", "Actor_pad_masks_load",
                       # st12 Stg_intro_step's test (src/pc/functest/st12_Stg_intro_step.c, also st03 Stg_intro_step): the camera restore (its own hook, ft_hook_camera_end_restore)
                       "Camera_move_end_scene_restore", "func_80031D5C", "func_8003A13C", "func_80037634", "Nearobj_mask_clear", "func_80039B80",
@@ -881,7 +881,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     n.rule("linkpcgame", command=f"gcc {' '.join(link_flags)} -Wl,--gc-sections -o $out $objs -Wl,--start-group $libs -Wl,--end-group $chdr "
                                  f"$syms -T {ARENA_LD} $$({sdl_pc}) -lm", description="LINK $out")
     # the FUNCTIONAL equivalence test: the game link without SDL3 (no window, no pad input)
-    # func_800207F8 (the number formatter) is replaced by func_8001FE38's test double, src/pc/functest/func_8001FE38.c: the formatter is defined in the
+    # Debug_text_format_number (the number formatter) is replaced by Debug_text_append's test double, src/pc/functest/Debug_text_append.c: the formatter is defined in the
     # same object as its caller, which `ld --wrap` does not reach, so a functest-only compilation of that source (-fno-inline) goes into the test
     # link with the symbol weakened (objcopy) and the test file's strong definition wins; the game's own object is the normal one
     n.rule("weaken", command="objcopy --weaken-symbol=$sym $alias $in $out", description="WEAKEN $sym in $in")

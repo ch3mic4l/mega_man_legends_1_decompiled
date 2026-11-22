@@ -517,7 +517,7 @@ void Start_choice_show_message(u32 *state_word) {
 extern s8 D_800C1B11; /* Game_work + 1: the sub-state */
 extern u32 D_80098958;
 void func_80016D64(void);
-void func_80019C20(void);
+void Music_request_area_sequence_change(void);
 void func_8003B140(void);
 void func_8001B314(void);
 s32 Start_choice_find_support_destination(u8 *game);
@@ -577,7 +577,7 @@ void Start_choice_open_support(u32 *state_word) {
         func_8001B33C();
         func_8001B314();
         D_80098958 |= 0x800;
-        func_80019C20();
+        Music_request_area_sequence_change();
         Stage_main_step();
         Stage_enter_selected_area();
         D_800C1B10[0] = 5;
@@ -1736,22 +1736,22 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", Start_strip_digits_draw);
 
 extern s16 D_800B56AA[];
 
-/* START screen: draws a small framed pair of numbers (the halfword D_800B56AA[n * 4] and func_80037604(Player_work, n)) as one
- * primitive chain: tags and a sprite built from the scratchpad pointer (+0x70), two Number_draw-style calls, then linked into the display
- * buffer's table. Draws nothing when the second value is 0x7FFF or more.
- * Matches with the cursor form of its sibling Menu_draw_backdrop (head copy, digits = the sprite's next packet; m7-retry10d). */
-void func_80062118(s32 n) {
+/* Draw the selected special weapon's current charge and charge limit on START.
+ * A limit of 0x7FFF or higher suppresses the display.
+ * Build the frame and both digit runs at the scratchpad packet cursor.
+ * Link the chain into the current display buffer and advance the cursor. */
+void func_80062118(s32 slot_index) {
     u32 *prim_slot = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     u32 *p = PS1_P(u32, *prim_slot);
     u32 *head = p;
-    s32 first = D_800B56AA[n * 4];
-    s32 second = func_80037604(D_800B51B0, n);
+    s32 charge = D_800B56AA[slot_index * 4];
+    s32 charge_limit = func_80037604(D_800B51B0, slot_index);
     u32 *digits;
     u32 *disp_slot;
     /* unused frame slot shared with the sibling functions func_8005CCF4 and Cd_state_read_chunks (their asm): the same 56 B frame, unused local area sp+16..23 */
     u8 pad[8];
 
-    if (second < 0x7FFF) {
+    if (charge_limit < 0x7FFF) {
         p[0] = 0x02000000;
         p[1] = 0xE100000C;
         p[2] = 0;
@@ -1763,7 +1763,7 @@ void func_80062118(s32 n) {
         p[2] = 0x8C00D1;
         p[4] = 0x80006;
         p[3] = 0x3E82F040;
-        p = PS1_P(u32, Start_pair_digits_draw(Start_pair_digits_draw(PS1_A(digits), 0x8C00B4, first, 4), 0x8C00D8, second, 4));
+        p = PS1_P(u32, Start_pair_digits_draw(Start_pair_digits_draw(PS1_A(digits), 0x8C00B4, charge, 4), 0x8C00D8, charge_limit, 4));
         disp_slot = D_80098934;
         addPrims(&PS1_P(DispBuf, disp_slot[0])->ot, head, p - 5);
         *prim_slot = PS1_A(p);

@@ -353,7 +353,7 @@ void func_80100A84(StgHdlRec *h) {
     }
 }
 
-s32 func_80048D08(s32, s16 *);
+s32 Map_tile_in_stage_rect(s32, s16 *);
 extern s16 D_80108AC0[];
 extern s32 D_80108AE0[];
 
@@ -366,7 +366,7 @@ void Stg_reset_linked_pair_and_request_0(StgRec *controller) {
         *PS1_P(u8, controller->f24) = 0;
         *PS1_P(u8, controller->f28) = 0;
         for (tile_index = 0; tile_index < 4; tile_index++) {
-            func_8003AC9C(func_80048D08(0, D_80108AC0 + tile_index * 4), D_80108AE0[tile_index]);
+            func_8003AC9C(Map_tile_in_stage_rect(0, D_80108AC0 + tile_index * 4), D_80108AE0[tile_index]);
         }
         func_80100828(0);
     }

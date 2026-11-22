@@ -6,7 +6,7 @@
 /* The variadic-argument walk for the debug-text formatter. The formatter reads each variadic argument as an s32 word. Callers
  * pass integers and PS1 addresses in this form, and the formatter translates addresses with PS1_P.
  * PC: the host's <stdarg.h>. PS1: the walk starts at the word after the last named argument's home slot in the R3000 argument
- * area; the compiler spills the argument registers to their home slots for the variadic function. func_8001FE38 sets it by hand
+ * area; the compiler spills the argument registers to their home slots for the variadic function. Debug_text_append sets it by hand
  * as `(char *)&format + 4` (FAKEMATCH ps1-varargs, user 2026-11-19), so the PS1 side has no VA_START.
  * VA_S32 reads the next word, VA_U8 its low byte (on the PS1 a byte load of the slot), VA_LONG consumes the same 32-bit word for the formatter
  * form with a length modifier. */

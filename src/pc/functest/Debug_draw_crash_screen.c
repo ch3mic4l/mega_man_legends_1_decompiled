@@ -6,7 +6,7 @@
  * scratch byte read again; scratch +0x70 = 0x801B8000 + (byte << 17); Debug_draw_text; D_800987D4 = 0; the title row with the name of the cause's code;
  * pad bit 1 pages ((page + 1) & 3), bit 0x1000 toggles the cursor; a page other than 0 steps and dumps the cursor (Debug_move_memory_cursor, Debug_mem_view_draw(page - 1))
  * and loops; page 0 prints the break code's row (0x1800 / 0x1C00, else the code at 0x3010) when the code is 9, epc, the 37 labels, r0..r31 in two
- * columns (split at 20) and the 5 rows of epc/hi/lo/sr/cause. The model makes the same calls itself, through the same real func_8001FE38, Debug_move_memory_cursor,
+ * columns (split at 20) and the 5 rows of epc/hi/lo/sr/cause. The model makes the same calls itself, through the same real Debug_text_append, Debug_move_memory_cursor,
  * Debug_mem_view_draw and func_80020A40; every wrapped call (VSync, the four GPU calls, Pads_update, Debug_draw_text) is an event checked in order with a hash of
  * the state at it (ps1ram areas, scratch, the number log of ft_hook_numfmt). The events change state behind the C: the name words and TCB change after the
  * first VSync (the copies must be the start's), the instruction at epc changes after frame 3 (it is read each frame), D_80098934 moves at each GPU call
@@ -140,7 +140,7 @@ static u32 pos(unsigned row) { /* a CrashRow at 0x80730 + 8 * row: x, y, z, pad,
     return ((u32)r[0] << 3) | ((u32)r[1] << 12) | ((u32)r[2] << 17); /* PS1-layout: CrashRow bytes +0 x, +1 y, +2 z */
 }
 static const u8 *label(unsigned row) { return ps1ram + (rd(0x80730 + 8 * row + 4) - K); }
-static void put(u32 p, const u8 *fmt, u32 v) { func_8001FE38(p, fmt, (s32)v); }
+static void put(u32 p, const u8 *fmt, u32 v) { Debug_text_append(p, fmt, (s32)v); }
 static void model(int flaw) {
     u32 names[16], regs[48], cursors[2], cause, epc, code, insn0, page = 0, toggle = 0, buf, s, pad, hi, col, tcb;
     unsigned f, i, n, db;
@@ -173,7 +173,7 @@ static void model(int flaw) {
         word(g_scratch, 0x70, CRASH_PRIM_BUF + ((u32)s << 17));
         hook(FTG_FRAME_STEP203A8, 0, 0, 0);
         if (flaw != 9) ps1ram[0x987D4] = 0;
-        func_8001FE38(pos(37), label(37), (s32)(flaw == 7 ? rd(0x10000 + 4 * code) : names[code]));
+        Debug_text_append(pos(37), label(37), (s32)(flaw == 7 ? rd(0x10000 + 4 * code) : names[code]));
         pad = rdh(0xC0D92);
         if (pad & 1) page = (page + 1) & (flaw == 6 ? 1 : 3);
         if (pad & 0x1000) toggle ^= 1;
@@ -184,13 +184,13 @@ static void model(int flaw) {
         }
         if (code == 9) {
             hi = (flaw == 16 ? insn0 : rd(epc - K)) >> 6;
-            if (hi == (flaw == 3 ? 0x1C00u : 0x1800u)) func_8001FE38(pos(39), label(39));
-            else if (hi == (flaw == 3 ? 0x1800u : 0x1C00u)) func_8001FE38(pos(38), label(38));
+            if (hi == (flaw == 3 ? 0x1C00u : 0x1800u)) Debug_text_append(pos(39), label(39));
+            else if (hi == (flaw == 3 ? 0x1800u : 0x1C00u)) Debug_text_append(pos(38), label(38));
             else put(0x3010, Debug_crash_hex_format, hi);
         }
         put(0x20B0, Debug_crash_hex_format, epc);
         n = flaw == 11 ? 36 : 37;
-        for (i = 0; i < n; i++) func_8001FE38(pos(i), label(i));
+        for (i = 0; i < n; i++) Debug_text_append(pos(i), label(i));
         col = 0;
         for (i = 0; i < 32; i++) {
             if (i >= (flaw == 2 ? 16u : 20u)) col = 1;

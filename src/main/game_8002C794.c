@@ -120,10 +120,12 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002C794", func_8002C8CC);
 #endif
 
-/* Queues one record (up to 0x40; D_800987D8 counts them) for func_8002CB18, like func_8002C8CC but from a position: halfwords x +0, y +2, z +4 and
- * +6 (the next f6). The record gets x, the height the probe func_80048EA4 finds there, z, flags8 with +6 in bits 14.., low12's low 12 bits with div64 / 64
- * above them, and the height minus y. Matches only with the field arrays D_800ACE02.. and a scalar count, at this file's -G0 (docs/compiler.md, ninth
- * amendment); the QueueRec spelling is 49 differing lines at -G0 and -G32. */
+/* Queue a shadow at the probed ground height under the supplied position.
+ * Pack angle and spread into +6, and radius and the source's extra bits into +8.
+ * Save the ground-to-source height difference for the renderer.
+ * Drop the request when all 64 slots are occupied. */
+/* The QueueRec spelling differs by 49 lines at -G0 and -G32. See the ninth
+ * amendment in docs/compiler.md for the field arrays and scalar count. */
 void func_8002CA10(void *position, s32 flags8, s32 div64, s32 low12) {
     u8 *pos = position;
     u32 slot = D_800987D8;
@@ -142,24 +144,25 @@ void func_8002CA10(void *position, s32 flags8, s32 div64, s32 low12) {
     }
 }
 
-/* Drains the quad queue D_800ACE00 (count D_800987D8): each record's +6 holds the fan angle (bits 0-11) and its half-spread (bits 12-15),
- * +8 the radius (bits 0-13) and the next +6 (bits 14-15); each goes to Shadow_draw_queued_quad with +0xA, then the count is cleared. One local holds
- * +6, then +8 (a local reused for a second value: user 2026-11-02, mainrule1 r1 Q1). */
+/* Draw each queued shadow, then clear the queue count.
+ * Decode fan angle and spread from +6 and radius from +8.
+ * Replace +6 with the top two bits of +8 before submitting the quad. */
+/* mainrule1 r1 Q1 (2026-11-02) allows reusing the packed local for +6 and +8. */
 void func_8002CB18(void) {
-    s32 i;
+    s32 slot;
     s32 count = D_800987D8;
 
-    for (i = 0; i < count; i++) {
+    for (slot = 0; slot < count; slot++) {
         u32 packed;
         s32 spread;
         s32 angle;
 
-        packed = D_800ACE00[i].f6;
+        packed = D_800ACE00[slot].f6;
         spread = (packed & 0xF000) >> 6;
         angle = packed & 0xFFF;
-        packed = D_800ACE00[i].f8;
-        D_800ACE00[i].f6 = packed >> 14;
-        Shadow_draw_queued_quad(&D_800ACE00[i], packed & 0x3FFF, spread, angle, D_800ACE00[i].fA);
+        packed = D_800ACE00[slot].f8;
+        D_800ACE00[slot].f6 = packed >> 14;
+        Shadow_draw_queued_quad(&D_800ACE00[slot], packed & 0x3FFF, spread, angle, D_800ACE00[slot].fA);
     }
     D_800987D8 = 0;
 }
