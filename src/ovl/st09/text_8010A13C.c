@@ -3199,8 +3199,8 @@ typedef struct {
 } StgTabLink;
 PS1_LAYOUT(StgTabLink, 0x1C);
 
-/* Per-frame update of the two-child actor (kind table D_8011CCB8): copies pos, fix and rot to their second copies, sets f15E
- * to 0x4210, seeds the tail halfword +0x4E2 with rand() and runs the mode D_8011E154[f08]; then animates (func_800322A8 on an fAC
+/* Per-frame update of the two-child actor (kind table D_8011CCB8): copies pos, fix and rot to their second copies, sets the
+ * halfword at +0x15E to 0x4210, seeds the tail halfword +0x4E2 with rand() and runs the mode D_8011E154[f08]; then animates (func_800322A8 on an fAC
  * change or func_80032488 with tail mask 0x10, else func_80033A28 and func_8003346C), calls func_8002C8CC on f00 mask 0x02,
  * func_800341BC at +0x4EC on f00 mask 0x01 with tail mask 0x08, and clears the link word +0x4F4. */
 void Stg_two_child_actor_update(ObjHdr *h) {
@@ -3213,7 +3213,7 @@ void Stg_two_child_actor_update(ObjHdr *h) {
     *(Bytes8 *)&move->pos2 = *(Bytes8 *)&move->pos;
     move->fix2 = move->fix;
     *(Bytes8 *)&move->rot2 = *(Bytes8 *)&move->rot;
-    rec->f15E = 0x4210;
+    *(u16 *)((u8 *)rec + 0x15E) = 0x4210; /* PS1-layout: halfword over the upper half of f15C */
     tail = (StgTabLink *)((u8 *)rec + 0x4E0); /* PS1-layout: the sub-record and the words after it (0x4EC position, 0x4F4 flags/link) */
     tail->f02 = rand();
     PS1_FN(StgFn, D_8011E154[rec->f08])(rec);
