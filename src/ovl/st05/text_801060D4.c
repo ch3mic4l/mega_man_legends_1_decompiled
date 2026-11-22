@@ -384,9 +384,10 @@ void func_80106670(TitleCtl *h) {
 extern u8 D_80130774[0x14];
 extern s32 D_80130788[0x1D];
 
-/* Title screen: once the fade (D_80098A72) is over, load the sprite set, aim the camera at (-0x100, -1, 0xB00) with a
- * 0x200 yaw, flag byte 7 of the controller, start stage program 1 of D_80130788 and advance the stage. */
-void func_801066D4(TitleCtl *h) {
+/* Wait for the fade to finish, then spawn the scene actor and
+ * save the player's scripted pose. Install the camera commands,
+ * start stage program 1 and advance the scene cue. */
+void St05_start_scene_camera_script_after_fade(TitleCtl *scene) {
     if (D_80098A72 == 0) {
         func_8001EAE8(D_80130774);
         ((PL_WORK *)D_800B51B0)->savedPos.x = -0x100;
@@ -396,7 +397,7 @@ void func_801066D4(TitleCtl *h) {
         ((PL_WORK *)D_800B51B0)->savedFix.y = -0x10000;
         ((PL_WORK *)D_800B51B0)->savedFix.z = 0x0B000000;
         ((PL_WORK *)D_800B51B0)->savedRot.y = 0x200;
-        ((StgRec *)h)->f07 = 1;
+        ((StgRec *)scene)->f07 = 1;
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80130788);
         func_80017C30(1);
