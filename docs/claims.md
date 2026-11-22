@@ -1705,6 +1705,8 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle14 r1: st05 text_8011A194.c 801266F0 scripted camera cut and its symbol entry | in progress |
 | farmhits (lane1) | m7-stgsingle14 r1: st05 text_801060D4.c 801066D4 fade cue and its linked callback slot | in progress |
 | farmhits (lane1) | m7-stgsingle14 r1: st0a text.c 8010198C and 80102F58 with their exact declarations in text_801077D4.c, text_80108794.c, text_8010F1F0.c, text_80103168.c, text_80114268.c and text_80113D90.c | in progress |
+| farmhits (lane1) | m7-stgsingle14 r1: st07 text.c 8010212C attract-demo scene actor initializer | in progress |
+| farmhits (lane1) | m7-stgsingle14 r1: st06 text_801142A8.c 801155E8 forward motion mode | in progress |
 
 ## Coordination point: `game_80037534.c`
 
