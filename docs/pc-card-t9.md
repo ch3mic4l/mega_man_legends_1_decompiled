@@ -1066,7 +1066,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zm/` (not committed
 
 | After converting | Stop | fbf4 | ca10 | b0b4 | a70 | e92c | cf8c | ec1c | 0850 |
 |---|---|---|---|---|---|---|---|---|---|
-| `func_8011EC1C` (T9zl state) | `st05:St05_update_objcall_mode_object` (288 B) | 1 | 1,080 | 214 | 1 | 1 | 0 | 1 | |
+| `func_8011EC1C` (T9zl state) | `st05:func_80110850` (288 B) | 1 | 1,080 | 214 | 1 | 1 | 0 | 1 | |
 | `func_80110850` | `st05:Stg_anim_start` (156 B, index 891) | 1 | 2,225 | 443 | 1 | 230 | 0 | 230 | 690 |
 | `Stg_anim_start` | `st05:Stg_anim_palette_step` (500 B, index 891) | 1 | 2,230 | 444 | 1 | 231 | 0 | 231 | 693 |
 | `func_8012D61C` | `main:func_800384A4` (76 B, `game_80037534.c`, **not taken**: the file has `decomp` commits since `46d7d492`; measured with a temporary stand-in, discarded) | 1 | 8,705 | 1,739 | 1 | 1,526 | 0 | 1,526 | 1,548 |
@@ -1079,7 +1079,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zm/` (not committed
 | # | Function | Size | Tier | Test | Table / type | Name |
 |---|---|---|---|---|---|---|
 | 1 | `st05:Stg_step_actor_anim_timeline` | 988 B | MATCHING | none | entry 0 of `D_80131B1C`, `StgRec *` (via `D_80131B10[f08]`) | kept |
-| 2 | `st05:St05_update_objcall_mode_object` | 288 B | MATCHING | none | the per-frame step of the `D_80131358` object; `func_80110B78` (its callee through that table) now takes `StgRec *` in all 9 st05 declarations (tablecheck finding) | kept |
+| 2 | `st05:func_80110850` | 288 B | MATCHING | none | the per-frame step of the `D_80131358` object; `func_80110B78` (its callee through that table) now takes `StgRec *` in all 9 st05 declarations (tablecheck finding) | kept |
 | 3 | `st05:Stg_anim_start` | 156 B | MATCHING (the key spelling: `ticks = PS1_P(StgAnimCmd, a->f20)->dur; a->fD = 0; a->fC = ticks;` after both stores of the script pointer) | none | entry of `D_80137D98`, `StgAnim *` | kept |
 | 4 | `st05:Stg_anim_palette_step` | 500 B | FUNCTIONAL (`--nonmatching`: 20 differing lines, score 125, same size: an `a1`/`a2` register swap, `from` against `len`; permuter 30 + 25 min; `docs/hard.md`) | `src/pc/functest/st05_Stg_anim_palette_step.c`: 876 checks, 17 flawed models all rejected, 18 hand mutations of the production C all rejected (16 by failed checks, 2 by the address trap of `ps1_to_host`) | called by `func_8012D5B4`, `StgAnim *` | kept |
 | 5 | `st05:func_801021D4` | 32 B | MATCHING | none | `D_8012EE38`, `TitleFn` (`TitleCtl *`) | kept |

@@ -627,28 +627,30 @@ void func_801107D8(StgRec *obj, StgRec *owner, StgCnt *motion) {
 
 extern u32 D_80131358[];
 
-/* Per-frame step of a stage object called through slot 6 of the object call table D_8012D928 (func_80016FD4): saves the animation
- * index and motion, re-seeds sub.f2/sub.cnt from rand() and runs the mode handler D_80131358[f08] (func_80110970 is entry 0).
- * Then it restarts the animation when the handler changed it, steps it on tail flag 1, else restarts it at fA4, and queues
- * func_8002C8CC(0x30, 0x200). What the object is in the game is not known. */
-void St05_update_objcall_mode_object(ObjHdr *hdr) {
-    StgRec *rec = (StgRec *)hdr;
+/* Per-frame step of a stage object that has a mode handler table (D_80131358, indexed by the byte at +0x08; func_80110970 is the first entry): remembers the
+ * animation number (+0xAC into +0xAD), copies the position (+0x14), the fixed-point position (+0x1C) and the heading (+0x54) to their previous-frame
+ * copies, sets the colour halfword (+0x15E) to 0x4210 and the halfword at +0x34A to a random number, and calls the mode's handler. Then the
+ * animation is restarted (func_800322A8, with 0 for the sub-frame) if the handler changed the number, stepped (func_80032488) if the flag 1 of
+ * the group at +0x348 is set, and otherwise restarted at the byte +0xA4; last a shadow is queued (func_8002C8CC, 0x30, 0x200). Called through the
+ * object call table by func_80016FD4. What the object is in the game is not known. */
+void func_80110850(ObjHdr *h) {
+    StgRec *obj = (StgRec *)h;
 
-    rec->fAD = rec->fAC;
-    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
-    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
-    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    rec->f15E = 0x4210;
-    *(u16 *)&rec->sub.f2 = rand(); /* PS1-layout */
-    PS1_FN(StgFn, D_80131358[rec->f08])(rec);
-    if (rec->fAD != (u8)rec->fAC) {
-        func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
-    } else if (rec->sub.flags & 1) {
-        func_80032488(rec);
+    obj->fAD = obj->fAC;
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    obj->f15E = 0x4210;
+    *(u16 *)&obj->sub.f2 = rand(); /* PS1-layout */
+    PS1_FN(StgFn, D_80131358[obj->f08])(obj);
+    if (obj->fAD != (u8)obj->fAC) {
+        func_800322A8((u8 *)obj, (u8)obj->fAC, 0);
+    } else if (obj->sub.flags & 1) {
+        func_80032488(obj);
     } else {
-        func_800322A8((u8 *)rec, rec->fAD, rec->fA4);
+        func_800322A8((u8 *)obj, obj->fAD, obj->fA4);
     }
-    func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
+    func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
 }
 
 /* Init: f02 = 0, f00 |= 2, func_8002F9C4, then f02 = 0xC; f15C = 0x200, f54 = f58 = 0, word at +0x64 = 0, f158 = 0x02000200, sub flags = 1, sub f4/f6 = 0; func_800322A8(rec, 9, 0); f08++. */
