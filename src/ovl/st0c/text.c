@@ -2772,8 +2772,9 @@ u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
 }
 
 /* Copies pos, fix and rot into pos2, fix2 and rot2, calls D_8010D64C[f03] with the record, then
- * when mask 0x02 of f00 is set: func_8002C8CC(rec, 0xC, 0x200, 0). */
-void func_801056C8(ObjHdr *h) {
+ * when mask 0x02 of f00 is set: func_8002C8CC(rec, 0xC, 0x200, 0).
+ * The same function as st10's Stg_actor_slot_run (identical asm: tools/families.py). */
+void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
 
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
