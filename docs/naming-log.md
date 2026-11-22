@@ -8752,10 +8752,10 @@ See `.team/m7-mainname12-r1-report.md` for the evidence and review range.
 
 ## m7-stgsingle16 r1
 
-Named 16 single-overlay functions covering 3,600 linked bytes. The overlay counts are st03 1,
-st05 1, st06 3, st07 2, st0a 1 and st0b 8. No address-named function changed by comments alone.
+Named 15 single-overlay functions covering 3,492 linked bytes. The overlay counts are st03 1,
+st05 1, st06 3, st07 2, st0a 1 and st0b 7. No address-named function changed by comments alone.
 The [Names table](naming.md#names) records the dispatch entries, callers and field evidence,
-plus six proposals gated by matching forms or record types.
+plus nine proposals gated by matching forms, record types or pool availability.
 
 The task report at `.team/m7-stgsingle16-r1-report.md` records the review range, active fixture
 claims, shared functions and outstanding gates for earlier proposals.

@@ -521,28 +521,26 @@ void func_80100FA8(StgHdlRec *h) {
     }
 }
 
-/* Switch the first Lake Jyun entry actor to modes 6, 7 and 8
- * at ticks 0, 0x50 and 0x104, restarting its state for each cue. */
-void St0b_step_lake_entry_actor_modes(StgHdlRec *handler) {
-    StgRec *scene = (StgRec *)handler;
-    StgRec *actor;
+/* The record at f24 gets state = 0 and f09 = 6 when f10 is 0, 7 when f10 is 0x50, 8 when f10 is 0x104. */
+void func_80100FDC(StgHdlRec *h) {
+    StgRec *rec = (StgRec *)h;
+    StgRec *obj;
 
-    switch (scene->f10) {
+    switch (rec->f10) {
     case 0:
-        /* NEEDED (formlint): caching scene->f24 across the cases changes 6 lines (108 to 104 B). */
-        actor = PS1_P(StgRec, scene->f24);
-        actor->f09 = 6;
-        actor->state = 0;
+        obj = PS1_P(StgRec, rec->f24);
+        obj->f09 = 6;
+        obj->state = 0;
         break;
     case 0x50:
-        actor = PS1_P(StgRec, scene->f24);
-        actor->f09 = 7;
-        actor->state = 0;
+        obj = PS1_P(StgRec, rec->f24);
+        obj->f09 = 7;
+        obj->state = 0;
         break;
     case 0x104:
-        actor = PS1_P(StgRec, scene->f24);
-        actor->f09 = 8;
-        actor->state = 0;
+        obj = PS1_P(StgRec, rec->f24);
+        obj->f09 = 8;
+        obj->state = 0;
         break;
     }
 }
