@@ -1713,6 +1713,10 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle14 r1: st00 text_801010C4.c 801016EC title drifting effect pair | in progress |
 | farmhits (lane1) | m7-stgsingle14 r1: st08 text.c 80100984 area fallback pool callback | in progress |
 | farmhits (lane1) | m7-stgsingle14 r1: st0d text.c 801012DC spawn cue and declaration in text_80104C9C.c | in progress |
+| farmhits (lane1) | m7-stgsingle14 r1: st0a text.c 80103028 Woods mode callback and declarations in text_801077D4.c, text_80108794.c, text_8010F1F0.c, text_80103168.c, text_80114268.c and text_80113D90.c | in progress |
+| farmhits (lane1) | m7-stgsingle14 r1: st06 text_8010EE38.c 8010F850 actor ground snap | in progress |
+| farmhits (lane1) | m7-stgsingle14 r1: st05 text_8011A194.c 8012649C hit-spin reset and declarations in text_8012B314.c, text_8012AB24.c and text_8012BD2C.c | in progress |
+| farmhits (lane1) | m7-stgsingle14 r1: st05 text_8010C8A0.c 80110154 and 801101C0 raid dialogue animations | in progress |
 
 ## Coordination point: `game_80037534.c`
 
