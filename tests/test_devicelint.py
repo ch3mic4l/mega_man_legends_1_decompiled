@@ -214,6 +214,26 @@ def test_d7_calls_in_an_arm_that_returns_do_not_precede_the_use():
             jumped = jumped.replace("    u8 *g = (u8 *)a + 0x348;\n", "    u8 *g = (u8 *)a + 0x348;\n    for (;;) {\n") + "\n    }"
         assert "D7" in rules(fn(jumped)), jump
 
+def test_d7_a_returning_arm_counts_only_when_its_return_is_in_every_build():
+    """m7-linttool1fix (linttool1 review P2, probe): a `return` under `#if`/`#ifdef` (or any directive inside the arm) does not end the arm,
+    since the matching-text reducer takes an unknown `#if` as true; the near-misses the fix round must still flag."""
+    ret = ("    u8 *g = (u8 *)a + 0x348;\n    if (a->f03 == 2) {\n        func_8002F9C4(a);\n        return;\n    }\n    a->f56 = g[0];")
+    assert "D7" not in rules(fn(ret))                                                       # the accepted case
+    probe = "#define EARLY_EXIT 0\n" + fn(ret.replace("        return;\n", "#if EARLY_EXIT\n        return;\n#endif\n"))
+    assert "D7" in rules(probe)                                                             # the review's probe
+    for guard in ("#ifdef NON_MATCHING", "#ifndef NON_MATCHING", "#ifdef VERSION_PC", "#if 1", "#if !defined(VERSION_PC)"):
+        assert "D7" in rules(fn(ret.replace("        return;\n", f"{guard}\n        return;\n#endif\n"))), guard
+    # a return in only one arm of an inner if/else: the arm does not always return
+    assert "D7" in rules(fn(ret.replace("        return;\n", "        if (a->f05) {\n            return;\n        } else {\n            a->f04 = 0;\n        }\n")))
+    # a call after the returning block, before the use
+    assert "D7" in rules(fn(ret.replace("    a->f56 = g[0];", "    func_8002F9C4(a);\n    a->f56 = g[0];")))
+    # the arm's closing brace under a conditional (the return's arm differs between builds)
+    split = ret.replace("        return;\n    }\n", "#if EARLY_EXIT\n        return;\n    }\n#else\n    }\n#endif\n")
+    assert "D7" in rules(fn(split))
+    # an `#else` arm holding the return, the `#if` arm not
+    assert "D7" in rules(fn(ret.replace("        return;\n", "#if EARLY_EXIT\n        a->f04 = 0;\n#else\n        return;\n#endif\n")))
+
+
 def test_d7_address_held_across_a_call_for_one_use():
     body = "    s16 *c;\n    c = &a->f1D8;\n    func_8002F9C4(a);\n    a->f04 = 1;\n    *c = 0;"
     assert "D7" in rules(fn(body))

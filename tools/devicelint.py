@@ -692,7 +692,10 @@ def ends_the_path(fn, blk):
 def returns_before_use(fn, j, use):
     """True if statement `j` lies in a `{ }` block that does not hold the use and always ends in `return` (m7-linttool1, ovlretry1fix review): no path
     from `j` reaches the use. Every enclosing block is tried, innermost first, up to the first that holds the use. A block with a `goto`, `break`
-    or `continue` anywhere in it never qualifies (the jump may leave it before the `return`), nor does a call in the block's header (`if (f()) {`)."""
+    or `continue` anywhere in it never qualifies (the jump may leave it before the `return`), nor does a call in the block's header (`if (f()) {`).
+    A block whose raw text holds any preprocessor directive line never qualifies either (m7-linttool1fix, review P2): the `return` (or the
+    block's own braces) must be there in every configuration the lint reads (PS1 and PC, `NON_MATCHING` either way), and a `#if` the
+    matching-text reducer takes as true may be false in the build."""
     stack, chain = [], []
     for k, (s, e, t) in enumerate(fn.stmts):
         if t == "{":
@@ -705,6 +708,9 @@ def returns_before_use(fn, j, use):
         if blk[0] < use < blk[1]:
             return False
         inner = "".join(t for _, _, t in fn.stmts[blk[0] + 1:blk[1]])
+        raw = fn.src.raw[fn.stmts[blk[0]][0]:fn.stmts[blk[1]][1]]
+        if re.search(r"(?m)^[ \t]*#", raw):
+            continue                        # a conditional (or any directive) inside the block: the return is not proved in every build
         if ends_the_path(fn, blk) and not re.search(r"\b(?:goto|break|continue)\b", inner):
             return True
     return False
