@@ -1740,26 +1740,26 @@ void func_8010EE0C(StgRec *obj, StgRec *source, s32 index) {
     } else {
         idx = index + 6;
     }
-    if (((StgPointsExt *)source)->pts.f130[idx] == 0xFF) { /* PS1-layout */
+    if (((u8 *)source + idx)[0x130] == 0xFF) { /* PS1-layout */
         o = (StgRec *)func_80031518();
         if (o != NULL) {
             o->f00 = 1;
             o->f02 = 7;
             o->f04 = 0;
-            /* NEEDED (formlint plain variants): reread ((StgCounters *)source)->f16 x2 cached in a new local of
+            /* NEEDED (formlint plain variants): reread source->pos.y x2 cached in a new local of
              * the field's own type: 22 differing lines, size 444 -> 440 B.
              */
-            o->f03 = ((StgCounters *)source)->f16 & 1;
+            o->f03 = source->pos.y & 1;
             if (obj->f09 == 8) {
                 o->f0C = 0;
             } else {
                 o->f0C = 1;
             }
-            t = (s16)((StgCounters *)source)->f16 >> 4;
+            t = (s16)source->pos.y >> 4;
             o->f0E = 1;
             o->f0D = t % 3;
-            o->f0F = ((StgPointsExt *)source)->pts.f1E; /* PS1-layout */
-            o->pos = ((StgPointsExt *)source)->pts.pts[idx]; /* PS1-layout */
+            o->f0F = *((u8 *)source + 0x1E); /* PS1-layout */
+            o->pos = *(StgPos *)((u8 *)source + 0x20 + idx * 8); /* PS1-layout */
             o->f1C = (u32)o->pos.x << 0x10;
             o->f20 = (u32)o->pos.y << 0x10;
             o->f24 = (u32)o->pos.z << 0x10;
@@ -1767,14 +1767,14 @@ void func_8010EE0C(StgRec *obj, StgRec *source, s32 index) {
             if (fx != NULL) {
                 fx->kind = 1;
                 fx->f2 = 0x14;
-                fx->pad4[0] = 0; /* PS1-layout: StgFx pad4 */
+                *((u8 *)fx + 4) = 0; /* PS1-layout: StgFx pad4 */
                 fx->f3 = 0;
                 fx->f1C = o->pos.x;
                 fx->f1E = o->pos.y;
                 fx->f20 = o->pos.z;
             }
             func_8001A050(0x1A2, &o->pos);
-            ((StgPointsExt *)source)->f144 += 1; /* PS1-layout */
+            *(s32 *)((u8 *)source + 0x144) += 1; /* PS1-layout */
         }
     }
 }
