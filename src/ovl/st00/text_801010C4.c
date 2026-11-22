@@ -363,7 +363,7 @@ void func_80101598(TitleCtl *c) {
 void Title_step_cue_07_turn_and_advance_actors(TitleCtl *scene) {
     StgRec *actor;
 
-    /* NEEDED: rereading scene->f10 preserves 6 listing lines (80 -> 76 B). */
+    /* NEEDED: caching scene->f10 changes 6 listing lines (80 -> 76 B). */
     if (scene->f10 == 0) {
         actor = PS1_P(StgRec, scene->obj);
         actor->f56 = 0x800;
@@ -483,12 +483,12 @@ void Title_step_cue_13_actor_modes(TitleCtl *scene) {
     StgRec *slot4_actor;
 
     if (scene->f10 == 0x3C) {
-        /* NEEDED: rereading scene->obj preserves 3 listing lines (84 -> 76 B). */
+        /* NEEDED: caching scene->obj changes 3 listing lines (84 -> 76 B). */
         PS1_P(StgRec, scene->obj)->f09 = 0xB;
         PS1_P(StgRec, scene->obj)->state = 0;
         slot4_actor = PS1_P(StgRec, scene->f34);
         slot4_actor->f00 |= 2;
-        /* NEEDED: rereading scene->f34 preserves 8 listing lines (84 -> 76 B). */
+        /* NEEDED: caching scene->f34 changes 8 listing lines (84 -> 76 B). */
         PS1_P(StgRec, scene->f34)->f09 = 1;
     }
 }
@@ -518,7 +518,7 @@ void func_8010183C(TitleCtl *c) {
  * state 0, and set the state of slot 4 to 2. */
 void Title_step_cue_17_reset_actor_states(TitleCtl *scene) {
     if (scene->f10 == 0) {
-        PS1_P(StgRec, scene->f28)->f09 = 0; /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */
+        PS1_P(StgRec, scene->f28)->f09 = 0; /* NEEDED: caching scene->f28 changes 2 listing lines (60 -> 52 B) */
         PS1_P(StgRec, scene->f28)->state = 0;
         PS1_P(StgRec, scene->f34)->state = 2;
     }
