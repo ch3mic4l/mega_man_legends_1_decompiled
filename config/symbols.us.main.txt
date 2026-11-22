@@ -1058,7 +1058,6 @@ Player_change_life = 0x80043340; // type:func
 StgFx_dispatch_spray = 0x8004569C; // type:func
 Stage_queue_sound_entry = 0x8001F580; // type:func
 Stage_sync_player_sounds = 0x8001F5E4; // type:func
-Actor_aim_turn_step = 0x80042094; // type:func
 Projectile_init_homing = 0x800437F8; // type:func
 Projectile_queue_homing_contact = 0x80043E78; // type:func
 Projectile_homing_contact_bounds = 0x80097DA0;

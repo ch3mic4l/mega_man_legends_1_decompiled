@@ -1670,16 +1670,16 @@ void Actor_aim_pitch_from_input(u8 *rec, s32 a, s32 b) {
         __real_Actor_aim_pitch_from_input(rec, a, b);
     }
 }
-/* Actor_aim_turn_step is C in func_8003EEC0's own unit too (FUNCTEST_DOUBLES; its own test calls the double with no hook set, which runs the production body) */
-s32 __real_Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force);
-s32 Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
+/* func_80042094 is C in func_8003EEC0's own unit too (FUNCTEST_DOUBLES; its own test calls the double with no hook set, which runs the production body) */
+s32 __real_func_80042094(u8 *rec, s32 turn_step, s32 turn_limit, s32 force);
+s32 func_80042094(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
     if (ft_hook_func_8003EEC0 != NULL) {
         ft_hook_func_8003EEC0(FTE_42094, FTG_ARG(rec), FTG_ARG(turn_step), FTG_ARG(turn_limit), FTG_ARG(force));
         return 0;
     }
-    return __real_Actor_aim_turn_step(rec, turn_step, turn_limit, force);
+    return __real_func_80042094(rec, turn_step, turn_limit, force);
 }
-/* Actor_turn_accel (the turn stepping routine of func_80042044 and Actor_aim_turn_step) in the same unit: Actor_aim_turn_step's test replaces it by a hook that records the call and returns a scripted value */
+/* Actor_turn_accel (the turn stepping routine of func_80042044 and func_80042094) in the same unit: func_80042094's test replaces it by a hook that records the call and returns a scripted value */
 FtStep *ft_hook_Actor_turn_accel;
 s32 __real_Actor_turn_accel(u8 *rec, s32 a1, s32 a2, s32 a3);
 s32 Actor_turn_accel(u8 *rec, s32 a1, s32 a2, s32 a3) {
@@ -1724,7 +1724,7 @@ _Static_assert(FT_SAME_TYPE(__wrap_func_8003129C, func_8003129C), "__wrap_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_Camera_set_aim_pitch, Camera_set_aim_pitch), "__wrap_Camera_set_aim_pitch vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Camera_set_aim_pitch, Camera_set_aim_pitch), "__real_Camera_set_aim_pitch vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Actor_aim_pitch_from_input, Actor_aim_pitch_from_input), "__real_Actor_aim_pitch_from_input vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_Actor_aim_turn_step, Actor_aim_turn_step), "__real_Actor_aim_turn_step vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80042094, func_80042094), "__real_func_80042094 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Actor_turn_accel, Actor_turn_accel), "__real_Actor_turn_accel vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Actor_manual_aim_requested, Actor_manual_aim_requested), "__real_Actor_manual_aim_requested vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Actor_turn_heading, Actor_turn_heading), "__real_Actor_turn_heading vs its declaration");

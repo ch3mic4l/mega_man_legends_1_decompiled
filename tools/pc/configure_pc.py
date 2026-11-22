@@ -209,9 +209,9 @@ FUNCTEST_DOUBLES = [
                     ("src/main/game_8003BE40.c", "Actor_anim_request", "real"), ("src/main/game_8003BE40.c", "Actor_stick_step", "real"),
                     # Actor_aim_pitch_from_input (m7-userpath30, C now): one of func_8003EEC0's callees in its own unit (wraps.c, FTE_41EF4)
                     ("src/main/game_8003BE40.c", "Actor_aim_pitch_from_input", "real"),
-                    # Actor_aim_turn_step (m7-userpath31, FUNCTIONAL now) is one of func_8003EEC0's callees in its own unit (wraps.c, FTE_42094) and has its own test; its callee Actor_turn_accel
+                    # func_80042094 (m7-userpath31, FUNCTIONAL now) is one of func_8003EEC0's callees in its own unit (wraps.c, FTE_42094) and has its own test; its callee Actor_turn_accel
                     # (a stepping routine of the same unit) is replaced by a hook in that test (wraps.c, ft_hook_Actor_turn_accel)
-                    ("src/main/game_8003BE40.c", "Actor_aim_turn_step", "real"), ("src/main/game_8003BE40.c", "Actor_turn_accel", "real"),
+                    ("src/main/game_8003BE40.c", "func_80042094", "real"), ("src/main/game_8003BE40.c", "Actor_turn_accel", "real"),
                     # func_80042044 (m7-userpath27): observed and optionally skipped in func_8003D6DC's test
                     ("src/main/game_8003BE40.c", "func_80042044", "real"),
                     # Actor_manual_aim_requested (MATCHING) and Actor_turn_heading (MATCHING since m7-swfix21), callees of func_8003EEC0 in its own unit (m7-userpath26; their hook is ft_hook_func_8003EEC0, wraps.c)
