@@ -55,7 +55,7 @@ void func_80100314(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_80114950);
 }
 
-void func_801004E4(void);
+void St0a_setup_area_locks(void);
 extern s8 D_800C356D[];
 extern u32 D_8011499C[], D_801149C8[], D_80114A14[], D_80114AD8[];
 extern u32 D_80114A18[], D_80114A40[]; /* 40-byte and 8-byte records, passed on by address */
@@ -92,7 +92,7 @@ void Stg_entry_setup(void) {
     entry = D_800C1B61[0];
     func_800371A0((u8 *)&D_80114A40[D_80114AD8[entry] * 2], (u8 *)&D_80114A18[entry * 10]);
     Map_overlay_select_stage_row(0);
-    func_801004E4();
+    St0a_setup_area_locks();
 }
 
 void Scene_clear_spawned_actor_tracking(void);
@@ -102,9 +102,9 @@ extern s32 D_80114EE8;
 extern s32 D_80114EF0;
 extern s8 D_800C1B62[];
 
-/* Calls Scene_clear_spawned_actor_tracking(), sets D_800989FC to 0, then calls func_8001E4C4(&D_80114EE8, &D_80114EF0 + D_800C1B62[0] * 8),
- * the second argument counted in bytes. */
-void func_801004E4(void) {
+/* The end of Stg_entry_setup, like st03's Stg_setup_area_locks without its overrides: clears the spawned-actor tracking and
+ * D_800989FC, then applies the scene's 8-byte lock row of D_80114EF0 (func_8001E4C4). */
+void St0a_setup_area_locks(void) {
     Scene_clear_spawned_actor_tracking();
     D_800989FC = 0;
     func_8001E4C4((u8 *)&D_80114EE8, (u8 *)&D_80114EF0 + D_800C1B62[0] * 8);

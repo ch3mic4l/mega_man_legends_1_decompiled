@@ -43,7 +43,7 @@ extern s32 D_800989FC;
 extern s32 D_80114EE8;
 extern s32 D_80114EF0;
 extern s8 D_800C1B62[];
-void func_801004E4(void);
+void St0a_setup_area_locks(void);
 extern s8 D_800C1B61[];
 extern u32 D_80114B08[];
 extern u8 D_800989F8[];
