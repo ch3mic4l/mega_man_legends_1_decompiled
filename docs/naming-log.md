@@ -8725,3 +8725,12 @@ Named two finished main functions (848 linked bytes) and four homing projectile 
 Clarified comments or local identifiers in 16 more functions (4,476 linked bytes). The [Names table](naming.md#names)
 records the dispatch entries, linked callers and field evidence. The task report at `.team/m7-mainname11-r1-report.md`
 records deferred proposals, claimed files and checks on the review tip.
+
+## m7-stgsingle15 r1
+
+Named 21 single-overlay functions covering 3,352 linked bytes. st10 has 1 (512 B),
+st14 has 5 (584 B), st17 has 7 (1,008 B), st1a has 5 (904 B), and st1b has 3 (344 B).
+Clarified comments and locals in the Lake Ruins pickup callback and Flutter facing
+dialogue. Separate overlay commits verified the typed forms against the original
+linked bytes. The [Names table](naming.md#names) records the callers and dispatch
+entries. The lane report records the proposal and claim holds and the shared families.

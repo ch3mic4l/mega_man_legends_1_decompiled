@@ -1669,6 +1669,8 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle15 r1: stage 17 point copy at 8010C30C, its declaration and its call in 8010BF20 in `src/ovl/st17/text_80109334.c` and symbol row | in progress |
 | lane4 | m7-stgsingle15 r1: st14 motion phase at 8010CAAC in `src/ovl/st14/text_80108290.c` and its symbol row | in progress |
 | lane4 | m7-stgsingle15 r1: comment and local identifiers for st14 `src/ovl/st14/text_80108290.c` 8010C9CC and st1b `src/ovl/st1b/text_80106810.c` 80106810 | in progress |
+| lane4 | m7-stgsingle15 r1: st16 `src/ovl/st16/text.c` 801003D8 and its symbol row | dropped: restored the address name for the open stageasm20 claim |
+| lane4 | m7-stgsingle15 r1: st1a `src/ovl/st1a/text_80105278.c` 80105F88 and 80106018, st1a `src/ovl/st1a/text.c` 801031C8, and st17 `src/ovl/st17/text.c` 80100D2C | dropped: proposals pending byte-identical typed forms |
 
 ## Coordination point: `game_80037534.c`
 
