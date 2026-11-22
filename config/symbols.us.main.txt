@@ -1050,3 +1050,7 @@ Projectile_homing_contact_bounds = 0x80097DA0;
 Projectile_homing_radius_table = 0x80097DCC;
 Projectile_homing_speed_table = 0x80097DD4;
 Projectile_homing_texture_words = 0x80097DAC;
+Debug_menu_work = 0x800C4C10;
+Debug_menu_pad_edges = 0x800C4C14;
+Debug_menu_pad_held = 0x800C4C16;
+Debug_menu_phase = 0x800C4C18;

@@ -1450,6 +1450,10 @@ What happens elsewhere (measured on the loader rename):
 | `main 0x800B6130` | `Save_image_scene_flags` (was `D_800B6130`) | data | The linked address is `Cd_sector_ring + 0x380`. `Save_image_build` writes the same eight blocks of `Sce_flag` there. |
 | `main 0x80062A50` | `Debug_menu_open` (was `func_80062A50`) | func | Linked `D_8008DBD4[0]` clears the five panels and opens text slots 0 and 1. Panel `D_8008DBE0[1]` is the fourteen-row special weapon debug menu in `func_80062CF0`, exercised by `Mode_menu_step.c`. |
 | `main 0x80062C6C` | `Debug_menu_close` (was `func_80062C6C`) | func | Linked `D_8008DBD4[2]` runs all five panels in mode 3 after the choice handler reports exit. The special-weapon panel commits its selected weapon in this mode. |
+| `main 0x800C4C10` | `Debug_menu_work` (was `D_800C4C10`) | data | The 0x38-byte block passed to the linked phase handlers by `func_800629F0`. `Debug_menu_clear_root_word` clears its first word. |
+| `main 0x800C4C14` | `Debug_menu_pad_edges` (was `D_800C4C14`) | data | `func_800629F0` copies pad 1's edge halfword to work +4. The selection handler tests that halfword for menu commands. |
+| `main 0x800C4C16` | `Debug_menu_pad_held` (was `D_800C4C16`) | data | `func_800629F0` copies pad 1's held halfword to work +6 beside the edge halfword. |
+| `main 0x800C4C18` | `Debug_menu_phase` (was `D_800C4C18`) | data | The byte at work +8 indexes the linked phase table at 0x8008DBD4. Open sets phase 1 and confirm or Start selects phase 2. |
 | `main 0x8001A63C` | `Sound_pitch_step_ratio` (was `func_8001A63C`) | func | The caller `func_8001A6DC` interpolates two successive results. `Sound_voice_start` uses the interpolation for `SpuVoiceAttr.pitch` with the difference of two unsigned tone bytes. |
 | `main 0x80082C70` | `Sound_pitch_up_ratios` (was `D_80082C70`) | data | Twelve 16.16 factors selected by the nonnegative semitone remainder in `Sound_pitch_step_ratio`. |
 | `main 0x80082CA0` | `Sound_pitch_down_ratios` (was `D_80082CA0`) | data | Twelve 16.16 factors selected by the magnitude of a negative semitone remainder in `Sound_pitch_step_ratio`. |

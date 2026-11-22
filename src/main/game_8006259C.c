@@ -221,12 +221,12 @@ void Island_map_marker_draw(void) {
     AddPrim(&disp_buf->ot, quad);
 }
 
-extern s32 D_800C4C10[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 Debug_menu_work[]; /* unsized to preserve absolute addressing */
 
 /* Stage_enter_selected_area clears the first word of the debug menu
  * block after resetting the hit and nearby-object queues. */
 void Debug_menu_clear_root_word(void) {
-    D_800C4C10[0] = 0;
+    Debug_menu_work[0] = 0;
 }
 
 /* The block Debug_menu_open and Debug_menu_close reset (PS1-layout, 0x38 bytes seen): three words at +0, +8 (a byte too) and +0xC, then five 8-byte channels from +0x10 whose first word is a mode
@@ -250,18 +250,18 @@ typedef struct {
 PS1_LAYOUT(ChannelBlock, 0x38);
 
 extern u16 D_800C0C26[]; /* PadState `now` (+0x26) of the first pad record (D_800C0C2A, the edge word at +0x2A, is declared in startscr.h); [] keeps lui addressing */
-extern u16 D_800C4C14[], D_800C4C16[]; /* [] keeps lui addressing (outside the gp window) */
-extern s8 D_800C4C18[];
-extern u32 D_8008DBD4[]; /* code addresses of the handlers picked by the mode byte D_800C4C18 (PS1_FN) */
+extern u16 Debug_menu_pad_edges[], Debug_menu_pad_held[]; /* [] keeps lui addressing (outside the gp window) */
+extern s8 Debug_menu_phase[];
+extern u32 D_8008DBD4[]; /* code addresses of the handlers picked by the mode byte Debug_menu_phase (PS1_FN) */
 typedef s32 BlockFn(ChannelBlock *);
 
 /* Copies pad 1 edge and held input into the menu block at +4 and +6.
  * Dispatches on the mode byte at +8 and passes the whole block to
  * the selected open, select or close handler. */
 void func_800629F0(void) {
-    D_800C4C14[0] = D_800C0C2A[0];
-    D_800C4C16[0] = D_800C0C26[0];
-    PS1_FN(BlockFn, D_8008DBD4[D_800C4C18[0]])((ChannelBlock *)D_800C4C10);
+    Debug_menu_pad_edges[0] = D_800C0C2A[0];
+    Debug_menu_pad_held[0] = D_800C0C26[0];
+    PS1_FN(BlockFn, D_8008DBD4[Debug_menu_phase[0]])((ChannelBlock *)Debug_menu_work);
 }
 
 extern u32 D_8008DBE0[5]; /* code addresses of the five init handlers, run in order (PS1_FN) */
@@ -291,67 +291,70 @@ s32 Debug_menu_open(ChannelBlock *rec) {
     return 0;
 }
 
-/* The same block seen as func_80062B04 uses it (PS1-layout): the pad buttons at +4, the state byte +8, the selected channel +9 (copied to +0xC) and the mode bytes of the five channels. */
+/* MenuBlock is the selection handler's view of the PS1 work block.
+ * The pad edges are at +4, phase at +8, and cursor selection at +9.
+ * The handler publishes the selection at +0xC before calling the panels. */
 typedef struct {
     s32 w0;
-    u16 buttons;
+    u16 pad_edges;
     u16 pad6;
-    u8 state;
-    s8 sel;
+    u8 phase;
+    s8 selection;
     u8 padA[2];
-    u8 selC;
+    u8 panel_selection;
     u8 padD[3];
     struct {
         u8 mode;
         u8 pad[7];
-    } ch[5];
+    } panels[5];
 } MenuBlock;
 PS1_LAYOUT(MenuBlock, 0x38);
 
-/* Moves among the five debug panels using pad mask 0x20 or 0x80. Selections
- * 0 through 3 reset panel 1, 0, 2 or 3 to mode 2. Confirm or Start schedules
- * the close step. Publishes the selection to the panels before running them. */
-s32 func_80062B04(MenuBlock *rec) {
-    s32 panel;
+/* Step debug menu phase 1. Pad edges 0x20 and 0x80 wrap the selection
+ * through five panels and set the newly selected panel's mode to 2 for
+ * selections 0 through 3. Confirm or Start schedules phase 2 (close).
+ * Copy the selection to the panel input and step all five panels. */
+s32 func_80062B04(MenuBlock *menu) {
+    s32 panel_index;
 
-    switch (rec->buttons) {
+    switch (menu->pad_edges) {
     case 8:
     case 0x4000:
-        rec->state = 2;
-        rec->buttons = 0;
+        menu->phase = 2;
+        menu->pad_edges = 0;
         break;
     case 0x20:
     case 0x80:
-        if (rec->buttons == 0x20) {
-            rec->sel++;
-            if (rec->sel >= 5) {
-                rec->sel = 0;
+        if (menu->pad_edges == 0x20) {
+            menu->selection++;
+            if (menu->selection >= 5) {
+                menu->selection = 0;
             }
         } else {
-            rec->sel--;
-            if (rec->sel < 0) {
-                rec->sel = 4;
+            menu->selection--;
+            if (menu->selection < 0) {
+                menu->selection = 4;
             }
         }
-        switch (rec->sel) {
+        switch (menu->selection) {
         case 1:
-            rec->ch[0].mode = 2;
+            menu->panels[0].mode = 2;
             break;
         case 0:
-            rec->ch[1].mode = 2;
+            menu->panels[1].mode = 2;
             break;
         case 2:
-            rec->ch[2].mode = 2;
+            menu->panels[2].mode = 2;
             break;
         case 3:
-            rec->ch[3].mode = 2;
+            menu->panels[3].mode = 2;
             break;
         }
         break;
     }
-    rec->selC = rec->sel;
-    for (panel = 0; panel < 5; panel++) {
-        PS1_FN(InitFn, D_8008DBE0[panel])((ChannelBlock *)rec);
+    menu->panel_selection = menu->selection;
+    for (panel_index = 0; panel_index < 5; panel_index++) {
+        PS1_FN(InitFn, D_8008DBE0[panel_index])((ChannelBlock *)menu);
     }
     return 0;
 }
