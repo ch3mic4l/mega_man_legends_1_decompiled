@@ -2443,7 +2443,7 @@ void Stg_actor_release(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-s32 St14_register_lake_group_contact(StgRec *r);
+s32 func_8010DDD0(StgRec *r);
 extern u32 gStgSnapshotHandlers[];
 
 /* Group work at +0x328 of the Lake Ruins actor slot. */
@@ -2489,7 +2489,7 @@ void Stg_snapshot_anim_step(ObjHdr *hdr) {
         func_800322A8((u8 *)rec, rec->fAD, rec->fA4);
     }
     if (group->flags & 8) {
-        St14_register_lake_group_contact(rec);
+        func_8010DDD0(rec);
     }
 }
 

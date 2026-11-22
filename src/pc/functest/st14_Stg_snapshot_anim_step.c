@@ -13,7 +13,7 @@
 #include <stdint.h>
 #include <string.h>
 void st14__Stg_snapshot_anim_step(ObjHdr *);
-s32 __real_st14__St14_register_lake_group_contact(StgRec *);
+s32 __real_st14__func_8010DDD0(StgRec *);
 #define TAB 0x115C1Cu
 #define SIZE 0x388u
 #define HANDLER (PS1_KSEG0_BASE + 0x12348u)
@@ -51,8 +51,8 @@ static long long hook(int kind,long long a,long long b,long long c) {
            (u32)((u8 *)(intptr_t)a-ps1ram),(u32)b,(u32)c);
     anim_effect(ps1ram);return 0;
 }
-s32 st14__St14_register_lake_group_contact(StgRec *r) {
-    if(!active) return __real_st14__St14_register_lake_group_contact(r);
+s32 st14__func_8010DDD0(StgRec *r) {
+    if(!active) return __real_st14__func_8010DDD0(r);
     record(&actual,ps1ram,5,(u32)((u8 *)r-ps1ram),0,0);ps1ram[rec+0x380]^=0xC3;return -1;
 }
 static void model(unsigned flaw) {
