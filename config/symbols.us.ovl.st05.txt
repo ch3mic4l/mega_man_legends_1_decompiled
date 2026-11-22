@@ -206,3 +206,4 @@ Stg_roamer_init = 0x80107FF0; // type:func
 Stg_roamer_step = 0x80108324; // type:func
 Stg_roamer_release = 0x80108590; // type:func
 Stg_roamer_idle = 0x80108888; // type:func
+Stg_roamer_spin = 0x80109028; // type:func

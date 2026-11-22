@@ -1764,8 +1764,10 @@ void func_80108DFC(StgRec *obj) {
     }
 }
 
-/* State 0: state = 1, fAC = 1, f350 = 0. State 1: decrements sub f4; below 0 sets mask 0x01 of the sub flags and returns; otherwise f56 = (f56 + f66) & 0xFFF. */
-void func_80109028(StgRec *obj) {
+/* Roaming actor behaviour f09 4 (st05 D_80130A50 entry 4): turns on the spot. Phase 0 sets animation fAC 1 and clears f350; phase
+ * 1 adds the turn speed f66 to the heading f56 (12 bits) each frame until the timer sub.f4 goes negative, then sets group flag
+ * 0x01 (behaviour done). */
+void Stg_roamer_spin(StgRec *obj) {
     StgSub *sub;
     /* NEEDED (formlint): local `cnt`: u16 -> u32: 1 differing line. */
     /* NEEDED (formlint): local `cnt`: u16 -> s32: 1 differing line. */

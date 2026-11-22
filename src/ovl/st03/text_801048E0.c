@@ -1000,10 +1000,10 @@ void func_8010616C(StgRec *rec) {
     }
 }
 
-/* Per frame: state 0 sets state = 1, fAC = 1 and f350 = 0, then falls into state 1, which counts
- * the halfword sub.f4 down. When it goes negative as an s16 it sets mask 0x01 of sub.flags and
- * returns; otherwise it adds f66 to f56 (mod 0x1000). */
-void func_80106398(StgRec *rec) {
+/* Roaming actor behaviour f09 4 (st03 D_80116870 entry 4): turns on the spot. Phase 0 sets animation fAC 1 and clears f350; phase
+ * 1 adds the turn speed f66 to the heading f56 (12 bits) each frame until the timer sub.f4 goes negative, then sets group flag
+ * 0x01 (behaviour done). */
+void Stg_roamer_spin(StgRec *rec) {
     StgSub *sub;
     u16 cnt;
 
