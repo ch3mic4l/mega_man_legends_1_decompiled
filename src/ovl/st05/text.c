@@ -133,20 +133,20 @@ void Stg_entry_setup(void) {
     func_80106B28();
 }
 
-/* Handler step on the record's f10 counter. At f10 == 0, 0x3C and 0x5A it sets the record at f28 to mode f08 = 5, 9 and 6
-   (f09 = 0 each time). */
-void func_80100B5C(TitleCtl *h) {
-    if (((StgRec *)h)->f10 == 0) {
-        PS1_P(StgRec, ((StgRec *)h)->f28)->f08 = 5;
-        PS1_P(StgRec, ((StgRec *)h)->f28)->f09 = 0;
+/* Cue the actor at f28 through modes 5, 9 and 6.
+ * Reset its sub-mode on each cue. */
+void Title_step_linked_actor_modes(TitleCtl *controller) {
+    if (((StgRec *)controller)->f10 == 0) {
+        PS1_P(StgRec, ((StgRec *)controller)->f28)->f08 = 5;
+        PS1_P(StgRec, ((StgRec *)controller)->f28)->f09 = 0;
     }
-    if (((StgRec *)h)->f10 == 0x3C) {
-        PS1_P(StgRec, ((StgRec *)h)->f28)->f08 = 9;
-        PS1_P(StgRec, ((StgRec *)h)->f28)->f09 = 0;
+    if (((StgRec *)controller)->f10 == 0x3C) {
+        PS1_P(StgRec, ((StgRec *)controller)->f28)->f08 = 9;
+        PS1_P(StgRec, ((StgRec *)controller)->f28)->f09 = 0;
     }
-    if (((StgRec *)h)->f10 == 0x5A) {
-        PS1_P(StgRec, ((StgRec *)h)->f28)->f08 = 6;
-        PS1_P(StgRec, ((StgRec *)h)->f28)->f09 = 0;
+    if (((StgRec *)controller)->f10 == 0x5A) {
+        PS1_P(StgRec, ((StgRec *)controller)->f28)->f08 = 6;
+        PS1_P(StgRec, ((StgRec *)controller)->f28)->f09 = 0;
     }
 }
 
@@ -803,17 +803,17 @@ void Cd_enqueue_6(s32 arg0);
 void Pool_free_below_entry_area(u8 *);
 extern s16 D_800B51B8;
 
-/* Handler step; only at f10 == 0: D_800B51B8 = 3, clears mask 0x02 of Player_work f00, Pool_free_below_entry_area(Player_work)
-   and Cd_enqueue_6(0x55). */
-void func_80101ED0(TitleCtl *hdr) {
-    StgHdlRec *h = (StgHdlRec *)hdr;
-    StgRec *obj = (StgRec *)h;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Clear the player flag and free pool slots below the entry area.
+ * Request stream 0x55 on the first frame. */
+void Title_request_stream_55(TitleCtl *controller) {
+    StgHdlRec *handler = (StgHdlRec *)controller;
+    StgRec *scene = (StgRec *)handler;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    if (obj->f10 == 0) {
+    if (scene->f10 == 0) {
         D_800B51B8 = 3;
-        pl->f00 &= 0xFD;
-        Pool_free_below_entry_area((u8 *)pl);
+        player->f00 &= 0xFD;
+        Pool_free_below_entry_area((u8 *)player);
         Cd_enqueue_6(0x55);
     }
 }
@@ -1060,16 +1060,16 @@ void St05_step_title_scene_channel_ramp(TitleCtl *header) {
 extern s8 D_800B5318;
 extern s8 D_800B5319;
 
-/* Handler step on f10. At 0: D_80137DBC = 0 and the record at f24 gets f09 = 5. On every later call D_800B5318 and
-   D_800B5319 = 0. */
-void func_80102374(TitleCtl *hdr) {
-    StgHdlRec *h = (StgHdlRec *)hdr;
-    StgRec *record = (StgRec *)h;
-    StgRec *obj = PS1_P(StgRec, record->f24);
+/* Disable the overlay fade and cue actor mode 5 on the first frame.
+ * Clear the paired player bytes on later frames. */
+void Title_step_actor_mode_5_and_fade(TitleCtl *controller) {
+    StgHdlRec *handler = (StgHdlRec *)controller;
+    StgRec *scene = (StgRec *)handler;
+    StgRec *actor = PS1_P(StgRec, scene->f24);
 
-    if (record->f10 == 0) {
+    if (scene->f10 == 0) {
         D_80137DBC = 0;
-        obj->f09 = 5;
+        actor->f09 = 5;
     } else {
         D_800B5318 = 0;
         D_800B5319 = 0;
@@ -1079,45 +1079,43 @@ void func_80102374(TitleCtl *hdr) {
 extern s8 D_800B5224[];
 extern s16 D_80137DA8;
 
-/* Handler step on f10. At 0: the record at f24 gets f09 = 6 and state = 0, D_800B55F2 = 0x800, f07 = 0. While f07 == 0 it
-   waits for that record's pos.y == -1, then f07 = 1, D_80137DA8 = -0x160, D_800B55F8 = 0x22, D_800B5224[0] = 1,
-   D_80137DF8 = 1, f06 = 4. After that, each call counts f06 down to 0 (then D_80137DF8 = 0), adds D_80137DA8 << 12 to
-   the Player_work saved fix.y (saved pos.y = fix.y >> 16), D_80137DA8 += 0x30 and saved pos.z -= 0x14. */
-void func_801023AC(TitleCtl *hdr) {
+/* Cue the linked actor and wait for its Y position to reach -1.
+ * Start the flash, then advance the player's scripted vertical arc and Z position. */
+void Title_step_scene_player_arc(TitleCtl *controller) {
     s32 fixed_y;
-    s32 countdown;
-    StgRec *linked_obj;
-    PL_WORK *pl;
+    s32 flash_countdown;
+    StgRec *actor;
+    PL_WORK *player;
 
-    pl = (PL_WORK *)D_800B51B0;
-    linked_obj = PS1_P(StgRec, ((StgRec *)hdr)->f24);
-    if (((StgRec *)hdr)->f10 == 0) {
-        linked_obj->f09 = 6;
-        linked_obj->state = 0;
+    player = (PL_WORK *)D_800B51B0;
+    actor = PS1_P(StgRec, ((StgRec *)controller)->f24);
+    if (((StgRec *)controller)->f10 == 0) {
+        actor->f09 = 6;
+        actor->state = 0;
         D_800B55F2 = 0x800;
-        ((StgRec *)hdr)->f07 = 0;
+        ((StgRec *)controller)->f07 = 0;
     }
-    if (((StgRec *)hdr)->f07 == 0) {
-        if (linked_obj->pos.y == -1) {
-            ((StgRec *)hdr)->f07 = 1;
+    if (((StgRec *)controller)->f07 == 0) {
+        if (actor->pos.y == -1) {
+            ((StgRec *)controller)->f07 = 1;
             D_80137DA8 = -0x160;
             D_800B55F8 = 0x22;
             D_800B5224[0] = 1;
             D_80137DF8 = 1;
-            ((StgRec *)hdr)->f06 = 4;
+            ((StgRec *)controller)->f06 = 4;
         }
     } else {
-        countdown = ((StgRec *)hdr)->f06;
-        if (countdown != 0) {
-            ((StgRec *)hdr)->f06 = countdown - 1;
+        flash_countdown = ((StgRec *)controller)->f06;
+        if (flash_countdown != 0) {
+            ((StgRec *)controller)->f06 = flash_countdown - 1;
         } else {
             D_80137DF8 = 0;
         }
-        fixed_y = pl->savedFix.y + (s32)((u32)D_80137DA8 << 0xC);
-        pl->savedFix.y = fixed_y;
-        pl->savedPos.y = fixed_y >> 0x10;
+        fixed_y = player->savedFix.y + (s32)((u32)D_80137DA8 << 0xC);
+        player->savedFix.y = fixed_y;
+        player->savedPos.y = fixed_y >> 0x10;
         D_80137DA8 += 0x30;
-        pl->savedPos.z -= 0x14;
+        player->savedPos.z -= 0x14;
     }
 }
 
@@ -1125,22 +1123,22 @@ extern s32 D_800B55E0;
 extern s16 D_800B55EC;
 extern u8 D_800B55F8;
 
-/* Handler step on f10. At 0: D_800B55F8 = 0, clears mask 0x02 of Player_work f00, D_800B55E0 = D_800B55EC << 16 and the halfword
-   at +0x06 = 0. At 0x46: the record at f24 gets f09 = 7. */
-void func_8010249C(TitleCtl *hdr) {
+/* Clear the player action and reset the scene counters at the start of this cue.
+ * Set the linked actor's sub-mode to 7 at frame 0x46. */
+void Title_finish_scene_player_arc(TitleCtl *controller) {
     PL_WORK *player;
-    StgRec *linked_obj;
+    StgRec *actor;
 
     player = (PL_WORK *)D_800B51B0;
-    linked_obj = PS1_P(StgRec, ((StgRec *)hdr)->f24);
-    if (((StgRec *)hdr)->f10 == 0) {
+    actor = PS1_P(StgRec, ((StgRec *)controller)->f24);
+    if (((StgRec *)controller)->f10 == 0) {
         D_800B55F8 = 0;
         player->f00 &= 0xFD;
         D_800B55E0 = (s32) ((u32) D_800B55EC << 0x10);
-        STG_SET_BYTE_PAIR(((StgRec *)hdr)->f06, ((StgRec *)hdr)->f07, 0, 0);
+        STG_SET_BYTE_PAIR(((StgRec *)controller)->f06, ((StgRec *)controller)->f07, 0, 0);
     }
-    if (((StgRec *)hdr)->f10 == 0x46) {
-        linked_obj->f09 = 7;
+    if (((StgRec *)controller)->f10 == 0x46) {
+        actor->f09 = 7;
     }
 }
 

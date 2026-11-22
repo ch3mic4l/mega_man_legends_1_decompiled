@@ -599,6 +599,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st05 0x80100B5C` | `Title_step_linked_actor_modes` | func | Behaviour (m7-stgsingle12 r1). D_8012E740+0x4 via func_80101330 and func_801013E0. Sets modes 5, 9 and 6 at frames 0, 0x3C and 0x5A. |
+| `st05 0x80102374` | `Title_step_actor_mode_5_and_fade` | func | Behaviour (m7-stgsingle12 r1). D_8012EE38+0x54 via Title_setup_after_disc_load and func_80101BE4. Clears the fade gate used by Title_step_disc_loader and puts the actor at f24 in sub-mode 5. |
+| `st05 0x801023AC` | `Title_step_scene_player_arc` | func | Behaviour (m7-stgsingle12 r1). D_8012EE38+0x5C has descriptor 0x002D0203. After the linked actor reaches Y = -1, starts a flash and integrates the player's saved Y using speed -0x160 with acceleration 0x30. |
+| `st05 0x8010249C` | `Title_finish_scene_player_arc` | func | Behaviour (m7-stgsingle12 r1). D_8012EE38+0x64 follows Title_step_scene_player_arc. Aligns the player's saved fixed-point Y with the saved short Y, clears the player action and flag 2, and cues actor sub-mode 7. |
+| `st05 0x80101ED0` | `Title_request_stream_55` | func | Behaviour (m7-stgsingle12 r1). D_8012EE28+0x4, installed by func_801019DC (title loader). Sets the player mode halfword, clears player flag 2, frees pool slots, and requests CD stream 0x55. |
 | `st05 0x80100BDC` | `Title_step_message_07_player_placement` | func | Behaviour (m7-stgsingle12 r1). D_8012E740+0xC and D_8012E790+0x14. Releases the linked actor, places the player at (0x72C, -1, 0x137B) facing 0xC00, and opens message 7. |
 | `st05 0x801024FC` | `Title_place_linked_scene_actor` | func | Behaviour (m7-stgsingle12 r1). D_8012EE38+0x6C. Places the actor at f2C at (0x400, -0x400, 0x2108), sets its fixed-point position and mode, and sets flags on the second actor and player. |
 | `st06 0x80103B0C` | `St06_step_scene_actor_modes_2_to_4` | func | Behaviour (m7-stgsingle12 r1). D_80123E80 cue 1. Sets the linked actor's modes 2, 3 and 4 at frames 0, 0x78 and 0x1C2. |
