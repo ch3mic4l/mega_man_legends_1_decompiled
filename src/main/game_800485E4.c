@@ -9575,9 +9575,9 @@ extern s32 D_800BBE2C[], D_800BBE30[], D_800BBE34[], D_800BBE38[], D_800BBE3C[],
 extern s8 D_800BBE39[];
 extern s16 D_800BBE46[];
 
-/* Set up HUD row 5 in mode 3 with the supplied position halfwords and
- * stage value, then mark it active. Both stage callers use lbu for the value
- * (st0b func_80116728 and st17 Stg_spawn_linked_records). */
+/* Set up HUD row 5 in mode 3 with the supplied position halfwords and stage
+ * value. Set the byte at +0xD to 1. Both stage callers load the value with
+ * lbu (st0b func_80116728 and st17 Stg_spawn_linked_records). */
 void func_8005D844(s16 x, s16 y, u8 row_value) {
     *(s8 *)D_800BBE2C = 3;
     *(s16 *)D_800BBE44 = x;
@@ -9586,7 +9586,9 @@ void func_8005D844(s16 x, s16 y, u8 row_value) {
     D_800BBE39[0] = 1;
 }
 
-/* Clears the words of the row func_8005D844 sets up (the eight words from D_800BBE2C to D_800BBE48). */
+/* Clear HUD row 5 when a st0b or st17 scene finishes using it. The stores
+ * zero the first eight words, including the mode, and keep the object word
+ * at +0x20. func_8005D844 sets up the same row. */
 void func_8005D87C(void) {
     D_800BBE2C[0] = 0;
     D_800BBE30[0] = 0;
