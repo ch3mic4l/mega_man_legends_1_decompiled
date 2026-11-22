@@ -112,7 +112,7 @@ void func_8011C870(StgRec *rec) {
  * 0x1E ticks on f0B, clears the halfword at +0x4DE and hands over to the selector (f09 = 1). */
 void Stg_boss_step_opening_wait(StgRec *rec) {
     u8 *obj;
-    u32 st;
+    u8 st;
 
     st = rec->state;
     if ((st == 0) || (st != 1)) { /* redundant == 0 test kept: it makes cc1 emit the original beqz/beq pair */
@@ -133,7 +133,6 @@ void Stg_boss_step_opening_wait(StgRec *rec) {
         rec->state = rec->state + 1;
         return;
     }
-    /* f0B is reread: a cached local gives 6 differing lines (formlint) */
     rec->f0B = rec->f0B - 1;
     if (rec->f0B == 0) {
         *(u16 *)((u8 *)rec + 0x4DE) = 0; /* PS1-layout */
@@ -633,9 +632,9 @@ void Stg_boss_step_aimed_shot_volley(StgRec *rec) {
     StgEffObj *obj;
     StgPos *target;
     VECTOR dir;
-    s16 y;  /* s16: s32 gives 15 differing lines (formlint) */
-    u32 st;
-    u8 a4;  /* u8: u32 or s32 gives 14 differing lines (formlint) */
+    s16 y;
+    u8 st;
+    u8 a4;
 
     st = rec->state;
     sub = (StgSub440 *)((u8 *)rec + 0x440); /* PS1-layout */
@@ -3106,7 +3105,7 @@ void func_80122CC8(StgRec *record) {
  * 0x20 of f0B each tick, written to all three channels of fB4, released at zero (func_800318D8). */
 void St1a_step_flash_fade_out(StgRec *rec) {
     s32 t;
-    u32 v;
+    u8 v;
 
     v = rec->f0B - 0x20;
     t = v & 0xFF;
@@ -3121,8 +3120,8 @@ void St1a_step_flash_fade_out(StgRec *rec) {
 /* D_80133134 row 8, which St1a_init_carrier_attachment selects for entry kind 0xFE: adds 8 to f0B
  * and state each tick and releases the record (func_800318D8) once f0B reaches 0xF0. */
 void St1a_step_kind_FE_count_up(StgRec *rec) {
-    rec->f0B = rec->f0B + 8;
-    rec->state = rec->state + 8;
+    rec->f0B = (u8)(rec->f0B + 8);
+    rec->state = (u8)(rec->state + 8);
     if (rec->f0B >= 0xF0) {
         func_800318D8((u8 *)rec);
     }
