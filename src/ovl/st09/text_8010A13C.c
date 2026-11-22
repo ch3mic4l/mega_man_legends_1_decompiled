@@ -2726,16 +2726,16 @@ void func_8010EE7C(StgRec *r) {
     r->f09 = n;
 }
 
-/* When fA7 is negative: sub.f4 -= 1; when it reaches 0: fAC = 0, f09 += 1. */
-void func_8010EEB0(StgRec *r) {
+/* Mode 3 step 1: on each animation end counts the timer sub.f4 down; at 0, fAC = 0 and the next step. */
+void Stg_ground_obj_mode3_count_down(StgRec *rec) {
     s16 left; /* s16 kept: s32 gives 1 differing line */
 
-    if (r->fA7 < 0) {
-        left = r->sub.f4 - 1;
-        r->sub.f4 = left;
+    if (rec->fA7 < 0) {
+        left = rec->sub.f4 - 1;
+        rec->sub.f4 = left;
         if (((u32)left << 0x10) == 0) {
-            r->fAC = 0;
-            r->f09 = r->f09 + 1;
+            rec->fAC = 0;
+            rec->f09 = rec->f09 + 1;
         }
     }
 }

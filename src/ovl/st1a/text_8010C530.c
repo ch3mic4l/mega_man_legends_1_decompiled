@@ -1575,9 +1575,8 @@ void func_8010F0A4(StgRec *rec) {
     rec->f09 = n;
 }
 
-/* When fA7 is negative: decrements sub.f4 and, when it reaches 0, sets fAC = 0 and increments
- * f09. */
-void func_8010F0D8(StgRec *rec) {
+/* Mode 3 step 1: on each animation end counts the timer sub.f4 down; at 0, fAC = 0 and the next step. */
+void Stg_ground_obj_mode3_count_down(StgRec *rec) {
     /* Widening the countdown gives 1 differing line (68 B either way). */
     s16 remaining;
 
