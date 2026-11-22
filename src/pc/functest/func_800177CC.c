@@ -1,5 +1,5 @@
-/* Equivalence test of the FUNCTIONAL `Memory_range_zero` (src/main/game_80017618.c): zeroes the words from `first` up to and including `last`.
- * The expectation comes from the original asm, read instruction by instruction (Memory_range_zero.s of the matching build's split):
+/* Equivalence test of the FUNCTIONAL `func_800177CC` (src/main/game_80017618.c): zeroes the words from `first` up to and including `last`.
+ * The expectation comes from the original asm, read instruction by instruction (func_800177CC.s of the matching build's split):
  *
  *   - the loop body is: store zero to the word at a0; then the branch tests a1 against a0 as it was *before* the increment (the increment sits
  *     in the branch delay slot, which runs after the comparison) and loops while they differ;
@@ -20,7 +20,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void Memory_range_zero(void *first, void *last);
+void func_800177CC(void *first, void *last);
 
 #define REGION 0x00192000u
 #define REGION_WORDS 0x600u
@@ -66,13 +66,13 @@ static void run_case(u32 first, u32 last, u32 tag) {
     memcpy(shadow, w, sizeof(shadow));
     asm_model(shadow, first, last);
 
-    Memory_range_zero(w + first, w + last);
+    func_800177CC(w + first, w + last);
 
     ok = memcmp(w, shadow, sizeof(shadow)) == 0;
     if (!ok)
         for (i = 0; i < REGION_WORDS; i++)
             if (w[i] != shadow[i]) {
-                fprintf(stderr, "Memory_range_zero(first %u, last %u): the asm's stores: first difference at word %u: got 0x%08X, want 0x%08X\n", first, last, i,
+                fprintf(stderr, "func_800177CC(first %u, last %u): the asm's stores: first difference at word %u: got 0x%08X, want 0x%08X\n", first, last, i,
                         w[i], shadow[i]);
                 break;
             }
@@ -83,14 +83,14 @@ static void run_case(u32 first, u32 last, u32 tag) {
         u32 want = (i >= first && i <= last) ? 0u : sentinel(i, tag);
         if (w[i] != want) {
             if (ok2)
-                fprintf(stderr, "Memory_range_zero(first %u, last %u): by construction: word %u: got 0x%08X, want 0x%08X\n", first, last, i, w[i], want);
+                fprintf(stderr, "func_800177CC(first %u, last %u): by construction: word %u: got 0x%08X, want 0x%08X\n", first, last, i, w[i], want);
             ok2 = 0;
         }
     }
     FT_CHECK(ok2);
 }
 
-void functest_Memory_range_zero(void) {
+void functest_func_800177CC(void) {
     static const u32 LENS[] = {1, 2, 3, 4, 5, 15, 16, 17, 63, 64, 65, 255, 256, 257, 0x400};
     unsigned c, k;
     u32 tag = 1;

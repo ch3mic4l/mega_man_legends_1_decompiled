@@ -554,7 +554,7 @@ void func_80038648(void) {
     s32 z = D_800B51C8[0];
     s32 i;
 
-    Memory_range_zero(b, b + 0xE0);
+    func_800177CC(b, b + 0xE0);
     b[0] = 1;
     CAMW(0x3C) = 0x200;
     CAMW(0x24) = 0x200;

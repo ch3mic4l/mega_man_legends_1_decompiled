@@ -33,7 +33,7 @@
 #define PC_CPU_DRAWOTAG_DECICYCLES 4240u        /* DrawOTag: 424 cycles (the call; the transfer runs on its own) */
 #define PC_CPU_CLEAROTAGR_BASE_DECICYCLES 2380u /* ClearOTagR(ot, n): 238 + n cycles, the least-squares line through 277 (n 8), */
 #define PC_CPU_CLEAROTAGR_ENTRY_DECICYCLES 10u  /* 714 (n 0x200) and 4,339 (n 0x1000); errors -31, +36, -4 cycles */
-#define PC_CPU_CLEAR_WORD_DECICYCLES 70u         /* Memory_range_zero's word clear: 7 cycles a word (m7-cdlag4: all 72 calls of cdlag2's script
+#define PC_CPU_CLEAR_WORD_DECICYCLES 70u         /* func_800177CC's word clear: 7 cycles a word (m7-cdlag4: all 72 calls of cdlag2's script
                                                   * to pass 7000, 78,452 words, 549,164 cycles, every call exactly 7 a word) */
 
 void pc_cpu_time_enable(int on);   /* also clears the carried fraction */

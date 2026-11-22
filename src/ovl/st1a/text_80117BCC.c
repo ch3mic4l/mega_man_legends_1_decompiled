@@ -2377,7 +2377,7 @@ void func_8011C5C4(ObjHdr *h) {
     func_8002C8CC((u8 *)record, 0x100, 0x200, 0);
 }
 
-void Memory_range_zero(void *, void *);
+void func_800177CC(void *, void *);
 typedef struct ActAnimColor ActAnimColor; /* defined in src/main/actor_anim.c; only passed by pointer here */
 void func_80033500(ActAnimColor *);
 
@@ -2391,7 +2391,7 @@ typedef struct {
 } St1aRecTail;
 PS1_LAYOUT(St1aRecTail, 0x524);
 
-/* Init of a stage record: f00 mask 0x42, func_8002F9C4, func_80033500, zeroes 0x440..0x520 (Memory_range_zero); then scale/colour,
+/* Init of a stage record: f00 mask 0x42, func_8002F9C4, func_80033500, zeroes 0x440..0x520 (func_800177CC); then scale/colour,
  * flags 0, row 1 when D_800C1B6B >= 2 (else 0), pos, fix and their copies, f08 = 1, clears f44..f4A, f54..f58, f64/f66, f78,
  * f10, f09. Last it posts an animation request (0, 0) in the sub-record and serves it at once (func_800322A8). Kind not known. */
 void func_8011C620(StgRec *record) {
@@ -2400,7 +2400,7 @@ void func_8011C620(StgRec *record) {
     record->f00 |= 0x42;
     func_8002F9C4((u8 *)record, NULL);
     func_80033500((ActAnimColor *)record);
-    Memory_range_zero(sub, &((St1aRecTail *)record)->row);
+    func_800177CC(sub, &((St1aRecTail *)record)->row);
     record->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(record, 0x200, 0x4210);
     ((St1aRecTail *)record)->flags = 0;

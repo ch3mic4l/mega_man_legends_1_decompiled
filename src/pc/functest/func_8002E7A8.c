@@ -2,13 +2,13 @@
  * The expectation comes from the original asm, read instruction by instruction (func_8002E7A8.s of the matching build's split):
  *
  *   - the player pool (D_800B51B0) is reset only when the argument is nonzero (beqz on the whole word); the other seven pools always are;
- *   - a pool reset is: Memory_range_zero over the words from the pool's first word up to and including the last-word address (given as an offset in the
+ *   - a pool reset is: func_800177CC over the words from the pool's first word up to and including the last-word address (given as an offset in the
  *     asm: 0xBE4, 0x10BC, 0x3BFC, 0x168C, 0x217C, 0x11FC, 0x23C, 0x9FC), then a loop of N records (the bound is the sltiu: 2, 0x10, 0x10, 4, 0x20,
  *     0x40, 0x10, 0x20) that stores (kind | index) in the byte at +1 of each record, the record address stepping by the stride (0x5F4, 0x10C,
  *     0x3C0, 0x5A4, 0x10C, 0x48, 0x24, 0x50), the kind being 0x00, 0x10, 0x20, 0x40, 0x60, 0x80, 0xC0, 0xE0 in the order the pools come in;
  *   - between pools, words are zeroed: after the player pool nothing; after the first pool D_800989F0, D_80098A60; after the second D_800987E8,
  *     D_8009880C; after the third D_80098B20, D_80098B64; after the fourth D_800987CC, D_80098808; after the fifth D_80098838, D_8009883C,
- *     D_800988C8, D_800988CC (the zeroing of the sixth pool's words comes after its Memory_range_zero call in the asm; it does not matter, the words lie
+ *     D_800988C8, D_800988CC (the zeroing of the sixth pool's words comes after its func_800177CC call in the asm; it does not matter, the words lie
  *     outside every pool); after the sixth D_800987EC, D_80098818; after the seventh D_800989CC, D_80098A4C;
  *   - last, three zeroings that do not depend on the argument: the words D_800BBA90 .. +0x264 inclusive, and the block from the low stage address
  *     0x15BC00 to 0x15BFFC inclusive.

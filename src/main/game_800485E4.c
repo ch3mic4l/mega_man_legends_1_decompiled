@@ -8818,7 +8818,7 @@ extern s32 D_80098AF0, D_8009800C, D_80098008, D_8009801C;
  * two records. Sets the HUD step to 5 and clears the other counters and the
  * first byte of Scene_work. */
 void Hud_reset_work(void) {
-    Memory_range_zero((u8 *)D_800BBD78, (u8 *)D_800BBD78 + 0xD4); /* PS1-layout: a 0xD8-byte state block */
+    func_800177CC((u8 *)D_800BBD78, (u8 *)D_800BBD78 + 0xD4); /* PS1-layout: a 0xD8-byte state block */
     D_800BBD78[0].rec[0].flags = 3;
     D_800BBD9C[0] = 3;
     D_80098AF0 = 0;
