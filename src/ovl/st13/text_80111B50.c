@@ -394,16 +394,11 @@ void Stg_actor4e0_wait_for_flag(StgRec *obj) {
     }
 }
 
-/* State machine on the sub-record at +0x4E0. State 0 sets state 1, fAC = 1, shift = halfword
- * +0x4E2 & 1, countdown and reload (+0x4E4, +0x4E6) = (8 >> shift) + (2 >> shift), the halfword
- * at +0x51A = (+0x200, or -0x200 when mask 0x02 of +0x4E2 is clear) << shift, f08 = 0, and
- * continues into state 1. State 1 decrements the timer; at <= 0 it sets state 2, f0B++ and timer
- * = 8; either way f38 = (f38 + f3A) & 0xFFF. State 2 decrements the countdown at +0x4E4; when negative:
- * with f0B >= 4 and (f03 & 0x80, or Sce_flag_test(f3C) nonzero) sets mask 0x01 of the flags,
- * then state 1 and timer = f06. After the switch, when (f03 & 0x80 or Sce_flag_test(f3C)
- * nonzero) and (f80 <= 0x1FFFF or the low 24 bits of the word at f14 are nonzero) it sets f09 =
- * 4, clears the state/f0B halfword, fAC = fAD and clears mask 0x01 of the flags. */
-void func_80111F88(StgRec *rec) {
+/* Entry 1 of the f09 table of the +0x4E0 actor (st13 D_801185DC; entry 0 Stg_actor4e0_wait_for_flag): looks around on the spot. It
+ * turns its angle +0x518 by 0x200 a frame either way (twice that, and shorter runs, when bit 0 of the random +0x4E2 is set) for 10 or
+ * 5 frames, pauses 8 and repeats; after four turns with the scene flag set it is done (group flag 1). With the flag set, a close
+ * player (f80 <= 0x1FFFF) or a hit sends it to f09 4 (Stg_actor4e0_drop_and_land). */
+void Stg_actor4e0_look_around(StgRec *rec) {
     StgLiftSub *sub;
     s32 shift;
     s32 reload;

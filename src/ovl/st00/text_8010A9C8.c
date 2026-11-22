@@ -427,13 +427,11 @@ void Stg_actor4e0_wait_for_flag(StgRec *obj) {
     }
 }
 
-/* A state handler of the +0x4E0 actor slot (PS1-layout; byte +0xA is the phase, 0 and 1 are one run): phase 0 sets the animation 1, picks the counters +0x4E4 and +0x4E6
- * (10, or 5 when bit 0 of the random halfword +0x4E2 is set: the "fast" flag), the turn step +0x51A (-0x200, or 0x200 by bit 1 of it, doubled when bit 0 is set) and clears +0x4E8;
- * phase 1 counts +0x4E4 down and, at or below 0, moves to phase 2 with the byte +0xB stepped and +0x4E4 = 8, turning the angle +0x518 by the step; phase 2 counts
- * +0x4E4 down and, once negative, raises group flag 1 when +0xB is at least 4 and the scene flag is set, and returns to phase 1 with the counter +0x4E6. Whatever the
- * phase, when the scene flag (record bit 7 of +3, or the flag in +0x51C) is set and the record is within 0x1FFFF or has a damage word, it goes to state 4, phase 0,
- * and takes the animation back from +0xAD. */
-void func_8010AE00(StgRec *obj) {
+/* Entry 1 of the f09 table of the +0x4E0 actor (st00 D_8011C184; entry 0 Stg_actor4e0_wait_for_flag): looks around on the spot. It
+ * turns its angle +0x518 by 0x200 a frame either way (twice that, and shorter runs, when bit 0 of the random +0x4E2 is set) for 10 or
+ * 5 frames, pauses 8 and repeats; after four turns with the scene flag set it is done (group flag 1). With the flag set, a close
+ * player (f80 <= 0x1FFFF) or a hit sends it to f09 4 (Stg_actor4e0_drop_and_land). */
+void Stg_actor4e0_look_around(StgRec *obj) {
     StgLiftSub *sub = LIFT_SUB(obj);
     s32 fast;
     /* u16 kept: widening `count` to u32/s32 gives 5 differing lines (formlint) */
