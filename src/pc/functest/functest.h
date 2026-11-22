@@ -1031,9 +1031,9 @@ void functest_st13_Stg_actor4e0_wait_for_flag(void);
 
 void functest_st15_func_80101C40(void);
 void functest_st0d_St0d_animation_preview_init(void);
-void functest_st09_Stg_ground_obj_mode6_walk(void);
-void functest_st13_Stg_ground_obj_mode6_walk(void);
-void functest_st1a_Stg_ground_obj_mode6_walk(void);
+void functest_st09_func_8010F780(void);
+void functest_st13_func_801102D4(void);
+void functest_st1a_func_8010F9A8(void);
 void functest_st1b_Flutter_step_talk_actor(void);
 void functest_st05_St05_step_timed_trial_setup(void);
 void functest_st1d_Stg_init_actor_with_children(void);

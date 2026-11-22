@@ -1882,10 +1882,11 @@ void Stg_ground_obj_mode6_set_walk_frames(StgRec *rec) {
     }
 }
 
-/* Mode 6 step 2: walks 6 a frame along the heading while untethered or while sub.f4 is nonzero, counting sub.f4 down; sound 0x1B6 on
- * animation frames 5 and 0x14 (fA4); on the animation's end with sub.f4 0, fAC = 7 and the next step. */
+/* Moves opposite the current heading while f03 is clear or the timer is set and
+ * counts down sub.f4. Animation frames cue a positional sound, and
+ * animation completion plus an expired countdown advances f09. */
 /* FAKEMATCH(D12, D7, edited body): identical arms form the real sub-record address before the calls for the countdown reload (D12, refused 2026-11-02, admitted 2026-11-18; D7 R2 scope 2026-11-11). */
-void Stg_ground_obj_mode6_walk(StgRec *r) {
+void func_8010F9A8(StgRec *r) {
     StgSub *sub;
     /* Widening the countdown to s32 changes 10 lines and shrinks 264 B to 260 B (formlint). */
     s16 t;
