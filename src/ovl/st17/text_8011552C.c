@@ -1769,11 +1769,12 @@ void St17_start_playable_scene_with_cue_B0(StgRec *scene) {
     }
 }
 
-/* When f10 == 1: the record at f24 gets f09 = 1 and the record at f28 gets f08 = 2. */
-void func_80118310(StgRec *obj) {
-    if (obj->f10 == 1) {
-        PS1_P(StgRec, obj->f24)->f09 = 1;
-        PS1_P(StgRec, obj->f28)->f08 = 2;
+/* Signals the two linked actors on cue 00 tick 1.
+ * The first link switches to substate 1 and the second to mode 2. */
+void St17_step_timeline_cue_00_signal_links(StgRec *scene) {
+    if (scene->f10 == 1) {
+        PS1_P(StgRec, scene->f24)->f09 = 1;
+        PS1_P(StgRec, scene->f28)->f08 = 2;
     }
 }
 
@@ -1840,11 +1841,10 @@ void St17_place_player_and_links_for_timeline(StgRec *scene) {
 }
 
 
-/* Switch on f10. Case 0x19 sets the player's f448 = 0x82 and calls func_80118B7C(3); case 0x23
- * calls func_80118B44(2) and func_80118B7C(1); case 0x2D calls func_80118B7C(3); case 0x41 calls
- * func_80118B7C(1). After the switch, always func_801189F0(record) and func_80118BB4(player). */
-void func_801184CC(StgRec *obj) {
-    switch (obj->f10) {
+/* Changes the two player script clips at the cue 02 ticks.
+ * Draws the fade and advances the player script cursors every call. */
+void St17_step_timeline_cue_02_player_scripts(StgRec *scene) {
+    switch (scene->f10) {
     case 0x19:
         ((PL_WORK *)D_800B51B0)->f448 = 0x82;
         func_80118B7C(3);
@@ -1860,7 +1860,7 @@ void func_801184CC(StgRec *obj) {
         func_80118B7C(1);
         break;
     }
-    func_801189F0(obj);
+    func_801189F0(scene);
     func_80118BB4((PL_WORK *)D_800B51B0);
 }
 

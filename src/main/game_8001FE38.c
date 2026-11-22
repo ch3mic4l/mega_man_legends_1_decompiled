@@ -5,20 +5,22 @@
 
 /* -G0 preserves absolute accesses to the cursor and debug switches (D1, docs/compiler.md). */
 
-/* The debug-text formatter appends a header, formatted text and a terminator at D_8009893C unless the debug gates disable it or the buffer is full.
- * It handles widths, flags, strings, debug `$` escapes and numbers through func_800207F8. */
+/* Appends a positioned text entry for Debug_draw_text while the debug gates allow it
+ * and the cursor is inside the buffer. Writes x, y and palette from the packed header,
+ * then the formatted bytes and a zero terminator. Uses Debug_text_format_number for numbers
+ * and maps the dollar escapes to debug glyphs. */
 extern s32 D_80098A58[];
 extern s32 D_80098824[];
 extern s8 D_800987D4, D_800987DC;
 extern u32 D_8009893C;
 extern s8 D_800BEF88[]; /* the end of the buffer: an incomplete array, only its address is used */
-s32 func_800207F8(u32 flags, u32 value, u32 buf, s32 width);
+s32 Debug_text_format_number(u32 flags, u32 value, u32 buf, s32 width);
 
 /* append a byte at the cursor (the cursor is stored before the byte) */
 #define DBG_PUT(v) (*PS1_P(u8, D_8009893C++) = (v))
 
 /* FAKEMATCH(ps1-varargs, edited body): PS1-only variadic start from the format argument's home slot (user 2026-11-19). */
-void func_8001FE38(u32 header, const u8 *format, ...) {
+void Debug_text_append(u32 header, const u8 *format, ...) {
     VaList ap;
     u32 flags, number_flags;
     s32 width, value;
@@ -92,7 +94,7 @@ void func_8001FE38(u32 header, const u8 *format, ...) {
             } else {
                 format--;
             }
-            /* a number: its argument (one word for either length) and the conversion flags, then func_800207F8 writes it at the cursor */
+            /* a number: its argument (one word for either length) and the conversion flags, then Debug_text_format_number writes it at the cursor */
             switch (*format++) {
             case 'X':
             case 'x':
@@ -124,7 +126,7 @@ void func_8001FE38(u32 header, const u8 *format, ...) {
                 value = (flags & 0x10000000) ? VA_LONG(ap) : VA_S32(ap);
                 number_flags = flags | 1;
             number:
-                D_8009893C += func_800207F8(number_flags, value, D_8009893C, width);
+                D_8009893C += Debug_text_format_number(number_flags, value, D_8009893C, width);
                 break;
             case 'c':
                 DBG_PUT(VA_U8(ap));

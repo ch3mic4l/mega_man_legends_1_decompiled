@@ -161,7 +161,7 @@ below since the segroute7 review, 10 after its fixes).
 | main `game_80037534.c:1155` (`(D_80097D6C + n) & 7`) | Masked to 0..7 | Safe | |
 | st19 `text.c:3037` (`work->direction * 4 + 2 + ...`) | `direction` is a `u8` | Safe | |
 | main `game_8002C794.c:55/92/129`, `nearobj_table.c:14/61` (`u32 n` = a count) | Counts set to 0 and increased; the three `game_8002C794.c` functions test the count `< 0x40` unsigned before the index | Safe | `D_800987D8`, `D_800988E0` writers |
-| main `Map_cell_tile`, `func_80048D08` (`u32 cell_z`, `dz` from a signed difference) | Yes, but an unsigned bounds test (`< width/height`) rejects it before the index | Safe | `game_800485E4.c:308`, `:337` |
+| main `Map_cell_tile`, `Map_tile_in_stage_rect` (`u32 cell_z`, `dz` from a signed difference) | Yes, but an unsigned bounds test (`< width/height`) rejects it before the index | Safe | `game_800485E4.c:308`, `:337` |
 | main `game_800485E4.c:9781/9782` | The index is `(s32)(w * y + x) >> 3` | Safe | |
 | sup `text.c:745` (`D_801DC268 += ...`) | Wrapped to 0..12 by two `(s32)` tests before the index | Safe | |
 | main `func_800375D4`/`func_80037604`/`func_80037634`/`func_80037664` (`(u32)slot_no << 3`, pointer arithmetic inside the outer `[]`) | Not proven: an asm scan of every `jal` finds a constant 1..0xD at all other call sites, but `Weapon_charge_selected_special` and `Start_choice_list_step` pass the signed byte `D_800B5322`/`f172`, `func_80062118` its caller's byte, and `func_80042770`/`func_80042F78` a loop row | Fixed (segroute7 review): `(s32)((u32)slot_no << 3)`, a defined shift that stays a signed offset (4 MATCH) | the same bytes as the PS1 for any slot |

@@ -1,18 +1,18 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80040E00` (src/main/game_8003BE40.c): the request dispatcher over func_80040E9C. The asm (func_80040E00.s of the matching build's
- * split; a2 and a1 are halfwords, a3 is tested by its low halfword) is: a2 == 0: func_80040E9C(rec, (s16)(a1 + 1)), answer 1; a2 == 1: when the low halfword of a3 is nonzero
- * func_80040E9C(rec, (s16)a1) and answer 1, else the byte +9 and the halfword +0xA = 0 and answer 0; a2 == 2: when the low halfword of a3 is nonzero func_80040E9C(rec, (s16)a1)
+/* Equivalence test of the FUNCTIONAL `Weapon_dispatch_attack_request` (src/main/game_8003BE40.c): the request dispatcher over Weapon_apply_attack_selection. The asm (Weapon_dispatch_attack_request.s of the matching build's
+ * split; a2 and a1 are halfwords, a3 is tested by its low halfword) is: a2 == 0: Weapon_apply_attack_selection(rec, (s16)(a1 + 1)), answer 1; a2 == 1: when the low halfword of a3 is nonzero
+ * Weapon_apply_attack_selection(rec, (s16)a1) and answer 1, else the byte +9 and the halfword +0xA = 0 and answer 0; a2 == 2: when the low halfword of a3 is nonzero Weapon_apply_attack_selection(rec, (s16)a1)
  * and answer 1, else answer 0 (no store); any other a2 (as a signed halfword): answer 1 and no call.
  *
  * Two independent expectations: (1) the literal rows `fixtures`: the complete 0x180-byte image of the record (the initial pattern plus only the changes below, every other byte
- * unchanged), the changes of func_80040E9C taken from `ch_want_e9c` (the literal table pinned by func_80040E9C.c); (2) `model()`, the asm's code over the same bytes with the real
- * func_80040E9C behind it, run before the C. For every row model == literal == C, plus the collateral-store control and the model-only controls (each of 5 deliberately wrong
+ * unchanged), the changes of Weapon_apply_attack_selection taken from `ch_want_e9c` (the literal table pinned by Weapon_apply_attack_selection.c); (2) `model()`, the asm's code over the same bytes with the real
+ * Weapon_apply_attack_selection behind it, run before the C. For every row model == literal == C, plus the collateral-store control and the model-only controls (each of 5 deliberately wrong
  * models must be rejected by the actual row runner). Random: seeded, a1 in -3..12 and the halfword edges (0x7FFF, 0xFFFF, 0x10000, 0x10001, 0xFFFF8000), a2 in -2..5 and the
  * halfword edges, a3 with the low halfword zero or not and the high halfword nonzero; every request path and both a3 states are asserted to be hit. */
 #include "chain.h"
 
-s32 func_80040E00(u8 *rec, s32 a1, s16 a2, s32 a3);
-void func_80040E9C(u8 *rec, s16 sel);
+s32 Weapon_dispatch_attack_request(u8 *rec, s32 a1, s16 a2, s32 a3);
+void Weapon_apply_attack_selection(u8 *rec, s16 sel);
 
 static int model_wrong;
 typedef struct {
@@ -29,10 +29,11 @@ static s32 model(u8 *r, s32 a1, s16 a2, s32 a3, Stat *st) {
         if ((model_wrong == 1 ? a3 : (a3 & 0xFFFF)) != 0) {
             st->nz++;
             st->called++;
-            func_80040E9C(r, (s16)a1);
+            Weapon_apply_attack_selection(r, (s16)a1);
             return 1;
         }
         st->z++;
+        /* PS1-layout: action +9 and phase +0xA. */
         r[9] = 0;
         wr16(r, 0xA, 0);
         return 0;
@@ -40,7 +41,7 @@ static s32 model(u8 *r, s32 a1, s16 a2, s32 a3, Stat *st) {
     if (q == 0) {
         st->req[0]++;
         st->called++;
-        func_80040E9C(r, (s16)(model_wrong == 2 ? a1 : a1 + 1));
+        Weapon_apply_attack_selection(r, (s16)(model_wrong == 2 ? a1 : a1 + 1));
         return 1;
     }
     if (q == 2) {
@@ -48,12 +49,12 @@ static s32 model(u8 *r, s32 a1, s16 a2, s32 a3, Stat *st) {
         if ((a3 & 0xFFFF) != 0) {
             st->nz++;
             st->called++;
-            func_80040E9C(r, (s16)a1);
+            Weapon_apply_attack_selection(r, (s16)a1);
             return 1;
         }
         st->z++;
         if (model_wrong == 3)
-            r[9] = 0;
+            r[9] = 0; /* PS1-layout: action byte. */
         return model_wrong == 4 ? 1 : 0;
     }
     st->req[3]++;
@@ -66,7 +67,7 @@ typedef struct {
     s16 a2;
     s32 a3;
     u8 mode, r112, ac, ad, r104;
-    s32 sel;     /* the selector func_80040E9C must get, or -1000 = no call */
+    s32 sel;     /* the selector Weapon_apply_attack_selection must get, or -1000 = no call */
     int clr_mode; /* the request 1 refusal: +9 and the halfword +0xA cleared */
     s32 want;
 } Fx;
@@ -120,7 +121,7 @@ static void run_one(const Fx *x, s32 a1, s16 a2, s32 a3, const char *what) {
     rm = model(rec_at(0), a1, a2, a3, &st);
     memcpy(img_m, rec_at(0), CH_LEN);
     memcpy(rec_at(0), init, CH_LEN);
-    rc = func_80040E00(rec_at(0), a1, a2, a3);
+    rc = Weapon_dispatch_attack_request(rec_at(0), a1, a2, a3);
     memcpy(img_c, rec_at(0), CH_LEN);
     RK(rm == rc);
     RK(memcmp(img_m, img_c, CH_LEN) == 0);
@@ -164,6 +165,7 @@ static void fill_for(const Fx *x) {
 
     ch_fill();
     r = rec_at(0);
+    /* PS1-layout: fixture bytes at +9, +0x112, +0xAC, +0xAD and +0x104. */
     r[9] = x->mode;
     r[0x112] = x->r112;
     r[0xAC] = x->ac ? x->ac : r[0xAC];
@@ -186,6 +188,7 @@ static void run_case(void) {
 
     ch_fill();
     r = rec_at(0);
+    /* PS1-layout: vary actor bytes at +9, +0x112, +0xAC, +0xAD, +0x174 and +0x104. */
     r[9] = (u8)rnd(0, 12);
     r[0x112] = (u8)rnd(-3, 4);
     r[0xAC] = (u8)rng();
@@ -228,7 +231,7 @@ static void model_controls(void) {
     }
 }
 
-void functest_func_80040E00(void) {
+void functest_Weapon_dispatch_attack_request(void) {
     int i;
     static u8 saved[CH_LEN];
 

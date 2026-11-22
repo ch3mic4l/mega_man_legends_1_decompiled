@@ -15,12 +15,12 @@
 
 extern u32 D_80089F64[], D_80089F68[], D_80089F6C[], D_80089F70[], D_80089F74[], D_80089F78[]; /* outside the gp window: [] */
 void Stage_apply_record_level(u32 *counter, u32 limit, u32 tag, s32 stage, s32 level_flag);
-void func_8003BA58(u32 *rec, u32 limit, u32 tag, s32 stage);
+void Stage_apply_city_hall_level(u32 *rec, u32 limit, u32 tag, s32 stage);
 s32 func_8003B360(s32 rec);
 s32 Stage_choice_set(s32 stage, s32 rec, s32 state);
 s32 Stage_choice_get_packed(s32 record_index);
 extern s8 Game_stage[], D_80089F04[];
-extern u8 D_80097D74[][7]; /* seven states for each of the four levels, used by func_8003BA58; the rows are seven bytes wide (`[level][i]`) because that is the form the permuter found at score 0 for the last loop */
+extern u8 Stage_city_hall_level_choices[][7]; /* Choice states indexed by level and IDX slot. */
 extern s32 D_800BD3B8[]; /* per group, 0x80 words of 2-bit choices for the 16 records of a block (0x200 bytes a group) */
 
 /* Derive a level from the counter and limit, then apply it to matching IDX records.
@@ -94,11 +94,11 @@ void Stage_apply_record_level(u32 *counter, u32 limit, u32 tag, s32 stage, s32 l
     }
 }
 
-/* The stage 6 twin of Stage_apply_record_level for the record `counter` and the scene flags 0x243 (counter taken off) / 0x23D (set below level 3, else cleared): the same level from the counter against `limit`, the
- * same walk with the first tagged record asking func_8003B360, but the walk ends at the first record without an object address and then goes on, and a tagged record's object also names a slot (bits
- * 15..8 of its word) in a seven-entry list of records; the first record whose object's first word is 0x40400 asks. After the walk Stage_choice_set gets each listed record with the level's seven states of
- * D_80097D74. Proposed name: Stage_apply_city_hall_level. */
-void func_8003BA58(u32 *counter, u32 limit, u32 tag, s32 stage) {
+/* Derive the City Hall level from the counter and the tagged control record's choice.
+ * The stage IDX supplies all seven slot IDs. Apply the chosen row of Stage_city_hall_level_choices
+ * to those records, set flag 0x243 when spending the counter, and keep flag
+ * 0x23D set below level 3. */
+void Stage_apply_city_hall_level(u32 *counter, u32 limit, u32 tag, s32 stage) {
     u32 record_ids[7];
     u32 *node_word;
     u32 index, level, count, object_word;
@@ -162,7 +162,7 @@ void func_8003BA58(u32 *counter, u32 limit, u32 tag, s32 stage) {
         }
     }
     for (index = 0; index < 7; index++) {
-        Stage_choice_set(6, record_ids[index], D_80097D74[level][index]);
+        Stage_choice_set(6, record_ids[index], Stage_city_hall_level_choices[level][index]);
     }
     if (level < 3) {
         func_8001DA8C(0x23D);
@@ -194,10 +194,11 @@ void Stage_prepare_downtown_city_hall(void) {
     }
 }
 
-/* Walks the records from 1 (the walk of func_8003B140; it stops at the first record whose address word is 0): the first record whose object's flag word
- * (the word at the stored address) has the high half `tag` and whose halfword (+6) is 0 and for which Stage_choice_get_packed answers positive stores 0 at `out` and ends.
+/* Walk IDX from record 1 until a null node or the end of the table.
+ * Clear the supplied 32-bit counter on the first record whose node tag
+ * matches, whose status halfword is zero and whose packed choice is positive.
  * Proposed name: Stage_reset_tagged_counter. */
-void func_8003BD0C(u8 *out, s32 tag) {
+void func_8003BD0C(u8 *counter, s32 tag) {
     u32 record_index;
     s16 *status_word; /* PS1-layout: the cursor sits on the record's halfword d (+6); its node word (+8) follows it */
     u32 mask;
@@ -212,15 +213,15 @@ void func_8003BD0C(u8 *out, s32 tag) {
         }
         if ((*PS1_P(u32, node) & mask) == tag && *status_word == 0) {
             if (Stage_choice_get_packed(record_index) > 0) {
-                *(s32 *)out = 0;
+                *(s32 *)counter = 0;
                 break;
             }
         }
     }
 }
 
-/* Counts, at `count` (a byte, cleared first), the records from 1 on (up to the first whose address word is 0) whose object's flag word (the word at the stored
- * address) has the high half `first_tag` or `second_tag` and whose halfword (+6) is 0.
+/* Clear the output byte and walk the same IDX range as the counter reset.
+ * Increment the byte for each record with either node tag and zero status.
  * Proposed name: Stage_count_tagged_records. */
 void func_8003BDC0(u8 *count, s32 first_tag, u32 second_tag) {
     u32 record_index;

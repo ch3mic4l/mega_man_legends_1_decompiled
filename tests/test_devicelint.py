@@ -1799,7 +1799,7 @@ def test_d17_a_marker_accepts_only_its_own_class():
 
 def test_d17_accepts_ps1_varargs_without_suppressing_other_findings():
     def fe38(body):
-        return "/* FAKEMATCH(ps1-varargs, edited body): test device (user 2026-11-19) */\n" + fn(body, "void func_8001FE38(StgRec *a)")
+        return "/* FAKEMATCH(ps1-varargs, edited body): test device (user 2026-11-19) */\n" + fn(body, "void Debug_text_append(StgRec *a)")
     assert rules(fe38("    a->f00 = 1;")) == []
     assert rules(fe38(D1_BODY)) == ["D1"]
 

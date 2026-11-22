@@ -466,20 +466,18 @@ extern s16 D_800B55E8;
 extern s16 D_800B55E8;
 extern s32 D_800B55D8;
 
-/* Switch on f10: 0, 0x14, 0x46, 0x3C and 0x5A call Stg_select_script_pair with 1, 2, 2, 3 and 4; case 0
- * also sets D_800B55E8 = -0x352 and D_800B55D8 = -0x03520000. Then savedPos.x += 4 and savedFix.x
- * = (s16 x) << 16; when (f10 & 0xF) is 0 calls func_8001A050(0x90, &D_800B55E8). Finally
- * func_80111C6C(pl). */
-void func_801109C0(StgHdlRec *h) {
-    StgRec *rec = (StgRec *)h;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s32 state = rec->f10;
-    s16 camX; /* narrow: the asm stores the halfword before shifting it; an s32 local changes 1 line */
+/* Selects timed player scripts, slides the saved pose by four X units
+ * each tick and plays positional sound 0x90 every sixteen ticks. */
+void St19_phase_00_cue_01_slide_player(StgHdlRec *header) {
+    StgRec *scene = (StgRec *)header;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    s32 tick = scene->f10;
+    s16 slide_x; /* narrow: the asm stores the halfword before shifting it; an s32 local changes 1 line */
 
-    switch (state) {
+    switch (tick) {
     case 0:
-        D_800B55E8 = -0x352;
-        D_800B55D8 = -0x03520000;
+        ((PL_WORK *)D_800B51B0)->savedPos.x = -0x352;
+        ((PL_WORK *)D_800B51B0)->savedFix.x = -0x03520000;
         Stg_select_script_pair(1);
         break;
     case 0x14:
@@ -495,13 +493,13 @@ void func_801109C0(StgHdlRec *h) {
         Stg_select_script_pair(4);
         break;
     }
-    camX = pl->savedPos.x + 4;
-    pl->savedPos.x = camX;
-    pl->savedFix.x = (u32)camX << 16;
-    if ((rec->f10 & 0xF) == 0) {
-        func_8001A050(0x90, PS1_P(StgPos, PS1_A(&D_800B55E8))); /* PS1-layout: D_800B55E8 starts the StgPos at Player_work + 0x438, wider than the declared s16 */
+    slide_x = player->savedPos.x + 4;
+    player->savedPos.x = slide_x;
+    player->savedFix.x = (u32)slide_x << 16;
+    if ((scene->f10 & 0xF) == 0) {
+        func_8001A050(0x90, &((PL_WORK *)D_800B51B0)->savedPos);
     }
-    func_80111C6C((u8 *)pl);
+    func_80111C6C((u8 *)player);
 }
 
 /* Empty: the body does nothing. */
@@ -511,23 +509,21 @@ extern u8 D_800B55F8;
 extern u8 D_800B55F8;
 extern u8 D_800B55F8;
 
-/* Switch on f10. Case 0: D_800B55E8 = -0xC8, D_800B55D8 = -0xC80000, D_800B55F8 = 0x81,
- * Stg_select_script_pair(5). Cases 2 and 8: func_8001A050(0x90, savedPos). Case 0xA: Stg_select_script_pair(6).
- * Case 0x28: Stg_select_script_pair(7). Case 0x3A: Stg_select_script_pair(5). Case 0x6E: D_800B55F8 = 0x82,
- * Stg_select_script_pair(8). Then func_80111C6C(D_800B51B0). */
-void func_80110AC0(StgHdlRec *h) {
-    StgRec *rec = (StgRec *)h;
+/* Initializes the player's saved X and runs the timed script changes.
+ * Plays positional sound 0x90 twice and changes player mode at tick 0x6E. */
+void St19_phase_00_cue_03_set_player_script(StgHdlRec *header) {
+    StgRec *scene = (StgRec *)header;
 
-    switch (rec->f10) {
+    switch (scene->f10) {
     case 0:
-        D_800B55E8 = -0xC8;
-        D_800B55D8 = -0xC80000;
-        D_800B55F8 = 0x81;
+        ((PL_WORK *)D_800B51B0)->savedPos.x = -0xC8;
+        ((PL_WORK *)D_800B51B0)->savedFix.x = -0xC80000;
+        ((PL_WORK *)D_800B51B0)->f448 = 0x81;
         Stg_select_script_pair(5);
         break;
     case 2:
     case 8:
-        func_8001A050(0x90, PS1_P(StgPos, PS1_A(&D_800B55E8))); /* PS1-layout: D_800B55E8 starts the StgPos at Player_work + 0x438, wider than the declared s16 */
+        func_8001A050(0x90, &((PL_WORK *)D_800B51B0)->savedPos);
         break;
     case 0xA:
         Stg_select_script_pair(6);
@@ -539,7 +535,7 @@ void func_80110AC0(StgHdlRec *h) {
         Stg_select_script_pair(5);
         break;
     case 0x6E:
-        D_800B55F8 = 0x82;
+        ((PL_WORK *)D_800B51B0)->f448 = 0x82;
         Stg_select_script_pair(8);
         break;
     }

@@ -590,10 +590,11 @@ extern u8 D_8010E89C[];
 extern u8 D_8010E8C0[];
 extern u8 D_8010E8CC[];
 
-/* f00 |= 2, func_8002F9C4(rec, 0). If D_800C4C49 == 0x48: D_80113EA4 = address of D_8010E87C, D_80113EA8 = address of D_8010E89C; otherwise D_8010E8C0 and D_8010E8CC. f158 = 0x02000200, the word at +0x15C = 0x42100200, f08++. */
-void func_80108AEC(StgRec *obj) {
-    obj->f00 |= 2;
-    func_8002F9C4((u8 *)obj, NULL);
+/* Initializes the actor model and selects the two vertex cue lists.
+ * Scene 0x48 uses its own list pair. Other scenes use the default pair. */
+void Flutter_init_actor_vertex_cues(StgRec *actor) {
+    actor->f00 |= 2;
+    func_8002F9C4((u8 *)actor, NULL);
     if (D_800C4C49 == 0x48) {
         D_80113EA4 = PS1_A(D_8010E87C);
         D_80113EA8 = PS1_A(D_8010E89C);
@@ -601,9 +602,9 @@ void func_80108AEC(StgRec *obj) {
         D_80113EA4 = PS1_A(D_8010E8C0);
         D_80113EA8 = PS1_A(D_8010E8CC);
     }
-    obj->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
-    obj->f08 += 1;
+    actor->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
+    actor->f08 += 1;
 }
 
 /* The copy of st18 Stg_start_animation_10: animation 0x10 once at state 0.
@@ -652,10 +653,10 @@ void func_80108CCC(StgRec *obj) {
     func_801089A4(obj);
 }
 
-/* If f08 == 0: func_80108AEC(rec). Then func_80108CCC(rec), func_8002C8CC(rec, 0x32, 0x2AB, 0). */
+/* If f08 == 0: Flutter_init_actor_vertex_cues(rec). Then func_80108CCC(rec), func_8002C8CC(rec, 0x32, 0x2AB, 0). */
 void func_80108D3C(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
-        func_80108AEC((StgRec *)h);
+        Flutter_init_actor_vertex_cues((StgRec *)h);
     }
     func_80108CCC((StgRec *)h);
     func_8002C8CC((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);
@@ -780,56 +781,73 @@ void Flutter_run_talk_actor_state(StgRec *actor) {
     PS1_FN(StgFn, D_8010E92C[actor->f4E0[3]])(actor);
 }
 
-/* The byte at +0x4E2 = fAC; fAC = 0; the byte at +0x4E3++; the halfword at +0x4E4 = f56; the halfword at +0x4E6 = |func_80031BEC(rec pos, D_800B51C4, f56, 0x800)| >> 3; func_80063BC8(rec pos, 0, 0, f0C). */
-void func_8010915C(StgRec *obj) {
-    StgTabRec *t = (StgTabRec *)obj->f4E0;
+/* Talk work at actor offset 0x4E0. D_8010E92C dispatches through
+ * the byte at 0x4E3. The first step saves the animation and heading,
+ * and steps 1 through 3 use the saved turn rate. */
+typedef struct {
+    u16 flags;
+    u8 saved_animation;
+    u8 step;
+    s16 saved_heading;
+    s16 turn_rate;
+} FlutterTalkWork;
+PS1_LAYOUT(FlutterTalkWork, 8);
+
+/* Saves the current heading and animation, calculates the turn rate
+ * toward the player and starts the talk interaction. */
+void Flutter_begin_actor_talk_turn(StgRec *actor) {
+    FlutterTalkWork *talk = (FlutterTalkWork *)actor->f4E0;
     s32 turn_magnitude;
     /* NEEDED (formlint plain variants): local saved_animation: u8 -> u32: 1 differing lines. local
      * saved_animation: u8 -> s32: 1 differing lines.
      */
     u8 saved_animation;
 
-    saved_animation = obj->fAC;
-    obj->fAC = 0U;
-    obj->f4E0[3] = (u8)(obj->f4E0[3] + 1);
-    t->f04 = (s16)(u16)obj->f56;
-    obj->f4E0[2] = saved_animation;
-    if (func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) < 0) {
-        turn_magnitude = -func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800);
+    saved_animation = actor->fAC;
+    actor->fAC = 0U;
+    talk->step = (talk->step + 1);
+    talk->saved_heading = actor->f56;
+    talk->saved_animation = saved_animation;
+    if (func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800) < 0) {
+        turn_magnitude = -func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800);
     } else {
-        turn_magnitude = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800);
+        turn_magnitude = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800);
     }
     turn_magnitude = (s32)((u32)turn_magnitude >> 3);
-    t->f06 = (s16)turn_magnitude;
-    func_80063BC8((s32)PS1_A(&obj->pos), 0, 0, (u8)obj->f0C);
+    talk->turn_rate = turn_magnitude;
+    func_80063BC8((s32)PS1_A(&actor->pos), 0, 0, (u8)actor->f0C);
 }
 
-/* f56 = (f56 + func_80031BEC(rec pos, D_800B51C4, f56, the halfword at +0x4E6)) & 0xFFF. If D_80098A58 mask 0x200000 is set: fAC = 9, the byte at +0x4E3++. If D_800987B0[0] == 0: the byte at +0x4E3 = 3, fAC = 0, the halfword at +0x4E0 &= 0xFFFB. */
-void func_80109228(StgRec *obj) {
-    obj->f56 = (s16)(((u16)obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56,
-                                                     *(s16 *)&obj->f4E0[6] /* PS1-layout */)) & 0xFFF);
+/* Turns toward the player at the saved rate and waits for the
+ * flag that starts animation 9. A finished interaction selects step 3. */
+void Flutter_step_talk_actor_turn(StgRec *actor) {
+    FlutterTalkWork *talk = (FlutterTalkWork *)actor->f4E0;
+    actor->f56 = (((u16)actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56,
+                                                     talk->turn_rate)) & 0xFFF);
     if (D_80098A58 & 0x200000) {
-        obj->fAC = 9;
-        obj->f4E0[3] = (u8)(obj->f4E0[3] + 1);
+        actor->fAC = 9;
+        talk->step = (talk->step + 1);
     }
     if (D_800987B0[0] == 0) {
-        obj->f4E0[3] = 3U;
-        obj->fAC = 0;
-        *(u16 *)&obj->f4E0[0] = (u16)(*(u16 *)&obj->f4E0[0] & 0xFFFB); /* PS1-layout */
+        talk->step = 3U;
+        actor->fAC = 0;
+        talk->flags = (talk->flags & 0xFFFB);
     }
 }
 
-/* f56 = (f56 + func_80031BEC(rec pos, D_800B51C4, f56, the halfword at +0x4E6)) & 0xFFF. If fA7 < 0: fAC = 0, the byte at +0x4E3 -= 1. If D_800987B0[0] == 0: the byte at +0x4E3 = 3, fAC = 0, the halfword at +0x4E0 &= 0xFFFB. */
-void func_801092C8(StgRec *obj) {
-    obj->f56 = (s16)(((u16)obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, ((StgTabRec *)obj->f4E0)->f06)) & 0xFFF);
-    if (obj->fA7 < 0) {
-        obj->fAC = 0;
-        obj->f4E0[3] = (u8)(obj->f4E0[3] - 1);
+/* Keeps turning toward the player during animation 9. Returns to
+ * the wait step when the clip ends, or to step 3 when talk ends. */
+void Flutter_step_talk_actor_anim_09(StgRec *actor) {
+    FlutterTalkWork *talk = (FlutterTalkWork *)actor->f4E0;
+    actor->f56 = (((u16)actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, talk->turn_rate)) & 0xFFF);
+    if (actor->fA7 < 0) {
+        actor->fAC = 0;
+        talk->step = (talk->step - 1);
     }
     if (D_800987B0[0] == 0) {
-        obj->f4E0[3] = 3;
-        obj->fAC = 0;
-        *(u16 *)obj->f4E0 = (u16)(*(u16 *)obj->f4E0 & 0xFFFB);
+        talk->step = 3;
+        actor->fAC = 0;
+        talk->flags = (talk->flags & 0xFFFB);
     }
 }
 

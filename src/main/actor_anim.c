@@ -342,7 +342,7 @@ void func_80032538(void *rec) {
     s32 scratch;
     u32 next;
     u8 *word_ptr;
-    /* unused frame slot shared with the sibling functions Load_screen_end_step1, Load_screen_end_step, func_80019C20 (in this unit): the same 32 B frame, registers saved at sp+24, unused local area sp+16..23, sp+28..31 */
+    /* unused frame slot shared with the sibling functions Load_screen_end_step1, Load_screen_end_step, Music_request_area_sequence_change (in this unit): the same 32 B frame, registers saved at sp+24, unused local area sp+16..23, sp+28..31 */
     u8 pad[8];
 
     delay = r[0xA5] - 1;
@@ -893,10 +893,10 @@ void Actor_joint_pose_build(u8 *rec, MATRIX *m) {
 
 void func_80017684(s32 *src, s32 *dst, s32 count);
 
-/* Copy the actor's selected frame to scratchpad +0x180 (32 words).
- * Unpack 25 vectors of 12-bit components at +0x120, preserving each pad.
- * The output overlaps the input but stays behind the unread words.
- * Sign-extend the root vector at +0x120 after unpacking. */
+/* Copy the selected packed frame to scratchpad +0x180 and decode its 25
+ * vectors at +0x120, preserving the pads. Output stays behind unread input.
+ * Actor_joint_pose_build scales the signed root translation at +0x120 by eight
+ * and reads rotations from +0x128 onward. */
 void func_80033A28(u8 *actor) {
     /* PS1-layout: byte offsets into the record and the packed frame words */
     u32 *anim_frame_tables = PS1_P(u32, *(u32 *)(actor + 0xA0)); /* PS1-layout */

@@ -91,3 +91,6 @@ Stg_walker_init = 0x801057F4; // type:func
 Stg_walker_step = 0x80105994; // type:func
 St12_step_model_axes = 0x801018E8; // type:func
 St12_step_entry_scene = 0x80100D88; // type:func
+St12_request_3_and_switch_to_linked_pair = 0x80100A84; // type:func
+St12_request_4_and_enable_linked_trio = 0x80100BF8; // type:func
+St12_set_request_4_linked_trio_states = 0x80100C7C; // type:func

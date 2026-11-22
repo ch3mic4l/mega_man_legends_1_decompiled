@@ -194,32 +194,32 @@ void func_8010093C(ObjHdr *hdr) {
 
 void func_80032488(void *rec);
 
-/* Initialize the object on state == 0, move its position according to f0C,
- * save its transform and advance its animation. The object kind is unknown. */
-void func_80100978(StgRec *obj) {
-    if (obj->state == 0) {
-        obj->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
-        obj->f00 |= 2;
-        func_8002F9C4((u8 *)obj, 0);
-        func_800322A8((u8 *)obj, obj->f03, 0);
-        obj->state++;
+/* Initializes the actor model and clip, then steps its X or Z position according to f0C.
+ * Saves the current transform and advances the animation every call. */
+void St17_step_actor_axis_motion(StgRec *actor) {
+    if (actor->state == 0) {
+        actor->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
+        actor->f00 |= 2;
+        func_8002F9C4((u8 *)actor, 0);
+        func_800322A8((u8 *)actor, actor->f03, 0);
+        actor->state++;
     }
-    switch (obj->f0C) {
+    switch (actor->f0C) {
     case 1:
-        obj->pos.x++;
+        actor->pos.x++;
         break;
     case 2:
-        obj->pos.z -= 6;
+        actor->pos.z -= 6;
         break;
     case 3:
-        obj->pos.z += 2;
+        actor->pos.z += 2;
         break;
     }
-    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
-    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
-    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    func_80032488(obj);
+    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+    ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+    func_80032488(actor);
 }
 
 #include "psyq/libc.h"

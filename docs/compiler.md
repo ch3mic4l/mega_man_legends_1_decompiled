@@ -276,7 +276,7 @@ main, unsigned char) and vary one axis.
     and the shared declarations (`NearRec` and the near-object externs) moved to `include/nearobj.h`.
   - Mechanism: `units.main.files: {src/main/nearobj_table.c: {g: 0}}`, no code change; the `-G` tripwire lists the file as "own -G, not probed".
 
-- *D1 amendment, 2026-10-12 (sixth): `src/main/game_8003545C.c` (`Nearobj_slot_take`, `Nearobj_mask_clear`, `func_80035508`, `func_800355F0`, `Player_start_hit_effect`, `func_800358E8`,
+- *D1 amendment, 2026-10-12 (sixth): `src/main/game_8003545C.c` (`Nearobj_slot_take`, `Nearobj_mask_clear`, `Nearobj_project_and_clear_vertices`, `func_800355F0`, `Player_start_hit_effect`, `func_800358E8`,
   0x8003545C..0x800358F0) is compiled at `-G0`, the rest of main stays `-G32` (provisional).* Approved by the user (the gate put to them after m7-userpath29),
   adopted in m7-userpath30. Evidence, measured on the binary and the C:
   - `Nearobj_mask_clear` (`D_80098798 &= ~(0x80000000 >> n)`, 40 bytes) reads and writes the near-object mask by `lui`/`lw` and `lui at`/`sw`. At `-G32` a scalar `extern s32` is
@@ -334,12 +334,12 @@ main, unsigned char) and vary one axis.
     (the TARGET at `-G32` differs in 86 lines, at `-G0` in 82: the cut alone does not make it match, the C does the rest); the functions of the same file up to `Light_fixed_models` (3 `$gp` references) are the
     `-G32` unit. The 19 functions from `func_8003A918` to the end of the file have no `$gp` reference (`objdump` of the expected object): they are neutral at either `-G`, and the one that was measured
     (`Stage_choice_set`, 8 lines at `-G32`, 10 at `-G0`) fits `-G32` better, so the block is **the one function**, the smallest contiguous range; the others join it only when one of them needs `-G0`.
-  - The cut is three files: `game_80037534.c` (0x80037534..0x8003B5B4, `-G32`), `game_8003B5B4.c` (the block, `-G0`) and `game_8003B8B0.c` (0x8003B8B0..0x8003BE40, `-G32`; `func_8003B8B0` and `func_8003BA58`),
+  - The cut is three files: `game_80037534.c` (0x80037534..0x8003B5B4, `-G32`), `game_8003B5B4.c` (the block, `-G0`) and `game_8003B8B0.c` (0x8003B8B0..0x8003BE40, `-G32`; `func_8003B8B0` and `Stage_apply_city_hall_level`),
     named by their first function. `config/splat.us.main.yaml` has the code starts 0x2bdb4 and 0x2c0b0; the two jump tables of the file (`jtbl_80010B30`, `jtbl_80010B50`) belong to functions before the
     block, so no `.rodata` start is added (the main link keeps 17 `.rodata` inputs). The shift-census entry was split by `tools/absrefs.py --update` (bss 229 + 4 = the old 233). The test list
     `tests/test_expected.py`, `tests/test_compilers_config.py` follow (24 main C files).
   - Mechanism: `units.main.files: {src/main/game_8003B5B4.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed". The functest of `Stage_choice_setup` (dropped in m7-q34type1, when the function matched with the request bytes as u8 scalars) kept its four callees as recording doubles
-    (`FUNCTEST_DOUBLES`: `func_8003B360`, `Stage_choice_set` in `game_80037534.c`, `func_8003B8B0`, `func_8003BA58` in `game_8003B8B0.c`).
+    (`FUNCTEST_DOUBLES`: `func_8003B360`, `Stage_choice_set` in `game_80037534.c`, `func_8003B8B0`, `Stage_apply_city_hall_level` in `game_8003B8B0.c`).
 - *D1 amendment, 2026-10-19 (tenth): `src/main/game_8002037C.c` (`Debug_clear_text_queue` alone, 44 B, 0x8002037C..0x800203A8) is compiled at `-G0`, the rest of main stays `-G32` (provisional).* Approved by the user
   (2026-10-19, the second block of the T9zl sweep), adopted in m7-card-t9zn. Evidence, measured on the binary and the C:
   - Measured again on the current source, linked ELF resolved (`tools/diff.py FUNC -G N --nonmatching`, N = 0 and 32): `Debug_clear_text_queue` 6 lines (relocation-name `i` lines only, the instructions are equal) and the same size at `-G0`,
@@ -347,12 +347,12 @@ main, unsigned char) and vary one axis.
     `func_8002F420` 99 against 94 (1,124 B at `-G0`, 1,100 at `-G32`); `Pool_free_below_entry_area` 30 against 30 (640 B at `-G0`, 620 B at `-G32`). **Only `Debug_clear_text_queue` gains** (it is MATCHING in the real build, `make check`
     byte-identical); the other three do not turn MATCHING and do not reduce their lines, so no block is cut for them (the earlier "MATCH at `-G0`" for `Debug_clear_text_queue` came from `diff.py -G 0` without `--nonmatching`,
     which compares the assembly arm with itself: the figures above are the `--nonmatching` ones, and the real proof is the build).
-  - The block is the one function (the smallest contiguous range). Its neighbours: `func_8001FE38` before it (`$gp` references in the unit before, none in the block) and `Debug_draw_text` after it (no `$gp` reference, jump table
+  - The block is the one function (the smallest contiguous range). Its neighbours: `Debug_text_append` before it (`$gp` references in the unit before, none in the block) and `Debug_draw_text` after it (no `$gp` reference, jump table
     `jtbl_80010A10`).
   - The cut is four files with the ninth amendment's: `game_8001F23C.c` (0x8001F23C..0x8002037C, `-G32`), `game_8002037C.c` (the block, `-G0`), `game_800203A8.c` (0x800203A8..0x8002C794, `-G32`), then `game_8002C794.c` and
     `game_8002D004.c` as before. `config/splat.us.main.yaml` has the code starts 0x10b7c and 0x10ba8 and one new `.rodata` start, 0x1210 (`jtbl_80010A10`, the table of `Debug_draw_text`, up to 0x80010A94; the tables
-    of `Stage_set_apple_market_sound_ids`, `func_8001F9AC` and `func_8001FE38` and the blob `D_800102B0` stay in `game_8001F23C`'s `.rodata`); the shift-census entry was split by `tools/absrefs.py --update` (bss 85 + 40 = the old 125; the block has
-    no site). `tests/test_expected.py` (28 main C files) and `tests/test_compilers_config.py` follow, `FUNCTEST_DOUBLES` names `game_800203A8.c` for `func_800207F8`, `Mesh_draw_indexed_colours`, `Mesh_draw_sequential_colours`, `Model_split_quad` and
+    of `Stage_set_apple_market_sound_ids`, `func_8001F9AC` and `Debug_text_append` and the blob `D_800102B0` stay in `game_8001F23C`'s `.rodata`); the shift-census entry was split by `tools/absrefs.py --update` (bss 85 + 40 = the old 125; the block has
+    no site). `tests/test_expected.py` (28 main C files) and `tests/test_compilers_config.py` follow, `FUNCTEST_DOUBLES` names `game_800203A8.c` for `Debug_text_format_number`, `Mesh_draw_indexed_colours`, `Mesh_draw_sequential_colours`, `Model_split_quad` and
     `func_80024E94`, and the comments of the moved functions' tests name the new files.
   - Mechanism: `units.main.files: {src/main/game_8002037C.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed". `Debug_clear_text_queue` is MATCHING with plain `s8` scalars for `D_800987D4` / `D_800987DC` and the array
     `D_800BEAD8`.
@@ -368,7 +368,7 @@ main, unsigned char) and vary one axis.
   - Result: `Load_copy_halfword` is MATCHING in the block (m7-swfix9); `func_8001DD88` (6 lines, score 475) is not yet: its stream-pointer load and store want two `%hi` computations (`docs/hard-m7-swfix9.md`).
   - Mechanism: `units.main.files: {src/main/game_8001DDE4.c: {g: 0}}` (the block file takes the unit's `-G32`); the `-G` tripwire probes the block file and lists `game_8001DDE4.c` as "own -G, not probed".
 
-- *D1 amendment, 2026-10-25 (twelfth): `src/main/game_8001FE38.c` (`func_8001FE38` alone, the debug-text formatter, 1,348 B, 0x8001FE38..0x8002037C) is compiled at `-G0`, cut out of `game_8001F23C.c`
+- *D1 amendment, 2026-10-25 (twelfth): `src/main/game_8001FE38.c` (`Debug_text_append` alone, the debug-text formatter, 1,348 B, 0x8001FE38..0x8002037C) is compiled at `-G0`, cut out of `game_8001F23C.c`
   (provisional with the main `-G`).* Approved by the user (2026-10-25, the question of m7-lane6big9/10), adopted in m7-lane6big11. Evidence, measured on the binary and the C:
   - The asm reaches the cursor `D_8009893C` (a word) and the two debug switches `D_800987D4`/`D_800987DC` (bytes), scalars inside the small-data window, by `lui`/`%lo` per access (stores through `$at`); at `-G32` cc1
     reaches them through `$gp`. The block ends where the `-G0` block `game_8002037C.c` (tenth amendment) starts; `func_8001FDE4` before it uses `$gp`.
