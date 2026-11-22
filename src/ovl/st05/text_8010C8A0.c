@@ -2234,9 +2234,10 @@ void func_801100FC(StgRec *obj) {
 }
 
 /* Play raid dialogue animation 0x11, then return to animation 0
- * and signal flag 0x61F when the animation ends. The byte state
- * local is NEEDED, since widening it changes 7–9 listing lines. */
+ * and signal flag 0x61F when the animation ends. */
 void St05_step_raid_actor_animation_11(StgRec *actor) {
+    /* NEEDED: step as u32 changes 7 listing lines (108 -> 96 B).
+     * As s32 it changes 9 listing lines (108 -> 100 B). */
     u8 step = actor->state;
 
     switch (step) {
@@ -2257,9 +2258,10 @@ void St05_step_raid_actor_animation_11(StgRec *actor) {
 }
 
 /* Play raid dialogue animation 0x12 and return to animation 0
- * at the end. The byte state local is NEEDED, since widening it
- * changes 7–9 listing lines. */
+ * at the end. */
 void St05_step_raid_actor_animation_12(StgRec *actor) {
+    /* NEEDED: step as u32 changes 7 listing lines (84 -> 72 B).
+     * As s32 it changes 9 listing lines (84 -> 76 B). */
     u8 step = actor->state;
 
     switch (step) {
