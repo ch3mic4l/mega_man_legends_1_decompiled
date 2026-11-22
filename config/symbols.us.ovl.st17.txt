@@ -169,3 +169,4 @@ St17_begin_orbit_approach = 0x8010B58C; // type:func
 St17_begin_orbit_opposite_path = 0x8010B5DC; // type:func
 St17_step_fast_growing_glow_spark = 0x80106760; // type:func
 St17_step_slow_growing_glow_spark = 0x801061CC; // type:func
+St17_step_scene_2A_actor_and_script_cues = 0x8011A210; // type:func

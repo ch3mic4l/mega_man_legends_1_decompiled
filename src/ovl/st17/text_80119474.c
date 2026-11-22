@@ -675,24 +675,25 @@ typedef struct {
 } St17SceneActor;
 PS1_LAYOUT(St17SceneActor, 0xF);
 
-/* At selected f10 values, advance linked object states or select shared byte scripts.
- * Always step those scripts through func_8011992C. The scene sequence is not identified. */
-void func_8011A210(StgRec *obj) {
-    St17SceneActor *temp;
+/* Phase 6 of the scene that sets flag 0x2A. On entry, advance both linked actors,
+ * then advance the second actor again at tick 0x1E. Selects byte scripts at ticks 0xA,
+ * 0xA0 and 0xD2 and steps both scripts each tick. */
+void St17_step_scene_2A_actor_and_script_cues(StgRec *scene) {
+    St17SceneActor *actor;
 
-    switch (obj->f10) {
+    switch (scene->f10) {
     case 0:
-        temp = PS1_P(St17SceneActor, obj->f28);
-        temp->f08++;
-        temp = PS1_P(St17SceneActor, obj->f2C);
-        temp->f08++;
+        actor = PS1_P(St17SceneActor, scene->f28);
+        actor->f08++;
+        actor = PS1_P(St17SceneActor, scene->f2C);
+        actor->f08++;
         break;
     case 0xA:
         func_801198BC(3);
         break;
     case 0x1E:
-        temp = PS1_P(St17SceneActor, obj->f2C);
-        temp->f08++;
+        actor = PS1_P(St17SceneActor, scene->f2C);
+        actor->f08++;
         break;
     case 0xA0:
         D_800B55F8 = 0x83;
