@@ -475,7 +475,7 @@ void func_80101A38(StgHdlRec *arg0);
 void func_8010205C(StgRec *arg0);
 void func_80102124(StgHdlRec *arg0);
 void func_8010214C(s32);
-void func_80102238(void);
+void St06_despawn_spawned_actors(void);
 void func_80102288(s8 which);
 void func_80102388(s32 arg0, s32 arg1);
 void func_801023D0(s32 arg0);
