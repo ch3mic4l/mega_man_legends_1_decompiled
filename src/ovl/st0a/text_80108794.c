@@ -1480,31 +1480,32 @@ void Stg_shooter_init(StgRec *rec) {
 extern u32 D_801161C8[];
 
 /* Hit check of a record: func_800364B0 on the data at 0x338 sets mask 0x10 of f36A and clears mask 0x04 when it returns nonzero, else clears mask 0x10. When the damage word at 0x330 (low 24 bits) is not 0: f15E = 0x7FFF, fB2 = f6E, f6E -= damage, mask 0x04 is set in byte 0x36A; if f6E is
- * then 0 or below, f09 = 3, state = 0 and mask 0x08 of that byte is cleared, else sound 0xA0 is played at pos. The handler D_801161C8[f09] runs last. */
-void func_8010ADD8(StgRec *r) {
-    u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
+ * then 0 or below, f09 = 3, state = 0 and mask 0x08 of that byte is cleared, else sound 0xA0 is played at pos. The handler D_801161C8[f09] runs last.
+ * The same function as st0c's Stg_shooter_step (identical asm: tools/families.py). */
+void Stg_shooter_step(StgRec *rec) {
+    u8 *sub = (u8 *)rec + 0x308; /* PS1-layout */
     u32 dmg;
 
-    if (func_800364B0((u8 *)r + 0x338, (u8 *)r, r->f56 + r->f320.vy) == 0) { /* PS1-layout */
-        r->f36A = r->f36A & 0xEF;
+    if (func_800364B0((u8 *)rec + 0x338, (u8 *)rec, rec->f56 + rec->f320.vy) == 0) { /* PS1-layout */
+        rec->f36A = rec->f36A & 0xEF;
     } else {
-        r->f36A = (r->f36A | 0x10) & 0xFB;
+        rec->f36A = (rec->f36A | 0x10) & 0xFB;
     }
     dmg = *(u32 *)(sub + 0x28) & 16777215; /* PS1-layout: the word over f330 and f332 */
     if (dmg != 0) {
-        r->f15E = 0x7FFF;
-        r->fB2 = r->f6E;
-        r->f6E = r->f6E - dmg;
+        rec->f15E = 0x7FFF;
+        rec->fB2 = rec->f6E;
+        rec->f6E = rec->f6E - dmg;
         sub[0x62] |= 4; /* PS1-layout: byte 0x36A of the record, the low flags of f36A */
-        if (r->f6E <= 0) {
-            r->f09 = 3;
-            r->state = 0;
+        if (rec->f6E <= 0) {
+            rec->f09 = 3;
+            rec->state = 0;
             sub[0x62] &= 0xF7; /* PS1-layout */
         } else {
-            func_8001A050(0xA0, &r->pos);
+            func_8001A050(0xA0, &rec->pos);
         }
     }
-    PS1_FN(StgFn, D_801161C8[r->f09])(r);
+    PS1_FN(StgFn, D_801161C8[rec->f09])(rec);
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
