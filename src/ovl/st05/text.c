@@ -336,17 +336,16 @@ void Title_open_message_0E_and_cue_paprika(TitleCtl *hdr) {
     }
 }
 
-/* Handler step; only at f10 == 0: two func_8002D320 calls on the f88 of the record at f24 (ranges 0x10000F and 0x120011)
-   with func_8002D404 results built from D_8012E45C and D_8012E45D (0x33, 0x37, 5), func_80053A08(0, 8), then that record
-   gets f0F = 0 and f08 = 4. */
-void func_8010127C(TitleCtl *hdr) {
-    StgHdlRec *h = (StgHdlRec *)hdr;
-    if (((StgRec *)h)->f10 == 0) {
-        func_8002D320(PS1_P(StgRec, ((StgRec *)h)->f24)->f88, 0x10000F, func_8002D404((u32)(s32)D_8012E45C, 0x33, 0x37, 5));
-        func_8002D320(PS1_P(StgRec, ((StgRec *)h)->f24)->f88, 0x120011, func_8002D404((u32)(s32)D_8012E45D, 0x33, 0x37, 5));
+/* On the first frame, apply two model-row deltas to the linked actor.
+ * Open message 8 and put that actor in mode 4. */
+void Title_open_message_08_and_apply_model_cues(TitleCtl *header) {
+    StgHdlRec *handler = (StgHdlRec *)header;
+    if (((StgRec *)handler)->f10 == 0) {
+        func_8002D320(PS1_P(StgRec, ((StgRec *)handler)->f24)->f88, 0x10000F, func_8002D404((u32)(s32)D_8012E45C, 0x33, 0x37, 5));
+        func_8002D320(PS1_P(StgRec, ((StgRec *)handler)->f24)->f88, 0x120011, func_8002D404((u32)(s32)D_8012E45D, 0x33, 0x37, 5));
         func_80053A08(0, 8);
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f0F = 0;
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f08 = 4;
+        PS1_P(StgRec, ((StgRec *)handler)->f24)->f0F = 0;
+        PS1_P(StgRec, ((StgRec *)handler)->f24)->f08 = 4;
     }
 }
 
@@ -976,12 +975,12 @@ void func_80102188(TitleCtl *hdr) {
     }
 }
 
-/* A handler of the title controller's table D_8012EE38 (TitleFn): while the counter f10 is 0x19 it sets the sprite object's mode +9 to 4. */
-void func_801021D4(TitleCtl *ctl) {
-    StgRec *obj = PS1_P(StgRec, ctl->obj);
+/* Set the linked title sprite action to 4 at frame 0x19. */
+void Title_cue_sprite_mode_4(TitleCtl *controller) {
+    StgRec *sprite = PS1_P(StgRec, controller->obj);
 
-    if (ctl->f10 == 0x19) {
-        obj->f09 = 4;
+    if (controller->f10 == 0x19) {
+        sprite->f09 = 4;
     }
 }
 
@@ -1701,36 +1700,36 @@ void Stg_step_intro_actor_motion(StgRec *scene) {
 void func_80103558(TitleCtl *ctl) {}
 
 
-/* Handler step on f10. At 0: D_800B55F8 = 0x88, sets mask 0x02 of Player_work f00, func_80103768(1). At f10 0x14, 0x32, 0x50
-   func_80103768(2); at 0x28, 0x46, 0x64 func_80103768(1). Every call: func_801037CC(Player_work). */
-void func_80103560(TitleCtl *hdr) {
-    StgRec *obj = (StgRec *)hdr;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Set the player scene bit on the first frame. Alternate the two cursor
+ * scripts at their scheduled frames, ticking both cursors on every call. */
+void St05_step_intro_cursor_cues(TitleCtl *header) {
+    StgRec *scene = (StgRec *)header;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    if (obj->f10 == 0) {
+    if (scene->f10 == 0) {
         D_800B55F8 = 0x88;
-        pl->f00 |= 2;
+        player->f00 |= 2;
         func_80103768(1);
     }
-    if (obj->f10 == 0x14 || obj->f10 == 0x32 || obj->f10 == 0x50) {
+    if (scene->f10 == 0x14 || scene->f10 == 0x32 || scene->f10 == 0x50) {
         func_80103768(2);
-    } else if (obj->f10 == 0x28 || obj->f10 == 0x46 || obj->f10 == 0x64) {
+    } else if (scene->f10 == 0x28 || scene->f10 == 0x46 || scene->f10 == 0x64) {
         func_80103768(1);
     }
-    func_801037CC((u8 *)pl);
+    func_801037CC((u8 *)player);
 }
 
-void func_80103744(StgRec *rec);
+void St05_advance_intro_actor_mode(StgRec *rec);
 
-/* Handler step; only at f10 == 0: D_800B5318 and D_800B5319 = 0, clears mask 0x02 of Player_work f00, func_80103744 on this
-   record. */
-void func_80103610(TitleCtl *hdr) {
-    StgRec *obj = (StgRec *)hdr;
-    if (obj->f10 == 0) {
+/* Clear the two scene bytes and the player scene bit on the first frame,
+ * then advance the linked actor to its next mode. */
+void St05_finish_intro_cursor_cues(TitleCtl *header) {
+    StgRec *scene = (StgRec *)header;
+    if (scene->f10 == 0) {
         D_800B5318 = 0;
         D_800B5319 = 0;
         ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
-        func_80103744(obj);
+        St05_advance_intro_actor_mode(scene);
     }
 }
 
@@ -1760,10 +1759,10 @@ void func_80103660(TitleCtl *h) {
 u8 *func_8001EAE8(u8 *arg0);
 extern u8 D_8012EF3C[];
 
-/* Handler step: func_80103744 on this record at f10 == 0; when f07 == 1, func_8001EAE8(D_8012EF3C) and f07 = 2. */
+/* Handler step: St05_advance_intro_actor_mode on this record at f10 == 0; when f07 == 1, func_8001EAE8(D_8012EF3C) and f07 = 2. */
 void func_801036C8(TitleCtl *hdr) {
     if (((StgRec *)hdr)->f10 == 0) {
-        func_80103744((StgRec *)hdr);
+        St05_advance_intro_actor_mode((StgRec *)hdr);
     }
     if (((StgRec *)hdr)->f07 == 1) {
         func_8001EAE8(D_8012EF3C);
@@ -1777,10 +1776,12 @@ void func_80103734(TitleCtl *ctl) {}
 /* Empty title-controller handler; returns without reading or changing state. */
 void func_8010373C(TitleCtl *ctl) {}
 
-/* Steps the byte f08 of the object whose address is f24 and zeroes its f09. */
-void func_80103744(StgRec *rec) {
-    PS1_P(StgRec, rec->f24)->f08 += 1;
-    PS1_P(StgRec, rec->f24)->f09 = 0;
+/* Advance the linked actor mode and clear its action for the next cue. */
+void St05_advance_intro_actor_mode(StgRec *scene) {
+    /* NEEDED (formlint): reread `scene->f24` x2 cached in a new local of the field's own type:
+     * 4 differing lines, size 36 -> 28 B. */
+    PS1_P(StgRec, scene->f24)->f08 += 1;
+    PS1_P(StgRec, scene->f24)->f09 = 0;
 }
 
 
