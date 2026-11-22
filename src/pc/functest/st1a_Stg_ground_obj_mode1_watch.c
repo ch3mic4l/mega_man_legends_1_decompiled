@@ -11,7 +11,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st1a__func_8010EB74(StgRec *);
+void st1a__Stg_ground_obj_mode1_watch(StgRec *);
 #define REC 0x140000u
 static u8 expected[sizeof(StgRec)];
 static unsigned calls, kind_byte,callee_mode;
@@ -38,7 +38,7 @@ static s32 turn(SVECTOR *a, SVECTOR *b, s16 heading, s32 limit) {
     if(callee_mode==3) { expected[0xA7]^=0x80;ps1ram[REC+0xA7]=expected[0xA7]; }
     return delta;
 }
-void functest_st1a_func_8010EB74(void) {
+void functest_st1a_Stg_ground_obj_mode1_watch(void) {
     static const u8 modes[]={0,1,127,128,254,255};
     static const s32 distances[] = {-1, 10, 11, 12, 0x7FFFFFFF};
     static const s32 damages[] = {0, 1, 127, 128, 255, 256, -256};
@@ -58,7 +58,7 @@ void functest_st1a_func_8010EB74(void) {
         distance=distances[d]; damage=damages[r]; delta=headings[(h+2)%5];
         callee_mode=(d+r+f+s+h)%4;after_damage_mode=modes[(k+d+r+f+s+h+1)%6];
         if(callee_mode==1) effective_flags^=0x20;
-        st1a__func_8010EB74((StgRec *)(ps1ram+REC));
+        st1a__Stg_ground_obj_mode1_watch((StgRec *)(ps1ram+REC));
         if(early) { expected[8]=6; expected[9]=0; }
         else if(result) { expected[8]=result<0?5:2; expected[9]=0; if(result>0) expected[0xAC]=0; }
         else if(effective_flags&0x20) {

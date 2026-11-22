@@ -6210,3 +6210,4 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st1a 0x8010F9A8` | `Stg_ground_obj_mode6_walk` (was `func_8010F9A8`) | func (FAKEMATCH) | m7-stgpair4 r1: as the st09 row (identical 264 B asm) |
 | `st09 0x8010E94C` | `Stg_ground_obj_mode1_watch` (was `func_8010E94C`) | func (FAKEMATCH) | m7-stgpair4 r1: behaviour: f08 table slot 1 (st09 D_8011E0F0[1]): func_800302E4(pos, +0x398) >= 0xB with f03 set gives mode 6; Stg_enemy_hit_step negative mode 5, positive mode 2; with sub flag 0x20 turns toward the player (0x34) and on fA7 negative f08 + 1 |
 | `st13 0x8010F4A0` | `Stg_ground_obj_mode1_watch` (was `func_8010F4A0`) | func (FAKEMATCH) | m7-stgpair4 r1: as the st09 row (identical 232 B asm) |
+| `st1a 0x8010EB74` | `Stg_ground_obj_mode1_watch` (was `func_8010EB74`) | func (FAKEMATCH) | m7-stgpair4 r1: as the st09 row (identical 232 B asm) |
