@@ -114,7 +114,7 @@ units:
       src/main/game.c: {absolute_externs: [D_80098B1C, Frame_vsync_count, D_80098934]}
       # func_80047148 and func_80047228 (the per-kind table readers) load the scalar D_80098844 (one word holding the per-kind table's address, user ruling 2026-11-10 question 29) by lui/lw, which a sized extern only reaches through $gp: only that symbol is addressed absolutely (cc1 and the rest of the file unchanged): D1 amendment 2026-11-10 (twenty-second, user approval 2026-11-10 question 30), docs/compiler.md.
       src/main/game_80043F34.c: {absolute_externs: [D_80098844]}
-      # func_8002D464 and func_8002D4B8 (the effect-queue appenders) load and store the scalar queue count D_800988FC by lui/%lo, which a sized extern only reaches through $gp: only that symbol is addressed absolutely (cc1 and the rest of the file unchanged): D1 amendment 2026-11-11 (twenty-third, user approval 2026-11-11 small Q2 under Q35), docs/compiler.md.
+      # func_8002D464 and Effect_take_line_primitive (the effect-queue appenders) load and store the scalar queue count D_800988FC by lui/%lo, which a sized extern only reaches through $gp: only that symbol is addressed absolutely (cc1 and the rest of the file unchanged): D1 amendment 2026-11-11 (twenty-third, user approval 2026-11-11 small Q2 under Q35), docs/compiler.md.
       src/main/game_8002D004.c: {absolute_externs: [D_800988FC]}
       # func_8001DD88 loads and stores the stream address by lui/%lo (user approval 2026-11-10, Q35; see docs/compiler.md).
       src/main/game_8001DD88.c: {absolute_externs: [D_80098B60]}

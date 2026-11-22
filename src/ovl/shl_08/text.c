@@ -228,7 +228,7 @@ void Shl08_spawn_impact(ShlSrc *src) {
     }
 }
 
-/* A 0x20-byte slot of the line buffer func_8002D4B8 hands out: a shaded 3D line (LINE_G2 code 0x52) from one position to the next, the two z
+/* A 0x20-byte slot of the line buffer Effect_take_line_primitive hands out: a shaded 3D line (LINE_G2 code 0x52) from one position to the next, the two z
  * values packed in one word and a texture-page word (PS1-layout, 0x20 bytes). */
 typedef struct {
     u32 xy0;        /* 0x00, the x and y halfwords of the first position */
@@ -242,7 +242,7 @@ typedef struct {
 } ShlTrailLine;
 PS1_LAYOUT(ShlTrailLine, 0x20);
 
-u32 *func_8002D4B8(void);
+u32 *Effect_take_line_primitive(void);
 extern u32 Shl08_trail_colours[5]; /* Draws the record's trail as four shaded 3D lines: from the position +0x14 to the first saved position (+0xD4), then between the
  * saved positions +0xD4, +0xDC, +0xE4 and +0xEC, each line coloured from the pair of table entries that fades along the trail. */
 /* the trail colours, brightest first */
@@ -256,7 +256,7 @@ void Shl08_draw_trail(StgRec *rec) {
     u8 *segment;
     s32 segment_index;
 
-    line = (ShlTrailLine *)func_8002D4B8();
+    line = (ShlTrailLine *)Effect_take_line_primitive();
     if (line != NULL) {
         line->xy0 = *(u32 *)&rec->pos;
         line->rgb0 = Shl08_trail_colours[1] | 0x52000000;
@@ -266,7 +266,7 @@ void Shl08_draw_trail(StgRec *rec) {
         line->tpage = 0xE1000020; /* stored after z: written before it, the constant's store moves ahead of z's loads and takes another register (13 lines per block) */
     }
     for (segment_index = 0; segment_index < 3; segment_index++) {
-        line = (ShlTrailLine *)func_8002D4B8();
+        line = (ShlTrailLine *)Effect_take_line_primitive();
         if (line != NULL) {
             segment = (u8 *)rec + segment_index * 8; /* PS1-layout: segment i runs between the saved positions at +0xD4 + segment_index * 8 and the next one */
             line->xy0 = *(u32 *)(segment + 0xD4); /* PS1-layout */

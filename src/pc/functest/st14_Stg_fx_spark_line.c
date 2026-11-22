@@ -2,12 +2,12 @@
 /* Equivalence test of the FUNCTIONAL `Stg_fx_spark_line` of the st14 overlay (src/ovl/st14/text_801011D4.c; the C symbol of the PC build is st14__Stg_fx_spark_line): queues one shaded 3D line (code 0x52).
  * The asm (Stg_fx_spark_line.s of the matching build's split, 248 bytes), in order; a0 = arg0, a1 = arg1 (a halfword, lhu), a2 = arg2, a3 = arg3 (a halfword, lh), arg4 = the byte at 0x30(sp) (lbu):
  *   - three calls of rand(), the k-th giving m_k = ((rand() & 7) + 6) * arg4 (arg4 masked to a byte once, before the first multiply); m_1 is kept first, m_2, m_3 follow;
- *   - slot = func_8002D4B8() (no NULL check: the real function runs here, it queues the slot at D_800BE6D8[D_800988FC], counts it and moves the scratchpad cursor at 0x70 on by 0x20);
+ *   - slot = Effect_take_line_primitive() (no NULL check: the real function runs here, it queues the slot at D_800BE6D8[D_800988FC], counts it and moves the scratchpad cursor at 0x70 on by 0x20);
  *   - stores in the slot: +0x00 = arg2; +0x0C = 0x10101; +0x08 = arg0; +0x04 = ((m_1 & 0xFF) << 16) | ((m_2 & 0xFF) << 8) | 0x52000000 | (m_3 & 0xFF); +0x18 = 0xE1000020;
  *     +0x10 = ((s16)arg3 << 16) + (u16)arg1.
  *
  * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram and the scratchpad (rand is a scripted queue, the generic hook ft_gen_hook / FTG_RAND: the C must call it exactly
- * three times; func_8002D4B8's effect is modelled from its description). The whole of ps1ram and of the scratchpad after the C must equal the model's. (2) By construction (independent of the
+ * three times; Effect_take_line_primitive's effect is modelled from its description). The whole of ps1ram and of the scratchpad after the C must equal the model's. (2) By construction (independent of the
  * model): literal rows of the colour word and the z word, read straight from the slot. Model-only controls (each must differ from the asm model on at least three cases): the rand mask 0xF, the
  * bias 5, green and blue swapped, arg1 left out of the z word, arg1 sign-extended, red and blue swapped, the colour bytes unmasked, no tpage word, the white word 0x10100, arg0 and arg2 swapped, the code 0x50,
  * the rand results used in another order, no multiplication by arg4. */
@@ -79,7 +79,7 @@ static void model(u8 *im, u8 *sc, const In *in, unsigned flaw) {
     cnt = rd32(im + COUNT);
     cursor = rd32(sc + 0x70); /* PS1-layout */
     slot_off = cursor & 0x1FFFFFu;
-    wr32(im + LIST + 4 * cnt, cursor); /* func_8002D4B8 */
+    wr32(im + LIST + 4 * cnt, cursor); /* Effect_take_line_primitive */
     wr32(im + COUNT, cnt + 1);
     wr32(sc + 0x70, cursor + 0x20); /* PS1-layout */
     s = im + slot_off;

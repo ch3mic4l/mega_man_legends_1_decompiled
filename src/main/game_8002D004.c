@@ -187,22 +187,24 @@ u32 *func_8002D464(void) {
     return PS1_P(u32, prim);
 }
 
-/* func_8002D464 for the 0x20-byte primitives (the line buffer; shl_08's trail uses it): takes the next one from the cursor at scratchpad 0x70, queues its address in D_800BE6D8 and returns it;
- * 0 when the queue (count D_800988FC) already holds 0x100. */
-u32 *func_8002D4B8(void) {
+/* Takes a 0x20-byte slot for a shaded line from the scratchpad cursor at 0x70.
+ * Appends its address to D_800BE6D8 and advances the cursor and queue count.
+ * When the queue holds 256 entries, returns the mapped PS1 address zero.
+ * The trail and spark callers write through the result in either case. */
+u32 *Effect_take_line_primitive(void) {
     s32 count = D_800988FC;
     u32 *cursor;
-    u32 prim;
+    u32 primitive_address;
 
     if ((u32)count >= 0x100) {
-        return PS1_P_LOW(u32, 0); /* the caller never tests it */
+        return PS1_P_LOW(u32, 0);
     }
     cursor = MEMMAP_PTR(SCRATCHPAD(0x70));
-    prim = *cursor;
+    primitive_address = *cursor;
     D_800988FC = count + 1;
-    D_800BE6D8[count] = prim;
-    *cursor = prim + 0x20;
-    return PS1_P(u32, prim);
+    D_800BE6D8[count] = primitive_address;
+    *cursor = primitive_address + 0x20;
+    return PS1_P(u32, primitive_address);
 }
 
 #ifdef NON_MATCHING

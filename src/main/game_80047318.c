@@ -430,7 +430,7 @@ void Effect_radial_init(u8 *effect) {
     }
 }
 
-u32 *func_8002D4B8(void);
+u32 *Effect_take_line_primitive(void);
 extern s16 D_800B55B0[], D_800B55B2[], D_800B55B4[], D_800B55C8[], D_800B55CA[], D_800B55CC[];
 typedef struct { u16 angle[8], counter[8]; } RadialArmState;
 PS1_LAYOUT(RadialArmState, 0x20);
@@ -488,7 +488,7 @@ void Effect_draw_radial_lines(u8 *rec) {
             /* NEEDED ((u16)): as start.vy; without it 10 lines / 932 B. */
             end.vy = (u16)(*(u16 *)(rec + 0x1E) - ((rsin(phase) * amplitude >> 12) - 16));
             if (rand() & 1) {
-                u32 *packet = func_8002D4B8();
+                u32 *packet = Effect_take_line_primitive();
                 packet[0] = ((u32)(s32)start.vy << 16) + (u32)(s32)start.vx;
                 packet[1] = 0x52104080;
                 packet[2] = ((u32)(s32)end.vy << 16) + (u32)(s32)end.vx;
