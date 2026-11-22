@@ -1092,6 +1092,7 @@ void St17_restore_orbit_start_pose(StgRec *arg0);
 /* Moves the actor during the exit countdown. At expiry, calls
  * the orbit exit handler in the same tick. */
 void St17_step_orbit_exit_pause(StgRec *actor) {
+    /* NEEDED: widening timer to s32 changes 11 lines and shrinks 96 -> 92 B. */
     s16 timer;
 
     func_8002FEA4((u8 *)actor, actor->f44, actor->f46, actor->f48);
@@ -1171,6 +1172,7 @@ void St17_step_point_5_spawn_pair(StgRec *arg0);
  * When the timer expires, plays sound 0x1A8 and advances to the next movement state. */
 void St17_step_orbit_height_and_spawn_pair(StgRec *actor) {
     StgCursorFx *cursor = &((St17CursorRec *)actor)->cursor;
+    /* NEEDED: widening timer to s32 changes 13 lines and shrinks 180 -> 176 B. */
     s16 timer;
     /* NEEDED (formlint plain variants): local height: u16 -> u32: 9 differing lines, size 180 ->
      * 172 B. local height: u16 -> s32: 9 differing lines, size 180 -> 172 B.
@@ -1208,7 +1210,7 @@ void func_8010B3B4(StgRec *obj) {
 /* Turn the object heading and call St17_restore_orbit_start_pose when fA7 is nonzero.
  * The object kind is not identified. */
 void func_8010B420(StgRec *obj) {
-    *(u16 *)((u8 *)obj + 0x56) = (u16)((*(u16 *)((u8 *)obj + 0x56) - 0x20) & 0xFFF); /* PS1-layout */
+    *(u16 *)((u8 *)obj + 0x56) = (*(u16 *)((u8 *)obj + 0x56) - 0x20) & 0xFFF; /* PS1-layout */
     if (*(s8 *)((u8 *)obj + 0xA7) != 0) { /* PS1-layout */
         St17_restore_orbit_start_pose(obj);
     }
@@ -1285,7 +1287,7 @@ void St17_begin_orbit_approach(StgRec *actor) {
  * and plays sound 0x1A6 before descending into the alternate path. */
 void St17_begin_orbit_opposite_path(StgRec *actor) {
     StgCursorFx *cursor = &((St17CursorRec *)actor)->cursor;
-    s16 orbit_angle;
+    s32 orbit_angle;
     /* NEEDED (formlint plain variants): local heading: s16 -> s32: 1 differing lines.
      */
     s16 heading;
@@ -1294,9 +1296,9 @@ void St17_begin_orbit_opposite_path(StgRec *actor) {
     orbit_angle = (heading - 0x400) & 0xFFF;
     cursor->home_heading = heading;
     cursor->angle = orbit_angle;
-    cursor->home.x = (s16) ((u32) (rsin((s32) orbit_angle) * 7) >> 3);
-    cursor->home.y = (s16) (cursor->f0A - 0x800);
-    cursor->home.z = (s16) ((u32) (rcos((s32) cursor->angle) * 7) >> 3);
+    cursor->home.x = (u32) (rsin(orbit_angle) * 7) >> 3;
+    cursor->home.y = cursor->f0A - 0x800;
+    cursor->home.z = (u32) (rcos((s32) cursor->angle) * 7) >> 3;
     actor->fAC = 5;
     func_8001A008(0x1A6, 0, 0);
     actor->f46 = -0x600;
