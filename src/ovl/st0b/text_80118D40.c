@@ -17,7 +17,7 @@
 #include "stgreq_ids.h"
 #include "stage_id.h"
 void func_801134F0(StgRec *);
-void func_8011352C(StgRec *);
+void Stg_particle_emitter_step(StgRec *);
 void func_80113410(StgRec *);
 void func_800322A8(u8 *, s32, s32);
 void func_8002F9C4(u8 *, u8 *);
@@ -127,9 +127,9 @@ void St0b_init_variant_script_actor(StgRec *arg0);
 extern s32 D_800C4C58;
 void func_80102AA8(StgRec *arg0);
 void func_80102B30(StgRec *arg0);
-void func_80102BDC(StgRec *arg0);
+void St0b_step_animation_0a_script_cues(StgRec *actor);
 extern u8 D_800C4C51;
-void func_80102CB4(StgRec *arg0);
+void St0b_step_animation_0b_variant_script_cues(StgRec *actor);
 extern u32 D_8011A520[];
 extern u32 D_8011A548[];
 void func_80102D90(void *arg0, StgTabRec *arg1, s32 arg2);
@@ -313,9 +313,9 @@ void func_8010E34C(StgRec *arg0, s32 *arg1);
 void Stg_init_lake_scene_sway(StgRec *arg0);
 extern u8 D_800C4C48[];
 void func_8010E5F0(StgRec *arg0);
-void func_8010E698(StgRec *arg0);
-void func_8010E72C(StgRec *arg0);
-void func_8010E7C0(StgRec *arg0);
+void St0b_step_lake_sway_phase_1(StgRec *actor);
+void St0b_step_lake_sway_phase_2(StgRec *actor);
+void St0b_step_lake_sway_phase_3(StgRec *actor);
 void func_8010E854(StgRec *arg0);
 extern u32 D_8011B610[];
 void func_8010E8A0(ObjHdr *arg0);

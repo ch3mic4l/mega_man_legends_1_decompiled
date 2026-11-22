@@ -87,7 +87,7 @@ void func_8010C6F8(StgRec *arg0);
 void func_8010C720(StgRec *arg0);
 s32 func_80048E6C(u8 *rec);
 extern u32 D_8011E07C[];
-void func_8010CAB4(StgRec *arg0);
+void Stg_actor_hop_step(StgRec *arg0);
 void func_8010CC98(StgRec *arg0);
 void func_8010D2FC(u8 *arg0);
 extern u32 D_8011E09C[];

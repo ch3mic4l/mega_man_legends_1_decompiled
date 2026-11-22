@@ -16,7 +16,7 @@ void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
 void func_8010B7A4(u8 *arg0);
 void func_8010534C(StgRec *);
-void func_80105388(StgRec *);
+void Stg_particle_emitter_step(StgRec *);
 void func_8010526C(StgRec *);
 void func_8011058C(void *arg0);
 void func_800319F4(u8 *arg0);

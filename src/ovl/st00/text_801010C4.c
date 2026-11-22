@@ -86,7 +86,7 @@ void func_80118264(StgRec *);
 void StgFx_step_growing_fade(StgFx *);
 void StgFx_step_radial_fall(StgRec *);
 void func_80116B7C(StgRec *);
-void func_80116BB8(StgRec *);
+void Stg_particle_emitter_step(StgRec *);
 void func_80116A9C(StgRec *);
 void func_800322A8(u8 *, s32, s32);
 void func_80031988(u8 *arg0);
@@ -649,7 +649,7 @@ void func_80101B6C(TitleCtl *c) {
     }
 }
 
-u8 *func_80116D60(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
+u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 extern u32 D_8012243C; /* address of an object (a StgRec) */
 extern u32 D_80122440; /* address of an object (a StgRec) */
 extern u32 D_80122444; /* address of an object (a StgRec) */
@@ -677,29 +677,29 @@ void Stg_ruin_scene_spawn_effects(TitleCtl *ctl) {
         spawn_pos[0] = base_x - 0x40;
         spawn_pos[1] = base_y - 0x174;
         spawn_pos[2] = base_z + 0x58;
-        D_8012243C = PS1_A(func_80116D60((u16 *)spawn_pos, 1, 1, 0, -2, 0));
+        D_8012243C = PS1_A(Stg_particle_emitter_spawn_warmed((u16 *)spawn_pos, 1, 1, 0, -2, 0));
         spawn_pos[0] = -0x15E;
         spawn_pos[1] = -0x226;
         spawn_pos[2] = -0x384;
-        D_8012244C = PS1_A(func_80116D60((u16 *)spawn_pos, 1, 1, 0, -2, 0));
+        D_8012244C = PS1_A(Stg_particle_emitter_spawn_warmed((u16 *)spawn_pos, 1, 1, 0, -2, 0));
     }
     if (ctl->f10 == 0xF0) {
         spawn_pos[0] = base_x + 0x7E;
         spawn_pos[1] = base_y - 0x180;
         spawn_pos[2] = base_z + 0x28;
-        D_80122440 = PS1_A(func_80116D60((u16 *)spawn_pos, 1, 1, 0, -2, 0));
+        D_80122440 = PS1_A(Stg_particle_emitter_spawn_warmed((u16 *)spawn_pos, 1, 1, 0, -2, 0));
     }
     if (ctl->f10 == 0xF5) {
         spawn_pos[0] = base_x + 0x38;
         spawn_pos[1] = base_y - 0xE8;
         spawn_pos[2] = base_z + 0x78;
-        D_80122444 = PS1_A(func_80116D60((u16 *)spawn_pos, 1, 1, 0, -2, 0));
+        D_80122444 = PS1_A(Stg_particle_emitter_spawn_warmed((u16 *)spawn_pos, 1, 1, 0, -2, 0));
     }
     if (ctl->f10 == 0x104) {
         spawn_pos[0] = base_x - 0x28;
         spawn_pos[1] = base_y - 0x128;
         spawn_pos[2] = base_z + 0xC4;
-        D_80122448 = PS1_A(func_80116D60((u16 *)spawn_pos, 1, 1, 0, -2, 0));
+        D_80122448 = PS1_A(Stg_particle_emitter_spawn_warmed((u16 *)spawn_pos, 1, 1, 0, -2, 0));
     }
 }
 

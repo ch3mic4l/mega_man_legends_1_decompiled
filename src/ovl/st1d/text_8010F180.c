@@ -14,7 +14,7 @@
 /* Per frame. While f03 == 2 it fades the colour in f15E (5-bit channel bytes at +0x64..+0x66). Switch on
  * state: 0/1 move with func_8002FFC4, 2 and 3/4 wait for the animation end (fA7 == -1) and reset the
  * state, 4 also turns f56. Then func_80048E6C == pos.y with mask 0x300000 of +0xC8 == 0x100000 plays
- * animation 9 or 0xB and sets state 2. The same function as st1d's func_8010A570 (f44 0x80, not 0x50). */
+ * animation 9 or 0xB and sets state 2. The same function as st1d's Stg_actor_knockback_step (f44 0x80, not 0x50). */
 void func_8010F180(StgRec *rec) {
     u8 *ext;
     u8 *ctl;
@@ -126,10 +126,10 @@ void func_8010F454(StgRec *rec) {
 
 extern u32 D_80114ED0[];
 
-/* Colour-fade step of a stage object (as func_801091F8): runs D_80114ED0[state]; while the byte f387 is non-zero it only
+/* Colour-fade step of a stage object (as Stg_actor_patrol_step): runs D_80114ED0[state]; while the byte f387 is non-zero it only
  * counts f387 down and sets the colour halfword f15E to 0x4210, otherwise it runs the same fade of the three 5-bit colour
  * channels at +0x64..+0x66 into f15E. The object's kind is not shown by the code. */
-void func_8010F4DC(StgRec *obj) {
+void Stg_actor_reaction_step_alt(StgRec *obj) {
     u8 *rec;
     s8 hold; /* an s8 local: as an s32, 10 differing lines, size 256 -> 252 B (formlint) */
     s32 red;

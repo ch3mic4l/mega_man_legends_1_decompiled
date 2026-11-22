@@ -10,7 +10,7 @@ stagefam8_340            # the stagefam8 340 B family (Stg_actor_update_fade)
 card_layer               # the end-to-end card layer check (docs/pc-card.md, T7)
 card_pack                # the save-data packer in the card check (Save_image_build)
 stg_spawn_pass           # the stage spawn pass of st13, st14, st09, ...
-st05_orb_shift           # two st05 orb set-ups (func_80127D08, Stg_award_a_init)
+st05_orb_shift           # two st05 orb set-ups (Stg_event_object_init, Stg_award_a_init)
 Dbg_menu_step            # the four Dbg_menu_step_* cursor-menu steps
 stepper_low_cursor       # the vertex-script steppers of st07, st15, st18, st1b, st1e at a zero cursor
 st13_cursor_low          # st13 Stg_script_cursors_advance at a zero cursor

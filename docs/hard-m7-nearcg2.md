@@ -50,3 +50,7 @@ stock 6 / 125 result and the [assembler ruling](hard-m7-nearcg1.md) still
 applies. The sprite trials keep a defined zero vertex on the line path, where
 RTPT uses all three components of the target's unwritten vertex. All four
 functions remain FUNCTIONAL, covering 5112 target bytes.
+
+## 2026-11-22 m7-mainretry6 r1
+
+`Effect_draw_queued_sprites` (`func_8002D50C`, 1,172 B) remains FUNCTIONAL. R2 reproduces the V2 residue and ruling 13 permits the VZ load to omit the unused high halfword. The defined-input trial grouped typed producer words, used unsigned coordinate math and reproduced the sibling stack gap. It reached 21 changed diff lines, score 115, and the original size. The 21 linked words differ by a t0/t2 exchange between the queue index and GTE corner base. Load grouping, scopes and live-range probes left the exchange. Farm job `rm17dfc0` reached the 1,800-second limit. Its best result narrowed the scratchpad base to `char`, which loses the address.

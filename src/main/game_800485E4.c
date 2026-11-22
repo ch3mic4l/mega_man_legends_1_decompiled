@@ -25,6 +25,8 @@
 #include "stage_id.h"
 #include "reqrec.h"
 
+#define MOJI_PRIM_PTR ((u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)))
+
 extern s8 Game_stage[]; /* the stage number and its sub-number, two bytes */
 
 /* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses and masks; the unit passed the hygiene check's 1024-literal
@@ -5764,7 +5766,6 @@ s32 Moji_cmd_A4_wait_frames(MojiSlot *slot) {
     return 0;
 }
 
-extern s32 D_800987B8[]; /* a pointer to the camera script's target (three halfwords); an array: each access loads the pointer again */
 extern ReqRec D_800987B0[1]; /* the 12-byte request record (include/reqrec.h); the script command stores its flags byte +1 */
 extern u8 D_800C4C48[];
 extern s32 D_800A396C[];
@@ -5777,36 +5778,34 @@ u32 func_8003A13C(void);
  * +7 a tilt added to the pitch base D_800A396C, +9 a height added to the target's y. The target is the position D_800987B8 points to (three halfwords).
  * On the first call (flag 0x1000000 clear) it reads those and starts the camera with Camera_move_start_scene_hold, or with Camera_move_start when the scene flag D_800C4C48 is set; then, every call,
  * it waits for func_8003A13C (the move is under way until the camera's byte +0xA turns negative): returns 0 while waiting, else clears the flags 0x11000000 and steps the script by 0xB.
- * The `& 0xFFFF` masks and the `(s16)` cast are needed: each one changes the compiled code (formlint). `distance = (yaw = ...)` and the pointer
- * local `request` (set first, so it lands in a saved register) steer the register choice to the original's. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+ * The `& 0xFFFF` masks and the `(s16)` cast are needed: each one changes the compiled code (formlint). The script target is reloaded from the request's +8 word. */
+/* FAKEMATCH(ps1-split, edited body): R1 position and vector views, and R2 fourth look word residue (2026-11-19). Fixture main_Moji_cmd_A5_aim_camera. */
 s32 Moji_cmd_A5_aim_camera(MojiSlot *slot) {
     s32 look[4]; /* Camera_move_start copies four words (Camera_move_start_scene_hold's helper too) */
-    SVECTOR from;
-    s32 distance, yaw;
+    StgPos from;
+    s32 yaw;
     ReqRec *request = D_800987B0;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (!(slot->flags & 0x1000000)) {
         slot->flags |= 0x1000000;
-        from = *PS1_P(SVECTOR, D_800987B8[0]);
-        look[0] = PS1_P(s16, D_800987B8[0])[0];
+        PS1_COPY_BYTES8(from, *PS1_P(StgPos, request->value));
+        look[0] = PS1_P(StgPos, request->value)->x;
         /* the (s16) cast and the masks below are kept: dropping one changes the code */
-        look[1] = PS1_P(s16, D_800987B8[0])[1] + (s16)Moji_read_u16(PS1_P(u8, slot->w6C + 9));
-        look[2] = PS1_P(s16, D_800987B8[0])[2];
+        look[1] = PS1_P(StgPos, request->value)->y + (s16)Moji_read_u16(PS1_P(u8, slot->w6C + 9));
+        look[2] = PS1_P(StgPos, request->value)->z;
         PS1_RESIDUE(look[3]); /* the fourth word is stack residue on the PS1; the camera helpers copy it, so it is zero on the host */
         if (D_800C4C48[0] == 0) {
-            /* masked halfword reads (zero-extended) */
-            distance = (yaw = Moji_read_u16(PS1_P(u8, slot->w6C + 3)) & 0xFFFF);
-            yaw = func_80031198(&from, (SVECTOR *)&pl->pos) + (Moji_read_u16(PS1_P(u8, slot->w6C + 5)) & 0xFFFF);
-            Camera_move_start_scene_hold(look, distance, yaw, D_800A396C[0] + (Moji_read_u16(PS1_P(u8, slot->w6C + 7)) & 0xFFFF));
+            /* Keep each zero extension: removing one changes the distance, turn, or tilt instructions in this branch. */
+            s32 hold_distance = Moji_read_u16(PS1_P(u8, slot->w6C + 3)) & 0xFFFF;
+            yaw = func_80031198(PS1_STGPOS_VECTOR_ARG(from), PS1_STGPOS_VECTOR_ARG(pl->pos)) + (Moji_read_u16(PS1_P(u8, slot->w6C + 5)) & 0xFFFF);
+            Camera_move_start_scene_hold(look, hold_distance, yaw, D_800A396C[0] + (Moji_read_u16(PS1_P(u8, slot->w6C + 7)) & 0xFFFF));
         } else {
-            /* masked halfword reads (zero-extended) */
-            distance = Moji_read_u16(PS1_P(u8, slot->w6C + 3)) & 0xFFFF;
-            yaw = func_80031198(&from, (SVECTOR *)&pl->pos) + (Moji_read_u16(PS1_P(u8, slot->w6C + 5)) & 0xFFFF);
-            /* same masks as above */
-            Camera_move_start(look, distance, yaw, D_800A396C[0] + (Moji_read_u16(PS1_P(u8, slot->w6C + 7)) & 0xFFFF));
+            /* The scene-move branch also needs each mask for the original code generation. */
+            s32 move_distance = Moji_read_u16(PS1_P(u8, slot->w6C + 3)) & 0xFFFF;
+            yaw = func_80031198(PS1_STGPOS_VECTOR_ARG(from), PS1_STGPOS_VECTOR_ARG(pl->pos)) + (Moji_read_u16(PS1_P(u8, slot->w6C + 5)) & 0xFFFF);
+            /* Keep the tilt mask here. Removing it shortens the function by one instruction. */
+            Camera_move_start(look, move_distance, yaw, D_800A396C[0] + (Moji_read_u16(PS1_P(u8, slot->w6C + 7)) & 0xFFFF));
         }
         slot->flags |= 0x10000;
         request->flags = Moji_read_u16(PS1_P(u8, slot->w6C + 1));
@@ -5819,9 +5818,6 @@ s32 Moji_cmd_A5_aim_camera(MojiSlot *slot) {
     slot->w6C += 0xB;
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_cmd_A5_aim_camera);
-#endif
 
 /* A MojiCmdFn, the jump on the stage: [cmd, stage, sub, entry, other]. When the stage and the sub-number are the ones named (bytes +1 and +2) the entry is the byte at +3, else the
  * byte at +4 (0xFF = none: the parse position steps past the 5 bytes). A chosen entry is stored in the halfword +0xC2 and selects the entry-th offset of the halfword table at the
@@ -8603,7 +8599,6 @@ void Moji_draw_card_mode_background(MojiSlot *slot) {
 extern u8 D_80097F6C[]; /* 6 bytes per entry: two RGB triples */
 extern u8 D_80097F79[], D_80097F7A[], D_80097F7B[]; /* the table at D_80097F78: 4 gradient intensities per quad, one per vertex (only these three addresses are symbols) */
 
-#define MOJI_PRIM_PTR ((u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)))
 /* A byte of the primitive whose address is the slot word w, at the offset off (POLY_F4/POLY_G4: +3 the length, +4..6 the colour, +7 the code, +0xC, +0x14,
  * +0x1C the next vertices' colours). The asm stores these as bytes through a pointer it loads from the slot each time, and the pointer need not be aligned
  * (a colour store may land on the slot's own pointer word, and the next store then follows the changed pointer), so no primitive struct is formed
@@ -9970,11 +9965,9 @@ void Map_view_update(void) {
 extern s16 D_800B5206[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern RECT D_80098050[]; /* the two draw-area rectangles (8 bytes each), picked by the scratchpad byte 0 */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/Map_view_draw_cells.c (pc_functest: the early return, the cursor quad's corners, every cell test (the row and column bounds, the unsigned compares, the visited bit), all 20 tile cases and the default, the three draw areas and the OT links, the advanced primitive pointer; its KSEG1 form comes back as KSEG0; nine rows with a rect on a primitive or a primitive on D_80098034 / D_80098934 / D_800B51C4, whose words are the original asm's, check the order of the loads).
- * Not matched (docs/hard-m7-lane6.md): 141 differing lines, 2224 vs 2228 bytes, score 1,020 (m7-lane6big2; 270, 2240 B, 6,087 before), all of it register
- * choice: the prologue's temporaries, the cell loop's primitive pointer (the asm loads it into v1 and copies it to t0: the 4 bytes) and the tail's s0.
- * D_800B51C4/C8 and the stage table's halfwords are lui-addressed through [] externs, a MATCHING form (the m7-swfix17 ruling). */
+/* The split stores preserve the original packet words on PS1 and write the named byte and halfword fields on PC.
+ * The retained fixture Map_view_draw_cells checks the original packet bytes, OT links, alias-sensitive load order,
+ * and conversion of the cursor from KSEG1 to KSEG0. m7-mainretry6 r1, 2026-11-22. */
 /* Draws the map overlay: `pos` is the cursor's screen position, `size` the size in cells of the window of the map (x wide, y high), `first_cell` its first cell
  * (the stage's map is the row D_8008D19C[Map_overlay_stage_row] of the stage table: width at +2, height at +3), `frame` the frame's draw area (x, y, w, h;
  * nothing is drawn when x + w is negative). It links these into the display buffer's ordering table (D_80098934's head at +0x78), in this
@@ -9983,12 +9976,14 @@ extern RECT D_80098050[]; /* the two draw-area rectangles (8 bytes each), picked
  * textured quad (0x28 bytes, code 0x2E) of D_80098034 pixels for every cell of the window that lies in the map and whose visited bit in the
  * bitmap Map_overlay_visited_address is clear (bitmap and tile map Map_overlay_tile_address: `width` cells per row, the tile 0..19 picks the texture cell, any other is 0);
  * last the draw area `frame` with its y moved down by 0x100 times the scratchpad byte 0. */
+/* FAKEMATCH(ps1-split, edited body): R1 wide packet stores under ruling 10. Fixture Map_view_draw_cells. */
 void Map_view_draw_cells(RectU16 *pos, RectU16 *size, RectU16 *first_cell, RectU16 *frame) {
     u32 mapw, maph;
     POLY_G4 *g;
     DR_AREA *area;
     RECT r;
-    s32 scale, ang, ox, oy, i, j, idx, spad0, y3;
+    s32 scale, ang, i, j, idx, spad0;
+    u32 ox, oy, y3;
     P_TAG *ot;
     u32 *disp = D_80098934; /* the display-buffer index word */
 
@@ -10001,24 +9996,25 @@ void Map_view_draw_cells(RectU16 *pos, RectU16 *size, RectU16 *first_cell, RectU
     if ((s16)frame->x + (s16)frame->w < 0) {
         return;
     }
-    mapw = D_8008D19E[Map_overlay_stage_row * 12];
-    maph = D_8008D19F[Map_overlay_stage_row * 12];
+    mapw = D_8008D19C[Map_overlay_stage_row].width;
+    maph = D_8008D19C[Map_overlay_stage_row].height;
     g = PS1_P(POLY_G4, *MOJI_PRIM_PTR);
     *MOJI_PRIM_PTR = PS1_A(g + 1);
-    *(u32 *)g = 0x08000000;
+    PS1_SET_TAG_WORD(g->tag, 0x08000000);
     PS1_ORDER();
     idx = Map_overlay_stage_row;
     PS1_ORDER();
-    *(u32 *)&g->r0 = 0x3800FFFF;
-    *(u32 *)&g->r1 = 0xFFFF;
-    *(u32 *)&g->r2 = 0xFF;
-    *(u32 *)&g->r3 = 0xFF;
+    PS1_SET_BYTE_QUAD_WORD(g->r0, g->g0, g->b0, g->code, 0x3800FFFF);
+    PS1_SET_BYTE_QUAD_WORD(g->r1, g->g1, g->b1, g->pad0, 0xFFFF);
+    PS1_SET_BYTE_QUAD_WORD(g->r2, g->g2, g->b2, g->pad1, 0xFF);
+    PS1_SET_BYTE_QUAD_WORD(g->r3, g->g3, g->b3, g->pad2, 0xFF);
     PS1_ORDER();
     scale = D_80098034;
-    ox = (s16)pos->x + (((D_800B51C4[0] - D_8008D1A4[idx * 6]) >> 9) - (s16)first_cell->x) * scale + ((u32)scale >> 1);
-    oy = (s16)pos->y - (((D_800B51C8[0] - D_8008D1A6[idx * 6]) >> 9) - (s16)first_cell->y) * scale - ((u32)scale >> 1);
+    /* Wrap the cursor math at 32 bits, then truncate each corner to a packet halfword. */
+    ox = (s16)pos->x + (((s32)((u32)D_800B51C4[0] - (u32)D_8008D19C[idx].origin_x) >> 9) - (s16)first_cell->x) * (u32)scale + ((u32)scale >> 1);
+    oy = (s16)pos->y - (((s32)((u32)D_800B51C8[0] - (u32)D_8008D19C[idx].origin_y) >> 9) - (s16)first_cell->y) * (u32)scale - ((u32)scale >> 1);
     ang = -D_800B5206[0];
-    idx = rsin(ang - 0x40); /* the map index is dead from here; its variable takes the sine (a local of its own: 159 lines, this: 141) */
+    idx = rsin(ang - 0x40);
     g->x0 = ((idx * 6 + 0x800) >> 12) + ox;
     g->y0 = ((rcos(ang - 0x40) * 6 + 0x800) >> 12) + oy;
     g->x1 = ((rsin(ang + 0x40) * 6 + 0x800) >> 12) + ox;
@@ -10035,12 +10031,16 @@ void Map_view_draw_cells(RectU16 *pos, RectU16 *size, RectU16 *first_cell, RectU
     addPrim(ot, g);
 
     PS1_ORDER();
-    area = PS1_P(DR_AREA, *MOJI_PRIM_PTR);
-    *MOJI_PRIM_PTR = PS1_A(area + 1);
-    SetDrawArea(area, &D_80098050[spad0]);
-    PS1_ORDER();
-    ot = &PS1_P(DispBuf, *disp)->ot;
-    addPrim(ot, area);
+    {
+        /* Capture the old address before updating the cursor. Convert the next address to KSEG0. */
+        u32 packet_address = *MOJI_PRIM_PTR;
+        *MOJI_PRIM_PTR = PS1_A(PS1_P(DR_AREA, packet_address) + 1);
+        area = PS1_P(DR_AREA, packet_address);
+        SetDrawArea(area, &D_80098050[spad0]);
+        PS1_ORDER();
+        ot = &PS1_P(DispBuf, *disp)->ot;
+        addPrim(ot, area);
+    }
 
     PS1_ORDER();
     for (j = 0; j < (s16)size->y; j++) {
@@ -10049,7 +10049,7 @@ void Map_view_draw_cells(RectU16 *pos, RectU16 *size, RectU16 *first_cell, RectU
         }
         for (i = 0; i < (s16)size->x; i++) {
             u32 cx;
-            s32 cell, tile;
+            s32 cell, tile, cell_scale;
             u32 x0, x1, y0, y1;
             POLY_FT4 *q;
 
@@ -10067,141 +10067,142 @@ void Map_view_draw_cells(RectU16 *pos, RectU16 *size, RectU16 *first_cell, RectU
                 *MOJI_PRIM_PTR = PS1_A(np + 1);
                 q = np;
             }
-            *(u32 *)q = 0x09000000;
+            PS1_SET_TAG_WORD(q->tag, 0x09000000);
             PS1_ORDER();
-            scale = D_80098034;
-            *(u32 *)&q->r0 = 0x2EC0C0C0;
-            x0 = (u32)(s16)pos->x + (u32)i * (u32)scale;
-            x1 = x0 + (u32)scale;
-            y1 = (u32)(s16)pos->y - (u32)j * (u32)scale;
-            y0 = y1 - (u32)scale;
-            *(u32 *)&q->x0 = (y0 << 16) | (x0 & 0xFFFF);
-            *(u32 *)&q->x1 = (y0 << 16) | (x1 & 0xFFFF);
-            *(u32 *)&q->x2 = (y1 << 16) | (x0 & 0xFFFF);
-            *(u32 *)&q->x3 = (y1 << 16) | (x1 & 0xFFFF);
+            /* Keep the per-cell scale lifetime separate from the cursor quad scale. */
+            cell_scale = D_80098034;
+            PS1_SET_BYTE_QUAD_WORD(q->r0, q->g0, q->b0, q->code, 0x2EC0C0C0);
+            x0 = (u32)(s16)pos->x + (u32)i * (u32)cell_scale;
+            x1 = x0 + (u32)cell_scale;
+            y1 = (u32)(s16)pos->y - (u32)j * (u32)cell_scale;
+            y0 = y1 - (u32)cell_scale;
+            PS1_SET_HALF_PAIR_WORD(q->x0, q->y0, (y0 << 16) | (x0 & 0xFFFF));
+            PS1_SET_HALF_PAIR_WORD(q->x1, q->y1, (y0 << 16) | (x1 & 0xFFFF));
+            PS1_SET_HALF_PAIR_WORD(q->x2, q->y2, (y1 << 16) | (x0 & 0xFFFF));
+            PS1_SET_HALF_PAIR_WORD(q->x3, q->y3, (y1 << 16) | (x1 & 0xFFFF));
             PS1_ORDER();
             tile = *(PS1_P(u8, Map_overlay_tile_address) + ((s16)first_cell->y + j) * (s32)mapw + ((s16)first_cell->x + i));
             switch (tile) {
             case 0:
             default:
-                *(u32 *)&q->u0 = 0x3E748109;
-                *(u32 *)&q->u1 = 0xD810F;
-                *(u32 *)&q->u2 = 0x8709;
-                *(u32 *)&q->u3 = 0x870F;
+                PS1_SET_BYTE_BYTE_HALF(q->u0, q->v0, q->clut, 0x09, 0x81, 0x3E74);
+                PS1_SET_BYTE_BYTE_HALF(q->u1, q->v1, q->tpage, 0x0F, 0x81, 0x000D);
+                PS1_SET_BYTE_BYTE_HALF(q->u2, q->v2, q->pad0, 0x09, 0x87, 0x0000);
+                PS1_SET_BYTE_BYTE_HALF(q->u3, q->v3, q->pad1, 0x0F, 0x87, 0x0000);
                 break;
             case 1:
-                *(u32 *)&q->u0 = 0x3E748101;
-                *(u32 *)&q->u1 = 0xD8107;
-                *(u32 *)&q->u2 = 0x8701;
-                *(u32 *)&q->u3 = 0x8707;
+                PS1_SET_BYTE_BYTE_HALF(q->u0, q->v0, q->clut, 0x01, 0x81, 0x3E74);
+                PS1_SET_BYTE_BYTE_HALF(q->u1, q->v1, q->tpage, 0x07, 0x81, 0x000D);
+                PS1_SET_BYTE_BYTE_HALF(q->u2, q->v2, q->pad0, 0x01, 0x87, 0x0000);
+                PS1_SET_BYTE_BYTE_HALF(q->u3, q->v3, q->pad1, 0x07, 0x87, 0x0000);
                 break;
             case 2:
-                *(u32 *)&q->u0 = 0x3E748111;
-                *(u32 *)&q->u1 = 0xD8117;
-                *(u32 *)&q->u2 = 0x8711;
-                *(u32 *)&q->u3 = 0x8717;
+                PS1_SET_BYTE_BYTE_HALF(q->u0, q->v0, q->clut, 0x11, 0x81, 0x3E74);
+                PS1_SET_BYTE_BYTE_HALF(q->u1, q->v1, q->tpage, 0x17, 0x81, 0x000D);
+                PS1_SET_BYTE_BYTE_HALF(q->u2, q->v2, q->pad0, 0x11, 0x87, 0x0000);
+                PS1_SET_BYTE_BYTE_HALF(q->u3, q->v3, q->pad1, 0x17, 0x87, 0x0000);
                 break;
             case 3:
-                *(u32 *)&q->u0 = 0x3E748119;
-                *(u32 *)&q->u1 = 0xD811F;
-                *(u32 *)&q->u2 = 0x8719;
-                *(u32 *)&q->u3 = 0x871F;
+                PS1_SET_BYTE_BYTE_HALF(q->u0, q->v0, q->clut, 0x19, 0x81, 0x3E74);
+                PS1_SET_BYTE_BYTE_HALF(q->u1, q->v1, q->tpage, 0x1F, 0x81, 0x000D);
+                PS1_SET_BYTE_BYTE_HALF(q->u2, q->v2, q->pad0, 0x19, 0x87, 0x0000);
+                PS1_SET_BYTE_BYTE_HALF(q->u3, q->v3, q->pad1, 0x1F, 0x87, 0x0000);
                 break;
             case 4:
-                *(u32 *)&q->u0 = 0x3E748121;
-                *(u32 *)&q->u1 = 0xD8127;
-                *(u32 *)&q->u2 = 0x8721;
-                *(u32 *)&q->u3 = 0x8727;
+                PS1_SET_BYTE_BYTE_HALF(q->u0, q->v0, q->clut, 0x21, 0x81, 0x3E74);
+                PS1_SET_BYTE_BYTE_HALF(q->u1, q->v1, q->tpage, 0x27, 0x81, 0x000D);
+                PS1_SET_BYTE_BYTE_HALF(q->u2, q->v2, q->pad0, 0x21, 0x87, 0x0000);
+                PS1_SET_BYTE_BYTE_HALF(q->u3, q->v3, q->pad1, 0x27, 0x87, 0x0000);
                 break;
             case 5:
-                *(u32 *)&q->u0 = 0x3E748129;
-                *(u32 *)&q->u1 = 0xD812F;
-                *(u32 *)&q->u2 = 0x8729;
-                *(u32 *)&q->u3 = 0x872F;
+                PS1_SET_BYTE_BYTE_HALF(q->u0, q->v0, q->clut, 0x29, 0x81, 0x3E74);
+                PS1_SET_BYTE_BYTE_HALF(q->u1, q->v1, q->tpage, 0x2F, 0x81, 0x000D);
+                PS1_SET_BYTE_BYTE_HALF(q->u2, q->v2, q->pad0, 0x29, 0x87, 0x0000);
+                PS1_SET_BYTE_BYTE_HALF(q->u3, q->v3, q->pad1, 0x2F, 0x87, 0x0000);
                 break;
             case 6:
-                *(u32 *)&q->u0 = 0x3E748131;
-                *(u32 *)&q->u1 = 0xD8137;
-                *(u32 *)&q->u2 = 0x8731;
-                *(u32 *)&q->u3 = 0x8737;
+                PS1_SET_BYTE_BYTE_HALF(q->u0, q->v0, q->clut, 0x31, 0x81, 0x3E74);
+                PS1_SET_BYTE_BYTE_HALF(q->u1, q->v1, q->tpage, 0x37, 0x81, 0x000D);
+                PS1_SET_BYTE_BYTE_HALF(q->u2, q->v2, q->pad0, 0x31, 0x87, 0x0000);
+                PS1_SET_BYTE_BYTE_HALF(q->u3, q->v3, q->pad1, 0x37, 0x87, 0x0000);
                 break;
             case 7:
-                *(u32 *)&q->u0 = 0x3E748139;
-                *(u32 *)&q->u1 = 0xD813F;
-                *(u32 *)&q->u2 = 0x8739;
-                *(u32 *)&q->u3 = 0x873F;
+                PS1_SET_BYTE_BYTE_HALF(q->u0, q->v0, q->clut, 0x39, 0x81, 0x3E74);
+                PS1_SET_BYTE_BYTE_HALF(q->u1, q->v1, q->tpage, 0x3F, 0x81, 0x000D);
+                PS1_SET_BYTE_BYTE_HALF(q->u2, q->v2, q->pad0, 0x39, 0x87, 0x0000);
+                PS1_SET_BYTE_BYTE_HALF(q->u3, q->v3, q->pad1, 0x3F, 0x87, 0x0000);
                 break;
             case 8:
-                *(u32 *)&q->u0 = 0x3E748141;
-                *(u32 *)&q->u1 = 0xD8147;
-                *(u32 *)&q->u2 = 0x8741;
-                *(u32 *)&q->u3 = 0x8747;
+                PS1_SET_BYTE_BYTE_HALF(q->u0, q->v0, q->clut, 0x41, 0x81, 0x3E74);
+                PS1_SET_BYTE_BYTE_HALF(q->u1, q->v1, q->tpage, 0x47, 0x81, 0x000D);
+                PS1_SET_BYTE_BYTE_HALF(q->u2, q->v2, q->pad0, 0x41, 0x87, 0x0000);
+                PS1_SET_BYTE_BYTE_HALF(q->u3, q->v3, q->pad1, 0x47, 0x87, 0x0000);
                 break;
             case 9:
-                *(u32 *)&q->u0 = 0x3E748149;
-                *(u32 *)&q->u1 = 0xD814F;
-                *(u32 *)&q->u2 = 0x8749;
-                *(u32 *)&q->u3 = 0x874F;
+                PS1_SET_BYTE_BYTE_HALF(q->u0, q->v0, q->clut, 0x49, 0x81, 0x3E74);
+                PS1_SET_BYTE_BYTE_HALF(q->u1, q->v1, q->tpage, 0x4F, 0x81, 0x000D);
+                PS1_SET_BYTE_BYTE_HALF(q->u2, q->v2, q->pad0, 0x49, 0x87, 0x0000);
+                PS1_SET_BYTE_BYTE_HALF(q->u3, q->v3, q->pad1, 0x4F, 0x87, 0x0000);
                 break;
             case 10:
-                *(u32 *)&q->u0 = 0x3E748909;
-                *(u32 *)&q->u1 = 0xD890F;
-                *(u32 *)&q->u2 = 0x8F09;
-                *(u32 *)&q->u3 = 0x8F0F;
+                PS1_SET_BYTE_BYTE_HALF(q->u0, q->v0, q->clut, 0x09, 0x89, 0x3E74);
+                PS1_SET_BYTE_BYTE_HALF(q->u1, q->v1, q->tpage, 0x0F, 0x89, 0x000D);
+                PS1_SET_BYTE_BYTE_HALF(q->u2, q->v2, q->pad0, 0x09, 0x8F, 0x0000);
+                PS1_SET_BYTE_BYTE_HALF(q->u3, q->v3, q->pad1, 0x0F, 0x8F, 0x0000);
                 break;
             case 11:
-                *(u32 *)&q->u0 = 0x3E748901;
-                *(u32 *)&q->u1 = 0xD8907;
-                *(u32 *)&q->u2 = 0x8F01;
-                *(u32 *)&q->u3 = 0x8F07;
+                PS1_SET_BYTE_BYTE_HALF(q->u0, q->v0, q->clut, 0x01, 0x89, 0x3E74);
+                PS1_SET_BYTE_BYTE_HALF(q->u1, q->v1, q->tpage, 0x07, 0x89, 0x000D);
+                PS1_SET_BYTE_BYTE_HALF(q->u2, q->v2, q->pad0, 0x01, 0x8F, 0x0000);
+                PS1_SET_BYTE_BYTE_HALF(q->u3, q->v3, q->pad1, 0x07, 0x8F, 0x0000);
                 break;
             case 12:
-                *(u32 *)&q->u0 = 0x3E748911;
-                *(u32 *)&q->u1 = 0xD8917;
-                *(u32 *)&q->u2 = 0x8F11;
-                *(u32 *)&q->u3 = 0x8F17;
+                PS1_SET_BYTE_BYTE_HALF(q->u0, q->v0, q->clut, 0x11, 0x89, 0x3E74);
+                PS1_SET_BYTE_BYTE_HALF(q->u1, q->v1, q->tpage, 0x17, 0x89, 0x000D);
+                PS1_SET_BYTE_BYTE_HALF(q->u2, q->v2, q->pad0, 0x11, 0x8F, 0x0000);
+                PS1_SET_BYTE_BYTE_HALF(q->u3, q->v3, q->pad1, 0x17, 0x8F, 0x0000);
                 break;
             case 13:
-                *(u32 *)&q->u0 = 0x3E748919;
-                *(u32 *)&q->u1 = 0xD891F;
-                *(u32 *)&q->u2 = 0x8F19;
-                *(u32 *)&q->u3 = 0x8F1F;
+                PS1_SET_BYTE_BYTE_HALF(q->u0, q->v0, q->clut, 0x19, 0x89, 0x3E74);
+                PS1_SET_BYTE_BYTE_HALF(q->u1, q->v1, q->tpage, 0x1F, 0x89, 0x000D);
+                PS1_SET_BYTE_BYTE_HALF(q->u2, q->v2, q->pad0, 0x19, 0x8F, 0x0000);
+                PS1_SET_BYTE_BYTE_HALF(q->u3, q->v3, q->pad1, 0x1F, 0x8F, 0x0000);
                 break;
             case 14:
-                *(u32 *)&q->u0 = 0x3E748921;
-                *(u32 *)&q->u1 = 0xD8927;
-                *(u32 *)&q->u2 = 0x8F21;
-                *(u32 *)&q->u3 = 0x8F27;
+                PS1_SET_BYTE_BYTE_HALF(q->u0, q->v0, q->clut, 0x21, 0x89, 0x3E74);
+                PS1_SET_BYTE_BYTE_HALF(q->u1, q->v1, q->tpage, 0x27, 0x89, 0x000D);
+                PS1_SET_BYTE_BYTE_HALF(q->u2, q->v2, q->pad0, 0x21, 0x8F, 0x0000);
+                PS1_SET_BYTE_BYTE_HALF(q->u3, q->v3, q->pad1, 0x27, 0x8F, 0x0000);
                 break;
             case 15:
-                *(u32 *)&q->u0 = 0x3E748929;
-                *(u32 *)&q->u1 = 0xD892F;
-                *(u32 *)&q->u2 = 0x8F29;
-                *(u32 *)&q->u3 = 0x8F2F;
+                PS1_SET_BYTE_BYTE_HALF(q->u0, q->v0, q->clut, 0x29, 0x89, 0x3E74);
+                PS1_SET_BYTE_BYTE_HALF(q->u1, q->v1, q->tpage, 0x2F, 0x89, 0x000D);
+                PS1_SET_BYTE_BYTE_HALF(q->u2, q->v2, q->pad0, 0x29, 0x8F, 0x0000);
+                PS1_SET_BYTE_BYTE_HALF(q->u3, q->v3, q->pad1, 0x2F, 0x8F, 0x0000);
                 break;
             case 16:
-                *(u32 *)&q->u0 = 0x3E748931;
-                *(u32 *)&q->u1 = 0xD8937;
-                *(u32 *)&q->u2 = 0x8F31;
-                *(u32 *)&q->u3 = 0x8F37;
+                PS1_SET_BYTE_BYTE_HALF(q->u0, q->v0, q->clut, 0x31, 0x89, 0x3E74);
+                PS1_SET_BYTE_BYTE_HALF(q->u1, q->v1, q->tpage, 0x37, 0x89, 0x000D);
+                PS1_SET_BYTE_BYTE_HALF(q->u2, q->v2, q->pad0, 0x31, 0x8F, 0x0000);
+                PS1_SET_BYTE_BYTE_HALF(q->u3, q->v3, q->pad1, 0x37, 0x8F, 0x0000);
                 break;
             case 17:
-                *(u32 *)&q->u0 = 0x3E748939;
-                *(u32 *)&q->u1 = 0xD893F;
-                *(u32 *)&q->u2 = 0x8F39;
-                *(u32 *)&q->u3 = 0x8F3F;
+                PS1_SET_BYTE_BYTE_HALF(q->u0, q->v0, q->clut, 0x39, 0x89, 0x3E74);
+                PS1_SET_BYTE_BYTE_HALF(q->u1, q->v1, q->tpage, 0x3F, 0x89, 0x000D);
+                PS1_SET_BYTE_BYTE_HALF(q->u2, q->v2, q->pad0, 0x39, 0x8F, 0x0000);
+                PS1_SET_BYTE_BYTE_HALF(q->u3, q->v3, q->pad1, 0x3F, 0x8F, 0x0000);
                 break;
             case 18:
-                *(u32 *)&q->u0 = 0x3E748941;
-                *(u32 *)&q->u1 = 0xD8947;
-                *(u32 *)&q->u2 = 0x8F41;
-                *(u32 *)&q->u3 = 0x8F47;
+                PS1_SET_BYTE_BYTE_HALF(q->u0, q->v0, q->clut, 0x41, 0x89, 0x3E74);
+                PS1_SET_BYTE_BYTE_HALF(q->u1, q->v1, q->tpage, 0x47, 0x89, 0x000D);
+                PS1_SET_BYTE_BYTE_HALF(q->u2, q->v2, q->pad0, 0x41, 0x8F, 0x0000);
+                PS1_SET_BYTE_BYTE_HALF(q->u3, q->v3, q->pad1, 0x47, 0x8F, 0x0000);
                 break;
             case 19:
-                *(u32 *)&q->u0 = 0x3E748949;
-                *(u32 *)&q->u1 = 0xD894F;
-                *(u32 *)&q->u2 = 0x8F49;
-                *(u32 *)&q->u3 = 0x8F4F;
+                PS1_SET_BYTE_BYTE_HALF(q->u0, q->v0, q->clut, 0x49, 0x89, 0x3E74);
+                PS1_SET_BYTE_BYTE_HALF(q->u1, q->v1, q->tpage, 0x4F, 0x89, 0x000D);
+                PS1_SET_BYTE_BYTE_HALF(q->u2, q->v2, q->pad0, 0x49, 0x8F, 0x0000);
+                PS1_SET_BYTE_BYTE_HALF(q->u3, q->v3, q->pad1, 0x4F, 0x8F, 0x0000);
                 break;
             }
             PS1_ORDER();
@@ -10211,21 +10212,22 @@ void Map_view_draw_cells(RectU16 *pos, RectU16 *size, RectU16 *first_cell, RectU
     }
 
     PS1_ORDER();
-    area = PS1_P(DR_AREA, *MOJI_PRIM_PTR);
-    *MOJI_PRIM_PTR = PS1_A(area + 1);
-    PS1_ORDER();
-    r.x = frame->x;
-    r.y = frame->y + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 8);
-    r.w = frame->w;
-    r.h = frame->h;
-    SetDrawArea(area, &r);
-    PS1_ORDER();
-    ot = &PS1_P(DispBuf, *disp)->ot;
-    addPrim(ot, area);
+    {
+        /* Capture the old address before updating the cursor. Convert the next address to KSEG0. */
+        u32 packet_address = *MOJI_PRIM_PTR;
+        *MOJI_PRIM_PTR = PS1_A(PS1_P(DR_AREA, packet_address) + 1);
+        area = PS1_P(DR_AREA, packet_address);
+        PS1_ORDER();
+        r.x = frame->x;
+        r.y = frame->y + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 8);
+        r.w = frame->w;
+        r.h = frame->h;
+        SetDrawArea(area, &r);
+        PS1_ORDER();
+        ot = &PS1_P(DispBuf, *disp)->ot;
+        addPrim(ot, area);
+    }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_view_draw_cells);
-#endif
 
 /* a flat four-point polygon (Psy-Q POLY_F4): 0x18 bytes, tag + colour/code word + four (x, y) */
 typedef struct {

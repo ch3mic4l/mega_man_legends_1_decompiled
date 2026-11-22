@@ -223,7 +223,7 @@ s32 func_80030254(u8 *, StgRec *);
 void func_800322A8(u8 *, s32, s32);
 void func_801115A8(StgRec *arg0, u32 arg1);
 void func_80111634(StgRec *arg0, s32 arg1);
-s32 func_801116A4(StgRec *r);
+s32 Stg_walker_check_player_behind(StgRec *r);
 
 /* The per-frame step of a walking stage object (the same handler in six overlays; the object is unknown). It sends the object to state 6 when bit 0x20000000
  * of its flag word (sub->fC) is set and to state 4 when the hit check says so; otherwise it stores the distance to the player (sub->dist) and runs the sub-state f09:
@@ -258,7 +258,7 @@ void Stg_walker_step(StgRec *obj) {
         obj->f09 += 1;
         /* fallthrough */
     case 1:
-        if (!(func_801116A4(obj) & 0xFF)) {
+        if (!(Stg_walker_check_player_behind(obj) & 0xFF)) {
             return;
         }
         if (sub->dist < 0x12C) {
@@ -318,7 +318,7 @@ void Stg_walker_step(StgRec *obj) {
         }
         break;
     case 11:
-        if (!(func_801116A4(obj) & 0xFF)) {
+        if (!(Stg_walker_check_player_behind(obj) & 0xFF)) {
             break;
         }
     case 15:
@@ -677,7 +677,7 @@ s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
  * at +0x34 to +0x1C; with the byte at +0xAC nonzero func_800322A8(record, 0, 0) and f0B = 0; else
  * f0B += 1 and, at f0B >= 0x3D, func_800322A8(record, 1, 0), f09 = 0x14, the halfword at +0x34A =
  * (f56 + 0x800) & 0xFFF. Returns 0. */
-s32 func_801116A4(StgRec *r) {
+s32 Stg_walker_check_player_behind(StgRec *r) {
     s32 out[4];
     s16 params[3];
     u8 n;

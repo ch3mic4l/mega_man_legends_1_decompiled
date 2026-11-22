@@ -12,7 +12,7 @@
 #include "plwork.h"
 #include "actorhelpers.h"
 void func_80113A68(StgRec *);
-void func_80113AA4(StgRec *);
+void Stg_particle_emitter_step(StgRec *);
 void func_80113988(StgRec *);
 void Stg_leash_obj_hover(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
@@ -116,7 +116,7 @@ void func_80063F28(s32 arg0);
 void func_80053AA4(s32);
 void St0a_step_woods_scene_player_restore(StgRec *arg0);
 extern s16 D_80098A72;
-void func_801015D4(StgRec *arg0);
+void St0a_clear_woods_scene_skip_hold(StgRec *arg0);
 u8 *func_8001EAE8(u8 *arg0);
 void func_8003187C(u8 *rec);
 void func_80031A4C(u8 *rec);

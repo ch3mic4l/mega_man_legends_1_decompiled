@@ -22,15 +22,31 @@ fails with `timeout: the N s cap was used up before FILES started`; m7-orchharde
 usage: mergetests.py --base REV [--cap SECS] [--times TSV] [--failed FILE] [--dry-run]
 exit 0: no selection, or every selected test passed; 1: a test failed (the ids `tests/x.py::name` one per line in FILE and on the last
 stdout line), or the run hit its hard timeout (the cap); 2: usage or git error.
-MERGETESTS_PYTEST overrides the pytest command (default: tools/mml_temp.py run --timeout T pytest .venv/bin/python -m pytest).
+MERGETESTS_PYTEST overrides the pytest command (default: tools/mml_temp.py run --same-group --grace 30 --timeout T+40 pytest
+.venv/bin/python -m pytest; the extra 40 s are a backstop only).
+
+At the cap (m7-orchtool1; t232 and gate 163 on 2026-11-21): this script owns the deadline. It sends SIGINT to the pytest call's process
+group first, so pytest runs its finally blocks and fixture teardown (a killed tests/test_configure.py shifted-tree test had left
+build/us-pytest-shift behind), waits up to GRACE (30) s, then SIGKILLs the group. pytest runs with -v, so the progress names each test
+as it starts: the INCONCLUSIVE line names the test that was running when the cap hit. Any FAILED/ERROR outcome (-v) or F/E progress
+character (-q output) seen before the cap makes the run FAILED, never INCONCLUSIVE.
+m7-orchtool1fix: one supervisor. mml_temp runs pytest with --same-group, in the process group this script started, and this script
+returns only once that whole group is gone (after the SIGKILL too, however long it takes); the output goes to files, so a child that
+closes its descriptors or leaves them open cannot cut the wait short. The failures and the running test come first from
+pytest's own report hooks (tools/orch/pytest_hook/mergetests_hook.py, `-p mergetests_hook`: whole node ids, spaces too, as in
+`test_x[MML Coder]`), then from the progress text.
 """
 import argparse
+import contextlib
+import json
 import os
 from pathlib import Path
 import re
 import shlex
+import signal
 import subprocess
 import sys
+import tempfile
 import time
 
 DEFAULT_CAP = 600.0
@@ -40,6 +56,8 @@ FILTERS = {"tests/test_pc_shutdown.py": "not san"}      # a changed file run wit
 LONG_SECS = {"tests/test_team_sh.py": 600.0, "tests/test_session_cycle.py": 120.0}   # their cost without a stored time
 GENERIC = {"README.md", "__init__.py", "conftest.py", "Makefile.in", "CMakeLists.txt", "index.md", ".gitignore", "main.c", "main.py"}
 TEST = re.compile(r"tests/test_[^/]*\.py")
+GRACE = 30.0          # seconds from the SIGINT at the cap to SIGKILL
+BACKSTOP = 40.0       # mml_temp's own --timeout is the cap plus this: it never fires before GRACE has run out
 
 
 def git(*args):
@@ -108,15 +126,183 @@ def plan(selected, times, cap):
     return run, sorted(set(selected) - set(run))
 
 
+HOOK_DIR = Path(__file__).resolve().parent / "pytest_hook"      # mergetests_hook.py: pytest's report hooks write the events
+
+
 def pytest_cmd(timeout):
-    """The pytest command for one call, killed after TIMEOUT seconds (MERGETESTS_PYTEST overrides, without a timeout)."""
+    """The pytest command for one call that this script stops after TIMEOUT seconds (run_call): mml_temp with --same-group, so the
+    pytest process stays in the group run_call owns, a backstop timeout BACKSTOP s after the cap (MERGETESTS_PYTEST overrides)."""
     cmd = os.environ.get("MERGETESTS_PYTEST")
     if cmd:
         return shlex.split(cmd)
-    return [sys.executable, "tools/mml_temp.py", "run", "--timeout", str(timeout), "pytest", ".venv/bin/python", "-m", "pytest"]
+    return [sys.executable, "tools/mml_temp.py", "run", "--same-group", "--grace", f"{GRACE:g}", "--timeout",
+            f"{round(timeout + BACKSTOP, 3):g}", "pytest", ".venv/bin/python", "-m", "pytest"]
 
 
-FAILED = re.compile(r"^(?:FAILED|ERROR) (tests/\S+?)(?: - .*)?$", re.M)
+def group_members(pgid, proc="/proc"):
+    """{pid: state letter} of the processes in process group PGID (Linux /proc), or None when /proc cannot be read."""
+    try:
+        names = os.listdir(proc)
+    except OSError:
+        return None
+    out = {}
+    for n in names:
+        if not n.isdigit():
+            continue
+        try:
+            stat = Path(proc, n, "stat").read_text(errors="replace")
+        except OSError:                               # gone meanwhile
+            continue
+        fields = stat[stat.rfind(")") + 2:].split()   # after `pid (comm)`: state, ppid, pgrp, ...
+        if len(fields) > 2 and fields[2] == str(pgid):
+            out[int(n)] = fields[0]
+    return out
+
+
+def group_alive(p, proc="/proc"):
+    """True while process group P.pid (that run_call started) has a live member; P itself is reaped once it exits. A member that
+    has exited and waits only to be reaped (state Z, or X) is no live member (m7-orchtool2, review P3 #3): its parent, outside the
+    group, may never reap it and no signal clears it, so the wait would hang after pytest has gone."""
+    p.poll()
+    try:
+        os.killpg(p.pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    members = group_members(p.pid, proc)
+    if members is None:                               # no /proc: the signal probe is all there is
+        return True
+    return any(state not in ("Z", "X") for state in members.values())
+
+
+def wait_group(p, secs):
+    """Wait until P's process group is empty, at most SECS (None: no limit). True when it is."""
+    end = None if secs is None else time.monotonic() + secs
+    note = time.monotonic() + 30
+    while group_alive(p):
+        if end is not None and time.monotonic() >= end:
+            return False
+        if end is None and time.monotonic() >= note:
+            print(f"mergetests: process group {p.pid} still alive after SIGKILL; waiting", file=sys.stderr, flush=True)
+            note = time.monotonic() + 60
+        time.sleep(0.05)
+    return True
+
+
+def run_call(cmd, timeout):
+    """(returncode, stdout, stderr, hit the cap, events) for CMD stopped at TIMEOUT. CMD runs in a process group of its own that this
+    script alone supervises (m7-orchtool1fix, review P2 #3: the wrapper had started pytest in another group, so the kill at the cap
+    missed it): at the cap SIGINT to the group, GRACE s for it to empty, then SIGKILL, and this returns only once the group is empty,
+    however long that takes. The output goes to files, not pipes, so a child that closes or keeps them cannot block the read. EVENTS
+    is the text mergetests_hook wrote ($MERGETESTS_EVENTS)."""
+    with tempfile.TemporaryDirectory(prefix="mergetests-") as d:
+        ev = Path(d) / "events"
+        ev.write_text("")
+        env = dict(os.environ, MERGETESTS_EVENTS=str(ev),
+                   PYTHONPATH=os.pathsep.join(x for x in (str(HOOK_DIR), os.environ.get("PYTHONPATH")) if x))
+        with open(Path(d) / "out", "w+", encoding="utf-8", errors="replace") as fo, \
+                open(Path(d) / "err", "w+", encoding="utf-8", errors="replace") as fe:
+            p = subprocess.Popen(cmd, text=True, stdout=fo, stderr=fe, stdin=subprocess.DEVNULL, env=env, start_new_session=True)
+            capped = False
+            try:
+                p.wait(timeout=timeout)
+            except subprocess.TimeoutExpired:
+                capped = True
+                with contextlib.suppress(ProcessLookupError):
+                    os.killpg(p.pid, signal.SIGINT)
+                if not wait_group(p, GRACE):
+                    with contextlib.suppress(ProcessLookupError):
+                        os.killpg(p.pid, signal.SIGKILL)
+                    wait_group(p, None)
+            p.wait()
+            if group_alive(p):          # the command exited and left a member of its group running (the backstop timeout, a leak)
+                with contextlib.suppress(ProcessLookupError):
+                    os.killpg(p.pid, signal.SIGKILL)
+                wait_group(p, None)
+            fo.seek(0)
+            fe.seek(0)
+            return p.returncode, fo.read(), fe.read(), capped, ev.read_text(errors="replace")
+
+
+NODEID = r"tests/[^\s:]+\.py(?:::[^\s\[]+(?:\[[^\n]*?\])?)"      # a param id may hold spaces: `test_x[MML Coder]`
+FAILED = re.compile(rf"^(?:FAILED|ERROR) ({NODEID}|tests/[^\s:]+\.py)(?: - .*)?[ \t]*$", re.M)
+OUTCOME = r"(PASSED|FAILED|ERROR|SKIPPED|XFAIL|XPASS)"
+# a -v progress line, read from its end (m7-orchtool1fix2, review P2 #2): the node id runs up to the LAST outcome word, which only
+# an optional `[ NN%]` follows, so a bracket or a space inside the parameter id (`test_x[a[b]c] FAILED [ 50%]`) stays in the id
+NODE_LINE = re.compile(r"^tests/[^\s:]+\.py::\S")
+DONE_LINE = re.compile(rf"^(tests/[^\s:]+\.py::\S.*?)[ \t]+{OUTCOME}(?:[ \t]+\[\s*\d+%\])?[ \t]*$")
+QUIET = re.compile(r"^(tests/\S+\.py )?([.FEsxX]+)[ \t]*(?:\[\s*\d+%\])?[ \t]*$", re.M)                 # a -q progress line
+
+
+def hook_events(text):
+    """(failed ids, running test or None) from mergetests_hook's JSON lines; a torn last line is ignored."""
+    bad, running = [], None
+    for line in text.splitlines():
+        try:
+            kind, node = json.loads(line)
+        except (ValueError, TypeError):
+            continue
+        if kind == "failed":
+            bad.append(node)
+        elif kind == "start":
+            running = node
+        elif kind == "finish" and node == running:
+            running = None
+    return bad, running
+
+
+def bare_node(line):
+    """True when LINE is one whole pytest node id: `tests/F.py::name[::name...]` and an optional `[...]` that balances and closes
+    at the line's end (a torn `test_x[a [ 50%` or a trailing word `test_x UNKNOWN` is no node id)."""
+    m = re.fullmatch(r"tests/[^\s:]+\.py(?:::[^\s\[\]:]+)+(.*)", line)
+    if not m:
+        return False
+    rest = m.group(1)
+    if not rest:
+        return True
+    if not rest.startswith("["):
+        return False
+    depth = 0
+    for i, ch in enumerate(rest):
+        depth += (ch == "[") - (ch == "]")
+        if depth == 0:
+            return i == len(rest) - 1
+    return False
+
+
+def progress(stdout, events=""):
+    """(failed ids, running test or None) from a pytest run: the hook's EVENTS first (whole node ids, spaces too), then the progress
+    text: -v outcome words name the failed tests, a test line with no outcome yet is the one running; -q progress characters F/E count
+    as a failure without an id. A test line it cannot read (no outcome yet another test line follows, or an outcome word it does not
+    end with, or a `[ NN%]` suffix with no outcome it can read) is a failure too, named `unreadable progress line: ...`, so a capped
+    run with one is FAILED, never INCONCLUSIVE, whatever lines follow it."""
+    bad, running = hook_events(events)
+    # by construction (m7-orchtool1fix3, review P2 #4): every test line must be a completed one (DONE_LINE) except the LAST test
+    # line, which may be the running one only when it holds no outcome word and no `[ NN%]` completion suffix. Any other test line
+    # is unreadable and stays a failure whatever lines follow it (sticky: a later completion never clears it)
+    nodes = [x.rstrip() for x in stdout.splitlines() if NODE_LINE.match(x)]
+    # the last line may be the running test only when it is a bare node id, all of it (m7-orchtool2, review P2 #3): a test name, then
+    # at most one bracketed parameter id whose brackets balance and close at the end (spaces and nested brackets inside); the hook's
+    # running id, when it wrote one, counts as is
+    seen, unread = None, []
+    for i, line in enumerate(nodes):
+        m = DONE_LINE.match(line)
+        if m:
+            if m.group(2) in ("FAILED", "ERROR"):
+                bad.append(m.group(1))
+        elif i == len(nodes) - 1 and (line == running or bare_node(line)):
+            seen = line
+        else:
+            unread.append(line)
+    running = running or seen
+    bad += [f"unreadable progress line: {x[:160]}" for x in unread]
+    if not bad:
+        for m in QUIET.finditer(stdout):
+            if "F" in m.group(2) or "E" in m.group(2):
+                bad.append(f"{(m.group(1) or 'pytest progress ').strip()} showed {'F' if 'F' in m.group(2) else 'E'} before the cap")
+                break
+    return list(dict.fromkeys(bad)), running
 
 
 def main(argv=None):
@@ -166,18 +352,23 @@ def main(argv=None):
             ids.append(f"timeout: the {a.cap:g} s cap was used up before {' '.join(rest)} started")
             break
         left = round(left, 3)
-        p = subprocess.run([*pytest_cmd(left), "-q", "-p", "no:cacheprovider", "-rfE", *files], text=True, capture_output=True,
-                           stdin=subprocess.DEVNULL)
-        sys.stdout.write(p.stdout[-20000:])
-        sys.stdout.write(p.stderr[-4000:])
-        if p.returncode != 0:
-            found = list(dict.fromkeys(FAILED.findall(p.stdout)))
-            if p.returncode == 124 and not found:
+        rc, out, err, capped, events = run_call([*pytest_cmd(left), "-v", "-p", "no:cacheprovider", "-p", "mergetests_hook", "-rfE",
+                                                 *files], left)
+        sys.stdout.write(out[-20000:])
+        sys.stdout.write(err[-4000:])
+        capped = capped or rc == 124
+        if rc != 0 or capped:
+            bad, running = progress(out, events)
+            found = list(dict.fromkeys(FAILED.findall(out) + bad))
+            if capped and not found:
                 # the cap ran out with no failure seen: inconclusive, not a failure (t193/t194 2026-11-20 aborted on bare timeouts);
                 # the merge goes on and the gate runs the full suite
-                print(f"mergetests: INCONCLUSIVE timeout after {left} s with no failure; the gate covers the rest")
+                print(f"mergetests: INCONCLUSIVE timeout after {left} s with no failure (running: {running or 'not known'}; "
+                      f"stopped with SIGINT, SIGKILL after {GRACE:g} s); the gate covers the rest")
                 return 0
-            ids += found or [f"pytest exit {p.returncode}"]
+            if capped:
+                print(f"mergetests: the {left} s cap hit (running: {running or 'not known'}) after a failure; the run FAILED")
+            ids += found or [f"pytest exit {rc}"]
             break
     if not ids:
         print(f"mergetests: {len(run)} test files passed")
