@@ -1673,7 +1673,7 @@ void func_80117EFC(StgRec *r) {
             r->state = st | 2;
             func_80017C30(8);
             r->f05 = 0;
-            r->f04 = (u8) (r->f04 + 1);
+            r->f04 = r->f04 + 1;
         }
         func_8001EC0C();
         break;
@@ -1688,11 +1688,11 @@ void func_80117EFC(StgRec *r) {
             if (!(st & 0x80) && (st & 1)) {
                 func_80017C30(8);
                 r->f05 = 0;
-                r->f04 = (u8) (r->f04 + 1);
+                r->f04 = r->f04 + 1;
             }
         } else {
             r->f05 = 0;
-            r->f04 = (u8) (r->f04 + 1);
+            r->f04 = r->f04 + 1;
         }
         func_8001EC0C();
         break;
@@ -2259,7 +2259,7 @@ void func_80118EC0(StgRec *r) {
             r->state = st | 2;
             func_80017C30(8);
             r->f05 = 0;
-            r->f04 = (u8) (r->f04 + 1);
+            r->f04 = r->f04 + 1;
         }
         func_8001EC0C();
         break;
@@ -2274,11 +2274,11 @@ void func_80118EC0(StgRec *r) {
             if (!(st & 0x80) && (st & 1)) {
                 func_80017C30(8);
                 r->f05 = 0;
-                r->f04 = (u8) (r->f04 + 1);
+                r->f04 = r->f04 + 1;
             }
         } else {
             r->f05 = 0;
-            r->f04 = (u8) (r->f04 + 1);
+            r->f04 = r->f04 + 1;
         }
         func_8001EC0C();
         break;
