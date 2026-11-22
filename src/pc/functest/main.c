@@ -593,6 +593,7 @@ static const struct {
     {"st09_Stg_actor_init", functest_st09_Stg_actor_init},
     {"st09_Stg_timed_turn_to_player", functest_st09_Stg_timed_turn_to_player},
     {"st09_func_8010E248", functest_st09_func_8010E248},
+    {"st09_Stg_actor_face_player_fadeout", functest_st09_Stg_actor_face_player_fadeout},
     {"st13_Stg_actor_fade_step", functest_st13_Stg_actor_fade_step},
     {"st13_Stg_actor_face_player_fade", functest_st13_Stg_actor_face_player_fade},
     {"st13_Stg_actor_update_fade", functest_st13_Stg_actor_update_fade},
