@@ -1443,6 +1443,8 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle11 r1: st1a `text_80127AE4.c` kind 0x3B vertical callback 801281F8 only | in progress |
 | lane4 | m7-stgsingle11 r1: st15 `text.c` spinning actor callback 80101FA4 only | in progress |
 | lane4 | m7-stgsingle11 r1: st18 `text.c` callbacks 80100318, 801004C8 and 80101C08, and the declaration and call for 801004C8 | in progress |
+| lane4 | m7-stgsingle11 r1: st17 `text_8011552C.c` scene-data 03 and 06 timelines 80117EFC and 80118EC0 | in progress |
+| lane4 | m7-stgsingle11 r1: st17 `text_8010702C.c` text cursors 801074B8 and 80108504 and their callers; `text_80109334.c` cursor 801098F4 and its call; PC wrapper and double entries for all three | in progress |
 
 
 ## Coordination point: `game_80037534.c`
