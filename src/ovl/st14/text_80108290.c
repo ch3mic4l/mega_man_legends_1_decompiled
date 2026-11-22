@@ -520,7 +520,7 @@ typedef void StgU8Fn(u8 *); /* D_80115B34 holds func_80109AEC, which takes the r
 /* Saves the record's pos, fix and rot into pos2, fix2 and rot2, then runs the D_80115B34
  * handler for f08. When f03 == 2 and f08 != 0 it also plays sounds 0x190/0x191 (func_8001A050)
  * from the bytes at +0x64/+0x67, and it clears the word at +0x350 at the end. */
-void func_80108E68(ObjHdr *hdr) {
+void Stg_actor_variant_run(ObjHdr *hdr) {
     u8 *h = (u8 *)hdr; /* PS1-layout */
     StgRec *rec = (StgRec *)h; /* PS1-layout */
     StgMove *m = (StgMove *)h; /* PS1-layout */

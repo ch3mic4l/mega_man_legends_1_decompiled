@@ -513,7 +513,7 @@ s32 Stg_interactive_object_spawn_ahead(StgRec *rec) {
 extern u32 D_8011DFFC[];
 
 /* Per-frame update: saves pos to +0x2C, f1C..f28 to +0x34..+0x40 and the position at +0x54 to +0x5C; f15E = 0x4210; f1DA = rand(). With f03 == 2 and f08 nonzero, f00 |= 2 before the dispatch. Calls the handler D_8011DFFC[f08]. With f03 == 2 and f08 nonzero afterwards: when the byte at +0x67 is nonzero and the byte at +0x64 is 0, sound 0x190 at pos and +0x67 = 0; when +0x67 is 0 and +0x64 is above 0, sound 0x191 and +0x67 = 1; when f15E is negative as a halfword and the byte at +0x66 is 0, f00 &= 0xFD. With f03 == 2, the word at +0x350 having the address mask sets f15E = 0x7FFF. The word at +0x350 is cleared. */
-void func_8010AD14(ObjHdr *h) {
+void Stg_actor_variant_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u8 *p348;
     u8 *p64;

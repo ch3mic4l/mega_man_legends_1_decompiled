@@ -4217,7 +4217,7 @@ extern u32 D_80118480[];
  * record's position when it turns positive and 0x190 when it is back to zero, the byte at +0x67 remembering which one was played. If the colour has bit 15
  * set and the byte at +0x66 is zero, the flag bit is cleared again. For a record of type 2 (any mode) a nonzero low 24 bits of the word at +0x350 force the colour to 0x7FFF. The word
  * at +0x350 is cleared last. `ext` is the group at +0x348. The object is not known, so the function keeps its address name. */
-void func_8010C764(ObjHdr *h) {
+void Stg_actor_variant_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h; /* table handler type */
     s8 *flash;
     u8 *ext;

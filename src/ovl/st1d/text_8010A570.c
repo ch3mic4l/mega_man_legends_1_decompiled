@@ -1419,7 +1419,7 @@ void func_8010D084(u8 *rec) {
  * plays sound 0x190 or 0x191 on changes of the byte at +0x67 against the (s8) byte at +0x64, and
  * clears mask 0x02 of f00 when f15E (as s16) has mask 0x8000 and the byte at +0x66 is 0. For f03
  * == 2 a nonzero word at +0x350 & 0x00FFFFFF sets f15E = 0x7FFF. Finally the word at +0x350 = 0. */
-void func_8010D0A4(ObjHdr *h) {
+void Stg_actor_variant_run_alt(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     s8 *channels;
     u8 *tail_bytes;

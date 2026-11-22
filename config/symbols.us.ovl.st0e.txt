@@ -58,3 +58,4 @@ St0e_apply_burst_actor_damage = 0x80108820; // type:func
 St0e_step_cardon_proximity_bursts = 0x80108980; // type:func
 St0e_init_cardon_interaction_prompt = 0x80108D30; // type:func
 St0e_init_stacked_billboards = 0x801078A8; // type:func
+Stg_actor_variant_run = 0x8010254C; // type:func

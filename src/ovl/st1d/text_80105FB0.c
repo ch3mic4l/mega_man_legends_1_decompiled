@@ -1119,7 +1119,7 @@ extern u32 D_80114CB0[];
  * and 0x191 as the signed byte at +0x64 leaves and re-enters zero (the byte at +0x67 remembers which), clears f00 bit 1 when
  * f15E has bit 0x8000 and the byte at +0x66 is 0, and sets f15E to 0x7FFF when the tail word +0x350 has an address in it;
  * clears that tail word. */
-void func_80108498(ObjHdr *h) {
+void Stg_actor_variant_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     s8 *snd;
     u8 *tail;
