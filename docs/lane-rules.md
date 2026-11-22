@@ -35,7 +35,8 @@ sides at merge time. Put the last `branchclash:` line in your report. A brief th
 changed" means this rule.
 
 **Naming tasks: preflight (retro 2026-11-21).** At Tested, run `.venv/bin/python tools/namepreflight.py BASE..<tip>` (add `--skipped <your report>`
-once it lists the deferrals) and paste its table, skipped-file list and last line into the report; an `UNRELEASED` row is a deferral or a cited release.
+once it lists the deferrals) and paste its table, skipped-file list and last line into the report; an `UNRELEASED` row is a deferral (a task merge is no release:
+only a `docs/claims.md` row closed at or before the rename's parent releases it).
 
 **Per function: a second sheet (split 2026-11-15, lower token use).** The function rules (the refused-forms checklist, the MATCHING
 rulings, FUNCTIONAL tests, the naming pass, the time box, the lints before each commit and before the report) are in
