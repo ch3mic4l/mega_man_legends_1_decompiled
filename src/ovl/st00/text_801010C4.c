@@ -797,24 +797,24 @@ extern u8 D_8011BB14[0x28];
 extern u8 D_8011BB3C[];
 extern u8 D_8011BE44[];
 
-/* Installs the two actors and timed cues for the first ruin exit scene.
- * Clears the player control flags and resets the scene counters
- * before the controller begins dispatching the cues. */
-void St00_setup_ruin_exit_scene(TitleCtl *scene) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+/* Clears the low two bits of f00 in the record D_800B51B0, calls func_8001E6C0(0, 0, 0), stores the address of D_8011BB3C in D_800BC7F0,
+ * sets D_800C3588 to 2, calls func_8001EAE8 for D_8011BB14 and D_8011BB14 + 0x14, stores the address of D_8011BE44 in the callback field
+ * cb and clears f0B, f0A and f0C. */
+void func_80101F7C(TitleCtl *c) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
     /* unused frame slot shared with the sibling functions Stg_kind_actor_update, func_80106584, Stg_two_child_actor_step_hud (in this unit): the same 40 B frame, registers saved at sp+24/28/32, unused local area sp+16..23, sp+36..39 */
     s32 pad[2]; /* unused: the original frame is 8 bytes larger than the C needs */
 
-    player->f00 &= 0xFC;
+    pl->f00 &= 0xFC;
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_8011BB3C);
     D_800C3588 = 2;
     func_8001EAE8(D_8011BB14);
     func_8001EAE8(D_8011BB14 + 0x14);
-    scene->cb = PS1_A(D_8011BE44);
-    scene->f0B = 0;
-    scene->f0A = 0;
-    scene->f0C = 0;
+    c->cb = PS1_A(D_8011BE44);
+    c->f0B = 0;
+    c->f0A = 0;
+    c->f0C = 0;
 }
 
 
@@ -833,7 +833,7 @@ void Player_refill_life(void);
 /* State machine on the state byte, states 0..6 (an unknown state returns). 0 calls func_8005D7C0
  * and steps once func_80042238 on the player record returns nonzero; 1 calls func_8001B33C and
  * Cd_enqueue_4_id(0x20000001) and steps; 2 steps and sets f0C to 0x1E once func_8001D878 returns
- * nonzero; 3 counts f0C down and steps at 0; 4 calls St00_setup_ruin_exit_scene, steps and falls into 5. State
+ * nonzero; 3 counts f0C down and steps at 0; 4 calls func_80101F7C, steps and falls into 5. State
  * 5 steps once D_80098A72 == 0 and (f08 == 0xFF or func_8001DE84() != 0), calling
  * func_80017C30(10), and falls into state 6, which runs func_80102018, func_8001EC0C and
  * func_8001F070; if the state is 6 by then and D_80098A72 == 0 it calls Player_refill_life, sets the
@@ -864,7 +864,7 @@ void func_80102058(TitleCtl *ctl) {
         }
         return;
     case 4:
-        St00_setup_ruin_exit_scene(ctl);
+        func_80101F7C(ctl);
         ctl->state++;
         /* fallthrough */
     case 5:
