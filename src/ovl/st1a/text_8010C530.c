@@ -867,35 +867,31 @@ void func_8010DD24(StgRec *r) {
 /* Ground check: builds a flag word at +0x35C (bit 0 when func_8004B414 returns a bit in 0xF00). If f74 is 0, compares the
  * ground height from func_80048E6C with the halfword at +0x2E: equal snaps pos.y and fix.y to it; unequal with pad75[0] == 0
  * restores pos/fix from pos2/fix2 and sets bit 2 of the flag word. Then (still only when f74 is 0) sets bit 1 of the flag word. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FAKEMATCH(ps1-split, D7, edited body): the flag word over f35C/f35E and over the tail's f14/f16 and the high half of f2C through PS1_SET_HALF_PAIR / PS1_OR_HALF_PAIR_WORD / PS1_GET_WORD_HI_S16 (R1, user 2026-11-19); the tail pointer taken before func_8004B414 and used after it (D7, refused 2026-11-02). Functest st1a_Stg_ground_check_flags. */
 void Stg_ground_check_flags(StgRec *r) {
-    u8 *s1;
+    StgSubTail *tail;
     s32 v;
 
-    *(u32 *)((u8 *)r + 0x35C) = 0; /* PS1-layout */
-    s1 = (u8 *)r + 0x348; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->f35C, r->f35E, 0, 0);
+    tail = (StgSubTail *)((u8 *)r + 0x348); /* PS1-layout: the record tail from +0x348 */
     if (func_8004B414((u8 *)r) & 0xF00) {
-        *(u32 *)((u8 *)r + 0x35C) |= 1; /* PS1-layout */
+        PS1_OR_HALF_PAIR_WORD(r->f35C, r->f35E, 1);
     }
     if ((s8)r->f74 == 0) {
         v = func_80048E6C((u8 *)r);
-        if (v != *(s16 *)((u8 *)r + 0x2E)) { /* PS1-layout */
+        if (v != PS1_GET_WORD_HI_S16(r->f2C)) {
             if ((s8)r->f75 == 0) {
-                ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
-                ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
-                *(u32 *)((u8 *)r + 0x35C) |= 4; /* PS1-layout */
+                ((StgMove *)r)->pos = ((StgMove *)r)->pos2; /* PS1-layout */
+                ((StgMove *)r)->fix = ((StgMove *)r)->fix2; /* PS1-layout */
+                PS1_OR_HALF_PAIR_WORD(r->f35C, r->f35E, 4);
             }
         } else {
-            ((StgMove *)r)->pos.y = v;
-            ((StgMove *)r)->fix.y = (s32)((u32)v << 0x10);
+            ((StgMove *)r)->pos.y = v; /* PS1-layout */
+            ((StgMove *)r)->fix.y = (s32)((u32)v << 0x10); /* PS1-layout */
         }
-        *(u32 *)(s1 + 0x14) |= 2; /* PS1-layout */
+        PS1_OR_HALF_PAIR_WORD(tail->f14, tail->f16, 2);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_ground_check_flags);
-#endif
 
 /* When the word at +0x358 is nonzero: fAC = 1, f44 = 0x20, f46 = 0, f4E = 0, f09 = 3, state = 0. */
 void func_8010DEA4(StgRec *obj) {
@@ -1410,21 +1406,20 @@ void func_8010EB74(StgRec *rec) {
     }
 }
 
-/* Calls Stg_enemy_hit_step(obj) (read as an s8): when negative, sets f08 = 5, f09 = 0 and returns.
- * Otherwise calls D_80131EB8[f09](obj), then decrements sub.f4 and f350, each only when
- * nonzero. */
-void func_8010EC5C(StgRec *obj) {
-    if ((s8)Stg_enemy_hit_step(obj) < 0) {
-        obj->f08 = 5;
-        obj->f09 = 0;
+/* Mode 2 of the ground object (f08 2: the shot sequence; its f09 steps aim at the player and spawn a shot): goes to mode 5 when
+ * Stg_enemy_hit_step's byte is negative, else runs the f09 step, then counts down sub.f4 (the mode's timer) and f350 (the shot cooldown). */
+void Stg_ground_obj_mode2_run(StgRec *rec) {
+    if ((s8)Stg_enemy_hit_step(rec) < 0) {
+        rec->f08 = 5;
+        rec->f09 = 0;
         return;
     }
-    PS1_FN(StgFn, D_80131EB8[obj->f09])(obj);
-    if (obj->sub.f4 != 0) {
-        obj->sub.f4 -= 1;
+    PS1_FN(StgFn, D_80131EB8[rec->f09])(rec);
+    if (rec->sub.f4 != 0) {
+        rec->sub.f4 -= 1;
     }
-    if (obj->f350 != 0) {
-        obj->f350 -= 1;
+    if (rec->f350 != 0) {
+        rec->f350 -= 1;
     }
 }
 
@@ -1517,41 +1512,39 @@ void func_8010EE8C(StgRec *rec) {
     }
 }
 
-/* When fA7 is negative: sets fAC = 2 and increments f09. */
-void func_8010EF90(StgRec *rec) {
+/* Mode 2 step 4 (after the step that spawns the shot): on the animation's end (fA7 negative) fAC = 2 and the next step. */
+void Stg_ground_obj_mode2_after_shot(StgRec *rec) {
     if (rec->fA7 < 0) {
         rec->fAC = 2;
-        rec->f09 = (u8) (rec->f09 + 1);
+        rec->f09 = rec->f09 + 1;
     }
 }
 
-/* When fA7 is negative: sets fAC = 1 and f09 = 1; when sub.f4 is also 0, sets f08 = 3 if f03 is
- * nonzero else 6, and f09 = 0. */
-void func_8010EFB8(StgRec *obj) {
-    if (obj->fA7 < 0) {
-        obj->fAC = 1;
-        obj->f09 = 1;
-        if (obj->sub.f4 == 0) {
-            if (obj->f03 != 0) {
-                obj->f08 = 3;
+/* Last mode-2 step: on the animation's end goes back to step 1 (fAC = 1) for another shot; once the timer sub.f4 is 0 it leaves
+ * for mode 3 (tethered: f03 set) or mode 6. */
+void Stg_ground_obj_mode2_repeat(StgRec *rec) {
+    if (rec->fA7 < 0) {
+        rec->fAC = 1;
+        rec->f09 = 1;
+        if (rec->sub.f4 == 0) {
+            if (rec->f03 != 0) {
+                rec->f08 = 3;
             } else {
-                obj->f08 = 6;
+                rec->f08 = 6;
             }
-            obj->f09 = 0;
+            rec->f09 = 0;
         }
     }
 }
 
-/* Calls func_8010FC90(rec) (an s8). When the result is negative it sets f08 = 4, f09 = 0, fAC =
- * 9, sub.f4 = 0, clears mask 0x02 of sub.flags and returns. When the result is 0 and
- * Stg_enemy_hit_step(rec) (an s8) is negative it sets f08 = 5, f09 = 0 and returns. In every other
- * case it calls D_80131ED0[f09](rec). */
-void func_8010EFFC(StgRec *rec) {
-    s32 step_result;
+/* Mode 3 of the ground object (f08 3, entered from mode 2 only when tethered, f03): a negative Stg_ground_obj_take_push_hit sends it
+ * to mode 4 (fAC 9, sub flag 2 cleared); with no push hit, a negative Stg_enemy_hit_step byte to mode 5; else runs its f09 step. */
+void Stg_ground_obj_mode3_run(StgRec *rec) {
+    s32 push;
 
-    step_result = func_8010FC90(rec);
-    if (step_result != 0) {
-        if (step_result < 0) {
+    push = Stg_ground_obj_take_push_hit(rec);
+    if (push != 0) {
+        if (push < 0) {
             rec->f08 = 4;
             rec->f09 = 0;
             rec->fAC = 9;
@@ -1567,25 +1560,23 @@ void func_8010EFFC(StgRec *rec) {
     PS1_FN(StgFn, D_80131ED0[rec->f09])(rec);
 }
 
-/* Sets fAC = 5, sets mask 0x02 of sub.flags, sets sub.f4 = (the halfword at +0x34A & 0x1F) +
- * 0x1E and increments f09. */
-void func_8010F0A4(StgRec *rec) {
-    u8 n = rec->f09;
-    u16 flags;
-    u16 h;
+/* Mode 3 step 0: fAC = 5, sub flag 2 set, the timer sub.f4 = (the halfword at +0x34A & 0x1F) + 0x1E; next step. */
+void Stg_ground_obj_mode3_start(StgRec *rec) {
+    u32 next_step = rec->f09;
+    u32 flags;
+    u32 seed;
 
     rec->fAC = 5;
     flags = rec->sub.flags;
-    h = *(u16 *)((u8 *)rec + 0x34A); /* PS1-layout */
-    n = (u8) (n + 1);
-    rec->sub.flags = (u16) (flags | 2);
-    rec->sub.f4 = (s16) ((h & 0x1F) + 0x1E);
-    rec->f09 = n;
+    seed = *(u16 *)((u8 *)rec + 0x34A); /* PS1-layout */
+    next_step = next_step + 1;
+    rec->sub.flags = flags | 2;
+    rec->sub.f4 = (seed & 0x1F) + 0x1E;
+    rec->f09 = next_step;
 }
 
-/* When fA7 is negative: decrements sub.f4 and, when it reaches 0, sets fAC = 0 and increments
- * f09. */
-void func_8010F0D8(StgRec *rec) {
+/* Mode 3 step 1: on each animation end counts the timer sub.f4 down; at 0, fAC = 0 and the next step. */
+void Stg_ground_obj_mode3_count_down(StgRec *rec) {
     /* Widening the countdown gives 1 differing line (68 B either way). */
     s16 remaining;
 
@@ -1599,49 +1590,51 @@ void func_8010F0D8(StgRec *rec) {
     }
 }
 
-/* When fA7 is negative: sets f08 = 1, f09 = 0 and clears mask 0x02 of sub.flags. */
-void func_8010F11C(StgRec *r) {
-    if (r->fA7 < 0) {
-        r->f08 = 1;
-        r->f09 = 0;
-        r->sub.flags &= 0xFFFD;
+/* Mode 3 step 2: on the animation's end back to mode 1 (f09 0), sub flag 2 cleared. */
+void Stg_ground_obj_mode3_end(StgRec *rec) {
+    if (rec->fA7 < 0) {
+        rec->f08 = 1;
+        rec->f09 = 0;
+        rec->sub.flags &= 0xFFFD;
     }
 }
 
-/* Stepped forward drift: the scale follows the sub step count; the mode is chosen from the facing flag when the animation ends. */
-void func_8010F148(StgRec *r) {
-    s16 sp; /* s16: as s32 22 lines differ */
-    s16 n; /* s16: as s32 10 lines differ, 256 vs 248 B */
+/* Mode 4 of the ground object (after Stg_ground_obj_take_push_hit returned -1): moves along the push heading f354 at a speed set by
+ * the frame count sub.f4 (0, 7, 9, 6, 3, then 0); on the animation's end mode 2 (untethered) or 6 (tethered, f03). A negative
+ * Stg_enemy_hit_step byte sends it to mode 5. */
+void Stg_ground_obj_mode4_pushed(StgRec *rec) {
+    s16 speed; /* s16: as s32 22 lines differ */
+    s16 frame; /* s16: as s32 10 lines differ, 256 vs 248 B */
 
-    if (!((s32)((u32)Stg_enemy_hit_step(r) << 0x18) < 0)) {
-        n = r->sub.f4 + 1;
-        sp = -(n < 0x1B) & 3;
-        r->sub.f4 = n;
-        if (n < 0x15) {
-            sp = 6;
+    if (!((s32)((u32)Stg_enemy_hit_step(rec) << 0x18) < 0)) {
+        frame = rec->sub.f4 + 1;
+        speed = -(frame < 0x1B) & 3;
+        rec->sub.f4 = frame;
+        if (frame < 0x15) {
+            speed = 6;
         }
-        if (n < 0xF) {
-            sp = 9;
+        if (frame < 0xF) {
+            speed = 9;
         }
-        if (n < 9) {
-            sp = 7;
+        if (frame < 9) {
+            speed = 7;
         }
-        if (n < 4) {
-            sp = 0;
+        if (frame < 4) {
+            speed = 0;
         }
-        r->pos.x = r->pos.x + ((rsin(*(s32 *)&r->f354 + 0x800) * sp) >> 0xC);
-        r->pos.z = r->pos.z + ((rcos(*(s32 *)&r->f354 + 0x800) * sp) >> 0xC);
-        if (r->fA7 < 0) {
-            if (r->f03 == 0) {
-                r->f08 = 2;
+        rec->pos.x = rec->pos.x + ((rsin(*(s32 *)&rec->f354 + 0x800) * speed) >> 0xC);
+        rec->pos.z = rec->pos.z + ((rcos(*(s32 *)&rec->f354 + 0x800) * speed) >> 0xC);
+        if (rec->fA7 < 0) {
+            if (rec->f03 == 0) {
+                rec->f08 = 2;
             } else {
-                r->f08 = 6;
+                rec->f08 = 6;
             }
-            r->f09 = 0;
+            rec->f09 = 0;
         }
     } else {
-        r->f08 = 5;
-        r->f09 = 0;
+        rec->f08 = 5;
+        rec->f09 = 0;
     }
 }
 
@@ -1651,59 +1644,60 @@ void Stg_ground_obj_mode5_run(StgRec *obj) {
     PS1_FN(StgFn, D_80131EDC[obj->f09])(obj);
 }
 
-/* Sets fAC = 0xD when mask 0x08 of sub.flags is set, else 0xA; sets f74 = 1, sub.f4 = 0, sub.f6
- * = 0 and increments f09. */
-void func_8010F284(StgRec *obj) {
-    StgSub *sub = &obj->sub;
+/* Mode 5 step 0 (the knock-back after a hit, Stg_enemy_hit_step negative): fAC = 0xD with sub flag 8, else 0xA; f74 = 1 (no ground
+ * follow in Stg_ground_obj_run), both sub counters cleared; next step. */
+void Stg_ground_obj_mode5_start(StgRec *rec) {
+    StgSub *sub = &rec->sub;
 
     if (sub->flags & 8) {
-        obj->fAC = 0xD;
+        rec->fAC = 0xD;
     } else {
-        obj->fAC = 0xA;
+        rec->fAC = 0xA;
     }
-    obj->f74 = 1;
+    rec->f74 = 1;
     sub->f4 = 0;
     sub->f6 = 0;
-    obj->f09++;
+    rec->f09++;
 }
 
-/* Stepped drift and rise: forward scale and height step follow the two sub counters; the mode comes from the flags. */
-void func_8010F2CC(StgRec *r) {
-    s16 sc; /* s16: as s32 26 lines differ */
+/* Mode 5 step 1: thrown along f354 (speed 0x38 for 5 frames, 0x18 to frame 8, then 0) with a hop: y - 0x15 a frame for 5 frames (up:
+ * negative Y is up), then + 0x15 to frame 8. On the animation's end fAC = 0xB (0xE with sub flag 8), f74 = 0, next step. */
+void Stg_ground_obj_mode5_hop_back(StgRec *rec) {
+    s16 speed; /* s16: as s32 26 lines differ */
     s32 dy;
-    s16 a; /* s16: as s32 17 lines differ */
-    s32 b;
-    s32 lo;
-    u16 n; /* u16: as u32 5 lines differ */
+    s16 frame; /* s16: as s32 17 lines differ */
+    s32 hop_frame;
+    s32 step_z;
+    u16 next_hop; /* u16: as u32 5 lines differ */
 
-    a = r->sub.f4;
+    frame = rec->sub.f4;
     dy = 0;
-    sc = -(a < 9) & 0x18;
-    if (a < 5) {
-        sc = 0x38;
+    speed = -(frame < 9) & 0x18;
+    if (frame < 5) {
+        speed = 0x38;
     }
-    b = r->sub.f6; /* read once: rereading f6 at each use is 27 lines off, 280 vs 276 B */
-    if (b < 9) {
+    hop_frame = rec->sub.f6; /* read once: rereading f6 at each use is 27 lines off, 280 vs 276 B */
+    if (hop_frame < 9) {
         dy = 0x15;
     }
-    if (b < 5) {
+    if (hop_frame < 5) {
         dy = -0x15;
     }
-    r->sub.f4 = a + 1;
-    n = r->sub.f6 + 1;
-    r->sub.f6 = n;
-    r->pos.x = r->pos.x + ((rsin(*(s32 *)&r->f354 + 0x800) * sc) >> 0xC);
-    lo = rcos(*(s32 *)&r->f354 + 0x800) * sc;
-    r->pos.y = r->pos.y + dy;
-    r->pos.z = r->pos.z + (lo >> 0xC);
-    if (r->fA7 < 0) {
-        if (!(r->sub.flags & 8)) {
-            r->fAC = 0xB;
+    rec->sub.f4 = frame + 1;
+    next_hop = rec->sub.f6 + 1;
+    rec->sub.f6 = next_hop;
+    rec->pos.x = rec->pos.x + ((rsin(*(s32 *)&rec->f354 + 0x800) * speed) >> 0xC);
+    step_z = rcos(*(s32 *)&rec->f354 + 0x800) * speed;
+    rec->pos.y = rec->pos.y + dy;
+    rec->pos.z = rec->pos.z + (step_z >> 0xC);
+    if (rec->fA7 < 0) {
+        if (!(rec->sub.flags & 8)) {
+            rec->fAC = 0xB;
         } else {
-            r->fAC = 0xE;
+            rec->fAC = 0xE;
         }
-        r->f74 = 0;
-        r->f09++;
+        rec->f74 = 0;
+        rec->f09++;
     }
 }
 
@@ -1775,13 +1769,11 @@ void Stg_push_step(StgRec *obj) {
     }
 }
 
-/* When f03 is nonzero: calls func_8001A050(0xA3, &pos) once for each of the words at +0x368 and
- * +0x378 that has any of mask 0x38000000 set. When f03 is 0: func_8010FC90 (an s8) negative sets
- * f08 = 4, f09 = 0, fAC = 9, sub.f4 = 0, clears mask 0x02 of sub.flags and returns;
- * func_8010FC90 equal to 0 with Stg_enemy_hit_step (an s8) negative sets f08 = 5, f09 = 0 and
- * returns. Every other path ends by calling D_80131EEC[f09](rec). */
-void func_8010F5C8(StgRec *rec) {
-    s32 step_result;
+/* Mode 6 of the ground object (a walk, toward the home point when tethered): a tethered one (f03) only plays sound 0xA3 for each hit
+ * word (+0x368, +0x378) with mask 0x38000000; an untethered one goes to mode 4 on a negative Stg_ground_obj_take_push_hit and to
+ * mode 5 on a negative Stg_enemy_hit_step byte. Then runs its f09 step. */
+void Stg_ground_obj_mode6_run(StgRec *rec) {
+    s32 push;
 
     if (rec->f03 != 0) {
         if (*(u32 *)((u8 *)rec + 0x368) /* PS1-layout */ & 0x38000000) {
@@ -1791,9 +1783,9 @@ void func_8010F5C8(StgRec *rec) {
             func_8001A050(0xA3, &rec->pos);
         }
     } else {
-        step_result = func_8010FC90(rec);
-        if (step_result != 0) {
-            if (step_result < 0) {
+        push = Stg_ground_obj_take_push_hit(rec);
+        if (push != 0) {
+            if (push < 0) {
                 rec->f08 = 4;
                 rec->f09 = 0;
                 rec->fAC = 9;
@@ -1810,11 +1802,11 @@ void func_8010F5C8(StgRec *rec) {
     PS1_FN(StgFn, D_80131EEC[rec->f09])(rec);
 }
 
-/* When f03 is nonzero: f56 = (f56 + (s16) func_80031BEC(pos, the point at +0x398, f56, 0x100)) &
- * 0xFFF. Then sets fAC = 6, sets mask 0x02 of sub.flags and increments f09. */
-void func_8010F6CC(StgRec *rec) {
+/* Mode 6 step 0: a tethered one (f03) turns toward its home point (+0x398, set by Stg_ground_obj_init; up to 0x100); fAC = 6, sub
+ * flag 2 set, next step. */
+void Stg_ground_obj_mode6_start(StgRec *rec) {
     if (rec->f03 != 0) {
-        rec->f56 = (rec->f56 + (s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0x398) /* PS1-layout */, rec->f56, 0x100)) & 0xFFF;
+        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0x398) /* PS1-layout */, rec->f56, 0x100)) & 0xFFF;
     }
     rec->fAC = 6;
     rec->sub.flags |= 2;
@@ -1922,17 +1914,18 @@ void func_8010F9A8(StgRec *r) {
     }
 }
 
-/* When fA7 is negative: sets f08 = 2, f09 = 0 and clears mask 0x02 of sub.flags. */
-void func_8010FAB0(StgRec *r) {
-    if (r->fA7 < 0) {
-        r->f08 = 2;
-        r->f09 = 0;
-        r->sub.flags &= 0xFFFD;
+/* Mode 6 step 3: on the animation's end goes to mode 2 (the shot sequence), sub flag 2 cleared. */
+void Stg_ground_obj_mode6_end(StgRec *rec) {
+    if (rec->fA7 < 0) {
+        rec->f08 = 2;
+        rec->f09 = 0;
+        rec->sub.flags &= 0xFFFD;
     }
 }
 
-/* Calls func_80047148(rec, rec + 0x180), then func_80031824(rec). */
-void func_8010FADC(StgRec *obj) {
+/* Mode 7 of the ground object (after func_8010F3E0's defeat): func_80047148 (record, record + 0x180), then hands
+ * the record back to its pool (func_80031824, the deferred release). */
+void Stg_ground_obj_mode7_release(StgRec *obj) {
     u8 *rec = (u8 *)obj; /* PS1-layout: the byte view of the record for the untyped callees and the +0x180 address */
 
     func_80047148(rec, rec + 0x180); /* PS1-layout */
@@ -1999,46 +1992,42 @@ s32 Stg_enemy_hit_step(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_enemy_hit_step);
 #endif
 
-/* Returns an s8, 0 by default. Takes the word at +0x378, its low 24 bits as step and the byte at
- * index 0xA of the D_80098844[f02] record as the limit. When step is nonzero and the word has
- * any of mask 0x38000000: adds step to f35E, stores func_80031F84(pos, +0x380, f56, 0) in the
- * word at f354 (adding 0x800 when its upper halfword is nonzero) and then keeps only its low
- * halfword. If the limit is below f35E or the word at +0x378 has mask 0x20000000, sets the
- * result to -1 and f35E = 0; otherwise sets 1 and moves pos.x and pos.z by 0x19 times the sine
- * and cosine of (the angle + 0x800), shifted right by 12. In that step case it then calls
- * func_8001A050(0xA3, &pos). */
-s8 func_8010FC90(StgRec *rec) {
-    u32 flags;
-    u32 step;
-    s32 hit;
-    s32 ang;
-    s32 lim;
-    s8 ret; /* matching: ret stays a signed byte (widening it replaces the return-path sll/sra with a move and shrinks the function from 336 to 332 bytes, even with an explicit return cast) */
+/* Push-hit test of the ground object (modes 3 and 6): a hit in the word at +0x378 with mask 0x38000000 adds its low 24 bits to f35E,
+ * takes the push heading f354 from the hit (func_80031F84) and plays sound 0xA3. Past the kind's descriptor byte 0xA (or with mask
+ * 0x20000000) it clears f35E and returns -1 (mode 4); else it moves 0x19 along f354 and returns 1. No hit: 0. */
+s8 Stg_ground_obj_take_push_hit(StgRec *rec) {
+    u32 hit_word;
+    u32 push;
+    s32 dir;
+    s32 angle;
+    s32 limit;
+    s8 result; /* matching: result stays a signed byte (widening it replaces the return-path sll/sra with a move and shrinks the function from 336 to 332 bytes, even with an explicit return cast) */
 
-    ret = 0;
-    flags = *(u32 *)((u8 *)rec + 0x378) /* PS1-layout */;
-    step = flags & 0x00FFFFFF; /* the low 24 bits of the word: a step count, not an OT link */
-    lim = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xA];
-    if (step != 0 && (flags & 0x38000000)) {
-        rec->f35E = rec->f35E + step;
-        hit = func_80031F84(&rec->pos, (u8 *)rec + 0x380 /* PS1-layout */, rec->f56, 0);
-        *(u32 *)&rec->f354 = hit; /* matching: word stores over the two halfwords at f354, including the later angle-only word store (named halfword stores change eleven listing lines and grow the function from 336 to 356 bytes; replacing just the final clear/store changes five lines and grows it by 4 bytes) */
-        if (hit & 0xFFFF0000) {
-            *(u32 *)&rec->f354 = hit + 0x800;
+    result = 0;
+    hit_word = *(u32 *)((u8 *)rec + 0x378) /* PS1-layout */;
+    push = hit_word & 0x00FFFFFF; /* the low 24 bits of the word: a step count, not an OT link */
+    limit = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xA];
+    if (push != 0 && (hit_word & 0x38000000)) {
+        rec->f35E = rec->f35E + push;
+        dir = func_80031F84(&rec->pos, (u8 *)rec + 0x380 /* PS1-layout */, rec->f56, 0);
+        *(u32 *)&rec->f354 = dir; /* matching: word stores over the two halfwords at f354, including the later angle-only word store (named halfword stores change eleven listing lines and grow the function from 336 to 356 bytes; replacing just the final clear/store changes five lines and grows it by 4 bytes) */
+        if (dir & 0xFFFF0000) {
+            *(u32 *)&rec->f354 = dir + 0x800;
         }
-        ang = (u16)rec->f354.x;
-        *(u32 *)&rec->f354 = ang;
-        if (lim < rec->f35E || (*(u32 *)((u8 *)rec + 0x378) /* PS1-layout */ & 0x20000000)) {
-            ret = -1;
+        /* (u16) kept: without it 1 differing line (formlint) */
+        angle = (u16)rec->f354.x;
+        *(u32 *)&rec->f354 = angle;
+        if (limit < rec->f35E || (*(u32 *)((u8 *)rec + 0x378) /* PS1-layout */ & 0x20000000)) {
+            result = -1;
             rec->f35E = 0;
         } else {
-            ret = 1;
-            rec->pos.x = rec->pos.x + ((rsin(ang + 0x800) * 0x19) >> 12);
+            result = 1;
+            rec->pos.x = rec->pos.x + ((rsin(angle + 0x800) * 0x19) >> 12);
             rec->pos.z = rec->pos.z + ((rcos(*(u32 *)&rec->f354 + 0x800) * 0x19) >> 12);
         }
         func_8001A050(0xA3, &rec->pos);
     }
-    return ret;
+    return result;
 }
 
 /* Switches on f08. Case 0 sets mask 0x02 of f00, takes f03 and f02 from D_80131EFD / D_80131EFC

@@ -23,7 +23,7 @@
  * -1 (animation and state changes); case 4 also turns f56 with func_80031BEC. Then func_80032488,
  * fC4 = func_8004B414, and when func_80048E6C equals pos.y and mask 0x300000 of the word at +0xC8
  * is 0x100000, plays animation 9 (state 0) or 0xB and sets state = 2. */
-void func_8010A570(StgRec *rec) {
+void Stg_actor_knockback_step(StgRec *rec) {
     u8 *s2;
     u8 *s1;
     u8 *c;
@@ -130,7 +130,7 @@ void func_8010A844(StgRec *rec) {
  * at +0x64..+0x66 and subtracts 4 from the first two (both zeroed and mask 0x8000 set in f15E when
  * the first goes negative); while f15E (as s16) has mask 0x8000 the third byte is decremented,
  * floored at 0. Otherwise f387 -= 1 and f15E = 0x4210. */
-void func_8010A8CC(StgRec *rec) {
+void Stg_actor_reaction_step(StgRec *rec) {
     u8 *c = (u8 *)rec + 0x64; /* PS1-layout: three colour channel bytes */
     s8 v; /* kept s8: s32 gives 10 differing lines (256 -> 252 B) */
     s32 r, g, b;
@@ -1419,7 +1419,7 @@ void func_8010D084(u8 *rec) {
  * plays sound 0x190 or 0x191 on changes of the byte at +0x67 against the (s8) byte at +0x64, and
  * clears mask 0x02 of f00 when f15E (as s16) has mask 0x8000 and the byte at +0x66 is 0. For f03
  * == 2 a nonzero word at +0x350 & 0x00FFFFFF sets f15E = 0x7FFF. Finally the word at +0x350 = 0. */
-void func_8010D0A4(ObjHdr *h) {
+void Stg_actor_variant_run_alt(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     s8 *channels;
     u8 *tail_bytes;
@@ -1782,7 +1782,7 @@ extern u32 D_80114E78[];
  * channels kept in the bytes at +0x64..+0x66 into the colour halfword f15E (red | green << 5 | blue << 10), lowers the first
  * two channels by 4 each frame and, once the first drops below zero, zeroes both and sets bit 0x8000 of f15E; with that bit
  * set the third channel counts down by one to zero. The object's kind is not shown by the code. */
-void func_8010DE14(StgRec *obj) {
+void Stg_actor_patrol_step_alt(StgRec *obj) {
     u8 *chan = (u8 *)obj + 0x64; /* PS1-layout: the three colour bytes at +0x64..+0x66 */
     s32 level;
     s32 red, green, blue;
@@ -1818,7 +1818,7 @@ void func_8010DE14(StgRec *obj) {
  * 0x01 of f1DA is set, or the byte at +0x384 incremented from f0F == 0 now equals 1), sets state =
  * 3, f0D = -0x80, f0E = 0, f0F = 3, copies pos to +0x378, f385 = 0xA, the byte at +0x384 = 0 and
  * f380 = f56; otherwise (mask clear, byte != 1) f385 = 0x78, f0F = 0 and returns. */
-void func_8010DF00(StgRec *rec) {
+void Stg_actor_patrol_walk_alt(StgRec *rec) {
     s8 timer;
     s32 grp;
 
@@ -1963,14 +1963,14 @@ void func_8010E1DC(StgRec *h) {
 /* Turns f56 toward the player position D_800B51C4 (func_80031BEC) and moves with func_8002FEA4. When f03 is 2, f09 is 0 and the state is 6 it
  * does so for up to 0xB4 calls (counter in fCB); after that it clears the counter and the state, sets f09 to 1 and clears bit 7 of fCA.
  * In every other case it does one turn and move per call. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FAKEMATCH(ps1-split, edited body): the mode test reads f08..f0B as one word through PS1_GET_BYTE_QUAD_WORD (a cast word read over byte fields, refused 2026-11-03; R1, user 2026-11-19); the tail pointer is the typed D7 R1 form (one use, read before the first call of the last path; allowed 2026-11-11, no class); functest st1d_Stg_chase_player_timed */
 void Stg_chase_player_timed(StgRec *rec) {
-    u8 *sub = (u8 *)rec + 0x348; /* PS1-layout */
+    StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a1,s0,0x348)
+                                                           * and reads f382 through it (lh a3,0x3A(a1)) on the last path, with no call between */
 
-    if (rec->f03 == 2 && (*(u32 *)((u8 *)rec + 0x08) /* PS1-layout */ & 0xFFFF00) == 0x60000) {
+    if (rec->f03 == 2 && (PS1_GET_BYTE_QUAD_WORD(rec->f08, rec->f09, rec->state, rec->f0B) & 0xFFFF00) == 0x60000) {
         if (rec->fCB < 0xB4U) {
-            rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382)) & 0xFFF);
+            rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382)) & 0xFFF;
             func_8002FEA4((u8 *)rec, (s32)rec->f44, 0, 0);
             rec->fCB++;
             return;
@@ -1981,12 +1981,9 @@ void Stg_chase_player_timed(StgRec *rec) {
         rec->fCA &= 0x7F;
         return;
     }
-    rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, ((StgTail348 *)sub)->u38.h.f382)) & 0xFFF);
+    rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, tail->u38.h.f382)) & 0xFFF;
     func_8002FEA4((u8 *)rec, (s32)rec->f44, 0, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", Stg_chase_player_timed);
-#endif
 
 extern u32 D_80114E94[];
 
@@ -2352,7 +2349,7 @@ void Stg_actor_face_player_fade_alt(StgRec *obj) {
  * +0x64..+0x66 and subtracts 4 from the first two (both zeroed and mask 0x8000 set in f15E when
  * the first goes negative); while f15E (as s16) has mask 0x8000 the third byte is decremented,
  * floored at 0. */
-void func_8010ED3C(StgRec *r) {
+void Stg_actor_face_player_fadeout_alt(StgRec *r) {
     u8 *c0;
     u8 *c1;
     u8 *c2;
@@ -2396,7 +2393,7 @@ void func_8010ED3C(StgRec *r) {
  * result of func_8004B414 and `ground_y` the height probe (func_80048E6C). Unless bit 6 of the byte +0xCA is set: `ground_y` exceeding the previous y (pos2.y) by 0x10 or more
  * switches the record to byte +9 = 5, state 0, animation 6 (once); otherwise the record is put on the ground (pos.y and the fixed-point y f20), and if it was in byte +9 = 5 and not
  * yet in state 2 it moves to state 2 with animation 7 and clears f74. `hit` is the group at +0xC4. The object is not known, so the function keeps its address name. */
-void func_8010EE48(StgRec *obj) {
+void Stg_actor_hop_step_alt(StgRec *obj) {
     u8 *hit;
     u8 *red;
     u8 *green;

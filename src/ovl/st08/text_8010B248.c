@@ -271,10 +271,10 @@ void func_801088EC(StgRec *arg0);
 void func_80108EF0(StgRec *arg0);
 extern u32 D_80113FC4[];
 void func_80109710(ObjHdr *arg0);
-void func_8010A418(StgRec *, s32);
+void Stg_track_actor_tilt_to_ground(StgRec *, s32);
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_80113FD4[];
-void func_801099DC(StgRec *arg0);
+void Stg_track_actor_step(StgRec *arg0);
 void func_80109B1C(StgRec *arg0);
 void func_80109B3C(StgRec *arg0);
 extern u8 D_80113FEC[];
@@ -1278,7 +1278,7 @@ PS1_LAYOUT(St05Orb, 0x50);
 extern u8 D_80114144[];
 void func_80031A4C(u8 *arg0);
 /* Init: ORs mask 6 into f00, func_8002F9C4(rec, rec + 3), the eight words at +0x18 are 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0 and RotMatrixY((f03 & 3) << 10) rotates them; f40 = 0x808080, f10 = the PS1 address of D_80114144, f48 = f4C = 0, f09 = f0A = f0C = 0, f0F = 0x28, f08++. In stage 0x105, with t = f0D * 4: Sce_flag_test(t + 0x681) frees the record (func_80031A4C); else Sce_flag_test(t + 0x682) ORs 2 into f0C, adds 4 to f03 and repeats func_8002F9C4(rec, rec + 3); else Sce_flag_test(t + 0x683) ORs 1 into f0C. */
-void func_8010D260(StgRec *rec) {
+void Stg_event_object_init(StgRec *rec) {
     /* unused frame slot shared with the sibling functions Stg_walker_slide_on_player_heading, Stg_award_a_give, Stg_award_b_give (in this unit): the same 48 B frame, registers saved at sp+32/36/40/44, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original keeps 16 bytes of locals here (frame 0x30) */
     s32 t;
@@ -1353,10 +1353,10 @@ void func_8010D474(StgRec *obj) {
 }
 
 extern s32 D_8008CACC[];
-/* The same function as st05's func_80127F58 (identical asm: tools/families.py). */
+/* The same function as st05's Stg_message_event_step (identical asm: tools/families.py). */
 /* Holds the player (f09 0x10) and calls func_8005382C with D_8008CACC[f0B]; once D_80098A58 mask 0x08000000 is clear and
  * func_8003A13C() is 0, releases the player and sets f08 1. Player f09 0xB or 0xC aborts it (Moji_work_stop_all). */
-void func_8010D4B0(StgRec *r) {
+void Stg_message_event_step(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (r->state) {
@@ -1402,8 +1402,11 @@ extern u32 D_8008CE04;
 extern u32 D_8008CE08;
 extern u32 D_8008CE3C;
 
-/* State machine on the player (D_800B51B0: f09 is set with byte +0xA = 0 in cases 0, 4, 8, 10 and 21). 0: f09 = 0x10. 1: func_8005382C(0, D_8008CACC[f0B], -1). 2: once D_80098A58 mask 0x08000000 is clear, state 3 if its low byte is 0, else 0x14. 3: func_8004327C(-0xA) < 0 -> func_8005382C(0, D_8008CE08, -1) and state 0x14; else Game_zenny_add(-0xA, 0, 0), f0E = 0x10. 4: f09 = 0x11. 5: when player fA7 < 0, f0E = 0x10. 6: counts f0E down, then func_8001A050(0x13E, &f38) and f0E = 0x10. 7: counts f0E down, then func_8005382C(0, D_8008CE00, -1). 8: when the mask is clear: f09 = 0x14, func_8005382C(0, D_8008CE04, -1), func_8001A050(0x13F, &f38), Player_change_life(player fB0, 0), f0C |= 1, Stg_flag_681_set(f0D, 2). 9: waits for fA7 < 0. 10: when the mask is clear: func_8005382C(0, D_8008CE3C, -1), f09 = 0x13. 11: mask clear and fA7 < 0 -> state 0x14. 12 to 19 do nothing. 20: waits for the mask to clear. 21: when func_8003A13C() is 0: player f09 = 0 and f184 = 0, f08 = 1, f09 = 0, state = 0. Any other state does nothing. After the switch, when player f09 is 0xB or 0xC: Moji_work_stop_all(), f184 = 0, f08 = 1, f09 = 0, state = 0. */
-void func_8010D600(StgRec *r) {
+/* The paid heal event: shows the message D_8008CACC[f0B]; when the low byte of D_80098A58 (the choice) is 0,
+ * func_8004327C(-0xA) < 0 (too few zenny) shows D_8008CE08, otherwise Game_zenny_add(-0xA, 0, 0) pays 10 zenny and
+ * case 8 calls Player_change_life(pl->fB0, 0), which refills the life to the maximum fB0, and Stg_flag_681_set(f0D, 2).
+ * State machine on the player (D_800B51B0: f09 is set with byte +0xA = 0 in cases 0, 4, 8, 10 and 21). 0: f09 = 0x10. 1: func_8005382C(0, D_8008CACC[f0B], -1). 2: once D_80098A58 mask 0x08000000 is clear, state 3 if its low byte is 0, else 0x14. 3: func_8004327C(-0xA) < 0 -> func_8005382C(0, D_8008CE08, -1) and state 0x14; else Game_zenny_add(-0xA, 0, 0), f0E = 0x10. 4: f09 = 0x11. 5: when player fA7 < 0, f0E = 0x10. 6: counts f0E down, then func_8001A050(0x13E, &f38) and f0E = 0x10. 7: counts f0E down, then func_8005382C(0, D_8008CE00, -1). 8: when the mask is clear: f09 = 0x14, func_8005382C(0, D_8008CE04, -1), func_8001A050(0x13F, &f38), Player_change_life(player fB0, 0), f0C |= 1, Stg_flag_681_set(f0D, 2). 9: waits for fA7 < 0. 10: when the mask is clear: func_8005382C(0, D_8008CE3C, -1), f09 = 0x13. 11: mask clear and fA7 < 0 -> state 0x14. 12 to 19 do nothing. 20: waits for the mask to clear. 21: when func_8003A13C() is 0: player f09 = 0 and f184 = 0, f08 = 1, f09 = 0, state = 0. Any other state does nothing. After the switch, when player f09 is 0xB or 0xC: Moji_work_stop_all(), f184 = 0, f08 = 1, f09 = 0, state = 0. */
+void Stg_paid_heal_event_step(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (r->state) {

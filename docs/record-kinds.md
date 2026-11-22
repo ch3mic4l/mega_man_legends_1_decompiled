@@ -85,7 +85,7 @@ the generic array whole), `STG_REC_2C8` and `STG_REC_308`, and `STG_REC_36C_PREF
 Moved by m7-matchsweep4: st0a `func_8010B0A8`, st0c `func_80108028`, st10 `func_80107D4C`, st11 `func_80106964` (716 B each) and
 st0d `func_80102B14` (236 B) FUNCTIONAL -> MATCHING; the 12 MATCHING `+0xC4` probe copies of `func_8010A6C0` / `func_8010AF04` and
 their copies typed. Not yet converted: the MATCHING `func_8010B374` family (st0a/st0c/st10/st11) still reaches the burst bytes through
-`u8 *sub = (u8 *)r + 0x308` (`PS1-layout`), and st10 `text_80108C68.c` `func_801098FC` keeps one `+0xC4` copy.
+`u8 *sub = (u8 *)r + 0x308` (`PS1-layout`), and st10 `text_80108C68.c` `Stg_walker_check_player_behind` keeps one `+0xC4` copy.
 
 ## The st14 boss
 

@@ -66,3 +66,8 @@ labeled seeds below. See the task report for scheduler exits or cancellation and
 | `func_80057A24` | `opjj5x5v` |
 | `func_80057A24`, early selector | `oqnfpbab` |
 | `func_80060DB8` | `opjj21wj` |
+
+## 2026-11-22 m7-mainretry6 r1
+
+- `Boot_start_title_task` (64 B) remains FUNCTIONAL. The word clear establishes the first four TaskRec byte lanes. Naming them and using the R1 `PS1_SET_BYTE_QUAD` split left 9 changed diff lines, score 345, and 52 of 64 bytes in the guarded comparison. The normal linked trial left 10 differing words. A diagnostic `-G0` build reached score 45 at 64 bytes. Zero required new absolute externs at AA8/AAC/AB0, or an absolute AA8 plus three independent stores in `game.c` and its compiler configuration. Both paths depend on an unapproved D1 change. No dedicated fixture or farm run.
+- `Tile_draw_by_depth` (424 B) remains FUNCTIONAL. Omitting the VZ padding input under ruling 13 and using typed `HedRecord.node` reached 15 changed diff lines, score 535, and 416 of 424 bytes from 24/820/420. Typed stage fields and an early scalar count read left the register move, absolute count reload and delay-slot differences. Jobs `rl04bqvt` and `rlccvzgc` both reached the 1,800-second limit. The first dropped the queue return and skipped two GTE control restores. The second also dropped the queue return, returned before the transform and draw, and scaled the stage offset incorrectly.

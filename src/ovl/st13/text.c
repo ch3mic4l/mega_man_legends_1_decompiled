@@ -1966,16 +1966,16 @@ void func_80103AFC(StgRec *rec) {
 
 /* The same function as st0e's func_80106380 (identical asm: tools/families.py).
  * The same function as st09's func_80116104 (identical asm: tools/families.py). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the MATCHING form kept a pointer to the +0xD4 field in a saved register across the call (D7, devicelint); this device-free form is the PC body, the PS1 build is INCLUDE_ASM. Tested by src/pc/functest/st13_Stg_start_hit_knockback.c. */
 /* On a hit outside reaction mode 6, computes facing from the hit record,
  * sets movement and reaction fields, and starts the reaction step. */
+/* FAKEMATCH(D7, edited body): the motion member address is held across func_80031F84 for the hit countdown store (2026-11-08), as in the st09 copy (func_80116104); functest st13_Stg_start_hit_knockback */
 void Stg_start_hit_knockback(StgRec *rec) {
     s32 facing;
+    StgTurnMotionCC *motion = &((StgTurnMotionRec *)rec)->motion;
 
     if ((rec->f09 != 6) && (rec->fF8 & 0x38000000)) {
-        *(u16 *)((u8 *)rec + 0x108) = 0; /* PS1-layout */
-        facing = func_80031F84(&rec->pos, (u8 *)rec + 0x100 /* PS1-layout: the bearing record the callee reads */, rec->f56, 0);
+        ((StgTurnMotionRec *)rec)->motion.proximity_flags = 0;
+        facing = func_80031F84(&rec->pos, (u8 *)&((StgTurnMotionRec *)rec)->motion.hit_bearing, rec->f56, 0);
         if (facing & 0xFFFF0000) {
             rec->f56 = (facing + 0x800) & 0xFFF;
         } else {
@@ -1984,7 +1984,7 @@ void Stg_start_hit_knockback(StgRec *rec) {
         rec->f44 = 0x80; /* store order kept for the match: f44 first loads the 0x80 register before the -0x300 one */
         rec->f46 = -0x300;
         rec->f4E = 0x80;
-        *(s16 *)((u8 *)rec + 0xD4) = 8; /* PS1-layout */
+        motion->hit_countdown = 8;
         rec->f74 = 1;
         func_8002FEA4((u8 *)rec, (s32) rec->f44, (s32) rec->f46, (s32) rec->f48);
         rec->f09 = 6;
@@ -1992,9 +1992,6 @@ void Stg_start_hit_knockback(StgRec *rec) {
         rec->f46 = (u16) rec->f46 + (u16) rec->f4E;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", Stg_start_hit_knockback);
-#endif
 
 /* Saves the halfword at +0x54 and zeroes it, clears the flag word at +0xEC and ORs 1 into it when func_8004B414 returns any of the 0xF00
  * bits. When byte +0x74 is 0 it reads func_80048E6C. If that height differs from the s16 at +0x2E, then with byte +0x75 equal to 0 pos and

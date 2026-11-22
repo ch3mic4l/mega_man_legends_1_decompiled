@@ -1546,26 +1546,31 @@ void Stg_route_group_keep_distance(StgRec *rec) {
 }
 
 /* Compares two route actors on the same axis cell; a nearer one can lower the target speed (mask 0x02), one closer than 0x3C0 stops it (mask 0x04).
- * FUNCTIONAL; equivalence test: src/pc/functest/st05_Stg_route_check_separation.c. The st05 copy's C (func_8012A16C), ported unchanged (same asm). */
-#ifdef NON_MATCHING
+ * Functest: src/pc/functest/st05_Stg_route_check_separation.c (st06 case). The st08 copy's C, ported unchanged (same asm). */
+/* FAKEMATCH(F1, edited body): single-statement boundaries around the speed comparison and the mask 0x02 store (ruling 2026-11-18). */
 void Stg_route_check_separation(StgRec *obj, StgRec *other) {
     StgSubCC *cell = (StgSubCC *)((u8 *)obj + 0xCC); /* PS1-layout */
     StgSubCC *other_cell = (StgSubCC *)((u8 *)other + 0xCC); /* PS1-layout */
-    u16 directions; /* four flag bytes combine to at most 0x3FFF */
+    /* Four flag bytes combine to at most 0x3FFF. Widening directions gives 568 B
+     * instead of 572 B and 33 differing lines. */
+    u16 directions;
     s16 obj_axis_cell;
-    s16 other_axis_cell;
+    s16 other_axis_cell; /* Widening either axis cell gives 568 B and 34 or 35 differing lines. */
     s32 distance_limit;
     s32 signed_distance;
     s32 speed_delta;
-    s16 narrow_distance;
+    s32 narrow_distance;
+    s16 other_speed; /* Widening the speed cache gives 560 B instead of 572 B (37 differing lines). */
 
     directions = obj->fD9 | (obj->fD8 << 2) | (other->fD9 << 4) | (other->fD8 << 6);
     if (directions & 1) {
         obj_axis_cell = (obj->pos.z >> 9) + 0x40;
+        /* See docs/hard-m7-retry45o.md for the position and f09 cache trials. */
         other_axis_cell = (other->pos.z >> 9) + 0x40;
         if (obj->f09 == 2 && (directions & 0xC) == 8) {
             obj_axis_cell += 1;
         }
+        /* The same log records the separate other->f09 cache trial. */
         if (other->f09 == 2 && ((directions & 0x30) == 0 || (directions & 0xF3) == 0xB3 || (directions & 0xF3) == 0x91)) {
             other_axis_cell += 1;
         }
@@ -1582,6 +1587,7 @@ void Stg_route_check_separation(StgRec *obj, StgRec *other) {
     if (obj_axis_cell != other_axis_cell) {
         return;
     }
+    /* See docs/hard-m7-retry45o.md for the obj->f44 cache trial. */
     speed_delta = obj->f44 - other->f44;
     distance_limit = (speed_delta * ((speed_delta >> 4) + 6)) >> 4;
     if (obj->f44 > 0x100 || obj->f44 == 0) {
@@ -1590,26 +1596,30 @@ void Stg_route_check_separation(StgRec *obj, StgRec *other) {
         distance_limit += 0x400;
     }
     if (directions & 1) {
-        narrow_distance = signed_distance = ((directions & 3) - 2) * (other->pos.x - obj->pos.x);
+        signed_distance = ((directions & 3) - 2) * (other->pos.x - obj->pos.x);
+        narrow_distance = (s32)((u32)signed_distance << 16) >> 16;
     } else {
-        narrow_distance = signed_distance = ((directions & 3) - 1) * (other->pos.z - obj->pos.z);
+        signed_distance = ((directions & 3) - 1) * (other->pos.z - obj->pos.z);
+        narrow_distance = (s32)((u32)signed_distance << 16) >> 16;
     }
     if (narrow_distance < 0 || narrow_distance >= distance_limit || narrow_distance >= cell->f14) {
         return;
     }
-    if (obj->f44 > other_cell->f10) {
-        cell->f10 = other_cell->f10;
-    }
-    cell->f0F |= 2;
+    other_speed = other_cell->f10;
+    do {
+        if (obj->f44 > other_speed) {
+            cell->f10 = other_speed;
+        }
+    } while (0);
+    do {
+        cell->f0F |= 2;
+    } while (0);
     if (narrow_distance < 0x3C0) {
         cell->f0F |= 4;
         cell->f10 = 0;
     }
     cell->f14 = signed_distance;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", Stg_route_check_separation);
-#endif
 
 /* Four halfwords of a box (PS1-layout, 8 bytes). */
 typedef struct {
@@ -2293,13 +2303,13 @@ extern u32 D_8012B648[];
 
 #define ST06_ENT(r) PS1_P(u8, (r)->f0D * 8 + (r)->fD0) /* PS1-layout: 8-byte table entries */
 
-/* Init from the 8-byte entry ST06_ENT (f0C * 8 + fD0, after fCC, fD0 and fD4 come from D_8012B5F0, D_8012B61C and D_8012B648 by f0C):
- * pos.x and pos.z from bytes 0 and 1 ((b - 0x40) << 9), f56, fD8 and fD9 from byte 3 mask 0x30, fDC = byte 2 << 4, f03 = byte 4; pos.y =
- * Map_ground_height, func_8011CEB4(rec, 0x100), the matrix at +0x8C = RotMatrix of +0x54 scaled by 0x200, fB4 = 0x808080, func_8002F9C4, f08 += 1. */
-void func_8011C1E8(StgRec *rec) {
+/* Slot 0 of the track actor's f08 table: takes its track tables (fCC, fD0, fD4) by f0C, places itself from its entry bytes (x, z,
+ * heading quarter, fDC, f03), clears the motion, sets pos.y to the ground height and tilts to it (Stg_track_actor_tilt_to_ground),
+ * builds its 0x200-scaled rotation matrix at +0x8C, then f09 = 0 and the next f08 state (Stg_track_actor_step). */
+void Stg_track_actor_init(StgRec *rec) {
     VECTOR scale;
     MATRIX *mat;
-    u32 dir;
+    u32 quarter;
 
     /* f0C is reread for each table: caching it in a local changes 17 lines and shrinks the function from 656 to 644 bytes */
     rec->fCC = D_8012B5F0[rec->f0C];
@@ -2315,9 +2325,9 @@ void func_8011C1E8(StgRec *rec) {
     ((StgMove *)rec)->fix.z = (s32)((u32)((StgMove *)rec)->pos.z << 16);
     rec->f56 = (ST06_ENT(rec)[3] & 0x30) << 6;
     rec->f58 = 0;
-    dir = (u32)(ST06_ENT(rec)[3] & 0x30) >> 4;
-    rec->fD9 = dir;
-    rec->fD8 = dir;
+    quarter = (u32)(ST06_ENT(rec)[3] & 0x30) >> 4;
+    rec->fD9 = quarter;
+    rec->fD8 = quarter;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     *(Bytes8 *)((u8 *)rec + 0x2C) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
     *(Bytes8 *)((u8 *)rec + 0x5C) = *(Bytes8 *)((u8 *)rec + 0x54); /* PS1-layout */
@@ -2329,7 +2339,7 @@ void func_8011C1E8(StgRec *rec) {
     rec->fDB = 0;
     rec->f78 = 0;
     ((StgMove *)rec)->pos.y = Map_ground_height((s16 *)((u8 *)rec + 0x14)); /* PS1-layout */
-    func_8011CEB4(rec, 0x100);
+    Stg_track_actor_tilt_to_ground(rec, 0x100);
     mat = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
     ((StgMove *)rec)->fix.y = (s32)((u32)((StgMove *)rec)->pos.y << 16);
     *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
@@ -2347,8 +2357,10 @@ void func_8011C1E8(StgRec *rec) {
     rec->f08++;
 }
 
-/* Record +0x2C = the 8 bytes at +0x14, fix2 = fix, f40 = f28, +0x5C = the 8 bytes at +0x54, f58 = f54 = 0; calls the handler D_8012B684[f09](r, f28). pos.y = Map_ground_height(&pos); func_8011CEB4(r, 0x100); fix.y = pos.y << 16; +0xAC = the 8 bytes at +0x14; RotMatrixYXZ of the vector at +0x54 into the matrix at +0x8C, then ScaleMatrix(matrix, (0x200, 0x200, 0x200)); func_80051B68(r, 1, -1, 0x01000008). */
-void func_8011C478(StgRec *r) {
+/* Slot 1 of the track actor's f08 table, every frame: saves the motion block, runs the f09 step (select the next cell, move along it,
+ * turn at its corner), sets pos.y from the ground and tilts to it (Stg_track_actor_tilt_to_ground), copies the position to +0xAC,
+ * rebuilds the rotation matrix at +0x8C and queues the hit test (func_80051B68). */
+void Stg_track_actor_step(StgRec *rec) {
     VECTOR scale;
     MATRIX *mtx;
     u32 saved_f28;
@@ -2356,30 +2368,30 @@ void func_8011C478(StgRec *r) {
     s32 fy;
     s32 fz;
 
-    *(Bytes8 *)((u8 *)r + 0x2C) = *(Bytes8 *)((u8 *)r + 0x14); /* PS1-layout */
-    fx = ((StgMove *)r)->fix.x;
-    fy = ((StgMove *)r)->fix.y;
-    fz = ((StgMove *)r)->fix.z;
-    saved_f28 = r->f28;
-    ((StgMove *)r)->fix2.x = fx;
-    ((StgMove *)r)->fix2.y = fy;
-    ((StgMove *)r)->fix2.z = fz;
-    r->f40 = saved_f28;
-    *(Bytes8 *)((u8 *)r + 0x5C) = *(Bytes8 *)((u8 *)r + 0x54); /* PS1-layout */
-    r->f58 = 0;
-    r->f54 = 0;
-    PS1_FN(StgFnPA, D_8012B684[r->f09])(r, saved_f28);
-    ((StgMove *)r)->pos.y = Map_ground_height((s16 *)((u8 *)r + 0x14)); /* PS1-layout */
-    func_8011CEB4(r, 0x100);
-    mtx = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
-    ((StgMove *)r)->fix.y = (s32)((u32)((StgMove *)r)->pos.y << 16);
-    *(Bytes8 *)((u8 *)r + 0xAC) = *(Bytes8 *)((u8 *)r + 0x14); /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)r + 0x54), mtx); /* PS1-layout */
+    *(Bytes8 *)((u8 *)rec + 0x2C) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
+    fx = ((StgMove *)rec)->fix.x;
+    fy = ((StgMove *)rec)->fix.y;
+    fz = ((StgMove *)rec)->fix.z;
+    saved_f28 = rec->f28;
+    ((StgMove *)rec)->fix2.x = fx;
+    ((StgMove *)rec)->fix2.y = fy;
+    ((StgMove *)rec)->fix2.z = fz;
+    rec->f40 = saved_f28;
+    *(Bytes8 *)((u8 *)rec + 0x5C) = *(Bytes8 *)((u8 *)rec + 0x54); /* PS1-layout */
+    rec->f58 = 0;
+    rec->f54 = 0;
+    PS1_FN(StgFnPA, D_8012B684[rec->f09])(rec, saved_f28);
+    ((StgMove *)rec)->pos.y = Map_ground_height((s16 *)((u8 *)rec + 0x14)); /* PS1-layout */
+    Stg_track_actor_tilt_to_ground(rec, 0x100);
+    mtx = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
+    ((StgMove *)rec)->fix.y = (s32)((u32)((StgMove *)rec)->pos.y << 16);
+    *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)rec + 0x54), mtx); /* PS1-layout */
     scale.vx = 0x200;
     scale.vy = 0x200;
     scale.vz = 0x200;
     ScaleMatrix(mtx, &scale);
-    func_80051B68((u8 *)r, 1, -1, 0x01000008U);
+    func_80051B68((u8 *)rec, 1, -1, 0x01000008U);
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
@@ -2390,23 +2402,24 @@ void func_8011C5B8(StgRec *rec) {
 /* Empty: the body does nothing. */
 void func_8011C5D8(StgRec *r) {}
 
-/* Selects the next cell for this record, then advances its phase byte f09. */
-void func_8011C5E0(StgRec *rec, u32 dispatch_arg) {
+/* Track actor step 0: takes the next cell of its track (Stg_cell_select_next) and goes to step 1 (Stg_track_actor_move). */
+void Stg_track_actor_select_cell(StgRec *rec, u32 dispatch_arg) {
     Stg_cell_select_next(rec);
     rec->f09 = rec->f09 + 1;
 }
 
-/* Stg_route_update_speed(r). When Stg_route_check_entry(r) is 0 (low halfword): func_8002FEA4(r, f44, 0, 0). Otherwise f09 = 2, fDE += f44 * 3 >> 5 and Stg_track_place_record(r). */
-void func_8011C618(StgRec *r, u32 extra) {
-    Stg_route_update_speed((u8 *)r);
-    if (((u32)Stg_route_check_entry((u8 *)r) << 0x10) == 0) {
+/* Track actor step 1: updates the speed (Stg_route_update_speed); until Stg_route_check_entry reports the cell's entry reached it
+ * moves forward by f44 (func_8002FEA4); then goes to step 2 (Stg_track_actor_turn_corner), starts the blend fDE and places the record. */
+void Stg_track_actor_move(StgRec *rec, u32 extra) {
+    Stg_route_update_speed((u8 *)rec);
+    if (((u32)Stg_route_check_entry((u8 *)rec) << 0x10) == 0) {
         /* NEEDED: Caching f44 changes 24 lines (124 -> 144 B). */
-        func_8002FEA4((u8 *)r, r->f44, 0, 0);
+        func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
         return;
     }
-    r->f09 = 2;
-    r->fDE = (u16)r->fDE + ((s32)(r->f44 * 3) >> 5);
-    Stg_track_place_record((u8 *)r);
+    rec->f09 = 2;
+    rec->fDE = (u16)rec->fDE + ((s32)(rec->f44 * 3) >> 5);
+    Stg_track_place_record((u8 *)rec);
 }
 
 /* Cell transition state at record offset 0xCC. */
@@ -2425,10 +2438,10 @@ typedef struct {
 } StgSubCCCell;
 PS1_LAYOUT(StgSubCCCell, 0x1C);
 
-/* Advances a cell-edge turn, switching to state 1 when the blend passes 0x400.
- * Updates the heading, position and fixed-point coordinates, then clears the turn flag.
- * The dispatch table's second argument is unused. */
-void func_8011C694(StgRec *rec, u32 dispatch_arg) {
+/* Track actor step 2: advances the blend fDE by (f44 * 3) >> 5 and places the record on the track (Stg_track_place_record); once it
+ * passes 0x400 the actor turns a quarter (left or right by cell flag 0x10), is put on the next cell's edge, takes the next cell
+ * (Stg_cell_select_next) and goes back to step 1. */
+void Stg_track_actor_turn_corner(StgRec *rec, u32 dispatch_arg) {
     s8 side; /* asm sign-extends with sll/sra 24; widening gives 23 differing lines, 496 / 508 B */
     u32 direction;
     StgSubCCCell *cell = (StgSubCCCell *)((u8 *)rec + 0xCC); /* PS1-layout */
@@ -2675,10 +2688,10 @@ void Stg_route_update_speed(u8 *record_bytes) {
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", Stg_route_update_speed);
 #endif
 
-/* Samples ground heights on the axis selected by the actor's heading. Uses their
- * difference and the actor's speed at f4C to adjust the pitch at f54.
- * The st06 setup callers pass a sample span of 0x100. */
-void func_8011CEB4(StgRec *rec, s32 sample_span) {
+/* Tilts the track actor to the ground slope: samples Map_ground_height step apart along x or z (f56 bit 10) around its position and
+ * adds three times the height difference, signed by f56 bit 11, to the pitch f54, less the speed f4C (halved when positive, else
+ * doubled). Called with step 0x100 by Stg_track_actor_init and Stg_track_actor_step; step 0 does nothing. */
+void Stg_track_actor_tilt_to_ground(StgRec *rec, s32 sample_span) {
     s16 probe[4]; /* probe[3] is never written: Map_ground_height copies all 8 bytes to scratchpad 0xC0, and nothing reads 0xC6 (user 2026-11-16) */
     s16 dir_bits; /* NEEDED s16 (f56 >> 10 kept narrow): s32 costs 17 lines, 308 -> 304 B */
     s16 h_back;   /* NEEDED s16 (heights truncated to halfwords): s32 costs 16 lines, 308 -> 300 B */
@@ -3880,8 +3893,8 @@ void func_8011F968(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* The same function as st05's func_8012356C (identical asm: tools/families.py). */
-void func_8011F988(StgRec *r) {
+/* The same function as st05's Stg_route_actor_request_stage_change (identical asm: tools/families.py). */
+void Stg_route_actor_request_stage_change(StgRec *r) {
     if (!(D_80098A58 & 0x08000000)) {
         if (r->f09 == 0) {
             func_80017C30(0xA);

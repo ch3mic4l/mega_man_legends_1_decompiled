@@ -18,7 +18,7 @@ void func_80104F9C(StgRec *);
 void StgFx_step_growing_fade(StgRec *);
 void StgFx_step_radial_fall(StgRec *);
 void func_80104264(StgRec *);
-void func_801042A0(StgRec *emitter);
+void Stg_particle_emitter_step(StgRec *emitter);
 void func_80104184(StgRec *);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80031988(u8 *arg0);
@@ -81,7 +81,7 @@ extern u16 D_800BBC00;
 void func_80101240(StgHdlRec *h);
 void func_801012A0(StgHdlRec *h);
 void func_8002EE90(s32 a, s32 b);
-u8 * func_80104448(u16 *pos, u8 initial_size, u8 size_step, s16 warmup_ticks, u32 vertical_step, u8 draw_flag);
+u8 * Stg_particle_emitter_spawn_warmed(u16 *pos, u8 initial_size, u8 size_step, s16 warmup_ticks, u32 vertical_step, u8 draw_flag);
 void Stg_scene_enable_actor_with_fill(StgHdlRec *h);
 void func_801014BC(StgHdlRec *h);
 extern s8 D_800BBC50;
@@ -348,7 +348,7 @@ void func_80104154(ObjHdr *h) {
     }
 }
 
-/* Steps a child from func_801042A0: fades its grey intensity, changes size and y,
+/* Steps a child from Stg_particle_emitter_step: fades its grey intensity, changes size and y,
  * and ends it when the countdown expires or the parent enters state 2. The effect identity is unknown. */
 void func_80104184(StgRec *rec) {
     StgRec *parent = PS1_P(StgRec, rec->f2C);
@@ -366,7 +366,7 @@ void func_80104184(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x1E) += rec->f28; /* PS1-layout: child y halfword */
 }
 
-/* Begins a child from func_801042A0 by setting mask 0x02 and advancing f08,
+/* Begins a child from Stg_particle_emitter_step by setting mask 0x02 and advancing f08,
  * then runs its fade step. The effect identity is unknown. */
 void func_80104210(StgRec *rec) {
     rec->f00 |= 2;
@@ -389,8 +389,8 @@ void func_80104264(StgRec *obj) {
 /* Attempts child allocation when the incremented f0B counter equals 8; success resets it
  * to 0–3 (another attempt after 5–8 calls), while failure does not reset it. Copies emitter
  * parameters and randomized x/z offsets, then advances the child by the saved step count.
- * Called by func_801043E8 and func_80104448; the effect identity is unknown. */
-void func_801042A0(StgRec *emitter) {
+ * Called by func_801043E8 and Stg_particle_emitter_spawn_warmed; the effect identity is unknown. */
+void Stg_particle_emitter_step(StgRec *emitter) {
     u8 *child;
     s32 step;
     s32 spread_z;
@@ -432,7 +432,7 @@ void func_801043E8(ObjHdr *h) {
         return;
     }
     if (((StgRec *)h)->f08 != 2) {
-        func_801042A0((StgRec *)h);
+        Stg_particle_emitter_step((StgRec *)h);
         return;
     }
     func_80031988((u8 *)h);
@@ -440,8 +440,8 @@ void func_801043E8(ObjHdr *h) {
 
 u8 *func_80031618(void);
 /* Allocates an emitter at pos, stores child initial size, growth and vertical step and mask 0x20,
- * then warms it up through func_801042A0. Returns NULL when full; scene-pair setup uses it, but effect identity is unknown. */
-u8 *func_80104448(u16 *pos, u8 initial_size, u8 size_step, s16 warmup_ticks, u32 vertical_step, u8 draw_flag) {
+ * then warms it up through Stg_particle_emitter_step. Returns NULL when full; scene-pair setup uses it, but effect identity is unknown. */
+u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 initial_size, u8 size_step, s16 warmup_ticks, u32 vertical_step, u8 draw_flag) {
     u8 *emitter = func_80031618();
     s32 tick;
 
@@ -463,7 +463,7 @@ u8 *func_80104448(u16 *pos, u8 initial_size, u8 size_step, s16 warmup_ticks, u32
         }
         *(u32 *)(emitter + 0x28) = vertical_step; /* PS1-layout: effect record field */
         for (tick = 0; tick < warmup_ticks; tick++) {
-            func_801042A0((StgRec *)emitter);
+            Stg_particle_emitter_step((StgRec *)emitter);
         }
     }
     return emitter;
