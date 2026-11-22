@@ -1579,13 +1579,13 @@ typedef struct {
 PS1_LAYOUT(St17SceneSparkActor, 0x48C);
 STATIC_ASSERT(STG_OFF(St17SceneSparkActor, spark) == 0x440, st17_scene_spark_work_off);
 
-void func_8010C30C(StgRec *, St17SparkPointWork *);
+void St17_copy_scene_actor_spark_points(StgRec *, St17SparkPointWork *);
 extern u32 D_8011BDBC[];
 typedef void StgFnScene3(StgRec *, StgRec *, u32 *);
 
-/* Save the transform, dispatch f08 with the scene and +0x440 sub-record,
- * select or advance animation, then copy stored vectors through func_8010C30C.
- * The object and handler table are not identified. */
+/* Kind 0x0F saves its transform and dispatches its scene state through
+ * D_8011BDBC. Starts or advances animation before refreshing the linked
+ * glow spark source points. */
 void func_8010BF20(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
@@ -1600,7 +1600,7 @@ void func_8010BF20(ObjHdr *h) {
     } else {
         func_80032488(obj);
     }
-    func_8010C30C(obj, &((St17SceneSparkActor *)obj)->spark);
+    St17_copy_scene_actor_spark_points(obj, &((St17SceneSparkActor *)obj)->spark);
 }
 s32 func_80105A0C(StgRec *arg0, s32 arg1, void *arg2);
 
@@ -1703,13 +1703,14 @@ void St17_step_scene_actor_brake_and_descend(StgRec *actor, StgRec *scene, u32 *
     func_8002FEA4((u8 *)actor, actor->f44, actor->f46, 0);
 }
 
-/* Copy nine stored vectors beginning at object +0x188 to the spark work. */
-void func_8010C30C(StgRec *obj, St17SparkPointWork *work) {
-    s8 i; /* matching: a signed-byte loop index (an s32 i changes 22 lines and the size); asm: `sll v0,v0,24; sra v0,v0,24` narrows the counter (v0/v0) that an addiu steps */
+/* Copy the nine model vectors from elements 1 through 9. Each vector
+ * supplies one row of the linked glow spark group. */
+void St17_copy_scene_actor_spark_points(StgRec *actor, St17SparkPointWork *work) {
+    s8 row; /* NEEDED: s32 changes 22 lines and shrinks 96 to 72 B; asm: sll/sra 24 sign-extends the counter. */
 
-    i = 0;
+    row = 0;
     do {
-        work->points[i] = obj->f180[i + 1];
-        i++;
-    } while (i < 9);
+        work->points[row] = actor->f180[row + 1];
+        row++;
+    } while (row < 9);
 }
