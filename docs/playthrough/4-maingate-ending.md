@@ -1312,7 +1312,7 @@ player at (-512, -2, -3456), between the gate and the door (st1d's door table `0
 by chapter (`D_80116C20[chapter][area]`; chapter 9's row is `0x80116BF0`). Chapter 9's area 3 (`func_80100D34`) spawns the map
 objects 0, 1, 6, 7, 8, 9 when flag 0x52 is set, else 0xA, 0xB, 6 (`func_8001E20C`): the gate is in the second set. Flag 0x52 has one
 writer, st19 `func_8010720C`, a record's end step after its countdown (sound 0xA4). Chapter 9's area-0 handler (`func_80100B2C`) with
-0x34 set calls `func_8001E068` and `func_8001E460(0, 1, 0)`, waits for 0x52, then scene 0xD and scene 0x42. Live: about 400 passes
+0x34 set calls `Scene_release_spawned_actors` and `func_8001E460(0, 1, 0)`, waits for 0x52, then scene 0xD and scene 0x42. Live: about 400 passes
 after the scene a HUD record of life 8128 (fm 0x102) comes at the player; at HP 27 the player dies by pass 28350 (GAME OVER, the
 title). So the chain is blocked at **flag 0x52: area 0's life-8128 record must be beaten**, with 27 life left from the Main Gate.
 - A tool save just before the fight (pass 27600, area 0, 0x34 set, 0x52 clear) refills life on Continue (96), but the fight does not

@@ -992,14 +992,14 @@ void Flutter_cue_0E_place_scene_48_actors(StgRec *scene) {
     }
 }
 
-/* func_8001E6C0(0, 0, 0); func_8001F20C(D_8010DD68, D_8010DB10); then func_8001EAE8(D_8010DCF0 + i * 0x14) for i = 0 to 6. */
+/* func_8001E6C0(0, 0, 0); Scene_start_script(D_8010DD68, D_8010DB10); then func_8001EAE8(D_8010DCF0 + i * 0x14) for i = 0 to 6. */
 void func_80101C00(StgRec *linked_objarg0) {
     u8 *table_entry;
     s32 entry_index;
 
     func_8001E6C0(0, 0, 0);
     entry_index = 0;
-    func_8001F20C(D_8010DD68, D_8010DB10);
+    Scene_start_script(D_8010DD68, D_8010DB10);
     table_entry = D_8010DCF0;
     do {
         func_8001EAE8(table_entry);
@@ -1240,16 +1240,16 @@ void Flutter_cue_05_advance_scene_49_actor_0(StgRec *scene) {
     }
 }
 
-/* func_8001E068(); func_8001E6C0(0, 0, 0); func_8001F20C(D_8010DF28, D_8010DDC8); func_8001EAE8(D_8010DEB0 + i * 0x14) for i = 0 to 5. Then: if the halfword at D_800C1B28 != 0xFFFF it += 1; D_800C1B24 = D_800C1B1C; if D_800C1B1C <= 0x4F19F or D_800C1B6B == 2: D_800C1B2A = 1. */
+/* Scene_release_spawned_actors(); func_8001E6C0(0, 0, 0); Scene_start_script(D_8010DF28, D_8010DDC8); func_8001EAE8(D_8010DEB0 + i * 0x14) for i = 0 to 5. Then: if the halfword at D_800C1B28 != 0xFFFF it += 1; D_800C1B24 = D_800C1B1C; if D_800C1B1C <= 0x4F19F or D_800C1B6B == 2: D_800C1B2A = 1. */
 void func_801021BC(StgRec *linked_objarg0) {
     s32 entry_index;
     u8 *table_entry;
     u16 *counter;
 
-    func_8001E068();
+    Scene_release_spawned_actors();
     func_8001E6C0(0, 0, 0);
     entry_index = 0;
-    func_8001F20C(D_8010DF28, D_8010DDC8);
+    Scene_start_script(D_8010DF28, D_8010DDC8);
     table_entry = D_8010DEB0;
     do {
         func_8001EAE8(table_entry);
