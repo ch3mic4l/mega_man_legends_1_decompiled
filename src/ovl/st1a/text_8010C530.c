@@ -1511,8 +1511,8 @@ void func_8010EE8C(StgRec *rec) {
     }
 }
 
-/* When fA7 is negative: sets fAC = 2 and increments f09. */
-void func_8010EF90(StgRec *rec) {
+/* Mode 2 step 4 (after the step that spawns the shot): on the animation's end (fA7 negative) fAC = 2 and the next step. */
+void Stg_ground_obj_mode2_after_shot(StgRec *rec) {
     if (rec->fA7 < 0) {
         rec->fAC = 2;
         rec->f09 = (u8) (rec->f09 + 1);

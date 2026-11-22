@@ -5888,8 +5888,8 @@ void func_8010F7B8(StgRec *rec) {
     }
 }
 
-/* When fA7 < 0: fAC = 2, f09 += 1. */
-void func_8010F8BC(StgRec *rec) {
+/* Mode 2 step 4 (after the step that spawns the shot): on the animation's end (fA7 negative) fAC = 2 and the next step. */
+void Stg_ground_obj_mode2_after_shot(StgRec *rec) {
     if (rec->fA7 < 0) {
         rec->fAC = 2;
         rec->f09++;
