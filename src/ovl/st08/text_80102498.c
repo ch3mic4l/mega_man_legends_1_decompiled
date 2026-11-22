@@ -60,7 +60,7 @@ extern s8 D_800C356C;
 extern s8 D_800C356D;
 extern s8 D_800C3570;
 extern s8 D_800C3571;
-void func_80100724(s8 arg0, s8 arg1, s16 arg2, s16 arg3, u16 arg4);
+void St08_set_stage_entry_request(s8 arg0, s8 arg1, s16 arg2, s16 arg3, u16 arg4);
 void func_8001DF10(void *);
 extern u8 D_80112F90[];
 void func_80100A48(StgRec *arg0);
@@ -69,7 +69,7 @@ void func_80100B48(StgRec *arg0);
 void func_80100C48(StgRec *arg0);
 void func_80100D48(StgRec *arg0);
 void func_80100E48(StgRec *arg0);
-s32 func_80101228(StgRec *arg0);
+s32 St08_flag_1FF_set_with_flag_22F(StgRec *arg0);
 extern u8 D_80113190;
 extern u8 D_801131A4;
 u8 *func_8001EB98(u8 *);
@@ -80,7 +80,7 @@ extern u8 D_801131CC[];
 extern u8 D_801131E0[];
 s32 func_80101360(StgRec *arg0);
 s32 Stg_flag_1FF_set(StgRec *arg0);
-void func_8010159C(s16 arg0, s16 arg1, s16 arg2, s16 arg3);
+void St08_set_uptown_entry_request(s16 arg0, s16 arg1, s16 arg2, s16 arg3);
 typedef struct {
     u8 f0;   /* 0x00 */
     u8 pad1;
