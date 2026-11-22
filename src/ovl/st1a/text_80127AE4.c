@@ -734,12 +734,12 @@ typedef struct {
 PS1_LAYOUT(StgFxSparkTail, 0x1C);
 /* The same function as st13's func_80104C9C (identical asm: tools/families.py). */
 /* Updates the effect shade, texture frame and oscillating position while
- * collision and flag checks allow. Clamps height through Map_probe_floor,
+ * collision and flag checks allow. Clamps height through func_80048EA4,
  * calls func_800341BC and advances f08 on expiry or collision. */
 void func_80128B28(StgRec *h) {
     StgFxSpark *effect_record = (StgFxSpark *)h;
     StgFxSparkTail *tail = (StgFxSparkTail *)((u8 *)effect_record + 0x28 /* PS1-layout */);
-    StgPos ground_probe; /* Map_probe_floor copies all eight bytes of the position; w is never written (stack residue on the PS1) */
+    StgPos ground_probe; /* func_80048EA4 copies all eight bytes of the position; w is never written (stack residue on the PS1) */
     s32 heading;
     s32 scale_input;
     s32 shade;
@@ -771,7 +771,7 @@ void func_80128B28(StgRec *h) {
         ground_probe.y = effect_record->f1E;
         ground_probe.z = effect_record->f20;
         PS1_RESIDUE(ground_probe.w);
-        ground_probe.y = Map_probe_floor((u8 *)&ground_probe, D_80138CEC, 0, effect_record->f01);
+        ground_probe.y = func_80048EA4((u8 *)&ground_probe, D_80138CEC, 0, effect_record->f01);
         ground_height = ground_probe.y;
         if (ground_height < (s16)effect_record->f1E) {
             effect_record->f1E = ground_height;

@@ -735,7 +735,7 @@ clear_counter:
     }
 }
 
-s32 Map_probe_floor(u8 *, s32 *, s32, u32);
+s32 func_80048EA4(u8 *, s32 *, s32, u32);
 
 /* Probes the floor 0x100 units along Z in the direction of the heading.
  * Reports a block if the height changes or X lies outside the corridor. */
@@ -754,9 +754,9 @@ s32 St14_group_path_is_blocked(StgRec *rec) {
     } else {
         probe_pos.z = probe_pos.z + 0x100;
     }
-    probe_height = Map_probe_floor((u8 *)&probe_pos, NULL, 0, rec->f01);
+    probe_height = func_80048EA4((u8 *)&probe_pos, NULL, 0, rec->f01);
     /* (s16) kept: without it 6 lines change and the function shrinks from 260 to 248 bytes (the original truncates both heights) */
-    if (probe_height != (s16)Map_probe_floor((u8 *)&rec->pos, NULL, 0, rec->f01)) {
+    if (probe_height != (s16)func_80048EA4((u8 *)&rec->pos, NULL, 0, rec->f01)) {
         blocked = 1;
     }
     pos_x = rec->pos.x;

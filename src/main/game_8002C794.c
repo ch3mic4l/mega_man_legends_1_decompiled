@@ -40,7 +40,7 @@ void Shadow_draw_queued_quad(QueueRec *rec, s32 radius, s32 spread, s32 angle, s
 extern s16 D_800ACE02[], D_800ACE04[], D_800ACE06[], D_800ACE0A[];
 extern u16 D_800ACE08[]; /* the fields of D_800ACE00[n], as the asm names them */
 s32 func_80048E6C(u8 *arg0);
-s32 Map_probe_floor(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
+s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
 #ifdef NON_MATCHING
 /* The FUNCTIONAL queue-one-record steps below read the count through an unsized view of D_800987D8: through the scalar, gcc may assume that the halfword at
  * +0x16 of the actor record (read after the count is read and before it is stored) is not the count word, and move the store above that read; the asm does not,
@@ -134,7 +134,7 @@ void func_8002CA10(void *position, s32 flags8, s32 div64, s32 low12) {
         s32 height;
 
         ((u16 *)D_800ACE00)[slot * 6] = *(u16 *)pos;
-        height = Map_probe_floor(pos, 0, 0, 0xFFFF);
+        height = func_80048EA4(pos, 0, 0, 0xFFFF);
         D_800ACE02[slot * 6] = height;
         D_800ACE04[slot * 6] = *(u16 *)(pos + 4); /* PS1-layout */
         D_800ACE06[slot * 6] = (low12 & 0xFFF) | ((div64 >> 6) << 12);

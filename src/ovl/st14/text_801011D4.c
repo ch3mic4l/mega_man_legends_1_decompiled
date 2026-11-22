@@ -532,10 +532,10 @@ void func_80102368(StgRec *arg0);
 /* Setup of a stage entry object (the same body as st0e Stg_init_entry_object and the twins in st13 and st14): sets the matrix at +0x18 to a scale of 0x1000, turns it by the
  * heading f0F (RotMatrixYXZ) and registers the object (func_8002F9C4). In the stages 0xE, 0x14 and 0x13 it either marks the object as used (f05 low nibble set, or the saved
  * flag D_800C1CA4 set: state 0, f38.y set to -0x181 or -1, f0E = 8) or, when the player stands on the object's x and z, puts the player at the object (position, saved
- * position, heading + 0x800), starts the effect Map_probe_floor with sound 0x176, sets f0E = 8, f09 = 2 and D_800C1CA4 = 1 (not when the player kind is already 3). In the other
+ * position, heading + 0x800), starts the effect func_80048EA4 with sound 0x176, sets f0E = 8, f09 = 2 and D_800C1CA4 = 1 (not when the player kind is already 3). In the other
  * stages it picks the table by the sign of f0F and applies the saved offsets D_800C1CAA, CA6 and CA8 to f38.y. The object is unidentified, so it keeps its address name. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C builds byte-identical (at commit 372abf016) only through devices: the unused pad[4] that sizes the frame (frame-pad), D_800C1CA4's address held in `flag` across func_80042238, Map_probe_floor and func_8001A050 for the store at the end of the standing arm (addr-across-call), the raw `(u8 *)obj + 0x2C` pointer held across the calls (D7) and the narrow copy w2 of v for the halfword store (a narrow copy, refused 2026-11-01; outside the 2026-11-16 style-device classes). Kept as the PC body, the PS1 build is INCLUDE_ASM; functest st14_Stg_init_entry_object (src/pc/functest/st14_Stg_init_entry_object.c, model entryinit.h) is registered. */
+/* FUNCTIONAL: this C builds byte-identical (at commit 372abf016) only through devices: the unused pad[4] that sizes the frame (frame-pad), D_800C1CA4's address held in `flag` across func_80042238, func_80048EA4 and func_8001A050 for the store at the end of the standing arm (addr-across-call), the raw `(u8 *)obj + 0x2C` pointer held across the calls (D7) and the narrow copy w2 of v for the halfword store (a narrow copy, refused 2026-11-01; outside the 2026-11-16 style-device classes). Kept as the PC body, the PS1 build is INCLUDE_ASM; functest st14_Stg_init_entry_object (src/pc/functest/st14_Stg_init_entry_object.c, model entryinit.h) is registered. */
 void Stg_init_entry_object(StgRec *obj) {
     PL_WORK *pl;
     u8 *p2c;
@@ -629,7 +629,7 @@ void Stg_init_entry_object(StgRec *obj) {
                 pl->savedRot.y = pl->rot.y;
                 obj->f0E = 8;
                 obj->f09 = 2;
-                *(u32 *)p2c = Map_probe_floor(pos, D_801154BC, 0, 0xFFFF);
+                *(u32 *)p2c = func_80048EA4(pos, D_801154BC, 0, 0xFFFF);
                 func_8001A050(0x176, (StgPos *)pos);
                 *flag = 1;
             } else {

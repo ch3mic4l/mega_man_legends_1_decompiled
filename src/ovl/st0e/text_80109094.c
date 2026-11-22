@@ -474,7 +474,7 @@ void func_8010A228(StgRec *arg0);
  * f0F, then adjust f38.y and f05 from D_800C1CAA, D_800C1CA6 or D_800C1CA8. Always ends with f08 = 1, f40 =
  * 0x2C808080, f0D = 0x78, func_8010A228(rec). */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C builds byte-identical (at commit 372abf016) only through devices: the unused pad[4] that sizes the frame (frame-pad), D_800C1CA4's address held in `flag` across func_80042238, Map_probe_floor and func_8001A050 for the store at the end of the standing arm (addr-across-call), the raw `(u8 *)rec + 0x2C` pointer held across the calls (D7) and the narrow copy w2 of v for the halfword store (a narrow copy, refused 2026-11-01; outside the 2026-11-16 style-device classes). Kept as the PC body, the PS1 build is INCLUDE_ASM; functest st0e_Stg_init_entry_object (src/pc/functest/st0e_Stg_init_entry_object.c, model entryinit.h) is registered. */
+/* FUNCTIONAL: this C builds byte-identical (at commit 372abf016) only through devices: the unused pad[4] that sizes the frame (frame-pad), D_800C1CA4's address held in `flag` across func_80042238, func_80048EA4 and func_8001A050 for the store at the end of the standing arm (addr-across-call), the raw `(u8 *)rec + 0x2C` pointer held across the calls (D7) and the narrow copy w2 of v for the halfword store (a narrow copy, refused 2026-11-01; outside the 2026-11-16 style-device classes). Kept as the PC body, the PS1 build is INCLUDE_ASM; functest st0e_Stg_init_entry_object (src/pc/functest/st0e_Stg_init_entry_object.c, model entryinit.h) is registered. */
 void Stg_init_entry_object(StgRec *rec) {
     PL_WORK *pl;
     u8 *p2c;
@@ -568,7 +568,7 @@ void Stg_init_entry_object(StgRec *rec) {
                 pl->savedRot.y = pl->rot.y;
                 rec->f0E = 8;
                 rec->f09 = 2;
-                *(u32 *)p2c = Map_probe_floor(pos, D_801105E0, 0, 0xFFFF);
+                *(u32 *)p2c = func_80048EA4(pos, D_801105E0, 0, 0xFFFF);
                 func_8001A050(0x176, (StgPos *)pos);
                 *flag = 1;
             } else {

@@ -11,7 +11,7 @@
  *   - dir odd: dist -= the halfword S+0xC0; b1.z += V+4, b2.z += V+6, the step is (dist, 0); dir & 2: b1.x = b2.x = b2.x + 1 + (V+2 + dist), else b2.x - 1 + (V+0 + dist);
  *     dir even: dist -= the halfword S+0xC4; b1.x += V+0, b2.x += V+2, the step is (0, dist); dir & 2: b1.z = b2.z = b2.z + 1 + (V+6 + dist), else b2.z - 1 + (V+4 + dist)
  *     (all halfword sums wrap);
- *   - |dist| >= 0x41: return 0; both probes' heights -= 0x98 (halfwords), floor = Map_probe_floor(b1, 0, 0, R+1), Map_probe_floor(b2, 0, 0, R+1) must give the same
+ *   - |dist| >= 0x41: return 0; both probes' heights -= 0x98 (halfwords), floor = func_80048EA4(b1, 0, 0, R+1), func_80048EA4(b2, 0, 0, R+1) must give the same
  *     answer, which must lie strictly between y - 0x98 and y - 0x68, else return 0;
  *   - the success: R+0x14 += step.x, R+0x16 = floor + 0x98, the word R+0x20 = (floor + 0x98) << 16, R+0x56 = turn << 10, R+0x116 = 0, R+0x112 = 0, R+0x18 += step.z,
  *     Camera_replace_queued_command(D_80097D9C) (real: the ring Camera_command_head, Camera_command_count, Camera_command_addresses holds the record's address), R+9 = 0xD, R+0xA = turn << 8, return 1.
@@ -49,7 +49,7 @@ s32 Actor_try_ledge_step(u8 *rec);
 s32 func_80048E6C(u8 *rec);
 s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 arg3);
 s32 Map_wall_probe_actor(u8 *rec);
-s32 Map_probe_floor(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
+s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
 void Camera_replace_queued_command(s32 arg0);
 s32 func_8002FE74(u32 arg0);
 s32 func_8004E304(s16 *box, s32 arg1);
@@ -213,9 +213,9 @@ static s32 model(u8 *s1, Stat *st) {
     }
     wr16(sp, 0x12, rd16u(sp + 0x12) - 0x98);
     wr16(sp, 0x1A, rd16u(sp + 0x1A) - 0x98);
-    v0 = Map_probe_floor(sp + 0x10, 0, 0, s1[1]); /* PS1-layout */
+    v0 = func_80048EA4(sp + 0x10, 0, 0, s1[1]); /* PS1-layout */
     s0 = v0;
-    v0 = Map_probe_floor(sp + 0x18, 0, 0, s1[1]); /* PS1-layout */
+    v0 = func_80048EA4(sp + 0x18, 0, 0, s1[1]); /* PS1-layout */
     if (model_wrong != 2 && s0 != v0) {
         st->exit_floors++;
         return 0;

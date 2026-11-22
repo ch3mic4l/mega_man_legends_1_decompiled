@@ -4616,16 +4616,16 @@ void St0b_step_homing_trail(StgRec *rec) {
     func_80113324(rec);
 }
 
-s32 Map_probe_floor(u8 *, s32 *, s32, u32);
+s32 func_80048EA4(u8 *, s32 *, s32, u32);
 
-/* When any of: fC4 has any of mask 0x1A000000, Map_probe_floor(&pos, 0, 0, 0xFFFF) < -0x10, f7C !=
+/* When any of: fC4 has any of mask 0x1A000000, func_80048EA4(&pos, 0, 0, 0xFFFF) < -0x10, f7C !=
  * 0, (u32)f80 <= 0xFFFF: func_8011325C(rec), func_800318D8(rec), return. Otherwise fix2 = fix
  * and pos2 = pos. */
 void func_80113120(StgRec *rec) {
     /* unused frame slot shared with the sibling functions Stg_throwable_launch, Stg_throwable_break, Stg_throwable_draw_still (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 frame_pad[4]; /* unused: the original's frame has these 16 bytes */
 
-    if ((rec->fC4 & 0x1A000000) || (Map_probe_floor((u8 *)&((StgMove *)rec)->pos, 0, 0, 0xFFFF) < -0x10) || (rec->f7C != 0) ||
+    if ((rec->fC4 & 0x1A000000) || (func_80048EA4((u8 *)&((StgMove *)rec)->pos, 0, 0, 0xFFFF) < -0x10) || (rec->f7C != 0) ||
         ((u32)rec->f80 <= 0xFFFFU)) {
         func_8011325C(rec);
         func_800318D8((u8 *)rec);

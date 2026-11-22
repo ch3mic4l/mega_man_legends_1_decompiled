@@ -2014,11 +2014,11 @@ void func_80119A90(u8 *rec, u16 *s) {
 }
 
 void func_80030150(s32 *, s16 *);
-s32 Map_probe_floor(u8 *, s32 *, s32, u32);
+s32 func_80048EA4(u8 *, s32 *, s32, u32);
 
 /* A stage object's bob toward the floor (PS1-layout: s the flag halfword of the sub-block, +0x12 / +0x14 the speeds down / up): Offset_rotate_y turns the offset (0, 0x300 with bits 0x60,
  * else 0x1800) by the yaw f56 (+0x80 with bits 0x60) into a vector, which is added to the 16.16 position (x +0x1C, z +0x24) and rounded to the halfword point `pos`; the height probe
- * Map_probe_floor (the vector D_80131920) then picks the limit -0x340 (floor at or above -0x27F) or -0x4C0, and the height pos.y (+0x16) moves toward it: down by the speed +0x12
+ * func_80048EA4 (the vector D_80131920) then picks the limit -0x340 (floor at or above -0x27F) or -0x4C0, and the height pos.y (+0x16) moves toward it: down by the speed +0x12
  * (which grows by 8 up to 0x18 while moving, +0x14 reset to 8) or up by +0x14 (likewise), never past the limit; at the limit both speeds are 8. +0x20 = height << 16. The offset
  * function takes the yaw as a word (the asm passes yaw + 0x80 without narrowing it) and halfword offsets (Offset_rotate_y narrows them itself); the probe's last argument is the all-ones mask 0xFFFF. */
 #define SW ((StgRec *)rec)
@@ -2036,7 +2036,7 @@ void func_80119BE0(u8 *rec, u16 *s) {
     off[0] += SW->f1C;
     off[2] += SW->f24;
     func_80030150(off, pos);
-    h = Map_probe_floor((u8 *)pos, (s32 *)D_80131920, 0, 0xFFFF);
+    h = func_80048EA4((u8 *)pos, (s32 *)D_80131920, 0, 0xFFFF);
     lim = -0x4C0;
     if (h >= -0x27F) {
         lim = -0x340;

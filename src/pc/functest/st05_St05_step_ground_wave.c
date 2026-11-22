@@ -41,9 +41,9 @@ static s32 floor_height(u8 *p,s32 *v,s32 zero,u32 byte){
 void functest_st05_St05_step_ground_wave(void){
     u8 *saved=malloc(PS1_RAM_SIZE);unsigned threshold,hit_case,h,i;u32 limit,distance,displacement;
     static const s32 hits[]={0,1,-1,0x8001};static const s32 heights[]={-129,-128,-127};
-    FtGenHook *old_debris=ft_hook_debris;FtMoveProbe *old_probe=ft_hook_func_80049C54;FtHeight *old_height=ft_hook_Map_probe_floor;
+    FtGenHook *old_debris=ft_hook_debris;FtMoveProbe *old_probe=ft_hook_func_80049C54;FtHeight *old_height=ft_hook_func_80048EA4;
     FT_CHECK(saved!=NULL);if(!saved)return;memcpy(saved,ps1ram,PS1_RAM_SIZE);
-    ft_hook_debris=debris;ft_hook_func_80049C54=probe;ft_hook_Map_probe_floor=floor_height;
+    ft_hook_debris=debris;ft_hook_func_80049C54=probe;ft_hook_func_80048EA4=floor_height;
     put16(ps1ram,0x15c000+12+6,0);
     /* Allocation failure aborts in the retained PC body at PS1_P(0x24); this fixture covers successful allocations. */
     for(state=0;state<256;state++)for(allocated=1;allocated<2;allocated++)for(sign_case=0;sign_case<2;sign_case++)
@@ -65,5 +65,5 @@ void functest_st05_St05_step_ground_wave(void){
         FT_CHECK(memcmp(ps1ram+REC,wanted,sizeof wanted)==0);
         if(allocated){FT_CHECK(memcmp(ps1ram+FX,effect,0x3e)==0);FT_CHECK(memcmp(ps1ram+FX+0x40,effect+0x40,0x40)==0);}
     }
-    ft_hook_debris=old_debris;ft_hook_func_80049C54=old_probe;ft_hook_Map_probe_floor=old_height;memcpy(ps1ram,saved,PS1_RAM_SIZE);free(saved);
+    ft_hook_debris=old_debris;ft_hook_func_80049C54=old_probe;ft_hook_func_80048EA4=old_height;memcpy(ps1ram,saved,PS1_RAM_SIZE);free(saved);
 }

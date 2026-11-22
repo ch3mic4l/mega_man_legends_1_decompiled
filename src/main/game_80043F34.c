@@ -1353,10 +1353,10 @@ void Stage_pickup_move(u8 *rec) {
     Stage_effect_pickup_test(rec);
 }
 
-s32 Map_probe_floor(u8 *pos, s32 *vec, s32 arg2, u32 arg3); /* game_800485E4.c, asm */
+s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3); /* game_800485E4.c, asm */
 extern u8 D_8008A622[]; /* the halfword at +0xA of the table entry: not $gp in the asm */
 
-/* A stage effect record's step with a falling height (400 bytes; st00-SQUARE): the countdown byte +0xB counts down and, at 0, the state byte +8 goes up and the countdown restarts at 0x1E + (rand() & 7); Map_probe_floor probes the
+/* A stage effect record's step with a falling height (400 bytes; st00-SQUARE): the countdown byte +0xB counts down and, at 0, the state byte +8 goes up and the countdown restarts at 0x1E + (rand() & 7); func_80048EA4 probes the
  * floor under the record's position (+0x38) from the height speed +0x2E, and when the height +0x3A is above the floor less the entry's halfword at +0xA and 1, the speed grows by +0x34 and is added to the height; then
  * Contact_move_effect moves the old position (copied before to the stack) to the new one against the stage, Stage_effect_pickup_test closes and, for the kind 0, Stage_pickup_spin turns the matrix. */
 void Stage_pickup_wait(u8 *rec) {
@@ -1372,7 +1372,7 @@ void Stage_pickup_wait(u8 *rec) {
         rec[8]++; /* PS1-layout */
         rec[0xB] = (rand() & 7) + 0x1E; /* PS1-layout */
     }
-    floor = Map_probe_floor(rec + 0x38 /* PS1-layout */, (s32 *)(rec[3] /* PS1-layout */ * 0x30 + D_8008A618 + rec[0xA] /* PS1-layout */ * 0xC), *(s16 *)(rec + 0x2E), 0xFFFF); /* PS1-layout */
+    floor = func_80048EA4(rec + 0x38 /* PS1-layout */, (s32 *)(rec[3] /* PS1-layout */ * 0x30 + D_8008A618 + rec[0xA] /* PS1-layout */ * 0xC), *(s16 *)(rec + 0x2E), 0xFFFF); /* PS1-layout */
     lim = *(s16 *)(D_8008A622 + rec[0xA] * 0xC + rec[3] * 0x30) + 1; /* PS1-layout */
     room = floor - lim;
     old = *(StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 (StgPos) */
@@ -1405,7 +1405,7 @@ void Stage_pickup_blink(u8 *rec) {
     if (count == 0) {
         rec[8]++; /* PS1-layout */
     }
-    floor = Map_probe_floor(rec + 0x38 /* PS1-layout */, (s32 *)(rec[3] /* PS1-layout */ * 0x30 + D_8008A618 + rec[0xA] /* PS1-layout */ * 0xC), *(s16 *)(rec + 0x2E), 0xFFFF); /* PS1-layout */
+    floor = func_80048EA4(rec + 0x38 /* PS1-layout */, (s32 *)(rec[3] /* PS1-layout */ * 0x30 + D_8008A618 + rec[0xA] /* PS1-layout */ * 0xC), *(s16 *)(rec + 0x2E), 0xFFFF); /* PS1-layout */
     lim = *(s16 *)(D_8008A622 + rec[0xA] * 0xC + rec[3] * 0x30) + 1; /* PS1-layout */
     room = floor - lim;
     old = *(StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 (StgPos) */
