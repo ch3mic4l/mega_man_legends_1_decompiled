@@ -940,73 +940,69 @@ void MainGate_cue_group1_02_place_linked_actors(StgRec *scene) {
     }
 }
 
-/* When f10 == 0, for i = 0 to 3 and h = the object at the word 0x30 + 4 * i, makes three
- * func_80031618() objects (each when non-NULL, with f00 = 1, f02 = 0x1C, f0C = h->f01) with
- * f03 = 3 and f0D = 0, then f03 = 4, f0D = i and f0E = 0, then f03 = 4, f0D = i and f0E = 1;
- * then sets the StgMove at f28 to pos = (0x227, -1, -0x15A) with rot.y = 0x4AA and the StgMove
- * at f2C to pos = (0x182, -1, -0x300) with rot.y = 0x400; rot.x and rot.z = 0 in both. The fix
- * fields are (0x02270000, 0xFFFF0000, 0xFEA60000) for f28 and (0x01820000, 0xFFFF0000,
- * 0xFD000000) for f2C. Always calls St1a_draw_screen_flash(rec, 1) after the closing brace. */
-void func_80101E54(StgRec *rec) {
-    u8 i; /* NEEDED: widening to s32 changes 39 lines and reduces 424 B to 420 B. */
-    ObjHdr *h;
-    StgFx *o;
-    StgMove *m;
+/* On opening group 1 cue 3 entry, makes up to three effects for
+ * each of the four linked sources, then places the two linked actors.
+ * Draws the screen flash on every cue tick. */
+void MainGate_cue_group1_03_spawn_effects_and_place_actors(StgRec *scene) {
+    u8 source_index; /* NEEDED: widening to s32 changes 39 lines and reduces 424 B to 420 B. */
+    ObjHdr *source_actor;
+    StgFx *effect;
+    StgMove *motion;
 
-    if (rec->f10 == 0) {
-        for (i = 0; i < 4; i++) {
-            h = PS1_P(ObjHdr, ((MainGateOpeningCtl *)rec)->links[3 + i]);
-            o = (StgFx *)func_80031618();
-            if (o != NULL) {
-                ((ObjHdr *)o)->flag = 1;
-                o->f2 = 0x1C;
-                o->f3 = 3;
-                o->f0C = h->pad1;
-                o->f0D = 0;
+    if (scene->f10 == 0) {
+        for (source_index = 0; source_index < 4; source_index++) {
+            source_actor = PS1_P(ObjHdr, ((MainGateOpeningCtl *)scene)->links[3 + source_index]);
+            effect = (StgFx *)func_80031618();
+            if (effect != NULL) {
+                ((ObjHdr *)effect)->flag = 1;
+                effect->f2 = 0x1C;
+                effect->f3 = 3;
+                effect->f0C = source_actor->pad1;
+                effect->f0D = 0;
             }
-            o = (StgFx *)func_80031618();
-            if (o != NULL) {
-                ((ObjHdr *)o)->flag = 1;
-                o->f2 = 0x1C;
-                o->f3 = 4;
-                o->f0C = h->pad1;
-                o->f0D = i;
-                o->f0E = 0;
+            effect = (StgFx *)func_80031618();
+            if (effect != NULL) {
+                ((ObjHdr *)effect)->flag = 1;
+                effect->f2 = 0x1C;
+                effect->f3 = 4;
+                effect->f0C = source_actor->pad1;
+                effect->f0D = source_index;
+                effect->f0E = 0;
             }
-            o = (StgFx *)func_80031618();
-            if (o != NULL) {
-                ((ObjHdr *)o)->flag = 1;
-                o->f2 = 0x1C;
-                o->f3 = 4;
-                o->f0C = h->pad1;
-                o->f0D = i;
-                o->f0E = 1;
+            effect = (StgFx *)func_80031618();
+            if (effect != NULL) {
+                ((ObjHdr *)effect)->flag = 1;
+                effect->f2 = 0x1C;
+                effect->f3 = 4;
+                effect->f0C = source_actor->pad1;
+                effect->f0D = source_index;
+                effect->f0E = 1;
             }
         }
         /* rotation stores in z, x, y order: swapping the two zero stores changes four lines across the two blocks */
-        m = PS1_P(StgMove, rec->f28);
-        m->pos.x = 0x227;
-        m->pos.z = -0x15A;
-        m->fix.x = 0x02270000;
-        m->fix.z = (s32)0xFEA60000;
-        m->pos.y = -1;
-        m->fix.y = (s32)0xFFFF0000;
-        m->rot.z = 0;
-        m->rot.x = 0;
-        m->rot.y = 0x4AA;
+        motion = PS1_P(StgMove, scene->f28);
+        motion->pos.x = 0x227;
+        motion->pos.z = -0x15A;
+        motion->fix.x = 0x02270000;
+        motion->fix.z = (s32)0xFEA60000;
+        motion->pos.y = -1;
+        motion->fix.y = (s32)0xFFFF0000;
+        motion->rot.z = 0;
+        motion->rot.x = 0;
+        motion->rot.y = 0x4AA;
         /* the position and fixed-position stores interleave x, z, x, z, y, y and the rotation stores go z, x, y: normalising either changes six lines */
-        m = PS1_P(StgMove, rec->f2C);
-        m->pos.x = 0x182;
-        m->pos.z = -0x300;
-        m->fix.x = 0x01820000;
-        m->fix.z = (s32)0xFD000000;
-        m->pos.y = -1;
-        m->fix.y = (s32)0xFFFF0000;
-        m->rot.z = 0;
-        m->rot.x = 0;
-        m->rot.y = 0x400;
+        motion = PS1_P(StgMove, scene->f2C);
+        motion->pos.x = 0x182;
+        motion->pos.z = -0x300;
+        motion->fix.x = 0x01820000;
+        motion->fix.z = (s32)0xFD000000;
+        motion->pos.y = -1;
+        motion->fix.y = (s32)0xFFFF0000;
+        motion->rot.z = 0;
+        motion->rot.x = 0;
+        motion->rot.y = 0x400;
     }
-    St1a_draw_screen_flash(PS1_A(rec), 1);
+    St1a_draw_screen_flash(PS1_A(scene), 1);
 }
 
 /* Draws flash mode one while the cue is younger than 0x55 frames. */
