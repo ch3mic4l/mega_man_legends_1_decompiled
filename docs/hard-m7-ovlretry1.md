@@ -1,0 +1,251 @@
+# Overlay FUNCTIONAL retries (m7-ovlretry1)
+
+The pool starts at merge `242db2bc6`: every overlay FUNCTIONAL function (207 rows, `tools/functriage.py --measure`) checked against
+the 11-19/11-20/11-21 rulings (pad fields, PC-macro edits, rename proof, ps1-split R1/R2, GTE 16-bit loads, byte pair) and the
+allowed FAKEMATCH classes. Twelve functions (4,340 B) reached FAKEMATCH; no function reached plain MATCHING. Figures are
+`tools/diff.py --nonmatching` lines and scores at the BASE text unless stated; sizes are original PS1 sizes. Dated 2026-11-22.
+
+## Promoted
+
+| Function | Size | Form |
+| --- | ---: | --- |
+| st0e, st09, st1d `Stg_chase_player_timed` | 3 x 268 B | FAKEMATCH(ps1-split, D7, edited body): the st14 copy's form (4e9257e234). |
+| st09, st1a `Stg_ground_check_flags` | 2 x 248 B | FAKEMATCH(ps1-split, D7, edited body): the st14 copy's form (697358b938). |
+| st05, st06 `Stg_route_check_separation` | 2 x 572 B | FAKEMATCH(F1, edited body): the st08 body (b444ca014d). |
+| st13 `Stg_actor_reaction_begin` | 180 B | FAKEMATCH(D7, edited body): the st09 copy's +0x348 reaction pointer. |
+| st13 `Stg_start_hit_knockback` | 220 B | FAKEMATCH(D7, edited body): st09 func_80116104's motion member pointer. |
+| st00 `Stg_step_launched_object_blink_out` | 660 B | FAKEMATCH(frame-pad, edited body): the st05 body (d90e3f5fa2) with st00's symbols. |
+| st16 `Stg_switch_linked_records` | 168 B | FAKEMATCH(D7, carry-temp), body unchanged except the formlint-plain `u32 t`. |
+| st1a `Stg_cutscene_player_track_step` | 668 B | FAKEMATCH(F1, edited body): one boundary around the age-zero select-second call (was 2 lines, score 20). |
+
+## Retried, still FUNCTIONAL (2026-11-22)
+
+| Function | Size | Result |
+| --- | ---: | --- |
+| st09 `Stg_jump_toward_player_step` | 836 B | 3 lines (score 65): the +0x14 address is formed early. Moving it before the call: 3 lines (210); F1 on it: 27 lines, 844 B; F1 on the call: 12 lines (375); F1 on the f58 store: 11 lines (945). |
+| st00 `Stg_scaling_object_init` | 224 B | 6 lines (score 80), four of them symbol display; the target reads f08 above the f38.z / f0D / f40 stores (an early read above independent stores, refused 2026-11-04). |
+| st1d `St1d_init_actor_and_child` | 512 B | MATCH only through `*(s8 *)&h->f0E = -1` (the plain u8 store: 11 lines, score 695); typing it needs f0E's signedness in StgRec (shared struct work, not a retry). The +0x422..+0x43C stores also go through raw views of `St1dFx3E0` pads. |
+| st1d `Stg_actor_variant_init_alt` | 424 B | 9 lines, all relocation display; the byte store `+0x73` inside the f70 word cast and the raw +0x15C / +0x64 / +0x70 / +0x74 word casts remain (overlap view, R3). |
+| st05 `St05_step_ground_wave` | 440 B | 1 display line; one local holds both the rcos result and an address, and the no-effect path reads address 0x24 (aborts on PC): not an allowed class. |
+| st05 `St05_step_tossed_bounce` | 784 B | 12 lines (score 755), 796 B: the case-0 f46 read above the f4E / f0E stores (refused 2026-11-04). |
+| st08 `Stg_update_bouncing_actor` | 420 B | 2 lines (score 305), 416 B: the target forms +0x348 after the rot2 copy and keeps it to the call. The D7 pointer at that point: 7 lines (score 330), 416 B. Farm permuter `rrrctdkg` (30 min, 154,590 iterations) on that base: best 100, only by moving the assignment back after the position updates (the swarm31 7-line form). |
+| st0a `Stg_launch_from_third_point` | 260 B | 6 lines (score 30): the tail stores address the record through a0, not s0. F1 on the call: 9 lines (300); on the f24 store: 16 lines, 264 B; on the pos copy: 11 lines (570); the shifts before the copy: 38 lines. Farm permuter `rrz67tm8` (30 min, 163,498 iterations): nothing better than the start. The st0c, st10 and st11 copies share the diff. |
+| st14 `St14_step_walk_and_turn` | 1,076 B | 4 lines (score 20): two mflo register choices. Three operand orders: 6 to 60 lines. Farm permuter `rs8hfpvr` reached 0 only by retyping `func_8002FEA4` as returning `volatile short` (a changed callee type, refused). |
+| st0a `Stg_woods_boss_step_circle` | 1,092 B | 4 lines (score 420): the original passes the coordinate word `w3` as `func_8010E95C`'s unused pointer argument (retry33a); not an allowed class. |
+
+## Found more work
+
+- st14 and st1d `Stg_actor_variant_init` are FAKEMATCH(D7), but both bodies also read the descriptor byte 0xB above independent stores (`type_flags`, "loaded ahead of the stores"): the device refused on 2026-11-04 is not named in the marker. The st09, st0e and st13 copies stay FUNCTIONAL for that read.
+- st1d `St1d_init_actor_and_child` needs f0E's signedness: the s8 view gives the match. Typing StgRec f0E is shared struct work.
+
+## Triage of every overlay FUNCTIONAL row at BASE
+
+| Function | Size | Measured at BASE | Triage | Result or reason |
+| --- | ---: | --- | --- | --- |
+| st16 `Stg_switch_linked_records` | 168 B | MATCH | retry | FAKEMATCH(D7, carry-temp), body unchanged |
+| st13 `Stg_actor_reaction_begin` | 180 B | 8 lines | retry | FAKEMATCH(D7): st09 form |
+| st13 `Stg_start_hit_knockback` | 220 B | 21 lines | retry | FAKEMATCH(D7): st09 func_80116104 form |
+| st00 `Stg_scaling_object_init` | 224 B | 6 lines | retry | stays 6 lines: f08 read above independent stores (refused 11-04) |
+| st09 `Stg_ground_check_flags` | 248 B | 1 lines | retry | FAKEMATCH(ps1-split, D7): st14 form |
+| st1a `Stg_ground_check_flags` | 248 B | 1 lines | retry | FAKEMATCH(ps1-split, D7): st14 form |
+| st0a `Stg_launch_from_third_point` | 260 B | 6 lines | retry | stays 6 lines (score 30): four F1 variants 9-16 lines; farm permuter rrz67tm8 (30 min, 163,498 iterations) found nothing better |
+| st09 `Stg_chase_player_timed` | 268 B | 4 lines | retry | FAKEMATCH(ps1-split, D7): st14 form |
+| st0e `Stg_chase_player_timed` | 268 B | MATCH | retry | FAKEMATCH(ps1-split, D7): st14 form |
+| st1d `Stg_chase_player_timed` | 268 B | 6 lines | retry | FAKEMATCH(ps1-split, D7): st14 form |
+| st08 `Stg_update_bouncing_actor` | 420 B | 3 lines | retry | stays 2 lines (416:420 B): the early tail pointer (D7) gave 7 lines (score 330); farm permuter rrrctdkg (30 min, 154,590 iterations) best 100, no zero |
+| st1d `St1d_init_actor_and_child` | 512 B | MATCH | retry | stays: needs the s8 view of u8 f0E (plain: 11 lines); raw St1dFx3E0 pad views |
+| st05 `Stg_route_check_separation` | 572 B | 25 lines | retry | FAKEMATCH(F1): st08 form |
+| st06 `Stg_route_check_separation` | 572 B | 22 lines | retry | FAKEMATCH(F1): st08 form |
+| st00 `Stg_step_launched_object_blink_out` | 660 B | 18 lines | retry | FAKEMATCH(frame-pad): st05 form |
+| st1a `Stg_cutscene_player_track_step` | 668 B | 2 lines | retry | FAKEMATCH(F1), new boundary |
+| st09 `Stg_jump_toward_player_step` | 836 B | 3 lines | retry | stays 3 lines: early +0x14 address; four F1/move variants worse |
+| st14 `St14_step_walk_and_turn` | 1076 B | 4 lines | retry | permuter 0 only by retyping func_8002FEA4 (volatile short return): refused; stays 4 lines |
+| st03 `func_8010D3E4` | 28 B | 1 lines | stays | no ruling applies (codegen); codegen or untyped form at 1 lines |
+| st14 `func_8010D9F8` | 56 B | 12 lines | stays | no ruling applies (refused-form:frame-sibling); codegen or untyped form at 12 lines |
+| st13 `func_8010D9F8` | 60 B | 13 lines | stays | no ruling applies (refused-form:frame-sibling); codegen or untyped form at 13 lines |
+| st1a `St1a_actor_init_with_owner` | 76 B | 1 lines | stays | a0/s0 reload choice; permuted before (retry34d, 443k iterations) |
+| st17 `Stg_select_script_pair` | 100 B | 3 lines | stays | index -1 on a 26-word table (bound-overrun, framesib1) |
+| st19 `Stg_select_script_pair` | 100 B | MATCH | stays | index -1 on a 26-word table (bound-overrun, framesib1) |
+| st1a `Stg_player_in_box` | 104 B | 17 lines | stays | no ruling applies; codegen or untyped form at 17 lines |
+| st14 `St14_spawn_crossing_fx` | 112 B | 27 lines | stays | no ruling applies; codegen or untyped form at 27 lines |
+| st02 `Stg_init_sequence_actor_cd` | 132 B | 2 lines | stays | extra third call argument through a cast function type (open question m7-retry25d) |
+| st00 `St00_place_at_actor_point` | 160 B | 1 lines | stays | R3 per ps1split1/ps1split2 |
+| st03 `Stg_face_near_obj_step` | 192 B | 16 lines | stays | no ruling applies; codegen or untyped form at 16 lines |
+| st0b `St0b_step_cued_jitter` | 200 B | MATCH | stays | alias-class cast (ps1split1, Small Q4) |
+| st05 `St05_set_message_value_by_count` | 204 B | MATCH | stays | R3 per ps1split1/ps1split2 |
+| st13 `Stg_chase_player_timed` | 208 B | 21 lines | stays | split boundary: 264 B body over a 208 B symbol (the tail is func_8010D9F8) |
+| shl_09 `Shl09_spawn_forward_effect` | 244 B | MATCH | stays | local 16.16 union (refused 11-09; heldmatch1) |
+| st0e `Stg_fx_spark_line` | 248 B | 64 lines | stays | no ruling applies; codegen or untyped form at 64 lines |
+| st14 `Stg_fx_spark_line` | 248 B | 64 lines | stays | no ruling applies; codegen or untyped form at 64 lines |
+| st1a `Stg_fx_spark_line` | 248 B | 64 lines | stays | no ruling applies; codegen or untyped form at 64 lines |
+| st0e `Stg_title_controller_init` | 252 B | MATCH | stays | 24-entry extent (R3) |
+| st14 `Stg_title_controller_init` | 252 B | 2 lines | stays | 24-entry extent (R3) |
+| st1a `St1a_draw_packet_row` | 252 B | 44 lines | stays | no ruling applies; codegen or untyped form at 44 lines |
+| st0c `Stg_launch_from_third_point` | 260 B | 7 lines | stays | no ruling applies; codegen or untyped form at 7 lines |
+| st10 `Stg_launch_from_third_point` | 260 B | 7 lines | stays | no ruling applies; codegen or untyped form at 7 lines |
+| st11 `Stg_launch_from_third_point` | 260 B | 6 lines | stays | no ruling applies; codegen or untyped form at 6 lines |
+| st06 `Stg_linked_slot_create` | 276 B | MATCH | stays | narrow-copy device |
+| st17 `St17_cursor_effect_start` | 280 B | 9 lines | stays | callee sixth argument unset at the site |
+| st09 `Stg_actor_init` | 300 B | 25 lines | stays | no ruling applies (codegen); codegen or untyped form at 25 lines |
+| st0e `St0e_step_hit_swing_decay` | 300 B | 34 lines | stays | no ruling applies; codegen or untyped form at 34 lines |
+| st14 `Stg_actor_init` | 300 B | 24 lines | stays | no ruling applies (refused-form:carry-temp); codegen or untyped form at 24 lines |
+| st1a `Stg_actor_init` | 300 B | 25 lines | stays | no ruling applies (codegen); codegen or untyped form at 25 lines |
+| st1a `St1a_step_spinning_fade` | 300 B | 22 lines | stays | no ruling applies; codegen or untyped form at 22 lines |
+| st05 `Stg_run_turn_countdown` | 304 B | MATCH | stays | D2 cancelling counts (heldmatch1) |
+| st1d `Subcity_request_area_reentry` | 304 B | 19 lines | stays | no ruling applies; codegen or untyped form at 19 lines |
+| st00 `Stg_step_sprite_sequences` | 312 B | 35 lines | stays | no ruling applies; codegen or untyped form at 35 lines |
+| st00 `Stg_step_sprite_sequences_alt` | 312 B | 35 lines | stays | no ruling applies; codegen or untyped form at 35 lines |
+| st0b `Stg_lake_trigger_row_reached` | 316 B | 7 lines | stays | goto/nested-if forms 30+ lines |
+| st05 `Stg_init_support_choice_actor` | 324 B | 28 lines | stays | no ruling applies; codegen or untyped form at 28 lines |
+| st1d `St1d_step_countdown_point_fx` | 340 B | 44 lines | stays | no ruling applies; codegen or untyped form at 44 lines |
+| st07 `Stg_entry_setup` | 348 B | 9 lines | stays | bound-overrun |
+| shl_0a `Shl_update_ballistic_shell` | 352 B | MATCH | stays | D12 arms plus held form (no change since rul rulings) |
+| st09 `St09_init_ground_offset_actor` | 356 B | 6 lines | stays | 9 lines (sweep78); farm run without result |
+| st1a `Stg_init_actor_record` | 356 B | 5 lines | stays | byte +0x73 inside the f70 word and raw word casts: overlap view (R3) |
+| st1d `Stg_init_actor_record` | 356 B | 5 lines | stays | byte +0x73 inside the f70 word and raw word casts: overlap view (R3) |
+| st00 `Stg_step_sequences_ab` | 360 B | 40 lines | stays | no ruling applies; codegen or untyped form at 40 lines |
+| st02 `Stg_scene_phase_step` | 360 B | 10 lines | stays | no ruling applies; codegen or untyped form at 10 lines |
+| st02 `Stg_step_sequences_ab` | 360 B | 46 lines | stays | no ruling applies; codegen or untyped form at 46 lines |
+| st02 `Stg_step_sequences_cd` | 360 B | 46 lines | stays | no ruling applies; codegen or untyped form at 46 lines |
+| st02 `St02_step_tumbling_arc_fx` | 368 B | MATCH | stays | D5/D6 pad with no same-overlay sibling (kept by lane3 11-20) |
+| st05 `Stg_spawn_player_orbit_shot` | 368 B | 5 lines | stays | overlapping motion view and +0x442 accesses (heldmatch1) |
+| st00 `Stg_tile_trigger_wait` | 372 B | 26 lines | stays | stack residue in the effect word (376 vs 372 B) |
+| st05 `St05_test_gate_crossed` | 372 B | 49 lines | stays | no ruling applies; codegen or untyped form at 49 lines |
+| st09 `Stg_tile_trigger_wait` | 372 B | 26 lines | stays | stack residue in the effect word (376 vs 372 B) |
+| st0b `Stg_aim_state_start` | 372 B | 25 lines | stays | no ruling applies; codegen or untyped form at 25 lines |
+| st0d `Stg_aim_state_start` | 372 B | 22 lines | stays | no ruling applies; codegen or untyped form at 22 lines |
+| st09 `Stg_enemy_hit_step` | 384 B | 4 lines | stays | +0x348 pointer across the sub-record (heldmatch1) |
+| st13 `Stg_enemy_hit_step` | 384 B | 4 lines | stays | +0x348 pointer across the sub-record (heldmatch1) |
+| st1a `Stg_enemy_hit_step` | 384 B | 4 lines | stays | +0x348 pointer across the sub-record (heldmatch1) |
+| st19 `St19_init_part_record` | 388 B | MATCH | stays | R3 per ps1split1/ps1split2 |
+| st05 `Stg_track_place_record` | 396 B | 23 lines | stays | no ruling applies (codegen); codegen or untyped form at 23 lines |
+| st06 `Stg_track_place_record` | 396 B | 66 lines | stays | no ruling applies (codegen); codegen or untyped form at 66 lines |
+| st08 `Stg_track_place_record` | 396 B | 23 lines | stays | no ruling applies (codegen); codegen or untyped form at 23 lines |
+| st1d `Stg_init_object_with_children` | 404 B | 1 lines | stays | SVECTOR array read as StgPos (heldmatch1) |
+| st09 `Stg_actor_variant_init` | 408 B | 8 lines | stays | early descriptor read above independent stores (refused 11-04) |
+| st0e `Stg_actor_variant_init` | 408 B | MATCH | stays | early descriptor read above independent stores (refused 11-04) |
+| st13 `Stg_actor_variant_init` | 408 B | 8 lines | stays | early descriptor read above independent stores (refused 11-04) |
+| st03 `Stg_route_turn_advance` | 424 B | 24 lines | stays | no ruling applies; codegen or untyped form at 24 lines |
+| st05 `Stg_route_turn_advance` | 424 B | 45 lines | stays | no ruling applies; codegen or untyped form at 45 lines |
+| st06 `Stg_route_turn_advance` | 424 B | 30 lines | stays | no ruling applies; codegen or untyped form at 30 lines |
+| st08 `Stg_route_turn_advance` | 424 B | 41 lines | stays | no ruling applies; codegen or untyped form at 41 lines |
+| st0c `Stg_route_turn_advance` | 424 B | 24 lines | stays | no ruling applies; codegen or untyped form at 24 lines |
+| st12 `Stg_route_turn_advance` | 424 B | 24 lines | stays | no ruling applies; codegen or untyped form at 24 lines |
+| st19 `Stg_route_turn_advance` | 424 B | 25 lines | stays | no ruling applies; codegen or untyped form at 25 lines |
+| st1b `Stg_route_turn_advance` | 424 B | 24 lines | stays | no ruling applies; codegen or untyped form at 24 lines |
+| st1d `Stg_actor_variant_init_alt` | 424 B | 9 lines | stays | byte +0x73 inside the f70 word and raw word casts: overlap view (R3) |
+| st00 `Stg_breakable_tip_over` | 432 B | MATCH | stays | D5/D6 pad with no same-overlay sibling (kept by lane3 11-20) |
+| st05 `St05_step_message_35` | 432 B | MATCH | stays | R3 per ps1split1/ps1split2 |
+| st19 `St19_sparks_step_draw` | 436 B | 72 lines | stays | no ruling applies; codegen or untyped form at 72 lines |
+| st1a `Stg_colour_fade_step` | 436 B | 8 lines | stays | needs a changed callee return type (retry35b) |
+| st1a `Stg_colour_fade_step_alt` | 436 B | 8 lines | stays | needs a changed callee return type (retry35b) |
+| st05 `St05_step_ground_wave` | 440 B | 1 lines | stays | one local holds rcos and an address; the no-effect path reads address 0x24 |
+| st19 `St19_step_point_fx_then_flag` | 440 B | 31 lines | stays | no ruling applies; codegen or untyped form at 31 lines |
+| st05 `Stg_route_check_entry` | 456 B | 10 lines | stays | no ruling applies; codegen or untyped form at 10 lines |
+| st06 `Stg_route_check_entry` | 456 B | 6 lines | stays | 6 lines, plain legal form; farm c55ixm51 best 60 |
+| st08 `Stg_route_check_entry` | 456 B | 6 lines | stays | 6 lines, plain legal form; farm c55ixm51 best 60 |
+| st0a `Stg_track_player_pitch` | 456 B | 17 lines | stays | no ruling applies; codegen or untyped form at 17 lines |
+| st0c `Stg_track_player_pitch` | 456 B | 17 lines | stays | no ruling applies; codegen or untyped form at 17 lines |
+| st10 `Stg_track_player_pitch` | 456 B | 17 lines | stays | no ruling applies; codegen or untyped form at 17 lines |
+| st11 `Stg_track_player_pitch` | 456 B | 34 lines | stays | no ruling applies; codegen or untyped form at 34 lines |
+| logo `Logo_fade_setup` | 480 B | 11 lines | stays | no ruling applies; codegen or untyped form at 11 lines |
+| st1a `St1a_choose_next_state` | 480 B | 36 lines | stays | no ruling applies; codegen or untyped form at 36 lines |
+| st1a `St1a_init_carrier_attachment` | 480 B | 12 lines | stays | no ruling applies; codegen or untyped form at 12 lines |
+| st05 `St05_init_landing_actor` | 492 B | MATCH | stays | R3 per ps1split1/ps1split2 |
+| st17 `St17_draw_sphere_quads` | 496 B | 62 lines | stays | no ruling applies; codegen or untyped form at 62 lines |
+| st1a `St1a_step_table_object` | 504 B | 11 lines | stays | no ruling applies; codegen or untyped form at 11 lines |
+| st1e `Stg_scroll_sprite_list` | 512 B | 62 lines | stays | no ruling applies; codegen or untyped form at 62 lines |
+| st0b `Stg_fx_spawn_radial_burst` | 520 B | 71 lines | stays | no ruling applies; codegen or untyped form at 71 lines |
+| st0e `Stg_fx_spawn_radial_burst` | 520 B | 133 lines | stays | no ruling applies; codegen or untyped form at 133 lines |
+| st1d `St1d_step_burst_then_fade` | 520 B | 48 lines | stays | no ruling applies; codegen or untyped form at 48 lines |
+| st00 `Stg_entry_setup` | 524 B | MATCH | stays | memmap constant for operand order (refused 11-04) |
+| st1a `Stg_transition_step` | 532 B | MATCH | stays | overlap copy |
+| shl_06 `Shl06_initialize_spread_shots` | 536 B | 12 lines | stays | no ruling applies; codegen or untyped form at 12 lines |
+| st1a `Stg_place_owner_orbit_sprite` | 536 B | 60 lines | stays | no ruling applies; codegen or untyped form at 60 lines |
+| st00 `St00_palette_anim_step` | 540 B | 26 lines | stays | no ruling applies; codegen or untyped form at 26 lines |
+| st00 `Stg_slot_hit_reaction` | 576 B | 1 lines | stays | pointer to a local (D10) and an lhu/lbu width line |
+| st09 `Stg_slot_hit_reaction` | 576 B | 1 lines | stays | pointer to a local (D10) and an lhu/lbu width line |
+| shl_05 `Shl05_initialize_shot` | 616 B | MATCH | stays | open bound-overrun question (ps1split1) |
+| st19 `St19_choose_direction` | 616 B | 12 lines | stays | no ruling applies; codegen or untyped form at 12 lines |
+| st0b `Stg_draw_slot_pair_spiral` | 620 B | 145 lines | stays | no ruling applies; codegen or untyped form at 145 lines |
+| st0d `func_8010B29C` | 620 B | 128 lines | stays | no ruling applies (codegen); codegen or untyped form at 128 lines |
+| st0b `Stg_draw_slot_pair_spread` | 660 B | 118 lines | stays | no ruling applies; codegen or untyped form at 118 lines |
+| st0d `Stg_draw_slot_pair_spread` | 660 B | 82 lines | stays | no ruling applies; codegen or untyped form at 82 lines |
+| st0a `Stg_ring_rows_emit_expand` | 668 B | 164 lines | stays | no ruling applies; codegen or untyped form at 164 lines |
+| st0b `Stg_ring_rows_emit_expand` | 668 B | 164 lines | stays | no ruling applies; codegen or untyped form at 164 lines |
+| st17 `Stg_ring_rows_emit_expand` | 668 B | 94 lines | stays | no ruling applies; codegen or untyped form at 94 lines |
+| st17 `St17_init_random_drift_motion` | 668 B | 24 lines | stays | no ruling applies (codegen); codegen or untyped form at 24 lines |
+| st19 `Stg_ring_rows_emit_expand` | 668 B | 94 lines | stays | no ruling applies; codegen or untyped form at 94 lines |
+| st1a `Stg_draw_radial_bands` | 680 B | 114 lines | stays | no ruling applies; codegen or untyped form at 114 lines |
+| st19 `St19_init_eight_point_actor` | 684 B | 8 lines | stays | no ruling applies; codegen or untyped form at 8 lines |
+| st1a `Stg_init_scaled_motion` | 684 B | 45 lines | stays | no ruling applies; codegen or untyped form at 45 lines |
+| st17 `St17_group_06_step_clips_and_cued_scripts` | 692 B | MATCH | stays | field-alias-class view |
+| st0e `Stg_row_spawn_walk` | 700 B | MATCH | stays | narrow s8 latch without width evidence |
+| st13 `Stg_row_spawn_walk` | 700 B | MATCH | stays | narrow s8 latch without width evidence |
+| st14 `Stg_row_spawn_walk` | 700 B | MATCH | stays | narrow s8 latch without width evidence |
+| st1a `Stg_step_scaled_motion` | 704 B | 52 lines | stays | no ruling applies; codegen or untyped form at 52 lines |
+| st05 `Stg_route_update_speed` | 720 B | 59 lines | stays | no ruling applies; codegen or untyped form at 59 lines |
+| st06 `Stg_route_update_speed` | 720 B | 59 lines | stays | no ruling applies; codegen or untyped form at 59 lines |
+| st08 `Stg_route_update_speed` | 720 B | 59 lines | stays | no ruling applies; codegen or untyped form at 59 lines |
+| st03 `St03_step_area_2_scene_select` | 724 B | 37 lines | stays | no ruling applies; codegen or untyped form at 37 lines |
+| st06 `St06_step_intro` | 728 B | 47 lines | stays | no ruling applies; codegen or untyped form at 47 lines |
+| shl_09 `Shl09_update_attachment_matrix` | 732 B | MATCH | stays | R3 per ps1split1/ps1split2 |
+| st04 `St04_step_face_player_message` | 744 B | 71 lines | stays | no ruling applies; codegen or untyped form at 71 lines |
+| st0b `St0b_step_turret_sweep_fire` | 748 B | 23 lines | stays | no ruling applies; codegen or untyped form at 23 lines |
+| st06 `St06_step_damage_and_death_fx` | 760 B | 6 lines | stays | no ruling applies; codegen or untyped form at 6 lines |
+| st0a `Stg_ring_rows_emit_fade` | 764 B | 110 lines | stays | no ruling applies; codegen or untyped form at 110 lines |
+| st0b `Stg_ring_rows_emit_fade` | 764 B | 110 lines | stays | no ruling applies; codegen or untyped form at 110 lines |
+| st17 `Stg_ring_rows_emit_fade` | 764 B | 86 lines | stays | no ruling applies; codegen or untyped form at 86 lines |
+| st19 `Stg_ring_rows_emit_fade` | 764 B | 106 lines | stays | no ruling applies; codegen or untyped form at 106 lines |
+| shl_0d `Shl_append_beam_segments` | 776 B | 4 lines | stays | 8 B of hi/lo-hazard nops: codegen |
+| st05 `St05_step_tossed_bounce` | 784 B | 12 lines | stays | case-0 f46 read above independent stores (refused 11-04) |
+| st02 `Stg_scene_step_start` | 792 B | 42 lines | stays | no ruling applies; codegen or untyped form at 42 lines |
+| st05 `Stg_landing_sequence_step` | 792 B | 20 lines | stays | no ruling applies; codegen or untyped form at 20 lines |
+| st13 `Stg_ground_obj_run` | 828 B | 5 lines | stays | overlapping tail view (remb2 review, 11-11) |
+| st1a `Stg_homing_trail_step` | 832 B | 91 lines | stays | no ruling applies; codegen or untyped form at 91 lines |
+| st00 `Stg_jump_toward_player_step` | 836 B | 13 lines | stays | no ruling applies; codegen or untyped form at 13 lines |
+| st0e `Stg_fx_sparks_update` | 864 B | 92 lines | stays | no ruling applies; codegen or untyped form at 92 lines |
+| st14 `Stg_fx_sparks_update` | 864 B | 71 lines | stays | no ruling applies; codegen or untyped form at 71 lines |
+| st1a `Stg_fx_sparks_update` | 864 B | 92 lines | stays | no ruling applies; codegen or untyped form at 92 lines |
+| st1a `Stg_intro_effect_step` | 876 B | 46 lines | stays | no ruling applies; codegen or untyped form at 46 lines |
+| support `Support_draw_weapon_gauge` | 892 B | 196 lines | stays | no ruling applies; codegen or untyped form at 196 lines |
+| st19 `St19_step_aim_release_child` | 912 B | 140 lines | stays | no ruling applies; codegen or untyped form at 140 lines |
+| st09 `Stg_spawn_pass_class21` | 924 B | 180 lines | stays | no ruling applies; codegen or untyped form at 180 lines |
+| st05 `Stg_route_choose_move_state` | 928 B | 73 lines | stays | no ruling applies; codegen or untyped form at 73 lines |
+| st09 `Stg_spawn_pass` | 932 B | 151 lines | stays | no ruling applies; codegen or untyped form at 151 lines |
+| st0e `Stg_spawn_pass` | 932 B | 145 lines | stays | no ruling applies; codegen or untyped form at 145 lines |
+| st13 `Stg_spawn_pass` | 932 B | 145 lines | stays | no ruling applies; codegen or untyped form at 145 lines |
+| st14 `Stg_spawn_pass` | 932 B | 145 lines | stays | no ruling applies; codegen or untyped form at 145 lines |
+| st1a `Stg_spawn_pass` | 932 B | 145 lines | stays | no ruling applies; codegen or untyped form at 145 lines |
+| st1d `Stg_spawn_pass` | 936 B | 184 lines | stays | no ruling applies; codegen or untyped form at 184 lines |
+| st05 `St05_step_dash_to_point_face_player` | 956 B | 27 lines | stays | no ruling applies; codegen or untyped form at 27 lines |
+| st09 `Stg_init_actor_with_children` | 968 B | MATCH | stays | R3 per ps1split1/ps1split2 |
+| st1d `Stg_init_actor_with_children` | 968 B | MATCH | stays | R3 per ps1split1/ps1split2 |
+| st05 `Stg_hit_spin_step` | 980 B | 75 lines | stays | no ruling applies; codegen or untyped form at 75 lines |
+| st0d `Stg_camera_scene_step` | 1064 B | 200 lines | stays | no ruling applies; codegen or untyped form at 200 lines |
+| st00 `Stg_interactive_object_state` | 1080 B | 41 lines | stays | no ruling applies; codegen or untyped form at 41 lines |
+| st09 `Stg_interactive_object_state` | 1080 B | 41 lines | stays | no ruling applies; codegen or untyped form at 41 lines |
+| st1a `Stg_interactive_object_state` | 1080 B | 41 lines | stays | no ruling applies; codegen or untyped form at 41 lines |
+| st1d `Stg_interactive_object_state` | 1080 B | 41 lines | stays | no ruling applies; codegen or untyped form at 41 lines |
+| st0e `Stg_init_entry_object` | 1084 B | MATCH | stays | D5/D6 pad with no same-overlay sibling (kept by lane3 11-20) |
+| st13 `Stg_init_entry_object` | 1084 B | MATCH | stays | D5/D6 pad with no same-overlay sibling (kept by lane3 11-20) |
+| st14 `Stg_init_entry_object` | 1084 B | MATCH | stays | D5/D6 pad with no same-overlay sibling (kept by lane3 11-20) |
+| st0a `Stg_woods_boss_step_circle` | 1092 B | 4 lines | stays | needs a coordinate word as the unused pointer argument (narrow-param / unprototyped-args) |
+| st17 `Stg_spawn_linked_records` | 1096 B | 25 lines | stays | no ruling applies; codegen or untyped form at 25 lines |
+| st00 `Stg_watch_update` | 1216 B | 105 lines | stays | no ruling applies; codegen or untyped form at 105 lines |
+| st09 `Stg_watch_update` | 1216 B | 105 lines | stays | no ruling applies; codegen or untyped form at 105 lines |
+| st0e `Stg_watch_update` | 1216 B | 82 lines | stays | no ruling applies; codegen or untyped form at 82 lines |
+| st13 `Stg_watch_update` | 1216 B | 105 lines | stays | no ruling applies; codegen or untyped form at 105 lines |
+| st14 `Stg_watch_update` | 1216 B | 82 lines | stays | no ruling applies; codegen or untyped form at 82 lines |
+| st1a `Stg_watch_update` | 1216 B | 105 lines | stays | no ruling applies; codegen or untyped form at 105 lines |
+| st1d `Stg_watch_update` | 1216 B | 105 lines | stays | no ruling applies; codegen or untyped form at 105 lines |
+| st0b `Stg_scroll_vram_strips` | 1228 B | 100 lines | stays | no ruling applies; codegen or untyped form at 100 lines |
+| st06 `Stg_path_mover_step` | 1232 B | MATCH | stays | D5/D6 pad with no same-overlay sibling (kept by lane3 11-20) |
+| st1d `Stg_spawn_pass_nodes` | 1248 B | 25 lines | stays | no ruling applies; codegen or untyped form at 25 lines |
+| st0b `Stg_waypoint_component_step` | 1252 B | 27 lines | stays | no ruling applies; codegen or untyped form at 27 lines |
+| st1d `St1d_step_damage_dispatch` | 1304 B | 117 lines | stays | no ruling applies; codegen or untyped form at 117 lines |
+| st05 `Stg_update_paired_actor` | 1388 B | 114 lines | stays | no ruling applies; codegen or untyped form at 114 lines |
+| st08 `Stg_update_score_scene` | 1720 B | 140 lines | stays | no ruling applies; codegen or untyped form at 140 lines |
+| st0b `Stg_update_multi_part_actor` | 2076 B | 6 lines | stays | no ruling applies; codegen or untyped form at 6 lines |
+| st06 `St06_cutscene_stage_step` | 2296 B | MATCH | stays | D5/D6 pad with no same-overlay sibling (kept by lane3 11-20) |
+| support `Support_draw_weapon_list` | 2920 B | 574 lines | stays | no ruling applies; codegen or untyped form at 574 lines |
