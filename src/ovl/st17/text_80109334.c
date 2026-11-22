@@ -1117,7 +1117,7 @@ void func_8010B130(StgRec *obj) {
     func_8002FEA4((u8 *)obj, obj->f44, obj->f46, obj->f48);
     if (obj->fA7 != 0) {
         obj->fAC = 4;
-        *(s16 *)((u8 *)obj + 0x4E2) /* PS1-layout */ = 0x22;
+        ((St17CursorRec *)obj)->cursor.f02 = 0x22;
         obj->state += 1;
     }
 }
@@ -1125,18 +1125,16 @@ void func_8010B130(StgRec *obj) {
 /* Count down +0x4E2 while moving and turning the object; at zero,
  * select animation 7 and advance state. The object kind is not identified. */
 void func_8010B190(StgRec *obj) {
-    s16 *cnt = (s16 *)((u8 *)obj + 0x4E2) /* PS1-layout */;
-
-    if (*cnt == 0) {
+    if (((St17CursorRec *)obj)->cursor.f02 == 0) {
         obj->fAC = 7;
-        obj->state = (u8) (obj->state + 1);
+        obj->state = obj->state + 1;
         return;
     }
     func_8002FEA4((u8 *)obj, obj->f44, obj->f46, obj->f48);
-    if (*cnt >= 3) {
-        obj->f56 = (s16) ((obj->f56 - 0x20) & 0xFFF);
+    if (((St17CursorRec *)obj)->cursor.f02 >= 3) {
+        obj->f56 = (obj->f56 - 0x20) & 0xFFF;
     }
-    *cnt = (s16) (*cnt - 1);
+    ((St17CursorRec *)obj)->cursor.f02--;
 }
 
 /* When fA7 is nonzero, set the movement fields and +0x4E2 timer,
@@ -1146,7 +1144,7 @@ void func_8010B224(StgRec *obj) {
         obj->f44 = 0x400;
         obj->f46 = 0x900;
         obj->f48 = 0;
-        *(s16 *)((u8 *)obj + 0x4E2) /* PS1-layout */ = 0x20;
+        ((St17CursorRec *)obj)->cursor.f02 = 0x20;
         func_8001A008(0x1A7, 0, 0);
         obj->state += 1;
     }
@@ -1155,14 +1153,14 @@ void func_8010B224(StgRec *obj) {
 /* Move the object while decrementing +0x4E2; at zero, reset that timer,
  * clear +0x4E4 and advance state. The object kind is not identified. */
 void func_8010B290(StgRec *obj) {
-    if (*(s16 *)((u8 *)obj + 0x4E2) /* PS1-layout */ == 0) {
-        *(s16 *)((u8 *)obj + 0x4E2) /* PS1-layout */ = 0x5A;
-        *(s16 *)((u8 *)obj + 0x4E4) /* PS1-layout */ = 0;
+    if (((St17CursorRec *)obj)->cursor.f02 == 0) {
+        ((St17CursorRec *)obj)->cursor.f02 = 0x5A;
+        ((St17CursorRec *)obj)->cursor.f04 = 0;
         obj->state += 1;
         return;
     }
     func_8002FEA4((u8 *)obj, obj->f44, obj->f46, obj->f48);
-    *(s16 *)((u8 *)obj + 0x4E2) /* PS1-layout */ -= 1;
+    ((St17CursorRec *)obj)->cursor.f02 -= 1;
 }
 
 extern s8 D_8011BD38[];
@@ -1198,20 +1196,20 @@ void St17_step_orbit_height_and_spawn_pair(StgRec *actor) {
 /* Move the object and count down +0x4E2; at zero, select animation 8
  * and advance state. The object kind is not identified. */
 void func_8010B3B4(StgRec *obj) {
-    if (*(s16 *)((u8 *)obj + 0x4E2) /* PS1-layout */ == 0) {
+    if (((St17CursorRec *)obj)->cursor.f02 == 0) {
         obj->fAC = 8;
         obj->state += 1;
         return;
     }
     func_8002FEA4((u8 *)obj, obj->f44, obj->f46, obj->f48);
-    *(s16 *)((u8 *)obj + 0x4E2) /* PS1-layout */ -= 1;
+    ((St17CursorRec *)obj)->cursor.f02 -= 1;
 }
 
 /* Turn the object heading and call St17_restore_orbit_start_pose when fA7 is nonzero.
  * The object kind is not identified. */
 void func_8010B420(StgRec *obj) {
-    *(u16 *)((u8 *)obj + 0x56) = (*(u16 *)((u8 *)obj + 0x56) - 0x20) & 0xFFF; /* PS1-layout */
-    if (*(s8 *)((u8 *)obj + 0xA7) != 0) { /* PS1-layout */
+    obj->f56 = (obj->f56 - 0x20) & 0xFFF;
+    if (obj->fA7 != 0) {
         St17_restore_orbit_start_pose(obj);
     }
 }
