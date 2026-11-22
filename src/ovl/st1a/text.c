@@ -948,46 +948,43 @@ void MainGate_cue_group1_02_place_linked_actors(StgRec *scene) {
  * fields are (0x02270000, 0xFFFF0000, 0xFEA60000) for f28 and (0x01820000, 0xFFFF0000,
  * 0xFD000000) for f2C. Always calls St1a_draw_screen_flash(rec, 1) after the closing brace. */
 void func_80101E54(StgRec *rec) {
-    s32 i;
-    StgRec *h;
-    StgRec *o;
+    u8 i; /* NEEDED: widening to s32 changes 39 lines and reduces 424 B to 420 B. */
+    ObjHdr *h;
+    StgFx *o;
     StgMove *m;
 
     if (rec->f10 == 0) {
-        i = 0;
-        do {
-            /* the (u8)i index and the (u8)i loop test below keep the original byte counter: without both casts 39 listing lines change */
-            h = PS1_P(StgRec, *(u32 *)((u8 *)rec + ((u32)(u8)i << 2) + 0x30)); /* PS1-layout */
-            o = (StgRec *)func_80031618();
+        for (i = 0; i < 4; i++) {
+            h = PS1_P(ObjHdr, ((MainGateOpeningCtl *)rec)->links[3 + i]);
+            o = (StgFx *)func_80031618();
             if (o != NULL) {
-                o->f00 = 1;
-                o->f02 = 0x1C;
-                o->f03 = 3;
-                o->f0C = h->f01;
+                ((ObjHdr *)o)->flag = 1;
+                o->f2 = 0x1C;
+                o->f3 = 3;
+                o->f0C = h->pad1;
                 o->f0D = 0;
             }
-            o = (StgRec *)func_80031618();
+            o = (StgFx *)func_80031618();
             if (o != NULL) {
-                o->f00 = 1;
-                o->f02 = 0x1C;
-                o->f03 = 4;
-                o->f0C = h->f01;
+                ((ObjHdr *)o)->flag = 1;
+                o->f2 = 0x1C;
+                o->f3 = 4;
+                o->f0C = h->pad1;
                 o->f0D = i;
                 o->f0E = 0;
             }
-            o = (StgRec *)func_80031618();
+            o = (StgFx *)func_80031618();
             if (o != NULL) {
-                o->f00 = 1;
-                o->f02 = 0x1C;
-                o->f03 = 4;
-                o->f0C = h->f01;
+                ((ObjHdr *)o)->flag = 1;
+                o->f2 = 0x1C;
+                o->f3 = 4;
+                o->f0C = h->pad1;
                 o->f0D = i;
                 o->f0E = 1;
             }
-            i++;
-        } while ((u8)i < 4); /* NEEDED: no cast: 3 lines, 420 vs 424 B. */
+        }
         /* rotation stores in z, x, y order: swapping the two zero stores changes four lines across the two blocks */
-        m = (StgMove *)PS1_P(StgRec, rec->f28);
+        m = PS1_P(StgMove, rec->f28);
         m->pos.x = 0x227;
         m->pos.z = -0x15A;
         m->fix.x = 0x02270000;
@@ -998,7 +995,7 @@ void func_80101E54(StgRec *rec) {
         m->rot.x = 0;
         m->rot.y = 0x4AA;
         /* the position and fixed-position stores interleave x, z, x, z, y, y and the rotation stores go z, x, y: normalising either changes six lines */
-        m = (StgMove *)PS1_P(StgRec, rec->f2C);
+        m = PS1_P(StgMove, rec->f2C);
         m->pos.x = 0x182;
         m->pos.z = -0x300;
         m->fix.x = 0x01820000;
