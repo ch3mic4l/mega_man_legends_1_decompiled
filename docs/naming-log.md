@@ -8531,3 +8531,9 @@ for the applied names, proposals and tested revision.
 Named 59 single-copy stage functions, covering 17,616 original bytes. The new entries in `docs/naming.md` cite the dispatch tables, callers and body evidence. Corrected two matching-form comments in the epilogue and punctuation in the earlier naming entry.
 
 The lane report records all 90 prior proposals, linked trials, and candidates held for record layout, branch overlap, or shared-family review.
+
+## m7-mainname10 r1
+
+Named 38 finished main functions (3,648 linked bytes) and 12 data symbols. Clarified comments or local identifiers in 11 more functions.
+The [Names table](naming.md#names) records the evidence for these names. The applied names, deferred proposals and checks are in
+`.team/m7-mainname10-r1-report.md`.
