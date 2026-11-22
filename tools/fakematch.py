@@ -1010,18 +1010,22 @@ def sym_renames(subject, old_def, new_def, old_text, new_text, old_path, new_pat
         return {}
     scope = scope_of(new_path)
     proved = symbol_rename(parent, commit, scope)
-    m = rename_map(old_def, new_def, lambda a, b: (a, b) == own or proved(a, b))   # the own pair is checked below
+    before, after = symbol_addresses(parent, scope), symbol_addresses(commit, scope)
+    # the own pair is checked below; a name given back to the default spelling of its own scoped row (m7-checkhard4 #2) too
+    m = rename_map(old_def, new_def, lambda a, b: (a, b) == own or proved(a, b)
+                   or bool(DEFAULT_NAME_RE.match(b)) and own_renamable(a, b, before, after, proved))
     if m is None:
         return {}
-    before, after = symbol_addresses(parent, scope), symbol_addresses(commit, scope)
     own = own if (own and m.get(own[0]) == own[1]) else None
     if own is not None and not own_renamable(*own, before, after, proved):
         return {}
     for a, b in m.items():
         is_own = own is not None and a == own[0]
         was, now = symbol_address(a, before), symbol_address(b, after)
-        if DEFAULT_NAME_RE.match(b) and not is_own:
-            return {}           # only the function's own return to its default spelling (own_renamable) is a rename
+        if DEFAULT_NAME_RE.match(b) and not is_own and not own_renamable(a, b, before, after, proved):
+            # only a return to the default spelling of the old name's own scoped row is a rename (m7-checkhard4 #2); a callee's
+            # is accepted by promotion_finding only as the second half of a pair that gave the name (give_backs)
+            return {}
         if was and now and was != now:
             return {}           # m7-fmscope1: the new name is another address of the unit's scope: a call moved, not a rename
         if (not is_own and (ADDRESS_NAME_RE.match(a) or declared_at(parent, old_path, old_text, a))
@@ -1865,10 +1869,11 @@ def sym_shared_names(renames, old_def, new_def, old_path, path, before, commit):
 
 
 def body_change(subject, old_def, new_def, old_text, text, old_path, path, parent, commit, old, name, base):
-    """(sym renames, rewrite, hint, refused) of one post-promotion commit: the [sym] renames to apply, a proven rewrite (old, new,
-    note) or None, the reason a rename-shaped edit got no shared-header proof (None otherwise), and, when the commit renamed the
-    function itself (`old` -> `name`) and that pair fails own_renamable (or the commit is no [sym] commit), that refusal's message (m7-fmscope1fix2 #2: carried to the verdict, so a
-    later return to the first spelling cannot hide it); else None."""
+    """(sym renames, rewrite, hint, refused, own, commit) of one post-promotion commit: the [sym] renames to apply, a proven rewrite
+    (old, new, note) or None, the reason a rename-shaped edit got no shared-header proof (None otherwise), and, when the commit
+    renamed the function itself (`old` -> `name`) and that pair fails own_renamable (or the commit is no [sym] commit), that refusal's
+    message (m7-fmscope1fix2 #2: carried to the verdict, so a later return to the first spelling cannot hide it), else None; then
+    the function's own (old, new) pair or None, and the commit (m7-checkhard4 #2: promotion_finding pairs a give-back)."""
     change = _body_change(subject, old_def, new_def, old_text, text, old_path, path, parent, commit, old, name, base)
     refused = None
     if old != name and change[0].get(old) != name and change[1] is None:
@@ -1883,7 +1888,7 @@ def body_change(subject, old_def, new_def, old_text, text, old_path, path, paren
                 own_renamable(old, name, symbol_addresses(q, scope), after, symbol_rename(q, commit, scope)) for q in reals)):
             refused = (f"FAKEMATCH own rename {old} -> {name} at {commit[:12]} has no scoped symbol proof (a [sym] commit with "
                        "the unit's own config/symbols rows at one address; docs/lane-rules.md)")
-    return (*change, refused)
+    return (*change, refused, (old, name) if old != name else None, commit)
 
 
 def _body_change(subject, old_def, new_def, old_text, text, old_path, path, parent, commit, old, name, base):
@@ -1955,9 +1960,21 @@ def promotion_finding(func, final, c, opath, old, old_def, changes, name, promot
                 f"-> `{now}`; only the wrapper, the marker and comments may change"]
     want = promoted
     accepted = []
-    refused = [f"{func}: {r} ({where}; promoted in {c[:12]})" for *_, r in reversed(changes) if r]
-    for renames, rewrite, *_ in reversed(changes):
+    refused = [f"{func}: {r} ({where}; promoted in {c[:12]})" for _, _, _, r, _, _ in reversed(changes) if r]
+    given = {}          # a name an applied [sym] rename gave (other than the function's own) -> the spelling it replaced
+    for renames, rewrite, _, _, own, commit in reversed(changes):
         if renames:
+            # m7-checkhard4 #2: a callee or global given back to a default spelling is a rename only as the second half of a pair:
+            # an earlier applied step gave that name in place of this very spelling (A -> B, then B -> A, each at the same scoped
+            # address, as st05 func_80115E98 in 133c2ea758 / d811d2acea). A give-back with no such step is a finding.
+            backs = {a: b for a, b in renames.items() if DEFAULT_NAME_RE.match(b) and (a, b) != own}
+            refused += [f"{func}: FAKEMATCH give-back {a} -> {b} at {commit[:12]} returns a name no earlier proved [sym] rename "
+                        f"gave in place of {b} ({where}; promoted in {c[:12]})" for a, b in backs.items() if given.get(a) != b]
+            for a, b in renames.items():
+                if a in backs:
+                    given.pop(a, None)
+                elif (a, b) != own:
+                    given[b] = a
             want = [(k, renames.get(t, t) if k == "id" else t) for k, t in want]
         if rewrite and want == rewrite[0]:
             _, want, note = rewrite
@@ -1967,7 +1984,7 @@ def promotion_finding(func, final, c, opath, old, old_def, changes, name, promot
             notices.extend(accepted)
         return refused
     i, was, now = first_difference(want, final)
-    hints = "".join(f"; {hint}" for _, _, hint, _ in changes if hint)
+    hints = "".join(f"; {hint}" for _, _, hint, *_ in changes if hint)
     return refused + [f"{func}: FAKEMATCH body differs from the body promoted in {c[:12]} ({where}): `{was}` -> `{now}`; after the "
             "promotion only comments, verified PC macro swaps, shared-header renames and [sym] default-name renames may change"
             + hints]
