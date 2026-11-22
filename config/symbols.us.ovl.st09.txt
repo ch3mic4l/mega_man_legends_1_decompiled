@@ -133,7 +133,6 @@ Stg_actor_with_children_launch_pair = 0x80107870; // type:func
 Stg_actor_update = 0x8010D6EC; // type:func
 Stg_watch_spawn_list = 0x80117E6C; // type:func
 Stg_obj_links_check_hit = 0x801031E8; // type:func
-Stg_ground_obj_mode6_set_walk_frames = 0x8010F51C; // type:func
 Stg_ground_obj_take_push_hit = 0x8010FA68; // type:func
 Stg_ground_obj_mode5_hop_back = 0x8010F0A4; // type:func
 Stg_ground_obj_mode6_run = 0x8010F3A0; // type:func

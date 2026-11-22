@@ -342,7 +342,6 @@ MainGate_update_scaled_actor_pose = 0x80123F24; // type:func
 MainGate_title_cue_05_start_actor_motion = 0x80104378; // type:func
 MainGate_cue_group1_03_spawn_effects_and_place_actors = 0x80101E54; // type:func
 MainGate_step_kind_3B_vertical_actor = 0x801281F8; // type:func
-Stg_ground_obj_mode6_set_walk_frames = 0x8010F744; // type:func
 Stg_ground_obj_take_push_hit = 0x8010FC90; // type:func
 Stg_ground_obj_mode5_hop_back = 0x8010F2CC; // type:func
 Stg_ground_obj_mode6_run = 0x8010F5C8; // type:func

@@ -1817,61 +1817,64 @@ void Stg_ground_obj_mode6_start(StgRec *rec) {
     rec->f09++;
 }
 
-/* Mode 6 step 1: a tethered one keeps turning toward home. On the animation's end sets the walk's frame count sub.f4: tethered, the
- * larger of the x and z distances to home over the per-frame step of 6 along the heading; untethered, (+0x34A & 0x1F) + 0x1E.
- * Then fAC = 8 and the next step (Stg_ground_obj_mode6_walk). */
-void Stg_ground_obj_mode6_set_walk_frames(StgRec *rec) {
-    SeekTail *tail;
-    s16 frames_x;
-    s16 frames_z;
-    s32 dist_x;
-    s32 dist_z;
-    s16 step;
-    s16 here;
-    s16 home;
+/* When f03 is nonzero, turns f56 toward the point at +0x398 as func_8010F6CC does. When fA7 is
+ * negative and f03 is nonzero, it sets sub.f4 to the larger of two quotients (each 0 when its
+ * divisor is 0), the distance from pos.x to the halfword at +0x398 over 6 times the magnitude of
+ * rsin(f56 + 0x800) shifted right by 12, and the same for pos.z, the halfword at +0x39C and
+ * rcos. When fA7 is negative and f03 is 0, it sets sub.f4 = (the halfword at +0x34A & 0x1F) +
+ * 0x1E. In both cases it then sets fAC = 8 and increments f09. */
+void func_8010F744(StgRec *rec) {
+    SeekTail *sub;
+    s16 vx;
+    s16 vz;
+    s32 dx;
+    s32 dz;
+    s16 d;
+    s16 a;
+    s16 b;
 
-    tail = (SeekTail *)((u8 *)rec + 0x348); /* PS1-layout */
+    sub = (SeekTail *)((u8 *)rec + 0x348); /* PS1-layout */
     if (rec->f03 != 0) {
         rec->f56 = (rec->f56 + (s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0x398) /* PS1-layout */, rec->f56, 0x100)) & 0xFFF;
     }
     if (rec->fA7 < 0) {
-        frames_z = 0;
+        vz = 0;
         if (rec->f03 != 0) {
-            frames_x = 0;
+            vx = 0;
             /* The rsin call is repeated in the condition and in each arm: the repeats reproduce the original call sequence (one shared result changes the code). */
             if ((rsin(rec->f56 + 0x800) * 6) < 0) {
-                step = -((rsin(rec->f56 + 0x800) * 6) >> 0xC);
+                d = -((rsin(rec->f56 + 0x800) * 6) >> 0xC);
             } else {
-                step = (u32)(rsin(rec->f56 + 0x800) * 3) >> 0xB;
+                d = (u32)(rsin(rec->f56 + 0x800) * 3) >> 0xB;
             }
-            if (step != 0) {
-                here = rec->pos.x;
-                home = tail->x;
-                dist_x = here - home;
-                if (dist_x < 0) {
-                    dist_x = home - here;
+            if (d != 0) {
+                a = rec->pos.x;
+                b = sub->x;
+                dx = a - b;
+                if (dx < 0) {
+                    dx = b - a;
                 }
-                frames_x = dist_x / step;
+                vx = dx / d;
             }
             /* The rcos call is repeated in the condition and in each arm: the repeats reproduce the original call sequence (one shared result changes the code). */
             if ((rcos(rec->f56 + 0x800) * 6) < 0) {
-                step = -((rcos(rec->f56 + 0x800) * 6) >> 0xC);
+                d = -((rcos(rec->f56 + 0x800) * 6) >> 0xC);
             } else {
-                step = (u32)(rcos(rec->f56 + 0x800) * 3) >> 0xB;
+                d = (u32)(rcos(rec->f56 + 0x800) * 3) >> 0xB;
             }
-            if (step != 0) {
-                here = rec->pos.z;
-                home = tail->z;
-                dist_z = here - home;
-                if (dist_z < 0) {
-                    dist_z = home - here;
+            if (d != 0) {
+                a = rec->pos.z;
+                b = sub->z;
+                dz = a - b;
+                if (dz < 0) {
+                    dz = b - a;
                 }
-                frames_z = dist_z / step;
+                vz = dz / d;
             }
-            if (frames_x < frames_z) {
-                tail->counters.f4 = frames_z;
+            if (vx < vz) {
+                sub->counters.f4 = vz;
             } else {
-                tail->counters.f4 = frames_x;
+                sub->counters.f4 = vx;
             }
         } else {
             rec->sub.f4 = (*(u16 *)((u8 *)rec + 0x34A) & 0x1F) + 0x1E; /* PS1-layout */
