@@ -440,7 +440,7 @@ void Stg_switch_linked_records(StgStepHdl *h) {
     StgRec *rec = (StgRec *)h;
     StgRec *a;
     StgRec *second;
-    u8 t;
+    u32 t;
     s32 lock_clear = ~2; /* The original holds -3 across both flag clears (2026-11-03). */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
