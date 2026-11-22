@@ -118,7 +118,7 @@ extern s16 D_800B55F4;
 extern u8 D_800B55F8;
 extern s8 D_800B5318;
 extern s8 D_800B5319;
-void func_801021F4(TitleCtl *arg0);
+void St05_step_title_scene_channel_ramp(TitleCtl *arg0);
 void func_80102374(TitleCtl *h);
 extern s8 D_800B5224[];
 extern s16 D_80137DA8;
@@ -905,15 +905,11 @@ void func_80113100(StgRec *obj) {
     }
 }
 
-/* Sub-state 8 of the sub-record at +0x328 (D_80131398[8], so StgFn): selected by f09 = 8, which no store in the overlay's C or asm gives to this object class either (see func_80113100) [A] (docs/pc-card-t9.md, T9ze). State 0 sets the state 1, the byte +0xAC to 1, the sub-record's
- * counter +8 to 0, its countdown +4 to 8 and bit 7 of the byte +0xE; state 1 turns the heading +0x56 toward the vector +0x14 of the object D_801380A0 holds for the byte +0xD (func_80031BEC, limit 0x20)
- * while the countdown runs down, and when it is 0 and the turn comes to 0 and that object has bit 4 or bit 6 in its byte +0xE, goes to state 2: the companion (the sub-record's address at +0x44) gets the byte
- * +0xE = the byte +0xD, the 8 bytes +0x54 of the object, the height +0x16 = the object's halfword +0x182 - 0xD0 (also as the word +0x20 shifted up by 16), the byte +9 = 0x12 and the halfword +0xA = 0; state 2
- * waits until the object linked at +0x36C has the byte +0xD equal to 1, then state 3, +0xAC = 2, countdown 8, bit 4 of the byte +0xE; state 3 counts down and below 0 clears +0xAC, bit 7 and bits 1 and 4 of the
- * byte +0xE and sets the sub-record's flags bit 0.
- * The companion link (sub-record +0x44, the word at +0x36C) is 0 when St05_init_near_object_with_companion found the 16-slot pool full (seen on Redux and the PC on the uptown
- * attack, m7-lowram2); the original follows it untested into low RAM, so the PC does too (PS1_P_LOW). */
-void func_801132AC(StgRec *obj) {
+/* Aims at the selected target, configures the companion and waits for
+ * its acknowledgement before the closing countdown. The companion
+ * link can be zero when its pool is full (m7-lowram2). The original
+ * follows it into low RAM through PS1_P_LOW. */
+void Stg_step_aimed_companion_release(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
     s32 yaw;
 
@@ -966,12 +962,9 @@ void func_801132AC(StgRec *obj) {
 }
 
 extern u8 D_800B51B0[];
-/* Sub-state 4 of func_8011214C (the sub-state table D_80131398, entry 4): the part turns toward the player. The sub-record's word +0x54 is set to the address of the player's
- * record every frame, and the target is the vector at +0x3E8 in it. The step byte +0xA is 0 until bit 3 of the byte +0xF of the near-object entry (sub-record +0x34) is set, then
- * 1: the counters at sub-record +0x38 (7) and +0x8 (0) are set, bit 2 of the flags is set and the sounds 0xE1 and 0xE2 play at the object's position; step 2 is the turning:
- * the heading +0x56 turns toward the target by up to 0x80 per frame (func_80031BEC) and the two pitch angles at sub-record +0x40 and +0x42 (func_80031CA4, from the vectors
- * at +0x198 and +0x1A8) the same; when all three steps are 0 the sub-state becomes 5 and the step 0. */
-void func_801134E0(StgRec *obj) {
+/* After the near-object signal, turns one heading and two pitch angles
+ * toward the player. All three must settle before it advances to mode 5. */
+void St05_step_near_object_face_player(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
     s32 yaw;
     s32 pitch_a;
@@ -1007,7 +1000,7 @@ void func_801134E0(StgRec *obj) {
     }
 }
 
-/* Entry 5 of the sub-state table D_80131398 (the stage object with the sub-record at +0x328; the turn of func_801134E0 is entry 4):
+/* Entry 5 of the sub-state table D_80131398 (the stage object with the sub-record at +0x328; the turn of St05_step_near_object_face_player is entry 4):
  * the two sounds of its part. Argument: the object. State 0 looks at the flag byte at +0xF of the record that sub +0x34 points
  * to: bit 0x20 sends the object to f08 = 1, f09 = 3 (state byte cleared); bit 0x10 starts the first phase. The first phase (state 1)
  * sets fAC = 1, an eight-frame countdown in sub f4, clears sub f8 and the bit 0x10, and plays sound 0xDF at the object; state 2 waits

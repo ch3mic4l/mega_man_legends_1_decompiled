@@ -2207,47 +2207,46 @@ void func_8010BE28(StgRec *obj) {
     PS1_FN(StgFn, D_8012513C[obj->f08])(obj);
 }
 
-/* A set-up step of a stage object: flag bit 1, the bank wrapper func_8002F9C4, the draw words (+0x158 = 0x02000200, +0x15C = 0x200, +0x15E = 0x4210), the heading
- * kept but the x and z angles cleared, the 16.16 position (fix) from the halfword position, the copies pos2, fix2 (x and y only) and rot2, the words +0x78 and +0x10
- * and the halfwords +0x44..+0x50 cleared, +0x64 = 0x80, the animation of the byte +0x0E (func_800322A8), +0x0D = 0 and the next mode (+8). */
-void func_8010BE64(StgRec *r) {
-    StgMove *m = (StgMove *)r;
+/* Initializes the interaction actor model, pose and starting clip.
+ * Retains the actor heading and enters the player-link step. */
+void St06_init_interaction_actor_pose(StgRec *actor) {
+    StgMove *motion = (StgMove *)actor;
 
-    r->f00 |= 2;
-    func_8002F9C4((u8 *)r, 0);
-    r->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
-    r->f15E = 0x4210;
-    m->rot.x = 0;
-    m->rot.z = 0;
+    actor->f00 |= 2;
+    func_8002F9C4((u8 *)actor, 0);
+    actor->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
+    actor->f15E = 0x4210;
+    motion->rot.x = 0;
+    motion->rot.z = 0;
     /* pos.x, pos.y and pos.z are re-read for the copies below, as the original does (lh here, lhu there): a cached local changes 35-40 lines and shrinks the
      * function from 276 to 272 or 268 bytes */
-    m->fix.x = (u32)(s32)m->pos.x << 16;
-    m->fix.y = (u32)(s32)m->pos.y << 16;
-    m->fix.z = (u32)(s32)m->pos.z << 16;
-    m->fix2.x = m->fix.x;
-    m->fix2.y = m->fix.y;
+    motion->fix.x = (u32)(s32)motion->pos.x << 16;
+    motion->fix.y = (u32)(s32)motion->pos.y << 16;
+    motion->fix.z = (u32)(s32)motion->pos.z << 16;
+    motion->fix2.x = motion->fix.x;
+    motion->fix2.y = motion->fix.y;
     /* the original writes pos2.z here and again below (two stores in the asm) and never fix2.z: most likely a slip for fix2.z = fix.z */
-    m->pos2.z = m->pos.z;
-    m->pos2.x = m->pos.x;
-    m->pos2.y = m->pos.y;
-    m->pos2.z = m->pos.z;
-    m->rot2.x = m->rot.x;
-    m->rot2.y = m->rot.y;
-    m->rot2.z = m->rot.z;
-    r->f78 = 0;
-    r->f10 = 0;
-    r->f44 = 0;
-    r->f46 = 0;
-    r->f48 = 0;
-    r->f4C = 0;
-    r->f4E = 0;
-    r->f50 = 0;
-    r->f09 = 0;
-    r->f64 = 0x80;
-    func_800322A8((u8 *)r, (s8)r->f0E, 0);
-    r->f0D = 0;
-    r->f08++;
+    motion->pos2.z = motion->pos.z;
+    motion->pos2.x = motion->pos.x;
+    motion->pos2.y = motion->pos.y;
+    motion->pos2.z = motion->pos.z;
+    motion->rot2.x = motion->rot.x;
+    motion->rot2.y = motion->rot.y;
+    motion->rot2.z = motion->rot.z;
+    actor->f78 = 0;
+    actor->f10 = 0;
+    actor->f44 = 0;
+    actor->f46 = 0;
+    actor->f48 = 0;
+    actor->f4C = 0;
+    actor->f4E = 0;
+    actor->f50 = 0;
+    actor->f09 = 0;
+    actor->f64 = 0x80;
+    func_800322A8((u8 *)actor, (s8)actor->f0E, 0);
+    actor->f0D = 0;
+    actor->f08++;
 }
 
 /* When D_800B5334 equals this record: clears D_800B5334, clears the mask 0x02 of the player's f00,

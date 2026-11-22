@@ -68,7 +68,7 @@ void func_801063A4(StgRec *arg0);
 u8 *func_80031618(void);
 s32 func_8004B414(u8 *rec);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
-void func_80106424(StgRec *arg0);
+void St09_step_actor_impact_lunge(StgRec *arg0);
 extern u8 D_8011DF08[];
 s32 func_80106C44(StgRec *arg0);
 void func_80051B68(u8 *, s32, s32, u32);

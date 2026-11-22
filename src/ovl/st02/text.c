@@ -571,20 +571,20 @@ void Stg_scene_pair_spawn(StgHdlRec *scene) {
     }
 }
 
-/* When f10 == 0: calls func_801002C8(0); D_8010A5E4 = 0; mask 0x02 of the first byte of the record at f2C is cleared and of the one at f30 set;
- * func_8002EE90(0x40, 0x80); D_800BBCC0 = 3, D_800BBCC4, D_800BBCC8 and D_800BBCE0 cleared, D_800BBCE2 = 0x100; Stg_fx_follow_spawn(f30, 0x3E8, 0, -0x1F4).
- * Whenever the low three bits of the halfword at scratchpad 0x2 are all set: func_80105724(f30, 0x190, -0x64, 0x12C, 1). */
-void func_80100C90(StgHdlRec *scene) {
-    u8 *link2c_flags;
-    u8 *link30_flags;
+/* Hands the opening-flight effect to the second linked actor. Starts
+ * the following effect when the scene enters and continues to emit
+ * kind-7 effects on the frame-counter gate. */
+void St02_step_flight_effect_handoff(StgHdlRec *scene) {
+    u8 *first_actor_flags;
+    u8 *second_actor_flags;
 
     if (((StgRec *)scene)->f10 == 0) {
         func_801002C8(0);
-        link2c_flags = PS1_P(u8, ((StgRec *)scene)->f2C);
+        first_actor_flags = PS1_P(u8, ((StgRec *)scene)->f2C);
         D_8010A5E4 = 0;
-        *link2c_flags &= 0xFD;
-        link30_flags = PS1_P(u8, ((StgRec *)scene)->f30);
-        *link30_flags |= 2;
+        *first_actor_flags &= 0xFD;
+        second_actor_flags = PS1_P(u8, ((StgRec *)scene)->f30);
+        *second_actor_flags |= 2;
         func_8002EE90(0x40, 0x80);
         D_800BBCC0[0] = 3;
         D_800BBCC4 = 0;
@@ -2317,10 +2317,10 @@ void func_80103CDC(StgRec *rec) {
 void func_80032488(void *rec);
 void func_801035F4(StgRec *a);
 void Stg_init_sequence_actor_cd(StgRec *h);
-void func_80103D8C(StgRec *);
+void Stg_sync_linked_roll_to_anim(StgRec *);
 
 /* When f08 == 0: Stg_init_sequence_actor_cd(obj). Then func_80103CDC(obj). When f0C == 0: func_80030150(obj + 0x1C, obj + 0x14) and func_80032488(obj).
- * Finally func_801035F4(obj) and func_80103D8C(obj). */
+ * Finally func_801035F4(obj) and Stg_sync_linked_roll_to_anim(obj). */
 /* Proposed: Stg_scene_step_sequence_actor_cd. */
 void func_80103D18(ObjHdr *obj) {
     if (((StgRec *)obj)->f08 == 0) {
@@ -2332,5 +2332,5 @@ void func_80103D18(ObjHdr *obj) {
         func_80032488((u8 *)(StgRec *)obj);
     }
     func_801035F4((StgRec *)obj);
-    func_80103D8C((StgRec *)obj);
+    Stg_sync_linked_roll_to_anim((StgRec *)obj);
 }

@@ -47,7 +47,7 @@ s32 Sce_flag_test(u32 arg0);
 void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 u8 *Pool_take_classC0_object(void);
 extern u8 D_80114EB8[];
-void func_8010058C(StgRec *arg0);
+void St0a_step_woods_entry_flags(StgRec *arg0);
 void func_801006D4(StgRec *arg0);
 void func_801006DC(StgRec *arg0);
 void func_801006E4(StgRec *arg0);
@@ -114,7 +114,7 @@ void func_80101394(StgRec *arg0);
 void func_8002EE90(s32 a, s32 b);
 void func_80063F28(s32 arg0);
 void func_80053AA4(s32);
-void func_801014B0(StgRec *arg0);
+void St0a_step_woods_scene_player_restore(StgRec *arg0);
 extern s16 D_80098A72;
 void func_801015D4(StgRec *arg0);
 u8 *func_8001EAE8(u8 *arg0);
@@ -301,33 +301,32 @@ void func_801034B4(StgRec *r, u8 *unused, s16 *counters) {
 }
 
 
-/* State handler, switch on f09. Phases 0-1: *counters = 0, fAC = 0x13, then 3 passes of f56 += 0xC0
- * with func_8002FEA4(rec, -0x30, 0, 0); after them owner_bytes[7] = 2 and f09++. Phase 2: when owner_bytes[7]
- * == 3 sets f09 = 0 and f08++, else calls func_8002FEA4(rec, -0x37, 0, 0). */
-void func_80103530(StgRec *r, u8 *owner_bytes, s16 *counters) {
-    switch (r->f09) {
+/* Turns through three backward steps and signals the owner.
+ * Keeps backing away until the owner acknowledges the handoff. */
+void St0a_step_woods_actor_backstep_handoff(StgRec *actor, u8 *owner_bytes, s16 *counters) {
+    switch (actor->f09) {
     case 0:
         *counters = 0;
-        r->fAC = 0x13;
-        r->f09++;
+        actor->fAC = 0x13;
+        actor->f09++;
         /* fallthrough */
     case 1:
         if (*counters < 3) {
-            r->f56 += 0xC0;
-            func_8002FEA4((u8 *)r, -0x30, 0, 0);
+            actor->f56 += 0xC0;
+            func_8002FEA4((u8 *)actor, -0x30, 0, 0);
             (*counters)++;
             return;
         }
         owner_bytes[7] = 2; /* PS1-layout: owner byte block +7 */
-        r->f09++;
+        actor->f09++;
         return;
     case 2:
         if (owner_bytes[7] == 3) { /* PS1-layout: owner byte block +7 */
-            r->f09 = 0;
-            r->f08++;
+            actor->f09 = 0;
+            actor->f08++;
             return;
         }
-        func_8002FEA4((u8 *)r, -0x37, 0, 0);
+        func_8002FEA4((u8 *)actor, -0x37, 0, 0);
         return;
     }
 }

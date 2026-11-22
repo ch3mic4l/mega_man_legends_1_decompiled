@@ -54,7 +54,7 @@ s32 Sce_flag_test(u32 arg0);
 void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 u8 *Pool_take_classC0_object(void);
 extern u8 D_80114EB8[];
-void func_8010058C(StgRec *arg0);
+void St0a_step_woods_entry_flags(StgRec *arg0);
 void func_801006D4(StgRec *arg0);
 void func_801006DC(StgRec *arg0);
 void func_801006E4(StgRec *arg0);
@@ -120,7 +120,7 @@ void func_80101394(StgRec *arg0);
 void func_8002EE90(s32 a, s32 b);
 void func_80063F28(s32 arg0);
 void func_80053AA4(s32);
-void func_801014B0(StgRec *arg0);
+void St0a_step_woods_scene_player_restore(StgRec *arg0);
 extern s16 D_80098A72;
 void func_801015D4(StgRec *arg0);
 u8 *func_8001EAE8(u8 *arg0);
@@ -166,7 +166,7 @@ typedef struct {
 } StgRecF110;
 STATIC_ASSERT(sizeof(StgRecF110) == 0x111, stgrecf110_size);
 void func_801034B4(StgRec *arg0, u8 *arg1, s16 *arg2);
-void func_80103530(StgRec *arg0, u8 *arg1, s16 *arg2);
+void St0a_step_woods_actor_backstep_handoff(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115960[];
 void func_8010387C(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115970[];
@@ -2105,7 +2105,7 @@ STATIC_ASSERT(sizeof(StgRecF440) == 0x486, stgrecf440_size);
 s32 func_8010E8A0(StgRecF440 *actor);
 
 void func_8010ED90(StgRec *, s32);
-s32 func_8010EF3C(StgRec *arg0);
+s32 St0a_apply_woods_boss_damage(StgRec *arg0);
 s32 func_8010EBE8(StgRec *arg0);
 extern u32 D_80116218[];
 extern SVECTOR D_80116260[];
@@ -2147,7 +2147,7 @@ PS1_LAYOUT(StgRecC0A0, 0xFC);
 /* Per-frame entry of the largest record of this unit (the group at 0x440 is read as v). In order: fAD = fAC; pos, fix and rot go to pos2, fix2 and rot2;
  * the 15 halfwords at 0x186 + 8 * k are set to 0x4210; v->f2 = rand(); func_8005D4C0(). With mask 0x400 of v->f0 the byte 0xB of the entry D_8009884C[f02]
  * is taken off f6E (the mask is cleared) when f6E stays above 0, else it goes into v->f14 together with the mask 0x10000000; mask 0x4000 does the same
- * with byte 0xF. Mask 0x1000 calls func_8010EF3C and mask 0x04 func_8010EBE8; then the handler D_80116218[f09] runs. pos.y is set to -2 (-1 when mask 1
+ * with byte 0xF. Mask 0x1000 calls St0a_apply_woods_boss_damage and mask 0x04 func_8010EBE8; then the handler D_80116218[f09] runs. pos.y is set to -2 (-1 when mask 1
  * of the scratchpad halfword at 0x2 is set; f20 follows). With mask 1 of v->f0 set, f09 is changed by its current value (0 or 6: f09 = f0D; 3 with mask 4
  * of f0F: that mask is cleared, f09 = 5 and mask 0x100 of v->f0 is set; 3, 4, 5 and 10: func_8010E8A0 and f09 = 6, or f09 = 7 when mask 0x100 was set, pl->f76 is not 0 and pl->fC0 is this record; any other:
  * func_8010E8A0 and f09 = 6), the halfword at 0x0A is cleared and mask 1 is cleared. v->f40 and v->fA count down to 0. Then func_80032304(rec, fAC, 0) if
@@ -2203,7 +2203,7 @@ void Stg_woods_boss_step(StgRec *record) {
         }
     }
     if (boss->f0 & 0x1000) {
-        func_8010EF3C(record);
+        St0a_apply_woods_boss_damage(record);
     }
     if (boss->f0 & 4) {
         func_8010EBE8(record);
@@ -2945,35 +2945,35 @@ void func_8010DAA8(StgRec *r) {
 }
 
 
-/* State handler. 0: fAC = 0xC. 1: when fA7 is negative, fAC = 8. 2: when fA6 is not 0, sound 0x151 and func_800398F8(0x10, 0x400, 0x2000, pos); when fA7 is negative,
- * fAC = 0xB. 3: when fA7 is negative, mask 1 of f440 is set. State 0 moves on to 1 at once, states 1 and 2 when their fA7 test passes; state 3 stays. */
-void func_8010DC08(StgRec *r) {
-    switch (r->state) {
+/* Runs the Woods boss animation cue. The middle animation triggers
+ * sound and a distance-scaled effect before the closing animation. */
+void St0a_step_woods_boss_cued_animation(StgRec *boss) {
+    switch (boss->state) {
     case 0:
-        r->state++;
-        r->fAC = 0xC;
+        boss->state++;
+        boss->fAC = 0xC;
         return;
     case 1:
-        if (r->fA7 < 0) {
-            r->state++;
-            r->fAC = 8;
+        if (boss->fA7 < 0) {
+            boss->state++;
+            boss->fAC = 8;
             return;
         }
         return;
     case 2:
-        if (r->fA6 != 0) {
-            func_8001A050(0x151, &r->pos);
-            func_800398F8(0x10, 0x400, 0x2000, (s16 *)&r->pos);
+        if (boss->fA6 != 0) {
+            func_8001A050(0x151, &boss->pos);
+            func_800398F8(0x10, 0x400, 0x2000, (s16 *)&boss->pos);
         }
-        if (r->fA7 < 0) {
-            r->fAC = 0xB;
-            r->state++;
+        if (boss->fA7 < 0) {
+            boss->fAC = 0xB;
+            boss->state++;
             return;
         }
         break;
     case 3:
-        if (r->fA7 < 0) {
-            r->f440 |= 1;
+        if (boss->fA7 < 0) {
+            boss->f440 |= 1;
         }
         break;
     }
@@ -3541,25 +3541,24 @@ typedef struct { u8 a; u8 b; s16 n; u32 w; } StgSlotDef; /* an 8-byte entry of t
 PS1_LAYOUT(StgSlotDef, 8);
 extern StgSlotDef D_801161F8[2];
 
-/* Damage intake (the group at 0x440 is read as blk): sums the low 24 bits of the 6 words at 0x4D0 + 0x10 * k and ORs their mask 0x38000000. When the sum is not 0 and that
- * mask is set, the halfword at 0x486 loses the sum; at 0 or less, with mask 0x2000 of f440 set it becomes 1, else it becomes 0 with f440 = (f440 | 0x8000) & 0xEFFF,
- * f64 halved, two slots at 0x528 filled from func_80113C4C(rec + 0x1D8, D_801161F8[i]...), f09 = 0xA, the halfword at 0x0A = 0, func_80053A08(4, 7), mask 0xE of the halfword
- * at 0x532 set and mask 0x4000 of f440 set. With a nonzero sum and the mask set (also when the halfword at 0x486 stayed above 0), sound 0xA2 plays and the halfword at 0x1DE = 0x7FFF. With a nonzero sum and without the mask 0x38000000, sound 0xA3. A zero sum does nothing. Returns 1. */
-s32 func_8010EF3C(StgRec *r) {
-    u8 *blk = (u8 *)r + 0x440; /* PS1-layout: the 6 records of 0x10 bytes from 0x4D0, the counters at 0x486 and the slots at 0x528 */
-    s32 mask = 0;
-    s32 sum = 0;
+/* Applies the total from six hit rows when one has a damage flag.
+ * A protected health count bottoms at one. At zero otherwise, queues two
+ * records and selects the defeat state. Plays the sound for damage or a blocked hit. */
+s32 St0a_apply_woods_boss_damage(StgRec *rec) {
+    u8 *blk = (u8 *)rec + 0x440; /* PS1-layout: the 6 records of 0x10 bytes from 0x4D0, the counters at 0x486 and the slots at 0x528 */
+    s32 hit_flags = 0;
+    s32 damage = 0;
     s32 i = 0;
 
     do {
-        s32 w = *(s32 *)(blk + 0x90 + i * 0x10); /* PS1-layout */
+        s32 entry = *(s32 *)(blk + 0x90 + i * 0x10); /* PS1-layout */
         i++;
-        sum += w & 0x00FFFFFF; /* a 24-bit amount, not an OT link */
-        mask |= w & 0x38000000;
+        damage += entry & 0x00FFFFFF; /* a 24-bit amount, not an OT link */
+        hit_flags |= entry & 0x38000000;
     } while (i < 6);
-    if (sum != 0) {
-        if (mask & 0x38000000) {
-            *(s16 *)(blk + 0x46) = *(s16 *)(blk + 0x46) - sum; /* PS1-layout */
+    if (damage != 0) {
+        if (hit_flags & 0x38000000) {
+            *(s16 *)(blk + 0x46) = *(s16 *)(blk + 0x46) - damage; /* PS1-layout */
             if (*(s16 *)(blk + 0x46) <= 0) { /* PS1-layout */
                 if (*(u16 *)blk & 0x2000) { /* PS1-layout: the flag halfword at 0x440 */
                     *(s16 *)(blk + 0x46) = 1; /* PS1-layout */
@@ -3570,22 +3569,22 @@ s32 func_8010EF3C(StgRec *r) {
                     i = 0;
                     *(s16 *)(blk + 0x46) = 0; /* PS1-layout */
                     *(u16 *)blk = (*(u16 *)blk | 0x8000) & 0xEFFF; /* PS1-layout */
-                    r->f64 = r->f64 >> 1;
+                    rec->f64 = rec->f64 >> 1;
                     do {
-                        *(u32 *)(blk + 0xE8 + i * 4) = PS1_A(func_80113C4C((u16 *)((u8 *)r + 0x1D8) /* PS1-layout */, tab[i].a, tab[i].b, tab[i].n, tab[i].w, 0));
+                        *(u32 *)(blk + 0xE8 + i * 4) = PS1_A(func_80113C4C((u16 *)((u8 *)rec + 0x1D8) /* PS1-layout */, tab[i].a, tab[i].b, tab[i].n, tab[i].w, 0));
                         i++;
                     } while (i < 2);
-                    r->f09 = 0xA;
-                    STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
+                    rec->f09 = 0xA;
+                    STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
                     func_80053A08(4, 7);
                     *(u16 *)(blk + 0xF2) |= 0xE; /* PS1-layout */
                     *(u16 *)blk |= 0x4000; /* PS1-layout */
                 }
             }
-            func_8001A050(0xA2, &r->pos);
-            STG_SET_BYTE_PAIR(r->f1DE, r->f1DF, 0xff, 0x7f);
+            func_8001A050(0xA2, &rec->pos);
+            STG_SET_BYTE_PAIR(rec->f1DE, rec->f1DF, 0xff, 0x7f);
         } else {
-            func_8001A050(0xA3, &r->pos);
+            func_8001A050(0xA3, &rec->pos);
         }
     }
     return 1;

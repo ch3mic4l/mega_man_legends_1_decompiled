@@ -448,7 +448,7 @@ void functest_st08_Stg_route_check_separation(void);
 void functest_st05_St05_step_dash_to_point_face_player(void);
 void functest_st05_Stg_actor_apply_hit_damage(void);
 void functest_st05_Stg_route_choose_move_state(void);
-void functest_st05_func_8011E92C(void);
+void functest_st05_Stg_step_animation_block(void);
 void functest_st05_Stg_step_animation_state(void);
 void functest_st05_Stg_anim_palette_step(void);
 void functest_st05_orb_shift(void);
@@ -723,7 +723,7 @@ void functest_st00_Stg_slot_hit_reaction(void);
 
 void functest_st06_func_80108F6C(void);
 
-void functest_st06_func_80114988(void);
+void functest_st06_Stg_init_contact_approach(void);
 void functest_st00_Stg_breakable_tip_over(void);
 
 
@@ -863,7 +863,7 @@ void functest_st15_func_80101524(void);
 void functest_st15_func_801019D0(void);
 void functest_st15_Stg_step_kind_0a_epilogue_actor(void);
 void functest_st0b_St0b_init_oscillating_actor(void);
-void functest_st0b_func_8010B118(void);
+void functest_st0b_St0b_init_scene_variant_actor(void);
 
 
 void functest_st0e_Stg_actor_variant_init(void);
@@ -927,7 +927,7 @@ void functest_st19_Stg_near_actor_init(void);
 
 void functest_st06_func_801160B4(void);
 void functest_st06_func_80116294(void);
-void functest_st06_func_801157A0(void);
+void functest_st06_St06_step_scene_effect_model(void);
 void functest_st06_func_80116D28(void);
 void functest_st06_func_801144DC(void);
 void functest_st0f_func_801043CC(void);
@@ -993,7 +993,7 @@ void functest_st09_func_801131FC(void);
 void functest_st03_func_8010E300(void);
 void functest_st03_Stg_leash_obj_init(void);
 void functest_st05_func_8011A87C(void);
-void functest_st05_func_8011DE74(void);
+void functest_st05_St05_init_kind9_scene_actor(void);
 void functest_st1c_Stg_near_actor_init(void);
 void functest_st05_St05_step_scene_actor_intro(void);
 void functest_st05_St05_init_landing_actor(void);
@@ -1035,7 +1035,7 @@ void functest_st09_func_8010F780(void);
 void functest_st13_func_801102D4(void);
 void functest_st1a_func_8010F9A8(void);
 void functest_st1b_Flutter_step_talk_actor(void);
-void functest_st05_func_8012BD2C(void);
+void functest_st05_St05_step_timed_trial_setup(void);
 void functest_st1d_Stg_init_actor_with_children(void);
 
 
@@ -1061,9 +1061,9 @@ void functest_st06_func_80113DE4(void);
 void functest_st06_func_8010D7E8(void);
 void functest_st06_func_8010DAE0(void);
 void functest_st05_St05_init_offset_actor(void);
-void functest_st05_func_8012C6A0(void);
+void functest_st05_St05_step_message_37(void);
 void functest_st05_St05_step_message_35(void);
-void functest_st05_func_8012BF74(void);
+void functest_st05_St05_step_timed_trial(void);
 
 void functest_st0a_func_80102F58(void);
 void functest_st11_Stg_near_actor_init(void);

@@ -126,7 +126,7 @@ void func_80032488(void *rec);
 void func_80102DD8(void *, void *);
 extern u32 D_8011A420[];
 void func_801028E8(ObjHdr *h);
-void func_8010295C(StgRec *arg0);
+void St0b_init_variant_script_actor(StgRec *arg0);
 extern s32 D_800C4C58;
 void func_80102AA8(StgRec *arg0);
 void func_80102B30(StgRec *arg0);
@@ -142,7 +142,7 @@ void func_80102F24(ObjHdr *h);
 void func_80103020(StgRec *arg0);
 void func_801030BC(StgRec *arg0);
 void func_80103238(StgRec *arg0);
-void func_80103240(StgRec *arg0);
+void St0b_step_animation_3_script_cues(StgRec *arg0);
 extern u32 D_8011A6E4[];
 extern u32 D_8011A720[];
 void func_801033C8(void *arg0, StgTabRec *arg1, s32 arg2);
@@ -761,14 +761,11 @@ void func_8010B0B8(ObjHdr *h) {
     }
 }
 
-/* Init: f00 |= 2, func_8002F9C4(rec, rec + 3). Switch on D_800C4C50. Case 0: f158 = 0x02000200,
- * the word at +0x15C = 0x200 then f15E = 0x4210, func_800322A8(rec, 2, 0), f09 = 1. Cases 2, 4,
- * 6: f158 = 0x04000400, the word at +0x15C = 0x400 then f15E = 0x4210, func_800322A8(rec, 0, 0);
- * pos and fix are copied from the object whose address is the word at +0x24 of D_800C4C48, with
- * pos.y and fix.y raised by 0x39A; func_80032488(rec); f09 = 3. After the switch (any case):
- * state = 0, f0D++. */
+/* Registers the actor and chooses its initial scale and animation from
+ * the scene variant. Variants 2, 4 and 6 place it at a vertical offset
+ * from the linked scene object before advancing its state. */
 /* FAKEMATCH(ps1-split, D7, edited body): the object address word at scene + 0x24 read through PS1_GET_BYTE_QUAD_WORD (R1, user 2026-11-19); the scene address held in s1 across two calls for that one read (D7, refused 2026-11-02/11-09). Functest st0b_func_8010B118. */
-void func_8010B118(StgRec *rec) {
+void St0b_init_scene_variant_actor(StgRec *rec) {
     /* device: the scene address is held in s1 across two calls for one read at +0x24 (D7 one-use pointer,
      * refused 2026-11-02/11-09); D_800C4C6C[0] instead: 15 lines, 356 vs 368 B (m7-retry25d) */
     u8 *scene = D_800C4C48;
@@ -2267,40 +2264,36 @@ void func_8010DC28(StgRec *rec, u8 *blk) {
 
 s32 func_8010DB7C(StgRec *);
 
-/* When state is 0: the halfword at state_data +0x18 = 0x40 if f0C == 1, else (halfword at +0x16 &
- * 0x1F) + 0x40; state++. Then func_8002FEA4(rec, 0x120, 0, 0). If f0C == 1 or (s8)f0F == 1:
- * func_80036470(state_data + 0x40), and when the +0x18 halfword is 0, f0C = 0 and the flags halfword
- * at +0x14 gets mask 0x18 cleared and mask 0x01 set. Else if f0C == 2: func_8003648C(state_data +
- * 0x40, rec), and the same flag update when func_8010DB7C(rec) is nonzero or the +0x18
- * halfword is 0. Ends by decrementing the +0x18 halfword. */
-void func_8010DDD8(StgRec *rec, u8 *state_data) {
+/* Advances while the contact timer runs. The selected contact mode
+ * determines whether contact can finish the step early. */
+void St0b_step_timed_contact_advance(StgRec *rec, u8 *contact_state) {
     if (rec->state == 0) {
         /* the store is written in each arm: a shared local or a ?: puts the 0x40 in a0 (3 lines differ) or grows the function */
         if (rec->f0C == 1) {
-            *(s16 *)((u8 *)state_data + 0x18) = 0x40; /* PS1-layout */
+            *(s16 *)((u8 *)contact_state + 0x18) = 0x40; /* PS1-layout */
         } else {
-            *(s16 *)((u8 *)state_data + 0x18) = (*(u16 *)((u8 *)state_data + 0x16) & 0x1F) + 0x40; /* PS1-layout */
+            *(s16 *)((u8 *)contact_state + 0x18) = (*(u16 *)((u8 *)contact_state + 0x16) & 0x1F) + 0x40; /* PS1-layout */
         }
         rec->state = rec->state + 1;
     }
     func_8002FEA4((u8 *)rec, 0x120, 0, 0);
     if ((rec->f0C == 1) || (*(s8 *)&rec->f0F == 1)) {
-        func_80036470((u8 *)state_data + 0x40); /* PS1-layout */
-        if (*(s16 *)((u8 *)state_data + 0x18) /* PS1-layout */ == 0) {
+        func_80036470((u8 *)contact_state + 0x40); /* PS1-layout */
+        if (*(s16 *)((u8 *)contact_state + 0x18) /* PS1-layout */ == 0) {
             rec->f0C = 0;
             goto set_flag;
         }
     } else if (rec->f0C == 2) {
-        func_8003648C((u8 *)state_data + 0x40, (u8 *)rec); /* PS1-layout */
+        func_8003648C((u8 *)contact_state + 0x40, (u8 *)rec); /* PS1-layout */
         if (func_8010DB7C(rec) != 0) {
             goto set_flag;
         }
-        if (*(s16 *)((u8 *)state_data + 0x18) /* PS1-layout */ == 0) {
+        if (*(s16 *)((u8 *)contact_state + 0x18) /* PS1-layout */ == 0) {
 set_flag:
-            *(u16 *)((u8 *)state_data + 0x14) = (*(u16 *)((u8 *)state_data + 0x14) & 0xFFE7) | 1; /* PS1-layout */
+            *(u16 *)((u8 *)contact_state + 0x14) = (*(u16 *)((u8 *)contact_state + 0x14) & 0xFFE7) | 1; /* PS1-layout */
         }
     }
-    *(s16 *)((u8 *)state_data + 0x18) = (u16)*(s16 *)((u8 *)state_data + 0x18) - 1; /* PS1-layout */
+    *(s16 *)((u8 *)contact_state + 0x18) = (u16)*(s16 *)((u8 *)contact_state + 0x18) - 1; /* PS1-layout */
 }
 
 typedef struct {
@@ -5374,24 +5367,19 @@ extern u16 D_8011BCE8[3][4];
 extern u16 D_8011BD00[12];
 extern u16 D_8011BD18[3][4];
 
-/* f00 |= 2. With f03 >= 2: f08 = 3; frame = 0 for f03 2 or 3, 1 for f03 4, and for f03 5 frame = 0
- * and f08 = 4 (other f03 leave frame unset); func_8002F9C4(rec, &frame); stores 0x1000 to the
- * words at +0x18, +0x20, +0x28, 0 to the words at +0x1C, +0x24, then 0 to the halfwords at
- * +0x18, +0x20, +0x28; f40 = 0x02808080; return. With f03 < 2: pos2.z = 0, pos2.x =
- * D_8011BCD0[f03][f0C], pos2.y = D_8011BCE8[f03][f0C]; when f03 == 0 also pos2.w =
- * D_8011BD00[f0C], the halfword at +0x34 = D_8011BD18[f03][f0C], the halfword at +0x36 = 0,
- * func_8001A050(0x14F, &f38). Then func_8002F9C4(rec, rec + 3); the same word and halfword
- * stores at +0x18..+0x28 as above; f40 = 0x02808080; f09 = 0, state = 0, f0B = 0x20, f08++. */
-void func_80114838(StgRec *rec) {
+/* Initializes the Lake Jyun effect variant and scale matrix.
+ * Higher variants choose a frame and jump to one of two later states.
+ * The others load a table position and start the effect's motion state. */
+void St0b_init_matrix_effect(StgRec *rec) {
     s32 frame;
-    s32 k;
+    s32 variant;
 
     rec->f00 |= 2;
     if (rec->f03 >= 2) {
         rec->f08 = 3;
-        k = rec->f03 - 2;
+        variant = rec->f03 - 2;
         PS1_RESIDUE(frame); /* Original PS1 stack residue (no case above 3 stores it); zero on the host. */
-        switch (k) {
+        switch (variant) {
         case 0:
         case 1:
             frame = 0;
@@ -5418,6 +5406,7 @@ void func_80114838(StgRec *rec) {
         return;
     }
     ((StgMove *)rec)->pos2.z = 0;
+    /* Reread f0C per lookup for the match. Caching it changes 32 listing lines (476 to 456 bytes). */
     ((StgMove *)rec)->pos2.x = D_8011BCD0[rec->f03][rec->f0C];
     ((StgMove *)rec)->pos2.y = D_8011BCE8[rec->f03][rec->f0C];
     if (rec->f03 == 0) {
@@ -6363,7 +6352,7 @@ void func_801166EC(ObjHdr *hdr) {
 }
 
 void func_8005D844(s16, s16, u8);
-void func_80117938(StgRec *arg0);
+void St0b_spawn_kind_12_actor(StgRec *arg0);
 void func_80117A74(StgRec *);
 /* Setup flags and health used by the encounter initializer. */
 extern u8 D_800A395E[];
@@ -6401,7 +6390,7 @@ void func_80116728(StgRec *rec) {
         }
         func_8001A008(0x100, 0, 0);
         func_8005D844(0, 0, PS1_P(StgRec, *PS1_P(u32, D_80098928 + 0x48))->state);
-        func_80117938(rec);
+        St0b_spawn_kind_12_actor(rec);
         if (rec->f03 != 0) {
             func_80117A74(rec);
         }

@@ -113,7 +113,7 @@ extern s16 D_800B55F4;
 extern u8 D_800B55F8;
 extern s8 D_800B5318;
 extern s8 D_800B5319;
-void func_801021F4(TitleCtl *arg0);
+void St05_step_title_scene_channel_ramp(TitleCtl *arg0);
 void func_80102374(TitleCtl *h);
 extern s8 D_800B5224[];
 extern s16 D_80137DA8;
@@ -853,22 +853,22 @@ void func_8010BFA4(StgRec *obj) {
     }
 }
 
-/* The three waypoints of the walker func_8010BFF8 steers to, one per f03 (x, y, z and the turn limit it uses as f64). */
+/* The three waypoints of the walker St05_step_flag_waypoint_walk steers to, one per f03 (x, y, z and the turn limit it uses as f64). */
 extern StgPos D_80130B24[3];
 
-/* The walk state of a stage object (st05, the table D_80130B08): state 0 arms it (anim 9, speed 0x80, timer 10, turn limit from the waypoint), state 1 alternates
- * anim 9 (16 + (f36A & 0x1F) frames) and anim 10 (5 frames) on the timer f36C, plays sound 0xD7 while fA6 is set, turns toward the waypoint D_80130B24[f03], moves,
- * and on reaching it (within sqrt(0x800)) stops (speed 0, state 2) and sets scene flag 0x61A + f03. */
-void func_8010BFF8(StgRec *obj) {
-    s32 st = obj->state; /* signed copy: comparing the u8 field directly gives sltiu, the original has slti */
+/* Walks toward the waypoint for this actor variant and plays the cue
+ * during its walk animation. Arrival stops movement and sets scene flag
+ * 0x61A plus the waypoint index. */
+void St05_step_flag_waypoint_walk(StgRec *obj) {
+    s32 phase = obj->state; /* signed copy: comparing the u8 field directly gives sltiu, the original has slti */
     s32 dx;
     s32 dz;
 
-    if (st != 1) {
-        if (st >= 2) {
+    if (phase != 1) {
+        if (phase >= 2) {
             return;
         }
-        if (st != 0) {
+        if (phase != 0) {
             return;
         }
         obj->state = obj->state + 1;

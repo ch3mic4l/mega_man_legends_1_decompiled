@@ -90,3 +90,7 @@ Stg_step_back_on_ground = 0x801029F0; // type:func
 Stg_lunge_then_turn_to_player = 0x80102F30; // type:func
 Stg_dash_and_slide_attack = 0x80102B4C; // type:func
 Stg_timed_step_back = 0x8010265C; // type:func
+St09_step_actor_impact_lunge = 0x80106424; // type:func
+St09_step_three_tile_offsets = 0x80117354; // type:func
+St09_init_pacing_object = 0x801158E4; // type:func
+St09_init_group_actor = 0x80107D28; // type:func

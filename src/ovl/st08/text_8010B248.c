@@ -222,7 +222,7 @@ typedef struct {
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 void func_8002F9C4(u8 *, u8 *);
 void func_800322A8(u8 *, s32, s32);
-void func_80105C2C(StgRec *arg0);
+void St08_init_react_or_slide_actor(StgRec *arg0);
 extern u32 D_80113AB4[];
 void Stg_react_or_slide_run(StgRec *arg0);
 extern u32 D_80113AC4[];
@@ -885,36 +885,36 @@ void Stg_spawn_trial_split_object(StgRec *source, s32 bearing) {
 void func_8010C3D8(StgRec *arg0);
 extern u8 D_801140D0[];
 
-/* A D_801140F4 handler: zeroes +0x64, the words at rot.x and rot.z, f70, +0x74, f46, f4C, f50; f56 = 0x400, f00 |= mask 0x06, pos2 = pos,
- * f4E = 0x10, fB4 = 0x808080, fix and fix2 = (u32)(s32)pos << 0x10 per axis, f78 = D_801140D0 + f0D * 0xC. Then func_8010C3D8(r),
- * f03 = f0C * 4, func_8002F9C4(r, &f03), func_8010C4AC(r) and f08 += 1. */
-void func_8010C670(StgRec *r, u8 *unused_arg) { /* unused_arg is unused: the handler table D_801140F4 calls it with a second argument */
-    StgMove *m = (StgMove *)r;
+/* Sets the starting orientation and fixed-point position.
+ * Selects the configuration row, registers the variant's model
+ * and finishes the thrown object's motion setup. */
+void St08_init_trial_thrown_object(StgRec *thrown, u8 *unused_arg) { /* unused_arg is unused: the handler table D_801140F4 calls it with a second argument */
+    StgMove *motion = (StgMove *)thrown;
 
-    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
-    STG_SET_HALF_PAIR(m->rot.x, m->rot.y, 0, 0);
-    STG_SET_HALF_PAIR(m->rot.z, m->rot.w, 0, 0);
-    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0); /* the repeated zero store stays for the match, removing the second one changes four lines */
-    STG_SET_BYTE_QUAD(r->f70, r->f71, r->f72, r->f73, 0, 0, 0, 0);
-    STG_SET_BYTE_QUAD(r->f74, r->f75, r->f76, r->f77, 0, 0, 0, 0);
-    r->f56 = 0x400;
-    r->f00 |= 6;
-    m->pos2 = m->pos;
-    r->f4E = 0x10;
-    r->f46 = 0;
-    r->f4C = 0;
-    r->f50 = 0;
-    r->fB4 = 0x808080;
+    STG_SET_HALF_PAIR(thrown->f64, thrown->f66, 0, 0);
+    STG_SET_HALF_PAIR(motion->rot.x, motion->rot.y, 0, 0);
+    STG_SET_HALF_PAIR(motion->rot.z, motion->rot.w, 0, 0);
+    STG_SET_HALF_PAIR(thrown->f64, thrown->f66, 0, 0); /* the repeated zero store stays for the match, removing the second one changes four lines */
+    STG_SET_BYTE_QUAD(thrown->f70, thrown->f71, thrown->f72, thrown->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(thrown->f74, thrown->f75, thrown->f76, thrown->f77, 0, 0, 0, 0);
+    thrown->f56 = 0x400;
+    thrown->f00 |= 6;
+    motion->pos2 = motion->pos;
+    thrown->f4E = 0x10;
+    thrown->f46 = 0;
+    thrown->f4C = 0;
+    thrown->f50 = 0;
+    thrown->fB4 = 0x808080;
     /* each copy (fix2) is stored before the current value and the components go x, z, y, as in the original: any other order changes six lines */
-    m->fix.x = m->fix2.x = (u32)(s32)r->pos.x << 0x10;
-    m->fix.z = m->fix2.z = (u32)(s32)r->pos.z << 0x10;
-    m->fix.y = m->fix2.y = (u32)(s32)r->pos.y << 0x10;
-    r->f78 = PS1_A(D_801140D0) + r->f0D * 0xC;
-    func_8010C3D8(r);
-    r->f03 = r->f0C * 4;
-    func_8002F9C4((u8 *)r, &r->f03);
-    func_8010C4AC(r);
-    r->f08 += 1;
+    motion->fix.x = motion->fix2.x = (u32)(s32)thrown->pos.x << 0x10;
+    motion->fix.z = motion->fix2.z = (u32)(s32)thrown->pos.z << 0x10;
+    motion->fix.y = motion->fix2.y = (u32)(s32)thrown->pos.y << 0x10;
+    thrown->f78 = PS1_A(D_801140D0) + thrown->f0D * 0xC;
+    func_8010C3D8(thrown);
+    thrown->f03 = thrown->f0C * 4;
+    func_8002F9C4((u8 *)thrown, &thrown->f03);
+    func_8010C4AC(thrown);
+    thrown->f08 += 1;
 }
 
 /* Steps a thrown trial object in D_801140F4[1]. Animates and steers toward the player or the saved point at +0xC4.
