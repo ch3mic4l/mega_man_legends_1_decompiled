@@ -1364,7 +1364,7 @@ void func_80109710(ObjHdr *hdr) {
 extern u32 D_80113F40[];
 extern u32 D_80113F6C[];
 extern u32 D_80113F98[];
-void func_8010A418(StgRec *, s32);
+void Stg_track_actor_tilt_to_ground(StgRec *, s32);
 /* Slot 0 of the track actor's f08 table: takes its track tables (fCC, fD0, fD4) by f0C, places itself from its entry bytes (x, z,
  * heading quarter, fDC, f03), clears the motion, sets pos.y to the ground height and tilts to it (Stg_track_actor_tilt_to_ground),
  * builds its 0x200-scaled rotation matrix at +0x8C, then f09 = 0 and the next f08 state (Stg_track_actor_step). */
@@ -1401,7 +1401,7 @@ void Stg_track_actor_init(StgRec *rec) {
     rec->fDB = 0;
     rec->f78 = 0;
     ((StgMove *)rec)->pos.y = Map_ground_height((s16 *)((u8 *)rec + 0x14)); /* PS1-layout */
-    func_8010A418(rec, 0x100);
+    Stg_track_actor_tilt_to_ground(rec, 0x100);
     m = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
     ((StgMove *)rec)->fix.y = (s32)((u32)((StgMove *)rec)->pos.y << 16);
     *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
@@ -1447,7 +1447,7 @@ void Stg_track_actor_step(StgRec *rec) {
     rec->f54 = 0;
     PS1_FN(StgFnPA, D_80113FD4[rec->f09])(rec, v);
     ((StgMove *)rec)->pos.y = Map_ground_height((s16 *)&((StgMove *)rec)->pos);
-    func_8010A418(rec, 0x100);
+    Stg_track_actor_tilt_to_ground(rec, 0x100);
     m = (MATRIX *)((u8 *)rec + 0x8C);
     ((StgMove *)rec)->fix.y = (s32)((u32)((StgMove *)rec)->pos.y << 16);
     *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)((u8 *)rec + 0x14);
@@ -1750,9 +1750,10 @@ void Stg_route_update_speed(u8 *record_bytes) {
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", Stg_route_update_speed);
 #endif
 
-/* Tilts the record to the ground slope: samples Map_ground_height at two points step apart (x if f56 bit 10, else z), adds 3x the height
- * difference (sign from f56 bit 11) to the pitch f54, then subtracts f4C halved (f4C > 0) or doubled. Called with step 0x100; step 0 does nothing. */
-void func_8010A418(StgRec *rec, s32 step) {
+/* Tilts the track actor to the ground slope: samples Map_ground_height step apart along x or z (f56 bit 10) around its position and
+ * adds three times the height difference, signed by f56 bit 11, to the pitch f54, less the speed f4C (halved when positive, else
+ * doubled). Called with step 0x100 by Stg_track_actor_init and Stg_track_actor_step; step 0 does nothing. */
+void Stg_track_actor_tilt_to_ground(StgRec *rec, s32 step) {
     s16 probe[4]; /* probe[3] is never written: Map_ground_height copies all 8 bytes to scratchpad 0xC0, and nothing reads 0xC6 (user 2026-11-16) */
     s16 dir_bits; /* NEEDED s16 (f56 >> 10 kept narrow): s32 costs 17 lines, 308 -> 304 B */
     s16 h_back;   /* NEEDED s16 (heights truncated to halfwords): s32 costs 16 lines, 308 -> 300 B */

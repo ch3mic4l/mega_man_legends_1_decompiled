@@ -2329,7 +2329,7 @@ void Stg_track_actor_init(StgRec *rec) {
     rec->fDB = 0;
     rec->f78 = 0;
     ((StgMove *)rec)->pos.y = Map_ground_height((s16 *)((u8 *)rec + 0x14)); /* PS1-layout */
-    func_8011CEB4(rec, 0x100);
+    Stg_track_actor_tilt_to_ground(rec, 0x100);
     mat = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
     ((StgMove *)rec)->fix.y = (s32)((u32)((StgMove *)rec)->pos.y << 16);
     *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
@@ -2372,7 +2372,7 @@ void Stg_track_actor_step(StgRec *rec) {
     rec->f54 = 0;
     PS1_FN(StgFnPA, D_8012B684[rec->f09])(rec, saved_f28);
     ((StgMove *)rec)->pos.y = Map_ground_height((s16 *)((u8 *)rec + 0x14)); /* PS1-layout */
-    func_8011CEB4(rec, 0x100);
+    Stg_track_actor_tilt_to_ground(rec, 0x100);
     mtx = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
     ((StgMove *)rec)->fix.y = (s32)((u32)((StgMove *)rec)->pos.y << 16);
     *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
@@ -2677,10 +2677,10 @@ void Stg_route_update_speed(u8 *record_bytes) {
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", Stg_route_update_speed);
 #endif
 
-/* Samples ground heights on the axis selected by the actor's heading. Uses their
- * difference and the actor's speed at f4C to adjust the pitch at f54.
- * The st06 setup callers pass a sample span of 0x100. */
-void func_8011CEB4(StgRec *rec, s32 sample_span) {
+/* Tilts the track actor to the ground slope: samples Map_ground_height step apart along x or z (f56 bit 10) around its position and
+ * adds three times the height difference, signed by f56 bit 11, to the pitch f54, less the speed f4C (halved when positive, else
+ * doubled). Called with step 0x100 by Stg_track_actor_init and Stg_track_actor_step; step 0 does nothing. */
+void Stg_track_actor_tilt_to_ground(StgRec *rec, s32 sample_span) {
     s16 probe[4]; /* probe[3] is never written: Map_ground_height copies all 8 bytes to scratchpad 0xC0, and nothing reads 0xC6 (user 2026-11-16) */
     s16 dir_bits; /* NEEDED s16 (f56 >> 10 kept narrow): s32 costs 17 lines, 308 -> 304 B */
     s16 h_back;   /* NEEDED s16 (heights truncated to halfwords): s32 costs 16 lines, 308 -> 300 B */
