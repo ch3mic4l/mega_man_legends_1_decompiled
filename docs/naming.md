@@ -604,6 +604,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st05 0x8011DDF8` | `St05_update_kind9_scene_actor` | func | Behaviour (m7-stgsingle20 r1). Slot 5 of the object call table D_8012D9A4. Runs D_80131A5C[f08], whose entries are St05_init_kind9_scene_actor, St05_step_kind9_animation and the kind-9 modes, then the func_8002C8CC effect. |
+| `st05 0x80125678` | `St05_update_hit_spin_actor` | func | Behaviour (m7-stgsingle20 r1). Slot 34 of the object call table D_8012DB2C. Saves motion and runs D_801323AC[f08] (Stg_hit_spin_step is entry 1), then clears the word +0xBC. |
 | `st05 0x8011EBAC` | `St05_update_animation_block_actor` | func | Behaviour (m7-stgsingle20 r1). D_80131B10[1], after Stg_init_animation_block (D_80131B10[0]). Runs D_80131B1C[f09] (Stg_step_actor_anim_timeline, Stg_step_animation_state), then St05_step_animation_block_cue. |
 | `st05 0x8012B8FC` | `St05_end_message_step` | func | Behaviour (m7-stgsingle20 r1). Called by St05_step_message_32 and five other message steps of text_8012BD2C.c once the window and sound slot 0 are done. Sound 0x1D, clears f09/state/f0B, f0E = f0F + 1. |
 | `st05 0x8012B44C` | `St05_scale_model_matrix_0x200` | func | Behaviour (m7-stgsingle20 r1). ScaleMatrix of the +0x18 matrix by 0x200 on each axis. Called by func_8012B0B4 and the next mode of its object (text_8012AB24.c). |

@@ -369,3 +369,5 @@ St05_update_animation_block_actor = 0x8011EBAC; // type:func
 St05_end_message_step = 0x8012B8FC; // type:func
 St05_scale_model_matrix_0x200 = 0x8012B44C; // type:func
 St05_start_animation_2_once = 0x8011E704; // type:func
+St05_update_kind9_scene_actor = 0x8011DDF8; // type:func
+St05_update_hit_spin_actor = 0x80125678; // type:func
