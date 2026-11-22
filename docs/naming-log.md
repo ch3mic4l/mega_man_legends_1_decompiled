@@ -8787,3 +8787,15 @@ the claims. `Pool_flush_pending_frees` also crossed lane6's sections in st09 `te
 The reverts of the two mixed-unit commits (bca96d17f5, 7c9125f10d) leave no reapplied rename, so no historical claim or hard-log
 hunk is left in the range. Fixed in the rows: `func_8005382C` takes its offset table unless the low byte of `entry` is 0xFF; each spawn
 kind of `func_8002EA50` takes a slot from its own pool. The comments-only commit for `func_80067E6C` stays.
+
+## m7-stgsingle17 r1
+
+Named 24 single-overlay functions covering 10,028 linked bytes: st14 has 4 (1,564 B),
+st17 has 6 (3,572 B), st19 has 3 (1,208 B) and st1a has 11 (3,684 B). Most are rows of
+dispatch tables whose other rows already had names: the Main Gate boss state table
+`D_80132EF0`, the carried shot table `D_80133134`, the foe part table `D_8013317C`, the
+Lake Ruins group table `D_80115C2C`, the st17 air battle part table `D_8011B044`, the
+st19 proximity actor table `D_80117EBC` and the two CD scene sequences (st17
+`D_80121230`, st19 `D_80118510`). The [Names table](naming.md#names) gives each table
+entry and the sign a vertical name rests on. The lane report lists the claims rechecked,
+the families left to lane6 and lane3 and the files skipped.
