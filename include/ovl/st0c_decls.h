@@ -50,7 +50,7 @@ typedef struct {
     u16 f20;        /* 0x20 (StgRec f368) */
 } StgSub348;
 STATIC_ASSERT(sizeof(StgSub348) == 0x22, stgsub348_size);
-/* The block at 0x2E8 of the record as func_801065E4 keeps its address in a register (PS1-layout: offsets from 0x2E8 in the comments; StgRec's f2F0, f328, f32A,
+/* The block at 0x2E8 of the record as Stg_turning_actor_update keeps its address in a register (PS1-layout: offsets from 0x2E8 in the comments; StgRec's f2F0, f328, f32A,
  * f32C, f332, f333 and f334). The word at +8 collects the damage taken (low 24 bits). */
 typedef struct {
     u16 f00;        /* 0x00 (the effect position x, copied from f180[0]) */

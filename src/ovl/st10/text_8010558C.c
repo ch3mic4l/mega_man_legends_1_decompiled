@@ -704,8 +704,9 @@ STATIC_ASSERT(STG_OFF(StgSub2E8, side_sound_timer) == 0x49, stgsub2e8_side_sound
 
 /* Apply pending damage from the sub-record at +0x2E8, select its reaction and sound,
  * then dispatch f09 while the scene is idle. Update the actor and register its optional effects.
- * The object kind and descriptor tables are not identified. */
-void func_80106308(u8 *h) { /* the type D_80116194 is called as */
+ * The object kind and descriptor tables are not identified.
+ * Slot 1 of the turning actor's three-entry state table D_801146A4 (slot 0 Stg_turning_actor_init): contact and damage, then its seven-entry action table (0 Stg_turning_actor_wait, 2 _approach, 3 _fire_burst, 5 _recoil; 6 when the life runs out) while the scene is not paused. */
+void Stg_turning_actor_update(u8 *h) { /* the type D_80116194 is called as */
     StgRec *obj = (StgRec *)h;
     StgSub2E8 *s = (StgSub2E8 *)((u8 *)obj + 0x2E8); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;

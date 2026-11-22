@@ -131,3 +131,4 @@ Stg_shooter_watch = 0x80107E84; // type:func
 Stg_shooter_fire = 0x80108028; // type:func
 Stg_shooter_wait_next_shot = 0x801082F4; // type:func
 Stg_turning_actor_init = 0x80106478; // type:func
+Stg_turning_actor_update = 0x801065E4; // type:func
