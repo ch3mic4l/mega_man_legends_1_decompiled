@@ -400,10 +400,10 @@ extern u8 D_80118B61[];
 extern u8 D_80118B9B[];
 extern u8 D_80118BD5[];
 
-/* Loads two HED nodes for this animation record, freeing it if either lookup fails.
- * On success resets five row counters, seeds their countdowns and advances the step.
- * The stage object kind is unknown. */
-void func_8011465C(StgRec *rec) {
+/* Mode 0 of the five-tile animation (f08 table D_80118C34): resolves HED nodes 0x130000 (f1C) and 0x130200 (f20)
+ * with func_8003AC24, releasing the record (func_800319F4) when either is missing; else clears the five frame
+ * indices +0x0C..+0x10, seeds the tick counters +0x11..+0x15 from each strip's first entry and steps to mode 1. */
+void Stg_five_tile_anim_init(StgRec *rec) {
     u8 *record_bytes;
     s32 first_node;
     s32 second_node;

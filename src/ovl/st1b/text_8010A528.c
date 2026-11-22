@@ -789,26 +789,28 @@ void func_8010BE80(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80113E48[obj->f08])(obj);
 }
 
-/* f1C = func_8003AC24(0x130000). If f1C == 0, or f20 = func_8003AC24(0x130200) is 0: func_800319F4(rec), return. f0D, f0F, f0E, f0C and the byte at +0x10 = 0; the byte at +0x11 = D_80113D01; the byte at +0x12 = D_80113D3B[f0D * 2]; +0x13 = D_80113D75[f0E * 2]; +0x14 = D_80113DAF[f0F * 2]; +0x15 = D_80113DE9[the byte at +0x10 * 2]; f08++. */
-void func_8010BEBC(StgRec *obj) {
-    u8 *r = (u8 *)obj; /* PS1-layout: bytes 0x10..0x15 are not StgRec fields yet */
+/* Mode 0 of the five-tile animation (f08 table D_80113E48): resolves HED nodes 0x130000 (f1C) and 0x130200 (f20)
+ * with func_8003AC24, releasing the record (func_800319F4) when either is missing; else clears the five frame
+ * indices +0x0C..+0x10, seeds the tick counters +0x11..+0x15 from each strip's first entry and steps to mode 1. */
+void Stg_five_tile_anim_init(StgRec *rec) {
+    u8 *record_bytes = (u8 *)rec; /* PS1-layout: bytes 0x10..0x15 are not StgRec fields yet */
 
-    obj->f1C = func_8003AC24(0x130000);
-    if ((obj->f1C == 0) || ((obj->f20 = func_8003AC24(0x130200)) == 0)) {
-        func_800319F4((u8 *)obj);
+    rec->f1C = func_8003AC24(0x130000);
+    if ((rec->f1C == 0) || ((rec->f20 = func_8003AC24(0x130200)) == 0)) {
+        func_800319F4((u8 *)rec);
         return;
     }
-    obj->f0D = 0;
-    r[0x10] = 0; /* PS1-layout */
-    obj->f0F = 0;
-    obj->f0E = 0;
-    obj->f0C = 0;
-    r[0x11] = D_80113D01; /* PS1-layout */
-    r[0x12] = D_80113D3B[*(u8 *)&obj->f0D * 2]; /* PS1-layout */
-    r[0x13] = D_80113D75[obj->f0E * 2]; /* PS1-layout */
-    r[0x14] = D_80113DAF[obj->f0F * 2]; /* PS1-layout */
-    r[0x15] = D_80113DE9[r[0x10] * 2]; /* PS1-layout */
-    obj->f08 = obj->f08 + 1;
+    rec->f0D = 0;
+    record_bytes[0x10] = 0; /* PS1-layout */
+    rec->f0F = 0;
+    rec->f0E = 0;
+    rec->f0C = 0;
+    record_bytes[0x11] = D_80113D01; /* PS1-layout */
+    record_bytes[0x12] = D_80113D3B[*(u8 *)&rec->f0D * 2]; /* PS1-layout */
+    record_bytes[0x13] = D_80113D75[rec->f0E * 2]; /* PS1-layout */
+    record_bytes[0x14] = D_80113DAF[rec->f0F * 2]; /* PS1-layout */
+    record_bytes[0x15] = D_80113DE9[record_bytes[0x10] * 2]; /* PS1-layout */
+    rec->f08 = rec->f08 + 1;
 }
 
 /* The same function as st13's func_80114748 (identical asm: tools/families.py). */

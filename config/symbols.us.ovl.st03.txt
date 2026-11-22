@@ -176,3 +176,4 @@ Stg_roamer_throw_child = 0x801072F4; // type:func
 Stg_roamer_throw_companion = 0x8010758C; // type:func
 Stg_roamer_check_hit = 0x80107978; // type:func
 Stg_tile_script_step = 0x80113A30; // type:func
+Stg_five_tile_anim_init = 0x80113DB8; // type:func
