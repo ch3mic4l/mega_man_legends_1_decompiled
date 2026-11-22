@@ -3869,8 +3869,9 @@ void func_80113858(StgFx *hdr) {
     PS1_FN(StgFn, D_8011C290[obj->f08])(obj);
 }
 
-extern u8 D_8011C270[];
-extern u8 D_8011C271[];
+/* Twelve interleaved frame pairs. The second linker label starts at byte 1. */
+extern u8 D_8011C270[12 * 2];
+extern u8 D_8011C271[12 * 2 - 1];
 /* One slot's x/z offset (D_8011C2A4, indexed by f0D - 1), turned by the slot's matrix. */
 typedef struct {
     u16 x;
@@ -3963,29 +3964,30 @@ void St17_step_screen_flash(StgRec *effect) {
 }
 
 /* Decrements f0E. When it reaches 0: f0E = 2, f0F++, sets the bytes +0x22 and +0x23 to
- * D_8011C270[(s8)f0F * 2] and D_8011C271[(s8)f0F * 2], sets the word at +0x18 to 0x2E808080 only
+ * D_8011C270[(s8)f0F * 2] and the byte immediately after it, sets the word at +0x18 to 0x2E808080 only
  * when (s8)f0F is 2, and sets the word at +0x14 to 0x3D480009. Always adds 1 to the halfword f24,
  * and sets f08 = 4 when (s8)f0F is 0xB. */
 void func_80113AF4(StgRec *obj) {
+    StgFx *fx = (StgFx *)obj;
     u8 timer;
     u8 phase;
 
-    timer = obj->f0E - 1;
-    obj->f0E = timer;
+    timer = fx->f0E - 1;
+    fx->f0E = timer;
     if (((u32)timer << 0x18) == 0) {
-        obj->f0E = 2;
-        phase = obj->f0F + 1;
-        obj->f0F = phase;
-        *((u8 *)obj + 0x22) = D_8011C270[((s32)((u32)phase << 0x18)) >> 0x17]; /* PS1-layout */
-        *((u8 *)obj + 0x23) = D_8011C271[(s8)obj->f0F * 2]; /* PS1-layout */
-        if ((s8)obj->f0F == 2) {
-            *(u32 *)&obj->pos.z = 0x2E808080;
+        fx->f0E = 2;
+        phase = fx->f0F + 1;
+        fx->f0F = phase;
+        fx->f22 = D_8011C270[((s32)((u32)phase << 0x18)) >> 0x17];
+        fx->f23 = D_8011C271[(s8)fx->f0F * 2];
+        if (fx->f0F == 2) {
+            fx->f18 = 0x2E808080;
         }
-        *(u32 *)&obj->pos = 0x3D480009;
+        fx->f14 = 0x3D480009;
     }
-    *(u16 *)&obj->f24 = (u16)(*(u16 *)&obj->f24 + 1);
-    if ((s8)obj->f0F == 0xB) {
-        obj->f08 = 4;
+    fx->f24 = fx->f24 + 1;
+    if (fx->f0F == 0xB) {
+        fx->f08 = 4;
     }
 }
 
