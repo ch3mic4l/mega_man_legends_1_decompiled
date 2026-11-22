@@ -5327,3 +5327,5 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st05 0x80108888` | `Stg_roamer_idle` (was `func_80108888`) | func | m7-stgpair2 r1: as the st03 row (identical 108 B asm) |
 | `st03 0x80106398` | `Stg_roamer_spin` (was `func_80106398`) | func | m7-stgpair2 r1: behaviour: entry 4 of the roaming actor's f09 table (st03 D_80116870, st05 D_80130A50): animation 1 while f66 is added to the heading f56 every frame for sub.f4 frames; no movement |
 | `st05 0x80109028` | `Stg_roamer_spin` (was `func_80109028`) | func | m7-stgpair2 r1: as the st03 row (identical 132 B asm) |
+| `st03 0x80106508` | `Stg_roamer_launch_child` (was `func_80106508`) | func | m7-stgpair2 r1: behaviour: entry 6 of the roaming actor's f09 table (st03 D_80116870, st05 D_80130A50): after animation 0x30 the child linked by `Stg_roamer_init` (sub.u38.link) is sent off along the parent's heading with speeds 0x20 / 0x10 and f0C (has a child) is cleared |
+| `st05 0x80109198` | `Stg_roamer_launch_child` (was `func_80109198`) | func | m7-stgpair2 r1: as the st03 row (identical 240 B asm) |

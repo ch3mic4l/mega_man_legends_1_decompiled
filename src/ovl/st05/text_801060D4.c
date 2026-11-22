@@ -1823,13 +1823,10 @@ void Stg_turn_relative_to_player(StgRec *record) {
     record->f56 = (record->f56 + turn_step) & 0xFFF;
 }
 
-/* Switch on state, with fallthrough. 0: sub f4 = 0xF (sub = the block at +0x348), fAC = 0x30,
- * state = 1, f350 = 0, and falls into 1 in the same call. 1: f4 -= 1; while (s16)f4 >= 0 it
- * stops; once negative, on the linked object whose address is at +0x38 of the block: f08 = 0,
- * f64 = record->f56, word at +0x9C = 0x20, word at +0xA0 = 0x10; then record f0C = 0, f4 = 8,
- * state = 2, and falls into 2. 2: f4 -= 1; when (s16)f4 < 0, flags |= 1 (halfword at the start
- * of the block). */
-void func_80109198(StgRec *record) {
+/* Roaming actor behaviour f09 6 (st05 D_80130A50 entry 6): lets go of the child it carries. Phase 0: animation fAC 0x30 for 0xF
+ * frames. Then the child at sub.u38.link gets f08 0, the parent's heading f56 as its f64 and the speeds +0x9C = 0x20, +0xA0 =
+ * 0x10; the parent clears f0C (no child any more), waits 8 frames and sets group flag 0x01. */
+void Stg_roamer_launch_child(StgRec *record) {
     StgTail348 *sub = (StgTail348 *)((u8 *)record + 0x348); /* PS1-layout */
     StgRec *obj;
 

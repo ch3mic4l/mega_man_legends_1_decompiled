@@ -1059,12 +1059,10 @@ void Stg_turn_relative_to_player(StgRec *rec) {
     rec->f56 = (rec->f56 + turn) & 0xFFF;
 }
 
-/* Per frame: state 0 sets sub.f4 = 0xF, fAC = 0x30, state = 1 and f350 = 0, then falls into
- * state 1, which counts sub.f4 down and leaves while it is not negative as an s16. Then, on the
- * record at sub.u38.link, it sets f08 = 0, f64 = f56 and the words at +0x9C and +0xA0 to 0x20
- * and 0x10; it sets f0C = 0, sub.f4 = 8 and state = 2 and falls into state 2, which counts
- * sub.f4 down and sets mask 0x01 of sub.flags once it is negative as an s16. */
-void func_80106508(StgRec *rec) {
+/* Roaming actor behaviour f09 6 (st03 D_80116870 entry 6): lets go of the child it carries. Phase 0: animation fAC 0x30 for 0xF
+ * frames. Then the child at sub.u38.link gets f08 0, the parent's heading f56 as its f64 and the speeds +0x9C = 0x20, +0xA0 =
+ * 0x10; the parent clears f0C (no child any more), waits 8 frames and sets group flag 0x01. */
+void Stg_roamer_launch_child(StgRec *rec) {
     StgTail348 *sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
     StgRec *obj;
 
