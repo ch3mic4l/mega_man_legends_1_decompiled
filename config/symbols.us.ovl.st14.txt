@@ -76,3 +76,4 @@ St14_step_scene_data_1B_load = 0x80100D00; // type:func
 St14_step_player_scene_and_restore_control = 0x80111E7C; // type:func
 St14_boss_finish_defeat_clip = 0x8010F4F4; // type:func
 St14_boss_finish_and_set_flag_50 = 0x8010F9F8; // type:func
+St14_boss_init_combat = 0x8010EA18;

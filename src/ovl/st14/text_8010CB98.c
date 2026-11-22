@@ -1229,16 +1229,9 @@ typedef struct {
 PS1_LAYOUT(St14BossRec, 0x578);
 STATIC_ASSERT(STG_OFF(St14BossRec, work) == 0x4E0, st14_boss_work_offset);
 
-/* Initialiser. Sets the halfwords at +0x158, +0x15A and f15C to 0x200, f15E = 0x4210, f54 = 0, f56
- * = 0x800, f58 = 0, f44, f46, f48, f4C, f4E and f50 zero, mask 0x02 set in f00; h =
- * func_80048E6C(rec), f20 = h, pos.y = h >> 16; func_8002F9C4(rec, 0); func_8005D4D4(); f78 = the
- * address of D_80115DBC; v = byte +8 of the record whose address is the word at D_8009884C + f02 *
- * 4; fB2 = f74 = 0; the word at +0x4E0 = 0; f570 and the halfword at +0x572 = 0; fB0 = f6E = v <<
- * 4. In the sub-record at +0x4E0: six rounds clearing two words at +0x3C + i * 8 and +0x40 + i * 8
- * and one word at +0x6C + i * 4, the halfword at +0x88 = 0x72, f04 = -0x100, f08 = -0x1700, the
- * halfword at +0x8A = 0, f06 = -1. Finally func_800322A8(rec, 0, 0), f08 = 1, f09 = 0, state = 0,
- * f0B = 0. */
-void func_8010EA18(StgRec *rec) {
+/* Initialize the boss transform and six work slots, load the encounter's health
+ * and start animation 0 before entering the combat step. */
+void St14_boss_init_combat(StgRec *rec) {
     St14Area4E0 *t;
     StgScale *scale = (StgScale *)((u8 *)rec + STG_OFF(StgRec, f158)); /* PS1-layout: +0x158..+0x15F */
     s32 h;
