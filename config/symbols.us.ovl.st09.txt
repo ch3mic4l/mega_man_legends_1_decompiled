@@ -141,3 +141,4 @@ Stg_actor_patrol_step = 0x8010BA74; // type:func
 Stg_actor_patrol_walk = 0x8010BB60; // type:func
 Stg_actor_drop_to_floor = 0x80104738; // type:func
 Stg_actor_hops_back = 0x80104838; // type:func
+Stg_actor_hops_forward = 0x80104A70; // type:func

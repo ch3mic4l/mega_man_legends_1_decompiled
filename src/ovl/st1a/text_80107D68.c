@@ -400,11 +400,12 @@ void Stg_actor_hops_back(StgRec *rec) {
     }
 }
 
-/* State handler stepping through a byte table of counts (D_8013161C with f44 = 8 when f03 has mask
- * 0x40, else D_80131610 with f44 = 0x10). Case 2 counts the group's f04 down, moves with
- * func_8002FEA4/func_8004B414 and on mask 0x1000 plays sound 0xDE and takes the next step;
- * after five steps case 3 turns toward the player for 0x12 frames, then sets group mask 9. */
-void func_80108958(StgRec *rec) {
+/* Mode 8 of the hopping +0x328 actor (entry 8 of its f09 table st1a D_801315CC): five hops forward, as Stg_actor_hops_back but with
+ * f44 = 0x10 over the byte table D_80131610, or f44 = 8 over D_8013161C (plus f32A = 7 and f330 from byte 0xB of the kind row) when f03 has
+ * mask 0x40, the raised start the init sends here. Each hop's f46 = (steps[f0B + 1] - counter) * 8 runs from up to down (negative Y
+ * is up); the floor (func_8004B414 mask 0x1000, sound 0xDE) takes the next hop, a wall (mask 0xF00) zeroes f44. After the fifth:
+ * group flag 1 when f6E <= 0, else 0x12 frames turning toward the player (func_80031BEC, limit 0x80), then group flags 9. */
+void Stg_actor_hops_forward(StgRec *rec) {
     StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     s32 step;
     s32 hit;
