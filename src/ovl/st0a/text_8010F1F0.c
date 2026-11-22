@@ -47,7 +47,7 @@ void func_801004E4(void);
 extern s8 D_800C1B61[];
 extern u32 D_80114B08[];
 extern u8 D_800989F8[];
-void Stg_area_row_handler_run(void);
+void func_80100530(void);
 void func_80100584(StgRec *arg0);
 void func_8001DF10(void *);
 s32 Sce_flag_test(u32 arg0);
@@ -268,7 +268,7 @@ void Stg_step_woods_rising_actor(ObjHdr *h);
 void func_80107ECC(u8 *arg0, u8 arg1);
 void func_80107EEC(u8 *arg0, u8 arg1);
 extern u32 D_80116130[];
-void Stg_npc_rise_away_run(StgRec *arg0);
+void func_8010818C(StgRec *arg0);
 void func_80108624(StgRec89 *arg0, s32 arg1);
 extern u32 D_80116144[];
 void func_80108630(ObjHdr *arg0);
@@ -636,9 +636,8 @@ void func_8010FBD0(StgRec *rec, StgTimerRec *timer) {
 }
 
 extern u32 D_801163EC[];
-/* Per-frame update. pos2, fix2 and rot2 = pos, fix and rot, then runs the handler D_801163EC[f08].
- * The same function as st0c's Stg_sprite_drop_run (identical asm: tools/families.py): copies pos, fix and rot to pos2, fix2 and rot2, then runs state f08 of its table. */
-void Stg_sprite_drop_run(ObjHdr *h) {
+/* Per-frame update. pos2, fix2 and rot2 = pos, fix and rot, then runs the handler D_801163EC[f08]. */
+void func_8010FCB8(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
@@ -650,7 +649,7 @@ extern u8 D_801163D4[12];
 extern u8 D_801163D5[11];
 extern u8 D_801163E0[12];
 extern u8 D_801163E1[11];
-/* Sets up the effect record that st05's Stg_sprite_drop_run steps from its table st05's D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
+/* Sets up the effect record that st05's func_801204C4 steps from its table st05's D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
  * texture bytes: 0x40 / 0x80, or the first pair of D_801163D4 (flag 8 clear) / D_801163E0 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
  * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when func_80049C24 returns nonzero, else to the next one.
  * The same function as st05's Stg_sprite_drop_init (identical asm: tools/families.py).
@@ -1444,7 +1443,7 @@ s32 Stg_throwable_hit_bounce(StgRec *arg0);
  * (-sin and -cos times the speed +0x9C, shifted down by 4; +0x46 = -(+0xA0 << 8)), the fixed-point position +0x34/+0x3C behind the record, the
  * shape bytes +0x96/+0x97 from the frame table (D_80116518 with flag 0x80 of byte +3, else D_80116500), and starts the motion: Stg_throwable_hit_bounce may
  * jump to state 3; +0x90..+0x94 get the position, +0x92 less 0x10. Then the state is stepped.
- * The same function as st00's Stg_throwable_launch (identical asm: tools/families.py).
+ * The same function as st00's func_8010F47C (identical asm: tools/families.py).
  * Launch state of a throwable object (the handler row's state 0); its hits go to Stg_throwable_hit_bounce. */
 void Stg_throwable_launch(StgRec *r) {
     /* unused frame slot shared with the sibling functions func_8010F8E8, func_8010FC88 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */

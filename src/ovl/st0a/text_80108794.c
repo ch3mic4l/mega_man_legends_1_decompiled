@@ -47,7 +47,7 @@ void func_801004E4(void);
 extern s8 D_800C1B61[];
 extern u32 D_80114B08[];
 extern u8 D_800989F8[];
-void Stg_area_row_handler_run(void);
+void func_80100530(void);
 void func_80100584(StgRec *arg0);
 void func_8001DF10(void *);
 s32 Sce_flag_test(u32 arg0);
@@ -267,7 +267,7 @@ void Stg_step_woods_rising_actor(ObjHdr *h);
 void func_80107ECC(u8 *arg0, u8 arg1);
 void func_80107EEC(u8 *arg0, u8 arg1);
 extern u32 D_80116130[];
-void Stg_npc_rise_away_run(StgRec *arg0);
+void func_8010818C(StgRec *arg0);
 void func_80108624(StgRec89 *arg0, s32 arg1);
 extern u32 D_80116144[];
 void func_80108630(ObjHdr *arg0);
@@ -688,7 +688,7 @@ extern u8 D_80116188[];
 void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
 /* The same function as st0c's func_80106478 (identical asm: tools/families.py). */
-void Stg_turning_actor_init(u8 *h) {
+void func_801094F8(u8 *h) {
     u32 kind; /* the kind byte f03, read once */
     StgRec *rec = (StgRec *)h;
     StgTalkSub *sub;
@@ -776,7 +776,7 @@ STATIC_ASSERT(STG_OFF(StgSub2E8, side_sound_timer) == 0x49, stgsub2e8_side_sound
  * (sounds 0xA0/0xA2; func_80031F84 sets state and fAC), runs the D_801161A0[f09] handler while scene byte 0 is 0,
  * then animates with func_80032538 and func_8003346C; mask 0x08 of the sub-record f4A also calls func_80051B68 and
  * func_800341BC. */
-void Stg_turning_actor_update(u8 *h) { /* the type D_80116194 is called as */
+void func_80109664(u8 *h) { /* the type D_80116194 is called as */
     StgRec *rec = (StgRec *)h;
     StgSub2E8 *s = (StgSub2E8 *)((u8 *)rec + 0x2E8); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1399,34 +1399,33 @@ extern u32 D_801161BC[];
 /* Per-frame entry of a record: copies pos and fix to pos2 and fix2, the point at 0x320 to rot2, sets f15E to 0x4210 and calls the handler
  * D_801161BC[f08]. It then calls func_80017684 on the words at 0x310 with a scratchpad area (0x120, 8), func_8003346C, and func_8002C8CC(rec, 0x50,
  * 0x200, 0) when mask 0x02 of f00 is set. With mask 0x08 of f36A set: when the word at 0x5C differs from the word at f320 it plays sound 0x147 (every
- * 0xB calls, counted down in f370), else f370 is cleared; then the point at 0x190 is copied to 0x308 and func_800341BC is called. The word at 0x330 is cleared at the end.
- * The same function as st0c's Stg_shooter_run (identical asm: tools/families.py). */
-void Stg_shooter_run(StgRec *rec) {
-    u8 *s = (u8 *)rec + 0x308; /* PS1-layout */
+ * 0xB calls, counted down in f370), else f370 is cleared; then the point at 0x190 is copied to 0x308 and func_800341BC is called. The word at 0x330 is cleared at the end. */
+void func_8010AAD8(StgRec *r) {
+    u8 *s = (u8 *)r + 0x308; /* PS1-layout */
 
-    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
-    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
-    ((StgMove *)rec)->rot2 = *(StgPos *)((u8 *)rec + 0x320); /* PS1-layout */
-    rec->f15E = 0x4210;
-    PS1_FN(StgFn, D_801161BC[rec->f08])(rec);
-    func_80017684((s32 *)((u8 *)rec + 0x310), (s32 *)MEMMAP_PTR(SCRATCHPAD(0x120)), 8); /* PS1-layout */
-    func_8003346C((u8 *)rec);
-    if (rec->f00 & 2) {
-        func_8002C8CC((u8 *)rec, 0x50, 0x200, 0);
+    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
+    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
+    ((StgMove *)r)->rot2 = *(StgPos *)((u8 *)r + 0x320); /* PS1-layout */
+    r->f15E = 0x4210;
+    PS1_FN(StgFn, D_801161BC[r->f08])(r);
+    func_80017684((s32 *)((u8 *)r + 0x310), (s32 *)MEMMAP_PTR(SCRATCHPAD(0x120)), 8); /* PS1-layout */
+    func_8003346C((u8 *)r);
+    if (r->f00 & 2) {
+        func_8002C8CC((u8 *)r, 0x50, 0x200, 0);
     }
-    if (rec->f36A & 8) {
-        if (*(s32 *)((u8 *)rec + 0x5C) != *(s32 *)&rec->f320) { /* PS1-layout */
-            if (*(s8 *)&rec->f370 == 0) {
-                func_8001A050(0x147, &rec->pos);
-                *(s8 *)&rec->f370 = 0xA;
+    if (r->f36A & 8) {
+        if (*(s32 *)((u8 *)r + 0x5C) != *(s32 *)&r->f320) { /* PS1-layout */
+            if (*(s8 *)&r->f370 == 0) {
+                func_8001A050(0x147, &r->pos);
+                *(s8 *)&r->f370 = 0xA;
             } else {
-                *(s8 *)&rec->f370 = *(s8 *)&rec->f370 - 1;
+                *(s8 *)&r->f370 = *(s8 *)&r->f370 - 1;
             }
         } else {
-            *(s8 *)&rec->f370 = 0;
+            *(s8 *)&r->f370 = 0;
         }
-        *(StgPos *)s = *(StgPos *)((u8 *)rec + 0x190); /* PS1-layout */
-        func_800341BC(s, 0xA0, 0, 0x8000, rec->f01, s + 0x28 /* PS1-layout */,
+        *(StgPos *)s = *(StgPos *)((u8 *)r + 0x190); /* PS1-layout */
+        func_800341BC(s, 0xA0, 0, 0x8000, r->f01, s + 0x28 /* PS1-layout */,
                      *(u16 *)(s + 0x5C) /* PS1-layout */ | 0x4080000, 0, 0);
     }
     *(u32 *)(s + 0x28) = 0; /* PS1-layout */
@@ -1434,78 +1433,76 @@ void Stg_shooter_run(StgRec *rec) {
 
 /* Actor setup: registers the record (func_8002F9C4), sets scale and colour, flag byte f36A = 8, clears the block at
  * +0x310..+0x337 (the f320 SVECTOR with it) and the counters f36B, f36C and f370, f364 from descriptor byte 10 and the
- * height fields f6E/fB0/fB2 from byte 8 * 16. The object's kind is not known.
- * The same function as st0c's Stg_shooter_init (identical asm: tools/families.py). */
-void Stg_shooter_init(StgRec *rec) {
+ * height fields f6E/fB0/fB2 from byte 8 * 16. The object's kind is not known. */
+void func_8010AC9C(StgRec *r) {
     s32 height;
-    rec->f54 = 0;
-    rec->f58 = 0;
-    rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, NULL);
-    STG_SET_HALF_PAIR(rec->f328, rec->f32A, 0, 0);
-    rec->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
-    rec->f36A = 8;
-    rec->f366 = 0x28;
-    rec->sub.f4 = 2;
-    rec->sub.f6 = 9;
-    rec->f350 = 4;
-    STG_SET_HALF_PAIR(rec->f310, rec->f312, 0, 0);
-    rec->f314 = 0;
-    rec->f318 = 0;
-    STG_SET_HALF_PAIR(rec->f31C, rec->f31E, 0, 0);
-    STG_SET_HALF_PAIR(rec->f320.vx, rec->f320.vy, 0, 0);
-    STG_SET_HALF_PAIR(rec->f320.vz, rec->f320.pad, 0, 0);
-    STG_SET_HALF_PAIR(rec->f32C, rec->f32E, 0, 0);
-    STG_SET_HALF_PAIR(rec->f330, rec->f332, 0, 0);
-    STG_SET_HALF_PAIR(rec->f334, rec->f336, 0, 0);
-    *(u8 *)&rec->f36C = 0;
-    rec->f36B = 0;
-    *(u8 *)&rec->f370 = 0;
-    rec->f368 = rec->f328;
-    STG_SET_HALF_BYTE_BYTE_WORD(rec->sub.flags, rec->sub.f2, rec->sub.cnt, rec->f80);
-    rec->f364 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[10];
-    func_80036478((u8 *)rec + 0x338, 12, (u32)-0x60); /* PS1-layout */
-    height = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] * 16;
-    rec->f08 = 1;
-    rec->f09 = 0;
-    rec->state = 0;
-    rec->f15E = 0x4210;
-    rec->f78 = 0;
-    rec->f6E = height;
-    rec->fB0 = height;
-    rec->fB2 = height;
+    r->f54 = 0;
+    r->f58 = 0;
+    r->f00 |= 2;
+    func_8002F9C4((u8 *)r, NULL);
+    STG_SET_HALF_PAIR(r->f328, r->f32A, 0, 0);
+    r->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
+    r->f36A = 8;
+    r->f366 = 0x28;
+    r->sub.f4 = 2;
+    r->sub.f6 = 9;
+    r->f350 = 4;
+    STG_SET_HALF_PAIR(r->f310, r->f312, 0, 0);
+    r->f314 = 0;
+    r->f318 = 0;
+    STG_SET_HALF_PAIR(r->f31C, r->f31E, 0, 0);
+    STG_SET_HALF_PAIR(r->f320.vx, r->f320.vy, 0, 0);
+    STG_SET_HALF_PAIR(r->f320.vz, r->f320.pad, 0, 0);
+    STG_SET_HALF_PAIR(r->f32C, r->f32E, 0, 0);
+    STG_SET_HALF_PAIR(r->f330, r->f332, 0, 0);
+    STG_SET_HALF_PAIR(r->f334, r->f336, 0, 0);
+    *(u8 *)&r->f36C = 0;
+    r->f36B = 0;
+    *(u8 *)&r->f370 = 0;
+    r->f368 = r->f328;
+    STG_SET_HALF_BYTE_BYTE_WORD(r->sub.flags, r->sub.f2, r->sub.cnt, r->f80);
+    r->f364 = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[10];
+    func_80036478((u8 *)r + 0x338, 12, (u32)-0x60); /* PS1-layout */
+    height = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[8] * 16;
+    r->f08 = 1;
+    r->f09 = 0;
+    r->state = 0;
+    r->f15E = 0x4210;
+    r->f78 = 0;
+    r->f6E = height;
+    r->fB0 = height;
+    r->fB2 = height;
 }
 
 extern u32 D_801161C8[];
 
 /* Hit check of a record: func_800364B0 on the data at 0x338 sets mask 0x10 of f36A and clears mask 0x04 when it returns nonzero, else clears mask 0x10. When the damage word at 0x330 (low 24 bits) is not 0: f15E = 0x7FFF, fB2 = f6E, f6E -= damage, mask 0x04 is set in byte 0x36A; if f6E is
- * then 0 or below, f09 = 3, state = 0 and mask 0x08 of that byte is cleared, else sound 0xA0 is played at pos. The handler D_801161C8[f09] runs last.
- * The same function as st0c's Stg_shooter_step (identical asm: tools/families.py). */
-void Stg_shooter_step(StgRec *rec) {
-    u8 *sub = (u8 *)rec + 0x308; /* PS1-layout */
+ * then 0 or below, f09 = 3, state = 0 and mask 0x08 of that byte is cleared, else sound 0xA0 is played at pos. The handler D_801161C8[f09] runs last. */
+void func_8010ADD8(StgRec *r) {
+    u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
     u32 dmg;
 
-    if (func_800364B0((u8 *)rec + 0x338, (u8 *)rec, rec->f56 + rec->f320.vy) == 0) { /* PS1-layout */
-        rec->f36A = rec->f36A & 0xEF;
+    if (func_800364B0((u8 *)r + 0x338, (u8 *)r, r->f56 + r->f320.vy) == 0) { /* PS1-layout */
+        r->f36A = r->f36A & 0xEF;
     } else {
-        rec->f36A = (rec->f36A | 0x10) & 0xFB;
+        r->f36A = (r->f36A | 0x10) & 0xFB;
     }
     dmg = *(u32 *)(sub + 0x28) & 16777215; /* PS1-layout: the word over f330 and f332 */
     if (dmg != 0) {
-        rec->f15E = 0x7FFF;
-        rec->fB2 = rec->f6E;
-        rec->f6E = rec->f6E - dmg;
+        r->f15E = 0x7FFF;
+        r->fB2 = r->f6E;
+        r->f6E = r->f6E - dmg;
         sub[0x62] |= 4; /* PS1-layout: byte 0x36A of the record, the low flags of f36A */
-        if (rec->f6E <= 0) {
-            rec->f09 = 3;
-            rec->state = 0;
+        if (r->f6E <= 0) {
+            r->f09 = 3;
+            r->state = 0;
             sub[0x62] &= 0xF7; /* PS1-layout */
         } else {
-            func_8001A050(0xA0, &rec->pos);
+            func_8001A050(0xA0, &r->pos);
         }
     }
-    PS1_FN(StgFn, D_801161C8[rec->f09])(rec);
+    PS1_FN(StgFn, D_801161C8[r->f09])(r);
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
@@ -1515,9 +1512,8 @@ void func_8010AEE4(StgRec *rec) {
 
 void Stg_track_player_pitch(StgRec *);
 
-/* The same body as st0c func_80107E84 (a per-frame step of an actor with a timer, a flag byte and a probe; see there).
- * The same function as st0c's Stg_shooter_watch (identical asm: tools/families.py). */
-void Stg_shooter_watch(StgRec *actor) {
+/* The same body as st0c func_80107E84 (a per-frame step of an actor with a timer, a flag byte and a probe; see there). */
+void func_8010AF04(StgRec *actor) {
     u8 *sub = (u8 *)actor + 0x308; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -1553,10 +1549,9 @@ void Stg_shooter_watch(StgRec *actor) {
 }
 
 void func_80030968(u8 *, PL_WORK *, s32, s32, s32);
-/* Turn toward the player, launch a shot and effect, and advance the burst.
- * The same function as st0c's Stg_shooter_fire (identical asm: tools/families.py). */
-void Stg_shooter_fire(StgRec *rec) {
-    StgShooter308 *sh = &((StgShooterRec *)rec)->shooter;
+/* Turn toward the player, launch a shot and effect, and advance the burst. */
+void func_8010B0A8(StgRec *r) {
+    StgShooter308 *sh = &((StgShooterRec *)r)->shooter;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *shot;
     StgFx *fx;
@@ -1566,75 +1561,74 @@ void Stg_shooter_fire(StgRec *rec) {
     if (sh->burst == 0) {
         return;
     }
-    heading = rec->f56 + rec->f320.vy;
-    rec->f320.vy = (rec->f320.vy + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, heading & 0xFFF, 0x10)) & 0xFFF;
+    heading = r->f56 + r->f320.vy;
+    r->f320.vy = (r->f320.vy + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, heading & 0xFFF, 0x10)) & 0xFFF;
     shot = (StgRec *)func_80031518();
     if (shot != NULL) {
-        func_8001A050(0x148, &rec->pos);
+        func_8001A050(0x148, &r->pos);
         shot->f00 = 3;
         shot->f02 = 1;
         shot->f04 = 0;
         shot->f0F = 3;
-        shot->pos.x = rec->f180[3].vx;
-        shot->pos.y = rec->f180[3].vy;
-        shot->pos.z = rec->f180[3].vz;
+        shot->pos.x = r->f180[3].vx;
+        shot->pos.y = r->f180[3].vy;
+        shot->pos.z = r->f180[3].vz;
         shot->f1C = (u32)(s32)shot->pos.x << 16;
         shot->f20 = (u32)(s32)shot->pos.y << 16;
         shot->f24 = (u32)(s32)shot->pos.z << 16;
         pl->fC4 = pl->pos;
-        ((StgShooterRec *)rec)->probe = rec->f180[2];
-        if (func_80030628((u8 *)rec, D_800B51B0, &((StgShooterRec *)rec)->shooter.probe_shift, &((StgShooterRec *)rec)->shooter.probe_offset, rec->f56 + rec->f320.vy) & 2) {
+        ((StgShooterRec *)r)->probe = r->f180[2];
+        if (func_80030628((u8 *)r, D_800B51B0, &((StgShooterRec *)r)->shooter.probe_shift, &((StgShooterRec *)r)->shooter.probe_offset, r->f56 + r->f320.vy) & 2) {
             pl->fC4.x = pl->pos.x;
             pl->fC4.y = pl->pos.y - 0x50;
             pl->fC4.z = pl->pos.z;
         } else {
-            rec->f80 = SquareRoot0(rec->f80);
-            cosine = rcos(rec->f56 + 0x800 + rec->f320.vy);
-            sine = rsin(rec->f56 + 0x800 + rec->f320.vy);
-            pl->fC4.x = rec->pos.x + ((u32)(sine * rec->f80) >> 12);
+            r->f80 = SquareRoot0(r->f80);
+            cosine = rcos(r->f56 + 0x800 + r->f320.vy);
+            sine = rsin(r->f56 + 0x800 + r->f320.vy);
+            pl->fC4.x = r->pos.x + ((u32)(sine * r->f80) >> 12);
             pl->fC4.y = pl->pos.y - 0x50;
-            pl->fC4.z = rec->pos.z + ((u32)(cosine * rec->f80) >> 12);
+            pl->fC4.z = r->pos.z + ((u32)(cosine * r->f80) >> 12);
         }
         func_80030968((u8 *)shot, pl, sh->f366, 0, 0xAC);
-        Stg_track_player_pitch(rec);
+        Stg_track_player_pitch(r);
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
             fx->kind = 3;
             fx->f2 = 0x83;
             fx->f3 = 0;
-            fx->f1C = rec->f180[3].vx;
-            fx->f1E = rec->f180[3].vy;
-            fx->f20 = rec->f180[3].vz;
+            fx->f1C = r->f180[3].vx;
+            fx->f1E = r->f180[3].vy;
+            fx->f20 = r->f180[3].vz;
         }
     }
     sh->countdown = 0x46;
     sh->burst--;
-    rec->f09 = 2;
+    r->f09 = 2;
 }
 
 
 
 /* State handler: while any bit of mask 0x14 of f36A is set and f36E is below 0x3C, f320.vy is turned towards the player (func_80031BEC, step 0x10)
- * and Stg_track_player_pitch is called. Then the countdown f36E counts down by one; at 0 f09 becomes 1 if the byte at 0x36D is not 0, else 0x36D = 3, 0x36C = 0x3C and f09 = 0.
- * The same function as st0c's Stg_shooter_wait_next_shot (identical asm: tools/families.py). */
-void Stg_shooter_wait_next_shot(StgRec *rec) {
-    u8 *sub = (u8 *)rec + 0x308; /* PS1-layout */
+ * and Stg_track_player_pitch is called. Then the countdown f36E counts down by one; at 0 f09 becomes 1 if the byte at 0x36D is not 0, else 0x36D = 3, 0x36C = 0x3C and f09 = 0. */
+void func_8010B374(StgRec *r) {
+    u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    if ((rec->f36A & 0x14) && (rec->f36E < 0x3C)) {
-        s32 base = rec->f56 + rec->f320.vy; /* a local: the inline sum masked loads the halfwords unsigned (lhu) */
-        s32 turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, base & 0xFFF, 0x10);
-        rec->f320.vy = (rec->f320.vy + turn) & 0xFFF;
-        Stg_track_player_pitch(rec);
+    if ((r->f36A & 0x14) && (r->f36E < 0x3C)) {
+        s32 base = r->f56 + r->f320.vy; /* a local: the inline sum masked loads the halfwords unsigned (lhu) */
+        s32 turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, base & 0xFFF, 0x10);
+        r->f320.vy = (r->f320.vy + turn) & 0xFFF;
+        Stg_track_player_pitch(r);
     }
-    if (sub[0x66] == 0) { /* PS1-layout: f36E through the +0x308 base; rec->f36E here and at the decrement costs 2 lines / 20 (lbu/sb 0x36e(s0) for 0x66(s1); m7-rul28a r2) */
+    if (sub[0x66] == 0) { /* PS1-layout: f36E through the +0x308 base; r->f36E here and at the decrement costs 2 lines / 20 (lbu/sb 0x36e(s0) for 0x66(s1); m7-rul28a r2) */
         if (*(s8 *)(sub + 0x65) != 0) { /* PS1-layout */
-            rec->f09 = 1;
+            r->f09 = 1;
             return;
         }
         sub[0x65] = 3; /* PS1-layout */
         sub[0x64] = 0x3C; /* PS1-layout */
-        rec->f09 = 0;
+        r->f09 = 0;
         return;
     }
     sub[0x66] = sub[0x66] - 1; /* PS1-layout: f36E, see the test above */

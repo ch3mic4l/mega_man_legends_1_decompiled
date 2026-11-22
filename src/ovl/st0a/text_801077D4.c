@@ -43,7 +43,7 @@ void func_801004E4(void);
 extern s8 D_800C1B61[];
 extern u32 D_80114B08[];
 extern u8 D_800989F8[];
-void Stg_area_row_handler_run(void);
+void func_80100530(void);
 void func_80100584(StgRec *arg0);
 void func_8001DF10(void *);
 s32 Sce_flag_test(u32 arg0);
@@ -609,7 +609,7 @@ void func_80108128(StgRec *r) {
 extern u32 D_80116130[];
 /* Per-frame entry of the rise-away NPC: copies pos, fix and rot to pos2, fix2 and rot2, then runs state f08 of its
  * table D_80116130 (slot 0 Stg_npc_rise_away_init, slot 1 Stg_npc_rise_away_step). */
-void Stg_npc_rise_away_run(StgRec *rec) {
+void func_8010818C(StgRec *rec) {
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
