@@ -1556,6 +1556,7 @@ void func_8002FEA4(u8 *actor, s32 forward, s32 up, s32 side) {
     s32 offset[4]; /* a VECTOR: Offset_rotate_y writes all four words */
 
     Offset_rotate_y(offset, *(s16 *)(actor + 0x56),  forward,  up,  side); /* PS1-layout */
+    /* PS1-layout: fixed-point position words at +0x1C, +0x20 and +0x24. */
     *(s32 *)(actor + 0x1C) += offset[0];
     *(s32 *)(actor + 0x20) += offset[1];
     *(s32 *)(actor + 0x24) += offset[2];
