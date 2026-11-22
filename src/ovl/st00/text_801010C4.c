@@ -313,35 +313,37 @@ void func_801014BC(TitleCtl *c) {
     }
 }
 
-/* Title controller: at its counter 0 the record f28 gets f1C = 0x01F40000, f20 = 0xE3FF0000, f24 = 0x01800000 and f15E = 0x4210. */
-void func_801014EC(TitleCtl *c) {
-    StgRec *child;
+/* On the first frame of cue 0x04, set slot 1 to its fixed
+ * position and set its colour to 0x4210. */
+void Title_step_cue_04_position_actor(TitleCtl *scene) {
+    StgRec *actor;
 
-    if (c->f10 == 0) {
-        child = PS1_P(StgRec, c->f28);
-        child->f1C = 0x01F40000;
-        child->f20 = 0xE3FF0000;
-        child->f24 = 0x01800000;
-        child->f15E = 0x4210;
+    if (scene->f10 == 0) {
+        actor = PS1_P(StgRec, scene->f28);
+        actor->f1C = 0x01F40000;
+        actor->f20 = 0xE3FF0000;
+        actor->f24 = 0x01800000;
+        actor->f15E = 0x4210;
     }
 }
 
-/* Title controller: at its counter 0 it calls func_80031618(); if the result is not 0 it stores kind = 1, f2 = 5, f0C = 5, f0E = 2,
- * f1C = 0x1F4, f1E = -0x1D50, f0D = 0 and f20 = 0xEC into it. */
-void func_80101528(TitleCtl *c) {
-    StgFx *fx;
+/* On the first frame of cue 0x05, take a free effect record.
+ * Initialize kind 1, subtype 5, and the cue position when
+ * a slot is available. */
+void Title_step_cue_05_spawn_effect(TitleCtl *scene) {
+    StgFx *effect;
 
-    if (c->f10 == 0) {
-        fx = (StgFx *)func_80031618();
-        if (fx != 0) {
-            fx->kind = 1;
-            fx->f2 = 5;
-            fx->f0C = 5;
-            fx->f0E = 2;
-            fx->f1C = 0x1F4;
-            fx->f1E = -0x1D50;
-            fx->f0D = 0;
-            fx->f20 = 0xEC;
+    if (scene->f10 == 0) {
+        effect = (StgFx *)func_80031618();
+        if (effect != 0) {
+            effect->kind = 1;
+            effect->f2 = 5;
+            effect->f0C = 5;
+            effect->f0E = 2;
+            effect->f1C = 0x1F4;
+            effect->f1E = -0x1D50;
+            effect->f0D = 0;
+            effect->f20 = 0xEC;
         }
     }
 }
@@ -474,17 +476,19 @@ void func_8010178C(TitleCtl *c) {
 
 }
 
-/* Title controller: at its counter 0x3C the object takes f09 = 0xB and state 0; the record f34 gets mask 0x02 set in f00 and takes f09 = 1. */
-void func_80101794(TitleCtl *c) {
-    StgRec *t;
+/* At frame 0x3C of cue 0x13, advance the first actor to mode
+ * 0xB and reset its state. Enable slot 4 and set its mode to 1. */
+void Title_step_cue_13_actor_modes(TitleCtl *scene) {
+    StgRec *slot4_actor;
 
-    if (c->f10 == 0x3C) {
-        /* c->obj and c->f34 are re-read, as in the original; caching the pointer or reusing t for the last store shrinks the function (84 -> 76 bytes) */
-        PS1_P(StgRec, c->obj)->f09 = 0xB;
-        PS1_P(StgRec, c->obj)->state = 0;
-        t = PS1_P(StgRec, c->f34);
-        t->f00 |= 2;
-        PS1_P(StgRec, c->f34)->f09 = 1;
+    if (scene->f10 == 0x3C) {
+        /* NEEDED: rereading scene->obj preserves 3 listing lines (84 -> 76 B). */
+        PS1_P(StgRec, scene->obj)->f09 = 0xB;
+        PS1_P(StgRec, scene->obj)->state = 0;
+        slot4_actor = PS1_P(StgRec, scene->f34);
+        slot4_actor->f00 |= 2;
+        /* NEEDED: rereading scene->f34 preserves 8 listing lines (84 -> 76 B). */
+        PS1_P(StgRec, scene->f34)->f09 = 1;
     }
 }
 
@@ -509,12 +513,13 @@ void func_8010183C(TitleCtl *c) {
 
 }
 
-/* Title controller: at its counter 0 the third object takes f09 = 0 and state 0, and the object at 0x34 takes state 2. */
-void func_80101844(TitleCtl *c) {
-    if (c->f10 == 0) {
-        PS1_P(StgRec, c->f28)->f09 = 0; /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */
-        PS1_P(StgRec, c->f28)->state = 0;
-        PS1_P(StgRec, c->f34)->state = 2;
+/* On the first frame of cue 0x17, reset slot 1 to mode and
+ * state 0, and set the state of slot 4 to 2. */
+void Title_step_cue_17_reset_actor_states(TitleCtl *scene) {
+    if (scene->f10 == 0) {
+        PS1_P(StgRec, scene->f28)->f09 = 0; /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */
+        PS1_P(StgRec, scene->f28)->state = 0;
+        PS1_P(StgRec, scene->f34)->state = 2;
     }
 }
 

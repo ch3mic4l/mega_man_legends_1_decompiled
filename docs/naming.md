@@ -600,6 +600,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st00 0x801014EC` | `Title_step_cue_04_position_actor` | func | Behaviour (m7-stgsingle14 r1). Title cue D_8011BA4C + 0x24 follows header 0x00AD0400. The scene loads slot 1, class 0x40 kind 8 from D_8011B388, into f28. |
+| `st00 0x80101528` | `Title_step_cue_05_spawn_effect` | func | Behaviour (m7-stgsingle14 r1). Title cue D_8011BA4C + 0x2C follows header 0x00500500. func_80031618 allocates the same 0x48-byte pool used by StgFx. |
+| `st00 0x80101794` | `Title_step_cue_13_actor_modes` | func | Behaviour (m7-stgsingle14 r1). Title cue table D_8011BA4C + 0x94 following 0x01041300. Spawn list D_8011B388 places class-0x40 kind 5 at slot 0 and class-0x20 kind 0xA at slot 4. |
+| `st00 0x80101844` | `Title_step_cue_17_reset_actor_states` | func | Behaviour (m7-stgsingle14 r1). Title cue table D_8011BA4C + 0xB4 following 0x00F01700. D_8011B388 publishes class-0x40 kind 8 at slot 1 and class-0x20 kind 0xA at slot 4. |
 | `st00 0x8010E34C` | `Title_step_actor_recede_and_shift_y_on_pose_1A` | func | Behaviour (m7-stgsingle14 r1). D_8011C718[3] via func_8010E3A8, whose motion update rounds the fixed-point position. The f98 entry byte is the frame index. |
 | `st00 0x8010E3FC` | `Title_step_fixed_position_animation_1B` | func | Behaviour (m7-stgsingle14 r1). D_8011C72C[11] via the f09 dispatch. On state 0 this sets fixed X/Y/Z and starts 0x1B; func_80030150 rounds the high halfwords into the displayed position. |
 | `st00 0x8010EA34` | `Title_step_actor_move_and_turn_on_pose_36` | func | Behaviour (m7-stgsingle14 r1). D_8011C7C4[2] via func_8010EBA8. func_800322A8 sets f98 to the animation entry and the pose decoder reads its first byte as the frame index. |

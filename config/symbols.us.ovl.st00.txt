@@ -131,3 +131,7 @@ Title_step_actor_recede_and_shift_y_on_pose_1A = 0x8010E34C; // type:func
 Title_step_fixed_position_animation_1B = 0x8010E3FC; // type:func
 Title_step_actor_move_and_turn_on_pose_36 = 0x8010EA34; // type:func
 Title_step_actor_move_with_pose_sound = 0x8010EB44; // type:func
+Title_step_cue_04_position_actor = 0x801014EC; // type:func
+Title_step_cue_05_spawn_effect = 0x80101528; // type:func
+Title_step_cue_13_actor_modes = 0x80101794; // type:func
+Title_step_cue_17_reset_actor_states = 0x80101844; // type:func
