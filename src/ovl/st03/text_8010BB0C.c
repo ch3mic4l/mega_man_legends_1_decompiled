@@ -560,7 +560,7 @@ void Stg_npc_turn_back_after_hits(StgRec *rec, s32 advance) {
 s32 func_80048DAC(StgPos *);
 /* func_8002FEA4(rec, f44, f46, 0). When func_80048DAC(&pos) is non-zero the record is freed with func_80031824 and 1 is returned. Otherwise
  * *hit = func_8004B414(rec) and 0 is returned.
- * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
+ * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *hit. */
 s32 Stg_npc_move_or_free(StgRec *rec, u32 *hit) {
     func_8002FEA4((u8 *) rec, (s32) rec->f44, (s32) rec->f46, 0);
     if (func_80048DAC(&rec->pos) != 0) {

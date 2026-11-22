@@ -461,7 +461,7 @@ void Stg_interactive_object_talk(StgRec *rec) {
 }
 
 /* Switch on f09: case 0 steps f09 and falls into case 1, which decrements the byte at +0x0A and,
- * when it reaches 0, sets f08 = 3 and f09 = 0. Always ends with func_8010D54C(rec).
+ * when it reaches 0, sets f08 = 3 and f09 = 0. Always ends with Stg_interactive_object_take_damage(rec).
  * Slot 1 of the interactive object's f08 table D_80131E18: ticks its countdown and steps on when it runs out; damage through func_80107488. */
 void Stg_interactive_object_countdown(StgRec *rec) {
     u8 step = rec->f09;
@@ -479,13 +479,13 @@ void Stg_interactive_object_countdown(StgRec *rec) {
         }
         break;
     }
-    func_8010D54C(rec);
+    Stg_interactive_object_take_damage(rec);
 }
 
 /* Switch on f09. Case 0 steps f09 when mask 0x1 of f308 is set. Cases 1, 3 and 5 call
  * func_8010D694(rec) and, when its low byte is nonzero, set the state byte to 4 and step f09.
  * Cases 2, 4 and 6 decrement the state byte and step f09 when it reaches 0. Case 7 sets f08 = 1,
- * f09 = 0 and the state byte to 0x1E. Always ends with func_8010D54C(rec). */
+ * f09 = 0 and the state byte to 0x1E. Always ends with Stg_interactive_object_take_damage(rec). */
 void func_8010D2F4(StgRec *rec) {
     u16 *flags = &rec->f308;
 
@@ -517,7 +517,7 @@ void func_8010D2F4(StgRec *rec) {
         rec->state = 0x1E;
         break;
     }
-    func_8010D54C(rec);
+    Stg_interactive_object_take_damage(rec);
 }
 
 /* Takes a record from func_80031618(); when it is non-NULL it sets its kind = 5, f2 = 0x80, f3 =
@@ -571,12 +571,13 @@ s32 func_8010D4B4(StgRec *obj) {
     return 1;
 }
 
-/* The same function as st09's func_8010AAB4 (identical asm: tools/families.py).
- * The same function as st00's func_80107488 (identical asm: tools/families.py). */
+/* The same function as st09's Stg_interactive_object_take_damage (identical asm: tools/families.py).
+ * The same function as st00's Stg_interactive_object_take_damage (identical asm: tools/families.py). */
 /* Applies the low 24-bit damage value when the packed flags allow it.
  * Saves prior life, sets the damage countdown and brightness, and selects
- * f08 = 4 on nonpositive life. The actor identity is unknown. */
-void func_8010D54C(StgRec *rec) {
+ * f08 = 4 on nonpositive life. The actor identity is unknown.
+ * Called each frame by Stg_interactive_object_countdown and by slot 3 of the interactive object's f08 table D_80131E18; at f6E <= 0 it selects slot 4. */
+void Stg_interactive_object_take_damage(StgRec *rec) {
     u32 damage_amount;
     u32 damage_flags;
 
