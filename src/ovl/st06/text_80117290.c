@@ -2293,13 +2293,13 @@ extern u32 D_8012B648[];
 
 #define ST06_ENT(r) PS1_P(u8, (r)->f0D * 8 + (r)->fD0) /* PS1-layout: 8-byte table entries */
 
-/* Init from the 8-byte entry ST06_ENT (f0C * 8 + fD0, after fCC, fD0 and fD4 come from D_8012B5F0, D_8012B61C and D_8012B648 by f0C):
- * pos.x and pos.z from bytes 0 and 1 ((b - 0x40) << 9), f56, fD8 and fD9 from byte 3 mask 0x30, fDC = byte 2 << 4, f03 = byte 4; pos.y =
- * Map_ground_height, func_8011CEB4(rec, 0x100), the matrix at +0x8C = RotMatrix of +0x54 scaled by 0x200, fB4 = 0x808080, func_8002F9C4, f08 += 1. */
-void func_8011C1E8(StgRec *rec) {
+/* Slot 0 of the track actor's f08 table: takes its track tables (fCC, fD0, fD4) by f0C, places itself from its entry bytes (x, z,
+ * heading quarter, fDC, f03), clears the motion, sets pos.y to the ground height and tilts to it (Stg_track_actor_tilt_to_ground),
+ * builds its 0x200-scaled rotation matrix at +0x8C, then f09 = 0 and the next f08 state (Stg_track_actor_step). */
+void Stg_track_actor_init(StgRec *rec) {
     VECTOR scale;
     MATRIX *mat;
-    u32 dir;
+    u32 quarter;
 
     /* f0C is reread for each table: caching it in a local changes 17 lines and shrinks the function from 656 to 644 bytes */
     rec->fCC = D_8012B5F0[rec->f0C];
@@ -2315,9 +2315,9 @@ void func_8011C1E8(StgRec *rec) {
     ((StgMove *)rec)->fix.z = (s32)((u32)((StgMove *)rec)->pos.z << 16);
     rec->f56 = (ST06_ENT(rec)[3] & 0x30) << 6;
     rec->f58 = 0;
-    dir = (u32)(ST06_ENT(rec)[3] & 0x30) >> 4;
-    rec->fD9 = dir;
-    rec->fD8 = dir;
+    quarter = (u32)(ST06_ENT(rec)[3] & 0x30) >> 4;
+    rec->fD9 = quarter;
+    rec->fD8 = quarter;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     *(Bytes8 *)((u8 *)rec + 0x2C) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
     *(Bytes8 *)((u8 *)rec + 0x5C) = *(Bytes8 *)((u8 *)rec + 0x54); /* PS1-layout */

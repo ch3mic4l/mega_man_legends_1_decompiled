@@ -4088,58 +4088,60 @@ void func_80121770(StgRec *, s32);
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
-/* The same function as st06's func_8011C1E8 (identical asm: tools/families.py). */
-void func_80120AA4(StgRec *obj) {
+/* Slot 0 of the track actor's f08 table: takes its track tables (fCC, fD0, fD4) by f0C, places itself from its entry bytes (x, z,
+ * heading quarter, fDC, f03), clears the motion, sets pos.y to the ground height and tilts to it (Stg_track_actor_tilt_to_ground),
+ * builds its 0x200-scaled rotation matrix at +0x8C, then f09 = 0 and the next f08 state (Stg_track_actor_step). */
+void Stg_track_actor_init(StgRec *rec) {
     VECTOR scale;
     MATRIX *matrix;
-    u32 dir;
+    u32 quarter;
 
     /* f0C is reread for each table: caching it in a local changes 17 lines and shrinks the function from 656 to 644 bytes */
     /* NEEDED (formlint): reread `obj->f0C` x3 cached in a new local of the field's own type: 17 differing lines,
      * size 656 -> 644 B. */
-    obj->fCC = D_801320A0[obj->f0C];
-    obj->fD0 = D_801320CC[obj->f0C];
-    obj->fD4 = D_801320F8[obj->f0C];
-    obj->f00 |= 2;
-    ((StgMove *)obj)->pos.x = (s32)((u32)(ST06_ENT(obj)[0] - 0x40) << 9);
-    ((StgMove *)obj)->pos.y = 0;
-    ((StgMove *)obj)->pos.z = (s32)((u32)(ST06_ENT(obj)[1] - 0x40) << 9);
-    ((StgMove *)obj)->fix.y = (s32)((u32)((StgMove *)obj)->pos.y << 16);
-    obj->f54 = 0; /* store order kept for the match: here, after fix.y, the halfword store lands where the asm has it */
-    ((StgMove *)obj)->fix.x = (s32)((u32)((StgMove *)obj)->pos.x << 16);
-    ((StgMove *)obj)->fix.z = (s32)((u32)((StgMove *)obj)->pos.z << 16);
-    obj->f56 = (ST06_ENT(obj)[3] & 0x30) << 6;
-    obj->f58 = 0;
-    dir = (u32)(ST06_ENT(obj)[3] & 0x30) >> 4;
-    obj->fD9 = dir;
-    obj->fD8 = dir;
-    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
-    *(Bytes8 *)((u8 *)obj + 0x2C) = *(Bytes8 *)((u8 *)obj + 0x14); /* PS1-layout */
-    *(Bytes8 *)((u8 *)obj + 0x5C) = *(Bytes8 *)((u8 *)obj + 0x54); /* PS1-layout */
-    ((StgMove *)obj)->ang.x = 0;
-    ((StgMove *)obj)->ang.y = 0;
-    ((StgMove *)obj)->ang.z = 0;
-    ((StgMove *)obj)->ang.w = 0;
-    obj->fDC = ST06_ENT(obj)[2] << 4;
-    obj->fDB = 0;
-    obj->f78 = 0;
-    ((StgMove *)obj)->pos.y = Map_ground_height((s16 *)((u8 *)obj + 0x14)); /* PS1-layout */
-    func_80121770(obj, 0x100);
-    matrix = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout */
-    ((StgMove *)obj)->fix.y = (s32)((u32)((StgMove *)obj)->pos.y << 16);
-    *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)((u8 *)obj + 0x14); /* PS1-layout */
-    RotMatrix((SVECTOR *)((u8 *)obj + 0x54), matrix); /* PS1-layout */
+    rec->fCC = D_801320A0[rec->f0C];
+    rec->fD0 = D_801320CC[rec->f0C];
+    rec->fD4 = D_801320F8[rec->f0C];
+    rec->f00 |= 2;
+    ((StgMove *)rec)->pos.x = (s32)((u32)(ST06_ENT(rec)[0] - 0x40) << 9);
+    ((StgMove *)rec)->pos.y = 0;
+    ((StgMove *)rec)->pos.z = (s32)((u32)(ST06_ENT(rec)[1] - 0x40) << 9);
+    ((StgMove *)rec)->fix.y = (s32)((u32)((StgMove *)rec)->pos.y << 16);
+    rec->f54 = 0; /* store order kept for the match: here, after fix.y, the halfword store lands where the asm has it */
+    ((StgMove *)rec)->fix.x = (s32)((u32)((StgMove *)rec)->pos.x << 16);
+    ((StgMove *)rec)->fix.z = (s32)((u32)((StgMove *)rec)->pos.z << 16);
+    rec->f56 = (ST06_ENT(rec)[3] & 0x30) << 6;
+    rec->f58 = 0;
+    quarter = (u32)(ST06_ENT(rec)[3] & 0x30) >> 4;
+    rec->fD9 = quarter;
+    rec->fD8 = quarter;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    *(Bytes8 *)((u8 *)rec + 0x2C) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
+    *(Bytes8 *)((u8 *)rec + 0x5C) = *(Bytes8 *)((u8 *)rec + 0x54); /* PS1-layout */
+    ((StgMove *)rec)->ang.x = 0;
+    ((StgMove *)rec)->ang.y = 0;
+    ((StgMove *)rec)->ang.z = 0;
+    ((StgMove *)rec)->ang.w = 0;
+    rec->fDC = ST06_ENT(rec)[2] << 4;
+    rec->fDB = 0;
+    rec->f78 = 0;
+    ((StgMove *)rec)->pos.y = Map_ground_height((s16 *)((u8 *)rec + 0x14)); /* PS1-layout */
+    func_80121770(rec, 0x100);
+    matrix = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
+    ((StgMove *)rec)->fix.y = (s32)((u32)((StgMove *)rec)->pos.y << 16);
+    *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
+    RotMatrix((SVECTOR *)((u8 *)rec + 0x54), matrix); /* PS1-layout */
     scale.vx = 0x200;
     scale.vy = 0x200;
     scale.vz = 0x200;
     ScaleMatrix(matrix, &scale);
-    obj->f03 = ST06_ENT(obj)[4];
-    obj->fB4 = 0x808080;
-    func_8002F9C4((u8 *)obj, &obj->f03);
-    *(u16 *)((u8 *)obj + 0xE8) = 0; /* PS1-layout */
-    *(u16 *)((u8 *)obj + 0xE6) = 0; /* PS1-layout */
-    obj->f09 = 0;
-    obj->f08++;
+    rec->f03 = ST06_ENT(rec)[4];
+    rec->fB4 = 0x808080;
+    func_8002F9C4((u8 *)rec, &rec->f03);
+    *(u16 *)((u8 *)rec + 0xE8) = 0; /* PS1-layout */
+    *(u16 *)((u8 *)rec + 0xE6) = 0; /* PS1-layout */
+    rec->f09 = 0;
+    rec->f08++;
 }
 
 extern u32 D_80132134[];
