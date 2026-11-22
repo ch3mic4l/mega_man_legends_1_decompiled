@@ -105,7 +105,7 @@ void func_8001DA8C(u32);
 void func_80022FD4(u32 *);
 void func_8002EA50(u8 *, s32);
 void func_800371A0(u8 *, u8 *);
-void func_8005DC10(s32);
+void Map_overlay_select_stage_row(s32);
 typedef struct {
     u8 pad0[0x74];
     u32 ot;
@@ -821,7 +821,7 @@ void func_80102018(TitleCtl *c) {
 }
 
 void func_8005D7C0(void);
-void func_8005D9EC(void);
+void Player_refill_life(void);
 
 /* State machine on the state byte, states 0..6 (an unknown state returns). 0 calls func_8005D7C0
  * and steps once func_80042238 on the player record returns nonzero; 1 calls func_8001B33C and
@@ -829,7 +829,7 @@ void func_8005D9EC(void);
  * nonzero; 3 counts f0C down and steps at 0; 4 calls func_80101F7C, steps and falls into 5. State
  * 5 steps once D_80098A72 == 0 and (f08 == 0xFF or func_8001DE84() != 0), calling
  * func_80017C30(10), and falls into state 6, which runs func_80102018, func_8001EC0C and
- * func_8001F070; if the state is 6 by then and D_80098A72 == 0 it calls func_8005D9EC, sets the
+ * func_8001F070; if the state is 6 by then and D_80098A72 == 0 it calls Player_refill_life, sets the
  * D_800C3560 work block, calls func_8001DCD0(0x606), clears f00, queues Cd_enqueue_2(0, 1, 0),
  * sets mask 0x01 of the player's byte f00 and calls func_80042314 on the player record. */
 void func_80102058(TitleCtl *ctl) {
@@ -871,7 +871,7 @@ void func_80102058(TitleCtl *ctl) {
         func_8001EC0C();
         func_8001F070();
         if (ctl->state == 6 && D_80098A72 == 0) {
-            func_8005D9EC();
+            Player_refill_life();
             D_800C356C[0] = 2;
             D_800C356F = 4;
             D_800C356E = 0;

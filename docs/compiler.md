@@ -223,7 +223,7 @@ main, unsigned char) and vary one axis.
     `-G32` (4 to 26 differing lines, with or without the incomplete-array form). The four object-loop siblings
     (`func_80016FD4`, `func_80017094`, `Actor_step_pool_10`, `Actor_step_pool_C0`) are the clearest case: the original reloads the
     global at every access, and the incomplete-array form builds the address once.
-  - The file's two existing incomplete-array hacks (`D_80098A72[]` in `func_80016D0C`/`func_80016D38`) become plain
+  - The file's two existing incomplete-array hacks (`D_80098A72[]` in `Game_advance_step_after_fade`/`Game_advance_stage_change_after_fade`) become plain
     scalar externs and still match.
   - Mechanism: `units.main.files: {src/main/game_800155A4.c: {g: 0}}`, no code change (`configure.unit_compiler`); the
     `-G` tripwire names the file as "own -G, not probed" next to the loader file.
@@ -236,12 +236,12 @@ main, unsigned char) and vary one axis.
     (`$gp` and absolute word in one function) and the `func_8005C2xx` setters are not explained by a flag.
 
 - *D1 amendment, 2026-10-11: `src/main/pool_alloc.c` (the four pool allocators `func_80031418`, `func_80031498`, `func_80031518`
-  and `func_80031598`, 0x80031418..0x80031618) is compiled at `-G0`, the rest of main stays `-G32` (provisional).* Approved by the
+  and `Pool_take_child_effect_slot`, 0x80031418..0x80031618) is compiled at `-G0`, the rest of main stays `-G32` (provisional).* Approved by the
   user (the decision gate put to them after m7-userpath23), adopted in m7-userpath24. Evidence, measured on the binary and the C:
   - Each allocator reaches its in-use word (`D_800987E8`, `D_80098B20`, `D_800987CC`, `D_800989F0`) by `lui`/`lw` for the test
     word before the loop and again by `lui`/`lw`, `lui at`/`sw` for the update, where a scalar `extern u32` of a `-G32` file is
     `$gp`-relative (`%gp_rel`); the incomplete-array form builds the address once. All four stopped at that spot at `-G32` (26
-    differing lines for `func_80031598`, 24 at `-G0` with the old C), and match at `-G0` (`make check` byte-identical).
+    differing lines for `Pool_take_child_effect_slot`, 24 at `-G0` with the old C), and match at `-G0` (`make check` byte-identical).
   - The block is a clean cut: the four functions were the head of the tail of `src/main/game_8001F23C.c` (from 0x80031418 to the
     start of `actor_anim.c`); the cut is `pool_alloc.c` (0x80031418..0x80031618, `-G0`) and `game_80031618.c` (0x80031618..
     0x800320B8, `-G32` as before). The functions after the four have no `$gp` access at all (neither the original instructions of
@@ -298,7 +298,7 @@ main, unsigned char) and vary one axis.
     of global: the original file was compiled as two units, and the split falls in the middle of ours.
   - The boundaries: `Map_view_draw_cells` (0x8005E144, the last function before with a `$gp` reference) and `Island_map_reset` (1 reference, with `Island_map_step` 2 and `func_80062CF0` 5 after
     it) cannot join. The block is every function from `Start_select_main_step` to `Player_resume_sounds`: none of the 38 has a `$gp` reference (`objdump` of the expected object), so the cut costs them
-    nothing. `Map_draw_marker_frame`, `func_8005EBA4`..`func_8005EC80` also have none and sit between `Map_view_draw_cells` and the block; they stay in the `-G32` file because nothing proves the
+    nothing. `Map_draw_marker_frame`, `func_8005EBA4`..`Start_open_menu_screen` also have none and sit between `Map_view_draw_cells` and the block; they stay in the `-G32` file because nothing proves the
     original unit boundary is before `Start_select_main_step` (they are neutral at either `-G`, and can join the block when one of them needs it). The block has seven C functions
     (`Start_status_strip_draw` and `Start_strip_digits_draw` FUNCTIONAL, `Start_select_main_step` (MATCHING since the cut: its 14 differing lines were this boundary), `Start_reset_player_if_changed`, `Player_order_swap`, `func_80062368`, `Player_resume_sounds` MATCHING); the rest are asm.
   - The cut is three files: `game_800485E4.c` (0x800485E4..0x8005ECE0, `-G32`), `game_8005ECE0.c` (the block, `-G0`) and `game_8006259C.c` (0x8006259C..0x80064060, `-G32`), named by their
@@ -339,7 +339,7 @@ main, unsigned char) and vary one axis.
     block, so no `.rodata` start is added (the main link keeps 17 `.rodata` inputs). The shift-census entry was split by `tools/absrefs.py --update` (bss 229 + 4 = the old 233). The test list
     `tests/test_expected.py`, `tests/test_compilers_config.py` follow (24 main C files).
   - Mechanism: `units.main.files: {src/main/game_8003B5B4.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed". The functest of `Stage_choice_setup` (dropped in m7-q34type1, when the function matched with the request bytes as u8 scalars) kept its four callees as recording doubles
-    (`FUNCTEST_DOUBLES`: `func_8003B360`, `Stage_choice_set` in `game_80037534.c`, `func_8003B8B0`, `Stage_apply_city_hall_level` in `game_8003B8B0.c`).
+    (`FUNCTEST_DOUBLES`: `Stage_choice_get`, `Stage_choice_set` in `game_80037534.c`, `func_8003B8B0`, `Stage_apply_city_hall_level` in `game_8003B8B0.c`).
 - *D1 amendment, 2026-10-19 (tenth): `src/main/game_8002037C.c` (`Debug_clear_text_queue` alone, 44 B, 0x8002037C..0x800203A8) is compiled at `-G0`, the rest of main stays `-G32` (provisional).* Approved by the user
   (2026-10-19, the second block of the T9zl sweep), adopted in m7-card-t9zn. Evidence, measured on the binary and the C:
   - Measured again on the current source, linked ELF resolved (`tools/diff.py FUNC -G N --nonmatching`, N = 0 and 32): `Debug_clear_text_queue` 6 lines (relocation-name `i` lines only, the instructions are equal) and the same size at `-G0`,
@@ -362,7 +362,7 @@ main, unsigned char) and vary one axis.
   - The two functions read and write `D_80098198` (a halfword) and `D_80098199` (a byte) through `$gp` (`%gp_rel`), the only `$gp` references in the unit's code from 0x80017618 to 0x8001F23C. `Load_copy_halfword`'s C (`D_80098198[0] = arg0[0]; D_80098199 = arg0[1]; return *(s16 *)D_80098198;`, with `u8 D_80098198[2]`)
     matches at `-G32` and `-G64` and not at `-G0` (lui/lh/sb against `$gp`-relative access); the globals are small data there.
   - The neighbours, `tools/diff.py FUNC -G N --nonmatching` at `-G0` against `-G32` (the INCLUDE_ASM ones compare the asm with itself and say nothing): `func_8001DCD0` before (FUNCTIONAL) 26 lines at both (180 B built against 184 B expected, both), no `$gp` reference, no gain; `func_8001DDE4` after (MATCHING, the transition starter) MATCH
-    (160 B) at `-G0`, 24 lines and 112 B against 160 B at `-G32` (it needs `-G0`: the globals at 0x800C4C4x are outside the window and read by `lui`); `func_8001DE84` MATCH at `-G0`, 7 lines at `-G32` (76 B against 88 B); `func_8001DEE4` MATCH at `-G0`, 4 lines at `-G32` (40 B against 44 B). (The first draft of this entry gave other line counts; the review could not reproduce them, and these were re-measured on the final tree, 2026-10-21.) **The block stops at 0x8001DDE4** (the first function that needs `-G0`) **and starts at 0x8001DD88** (`func_8001DCD0` before it has nothing to gain).
+    (160 B) at `-G0`, 24 lines and 112 B against 160 B at `-G32` (it needs `-G0`: the globals at 0x800C4C4x are outside the window and read by `lui`); `func_8001DE84` MATCH at `-G0`, 7 lines at `-G32` (76 B against 88 B); `Scene_clear_spawned_actor_tracking` MATCH at `-G0`, 4 lines at `-G32` (40 B against 44 B). (The first draft of this entry gave other line counts; the review could not reproduce them, and these were re-measured on the final tree, 2026-10-21.) **The block stops at 0x8001DDE4** (the first function that needs `-G0`) **and starts at 0x8001DD88** (`func_8001DCD0` before it has nothing to gain).
   - The cut is three files in place of one: `game_80017618.c` (0x80017618..0x8001DD88, `-G0`, as before), `game_8001DD88.c` (the block, `-G32`, so no `files:` entry), `game_8001DDE4.c` (0x8001DDE4..0x8001F23C, `-G0`). `config/splat.us.main.yaml` has the two new code starts, 0xE588 and 0xE5E4 (no `.rodata` moves: the four jump tables of the unit,
     0x800101E4..0x800102B0, all belong to functions before the block); the shift census entry was split by `tools/absrefs.py --update` (bss 382 + 2 + 30 = the old 414). `tests/test_expected.py` (30 main C files) and `tests/test_compilers_config.py` follow; the comments of the moved functions' tests name the new file.
   - Result: `Load_copy_halfword` is MATCHING in the block (m7-swfix9); `func_8001DD88` (6 lines, score 475) is not yet: its stream-pointer load and store want two `%hi` computations (`docs/hard-m7-swfix9.md`).
@@ -382,7 +382,7 @@ main, unsigned char) and vary one axis.
 - *D1 amendment, 2026-10-26 (thirteenth): `src/main/game_80031618.c` (0x80031618..0x800320B8, the rest of the original `game_8001F23C` unit after the pool allocators) is compiled at `-G0`
   (provisional with the main `-G`).* Approved by the user (2026-10-26, the proposal of m7-mainfn1, `docs/hard-m7-mainfn1.md`), adopted in m7-g0unit1. Evidence, measured on the binary and the C:
   - `func_80031824`, `func_8003187C`, `func_800319F4` and `func_80031A4C` reach their globals by `lui`/`lw` per access (scalars of the gp window at -G32 go through `$gp`); with the same FUNCTIONAL C
-    they MATCH at `-G0` and not at `-G32`. `func_800317AC`, `func_800318D8` and `func_80031930` fall to one differing line (figures: `docs/hard-m7-swfix19.md`, "-G32 vs -G0").
+    they MATCH at `-G0` and not at `-G32`. `func_800317AC`, `func_800318D8` and `Pool_defer_child_effect_free` fall to one differing line (figures: `docs/hard-m7-swfix19.md`, "-G32 vs -G0").
   - No cut: the whole file moves to `-G0`; no extern of the unit changed its type (`make check` is green with the one config line).
   - Mechanism: `units.main.files: {src/main/game_80031618.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed".
 

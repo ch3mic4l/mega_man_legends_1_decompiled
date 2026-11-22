@@ -215,8 +215,9 @@ void func_8010AA54(StgMove *obj) {
     }
 }
 
-/* For each of the four words at +0xCC, +0xD0, +0xD4, +0xD8 (addresses): if the byte at +2 of what it points to != 0x33, clears the matching mask (0x01, 0x02, 0x04, 0x08) in the byte at +0xEE. */
-void func_8010AAC0(StgRec *obj) {
+/* For each of the four words at +0xCC, +0xD0, +0xD4, +0xD8 (addresses): if the byte at +2 of what it points to != 0x33, clears the matching mask (0x01, 0x02, 0x04, 0x08) in the byte at +0xEE.
+ * Called by Stg_route_actor_step on each frame where f0C == 0, before its f09 mode handler. */
+void Stg_route_actor_check_links(StgRec *obj) {
     if (PS1_P(u8, *(u32 *)((u8 *)obj + 0xCC))[2] != 0x33) { /* PS1-layout */
         *((u8 *)obj + 0xEE) &= 0xFE; /* PS1-layout */
     }
@@ -254,8 +255,9 @@ void Stg_facing_actor_run(StgFx *fx) {
     }
 }
 
-/* The same function as st05's func_801241A8 (identical asm: tools/families.py). */
-void func_8010ACB0(StgRec *obj) {
+/* The same function as st05's func_801241A8 (identical asm: tools/families.py).
+ * Slot 0 of the facing actor's f08 table D_8010EA88 (slot 1 Stg_facing_check, slot 3 Stg_facing_actor_select_request; Stg_facing_actor_run dispatches it). */
+void Stg_facing_actor_init(StgRec *obj) {
     /* the four clears at +0x44, +0x48, +0x64, +0x74 are word stores over the halfword/byte fields; narrower stores covering the same bytes grow the function 184 -> 200 bytes */
     *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout */
     obj->f54 = 0;
@@ -320,8 +322,9 @@ void Stg_facing_check(StgRec *obj) {
     }
 }
 
-/* Switch on state. 0: the words at +0x44 and +0x48 = 0, state++, then as case 1. 1: if the word at +0x184 of the player work (D_800B51B0) == the rec address: func_80063BC8(rec pos, 0, 0, f0C), state++. 2: if D_800987B0[0] == 0: state = 1. */
-void func_8010AEC0(StgRec *obj) {
+/* Switch on state. 0: the words at +0x44 and +0x48 = 0, state++, then as case 1. 1: if the word at +0x184 of the player work (D_800B51B0) == the rec address: func_80063BC8(rec pos, 0, 0, f0C), state++. 2: if D_800987B0[0] == 0: state = 1.
+ * Slot 3 of the facing actor's f08 table (the second entry of D_8010EA90; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
+void Stg_facing_actor_select_request(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 record = obj->state;
     /* NEEDED (formlint): the & 0xFF mask; without it 10 differing lines, size 188 -> 184 B. */
@@ -857,12 +860,12 @@ void func_8010C208(StgRec *obj) {
     }
 }
 
-void func_80043340(s32, s32);
+void Player_change_life(s32, s32);
 s32 func_8005382C(s32, u32, s32);
 extern u32 D_8008CE04;
 extern u32 D_8008CE3C;
 
-/* pl = the player work (D_800B51B0). Switch on f09. 0: if func_80042238(pl) != 0: pl kind = 3, pl f09 = 0, the word at +0x0C of pl = 0, f09++. 1: pl f448 = 0x30, f09++. 2: if D_80098A58 mask 0x08000000 is clear: pl f448 = 0x36; func_8005382C(0, D_8008CE04, -1); func_8001A008(0x13F, 0, 0); f09++. 3: if pl fA7 < 0: func_80043340(pl fB0, 0), f09++. 4: if D_80098A58 mask 0x08000000 is clear: func_8005382C(0, D_8008CE3C, -1); pl f448 = 0x35; f09++. 5: if that mask is clear and pl fA7 < 0: f09++. 6: if func_8003A13C() == 0: func_80042314(D_800B51B0); pl f00 |= 2; pl f184 = 0; f08 = 1, f09 = 0; func_8001DCD0(0x60C). */
+/* pl = the player work (D_800B51B0). Switch on f09. 0: if func_80042238(pl) != 0: pl kind = 3, pl f09 = 0, the word at +0x0C of pl = 0, f09++. 1: pl f448 = 0x30, f09++. 2: if D_80098A58 mask 0x08000000 is clear: pl f448 = 0x36; func_8005382C(0, D_8008CE04, -1); func_8001A008(0x13F, 0, 0); f09++. 3: if pl fA7 < 0: Player_change_life(pl fB0, 0), f09++. 4: if D_80098A58 mask 0x08000000 is clear: func_8005382C(0, D_8008CE3C, -1); pl f448 = 0x35; f09++. 5: if that mask is clear and pl fA7 < 0: f09++. 6: if func_8003A13C() == 0: func_80042314(D_800B51B0); pl f00 |= 2; pl f184 = 0; f08 = 1, f09 = 0; func_8001DCD0(0x60C). */
 void func_8010C244(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -871,7 +874,7 @@ void func_8010C244(StgRec *obj) {
         if (func_80042238((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
-            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: a word store over f0C..f0F */
+            STG_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
             obj->f09 += 1;
         }
         return;
@@ -889,7 +892,7 @@ void func_8010C244(StgRec *obj) {
         return;
     case 3:
         if (pl->fA7 < 0) {
-            func_80043340(pl->fB0, 0);
+            Player_change_life(pl->fB0, 0);
             obj->f09 += 1;
         }
         return;

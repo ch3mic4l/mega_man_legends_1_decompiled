@@ -223,8 +223,9 @@ void Island_map_marker_draw(void) {
 
 extern s32 D_800C4C10[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Clears the word D_800C4C10. */
-void func_800629E0(void) {
+/* Stage_enter_selected_area clears the first word of the debug menu
+ * block after resetting the hit and nearby-object queues. */
+void Debug_menu_clear_root_word(void) {
     D_800C4C10[0] = 0;
 }
 
@@ -254,7 +255,9 @@ extern s8 D_800C4C18[];
 extern u32 D_8008DBD4[]; /* code addresses of the handlers picked by the mode byte D_800C4C18 (PS1_FN) */
 typedef s32 BlockFn(ChannelBlock *);
 
-/* Copies the pad edge word and the pad state word of the first pad record to D_800C4C14 and D_800C4C16, then calls the handler D_8008DBD4[D_800C4C18] on the block D_800C4C10. */
+/* Copies pad 1 edge and held input into the menu block at +4 and +6.
+ * Dispatches on the mode byte at +8 and passes the whole block to
+ * the selected open, select or close handler. */
 void func_800629F0(void) {
     D_800C4C14[0] = D_800C0C2A[0];
     D_800C4C16[0] = D_800C0C26[0];
@@ -377,10 +380,10 @@ extern u8 D_8008DBF8[][16]; /* extent: 14 rows; format string of row i; [i][0] i
 extern u32 D_80098700;      /* key-repeat counter */
 extern s8 D_800987D4[];
 
-/* Steps the 14-row special-weapon debug panel in D_8008DBE0[1]. Handles
- * cursor repeat and confirmation separately, then draws every row. On close,
- * writes the confirmed choice to Player_work +0x170 and +0x172 and updates
- * the sound requests. Weapon_dispatch_special uses the index at +0x170. */
+/* Panel 1 of the debug menu displays 14 special-weapon rows. It
+ * highlights the cursor and tracks the confirmed row, then writes that
+ * choice to both player halfwords at +0x170 and +0x172 on close.
+ * Weapon_dispatch_special uses +0x170. */
 /* FAKEMATCH(carry-temp): each row's flag word is read into `flags` before the unrelated D_800987D4 store and passed after it; the two are distinct objects, so carry Q2 does not apply (refused 2026-11-02) */
 s32 func_80062CF0(ModeMenuRec *rec) {
     s32 i;
@@ -459,7 +462,7 @@ s32 func_80062CF0(ModeMenuRec *rec) {
             if (((PL_WORK *)D_800B51B0)->f170 != 0) {
                 ((PL_WORK *)D_800B51B0)->f44F = 1;
             }
-            func_8001F5E4();
+            Stage_sync_player_sounds();
             Cd_wait_idle();
         }
         return 0;

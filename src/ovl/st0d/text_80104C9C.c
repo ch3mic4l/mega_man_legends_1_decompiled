@@ -18,7 +18,7 @@
 #include "playerpos.h"
 #include "mojislot.h"
 #include "stage_id.h"
-void func_8001DEE4(void);
+void Scene_clear_spawned_actor_tracking(void);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
@@ -84,7 +84,7 @@ extern u8 D_800B51B9;
 u8 *func_8001EAE8(u8 *arg0);
 void func_80100DF0(StgRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
-void func_8001D974(void);
+void Game_advance_pending_chapter(void);
 void func_8002EE90(s32 a, s32 b);
 void func_8003697C(void);
 void func_80039820(void);

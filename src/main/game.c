@@ -589,7 +589,7 @@ typedef void ThreadFn(void);
 
 /* One pass over the four thread slots: run each one that is ready (state 2, 4 or 0x7F) or whose wait is over
  * (state 1 counts val down). After a slot ran, a pending restore re-installs the VSync callback, and a pending
- * reopen request (Thread_reopen_pending, from func_80012F78) closes the slot's thread and opens it again on D_80098158.
+ * reopen request (Thread_reopen_pending, from Thread_request_reopen) closes the slot's thread and opens it again on D_80098158.
  * The running-slot word is reached through its address (CURRENT_SLOT_WORD) at every use but the first two (other forms: 28 differing lines). */
 void Thread_slots_run(void) {
     D_801F8300[0] = THREAD_SLOTS;
@@ -683,9 +683,11 @@ void Thread_close_slot(s32 slot_index) {
     ExitCriticalSection();
 }
 
-/* Asks the thread scheduler to reopen the running thread on `fn` (D_80098158 = fn, reopen request Thread_reopen_pending = 1; Thread_slots_run acts on it) and switches to the main thread. */
-void func_80012F78(void (*fn)(void)) {
-    D_80098158 = PS1_FN_ADDR(fn); /* a code address: the R4 table's PS1 address of the native function (PS1: the address itself) */
+/* Hand a replacement entry to Thread_slots_run and yield to the main
+ * thread. Thread_slots_run consumes the flag and reopens the running slot
+ * at the saved PS1 code address. Title and game transitions use this. */
+void Thread_request_reopen(void (*entry)(void)) {
+    D_80098158 = PS1_FN_ADDR(entry); /* a code address: the R4 table's PS1 address of the native function (PS1: the address itself) */
     Thread_reopen_pending = 1;
     ChangeTh(TH_HANDLE(0));
 }
@@ -746,7 +748,7 @@ void Thread_reload_current_program(char *filename) {
     }
     PCclose(file);
     FlushCache();
-    func_80012F78(PS1_FN(LoadedFn, PS1_P(ThreadSlot, D_801F8300[0])->entry));
+    Thread_request_reopen(PS1_FN(LoadedFn, PS1_P(ThreadSlot, D_801F8300[0])->entry));
 }
 
 /* The running thread's slot seen as the original clears it (PS1-layout): eight halfwords from +0x60 and sixteen bytes from +0x71 (the last byte is
@@ -799,7 +801,7 @@ extern s16 D_800C1B2A[], D_800C1B80[], D_800C1B82[], D_800C1B84[], D_800C1B86[];
 extern u8 D_800C1B65[], D_800C1B68[], D_800C1B69[];
 extern s8 D_800C1B6B[]; /* Game_work's mode byte (signed, as in the other main files) */
 void Moji_work_reset(void);
-void func_800665E8(void);
+void Card_clear_screen_work(void);
 void Cd_enqueue_6(s32 file);
 
 /* The boot task's first state: build the two full-screen black TILE packets (and the draw-mode packets before them),
@@ -822,7 +824,7 @@ void Boot_init_task(TaskStateRec *rec) {
     }
     func_80063EF0();
     Moji_work_reset();
-    func_800665E8();
+    Card_clear_screen_work();
     Cd_enqueue_6(0x1D);
     D_800C1B6B[0] = 1;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)) = 0;
@@ -843,7 +845,7 @@ void Boot_init_task(TaskStateRec *rec) {
 
 /* D_80098AA8 is the TaskRec of include/taskrec.h (one 12-byte record) */
 extern s32 D_80098AAC, D_80098AB0; /* the record's other two words */
-void func_80013420(void);
+void Title_run_task(void);
 
 /* Clears the three title task record words, then requests a thread reopen at
  * the title task entry. This is state 1 of the boot task. */
@@ -856,7 +858,7 @@ void Boot_start_title_task(TaskStateRec *unused) {
     *(s32 *)&D_80098AA8 = 0; /* PS1-layout: the record's first word */
     D_80098AAC = 0;
     D_80098AB0 = 0;
-    func_80012F78(func_80013420);
+    Thread_request_reopen(Title_run_task);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game", Boot_start_title_task);
@@ -866,7 +868,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", Boot_start_title_task);
 void Boot_idle_task_state(TaskStateRec *unused) {
 }
 
-extern s8 Game_stage[], D_800C1B61[], D_800C1B62[], D_800C1B63[], D_800C1B92[];
+extern s8 Game_stage[], D_800C1B61[], D_800C1B62[], D_800C1B92[];
+extern u8 Game_pending_chapter[];
 void Game_run_main_task(void);
 
 extern u32 Title_state_handlers[];     /* per state: PS1 code address of its handler */
@@ -890,14 +893,14 @@ typedef void TaskFn(u8 *r);
  * in state 2 opens the menu, with its initial step selected by the fade.
  * MATCHING (m7-swfix20; was FUNCTIONAL): the C unchanged but for D_80098AB4 and D_80098A70 as incomplete arrays (8 differing lines as
  * scalars, the two gp-relative accesses; every main file declares D_80098A70 so since m7-swfix21) and TaskRec moved out
- * of Boot_start_title_task's NON_MATCHING block. Proposed name: Title_task. */
-void func_80013420(void) {
+ * of Boot_start_title_task's NON_MATCHING block. */
+void Title_run_task(void) {
     TaskRec *task = &D_80098AA8;
 
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
     D_80098AB4[0] = 0;
     D_800C1B62[0] = 0;
-    D_800C1B63[0] = 0;
+    Game_pending_chapter[0] = 0;
     D_800C1B92[0] = 0;
     Hud_reset_work();
     Cd_enqueue_6(0x14);
@@ -937,7 +940,7 @@ void Title_toggle_stage(u8 *task) {
         D_800C1B61[0] = 0;
     }
     D_800C1B92[0] = -0x80;
-    func_80012F78(Game_run_main_task);
+    Thread_request_reopen(Game_run_main_task);
 }
 
 extern s32 D_80098810[]; /* nonzero: skip DrawOTag */
@@ -1183,7 +1186,7 @@ void Title_menu_step(u8 *obj) {
         Title_menu_tabs_draw((s8)obj[0xC]); /* PS1-layout */
         Moji_work_stop_all();
         D_800C1B92[0] = 0;
-        func_80012F78(Game_run_main_task);
+        Thread_request_reopen(Game_run_main_task);
         break;
     }
 }
@@ -1230,7 +1233,7 @@ void Title_continue_step(u8 *task) {
         if (D_800C1B92[0] == 1) {
             func_80017C30(0x16);
             Menu_draw_backdrop();
-            func_80012F78(Game_run_main_task);
+            Thread_request_reopen(Game_run_main_task);
         } else {
             func_80017C30(9);
             Title_update_scene_frame();

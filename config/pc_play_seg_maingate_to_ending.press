@@ -1,7 +1,7 @@
 # m7-segroute9-r1: the Main Gate's phase-2 win on to the ending and the title (P-S7.1), from a chapter-10 card.
 # Start: build/pc/segroute9/maingate-ch10.mcd = story_card.py --chapter 10 --equipment maingate on segroute4's Main Gate card
 # (FORGED loadout and chapter: chapter 10, not the 8 of config/pc_play_seg_maingate_win.press, is the value the stage-27 and
-# st1e tables imply: the win's func_8001D974 makes it 11, the chapter of st1b's post-Main-Gate scenes 0x48 / 0x49 and of
+# st1e tables imply: the win's Game_advance_pending_chapter makes it 11, the chapter of st1b's post-Main-Gate scenes 0x48 / 0x49 and of
 # st1e's ending; a live run's chapter at the Main Gate is not observed). The first 232 presses are
 # config/pc_play_seg_maingate_phase2_win.press's (to pass 13004; the chapter is read only from stage 27 on, so they replay the same).
 # Stage 27 (st1b) area 1 at pass 21696: scene 0x48 (Flutter_step_area_1_story; the null actor slot 5 needs the PS1_P_LOW fix of

@@ -50,7 +50,7 @@ typedef struct {
     u16 f20;        /* 0x20 (StgRec f368) */
 } StgSub348;
 STATIC_ASSERT(sizeof(StgSub348) == 0x22, stgsub348_size);
-/* The block at 0x2E8 of the record as func_801065E4 keeps its address in a register (PS1-layout: offsets from 0x2E8 in the comments; StgRec's f2F0, f328, f32A,
+/* The block at 0x2E8 of the record as Stg_turning_actor_update keeps its address in a register (PS1-layout: offsets from 0x2E8 in the comments; StgRec's f2F0, f328, f32A,
  * f32C, f332, f333 and f334). The word at +8 collects the damage taken (low 24 bits). */
 typedef struct {
     u16 f00;        /* 0x00 (the effect position x, copied from f180[0]) */
@@ -192,7 +192,7 @@ s32 func_8001D878(void);
 s32 Sce_flag_test(u32 arg0);
 void func_8001DA8C(u32 n);
 s32 func_8001DE84(void);
-void func_8001DEE4(void);
+void Scene_clear_spawned_actor_tracking(void);
 void func_8001DF10(void *);
 u8 *func_8001EAE8(u8 *rec);
 void func_8001EC0C(void);
@@ -324,19 +324,19 @@ s16 Stg_near_move_speed(StgRec *arg0, s32 arg1);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_801056C8(ObjHdr *h);
 void func_80105794(StgRec *);
-void func_80105E10(StgRec *arg0, s32 arg1);
+void Stg_npc_set_turn_rate(StgRec *arg0, s32 arg1);
 void func_80105F60(u8 *arg0, u8 arg1);
 void func_80105F80(u8 *arg0, u8 arg1);
 s32 Stg_talk_npc_wait_select(StgRec *);
-s32 func_8010614C(StgRec *arg0, u32 *arg1);
+s32 Stg_npc_move_or_free(StgRec *arg0, u32 *arg1);
 void func_80106220(StgRec *arg0);
-void func_801062BC(StgRec *arg0);
-void func_80106350(StgRec *r);
+void Stg_npc_rise_away_init(StgRec *arg0);
+void Stg_npc_rise_away_step(StgRec *r);
 void func_801063C8(ObjHdr *h);
 void func_801068D8(u8 *arg0);
 void Stg_turning_actor_wait(StgRec *arg0);
-void func_80107A58(ObjHdr *h);
-void func_80107D58(StgRec *arg0);
+void Stg_shooter_run(ObjHdr *h);
+void Stg_shooter_step(StgRec *arg0);
 void func_80107E64(StgRec *arg0);
 void func_80108740(StgRec *arg0, s16 arg1, s16 arg2);
 void Stg_leash_obj_run(ObjHdr *arg0);
@@ -359,9 +359,9 @@ void Stg_route_aim_point(StgRec *arg0);
 void Stg_route_walk_to_point(StgRec *arg0);
 void Stg_route_curve_to_point(StgRec *r);
 void func_8010A048(StgRec *arg0);
-void func_8010A0B4(StgRec *arg0);
+void Stg_route_actor_check_links(StgRec *arg0);
 void Stg_facing_actor_run(StgFx *arg0);
-void func_8010A4B4(StgRec *arg0);
+void Stg_facing_actor_select_request(StgRec *arg0);
 void func_8010A570(StgRec *arg0);
 void Stg_dispatch_and_queue_contact(ObjHdr *h);
 void Stg_update_aimed_shot(StgRec *r);

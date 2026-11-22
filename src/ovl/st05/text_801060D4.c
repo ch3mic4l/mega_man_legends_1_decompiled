@@ -45,7 +45,7 @@ extern s8 D_800C1B61[], D_800C356D[];
 extern s8 D_800B5320[], D_800B5321[], D_800B55FE[];
 extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
-void func_8005DC10(s32);
+void Map_overlay_select_stage_row(s32);
 void func_80106B28(void);
 s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
@@ -1224,10 +1224,10 @@ extern u32 D_80098844;
 void func_8002F9C4(u8 *, u8 *);
 void func_80036478(u8 *, u8, u32);
 
-/* Init of a stage object: flag bit 1, facing from f0C unless the kind (f03 & 0xF0) is 0x50, size words 0x200, group flags 0xE, work pairs cleared,
- * func_80036478 on +0x36C, sub->f34 = 0x7FFFFFFF, f6E/fB0/fB2 = descriptor byte 8, height from func_80048E6C (not kind 0x50). The kind picks f09
- * and the animation (func_800322A8). With f0C set, links a child from func_80031518 at sub->u38.link, placed 0x64 above the object. Colour 0x4210 last. */
-void func_80107FF0(StgRec *obj) {
+/* Mode slot 0 (init) of the roaming actor (st05 D_80130A44): sets f00 mask 0x02, its facing from f0C (not for kind f03 & 0xF0 ==
+ * 0x50), group flags 0xE, the life f6E/fB0/fB2 from descriptor byte 8 and the ground height; the kind picks the first f09 state
+ * and animation. With f0C set it links a child from func_80031518 at sub.u38.link, 0x64 above it. Colour 0x4210 last. */
+void Stg_roamer_init(StgRec *obj) {
     StgTail348 *sub;
     StgRec *child;
 
@@ -1326,16 +1326,11 @@ extern u32 D_80130A50[];
 s32 func_8010A608(StgRec *arg0);
 s32 Stg_drift_pick_weighted(StgRec *arg0);
 
-/* Entry 1 of the mode table D_80130A44 (selected by the record's byte f08 in func_80107E08); it dispatches the handler table D_80130A50 by f09: the per-frame step of a stage object with the
- * sub-record at +0x348 (the tail StgTail348). Argument: the object. If sub flag 4 is set it first calls func_8010A608; then it
- * runs the handler D_80130A50[f09]. When the handler has set sub flag 1 (the state is finished), the next state is chosen from
- * the one just done: state 8 returns the object to its pool (func_80031824); 5, 6, 7 go to 3 (f03 < 2 and f0C = 0) or 2; 9, 10, 11 go
- * to 5 with +0x66 = 0x80 while the halfword +0x6E is positive, else flag 4 is cleared and state 8 follows; 13, 14 wait out the
- * countdown f0D; anything else goes to 3 or 2 on sub flag 0x10, else to 0 (odd f03) or to 1 (calling Stg_drift_pick_weighted). Flag 1 and the
- * state byte f0B are cleared after. If f0C is not zero the object linked at the sub-record's +0x38 is moved under this one
- * (y 100 above), its fixed-point position set from that; the countdown sub fA runs down to 0. What the states are on screen was not
- * seen. */
-void func_80108324(StgRec *obj) {
+/* Mode slot 1 (per-frame step) of the roaming actor (st05 D_80130A44): with group flag 0x04 runs func_8010A608 (the pick filter),
+ * then its f09 behaviour (D_80130A50[f09]). When group flag 0x01 says the behaviour ended, picks the next f09 from the current one
+ * (Stg_drift_pick_weighted on 1, func_80031824 frees it on 8) and clears the phase. Keeps a linked child 0x64 above it; counts
+ * sub.fA down. */
+void Stg_roamer_step(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     StgRec *child;
 
@@ -1408,8 +1403,9 @@ void func_80108324(StgRec *obj) {
     }
 }
 
-/* When byte 0xC of the record is nonzero, clears byte 8 of the record whose address is the word at +0x380; then func_80031824(obj). */
-void func_80108590(StgRec *obj) {
+/* Mode slot 2 (release) of the roaming actor (st05 D_80130A44): with f0C set, clears f08 of the child linked at sub.u38.link, then
+ * returns the record to the object pool (func_80031824). */
+void Stg_roamer_release(StgRec *obj) {
     if (*(s8 *)((u8 *)obj + 0xC) != 0) { /* PS1-layout */
         PS1_P(u8, *(u32 *)((u8 *)obj + 0x380))[8] = 0; /* PS1-layout */
     }
@@ -1516,8 +1512,9 @@ void func_801085CC(StgRec *obj) {
     }
 }
 
-/* State 0: sub (+0x348) f4 = 0x78, state = 1, fAC = 0; falls into state 1. State 1: decrements sub f4; below 0 sets mask 0x01 of the sub flags. */
-void func_80108888(StgRec *obj) {
+/* Roaming actor behaviour f09 0 (st05 D_80130A50 entry 0): stands still. Phase 0 sets the timer sub.f4 = 0x78 frames and animation
+ * fAC 0; phase 1 counts it down and, once negative, sets group flag 0x01 so Stg_roamer_step picks the next behaviour. */
+void Stg_roamer_idle(StgRec *obj) {
     StgSub *sub;
     /* NEEDED (formlint): local `countdown`: s16 -> s32: 11 differing lines, size 108 -> 100 B. */
     s16 countdown;
@@ -1767,8 +1764,10 @@ void func_80108DFC(StgRec *obj) {
     }
 }
 
-/* State 0: state = 1, fAC = 1, f350 = 0. State 1: decrements sub f4; below 0 sets mask 0x01 of the sub flags and returns; otherwise f56 = (f56 + f66) & 0xFFF. */
-void func_80109028(StgRec *obj) {
+/* Roaming actor behaviour f09 4 (st05 D_80130A50 entry 4): turns on the spot. Phase 0 sets animation fAC 1 and clears f350; phase
+ * 1 adds the turn speed f66 to the heading f56 (12 bits) each frame until the timer sub.f4 goes negative, then sets group flag
+ * 0x01 (behaviour done). */
+void Stg_roamer_spin(StgRec *obj) {
     StgSub *sub;
     /* NEEDED (formlint): local `cnt`: u16 -> u32: 1 differing line. */
     /* NEEDED (formlint): local `cnt`: u16 -> s32: 1 differing line. */
@@ -1824,13 +1823,10 @@ void Stg_turn_relative_to_player(StgRec *record) {
     record->f56 = (record->f56 + turn_step) & 0xFFF;
 }
 
-/* Switch on state, with fallthrough. 0: sub f4 = 0xF (sub = the block at +0x348), fAC = 0x30,
- * state = 1, f350 = 0, and falls into 1 in the same call. 1: f4 -= 1; while (s16)f4 >= 0 it
- * stops; once negative, on the linked object whose address is at +0x38 of the block: f08 = 0,
- * f64 = record->f56, word at +0x9C = 0x20, word at +0xA0 = 0x10; then record f0C = 0, f4 = 8,
- * state = 2, and falls into 2. 2: f4 -= 1; when (s16)f4 < 0, flags |= 1 (halfword at the start
- * of the block). */
-void func_80109198(StgRec *record) {
+/* Roaming actor behaviour f09 6 (st05 D_80130A50 entry 6): lets go of the child it carries. Phase 0: animation fAC 0x30 for 0xF
+ * frames. Then the child at sub.u38.link gets f08 0, the parent's heading f56 as its f64 and the speeds +0x9C = 0x20, +0xA0 =
+ * 0x10; the parent clears f0C (no child any more), waits 8 frames and sets group flag 0x01. */
+void Stg_roamer_launch_child(StgRec *record) {
     StgTail348 *sub = (StgTail348 *)((u8 *)record + 0x348); /* PS1-layout */
     StgRec *obj;
 
@@ -2308,7 +2304,7 @@ void func_80109E70(StgRec *obj) {
     obj->f00 &= 0xFD;
 }
 
-/* Entry 16 of the handler table D_80130A50 (see func_80108324): a stage object that rises and then drops. Argument: the object.
+/* Entry 16 of the handler table D_80130A50 (see Stg_roamer_step): a stage object that rises and then drops. Argument: the object.
  * State 1 sets flag 2, the animation byte fAC = 0x11, an eight-frame countdown in sub f4 and clears sub f8, sets the bytes +0x10B and
  * +0x10F to -1; states 1 and 2 raise y by 4 a frame until the countdown is below 0, then state 3 (fAC = 0xA) waits. State 4 starts the
  * drop: fAC = 0x11 and eight frames at +8 a frame; after it state 6 and flag 2 is cleared. States 0 and 3 do nothing. What object this

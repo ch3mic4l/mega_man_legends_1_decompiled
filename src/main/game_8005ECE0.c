@@ -516,7 +516,7 @@ void Start_choice_show_message(u32 *state_word) {
 
 extern s8 D_800C1B11; /* Game_work + 1: the sub-state */
 extern u32 D_80098958;
-void func_80016D64(void);
+void Sound_wait_for_fade_and_key_off(void);
 void Music_request_area_sequence_change(void);
 void func_8003B140(void);
 void func_8001B314(void);
@@ -573,7 +573,7 @@ void Start_choice_open_support(u32 *state_word) {
         }
         break;
     case 4:
-        func_80016D64();
+        Sound_wait_for_fade_and_key_off();
         func_8001B33C();
         func_8001B314();
         D_80098958 |= 0x800;
@@ -1042,9 +1042,9 @@ s32 Start_pad_layout_step(u32 *state_word) {
 
 extern u32 D_8008CE78;
 extern u32 D_8008CE84;
-void func_80013420(void);
-void func_80012F78(void (*fn)(void));
-void func_800665E8(void);
+void Title_run_task(void);
+void Thread_request_reopen(void (*fn)(void));
+void Card_clear_screen_work(void);
 void Cd_enqueue_2(s32 file, s32 routine, s32 extra);
 
 /* Offers two confirmations before returning from START to the title.
@@ -1080,13 +1080,13 @@ s32 Start_confirm_return_to_title(u32 *state_word) {
                 Moji_work_stop_all();
                 func_80063BA8();
                 func_80063EF0();
-                func_800665E8();
+                Card_clear_screen_work();
                 func_8001B314();
                 func_8001B33C();
                 Cd_enqueue_2(0, 1, 0);
                 func_8001DCD0(0x1FE);
                 D_80098AA8.state_sub = 1;
-                func_80012F78(func_80013420);
+                Thread_request_reopen(Title_run_task);
             }
         }
         break;

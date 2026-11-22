@@ -733,7 +733,7 @@ void Stg_route_actor_init(StgRec *obj) {
     Stg_route_actor_step(obj);
 }
 
-void func_80107668(StgRec *arg0);
+void Stg_route_actor_check_links(StgRec *arg0);
 extern u32 D_8010940C[];
 extern u8 D_801094A0[];
 /* The same function as st05's Stg_route_actor_step (identical asm: tools/families.py).
@@ -745,7 +745,7 @@ void Stg_route_actor_step(StgRec *obj) {
     if (obj->f0C != 0) {
         return;
     }
-    func_80107668(obj);
+    Stg_route_actor_check_links(obj);
     PS1_FN(StgFn, D_8010940C[obj->f09])(obj);
     if (*(u8 *)&obj->fF0 == 0 && *(s16 *)((u8 *)pl + 0x6E) < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) { /* PS1-layout: the halfword at +0x6E */
         func_80053A08(0, 0x15);

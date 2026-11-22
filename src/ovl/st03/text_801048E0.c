@@ -450,10 +450,10 @@ void func_80105178(StgRec *rec) {
 void func_8002F9C4(u8 *, u8 *);
 void func_80036478(u8 *, u8, u32);
 extern u32 D_80098844;
-/* Init of a stage object: flag bit 1, facing from f0C unless the kind (f03 & 0xF0) is 0x50, size words 0x200, group flags 0xE, work pairs cleared,
- * func_80036478 on +0x36C, sub->f34 = 0x7FFFFFFF, f6E/fB0/fB2 = descriptor byte 8, height from func_80048E6C (not kind 0x50). The kind picks f09
- * and the animation (func_800322A8). With f0C set, links a child from func_80031518 at sub->u38.link, placed 0x64 above the object. Colour 0x4210 last. */
-void func_80105360(StgRec *obj) {
+/* Mode slot 0 (init) of the roaming actor (st03 D_80116864): sets f00 mask 0x02, its facing from f0C (not for kind f03 & 0xF0 ==
+ * 0x50), group flags 0xE, the life f6E/fB0/fB2 from descriptor byte 8 and the ground height; the kind picks the first f09 state
+ * and animation. With f0C set it links a child from func_80031518 at sub.u38.link, 0x64 above it. Colour 0x4210 last. */
+void Stg_roamer_init(StgRec *obj) {
     StgTail348 *sub;
     StgRec *child;
 
@@ -549,13 +549,11 @@ void func_80105360(StgRec *obj) {
 s32 Stg_drift_pick_weighted(StgRec *);
 s32 func_80107978(StgRec *);
 
-/* Per frame: calls func_80107978(rec) when sub flags mask 0x04 is set, then the handler
- * D_80116864[3 + f09](rec). When sub flags mask 0x01 is set, it picks a new f09 from the current
- * one (0, 1, 2, 3, 5 or 8; Stg_drift_pick_weighted on 1, func_80031824 on 8), clears the halfword at +0x0A
- * and clears mask 0x01 of the flags. When f0C is nonzero, moves the record linked by
- * sub.u38.link to pos (y minus 0x64) and refreshes its 16.16 copies. Last, decrements sub.fA
- * when it is nonzero. */
-void func_80105694(StgRec *rec) {
+/* Mode slot 1 (per-frame step) of the roaming actor (st03 D_80116864): with group flag 0x04 runs func_80107978 (the pick filter),
+ * then its f09 behaviour (D_80116870[f09]). When group flag 0x01 says the behaviour ended, picks the next f09 from the current one
+ * (Stg_drift_pick_weighted on 1, func_80031824 frees it on 8) and clears the phase. Keeps a linked child 0x64 above it; counts
+ * sub.fA down. */
+void Stg_roamer_step(StgRec *rec) {
     StgTail348 *sub;
 
     sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: the tail from the record base */
@@ -633,9 +631,9 @@ clear_state:
     }
 }
 
-/* When the byte at +0xC (as s8) is nonzero, sets byte 8 of the record addressed by the word at
- * +0x380 to 0. Then calls func_80031824(rec) in either case. */
-void func_80105900(StgRec *rec) {
+/* Mode slot 2 (release) of the roaming actor (st03 D_80116864): with f0C set, clears f08 of the child linked at sub.u38.link, then
+ * returns the record to the object pool (func_80031824). */
+void Stg_roamer_release(StgRec *rec) {
     if (*(s8 *)((u8 *)rec + 0xC) != 0) { /* PS1-layout */
         PS1_P(u8, *(u32 *)((u8 *)rec + 0x380))[8] = 0; /* PS1-layout */
     }
@@ -741,9 +739,9 @@ void func_8010593C(StgRec *rec) {
     }
 }
 
-/* Per frame: state 0 sets sub.f4 = 0x78, state = 1 and fAC = 0, then falls into state 1, which
- * counts sub.f4 down and sets mask 0x01 of sub.flags once it is negative. */
-void func_80105BF8(StgRec *rec) {
+/* Roaming actor behaviour f09 0 (st03 D_80116870 entry 0): stands still. Phase 0 sets the timer sub.f4 = 0x78 frames and animation
+ * fAC 0; phase 1 counts it down and, once negative, sets group flag 0x01 so Stg_roamer_step picks the next behaviour. */
+void Stg_roamer_idle(StgRec *rec) {
     StgSub *sub;
     s16 t;
     u8 st;
@@ -1002,10 +1000,10 @@ void func_8010616C(StgRec *rec) {
     }
 }
 
-/* Per frame: state 0 sets state = 1, fAC = 1 and f350 = 0, then falls into state 1, which counts
- * the halfword sub.f4 down. When it goes negative as an s16 it sets mask 0x01 of sub.flags and
- * returns; otherwise it adds f66 to f56 (mod 0x1000). */
-void func_80106398(StgRec *rec) {
+/* Roaming actor behaviour f09 4 (st03 D_80116870 entry 4): turns on the spot. Phase 0 sets animation fAC 1 and clears f350; phase
+ * 1 adds the turn speed f66 to the heading f56 (12 bits) each frame until the timer sub.f4 goes negative, then sets group flag
+ * 0x01 (behaviour done). */
+void Stg_roamer_spin(StgRec *rec) {
     StgSub *sub;
     u16 cnt;
 
@@ -1061,12 +1059,10 @@ void Stg_turn_relative_to_player(StgRec *rec) {
     rec->f56 = (rec->f56 + turn) & 0xFFF;
 }
 
-/* Per frame: state 0 sets sub.f4 = 0xF, fAC = 0x30, state = 1 and f350 = 0, then falls into
- * state 1, which counts sub.f4 down and leaves while it is not negative as an s16. Then, on the
- * record at sub.u38.link, it sets f08 = 0, f64 = f56 and the words at +0x9C and +0xA0 to 0x20
- * and 0x10; it sets f0C = 0, sub.f4 = 8 and state = 2 and falls into state 2, which counts
- * sub.f4 down and sets mask 0x01 of sub.flags once it is negative as an s16. */
-void func_80106508(StgRec *rec) {
+/* Roaming actor behaviour f09 6 (st03 D_80116870 entry 6): lets go of the child it carries. Phase 0: animation fAC 0x30 for 0xF
+ * frames. Then the child at sub.u38.link gets f08 0, the parent's heading f56 as its f64 and the speeds +0x9C = 0x20, +0xA0 =
+ * 0x10; the parent clears f0C (no child any more), waits 8 frames and sets group flag 0x01. */
+void Stg_roamer_launch_child(StgRec *rec) {
     StgTail348 *sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
     StgRec *obj;
 

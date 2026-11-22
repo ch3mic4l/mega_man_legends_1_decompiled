@@ -7,7 +7,7 @@
  *     (sp = the scratchpad; the sums are stored as bytes); D_800B55FE := 1; the words sp+0x4C := 0x8015C000, sp+0x48 := the row's word,
  *     sp+0x50 := D_80109820[idx];
  *   - func_8002EA50(the list at the word D_801097BC[idx], place);
- *   - idx is read a third time; func_800371A0(0x8010984C + 8*D_801098E4[idx], 0x80109824 + 40*idx); func_8005DC10(0); func_80100284().
+ *   - idx is read a third time; func_800371A0(0x8010984C + 8*D_801098E4[idx], 0x80109824 + 40*idx); Map_overlay_select_stage_row(0); func_80100284().
  *
  * Expectations. `model()` replays that on a copy of the state and logs the five callee calls with a snapshot of sp+0x40..0x53, D_800B55FE, idx and place,
  * so the order of the stores against the calls and the reloads of idx and place show. The C runs with typed hooks (wraps.h) for the four main-code callees
@@ -153,7 +153,7 @@ static void install(void) {
     ft_hook_func_80022FD4 = h_22;
     ft_hook_func_8002EA50 = h_ea;
     ft_hook_func_800371A0 = h_71;
-    ft_hook_func_8005DC10 = h_dc;
+    ft_hook_Map_overlay_select_stage_row = h_dc;
     ft_gen_hook = gen;
 }
 
@@ -161,7 +161,7 @@ static void uninstall(void) {
     ft_hook_func_80022FD4 = NULL;
     ft_hook_func_8002EA50 = NULL;
     ft_hook_func_800371A0 = NULL;
-    ft_hook_func_8005DC10 = NULL;
+    ft_hook_Map_overlay_select_stage_row = NULL;
     ft_gen_hook = NULL;
 }
 

@@ -15,7 +15,7 @@ s32 Map_cell_tile(s16 *p);
 s32 func_8003AC9C(s32 slot, s32 key);
 void func_8002EA50(u8 *list, s32 place);
 void func_800371A0(u8 *src, u8 *p);
-void func_8005DC10(s32 arg);
+void Map_overlay_select_stage_row(s32 tile_address);
 s32 func_8004B414(u8 *rec);
 s32 func_80037694(u8 *rec, s32 arg1); /* the hit test of an actor record (game_80037534.c) */
 s32 func_80048E6C(u8 *rec);
@@ -26,10 +26,10 @@ s32 func_8003AC24(s32 key);
 void Hud_life_gauge_close(void);
 /* The bounce of a speed vector by a hit mask (func_8004B414's): the three halfwords x/y/z, the fourth unused; returns 1 when any of the three mask groups was set. */
 s32 func_8004AC8C(SVECTOR *spd, s32 mask);
-/* The effect record of a hit (main, actor_anim.c): takes a record from the pool (func_80031598, asm: returns 0 when none is free), looks up the animation of the row `index` of
+/* The effect record of a hit (main, actor_anim.c): takes a record from the pool (Pool_take_child_effect_slot, asm: returns 0 when none is free), looks up the animation of the row `index` of
  * D_800A2F50 (Nearobj_slot_take, asm: the record and the 23 bit address of the row; the result's sign bit tells "none") and fills the record from the actor `rec`'s hit slot of the side `side`
  * (0 or 1). `vec` and `found` are not used. */
-u8 *func_80031598(void);
+u8 *Pool_take_child_effect_slot(void);
 s32 Nearobj_slot_take(u8 *fx, s32 addr);
 void Player_start_hit_effect(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side);
 /* Both attack handlers add this signed table value to the phase-2 frame.
@@ -70,11 +70,11 @@ void Game_over_draw(void);
 
 /* Main's helpers that the actor-record code of main and of the SHL arm-weapon overlays calls from other units: one declaration here, included by the definitions and by
  * every caller. Definers: func_80039B80 game_80037534.c; func_8005D97C, Player_get_camouflage_timer, func_8005D4C0 game_800485E4.c; Nearobj_mask_clear game_8003545C.c;
- * func_80031930 game_80031618.c (asm); func_8003081C game_8002D004.c; func_8001A008, func_800176DC (asm) game_80017618.c. */
+ * Pool_defer_child_effect_free game_80031618.c; func_8003081C game_8002D004.c; func_8001A008, func_800176DC (asm) game_80017618.c. */
 s32 func_80039B80(void);
 void func_8005D97C(void);
 void Nearobj_mask_clear(s8);
-void func_80031930(u8 *rec);
+void Pool_defer_child_effect_free(u8 *slot);
 s32 Player_get_camouflage_timer(void);
 void func_8005D4C0(void);
 s32 func_8003081C(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 d);
@@ -98,7 +98,7 @@ void Actor_aim_pitch_from_input(u8 *actor, s32 accel_step, s32 speed_limit);
 void Actor_aim_pitch_step(u8 *rec, s32 accel_step, s32 speed_limit, u32 sel); /* the button step Actor_aim_pitch_from_input calls: the selector is one of the two pad halfwords */
 s32 func_80042094(u8 *rec, s32 turn_step, s32 turn_limit, s32 force); /* the R2 turn step: Actor_turn_accel or +0xB4 = 0, with the animation when `force` */
 s32 Actor_turn_accel(u8 *rec, s32 a1, s32 a2, s32 a3); /* steps the turn +0xB4 by a1 up to a2 (returns 1 or 2) */
-s32 func_80041044(u8 *rec);
+s32 Actor_test_held_weapon_request(u8 *rec);
 s32 Actor_weapon_blocks_turn_movement(u8 *actor);
 
 /* Three helpers of main that the actor handlers, the stage-object handlers and the functests share (the one declaration is included by the definitions, the callers and the test
@@ -111,7 +111,7 @@ void func_80031824(u8 *rec);
 /* Two FUNCTIONAL functions of main that overlays call (the one declaration is included by the definitions, the callers and the tests): func_8002CA10 (src/main/game_8002C794.c)
  * queues a shadow-like record for the position at `pos` (8 bytes of halfwords: x, y, z and the next f6 value; callers pass a `StgPos`, a vector, a stack temporary or the address of a
  * record's field: a `void *`); Pool_free_below_entry_area (src/main/game_8002D004.c) is the pools' clean-up, whose asm takes no argument: the st05 overlay calls it with the player's record, so
- * it is declared unprototyped (a call with the extra argument, or with none as main's func_8001F580 does, is then well-typed). */
+ * it is declared unprototyped (a call with the extra argument, or with none as main's Stage_queue_sound_entry does, is then well-typed). */
 void func_8002CA10(void *pos, s32 flags8, s32 div64, s32 low12);
 void Pool_free_below_entry_area();
 

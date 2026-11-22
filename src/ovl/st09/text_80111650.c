@@ -59,7 +59,7 @@ extern u8 D_8011DF08[];
 s32 func_80106C44(StgRec *arg0);
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_8011DF18[];
-void func_801076FC(StgRec *arg0);
+void Stg_actor_with_children_step(StgRec *arg0);
 extern u32 D_8011DF34[];
 void func_80107CDC(ObjHdr *h);
 void func_80108098(StgRec *h);
@@ -1033,9 +1033,10 @@ STATIC_ASSERT(STG_OFF(St09ProjectileRec, pos2) == 0x2C, st09_projectile_pos2);
 STATIC_ASSERT(STG_OFF(St09ProjectileRec, fix2) == 0x34, st09_projectile_fix2);
 STATIC_ASSERT(STG_OFF(St09ProjectileRec, draw_pos) == 0x90, st09_projectile_draw_pos);
 
-/* Responds to incoming hit flags, updates the projectile's motion and draw position, and flickers before timing out. */
+/* Responds to incoming hit flags, updates the projectile's motion and draw position, and flickers before timing out.
+ * The st09 copy of st00 Stg_step_launched_object_blink_out (identical asm). */
 /* FAKEMATCH(D12, edited body): identical hit arms preserve the cross-jump order (refused 2026-11-02, F2 ruling 2026-11-18). */
-void func_801131FC(StgRec *r) {
+void Stg_step_launched_object_blink_out(StgRec *r) {
     u32 f = r->f9C;
     StgFx *fx;
     s32 c; /* projectile age from f0D */
@@ -1143,7 +1144,7 @@ void Stg_throwable_draw_still(StgRec *r) {
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 PS1_LAYOUT(StgBlk52, 0x34);
 void Stg_fill_position_effect_19(StgRec *, StgFx *);
-/* Collision response; returns 1 when the record has come to rest. func_8004B414 gives the hit mask. With mask 0x1000: |f46| <= 0xA00 sets the return value 1 and zeroes f44/f46/f48/f4C/f4E/f50; otherwise f46 = |f46 * 0xA0| >> 8 and f44, f48 are halved. Then, when Game_stage == STAGE_LAKE_JYUN and pos.y == -1, func_80031930 on the record, sound 0x102, an effect record from func_80031618 gets the block at +0x88 (when it exists) and Stg_fill_position_effect_19 is called with it in any case; else sound 0xB3 and an effect record (when it gets one: kind 1, f2 = 0x83, f3 = 0) with the same block. Without mask 0x1000 the same effect record, when it gets one (sound 0xB3 unless the stage 0xB / pos.y == -1 case). Any hit ends with func_8004AC8C on the vector (three halfwords) at +0x44 with the hit mask.
+/* Collision response; returns 1 when the record has come to rest. func_8004B414 gives the hit mask. With mask 0x1000: |f46| <= 0xA00 sets the return value 1 and zeroes f44/f46/f48/f4C/f4E/f50; otherwise f46 = |f46 * 0xA0| >> 8 and f44, f48 are halved. Then, when Game_stage == STAGE_LAKE_JYUN and pos.y == -1, Pool_defer_child_effect_free on the record, sound 0x102, an effect record from func_80031618 gets the block at +0x88 (when it exists) and Stg_fill_position_effect_19 is called with it in any case; else sound 0xB3 and an effect record (when it gets one: kind 1, f2 = 0x83, f3 = 0) with the same block. Without mask 0x1000 the same effect record, when it gets one (sound 0xB3 unless the stage 0xB / pos.y == -1 case). Any hit ends with func_8004AC8C on the vector (three halfwords) at +0x44 with the hit mask.
  * The bounce hit test of a throwable object (called from Stg_throwable_launch and the flight states). */
 s32 Stg_throwable_hit_bounce(StgRec *rec) {
     s32 ret = 0;
@@ -1173,7 +1174,7 @@ s32 Stg_throwable_hit_bounce(StgRec *rec) {
                 rec->f48 = rec->f48 >> 1;
             }
             if (Game_stage == STAGE_LAKE_JYUN && rec->pos.y == -1) {
-                func_80031930((u8 *)rec);
+                Pool_defer_child_effect_free((u8 *)rec);
                 func_8001A050(0x102, &rec->pos);
                 fx = (StgFx *)func_80031618();
                 if (fx != 0) {

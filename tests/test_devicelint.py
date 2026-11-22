@@ -1698,7 +1698,7 @@ def d16r(body):
 @pytest.mark.parametrize("body", [
     "    r->k = (STG_GET_BYTE_PAIR_HALF(a->b0, a->b1) & 0x3F) + 0x10;",
     "    if (PS1_GET_BYTE_PAIR_HALF(r->b0, r->b1) == 0xA) r->k = 1;",
-    "    if (PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) == 0xA) r->k = 1;",   # the F356 / st10 func_8010619C form
+    "    if (PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) == 0xA) r->k = 1;",   # the F356 / st10 Stg_turning_actor_init form
     "    r->k = PS1_GET_BYTE_PAIR_HALF(D_80010000[0], D_80010001[0]);",
     "    r->k = PS1_GET_BYTE_PAIR_HALF(D_80010002[ 0 ], D_80010003[0]);",
     "    r->k = PS1_GET_BYTE_PAIR_HALF(u->lo, u->hi);",                  # an undeclared base: the layout is not checked, as for the stores

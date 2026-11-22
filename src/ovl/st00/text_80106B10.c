@@ -110,7 +110,7 @@ void func_8001DA8C(u32);
 void func_80022FD4(u32 *);
 void func_8002EA50(u8 *, s32);
 void func_800371A0(u8 *, u8 *);
-void func_8005DC10(s32);
+void Map_overlay_select_stage_row(s32);
 typedef struct {
     u8 pad0[0x74];
     u32 ot;
@@ -247,7 +247,7 @@ extern u32 D_8011BF38[];
 void func_80047148(void *, void *);
 void func_80104BE4(StgRec *rec);
 void Stg_kind_actor_release(StgRec *rec);
-void func_80105740(StgRec *rec);
+void Stg_kind_actor_fall(StgRec *rec);
 extern u32 D_8011C000[];
 /* An actor slot's per-frame wrapper (PS1-layout: the matrix at +0x208, the group at +0x348 and its record at +0x37C): remembers the animation
  * (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at
@@ -498,11 +498,11 @@ void Stg_interactive_object_talk(u8 *obj) {
     }
 }
 
-void func_80107488(StgRec *);
+void Stg_interactive_object_take_damage(StgRec *);
 /* The same function as st09's Stg_interactive_object_countdown (identical asm: tools/families.py). */
 /* Ticks the linked countdown and advances the actor state when it expires.
- * Calls func_80107488 to process damage.
- * Slot 1 of the interactive object's f08 table D_8011C028: ticks its countdown and steps on when it runs out; damage through func_80107488. */
+ * Calls Stg_interactive_object_take_damage to process damage.
+ * Slot 1 of the interactive object's f08 table D_8011C028: ticks its countdown and steps on when it runs out; damage through Stg_interactive_object_take_damage. */
 void Stg_interactive_object_countdown(u8 *obj) {
     StgRec *rec = (StgRec *)obj; /* PS1-layout: the table is called with u8 * */
     /* u8 kept: widening `step` to s32/u32 gives 5 differing lines (112 -> 104 B) (formlint) */
@@ -522,14 +522,15 @@ void Stg_interactive_object_countdown(u8 *obj) {
         }
         break;
     }
-    func_80107488(rec);
+    Stg_interactive_object_take_damage(rec);
 }
 
-s32 func_801075D0(StgRec *);
-/* The same function as st09's func_8010A85C (identical asm: tools/families.py). */
+s32 Stg_interactive_object_spawn_ahead(StgRec *);
+/* The same function as st09's Stg_interactive_object_spawn_three (identical asm: tools/families.py). */
 /* Waits for mask 0x01 of f308 before running the timed animation sequence.
- * Calls func_80107488 to process damage. */
-void func_80107230(u8 *h) {
+ * Calls Stg_interactive_object_take_damage to process damage.
+ * Slot 3 of the interactive object's five-entry f08 table D_8011C028 (slot 0 Stg_interactive_object_talk, slot 1 Stg_interactive_object_countdown): once group flag 1 of +0x308 is set it tries a spawn (Stg_interactive_object_spawn_ahead) on each update until one succeeds (a failed allocation is retried on a later update); each success starts a four-update countdown in state before the next attempt, and after the third spawn's countdown it goes back to slot 1 with state 0x1E. */
+void Stg_interactive_object_spawn_three(u8 *h) {
     StgRec *rec = (StgRec *)h; /* the table passes the record as u8 * */
     u16 *pad;
 
@@ -544,7 +545,7 @@ void func_80107230(u8 *h) {
     case 3:
     case 5:
         /* the & 0xFF mask is the original's (andi v0,v0,0xff after the call); without it 10 lines differ and the function shrinks from 220 to 216 bytes */
-        if (func_801075D0(rec) & 0xFF) {
+        if (Stg_interactive_object_spawn_ahead(rec) & 0xFF) {
             rec->state = 4;
             rec->f09 += 1;
         }
@@ -563,13 +564,14 @@ void func_80107230(u8 *h) {
         rec->state = 0x1E;
         break;
     }
-    func_80107488(rec);
+    Stg_interactive_object_take_damage(rec);
 }
 
-/* The same function as st09's func_8010A938 (identical asm: tools/families.py). */
+/* The same function as st09's Stg_interactive_object_destroy (identical asm: tools/families.py). */
 /* Tries to allocate and initialize a kind 5 effect using the position at 0x310.
- * On success calls func_80047148 and releases the actor through func_80031824. */
-void func_8010730C(u8 *h) {
+ * On success calls func_80047148 and releases the actor through func_80031824.
+ * Slot 4 of the interactive object's f08 table D_8011C028; Stg_interactive_object_take_damage selects it when f6E <= 0 after a hit. */
+void Stg_interactive_object_destroy(u8 *h) {
     StgRec *rec = (StgRec *)h; /* the table passes the record as u8 * */
     StgFx *fx = (StgFx *)func_80031618();
 
@@ -622,10 +624,11 @@ s32 func_801073F0(u8 *obj) {
     return 1;
 }
 
-/* The same function as st09's func_8010AAB4 (identical asm: tools/families.py). */
+/* The same function as st09's Stg_interactive_object_take_damage (identical asm: tools/families.py). */
 /* Reads the packed hit word and updates the actor's health and colour.
- * Sets the defeat state when the hit depletes its health. */
-void func_80107488(StgRec *rec) {
+ * Sets the defeat state when f6E <= 0 after the hit.
+ * Called each frame by Stg_interactive_object_countdown and Stg_interactive_object_spawn_three; at f6E <= 0 it selects slot 4 (Stg_interactive_object_destroy). */
+void Stg_interactive_object_take_damage(StgRec *rec) {
     u32 amt;
     u32 w;
 
@@ -645,8 +648,9 @@ void func_80107488(StgRec *rec) {
 
 /* The point an offset (x, y, z) from an object's origin lands on when the object is turned by `yaw` about Y (PS1-layout: a rotation matrix of the angle on the stack, the vector
  * (z, y, -x) rotated by it): an offset whose x is negative is mirrored first (x and z negated, the angle turned half a circle, 0x800). Stores the rotated vector (x, y, z, w)
- * in `out` and returns it. */
-StgPos *func_801074F0(StgPos *out, s32 yaw, s16 x, s16 y, s16 z) {
+ * in `out` and returns it.
+ * Stg_interactive_object_setup turns its box corner by the heading f56 with it. */
+StgPos *Stg_turn_offset_by_heading(StgPos *out, s32 yaw, s16 x, s16 y, s16 z) {
     SVECTOR v;
     StgPos r;
     MATRIX m;
@@ -676,8 +680,9 @@ StgPos *func_801074F0(StgPos *out, s32 yaw, s16 x, s16 y, s16 z) {
 
 /* Takes a record from func_80031518; if there is one it becomes a kind-3 effect at rec's position raised by 0x3C, with f64 from rec->f56.
  * Calls func_8002FEA4(rec, 0x6E, 0, 0) and func_8001A050(0xB2, &rec->pos) with rec's pos and fix restored from pos2 and fix2.
- * Returns whether a record was taken. The same function as st09's func_8010ABFC (identical asm: tools/families.py). */
-s32 func_801075D0(StgRec *rec) {
+ * Returns whether a record was taken. The same function as st09's Stg_interactive_object_spawn_ahead (identical asm: tools/families.py).
+ * Called by Stg_interactive_object_spawn_three (slot 3 of the interactive object's f08 table) once per spawn. */
+s32 Stg_interactive_object_spawn_ahead(StgRec *rec) {
     u8 *obj;
     StgMove *r;
     StgMove *m;

@@ -110,7 +110,7 @@ void func_8001DA8C(u32);
 void func_80022FD4(u32 *);
 void func_8002EA50(u8 *, s32);
 void func_800371A0(u8 *, u8 *);
-void func_8005DC10(s32);
+void Map_overlay_select_stage_row(s32);
 typedef struct {
     u8 pad0[0x74];
     u32 ot;
@@ -246,7 +246,7 @@ extern u32 D_8011BF38[];
 void func_80047148(void *, void *);
 void func_80104BE4(StgRec *rec);
 void Stg_kind_actor_release(StgRec *rec);
-void func_80105740(StgRec *rec);
+void Stg_kind_actor_fall(StgRec *rec);
 extern u32 D_8011C000[];
 /* An actor slot's per-frame wrapper (PS1-layout: the matrix at +0x208, the group at +0x348 and its record at +0x37C): remembers the animation
  * (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at
@@ -372,7 +372,7 @@ PS1_LAYOUT(StgBlk52, 0x34);
 void Stg_fill_position_effect_19(StgRec *, StgFx *);
 /* The hit handler of the record: func_8004B414's hit mask (0: nothing happens). With mask bit 0x1000 (a bounce) a vertical speed +0x46 within
  * +-0xA00 stops the record (the six speed halfwords cleared, returns 1), else +0x46 becomes |v * 0xA0| >> 8 and +0x44/+0x48 are halved. The hit
- * effect: in stage 0xB with the height +0x16 = -1 (bounce only) func_80031930, sound 0x102 and the effect Stg_fill_position_effect_19 (given func_80031618's
+ * effect: in stage 0xB with the height +0x16 = -1 (bounce only) Pool_defer_child_effect_free, sound 0x102 and the effect Stg_fill_position_effect_19 (given func_80031618's
  * record even when it is 0); else sound 0xB3 (not for the other mask in that stage case) and an effect record (kind 1, 0x83) that takes the 0x34
  * bytes at +0x88. func_8004AC8C gets the speeds and the mask. */
 s32 func_8010FDD4(StgRec *rec);
@@ -748,25 +748,15 @@ void Stg_watch_spawn_list(StgRec *rec) {
     rec->f08 = 1;
 }
 
-/*
- * Per-frame step of an st00 stage object, the sibling of func_80118308 (st09) with the state table D_8011C928 (indexed by the byte at +0x08).
- * After the state handler: when the kind byte (+0x0D) is 0xA the object clears bit 1 of its flags and hands the word at +0x30 to the
- * stage entry table as the node of the entry that the word at +0x44 names; when scene flag 0x606 is set and the kind is 0x17, bit 1 of
- * the flags is cleared too. Unless scene flag 0x7B0 is set it then projects the player's point, an edge point (0x100, 0, 0) turned by
- * the angles at +0x0C and +0x03 and moved to the position at +0x38, and that position itself, and stores 0x2404040 at +0x40 when the
- * player's projection lies between the other two on screen and its depth is in front of the line through them, else 0x808080.
- */
 extern u32 D_8011C928[];
 
-/* Calls D_8011C928[f08](obj). When f0D == 0xA it clears mask 0x02 of f00 and sets the node
- * word of record [word 0x44] of the STAGE_IDX table to the word at 0x30. When flag 0x606 is
- * set and f0D == 0x17 it clears mask 0x02 of f00. When flag 0x7B0 is clear it makes an offset
- * of 0x100 along X rotated about Y by f0C * 0x400 + f03 * 0x800 + 0x800, adds f38 to it, and
- * projects (scratchpad 0x08 matrix) the position at D_800B51C4 (a), that point (b) and f38
- * (c). When view c.vx != b.vx, the vz of the line b-c at a.vx plus b.vz is below a.vz, and the
- * screen x of a lies strictly between those of b and c, it sets f40 = 0x2404040 and returns.
- * Every other path sets f40 = 0x808080. */
-void func_8011216C(ObjHdr *h) {
+/* Per-frame update of the floor trigger (kind table st00 D_8011A6CC; its state table D_8011C928 holds Stg_tile_trigger_wait; the
+ * same code as st09 Stg_tile_trigger_update): runs the state, clears f00 mask 0x02 for kind 0xA (handing the word +0x30 to the stage
+ * entry table as the node of entry +0x44) and, with scene flag 0x606, for kind 0x17. Unless scene flag 0x7B0 is set it projects the
+ * player's point, the edge point (0x100, 0, 0) turned by the angles at +0x0C/+0x03 and moved to +0x38, and +0x38 itself, and tints
+ * the trigger 0x2404040 when the player's projection lies between the other two on screen and its depth is in front of the line
+ * through them, else 0x808080 (word +0x40). */
+void Stg_tile_trigger_update(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     SVECTOR scr_a, scr_b, scr_c, edge;
     VECTOR edge_off, view_a, view_b, view_c;
@@ -865,11 +855,10 @@ void func_8011216C(ObjHdr *h) {
 s32 func_8003AC24(s32);
 s32 Map_cell_tile(s16 *);
 
-/* The initial state handler of a stage-object record: byte 0 |= 6, the entry lookup of the record in the stage's entry table (func_8002F9C4 with the key
- * at +3), the rotation matrix of the record turned about Y by (signed byte +0xC) * 0x400 (words 0x18..0x28 start as the identity), the map tile of
- * the record's point (Map_cell_tile) into the word +0x44, byte +8 counted up, the IDX entry of that tile: its node word into +0x2C, and +0x30 = the
- * HED node func_8003AC24 gives for the first word of the node (read through its low 24 bits, KUSEG) with bit 0x1000 cleared. */
-void func_801124B0(StgRec *rec) {
+/* State 0 of the floor trigger's state table (st00 D_8011C928; run by Stg_tile_trigger_update): sets f00 mask 0x06, builds its
+ * Y-turned matrix at +0x18 (f0C << 10), takes the map tile under it (Map_cell_tile, word +0x44), saves that tile's stage-entry
+ * node (+0x2C) and the alternate node func_8003AC24 gives (+0x30), then goes to Stg_tile_trigger_wait. */
+void Stg_tile_trigger_init(StgRec *rec) {
     /* PS1-layout: the words at 0x18..0x30 and 0x44 of the record */
     s32 *w = (s32 *)rec;
     rec->f00 |= 6;
@@ -1022,9 +1011,11 @@ void func_801127A0(StgRec *door) {
     }
 }
 
-/* The door's state 4: each pass the matrix is rebuilt as a scale of 0x1000 whose coefficient at +0x18 is (0x10 - f0B) * 0x100 (it grows as f0B counts down: state 2's
- * progression reversed), rotated about Y by f0C. When f0B reaches 0: f08 + 1, sound 0x186 (func_8001A008), event 0x7B2 cleared (func_8001DCD0). */
-void func_801128CC(StgRec *door) {
+/* State 4 of the floor trigger's state table (st00 D_8011C928): grows its X scale back from 0 to 0x1000 over 0x10 frames (the
+ * halfword +0x18 = (0x10 - f0B) << 8, Y-turned by f0C << 10), the reverse of state 2's shrink; at the end goes to f08 5, plays
+ * sound 0x186 and clears scene flag 0x7B2
+ * (func_8001DCD0). docs/emulator.md calls the object a door. */
+void Stg_tile_trigger_close(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 of the record */
     s32 *record_words = (s32 *)door;
 
@@ -1043,7 +1034,7 @@ void func_801128CC(StgRec *door) {
     }
 }
 
-/* The door's state 5: puts the IDX entry of the tile in word +0x44 back to the node kept in word +0x2C by the init (func_801124B0) and returns the door to its
+/* The door's state 5: puts the IDX entry of the tile in word +0x44 back to the node kept in word +0x2C by the init (Stg_tile_trigger_init) and returns the door to its
  * state 0. */
 void func_80112968(StgRec *door) {
     /* PS1-layout: the words at 0x2C and 0x44 of the record */

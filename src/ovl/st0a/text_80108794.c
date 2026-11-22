@@ -37,7 +37,7 @@ extern u8 D_801148D8[];
 extern u8 D_80114918[];
 extern u8 D_80114950[];
 void func_80100314(void);
-void func_8001DEE4(void);
+void Scene_clear_spawned_actor_tracking(void);
 void func_8001E4C4(u8 *arg0, u8 *arg1);
 extern s32 D_800989FC;
 extern s32 D_80114EE8;
@@ -3367,10 +3367,10 @@ s8 func_8010E95C(StgRec *r, u8 *unused) {
 }
 
 u8 *Model_table_entry(u32, u32);
-u8 *func_8002D2DC(u32, u32);
+u8 *Model_secondary_table_entry(u32, u32);
 
-/* Three passes (key = pass << 24): stores at 0x474, 0x478 and 0x47C the entries Model_table_entry(f88, key | 0x10E01), func_8002D2DC(f88, key | 0x10E04) and
- * func_8002D2DC(f88, key | 0x10E05). With side = 0 it takes 0x58 off the halfword at +2 of the 2nd and 3rd and adds 4 to the bytes +5 and +7 of the 1st; with any other side
+/* Three passes (key = pass << 24): stores at 0x474, 0x478 and 0x47C the entries Model_table_entry(f88, key | 0x10E01), Model_secondary_table_entry(f88, key | 0x10E04) and
+ * Model_secondary_table_entry(f88, key | 0x10E05). With side = 0 it takes 0x58 off the halfword at +2 of the 2nd and 3rd and adds 4 to the bytes +5 and +7 of the 1st; with any other side
  * it does the opposite (+0x58, -4). */
 void func_8010E9C8(StgRec *r, s32 side) {
     u8 *blk = (u8 *)r + 0x440; /* PS1-layout: the three model pointers at 0x474.. */
@@ -3382,8 +3382,8 @@ void func_8010E9C8(StgRec *r, s32 side) {
         u8 *p;
 
         *(u32 *)(blk + 0x34) = PS1_A(Model_table_entry(r->f88, key | 0x10E01)); /* PS1-layout */
-        *(u32 *)(blk + 0x38) = PS1_A(func_8002D2DC(r->f88, key | 0x10E04)); /* PS1-layout */
-        *(u32 *)(blk + 0x3C) = PS1_A(func_8002D2DC(r->f88, key | 0x10E05)); /* PS1-layout */
+        *(u32 *)(blk + 0x38) = PS1_A(Model_secondary_table_entry(r->f88, key | 0x10E04)); /* PS1-layout */
+        *(u32 *)(blk + 0x3C) = PS1_A(Model_secondary_table_entry(r->f88, key | 0x10E05)); /* PS1-layout */
         if (side == 0) {
             p = PS1_P(u8, *(u32 *)(blk + 0x38)); /* PS1-layout */
             *(u16 *)(p + 2) = *(u16 *)(p + 2) - 0x58; /* PS1-layout */

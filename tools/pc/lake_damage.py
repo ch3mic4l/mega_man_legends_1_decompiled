@@ -103,7 +103,7 @@ class State(gdb.Breakpoint):
   if sig!=last:
    f.write(json.dumps(dict(event='state',p=p,boat=b,parts=ps,enemy=actor(0x800c3580)))+'\n');f.flush();last=sig
   return False
-Boat('st0b__func_80112004');Parts('st0b__func_80106550');State('pc_jev_state_text');gdb.execute('run')
+Boat('st0b__Stg_aim_state_follow_path');Parts('st0b__func_80106550');State('pc_jev_state_text');gdb.execute('run')
 if gdb.selected_inferior().pid == 0:
  (out/'complete').write_text('exited\n')
 '''

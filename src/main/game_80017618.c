@@ -1209,7 +1209,7 @@ extern s16 D_8008222C;
 /* The stage 0x05 music hook selects sequence 0x39 while either story
  * interval is active (flags 0x204 through 0x206 or 0x212 through 0x213).
  * Otherwise the stage entry uses sequence 7. */
-void func_80019918(void) {
+void Music_set_stage05_sequence(s32 unused_request) {
     s32 sequence_id;
 
     if (Sce_flag_test(0x204) != 0 && Sce_flag_test(0x206) == 0) {
@@ -1224,13 +1224,13 @@ void func_80019918(void) {
     D_8008222C = sequence_id;
 }
 
-extern u8 D_800C1B63[];
+extern u8 Game_pending_chapter[];
 extern s16 D_80082274[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Music hook for stage 0x0A. Selects sequence 0x29 in Game_work byte +0x53 value 1 and sequence 0x108 otherwise.
+/* Music hook for stage 0x0A. Selects sequence 0x29 when the pending chapter is 1 and sequence 0x108 otherwise.
  * Keeping the assignment through mode preserves the result register. */
 void Music_set_stage0A_sequence(s32 unused_request) {
-    s32 mode = (s8)D_800C1B63[0];
+    s32 mode = (s8)Game_pending_chapter[0];
     s32 sequence_id;
 
     if (mode == 1) {
@@ -1244,11 +1244,11 @@ void Music_set_stage0A_sequence(s32 unused_request) {
 
 extern s16 D_80082278[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Music hook for stage 0x0C. Selects sequence 0x16 in Game_work byte +0x53 values 1 through 3 while scene flag 0x30 is clear.
+/* Music hook for stage 0x0C. Selects sequence 0x16 for pending chapters 1 through 3 while scene flag 0x30 is clear.
  * Otherwise selects sequence 0x108.
  * Keeping the assignment through mode preserves the result register. */
 void Music_set_stage0C_sequence(s32 unused_request) {
-    s32 mode = (s8)D_800C1B63[0];
+    s32 mode = (s8)Game_pending_chapter[0];
     s32 sequence_id;
 
     if (mode < 4) {
@@ -1271,14 +1271,14 @@ void Music_set_stage0C_sequence(s32 unused_request) {
 extern s16 D_800822A6[]; /* the halfwords D_800822A6[0] down to [-5]: not $gp in the asm: [] */
 
 /* The stage 0x10 music hook sets all six entries to sequence 0x108,
- * or to 0x17 when Game_work byte +0x53 is 1. The PS1 address cursor
- * starts at the final entry and walks backward through the six halfwords. */
-void func_800199F8(void) {
+ * or to 0x17 when the pending chapter is 1.
+ * PS1-layout: the cursor starts at the final entry and walks backward through the six halfwords. */
+void Music_set_stage10_sequences(s32 unused_request) {
     s32 sequence_id = 0x108;
     u32 cursor;
     s32 entry;
 
-    if ((s8)D_800C1B63[0] == 1) {
+    if ((s8)Game_pending_chapter[0] == 1) {
         sequence_id = 0x17;
     }
     entry = 5;
@@ -1293,14 +1293,14 @@ void func_800199F8(void) {
 extern s16 D_800822B0[]; /* the halfwords D_800822B0[0] down to [-4]: not $gp in the asm: [] */
 
 /* The stage 0x11 music hook sets five entries using the same sequences
- * and Game_work mode as the stage 0x10 hook. The PS1 address cursor
- * starts at entry 4 and walks backward through the halfwords. */
-void func_80019A34(void) {
+ * and pending chapter test as the stage 0x10 hook.
+ * PS1-layout: the cursor starts at entry 4 and walks backward through the halfwords. */
+void Music_set_stage11_sequences(s32 unused_request) {
     s32 sequence_id = 0x108;
     u32 cursor;
     s32 entry;
 
-    if ((s8)D_800C1B63[0] == 1) {
+    if ((s8)Game_pending_chapter[0] == 1) {
         sequence_id = 0x17;
     }
     entry = 4;
@@ -3440,7 +3440,7 @@ void Cd_yield_until_idle(s32 unused_mode) {
 
 extern u8 Sce_flag[]; /* the scenario flag bits, 0x100 bytes */
 extern u8 Save_image_scene_flags[]; /* 0x100 bytes at Cd_sector_ring + 0x380 */
-void func_80067E18(void);
+void Sce_flag_init_new_game_work(void);
 void Sce_flag_enable_initial_weapon(void);
 
 /* Initializes the scene flags for Game_init_state. A fresh game clears
@@ -3454,7 +3454,7 @@ void Sce_flag_init(s32 restore) {
         do {
             *flag_word++ = 0;
         } while (--words_left >= 0);
-        func_80067E18();
+        Sce_flag_init_new_game_work();
         Sce_flag_enable_initial_weapon();
     } else {
         func_800176DC(Save_image_scene_flags, Sce_flag, 8);
@@ -3487,11 +3487,13 @@ void func_8001D928(s32 mode) {
     D_80098A00 = 0;
 }
 
-extern u8 D_800C1B63[]; /* inside Game_work (+0x53) */ /* extent unknown; incomplete array preserves absolute addressing */
+extern u8 Game_pending_chapter[]; /* Game_work +0x53, one byte; unsized to preserve absolute addressing */
 
-/* Adds 1 to the byte Game_work + 0x53. */
-void func_8001D974(void) {
-    D_800C1B63[0] += 1;
+/* Advances the pending story chapter at the end of a scene.
+ * The stage install path copies this byte into the current chapter at
+ * Game_work +0x52. The stage music hooks also read the pending value. */
+void Game_advance_pending_chapter(void) {
+    Game_pending_chapter[0] += 1;
 }
 
 typedef void RecFn(u8 *rec);

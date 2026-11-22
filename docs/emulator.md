@@ -854,7 +854,7 @@ line (reason `abort`, the pass of the last top, the state at the stop) and lets 
 | `rand_calls` | how many times the game has called `rand()` since the program started (m7-jevtools) | **Redux:** the probe counts entries of main's `rand` wrapper (an Exec breakpoint on the ELF symbol `rand`, which main and the overlays call). **PC:** `psyq_rand` calls (`psyq_rand_calls()`, `src/pc/psyq/libkernel.c`). Not RAM; it is the number the two backends must agree on for the same `rand()` sequence to reach the same decisions. The cross-check compares it like the other fields (below) when both logs have it, so older logs without it still compare |
 | `gmode`, `mode` | `D_800C1B10[0]` as an unsigned byte; `D_800B5320[0]` as a signed byte |
 | `stage` | `Game_stage` (signed byte) |
-| `chapter`, `pending_chapter` | `D_800C1B62[0]` / `D_800C1B63[0]`, Game_work+0x52/+0x53, read as bytes; Redux reads the same RAM bytes. The scene finish increments pending, and the next stage install copies it to current. Compared when both logs contain the fields; older logs omit them. |
+| `chapter`, `pending_chapter` | `D_800C1B62[0]` / `Game_pending_chapter[0]`, Game_work+0x52/+0x53, read as bytes; Redux reads the same RAM bytes. The scene finish increments pending, and the next stage install copies it to current. Compared when both logs contain the fields; older logs omit them. |
 | `win` | the word at `PS1_STAGE_WINDOW`, printed unsigned |
 | `msg`, `ask`, `sel`, `txt` | the five `MojiSlot`s of `Moji_work` (`include/mojislot.h`): bit 31 of `flags` = shown (`msg` bit i; `txt` = `w6C & PS1_RAM_MASK` of the first), bit `0x800` = a question (`ask` bit i; `sel` = `b71` of the first) |
 
@@ -1351,8 +1351,8 @@ ang 2048)` -> `(-256, -1, 6272, 2048)`** (flags 0x8000, `b7` = 2: the transfer t
 `(-256, -385, -1920)`). The decoded rectangles and coordinates are the data's; that the hit boxes are these entries' 512-unit cells is **not measured** (the position test compares the
 hit's computed position with the entry's, which `Map_trigger_lookup` derives from the trigger data).
 
-*What consumes 0x7B1: the door object (st00, `D_8011C928`, per object from `func_8011216C`, state byte `+8`).* Event 0x7B1 starts a local door opening, and the lock and the tile are the conditions:
- - state 0 `func_801124B0`: set-up (identity matrix, the tile `Map_cell_tile` of the object's point `+0x38` into `+0x44`, `+0x2C` = the IDX node word of that tile, `+0x30` = the HED node of that
+*What consumes 0x7B1: the door object (st00, `D_8011C928`, per object from `Stg_tile_trigger_update`, state byte `+8`).* Event 0x7B1 starts a local door opening, and the lock and the tile are the conditions:
+ - state 0 `Stg_tile_trigger_init`: set-up (identity matrix, the tile `Map_cell_tile` of the object's point `+0x38` into `+0x44`, `+0x2C` = the IDX node word of that tile, `+0x30` = the HED node of that
    word's first word with bit 0x1000 cleared), state 1.
  - state 1 `func_80112568` (waiting): with 0x7B1 set, **the player's tile equal to `+0x44`** and **flag `0x7E0 + (s8 +0xD)` clear** it goes to state 2 (`+0xB` = 0x10, sets event 0x7B2, sound 0x105 at the object's point). (A
    kind-4 object also queues a 0x28-byte effect record while flag 0x7E1 is set.)
@@ -1360,7 +1360,7 @@ hit's computed position with the entry's, which `Map_trigger_lookup` derives fro
    `+0x30` stored into the tile's IDX record** (the 12-byte records at `STAGE_IDX`, node word at `+8`, index `+0x44`): that tile's collision node is replaced.
  - state 3 `func_801127A0` (open): with 0x7B0 set and 0x7B1 clear, or with 0x7B0 clear and the player's tile no longer `+0x44` (then also clearing 0x7B1), it starts the closing (state 4, `+0xB` = 0x10, 0x7B2 set,
    sound 0x106); otherwise it stays open.
- - state 4 `func_801128CC` (closing): 0x10 passes, then state 5, sound 0x186, 0x7B2 cleared; state 5 `func_80112968` puts `+0x2C` back into the tile's IDX record and the state to 0.
+ - state 4 `Stg_tile_trigger_close` (closing): 0x10 passes, then state 5, sound 0x186, 0x7B2 cleared; state 5 `func_80112968` puts `+0x2C` back into the tile's IDX record and the state to 0.
 So 0x7B1 is the request "open the door under the player's tile" and what it opens is local: it swaps the collision node of one tile; **it is not a refusal**, and absence of a stage change after it says
 nothing. That the swapped node removes the wall the walks met is **inferred, not measured** (no run set 0x7B1 or stood in a swapped tile).
 

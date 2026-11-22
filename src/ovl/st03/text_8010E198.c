@@ -515,8 +515,9 @@ extern u32 D_80117198[];
 
 /* Per-frame wrapper of the stage object D_8011434C names: keeps last frame's position, fix and turn and fAC in fAD, runs the state handler
  * D_80117198[f08], func_80032488 from the second frame on, the shadow (size 0x30) while flag bit 1 is set, func_80051B68 outside state 7; in state 1
- * the point at +0x35C follows the position 0x1E lower; the word at +0x354 is cleared every frame. */
-void func_8010E950(ObjHdr *h) {
+ * the point at +0x35C follows the position 0x1E lower; the word at +0x354 is cleared every frame.
+ * The walker's per-frame wrapper (the one entry of its kind table): runs its eight-entry state table D_80117198 (slot 0 Stg_walker_init, slot 1 Stg_walker_step, slot 4 Stg_intro_step). */
+void Stg_walker_run(ObjHdr *h) {
     StgTail348 *s;
 
     /* codegen: the record is viewed through a cast at each use, as in Stg_leash_obj_run (a StgRec * local: 3 differing lines) */

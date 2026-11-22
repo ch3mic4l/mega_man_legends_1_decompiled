@@ -6,7 +6,7 @@
  *   - d = 0: mask = the halfwords +0x124 | +0x126 | +0x12C | +0x12E | +0x138 | +0x13A | +0x13C; held & mask zero: +9 = 0, the halfword +0xA = 0 and Actor_action_flags_reset(rec) (stores in this
  *     order); else Actor_try_weapon_request(rec, 1), then Actor_try_jump_with_recovery, Actor_try_walk_backward(rec, 0), Actor_try_move_back(rec, 0), the first to answer non-zero ends it; then held & (+0x124) zero: the
  *     default above; held & (+0x134) zero: end; else +9 = 1 and the halfword +0xA = 0;
- *   - d = 1 and d = 3: m = +0x12C | +0x12E; the same mask test, then (held & m) == m, then func_80041044(rec) non-zero: the default below. Actor_try_weapon_request(rec, 1), Actor_try_jump_with_recovery (end
+ *   - d = 1 and d = 3: m = +0x12C | +0x12E; the same mask test, then (held & m) == m, then Actor_test_held_weapon_request(rec) non-zero: the default below. Actor_try_weapon_request(rec, 1), Actor_try_jump_with_recovery (end
  *     when non-zero); held & (+0x134) zero: Actor_try_move_forward, then (d = 1: Actor_try_move_back, Actor_try_move_right; d = 3: Actor_try_move_left, Actor_try_move_back) with arg 0 (end when non-zero), then
  *     x = held & (+0x12C for d = 1, +0x12E for d = 3) (non-zero: end, else the default); held & (+0x134) non-zero: the byte D_800C1B93 non-zero is the default, else the same x;
  *   - d = 2: the mask test without m; then edge & (+0x13A | +0x13C) non-zero: +0x176 = 2 when edge & (+0x13A) is non-zero, else 1, and the default; else Actor_try_jump_with_recovery (end when
@@ -14,7 +14,7 @@
  *     held & (+0x134) non-zero: D_800C1B93 non-zero is the default, else x = held & (+0x126);
  *   - any other d: the default. The default: the unsigned byte +0xA below 5: the byte +0xA = 5. "x": x zero is the default; else the unsigned byte +0xA below 5: +9 = 5, the halfword +0xA = 0
  *     and Actor_action_flags_reset(rec); in every case the end.
- * Every callee runs for real: Actor_try_weapon_request over the chain Weapon_dispatch_attack_request / Weapon_apply_attack_selection / Actor_anim_request / Weapon_select_normal_attack_animation / Weapon_select_special_attack_animation and Actor_test_pool_room over the pool, func_80041044 over
+ * Every callee runs for real: Actor_try_weapon_request over the chain Weapon_dispatch_attack_request / Weapon_apply_attack_selection / Actor_anim_request / Weapon_select_normal_attack_animation / Weapon_select_special_attack_animation and Actor_test_pool_room over the pool, Actor_test_held_weapon_request over
  * the table D_80089A88, the starters on the record, Actor_action_flags_reset.
  *
  * Expectations: (1) the literal rows `fixtures`: the complete image (the record's 0x900 bytes, the table window around D_80089A88, the pool, the counter bytes and the global bytes) = the initial
@@ -37,7 +37,7 @@ extern s8 D_800B5320[], D_800B56D8[];
 
 void Actor_action_choose_by_facing(u8 *rec);
 s32 Actor_try_weapon_request(u8 *rec, s32 arg1);
-s32 func_80041044(u8 *rec);
+s32 Actor_test_held_weapon_request(u8 *rec);
 s32 Actor_try_move_forward(u8 *rec);
 s32 Actor_try_move_left(u8 *rec, s32 arg1);
 s32 Actor_try_move_right(u8 *rec, s32 arg1);
@@ -160,7 +160,7 @@ typedef struct {
     int arm[5];                                    /* d = 0, 1, 2, 3, other */
     int gate0, gate1, gate2, gate3;                /* the mask test failed in the arm */
     int all_m1, all_m3;                            /* (held & m) == m in arms 1, 3 */
-    int e41044[2];                                 /* func_80041044 answered non-zero in arms 1, 3 */
+    int e41044[2];                                 /* Actor_test_held_weapon_request answered non-zero in arms 1, 3 */
     int b68;                                       /* Actor_try_weapon_request ran */
     int h6dc[4], h30c, h4fc[4], h380[3], h3d4[2], h468[2]; /* the starters that answered non-zero (6dc by arm) */
     int tail0_none, tail0_124miss, tail0_set, tail0_end; /* arm 0 after the starters */
@@ -288,7 +288,7 @@ L_A90:
         goto L_D78;
     }
     if (model_wrong != 5) {
-        v0 = func_80041044(r);
+        v0 = Actor_test_held_weapon_request(r);
         if (v0 != 0) {
             st->e41044[0]++;
             goto L_D78;
@@ -436,7 +436,7 @@ L_C5C:
         st->all_m3++;
         goto L_D78;
     }
-    v0 = func_80041044(r);
+    v0 = Actor_test_held_weapon_request(r);
     if (v0 != 0) {
         st->e41044[1]++;
         goto L_D78;
@@ -546,7 +546,7 @@ typedef struct {
     u16 held, edge;
     u8 c1b93;
     s8 i170, i171;
-    u8 t170, t171; /* the first bytes of the table rows i170 and i171 (func_80041044 and Actor_try_weapon_request read them) */
+    u8 t170, t171; /* the first bytes of the table rows i170 and i171 (Actor_test_held_weapon_request and Actor_try_weapon_request read them) */
     St in[16];
     St out[18];
 } Fx;
@@ -592,9 +592,9 @@ static const Fx fixtures[] = {
     {.name = "d1: +0x12C = +0x12E = 0x0C, held 0x05: held & m = 4 != m: proceeds (Actor_try_move_forward hits)", D0, .d = 1, .held = 0x05, .in = {H(0x12C, 0x0C), H(0x12E, 0x0C)},
      .out = {H(0x12C, 0x0C), H(0x12E, 0x0C), Z68, B(9, 2), H(0xA, 0), B(0x112, 0), B(0x113, 1)}},
     {.name = "d1: +0x12C = +0x12E = 0x0C, held 0x0C: held & m == m: the default", D0, .d = 1, .held = 0x0C, .in = {H(0x12C, 0x0C), H(0x12E, 0x0C)}, .out = {H(0x12C, 0x0C), H(0x12E, 0x0C), DF}},
-    {.name = "d1: func_80041044 via +0x13C and the row of +0x170 = 3 (byte 0): the default, no Actor_try_weapon_request", D0, .d = 1, .held = 0x81, .i170 = 3, .t170 = 0, .in = {B(0x170, 3)}, .out = {B(0x170, 3), DF}},
-    {.name = "d1: func_80041044 via +0x13A and the row of +0x171 = -2 (byte 0): the default", D0, .d = 1, .held = 0x41, .i171 = -2, .t171 = 0, .in = {B(0x171, 0xFE)}, .out = {B(0x171, 0xFE), DF}},
-    {.name = "d1: +0x13C held but the row of +0x170 nonzero: func_80041044 answers 0: Actor_try_move_forward hits", D0, .d = 1, .held = 0x81, .i170 = 3, .t170 = 7, .in = {B(0x170, 3)},
+    {.name = "d1: Actor_test_held_weapon_request via +0x13C and the row of +0x170 = 3 (byte 0): the default, no Actor_try_weapon_request", D0, .d = 1, .held = 0x81, .i170 = 3, .t170 = 0, .in = {B(0x170, 3)}, .out = {B(0x170, 3), DF}},
+    {.name = "d1: Actor_test_held_weapon_request via +0x13A and the row of +0x171 = -2 (byte 0): the default", D0, .d = 1, .held = 0x41, .i171 = -2, .t171 = 0, .in = {B(0x171, 0xFE)}, .out = {B(0x171, 0xFE), DF}},
+    {.name = "d1: +0x13C held but the row of +0x170 nonzero: Actor_test_held_weapon_request answers 0: Actor_try_move_forward hits", D0, .d = 1, .held = 0x81, .i170 = 3, .t170 = 7, .in = {B(0x170, 3)},
      .out = {B(0x170, 3), Z68, B(9, 2), H(0xA, 0), B(0x112, 0), B(0x113, 1)}},
     {.name = "d1: edge +0x138 (Actor_try_jump_with_recovery): +9 = 8, +0xA = 0", D0, .d = 1, .held = 0x01, .edge = 0x20, .out = {Z68, B(9, 8), H(0xA, 0)}},
     {.name = "d1: Actor_try_move_forward (held +0x124): +9 = 2, +0xA = 0, +0x112 = 0, +0x113 = 1", D0, .d = 1, .held = 0x01, .out = {Z68, B(9, 2), H(0xA, 0), B(0x112, 0), B(0x113, 1)}},
@@ -622,8 +622,8 @@ static const Fx fixtures[] = {
     {.name = "d3: held 0: the default", D0, .d = 3, .held = 0, .out = {DF}},
     {.name = "d3: held = +0x134 only: the default", D0, .d = 3, .held = 0x10, .out = {DF}},
     {.name = "d3: held & (+0x12C | +0x12E) == both: the default", D0, .d = 3, .held = 0x0D, .out = {DF}},
-    {.name = "d3: func_80041044 via +0x13C: the default", D0, .d = 3, .held = 0x81, .i170 = 3, .t170 = 0, .in = {B(0x170, 3)}, .out = {B(0x170, 3), DF}},
-    {.name = "d3: func_80041044 via +0x13A: the default", D0, .d = 3, .held = 0x41, .i171 = -2, .t171 = 0, .in = {B(0x171, 0xFE)}, .out = {B(0x171, 0xFE), DF}},
+    {.name = "d3: Actor_test_held_weapon_request via +0x13C: the default", D0, .d = 3, .held = 0x81, .i170 = 3, .t170 = 0, .in = {B(0x170, 3)}, .out = {B(0x170, 3), DF}},
+    {.name = "d3: Actor_test_held_weapon_request via +0x13A: the default", D0, .d = 3, .held = 0x41, .i171 = -2, .t171 = 0, .in = {B(0x171, 0xFE)}, .out = {B(0x171, 0xFE), DF}},
     {.name = "d3: edge +0x138 (Actor_try_jump_with_recovery): +9 = 8, +0xA = 0", D0, .d = 3, .held = 0x01, .edge = 0x20, .out = {Z68, B(9, 8), H(0xA, 0)}},
     {.name = "d3: Actor_try_move_forward (held +0x124): +0x112 = 0, +0x113 = 3", D0, .d = 3, .held = 0x01, .out = {Z68, B(9, 2), H(0xA, 0), B(0x112, 0), B(0x113, 3)}},
     {.name = "d3: Actor_try_move_left (held +0x12C): +0x112 = 1, +0x113 = 3", D0, .d = 3, .held = 0x04, .out = {Z68, B(9, 2), H(0xA, 0), B(0x112, 1), B(0x113, 3)}},
@@ -926,7 +926,7 @@ static void run_case(void) {
 }
 
 /* the model-only control: each wrong model must be rejected by the actual row runner on at least one row: 1 Actor_try_weapon_request gets 0, 2 arm 0 sets +9 = 1 whether or not +0x134 is held, 3 arm 0's mask leaves out
- * +0x13C, 4 arm 1's m is +0x12C alone, 5 arm 1 skips func_80041044, 6 arm 1's D_800C1B93 test is inverted, 7 arm 1's x is +0x12E, 8 arm 2 tests the held word where the asm tests the edge, 9 arm 2's
+ * +0x13C, 4 arm 1's m is +0x12C alone, 5 arm 1 skips Actor_test_held_weapon_request, 6 arm 1's D_800C1B93 test is inverted, 7 arm 1's x is +0x12E, 8 arm 2 tests the held word where the asm tests the edge, 9 arm 2's
  * +0x176 values are swapped, 10 the start wants +0xA <= 5, 11 the start compares +0xA as signed, 12 arm 3 runs Actor_try_move_back before Actor_try_move_left, 13 d = 1 and d = 3 swapped, 14 the dispatch is on d & 3,
  * 15 the default stores a halfword, 16 arm 0 skips Actor_try_walk_backward */
 #define N_WRONG 16

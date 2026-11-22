@@ -170,14 +170,15 @@ void func_800318D8(u8 *rec) {
     *rec = 0;
 }
 
-/* The same for the 16-slot pool at D_800BFB20 (0x10C bytes each) with the pending word D_80098A60 and the in-use word D_800989F0.
- * Native test: src/pc/functest/func_80031930.c, as func_800318D8. */
-void func_80031930(u8 *rec) {
-    u32 slot_index = (u32)(rec - D_800BFB20) / 0x10C;
+/* Queues a slot from the 16-record child-effect pool for release and clears its flag byte.
+ * Records its pending bit only while its in-use bit is set. The pool sweep clears the
+ * in-use bit later. Native test: src/pc/functest/Pool_defer_child_effect_free.c. */
+void Pool_defer_child_effect_free(u8 *slot) {
+    u32 slot_index = (u32)(slot - D_800BFB20) / 0x10C;
 
     D_80098A60 |= (1u << 31) >> PS1_SHIFT_COUNT(slot_index);
     D_80098A60 &= D_800989F0;
-    *rec = 0;
+    *slot = 0;
 }
 
 extern u8 D_800A3B40[]; /* extent unknown; incomplete array preserves absolute addressing */

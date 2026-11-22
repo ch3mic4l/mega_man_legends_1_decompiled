@@ -91,21 +91,21 @@ void Stg_entry_setup(void) {
     func_8002EA50(PS1_P(void, D_801149C8[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
     func_800371A0((u8 *)&D_80114A40[D_80114AD8[entry] * 2], (u8 *)&D_80114A18[entry * 10]);
-    func_8005DC10(0);
+    Map_overlay_select_stage_row(0);
     func_801004E4();
 }
 
-void func_8001DEE4(void);
+void Scene_clear_spawned_actor_tracking(void);
 void func_8001E4C4(u8 *arg0, u8 *arg1);
 extern s32 D_800989FC;
 extern s32 D_80114EE8;
 extern s32 D_80114EF0;
 extern s8 D_800C1B62[];
 
-/* Calls func_8001DEE4(), sets D_800989FC to 0, then calls func_8001E4C4(&D_80114EE8, &D_80114EF0 + D_800C1B62[0] * 8),
+/* Calls Scene_clear_spawned_actor_tracking(), sets D_800989FC to 0, then calls func_8001E4C4(&D_80114EE8, &D_80114EF0 + D_800C1B62[0] * 8),
  * the second argument counted in bytes. */
 void func_801004E4(void) {
-    func_8001DEE4();
+    Scene_clear_spawned_actor_tracking();
     D_800989FC = 0;
     func_8001E4C4((u8 *)&D_80114EE8, (u8 *)&D_80114EF0 + D_800C1B62[0] * 8);
 }

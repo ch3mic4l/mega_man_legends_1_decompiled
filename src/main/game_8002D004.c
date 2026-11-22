@@ -116,11 +116,12 @@ void Model_table_entry_set(u32 model, u32 index, u8 *value) {
     slot[1] = ((u32 *)value)[1];
 }
 
-/* Finds an 8-byte entry of a model's packed table, like Model_table_entry but for the other table: `model` is the model's address as a word (C1), `index` packs three byte indices: the top byte picks
- * a word of the model at +0x70, which holds the address of a block of 0x14-byte rows; byte 1 picks the row, the word at +0x24 of the row is the base of the entries, byte 0 picks the entry
- * (8 bytes each). Returns the entry's address. */
-u8 *func_8002D2DC(u32 model, u32 index) {
-    u32 block = *PS1_P(u32, model + (index >> 24) * 4 + 0x70); /* PS1-layout: the word table at +0x70 */
+/* Finds an 8-byte entry in the model's secondary table.
+ * The top byte selects a block through the model's +0x70 table.
+ * Byte 1 selects the 0x14-byte row, whose +0x24 word points to the entries.
+ * Byte 0 selects the entry within that array. */
+u8 *Model_secondary_table_entry(u32 model_addr, u32 index) {
+    u32 block = *PS1_P(u32, model_addr + (index >> 24) * 4 + 0x70); /* PS1-layout: the word table at +0x70 */
     u32 entries = *PS1_P(u32, block + ((index >> 8) & 0xFF) * 0x14 + 0x24); /* PS1-layout: row, then the word at +0x24 */
 
     return PS1_P(u8, entries + (index & 0xFF) * 8);
@@ -186,22 +187,24 @@ u32 *func_8002D464(void) {
     return PS1_P(u32, prim);
 }
 
-/* func_8002D464 for the 0x20-byte primitives (the line buffer; shl_08's trail uses it): takes the next one from the cursor at scratchpad 0x70, queues its address in D_800BE6D8 and returns it;
- * 0 when the queue (count D_800988FC) already holds 0x100. */
-u32 *func_8002D4B8(void) {
+/* Takes a 0x20-byte slot for a shaded line from the scratchpad cursor at 0x70.
+ * Appends its address to D_800BE6D8 and advances the cursor and queue count.
+ * When the queue holds 256 entries, returns the mapped PS1 address zero.
+ * The trail and spark callers write through the result in either case. */
+u32 *Effect_take_line_primitive(void) {
     s32 count = D_800988FC;
     u32 *cursor;
-    u32 prim;
+    u32 primitive_address;
 
     if ((u32)count >= 0x100) {
-        return PS1_P_LOW(u32, 0); /* the caller never tests it */
+        return PS1_P_LOW(u32, 0);
     }
     cursor = MEMMAP_PTR(SCRATCHPAD(0x70));
-    prim = *cursor;
+    primitive_address = *cursor;
     D_800988FC = count + 1;
-    D_800BE6D8[count] = prim;
-    *cursor = prim + 0x20;
-    return PS1_P(u32, prim);
+    D_800BE6D8[count] = primitive_address;
+    *cursor = primitive_address + 0x20;
+    return PS1_P(u32, primitive_address);
 }
 
 #ifdef NON_MATCHING
@@ -1090,7 +1093,7 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
     if (pool_mask & 8) {
         POOL_STEP(D_800BFB20, 0x10, 0x10C, D_800989F0[0], {
             func_80052528(PS1_A(rec));
-            func_80031930(rec);
+            Pool_defer_child_effect_free(rec);
         });
     }
     if (pool_mask & 0x10) {
@@ -1264,7 +1267,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
                         Pool_shift_dual_positions(rec08, offset);
                     }
                 } else {
-                    func_80031930(rec08);
+                    Pool_defer_child_effect_free(rec08);
                 }
             }
         }
@@ -1468,7 +1471,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", Table_lookup_entry);
 
 void func_80052528(s32 arg0);
 void func_80031824(u8 *rec);
-void func_80031930(u8 *rec);
+void Pool_defer_child_effect_free(u8 *rec);
 
 /* Frees the live records of the actor pools whose pointer word (+0x88 in the four big pools, +0x14 in the two small ones) does not lie in the entry area
  * (above ENTRY_AREA_BELOW): the pools D_8009F108, D_800C3580, D_800BFB20, D_8009CF88 and D_800BF118 first call func_80052528 with the record's address, then
@@ -1502,7 +1505,7 @@ void Pool_free_below_entry_area(u8 *unused) { /* the asm takes no argument; st05
     for (i = 0; i < 0x10; i++, rec += 0x10C) {
         if ((s32)(bits << i) < 0 && *(u32 *)(rec + 0x88) <= ENTRY_AREA_BELOW) { /* PS1-layout */
             func_80052528(PS1_A(rec));
-            func_80031930(rec);
+            Pool_defer_child_effect_free(rec);
         }
     }
     rec = D_8009CF88;
@@ -1553,27 +1556,29 @@ s32 *Offset_rotate_y(s32 *out, s32 yaw, s16 forward, s16 up, s16 side);
 /* Moves the actor record by a rotated offset: Offset_rotate_y turns (forward, up, side) by the angle at +0x56 into a 4-word vector (the fourth
  * word is a pad it still writes); the first three are added to the fixed-point position at +0x1C; func_80030150 then refreshes the
  * 16-bit position at +0x14 from it. */
-void func_8002FEA4(u8 *arg0, s32 arg1, s32 arg2, s32 arg3) {
-    s32 off[4]; /* a VECTOR: Offset_rotate_y writes all four words */
+void func_8002FEA4(u8 *actor, s32 forward, s32 up, s32 side) {
+    s32 offset[4]; /* a VECTOR: Offset_rotate_y writes all four words */
 
-    Offset_rotate_y(off, *(s16 *)(arg0 + 0x56),  arg1,  arg2,  arg3); /* PS1-layout */
-    *(s32 *)(arg0 + 0x1C) += off[0];
-    *(s32 *)(arg0 + 0x20) += off[1];
-    *(s32 *)(arg0 + 0x24) += off[2];
-    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
+    Offset_rotate_y(offset, *(s16 *)(actor + 0x56),  forward,  up,  side); /* PS1-layout */
+    /* PS1-layout: fixed-point position words at +0x1C, +0x20 and +0x24. */
+    *(s32 *)(actor + 0x1C) += offset[0];
+    *(s32 *)(actor + 0x20) += offset[1];
+    *(s32 *)(actor + 0x24) += offset[2];
+    func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values);
 }
 
-/* The player's step of a scripted move (the stage objects' cut-scene handlers call it with 0x50 or 0x200 and two zeros): like func_8002FEA4, but on the player's saved position. The offset (forward, up,
- * side) is turned by the heading in pl->rot.y by Offset_rotate_y (arguments narrowed to halfwords), added to the saved fixed-point position (savedFix, +0x428) and that is rounded into the saved 16-bit
- * position (savedPos, +0x438) by func_80030150; the record's own position (+0x14) is not touched here. No result. What the saved position is for was not read (the name stays `func_`). */
-void func_8002FF34(PL_WORK *pl, s32 forward, s32 up, s32 side) {
-    s32 off[4]; /* a VECTOR: Offset_rotate_y writes all four words */
+/* Scripted moves in st03 and st05 pass 0x50 or 0x200 along the player's heading.
+ * Add the rotated offset to savedFix (+0x428) and derive savedPos (+0x438)
+ * from the result. Player_step_input copies both back into the live pose
+ * on scripted or cleared input when bit 0x10 of fBD requests the restore. */
+void func_8002FF34(PL_WORK *player, s32 forward, s32 up, s32 side) {
+    s32 offset[4]; /* a VECTOR: Offset_rotate_y writes all four words */
 
-    Offset_rotate_y(off, pl->rot.y,  forward,  up,  side);
-    pl->savedFix.x += off[0];
-    pl->savedFix.y += off[1];
-    pl->savedFix.z += off[2];
-    func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
+    Offset_rotate_y(offset, player->rot.y,  forward,  up,  side);
+    player->savedFix.x += offset[0];
+    player->savedFix.y += offset[1];
+    player->savedFix.z += offset[2];
+    func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
 }
 
 /* Rotate a local offset by heading and add it to the fixed-point
