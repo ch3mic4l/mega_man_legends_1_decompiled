@@ -240,7 +240,7 @@ extern u8 D_800B5558[];
  * with 0xFFF first), copies pos to f2C8.pos, zeroes f2C8.f08/f0C/f10/f14 and f0B, adds 1 to f08 and calls func_80032304(rec, 0, 0) and func_800334C4(rec).
  * Finally the vector (0, 0, -0x1000) goes through ApplyMatrix with the matrix at f160 and VectorNormalS stores the result at +0x44. */
 /* FAKEMATCH(frame-pad): the unused pad[4] covers the 0x10 bytes between the SVECTOR and the VECTOR, with no same-file sibling (refused 2026-11-01 / 11-07); functest st06_func_80114988 */
-void func_80114988(StgRec *rec) {
+void Stg_init_contact_approach(StgRec *rec) {
     SVECTOR dir;
     s32 pad[4]; /* unused: the original's VECTOR sits 0x10 bytes above the SVECTOR */
     VECTOR dir_world;
@@ -536,55 +536,53 @@ void func_80115330(StgRec *obj) {
     func_80032488((u8 *)obj);
 }
 
-/* State machine on f09. f09 == 0: sets f09 = 1, state = 0x1E, f0B = 3, f46 = -0x40, f44 = 0, f4E = 2 and continues as for f09 == 1.
- * f09 == 1: calls func_8002FEA4(r, f44 * 0x10, f46 * 0x10, 0), f46 += f4E; when func_8004B414(r) & 0x1000 is set it calls
- * func_8001A050(0x155, &pos), decrements f0B, sets f46 = -0x40, doubles f4E and does f09 += 1 once f0B reaches 0. Then it toggles state:
- * at 0 it calls func_8001DA8C(0x640) and func_8001DA8C(0x51) and increments it, otherwise it decrements it. Ends with func_80032488(r).
- * Any other f09 only calls func_80032488(r). */
-void func_801153B0(StgRec *r) {
+/* Bounces the actor three times, playing an impact cue and
+ * increasing acceleration each time. Pulses scene flags 0x640
+ * and 0x51 while the bounce phase is active. */
+void St06_step_actor_three_bounces(StgRec *actor) {
     u8 step; /* narrow: widening it to u32/s32 changes 8 lines and shrinks the function from 308 to 300 bytes */
     u8 cnt; /* narrow: widening it to u32/s32 changes 6 lines and shrinks the function from 308 to 304 bytes */
     s32 idx;
 
-    step = r->f09;
+    step = actor->f09;
     idx = step;
     if (idx != 1) {
         /* two separate tests with the same exit, kept apart: a switch or one merged test orders the compares differently */
         if (idx >= 2) {
-            func_80032488((u8 *)r);
+            func_80032488((u8 *)actor);
             return;
         }
         if (idx != 0) {
-            func_80032488((u8 *)r);
+            func_80032488((u8 *)actor);
             return;
         }
-        r->f09 = step + 1;
-        r->state = 0x1E;
-        r->f0B = 3;
-        r->f46 = -0x40;
-        r->f44 = 0;
-        r->f4E = 2;
+        actor->f09 = step + 1;
+        actor->state = 0x1E;
+        actor->f0B = 3;
+        actor->f46 = -0x40;
+        actor->f44 = 0;
+        actor->f4E = 2;
     }
-    func_8002FEA4((u8 *)r, (s16)((u16)r->f44 * 0x10), (s16)((u16)r->f46 * 0x10), 0);
-    r->f46 = r->f46 + r->f4E;
-    if (func_8004B414((u8 *)r) & 0x1000) {
-        func_8001A050(0x155, &r->pos);
-        cnt = r->f0B - 1;
-        r->f46 = -0x40;
-        r->f4E = (u16)r->f4E * 2;
-        r->f0B = cnt;
+    func_8002FEA4((u8 *)actor, (s16)((u16)actor->f44 * 0x10), (s16)((u16)actor->f46 * 0x10), 0);
+    actor->f46 = actor->f46 + actor->f4E;
+    if (func_8004B414((u8 *)actor) & 0x1000) {
+        func_8001A050(0x155, &actor->pos);
+        cnt = actor->f0B - 1;
+        actor->f46 = -0x40;
+        actor->f4E = (u16)actor->f4E * 2;
+        actor->f0B = cnt;
         if (cnt == 0) {
-            r->f09 = r->f09 + 1;
+            actor->f09 = actor->f09 + 1;
         }
     }
-    if (r->state == 0) {
+    if (actor->state == 0) {
         func_8001DA8C(0x640);
         func_8001DA8C(0x51);
-        r->state = r->state + 1;
+        actor->state = actor->state + 1;
     } else {
-        r->state = r->state - 1;
+        actor->state = actor->state - 1;
     }
-    func_80032488((u8 *)r);
+    func_80032488((u8 *)actor);
 }
 
 /* Sets f15E = 0x4210, then calls the handler D_80125554[f08](record). */
@@ -671,31 +669,30 @@ void func_80115764(ObjHdr *h) {
     PS1_FN(StgFxFn, D_80125568[fx_rec->f3])(fx_rec);
 }
 
-/* When f08 == 0: ORs 2 into f00, calls func_8002F9C4(r, 0), sets f158 = 0x04000400, the word at +0x15C = 0x400, f15E = 0x4210, f56 = 0x8C0,
- * calls func_800322A8(r, 3, 0) and f08 += 1. Every call: fFC = 0xB when (D_800C4C58 & 7) >= 4, else 1; pos2 = pos, fix2 = fix, rot2 = rot;
- * calls func_80032488(r). */
-void func_801157A0(StgFx *h) {
-    StgRec *r = (StgRec *)h;
+/* Sets up the effect model on its first step, then updates fFC
+ * from the shared counter, saves the pose and advances animation. */
+void St06_step_scene_effect_model(StgFx *effect) {
+    StgRec *actor = (StgRec *)effect;
 
-    if (r->f08 == 0) {
-        r->f00 |= 2;
-        func_8002F9C4((u8 *)r, 0);
-        r->f158 = 0x04000400;
-        STG_SET_SCALEZ_COLOUR(r, 0x400, 0);
-        r->f15E = 0x4210;
-        r->f56 = 0x8C0;
-        func_800322A8((u8 *)r, 3, 0);
-        r->f08 = r->f08 + 1;
+    if (actor->f08 == 0) {
+        actor->f00 |= 2;
+        func_8002F9C4((u8 *)actor, 0);
+        actor->f158 = 0x04000400;
+        STG_SET_SCALEZ_COLOUR(actor, 0x400, 0);
+        actor->f15E = 0x4210;
+        actor->f56 = 0x8C0;
+        func_800322A8((u8 *)actor, 3, 0);
+        actor->f08 = actor->f08 + 1;
     }
     if ((D_800C4C58 & 7) >= 4) {
-        r->fFC = 0xB;
+        actor->fFC = 0xB;
     } else {
-        r->fFC = 1;
+        actor->fFC = 1;
     }
-    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
-    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
-    ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
-    func_80032488((u8 *)r);
+    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+    ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+    func_80032488((u8 *)actor);
 }
 
 extern u32 D_8012556C[];
@@ -767,8 +764,9 @@ void func_80115A58(StgRec *r) {
 }
 
 /* Per-frame handler. Copies pos to pos2, fix.x/y/z/w to fix2 and rot to rot2; calls the handler D_80125580[f08](record, fix.w);
- * when f00 has the mask 0x02 set calls func_8002C8CC(r, 0xC, 0x200, 0). When f0B is nonzero calls func_80032488(r); otherwise sets f0B = 1. */
-void func_80115ABC(ObjHdr *obj) {
+ * when f00 has the mask 0x02 set calls func_8002C8CC(r, 0xC, 0x200, 0). When f0B is nonzero calls func_80032488(r); otherwise sets f0B = 1.
+ * The leashed object's per-frame wrapper (entry of D_80121BCC): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
+void Stg_leash_obj_run(ObjHdr *obj) {
     s32 fx, fy, fz;
     s32 fw;
     u8 started;
@@ -826,21 +824,23 @@ void Stg_leash_obj_init(StgRec *rec, s32 spare) {
     rec->f0B = 0;
 }
 
-/* spare is unused. f56 = (f56 + f66) & 0xFFF; decrements sub.f4 and, at 0, sets f08 = 3 and f09 = 0; then calls func_80115E04(r). */
-void func_80115CAC(StgRec *r, s32 spare) {
+/* spare is unused. f56 = (f56 + f66) & 0xFFF; decrements sub.f4 and, at 0, sets f08 = 3 and f09 = 0; then calls Stg_leash_obj_hover(r).
+ * Slot 1 of the leashed object's state table D_80125580: turns by f66 for the sub.f4 countdown, then slot 3 (Stg_leash_obj_return_home). */
+void Stg_leash_obj_wander(StgRec *r, s32 spare) {
     r->f56 = ((u16)r->f56 + (u16)r->f66) & 0xFFF;
     if (--r->sub.f4 == 0) {
         r->f08 = 3;
         r->f09 = 0;
     }
-    func_80115E04(r);
+    Stg_leash_obj_hover(r);
 }
 
 /* spare is unused. Stores func_800302E4(&pos, +0x364) >> 7 in the word at +0x350, then switches on f09.
  * Case 0: when that value (unsigned) is >= f0D (a signed byte, sign-extended) and f0D is nonzero, f09 += 1; otherwise falls into the reset.
  * Case 1: f56 = (f56 + func_80031BEC(&pos, +0x364, f56, f64)) & 0xFFF; stays while the value is >= 2, otherwise does the reset.
- * Reset: func_80115EE0(r), f08 = 1, f09 = 0. Ends with func_80115E04(r). */
-void func_80115D04(StgRec *r, s32 spare) {
+ * Reset: Stg_leash_obj_pick_wander(r), f08 = 1, f09 = 0. Ends with Stg_leash_obj_hover(r).
+ * Slot 3 of the leashed object's state table D_80125580: once it is f0D or more from home (+0x364) it turns back until it is there, then wanders again. */
+void Stg_leash_obj_return_home(StgRec *r, s32 spare) {
     s32 dist;
     s32 lim;
     u8 phase; /* NEEDED (formlint): as u32 or s32, 7 differing lines, size 224 -> 220 B */
@@ -862,12 +862,12 @@ void func_80115D04(StgRec *r, s32 spare) {
             break;
         }
 reset_state:
-        func_80115EE0(r);
+        Stg_leash_obj_pick_wander(r);
         r->f08 = 1;
         r->f09 = 0;
         break;
     }
-    func_80115E04(r);
+    Stg_leash_obj_hover(r);
 }
 
 /* State 2 of the leashed object's table (slot 0 Stg_leash_obj_init): the release.
@@ -881,8 +881,9 @@ extern u16 D_80125590[];
 /* A stage object keeps near the ground height func_80048E6C returns for it: it moves by its own step (f44, f46), and when func_80048DAC says it has left
  * (non-zero) the record is freed. Otherwise the height y at +0x16 is compared with the ground g: more than 0x64 above it, y drops to the ground plus a jitter
  * (0..7 table entries from the scratchpad's random halfword) less 0x64 and the step f46 is -0x10; more than 0x190 below it, y rises to the ground plus the jitter
- * less 0x190 and f46 is 0x10; in between y only gets the jitter added. */
-void func_80115E04(StgRec *r) {
+ * less 0x190 and f46 is 0x10; in between y only gets the jitter added.
+ * Called by Stg_leash_obj_wander and Stg_leash_obj_return_home: moves it by f44/f46 inside a height band over the ground; frees it once it leaves the area. */
+void Stg_leash_obj_hover(StgRec *r) {
     s32 ground;
     s16 g; /* the ground height narrowed to a halfword for the compares; the sum uses the raw result */
     s16 y; /* a halfword: as an s32 the compares and the sums change (17 listing lines) */
@@ -913,8 +914,9 @@ void func_80115E04(StgRec *r) {
     r->pos.y = y + jit;
 }
 
-/* Sets sub.f4 = (rand() & 0x7F) | 1, f46 = (rand() & 0xF) + 8 and f66 = (rand() & 0xF) - 8. */
-void func_80115EE0(StgRec *r) {
+/* Sets sub.f4 = (rand() & 0x7F) | 1, f46 = (rand() & 0xF) + 8 and f66 = (rand() & 0xF) - 8.
+ * Called by Stg_leash_obj_return_home: picks a random wander (count, rise step, turn step). */
+void Stg_leash_obj_pick_wander(StgRec *r) {
     r->sub.f4 = (rand() & 0x7F) | 1;
     r->f46 = (rand() & 0xF) + 8;
     r->f66 = (rand() & 0xF) - 8;
@@ -1128,40 +1130,39 @@ void func_80116570(StgRec *r) {
 
 extern s16 D_8012BA98;
 
-/* On state 0: animation 0xA, script 6 of the StgTabRec at +0x4E0 (func_80116A8C), D_8012BA98 = f56 = 0x400. At scene counter 0x10E or
- * 0x15E it switches to script 0x13 or 7. Every frame it turns f56 by -0x10 and steps D_8012BA98 by 0x10 (0x1000 wraps to 0), and sets
- * pos.x and pos.z on a circle of radius 0x80 from rcos and rsin of D_8012BA98. */
-void func_8011661C(StgRec *r) {
-    StgTabRec *tab;
+/* Start the orbit with script 6 and switch scripts at scene ticks 0x10E and 0x15E.
+ * Counter-rotate the actor as it circles the point (0x32, -0xFA). */
+void St06_step_scripted_actor_orbit(StgRec *actor) {
+    StgTabRec *script_table;
 
-    tab = (StgTabRec *)r->f4E0;
-    if (r->state == 0) {
-        func_800322A8((u8 *)r, 0xA, 0);
-        func_80116A8C(r, tab, 6);
+    script_table = (StgTabRec *)actor->f4E0;
+    if (actor->state == 0) {
+        func_800322A8((u8 *)actor, 0xA, 0);
+        func_80116A8C(actor, script_table, 6);
         D_8012BA98 = 0x400;
-        r->f56 = 0x400;
-        r->state++;
+        actor->f56 = 0x400;
+        actor->state++;
     }
     switch (D_800C4C58) {
     case 0x10E:
-        func_80116A8C(r, tab, 0x13);
+        func_80116A8C(actor, script_table, 0x13);
         break;
     case 0x15E:
-        func_80116A8C(r, tab, 7);
+        func_80116A8C(actor, script_table, 7);
         break;
     }
-    if (r->f56 == 0) {
-        r->f56 = 0xFF0;
+    if (actor->f56 == 0) {
+        actor->f56 = 0xFF0;
     } else {
-        r->f56 = r->f56 - 0x10;
+        actor->f56 = actor->f56 - 0x10;
     }
     if (D_8012BA98 == 0x1000) {
         D_8012BA98 = 0;
     } else {
         D_8012BA98 += 0x10;
     }
-    r->pos.x = ((s32)((u32)rcos(D_8012BA98) << 7) >> 12) + 0x32;
-    r->pos.z = ((s32)((u32)rsin(D_8012BA98) << 7) >> 12) - 0xFA;
+    actor->pos.x = ((s32)((u32)rcos(D_8012BA98) << 7) >> 12) + 0x32;
+    actor->pos.z = ((s32)((u32)rsin(D_8012BA98) << 7) >> 12) - 0xFA;
 }
 
 /* When state is 0: func_800322A8(r, 0xB, 0), pos = (0x28, 0, -0x78), f56 = 0x400, func_80116A8C(r, the StgTabRec at +0x4E0, 0x15), state += 1. While D_800C4C58 < 0xA, pos.x -= 4. */

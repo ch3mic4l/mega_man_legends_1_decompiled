@@ -29,7 +29,7 @@
 
 void Cd_state_read_chunks(void);
 void func_80017684(s32 *src, s32 *dst, s32 count);
-void func_800176A4(void *src, void *dst, s32 count);
+void Memory_copy_blocks16(void *src, void *dst, s32 count);
 void func_800176DC(void *src, void *dst, s32 blocks);
 
 #define D7A8 0x0987A8u   /* D_800987A8: the ring slot being consumed */
@@ -220,7 +220,7 @@ static void model(void) {
                         x = r32(rec + 0xC);
                         if (x < 0x140) {
                             n = ((r32(rec + 0x18) * r32(rec + 0x14)) >> 4) << 1;
-                            func_800176A4(host(rec + 0x100), host(IMG + ((x + (page_row(r32(rec + 0x10)) << 8)) << 1)), (s32)n);
+                            Memory_copy_blocks16(host(rec + 0x100), host(IMG + ((x + (page_row(r32(rec + 0x10)) << 8)) << 1)), (s32)n);
                             w32(D868, r32(D868) | (1u << (page_row(r32(rec + 0x10)) & 31)));
                         } else {
                             w16(RECT_, x);
@@ -249,7 +249,7 @@ static void model(void) {
                     x = r32(rec + 0xC);
                     if (x < 0x100) {
                         n = ((r32(rec + 0x18) * r32(rec + 0x14)) >> 4) << 1;
-                        func_800176A4(host(rec + 0x100), host(IMG + ((x + (page_row(r32(rec + 0x10)) << 8)) << 1)), (s32)n);
+                        Memory_copy_blocks16(host(rec + 0x100), host(IMG + ((x + (page_row(r32(rec + 0x10)) << 8)) << 1)), (s32)n);
                         w32(D868, r32(D868) | (1u << (page_row(r32(rec + 0x10)) & 31)));
                     } else {
                         w16(RECT_, x);
@@ -535,7 +535,7 @@ static void random_header(u32 s, u32 type) {
     case 4:
     case 9:
     case 10:
-        /* a page column copied by func_800176A4 (below 0x140 / 0x100) is even: its target is word-copied, an odd column an address error */
+        /* a page column copied by Memory_copy_blocks16 (below 0x140 / 0x100) is even: its target is word-copied, an odd column an address error */
         p[0] = rnd(4) == 0 ? (type == 1 && rnd(2) ? 0xFFFFFFFFu : 0x100 + rnd(0x300)) : 2 * rnd(type == 1 ? 0xA0 : 0x80);
         p[1] = (rnd(2) ? 0xF0 : 0x1E0) + rnd(16); /* page rows 0..15 */
         p[2] = 4 + rnd(13);

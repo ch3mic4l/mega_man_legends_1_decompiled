@@ -82,8 +82,8 @@ extern s8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
 extern u32 D_8011C338[], D_8011C3A4[];
 extern u32 D_80122470, D_80122474; /* stored addresses (u32 slots) */
 void func_8010C820(StgRec *);
-void func_80118960(StgRec *);
-void func_80118814(StgRec *);
+void St00_step_effect_piece_emitter(StgRec *);
+void St00_step_drifting_effect_piece(StgRec *);
 void func_80118518(StgRec *);
 void func_80118264(StgRec *);
 void StgFx_step_growing_fade(StgFx *);
@@ -107,7 +107,7 @@ void func_8001DA8C(u32);
 void func_80022FD4(u32 *);
 void func_8002EA50(u8 *, s32);
 void func_800371A0(u8 *, u8 *);
-void func_8005DC10(s32);
+void Map_overlay_select_stage_row(s32);
 typedef struct {
     u8 pad0[0x74];
     u32 ot;
@@ -149,11 +149,11 @@ extern s8 D_800A2D0B;
 void func_801009B0(TitleCtl *c);
 void func_80100A3C(TitleCtl *c);
 void func_80100A70(TitleCtl *c);
-void func_80100A94(TitleCtl *c);
+void St00_step_title_actor_cues(TitleCtl *c);
 void func_80100BE8(TitleCtl *c);
 void func_80100C30(TitleCtl *c);
 void func_80100D34(TitleCtl *c);
-void func_80100D6C(TitleCtl *c);
+void St00_step_title_sprite_effects(TitleCtl *c);
 void func_80100E9C(TitleCtl *c);
 void func_80100ECC(TitleCtl *c);
 /* Title controller state 5: sets up the 16 records of D_8011AE0C (each 0x14 bytes, a stored address per record from the table
@@ -1012,15 +1012,15 @@ void func_80104544(StgRec *rec) {
     rec->f20 += 0xFFFCF8B0;
 }
 
-/* Decrements the halfword at offset 0xC. At 0x1C the records at D_80122450 and D_80122454 get f08 = 2 and the results of
- * func_801185BC(record, +-0x14A, 0xA, 0x244, 1) replace them; at 4 it calls func_801185BC(record, +-0x14A, 0xA, 0x208, 2) twice; at 0 the records
- * at D_80122450 and D_80122454 get f08 = 2 and state is incremented. Every call adds 0xFFFEF8B0 to f20 and 3 to f56. */
-void func_801045EC(StgRec *rec) {
-    s32 t;
+/* Replaces the two attached effects on the first timer cue and emits
+ * a second pair on the next. Retires the attached pair when the timer
+ * expires while advancing the parent position and facing. */
+void St00_step_paired_effect_cues(StgRec *rec) {
+    s32 remaining;
 
-    t = *(u16 *)((u8 *)rec + 0xC) - 1; /* PS1-layout: halfword over f0C/f0D */
-    STG_SET_BYTE_PAIR_HALF(rec->f0C, rec->f0D, t);
-    if ((s16)t == 0x1C) {
+    remaining = *(u16 *)((u8 *)rec + 0xC) - 1; /* PS1-layout: halfword over f0C/f0D */
+    STG_SET_BYTE_PAIR_HALF(rec->f0C, rec->f0D, remaining);
+    if ((s16)remaining == 0x1C) {
         PS1_P(StgRec, D_80122450)->f08 = 2;
         PS1_P(StgRec, D_80122454)->f08 = 2;
         D_80122450 = PS1_A(func_801185BC(PS1_A(rec), 0x14A, 0xA, 0x244, 1));
@@ -1249,9 +1249,10 @@ void Stg_kind_actor_release(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-/* State 0: sets state = 1, fAC = 0, sub.f4 = 0x3C, f350 = 0 and clears mask 0x20 of sub.flags, then continues as state 1: decrements sub.f4 and
- * sets mask 0x01 of sub.flags once it is negative. */
-void func_80104DE8(StgRec *rec) {
+/* State 0 of the kind actor's f09 table (st00 D_8011BF38; the update calls it each frame). Waits: sets animation 0, the group
+ * counter +0x4 = 0x3C and f350 = 0, clears group flag 0x20, then counts +0x4 down and sets group flag 1 (state done; the update
+ * picks the next state) once it is below 0. */
+void Stg_kind_actor_wait(StgRec *rec) {
     StgSub *sub = &rec->sub;
 
     switch (rec->state) {
@@ -1271,8 +1272,10 @@ void func_80104DE8(StgRec *rec) {
     }
 }
 
-/* Switch on state. 0: state = 1, fAC = 1, f44 = 0x30, f4C = 4, sub.f4 = 0x32, the halfword at +0x34E = 0x19, f350 = 0 and clears mask 0x20 of sub.flags; falls into 1. 1: decrements sub.f6; below 0 it is reset to 0x19 and f44 to 0x30. f56 = (f56 + f66) & 0xFFF. func_8002FEA4(rec, f44, 0, 0), f44 += f4C, hit = func_8004B414(rec), pos.y = func_80048E6C(rec), f20 = pos.y << 16. Mask 0xF00 of hit turns f56 by 0x800 and restores pos and fix from pos2 and fix2. With d = pos.y - pos2.y: d at or above 0x21 restores pos and fix, sets f09 = 4, clears the halfword at +0x0A and returns; otherwise pos2.y - pos.y at or above 0x21 turns f56 by 0x800 and restores pos and fix. Then decrements sub.f4 and sets mask 1 of sub.flags once it is below 0. */
-void func_80104E64(StgRec *rec) {
+/* State 1 of the kind actor's f09 table (st00 D_8011BF38; the update calls it each frame). Wanders: walks forward at f44 (speeding
+ * up by f4C, reset every 0x19 frames), turns by the fixed step f66 and follows the ground height (func_80048E6C). A wall hit or a
+ * rise of 0x21 or more turns it round; a drop of 0x21 or more sends it to f09 = 4 (the fall). Sets group flag 1 after 0x32 frames. */
+void Stg_kind_actor_wander(StgRec *rec) {
     StgSub *sub = &rec->sub;
     s32 hit;
     s32 h;
@@ -1330,14 +1333,10 @@ void func_80104E64(StgRec *rec) {
     }
 }
 
-/* A state handler of an actor slot whose group sits at +0x348 (the twin of func_80104E64, which turns by a fixed step: this one chases the player; byte +0xA is the phase, 0 falls into 1).
- * Phase 0 sets +0xAC = 2, the heading step +0x44 = 0x100 (+0x4C = 0x10 added to it each frame), the group's +0x4 = 0xC and +0x8 = 0. Phase 1 counts +0x4 down (below 0: +0x44 = 0x100 and
- * +0x4 = 0xC again), turns +0x56 by func_80031BEC's angle toward the player (limit 0x30), moves the record by the byte +0xA6 (func_8002FEA4) and takes the height +0x16 from
- * func_80048E6C. func_8004B414 with bits 0xF00 turns the record round (+0x56 += 0x800) and restores the motion block from its second copy. A height more than 0x20 above +0x2E
- * restores it again and sends the record to +0x9 = 4 (+0xA, +0xB = 0, animation +0xAC = +0xAD); more than 0x20 below it turns the record round. Then, with +0x80 at most 0x1E847 and the
- * player inside the two windows of func_80031DCC (0x40 around +0x56, 0x400 around the player's yaw), the record goes to +0x9 = 5 (the same way); else, unless group flag 0x10 is set,
- * group flag 1 is set and 0x20 cleared. */
-void func_801050E8(StgRec *rec) {
+/* State 2 of the kind actor's f09 table (st00 D_8011BF38; the update calls it each frame). Chases the player: like
+ * Stg_kind_actor_wander, but turns toward the player (func_80031BEC, limit 0x30) instead of by a fixed step; a drop sends it to
+ * f09 = 4. Within distance 0x1E847 and facing the player (func_80031DCC) it goes to f09 = 5 (the leap). */
+void Stg_kind_actor_chase(StgRec *rec) {
     StgSub *sub = &rec->sub;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 step;

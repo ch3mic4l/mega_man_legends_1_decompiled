@@ -27,7 +27,7 @@ void func_80105C18(s32);
 s32 func_8003648C(void *, u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void func_801168C0(StgRec *);
+void Stg_leash_obj_hover(StgRec *);
 void func_801267B0(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
@@ -45,29 +45,29 @@ extern s8 D_800C1B61[], D_800C356D[];
 extern s8 D_800B5320[], D_800B5321[], D_800B55FE[];
 extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
-void func_8005DC10(s32);
+void Map_overlay_select_stage_row(s32);
 void func_80106B28(void);
 s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
-void func_80100B5C(TitleCtl *arg0);
+void Title_step_linked_actor_modes(TitleCtl *controller);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
 void func_80100D90(TitleCtl *h);
 void func_8003187C(u8 *rec);
-void func_801011A0(TitleCtl *h);
+void Title_open_message_05_and_release_actor(TitleCtl *h);
 void func_80101220(TitleCtl *arg0);
-void func_80101228(TitleCtl *h);
+void Title_open_message_0E_and_cue_paprika(TitleCtl *h);
 void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
 extern s8 D_8012E45C;
 extern s8 D_8012E45D;
-void func_8010127C(TitleCtl *h);
+void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
 void func_801013E0(StgHdlRec *arg0);
 void func_801016E8(TitleCtl *arg0);
 u8 *func_80031418(void);
 u8 *func_80031498(void);
 void func_80030150(s32 *, s16 *);
-void func_801016F0(void);
+void St05_spawn_tron_talk_point_and_paprika(void);
 extern u8 D_800A395A;
 extern u8 D_800A395B;
 extern s32 D_8012E874[0x1D];
@@ -82,7 +82,7 @@ void func_80101BE4(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
 void Pool_free_below_entry_area(u8 *);
 extern s16 D_800B51B8;
-void func_80101ED0(TitleCtl *h);
+void Title_request_stream_55(TitleCtl *handler);
 typedef struct {
     u8 pad0[0xA];
     s16 fA;         /* 0x0A */
@@ -115,12 +115,12 @@ extern s16 D_800B55F4;
 extern u8 D_800B55F8;
 extern s8 D_800B5318;
 extern s8 D_800B5319;
-void func_801021F4(TitleCtl *arg0);
-void func_80102374(TitleCtl *h);
+void St05_step_title_scene_channel_ramp(TitleCtl *arg0);
+void Title_step_actor_mode_5_and_fade(TitleCtl *handler);
 extern s8 D_800B5224[];
 extern s16 D_80137DA8;
-void func_801023AC(TitleCtl *h);
-void func_8010249C(TitleCtl *h);
+void Title_step_scene_player_arc(TitleCtl *h);
+void Title_finish_scene_player_arc(TitleCtl *h);
 void func_80102854(TitleCtl *h);
 void func_801028B8(TitleCtl *arg0);
 extern s16 D_800C3560;
@@ -140,15 +140,15 @@ void func_80102A6C(StgRec *arg0);
 void func_80103558(TitleCtl *arg0);
 void func_80103768(s32);
 void func_801037CC(u8 *);
-void func_80103560(TitleCtl *h);
-void func_80103744(StgRec *rec);
-void func_80103610(TitleCtl *h);
+void St05_step_intro_cursor_cues(TitleCtl *h);
+void St05_advance_intro_actor_mode(StgRec *rec);
+void St05_finish_intro_cursor_cues(TitleCtl *h);
 void func_80031988(u8 *arg0);
 extern u8 D_800A3B40[];
 extern u8 D_8012EF28[0x14];
-void func_80103660(TitleCtl *arg0);
+void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *arg0);
 extern u8 D_8012EF3C[];
-void func_801036C8(TitleCtl *h);
+void St05_spawn_intro_actor_on_cue(TitleCtl *h);
 void func_80103734(TitleCtl *arg0);
 void func_8010373C(TitleCtl *arg0);
 typedef struct {
@@ -263,7 +263,7 @@ void func_80107950(TitleCtl *h);
 s32 func_80107CC8(TitleCtl *c);
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 void func_80109E70(StgRec *arg0);
 extern u32 D_80130AAC[];
 void func_8010A814(ObjHdr *h);
@@ -406,7 +406,7 @@ void func_80110A00(StgRec *arg0);
 void func_80110B78(StgRec *arg0);
 extern u32 D_80131364[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_80110B98(ObjHdr *h);
+void Stg_actor_slot_run(ObjHdr *h);
 void func_80111430(u8 *arg0, u8 arg1);
 void func_80111450(u8 *arg0, u8 arg1);
 extern u32 D_8013136C[];
@@ -426,9 +426,9 @@ void func_80114CA0(StgRec *arg0);
 void func_80115DD8(StgRec *r);
 extern u32 D_801317DC[];
 typedef void StgFnW(StgRec *, u32);
-void func_80116768(StgRec *arg0);
+void Stg_leash_obj_wander(StgRec *arg0);
 void Stg_leash_obj_release(StgRec *arg0);
-void func_8011699C(StgRec *arg0);
+void Stg_leash_obj_pick_wander(StgRec *arg0);
 extern u32 D_801317FC[];
 void func_801169F0(ObjHdr *arg0);
 extern u32 D_80131808[];
@@ -455,7 +455,7 @@ void func_80118684(StgRec *arg0);
 extern u32 D_801318D8[];
 void St05_run_paprika_scene(StgRec *arg0);
 void func_801187DC(StgRec *arg0);
-void func_80118BD0(StgRec *arg0);
+void St05_step_paprika_turning_trail(StgRec *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80118D1C(StgRec *arg0);
 extern u32 D_801318F4[];
@@ -616,9 +616,9 @@ void func_8011A7C8(u8 *arg0, u8 *sub);
 void func_8011B094(StgRec *arg0);
 void func_8011B52C(StgRec *arg0);
 void func_8011B8F0(StgRec *arg0);
-void func_8011C9B0(StgRec *);
+void Stg_spawn_downtown_actor_shot(StgRec *);
 s32 func_8011D0E8(StgRec *, s32, s32);
-void func_8011BCF4(StgRec *arg0);
+void Stg_step_downtown_burst_fire(StgRec *arg0);
 void St05_step_ground_wave(StgRec *);
 void func_8011BF0C(StgRec *arg0);
 extern u32 D_80131A5C[];
@@ -670,8 +670,8 @@ extern u32 D_80132288[];
 void func_80124B7C(StgRec *arg0);
 void func_80124C8C(StgRec *arg0);
 void func_80124E28(u8 *arg0, s16 arg1);
-void func_80124E88(StgRec *arg0);
-void func_801251FC(StgRec *arg0);
+void St05_init_actor_at_floor(StgRec *arg0);
+void St05_step_slot_actor_tumble(StgRec *arg0);
 extern u32 D_801322A0[];
 void func_80125354(StgRec *arg0);
 void func_80125390(StgRec *arg0);
@@ -715,7 +715,7 @@ void func_801272A0(StgRec *arg0);
 void func_801272A8(StgRec *arg0);
 extern u32 D_80137618[];
 void func_801272B0(ObjHdr *h);
-/* The record func_801272EC sets up (PS1-layout, offsets in the comments): +0x18 is a MATRIX whose rotation part is five words, +0x44 the PS1 address of a
+/* The record Stg_tile_cube_init sets up (PS1-layout, offsets in the comments): +0x18 is a MATRIX whose rotation part is five words, +0x44 the PS1 address of a
  * 12-byte table entry (Model_table_entry on the model at +0x14) that receives eight colour words picked by the byte at +3. */
 typedef struct {
     u8 f00;
@@ -737,8 +737,8 @@ u8 *Model_table_entry(u32, u32);
 #define CUBE_W(o, n, v) (*PS1_P(u32, (o)->f44 + (n)) = (v))
 /* Sets up the record: bit 1 and 2 of its first byte, the bank wrapper on +3, an identity matrix turned about Y by the byte at +0xC, the colour 0x808080 at +0x40, and
  * (after the counter at +8 goes up by one) the table entry of the model at +0x14, whose words are filled with the colour pattern of kind +3 (0..3). */
-void func_801272EC(StgRec *arg0);
-void func_801275A4(StgRec *arg0);
+void Stg_tile_cube_init(StgRec *arg0);
+void Stg_tile_cube_wait_event_set(StgRec *arg0);
 void func_801278C8(StgRec *arg0);
 void func_801278D0(StgRec *arg0);
 extern u32 D_80137644[];
@@ -833,12 +833,12 @@ void Stg_stage_slots_run(ObjHdr *arg0);
 void func_80129DCC(StgRec *arg0);
 extern u32 D_80137754[];
 void func_8012A920(ObjHdr *h);
-void func_8012AA30(StgRec *arg0);
+void St05_step_actor_flag_670_wait(StgRec *arg0);
 extern u32 D_801378A0[];
 void func_8012B078(ObjHdr *arg0);
 void func_8012B298(StgRec *arg0);
 void func_8012B44C(StgRec *arg0);
-void func_8012B680(StgRec *arg0);
+void St05_set_trial_player_start_pose(StgRec *arg0);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 void func_8012B8FC(StgRec *arg0);
 void func_8001D854(u8);
@@ -848,7 +848,7 @@ extern s16 D_80098A72;
 extern s16 D_800AD146;
 void func_8012BBF8(StgRec *arg0);
 void Cd_enqueue_4_id(u32);
-void func_8012B544(StgRec *);
+void St05_spawn_kind_1F_rows(StgRec *);
 extern u8 D_801378BC[];
 extern u8 D_801378BD[];
 #ifdef NON_MATCHING
@@ -861,7 +861,7 @@ PS1_LAYOUT(StgCountRec, 0x30);
 extern StgCountRec D_800C1BA0[];
 #endif
 
-/* The st05 timed-trial kind (func_8012BD2C, func_8012BF74; table row f0E, entry index f0F): its word at +0x48 is a 32-bit timer, cleared
+/* The st05 timed-trial kind (St05_step_timed_trial_setup, St05_step_timed_trial; table row f0E, entry index f0F): its word at +0x48 is a 32-bit timer, cleared
  * as one word in state 3, counted up each frame while f0D is 0 (otherwise f0D itself counts down) and compared unsigned with
  * D_801379E4[f0F].limit[count] (m7-union1 R1). */
 typedef struct St05TrialRec {
@@ -875,14 +875,11 @@ PS1_LAYOUT(St05TrialRec, 0x4C);
 STATIC_ASSERT(STG_OFF(St05TrialRec, timer) == 0x48, st05trialrec_off_timer);
 #endif
 
-/* Sequence step of the st05 record (state byte +0xA, table row f0E, entry index f0F as a signed byte): state 0 requests the row's first message D_801378BC[f0E * 5];
- * state 1 waits for the message window (D_80098A58 bit 0x08000000) and reads the next entry from the row (D_801378BD + f0E * 5, indexed by the window word's low byte),
- * 0xFF ends the sequence (f09 cleared, state 0, f08 counted up), else it becomes f0F and sound 9 starts; state 2 waits for D_80098A72, then func_8002EE90(0x18, 0x80)
- * and func_8012B680; state 3 starts sound 1, func_8012B544 and clears f0C, the word at +0x48 and f0D; state 4 requests message index * 4 + count + 0x4E (count
- * from D_800C1BA0) once D_80098A72 and D_80098788 are 0; state 5 requests messages 0x39 and index * 4 + count + 0x64, queues the disc job 0x2001000D, goes back to
- * state 0 and counts f09 up. States 0 to 4 advance the state in every arm (the advance is written in each arm).
- * The count is the zero word of record f0F * 3 of D_800C1B94 (three Rec16 records per entry; f0F is 0..2, the entries of D_801378BD's rows). */
-void func_8012BD2C(StgRec *obj) {
+/* Reads the message selection for the trial row and sets the course entry.
+ * Starts the course, clears the timer and pre-start countdown, then queues
+ * the course messages. The attempt count is the first word of the
+ * three-Rec16 group at D_800C1B94[f0F * 3]. */
+void St05_step_timed_trial_setup(StgRec *obj) {
     switch (obj->state) {
     case 0:
         /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
@@ -916,13 +913,13 @@ void func_8012BD2C(StgRec *obj) {
     case 2:
         if (D_80098A72 == 0) {
             func_8002EE90(0x18, 0x80);
-            func_8012B680(obj);
+            St05_set_trial_player_start_pose(obj);
             obj->state += 1;
         }
         break;
     case 3:
         func_80017C30(1);
-        func_8012B544(obj);
+        St05_spawn_kind_1F_rows(obj);
         obj->f0C = 0;
         ((St05TrialRec *)obj)->timer = 0;
         obj->f0D = 0;
@@ -963,24 +960,20 @@ void func_8012BD2C(StgRec *obj) {
 extern u8 D_80138018;
 void func_80053AA4(s32 slot);
 u8 St05_test_gate_crossed(StgRec *r);
-s32 func_8012BA14(StgRec *r);
-/* When f0D (signed byte) is 0 adds 1 to the word at +0x48; otherwise subtracts 1 from f0D itself (first, when f0D is a multiple of 7:
- * func_8001A050(0x169, player pos)). Then switches on St05_test_gate_crossed(record). Result 1: state = 0, f09 += 1. Result 2: func_8001A050(0x16A, player pos),
- * D_80138018 = func_8012BA14(record), f09 += 1, and state = 3 if D_80138018 is nonzero and the count of entry f0F is 3 and
- * Sce_flag_test(f0F + 0x201) is 0 (else 2); with D_80138018 0 the same test gives 5 (else 4). Result 3: func_8001A050(0x167, ...), then as 0.
- * Result 0: when the word at +0x48 is at least D_801379E4[f0F].limit[count], state = 1 and f09 += 1. Last, when f09 is 2:
- * func_80053AA4(2), func_80053AA4(3), func_8001D854(0x40).
- * The count is the zero word of record f0F * 3 of D_800C1B94 (three Rec16 records per entry; f0F is 0..2, the entries of D_801378BD's rows). */
-void func_8012BF74(StgRec *obj) {
+s32 St05_insert_trial_time(StgRec *r);
+/* Counts down f0D before starting the frame timer, with a periodic cue.
+ * Uses St05_test_gate_crossed and the course limit to select the follow-up
+ * state. The attempt count and course flag select the gate-success message. */
+void St05_step_timed_trial(StgRec *obj) {
     s32 entry;
-    /* NEEDED (formlint): local `count`: s8 -> s32: 22 differing lines, size 640 -> 632 B. */
-    s8 count; /* stays s8 like the field f0D: widening it to s32 changes 23 lines */
+    /* NEEDED (formlint): local `countdown`: s8 -> s32: 22 differing lines, size 640 -> 632 B. */
+    s8 countdown; /* stays s8 like the field f0D: widening it to s32 changes 23 lines */
 
-    count = obj->f0D;
-    if (count == 0) {
+    countdown = obj->f0D;
+    if (countdown == 0) {
         ((St05TrialRec *)obj)->timer += 1;
     } else {
-        if (count % 7 == 0) {
+        if (countdown % 7 == 0) {
             func_8001A050(0x169, &((PL_WORK *)D_800B51B0)->pos);
         }
         obj->f0D -= 1;
@@ -992,7 +985,7 @@ void func_8012BF74(StgRec *obj) {
         break;
     case 2:
         func_8001A050(0x16A, &((PL_WORK *)D_800B51B0)->pos);
-        D_80138018 = func_8012BA14(obj);
+        D_80138018 = St05_insert_trial_time(obj);
         obj->f09 += 1;
         if (D_80138018 != 0) {
             /* NEEDED (formlint): cast `(s8)` removed: 1 differing line. */
@@ -1077,7 +1070,7 @@ void func_8005C24C(s32 value);
 
 void St05_set_message_value_by_count(StgRec *);
 
-/* Sequence step of the st05 record like func_8012C6A0 (state f0B, entry index f0F as a signed byte), with message 0x35: state 0 waits for func_80042238, sets the
+/* Sequence step of the st05 record like St05_step_message_37 (state f0B, entry index f0F as a signed byte), with message 0x35: state 0 waits for func_80042238, sets the
  * record up (St05_set_message_value_by_count), starts sound 7 and counts D_800C1BA0[index].count up to 3; state 1 jumps to state 3 when D_80138018 is 3 or more, otherwise (and once
  * the message window D_80098A58 bit 0x08000000 is free) requests message 2 after func_8005C24C(index * 3 + D_80138018); state 2 requests message index + 3;
  * state 3 waits for the window and sound slot 0, then func_8012B8FC resets the record.
@@ -1129,59 +1122,55 @@ void St05_step_message_35(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", St05_step_message_35);
 #endif
 
-/* Switch on f0B (index = f0F as a signed byte). 0: when func_80042238(player) is nonzero, calls func_8001DA8C(index + 0x201),
- * func_8005C218(D_801379E4[index].f28), func_8001E3F0(7), func_80053A08(0, 0x36) and f0B += 1. 1: when D_80138018 is below 3 and
- * mask 0x08000000 of D_80098A58 is clear: func_8005C24C(index * 3 + D_80138018), func_80053A08(0, 2), f0B += 1; when it is 3 or more, f0B = 3.
- * 2: when that mask is clear, func_80053A08(0, index + 3) and f0B += 1. 3: when the mask is clear and func_8001A0A8(0) is 0,
- * calls func_8001DA8C(index + 0x201) and func_8012B8FC(record). */
-void func_8012C4F4(StgRec *obj) {
-    switch (obj->f0B) {
+/* Sets the course flag and opens message 0x36 when the player is ready.
+ * The trial result selects whether to queue the course follow-up.
+ * Once the message window and sound are idle, resets the record. */
+void St05_step_message_36(StgRec *trial) {
+    switch (trial->f0B) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            func_8001DA8C((s8)obj->f0F + 0x201);
+            func_8001DA8C((s8)trial->f0F + 0x201);
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            func_8005C218(D_801379E4[(s8)obj->f0F].f28);
+            func_8005C218(D_801379E4[(s8)trial->f0F].f28);
             func_8001E3F0(7);
             func_80053A08(0, 0x36);
-            obj->f0B += 1;
+            trial->f0B += 1;
         }
         break;
     case 1:
         if (D_80138018 < 3U) {
             if (!(D_80098A58 & 0x08000000)) {
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-                func_8005C24C((s8)obj->f0F * 3 + D_80138018);
+                func_8005C24C((s8)trial->f0F * 3 + D_80138018);
                 func_80053A08(0, 2);
-                obj->f0B += 1;
+                trial->f0B += 1;
             }
         } else {
-            obj->f0B = 3;
+            trial->f0B = 3;
         }
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            func_80053A08(0, (s8)obj->f0F + 3);
-            obj->f0B += 1;
+            func_80053A08(0, (s8)trial->f0F + 3);
+            trial->f0B += 1;
         }
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000) && (func_8001A0A8(0) == 0)) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            func_8001DA8C((s8)obj->f0F + 0x201);
-            func_8012B8FC(obj);
+            func_8001DA8C((s8)trial->f0F + 0x201);
+            func_8012B8FC(trial);
         }
         break;
     }
 }
 
-/* Sequence step of the st05 record like func_8012C830 (state f0B, entry index f0F as a signed byte): state 0 waits for func_80042238, sets the record up
- * (St05_set_message_value_by_count), starts sound 7 and message 0x37 and counts D_800C1BA0[index].count up to 3; states 1 and 2 request message 2 (after func_8005C24C(index * 3 + D_80138018))
- * and message index + 3 once the window (D_80098A58 bit 0x08000000) is free; state 3 waits for the window and sound slot 0, then func_8012B8FC resets the record.
- * The request and the advance of f0B are written in every arm (cc1 merges the tails).
- * The count is the zero word of record f0F * 3 of D_800C1B94 (three Rec16 records per entry; f0F is 0..2, the entries of D_801378BD's rows). */
-void func_8012C6A0(StgRec *obj) {
+/* Waits for the player, then opens message 0x37 and credits the attempt
+ * up to three for this course. Queues the follow-up messages as the window
+ * frees, then resets the trial record once the sound slot is clear. */
+void St05_step_message_37(StgRec *obj) {
     u32 count;
 
     switch (obj->f0B) {
@@ -1223,41 +1212,40 @@ void func_8012C6A0(StgRec *obj) {
 }
 
 
-/* Sequence step of the st05 record (state byte f0B, entry index f0F as a signed byte): state 0 waits for func_80042238, sets flag 0x201 + index, starts
- * the table entry D_801379E4[index].f28 and sound 7, requests message 0x4D; state 1 waits for the message window (D_80098A58 bit 0x08000000), requests
- * message 2 after func_8005C24C(index * 3 + D_80138018); state 2 requests message index + 3 once the window is free; each advances f0B (the request and the
- * advance are written in every arm: a shared tail goto is what m2c made, cc1 merges the tails itself). State 3 waits for the window and sound slot 0, then func_8012B8FC resets the record. */
-void func_8012C830(StgRec *obj) {
-    switch (obj->f0B) {
+/* Sets the course flag and opens message 0x4D when the player is ready.
+ * Queues the course follow-ups as the window clears, then waits for the
+ * message and sound to finish before resetting the record. */
+void St05_step_message_4D(StgRec *trial) {
+    switch (trial->f0B) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            func_8001DA8C((s8)obj->f0F + 0x201);
+            func_8001DA8C((s8)trial->f0F + 0x201);
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            func_8005C218(D_801379E4[(s8)obj->f0F].f28); /* u8 table byte, widened by the s32 parameter */
+            func_8005C218(D_801379E4[(s8)trial->f0F].f28); /* u8 table byte, widened by the s32 parameter */
             func_8001E3F0(7);
             func_80053A08(0, 0x4D);
-            obj->f0B += 1;
+            trial->f0B += 1;
         }
         break;
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            func_8005C24C((s8)obj->f0F * 3 + D_80138018);
+            func_8005C24C((s8)trial->f0F * 3 + D_80138018);
             func_80053A08(0, 2);
-            obj->f0B += 1;
+            trial->f0B += 1;
         }
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            func_80053A08(0, (s8)obj->f0F + 3);
-            obj->f0B += 1;
+            func_80053A08(0, (s8)trial->f0F + 3);
+            trial->f0B += 1;
         }
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000) && (func_8001A0A8(0) == 0)) {
-            func_8012B8FC(obj);
+            func_8012B8FC(trial);
         }
         break;
     }

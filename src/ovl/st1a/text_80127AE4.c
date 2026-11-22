@@ -261,42 +261,42 @@ void func_8012800C(StgRec *record) {
     record->f0B = 0;
 }
 
-/* fx = func_80031734(); when it is non-NULL: flag = 1, kind = 0x37, f03 = 1, f38 = (f38.x + 0x400
+/* fx = Pool_take_classE0_object(); when it is non-NULL: flag = 1, kind = 0x37, f03 = 1, f38 = (f38.x + 0x400
  * as s16, f38.y, f38.z) of rec; the word at +0x44 of the new record = the address of rec, and the
  * word at +0x44 of rec = the address of the new record. */
 void func_8012806C(StgRec *rec) {
     StgRec *new_rec;
-    u16 z;
+    u32 z;
 
-    new_rec = (StgRec *)func_80031734();
+    new_rec = (StgRec *)Pool_take_classE0_object();
     if (new_rec != NULL) {
         ((ObjHdr *)new_rec)->flag = 1;
         ((ObjHdr *)new_rec)->kind = 0x37;
         new_rec->f03 = 1;
-        new_rec->f38.x = (s16)((u16)rec->f38.x + 0x400);
-        new_rec->f38.y = (u16)rec->f38.y;
-        z = (u16)rec->f38.z;
+        new_rec->f38.x = (u16)rec->f38.x + 0x400;
+        new_rec->f38.y = rec->f38.y;
+        z = (u16)rec->f38.z; /* NEEDED: cast (u16) removed: 1 differing line (formlint). */
         *(u32 *)((u8 *)new_rec + 0x44) = PS1_A(rec); /* PS1-layout: a word over f44 and f46 */
         new_rec->f38.z = z;
         *(u32 *)((u8 *)rec + 0x44) = PS1_A(new_rec); /* PS1-layout: a word over f44 and f46 */
     }
 }
 
-/* fx = func_80031734(); when it is non-NULL: flag = 1, kind = 0x37, f03 = 3, f38 = (f38.x, f38.y,
+/* fx = Pool_take_classE0_object(); when it is non-NULL: flag = 1, kind = 0x37, f03 = 3, f38 = (f38.x, f38.y,
  * f38.z) of rec; the word at +0x44 of the new record = the address of rec, and the word at +0x44
  * of rec = the address of the new record. */
 void func_801280DC(StgRec *rec) {
     StgRec *new_rec;
-    u16 z;
+    u32 z;
 
-    new_rec = (StgRec *)func_80031734();
+    new_rec = (StgRec *)Pool_take_classE0_object();
     if (new_rec != NULL) {
         ((ObjHdr *)new_rec)->flag = 1;
         ((ObjHdr *)new_rec)->kind = 0x37;
         new_rec->f03 = 3;
-        new_rec->f38.x = (u16)rec->f38.x;
-        new_rec->f38.y = (u16)rec->f38.y;
-        z = (u16)rec->f38.z;
+        new_rec->f38.x = rec->f38.x;
+        new_rec->f38.y = rec->f38.y;
+        z = (u16)rec->f38.z; /* NEEDED: cast (u16) removed: 1 differing line (formlint). */
         *(u32 *)((u8 *)new_rec + 0x44) = PS1_A(rec); /* PS1-layout: a word over f44 and f46 */
         new_rec->f38.z = z;
         *(u32 *)((u8 *)rec + 0x44) = PS1_A(new_rec); /* PS1-layout: a word over f44 and f46 */
@@ -882,7 +882,7 @@ void func_8012928C(StgRec *rec) {
 }
 
 #ifdef NON_MATCHING
-/* A 0x20-byte slot of the line buffer func_8002D4B8 hands out: a shaded 3D line (LINE_G2 code 0x52), as in shl_08 (PS1-layout, 0x20 bytes). */
+/* A 0x20-byte slot of the line buffer Effect_take_line_primitive hands out: a shaded 3D line (LINE_G2 code 0x52), as in shl_08 (PS1-layout, 0x20 bytes). */
 typedef struct {
     u32 xy0;   /* 0x00 */
     u32 rgb0;  /* 0x04, colour | code 0x52 */
@@ -895,9 +895,9 @@ typedef struct {
 } St1aSparkLine;
 PS1_LAYOUT(St1aSparkLine, 0x20);
 
-u32 *func_8002D4B8(void);
+u32 *Effect_take_line_primitive(void);
 
-/* Spark-line effect: queues one shaded 3D line in a slot of func_8002D4B8's buffer, from start_xy (depth start_z) to end_xy (depth end_z),
+/* Spark-line effect: queues one shaded 3D line in a slot of Effect_take_line_primitive's buffer, from start_xy (depth start_z) to end_xy (depth end_z),
  * each colour channel a random 6..13 times `bright`. */
 void Stg_fx_spark_line(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright) {
     St1aSparkLine *line;
@@ -909,7 +909,7 @@ void Stg_fx_spark_line(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 brig
     green = green * bright;
     blue = (rand() & 7) + 6;
     blue = blue * bright;
-    line = (St1aSparkLine *)func_8002D4B8(); /* no NULL check, as in the asm */
+    line = (St1aSparkLine *)Effect_take_line_primitive(); /* no NULL check, as in the asm */
     line->xy0 = start_xy;
     line->rgb1 = 0x10101;
     line->xy1 = end_xy;

@@ -28,7 +28,7 @@ extern s8 D_800C356D;
 void func_8001EC0C(void);
 void func_8001F070(void);
 
-void func_80108834(StgRec *);
+void Stg_leash_obj_hover(StgRec *);
 
 extern u8 D_80110054[];
 
@@ -81,7 +81,7 @@ void Stg_reset_tracking_and_set_yass_entry_flags(void);
 
 /* The set-up of the entry D_800C1B61 selects (the family skeleton, see st1b Stg_entry_setup): the list func_80022FD4 gets from D_8010F394, the
  * entry's row of the rectangle table to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and D_8010F754's word to 0x50, then
- * the spawn list (func_8002EA50), the block and record (func_800371A0), func_8005DC10(0) and the next step Stg_reset_tracking_and_set_yass_entry_flags. The entry-specific part:
+ * the spawn list (func_8002EA50), the block and record (func_800371A0), Map_overlay_select_stage_row(0) and the next step Stg_reset_tracking_and_set_yass_entry_flags. The entry-specific part:
  * scene flags 0x21B and 0x218 are set once the earlier flag 0x21A / 0x217 is set and the scene D_800C1B72 is 0xB or later; in entry 0 the player's
  * f44E becomes 1 (other entries 0) and, when flag 0x21B (else 0x218) is set, the 24 bytes D_8010F604 (else D_8010F5EC) are copied to D_8010F5D4
  * and func_8003AC9C gets Map_cell_tile(D_8010F90C) with 0x180300 (else 0x180200). */
@@ -130,11 +130,11 @@ void Stg_entry_setup(void) {
     func_8002EA50(PS1_P(u8, D_8010F58C[D_800C1B61[0]]), D_800C356D);
     rec = D_800C1B61[0];
     func_800371A0(&D_8010F85C[D_8010F8F4[rec] * 8], &D_8010F76C[rec * 40]);
-    func_8005DC10(0);
+    Map_overlay_select_stage_row(0);
     Stg_reset_tracking_and_set_yass_entry_flags();
 }
 
-void func_8001DEE4(void);
+void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 extern u8 D_80110094[];
@@ -144,7 +144,7 @@ extern u8 D_8011009C[];
  * Yass entry's eight-byte flag row. */
 void Stg_reset_tracking_and_set_yass_entry_flags(void) {
     D_800989FC = 0;
-    func_8001DEE4();
+    Scene_clear_spawned_actor_tracking();
     func_8001E4C4(D_80110094, D_8011009C + D_800C1B62[0] * 8);
 }
 
@@ -618,8 +618,9 @@ void func_800322A8(u8 *, s32, s32);
 void Stg_actor_shadow_step(u8 *obj);
 /* Entry 0 of the mode table D_80113E84: set-up of the object the throw makes (st05 Stg_step_companion_throw). Sets the scale words, colour, sub flags
  * 0x10E, f37E = 0x12C, f78 = D_80113EA4 and f6E/fB0/fB2 from byte 0x18 of its kind row, clears its work fields; f03 = 0, 1 or 2 sets mode 1
- * with f09 = 0, 2 or 3 and starts animation 0 (1 also clears flags mask 0x100). Then Stg_actor_shadow_step. Same asm: st05 func_8010A860. */
-void func_80101384(u8 *hdr) {
+ * with f09 = 0, 2 or 3 and starts animation 0 (1 also clears flags mask 0x100). Then Stg_actor_shadow_step. Same asm: st05 Stg_hopper_init.
+ * Slot 0 of the hopping actor's three-entry state table D_80113E84 (slot 1 its shadow step, which runs the five-entry mode table). */
+void Stg_hopper_init(u8 *hdr) {
     StgRec *obj = (StgRec *)hdr;
     StgTail348 *sub;
 
@@ -735,8 +736,9 @@ void Stg_actor_shadow_release(u8 *rec) {
 }
 
 /* Case 0 sets state = 1 and fAC = 0 and falls into case 1. Case 1: sets mask 0x01 of the flags at
- * +0x348 when its mask 0x10 is set or the word at +0x35C has a nonzero low 24 bits. */
-void func_801017B4(StgRec *obj) {
+ * +0x348 when its mask 0x10 is set or the word at +0x35C has a nonzero low 24 bits.
+ * Mode 0 of the hopping actor's mode table St10_shadow_handlers: waits for a hit (or damage taken this frame), then sets the flag that sends it to mode 4. */
+void Stg_hopper_wait_hit(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     u8 state = obj->state;
 
@@ -757,8 +759,9 @@ void func_801017B4(StgRec *obj) {
  * into 1: f4 counts down, returns while >= 0 (func_8002FEA4 and func_8004B414 run only at 0 and
  * 1), at < 0 sets f4 = 7, fAC = 0x22 and falls into 2: f46 = (4 - f4) * 8, func_8002FEA4, then
  * func_8004B414; hit mask 0xF00 zeroes f44, mask 0x1000 with f4 <= 0 sets f4 = 0x12, fAC = 0x23,
- * state 3. 3 counts f4 down and at < 0 sets f110 = 6 and flags |= 0x109. */
-void func_80101820(StgRec *obj) {
+ * state 3. 3 counts f4 down and at < 0 sets f110 = 6 and flags |= 0x109.
+ * Mode 1 of the hopping actor's five-entry mode table St10_shadow_handlers: a short, flat hop forward, landing on a hit (mask 0x1000). */
+void Stg_hopper_hop_short(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     u16 countdown; /* matching: countdown stays u16 (widening it turns the two countdown loads from lhu into lh) */
     s32 next_countdown;
@@ -817,7 +820,7 @@ void func_80101820(StgRec *obj) {
     }
 }
 
-/* Same shape as func_80101820 with states 0-4: 0 sets fAC = 0x25, f44 = -0xB, f110 = 7, f4 = 4; 1
+/* Same shape as Stg_hopper_hop_short with states 0-4: 0 sets fAC = 0x25, f44 = -0xB, f110 = 7, f4 = 4; 1
  * waits on f4 (func_8002FEA4/func_8004B414 only at 0 and 1), then f4 = 0xB, fAC = 0x26; 2 sets f46
  * = (8 - f4) * 8, steps and tests (mask 0xF00 zeroes f44; mask 0x1000 with f4 <= 0 sets f4 = 0x26,
  * fAC = 0x27); 3 waits on f4, then f4 = 0x11, fAC = 0x28; 4 waits on f4, then flags |= 0x109, f110
@@ -928,8 +931,9 @@ PS1_LAYOUT(St10Tail348b, 0x38);
  * hit mask 0x1000 plays 0xDA, sets f44 = 0x60, f46 = -0x200 and state++, and only when sub flags mask 0x40 is clear it
  * also
  * sets that mask and, when mask 0x80 was already set and f34 < 3, does f34++ and func_80047228, then sets mask 0x80.
- * Case 3: when fA4 is 0, f0B = 0, fAC = 5, state++. */
-void func_80101BE8(StgRec *obj) {
+ * Case 3: when fA4 is 0, f0B = 0, fAC = 5, state++.
+ * Mode 3 of the hopping actor's mode table St10_shadow_handlers: bounces high (f46 -0x300), dropping a pickup (func_80047228) on landings, up to three. */
+void Stg_hopper_bounce_drop(StgRec *obj) {
     St10Tail348b *t = (St10Tail348b *)((u8 *)obj + 0x348); /* PS1-layout */
     StgFx *fx;
     s32 i;
@@ -1027,9 +1031,10 @@ enter_fall:
  * pos.y / f20 from the ground height (func_80048E6C). A wall hit (mask 0xF00) or a height change over 0x10 from pos2 restores pos and fix
  * and half-turns. When the low nine bits of the sub f2/cnt halfword are 0 it sets f09 = 1 and clears state and f0B. */
 /* D7 R2 (user 2026-11-11): the asm forms &rec->sub in s2 at entry (addiu s2, s1, 0x348) and keeps it across the four calls for its one
- * read (lhu 0x2(s2), the f2/cnt halfword: STG_GET_BYTE_PAIR_HALF, user 2026-11-10 question 31); tail is a real member's own type. */
+ * read (lhu 0x2(s2), the f2/cnt halfword: STG_GET_BYTE_PAIR_HALF, user 2026-11-10 question 31); tail is a real member's own type.
+ * Mode 4 of the hopping actor's mode table St10_shadow_handlers: chases the player on the ground (speed 0xC0), turning back off walls and ledges, until mode 1. */
 /* FAKEMATCH(D7): the real member &rec->sub is formed at entry and read once (the f2/cnt halfword) after four calls; D7 R2 covers exactly one call (D7, refused 2026-11-02; R2 scope 2026-11-11 11:25) */
-void func_80101F5C(StgRec *rec) {
+void Stg_hopper_chase_player(StgRec *rec) {
     s32 hit;
     s32 height;
     StgSub *tail = &rec->sub;
@@ -2820,8 +2825,9 @@ s32 func_80105360(StgRec *record) {
 extern u32 D_8011467C[];
 
 /* pos2/fix2/rot2 = pos/fix/rot, calls D_8011467C[f03](obj), and when f00 has mask 0x02 calls
- * func_8002C8CC(obj, 0xC, 0x200, 0). */
-void func_801053EC(ObjHdr *h) {
+ * func_8002C8CC(obj, 0xC, 0x200, 0).
+ * Entry of the kind table D_8010F024: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
+void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgMove *m = (StgMove *)obj;
 
@@ -2838,8 +2844,9 @@ extern u8 D_8011468C[];
 
 /* Init of a stage object (not known): f54/f58 = 0, f64 = 0x40, mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210,
  * f78 = D_8011468C; pos.y and the 16.16 f20 take the height func_80048E6C gives; f360 = 0xA, f44 = 0x80, f354.x = 0x80; the work fields (sub,
- * f350/f352, f362/f364, f6E, fB0, fB2, f10, f74, f46, f48, f09, f0C) are cleared. Same asm in st03, st0a, st0c and st10 (family F92). */
-void func_801054B8(u8 *rec) {
+ * f350/f352, f362/f364, f6E, fB0, fB2, f10, f74, f46, f48, f09, f0C) are cleared. Same asm in st03, st0a, st0c and st10 (family F92).
+ * Called by Stg_talk_npc_step (f08 0) and the overlay's other NPC states: the talking NPC's shared set-up (ground height, scale, colour, f78 row). */
+void Stg_talk_npc_setup(u8 *rec) {
     StgRec *obj = (StgRec *)rec;
     s32 height;
 

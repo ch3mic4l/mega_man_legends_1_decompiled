@@ -85,7 +85,7 @@ void func_80105D08(StgRec *arg0);
 void func_80106418(u8 *arg0);
 void func_80063BC8(s32, s32, s32, s32);
 void func_80042314(u8 *);
-void func_801080F4(StgRec *);
+void Stg_interactive_object_setup(StgRec *);
 s32 func_80108B24(StgRec *);
 s32 func_80108B70(StgRec *arg0);
 
@@ -99,7 +99,7 @@ void func_80108290(StgRec *obj, s32 *unused) /* the handler table passes a secon
     pl = (PL_WORK *)D_800B51B0;
     switch (st) {
     case 0:
-        func_801080F4(obj);
+        Stg_interactive_object_setup(obj);
         obj->f08 = obj->f08 + 1;
         /* fallthrough */
     case 1:
@@ -219,8 +219,9 @@ extern u32 D_80115AFC[];
 /* State handler of a stage object (StgFn2; the second argument is not used): copies fAC to fAD, sets f15E to 0x4210; unless
  * f08 is 0 it sets bit 1 of the group word f308 from func_8003648C on +0x328; runs D_80115AFC[f08]; state 0 calls
  * func_80051B68 (1, -1, 0x01000000), the others fire func_800341BC from the group at +0x308 (radius from +0x16, colour word
- * +0x04); steps the animation when fAC is unchanged; the group word +0x18 is cleared every frame. */
-void func_801086C8(StgRec *obj, s32 *unused) { /* a StgFn2 handler: the second argument is not used */
+ * +0x04); steps the animation when fAC is unchanged; the group word +0x18 is cleared every frame.
+ * Slot 1 of the interactive object's two-entry table D_80115AF4 (its slot 0 is this overlay's own handler, not st00's Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
+void Stg_interactive_object_run(StgRec *obj, s32 *unused) { /* a StgFn2 handler: the second argument is not used */
     u8 *grp;
 
     obj->fAD = obj->fAC;
@@ -248,17 +249,18 @@ void func_801086C8(StgRec *obj, s32 *unused) { /* a StgFn2 handler: the second a
 extern u32 D_8008CE74;
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
-/* A timed step handler on f09, the state byte its countdown: 0 calls func_801080F4 and animation 0; 1 waits until Player_work f184 holds this
+/* A timed step handler on f09, the state byte its countdown: 0 calls Stg_interactive_object_setup and animation 0; 1 waits until Player_work f184 holds this
  * record and func_80108B70 answers nonzero in its low byte (else clears f184); 3 starts text slot 4, animation 1 and sound 0x103, then 4 clears
  * f184 and sets the countdown to 1; 5 counts it down and at 0 sets f08 = 1, f09 = 0, the countdown 0x2D and f30C/f30E = 2/0x48C. Family
- * F164: st00 func_80107060, st09 func_8010A68C, st0e func_801019DC, st13 func_8010C0DC, st14 func_801087E0, st1a func_8010D124, st1d func_80113788. */
-void func_801087E0(StgRec *rec) {
+ * F164: st00 Stg_interactive_object_talk, st09 Stg_interactive_object_talk, st0e Stg_interactive_object_talk, st13 Stg_interactive_object_talk, st14 Stg_interactive_object_talk, st1a Stg_interactive_object_talk, st1d Stg_interactive_object_talk.
+ * Slot 0 of the interactive object's f08 table D_80115AFC: waits to be the player's selection, then shows text slot 4. */
+void Stg_interactive_object_talk(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgArea308 *group = (StgArea308 *)((u8 *)rec + 0x308); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a0,s0,0x308 in the delay slot before the switch) and stores the f30C/f30E pair through it in case 5, with no call between */
 
     switch (rec->f09) {
     case 0:
-        func_801080F4(rec);
+        Stg_interactive_object_setup(rec);
         func_800322A8((u8 *)rec, 0, 0);
         rec->f09 = rec->f09 + 1;
         break;
@@ -301,8 +303,9 @@ void func_80108C08(StgRec *);
 
 /* Switch on f09: case 0 sets f09 = 1 and falls into case 1, which decrements the byte at +0xA
  * (state) and, when it reaches 0, sets f08 = 3 and f09 = 0. Other values do nothing.
- * func_80108C08(rec) is called afterwards in every case. */
-void func_80108940(StgRec *rec) {
+ * func_80108C08(rec) is called afterwards in every case.
+ * Slot 1 of the interactive object's f08 table D_80115AFC: ticks its countdown and steps on when it runs out; damage through func_80107488. */
+void Stg_interactive_object_countdown(StgRec *rec) {
     u8 step = rec->f09;
     u8 left;
 
@@ -559,7 +562,7 @@ void func_80108E68(ObjHdr *hdr) {
 
 extern u8 D_80115B28[];
 void Stg_actor_variant_step(u8 *);
-void func_8003354C(u8 *);
+void Actor_reset_13_joint_scales(u8 *);
 /* Sets the actor type, life and variant fields from the descriptor table.
  * Initializes the motion block, starts its animation and enters its first tick. */
 /* FAKEMATCH(D7, edited body): holds the hit member address across func_800322A8 for the damage store (2026-10-26). */
@@ -569,7 +572,7 @@ void Stg_actor_variant_init(u8 *obj) {
     s32 type_life;
     u32 type_flags;
 
-    func_8003354C((u8 *)actor);
+    Actor_reset_13_joint_scales((u8 *)actor);
     actor->f54 = 0;
     actor->f58 = 0;
     actor->f00 |= 2;

@@ -289,7 +289,7 @@ void func_8011417C(StgRec *rec) {
 }
 
 s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
-u8 *func_8002DD1C(u8 *arg0, u32 arg1, s32 arg2);
+u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 extern u8 D_80118AE8[];
 extern u8 D_801189E8[][8];
@@ -298,7 +298,7 @@ extern u8 D_801189E8[][8];
  * first byte is nonzero: func_8002DC84(vec, f20, 0, D_80118AE8[f03]) and f0E is decremented; when
  * (s8)f0E is then 0 the pair pointer moves on by 2 and f0D++, a first byte 0xFF there resets f0D
  * to 0 and the pointer to the script start, a first byte 0 returns, and f0E is reloaded from the
- * first byte of the script. Then func_8002DD1C(buf, vec[2], 0), the 8 bytes
+ * first byte of the script. Then Table_copy_row8(buf, vec[2], 0), the 8 bytes
  * D_801189E8[(s8)second byte of the pair] are copied to buf and func_8002DE04(vec[2], 0, buf)
  * is called. */
 void func_801142D4(StgRec *rec) {
@@ -322,7 +322,7 @@ void func_801142D4(StgRec *rec) {
             }
             rec->f0E = *PS1_P(u8, D_80118A98[rec->f0C]);
         }
-        func_8002DD1C(buf, vec[2], 0);
+        Table_copy_row8(buf, vec[2], 0);
         /* PS1-layout: pair[1] is the pair's tile index byte (+1, read as s8); it selects the 8-byte row of D_801189E8, copied byte by byte into buf[0..7] */
         buf[0] = D_801189E8[(s8)pair[1]][0];
         buf[1] = D_801189E8[(s8)pair[1]][1];
@@ -447,7 +447,7 @@ extern u8 D_80118C2C[];
 /* For i = 0 to 4 (byte i + 0x0C of the record is a step index, byte i + 0x11 a countdown):
  * decrements the countdown; when it reaches 0: the step index++ (reset to 0 when
  * D_80118AEC[i][index].frame == 0xFF), the countdown = that entry's time, func_8002DC84(vec, the
- * word at rec + D_80118C2C[i] * 4 + 0x1C, 0, 2), func_8002DD1C(buf, vec[2], D_80118C24[i]), the
+ * word at rec + D_80118C2C[i] * 4 + 0x1C, 0, 2), Table_copy_row8(buf, vec[2], D_80118C24[i]), the
  * bytes 0, 2, 4, 6 of buf = D_80118C10[i][0..3] + (frame << 6), func_8002DE04(vec[2],
  * D_80118C24[i], buf). */
 void func_80114748(StgRec *rec) {
@@ -470,7 +470,7 @@ void func_80114748(StgRec *rec) {
             }
             b[0x11] = D_80118AEC[i][b[0xC]].time; /* PS1-layout */
             func_8002DC84(vec, *(s32 *)((u8 *)rec + D_80118C2C[i] * 4 + 0x1C) /* PS1-layout */, 0, 2);
-            func_8002DD1C(buf, vec[2], D_80118C24[i]);
+            Table_copy_row8(buf, vec[2], D_80118C24[i]);
             buf[0] = D_80118C10[i][0] + ((u32)D_80118AEC[i][b[0xC]].frame << 6); /* PS1-layout */
             buf[2] = D_80118C10[i][1] + ((u32)D_80118AEC[i][b[0xC]].frame << 6); /* PS1-layout */
             buf[4] = D_80118C10[i][2] + ((u32)D_80118AEC[i][b[0xC]].frame << 6); /* PS1-layout */
@@ -502,7 +502,7 @@ void func_801149A8(StgRec *rec) {
     }
 }
 
-void func_80043340(s32 arg0, s32 arg1);
+void Player_change_life(s32 arg0, s32 arg1);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 s32 func_8005382C(s32 slot, u32 text, s32 entry);
 extern s32 D_8008CE04;
@@ -511,7 +511,7 @@ extern s32 D_8008CE3C;
 /* Switch on f09 (pl = the player work D_800B51B0). 0: if func_80042238(pl) != 0: pl kind = 3, pl
  * f09 = 0, the word at pl + 0xC = 0, f09++. 1: pl f448 = 0x30, f09++. 2: if D_80098A58 mask
  * 0x08000000 is clear: pl f448 = 0x36, func_8005382C(0, D_8008CE04, -1), func_8001A008(0x13F, 0,
- * 0), f09++. 3: if pl fA7 < 0: func_80043340(pl fB0, 0), f09++. 4: if the mask is clear:
+ * 0), f09++. 3: if pl fA7 < 0: Player_change_life(pl fB0, 0), f09++. 4: if the mask is clear:
  * func_8005382C(0, D_8008CE3C, -1), pl f448 = 0x35, f09++. 5: if the mask is clear and pl fA7 < 0:
  * f09++. 6: if func_8003A13C() == 0: func_80042314(pl), pl f184 = 0, pl f00 |= 2, f08 = 1, f09 =
  * 0, func_8001DCD0(0x60C). */
@@ -523,7 +523,7 @@ void func_801149E4(StgRec *rec) {
         if (func_80042238((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
-            *(u32 *)((u8 *)(pl) + 0xC) = 0; /* PS1-layout */
+            STG_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
             rec->f09++;
         }
         break;
@@ -541,7 +541,7 @@ void func_801149E4(StgRec *rec) {
         break;
     case 3:
         if (pl->fA7 < 0) {
-            func_80043340(pl->fB0, 0);
+            Player_change_life(pl->fB0, 0);
             rec->f09++;
         }
         break;

@@ -45,7 +45,7 @@ extern u8 D_80119260[];
 extern u8 D_801192C8[];
 extern u8 D_801192FC[];
 void func_8010037C(void);
-void func_8001DEE4(void);
+void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
 void func_80100570(void);
 extern s8 D_800C1B62[];
@@ -124,7 +124,7 @@ void func_80032488(void *rec);
 void func_80102DD8(void *, void *);
 extern u32 D_8011A420[];
 void func_801028E8(ObjHdr *h);
-void func_8010295C(StgRec *arg0);
+void St0b_init_variant_script_actor(StgRec *arg0);
 extern s32 D_800C4C58;
 void func_80102AA8(StgRec *arg0);
 void func_80102B30(StgRec *arg0);
@@ -140,7 +140,7 @@ void func_80102F24(ObjHdr *h);
 void func_80103020(StgRec *arg0);
 void func_801030BC(StgRec *arg0);
 void func_80103238(StgRec *arg0);
-void func_80103240(StgRec *arg0);
+void St0b_step_animation_3_script_cues(StgRec *arg0);
 extern u32 D_8011A6E4[];
 extern u32 D_8011A720[];
 void func_801033C8(void *arg0, StgTabRec *arg1, s32 arg2);
@@ -399,7 +399,7 @@ void func_80116A68(StgRec *arg0);
 void func_80117C50(StgRec *, s32, s32, u8 *);
 s32 Stg_lake_trigger_row_reached(StgRec *, s32);
 void func_80117DD8(StgRec *);
-s32 func_8004324C(s8 *);
+s32 Actor_has_weapon_action(s8 *);
 void func_80053AA4(s32);
 void func_8001A008(u16, s32, s32);
 extern s16 D_800C1B6C;
@@ -451,7 +451,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
         }
         break;
     case 3:
-        if (func_8004324C((s8 *)player) == 0) {
+        if (Actor_has_weapon_action((s8 *)player) == 0) {
             func_8001A008(0x101, 0, 0);
             func_80053A08(0, 0x18);
             owner->f1C = 0;
@@ -722,7 +722,7 @@ void Cd_enqueue_2(s32, s32, s32);
 extern u32 D_800C1C84[];
 
 /* Steps by state (pl is the player). 0: when func_80117DFC() is not 0: mask 0x40 of fBD set, state++; otherwise f09 = 5, state = 0.
- * 1: when func_8004324C(pl) is 0: func_8002EE90(0x7F, 1); when mask 0x08000000 of D_80098A58 is set, func_80053AA4(0) and Cd_enqueue_2(0, 1, 0); then func_80053A08(0, 4),
+ * 1: when Actor_has_weapon_action(pl) is 0: func_8002EE90(0x7F, 1); when mask 0x08000000 of D_80098A58 is set, func_80053AA4(0) and Cd_enqueue_2(0, 1, 0); then func_80053A08(0, 4),
  * func_8001A008(0x101, 0, 0), f1C = 0, state++. 2: when that mask is clear: func_8002EE90(0x7F, 2); when Sce_flag_test(0x604) is not 0: func_80053A08(4, 5), state = 4;
  * otherwise func_80053A08(4, 6), func_8001A008(0x100, 0, 0), state = 3. 3: the halfword at D_800C1C84 = 0, mask 0x40 of fBD cleared, f09 = 4, state = 0.
  * 4: when mask 0x800000 of D_80098A58 is clear: func_8001D854(0x10), func_80017C30(0xA), state++. 5: when D_80098A72 and D_80098788 are both 0: func_8005D87C(), state++.
@@ -743,7 +743,7 @@ void Stg_lake_step_encounter_branch(StgRec *controller) {
         controller->state = 0;
         return;
     case 1:
-        if (func_8004324C((s8 *)player) == 0) {
+        if (Actor_has_weapon_action((s8 *)player) == 0) {
             func_8002EE90(0x7F, 1);
             if (D_80098A58 & 0x08000000) {
                 func_80053AA4(0);
@@ -955,17 +955,16 @@ void func_80117830(StgRec *h) {
 u8 *func_80031518(void);
 extern u32 D_80120364;
 
-/* Takes a record from func_80031518(); when it is not NULL: byte 0 = 1, byte 2 = 0x12. When arg0's f03 is 0: byte 3 = 1, pos.x = 0x3200, pos.z = 0x400, rot.y = 0x400; otherwise byte 3 = 2,
- * pos.x = 0xA00, pos.z = -0x2000, rot.y = 0x600, mask 0x20 of byte 6 set. Then pos.y = -1, rot.x = rot.z = 0, the halfwords at 0x44, 0x46 and 0x48 = 0, fix = pos << 16 per axis,
- * pos2, fix2 and rot2 copy pos, fix and rot, and D_80120364 = the record's address. */
-void func_80117938(StgRec *arg0) {
+/* Allocates the kind 0x12 actor and places it at the start pose for
+ * the caller variant. Publishes the initialized record in D_80120364. */
+void St0b_spawn_kind_12_actor(StgRec *parent) {
     u8 *temp_v0;
 
     temp_v0 = func_80031518();
     if (temp_v0 != NULL) {
         temp_v0[0] = 1;
         temp_v0[2] = 0x12;
-        if (arg0->f03 == 0) {
+        if (parent->f03 == 0) {
             ((StgMove *)temp_v0)->pos.x = 0x3200;
             temp_v0[3] = 1;
             ((StgMove *)temp_v0)->pos.z = 0x400;

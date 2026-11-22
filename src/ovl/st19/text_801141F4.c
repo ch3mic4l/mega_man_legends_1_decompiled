@@ -22,7 +22,7 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void Stg_script_cursors_advance(void);
 extern s32 D_800C4C58;
-void func_8001DEE4(void);
+void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 extern s32 D_801171D0;

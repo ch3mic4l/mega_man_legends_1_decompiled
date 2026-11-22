@@ -160,8 +160,8 @@ def test_replace_line_does_not_touch_a_neighbour_with_the_same_text():
 # --- m2c's declarations ---------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("raw, fixed", [
-    ("? func_80012F78();                                  /* extern */", "void func_80012F78();"),
-    ("? func_80012F78(? *);                               /* extern */", "void func_80012F78();"),
+    ("? Thread_request_reopen();                                  /* extern */", "void Thread_request_reopen();"),
+    ("? Thread_request_reopen(? *);                               /* extern */", "void Thread_request_reopen();"),
     ("? func_80013F60(void *);                            /* extern */", "void func_80013F60(void *);"),
     ("s32 func_800665FC(?);                               /* extern */", "s32 func_800665FC();"),
     ("void DrawOTag(void *, s32);                         /* extern */", "void DrawOTag(void *, s32);"),
@@ -184,7 +184,7 @@ def test_fix_declaration_takes_a_function_the_symbol_files_name_for_one():
     assert decompile.fix_declaration("extern ? Zz_made_up;", funcs) == "void Zz_made_up();"
     assert decompile.fix_declaration("extern ? Zz_made_up;") == "extern s32 Zz_made_up;"
     assert decompile.fix_declaration("extern ? Zz_data;", funcs) == "extern s32 Zz_data;"
-    assert decompile.fix_declaration("extern ? func_80012F78;", funcs) == "void func_80012F78();"
+    assert decompile.fix_declaration("extern ? func_80000000;", funcs) == "void func_80000000();"
     assert decompile.fix_declaration("extern ? Zz_made_up[4];", funcs) == "void Zz_made_up();"   # as `func_*` always did
     assert decompile.new_declarations([["extern ? Zz_made_up;"], ["extern ? Zz_data;"]], set(), funcs) == [
         "void Zz_made_up();", "extern s32 Zz_data;"]

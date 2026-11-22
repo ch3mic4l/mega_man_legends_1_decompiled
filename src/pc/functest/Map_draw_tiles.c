@@ -20,10 +20,10 @@
  *     halfwords, pad 0x258 (vy is never written, not checked): the tile is the signed halfword at word(S+0x48) + 2 * ((x - byte(S+0x40)) + (y -
  *     byte(S+0x41)) * half(S+0x44)), the origin bytes, the width and the pointer all RE-READ for every tile; a nonzero tile goes to
  *     Map_cell_cull(x, y, tile, &pos);
- *   - after both loops: func_8001782C(STAGE_CLEAR_LOW_FIRST, STAGE_CLEAR_LOW_FIRST + 0x100) (64 words: dst &= ~src), then Map_draw_queued_tiles().
+ *   - after both loops: Memory_clear_mask_bits(STAGE_CLEAR_LOW_FIRST, STAGE_CLEAR_LOW_FIRST + 0x100) (64 words: dst &= ~src), then Map_draw_queued_tiles().
  *
  * Map_scan_columns, Map_scan_rows, Map_cell_cull and Map_draw_queued_tiles are **recording doubles** (wraps.h: ft_hook_*; test doubles of pc_functest only);
- * func_8001782C runs for real. The window callee double records which callee ran, its four arguments and the six stored halfwords S+0x100..0x10A at
+ * Memory_clear_mask_bits runs for real. The window callee double records which callee ran, its four arguments and the six stored halfwords S+0x100..0x10A at
  * its call, checks it runs once, before any Map_cell_cull and the drain, and then (if the case says so) rewrites S+0x100..0x106, the same rewrite the
  * model applies at the same point. The Map_cell_cull double logs (x, y, tile, vx, vz, pad), checks the clear area is untouched and applies the case's
  * scratchpad mutation (an origin byte, the width or the map pointer), the same one the model applies at the same call. The Map_draw_queued_tiles double checks
@@ -414,7 +414,7 @@ static void setup(const In *in, Mut m, WMut wm, int fillmode) {
         memcpy(clr_before + 4 * i, &v, 4);
     }
     memcpy(clr_want, clr_before, CLR_BYTES);
-    for (i = 0; i < 64; i++) { /* func_8001782C: dst &= ~src, src = first 64 words, dst = the next 64 */
+    for (i = 0; i < 64; i++) { /* Memory_clear_mask_bits: dst &= ~src, src = first 64 words, dst = the next 64 */
         u32 s = get32(clr_before, 4 * i);
         u32 d = get32(clr_before, 0x100 + 4 * i);
         put32(clr_want, 0x100 + 4 * i, d & ~s);

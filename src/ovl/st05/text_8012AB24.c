@@ -26,7 +26,7 @@ void func_80105C18(s32);
 s32 func_8003648C(void *, u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void func_801168C0(StgRec *);
+void Stg_leash_obj_hover(StgRec *);
 void func_801267B0(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
@@ -44,29 +44,29 @@ extern s8 D_800C1B61[], D_800C356D[];
 extern s8 D_800B5320[], D_800B5321[], D_800B55FE[];
 extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
-void func_8005DC10(s32);
+void Map_overlay_select_stage_row(s32);
 void func_80106B28(void);
 s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
-void func_80100B5C(TitleCtl *arg0);
+void Title_step_linked_actor_modes(TitleCtl *controller);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
 void func_80100D90(TitleCtl *h);
 void func_8003187C(u8 *rec);
-void func_801011A0(TitleCtl *h);
+void Title_open_message_05_and_release_actor(TitleCtl *h);
 void func_80101220(TitleCtl *arg0);
-void func_80101228(TitleCtl *h);
+void Title_open_message_0E_and_cue_paprika(TitleCtl *h);
 void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
 extern s8 D_8012E45C;
 extern s8 D_8012E45D;
-void func_8010127C(TitleCtl *h);
+void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
 void func_801013E0(StgHdlRec *arg0);
 void func_801016E8(TitleCtl *arg0);
 u8 *func_80031418(void);
 u8 *func_80031498(void);
 void func_80030150(s32 *, s16 *);
-void func_801016F0(void);
+void St05_spawn_tron_talk_point_and_paprika(void);
 extern u8 D_800A395A;
 extern u8 D_800A395B;
 extern s32 D_8012E874[0x1D];
@@ -81,7 +81,7 @@ void func_80101BE4(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
 void Pool_free_below_entry_area(u8 *);
 extern s16 D_800B51B8;
-void func_80101ED0(TitleCtl *h);
+void Title_request_stream_55(TitleCtl *handler);
 typedef struct {
     u8 pad0[0xA];
     s16 fA;         /* 0x0A */
@@ -114,12 +114,12 @@ extern s16 D_800B55F4;
 extern u8 D_800B55F8;
 extern s8 D_800B5318;
 extern s8 D_800B5319;
-void func_801021F4(TitleCtl *arg0);
-void func_80102374(TitleCtl *h);
+void St05_step_title_scene_channel_ramp(TitleCtl *arg0);
+void Title_step_actor_mode_5_and_fade(TitleCtl *handler);
 extern s8 D_800B5224[];
 extern s16 D_80137DA8;
-void func_801023AC(TitleCtl *h);
-void func_8010249C(TitleCtl *h);
+void Title_step_scene_player_arc(TitleCtl *h);
+void Title_finish_scene_player_arc(TitleCtl *h);
 void func_80102854(TitleCtl *h);
 void func_801028B8(TitleCtl *arg0);
 extern s16 D_800C3560;
@@ -139,15 +139,15 @@ void func_80102A6C(StgRec *arg0);
 void func_80103558(TitleCtl *arg0);
 void func_80103768(s32);
 void func_801037CC(u8 *);
-void func_80103560(TitleCtl *h);
-void func_80103744(StgRec *rec);
-void func_80103610(TitleCtl *h);
+void St05_step_intro_cursor_cues(TitleCtl *h);
+void St05_advance_intro_actor_mode(StgRec *rec);
+void St05_finish_intro_cursor_cues(TitleCtl *h);
 void func_80031988(u8 *arg0);
 extern u8 D_800A3B40[];
 extern u8 D_8012EF28[0x14];
-void func_80103660(TitleCtl *arg0);
+void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *arg0);
 extern u8 D_8012EF3C[];
-void func_801036C8(TitleCtl *h);
+void St05_spawn_intro_actor_on_cue(TitleCtl *h);
 void func_80103734(TitleCtl *arg0);
 void func_8010373C(TitleCtl *arg0);
 typedef struct {
@@ -262,7 +262,7 @@ void func_80107950(TitleCtl *h);
 s32 func_80107CC8(TitleCtl *c);
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 void func_80109E70(StgRec *arg0);
 extern u32 D_80130AAC[];
 void func_8010A814(ObjHdr *h);
@@ -405,7 +405,7 @@ void func_80110A00(StgRec *arg0);
 void func_80110B78(StgRec *arg0);
 extern u32 D_80131364[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_80110B98(ObjHdr *h);
+void Stg_actor_slot_run(ObjHdr *h);
 void func_80111430(u8 *arg0, u8 arg1);
 void func_80111450(u8 *arg0, u8 arg1);
 extern u32 D_8013136C[];
@@ -425,9 +425,9 @@ void func_80114CA0(StgRec *arg0);
 void func_80115DD8(StgRec *r);
 extern u32 D_801317DC[];
 typedef void StgFnW(StgRec *, u32);
-void func_80116768(StgRec *arg0);
+void Stg_leash_obj_wander(StgRec *arg0);
 void Stg_leash_obj_release(StgRec *arg0);
-void func_8011699C(StgRec *arg0);
+void Stg_leash_obj_pick_wander(StgRec *arg0);
 extern u32 D_801317FC[];
 void func_801169F0(ObjHdr *arg0);
 extern u32 D_80131808[];
@@ -454,7 +454,7 @@ void func_80118684(StgRec *arg0);
 extern u32 D_801318D8[];
 void St05_run_paprika_scene(StgRec *arg0);
 void func_801187DC(StgRec *arg0);
-void func_80118BD0(StgRec *arg0);
+void St05_step_paprika_turning_trail(StgRec *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80118D1C(StgRec *arg0);
 extern u32 D_801318F4[];
@@ -614,9 +614,9 @@ void func_8011A7C8(u8 *arg0, u8 *sub);
 void func_8011B094(StgRec *arg0);
 void func_8011B52C(StgRec *arg0);
 void func_8011B8F0(StgRec *arg0);
-void func_8011C9B0(StgRec *);
+void Stg_spawn_downtown_actor_shot(StgRec *);
 s32 func_8011D0E8(StgRec *, s32, s32);
-void func_8011BCF4(StgRec *arg0);
+void Stg_step_downtown_burst_fire(StgRec *arg0);
 void St05_step_ground_wave(StgRec *);
 void func_8011BF0C(StgRec *arg0);
 extern u32 D_80131A5C[];
@@ -668,8 +668,8 @@ extern u32 D_80132288[];
 void func_80124B7C(StgRec *arg0);
 void func_80124C8C(StgRec *arg0);
 void func_80124E28(u8 *arg0, s16 arg1);
-void func_80124E88(StgRec *arg0);
-void func_801251FC(StgRec *arg0);
+void St05_init_actor_at_floor(StgRec *arg0);
+void St05_step_slot_actor_tumble(StgRec *arg0);
 extern u32 D_801322A0[];
 void func_80125354(StgRec *arg0);
 void func_80125390(StgRec *arg0);
@@ -713,7 +713,7 @@ void func_801272A0(StgRec *arg0);
 void func_801272A8(StgRec *arg0);
 extern u32 D_80137618[];
 void func_801272B0(ObjHdr *h);
-/* The record func_801272EC sets up (PS1-layout, offsets in the comments): +0x18 is a MATRIX whose rotation part is five words, +0x44 the PS1 address of a
+/* The record Stg_tile_cube_init sets up (PS1-layout, offsets in the comments): +0x18 is a MATRIX whose rotation part is five words, +0x44 the PS1 address of a
  * 12-byte table entry (Model_table_entry on the model at +0x14) that receives eight colour words picked by the byte at +3. */
 typedef struct {
     u8 f00;
@@ -735,8 +735,8 @@ u8 *Model_table_entry(u32, u32);
 #define CUBE_W(o, n, v) (*PS1_P(u32, (o)->f44 + (n)) = (v))
 /* Sets up the record: bit 1 and 2 of its first byte, the bank wrapper on +3, an identity matrix turned about Y by the byte at +0xC, the colour 0x808080 at +0x40, and
  * (after the counter at +8 goes up by one) the table entry of the model at +0x14, whose words are filled with the colour pattern of kind +3 (0..3). */
-void func_801272EC(StgRec *arg0);
-void func_801275A4(StgRec *arg0);
+void Stg_tile_cube_init(StgRec *arg0);
+void Stg_tile_cube_wait_event_set(StgRec *arg0);
 void func_801278C8(StgRec *arg0);
 void func_801278D0(StgRec *arg0);
 extern u32 D_80137644[];
@@ -831,7 +831,7 @@ void Stg_stage_slots_run(ObjHdr *arg0);
 void func_80129DCC(StgRec *arg0);
 extern u32 D_80137754[];
 void func_8012A920(ObjHdr *h);
-void func_8012AA30(StgRec *arg0);
+void St05_step_actor_flag_670_wait(StgRec *arg0);
 void func_80037738(s32 a, s32 b);
 s32 St05_finish_scene_from_flags(void);
 u8 *func_80031618(void);
@@ -1072,11 +1072,11 @@ void func_8012B0B4(StgRec *obj) {
     obj->f08++;
 }
 
-s32 func_8004920C(s16 *p);
+s32 Map_ground_height(s16 *p);
 
 /* Fall step of the same object (sub-state 1 of func_8012B078's mode table): rebuilds the matrix at +0x18 as the identity each frame; f09 0 starts the fall (fall speed
  * word f4C = 0x400000 = 64.0, fixed-point height f48 = the position's y), then every frame lowers the height by the speed, slows the speed by 4.0 (it falls, then rises),
- * puts the integer height into the position and, while it is still above the ground (func_8004920C's height at the position minus 0x14), tumbles the matrix by
+ * puts the integer height into the position and, while it is still above the ground (Map_ground_height's height at the position minus 0x14), tumbles the matrix by
  * state * 16 about X and Y (state += 13 each frame); once at or below the ground it sets the position on the ground, lays the matrix flat (a quarter turn about X),
  * clears the state byte and moves the record to the next mode. The matrix is then scaled by func_8012B44C. The y values are 1/4 turn and 16.16 units; the word
  * views over the halfword pairs are PS1 layout. */
@@ -1104,7 +1104,7 @@ void func_8012B15C(StgRec *obj) {
         obj->f09++;
         /* fallthrough */
     case 1:
-        ground = func_8004920C((s16 *)&obj->f38) - 0x14;
+        ground = Map_ground_height((s16 *)&obj->f38) - 0x14;
         *(s32 *)((u8 *)obj + 0x48) -= *(s32 *)((u8 *)obj + 0x4C); /* PS1-layout */
         *(s32 *)((u8 *)obj + 0x4C) += -0x40000; /* PS1-layout */
         height = obj->f4A; /* the integer half of the fixed-point height f48, read once (u16: the original loads it with lhu and sign-extends it for the compare) */

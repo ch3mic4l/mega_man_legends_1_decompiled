@@ -54,7 +54,7 @@ void func_80100048(void) {
 extern u32 D_80105658[], D_80105728[], D_80105760[], D_80105B00[];
 extern u32 D_80105780[], D_801058C0[]; /* 40-byte and 8-byte records, passed on by address */
 extern s8 D_800C1B61[], D_800C356D[];
-void func_8005DC10(s32);
+void Map_overlay_select_stage_row(s32);
 void func_8010020C(void);
 
 /* Set up the draw parameters for the entry D_800C1B61 selects (the same as st01's Stg_entry_setup): a rectangle in scratchpad
@@ -85,7 +85,7 @@ void Stg_entry_setup(void) {
     func_8002EA50(PS1_P(void, D_80105728[D_800C1B61[0]]), D_800C356D[0]);
     i = D_800C1B61[0];
     func_800371A0((u8 *)&D_801058C0[D_80105B00[i] * 2], (u8 *)&D_80105780[i * 10]);
-    func_8005DC10(0);
+    Map_overlay_select_stage_row(0);
     func_8010020C();
 }
 #else
@@ -262,8 +262,8 @@ void func_80100598(TitleCtl *c) {
 }
 
 extern u8 D_800A395C, D_80098AA8[], D_80098AA9;
-void func_80013420(void);
-void func_80012F78(void (*)(void));
+void Title_run_task(void);
+void Thread_request_reopen(void (*)(void));
 void func_8002EE90(s32, s32);
 void func_8003697C(void);
 void Cd_enqueue_2(s32, s32, s32);
@@ -272,10 +272,12 @@ void func_80039820(void);
 /* A title controller handler (entry 2 of D_80105B80, called by func_80100330), on the sub-state at +5: 0 waits for D_80098A72 to be 0,
  * then plays sound 0x56 (0x80), runs func_8003697C, queues Cd_enqueue_2(0, 1, 0) and goes to sub-state 1; every pass of 0 then runs
  * func_8001EC0C once bit 0 and not bit 7 of +0xA is set. 1 hands over to the game: sets D_800A395C, runs func_80039820, clears bit 7
- * of D_800C1B92, zeroes +0 and D_80098AA9, counts D_80098AA8 and starts the thread on func_80013420 (func_80012F78). The relocation of
+ * of D_800C1B92, zeroes +0 and D_80098AA9, counts D_80098AA8 and starts the thread on Title_run_task (Thread_request_reopen). The relocation of
  * the last call names D_80013420 in the original; the function's name is used so the PC build passes a native function. */
-/* Proposed Title_handoff_game_task. Waits for the fade, stops CD playback and starts func_80013420 after clearing the title flags. */
+/* Proposed Title_handoff_game_task. Waits for the fade, stops CD playback and starts Title_run_task after clearing the title flags. */
 void func_801006D8(TitleCtl *c) {
+    u8 title_flags;
+
     switch (c->sub) {
     case 0:
         if (D_80098A72 == 0) {
@@ -284,7 +286,8 @@ void func_801006D8(TitleCtl *c) {
             Cd_enqueue_2(0, 1, 0);
             c->sub++;
         }
-        if ((c->f0A & 1) && !(c->f0A & 0x80)) {
+        title_flags = c->f0A;
+        if ((title_flags & 1) && !(title_flags & 0x80)) {
             func_8001EC0C();
         }
         break;
@@ -295,7 +298,7 @@ void func_801006D8(TitleCtl *c) {
         c->f00 = 0;
         D_80098AA9 = 0;
         D_80098AA8[0]++;
-        func_80012F78(func_80013420);
+        Thread_request_reopen(Title_run_task);
         break;
     }
 }
@@ -2550,60 +2553,60 @@ extern u32 D_80106C08[];
 /* Object step: the first call (f08 == 0) sets bits 1 and 2 of the flag byte, takes its stage-bank entry (key 0), colour 0x808080, the angle
  * halfwords +0xC/+0xE/+0x10 = 0, 0xC00, 0 and f44/f46 = 0; later calls run the handler D_80106C08[f09]. Then the MATRIX at +0x18 becomes the
  * identity scaled by 0x100 (mode 2) or 0x200, times the rotation of the angles (+0xC, +0xE, f44). */
-/* Proposed Stg_step_scaled_transform. Initializes the model or dispatches D_80106C08, then builds the
- * scaled rotation matrix at offset 0x18. */
-void func_8010453C(ObjHdr *h) {
-    StgRec *r = (StgRec *)h;
+/* Initializes the model on the first call, then dispatches the current
+ * mode. Rebuilds the rotation matrix at +0x18 using the uniform scale. */
+void Stg_step_scaled_transform(ObjHdr *header) {
+    StgRec *actor = (StgRec *)header;
     VECTOR scale;
-    SVECTOR ang;
-    MATRIX rot;
+    SVECTOR angles;
+    MATRIX rotation;
     u8 mode;
 
-    if (r->f08 == 0) {
-        r->f00 |= 6;
+    if (actor->f08 == 0) {
+        actor->f00 |= 6;
         mode = 0;
-        func_8002F9C4((u8 *)r, &mode);
-        r->f40 = 0x808080;
-        *(s16 *)((u8 *)r + 0x10) = 0; /* PS1-layout */
-        STG_SET_BYTE_PAIR(r->f0C, r->f0D, 0, 0);
-        STG_SET_BYTE_PAIR(r->f0E, r->f0F, 0, 0xc);
-        r->f44 = 0;
-        r->f46 = 0;
-        r->f08++;
+        func_8002F9C4((u8 *)actor, &mode);
+        actor->f40 = 0x808080;
+        *(s16 *)((u8 *)actor + 0x10) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(actor->f0C, actor->f0D, 0, 0);
+        STG_SET_BYTE_PAIR(actor->f0E, actor->f0F, 0, 0xc);
+        actor->f44 = 0;
+        actor->f46 = 0;
+        actor->f08++;
     } else {
-        PS1_FN(StgFn, D_80106C08[r->f09])(r);
+        PS1_FN(StgFn, D_80106C08[actor->f09])(actor);
     }
     /* the MATRIX at +0x18 set to the identity, word by word (see the stack matrix below) */
-    STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0);
-    *(s32 *)((u8 *)r + 0x1C) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)r + 0x20) = 0x1000; /* PS1-layout */
-    *(s32 *)((u8 *)r + 0x24) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)r + 0x28) = 0x1000; /* PS1-layout */
-    *(s32 *)((u8 *)r + 0x2C) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)r + 0x30) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)r + 0x34) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(actor->pos.z, actor->pos.w, 0x1000, 0);
+    *(s32 *)((u8 *)actor + 0x1C) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)actor + 0x20) = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)actor + 0x24) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)actor + 0x28) = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)actor + 0x2C) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)actor + 0x30) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)actor + 0x34) = 0; /* PS1-layout */
     /* the uniform scale set in each arm as a chained assignment (z, y, x in evaluation order); one `k` local set in an if/else and stored once changes
      * 38 lines (cc1 turns it into `k = 0x200; if (...) k = 0x100;` and keeps 0x1000 in s3, frame 0x60 -> 0x68) */
-    if (r->f09 == 2) {
+    if (actor->f09 == 2) {
         scale.vx = scale.vy = scale.vz = 0x100;
     } else {
         scale.vx = scale.vy = scale.vz = 0x200;
     }
-    ScaleMatrix((MATRIX *)((u8 *)r + 0x18), &scale); /* PS1-layout */
-    ang.vx = *(s16 *)((u8 *)r + 0xC); /* PS1-layout */
-    ang.vy = *(s16 *)((u8 *)r + 0xE); /* PS1-layout */
-    ang.vz = r->f44;
+    ScaleMatrix((MATRIX *)((u8 *)actor + 0x18), &scale); /* PS1-layout */
+    angles.vx = *(s16 *)((u8 *)actor + 0xC); /* PS1-layout */
+    angles.vy = *(s16 *)((u8 *)actor + 0xE); /* PS1-layout */
+    angles.vz = actor->f44;
     /* identity matrices written as words, as the original (two halfwords per store; element stores are halfword stores) */
-    ((s32 *)&rot)[0] = 0x1000;
-    ((s32 *)&rot)[1] = 0;
-    ((s32 *)&rot)[2] = 0x1000;
-    ((s32 *)&rot)[3] = 0;
-    ((s32 *)&rot)[4] = 0x1000;
-    ((s32 *)&rot)[5] = 0;
-    ((s32 *)&rot)[6] = 0;
-    ((s32 *)&rot)[7] = 0;
-    RotMatrix(&ang, &rot);
-    MulMatrix((MATRIX *)((u8 *)r + 0x18), &rot); /* PS1-layout */
+    ((s32 *)&rotation)[0] = 0x1000;
+    ((s32 *)&rotation)[1] = 0;
+    ((s32 *)&rotation)[2] = 0x1000;
+    ((s32 *)&rotation)[3] = 0;
+    ((s32 *)&rotation)[4] = 0x1000;
+    ((s32 *)&rotation)[5] = 0;
+    ((s32 *)&rotation)[6] = 0;
+    ((s32 *)&rotation)[7] = 0;
+    RotMatrix(&angles, &rotation);
+    MulMatrix((MATRIX *)((u8 *)actor + 0x18), &rotation); /* PS1-layout */
 }
 
 extern u32 D_80106C14[], D_80106C1C[];

@@ -37,11 +37,11 @@ extern s8 D_800C356D[];
 void func_80022FD4(u32 *tab);
 void func_8002EA50(u8 *, s32);
 void func_800371A0(u8 *, u8 *);
-void func_8005DC10(s32);
+void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st1d's copy of the family in the st0f..st1e overlays; the form is the one in st1e:Stg_entry_setup without the x byte pointer): the entry's
  * rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after func_80022FD4 on the entry's list;
- * D_800B55FE is set to 1; then the spawn list (func_8002EA50), the block and record (func_800371A0), func_8005DC10(0) and the controller's next step func_80100460 follow. */
+ * D_800B55FE is set to 1; then the spawn list (func_8002EA50), the block and record (func_800371A0), Map_overlay_select_stage_row(0) and the controller's next step func_80100460 follow. */
 /* FAKEMATCH(F354): the table word's address is taken early, before the 0x48 store, and read once after it (the F354 early pointer, refused 2026-11-03) */
 void Stg_entry_setup(void) {
     s32 off;
@@ -70,7 +70,7 @@ void Stg_entry_setup(void) {
     func_8002EA50(PS1_P(u8, D_80114798[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
     func_800371A0((u8 *)&D_80114960[D_801149E0[entry] * 8], &D_80114870[entry * 40]);
-    func_8005DC10(0);
+    Map_overlay_select_stage_row(0);
     func_80100460();
 }
 
@@ -80,8 +80,9 @@ void func_80100460(void) {
 }
 
 /* Calls StgFn D_800989F8 handed to the function whose address is word (s8)D_800C1B61 of the
- * table at D_80114A28[D_800C1B62[0]]. */
-void func_80100470(void) {
+ * table at D_80114A28[D_800C1B62[0]].
+ * Stg_area_handler_run without its scene-flag-0x1FF first table: the row is always D_800C1B62[0]. */
+void Stg_area_row_handler_run(void) {
     PS1_FN(StgFn, PS1_P(u32, D_80114A28[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
@@ -1468,12 +1469,11 @@ void func_80102EC0(u8 *rec) {
     *(u32 *)&rec[0x24] = (u32)*(s16 *)&rec[0x18] << 0x10; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
 }
 
-/* Per-frame step of a stage object with the group at +0x328 (St1dRec328) that drives two children (the records whose addresses sit at +0x36C and +0x370, freed by Stg_obj_links_release): saves the animation index (fAD = fAC),
- * the position, vector and rotation (pos2, fix2, rot2), sets the shade f15E, re-seeds f32A from rand() and runs the mode handler D_80114BA0[f08]. A changed animation
- * index is applied with func_80032304, else func_80032538 steps the animation; the turn rate at +0x3C goes to the scratchpad halfword 0x13A and func_8003346C runs.
- * Then, twice (the index lives in the group at +0x4C), the object is turned by the rate, moved by func_8002FEA4 using D_80114BF8[i] and its position copied to the
- * child i (halfwords +0x1C/+0x1E/+0x20 of the child), and put back. With bit 1 of f00 and flag 4 of the group the shadow record (position raised by 0x1E) is queued. */
-void func_80102F24(ObjHdr *h) {
+/* The linked-object actor's per-frame entry (the one-word kind table st1d D_80114080): saves the motion block, runs its mode
+ * handler (D_80114BA0[f08]: Stg_obj_init_links, Stg_obj_links_step_head_track, ...), steps or restarts its animation
+ * (func_80032538 / func_80032304) and draws it (func_8003346C). Then moves each of its two linked records to the point
+ * D_80114BF8[i] turned by its heading, and queues func_800341BC above f180[0] when f00 mask 0x02 and group flag 0x04 are set. */
+void Stg_obj_links_update(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     St1dRec328 *sub;
     u8 *child;

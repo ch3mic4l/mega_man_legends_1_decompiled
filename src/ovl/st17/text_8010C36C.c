@@ -2593,8 +2593,9 @@ void func_80110C7C(ObjHdr *hdr) {
 /* Sets f08 = 1, f0B = 0x18, the bytes at +0x96 and +0x97 to 0x60 and 0x20, the halfword at +0x98 to
  * 8, ORs f00 with 2, f88 = 0x3D48002E and f8C = 0x2E40E040. Clears f09, state, f0C, f0E, f0F, fCC
  * and f9C; sets pos to the halfwords at +0x1E, +0x22, +0x26 and copies it to the halfwords at
- * +0x90, +0x92, +0x94; sets fix2 = fix and pos2 = pos; calls func_8001A050(0xF0, &pos). */
-void func_80110CB8(StgRec *obj) {
+ * +0x90, +0x92, +0x94; sets fix2 = fix and pos2 = pos; calls func_8001A050(0xF0, &pos).
+ * Slot 0 of the homing orb's four-entry f08 table D_8011C128 (slots 1-3 grow, fly, fade). */
+void Stg_homing_orb_init(StgRec *obj) {
     s32 x;
     s32 y;
     s32 z;
@@ -2632,8 +2633,9 @@ StgPos *func_8011134C(StgPos *arg0, StgRec *arg1);
 void Stg_ring_rows_emit_expand(StgRec *, u16, u8);
 /* Increments fCC and copies pos x, y, z to the halfwords at +0x90, +0x92, +0x94. When f0B is 0:
  * sets f0C = 1, does f08++, stores the StgPos from func_8011134C(rec) at +0xA4, calls
- * func_8001A050(0xF1, &pos) and returns; otherwise calls Stg_ring_rows_emit_expand(rec, pos.z, f0B). */
-void func_80110DAC(StgRec *obj) {
+ * func_8001A050(0xF1, &pos) and returns; otherwise calls Stg_ring_rows_emit_expand(rec, pos.z, f0B).
+ * Slot 1 of the homing orb's f08 table D_8011C128: expands its rings while f0B counts, then aims (func_8011092C) and moves to the flight slot. */
+void Stg_homing_orb_grow(StgRec *obj) {
     StgPos out;
     /* NEEDED (formlint plain variants): local pos_z: u16 -> u32: 7 differing lines, size 172 -> 176
      * B. local pos_z: u16 -> s32: 7 differing lines, size 172 -> 176 B.
@@ -2677,8 +2679,9 @@ PS1_LAYOUT(StgTrail, 0x104);
  * adds those << 8 to f1C, f20, f24, calls func_80030150(&f1C, &pos) and Stg_row_prims_emit, shifts
  * the trail down one entry with pos in the first and copies pos to +0x90..+0x94. After that (also
  * when f0B reached 0), when the mask 0x01 of f00 is set it calls func_800341BC on &pos (0xC0, 0,
- * 0xA000, f01, +0x9C, D_8011C110[f0D] | 0x49000000, 0, 0x80); finally f9C = 0. */
-void func_80110E58(StgRec *r) {
+ * 0xA000, f01, +0x9C, D_8011C110[f0D] | 0x49000000, 0, 0x80); finally f9C = 0.
+ * Slot 2 of the homing orb's f08 table D_8011C128: steers toward its target with a six-slot trail until it hits (damage) or runs out. */
+void Stg_homing_orb_fly(StgRec *r) {
     SVECTOR dir;
     StgPos from;
     StgTrail *tr;
@@ -2748,8 +2751,9 @@ void Stg_ring_rows_emit_fade(u8 *);
 /* A fade-out step of an actor's colour word (the 0x2E polygon code over three bytes): while the counter fCC is below 4 the colour fades by 0x10
  * (red and blue) and 0x38 (green) per step; then the colour is reset and bit 1 of the flags cleared. The byte at 0x0B then picks func_800318D8
  * (0) or the next handler.
- * The same function as st0a's func_80110878 (identical asm: tools/families.py). */
-void func_80111298(StgRec *obj) {
+ * The same function as st0a's Stg_homing_orb_fade (identical asm: tools/families.py).
+ * Slot 3 of the homing orb's f08 table D_8011C128: fades its colour word over four steps, then frees the record or steps on by f0B. */
+void Stg_homing_orb_fade(StgRec *obj) {
     u8 c; /* NEEDED: a byte (as a word 176 B against 180, 4 lines differ) */
     s32 g;
 
@@ -3496,12 +3500,12 @@ void Stg_shot_init(StgRec *r) {
 
 /* Per-frame step of an aimed shot (shl_02's Shl_update_aimed_shot is the same code).
  * When func_80037694(r, 0) is nonzero or f7C is nonzero: calls func_800318D8(r) if f03 has the mask
- * 0x40, else func_80031930(r), then Stg_shot_fx_spawn(r, 1), and returns. Otherwise copies f1C to f34,
+ * 0x40, else Pool_defer_child_effect_free(r), then Stg_shot_fx_spawn(r, 1), and returns. Otherwise copies f1C to f34,
  * f20 and f24 to the words at +0x38 and +0x3C, f28 to f40 and pos to the StgPos at +0x2C, then
  * post-decrements f0B. When its old value was nonzero, adds f44, f46 and f48 (sign-extended,
  * shifted left by 8) to f1C, f20 and f24, copies their high halfwords to pos.x, pos.y and pos.z and
  * to fAC, fAE and fB0, and calls Stg_near_obj_register(r). When it was 0, calls func_800318D8(r) if
- * f03 has the mask 0x40, else func_80031930(r), and returns. */
+ * f03 has the mask 0x40, else Pool_defer_child_effect_free(r), and returns. */
 void Stg_update_aimed_shot(StgRec *r) {
     u32 x;
     u32 y;
@@ -3511,7 +3515,7 @@ void Stg_update_aimed_shot(StgRec *r) {
         if (r->f03 & 0x40) {
             func_800318D8((u8 *)r);
         } else {
-            func_80031930((u8 *)r);
+            Pool_defer_child_effect_free((u8 *)r);
         }
         Stg_shot_fx_spawn(r, 1);
         return;
@@ -3539,7 +3543,7 @@ void Stg_update_aimed_shot(StgRec *r) {
             func_800318D8((u8 *)r);
             return;
         }
-        func_80031930((u8 *)r);
+        Pool_defer_child_effect_free((u8 *)r);
         return;
     }
     Stg_near_obj_register(r);
@@ -4383,9 +4387,9 @@ void func_8011475C(StgRec *obj) {
 }
 
 s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
-u8 *func_8002DD1C(u8 *arg0, u32 arg1, s32 arg2);
+u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
-/* Calls func_8002DC84(packet_info, f1C, 0, 4) and func_8002DD1C(uvs, packet_info[2], 0), increments the byte f0C
+/* Calls func_8002DC84(packet_info, f1C, 0, 4) and Table_copy_row8(uvs, packet_info[2], 0), increments the byte f0C
  * and with t = (f0C & 0x18) * 8 stores t + 6, t + 1, t + 0x3D and t + 0x3F into the bytes 0, 2, 4
  * and 6 of uvs, then calls func_8002DE04 on the address packet_info[2], 0 and uvs. */
 void func_80114854(StgRec *obj) {
@@ -4395,7 +4399,7 @@ void func_80114854(StgRec *obj) {
     s32 u_offset;
 
     func_8002DC84(packet_info, obj->f1C, 0, 4);
-    func_8002DD1C(uvs, packet_info[2], 0);
+    Table_copy_row8(uvs, packet_info[2], 0);
     timer = (u8)obj->f0C + 1;
     obj->f0C = timer;
     u_offset = (timer & 0x18) * 8;
@@ -4409,7 +4413,7 @@ void func_80114854(StgRec *obj) {
 extern u8 D_8011C5B8[];
 extern u8 D_8011C5B9[];
 
-/* Calls func_8002DC84(packet_info, f1C, 0, 4) and func_8002DD1C(uvs, packet_info[2], 0), increments the byte
+/* Calls func_8002DC84(packet_info, f1C, 0, 4) and Table_copy_row8(uvs, packet_info[2], 0), increments the byte
  * f0C; when (s8)f0C equals D_8011C5B9[f0D * 2], increments f0D, clears f0C and sets f0D = 0 if it
  * reached 0xE. With t = D_8011C5B8[f0D * 2] * 0x30 stores t + 1, t + 0x2E, t + 1 and t + 0x2E into
  * the bytes 0, 2, 4 and 6 of uvs, then calls func_8002DE04 on the address packet_info[2], 0 and uvs. */
@@ -4420,7 +4424,7 @@ void func_801148E0(StgRec *obj) {
     s32 u_offset;
 
     func_8002DC84(packet_info, obj->f1C, 0, 4);
-    func_8002DD1C(uvs, packet_info[2], 0);
+    Table_copy_row8(uvs, packet_info[2], 0);
     timer = (u8)obj->f0C + 1;
     obj->f0C = timer;
     if ((s8)timer == D_8011C5B9[obj->f0D * 2]) {
@@ -4451,7 +4455,7 @@ void func_801149C0(StgRec *obj) {
     s32 u_offset;
 
     func_8002DC84(packet_info, obj->f1C, 0, 5);
-    func_8002DD1C(uvs, packet_info[2], 0);
+    Table_copy_row8(uvs, packet_info[2], 0);
     timer = (u8)obj->f0C + 1;
     obj->f0C = timer;
     if ((s8)timer == D_8011C5D5[obj->f0D * 2]) {
@@ -4485,7 +4489,7 @@ void func_80114AA0(StgRec *obj) {
     u8 u_offset;
 
     func_8002DC84(packet_info, obj->f1C, 0, 6);
-    func_8002DD1C(uvs, packet_info[2], 0);
+    Table_copy_row8(uvs, packet_info[2], 0);
     timer = (u8)obj->f0C + 1;
     obj->f0C = timer;
     if ((s8)timer == D_8011C5E1[obj->f0D * 2]) {
@@ -4531,7 +4535,7 @@ void func_80114B80(StgRec *obj) {
     x = cell % 6 * 0x28;
     y = cell / 6 * 0x28;
     func_8002DC84(packet_info, obj->f1C, 0, 7);
-    func_8002DD1C(uvs, packet_info[2], 0);
+    Table_copy_row8(uvs, packet_info[2], 0);
     uvs[0] = x + 0x23;
     uvs[2] = x + 0x26;
     uvs[4] = x + 4;
@@ -4541,7 +4545,7 @@ void func_80114B80(StgRec *obj) {
     uvs[5] = y + 0x54;
     uvs[7] = y + 0x67;
     func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)packet_info[2]), 0, (s32 *)uvs);
-    func_8002DD1C(uvs, packet_info[2], 1);
+    Table_copy_row8(uvs, packet_info[2], 1);
     uvs[0] = x + 0x20;
     uvs[2] = x + 0x23;
     uvs[4] = x + 7;

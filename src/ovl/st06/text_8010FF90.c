@@ -191,55 +191,54 @@ void func_80110498(StgRec *r) {
     r->f44 = f44;
 }
 
-/* Switch on f0B (+0x0B). 0: fAC = 2, f330 = 5, f46 = 0, ORs 8 into f32C, next f0B. 1: fAC = 2; counts f330 down while it is non-zero, else f46 += 0x30;
- * then always func_8002FEA4(record, f44, f46, 0); when func_80048E6C(record) is below pos.y: pos.y = it, f20 = pos.y << 16, fAC = 3,
- * f46 = f44 = 0, next f0B, func_800398F8(0x10, 0x400, 0x2000, &pos) and func_8001A050(0xEF, &pos). 2: fAC = 3; when fA7 is -1:
- * f08 = 3 if mask 0x10 of f0C is set (f330 untouched), else f08 = 1 and f330 = 0xF; f09 = 0; the halfword over state and f0B = 0. */
-void func_80110514(StgRec *r) {
-    s16 h; /* narrow: widening it to s32 changes 10 lines and shrinks the function from 400 to 392 bytes */
+/* Holds the falling pose briefly, then accelerates toward the floor.
+ * Clamps to the height from func_80048E6C and plays the landing sound and effect.
+ * On animation completion, selects the next actor mode from the bit in f0C. */
+void St06_step_actor_landing(StgRec *rec) {
+    s16 floor; /* narrow: widening it to s32 changes 10 lines and shrinks the function from 400 to 392 bytes */
     u8 *pos;
 
-    switch (r->f0B) {
+    switch (rec->f0B) {
     case 0:
-        r->fAC = 2;
-        r->f330 = 5;
-        r->f46 = 0;
-        r->f32C |= 8;
-        r->f0B++;
+        rec->fAC = 2;
+        rec->f330 = 5;
+        rec->f46 = 0;
+        rec->f32C |= 8;
+        rec->f0B++;
         return;
     case 1:
-        r->fAC = 2;
-        if (r->f330 != 0) {
-            r->f330 = r->f330 - 1;
+        rec->fAC = 2;
+        if (rec->f330 != 0) {
+            rec->f330 = rec->f330 - 1;
         } else {
-            r->f46 = r->f46 + 0x30;
+            rec->f46 = rec->f46 + 0x30;
         }
-        func_8002FEA4((u8 *)r, r->f44, r->f46, 0);
-        h = func_80048E6C((u8 *)r);
-        if (h < r->pos.y) {
-            pos = (u8 *)&r->pos;
-            r->f20 = (u32)h << 16;
-            r->pos.y = h;
-            r->fAC = 3;
-            r->f46 = 0;
-            r->f44 = 0;
-            r->f0B = r->f0B + 1;
+        func_8002FEA4((u8 *)rec, rec->f44, rec->f46, 0);
+        floor = func_80048E6C((u8 *)rec);
+        if (floor < rec->pos.y) {
+            pos = (u8 *)&rec->pos;
+            rec->f20 = (u32)floor << 16;
+            rec->pos.y = floor;
+            rec->fAC = 3;
+            rec->f46 = 0;
+            rec->f44 = 0;
+            rec->f0B = rec->f0B + 1;
             func_800398F8(0x10, 0x400, 0x2000, (s16 *)pos);
             func_8001A050(0xEF, (StgPos *)pos);
         }
         return;
     case 2:
-        r->fAC = 3;
-        if (r->fA7 == -1) {
-            if (r->f0C & 0x10) {
-                r->f08 = 3;
-                r->f09 = 0;
+        rec->fAC = 3;
+        if (rec->fA7 == -1) {
+            if (rec->f0C & 0x10) {
+                rec->f08 = 3;
+                rec->f09 = 0;
             } else {
-                r->f08 = 1;
-                r->f09 = 0;
-                r->f330 = 0xF;
+                rec->f08 = 1;
+                rec->f09 = 0;
+                rec->f330 = 0xF;
             }
-            STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         }
         break;
     }

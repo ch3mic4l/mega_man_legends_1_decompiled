@@ -3,7 +3,7 @@
  * `Stg_aim_state_start` (st0b; st0b__Stg_aim_state_start) (m7-stageasm17 r1). 372 bytes of asm, s0 = rec, s1 = aim record (0x30 bytes):
  *   byte +0 |= 6; func_8002F9C4(rec, 0). halfword +0x44 = 0x100, word +0xB4 = 0x808080, word +0x10 = 0, halfwords +0x46 and +0x48 = 0.
  *   aim +0x10 = (s16)rec+0x44 << 16 (0x01000000), aim +0x14 = (s16)rec+0x48 << 16 (0), aim +0x20 = (s16)rec+0x56 << 16.
- *   aim +0x2C = address of the entry table A when rec byte +3 is 1, else of the table B. loader(rec, aim) (st0d func_80104800, st0b func_801123C0: recording doubles).
+ *   aim +0x2C = address of the entry table A when rec byte +3 is 1, else of the table B. loader(rec, aim) (st0d Stg_aim_load_path_step, st0b Stg_aim_load_path_step: recording doubles).
  *   words rec +0xBC, +0xC0, +0xC4, +0xC8 = 0.
  *   p = func_80031618(): p != 0: p +0 = 1, +2 = 0x15, +3 = 0, +0xD = 0, +0xC = rec byte +1, +6 |= 0x20.
  *   p = func_80031618(): p != 0: p +2 = 0x15, +0 = 1, +3 = 1, +0xC = rec byte +1, +6 |= 0x20.

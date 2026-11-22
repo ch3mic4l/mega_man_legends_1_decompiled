@@ -14,7 +14,7 @@
 void func_80113A68(StgRec *);
 void func_80113AA4(StgRec *);
 void func_80113988(StgRec *);
-void func_8010BB90(StgRec *);
+void Stg_leash_obj_hover(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
@@ -30,7 +30,7 @@ extern u8 D_801148D8[];
 extern u8 D_80114918[];
 extern u8 D_80114950[];
 void func_80100314(void);
-void func_8001DEE4(void);
+void Scene_clear_spawned_actor_tracking(void);
 void func_8001E4C4(u8 *arg0, u8 *arg1);
 extern s32 D_800989FC;
 extern s32 D_80114EE8;
@@ -47,7 +47,7 @@ s32 Sce_flag_test(u32 arg0);
 void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 u8 *Pool_take_classC0_object(void);
 extern u8 D_80114EB8[];
-void func_8010058C(StgRec *arg0);
+void St0a_step_woods_entry_flags(StgRec *arg0);
 void func_801006D4(StgRec *arg0);
 void func_801006DC(StgRec *arg0);
 void func_801006E4(StgRec *arg0);
@@ -114,7 +114,7 @@ void func_80101394(StgRec *arg0);
 void func_8002EE90(s32 a, s32 b);
 void func_80063F28(s32 arg0);
 void func_80053AA4(s32);
-void func_801014B0(StgRec *arg0);
+void St0a_step_woods_scene_player_restore(StgRec *arg0);
 extern s16 D_80098A72;
 void func_801015D4(StgRec *arg0);
 u8 *func_8001EAE8(u8 *arg0);
@@ -301,33 +301,32 @@ void func_801034B4(StgRec *r, u8 *unused, s16 *counters) {
 }
 
 
-/* State handler, switch on f09. Phases 0-1: *counters = 0, fAC = 0x13, then 3 passes of f56 += 0xC0
- * with func_8002FEA4(rec, -0x30, 0, 0); after them owner_bytes[7] = 2 and f09++. Phase 2: when owner_bytes[7]
- * == 3 sets f09 = 0 and f08++, else calls func_8002FEA4(rec, -0x37, 0, 0). */
-void func_80103530(StgRec *r, u8 *owner_bytes, s16 *counters) {
-    switch (r->f09) {
+/* Turns through three backward steps and signals the owner.
+ * Keeps backing away until the owner acknowledges the handoff. */
+void St0a_step_woods_actor_backstep_handoff(StgRec *actor, u8 *owner_bytes, s16 *counters) {
+    switch (actor->f09) {
     case 0:
         *counters = 0;
-        r->fAC = 0x13;
-        r->f09++;
+        actor->fAC = 0x13;
+        actor->f09++;
         /* fallthrough */
     case 1:
         if (*counters < 3) {
-            r->f56 += 0xC0;
-            func_8002FEA4((u8 *)r, -0x30, 0, 0);
+            actor->f56 += 0xC0;
+            func_8002FEA4((u8 *)actor, -0x30, 0, 0);
             (*counters)++;
             return;
         }
         owner_bytes[7] = 2; /* PS1-layout: owner byte block +7 */
-        r->f09++;
+        actor->f09++;
         return;
     case 2:
         if (owner_bytes[7] == 3) { /* PS1-layout: owner byte block +7 */
-            r->f09 = 0;
-            r->f08++;
+            actor->f09 = 0;
+            actor->f08++;
             return;
         }
-        func_8002FEA4((u8 *)r, -0x37, 0, 0);
+        func_8002FEA4((u8 *)actor, -0x37, 0, 0);
         return;
     }
 }
@@ -2543,8 +2542,9 @@ void Stg_step_woods_rising_actor(ObjHdr *header) {
 extern u32 D_80116128[];
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2, calls the function D_80116128[f03] holds with
- * the record, then, when mask 0x02 of f00 is set, func_8002C8CC(rec, 0xC, 0x200, 0). */
-void func_80107634(ObjHdr *h) {
+ * the record, then, when mask 0x02 of f00 is set, func_8002C8CC(rec, 0xC, 0x200, 0).
+ * Entry of the kind table D_8011468C: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
+void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
 
 
@@ -2560,8 +2560,9 @@ void func_80107634(ObjHdr *h) {
 extern u8 D_80116138[];
 /* Init of a stage object (not known): f54/f58 = 0, f64 = 0x40, mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210,
  * f78 = D_80116138; pos.y and the 16.16 f20 take the height func_80048E6C gives; f360 = 0xA, f44 = 0x80, f354.x = 0x80; the work fields (sub,
- * f350/f352, f362/f364, f6E, fB0, fB2, f10, f74, f46, f48, f09, f0C) are cleared. Same asm in st03, st0a, st0c and st10 (family F92). */
-void func_80107700(StgRec *r) {
+ * f350/f352, f362/f364, f6E, fB0, fB2, f10, f74, f46, f48, f09, f0C) are cleared. Same asm in st03, st0a, st0c and st10 (family F92).
+ * Called by Stg_talk_npc_step (f08 0) and the overlay's other NPC states: the talking NPC's shared set-up (ground height, scale, colour, f78 row). */
+void Stg_talk_npc_setup(StgRec *r) {
     s32 height;
 
     r->f54 = 0;

@@ -18,7 +18,7 @@
 #include "stgreq_ids.h"
 #include "ovl/stgrect.h"
 
-void func_80105560(StgRec *);
+void Stg_leash_obj_hover(StgRec *);
 
 extern u8 D_801087A0[];
 
@@ -62,7 +62,7 @@ extern s8 D_800C356D[];
 
 /* Draw set-up of the title entry D_800C1B61 selects. The entry's rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to scratchpad 0x40..0x47
  * (x, y, x + w, y + h as bytes, w and h as halfwords) and its word to 0x48, the clear area STAGE_CLEAR_FIRST to 0x4C, a word of the entry's table to 0x50. Entry 0 also sets scene flag 0x31F (func_8001DA8C) and D_800B55FE is cleared.
- * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (func_800371A0) are started and func_8005DC10(0) runs and the controller's next step func_801003B8 follows. */
+ * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (func_800371A0) are started and Map_overlay_select_stage_row(0) runs and the controller's next step func_801003B8 follows. */
 void Stg_entry_setup(void) {
     s32 off;
     s32 x, y, w, h;
@@ -91,7 +91,7 @@ void Stg_entry_setup(void) {
     func_8002EA50(PS1_P(u8, D_80108160[D_800C1B61[0]]), D_800C356D[0]);
     entry2 = D_800C1B61[0];
     func_800371A0((u8 *)&D_801082B0[D_80108330[entry2] * 8], &D_801081E8[entry2 * 40]);
-    func_8005DC10(0);
+    Map_overlay_select_stage_row(0);
     func_801003B8();
 }
 
@@ -670,8 +670,9 @@ PS1_LAYOUT(St05Cube, 0x48);
 #define CUBE_W(o, n, v) (*PS1_P(u32, (o)->f44 + (n)) = (v))
 void func_8002F9C4(u8 *, u8 *);
 u8 *Model_table_entry(u32, u32);
-/* f00 |= 6; func_8002F9C4(obj, obj + 3); the words m[0..4] = 0x1000, 0, 0x1000, 0, 0x1000; RotMatrixY(f0C << 10, m); f40 = 0x808080; f08++; f44 = PS1_A(Model_table_entry(f14, 0x10000)). Switch on f03 (0..3): stores eight words at offsets 0x0, 0x4, 0xC, 0x10, 0x18, 0x1C, 0x24, 0x28 (relative to the address held in f44), with a different constant set for each case. */
-void func_801012F4(StgRec *obj) {
+/* f00 |= 6; func_8002F9C4(obj, obj + 3); the words m[0..4] = 0x1000, 0, 0x1000, 0, 0x1000; RotMatrixY(f0C << 10, m); f40 = 0x808080; f08++; f44 = PS1_A(Model_table_entry(f14, 0x10000)). Switch on f03 (0..3): stores eight words at offsets 0x0, 0x4, 0xC, 0x10, 0x18, 0x1C, 0x24, 0x28 (relative to the address held in f44), with a different constant set for each case.
+ * Slot 0 of the tile cube's seven-entry handler table D_80108B68 (slots 1-4 wait, flatten, wait, restore; 5-6 no-ops). */
+void Stg_tile_cube_init(StgRec *obj) {
     St05Cube *o = (St05Cube *)obj;
 
     o->f00 |= 6;
@@ -729,8 +730,9 @@ void func_801012F4(StgRec *obj) {
     }
 }
 
-/* When Map_cell_tile(&f38) equals Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) is non-zero: f0B = 0x18, f08++. */
-void func_801015AC(StgRec *obj) {
+/* When Map_cell_tile(&f38) equals Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) is non-zero: f0B = 0x18, f08++.
+ * Slot 1 of the tile cube's handler table D_80108B68: waits until the player stands on the cube's tile with event 0x7B1 set. */
+void Stg_tile_cube_wait_event_set(StgRec *obj) {
     s32 a = Map_cell_tile((s16 *)&obj->f38);
     s32 b = Map_cell_tile(D_800B51C4);
 
@@ -745,14 +747,15 @@ extern u8 D_80108B85[];
 extern u8 D_80108B86[];
 extern u8 D_80108B87[];
 
-/* When f0B is non-zero: f0B--; the matrix at 0x18 is set by word stores (0x1C, 0x24 = 0; 0x18, 0x20, 0x28 = 0x1000), f20 = (f0B << 0xC) / 24, then RotMatrixY(signed byte at 0xC << 0xA, matrix at 0x18); then for i in 0..3, with prim = the word at 0x44 as a pointer + 0xC * i: prim[1], prim[3], prim[5] and prim[7] += D_80108B84[4i], D_80108B85[4i], D_80108B86[4i] and D_80108B87[4i]. When f0B is 0: f08++. */
-void func_80101618(StgRec *obj) {
+/* When f0B is non-zero: f0B--; the matrix at 0x18 is set by word stores (0x1C, 0x24 = 0; 0x18, 0x20, 0x28 = 0x1000), f20 = (f0B << 0xC) / 24, then RotMatrixY(signed byte at 0xC << 0xA, matrix at 0x18); then for i in 0..3, with prim = the word at 0x44 as a pointer + 0xC * i: prim[1], prim[3], prim[5] and prim[7] += D_80108B84[4i], D_80108B85[4i], D_80108B86[4i] and D_80108B87[4i]. When f0B is 0: f08++.
+ * Slot 2 of the tile cube's handler table D_80108B68: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
+void Stg_tile_cube_flatten(StgRec *obj) {
     StgFx *fx = (StgFx *)obj;
     s32 i;
     s32 tbl_off;
     s32 prim_off;
     u8 *prim;
-    /* unused frame slot shared with the sibling functions func_801017AC (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
+    /* unused frame slot shared with the sibling functions Stg_tile_cube_restore (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger */
 
     if (fx->f0B != 0) {
@@ -784,8 +787,9 @@ void func_80101618(StgRec *obj) {
     ((u8 *)obj)[8]++; /* PS1-layout */
 }
 
-/* When Map_cell_tile(&f38) equals Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) is 0: f0B = 0, f08++. */
-void func_80101740(StgRec *obj) {
+/* When Map_cell_tile(&f38) equals Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) is 0: f0B = 0, f08++.
+ * Slot 3 of the tile cube's handler table D_80108B68: waits until the player stands on the cube's tile with event 0x7B1 clear. */
+void Stg_tile_cube_wait_event_clear(StgRec *obj) {
     s32 tile;
 
     tile = Map_cell_tile((s16 *)&obj->f38); /* PS1-layout */
@@ -795,14 +799,15 @@ void func_80101740(StgRec *obj) {
     }
 }
 
-/* When f0B < 0x18: f0B++; the matrix at 0x18 is set by word stores (0x1C, 0x24 = 0; 0x18, 0x20, 0x28 = 0x1000), f20 = (f0B << 0xC) / 24, then RotMatrixY(signed byte at 0xC << 0xA, matrix at 0x18); then for i in 0..3, with prim = the word at 0x44 as a pointer + 0xC * i: prim[1], prim[3], prim[5] and prim[7] -= D_80108B84[4i], D_80108B85[4i], D_80108B86[4i] and D_80108B87[4i]. Otherwise: f08 = 1. */
-void func_801017AC(StgRec *obj) {
+/* When f0B < 0x18: f0B++; the matrix at 0x18 is set by word stores (0x1C, 0x24 = 0; 0x18, 0x20, 0x28 = 0x1000), f20 = (f0B << 0xC) / 24, then RotMatrixY(signed byte at 0xC << 0xA, matrix at 0x18); then for i in 0..3, with prim = the word at 0x44 as a pointer + 0xC * i: prim[1], prim[3], prim[5] and prim[7] -= D_80108B84[4i], D_80108B85[4i], D_80108B86[4i] and D_80108B87[4i]. Otherwise: f08 = 1.
+ * Slot 4 of the tile cube's handler table D_80108B68: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
+void Stg_tile_cube_restore(StgRec *obj) {
     StgFx *fx = (StgFx *)obj;
     s32 i;
     s32 tbl_off;
     s32 prim_off;
     u8 *prim;
-    /* unused frame slot shared with the sibling functions func_80101618 (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
+    /* unused frame slot shared with the sibling functions Stg_tile_cube_flatten (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger */
 
     if (fx->f0B < 0x18U) {

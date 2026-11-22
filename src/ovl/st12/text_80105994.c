@@ -18,7 +18,7 @@
 #include "stage_id.h"
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
-void func_80105560(StgRec *);
+void Stg_leash_obj_hover(StgRec *);
 extern u8 D_801087A0[];
 void func_8001DF10(void *);
 extern u8 D_80108798[];
@@ -138,9 +138,9 @@ void func_80104DB0(u8 *arg0, u8 arg1);
 void func_80104DD0(u8 *arg0, u8 arg1);
 extern u32 D_80109380[];
 void func_80105070(StgRec *arg0);
-void func_80105408(StgRec *arg0);
+void Stg_leash_obj_wander(StgRec *arg0);
 void Stg_leash_obj_release(StgRec *arg0);
-void func_8010563C(StgRec *arg0);
+void Stg_leash_obj_pick_wander(StgRec *arg0);
 void func_80105974(StgRec *arg0);
 s32 func_80106474(StgRec *arg0);
 void func_801063F8(StgRec *arg0, u32 arg1);
@@ -661,8 +661,9 @@ void func_80051B68(u8 *, s32, s32, u32);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 /* Per-frame step of a stage effect (kind unknown): saves the previous position, rotation and fixed-point position, runs the mode handler D_801093FC[f08], rebuilds the
  * matrix at +0x8C from the angles at +0x54 scaled to 0x200 in all three axes, copies the position to +0xAC, and queues the hit test (bit 0 of the flags) and the draw (bit 1).
- * The same function as st05's func_80123124 (identical asm: tools/families.py). */
-void func_801067D4(StgFx *h) {
+ * The same function as st05's Stg_route_actor_run (identical asm: tools/families.py).
+ * Kind 0 of the two-entry kind table D_801093F4 (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
+void Stg_route_actor_run(StgFx *h) {
     MATRIX *orient;
     s32 scale_xyz[3];
 
@@ -688,14 +689,15 @@ void func_801067D4(StgFx *h) {
 void func_8002F9C4(u8 *, u8 *);
 extern u8 D_801094A4[];
 extern u8 D_801094B0[];
-void func_80106A34(StgRec *);
+void Stg_route_actor_step(StgRec *);
 /* Initialises the record: copies pos to +0xAC; zeroes f54, f56, f58, the words at +0x44, +0x48,
  * +0x64, f70 and +0x74; sets f4C to 2, calls func_8002F9C4(obj, NULL), sets the byte +0xEC to 1
  * and the halfword +0xEA to 0x140. Builds the matrix at +0x8C with RotMatrixYXZ from the vector at
  * +0x54 and scales it by (0x200, 0x200, 0x200). Sets f6E to 0x400, f78 to the address of
  * D_801094A4, f10 to the address of D_801094B0, f08 to 1, f09 to 0, fB4 to 0x808080, the byte +0xEE
- * to 0xF and the bytes +0xEF to +0xF2 to 0, then calls func_80106A34(obj). */
-void func_8010691C(StgRec *obj) {
+ * to 0xF and the bytes +0xEF to +0xF2 to 0, then calls Stg_route_actor_step(obj).
+ * Slot 0 of the route actor's four-entry f08 table D_801093FC; its f09 mode table runs Stg_route_aim_point and the other route modes. */
+void Stg_route_actor_init(StgRec *obj) {
     s32 scale[3];
 
     *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout */
@@ -728,21 +730,22 @@ void func_8010691C(StgRec *obj) {
     *(u8 *)((u8 *)obj + 0xF0) = 0; /* PS1-layout */
     *(u8 *)((u8 *)obj + 0xF1) = 0; /* PS1-layout */
     *(u8 *)((u8 *)obj + 0xF2) = 0; /* PS1-layout */
-    func_80106A34(obj);
+    Stg_route_actor_step(obj);
 }
 
-void func_80107668(StgRec *arg0);
+void Stg_route_actor_check_links(StgRec *arg0);
 extern u32 D_8010940C[];
 extern u8 D_801094A0[];
-/* The same function as st05's func_80123384 (identical asm: tools/families.py). */
-void func_80106A34(StgRec *obj) {
+/* The same function as st05's Stg_route_actor_step (identical asm: tools/families.py).
+ * Slot 1 of the route actor's f08 table D_801093FC: runs the f09 route mode and requests its messages from the player's state. */
+void Stg_route_actor_step(StgRec *obj) {
     StgSubCC *sub = (StgSubCC *)((u8 *)obj + 0xCC); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (obj->f0C != 0) {
         return;
     }
-    func_80107668(obj);
+    Stg_route_actor_check_links(obj);
     PS1_FN(StgFn, D_8010940C[obj->f09])(obj);
     if (*(u8 *)&obj->fF0 == 0 && *(s16 *)((u8 *)pl + 0x6E) < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) { /* PS1-layout: the halfword at +0x6E */
         func_80053A08(0, 0x15);

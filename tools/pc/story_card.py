@@ -196,7 +196,7 @@ def equip(image, preset, table, energy=None):
         slot, levels = preset["special"]
         if slot not in range(2, 14) or len(levels) != 4 or any(not 0 <= v <= 7 for v in levels) or energy is None:
             raise ValueError("a special weapon is a slot 2..13 with four levels 0..7 and needs the executable's slot tables")
-        set_flag(image, 0x4C0 + slot)                            # owned: the START screen's list test (func_80060618 step 3)
+        set_flag(image, 0x4C0 + slot)                            # owned: the START screen's list test (Start_down_menu_step step 3)
         row = SLOTS + 8 * slot
         image[row:row + 4] = bytes(levels)
         image[row + 6:row + 8] = (energy(slot, levels[1]) & 0xFFFF).to_bytes(2, "little")   # full, as Player_reset_weapon_slots fills it

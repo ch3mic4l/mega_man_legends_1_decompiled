@@ -26,7 +26,7 @@ void func_80105C18(s32);
 s32 func_8003648C(void *, u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void func_801168C0(StgRec *);
+void Stg_leash_obj_hover(StgRec *);
 void func_801267B0(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
@@ -44,29 +44,29 @@ extern s8 D_800C1B61[], D_800C356D[];
 extern s8 D_800B5320[], D_800B5321[], D_800B55FE[];
 extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
-void func_8005DC10(s32);
+void Map_overlay_select_stage_row(s32);
 void func_80106B28(void);
 s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
-void func_80100B5C(TitleCtl *arg0);
+void Title_step_linked_actor_modes(TitleCtl *controller);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
 void func_80100D90(TitleCtl *h);
 void func_8003187C(u8 *rec);
-void func_801011A0(TitleCtl *h);
+void Title_open_message_05_and_release_actor(TitleCtl *h);
 void func_80101220(TitleCtl *arg0);
-void func_80101228(TitleCtl *h);
+void Title_open_message_0E_and_cue_paprika(TitleCtl *h);
 void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
 extern s8 D_8012E45C;
 extern s8 D_8012E45D;
-void func_8010127C(TitleCtl *h);
+void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
 void func_801013E0(StgHdlRec *arg0);
 void func_801016E8(TitleCtl *arg0);
 u8 *func_80031418(void);
 u8 *func_80031498(void);
 void func_80030150(s32 *, s16 *);
-void func_801016F0(void);
+void St05_spawn_tron_talk_point_and_paprika(void);
 extern u8 D_800A395A;
 extern u8 D_800A395B;
 extern s32 D_8012E874[0x1D];
@@ -81,7 +81,7 @@ void func_80101BE4(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
 void Pool_free_below_entry_area(u8 *);
 extern s16 D_800B51B8;
-void func_80101ED0(TitleCtl *h);
+void Title_request_stream_55(TitleCtl *handler);
 typedef struct {
     u8 pad0[0xA];
     s16 fA;         /* 0x0A */
@@ -114,12 +114,12 @@ extern s16 D_800B55F4;
 extern u8 D_800B55F8;
 extern s8 D_800B5318;
 extern s8 D_800B5319;
-void func_801021F4(TitleCtl *arg0);
-void func_80102374(TitleCtl *h);
+void St05_step_title_scene_channel_ramp(TitleCtl *arg0);
+void Title_step_actor_mode_5_and_fade(TitleCtl *handler);
 extern s8 D_800B5224[];
 extern s16 D_80137DA8;
-void func_801023AC(TitleCtl *h);
-void func_8010249C(TitleCtl *h);
+void Title_step_scene_player_arc(TitleCtl *h);
+void Title_finish_scene_player_arc(TitleCtl *h);
 void func_80102854(TitleCtl *h);
 void func_801028B8(TitleCtl *arg0);
 extern s16 D_800C3560;
@@ -139,15 +139,15 @@ void func_80102A6C(StgRec *arg0);
 void func_80103558(TitleCtl *arg0);
 void func_80103768(s32);
 void func_801037CC(u8 *);
-void func_80103560(TitleCtl *h);
-void func_80103744(StgRec *rec);
-void func_80103610(TitleCtl *h);
+void St05_step_intro_cursor_cues(TitleCtl *h);
+void St05_advance_intro_actor_mode(StgRec *rec);
+void St05_finish_intro_cursor_cues(TitleCtl *h);
 void func_80031988(u8 *arg0);
 extern u8 D_800A3B40[];
 extern u8 D_8012EF28[0x14];
-void func_80103660(TitleCtl *arg0);
+void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *arg0);
 extern u8 D_8012EF3C[];
-void func_801036C8(TitleCtl *h);
+void St05_spawn_intro_actor_on_cue(TitleCtl *h);
 void func_80103734(TitleCtl *arg0);
 void func_8010373C(TitleCtl *arg0);
 typedef struct {
@@ -262,7 +262,7 @@ void func_80107950(TitleCtl *h);
 s32 func_80107CC8(TitleCtl *c);
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 void func_80109E70(StgRec *arg0);
 extern u32 D_80130AAC[];
 void func_8010A814(ObjHdr *h);
@@ -405,7 +405,7 @@ void func_80110A00(StgRec *arg0);
 void func_80110B78(StgRec *arg0);
 extern u32 D_80131364[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_80110B98(ObjHdr *h);
+void Stg_actor_slot_run(ObjHdr *h);
 void func_80111430(u8 *arg0, u8 arg1);
 void func_80111450(u8 *arg0, u8 arg1);
 extern u32 D_8013136C[];
@@ -425,9 +425,9 @@ void func_80114CA0(StgRec *arg0);
 void func_80115DD8(StgRec *r);
 extern u32 D_801317DC[];
 typedef void StgFnW(StgRec *, u32);
-void func_80116768(StgRec *arg0);
+void Stg_leash_obj_wander(StgRec *arg0);
 void Stg_leash_obj_release(StgRec *arg0);
-void func_8011699C(StgRec *arg0);
+void Stg_leash_obj_pick_wander(StgRec *arg0);
 extern u32 D_801317FC[];
 void func_801169F0(ObjHdr *arg0);
 extern u32 D_80131808[];
@@ -747,43 +747,40 @@ void func_801176C0(StgRec *r) {
 extern SVECTOR D_80131860[1];
 extern s16 D_80131864;
 
-/* Switch on state. Case 0: state++, fAC = 0x12, f36C = 0x10. Case 1: f36C--; when (s16)f36C < 0:
- * fAC = 1, f44 = 0x38, f64 = 0x20, state++. Case 2: when fA6 is nonzero func_8001A008(0x111, 0,
- * 0); f56 = (f56 + func_80031BEC(&pos, D_80131860, f56, f64)) & 0xFFF; func_8002FEA4(rec, f44,
- * f46, f48); when the squared x/z distance from D_80131860[0].vx and D_80131864 is below 0x800:
- * fAC = 0, f44 = 0, state++. */
-void func_8011777C(StgRec *r) {
+/* Waits for the opening animation, then walks to D_80131860.
+ * The walking cue follows fA6 and the actor stops on arrival. */
+void St05_step_delayed_waypoint_walk(StgRec *actor) {
     s32 dx;
     s32 dz;
 
-    switch (r->state) {
+    switch (actor->state) {
     case 0:
-        r->state++;
-        r->fAC = 0x12;
-        r->f36C = 0x10;
+        actor->state++;
+        actor->fAC = 0x12;
+        actor->f36C = 0x10;
         break;
     case 1:
-        r->f36C = r->f36C - 1;
+        actor->f36C = actor->f36C - 1;
         /* f36C is reread for the test, not cached in a local: the local changes 3 lines */
-        if ((s16)r->f36C < 0) {
-            r->fAC = 1;
-            r->f44 = 0x38;
-            r->f64 = 0x20;
-            r->state++;
+        if ((s16)actor->f36C < 0) {
+            actor->fAC = 1;
+            actor->f44 = 0x38;
+            actor->f64 = 0x20;
+            actor->state++;
         }
         break;
     case 2:
-        if (r->fA6 != 0) {
+        if (actor->fA6 != 0) {
             func_8001A008(0x111, 0, 0);
         }
-        r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, D_80131860, r->f56, r->f64)) & 0xFFF;
-        func_8002FEA4((u8 *)r, r->f44, r->f46, r->f48);
-        dx = r->pos.x - D_80131860[0].vx;
-        dz = r->pos.z - D_80131864;
+        actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, D_80131860, actor->f56, actor->f64)) & 0xFFF;
+        func_8002FEA4((u8 *)actor, actor->f44, actor->f46, actor->f48);
+        dx = actor->pos.x - D_80131860[0].vx;
+        dz = actor->pos.z - D_80131864;
         if (dx * dx + dz * dz < 0x800) {
-            r->fAC = 0;
-            r->f44 = 0;
-            r->state++;
+            actor->fAC = 0;
+            actor->f44 = 0;
+            actor->state++;
         }
         break;
     }
@@ -795,7 +792,7 @@ extern u32 D_80131868[]; /* per-kind init handlers (PS1_FN StgFn), indexed by f0
  * run on it, func_8002C8CC(0x30, 0x100) when flag bit 1 of f00 is set, then func_80051B68(3, -1, 0). */
 void func_801178EC(ObjHdr *h) {
     StgRec *r = (StgRec *)h; /* called through D_8012D988 as an ObjHdr handler */
-    /* unused frame slot shared with the sibling functions func_80100E08, func_80101330, func_801168C0 (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
+    /* unused frame slot shared with the sibling functions func_80100E08, func_80101330, Stg_leash_obj_hover (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
     s32 pad[2]; /* unused: the original's frame is 8 bytes larger than the C needs (0x20, not 0x18) */
 
     r->f15E = 0x4210;
@@ -922,37 +919,35 @@ call_sound:
     }
 }
 
-/* func_80032488(rec); f0E++; f46 += f4E; pos.y += f46. When (s8)f0E is 8: func_8001A050(0x171,
- * &pos). When (s8)f0E equals D_80131894[f0D * 2]: f0D = 0, f0E = 0, func_800322A8 with the word
- * four bytes before D_80131894, f08--. Then when (s8)f0E is 3: f46 = -0x24, f4E = 8; else when
- * it is 11: f46 = 0, f4E = 0, pos.y = func_80048E6C(rec). */
-void func_80117CFC(StgRec *obj) {
-    func_80032488(obj);
-    obj->f0E = obj->f0E + 1;
-    /* NEEDED (formlint): reread `obj->f46` x2 cached in a new local of the field's own type: 7 differing lines. */
-    obj->f46 = obj->f46 + obj->f4E;
+/* Steps the actor hop and plays its frame-8 cue. The floor query
+ * settles the actor at frame 11. The variant sets the return frame. */
+void St05_step_actor_hop_with_sound(StgRec *actor) {
+    func_80032488(actor);
+    actor->f0E = actor->f0E + 1;
+    /* NEEDED (formlint): reread `actor->f46` x2 cached in a new local of the field's own type: 7 differing lines. */
+    actor->f46 = actor->f46 + actor->f4E;
     /* f46 is reread, not cached in a local: the local changes 7 lines (the f46 store comes earlier) */
-    obj->pos.y = obj->pos.y + obj->f46;
+    actor->pos.y = actor->pos.y + actor->f46;
     /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-    if ((s8)obj->f0E == 8) {
-        func_8001A050(0x171, &obj->pos);
+    if ((s8)actor->f0E == 8) {
+        func_8001A050(0x171, &actor->pos);
     }
     /* NEEDED (formlint): cast `(s8)` removed (expression): 5 differing lines, size 256 -> 252 B. */
-    if ((s8)obj->f0E == D_80131894[obj->f0D * 2]) {
-        obj->f0D = 0;
-        obj->f0E = 0;
-        func_800322A8((u8 *)obj, *PS1_P(s32, PS1_A(D_80131894) + (obj->f0D * 2 - 1) * 4) /* PS1-layout: f0D is 0 here, so this is the word before the table */, 0);
-        obj->f08 = obj->f08 - 1;
+    if ((s8)actor->f0E == D_80131894[actor->f0D * 2]) {
+        actor->f0D = 0;
+        actor->f0E = 0;
+        func_800322A8((u8 *)actor, *PS1_P(s32, PS1_A(D_80131894) + (actor->f0D * 2 - 1) * 4) /* PS1-layout: f0D is 0 here, so this is the word before the table */, 0);
+        actor->f08 = actor->f08 - 1;
     }
     /* NEEDED (formlint): cast `(s8)` removed (expression): 11 differing lines, size 256 -> 264 B. */
-    if ((s8)obj->f0E == 3) {
-        obj->f46 = -0x24;
-        obj->f4E = 8;
+    if ((s8)actor->f0E == 3) {
+        actor->f46 = -0x24;
+        actor->f4E = 8;
     /* NEEDED (formlint): cast `(s8)` removed (expression): 11 differing lines, size 256 -> 264 B. */
-    } else if ((s8)obj->f0E == 11) {
-        obj->f46 = 0;
-        obj->f4E = 0;
-        obj->pos.y = func_80048E6C((u8 *)obj);
+    } else if ((s8)actor->f0E == 11) {
+        actor->f46 = 0;
+        actor->f4E = 0;
+        actor->pos.y = func_80048E6C((u8 *)actor);
     }
 }
 
@@ -964,16 +959,12 @@ extern u8 D_800B526D;
 extern u8 D_800C4C48[];
 extern u8 D_800C4C49;
 
-/* func_80032488(rec), then switch on f09. Case 0: D_800C4C48[1] = 0xFF, D_800C4C48[0] = 1,
- * pl->f00 &= 0xFD, Camera_move_start_scene_hold with the vector (f180[0].vx, f180[0].vy - 0x20,
- * f180[0].vz), 0x100, 0x400, D_800A396C + 0x40; f09++. Case 1: when func_8003A13C() is 0:
- * func_80053A08(0, 0xB), f09++. Case 2: when mask 0x08000000 of D_80098A58 is clear: f09++,
- * Camera_move_end_scene_restore(). Case 3: when func_8003A13C() is 0: D_800A395A = D_80138084,
- * D_800A395B = D_80138034, D_800A3988 = D_800A3964, D_800B526D &= 0xDF, pl->f00 |= 2, f08 = 1,
- * f0E = D_80131894[f0D * 2], D_800C4C49 = 0, D_800C4C48[0] = 0. */
-void func_80117DFC(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s32 v[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words */
+/* Holds the camera on the actor and opens message 0x0B.
+ * Releases the camera when the message clears, then restores the player
+ * controls and the actor's idle state after the camera finishes. */
+void St05_step_message_0B_camera(StgRec *obj) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    s32 focus[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words */
     /* NEEDED (formlint): local `step`: u8 -> u32: 29 differing lines, size 456 -> 436 B. */
     /* NEEDED (formlint): local `step`: u8 -> s32: 17 differing lines, size 456 -> 452 B. */
     u8 step; /* the byte stays narrow: case 2 stores step + 1 from the early load; s32 changes 17 lines (456 -> 452 B), u32 29 lines (456 -> 436 B) */
@@ -984,12 +975,12 @@ void func_80117DFC(StgRec *obj) {
     case 0:
         D_800C4C48[1] = 0xFF; /* PS1-layout: the byte after D_800C4C48 (D_800C4C49); written as the scalar the store is scheduled after the call setup */
         *D_800C4C48 = 1;
-        pl->f00 &= 0xFD;
-        v[0] = obj->f180[0].vx;
-        v[1] = obj->f180[0].vy - 0x20;
-        v[2] = obj->f180[0].vz;
-        PS1_RESIDUE(v[3]); /* the fourth word is stack residue on the PS1; the copy reads it, so it is zero on the host */
-        Camera_move_start_scene_hold(v, 0x100, 0x400, D_800A396C + 0x40);
+        player->f00 &= 0xFD;
+        focus[0] = obj->f180[0].vx;
+        focus[1] = obj->f180[0].vy - 0x20;
+        focus[2] = obj->f180[0].vz;
+        PS1_RESIDUE(focus[3]); /* the fourth word is stack residue on the PS1; the copy reads it, so it is zero on the host */
+        Camera_move_start_scene_hold(focus, 0x100, 0x400, D_800A396C + 0x40);
         obj->f09 = obj->f09 + 1;
         break;
     case 1:
@@ -1010,7 +1001,7 @@ void func_80117DFC(StgRec *obj) {
             D_800A395B = D_80138034;
             D_800A3988 = D_800A3964;
             D_800B526D &= 0xDF;
-            pl->f00 |= 2;
+            player->f00 |= 2;
             obj->f08 = 1;
             obj->f0E = D_80131894[obj->f0D * 2];
             D_800C4C49 = 0;
@@ -1377,14 +1368,10 @@ void St05_step_tossed_bounce(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", St05_step_tossed_bounce);
 #endif
 
-/* When (s8)f0F is 0x46 the halfword at +0xB4 = 0x40; when f56 >= 0x401 that halfword is set to
- * 0. Then, on the s8 value of f0F: when 0: f1C = 0x05430000, f20 = 0xFFFF0000, f24 = 0x11A00000,
- * func_80030150 of that to the vector at +0x14, f56 = 0, the +0xB4 halfword = 0, f0F++;
- * otherwise when >= 0xA: f56 += the +0xB4 halfword, func_8002FEA4(rec, 0x500, 0, 0), and when
- * func_80031618() returns a record: kind = 1, f2 = 0x83, f3 = 0, f1C, f1E, f20 from the
- * halfwords at +0x14, +0x16, +0x18 with rand() offsets. Always ends with func_80032488(rec) and
- * f0F++. */
-void func_80118BD0(StgRec *rec) {
+/* Starts Paprika at the fixed route position, then moves and turns
+ * on the scene timeline. Spawns a trail effect near the actor during
+ * movement and advances its animation every frame. */
+void St05_step_paprika_turning_trail(StgRec *rec) {
     s8 frame; /* s8 needed: s32 gives 1 differing line (formlint). */
     StgFx *effect;
 

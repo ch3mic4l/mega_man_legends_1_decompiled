@@ -26,7 +26,7 @@ void func_80105C18(s32);
 s32 func_8003648C(void *, u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void func_801168C0(StgRec *);
+void Stg_leash_obj_hover(StgRec *);
 void func_801267B0(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
@@ -44,29 +44,29 @@ extern s8 D_800C1B61[], D_800C356D[];
 extern s8 D_800B5320[], D_800B5321[], D_800B55FE[];
 extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
-void func_8005DC10(s32);
+void Map_overlay_select_stage_row(s32);
 void func_80106B28(void);
 s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
-void func_80100B5C(TitleCtl *arg0);
+void Title_step_linked_actor_modes(TitleCtl *controller);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
 void func_80100D90(TitleCtl *h);
 void func_8003187C(u8 *rec);
-void func_801011A0(TitleCtl *h);
+void Title_open_message_05_and_release_actor(TitleCtl *h);
 void func_80101220(TitleCtl *arg0);
-void func_80101228(TitleCtl *h);
+void Title_open_message_0E_and_cue_paprika(TitleCtl *h);
 void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
 extern s8 D_8012E45C;
 extern s8 D_8012E45D;
-void func_8010127C(TitleCtl *h);
+void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
 void func_801013E0(StgHdlRec *arg0);
 void func_801016E8(TitleCtl *arg0);
 u8 *func_80031418(void);
 u8 *func_80031498(void);
 void func_80030150(s32 *, s16 *);
-void func_801016F0(void);
+void St05_spawn_tron_talk_point_and_paprika(void);
 extern u8 D_800A395A;
 extern u8 D_800A395B;
 extern s32 D_8012E874[0x1D];
@@ -81,7 +81,7 @@ void func_80101BE4(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
 void Pool_free_below_entry_area(u8 *);
 extern s16 D_800B51B8;
-void func_80101ED0(TitleCtl *h);
+void Title_request_stream_55(TitleCtl *handler);
 typedef struct {
     u8 pad0[0xA];
     s16 fA;         /* 0x0A */
@@ -114,12 +114,12 @@ extern s16 D_800B55F4;
 extern u8 D_800B55F8;
 extern s8 D_800B5318;
 extern s8 D_800B5319;
-void func_801021F4(TitleCtl *arg0);
-void func_80102374(TitleCtl *h);
+void St05_step_title_scene_channel_ramp(TitleCtl *arg0);
+void Title_step_actor_mode_5_and_fade(TitleCtl *handler);
 extern s8 D_800B5224[];
 extern s16 D_80137DA8;
-void func_801023AC(TitleCtl *h);
-void func_8010249C(TitleCtl *h);
+void Title_step_scene_player_arc(TitleCtl *h);
+void Title_finish_scene_player_arc(TitleCtl *h);
 void func_80102854(TitleCtl *h);
 void func_801028B8(TitleCtl *arg0);
 extern s16 D_800C3560;
@@ -139,15 +139,15 @@ void func_80102A6C(StgRec *arg0);
 void func_80103558(TitleCtl *arg0);
 void func_80103768(s32);
 void func_801037CC(u8 *);
-void func_80103560(TitleCtl *h);
-void func_80103744(StgRec *rec);
-void func_80103610(TitleCtl *h);
+void St05_step_intro_cursor_cues(TitleCtl *h);
+void St05_advance_intro_actor_mode(StgRec *rec);
+void St05_finish_intro_cursor_cues(TitleCtl *h);
 void func_80031988(u8 *arg0);
 extern u8 D_800A3B40[];
 extern u8 D_8012EF28[0x14];
-void func_80103660(TitleCtl *arg0);
+void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *arg0);
 extern u8 D_8012EF3C[];
-void func_801036C8(TitleCtl *h);
+void St05_spawn_intro_actor_on_cue(TitleCtl *h);
 void func_80103734(TitleCtl *arg0);
 void func_8010373C(TitleCtl *arg0);
 typedef struct {
@@ -262,7 +262,7 @@ void func_80107950(TitleCtl *h);
 s32 func_80107CC8(TitleCtl *c);
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 void func_80109E70(StgRec *arg0);
 extern u32 D_80130AAC[];
 void func_8010A814(ObjHdr *h);
@@ -404,19 +404,19 @@ void func_80110A00(StgRec *arg0);
 void func_80110B78(StgRec *arg0);
 extern u32 D_80131364[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_80110B98(ObjHdr *h);
-void func_80111368(u8 *);
+void Stg_actor_slot_run(ObjHdr *h);
+void Stg_npc_pick_mode_by_distance(u8 *);
 
-void func_80110C64(StgRec *);
+void Stg_talk_npc_setup(StgRec *);
 void func_80111430(u8 *, u8);
 void func_80111450(u8 *, u8);
 void func_801112E0(StgRec *, s32);
 void func_801115A8(StgRec *, s32);
 s32 func_8011161C(StgRec *, u32 *);
 /* Switch on f08, with the halfwords at +0x360/+0x362/+0x364 added to f54/f56/f58 in state 1 (f56 only in state 6). Common step of states 1, 3, 4, 5, 6: func_8011161C(rec, &hit) returns nonzero (low byte) -> return;
- * otherwise (states 1, 3, 4 only) pos.y = func_80048E6C(rec), f20 = pos.y << 16, then (states 1, 3, 4, 5) func_801112E0(rec, hit) when hit != 0. 0: func_80110C64, func_800322A8(rec, 1, 0), func_80111450(rec, 0),
- * func_80111430(rec, 1), f08 = 1. 1: func_80111368, func_80032488; f09 == 0 -> f08 = 2, else f09--. 2: at f09 == 0xA: func_801112E0(rec, 0), f08 = 1, f09 = rand() & 0x3F; then in either case func_80111368, f09++.
- * 3: f56 turns toward the player (func_80031BEC with pos, f56, f64), func_80111368, func_80032488. 4: when fA4 is 0 or 8: func_8001A050(0x109, pos), func_800322A8(rec, 4, 0), func_80111450(rec, 1),
+ * otherwise (states 1, 3, 4 only) pos.y = func_80048E6C(rec), f20 = pos.y << 16, then (states 1, 3, 4, 5) func_801112E0(rec, hit) when hit != 0. 0: Stg_talk_npc_setup, func_800322A8(rec, 1, 0), func_80111450(rec, 0),
+ * func_80111430(rec, 1), f08 = 1. 1: Stg_npc_pick_mode_by_distance, func_80032488; f09 == 0 -> f08 = 2, else f09--. 2: at f09 == 0xA: func_801112E0(rec, 0), f08 = 1, f09 = rand() & 0x3F; then in either case Stg_npc_pick_mode_by_distance, f09++.
+ * 3: f56 turns toward the player (func_80031BEC with pos, f56, f64), Stg_npc_pick_mode_by_distance, func_80032488. 4: when fA4 is 0 or 8: func_8001A050(0x109, pos), func_800322A8(rec, 4, 0), func_80111450(rec, 1),
  * func_80111430(rec, 1), f46 = -0x100, f74 = 1, f08++, else func_80032488. 5: when fA7 < 0: func_800322A8(rec, 3, 0), func_80111450(rec, 1), func_80111430(rec, 0), f08++, else func_80032488.
  * 6: f56 += the halfword at +0x362; f46 = -0x100 / 0x40 / 0 as pos.y (unsigned compare) is greater than / less than / equal to func_80048E6C(rec) - 0x258; func_801112E0 when hit != 0 or (f09 & 0x3F) == 0; func_801115A8(rec, hit), f09++, func_80032488.
  * 8: f56 turns by func_80031D5C(f66, f56, f64), f08 = 6 when that is 0, func_80032488. Ends by clearing the word at +0x348 (the returns above skip it). */
@@ -432,7 +432,7 @@ void func_80110D38(StgRec *obj, s32 *unused_context) {
     pl = (PL_WORK *)D_800B51B0;
     switch (obj->f08) {
     case 0:
-        func_80110C64(obj);
+        Stg_talk_npc_setup(obj);
         func_800322A8((u8 *)obj, 1, 0);
         func_80111450((u8 *)obj, 0);
         func_80111430((u8 *)obj, 1);
@@ -453,7 +453,7 @@ void func_80110D38(StgRec *obj, s32 *unused_context) {
         if (query_value != 0) {
             func_801112E0(obj, query_value);
         }
-        func_80111368((u8 *)obj);
+        Stg_npc_pick_mode_by_distance((u8 *)obj);
         func_80032488(obj);
         if (obj->f09 == 0) {
             obj->f08 = 2;
@@ -467,7 +467,7 @@ void func_80110D38(StgRec *obj, s32 *unused_context) {
             obj->f08 = 1;
             obj->f09 = rand() & 0x3F;
         }
-        func_80111368((u8 *)obj);
+        Stg_npc_pick_mode_by_distance((u8 *)obj);
         obj->f09++;
         break;
     case 3:
@@ -485,7 +485,7 @@ void func_80110D38(StgRec *obj, s32 *unused_context) {
         if (query_value != 0) {
             func_801112E0(obj, query_value);
         }
-        func_80111368((u8 *)obj);
+        Stg_npc_pick_mode_by_distance((u8 *)obj);
         goto animate; /* the shared animation step: separate calls compile to a different delay-slot layout */
     case 4:
         fa4 = obj->fA4;
@@ -566,7 +566,7 @@ animate:
 
 s32 Stg_talk_npc_wait_select(StgRec *);
 
-/* A five-phase greeting: phase 0 sets the object up (func_80110C64), phase 1 waits for Stg_talk_npc_wait_select, phase 2 turns the object
+/* A five-phase greeting: phase 0 sets the object up (Stg_talk_npc_setup), phase 1 waits for Stg_talk_npc_wait_select, phase 2 turns the object
  * (f56) toward the player and, once the step is 0 and func_8003A13C returns 0, calls func_80053A08(0, 0x2A) and func_800322A8(rec, 8, 0), phase 3 waits
  * for bit 27 of D_80098A58 to clear and calls Camera_move_end_scene_restore, and phase 4 waits for func_8003A13C to return 0, then clears bit 6 of the
  * player's fBD, sets bit 1 of its f00 and returns to phase 1. Every call ends with func_80051B68(rec, 1, -1, 0).
@@ -579,7 +579,7 @@ void Stg_talk_npc_step(StgRec *obj, s32 *unused_context) {
     pl = (PL_WORK *)D_800B51B0;
     switch (obj->f08) {
     case 0:
-        func_80110C64(obj);
+        Stg_talk_npc_setup(obj);
         obj->f08++;
         break;
     case 1:
@@ -648,8 +648,9 @@ void func_801112E0(StgRec *obj, s32 hit_flags) {
 s32 func_80030254(u8 *, StgRec *);
 
 /* Picks the object's mode byte f08 by its distance to the player (func_80030254): 4 when closer than 0x190, 3 up to 0x258 (restarting animation 2),
- * else 1 (restarting animation 1) unless it is already 1 or 2; a restart also clears the flag bytes at +0xFF/+0x103 and sets the one at +0x107. The st03 twin is func_8010C13C. */
-void func_80111368(u8 *record_bytes) {
+ * else 1 (restarting animation 1) unless it is already 1 or 2; a restart also clears the flag bytes at +0xFF/+0x103 and sets the one at +0x107. The st03 twin is func_8010C13C.
+ * Called by the NPC state machine at slot 0 of the talking NPC's table: picks f08 (1, 3 or 4) by the player's distance, starting the matching animation. */
+void Stg_npc_pick_mode_by_distance(u8 *record_bytes) {
     StgRec *r = (StgRec *)record_bytes;
     u32 dist;
 
@@ -796,12 +797,12 @@ void func_801116F0(StgRec *obj) {
     PS1_FN(StgFn, D_8013136C[obj->f08])(obj);
 }
 
-/* func_80110C64, func_800322A8(rec, 3, rand() & 3), func_80111450(rec, 1), func_80111430(rec, 0), f08++, f46 = -0x10, f74 = 1, pos.y -= 0x50, f20 = pos.y << 16, func_8001A050(0x109, pos). */
+/* Stg_talk_npc_setup, func_800322A8(rec, 3, rand() & 3), func_80111450(rec, 1), func_80111430(rec, 0), f08++, f46 = -0x10, f74 = 1, pos.y -= 0x50, f20 = pos.y << 16, func_8001A050(0x109, pos). */
 void func_8011178C(StgRec *obj) {
     u16 y;
     u8 next_step; /* codegen: a byte copy of f08 + 1 (addiu, then sb); an s32 or u32 local changes 8 lines */
 
-    func_80110C64(obj);
+    Stg_talk_npc_setup(obj);
     func_800322A8((u8 *) obj, 3, rand() & 3);
     func_80111450((u8 *) obj, 1U);
     func_80111430((u8 *) obj, 0U);

@@ -318,7 +318,7 @@ static sigjmp_buf fpe_jmp;
 static volatile sig_atomic_t fpe_armed;
 
 /* a division trap (the asm's `break 7`) in the callee chain or in the C: a failed check, never a skipped input. The generator and the fixtures keep every divisor of the chain
- * (Map_part_collide's box extents and y ranges, func_8004FF14's denominator) away from zero, so a trap here is an input the game cannot produce or a divisor the C lost. The
+ * (Map_part_collide's box extents and y ranges, Map_wall_resolve_diagonal's denominator) away from zero, so a trap here is an input the game cannot produce or a divisor the C lost. The
  * handler only gets back to the check: a sanitized build stops at the division itself (UBSan reports before the CPU traps), which is a failure too. */
 static void on_fpe(int sig) {
     (void)sig;

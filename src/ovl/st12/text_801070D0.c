@@ -13,7 +13,7 @@
 #include "scene.h"
 #include "actorhelpers.h"
 #include "stage_id.h"
-void func_80105560(StgRec *);
+void Stg_leash_obj_hover(StgRec *);
 extern u8 D_801087A0[];
 void func_8001DF10(void *);
 extern u8 D_80108798[];
@@ -136,9 +136,9 @@ void func_80104DB0(u8 *arg0, u8 arg1);
 void func_80104DD0(u8 *arg0, u8 arg1);
 extern u32 D_80109380[];
 void func_80105070(StgRec *arg0);
-void func_80105408(StgRec *arg0);
+void Stg_leash_obj_wander(StgRec *arg0);
 void Stg_leash_obj_release(StgRec *arg0);
-void func_8010563C(StgRec *arg0);
+void Stg_leash_obj_pick_wander(StgRec *arg0);
 void func_80105974(StgRec *arg0);
 void func_80105F78(StgRec *arg0);
 extern u32 D_801093F4[];
@@ -347,8 +347,9 @@ void func_801075FC(StgMove *obj) {
     }
 }
 
-/* For each of the pointers at 0xCC, 0xD0, 0xD4, 0xD8 (in that order): when byte 2 of what it points to is not 0x33, clear the mask 0x01, 0x02, 0x04, 0x08 respectively in the byte at 0xEE. */
-void func_80107668(StgRec *obj) {
+/* For each of the pointers at 0xCC, 0xD0, 0xD4, 0xD8 (in that order): when byte 2 of what it points to is not 0x33, clear the mask 0x01, 0x02, 0x04, 0x08 respectively in the byte at 0xEE.
+ * Called by Stg_route_actor_step on each frame where f0C == 0, before its f09 mode handler. */
+void Stg_route_actor_check_links(StgRec *obj) {
     if (PS1_P(u8, *(u32 *)((u8 *)obj + 0xCC))[2] != 0x33) { /* PS1-layout */
         *((u8 *)obj + 0xEE) &= 0xFE; /* PS1-layout */
     }
@@ -369,8 +370,9 @@ typedef struct {
 extern u32 D_80109420[];
 void func_80051B68(u8 *, s32, s32, u32);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-/* The same function as st03's func_80111B64 (identical asm: tools/families.py). */
-void func_80107710(StgFx *obj) {
+/* The same function as st03's Stg_facing_actor_run (identical asm: tools/families.py).
+ * Kind 1 of the two-entry kind table D_801093F4 (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
+void Stg_facing_actor_run(StgFx *obj) {
     VECTOR scale;
     MATRIX *matrix;
     s32 saved_f28;
@@ -407,8 +409,9 @@ void func_80107710(StgFx *obj) {
 void func_8002F9C4(u8 *, u8 *);
 extern u8 D_801094A4[];
 extern u8 D_801094B0[];
-/* The same function as st05's func_801241A8 (identical asm: tools/families.py). */
-void func_80107858(StgRec *obj) {
+/* The same function as st05's func_801241A8 (identical asm: tools/families.py).
+ * Slot 0 of the facing actor's f08 table D_80109420 (slot 1 Stg_facing_check, slot 3 Stg_facing_actor_select_request; Stg_facing_actor_run dispatches it). */
+void Stg_facing_actor_init(StgRec *obj) {
     /* the four clears at +0x44, +0x48, +0x64, +0x74 are word stores over the halfword/byte fields; narrower stores covering the same bytes grow the function 184 -> 200 bytes */
     *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout */
     obj->f54 = 0;
@@ -476,8 +479,9 @@ void Stg_facing_check(StgRec *obj) {
     }
 }
 
-/* Switch on state. 0: state++; the words at 0x44, 0x48 = 0; falls into 1. 1: when D_800B51B0 (Player_work) f184 is obj: func_80063BC8(&pos, 0, 0, f0C), state++. 2: when D_800987B0[0] is 0: state = 1. */
-void func_80107A68(StgRec *obj) {
+/* Switch on state. 0: state++; the words at 0x44, 0x48 = 0; falls into 1. 1: when D_800B51B0 (Player_work) f184 is obj: func_80063BC8(&pos, 0, 0, f0C), state++. 2: when D_800987B0[0] is 0: state = 1.
+ * Slot 3 of the facing actor's f08 table (the second entry of D_80109428; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
+void Stg_facing_actor_select_request(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 record = obj->state;
     /* NEEDED (formlint): the & 0xFF mask; without it 10 differing lines, size 188 -> 184 B. */

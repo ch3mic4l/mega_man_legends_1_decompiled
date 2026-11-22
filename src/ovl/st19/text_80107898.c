@@ -24,7 +24,7 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void Stg_script_cursors_advance(void);
 extern s32 D_800C4C58;
-void func_8001DEE4(void);
+void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 extern s32 D_801171D0;
@@ -1341,8 +1341,9 @@ void func_8010A0BC(ObjHdr *hdr) {
 /* Initializes a record. Sets f08 = 1, f0B = 0x18, the bytes at +0x96/+0x97 to 0x60/0x20, the
  * halfword at +0x98 to 8, ORs 2 into f00 and sets f88/f8C to constants. The high halfwords of
  * the words at +0x1E/+0x22/+0x26 become pos and the copy at +0x90..+0x94. Clears f09, state,
- * f0C, f0E, f0F, fCC and f9C, copies fix and pos to fix2 and pos2 and plays sound 0xF0. */
-void func_8010A0F8(StgRec *r) {
+ * f0C, f0E, f0F, fCC and f9C, copies fix and pos to fix2 and pos2 and plays sound 0xF0.
+ * Slot 0 of the homing orb's four-entry f08 table D_80118094 (slots 1-3 grow, fly, fade). */
+void Stg_homing_orb_init(StgRec *r) {
     s32 x;
     s32 y;
     s32 z;
@@ -1380,8 +1381,9 @@ StgPos *func_8010A78C(StgPos *arg0, StgRec *arg1);
 void Stg_ring_rows_emit_expand(StgRec *, u16, u8);
 /* Adds 1 to fCC and copies pos to the halfwords at +0x90..+0x94. When f0B is 0, sets f0C = 1,
  * adds 1 to f08, stores the direction func_8010A78C returns at +0xA4 and plays sound 0xF1.
- * Otherwise calls Stg_ring_rows_emit_expand(rec, pos.z, f0B). */
-void func_8010A1EC(StgRec *r) {
+ * Otherwise calls Stg_ring_rows_emit_expand(rec, pos.z, f0B).
+ * Slot 1 of the homing orb's f08 table D_80118094: expands its rings while f0B counts, then aims (func_8011092C) and moves to the flight slot. */
+void Stg_homing_orb_grow(StgRec *r) {
     StgPos out;
     /* NEEDED (formlint plain variants): local posz: u16 -> u32: 7 differing lines, size 172 -> 176
      * B. local posz: u16 -> s32: 7 differing lines, size 172 -> 176 B.
@@ -1410,8 +1412,9 @@ extern u32 D_8011807C[3];
 /* A homing piece that probes for hits (func_80049C24, func_80037738; sound 0xF2 on a hit). It is either a
  * stationary seed of its trail or a timed homing flight that steers (func_8010A78C, Math_steer_direction), draws
  * its trail and enters the near-object table (func_800341BC).
- * The same function as st0a's func_80110438 (identical asm: tools/families.py). */
-void func_8010A298(StgRec *rec) {
+ * The same function as st0a's Stg_homing_orb_fly (identical asm: tools/families.py).
+ * Slot 2 of the homing orb's f08 table D_80118094: steers toward its target with a six-slot trail until it hits (damage) or runs out. */
+void Stg_homing_orb_fly(StgRec *rec) {
     SVECTOR vec;
     StgPos pt;
     s32 ret;
@@ -1476,8 +1479,9 @@ void Stg_ring_rows_emit_fade(u8 *);
 /* A fade-out step of an actor's colour word (the 0x2E polygon code over three bytes): while the counter fCC is below 4 the colour fades by 0x10
  * (red and blue) and 0x38 (green) per step; then the colour is reset and bit 1 of the flags cleared. The byte at 0x0B then picks func_800318D8
  * (0) or the next handler.
- * The same function as st0a's func_80110878 (identical asm: tools/families.py). */
-void func_8010A6D8(StgRec *r) {
+ * The same function as st0a's Stg_homing_orb_fade (identical asm: tools/families.py).
+ * Slot 3 of the homing orb's f08 table D_80118094: fades its colour word over four steps, then frees the record or steps on by f0B. */
+void Stg_homing_orb_fade(StgRec *r) {
     u8 c; /* NEEDED: a byte (as a word 176 B against 180, 4 lines differ) */
     s32 g;
 
@@ -1688,8 +1692,9 @@ typedef void StgRawFn(u8 *);
 /* Copies pos, fix and rot to pos2, fix2 and rot2 and calls the handler D_8011816C[f08]. Then
  * builds the matrix at +0x8C from rot (RotMatrixYXZ, ScaleMatrix with 0x200 on each axis) and
  * copies pos to +0xAC. If f00 has mask 1 calls func_80051B68(rec, 1, -1, 0x01000008), and if it
- * has mask 2 calls func_8002C8CC(rec, 0x104, 0x200, 1). */
-void func_8010AEF8(StgFx *h) {
+ * has mask 2 calls func_8002C8CC(rec, 0x104, 0x200, 1).
+ * Kind 0 of the two-entry kind table D_80118164 (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
+void Stg_route_actor_run(StgFx *h) {
     s32 scale[3];
     MATRIX *m;
 
@@ -1714,14 +1719,15 @@ void func_8010AEF8(StgFx *h) {
 
 extern u8 D_80118214[];
 extern u8 D_80118220[];
-void func_8010B158(u8 *);
+void Stg_route_actor_step(u8 *);
 /* Setup. Copies pos to +0xAC, zeroes f54, f56, f58, the words at +0x44, +0x48, +0x64 and +0x74
  * and f70, sets f4C = 2, calls func_8002F9C4(rec, NULL), sets the byte at +0xEC to 1 and the
  * halfword at +0xEA to 0x140. Builds the matrix at +0x8C from the angles at +0x54 (RotMatrixYXZ,
  * ScaleMatrix 0x200 on each axis), sets f6E = 0x400, f78 = D_80118214, f10 = D_80118220,
  * f08 = 1, f09 = 0, fB4 = 0x808080, the byte at +0xEE to 0xF and +0xEF..+0xF2 to 0, then
- * calls func_8010B158. */
-void func_8010B040(u8 *h) {
+ * calls Stg_route_actor_step.
+ * Slot 0 of the route actor's four-entry f08 table D_8011816C; its f09 mode table runs Stg_route_aim_point and the other route modes. */
+void Stg_route_actor_init(u8 *h) {
     StgRec *r = (StgRec *)h;
     s32 scale[3];
 
@@ -1754,7 +1760,7 @@ void func_8010B040(u8 *h) {
     *(u8 *)((u8 *)r + 0xF0) = 0; /* PS1-layout */
     *(u8 *)((u8 *)r + 0xF1) = 0; /* PS1-layout */
     *(u8 *)((u8 *)r + 0xF2) = 0; /* PS1-layout */
-    func_8010B158((u8 *)r);
+    Stg_route_actor_step((u8 *)r);
 }
 
 s32 func_80042238(u8 *);
@@ -1769,8 +1775,9 @@ extern u8 D_80118210[];
  * f25 is 0 and D_80098A58 lacks mask 0x08000000, plays func_80053A08(0, D_80118210[f26]), sets
  * f25 = 1 and adds 1 to f26 unless it is 2. When the player's f184 holds this record's address
  * it is cleared and, if D_80098A58 lacks mask 0x08000000, the player's fBD gets mask 0x40,
- * func_80042238 and func_80053A08(0, 0x13) run and f08 = 3, f09 = 0. */
-void func_8010B158(u8 *h) {
+ * func_80042238 and func_80053A08(0, 0x13) run and f08 = 3, f09 = 0.
+ * Slot 1 of the route actor's f08 table D_8011816C: runs the f09 route mode and requests its messages from the player's state. */
+void Stg_route_actor_step(u8 *h) {
     StgRec *r = (StgRec *)h;
     StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;

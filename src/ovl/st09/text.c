@@ -74,7 +74,7 @@ void func_801005F4(void);
 
 /* The set-up of the entry D_800C1B61 selects (the controller calls it once per entry, then its next step, func_801005F4): the entry's row of the
  * rectangle table (stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50,
- * then the spawn list (func_8002EA50, with the place D_800C356D), the block and record (func_800371A0) and func_8005DC10 with the entry's word.
+ * then the spawn list (func_8002EA50, with the place D_800C356D), the block and record (func_800371A0) and Map_overlay_select_stage_row with the entry's word.
  * Entry-specific: entries 0 and 1 set a byte (D_8011D4B2, D_8011D542) to 0x1B when the scene D_800C1B62 is 7 or later, else 3; entry 2 sets
  * D_8011D67B to 1 when scene flag 6 is set and flag 0x2C is not (Sce_flag_test), else 0; the player's f44E becomes 1. This copy does not
  * call func_80022FD4 first, unlike most of the family. */
@@ -128,7 +128,7 @@ void Stg_entry_setup(void) {
     func_8002EA50(PS1_P(u8, D_8011D488[D_800C1B61[0]]), D_800C356D);
     rec = D_800C1B61[0];
     func_800371A0(&D_8011DC38[D_8011DC90[rec] * 8], &D_8011DAD0[rec * 40]);
-    func_8005DC10(D_8011BBB4[D_800C1B61[0]]);
+    Map_overlay_select_stage_row(D_8011BBB4[D_800C1B61[0]]);
     func_801005F4();
 }
 
@@ -412,7 +412,7 @@ void func_80100D14(s8 slot) {
 
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 
-/* The two child records func_80100DF4 moves (halfwords at +0x1C..0x20, PS1-layout). */
+/* The two child records Stg_obj_links_update moves (halfwords at +0x1C..0x20, PS1-layout). */
 typedef struct {
     u8 pad00[0x1C];
     u16 x;          /* 0x1C */
@@ -421,7 +421,7 @@ typedef struct {
 } Stg09Mark;
 PS1_LAYOUT(Stg09Mark, 0x22);
 
-/* The group at 0x328 of the record as func_80100DF4 sees it (PS1-layout, offsets from 0x328): the flags, a halfword at +8, the 8 bytes at +0xC and the word at
+/* The group at 0x328 of the record as Stg_obj_links_update sees it (PS1-layout, offsets from 0x328): the flags, a halfword at +8, the 8 bytes at +0xC and the word at
  * +0x14 (the object func_800341BC is started on), the turn step at +0x3C, the addresses of the two child records at +0x44 and the loop index at +0x4C. */
 typedef struct {
     u16 flags;      /* 0x00 */
@@ -446,11 +446,11 @@ void func_80032304(u8 *, s32, s32);
 void func_80032538(void *rec);
 void func_8003346C(u8 *);
 
-/* Per-frame step of a stage object with two marks (kind unknown): runs the mode handler D_8011DDD4[f08], restarts the animation when the animation byte changed
- * (func_80032304; the plain tick func_80032538 otherwise), copies the group's turn to scratchpad halfword 0x13A and draws. Then for each of the two marks it turns the
- * record by the group's turn, moves it by D_8011DE2C[i] from the vector at f180[2], writes the resulting position into the mark record (Stg09Mark) and puts the
- * position, fixed-point position and heading back. With bit 1 of the flags and bit 2 of the group's flags it queues the effect func_800341BC above f180[0]; finally it clears the group's word at +0x14. */
-void func_80100DF4(ObjHdr *h) {
+/* The linked-object actor's per-frame entry (the one-word kind table st09 D_8011CC8C): saves the motion block, runs its mode
+ * handler (D_8011DDD4[f08]: Stg_obj_init_links, Stg_obj_links_step_head_track, ...), steps or restarts its animation
+ * (func_80032538 / func_80032304) and draws it (func_8003346C). Then moves each of its two linked records to the point
+ * D_8011DE2C[i] turned by its heading, and queues func_800341BC above f180[0] when f00 mask 0x02 and group flag 0x04 are set. */
+void Stg_obj_links_update(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     Stg09GrpFx *grp;
 

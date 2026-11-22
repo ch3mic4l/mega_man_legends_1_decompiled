@@ -186,8 +186,9 @@ void MainGate_step_actor_idle_toggle(StgRec *actor) {
 }
 
 /* Per-frame step: copies pos, fix and rot to pos2, fix2 and rot2, calls the handler
- * D_80131E10[f03](rec), then with mask 0x2 of f00 set calls func_8002C8CC(rec, 0xC, 0x200, 0). */
-void func_8010C96C(ObjHdr *h) {
+ * D_80131E10[f03](rec), then with mask 0x2 of f00 set calls func_8002C8CC(rec, 0xC, 0x200, 0).
+ * Entry of the kind table D_8012D624: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
+void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
@@ -201,8 +202,9 @@ void func_8010C96C(ObjHdr *h) {
 
 /* Init of an actor slot: flag bits 1 and 2, size words 0x200, colour 0x4210, height from func_80048E6C, the animation rows, group flags 0 and word
  * 0x08880000, the box (-0x30, -0x48, 0, 0x48) and func_80036478 on +0x328. The position copy at +0x310 is the box turned by the heading f56
- * plus the record's position; f6E, fB0 and fB2 = descriptor byte 8 of D_80098844 (by f02). */
-void func_8010CA38(StgRec *obj) {
+ * plus the record's position; f6E, fB0 and fB2 = descriptor byte 8 of D_80098844 (by f02).
+ * Called by the object's slot 0 state (Stg_interactive_object_state in st00) and Stg_interactive_object_talk (f09 0): sets the interactive object's flags, box and animation rows. */
+void Stg_interactive_object_setup(StgRec *obj) {
     StgBox318 *box = (StgBox318 *)((u8 *)obj + 0x318); /* PS1-layout: the box halfwords from +0x318 */
     StgPos *sum = (StgPos *)((u8 *)obj + 0x310); /* PS1-layout: the position copy at +0x310 */
     StgPos turned;
@@ -247,7 +249,7 @@ void func_8010CA38(StgRec *obj) {
     obj->fB2 = descriptor_value;
 }
 
-/* A state handler of a stage object (f08 is the state, 0..10; every arm steps it): 0 and 1 run the set-up (func_8010CA38, the first animation, flag 2 of the
+/* A state handler of a stage object (f08 is the state, 0..10; every arm steps it): 0 and 1 run the set-up (Stg_interactive_object_setup, the first animation, flag 2 of the
  * flag halfword f308 when the pose is not ready), 2 waits until the player is bound to this object (the player's f184 holds its address) and
  * func_8010D4B4 says so, 3 waits for the player's record, puts it in pose 3 (f448 0x30) and holds it, 5 and 8 start the second and third animations and wait
  * for the scene flag, 6 and 9 run an animation to its end (fA7 negative), 7 leaves through the door selected by f0D (0: a map jump with the byte f0E,
@@ -263,7 +265,7 @@ void Stg_interactive_object_state(StgRec *rec) {
 
     switch (rec->f08) {
     case 0:
-        func_8010CA38(rec);
+        Stg_interactive_object_setup(rec);
         rec->f08 = rec->f08 + 1;
         /* fallthrough */
     case 1:
@@ -381,8 +383,9 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_interactive_object
  * set if func_8003648C(rec + 0x328, rec) is nonzero, else cleared. Calls D_80131E18[f08](rec),
  * then func_80051B68(rec, 1, -1, 0x01000000) when f08 is 0, else func_800341BC on the group at
  * +0x308 with f01. When fAD equals (u8)fAC it calls func_80032488(rec); it ends by clearing the
- * word at +0x320. */
-void func_8010D00C(StgRec *obj) {
+ * word at +0x320.
+ * Slot 1 of the interactive object's two-entry table D_80131E10 (slot 0 Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
+void Stg_interactive_object_run(StgRec *obj) {
     u8 *group;
 
     obj->fAD = obj->fAC;
@@ -407,17 +410,18 @@ void func_8010D00C(StgRec *obj) {
     *(s32 *)(group + 0x18) = 0; /* PS1-layout */
 }
 
-/* A timed step handler on f09, the state byte its countdown: 0 calls func_8010CA38 and animation 0; 1 waits until Player_work f184 holds this
+/* A timed step handler on f09, the state byte its countdown: 0 calls Stg_interactive_object_setup and animation 0; 1 waits until Player_work f184 holds this
  * record and func_8010D4B4 answers nonzero in its low byte (else clears f184); 3 starts text slot 4, animation 1 and sound 0x103, then 4 clears
  * f184 and sets the countdown to 1; 5 counts it down and at 0 sets f08 = 1, f09 = 0, the countdown 0x2D and f30C/f30E = 2/0x48C. Family
- * F164: st00 func_80107060, st09 func_8010A68C, st0e func_801019DC, st13 func_8010C0DC, st14 func_801087E0, st1a func_8010D124, st1d func_80113788. */
-void func_8010D124(StgRec *rec) {
+ * F164: st00 Stg_interactive_object_talk, st09 Stg_interactive_object_talk, st0e Stg_interactive_object_talk, st13 Stg_interactive_object_talk, st14 Stg_interactive_object_talk, st1a Stg_interactive_object_talk, st1d Stg_interactive_object_talk.
+ * Slot 0 of the interactive object's f08 table D_80131E18: waits to be the player's selection, then shows text slot 4. */
+void Stg_interactive_object_talk(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgArea308 *group = (StgArea308 *)((u8 *)rec + 0x308); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a0,s0,0x308 in the delay slot before the switch) and stores the f30C/f30E pair through it in case 5, with no call between */
 
     switch (rec->f09) {
     case 0:
-        func_8010CA38(rec);
+        Stg_interactive_object_setup(rec);
         func_800322A8((u8 *)rec, 0, 0);
         rec->f09 = rec->f09 + 1;
         break;
@@ -457,8 +461,9 @@ void func_8010D124(StgRec *rec) {
 }
 
 /* Switch on f09: case 0 steps f09 and falls into case 1, which decrements the byte at +0x0A and,
- * when it reaches 0, sets f08 = 3 and f09 = 0. Always ends with func_8010D54C(rec). */
-void func_8010D284(StgRec *rec) {
+ * when it reaches 0, sets f08 = 3 and f09 = 0. Always ends with func_8010D54C(rec).
+ * Slot 1 of the interactive object's f08 table D_80131E18: ticks its countdown and steps on when it runs out; damage through func_80107488. */
+void Stg_interactive_object_countdown(StgRec *rec) {
     u8 step = rec->f09;
     u8 left;
 
@@ -2138,7 +2143,7 @@ void Stg_init_actor_record(u8 *p) {
     actor->f00 |= 2;
     actor->f0F = actor->f03 & 0xF;
     group = (u8 *)actor + 0x348; /* PS1-layout: the group at +0x348 */
-    tmr = (StgTmr *)((u8 *)actor + 0x1D8); /* PS1-layout: the state timer record at +0x1D8, taken up front like the group, as the sibling steps do (func_8010BAEC, func_8010C070) */
+    tmr = (StgTmr *)((u8 *)actor + 0x1D8); /* PS1-layout: the state timer record at +0x1D8, taken up front like the group, as the sibling steps do (st1d Stg_gunner_update, Stg_gunner_attack_step) */
     func_8002F9C4((u8 *)actor, (u8 *)actor + 0xF); /* PS1-layout: the address of f0F as a byte pointer */
     actor->f158 = 0x02000200;
     /* device: cast word store at +0x15C, refused 2026-11-04 */
@@ -2174,20 +2179,12 @@ void Stg_init_actor_record(u8 *p) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_init_actor_record);
 #endif
 
-/* Per frame: sets or clears mask 0x10 of the byte at +0x3B4 from func_8003648C(rec + 0x360, rec)
- * being nonzero, and decrements the halfword at +0x3AE when it is nonzero. When the low 24 bits
- * of the word at +0x350 (dmg) are nonzero: saves f6E in fB2 and subtracts dmg from f6E. If f6E
- * is then 0 or below, it clears mask 0x08 of the byte at +0x3B4, sets fAC = 9, f09 = 5, fAD = 9,
- * calls func_800322A8(rec, fAC, 0) and clears f1D8 and the byte at +0x1DD. Otherwise it adds dmg
- * to the halfword at +0x3AE; when mask 0x04 of the byte at +0x3B4 is clear and the sum is at
- * least 0x10 times byte 9 of the D_80098844[f02] record, it sets that mask, clears the halfword,
- * sets fAC = 9, f09 = 4, state = 0, fAD = 9, calls func_800322A8 and func_8001A050(0xA2, &pos);
- * else it calls func_8001A050(0xA0, &pos) and, when f09 is not 2 or 4, sets f09 = 3 (and fAC =
- * fAD = 1 with func_800322A8 when fAC is 0). That branch ends with f15E = 0x7FFF. Then calls
- * D_80131F20[f09], func_80032488, func_8004B414 and func_80048E6C (pos.y = result, f20 = it <<
- * 16), func_8002C8CC when mask 0x02 of f00 is set, and func_800341BC when mask 0x08 of the byte
- * at +0x3B4 is set. */
-void func_801101F4(u8 *h) {
+/* Slot 1 (the per-frame update) of the gunner's mode table (st1a D_80131F14; slot 0 Stg_init_actor_record). Takes the hit damage
+ * at +0x350 from f6E: at 0 or below it goes to Stg_gunner_defeat_bursts (f09 5); else a build-up past 0x10 x descriptor byte 9
+ * sends it to Stg_gunner_recover_to_attack (f09 4, sound 0xA2), a lighter hit to Stg_gunner_face_player (f09 3, sound 0xA0). Then
+ * runs its f09 state (D_80131F20), steps its animation and ground height, and calls func_8002C8CC (f00 mask 0x02) and the near-
+ * object append func_800341BC (+0x3B4 mask 0x08). */
+void Stg_gunner_update(u8 *h) {
     StgRec *rec = (StgRec *)h;
     u8 *s1;
     u8 *s2;
@@ -2553,10 +2550,10 @@ void Stg_gunner_pick_attack(StgRec *obj) {
     }
 }
 
-/* When f0B is 0, clears f1DC and f0E. If (f3B2 & 0xF) < 5 it sets fAC = fAD = 2 and f0B = 1,
- * else it sets fAC = fAD = 3 and f0B = 2 (the following (f3B2 & 7) < 0xA test is always true, so
- * the fAC = 6, f0B = 3 arm never runs). Each arm then calls func_800322A8(rec, fAC, 0). */
-void func_80110CF4(StgRec *rec) {
+/* Entry 1 of the gunner's attack-pattern table (by f03; st1a D_80131F38, called by Stg_gunner_attack_step): with f0B 0, picks the
+ * single (f0B 1, animation 2) or burst (f0B 2, animation 3) pattern from f3B2's low nibble (below 5: single). Its volley arm is
+ * unreachable (a (f3B2 & 7) < 0xA test). */
+void Stg_gunner_pick_attack_no_volley(StgRec *rec) {
     u32 choice_bits;
 
     if (rec->f0B == 0) {
@@ -2583,10 +2580,9 @@ void func_80110CF4(StgRec *rec) {
     }
 }
 
-/* When f0B is 0, clears f1DC and f0E, then picks from k = f3B2 & 7. A k below 4 sets fAC = fAD =
- * 2 and f0B = 1, 4 and 5 set fAC = fAD = 3 and f0B = 2, and 6 and 7 set fAC = fAD = 6 and f0B =
- * 3. Each arm then calls func_800322A8(rec, fAC, 0). */
-void func_80110D8C(StgRec *obj) {
+/* Entry 2 of the gunner's attack-pattern table (by f03; st1a D_80131F38, called by Stg_gunner_attack_step): with f0B 0, picks from
+ * f3B2 & 7 the single (0-3: f0B 1, animation 2), burst (4-5: f0B 2, animation 3) or volley (6-7: f0B 3, animation 6) pattern. */
+void Stg_gunner_pick_attack_mostly_single(StgRec *obj) {
     u32 k;
 
     if (obj->f0B == 0) {

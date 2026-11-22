@@ -57,21 +57,21 @@ void Stg_entry_setup(void) {
     func_8002EA50(PS1_P(u8, D_801220A0[D_800C1B61[0]]), D_800C356D);
     rec = D_800C1B61[0];
     func_800371A0(&D_80122310[D_801224F0[rec] * 8], &D_80122220[rec * 40]);
-    func_8005DC10(0);
+    Map_overlay_select_stage_row(0);
     func_801006B8();
 }
 
-void func_8001DEE4(void);
+void Scene_clear_spawned_actor_tracking(void);
 void func_8001E4C4(u8 *arg0, u8 *arg1);
 extern u8 D_801226A4[];
 extern u8 D_801226AC[];
 
-/* func_8001DEE4(), func_8001E4C4(D_801226A4, *D_800C1B62 * 8 + D_801226AC). When *D_800C1B62 is 0: Sce_flag_test(1) calls func_8001E4C4(D_801226A4, D_801226AC + 0x68), else Sce_flag_test(2) calls it with D_801226AC + 0x60. D_800989FC = 0. */
+/* Scene_clear_spawned_actor_tracking(), func_8001E4C4(D_801226A4, *D_800C1B62 * 8 + D_801226AC). When *D_800C1B62 is 0: Sce_flag_test(1) calls func_8001E4C4(D_801226A4, D_801226AC + 0x68), else Sce_flag_test(2) calls it with D_801226AC + 0x60. D_800989FC = 0. */
 void func_801006B8(void) {
     u8 *keys = D_801226A4;  /* the original keeps the table and the byte's address in registers across the calls, the table first */
     s8 *sel = D_800C1B62;
 
-    func_8001DEE4();
+    Scene_clear_spawned_actor_tracking();
     func_8001E4C4(keys, *sel * 8 + D_801226AC);
     if (*sel == 0) {
         if (Sce_flag_test(1U) != 0) {

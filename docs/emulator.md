@@ -693,7 +693,7 @@ Jev call.
 | `mode` | signed byte `D_800B5320` | **guess**: a player mode, meaning unknown; stayed 0 on the play path; logged, not sent |
 | `msg` | bit i set when bit 31 of `MojiSlot[i].flags` (`Moji_work + 0xC4*i`, `include/mojislot.h`) is set | measured: slot 0's flags are `0xAC000000..0x87xxxxxx` while a text window is open and `0x00508000`/`0x28100000`/0 once gone, so bit 31 = shown (**guess** beyond that) |
 | `ask` | bit i set when slot i is shown and bit `0x800` of its flags is set | measured on the play path's first tutorial window (watched every 2 passes, "First real run" below): the flags are `0x...8000` for text and `0x87008800` in the 13x3 question window, where `RIGHT` changed the byte at slot+0x71 and `CROSS` then closed the window (**guess** beyond this one question) |
-| `sel` | signed byte at `MojiSlot[i].+0x71` of the first question slot (0 without a question) | the byte `RIGHT` changed from 0 to 1 in that window; `func_80053B40` ors it into `D_80098B2C` (the answer word), so 0 = the first answer, 1 = the second |
+| `sel` | signed byte at `MojiSlot[i].+0x71` of the first question slot (0 without a question) | the byte `RIGHT` changed from 0 to 1 in that window; `Moji_run_windows` ors it into `D_80098B2C` (the answer word), so 0 = the first answer, 1 = the second |
 | `txt` | RAM offset of the parse position (`+0x6C`) of the first shown slot | measured: it moves while the text types (a glyph every 5-29 passes), stops while the window waits, and jumps back when the text starts again |
 
 **What is sent to Jev** (`docs/legal.md`: numbers and enums derived from RAM plus our own words; nothing else). `jev_agent.Agent.request_state`:
@@ -854,7 +854,7 @@ line (reason `abort`, the pass of the last top, the state at the stop) and lets 
 | `rand_calls` | how many times the game has called `rand()` since the program started (m7-jevtools) | **Redux:** the probe counts entries of main's `rand` wrapper (an Exec breakpoint on the ELF symbol `rand`, which main and the overlays call). **PC:** `psyq_rand` calls (`psyq_rand_calls()`, `src/pc/psyq/libkernel.c`). Not RAM; it is the number the two backends must agree on for the same `rand()` sequence to reach the same decisions. The cross-check compares it like the other fields (below) when both logs have it, so older logs without it still compare |
 | `gmode`, `mode` | `D_800C1B10[0]` as an unsigned byte; `D_800B5320[0]` as a signed byte |
 | `stage` | `Game_stage` (signed byte) |
-| `chapter`, `pending_chapter` | `D_800C1B62[0]` / `D_800C1B63[0]`, Game_work+0x52/+0x53, read as bytes; Redux reads the same RAM bytes. The scene finish increments pending, and the next stage install copies it to current. Compared when both logs contain the fields; older logs omit them. |
+| `chapter`, `pending_chapter` | `D_800C1B62[0]` / `Game_pending_chapter[0]`, Game_work+0x52/+0x53, read as bytes; Redux reads the same RAM bytes. The scene finish increments pending, and the next stage install copies it to current. Compared when both logs contain the fields; older logs omit them. |
 | `win` | the word at `PS1_STAGE_WINDOW`, printed unsigned |
 | `msg`, `ask`, `sel`, `txt` | the five `MojiSlot`s of `Moji_work` (`include/mojislot.h`): bit 31 of `flags` = shown (`msg` bit i; `txt` = `w6C & PS1_RAM_MASK` of the first), bit `0x800` = a question (`ask` bit i; `sel` = `b71` of the first) |
 
@@ -1013,7 +1013,7 @@ changes nothing more on this run. The replay against a Redux log of passes 4400-
 (hp 5334); with the charge, x/y/z/yaw/hp/stun/lock/fire agree to the death and differ first at pass 6482, the game-over jingle (`SsIsEos`, above). Not a strict
 `SAME`: four other differences remain, none from request 14: `rand_calls` in 4400-4421 (a 3-draw phase offset of a draw every 4 passes, equal again at 81 before
 `cd` 13), `txt` from 4550 (the text lag), `ask` from 5096, and finishes 15-20 one to five passes late on the PC (Redux 4549-4550, 4611-4612, <=4712, <=4774,
-<=4848, <=4950; PC 4551, 4614, 4714, 4778, 4853, 4955). Finish 15 was probed (passes 4520-4556): a `func_8001B89C` XA read whose Setmode, Setfilter, Setloc,
+<=4848, <=4950; PC 4551, 4614, 4714, 4778, 4853, 4955). Finish 15 was probed (passes 4520-4556): a `Cd_state_read_range` XA read whose Setmode, Setfilter, Setloc,
 ReadS and finish all fall in Redux's pass 4549 (status 0x20 at once), where the PC's first ReadS response carries the Seek bit and the finish comes a pass later:
 the kept psx-spx deviation of `docs/pc-port.md`, "Same-moment frames". Finishes 16-20: the m7-cdlag2 paragraph below. **What the fix needs:** the CPU time of the game code itself, which no `src/pc/` code sees: the byte loop is plain C with no
 library call in or after it before the ring flag is read again. So the charge needs a `PC_HOOK` in `Cd_state_read_chunks`'s PC body (FUNCTIONAL, so PS1 codegen is untouched),
@@ -1024,7 +1024,7 @@ comparison", Timing).
 m7-cdlag1, with a scratch Lua probe on Redux (cycle counter at `Cd_supervise`, the libcd calls, `Cd_request_finish`, the main loop's calls) and a scratch
 tracer on the PC (loop tops, vblanks, drive commands and responses, sectors, `Cd_supervise`, the ring callback, the queue head at each finish), all reverted.
 Passes are the jev probe's (the pass at which `Cd_request_finish` is entered; `cd` changes one pass later). Finishes 15-19 are kind-4 XA reads of file 209
-(`func_8001B89C`, channels 0-4, enqueued by the text command `Moji_cmd_8F_cd_load`), 20 is kind 2 (a Pause), 21 kind 7, 22 a kind-6 load.
+(`Cd_state_read_range`, channels 0-4, enqueued by the text command `Moji_cmd_8F_cd_load`), 20 is kind 2 (a Pause), 21 kind 7, 22 a kind-6 load.
 
 | finish | request | Redux issue / finish | PC issue / finish | class |
 |---|---|---|---|---|
@@ -1037,7 +1037,7 @@ Passes are the jev probe's (the pass at which `Cd_request_finish` is entered; `c
 | 21 | kind 7 | 5112 / 5114 | 5112 / 5114 | none |
 | 22 | kind 6 | `cd` 22 by 6028 (step-2 log) | `cd` 22 from 6552 unpatched, by 6028 with the byte charge | (a) of finish 14, through the replay's divergence at 5206 |
 
-Each XA read issues Setfilter, Setloc and ReadS with `CdControlB`, and state 3 of `func_8001B89C` ends the request once the status byte of ReadS's own
+Each XA read issues Setfilter, Setloc and ReadS with `CdControlB`, and state 3 of `Cd_state_read_range` ends the request once the status byte of ReadS's own
 response (`D_80098AB8[0]`) has Read (0x20). On Redux it has it at once, and the finish follows the ReadS by ~28,300 cycles (7.5 ticks) in the same pass. On the
 PC the response is 0x42 (Seek: psx-spx's implicit seek until the first sector), so state 3 waits for the next pass's Getstat (0x22). `Moji_cmd_8F_cd_load`
 tests the same byte (`func_8001D878`), so the text resumes a pass later too. The next clip's request is enqueued by the text one pass later than the time
@@ -1351,8 +1351,8 @@ ang 2048)` -> `(-256, -1, 6272, 2048)`** (flags 0x8000, `b7` = 2: the transfer t
 `(-256, -385, -1920)`). The decoded rectangles and coordinates are the data's; that the hit boxes are these entries' 512-unit cells is **not measured** (the position test compares the
 hit's computed position with the entry's, which `Map_trigger_lookup` derives from the trigger data).
 
-*What consumes 0x7B1: the door object (st00, `D_8011C928`, per object from `func_8011216C`, state byte `+8`).* Event 0x7B1 starts a local door opening, and the lock and the tile are the conditions:
- - state 0 `func_801124B0`: set-up (identity matrix, the tile `Map_cell_tile` of the object's point `+0x38` into `+0x44`, `+0x2C` = the IDX node word of that tile, `+0x30` = the HED node of that
+*What consumes 0x7B1: the door object (st00, `D_8011C928`, per object from `Stg_tile_trigger_update`, state byte `+8`).* Event 0x7B1 starts a local door opening, and the lock and the tile are the conditions:
+ - state 0 `Stg_tile_trigger_init`: set-up (identity matrix, the tile `Map_cell_tile` of the object's point `+0x38` into `+0x44`, `+0x2C` = the IDX node word of that tile, `+0x30` = the HED node of that
    word's first word with bit 0x1000 cleared), state 1.
  - state 1 `func_80112568` (waiting): with 0x7B1 set, **the player's tile equal to `+0x44`** and **flag `0x7E0 + (s8 +0xD)` clear** it goes to state 2 (`+0xB` = 0x10, sets event 0x7B2, sound 0x105 at the object's point). (A
    kind-4 object also queues a 0x28-byte effect record while flag 0x7E1 is set.)
@@ -1360,7 +1360,7 @@ hit's computed position with the entry's, which `Map_trigger_lookup` derives fro
    `+0x30` stored into the tile's IDX record** (the 12-byte records at `STAGE_IDX`, node word at `+8`, index `+0x44`): that tile's collision node is replaced.
  - state 3 `func_801127A0` (open): with 0x7B0 set and 0x7B1 clear, or with 0x7B0 clear and the player's tile no longer `+0x44` (then also clearing 0x7B1), it starts the closing (state 4, `+0xB` = 0x10, 0x7B2 set,
    sound 0x106); otherwise it stays open.
- - state 4 `func_801128CC` (closing): 0x10 passes, then state 5, sound 0x186, 0x7B2 cleared; state 5 `func_80112968` puts `+0x2C` back into the tile's IDX record and the state to 0.
+ - state 4 `Stg_tile_trigger_close` (closing): 0x10 passes, then state 5, sound 0x186, 0x7B2 cleared; state 5 `func_80112968` puts `+0x2C` back into the tile's IDX record and the state to 0.
 So 0x7B1 is the request "open the door under the player's tile" and what it opens is local: it swaps the collision node of one tile; **it is not a refusal**, and absence of a stage change after it says
 nothing. That the swapped node removes the wall the walks met is **inferred, not measured** (no run set 0x7B1 or stood in a swapped tile).
 

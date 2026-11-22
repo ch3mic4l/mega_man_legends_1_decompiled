@@ -98,6 +98,16 @@ def test_declaration_without_prototype_is_new_only():
     assert lint("void Lint_probe();\n", orig="void Lint_probe();\n") == []        # the line stood in ORIG
 
 
+@pytest.mark.parametrize("stmt", ["return same();", "else same();", "do same();"])
+def test_a_statement_calling_a_parameterless_function_is_no_declaration(stmt):
+    # m7-checkhard4 #3 (lane3 m7-stgfn2 review P3 #6): st00_Stg_tile_trigger_wait.c's `return same();` beside `same(void)`
+    src = f"static int same(void) {{\n    return 1;\n}}\nint f(void) {{\n    if (g)\n        h();\n    {stmt}\n}}\n"
+    assert lint(src) == []
+    # a real parameterless declaration on the next line is still a finding
+    assert lint(src + "int same2();\n")[0].startswith("same2: declared without parameters")
+    assert lint("static int returned();\n")[0].startswith("returned: declared without parameters")
+
+
 def test_only_changed_functions_are_judged():
     old = SCALAR_ADDR
     new = SCALAR_ADDR + "void h(void) {\n    g(D_80100000);\n}\n"

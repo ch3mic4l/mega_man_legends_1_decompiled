@@ -45,7 +45,7 @@ STATIC_ASSERT(STG_OFF(St0eMotionBlock, timer) == 0x30, motion_timer_offset);
  * hygiene check's 1024-literal limit as more of its functions became C. */
 
 /* The state handler of an interactive stage object (the same machine as st00 Stg_interactive_object_state, st09 Stg_interactive_object_state, st13 func_8010BB8C and st14 func_80108290: identical asm).
- * State byte +8: 0 runs the set-up func_801012F0 and goes on; 1 starts animation 0 when func_80101D20 answers nonzero, else animation 2 (speed 0x10) and sets group
+ * State byte +8: 0 runs the set-up Stg_interactive_object_setup and goes on; 1 starts animation 0 when func_80101D20 answers nonzero, else animation 2 (speed 0x10) and sets group
  * flag 2; 2 waits until the player is bound to the record (PL_WORK f184) and lets func_80101D6C end the wait (nonzero: next state; zero: the player is released);
  * 3 waits for func_80042238 on the player, then puts the player in state 3 with the animation 0x30, clears his word +0xC, calls func_8002EE90(0x3FE, 1) and marks the
  * record (flag bits 1); 4 goes on; 5 starts animation 1 and sound 0x103 until group flag 2 comes up; 7 (nonzero func_80101D20) acts by the signed bytes +0xD, +0xE and
@@ -61,7 +61,7 @@ void func_8010148C(StgRec *obj, s32 unused) /* the state table D_80110294 passes
 
     switch (obj->f08) {
     case 0:
-        func_801012F0(obj);
+        Stg_interactive_object_setup(obj);
         obj->f08 = obj->f08 + 1;
         /* fallthrough */
     case 1:
@@ -175,8 +175,9 @@ void func_8010148C(StgRec *obj, s32 unused) /* the state table D_80110294 passes
 
 /* Per-frame handler: fAD = fAC; f15E = 0x4210. When f08 is non-zero, the u16 at 0x308 gets mask 1 set or cleared by func_8003648C(rec + 0x328, rec).
  * Calls D_8011029C[f08](rec). Then when f08 is 0: func_80051B68(rec, 1, -1, 0x01000000); otherwise func_800341BC(rec + 0x310, the s16 at 0x31E, 0, 0x8000, f01, rec + 0x320, the word at 0x30C, 0, 0).
- * When fAD still equals fAC: func_80032488(rec). Finally the word at 0x320 = 0. */
-void func_801018C4(StgRec *rec, s32 unused) {
+ * When fAD still equals fAC: func_80032488(rec). Finally the word at 0x320 = 0.
+ * Slot 1 of the interactive object's two-entry table D_80110294 (its slot 0 is this overlay's own handler, not st00's Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
+void Stg_interactive_object_run(StgRec *rec, s32 unused) {
     u8 *blk;
     u32 bits;
 
@@ -204,17 +205,18 @@ void func_801018C4(StgRec *rec, s32 unused) {
     *(u32 *)(blk + 0x18) = 0; /* PS1-layout */
 }
 
-/* A timed step handler on f09, the state byte its countdown: 0 calls func_801012F0 and animation 0; 1 waits until Player_work f184 holds this
+/* A timed step handler on f09, the state byte its countdown: 0 calls Stg_interactive_object_setup and animation 0; 1 waits until Player_work f184 holds this
  * record and func_80101D6C answers nonzero in its low byte (else clears f184); 3 starts text slot 4, animation 1 and sound 0x103, then 4 clears
  * f184 and sets the countdown to 1; 5 counts it down and at 0 sets f08 = 1, f09 = 0, the countdown 0x2D and f30C/f30E = 2/0x48C. Family
- * F164: st00 func_80107060, st09 func_8010A68C, st0e func_801019DC, st13 func_8010C0DC, st14 func_801087E0, st1a func_8010D124, st1d func_80113788. */
-void func_801019DC(StgRec *rec) {
+ * F164: st00 Stg_interactive_object_talk, st09 Stg_interactive_object_talk, st0e Stg_interactive_object_talk, st13 Stg_interactive_object_talk, st14 Stg_interactive_object_talk, st1a Stg_interactive_object_talk, st1d Stg_interactive_object_talk.
+ * Slot 0 of the interactive object's f08 table D_8011029C: waits to be the player's selection, then shows text slot 4. */
+void Stg_interactive_object_talk(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgArea308 *group = (StgArea308 *)((u8 *)rec + 0x308); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a0,s0,0x308 in the delay slot before the switch) and stores the f30C/f30E pair through it in case 5, with no call between */
 
     switch (rec->f09) {
     case 0:
-        func_801012F0(rec);
+        Stg_interactive_object_setup(rec);
         func_800322A8((u8 *)rec, 0, 0);
         rec->f09 = rec->f09 + 1;
         break;
@@ -254,8 +256,9 @@ void func_801019DC(StgRec *rec) {
 }
 
 void func_80101E04(StgRec *);
-/* Step f09 0: f09++, then falls into step 1: the byte at 0x0A counts down; at 0, f08 = 3 and f09 = 0. Ends with func_80101E04(rec). */
-void func_80101B3C(StgRec *rec) {
+/* Step f09 0: f09++, then falls into step 1: the byte at 0x0A counts down; at 0, f08 = 3 and f09 = 0. Ends with func_80101E04(rec).
+ * Slot 1 of the interactive object's f08 table D_8011029C: ticks its countdown and steps on when it runs out; damage through func_80107488. */
+void Stg_interactive_object_countdown(StgRec *rec) {
     u8 step = rec->f09;
     /* matching form: u8 `left` (as u32 or s32: 5 differing lines, 112 -> 108 B) */
     u8 left;
@@ -662,7 +665,7 @@ void func_8010254C(ObjHdr *h) {
 extern u32 D_80098844;
 extern u8 D_801102EC[];
 void Stg_actor_variant_step(StgRec *);
-void func_8003354C(u8 *);
+void Actor_reset_13_joint_scales(u8 *);
 /* Initializes actor motion and reads hit flags and life from its descriptor.
  * Selects the variant speed and animation, clears pending damage and starts its tick. */
 #ifdef NON_MATCHING
@@ -672,7 +675,7 @@ void Stg_actor_variant_init(StgRec *actor) {
     s32 type_life;
     u32 type_flags;
 
-    func_8003354C((u8 *)actor);
+    Actor_reset_13_joint_scales((u8 *)actor);
     actor->f54 = 0;
     actor->f58 = 0;
     actor->f00 |= 2;
@@ -3292,13 +3295,12 @@ void func_801077E8(ObjHdr *obj) {
     PS1_FN(StgFn, D_801104A4[((StgRec *)obj)->f08])((StgRec *)obj);
 }
 
-/* Init: the position at 0xAC = pos; f54, f58, the words at 0x44, 0x48, 0x64 and 0x74 and f70 = 0; f00 |= 6; func_8002F9C4(rec, 0);
- * RotMatrixYXZ(the rotation at 0x54, the matrix at 0x8C); ScaleMatrix(matrix, (0x1000, 0x1000, 0x1000)); f08 = 1; fB4 = 0x808080; f78 = 0;
- * the byte at 0x73 = the state of the record at D_80098928[f02]; fD4 = 0; f6E = the f08 of that record. */
-void func_801078A8(StgRec *rec) {
+/* Sets the starting pose and draw matrix for the stacked billboards.
+ * Copies the model state and mode before enabling the draw callback. */
+void St0e_init_stacked_billboards(StgRec *rec) {
     s32 matrix_scale[4];
-    MATRIX *m;
-    u32 t;
+    MATRIX *matrix;
+    u32 model_mode;
 
     *(StgPos *)((u8 *)rec + 0xAC) = rec->pos; /* PS1-layout */
     rec->f54 = 0;
@@ -3310,19 +3312,19 @@ void func_801078A8(StgRec *rec) {
     STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
     rec->f00 |= 6;
     func_8002F9C4((u8 *)rec, NULL);
-    m = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)&((StgMove *)rec)->rot, m);
+    matrix = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)&((StgMove *)rec)->rot, matrix);
     matrix_scale[0] = 0x1000;
     matrix_scale[1] = 0x1000;
     matrix_scale[2] = 0x1000;
-    ScaleMatrix(m, (VECTOR *)matrix_scale);
+    ScaleMatrix(matrix, (VECTOR *)matrix_scale);
     rec->f08 = 1;
     rec->fB4 = 0x808080;
     rec->f78 = 0;
     *((u8 *)rec + 0x73) = PS1_P(StgRec, PS1_P(u32, D_80098928)[rec->f02])->state; /* PS1-layout */
-    t = PS1_P(StgRec, PS1_P(u32, D_80098928)[rec->f02])->f08; /* read before the fD4 store: kept for the match */
+    model_mode = PS1_P(StgRec, PS1_P(u32, D_80098928)[rec->f02])->f08; /* read before the fD4 store: kept for the match */
     rec->fD4 = 0;
-    rec->f6E = t;
+    rec->f6E = model_mode;
 }
 
 /* Submits three Cardon billboards at the object's height and at offsets of 0xB4. Scene flag 0x60F
@@ -3725,47 +3727,47 @@ void func_80108610(StgRec *r) {
     r->f0B = 0;
 }
 
-/* pos2 = pos; fix2 = fix; rot2 = rot; fB4 = 0x808080; func_80108820(rec). When f08 is not 2: func_80108980(rec); fE8 = 0; the position at 0xE0 = pos with the halfword at 0xE2 -= 0x80;
- * func_800341BC(rec + 0xE0, 0x80, 0, 0x8000, f01, rec + 0xE8, 0x04080000, 0, 0); the position at 0xAC = pos;
- * RotMatrix(the rotation at 0x54, the matrix at 0x8C); ScaleMatrix(matrix, (0x200, 0x200, 0x200)); when f00 has mask 2: func_8002C8CC(rec, 0x80, 0x200, 0). */
-void func_80108694(StgRec *rec) {
+/* Saves the Cardon actor transform and processes damage from its last hit.
+ * While active, steps the repeated bursts, submits the collision volume and
+ * prepares the rotated draw matrix at scale 0x200. */
+void Stg_step_cardon_burst_actor(StgRec *rec) {
     VECTOR matrix_scale;
-    MATRIX *m;
+    MATRIX *matrix;
 
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->fB4 = 0x808080;
-    func_80108820(rec);
+    St0e_apply_burst_actor_damage(rec);
     if (rec->f08 != 2) {
-        func_80108980(rec);
+        St0e_step_cardon_proximity_bursts(rec);
         rec->fE8 = 0;
         *(StgPos *)((u8 *)rec + 0xE0) = ((StgMove *)rec)->pos; /* PS1-layout */
         rec->fE2 = rec->fE2 - 0x80;
         func_800341BC((u8 *)rec + 0xE0 /* PS1-layout */, 0x80, 0, 0x8000, rec->f01, (u8 *)rec + 0xE8 /* PS1-layout */, 0x04080000, 0, 0);
         *(StgPos *)((u8 *)rec + 0xAC) = ((StgMove *)rec)->pos; /* PS1-layout */
-        m = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
-        RotMatrix((SVECTOR *)&((StgMove *)rec)->rot, m);
+        matrix = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
+        RotMatrix((SVECTOR *)&((StgMove *)rec)->rot, matrix);
         matrix_scale.vx = 0x200;
         matrix_scale.vy = 0x200;
         matrix_scale.vz = 0x200;
-        ScaleMatrix(m, &matrix_scale);
+        ScaleMatrix(matrix, &matrix_scale);
         if (rec->f00 & 2) {
             func_8002C8CC((u8 *)rec, 0x80, 0x200, 0);
         }
     }
 }
 
-/* v = fE8 & 0x00FFFFFF. When v is non-zero: f6E += v; func_8001A050(0xA0, &pos); fB4 = 0x00FFFFFF.
- * When f6E reaches (the f08 of the record at D_80098928[f02]) * 0x10: a record from func_80031618() (if any) gets kind = 5, f2 = 0x80, f3 = 0 and the 8 bytes at f38 = pos; func_80047148(rec, &pos);
- * while D_80110504 is below 8: func_80108A44(rec) and D_80110504 += 1; Stg_spawn_cardon_scattered_bursts(rec) twice; func_8001A050(0x157, &pos); f08 = 2; f09 = 0; state = 0. */
-void func_80108820(StgRec *rec) {
-    u32 v;
+/* Accumulates damage and flashes the Cardon actor when hit. It
+ * completes the remaining bursts and advances to removal when the
+ * accumulated damage reaches the actor’s limit. */
+void St0e_apply_burst_actor_damage(StgRec *rec) {
+    u32 damage;
     StgFx *fx;
 
-    v = rec->fE8 & PSX_TAG_ADDR_MASK; /* the low 24 bits of the word at 0xE8 */
-    if (v != 0) {
-        rec->f6E += v;
+    damage = rec->fE8 & PSX_TAG_ADDR_MASK; /* the low 24 bits of the word at 0xE8 */
+    if (damage != 0) {
+        rec->f6E += damage;
         func_8001A050(0xA0, &rec->pos);
         rec->fB4 = 0x00FFFFFF; /* white */
         if (rec->f6E >= PS1_P(StgRec, PS1_P(u32, D_80098928)[rec->f02])->f08 * 0x10) {
@@ -3793,14 +3795,15 @@ void func_80108820(StgRec *rec) {
     }
 }
 
-/* When f80, compared unsigned, is at most 0x22550F and D_80110504 is below 8: if the halfword at fF0 is 0, it becomes D_80110514[rand() & 7], then func_8001A050(0x157, &pos), func_80108A44(rec), Stg_spawn_cardon_scattered_bursts(rec) and D_80110504 += 1;
- * otherwise that halfword decrements. */
-void func_80108980(StgRec *rec) {
-    u32 remaining;
+/* Emits repeated Cardon bursts while the actor is close enough.
+ * Each burst plays a cue, picks the next delay and counts toward the
+ * eight-burst limit. */
+void St0e_step_cardon_proximity_bursts(StgRec *rec) {
+    u32 delay;
 
     if (((u32)rec->f80 <= 0x22550FU) && (D_80110504 < 8U)) {
-        remaining = *(u16 *)&rec->fF0;
-        if (remaining == 0) {
+        delay = *(u16 *)&rec->fF0;
+        if (delay == 0) {
             *(u16 *)&rec->fF0 = D_80110514[rand() & 7];
             func_8001A050(0x157, &((StgMove *)rec)->pos);
             func_80108A44(rec);
@@ -3808,7 +3811,7 @@ void func_80108980(StgRec *rec) {
             D_80110504 += 1;
             return;
         }
-        *(u16 *)&rec->fF0 = remaining - 1;
+        *(u16 *)&rec->fF0 = delay - 1;
     }
 }
 
@@ -3877,9 +3880,10 @@ void func_80108CB4(ObjHdr *h) {
     PS1_FN(StgFn, D_8011052C[rec->f08])(rec);
 }
 
-/* Init: f88 = 0x3DC8000B; the bytes at 0x96 and 0x97 = 0xA0 and 0xC0; the halfword at 0x98 = 0x18; f8C = 0x2C808080; f54, f56, f58, the words at 0x44, 0x48, 0x64 and 0x74, f70 and the word at 0xD4 = 0; f00 |= 2; f08 += 1;
- * f09 = 0 when f03 is non-zero, else 1; f44 = -0x28; f46 = -0x50; f48 = -0x28; f4E = 0xC; f6E = 1; f78 = 0; the halfwords at 0x90, 0x92 and 0x94 = pos.x, pos.y and pos.z. */
-void func_80108D30(StgRec *rec) {
+/* Initializes the Cardon interaction prompt’s sprite and spawn
+ * position. The record variant selects the first movement phase
+ * before the prompt begins its interaction checks. */
+void St0e_init_cardon_interaction_prompt(StgRec *rec) {
     /* PS1-layout: the words from 0xCC (the third is the one cleared last), the words over f44/f46, f48/f4A, f64/f66 and f74, and the bytes and halfwords from 0x90 to 0x98 */
     s32 *tail = (s32 *)((u8 *)rec + 0xCC); /* PS1-layout */
 

@@ -228,8 +228,9 @@ void func_801203D4(StgRec *r) {
 
 extern u32 D_8012B874[];
 
-/* Copies pos (+0x14) to pos2 (+0x2C), fix to fix2 (the three words) and f28 to f40, rot (+0x54) to rot2 (+0x5C); calls the handler D_8012B874[f08](r); then RotMatrixYXZ(rot, matrix at +0x8C), ScaleMatrix with 0x200 on each axis, the pair at +0xAC = the pair at +0x14; when f00 has mask 1, func_80051B68(r, 1, -1, 0x20000008); when mask 2, func_8002C8CC(r, 0x104, 0x200, 1). */
-void func_8012047C(StgRec *r) {
+/* Copies pos (+0x14) to pos2 (+0x2C), fix to fix2 (the three words) and f28 to f40, rot (+0x54) to rot2 (+0x5C); calls the handler D_8012B874[f08](r); then RotMatrixYXZ(rot, matrix at +0x8C), ScaleMatrix with 0x200 on each axis, the pair at +0xAC = the pair at +0x14; when f00 has mask 1, func_80051B68(r, 1, -1, 0x20000008); when mask 2, func_8002C8CC(r, 0x104, 0x200, 1).
+ * Kind 1 of the two-entry kind table D_8012B848 (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
+void Stg_facing_actor_run(StgRec *r) {
     VECTOR scale;
     MATRIX *mtx;
     u32 saved_f28;
@@ -748,20 +749,19 @@ extern StgPos D_8012B954[6];
 extern s16 D_8012B984[6];
 extern StgPos D_8012BB88[6][16];
 
-/* Fills the point table the handler below draws from: when f0F is 1, the 16 points of D_8012BB88[f0E] are taken from the effect's
- * base point D_8012B954[f0E] (x and z each lowered by rand() & 0x7F, y lowered by 0x28 per point), then f0D is set to 1. Argument: the
- * effect record (read as StgFx). Does nothing while f0F is not 1. The caller is not visible in C. */
-void func_801215CC(StgRec *effect) {
-    StgFx *fx = (StgFx *)effect;
+/* Seed the 16 vertically spaced points with x/z jitter when the effect is enabled.
+ * Advance to the handler that draws the textured quads from these points. */
+void Stg_init_jittered_quad_effect(StgRec *record) {
+    StgFx *effect = (StgFx *)record;
     u8 point; /* stays u8: the asm zero-extends the counter (andi 0xFF at 0x801215FC and 0x8012169C) and u32 or s32 gives 32 differing lines (268 -> 264 B) */
 
-    if (fx->f0F == 1) {
+    if (effect->f0F == 1) {
         for (point = 0; point < 16; point++) {
-            D_8012BB88[*(s8 *)&fx->f0E][point].x = D_8012B954[*(s8 *)&fx->f0E].x - (rand() & 0x7F);
-            D_8012BB88[*(s8 *)&fx->f0E][point].y = D_8012B954[*(s8 *)&fx->f0E].y - point * 0x28;
-            D_8012BB88[*(s8 *)&fx->f0E][point].z = D_8012B954[*(s8 *)&fx->f0E].z - (rand() & 0x7F);
+            D_8012BB88[*(s8 *)&effect->f0E][point].x = D_8012B954[*(s8 *)&effect->f0E].x - (rand() & 0x7F);
+            D_8012BB88[*(s8 *)&effect->f0E][point].y = D_8012B954[*(s8 *)&effect->f0E].y - point * 0x28;
+            D_8012BB88[*(s8 *)&effect->f0E][point].z = D_8012B954[*(s8 *)&effect->f0E].z - (rand() & 0x7F);
         }
-        fx->f0D = 1;
+        effect->f0D = 1;
     }
 }
 

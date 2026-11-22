@@ -420,19 +420,21 @@ s32 Card_probe(s32 slot) {
     return 1;
 }
 
-/* "Present?" for slot 0/1 (channel slot << 4), the twin of Card_probe with other results: _card_info and the software wait: TIMEOUT 0, IOE 1, NEW 2, ERROR -1. */
+/* Polls the software event after _card_info on channel slot << 4.
+ * Maps timeout to 0, I/O completion to 1, a new card to 2 and
+ * the remaining event to -1. Card_probe merges the two success codes. */
 s32 func_80064BB4(s32 slot) {
-    s32 r;
+    s32 event;
 
     _card_info((u32)slot << 4);
-    r = Card_wait_sw_event();
-    if (r == 1) {
+    event = Card_wait_sw_event();
+    if (event == 1) {
         return 0;
     }
-    if (r == 0) {
+    if (event == 0) {
         return 1;
     }
-    if (r == 2) {
+    if (event == 2) {
         return 2;
     }
     return -1;
@@ -610,7 +612,7 @@ typedef struct {
 void Save_encode_title_glyphs(void);
 void func_8003B140(void);
 void func_800176DC(void *src, void *dst, s32 blocks); /* copies `blocks` 32-byte blocks */
-void func_800176A4(void *src, void *dst, s32 count);  /* copies `count` 16-byte blocks */
+void Memory_copy_blocks16(void *src, void *dst, s32 count);  /* copies `count` 16-byte blocks */
 
 #define SV(T, o) (*(T *)(image + (o)))
 #define GW(T, o) (*(T *)(game + (o)))
@@ -695,7 +697,7 @@ void Save_image_build(void) {
     func_800176DC(Sce_flag, image + 0x380, 8);
     func_800176DC(D_800BD3B8, image + 0x480, 0x70);
     func_800176DC(D_800BC9B8, image + 0x1280, 0x50);
-    func_800176A4(game + 0x84, image + 0x1D40, 0xF);
+    Memory_copy_blocks16(game + 0x84, image + 0x1D40, 0xF);
 }
 
 #undef SV
@@ -777,7 +779,7 @@ extern u16 D_800B7AD0[], D_800B7AD2[], D_800C1B28[], D_800C1B2A[], D_800C1B50[],
 extern u16 D_800C1B5A[], D_800C1B70[], D_800C1B72[], D_800C356A[];
 extern u8 D_800B5F44[], D_800B5F45[], D_800B5F46[], D_800B5F47[], D_800B5F48[], D_800B5F49[], D_800B5F4A[], D_800B5F4C[], D_800B5F4D[];
 extern u8 D_800B5F4E[], D_800B5F4F[], D_800B5FB0[], D_800B5FB1[], D_800B5FB4[], D_800B5FB5[], D_800B5FB6[], D_800B5FB7[];
-extern u8 D_800C1B62[], D_800C1B63[], D_800C1B65[], D_800C1B66[], D_800C1B68[], D_800C1B69[], D_800C1B6A[];
+extern u8 D_800C1B62[], Game_pending_chapter[], D_800C1B65[], D_800C1B66[], D_800C1B68[], D_800C1B69[], D_800C1B6A[];
 extern u8 D_800C1B88[];
 extern u8 D_800C1B74[], D_800C1B75[]; /* Game_work +0x64 / +0x65, the timer set-up request bytes (scene.h): unsized, absolute at -G32 */
 extern s8 D_800C356D[];
@@ -810,7 +812,7 @@ void Game_restore_saved_work(void) {
     Game_stage[0] = D_800C356E[0] = D_800B5F44[0];
     D_800C1B61[0] = D_800C356F[0] = D_800B5F45[0];
     D_800C1B62[0] = D_800B5F46[0];
-    D_800C1B63[0] = D_800B5F47[0];
+    Game_pending_chapter[0] = D_800B5F47[0];
     D_800C1B70[0] = D_800B5F80[0];
     D_800C1B88[0] = D_800B5FB4[0];
     D_800C1B89[0] = D_800B5FB5[0];
@@ -965,8 +967,10 @@ void Game_reset_start_work(void) {
 extern s16 D_80098910;
 extern s32 D_80098914[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Clears the card screens' work block (the halfword D_80098910 and the word D_80098914). */
-void func_800665E8(void) {
+/* Boot and both paths back to the title clear the card screen's
+ * active halfword and the word containing its state, substate, step
+ * and flag bytes. func_800665FC uses the state to select a handler. */
+void Card_clear_screen_work(void) {
     D_80098910 = 0;
     D_80098914[0] = 0;
 }
@@ -1638,28 +1642,30 @@ void Game_format_play_time(void) {
     D_80098800[0] = digit;
 }
 
-extern u8 D_80097FF4[], D_80097FF5[], D_80097FF7[], D_80097FF8[], D_80097FFA[], D_80097FFB[];
+extern u8 Moji_clear_time_hours_tens[], Moji_clear_time_hours_ones[];
+extern u8 Moji_clear_time_minutes_tens[], Moji_clear_time_minutes_ones[];
+extern u8 Moji_clear_time_seconds_tens[], Moji_clear_time_seconds_ones[];
 /* Formats the 30 Hz play-time snapshot taken at the end of st1b as hh:mm:ss.
  * The st15 epilogue prepares these digits before opening a Moji window.
  * Kind 4 of Moji_draw_CD_write_number_glyphs copies the six glyphs and
  * their two existing separators. */
-void func_80067B7C(void) {
+void Moji_format_clear_time(void) {
     u32 seconds, minutes, hours, digit;
     seconds = (u32)D_800C1B24[0] / 30;
     minutes = seconds / 60;
     digit = seconds % 10;
-    D_80097FFB[0] = D_8008D028[digit];
+    Moji_clear_time_seconds_ones[0] = D_8008D028[digit];
     digit = (seconds % 60) / 10;
-    D_80097FFA[0] = D_8008D028[digit];
+    Moji_clear_time_seconds_tens[0] = D_8008D028[digit];
     hours = minutes / 60;
     digit = minutes % 10;
-    D_80097FF8[0] = D_8008D028[digit];
+    Moji_clear_time_minutes_ones[0] = D_8008D028[digit];
     digit = (minutes % 60) / 10;
-    D_80097FF7[0] = D_8008D028[digit];
+    Moji_clear_time_minutes_tens[0] = D_8008D028[digit];
     digit = hours % 10;
-    D_80097FF5[0] = D_8008D028[digit];
+    Moji_clear_time_hours_ones[0] = D_8008D028[digit];
     digit = (hours % 100) / 10;
-    D_80097FF4[0] = D_8008D028[digit];
+    Moji_clear_time_hours_tens[0] = D_8008D028[digit];
 }
 
 extern u8 D_80098800[], D_80098801[], D_80098802[], D_80098803[], D_80098804[], D_80098805[]; /* the six digits */
@@ -1688,7 +1694,7 @@ void Save_encode_title_glyphs(void) {
  * the gp window, so unsized externs keep the original lui/sw addressing. */
 extern s32 D_800BE428[], D_800BE42C[], D_800BE430[], D_800BE434[];
 
-void func_80067E18(void) {
+void Sce_flag_init_new_game_work(void) {
     D_800BE428[0] = 0x3F00;
     D_800BE42C[0] = 0x18;
     D_800BE430[0] = 0x80;
@@ -1709,7 +1715,7 @@ extern u32 D_8008D07C[]; /* six pairs */
 extern u32 D_8009813C[]; /* three words */
 extern u32 D_80098148[]; /* three words */
 extern u8 D_800B7AF0[];  /* the saved copy of the fifteen records */
-void func_800176A4(void *src, void *dst, s32 count); /* copies `count` 16-byte blocks (INCLUDE_ASM, docs/hard.md) */
+void Memory_copy_blocks16(void *src, void *dst, s32 count); /* copies `count` 16-byte blocks (INCLUDE_ASM, docs/hard.md) */
 
 /* mainretry4: FUNCTIONAL, 75 differing lines, 372 bytes; see docs/hard-m7-mainretry4.md.
  * With restore 0, fills the fifteen 16-byte records D_800C1B94 (word, pair, zero) from the tables above; otherwise copies the fifteen records back
@@ -1742,7 +1748,7 @@ void func_80067E6C(s32 restore) {
             D_800C1B94[12 + i].zero = 0;
         }
     } else {
-        func_800176A4(D_800B7AF0, D_800C1B94, 0xF);
+        Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 0xF);
     }
 }
 

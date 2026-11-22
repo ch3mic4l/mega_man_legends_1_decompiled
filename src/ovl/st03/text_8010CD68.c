@@ -19,7 +19,7 @@ void func_8010FB74(StgRec *);
 void func_8010FA58(StgRec *);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void func_8010E820(StgRec *);
+void Stg_leash_obj_hover(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
@@ -224,7 +224,7 @@ typedef struct {
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 typedef void StgFnV1(StgRec *, s32);
 extern u32 D_801170C4[];
-void func_8010B96C(ObjHdr *h);
+void Stg_actor_slot_run(ObjHdr *h);
 void func_8010C204(u8 *rec, u8 on);
 void func_8010C224(u8 *rec, u8 on);
 extern u32 D_801170CC[];
@@ -479,7 +479,7 @@ void func_8010D3E4(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", func_8010D3E4);
 #endif
 
-/* A two-state approach handler (the same turn as func_8010D5EC):
+/* A two-state approach handler (the same turn as St03_step_fast_walk_to_near_object):
  * state 0 clears +0xAC, sets the turn limit +0x64 = 0x20 and steps to state 1; states 0 and 1 copy the position of the near-object +0x0C names (func_80036294) to +0x354 and turn
  * +0x56 toward it by func_80031BEC's angle; any other state does nothing. */
 #ifdef NON_MATCHING
@@ -513,10 +513,9 @@ void Stg_face_near_obj_step(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", Stg_face_near_obj_step);
 #endif
 
-/* A four-state handler of an actor slot whose group sits at +0x348 (PS1-layout: the position copy at +0x354): state 0 sets the turn limit +0x64 = 0x20 and falls into
- * state 1, which copies the player's position (D_800B51B0 +0x14) to +0x354, turns +0x56 by func_80031BEC's angle toward it and, when the turn is 0, clears +0xAC and
- * steps on to state 2; that waits for bit 0x200000 of D_80098A58 and sets +0xAC = 8; state 3 steps back to 2 (clearing +0xAC) when the byte +0xA7 is negative. */
-void func_8010D4C0(StgRec *rec) {
+/* Turns the actor toward the player, then waits for the scene cue
+ * to start animation 8. Returns to the wait when that animation ends. */
+void St03_step_face_player_and_wait_cue(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 st;
     u8 *sub;
@@ -553,12 +552,10 @@ void func_8010D4C0(StgRec *rec) {
     }
 }
 
-/* A two-state approach handler: state 0 sets +0xAC = 1, the speed +0x44 = 0x30 and the turn limit +0x64 = 0x20, and copies the position of the near-object +0x0C
- * names (func_80036294) to +0x354; state 1 (also entered from 0) turns +0x56 toward that position by func_80031BEC's angle, moves by func_8002FEA4 at +0x44,
- * plays sound 0x10D when the byte +0xA6 is 1 and, once within sqrt(0x800) of the target in x/z, stops (+0xAC, +0x44, +0x64 cleared), steps to state 2 and
- * calls func_8001DA8C(0x606). */
-void func_8010D5EC(StgRec *rec) {
-    StgRec *obj;
+/* Walks to the registered near object at speed 0x30 and plays the
+ * step cue during the walk. Stops and sets 0x606 on arrival. */
+void St03_step_fast_walk_to_near_object(StgRec *rec) {
+    StgRec *target;
     s32 state;
     s32 dx;
     s32 dz;
@@ -575,8 +572,8 @@ void func_8010D5EC(StgRec *rec) {
         rec->fAC = 1;
         rec->f44 = 0x30;
         rec->f64 = 0x20;
-        obj = (StgRec *)func_80036294(rec->f0C);
-        rec->f354 = obj->pos;
+        target = (StgRec *)func_80036294(rec->f0C);
+        rec->f354 = target->pos;
     }
     rec->f56 = ((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&rec->f354, rec->f56, rec->f64)) & 0xFFF;
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);

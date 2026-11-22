@@ -68,7 +68,7 @@ void Subcity_step_street_messages(StgFx *ctl) {
  * and the pad/button word D_80098A58, with the table D_801155A0 picking a flag by the byte D_800C1B61[0]. State 0: while that
  * flag (Sce_flag_test) is clear go to state 1, else finish. State 1: wait for the flag to be set. State 2: wait until bit
  * 0x08000000 of D_80098A58 clears. State 3: count how many of the three flags in D_801155AC are set, call func_80053A08 with
- * 4 and that count + 3, and when all three are set set scene flag 0x2B (func_8001DA8C) and call func_8001D974; then state 4:
+ * 4 and that count + 3, and when all three are set set scene flag 0x2B (func_8001DA8C) and call Game_advance_pending_chapter; then state 4:
  * wait until bit 0x800000 of D_80098A58 clears and finish. What the flags and the object stand for has not been read, so the
  * function keeps its func_ name. */
 void func_80112D3C(StgFx *fx) {
@@ -106,7 +106,7 @@ void func_80112D3C(StgFx *fx) {
         func_80053A08(4, found + 3);
         if (found == 3) {
             func_8001DA8C(0x2B);
-            func_8001D974();
+            Game_advance_pending_chapter();
         }
         ((StgRec *)fx)->f09 = ((StgRec *)fx)->f09 + 1;
         return;
@@ -152,8 +152,9 @@ extern u32 D_801155C4[];
 
 /* Per-frame step of a stage object (an outer ObjCall handler; the kind of object is not shown by the code): saves the previous
  * position, fixed-point position and rotation (pos2, fix2, rot2), runs the state handler D_801155C4[f03] and calls
- * func_8002C8CC with 0xC and 0x200 when f00 bit 1 is set. */
-void func_80112FD0(ObjHdr *h) {
+ * func_8002C8CC with 0xC and 0x200 when f00 bit 1 is set.
+ * Entry of the kind table D_8011408C: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
+void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
@@ -167,8 +168,9 @@ void func_80112FD0(ObjHdr *h) {
 
 /* Init of an actor slot: flag bits 1 and 2, size words 0x200, colour 0x4210, height from func_80048E6C, the animation rows, group flags 0 and word
  * 0x08880000, the box (-0x30, -0x48, 0, 0x48) and func_80036478 on +0x328. The position copy at +0x310 is the box turned by the heading f56
- * plus the record's position; f6E, fB0 and fB2 = descriptor byte 8 of D_80098844 (by f02). The same function as st00's func_80106974. */
-void func_8011309C(StgRec *obj) {
+ * plus the record's position; f6E, fB0 and fB2 = descriptor byte 8 of D_80098844 (by f02). The same function as st00's Stg_interactive_object_setup.
+ * Called by the object's slot 0 state (Stg_interactive_object_state in st00) and Stg_interactive_object_talk (f09 0): sets the interactive object's flags, box and animation rows. */
+void Stg_interactive_object_setup(StgRec *obj) {
     StgBox318 *box = (StgBox318 *)((u8 *)obj + 0x318); /* PS1-layout: the box halfwords from +0x318 */
     StgPos *sum = (StgPos *)((u8 *)obj + 0x310); /* PS1-layout: the three halfwords of the position copy */
     StgPos turned;
@@ -199,7 +201,7 @@ void func_8011309C(StgRec *obj) {
     STG_SET_HALF_PAIR(obj->f30C, obj->f30E, 0, 0x888);
     obj->f30A = 0;
     func_80036478((u8 *)obj + 0x328, 0, -0x60); /* PS1-layout: the group at +0x328 */
-    func_80113C18(&turned, obj->f56, box->f0, box->f2, obj->f31C);
+    Stg_turn_offset_by_heading(&turned, obj->f56, box->f0, box->f2, obj->f31C);
     *sum = turned;
     sum->x += obj->pos.x;
     sum->y += obj->pos.y;

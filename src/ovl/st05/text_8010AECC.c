@@ -25,7 +25,7 @@ void func_80105C18(s32);
 s32 func_8003648C(void *, u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void func_801168C0(StgRec *);
+void Stg_leash_obj_hover(StgRec *);
 void func_801267B0(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
@@ -43,29 +43,29 @@ extern s8 D_800C1B61[], D_800C356D[];
 extern s8 D_800B5320[], D_800B5321[], D_800B55FE[];
 extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
-void func_8005DC10(s32);
+void Map_overlay_select_stage_row(s32);
 void func_80106B28(void);
 s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
-void func_80100B5C(TitleCtl *arg0);
+void Title_step_linked_actor_modes(TitleCtl *controller);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
 void func_80100D90(TitleCtl *h);
 void func_8003187C(u8 *rec);
-void func_801011A0(TitleCtl *h);
+void Title_open_message_05_and_release_actor(TitleCtl *h);
 void func_80101220(TitleCtl *arg0);
-void func_80101228(TitleCtl *h);
+void Title_open_message_0E_and_cue_paprika(TitleCtl *h);
 void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
 extern s8 D_8012E45C;
 extern s8 D_8012E45D;
-void func_8010127C(TitleCtl *h);
+void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
 void func_801013E0(StgHdlRec *arg0);
 void func_801016E8(TitleCtl *arg0);
 u8 *func_80031418(void);
 u8 *func_80031498(void);
 void func_80030150(s32 *, s16 *);
-void func_801016F0(void);
+void St05_spawn_tron_talk_point_and_paprika(void);
 extern u8 D_800A395A;
 extern u8 D_800A395B;
 extern s32 D_8012E874[0x1D];
@@ -80,7 +80,7 @@ void func_80101BE4(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
 void Pool_free_below_entry_area(u8 *);
 extern s16 D_800B51B8;
-void func_80101ED0(TitleCtl *h);
+void Title_request_stream_55(TitleCtl *handler);
 typedef struct {
     u8 pad0[0xA];
     s16 fA;         /* 0x0A */
@@ -113,12 +113,12 @@ extern s16 D_800B55F4;
 extern u8 D_800B55F8;
 extern s8 D_800B5318;
 extern s8 D_800B5319;
-void func_801021F4(TitleCtl *arg0);
-void func_80102374(TitleCtl *h);
+void St05_step_title_scene_channel_ramp(TitleCtl *arg0);
+void Title_step_actor_mode_5_and_fade(TitleCtl *handler);
 extern s8 D_800B5224[];
 extern s16 D_80137DA8;
-void func_801023AC(TitleCtl *h);
-void func_8010249C(TitleCtl *h);
+void Title_step_scene_player_arc(TitleCtl *h);
+void Title_finish_scene_player_arc(TitleCtl *h);
 void func_80102854(TitleCtl *h);
 void func_801028B8(TitleCtl *arg0);
 extern s16 D_800C3560;
@@ -138,15 +138,15 @@ void func_80102A6C(StgRec *arg0);
 void func_80103558(TitleCtl *arg0);
 void func_80103768(s32);
 void func_801037CC(u8 *);
-void func_80103560(TitleCtl *h);
-void func_80103744(StgRec *rec);
-void func_80103610(TitleCtl *h);
+void St05_step_intro_cursor_cues(TitleCtl *h);
+void St05_advance_intro_actor_mode(StgRec *rec);
+void St05_finish_intro_cursor_cues(TitleCtl *h);
 void func_80031988(u8 *arg0);
 extern u8 D_800A3B40[];
 extern u8 D_8012EF28[0x14];
-void func_80103660(TitleCtl *arg0);
+void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *arg0);
 extern u8 D_8012EF3C[];
-void func_801036C8(TitleCtl *h);
+void St05_spawn_intro_actor_on_cue(TitleCtl *h);
 void func_80103734(TitleCtl *arg0);
 void func_8010373C(TitleCtl *arg0);
 typedef struct {
@@ -261,7 +261,7 @@ void func_80107950(TitleCtl *h);
 s32 func_80107CC8(TitleCtl *c);
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 void func_80109E70(StgRec *arg0);
 extern u32 D_80130AAC[];
 void func_8010A814(ObjHdr *h);
@@ -274,7 +274,7 @@ s32 func_8004B414(u8 *rec);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 void func_80047228(void *rec, void *pos, s32 arg);
 
-/* Sub-state 2 of D_80130AB8 (the mode handler table of St05_actor_shadow_step) of the object func_8010A860 sets up, a hop: state 0 sets the animation 0x25, the offset pair +0x44 / +0x46 (-0xB, -0x18), +0x110 = 7, the
+/* Sub-state 2 of D_80130AB8 (the mode handler table of St05_actor_shadow_step) of the object Stg_hopper_init sets up, a hop: state 0 sets the animation 0x25, the offset pair +0x44 / +0x46 (-0xB, -0x18), +0x110 = 7, the
  * countdown +4 = 4, clears the sub-record's +8 and its flags bit 3. State 1 counts down; at 1 and 0 the record is moved by the pair (func_8002FEA4, then the collision func_8004B414); below 0 the countdown becomes 0xB and the
  * animation 0x26. State 2 moves it by f44 * 0x10 and a rise growing by 8 per step (+0x46 = (8 - countdown) * 8), stopping the forward step (+0x44 = 0) on a wall hit (bits 8..11 of the result); on a floor hit
  * (bit 12) with the countdown spent the countdown is 0x26 and the animation 0x27. State 3 counts 0x26 down to the animation 0x28 and the countdown 0x11, state 4 counts it down and sets the flags 0x109 and +0x110 = 6. */
@@ -350,8 +350,9 @@ void func_8010AECC(StgRec *obj) {
  * f56 turns toward the point at +0x364 (func_80031F84), the halfword at +0xA is cleared and state 0 follows. State 0: fAC = 4, f0B = 0, f110 = 7, state++, t f8 = t f4 = 0, t flags = (t flags | 0x20) & 0xFFB3,
  * f44 = 0x100, f46 = -0x300, f4E = 0x80, func_8001A050(0xA2, pos), then the body shared by states 1 and 2 in the same call. States 1 and 2: func_8002FEA4(rec, f44, f46, 0), f46 += f4E, func_8004B414 hit mask: hit & 0xF00 turns f56 by 0x800;
  * hit & 0x1000: when t flag 0x40 is clear, sets it and, if t flag 0x80 is set and the halfword at +0x37C is < 3, increments that halfword and calls func_80047228(rec, pos, 1), then sets t flag 0x80;
- * in either case func_8001A050(0xDA, pos), f44 = 0x60, f46 = -0x200, state++. State 3: when fA4 == 0: f0B = 0, fAC = 5, state++. Always f15E = 0x190C. */
-void func_8010B0C4(StgRec *obj) {
+ * in either case func_8001A050(0xDA, pos), f44 = 0x60, f46 = -0x200, state++. State 3: when fA4 == 0: f0B = 0, fAC = 5, state++. Always f15E = 0x190C.
+ * Mode 3 of the hopping actor's mode table D_80130AB8: bounces high (f46 -0x300), dropping a pickup (func_80047228) on landings, up to three. */
+void Stg_hopper_bounce_drop(StgRec *obj) {
     StgTail348 *t = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     StgFx *fx;
     s32 i;
@@ -449,9 +450,10 @@ void func_8010B0C4(StgRec *obj) {
  * func_8002FEA4, reads the hit mask (func_8004B414) and the ground height (func_80048E6C), which it stores in pos.y and in f20 (shifted
  * left 16). If any of the hit mask bits 0xF00 is set, or pos.y differs from the saved pos2.y by more than 0x10, it copies the saved pos2
  * and fix2 back over pos and fix and adds 0x800 to f56. When the low nine bits of the sub-record halfword at +2 are 0 it sets f09 to 1 and
- * clears the state and f0B. */
-/* FAKEMATCH(D7, edited body): s2 (&rec->sub) is formed at the top and read once after the calls (D7, refused 2026-11-02); the +2 halfword over f2 and cnt goes through PS1_GET_BYTE_PAIR_HALF and the +0xA halfword clear over state and f0B through STG_SET_BYTE_PAIR (the pair rulings 2026-11-08/11-10); functest st05_func_8010B438 */
-void func_8010B438(StgRec *rec) {
+ * clears the state and f0B.
+ * Mode 4 of the hopping actor's mode table D_80130AB8: chases the player on the ground (speed 0xC0), turning back off walls and ledges, until mode 1. */
+/* FAKEMATCH(D7, edited body): s2 (&rec->sub) is formed at the top and read once after the calls (D7, refused 2026-11-02); the +2 halfword over f2 and cnt goes through PS1_GET_BYTE_PAIR_HALF and the +0xA halfword clear over state and f0B through STG_SET_BYTE_PAIR (the pair rulings 2026-11-08/11-10); functest st05_Stg_hopper_chase_player */
+void Stg_hopper_chase_player(StgRec *rec) {
     StgSub *sub = &rec->sub;
     s32 hit;
     s32 ground;
@@ -502,7 +504,7 @@ turn: /* shared: snap back to the saved position and half-turn */
 }
 
 extern u32 D_80098844;
-/* The damage handler of the object func_8010A860 sets up (called by St05_actor_shadow_step when sub flags bits 2 and 8 are set): the low 24 bits of +0x35C are the damage taken this frame, bits 27..29 mark it as a
+/* The damage handler of the object Stg_hopper_init sets up (called by St05_actor_shadow_step when sub flags bits 2 and 8 are set): the low 24 bits of +0x35C are the damage taken this frame, bits 27..29 mark it as a
  * hit it takes. The hit points +0x6E (the previous value goes to +0xB2) run out: the object's flags lose bits 2 and 3, four effect objects (func_80031618, kind 1, +2 = 0x83, +3 = 3) are made at the f180
  * positions D_80130AEC picks and the mode becomes 3. With flag bit 3 it adds the damage to the counter +0x352 and, when that reaches the limit (byte +0x19 of the record D_80098844 gives for f02) or the link
  * word's bit 29 is set, turns by the result of func_80031F84 (mode 1 or 2). Always returns 1. */
@@ -611,32 +613,32 @@ void func_8010B8B0(StgRec *obj) {
     func_80032488(obj);
 }
 
-/* The next mode handler of the object of func_8010B8B0 (sub-state f09): 0 starts animation 0xD, 1 plays it until fA7 is -1, 2 starts animation 0x2A, 3 plays it while the counter f0C
- * counts 32 frames, then resets f09 and f0C and steps the mode f08. */
-void func_8010B9E4(StgRec *obj) {
-    switch (obj->f09) {
+/* Play animation 0xD to completion, then run animation 0x2A for 32 frames.
+ * Clear the local animation state and advance the actor mode. */
+void St05_step_actor_animation_pair(StgRec *actor) {
+    switch (actor->f09) {
     case 0:
-        func_800322A8((u8 *)obj, 0xD, 0);
-        obj->f09 = obj->f09 + 1;
+        func_800322A8((u8 *)actor, 0xD, 0);
+        actor->f09 = actor->f09 + 1;
         return;
     case 1:
-        if (obj->fA7 == -1) {
-            obj->f09 = obj->f09 + 1;
+        if (actor->fA7 == -1) {
+            actor->f09 = actor->f09 + 1;
         }
-        func_80032488(obj);
+        func_80032488(actor);
         return;
     case 2:
-        func_800322A8((u8 *)obj, 0x2A, 0);
-        obj->f09 = obj->f09 + 1;
+        func_800322A8((u8 *)actor, 0x2A, 0);
+        actor->f09 = actor->f09 + 1;
         return;
     case 3:
-        obj->f0C = obj->f0C + 1; /* matching: the counter is reread from the record; a local copy gives 240 B for 236 */
-        if (obj->f0C == 0x20) {
-            obj->f0C = 0;
-            obj->f09 = 0;
-            obj->f08 = obj->f08 + 1;
+        actor->f0C = actor->f0C + 1; /* matching: the counter is reread from the record; a local copy gives 240 B for 236 */
+        if (actor->f0C == 0x20) {
+            actor->f0C = 0;
+            actor->f09 = 0;
+            actor->f08 = actor->f08 + 1;
         }
-        func_80032488(obj);
+        func_80032488(actor);
         return;
     }
 }
@@ -853,22 +855,22 @@ void func_8010BFA4(StgRec *obj) {
     }
 }
 
-/* The three waypoints of the walker func_8010BFF8 steers to, one per f03 (x, y, z and the turn limit it uses as f64). */
+/* The three waypoints of the walker St05_step_flag_waypoint_walk steers to, one per f03 (x, y, z and the turn limit it uses as f64). */
 extern StgPos D_80130B24[3];
 
-/* The walk state of a stage object (st05, the table D_80130B08): state 0 arms it (anim 9, speed 0x80, timer 10, turn limit from the waypoint), state 1 alternates
- * anim 9 (16 + (f36A & 0x1F) frames) and anim 10 (5 frames) on the timer f36C, plays sound 0xD7 while fA6 is set, turns toward the waypoint D_80130B24[f03], moves,
- * and on reaching it (within sqrt(0x800)) stops (speed 0, state 2) and sets scene flag 0x61A + f03. */
-void func_8010BFF8(StgRec *obj) {
-    s32 st = obj->state; /* signed copy: comparing the u8 field directly gives sltiu, the original has slti */
+/* Walks toward the waypoint for this actor variant and plays the cue
+ * during its walk animation. Arrival stops movement and sets scene flag
+ * 0x61A plus the waypoint index. */
+void St05_step_flag_waypoint_walk(StgRec *obj) {
+    s32 phase = obj->state; /* signed copy: comparing the u8 field directly gives sltiu, the original has slti */
     s32 dx;
     s32 dz;
 
-    if (st != 1) {
-        if (st >= 2) {
+    if (phase != 1) {
+        if (phase >= 2) {
             return;
         }
-        if (st != 0) {
+        if (phase != 0) {
             return;
         }
         obj->state = obj->state + 1;

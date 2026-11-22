@@ -541,6 +541,24 @@ def test_functest_runs_one_process_per_function_with_the_sanitizer_environment(s
     assert all(l.split(" ", 1)[1] == env["ASAN_OPTIONS"] for l in seen)      # ASAN_OPTIONS reached every child
 
 
+FARM_LINE = ("pc-functest FARM: PASS (234138212 checks, 1142 function(s); 24 job(s) in group(s) g0000001,g0000002, 1729 s wall, peak 70 MB, "
+             "rev 0123456789ab+dirty)")
+
+
+def test_a_farm_line_longer_than_300_characters_survives_whole(san_root, capsys, monkeypatch):
+    # m7-farmid1fix review [P2]: 24 group ids plus the rev pass 300 characters; the pc-san line keeps all of it
+    groups = ",".join(f"g{i:07d}" for i in range(1, 25))
+    line = (f"pc-functest FARM: PASS (234138212 checks, 1142 function(s); 26 job(s) in group(s) {groups}, 1729 s wall, peak 70 MB, "
+            "rev 0123456789ab+dirty)")
+    assert len(line) > 300
+    monkeypatch.setattr(san_test, "run", lambda argv, env, timeout: (0, "noise\n" + line + "\n", "", 9.0))
+    rep = san_test.Report()
+    san_test.run_functest(rep, san_root(["a"]), san_test.environment(), 30, 2, farm=True)
+    out = capsys.readouterr().out
+    assert rep.failed == [] and f"pc-san: pc_functest ok (9.0 s): {line}\n" in out
+    assert out.count("g0000024") == 1 and "rev 0123456789ab+dirty)" in out
+
+
 def test_functest_farm_mode_runs_the_farm_script_and_judges_its_summary_line(san_root, capsys, monkeypatch):
     build = san_root(["a"])
     calls = []
@@ -550,12 +568,12 @@ def test_functest_farm_mode_runs_the_farm_script_and_judges_its_summary_line(san
     def fake_run(argv, env, timeout):
         calls.append(argv)
         totals.append(timeout)
-        return 0, "pc-functest FARM: PASS (15 checks, 3 function(s); 2 job(s), 9 s wall, peak 60 MB)\n", "", 9.0
+        return 0, FARM_LINE + "\n", "", 9.0
     monkeypatch.setattr(san_test, "run", fake_run)
     rep = san_test.Report()
     san_test.run_functest(rep, build, san_test.environment(), 30, 2, farm=True)
     out = capsys.readouterr().out
-    assert rep.failed == [] and rep.programs == 1 and "pc-functest FARM: PASS (15 checks" in out
+    assert rep.failed == [] and rep.programs == 1 and FARM_LINE in out      # m7-farmid1: whole, with its group ids and rev
     assert calls[0][1].endswith("functest_farm.py") and "--san" in calls[0] and "functest_par.py" not in " ".join(calls[0])
     assert calls[0][calls[0].index("--cap-times") + 1] == "build/pc/functest-farm-times.json"    # caps from the plain run's times
     # m7-fttimeout4: on the farm a function's cap is 4x the per-program timeout (3600 s at the default 900), the whole run 32x (8 h), the farm's own

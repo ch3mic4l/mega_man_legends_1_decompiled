@@ -1800,8 +1800,9 @@ extern u32 D_80115E60[];
  * A local pos is built from the halfwords at +0x90, +0x92 and +0x94 (its w is never written). When
  * f03 has mask 0x01 clear: func_800341BC(&pos, 0x20, 0, 0x4000 if state != 0 else 0x8000, f01, rec
  * + 0x9C, 0x08000000, 0, 0x80), then func_80051BAC(rec). Always last: func_8002C8CC(rec, 0x3C,
- * 0x200, 0). */
-void func_8010FA90(ObjHdr *h) {
+ * 0x200, 0).
+ * The throwable object's per-frame wrapper: runs its five-entry handler row D_80115E60 (slot 0 Stg_throwable_launch). */
+void Stg_throwable_run(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     StgPos pos; /* w is never written: the source is read as 8 bytes (stack residue on the PS1, PS1_RESIDUE below) */
 
@@ -1891,9 +1892,10 @@ void func_801108A0(StgRec *arg0, StgFx *arg1);
 
 /* Launches the object along the player's heading or releases it in
  * response to contact flags. While active, saves the position, steps
- * clamped velocity and updates the effect position until a hit or timeout. */
+ * clamped velocity and updates the effect position until a hit or timeout.
+ * Slot 1 of the throwable's handler row D_80115E60: its flight after a launch: integrates the velocity until a bounce or the f0C timeout moves it to slot 3; a 0x20000000 hit kicks it again, other hits end it. */
 /* FAKEMATCH(frame-pad, D7, edited body): unused local sizes the original frame (2026-11-07), and the player yaw address is held across rsin for rcos (2026-10-26). */
-void func_8010FDB0(StgRec *rec) {
+void Stg_throwable_fly(StgRec *rec) {
     s16 *yaw;
     s32 unused_frame[6]; /* unused: the original frame is 0x18 bytes larger */
 
@@ -1981,13 +1983,14 @@ void func_8010FDB0(StgRec *rec) {
  * 0x2C808080, pos = (x, y, z) and the halfwords at +0x90, +0x92, +0x94 = x, y, z. The bytes at
  * +0x96 and +0x97 = D_80115E48 and D_80115E4A when f03 has mask 0x80, else D_80115E30 and
  * D_80115E32, indexed by (s8)f0F * 2. The halfword at +0x98 = 0x20. fx = func_80031618(), and when
- * it is not NULL func_801108A0(rec, fx). Then f00 = 0 and func_800318D8(rec). */
-void func_80110024(StgRec *rec) {
+ * it is not NULL func_801108A0(rec, fx). Then f00 = 0 and func_800318D8(rec).
+ * Slot 2 of the throwable's handler row D_80115E60: ends the object with its break effect and frees the record. */
+void Stg_throwable_break(StgRec *rec) {
     s32 x;
     s32 y;
     s32 z;
     u8 *fx;
-    /* unused frame slot shared with the sibling functions Stg_state_tint_step, Stg_throwable_launch, func_801103C4 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_state_tint_step, Stg_throwable_launch, Stg_throwable_draw_still (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 unused_frame[4]; /* unused: the original frame is 0x10 bytes larger (matching form) */
 
     x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout */
@@ -2022,9 +2025,10 @@ extern s16 D_800B5206[];
 /* Updates an object that a hit can launch along the player's heading.
  * Steps clamped velocity and flashes the colour while active. On a hit
  * or expiry, starts the effect and releases the record.
- * Same body as st00's Stg_step_launched_object_blink_out (tools/families.py). */
+ * Same body as st00's Stg_step_launched_object_blink_out (tools/families.py).
+ * Slot 3 of the throwable's handler row D_80115E60 (st00's Stg_step_launched_object_blink_out). */
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
-void func_80110130(StgRec *rec) {
+void Stg_step_launched_object_blink_out(StgRec *rec) {
     s32 unused_frame[4]; /* unused: the original's frame has these 16 bytes */
     StgFx *fx;
     s16 m;
@@ -2108,9 +2112,10 @@ void func_80110130(StgRec *rec) {
  * +0x14). The halfwords at +0x90, +0x92, +0x94 = pos.x, pos.y - 0x10, pos.z. The fix words at
  * +0x1C are copied to +0x34 and pos to +0x2C. The bytes at +0x96 and +0x97 = D_80115E48 and
  * D_80115E4A when f03 has mask 0x80, else D_80115E30 and D_80115E32, indexed by (s8)f0F * 2. The
- * halfword at +0x98 = 0x20, f00 |= 2. */
-void func_801103C4(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions Stg_state_tint_step, Stg_throwable_launch, func_80110024 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+ * halfword at +0x98 = 0x20, f00 |= 2.
+ * Slot 4 of the throwable's handler row D_80115E60: holds the object still, refreshing its sprite fields at its position. */
+void Stg_throwable_draw_still(StgRec *rec) {
+    /* unused frame slot shared with the sibling functions Stg_state_tint_step, Stg_throwable_launch, Stg_throwable_break (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 unused_frame[4]; /* unused: the original frame is 0x10 bytes larger (matching form) */
 
     rec->f88 = 0x3D48000E;
@@ -2143,7 +2148,7 @@ void Stg_fill_position_effect_19(StgRec *, StgFx *);
 /* ret = 0; hit = func_8004B414(rec). When hit != 0: when hit has mask 0x1000: if |f46| <= 0xA00,
  * ret = 1 and f44, f46, f48, f4C, f4E, f50 = 0; else f46 = |f46 * 0xA0| >> 8 (unsigned shift)
  * and f44, f48 are halved (>> 1). Then, when Game_stage[0] == STAGE_LAKE_JYUN and pos.y == -1:
- * func_80031930(rec), func_8001A050(0x102, &pos), fx = func_80031618(), and when fx is not NULL
+ * Pool_defer_child_effect_free(rec), func_8001A050(0x102, &pos), fx = func_80031618(), and when fx is not NULL
  * the 0x34 bytes at +0x88 are copied to fx + 0x14; Stg_fill_position_effect_19(rec, fx) is called whether or
  * not fx is NULL. Otherwise: func_8001A050(0xB3, &pos), fx = func_80031618(), and when fx is
  * not NULL: kind = 1, f2 = 0x83, f3 = 0 and the same 0x34-byte copy. When hit has no mask 0x1000:
@@ -2179,7 +2184,7 @@ s32 Stg_throwable_hit_bounce(StgRec *rec) {
                 rec->f48 = rec->f48 >> 1;
             }
             if (Game_stage[0] == STAGE_LAKE_JYUN && rec->pos.y == -1) {
-                func_80031930((u8 *)rec);
+                Pool_defer_child_effect_free((u8 *)rec);
                 func_8001A050(0x102, &rec->pos);
                 fx = (StgFx *)func_80031618();
                 if (fx != 0) {
@@ -3241,8 +3246,9 @@ PS1_LAYOUT(St14ScrollDB, 0x8c);
 extern St14ScrollRow D_801161B0[];
 extern u32 D_80098934[];
 
-/* Texture scroll step: copy of st09 func_801174E0 (see there); functest st14_func_80112868 runs all four. */
-void func_80112868(StgRec *rec) {
+/* Texture scroll step: copy of st09 Stg_vram_strip_scroll (see there); functest st14_Stg_vram_strip_scroll runs all four.
+ * Slot 1 of the scroll record's two-entry table D_801161EC: scrolls two VRAM texture strips by its phase while the row's scene flag is set. */
+void Stg_vram_strip_scroll(StgRec *rec) {
     s32 row_index = rec->f03;
     s32 phase = rec->state;
     u32 *ot;

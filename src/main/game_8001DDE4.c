@@ -77,22 +77,23 @@ void Scene_idle_handler(TitleCtl *ctl) {
 }
 
 extern s32 Scene_spawned_actor_mask;
-extern s32 D_800ACDBC;
+extern s32 Scene_spawned_actor_last_address;
 
 /* Clears the scene's tracked-slot mask and 32 saved actor addresses.
- * The cursor is a PS1 address translated per store, ending at the first word. */
-void func_8001DEE4(void) {
-    u32 slot_addr;
-    s32 slots_left;
+ * Stage setup calls this before applying the area lock flags.
+ * Walk backward from the final linked address, translating each store. */
+void Scene_clear_spawned_actor_tracking(void) {
+    u32 slot_address;
+    s32 slot_index;
 
     Scene_spawned_actor_mask = 0;
-    slots_left = 0x1F;
-    slot_addr = PS1_A(&D_800ACDBC);
+    slot_index = 0x1F;
+    slot_address = PS1_A(&Scene_spawned_actor_last_address);
     do {
-        *PS1_P(s32, slot_addr) = 0;
-        slots_left--;
-        slot_addr -= 4;
-    } while (slots_left >= 0);
+        *PS1_P(s32, slot_address) = 0;
+        slot_index--;
+        slot_address -= 4;
+    } while (slot_index >= 0);
 }
 
 extern u32 D_800C4C6C[]; /* extent unknown; incomplete array preserves absolute addressing */
@@ -262,9 +263,9 @@ void func_8001E460(s32 slot, s32 enable_primary, s32 enable_secondary) {
     func_8001DCD0(slot + 0x7C0);
 }
 
-/* Walks up to eight byte pairs and passes each first byte and the
- * second byte's low two bits to func_8001E460. Stops at a zero first
- * byte and skips pairs with a second byte of 0xFF.
+/* Applies up to eight area lock entries from parallel ID and flag rows.
+ * A zero ID ends the row and flag byte 0xFF skips that entry. Otherwise
+ * func_8001E460 applies flag bits 0 and 1 to the two slot families.
  * Equivalence test: src/pc/functest/func_8001E4C4.c. */
 /* FAKEMATCH(F1, edited body): the counter and first-table steps each in a one-statement do { } while (0) (refused 2026-11-03; F1 class 2026-11-18) */
 void func_8001E4C4(u8 *tab_a, u8 *tab_b) {
@@ -432,7 +433,7 @@ s32 Math_heading_xz(s32 x0, s32 z0, s32 x1, s32 z1) {
 u8 *func_80031418(void);
 u8 *func_80031498(void);
 u8 *func_80031518(void);
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 
 /* Allocates from the pool selected by the actor class (c). Initializes the
  * live flags, kind byte (b) and class-specific fields from the spawn data (d),
@@ -455,7 +456,7 @@ u8 *func_8001E968(s32 a, s32 b, s32 c, u8 *d) {
         p = func_80031498();
         break;
     case 0xE0:
-        p = func_80031734();
+        p = Pool_take_classE0_object();
         if (p != 0) {
             /* PS1-layout: the actor's bytes +0, +2, +6 and words +0x38, +0x3C; the block's words +0, +4 */
             p[0] = 1;

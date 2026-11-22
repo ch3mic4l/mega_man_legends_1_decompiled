@@ -27,7 +27,7 @@ extern u8 D_800C356E[], D_800C356F[]; /* the request bytes (include/stgreq_ids.h
 /* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses, masks and GTE register numbers; the unit passed the
  * hygiene check's 1024-literal limit as more of its functions became C. */
 
-/* The parts of Game_work (PS1-layout, 0x210 bytes) this file's routines touch (Stage_main_step, func_8001F5E4). */
+/* The parts of Game_work (PS1-layout, 0x210 bytes) this file's routines touch (Stage_main_step, Stage_sync_player_sounds). */
 typedef struct {
     u8 pad0[0x50];
     u8 mode;    /* 0x50: Game_work's mode byte (Stage_main_step: modes 5, 6 and 0xF leave b64/b65 alone) */
@@ -39,7 +39,7 @@ typedef struct {
     s16 sound_bank;    /* 0x68 */
     s16 sound_entry;   /* 0x6A */
     u8 pad6C[0x4];
-    s16 sound_last[3]; /* 0x70: the sound id last queued for each of func_8001F5E4's three settings */
+    s16 sound_last[3]; /* 0x70: the sound id last queued for each of Stage_sync_player_sounds's three settings */
     u8 pad76[0x8];
     u8 b7E;      /* 0x7E: cleared by Stage_enter_selected_area */
     u8 pad7F[0xF5];
@@ -61,7 +61,7 @@ void Sound_select_reverb_preset(s32 arg0);
 void func_800177CC(void *first, void *last);
 void Cd_yield_until_idle(s32 arg0);
 void Stage_idx_hed_init(void);
-void func_8003AD14(void);
+void Stage_idx_apply_choices(void);
 void func_8001D928(s32 arg0);
 void func_80017944(void);
 
@@ -95,7 +95,7 @@ s32 Stage_main_step(void) {
         }
         Cd_yield_until_idle(0);
         Stage_idx_hed_init();
-        func_8003AD14();
+        Stage_idx_apply_choices();
     }
     PS1_FN(StepFn, Stage_overlay_init_handlers[stage])();
     func_8001D928(D_800C1B92[0] & 1);
@@ -121,7 +121,7 @@ void func_80031AA4(void);
 void Stage_reset_low_work(void);
 void Hit_queues_reset(void);
 void Nearobj_state_clear(void);
-void func_800629E0(void);
+void Debug_menu_clear_root_word(void);
 void Fade_build_darkened_palettes(void);
 
 /* Dispatches the current stage overlay entry and resets transient work for the new area.
@@ -141,7 +141,7 @@ s32 Stage_enter_selected_area(void) {
             Cd_enqueue_6(sound_id);
             work->sound_entry = sound_id;
         }
-        func_8001F5E4();
+        Stage_sync_player_sounds();
         Cd_yield_until_idle(0);
         func_8002EE90(0x3FE, 0x80);
         func_80031AA4();
@@ -170,7 +170,7 @@ s32 Stage_enter_selected_area(void) {
     Stage_reset_low_work();
     Hit_queues_reset();
     Nearobj_state_clear();
-    func_800629E0();
+    Debug_menu_clear_root_word();
     Fade_build_darkened_palettes();
     work->b7E = 0;
     func_8001DCD0(0x1FF);
@@ -179,7 +179,7 @@ s32 Stage_enter_selected_area(void) {
 
 /* Queues the stage entry file with Cd_enqueue_6. With the corresponding flags set, frees entry-area pools first and records the ID at
  * Game_work +0x6A. The halfword parameter agrees with the original's narrowing before the store and the call. */
-void func_8001F580(s16 sound_id, s32 free_entry_pools, s32 remember_entry) {
+void Stage_queue_sound_entry(s16 sound_id, s32 free_entry_pools, s32 remember_entry) {
     if (free_entry_pools) {
         Pool_free_below_entry_area();
     }
@@ -199,7 +199,7 @@ extern s16 Stage_player_headwear_sound_ids[], Stage_player_mode_sound_ids[], Sta
  * the C was 19 differing lines, 212 vs 224 B (cc1 put all three addresses in a register). */
 /* Keeps three sound ids in step with the player's settings (the bytes at D_800B531A, D_800B531B (halved) and D_800B5322, the last only
  * from 2 on): when the id the setting selects differs from the one last requested, remembers it and queues it with Cd_enqueue_6. */
-void func_8001F5E4(void) {
+void Stage_sync_player_sounds(void) {
     s32 id;
 
     id = Stage_player_headwear_sound_ids[D_800B531A[0]];
