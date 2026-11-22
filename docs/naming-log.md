@@ -8808,6 +8808,38 @@ the claims. `Pool_flush_pending_frees` also crossed lane6's sections in st09 `te
 The reverts of the two mixed-unit commits (bca96d17f5, 7c9125f10d) leave no reapplied rename, so no historical claim or hard-log
 hunk is left in the range. Fixed in the rows: `func_8005382C` takes its offset table unless the low byte of `entry` is 0xFF; each spawn
 kind of `func_8002EA50` takes a slot from its own pool. The comments-only commit for `func_80067E6C` stays.
+
+## m7-stgsingle17 r1
+
+Named 24 single-overlay functions covering 10,028 linked bytes: st14 has 4 (1,564 B),
+st17 has 6 (3,572 B), st19 has 3 (1,208 B) and st1a has 11 (3,684 B). Most are rows of
+dispatch tables whose other rows already had names: the Main Gate boss state table
+`D_80132EF0`, the carried shot table `D_80133134`, the foe part table `D_8013317C`, the
+Lake Ruins group table `D_80115C2C`, the st17 air battle part table `D_8011B044`, the
+st19 proximity actor table `D_80117EBC` and the two CD scene sequences (st17
+`D_80121230`, st19 `D_80118510`). The [Names table](naming.md#names) gives each table
+entry and the sign a vertical name rests on. The lane report lists the claims rechecked,
+the families left to lane6 and lane3 and the files skipped.
+
+## m7-stgsingle17fix r1
+
+The review of m7-stgsingle17 r1 found that its 24 renames reached unreleased claims. All of them are now proposals in the
+[Names table](naming.md#names): the five form commits and the eight rename commits are reverted, newest first, so the range
+leaves the code as it was at its base. Each of the 24 renames reaches farmhits (lane1) m7-stgsingle1 r1 rows that
+`docs/claims.md` on master still marks `in progress`: 23 in their defining units (st14 `text_8010CB98.c`, st17
+`text_801039E0.c` and `text_8011552C.c`, st19 `text_80107898.c`, st1a `text_8011C870.c`), and `St19_start_cd_scene`
+(defined in the released st19 `text_8010F628.c`) through its consumer in st19 `text_80112D00.c`. That task is done in Servbot, merged in 11a0765d14 ("lane1 stgsingle1 +
+fix") and its fix round m7-stgsingle1fix r1 is done, but a task merge is no release: only a closed claims row releases one, and
+master's m7-stgname8fix commits (78364d8b5c, c4aa6c5ad5) treated the same claims as open. The other rows the preflight listed
+(m7-retry25a r1, m7-retry27a r1, m7-padb3 r1, m7-mainr1 r1, m7-segroute3 r1) are also not closed in the table. Three of the
+bodies are cross-overlay copies rather than singles: st17 `0x80116D94` (with st06 `0x80103904` and st0b `0x80100A64`, a family
+for lane3), the st19 `0x80108018` pool-release wrapper and the st1a `0x8012369C` empty handler (both common bodies outside the
+single pass). The rows' vertical wording now uses coordinates: the volley adds the nonnegative `D_80132F3C` offsets to pos.y,
+the burst tests pos.y >= -30, and the foe part's step is (owner pos.y - (probe + 0x20)) / 8, subtracted for 8 ticks and then
+added back. Once the orchestrator closes those claim rows, only the 21 singleton proposals can be reapplied, by hand from
+their rows, with the preflight rerun. Reverting the revert commits would also bring back the three family names (st17
+`0x80116D94` for lane3; st19 `0x80108018` and st1a `0x8012369C` for lane6), so the reapplication must not do that
+(m7-stgsingle17fix2 r1).
 ## m7-stgsingle15 r1
 
 Named 22 single-overlay functions covering 3,428 linked bytes. st10 has 1 (512 B),
