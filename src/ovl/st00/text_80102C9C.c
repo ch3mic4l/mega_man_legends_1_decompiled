@@ -186,7 +186,7 @@ s32 func_8003648C(void *, u8 *);
 void func_80047228(void *, void *, s32);
 s32 Stg_turn_pick_weighted(StgRec *);
 s32 func_801041B0(StgRec *);
-/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of func_80104BE4 with the state handler row D_8011BEA8): group flag 4
+/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_update with the state handler row D_8011BEA8): group flag 4
  * of +0x10 follows func_8003648C on the group's +0x24 unless record flag bit 5 of +3; group flag bit 1 runs func_801041B0; the handler runs; group flag bit 0 (state
  * done) picks the next state (1: from +0xE; 6: 5 below +0x6E < 0x33, else 9 with group flag 0x10, else Stg_turn_pick_weighted; any other: 9 or Stg_turn_pick_weighted), clears +0xA, flag
  * bit 6 of +3 and the group flag. Counts the group halfwords +0x34, +0x36, +0xA down; with group flag 0x40 counts +0x38 down and on underflow starts an effect record
@@ -1186,8 +1186,11 @@ extern u32 D_8011BF38[];
 s32 func_8003648C(void *, u8 *);
 void func_80047148(void *, void *);
 
-/* Per-frame update; s is the group at +0x348. When s->flags has mask 0x20: func_8003648C(the address of +0x36C, rec) non-zero sets mask 0x10 of s->flags, zero clears it. Mask 2: Stg_slot_hit_reaction(rec). Then calls D_8011BF38[f09](rec). Mask 1: switch on f09: 4 and 5 set f09 = 3; 3 with mask 0x10 set sets f09 = 2; 3 without it and any other value call Stg_react_pick_weighted(rec); then the halfword over state and f0B = 0 and mask 1 is cleared. Whatever the flags, the halfword at s+0xA, when non-zero, is decremented. Mask 0x80: decrements the halfword at s+0x36; below 0, func_80031618() gives fx and, when non-null, kind = 5, f2 = 0x80, f3 = 0x41, f38 = pos; then, whether or not fx is null, func_80031824(rec), func_80047148(rec, rec+0x180) and func_8001A050(0xA1, rec+0x180). */
-void func_80104BE4(StgRec *rec) {
+/* Mode slot 1 of the kind actor (st00 D_8011BF2C; slot 0 Stg_kind_actor_init): the per-frame update. Group flag 0x20 sets or clears
+ * flag 0x10 from func_8003648C on +0x36C, flag 2 runs Stg_slot_hit_reaction, then the f09 state D_8011BF38[f09] runs; when it is done
+ * (flag 1) states 4 and 5 go back to 3, state 3 goes to 2 with flag 0x10, and any other to Stg_react_pick_weighted. With flag 0x80 the
+ * countdown at +0x37E ends it: an effect (kind 5), the record freed, sound 0xA1. */
+void Stg_kind_actor_update(StgRec *rec) {
     StgTail348 *s = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
     StgFx *fx;
 

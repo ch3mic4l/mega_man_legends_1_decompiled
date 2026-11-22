@@ -5533,3 +5533,5 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st05 0x8012A5E0` | `Stg_route_cell_clear` (was `func_8012A5E0`) | func | m7-stgpair3 r1: behaviour: called only by Stg_route_way_clear: returns 0 when b's grid cell is the given number of cells along the side (0..3) from a's, within the span |
 | `st06 0x8011AA10` | `Stg_route_cell_clear` (was `func_8011AA10`) | func | m7-stgpair3 r1: as the st05 row (identical 408 B asm) |
 | `st08 0x8010FB38` | `Stg_route_cell_clear` (was `func_8010FB38`) | func | m7-stgpair3 r1: as the st05 row (identical 408 B asm) |
+| `st00 0x80104BE4` | `Stg_kind_actor_update` (was `func_80104BE4`) | func | m7-stgpair3 r1: behaviour: mode slot 1 of the kind actor's table (st00 D_8011BF2C, st09 D_8011DF88; slot 0 Stg_kind_actor_init): runs the f09 state of D_8011BF38 / D_8011DF94 each frame (the "update" that Stg_kind_actor_wait and the other states hand back to) and picks the next one |
+| `st09 0x80108A8C` | `Stg_kind_actor_update` (was `func_80108A8C`) | func | m7-stgpair3 r1: as the st00 row (identical 484 B asm) |

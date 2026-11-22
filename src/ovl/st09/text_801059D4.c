@@ -1504,11 +1504,11 @@ extern u32 D_8011DF94[];
 s32 Stg_slot_hit_reaction(StgRec *);
 s32 Stg_react_pick_weighted(StgRec *arg0);
 
-/* The per-frame wrapper of an actor slot whose group sits at +0x348 (the twin of st00 func_80104BE4 with the state handler row D_8011DF94 and the helpers
- * Stg_slot_hit_reaction and Stg_react_pick_weighted): group flag 0x20 sets or clears flag 0x10 from func_8003648C on +0x36C; flag 2 runs Stg_slot_hit_reaction; the handler runs; flag 1
- * (state done) turns the states 4 and 5 into 3, state 3 into 2 with flag 0x10 and anything else into Stg_react_pick_weighted, then clears +0xA and flag 1. Counts +0x352 down; with
- * flag 0x80 counts +0x37E down and on underflow starts an effect record (kind 5, 0x80, 0x41, the position) and the sound 0xA1 at +0x180. */
-void func_80108A8C(u8 *h) {
+/* Mode slot 1 of the kind actor (st09 D_8011DF88; slot 0 Stg_kind_actor_init): the per-frame update. Group flag 0x20 sets or clears
+ * flag 0x10 from func_8003648C on +0x36C, flag 2 runs Stg_slot_hit_reaction, then the f09 state D_8011DF94[f09] runs; when it is done
+ * (flag 1) states 4 and 5 go back to 3, state 3 goes to 2 with flag 0x10, and any other to Stg_react_pick_weighted. With flag 0x80 the
+ * countdown at +0x37E ends it: an effect (kind 5), the record freed, sound 0xA1. */
+void Stg_kind_actor_update(u8 *h) {
     StgRec *rec = (StgRec *)h;
     Stg09Tail *s = (Stg09Tail *)((u8 *)rec + 0x348); /* PS1-layout */
     StgFx *fx;
@@ -2016,7 +2016,7 @@ s32 Stg_react_pick_weighted(StgRec *r) {
     return 1;
 }
 
-/* The hit reaction of an actor slot whose group sits at +0x348 (PS1-layout; called by st00's func_80104BE4 when group flag bit 1 is set; always returns 1): the word +0x35C gives the
+/* The hit reaction of an actor slot whose group sits at +0x348 (PS1-layout; called by st00's Stg_kind_actor_update when group flag bit 1 is set; always returns 1): the word +0x35C gives the
  * damage (low 24 bits) and the hit modes (0x38000000; none: sound 0xA3). The damage is taken off +0x6E (the old value goes to +0xB2); at or below 0 the group flag 2 is cleared and
  * 0x88 set, and the damage becomes the step length of the descriptor (D_80098844 by the byte +2, byte +9). With group flag 8 the step counter +0x352 runs up by the damage:
  * below the length (and bit 0x20000000 clear) the sound is 0xA0, else sound 0xA2 and the turn: func_80031198 gives the bearing to the target (the record's position, or the

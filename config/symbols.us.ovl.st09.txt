@@ -107,3 +107,4 @@ Stg_tile_trigger_update = 0x80118308; // type:func
 Stg_tile_trigger_init = 0x8011864C; // type:func
 Stg_tile_trigger_close = 0x80118A68; // type:func
 Stg_ground_obj_run = 0x8010E480; // type:func
+Stg_kind_actor_update = 0x80108A8C; // type:func
