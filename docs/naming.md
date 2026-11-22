@@ -5541,3 +5541,6 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st1d 0x80103D6C` | `Stg_obj_links_charge_forward` (was `func_80103D6C`) | func | m7-stgpair3 r1: as the st09 row (identical 584 B asm) |
 | `st09 0x80107870` | `Stg_actor_with_children_launch_pair` (was `func_80107870`) | func | m7-stgpair3 r1: behaviour: entry 2 of the actor with children's f09 table (st09 D_8011DF18, st1d D_80114C88): lines up its angle +0x36E, waits, then launches two kind-9 records in opposite directions with func_8002FFC4, and repeats |
 | `st1d 0x8010802C` | `Stg_actor_with_children_launch_pair` (was `func_8010802C`) | func | m7-stgpair3 r1: as the st09 row (identical 420 B asm) |
+| `st09 0x8010D6EC` | `Stg_actor_update` (was `func_8010D6EC`) | func | m7-stgpair3 r1: behaviour: mode slot 1 of the actor's table (st09 D_8011E09C, st14 D_80115BD4, st1a D_80131E44; slot 0 Stg_actor_init): the per-frame update that runs the f09 state handler and steps the animation, ground check and shadow |
+| `st14 0x8010B840` | `Stg_actor_update` (was `func_8010B840`) | func | m7-stgpair3 r1: as the st09 row (identical 332 B asm) |
+| `st1a 0x8010D914` | `Stg_actor_update` (was `func_8010D914`) | func | m7-stgpair3 r1: as the st09 row (identical 332 B asm) |

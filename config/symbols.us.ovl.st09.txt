@@ -110,3 +110,4 @@ Stg_ground_obj_run = 0x8010E480; // type:func
 Stg_kind_actor_update = 0x80108A8C; // type:func
 Stg_obj_links_charge_forward = 0x80101C3C; // type:func
 Stg_actor_with_children_launch_pair = 0x80107870; // type:func
+Stg_actor_update = 0x8010D6EC; // type:func

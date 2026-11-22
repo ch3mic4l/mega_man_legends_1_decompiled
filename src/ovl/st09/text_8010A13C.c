@@ -1866,11 +1866,11 @@ void Stg_take_hit_stun_threshold(StgRec *r);
 void Stg_ground_check_flags(StgRec *r);
 void func_8010DAFC(StgRec *r);
 
-/* Per-frame step of a stage object (kind not shown): saves the previous position, fixed-point position and rotation, sets f15E
- * to 0x4210, copies fAC to fAD and f74 to the byte after it, runs Stg_take_hit_stun_threshold; unless f08 is 2 it stores func_8003648C(chase,
- * obj)'s result at +0x358, runs the state handler D_8011E0B4[f09], restarts the animation when fAC changed or steps it, calls
- * Stg_ground_check_flags and func_8010DAFC, and calls func_8002C8CC with 0x78 when f00 bit 1 is set. */
-void func_8010D6EC(StgRec *obj) {
+/* Mode slot 1 of the actor (st09 D_8011E09C; slot 0 Stg_actor_init): the per-frame update. Saves pos/fix/rot to pos2/fix2/rot2, sets
+ * f15E to 0x4210 and keeps fAC and f74, runs Stg_take_hit_stun_threshold and, unless f08 is 2, stores the func_8003648C chase result
+ * at +0x358 and runs the f09 state D_8011E0B4[f09], then steps the animation, checks the ground (Stg_ground_check_flags) and queues
+ * the shadow (func_8002C8CC, 0x78) when f00 bit 1 is set. */
+void Stg_actor_update(StgRec *obj) {
     StgMove *mv = (StgMove *)obj;
     StgChase348 *tail = (StgChase348 *)((u8 *)obj + 0x348); /* PS1-layout; D7 ruling: a typed sub-record, two field uses (chase, hit) */
 

@@ -80,3 +80,4 @@ Stg_set_camera_by_stage = 0x80102B7C; // type:func
 Stg_actor_charge_at_player = 0x80106850; // type:func
 Stg_actor_back_off_and_fire = 0x80106B74; // type:func
 St14_step_player_scene_and_restore_control = 0x80111E7C; // type:func
+Stg_actor_update = 0x8010B840; // type:func
