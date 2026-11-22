@@ -1892,8 +1892,9 @@ void Stg_leash_obj_pick_wander(StgRec *obj) {
 
 extern u32 D_80114708[];
 
-/* Copies pos, fix, rot into pos2, fix2, rot2; fAD = fAC; calls D_80114708[f08](obj). Then f0B nonzero gives func_80032488(obj), otherwise f0B++. When f00 has mask 2: func_8002C8CC(obj, 0x30, 0x200, 0). When f08 is not 7: func_80051B68(obj, 2, -1, 0). When f08 is 1: the position at 0x35C = pos and the halfword at 0x35E -= 0x1E. Last, always, the word at 0x354 = 0. */
-void func_80108964(ObjHdr *h) {
+/* Copies pos, fix, rot into pos2, fix2, rot2; fAD = fAC; calls D_80114708[f08](obj). Then f0B nonzero gives func_80032488(obj), otherwise f0B++. When f00 has mask 2: func_8002C8CC(obj, 0x30, 0x200, 0). When f08 is not 7: func_80051B68(obj, 2, -1, 0). When f08 is 1: the position at 0x35C = pos and the halfword at 0x35E -= 0x1E. Last, always, the word at 0x354 = 0.
+ * The walker's per-frame wrapper (the one entry of its kind table): runs its eight-entry state table D_80114708 (slot 0 Stg_walker_init, slot 1 Stg_walker_step, slot 4 Stg_intro_step). */
+void Stg_walker_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgSubTail *sub;
 

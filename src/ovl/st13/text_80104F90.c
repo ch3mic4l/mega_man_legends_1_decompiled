@@ -6434,8 +6434,9 @@ extern u32 D_80118590[];
  * (func_80032488) once the byte +0xB is nonzero (the first frame only sets it to 1). With bit 1 of the flag byte set it queues a record for
  * the draw pass (func_8002C8CC, 0x30, 0x200); except in mode 7 it queues a hit test (func_80051B68); in mode 1 it copies the position to +0x35C and lowers
  * the second halfword of that copy (+0x35E) by 0x1E. The word at +0x354 is cleared last. `ext` is the group at +0x348. The object is not known, so the function
- * keeps its address name. */
-void func_8011070C(ObjHdr *h) {
+ * keeps its address name.
+ * The walker's per-frame wrapper (the one entry of its kind table): runs its eight-entry state table D_80118590 (slot 0 Stg_walker_init, slot 1 Stg_walker_step, slot 4 Stg_intro_step). */
+void Stg_walker_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h; /* table handler type */
     u8 *ext;
 

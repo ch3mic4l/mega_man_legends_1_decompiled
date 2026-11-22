@@ -447,7 +447,7 @@ void Stg_leash_obj_return_home(StgRec *arg0);
 void Stg_leash_obj_release(StgRec *arg0);
 void Stg_leash_obj_hover(StgRec *);
 void Stg_leash_obj_pick_wander(StgRec *arg0);
-void func_801076BC(ObjHdr *h);
+void Stg_walker_run(ObjHdr *h);
 void Stg_walker_init(StgRec *arg0);
 void func_801079A0(StgRec *arg0);
 void func_80107D1C(StgRec *arg0);
