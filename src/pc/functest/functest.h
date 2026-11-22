@@ -833,7 +833,7 @@ void functest_st19_func_80114CC0(void);
 void functest_st19_St19_init_part_record(void);
 void functest_st19_St19_init_eight_point_actor(void);
 void functest_func_80038370(void);
-void functest_st13_Stg_ground_obj_mode1_watch(void);
+void functest_st13_func_8010F4A0(void);
 void functest_st13_Stg_near_mode2_pick(void);
 void functest_st13_Stg_enemy_hit_step(void);
 void functest_st13_Stg_actor_variant_init(void);

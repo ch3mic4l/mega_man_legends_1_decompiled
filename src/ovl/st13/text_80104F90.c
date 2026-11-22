@@ -5736,11 +5736,13 @@ void Stg_ground_obj_init(StgRec *rec) {
 
 s32 Stg_enemy_hit_step(StgRec *);
 
-/* Mode 1 of the ground object (f08 1, after Stg_ground_obj_init): a tethered one (f03) 0xB or more from its home point (+0x398)
- * goes to mode 6; a negative Stg_enemy_hit_step byte sends it to mode 5, a positive one to mode 2. With sub flag 0x20 it turns toward
- * the player and goes to mode 2 on the animation's end. */
+/* When f03 is non-zero and func_800302E4 of pos and the position at +0x398 is >= 0xB, sets f08 = 6 and f09 = 0. Otherwise Stg_enemy_hit_step(rec) as
+ * a signed byte: negative sets f08 = 5 and f09 = 0; positive sets f08 = 2, f09 = 0 and fAC = 0; zero, with bit 5 (0x20) of sub.flags set,
+ * sets f56 = (f56 + func_80031BEC(pos, player pos, f56, 0x34)) & 0xFFF and, when fA7 is negative, fAC = 0 and f08 += 1. */
+/* Advances the motion action and chooses the next state from its collision result and flags.
+ * The object kind is unidentified, so its offset name stays. */
 /* FAKEMATCH(D7): the real member &rec->sub is formed before func_800302E4 and read once (flags) after two calls; D7 R2 covers exactly one call (D7, refused 2026-11-02; R2 scope 2026-11-11 11:25) */
-void Stg_ground_obj_mode1_watch(StgRec *rec) {
+void func_8010F4A0(StgRec *rec) {
     StgSub *sub = &rec->sub; /* D7 R2 (2026-11-11): addiu s1,s0,0x348 before func_800302E4 / Stg_enemy_hit_step; real member, one flags read. */
     s8 result; /* matching: result stays a signed byte (widening it removes the original sign extension of the call result, changes six listing lines and shrinks the function from 232 to 224 bytes) */
 

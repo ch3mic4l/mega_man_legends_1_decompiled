@@ -188,4 +188,3 @@ Stg_ground_obj_mode3_end = 0x8010FA48; // type:func
 Stg_ground_obj_mode6_end = 0x801103DC; // type:func
 Stg_ground_obj_mode2_after_shot = 0x8010F8BC; // type:func
 Stg_ground_obj_mode6_walk = 0x801102D4; // type:func
-Stg_ground_obj_mode1_watch = 0x8010F4A0; // type:func
