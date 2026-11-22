@@ -153,11 +153,11 @@ extern FtSteer *ft_hook_Math_steer_direction;
 extern FtHitFx *ft_hook_Player_start_hit_effect;
 extern FtFx47228 *ft_hook_func_80047228;
 
-/* func_80037FB4 (the camera aim, game_80037534.c, FUNCTIONAL; it takes four arguments, one more than the generic hook) as Camera_scene_step's test replaces it (src/pc/functest/Camera_scene_step.c):
+/* Camera_build_orbit_matrix (the camera aim, game_80037534.c, FUNCTIONAL; it takes four arguments, one more than the generic hook) as Camera_scene_step's test replaces it (src/pc/functest/Camera_scene_step.c):
  * its own recording hook; NULL (every other test) calls the production function. */
 extern void (*ft_hook_Effect_scale_spray_init)(u8 *rec);
 typedef void FtCamAim(s32 *vec, s32 a1, s32 a2, s32 a3);
-extern FtCamAim *ft_hook_func_80037FB4;
+extern FtCamAim *ft_hook_Camera_build_orbit_matrix;
 
 /* The map walk Map_draw_tiles's and Map_window_draw's callees (game_800203A8.c, their own unit; FUNCTIONAL C, FUNCTEST_DOUBLES), as Map_window_draw's and Map_draw_tiles's tests replace them
  * (src/pc/functest/Map_window_draw.c, Map_draw_tiles.c): recording hooks with the production types; NULL (every other test) calls the production function. */

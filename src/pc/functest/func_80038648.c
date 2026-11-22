@@ -36,7 +36,7 @@ void functest_func_80038648(void) {
     for(k=0;k<4;++k) {
         for(j=0;j<3;++j)w16(ps1ram,0xB51C4+j*2,(u16)positions[k][j]);
         w32(ps1ram,0x9A55C,0x12345678);fm_save(&want);init_model(positions[k]);
-        calls=0;ft_hook_func_80037FB4=aim;func_80038648();ft_hook_func_80037FB4=NULL;
+        calls=0;ft_hook_Camera_build_orbit_matrix=aim;func_80038648();ft_hook_Camera_build_orbit_matrix=NULL;
         w32(want.ram,0x97D6C,0);w32(want.ram,0x97D70,1);w32(want.ram,0x9869C,PS1_A(ps1ram+0x097D58));
         want.ram[0xB55FD]=0;fm_save(&got);FT_CHECK(calls==1 && fm_equal(&want,&got));
         fm_copy(&control,&want);w32(control.ram,0x9A55C,0x12345678);killed+=!fm_equal(&want,&control);

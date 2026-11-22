@@ -203,7 +203,7 @@ static const struct {
     {"Light_stage_models", functest_Light_stage_models},
     {"Light_bake_item_faces", functest_Light_bake_item_faces},
     {"Actor_pools_update_distances", functest_Actor_pools_update_distances},
-    {"func_80037FB4", functest_func_80037FB4},
+    {"Camera_build_orbit_matrix", functest_Camera_build_orbit_matrix},
     {"Light_fixed_models", functest_Light_fixed_models},
     {"Thread_init_slots", functest_Thread_init_slots},
     {"func_8005D298", functest_func_8005D298},

@@ -113,7 +113,7 @@ void functest_Load_screen_end_step(void);
 void functest_Light_stage_models(void);
 void functest_Light_bake_item_faces(void);
 void functest_Actor_pools_update_distances(void);
-void functest_func_80037FB4(void);
+void functest_Camera_build_orbit_matrix(void);
 void functest_Light_fixed_models(void);
 void functest_Thread_init_slots(void);
 void functest_func_8005D298(void);

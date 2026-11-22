@@ -20,10 +20,10 @@
  *     4: a = +0x10 & 0xFFF, t = (yaw + 0x800) & 0xFFF; t - a (a < t) or a - t (a > t) over 0x60: +0x10 += 0x60 or -0x60 by the short way round; else (and a == t) +0x10 = t and
  *        Camera_replace_queued_command(D_80097D5C); then the player follow (no +0x10).   5 and above: the bit clears +5; +0x48 / +0x4C / +0x50 = the player, +0x10 = yaw + 0x800.   6: nothing.
  *   - the aim: t1 = 0x100 - the byte +3, t2 = the byte +2, t3 = t1 - t2. t2 nonzero: the yaw a2 = +0x10 moved by 0x1000 toward +0x34 when the other way round is shorter; then a stack vector
- *     ((+0x78 * t3 + +0x48 * t2) / t1, the same of +0x7C/+0x4C, of +0x80/+0x50; its fourth word never written) and func_80037FB4(vec, (+0x30, +0xC), (+0x34, a2), (+0x38, +0x14) blended
- *     the same way), return. t2 zero: +0x4C -= the shake byte +7; func_80037FB4(block + 0x48, +0xC, +0x10 + +0x1C, +0x14 + +0x20); then +7 (read again) counts down by 10 to 0.
+ *     ((+0x78 * t3 + +0x48 * t2) / t1, the same of +0x7C/+0x4C, of +0x80/+0x50; its fourth word never written) and Camera_build_orbit_matrix(vec, (+0x30, +0xC), (+0x34, a2), (+0x38, +0x14) blended
+ *     the same way), return. t2 zero: +0x4C -= the shake byte +7; Camera_build_orbit_matrix(block + 0x48, +0xC, +0x10 + +0x1C, +0x14 + +0x20); then +7 (read again) counts down by 10 to 0.
  *
- * The callees: Camera_build_eye and Camera_step_behind_player through the generic hook (FTG_1E550 by --wrap, FTG_392CC a FUNCTEST_DOUBLES double), func_80049C54 and func_80037FB4 through their own hooks (the second a FUNCTEST_DOUBLES
+ * The callees: Camera_build_eye and Camera_step_behind_player through the generic hook (FTG_1E550 by --wrap, FTG_392CC a FUNCTEST_DOUBLES double), func_80049C54 and Camera_build_orbit_matrix through their own hooks (the second a FUNCTEST_DOUBLES
  * double), all recorded in order with their arguments and the probe's halfwords at the call; the probe answers `r49`, the aim may store a byte into +7 (`fx7`: the asm reads +7 again after it).
  * Camera_run_queued_command runs for real with its count word Camera_command_count at 0 (it returns at once), Camera_yaw_distance and Camera_yaw_limit run for real (both MATCHING, tested on their own),
  * Camera_replace_queued_command is empty. The vector's fourth word is not compared (the C writes 0 there, the asm leaves the stack).
@@ -48,7 +48,7 @@ void Camera_step_behind_player(void);
 s32 Camera_yaw_distance(s32 yaw, s32 cam_yaw);
 s32 Camera_yaw_limit(s32 yaw, s32 margin, s32 step);
 s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
-void func_80037FB4(s32 *vec, s32 a1, s32 a2, s32 a3);
+void Camera_build_orbit_matrix(s32 *vec, s32 a1, s32 a2, s32 a3);
 
 #define CAM 0x000A3958u   /* D_800A3958, the camera block */
 #define PX 0x000B51C4u    /* the player's position halfwords x, y, z; the word at x */
@@ -403,13 +403,13 @@ static void model(void) {
         a3 = blend(CW(0x38), CW(0x14), t3, t2, t1);
         vec[2] = blend(CW(0x80), CW(0x50), t3, t2, t1);
         vec[3] = 0;
-        func_80037FB4(vec, a1, a2, a3);
+        Camera_build_orbit_matrix(vec, a1, a2, a3);
         return;
     }
     cov[P_PLAIN]++;
     sh = CB(7);
     SETW(0x4C, CW(0x4C) - sh);
-    func_80037FB4((s32 *)(ps1ram + CAM + 0x48), CWS(0xC), CWS(0x10) + CWS(0x1C), CWS(0x14) + CWS(0x20));
+    Camera_build_orbit_matrix((s32 *)(ps1ram + CAM + 0x48), CWS(0xC), CWS(0x10) + CWS(0x1C), CWS(0x14) + CWS(0x20));
     if (!FL(F_SHAKEOLD))
         sh = CB(7);
     if (sh == 0) {
@@ -434,12 +434,12 @@ static void set_hooks(Log *l) {
     in_test = 1;
     ft_gen_hook = gen_hook;
     ft_hook_func_80049C54 = probe;
-    ft_hook_func_80037FB4 = aim;
+    ft_hook_Camera_build_orbit_matrix = aim;
 }
 static void clear_hooks(void) {
     ft_gen_hook = NULL;
     ft_hook_func_80049C54 = NULL;
-    ft_hook_func_80037FB4 = NULL;
+    ft_hook_Camera_build_orbit_matrix = NULL;
     in_test = 0;
     cur = NULL;
 }

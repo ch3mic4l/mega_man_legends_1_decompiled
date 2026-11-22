@@ -303,7 +303,7 @@ void Camera_set_orbit_view(s32 *origin, s32 distance, s32 yaw, s32 pitch);
 void Camera_aim_scene_at_point(s32 *arg0, s32 *arg1, s32 arg2, void *arg3);
 
 void Camera_build_eye(void) {
-    s32 eye[4]; /* VECTOR: the callees copy/read four words (Camera_set_orbit_view, func_80037FB4's vec[3]) */
+    s32 eye[4]; /* VECTOR: the callees copy/read four words (Camera_set_orbit_view, Camera_build_orbit_matrix's vec[3]) */
     s32 target[3];
     s32 eye_z_fixed, target_z_offset;
     u8 *obj = D_800BC730;

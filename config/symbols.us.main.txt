@@ -996,3 +996,4 @@ Player_camouflage_timer = 0x800BBD96;
 Map_wall_probe_actor = 0x8004976C; // type:func
 Camera_build_eye = 0x8001E550; // type:func
 Pool_flush_pending_frees = 0x80031AA4; // type:func
+Camera_build_orbit_matrix = 0x80037FB4; // type:func
