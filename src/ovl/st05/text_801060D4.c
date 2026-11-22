@@ -1323,10 +1323,10 @@ void Stg_roamer_init(StgRec *obj) {
 INCLUDE_RODATA("asm/us/ovl/st05/nonmatchings/text_801060D4", D_801002E0);
 
 extern u32 D_80130A50[];
-s32 func_8010A608(StgRec *arg0);
+s32 Stg_roamer_check_hit(StgRec *arg0);
 s32 Stg_drift_pick_weighted(StgRec *arg0);
 
-/* Mode slot 1 (per-frame step) of the roaming actor (st05 D_80130A44): with group flag 0x04 runs func_8010A608 (the pick filter),
+/* Mode slot 1 (per-frame step) of the roaming actor (st05 D_80130A44): with group flag 0x04 runs Stg_roamer_check_hit (the pick filter),
  * then its f09 behaviour (D_80130A50[f09]). When group flag 0x01 says the behaviour ended, picks the next f09 from the current one
  * (Stg_drift_pick_weighted on 1, func_80031824 frees it on 8) and clears the phase. Keeps a linked child 0x64 above it; counts
  * sub.fA down. */
@@ -1335,7 +1335,7 @@ void Stg_roamer_step(StgRec *obj) {
     StgRec *child;
 
     if (obj->sub.flags & 4) {
-        func_8010A608(obj);
+        Stg_roamer_check_hit(obj);
     }
     PS1_FN(StgFn, D_80130A50[obj->f09])(obj);
     if (obj->sub.flags & 1) {
@@ -2567,10 +2567,11 @@ s32 Stg_drift_pick_weighted(StgRec *obj) {
 }
 
 extern SVECTOR D_80100384;
-/* Returns 1. Works only when the low 24 bits of the word at +0x35C are nonzero and any of mask 0x38000000 of that word is set. Then: with f6E <= 0, clears mask 0x04 and sets mask 0x08 of the sub flags and takes the step from byte 9 of the record D_80098844[f02]
- * points to; with mask 0x08 of the sub flags set, f352 += step; when mask 0x20000000 of the word at +0x35C is set, or f352 >= that byte, or pos.y != func_80048E6C(rec): turns toward the point at tail +0x1C, using func_80031198 from pos
- * (if mask 0x0001 of the halfword at tail +0x22 is set) or from the vector D_80100384, giving f09 = 0xA or 0xB with f56 set from the bearing (+0x800 on the opposite side), and tail fA = 0; otherwise f09 = 9. Then, when mask 0x08 of the sub flags is set, state/f0B = 0. Finally, whether or not mask 0x08 is set, f15E = 0x7FFF. */
-s32 func_8010A608(StgRec *obj) {
+/* Hit check of the roaming actor, run by Stg_roamer_step while group flag 0x04 is set; returns 1. On damage this frame (the low 24
+ * bits of the +0x35C word, a kind in mask 0x38000000) with group flag 0x08 set it adds it to f352: a strong hit (0x20000000), f352
+ * reaching the knock-back threshold (byte 9 of D_80098844[f02]) or being off the ground gives f09 0xA (Stg_roamer_hop_forward) or 0xB
+ * (Stg_roamer_hop_back) by the side of the hit, else the flinch f09 9. Hit points at 0 or less clear flag 0x04 and set 0x08. */
+s32 Stg_roamer_check_hit(StgRec *obj) {
     SVECTOR reference_pos = D_80100384;
     u32 flags = *(u32 *)((u8 *)obj + 0x35C); /* PS1-layout: a word over f35C and f35E */
     u32 step = flags & 0x00FFFFFF; /* the low 24 bits of the word: a step count, not an OT link */

@@ -5522,3 +5522,5 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st05 0x80109F84` | `Stg_roamer_throw_child` (was `func_80109F84`) | func | m7-stgpair3 r1: as the st03 row (identical 664 B asm) |
 | `st03 0x8010758C` | `Stg_roamer_throw_companion` (was `func_8010758C`) | func | m7-stgpair3 r1: behaviour: entry 18: the same with the companion record D_80138094: lifted, aimed at the record D_801380A0[f0E] with func_80030934 (aim at a target record, speed 0x18), drops back |
 | `st05 0x8010A21C` | `Stg_roamer_throw_companion` (was `func_8010A21C`) | func | m7-stgpair3 r1: as the st03 row (identical 748 B asm) |
+| `st03 0x80107978` | `Stg_roamer_check_hit` (was `func_80107978`) | func | m7-stgpair3 r1: behaviour: run by Stg_roamer_step while group flag 0x04 is set: reads the damage word at +0x35C, adds it to f352 and picks the reaction f09 9 (flinch), 0xA or 0xB (knock-back hops by the side of the hit); no hit points left forces a reaction |
+| `st05 0x8010A608` | `Stg_roamer_check_hit` (was `func_8010A608`) | func | m7-stgpair3 r1: as the st03 row (identical 524 B asm) |
