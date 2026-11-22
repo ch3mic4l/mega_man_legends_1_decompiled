@@ -78,3 +78,6 @@ St14_boss_finish_defeat_clip = 0x8010F4F4; // type:func
 St14_boss_finish_and_set_flag_50 = 0x8010F9F8; // type:func
 St14_boss_init_combat = 0x8010EA18;
 St14_select_group_motion_state = 0x8010DB28;
+St14_init_kind_28_expanding_effect = 0x80111FF4; // type:func
+St14_step_kind_28_expanding_effect = 0x801121D0; // type:func
+St14_register_kind_28_near_object = 0x801123AC; // type:func
