@@ -1007,3 +1007,5 @@ Start_reset_player_if_changed = 0x80060DB8; // type:func
 Map_clip_wall_right_top = 0x8004E490; // type:func
 Map_clip_wall_right_bottom = 0x8004EA10; // type:func
 Map_clip_octagon = 0x8004F150; // type:func
+Map_probe_floor = 0x80048EA4; // type:func
+Map_probe_trigger_part = 0x8004AF28; // type:func

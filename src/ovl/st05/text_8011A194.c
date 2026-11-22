@@ -605,10 +605,10 @@ extern s16 D_8013192C[36];
  * the yaw, f58 the lean): bit 0x40 / 0x20 turns the yaw by +0x20 / -0x20 (mod 0x1000) and leans it down to -0x80 / up to 0x80 in steps of 8, counter = -1; otherwise, counter -1: the
  * lean settles to 0 by 8, then the counter is the rest frame; else the lean follows the table D_8013192C[counter % 36] and the counter runs up (mod 0x8000). */
 void func_80119A90(u8 *rec, u16 *s);
-s32 func_80048EA4(u8 *, s32 *, s32, u32);
+s32 Map_probe_floor(u8 *, s32 *, s32, u32);
 /* A stage object's bob toward the floor (PS1-layout: s the flag halfword of the sub-block, +0x12 / +0x14 the speeds down / up): Offset_rotate_y turns the offset (0, 0x300 with bits 0x60,
  * else 0x1800) by the yaw f56 (+0x80 with bits 0x60) into a vector, which is added to the 16.16 position (x +0x1C, z +0x24) and rounded to the halfword point `pos`; the height probe
- * func_80048EA4 (the vector D_80131920) then picks the limit -0x340 (floor at or above -0x27F) or -0x4C0, and the height pos.y (+0x16) moves toward it: down by the speed +0x12
+ * Map_probe_floor (the vector D_80131920) then picks the limit -0x340 (floor at or above -0x27F) or -0x4C0, and the height pos.y (+0x16) moves toward it: down by the speed +0x12
  * (which grows by 8 up to 0x18 while moving, +0x14 reset to 8) or up by +0x14 (likewise), never past the limit; at the limit both speeds are 8. +0x20 = height << 16. The offset
  * function takes `s32` arguments (the asm passes yaw + 0x80 without narrowing it; Offset_rotate_y narrows the angle and offsets to halfwords itself); the probe's last argument is the all-ones mask 0xFFFF. */
 #define SW ((StgRec *)rec)
@@ -624,7 +624,7 @@ void func_80047148(void *rec, void *pos);
 /* A stage object's phase handler with its own state byte (rec +0xA; PS1-layout: s the flag halfword of the sub-block, +4 a halfword countdown, +0xA a frame counter, +0x16 the
  * height step, the words +0x18 / +0x1C two hit fields). State 0 starts the effect 0xA1 (a kind-5 record 0x41 at the position), arms the countdown (0x78), sets flag bit 2 and picks
  * state 1 or 2 by func_8011953C at the point 0x3C00 ahead (the facing in quarters). State 1 turns by 0x20 and moves 0xC0; with the point inside, the countdown is re-armed, flag
- * bit 3 set and the state moves on. State 2 moves 0x100; with the point inside and the floor probe func_80048EA4 at or above -0x27F, flag 0x400 and the next state; with the point
+ * bit 3 set and the state moves on. State 2 moves 0x100; with the point inside and the floor probe Map_probe_floor at or above -0x27F, flag 0x400 and the next state; with the point
  * outside it turns and moves 0xC0. In states 1 and 2 the countdown runs down and at zero the state is 4. State 3 adds the step to the height (8, 0xC at frame 30, 0x10 at 50),
  * moving while the frame counter is below 0x3C, until the height reaches -0xBF or a hit field fires. State 4 keeps adding it, spawns a companion record (func_80031418) and calls
  * func_80047148 at count 4, the effect 0xA1 (a kind-5 record 0x42 at a random point near the position) every fourth count, and moves on after count 9. State 5 sets flag
@@ -681,7 +681,7 @@ void func_8011A194(u8 *rec, u16 *s) {
         off[2] += SW->f24;
         func_80030150(off, pos);
         if (func_8011953C(pos[0], pos[2], ((SW->f56 + 0x200) & 0xFFF) / 0x400) == 0) {
-            if (func_80048EA4((u8 *)pos, (s32 *)D_80131920, 0, 0xFFFF) >= -0x27F) {
+            if (Map_probe_floor((u8 *)pos, (s32 *)D_80131920, 0, 0xFFFF) >= -0x27F) {
                 s[5] = 0;
                 s[0] |= 0x400;
                 SW->state++;
@@ -2068,7 +2068,7 @@ void St05_step_ground_wave(StgRec *rec) {
         if ((s16)func_80037BB4(hit_mask) != 0) { /* The asm tests the low signed halfword. */
             func_80037738(hit_mask, 0x190);
             *flags &= 0xFFBF;
-        } else if (func_80048EA4(PS1_P(u8, pos), NULL, 0, *((u8 *)effect + 1)) < -0x80) { /* PS1-layout: the unnamed byte at +1 */
+        } else if (Map_probe_floor(PS1_P(u8, pos), NULL, 0, *((u8 *)effect + 1)) < -0x80) { /* PS1-layout: the unnamed byte at +1 */
             *flags &= 0xFFBF;
         }
     }
@@ -9303,7 +9303,7 @@ void func_8012A920(ObjHdr *h) {
 extern u8 D_80137760[];
 
 /* Sets the mask 6 in f00, calls func_8002F9C4(rec, NULL) and builds the matrix at +0x18 (entries 0x1000 at +0x18, f20 and f28, zeros in f1C, f24, f2C, f30 and f34)
- * scaled by 0x400 on each axis (ScaleMatrix). Sets f38.y to func_80048EA4(&f38, NULL, 0, f01) - 0xA, f40 to 0x808080 and f10 to the address of D_80137760, clears the words
+ * scaled by 0x400 on each axis (ScaleMatrix). Sets f38.y to Map_probe_floor(&f38, NULL, 0, f01) - 0xA, f40 to 0x808080 and f10 to the address of D_80137760, clears the words
  * +0x48 and +0x4C and f09, and adds 1 to f08. */
 void func_8012A96C(StgRec *obj) {
     VECTOR sc;
@@ -9324,7 +9324,7 @@ void func_8012A96C(StgRec *obj) {
     sc.vy = 0x400;
     sc.vx = 0x400;
     ScaleMatrix((MATRIX *)((u8 *)obj + 0x18), &sc); /* PS1-layout */
-    h = func_80048EA4((u8 *)obj + 0x38 /* PS1-layout */, NULL, 0, obj->f01);
+    h = Map_probe_floor((u8 *)obj + 0x38 /* PS1-layout */, NULL, 0, obj->f01);
     obj->f40 = 0x808080;
     obj->f38.y = h - 0xA;
     obj->f10 = PS1_A(D_80137760);

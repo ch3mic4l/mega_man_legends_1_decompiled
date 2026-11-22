@@ -373,15 +373,15 @@ extern u32 D_8008AA24[]; /* the box tests, by (type & 0xF0) >> 4: PS1 code addre
 /* MATCHING (m7-swfix18; was FUNCTIONAL): the null test on the stored address and PS1_P are for the PC's translation; on the PS1 PS1_P is a
  * plain cast, so `vec != 0 ? vec : 0` is the word itself and cc1 drops the test: the C is byte for byte the asm (`tools/diff.py
  * func_80048E6C` with the #ifdef dropped: MATCH). */
-s32 func_80048EA4(u8 *pos, s32 *vec, s32 dy, u32 cls);
+s32 Map_probe_floor(u8 *pos, s32 *vec, s32 dy, u32 cls);
 
-/* Calls func_80048EA4 (the height probe) for the record: its position halfwords at +0x14, the vector whose address is stored at +0x78 (0 = none),
+/* Calls Map_probe_floor (the height probe) for the record: its position halfwords at +0x14, the vector whose address is stored at +0x78 (0 = none),
  * the difference of the halfwords at +0x16 and +0x2E, and the byte at +1. Passes the probe's result on. */
 s32 func_80048E6C(u8 *rec) {
     u32 vec = *(u32 *)(rec + 0x78); /* PS1-layout */
 
     /* PS1-layout: the record's position halfwords +0x14, the halfwords +0x16 and +0x2E, the byte +1 */
-    return func_80048EA4(rec + 0x14, vec != 0 ? PS1_P(s32, vec) : 0, *(s16 *)(rec + 0x16) - *(s16 *)(rec + 0x2E), rec[1]);
+    return Map_probe_floor(rec + 0x14, vec != 0 ? PS1_P(s32, vec) : 0, *(s16 *)(rec + 0x16) - *(s16 *)(rec + 0x2E), rec[1]);
 }
 
 void Map_part_slope_height(s16 *box, u16 part_type);
@@ -403,7 +403,7 @@ s32 Map_cells_around_point(SVECTOR *pos, s32 list_empty);
  * Map_part_slope_height and lowers the candidate to its top, if it lies below it and above the probe point's bottom (halfword 0xC2; `dy` >= 0 also keeps
  * the candidate under the bottom). Repeats until the candidate stops moving. Returns it plus the offset at 0x12E. */
 /* mainretry4: FUNCTIONAL, 66 differing lines, 904 bytes; see docs/hard-m7-mainretry4.md. */
-s32 func_80048EA4(u8 *pos, s32 *vec, s32 dy, u32 cls) {
+s32 Map_probe_floor(u8 *pos, s32 *vec, s32 dy, u32 cls) {
     typedef struct {u16 x, y, z, flags; u32 chain;} Cell;
     typedef struct {u16 y0, y1, type, flags;} Part;
     typedef struct {u16 x0, x1, z0, z1;} Bounds;
@@ -496,7 +496,7 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 dy, u32 cls) {
     return best + *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x12E));
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048EA4);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_probe_floor);
 #endif
 
 #ifdef NON_MATCHING
@@ -595,7 +595,7 @@ s32 func_80049448(u8 *rec) {
  * goes through a local snapshot, since the caller may pass scratchpad 0xBC and a direct struct copy to 0xC0 would overlap (undefined in C):
  * 106 differing lines (diff.py --nonmatching), 768 / 764 B, score 3,627 (the direct copy measured 74; two Bytes4 word copies 112 / 4,184). */
 
-/* The ceiling probe, the upward sibling of func_80048EA4 (same cell walk and box lists, the point copied to scratchpad 0xC0 the same way). */
+/* The ceiling probe, the upward sibling of Map_probe_floor (same cell walk and box lists, the point copied to scratchpad 0xC0 the same way). */
 /* mainretry4: FUNCTIONAL, 109 differing lines, 768 bytes; see docs/hard-m7-mainretry4.md. */
 s32 Map_probe_ceiling(SVECTOR *pos, s32 *vec, u32 cls) {
     typedef struct {u16 x, y, z, flags; u32 chain;} Cell;
@@ -708,10 +708,10 @@ s32 Map_wall_probe_actor(u8 *rec) {
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/Map_wall_probe.c (pc_functest); the title-rung RAM compare (M7) is pending.
  * Not matched (docs/hard-m7-lane6.md): 110 differing lines, 1,076 vs 1,112 bytes, score 3,937 (m7-lane6big2; 172, 1,096 B, 7,771 before): the asm keeps 0x1F8000C0
  * in s8 for two of the result tests, does not sign-extend Map_tile_by_index's result, and keeps each result test's store apart where cc1 shares one. */
-/* The wall probe, the sideways sibling of func_80048EA4 (same cell walk, box lists and parts; the point is copied to scratchpad 0xC0 the same way):
+/* The wall probe, the sideways sibling of Map_probe_floor (same cell walk, box lists and parts; the point is copied to scratchpad 0xC0 the same way):
  * `dir` 0..3 picks the axis and the side (any other value tests no range, moves nothing, and still cuts every part). The result starts at -0x7FFF (dir 0 and 1) or 0x7FFF (dir 2 and 3). For each cell Map_cells_around_point lists
  * (last to first; a tile <= 0 has no boxes), each box whose range along the other axis holds the probe point (dir 0 and 2: x, halfword 0xC0 between
- * the box's x0 - [0x126] and x1 - [0x124]; dir 1 and 3: z, halfword 0xC4 against z0 - [0x12A] and z1 - [0x128], both strictly) is tested part by part (the parts func_80048EA4's
+ * the box's x0 - [0x126] and x1 - [0x124]; dir 1 and 3: z, halfword 0xC4 against z0 - [0x12A] and z1 - [0x128], both strictly) is tested part by part (the parts Map_probe_floor's
  * test selects: a part is skipped when its flag halfword has a bit outside `flip ^ 0x8000`, flip being 0x8000 when func_8002FE74(cls) is 0); each
  * surviving part is cut by Map_part_slope_height and, when the probe point's height (0xC2) lies strictly between the part's heights, moves the result:
  * dir 0 raises it to the box's z1 and dir 1 to its x1 (when above it and the box starts before the point on the other axis), dir 2 lowers it to the
@@ -831,13 +831,13 @@ s32 func_80049C24(u8 *rec) {
 #define SP32(o) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(o)))
 #define SPU16(o) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(o)))
 
-/* The move probe, the sibling of Map_wall_probe and func_80048EA4 (the same cell walk, box lists and parts): is the step from the point `pos` (8 bytes,
+/* The move probe, the sibling of Map_wall_probe and Map_probe_floor (the same cell walk, box lists and parts): is the step from the point `pos` (8 bytes,
  * copied to scratchpad 0xC0) to the point `pos2` (8 bytes, copied to 0xC8) blocked? The step is refused at once: 0x80000000 when the x halfwords (or the z halfwords, 0xC4
  * and 0xCC) differ in the sign bit and the first one's magnitude is above 0x4000 (a jump across the world's wrap), 0x40000000 when the tile at the start point (Map_cell_tile) is 0.
  * Else the cells Map_cells_around_point lists (mode 1; func_8004B3C0 takes the vector `vec`, func_8002FE74 the class `cls`, whose flip is 0x8000 for class 0) are
- * walked from the last to the first: a tile <= 0 is a floor height (its bits 8..12, as func_80048EA4 reads them): the cell that holds the point blocks, returning the
+ * walked from the last to the first: a tile <= 0 is a floor height (its bits 8..12, as Map_probe_floor reads them): the cell that holds the point blocks, returning the
  * tile's low 16 bits, when the point's height (halfword 0xC2) is above that floor, or (bits 13..14 non-zero) above the floor lowered by 0x180 per step of them;
- * a positive tile selects a 12-byte record (table at scratchpad 0x4C) and its box lists as in func_80048EA4: each box (x0 x1 z0 z1 added to the record's x and z, no
+ * a positive tile selects a 12-byte record (table at scratchpad 0x4C) and its box lists as in Map_probe_floor: each box (x0 x1 z0 z1 added to the record's x and z, no
  * scratchpad offsets), taken when the table D_8008AA24 accepts its first part's type (< 0x100), runs its parts (a part is skipped when its flag halfword has a bit
  * outside `flip ^ 0x8000`; box[4], box[5] = the record's height + the part's two heights, cut by Map_part_slope_height); the first part whose heights hold the point's height
  * strictly blocks, returning the tile's low 16 bits with the part's flag bits 0..3 above them. No cell blocks: 0. The part list is walked with a do-while (a count of 0 would not stop). */
@@ -1303,7 +1303,7 @@ extern s8 D_800B5224[]; /* a flag byte (outside the gp window) */
 /* FUNCTIONAL: not matched (docs/hard-m7-retry31a.md): 54 differing lines (size 728 vs 696) through the snapshot of the point, which the asm makes in
  * registers (both words loaded before either store) and cc1 builds on the stack; the direct block copy came to 12 lines (the box cursor and the part
  * pointer in s2/s1 where the asm has s1/s2) but is UB when the source overlaps 0xC0..0xC7, as the functest's 0xBC source does (m7-retry31afix).
- * The farm permuter's only match wraps the box loop in `do {} while (0)` (refused); equivalence test: src/pc/functest/func_8004AF28.c. */
+ * The farm permuter's only match wraps the box loop in `do {} while (0)` (refused); equivalence test: src/pc/functest/Map_probe_trigger_part.c. */
 /* The collision probe of a point (8 bytes at pos, copied to scratchpad 0xC0): clears the scratchpad words 0x124, 0x128, 0x12C, then walks the cells
  * Map_cells_around_point lists (the halfwords from 0x118, last to first). A cell with a tile at or below 0 is a flat floor: when it is the cell of the point
  * and the point's y (0xC2) equals the floor height ~((tile & 0x1F00) >> 1) minus the offset at 0x12E, the result is 0. A tile above 0 selects a record of the
@@ -1311,7 +1311,7 @@ extern s8 D_800B5224[]; /* a flag byte (outside the gp window) */
  * (D_8008AA24 by the high nibble of the first part's type, called with the box and the type) accepts runs Map_part_slope_height on each of its parts, and a part
  * with the flag 0x4000 in its halfword at +6, while D_800B5224 is 0 and the scratchpad byte 0xFE is not, ends the walk with that byte as the result.
  * Otherwise 0. */
-s32 func_8004AF28(SVECTOR *pos) {
+s32 Map_probe_trigger_part(SVECTOR *pos) {
     typedef struct {u16 x, y, z, flags; u32 chain;} Cell;
     typedef struct {u16 y0, y1, type, flags;} Part;
     typedef struct {u16 x0, x1, z0, z1; u32 parts; s32 count;} Box;
@@ -1386,7 +1386,7 @@ s32 func_8004AF28(SVECTOR *pos) {
     return 0;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004AF28);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_probe_trigger_part);
 #endif
 
 /* Lists the collision-grid cells under the four corners of the square around the point (vx, vz) of `pos` into the halfword list at
@@ -1444,7 +1444,7 @@ s32 Map_cells_around_point(SVECTOR *pos, s32 list_empty) {
     return count;
 }
 
-/* Copies the vector vec (x, y, z) to the words at scratchpad 0x124, 0x128 and 0x12C, which the box tests of func_80048EA4 and Map_wall_probe read as halfwords;
+/* Copies the vector vec (x, y, z) to the words at scratchpad 0x124, 0x128 and 0x12C, which the box tests of Map_probe_floor and Map_wall_probe read as halfwords;
  * with NULL they are cleared. */
 void func_8004B3C0(Vec3i *vec) {
     if (vec != NULL) {
@@ -1580,7 +1580,7 @@ s32 Contact_move_effect(StgPos *position, StgPos *previous_pos, s32 mode, void *
  * from the last listed to the first: a cell with a height tile (tile <= 0, only the cell Map_cell_index names for the point) lowers y to the
  * ceiling it encodes (bits 8..12, relative to the offset at 0x12E; resets the byte at 0xF6 when the move was upward, i.e. the delta at 0xD2 is
  * positive) or raises it above the floor its bits 13..14 add (relative to 0x12C), and ends the pass; a cell with a record (tile > 0) walks its boxes
- * (as func_80048EA4 does; `flag` bit 15 set lets every part through, clear skips the parts whose halfword +6 has bit 15): a part of type < 0x100
+ * (as Map_probe_floor does; `flag` bit 15 set lets every part through, clear skips the parts whose halfword +6 has bit 15): a part of type < 0x100
  * whose box test (D_8008AA24 by the high nibble of the type, called with the box and the type) accepts is handed to Map_part_collide, which puts its
  * correction in the scratchpad halfwords 0x100..0x10A and 0x10C..0x110 and returns nonzero to end the pass. After a pass that moved something the
  * corrections are applied to x, y, z (0x106, 0x108, 0x10A) and shifted down (0x100.. into 0x106.., 0x10C.. into 0x112..), up to 9 passes (the 9th
@@ -3728,7 +3728,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Stage_trigger_test);
  * RotMatrixY's arguments where the asm stores it in the call's delay slot, and the record pointers swap s3/s4 and s1/s2, so the site is not kept. */
 /* The trigger lookup of an actor record: moves the record's position 0x40 units along its heading (the rotation about Y by the halfword at +0x56 applied
  * to (0, 0, -0x40)), lists the cells Map_cells_around_point finds for the unmoved position, and walks each cell's boxes (the 12-byte records of the table at
- * scratchpad 0x4C, as func_80048EA4 does) for a trigger part: a part whose halfword at +4 is 0x100 or more, whose box test (D_8008AA24 by the high
+ * scratchpad 0x4C, as Map_probe_floor does) for a trigger part: a part whose halfword at +4 is 0x100 or more, whose box test (D_8008AA24 by the high
  * nibble of the low byte, called with the box and the stale register value 0x1F8000C0 the asm leaves in a1) accepts the probe point (the moved position
  * when bit 15 of the part's halfword +6 is set, else the unmoved one) and whose sub-parts, cut by Map_part_slope_height, enclose the probe height (scratchpad
  * 0xC2). A hit fills the 12 bytes at `out` (x, y, z at the box and part centres, the record's angle, the part's type byte and its +6 halfword) and
@@ -4303,7 +4303,7 @@ void Contact_clear_carry_link(s32 object_addr, s8 *actor) {
 
 /* The ground probe of the contact test (Contact_test_object): for the target's position (flag 0: the position +0x1C..0x24 moved into the object's frame, by the matrix of the
  * negated object angles, and the vector vec; flag 1: the halfword position +0x14..0x1A) the boxes of the object's list (the table whose address is stored at +0x88 of
- * the object) are cut to the part of the box under the probe, as func_80048EA4 does; returns 1 and, for flag 0, the height moved back to the world frame in D_80098AC4,
+ * the object) are cut to the part of the box under the probe, as Map_probe_floor does; returns 1 and, for flag 0, the height moved back to the world frame in D_80098AC4,
  * when a floor lies at most 0x20 below the probe height, else 0. The fifth argument (the flip) is not used. */
 extern VECTOR D_80098AC0;
 

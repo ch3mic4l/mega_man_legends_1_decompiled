@@ -2639,7 +2639,7 @@ void func_80104B68(StgRec *h) {
     func_800341BC((u8 *)init + 0x1C /* PS1-layout */, 0x20, 0, 0xA000, init->f01, (u8 *)init + 0x30 /* PS1-layout */, 0x68000010, 0, 0x80);
 }
 
-s32 func_80048EA4(u8 *, s32 *, s32, u32);
+s32 Map_probe_floor(u8 *, s32 *, s32, u32);
 s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
 extern s32 D_80117654[3];
 
@@ -2684,13 +2684,13 @@ PS1_LAYOUT(StgFxSparkTail, 0x1C);
 /* When func_80049C54(rec+0x1C, rec+0x1C, D_80117654, f01) is 0 and mask 0x02000000 of f30 is clear: f40 = 0x80
  * when the s16 at +0x2E is >= 6, else that value * 0x10; f18 = 0x2E000000 with f40 in each colour byte; steps the
  * byte at +0x41 (back to 0 at 7) and loads f22/f23 from D_80117644/D_80117645[that * 2]; f24 += 2; moves f1C/f20
- * by rsin/rcos terms and sets f1E from the halfword at +0x3A plus an rsin term (lowered to func_80048EA4's height
+ * by rsin/rcos terms and sets f1E from the halfword at +0x3A plus an rsin term (lowered to Map_probe_floor's height
  * when that is lower); calls func_800341BC; clears the word at +0x30, decrements the halfword at +0x2E and does
  * f08 += 1 when it reaches 0. Otherwise f08 += 1. */
 void func_80104C9C(StgRec *h) {
     StgFxSpark *fx = (StgFxSpark *)h;
     StgFxSparkTail *t = (StgFxSparkTail *)((u8 *)fx + 0x28 /* PS1-layout */);
-    StgPos sp; /* func_80048EA4 copies all eight bytes of the position; w is never written (stack residue on the PS1) */
+    StgPos sp; /* Map_probe_floor copies all eight bytes of the position; w is never written (stack residue on the PS1) */
     s32 ang;
 
     if (func_80049C54((u8 *)fx + 0x1C /* PS1-layout */, (u8 *)fx + 0x1C /* PS1-layout */, D_80117654, fx->f01) == 0 && !(fx->f30 & 0x02000000)) {
@@ -2717,7 +2717,7 @@ void func_80104C9C(StgRec *h) {
         sp.y = fx->f1E;
         sp.z = fx->f20;
         PS1_RESIDUE(sp.w);
-        sp.y = func_80048EA4((u8 *)&sp, D_80117654, 0, fx->f01);
+        sp.y = Map_probe_floor((u8 *)&sp, D_80117654, 0, fx->f01);
         if (sp.y < (s16)fx->f1E) {
             fx->f1E = sp.y;
         }

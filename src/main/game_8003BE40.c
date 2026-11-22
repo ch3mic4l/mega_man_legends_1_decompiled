@@ -450,12 +450,12 @@ typedef void RecFn(u8 *rec);
 /* Each entry is a PS1 code address indexed by the current action byte (+9).
  * Actor_action_step reads the action again after the first handler returns. */
 extern u32 Actor_action_first_handlers[], Actor_action_second_handlers[];
-s32 func_8004AF28(SVECTOR *pos);
+s32 Map_probe_trigger_part(SVECTOR *pos);
 void Player_hit_react(u8 *rec);
 void func_80051BAC(u8 *rec);
 
 /* The per-frame step of a player record: saves the position (+0x14..+0x2B to +0x2C..+0x43) and the pair +0x54 to +0x5C, copies +0xAC to +0xAD, +0x6E to
- * +0xB2, +0x74 to +0x75 and +0x76 to +0x77 and clears the bit 0x08 of +0xBD, then runs the collision test func_8004AF28 on the position: a nonzero result starts
+ * +0xB2, +0x74 to +0x75 and +0x76 to +0x77 and clears the bit 0x08 of +0xBD, then runs the collision test Map_probe_trigger_part on the position: a nonzero result starts
  * action 0xA with that value in +0xB; a zero result with +8 = 0xA00 (byte +9 = 0xA, byte +0xA = 0) sets phase 1. The flag byte +6 gets bits 0 and 1 (action 0 with
  * +0x449 zero and +0x110 zero: and Player_hit_react runs; a countdown +0x111 in +0x110 > 0 clears bit 1 while it has bit 1 set, and ends at 0 with +0x71 cleared).
  * +0x174 bits 6 and 7 select Weapon_dispatch_normal (0x80) or Weapon_dispatch_special; +0x188 is cleared. Unless +0xBD has bit 7, the handlers Actor_action_first_handlers[+9] and then
@@ -478,7 +478,7 @@ void Actor_action_step(u8 *rec) {
     rec[0x75] = rec[0x74];
     rec[0x77] = rec[0x76];
     rec[0xBD] &= 0xF7;
-    result = func_8004AF28((SVECTOR *)(rec + 0x14));
+    result = Map_probe_trigger_part((SVECTOR *)(rec + 0x14));
     if (result != 0) {
         /* PS1-layout: the record's raw byte offsets */
         rec[9] = 0xA;
@@ -1719,7 +1719,7 @@ void Actor_action_reel_from_hit(u8 *rec) {
 void Actor_fall_start(u8 *rec);
 
 /* Actor action 13, entered by Actor_try_ledge_step on reaching a ledge. Wait for the initial animation,
- * then probe ahead of the actor with func_80048EA4. Step onto a valid floor or start a fall.
+ * then probe ahead of the actor with Map_probe_floor. Step onto a valid floor or start a fall.
  * Held buttons select the follow-up animation or drop. Record accesses use the PS1 layout. */
 void Actor_action_step_ledge(u8 *rec) {
     u16 held_buttons = *(u16 *)(rec + 0x11C); /* PS1-layout */
@@ -1773,7 +1773,7 @@ void Actor_action_step_ledge(u8 *rec) {
             }
         }
         ahead.vy -= 0x98;
-        floor = func_80048EA4((u8 *)&ahead, NULL, 0, rec[1]) + 0x98; /* PS1-layout */
+        floor = Map_probe_floor((u8 *)&ahead, NULL, 0, rec[1]) + 0x98; /* PS1-layout */
         height = *(s16 *)(rec + 0x16); /* PS1-layout */
         gap = height - floor;
         /* the step-up stores are written in both arms of the sign test (one copy per arm is the form that matches; the test of the held buttons follows them) */
@@ -2826,10 +2826,10 @@ s32 Actor_try_sideways_leap(u8 *actor) {
 }
 
 s32 Map_wall_probe_actor(u8 *rec);
-s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
+s32 Map_probe_floor(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
 
 /* Steps the actor `rec` sideways onto a ledge (Actor_action_choose_jump_followup tries it first): with mode +0x74 set, +0x46 above 0 and a floor
- * not too far below, it probes the wall along the facing axis (Map_wall_probe_actor, at most 0x40 away) and two points past it (func_80048EA4);
+ * not too far below, it probes the wall along the facing axis (Map_wall_probe_actor, at most 0x40 away) and two points past it (Map_probe_floor);
  * when both find the same floor 0x68..0x98 below the height, it moves the actor onto it, faces it, queues the camera record D_80097D9C and
  * sets action 0xD; returns 1, else 0 with the record unchanged.
  * FUNCTIONAL: equivalence checked by the native test src/pc/functest/Actor_try_ledge_step.c (truth table of every test and boundary, an asm model over the
@@ -2894,8 +2894,8 @@ s32 Actor_try_ledge_step(u8 *rec) {
     }
     probe_a.vy -= 0x98;
     probe_b.vy -= 0x98;
-    floor = func_80048EA4((u8 *)&probe_a, 0, 0, rec[1]); /* PS1-layout */
-    floor_b = func_80048EA4((u8 *)&probe_b, 0, 0, rec[1]); /* PS1-layout */
+    floor = Map_probe_floor((u8 *)&probe_a, 0, 0, rec[1]); /* PS1-layout */
+    floor_b = Map_probe_floor((u8 *)&probe_b, 0, 0, rec[1]); /* PS1-layout */
     if (floor != floor_b) {
         return 0;
     }

@@ -415,7 +415,7 @@ void Stg_step_bounded_turning_move(StgRec *actor) {
             } else {
                 probe.z = probe.z + 0x6C;
             }
-            floor_z = func_80048EA4((u8 *)&probe, NULL, actor->f46, actor->f01);
+            floor_z = Map_probe_floor((u8 *)&probe, NULL, actor->f46, actor->f01);
             /* matching form: the absolute value of the height difference is spelled out as a ?: so the two sign branches stay */
             if ((floor_z - ((StgMove *)actor)->pos2.y < 0 ? -(floor_z - ((StgMove *)actor)->pos2.y) : floor_z - ((StgMove *)actor)->pos2.y) > 0) {
                 finished = 1;
@@ -427,7 +427,7 @@ void Stg_step_bounded_turning_move(StgRec *actor) {
                 } else {
                     probe.x = probe.x + 0x6C;
                 }
-                floor_x = func_80048EA4((u8 *)&probe, NULL, actor->f46, actor->f01);
+                floor_x = Map_probe_floor((u8 *)&probe, NULL, actor->f46, actor->f01);
                 /* matching form: absolute value spelled out as a ?: (see above) */
                 if ((floor_x - ((StgMove *)actor)->pos2.y < 0 ? -(floor_x - ((StgMove *)actor)->pos2.y) : floor_x - ((StgMove *)actor)->pos2.y) > 0) {
                     finished = 1;

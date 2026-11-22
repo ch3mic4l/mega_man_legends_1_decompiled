@@ -2732,7 +2732,7 @@ void func_80122064(StgRec *record) {
     }
 }
 
-/* When func_80048EA4(&pos, 0, 0, 0xFFFF) is below -0x11 it calls func_800318D8(rec) and returns.
+/* When Map_probe_floor(&pos, 0, 0, 0xFFFF) is below -0x11 it calls func_800318D8(rec) and returns.
  * Otherwise it copies fix and pos to fix2 and pos2, adds (f44, f46, f48) << 12 to fix, sets pos
  * from the halfwords at 0x1E, 0x22, 0x26 (also stored at 0xAC, fAE, fB0), and spawns a
  * func_80031618 effect (when non-NULL: kind 5, f2 0x1D, f0D 0, f0E 0 when f03 is 2 else 1, f3 2,
@@ -2745,7 +2745,7 @@ void func_801220D0(StgRec *rec) {
     u16 x;
     u16 y;
 
-    if (func_80048EA4((u8 *)&m->pos, 0, 0, 0xFFFF) < -0x11) {
+    if (Map_probe_floor((u8 *)&m->pos, 0, 0, 0xFFFF) < -0x11) {
         func_800318D8((u8 *)rec);
         return;
     }

@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. Synthetic scenes (random cell grids, cell records, box lists and parts the generator draws) and the arithmetic of the function's own asm; nothing is read from the disc. */
-/* Equivalence test of the FUNCTIONAL `func_80048EA4` (src/main/game_800485E4.c), the height probe. The expectation is an independent model written from the original asm
- * (func_80048EA4.s of the matching build's split), structured differently from the C: it walks the same scene with the same real callees (Map_cells_around_point the cell list,
+/* Equivalence test of the FUNCTIONAL `Map_probe_floor` (src/main/game_800485E4.c), the height probe. The expectation is an independent model written from the original asm
+ * (Map_probe_floor.s of the matching build's split), structured differently from the C: it walks the same scene with the same real callees (Map_cells_around_point the cell list,
  * func_8004B3C0, func_8002FE74, Map_tile_by_index, Map_cell_index, the box tests through D_8008AA24, Map_part_slope_height) and compares the result and the whole RAM + scratchpad image.
  * What the asm does, as the model has it: the 8 bytes at `pos` are loaded (both words) and stored to scratchpad 0xC0; the cells listed at 0x118 are visited from the last to the
  * first, and the walk repeats until a pass leaves `best` (start 0x7FFF) as it was. A negative tile of the point's own cell gives the height ~((tile & 0x1F00) >> 1) - s16[0x12E]; a
@@ -29,7 +29,7 @@
 #include <stdio.h>
 #include <string.h>
 
-s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
+s32 Map_probe_floor(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
 s32 func_8004E304(s16 *box, s32 arg1);
 s32 Map_clip_wall_right_top(s16 *box, s32 arg1);
 s32 Map_clip_wall_left_top(s16 *box, s32 arg1);
@@ -327,19 +327,19 @@ static void run_one(const Call *c, const char *what, u8 *argp, int want, int wit
     mret = model(argp, c->use_vec ? &g_vec : NULL, c->arg2, c->arg3, &st);
     fm_save(&im_m);
     fm_load(&im_entry);
-    ret = func_80048EA4(argp, c->use_vec ? (s32 *)&g_vec : NULL, c->arg2, c->arg3);
+    ret = Map_probe_floor(argp, c->use_vec ? (s32 *)&g_vec : NULL, c->arg2, c->arg3);
     fm_save(&im_c);
     fm_load(&im_entry);
     ok = ret == mret && fm_equal(&im_c, &im_m);
     if (!ok) {
-        fprintf(stderr, "func_80048EA4 %s: result %d model %d\n", what, (int)ret, (int)mret);
+        fprintf(stderr, "Map_probe_floor %s: result %d model %d\n", what, (int)ret, (int)mret);
         (void)fm_cmp(what, "the C", &im_m, &im_c);
     }
     FT_CHECK(ok);
     /* everything but the window stays as it was: RAM completely (the scene, the argument), the scratchpad outside 0x30..0x13F */
     ok = untouched_ok(&im_entry, &im_c) && untouched_ok(&im_entry, &im_m);
     if (!ok)
-        fprintf(stderr, "func_80048EA4 %s: a byte outside the scratchpad window 0x30..0x13F changed\n", what);
+        fprintf(stderr, "Map_probe_floor %s: a byte outside the scratchpad window 0x30..0x13F changed\n", what);
     n_untouched += ok;
     n_checked++;
     FT_CHECK(ok);
@@ -349,7 +349,7 @@ static void run_one(const Call *c, const char *what, u8 *argp, int want, int wit
     if (want != NO_WANT) {
         ok = ret == want && mret == want;
         if (!ok)
-            fprintf(stderr, "func_80048EA4 %s: model %d C %d want %d\n", what, (int)mret, (int)ret, want);
+            fprintf(stderr, "Map_probe_floor %s: model %d C %d want %d\n", what, (int)mret, (int)ret, want);
         FT_CHECK(ok);
     } else {
         ct.n_cases++;
@@ -559,11 +559,11 @@ static void run_overlap(const char *what, u8 *pos, int on_scratch) {
     memcpy(want + 0xC0, posb, 8);
     memset(want + 0x124, 0, 12);
 
-    ret = func_80048EA4(pos, NULL, 0, 0);
+    ret = Map_probe_floor(pos, NULL, 0, 0);
 
     ok = ret == 0x7FFF && memcmp(g_scratch, want, PRE_LEN) == 0;
     if (!ok) {
-        fprintf(stderr, "func_80048EA4(%s): ret 0x%X\n", what, (unsigned)ret);
+        fprintf(stderr, "Map_probe_floor(%s): ret 0x%X\n", what, (unsigned)ret);
         for (k = 0; k < PRE_LEN; k++)
             if (g_scratch[k] != want[k]) {
                 fprintf(stderr, "  scratch byte 0x%X: got 0x%02X want 0x%02X\n", (unsigned)k, g_scratch[k], want[k]);
@@ -573,7 +573,7 @@ static void run_overlap(const char *what, u8 *pos, int on_scratch) {
     FT_CHECK(ok);
 }
 
-void functest_func_80048EA4(void) {
+void functest_Map_probe_floor(void) {
     static FmImg saved;
     u32 o;
     int i, f;
@@ -605,10 +605,10 @@ void functest_func_80048EA4(void) {
     FT_CHECK(ct.n_ret_unchanged > 30 && ct.n_ret_changed > 100);
     for (f = F_NONE + 1; f < F_NFLAW; f++) {
         if (rej[f] < 3)
-            fprintf(stderr, "func_80048EA4: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
+            fprintf(stderr, "Map_probe_floor: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
         FT_CHECK(rej[f] >= 3);
     }
-    printf("func_80048EA4: 2 literal scenes + %u random cases; multi-cell %u, multi-part %u, skipped boxes %u, masked parts %u, later-pass lowerings %u; flawed models rejected:", ct.n_cases,
+    printf("Map_probe_floor: 2 literal scenes + %u random cases; multi-cell %u, multi-part %u, skipped boxes %u, masked parts %u, later-pass lowerings %u; flawed models rejected:", ct.n_cases,
            ct.n_multicell, ct.n_multipart, ct.n_skip, ct.n_masked, ct.n_later);
     for (f = F_NONE + 1; f < F_NFLAW; f++)
         printf(" %u/%u", rej[f], flawruns[f]);

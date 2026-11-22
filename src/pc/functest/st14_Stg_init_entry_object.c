@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic states (entryinit.h). st14 Stg_init_entry_object, one of the three copies of the stage entry-object initialiser (identical asm), checked
- * against the shared asm model in entryinit.h with this copy's own data: func_80048EA4's table 0x801154BC, f10's tables 0x801154C8 / 0x801154D4 and the
+ * against the shared asm model in entryinit.h with this copy's own data: Map_probe_floor's table 0x801154BC, f10's tables 0x801154C8 / 0x801154D4 and the
  * state table 0x8011550C. */
 #include "entryinit.h"
 
