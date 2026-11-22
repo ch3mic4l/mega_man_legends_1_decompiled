@@ -119,3 +119,4 @@ St0a_apply_woods_boss_damage = 0x8010EF3C; // type:func
 St0a_step_woods_entry_flags = 0x8010058C; // type:func
 St0a_step_woods_scene_player_restore = 0x801014B0; // type:func
 St0a_step_woods_boss_cued_animation = 0x8010DC08; // type:func
+St0a_step_woods_actor_backstep_handoff = 0x80103530; // type:func

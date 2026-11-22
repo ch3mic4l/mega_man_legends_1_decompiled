@@ -163,7 +163,7 @@ typedef struct {
 } StgRecF110;
 STATIC_ASSERT(sizeof(StgRecF110) == 0x111, stgrecf110_size);
 void func_801034B4(StgRec *arg0, u8 *arg1, s16 *arg2);
-void func_80103530(StgRec *arg0, u8 *arg1, s16 *arg2);
+void St0a_step_woods_actor_backstep_handoff(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115960[];
 void func_8010387C(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115970[];
