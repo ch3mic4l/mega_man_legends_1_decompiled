@@ -6175,3 +6175,6 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st09 0x8010EDD4` | `Stg_ground_obj_mode3_run` (was `func_8010EDD4`) | func | m7-stgpair4 r1: behaviour: f08 table slot 3 (st09 D_8011E0F0[3]): take_push_hit negative gives mode 4, its 0 plus a negative Stg_enemy_hit_step gives mode 5, else runs D_8011E128[f09] (st09). Mode 3 is entered from `Stg_ground_obj_mode2_repeat` only with f03 set |
 | `st13 0x8010F928` | `Stg_ground_obj_mode3_run` (was `func_8010F928`) | func | m7-stgpair4 r1: as the st09 row (identical 168 B asm) |
 | `st1a 0x8010EFFC` | `Stg_ground_obj_mode3_run` (was `func_8010EFFC`) | func | m7-stgpair4 r1: as the st09 row (identical 168 B asm) |
+| `st09 0x8010EA34` | `Stg_ground_obj_mode2_run` (was `func_8010EA34`) | func | m7-stgpair4 r1: behaviour: f08 table slot 2 (D_8011E0F0[2] in st09): Stg_enemy_hit_step negative gives mode 5, else runs the f09 step of its table (st09 D_8011E110: the step at index 3 spawns a class 0x60 shot record at +0x188 when f350 is 0 and sets f350 = 0xF), then counts down sub.f4 and f350 |
+| `st13 0x8010F588` | `Stg_ground_obj_mode2_run` (was `func_8010F588`) | func | m7-stgpair4 r1: as the st09 row (identical 148 B asm) |
+| `st1a 0x8010EC5C` | `Stg_ground_obj_mode2_run` (was `func_8010EC5C`) | func | m7-stgpair4 r1: as the st09 row (identical 148 B asm) |

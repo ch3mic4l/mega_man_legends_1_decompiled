@@ -1405,21 +1405,20 @@ void func_8010EB74(StgRec *rec) {
     }
 }
 
-/* Calls Stg_enemy_hit_step(obj) (read as an s8): when negative, sets f08 = 5, f09 = 0 and returns.
- * Otherwise calls D_80131EB8[f09](obj), then decrements sub.f4 and f350, each only when
- * nonzero. */
-void func_8010EC5C(StgRec *obj) {
-    if ((s8)Stg_enemy_hit_step(obj) < 0) {
-        obj->f08 = 5;
-        obj->f09 = 0;
+/* Mode 2 of the ground object (f08 2: the shot sequence; its f09 steps aim at the player and spawn a shot): goes to mode 5 when
+ * Stg_enemy_hit_step's byte is negative, else runs the f09 step, then counts down sub.f4 (the mode's timer) and f350 (the shot cooldown). */
+void Stg_ground_obj_mode2_run(StgRec *rec) {
+    if ((s8)Stg_enemy_hit_step(rec) < 0) {
+        rec->f08 = 5;
+        rec->f09 = 0;
         return;
     }
-    PS1_FN(StgFn, D_80131EB8[obj->f09])(obj);
-    if (obj->sub.f4 != 0) {
-        obj->sub.f4 -= 1;
+    PS1_FN(StgFn, D_80131EB8[rec->f09])(rec);
+    if (rec->sub.f4 != 0) {
+        rec->sub.f4 -= 1;
     }
-    if (obj->f350 != 0) {
-        obj->f350 -= 1;
+    if (rec->f350 != 0) {
+        rec->f350 -= 1;
     }
 }
 

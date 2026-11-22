@@ -5776,12 +5776,12 @@ void func_8010F4A0(StgRec *rec) {
 
 extern u32 D_8011854C[];
 
-/* When the low byte of Stg_enemy_hit_step(r) is negative (s8): f08 = 5, f09 = 0 and return. Otherwise
- * calls D_8011854C[f09](r), then decrements the halfword at +0x34C and f350 each when nonzero. */
-void func_8010F588(StgRec *rec) {
-    s16 left34C;
-    /* matching form: s16 `left350` (as s32: 10 differing lines, 148 -> 144 B) */
-    s16 left350;
+/* Mode 2 of the ground object (f08 2: the shot sequence; its f09 steps aim at the player and spawn a shot): goes to mode 5 when
+ * Stg_enemy_hit_step's byte is negative, else runs the f09 step, then counts down sub.f4 (the mode's timer) and f350 (the shot cooldown). */
+void Stg_ground_obj_mode2_run(StgRec *rec) {
+    s16 timer;
+    /* matching form: s16 `cooldown` (as s32: 10 differing lines, 148 -> 144 B) */
+    s16 cooldown;
 
     if ((s32)((u32)Stg_enemy_hit_step(rec) << 0x18) < 0) {
         rec->f08 = 5;
@@ -5789,13 +5789,13 @@ void func_8010F588(StgRec *rec) {
         return;
     }
     PS1_FN(StgFn, D_8011854C[rec->f09])(rec);
-    left34C = *(s16 *)((u8 *)rec + 0x34C); /* PS1-layout */
-    if (left34C != 0) {
-        *(s16 *)((u8 *)rec + 0x34C) = left34C - 1; /* PS1-layout */
+    timer = *(s16 *)((u8 *)rec + 0x34C); /* PS1-layout */
+    if (timer != 0) {
+        *(s16 *)((u8 *)rec + 0x34C) = timer - 1; /* PS1-layout */
     }
-    left350 = rec->f350;
-    if (left350 != 0) {
-        rec->f350 = left350 - 1;
+    cooldown = rec->f350;
+    if (cooldown != 0) {
+        rec->f350 = cooldown - 1;
     }
 }
 

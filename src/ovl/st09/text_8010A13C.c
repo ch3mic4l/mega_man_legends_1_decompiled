@@ -2555,27 +2555,28 @@ set_state:
 
 extern u32 D_8011E110[];
 
-/* When the signed byte Stg_enemy_hit_step returns is negative: f08 = 5, f09 = 0, return. Otherwise runs the handler D_8011E110[f09]; sub.f4 and f350 each count down when nonzero. */
-void func_8010EA34(StgRec *r) {
-    /* s16 kept: widening `t1` to s32 gives 10 differing lines (148 -> 144 B) (formlint) */
-    s16 t1;
-    /* s16 kept: widening `t2` to s32 gives 10 differing lines (148 -> 144 B) (formlint) */
-    s16 t2;
+/* Mode 2 of the ground object (f08 2: the shot sequence; its f09 steps aim at the player and spawn a shot): goes to mode 5 when
+ * Stg_enemy_hit_step's byte is negative, else runs the f09 step, then counts down sub.f4 (the mode's timer) and f350 (the shot cooldown). */
+void Stg_ground_obj_mode2_run(StgRec *rec) {
+    /* s16 kept: widening `timer` to s32 gives 10 differing lines (148 -> 144 B) (formlint) */
+    s16 timer;
+    /* s16 kept: widening `cooldown` to s32 gives 10 differing lines (148 -> 144 B) (formlint) */
+    s16 cooldown;
 
     /* (s8) kept: without it 5 differing lines (148 -> 144 B) (formlint) */
-    if ((s8) Stg_enemy_hit_step(r) < 0) {
-        r->f08 = 5;
-        r->f09 = 0;
+    if ((s8) Stg_enemy_hit_step(rec) < 0) {
+        rec->f08 = 5;
+        rec->f09 = 0;
         return;
     }
-    PS1_FN(StgFn, D_8011E110[r->f09])(r);
-    t1 = r->sub.f4;
-    if (t1 != 0) {
-        r->sub.f4 = t1 - 1;
+    PS1_FN(StgFn, D_8011E110[rec->f09])(rec);
+    timer = rec->sub.f4;
+    if (timer != 0) {
+        rec->sub.f4 = timer - 1;
     }
-    t2 = r->f350;
-    if (t2 != 0) {
-        r->f350 = t2 - 1;
+    cooldown = rec->f350;
+    if (cooldown != 0) {
+        rec->f350 = cooldown - 1;
     }
 }
 
