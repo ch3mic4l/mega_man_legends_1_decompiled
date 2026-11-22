@@ -939,9 +939,8 @@ void func_80101CB8(ObjHdr *hdr) {
 
 /* Entry 0 of the mode table D_8010CE74: set-up of the object the throw makes (st05 Stg_step_companion_throw). Sets the scale words, colour, sub flags
  * 0x10E, f37E = 0x12C, f78 = D_8010CE94 and f6E/fB0/fB2 from byte 0x18 of its kind row, clears its work fields; f03 = 0, 1 or 2 sets mode 1
- * with f09 = 0, 2 or 3 and starts animation 0 (1 also clears flags mask 0x100). Then Stg_actor_shadow_step. Same asm: st05 func_8010A860.
- * The same function as st10's Stg_hopper_init (identical asm: tools/families.py). */
-void Stg_hopper_init(u8 *hdr) {
+ * with f09 = 0, 2 or 3 and starts animation 0 (1 also clears flags mask 0x100). Then Stg_actor_shadow_step. Same asm: st05 func_8010A860. */
+void func_80101D04(u8 *hdr) {
     StgRec *obj = (StgRec *)hdr;
     StgTail348 *sub;
 
@@ -998,7 +997,7 @@ void Stg_hopper_init(u8 *hdr) {
 
 void func_80032488(void *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-s32 Stg_actor_shadow_take_hit(StgRec *arg0);
+s32 func_80102A60(StgRec *arg0);
 extern u32 St0c_shadow_handlers[];
 /* Saves the actor transform before its state handler runs each frame.
  * Advances animation, timers and collision, then draws the enabled effect
@@ -1015,7 +1014,7 @@ void Stg_actor_shadow_step(u8 *object) {
     actor->f15E = 0x4210;
     tail->control.random = rand();
     if ((tail->control.flags & 0x104) == 0x104)
-        Stg_actor_shadow_take_hit(actor);
+        func_80102A60(actor);
     PS1_FN(StgFn, St0c_shadow_handlers[actor->f09])(actor);
     if (tail->control.flags & 1) {
         /* Read f09 after the state handler, which can change it. Caching: 17 differing lines. */
@@ -1058,9 +1057,8 @@ void func_80102114(u8 *rec) {
 
 /* Switch on state; the record's tail at +0x348 is the sub-record. State 0: state += 1, fAC = 0,
  * falls through. State 1: when mask 0x10 of the sub flags is set or the sub word at +0x14 has a
- * nonzero mask 0x00FFFFFF, sets mask 0x01 in the sub flags.
- * The same function as st10's Stg_hopper_wait_hit (identical asm: tools/families.py). */
-void Stg_hopper_wait_hit(StgRec *obj) {
+ * nonzero mask 0x00FFFFFF, sets mask 0x01 in the sub flags. */
+void func_80102134(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     u8 state = obj->state;
 
@@ -1083,9 +1081,8 @@ void Stg_hopper_wait_hit(StgRec *obj) {
  * func_8004B414 when it is 0 or 1; once negative: f4 = 7, fAC = 0x22, state += 1. 2: f4 -= 1, f46
  * = (4 - f4) * 8, func_8002FEA4, func_8004B414; if the hit result has mask 0xF00 then f44 = 0;
  * with mask 0x1000 and f4 <= 0: f4 = 0x12, fAC = 0x23, state += 1. 3: f4 -= 1; when it is < 0:
- * f110 = 6 and mask 0x109 set in the sub flags.
- * The same function as st10's Stg_hopper_hop_short (identical asm: tools/families.py). */
-void Stg_hopper_hop_short(StgRec *obj) {
+ * f110 = 6 and mask 0x109 set in the sub flags. */
+void func_801021A0(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     u16 countdown; /* matching: countdown stays u16 (widening it turns the two countdown loads from lhu into lh) */
     s32 next_countdown;
@@ -1231,11 +1228,11 @@ void func_80102370(StgRec *obj) {
  * (func_8002FEA4, vertical speed f46 += f4E), read the hit mask (func_8004B414): a wall (0xF00) half-turns the heading f56, the ground (0x1000) counts a hit once (sound 0xDA, func_80047228
  * from the second landing on), sets the small hop velocity (0x60, -0x200) and goes to the next state; state 3 waits for the byte fA4 to clear, then sets animation 5. Every call sets
  * the colour word f15E = 0x190C. */
-void Stg_hopper_bounce_drop(StgRec *obj) {
+void func_80102568(StgRec *obj) {
     StgSubHit *sub = (StgSubHit *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 i;
     s32 hit;
-    s32 rec;
+    s32 r;
     StgFx *fx;
 
     switch (obj->state) {
@@ -1263,11 +1260,11 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
             sub->f4 = ((u16)sub->f4 + 1) & 0x3F;
             break;
         }
-        rec = func_80031F84(&obj->pos, (u8 *)sub + 0x1C /* PS1-layout */, obj->f56, 0);
-        if (rec & 0xFFFF0000) {
-            obj->f56 = (rec + 0x800) & 0xFFF;
+        r = func_80031F84(&obj->pos, (u8 *)sub + 0x1C /* PS1-layout */, obj->f56, 0);
+        if (r & 0xFFFF0000) {
+            obj->f56 = (r + 0x800) & 0xFFF;
         } else {
-            obj->f56 = rec;
+            obj->f56 = r;
         }
         /* Matching form: one halfword clear over state and f0B (the two byte stores change eight listing lines and the size). */
         *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
@@ -1330,10 +1327,9 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
  * pos.y / f20 from the ground height (func_80048E6C). A wall hit (mask 0xF00) or a height change over 0x10 from pos2 restores pos and fix
  * and half-turns. When the low nine bits of the sub f2/cnt halfword are 0 it sets f09 = 1 and clears state and f0B. */
 /* D7 R2 (user 2026-11-11): the asm forms &rec->sub in s2 at entry (addiu s2, s1, 0x348) and keeps it across the four calls for its one
- * read (lhu 0x2(s2), the f2/cnt halfword: STG_GET_BYTE_PAIR_HALF, user 2026-11-10 question 31); tail is a real member's own type.
- * The same function as st10's Stg_hopper_chase_player (identical asm: tools/families.py). */
+ * read (lhu 0x2(s2), the f2/cnt halfword: STG_GET_BYTE_PAIR_HALF, user 2026-11-10 question 31); tail is a real member's own type. */
 /* FAKEMATCH(D7): the real member &rec->sub is formed at entry and read once (the f2/cnt halfword) after four calls; D7 R2 covers exactly one call (D7, refused 2026-11-02; R2 scope 2026-11-11 11:25) */
-void Stg_hopper_chase_player(StgRec *rec) {
+void func_801028DC(StgRec *rec) {
     s32 hit;
     s32 height;
     StgSub *tail = &rec->sub;
@@ -1369,28 +1365,35 @@ void Stg_hopper_chase_player(StgRec *rec) {
     }
 }
 
-/* Damage handler of the shadow actor, called by its per-frame step when the sub flags have both bits of mask 0x104;
- * always returns 1. The damage is the low 24 bits of the word at +0x35C. With word mask 0x38000000 it moves f6E to fB2,
- * subtracts the damage and, when (s16)f6E <= 0, sets f6E = fB2 = -1, spawns up to four kind-1 effects, sets f09 = 3 and
- * takes byte 0x19 of the kind's record (the fA limit) as the amount. With sub flags mask 8 it adds the amount to fA and,
- * on word mask 0x20000000 or fA >= that limit, plays 0xA2 and turns f56 away (f09 = 1 or 2). Else sound 0xA0 (no mask 8)
- * or 0xA3 (no mask 0x38000000). */
-s32 Stg_actor_shadow_take_hit(StgRec *rec) {
-    StgDamageTail *tail = (StgDamageTail *)((u8 *)rec + 0x348); /* PS1-layout */
+/* Returns 1. Damage amount is the low 24 bits (mask 0x00FFFFFF) of the word at +0x35C; when it is nonzero:
+ * if mask 0x38000000 of that word is set: fB2 = f6E, f6E -= amount (kept in a u16); if f6E
+ * (as s16) is then <= 0: fB2 = f6E = -1, mask 0x0C cleared in the halfword at +0x348, amount = the
+ * byte at +0x19 of the record whose address the table D_80098844 holds at f02, up to four
+ * func_80031618 effect records (kind 1, f2 0x83, f3 3, f1C/f1E/f20 from f180[D_8010CEB4[i]]
+ * vx/vy/vz with f1E lowered by i * 0xC; the loop stops when the call returns NULL), then f09 = 3
+ * and the halfword at +0xA = 0. Next, still inside mask 0x38000000: when mask 0x08 of the halfword
+ * at +0x348 is set: the halfword at +0x352 += amount and, when mask 0x20000000 of the word at +0x35C
+ * is set or that halfword (as s16) >= the same +0x19 byte: func_8001A050(0xA2, &pos), r =
+ * func_80031F84(...), f56 = r + 0x800, f09 = 1 if r has any of mask 0xFFFF0000 else 2, the +0x352
+ * halfword = 0; then the halfword at +0xA = 0 regardless. When mask 0x08 is clear:
+ * func_8001A050(0xA0, &pos). After either, f15E = 0x7FFF. When mask 0x38000000 is clear:
+ * func_8001A050(0xA3, &pos). */
+s32 func_80102A60(StgRec *rec) {
+    StgDamageTail *t = (StgDamageTail *)((u8 *)rec + 0x348); /* PS1-layout */
     s32 amount;
     s16 i; /* matching form: a narrow loop index (an s32 index changes 59 lines: sign extension and register allocation) */
-    u16 new_life;
+    u16 nw;
     StgFx *fx;
-    s32 turn;
+    s32 r;
 
     amount = *(u32 *)((u8 *)rec + 0x35C) /* PS1-layout */ & ((1u << 24) - 1);
     if (amount != 0) {
         if (*(u32 *)((u8 *)rec + 0x35C) /* PS1-layout */ & 0x38000000) {
             /* matching form: `rec->f6E` read twice (cached in a local: 13 differing lines, 600 -> 604 B) */
             rec->fB2 = rec->f6E;
-            new_life = rec->f6E - amount;
-            rec->f6E = new_life;
-            if ((s16)new_life <= 0) {
+            nw = rec->f6E - amount;
+            rec->f6E = nw;
+            if ((s16)nw <= 0) {
                 rec->fB2 = -1;
                 rec->f6E = -1;
                 rec->sub.flags = rec->sub.flags & 0xFFF3;
@@ -1412,19 +1415,19 @@ s32 Stg_actor_shadow_take_hit(StgRec *rec) {
                 rec->f09 = 3;
                 *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
             }
-            if (((StgSub *)tail)->flags & 8) {
-                /* matching form: `tail->fA` read twice (cached in a local: 7 differing lines, 600 -> 604 B) */
-                tail->fA = tail->fA + amount;
-                if ((*(u32 *)((u8 *)tail + 0x14) /* PS1-layout */ & 0x20000000) || ((s16)tail->fA >= PS1_P(u8, *PS1_P(u32, D_80098844 + rec->f02 * 4))[0x19] /* PS1-layout */)) {
+            if (((StgSub *)t)->flags & 8) {
+                /* matching form: `t->fA` read twice (cached in a local: 7 differing lines, 600 -> 604 B) */
+                t->fA = t->fA + amount;
+                if ((*(u32 *)((u8 *)t + 0x14) /* PS1-layout */ & 0x20000000) || ((s16)t->fA >= PS1_P(u8, *PS1_P(u32, D_80098844 + rec->f02 * 4))[0x19] /* PS1-layout */)) {
                     func_8001A050(0xA2, &rec->pos);
-                    turn = func_80031F84(&rec->pos, (u8 *)tail + 0x1C /* PS1-layout */, rec->f56, 0);
-                    rec->f56 = turn + 0x800;
-                    if (turn & 0xFFFF0000) {
+                    r = func_80031F84(&rec->pos, (u8 *)t + 0x1C /* PS1-layout */, rec->f56, 0);
+                    rec->f56 = r + 0x800;
+                    if (r & 0xFFFF0000) {
                         rec->f09 = 1;
                     } else {
                         rec->f09 = 2;
                     }
-                    tail->fA = 0;
+                    t->fA = 0;
                 }
                 *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
             } else {
@@ -2773,9 +2776,8 @@ u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
 }
 
 /* Copies pos, fix and rot into pos2, fix2 and rot2, calls D_8010D64C[f03] with the record, then
- * when mask 0x02 of f00 is set: func_8002C8CC(rec, 0xC, 0x200, 0).
- * The same function as st10's Stg_actor_slot_run (identical asm: tools/families.py). */
-void Stg_actor_slot_run(ObjHdr *h) {
+ * when mask 0x02 of f00 is set: func_8002C8CC(rec, 0xC, 0x200, 0). */
+void func_801056C8(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
 
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
@@ -2790,9 +2792,8 @@ void Stg_actor_slot_run(ObjHdr *h) {
 extern u8 D_8010D65C[];
 /* Init of a stage object (not known): f54/f58 = 0, f64 = 0x40, mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210,
  * f78 = D_8010D65C; pos.y and the 16.16 f20 take the height func_80048E6C gives; f360 = 0xA, f44 = 0x80, f354.x = 0x80; the work fields (sub,
- * f350/f352, f362/f364, f6E, fB0, fB2, f10, f74, f46, f48, f09, f0C) are cleared. Same asm in st03, st0a, st0c and st10 (family F92).
- * The same function as st10's Stg_talk_npc_setup (identical asm: tools/families.py). */
-void Stg_talk_npc_setup(StgRec *rec) {
+ * f350/f352, f362/f364, f6E, fB0, fB2, f10, f74, f46, f48, f09, f0C) are cleared. Same asm in st03, st0a, st0c and st10 (family F92). */
+void func_80105794(StgRec *rec) {
     s32 height;
 
     rec->f54 = 0;
