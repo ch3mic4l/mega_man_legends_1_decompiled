@@ -84,7 +84,7 @@ turn and acceleration and a lifetime counter.
 
 R2 does not guarantee acquisition around this orbit. `Nearobj_pick_nearest`
 requires each axis within 2000 and squared distance at most 4000000;
-`Actor_action_aim_target` uses the selected point for assisted yaw/pitch only when
+`func_8003EEC0` uses the selected point for assisted yaw/pitch only when
 the player is eligible. Manual aim uses L1/R1 and camera pitch;
 `Projectile_init_homing` launches the buster using that pitch and projectile yaw.
 No stationary safe spot was established. The retained win uses lateral

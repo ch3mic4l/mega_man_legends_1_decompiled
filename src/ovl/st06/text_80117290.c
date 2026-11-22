@@ -624,7 +624,7 @@ typedef struct {
 PS1_LAYOUT(StgRecRay, 0x4C4);
 
 /* Unless the halfword at 0x4C2 is set: copy the record's position and fixed-point pair into the ray block at 0x478/0x480, step it by 0x800 along
- * hand them to func_8002FFC4 with the angle at f56 and 0x800, then call Map_probe_move_blocked with the block and the record's position. The hit word goes to 0x4BC; returns 1 when
+ * hand them to func_8002FFC4 with the angle at f56 and 0x800, then call func_80049C54 with the block and the record's position. The hit word goes to 0x4BC; returns 1 when
  * func_80037BB4 of it is positive, else 0. */
 s32 func_80118708(StgRec *rec) {
     s32 hit;
@@ -635,7 +635,7 @@ s32 func_80118708(StgRec *rec) {
     ((StgRecRay *)rec)->f478 = ((StgMove *)rec)->pos; /* PS1-layout */
     ((StgRecRay *)rec)->f480 = ((StgMove *)rec)->fix; /* PS1-layout */
     func_8002FFC4((s16 *)&((StgRecRay *)rec)->f478, (s32 *)&((StgRecRay *)rec)->f480, rec->f56, 0x800, 0, 0);
-    hit = Map_probe_move_blocked((u8 *)&((StgRecRay *)rec)->f478, (u8 *)&rec->pos, PS1_P(s32, (u32)rec->f78), rec->f01);
+    hit = func_80049C54((u8 *)&((StgRecRay *)rec)->f478, (u8 *)&rec->pos, PS1_P(s32, (u32)rec->f78), rec->f01);
     ((StgRecRay *)rec)->f4BC = hit;
     if (hit != 0 && func_80037BB4(hit) > 0) {
         return 1;

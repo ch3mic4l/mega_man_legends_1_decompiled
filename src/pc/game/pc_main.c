@@ -106,7 +106,7 @@
  * (tools/pc/stage_spawns.py picks one from the stage's own tables; docs/pc-stagecards.md); without it the save holds the live position.
  * --save-car STAGE,AREA (two integers 0..127; given as --save-stage is) parks the support car there just before the packer: the Game_work bytes
  * D_800C1B88 (the car is out: 1), D_800C1B89 (its stage) and D_800C1B8A (its area), which the save keeps (image +0x204..+0x206) and the spawn list
- * reads (Stage_spawn_entry_list spawns a kind-0x60 selector-0x11 entry, the car, only in that stage and area); Roll's own "Support Car" choice writes
+ * reads (func_8002EA50 spawns a kind-0x60 selector-0x11 entry, the car, only in that stage and area); Roll's own "Support Car" choice writes
  * the stage and area bytes the same way (Support_roll_car_menu: answer 0 is stage 3, area 1). Without it the save holds the live bytes
  * (docs/pc-playthrough.md, milestone 16).
  *

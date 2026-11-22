@@ -202,7 +202,7 @@ only through columns 15-17 (x -2560..-1024); row 22 then runs west to door 0 (0x
 are clear on this card, and st1a sets none of them (no `func_8001E460` / `func_8001E4C4` call in the overlay). In that south
 passage something solid that is not a door-list entry stands at z 4303 across x -2015..-1057; CIRCLE facing it (pass 5558)
 shows a message with no question, and it stays shut. Enemies there hit the player (80 to 44 by pass 6320). Next: identify the
-object at (-1400, about 4350) in area 0's spawn list (`D_8012E0E0[0]`, `Stage_spawn_entry_list`) and the flags its code tests: those are
+object at (-1400, about 4350) in area 0's spawn list (`D_8012E0E0[0]`, `func_8002EA50`) and the flags its code tests: those are
 most likely the keys.
 
 The to-ending file's presses after the first 232 come from a scratch driver (not committed) that runs `doorroute.Walker` with
@@ -778,7 +778,7 @@ geometry. The record's sphere is registered each frame by `Stg_actor_with_childr
 edge, so a shot from the ground must clear the roof edge and still pass within about 80 + the shot's radius (the beam: 0x48 at
 levels 3/3/3/0, `D_800D9268`; length 64 steps of 59, `D_800D9258`) of the sphere.
 
-**The aim pitch.** R2 held puts the player in the aim state `Actor_action_aim_target` (camera mode byte `D_800A3960` = 3). With a lock target
+**The aim pitch.** R2 held puts the player in the aim state `func_8003EEC0` (camera mode byte `D_800A3960` = 3). With a lock target
 (`D_80097D08`), the pitch +0x108 follows the elevation to it (clamped to +-0x1C0) and the player turns to it. Without one,
 `func_80041EF4` / `Actor_aim_pitch_step` change the pitch by the d-pad pair: measured, R2+DOWN held 6 passes gives -42 (2 + 4 + ... + 12, up),
 held at that value while R2 stays down, up to 0x200; releasing R2 and pressing it again starts at 0. Holding TRIANGLE with DOWN does
@@ -1371,7 +1371,7 @@ nice -n 19 .venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_ch9_u
 **Life before the fight** (the chain's card and RAM at pass 27000, gdb).
 - Max life 96 (the life item 0x523), damage cut 3: both come from the forged maingate loadout, not from inputs.
 - Energy Canteen not owned (Game_work +0x7C/+0x7D = 0/0). Zenny 0 (0x800C1B2C), so the Junk Shop (st04) can sell nothing.
-- The support car is not parked anywhere. Game_work +0x78..+0x7A = 0, 27, 1. `Stage_spawn_entry_list` (case 0x60, selector 0x11) spawns the
+- The support car is not parked anywhere. Game_work +0x78..+0x7A = 0, 27, 1. `func_8002EA50` (case 0x60, selector 0x11) spawns the
   car only when byte +0x78 is nonzero and the halfword at +0x79 equals `Game_stage`. Live check: stage 27 area 1 at (-3281, 1742),
   facing its spawn point (-3456, -1, 1664) from `stage_spawns.py`'s table: no car.
 - So no refill was demonstrated from the sources checked (canteen, zenny for the Junk Shop, the support car). Not checked: the

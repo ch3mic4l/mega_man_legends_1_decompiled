@@ -561,7 +561,7 @@ F354 = """    u32 *extra;
     extra = &D_8011AD44[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
-    Stage_spawn_entry_list(D_8011AD1C[D_800C1B61[0]]);"""
+    func_8002EA50(D_8011AD1C[D_800C1B61[0]]);"""
 
 
 def test_d11_st17_entry_setup_shape():

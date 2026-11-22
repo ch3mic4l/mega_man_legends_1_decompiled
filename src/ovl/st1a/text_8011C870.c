@@ -2509,11 +2509,11 @@ void func_80121418(StgRec *rec) {
 }
 
 /* Sweeps the record along its velocity (f44, f46, f48, 8 fractional bits per axis) in f0F one-step segments from its position (f1C, f20, f24, 16.16),
- * asking Map_probe_move_blocked whether the segment is blocked; on the first blocked one it spawns an effect record (kind 1) at the segment's start and returns the
+ * asking func_80049C54 whether the segment is blocked; on the first blocked one it spawns an effect record (kind 1) at the segment's start and returns the
  * number of steps that are free plus one, else 0. The caller (func_801210B8) clamps the speed byte f0F to that count. */
 s32 func_80121710(StgRec *record) {
     s32 step[3];
-    s16 end[4]; /* Map_probe_move_blocked copies 8 bytes from each position: a fourth halfword keeps the copy inside the object */
+    s16 end[4]; /* func_80049C54 copies 8 bytes from each position: a fourth halfword keeps the copy inside the object */
     u16 start[4];
     StgFx *fx; /* the effect spawned where the sweep is blocked */
     u8 i; /* narrow counter: the asm masks it (andi 0xFF) at the compare and at each use, a wider i changes 34+ lines */
@@ -2529,7 +2529,7 @@ s32 func_80121710(StgRec *record) {
         start[0] = (s32)((u32)record->f1C + (u32)step[0] * i) >> 16;
         start[1] = (s32)(record->f20 + step[1] * i) >> 16;
         start[2] = (s32)(record->f24 + step[2] * i) >> 16;
-        if (Map_probe_move_blocked((u8 *)end, (u8 *)start, D_801330D0, 0xFFFF) != 0) {
+        if (func_80049C54((u8 *)end, (u8 *)start, D_801330D0, 0xFFFF) != 0) {
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 fx->kind = 1;

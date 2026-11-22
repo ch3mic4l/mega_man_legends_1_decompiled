@@ -13,7 +13,7 @@ eight bytes) to the image's `+0x1C0` and `rot.y` (`+0x56`) to `+0x1C8`. On a loa
 spawn record `D_800C3558`: the point `D_800C3560..64` (from the image's `+0x1C0`, `D_800B5F70`), the angle `D_800C356A` (from
 `+0x1C8`), the stage `D_800C356E` and the area `D_800C356F` (the save's `Game_stage` and `D_800C1B61[0]`). It also clears
 `D_800C356D`. Main state 2 (`Game_spawn_state`, step 0) then puts the player at the spawn record's point and angle
-(`Player_place_at_spawn`). Because `D_800C356D` is 0, the stage's `Stg_entry_setup` passes `place` = 0 to `Stage_spawn_entry_list`, and the
+(`Player_place_at_spawn`). Because `D_800C356D` is 0, the stage's `Stg_entry_setup` passes `place` = 0 to `func_8002EA50`, and the
 stage's own spawn list does not move the player again. So the point and the area the save holds are where Continue starts.
 A door transfer fills the same record from the door entry, and a scripted entry (place set) uses the spawn list.
 
@@ -25,7 +25,7 @@ So the fix is on the card side only, and it changes no game code:
   identical to the disc's; read at run time only) and the two per-area tables that each stage's `Stg_entry_setup` names in its
   C. The **door lists** are the tables put in scratchpad 0x50: 0x18-byte `Stg_ent` records, where byte `+6` is the destination
   stage, `+7` the destination area and `+0x10..+0x16` the destination point and angle, which `Stage_trigger_test` copies into the
-  spawn record. The **spawn lists** are the tables passed to `Stage_spawn_entry_list`: 0x14-byte records, and a kind-0x00 record for
+  spawn record. The **spawn lists** are the tables passed to `func_8002EA50`: 0x14-byte records, and a kind-0x00 record for
   player 0 is where a scripted entry puts the player (angle = byte `+7` × 16). Each table ends at the next symbol of the ELF.
   The candidates of stage N are its own spawn-list player entries, then every door entry of all 31 overlays that leads into
   stage N, sorted by area. `args N auto` gives `--save-entry A --save-pos X,Y,Z,ANG` for candidate 0, except where `AUTO_PICK`

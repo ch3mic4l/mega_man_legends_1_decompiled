@@ -1,11 +1,11 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, flag numbers, scratchpad offsets and masks derived by hand from the asm. */
 /* Equivalence test of `Stg_entry_setup` of the st05 overlay (src/ovl/st05/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is st05__Stg_entry_setup) with **recording
  * doubles for its callees** (m7-card-t9b r2, finding 1). The sibling test st05_Stg_entry_setup.c runs the real callees on one fixture family and compares the final images;
- * it cannot see a changed argument that the callee ignores (the spawn list's `place` is a boolean to the real Stage_spawn_entry_list), a cached or reloaded byte the callee does not
+ * it cannot see a changed argument that the callee ignores (the spawn list's `place` is a boolean to the real func_8002EA50), a cached or reloaded byte the callee does not
  * read, or the two branches that reach asm functions. This one replaces the nine callees through the hooks of wraps.h (**test doubles, not the production functions**; the
  * hooks are NULL outside this test, the replacement lives in `pc_functest` only and never enters `pc_game`):
  *
- *   Sce_flag_test (flag query), func_80022FD4, Map_cell_tile, func_8003AC9C (asm: the doubles keep the program from stopping there), Stage_spawn_entry_list, func_800371A0,
+ *   Sce_flag_test (flag query), func_80022FD4, Map_cell_tile, func_8003AC9C (asm: the doubles keep the program from stopping there), func_8002EA50, func_800371A0,
  *   Map_overlay_select_stage_row and, called by the same-object func_80106B28 (which `ld --wrap` does not reach, so it runs for real and is observed through its own callees),
  *   func_8001E4C4 and st05's func_80107DB4 (C since wave 6c; in the same overlay as func_80106B28, so a FUNCTEST_OVL_DOUBLES entry rather than a `--wrap`).
  *
@@ -19,7 +19,7 @@
  *
  * The expectation is `model()`, the asm of Stg_entry_setup and func_80106B28 step by step in its order (Stg_entry_setup.s, func_80106B28.s of the matching build's split) on a copy
  * of the start image, with its registers: every table read comes from the image as it is at that point, **the entry byte is reloaded where the asm reloads it** (after
- * func_80022FD4 into t0, which the branch tests use; after the flag queries for the tables' index and the place byte; after Stage_spawn_entry_list for the record and block indices), and
+ * func_80022FD4 into t0, which the branch tests use; after the flag queries for the tables' index and the place byte; after func_8002EA50 for the record and block indices), and
  * D_800C1B62 is reloaded after func_8001E4C4 and again for the func_80107DB4 test, signed for the offset and for zero, unsigned for the `- 9 < 2` test. It makes the same calls
  * through the same record function, so the call log (count, order, arguments, snapshots) and the final 2 MiB image and scratchpad must equal the C run's.
  *
@@ -27,7 +27,7 @@
  * D_800989FC by literal numbers and require the rest of the image to be unchanged. Flawed models (the controls: a cached entry byte, a cached D_800C1B62, the missing
  * two-call branch, the spawn `place` clamped to 1, two calls swapped, a swapped pair of arguments, a never-called func_80107DB4, a stray RAM store, a stray scratchpad store, an
  * unsigned D_800C1B62 offset, a wrong second cell address) run on the same cases and **must each be rejected** at least once; the unflawed model must never be.
- * Whether the game path reaches the callees this test replaces: the measured recipe (Continue with the save card, entry 1, sub-entry 0) reaches func_80022FD4, Stage_spawn_entry_list,
+ * Whether the game path reaches the callees this test replaces: the measured recipe (Continue with the save card, entry 1, sub-entry 0) reaches func_80022FD4, func_8002EA50,
  * func_800371A0, Map_overlay_select_stage_row, func_8001E4C4 and Sce_flag_test for real (the sibling test and their own tests cover them) and skips the two asm branches (Map_cell_tile /
  * func_8003AC9C with flag 0x214 set and 0x24A clear, entry 0; func_80107DB4 with D_800C1B62 9 or 10, entry 0). The entry byte takes 0..4 (five table rows; larger values were not audited), D_800C1B62 any byte. */
 #include "functest.h"
@@ -206,7 +206,7 @@ static void install(void) {
     ft_hook_func_80022FD4 = h_22;
     ft_hook_Map_cell_tile = h_48;
     ft_hook_func_8003AC9C = h_ac;
-    ft_hook_Stage_spawn_entry_list = h_ea;
+    ft_hook_func_8002EA50 = h_ea;
     ft_hook_func_800371A0 = h_71;
     ft_hook_Map_overlay_select_stage_row = h_dc;
     ft_hook_func_8001E4C4 = h_e4;
@@ -218,7 +218,7 @@ static void uninstall(void) {
     ft_hook_func_80022FD4 = NULL;
     ft_hook_Map_cell_tile = NULL;
     ft_hook_func_8003AC9C = NULL;
-    ft_hook_Stage_spawn_entry_list = NULL;
+    ft_hook_func_8002EA50 = NULL;
     ft_hook_func_800371A0 = NULL;
     ft_hook_Map_overlay_select_stage_row = NULL;
     ft_hook_func_8001E4C4 = NULL;
@@ -322,7 +322,7 @@ static void model(void) {
         call(K_EA, ea_a, (u32)place);
     } else {
         call(K_EA, ea_a, (u32)place);
-        a1 = flaw == F_CACHE_IDX ? t0 : sb(O_IDX); /* the reload after Stage_spawn_entry_list */
+        a1 = flaw == F_CACHE_IDX ? t0 : sb(O_IDX); /* the reload after func_8002EA50 */
         v1 = a1 * 4;
         a1 = (v1 + a1) * 8; /* 40 * entry */
         a0 = (s32)rd32(O_E438 + (u32)v1);

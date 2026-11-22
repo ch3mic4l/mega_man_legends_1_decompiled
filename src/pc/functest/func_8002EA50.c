@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are ps1ram offsets of the pools and the players (docs/key-facts.md), record offsets, kinds and field values of the rows. */
-/* Test of the FUNCTIONAL `Stage_spawn_entry_list` (src/main/game_8002D004.c): walks a spawn list of 0x14-byte entries (until a flag byte of -1) and fills a record per
- * entry. From the original asm (Stage_spawn_entry_list.s of the matching build's split): the kind byte at +1 picks the record by a compare tree: 0x00 the player's
+/* Test of the FUNCTIONAL `func_8002EA50` (src/main/game_8002D004.c): walks a spawn list of 0x14-byte entries (until a flag byte of -1) and fills a record per
+ * entry. From the original asm (func_8002EA50.s of the matching build's split): the kind byte at +1 picks the record by a compare tree: 0x00 the player's
  * record (only when `place` is not 0; the byte at +3 picks Player_work's first record or the one 0x5F4 bytes on, and sets bit 31 - that byte of D_8009888C),
  * 0x20 / 0x40 / 0x60 / 0x80 / 0xC0 / 0xE0 the first free slot of a pool (func_80031418, func_80031498, func_80031518, func_80031618, Pool_take_classC0_object,
  * Pool_take_classE0_object); a kind-0x60 entry whose byte +2 is 0x11 is skipped while the byte at D_800C1B88 is 0 or the halfword in bits 8..23 of its word is not the
@@ -22,7 +22,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void Stage_spawn_entry_list(u8 *list, s32 place);
+void func_8002EA50(u8 *list, s32 place);
 
 #define LIST 0x001F0000u /* the spawn list, 0x14 bytes an entry */
 #define PL0 0x000B51B0u  /* Player_work, the first record */
@@ -183,7 +183,7 @@ static void row(const char *what, s32 place) {
     memset(ps1ram + LIST + 0x14 * NLST, 0, 0x14);
     ps1ram[LIST + 0x14 * NLST] = 0xFF; /* the terminator's flag byte */
 
-    Stage_spawn_entry_list(ps1ram + LIST, place);
+    func_8002EA50(ps1ram + LIST, place);
 
     placed = 0x00000001u;
     for (i = 0; i < NLST; i++) {
@@ -227,7 +227,7 @@ static void row(const char *what, s32 place) {
     FT_CHECK(slot[2] == 1); /* kind 0x60: the second entry only */
 }
 
-void functest_Stage_spawn_entry_list(void) {
+void functest_func_8002EA50(void) {
     row("placed", 1);
     row("not placed", 0);
 }

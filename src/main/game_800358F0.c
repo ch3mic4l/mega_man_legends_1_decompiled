@@ -320,7 +320,7 @@ s32 func_8003648C(void *chase, u8 *actor) {
 /* The shape is the asm's: the out-of-range clear first (the state-1 failures jump back to it), the states as a switch with case 0 sharing the
  * default code, and the one return 0 at the end. */
 extern u8 D_800899AC[], D_800899AD[], D_800899AE[]; /* 4-byte rows per record kind: +0 the first timer, +1 the reload, +2 the activity limit >> 20 (the asm addresses the three bytes as symbols of their own) */
-extern s32 D_80097D0C[3]; /* the three vector words Map_probe_move_blocked takes; the real size, not [], keeps the asm's lui/addiu at each call (with [] cc1 keeps the address in s2) */
+extern s32 D_80097D0C[3]; /* the three vector words func_80049C54 takes; the real size, not [], keeps the asm's lui/addiu at each call (with [] cc1 keeps the address in s2) */
 
 #define BX(i) (*(s16 *)(chase + (i)))
 #define OBJ_POS(i) (*(s16 *)(obj + 0x14 + (i)))
@@ -391,13 +391,13 @@ s32 func_800364B0(u8 *chase, u8 *actor, s32 actor_yaw) {
             BX(0) = (u16)direction_or_midpoint.vx + velocity_or_step.vx;
             BX(2) = (u16)direction_or_midpoint.vy + velocity_or_step.vy;
             BX(4) = (u16)direction_or_midpoint.vz + velocity_or_step.vz;
-            if (Map_probe_move_blocked((u8 *)chase, (u8 *)chase, D_80097D0C, 0xFFFF) != 0) {
+            if (func_80049C54((u8 *)chase, (u8 *)chase, D_80097D0C, 0xFFFF) != 0) {
                 goto clear;
             }
             direction_or_midpoint.vx = (u16)direction_or_midpoint.vx + (velocity_or_step.vx >> 1);
             direction_or_midpoint.vy = (u16)direction_or_midpoint.vy + (velocity_or_step.vy >> 1);
             direction_or_midpoint.vz = (u16)direction_or_midpoint.vz + (velocity_or_step.vz >> 1);
-            if (Map_probe_move_blocked((u8 *)&direction_or_midpoint, (u8 *)&direction_or_midpoint, D_80097D0C, 0xFFFF) != 0) {
+            if (func_80049C54((u8 *)&direction_or_midpoint, (u8 *)&direction_or_midpoint, D_80097D0C, 0xFFFF) != 0) {
                 goto clear;
             }
             chase[0xE]--; /* PS1-layout */
@@ -689,13 +689,13 @@ s32 Chase_step_toward_object(u8 *chase) {
     BX(0) = (u16)dir.vx + step.vx;
     BX(2) = (u16)dir.vy + step.vy;
     BX(4) = (u16)dir.vz + step.vz;
-    if (Map_probe_move_blocked((u8 *)chase, (u8 *)chase, D_80097D18, 0xFFFF) != 0) {
+    if (func_80049C54((u8 *)chase, (u8 *)chase, D_80097D18, 0xFFFF) != 0) {
         goto free_all;
     }
     dir.vx = (u16)dir.vx + (step.vx >> 1);
     dir.vy = (u16)dir.vy + (step.vy >> 1);
     dir.vz = (u16)dir.vz + (step.vz >> 1);
-    if (Map_probe_move_blocked((u8 *)&dir, (u8 *)&dir, D_80097D18, 0xFFFF) != 0) {
+    if (func_80049C54((u8 *)&dir, (u8 *)&dir, D_80097D18, 0xFFFF) != 0) {
         goto free_all;
     }
     chase[0xE]--; /* PS1-layout */

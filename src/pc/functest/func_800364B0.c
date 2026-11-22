@@ -5,8 +5,8 @@
  *   - the limit: the word O+0x80 must be (unsigned) below ROW[kind][2] << 20, else B+7 := 0 and 0 is returned;
  *   - B+7 == 1 (state 1): the player's 8 bytes are copied (sp28, two words); sp30 = player - B per axis (halfwords, signed); an axis with sp30 + 0x687E above 0xD0FC (unsigned)
  *     clears B+7 and returns 0 (x, then y, then z, no call made yet); VectorNormalS(sp30, sp20); Math_steer_direction(sp18, sp20, B+8, 0x165, 0xFF069DA); B+8/A/C := sp18; sp20 := B+0/2/4;
- *     sp18 := sp18 * 25 >> 10; B+0/2/4 += sp18 (halfwords wrap); Map_probe_move_blocked(B, B, D_80097D0C, 0xFFFF) nonzero clears B+7 and returns 0; sp20 += sp18 >> 1 (signed halfwords);
- *     Map_probe_move_blocked(sp20, sp20, D_80097D0C, 0xFFFF) nonzero clears B+7 and returns 0; B+0xE -= 1, zero clears B+7 and returns 0; B + 0/2/4 within 100 of the player (u16 (new - player + 0x64)
+ *     sp18 := sp18 * 25 >> 10; B+0/2/4 += sp18 (halfwords wrap); func_80049C54(B, B, D_80097D0C, 0xFFFF) nonzero clears B+7 and returns 0; sp20 += sp18 >> 1 (signed halfwords);
+ *     func_80049C54(sp20, sp20, D_80097D0C, 0xFFFF) nonzero clears B+7 and returns 0; B+0xE -= 1, zero clears B+7 and returns 0; B + 0/2/4 within 100 of the player (u16 (new - player + 0x64)
  *     below 0xC8 per axis, x then y then z; a miss returns 0 with B+7 and the moved position kept); then, with the scratchpad byte 0x75 == 2, func_8001A008(0x9C, 0, 0);
  *     B+7 := 2, B+0xE := ROW[kind][1], return Player_get_camouflage_timer() < 1;
  *   - B+7 == 2: Player_get_camouflage_timer() > 0 (signed halfword Player_camouflage_timer): B+0xE := 0, B+7 := 0, return 0; else func_8005D4C0() (Hud_life_gauge_blink := 1), func_80030628(O, P, nines, sp30,
@@ -14,10 +14,10 @@
  *   - any other B+7 (0, 3..255): func_80030628(O, P, zeros, sp30, (s16) arg2) with bit 4 set returns 0; else B+7 := 1, B+0 := O+0x14, B+2 := O+0x16 + ((signed byte B+0xF) << 4),
  *     B+4 := O+0x18, B+8/A/C := the player's position - B+0/2/4, B+0xE := ROW[kind][0], return 0.
  * The callees func_8001A008 (the queue record at D_80098938), Player_get_camouflage_timer and func_8005D4C0 run for real (production C); VectorNormalS is the real HLE. func_80030628 and
- * Math_steer_direction (asm) and Map_probe_move_blocked (tested in its own file) are replaced through the hooks of wraps.h by recording doubles: **test doubles, not the production callees**.
+ * Math_steer_direction (asm) and func_80049C54 (tested in its own file) are replaced through the hooks of wraps.h by recording doubles: **test doubles, not the production callees**.
  * The answers are the case's script (the probe's two answers, func_80030628's result); Math_steer_direction's output is the case's fixed vector or a formula of its inputs
  * (c0 + d0, c1 - d1, c2 ^ d2), so the steering argument and the direction are observed. What each double records at its entry: the pointers (as offsets into ps1ram, 0xFFFFFFFF for a
- * stack object), BOTH vectors of Map_probe_move_blocked (the contents of the first and of the second, and whether they are the same object: the function passes one vector twice), and
+ * stack object), BOTH vectors of func_80049C54 (the contents of the first and of the second, and whether they are the same object: the function passes one vector twice), and
  * the memory the record shows (the flag byte Hud_life_gauge_blink that func_8005D4C0 stores 1 into before func_80030628 is called, the state, timer and height bytes, the position and the
  * velocity); all compared with the model's and the literal rows'. A double may also store into the record when it returns (the case's script: the position halfwords, the state,
  * the timer or the height byte), at the same point of the model; the expected images and the literal rows include those stores.
@@ -70,7 +70,7 @@ typedef struct {
     int fixed;
     s16 sout[3];
     u32 blk, obj; /* where the record and the actor record lie (offsets into ps1ram) */
-    /* the writes a callee double makes into the record when it returns (index 0: func_80030628, 1 and 2: the first and the second Map_probe_move_blocked, 3: Math_steer_direction): target
+    /* the writes a callee double makes into the record when it returns (index 0: func_80030628, 1 and 2: the first and the second func_80049C54, 3: Math_steer_direction): target
      * 0 none, 1..3 the halfword at +0, +2, +4, 4 the byte +7, 5 the byte +0xE, 6 the byte +0xF */
     u8 swt[4];
     u16 swv[4];
@@ -227,13 +227,13 @@ static s32 hook49(SVECTOR *dst, SVECTOR *src, u8 *tab, u32 mask) {
 static void install(void) {
     ft_hook_func_80030628 = hook30;
     ft_hook_Math_steer_direction = hook33;
-    ft_hook_Map_probe_move_blocked = hook49;
+    ft_hook_func_80049C54 = hook49;
 }
 
 static void uninstall(void) {
     ft_hook_func_80030628 = NULL;
     ft_hook_Math_steer_direction = NULL;
-    ft_hook_Map_probe_move_blocked = NULL;
+    ft_hook_func_80049C54 = NULL;
 }
 
 static int logs_eq(const Logs *a, const Logs *b) {

@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, tile bits, record offsets, scratchpad offsets and expected values of the truth table. */
-/* Equivalence test of the FUNCTIONAL `Map_probe_move_blocked` (src/main/game_800485E4.c): the move probe, "is the step from the point `pos` to the point `pos2` blocked?" (the callee of
- * Chase_step_toward_object and Player_reset_weapon_slots). The asm is read from Map_probe_move_blocked.s of the matching build's split (0x40C bytes). The callees are the production ones, nothing is replaced:
+/* Equivalence test of the FUNCTIONAL `func_80049C54` (src/main/game_800485E4.c): the move probe, "is the step from the point `pos` to the point `pos2` blocked?" (the callee of
+ * Chase_step_toward_object and Player_reset_weapon_slots). The asm is read from func_80049C54.s of the matching build's split (0x40C bytes). The callees are the production ones, nothing is replaced:
  * Map_cell_tile, Map_cells_around_point, func_8004B3C0, func_8002FE74, Map_tile_by_index, Map_cell_index, Map_part_slope_height and the box tests through the table D_8008AA24 (E304 at the indices 0 and 1,
  * E490, E750, EA10, ECD0, EF90, F150 at 2..7, all C). The indices 8..15 of the table (the 16-entry window the type byte can reach: (type & 0xF0) >> 4) hold three recording test
  * callbacks of this test (accept with 1, reject with 0, accept with -1; they are the table's data, not a replacement of a game function; they write nothing but their own
@@ -304,22 +304,22 @@ static s32 model(const u8 *p, const u8 *q, const s32 *vec, u32 arg3, Stat *st) {
 
     if (model_wrong == 22) {
         q0 = rd32(q);
-        q1 = rd32(q + 4); /* PS1-layout */
+        q1 = rd32(q + 4);
     }
     w0 = rd32(p); /* lwl/lwr of both words first, then the two stores (the source may lie on 0xBC..0xC3) */
-    w1 = rd32(p + 4); /* PS1-layout */
+    w1 = rd32(p + 4);
     wr32(sc, 0xC0, w0);
     if (model_wrong == 23)
-        w1 = rd32(p + 4); /* PS1-layout */
+        w1 = rd32(p + 4);
     wr32(sc, 0xC4, w1);
     if (model_wrong != 22) {
         q0 = rd32(q); /* pos2: loaded after the first two stores, both words before either of the next two */
-        q1 = rd32(q + 4); /* PS1-layout */
+        q1 = rd32(q + 4);
     }
     wr32(sc, 0xC8, q0);
     wr32(sc, 0xCC, q1);
-    v1 = rd16u(sc + 0xC0); /* PS1-layout */
-    v0 = rd16u(sc + 0xC8); /* PS1-layout */
+    v1 = rd16u(sc + 0xC0);
+    v0 = rd16u(sc + 0xC8);
     if (model_wrong == 3 || ((v1 ^ v0) & 0x8000) != 0) {
         t = (s16)(model_wrong == 5 ? v0 : v1);
         if (t < 0)
@@ -358,12 +358,12 @@ static s32 model(const u8 *p, const u8 *q, const s32 *vec, u32 arg3, Stat *st) {
         return 0;
     for (;;) {
         s32 idx = model_wrong == 8 ? n0 - 1 - s7 : s7;
-        s32 cell = rd16s(sc + 0x118 + idx * 2); /* PS1-layout */
+        s32 cell = rd16s(sc + 0x118 + idx * 2);
 
         s6 = Map_tile_by_index(cell);
         st->cells++;
         if (s6 > 0) {
-            u32 a1 = rd32(sc + 0x4C) + (u32)s6 * (model_wrong == 24 ? 16u : 12u); /* PS1-layout */
+            u32 a1 = rd32(sc + 0x4C) + (u32)s6 * (model_wrong == 24 ? 16u : 12u);
             u32 w = rd32(at(a1) + 8) & PSX_TAG_ADDR_MASK;
             u32 s4, s1;
             int sel = (rd16u(at(a1) + 6) & 0xFFF) != 0;
@@ -414,7 +414,7 @@ static s32 model(const u8 *p, const u8 *q, const s32 *vec, u32 arg3, Stat *st) {
                                     sp10[5] = (s16)(sp20[1] + rd16u(at(s0 - 2)));
                                     Map_part_slope_height(sp10, (u16)rd16u(at(s0)));
                                     st->parts_run++;
-                                    c2 = rd16s(sc + 0xC2); /* PS1-layout */
+                                    c2 = rd16s(sc + 0xC2);
                                     b4 = sp10[4];
                                     b5 = sp10[5];
                                     if ((model_wrong == 20 ? b4 <= c2 : b4 < c2) && (model_wrong == 21 ? c2 <= b5 : c2 < b5)) {
@@ -441,16 +441,16 @@ static s32 model(const u8 *p, const u8 *q, const s32 *vec, u32 arg3, Stat *st) {
                 }
             }
         } else {
-            s32 s0 = rd16s(sc + 0x118 + idx * 2); /* PS1-layout */
-            s32 here = Map_cell_index((s16 *)(sc + 0xC0)); /* PS1-layout */
+            s32 s0 = rd16s(sc + 0x118 + idx * 2);
+            s32 here = Map_cell_index((s16 *)(sc + 0xC0));
 
             if (s0 == here || model_wrong == 13) {
                 s32 a0 = -((s6 & 0x1F00) >> 1), a1, off;
 
                 st->floor_own++;
                 v0 = a0 - 1;
-                v1 = model_wrong == 9 ? 0 : rd16s(sc + 0x12E); /* PS1-layout */
-                a1 = rd16s(sc + 0xC2); /* PS1-layout */
+                v1 = model_wrong == 9 ? 0 : rd16s(sc + 0x12E);
+                a1 = rd16s(sc + 0xC2);
                 v0 = v0 - v1;
                 if (v0 < a1) {
                     st->floor_hit1++;
@@ -813,21 +813,21 @@ static void lit_copy(const In *in, u8 *out) {
     switch (in->src2) {
     case 0:
     case 1:
-        memcpy(out + 8, b, 8); /* PS1-layout */
+        memcpy(out + 8, b, 8);
         break;
     case 2: /* the bytes 0xC4..0xCB after the first copy: pos's second word, then pos2's second word as it lay */
-        memcpy(out + 8, a + 4, 4); /* PS1-layout */
-        memcpy(out + 12, b + 4, 4); /* PS1-layout */
+        memcpy(out + 8, a + 4, 4);
+        memcpy(out + 12, b + 4, 4);
         break;
     case 3: /* the bytes 0xC0..0xC7 after the first copy: pos */
-        memcpy(out + 8, a, 8); /* PS1-layout */
+        memcpy(out + 8, a, 8);
         break;
     default:
         if (in->src == 2) { /* pos2 = S+0xBC: 0xBC..0xBF (pos's first word, untouched), 0xC0..0xC3 (the first copy's first word, again pos's) */
-            memcpy(out + 8, a, 4); /* PS1-layout */
-            memcpy(out + 12, a, 4); /* PS1-layout */
+            memcpy(out + 8, a, 4);
+            memcpy(out + 12, a, 4);
         } else {
-            memcpy(out + 8, a, 8); /* PS1-layout */
+            memcpy(out + 8, a, 8);
         }
         break;
     }
@@ -939,7 +939,7 @@ static void run_one(const Fx *fx, const char *what, const In *in) {
     }
     img_put(&init);
     sb_calls = 0;
-    ret = Map_probe_move_blocked(p, q, vec, in->arg3);
+    ret = func_80049C54(p, q, vec, in->arg3);
     stray_store();
     check_outside(what, "the C");
     c_calls = sb_calls;
@@ -952,14 +952,14 @@ static void run_one(const Fx *fx, const char *what, const In *in) {
     }
     ok = ret == mret && memcmp(&img_m, &img_c, sizeof(Img)) == 0 && m_calls == c_calls && (m_calls == 0 || (m_type == c_type && memcmp(m_box, c_box, 8) == 0));
     if (!ok && !quiet)
-        fprintf(stderr, "Map_probe_move_blocked %s: C %d (0x%X) model %d (0x%X); callbacks %u/%u; the images %s\n", what, (int)ret, (unsigned)ret, (int)mret, (unsigned)mret, c_calls, m_calls,
+        fprintf(stderr, "func_80049C54 %s: C %d (0x%X) model %d (0x%X); callbacks %u/%u; the images %s\n", what, (int)ret, (unsigned)ret, (int)mret, (unsigned)mret, c_calls, m_calls,
                 memcmp(&img_m, &img_c, sizeof(Img)) == 0 ? "equal" : "differ");
     RK(ok);
     if (fx != NULL) {
         ok = mret == fx->ret && ret == fx->ret && c_calls == fx->sbc && (fx->sbc == 0 || (c_type == fx->sbt && memcmp(c_box, fx->sbb, 8) == 0));
         if (!ok) {
             if (!quiet)
-                fprintf(stderr, "Map_probe_move_blocked fixture \"%s\": model 0x%X C 0x%X want 0x%X; callbacks %u want %u\n", what, (unsigned)mret, (unsigned)ret, (unsigned)fx->ret, c_calls,
+                fprintf(stderr, "func_80049C54 fixture \"%s\": model 0x%X C 0x%X want 0x%X; callbacks %u want %u\n", what, (unsigned)mret, (unsigned)ret, (unsigned)fx->ret, c_calls,
                         (unsigned)fx->sbc);
             fx_fail++;
         }
@@ -1329,7 +1329,7 @@ static void stray_controls(void) {
     }
 }
 
-void functest_Map_probe_move_blocked(void) {
+void functest_func_80049C54(void) {
     int i;
     static Img saved;
 

@@ -106,7 +106,7 @@ extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
 void func_8001DA8C(u32);
 void func_80022FD4(u32 *);
-void Stage_spawn_entry_list(u8 *, s32);
+void func_8002EA50(u8 *, s32);
 void func_800371A0(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 typedef struct {

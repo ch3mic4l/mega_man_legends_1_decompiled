@@ -745,7 +745,7 @@ void func_80128B28(StgRec *h) {
     s32 shade;
     s16 ground_height; /* kept s16: s32 changes 4 lines (628 -> 624 bytes) */
 
-    if (Map_probe_move_blocked((u8 *)effect_record + 0x1C /* PS1-layout */, (u8 *)effect_record + 0x1C /* PS1-layout */, D_80138CEC, effect_record->f01) == 0 && !(effect_record->f30 & 0x02000000)) {
+    if (func_80049C54((u8 *)effect_record + 0x1C /* PS1-layout */, (u8 *)effect_record + 0x1C /* PS1-layout */, D_80138CEC, effect_record->f01) == 0 && !(effect_record->f30 & 0x02000000)) {
         scale_input = effect_record->f2E;
         if (scale_input >= 6) {
             effect_record->f40 = 0x80;

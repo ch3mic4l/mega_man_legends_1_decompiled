@@ -884,7 +884,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", Pool_reset_actor_pools);
 
 extern u32 D_8009888C[]; /* bit 31 - n: the player n has been placed */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by pc_functest (src/pc/functest/Stage_spawn_entry_list.c). m7-lane6big7 brought Stage_spawn_entry_list from 230 differing
+/* FUNCTIONAL: equivalence checked against the asm by pc_functest (src/pc/functest/func_8002EA50.c). m7-lane6big7 brought func_8002EA50 from 230 differing
  * lines, score 19,489, 712 B to 92 lines, score 5,700, 964 B against 1,088 (tools/diff.py --nonmatching): the helpers inline (the asm has their bodies at each
  * use), each kind with its own fill (cc1 cross-jumps the identical ones, as in the asm), the selector and the player index read as the bytes +2 and +3.
  * m7-maintwentyfirst1: the 16.16 words as chained stores (one shift, two stores) and the player's record addressed from its +0x58 (D_800B51B0 + 0x5F4, less
@@ -944,7 +944,7 @@ static inline void Spawn_pose(u8 *s, SpawnRec *r) {
  * and 0x60 take a record from their pool (kind 0x60 with selector 0x11 only while the word at D_800C1B88 names the current stage) and fill it
  * like a player's; kinds 0x80 and 0xE0 fill the position into +0x38 and the three halfwords +0x1C..+0x20; kind 0xC0 only the vector at +0x14;
  * any other kind is skipped. A full pool skips the entry. */
-void Stage_spawn_entry_list(u8 *list, s32 place) {
+void func_8002EA50(u8 *list, s32 place) {
     SpawnRec *r = (SpawnRec *)list;
     u8 *s;
     u8 *pl;
@@ -1035,7 +1035,7 @@ void Stage_spawn_entry_list(u8 *list, s32 place) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", Stage_spawn_entry_list);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002EA50);
 #endif
 
 void func_8003187C(u8 *rec);
@@ -1988,7 +1988,7 @@ s16 Math_compute_target_launch_pitch(u8 *source, u8 *target, s16 speed, s16 cap,
  * Uses the capped horizontal separation and an 8.8 vertical delta in the angle
  * calculation. Zero speed returns 0. With zero horizontal separation the pitch
  * is a quarter turn, with its sign selected by the vertical comparison. */
-/* FAKEMATCH(frame-pad, edited body): frame_gap[2] pads sp+0x1C..0x27, covered only by the sibling Actor_action_aim_target in another file, game_8003BE40.c (refused 2026-11-07) */
+/* FAKEMATCH(frame-pad, edited body): frame_gap[2] pads sp+0x1C..0x27, covered only by the sibling func_8003EEC0 in another file, game_8003BE40.c (refused 2026-11-07) */
 s16 func_80030D30(s16 *from, s16 *to, s16 speed, s16 cap, s16 gravity) {
     s32 work[3];
     s32 frame_gap[2]; /* never used (the marker above names the device) */

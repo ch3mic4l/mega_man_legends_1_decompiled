@@ -75,7 +75,7 @@ void Stg_setup_area_locks(void);
  * D_800C1B62 zero: entry 1 asks flag 0x1A (set: Game_work 0x89..0x8B = 3, 1, 0 and D_800B55FE = 1; clear and flag 3 clear: D_800B55FE = 0 and the player's byte 0 |= 3), entries 0 and 2
  * store whether flag 0x1A is set in the player's byte 0x44E (which is D_800B55FE, the same byte), the others 0; with D_800C1B62 nonzero no flag is asked: entry 1 sets the three
  * Game_work bytes and byte 0x44E = 1, entries 0 and 2 byte 0x44E = 1, the others 0. The entry byte is reloaded after the branch for the table words and the spawn list, and again
- * after Stage_spawn_entry_list for the block and the record. Equivalence test kept: src/pc/functest/st03_Stg_entry_setup.c. */
+ * after func_8002EA50 for the block and the record. Equivalence test kept: src/pc/functest/st03_Stg_entry_setup.c. */
 void Stg_entry_setup(void) {
     s32 rect_off;
     s32 x, y, w, h;
@@ -138,7 +138,7 @@ void Stg_entry_setup(void) {
         }
     }
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_80114B7C[D_800C1B61[0]];
-    Stage_spawn_entry_list(PS1_P(u8, D_80114918[D_800C1B61[0]]), D_800C356D[0]);
+    func_8002EA50(PS1_P(u8, D_80114918[D_800C1B61[0]]), D_800C356D[0]);
     func_800371A0((u8 *)&D_80114D08[D_80114F08[D_800C1B61[0]] * 2], (u8 *)&D_80114BA0[D_800C1B61[0] * 10]);
     Map_overlay_select_stage_row(0);
     Stg_setup_area_locks();

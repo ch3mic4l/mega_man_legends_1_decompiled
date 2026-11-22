@@ -435,7 +435,7 @@ void Weapon_kick_dispatch(u8 *kick) {
 /* Starts the ground kick in dispatch state 0. Clears the near-object flags
  * and hit fields, starts an 11-frame countdown and selects the owner's side
  * position. Advances to Weapon_kick_step, queues contact and starts sound 0x96. */
-/* FAKEMATCH(frame-pad): frame_gap[6] reserves sp+0x10..0x27; the only sibling with that slot, Actor_action_aim_target, is in another file (refused 2026-11-07) */
+/* FAKEMATCH(frame-pad): frame_gap[6] reserves sp+0x10..0x27; the only sibling with that slot, func_8003EEC0, is in another file (refused 2026-11-07) */
 void Weapon_kick_init(u8 *rec) {
     u8 *near_obj;
     s32 frame_gap[6]; /* unused: the original's sp+0x10..0x27 slot */
