@@ -600,6 +600,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st04 0x80104E28` | `St04_step_walk_to_scene_mark` | func | Behaviour (m7-stgsingle14 r1). D_8010C980[0] via func_80104CB8 steers to the position set by func_80104BA8. The arrival mask tells that wrapper to release the actor. The player cue requests stage message 0 in slot 0 through func_80053A08. |
 | `main 0x800423DC` | `Weapon_select_normal_attack_animation` (was `func_800423DC`) | func | Linked `Weapon_step_normal_attack` call at `0x80043034`. Actions 2 and 8 select a directional animation in 0x60–0x63. The forward and strafe starters establish the direction byte at +0x112. |
 | `main 0x80042458` | `Weapon_select_special_attack_animation` (was `func_80042458`) | func | Linked `Weapon_step_special_attack` call at `0x8004282C` uses the same mode and directions with animation IDs 0x40–0x43. |
 | `main 0x80040E9C` | `Weapon_apply_attack_selection` (was `func_80040E9C`) | func | Weapon request helper call at `0x80040E80`. Selectors 0–3 store the attack state, 4–7 also select an animation, and the shared tail handles a possible restart. |
