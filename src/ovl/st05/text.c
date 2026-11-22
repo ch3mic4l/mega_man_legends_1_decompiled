@@ -299,9 +299,9 @@ void Title_step_display_actor_turn(TitleCtl *ctl) {
 
 void func_8003187C(u8 *rec);
 
-/* Handler step; only at f10 == 0: byte +0x448 of the D_80137DA0 record = 0x81, func_80053A08(0, 5), and when mask 0x01 of the
-   first byte of the record at f24 is set, func_8003187C on it and sets mask 0x10 of this record's state. */
-void func_801011A0(TitleCtl *hdr) {
+/* On the first frame, set the player action and open message 5.
+ * Return the linked actor to its pool if flag 1 is set, then record that release. */
+void Title_open_message_05_and_release_actor(TitleCtl *hdr) {
     StgHdlRec *h = (StgHdlRec *)hdr;
     StgRec *obj;
     u8 *linked_record;
@@ -321,8 +321,9 @@ void func_801011A0(TitleCtl *hdr) {
 /* Empty title-controller handler; returns without reading or changing state. */
 void func_80101220(TitleCtl *ctl) {}
 
-/* Handler step; only at f10 == 0: func_80053A08(0, 0xE), then the record at f28 gets f08 = 8 and f0F = 0. */
-void func_80101228(TitleCtl *hdr) {
+/* Open message 0xE on the first frame and set the linked Paprika actor's mode to 8.
+ * Clear the actor's f0F byte for the new mode. */
+void Title_open_message_0E_and_cue_paprika(TitleCtl *hdr) {
     StgHdlRec *h = (StgHdlRec *)hdr;
     StgRec *obj = (StgRec *)h;
     if (obj->f10 == 0) {
@@ -1143,7 +1144,7 @@ void Title_finish_scene_player_arc(TitleCtl *controller) {
 }
 
 /* Place the linked scene actor on the first frame and reset its local motion state.
- * Enable both actor records and set the player flag for the segment. */
+ * Set f0F on both actor records and set the player flag for the segment. */
 void Title_place_linked_scene_actor(TitleCtl *controller) {
     StgRec *placed_actor = PS1_P(StgRec, controller->f2C);
     StgRec *linked_actor = PS1_P(StgRec, controller->obj2);
@@ -1489,11 +1490,10 @@ void func_8003697C(void);
 void func_80103768(s32);
 void func_801037CC(u8 *);
 
-/* A step of a stage object with two timed phases (f06 is the phase, f05 its step): phase 0 hands the object over (func_80031824 on the object at f28) and then finishes (as below); phases 1 and 2 each run once
- * at step 0 -- 1: func_8003697C, sound 0x76, Cd_enqueue_2(0, 1, 0), the camera block D_800B55D8..D_800B55F8 (a view -0x200, -1, 0x1900 and its fixed-point words), D_800B51B8/9 and mask 0x10
- * of D_800B526D; 2: func_8003697C, sound 0x56, Cd_enqueue_2, func_80103768(0) and func_801037CC on the player -- and then step f05; at step 1 they finish: func_80042314 on the player,
- * D_800A395C := 1, func_80039820 and f00 := 0. The `switch (f05)` in each phase is the form that matches (an `if` chain puts the compare constant and the byte in other registers). */
-void func_80102E3C(StgRec *obj) {
+/* Finish the intro on its selected exit path. Retire the linked slot on the short
+ * path, or stop the CD stream and restore the selected player cue on the other
+ * two paths. Return player control and retire this scene record. */
+void St05_finish_intro_scene(StgRec *obj) {
     switch (obj->f06) {
     case 0:
         func_80031824(PS1_P(u8, obj->f28));

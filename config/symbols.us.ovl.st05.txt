@@ -254,3 +254,6 @@ Title_step_actor_mode_5_and_fade = 0x80102374; // type:func
 Title_step_scene_player_arc = 0x801023AC; // type:func
 Title_finish_scene_player_arc = 0x8010249C; // type:func
 Title_request_stream_55 = 0x80101ED0; // type:func
+Title_open_message_05_and_release_actor = 0x801011A0; // type:func
+Title_open_message_0E_and_cue_paprika = 0x80101228; // type:func
+St05_finish_intro_scene = 0x80102E3C; // type:func
