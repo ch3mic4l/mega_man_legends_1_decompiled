@@ -347,8 +347,8 @@ void func_80106120(StgRec *groups, s32 group_index, s32 entry_index) {
 }
 
 /* Starts the mode-zero glow spark at its source position. The live spark grows
- * by three and fades by one each tick. Y rises early in its life, Z advances
- * throughout, and expiry restarts the spark. */
+ * by three and fades by one each tick. It drifts down (+Y) while life is at
+ * least 0x35 and advances along Z. Expiry restarts the spark. */
 void St17_step_slow_growing_glow_spark(StgRec *unused, s32 *spark_words) {
     u32 random;
     /* NEEDED (formlint plain variants): local phase: u8 -> u32: 1 differing lines. local phase: u8
@@ -524,7 +524,7 @@ void St17_step_retiring_glow_spark(StgRec *owner, s32 *spark_words) {
 }
 
 /* Steps the mode-5 glow spark. It starts at its source position, grows by four
- * and fades by two per live tick as it descends along Y and advances along Z.
+ * and fades by two per live tick as it rises (-Y) and advances along Z.
  * Expiry restarts it. */
 void St17_step_fast_growing_glow_spark(StgRec *unused, s32 *spark_words) {
     u32 random;
