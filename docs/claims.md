@@ -1748,6 +1748,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle18 r1: st0c text.c 801012D4 flag-table area handler and its scoped symbol row | in progress |
 | farmhits (lane1) | m7-stgsingle18 r1: st04 text.c area handlers 8010152C and 801016DC (with their declarations in other st04 files) and their scoped symbol rows | in progress |
 | farmhits (lane1) | m7-stgsingle18 r1: st0d text.c stage-request helpers 80101E04 and 80100D54 (declarations in text_80104C9C.c) and st04 text.c 80100D1C (declarations in other st04 files), and their scoped symbol rows | in progress |
+| farmhits (lane1) | m7-stgsingle18 r1: st0b text_80101270.c stage-request helper 80101E2C (declarations in text_80118D40.c, text_80116A88.c, text_8010A110.c) and its scoped symbol row | in progress |
 
 ## Coordination point: `game_80037534.c`
 
