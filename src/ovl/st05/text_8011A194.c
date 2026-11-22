@@ -2314,48 +2314,48 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_route_choose_move_
  * input value and low mode bits decide when a response is available.
  * Returns 1 and writes the slot only for an accepted combination. */
 s32 St05_select_actor_response(StgRec *obj) {
-    u8 *p = (u8 *)obj + 0x440; /* PS1-layout */
-    s32 ret = 0;
+    u8 *work = (u8 *)obj + 0x440; /* PS1-layout */
+    s32 accepted = 0;
     s32 kind = *(u8 *)((u8 *)obj + 0x52D); /* PS1-layout */
-    /* NEEDED (formlint): local `cur`: u8 -> u32: 30 differing lines, size 376 -> 356 B. */
-    /* NEEDED (formlint): local `cur`: u8 -> s32: 30 differing lines, size 376 -> 356 B. */
-    u8 cur = *(u8 *)((u8 *)obj + 0x52C); /* PS1-layout */
-    s32 t0 = *(u16 *)((u8 *)obj + 0x442) & 3; /* PS1-layout */
-    s32 t2 = t0; /* the original keeps a second copy for case 1 */
+    /* NEEDED (formlint): local `input`: u8 -> u32: 30 differing lines, size 376 -> 356 B. */
+    /* NEEDED (formlint): local `input`: u8 -> s32: 30 differing lines, size 376 -> 356 B. */
+    u8 input = *(u8 *)((u8 *)obj + 0x52C); /* PS1-layout */
+    s32 mode_bits = *(u16 *)((u8 *)obj + 0x442) & 3; /* PS1-layout */
+    s32 mode_bits_copy = mode_bits; /* the original keeps a second copy for case 1 */
 
     switch (kind) {
     case 0:
-        if (cur == 1 || cur == 5 || cur == 8 || (cur == 4 && t0 == 0)) {
-            p[0xEE] = 1; /* PS1-layout */
-            ret = 1;
+        if (input == 1 || input == 5 || input == 8 || (input == 4 && mode_bits == 0)) {
+            work[0xEE] = 1; /* PS1-layout */
+            accepted = 1;
         }
         break;
     case 1:
-        if (cur == 0 || (cur == 4 && t2 == 0)) {
-            p[0xEE] = 0; /* PS1-layout */
-            ret = 1;
-        } else if (cur == 2 || (cur == 5 && t2 == 0)) {
-            p[0xEE] = 2; /* PS1-layout */
-            ret = 1;
-        } else if (cur == 3 || cur == 0xE || (cur == 8 && t2 == 0)) {
-            p[0xEE] = 3; /* PS1-layout */
-            ret = 1;
+        if (input == 0 || (input == 4 && mode_bits_copy == 0)) {
+            work[0xEE] = 0; /* PS1-layout */
+            accepted = 1;
+        } else if (input == 2 || (input == 5 && mode_bits_copy == 0)) {
+            work[0xEE] = 2; /* PS1-layout */
+            accepted = 1;
+        } else if (input == 3 || input == 0xE || (input == 8 && mode_bits_copy == 0)) {
+            work[0xEE] = 3; /* PS1-layout */
+            accepted = 1;
         }
         break;
     case 2:
-        if (cur == 1 || cur == 4 || cur == 8 || (cur == 5 && t0 == 0)) {
-            p[0xEE] = 1; /* PS1-layout */
-            ret = 1;
+        if (input == 1 || input == 4 || input == 8 || (input == 5 && mode_bits == 0)) {
+            work[0xEE] = 1; /* PS1-layout */
+            accepted = 1;
         }
         break;
     case 3:
-        if (cur == 1 || cur == 4 || cur == 5 || (cur == 8 && t0 == 0)) {
-            p[0xEE] = 1; /* PS1-layout */
-            ret = 1;
+        if (input == 1 || input == 4 || input == 5 || (input == 8 && mode_bits == 0)) {
+            work[0xEE] = 1; /* PS1-layout */
+            accepted = 1;
         }
         break;
     }
-    return ret;
+    return accepted;
 }
 
 extern u8 D_80131A34[][4];
