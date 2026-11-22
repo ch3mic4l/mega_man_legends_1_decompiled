@@ -1111,56 +1111,56 @@ void func_8010B0F4(StgRec *obj) {
     PS1_FN(StgFn, D_8011BD1C[obj->state])(obj);
 }
 
-/* Move the object; when fA7 is nonzero, select animation 4, set the +0x4E2
- * timer to 0x22 and advance state. The object kind is not identified. */
-void func_8010B130(StgRec *obj) {
-    func_8002FEA4((u8 *)obj, obj->f44, obj->f46, obj->f48);
-    if (obj->fA7 != 0) {
-        obj->fAC = 4;
-        ((St17CursorRec *)obj)->cursor.f02 = 0x22;
-        obj->state += 1;
+/* Move with the descent velocity until fA7 signals a cue.
+ * Select animation 4 and start a 0x22-tick turning countdown. */
+void St17_step_orbit_descent_until_cue(StgRec *actor) {
+    func_8002FEA4((u8 *)actor, actor->f44, actor->f46, actor->f48);
+    if (actor->fA7 != 0) {
+        actor->fAC = 4;
+        ((St17CursorRec *)actor)->cursor.f02 = 0x22;
+        actor->state += 1;
     }
 }
 
-/* Count down +0x4E2 while moving and turning the object; at zero,
- * select animation 7 and advance state. The object kind is not identified. */
-void func_8010B190(StgRec *obj) {
-    if (((St17CursorRec *)obj)->cursor.f02 == 0) {
-        obj->fAC = 7;
-        obj->state = obj->state + 1;
+/* Move and count down, turning while at least three ticks remain.
+ * At expiry, select animation 7 and advance the alternate path. */
+void St17_step_orbit_turn_countdown(StgRec *actor) {
+    if (((St17CursorRec *)actor)->cursor.f02 == 0) {
+        actor->fAC = 7;
+        actor->state = actor->state + 1;
         return;
     }
-    func_8002FEA4((u8 *)obj, obj->f44, obj->f46, obj->f48);
-    if (((St17CursorRec *)obj)->cursor.f02 >= 3) {
-        obj->f56 = (obj->f56 - 0x20) & 0xFFF;
+    func_8002FEA4((u8 *)actor, actor->f44, actor->f46, actor->f48);
+    if (((St17CursorRec *)actor)->cursor.f02 >= 3) {
+        actor->f56 = (actor->f56 - 0x20) & 0xFFF;
     }
-    ((St17CursorRec *)obj)->cursor.f02--;
+    ((St17CursorRec *)actor)->cursor.f02--;
 }
 
-/* When fA7 is nonzero, set the movement fields and +0x4E2 timer,
- * play sound 0x1A7 and advance state. The object kind is not identified. */
-void func_8010B224(StgRec *obj) {
-    if (obj->fA7 != 0) {
-        obj->f44 = 0x400;
-        obj->f46 = 0x900;
-        obj->f48 = 0;
-        ((St17CursorRec *)obj)->cursor.f02 = 0x20;
+/* When fA7 signals a cue, set forward and rising velocity, play sound 0x1A7
+ * and advance to the 0x20-tick rise. */
+void St17_start_orbit_rise_on_cue(StgRec *actor) {
+    if (actor->fA7 != 0) {
+        actor->f44 = 0x400;
+        actor->f46 = 0x900;
+        actor->f48 = 0;
+        ((St17CursorRec *)actor)->cursor.f02 = 0x20;
         func_8001A008(0x1A7, 0, 0);
-        obj->state += 1;
+        actor->state += 1;
     }
 }
 
-/* Move the object while decrementing +0x4E2; at zero, reset that timer,
- * clear +0x4E4 and advance state. The object kind is not identified. */
-void func_8010B290(StgRec *obj) {
-    if (((St17CursorRec *)obj)->cursor.f02 == 0) {
-        ((St17CursorRec *)obj)->cursor.f02 = 0x5A;
-        ((St17CursorRec *)obj)->cursor.f04 = 0;
-        obj->state += 1;
+/* Move at the rise velocity until the timer expires. Set a 0x5A-tick timer
+ * and reset the spawn-pair counter for the next state. */
+void St17_step_orbit_rise_countdown(StgRec *actor) {
+    if (((St17CursorRec *)actor)->cursor.f02 == 0) {
+        ((St17CursorRec *)actor)->cursor.f02 = 0x5A;
+        ((St17CursorRec *)actor)->cursor.f04 = 0;
+        actor->state += 1;
         return;
     }
-    func_8002FEA4((u8 *)obj, obj->f44, obj->f46, obj->f48);
-    ((St17CursorRec *)obj)->cursor.f02 -= 1;
+    func_8002FEA4((u8 *)actor, actor->f44, actor->f46, actor->f48);
+    ((St17CursorRec *)actor)->cursor.f02 -= 1;
 }
 
 extern s8 D_8011BD38[];
@@ -1193,16 +1193,16 @@ void St17_step_orbit_height_and_spawn_pair(StgRec *actor) {
     cursor->f02 -= 1;
 }
 
-/* Move the object and count down +0x4E2; at zero, select animation 8
- * and advance state. The object kind is not identified. */
-void func_8010B3B4(StgRec *obj) {
-    if (((St17CursorRec *)obj)->cursor.f02 == 0) {
-        obj->fAC = 8;
-        obj->state += 1;
+/* Move and count down after the height and spawn-pair step.
+ * At expiry, select animation 8 and advance to the final turn. */
+void St17_step_orbit_return_move_countdown(StgRec *actor) {
+    if (((St17CursorRec *)actor)->cursor.f02 == 0) {
+        actor->fAC = 8;
+        actor->state += 1;
         return;
     }
-    func_8002FEA4((u8 *)obj, obj->f44, obj->f46, obj->f48);
-    ((St17CursorRec *)obj)->cursor.f02 -= 1;
+    func_8002FEA4((u8 *)actor, actor->f44, actor->f46, actor->f48);
+    ((St17CursorRec *)actor)->cursor.f02 -= 1;
 }
 
 /* Turn the object heading and call St17_restore_orbit_start_pose when fA7 is nonzero.
