@@ -202,7 +202,12 @@ def run_call(cmd, timeout):
 
 NODEID = r"tests/[^\s:]+\.py(?:::[^\s\[]+(?:\[[^\n]*?\])?)"      # a param id may hold spaces: `test_x[MML Coder]`
 FAILED = re.compile(rf"^(?:FAILED|ERROR) ({NODEID}|tests/[^\s:]+\.py)(?: - .*)?[ \t]*$", re.M)
-NODE = re.compile(rf"^({NODEID})(?:[ \t]+(PASSED|FAILED|ERROR|SKIPPED|XFAIL|XPASS)\b)?", re.M)    # a -v progress line
+OUTCOME = r"(PASSED|FAILED|ERROR|SKIPPED|XFAIL|XPASS)"
+# a -v progress line, read from its end (m7-orchtool1fix2, review P2 #2): the node id runs up to the LAST outcome word, which only
+# an optional `[ NN%]` follows, so a bracket or a space inside the parameter id (`test_x[a[b]c] FAILED [ 50%]`) stays in the id
+NODE_LINE = re.compile(r"^tests/[^\s:]+\.py::\S")
+DONE_LINE = re.compile(rf"^(tests/[^\s:]+\.py::\S.*?)[ \t]+{OUTCOME}(?:[ \t]+\[\s*\d+%\])?[ \t]*$")
+OUTCOME_WORD = re.compile(rf"[ \t]{OUTCOME}\b")
 QUIET = re.compile(r"^(tests/\S+\.py )?([.FEsxX]+)[ \t]*(?:\[\s*\d+%\])?[ \t]*$", re.M)                 # a -q progress line
 
 
@@ -226,15 +231,29 @@ def hook_events(text):
 def progress(stdout, events=""):
     """(failed ids, running test or None) from a pytest run: the hook's EVENTS first (whole node ids, spaces too), then the progress
     text: -v outcome words name the failed tests, a test line with no outcome yet is the one running; -q progress characters F/E count
-    as a failure without an id."""
+    as a failure without an id. A test line it cannot read (no outcome yet another test line follows, or an outcome word it does not
+    end with) is a failure too, named `unreadable progress line: ...`, so a capped run with one is FAILED, never INCONCLUSIVE."""
     bad, running = hook_events(events)
-    seen = None
-    for m in NODE.finditer(stdout):
-        node, outcome = m.group(1), m.group(2)
-        if outcome in ("FAILED", "ERROR"):
-            bad.append(node)
-        seen = None if outcome else node
+    seen, unread = None, []
+    for line in stdout.splitlines():
+        if not NODE_LINE.match(line):
+            continue
+        m = DONE_LINE.match(line)
+        if m:
+            if m.group(2) in ("FAILED", "ERROR"):
+                bad.append(m.group(1))
+            seen = None
+            continue
+        # a test line without its outcome: the running one, unless another test line follows it or it holds an outcome word it
+        # does not end with; such a line this parser cannot read is a failure, never a pass (m7-orchtool1fix2, review P2 #2)
+        if seen is not None:
+            unread.append(seen)
+        seen = line.rstrip()
+        if OUTCOME_WORD.search(seen):
+            unread.append(seen)
+            seen = None
     running = running or seen
+    bad += [f"unreadable progress line: {x[:160]}" for x in unread]
     if not bad:
         for m in QUIET.finditer(stdout):
             if "F" in m.group(2) or "E" in m.group(2):

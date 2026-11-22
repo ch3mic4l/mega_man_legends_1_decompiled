@@ -456,3 +456,40 @@ def test_mml_temp_same_group_does_not_forward_a_second_sigint(tmp_path):
     assert p.stdout.readline().strip() == "up"
     os.killpg(p.pid, __import__("signal").SIGINT)
     assert p.wait(timeout=30) == 130 and marks.read_text() == "1"
+
+
+# --- m7-orchtool1fix2 (review P2 #2): the text fallback reads a node id up to its outcome word ---------------------------------------
+NESTED = "tests/test_s.py::test_x[a[b]c]"
+
+
+def test_progress_reads_a_bracket_inside_the_parameter_id():
+    out = f"{NESTED} FAILED [ 50%]\ntests/test_s.py::test_y[a] PASSED [ 75%]\ntests/test_s.py::test_z[q[r]s t] \n"
+    assert mt.progress(out) == ([NESTED], "tests/test_s.py::test_z[q[r]s t]")
+    assert mt.progress("tests/test_s.py::test_x[a PASSED] FAILED [ 50%]\n") == (["tests/test_s.py::test_x[a PASSED]"], None)
+    assert mt.FAILED.findall(f"FAILED {NESTED} - assert 0\n") == [NESTED]
+
+
+def test_a_progress_line_the_parser_cannot_read_is_a_failure():
+    bad, running = mt.progress("tests/test_s.py::test_x[a] FAILED oops\ntests/test_s.py::test_y \n")
+    assert bad == ["unreadable progress line: tests/test_s.py::test_x[a] FAILED oops"] and running == "tests/test_s.py::test_y"
+    bad, running = mt.progress("tests/test_s.py::test_x \ntests/test_s.py::test_y \n")      # a start whose outcome never came
+    assert bad == ["unreadable progress line: tests/test_s.py::test_x"] and running == "tests/test_s.py::test_y"
+
+
+def test_a_nested_bracket_failure_before_the_cap_fails(monkeypatch, tmp_path, capsys):
+    """The review's probe: a progress-only override prints `test_x[a[b]c] FAILED [ 50%]`, starts a second test and reaches the cap
+    before any summary: FAILED with the whole id, not INCONCLUSIVE."""
+    one_file(monkeypatch, tmp_path)
+    fake_slow(monkeypatch, tmp_path, f"{NESTED} FAILED [ 50%]\ntests/test_s.py::test_y ")
+    assert mt.main(["--base", "B", "--cap", "1", "--failed", str(tmp_path / "f")]) == 1
+    out = capsys.readouterr().out
+    assert "INCONCLUSIVE" not in out and f"mergetests: FAILED {NESTED}" in out and "running: tests/test_s.py::test_y)" in out, out
+    assert (tmp_path / "f").read_text() == NESTED + "\n"
+
+
+def test_an_unreadable_line_under_the_cap_fails(monkeypatch, tmp_path, capsys):
+    one_file(monkeypatch, tmp_path)
+    fake_slow(monkeypatch, tmp_path, "tests/test_s.py::test_x[a] FAILED ???\ntests/test_s.py::test_y ")
+    assert mt.main(["--base", "B", "--cap", "1"]) == 1
+    out = capsys.readouterr().out
+    assert "INCONCLUSIVE" not in out and "mergetests: FAILED unreadable progress line: tests/test_s.py::test_x[a] FAILED ???" in out
