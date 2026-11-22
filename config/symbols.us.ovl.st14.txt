@@ -74,3 +74,5 @@ St14_test_message_cell_set_flag_6E = 0x801131F0; // type:func
 St14_step_forward_leap = 0x8010D1E4; // type:func
 St14_step_scene_data_1B_load = 0x80100D00; // type:func
 St14_step_player_scene_and_restore_control = 0x80111E7C; // type:func
+St14_boss_finish_defeat_clip = 0x8010F4F4; // type:func
+St14_boss_finish_and_set_flag_50 = 0x8010F9F8; // type:func

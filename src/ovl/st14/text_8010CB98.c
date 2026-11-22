@@ -1584,28 +1584,27 @@ void func_80047148(void *, void *);
 void func_8005D4E8(void);
 void func_8005D6E8(void *);
 
-/* When fA7 != 0: fx = func_80031618(); when it is not NULL: kind = 5, f2 = 0x80, f3 = 0, f38 =
- * pos, f0D = 2. Then, whether or not fx was NULL: func_80047148(rec, &pos), func_8005D4E8(),
- * func_8005D6E8(rec), f08 = 2, f09 = 0, state = 0, f00 &= 0xFD. */
-void func_8010F4F4(StgRec *rec) {
+/* On completion of the defeat clip, create the effect if a slot is available.
+ * Remove the boss from the HUD and switch to the exit callback. */
+void St14_boss_finish_defeat_clip(StgRec *boss) {
     StgFx *fx;
 
-    if (rec->fA7 != 0) {
+    if (boss->fA7 != 0) {
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
             fx->kind = 5;
             fx->f2 = 0x80;
             fx->f3 = 0;
-            fx->f38 = rec->pos;
+            fx->f38 = boss->pos;
             fx->f0D = 2;
         }
-        func_80047148(rec, &rec->pos);
+        func_80047148(boss, &boss->pos);
         func_8005D4E8();
-        func_8005D6E8(rec);
-        rec->f08 = 2;
-        rec->f09 = 0;
-        rec->state = 0;
-        rec->f00 = rec->f00 & 0xFD;
+        func_8005D6E8(boss);
+        boss->f08 = 2;
+        boss->f09 = 0;
+        boss->state = 0;
+        boss->f00 = boss->f00 & 0xFD;
     }
 }
 
@@ -1790,18 +1789,18 @@ void func_8001D854(u8);
 void func_8003187C(u8 *);
 extern u8 D_80098788;
 
-/* When f09 == 0: when D_80098788 == 0, func_8001D854(0x10) and f09 += 1. When f09 != 0: when
- * D_80098788 == 0, func_8001DA8C(0x50), func_8001A008(0x27, 0, 0), func_8003187C(rec). */
-void func_8010F9F8(StgRec *rec) {
-    if (rec->f09 == 0) {
+/* Boss exit callback. Starts request 0x10 when the request byte is clear.
+ * After it clears again, sets scene flag 0x50, plays cue 0x27 and releases the boss. */
+void St14_boss_finish_and_set_flag_50(StgRec *boss) {
+    if (boss->f09 == 0) {
         if (D_80098788 == 0) {
             func_8001D854(0x10);
-            rec->f09 = rec->f09 + 1;
+            boss->f09 = boss->f09 + 1;
         }
     } else if (D_80098788 == 0) {
         func_8001DA8C(0x50);
         func_8001A008(0x27, 0, 0);
-        func_8003187C((u8 *)rec);
+        func_8003187C((u8 *)boss);
     }
 }
 
