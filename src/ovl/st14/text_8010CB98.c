@@ -116,12 +116,14 @@ typedef struct {
     s16 f38;
     s16 f3A;
     s16 f3C;
+    u16 f3E;
 } StgGrp14;
-PS1_LAYOUT(StgGrp14, 0x3E);
+PS1_LAYOUT(StgGrp14, 0x40);
 STATIC_ASSERT(STG_OFF(StgGrp14, fA) == 0xA, stggrp14_off_fA);
 STATIC_ASSERT(STG_OFF(StgGrp14, f38) == 0x38, stggrp14_off_f38);
 STATIC_ASSERT(STG_OFF(StgGrp14, f3A) == 0x3A, stggrp14_off_f3A);
 STATIC_ASSERT(STG_OFF(StgGrp14, f3C) == 0x3C, stggrp14_off_f3C);
+STATIC_ASSERT(STG_OFF(StgGrp14, f3E) == 0x3E, stggrp14_off_f3E);
 
 s32 St14_group_path_is_blocked(StgRec *arg0);
 
@@ -667,7 +669,7 @@ s32 func_8010DA30(StgRec *rec, s32 probe_range, s32 turn_step) {
  * = 3; then mask 0x0080 is cleared in f32C. Cases 5 and 6: the halfword at +0x366 += 1, then like
  * case 7: f09 = 0. */
 void func_8010DB28(StgRec *rec) {
-    u8 *g = (u8 *)rec + 0x328; /* PS1-layout: the group at 0x328; +4 flags, +6 halfword, +0x3E counter */
+    StgGrp14 *g = (StgGrp14 *)((u8 *)rec + 0x328); /* PS1-layout: the group at 0x328; +4 flags, +6 halfword, +0x3E counter */
     u32 flags;
     u32 temp;
 
@@ -679,14 +681,14 @@ void func_8010DB28(StgRec *rec) {
     }
     switch (rec->f09) {
     case 0:
-        temp = *(u16 *)(g + 4); /* PS1-layout */
+        temp = g->f4;
         flags = temp & 0xFFFB;
-        *(u16 *)(g + 4) = flags; /* PS1-layout */
-        if ((temp & 0x100) && *(s16 *)(g + 0x3E) < 3) { /* PS1-layout */
-            *(u16 *)(g + 4) = flags | 4; /* PS1-layout */
+        g->f4 = flags;
+        if ((temp & 0x100) && (s16)g->f3E < 3) {
+            g->f4 = flags | 4;
             if ((u32)rec->f80 > 0x40000) { /* f80 is read here and again in case 4 on purpose: caching it in one local changes 13 lines (formlint) */
                 rec->f09 = 5;
-            } else if ((*(u16 *)(g + 6) & 0xF) < 0xD) { /* PS1-layout */
+            } else if ((g->f6 & 0xF) < 0xD) {
                 rec->f09 = 6;
             } else {
                 rec->f09 = 5;
@@ -694,26 +696,26 @@ void func_8010DB28(StgRec *rec) {
         } else {
             rec->f09 = 4;
         }
-        *(u16 *)(g + 4) = *(u16 *)(g + 4) & 0xFEFF; /* PS1-layout */
+        g->f4 = g->f4 & 0xFEFF;
         return;
     case 1:
         rec->f09 = 2;
         return;
     case 2:
-        *(u16 *)(g + 4) = *(u16 *)(g + 4) | 0x80; /* PS1-layout */
+        g->f4 = g->f4 | 0x80;
         rec->f09 = 4;
         return;
     case 3:
         rec->f09 = 1;
         return;
     case 4:
-        flags = *(u16 *)(g + 4); /* PS1-layout */
+        flags = g->f4;
         if (flags & 0x80) {
-            if (*(s16 *)(g + 0x3E) < 3) { /* PS1-layout */
-                *(u16 *)(g + 4) = flags | 4; /* PS1-layout */
+            if ((s16)g->f3E < 3) {
+                g->f4 = flags | 4;
                 if ((u32)rec->f80 > 0x40000) {
                     rec->f09 = 5;
-                } else if ((*(u16 *)(g + 6) & 0xF) < 0xD) { /* PS1-layout */
+                } else if ((g->f6 & 0xF) < 0xD) {
                     rec->f09 = 6;
                 } else {
                     rec->f09 = 5;
@@ -723,14 +725,14 @@ void func_8010DB28(StgRec *rec) {
             }
         } else {
 clear_counter:
-            *(u16 *)(g + 0x3E) = 0; /* PS1-layout */
+            g->f3E = 0;
             rec->f09 = 3;
         }
-        *(u16 *)(g + 4) = *(u16 *)(g + 4) & 0xFF7F; /* PS1-layout */
+        g->f4 = g->f4 & 0xFF7F;
         return;
     case 5:
     case 6:
-        *(u16 *)(g + 0x3E) = *(u16 *)(g + 0x3E) + 1; /* PS1-layout */
+        g->f3E = g->f3E + 1;
         /* fallthrough */
     case 7:
         rec->f09 = 0;
