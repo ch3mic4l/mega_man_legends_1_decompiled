@@ -1515,8 +1515,9 @@ void func_8010AEE4(StgRec *rec) {
 
 void Stg_track_player_pitch(StgRec *);
 
-/* The same body as st0c func_80107E84 (a per-frame step of an actor with a timer, a flag byte and a probe; see there). */
-void func_8010AF04(StgRec *actor) {
+/* The same body as st0c func_80107E84 (a per-frame step of an actor with a timer, a flag byte and a probe; see there).
+ * The same function as st0c's Stg_shooter_watch (identical asm: tools/families.py). */
+void Stg_shooter_watch(StgRec *actor) {
     u8 *sub = (u8 *)actor + 0x308; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
