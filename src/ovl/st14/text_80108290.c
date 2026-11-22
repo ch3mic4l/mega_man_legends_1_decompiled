@@ -329,8 +329,9 @@ s32 Stg_interactive_object_spawn_ahead(StgRec *arg0);
 /* Switch on f09, with the halfword at +0x308 as flags. Case 0: f09++ when mask 0x0001 of the
  * flags is set. Cases 1, 3, 5: when Stg_interactive_object_spawn_ahead(r) returns nonzero in its low byte, state =
  * 4 and f09++. Cases 2, 4, 6: state-- and f09++ when state is then 0. Case 7: f08 = 1, f09 =
- * 0, state = 0x1E. Stg_interactive_object_take_damage(r) is called afterwards in every case. */
-void func_801089B0(StgRec *r) {
+ * 0, state = 0x1E. Stg_interactive_object_take_damage(r) is called afterwards in every case.
+ * Slot 3 of the interactive object's f08 table D_80115AFC: once group flag 1 of +0x308 is set it tries a spawn (Stg_interactive_object_spawn_ahead) on each update; damage through Stg_interactive_object_take_damage. */
+void Stg_interactive_object_spawn_three(StgRec *r) {
     u8 left;
     u16 *flags = (u16 *)((u8 *)r + 0x308); /* PS1-layout */
 

@@ -283,8 +283,9 @@ void Stg_interactive_object_countdown(StgRec *rec) {
  * 1, 3, 5: when Stg_interactive_object_spawn_ahead(arg0) is non-zero: state = 4, f09++.
  * 2, 4, 6: state counts down; at 0, f09++.
  * 7: f08 = 1, f09 = 0, state = 0x1E.
- * Ends with Stg_interactive_object_take_damage(arg0). */
-void func_80101BAC(StgRec *r) {
+ * Ends with Stg_interactive_object_take_damage(arg0).
+ * Slot 3 of the interactive object's f08 table D_8011029C: once group flag 1 of +0x308 is set it tries a spawn (Stg_interactive_object_spawn_ahead) on each update; damage through Stg_interactive_object_take_damage. */
+void Stg_interactive_object_spawn_three(StgRec *r) {
     /* Widening the state temporary gives 9 differing lines (220 to 212 B). */
     u8 remaining;
     u16 *flags = (u16 *)((u8 *)r + 0x308); /* PS1-layout */

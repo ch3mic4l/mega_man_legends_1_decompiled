@@ -485,8 +485,9 @@ void Stg_interactive_object_countdown(StgRec *rec) {
 /* Switch on f09. Case 0 steps f09 when mask 0x1 of f308 is set. Cases 1, 3 and 5 call
  * Stg_interactive_object_spawn_ahead(rec) and, when its low byte is nonzero, set the state byte to 4 and step f09.
  * Cases 2, 4 and 6 decrement the state byte and step f09 when it reaches 0. Case 7 sets f08 = 1,
- * f09 = 0 and the state byte to 0x1E. Always ends with Stg_interactive_object_take_damage(rec). */
-void func_8010D2F4(StgRec *rec) {
+ * f09 = 0 and the state byte to 0x1E. Always ends with Stg_interactive_object_take_damage(rec).
+ * Slot 3 of the interactive object's f08 table D_80131E18: once group flag 1 of +0x308 is set it tries a spawn (Stg_interactive_object_spawn_ahead) on each update; damage through Stg_interactive_object_take_damage. */
+void Stg_interactive_object_spawn_three(StgRec *rec) {
     u16 *flags = &rec->f308;
 
     switch (rec->f09) {

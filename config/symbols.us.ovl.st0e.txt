@@ -51,3 +51,4 @@ Stg_spawn_burst_square_and_finish = 0x8010AE2C; // type:func
 Stg_interactive_object_take_damage = 0x80101E04; // type:func
 Stg_interactive_object_destroy = 0x80101C88; // type:func
 Stg_interactive_object_spawn_ahead = 0x80101F4C; // type:func
+Stg_interactive_object_spawn_three = 0x80101BAC; // type:func
