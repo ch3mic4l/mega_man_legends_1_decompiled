@@ -151,3 +151,4 @@ Stg_npc_move_or_free = 0x8010C3F0; // type:func
 Stg_npc_set_turn_rate = 0x8010C0B4; // type:func
 Stg_npc_turn_back_after_hits = 0x8010C37C; // type:func
 Stg_route_actor_check_links = 0x80111ABC; // type:func
+Stg_walker_slide_on_player_heading = 0x8010F248; // type:func

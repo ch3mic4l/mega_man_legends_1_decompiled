@@ -173,3 +173,4 @@ Stg_facing_actor_init = 0x8010B9D0; // type:func
 Stg_facing_actor_select_request = 0x8010BBE0; // type:func
 Stg_route_actor_check_links = 0x8010B7E0; // type:func
 Stg_walker_run = 0x80108608; // type:func
+Stg_walker_slide_on_player_heading = 0x80108F00; // type:func

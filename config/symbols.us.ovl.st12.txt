@@ -121,3 +121,4 @@ St12_request_3_and_switch_to_linked_pair = 0x80100A84; // type:func
 St12_request_4_and_enable_linked_trio = 0x80100BF8; // type:func
 St12_set_request_4_linked_trio_states = 0x80100C7C; // type:func
 Stg_npc_rise_away_run = 0x80105070; // type:func
+Stg_walker_slide_on_player_heading = 0x80105F88; // type:func

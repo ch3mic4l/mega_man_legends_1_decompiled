@@ -703,7 +703,7 @@ static const struct {
     {"st08_func_801082F0", functest_st08_func_801082F0},
     {"st05_func_80101A70", functest_st05_func_80101A70},
     {"st05_St05_step_tossed_bounce", functest_st05_St05_step_tossed_bounce},
-    {"st08_func_80108F00", functest_st08_func_80108F00},
+    {"st08_Stg_walker_slide_on_player_heading", functest_st08_Stg_walker_slide_on_player_heading},
     {"st08_Stg_step_trial_thrown_object", functest_st08_Stg_step_trial_thrown_object},
     {"func_800364B0", functest_func_800364B0},
     {"Math_steer_direction", functest_Math_steer_direction},

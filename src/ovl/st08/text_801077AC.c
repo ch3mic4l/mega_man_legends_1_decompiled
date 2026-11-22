@@ -1113,8 +1113,9 @@ void func_80108EF0(StgRec *r) {
 
 /* Steps actor movement and decay while checking the steering subrecord and target distance.
  * Updates position, heading and state; calls movement, collision and animation helpers.
- * The actor's game identity is unknown. */
-void func_80108F00(StgRec *rec) {
+ * The actor's game identity is unknown.
+ * Slot 6 of the walker's state table (Stg_walker_run dispatches it); Stg_walker_step selects it when bit 0x20000000 of the word at +0x354 is set. Case 0 takes the player's heading (D_800B5206 = Player_work f56) and speed 0x200, slowed by 0x18 a frame; at fA7 < 0 it returns to slot 1. */
+void Stg_walker_slide_on_player_heading(StgRec *rec) {
     StgSteerSub *sub = (StgSteerSub *)((u8 *)rec + 0x348); /* PS1-layout */
     u32 contact;
     /* NEEDED s16: the fields are s16 (lh); s32 speed costs 16 lines (556 B), decel 19 lines (552 vs 556 B) */
