@@ -2960,6 +2960,30 @@ void func_80111FB8(ObjHdr *hdr) {
 extern u8 D_80115ECC[];
 void func_801123AC(StgRec *arg0);
 
+/* Kind 0x28 uses the class 0x60 slot from func_80031518 (0x10C bytes).
+ * Its matrix and draw position are followed by four near-object work words. */
+typedef struct {
+    u32 packet;
+    MATRIX matrix;
+    u16 x;
+    u16 y;
+    u16 z;
+    u8 pad2A[0xA];
+    u32 near_words[4];
+} St14Kind28Draw;
+PS1_LAYOUT(St14Kind28Draw, 0x44);
+STATIC_ASSERT(STG_OFF(St14Kind28Draw, matrix) == 4, st14_kind28_matrix);
+STATIC_ASSERT(STG_OFF(St14Kind28Draw, x) == 0x24, st14_kind28_pos);
+STATIC_ASSERT(STG_OFF(St14Kind28Draw, near_words) == 0x34, st14_kind28_near_words);
+STATIC_ASSERT(0x88 + sizeof(St14Kind28Draw) <= 0x10C, st14_kind28_slot);
+
+typedef struct {
+    u16 x_fraction, x;
+    u16 y_fraction, y;
+    u16 z_fraction, z;
+} St14Kind28FixHalves;
+PS1_LAYOUT(St14Kind28FixHalves, 0xC);
+
 /*
  * Start-up step of an st14 effect record: points the record's table pointer (f78) at D_80115ECC, clears the words at +0xBC..+0xCC, sets bits 1 and 2 (mask 0x6) of f00,
  * builds the record's rotation matrix (at +0x8C) from its heading (f64 turned by 0x400, f66) and scales it (0x100, 0x200, 0x100). The record is moved 25 units
@@ -2970,23 +2994,23 @@ void func_801123AC(StgRec *arg0);
 void func_80111FF4(StgRec *rec) {
     SVECTOR rot;
     VECTOR scale;
-    MATRIX *matrix;
+    St14Kind28Draw *draw;
 
     rec->f78 = PS1_A(D_80115ECC);
-    matrix = (MATRIX *)((u8 *)rec + 0x8C) /* PS1-layout */;
-    *(s32 *)((u8 *)rec + 0xBC) /* PS1-layout */ = 0;
-    rec->fC0 = 0;
-    rec->fC4 = 0;
-    *(s32 *)((u8 *)rec + 0xC8) /* PS1-layout */ = 0;
+    draw = (St14Kind28Draw *)((u8 *)rec + 0x88); /* PS1-layout */
+    draw->near_words[0] = 0;
+    draw->near_words[1] = 0;
+    draw->near_words[2] = 0;
+    draw->near_words[3] = 0;
     rec->f00 |= 6;
     rot.vx = (rec->f64 + 0x400) & 0xFFF;
     rot.vy = rec->f66 & 0xFFF;
     rot.vz = 0;
-    RotMatrixYXZ(&rot, matrix);
+    RotMatrixYXZ(&rot, &draw->matrix);
     scale.vz = 0x100;
     scale.vx = 0x100;
     scale.vy = 0x200;
-    ScaleMatrix(matrix, &scale);
+    ScaleMatrix(&draw->matrix, &scale);
     rec->f44 = (u32)(-rsin(rec->f66) * 25) >> 11;
     rec->f46 = 0;
     rec->f48 = (u32)(-rcos(rec->f66) * 25) >> 11;
@@ -2996,10 +3020,10 @@ void func_80111FF4(StgRec *rec) {
     rec->f4C = 0;
     rec->f4E = 0;
     rec->f50 = 0;
-    *(s16 *)((u8 *)rec + 0xAC) = rec->pos.x; /* PS1-layout */
+    draw->x = rec->pos.x;
     /* kept as written: reread `rec->pos.x/y/z` x2 cached in a local changes 23-31 lines (476 -> 472 B) */
-    rec->fAE = rec->pos.y;
-    rec->fB0 = rec->pos.z;
+    draw->y = rec->pos.y;
+    draw->z = rec->pos.z;
     rec->f1C = (u32)rec->pos.x << 16;
     rec->f20 = (u32)rec->pos.y << 16;
     rec->f24 = (u32)rec->pos.z << 16;
@@ -3025,8 +3049,8 @@ void func_801121D0(StgRec *r) {
     s32 s;
     u32 c;
     MATRIX *m;
-    u8 *q = (u8 *)r + 0x88; /* PS1-layout; the sub-record the position is also copied into (the original keeps its address in a register) */
-    u8 n;
+    St14Kind28Draw *q = (St14Kind28Draw *)((u8 *)r + 0x88); /* PS1-layout */
+    u32 n;
 
     if (func_80037694((u8 *)r, 0) != 0 || (n = r->f0F + 1, r->f0F = n, (s8)n == 0x40)) {
         func_800318D8((u8 *)r);
@@ -3038,7 +3062,7 @@ void func_801121D0(StgRec *r) {
         c = (-0x80 - (((s8)n - 0x30) * 8)) & 0xFF;
         r->fB4 = 0x02000000 + (c << 16) + (c << 8) + c; /* the sum in this order keeps the original's register use */
     }
-    m = (MATRIX *)((u8 *)r + 0x8C) /* PS1-layout */;
+    m = &((St14Kind28Draw *)((u8 *)r + 0x88))->matrix; /* PS1-layout */
     rot.vx = (r->f64 + 0x400) & 0xFFF;
     rot.vy = r->f66 & 0xFFF;
     rot.vz = 0; /* stores in this order match */
@@ -3053,12 +3077,12 @@ void func_801121D0(StgRec *r) {
     r->f1C += (u32)(s32)r->f44 << 16;
     r->f20 += (u32)(s32)r->f46 << 16;
     r->f24 += (u32)(s32)r->f48 << 16;
-    r->pos.x = *(u16 *)((u8 *)r + 0x1E) /* PS1-layout */;
-    *(u16 *)(q + 0x24) = r->pos.x; /* PS1-layout */
-    r->pos.y = *(u16 *)((u8 *)r + 0x22) /* PS1-layout */;
-    *(u16 *)(q + 0x26) = r->pos.y; /* PS1-layout */
-    r->pos.z = *(u16 *)((u8 *)r + 0x26) /* PS1-layout */;
-    *(u16 *)(q + 0x28) = r->pos.z; /* PS1-layout */
+    r->pos.x = ((St14Kind28FixHalves *)((u8 *)r + STG_OFF(StgRec, f1C)))->x;
+    q->x = r->pos.x;
+    r->pos.y = ((St14Kind28FixHalves *)((u8 *)r + STG_OFF(StgRec, f1C)))->y;
+    q->y = r->pos.y;
+    r->pos.z = ((St14Kind28FixHalves *)((u8 *)r + STG_OFF(StgRec, f1C)))->z;
+    q->z = r->pos.z;
     if ((s8)r->f0F < 0x3C) {
         func_801123AC(r);
     }
@@ -3068,11 +3092,13 @@ void func_801121D0(StgRec *r) {
 /* func_800341BC(&pos, (s8)f0F * 3 + 0x40, 0, 0xA000, f01, arg0 + 0xBC, 0x08000020, 0, 0x80); then
  * the words at +0xBC, +0xC0, +0xC4, +0xC8 = 0. */
 void func_801123AC(StgRec *arg0) {
-    func_800341BC((u8 *)&arg0->pos, (*(s8 *)((u8 *)arg0 + 0xF) /* PS1-layout */ * 3) + 0x40, 0, 0xA000, arg0->f01, (u8 *)arg0 + 0xBC /* PS1-layout */, 0x08000020, 0, 0x80);
-    *(s32 *)&arg0->fBC = 0;
-    arg0->fC0 = 0;
-    arg0->fC4 = 0;
-    *(s32 *)((u8 *)arg0 + 0xC8) /* PS1-layout */ = 0;
+    St14Kind28Draw *draw = (St14Kind28Draw *)((u8 *)arg0 + 0x88); /* PS1-layout */
+
+    func_800341BC((u8 *)&arg0->pos, ((s8)arg0->f0F * 3) + 0x40, 0, 0xA000, arg0->f01, (u8 *)draw->near_words, 0x08000020, 0, 0x80);
+    draw->near_words[0] = 0;
+    draw->near_words[1] = 0;
+    draw->near_words[2] = 0;
+    draw->near_words[3] = 0;
 }
 
 extern u32 D_801161A8[];
