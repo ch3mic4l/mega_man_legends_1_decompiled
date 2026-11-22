@@ -2354,8 +2354,8 @@ s32 func_8004E304(s16 *box, s32 unused_type) {
             scratch[0xF8 / 2] = x1;
             scratch[0xF4 / 2] = y0;
             scratch[0xFC / 2] = y1;
-            diagonal_bits = (point_x < x0 + ((point_y - y0) * (x1 - x0)) / (y1 - y0)) * 2;
-            if (point_x < x0 + ((y1 - point_y) * (x1 - x0)) / (y1 - y0)) {
+            diagonal_bits = (point_x < x0 + (s32)((u32)(point_y - y0) * (x1 - x0)) / (y1 - y0)) * 2;
+            if (point_x < x0 + (s32)((u32)(y1 - point_y) * (x1 - x0)) / (y1 - y0)) {
                 diagonal_bits |= 1;
             }
             return diagonal_bits + 1;
@@ -4624,9 +4624,9 @@ void func_80053158(u8 *actor, u8 *carrier) {
             RotMatrixYXZ(&turn, &rotation);
             func_800301A8(&rotation, &position, &carrier_prev);
         }
-        *(s32 *)(actor + 0x1C) = position.vx + carrier_pos.vx - carrier_prev.vx; /* PS1-layout */
-        *(s32 *)(actor + 0x20) = position.vy + carrier_pos.vy - carrier_prev.vy; /* PS1-layout */
-        *(s32 *)(actor + 0x24) = position.vz + carrier_pos.vz - carrier_prev.vz; /* PS1-layout */
+        *(s32 *)(actor + 0x1C) = (u32)position.vx + carrier_pos.vx - carrier_prev.vx; /* PS1-layout */
+        *(s32 *)(actor + 0x20) = (u32)position.vy + carrier_pos.vy - carrier_prev.vy; /* PS1-layout */
+        *(s32 *)(actor + 0x24) = (u32)position.vz + carrier_pos.vz - carrier_prev.vz; /* PS1-layout */
         func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values);
         *(u16 *)(actor + 0x56) += *(u16 *)(carrier + 0x56) - *(u16 *)(carrier + 0x5E); /* PS1-layout */
     }
