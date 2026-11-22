@@ -511,8 +511,9 @@ void Stg_npc_rise_away_init(StgRec *obj) {
 
 s32 func_80048E6C(u8 *arg0);
 void func_80032488(void *);
-/* lim = (s16)func_80048E6C(r) - 0x7D0; when pos.y < lim (unsigned): func_80031824(r). f46 -= 0x10. When func_80104A88(r, &result) returns 0: func_80032488(r). */
-void func_80104C8C(StgRec *r) {
+/* lim = (s16)func_80048E6C(r) - 0x7D0; when pos.y < lim (unsigned): func_80031824(r). f46 -= 0x10. When func_80104A88(r, &result) returns 0: func_80032488(r).
+ * Slot 1 of the rise-away actor's two-entry state table D_8010A3FC (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
+void Stg_npc_rise_away_step(StgRec *r) {
     u32 result;
     u32 height_limit;
 

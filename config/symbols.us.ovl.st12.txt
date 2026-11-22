@@ -108,3 +108,4 @@ Stg_npc_pick_mode_by_distance = 0x80104CE8; // type:func
 St12_step_model_axes = 0x801018E8; // type:func
 St12_step_entry_scene = 0x80100D88; // type:func
 Stg_npc_rise_away_init = 0x8010510C; // type:func
+Stg_npc_rise_away_step = 0x801051A0; // type:func

@@ -633,8 +633,9 @@ void Stg_npc_rise_away_init(StgRec *r) {
 }
 
 s32 func_80048E6C(u8 *arg0);
-/* When pos.y (unsigned) is below func_80048E6C (record) - 0x7D0, func_80031824 (record). f46 -= 0x10. When func_801080B8 (record, &lim_copy) returns 0 (low byte): func_80032488 (record). */
-void func_801082BC(StgRec *r) {
+/* When pos.y (unsigned) is below func_80048E6C (record) - 0x7D0, func_80031824 (record). f46 -= 0x10. When func_801080B8 (record, &lim_copy) returns 0 (low byte): func_80032488 (record).
+ * Slot 1 of the rise-away actor's two-entry state table D_80116130 (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
+void Stg_npc_rise_away_step(StgRec *r) {
     u32 lim_copy;
     u32 lim;
 
