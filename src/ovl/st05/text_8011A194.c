@@ -5875,8 +5875,9 @@ void Stg_facing_actor_run(StgFx *obj) {
 
 /* Set-up of a stage object. It copies the position to +0xAC, clears f54, f58, the words +0x44, +0x48, +0x64 and +0x74 and f70, sets the
  * mask 6 in f00, calls func_8002F9C4, sets +0x78 and f10 to the addresses of D_80132264 and D_80132270, f08 to 3 when f0D is not 0
- * else 1, the state to 0 and fB4 to 0x808080. */
-void func_801241A8(StgRec *obj) {
+ * else 1, the state to 0 and fB4 to 0x808080.
+ * Slot 0 of the facing actor's f08 table D_801321E0 (slot 1 Stg_facing_check, slot 3 Stg_facing_actor_select_request). */
+void Stg_facing_actor_init(StgRec *obj) {
     /* the four clears at +0x44, +0x48, +0x64, +0x74 are word stores over the halfword/byte fields; narrower stores covering the same bytes grow the function 184 -> 200 bytes */
     *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout */
     obj->f54 = 0;
@@ -5944,8 +5945,9 @@ void Stg_facing_check(StgRec *obj) {
 
 /* By state. 0 adds 1 to the state, clears the words +0x44 and +0x48 and continues as state 1. 1 waits for the player's f184 to hold this
  * record's address, then calls func_80063BC8 with the position, 0, 0 and f0C and adds 1 to the state. 2 sets the state back to 1 when
- * D_800987B0[0] is 0. */
-void func_801243B8(StgRec *obj) {
+ * D_800987B0[0] is 0.
+ * Slot 3 of the facing actor's f08 table (the second entry of D_801321E8; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
+void Stg_facing_actor_select_request(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 state_byte = obj->state;
     s32 state = state_byte & 0xFF;
