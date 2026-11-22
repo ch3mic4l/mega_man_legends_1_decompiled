@@ -237,7 +237,7 @@ extern TitleCtl D_800989F8;
 void func_80106C08(void);
 extern s32 D_80130A2C, D_80130A34;
 extern s16 D_80130A3C[];
-void func_80107CEC(void);
+void St05_spawn_uptown_kind_32_pair(void);
 /* A title controller handler, a state machine on c->state: 0 starts the scene (flag 0x59 set: straight to 5, flag 9 set: to 3), 1 and 2 wait for the
  * flags 0x611 and 0x620, 3 applies a flag row, 4 waits for 0x660, 5 ends it (state 0xFF). The original has no jump table (cc1 makes
  * one for a six-way switch), only the balanced compare tree 3, 1, <2, 0, 5, <5, so the dispatch is written out with gotos. */
@@ -6931,44 +6931,45 @@ s32 Actor_probe_player_from_heading(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b);
 extern u16 D_800C0F96[];
 extern s16 D_800C0F9A;
 
-/* A scripted player sequence stepped by the player's f0C: clears the pad rows D_800C0F9A / D_800C0F96, then 0 and 1 advance, 2 picks the pad mask (f128 or f12A,
- * or-ed with f138) by the side Actor_probe_player_from_heading reports and jumps to 10 or 20, which keep feeding it; f0D counts, and above 10 the sequence ends and obj's f0C advances. */
-void func_8012656C(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    SVECTOR v;
-    VECTOR out;
+/* Drive the scripted player input for the actor's pad sequence.
+ * Choose a held mask from the player's side relative to the actor,
+ * feed it into both pad rows, then advance the actor after 11 ticks. */
+void St05_step_player_pad_sequence(StgRec *actor) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    SVECTOR probe_scales;
+    VECTOR player_offset;
 
     D_800C0F9A = 0;
     D_800C0F96[0] = 0;
     /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-    switch ((s8)pl->f0C) {
+    switch ((s8)player->f0C) {
     case 0:
-        pl->f09++;
-        pl->f0C++;
+        player->f09++;
+        player->f0C++;
         break;
     case 1:
-        pl->fBD |= 0x20;
-        pl->f0C++;
+        player->fBD |= 0x20;
+        player->f0C++;
         break;
     case 2:
-        v.vx = 2;
-        v.vy = 9;
-        v.vz = 2;
-        if (Actor_probe_player_from_heading((u8 *)obj, (u8 *)pl, &v, &out) & 1) {
+        probe_scales.vx = 2;
+        probe_scales.vy = 9;
+        probe_scales.vz = 2;
+        if (Actor_probe_player_from_heading((u8 *)actor, (u8 *)player, &probe_scales, &player_offset) & 1) {
             /* f128 and f138 read again in each case: caching f128 in a local changes 54 lines (388 -> 404 B), f138 45 lines */
-            /* NEEDED (formlint): reread `pl->f128` x2 cached in a new local of the field's own type: 54 differing
+            /* NEEDED (formlint): reread `player->f128` x2 cached in a new local of the field's own type: 54 differing
              * lines, size 388 -> 404 B. */
-            /* NEEDED (formlint): reread `pl->f138` x4 cached in a new local of the field's own type: 45 differing
+            /* NEEDED (formlint): reread `player->f138` x4 cached in a new local of the field's own type: 45 differing
              * lines. */
-            s32 held = pl->f128 | pl->f138;
+            s32 held = player->f128 | player->f138;
 
-            pl->f0C = 10;
+            player->f0C = 10;
             D_800C0F9A = held;
             D_800C0F96[0] = held;
         } else {
-            s32 held = pl->f12A | pl->f138;
+            s32 held = player->f12A | player->f138;
 
-            pl->f0C = 20;
+            player->f0C = 20;
             D_800C0F9A = held;
             D_800C0F96[0] = held;
         }
@@ -6976,34 +6977,34 @@ void func_8012656C(StgRec *obj) {
     case 10: {
         /* NEEDED (formlint): local `held`: u16 -> u32: 29 differing lines, size 388 -> 400 B. */
         /* NEEDED (formlint): local `held`: u16 -> s32: 29 differing lines, size 388 -> 400 B. */
-        u16 held = pl->f128 | pl->f138; /* stays u16: s32 or u32 changes 29 lines (388 -> 400 B) */
+        u16 held = player->f128 | player->f138; /* stays u16: s32 or u32 changes 29 lines (388 -> 400 B) */
 
         D_800C0F9A = held;
         D_800C0F96[0] = held;
-        pl->f0C++;
+        player->f0C++;
     }
         /* fall through */
     case 11:
-        pl->f0D++;
+        player->f0D++;
         break;
     case 20: {
         /* NEEDED (formlint): local `held`: u16 -> u32: 32 differing lines, size 388 -> 400 B. */
         /* NEEDED (formlint): local `held`: u16 -> s32: 32 differing lines, size 388 -> 400 B. */
-        u16 held = pl->f12A | pl->f138; /* stays u16: s32 or u32 changes 32 lines (388 -> 400 B) */
+        u16 held = player->f12A | player->f138; /* stays u16: s32 or u32 changes 32 lines (388 -> 400 B) */
 
         D_800C0F9A = held;
         D_800C0F96[0] = held;
-        pl->f0C++;
+        player->f0C++;
     }
         /* fall through */
     case 21:
-        pl->f0D++;
+        player->f0D++;
         break;
     }
     /* NEEDED (formlint): cast `(s8)` removed (expression): 2 differing lines. */
-    if ((s8)pl->f0D >= 11) {
-        PS1_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
-        obj->f0C++;
+    if ((s8)player->f0D >= 11) {
+        PS1_SET_BYTE_QUAD(player->f0C, player->f0D, player->f0E, player->f0F, 0, 0, 0, 0);
+        actor->f0C++;
     }
 }
 

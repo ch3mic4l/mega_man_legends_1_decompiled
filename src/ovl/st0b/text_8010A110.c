@@ -130,9 +130,9 @@ void St0b_init_variant_script_actor(StgRec *arg0);
 extern s32 D_800C4C58;
 void func_80102AA8(StgRec *arg0);
 void func_80102B30(StgRec *arg0);
-void func_80102BDC(StgRec *arg0);
+void St0b_step_animation_0a_script_cues(StgRec *actor);
 extern u8 D_800C4C51;
-void func_80102CB4(StgRec *arg0);
+void St0b_step_animation_0b_variant_script_cues(StgRec *actor);
 extern u32 D_8011A520[];
 extern u32 D_8011A548[];
 void func_80102D90(void *arg0, StgTabRec *arg1, s32 arg2);
@@ -2518,50 +2518,53 @@ void func_8010E5F0(StgRec *rec) {
 
 extern s32 D_800C4C58;
 
-/* When state is 0: func_800322A8(rec, 0, 0), state++. Every call, when D_800C4C50 == 2:
- * D_800C4C58 == 0x64 gives f0D++, D_800C4C58 == 0x17C gives f0D = 0. */
-void func_8010E698(StgRec *rec) {
-    if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 0, 0);
-        rec->state++;
+/* Lake sway dispatch phase 1. Starts animation 0 on entry.
+ * While scene mode 2 is active, enables the stored offsets at tick 0x64
+ * and returns to the base sway at tick 0x17C. */
+void St0b_step_lake_sway_phase_1(StgRec *actor) {
+    if (actor->state == 0) {
+        func_800322A8((u8 *)actor, 0, 0);
+        actor->state++;
     }
     if (D_800C4C50 == 2) {
         if (D_800C4C58 == 0x64) {
-            *(u8 *)&rec->f0D = *(u8 *)&rec->f0D + 1;
+            *(u8 *)&actor->f0D = *(u8 *)&actor->f0D + 1;
         } else if (D_800C4C58 == 0x17C) {
-            rec->f0D = 0;
+            actor->f0D = 0;
         }
     }
 }
 
-/* When state is 0: func_800322A8(rec, 0, 0), state++. Every call, when D_800C4C50 == 2:
- * D_800C4C58 == 0x64 gives f0D++, D_800C4C58 == 0x118 gives f0D = 0. */
-void func_8010E72C(StgRec *rec) {
-    if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 0, 0);
-        rec->state++;
+/* Lake sway dispatch phase 2. Starts animation 0 on entry.
+ * While scene mode 2 is active, enables the stored offsets at tick 0x64
+ * and returns to the base sway at tick 0x118. */
+void St0b_step_lake_sway_phase_2(StgRec *actor) {
+    if (actor->state == 0) {
+        func_800322A8((u8 *)actor, 0, 0);
+        actor->state++;
     }
     if (D_800C4C50 == 2) {
         if (D_800C4C58 == 0x64) {
-            rec->f0D++;
+            actor->f0D++;
         } else if (D_800C4C58 == 0x118) {
-            rec->f0D = 0;
+            actor->f0D = 0;
         }
     }
 }
 
-/* When state is 0: func_800322A8(rec, 0, 0), state++. Every call, when D_800C4C50 == 2:
- * D_800C4C58 == 0x1E gives f0D++, D_800C4C58 == 0x8C gives f0D = 0. */
-void func_8010E7C0(StgRec *rec) {
-    if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 0, 0);
-        rec->state++;
+/* Lake sway dispatch phase 3. Starts animation 0 on entry.
+ * While scene mode 2 is active, enables the stored offsets at tick 0x1E
+ * and returns to the base sway at tick 0x8C. */
+void St0b_step_lake_sway_phase_3(StgRec *actor) {
+    if (actor->state == 0) {
+        func_800322A8((u8 *)actor, 0, 0);
+        actor->state++;
     }
     if (D_800C4C50 == 2) {
         if (D_800C4C58 == 0x1E) {
-            rec->f0D++;
+            actor->f0D++;
         } else if (D_800C4C58 == 0x8C) {
-            rec->f0D = 0;
+            actor->f0D = 0;
         }
     }
 }
@@ -4578,7 +4581,7 @@ void St0b_init_homing_trail(StgRec *rec) {
 
 void func_80113324(StgRec *);
 extern u8 D_800B5558[];
-void func_8011325C(StgRec *arg0);
+void St0b_spawn_trail_burst(StgRec *actor);
 
 /* Shifts the five saved positions, moves the trail object and turns it toward the target. Updates
  * the trail geometry until the lifetime expires, then bursts and releases the object. */
@@ -4603,7 +4606,7 @@ void St0b_step_homing_trail(StgRec *rec) {
     rec->f48 = (u32)(-rcos(rec->f56) * 5) >> 1;
     rec->f0B -= 1;
     if (rec->f0B == 0) {
-        func_8011325C(rec);
+        St0b_spawn_trail_burst(rec);
         func_800318D8((u8 *)rec);
         return;
     }
@@ -4620,7 +4623,7 @@ void St0b_step_homing_trail(StgRec *rec) {
 s32 func_80048EA4(u8 *, s32 *, s32, u32);
 
 /* When any of: fC4 has any of mask 0x1A000000, func_80048EA4(&pos, 0, 0, 0xFFFF) < -0x10, f7C !=
- * 0, (u32)f80 <= 0xFFFF: func_8011325C(rec), func_800318D8(rec), return. Otherwise fix2 = fix
+ * 0, (u32)f80 <= 0xFFFF: St0b_spawn_trail_burst(rec), func_800318D8(rec), return. Otherwise fix2 = fix
  * and pos2 = pos. */
 void func_80113120(StgRec *rec) {
     /* unused frame slot shared with the sibling functions Stg_throwable_launch, Stg_throwable_break, Stg_throwable_draw_still (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
@@ -4628,7 +4631,7 @@ void func_80113120(StgRec *rec) {
 
     if ((rec->fC4 & 0x1A000000) || (func_80048EA4((u8 *)&((StgMove *)rec)->pos, 0, 0, 0xFFFF) < -0x10) || (rec->f7C != 0) ||
         ((u32)rec->f80 <= 0xFFFFU)) {
-        func_8011325C(rec);
+        St0b_spawn_trail_burst(rec);
         func_800318D8((u8 *)rec);
         return;
     }
@@ -4647,9 +4650,9 @@ void func_801131F0(StgRec *rec) {
 
 void Stg_fx_spawn_radial_burst(s32, s32, s32, StgPos *);
 
-/* Two func_80031618() records, each when non-NULL: kind = 5, f2 = 0x10, f3 = 0 (first) or 1
- * (second), f0C = 0, f38 = pos. Then Stg_fx_spawn_radial_burst(1, 0, 8, &pos). */
-void func_8011325C(StgRec *rec) {
+/* Called when either trail update releases the actor. Places the two kind-5 effect variants at
+ * the actor's position when their slots are available, then requests an eight-part radial burst. */
+void St0b_spawn_trail_burst(StgRec *actor) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -4658,7 +4661,7 @@ void func_8011325C(StgRec *rec) {
         fx->f2 = 0x10;
         fx->f3 = 0;
         fx->f0C = 0;
-        fx->f38 = ((StgMove *)rec)->pos;
+        fx->f38 = ((StgMove *)actor)->pos;
     }
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
@@ -4666,9 +4669,9 @@ void func_8011325C(StgRec *rec) {
         fx->f2 = 0x10;
         fx->f3 = 1;
         fx->f0C = 0;
-        fx->f38 = ((StgMove *)rec)->pos;
+        fx->f38 = ((StgMove *)actor)->pos;
     }
-    Stg_fx_spawn_radial_burst(1, 0, 8, &((StgMove *)rec)->pos);
+    Stg_fx_spawn_radial_burst(1, 0, 8, &((StgMove *)actor)->pos);
 }
 
 typedef struct { u32 xy0, xy1; } StgQuadSource;

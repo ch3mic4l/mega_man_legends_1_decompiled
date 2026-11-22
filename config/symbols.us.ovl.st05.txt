@@ -348,3 +348,5 @@ St05_step_raid_actor_animation_12 = 0x801101C0; // type:func
 St05_step_offset_actor_animation_13 = 0x8010BF3C; // type:func
 St05_step_animation_block_cue = 0x8011F5A0; // type:func
 St05_step_companion_handoff = 0x801145D0; // type:func
+St05_step_player_pad_sequence = 0x8012656C; // type:func
+St05_spawn_uptown_kind_32_pair = 0x80107CEC; // type:func

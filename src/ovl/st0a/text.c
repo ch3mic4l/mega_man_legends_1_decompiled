@@ -727,14 +727,15 @@ advance:
 
 extern s16 D_80098A72;
 
-/* When f10 is 0 clears f06. While f06 is 0 and D_80098A72 is 0, clears state mask 0x80 and adds 1 to f06. */
-void func_801015D4(StgRec *r) {
-    if (r->f10 == 0) {
-        r->f06 = 0;
+/* Opening cue in the Woods script. Clear the scene skip hold once
+ * D_80098A72 reaches zero, then latch the cue's substep. */
+void St0a_clear_woods_scene_skip_hold(StgRec *scene) {
+    if (scene->f10 == 0) {
+        scene->f06 = 0;
     }
-    if (r->f06 == 0 && D_80098A72 == 0) {
-        r->state &= 0x7F;
-        r->f06++;
+    if (scene->f06 == 0 && D_80098A72 == 0) {
+        scene->state &= 0x7F;
+        scene->f06++;
     }
 }
 

@@ -1719,6 +1719,26 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle15 r1: st1a `src/ovl/st1a/text_80105278.c` 80105F88 and 80106018, st1a `src/ovl/st1a/text.c` 801031C8, and st17 `src/ovl/st17/text.c` 80100D2C | dropped: proposals pending byte-identical typed forms |
 | lane4 | m7-stgsingle15 r1: stage 17 group 0B script selector 8010A168 in `src/ovl/st17/text_80109334.c` and its symbol row | in progress |
 | lane4 | m7-stgsingle15 r1: redundant declaration of the Main Gate opening cue at 80101954 in `include/ovl/st1a_decls.h` | in progress |
+| farmhits (lane1) | m7-stgsingle16 r1: st0b text_8010A110.c 8011325C trail burst and its local references; st07 text.c 80101430 disc cue 08 and its local references; corresponding overlay symbol entries | in review |
+| farmhits (lane1) | m7-stgsingle16 r1: st05 text_80111F80.c 8011214C with include/ovl/st05obj.h and src/pc/functest/st05_func_80111F80.c; st07 text.c 8010212C and its src/pc/functest/st07_func_8010212C.c fixture and registry identifiers; st02 text.c 801010D4 and its declaration in text_80103D8C.c; st00 text_801010C4.c 8010194C and 80102058 and their live references | released: fixture claims and deferred scene controllers |
+| farmhits (lane1) | m7-stgsingle16 r1: st07 text.c 801006D8 title task handoff and the 80102D84 / 80102EA8 grounded actors; the shared src/pc/functest/st07_func_80102D84.c fixture and its registry identifiers; corresponding overlay symbol entries | in review: 801006D8 only |
+| farmhits (lane1) | m7-stgsingle16 r1: st0a text.c 80102E8C, 80102F58, 80103098 Woods scene callbacks and their exact declaration lines in text_80103168.c, text_801077D4.c, text_80108794.c, text_8010F1F0.c, text_80113D90.c and text_80114268.c; the three matching src/pc/functest fixtures and registry identifiers; overlay symbol entries | released: open functest directory claims |
+| farmhits (lane1) | m7-stgsingle16 r1: st07 text.c 80103460 and 80103EDC scheduled scene actor initializers and scoped symbol rows | released: open functest directory claims |
+| farmhits (lane1) | m7-stgsingle16 r1: st06 text_8010246C.c 80102D54 City Hall scene setup and exact symbol entry | in review |
+| farmhits (lane1) | m7-stgsingle16 r1: st05 text_8011A194.c 8012656C scripted pad callback and exact symbol entry | in review |
+| farmhits (lane1) | m7-stgsingle16 r1: st0b text_80101270.c 80101524 Lake Jyun boat arrival and exact symbol entry | in review |
+| farmhits (lane1) | m7-stgsingle16 r1: st0b 80102BDC, 80102CB4 and 80103144 in text_80101270.c and declarations in text_8010A110.c, text_80116A88.c and text_80118D40.c; st05 801075B4, 801076E8 and 8010781C in text_801060D4.c and their exact st05 declarations and symbol rows | in review: st0b 80102BDC and 80102CB4 only |
+| farmhits (lane1) | m7-stgsingle16 r1: st04 text.c 801053BC scene dialogue entry selector, its call in 8010506C and its exact symbol row | released: shared dialogue body |
+| farmhits (lane1) | m7-stgsingle16 r1: st0b 8010E698, 8010E72C and 8010E7C0 in text_8010A110.c and their declarations in text_80116A88.c and text_80118D40.c, plus scoped symbol rows | in review |
+| farmhits (lane1) | m7-stgsingle16 r1: st03 8010B7DC scene 1F trigger in text_8010B444.c and its exact declarations in text_8010BB0C.c, text_8010CD68.c, text_8010DE18.c, text_8010E198.c, text_8010EC54.c, text_80111524.c and its scoped symbol row | in review |
+| farmhits (lane1) | m7-stgsingle16 r1: st00 80101F7C and its call in 80102058 in text_801010C4.c; scoped symbol row | released (rename restored, frame pad gate) |
+| farmhits (lane1) | m7-stgsingle16 r1: st06 80102CE8 and 801031C4 in text_8010246C.c and scoped symbol rows | in review |
+| farmhits (lane1) | m7-stgsingle16 r1: st0b text.c 80100FDC Lake entry actor mode cues and its scoped symbol row | in review |
+| farmhits (lane1) | m7-stgsingle16 r1: st0a text.c 801015D4 Woods scene skip hold, its exact declarations in text_80103168.c, text_801077D4.c, text_80108794.c, text_8010F1F0.c, text_80113D90.c and text_80114268.c, and the st0a symbol row | in review |
+| farmhits (lane1) | m7-stgsingle16 r1: st02 text.c 80100874 and 80100970 Opening Flight actor cues, their exact declarations in text_80103D8C.c and the st02 symbol rows | released: class-0x40 slot availability remains unproved |
+| farmhits (lane1) | m7-stgsingle16 r1: st0b text.c 80100FDC Lake entry actor mode cues and its scoped symbol row | released: class-0x40 replacement slot availability remains unproved |
+| farmhits (lane1) | m7-stgsingle16 r1: st06 801031C4 in text_8010246C.c and its scoped symbol row | released: class-0x40 slot availability remains unproved |
+| farmhits (lane1) | m7-stgsingle16 r1: st05 80107CEC Uptown actor pair in text_801060D4.c, its exact declarations in text_8010AECC.c, text_8010C8A0.c, text_80110214.c, text_80110D38.c, text_80111F80.c, text_80113E6C.c, text_80116F7C.c, text_8011A194.c, text_8012AB24.c, text_8012B314.c and text_8012BD2C.c, and scoped symbol row | in review |
 
 ## Coordination point: `game_80037534.c`
 

@@ -8798,3 +8798,13 @@ names that task, so st17 `func_80105530` is back to its address name and a propo
 takes formlint's PLAIN MATCHES form (u32) in all five copies, and the functest `st09_Stg_actor_face_player_fadeout` covers their
 pack and countdown. Rows fixed: the knockback row lists only its three renamed copies; the emitter step row and comment give the
 equals-8 take and the reset on success; the fade-out row gives the third channel's step of 1 under mask 0x8000.
+
+## m7-stgsingle16 r1
+
+Named 15 single-overlay functions covering 3,500 linked bytes. The overlay counts are st03 1,
+st05 2, st06 2, st07 2, st0a 1 and st0b 7. No address-named function changed by comments alone.
+The [Names table](naming.md#names) records the dispatch entries, callers and field evidence,
+plus ten proposals gated by matching forms, record types or pool availability.
+
+The task report at `.team/m7-stgsingle16-r1-report.md` records the review range, active fixture
+claims, shared functions and outstanding gates for earlier proposals.
