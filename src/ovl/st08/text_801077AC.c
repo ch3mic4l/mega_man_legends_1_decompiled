@@ -785,8 +785,9 @@ extern u32 D_80113B48[];
  * position and rotation, copies fAC to fAD, runs the state handler D_80113B48[f08]; the first frame only sets f0B to 1, later
  * frames call func_80032488; calls func_8002C8CC with 0x30 when mask 2 of f00 is set and func_80051B68 (2, -1, 0) unless f08 is 7.
  * In state 1 it copies the position into the tail at +0x348 (+0x14) and lowers its y by 0x1E; the tail word +0xC is cleared
- * every frame. */
-void func_80108608(ObjHdr *obj) {
+ * every frame.
+ * The same function as st10's Stg_walker_run (identical asm: tools/families.py). */
+void Stg_walker_run(ObjHdr *obj) {
     StgSubTail *sub;
     u8 frame_count; /* a u8 local: as a u32 or an s32, 1 differing line (formlint) */
 

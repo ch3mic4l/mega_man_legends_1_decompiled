@@ -5543,3 +5543,4 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st0a 0x80109664` | `Stg_turning_actor_update` (was `func_`) | func | m7-stgname8 r1: behaviour: the st0a copy of the m7-stgname7 family (st0c/st10/st11 named); the farmhits claims on `text_80108794.c` name single-copy functions. |
 | `st00 0x8010F47C` | `Stg_throwable_launch` (was `func_`) | func | m7-stgname8 r1: behaviour: the copies left of the named family (st09 and the others named earlier); a same-function line in each comment. |
 | `st00 0x8010FDD4` | `Stg_throwable_hit_bounce` (was `func_`) | func | m7-stgname8 r1: behaviour: the copies left of the named family (st09 and the others named earlier); a same-function line in each comment. |
+| `st08 0x80108608` | `Stg_walker_run` (was `func_`) | func | m7-stgname8 r1: behaviour: the copies left of the named family (st10 and the others named earlier); a same-function line in each comment. |
