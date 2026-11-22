@@ -117,7 +117,7 @@ All copies below are outside the pool and untouched.
 | --- | ---: | --- |
 | st08 func_8010F6C4 | 572 | st05 func_8012A16C; st06 func_8011A59C |
 | st11 Stg_shooter_init | 316 | st0a func_8010AC9C; st0c Stg_shooter_init; st10 Stg_shooter_init |
-| st11 func_80106964 | 716 | st0a func_8010B0A8; st0c func_80108028; st10 func_80107D4C |
+| st11 Stg_shooter_fire | 716 | st0a func_8010B0A8; st0c Stg_shooter_fire; st10 Stg_shooter_fire |
 | st11 func_80106D00 | 260 | st0a func_8010B444; st0c func_801083C4; st10 func_801080E8 |
 | st11 func_80106E04 | 456 | st0a func_8010B548; st0c func_801084C8; st10 func_801081EC |
 | st14 func_8010E03C | 116 | st0e func_80100B38 |

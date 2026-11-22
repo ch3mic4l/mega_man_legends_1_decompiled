@@ -163,3 +163,4 @@ Stg_shooter_run = 0x8010777C; // type:func
 Stg_shooter_init = 0x80107940; // type:func
 Stg_shooter_step = 0x80107A7C; // type:func
 Stg_shooter_watch = 0x80107BA8; // type:func
+Stg_shooter_fire = 0x80107D4C; // type:func

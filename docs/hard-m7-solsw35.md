@@ -115,7 +115,7 @@ untouched; no matching form was available for an in-pool port.
 | 424 | st06 func_8011FC94 | st03 func_8011137C; st05 func_80123878; st08 func_8010B0A0; st0c func_80109974; st12 func_80106F28; st19 func_8010B64C; st1b func_8010A380 |
 | 472 | st10 Stg_intro_step | st03 Stg_intro_step; st08 func_80108D18; st12 func_80105DA0; st13 func_80110E1C; st1b Stg_intro_step |
 | 224 | st06 func_8011C0CC; st10 func_8010A584 | st0b func_8010F3B8; st17 func_801105F8; st19 func_80109A38 |
-| 716 | st11 func_80106964 | st0a func_8010B0A8; st0c func_80108028; st10 func_80107D4C |
+| 716 | st11 Stg_shooter_fire | st0a func_8010B0A8; st0c Stg_shooter_fire; st10 Stg_shooter_fire |
 | 456 | st11 func_80106E04 | st0a func_8010B548; st0c func_801084C8; st10 func_801081EC |
 | 316 | st11 Stg_shooter_init | st0a func_8010AC9C; st0c Stg_shooter_init; st10 Stg_shooter_init |
 | 260 | st11 func_80106D00 | st0a func_8010B444; st0c func_801083C4; st10 func_801080E8 |
