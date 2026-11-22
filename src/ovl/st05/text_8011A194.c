@@ -3805,8 +3805,10 @@ extern u8 D_80131C9C[];
 extern u8 D_80131CA4[];
 
 /* Spawns eight effect records (func_80031618; kind 0xB, f03 1) around the caller: x and z offset by the signed bytes
- * D_80131C9C[i] and D_80131CA4[i], y jittered by rand() & 0x3F - 0x20, each with a random f09 (rand() & 0xF). Callers not
- * traced; St05_spawn_eight_effects_above is its twin. */
+ * D_80131C9C[i] and D_80131CA4[i], y jittered by rand() & 0x3F - 0x20, each with a random f09 (rand() & 0xF). It makes eight
+ * attempts: an allocation that returns NULL is skipped. Called by St05_step_scene_actor_intro in cases 0 and 1 (on entry, then
+ * on every even animation frame) and in case 2 while bit 1 of the sub-record byte +0x15 is set; St05_spawn_eight_effects_above
+ * is its twin. */
 void St05_spawn_eight_effects(StgRec *src) {
     s32 i;
     StgRec *fx;
@@ -3837,7 +3839,8 @@ extern u8 D_80131CBC[];
 
 /* St05_spawn_eight_effects with fixed offsets: eight effect records (kind 0xB, f03 1) at the caller's position plus the signed
  * bytes D_80131CAC[i], D_80131CB4[i] - 0x78 (negative Y is up, so above it) and D_80131CBC[i], each with a random f09
- * (rand() & 0xF). Called by func_8011F988 on its first frame. */
+ * (rand() & 0xF). Eight attempts: an allocation that returns NULL is skipped. Called by func_8011F988 on its first frame and
+ * by St05_step_scene_actor_intro in case 3 at animation frame 9 (fA4 == 9). */
 void St05_spawn_eight_effects_above(StgRec *src) {
     s32 i;
     StgRec *fx;
