@@ -1786,6 +1786,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle16 r1: st0b text.c 80100FDC Lake entry actor mode cues and its scoped symbol row | released: class-0x40 replacement slot availability remains unproved |
 | farmhits (lane1) | m7-stgsingle16 r1: st06 801031C4 in text_8010246C.c and its scoped symbol row | released: class-0x40 slot availability remains unproved |
 | farmhits (lane1) | m7-stgsingle16 r1: st05 80107CEC Uptown actor pair in text_801060D4.c, its exact declarations in text_8010AECC.c, text_8010C8A0.c, text_80110214.c, text_80110D38.c, text_80111F80.c, text_80113E6C.c, text_80116F7C.c, text_8011A194.c, text_8012AB24.c, text_8012B314.c and text_8012BD2C.c, and scoped symbol row | in review |
+| farmhits (lane1) | m7-stgsingle21 r1: st08 text.c singles 8010031C, 80100578, 80100690, 80100724, 801008D8, 80101228, 80101280, 80101360, 80101508, 8010159C, 80101858 and their declarations in text_80102498.c, text_801077AC.c, text_8010B248.c, text_801105AC.c; st06 text_80106618.c 80106A44 and its declaration in include/ovl/st06_decls.h; their scoped symbol rows | in progress |
 
 ## Coordination point: `game_80037534.c`
 
