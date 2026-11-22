@@ -6785,25 +6785,26 @@ void func_80125FF8(StgRec *obj) {
 /* Empty stage handler; returns without reading or changing state. */
 void func_80126034(StgRec *obj) {}
 
-/* Takes f44 (v). If v is below 0x20 it adds 1 to f0B and clears f44 and f4C, else f44 becomes v - 0x20. When f44 is then below 0x100 and v was
- * at least 0x101 it plays sound 0x18B at the position. Ends with func_801267B0(rec, 1). */
-void func_8012603C(StgRec *obj) {
-    /* NEEDED (formlint): local `v`: s16 -> s32: 14 differing lines, size 148 -> 136 B. */
-    s16 v = obj->f44;
+/* Decelerate the Downtown actor after the hit-spin cue.
+ * Advance the hit response when speed is low, play cue 0x18B
+ * at the threshold crossing, and service the recurring effect. */
+void St05_step_hit_spin_slowdown(StgRec *actor) {
+    /* NEEDED (formlint): local `speed`: s16 -> s32: 14 differing lines, size 148 -> 136 B. */
+    s16 speed = actor->f44;
 
-    if (v < 0x20) {
-        obj->f0B = obj->f0B + 1;
-        obj->f44 = 0;
-        obj->f4C = 0;
+    if (speed < 0x20) {
+        actor->f0B = actor->f0B + 1;
+        actor->f44 = 0;
+        actor->f4C = 0;
     } else {
-        obj->f44 = v - 0x20;
+        actor->f44 = speed - 0x20;
     }
-    if (obj->f44 < 0x100) {
-        if (v >= 0x101) {
-            func_8001A050(0x18B, &obj->pos);
+    if (actor->f44 < 0x100) {
+        if (speed >= 0x101) {
+            func_8001A050(0x18B, &actor->pos);
         }
     }
-    func_801267B0(obj, 1);
+    func_801267B0(actor, 1);
 }
 
 

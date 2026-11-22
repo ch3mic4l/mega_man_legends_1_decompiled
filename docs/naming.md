@@ -600,6 +600,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st05 0x8012603C` | `St05_step_hit_spin_slowdown` | func | Behaviour (m7-stgsingle14 r1). D_801323CC[1] via func_80125FBC in Stg_hit_spin_step. Slot 1 reduces f44 by 0x20 until advancing f0B. func_801267B0 runs the effect with variant 1. |
 | `st06 0x80110CFC` | `St06_init_scene_path_actor` | func | Behaviour (m7-stgsingle14 r1). D_8012524C[0] in the scene actor handler at 80110BA4. Selects a 0x50-byte D_80125278 path row. Normal mode 1 runs D_8012525C, whose slot 2 is Stg_path_mover_step. |
 | `st06 0x801155E8` | `St06_step_actor_forward_motion` | func | Behaviour (m7-stgsingle14 r1). D_80125554[2] via func_801154E4. The same table initializes the speed at slot 0 and its slot 4 applies the reverse heading step. |
 | `st0a 0x8010198C` | `St0a_step_scene_player_mode_30_cue` | func | Behaviour (m7-stgsingle14 r1). Woods fade scene table D_801158BC row 4 dispatches this cue. D_800B55F8 is the byte at D_800B51B0 + 0x448, used as PL_WORK.f448 by the preceding cue. |
