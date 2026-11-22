@@ -147,6 +147,9 @@ static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 wor
  * 32-bit field through a base address it formed earlier (base + off is the field's PS1 address; the base held across calls is the
  * D7 device the marker names). PC: word |= mask on the declared field (base unused). A real u32/s32 field only; the functest
  * proves base + off is that field.
+ * PS1_SET_HALF_VIA(base, off, half, value): one sh to a declared s16 field through the PS1 address formed earlier
+ * (R1, 2026-11-19, with the D7 early base). The offset is in the PS1 address space, including across split linker labels.
+ * PC: assign the declared halfword directly.
  *
  * PS1_SET_MATRIX_PAD_WORD(mat, word): the word store the original makes (one `sw`) over MATRIX m[2][2] and the two bytes of tail
  * padding after it at +0x12 (the "matrix-padding" form, R1), given the whole MATRIX object `mat` (an lvalue, not a pointer):
@@ -188,7 +191,7 @@ static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 wor
  * unwritten; 0 on the PC, the value the FUNCTIONAL bodies and functests use.
  *
  * ps1-split macros: PS1_GET_HALF_PAIR_WORD, PS1_GET_BYTE_QUAD_WORD, PS1_OR_HALF_PAIR_WORD, PS1_GET_WORD_HI_S16, PS1_GET_WORD_HI_U16,
- * PS1_AND_WORD_LO_U16, PS1_OR_WORD_VIA, PS1_SET_MATRIX_PAD_WORD, PS1_SET_WORD_HALF, PS1_SET_WORD_BYTE,
+ * PS1_AND_WORD_LO_U16, PS1_OR_WORD_VIA, PS1_SET_HALF_VIA, PS1_SET_MATRIX_PAD_WORD, PS1_SET_WORD_HALF, PS1_SET_WORD_BYTE,
  * PS1_COPY_BYTES8, PS1_GET_BYTES_HALF, PS1_SET_WORD_SCALAR, PS1_COPY_BYTES8_VIEW, PS1_SET_BYTE_QUAD_WORD, PS1_GET_S8_SCALAR, PS1_RESIDUE (include/ps1ptr.h) (user 2026-11-19, R1/R2) */
 #ifdef VERSION_PC
 #define PS1_GET_HALF_PAIR_WORD(lo, hi) ((u32)*PS1_HALF_FIELD_(lo) | (u32)*PS1_HALF_FIELD_(hi) << 16)
@@ -200,6 +203,7 @@ static inline void ps1_or_half_pair_word_(u16 *lo, u16 *hi, u32 mask) { *lo |= (
 #define PS1_GET_WORD_HI_U16(word) ((u16)((u32)(word) >> 16 + 0 * sizeof(char[1 - 2 * (sizeof(word) != 4)])))
 #define PS1_AND_WORD_LO_U16(word, mask) ((word) &= (u32)(u16)(mask) | 0xFFFF0000u + 0 * sizeof(char[1 - 2 * (sizeof(word) != 4)]))
 #define PS1_OR_WORD_VIA(base, off, word, mask) ((void)(base), (word) |= (u32)(mask) + 0 * sizeof(char[1 - 2 * (sizeof(word) != 4)]))
+#define PS1_SET_HALF_VIA(base, off, half, value) ((void)(base), (half) = (value) + 0 * sizeof(char[1 - 2 * (sizeof(half) != 2)]))
 #define PS1_COPY_BYTES8(dst, src) ((dst) = (src), (void)sizeof(char[1 - 2 * (sizeof(dst) != 8)]))
 #define PS1_GET_BYTES_HALF(p) ((u16)((u32)((const u8 *)(p))[0] | (u32)((const u8 *)(p))[1] << 8))
 #define PS1_SET_WORD_SCALAR(word, v) ((word) = (v) + 0 * sizeof(char[1 - 2 * (sizeof(word) != 4)]))
@@ -230,6 +234,7 @@ static inline u32 ps1_word_put_(u32 w, u32 shift, u32 mask, u32 v) { return (w &
 #define PS1_GET_WORD_HI_U16(word) (((u16 *)&(word))[1])
 #define PS1_AND_WORD_LO_U16(word, mask) (*(u16 *)&(word) &= (mask))
 #define PS1_OR_WORD_VIA(base, off, word, mask) (*(u32 *)((u8 *)(base) + (off)) |= (u32)(mask))
+#define PS1_SET_HALF_VIA(base, off, half, value) (*(s16 *)((u32)(base) + (off)) = (value))
 #define PS1_SET_MATRIX_PAD_WORD(mat, word) (*(u32 *)&(mat).m[2][2] = (u32)(word))
 #define PS1_SET_WORD_HALF(word, n, v) (((u16 *)&(word))[n] = (v))
 typedef struct { u8 b[8]; } Ps1Bytes8_;

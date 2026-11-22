@@ -1943,25 +1943,24 @@ void _SsSndPlay_8007013c(s32 voice, s32 seq);
 void SsSeqClose(s16 access_num);
 void SsSepClose(s16 access_num);
 extern u8 D_80098AD4[]; /* sequence table addresses at stride eight */
-/* Reads a queued sound command and the bank/sequence tables.
- * Replaces the selected player slot through libsnd when priority permits;
- * a successful open starts playback and resets the fade halfword. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: sequence-player twin of the SEP command below.
- * Equivalence test: src/pc/functest/Sound_command_start_sequence.c. */
+extern u8 D_800AD140[];
+extern s16 D_800AD152[];
 s16 SsSeqOpen(u32 address, s16 bank);
 void SsSeqPlay(s16 access, s8 mode, s16 repeats);
+
+/* FAKEMATCH(ps1-split, D7, edited body): split packed request reads and store to the fade halfword at +0x12 (R1, 2026-11-19). The base is formed before SsSeqPlay and used once afterward (D7, refused 2026-11-02). PC stores to D_800AD152[0]. Functest Sound_command_start_sequence. */
 void Sound_command_start_sequence(u8 *request) {
-    /* PS1-layout: 8-byte command argument: signed id +2, force word +4; 4-byte command: bank +0, sequence +1, slot/priority +2; player slots use SepSlot (8 bytes). */
-    u8 *command = Sound_command_records + *(s16 *)(request + 2) * 4;
+    /* The request has a signed ID at +2 and a force word at +4. */
+    u8 *command = Sound_command_records + (s16)PS1_GET_BYTES_HALF(request + 2) * 4;
     s32 bank = Sound_find_bank_slot(command[0] & 0x3F);
     s32 sequence;
     SepSlot *slot;
     if (bank == -1) return;
     sequence = Sound_find_sequence_slot(command[1] & 0x7F);
     if (sequence == -1) return;
-    slot = D_80098AF8 + (command[2] >> 4);
-    if (*(s32 *)(request + 4) == 0 && slot->played && slot->cmd == *(s16 *)(request + 2)) return;
+    slot = &D_80098AF8[command[2] >> 4];
+    if (PS1_GET_BYTE_QUAD_WORD(request[4], request[5], request[6], request[7]) == 0 &&
+        slot->played && slot->cmd == (s16)PS1_GET_BYTES_HALF(request + 2)) return;
     if ((command[2] & 15) < slot->prio) return;
     if (slot->acc != -1 && slot->mode != -1) {
         if (slot->mode == 0) {
@@ -1972,26 +1971,22 @@ void Sound_command_start_sequence(u8 *request) {
             SsSepClose(slot->acc);
         }
     }
-    slot->acc = SsSeqOpen(*(u32 *)(D_80098AD4 + sequence * 8), D_800C1CC8[bank].v);
+    slot->acc = SsSeqOpen(D_80098AD0[sequence].addr, D_800C1CC8[bank].v);
     slot->prio = command[2] & 15;
     slot->mode = 0;
     if (slot->acc != -1) {
+        u8 *control = D_800AD140;
         if (command[1]) {
             SsSeqPlay(slot->acc, 1, 0);
         } else {
             SsSeqPlay(slot->acc, 1, 1);
         }
-        D_800AD152[0] = 0x7F;
-        /* PS1-layout: 8-byte command argument: signed id +2, force word +4; 4-byte command: bank +0, sequence +1, slot/priority +2; player slots use SepSlot (8 bytes). */
-        slot->cmd = *(u16 *)(request + 2);
+        PS1_SET_HALF_VIA(control, 0x12, D_800AD152[0], 0x7F);
+        slot->cmd = PS1_GET_BYTES_HALF(request + 2);
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Sound_command_start_sequence);
-#endif
 
 extern u8 D_80098AD1[]; /* the SeqSlot table's b1 byte at its own linker label */
-extern s16 D_800AD152[];
 s16 SsSepOpen(u32 addr, s16 vab_id, s16 seq_num);
 void SsSepPlay(s16 access_num, s16 seq_num, s8 play_mode, s16 l_count);
 extern u8 D_800AD140[];
