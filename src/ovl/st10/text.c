@@ -422,78 +422,78 @@ void func_800318D8(u8 *);
 extern s16 D_80098A72;
 extern u32 D_800C4C6C[]; /* main's table of actor addresses */
 
-/* A player sequence stepped by state byte f0D: puts the player at a fixed saved position and
- * rotation, then plays func_80053A08(0, 6 / 7 / 8) cues, each followed by a wait on mask 0x08000000 of
- * D_80098A58 (the first cue waits for D_80098A72 == 0). Then, only once func_80031618() allocates an
- * effect, places it above actor D_800C4C6C[0] and calls func_800318D8(actor); last step func_8001F158. */
-void func_80100E68(StgRec *h) {
-    PL_WORK *object_rec = (PL_WORK *)h; /* the record is the player: the table's type is StgRec */
-    StgRec *actor;
-    StgFx *fx;
+/* First-visit Yass player cue. Restores the scripted position and heading, then opens
+ * message entries 6, 7 and 8 in order and waits for the close flag after each.
+ * After an effect slot is available, places it at the scene actor with Y offset -0x64,
+ * queues that actor for release, and advances the scene script on the next state. */
+void Stg_step_yass_player_cue_sequence(StgRec *record) {
+    PL_WORK *player = (PL_WORK *)record; /* the cue table takes StgRec *; this entry receives player work */
+    StgRec *scene_actor;
+    StgFx *effect;
 
-    actor = PS1_P(StgRec, D_800C4C6C[0]);
-    switch ((s8)object_rec->f0D) { /* lb: the state byte is loaded signed */
+    scene_actor = PS1_P(StgRec, D_800C4C6C[0]);
+    switch ((s8)player->f0D) { /* lb: the state byte is loaded signed */
     case 0:
-        object_rec->savedPos.x = -0x220C;
-        object_rec->savedPos.y = -0x201;
-        object_rec->savedPos.z = -0x15B0;
-        object_rec->savedRot.y = 0x800;
-        object_rec->f448 = 0x30;
-        object_rec->savedRot.x = 0;
-        object_rec->savedRot.z = 0;
-        object_rec->f184 = 0;
-        object_rec->f00 &= 0xFD;
-        object_rec->savedFix.x = (u32)object_rec->savedPos.x << 16;
-        object_rec->f0D++;
-        object_rec->savedFix.y = (u32)object_rec->savedPos.y << 16;
-        object_rec->savedFix.z = (u32)object_rec->savedPos.z << 16;
+        player->savedPos.x = -0x220C;
+        player->savedPos.y = -0x201;
+        player->savedPos.z = -0x15B0;
+        player->savedRot.y = 0x800;
+        player->f448 = 0x30;
+        player->savedRot.x = 0;
+        player->savedRot.z = 0;
+        player->f184 = 0;
+        player->f00 &= 0xFD;
+        player->savedFix.x = (u32)player->savedPos.x << 16;
+        player->f0D++;
+        player->savedFix.y = (u32)player->savedPos.y << 16;
+        player->savedFix.z = (u32)player->savedPos.z << 16;
         return;
     case 1:
         if (D_80098A72 == 0) {
             func_80053A08(0, 6);
-            object_rec->f0D++;
+            player->f0D++;
         }
         return;
     case 2:
         if (D_80098A58 & 0x08000000) {
             return;
         }
-        object_rec->f0D++;
+        player->f0D++;
         return;
     case 3:
         func_80053A08(0, 7);
-        object_rec->f0D++;
+        player->f0D++;
         return;
     case 4:
         if (D_80098A58 & 0x08000000) {
             return;
         }
-        object_rec->f0D++;
+        player->f0D++;
         return;
     case 5:
         func_80053A08(0, 8);
-        object_rec->f0D++;
+        player->f0D++;
         return;
     case 6:
         if (D_80098A58 & 0x08000000) {
             return;
         }
-        object_rec->f0D++;
+        player->f0D++;
         return;
     case 7:
-        fx = (StgFx *)func_80031618();
-        if (fx != NULL) {
-            fx->kind = 5;
-            fx->f2 = 0x80;
-            fx->f3 = 0x41;
-            fx->f38 = actor->pos;
-            fx->f38.y = actor->pos.y - 0x64;
-            func_800318D8((u8 *)actor);
-            object_rec->f0D++;
+        effect = (StgFx *)func_80031618();
+        if (effect != NULL) {
+            effect->kind = 5;
+            effect->f2 = 0x80;
+            effect->f3 = 0x41;
+            effect->f38 = scene_actor->pos;
+            effect->f38.y = scene_actor->pos.y - 0x64;
+            func_800318D8((u8 *)scene_actor);
+            player->f0D++;
         }
         return;
     case 8:
-        object_rec->f0D++;
+        player->f0D++;
         func_8001F158();
         return;
     }
