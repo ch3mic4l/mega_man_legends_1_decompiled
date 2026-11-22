@@ -1731,6 +1731,8 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle19 r1: st17 `src/ovl/st17/text_80105A0C.c` effect row steps 80105EC8, 80105F90, 80106058, 80106120 and glow sparks 801062CC, 801063D8, and their symbol rows | in progress |
 | lane4 | m7-stgsingle19 r1: st19 `src/ovl/st19/text_801141F4.c` group 0B clip rows 80115154, 8011520C, 80115260, 801152BC of D_8011A3A8 and their symbol rows | in progress |
 | lane4 | m7-stgsingle19 r1: st19 `src/ovl/st19/text_801141F4.c` group 0A actor step 80114BDC (D_801162FC, the slot table of D_801166A4[0x0A]) and its symbol row | in progress |
+| lane4 | m7-stgsingle19 r1: st17 `src/ovl/st17/text_80109334.c` group 0B cue rows 80109F28, 80109FD4 of D_8011BAF4 and the scene actor 8010BF20, 8010C014 (D_8011BDBC[0]), and their symbol rows | in progress |
+| lane4 | m7-stgsingle19 r1: st17 `src/ovl/st17/text_8010702C.c` 80108998 (D_8011A7F4[1]) and 801078F0 (D_8011B648[0]) and their symbol rows | in progress |
 
 ## Coordination point: `game_80037534.c`
 
