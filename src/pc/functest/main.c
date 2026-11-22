@@ -663,7 +663,7 @@ static const struct {
     {"st03_Stg_route_turn_advance", functest_st03_Stg_route_turn_advance},
     {"st03_Stg_hoverer_chase_player", functest_st03_Stg_hoverer_chase_player},
     {"st14_func_801115E0", functest_st14_func_801115E0},
-    {"st1a_func_80120950", functest_st1a_func_80120950},
+    {"st1a_Stg_hoverer_chase_player", functest_st1a_Stg_hoverer_chase_player},
     {"st0d_Stg_aim_state_start", functest_st0d_Stg_aim_state_start},
     {"st0d_Stg_near_mode2_pick", functest_st0d_Stg_near_mode2_pick},
     {"st0d_Stg_row_table_alloc", functest_st0d_Stg_row_table_alloc},

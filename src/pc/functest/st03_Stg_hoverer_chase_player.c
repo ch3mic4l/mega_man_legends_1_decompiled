@@ -38,7 +38,7 @@ void st03__Stg_hoverer_chase_player(StgRec *rec);
 void st05__Stg_hoverer_chase_player(StgRec *rec);
 void st0e__func_8010714C(StgRec *rec);
 void st14__func_801115E0(StgRec *rec);
-void st1a__func_80120950(StgRec *rec);
+void st1a__Stg_hoverer_chase_player(StgRec *rec);
 s32 rsin(s32 a);
 
 #define REC 0x001F0000u
@@ -412,6 +412,6 @@ void functest_st14_func_801115E0(void) {
     run_copy("st14 func_801115E0", st14__func_801115E0, FTG_ST14_130C, 0xD000u, 17u);
 }
 
-void functest_st1a_func_80120950(void) {
-    run_copy("st1a func_80120950", st1a__func_80120950, FTG_ST1A_067C, 0xF000u, 19u);
+void functest_st1a_Stg_hoverer_chase_player(void) {
+    run_copy("st1a Stg_hoverer_chase_player", st1a__Stg_hoverer_chase_player, FTG_ST1A_067C, 0xF000u, 19u);
 }
