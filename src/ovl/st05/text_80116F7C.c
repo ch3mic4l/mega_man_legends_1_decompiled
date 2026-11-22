@@ -715,11 +715,12 @@ void func_80117608(StgRec *obj) {
 
 extern SVECTOR D_80131858[1]; /* the fixed point the record turns toward */
 
-/* A two-phase turn of a record toward the fixed point D_80131858: phase 0 waits until fA7 goes negative, then sets fAC = 0x10 and the turn limit
- * f64 = 0x1E and goes on at once; phase 1 turns the heading f56 by func_80031BEC's limited angle each call and steps to phase 2 when the turn is 0. */
-void func_801176C0(StgRec *r) {
-    s32 turn;
-    s32 state = r->state; /* signed: the range test is slti */
+/* Wait for the current animation to end, then turn the scene actor
+ * toward the fixed point D_80131858. Advance the state once the
+ * turn step is zero. */
+void St05_step_actor_turn_to_scene_mark(StgRec *actor) {
+    s32 angle_delta;
+    s32 state = actor->state; /* signed: the range test is slti */
 
     /* a two-case switch (0 falls into 1) lowered to the compare chain the original has: == 1, >= 2, != 0 */
     if (state != 1) {
@@ -729,18 +730,18 @@ void func_801176C0(StgRec *r) {
         if (state != 0) {
             return;
         }
-        if (r->fA7 >= 0) {
+        if (actor->fA7 >= 0) {
             return;
         }
-        r->state++;
-        r->fAC = 0x10;
-        r->f64 = 0x1E;
+        actor->state++;
+        actor->fAC = 0x10;
+        actor->f64 = 0x1E;
     }
-    turn = func_80031BEC((SVECTOR *)&r->pos, D_80131858, r->f56, r->f64);
-    if ((s16)turn != 0) {
-        r->f56 = (r->f56 + turn) & 0xFFF;
+    angle_delta = func_80031BEC((SVECTOR *)&actor->pos, D_80131858, actor->f56, actor->f64);
+    if ((s16)angle_delta != 0) {
+        actor->f56 = (actor->f56 + angle_delta) & 0xFFF;
     } else {
-        r->state++;
+        actor->state++;
     }
 }
 

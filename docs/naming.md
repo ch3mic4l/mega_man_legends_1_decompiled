@@ -5135,6 +5135,7 @@ add rows of the table above here.
 
 | Address | Name | Kind | Source |
 | --- | --- | --- | --- |
+| `st05 0x801176C0` | `St05_step_actor_turn_to_scene_mark` | func | Behaviour (m7-stgsingle14 r1). D_8013183C[2] via func_80117490 waits for the scene animation, then uses func_80031BEC to turn toward D_80131858 and advances when the remaining step is zero. |
 | `st05 0x8012BB3C` | `St05_release_scene_objects` | func | Behaviour (m7-stgsingle14 r1). Initial step of func_8012BBF8 calls this before the message cue. It scans the active mask for D_800BF118 and passes kinds 0xE, 0x18, 0x19 and 0x21 to func_80052528 and then the slot release func_80031A4C. |
 | `st06 0x80107418` | `St06_step_scene_player_restore` | func | Behaviour (m7-stgsingle14 r1). D_801245F0[2] stages pose (0x1A9, -0x301, 0x1940) with heading 0x800 through func_80106A44. When the transition flag reaches 2, it restores the player and retires the scene record. |
 | `st06 0x80102A70` | `St06_select_city_hall_scene_branch` | func | Behaviour (m7-stgsingle14 r1). D_80123490[0] waits for func_80042238 on the player and chooses the branch and next step from flags 0x622–0x626. The next step uses f0B to select the script in D_801238CC. |
