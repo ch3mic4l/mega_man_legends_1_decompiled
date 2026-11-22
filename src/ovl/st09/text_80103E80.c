@@ -590,7 +590,7 @@ void Stg_actor_approach_pick_attack(StgRec *rec) {
             return;
         }
         step = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x20);
-        *(s16 *)(grp + 0x44) = step;
+        *(s16 *)(grp + 0x44) = step; /* PS1-layout */
         rec->f56 = (rec->f56 + step) & 0xFFF;
         func_8002FEA4((u8 *)rec, 0x34, 0, 0);
         /* PS1-layout: grp +0x48 */
@@ -607,7 +607,7 @@ void Stg_actor_approach_pick_attack(StgRec *rec) {
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             goto restart;
         }
-        if (*(s32 *)(grp + 0x48) & 0xF00) {
+        if (*(s32 *)(grp + 0x48) & 0xF00) { /* PS1-layout */
 restart:
             rec->f09 = 1;
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
@@ -626,7 +626,7 @@ restart:
             s32 t = *(s16 *)(grp + 0x44); /* PS1-layout */
 
             if (t >= 0 ? t < 0x10 : -t < 0x10) {
-                if (((*(s16 *)(grp + 0x46) + 0x400) & 0xFFF) < 0x800) {
+                if (((*(s16 *)(grp + 0x46) + 0x400) & 0xFFF) < 0x800) { /* PS1-layout */
                     rec->f09 = 4;
                     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
                     return;
