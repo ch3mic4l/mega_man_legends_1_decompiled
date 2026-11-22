@@ -1300,8 +1300,9 @@ extern u32 D_8010A444[];
 
 /* pos2 = pos, fix2 = fix, rot2 = the halfword triple at 0x320; f15E = 0x4210; calls D_8010A444[f08](obj); func_80017684(rec + 0x310, scratchpad + 0x120, 8); func_8003346C(obj). When f00 mask 2: func_8002C8CC(obj, 0x50, 0x200, 0).
  * When the byte f36A has mask 8: when the word at 0x5C differs from the word at f320: when byte f370 is 0, func_8001A050(0x147, &pos) and f370 = 0xA, else f370--; when they are equal, f370 = 0. Then the triple at 0x308 = the triple at 0x190; func_800341BC(rec + 0x308, 0xA0, 0, 0x8000, f01, rec + 0x330, halfword at 0x364 | 0x4080000, 0, 0).
- * Last: the word at 0x330 = 0. */
-void func_80106394(StgRec *obj) {
+ * Last: the word at 0x330 = 0.
+ * The shooter's per-frame wrapper (the same code as st0c Stg_shooter_run; no table or call in st11 refers to it): runs the three-entry state table D_8010A444 (slot 0 Stg_shooter_init, slot 1 Stg_shooter_step). */
+void Stg_shooter_run(StgRec *obj) {
     u8 *s = (u8 *)obj + 0x308; /* PS1-layout */
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;

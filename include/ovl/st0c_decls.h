@@ -335,7 +335,7 @@ void Stg_npc_rise_away_step(StgRec *r);
 void func_801063C8(ObjHdr *h);
 void func_801068D8(u8 *arg0);
 void Stg_turning_actor_wait(StgRec *arg0);
-void func_80107A58(ObjHdr *h);
+void Stg_shooter_run(ObjHdr *h);
 void func_80107D58(StgRec *arg0);
 void func_80107E64(StgRec *arg0);
 void func_80108740(StgRec *arg0, s16 arg1, s16 arg2);
