@@ -1000,7 +1000,6 @@ Stage_idx_break_cell_step = 0x80037CD8; // type:func
 Actor_try_ledge_step = 0x80040818; // type:func
 Memory_range_zero = 0x800177CC; // type:func
 Pool_reset_actor_pools = 0x8002E7A8; // type:func
-Map_clip_diamond = 0x8004EF90; // type:func
 Actor_test_held_weapon_request = 0x80041044; // type:func
 Moji_format_clear_time = 0x80067B7C; // type:func
 Model_secondary_table_entry = 0x8002D2DC; // type:func

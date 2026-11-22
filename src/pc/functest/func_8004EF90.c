@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived coordinates, scratchpad offsets and expected values of the truth table. */
-/* Equivalence test of the FUNCTIONAL `Map_clip_diamond` (src/main/game_800485E4.c): the box test of the types 0x60..0x6F (index 6 of the table D_8008AA24 of
+/* Equivalence test of the FUNCTIONAL `func_8004EF90` (src/main/game_800485E4.c): the box test of the types 0x60..0x6F (index 6 of the table D_8008AA24 of
  * Map_collide_move), a diamond. Stage rung of `build/pc/fncov/default.json` (the box tests of Map_part_collide's callers). A leaf: nothing is replaced. The harness
- * (boxtest.h) holds the images and the sweeps; this file holds what is specific to the function, read from Map_clip_diamond.s of the matching build's split:
+ * (boxtest.h) holds the images and the sweeps; this file holds what is specific to the function, read from func_8004EF90.s of the matching build's split:
  *
  *   - the box is four halfwords at the argument (x0 x1 y0 y1, each loaded unsigned), all four loaded before the first store; each is stored back (the low 16
  *     bits) as box[i] - sp[0x126], - sp[0x124], - sp[0x12A], - sp[0x128] (unsigned halfwords, 32-bit arithmetic), the register copies sign-extended from 16 bits;
@@ -18,11 +18,11 @@
  * Hand mutations of the C that this test fails are listed in the commit that added it. */
 #include "boxtest.h"
 
-s32 Map_clip_diamond(s16 *box);
+s32 func_8004EF90(s16 *box);
 
 static s32 call_c(s16 *box, s32 mode) {
     (void)mode;
-    return Map_clip_diamond(box);
+    return func_8004EF90(box);
 }
 
 static const BTest T;
@@ -118,7 +118,7 @@ static BRes construct(const BIn *in) {
     return r;
 }
 
-static const BTest T = {"Map_clip_diamond", call_c, model, construct, {-1, -1, -1, -1}, BT_NOFLIP, 0x4EF90u, 0, 0};
+static const BTest T = {"func_8004EF90", call_c, model, construct, {-1, -1, -1, -1}, BT_NOFLIP, 0x4EF90u, 0, 0};
 
 /* a literal row: mode, the stored box, the offsets (sp 0x126, 0x124, 0x12A, 0x128), P and Q, the result, the box halfwords after the call, whether the four
  * outputs are written and their values (sp 0xF0, 0xF4, 0xF8, 0xFC) */
@@ -200,7 +200,7 @@ static void wrapped_edges(void) {
     }
 }
 
-void functest_Map_clip_diamond(void) {
+void functest_func_8004EF90(void) {
     size_t i;
 
     bt_rng_state = T.seed;

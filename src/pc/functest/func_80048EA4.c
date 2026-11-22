@@ -35,7 +35,7 @@ s32 func_8004E490(s16 *box, s32 arg1);
 s32 Map_clip_wall_left_top(s16 *box, s32 arg1);
 s32 func_8004EA10(s16 *box, s32 arg1);
 s32 Map_clip_wall_left_bottom(s16 *box, s32 arg1);
-s32 Map_clip_diamond(s16 *box);
+s32 func_8004EF90(s16 *box);
 s32 func_8004F150(s16 *box);
 s32 Map_tile_by_index(s32 cell);
 s32 Map_cell_index(s16 *point);
@@ -46,7 +46,7 @@ typedef s32 BoxFn(s16 *box, s32 type);
 /* the table calls every entry as BoxFn; these two real handlers take one argument, so the test registers adapters */
 static s32 box_8004EF90(s16 *box, s32 type) {
     (void)type;
-    return Map_clip_diamond(box);
+    return func_8004EF90(box);
 }
 static s32 box_8004F150(s16 *box, s32 type) {
     (void)type;
@@ -71,7 +71,7 @@ static const Ps1FnEntry r4_e[] = {
     {PS1_KSEG0_BASE + 0x4EF90u, (void (*)(void))box_8004EF90},
     {PS1_KSEG0_BASE + 0x4F150u, (void (*)(void))box_8004F150},
 };
-static const char *const r4_n[] = {"func_8004E304", "func_8004E490", "Map_clip_wall_left_top", "func_8004EA10", "Map_clip_wall_left_bottom", "Map_clip_diamond", "func_8004F150"};
+static const char *const r4_n[] = {"func_8004E304", "func_8004E490", "Map_clip_wall_left_top", "func_8004EA10", "Map_clip_wall_left_bottom", "func_8004EF90", "func_8004F150"};
 static const Ps1FnTable r4_t = {r4_e, r4_n, 7, NULL, 0};
 
 static void set_table(TsScene *s) {

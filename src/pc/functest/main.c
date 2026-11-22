@@ -291,7 +291,7 @@ static const struct {
     {"Model_draw_entry_mode1", functest_Model_draw_entry_mode1},
     {"func_8002EA50", functest_func_8002EA50},
     {"Backdrop_draw_layers", functest_Backdrop_draw_layers},
-    {"Map_clip_diamond", functest_Map_clip_diamond},
+    {"func_8004EF90", functest_func_8004EF90},
     {"func_8004EA10", functest_func_8004EA10},
     {"Map_clip_wall_left_bottom", functest_Map_clip_wall_left_bottom},
     {"func_8004F150", functest_func_8004F150},
