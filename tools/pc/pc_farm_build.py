@@ -303,30 +303,157 @@ VCS_NAMES = {"CVS", ".cvsignore", "RCS", "SCCS", ".git", ".gitignore", ".gitattr
              "=meta-update", "=update", ".bzr", ".bzrignore", ".bzrtags", ".hg", ".hgignore", ".hgtags", "_darcs"}
 
 
-def pack_matches_head(root, pack, zstd, rev):
-    """True when every file of commit REV that make_pack packs is in `pack` with REV's blob (content, and symlink or not), so a clean
-    provenance claim names what was packed even when the tree changed and changed back while tar read it. False on any difference, on a
-    hard-link member, or when git or the archive cannot be read."""
+# m7-checkhard4 #5: a submodule whose worktree keeps tracked patches applied (`ignore = dirty` in .gitmodules): its packed files are the
+# pinned commit plus REV's patches under this directory, applied as tools/maspsx-patch.sh does (a throwaway index)
+SUB_PATCHES = {"tools/maspsx": "tools/maspsx-patches/"}
+
+
+def _vcs(name):
+    return bool(VCS_NAMES.intersection(name.split("/")))
+
+
+def _gitlink_blobs(root, rev, sub, oid):
+    """{path: (is link, blob oid)} of the submodule at `sub` (relative to `root`) pinned at `oid`, with SUB_PATCHES' patches of REV
+    applied, and the nested gitlinks [(path, oid)]; None when the submodule's repository or a patch cannot be read."""
+    sub_dir = Path(root) / sub
+    with tempfile.TemporaryDirectory(prefix="pc-farm-sub-") as tmp:
+        env = dict(os.environ, GIT_INDEX_FILE=str(Path(tmp) / "index"))
+        git = lambda *a, **k: subprocess.run(["git", "-C", str(sub_dir), *a], env=env, capture_output=True, **k)
+        if git("read-tree", oid).returncode:
+            return None
+        pdir = SUB_PATCHES.get(sub)
+        if pdir:
+            names = subprocess.run(["git", "-C", str(root), "ls-tree", "--name-only", rev, pdir], capture_output=True, text=True)
+            if names.returncode:
+                return None
+            for pp in sorted(n for n in names.stdout.splitlines() if n.endswith(".patch")):
+                body = subprocess.run(["git", "-C", str(root), "show", f"{rev}:{pp}"], capture_output=True)
+                if body.returncode or git("apply", "--cached", "-", input=body.stdout).returncode:
+                    return None
+        ls = git("ls-files", "-s", "-z")
+        if ls.returncode:
+            return None
+    want, links = {}, []
+    for ent in ls.stdout.split(b"\0"):
+        if not ent:
+            continue
+        meta, path = ent.split(b"\t", 1)
+        mode, oid2, _stage = meta.split()
+        name = f"{sub}/{path.decode('utf-8', 'surrogateescape')}"
+        if mode == b"160000":
+            links.append((name, oid2.decode()))
+        elif not _vcs(name):
+            want[name] = (mode == b"120000", oid2.decode())
+    return want, links
+
+
+def expected_members(root, rev):
+    """({path: (is link, blob oid)} of every file make_pack packs from REV: the commit's blobs and, for each gitlink (tools/libchdr, ...),
+    the blobs of its pinned commit (SUB_PATCHES applied), recursively; [gitlink path, ...]) or None when one cannot be read."""
     ls = subprocess.run(["git", "-C", str(root), "ls-tree", "-r", "-z", rev], capture_output=True)
     if ls.returncode:
-        return False
-    want = {}
+        return None
+    want, links = {}, []
     for ent in ls.stdout.split(b"\0"):
         if not ent:
             continue
         meta, path = ent.split(b"\t", 1)
         mode, kind, oid = meta.split()
         name = path.decode("utf-8", "surrogateescape")
-        if kind == b"blob" and not VCS_NAMES.intersection(name.split("/")):
+        if kind == b"commit":
+            links.append((name, oid.decode()))
+        elif kind == b"blob" and not _vcs(name):
             want[name] = (mode == b"120000", oid.decode())
+    subs = []
+    while links:
+        sub, oid = links.pop()
+        got = _gitlink_blobs(root, rev, sub, oid)
+        if got is None:
+            return None
+        want.update(got[0])
+        links += got[1]
+        subs.append(sub)
+    return want, subs
+
+
+# m7-checkhard4fix #1: the generated and external inputs pack_list adds besides the claimed revision's files, named one by one (git
+# ignore rules are no proof: a commit can force-track an ignored path, and a checkout race packs it): the PS1 build outputs configure_pc
+# reads (build/us/main.elf, the linker scripts and splat's undefined-symbol lists, the overlay outputs), the splat inputs outside
+# config/ and src/ (the disc extracts), objdiff.json and the SDL3 source with its hash. A path is matched whole (`[^/]+` never spans a
+# directory); anything else is no inventory member.
+GENERATED_INPUTS = [re.compile(x) for x in (
+    r"build/us/main\.elf", r"build/us/[^/]+\.ld", r"build/us/[^/]+\.undefined_(funcs|syms)_auto\.txt", r"build/us/ovl/[^/]+",
+    r"extract/us/disc/[^/]+", r"objdiff\.json", r"bin/\.sdl3-src\.sha256", r"bin/sdl3-src/.+")]
+# m7-checkhard5 #1: an overlay extract is an input only when it is one of the splat configs' input paths of the claimed revision
+# (splat_inputs_at(); a direct child of extract/us/ovl/ is no proof: a checkout race can pack a force-tracked extract/us/ovl/extra.c)
+OVL_EXTRACTS = "extract/us/ovl/"
+# configure's own unit and splat input logic, its yaml read from the claimed revision (`git show REV:path`), not the working tree
+SPLAT_INPUTS_AT = (
+    "import os, subprocess, sys, yaml\n"
+    "root, rev = sys.argv[1], sys.argv[2]\n"
+    "sys.path.insert(0, sys.argv[3])\n"
+    "import configure\n"
+    "def load(path):\n"
+    "    r = subprocess.run(['git', '-C', root, 'show', f'{rev}:{os.fspath(path)}'], capture_output=True)\n"
+    "    if r.returncode:\n"
+    "        raise SystemExit(f'cannot read {path} at {rev}')\n"
+    "    return yaml.safe_load(r.stdout)\n"
+    "configure.load_yaml = load\n"
+    "for name, u in configure.load_units('us').items():\n"
+    "    for p in configure.splat_inputs(u['splat'])[0]:\n"
+    "        print(os.path.relpath(p, configure.ROOT).replace(os.sep, '/'))\n")
+# the cache files a gitlink's worktree holds that tar packs with it (a gitlink is one ls-files path, packed recursively): Python
+# bytecode under __pycache__ (tools/decomp-permuter, tools/asm-differ, tools/maspsx run from their checkouts)
+SUBMODULE_CACHE = re.compile(r"(.+/)?__pycache__/[^/]+\.pyc")
+
+
+def splat_inputs_at(root, rev):
+    """frozenset of the splat configs' input paths (repo-relative) at commit REV: config/units.us.yaml, its overlays and each splat yaml
+    read from REV; empty when REV has no units config, None when one cannot be read or parsed."""
+    if subprocess.run(["git", "-C", str(root), "cat-file", "-e", f"{rev}:config/units.us.yaml"], capture_output=True).returncode:
+        return frozenset()
+    r = subprocess.run([sys.executable, "-c", SPLAT_INPUTS_AT, str(root), rev, str(Path(__file__).resolve().parents[2])],
+                       capture_output=True, text=True)
+    return None if r.returncode else frozenset(l for l in r.stdout.splitlines() if l)
+
+
+def inventory_member(name, subs, splat_inputs=frozenset()):
+    """True when NAME, a packed file of no claimed-revision blob, is one of GENERATED_INPUTS, an overlay extract among `splat_inputs`
+    (splat_inputs_at() of the claimed revision; exact path) or a SUBMODULE_CACHE file inside one of the gitlinks `subs` (the innermost
+    one holding it); never a superproject source path, ignored or not."""
+    if name.startswith(OVL_EXTRACTS):
+        return name in splat_inputs
+    if any(r.fullmatch(name) for r in GENERATED_INPUTS):
+        return True
+    sub = max((s for s in subs if name.startswith(s + "/")), key=len, default="")
+    return bool(sub) and bool(SUBMODULE_CACHE.fullmatch(name[len(sub) + 1:]))
+
+
+def pack_matches_head(root, pack, zstd, rev):
+    """True when `pack` holds exactly what make_pack packs from commit REV (m7-checkhard4 #5: every member checked): each file of REV and of
+    its gitlink trees (pinned commits, SUB_PATCHES applied) with its blob (content, and symlink or not), and any other file member one of
+    the named generated inputs an overlay extract the revision's splat configs name or a gitlink's bytecode cache (inventory_member(); m7-checkhard4fix #1,
+    m7-checkhard5 #1), so a clean provenance claim names what was packed even when the tree changed and changed back while
+    tar read it (a commit that adds a file, or moves a submodule). False on any difference, on a hard-link or special member, or when git
+    or the archive cannot be read."""
+    exp = expected_members(root, rev)
+    if exp is None:
+        return False
+    want, subs = exp
     z = subprocess.Popen([zstd, "-dc", str(pack)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-    seen, ok = set(), True
+    seen, extra, ok = set(), [], True
     try:
         with tarfile.open(fileobj=z.stdout, mode="r|") as t:
             for m in t:
-                name = m.name.removeprefix("./")
-                if name not in want:
+                name = m.name.removeprefix("./").rstrip("/")
+                if m.isdir():
                     continue
+                if name not in want:
+                    if m.isfile() or m.issym():
+                        extra.append(name)
+                        continue
+                    ok = False
+                    break
                 link, oid = want[name]
                 if m.issym() == link and (m.issym() or m.isfile()):
                     data = os.fsencode(m.linkname) if link else t.extractfile(m).read()
@@ -341,7 +468,10 @@ def pack_matches_head(root, pack, zstd, rev):
         z.stdout.close()
         z.kill()
         rc = z.wait()
-    return ok and (rc == 0 or rc == -9) and seen == set(want)
+    if not (ok and (rc == 0 or rc == -9) and seen == set(want)):
+        return False
+    splat = splat_inputs_at(root, rev) if any(n.startswith(OVL_EXTRACTS) for n in extra) else frozenset()
+    return splat is not None and all(inventory_member(n, subs, splat) for n in extra)
 
 
 def snapshot_prov(root, pack, zstd, before):

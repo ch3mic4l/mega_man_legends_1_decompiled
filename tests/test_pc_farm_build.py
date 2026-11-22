@@ -1645,3 +1645,221 @@ def test_the_job_passes_the_provenance_to_the_link_step_and_packs_the_sidecars()
     js = pfb.job_script()
     assert "PROV=${4:-none}" in js and "MML_BUILD_REV=$PROV" in js
     assert "-name 'pc_*.rev'" in js and "$progs $revs build/pc/syms.ld" in js
+
+
+# --- m7-checkhard4 #5 (swfix m7-farmid1fix3 review P2, user ruling 2026-11-21 17:10): every packed member is checked against the claimed
+# revision, gitlink trees (tools/libchdr, the patched tools/maspsx) included; anything else sends `none` -------------------------------
+
+GIT = ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "-c", "advice.addEmbeddedRepo=false"]
+
+
+def g(tree, *a):
+    return subprocess.run(["git", "-C", str(tree), *GIT, *a], check=True, capture_output=True, text=True).stdout.strip()
+
+
+def sub_tree(tree, patched=False):
+    """git_tree() plus a gitlink tools/libchdr (one file and an ignored __pycache__) and, with `patched`, a tools/maspsx submodule whose
+    worktree keeps tools/maspsx-patches/0001.patch applied (as `make maspsx-patch` leaves it); -> HEAD."""
+    git_tree(tree)
+    subs = {"tools/libchdr": {"chd.c": "chd 1\n", ".gitignore": "__pycache__/\n"}}
+    if patched:
+        subs["tools/maspsx"] = {"maspsx.py": "a = 1\n", ".gitignore": "__pycache__/\n"}
+    for sub, files in subs.items():
+        d = tree / sub
+        d.mkdir(parents=True)
+        g(d, "init", "-q")
+        for n, s in files.items():
+            (d / n).write_text(s)
+        g(d, "add", ".")
+        g(d, "commit", "-qm", "sub")
+        (d / "__pycache__").mkdir()
+        (d / "__pycache__/x.pyc").write_text("pyc")
+        g(tree, "add", sub)
+    if patched:
+        (tree / "tools/maspsx-patches").mkdir()
+        (tree / "tools/maspsx-patches/0001.patch").write_text(
+            "--- a/maspsx.py\n+++ b/maspsx.py\n@@ -1 +1 @@\n-a = 1\n+a = 2\n")
+        (tree / "tools/maspsx/maspsx.py").write_text("a = 2\n")
+        g(tree, "add", "tools/maspsx-patches")
+    g(tree, "commit", "-qm", "subs")
+    return g(tree, "rev-parse", "HEAD")
+
+
+def tar_of(tree, paths, dest):
+    """make_pack's archive of `paths` (as tar -T reads them: a directory recursively, VCS files left out) at `dest`."""
+    lst = dest.with_suffix(".list")
+    lst.write_text("\n".join(paths) + "\n")
+    with open(dest, "wb") as f:
+        tar = subprocess.Popen(["tar", "-cf", "-", "--exclude-vcs", "-T", str(lst)], cwd=tree, stdout=subprocess.PIPE)
+        subprocess.run([ZSTD, "-q", "-3"], stdin=tar.stdout, stdout=f, check=True)
+        tar.stdout.close()
+        assert tar.wait() == 0
+    return dest
+
+
+def tracked(tree):
+    return subprocess.run(["git", "ls-files", "-z"], cwd=tree, check=True, capture_output=True).stdout.decode().split("\0")[:-1]
+
+
+@needs_zstd
+def test_every_member_of_a_clean_pack_matches_its_revision(tmp_path):
+    tree = tmp_path / "tree"
+    tree.mkdir()
+    head = sub_tree(tree, patched=True)
+    (tree / "build/us/ovl").mkdir(parents=True)
+    (tree / "build/us/main.elf").write_text("elf")          # generated inputs (GENERATED_INPUTS): packed, no file of the revision
+    (tree / "build/us/ovl/st05.bin").write_text("ovl")
+    pack = tar_of(tree, tracked(tree) + ["build/us/main.elf", "build/us/ovl/st05.bin"], tmp_path / "p.tar.zst")
+    assert pfb.pack_matches_head(tree, pack, ZSTD, head)
+
+
+@needs_zstd
+@pytest.mark.parametrize("case", ["extra-file", "gitlink-edit", "gitlink-untracked", "gitlink-extra-tracked", "unpatched"])
+def test_a_packed_member_the_revision_does_not_hold_sends_none(tmp_path, case):
+    """An archive with an extra src/pc/functest/extra.c (a commit that adds a file, checked out while tar read the tree), an edited
+    tools/libchdr file, an untracked (not ignored) file in it, a file of another libchdr commit, or tools/maspsx without its patch."""
+    tree = tmp_path / "tree"
+    tree.mkdir()
+    head = sub_tree(tree, patched=True)
+    paths = tracked(tree)
+    if case == "extra-file":
+        (tree / "src/pc/functest").mkdir(parents=True)
+        (tree / "src/pc/functest/extra.c").write_text("int extra;\n")
+        paths.append("src/pc/functest/extra.c")
+    elif case == "gitlink-edit":
+        (tree / "tools/libchdr/chd.c").write_text("chd 2\n")
+    elif case == "gitlink-untracked":
+        (tree / "tools/libchdr/new.c").write_text("new\n")
+    elif case == "gitlink-extra-tracked":
+        (tree / "tools/libchdr/later.c").write_text("later\n")
+        g(tree / "tools/libchdr", "add", "later.c")
+        g(tree / "tools/libchdr", "commit", "-qm", "later")
+        g(tree / "tools/libchdr", "checkout", "-q", "HEAD~1")
+        (tree / "tools/libchdr/later.c").write_text("later\n")
+    else:
+        (tree / "tools/maspsx/maspsx.py").write_text("a = 1\n")
+    pack = tar_of(tree, paths, tmp_path / "p.tar.zst")
+    assert not pfb.pack_matches_head(tree, pack, ZSTD, head)
+
+
+@needs_zstd
+@pytest.mark.parametrize("path", ["src/pc/functest/__pycache__/extra.c", "build/main.elf", "build/us/ovl/sub/x.bin",
+                                  "tools/libchdr/__pycache__/x.c"])
+def test_an_ignored_member_outside_the_inventory_sends_none(tmp_path, path):
+    """m7-checkhard4fix #1: git ignore rules are no proof. The checkout race with a commit that force-tracks an ignored path
+    (src/pc/functest/__pycache__/extra.c, ignored by the checkout's own rules): pack_list's `git ls-files` packs it while that commit is
+    checked out, the original checkout's ignore rule would pass it after the switch back; only GENERATED_INPUTS and a gitlink's
+    __pycache__/*.pyc are accepted, so it (or any other ignored path outside the inventory) sends `none`."""
+    tree = tmp_path / "tree"
+    tree.mkdir()
+    head = sub_tree(tree, patched=True)
+    (tree / ".gitignore").write_text("__pycache__/\nbuild/\n")
+    g(tree, "add", ".gitignore")
+    g(tree, "commit", "-qm", "ignore")
+    head = g(tree, "rev-parse", "HEAD")
+    (tree / path).parent.mkdir(parents=True, exist_ok=True)
+    (tree / path).write_text("int extra;\n")
+    if path.startswith("src/"):                              # the race: a later commit force-tracks it, the pack runs on that checkout
+        g(tree, "add", "-f", path)
+        g(tree, "commit", "-qm", "force-track")
+        paths = tracked(tree)
+        g(tree, "checkout", "-q", head)
+        (tree / path).parent.mkdir(parents=True, exist_ok=True)
+        (tree / path).write_text("int extra;\n")         # left behind as an ignored file once HEAD is back
+        assert subprocess.run(["git", "-C", str(tree), "check-ignore", "-q", path]).returncode == 0
+    else:
+        paths = tracked(tree) + ([path] if not path.startswith("tools/") else [])
+    pack = tar_of(tree, paths, tmp_path / "p.tar.zst")
+    assert not pfb.pack_matches_head(tree, pack, ZSTD, head)
+
+
+def test_the_inventory_names_the_generated_inputs_and_gitlink_bytecode_only():
+    subs = ["tools/maspsx", "tools/decomp-permuter"]
+    for n in ("build/us/main.elf", "build/us/main.ld", "build/us/logo.undefined_funcs_auto.txt", "build/us/ovl/st05.bin",
+              "extract/us/disc/CDDATA", "objdiff.json", "bin/.sdl3-src.sha256", "bin/sdl3-src/a/b.c",
+              "tools/maspsx/maspsx/__pycache__/__init__.cpython-314.pyc", "tools/decomp-permuter/__pycache__/import.cpython-314.pyc"):
+        assert pfb.inventory_member(n, subs), n
+    for n in ("src/pc/functest/__pycache__/extra.c", "src/pc/functest/__pycache__/x.pyc", "build/us/ovl/a/b", "build/main.elf",
+              "tools/maspsx/__pycache__/x.c", "tools/other/__pycache__/x.pyc", "asm/us/x.s", "build/us/main.elfx"):
+        assert not pfb.inventory_member(n, subs), n
+    # m7-checkhard5 #1: an overlay extract only by exact membership in the claimed revision's splat inputs
+    splat = frozenset({"extract/us/ovl/st05.bin"})
+    assert pfb.inventory_member("extract/us/ovl/st05.bin", subs, splat)
+    for n in ("extract/us/ovl/x", "extract/us/ovl/extra.c", "extract/us/ovl/st05.bin.bak", "extract/us/ovl/a/st05.bin"):
+        assert not pfb.inventory_member(n, subs, splat), n
+
+
+def splat_tree(tree):
+    """sub_tree() plus a minimal committed config (configure's units, one overlay st05, two splat yamls) whose splat inputs name
+    extract/us/disc/ROCK_NEO.EXE and extract/us/ovl/st05.bin; extract/ is ignored and both extracts exist; -> HEAD."""
+    sub_tree(tree, patched=True)
+    cfg = {"config/units.us.yaml": "units:\n  main:\n    splat: config/splat.us.main.yaml\n"
+                                   "overlays:\n  compiler: gcc\n  splat: config/splat.us.ovl.{id}.yaml\n"
+                                   "  output: build/{version}/ovl/{id}.bin\n  symbols_from: main\n",
+           "config/overlays.us.yaml": "units:\n- id: st05\n  archives:\n  - archive: ST05.BIN\n  kind: stage\n"
+                                      "  vram: '80100000'\n  size: 4\n",
+           "config/splat.us.main.yaml": "options:\n  base_path: ..\n  target_path: extract/us/disc/ROCK_NEO.EXE\n",
+           "config/splat.us.ovl.st05.yaml": "options:\n  base_path: ..\n  target_path: extract/us/ovl/st05.bin\n",
+           ".gitignore": "extract/\n"}
+    for n, text in cfg.items():
+        (tree / n).parent.mkdir(parents=True, exist_ok=True)
+        (tree / n).write_text(text)
+    g(tree, "add", *cfg)
+    g(tree, "commit", "-qm", "config")
+    for n in ("extract/us/disc/ROCK_NEO.EXE", "extract/us/ovl/st05.bin"):
+        (tree / n).parent.mkdir(parents=True, exist_ok=True)
+        (tree / n).write_text("extract")
+    return g(tree, "rev-parse", "HEAD")
+
+
+def test_the_splat_inputs_are_read_at_the_claimed_revision(tmp_path):
+    """m7-checkhard5 #1: the overlay extracts of the revision's configs, not the working tree's: an uncommitted edit naming
+    extract/us/ovl/extra.c is not read; a revision without config/units.us.yaml has none."""
+    tree = tmp_path / "tree"
+    tree.mkdir()
+    head = splat_tree(tree)
+    first = g(tree, "rev-parse", "HEAD~1")                   # sub_tree()'s commit: no config yet
+    (tree / "config/splat.us.ovl.st05.yaml").write_text("options:\n  base_path: ..\n  target_path: extract/us/ovl/extra.c\n")
+    got = pfb.splat_inputs_at(tree, head)
+    assert {"extract/us/ovl/st05.bin", "extract/us/disc/ROCK_NEO.EXE"} <= got and "extract/us/ovl/extra.c" not in got
+    assert pfb.splat_inputs_at(tree, first) == frozenset()
+
+
+@needs_zstd
+@pytest.mark.parametrize("case", ["splat-input", "force-tracked-extra"])
+def test_an_overlay_extract_counts_only_as_a_splat_input_of_the_revision(tmp_path, case):
+    """m7-checkhard5 #1: extract/us/ovl/st05.bin, one of the revision's splat inputs, packs clean; the checkout race with a commit
+    that force-tracks extract/us/ovl/extra.c (a direct child of extract/us/ovl/, but no splat input) sends `none`."""
+    tree = tmp_path / "tree"
+    tree.mkdir()
+    head = splat_tree(tree)
+    paths = tracked(tree) + ["extract/us/disc/ROCK_NEO.EXE", "extract/us/ovl/st05.bin"]
+    if case == "force-tracked-extra":
+        (tree / "extract/us/ovl/extra.c").write_text("int extra;\n")
+        g(tree, "add", "-f", "extract/us/ovl/extra.c")
+        g(tree, "commit", "-qm", "force-track")
+        paths = tracked(tree) + ["extract/us/disc/ROCK_NEO.EXE", "extract/us/ovl/st05.bin"]
+        g(tree, "checkout", "-q", head)
+        (tree / "extract/us/ovl/extra.c").write_text("int extra;\n")   # left behind, ignored, once HEAD is back
+        assert subprocess.run(["git", "-C", str(tree), "check-ignore", "-q", "extract/us/ovl/extra.c"]).returncode == 0
+    pack = tar_of(tree, paths, tmp_path / "p.tar.zst")
+    assert pfb.pack_matches_head(tree, pack, ZSTD, head) == (case == "splat-input")
+
+
+@needs_zstd
+def test_a_checkout_that_adds_a_file_and_moves_back_during_the_pack_sends_none(env, capsys, monkeypatch):
+    """The carried probe through the run: the checkout moves to a commit adding src/pc/functest/extra.c while tar reads it, and back
+    before the re-read (same HEAD, clean): the job gets `none`."""
+    monkeypatch.delenv(build_rev.ENV, raising=False)
+    tree = env["tree"]
+    head = git_tree(tree)
+    (tree / "src/pc/functest").mkdir(parents=True)
+    (tree / "src/pc/functest/extra.c").write_text("int extra;\n")
+    g(tree, "add", "src/pc/functest/extra.c")
+    g(tree, "commit", "-qm", "extra")
+    g(tree, "checkout", "-q", head)
+    env["fake"].on_pack = (lambda: g(tree, "checkout", "-q", "master" if g(tree, "branch", "--list", "master") else "main"),
+                           lambda: g(tree, "checkout", "-q", head))
+    env["fake"].functest = "\x7fELF pc_functest"
+    assert env["main"]() == 0
+    assert [c for c in env["fake"].calls if c[0] == "run"][0][-1] == "none"
