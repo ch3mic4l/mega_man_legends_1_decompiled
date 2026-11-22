@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `Camera_build_eye` (src/main/game_8001DDE4.c), modelled on its asm (Camera_build_eye.s, 0x170 B; obj is
+/* Equivalence test of the FUNCTIONAL `func_8001E550` (src/main/game_8001DDE4.c), modelled on its asm (func_8001E550.s, 0x170 B; obj is
  * the record D_800BC730, offsets below are from it):
  *
  *   - byte +3 == 0: a0 = (w+0x10 + w+0xA0) >> 16, a1 = (w+0x14 + w+0xA4) >> 16, z = w+0x18 + w+0xA8 (no store);
@@ -24,7 +24,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void __real_Camera_build_eye(void);
+void __real_func_8001E550(void);
 
 #define A_OBJ 0xBC730u
 #define A_TAB 0xC4C6Cu
@@ -136,7 +136,7 @@ static int run_case(void) {
     memcpy(model, ps1ram, sizeof(model));
     model_run(model, &want, 1);
     memset(&got, 0, sizeof(got));
-    __real_Camera_build_eye();
+    __real_func_8001E550();
     return same_call(&want, &got) && memcmp(model, ps1ram, sizeof(model)) == 0;
 }
 
@@ -149,7 +149,7 @@ static void random_obj(int flag3, int flag8) {
     ps1ram[A_OBJ + 8] = flag8 ? (u8)(rng() | 0x80) : 0;
 }
 
-void functest_Camera_build_eye(void) {
+void functest_func_8001E550(void) {
     CallLog want;
     u32 i, c;
     int bad = 0, seen1 = 0, seen2 = 0, seen_neg = 0;
@@ -168,7 +168,7 @@ void functest_Camera_build_eye(void) {
         if (!run_case()) {
             bad++;
             if (bad < 4)
-                printf("Camera_build_eye: case %u (flag3 %u, flag8 %u) differs\n", c, c & 1, (c >> 1) & 1);
+                printf("func_8001E550: case %u (flag3 %u, flag8 %u) differs\n", c, c & 1, (c >> 1) & 1);
         }
         seen1 += got.which == 1;
         seen2 += got.which == 2;
@@ -189,7 +189,7 @@ void functest_Camera_build_eye(void) {
     memcpy(model, ps1ram, sizeof(model));
     model_run(model, &want, 0);
     memset(&got, 0, sizeof(got));
-    __real_Camera_build_eye();
+    __real_func_8001E550();
     FT_CHECK(!same_call(&want, &got));
     ft_hook_Camera_set_orbit_view = NULL;
     ft_hook_Camera_aim_scene_at_point = NULL;

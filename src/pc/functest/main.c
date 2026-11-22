@@ -1025,7 +1025,7 @@ static const struct {
     {"Cd_enqueue_4_id", functest_Cd_enqueue_4_id},
     {"st05_func_80117380", functest_st05_func_80117380},
     {"func_80060DB8", functest_func_80060DB8},
-    {"Camera_build_eye", functest_Camera_build_eye},
+    {"func_8001E550", functest_func_8001E550},
     {"Map_draw_queued_tiles", functest_Map_draw_queued_tiles},
     {"st17_St17_init_row_table", functest_st17_St17_init_row_table},
     {"st17_St17_step_actor_positive_x_and_roll", functest_st17_St17_step_actor_positive_x_and_roll},

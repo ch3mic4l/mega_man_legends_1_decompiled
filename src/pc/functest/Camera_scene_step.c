@@ -2,7 +2,7 @@
 /* Equivalence test of the FUNCTIONAL `Camera_scene_step` (src/main/game_80037534.c, 2,616 bytes): the scene camera's step. The asm is Camera_scene_step.s of the matching build's split; no argument.
  * The camera block D_800A3958 is s0 throughout (its bytes +1..+0xA, its words +0xC..+0xA0, the target object's address +0xE0); in the asm's order:
  *
- *   - Camera_run_queued_command(); the mode byte +4 (lbu) not 1: Camera_build_eye(), the word D_80098668 = 0, return;
+ *   - Camera_run_queued_command(); the mode byte +4 (lbu) not 1: func_8001E550(), the word D_80098668 = 0, return;
  *   - D_80098668 += 1; the hold byte +6 nonzero: Camera_step_behind_player(), then D_8009866C = +6 read again (lbu), return;
  *   - the state byte +5 (lbu; 7 and above go where 5 goes) through the jump table:
  *     0: the blend byte +0xA (lb) negative: the follow below. Else, with the scene byte D_800C4C48 zero and the player's word D_800B51C4 unlike D_800B51DC or its halfword D_800B51C8 unlike
@@ -23,7 +23,7 @@
  *     ((+0x78 * t3 + +0x48 * t2) / t1, the same of +0x7C/+0x4C, of +0x80/+0x50; its fourth word never written) and func_80037FB4(vec, (+0x30, +0xC), (+0x34, a2), (+0x38, +0x14) blended
  *     the same way), return. t2 zero: +0x4C -= the shake byte +7; func_80037FB4(block + 0x48, +0xC, +0x10 + +0x1C, +0x14 + +0x20); then +7 (read again) counts down by 10 to 0.
  *
- * The callees: Camera_build_eye and Camera_step_behind_player through the generic hook (FTG_1E550 by --wrap, FTG_392CC a FUNCTEST_DOUBLES double), func_80049C54 and func_80037FB4 through their own hooks (the second a FUNCTEST_DOUBLES
+ * The callees: func_8001E550 and Camera_step_behind_player through the generic hook (FTG_1E550 by --wrap, FTG_392CC a FUNCTEST_DOUBLES double), func_80049C54 and func_80037FB4 through their own hooks (the second a FUNCTEST_DOUBLES
  * double), all recorded in order with their arguments and the probe's halfwords at the call; the probe answers `r49`, the aim may store a byte into +7 (`fx7`: the asm reads +7 again after it).
  * Camera_run_queued_command runs for real with its count word Camera_command_count at 0 (it returns at once), Camera_yaw_distance and Camera_yaw_limit run for real (both MATCHING, tested on their own),
  * Camera_replace_queued_command is empty. The vector's fourth word is not compared (the C writes 0 there, the asm leaves the stack).
@@ -43,7 +43,7 @@
 void Camera_scene_step(void);
 void Camera_run_queued_command(void);
 void Camera_replace_queued_command(s32 arg0);
-void Camera_build_eye(void);
+void func_8001E550(void);
 void Camera_step_behind_player(void);
 s32 Camera_yaw_distance(s32 yaw, s32 cam_yaw);
 s32 Camera_yaw_limit(s32 yaw, s32 margin, s32 step);
@@ -201,7 +201,7 @@ static void model(void) {
     Camera_run_queued_command();
     if (CB(4) != 1) {
         cov[P_OFF]++;
-        Camera_build_eye();
+        func_8001E550();
         wr32(W668, 0);
         return;
     }

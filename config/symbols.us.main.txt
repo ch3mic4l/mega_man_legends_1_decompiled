@@ -994,7 +994,6 @@ Player_get_invulnerability_timer = 0x8005EBC4; // type:func
 Player_invulnerability_timer = 0x800BBD94;
 Player_camouflage_timer = 0x800BBD96;
 Map_wall_probe_actor = 0x8004976C; // type:func
-Camera_build_eye = 0x8001E550; // type:func
 Actor_test_held_weapon_request = 0x80041044; // type:func
 Moji_format_clear_time = 0x80067B7C; // type:func
 Model_secondary_table_entry = 0x8002D2DC; // type:func

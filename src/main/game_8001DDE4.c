@@ -305,7 +305,7 @@ extern s32 D_800BC740, D_800BC748, D_800BC7D0, D_800BC7D4, D_800BC7D8, D_800BC7E
 void Camera_set_orbit_view(s32 *origin, s32 distance, s32 yaw, s32 pitch);
 void Camera_aim_scene_at_point(s32 *arg0, s32 *arg1, s32 arg2, void *arg3);
 
-void Camera_build_eye(void) {
+void func_8001E550(void) {
     s32 eye[4]; /* VECTOR: the callees copy/read four words (Camera_set_orbit_view, func_80037FB4's vec[3]) */
     s32 target[3];
     s32 eye_z_fixed, target_z_offset;
@@ -344,7 +344,7 @@ void Camera_build_eye(void) {
     Camera_aim_scene_at_point(eye, target, target_z_offset, obj);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", Camera_build_eye);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001E550);
 #endif
 
 extern u8 D_800A395C[]; /* [] as in game_800485E4.c (one declaration per global) */
@@ -538,7 +538,7 @@ u8 *func_8001EB98(u8 *spawn_record) {
     return actor;
 }
 
-extern u8 D_800BC730[]; /* the camera object (PS1-layout); declared the same in Camera_build_eye's FUNCTIONAL block */
+extern u8 D_800BC730[]; /* the camera object (PS1-layout); declared the same in func_8001E550's FUNCTIONAL block */
 extern u32 D_800BC7F0[]; /* one word, the address of a word that is -1 while the script is stopped; extent unknown, an incomplete array keeps absolute addressing in the -G32 files */
 void func_8003697C(void);
 void Fog_second_setup(void);
