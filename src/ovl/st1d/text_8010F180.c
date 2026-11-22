@@ -286,9 +286,8 @@ void func_8010F890(StgRec *rec) {
     rec->f20 = (u32)y << 16;
 }
 
-/* pos2 = pos; fix2 = fix; rot2 = rot; then calls D_80114EFC[f08](rec).
- * The same function as st0c's Stg_sprite_drop_run (identical asm: tools/families.py): copies pos, fix and rot to pos2, fix2 and rot2, then runs state f08 of its table. */
-void Stg_sprite_drop_run(ObjHdr *h) {
+/* pos2 = pos; fix2 = fix; rot2 = rot; then calls D_80114EFC[f08](rec). */
+void func_8010F918(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
@@ -296,7 +295,7 @@ void Stg_sprite_drop_run(ObjHdr *h) {
     PS1_FN(StgFn, D_80114EFC[rec->f08])(rec);
 }
 
-/* Sets up the effect record that st05's Stg_sprite_drop_run steps from its table st05's D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
+/* Sets up the effect record that st05's func_801204C4 steps from its table st05's D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
  * texture bytes: 0x40 / 0x80, or the first pair of D_80114EE4 (flag 8 clear) / D_80114EF0 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
  * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when func_80049C24 returns nonzero, else to the next one.
  * The same function as st05's Stg_sprite_drop_init (identical asm: tools/families.py).
