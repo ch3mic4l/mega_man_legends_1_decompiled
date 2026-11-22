@@ -8234,6 +8234,13 @@ Placeholders left in fnname3's renamed bodies (its review's finding 3), renamed 
 - Checked in the other renamed definitions: `Start_bar_draw` `p`/`q`/`s` -> `prim`/`next`/`sprite`, `Start_strip_digits_draw` `p` ->
   `prim_ptr`, `Load_screen_spin_step` `p` -> `quad`. The GTE vectors and temporaries (`v`, `z`, `t[]`, `vt`) and the level-of-detail
   address `p` in `Tile_draw_by_depth`/`Map_draw_queued_tiles` stay: no role name for them is clearer than the asm-model letter.
+
+## m7-stgsingle5 r1
+
+- Named 77 stage-overlay singles (st10 2, st11 1, st12 1, st13 5, st14 7, st15 4, st16 5, st17 7, st18 2, st19 13, st1a 13, st1b 3, st1d 3, st1e 11). The Names table records the linked callback word or the C call site for each name.
+- The pass carried forward 108 earlier proposal rows. 18 now have committed names, and 90 retain their proposals.
+- Kept shared callbacks in the lane6 pool. Restored the Old City introduction and first-tick actor setup, the Uptown entry request and the epilogue vertex initializer after reviewing cross-overlay evidence.
+- Kept the selected PS1 bytes and the PC fixture registrations. The task report records the measured trials and the checks on the review tip.
 ## m7-mainname5 r1
 
 39 main functions, 4,964 B. 3 data names. 11 functions with comments or local names only. 77 function names left as proposals. The linked evidence for each applied name is in [naming.md](naming.md#names).
@@ -8522,6 +8529,11 @@ Named 44 finished main functions (6,016 B) and 15 data symbols. Clarified commen
 The [Names table](naming.md#names) records linked callers, dispatch entries, and the body or field evidence. The task report
 records deferred names and the relevant lane sections or existing source forms. See `.team/m7-mainname8-r1-report.md`
 for the applied names, proposals and tested revision.
+## m7-stgsingle7 r1
+
+Named 59 single-copy stage functions, covering 17,616 original bytes. The new entries in `docs/naming.md` cite the dispatch tables, callers and body evidence. Corrected two matching-form comments in the epilogue and punctuation in the earlier naming entry.
+
+The lane report records all 90 prior proposals, linked trials, and candidates held for record layout, branch overlap, or shared-family review.
 
 ## m7-stgpair1fix r1
 - st13 `func_80106A9C` and st14 `func_80102F6C` (824 B each) keep their address names: their 16 calls go to overlay-local

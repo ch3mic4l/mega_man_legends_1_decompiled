@@ -59,7 +59,7 @@ void MainGate_step_south_terminal(StgFx *terminal) {
         }
         return;
     case 4:
-        if (func_8012C228((StgRec *)terminal) != 0) {
+        if (MainGate_step_terminal_screen_effect((StgRec *)terminal) != 0) {
             func_8001A008(0x209, 0, 0);
             ((StgRec *)terminal)->f09 += 1;
         }
@@ -140,39 +140,38 @@ void MainGate_show_message_1B_in_bounds(StgFx *trigger) {
 
 extern StgBlob4 D_801006EC; /* the rodata word copied to rect (INCLUDE_RODATA below) */
 
-/* Scene handler on f09: reads flag 0x56, mask 0x08 in D_800C1C8A
- * and the player box D_801006EC through Stg_player_in_box.
- * Waits on mask 0x00800000 in D_80098A58, calls func_80053A08(4, 6)
- * and sets mask 0x08; completed or already-selected paths set f08 to 1. */
-void func_8012BD4C(StgFx *fx) {
-    StgBlob4 rect = D_801006EC;
+/* Requests stage message entry 0x06 in slot 4 when the player stays
+ * inside the box and the slot is free. Ends after the message or when
+ * flag 0x56 or the handled bit is set. */
+void MainGate_step_box_message_06(StgFx *trigger) {
+    StgBlob4 player_bounds = D_801006EC;
 
-    switch (((StgRec *)fx)->f09) {
+    switch (((StgRec *)trigger)->f09) {
     case 0:
         if ((D_800C1C8A[0] & 8) || (Sce_flag_test(0x56) != 0)) {
             D_800C1C8A[0] |= 8;
-            ((StgRec *)fx)->f08 = 1;
-        } else if (Stg_player_in_box((StgRec *)fx, &rect) != 0) {
-            ((StgRec *)fx)->f09 += 1;
+            ((StgRec *)trigger)->f08 = 1;
+        } else if (Stg_player_in_box((StgRec *)trigger, &player_bounds) != 0) {
+            ((StgRec *)trigger)->f09 += 1;
         }
         return;
     case 1:
         if (!(D_80098A58 & 0x800000)) {
-            if (Stg_player_in_box((StgRec *)fx, &rect) != 0) {
-                ((StgRec *)fx)->f09 += 1;
+            if (Stg_player_in_box((StgRec *)trigger, &player_bounds) != 0) {
+                ((StgRec *)trigger)->f09 += 1;
             } else {
-                ((StgRec *)fx)->f09 = 0;
+                ((StgRec *)trigger)->f09 = 0;
             }
         }
         return;
     case 2:
         func_80053A08(4, 6);
         D_800C1C8A[0] |= 8;
-        ((StgRec *)fx)->f09 += 1;
+        ((StgRec *)trigger)->f09 += 1;
         return;
     case 3:
         if (!(D_80098A58 & 0x800000)) {
-            ((StgRec *)fx)->f08 = 1;
+            ((StgRec *)trigger)->f08 = 1;
         }
         return;
     }
@@ -180,39 +179,38 @@ void func_8012BD4C(StgFx *fx) {
 
 extern StgBlob4 D_801006F0; /* the rodata word copied to rect (INCLUDE_RODATA below) */
 
-/* Scene handler on f09: reads flag 0x56, mask 0x10 in D_800C1C8A
- * and the player box D_801006F0 through Stg_player_in_box.
- * Waits on mask 0x00800000 in D_80098A58, calls func_80053A08(4, 8)
- * and sets mask 0x10; completed or already-selected paths set f08 to 1. */
-void func_8012BEC4(StgFx *fx) {
-    StgBlob4 rect = D_801006F0;
+/* Requests stage message entry 0x08 in slot 4 when the player stays
+ * inside the box and the slot is free. Ends after the message or when
+ * flag 0x56 or the handled bit is set. */
+void MainGate_step_box_message_08(StgFx *trigger) {
+    StgBlob4 player_bounds = D_801006F0;
 
-    switch (((StgRec *)fx)->f09) {
+    switch (((StgRec *)trigger)->f09) {
     case 0:
         if ((D_800C1C8A[0] & 0x10) || (Sce_flag_test(0x56) != 0)) {
             D_800C1C8A[0] |= 0x10;
-            ((StgRec *)fx)->f08 = 1;
-        } else if (Stg_player_in_box((StgRec *)fx, &rect) != 0) {
-            ((StgRec *)fx)->f09 += 1;
+            ((StgRec *)trigger)->f08 = 1;
+        } else if (Stg_player_in_box((StgRec *)trigger, &player_bounds) != 0) {
+            ((StgRec *)trigger)->f09 += 1;
         }
         return;
     case 1:
         if (!(D_80098A58 & 0x800000)) {
-            if (Stg_player_in_box((StgRec *)fx, &rect) != 0) {
-                ((StgRec *)fx)->f09 += 1;
+            if (Stg_player_in_box((StgRec *)trigger, &player_bounds) != 0) {
+                ((StgRec *)trigger)->f09 += 1;
             } else {
-                ((StgRec *)fx)->f09 = 0;
+                ((StgRec *)trigger)->f09 = 0;
             }
         }
         return;
     case 2:
         func_80053A08(4, 8);
         D_800C1C8A[0] |= 0x10;
-        ((StgRec *)fx)->f09 += 1;
+        ((StgRec *)trigger)->f09 += 1;
         return;
     case 3:
         if (!(D_80098A58 & 0x800000)) {
-            ((StgRec *)fx)->f08 = 1;
+            ((StgRec *)trigger)->f08 = 1;
         }
         return;
     }
@@ -220,44 +218,44 @@ void func_8012BEC4(StgFx *fx) {
 
 extern StgBlob4 D_801006F4; /* rodata word, copied to the stack like D_801006E4 */
 
-/* Scene handler on f09: in case 0, an already-set mask 0x20 in D_800C1C8A or flag 0x56 ends
- * at once (f08 = 1); flag 0x56 also sets mask 0x24. Otherwise the player box D_801006F4
- * through Stg_player_in_box and D_80098A58 gate func_80053A08(4, 7), mask 0x20 and f08 = 1. */
-void func_8012C03C(StgFx *fx) {
-    StgBlob4 rect = D_801006F4;
+/* Requests stage message entry 0x07 in slot 4 when the player stays
+ * inside the box and the slot is free. Ends after the message or when
+ * flag 0x56 or the handled bit is set. Also sets handled bit 0x04 when flag 0x56 is set. */
+void MainGate_step_box_message_07(StgFx *trigger) {
+    StgBlob4 player_bounds = D_801006F4;
 
-    switch (((StgRec *)fx)->f09) {
+    switch (((StgRec *)trigger)->f09) {
     case 0:
         if (!(D_800C1C8A[0] & 0x20)) {
             if (Sce_flag_test(0x56) != 0) {
                 D_800C1C8A[0] |= 0x24;
-                ((StgRec *)fx)->f08 = 1;
+                ((StgRec *)trigger)->f08 = 1;
                 return;
             }
-            if (Stg_player_in_box((StgRec *)fx, &rect) != 0) {
-                ((StgRec *)fx)->f09 += 1;
+            if (Stg_player_in_box((StgRec *)trigger, &player_bounds) != 0) {
+                ((StgRec *)trigger)->f09 += 1;
             }
         } else {
-            ((StgRec *)fx)->f08 = 1;
+            ((StgRec *)trigger)->f08 = 1;
         }
         return;
     case 1:
         if (!(D_80098A58 & 0x00800000)) {
-            if (Stg_player_in_box((StgRec *)fx, &rect) != 0) {
-                ((StgRec *)fx)->f09 += 1;
+            if (Stg_player_in_box((StgRec *)trigger, &player_bounds) != 0) {
+                ((StgRec *)trigger)->f09 += 1;
             } else {
-                ((StgRec *)fx)->f09 = 0;
+                ((StgRec *)trigger)->f09 = 0;
             }
         }
         return;
     case 2:
         func_80053A08(4, 7);
         D_800C1C8A[0] |= 0x20;
-        ((StgRec *)fx)->f09 += 1;
+        ((StgRec *)trigger)->f09 += 1;
         return;
     case 3:
         if (!(D_80098A58 & 0x00800000)) {
-            ((StgRec *)fx)->f08 = 1;
+            ((StgRec *)trigger)->f08 = 1;
         }
         return;
     }
@@ -284,32 +282,30 @@ s32 Stg_player_in_box(StgRec *rec, StgBlob4 *rect) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8012B97C", Stg_player_in_box);
 #endif
 
-/* Switch on rec->state. State 0: calls func_800398F8(4, 0x200, 0x400, D_800B51C4) and increments
- * state. State 1: only when D_800A395F is 0, sets the result to 1 if f1C (compared unsigned) is >=
- * 0x5A, otherwise resets state to 0. After the switch f1C is always incremented; returns the
- * result (0 unless set above). */
-s32 func_8012C228(StgRec *rec) {
+/* Repeats the positional screen effect while the south terminal opens the shutter.
+ * Returns 1 when the effect is idle and at least 0x5A ticks have elapsed. */
+s32 MainGate_step_terminal_screen_effect(StgRec *terminal) {
     s32 result;
-    u8 cur_state;
+    u32 state;
 
-    cur_state = rec->state;
+    state = terminal->state;
     result = 0;
-    switch (cur_state) {
+    switch (state) {
     case 0:
         func_800398F8(4, 0x200, 0x400, (s16 *)D_800B51C4);
-        rec->state = (u8)(rec->state + 1);
+        terminal->state = terminal->state + 1;
         break;
     case 1:
         if (D_800A395F == 0) {
-            if ((u32)rec->f1C >= 0x5AU) {
+            if ((u32)terminal->f1C >= 0x5AU) {
                 result = 1;
             } else {
-                rec->state = 0;
+                terminal->state = 0;
             }
         }
         break;
     }
-    rec->f1C = rec->f1C + 1;
+    terminal->f1C = terminal->f1C + 1;
     return result;
 }
 

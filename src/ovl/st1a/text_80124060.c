@@ -364,18 +364,29 @@ void func_80124AB4(ObjHdr *h) {
     func_80125438(record, sub);
 }
 
-/* f00 |= 6; func_8002F9C4(rec, &f03); f40 = 0x808080; the halfwords of sub_data = 0, 0x1000, 0,
- * D_80133264[f03]; f09 = 0; f08 += 1. */
-void func_80124B18(StgRec *record, void *unused, void *sub_data) {
-    record->f00 |= 6;
-    func_8002F9C4((u8 *)record, (u8 *)record + 3); /* PS1-layout: the address of f03 passed to func_8002F9C4 as a byte pointer */
-    record->f40 = 0x808080;
-    ((u16 *)sub_data)[0] = 0;
-    ((u16 *)sub_data)[1] = 0x1000;
-    ((u16 *)sub_data)[2] = 0;
-    ((u16 *)sub_data)[3] = D_80133264[record->f03];
-    record->f09 = 0;
-    record->f08 = record->f08 + 1;
+/* Four-halfword state passed from actor +0x48 by func_80124AB4. */
+typedef struct {
+    s16 f00;
+    s16 scale_y;
+    s16 angle_y;
+    s16 angle_z;
+} MainGateQuadTransform;
+PS1_LAYOUT(MainGateQuadTransform, 8);
+
+/* Selects the actor variant, initializes shade and transform, and
+ * advances to the next state. The variant selects the Z angle. */
+void MainGate_init_quad_actor_transform(StgRec *actor, void *unused, void *sub_data) {
+    MainGateQuadTransform *transform = sub_data;
+
+    actor->f00 |= 6;
+    func_8002F9C4((u8 *)actor, &actor->f03);
+    actor->f40 = 0x808080;
+    transform->f00 = 0;
+    transform->scale_y = 0x1000;
+    transform->angle_y = 0;
+    transform->angle_z = D_80133264[actor->f03];
+    actor->f09 = 0;
+    actor->f08 = actor->f08 + 1;
 }
 
 /* Calls D_8013323C[f3](fx, partner_data, sub_data). */
@@ -1184,21 +1195,22 @@ void func_801262EC(StgRec *h, void *scene_data, void *sub_data) {
     PS1_FN(StgFxFnArgs, D_801335C8[fx->f3])(fx, scene_data, sub_data);
 }
 
-/* Effect handler of D_801335C8 (StgFxFnArgs; the third argument is not used): state 0 waits until byte 9 of the part scene_data is
- * 0x19 and its word at +0x10 is 5, then goes to state 1; state 1 lowers f38.y by 0x20 each frame and, at 0, goes to state 2. */
-void func_80126328(StgFx *fx, void *scene_data, void *unused) { /* a StgFxFnArgs handler: the third argument is not used */
-    u8 state = fx->f09; /* a u8 local: as a u32 or an s32, 7 differing lines, size 128 -> 124 B (formlint) */
+/* Starts lowering on cue 0x19, frame 5.
+ * Stops once the vertical offset reaches zero. */
+void MainGate_lower_kind_31_effect_on_cue_19(StgFx *effect, void *scene_data, void *unused_data) { /* a StgFxFnArgs handler: the third argument is not used */
+    StgRec *scene = (StgRec *)scene_data;
+    u8 state = effect->f09; /* a u8 local: as a u32 or an s32, 7 differing lines, size 128 -> 124 B (formlint) */
 
     switch (state) {
     case 0:
-        if (((u8 *)scene_data)[9] == 0x19 && *(s32 *)((u8 *)scene_data + 0x10) == 5) { /* PS1-layout */
-            fx->f09 = state + 1;
+        if (scene->f09 == 0x19 && scene->f10 == 5) {
+            effect->f09 = state + 1;
         }
         break;
     case 1:
-        fx->f38.y -= 0x20;
-        if (fx->f38.y == 0) {
-            fx->f09 = fx->f09 + 1;
+        effect->f38.y -= 0x20;
+        if (effect->f38.y == 0) {
+            effect->f09 = effect->f09 + 1;
         }
         break;
     case 2: /* the state both earlier states lead to: nothing to do */

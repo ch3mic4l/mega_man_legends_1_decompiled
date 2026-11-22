@@ -134,3 +134,5 @@ Stg_talk_npc_step = 0x8010591C; // type:func
 Stg_talk_npc_wait_select = 0x80105C1C; // type:func
 Stg_walker_init = 0x80107820; // type:func
 Stg_walker_step = 0x801079C0; // type:func
+Flutter_init_bobbing_actor = 0x80104FE4; // type:func
+Flutter_step_bobbing_actor = 0x80105078; // type:func

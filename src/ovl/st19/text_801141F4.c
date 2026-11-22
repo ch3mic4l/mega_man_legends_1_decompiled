@@ -432,7 +432,7 @@ void func_80113F24(StgRec *arg0);
 void func_80113FA0(StgRec *arg0);
 void func_8011400C(StgRec *arg0);
 void func_80114078(StgRec *arg0);
-void func_801140E4(StgRec *arg0);
+void St19_group_09_step_clips_0A_and_0B(StgRec *actor);
 extern u32 D_80119D20[];
 void func_801141B8(StgRec *arg0);
 void func_801146B8(StgRec *, St19ScriptCur *);
