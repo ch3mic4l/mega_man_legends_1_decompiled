@@ -1692,6 +1692,10 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle14 r1: st05 text_8010AECC.c 8010BE64 animation timer and text_80116F7C.c 80117608 pause cycle | in progress |
 | farmhits (lane1) | m7-stgsingle14 r1: st09 text.c 80100B20 entry actor slot setup and direct refs | in progress |
 | farmhits (lane1) | m7-stgsingle14 r1: st0d text.c 80101548 entry request setup and its declaration in text_80104C9C.c | in progress |
+| farmhits (lane1) | m7-stgsingle14 r1: st02 text.c flight cues 80101800 and 80101500, including the declaration in text_80103D8C.c | in progress |
+| farmhits (lane1) | m7-stgsingle14 r1: st06 text_8010246C.c 80103280 mode cues and the exact declaration line in include/ovl/st06_decls.h | in progress |
+| farmhits (lane1) | m7-stgsingle14 r1: st0b text.c 801005EC, declarations in text_80101270.c, text_8010A110.c, text_80116A88.c and text_80118D40.c; text_80116A88.c 80117E2C sound cue and its exact caller | in progress |
+| farmhits (lane1) | m7-stgsingle14 r1: st00 text_80118B1C.c 80119470 animation script switch | in progress |
 
 ## Coordination point: `game_80037534.c`
 
