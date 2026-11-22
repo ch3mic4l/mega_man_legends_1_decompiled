@@ -2865,25 +2865,25 @@ s32 Actor_try_ledge_step(u8 *rec) {
     turn = dir & 3;
     if (dir & 1) {
         dist -= *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
-        probe_a.vz += *PS1_P(u16, *(u32 *)(rec + 0x78) + 4);
+        probe_a.vz += *PS1_P(u16, *(u32 *)(rec + 0x78) + 4); /* PS1-layout */
         step.vx = dist;
         step.vz = 0;
-        probe_b.vz += *PS1_P(u16, *(u32 *)(rec + 0x78) + 6);
+        probe_b.vz += *PS1_P(u16, *(u32 *)(rec + 0x78) + 6); /* PS1-layout */
         if (dir & 2) {
-            probe_a.vx = probe_b.vx = probe_b.vx + 1 + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 2) + dist);
+            probe_a.vx = probe_b.vx = probe_b.vx + 1 + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 2) + dist); /* PS1-layout */
         } else {
-            probe_a.vx = probe_b.vx = probe_b.vx - 1 + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 0) + dist);
+            probe_a.vx = probe_b.vx = probe_b.vx - 1 + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 0) + dist); /* PS1-layout */
         }
     } else {
         dist -= *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
-        probe_a.vx += *PS1_P(u16, *(u32 *)(rec + 0x78) + 0);
+        probe_a.vx += *PS1_P(u16, *(u32 *)(rec + 0x78) + 0); /* PS1-layout */
         step.vx = 0;
         step.vz = dist;
-        probe_b.vx += *PS1_P(u16, *(u32 *)(rec + 0x78) + 2);
+        probe_b.vx += *PS1_P(u16, *(u32 *)(rec + 0x78) + 2); /* PS1-layout */
         if (dir & 2) {
-            probe_a.vz = probe_b.vz = probe_b.vz + 1 + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 6) + dist);
+            probe_a.vz = probe_b.vz = probe_b.vz + 1 + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 6) + dist); /* PS1-layout */
         } else {
-            probe_a.vz = probe_b.vz = probe_b.vz - 1 + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 4) + dist);
+            probe_a.vz = probe_b.vz = probe_b.vz - 1 + (*PS1_P(u16, *(u32 *)(rec + 0x78) + 4) + dist); /* PS1-layout */
         }
     }
     if (dist < 0) {
@@ -2894,8 +2894,8 @@ s32 Actor_try_ledge_step(u8 *rec) {
     }
     probe_a.vy -= 0x98;
     probe_b.vy -= 0x98;
-    floor = func_80048EA4((u8 *)&probe_a, 0, 0, rec[1]);
-    floor_b = func_80048EA4((u8 *)&probe_b, 0, 0, rec[1]);
+    floor = func_80048EA4((u8 *)&probe_a, 0, 0, rec[1]); /* PS1-layout */
+    floor_b = func_80048EA4((u8 *)&probe_b, 0, 0, rec[1]); /* PS1-layout */
     if (floor != floor_b) {
         return 0;
     }
@@ -2906,13 +2906,13 @@ s32 Actor_try_ledge_step(u8 *rec) {
     if (!(y - 0x98 < floor)) {
         return 0;
     }
-    *(s16 *)(rec + 0x14) += step.vx;
+    *(s16 *)(rec + 0x14) += step.vx; /* PS1-layout */
     *(s16 *)(rec + 0x16) = floor + 0x98;
     *(s32 *)(rec + 0x20) = (s32)((u32)(floor + 0x98) * 0x10000u); /* PS1-layout: fixed-point actor Y */
     *(s16 *)(rec + 0x56) = (u32)turn << 10; /* PS1-layout: actor heading */
     *(s16 *)(rec + 0x116) = 0;
     rec[0x112] = 0;
-    *(s16 *)(rec + 0x18) += step.vz;
+    *(s16 *)(rec + 0x18) += step.vz; /* PS1-layout */
     Camera_replace_queued_command(PS1_A(D_80097D9C));
     rec[9] = 0xD;
     *(s16 *)(rec + 0xA) = (u32)turn << 8; /* PS1-layout: actor mode angle */

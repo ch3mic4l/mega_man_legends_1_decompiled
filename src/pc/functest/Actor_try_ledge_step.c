@@ -126,27 +126,27 @@ static s32 model(u8 *s1, Stat *st) {
     u8 *sc = g_scratch;
     u32 w0, w1;
 
-    memcpy(&w0, s1 + 0x14, 4);
-    memcpy(&w1, s1 + 0x18, 4);
+    memcpy(&w0, s1 + 0x14, 4); /* PS1-layout */
+    memcpy(&w1, s1 + 0x18, 4); /* PS1-layout */
     memcpy(sp + 0x18, &w0, 4);
     memcpy(sp + 0x1C, &w1, 4);
     memcpy(&w0, sp + 0x18, 4);
     memcpy(&w1, sp + 0x1C, 4);
     memcpy(sp + 0x10, &w0, 4);
     memcpy(sp + 0x14, &w1, 4);
-    if ((s8)s1[0x74] == 0) {
+    if ((s8)s1[0x74] == 0) { /* PS1-layout */
         st->exit_flag++;
         return 0;
     }
-    if (model_wrong == 7 ? rd16s(s1 + 0x46) < 0 : rd16s(s1 + 0x46) <= 0) {
+    if (model_wrong == 7 ? rd16s(s1 + 0x46) < 0 : rd16s(s1 + 0x46) <= 0) { /* PS1-layout */
         st->exit_hp++;
         return 0;
     }
-    s0 = rd16s(s1 + 0x16);
+    s0 = rd16s(s1 + 0x16); /* PS1-layout */
     v0 = func_80048E6C(s1);
-    vec = rd32(s1 + 0x78);
+    vec = rd32(s1 + 0x78); /* PS1-layout */
     V = at(vec);
-    v1 = model_wrong == 9 ? 0 : rd16s(V + 0xA);
+    v1 = model_wrong == 9 ? 0 : rd16s(V + 0xA); /* PS1-layout */
     v0 = v0 - 0x30;
     v0 = v0 - v1;
     if (model_wrong == 8 ? v0 <= s0 : v0 < s0) {
@@ -154,9 +154,9 @@ static s32 model(u8 *s1, Stat *st) {
         return 0;
     }
     v0 = Map_wall_probe_actor(s1);
-    v1 = rd16s(s1 + 0x56);
+    v1 = rd16s(s1 + 0x56); /* PS1-layout */
     {
-        s32 a0 = model_wrong == 5 ? 0 : rd16s(s1 + 0x116);
+        s32 a0 = model_wrong == 5 ? 0 : rd16s(s1 + 0x116); /* PS1-layout */
 
         a1 = v0;
         v1 = v1 - a0;
@@ -165,41 +165,41 @@ static s32 model(u8 *s1, Stat *st) {
     a2 = v1 >> 10;
     s2 = a2 & 3;
     if ((a2 & 1) != 0) {
-        s32 a0 = rd16s(sc + 0xC0);
+        s32 a0 = rd16s(sc + 0xC0); /* PS1-layout */
 
         st->odd++;
-        wr16(sp, 0x14, rd16u(sp + 0x14) + rd16u(at(rd32(s1 + 0x78)) + 4));
+        wr16(sp, 0x14, rd16u(sp + 0x14) + rd16u(at(rd32(s1 + 0x78)) + 4)); /* PS1-layout */
         a1 = a1 - a0;
         wr16(sp, model_wrong == 3 ? 0x24 : 0x20, (u32)a1);
         wr16(sp, model_wrong == 3 ? 0x20 : 0x24, 0);
-        wr16(sp, 0x1C, rd16u(sp + 0x1C) + rd16u(at(rd32(s1 + 0x78)) + 6));
+        wr16(sp, 0x1C, rd16u(sp + 0x1C) + rd16u(at(rd32(s1 + 0x78)) + 6)); /* PS1-layout */
         if ((a2 & 2) != 0) {
             st->dir2++;
             v1 = (s32)rd16u(sp + 0x18) + 1;
-            v0 = (s32)rd16u(at(rd32(s1 + 0x78)) + 2);
+            v0 = (s32)rd16u(at(rd32(s1 + 0x78)) + 2); /* PS1-layout */
         } else {
             v1 = (s32)rd16u(sp + 0x18) - 1;
-            v0 = (s32)rd16u(at(rd32(s1 + 0x78)) + 0);
+            v0 = (s32)rd16u(at(rd32(s1 + 0x78)) + 0); /* PS1-layout */
         }
         v0 = v0 + a1;
         v1 = v1 + v0;
         wr16(sp, 0x18, (u32)v1);
         wr16(sp, 0x10, (u32)v1);
     } else {
-        s32 a0 = rd16s(sc + 0xC4);
+        s32 a0 = rd16s(sc + 0xC4); /* PS1-layout */
 
-        wr16(sp, 0x10, rd16u(sp + 0x10) + rd16u(at(rd32(s1 + 0x78)) + 0));
+        wr16(sp, 0x10, rd16u(sp + 0x10) + rd16u(at(rd32(s1 + 0x78)) + 0)); /* PS1-layout */
         a1 = a1 - a0;
-        wr16(sp, 0x18, rd16u(sp + 0x18) + rd16u(at(rd32(s1 + 0x78)) + 2));
+        wr16(sp, 0x18, rd16u(sp + 0x18) + rd16u(at(rd32(s1 + 0x78)) + 2)); /* PS1-layout */
         wr16(sp, 0x20, 0);
         wr16(sp, 0x24, (u32)a1);
         if ((a2 & 2) != 0) {
             st->dir2++;
             v1 = (s32)rd16u(sp + 0x1C) + 1;
-            v0 = (s32)rd16u(at(rd32(s1 + 0x78)) + 6);
+            v0 = (s32)rd16u(at(rd32(s1 + 0x78)) + 6); /* PS1-layout */
         } else {
             v1 = (s32)rd16u(sp + 0x1C) - 1;
-            v0 = (s32)rd16u(at(rd32(s1 + 0x78)) + 4);
+            v0 = (s32)rd16u(at(rd32(s1 + 0x78)) + 4); /* PS1-layout */
         }
         v0 = v0 + a1;
         v1 = v1 + v0;
@@ -213,14 +213,14 @@ static s32 model(u8 *s1, Stat *st) {
     }
     wr16(sp, 0x12, rd16u(sp + 0x12) - 0x98);
     wr16(sp, 0x1A, rd16u(sp + 0x1A) - 0x98);
-    v0 = func_80048EA4(sp + 0x10, 0, 0, s1[1]);
+    v0 = func_80048EA4(sp + 0x10, 0, 0, s1[1]); /* PS1-layout */
     s0 = v0;
-    v0 = func_80048EA4(sp + 0x18, 0, 0, s1[1]);
+    v0 = func_80048EA4(sp + 0x18, 0, 0, s1[1]); /* PS1-layout */
     if (model_wrong != 2 && s0 != v0) {
         st->exit_floors++;
         return 0;
     }
-    v1 = rd16s(s1 + 0x16);
+    v1 = rd16s(s1 + 0x16); /* PS1-layout */
     v0 = v1 - 0x68;
     if (!(model_wrong == 4 ? s0 <= v0 : s0 < v0)) {
         st->exit_hi++;
@@ -231,24 +231,24 @@ static s32 model(u8 *s1, Stat *st) {
         st->exit_lo++;
         return 0;
     }
-    v0 = (s32)rd16u(s1 + 0x14);
+    v0 = (s32)rd16u(s1 + 0x14); /* PS1-layout */
     v1 = (s32)rd16u(sp + 0x20);
     wr16(s1, 0x14, (u32)(v0 + v1));
     {
         s32 a1b = (s32)rd16u(sp + 0x24);
-        s32 v1b = (s32)rd16u(s1 + 0x18);
+        s32 v1b = (s32)rd16u(s1 + 0x18); /* PS1-layout */
 
         v0 = s0 + 0x98;
         wr16(s1, 0x16, (u32)v0);
         wr32(s1, 0x20, (u32)v0 << 16);
         wr16(s1, 0x56, (u32)s2 << 10);
         wr16(s1, 0x116, 0);
-        s1[0x112] = 0;
+        s1[0x112] = 0; /* PS1-layout */
         v1b = v1b + a1b;
         wr16(s1, 0x18, (u32)v1b);
     }
     Camera_replace_queued_command((s32)RING_ADDR);
-    s1[9] = 0xD;
+    s1[9] = 0xD; /* PS1-layout */
     wr16(s1, 0xA, (u32)s2 << 8);
     st->success++;
     return 1;
@@ -516,9 +516,9 @@ static void want_scratch(const Fx *fx, const ScLit *sl, const u8 *init, u8 *want
         return;
     {
         u8 pt[8];
-        u32 x = rd16u(init + 0x14), y = rd16u(init + 0x16), z = rd16u(init + 0x18);
+        u32 x = rd16u(init + 0x14), y = rd16u(init + 0x16), z = rd16u(init + 0x18); /* PS1-layout */
 
-        memcpy(pt, init + 0x14, 8);
+        memcpy(pt, init + 0x14, 8); /* PS1-layout */
         if (fx->stage >= 3) {
             const s16 *V = fx->vec;
             s32 d = ((s16)fx->ang - (s16)fx->off116 + 0x200) >> 10; /* +0x116 whatever the class */
@@ -538,7 +538,7 @@ static void want_scratch(const Fx *fx, const ScLit *sl, const u8 *init, u8 *want
             }
             wr16(pt, 2, y - 0x98u);
         }
-        memcpy(want + 0xC0 - SP_LO, pt, 8);
+        memcpy(want + 0xC0 - SP_LO, pt, 8); /* PS1-layout */
     }
     for (k = 0; k < 6; k++) /* the ceiling and wall probes pass the vector; the floor probes pass none: the words are cleared */
         wr16(want, 0x124 - SP_LO + 2u * k, fx->stage >= 3 ? 0u : (u32)(u16)fx->vec[k]);
@@ -562,14 +562,14 @@ static void build_want(const Fx *fx, const ScLit *sl, const u8 *init, u8 *want) 
         u8 *r = want;
         s32 y = fx->floor + 0x98;
 
-        wr16(r, 0x14, rd16u(init + 0x14) + (u32)fx->dx);
+        wr16(r, 0x14, rd16u(init + 0x14) + (u32)fx->dx); /* PS1-layout */
         wr16(r, 0x16, (u32)y);
         wr32(r, 0x20, (u32)y << 16);
         wr16(r, 0x56, (u32)fx->turn << 10);
         wr16(r, 0x116, 0);
-        r[0x112] = 0;
-        wr16(r, 0x18, rd16u(init + 0x18) + (u32)fx->dz);
-        r[9] = 0xD;
+        r[0x112] = 0; /* PS1-layout */
+        wr16(r, 0x18, rd16u(init + 0x18) + (u32)fx->dz); /* PS1-layout */
+        r[9] = 0xD; /* PS1-layout */
         wr16(r, 0xA, (u32)fx->turn << 8);
         wr32(want + REC_LEN, 0, 0);     /* Camera_command_head */
         wr32(want + REC_LEN, 4, 1);     /* Camera_command_count */
