@@ -1048,12 +1048,12 @@ void func_80101CB0(StgRec *obj) {
         break;
     }
     case 1:
-        STG_SET_BYTE_QUAD(obj->f0C, obj->f0D, obj->f0E, obj->f0F, 0x32, 0, 0, 0); /* a countdown word at 0x0C */
+        ((StgStepHdl *)obj)->f0C = 0x32;
         obj->f04++;
         break;
     case 2:
-        cnt = *(s32 *)((u8 *)obj + 0xC) - 1; /* PS1-layout */
-        *(s32 *)((u8 *)obj + 0xC) = cnt; /* PS1-layout */
+        cnt = ((StgStepHdl *)obj)->f0C - 1;
+        ((StgStepHdl *)obj)->f0C = cnt;
         if (cnt == 0) {
             func_80017C30(2);
             obj->f04++;
