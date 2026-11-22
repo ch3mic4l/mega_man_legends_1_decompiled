@@ -134,7 +134,7 @@ typedef struct StgWave {
 } StgWave;
 PS1_LAYOUT(StgWave, 0x8);
 
-/* The halfwords at 0x308..0x30F of a StgRec as one area. The timed step handlers of family F164 (st00 func_80107060 and its copies)
+/* The halfwords at 0x308..0x30F of a StgRec as one area. The timed step handlers of family F164 (st00 Stg_interactive_object_talk and its copies)
  * form its address once at the top (addiu a0,s0,0x308 before the switch) and store the f30C/f30E pair through it (sw 0x4(a0));
  * the D7 R1 ruling of 2026-11-11 allows that typed one-use pointer. A view of the fields f308..f30E: (StgArea308 *)((u8 *)r + 0x308), tagged PS1-layout. */
 typedef struct StgArea308 {
@@ -370,7 +370,7 @@ STATIC_ASSERT(STG_OFF(StgEffect308, f320) == 0x18, stg_effect_308_off_18);
     STG_REC_308_EFFECT \
     u16 f328;       /* 0x328, unsigned flags (lhu); st0c Stg_track_player_pitch and others read it as (s16)r->f328 (lh) and compare it with the signed (s16)r->f368. Its address is also handed on (a sub-record): pass (u8 *)r + 0x328 */ \
     u16 f32A;       /* 0x32A */ \
-    u16 f32C;       /* 0x32C, unsigned: st06 flag bits (lhu); signed uses read it as (s16)r->f32C (lh), e.g. st11 func_801058E8 and func_80105F7C */ \
+    u16 f32C;       /* 0x32C, unsigned: st06 flag bits (lhu); signed uses read it as (s16)r->f32C (lh), e.g. st11 Stg_turning_actor_fire_burst and func_80105F7C */ \
     u16 f32E;       /* 0x32E */ \
     s16 f330;       /* 0x330 */ \
     s16 f332;       /* 0x332 */ \
@@ -750,7 +750,7 @@ STATIC_ASSERT(STG_OFF(StgTurnGateRec, gate) == 0x2C, stgturngaterec_off_gate);
 
 /* A kind that copies one of f180[0..2] into +0xC4 as one eight-byte SVECTOR copy: the st0a/st0c/st10/st11 shooters and their
  * walking kin. The reader of those +0xC4 positions is func_80030418 (it subtracts the record's +0xC4/+0xC6/+0xC8 from the
- * player's); the walker (st0a func_8010A6C0) calls it right after the f180[0] copy. The probe func_80030628 these kinds also call
+ * player's); the walker (st0a Stg_turning_actor_check_attack) calls it right after the f180[0] copy. The probe func_80030628 these kinds also call
  * reads the positions at +0x14/+0x16/+0x18 instead and writes its turned offset through its fourth argument, not at +0xC4. */
 typedef struct StgProbeRec {
     STG_REC_HEAD_PREFIX
@@ -988,8 +988,8 @@ typedef struct {
 } StgChase348;
 PS1_LAYOUT(StgChase348, 0x14);
 
-/* The four halfwords at 0x308..0x30F (StgRec f308, f30A, f30C, f30E) as one group, as the F164 step handlers (st09 func_8010A68C,
- * st1d func_80113788) reach it from one base held in a register (PS1-layout: offsets from 0x308; reach it as
+/* The four halfwords at 0x308..0x30F (StgRec f308, f30A, f30C, f30E) as one group, as the F164 step handlers (st09 Stg_interactive_object_talk,
+ * st1d Stg_interactive_object_talk) reach it from one base held in a register (PS1-layout: offsets from 0x308; reach it as
  * (StgHalves308 *)((u8 *)r + 0x308)). */
 typedef struct {
     u16 f0;         /* 0x00 (StgRec f308) */

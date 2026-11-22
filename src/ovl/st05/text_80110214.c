@@ -25,7 +25,7 @@ void func_80105C18(s32);
 s32 func_8003648C(void *, u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void func_801168C0(StgRec *);
+void Stg_leash_obj_hover(StgRec *);
 void func_801267B0(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
@@ -113,7 +113,7 @@ extern s16 D_800B55F4;
 extern u8 D_800B55F8;
 extern s8 D_800B5318;
 extern s8 D_800B5319;
-void func_801021F4(TitleCtl *arg0);
+void St05_step_title_scene_channel_ramp(TitleCtl *arg0);
 void func_80102374(TitleCtl *h);
 extern s8 D_800B5224[];
 extern s16 D_80137DA8;
@@ -735,8 +735,9 @@ void func_80110B78(StgRec *rec) {
 extern u32 D_80131364[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
-/* Saves pos2, fix2 and rot2; calls D_80131364[f03](rec, f28); if f00 & 2, func_8002C8CC(rec, 0xC, 0x200, 0). */
-void func_80110B98(ObjHdr *h) {
+/* Saves pos2, fix2 and rot2; calls D_80131364[f03](rec, f28); if f00 & 2, func_8002C8CC(rec, 0xC, 0x200, 0).
+ * Entry of the kind table D_8012D944: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
+void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     s32 context_address;
 
@@ -756,8 +757,9 @@ void func_80110B98(ObjHdr *h) {
 extern u8 D_80131374[];
 /* Init of a stage object (kind not known): mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210, f64 = 0x40,
  * f78 = D_80131374, the object put on the ground (func_80048E6C, f20 its 16.16 copy), f360 = 0xA, f44 = 0x80, f354.x = 0x80;
- * the sub-record at +0x348, f350/f352 and the work fields cleared. Same form as st0c func_80105794 and st08 func_8010683C. */
-void func_80110C64(StgRec *obj) {
+ * the sub-record at +0x348, f350/f352 and the work fields cleared. Same form as st0c func_80105794 and st08 Stg_talk_npc_setup.
+ * Called by Stg_talk_npc_step (f08 0) and the overlay's other NPC states: the talking NPC's shared set-up (ground height, scale, colour, f78 row). */
+void Stg_talk_npc_setup(StgRec *obj) {
     s32 height;
 
     obj->f54 = 0;

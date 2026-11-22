@@ -28,7 +28,7 @@ void func_80105C18(s32);
 s32 func_8003648C(void *, u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void func_801168C0(StgRec *);
+void Stg_leash_obj_hover(StgRec *);
 void func_801267B0(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
@@ -116,7 +116,7 @@ extern s16 D_800B55F4;
 extern u8 D_800B55F8;
 extern s8 D_800B5318;
 extern s8 D_800B5319;
-void func_801021F4(TitleCtl *arg0);
+void St05_step_title_scene_channel_ramp(TitleCtl *arg0);
 void func_80102374(TitleCtl *h);
 extern s8 D_800B5224[];
 extern s16 D_80137DA8;
@@ -407,7 +407,7 @@ void func_80110A00(StgRec *arg0);
 void func_80110B78(StgRec *arg0);
 extern u32 D_80131364[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_80110B98(ObjHdr *h);
+void Stg_actor_slot_run(ObjHdr *h);
 void func_80111430(u8 *arg0, u8 arg1);
 void func_80111450(u8 *arg0, u8 arg1);
 extern u32 D_8013136C[];
@@ -427,9 +427,9 @@ void func_80114CA0(StgRec *arg0);
 void func_80115DD8(StgRec *r);
 extern u32 D_801317DC[];
 typedef void StgFnW(StgRec *, u32);
-void func_80116768(StgRec *arg0);
+void Stg_leash_obj_wander(StgRec *arg0);
 void Stg_leash_obj_release(StgRec *arg0);
-void func_8011699C(StgRec *arg0);
+void Stg_leash_obj_pick_wander(StgRec *arg0);
 extern u32 D_801317FC[];
 void func_801169F0(ObjHdr *arg0);
 extern u32 D_80131808[];
@@ -456,7 +456,7 @@ void func_80118684(StgRec *arg0);
 extern u32 D_801318D8[];
 void St05_run_paprika_scene(StgRec *arg0);
 void func_801187DC(StgRec *arg0);
-void func_80118BD0(StgRec *arg0);
+void St05_step_paprika_turning_trail(StgRec *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80118D1C(StgRec *arg0);
 extern u32 D_801318F4[];
@@ -616,9 +616,9 @@ void func_8011A7C8(u8 *arg0, u8 *sub);
 void func_8011B094(StgRec *arg0);
 void func_8011B52C(StgRec *arg0);
 void func_8011B8F0(StgRec *arg0);
-void func_8011C9B0(StgRec *);
+void Stg_spawn_downtown_actor_shot(StgRec *);
 s32 func_8011D0E8(StgRec *, s32, s32);
-void func_8011BCF4(StgRec *arg0);
+void Stg_step_downtown_burst_fire(StgRec *arg0);
 void St05_step_ground_wave(StgRec *);
 void func_8011BF0C(StgRec *arg0);
 extern u32 D_80131A5C[];
@@ -670,8 +670,8 @@ extern u32 D_80132288[];
 void func_80124B7C(StgRec *arg0);
 void func_80124C8C(StgRec *arg0);
 void func_80124E28(u8 *arg0, s16 arg1);
-void func_80124E88(StgRec *arg0);
-void func_801251FC(StgRec *arg0);
+void St05_init_actor_at_floor(StgRec *arg0);
+void St05_step_slot_actor_tumble(StgRec *arg0);
 extern u32 D_801322A0[];
 void func_80125354(StgRec *arg0);
 void func_80125390(StgRec *arg0);
@@ -715,7 +715,7 @@ void func_801272A0(StgRec *arg0);
 void func_801272A8(StgRec *arg0);
 extern u32 D_80137618[];
 void func_801272B0(ObjHdr *h);
-/* The record func_801272EC sets up (PS1-layout, offsets in the comments): +0x18 is a MATRIX whose rotation part is five words, +0x44 the PS1 address of a
+/* The record Stg_tile_cube_init sets up (PS1-layout, offsets in the comments): +0x18 is a MATRIX whose rotation part is five words, +0x44 the PS1 address of a
  * 12-byte table entry (Model_table_entry on the model at +0x14) that receives eight colour words picked by the byte at +3. */
 typedef struct {
     u8 f00;
@@ -737,8 +737,8 @@ u8 *Model_table_entry(u32, u32);
 #define CUBE_W(o, n, v) (*PS1_P(u32, (o)->f44 + (n)) = (v))
 /* Sets up the record: bit 1 and 2 of its first byte, the bank wrapper on +3, an identity matrix turned about Y by the byte at +0xC, the colour 0x808080 at +0x40, and
  * (after the counter at +8 goes up by one) the table entry of the model at +0x14, whose words are filled with the colour pattern of kind +3 (0..3). */
-void func_801272EC(StgRec *arg0);
-void func_801275A4(StgRec *arg0);
+void Stg_tile_cube_init(StgRec *arg0);
+void Stg_tile_cube_wait_event_set(StgRec *arg0);
 void func_801278C8(StgRec *arg0);
 void func_801278D0(StgRec *arg0);
 extern u32 D_80137644[];
@@ -833,7 +833,7 @@ void Stg_stage_slots_run(ObjHdr *arg0);
 void func_80129DCC(StgRec *arg0);
 extern u32 D_80137754[];
 void func_8012A920(ObjHdr *h);
-void func_8012AA30(StgRec *arg0);
+void St05_step_actor_flag_670_wait(StgRec *arg0);
 extern u32 D_801378A0[];
 void func_8012B078(ObjHdr *arg0);
 void func_8012B298(StgRec *arg0);
@@ -938,36 +938,34 @@ typedef struct {
 PS1_LAYOUT(Ent6, 6);
 
 
-/* For the record's signed byte f0F (the row of D_801379E4, whose list and pairs words hold
- * addresses). Walks the Ent6 list from the row's list until an entry with x == 0, calling
- * St05_spawn_kind_1F(r, x, z, sub, flat (0 when the entry's flat is 0), index) for each; then walks
- * the halfword pairs (x, z) from the row's pairs until a 0 x, calling St05_spawn_kind_1F(r, x, z, 4, 0, 0)
- * for each. */
-void func_8012B544(StgRec *r) {
+/* Spawns kind 0x1F objects from the selected scene row. The first
+ * terminated list supplies full placements; the second supplies
+ * coordinate pairs for variant 4. */
+void St05_spawn_kind_1F_rows(StgRec *parent) {
     Ent6 *e;
     s16 *rec;
     s32 i;
     u16 x; /* the entry's x as the original keeps it, a halfword loaded unsigned: a u32/s32 local changes 29 lines and shrinks the function from 316 to 308 bytes */
 
-    e = PS1_P(Ent6, D_801379E4[*(s8 *)&r->f0F].list);
+    e = PS1_P(Ent6, D_801379E4[*(s8 *)&parent->f0F].list);
     x = e->x;
     i = 0;
     if (e->x != 0) {
         do {
             /* the call is repeated in both arms: one call with a shared flat argument compiles differently (the original stores 0 or the flag at 0x10(sp) per arm, and the first arm passes the cached x) */
             if (e->flat == 0) {
-                St05_spawn_kind_1F(r, (s16)x, e->z, e->sub, 0, i & 0xFF);
+                St05_spawn_kind_1F(parent, (s16)x, e->z, e->sub, 0, i & 0xFF);
             } else {
-                St05_spawn_kind_1F(r, e->x, e->z, e->sub, e->flat, i & 0xFF);
+                St05_spawn_kind_1F(parent, e->x, e->z, e->sub, e->flat, i & 0xFF);
             }
             i++;
             e++;
             x = e->x;
         } while (e->x != 0);
     }
-    rec = PS1_P(s16, D_801379E4[*(s8 *)&r->f0F].pairs);
+    rec = PS1_P(s16, D_801379E4[*(s8 *)&parent->f0F].pairs);
     while (*rec != 0) {
-        St05_spawn_kind_1F(r, (s16)(u16)*rec, rec[1], 4, 0, 0);
+        St05_spawn_kind_1F(parent, (s16)(u16)*rec, rec[1], 4, 0, 0);
         rec += 2;
     }
 }
@@ -996,7 +994,7 @@ void func_8012B680(StgRec *obj) {
 
 /* Walks the Ent6 line list of stage entry r->f0F up to x == 0: the first line whose band (n * 64 around the player's midpoint) holds
  * the player and which lies between pl->pos2 and r->pos is the hit. Returns 0 for no hit, 1 when it is not the next gate f0C, else
- * f0C++ and 3 (more gates follow) or 2 (the last). func_8012BF74 switches on the result. */
+ * f0C++ and 3 (more gates follow) or 2 (the last). St05_step_timed_trial switches on the result. */
 #ifdef NON_MATCHING
 u8 St05_test_gate_crossed(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1096,29 +1094,27 @@ typedef struct {
 PS1_LAYOUT(Row16, 16);
 extern Row16 D_800C1B98[];
 
-/* Insertion into a sorted three-slot list (D_800C1B94, 16-byte records, group = signed f0F * 3).
- * Finds the first slot j (0 to 2) whose word .a is >= the record's word at +0x48, moves slots
- * j..1 down one place (the word .a and the four halfwords at +4 of each) and stores the +0x48
- * word in slot j. Returns j & 0xFF, or 3 when no slot qualifies. */
-s32 func_8012BA14(StgRec *r) {
-    s32 j;
-    s32 k;
-    s32 n;
-    s32 m;
+/* Inserts the completed time into the course's three sorted records.
+ * Returns its zero-based slot, or 3 when the time does not qualify. */
+s32 St05_insert_trial_time(StgRec *trial) {
+    s32 rank;
+    s32 field;
+    s32 slot;
+    s32 index;
 
-    for (j = 0; j < 3; j++) {
-        /* r->f48 is read at each use: caching it in a local changes 9 lines and grows the function from 296 to 316 bytes */
-        if (*(u32 *)((u8 *)r + 0x48) /* PS1-layout */ <= D_800C1B94[*(s8 *)&r->f0F * 3 + j].a) {
-            for (n = 2; j < n; n--) {
-                m = *(s8 *)&r->f0F * 3 + n;
-                D_800C1B94[m].a = D_800C1B94[m - 1].a;
-                for (k = 0; k < 4; k++) {
-                    /* the record index is rebuilt here (not kept in m): the halfword store makes the original reload the byte at 0xF each time; the Row16 subscripts keep (n - 1) from folding into the base */
-                    D_800C1B98[*(s8 *)&r->f0F * 3 + n].h[k] = D_800C1B98[*(s8 *)&r->f0F * 3 + n - 1].h[k];
+    for (rank = 0; rank < 3; rank++) {
+        /* trial->f48 is read at each use: caching it in a local changes 9 lines and grows the function from 296 to 316 bytes */
+        if (*(u32 *)((u8 *)trial + 0x48) /* PS1-layout */ <= D_800C1B94[*(s8 *)&trial->f0F * 3 + rank].a) {
+            for (slot = 2; rank < slot; slot--) {
+                index = *(s8 *)&trial->f0F * 3 + slot;
+                D_800C1B94[index].a = D_800C1B94[index - 1].a;
+                for (field = 0; field < 4; field++) {
+                    /* the record index is rebuilt here (not kept in index): the halfword store makes the original reload the byte at 0xF each time; the Row16 subscripts keep (slot - 1) from folding into the base */
+                    D_800C1B98[*(s8 *)&trial->f0F * 3 + slot].h[field] = D_800C1B98[*(s8 *)&trial->f0F * 3 + slot - 1].h[field];
                 }
             }
-            D_800C1B94[*(s8 *)&r->f0F * 3 + j].a = *(u32 *)((u8 *)r + 0x48) /* PS1-layout */;
-            return j & 0xFF; /* the original masks the slot to a byte; without the mask 3 lines differ */
+            D_800C1B94[*(s8 *)&trial->f0F * 3 + rank].a = *(u32 *)((u8 *)trial + 0x48) /* PS1-layout */;
+            return rank & 0xFF; /* the original masks the slot to a byte; without the mask 3 lines differ */
         }
     }
     return 3;

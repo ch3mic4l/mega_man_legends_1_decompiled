@@ -57,7 +57,7 @@ void func_801063A4(StgRec *arg0);
 u8 *func_80031618(void);
 s32 func_8004B414(u8 *rec);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
-void func_80106424(StgRec *arg0);
+void St09_step_actor_impact_lunge(StgRec *arg0);
 extern u8 D_8011DF08[];
 s32 func_80106C44(StgRec *arg0);
 void func_80051B68(u8 *, s32, s32, u32);
@@ -74,11 +74,11 @@ extern u8 D_8011DFB8[];
 s32 Stg_react_pick_weighted(StgRec *arg0);
 extern u32 D_8011DFBC[];
 typedef void StgFnV1(StgRec *, s32);
-void func_80109ED4(ObjHdr *h);
+void Stg_actor_slot_run(ObjHdr *h);
 s32 func_8003648C(void *arg0, u8 *arg1);
 extern u32 D_8011DFC4[];
 typedef void StgU8Fn(u8 *);
-void func_8010A574(StgRec *arg0, s32 arg1);
+void Stg_interactive_object_run(StgRec *arg0, s32 arg1);
 void func_8010A9B0(u8 *arg0);
 void func_8010B998(u8 *arg0);
 void func_8010BE0C(StgRec *arg0);
@@ -367,44 +367,45 @@ void func_80115898(ObjHdr *h) {
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_80115A0C(StgRec *arg0);
-/* Init: mask 6 ORed into f00; the 8 bytes at +0xAC = the 8 bytes of pos; f54, f58, the word at +0x64, f70, the word at +0x74 = 0; func_8002F9C4 with a byte 0; f6E = 0x400, fB4 = 0x808080, f08 = 1; the halfwords at +0xCC and +0xD8, f78, f09 and the halfword at +0xA, and the word at +0xBC = 0; halfwords at +0xD0, +0xD2, +0xD4, +0xD6 = f0C, f0D, (s8)f0E, (s8)f0F; halfword at +0xDA = f56. RotMatrix of the 3 halfwords at +0x54 into the matrix at +0x8C, scaled by 0x200 on each axis (ScaleMatrix); ends with func_80115A0C. */
-void func_801158E4(StgRec *r) {
+/* Sets up the pacing object's timers, speed and starting yaw from
+ * its map fields. Builds the scaled matrix and runs the first update. */
+void St09_init_pacing_object(StgRec *obj) {
     VECTOR scale;
     u8 flag;
-    MATRIX *mat;
+    MATRIX *matrix;
 
     flag = 0;
-    r->f00 |= 6;
-    *(Bytes8 *)((u8 *)r + 0xAC) = *(Bytes8 *)&r->pos; /* PS1-layout: the 8 bytes at 0xAC */
-    r->f54 = 0;
-    r->f58 = 0;
-    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
-    STG_SET_BYTE_QUAD(r->f70, r->f71, r->f72, r->f73, 0, 0, 0, 0);
-    STG_SET_BYTE_QUAD(r->f74, r->f75, r->f76, r->f77, 0, 0, 0, 0);
-    func_8002F9C4((u8 *)r, &flag);
-    mat = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout: the matrix from 0x8C */
-    r->f6E = 0x400;
-    r->fB4 = 0x808080;
-    r->f08 = 1;
-    *(s16 *)((u8 *)r + 0xCC) = 0; /* PS1-layout: halfword at 0xCC */
-    STG_SET_BYTE_PAIR_HALF(r->fD8, r->fD9, 0);
-    r->f78 = 0;
-    r->f09 = 0;
-    STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
-    STG_SET_HALF_PAIR(r->fBC, r->fBE, 0, 0);
-    *(s16 *)((u8 *)r + 0xD0) = r->f0C; /* PS1-layout */
-    *(s16 *)((u8 *)r + 0xD2) = r->f0D; /* PS1-layout */
+    obj->f00 |= 6;
+    *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)&obj->pos; /* PS1-layout: the 8 bytes at 0xAC */
+    obj->f54 = 0;
+    obj->f58 = 0;
+    STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
+    STG_SET_BYTE_QUAD(obj->f70, obj->f71, obj->f72, obj->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(obj->f74, obj->f75, obj->f76, obj->f77, 0, 0, 0, 0);
+    func_8002F9C4((u8 *)obj, &flag);
+    matrix = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout: the matrix from 0x8C */
+    obj->f6E = 0x400;
+    obj->fB4 = 0x808080;
+    obj->f08 = 1;
+    *(s16 *)((u8 *)obj + 0xCC) = 0; /* PS1-layout: halfword at 0xCC */
+    STG_SET_BYTE_PAIR_HALF(obj->fD8, obj->fD9, 0);
+    obj->f78 = 0;
+    obj->f09 = 0;
+    STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
+    STG_SET_HALF_PAIR(obj->fBC, obj->fBE, 0, 0);
+    *(s16 *)((u8 *)obj + 0xD0) = obj->f0C; /* PS1-layout */
+    *(s16 *)((u8 *)obj + 0xD2) = obj->f0D; /* PS1-layout */
     /* the narrow (s8) cast is kept: the plain form (no cast) drops the sll/sra 24 sign extension of f0E and changes 10 lines, shrinking the function from 296 to 288 bytes */
-    *(s16 *)((u8 *)r + 0xD4) = (s8)r->f0E; /* PS1-layout */
+    *(s16 *)((u8 *)obj + 0xD4) = (s8)obj->f0E; /* PS1-layout */
     /* the narrow (s8) cast is kept: the plain form (no cast) drops the sll/sra 24 sign extension of f0F and changes 12 lines, shrinking the function from 296 to 288 bytes */
-    *(s16 *)((u8 *)r + 0xD6) = (s8)r->f0F; /* PS1-layout */
-    STG_SET_BYTE_PAIR_HALF(r->fDA, r->fDB, r->f56);
-    RotMatrix((SVECTOR *)((u8 *)r + 0x54), mat); /* PS1-layout: the rotation, 3 halfwords from 0x54 */
+    *(s16 *)((u8 *)obj + 0xD6) = (s8)obj->f0F; /* PS1-layout */
+    STG_SET_BYTE_PAIR_HALF(obj->fDA, obj->fDB, obj->f56);
+    RotMatrix((SVECTOR *)((u8 *)obj + 0x54), matrix); /* PS1-layout: the rotation, 3 halfwords from 0x54 */
     scale.vx = 0x200;
     scale.vy = 0x200;
     scale.vz = 0x200;
-    ScaleMatrix(mat, &scale);
-    func_80115A0C(r);
+    ScaleMatrix(matrix, &scale);
+    func_80115A0C(obj);
 }
 
 extern u32 D_8011E310[];

@@ -55,7 +55,7 @@ void func_801063A4(StgRec *arg0);
 u8 *func_80031618(void);
 s32 func_8004B414(u8 *rec);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
-void func_80106424(StgRec *arg0);
+void St09_step_actor_impact_lunge(StgRec *arg0);
 extern u8 D_8011DF08[];
 s32 func_80106C44(StgRec *arg0);
 void func_80051B68(u8 *, s32, s32, u32);
@@ -72,11 +72,11 @@ extern u8 D_8011DFB8[];
 s32 Stg_react_pick_weighted(StgRec *arg0);
 extern u32 D_8011DFBC[];
 typedef void StgFnV1(StgRec *, s32);
-void func_80109ED4(ObjHdr *h);
+void Stg_actor_slot_run(ObjHdr *h);
 s32 func_8003648C(void *arg0, u8 *arg1);
 extern u32 D_8011DFC4[];
 typedef void StgU8Fn(u8 *);
-void func_8010A574(StgRec *arg0, s32 arg1);
+void Stg_interactive_object_run(StgRec *arg0, s32 arg1);
 void func_8010A9B0(u8 *arg0);
 void func_8010B998(u8 *arg0);
 void func_8010BE0C(StgRec *arg0);
@@ -429,31 +429,33 @@ void func_80117300(StgRec *r) {
 
 #define IDX_ROW(i) (((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i])
 
+/* Drives three tile offsets between their lower and upper limits.
+ * Each tile keeps its own direction and delay. */
 /* Walks the three entries (bytes 5 and 8 per entry, the tile index at 0xC + 2 * i). The tile index is read as `((u16 *)r + i)[6]` and the
  * state tested by a switch: a stepped 2-byte cursor folds the 0xC into its base register, and an if/else chain puts the state-1 test between
  * the two bodies. */
-void func_80117354(StgRec *rec) {
+void St09_step_three_tile_offsets(StgRec *rec) {
     u8 *r = (u8 *)rec;
     u32 i;
 
     for (i = 0; i < 3; i++) {
-        u8 *e = r + i; /* PS1-layout: per-entry bytes at 5 (delay) and 8 (state) */
+        u8 *entry = r + i; /* PS1-layout: per-entry bytes at 5 (delay) and 8 (state) */
 
-        if (e[5] != 0) { /* PS1-layout */
-            e[5] -= 1; /* PS1-layout */
+        if (entry[5] != 0) { /* PS1-layout */
+            entry[5] -= 1; /* PS1-layout */
             continue;
         }
-        switch (*(s8 *)(e + 8)) { /* PS1-layout */
+        switch (*(s8 *)(entry + 8)) { /* PS1-layout */
         case 0:
             IDX_ROW(((u16 *)r + i)[6]).b -= 3; /* PS1-layout */
             if ((s16)IDX_ROW(((u16 *)r + i)[6]).b < -0x2FF) { /* PS1-layout */
-                e[8] = 1; /* PS1-layout */
+                entry[8] = 1; /* PS1-layout */
             }
             break;
         case 1:
             IDX_ROW(((u16 *)r + i)[6]).b += 3; /* PS1-layout */
             if ((s16)IDX_ROW(((u16 *)r + i)[6]).b >= -0x180) { /* PS1-layout */
-                e[8] = 0; /* PS1-layout */
+                entry[8] = 0; /* PS1-layout */
             }
             break;
         }
@@ -494,8 +496,9 @@ extern u32 D_80098934[];
 
 /* Texture scroll step: with the row's scene flag set, emits DR_MOVE pairs
  * that rotate a 16x64 and an 8x32 VRAM strip by the phase (f0C 2 or 1 skips one strip), then steps the phase
- * (state) by the row's step, up or down by f0B, wrapping at 64. Copies in st0e, st11 and st14. */
-void func_801174E0(StgRec *rec) {
+ * (state) by the row's step, up or down by f0B, wrapping at 64. Copies in st0e, st11 and st14.
+ * Slot 1 of the scroll record's two-entry table D_8011E41C: scrolls two VRAM texture strips by its phase while the row's scene flag is set. */
+void Stg_vram_strip_scroll(StgRec *rec) {
     s32 row_index = rec->f03;
     s32 phase = rec->state;
     u32 *ot;

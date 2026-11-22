@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-void st13__func_80102600(StgRec *);
+void st13__Stg_step_launched_object_blink_out(StgRec *);
 #define REC 0x1a0000u
 #define CHILD 0x1b0000u
 #define SIZE 0x358u
@@ -65,7 +65,7 @@ static void release_rec(int k,long long a){FT_CHECK(k==FTP_18D8);observe(RELEASE
  * ordered movement/conversion calls, and the final allocation/release path.
  * Callee doubles record record/child snapshots and change lifetime and yaw
  * to expose reads moved across a call. Table rows stay within real extents. */
-void functest_st13_func_80102600(void){
+void functest_st13_Stg_step_launched_object_blink_out(void){
     static const u32 flags[]={0,0x02000000,0x04000000,0x08000000,0x10000000,0x20000000,0x3e000000,(1u << 31)};
     static const u8 lives[]={0,1,14,15,29,30,31,127,128,255};
     static const s16 angles[]={-32768,-1,0,1,4095,32767};
@@ -120,7 +120,7 @@ void functest_st13_func_80102600(void){
             model[0]=0;expect(RELEASE,REC,0);
         }
         memcpy(ps1ram+REC,initial,SIZE);memcpy(ps1ram+CHILD,initial_child,SIZE);
-        st13__func_80102600((StgRec *)(ps1ram+REC));
+        st13__Stg_step_launched_object_blink_out((StgRec *)(ps1ram+REC));
         FT_CHECK(cursor==count);FT_CHECK(!memcmp(ps1ram+REC,model,SIZE));FT_CHECK(!memcmp(ps1ram+CHILD,child,SIZE));
     }
     ft_hook_debris=od;ft_gen_hook=og;ft_hook_st13_hit=oh;ft_hook_pool=op;

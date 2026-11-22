@@ -8,7 +8,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
-void st06__func_80108F6C(StgRec *);
+void st06__Stg_hopper_chase_player(StgRec *);
 #define REC 0x140000u
 #define WIN 0x600u
 static u8 expected[WIN];
@@ -62,11 +62,11 @@ static void exercise(Case c) {
     put16(expected+0x56,(u16)(c.seed*173));memcpy(ps1ram+REC,expected,WIN);
     if(c.state==0) { expected[0xa]=1;put16(expected+0x44,0xc0);put16(expected+0x66,0x18);expected[0xac]=9; }
     phase=0;change=c.changes;subflags=c.flags;height_result=c.height;hit_result=c.hit;turn_result=c.turn;
-    case_id=c.seed;st06__func_80108F6C((StgRec *)(ps1ram+REC));
+    case_id=c.seed;st06__Stg_hopper_chase_player((StgRec *)(ps1ram+REC));
     if(c.state<2) { FT_CHECK(phase==4);finish(); } else FT_CHECK(phase==0);
     FT_CHECK(memcmp(ps1ram+REC,expected,WIN)==0);
 }
-void functest_st06_func_80108F6C(void) {
+void functest_st06_Stg_hopper_chase_player(void) {
     static const u8 states[]={0,1,2,127,255};
     static const s32 heights[]={-32768,-1,0,1,32767,0x12348000};
     static const s32 gaps[]={-17,-16,-1,0,1,16,17};

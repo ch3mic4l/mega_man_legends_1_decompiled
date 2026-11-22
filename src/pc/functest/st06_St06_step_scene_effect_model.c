@@ -9,7 +9,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st06__func_801157A0(StgFx *);
+void st06__St06_step_scene_effect_model(StgFx *);
 extern s32 D_800C4C58;
 static s32 scene;
 #define WIN 0x600
@@ -46,7 +46,7 @@ static long long call(int kind, long long a, long long b, long long c) {
     if (mode != 0) D_800C4C58 = mode == 2 ? 4 : 3;
     return 0;
 }
-void functest_st06_func_801157A0(void) {
+void functest_st06_St06_step_scene_effect_model(void) {
     u8 saved[WIN];
     FtGenHook *oldhook = ft_gen_hook;
     unsigned a, b, i;
@@ -67,7 +67,7 @@ void functest_st06_func_801157A0(void) {
         memcpy(expected + 0x34, expected + 0x1C, 16);
         memcpy(expected + 0x5C, expected + 0x54, 8);
         emit(FTG_2488, 0, 0);
-        st06__func_801157A0((StgFx *)active);
+        st06__St06_step_scene_effect_model((StgFx *)active);
         FT_CHECK(cursor == count && memcmp(active, expected, WIN) == 0);
         FT_CHECK(D_800C4C58 == scene);
     }

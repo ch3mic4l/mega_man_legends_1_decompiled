@@ -7,7 +7,7 @@
 # Flutter's field (stage 3 area 2), whose controller st03 St03_step_area_2_scene_select starts scene 8 with flags 1 and 2 set; a press script for pc_game --press-file.
 # Stage 6 area 1 door 0 -> stage 15 area 2 door 0 -> stage 6 area 0, down the stairs, door 2 -> stage 5 (walks out1, back1). Stage 5: talk to Tron on the lamp post (the
 # kind 9 talk point at (1836, 5215); her text sets event 0x640), then to Paprika (kind 0x2A at (2028, 5215)): with 0x640 set st05 St05_step_paprika_idle takes the chain that sets
-# 0x641, and the area controller func_80106CCC sets flag 1 (pass ~85380). Then stage 5 door 0 -> stage 4 door 0 -> stage 3 area 2 (walk roll1): scene 8, flag 0x1F.
+# 0x641, and the area controller St05_step_tron_paprika_area sets flag 1 (pass ~85380). Then stage 5 door 0 -> stage 4 door 0 -> stage 3 area 2 (walk roll1): scene 8, flag 0x1F.
 # Stage 3 area 2: north to Roll (kind 5 at (5921, 20278)) and talk (UP,3 then CIRCLE): st03 func_8010ACFC sets event 0x604, the controller (state 2) starts scene 8
 # with scene state 4, and Roll's scene sets flags 6 and 0xB (the card; pass ~90520, in control facing the sub-gate).
 # Button timings only; no game data. Made from walks and hand-placed presses; walks roll1 (doorroute.py walk from pass 85400) and card1 (from 88700, cut at 88810), then hand presses.

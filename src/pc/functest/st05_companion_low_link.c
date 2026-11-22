@@ -2,7 +2,7 @@
  * st05's stage objects set up by St05_init_near_object_with_companion take a companion from the 16-slot pool (func_80031418) and keep its address in the
  * sub-record's +0x44 (the word at object +0x36C). When the pool is full the link is 0 (Redux and the PC both show it on the uptown
  * attack, pass 7345, m7-lowram2), and the handlers follow it untested: the PS1 reads and writes low RAM and play goes on. This test runs
- * the two reachable follows on an object whose link is 0: func_801132AC state 2 (the companion's byte +0xD read) and Stg_step_tracking_fire's
+ * the two reachable follows on an object whose link is 0: Stg_step_aimed_companion_release state 2 (the companion's byte +0xD read) and Stg_step_tracking_fire's
  * phase 2 (bytes +9 and +0xA..+0xB written) and phase 3 (byte +0xD read), each with low RAM's byte 0xD equal to 1 and to 0. The
  * expectation is the original's stores, made on a copy of the whole RAM; the stores into low RAM must land at addresses 0x9..0xB. */
 #include "functest.h"
@@ -11,7 +11,7 @@
 #include "ovl/stgrec.h"
 #include <string.h>
 
-void st05__func_801132AC(StgRec *obj);
+void st05__Stg_step_aimed_companion_release(StgRec *obj);
 void st05__Stg_step_tracking_fire(StgRec *obj);
 
 #define OBJ 0x1F0000u
@@ -46,7 +46,7 @@ static void check(void (*fn)(StgRec *)) {
     FT_CHECK(memcmp(ps1ram, expected, sizeof expected) == 0);
 }
 
-/* func_801132AC, state 2: waits for the companion's byte +0xD to be 1 */
+/* Stg_step_aimed_companion_release, state 2: waits for the companion's byte +0xD to be 1 */
 static void case_132ac(u8 low_d) {
     setup(1, low_d);
     expected[OBJ + 0xA] = 2;
@@ -57,7 +57,7 @@ static void case_132ac(u8 low_d) {
         put16(expected + SUB + 4, 8);     /* countdown */
         expected[OBJ + 0xE] |= 0x10;
     }
-    check(st05__func_801132AC);
+    check(st05__Stg_step_aimed_companion_release);
 }
 
 /* Stg_step_tracking_fire with the step byte 4 (no step arm), bit 6 of +0xF and bit 9 of the flags clear, the counter +6 at 0 */

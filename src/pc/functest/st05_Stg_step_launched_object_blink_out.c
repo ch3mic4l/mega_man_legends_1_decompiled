@@ -3,7 +3,7 @@
  * func_801131FC's assembly, including each mask, velocity gate, table arm,
  * signed timer/flicker boundary and effect allocation result. Guarded full
  * images at ordered calls also check reloads after motion/position callees. */
-/* m7-fakematch4: a copy of st00_Stg_step_launched_object_blink_out.c (the same asm) with st0b's tables and same-overlay callees renamed by position. */
+/* m7-fakematch4: a copy of st00_Stg_step_launched_object_blink_out.c (the same asm) with st05's tables and same-overlay callees renamed by position. */
 #include "functest.h"
 #include "wraps.h"
 #include "runtime.h"
@@ -12,8 +12,8 @@
 #include "plwork.h"
 #include <stdint.h>
 #include <string.h>
-void st0b__func_80110EDC(StgRec *);
-extern u16 D_8011B728[],D_8011B72A[],D_8011B740[],D_8011B742[];
+void st05__Stg_step_launched_object_blink_out(StgRec *);
+extern u16 D_80132140[],D_80132142[],D_80132158[],D_8013215A[];
 #define BASE 0x140000u
 #define SIZE 0x420u
 #define R (ps1ram+BASE+16)
@@ -29,7 +29,7 @@ static u32 g32(unsigned o) { u32 v;memcpy(&v,e()+o,4);return v; }
 static void poke(unsigned o,u8 v) { e()[o]=R[o]=v; }
 static void image(void) { FT_CHECK(memcmp(ps1ram+BASE,expected,SIZE)==0); }
 static void common(void) {
-    unsigned table = PS1_A(e()[3]&0x80 ? D_8011B740 : D_8011B728)-PS1_KSEG0_BASE;
+    unsigned table = PS1_A(e()[3]&0x80 ? D_80132158 : D_80132140)-PS1_KSEG0_BASE;
     unsigned row = e()[0xF]*4u; /* fixture selector domain: rows 0..2 */
     p32(0x9C,0);
     if(g32(0x44)!=0 || (s16)g16(0x48)!=0) {
@@ -101,16 +101,16 @@ static void run(u32 flags,u8 state,u32 motion,u16 z,u8 variant,u8 selector,u8 ti
     if(flags&0x20000000) pending=0;
     else if(flags&(state?0x1C000000:0x1A000000)) { p32(0x9C,0); pending=6; }
     else { common(); }
-    st0b__func_80110EDC((StgRec *)R); FT_CHECK(pending==10); image();
+    st05__Stg_step_launched_object_blink_out((StgRec *)R); FT_CHECK(pending==10); image();
 }
-void functest_st0b_func_80110EDC(void) {
+void functest_st05_Stg_step_launched_object_blink_out(void) {
     static const u32 flags[]={0,1,0x02000000,0x04000000,0x08000000,0x10000000,0x20000000,0x3E000000,1u<<31};
     static const u8 timers[]={0x80,0xFF,0,1,2,14,15,16,29,30,31,127};
     static const s32 trig[]={-4096,0,1,4096,0x01000000};
     static const u8 selectors[]={0,1,2};
     static const u8 states[]={0,1,0x80,0xFF};
     u8 saved[SIZE],tables[0x40]; s16 saved_yaw=((PL_WORK *)D_800B51B0)->rot.y;
-    u8 *table=ps1ram+(PS1_A(D_8011B728)-PS1_KSEG0_BASE);
+    u8 *table=ps1ram+(PS1_A(D_80132140)-PS1_KSEG0_BASE);
     unsigned i,j,k,t;
     memcpy(saved,ps1ram+BASE,SIZE); memcpy(tables,table,sizeof(tables));
     for(i=0;i<sizeof(tables);i++) table[i]=(u8)(i*43+(i>>8)*17);
