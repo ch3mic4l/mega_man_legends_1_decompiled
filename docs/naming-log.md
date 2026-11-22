@@ -8881,3 +8881,23 @@ commits; their rows in `docs/naming.md` say `(proposed; stays func_...)` and giv
 21 MATCHING families stay named (63 functions, 11,928 B). `Stg_ground_obj_mode6_start`, `_mode2_after_shot` and `_mode3_start`
 take formlint's plain forms in st09 and st1a (byte-identical), st1a `Stg_ground_obj_take_push_hit` gets the figure for its NEEDED
 cast, and the st05/st08 track-actor copies get role names (`matrix`, `step_arg`, `motion`).
+
+## m7-stgsingle20fix r1
+
+Review fix of m7-stgsingle20 r1. Six st05 renames go back to their address names and stay proposals (review #1): lane1's
+m7-stgsingle18 claims declarations in `text_80110214.c` and `text_80110D38.c`, and its work is not on master yet. Both files are
+back to their content before m7-stgsingle20 r1 (lane1's own `St05_spawn_uptown_kind_32_pair` declaration stays). Reapply once
+m7-stgsingle18 is merged and its claim row is closed.
+
+| Address | Kept | Proposed |
+|---|---|---|
+| `st05 0x8010BFA4` | `func_8010BFA4` | `St05_step_offset_actor_animation_21` |
+| `st05 0x8010FF58` | `func_8010FF58` | `St05_update_mode_object` |
+| `st05 0x801100FC` | `func_801100FC` | `St05_step_raid_actor_animation_13` |
+| `st05 0x801103D8` | `func_801103D8` | `St05_update_objcall_counter_object` |
+| `st05 0x80110850` | `func_80110850` | `St05_update_objcall_mode_object` |
+| `st05 0x801107D8` | `func_801107D8` | `St05_step_vertical_accelerate` |
+
+The comments and local names of `func_8010BFA4` (`text_8010AECC.c`) and `func_8010FF58` / `func_801100FC` (`text_8010C8A0.c`)
+stay; those of `func_801103D8`, `func_80110850` and `func_801107D8` (`text_80110214.c`, claimed) are back to the earlier ones.
+The effect-spawner comments now name both caller paths (review #5).
