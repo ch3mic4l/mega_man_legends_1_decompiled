@@ -5135,6 +5135,7 @@ add rows of the table above here.
 
 | Address | Name | Kind | Source |
 | --- | --- | --- | --- |
+| `st06 0x80103304` | `St06_step_city_hall_actor_cues` | func | Behaviour (m7-stgsingle14 r1). Scene callback D_801239C0[7], installed by func_8010338C. Sets the f24 and f28 actors to states 4 and 2 at frame 0, requests screen fade 0xA at frame 0x3B and sets the f24 actor to state 1 at frame 0x59. |
 | `st05 0x80118748` | `St05_step_actor_at_fixed_pose` | func | Behaviour (m7-stgsingle14 r1). D_80131868[5] via func_801178EC sets fixed X and Z, copies position through func_80030150, sets heading 0x800 and starts D_80131890[0]. Subsequent calls run func_80032488. |
 | `st0d 0x801005B8` | `St0d_step_entry_flag_606_transition` | func | Behaviour (m7-stgsingle14 r1). Boat Shop entry table D_8010C33C[0]. Installs D_8010C780 and calls func_80100BA4(1), then consumes flag 0x606 and calls func_80100D54(0xD, 4) to stage the transition. |
 | `st06 0x80114880` | `St06_step_actor_scene_trigger` | func | Behaviour (m7-stgsingle14 r1). Stg_dispatch_and_queue_contact calls this after its state handler. D_801254C8 rows match the current scene selector and per-record frame from game_8001DDE4.c, then toggle the four-frame alternation of fFC. |

@@ -490,18 +490,18 @@ void func_80103280(StgHdlRec *h) {
     }
 }
 
-/* By the value of f10 (+0x10): at 0 sets f08 (+0x08) of the record at f24 to 4 and of the record at f28 to 2; at 0x3B calls
- * func_80017C30(0xA); at 0x59 sets f08 of the f24 record to 1. */
-void func_80103304(StgHdlRec *h) {
-    if (((StgRec *)h)->f10 == 0) {
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f08 = 4;
-        PS1_P(StgRec, ((StgRec *)h)->f28)->f08 = 2;
+/* Cue the linked City Hall actors when the scene begins, request screen fade
+ * 0xA at frame 0x3B and cue the first actor again at frame 0x59. */
+void St06_step_city_hall_actor_cues(StgHdlRec *scene) {
+    if (((StgRec *)scene)->f10 == 0) {
+        PS1_P(StgRec, ((StgRec *)scene)->f24)->f08 = 4;
+        PS1_P(StgRec, ((StgRec *)scene)->f28)->f08 = 2;
     }
-    if (((StgRec *)h)->f10 == 0x3B) {
+    if (((StgRec *)scene)->f10 == 0x3B) {
         func_80017C30(0xA);
     }
-    if (((StgRec *)h)->f10 == 0x59) {
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f08 = 1;
+    if (((StgRec *)scene)->f10 == 0x59) {
+        PS1_P(StgRec, ((StgRec *)scene)->f24)->f08 = 1;
     }
 }
 
