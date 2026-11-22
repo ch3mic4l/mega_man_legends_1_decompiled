@@ -838,7 +838,7 @@ extern u32 D_801378A0[];
 void func_8012B078(ObjHdr *arg0);
 void func_8012B298(StgRec *arg0);
 void func_8012B44C(StgRec *arg0);
-void func_8012B680(StgRec *arg0);
+void St05_set_trial_player_start_pose(StgRec *arg0);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 void func_8012B8FC(StgRec *arg0);
 void func_8001D854(u8);
@@ -913,7 +913,7 @@ void St05_step_timed_trial_setup(StgRec *obj) {
     case 2:
         if (D_80098A72 == 0) {
             func_8002EE90(0x18, 0x80);
-            func_8012B680(obj);
+            St05_set_trial_player_start_pose(obj);
             obj->state += 1;
         }
         break;

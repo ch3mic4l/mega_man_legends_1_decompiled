@@ -970,26 +970,25 @@ void St05_spawn_kind_1F_rows(StgRec *parent) {
     }
 }
 
-/* Sets the player record's kind = 3, f09 = 1 and bit 0x10 of fBD, then loads savedPos x/z and
- * savedRot y from the D_801379E4 row of the object's signed f0F; savedPos y = -1, savedFix
- * holds the same position in 16.16, and savedRot x/z and f448 are cleared. */
-void func_8012B680(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Load the player start position and yaw from the selected timed-trial row.
+ * Store the position in integer and 16.16 form and select the trial player mode. */
+void St05_set_trial_player_start_pose(StgRec *trial) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    pl->kind = 3;
-    pl->f09 = 1;
-    pl->fBD |= 0x10;
+    player->kind = 3;
+    player->f09 = 1;
+    player->fBD |= 0x10;
     /* f0F is read again for each row field: caching it in a local changes 41 lines (formlint) */
-    pl->savedPos.x = D_801379E4[(s8)obj->f0F].posX;
-    pl->savedPos.y = -1;
-    pl->savedPos.z = D_801379E4[(s8)obj->f0F].posZ;
-    pl->savedFix.x = (u32)pl->savedPos.x << 0x10;
-    pl->savedFix.y = 0xFFFF0000;
-    pl->savedFix.z = (u32)pl->savedPos.z << 0x10;
-    pl->savedRot.x = 0;
-    pl->savedRot.y = D_801379E4[(s8)obj->f0F].rotY;
-    pl->savedRot.z = 0;
-    pl->f448 = 0;
+    player->savedPos.x = D_801379E4[(s8)trial->f0F].posX;
+    player->savedPos.y = -1;
+    player->savedPos.z = D_801379E4[(s8)trial->f0F].posZ;
+    player->savedFix.x = (u32)player->savedPos.x << 0x10;
+    player->savedFix.y = 0xFFFF0000;
+    player->savedFix.z = (u32)player->savedPos.z << 0x10;
+    player->savedRot.x = 0;
+    player->savedRot.y = D_801379E4[(s8)trial->f0F].rotY;
+    player->savedRot.z = 0;
+    player->f448 = 0;
 }
 
 /* Walks the Ent6 line list of stage entry r->f0F up to x == 0: the first line whose band (n * 64 around the player's midpoint) holds
