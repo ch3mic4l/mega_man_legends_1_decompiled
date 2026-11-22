@@ -8797,3 +8797,15 @@ the claims. `Pool_flush_pending_frees` also crossed lane6's sections in st09 `te
 The reverts of the two mixed-unit commits (bca96d17f5, 7c9125f10d) leave no reapplied rename, so no historical claim or hard-log
 hunk is left in the range. Fixed in the rows: `func_8005382C` takes its offset table unless the low byte of `entry` is 0xFF; each spawn
 kind of `func_8002EA50` takes a slot from its own pool. The comments-only commit for `func_80067E6C` stays.
+## m7-stgpair4fix r1
+
+Fix round for m7-stgpair4 r1 (review `m7-stgpair4-r1-review.md`). Six of its 27 families are back to address names, each in new
+commits; their rows in `docs/naming.md` say `(proposed; stays func_...)` and give the reason:
+- `Stg_watch_spawn_list` (st09, st14): a family of 7 with the five copies named earlier, so lane6's.
+- `Stg_obj_links_check_hit` (st09, st1d): its renamed st09 callers keep D16 wide stores at +0xA and a formlint cast removal.
+- `Stg_ground_obj_mode6_set_walk_frames` (formlint findings) and `Stg_ground_obj_mode5_slide` (D12 identical arms).
+- The two FAKEMATCH families `Stg_ground_obj_mode6_walk` and `Stg_ground_obj_mode1_watch`, unnamed at stgpair4's BASE.
+
+21 MATCHING families stay named (63 functions, 11,928 B). `Stg_ground_obj_mode6_start`, `_mode2_after_shot` and `_mode3_start`
+take formlint's plain forms in st09 and st1a (byte-identical), st1a `Stg_ground_obj_take_push_hit` gets the figure for its NEEDED
+cast, and the st05/st08 track-actor copies get role names (`matrix`, `step_arg`, `motion`).
