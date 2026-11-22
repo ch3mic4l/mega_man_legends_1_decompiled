@@ -44,3 +44,7 @@ Stg_actor_slot_run = 0x80101224; // type:func
 Stg_spawn_cardon_scattered_bursts = 0x80108AE4; // type:func
 Stg_step_cardon_interaction_prompt = 0x80108E00; // type:func
 Stg_area_row_handler_run = 0x8010031C; // type:func
+Stg_lift_carry_player = 0x8010A798; // type:func
+Stg_lift_slide_to_limit = 0x8010A5D8; // type:func
+Stg_set_camera_by_stage = 0x8010AA3C; // type:func
+Stg_spawn_burst_square_and_finish = 0x8010AE2C; // type:func

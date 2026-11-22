@@ -161,3 +161,4 @@ Stg_walker_run = 0x801076BC; // type:func
 Stg_facing_actor_init = 0x8010ACB0; // type:func
 Stg_facing_actor_select_request = 0x8010AEC0; // type:func
 Stg_route_actor_check_links = 0x8010AAC0; // type:func
+Stg_circle_around_start_point = 0x8010AF9C; // type:func

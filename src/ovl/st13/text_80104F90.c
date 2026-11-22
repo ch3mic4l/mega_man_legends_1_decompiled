@@ -766,20 +766,15 @@ void func_80105F14(StgRec *obj) {
 
 extern u8 D_800B526D;
 
-/*
- * A per-frame step of a stage object that slides vertically (st13): the object's y (the halfword at +0x3A of f38) moves by the signed step f0E each frame.
- * Stages 0xE, 0x14 and 0x13 run a fixed number of frames (the counter f0D counts down to 0x30) and then play the sound 0xA and switch the object to
- * phase 3. Every other stage moves toward the limit in f2C: when the distance reaches 0x2E0 (first phase, f05 high nibble clear) or the limit is crossed
- * (later phases), the y is clamped back, the player's 0x40 flag in D_800B526D is cleared, the state clears and the sound 0x179 plays at the object.
- * The first-phase end also stores the y in D_800C1CA6 or D_800C1CA8 (by f0B); the later-phase end clears D_800C1CAA. The owner object is not known, so the name stays.
- * Argument: the object record. No return value.
- */
-void func_80106248(StgRec *obj) {
+/* A lift's slide: the object's y moves by f0E a frame; in stages 0xE, 0x14 and 0x13 for a fixed count (sound 0xA,
+ * phase 3), elsewhere toward the limit f2C, where it clamps, frees the player (flag 0x40 of D_800B526D) and plays sound
+ * 0x179. Also in st0e, st14. */
+void Stg_lift_slide_to_limit(StgRec *obj) {
     s32 dist;
     s32 new_y;
     s16 step; /* s16: the signed step is loaded as lbu + sll/sra 24 only through a halfword temp */
 
-    /* PS1-layout: the object's y (f38.y) is read and written as the unsigned halfword at +0x3A, as in func_80106408 */
+    /* PS1-layout: the object's y (f38.y) is read and written as the unsigned halfword at +0x3A, as in Stg_lift_carry_player */
     if (Game_stage[0] == STAGE_CARDON_RUINS || Game_stage[0] == STAGE_LAKE_RUINS || PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) /* one lhu over the stage and the area */ == STAGE_AREA(STAGE_CLOZER_RUINS, 0)) {
         if (obj->f0D != 0x30) {
             /* kept as written: cast `(s8)` removed changes 23 lines (448 -> 440 B) */
@@ -829,16 +824,12 @@ extern u16 D_800B55EA;
 extern s16 D_800B5206[];
 void func_80042314(u8 *);
 
-/*
- * A ramp step of a stage object (st13; the same code as st0e's func_8010A798 and st14's func_801028D8): the position's y (f38.y) moves by the signed step f0E each frame
- * toward the limit in f2C. Stages 0xE, 0x14 and 0x13 also move the player's counter (Player_work +0x43A, mirrored shifted up 16 into +0x42C); the other stages move
- * the globals D_800B55EA / D_800B55DC instead. On reaching the limit the player is released (func_80042314, the 0x40 flag of +0xBD or D_800B526D), the state clears and
- * the sound 0x177 plays at the object. Once the game is past the first phase (f05 high nibble set) the step only runs while the heading D_800B5206 is 0x7FF and ends by
- * distance (0x460) instead of at the limit, remembering the position in D_800C1CAA.
- * PS1-layout: Player_work +0x42C / +0x43A have no named fields, and the object's y is read and written as a plain halfword at +0x3A (the named f38.y lets cc1 hoist
- * the D_800B55EA load above the store; the halfword view keeps the original's order).
- */
-void func_80106408(StgRec *rec) {
+/* A lift step: the object's y moves by f0E a frame toward the limit f2C, carrying the player (Player_work +0x43A, or
+ * D_800B55EA in other stages); at the limit it frees the player (func_80042314), clears its state and plays sound 0x177.
+ * PS1-layout: Player_work +0x42C / +0x43A have no named fields, and the object's y is read and written as a plain halfword
+ * at +0x3A (the named f38.y lets cc1 hoist the D_800B55EA load above the store; the halfword view keeps the original's order).
+ * Also in st0e, st14. */
+void Stg_lift_carry_player(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 *p2c = &rec->f2C;
     s32 d;
@@ -905,11 +896,9 @@ extern s16 D_800C3560[], D_800C3562[], D_800C3564[], D_800C356A[];
 extern s8 D_800C356C;
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 
-/* Sets D_800C356C = 1, calls func_8001A050(0x179, &f38), then sets
- * D_800C356E/356F/3560/3562/3564/356A to one of four value sets chosen by Game_stage[0] == STAGE_CARDON_RUINS,
- * Game_stage[0] == STAGE_LAKE_RUINS, (s8)D_800C1B8B[0] != 0, else. Then writes req->b19 = 0xFF, b15 = 0, b18 =
- * 2 (req = D_800C3558) and f09 += 1. */
-void func_801066AC(StgRec *rec) {
+/* Plays sound 0x179 and loads a fixed camera entry (D_800C3560..D_800C3571, D_800C356C = 1) chosen by the stage, then
+ * f09++. Also in st0e, st14. */
+void Stg_set_camera_by_stage(StgRec *rec) {
     St13Req *req = (St13Req *)D_800C3558;
 
     D_800C356C = 1;
@@ -1036,10 +1025,9 @@ void func_80106A14(StgRec *rec) {
 void func_80052528(s32 arg0);
 void func_8010D9F8(s32, s32, s32, void *);
 
-/* While f0D != 0: f0D -= 1, func_80051B68(record, 5, -1, 0) and return. Otherwise calls
- * func_8010D9F8(0, k, 1, &p) 16 times (k = 4, 5 or 6) with p a copy of f38 lowered by 0x301 in y
- * and stepped by 0x3E in x/z around f38, then func_80052528(record), func_8001DA8C(0x60C) if f05
- * != 0, f08 = 2 and func_8001A050(0x114, &f38). */
+/* After the f0D delay, 16 calls of overlay-local func_8010D9F8(0, kind, 1, &p) (a stale instruction tail: the PC
+ * build stops there) on a square around a point 0x301 above the object, func_80052528, scene flag 0x60C when f05
+ * is set; then f08 = 2 and sound 0x114. Same body as st0e Stg_spawn_burst_square_and_finish and st14 func_80102F6C. */
 void func_80106A9C(StgRec *rec) {
     StgPos p;
 

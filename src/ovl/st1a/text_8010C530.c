@@ -725,7 +725,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_actor_init);
 #endif
 
 /* Per-frame step of a stage object (its kind is not known; the mode handlers are the table D_80131E5C, indexed by f09): saves the position, fixed-point position and rotation
- * (pos2, fix2, rot2), sets the colour halfword f15E to 0x4210 and copies the animation number fAC to fAD (the previous one), then runs func_8010DA60. Unless f08 is 2 it
+ * (pos2, fix2, rot2), sets the colour halfword f15E to 0x4210 and copies the animation number fAC to fAD (the previous one), then runs Stg_take_hit_stun_threshold. Unless f08 is 2 it
  * steps the chase record at +0x348 (StgChase348: func_8003648C, result stored in hit at +0x358), calls the mode handler, restarts the animation when fAC changed (func_800322A8; the plain tick
  * func_80032488 otherwise), runs Stg_ground_check_flags and func_8010DD24 and, with f00 bit 1 set, draws the object (func_8002C8CC).
  * The same function as st14's func_8010B840 (identical asm: tools/families.py). */
@@ -739,7 +739,7 @@ void func_8010D914(StgRec *rec) {
     rec->f15E = 0x4210;
     rec->fAD = rec->fAC;
     rec->f75 = rec->f74; /* PS1-layout: the byte after f74, copied */
-    func_8010DA60(rec);
+    Stg_take_hit_stun_threshold(rec);
     if (rec->f08 != 2) {
         tail->hit = func_8003648C(tail->chase, (u8 *)rec);
         PS1_FN(StgFn, D_80131E5C[rec->f09])(rec);
@@ -756,17 +756,10 @@ void func_8010D914(StgRec *rec) {
     }
 }
 
-/* Damage check: fB2 is decremented while nonzero; dmg is the low 24 bits of the word at +0x368
- * and 0 returns. With f09 == 6 or 8 it only calls func_8001A050(0xA3, &pos). With f09 == 7: f6E
- * is reduced by dmg, func_8001A050(0xA0, &pos) is called, f15E = 0x7FFF; at f6E <= 0 it fills a
- * func_80031618() record (kind 5, f2 0x80, f3 0, f38 = pos), calls func_80047148, sets f08 = 2,
- * f09 = 0, state = 0; else f386 += dmg and, if mask 0x20000000 of the word is set or f386 >= 16
- * times the limit (byte 9 of the type record), fAC = 5, func_8010DC90(rec), f09 = 8, state = 0.
- * For other f09, fB2 += dmg and the same two tests (the size test on fB2 in place of f386) set fAC = 3, fB2 = f386 =
- * 0, the word at
- * +0x378 = byte 0xB of the type record | 0x01000000, func_8010DC90(rec), f09 = 6, state = 0;
- * otherwise func_8001A050(0xA3, &pos). */
-void func_8010DA60(StgRec *r) {
+/* Hit test on the hit word at +0x368: ignored in f09 6 and 8 (sound 0xA3). Stunned (f09 7) it takes the damage from
+ * f6E and is defeated at 0 (an effect, func_80047148, f08 2) or recovers past a threshold (f09 8); otherwise the hits add
+ * up in fB2 and past 16 * byte 9 of its hit entry (or on mask 0x20000000) it is stunned (f09 6). Also in st14, st09. */
+void Stg_take_hit_stun_threshold(StgRec *r) {
     s32 dmg;
     u8 st;
     s32 hit;
@@ -2300,13 +2293,10 @@ void func_8011057C(u8 *rec) {
     func_80031824(rec);
 }
 
-/* When mask 0x20 of the byte at +0x3B4 is set: counts f1D8 down, and when it is already 0 picks
- * state 1, 2 or 3 from f3B2 & 0xF below 4, 7 and 10, else state = 0, fAC = 0 with
- * func_800322A8(rec, 0, 0), and reloads f1D8 = 0x78; while state is nonzero it sets fAC = 1 once
- * (func_800322A8), turns f56 by +0x20 (state 1) or -0x20 (state 2) mod 0x1000 and calls
- * func_8002FEA4(rec, f44, 0, 0). Whether or not that ran, when mask 0x10 of the byte at +0x3B4
- * is set it sets mask 0x20 there, f09 = 2, f0B = 0 and f1D8 = 0. */
-void func_8011059C(StgRec *rec) {
+/* The gunner's idle state (entry 0 of its f09 table): while mask 0x20 of f3B4 is set, every 0x78 frames it picks from
+ * f3B2 to stand, turn left or right, or walk, and steps that (func_8002FEA4); mask 0x10 of f3B4 (the player noticed)
+ * sets mask 0x20 and sends it to the attack state (f09 2). Also in st1d. */
+void Stg_gunner_wander(StgRec *rec) {
     u8 *s2 = (u8 *)rec + 0x348; /* PS1-layout */
     s16 t; /* NEEDED: `t` stays s16: as s32 it changes 17 differing lines, size 400 -> 396 B */
     u32 k;
@@ -2357,9 +2347,9 @@ void func_8011059C(StgRec *rec) {
     }
 }
 
-/* When f56 equals the halfword at +0x3AC: sets f09 = 0 and f1D8 = 0 and returns. Otherwise turns
- * f56 by +0x20 (f0C is 0) or -0x20 (f0C nonzero), mod 0x1000. */
-void func_8011072C(StgRec *obj) {
+/* Entry 1 of the gunner's f09 table: turns f56 by 0x20 a frame (direction by f0C) until it equals the home heading at
+ * +0x3AC, then goes idle (f09 0, f1D8 0). Also in st1d. */
+void Stg_gunner_turn_home(StgRec *obj) {
     s16 heading; /* NEEDED: `heading` stays s16: as s32 it changes 6 differing lines, size 76 -> 68 B */
 
     heading = obj->f56;
@@ -2377,7 +2367,7 @@ void func_8011072C(StgRec *obj) {
 }
 
 extern u32 D_80131F38[];
-void func_801110B4(StgRec *arg0, s32 arg1);
+void Stg_gunner_fire_shot(StgRec *arg0, s32 arg1);
 
 /* The timer words at record +0x1D8 (f1D8, f1DA, f1DC, f1DE) as one view: the original reaches f1DA..f1DE through a pointer kept in s1 (f1D8 itself is
  * stored both ways), so the three states below go through this view and the first and the last through the record. */
@@ -2391,13 +2381,11 @@ typedef struct {
 } Stg1D8;
 PS1_LAYOUT(Stg1D8, 8);
 
-/* Per frame. When mask 0x10 of the byte at +0x3B4 is set or f0B is nonzero, it adds
- * func_80031BEC(pos, D_800B51B0 pos, f56 & 0xFFF, 0x20) to f56 (masked 0xFFF) when f0B < 2,
- * calls func_8002FEA4 when f0B is 0, and while f1D8 is 0 calls D_80131F38[f03 & 0xF] and steps
- * the f0B 1, 2 and 3 sequences (f0E, fA7 == -1, the counters at +0x1DA..+0x1DE, func_801110B4,
- * func_8001A050); a nonzero f1D8 is decremented instead. When neither holds it clears f09, state
- * and f1D8. */
-void func_80110778(StgRec *rec) {
+/* The gunner's attack state (entry 2 of its f09 table): turns to the player and walks (f0B 0), runs the pattern pick
+ * (Stg_gunner_pick_attack by f03), then fires by f0B: 1 single shots while the animation runs, 2 a timed burst,
+ * 3 volleys of four (sounds 0x1BF..0x1C2), each through Stg_gunner_fire_shot; when the animation ends it returns to
+ * f0B 0 with a 0x2D-frame wait. Without mask 0x10 of f3B4 and with f0B 0 it clears f09, state and f1D8. Also in st1d. */
+void Stg_gunner_attack_step(StgRec *rec) {
     Stg1D8 *t = (Stg1D8 *)((u8 *)rec + 0x1D8); /* PS1-layout */
 
     if ((rec->f3B4 & 0x10) || (rec->f0B != 0)) {
@@ -2416,7 +2404,7 @@ void func_80110778(StgRec *rec) {
                 if ((s8)rec->f0E == 1) {
                     if (rec->fA6 != 4) {
                         if (t->f4 == 0) {
-                            func_801110B4(rec, 0);
+                            Stg_gunner_fire_shot(rec, 0);
                             t->f4 = 4 - (rec->f03 & 0xF);
                         } else {
                             t->f4 = t->f4 - 1;
@@ -2444,7 +2432,7 @@ void func_80110778(StgRec *rec) {
                 } else if ((s8)rec->f0E == 1) {
                     if (t->f2 != 0) {
                         if (t->f4 == 0) {
-                            func_801110B4(rec, 1);
+                            Stg_gunner_fire_shot(rec, 1);
                             t->f4 = 3;
                         } else {
                             t->f4 = t->f4 - 1;
@@ -2490,16 +2478,16 @@ void func_80110778(StgRec *rec) {
                         if (cnt != 1) {
                             if (t->f4 == 0) {
                                 func_8001A050(0x1C2, &rec->pos);
-                                func_801110B4(rec, 2);
+                                Stg_gunner_fire_shot(rec, 2);
                                 t->f2 = (u16)t->f2 - 1;
                                 t->f6 = t->f6 + 1;
-                                func_801110B4(rec, 2);
+                                Stg_gunner_fire_shot(rec, 2);
                                 t->f2 = (u16)t->f2 - 1;
                                 t->f6 = t->f6 + 1;
-                                func_801110B4(rec, 2);
+                                Stg_gunner_fire_shot(rec, 2);
                                 t->f2 = (u16)t->f2 - 1;
                                 t->f6 = t->f6 + 1;
-                                func_801110B4(rec, 2);
+                                Stg_gunner_fire_shot(rec, 2);
                                 t->f4 = 0x1E;
                                 t->f6 = t->f6 + 1;
                                 t->f2 = (u16)t->f2 - 1;
@@ -2540,10 +2528,10 @@ void func_80110778(StgRec *rec) {
     }
 }
 
-/* When f0B is 0, clears f1DC and f0E, then picks from f3B2 & 7. A value of 0 sets fAC = fAD = 2
- * and f0B = 1, 1..4 sets fAC = fAD = 3 and f0B = 2, and 5..7 sets fAC = fAD = 6 and f0B = 3.
- * Each arm then calls func_800322A8(rec, fAC, 0). */
-void func_80110C64(StgRec *obj) {
+/* Entry 0 of the gunner's attack-pattern table (by f03, called by Stg_gunner_attack_step): with f0B 0, picks from
+ * f3B2 & 7 the single (f0B 1), burst (f0B 2) or volley (f0B 3) pattern with its animation (func_800322A8).
+ * Also in st1d. */
+void Stg_gunner_pick_attack(StgRec *obj) {
     u32 choice;
 
     if (obj->f0B == 0) {
@@ -2629,11 +2617,9 @@ void func_80110D8C(StgRec *obj) {
     }
 }
 
-/* Adds func_80031BEC(pos, D_800B51C4, f56 & 0xFFF, 0x20) to f56 (masked 0xFFF). If mask 0x10 of
- * the byte at +0x3B4 is set, it sets f09 = 2, f0B = 0, f1D8 = 0, ORs mask 0x20 into that byte
- * and returns. Otherwise, if the low halfword of the func_80031BEC result is 0, it clears f09,
- * state and f1D8. */
-void func_80110E20(StgRec *r) {
+/* Entry 3 of the gunner's f09 table: turns f56 toward the player (func_80031BEC, step 0x20); mask 0x10 of f3B4 sends
+ * it to the attack state (f09 2), otherwise it goes idle (f09 0) once it faces the player. Also in st1d. */
+void Stg_gunner_face_player(StgRec *r) {
     s32 turn_step;
     u8 *flags;
 
@@ -2654,10 +2640,9 @@ void func_80110E20(StgRec *r) {
     }
 }
 
-/* When fA7 == -1 or state == 1, it sets state = 1, clears mask 0x04 of the byte at +0x3B4 and,
- * if fAD != 1, sets fAC = fAD = 1 and calls func_800322A8(rec, fAC, 0). It then sets f09 = 2,
- * f0B = 0, f1D8 = 0 and ORs mask 0x20 into the byte at +0x3B4. */
-void func_80110EB8(StgRec *r) {
+/* Entry 4 of the gunner's f09 table: once its animation has ended (fA7 -1) or state is 1, it sets animation 1
+ * (func_800322A8), clears mask 0x04 of f3B4, sets mask 0x20 and goes to the attack state (f09 2). Also in st1d. */
+void Stg_gunner_recover_to_attack(StgRec *r) {
     u8 *flags;
 
     flags = &r->f3B4;
@@ -2676,12 +2661,9 @@ void func_80110EB8(StgRec *r) {
     }
 }
 
-/* When f1D8 is 0, it takes a record from func_80031618 and, if one is returned, fills it (kind
- * 5, f2 0x80, f3 0x40, f0D, f38 from an entry of f180: entry 0 and f0D 3 when f1DD is 8, else
- * entry D_80131F44[f1DD * 2] and f0D D_80131F45[f1DD * 2]). When f1DD is 8 it also calls
- * func_80047148(rec, &f180[0]) and sets f08 = 2. It then sets f1D8 = 4 and increments f1DD. A
- * nonzero f1D8 is decremented instead. */
-void func_80110F54(StgRec *rec) {
+/* The gunner's defeat state (entry 5 of its f09 table): every 4 frames a kind 5 effect at one of its f180 points (from
+ * a small point table by the count f1DD); the eighth calls func_80047148 at f180[0] and sets f08 2. Also in st1d. */
+void Stg_gunner_defeat_bursts(StgRec *rec) {
     StgFx *fx;
     u8 idx;
     u8 *sub = (u8 *)rec + 0x1D8; /* PS1-layout: the sub-record at 0x1D8 (halfword timer, byte at +5 is f1DD) */
@@ -2720,13 +2702,10 @@ void func_80110F54(StgRec *rec) {
     rec->f1D8--;
 }
 
-/* Takes a record from func_80031518 and, if one is returned, sets kind 3, f2 1, f4 0 and fF
- * (0x10 after func_8001A050(0x1BE, pos) when mask 2 of value is clear, else 9). It computes cos
- * and sin of f56 plus an angle (0x800 plus a value from f6A of the tail at +0x348 by f03 & 0xF
- * when the low byte of value is 0, 0x800 when it is 1, else D_80131F54[f1DE]). It then places the
- * record at f180[0] (fF 0x10) or f180[1], runs func_8002FFC4 and sets PL_WORK fC4 from them,
- * ending in func_80030EE8(rec, &fC4, 0x30) or func_80030968(rec, player, 0x14, 0, 0xFF). */
-void func_801110B4(StgRec *obj, s32 value) {
+/* Fires one gunner shot: takes a kind 3 record from func_80031518, aims it from the gun point f180[0] or f180[1] on f56
+ * plus an angle chosen by `pattern` (0 single, 1 burst, 2 volley), with sound 0x1BE unless mask 2 of `pattern`, and
+ * starts it toward the player. Called by Stg_gunner_attack_step. Also in st1d. */
+void Stg_gunner_fire_shot(StgRec *obj, s32 value) {
     PL_WORK *pl;
     StgBurst *o;
     StgBurst *tmp;

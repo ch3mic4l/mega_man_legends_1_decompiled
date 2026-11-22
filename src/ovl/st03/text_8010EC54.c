@@ -1193,16 +1193,10 @@ typedef struct {
 } St03Cnt;
 PS1_LAYOUT(St03Cnt, 0xA);
 
-/* State 0: state = 1, the halfword at +0xC0 = 0x1E, f00 |= 2; when f0F has mask 0x40: f44 = 0, D_8011CB28 = 4, else f44 = 0x240, D_8011CB28 = 5; f4C = 0x16, f48 = 0,
- * the counter at +0xC4 = 1; falls into state 1.
- * State 1: t = entry [counter] of D_801172A4 (f0F mask 0x40) or D_80117274; D_8011CB18 = (t->x, 0, t->z); turn = func_80031BEC(pos, D_8011CB18, f56, 0x20), f48 = turn * 4,
- * f58 = (turn << 19) >> 20, f56 = (f56 + turn) & 0xFFF, func_8002FEA4(rec, f44, 0, f48). When pos lies inside the rectangle of t (offset from t->x - w/2, t->z - h/2 below w and h):
- * if the counter equals D_8011CB28 the flag mask 0x01 at +0xBC is set and f44, f46, f48, f54, f58 = 0; the counter then increments. The x/z difference to the old target is
- * stored back into D_8011CB18; when its squared length is 0x4001 or more f44 grows by f4C while f44 < 0x320, otherwise it shrinks by f4C while f44 >= 0x161.
- * After the switch, when the scratchpad halfword at +0x2 has its low two bits clear, up to 4 objects from func_80031618() are filled (byte 0 = 1, byte 2 = 0x83, byte 3 = 1,
- * halfwords 0x1C..0x20 = a point from func_8002FFC4(pos, fix, f56, three halfwords of D_801172CC at i * 8 + (halfword at +0xBE & 3) * 32)); the loop ends early when
- * func_80031618 returns NULL. */
-void func_801107FC(StgRec *rec) {
+/* Follows a waypoint route (one of two tables, by f0F mask 0x40): steers toward the current point's centre
+ * (func_80031BEC), speeds up far from it and slows near it, steps to the next point inside its rectangle and sets the
+ * done flag (mask 0x01 at +0xBC) and stops at the last one; every fourth frame up to 4 trail effects. Also in st04, st06. */
+void Stg_follow_waypoint_route(StgRec *rec) {
     St03Cnt *cnt = (St03Cnt *)((u8 *)rec + 0xBC); /* PS1-layout */
     St03Rect *t;
     s32 off;

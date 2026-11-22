@@ -8533,6 +8533,19 @@ clause saying the function keeps its address name was dropped where it was named
   object is not known yet (the kind-47 object, the tint-mode enemy, the walker's slots 6 and 7).
 - 299e3433fb is a `git revert` with git's default subject; d86537df9f puts back the historical rows of docs/claims.md and
   docs/hard*.md that tools/rename.py rewrote.
+## m7-stgpair1 r1
+
+- Named 66 stage families of 2 or 3 identical copies: 59 of 2 copies and 7 of 3, which is 139 functions and 75,464 linked bytes (35,412 B counting one copy per family). (m7-stgpair1fix r1: the st13 and st14 copies of `Stg_spawn_burst_square_and_finish` went back to `func_80106A9C` and `func_80102F6C`, since they call the overlay-local stale tail `func_8010D9F8`; now 65 families plus st0e alone, 137 functions, 73,816 B.) All are MATCHING. Each family has a short comment above every copy and a `docs/naming.md` row (section "m7-stgpair1 r1") that cites the table entry or the behaviour behind the name.
+- Kinds named through their tables:
+  - The st00/st09 child actor and the st00/st09 two-child actor with its states.
+  - The st1a/st1d gunner.
+  - The st09/st1d linked-object actor (`Stg_obj_init_links`'s mode table `D_8011DDD4` and f09 table `D_8011DDE8`).
+  - The st13/st00 +0x4E0 actor (`Stg_actor4e0_*`, mode table `D_801185D0`, f09 table `D_801185DC`).
+  - The st0e/st13/st14 lift helpers.
+- Kept st09 `func_80112E7C`'s FAKEMATCH marker on the old name `func_801012B4`: lane6 edits the line above it (`tools/branchclash.py`).
+- Kept st02 `text.c`'s cross-reference to `st09:func_8010D838` (`Stg_take_hit_stun_threshold`) for the same reason.
+- History docs (`docs/hard*.md`, `docs/fakematch-census.md`, old `docs/claims.md` rows) keep the address names.
+- The stgfn2 FUNCTIONAL leftovers are unchanged: st13 and st14 `func_8010D9F8` are stale st0e tails, and st03 `func_8010D3E4` hits the ptrorder file-growth stop.
 ## m7-mainname8 r1
 
 Named 44 finished main functions (6,016 B) and 15 data symbols. Clarified comments or local identifiers in 21 more functions.
@@ -8553,3 +8566,8 @@ Fix round of m7-stgname6's review (2026-11-21). The st0c copies of seven family 
 (`Stg_actor_slot_run`) and `func_80105794` (`Stg_talk_npc_setup`). Proposal, for after lane1's claim closes: give these seven st0c
 copies the family names above (owner of the file: lane1). The names-table rows of m7-stgname6 no longer list the st0c addresses.
 The `Stg_throwable_run` purpose lines now name the `PS1_FN` table each copy calls.
+## m7-stgpair1fix r1
+- st13 `func_80106A9C` and st14 `func_80102F6C` (824 B each) keep their address names: their 16 calls go to overlay-local
+  `func_8010D9F8`, a stale instruction tail with a PC stop hook, not to `Stg_fx_spawn_radial_burst`. The st0e copy keeps
+  `Stg_spawn_burst_square_and_finish`: its own body calls `Stg_fx_spawn_radial_burst` 16 times on a square of 0x3E steps.
+- Comments of all three copies and the stale-tail comments in st13 and st14 now name the actual callee.

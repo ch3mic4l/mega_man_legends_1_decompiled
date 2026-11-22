@@ -8,7 +8,7 @@
 #include "runtime.h"
 #include "ovl/stgrec.h"
 #include <string.h>
-void st13__func_80111E90(StgRec *);
+void st13__Stg_actor4e0_wait_for_flag(StgRec *);
 #define BASE 0x140000u
 #define WIN 0x580u
 static u8 expected[WIN];
@@ -51,10 +51,10 @@ static void exercise(unsigned phase, unsigned bits, u16 count, u32 damage, u32 d
     if (phase == 0) { expected[0xA] = 1; expected[0xAC] = 0; put16(0x4E8, 0); put16(0x4E4, 15); }
     wanted = (phase <= 1 && (bits & 0x80) == 0);
     if (phase <= 1 && (bits & 0x80)) tail();
-    st13__func_80111E90((StgRec *)(ps1ram + BASE));
+    st13__Stg_actor4e0_wait_for_flag((StgRec *)(ps1ram + BASE));
     FT_CHECK(calls == wanted && memcmp(ps1ram + BASE, expected, WIN) == 0);
 }
-void functest_st13_func_80111E90(void) {
+void functest_st13_Stg_actor4e0_wait_for_flag(void) {
     static const u16 counters[] = {0, 1, 15, 0x7FFF, 0x8000, 0xFFFF};
     static const u32 damages[] = {0, 1, 0x00800000, 0x01000000, (0xFFu << 24), (0xFFu << 24) | 1u};
     static const u32 distances[] = {0, 0x3BD06, 0x3BD07, 0x3BD08, 0x7FFFFFFFu, 0xFFFFFFFFu};
