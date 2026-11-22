@@ -18,149 +18,152 @@ void Stg_npc_pick_mode_by_distance(StgRec *arg0);
 void Stg_npc_turn_back_after_hits(StgRec *arg0, s32 arg1);
 void Stg_npc_set_turn_rate(StgRec *arg0, s32 arg1);
 
-/* The same body as st1b func_801054DC (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 add func_80031BEC(player pos, own pos, f56, f64) to f56, 4 and 5 play
- * animations 4 and 3, 6 hold 0x258 above the ground, 8 turn by func_80031D5C). `probe` is the value the probe helper fills in and its consumer reads; its meaning
- * is not read. The actor is unidentified, so it keeps its address name. */
-void func_8010C698(StgRec *actor, s32 param) {
+/* The roaming NPC's state handler: slot 0 of its two-entry table (slot 1 `Stg_talk_npc_step`), run on f08. 0 setup; 1 walks on the
+ * ground turning by the +0x348 rates (to 2 when f09 == 0); 2 waits (back to 1 when f09 == 0xA); 3 turns to the player and walks;
+ * 4 takes off when fA4 is 0 or 8 (sound 0x109, animation 4, f46 = -0x100: up, negative Y is up); 5 animation 3 once fA7 < 0; 6 hovers
+ * at the ground height - 0x258 (f46 -0x100 while pos.y is greater, 0x40 while less); 8 turns f56 to f66, then 6. `probe` takes the
+ * collision bits of `Stg_npc_move_or_free` (or a turn, or the target height); a non-zero low byte of that call's result (the record
+ * was freed) returns at once, else the word at +0x348 is cleared at the end. */
+void Stg_roaming_npc_step(StgRec *npc, s32 param) {
     u32 probe;
     s32 turn;
     s32 ground_y;
     s32 ground_y2;
     s32 ground_y3;
     s32 turn_8;
-    u8 *sub = (u8 *)actor + 0x348; /* PS1-layout */
+    u8 *sub = (u8 *)npc + 0x348; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 anim_frame;
-    s32 actor_y;
+    s32 npc_y;
 
-    switch (actor->f08) {
+    switch (npc->f08) {
     case 0:
-        Stg_talk_npc_setup(actor);
-        func_800322A8((u8 *)actor, 1, 0);
-        func_8010CDB0(actor, 0U);
-        func_8010CD90(actor, 1U);
-        actor->f08 = 1;
+        Stg_talk_npc_setup(npc);
+        func_800322A8((u8 *)npc, 1, 0);
+        func_8010CDB0(npc, 0U);
+        func_8010CD90(npc, 1U);
+        npc->f08 = 1;
         break;
     case 1:
-        actor->f54 = (actor->f54 + *(u16 *)(sub + 0x18)) & 0xFFF; /* PS1-layout */
-        actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
-        actor->f58 = (actor->f58 + *(u16 *)(sub + 0x1C)) & 0xFFF; /* PS1-layout */
+        npc->f54 = (npc->f54 + *(u16 *)(sub + 0x18)) & 0xFFF; /* PS1-layout */
+        npc->f56 = (npc->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
+        npc->f58 = (npc->f58 + *(u16 *)(sub + 0x1C)) & 0xFFF; /* PS1-layout */
         /* NEEDED: Removing the byte mask changes 40 lines (1088 -> 1084 B). */
-        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) {
+        if (Stg_npc_move_or_free(npc, &probe) & 0xFF) {
             return;
         }
-        ground_y = func_80048E6C((u8 *)actor);
-        actor->pos.y = ground_y;
-        actor->f20 = (u32)ground_y << 0x10;
+        ground_y = func_80048E6C((u8 *)npc);
+        npc->pos.y = ground_y;
+        npc->f20 = (u32)ground_y << 0x10;
         if (probe != 0) {
-            Stg_npc_set_turn_rate(actor, probe);
+            Stg_npc_set_turn_rate(npc, probe);
         }
-        Stg_npc_pick_mode_by_distance(actor);
-        func_80032488(actor);
-        if (actor->f09 == 0) {
-            actor->f08 = 2;
+        Stg_npc_pick_mode_by_distance(npc);
+        func_80032488(npc);
+        if (npc->f09 == 0) {
+            npc->f08 = 2;
         } else {
-            actor->f09 = actor->f09 - 1;
+            npc->f09 = npc->f09 - 1;
         }
         break;
     case 2:
-        if (actor->f09 == 0xA) {
-            Stg_npc_set_turn_rate(actor, 0);
-            actor->f08 = 1;
-            actor->f09 = rand() & 0x3F;
+        if (npc->f09 == 0xA) {
+            Stg_npc_set_turn_rate(npc, 0);
+            npc->f08 = 1;
+            npc->f09 = rand() & 0x3F;
         }
-        Stg_npc_pick_mode_by_distance(actor);
-        actor->f09 = actor->f09 + 1;
+        Stg_npc_pick_mode_by_distance(npc);
+        npc->f09 = npc->f09 + 1;
         break;
     case 3:
         /* NEEDED: Dropping the signed halfword cast changes 40 lines (1088 -> 1080 B). */
-        turn = (s16)func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&actor->pos, actor->f56, actor->f64);
+        turn = (s16)func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&npc->pos, npc->f56, npc->f64);
         probe = turn;
-        actor->f56 = (actor->f56 + turn) & 0xFFF;
+        npc->f56 = (npc->f56 + turn) & 0xFFF;
         /* NEEDED: Removing the byte mask changes 38 lines (1088 -> 1084 B). */
-        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) {
+        if (Stg_npc_move_or_free(npc, &probe) & 0xFF) {
             return;
         }
-        ground_y2 = func_80048E6C((u8 *)actor);
-        actor->pos.y = ground_y2;
-        actor->f20 = (u32)ground_y2 << 0x10;
+        ground_y2 = func_80048E6C((u8 *)npc);
+        npc->pos.y = ground_y2;
+        npc->f20 = (u32)ground_y2 << 0x10;
         if (probe != 0) {
-            Stg_npc_set_turn_rate(actor, probe);
+            Stg_npc_set_turn_rate(npc, probe);
         }
-        Stg_npc_pick_mode_by_distance(actor);
+        Stg_npc_pick_mode_by_distance(npc);
         goto animate;
     case 4:
-        anim_frame = actor->fA4;
+        anim_frame = npc->fA4;
         if (anim_frame == 0 || anim_frame == 8) {
-            func_8001A050(0x109, &actor->pos);
-            func_800322A8((u8 *)actor, 4, 0);
-            func_8010CDB0(actor, 1U);
-            func_8010CD90(actor, 1U);
-            actor->f46 = -0x100;
-            actor->f74 = 1;
-            actor->f08 = actor->f08 + 1;
+            func_8001A050(0x109, &npc->pos);
+            func_800322A8((u8 *)npc, 4, 0);
+            func_8010CDB0(npc, 1U);
+            func_8010CD90(npc, 1U);
+            npc->f46 = -0x100;
+            npc->f74 = 1;
+            npc->f08 = npc->f08 + 1;
         } else {
-            func_80032488(actor);
+            func_80032488(npc);
         }
         /* NEEDED: Removing the byte mask changes 36 lines (1088 -> 1084 B). */
-        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) {
+        if (Stg_npc_move_or_free(npc, &probe) & 0xFF) {
             return;
         }
-        ground_y3 = func_80048E6C((u8 *)actor);
-        actor->pos.y = ground_y3;
-        actor->f20 = (u32)ground_y3 << 0x10;
+        ground_y3 = func_80048E6C((u8 *)npc);
+        npc->pos.y = ground_y3;
+        npc->f20 = (u32)ground_y3 << 0x10;
         if (probe != 0) {
-            Stg_npc_set_turn_rate(actor, probe);
+            Stg_npc_set_turn_rate(npc, probe);
         }
         break;
     case 5:
-        if (actor->fA7 < 0) {
-            func_800322A8((u8 *)actor, 3, 0);
-            func_8010CDB0(actor, 1U);
-            func_8010CD90(actor, 0U);
-            actor->f08 = actor->f08 + 1;
+        if (npc->fA7 < 0) {
+            func_800322A8((u8 *)npc, 3, 0);
+            func_8010CDB0(npc, 1U);
+            func_8010CD90(npc, 0U);
+            npc->f08 = npc->f08 + 1;
         } else {
-            func_80032488(actor);
+            func_80032488(npc);
         }
         /* NEEDED: Removing the byte mask changes 34 lines (1088 -> 1084 B). */
-        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) {
+        if (Stg_npc_move_or_free(npc, &probe) & 0xFF) {
             return;
         }
         if (probe != 0) {
-            Stg_npc_set_turn_rate(actor, probe);
+            Stg_npc_set_turn_rate(npc, probe);
         }
         break;
     case 6:
-        actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
+        npc->f56 = (npc->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
         /* NEEDED: Dropping the signed halfword cast changes 33 lines (1088 -> 1080 B). */
-        probe = (s16)func_80048E6C((u8 *)actor) - 0x258;
-        actor_y = actor->pos.y;
-        if (probe < (u32)actor_y) {
-            actor->f46 = -0x100;
-        } else if ((u32)actor_y < probe) {
-            actor->f46 = 0x40;
+        probe = (s16)func_80048E6C((u8 *)npc) - 0x258;
+        npc_y = npc->pos.y;
+        if (probe < (u32)npc_y) {
+            npc->f46 = -0x100;
+        } else if ((u32)npc_y < probe) {
+            npc->f46 = 0x40;
         } else {
-            actor->f46 = 0;
+            npc->f46 = 0;
         }
         /* NEEDED: Removing the byte mask changes 30 lines (1088 -> 1084 B). */
-        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) {
+        if (Stg_npc_move_or_free(npc, &probe) & 0xFF) {
             return;
         }
-        if (probe != 0 || (actor->f09 & 0x3F) == 0) {
-            Stg_npc_set_turn_rate(actor, probe);
+        if (probe != 0 || (npc->f09 & 0x3F) == 0) {
+            Stg_npc_set_turn_rate(npc, probe);
         }
-        Stg_npc_turn_back_after_hits(actor, probe);
-        actor->f09 = actor->f09 + 1;
+        Stg_npc_turn_back_after_hits(npc, probe);
+        npc->f09 = npc->f09 + 1;
         goto animate;
     case 8:
-        turn_8 = func_80031D5C(actor->f66, actor->f56, actor->f64);
+        turn_8 = func_80031D5C(npc->f66, npc->f56, npc->f64);
         probe = turn_8;
-        actor->f56 = (actor->f56 + turn_8) & 0xFFF;
+        npc->f56 = (npc->f56 + turn_8) & 0xFFF;
         if (turn_8 == 0) {
-            actor->f08 = 6;
+            npc->f08 = 6;
         }
     animate:
-        func_80032488(actor);
+        func_80032488(npc);
         break;
     }
     *(u32 *)sub = 0;

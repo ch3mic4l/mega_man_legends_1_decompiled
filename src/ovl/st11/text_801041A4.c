@@ -142,139 +142,144 @@ s32 Stg_npc_move_or_free(StgRec *arg0, u32 *arg1);
 void Stg_npc_set_turn_rate(StgRec *, s32);
 void Stg_npc_pick_mode_by_distance(StgRec *arg0);
 void Stg_npc_turn_back_after_hits(StgRec *, s32);
-/* The same function as st05's func_80110D38 (identical asm: tools/families.py). */
-void func_801041A4(StgRec *obj, s32 unused) {
-    u32 record;
+/* The roaming NPC's state handler: slot 0 of its two-entry table (slot 1 `Stg_talk_npc_step`), run on f08. 0 setup; 1 walks on the
+ * ground turning by the +0x348 rates (to 2 when f09 == 0); 2 waits (back to 1 when f09 == 0xA); 3 turns to the player and walks;
+ * 4 takes off when fA4 is 0 or 8 (sound 0x109, animation 4, f46 = -0x100: up, negative Y is up); 5 animation 3 once fA7 < 0; 6 hovers
+ * at the ground height - 0x258 (f46 -0x100 while pos.y is greater, 0x40 while less); 8 turns f56 to f66, then 6. `probe` takes the
+ * collision bits of `Stg_npc_move_or_free` (or a turn, or the target height); a non-zero low byte of that call's result (the record
+ * was freed) returns at once, else the word at +0x348 is cleared at the end. */
+void Stg_roaming_npc_step(StgRec *npc, s32 unused) {
+    u32 probe;
     u8 *sub;
     PL_WORK *pl;
-    s32 y;
-    s32 fa4;
-    s32 py;
+    s32 ground_y;
+    s32 anim_frame;
+    s32 npc_y;
 
-    sub = (u8 *)obj + 0x348; /* PS1-layout */
+    sub = (u8 *)npc + 0x348; /* PS1-layout */
     pl = (PL_WORK *)D_800B51B0;
-    switch (obj->f08) {
+    switch (npc->f08) {
     case 0:
-        Stg_talk_npc_setup(obj);
-        func_800322A8((u8 *)obj, 1, 0);
-        func_801048BC((u8 *)obj, 0);
-        func_8010489C((u8 *)obj, 1);
-        obj->f08 = 1;
+        Stg_talk_npc_setup(npc);
+        func_800322A8((u8 *)npc, 1, 0);
+        func_801048BC((u8 *)npc, 0);
+        func_8010489C((u8 *)npc, 1);
+        npc->f08 = 1;
         break;
     case 1:
-        obj->f54 = ((u16)obj->f54 + *(u16 *)(sub + 0x18)) & 0xFFF; /* PS1-layout */
-        obj->f56 = ((u16)obj->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
-        obj->f58 = ((u16)obj->f58 + *(u16 *)(sub + 0x1C)) & 0xFFF; /* PS1-layout */
+        npc->f54 = ((u16)npc->f54 + *(u16 *)(sub + 0x18)) & 0xFFF; /* PS1-layout */
+        npc->f56 = ((u16)npc->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
+        npc->f58 = ((u16)npc->f58 + *(u16 *)(sub + 0x1C)) & 0xFFF; /* PS1-layout */
         /* the & 0xFF on Stg_npc_move_or_free's result is kept in all five tests of this function: without it 44 lines change (1088 -> 1068 bytes) */
-        if (Stg_npc_move_or_free(obj, &record) & 0xFF) {
+        if (Stg_npc_move_or_free(npc, &probe) & 0xFF) {
             return;
         }
-        y = func_80048E6C((u8 *)obj);
-        obj->pos.y = y;
-        obj->f20 = (u32)y << 16;
-        if (record != 0) {
-            Stg_npc_set_turn_rate(obj, record);
+        ground_y = func_80048E6C((u8 *)npc);
+        npc->pos.y = ground_y;
+        npc->f20 = (u32)ground_y << 16;
+        if (probe != 0) {
+            Stg_npc_set_turn_rate(npc, probe);
         }
-        Stg_npc_pick_mode_by_distance(obj);
-        func_80032488(obj);
-        if (obj->f09 == 0) {
-            obj->f08 = 2;
+        Stg_npc_pick_mode_by_distance(npc);
+        func_80032488(npc);
+        if (npc->f09 == 0) {
+            npc->f08 = 2;
         } else {
-            obj->f09--;
+            npc->f09--;
         }
         break;
     case 2:
-        if (obj->f09 == 0xA) {
-            Stg_npc_set_turn_rate(obj, 0);
-            obj->f08 = 1;
-            obj->f09 = rand() & 0x3F;
+        if (npc->f09 == 0xA) {
+            Stg_npc_set_turn_rate(npc, 0);
+            npc->f08 = 1;
+            npc->f09 = rand() & 0x3F;
         }
-        Stg_npc_pick_mode_by_distance(obj);
-        obj->f09++;
+        Stg_npc_pick_mode_by_distance(npc);
+        npc->f09++;
         break;
     case 3:
         /* the (s16) is kept: without it 40 lines change (1088 -> 1080 bytes) */
-        record = (s16)func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos, obj->f56, obj->f64);
-        obj->f56 = ((u16)obj->f56 + record) & 0xFFF;
-        if (Stg_npc_move_or_free(obj, &record) & 0xFF) { /* 38 lines change without the & 0xFF (1088 -> 1084 bytes) */
+        probe = (s16)func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&npc->pos, npc->f56, npc->f64);
+        npc->f56 = ((u16)npc->f56 + probe) & 0xFFF;
+        if (Stg_npc_move_or_free(npc, &probe) & 0xFF) { /* 38 lines change without the & 0xFF (1088 -> 1084 bytes) */
             return;
         }
-        y = func_80048E6C((u8 *)obj);
-        obj->pos.y = y;
-        obj->f20 = (u32)y << 16;
-        if (record != 0) {
-            Stg_npc_set_turn_rate(obj, record);
+        ground_y = func_80048E6C((u8 *)npc);
+        npc->pos.y = ground_y;
+        npc->f20 = (u32)ground_y << 16;
+        if (probe != 0) {
+            Stg_npc_set_turn_rate(npc, probe);
         }
-        Stg_npc_pick_mode_by_distance(obj);
+        Stg_npc_pick_mode_by_distance(npc);
         goto animate; /* the shared animation step: separate calls compile to a different delay-slot layout */
     case 4:
-        fa4 = obj->fA4;
-        if (fa4 == 0 || fa4 == 8) {
-            func_8001A050(0x109, &obj->pos);
-            func_800322A8((u8 *)obj, 4, 0);
-            func_801048BC((u8 *)obj, 1);
-            func_8010489C((u8 *)obj, 1);
-            obj->f46 = -0x100;
-            obj->f74 = 1;
-            obj->f08++;
+        anim_frame = npc->fA4;
+        if (anim_frame == 0 || anim_frame == 8) {
+            func_8001A050(0x109, &npc->pos);
+            func_800322A8((u8 *)npc, 4, 0);
+            func_801048BC((u8 *)npc, 1);
+            func_8010489C((u8 *)npc, 1);
+            npc->f46 = -0x100;
+            npc->f74 = 1;
+            npc->f08++;
         } else {
-            func_80032488(obj);
+            func_80032488(npc);
         }
-        if (Stg_npc_move_or_free(obj, &record) & 0xFF) { /* 36 lines change without the & 0xFF (1088 -> 1084 bytes) */
+        if (Stg_npc_move_or_free(npc, &probe) & 0xFF) { /* 36 lines change without the & 0xFF (1088 -> 1084 bytes) */
             return;
         }
-        y = func_80048E6C((u8 *)obj);
-        obj->pos.y = y;
-        obj->f20 = (u32)y << 16;
-        if (record != 0) {
-            Stg_npc_set_turn_rate(obj, record);
+        ground_y = func_80048E6C((u8 *)npc);
+        npc->pos.y = ground_y;
+        npc->f20 = (u32)ground_y << 16;
+        if (probe != 0) {
+            Stg_npc_set_turn_rate(npc, probe);
         }
         break;
     case 5:
-        if (obj->fA7 < 0) {
-            func_800322A8((u8 *)obj, 3, 0);
-            func_801048BC((u8 *)obj, 1);
-            func_8010489C((u8 *)obj, 0);
-            obj->f08++;
+        if (npc->fA7 < 0) {
+            func_800322A8((u8 *)npc, 3, 0);
+            func_801048BC((u8 *)npc, 1);
+            func_8010489C((u8 *)npc, 0);
+            npc->f08++;
         } else {
-            func_80032488(obj);
+            func_80032488(npc);
         }
-        if (Stg_npc_move_or_free(obj, &record) & 0xFF) { /* 34 lines change without the & 0xFF (1088 -> 1084 bytes) */
+        if (Stg_npc_move_or_free(npc, &probe) & 0xFF) { /* 34 lines change without the & 0xFF (1088 -> 1084 bytes) */
             return;
         }
-        if (record != 0) {
-            Stg_npc_set_turn_rate(obj, record);
+        if (probe != 0) {
+            Stg_npc_set_turn_rate(npc, probe);
         }
         break;
     case 6:
-        obj->f56 = ((u16)obj->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
+        npc->f56 = ((u16)npc->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
         /* the (s16) is kept: without it 33 lines change (1088 -> 1080 bytes) */
-        record = (s16)func_80048E6C((u8 *)obj) - 0x258;
-        py = obj->pos.y;
-        if (record < (u32)py) {
-            obj->f46 = -0x100;
-        } else if ((u32)py < record) {
-            obj->f46 = 0x40;
+        probe = (s16)func_80048E6C((u8 *)npc) - 0x258;
+        npc_y = npc->pos.y;
+        if (probe < (u32)npc_y) {
+            npc->f46 = -0x100;
+        } else if ((u32)npc_y < probe) {
+            npc->f46 = 0x40;
         } else {
-            obj->f46 = 0;
+            npc->f46 = 0;
         }
-        if (Stg_npc_move_or_free(obj, &record) & 0xFF) { /* 30 lines change without the & 0xFF (1088 -> 1084 bytes) */
+        if (Stg_npc_move_or_free(npc, &probe) & 0xFF) { /* 30 lines change without the & 0xFF (1088 -> 1084 bytes) */
             return;
         }
-        if (record != 0 || !(obj->f09 & 0x3F)) {
-            Stg_npc_set_turn_rate(obj, record);
+        if (probe != 0 || !(npc->f09 & 0x3F)) {
+            Stg_npc_set_turn_rate(npc, probe);
         }
-        Stg_npc_turn_back_after_hits(obj, record);
-        obj->f09++;
+        Stg_npc_turn_back_after_hits(npc, probe);
+        npc->f09++;
         goto animate; /* the shared animation step: separate calls compile to a different delay-slot layout */
     case 8:
-        record = func_80031D5C(obj->f66, obj->f56, obj->f64);
-        obj->f56 = ((u16)obj->f56 + record) & 0xFFF;
-        if (record == 0) {
-            obj->f08 = 6;
+        probe = func_80031D5C(npc->f66, npc->f56, npc->f64);
+        npc->f56 = ((u16)npc->f56 + probe) & 0xFFF;
+        if (probe == 0) {
+            npc->f08 = 6;
         }
 animate:
-        func_80032488(obj);
+        func_80032488(npc);
         break;
     }
     *(u32 *)sub = 0; /* PS1-layout: the word over flags, f2 and cnt of the StgSub tail */
