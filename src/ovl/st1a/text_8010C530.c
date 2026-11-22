@@ -237,7 +237,7 @@ void Stg_interactive_object_setup(StgRec *obj) {
     STG_SET_HALF_PAIR(obj->f30C, obj->f30E, 0, 0x888);
     obj->f30A = 0;
     func_80036478((u8 *)obj + 0x328, 0, -0x60); /* PS1-layout: the address of f328 passed to func_80036478 as a byte pointer */
-    func_8010D5B4(&turned, obj->f56, box->f0, box->f2, (s16)obj->f31C);
+    Stg_turn_offset_by_heading(&turned, obj->f56, box->f0, box->f2, (s16)obj->f31C);
     *sum = turned;
     sum->x += obj->pos.x;
     sum->y += obj->pos.y;
@@ -461,7 +461,7 @@ void Stg_interactive_object_talk(StgRec *rec) {
 }
 
 /* Switch on f09: case 0 steps f09 and falls into case 1, which decrements the byte at +0x0A and,
- * when it reaches 0, sets f08 = 3 and f09 = 0. Always ends with func_8010D54C(rec).
+ * when it reaches 0, sets f08 = 3 and f09 = 0. Always ends with Stg_interactive_object_take_damage(rec).
  * Slot 1 of the interactive object's f08 table D_80131E18: ticks its countdown and steps on when it runs out; damage through func_80107488. */
 void Stg_interactive_object_countdown(StgRec *rec) {
     u8 step = rec->f09;
@@ -479,14 +479,15 @@ void Stg_interactive_object_countdown(StgRec *rec) {
         }
         break;
     }
-    func_8010D54C(rec);
+    Stg_interactive_object_take_damage(rec);
 }
 
 /* Switch on f09. Case 0 steps f09 when mask 0x1 of f308 is set. Cases 1, 3 and 5 call
- * func_8010D694(rec) and, when its low byte is nonzero, set the state byte to 4 and step f09.
+ * Stg_interactive_object_spawn_ahead(rec) and, when its low byte is nonzero, set the state byte to 4 and step f09.
  * Cases 2, 4 and 6 decrement the state byte and step f09 when it reaches 0. Case 7 sets f08 = 1,
- * f09 = 0 and the state byte to 0x1E. Always ends with func_8010D54C(rec). */
-void func_8010D2F4(StgRec *rec) {
+ * f09 = 0 and the state byte to 0x1E. Always ends with Stg_interactive_object_take_damage(rec).
+ * Slot 3 of the interactive object's f08 table D_80131E18: once group flag 1 of +0x308 is set it tries a spawn (Stg_interactive_object_spawn_ahead) on each update; damage through Stg_interactive_object_take_damage. */
+void Stg_interactive_object_spawn_three(StgRec *rec) {
     u16 *flags = &rec->f308;
 
     switch (rec->f09) {
@@ -498,7 +499,7 @@ void func_8010D2F4(StgRec *rec) {
     case 1:
     case 3:
     case 5:
-        if (func_8010D694(rec) & 0xFF) {
+        if (Stg_interactive_object_spawn_ahead(rec) & 0xFF) {
             rec->state = 4;
             rec->f09 = rec->f09 + 1;
         }
@@ -517,13 +518,14 @@ void func_8010D2F4(StgRec *rec) {
         rec->state = 0x1E;
         break;
     }
-    func_8010D54C(rec);
+    Stg_interactive_object_take_damage(rec);
 }
 
 /* Takes a record from func_80031618(); when it is non-NULL it sets its kind = 5, f2 = 0x80, f3 =
  * 0 and f38 = the position at +0x310 of rec, then calls func_80047148(rec, &pos) and
- * func_80031824(rec). */
-void func_8010D3D0(StgRec *obj) {
+ * func_80031824(rec).
+ * Slot 4 of the interactive object's f08 table D_80131E18; Stg_interactive_object_take_damage selects it when f6E <= 0 after a hit. */
+void Stg_interactive_object_destroy(StgRec *obj) {
     StgFx *fx = (StgFx *)func_80031618();
 
     if (fx != 0) {
@@ -571,12 +573,13 @@ s32 func_8010D4B4(StgRec *obj) {
     return 1;
 }
 
-/* The same function as st09's func_8010AAB4 (identical asm: tools/families.py).
- * The same function as st00's func_80107488 (identical asm: tools/families.py). */
+/* The same function as st09's Stg_interactive_object_take_damage (identical asm: tools/families.py).
+ * The same function as st00's Stg_interactive_object_take_damage (identical asm: tools/families.py). */
 /* Applies the low 24-bit damage value when the packed flags allow it.
  * Saves prior life, sets the damage countdown and brightness, and selects
- * f08 = 4 on nonpositive life. The actor identity is unknown. */
-void func_8010D54C(StgRec *rec) {
+ * f08 = 4 on nonpositive life. The actor identity is unknown.
+ * Called each frame by Stg_interactive_object_countdown and by slot 3 of the interactive object's f08 table D_80131E18; at f6E <= 0 it selects slot 4. */
+void Stg_interactive_object_take_damage(StgRec *rec) {
     u32 damage_amount;
     u32 damage_flags;
 
@@ -596,8 +599,9 @@ void func_8010D54C(StgRec *rec) {
 
 /* Rotates an offset about Y and writes it to the vector at dst (also returned). When pz is
  * negative, pz and px are negated and 0x800 is added to the heading angle. The vector (px,
- * py, -pz) goes through a matrix built by RotMatrixY(heading) and ApplyMatrixSV. */
-void *func_8010D5B4(void *dst, s32 angle, s16 pz, s16 py, s32 px) {
+ * py, -pz) goes through a matrix built by RotMatrixY(heading) and ApplyMatrixSV.
+ * Stg_interactive_object_setup turns its box corner by the heading f56 with it. */
+void *Stg_turn_offset_by_heading(void *dst, s32 angle, s16 pz, s16 py, s32 px) {
     StgPos in;
     StgPos out;
     s32 mtx[8];
@@ -635,8 +639,9 @@ void *func_8010D5B4(void *dst, s32 angle, s16 pz, s16 py, s32 px) {
 /* Takes a record from func_80031518 and, when there is one, sets it up as kind 6 (flag 3) at
  * rec's position raised by 0x3C (fix = pos << 16), with f64 = rec's f56, f9C = 0x20 and
  * fA0 = 0x10. rec's pos and fix are then restored from pos2/fix2 before
- * func_8001A050(0xB2, &rec->pos). Returns 1 when a record was taken, else 0. */
-s32 func_8010D694(StgRec *rec) {
+ * func_8001A050(0xB2, &rec->pos). Returns 1 when a record was taken, else 0.
+ * Called by slot 3 of the interactive object's f08 table once per spawn; returns whether a record was taken. */
+s32 Stg_interactive_object_spawn_ahead(StgRec *rec) {
     StgRec *spawned;
     StgMove *rec_move;
     StgMove *spawned_move;

@@ -1720,7 +1720,8 @@ void Memory_copy_blocks16(void *src, void *dst, s32 count); /* copies `count` 16
 
 /* mainretry4: FUNCTIONAL, 75 differing lines, 372 bytes; see docs/hard-m7-mainretry4.md.
  * With restore 0, fills the fifteen 16-byte records D_800C1B94 (word, pair, zero) from the tables above; otherwise copies the fifteen records back
- * from the saved copy D_800B7AF0. */
+ * from the saved copy D_800B7AF0. Game_init_state calls it with its restore mode, after Sce_flag_init and Map_visit_init (what the records
+ * hold is not established, so the address name stays). */
 void func_80067E6C(s32 restore) {
     typedef struct {u32 b, c;} Pair;
     PS1_LAYOUT(Pair, 8);

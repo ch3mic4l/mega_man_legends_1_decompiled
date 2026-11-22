@@ -25,7 +25,7 @@ extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
 extern u32 D_8011AEA4[];
 extern u8 D_800989F8[];
-void func_8010070C(void);
+void Stg_area_row_handler_run(void);
 void func_80100760(StgRec *arg0);
 void func_80100768(StgRec *arg0);
 void func_80100770(StgRec *arg0);
@@ -238,7 +238,7 @@ void func_80102470(u8 *unused_0, u8 *spark_bytes) {
     }
 }
 
-/* The step of a spark of the scatter effect (sibling of func_80102368 and func_801064E4; the first parameter, the owner, is not used). Phase 0 starts it: life 0x40 - (rand & 7),
+/* The step of a spark of the scatter effect (sibling of func_80102368 and St17_step_drifting_glow_spark; the first parameter, the owner, is not used). Phase 0 starts it: life 0x40 - (rand & 7),
  * size 0xC4 minus a random 0..7, and a position near its source (x + 0..0x3F, y, z - 0..0x3F, from the bits of rand); later calls count the step byte up, the life down, grow
  * the size by 3 and drift the position (x + 0xC.., y - 0xC.., z + 0x10..) until the life reaches 0, which sets the phase back to 0. */
 void func_80102598(u8 *unused_0, u8 *spark_bytes) {

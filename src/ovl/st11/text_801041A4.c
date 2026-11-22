@@ -411,7 +411,7 @@ extern s32 D_8010E274[4];
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
 extern s32 D_800A396C;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
-/* The same function as st04's func_8010528C (identical asm: tools/families.py).
+/* The same function as st04's Stg_talk_npc_wait_select (identical asm: tools/families.py).
  * State 1 of Stg_talk_npc_step: waits for the player to pick this record. */
 s32 Stg_talk_npc_wait_select(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -483,8 +483,9 @@ void func_80104AF8(StgRec *obj) {
 }
 
 extern u32 D_8010A3FC[];
-/* pos2 = pos, fix2 = fix, rot2 = rot; calls D_8010A3FC[f08](obj). */
-void func_80104B5C(StgRec *obj) {
+/* Per-frame entry of the rise-away NPC: copies pos, fix and rot to pos2, fix2 and rot2, then runs state f08 of its
+ * table D_8010A3FC (slot 0 Stg_npc_rise_away_init, slot 1 Stg_npc_rise_away_step). */
+void Stg_npc_rise_away_run(StgRec *obj) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
@@ -1707,8 +1708,9 @@ void func_801070C0(StgRec *obj, s16 value, s16 reference) {
 }
 
 extern u32 D_8010A478[];
-/* pos2 = pos, fix2 = fix, rot2 = rot; calls D_8010A478[f08](rec). */
-void func_80107104(ObjHdr *h) {
+/* Per-frame entry of the dropping sprite object (entry 1 of the kind table D_80109584): copies pos, fix and rot to pos2, fix2 and
+ * rot2, then runs state f08 of D_8010A478 (Stg_sprite_drop_init, Stg_sprite_drop_step, Stg_sprite_drop_end). */
+void Stg_sprite_drop_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
@@ -1720,7 +1722,7 @@ extern u8 D_8010A460[12];
 extern u8 D_8010A461[11];
 extern u8 D_8010A46C[12];
 extern u8 D_8010A46D[11];
-/* Sets up the effect record that st05's func_801204C4 steps from its table st05's D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
+/* Sets up the effect record that st05's Stg_sprite_drop_run steps from its table st05's D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
  * texture bytes: 0x40 / 0x80, or the first pair of D_8010A460 (flag 8 clear) / D_8010A46C with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
  * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when func_80049C24 returns nonzero, else to the next one.
  * The same function as st05's Stg_sprite_drop_init (identical asm: tools/families.py).

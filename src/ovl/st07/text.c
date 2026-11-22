@@ -105,8 +105,9 @@ extern u32 D_80105B40[];
 extern TitleCtl D_800989F8;
 
 /* Run the handler the current entry D_800C1B61 selects from the table the stage byte D_800C1B62 selects, on the title controller. */
-/* Proposed Title_dispatch_entry. Dispatches D_80105B40[stage][entry] on D_800989F8. */
-void func_8010021C(void) {
+/* Proposed Title_dispatch_entry. Dispatches D_80105B40[stage][entry] on D_800989F8.
+ * The same function as st0e's Stg_area_row_handler_run (identical asm: tools/families.py). */
+void Stg_area_row_handler_run(void) {
     PS1_FN(TitleFn, PS1_P(u32, D_80105B40[D_800C1B62[0]])[D_800C1B61[0]])(&D_800989F8);
 }
 

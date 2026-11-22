@@ -31,7 +31,7 @@ extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
 extern u32 D_80114FB8[];
 extern u8 D_800989F8[];
-void func_801003F4(void);
+void Stg_area_row_handler_run(void);
 void func_801004B4(StgRec *arg0);
 void func_801004E4(StgRec *arg0);
 extern u32 D_80115088[];
@@ -827,7 +827,7 @@ void func_8002F9C4(u8 *, u8 *);
 extern u8 D_80115B1C[];
 extern u8 D_80115B10[];
 void func_80036478(u8 *, u8, u32);
-void *func_80108C70(void *, s32, s16, s16, s32);
+void *Stg_turn_offset_by_heading(void *, s32, s16, s16, s32);
 /* Init of an actor slot: flag bits 1 and 2, size words 0x200, colour 0x4210, height from func_80048E6C, the animation rows, group flags 0 and word
  * 0x08880000, the box (-0x30, -0x48, 0, 0x48) and func_80036478 on +0x328. The position copy at +0x310 is the box turned by the heading f56
  * plus the record's position; f6E, fB0 and fB2 = descriptor byte 8 of D_80098844 (by f02).
@@ -865,7 +865,7 @@ void Stg_interactive_object_setup(StgRec *rec) {
     STG_SET_HALF_PAIR(rec->f30C, rec->f30E, 0, 0x888);
     rec->f30A = 0;
     func_80036478((u8 *)rec + 0x328 /* PS1-layout */, 0, -0x60);
-    func_80108C70(&turned, rec->f56, box->f0, box->f2, (s16)rec->f31C);
+    Stg_turn_offset_by_heading(&turned, rec->f56, box->f0, box->f2, (s16)rec->f31C);
     *sum = turned;
     sum->x += rec->pos.x;
     sum->y += rec->pos.y;

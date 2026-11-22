@@ -298,7 +298,7 @@ void func_8010CDB0(StgRec *r, u8 clear_flags) {
     }
 }
 
-/* The same function as st04's func_8010528C (identical asm: tools/families.py). */
+/* The same function as st04's Stg_talk_npc_wait_select (identical asm: tools/families.py). */
 /* When this record is the player's target (D_800B5334), sets f64 from its turn toward the player, clears the player's f184 and
  * f00 mask 0x02, sets its fBD mask 0x40 and starts a scene-hold camera move (Camera_move_start_scene_hold) aimed just above
  * f180[0]. Returns 1, else 0.
@@ -371,12 +371,13 @@ void func_8010CFEC(StgRec *r) {
     func_800334C4((u8 *)r);
 }
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2, then calls the handler D_80125170[f08] (f08 at +0x08) with the record. */
-void func_8010D050(StgRec *r) {
-    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
-    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
-    ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
-    PS1_FN(StgFn, D_80125170[r->f08])(r);
+/* Per-frame entry of the rise-away NPC: copies pos, fix and rot to pos2, fix2 and rot2, then runs state f08 of its
+ * table D_80125170 (slot 0 Stg_npc_rise_away_init, slot 1 Stg_npc_rise_away_step). */
+void Stg_npc_rise_away_run(StgRec *rec) {
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
+    PS1_FN(StgFn, D_80125170[rec->f08])(rec);
 }
 
 /* Stg_talk_npc_setup(record); func_800322A8(record, 3, rand() & 3); func_8010CDB0(record, 1); func_8010CD90(record, 0);

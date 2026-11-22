@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80108F00` of the st08 overlay (src/ovl/st08/text_801077AC.c; the C symbol of the PC build is st08__func_80108F00), 556 bytes. A per-frame handler
+/* Equivalence test of the FUNCTIONAL `Stg_walker_slide_on_player_heading` of the st08 overlay (src/ovl/st08/text_801077AC.c; the C symbol of the PC build is st08__Stg_walker_slide_on_player_heading), 556 bytes. A per-frame handler
  * on the byte at +9 of its record (s0) with the player record D_800B51B0 only read through D_800B5206. The asm, in order:
  *   state 0: s16 f44 = f46 = 0x200; s16 +0x364 = 0x18; s16 +0x368 = 0; s16 +0x366 = 0; s16 f56 = (u16)D_800B5206 (stored in the delay slot of the call); func_800322A8(rec, 4, 0);
  *      byte +0xB = 0; byte +9 += 1 (read again); falls into state 1.
@@ -31,7 +31,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st08__func_80108F00(StgRec *arg0);
+void st08__Stg_walker_slide_on_player_heading(StgRec *arg0);
 void st08__func_801094A4(StgRec *arg0, u32 arg1);
 s32 func_8004AC8C(SVECTOR *spd, s32 mask);
 s32 func_800302E4(u8 *a, u8 *b);
@@ -408,7 +408,7 @@ static int run_case(const char *what, const char *fn, StepFn *step, u32 seed, un
     return ok;
 }
 
-void functest_st08_func_80108F00(void) {
+void functest_st08_Stg_walker_slide_on_player_heading(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 1] = {0};
@@ -423,11 +423,11 @@ void functest_st08_func_80108F00(void) {
         char name[32];
 
         snprintf(name, sizeof name, "case %u", i);
-        FT_CHECK(run_case(name, "st08 func_80108F00", st08__func_80108F00, 0x7000u + i * 7u, i, seen));
+        FT_CHECK(run_case(name, "st08 Stg_walker_slide_on_player_heading", st08__Stg_walker_slide_on_player_heading, 0x7000u + i * 7u, i, seen));
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st08 func_80108F00: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st08 Stg_walker_slide_on_player_heading: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

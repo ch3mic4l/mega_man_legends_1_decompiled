@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic fixtures and assembly-derived offsets, no game data.
  * Test of st00's MATCHING `Stg_interactive_object_spawn_ahead` (the functest is kept from its FUNCTIONAL tier) (src/ovl/st00/text_80106B10.c; PC symbol st00__Stg_interactive_object_spawn_ahead); st09 Stg_interactive_object_spawn_ahead and
- * st0e func_80101F4C have byte-identical asm and run the same cases.
+ * st0e Stg_interactive_object_spawn_ahead have byte-identical asm and run the same cases.
  * Contract: spawns an object from func_80031518 (NULL: returns 0) placed at the record's position, moves the record's saved positions
  * into place, plays sound 0xB2 at it and returns 1.
  * Provenance: the model follows the asm (Stg_interactive_object_spawn_ahead.s), with its load and store order and the calls between them.
@@ -18,7 +18,7 @@
 
 s32 st00__Stg_interactive_object_spawn_ahead(StgRec *);
 s32 st09__Stg_interactive_object_spawn_ahead(StgRec *);
-s32 st0e__func_80101F4C(StgRec *);
+s32 st0e__Stg_interactive_object_spawn_ahead(StgRec *);
 typedef s32 Fn(StgRec *);
 
 typedef struct { u32 kind, a, b, c, d, e; } Call;
@@ -116,4 +116,4 @@ static void run_case(Fn *fn) {
 
 void functest_st00_Stg_interactive_object_spawn_ahead(void) { run_case(st00__Stg_interactive_object_spawn_ahead); }
 void functest_st09_Stg_interactive_object_spawn_ahead(void) { run_case(st09__Stg_interactive_object_spawn_ahead); }
-void functest_st0e_func_80101F4C(void) { run_case(st0e__func_80101F4C); }
+void functest_st0e_Stg_interactive_object_spawn_ahead(void) { run_case(st0e__Stg_interactive_object_spawn_ahead); }

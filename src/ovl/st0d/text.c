@@ -118,8 +118,9 @@ void func_80100358(void) {
 extern u32 D_8010C3FC[];
 extern u8 D_800989F8[];
 /* Calls the function at PS1_P(u32, D_8010C3FC[D_800C1B62[0]])[*(s8 *)&D_800C1B61] with D_800989F8
- * as its argument. */
-void func_801003A4(void) {
+ * as its argument.
+ * The same function as st0e's Stg_area_row_handler_run (identical asm: tools/families.py). */
+void Stg_area_row_handler_run(void) {
     PS1_FN(StgFn, PS1_P(u32, D_8010C3FC[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
@@ -183,21 +184,21 @@ void func_80100D54(s8, s8);
 extern s32 D_8010C780;
 extern u32 D_80098A58;
 
-/* Switch on f04. Case 0 calls func_8001DF10(&D_8010C780), func_80100BA4(1) and does f04 += 1. Case
- * 1, when mask 0x08000000 of D_80098A58 is clear and Sce_flag_test(0x606) is nonzero, calls
- * func_8001DCD0(0x606) and func_80100D54(0xD, 4) and does f04 += 1. */
-void func_801005B8(StgRec *rec) {
-    switch (rec->f04) {
+/* Install the Boat Shop entry data and pose. When flag 0x606 is set
+ * and mask 0x08000000 is clear, consume the flag and stage
+ * the transition to entry (0xD, 4). */
+void St0d_step_entry_flag_606_transition(StgRec *scene) {
+    switch (scene->f04) {
     case 0:
         func_8001DF10(&D_8010C780);
         func_80100BA4(1);
-        rec->f04++;
+        scene->f04++;
         break;
     case 1:
         if (!(D_80098A58 & 0x08000000) && Sce_flag_test(0x606) != 0) {
             func_8001DCD0(0x606);
             func_80100D54(0xD, 4);
-            rec->f04++;
+            scene->f04++;
         }
         break;
     }
@@ -513,7 +514,7 @@ void func_80100DF0(StgRec *rec) {
 s32 func_8001D878(void);
 s32 func_8001DE84(void);
 void func_8001F1DC(void);
-void func_80101548(s32, s32);
+void St0d_set_boat_shop_entry_request(s32, s32);
 extern u8 D_80098788;
 extern s16 D_80098A72;
 extern s32 D_8010C90C[];
@@ -544,7 +545,7 @@ void St0d_step_scene_callback_until_input(StgRec *ctl) {
                 flags = ctl->state;
                 if (!(flags & 0x80) && (D_80098788 == 0) && (D_80098A72 == 0)) {
                     ctl->state = flags | 1;
-                    func_80101548(1, 0);
+                    St0d_set_boat_shop_entry_request(1, 0);
                     ctl->f05 = 0;
                     ctl->f04++;
                 }
@@ -601,7 +602,7 @@ void func_80101110(StgRec *rec) {}
 
 /* When f10 is 0 - the f24 record gets pos (0xAE, -0x18A, -0x105), the 16.16 copy at +0x1C
  * (0xAE0000, 0xFE760000, 0xFEFB0000) and f56 = 0x400; the f28 record gets pos (0x56, -0x1DD,
- * -0x14B), the copy (0x560000, 0xFE230000, 0xFEB50000) and f56 = 0x400; then func_80101548(0, 2). */
+ * -0x14B), the copy (0x560000, 0xFE230000, 0xFEB50000) and f56 = 0x400; then St0d_set_boat_shop_entry_request(0, 2). */
 void func_80101118(StgRec *rec) {
     StgRec *t;
 
@@ -622,7 +623,7 @@ void func_80101118(StgRec *rec) {
         ((StgPos32 *)((u8 *)t + 0x1C))->y = 0xFE230000;
         ((StgPos32 *)((u8 *)t + 0x1C))->z = 0xFEB50000;
         t->f56 = 0x400;
-        func_80101548(0, 2);
+        St0d_set_boat_shop_entry_request(0, 2);
     }
 }
 
@@ -676,15 +677,16 @@ void func_8010129C(StgRec *rec) {
 u8 *func_8001EAE8(u8 *arg0);
 extern s32 D_8010C888;
 
-/* When f10 is 0 - func_8001EAE8(&D_8010C888), func_80017C30(2). Separately, when D_80098A72 is 0 -
- * state &= 0x7F. */
-void func_801012DC(StgRec *rec) {
-    if (rec->f10 == 0) {
+/* Submit the Boat Shop spawn record and start motion group 2
+ * on the cue's first frame. Clear the scene state high bit
+ * once the motion gate is clear. */
+void St0d_step_boat_shop_spawn_cue(StgRec *scene) {
+    if (scene->f10 == 0) {
         func_8001EAE8((u8 *)&D_8010C888);
         func_80017C30(2U);
     }
     if (D_80098A72 == 0) {
-        rec->state &= 0x7F;
+        scene->state &= 0x7F;
     }
 }
 
@@ -767,7 +769,7 @@ void func_801014A8(StgRec *rec) {
 
 
 /* When f10 is 0 - clears mask 0x02 of the first byte of the f28 record. Separately, when f10 is
- * 0x3C - func_80101548(2, 0). */
+ * 0x3C - St0d_set_boat_shop_entry_request(2, 0). */
 void func_801014F0(StgRec *rec) {
     u8 *flags;
 
@@ -777,7 +779,7 @@ void func_801014F0(StgRec *rec) {
         *flags &= 0xFD;
     }
     if (rec->f10 == 0x3C) {
-        func_80101548(2, 0);
+        St0d_set_boat_shop_entry_request(2, 0);
     }
 }
 
@@ -797,12 +799,11 @@ typedef struct {
 
 extern u8 D_800C3558[];
 
-/* Switch on mode. Case 0 sets D_800C356C to -1 and D_800C3571 and D_800C3570 to 0xFF. Case 1 sets
- * D_800C356C to 1, D_800C3571 to 8 and D_800C3570 to 2. Case 2 is the same with D_800C3571 = 0xA.
- * After the switch, on every call, the St0dReq at D_800C3558 gets b16 = 0xD, dst[0] = 0x708,
- * dst[1] = -0x81, b17 = req_b17, dst[2] = -0x28, ang = 0 and b15 = 0. */
-void func_80101548(s32 mode, s32 req_b17) {
-    St0dReq *req = (St0dReq *)D_800C3558;
+/* Populate the Boat Shop entry request with its fixed position
+ * and the given entry. The scene mode selects the three
+ * branch-control bytes. */
+void St0d_set_boat_shop_entry_request(s32 mode, s32 entry) {
+    St0dReq *request = (St0dReq *)D_800C3558;
 
     switch (mode) {
     case 0:
@@ -821,13 +822,13 @@ void func_80101548(s32 mode, s32 req_b17) {
         D_800C3570 = 2;
         break;
     }
-    req->b16 = 0xD;
-    req->dst[0] = 0x708;
-    req->dst[1] = -0x81;
-    req->b17 = req_b17;
-    req->dst[2] = -0x28;
-    req->ang = 0;
-    req->b15 = 0;
+    request->b16 = 0xD;
+    request->dst[0] = 0x708;
+    request->dst[1] = -0x81;
+    request->b17 = entry;
+    request->dst[2] = -0x28;
+    request->ang = 0;
+    request->b15 = 0;
 }
 
 extern u32 D_8010CF54[];

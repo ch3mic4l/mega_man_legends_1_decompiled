@@ -51,7 +51,7 @@ extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
 extern u32 D_8011DD20[];
 extern u8 D_800989F8[];
-void func_8010061C(void);
+void Stg_area_row_handler_run(void);
 void func_8010071C(StgRec *arg0);
 extern u32 D_8011DD64[];
 void func_8010074C(StgRec *arg0);
@@ -442,8 +442,9 @@ void Stg_interactive_object_take_damage(StgRec *r) {
     }
 }
 
-/* Writes to dst the point (side, up, -fwd) turned about Y by yaw (RotMatrixY, ApplyMatrixSV); when fwd is negative, fwd and side are negated and yaw += 0x800 first. Returns dst. */
-void *func_8010AB1C(void *dst, s32 yaw, s16 fwd, s16 up, s32 side) {
+/* Writes to dst the point (side, up, -fwd) turned about Y by yaw (RotMatrixY, ApplyMatrixSV); when fwd is negative, fwd and side are negated and yaw += 0x800 first. Returns dst.
+ * Stg_interactive_object_setup turns its box corner by the heading f56 with it. */
+void *Stg_turn_offset_by_heading(void *dst, s32 yaw, s16 fwd, s16 up, s32 side) {
     StgPos in;
     StgPos out;
     s32 mtx[8];
