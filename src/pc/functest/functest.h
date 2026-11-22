@@ -210,7 +210,7 @@ void functest_Map_edge_move_nearer(void);
 void functest_Moji_run_windows(void);
 void functest_Map_edge_move(void);
 void functest_Map_wall_probe(void);
-void functest_Actor_try_ledge_step(void);
+void functest_func_80040818(void);
 void functest_Actor_test_pool_room(void);
 void functest_Weapon_apply_attack_selection(void);
 void functest_Weapon_dispatch_attack_request(void);
