@@ -947,7 +947,7 @@ void func_80036478(u8 *, u8, u32);
  * flags 0 (f03 mask 0x20) or 0xE, the kind index +0x32E = 1 when f0C has mask 0x10, the contact record +0x34C (func_80036478,
  * byte 0xF of the kind row), the HP f6E = fB0 = fB2 = (byte 8 of the kind row << 4) * ((f0F & 0x7F) + 1) and f78 = st00 D_8011BED4 (a data row; its use is not read here).
  * Then f08 = 1 (Stg_actor_mode_update) with, for f03 mask 0x40, mode 8 (Stg_actor_hops_forward), pos.y += 0x20 (0x20 lower,
- * negative Y is up) and animation 0xC; else mode 0 (Stg_actor_wait_or_wake) on the ground (func_80048E6C) with animation 0. */
+ * negative Y is up) and animation 0xC; else mode 0 (func_80102884) on the ground (func_80048E6C) with animation 0. */
 void Stg_actor_setup(StgRec *rec) {
     StgGrp328 *group;
     s32 hit_points;
@@ -1093,14 +1093,14 @@ void func_80102864(StgRec *h) {
     func_80031824(p);
 }
 
-/* Mode 0 of the hopping +0x328 actor (entry 0 of its f09 table st00 D_8011BEA8): the wait. State 0 picks state 2 when f03 has mask 0x80
- * (clearing it), else 1, with the counter +0x32C = 0x1E. State 1 counts it down and sets group flag 1 ("mode done") once it is
- * below 0. State 2 sets group flag 0x20 and wakes into mode 3 (Stg_actor_charge_at_player): with f03 mask 0x20 only once
- * Sce_flag_test(f362) != 0; else at once when f80 <= 0x31FFFF, or on a hit (the low 24 bits of +0x33C nonzero). */
-void Stg_actor_wait_or_wake(StgRec *rec) {
+/* A state handler of an actor slot whose group sits at +0x328 (PS1-layout, as func_80102AE0's): phase 0 takes +0xA = 1 (2 when bit 7 of +0x3 is set; the phase 1 code runs either way),
+ * +0xAC = 0, the group's +0x4 = 0x1E and +0x8 = 0 and clears bit 7 of +0x3. Phase 1 counts the group's +0x4 down and sets group flag 1 when it goes below 0. Phase 2 sets group flag 0x20 and,
+ * with bit 5 of +0x3 set, asks the scene flag numbered by +0x362 (Sce_flag_test), else tests the word +0x33C & 0xFFFFFF unless +0x80 is up to 0x31FFFF (then it counts as set); when set
+ * the record goes to +0x9 = 3, +0xA = 0. */
+void func_80102884(StgRec *rec) {
     u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
-    s32 wake;
-    u32 count;
+    s32 trigger;
+    u32 countdown;
 
     switch (rec->state) {
     case 0:
@@ -1113,23 +1113,23 @@ void Stg_actor_wait_or_wake(StgRec *rec) {
         *(s16 *)((u8 *)rec + 0x330) = 0; /* PS1-layout */
         rec->f03 &= 0x7F;
     case 1:
-        count = *(u16 *)(group + 4) - 1; /* PS1-layout */
-        *(u16 *)(group + 4) = count; /* PS1-layout */
-        if ((s16)count < 0) {
+        countdown = *(u16 *)(group + 4) - 1; /* PS1-layout */
+        *(u16 *)(group + 4) = countdown; /* PS1-layout */
+        if ((s16)countdown < 0) {
             *(u16 *)group |= 1;
         }
         break;
     case 2:
         *(u16 *)group |= 0x20;
         if (rec->f03 & 0x20) {
-            wake = Sce_flag_test(*(u16 *)((u8 *)rec + 0x362)); /* PS1-layout */
+            trigger = Sce_flag_test(*(u16 *)((u8 *)rec + 0x362)); /* PS1-layout */
         } else {
             if ((u32)rec->f80 <= 0x31FFFF) {
                 goto set;
             }
-            wake = *(u32 *)((u8 *)rec + 0x33C) & 0xFFFFFF; /* PS1-layout */
+            trigger = *(u32 *)((u8 *)rec + 0x33C) & 0xFFFFFF; /* PS1-layout */
         }
-        if (wake != 0) {
+        if (trigger != 0) {
 set:
             rec->f09 = 3;
             *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */

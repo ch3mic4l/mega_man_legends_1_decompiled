@@ -1182,7 +1182,7 @@ void Stg_actor_frame_update(ObjHdr *h) {
  * flags 0 (f03 mask 0x20) or 0xE, the kind index +0x32E = 1 when f0C has mask 0x10, the contact record +0x34C (func_80036478,
  * byte 0xF of the kind row), the HP f6E = fB0 = fB2 = (byte 8 of the kind row << 4) * ((f0F & 0x7F) + 1) and f78 = st1a D_801315F8 (a data row; its use is not read here).
  * Then f08 = 1 (Stg_actor_mode_update) with, for f03 mask 0x40, mode 8 (Stg_actor_hops_forward), pos.y += 0x20 (0x20 lower,
- * negative Y is up) and animation 0xC; else mode 0 (Stg_actor_wait_or_wake) on the ground (func_80048E6C) with animation 0. */
+ * negative Y is up) and animation 0xC; else mode 0 (func_80107950) on the ground (func_80048E6C) with animation 0. */
 void Stg_actor_setup(StgRec *rec) {
     StgGrp328 *group;
     s32 type_value;
@@ -1323,17 +1323,16 @@ void func_80107930(StgRec *header) {
     func_80031824(record);
 }
 
-/* Mode 0 of the hopping +0x328 actor (entry 0 of its f09 table st1a D_801315CC): the wait. State 0 picks state 2 when f03 has mask 0x80
- * (clearing it), else 1, with the counter +0x32C = 0x1E. State 1 counts it down and sets group flag 1 ("mode done") once it is
- * below 0. State 2 sets group flag 0x20 and wakes into mode 3 (Stg_actor_charge_at_player): with f03 mask 0x20 only once
- * Sce_flag_test(f362) != 0; else at once when f80 <= 0x31FFFF, or on a hit (the low 24 bits of +0x33C nonzero). */
-void Stg_actor_wait_or_wake(StgRec *rec) {
-    s32 wake;
-    /* u16 kept: widening `count` to u32/s32 gives 1 differing line (formlint) */
-    u16 count;
-    StgGrp328 *grp;
+/* Initializes a wait or scene/proximity test selected by mask 0x80.
+ * Counts down the group timer or selects f09 = 3 when the checks allow it;
+ * the actor identity is unknown. */
+void func_80107950(StgRec *rec) {
+    s32 test_result;
+    /* u16 kept: widening `remaining` to u32/s32 gives 1 differing line (formlint) */
+    u16 remaining;
+    StgGrp328 *group;
 
-    grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
+    group = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     switch (rec->state) {
     case 0:
         rec->state = 1;
@@ -1346,23 +1345,23 @@ void Stg_actor_wait_or_wake(StgRec *rec) {
         rec->f03 = (rec->f03 & 0x7F);
         /* fallthrough */
     case 1:
-        count = grp->f04 - 1;
-        grp->f04 = count;
-        if ((s16)count < 0) {
-            grp->f00 |= 1;
+        remaining = group->f04 - 1;
+        group->f04 = remaining;
+        if ((s16)remaining < 0) {
+            group->f00 |= 1;
             return;
         }
         return;
     case 2:
         rec->f328 |= 0x20;
         if (rec->f03 & 0x20) {
-            wake = Sce_flag_test((u32)(u16)rec->f362);
+            test_result = Sce_flag_test((u32)(u16)rec->f362);
             goto block_15;
         }
         if ((u32)rec->f80 > 0x31FFFFU) {
-            wake = rec->f33C & PSX_TAG_ADDR_MASK;
+            test_result = rec->f33C & PSX_TAG_ADDR_MASK;
 block_15:
-            if (wake != 0) {
+            if (test_result != 0) {
                 goto block_16;
             }
         } else {
