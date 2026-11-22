@@ -1006,7 +1006,7 @@ void Stg_actor_patrol_step(StgRec *rec) {
 /* When fC4 has any of mask 0xF00: f380 = (f56 + 0x800) & 0xFFF; state = 5; fAC = 0xE when f56 is above f380, else 0xD; func_800322A8(rec, fAC, 0); func_80103674(rec); returns.
  * Otherwise func_8002FEA4(rec, f44, 0, 0), then the byte f385 is a timer: when non-zero it decrements. When it is 0 and fA6 is 1: when f1DA mask 0x01 is clear, the byte at 0x384 is incremented if f0F is 0, and when it is not 1, f385 = 0x78, f0F = 0 and the function returns.
  * Then, when fA6 is 1 and the function did not return: state = 3; f0D = -0x80; f0E = 0; f0F = 3; the position at 0x378 = pos; f385 = 0xA; the byte at 0x384 = 0; f380 = f56. */
-void func_80103398(StgRec *rec) {
+void Stg_actor_patrol_walk(StgRec *rec) {
     s8 timer;
     s32 grp;
 

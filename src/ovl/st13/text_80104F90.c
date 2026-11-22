@@ -4634,7 +4634,7 @@ void func_8010D88C(StgRec *arg0);
  * (mask 0x01 of f1DA set or the byte at +0x384, bumped first when f0F is 0, equals 1) it sets
  * state = 3, f0D = -0x80, f0E = 0, f0F = 3, copies pos to the StgPos at +0x378, f385 = 0xA, byte
  * +0x384 = 0, f380 = f56. If that byte is not 1 it sets f385 = 0x78 and f0F = 0 instead. */
-void func_8010D5B0(StgRec *rec) {
+void Stg_actor_patrol_walk(StgRec *rec) {
     s8 timer;
     s32 grp;
 

@@ -931,7 +931,7 @@ void func_80109F90(StgRec *arg0);
  * and, if that byte is then not 1, f385 = 0x78, f0F = 0 and return; otherwise state = 3, f0D =
  * -0x80, f0E = 0, f0F = 3, the StgPos at +0x378 = pos, f385 = 0xA, byte +0x384 = 0, f380 =
  * f56. */
-void func_80109CB4(StgRec *rec) {
+void Stg_actor_patrol_walk(StgRec *rec) {
     s8 timer;
     s32 grp;
 

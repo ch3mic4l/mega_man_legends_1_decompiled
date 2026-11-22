@@ -1818,7 +1818,7 @@ void Stg_actor_patrol_step_alt(StgRec *obj) {
  * 0x01 of f1DA is set, or the byte at +0x384 incremented from f0F == 0 now equals 1), sets state =
  * 3, f0D = -0x80, f0E = 0, f0F = 3, copies pos to +0x378, f385 = 0xA, the byte at +0x384 = 0 and
  * f380 = f56; otherwise (mask clear, byte != 1) f385 = 0x78, f0F = 0 and returns. */
-void func_8010DF00(StgRec *rec) {
+void Stg_actor_patrol_walk_alt(StgRec *rec) {
     s8 timer;
     s32 grp;
 

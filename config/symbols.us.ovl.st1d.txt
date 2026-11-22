@@ -125,3 +125,5 @@ Stg_actor_face_player_fadeout = 0x8010A12C; // type:func
 Stg_actor_face_player_fadeout_alt = 0x8010ED3C; // type:func
 Stg_actor_patrol_step = 0x801091F8; // type:func
 Stg_actor_patrol_step_alt = 0x8010DE14; // type:func
+Stg_actor_patrol_walk = 0x801092E4; // type:func
+Stg_actor_patrol_walk_alt = 0x8010DF00; // type:func
