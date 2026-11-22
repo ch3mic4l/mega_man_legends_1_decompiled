@@ -161,3 +161,4 @@ Stg_npc_turn_back_after_hits = 0x80105DFC; // type:func
 Stg_walker_run = 0x80108964; // type:func
 Stg_shooter_run = 0x8010777C; // type:func
 Stg_shooter_init = 0x80107940; // type:func
+Stg_shooter_step = 0x80107A7C; // type:func
