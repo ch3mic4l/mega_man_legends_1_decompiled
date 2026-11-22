@@ -979,8 +979,8 @@ typedef struct {
 } StgWords35C;
 PS1_LAYOUT(StgWords35C, 8);
 
-/* The record tail from +0x348 as st0e func_80104F10 and the per-frame step family (st14 func_8010B840, st09 func_8010D6EC, st1a
- * func_8010D914) use it: the 0x10-byte chase record that func_8003648C (func_800364B0) advances, then the
+/* The record tail from +0x348 as st0e func_80104F10 and the per-frame step family (st14 Stg_actor_update, st09 Stg_actor_update, st1a
+ * Stg_actor_update) use it: the 0x10-byte chase record that func_8003648C (func_800364B0) advances, then the
  * word at 0x358 that keeps the step's result (PS1-layout: offsets from 0x348; reach it as (StgChase348 *)((u8 *)r + 0x348)). */
 typedef struct {
     u8 chase[0x10]; /* 0x00 (StgRec 0x348..0x357), the chase record */

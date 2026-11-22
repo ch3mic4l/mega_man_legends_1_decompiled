@@ -8948,13 +8948,13 @@ void Stg_stage_slots_create(StgRec *rec) {
 }
 
 void func_80129DD4(u8 *);
-void func_80129E84(StgRec *);
+void Stg_route_group_keep_distance(StgRec *);
 void func_8012A778(StgRec *);
 
-/* Calls func_80129DD4(rec), func_80129E84(rec) and func_8012A778(rec). */
+/* Calls func_80129DD4(rec), Stg_route_group_keep_distance(rec) and func_8012A778(rec). */
 void func_80129CE4(StgRec *obj) {
     func_80129DD4((u8 *)obj);
-    func_80129E84(obj);
+    Stg_route_group_keep_distance(obj);
     func_8012A778(obj);
 }
 
@@ -9003,10 +9003,13 @@ typedef struct {
 } StgSubCCTimer;
 PS1_LAYOUT(StgSubCCTimer, 0x1E);
 void Stg_route_check_separation(StgRec *, StgRec *);
-s16 func_8012A3A8(StgRec *, StgRec *);
-/* The same function as st06's func_8011A2B4 (identical asm: tools/families.py). */
-void func_80129E84(StgRec *obj) {
-    StgRec *r;
+s16 Stg_route_way_clear(StgRec *, StgRec *);
+/* Per-frame spacing pass over the route actors of a group (the record's f03 picks the group): each actor's flags 0x06 (fDB) are
+ * cleared and Stg_route_check_separation runs it against every other one. A waiting actor (sub flag 0x20) moves on (flag 0x01,
+ * unless 0x40; 0x30 cleared) when its counter fE8 reaches 16: +1 per update in which Stg_route_way_clear holds against all the others,
+ * 0 when one blocks. With 0x50 set it first counts fE8 down, then seeds it to 15 and checks in that update: one clear check releases it. */
+void Stg_route_group_keep_distance(StgRec *obj) {
+    StgRec *actor;
     StgSubCCTimer *sub;
     /* NEEDED (formlint): local `j`: s16 -> s32: 63 differing lines, size 744 -> 712 B. */
     s16 j;   /* narrow loop index kept: widening it to s32 changes 54 lines and shrinks the function from 744 to 712 bytes; asm: `sll v0,s6,16; sra a0,v0,16` narrows the counter (s6/a0) that an addiu steps */
@@ -9017,12 +9020,12 @@ void func_80129E84(StgRec *obj) {
 
     hit = 0;
     for (i = 0; i < D_801376EC[obj->f03].count; i++) {
-        r = (StgRec *)(D_8009CF88 + D_80138008[i] * 0x10C); /* PS1-layout: 0x10C-byte slots */
-        r->fDB &= 0xF9;
-        sub = (StgSubCCTimer *)((u8 *)r + 0xCC); /* PS1-layout */
+        actor = (StgRec *)(D_8009CF88 + D_80138008[i] * 0x10C); /* PS1-layout: 0x10C-byte slots */
+        actor->fDB &= 0xF9;
+        sub = (StgSubCCTimer *)((u8 *)actor + 0xCC); /* PS1-layout */
         for (j = 0; j < D_801376EC[obj->f03].count; j++) {
             if (i != j) {
-                Stg_route_check_separation(r, (StgRec *)(D_8009CF88 + D_80138008[j] * 0x10C)); /* PS1-layout */
+                Stg_route_check_separation(actor, (StgRec *)(D_8009CF88 + D_80138008[j] * 0x10C)); /* PS1-layout */
             }
         }
         if (sub->f0F & 0x20) {
@@ -9036,7 +9039,7 @@ void func_80129E84(StgRec *obj) {
             }
             for (j = 0; j < D_801376EC[obj->f03].count; j++) {
                 if (i != j) {
-                    hit = func_8012A3A8(r, (StgRec *)(D_8009CF88 + D_80138008[j] * 0x10C)); /* PS1-layout */
+                    hit = Stg_route_way_clear(actor, (StgRec *)(D_8009CF88 + D_80138008[j] * 0x10C)); /* PS1-layout */
                     if (hit == 0) {
                         break;
                     }
@@ -9131,44 +9134,45 @@ typedef struct {
 } StgBox;
 PS1_LAYOUT(StgBox, 8);
 
-s16 func_8012A5E0(StgBox *arg0, s16 arg1, s16 arg2, s16 arg3);
+s16 Stg_route_cell_clear(StgBox *arg0, s16 arg1, s16 arg2, s16 arg3);
 
-/* Whether the move of the stage record `a` (heading `fD9`) stays inside the cells the record `b` allows: a four-halfword box of `a`'s cell and
- * `b`'s cell is tested by func_8012A5E0 once per flag bit of the cell's table entry (`f`); returns 0 as soon as one test fails. */
-s16 func_8012A3A8(StgRec *a, StgRec *b) {
+/* Whether the way of the route actor `actor` is clear of `other`: takes the actor's grid cell (pos >> 9, one further along when
+ * its heading fD9 is 2 or 3) and the other's, and runs Stg_route_cell_clear for each cell that `entry_flags`, the flag byte of the
+ * actor's current route entry, marks (up to eight tests); returns 0 when one is taken, else 1. */
+s16 Stg_route_way_clear(StgRec *actor, StgRec *other) {
     StgBox box;
-    StgSubCC *sub = (StgSubCC *)((u8 *)a + 0xCC); /* PS1-layout */
-    s16 d; /* s16 needed: s32 is 17 differing lines, 568 -> 564 B */
-    u32 f;
+    StgSubCC *sub = (StgSubCC *)((u8 *)actor + 0xCC); /* PS1-layout */
+    s16 heading; /* s16 needed: s32 is 17 differing lines, 568 -> 564 B */
+    u32 entry_flags;
     s32 ok;
     s32 cx;
     s32 cz;
 
-    d = a->fD9;
-    cx = (a->pos.x >> 9) + 0x40;
-    if (d == 3) {
+    heading = actor->fD9;
+    cx = (actor->pos.x >> 9) + 0x40;
+    if (heading == 3) {
         box.w0 = cx + 1;
     } else {
         box.w0 = cx;
     }
-    cz = (a->pos.z >> 9) + 0x40;
-    if (d == 2) {
+    cz = (actor->pos.z >> 9) + 0x40;
+    if (heading == 2) {
         box.w1 = cz + 1;
     } else {
         box.w1 = cz;
     }
-    box.w2 = (b->pos.x >> 9) + 0x40;
-    box.w3 = (b->pos.z >> 9) + 0x40;
-    f = PS1_P(u8, sub->f00 + sub->f0E * 8)[3]; /* PS1-layout */
+    box.w2 = (other->pos.x >> 9) + 0x40;
+    box.w3 = (other->pos.z >> 9) + 0x40;
+    entry_flags = PS1_P(u8, sub->f00 + sub->f0E * 8)[3]; /* PS1-layout */
     ok = 1;
-    if ((!(f & 1) || func_8012A5E0(&box, d, 1, 0x10) != 0)
-        && (!(f & 0x10) || func_8012A5E0(&box, (d + 2) & 3, -1, 0x10) != 0)
-        && (!(f & 2) || func_8012A5E0(&box, d, 2, 0x10) != 0)
-        && (!(f & 0x20) || func_8012A5E0(&box, (d + 2) & 3, -2, 0x10) != 0)
-        && (!(f & 4) || func_8012A5E0(&box, d, 3, 0x10) != 0)
-        && (!(f & 0x40) || func_8012A5E0(&box, (d + 2) & 3, -3, 0x10) != 0)
-        && (!(f & 8) || func_8012A5E0(&box, (d + 3) & 3, -1, 0x10) != 0)) {
-        if ((f & 0x80) && func_8012A5E0(&box, (d + 3) & 3, 0, 6) == 0) {
+    if ((!(entry_flags & 1) || Stg_route_cell_clear(&box, heading, 1, 0x10) != 0)
+        && (!(entry_flags & 0x10) || Stg_route_cell_clear(&box, (heading + 2) & 3, -1, 0x10) != 0)
+        && (!(entry_flags & 2) || Stg_route_cell_clear(&box, heading, 2, 0x10) != 0)
+        && (!(entry_flags & 0x20) || Stg_route_cell_clear(&box, (heading + 2) & 3, -2, 0x10) != 0)
+        && (!(entry_flags & 4) || Stg_route_cell_clear(&box, heading, 3, 0x10) != 0)
+        && (!(entry_flags & 0x40) || Stg_route_cell_clear(&box, (heading + 2) & 3, -3, 0x10) != 0)
+        && (!(entry_flags & 8) || Stg_route_cell_clear(&box, (heading + 3) & 3, -1, 0x10) != 0)) {
+        if ((entry_flags & 0x80) && Stg_route_cell_clear(&box, (heading + 3) & 3, 0, 6) == 0) {
             ok = 0;
         }
     } else {
@@ -9177,17 +9181,18 @@ s16 func_8012A3A8(StgRec *a, StgRec *b) {
     return ok;
 }
 
-/* A test on the four halfwords of `box`, one arrangement per side `direction` (0..3): returns 0 when one pair differs by `forward_gap` and the other coordinate lies
- * in the span `side_gap` wide, else 1. The result and every local are s16 (the callers sign-extend the result); the figures of an s32 local are on its line. */
-s16 func_8012A5E0(StgBox *box, s16 direction, s16 forward_gap, s16 side_gap) {
-    /* NEEDED (formlint): local `w0`: s16 -> s32: 43 differing lines, size 408 -> 384 B. */
-    s16 w0 = box->w0; /* s32 here: 43 differing lines, 408 -> 384 B (the sign extensions fold away) */
-    /* NEEDED (formlint): local `w1`: s16 -> s32: 44 differing lines, size 408 -> 384 B. */
-    s16 w1 = box->w1; /* s32: 44 lines, 384 B */
-    /* NEEDED (formlint): local `w2`: s16 -> s32: 41 differing lines, size 408 -> 376 B. */
-    s16 w2 = box->w2; /* s32: 41 lines, 376 B */
-    /* NEEDED (formlint): local `w3`: s16 -> s32: 40 differing lines, size 408 -> 376 B. */
-    s16 w3 = box->w3; /* s32: 40 lines, 376 B */
+/* One cell test of Stg_route_way_clear. The box holds the route actor's cell (x, z) and the other actor's cell (x, z); returns 0 when
+ * the other's cell lies the given number of cells from the actor's along the side (0..3) and within the span beside it, else 1. The result and every local are s16
+ * (the callers sign-extend the result); the figures of an s32 local are on its line. */
+s16 Stg_route_cell_clear(StgBox *box, s16 direction, s16 forward_gap, s16 side_gap) {
+    /* NEEDED (formlint): local `actor_x`: s16 -> s32: 43 differing lines, size 408 -> 384 B. */
+    s16 actor_x = box->w0; /* s32 here: 43 differing lines, 408 -> 384 B (the sign extensions fold away) */
+    /* NEEDED (formlint): local `actor_z`: s16 -> s32: 44 differing lines, size 408 -> 384 B. */
+    s16 actor_z = box->w1; /* s32: 44 lines, 384 B */
+    /* NEEDED (formlint): local `other_x`: s16 -> s32: 41 differing lines, size 408 -> 376 B. */
+    s16 other_x = box->w2; /* s32: 41 lines, 376 B */
+    /* NEEDED (formlint): local `other_z`: s16 -> s32: 40 differing lines, size 408 -> 376 B. */
+    s16 other_z = box->w3; /* s32: 40 lines, 376 B */
     /* NEEDED (formlint): local `res`: s16 -> s32: 9 differing lines, size 408 -> 404 B. */
     s16 res = 1; /* s32: 9 lines, 404 B (the constant 1 is shared with the switch compare) */
     /* NEEDED (formlint): local `lo`: s16 -> s32: 17 differing lines. */
@@ -9197,34 +9202,34 @@ s16 func_8012A5E0(StgBox *box, s16 direction, s16 forward_gap, s16 side_gap) {
 
     switch (direction) {
     case 0:
-        if (w3 == w1 - forward_gap) {
-            lo = w2;
-            hi = w0;
+        if (other_z == actor_z - forward_gap) {
+            lo = other_x;
+            hi = actor_x;
             if (lo >= hi - side_gap && hi + 1 >= lo) {
                 res = 0;
             }
         }
         break;
     case 1:
-        if (w2 == w0 - forward_gap) {
-            lo = w3;
-            if (lo >= w1 - 1 && w1 + side_gap >= lo) {
+        if (other_x == actor_x - forward_gap) {
+            lo = other_z;
+            if (lo >= actor_z - 1 && actor_z + side_gap >= lo) {
                 res = 0;
             }
         }
         break;
     case 2:
-        if (w3 == w1 + forward_gap) {
-            lo = w2;
-            if (lo >= w0 - 1 && w0 + side_gap >= lo) {
+        if (other_z == actor_z + forward_gap) {
+            lo = other_x;
+            if (lo >= actor_x - 1 && actor_x + side_gap >= lo) {
                 res = 0;
             }
         }
         break;
     case 3:
-        if (w2 == w0 + forward_gap) {
-            lo = w3;
-            hi = w1;
+        if (other_x == actor_x + forward_gap) {
+            lo = other_z;
+            hi = actor_z;
             if (lo >= hi - side_gap && hi + 1 >= lo) {
                 res = 0;
             }

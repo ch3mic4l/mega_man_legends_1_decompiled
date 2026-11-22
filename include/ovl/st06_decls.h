@@ -739,7 +739,7 @@ void func_80119AF8(StgRec *arg0);
 void Stg_stage_slots_run(ObjHdr *arg0);
 void func_8011A1FC(StgRec *arg0);
 void func_8011A204(StgRec *);
-void func_8011A2B4(StgRec *);
+void Stg_route_group_keep_distance(StgRec *);
 void func_8011ABA8(StgRec *);
 void func_8011AC6C(StgRec *);
 void func_8011AD50(ObjHdr *arg0);
