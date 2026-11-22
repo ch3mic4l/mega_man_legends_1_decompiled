@@ -999,31 +999,29 @@ extern u8 D_8011324C[];
 extern u8 D_801132EC[];
 void func_8001F158(void);
 
-/* Create the scene actor from D_80113238 and install its script
- * and handler table. Once the player ends the preceding action,
- * install the player state and advance the scene. */
-void St08_step_scene_actor_setup(StgRec *scene) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
-    u8 *actor;
+/* State byte f05. 0: func_8001EAE8(D_80113238) returns an object whose byte 6 has mask 0x20 cleared; func_8001E6C0(0, 0, 0), D_800BC7F0 = address of D_8011324C, fA4 = address of D_801132EC, f05 = 1 and falls into case 1. 1: when func_80042238(player) is non-zero: player kind = 3, player f09 = 0, mask 2 cleared from player f00, f05 = f06 = f07 = 0, f04++ and func_8001F158(). */
+void func_80101FE0(StgRec *r) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 *obj;
 
-    switch (scene->f05) {
+    switch (r->f05) {
     case 0:
-        actor = func_8001EAE8(D_80113238);
-        actor[6] &= 0xDF; /* PS1-layout */
+        obj = func_8001EAE8(D_80113238);
+        obj[6] &= 0xDF; /* PS1-layout */
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_8011324C);
-        ((StgHdlRec *)scene)->fA4 = PS1_A(D_801132EC);
-        scene->f05 = scene->f05 + 1;
+        ((StgHdlRec *)r)->fA4 = PS1_A(D_801132EC);
+        r->f05 = r->f05 + 1;
         /* fallthrough */
     case 1:
-        if (func_80042238((u8 *)player) != 0) {
-            player->kind = 3;
-            player->f09 = 0;
-            player->f00 &= 0xFD;
-            scene->f05 = 0;
-            scene->f06 = 0;
-            scene->f07 = 0;
-            scene->f04 = scene->f04 + 1;
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 0;
+            pl->f00 &= 0xFD;
+            r->f05 = 0;
+            r->f06 = 0;
+            r->f07 = 0;
+            r->f04 = r->f04 + 1;
             func_8001F158();
         }
         break;

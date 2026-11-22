@@ -165,4 +165,3 @@ Stg_step_parent_ground_effect = 0x8010FE78; // type:func
 Stg_step_painter_talk = 0x80108180; // type:func
 St08_init_react_or_slide_actor = 0x80105C2C; // type:func
 St08_init_trial_thrown_object = 0x8010C670; // type:func
-St08_step_scene_actor_setup = 0x80101FE0; // type:func
