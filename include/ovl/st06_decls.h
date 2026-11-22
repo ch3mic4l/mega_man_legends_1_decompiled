@@ -777,7 +777,7 @@ void Stg_route_actor_step(StgRec *);
 void func_8011F968(StgRec *);
 void Stg_route_point_event(StgRec *r);
 void func_80120368(StgMove *arg0);
-void func_801203D4(StgRec *);
+void Stg_route_actor_check_links(StgRec *);
 extern u8 D_8012509C[];
 extern u8 D_801250BC[];
 extern u8 D_8012508C[];
