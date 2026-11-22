@@ -220,8 +220,9 @@ void func_80100668(StgRec *rec) {
     }
 }
 
-/* When Sce_flag_test(0x11) is 0 - func_8001DA8C(0x11), func_8001DDE4(0x20), func_8001E390(0x2EA). */
-void func_801006EC(StgRec *rec) {
+/* Area 4 handler of the Boat Shop area table D_8010C33C. On the first visit (scene flag 0x11 clear) sets flag 0x11, starts
+ * transition 0x20 (func_8001DDE4) and selects flag 0x2EA of the 0x2E0..0x2EB group (func_8001E390). */
+void St0d_step_first_visit_flag_11_transition(StgRec *area) {
     if (Sce_flag_test(0x11) == 0) {
         func_8001DA8C(0x11);
         func_8001DDE4(0x20);
@@ -231,19 +232,19 @@ void func_801006EC(StgRec *rec) {
 
 extern u32 D_8010C788[2]; /* a scene descriptor: the count word, the PS1 address word */
 
-/* On f04: 0 - func_8001DF10(D_8010C788), func_80100BA4(2), f04 = 1; 1 - when Sce_flag_test(0x605) is
- * nonzero, func_8001DDE4(0x22) and f04 = 0xFF. */
-void func_8010072C(StgRec *rec) {
-    switch (rec->f04) {
+/* Area 0 handler of the Boat Shop area table D_8010C354. Step 0 spawns list D_8010C788 (func_8001DF10) and sets up entry
+ * mode 2 (func_80100BA4); step 1 waits for scene flag 0x605, then starts transition 0x22 and marks the step 0xFF (done). */
+void St0d_step_entry_flag_605_transition(StgRec *area) {
+    switch (area->f04) {
     case 0:
         func_8001DF10(D_8010C788);
         func_80100BA4(2);
-        rec->f04 = 1;
+        area->f04 = 1;
         return;
     case 1:
         if (Sce_flag_test(0x605U) != 0) {
             func_8001DDE4(0x22);
-            rec->f04 = 0xFF;
+            area->f04 = 0xFF;
         }
         break;
     }

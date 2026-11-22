@@ -53,9 +53,9 @@ void func_80100D54(s8, s8);
 extern s32 D_8010C780;
 extern u32 D_80098A58;
 void St0d_step_entry_flag_606_transition(StgRec *arg0);
-void func_801006EC(StgRec *arg0);
+void St0d_step_first_visit_flag_11_transition(StgRec *arg0);
 extern u32 D_8010C788[2]; /* a scene descriptor: the count word, the PS1 address word */
-void func_8010072C(StgRec *arg0);
+void St0d_step_entry_flag_605_transition(StgRec *arg0);
 extern s16 D_800C3560;
 extern s16 D_800C3562;
 extern s16 D_800C3564;
