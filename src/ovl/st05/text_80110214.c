@@ -478,24 +478,24 @@ typedef void StgFnS(StgRec *, StgRec *, StgCnt *);
 
 extern u8 D_800C4C48[];
 
-/* Per-frame step of a stage object in slot 7 of the object call table D_8012D904 (func_80016FD4), the sibling of
- * St05_update_objcall_mode_object: saves the motion, runs the mode handler D_80131344[f08] with the scene record D_800C4C48
- * and the counter group at +0x348, and queues func_8002C8CC(0x100, 0x200). What the object is in the game is not known. */
-void St05_update_objcall_counter_object(ObjHdr *hdr) {
-    StgRec *rec = (StgRec *)hdr;
+/* Per-frame step of a stage object with a mode handler table (D_80131344, indexed by the byte at +0x08), the sibling of func_80110850: copies the position (+0x14), the fixed-point
+ * position (+0x1C) and the heading (+0x54) to their previous-frame copies, calls the mode's handler with the scene record (D_800C4C48) and the group at +0x348, and queues a shadow
+ * (func_8002C8CC, 0x100, 0x200). Called through the object call table by func_80016FD4. */
+void func_801103D8(ObjHdr *h) {
+    StgRec *obj = (StgRec *)h;
 
-    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
-    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
-    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    PS1_FN(StgFnS, D_80131344[rec->f08])(rec, (StgRec *)D_800C4C48, (StgCnt *)((u8 *)rec + 0x348)); /* PS1-layout: the group at +0x348 seen as a counter record */
-    func_8002C8CC((u8 *)rec, 0x100, 0x200, 0);
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    PS1_FN(StgFnS, D_80131344[obj->f08])(obj, (StgRec *)D_800C4C48, (StgCnt *)((u8 *)obj + 0x348)); /* PS1-layout: the group at +0x348 seen as a counter record */
+    func_8002C8CC((u8 *)obj, 0x100, 0x200, 0);
 }
 
 void func_8002F9C4(u8 *, u8 *);
 s32 func_80048E6C(u8 *);
 void func_800322A8(u8 *, s32, s32);
 
-/* Step 0 of the D_80131344 table (St05_update_objcall_counter_object runs it with the counter record at +0x348): marks the record live, scale 0x200
+/* Step 0 of the D_80131344 table (func_801103D8 runs it with the counter record at +0x348): marks the record live, scale 0x200
  * and colour 0x4210, f78 = 0, adds func_80048E6C's result less 0x4C0 to pos.y and sets the 16.16 f20 from it,
  * sets the counter's accumulator to 0x88000 and its step to 0, starts animation 0 and steps f08. `owner` is not read. */
 void func_8011049C(StgRec *obj, StgRec *owner, StgCnt *motion) {

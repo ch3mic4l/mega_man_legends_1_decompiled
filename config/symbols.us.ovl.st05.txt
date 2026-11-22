@@ -357,7 +357,6 @@ St05_spawn_eight_effects = 0x80120268; // type:func
 St05_spawn_eight_effects_above = 0x80120348; // type:func
 St05_spawn_effect_at_fixed_y = 0x80120434; // type:func
 St05_update_objcall_mode_object = 0x80110850; // type:func
-St05_update_objcall_counter_object = 0x801103D8; // type:func
 St05_step_actor_turn_and_advance_z = 0x801187DC; // type:func
 St05_step_actor_follow_player_pose = 0x8012551C; // type:func
 St05_step_slot_actor_launch = 0x80125124; // type:func
