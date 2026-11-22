@@ -95,7 +95,7 @@ static const struct {
 
     {"Debug_draw_text", functest_Debug_draw_text},
     {"Tile_draw_by_depth", functest_Tile_draw_by_depth},
-    {"Stage_idx_break_cell_step", functest_Stage_idx_break_cell_step},
+    {"func_80037CD8", functest_func_80037CD8},
     {"func_80038648", functest_func_80038648},
     {"Boot_start_title_task", functest_Boot_start_title_task},
     {"Title_toggle_stage", functest_Title_toggle_stage},
@@ -203,7 +203,7 @@ static const struct {
     {"Light_stage_models", functest_Light_stage_models},
     {"Light_bake_item_faces", functest_Light_bake_item_faces},
     {"Actor_pools_update_distances", functest_Actor_pools_update_distances},
-    {"Camera_build_orbit_matrix", functest_Camera_build_orbit_matrix},
+    {"func_80037FB4", functest_func_80037FB4},
     {"Light_fixed_models", functest_Light_fixed_models},
     {"Thread_init_slots", functest_Thread_init_slots},
     {"func_8005D298", functest_func_8005D298},

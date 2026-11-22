@@ -46,7 +46,7 @@ void Effect_scale_spray_init(u8 *rec) {
     if (ft_hook_Effect_scale_spray_init) ft_hook_Effect_scale_spray_init(rec);
     else __real_Effect_scale_spray_init(rec);
 }
-FtCamAim *ft_hook_Camera_build_orbit_matrix;
+FtCamAim *ft_hook_func_80037FB4;
 FtSceneSetup *ft_hook_Scene_view_draw;
 FtMapCull *ft_hook_Map_cell_cull;
 FtMapQuad *ft_hook_Map_scan_columns;
@@ -58,7 +58,7 @@ s32 __real_func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s32 c);
 SVECTOR *__real_Math_steer_direction(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
 void __real_Player_start_hit_effect(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side);
 void __real_func_80047228(void *rec, void *pos, s32 arg);
-void __real_Camera_build_orbit_matrix(s32 *vec, s32 a1, s32 a2, s32 a3);
+void __real_func_80037FB4(s32 *vec, s32 a1, s32 a2, s32 a3);
 
 void __real_Scene_view_draw(s32 *vec, s32 a1, s32 a2, s32 a3);
 
@@ -71,11 +71,11 @@ void __wrap_Scene_view_draw(s32 *vec, s32 a1, s32 a2, s32 a3) {
 }
 
 /* a FUNCTEST_DOUBLES double (its callers Scene_view_draw and Camera_scene_step are in another object and in its own) */
-void Camera_build_orbit_matrix(s32 *vec, s32 a1, s32 a2, s32 a3) {
-    if (ft_hook_Camera_build_orbit_matrix != NULL) {
-        ft_hook_Camera_build_orbit_matrix(vec, a1, a2, a3);
+void func_80037FB4(s32 *vec, s32 a1, s32 a2, s32 a3) {
+    if (ft_hook_func_80037FB4 != NULL) {
+        ft_hook_func_80037FB4(vec, a1, a2, a3);
     } else {
-        __real_Camera_build_orbit_matrix(vec, a1, a2, a3);
+        __real_func_80037FB4(vec, a1, a2, a3);
     }
 }
 
@@ -1430,10 +1430,10 @@ _Static_assert(FT_SAME_TYPE(__wrap_Cd_wait_idle, Cd_wait_idle), "__wrap_Cd_wait_
 _Static_assert(FT_SAME_TYPE(__real_Scene_view_draw, Scene_view_draw), "__real_Scene_view_draw vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Scene_view_draw, Scene_view_draw), "__wrap_Scene_view_draw vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Model_draw_jointed, Model_draw_jointed), "__real_Model_draw_jointed vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_Camera_build_orbit_matrix, Camera_build_orbit_matrix), "__real_Camera_build_orbit_matrix vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80037FB4, func_80037FB4), "__real_func_80037FB4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Model_draw_block_mode1, Model_draw_block_mode1), "__real_Model_draw_block_mode1 vs its declaration");
 _Static_assert(FT_SAME_TYPE(Model_draw_block_mode1, __real_Model_draw_block_mode1), "Model_draw_block_mode1 (the double) vs its declaration");
-_Static_assert(FT_SAME_TYPE(*ft_hook_Camera_build_orbit_matrix, Camera_build_orbit_matrix), "FtCamAim vs Camera_build_orbit_matrix");
+_Static_assert(FT_SAME_TYPE(*ft_hook_func_80037FB4, func_80037FB4), "FtCamAim vs func_80037FB4");
 _Static_assert(FT_SAME_TYPE(__real_Map_cell_cull, Map_cell_cull), "__real_Map_cell_cull vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_Map_cell_cull, Map_cell_cull), "FtMapCull vs Map_cell_cull");
 _Static_assert(FT_SAME_TYPE(__real_Map_scan_columns, Map_scan_columns), "__real_Map_scan_columns vs its declaration");

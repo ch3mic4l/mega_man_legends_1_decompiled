@@ -17,7 +17,7 @@ void functest_st08_func_8010F32C(void);
 
 void functest_Debug_draw_text(void);
 void functest_Tile_draw_by_depth(void);
-void functest_Stage_idx_break_cell_step(void);
+void functest_func_80037CD8(void);
 void functest_func_80038648(void);
 void functest_Boot_start_title_task(void);
 void functest_Title_toggle_stage(void);
@@ -113,7 +113,7 @@ void functest_Load_screen_end_step(void);
 void functest_Light_stage_models(void);
 void functest_Light_bake_item_faces(void);
 void functest_Actor_pools_update_distances(void);
-void functest_Camera_build_orbit_matrix(void);
+void functest_func_80037FB4(void);
 void functest_Light_fixed_models(void);
 void functest_Thread_init_slots(void);
 void functest_func_8005D298(void);

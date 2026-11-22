@@ -309,8 +309,8 @@ extern s8 D_80089EEC[], D_80089EF4[], D_80089EFC[], D_80089F00[]; /* neighbour c
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (direct fixture added in m7-mainfix1). */
 /* m7-mainfix1: 0 differing lines, 648/648 B; independent assembly model
- * and mutant checks in src/pc/functest/Stage_idx_break_cell_step.c. */
-void Stage_idx_break_cell_step(u16 cell) {
+ * and mutant checks in src/pc/functest/func_80037CD8.c. */
+void func_80037CD8(u16 cell) {
     u32 x, z, i, nx, nz;
     s32 c;
     int roff;
@@ -352,17 +352,17 @@ void Stage_idx_break_cell_step(u16 cell) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", Stage_idx_break_cell_step);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037CD8);
 #endif
 
 extern u16 D_8009A376[]; /* the entry stack; [] for the NON_MATCHING link (outside the gp window) */
-void Stage_idx_break_cell_step(u16 cell);
+void func_80037CD8(u16 cell);
 
 /* Process the top break cell until the stack empties. The worker enqueues
  * neighboring cells and clears each linked IDX record as it breaks. */
 void Stage_idx_drain_break_cells(void) {
     while (D_80097D24 != 0) {
-        Stage_idx_break_cell_step(D_8009A376[D_80097D24]);
+        func_80037CD8(D_8009A376[D_80097D24]);
     }
 }
 
@@ -372,7 +372,7 @@ extern s32 D_800A39F0[], D_800A3A00[]; /* two 16-byte blocks; the first receives
 extern s32 D_80098678[]; /* the camera target block (16 bytes; unsized: addressed absolutely in the original) */
 extern s32 D_80098688, D_8009868C, D_80098690;
 #ifdef NON_MATCHING
-/* FUNCTIONAL: 106 differing lines, 908 / 880 B. Independent whole-RAM fixture: src/pc/functest/Camera_build_orbit_matrix.c; see docs/hard-m7-mainretry4.md. */
+/* FUNCTIONAL: 106 differing lines, 908 / 880 B. Independent whole-RAM fixture: src/pc/functest/func_80037FB4.c; see docs/hard-m7-mainretry4.md. */
 void RotMatrixYXZ(SVECTOR *r, MATRIX *m);
 MATRIX *TransposeMatrix(MATRIX *m0, MATRIX *m1);
 s32 rsin(s32 a);
@@ -380,23 +380,22 @@ s32 rcos(s32 a);
 
 #define MUL12(a, b) ((s32)((u32)(a) * (u32)(b)) >> 12)
 
-/* Builds the view for a camera orbiting the point `focus` (x, y, z, pad) at the distance `cam_dist` and the angles `yaw` and `pitch`:
- * saves them (D_80098678.., D_80098688..), stores the rotation (scratchpad 0xC0, its transpose at 0xE0, copied to 0x08), the camera's
- * offset rotated into view (0xF4 and 0x30..0x38) and the negated offsets (0x28..0x2C, D_800A39F0..F8). Camera_set_orbit_view,
- * func_80038370 (eye to target), the scene camera func_80038648 and Scene_view_draw call it. */
-void Camera_build_orbit_matrix(s32 *focus, s32 cam_dist, s32 yaw, s32 pitch) {
+/* Builds the view matrix for the camera at the vector vec (x, y, z, pad) looking along the angles `yaw` and `pitch` from the distance
+ * `cam_dist`: stores the angles, the rotation (scratchpad 0xC0, its transpose at 0xE0, copied to 0x08), the camera's offset rotated into view
+ * (0xF4 and 0x30..0x38) and the negated offsets (0x28..0x2C, D_800A39F0..F8). */
+void func_80037FB4(s32 *vec, s32 cam_dist, s32 yaw, s32 pitch) {
     s32 dist;
     VECTOR p;
     MATRIX *rot = MEMMAP_PTR(SCRATCHPAD(0xC0));
     MATRIX *inv = MEMMAP_PTR(SCRATCHPAD(0xE0));
-    s32 *view_offset = MEMMAP_PTR(SCRATCHPAD(0x30));
+    s32 *sp = MEMMAP_PTR(SCRATCHPAD(0x30));
     s16 *neg = MEMMAP_PTR(SCRATCHPAD(0x28));
-    u8 shift = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)) & 31;
+    u8 sh = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)) & 31;
 
-    D_80098678[0] = focus[0];
-    D_80098678[1] = focus[1];
-    D_80098678[2] = focus[2];
-    D_80098678[3] = focus[3];
+    D_80098678[0] = vec[0];
+    D_80098678[1] = vec[1];
+    D_80098678[2] = vec[2];
+    D_80098678[3] = vec[3];
     D_800A3A10[0].vx = (0u - (u32)pitch) & 0xFFF;
     D_80098688 = cam_dist;
     D_8009868C = yaw;
@@ -405,18 +404,18 @@ void Camera_build_orbit_matrix(s32 *focus, s32 cam_dist, s32 yaw, s32 pitch) {
     D_800A3A10[0].vz = 0;
     RotMatrixYXZ(&D_800A3A10[0], rot);
     TransposeMatrix(rot, inv);
-    dist = (u32)cam_dist << shift;
-    p.vx = (-(u32)focus[0] << shift) + MUL12(MUL12(dist, rsin(yaw)), rcos(pitch));
-    p.vy = (-(u32)focus[1] << shift) + MUL12(dist, rsin(pitch));
-    p.vz = (-(u32)focus[2] << shift) + MUL12(MUL12(dist, rcos(yaw)), rcos(pitch));
+    dist = (u32)cam_dist << sh;
+    p.vx = (-(u32)vec[0] << sh) + MUL12(MUL12(dist, rsin(yaw)), rcos(pitch));
+    p.vy = (-(u32)vec[1] << sh) + MUL12(dist, rsin(pitch));
+    p.vz = (-(u32)vec[2] << sh) + MUL12(MUL12(dist, rcos(yaw)), rcos(pitch));
     ApplyMatrixLV(inv, &p, (VECTOR *)MEMMAP_PTR(SCRATCHPAD(0xF4)));
     *(MATRIX *)MEMMAP_PTR(SCRATCHPAD(0x08)) = *inv;
     /* PS1-layout: MATRIX bytes 18/19 are padding; preserve both after the value copy, as assembly copies all 32 bytes. */
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x1A)) = ((u8 *)inv)[18];
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x1B)) = ((u8 *)inv)[19];
-    p.vx = MUL12(MUL12(cam_dist, rsin(yaw)), rcos(pitch)) - (u32)focus[0];
-    p.vy = MUL12(cam_dist, rsin(pitch)) - (u32)focus[1];
-    p.vz = MUL12(MUL12(cam_dist, rcos(yaw)), rcos(pitch)) - (u32)focus[2];
+    p.vx = MUL12(MUL12(cam_dist, rsin(yaw)), rcos(pitch)) - (u32)vec[0];
+    p.vy = MUL12(cam_dist, rsin(pitch)) - (u32)vec[1];
+    p.vz = MUL12(MUL12(cam_dist, rcos(yaw)), rcos(pitch)) - (u32)vec[2];
     *(VECTOR *)D_800A3A00 = *(VECTOR *)D_800A39F0;
     neg[0] = (0u - (u32)p.vx);
     neg[1] = (0u - (u32)p.vy);
@@ -425,13 +424,13 @@ void Camera_build_orbit_matrix(s32 *focus, s32 cam_dist, s32 yaw, s32 pitch) {
     neg[2] = (0u - (u32)p.vz);
     D_800A39F0[2] = (s16)(0u - (u32)p.vz);
     ApplyMatrixLV(inv, &p, &p);
-    view_offset[0] = p.vx;
-    view_offset[1] = p.vy;
-    view_offset[2] = p.vz;
+    sp[0] = p.vx;
+    sp[1] = p.vy;
+    sp[2] = p.vz;
 }
 #undef MUL12
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", Camera_build_orbit_matrix);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037FB4);
 #endif
 
 extern s32 D_800A39A0[]; /* extent unknown; incomplete array preserves absolute addressing */
@@ -441,13 +440,13 @@ extern s32 D_800A39A0[]; /* extent unknown; incomplete array preserves absolute 
  * supplies angles instead of a target point. */
 void Camera_set_orbit_view(s32 *origin, s32 distance, s32 yaw, s32 pitch) {
     memcpy(D_800A39A0, origin, 16);
-    Camera_build_orbit_matrix(origin, distance, yaw, pitch);
+    func_80037FB4(origin, distance, yaw, pitch);
 }
 
 s32 SquareRoot0(s32 x);
 s32 ratan2(s32 y, s32 x);
 
-/* Aims the scene camera: copies the 16-byte vector eye to D_800A39A0, then hands Camera_build_orbit_matrix the horizontal distance to the target
+/* Aims the scene camera: copies the 16-byte vector eye to D_800A39A0, then hands func_80037FB4 the horizontal distance to the target
  * (the integer square root, refined once by a division), the yaw towards it (plus half a turn) and the negated pitch; the vectors are
  * (x, y, z, pad) word groups. */
 /* FAKEMATCH(frame-pad): the unused 0x60-byte array reserves the original's frame gap at sp+0x10..0x6F, with no same-file sibling (refused 2026-11-01 / 11-07) */
@@ -464,7 +463,7 @@ void func_80038370(s32 *eye, s32 *target) {
         dist = (sq / dist + dist) >> 1;
     }
     yaw = ratan2(target[0] - eye[0], target[2] - eye[2]) + 0x800;
-    Camera_build_orbit_matrix(eye, dist, yaw, -ratan2(target[1] - eye[1], dist));
+    func_80037FB4(eye, dist, yaw, -ratan2(target[1] - eye[1], dist));
 }
 
 /* Save the scripted eye vector and aim the scene camera at its target.
@@ -545,7 +544,7 @@ void Camera_distances_reset(void);
 
 /* Resets the scene camera block to its start state: clears it, sets mode byte 1, the three rates (0x200, 0x30 and the 0x96 at +0x5C),
  * puts the player's position (D_800B51C4/C6/C8) in the four vector slots (+0x48, +0x68, +0x88, +0x98), zeroes the camera's globals,
- * sets their tuning words, clears the 16-word table ending at D_8009A598 and starts the aim (Camera_build_orbit_matrix on the +0x48 vector), the
+ * sets their tuning words, clears the 16-word table ending at D_8009A598 and starts the aim (func_80037FB4 on the +0x48 vector), the
  * record queue (Camera_replace_queued_command) and the mode (Camera_distances_reset). */
 void func_80038648(void) {
     u8 *b = (u8 *)&D_800A3958;
@@ -619,7 +618,7 @@ void func_80038648(void) {
     D_80097D2C = 0x200;
     D_80097D34 = 0x200;
     Camera_distance_blend_target = 0x4B0;
-    Camera_build_orbit_matrix((s32 *)(b + 0x48), CAMW(0xC), CAMW(0x10), CAMW(0x14));
+    func_80037FB4((s32 *)(b + 0x48), CAMW(0xC), CAMW(0x10), CAMW(0x14));
     Camera_replace_queued_command(PS1_A(D_80097D58));
     Camera_distances_reset();
 }
@@ -668,7 +667,7 @@ s32 Camera_yaw_distance(s32 yaw, s32 cam_yaw);
  * turn (D_80097D28, from D_800B5264 and Camera_yaw_limit / Camera_yaw_distance) and a distance word D_80097D2C (0x200..0x300, grown by 10 while the
  * collision probe func_80049C54 on the +0x98 vector says clear, held 0x3C frames, shrunk otherwise); 1, 2, 3 and 5 wait for the button bit
  * 0x400 of D_800C0D92 to go to the next state (2 and 3 follow the object whose address is at +0xE0, 3 and 5 the player); 4 turns the angle
- * toward the player's by at most 0x60 a frame and then calls Camera_replace_queued_command; 6 does nothing. Then the camera is aimed with Camera_build_orbit_matrix:
+ * toward the player's by at most 0x60 a frame and then calls Camera_replace_queued_command; 6 does nothing. Then the camera is aimed with func_80037FB4:
  * blended by the fade bytes +2 / +3 (0x100 - +3 steps, +2 of them) with the second goal set (+0x30, +0x34, +0x38, +0x78..+0x80), the angle
  * taking the short way round, or plain with the shake word +7 taken off the height and counted down by 10. */
 void Camera_scene_step(void) {
@@ -676,7 +675,7 @@ void Camera_scene_step(void) {
      * yaw), the speed `speed`, case 4's goal yaw `goal`, distance `gap` and step `step`; the aim's weights `total` / `fade` / `rest`, the
      * yaw `gap` and the far yaw `wrap` */
     s32 ang, goal, other, step, gap, wrap, total, fade, rest, speed;
-    s32 vec[4]; /* a VECTOR: Camera_build_orbit_matrix copies four words; the original leaves the fourth unwritten (stack garbage reaches D_80098678[3]) */
+    s32 vec[4]; /* a VECTOR: func_80037FB4 copies four words; the original leaves the fourth unwritten (stack garbage reaches D_80098678[3]) */
     s32 frame_gap[4]; /* never used: the asm's frame is 0x40, 16 B of locals above the vector that no instruction touches (a frame-pad device) */
     CameraWork *cam = &D_800A3958;
 
@@ -888,12 +887,12 @@ void Camera_scene_step(void) {
         vec[1] = py;
         vec[2] = pz;
         vec[3] = 0; /* the PS1 leaves it unwritten; 0 here so the native build reads no stray stack (the camera consumer reads D_80098678[3]) */
-        Camera_build_orbit_matrix(vec, dist, yaw, tilt);
+        func_80037FB4(vec, dist, yaw, tilt);
         }
         return;
     }
     cam->home.w[1] = cam->home.w[1] - cam->f07;
-    Camera_build_orbit_matrix(cam->home.w, cam->followDistance, cam->heading + cam->f1C, cam->cameraDistance + cam->f20);
+    func_80037FB4(cam->home.w, cam->followDistance, cam->heading + cam->f1C, cam->cameraDistance + cam->f20);
     if (cam->f07 != 0) {
         if (cam->f07 < 0xA) {
             cam->f07 = 0;
@@ -954,7 +953,7 @@ void Camera_step_behind_player(void) {
     }
     *(s32 *)(camera + 0x4C) -= camera[7]; /* PS1-layout: subtract shake from the aim height */
     D_800A3960[0] = 1;
-    Camera_build_orbit_matrix((s32 *)(camera + 0x48) /* PS1-layout: target */,
+    func_80037FB4((s32 *)(camera + 0x48) /* PS1-layout: target */,
                   *(s32 *)(camera + 0xC) /* PS1-layout: distance */,
                   *(s32 *)(camera + 0x10) /* PS1-layout: heading */,
                   *(s32 *)(camera + 0x14) /* PS1-layout: pitch */);

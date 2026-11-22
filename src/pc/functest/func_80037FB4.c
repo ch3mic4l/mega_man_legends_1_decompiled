@@ -10,7 +10,7 @@
 #include <stdint.h>
 #include <string.h>
 #include <stdint.h>
-void Camera_build_orbit_matrix(s32 *, s32, s32, s32);
+void func_80037FB4(s32 *, s32, s32, s32);
 static u8 saved[PS1_RAM_SIZE], expected[PS1_RAM_SIZE];
 static u8 saved_sp[PS1_SCRATCH_SIZE], expected_sp[PS1_SCRATCH_SIZE];
 static MATRIX rotation, inverse;
@@ -102,11 +102,11 @@ static void one(unsigned amount, u32 address) {
     if (amount == 0) { FT_CHECK(shifted[0] == -1 && shifted[1] == 2 && shifted[2] == -3); FT_CHECK(raw[0] == -1 && raw[1] == 2 && raw[2] == -3); }
     phase = trig_count = 0;
     ft_hook_RotMatrixYXZ = rot_hook; ft_hook_TransposeMatrix = transpose_hook; ft_hook_ApplyMatrixLV = apply_hook; ft_hook_debris = trig_hook;
-    Camera_build_orbit_matrix(address ? (s32 *)(ps1ram + address) : eye, distance, yaw, pitch);
+    func_80037FB4(address ? (s32 *)(ps1ram + address) : eye, distance, yaw, pitch);
     ft_hook_RotMatrixYXZ = NULL; ft_hook_TransposeMatrix = NULL; ft_hook_ApplyMatrixLV = NULL; ft_hook_debris = NULL;
     memcpy(expected_sp + 0x30, answer[1], 12); FT_CHECK(phase == 4 && trig_count == 10); images();
 }
-void functest_Camera_build_orbit_matrix(void) {
+void functest_func_80037FB4(void) {
     unsigned i; memcpy(saved, ps1ram, PS1_RAM_SIZE); memcpy(saved_sp, g_scratch, PS1_SCRATCH_SIZE);
     FT_CHECK(q12(-1, 1) == -1); FT_CHECK(q12(65536, 65536) == 0); FT_CHECK(q12(-4096, 4096) == -4096);
     for (i = 0; i < 32; ++i) one(i, 0);

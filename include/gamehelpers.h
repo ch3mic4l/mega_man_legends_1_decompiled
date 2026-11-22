@@ -136,7 +136,7 @@ void Scene_view_draw(s32 *focus, s32 dist, s32 yaw, s32 pitch);
 u32 Tile_split_quad(void);
 
 /* Aims the scene camera at the vector vec (four words) from the distance a1 with the angles a2 (yaw) and a3 (pitch) (src/main/game_80037534.c; Scene_view_draw hands it its four arguments on) */
-void Camera_build_orbit_matrix(s32 *vec, s32 a1, s32 a2, s32 a3);
+void func_80037FB4(s32 *vec, s32 a1, s32 a2, s32 a3);
 
 /* Runs a model block of the form [header, n words, pairs...] (src/main/game_8001F23C.c; an entry of the ModelFn table D_80089890, depth is unused): Scene_view_draw runs the one at SCENE_MODEL_BLOCK */
 void Model_draw_block_mode1(u8 *data, s32 depth);
