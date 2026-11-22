@@ -652,7 +652,7 @@ void Stg_roamer_defeat(StgRec *rec) {
     u32 left; /* codegen: one temporary per state, as the original has (a shared one takes another register) */
     u32 phase;
     u32 left3;
-    u16 y; /* NEEDED: `y` stays u16: as u32 it changes 2 differing lines */
+    u16 pos_y; /* NEEDED: `pos_y` stays u16: as u32 it changes 2 differing lines */
 
     switch (rec->state) {
     case 0:
@@ -703,9 +703,9 @@ void Stg_roamer_defeat(StgRec *rec) {
             }
         }
         func_8002FEA4((u8 *)rec, 0, rec->f46 * 0x10, 0);
-        y = rec->pos.y - 0x34;
-        *(u16 *)&rec->pos.y = y;
-        rec->f20 = (u32)y << 16;
+        pos_y = rec->pos.y - 0x34;
+        *(u16 *)&rec->pos.y = pos_y;
+        rec->f20 = (u32)pos_y << 16;
         if (func_8004B414((u8 *)rec) & 0x1000) {
             rec->f0B++;
             if (rec->f0B == 3) {
@@ -719,9 +719,9 @@ void Stg_roamer_defeat(StgRec *rec) {
                 sub->f4 = rec->f4E;
             }
         }
-        y = rec->pos.y + 0x34;
-        *(u16 *)&rec->pos.y = y;
-        rec->f20 = (u32)y << 16;
+        pos_y = rec->pos.y + 0x34;
+        *(u16 *)&rec->pos.y = pos_y;
+        rec->f20 = (u32)pos_y << 16;
         return;
     case 3:
         rec->f00 ^= 2;
@@ -929,7 +929,7 @@ void Stg_roamer_approach_player(StgRec *rec) {
     StgTail348 *sub;
     s32 hit;
     s32 turn; /* s32 holding the s16 result: an s16 local costs a move in the abs */
-    s32 y;
+    s32 ground_y;
 
     sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: the tail of the record */
     pl = (PL_WORK *)D_800B51B0;
@@ -968,9 +968,9 @@ void Stg_roamer_approach_player(StgRec *rec) {
         rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos, rec->f56, rec->f66)) & 0xFFF;
         func_8002FEA4((u8 *)rec, rec->f44 * 0x10, 0, 0);
         hit = func_8004B414((u8 *)rec);
-        y = func_80048E6C((u8 *)rec);
-        rec->pos.y = y;
-        rec->f20 = (u32)y << 16;
+        ground_y = func_80048E6C((u8 *)rec);
+        rec->pos.y = ground_y;
+        rec->f20 = (u32)ground_y << 16;
         if (rec->pos.y - ((StgMove *)rec)->pos2.y >= 0x11) {
             rec->f09 = 0xC;
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
@@ -1092,9 +1092,9 @@ void Stg_roamer_launch_child(StgRec *rec) {
 void Stg_roamer_leap_attack(StgRec *rec) {
     StgTail348 *sub;
     s32 hit;
-    s16 y;
-    s32 d;
-    u16 t;
+    s16 ground_y;
+    s32 rise;
+    u16 timer;
 
     sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: the tail from the record base */
     if (*(u32 *)((u8 *)rec + 0x35C) /* PS1-layout: a word over f35C and f35E */ & 0x02000000) {
@@ -1107,9 +1107,9 @@ void Stg_roamer_leap_attack(StgRec *rec) {
         rec->state = 1;
         /* fall through */
     case 1:
-        t = sub->f4 - 1;
-        sub->f4 = t;
-        if ((s32)((u32)t << 16) >= 0) {
+        timer = sub->f4 - 1;
+        sub->f4 = timer;
+        if ((s32)((u32)timer << 16) >= 0) {
             return;
         }
         rec->state = 2;
@@ -1123,10 +1123,10 @@ void Stg_roamer_leap_attack(StgRec *rec) {
         if (*(u32 *)((u8 *)sub + 0x14) /* PS1-layout: a word over f35C and f35E */ & 0x02000000) {
             rec->f44 = 0;
         }
-        d = 8 - *(u16 *)&sub->f4;
-        rec->f46 = d * 4;
+        rise = 8 - *(u16 *)&sub->f4;
+        rec->f46 = rise * 4;
         /* the offset is the halfword that f46 receives, narrowed again for the call (the plain d * 0x40 differs) */
-        func_8002FEA4((u8 *)rec, rec->f44 * 0x10, (s16)(d * 4) * 0x10, 0);
+        func_8002FEA4((u8 *)rec, rec->f44 * 0x10, (s16)(rise * 4) * 0x10, 0);
         hit = func_8004B414((u8 *)rec);
         if (hit == 0) {
             return;
@@ -1143,9 +1143,9 @@ void Stg_roamer_leap_attack(StgRec *rec) {
         rec->state = 3;
         return;
     case 3:
-        t = sub->f4 - 1;
-        sub->f4 = t;
-        if ((s32)((u32)t << 16) < 0) {
+        timer = sub->f4 - 1;
+        sub->f4 = timer;
+        if ((s32)((u32)timer << 16) < 0) {
             rec->state = 4;
             sub->f4 = 0x12;
             rec->fAC = 0x23;
@@ -1154,18 +1154,18 @@ void Stg_roamer_leap_attack(StgRec *rec) {
         }
         func_8002FEA4((u8 *)rec, rec->f44 * 0x10, 0, 0);
         func_8004B414((u8 *)rec);
-        y = func_80048E6C((u8 *)rec);
-        rec->pos.y = y;
-        rec->f20 = (u32)y << 16;
+        ground_y = func_80048E6C((u8 *)rec);
+        rec->pos.y = ground_y;
+        rec->f20 = (u32)ground_y << 16;
         if (rec->pos.y - ((StgMove *)rec)->pos2.y >= 0x11) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         }
         return;
     case 4:
-        t = sub->f4 - 1;
-        sub->f4 = t;
-        if ((s32)((u32)t << 16) < 0) {
+        timer = sub->f4 - 1;
+        sub->f4 = timer;
+        if ((s32)((u32)timer << 16) < 0) {
             sub->flags |= 1;
         }
         return;
@@ -1217,8 +1217,8 @@ void func_8002FEA4(u8 *, s32, s32, s32);
 void Stg_roamer_hop_forward(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 hit;
-    s32 n;
-    s32 t;
+    s32 rise;
+    s32 timer;
 
     switch (obj->state) {
     case 0:
@@ -1252,11 +1252,11 @@ void Stg_roamer_hop_forward(StgRec *obj) {
             obj->state = 2;
             obj->fAC = 0x22;
     case 2:
-            t = (u16)sub->f4 - 1;
-            n = 4 - t;
-            sub->f4 = t;
-            obj->f46 = n * 8;
-            func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)n << 0x13) >> 0xC, 0);
+            timer = (u16)sub->f4 - 1;
+            rise = 4 - timer;
+            sub->f4 = timer;
+            obj->f46 = rise * 8;
+            func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)rise << 0x13) >> 0xC, 0);
             hit = func_8004B414((u8 *)obj);
             if (hit != 0) {
                 if (hit & 0xF00) {
@@ -1293,9 +1293,9 @@ void Stg_roamer_hop_forward(StgRec *obj) {
  * 0x08. Stg_roamer_check_hit picks it, facing the hit, as the knock-back from the front. */
 void Stg_roamer_hop_back(StgRec *rec) {
     StgTail348 *sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: the tail from the record base */
-    s32 n;
+    s32 rise;
     s32 hit;
-    s32 t;
+    s32 timer;
 
     switch (rec->state) {
     case 0:
@@ -1330,11 +1330,11 @@ void Stg_roamer_hop_back(StgRec *rec) {
             rec->state = 2;
             rec->fAC = 0x26;
         case 2:
-            t = (u16)sub->f4 - 1; /* codegen: the unsigned halfword load, no mask before the subtract (a u16 local masks it) */
-            n = 8 - t;
-            sub->f4 = t;
-            rec->f46 = n * 8;
-            func_8002FEA4((u8 *)rec, rec->f44 * 0x10, (s32)((u32)n << 19) >> 12, 0);
+            timer = (u16)sub->f4 - 1; /* codegen: the unsigned halfword load, no mask before the subtract (a u16 local masks it) */
+            rise = 8 - timer;
+            sub->f4 = timer;
+            rec->f46 = rise * 8;
+            func_8002FEA4((u8 *)rec, rec->f44 * 0x10, (s32)((u32)rise << 19) >> 12, 0);
             hit = func_8004B414((u8 *)rec);
             if (hit != 0) {
                 if (hit & 0xF00) {
@@ -1556,7 +1556,7 @@ void Stg_roamer_rise_and_drop(StgRec *rec) {
  * (child f08 0, f9C 0x18, fA0 8) and drops back 8 a frame; ends in f09 0xF with f0D = 1. */
 void Stg_roamer_throw_child(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
-    s32 t;
+    s32 timer;
 
     switch (obj->state) {
     case 0:
@@ -1581,9 +1581,9 @@ void Stg_roamer_throw_child(StgRec *obj) {
         obj->f00 |= 2;
         /* fall through */
     case 1:
-        t = (u16)sub->f4 - 1;
-        sub->f4 = t;
-        if ((s16)t >= 0) {
+        timer = (u16)sub->f4 - 1;
+        sub->f4 = timer;
+        if ((s16)timer >= 0) {
             obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x40)) & 0xFFF;
             obj->pos.y -= 4;
             obj->f20 = (u32)(s32)obj->pos.y << 16;
@@ -1604,17 +1604,17 @@ void Stg_roamer_throw_child(StgRec *obj) {
         obj->state = 2;
         /* fall through */
     case 2:
-        t = (u16)sub->f4 - 1;
-        sub->f4 = t;
-        if ((s16)t < 0) {
+        timer = (u16)sub->f4 - 1;
+        sub->f4 = timer;
+        if ((s16)timer < 0) {
             obj->state = 3;
             obj->fAC = 0x11;
             sub->f4 = 8;
             /* fall through */
     case 3:
-            t = (u16)sub->f4 - 1;
-            sub->f4 = t;
-            if ((s16)t < 0) {
+            timer = (u16)sub->f4 - 1;
+            sub->f4 = timer;
+            if ((s16)timer < 0) {
                 obj->f09 = 0xF;
                 STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
                 obj->f0D = 1;
@@ -1776,13 +1776,13 @@ s32 func_80031198(SVECTOR *a, SVECTOR *b);
  * reaching the knock-back threshold (byte 9 of D_80098844[f02]) or being off the ground gives f09 0xA (Stg_roamer_hop_forward) or 0xB
  * (Stg_roamer_hop_back) by the side of the hit, else the flinch f09 9. Hit points at 0 or less clear flag 0x04 and set 0x08. */
 s32 Stg_roamer_check_hit(StgRec *rec) {
-    SVECTOR v = D_80100244;
+    SVECTOR reference_pos = D_80100244;
     u32 flags = *(u32 *)((u8 *)rec + 0x35C); /* PS1-layout: a word over f35C and f35E */
     u32 step = flags & 0x00FFFFFF; /* the low 24 bits of the word: a step count, not an OT link */
-    u8 *s2 = (u8 *)rec + 0x348; /* PS1-layout: the tail group, which the compiler reaches through a register */
-    u32 n;
-    s32 a;
-    s16 m; /* narrow copy of the bearing, kept for the match (a separate register) */
+    u8 *tail = (u8 *)rec + 0x348; /* PS1-layout: the tail group, which the compiler reaches through a register */
+    u32 knock;
+    s32 bearing;
+    s16 bearing16; /* narrow copy of the bearing, kept for the match (a separate register) */
 
     if (step != 0) {
         if (flags & 0x38000000) {
@@ -1792,33 +1792,33 @@ s32 Stg_roamer_check_hit(StgRec *rec) {
                 step = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9];
             }
             if (rec->sub.flags & 8) {
-                n = rec->f352 + step;
-                rec->f352 = n;
+                knock = rec->f352 + step;
+                rec->f352 = knock;
                 if ((*(u32 *)((u8 *)rec + 0x35C) & 0x20000000) /* PS1-layout */
-                    || (s16)n >= (s32)PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]
+                    || (s16)knock >= (s32)PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]
                     || rec->pos.y != func_80048E6C((u8 *)rec)) {
-                    if (*(u16 *)(s2 + 0x22) & 1) { /* PS1-layout */
-                        a = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)(s2 + 0x1C)); /* PS1-layout */
-                        m = a;
-                        if ((((rec->f56 - (s16)a) + 0x400) & 0xFFF) < 0x800) {
+                    if (*(u16 *)(tail + 0x22) & 1) { /* PS1-layout */
+                        bearing = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)(tail + 0x1C)); /* PS1-layout */
+                        bearing16 = bearing;
+                        if ((((rec->f56 - (s16)bearing) + 0x400) & 0xFFF) < 0x800) {
                             rec->f09 = 0xB;
-                            rec->f56 = m;
+                            rec->f56 = bearing16;
                         } else {
                             rec->f09 = 0xA;
-                            rec->f56 = (a + 0x800) & 0xFFF;
+                            rec->f56 = (bearing + 0x800) & 0xFFF;
                         }
                     } else {
-                        a = func_80031198(&v, (SVECTOR *)(s2 + 0x1C)); /* PS1-layout */
-                        m = a;
-                        if (((((s16)a - rec->f56) + 0x400) & 0xFFF) < 0x800) {
+                        bearing = func_80031198(&reference_pos, (SVECTOR *)(tail + 0x1C)); /* PS1-layout */
+                        bearing16 = bearing;
+                        if (((((s16)bearing - rec->f56) + 0x400) & 0xFFF) < 0x800) {
                             rec->f09 = 0xA;
-                            rec->f56 = m;
+                            rec->f56 = bearing16;
                         } else {
                             rec->f09 = 0xB;
-                            rec->f56 = (a + 0x800) & 0xFFF;
+                            rec->f56 = (bearing + 0x800) & 0xFFF;
                         }
                     }
-                    ((StgSubTail *)s2)->fA = 0; /* PS1-layout */
+                    ((StgSubTail *)tail)->fA = 0; /* PS1-layout */
                 } else {
                     rec->f09 = 9;
                 }

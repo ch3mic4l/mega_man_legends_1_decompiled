@@ -1256,9 +1256,9 @@ PS1_LAYOUT(StgGrp348, 0x38);
  * motion block, runs D_80131E98[f08] (entry 0 Stg_ground_obj_init), updates the animation, follows the ground height while f74 is 0
  * (more than 0x100 off clears f03; below it, rises 0x28 a frame) and queues a shadow (func_8002C8CC); with flag 1 / 2 of the group at
  * +0x348 it starts the 0x6E effect at f180[0] and the 0x50 effect 100 units ahead, then clears both request words. */
-void Stg_ground_obj_run(ObjHdr *h) {
-    StgRec *obj = (StgRec *)h; /* the table D_8012D62C calls it with the object header */
-    StgGrp348 *g;
+void Stg_ground_obj_run(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr; /* the table D_8012D62C calls it with the object header */
+    StgGrp348 *grp;
     s32 ground;
 
     obj->fAD = obj->fAC;
@@ -1269,14 +1269,14 @@ void Stg_ground_obj_run(ObjHdr *h) {
     obj->f15E = 0x4210;
     STG_SET_BYTE_PAIR_HALF(obj->sub.f2, obj->sub.cnt, rand());
     PS1_FN(StgFn, D_80131E98[obj->f08])(obj);
-    g = (StgGrp348 *)((u8 *)obj + 0x348); /* PS1-layout: the group at +0x348, viewed as StgGrp348 */
+    grp = (StgGrp348 *)((u8 *)obj + 0x348); /* PS1-layout: the group at +0x348, viewed as StgGrp348 */
     ((StgMove *)obj)->fix.x = (u32)obj->pos.x << 16;
     ((StgMove *)obj)->fix.y = (u32)obj->pos.y << 16;
     ((StgMove *)obj)->fix.z = (u32)obj->pos.z << 16;
     if (func_8003648C((u8 *)obj + 0x388 /* PS1-layout: the 0x10-byte chase record at +0x388..+0x397, wider than f388 */, (u8 *)obj) != 0) {
-        g->flags |= 0x20;
+        grp->flags |= 0x20;
     } else {
-        g->flags &= 0xFFDF;
+        grp->flags &= 0xFFDF;
     }
     if (obj->fAD != (u8)obj->fAC) { /* (u8) kept on fAC (fAD is an u8 already): without it 22 differing lines, 828 -> 836 B */
         func_800322A8((u8 *)obj, (u8)obj->fAC, 0); /* (u8) kept: without it 6 differing lines, 828 -> 836 B */
@@ -1299,17 +1299,17 @@ void Stg_ground_obj_run(ObjHdr *h) {
         }
     }
     func_8002C8CC((u8 *)obj, 0x80, 0x200, 0);
-    if (g->flags & 1) {
-        *(SVECTOR *)((u8 *)g + 0x18) = obj->f180[0]; /* PS1-layout: the vector vx..vw */
-        func_800341BC((u8 *)g + 0x18 /* PS1-layout: the vector vx..vw */, 0x6E, 0, 0x8000, obj->f01, (u8 *)g + 0x20 /* PS1-layout: f20 and the word after it */, g->f10 | 0x04880000, 0x800000, 0);
-        if (g->flags & 2) {
-            g->vx += (rsin(obj->f56 + 0x800) * 100) >> 12;
-            g->vz += (rcos(obj->f56 + 0x800) * 100) >> 12;
-            func_800341BC((u8 *)g + 0x18 /* PS1-layout: the vector vx..vw */, 0x50, 0, 0x8000, obj->f01, (u8 *)g + 0x30 /* PS1-layout: f30 and the word after it */, g->f14 | 0x04880000, 0x800000, 0);
+    if (grp->flags & 1) {
+        *(SVECTOR *)((u8 *)grp + 0x18) = obj->f180[0]; /* PS1-layout: the vector vx..vw */
+        func_800341BC((u8 *)grp + 0x18 /* PS1-layout: the vector vx..vw */, 0x6E, 0, 0x8000, obj->f01, (u8 *)grp + 0x20 /* PS1-layout: f20 and the word after it */, grp->f10 | 0x04880000, 0x800000, 0);
+        if (grp->flags & 2) {
+            grp->vx += (rsin(obj->f56 + 0x800) * 100) >> 12;
+            grp->vz += (rcos(obj->f56 + 0x800) * 100) >> 12;
+            func_800341BC((u8 *)grp + 0x18 /* PS1-layout: the vector vx..vw */, 0x50, 0, 0x8000, obj->f01, (u8 *)grp + 0x30 /* PS1-layout: f30 and the word after it */, grp->f14 | 0x04880000, 0x800000, 0);
         }
     }
-    g->f20 = 0;
-    g->f30 = 0;
+    grp->f20 = 0;
+    grp->f30 = 0;
 }
 
 /* Initialiser: clears f54, f58, f64, f66 and f74/f75, sets bit 1 of f00 and f56 from f0C, calls func_8002F9C4, sets f158, f15A and f15C to

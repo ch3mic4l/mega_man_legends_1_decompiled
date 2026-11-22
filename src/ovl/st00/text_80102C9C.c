@@ -1191,21 +1191,21 @@ void func_80047148(void *, void *);
  * (flag 1) states 4 and 5 go back to 3, state 3 goes to 2 with flag 0x10, and any other to Stg_react_pick_weighted. With flag 0x80 the
  * countdown at +0x37E ends it: an effect (kind 5), the record freed, sound 0xA1. */
 void Stg_kind_actor_update(StgRec *rec) {
-    StgTail348 *s = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
+    StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
     StgFx *fx;
 
-    if (s->flags & 0x20) {
+    if (tail->flags & 0x20) {
         if (func_8003648C((u8 *)rec + 0x36C, (u8 *)rec) != 0) { /* PS1-layout */
-            s->flags |= 0x10;
+            tail->flags |= 0x10;
         } else {
-            s->flags &= 0xFFEF;
+            tail->flags &= 0xFFEF;
         }
     }
-    if (s->flags & 2) {
+    if (tail->flags & 2) {
         Stg_slot_hit_reaction(rec);
     }
     PS1_FN(StgFn, D_8011BF38[rec->f09])(rec); /* reread, not cached in a local: a local is 33 differing lines (formlint) */
-    if (s->flags & 1) {
+    if (tail->flags & 1) {
         switch (rec->f09) {
         case 4:
             rec->f09 = 3;
@@ -1214,7 +1214,7 @@ void Stg_kind_actor_update(StgRec *rec) {
             rec->f09 = 3;
             break;
         case 3:
-            if (s->flags & 0x10) {
+            if (tail->flags & 0x10) {
                 rec->f09 = 2;
                 break;
             }
@@ -1224,14 +1224,14 @@ void Stg_kind_actor_update(StgRec *rec) {
             break;
         }
         ((StgStateHw *)rec)->state_f0B = 0;
-        s->flags &= 0xFFFE;
+        tail->flags &= 0xFFFE;
     }
-    if (*(s16 *)((u8 *)s + 0xA) != 0) {
-        *(s16 *)((u8 *)s + 0xA) -= 1; /* PS1-layout */
+    if (*(s16 *)((u8 *)tail + 0xA) != 0) {
+        *(s16 *)((u8 *)tail + 0xA) -= 1; /* PS1-layout */
     }
-    if (s->flags & 0x80) {
-        *(u16 *)((u8 *)s + 0x36) -= 1; /* PS1-layout */
-        if (*(s16 *)((u8 *)s + 0x36) < 0) {
+    if (tail->flags & 0x80) {
+        *(u16 *)((u8 *)tail + 0x36) -= 1; /* PS1-layout */
+        if (*(s16 *)((u8 *)tail + 0x36) < 0) {
             fx = (StgFx *)func_80031618();
             if (fx != 0) {
                 fx->kind = 5;

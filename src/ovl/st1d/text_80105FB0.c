@@ -974,7 +974,7 @@ void Stg_actor_with_children_turn_in_place(StgRec *rec) {
 void Stg_actor_with_children_launch_pair(StgRec *rec) {
     StgGrp328 *grp;
     s16 i; /* matching: an s16 loop index (an s32 i changes six listing lines and shrinks the function by 12 bytes); asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
-    s32 y;
+    s32 ground_y;
     s32 ang;
     StgRec *fx;
 
@@ -1014,9 +1014,9 @@ void Stg_actor_with_children_launch_pair(StgRec *rec) {
         }
         break;
     }
-    y = func_80048E6C((u8 *)rec);
-    rec->pos.y = y;
-    rec->f20 = (u32) y << 0x10;
+    ground_y = func_80048E6C((u8 *)rec);
+    rec->pos.y = ground_y;
+    rec->f20 = (u32) ground_y << 0x10;
 }
 
 /* State 1 of the actor with children's f09 table (st1d D_80114C88), entered when Stg_actor_damage_take empties its life: a burst

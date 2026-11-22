@@ -1421,12 +1421,12 @@ void Stg_roamer_defeat(StgRec *obj) {
     StgFx *fx;
     /* NEEDED (formlint): local `i`: s16 -> s32: 46 differing lines, size 700 -> 696 B. */
     s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
-    u32 t1; /* codegen: one temporary per state, as the original has (a shared one takes another register) */
-    u32 t2;
-    u32 t3;
-    /* NEEDED (formlint): local `y`: u16 -> u32: 2 differing lines. */
-    /* NEEDED (formlint): local `y`: u16 -> s32: 2 differing lines. */
-    u16 y; /* NEEDED: `y` stays u16: as u32 it changes 2 differing lines */
+    u32 timer; /* codegen: one temporary per state, as the original has (a shared one takes another register) */
+    u32 cycle;
+    u32 blink_left;
+    /* NEEDED (formlint): local `pos_y`: u16 -> u32: 2 differing lines. */
+    /* NEEDED (formlint): local `pos_y`: u16 -> s32: 2 differing lines. */
+    u16 pos_y; /* NEEDED: `pos_y` stays u16: as u32 it changes 2 differing lines */
 
     switch (obj->state) {
     case 0:
@@ -1459,28 +1459,28 @@ void Stg_roamer_defeat(StgRec *obj) {
         func_80047148(obj, obj->f180);
         /* fall through */
     case 1:
-        t1 = *(u16 *)&sub->f4 - 1;
-        *(u16 *)&sub->f4 = t1;
-        if ((s32)(t1 << 16) <= 0) {
+        timer = *(u16 *)&sub->f4 - 1;
+        *(u16 *)&sub->f4 = timer;
+        if ((s32)(timer << 16) <= 0) {
             obj->state = 2;
         } else {
             /* NEEDED (formlint): cast `(u16)` removed (expression): 1 differing line. */
-            obj->f46 = ((u16)obj->f4C - (s32)t1) * 2;
+            obj->f46 = ((u16)obj->f4C - (s32)timer) * 2;
         }
         /* fall through */
     case 2:
         obj->f00 |= 2;
-        t2 = (*(u16 *)&sub->f6 + 1) & 3;
-        *(u16 *)&sub->f6 = t2;
+        cycle = (*(u16 *)&sub->f6 + 1) & 3;
+        *(u16 *)&sub->f6 = cycle;
         if (obj->f6E <= 0) {
-            if (t2 == 0) {
+            if (cycle == 0) {
                 obj->f00 &= 0xFD;
             }
         }
         func_8002FEA4((u8 *)obj, 0, obj->f46 * 0x10, 0);
-        y = obj->pos.y - 0x34;
-        *(u16 *)&obj->pos.y = y;
-        obj->f20 = (u32)y << 16;
+        pos_y = obj->pos.y - 0x34;
+        *(u16 *)&obj->pos.y = pos_y;
+        obj->f20 = (u32)pos_y << 16;
         if (func_8004B414((u8 *)obj) & 0x1000) {
             obj->f0B++;
             if (obj->f0B == 3) {
@@ -1496,15 +1496,15 @@ void Stg_roamer_defeat(StgRec *obj) {
                 sub->f4 = obj->f4E;
             }
         }
-        y = obj->pos.y + 0x34;
-        *(u16 *)&obj->pos.y = y;
-        obj->f20 = (u32)y << 16;
+        pos_y = obj->pos.y + 0x34;
+        *(u16 *)&obj->pos.y = pos_y;
+        obj->f20 = (u32)pos_y << 16;
         return;
     case 3:
         obj->f00 ^= 2;
-        t3 = *(u16 *)((u8 *)obj + 0x34C) /* PS1-layout: sub.f4 */ - 1;
-        *(u16 *)((u8 *)obj + 0x34C) /* PS1-layout: sub.f4 */ = t3;
-        if ((s32)(t3 << 16) < 0) {
+        blink_left = *(u16 *)((u8 *)obj + 0x34C) /* PS1-layout: sub.f4 */ - 1;
+        *(u16 *)((u8 *)obj + 0x34C) /* PS1-layout: sub.f4 */ = blink_left;
+        if ((s32)(blink_left << 16) < 0) {
             obj->sub.flags |= 1;
         }
         return;
@@ -1701,7 +1701,7 @@ void Stg_roamer_approach_player(StgRec *obj) {
     StgTail348 *sub;
     s32 hit;
     s32 turn; /* s32 holding the s16 result: an s16 local costs a move in the abs */
-    s32 y;
+    s32 ground_y;
 
     sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout: the tail of the record */
     pl = (PL_WORK *)D_800B51B0;
@@ -1741,9 +1741,9 @@ void Stg_roamer_approach_player(StgRec *obj) {
         obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos, obj->f56, obj->f66)) & 0xFFF;
         func_8002FEA4((u8 *)obj, obj->f44 * 0x10, 0, 0);
         hit = func_8004B414((u8 *)obj);
-        y = func_80048E6C((u8 *)obj);
-        obj->pos.y = y;
-        obj->f20 = (u32)y << 16;
+        ground_y = func_80048E6C((u8 *)obj);
+        obj->pos.y = ground_y;
+        obj->f20 = (u32)ground_y << 16;
         if (obj->pos.y - ((StgMove *)obj)->pos2.y >= 0x11) {
             obj->f09 = 0xC;
             STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
@@ -1864,8 +1864,8 @@ void Stg_roamer_launch_child(StgRec *record) {
  * (speed f44 0xF, the vertical speed f46 = 8 - timer) carrying the attack value sub.f8 (byte 0xA of the kind record D_80098844[f02]);
  * the landing (hit mask 0x1000) clears it and, after the recovery (animation 0x23), sets group flag 0x01. */
 void Stg_roamer_leap_attack(StgRec *obj) {
-    StgTail348 *s = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
-    s32 t;
+    StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
+    s32 rise;
     s32 hit;
     s32 ground;
 
@@ -1874,30 +1874,30 @@ void Stg_roamer_leap_attack(StgRec *obj) {
     }
     switch (obj->state) {
     case 0:
-        s->f4 = 0xF;
+        sub->f4 = 0xF;
         obj->fAC = 0x15;
         obj->state = 1;
         /* fallthrough */
     case 1:
-        s->f4 = s->f4 - 1;
-        if (s->f4 >= 0) {
+        sub->f4 = sub->f4 - 1;
+        if (sub->f4 >= 0) {
             return;
         }
         obj->state = 2;
         obj->fAC = 0x18;
         obj->f44 = 0xF;
-        s->f4 = 0xF;
-        ((StgSubTail *)s)->f8 = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0xA]; /* PS1-layout: byte +0xA of the selected record */
+        sub->f4 = 0xF;
+        ((StgSubTail *)sub)->f8 = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0xA]; /* PS1-layout: byte +0xA of the selected record */
         /* fallthrough */
     case 2:
-        s->f4 = s->f4 - 1;
-        if (*(u32 *)((u8 *)s + 0x14) /* PS1-layout */ & 0x02000000) {
+        sub->f4 = sub->f4 - 1;
+        if (*(u32 *)((u8 *)sub + 0x14) /* PS1-layout */ & 0x02000000) {
             obj->f44 = 0;
         }
         /* NEEDED (formlint): cast `(u16)` removed (expression): 1 differing line. */
-        t = 8 - (u16)s->f4;
-        obj->f46 = t * 4;
-        func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)t << 18) >> 12, 0);
+        rise = 8 - (u16)sub->f4;
+        obj->f46 = rise * 4;
+        func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)rise << 18) >> 12, 0);
         hit = func_8004B414((u8 *)obj);
         if (hit == 0) {
             return;
@@ -1906,17 +1906,17 @@ void Stg_roamer_leap_attack(StgRec *obj) {
             obj->f44 = 0;
         }
         if (hit & 0x1000) {
-            s->f4 = 0xF;
-            ((StgSubTail *)s)->f8 = 0;
+            sub->f4 = 0xF;
+            ((StgSubTail *)sub)->f8 = 0;
             obj->fAC = 0x17;
             obj->state = 3;
         }
         return;
     case 3:
-        s->f4 = s->f4 - 1;
-        if (s->f4 < 0) {
+        sub->f4 = sub->f4 - 1;
+        if (sub->f4 < 0) {
             obj->state = 4;
-            s->f4 = 0x12;
+            sub->f4 = 0x12;
             obj->fAC = 0x23;
         } else if (obj->f44 != 0) {
             obj->f44 = obj->f44 - 1;
@@ -1933,9 +1933,9 @@ void Stg_roamer_leap_attack(StgRec *obj) {
         ((StgMove *)obj)->fix = ((StgMove *)obj)->fix2;
         return;
     case 4:
-        s->f4 = s->f4 - 1;
-        if (s->f4 < 0) {
-            s->flags |= 1;
+        sub->f4 = sub->f4 - 1;
+        if (sub->f4 < 0) {
+            sub->flags |= 1;
         }
         return;
     }
@@ -2061,20 +2061,20 @@ void Stg_roamer_hop_forward(StgRec *obj) {
  * releasing a carried child (f0C) first, ending at the landing (hit mask 0x1000; animations 0x25 to 0x28) with group flags 0x01 and
  * 0x08. Stg_roamer_check_hit picks it, facing the hit, as the knock-back from the front. */
 void Stg_roamer_hop_back(StgRec *obj) {
-    StgTail348 *s = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
-    /* NEEDED (formlint): local `t`: u16 -> u32: 1 differing line. */
-    /* NEEDED (formlint): local `t`: u16 -> s32: 1 differing line. */
-    u16 t; /* narrow: case 1 stores the counter and tests the halfword of the register (sll/sra), where an s32 stores from another register */
-    s32 t2;
-    s32 d;
+    StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
+    /* NEEDED (formlint): local `timer`: u16 -> u32: 1 differing line. */
+    /* NEEDED (formlint): local `timer`: u16 -> s32: 1 differing line. */
+    u16 timer; /* narrow: case 1 stores the counter and tests the halfword of the register (sll/sra), where an s32 stores from another register */
+    s32 air_timer;
+    s32 rise;
     s32 hit;
 
     switch (obj->state) {
     case 0:
-        s->f4 = 4;
-        s->f6 = 0;
-        ((StgSubTail *)s)->f8 = 0;
-        s->flags &= 0xFFF7;
+        sub->f4 = 4;
+        sub->f6 = 0;
+        ((StgSubTail *)sub)->f8 = 0;
+        sub->flags &= 0xFFF7;
         obj->state = 1;
         obj->fAC = 0x25;
         obj->f44 = -0xB;
@@ -2087,36 +2087,36 @@ void Stg_roamer_hop_back(StgRec *obj) {
             /* the linked object's address is read again at each store, as the original does (a local would be loaded once) */
             /* NEEDED (formlint): reread `s->u38.link` x4 cached in a new local of the field's own type: 19
              * differing lines, size 664 -> 652 B. */
-            PS1_P(StgRec, s->u38.link)->f08 = 0;
-            PS1_P(StgRec, s->u38.link)->f64 = ((u16)obj->f56 + 0x800) & 0xFFF;
-            PS1_P(StgRec, s->u38.link)->f9C = 0x20;
-            PS1_P(StgRec, s->u38.link)->fA0 = 0x10;
+            PS1_P(StgRec, sub->u38.link)->f08 = 0;
+            PS1_P(StgRec, sub->u38.link)->f64 = ((u16)obj->f56 + 0x800) & 0xFFF;
+            PS1_P(StgRec, sub->u38.link)->f9C = 0x20;
+            PS1_P(StgRec, sub->u38.link)->fA0 = 0x10;
             obj->f0C = 0;
         }
         /* fallthrough */
     case 1:
-        t = s->f4 - 1;
-        s->f4 = t;
+        timer = sub->f4 - 1;
+        sub->f4 = timer;
         /* NEEDED (formlint): cast `(s16)` removed (expression): 12 differing lines, size 664 -> 636 B. */
-        if ((s16)t >= 0) {
+        if ((s16)timer >= 0) {
             /* NEEDED (formlint): cast `(s16)` removed (expression): 10 differing lines, size 664 -> 668 B. */
-            if ((s16)t < 2) {
+            if ((s16)timer < 2) {
                 func_8002FEA4((u8 *)obj, obj->f44, obj->f46, 0);
                 func_8004B414((u8 *)obj);
             }
             break;
         }
-        s->f4 = 0xB;
+        sub->f4 = 0xB;
         obj->state = 2;
         obj->fAC = 0x26;
         /* fallthrough */
     case 2:
         /* NEEDED (formlint): cast `(u16)` removed (expression): 1 differing line. */
-        t2 = (u16)s->f4 - 1;
-        d = 8 - t2;
-        s->f4 = t2;
-        obj->f46 = d * 8;
-        func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)d << 19) >> 12, 0);
+        air_timer = (u16)sub->f4 - 1;
+        rise = 8 - air_timer;
+        sub->f4 = air_timer;
+        obj->f46 = rise * 8;
+        func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)rise << 19) >> 12, 0);
         hit = func_8004B414((u8 *)obj);
         if (hit == 0) {
             break;
@@ -2124,36 +2124,36 @@ void Stg_roamer_hop_back(StgRec *obj) {
         if (hit & 0xF00) {
             obj->f44 = 0;
         }
-        if ((hit & 0x1000) && s->f4 <= 0) {
-            s->f4 = 0x26;
+        if ((hit & 0x1000) && sub->f4 <= 0) {
+            sub->f4 = 0x26;
             obj->state = 3;
             obj->fAC = 0x27;
         }
         break;
     case 3:
-        s->f4 = s->f4 - 1;
-        if (s->f4 >= 0) {
+        sub->f4 = sub->f4 - 1;
+        if (sub->f4 >= 0) {
             break;
         }
-        s->f4 = 0x11;
+        sub->f4 = 0x11;
         obj->state = 4;
         obj->fAC = 0x28;
         /* fallthrough */
     case 4:
-        s->f4 = s->f4 - 1;
-        if (s->f4 >= 0) {
+        sub->f4 = sub->f4 - 1;
+        if (sub->f4 >= 0) {
             break;
         }
-        s->flags |= 1;
+        sub->flags |= 1;
         obj->f110 = 6;
-        s->flags |= 8;
+        sub->flags |= 8;
         break;
     }
     obj->f00 |= 2;
     /* NEEDED (formlint): reread `s->f6` x2 cached in a new local of the field's own type: 4 differing lines. */
-    s->f6 = (s->f6 + 1) & 3;
+    sub->f6 = (sub->f6 + 1) & 3;
     if (obj->f6E <= 0) {
-        if (s->f6 == 0) {
+        if (sub->f6 == 0) {
             obj->f00 &= 0xFD;
         }
     }
@@ -2163,46 +2163,46 @@ void Stg_roamer_hop_back(StgRec *obj) {
  * off the ledge (offset (8, -14), slid in over 14 frames) and moves until it lands (hit mask 0x1000; 0x0F00 stops the forward part),
  * releasing a carried child, then sets group flag 0x01. */
 void Stg_roamer_jump_off_ledge(StgRec *obj) {
-    StgTail348 *s = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
+    StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 hit;
 
     switch (obj->state) {
     case 0:
-        s->f4 = 5;
-        ((StgSubTail *)s)->f8 = 0;
+        sub->f4 = 5;
+        ((StgSubTail *)sub)->f8 = 0;
         obj->state = 1;
         obj->fAC = 0x10;
         obj->f44 = 8;
         obj->f46 = -0xE;
         /* fallthrough */
     case 1:
-        s->f4 = s->f4 - 1;
-        if (s->f4 >= 0) {
+        sub->f4 = sub->f4 - 1;
+        if (sub->f4 >= 0) {
             return;
         }
-        s->f4 = 0xE;
+        sub->f4 = 0xE;
         obj->state = 2;
         obj->fAC = 0x11;
         /* fallthrough */
     case 2: {
         /* NEEDED (formlint): cast `(u16)` removed (expression): 1 differing line. */
-        s32 v = (u16)s->f4 - 1;
-        s->f4 = v;
+        s32 timer = (u16)sub->f4 - 1;
+        sub->f4 = timer;
         /* NEEDED (formlint): cast `(s16)` removed (expression): 8 differing lines, size 608 -> 604 B. */
-        if ((s16)v < 0) {
+        if ((s16)timer < 0) {
             obj->state = 3;
             obj->f44 = 0;
         } else {
-            obj->f46 = (7 - v) * 2;
+            obj->f46 = (7 - timer) * 2;
         }
     }
         /* fallthrough */
     case 3:
         if (obj->state == 3) {
             /* NEEDED (formlint): cast `(u16)` removed (expression): 1 differing line. */
-            s32 v = (u16)s->f4 - 1;
-            s->f4 = v;
-            obj->f46 = (7 - v) * 2;
+            s32 timer = (u16)sub->f4 - 1;
+            sub->f4 = timer;
+            obj->f46 = (7 - timer) * 2;
         }
         func_8002FEA4((u8 *)obj, obj->f44 * 0x10, obj->f46 * 0x10, 0);
         hit = func_8004B414((u8 *)obj);
@@ -2215,45 +2215,45 @@ void Stg_roamer_jump_off_ledge(StgRec *obj) {
         if (!(hit & 0x1000)) {
             return;
         }
-        if (!(*(u16 *)&s->f2 & 0xF)) {
-            s->f4 = 0xE;
+        if (!(*(u16 *)&sub->f2 & 0xF)) {
+            sub->f4 = 0xE;
             obj->state = 4;
             obj->fAC += 3;
             if (obj->f0C != 0) {
-                StgRec *o;
+                StgRec *link;
                 /* s->u38.link is read again for each store, as the original does: one pointer for all four stores changes 17 listing lines and the size */
                 /* NEEDED (formlint): reread `s->u38.link` x4 cached in a new local of the field's own type: 17
                  * differing lines, size 608 -> 596 B. */
-                PS1_P(StgRec, s->u38.link)->f08 = 0;
-                o = PS1_P(StgRec, s->u38.link);
-                o->f64 = (obj->f56 + 0x800) & 0xFFF;
-                o = PS1_P(StgRec, s->u38.link);
-                o->f9C = 0x20;
-                o = PS1_P(StgRec, s->u38.link);
-                o->fA0 = 0x10;
+                PS1_P(StgRec, sub->u38.link)->f08 = 0;
+                link = PS1_P(StgRec, sub->u38.link);
+                link->f64 = (obj->f56 + 0x800) & 0xFFF;
+                link = PS1_P(StgRec, sub->u38.link);
+                link->f9C = 0x20;
+                link = PS1_P(StgRec, sub->u38.link);
+                link->fA0 = 0x10;
                 obj->f0C = 0;
             }
             obj->f110 = 7;
             return;
         }
-        s->f4 = 7;
+        sub->f4 = 7;
         obj->state = 5;
         obj->fAC += 2;
         return;
     case 4:
-        s->f4 = s->f4 - 1;
-        if (s->f4 >= 0) {
+        sub->f4 = sub->f4 - 1;
+        if (sub->f4 >= 0) {
             return;
         }
         obj->f110 = 6;
-        s->f4 = 0x26;
+        sub->f4 = 0x26;
         obj->state = 5;
         obj->fAC = 0x28;
         /* fallthrough */
     case 5:
-        s->f4 = s->f4 - 1;
-        if (s->f4 < 0) {
-            s->flags |= 1;
+        sub->f4 = sub->f4 - 1;
+        if (sub->f4 < 0) {
+            sub->flags |= 1;
         }
         break;
     }
@@ -2573,11 +2573,11 @@ s32 Stg_roamer_check_hit(StgRec *obj) {
     SVECTOR reference_pos = D_80100384;
     u32 flags = *(u32 *)((u8 *)obj + 0x35C); /* PS1-layout: a word over f35C and f35E */
     u32 step = flags & 0x00FFFFFF; /* the low 24 bits of the word: a step count, not an OT link */
-    u8 *s2 = (u8 *)obj + 0x348; /* PS1-layout: the tail group, which the compiler reaches through a register */
-    u32 n;
-    s32 a;
-    /* NEEDED (formlint): local `m`: s16 -> s32: 8 differing lines, size 524 -> 512 B. */
-    s16 m; /* narrow copy of the bearing, kept for the match (a separate register) */
+    u8 *tail = (u8 *)obj + 0x348; /* PS1-layout: the tail group, which the compiler reaches through a register */
+    u32 knock;
+    s32 bearing;
+    /* NEEDED (formlint): local `bearing16`: s16 -> s32: 8 differing lines, size 524 -> 512 B. */
+    s16 bearing16; /* narrow copy of the bearing, kept for the match (a separate register) */
 
     if (step != 0) {
         if (flags & 0x38000000) {
@@ -2590,38 +2590,38 @@ s32 Stg_roamer_check_hit(StgRec *obj) {
                 step = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[9];
             }
             if (obj->sub.flags & 8) {
-                n = obj->f352 + step;
-                obj->f352 = n;
+                knock = obj->f352 + step;
+                obj->f352 = knock;
                 if ((*(u32 *)((u8 *)obj + 0x35C) & 0x20000000) /* PS1-layout */
                     /* NEEDED (formlint): cast `(s16)` removed (expression): 5 differing lines. */
-                    || (s16)n >= (s32)PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[9]
+                    || (s16)knock >= (s32)PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[9]
                     || obj->pos.y != func_80048E6C((u8 *)obj)) {
-                    if (*(u16 *)(s2 + 0x22) & 1) { /* PS1-layout */
-                        a = func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)(s2 + 0x1C)); /* PS1-layout */
-                        m = a;
+                    if (*(u16 *)(tail + 0x22) & 1) { /* PS1-layout */
+                        bearing = func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)(tail + 0x1C)); /* PS1-layout */
+                        bearing16 = bearing;
                         /* NEEDED (formlint): cast `(s16)` removed (expression): 7 differing lines, size 524 -> 520
                          * B. */
-                        if ((((obj->f56 - (s16)a) + 0x400) & 0xFFF) < 0x800) {
+                        if ((((obj->f56 - (s16)bearing) + 0x400) & 0xFFF) < 0x800) {
                             obj->f09 = 0xB;
-                            obj->f56 = m;
+                            obj->f56 = bearing16;
                         } else {
                             obj->f09 = 0xA;
-                            obj->f56 = (a + 0x800) & 0xFFF;
+                            obj->f56 = (bearing + 0x800) & 0xFFF;
                         }
                     } else {
-                        a = func_80031198(&reference_pos, (SVECTOR *)(s2 + 0x1C)); /* PS1-layout */
-                        m = a;
+                        bearing = func_80031198(&reference_pos, (SVECTOR *)(tail + 0x1C)); /* PS1-layout */
+                        bearing16 = bearing;
                         /* NEEDED (formlint): cast `(s16)` removed (expression): 8 differing lines, size 524 -> 520
                          * B. */
-                        if (((((s16)a - obj->f56) + 0x400) & 0xFFF) < 0x800) {
+                        if (((((s16)bearing - obj->f56) + 0x400) & 0xFFF) < 0x800) {
                             obj->f09 = 0xA;
-                            obj->f56 = m;
+                            obj->f56 = bearing16;
                         } else {
                             obj->f09 = 0xB;
-                            obj->f56 = (a + 0x800) & 0xFFF;
+                            obj->f56 = (bearing + 0x800) & 0xFFF;
                         }
                     }
-                    ((StgSubTail *)s2)->fA = 0; /* PS1-layout */
+                    ((StgSubTail *)tail)->fA = 0; /* PS1-layout */
                 } else {
                     obj->f09 = 9;
                 }

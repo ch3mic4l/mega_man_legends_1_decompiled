@@ -970,21 +970,21 @@ void Stg_actor_with_children_turn_in_place(StgRec *r) {
  * _defeat): turns its launch angle +0x36E by 0x40 a frame until it lines up on a quarter turn, waits 15 frames, then launches two
  * kind-9 records from its position in opposite directions (the heading + f46 and that + 0x800; func_8002FFC4, 0x600 out, -0x7C0 up)
  * and starts over. Stays on the ground. */
-void Stg_actor_with_children_launch_pair(StgRec *r) {
+void Stg_actor_with_children_launch_pair(StgRec *obj) {
     StgGrp328 *grp;
     s16 i; /* matching: an s16 loop index (an s32 i changes six listing lines and shrinks the function by 12 bytes); asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
-    s32 y;
+    s32 ground_y;
     s32 ang;
     StgRec *fx;
 
-    grp = (StgGrp328 *)((u8 *)r + 0x328); /* PS1-layout */
-    r->f330 = 0;
-    switch (r->state) {
+    grp = (StgGrp328 *)((u8 *)obj + 0x328); /* PS1-layout */
+    obj->f330 = 0;
+    switch (obj->state) {
     case 0:
-        STG_SET_BYTE_PAIR_HALF(r->f36E, r->f36F, (*(u16 *)((u8 *)r + 0x36E) + 0x40) & 0xFFF); /* PS1-layout: the halfword read over f36E and f36F */
-        if (((r->f56 + *(u16 *)((u8 *)r + 0x36E)) & 0x3FF) == 0) { /* PS1-layout */
-            r->state = 1;
-            r->f32C = 0xF;
+        STG_SET_BYTE_PAIR_HALF(obj->f36E, obj->f36F, (*(u16 *)((u8 *)obj + 0x36E) + 0x40) & 0xFFF); /* PS1-layout: the halfword read over f36E and f36F */
+        if (((obj->f56 + *(u16 *)((u8 *)obj + 0x36E)) & 0x3FF) == 0) { /* PS1-layout */
+            obj->state = 1;
+            obj->f32C = 0xF;
         case 1:
             grp->f04 = grp->f04 - 1; /* NEEDED: `grp->f04` is read again at each of its 2 uses, as the original does: a local for it changes 5 differing lines, size 420 -> 416 B */
             if (grp->f04 < 0) {
@@ -995,27 +995,27 @@ void Stg_actor_with_children_launch_pair(StgRec *r) {
                         fx->f00 = 1;
                         fx->f02 = 9;
                         fx->f03 = 1;
-                        ((StgMove *)fx)->pos = ((StgMove *)r)->pos;
-                        ((StgMove *)fx)->fix = ((StgMove *)r)->fix;
+                        ((StgMove *)fx)->pos = ((StgMove *)obj)->pos;
+                        ((StgMove *)fx)->fix = ((StgMove *)obj)->fix;
                         if (i != 0) {
-                            ang = (u16)r->f56 + (u16)grp->f46 + 0x800;
+                            ang = (u16)obj->f56 + (u16)grp->f46 + 0x800;
                             fx->f64 = ang & 0xFFF; /* stored in each arm: one store after the join compiles with the value forwarded to the call (no lh reload) */
                         } else {
-                            ang = (u16)r->f56 + (u16)grp->f46;
+                            ang = (u16)obj->f56 + (u16)grp->f46;
                             fx->f64 = ang & 0xFFF;
                         }
                         func_8002FFC4((s16 *)&((StgMove *)fx)->pos, (s32 *)&((StgMove *)fx)->fix, fx->f64, 0x600, -0x7C0, 0);
                     }
                     i = i + 1;
                 } while (i < 2);
-                r->state = 0;
+                obj->state = 0;
             }
         }
         break;
     }
-    y = func_80048E6C((u8 *)r);
-    r->pos.y = y;
-    r->f20 = (u32) y << 0x10;
+    ground_y = func_80048E6C((u8 *)obj);
+    obj->pos.y = ground_y;
+    obj->f20 = (u32) ground_y << 0x10;
 }
 
 /* State 1 of the actor with children's f09 table (st09 D_8011DF18), entered when Stg_actor_damage_take empties its life: a burst
@@ -1512,23 +1512,23 @@ s32 Stg_react_pick_weighted(StgRec *arg0);
  * flag 0x10 from func_8003648C on +0x36C, flag 2 runs Stg_slot_hit_reaction, then the f09 state D_8011DF94[f09] runs; when it is done
  * (flag 1) states 4 and 5 go back to 3, state 3 goes to 2 with flag 0x10, and any other to Stg_react_pick_weighted. With flag 0x80 the
  * countdown at +0x37E ends it: an effect (kind 5), the record freed, sound 0xA1. */
-void Stg_kind_actor_update(u8 *h) {
-    StgRec *rec = (StgRec *)h;
-    Stg09Tail *s = (Stg09Tail *)((u8 *)rec + 0x348); /* PS1-layout */
+void Stg_kind_actor_update(u8 *hdr) {
+    StgRec *rec = (StgRec *)hdr;
+    Stg09Tail *tail = (Stg09Tail *)((u8 *)rec + 0x348); /* PS1-layout */
     StgFx *fx;
 
-    if (s->flags & 0x20) {
+    if (tail->flags & 0x20) {
         if (func_8003648C((u8 *)rec + 0x36C /* PS1-layout */, (u8 *)rec) != 0) {
-            s->flags |= 0x10;
+            tail->flags |= 0x10;
         } else {
-            s->flags &= 0xFFEF;
+            tail->flags &= 0xFFEF;
         }
     }
-    if (s->flags & 2) {
+    if (tail->flags & 2) {
         Stg_slot_hit_reaction(rec);
     }
     PS1_FN(StgFn, D_8011DF94[rec->f09])(rec);
-    if (s->flags & 1) {
+    if (tail->flags & 1) {
         switch (rec->f09) {
         case 4: /* cases 4 and 5 keep separate identical bodies: sharing the labels changes 18 lines and the size */
             rec->f09 = 3;
@@ -1537,7 +1537,7 @@ void Stg_kind_actor_update(u8 *h) {
             rec->f09 = 3;
             break;
         case 3:
-            if (s->flags & 0x10) {
+            if (tail->flags & 0x10) {
                 rec->f09 = 2;
                 break;
             }
@@ -1547,14 +1547,14 @@ void Stg_kind_actor_update(u8 *h) {
             break;
         }
         STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-        s->flags &= 0xFFFE;
+        tail->flags &= 0xFFFE;
     }
-    if (s->fA != 0) {
-        s->fA -= 1;
+    if (tail->fA != 0) {
+        tail->fA -= 1;
     }
-    if (s->flags & 0x80) {
-        *(u16 *)&s->f36 -= 1;
-        if (s->f36 < 0) {
+    if (tail->flags & 0x80) {
+        *(u16 *)&tail->f36 -= 1;
+        if (tail->f36 < 0) {
             fx = (StgFx *)func_80031618();
             if (fx != 0) {
                 fx->kind = 5;
