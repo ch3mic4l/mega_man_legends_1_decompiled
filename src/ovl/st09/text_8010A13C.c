@@ -1862,12 +1862,12 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", Stg_actor_init);
 #endif
 
 extern u32 D_8011E0B4[];
-void func_8010D838(StgRec *r);
+void Stg_take_hit_stun_threshold(StgRec *r);
 void Stg_ground_check_flags(StgRec *r);
 void func_8010DAFC(StgRec *r);
 
 /* Per-frame step of a stage object (kind not shown): saves the previous position, fixed-point position and rotation, sets f15E
- * to 0x4210, copies fAC to fAD and f74 to the byte after it, runs func_8010D838; unless f08 is 2 it stores func_8003648C(chase,
+ * to 0x4210, copies fAC to fAD and f74 to the byte after it, runs Stg_take_hit_stun_threshold; unless f08 is 2 it stores func_8003648C(chase,
  * obj)'s result at +0x358, runs the state handler D_8011E0B4[f09], restarts the animation when fAC changed or steps it, calls
  * Stg_ground_check_flags and func_8010DAFC, and calls func_8002C8CC with 0x78 when f00 bit 1 is set. */
 void func_8010D6EC(StgRec *obj) {
@@ -1880,7 +1880,7 @@ void func_8010D6EC(StgRec *obj) {
     obj->f15E = 0x4210;
     obj->fAD = obj->fAC;
     *((u8 *)obj + 0x75) = obj->f74; /* PS1-layout */
-    func_8010D838(obj);
+    Stg_take_hit_stun_threshold(obj);
     if (obj->f08 != 2) {
         tail->hit = func_8003648C(tail->chase, (u8 *)obj);
         PS1_FN(StgFn, D_8011E0B4[obj->f09])(obj);
@@ -1907,8 +1907,10 @@ typedef struct {
 } StgRec386;
 PS1_LAYOUT(StgRec386, 0x388);
 
-/* Damage hit. fB2 counts down when nonzero. The damage is the low 24 bits of the word at +0x368; 0 returns. f09 == 6 or 8: sound 0xA3 at pos, return. lim = byte +9 of the record D_80098844[f02] translates to. f09 == 7: f6E -= damage, sound 0xA0, f15E = 0x7FFF; at f6E <= 0 an effect record from func_80031618 (when it gets one: kind 5, f2 0x80, f3 0, f38 = pos), func_80047148, f08 = 2, f09 = 0, state = 0; else f386 += damage, and with mask 0x20000000 in the word at +0x368 or f386 >= lim * 16: fAC = 5, func_8010DA68, f09 = 8, state = 0. Any other f09: fB2 += damage, and with that mask or fB2 >= lim * 16: fAC = 3, fB2 = 0, f386 = 0, the word at +0x378 = byte +0xB of that record | 0x01000000, func_8010DA68, f09 = 6, state = 0; else sound 0xA3 at pos. */
-void func_8010D838(StgRec *r) {
+/* Hit test on the hit word at +0x368: ignored in f09 6 and 8 (sound 0xA3). Stunned (f09 7) it takes the damage from
+ * f6E and is defeated at 0 (an effect, func_80047148, f08 2) or recovers past a threshold (f09 8); otherwise the hits add
+ * up in fB2 and past 16 * byte 9 of its hit entry (or on mask 0x20000000) it is stunned (f09 6). Also in st14, st1a. */
+void Stg_take_hit_stun_threshold(StgRec *r) {
     s32 dmg;
     u8 st;
     s32 hit;
@@ -3236,11 +3238,10 @@ extern u32 D_8009884C;
 extern u8 D_8011E1A4[];
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 
-/* The same function as st00's func_801078B8 (identical asm: tools/families.py).
- * Set-up of a stage object with two child objects (from func_80031518, type 0x25): the links are the group's at +0x4E0; a failed take
- * lets go of the children (func_8003187C, func_800318D8). Sets the group flags, draw words, state row, life (descriptor byte << 5) and the ground
- * height. Byte f03 non-zero: slot flag f107 = -1, mode 1, animation 0 and the HUD row (Hud_row_take); else mode 4, f09 = 0xE, animation 1. */
-void func_8010FD88(StgRec *obj) {
+/* Init of the two-child actor: takes two type 0x25 child records (func_80031518) into its +0x4E0 group (on a failed
+ * take it lets the first go: func_8003187C, func_800318D8), sets its flags, draw words, life and ground height; f03 nonzero
+ * starts it in mode 1 with a HUD row (Hud_row_take), else mode 4 with f09 0xE. Also in st00. */
+void Stg_two_child_actor_init(StgRec *obj) {
     Stg4E0Grp *grp = (Stg4E0Grp *)((u8 *)obj + 0x4E0); /* PS1-layout */
     u8 *child;
     s32 life;
@@ -3317,13 +3318,13 @@ void func_8010FD88(StgRec *obj) {
 }
 
 void func_8005D6E8(u8 *);
-s32 func_80112918(StgRec *);
+s32 Stg_take_hit_mark_children(StgRec *);
 
 void func_8001DA8C(u32 n);
 extern u32 D_8011E168[];
 extern s8 Game_stage;
 
-/* The sub-record at 0x4E0 as func_801101D4 steps it (PS1-layout, 0x40 bytes): a flag halfword, two countdowns (0x0A and 0x3C), the position pair at 0x0C and
+/* The sub-record at 0x4E0 as Stg_two_child_actor_step steps it (PS1-layout, 0x40 bytes): a flag halfword, two countdowns (0x0A and 0x3C), the position pair at 0x0C and
  * the block at 0x14 whose first word func_800341BC reads and clears. */
 typedef struct {
     u16 f00;        /* 0x00 */
@@ -3337,11 +3338,10 @@ typedef struct {
 } StgFlagTab;
 PS1_LAYOUT(StgFlagTab, 0x40);
 
-/* Per-frame update. Sets or clears mask 0x20 of the flags at +0x4E0 from func_8003648C, calls func_80112918
- * when mask 0x02 is set and runs the state handler D_8011E168[f09]. Mask 0x01 means a hit this frame: it picks
- * the next state (dying when f6E <= 0, with one death sound on stage 0) and clears the state halfword and the
- * mask. Last, the countdown f0A steps. */
-void func_80110018(StgRec *r) {
+/* Mode 1 step of the two-child actor (the HUD-row mode its init picks when f03 is nonzero): the same contact, hit and
+ * f09 handler calls as Stg_two_child_actor_step; on the done flag a dead actor goes to f09 0 (in the opening ruin once:
+ * scene flag 0x606 and func_8005D6E8), a live one follows its own f09 order. Also in st00. */
+void Stg_two_child_actor_step_hud(StgRec *r) {
     StgFlagTab *flags_tab = (StgFlagTab *)((u8 *)r + 0x4E0); /* PS1-layout */
     s32 flags;
 
@@ -3351,7 +3351,7 @@ void func_80110018(StgRec *r) {
         flags_tab->f00 &= 0xFFDF;
     }
     if (flags_tab->f00 & 2) {
-        func_80112918(r);
+        Stg_take_hit_mark_children(r);
     }
     PS1_FN(StgFn, D_8011E168[r->f09])(r);
     if (flags_tab->f00 & 1) {
@@ -3396,8 +3396,10 @@ void func_80110018(StgRec *r) {
     }
 }
 
-/* Per-frame update. func_8003648C (+0x504, record) nonzero sets mask 0x20 in the flags at +0x4E0, else clears it. Mask 2 there calls func_80112918 (record). Runs the handler D_8011E168[f09]. With mask 1 in the flags: f09 becomes f0D (from 3 or 10), 5 when f6E <= 0 else 8 (from 4), or 8; then the halfword at +0xA = 0 and mask 1 is cleared. f0A and f3C of the block count down when nonzero. With mask 2 in f00: func_8002C8CC (record, 0x100, 0x200, 0). With mask 1 in f00 and mask 8 in the flags: the 8 bytes at +0x180 are copied to the position block and func_800341BC (position block, 0xD0, 0, 0x8000, f01, the block at +0x14, f08 of the block | 0x04880000, 0x800000, 0) is called. Last, the word of the block at +0x14 = 0. */
-void func_801101D4(StgRec *r) {
+/* Mode 4 step of the two-child actor (no HUD row): contact flag (func_8003648C), Stg_take_hit_mark_children on group
+ * flag 2, the f09 handler, then on the done flag the next f09 (f0D after 3 and 0xA, 5 when a hit-walk ends dead, else
+ * 8); counts down its timers, pushes the player (func_8002C8CC) and registers its hit box (func_800341BC). Also in st00. */
+void Stg_two_child_actor_step(StgRec *r) {
     StgFlagTab *t = (StgFlagTab *)((u8 *)r + 0x4E0); /* PS1-layout: sub-record behind the record */
 
     if (func_8003648C((u8 *)r + 0x504, (u8 *)r) != 0) { /* PS1-layout */
@@ -3406,7 +3408,7 @@ void func_801101D4(StgRec *r) {
         t->f00 &= 0xFFDF;
     }
     if (t->f00 & 2) {
-        func_80112918(r);
+        Stg_take_hit_mark_children(r);
     }
     PS1_FN(StgFn, D_8011E168[r->f09])(r); /* f09 is reread here, not cached in a local: a local changes 36 lines */
     if (t->f00 & 1) {
@@ -3446,15 +3448,17 @@ void func_801101D4(StgRec *r) {
 }
 
 
-/* func_8003187C (record), then func_800318D8 on the pointers stored at +0x514 and +0x518. */
-void func_801103D0(StgRec *r) {
+/* Entry 2 of the two-child actor's mode table: returns the actor (func_8003187C) and its two linked child records
+ * (func_800318D8) to their pools. Also in st00. */
+void Stg_two_child_actor_release(StgRec *r) {
     func_8003187C((u8 *)r);
     func_800318D8(PS1_P(u8, *(u32 *)((u8 *)r + 0x514))); /* PS1-layout */
     func_800318D8(PS1_P(u8, *(u32 *)((u8 *)r + 0x518))); /* PS1-layout */
 }
 
-/* State 0: state = 1, fAC = 0, f08 of the block at +0x4E0 = 0, then state 1. State 1: sets mask 1 in the flags at +0x4E0 when they have mask 0x20 or when the word at +0x4F4 has a nonzero address part (PSX_TAG_ADDR_MASK). */
-void func_80110410(StgRec *r) {
+/* Entry 0 of the two-child actor's f09 table: idle with animation 0 until its contact flag (group mask 0x20) or a hit
+ * word (+0x4F4) is set, then it sets the done flag (group mask 1). Also in st00. */
+void Stg_idle_until_contact_or_hit(StgRec *r) {
     StgTabLink *t = (StgTabLink *)((u8 *)r + 0x4E0); /* PS1-layout: the sub-record and the words after it */
 
     switch (r->state) {
@@ -3485,8 +3489,10 @@ PS1_LAYOUT(Stg4E0, 0x40);
 #ifndef VERSION_PC /* checked on the PS1 build, as in ovl/stgrec.h */
 STATIC_ASSERT(STG_OFF(Stg4E0, f3C) == 0x3C, stg4e0_off_f3c);
 #endif
-/* The same function as st00's func_80107FAC (identical asm: tools/families.py). */
-void func_8011047C(StgRec *obj) {
+/* Entry 1 of the two-child actor's f09 table: for up to 0x50 frames turns toward the player and walks to it on the ground
+ * (footstep 0xC8); close, it picks f09 6 when the player is in its bearing window (else the turn, f09 3); on time-out f09 2
+ * the same way; a height step or a wall sends it to f09 3 with f0D 1. Also in st00. */
+void Stg_approach_player_step(StgRec *obj) {
     Stg4E0 *t = (Stg4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 hit;
@@ -3555,10 +3561,10 @@ void func_8011047C(StgRec *obj) {
 extern s16 D_8011E1B4[4];
 extern s16 D_8011E1C0[4];
 extern s16 D_8011E22C[4];
-/* Per-frame step of a stage record (owner not seen on screen): state 1 tests the player against three
- * rects (D_8011E1B4, D_8011E22C, D_8011E1C0) and picks the next f09/f0D, calls func_80031DCC for the
- * player's angle, else steps the record (func_8002FEA4, func_80048E6C) and resets it outside its rect. */
-void func_801106F0(StgRec *obj) {
+/* Entry 8 of the two-child actor's f09 table: walks forward on the ground (footstep 0xC8) inside its area; the player in
+ * the trigger box sends it to f09 0xA (then 9), the player out of the arena to 0, a near player to 0xD and a far one to 0xC
+ * (each through the turn, f09 3, when not in view); leaving its own area it steps back and goes to 0xB. Also in st00. */
+void Stg_walk_in_arena(StgRec *obj) {
     Stg4E0 *tail = (Stg4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 ground_y;
@@ -3633,8 +3639,10 @@ void func_801106F0(StgRec *obj) {
 s32 func_80031E60(VECTOR *, s32, s32, VECTOR *, s32, s32);
 extern s16 D_8011E24C[3];
 
-/* The same function as st00's func_801084D4 (identical asm: tools/families.py). */
-void func_801109A4(StgRec *obj) {
+/* Entry 2 of the two-child actor's f09 table: with animation 2 it runs forward (0x200 a frame) on the ground until its
+ * count runs out, a hit or the player is close (done flag); a height step or wall stops it (f09 3, f0D 2), the player in its
+ * bearing window gives f0D 1; animation cue 1 throws three effects with sound 0xC2. Also in st00. */
+void Stg_charge_forward(StgRec *obj) {
     Stg4E0 *t = (Stg4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgFx *fx;
@@ -3713,7 +3721,7 @@ extern u8 D_8011E1C8[];
 extern u8 D_8011E1F8[];
 extern s16 D_8011E254[3];
 
-/* The sub-record at 0x4E0 as func_80110CA0 steps it (PS1-layout, 0x44 bytes): a flag halfword, a frame countdown, a spare halfword, the index of the
+/* The sub-record at 0x4E0 as Stg_follow_four_point_route steps it (PS1-layout, 0x44 bytes): a flag halfword, a frame countdown, a spare halfword, the index of the
  * current table entry and the address of the entry table (StgSeqEnt). */
 typedef struct {
     u16 f00;        /* 0x00 */
@@ -3738,8 +3746,10 @@ typedef struct {
 } StgSeqEnt;
 PS1_LAYOUT(StgSeqEnt, 0xC);
 
-/* Block at +0x4E0. State 0: state = 1, fAC = 2, f04 = 0x20, f08 = 0, f3E = 0, mask 4 cleared in f00; f40 = D_8011E1C8 when f56 >= 0x801, else D_8011E1F8; then state 1. State 1: entry e = f40 + f3E * 0xC; when pos.x - e.f04 is below e.f08 and pos.z - e.f06 is below e.f0A (unsigned): f04 counts down; when it goes negative, f04 = 0x20 and f3E += 1, and with f3E >= 4: state = 2, fAC = 2, then state 2; when f04 does not go negative, fAC = 3, f56 = (f56 + e.f00) & 0xFFF, return. Otherwise (outside that box): fAC = 2, func_8002FEA4 (record, 0x200, 0, 0), func_8004B414, pos.y = func_80048E6C, f20 = pos.y << 16. Then, on every state 1 path that did not return, when fA6 has mask 1: three times func_80031618 gives a record (kind 5, f2 = 0x80, f3 = 0x42, f0D = 2; func_8002FEA4 (record, D_8011E254[i], 0, 0); f38 = pos, with y from func_80048E6C in state 1; pos and fix restored from pos2 and fix2), then func_800398F8 (0x1E, 0x7D0, 0x1388, pos) and func_8001A050 (0xC2, pos). State 2: the same move and fA6 effects, then f04 counts down and mask 5 is set in f00 once it is negative. */
-void func_80110CA0(StgRec *r) {
+/* Entry 9 of the two-child actor's f09 table: walks a four-point route (one of two tables by its heading), turning in
+ * each point's rectangle for 0x20 frames and walking on the ground between them; animation cues throw kind 5 effects with
+ * sound 0xC2. Sets the done flag after the last point. Also in st00. */
+void Stg_follow_four_point_route(StgRec *r) {
     StgSeqTab *t;
     StgSeqEnt *e;
     StgFx *fx;
@@ -3847,10 +3857,9 @@ typedef struct {
     u16 flags, f02, countdown, f06, f08;
 } StgPlayerTurnState;
 PS1_LAYOUT(StgPlayerTurnState, 10);
-/* Turns toward the player over twelve steps and sets the turn flag at expiry.
- * Reads the player and frame parity; updates heading and the turn subrecord,
- * and plays sound 0xC8 on alternating frames. The actor's game identity is unknown. */
-void func_801110E8(StgRec *rec) {
+/* Turns toward the player over 12 frames (a step of one twelfth of the first bearing, func_80031BEC) with animation 3
+ * and sound 0xC8 on frames with fA4 mask 1; sets group flag 1 when the count runs out. Also in st00. */
+void Stg_timed_turn_to_player(StgRec *rec) {
     StgPlayerTurnState *turnState = (StgPlayerTurnState *)rec->f4E0;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s16 turn; /* NEEDED: s32 is 8 lines off, 296 vs 304 bytes; asm sign-extends the quotient with sll/sra. */
@@ -3931,8 +3940,9 @@ near_box:
     }
 }
 
-/* The same function as st00's func_80108F80 (identical asm: tools/families.py). */
-void func_80111450(StgRec *r) {
+/* Spins (f56 + 0x80 a frame) for 0x10 frames with animation 3 and sound 0xC8 on frames with fA4 mask 1; sets group
+ * flag 1 at the end. Also in st00. */
+void Stg_timed_spin(StgRec *r) {
     StgTabLink *t = (StgTabLink *)((u8 *)r + 0x4E0); /* PS1-layout: the sub-record and the words after it */
 
     switch (r->state) {
@@ -3956,8 +3966,10 @@ void func_80111450(StgRec *r) {
     }
 }
 
-/* State 0: state = 1, fAC = 4, f44 = 0, the halfwords at +0x4E4 = 0x1C and +0x4E8 = 0, mask 4 cleared in the flags at +0x4E0; then state 1. State 1: the halfword at +0x4E4 counts down and, at 0 or below, mask 5 is set in the flags; func_8002FEA4 (record, f44 << 3, 0, 0), func_8004B414, then pos.y = func_80048E6C (and fix.y = pos.y << 16). When pos.y differs from pos2.y by 0x21 or more (either direction), pos and fix are restored from pos2 and fix2. */
-void func_80111508(StgRec *r) {
+/* Walks forward (func_8002FEA4 with f44 * 8) for 0x1C frames with animation 4, setting the ground height each frame
+ * (func_80048E6C); a step of more than 0x20 up or down puts back the previous position. Sets group flags 5 at the end.
+ * Also in st00. */
+void Stg_timed_ground_walk(StgRec *r) {
     u16 *fl = (u16 *)((u8 *)r + 0x4E0); /* PS1-layout */
     s32 v;
     s32 d;

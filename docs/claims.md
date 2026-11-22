@@ -1358,6 +1358,8 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle7 r1: src/ovl/st1e/text.c func_80101E28 and its declaration in text_80102AFC.c | in progress |
 | lane4 | m7-stgsingle7 r1: st14 80100D00 scene data load phase in text_80100D00.c | in progress |
 | lane4 | m7-stgsingle7 r1: st19 80105E30 muzzle aim in text.c | in progress |
+| lane3 | m7-stgpair1 r1 (from 61727f0519): naming pass on stage families of 2 or 3 copies (`src/ovl/st*`, MATCHING first, largest first); each family named is listed in `docs/naming.md` section "m7-stgpair1 r1"; sections other lanes hold are skipped | r1 done 2026-11-21: 66 families named (139 functions; 137 after m7-stgpair1fix r1, 73,816 B), MATCHING only; the list is in `docs/naming.md` |
+| lane3 | m7-stgpair1fix r1 (from 844c36505e): fix round of m7-stgpair1 (st13/st14 burst copies back to address names, naming rows, PC comments) | done, in review; farm test: lane tip (orchestrator) |
 
 ## Coordination point: `game_80037534.c`
 

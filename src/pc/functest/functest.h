@@ -339,7 +339,7 @@ void functest_st0b_func_80113324(void);
 void functest_st1a_Stg_actor_init(void);
 void functest_st14_Stg_actor_init(void);
 void functest_st09_Stg_actor_init(void);
-void functest_st09_func_801110E8(void);
+void functest_st09_Stg_timed_turn_to_player(void);
 void functest_st09_func_8010E248(void);
 void functest_st1a_func_8010E470(void);
 void functest_st13_Stg_actor_fade_step(void);
@@ -526,7 +526,7 @@ void functest_st00_func_80102600(void);
 void functest_st00_func_80102FC0(void);
 void functest_st00_Stg_interactive_object_state(void);
 void functest_st00_Stg_bounce_update(void);
-void functest_st00_func_8010C35C(void);
+void functest_st00_Stg_take_hit_stagger_or_defeat(void);
 void functest_st00_func_80102C9C(void);
 void functest_func_8005382C(void);
 void functest_Card_choose_card(void);
@@ -560,10 +560,10 @@ void functest_Island_map_marker_draw(void);
 void functest_Start_down_menu_step(void);
 void functest_Hud_step(void);
 
-void functest_st00_func_80108C18(void);
+void functest_st00_Stg_timed_turn_to_player(void);
 void functest_st0b_St0b_step_turret_sweep_fire(void);
 void functest_st0b_func_80116728(void);
-void functest_st00_func_80108220(void);
+void functest_st00_Stg_walk_in_arena(void);
 void functest_st1a_St1a_init_carrier_attachment(void);
 void functest_st1a_func_80121418(void);
 void functest_st1a_Stg_draw_radial_bands(void);
@@ -1026,7 +1026,7 @@ void functest_st0c_Stg_near_actor_init(void);
 
 void functest_st1b_func_80106A54(void);
 void functest_st08_func_80107620(void);
-void functest_st13_func_80111E90(void);
+void functest_st13_Stg_actor4e0_wait_for_flag(void);
 
 
 void functest_st15_func_80101C40(void);
