@@ -217,3 +217,4 @@ St19_phase_00_cue_08_set_saved_x_and_restart_actor = 0x80110DAC; // type:func
 St19_phase_00_cue_0B_set_saved_x_and_restart_actor = 0x80110F00; // type:func
 St19_phase_00_cue_0D_set_saved_x_and_restart_actor = 0x80110FE0; // type:func
 St19_phase_00_cue_0E_set_saved_z_and_spawn_actor = 0x80111024; // type:func
+St19_step_phase_01_clear_actor_bits_and_request_stage = 0x801113C4; // type:func

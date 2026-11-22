@@ -863,14 +863,16 @@ void St19_phase_00_cue_13_spawn_opposed_effects(StgHdlRec *header) {
 
 void St19_load_stage_request(s32, s32);
 
-/* When f10 is 0: clears mask 0x02 of the first byte of the records at f2C and f30 and calls
- * St19_load_stage_request(0, 0). In every case: D_800BC7D4 = D_80118E88[(u16 at scratchpad 0x2) & 3] << 17. */
-void func_801113C4(StgHdlRec *h) {
-    StgRec *r = (StgRec *)h;
-    if (r->f10 == 0) {
-        s32 m = ~2; /* a register mask: the plain `&= ~2` is an andi 0xFD and the asm keeps -3 in a0 */
-        *(u8 *)PS1_P(StgRec, r->f2C) &= m;
-        *(u8 *)PS1_P(StgRec, r->f30) &= m;
+/* D_80118DA8 phase 1 (the row after phase 0's cues): on its first tick clears bit 0x02 of the first byte
+ * of the actors linked at f2C and f30 (phase 3 sets it again) and requests stage 0x19 data row 0, entry 0
+ * (St19_load_stage_request). Every tick it sets D_800BC7D4 from D_80118E88, indexed by the scratchpad
+ * halfword at 0x2, << 17. */
+void St19_step_phase_01_clear_actor_bits_and_request_stage(StgHdlRec *h) {
+    StgRec *cue = (StgRec *)h;
+    if (cue->f10 == 0) {
+        s32 mask = ~2; /* a register mask: the plain `&= ~2` is an andi 0xFD and the asm keeps -3 in a0 */
+        *(u8 *)PS1_P(StgRec, cue->f2C) &= mask;
+        *(u8 *)PS1_P(StgRec, cue->f30) &= mask;
         St19_load_stage_request(0, 0);
     }
     D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 17);
@@ -929,7 +931,7 @@ void St19_step_phase_03_linked_actor_cues(StgHdlRec *cue) {
 
 /* Switch on f10. Case 0: func_80031824 on the records at f2C and f30, D_800B55EC = -0xD02,
  * D_800B55F8 = 1, D_800B55E0 = D_800B55E8 << 16, St19_load_stage_request(2, 0). Case 0x50: D_800B55F8 =
- * 0x30. Case 0x55: func_80017C30(0xE). Then D_800BC7D4 is set as in func_801113C4 (<< 17). When
+ * 0x30. Case 0x55: func_80017C30(0xE). Then D_800BC7D4 is set as in St19_step_phase_01_clear_actor_bits_and_request_stage (<< 17). When
  * f10 > 0x50 and (rand() & 7) is 0: func_8001A008(0xA1, 0, 0). When f10 < 0x64: savedPos.z += 0x18
  * and savedFix.z = savedPos.z << 16. */
 void func_80111634(StgHdlRec *h) {
@@ -1028,7 +1030,7 @@ void St19_step_phase_05_cd_scene(StgHdlRec *header) {
 }
 
 /* When f10 is 1: St19_spawn_kind_1F_pair(1), and the records at f2C and f30 get f09 = 5 and state = 0. In
- * every case: D_800BC7D4 is set from D_80118E88 as in func_801113C4 (<< 17). */
+ * every case: D_800BC7D4 is set from D_80118E88 as in St19_step_phase_01_clear_actor_bits_and_request_stage (<< 17). */
 void func_801119DC(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     if (r->f10 == 1) {
@@ -1045,7 +1047,7 @@ void func_801119DC(StgHdlRec *h) {
 }
 
 /* When f10 is 0: func_8002EE90(0x60, 0x80) and St19_spawn_kind_1F_pair(2). When f10 is 0x46: f06 = 0 and
- * D_800BC7D4 = 0. When f06 is nonzero: D_800BC7D4 is set from D_80118E88 as in func_801113C4 but
+ * D_800BC7D4 = 0. When f06 is nonzero: D_800BC7D4 is set from D_80118E88 as in St19_step_phase_01_clear_actor_bits_and_request_stage but
  * << 15. */
 void func_80111A78(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
