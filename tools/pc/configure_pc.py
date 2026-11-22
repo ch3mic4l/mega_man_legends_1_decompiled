@@ -320,7 +320,7 @@ FUNCTEST_GEN_WRAPS = ["func_80033500", "func_800177CC", "func_8005D7C0", "Stage_
                       "func_800341BC", "func_8003430C", "func_80036478", "func_8002F9C4",
                       # st1d Stg_actor_variant_init_alt's test (src/pc/functest/st1d_Stg_actor_variant_init_alt.c): the colour-table reset
                       "Actor_reset_13_joint_scales",
-                      # st00 func_8010C35C's test (src/pc/functest/st00_func_8010C35C.c): the height probe
+                      # st00 Stg_take_hit_stagger_or_defeat's test (src/pc/functest/st00_Stg_take_hit_stagger_or_defeat.c): the height probe
                       "func_80049448",
                       # func_80016798's test (src/pc/functest/func_80016798.c)
                       "func_80063EF0", "Cd_enqueue_6", "Cd_wait_idle", "func_80017C30",
@@ -461,14 +461,14 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "Stg_actor_variant_step",
                                   "func_80109FA0",
                                   "func_8010AA1C",
-                                  "func_8010D838",
+                                  "Stg_take_hit_stun_threshold",
                                   "Stg_ground_check_flags",
                                   "func_8010DAFC",
                                   "Stg_enemy_hit_step",
                                   "func_80107E54",
                                   "Stg_integrate_clamped_velocity",
                                   "Stg_throwable_hit_bounce",
-                                  "func_8011396C", "func_80112918"]),
+                                  "func_8011396C", "Stg_take_hit_mark_children"]),
                         # st13_func_80100CA0.c: actor handlers.
                         ("st13", ["func_8010C56C", "func_80100DDC", "func_8010103C", "func_80100FA4", "Stg_integrate_clamped_velocity", "func_80102D70", "Stg_throwable_hit_bounce", "func_80103A4C", "func_8010B9F0", "func_8010C46C", "Stg_enemy_hit_step", "Stg_near_move_speed", "func_8010B7DC", "Stg_near_walk_anim", "Stg_actor_variant_step", "func_80107640",
                                   "func_80101B28",
@@ -509,7 +509,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                         # st1a_St1a_init_carrier_attachment.c: attachment; st1a_MainGate_arena_cue_07_draw_red_fan.c: fade;
                         # st1a_MainGate_step_camera_entry.c: camera; st1a_Stg_cutscene_player_track_step.c: track;
                         # st1a_Stg_init_scaled_motion.c and st1a_Stg_step_scaled_motion.c: scaled motion.
-                        ("st1a", ["func_8010D468", "func_8010E564", "func_8010E588", "Stg_near_move_speed", "Stg_near_walk_anim", "func_8010BE08", "func_8010D5B4", "MainGate_step_player_script_cursors", "Stg_foe_step_combat_actor", "func_801169B0", "func_80116B78", "func_80116C10", "func_8012067C", "func_80117AB4", "func_80118138", "func_80117910", "func_80117930", "func_80122CC8", "MainGate_spawn_arena_effect", "MainGate_draw_red_fan", "func_80103B34", "func_80103A14", "func_801039DC", "func_80103A4C", "Stg_sequence_pair_select_first", "Stg_sequence_pair_select_second", "MainGate_set_stage17_entry_request", "func_80122000", "func_80122BC8", "MainGate_spawn_warmed_particle_emitter", "MainGate_spawn_spinning_particle", "MainGate_draw_screen_fade", "func_8010CA38", "func_8010D4B4", "Stg_enemy_hit_step", "func_8010DA60", "Stg_ground_check_flags", "func_8010DD24",
+                        ("st1a", ["func_8010D468", "func_8010E564", "func_8010E588", "Stg_near_move_speed", "Stg_near_walk_anim", "func_8010BE08", "func_8010D5B4", "MainGate_step_player_script_cursors", "Stg_foe_step_combat_actor", "func_801169B0", "func_80116B78", "func_80116C10", "func_8012067C", "func_80117AB4", "func_80118138", "func_80117910", "func_80117930", "func_80122CC8", "MainGate_spawn_arena_effect", "MainGate_draw_red_fan", "func_80103B34", "func_80103A14", "func_801039DC", "func_80103A4C", "Stg_sequence_pair_select_first", "Stg_sequence_pair_select_second", "MainGate_set_stage17_entry_request", "func_80122000", "func_80122BC8", "MainGate_spawn_warmed_particle_emitter", "MainGate_spawn_spinning_particle", "MainGate_draw_screen_fade", "func_8010CA38", "func_8010D4B4", "Stg_enemy_hit_step", "Stg_take_hit_stun_threshold", "Stg_ground_check_flags", "func_8010DD24",
                                     "func_80119114",
                                     "func_80114B20",
                                     "func_80114B48",
@@ -565,7 +565,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                     "Stg_update_multi_part_actor",
                                     # st03_Stg_near_mode2_pick.c: func_80107F78's speed/walk/idle helpers, recorded in call order
                                     "Stg_near_move_speed", "Stg_near_walk_anim", "func_80109B68"]),
-                        ("st14", ["Stg_integrate_clamped_velocity", "Stg_throwable_hit_bounce", "func_801108A0", "func_80108C70", "func_8011130C", "func_8010E5DC", "func_8010F888", "func_8010DDD0", "func_8010E594", "Stg_actor_variant_step", "func_80103B10", "func_801080F4", "func_80108B70", "func_8010B98C", "Stg_ground_check_flags", "func_8010BC50",
+                        ("st14", ["Stg_integrate_clamped_velocity", "Stg_throwable_hit_bounce", "func_801108A0", "func_80108C70", "func_8011130C", "func_8010E5DC", "func_8010F888", "func_8010DDD0", "func_8010E594", "Stg_actor_variant_step", "func_80103B10", "func_801080F4", "func_80108B70", "Stg_take_hit_stun_threshold", "Stg_ground_check_flags", "func_8010BC50",
                                   "func_8010F934",
                                   "func_8010F900",
                                   "func_8010F8E4",

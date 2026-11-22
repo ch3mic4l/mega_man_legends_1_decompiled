@@ -351,14 +351,10 @@ typedef struct {
 PS1_LAYOUT(StgOrbit, 0x10);
 extern VECTOR D_80100118;
 void func_8002F9EC(u8 *, u8 *);
-/* When f08 == 0 (set-up): orbit angle 0x800, rot.x = rot.z = 0, mask 0x06 set in f00, centre =
- * pos, radius = f0D * 10; rot.y = 0x400 and speed = (s8)f0E when (s8)f0F == 0, else rot.y =
- * 0xC00 and speed = -(s8)f0E; places pos on the circle with rsin/rcos(0x800), calls
- * func_8002F9C4(rec, 0) when f0C == 0 else func_8002F9EC(rec, NULL), fB4 = 0x808080, f08++.
- * Otherwise saves pos2, fix2, rot2, advances angle and rot.y by the speed (& 0xFFF) and moves
- * pos on the circle. Both paths then set fix = pos << 16, RotMatrixYXZ(rot) into the matrix at
- * +0x8C, ScaleMatrix with D_80100118 and copy pos to +0xAC. */
-void func_801050E8(ObjHdr *h) {
+/* Moves the record on a circle: the first call (f08 0) keeps the start position as the centre, the radius f0D * 10 and
+ * the turn step f0E (negated when f0F is set) in the area at +0xCC; later calls step the angle and the heading and place
+ * it on the circle; each call rebuilds the scaled matrix at +0x8C. Also in st12, st1b. */
+void Stg_circle_around_start_point(ObjHdr *h) {
     StgMove *m = (StgMove *)h;
     StgOrbit *o = (StgOrbit *)((u8 *)(StgRec *)m + 0xCC); /* PS1-layout */
     VECTOR scale;

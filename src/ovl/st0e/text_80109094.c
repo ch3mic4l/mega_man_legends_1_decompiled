@@ -738,15 +738,10 @@ void func_8010A2A4(StgRec *obj) {
     }
 }
 
-/*
- * A per-frame step of a stage object that slides vertically (st13): the object's y (the halfword at +0x3A of f38) moves by the signed step f0E each frame.
- * Stages 0xE, 0x14 and 0x13 run a fixed number of frames (the counter f0D counts down to 0x30) and then play the sound 0xA and switch the object to
- * phase 3. Every other stage moves toward the limit in f2C: when the distance reaches 0x2E0 (first phase, f05 high nibble clear) or the limit is crossed
- * (later phases), the y is clamped back, the player's 0x40 flag in D_800B526D is cleared, the state clears and the sound 0x179 plays at the object.
- * The first-phase end also stores the y in D_800C1CA6 or D_800C1CA8 (by f0B); the later-phase end clears D_800C1CAA. The owner object is not known, so the name stays.
- * Argument: the object record. No return value.
- * The same function as st13's func_80106248 (identical asm: tools/families.py). */
-void func_8010A5D8(StgRec *obj) {
+/* A lift's slide: the object's y moves by f0E a frame; in stages 0xE, 0x14 and 0x13 for a fixed count (sound 0xA,
+ * phase 3), elsewhere toward the limit f2C, where it clamps, frees the player (flag 0x40 of D_800B526D) and plays sound
+ * 0x179. Also in st13, st14. */
+void Stg_lift_slide_to_limit(StgRec *obj) {
     s32 dist;
     s32 new_y;
     s16 step; /* s16: the signed step is loaded as lbu + sll/sra 24 only through a halfword temp */
@@ -796,16 +791,12 @@ void func_8010A5D8(StgRec *obj) {
     }
 }
 
-/*
- * A ramp step of a stage object (st13; the same code as st0e's func_8010A798 and st14's func_801028D8): the position's y (f38.y) moves by the signed step f0E each frame
- * toward the limit in f2C. Stages 0xE, 0x14 and 0x13 also move the player's counter (Player_work +0x43A, mirrored shifted up 16 into +0x42C); the other stages move
- * the globals D_800B55EA / D_800B55DC instead. On reaching the limit the player is released (func_80042314, the 0x40 flag of +0xBD or D_800B526D), the state clears and
- * the sound 0x177 plays at the object. Once the game is past the first phase (f05 high nibble set) the step only runs while the heading D_800B5206 is 0x7FF and ends by
- * distance (0x460) instead of at the limit, remembering the position in D_800C1CAA.
- * PS1-layout: Player_work +0x42C / +0x43A have no named fields, and the object's y is read and written as a plain halfword at +0x3A (the named f38.y lets cc1 hoist
- * the D_800B55EA load above the store; the halfword view keeps the original's order).
- * The same function as st13's func_80106408 (identical asm: tools/families.py). */
-void func_8010A798(StgRec *rec) {
+/* A lift step: the object's y moves by f0E a frame toward the limit f2C, carrying the player (Player_work +0x43A, or
+ * D_800B55EA in other stages); at the limit it frees the player (func_80042314), clears its state and plays sound 0x177.
+ * PS1-layout: Player_work +0x42C / +0x43A have no named fields, and the object's y is read and written as a plain halfword
+ * at +0x3A (the named f38.y lets cc1 hoist the D_800B55EA load above the store; the halfword view keeps the original's order).
+ * Also in st13, st14. */
+void Stg_lift_carry_player(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 *p2c = &rec->f2C;
     s32 d;
@@ -857,10 +848,9 @@ void func_8010A798(StgRec *rec) {
     }
 }
 
-/* func_8001A050(0x179, &f38); D_800C356C = 1; by Game_stage (0xE, 0x14, else D_800C1B8B[0] != 0 or not) stores
- * constants into D_800C3560, D_800C3562, D_800C3564, D_800C356A, D_800C356E and D_800C356F. Always then D_800C3571
- * = 0xFF, D_800C356D = 0, D_800C3570 = 2, f09++. */
-void func_8010AA3C(StgRec *rec) {
+/* Plays sound 0x179 and loads a fixed camera entry (D_800C3560..D_800C3571, D_800C356C = 1) chosen by the stage, then
+ * f09++. Also in st13, st14. */
+void Stg_set_camera_by_stage(StgRec *rec) {
     St13Req *req = (St13Req *)D_800C3558;
 
     D_800C356C = 1;
@@ -975,11 +965,10 @@ void func_8010ADA4(StgRec *rec) {
     func_80051B68((u8 *)rec, 5, -1, 0);
 }
 
-/* When f0D != 0: f0D--, func_80051B68(rec, 5, -1, 0) and return. Otherwise copies f38 to a local p with p.y -=
- * 0x301 and calls Stg_fx_spawn_radial_burst(0, k, 1, &p) 16 times in four runs of four, with p.x and p.z moved by 0x3E in the
- * four sign combinations (p.x and p.z are reset from f38 between runs). Then func_80052528(address of rec); when
- * f05 != 0: func_8001DA8C(0x60C). f08 = 2 and func_8001A050(0x114, &f38) run in every case. */
-void func_8010AE2C(StgRec *rec) {
+/* After the f0D delay, 16 radial bursts (Stg_fx_spawn_radial_burst) on a square around a point 0x301 above the
+ * object, func_80052528, scene flag 0x60C when f05 is set; then f08 = 2 and sound 0x114. st13 func_80106A9C and st14
+ * func_80102F6C share the body but call an overlay-local stale tail (func_8010D9F8) in place of the burst. */
+void Stg_spawn_burst_square_and_finish(StgRec *rec) {
     StgPos p;
 
     if (rec->f0D != 0) {

@@ -115,11 +115,11 @@ void func_80033A28(u8 *arg0);
 extern u32 D_8011E154[];
 void func_8010FBB8(ObjHdr *h);
 void func_8005D6E8(u8 *);
-s32 func_80112918(StgRec *);
+s32 Stg_take_hit_mark_children(StgRec *);
 void func_8001DA8C(u32 n);
 extern u32 D_8011E168[];
 extern s8 Game_stage;
-void func_80110018(StgRec *arg0);
+void Stg_two_child_actor_step_hud(StgRec *arg0);
 void func_8011396C(StgRec *arg0, StgFx *arg1);
 void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
 extern u32 D_8011E2BC[];
@@ -146,8 +146,11 @@ typedef struct {
 } StgBlkBC;
 PS1_LAYOUT(StgBlkBC, 0x38);
 
-/* Per-frame state machine on state; B = the block at +0xBC, P = the record whose address is B+0x34. First: when fD0 has mask 0x02000000, B+8 = 0. 0: state 1, f54 = 0, f56 = P's f56, f58 = 0xC00, mask 0x10 ORed into f0E, B+4 = 0xA, B+6 = 0, B+0 = (B+0 & 0xFFEF) | 0x48, sound 0xC5 at pos, then falls into 1. 1: B+4 is decremented; below 0 -> state 2, f44 = 0x100, B+8 = 0x20, B+4 = 0x14 (falls into 2); otherwise func_8002FEA4 with +0x40 when the new B+4 is odd, -0x40 when even. 2: B+4 decremented; 0 or more -> f44 halved and func_8002FEA4 with (f44 + 8) * 0x10, 0xA0; below 0 -> state 3, f46 = 0xC, f4E = 4, f44 = 0x30, f4C = 0x10, B+4 = 8. 3: when B+4 is nonzero, f44 += f4C and B+4 is decremented; func_8002FEA4 with f44 * 0x10; when func_8004B414 returns mask 0x3F00 or B+0x14 has mask 0x02000000, and B+4 is 0 -> state 5, mask 4 ORed into f0E, func_800398E0(0xA), sound 0xC6; then, as a separate test (it can override state 5), when func_80031E60 (against D_800B51B0's fix and rot.y, with 0x800, 0x400) returns nonzero -> state 4. 4: func_8002FEA4 with (f44 + 8) * 0x10; f44 is halved; a func_8004B414 result with mask 0x3F00 -> state 5 with the same mask 4, func_800398E0(0xA) and sound 0xC6; f44 == 0 -> state 5, mask 4 ORed into f0E. 5: waits until f0E has mask 8; then func_80031BEC turns f56 towards P's f180 entry f0D (step 0x20); when the turn is 0 -> state 6: pos, fix and rot are saved, rot is taken from P, pos from the f180 entry, func_8002FEA4(0x400, 0, 0) is called, f44/f46/f48 = (new pos - saved pos) / 32, the saved values are restored, B+4 = 0x20. 6: B+4 decremented; 0 or more -> pos += f44/f46/f48 and fix = pos << 16; below 0 -> state 7, f44/f46/f48 = (the f180 entry - pos) / 16, B+4 = 0x10. 7: same step; below 0 -> state 8, B+4 = 4, sound 0xC7. 8: B+4 decremented; below 0 -> B+0 = (B+0 | 0x11) & 0xFFB7 and f0E = (f0E | 2) & 0xE7; otherwise func_8002FEA4 with +0x40 (odd) or -0x40 (even). Last: when state is below 5, on every other call (B+6 even before its increment) a record from func_80031618 (when it gets one) gets kind 9, f2 = 0xF, f3 = 0 and f1C/f1E/f20 = the pos after func_8002FEA4(-0x300, 0, 0) (pos and fix are restored). */
-void func_80115014(StgRec *r) {
+/* A child actor of the parent StgRec at +0xF0 (the slot f180[f0D] of that parent): it shudders (sound 0xC5), hops, dashes
+ * forward until a wall hit (func_8004B414 mask 0x3F00, shake 0xA, sound 0xC6) or the player's bearing window, then turns and
+ * glides back to its slot (sound 0xC7) and sets its done flags. Kind 9 trail effects while state < 5. A table handler (st00 and
+ * st09 copies, identical asm). */
+void Stg_child_dash_and_return(StgRec *r) {
     StgBlkBC *blk = (StgBlkBC *)((u8 *)r + 0xBC); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgPos savePos;
@@ -327,8 +330,11 @@ move_step:
     }
 }
 
-/* dmg = fD0 & 0x00FFFFFF. When it is nonzero: with mask 0x38000000 set in fD0, f6E -= dmg; at 0 or less f09 = 1, the halfword at +0xA (state and f0B) is cleared and sound 0xA2 plays, otherwise sound 0xA0; then, in either case, fB4 = 0x00FFFFFF. Without that mask, sound 0xA3. Returns 1. */
-s32 func_801157F0(StgRec *r) {
+/* The same function as st00's Stg_child_take_hit (identical asm: tools/families.py). */
+/* Reads the actor's hit word and applies damage when its flags allow it.
+ * Updates health, colour and the defeat state, and selects a hit sound.
+ * Returns 1. */
+s32 Stg_child_take_hit(StgRec *r) {
     s32 v = r->fD0;
     s32 dmg = v & 0x00FFFFFF;
 

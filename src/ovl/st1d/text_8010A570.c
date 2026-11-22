@@ -664,7 +664,7 @@ void Stg_init_actor_record(StgRec *actor) {
     actor->f00 |= 2;
     actor->f0F = actor->f03 & 0xF;
     group = (u8 *)actor + 0x348; /* PS1-layout: the group at +0x348 */
-    tmr = (StgTmr *)((u8 *)actor + 0x1D8); /* PS1-layout: the state timer record at +0x1D8, taken up front like the group, as the sibling steps do (func_8010BAEC, func_8010C070) */
+    tmr = (StgTmr *)((u8 *)actor + 0x1D8); /* PS1-layout: the state timer record at +0x1D8, taken up front like the group, as the sibling steps do (func_8010BAEC, Stg_gunner_attack_step) */
     func_8002F9C4((u8 *)actor, (u8 *)actor + 0xF); /* PS1-layout: the address of f0F as a byte pointer */
     actor->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0); /* f15E is set again below */
@@ -809,12 +809,10 @@ void func_8010BE74(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-/* Acts only while mask 0x20 of the byte at +0x3B4 is set. Counts f1D8 down; at 0 picks state 1, 2
- * or 3 from f3B2 & 0xF (below 4, 7, 0xA), else state 0 with animation 0, and reloads f1D8 = 0x78.
- * When state != 0, switches to animation 1 if fAC != 1, turns f56 by +0x20 (state 1) or -0x20
- * (state 2) masked 0xFFF and calls func_8002FEA4(rec, f44, 0, 0). Always, when mask 0x10 of the
- * byte at +0x3B4 is set, sets mask 0x20 there, f09 = 2, f0B = 0 and f1D8 = 0. */
-void func_8010BE94(StgRec *rec) {
+/* The gunner's idle state (entry 0 of its f09 table): while mask 0x20 of f3B4 is set, every 0x78 frames it picks from
+ * f3B2 to stand, turn left or right, or walk, and steps that (func_8002FEA4); mask 0x10 of f3B4 (the player noticed)
+ * sets mask 0x20 and sends it to the attack state (f09 2). Also in st1a. */
+void Stg_gunner_wander(StgRec *rec) {
     u8 *s2 = (u8 *)rec + 0x348; /* PS1-layout */
     s16 t; /* NEEDED: s16: as s32, 17 differing lines, size 400 -> 396 B */
     u32 k;
@@ -865,9 +863,9 @@ void func_8010BE94(StgRec *rec) {
     }
 }
 
-/* When f56 equals the halfword at +0x3AC, sets f09 = 0 and f1D8 = 0 and returns. Otherwise f56 =
- * (f56 + 0x20) & 0xFFF if f0C == 0, else (f56 - 0x20) & 0xFFF. */
-void func_8010C024(StgRec *rec) {
+/* Entry 1 of the gunner's f09 table: turns f56 by 0x20 a frame (direction by f0C) until it equals the home heading at
+ * +0x3AC, then goes idle (f09 0, f1D8 0). Also in st1a. */
+void Stg_gunner_turn_home(StgRec *rec) {
     s16 heading; /* NEEDED: `heading` stays s16: as s32 it changes 6 differing lines, size 76 -> 68 B */
 
     heading = rec->f56;
@@ -885,16 +883,13 @@ void func_8010C024(StgRec *rec) {
 }
 
 extern u32 D_80114DE4[];
-void func_8010C9AC(StgRec *rec, s32 mode);
+void Stg_gunner_fire_shot(StgRec *rec, s32 mode);
 
-/* Runs while mask 0x10 of the byte at +0x3B4 is set or f0B != 0 (otherwise f09 = 0, state = 0,
- * f1D8 = 0). With f0B < 2 turns f56 toward the player pos with func_80031BEC (limit 0x20); with
- * f0B == 0 calls func_8002FEA4. Counts f1D8 down; at 0 calls D_80114DE4[f03 & 0xF](rec), then
- * tests f0B == 1, 2 and 3 in turn. Each phase picks fAC/fAD animations through func_800322A8 and
- * fires bursts with func_8010C9AC (modes 0, 1, 2; mode 2 four times per step), phase 3 plays a
- * sound from masks 0x08/0x10/0x20 of fA6, and each phase later returns to animation 1 with f0B = 0
- * on fA7 == -1. */
-void func_8010C070(StgRec *rec) {
+/* The gunner's attack state (entry 2 of its f09 table): turns to the player and walks (f0B 0), runs the pattern pick
+ * (Stg_gunner_pick_attack by f03), then fires by f0B: 1 single shots while the animation runs, 2 a timed burst,
+ * 3 volleys of four (sounds 0x1BF..0x1C2), each through Stg_gunner_fire_shot; when the animation ends it returns to
+ * f0B 0 with a 0x2D-frame wait. Without mask 0x10 of f3B4 and with f0B 0 it clears f09, state and f1D8. Also in st1a. */
+void Stg_gunner_attack_step(StgRec *rec) {
     StgTmr *e = (StgTmr *)((u8 *)rec + 0x1D8); /* PS1-layout */
     /* one local per use: cc1 gives a reused local one register and the original uses others */
     /* matching forms, the widths too: word locals for tm and k1 give 1256 bytes, for nx and t3 1252 (the original is 1260); k2 and k3 keep the signed byte loads, f keeps the unsigned load of the signed fA6 (a word local changes the byte-load instruction) */
@@ -925,7 +920,7 @@ void func_8010C070(StgRec *rec) {
                     if (rec->fA6 != 4) {
                         k1 = *(s8 *)&rec->f1DC;
                         if (k1 == 0) {
-                            func_8010C9AC(rec, 0);
+                            Stg_gunner_fire_shot(rec, 0);
                             rec->f1DC = 4 - (rec->f03 & 0xF);
                         } else {
                             rec->f1DC = k1 - 1;
@@ -955,7 +950,7 @@ void func_8010C070(StgRec *rec) {
                     if (e->f2 != 0) {
                         nx = e->f4;
                         if (nx == 0) {
-                            func_8010C9AC(rec, 1);
+                            Stg_gunner_fire_shot(rec, 1);
                             e->f4 = 3;
                         } else {
                             e->f4 = nx - 1;
@@ -999,16 +994,16 @@ void func_8010C070(StgRec *rec) {
                         if (t3 != 1) {
                             if (e->f4 == 0) {
                                 func_8001A050(0x1C2, &rec->pos);
-                                func_8010C9AC(rec, 2);
+                                Stg_gunner_fire_shot(rec, 2);
                                 e->f2--;
                                 e->f6 = e->f6 + 1;
-                                func_8010C9AC(rec, 2);
+                                Stg_gunner_fire_shot(rec, 2);
                                 e->f2--;
                                 e->f6 = e->f6 + 1;
-                                func_8010C9AC(rec, 2);
+                                Stg_gunner_fire_shot(rec, 2);
                                 e->f2--;
                                 e->f6 = e->f6 + 1;
-                                func_8010C9AC(rec, 2);
+                                Stg_gunner_fire_shot(rec, 2);
                                 e->f4 = 0x1E;
                                 e->f6 = e->f6 + 1;
                                 e->f2--;
@@ -1049,10 +1044,10 @@ void func_8010C070(StgRec *rec) {
     }
 }
 
-/* When f0B == 0, sets f1DC = 0 and f0E = 0, then by f3B2 & 7. Value 0 gives f0B = 1 with fAC = fAD
- * = 2, 1 to 4 gives f0B = 2 with 3, 5 to 7 gives f0B = 3 with 6; each calls func_800322A8(rec,
- * fAC, 0). */
-void func_8010C55C(StgRec *rec) {
+/* Entry 0 of the gunner's attack-pattern table (by f03, called by Stg_gunner_attack_step): with f0B 0, picks from
+ * f3B2 & 7 the single (f0B 1), burst (f0B 2) or volley (f0B 3) pattern with its animation (func_800322A8).
+ * Also in st1a. */
+void Stg_gunner_pick_attack(StgRec *rec) {
     u32 random_choice;
 
     if (rec->f0B == 0) {
@@ -1138,10 +1133,9 @@ void func_8010C684(StgRec *rec) {
     }
 }
 
-/* Turns f56 toward D_800B51C4 with func_80031BEC (limit 0x20), masked 0xFFF. If mask 0x10 of the
- * byte at +0x3B4 is set, sets f09 = 2, f0B = 0, f1D8 = 0 and mask 0x20 there, and returns.
- * Otherwise, when the low halfword of the turn step is 0, sets f09 = 0, state = 0 and f1D8 = 0. */
-void func_8010C718(StgRec *r) {
+/* Entry 3 of the gunner's f09 table: turns f56 toward the player (func_80031BEC, step 0x20); mask 0x10 of f3B4 sends
+ * it to the attack state (f09 2), otherwise it goes idle (f09 0) once it faces the player. Also in st1a. */
+void Stg_gunner_face_player(StgRec *r) {
     s32 turn_step;
     u8 *flags;
 
@@ -1162,10 +1156,9 @@ void func_8010C718(StgRec *r) {
     }
 }
 
-/* When fA7 == -1 or state == 1, sets state = 1 and clears mask 0x04 of the byte at +0x3B4; if fAD
- * != 1 sets fAC = fAD = 1 and calls func_800322A8. Then f09 = 2, f0B = 0, f1D8 = 0 and mask 0x20
- * set in the byte at +0x3B4. */
-void func_8010C7B0(StgRec *r) {
+/* Entry 4 of the gunner's f09 table: once its animation has ended (fA7 -1) or state is 1, it sets animation 1
+ * (func_800322A8), clears mask 0x04 of f3B4, sets mask 0x20 and goes to the attack state (f09 2). Also in st1a. */
+void Stg_gunner_recover_to_attack(StgRec *r) {
     u8 *flags;
 
     flags = &r->f3B4;
@@ -1184,12 +1177,9 @@ void func_8010C7B0(StgRec *r) {
     }
 }
 
-/* When f1D8 == 0, allocates an effect with func_80031618 (kind 5, f2 0x80, f3 0x40, f0D, f38 from
- * a f180 point) and sets f1D8 = 4 and increments the byte at +0x1DD; otherwise f1D8 -= 1. For f1DD
- * == 8 the point is f180[0] with f0D = 3, and func_80047148(r, f180) and f08 = 2 follow even if
- * the allocation failed; otherwise the f180 index and f0D come from D_80114DF0 and D_80114DF1 at
- * f1DD * 2. */
-void func_8010C84C(StgRec *r) {
+/* The gunner's defeat state (entry 5 of its f09 table): every 4 frames a kind 5 effect at one of its f180 points (from
+ * a small point table by the count f1DD); the eighth calls func_80047148 at f180[0] and sets f08 2. Also in st1a. */
+void Stg_gunner_defeat_bursts(StgRec *r) {
     StgFx *fx;
     u32 point_index;
     u32 animation_marker;
@@ -1231,14 +1221,10 @@ void func_8010C84C(StgRec *r) {
     r->f1D8 = r->f1D8 - 1;
 }
 
-/* Spawns a burst object. len = SquareRoot0(f80), o = func_80031518(); when non-NULL sets kind 3,
- * f2 = 1, f4 = 0, and fF = 0x10 with sound 0x1BE (mask 0x02 of mode clear) or fF = 9. The angle is
- * f56 + 0x800 plus a sub.f6A jitter by f03 & 0xF (mode low byte 0), f56 + 0x800 (1), or f56 +
- * D_80114E00[byte at +0x1DE] (else), giving rcos/rsin. With fF == 0x10, o starts at f180[0], moves
- * by func_8002FFC4 (0x550), pl->fC4 gets the offset by sin/cos * len, func_80030EE8(o, &pl->fC4,
- * 0x30) and return; otherwise o starts at f180[1], pl->fC4 is offset by (f6A & 0x3FF) + 0x80 and
- * func_80030968(o, pl, 0x14, 0, 0xFF) runs. */
-void func_8010C9AC(StgRec *rec, s32 mode) {
+/* Fires one gunner shot: takes a kind 3 record from func_80031518, aims it from the gun point f180[0] or f180[1] on f56
+ * plus an angle chosen by `pattern` (0 single, 1 burst, 2 volley), with sound 0x1BE unless mask 2 of `pattern`, and
+ * starts it toward the player. Called by Stg_gunner_attack_step. Also in st1a. */
+void Stg_gunner_fire_shot(StgRec *rec, s32 mode) {
     PL_WORK *pl;
     StgBurst *o;
     StgBurst *tmp;

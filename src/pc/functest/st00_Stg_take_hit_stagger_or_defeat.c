@@ -1,6 +1,6 @@
 /* DATA-OK: test file, not game data (record offsets and synthetic values only). */
-/* Equivalence test of the FUNCTIONAL `func_8010C35C` of the st00 overlay (src/ovl/st00/text_8010A9C8.c; the C symbol of the PC build is st00__func_8010C35C): the damage step of an
- * actor slot whose group sits at record +0x4E0. The expectation comes from the original asm (func_8010C35C.s of the matching build's split), read instruction by instruction and
+/* Equivalence test of `Stg_take_hit_stagger_or_defeat` of the st00 overlay (st00 0x8010C35C, was `func_8010C35C`; MATCHING now, FUNCTIONAL when this test was written) (src/ovl/st00/text_8010A9C8.c; the C symbol of the PC build is st00__Stg_take_hit_stagger_or_defeat): the damage step of an
+ * actor slot whose group sits at record +0x4E0. The expectation comes from the original asm (st00 func_8010C35C, the split's func_8010C35C.s before its C matched), read instruction by instruction and
  * written as `model()` over an image of the windows (screenfix.h), independent of the C:
  *   amount a = (word at +0x4F4) & its low 24 bits; 0: nothing. Else bits 0x38000000 of that word clear: sound 0xA3 (at the record's +0x14), nothing else. Else: +0xB2 := +0x6E (halfword, the
  *   old value), +0x6E -= a (halfword); if the result (as s16) is <= 0: group flags +0x4E0 := (flags & 0xFFFD) | 4 and a := (descriptor byte +9) * 16, the descriptor = (word at D_8009884C)[byte +2]
@@ -23,7 +23,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-s32 st00__func_8010C35C(StgRec *rec);
+s32 st00__Stg_take_hit_stagger_or_defeat(StgRec *rec);
 
 #define REC 0x00170000u
 #define REC_LEN 0x520u
@@ -485,15 +485,15 @@ static void run(const Case *c, const char *what) {
     memset(&clog, 0, sizeof(clog));
     curlog = &clog;
     cur = c;
-    ret = st00__func_8010C35C((StgRec *)(ps1ram + REC));
+    ret = st00__Stg_take_hit_stagger_or_defeat((StgRec *)(ps1ram + REC));
     d = sf_diff(&want);
     if (d != 0) {
-        fprintf(stderr, "st00 func_8010C35C: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram", d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
+        fprintf(stderr, "st00 Stg_take_hit_stagger_or_defeat: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram", d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
     }
     FT_CHECK(d == 0);
     FT_CHECK(ret == 1);
     if (!same_log(&mlog, &clog)) {
-        fprintf(stderr, "st00 func_8010C35C: %s: the call log differs (%u vs %u calls)\n", what, clog.n, mlog.n);
+        fprintf(stderr, "st00 Stg_take_hit_stagger_or_defeat: %s: the call log differs (%u vs %u calls)\n", what, clog.n, mlog.n);
     }
     FT_CHECK(same_log(&mlog, &clog));
     n_cases++;
@@ -664,7 +664,7 @@ static void rand_case(Case *c) {
     }
 }
 
-void functest_st00_func_8010C35C(void) {
+void functest_st00_Stg_take_hit_stagger_or_defeat(void) {
     static u8 ram_save[PS1_RAM_SIZE], sp_save[PS1_SCRATCH_SIZE];
     Case c;
     u32 i;
@@ -721,7 +721,7 @@ void functest_st00_func_8010C35C(void) {
         run(&c, "seeded");
     }
     if (getenv("FT_COUNTS") != NULL) {
-        fprintf(stderr, "st00 func_8010C35C: cases %u effect-record %u no-record %u 0xA3 %u any-call %u\n", n_cases, n_fx, n_nofx, n_snd[3], n_snd[0]);
+        fprintf(stderr, "st00 Stg_take_hit_stagger_or_defeat: cases %u effect-record %u no-record %u 0xA3 %u any-call %u\n", n_cases, n_fx, n_nofx, n_snd[3], n_snd[0]);
         for (f = 1; f < F_N; f++) {
             fprintf(stderr, "  flaw %u rejected %u times\n", f, rej[f]);
         }
