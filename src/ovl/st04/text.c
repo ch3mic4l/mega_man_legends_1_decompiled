@@ -805,19 +805,21 @@ void func_801019F8(StgRec *obj) {
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x38), then sets f04 to 0xFF. */
-void func_80101A3C(StgRec *obj) {
-    if (obj->f04 == 0) {
+/* Area 0 handler of the Apple Market area table D_8010AEBC (D_8010AEEC[11]): on its first step (f04 = 0) spawns list 0x38
+ * through func_80101E68, then marks the step 0xFF (done). */
+void St04_spawn_area_list_38(StgRec *area) {
+    if (area->f04 == 0) {
         func_80101E68(0x38);
-        obj->f04 = 0xFF;
+        area->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x39), then sets f04 to 0xFF. */
-void func_80101A80(StgRec *obj) {
-    if (obj->f04 == 0) {
+/* Area 1 handler of the Apple Market area table D_8010AEBC (D_8010AEEC[11]): on its first step (f04 = 0) spawns list 0x39
+ * through func_80101E68, then marks the step 0xFF (done). */
+void St04_spawn_area_list_39(StgRec *area) {
+    if (area->f04 == 0) {
         func_80101E68(0x39);
-        obj->f04 = 0xFF;
+        area->f04 = 0xFF;
     }
 }
 
