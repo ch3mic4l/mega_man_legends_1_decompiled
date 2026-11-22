@@ -2639,37 +2639,35 @@ void St14_reset_lake_group_animation(StgRec *actor) {
 
 s32 func_8010DA30(StgRec *, s32, s32);
 
-/* hit = func_8010DA30(rec, 2, 8), called before the switch on f0B. Case 0: f330 = 0x1E, fAC = 0,
- * f0B = 1. Case 1: f330 -= 1; when it is 0, f0B = 2. Case 2: when mask 0x20 of f32C is set, f32C
- * |= 0x80, and |= 0x180 instead when mask 0x02 of hit is set; then f32C |= 0x01 (also when mask
- * 0x20 is clear). Other values: nothing. */
-void func_8010CAAC(StgRec *rec) {
-    s32 hit;
-    u16 left; /* NEEDED (formlint): widening changes one instruction in the zero test. */
-    u32 f32c;
-    St14UpdateGroup *group = (St14UpdateGroup *)((u8 *)rec + 0x328) /* PS1-layout */;
+/* Turn toward the player while the 30-tick probe runs. Report the contact gate
+ * and alignment to St14_select_group_motion_state when the phase completes. */
+void St14_step_lake_group_turn_probe(StgRec *actor) {
+    s32 probe_result;
+    u16 ticks_left; /* NEEDED (formlint): widening changes one instruction in the zero test. */
+    u32 flags;
+    St14UpdateGroup *group = (St14UpdateGroup *)((u8 *)actor + 0x328) /* PS1-layout */;
 
-    hit = func_8010DA30(rec, 2, 8);
-    switch (rec->f0B) {
+    probe_result = func_8010DA30(actor, 2, 8);
+    switch (actor->f0B) {
     case 0:
         group->probe_countdown = 0x1E;
-        rec->fAC = 0;
-        rec->f0B = 1;
+        actor->fAC = 0;
+        actor->f0B = 1;
         return;
     case 1:
-        left = group->probe_countdown - 1;
-        group->probe_countdown = left;
-        if (((u32) left << 0x10) == 0) {
-            rec->f0B = 2;
+        ticks_left = group->probe_countdown - 1;
+        group->probe_countdown = ticks_left;
+        if (((u32) ticks_left << 0x10) == 0) {
+            actor->f0B = 2;
             return;
         }
         return;
     case 2:
-        f32c = group->flags;
-        if (f32c & 0x20) {
-            group->flags = f32c | 0x80;
-            if (hit & 2) {
-                group->flags = f32c | 0x180;
+        flags = group->flags;
+        if (flags & 0x20) {
+            group->flags = flags | 0x80;
+            if (probe_result & 2) {
+                group->flags = flags | 0x180;
             }
         }
         group->flags |= 1;
