@@ -868,7 +868,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", Boot_start_title_task);
 void Boot_idle_task_state(TaskStateRec *unused) {
 }
 
-extern s8 Game_stage[], D_800C1B61[], D_800C1B62[], D_800C1B63[], D_800C1B92[];
+extern s8 Game_stage[], D_800C1B61[], D_800C1B62[], D_800C1B92[];
+extern u8 D_800C1B63[];
 void Game_run_main_task(void);
 
 extern u32 Title_state_handlers[];     /* per state: PS1 code address of its handler */
