@@ -1103,31 +1103,44 @@ void func_80101F3C(StgRec *rec) {
     }
 }
 
+typedef union {
+    MATRIX matrix;
+    u32 words[8]; /* The original initializes the matrix and its padding with eight words. */
+} St15SpinMatrix;
+PS1_LAYOUT(St15SpinMatrix, 0x20);
+
+typedef struct {
+    u8 pad0[0xE];
+    u16 angle;
+} St15SpinAngle;
+PS1_LAYOUT(St15SpinAngle, 0x10);
+STATIC_ASSERT(STG_OFF(St15SpinAngle, angle) == 0xE, st15_spin_angle_off);
+
 /* If f08 == 0: St15_init_spinning_actor(rec). Then func_80101F3C(rec); the halfword at +0xE += 4.
  * Builds an identity-scale matrix m (diagonal 0x1000), RotMatrixY(halfword at +0xE, m), copies it to m2,
  * MulMatrix(matrix at +0x248, m2) and MulMatrix(matrix at +0x288, m). */
 void func_80101FA4(ObjHdr *h) {
-    MATRIX m;
+    St15SpinMatrix m;
     MATRIX m2;
 
     if (((StgRec *)h)->f08 == 0) {
         St15_init_spinning_actor((StgRec *)h);
     }
     func_80101F3C((StgRec *)h);
-    *(u16 *)((u8 *)h + 0xE) += 4; /* PS1-layout: the halfword over f0E and f0F */
+    ((St15SpinAngle *)h)->angle += 4;
     /* identity written as word stores, as the original (halfword stores of the typed MATRIX change the code) */
-    ((s32 *)&m)[0] = 0x1000;
-    ((s32 *)&m)[1] = 0;
-    ((s32 *)&m)[2] = 0x1000;
-    ((s32 *)&m)[3] = 0;
-    ((s32 *)&m)[4] = 0x1000;
-    ((s32 *)&m)[5] = 0;
-    ((s32 *)&m)[6] = 0;
-    ((s32 *)&m)[7] = 0;
-    RotMatrixY(*(s16 *)((u8 *)h + 0xE), &m); /* PS1-layout */
-    m2 = m;
+    m.words[0] = 0x1000;
+    m.words[1] = 0;
+    m.words[2] = 0x1000;
+    m.words[3] = 0;
+    m.words[4] = 0x1000;
+    m.words[5] = 0;
+    m.words[6] = 0;
+    m.words[7] = 0;
+    RotMatrixY((s16)((St15SpinAngle *)h)->angle, &m.matrix);
+    m2 = m.matrix;
     MulMatrix((MATRIX *)((u8 *)h + 0x248), &m2); /* PS1-layout */
-    MulMatrix((MATRIX *)((u8 *)h + 0x288), &m); /* PS1-layout */
+    MulMatrix((MATRIX *)((u8 *)h + 0x288), &m.matrix); /* PS1-layout */
 }
 
 extern u32 D_8010318C[];
