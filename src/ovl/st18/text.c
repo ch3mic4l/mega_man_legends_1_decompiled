@@ -175,50 +175,50 @@ typedef union {
 } St18Matrix;
 PS1_LAYOUT(St18Matrix, 0x20);
 
-/* Step of a rising stage object: in state 0 counts f0D up (state 1 at 0x10), turns f38.z by 128 and places f2C/f34 at the
- * parent's (f28) x/z plus (0, 0, f40 + 8000 * sin(f0D * 64)) turned by the heading f38.w; in state 1 counts f0D up (f08 + 1 at
- * 0x20); in both states lowers f30 by 2621440 (40 units of 16.16) through a double, as the original does. */
-void func_80100318(StgRec *r) {
-    St18Matrix rot; /* a MATRIX written as words: identity, translation 0 */
-    VECTOR v;
-    VECTOR out;
+/* Step the kind 0x0E child in D_80102128[0].
+ * Start with a sine-modulated offset rotated around the emitter.
+ * Rise 40 units per tick and advance the effect at age 0x20. */
+void St18_step_rising_type_0E_effect(StgRec *effect) {
+    St18Matrix yaw_matrix;
+    VECTOR radial_offset;
+    VECTOR world_offset;
 
-    switch (r->state) {
+    switch (effect->state) {
     case 0:
-        r->f0D++;
-        if (r->f0D == 0x10) {
-            r->state++;
+        effect->f0D++;
+        if (effect->f0D == 0x10) {
+            effect->state++;
         }
-        r->f38.z = (s32)((double)r->f38.z + 128.0);
-        v.vz = r->f40 + rsin((u32)(s32)r->f0D << 6) * 8000;
-        v.vx = v.vy = 0; /* one chained assignment: vy is stored before vx, as in the original (v.vx = 0; v.vy = 0; changes 4 words) */
-        rot.words[1] = 0;
-        rot.words[2] = 0x1000;
-        rot.words[3] = 0;
-        rot.words[4] = 0x1000;
-        rot.words[5] = 0;
-        rot.words[6] = 0;
-        rot.words[7] = 0;
+        effect->f38.z = (s32)((double)effect->f38.z + 128.0);
+        radial_offset.vz = effect->f40 + rsin((u32)(s32)effect->f0D << 6) * 8000;
+        radial_offset.vx = radial_offset.vy = 0;
+        yaw_matrix.words[1] = 0;
+        yaw_matrix.words[2] = 0x1000;
+        yaw_matrix.words[3] = 0;
+        yaw_matrix.words[4] = 0x1000;
+        yaw_matrix.words[5] = 0;
+        yaw_matrix.words[6] = 0;
+        yaw_matrix.words[7] = 0;
         {
             /* Load the heading before the first word, as in the linked code. */
-            s32 heading = r->f38.w;
-            rot.words[0] = 0x1000;
-            RotMatrixY(heading, &rot.matrix);
+            s32 heading = effect->f38.w;
+            yaw_matrix.words[0] = 0x1000;
+            RotMatrixY(heading, &yaw_matrix.matrix);
         }
-        ApplyMatrixLV(&rot.matrix, &v, &out);
+        ApplyMatrixLV(&yaw_matrix.matrix, &radial_offset, &world_offset);
         /* f28 is read again for each line (the original loads it twice): one cached parent changes 9 lines, 432 -> 428 bytes */
-        r->f2C = out.vx + ((u32)(s32)PS1_P(StgFx, r->f28)->f1C << 16);
-        r->f34 = out.vz + ((u32)(s32)PS1_P(StgFx, r->f28)->f20 << 16);
+        effect->f2C = world_offset.vx + ((u32)(s32)PS1_P(StgFx, effect->f28)->f1C << 16);
+        effect->f34 = world_offset.vz + ((u32)(s32)PS1_P(StgFx, effect->f28)->f20 << 16);
         /* the f30 step is written in each case (cc1 merges the tails): one shared step after the switch changes 6 lines and
          * shrinks the function from 432 to 428 bytes */
-        r->f30 = (s32)((double)(s32)r->f30 - 2621440.0);
+        effect->f30 = (s32)((double)(s32)effect->f30 - 2621440.0);
         break;
     case 1:
-        r->f0D++;
-        if (r->f0D == 0x20) {
-            r->f08++;
+        effect->f0D++;
+        if (effect->f0D == 0x20) {
+            effect->f08++;
         }
-        r->f30 = (s32)((double)(s32)r->f30 - 2621440.0);
+        effect->f30 = (s32)((double)(s32)effect->f30 - 2621440.0);
         break;
     }
 }
