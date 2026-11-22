@@ -666,7 +666,7 @@ s32 Math_heading_xz(s32, s32, s32, s32);
 extern u32 D_80132288[];
 void func_80124B7C(StgRec *arg0);
 void func_80124C8C(StgRec *arg0);
-void func_80124E28(u8 *arg0, s16 arg1);
+void St05_build_scaled_rotation_matrix(u8 *arg0, s16 arg1);
 void St05_init_actor_at_floor(StgRec *arg0);
 void St05_step_slot_actor_tumble(StgRec *arg0);
 extern u32 D_801322A0[];

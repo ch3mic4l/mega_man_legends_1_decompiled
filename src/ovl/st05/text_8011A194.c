@@ -1960,7 +1960,7 @@ void Stg_step_downtown_spark_sequence(StgRec *obj) {
 
 void func_80030934(u8 *, u8 *, s32, s32);
 void func_80030EE8(u8 *, StgPos *, s32);
-void func_8011D044(StgRec *arg0, s32 arg1);
+void St05_spawn_shot_effect(StgRec *arg0, s32 arg1);
 
 /* Allocates a kind-3 shot and places it along the actor's heading
  * with the selected spread. Uses the player's height to place the aim
@@ -2020,7 +2020,7 @@ void Stg_spawn_downtown_actor_shot(StgRec *rec) {
             func_80030EE8((u8 *)shot, &player->fC4, (flags[0xE8] & 2) ? 0x80 : 0x60); /* PS1-layout */
             func_8001A050(0xE3, &rec->pos);
         }
-        func_8011D044(shot, flags[0xE8] & 1); /* PS1-layout */
+        St05_spawn_shot_effect(shot, flags[0xE8] & 1); /* PS1-layout */
     }
 }
 
@@ -2147,10 +2147,10 @@ void func_8011CF8C(StgRec *obj) {
     }
 }
 
-/* Makes an effect record (func_80031618; nothing happens when the pool is full) with kind 1. When the low byte of variant is 0 it
- * gets f2 0x84, f3 1 and f0C 0x20, else f2 0x83 and f3 3; the byte at +4 is cleared in both. Its f1C, f1E and f20
- * halfwords are the x, y and z halfwords of the record's position. */
-void func_8011D044(StgRec *obj, s32 variant) {
+/* Spawns the effect record of a new shot (func_80031618; nothing when the pool is full) at the shot's position: kind 1 with
+ * f2 0x84, f3 1 and f0C 0x20 when the low byte of variant is 0, else f2 0x83 and f3 3; byte +4 cleared. Called by
+ * Stg_spawn_downtown_actor_shot with mask 0x01 of its flags byte +0xE8 as the variant. */
+void St05_spawn_shot_effect(StgRec *shot, s32 variant) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -2170,9 +2170,9 @@ void func_8011D044(StgRec *obj, s32 variant) {
         *((u8 *)fx + 4) = 0; /* PS1-layout: the unnamed byte at 0x04 */
         fx->f3 = 3;
     }
-    fx->f1C = *(u16 *)&((StgMove *)obj)->pos.x;
-    fx->f1E = *(u16 *)&((StgMove *)obj)->pos.y;
-    fx->f20 = *(u16 *)&((StgMove *)obj)->pos.z;
+    fx->f1C = *(u16 *)&((StgMove *)shot)->pos.x;
+    fx->f1E = *(u16 *)&((StgMove *)shot)->pos.y;
+    fx->f20 = *(u16 *)&((StgMove *)shot)->pos.z;
 }
 
 extern u8 D_800B5558[];
@@ -6240,16 +6240,17 @@ void func_80124CAC(ObjHdr *h) {
     }
 }
 
-/* Builds the matrix at +0x8C of the record with RotMatrixYXZ from the angles at +0x54, then scales it by scale on all three axes. */
-void func_80124E28(u8 *record_bytes, s16 scale) {
+/* Builds the record's matrix at +0x8C from its rotation angles at +0x54 (RotMatrixYXZ), then scales it by scale on all
+ * three axes (ScaleMatrix). Called by St05_step_actor_follow_player_pose and three other steps of this file. */
+void St05_build_scaled_rotation_matrix(u8 *rec, s16 scale) {
     VECTOR sc;
 
     /* PS1-layout: record views use the explicit byte offsets below. */
-    RotMatrixYXZ((SVECTOR *)(record_bytes + 0x54), (MATRIX *)(record_bytes + 0x8C)); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)(rec + 0x54), (MATRIX *)(rec + 0x8C)); /* PS1-layout */
     sc.vx = scale;
     sc.vy = scale;
     sc.vz = scale;
-    ScaleMatrix((MATRIX *)(record_bytes + 0x8C), &sc); /* PS1-layout */
+    ScaleMatrix((MATRIX *)(rec + 0x8C), &sc); /* PS1-layout */
 }
 
 /* Snaps the actor to the floor and stores the starting pose.
@@ -6283,7 +6284,7 @@ void St05_init_actor_at_floor(StgRec *rec) {
     STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
-    func_80124E28((u8 *)rec, 0x200);
+    St05_build_scaled_rotation_matrix((u8 *)rec, 0x200);
     func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout: byte view beginning at record offset +0x03 */
     rec->fB4 = 0x808080;
     rec->f08 = rec->f08 + 1;
@@ -6360,7 +6361,7 @@ void St05_step_slot_actor_tumble(StgRec *rec) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     ((StgMove *)rec)->rot.x = ((StgMove *)rec)->rot.x + 0x200;
     ((StgMove *)rec)->rot.y = ((StgMove *)rec)->rot.y + 0x100;
-    func_80124E28((u8 *)rec, 0x200);
+    St05_build_scaled_rotation_matrix((u8 *)rec, 0x200);
     /* Caching rec->f46: formlint 12 differing lines, size 344 -> 340 B. */
     rec->f46 = rec->f46 + rec->f4E;
     ((StgMove *)rec)->fix.x = ((StgMove *)rec)->fix.x + (s32)((u32)rec->f44 << 12);
@@ -6429,7 +6430,7 @@ void St05_init_actor_at_player_position(StgRec *actor) {
     movement->fix.y = movement->fix2.y;
     movement->fix2.z = (u32)(s32)movement->pos.z << 16;
     movement->fix.z = movement->fix2.z;
-    func_80124E28((u8 *)actor, 0x100);
+    St05_build_scaled_rotation_matrix((u8 *)actor, 0x100);
     actor->f02 = 4;
     func_8002F9C4((u8 *)actor, (u8 *)actor + 3); /* PS1-layout */
     actor->f02 = 0x1F;
@@ -6438,7 +6439,7 @@ void St05_init_actor_at_player_position(StgRec *actor) {
 }
 
 /* Step D_801322B8[2], after St05_init_actor_at_player_position: each frame copies the player's rotation and position to the
- * actor, rebuilds its scaled matrix (func_80124E28, scale 0x100), sets both fixed-point positions from pos, copies pos to
+ * actor, rebuilds its scaled matrix (St05_build_scaled_rotation_matrix, scale 0x100), sets both fixed-point positions from pos, copies pos to
  * +0xAC and queues func_8002C8CC(0x30, 0x200). */
 void St05_step_actor_follow_player_pose(StgRec *actor) {
     u8 *record_bytes = (u8 *)actor;
@@ -6447,7 +6448,7 @@ void St05_step_actor_follow_player_pose(StgRec *actor) {
 
     movement->rot = player->rot;
     movement->pos = player->pos;
-    func_80124E28(record_bytes, 0x100);
+    St05_build_scaled_rotation_matrix(record_bytes, 0x100);
     movement->fix.x = movement->fix2.x = (u32)(s32)movement->pos.x << 16;
     movement->fix.y = movement->fix2.y = (u32)(s32)movement->pos.y << 16;
     movement->fix.z = movement->fix2.z = (u32)(s32)movement->pos.z << 16;
@@ -7603,27 +7604,28 @@ void func_801278D8(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80137644[obj->f08])(obj);
 }
 
-/* Sets the matrix at +0x18 to identity (the words 0x18, 0x20, 0x28 = 0x1000, the rest 0), sets the mask 6 in f00, scales it by 0x200 on each axis, calls
- * func_8002F9C4(rec, NULL), sets the colour word f40 to 0x808080 and adds 1 to f08. */
-void func_80127914(StgRec *obj) {
-    VECTOR sc;
+/* Step D_80137644[0] (index f08): sets the matrix at +0x18 to identity scaled by 0x200 on each axis, sets mask 6 of f00,
+ * looks its entry up (func_8002F9C4), sets colour f40 = 0x808080 and goes to f08 + 1. The 0x200 twin of
+ * St05_init_scaled_model_on_signal, without its wait. */
+void St05_init_scaled_model(StgRec *rec) {
+    VECTOR scale;
 
-    *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
-    obj->f20 = 0x1000;
-    obj->f28 = 0x1000;
-    obj->f1C = 0;
-    obj->f24 = 0;
-    obj->f2C = 0;
-    obj->f30 = 0;
-    obj->f34 = 0;
-    obj->f00 |= 6;
-    sc.vz = 0x200;
-    sc.vy = 0x200;
-    sc.vx = 0x200;
-    ScaleMatrix((MATRIX *)((u8 *)obj + 0x18), &sc); /* PS1-layout */
-    func_8002F9C4((u8 *)obj, NULL);
-    obj->f40 = 0x808080;
-    obj->f08++;
+    *(u32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout */
+    rec->f20 = 0x1000;
+    rec->f28 = 0x1000;
+    rec->f1C = 0;
+    rec->f24 = 0;
+    rec->f2C = 0;
+    rec->f30 = 0;
+    rec->f34 = 0;
+    rec->f00 |= 6;
+    scale.vz = 0x200;
+    scale.vy = 0x200;
+    scale.vx = 0x200;
+    ScaleMatrix((MATRIX *)((u8 *)rec + 0x18), &scale); /* PS1-layout */
+    func_8002F9C4((u8 *)rec, NULL);
+    rec->f40 = 0x808080;
+    rec->f08++;
 }
 
 void func_80051B68(u8 *, s32, s32, u32);
@@ -9329,36 +9331,36 @@ void func_8012A920(ObjHdr *h) {
 
 extern u8 D_80137760[];
 
-/* Sets the mask 6 in f00, calls func_8002F9C4(rec, NULL) and builds the matrix at +0x18 (entries 0x1000 at +0x18, f20 and f28, zeros in f1C, f24, f2C, f30 and f34)
- * scaled by 0x400 on each axis (ScaleMatrix). Sets f38.y to func_80048EA4(&f38, NULL, 0, f01) - 0xA, f40 to 0x808080 and f10 to the address of D_80137760, clears the words
- * +0x48 and +0x4C and f09, and adds 1 to f08. */
-void func_8012A96C(StgRec *obj) {
-    VECTOR sc;
-    s32 h;
+/* Step D_80137754[0] (index f08): sets mask 6 of f00, looks its entry up (func_8002F9C4), sets the matrix at +0x18 to identity
+ * scaled by 0x400 on each axis, puts f38.y 0xA above the height func_80048EA4 probes at f38 (negative Y is up), sets colour
+ * f40 = 0x808080 and f10 = &D_80137760, clears the words +0x48 and +0x4C and f09, and goes to f08 + 1. */
+void St05_init_scaled_model_on_ground(StgRec *rec) {
+    VECTOR scale;
+    s32 ground_y;
 
-    obj->f00 |= 6;
-    func_8002F9C4((u8 *)obj, NULL);
-    *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
-    obj->f20 = 0x1000;
-    obj->f28 = 0x1000;
-    obj->f1C = 0;
-    obj->f24 = 0;
-    obj->f2C = 0;
-    obj->f30 = 0;
-    obj->f34 = 0;
+    rec->f00 |= 6;
+    func_8002F9C4((u8 *)rec, NULL);
+    *(u32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout */
+    rec->f20 = 0x1000;
+    rec->f28 = 0x1000;
+    rec->f1C = 0;
+    rec->f24 = 0;
+    rec->f2C = 0;
+    rec->f30 = 0;
+    rec->f34 = 0;
     /* matching form: the scale is stored z, y, x (forward order swaps two stack-store offsets) */
-    sc.vz = 0x400;
-    sc.vy = 0x400;
-    sc.vx = 0x400;
-    ScaleMatrix((MATRIX *)((u8 *)obj + 0x18), &sc); /* PS1-layout */
-    h = func_80048EA4((u8 *)obj + 0x38 /* PS1-layout */, NULL, 0, obj->f01);
-    obj->f40 = 0x808080;
-    obj->f38.y = h - 0xA;
-    obj->f10 = PS1_A(D_80137760);
-    *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout: f48 and f4A together */
-    *(u32 *)((u8 *)obj + 0x4C) = 0; /* PS1-layout: f4C and f4E together */
-    obj->f09 = 0;
-    obj->f08++;
+    scale.vz = 0x400;
+    scale.vy = 0x400;
+    scale.vx = 0x400;
+    ScaleMatrix((MATRIX *)((u8 *)rec + 0x18), &scale); /* PS1-layout */
+    ground_y = func_80048EA4((u8 *)rec + 0x38 /* PS1-layout */, NULL, 0, rec->f01);
+    rec->f40 = 0x808080;
+    rec->f38.y = ground_y - 0xA;
+    rec->f10 = PS1_A(D_80137760);
+    *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout: f48 and f4A together */
+    *(u32 *)((u8 *)rec + 0x4C) = 0; /* PS1-layout: f4C and f4E together */
+    rec->f09 = 0;
+    rec->f08++;
 }
 
 

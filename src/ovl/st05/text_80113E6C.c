@@ -783,32 +783,33 @@ chase:
     }
 }
 
-/* State step: on entry (state 0) it arms the timer and the half angle from the per-kind table; then counts the timer down
- * and, when it runs out, sets flag bit 0 and moves to mode 4. */
-void func_80114AE0(StgRec *obj) {
+/* Mode D_801313F8[5] of the chasing actor (the table of St05_step_chase_approach and St05_step_chase_retreat, index f09):
+ * on entry starts animation 3, arms the +0x308 timer with 5 and sets f44 to half the per-kind D_8013179C[f03]; when the
+ * timer runs out it sets mask 0x01 of the +0x308 flags (mode done) and animation 4. */
+void St05_step_chase_timed_wait(StgRec *actor) {
     /* NEEDED (formlint): local `timer`: s16 -> s32: 5 differing lines, size 172 -> 164 B. */
     s16 timer; /* s16: the timer is a halfword; s32 changes 5 lines and shrinks the function from 172 to 164 bytes */
-    /* NEEDED (formlint): local `ang`: s16 -> s32: 3 differing lines, size 172 -> 168 B. */
-    s16 ang;   /* s16: the table angle, read before the stores so its load is hoisted; s32 changes 3 lines and shrinks it from 172 to 168 bytes */
-    StgTabRec *tab;
+    /* NEEDED (formlint): local `table_angle`: s16 -> s32: 3 differing lines, size 172 -> 168 B. */
+    s16 table_angle;   /* s16: the table angle, read before the stores so its load is hoisted; s32 changes 3 lines and shrinks it from 172 to 168 bytes */
+    StgTabRec *timer_block;
 
-    tab = (StgTabRec *)((u8 *)obj + 0x308); /* PS1-layout */
-    switch (obj->state) {
+    timer_block = (StgTabRec *)((u8 *)actor + 0x308); /* PS1-layout */
+    switch (actor->state) {
     case 0:
-        obj->state = 1;
-        obj->fAC = 3;
-        ang = D_8013179C[obj->f03];
-        obj->f30C = 5;
-        obj->f310 = 0;
-        obj->f308 = obj->f308 & 0xFEFF;
-        obj->f44 = ang >> 1;
+        actor->state = 1;
+        actor->fAC = 3;
+        table_angle = D_8013179C[actor->f03];
+        actor->f30C = 5;
+        actor->f310 = 0;
+        actor->f308 = actor->f308 & 0xFEFF;
+        actor->f44 = table_angle >> 1;
         /* fallthrough */
     case 1:
-        timer = tab->f04 - 1;
-        tab->f04 = timer;
+        timer = timer_block->f04 - 1;
+        timer_block->f04 = timer;
         if (timer < 0) {
-            *(u16 *)tab |= 1;
-            obj->fAC = 4;
+            *(u16 *)timer_block |= 1;
+            actor->fAC = 4;
         }
         return;
     }
