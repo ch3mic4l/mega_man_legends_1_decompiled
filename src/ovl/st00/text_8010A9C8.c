@@ -2299,27 +2299,28 @@ void Title_step_scene_actor_and_track_position(ObjHdr *actor_header) {
     D_800B51C8[0] = actor->pos.z;
 }
 
-/* Init step of a stage object (run while f08 is 0): sets fixed values in f1C/f20/f24, resets the animation (fAC = 0), sets the
- * scale halfwords to 0x200, clears f78 and a few bytes in the padding area, sets f15E and advances f08. Run by func_8010F074. */
-void func_8010ECF0(StgRec *obj) {
-    StgScale *scale = (StgScale *)((u8 *)obj + 0x158); /* PS1-layout */
+/* Initialize the title scene actor at its fixed pose.
+ * Reset the animation and tracking fields, set the scale
+ * and colour, and advance to the per-frame actor handler. */
+void Title_init_fixed_pose_scene_actor(StgRec *actor) {
+    StgScale *scale = (StgScale *)((u8 *)actor + 0x158); /* PS1-layout */
 
-    func_8002F9C4((u8 *)obj, 0);
-    obj->f1C = 0x02000000;
-    obj->f20 = 0xE3FF0000;
-    obj->fAC = 0;
-    obj->f24 = 0x03000000;
-    func_800322A8((u8 *)obj, *(u8 *)&obj->fAC, 0); /* lbu: fAC is s8 */
-    obj->f10B = -1;
-    obj->f107 = -1;
-    obj->f128 = 0xD;
+    func_8002F9C4((u8 *)actor, 0);
+    actor->f1C = 0x02000000;
+    actor->f20 = 0xE3FF0000;
+    actor->fAC = 0;
+    actor->f24 = 0x03000000;
+    func_800322A8((u8 *)actor, *(u8 *)&actor->fAC, 0); /* lbu: fAC is s8 */
+    actor->f10B = -1;
+    actor->f107 = -1;
+    actor->f128 = 0xD;
     scale->z = 0x200;
     scale->y = 0x200;
     scale->x = 0x200;
-    obj->f78 = 0;
-    obj->f103 = 0;
-    obj->f15E = 0x14A5;
-    obj->f08++;
+    actor->f78 = 0;
+    actor->f103 = 0;
+    actor->f15E = 0x14A5;
+    actor->f08++;
 }
 
 /* When state is 0: func_800322A8(rec, 0, 0) and state += 1. */
@@ -2401,15 +2402,15 @@ void func_8010F004(StgRec *obj) {
 }
 
 void func_8010F004(StgRec *obj);
-void func_8010ECF0(StgRec *obj);
+void Title_init_fixed_pose_scene_actor(StgRec *obj);
 /* The same function as st00's func_80104474 (identical asm: tools/families.py). */
-/* Dispatches this object's record to func_8010ECF0 or func_8010F004 using f08. */
+/* Dispatches this object's record to Title_init_fixed_pose_scene_actor or func_8010F004 using f08. */
 void func_8010F074(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
         func_8010F004((StgRec *)h);
         return;
     }
-    func_8010ECF0((StgRec *)h);
+    Title_init_fixed_pose_scene_actor((StgRec *)h);
 }
 
 /* Init step of a stage object: sets bit 1 (mask 2) of f00, calls func_8002F9C4(obj, 0), clears f78, sets f158 = 0x02000200 and the word at
