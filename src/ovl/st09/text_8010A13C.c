@@ -513,7 +513,7 @@ s32 Stg_interactive_object_spawn_ahead(StgRec *rec) {
 extern u32 D_8011DFFC[];
 
 /* Per-frame update: saves pos to +0x2C, f1C..f28 to +0x34..+0x40 and the position at +0x54 to +0x5C; f15E = 0x4210; f1DA = rand(). With f03 == 2 and f08 nonzero, f00 |= 2 before the dispatch. Calls the handler D_8011DFFC[f08]. With f03 == 2 and f08 nonzero afterwards: when the byte at +0x67 is nonzero and the byte at +0x64 is 0, sound 0x190 at pos and +0x67 = 0; when +0x67 is 0 and +0x64 is above 0, sound 0x191 and +0x67 = 1; when f15E is negative as a halfword and the byte at +0x66 is 0, f00 &= 0xFD. With f03 == 2, the word at +0x350 having the address mask sets f15E = 0x7FFF. The word at +0x350 is cleared. */
-void func_8010AD14(ObjHdr *h) {
+void Stg_actor_variant_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u8 *p348;
     u8 *p64;
@@ -881,7 +881,7 @@ extern u32 D_8011E030[];
  * channels kept in the bytes at +0x64..+0x66 into the colour halfword f15E (red | green << 5 | blue << 10), lowers the first
  * two channels by 4 each frame and, once the first drops below zero, zeroes both and sets bit 0x8000 of f15E; with that bit
  * set the third channel counts down by one to zero. The object's kind is not shown by the code. */
-void func_8010BA74(StgRec *obj) {
+void Stg_actor_patrol_step(StgRec *obj) {
     u8 *chan = (u8 *)obj + 0x64; /* PS1-layout: the three colour bytes at 0x64..0x66 */
     s32 red, green, blue;
 
@@ -909,7 +909,7 @@ void func_8010BA74(StgRec *obj) {
 
 void func_8010BE3C(StgRec *arg0);
 /* When fC4 has mask 0xF00: f380 = (f56 + 0x800) & 0xFFF, state = 5, fAC = 0xE if f56 > f380 else 0xD, func_800322A8 (record, fAC, 0), func_8010BE3C, return. Otherwise func_8002FEA4 (record, f44, 0, 0). f385 nonzero just counts down. At 0, with fA6 == 1: when f1DA has mask 1 clear, the byte at +0x384 is incremented if f0F is 0, and when that byte is not 1, f385 = 0x78, f0F = 0 and return. Otherwise (and with f1DA mask 1 set): state = 3, f0D = -0x80, f0E = 0, f0F = 3, the position at +0x378 = pos, f385 = 0xA, +0x384 = 0, f380 = f56. */
-void func_8010BB60(StgRec *r) {
+void Stg_actor_patrol_walk(StgRec *r) {
     s8 timer;
     s32 grp;
 
@@ -1168,7 +1168,7 @@ extern s16 D_800B5206[];
 void func_8010C37C(StgRec *arg0);
 void Stg_actor_update_fade(u8 *);
 /* When func_80031DCC (+0x1C, f56, 0x400, the player's fix, the player's rot.y, 0x400) is 0 or f1DE is 0: with f03 == 2 and f1DE == 0, f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0), fCA |= 0x40, return; otherwise state = 3, f385 = 0x14, the byte at +0xCB = 0, fCA |= 0x80, func_8010C37C. Otherwise f1DE counts down; when f80 (as unsigned) <= 0x1387F: fAC = 4, f09 = 2, fCA |= 2, func_800322A8 (record, fAC, 0), sound 0x15B at pos, the halfword at +0xC8 = byte +0xC of the record D_80098844[f02] translates to, Stg_actor_update_fade; else Stg_chase_player_timed. */
-void func_8010C20C(StgRec *r) {
+void Stg_actor_approach_chase(StgRec *r) {
     /* NEEDED: r->f1DE is read twice; cached in a local it is 26 differing lines */
     if ((func_80031DCC((VECTOR *)((u8 *)r + 0x1C /* PS1-layout */), r->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (r->f1DE == 0)) {
         if ((r->f03 == 2) && (r->f1DE == 0)) {
@@ -1410,11 +1410,11 @@ void Stg_actor_face_player_fade(StgRec *obj) {
 }
 
 /* f56 += func_80031BEC (pos, D_800B51C4, f56, f382), masked 0xFFF. fA7 == -1 sets f09 = 1, state = 0. With f03 == 2: f15E = the bytes at +0x64, +0x65 and +0x66, each masked 0x1F, packed at shifts 0, 5 and 10; then the bytes at +0x64 and +0x65 -= 4; when the byte at +0x64 goes negative (as s8) both are 0 and f15E |= 0x8000; when f15E is then negative (as s16), the byte at +0x66 -= 1, clamped to 0. */
-void func_8010C9A8(StgRec *r) {
+void Stg_actor_face_player_fadeout(StgRec *r) {
     u8 *c0;
     u8 *c1;
     u8 *c2;
-    u8 v;
+    u32 v;
     s32 a, b, c;
 
     r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, r->f382)) & 0xFFF;
@@ -1429,7 +1429,7 @@ void func_8010C9A8(StgRec *r) {
         a = *c0 & 0x1F;
         b = *c1 & 0x1F;
         c = *c2 & 0x1F;
-        r->f15E = a | (b << 5) | (c << 10);
+        r->f15E = a | ((u32)b << 5) | ((u32)c << 10);
         *c0 -= 4;
         *c1 -= 4;
         if ((s8)*c0 < 0) {
@@ -1451,8 +1451,8 @@ s32 func_80048E6C(u8 *rec);
 s32 func_8004B414(u8 *rec);
 extern u32 D_8011E07C[];
 
-/* Runs the handler D_8011E07C[state]. With f03 == 2 the bytes at +0x64..+0x66 do the same packing and countdown as func_8010C9A8, except that the byte at +0x66 == 0 sets f15E = -0x8000 and clears the three bytes. Then func_80032488; the word at +0xC4 = func_8004B414; ylevel = func_80048E6C. When the byte at +0xCA has no mask 0x40: if ylevel minus the halfword at +0x2E is >= 0x10, f09 != 5 sets f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0); else, when f09 == 5 and state != 2: state = 2, fAC = 7, func_800322A8 (record, 7, 0), f74 = 0; and in that else branch, whichever of those happened, pos.y = ylevel, f20 = ylevel << 0x10. */
-void func_8010CAB4(StgRec *r) {
+/* Runs the handler D_8011E07C[state]. With f03 == 2 the bytes at +0x64..+0x66 do the same packing and countdown as Stg_actor_face_player_fadeout, except that the byte at +0x66 == 0 sets f15E = -0x8000 and clears the three bytes. Then func_80032488; the word at +0xC4 = func_8004B414; ylevel = func_80048E6C. When the byte at +0xCA has no mask 0x40: if ylevel minus the halfword at +0x2E is >= 0x10, f09 != 5 sets f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0); else, when f09 == 5 and state != 2: state = 2, fAC = 7, func_800322A8 (record, 7, 0), f74 = 0; and in that else branch, whichever of those happened, pos.y = ylevel, f20 = ylevel << 0x10. */
+void Stg_actor_hop_step(StgRec *r) {
     s32 ylevel;
     u8 *blk;
     s8 b66; /* kept s8: s32 changes 23 lines (484 -> 480 bytes) */
@@ -1556,10 +1556,10 @@ void func_8010CD7C(StgRec *r) {
     }
 }
 
-/* Per-frame step of a stage record (same code as st0e func_80104624 and st1d func_8010A570). While f03 is 2 it pulses the three
+/* Per-frame step of a stage record (same code as st0e func_80104624 and st1d Stg_actor_knockback_step). While f03 is 2 it pulses the three
  * colour bytes at +0x64 into f15E; switch on state moves it with func_8002FFC4 or plays animations when fA7 is -1, state 4 turns f56 toward
  * the player; then func_80032488, fC4 = func_8004B414 and, on the floor (func_80048E6C == pos.y), animation 9 or 0xB and state 2. */
-void func_8010CDEC(StgRec *rec) {
+void Stg_actor_knockback_step(StgRec *rec) {
     StgTail348B *p348;
     StgHitC4 *p0C4;
     u8 *chan;
@@ -1663,8 +1663,8 @@ void func_8010D0C0(StgRec *r) {
 
 extern u32 D_8011E088[];
 
-/* Runs the handler D_8011E088[state]. When f387 is 0 the bytes at +0x64..+0x66 do the same packing and countdown into f15E as func_8010C9A8 (without its f03 test); otherwise f387 counts down and f15E = 0x4210. */
-void func_8010D148(StgRec *rec) {
+/* Runs the handler D_8011E088[state]. When f387 is 0 the bytes at +0x64..+0x66 do the same packing and countdown into f15E as Stg_actor_face_player_fadeout (without its f03 test); otherwise f387 counts down and f15E = 0x4210. */
+void Stg_actor_reaction_step(StgRec *rec) {
     u8 *c = (u8 *)rec + 0x64; /* PS1-layout: the three colour bytes at 0x64..0x66 */
     s32 r, g, b;
     s8 timer; /* narrow s8: an s32 local changes 10 lines and shrinks the function from 256 to 252 bytes */

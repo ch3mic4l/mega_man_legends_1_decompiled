@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets read off the asm and ps1ram offsets of scratch buffers; every value is generated. */
-/* Equivalence test of the FUNCTIONAL `func_8012478C` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__func_8012478C). The expectation is a model
+/* Equivalence test of the FUNCTIONAL `Stg_hoverer_chase_player` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__Stg_hoverer_chase_player). The expectation is a model
  * written from the original asm, instruction by instruction, over a byte image of the stage record r (sub = r + 0xCC, the player record at 0x800B51B0). Every callee is a double:
  * func_801244B8 (a double, FTG_ST05_44B8, that logs and returns what its body func_8003648C(r + 0xCC, r) == 0 gives), func_80031BEC, func_8002FFC4, func_8004B414 and
  * func_80048E6C through their own hooks, func_80030150 through FTG_30150; rsin runs for real. The doubles log their arguments in order; the log must equal the model's.
@@ -25,7 +25,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st05__func_8012478C(StgRec *);
+void st05__Stg_hoverer_chase_player(StgRec *);
 s32 rsin(s32);
 
 #define REC 0x001F0000u
@@ -217,7 +217,7 @@ static void model(u8 *m, const u8 *pl, u8 *rec, Log *l, u32 *hits) {
     ev(l, K_30150, PA(rec + 0x1C), PA(rec + 0x14), 0, 0, 0, 0);
 }
 
-void functest_st05_func_8012478C(void) {
+void functest_st05_Stg_hoverer_chase_player(void) {
     static u8 ram_save[PS1_RAM_SIZE];
     static u8 guard_save[REC_LEN + 2 * GUARD];
     u8 pl_save[PL_LEN];
@@ -283,7 +283,7 @@ void functest_st05_func_8012478C(void) {
         ft_hook_func_80048E6C = h_8e6c;
         ft_gen_hook = gen;
         ft_st1a_wrap = 1;
-        st05__func_8012478C((StgRec *)(ps1ram + REC));
+        st05__Stg_hoverer_chase_player((StgRec *)(ps1ram + REC));
         ft_hook_func_80031BEC = NULL;
         ft_hook_func_8002FFC4 = NULL;
         ft_hook_func_8004B414 = NULL;

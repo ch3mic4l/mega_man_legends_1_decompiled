@@ -520,7 +520,7 @@ typedef void StgU8Fn(u8 *); /* D_80115B34 holds func_80109AEC, which takes the r
 /* Saves the record's pos, fix and rot into pos2, fix2 and rot2, then runs the D_80115B34
  * handler for f08. When f03 == 2 and f08 != 0 it also plays sounds 0x190/0x191 (func_8001A050)
  * from the bytes at +0x64/+0x67, and it clears the word at +0x350 at the end. */
-void func_80108E68(ObjHdr *hdr) {
+void Stg_actor_variant_run(ObjHdr *hdr) {
     u8 *h = (u8 *)hdr; /* PS1-layout */
     StgRec *rec = (StgRec *)h; /* PS1-layout */
     StgMove *m = (StgMove *)h; /* PS1-layout */
@@ -897,7 +897,7 @@ extern u32 D_80115B68[];
  * channels kept in the bytes at +0x64..+0x66 into the colour halfword f15E (red | green << 5 | blue << 10), lowers the first
  * two channels by 4 each frame and, once the first drops below zero, zeroes both and sets bit 0x8000 of f15E; with that bit
  * set the third channel counts down by one to zero. The object's kind is not shown by the code. */
-void func_80109BC8(StgRec *obj) {
+void Stg_actor_patrol_step(StgRec *obj) {
     u8 *chan = (u8 *)obj + 0x64; /* PS1-layout: the three colour bytes at 0x64..0x66 */
     s32 red, green, blue;
 
@@ -931,7 +931,7 @@ void func_80109F90(StgRec *arg0);
  * and, if that byte is then not 1, f385 = 0x78, f0F = 0 and return; otherwise state = 3, f0D =
  * -0x80, f0E = 0, f0F = 3, the StgPos at +0x378 = pos, f385 = 0xA, byte +0x384 = 0, f380 =
  * f56. */
-void func_80109CB4(StgRec *rec) {
+void Stg_actor_patrol_walk(StgRec *rec) {
     s8 timer;
     s32 grp;
 
@@ -1203,7 +1203,7 @@ void Stg_actor_update_fade(StgRec *);
  * return. Otherwise f1DE--; when f80 <= 0x1387F (unsigned): fAC = 4, f09 = 2, fCA |= 2,
  * func_800322A8(rec, fAC, 0), func_8001A050(0x15B, &pos), the halfword +0xC8 = byte 0xC of
  * the descriptor D_80098844[f02], Stg_actor_update_fade(rec) and return; else Stg_chase_player_timed(rec). */
-void func_8010A360(StgRec *rec) {
+void Stg_actor_approach_chase(StgRec *rec) {
     /* NEEDED: rec->f1DE is read twice; cached in a local it is 26 differing lines */
     if ((func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (rec->f1DE == 0)) {
         if ((rec->f03 == 2) && (rec->f1DE == 0)) {
@@ -1456,11 +1456,11 @@ void Stg_actor_face_player_fade(StgRec *rec) {
  * +0x65 and +0x66 packed at shifts 0, 5 and 10; bytes +0x64 and +0x65 -= 4, and when the
  * signed byte +0x64 is then negative both are set to 0 and f15E |= 0x8000; when mask 0x8000 of
  * (s16)f15E is set, byte +0x66 -= 1, set to 0 if that is negative as a signed byte. */
-void func_8010AAFC(StgRec *r) {
+void Stg_actor_face_player_fadeout(StgRec *r) {
     u8 *c0;
     u8 *c1;
     u8 *c2;
-    u8 v;
+    u32 v;
     s32 a, b, c;
 
     r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, r->f382)) & 0xFFF;
@@ -1475,7 +1475,7 @@ void func_8010AAFC(StgRec *r) {
         a = *c0 & 0x1F;
         b = *c1 & 0x1F;
         c = *c2 & 0x1F;
-        r->f15E = a | (b << 5) | (c << 10);
+        r->f15E = a | ((u32)b << 5) | ((u32)c << 10);
         *c0 -= 4;
         *c1 -= 4;
         if ((s8)*c0 < 0) {
@@ -1505,7 +1505,7 @@ extern u32 D_80115BB4[];
  * otherwise (difference < 0x10) when f09 == 5 and state != 2: state = 2, fAC = 7,
  * func_800322A8(rec, 7, 0), f74 = 0; and in that otherwise-branch always pos.y = val_y and f20 =
  * val_y << 16. */
-void func_8010AC08(StgRec *rec) {
+void Stg_actor_hop_step(StgRec *rec) {
     s32 val_y;
     u8 *blk;
     s8 b66;
@@ -1718,10 +1718,10 @@ void func_8010B214(StgRec *rec) {
 
 extern u32 D_80115BC0[];
 
-/* Colour-fade step of a stage object (as func_80109BC8): runs D_80115BC0[state]; while the byte f387 is non-zero it only
+/* Colour-fade step of a stage object (as Stg_actor_patrol_step): runs D_80115BC0[state]; while the byte f387 is non-zero it only
  * counts f387 down and sets the colour halfword f15E to 0x4210, otherwise it runs the same fade of the three 5-bit colour
  * channels at +0x64..+0x66 into f15E. The object's kind is not shown by the code. */
-void func_8010B29C(StgRec *obj) {
+void Stg_actor_reaction_step(StgRec *obj) {
     u8 *chan;
     s32 red, green, blue;
     s8 hold; /* an s8 local: as an s32, 10 differing lines, size 256 -> 252 B (formlint) */

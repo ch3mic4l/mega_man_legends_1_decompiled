@@ -667,7 +667,7 @@ s32 func_80124494(u8 *arg0);
 s32 func_801244B8(u8 *arg0);
 s32 Math_heading_xz(s32, s32, s32, s32);
 extern u32 D_80132288[];
-void func_80124B7C(StgRec *arg0);
+void Stg_hoverer_step(StgRec *arg0);
 void func_80124C8C(StgRec *arg0);
 void func_80124E28(u8 *arg0, s16 arg1);
 void St05_init_actor_at_floor(StgRec *arg0);
@@ -798,7 +798,7 @@ extern u8 D_80137674[];
 /* Sets up the record: bit 1 and 2 of its first byte, the bank wrapper on +3, an identity matrix turned about Y by the low two bits of +3, the colour 0x808080 at +0x40, the
  * table at +0x10 and the counter +8 up by one; on stage 0x105 the flags 0x681.. of the owner in +0xD decide: the first calls func_80031A4C, the second turns bit 1 of +0xC on and
  * moves +3 on by 4, the third sets bit 0 of +0xC. */
-void func_80127D08(StgRec *arg0);
+void Stg_event_object_init(StgRec *arg0);
 u8 Stg_player_in_reach(StgRec *, StgRec *);
 s32 Stg_selected_react(StgRec *);
 #define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
@@ -811,7 +811,7 @@ void Stg_flag_681_set(u8 arg0, u8 arg1);
 extern u32 D_80137690[];
 void Stg_award_a_run(ObjHdr *arg0);
 extern u8 D_801376B4[];
-/* Sets up the record like func_80127D08 (bits 1 and 2 of the first byte, the bank wrapper on +3, the identity matrix turned about Y by +0xF, the colour 0x808080, the table at
+/* Sets up the record like Stg_event_object_init (bits 1 and 2 of the first byte, the bank wrapper on +3, the identity matrix turned about Y by +0xF, the colour 0x808080, the table at
  * +0x10, the counter +8 up by one), but first, when +3 is zero, moves the halfword +0x3E into the word +0x44 and clears it. */
 void Stg_award_a_init(StgRec *arg0);
 #undef ORB
