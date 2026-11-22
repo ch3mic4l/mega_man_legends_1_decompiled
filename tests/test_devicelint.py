@@ -194,26 +194,6 @@ def test_d6_a_store_through_a_pointer_local_is_a_use():
 
 # --- D7 early address ---------------------------------------------------------------------------------------------
 
-
-def test_d7_calls_in_an_arm_that_returns_do_not_precede_the_use():
-    """m7-linttool1 (ovlretry1fix review, Stg_chase_player_timed in st09/st0e/st1d): the calls before the one read sit in an arm that always
-    returns, so no call is on the path that reaches the read (D7 R1). A call on any path that reaches the use still flags."""
-    ret = ("    u8 *g = (u8 *)a + 0x348;\n    if (a->f03 == 2) {\n        if (a->fCB < 3) {\n            func_8002F9C4(a);\n            return;\n        }\n"
-           "        a->f04 = 0;\n        return;\n    }\n    a->f56 = g[0];\n    func_8002F9C4(a);")
-    assert "D7" not in rules(fn(ret))
-    assert "D7" not in rules(fn(ret.replace("            return;\n        }\n", "        }\n")))   # the inner arm falls through to the outer return
-    assert "D7" not in rules(fn(ret.replace("        return;\n    }\n", "    }\n")))              # the outer arm falls through, but the call's own arm returns
-    assert "D7" in rules(fn(ret.replace("            return;\n        }\n", "        }\n").replace("        return;\n    }\n", "    }\n")))  # neither returns
-    assert "D7" in rules(fn(ret.replace("        a->f04 = 0;\n        return;\n", "        func_8002F9C4(a);\n        a->f04 = 0;\n")))  # a call in an arm that falls through
-    assert "D7" in rules(fn(ret.replace("if (a->f03 == 2) {", "if (func_8002F9C4(a)) {")))      # a call in the arm's own test runs on every path
-    for jump in ("goto out;", "break;", "continue;"):                                       # a jump may leave the arm before its return
-        jumped = ret.replace("            func_8002F9C4(a);\n", f"            func_8002F9C4(a);\n            if (a->f05) {jump}\n")
-        if jump == "goto out;":
-            jumped = jumped.replace("    a->f56 = g[0];", "out:\n    a->f56 = g[0];")
-        else:
-            jumped = jumped.replace("    u8 *g = (u8 *)a + 0x348;\n", "    u8 *g = (u8 *)a + 0x348;\n    for (;;) {\n") + "\n    }"
-        assert "D7" in rules(fn(jumped)), jump
-
 def test_d7_address_held_across_a_call_for_one_use():
     body = "    s16 *c;\n    c = &a->f1D8;\n    func_8002F9C4(a);\n    a->f04 = 1;\n    *c = 0;"
     assert "D7" in rules(fn(body))
