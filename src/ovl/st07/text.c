@@ -1960,26 +1960,27 @@ extern u8 D_8010682C[], D_80106844[], D_8010687C[], D_801068AC[];
 extern u32 D_80108C20, D_80108C24; /* two addresses (PS1-layout words) */
 void Stg_step_scheduled_actor(StgRec *);
 
-/* Initializes the model, animation, scale and colour for D_80106908[0].
- * Binds the two tracks for the current stage in D_80108C20 and D_80108C24.
- * Advances the actor phase and runs its first scheduled step. */
-void Stg_init_scene_tracks(StgRec *actor) {
-    u32 second_track;
+/* The same set-up as func_80103EDC with the other two tables: the words D_80108C20 and D_80108C24 get the table addresses, then the
+ * counter +8 steps and Stg_step_scheduled_actor runs on the record. */
+/* Proposed Stg_init_scene_tracks. Initializes the model and two schedules chosen by stage 6, advances f08
+ * and calls Stg_step_scheduled_actor. */
+void func_80103460(StgRec *r) {
+    u32 var;
 
-    func_8002F9C4((u8 *)actor, NULL);
-    func_800322A8((u8 *)actor, 0, 0);
-    actor->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
+    func_8002F9C4((u8 *)r, NULL);
+    func_800322A8((u8 *)r, 0, 0);
+    r->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     if (D_800C1B62[0] == 6) {
         D_80108C20 = PS1_A(D_8010687C);
-        second_track = PS1_A(D_801068AC);
+        var = PS1_A(D_801068AC);
     } else {
         D_80108C20 = PS1_A(D_8010682C);
-        second_track = PS1_A(D_80106844);
+        var = PS1_A(D_80106844);
     }
-    D_80108C24 = second_track;
-    actor->f08 = actor->f08 + 1;
-    Stg_step_scheduled_actor(actor);
+    D_80108C24 = var;
+    r->f08 = r->f08 + 1;
+    Stg_step_scheduled_actor(r);
 }
 
 /* When state == 0: func_800322A8(r, 0, 0), state += 1. */
@@ -2317,26 +2318,27 @@ extern u8 D_80106B0C[], D_80106B20[], D_80106B7C[];
 extern u32 D_80108C38, D_80108C3C; /* two addresses (PS1-layout words) */
 void Stg_step_scheduled_actor_alt(StgRec *);
 
-/* Initializes the alternate scheduled actor at D_80106BFC[0].
- * Binds the alternate tracks in D_80108C38 and D_80108C3C.
- * Advances the actor phase and runs its first alternate scheduled step. */
-void Stg_init_scene_tracks_alt(StgRec *actor) {
-    u32 second_track;
+/* Set-up of the actor slot whose stage byte D_800C1B62 is 6 or not: flag group, animation 0, the two words of the size and colour; the words
+ * D_80108C38 and D_80108C3C get the addresses of the two tables, then the handler Stg_step_scheduled_actor_alt runs on it after the counter +8 steps. */
+/* Proposed Stg_init_scene_tracks_alt. Initializes the model and alternate schedules chosen by stage 6,
+ * advances f08 and calls Stg_step_scheduled_actor_alt. */
+void func_80103EDC(StgRec *r) {
+    u32 var;
 
-    func_8002F9C4((u8 *)actor, NULL);
-    func_800322A8((u8 *)actor, 0, 0);
-    actor->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
+    func_8002F9C4((u8 *)r, NULL);
+    func_800322A8((u8 *)r, 0, 0);
+    r->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     if (D_800C1B62[0] == 6) {
-        second_track = PS1_A(D_80106B7C);
+        var = PS1_A(D_80106B7C);
         D_80108C38 = PS1_A(D_80106B7C);
     } else {
         D_80108C38 = PS1_A(D_80106B0C);
-        second_track = PS1_A(D_80106B20);
+        var = PS1_A(D_80106B20);
     }
-    D_80108C3C = second_track;
-    actor->f08 = actor->f08 + 1;
-    Stg_step_scheduled_actor_alt(actor);
+    D_80108C3C = var;
+    r->f08 = r->f08 + 1;
+    Stg_step_scheduled_actor_alt(r);
 }
 
 /* When state == 0: func_800322A8(r, 0, 0), state += 1. */

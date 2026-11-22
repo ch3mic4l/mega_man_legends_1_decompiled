@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record bytes and table addresses, no game data.
- * The st07 scheduled-actor inits Stg_init_scene_tracks_alt and Stg_init_scene_tracks (asm, same
+ * The st07 scheduled-actor inits func_80103EDC and func_80103460 (asm, same
  * shape): F9C4(r, 0), 22A8(r, 0, 0), words +0x158 = 0x02000200 and +0x15C =
  * 0x42100200; then the signed byte D_800C1B62 (read after both calls) == 6
  * picks the table pair stored into two overlay words (80103EDC: D_80108C38 /
@@ -13,8 +13,8 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st07__Stg_init_scene_tracks_alt(StgRec *);
-void st07__Stg_init_scene_tracks(StgRec *);
+void st07__func_80103EDC(StgRec *);
+void st07__func_80103460(StgRec *);
 #define REC 0x140000u
 #define WIN 0x200u
 #define O_B62 0x000C1B62u /* D_800C1B62 (s8) */
@@ -69,7 +69,7 @@ static void exercise(const Case *k, void (*run)(StgRec *), u8 st, unsigned f08, 
     FT_CHECK(phase == 3 && memcmp(ps1ram + REC, expected, WIN) == 0);
     FT_CHECK(get32(k->w0) == ew0 && get32(k->w1) == ew1 && ps1ram[O_B62] == st);
 }
-void functest_st07_Stg_init_scene_tracks_alt(void) {
+void functest_st07_func_80103EDC(void) {
     static const u8 stages[] = {0, 5, 6, 7, 0x86, 0xff};
     u8 saved[WIN], savedw[2][4][4], savedb;
     FtGenHook *oldhook = ft_gen_hook;
@@ -82,8 +82,8 @@ void functest_st07_Stg_init_scene_tracks_alt(void) {
     savedb = ps1ram[O_B62];
     ft_gen_hook = call;
     for (s = 0; s < 6; s++) for (v = 0; v < 256; v += 51) {
-        exercise(&cases_tab[0], st07__Stg_init_scene_tracks_alt, stages[s], v, s * 13 + v); cases++;
-        exercise(&cases_tab[1], st07__Stg_init_scene_tracks, stages[s], v, 97 + s * 13 + v); cases++;
+        exercise(&cases_tab[0], st07__func_80103EDC, stages[s], v, s * 13 + v); cases++;
+        exercise(&cases_tab[1], st07__func_80103460, stages[s], v, 97 + s * 13 + v); cases++;
     }
     FT_CHECK(cases == 72);
     ft_gen_hook = oldhook;

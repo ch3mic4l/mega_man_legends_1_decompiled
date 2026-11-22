@@ -61,5 +61,3 @@ Stg_step_scaled_transform = 0x8010453C; // type:func
 Stg_step_scene_disc_cue_08 = 0x80101430; // type:func
 Title_handoff_game_task = 0x801006D8; // type:func
 Stg_init_scene_actor = 0x8010212C; // type:func
-Stg_init_scene_tracks = 0x80103460; // type:func
-Stg_init_scene_tracks_alt = 0x80103EDC; // type:func
