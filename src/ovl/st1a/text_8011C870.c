@@ -108,10 +108,9 @@ void func_8011C870(StgRec *rec) {
     }
 }
 
-/* When state is not 1: allocates a record with func_80031518, fills it in when non-NULL, sets
- * f0B to 0x1E and advances state. When state is 1: decrements f0B and, at 0, clears the halfword
- * at record offset 0x4DE and sets f09 to 1, state to 0 and f0B to 0. */
-void func_8011CAB4(StgRec *rec) {
+/* Index 0 of D_80132EF0, the opening state: spawns one effect object (func_80031518), then waits
+ * 0x1E ticks on f0B, clears the halfword at +0x4DE and hands over to the selector (f09 = 1). */
+void Stg_boss_step_opening_wait(StgRec *rec) {
     u8 *obj;
     u8 st;
 
@@ -150,11 +149,10 @@ typedef struct {
     u8 choice, previous, previous2, previous3;
 } StgChoiceHistory;
 PS1_LAYOUT(StgChoiceHistory,0xA4);
-/* Shifts the recent state history and draws from the mode probability table.
- * Writes the chosen state and uses signed life versus half-life for next mode.
- * Repeats matching history choices up to sixteen draws, calling the RNG
- * each attempt; runs at the start of the next action. */
-void func_8011CB80(StgRec *record) {
+/* Index 1 of D_80132EF0, the attack selector the attack states return to: shifts the four-entry
+ * choice history, draws the next state from the mode's probability table (rand(), up to sixteen
+ * redraws against repeats) and picks the next mode by life against half life. */
+void Stg_boss_step_select_attack(StgRec *record) {
     StgChoiceHistory *history=(StgChoiceHistory *)((u8 *)record+0x440); /* PS1-layout: mode/history subrecord ends at +0x4E3. */
     u32 attempts=0;
     u32 choice;
@@ -625,16 +623,10 @@ void Stg_boss_step_leap_attack(StgRec *record) {
     }
 }
 
-/* Per frame, switch on state, with the sub-record at record offset 0x440. State 0 copies the
- * player pos into it; 1 turns toward it with func_80031BEC (step added to f56) and, once the
- * step is 0, calls func_8001A050(0x1F1, &pos) and sets sub fields; 2 turns toward the player,
- * adds D_80132F3C[fA4] to pos.y (synced into f20) and, when fA7 < 0, calls func_8001A050 with
- * 0x1FF and 0x1F2; 3 calls func_8001A050(0x1F3) when fA4 is 2 and, for an even fA4 from 2 to 10,
- * spawns a func_80031518 object from the position at record offset 0x1D8 (y -2) with a
- * normalized x/z direction toward the pos, then on fA7 < 0 sets sub fields; 4 waits for fA7 < 0;
- * 5 sets f09 to 1, state to 0, f0B to 0 once func_8011F150(rec, -5) is nonzero; each of states
- * 0 to 4 ends by advancing state. States 6 to 8 do nothing. */
-void func_8011DA38(StgRec *rec) {
+/* Index 4 of D_80132EF0: turns toward the stored player position, rises on D_80132F3C, then on even
+ * animation frames 2 to 10 fires objects (func_80031518) from the joint point at +0x1D8 toward
+ * that position. Once func_8011F150(rec, -5) is nonzero it returns to the selector (f09 = 1). */
+void Stg_boss_step_aimed_shot_volley(StgRec *rec) {
     StgSub440 *sub;
     s32 step;
     StgEffObj *obj;
@@ -727,14 +719,11 @@ void func_8011DA38(StgRec *rec) {
     }
 }
 
-/* Per frame, switch on state, with the sub-record at record offset 0x440. State 0 copies the
- * StgPos at D_800B51C4 into it; 1 turns toward it with func_80031BEC (step added to f56) and,
- * once the step is 0, sets sub fields and spawns a func_80031518 object that is stored in
- * sub.fD8 and given the addresses of D_800B5558 and record; 2 turns toward D_800B51C4 and waits
- * for fA7 < 0; 3 when fA4 is 9 calls func_8001A050(0x1FD) and sets fC to 1 on the object in
- * sub.fD8, then waits for fA7 < 0; 4 sets f09 to 1, state to 0, f0B to 0. States 0 to 3 end by
- * advancing state. States 5 to 8 do nothing. */
-void func_8011DCD8(StgRec *record) {
+/* Index 5 of D_80132EF0: turns toward the player, spawns an object (func_80031518) linked to the boss
+ * in sub.fD8 with D_800B5558 and the record's address, and on animation frame 9 plays 0x1FD and sets
+ * the object's fC to 1, releasing it. Waits for each animation end (fA7 < 0), then returns to the
+ * selector (f09 = 1). */
+void Stg_boss_step_release_linked_object(StgRec *record) {
     StgSub440 *sub;
     s32 step;
     StgEffObj *obj;
@@ -1116,8 +1105,10 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
     }
 }
 
-/* Sets f08 to 2, f09 to 0, state to 0 and f0B to 0. */
-void func_8011E9D0(StgRec *record) {
+/* Index 7 of the boss state table D_80132EF0, entered when Stg_boss_apply_hit_damage finds a hit
+ * larger than the remaining life: sets f08 to 2, leaving the state table, and clears f09, state
+ * and f0B. */
+void Stg_boss_step_enter_defeat(StgRec *record) {
     record->f08 = 2;
     record->f09 = 0;
     record->state = 0;
