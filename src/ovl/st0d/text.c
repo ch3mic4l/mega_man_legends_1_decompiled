@@ -180,7 +180,7 @@ void func_80100534(StgRec *rec) {
 }
 
 void func_8001DCD0(u32 arg0);
-void func_80100D54(s8, s8);
+void St0d_set_stage_entry_request(s8, s8);
 extern s32 D_8010C780;
 extern u32 D_80098A58;
 
@@ -197,7 +197,7 @@ void St0d_step_entry_flag_606_transition(StgRec *scene) {
     case 1:
         if (!(D_80098A58 & 0x08000000) && Sce_flag_test(0x606) != 0) {
             func_8001DCD0(0x606);
-            func_80100D54(0xD, 4);
+            St0d_set_stage_entry_request(0xD, 4);
             scene->f04++;
         }
         break;
@@ -438,12 +438,12 @@ extern s8 D_800C356C;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 
-/* Sets D_800C356C to 2, D_800C356E to value_356e, D_800C356F to value_356f, D_800C3560, D_800C3562,
- * D_800C3564, D_800C356A and D_800C356D to 0, D_800C3571 to 0xA and D_800C3570 to 2. */
-void func_80100D54(s8 value_356e, s8 value_356f) {
+/* Fills the stage request (Stg_req at D_800C3558) for a stage entry: mode 2, the given stage and entry, destination and
+ * angle 0, b15 = 0, branch bytes b19 = 0xA and b18 = 2. St0d_step_entry_flag_606_transition passes (0xD, 4). */
+void St0d_set_stage_entry_request(s8 stage, s8 entry) {
     D_800C356C = 2;
-    D_800C356E = value_356e;
-    D_800C356F = value_356f;
+    D_800C356E = stage;
+    D_800C356F = entry;
     D_800C3560 = 0;
     D_800C3562 = 0;
     D_800C3564 = 0;
@@ -844,7 +844,7 @@ extern s32 D_8010D258[];
 extern s32 D_8010D278[];
 extern s32 D_8010D2C4[];
 extern s32 D_8010D430[];
-void func_80101E04(s8 arg0);
+void St0d_load_boat_shop_stage_request(s8 arg0);
 
 /* The start-up state machine of an st0d record (state byte f05). State 0 asks for sound 0x10 and goes on; state 1 waits for func_80042238 on the player block,
  * then sets the player kind to 3. State 2 plays sound 0x56, sets f0B by whether flag 0x12 was already set (and sets it if not), and queues the scene records.
@@ -884,7 +884,7 @@ void func_80101644(StgRec *rec) {
         }
         func_8001DCD0(0x604);
         func_8001EAE8(D_8010CF60);
-        func_80101E04(5);
+        St0d_load_boat_shop_stage_request(5);
         rec->f05 = rec->f05 + 1;
         break;
     case 3:
@@ -1037,14 +1037,14 @@ void func_80101BE0(StgRec *rec) {}
 extern s32 D_8010CF74;
 
 /* When f10 is 0 - clears mask 0x02 of the first byte of D_800B51B0, calls func_80031824 on the f2C
- * record and on the f30 record, func_8001EAE8(&D_8010CF74), func_80101E04(3). */
+ * record and on the f30 record, func_8001EAE8(&D_8010CF74), St0d_load_boat_shop_stage_request(3). */
 void func_80101BE8(StgRec *rec) {
     if (rec->f10 == 0) {
         D_800B51B0[0] &= 0xFD;
         func_80031824(PS1_P(u8, rec->f2C));
         func_80031824(PS1_P(u8, rec->f30));
         func_8001EAE8((u8 *)&D_8010CF74);
-        func_80101E04(3);
+        St0d_load_boat_shop_stage_request(3);
     }
 }
 
@@ -1055,7 +1055,7 @@ extern u8 D_8010CFD8[];
 
 /* When f10 is 0 - sets mask 0x02 in the first byte of D_800B51B0, calls func_8003187C on the f28
  * record, func_8001EAE8(D_8010CFB0) and func_8001EAE8(D_8010CFB0 + 0x14), sets f09 of the f24
- * record to 1, calls func_80101E04(5). Else when f10 is 0x5A - func_8001EAE8(D_8010CFD8) and
+ * record to 1, calls St0d_load_boat_shop_stage_request(5). Else when f10 is 0x5A - func_8001EAE8(D_8010CFD8) and
  * func_8001EAE8(D_8010CFD8 + 0x14). Else when f10 is 0xFE - state |= 0x80, func_80017C30(0xA). */
 void func_80101C64(StgRec *rec) {
     if (rec->f10 == 0) {
@@ -1064,7 +1064,7 @@ void func_80101C64(StgRec *rec) {
         func_8001EAE8(D_8010CFB0);
         func_8001EAE8(D_8010CFB0 + 0x14);
         PS1_P(StgRec, rec->f24)->f09 = 1;
-        func_80101E04(5);
+        St0d_load_boat_shop_stage_request(5);
     } else if (rec->f10 == 0x5A) {
         func_8001EAE8(D_8010CFD8);
         func_8001EAE8(D_8010CFD8 + 0x14);
@@ -1085,7 +1085,7 @@ void func_80101D3C(StgRec *rec) {
         func_8001EAE8(D_8010CFB0);
         func_8001EAE8(D_8010CFB0 + 0x14);
         PS1_P(u8, rec->f24)[9] = 1;
-        func_80101E04(5);
+        St0d_load_boat_shop_stage_request(5);
     } else if (rec->f10 == 0x5A) {
         func_8001EAE8(D_8010CFD8);
         func_8001EAE8(D_8010CFD8 + 0x14);
@@ -1095,16 +1095,16 @@ void func_80101D3C(StgRec *rec) {
     }
 }
 
-/* Sets D_800C356C to -1, D_800C356E to 0xD, D_800C3560 to 0x700, D_800C3562 to -0x25C, D_800C3564
- * to -0x4AA, D_800C356F to value_356f, D_800C356A and D_800C356D to 0, and D_800C3571 and D_800C3570 to
- * 0xFF. */
-void func_80101E04(s8 value_356f) {
+/* Fills the stage request (Stg_req at D_800C3558) for a placed return to the Boat Shop: mode -1 (as St19_load_stage_request
+ * writes it), stage 0xD, destination (0x700, -0x25C, -0x4AA), angle 0, the given entry, and branch bytes b18/b19 = 0xFF.
+ * The Boat Shop scene callbacks pass entries 3 and 5. */
+void St0d_load_boat_shop_stage_request(s8 entry) {
     D_800C356C = -1;
     D_800C356E = 0xD;
     D_800C3560 = 0x700;
     D_800C3562 = -0x25C;
     D_800C3564 = -0x4AA;
-    D_800C356F = value_356f;
+    D_800C356F = entry;
     D_800C356A = 0;
     D_800C356D = 0;
     D_800C3571 = 0xFF;
