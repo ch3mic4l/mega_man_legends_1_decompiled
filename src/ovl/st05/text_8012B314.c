@@ -1122,18 +1122,17 @@ s32 St05_insert_trial_time(StgRec *trial) {
 extern u32 D_800989CC;
 extern u8 D_800BF118[]; /* the 0x50-byte pool, as bytes (PS1-layout: an ObjHdr at +0) */
 
-/* Clear the selected scene objects before func_8012BBF8 opens the
- * next message. Visit live D_800BF118 slots and release kinds 0xE,
- * 0x18, 0x19 and 0x21. */
-void St05_release_scene_objects(void) {
-    u8 *slot = D_800BF118;
-    u32 active = D_800989CC;
-    s32 index;
+/* Frees every live record of the 0x50-byte pool D_800BF118 (in-use bits D_800989CC) whose kind is 0xE, 0x18, 0x19 or 0x21: the record's
+ * address is handed to func_80052528, then the pool's release function runs on it. */
+void func_8012BB3C(void) {
+    u8 *rec = D_800BF118;
+    u32 bits = D_800989CC;
+    s32 i;
     s32 kind;
 
-    for (index = 0; index < 0x20; index++, slot += 0x50) {
-        if ((s32)(active << index) < 0) {
-            kind = ((ObjHdr *)slot)->kind;
+    for (i = 0; i < 0x20; i++, rec += 0x50) {
+        if ((s32)(bits << i) < 0) {
+            kind = ((ObjHdr *)rec)->kind;
             if (kind < 0x1A) {
                 if (kind < 0x18 && kind != 0xE) {
                     continue;
@@ -1141,19 +1140,19 @@ void St05_release_scene_objects(void) {
             } else if (kind != 0x21) {
                 continue;
             }
-            func_80052528(PS1_A(slot));
-            func_80031A4C(slot);
+            func_80052528(PS1_A(rec));
+            func_80031A4C(rec);
         }
     }
 }
 
 void func_8001D854(u8);
-void St05_release_scene_objects(void);
+void func_8012BB3C(void);
 extern u8 D_80098788;
 extern s16 D_80098A72;
 extern s16 D_800AD146;
 
-/* Switch on f09. Case 0 calls func_8001D854(0x10), func_8001DA8C(0x7E0) and St05_release_scene_objects(),
+/* Switch on f09. Case 0 calls func_8001D854(0x10), func_8001DA8C(0x7E0) and func_8012BB3C(),
  * then f09++. Case 1 does f09++ once func_80042238(D_800B51B0) is nonzero. Case 2, when
  * D_80098A72 and D_80098788 are both 0, sets D_800AD146 = 0x50, calls func_8001A008(0x1D, 1, 0)
  * and func_80053A08(0, 0x2F), then f09++. Case 3, when D_80098A58 & 0x08000000 is clear, sets
@@ -1163,7 +1162,7 @@ void func_8012BBF8(StgRec *obj) {
     case 0:
         func_8001D854(0x10);
         func_8001DA8C(0x7E0);
-        St05_release_scene_objects();
+        func_8012BB3C();
         obj->f09 = (u8) (obj->f09 + 1);
         return;
     case 1:
