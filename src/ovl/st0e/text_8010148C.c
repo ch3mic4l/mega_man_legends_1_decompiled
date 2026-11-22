@@ -391,8 +391,9 @@ void Stg_interactive_object_take_damage(StgRec *rec) {
     }
 }
 
-/* Writes to dst the vector (px, py, -pz) rotated about Y by angle with RotMatrixY and ApplyMatrixSV; when pz is negative, pz and px are negated and 0x800 is added to the angle first. Returns dst. */
-void *func_80101E6C(void *dst, s32 angle, s16 pz, s16 py, s32 px) {
+/* Writes to dst the vector (px, py, -pz) rotated about Y by angle with RotMatrixY and ApplyMatrixSV; when pz is negative, pz and px are negated and 0x800 is added to the angle first. Returns dst.
+ * Stg_interactive_object_setup turns its box corner by the heading f56 with it. */
+void *Stg_turn_offset_by_heading(void *dst, s32 angle, s16 pz, s16 py, s32 px) {
     StgPos in;
     StgPos out;
     s32 mtx[8];

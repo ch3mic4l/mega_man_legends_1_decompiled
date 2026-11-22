@@ -237,7 +237,7 @@ void Stg_interactive_object_setup(StgRec *obj) {
     STG_SET_HALF_PAIR(obj->f30C, obj->f30E, 0, 0x888);
     obj->f30A = 0;
     func_80036478((u8 *)obj + 0x328, 0, -0x60); /* PS1-layout: the address of f328 passed to func_80036478 as a byte pointer */
-    func_8010D5B4(&turned, obj->f56, box->f0, box->f2, (s16)obj->f31C);
+    Stg_turn_offset_by_heading(&turned, obj->f56, box->f0, box->f2, (s16)obj->f31C);
     *sum = turned;
     sum->x += obj->pos.x;
     sum->y += obj->pos.y;
@@ -599,8 +599,9 @@ void Stg_interactive_object_take_damage(StgRec *rec) {
 
 /* Rotates an offset about Y and writes it to the vector at dst (also returned). When pz is
  * negative, pz and px are negated and 0x800 is added to the heading angle. The vector (px,
- * py, -pz) goes through a matrix built by RotMatrixY(heading) and ApplyMatrixSV. */
-void *func_8010D5B4(void *dst, s32 angle, s16 pz, s16 py, s32 px) {
+ * py, -pz) goes through a matrix built by RotMatrixY(heading) and ApplyMatrixSV.
+ * Stg_interactive_object_setup turns its box corner by the heading f56 with it. */
+void *Stg_turn_offset_by_heading(void *dst, s32 angle, s16 pz, s16 py, s32 px) {
     StgPos in;
     StgPos out;
     s32 mtx[8];

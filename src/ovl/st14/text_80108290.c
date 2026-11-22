@@ -446,8 +446,9 @@ void Stg_interactive_object_take_damage(StgRec *rec) {
 /* Writes a StgPos to *dst and returns dst. x = (s16)px, z = pz; when (s16)pz < 0: z and x are
  * negated and 0x800 is added to the angle. Builds a local matrix (0x1000 in words 0, 2 and 4,
  * zeros in 1 and 5 to 7, word 3 = 0), calls RotMatrixY(angle, mtx), then ApplyMatrixSV(mtx, {x,
- * py, -z}, out) and stores out at dst. */
-void *func_80108C70(void *dst, s32 angle, s16 pz, s16 py, s32 px) {
+ * py, -z}, out) and stores out at dst.
+ * Stg_interactive_object_setup turns its box corner by the heading f56 with it. */
+void *Stg_turn_offset_by_heading(void *dst, s32 angle, s16 pz, s16 py, s32 px) {
     StgPos in;
     StgPos out;
     s32 mtx[8];
