@@ -311,6 +311,7 @@ def run_functest(rep, build, env, timeout, jobs, farm=False, local_in_window=Fal
     m = re.search(r"; failed: (.*)$", line)
     if not funcs and m:
         funcs = re.findall(r"(\w+) \(", m.group(1))
+    funcs = sorted(set(funcs))              # the headings come in completion order, which varies with the jobs: one fixed order for the label
     label = f"{name} [{', '.join(funcs)}]" if funcs else name
     rep.failed.append(label)
     why = f"timeout after {total:g} s (the failures found before it are below)" if code is None else f"exit {code}: {line[:200]}"
