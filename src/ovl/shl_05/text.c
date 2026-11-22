@@ -167,7 +167,7 @@ void Shl05_update_flying_shot(StgRec *shot) {
             Shl05_fill_impact_effect(shot, (StgRec *)fx);
         }
         shot->f00 = 0;
-        func_80031930((u8 *)shot);
+        Pool_defer_child_effect_free((u8 *)shot);
         return;
     }
     motion->fix2 = motion->fix;
@@ -178,7 +178,7 @@ void Shl05_update_flying_shot(StgRec *shot) {
     func_80030150(((StgMotionArr *)motion)->fix.values, ((StgMotionArr *)motion)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords from 0x14 */
     if ((u32)((u8)Game_stage[0] - 0x10) < 2 && shot->pos.y >= -1) {
         shot->f00 = 0;
-        func_80031930((u8 *)shot);
+        Pool_defer_child_effect_free((u8 *)shot);
         return;
     }
     /* the result is tested as a halfword (sll 16): without the cast 11 lines change and the function shrinks from 464 to 460 bytes */
@@ -205,7 +205,7 @@ void Shl05_update_flying_shot(StgRec *shot) {
 
 /* Ends the record's flight: sets up its display (words 0x88/0x8C, size pair 0xD8/0xD8 at 0x96/0x97, 0x20 at 0x98) with the position and the display
  * position at 0x90 both taken from the high halves of the fixed-point position at 0x1C, hands an effect record from the pool (func_80031618), if one is
- * free, to Shl05_fill_impact_effect, then clears the record and releases it (func_80031930). */
+ * free, to Shl05_fill_impact_effect, then clears the record and releases it (Pool_defer_child_effect_free). */
 /* Refreshes the shot's display and position from its fixed-point coordinates.
  * Allocates its impact effect when possible, then clears and releases the shot.
  * Runs as the flight-ending state. */
@@ -235,7 +235,7 @@ void Shl05_release_shot(StgRec *rec) {
         Shl05_fill_impact_effect(rec, (StgRec *)fx);
     }
     rec->f00 = 0;
-    func_80031930((u8 *)rec);
+    Pool_defer_child_effect_free((u8 *)rec);
 }
 
 /* Per-frame step of the object once it has landed: a hit (Contact_probe_damage_and_resolve) or a set f7C releases it (an effect record from the pool, if one is
@@ -264,7 +264,7 @@ void Shl05_update_landed_shot(StgRec *shot) {
         func_80030150(((StgMotionArr *)motion)->fix.values, ((StgMotionArr *)motion)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords from 0x14 */
         if ((u32)((u8)Game_stage[0] - 0x10) < 2 && shot->pos.y >= -1) {
             shot->f00 = 0;
-            func_80031930((u8 *)shot);
+            Pool_defer_child_effect_free((u8 *)shot);
             return;
         }
         Shl05_resolve_shot_contact(shot);
@@ -302,7 +302,7 @@ void Shl05_update_landed_shot(StgRec *shot) {
         Shl05_fill_impact_effect(shot, (StgRec *)fx);
     }
     shot->f00 = 0;
-    func_80031930((u8 *)shot);
+    Pool_defer_child_effect_free((u8 *)shot);
 }
 
 /* Sets the record up for its next placement: the two display words at 0x88/0x8C, the halfword position refreshed from the fixed-point one
@@ -342,7 +342,7 @@ PS1_LAYOUT(StgCopy34, 0x34);
  * func_8004B414(rec); nothing more happens when contact_mask == 0. When contact_mask & 0x1000 is set: if
  * |f46| < 0x1001, settled = 1 and f44, f46, f48, f4C, f4E, f50 are cleared; else f46 = |f46 *
  * 0xA0| >> 8 and f44, f48 are halved (arithmetic shift). Then if Game_stage[0] == STAGE_LAKE_JYUN and
- * pos.y == -1: func_80031930(rec), func_8001A050(0x102, &pos), fx = func_80031618(), copy the
+ * pos.y == -1: Pool_defer_child_effect_free(rec), func_8001A050(0x102, &pos), fx = func_80031618(), copy the
  * 0x34 bytes at +0x88 into fx + 0x14 when fx is non-NULL, then Stg_fill_position_effect_19(rec, fx) (even
  * when fx is NULL); otherwise func_8001A050(0x129, &pos), fx = func_80031618() and, when non-
  * NULL, kind = 1, f2 = 0x83, f3 = 0 and the same copy. When contact_mask & 0x1000 is clear:
@@ -386,7 +386,7 @@ s32 Shl05_resolve_shot_contact(StgRec *rec) {
                 rec->f48 = (s32)((u32)(u16)rec->f48 << 16) >> 17;
             }
             if (Game_stage[0] == STAGE_LAKE_JYUN && rec->pos.y == -1) {
-                func_80031930((u8 *)rec);
+                Pool_defer_child_effect_free((u8 *)rec);
                 func_8001A050(0x102, &rec->pos);
                 fx = (StgFx *)func_80031618();
                 if (fx != NULL) {

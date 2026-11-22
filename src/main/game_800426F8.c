@@ -471,7 +471,7 @@ void Weapon_kick_step(u8 *kick) {
     *(StgPos *)(kick + 0x2C) = *(StgPos *)(position_source + 0x14); /* PS1-layout */
     kick[0xB] -= 1; /* PS1-layout */
     if (kick[0xB] == 0) { /* PS1-layout */
-        func_80031930(kick);
+        Pool_defer_child_effect_free(kick);
         return;
     }
     if (Contact_probe_damage_and_resolve(kick, 0) != 0) {
@@ -488,7 +488,7 @@ void Weapon_kick_finish(u8 *kick) {
     u8 *target = func_80036294(kick[0xC]); /* PS1-layout */
 
     *(s32 *)(target + 0x198) = 0; /* PS1-layout */
-    func_80031930(kick);
+    Pool_defer_child_effect_free(kick);
 }
 
 /* Queues the ground kick's contact at setup and on frames without a hit.
@@ -653,7 +653,7 @@ void Projectile_step_homing(u8 *rec) {
         } else {
             Projectile_spawn_homing_end_effect(rec, 1);
         }
-        func_80031930(rec);
+        Pool_defer_child_effect_free(rec);
         if (rec[3] >= 0x80) {
             Nearobj_mask_clear(*(s8 *)(rec + 0xD));
         }
@@ -706,7 +706,7 @@ void Projectile_step_homing(u8 *rec) {
         *(u16 *)(rec + 0x94) = *(u16 *)(rec + 0x18) = *(u16 *)(rec + 0x26);
         *(u16 *)(rec + 0x9A) += 5;
     } else {
-        func_80031930(rec);
+        Pool_defer_child_effect_free(rec);
         if (rec[3] >= 0x80) {
             Nearobj_mask_clear(*(s8 *)(rec + 0xD));
         }

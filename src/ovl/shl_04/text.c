@@ -80,13 +80,13 @@ void Shl04_update_follow(StgRec *rec) {
         func_8001A008(0x125, 0, 0);
     }
     if (obj->f170 != 4) {
-        func_80031930((u8 *)rec);
+        Pool_defer_child_effect_free((u8 *)rec);
         return;
     }
     timer = obj->timer;
     if (timer == 0) {
         func_8001A008(0x124, 0, 0);
-        func_80031930((u8 *)rec);
+        Pool_defer_child_effect_free((u8 *)rec);
         return;
     }
     if (timer != 0x7FFF) {
@@ -94,12 +94,12 @@ void Shl04_update_follow(StgRec *rec) {
     }
     if (obj->f100 > D_80089AB6) {
         func_8001A008(0x124, 0, 0);
-        func_80031930((u8 *)rec);
+        Pool_defer_child_effect_free((u8 *)rec);
         return;
     }
     if (obj->f174 == 0) {
         func_8001A008(0x124, 0, 0);
-        func_80031930((u8 *)rec);
+        Pool_defer_child_effect_free((u8 *)rec);
         return;
     }
     rot.vx = 0;

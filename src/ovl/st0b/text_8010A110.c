@@ -3731,7 +3731,7 @@ void Stg_fill_position_effect_19(StgRec *, StgFx *);
 /* Returns 1 only in the first case below, else 0; does nothing when func_8004B414(rec) gives 0
  * (hit). Hit mask 0x1000: when |f46| <= 0xA00, ret = 1 and f44, f46, f48, f4C, f4E, f50 = 0;
  * otherwise f46 = |f46 * 0xA0| >> 8 and f44, f48 are halved. Then, when Game_stage[0] == STAGE_LAKE_JYUN and
- * pos.y == -1: func_80031930(rec), func_8001A050(0x102, &pos), a func_80031618() record gets the
+ * pos.y == -1: Pool_defer_child_effect_free(rec), func_8001A050(0x102, &pos), a func_80031618() record gets the
  * StgBlk52 block at rec + 0x88 copied to +0x14 when non-NULL, and Stg_fill_position_effect_19(rec, it) is
  * called even when it is NULL; otherwise func_8001A050(0xB3, &pos) and a new record (when non-
  * NULL) gets kind = 1, f2 = 0x83, f3 = 0 and the same copy. Hit mask 0x1000 clear:
@@ -3766,7 +3766,7 @@ s32 Stg_throwable_hit_bounce(StgRec *rec) {
                 rec->f48 = rec->f48 >> 1;
             }
             if (Game_stage[0] == STAGE_LAKE_JYUN && rec->pos.y == -1) {
-                func_80031930((u8 *)rec);
+                Pool_defer_child_effect_free((u8 *)rec);
                 func_8001A050(0x102, &rec->pos);
                 fx = (StgFx *)func_80031618();
                 if (fx != 0) {

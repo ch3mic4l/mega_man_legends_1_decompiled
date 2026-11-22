@@ -85,10 +85,10 @@ s32 Shl_test_nearby_record_bearing(StgRec *);
 
 s32 Shl_test_player_effect_end(void);
 
-/* When Shl_test_player_effect_end() is nonzero (low byte): func_8001A050(0x135, &pos) and func_80031930(rec).
+/* When Shl_test_player_effect_end() is nonzero (low byte): func_8001A050(0x135, &pos) and Pool_defer_child_effect_free(rec).
  * Otherwise sets fB4 = 0x02808080, then when fC4 & 0x0C000000 fB4 = 0x02E0E0E0 and byte +0x44C
  * of the player work |= 3, else when Shl_test_nearby_record_bearing(rec) is nonzero that byte |= 1; then on the
- * halfword at player +0x55A: 0 does the same func_8001A050/func_80031930 pair, else it counts
+ * halfword at player +0x55A: 0 does the same func_8001A050/Pool_defer_child_effect_free pair, else it counts
  * down unless 0x7FFF, builds the matrix at +0x8C (RotMatrixYXZ of func_80039B80() and the
  * player's rot.y, ScaleMatrix by Shl0c_variant_scales[f0F]), applies it to (0, 0, -0x1000) for f44/f46/f48
  * = (5 * result) >> 1 per axis, sets fix = (the player's f3C8 position << 16) + (f44/f46/f48 << 10) and pos = the
@@ -111,7 +111,7 @@ void Shl_update_player_bound_effect(StgRec *rec) {
     pos_copy = (u8 *)rec + 0x88; /* PS1-layout */
     if ((Shl_test_player_effect_end() & 0xFF) != 0) { /* NEEDED mask 0xFF: removed, 6 differing lines (formlint) */
         func_8001A050(0x135, &rec->pos);
-        func_80031930((u8 *)rec);
+        Pool_defer_child_effect_free((u8 *)rec);
     } else {
         rec->fB4 = 0x02808080;
         if (rec->fC4 & 0x0C000000) {
@@ -125,7 +125,7 @@ void Shl_update_player_bound_effect(StgRec *rec) {
         timer = (s16 *)(D_800B51B0 + 0x55A); /* PS1-layout */ /* the address is kept in a register across the load and the store; reading it directly reloads it */
         if (*timer == 0) { /* PS1-layout */
             func_8001A050(0x135, &rec->pos);
-            func_80031930((u8 *)rec);
+            Pool_defer_child_effect_free((u8 *)rec);
         } else {
             if (*timer != 0x7FFF) { /* PS1-layout */
                 *timer -= 1; /* PS1-layout */

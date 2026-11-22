@@ -3051,7 +3051,7 @@ void func_8011DAC0(StgRec *r) {
     r->f00 |= 2;
 }
 
-/* hit = func_8004B414(r); returns 0 unless hit is nonzero and hit has mask 0x1000 with |f46| <= 0xA00, where it returns 1 and zeroes f44/f46/f48/f4C/f4E/f50. With mask 0x1000 and |f46| > 0xA00, f46 = |f46 * 0xA0| >> 8 and f44 and f48 are halved. When Game_stage[0] is 0xB and pos.y is -1 (and mask 0x1000 is set): func_80031930(r), func_8001A050(0x102, pos), a record from func_80031618() gets the 0x34 bytes at +0x88 copied to its +0x14, then Stg_fill_position_effect_19(r, fx). Otherwise: func_8001A050(0xB3, pos), skipped when mask 0x1000 is clear and Game_stage[0] is 0xB with pos.y -1, and a record from func_80031618() (when non-NULL) gets kind = 1, f2 = 0x83, f3 = 0 and the same copy. For any nonzero hit: func_8004AC8C(the vector at +0x44, hit).
+/* hit = func_8004B414(r); returns 0 unless hit is nonzero and hit has mask 0x1000 with |f46| <= 0xA00, where it returns 1 and zeroes f44/f46/f48/f4C/f4E/f50. With mask 0x1000 and |f46| > 0xA00, f46 = |f46 * 0xA0| >> 8 and f44 and f48 are halved. When Game_stage[0] is 0xB and pos.y is -1 (and mask 0x1000 is set): Pool_defer_child_effect_free(r), func_8001A050(0x102, pos), a record from func_80031618() gets the 0x34 bytes at +0x88 copied to its +0x14, then Stg_fill_position_effect_19(r, fx). Otherwise: func_8001A050(0xB3, pos), skipped when mask 0x1000 is clear and Game_stage[0] is 0xB with pos.y -1, and a record from func_80031618() (when non-NULL) gets kind = 1, f2 = 0x83, f3 = 0 and the same copy. For any nonzero hit: func_8004AC8C(the vector at +0x44, hit).
  * The bounce hit test of a throwable object (called from Stg_throwable_launch and the flight states). */
 s32 Stg_throwable_hit_bounce(StgRec *rec) {
     s32 ret = 0;
@@ -3081,7 +3081,7 @@ s32 Stg_throwable_hit_bounce(StgRec *rec) {
                 rec->f48 = rec->f48 >> 1;
             }
             if (Game_stage[0] == STAGE_LAKE_JYUN && rec->pos.y == -1) {
-                func_80031930((u8 *)rec);
+                Pool_defer_child_effect_free((u8 *)rec);
                 func_8001A050(0x102, &rec->pos);
                 fx = (StgFx *)func_80031618();
                 if (fx != 0) {

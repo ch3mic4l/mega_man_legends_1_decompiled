@@ -102,7 +102,7 @@ void Shl08_draw_trail(StgRec *rec);
 extern s8 D_800B56E6;
 extern u16 Shl08_speed_scales[];
 
-/* Per frame. When Contact_probe_damage_and_resolve(rec, 0x20) is nonzero or f7C is nonzero: func_80031930(rec),
+/* Per frame. When Contact_probe_damage_and_resolve(rec, 0x20) is nonzero or f7C is nonzero: Pool_defer_child_effect_free(rec),
  * Nearobj_mask_clear(f0D) if f03 >= 0x80, then Shl08_spawn_impact(rec) (no return; execution
  * continues). Then fix2/pos2 = fix/pos and the history slots at +0xD4..+0xEC shift by one (each
  * copied from the one before it, +0xD4 = pos). If f0B (post-decrement) was nonzero: when f03 >=
@@ -112,7 +112,7 @@ extern u16 Shl08_speed_scales[];
  * with both zero it calls Nearobj_mask_clear(f0D) and sets f03 = 0. Then f1C, f20, f24 += f44,
  * f46, f48 * Shl08_speed_scales[D_800B56E6] * 0x10; pos.x, y, z and the halfwords at +0xAC, +0xAE, +0xB0 =
  * the upper halves of the 16.16 coordinates at +0x1E, +0x22, +0x26. Otherwise (f0B was 0):
- * func_80031930(rec), Nearobj_mask_clear(f0D) if f03 >= 0x80, and returns. When not returned:
+ * Pool_defer_child_effect_free(rec), Nearobj_mask_clear(f0D) if f03 >= 0x80, and returns. When not returned:
  * Shl08_register_collision(rec); Shl08_draw_trail(rec). */
 /* Updates shot history, steering toward stored target coordinates while homing is active.
  * Advances by the selected speed, registers collision and draws its saved-position trail.
@@ -127,7 +127,7 @@ void Shl08_update_homing_shot(StgRec *rec) {
     u32 pos_x, pos_y, pos_z; /* each loaded halfword is held for both of its stores: re-reading pos.x costs an extra load */
 
     if (Contact_probe_damage_and_resolve((u8 *)rec, 0x20) != 0 || rec->f7C != 0) {
-        func_80031930((u8 *)rec);
+        Pool_defer_child_effect_free((u8 *)rec);
         if (rec->f03 >= 0x80) {
             Nearobj_mask_clear(rec->f0D);
         }
@@ -176,7 +176,7 @@ void Shl08_update_homing_shot(StgRec *rec) {
         rec->pos.z = pos_z;
         *(u16 *)(pos_copy + 0x28) = pos_z; /* PS1-layout */
     } else {
-        func_80031930((u8 *)rec);
+        Pool_defer_child_effect_free((u8 *)rec);
         if (rec->f03 >= 0x80) {
             Nearobj_mask_clear(rec->f0D);
         }

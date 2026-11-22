@@ -312,7 +312,7 @@ static const struct {
     {"func_800341BC", functest_func_800341BC},
     {"func_8003430C", functest_func_8003430C},
     {"func_800318D8", functest_func_800318D8},
-    {"func_80031930", functest_func_80031930},
+    {"Pool_defer_child_effect_free", functest_Pool_defer_child_effect_free},
     {"func_8002EE90", functest_func_8002EE90},
     {"Map_view_draw_cells", functest_Map_view_draw_cells},
     {"Actor_action_jump", functest_Actor_action_jump},

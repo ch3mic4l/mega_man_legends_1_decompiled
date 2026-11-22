@@ -127,11 +127,11 @@ void Shl_initialize_aimed_shot(StgRec *shot) {
 
 void func_800318D8(u8 *arg0);
 /* When Contact_probe_damage_and_resolve(shot, 0) is nonzero or the halfword f7C is nonzero: func_800318D8(shot) if f03 &
- * 0x40 else func_80031930(shot), then Stg_shot_fx_spawn(shot, 1) and return. Otherwise saves f1C, f20,
+ * 0x40 else Pool_defer_child_effect_free(shot), then Stg_shot_fx_spawn(shot, 1) and return. Otherwise saves f1C, f20,
  * f24, f28 and pos into the words at +0x34, +0x38, +0x3C, +0x40 and the copy at +0x2C; if the
  * byte f0B (post-decremented) was nonzero, adds f44/f46/f48 << 8 to f1C/f20/f24, stores their
  * high halfwords into pos and the copies at +0xAC, fAE, fB0, and calls Stg_near_obj_register(shot);
- * if f0B was 0, calls func_800318D8 (f03 & 0x40) or func_80031930 and returns. */
+ * if f0B was 0, calls func_800318D8 (f03 & 0x40) or Pool_defer_child_effect_free and returns. */
 /* Updates the aimed shot and its saved positions, then registers its collision span.
  * Contact emits a shot effect and releases the slot; an expired lifetime also releases it.
  * Family name; the stage copies keep their address names for now (lane6 files). */
@@ -144,7 +144,7 @@ void Shl_update_aimed_shot(StgRec *shot) {
         if (shot->f03 & 0x40) {
             func_800318D8((u8 *)shot);
         } else {
-            func_80031930((u8 *)shot);
+            Pool_defer_child_effect_free((u8 *)shot);
         }
         Stg_shot_fx_spawn(shot, 1);
         return;
@@ -172,7 +172,7 @@ void Shl_update_aimed_shot(StgRec *shot) {
             func_800318D8((u8 *)shot);
             return;
         }
-        func_80031930((u8 *)shot);
+        Pool_defer_child_effect_free((u8 *)shot);
         return;
     }
     Stg_near_obj_register(shot);

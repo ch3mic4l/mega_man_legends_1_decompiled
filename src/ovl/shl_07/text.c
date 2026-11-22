@@ -49,10 +49,10 @@ s32 Contact_move_effect(StgPos *dst, StgPos *src, s32 arg2, void *arg3);
  * through Contact_move_effect(&cur, &old, 1, D_8008A310 + f0A * 0xC); with speed <= 0, f38 is set to
  * owner_pos minus ((rand() & 0x1F) - 0x10) times dir >> 12 on x and z, y = owner_pos.y - 0x8C,
  * and the loop stops. After the loop: when owner->f170 == 7, the halfword at owner+0x532 is tested; if
- * it is 0, func_8001A008(0x12C, 0, 0) and then falls to func_80031930(rec); otherwise it is
+ * it is 0, func_8001A008(0x12C, 0, 0) and then falls to Pool_defer_child_effect_free(rec); otherwise it is
  * decremented unless it is 0x7FFF and, if the byte at owner+0x100 is above D_80089ADA,
- * func_8001A008(0x12C, 0, 0) and then func_80031930(rec), else the function returns. When f170 is
- * not 7 it calls func_80031930(rec) directly. */
+ * func_8001A008(0x12C, 0, 0) and then Pool_defer_child_effect_free(rec), else the function returns. When f170 is
+ * not 7 it calls Pool_defer_child_effect_free(rec) directly. */
 /* Moves nearby variant-0x87 effects toward the owner using the selected radius and speed.
  * A nonpositive speed relocates one effect; positive speed applies collision-adjusted motion.
  * Updates the owner timer and releases this shell when its activity gates fail. */
@@ -129,7 +129,7 @@ void Shl07_attract_effects(StgRec *rec) {
             }
         }
     }
-    func_80031930((u8 *)rec);
+    Pool_defer_child_effect_free((u8 *)rec);
 }
 
 /* Empty: the body does nothing. */

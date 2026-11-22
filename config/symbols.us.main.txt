@@ -1004,3 +1004,4 @@ Player_refill_life = 0x8005D9EC; // type:func
 Hud_life_gauge_blink = 0x800BBD84;
 Game_advance_pending_chapter = 0x8001D974; // type:func
 Game_pending_chapter = 0x800C1B63;
+Pool_defer_child_effect_free = 0x80031930; // type:func

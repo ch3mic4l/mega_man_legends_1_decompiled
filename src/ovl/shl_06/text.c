@@ -133,7 +133,7 @@ void Shl06_update_shot(StgHdlRec *header) {
 
     if (Contact_probe_damage_and_resolve((u8 *)shot, 0x20) != 0 || shot->f7C != 0) {
         Shl06_spawn_impact(shot);
-        func_80031930((u8 *)shot);
+        Pool_defer_child_effect_free((u8 *)shot);
         return;
     }
     ((StgMove *)shot)->fix2 = ((StgMove *)shot)->fix;
@@ -143,7 +143,7 @@ void Shl06_update_shot(StgHdlRec *header) {
     shot->f46 = (u16)shot->f46 + (u16)shot->f4E;
     shot->f48 = (u16)shot->f48 + (u16)shot->f50;
     if (shot->f0B++ >= 0x5A) {
-        func_80031930((u8 *)shot);
+        Pool_defer_child_effect_free((u8 *)shot);
         return;
     }
     /* NEEDED: caching the f1C reread changes 21 lines (448 B baseline). */

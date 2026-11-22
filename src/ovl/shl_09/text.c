@@ -74,7 +74,7 @@ void Shl09_spawn_flying_child(ShlSrc *src);
 void Shl09_spawn_forward_effect(ShlSrc *rec);
 extern s8 D_800B56EE;
 
-/* Per frame: subtracts 1 from the byte f0F. At 0 it calls func_80031930(record) and returns. At 9 it calls Shl09_spawn_flying_child when the
+/* Per frame: subtracts 1 from the byte f0F. At 0 it calls Pool_defer_child_effect_free(record) and returns. At 9 it calls Shl09_spawn_flying_child when the
  * byte D_800B56EE is nonzero, then Shl09_spawn_forward_effect. Otherwise (and after the 9 case) it copies fix to fix2 and pos to pos2, calls
  * Shl09_copy_attachment_position and Shl09_update_attachment_matrix, and calls Shl09_register_forward_span when f0F is 8, 9 or 10. */
 /* Follows the player attachment position and refreshes matrix and collision until the timer expires.
@@ -86,7 +86,7 @@ void Shl09_update_attached_effect(StgRec *rec) {
     frames_left = rec->f0F - 1;
     rec->f0F = frames_left;
     if (frames_left == 0) {
-        func_80031930((u8 *)rec);
+        Pool_defer_child_effect_free((u8 *)rec);
         return;
     }
     if (frames_left == 9) {
@@ -211,7 +211,7 @@ void Shl09_update_flying_effect(StgRec *rec) {
 
 /* Builds the record's matrix (+0x8C) from its rotation (+0x54) scaled by 0x200, 0x200 and 0x100 + 16 * the signed counter +0xE, stores the counter
  * as a gray level (32 * it in each of the three colour bytes, code byte 0x02) in the word +0xB4, then counts it down and frees the record
- * (func_80031930) when it reaches 0. */
+ * (Pool_defer_child_effect_free) when it reaches 0. */
 /* Shrinks the flying effect matrix and fades its colour using the remaining-frame counter.
  * Releases the slot when the counter reaches zero; runs after flight ends. */
 /* Original-note local names: `gray` is now `shade`. */
@@ -236,7 +236,7 @@ void Shl09_fade_flying_effect(StgRec *rec) {
     frames_left = rec->f0E - 1;
     rec->f0E = frames_left;
     if (frames_left == 0) {
-        func_80031930((u8 *)rec);
+        Pool_defer_child_effect_free((u8 *)rec);
     }
 }
 
@@ -270,7 +270,7 @@ void Shl09_initialize_transient_effect(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x9A) = 0xB; /* PS1-layout */
 }
 
-/* Steps the counter 0xD and loads the shape bytes +0x96/+0x97 from the pair table at Shl09_display_size_pairs; from the 6th step on it calls func_80031930. */
+/* Steps the counter 0xD and loads the shape bytes +0x96/+0x97 from the pair table at Shl09_display_size_pairs; from the 6th step on it calls Pool_defer_child_effect_free. */
 /* Advances the transient effect frame and loads its display size pair from Shl09_display_size_pairs/Shl09_display_heights.
  * Releases the effect from frame 6 onward; runs after transient effect initialization. */
 void Shl09_update_transient_effect(StgRec *rec) {
@@ -281,7 +281,7 @@ void Shl09_update_transient_effect(StgRec *rec) {
     *((u8 *)rec + 0x96) = Shl09_display_size_pairs[(s8)frame * 2]; /* PS1-layout */
     *((u8 *)rec + 0x97) = Shl09_display_heights[rec->f0D * 2]; /* PS1-layout */
     if (rec->f0D >= 6) {
-        func_80031930((u8 *)rec);
+        Pool_defer_child_effect_free((u8 *)rec);
     }
 }
 

@@ -240,7 +240,7 @@ shift by 32 in a flawed model). `func_8003234C` and `func_800414F0` have one pro
 (`func_8003BC44` calls asm functions there) and a stored address outside RAM; a negative argument of `func_800317AC`; a player index outside 0..3 for `func_8005CCF4`; a record
 or an owner box that is not word aligned for `Actor_seek_target` and `func_800414F0` (the asm's `lw` would fault).
 
-**Big stops (m7-bigstops, r1, r2).** `func_800318D8` and `func_80031930` (the pool-free callees of `func_8002EE90`, with `poolfree.h`'s shared pool model; 3,814 checks each;
+**Big stops (m7-bigstops, r1, r2).** `func_800318D8` and `Pool_defer_child_effect_free` (the pool-free callees of `func_8002EE90`, with `poolfree.h`'s shared pool model; 3,814 checks each;
 10 and 8 mutations, one equivalent survivor each: the `& 31` removal), `func_8002EE90` (1,304 B, already C: frees the pool records of a 10-bit flag word through the pool
 tables `D_800B51B0`, `D_8009F108`, `D_800C3580`, `D_800BFB20`, `D_800A2D08`, `D_800BF118`; six windows, 45 literal rows, seeded sweeps of 4,000 and 2,500 seeds with
 path-coverage asserts, six flawed models, 41 mutations of the C all caught; 53 checks) and `Map_view_draw_cells` (2,228 B, the map overlay's drawing, a leaf apart from `rsin`, `rcos`

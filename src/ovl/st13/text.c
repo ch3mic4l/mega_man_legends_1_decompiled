@@ -1426,7 +1426,7 @@ extern s8 Game_stage[];
 void Stg_fill_position_effect_19(StgRec *, StgFx *);
 /* hit = func_8004B414(rec). When hit is nonzero: with mask 0x1000 set, if |f46| <= 0xA00 sets ret = 1 and zeroes
  * f44, f46, f48, f4C, f4E, f50, else f46 = (|f46 * 0xA0|) >> 8 (stored to the s16) and f44, f48 >>= 1; then, still
- * in the mask 0x1000 case, for Game_stage[0] == STAGE_LAKE_JYUN and pos.y == -1 calls func_80031930(rec), func_8001A050(0x102,
+ * in the mask 0x1000 case, for Game_stage[0] == STAGE_LAKE_JYUN and pos.y == -1 calls Pool_defer_child_effect_free(rec), func_8001A050(0x102,
  * &pos), allocates fx with func_80031618, copies the StgBlk52 at +0x88 into fx+0x14 when fx is non-NULL and calls
  * Stg_fill_position_effect_19(rec, fx) either way; otherwise calls func_8001A050(0xB3, &pos) and allocates an fx (kind 1, f2
  * 0x83, f3 0, same block copy when non-NULL). Without mask 0x1000: func_8001A050(0xB3) unless that stage/pos.y
@@ -1460,7 +1460,7 @@ s32 Stg_throwable_hit_bounce(StgRec *rec) {
                 rec->f48 = rec->f48 >> 1;
             }
             if (Game_stage[0] == STAGE_LAKE_JYUN && rec->pos.y == -1) {
-                func_80031930((u8 *)rec);
+                Pool_defer_child_effect_free((u8 *)rec);
                 func_8001A050(0x102, &rec->pos);
                 fx = (StgFx *)func_80031618();
                 if (fx != 0) {

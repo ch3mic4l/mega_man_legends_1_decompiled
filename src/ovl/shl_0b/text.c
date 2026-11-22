@@ -166,7 +166,7 @@ s32 func_8004B414(u8 *rec);
 
 void Shl_spawn_ending_effect(u8 *rec);
 
-/* When Contact_probe_damage_and_resolve(rec, 0) is 0x7FFF, f7C is nonzero or Map_cell_tile at +0x14 is 0: Shl_spawn_ending_effect, func_80031930
+/* When Contact_probe_damage_and_resolve(rec, 0) is 0x7FFF, f7C is nonzero or Map_cell_tile at +0x14 is 0: Shl_spawn_ending_effect, Pool_defer_child_effect_free
  * and return. Otherwise: copies f1C/f20/f24/f28 to f34..f40 and the 8 bytes at +0x14 to f2C, adds f4E to the halfword
  * f46, adds f44/f46/f48 << 8 to f1C/f20/f24 and copies their upper halves to f14/f16/f18 and fAC/fAE/fB0. Then
  * func_8004B414(rec): a negative result sets f74 = 0 and f08 = 2; otherwise mask 0x1000 of it does the same, and
@@ -180,7 +180,7 @@ void Shl_update_airborne_effect(u8 *effect_ptr) {
 
     if ((Contact_probe_damage_and_resolve((u8 *)effect, 0) == 0x7FFF) || (effect->f7C != 0) || (Map_cell_tile((s16 *)((u8 *)effect + 0x14)) == 0 /* PS1-layout */)) {
         Shl_spawn_ending_effect((u8 *)effect);
-        func_80031930((u8 *)effect);
+        Pool_defer_child_effect_free((u8 *)effect);
         return;
     }
     effect->f34 = effect->f1C;
@@ -229,7 +229,7 @@ void Shl_update_grounded_effect(u8 *effect_ptr) {
 
     if (Contact_probe_damage_and_resolve(effect_ptr, 0) == 0x7FFF) {
         Shl_spawn_ending_effect(effect_ptr);
-        func_80031930(effect_ptr);
+        Pool_defer_child_effect_free(effect_ptr);
         return;
     }
     effect = (ShlFxRec *)effect_ptr;
@@ -264,7 +264,7 @@ void Shl_update_timed_effect(u8 *fx) {
     tail = &((ShlFxRec *)fx)->tail;
     if (Contact_probe_damage_and_resolve(fx, 0) == 0x7FFF) {
         Shl_spawn_ending_effect(fx);
-        func_80031930(fx);
+        Pool_defer_child_effect_free(fx);
     } else {
         effect = (ShlFxRec *)fx;
         pos = &((StgMove *)effect)->pos;
@@ -293,7 +293,7 @@ void Shl_update_timed_effect(u8 *fx) {
         tail->timer = (s32)((u32)tail->timer - 1u);
         if (tail->timer == 0) {
             Shl_spawn_ending_effect((u8 *)effect);
-            func_80031930((u8 *)effect);
+            Pool_defer_child_effect_free((u8 *)effect);
         } else {
             Shl_update_effect_contact(effect, 0x6000);
         }

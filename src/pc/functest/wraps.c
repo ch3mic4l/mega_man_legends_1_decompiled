@@ -901,7 +901,7 @@ FtPoolHook *ft_hook_pool;
     }
 FTP_V(FTP_REF, func_80052528, (s32 a), (a), a)
 FTP_V(FTP_187C, func_8003187C, (u8 * rec), (rec), rec)
-FTP_V(FTP_1930, func_80031930, (u8 * rec), (rec), rec)
+FTP_V(FTP_1930, Pool_defer_child_effect_free, (u8 * rec), (rec), rec)
 FTP_V(FTP_18D8, func_800318D8, (u8 * rec), (rec), rec)
 FtFadeHook *ft_hook_fade;
 void __real_Fog_set_far_color_and_near(s32 r, s32 g, s32 b, s32 near);

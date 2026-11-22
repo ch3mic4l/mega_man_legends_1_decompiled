@@ -1089,7 +1089,7 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
     if (pool_mask & 8) {
         POOL_STEP(D_800BFB20, 0x10, 0x10C, D_800989F0[0], {
             func_80052528(PS1_A(rec));
-            func_80031930(rec);
+            Pool_defer_child_effect_free(rec);
         });
     }
     if (pool_mask & 0x10) {
@@ -1263,7 +1263,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
                         Pool_shift_dual_positions(rec08, offset);
                     }
                 } else {
-                    func_80031930(rec08);
+                    Pool_defer_child_effect_free(rec08);
                 }
             }
         }
@@ -1467,7 +1467,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002FA38);
 
 void func_80052528(s32 arg0);
 void func_80031824(u8 *rec);
-void func_80031930(u8 *rec);
+void Pool_defer_child_effect_free(u8 *rec);
 
 /* Frees the live records of the actor pools whose pointer word (+0x88 in the four big pools, +0x14 in the two small ones) does not lie in the entry area
  * (above ENTRY_AREA_BELOW): the pools D_8009F108, D_800C3580, D_800BFB20, D_8009CF88 and D_800BF118 first call func_80052528 with the record's address, then
@@ -1501,7 +1501,7 @@ void Pool_free_below_entry_area(u8 *unused) { /* the asm takes no argument; st05
     for (i = 0; i < 0x10; i++, rec += 0x10C) {
         if ((s32)(bits << i) < 0 && *(u32 *)(rec + 0x88) <= ENTRY_AREA_BELOW) { /* PS1-layout */
             func_80052528(PS1_A(rec));
-            func_80031930(rec);
+            Pool_defer_child_effect_free(rec);
         }
     }
     rec = D_8009CF88;

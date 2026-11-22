@@ -219,7 +219,7 @@ void functest_Map_part_collide(void);
 void functest_func_800341BC(void);
 void functest_func_8003430C(void);
 void functest_func_800318D8(void);
-void functest_func_80031930(void);
+void functest_Pool_defer_child_effect_free(void);
 void functest_func_8002EE90(void);
 void functest_Map_view_draw_cells(void);
 void functest_Actor_action_jump(void);
