@@ -1066,7 +1066,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zm/` (not committed
 
 | After converting | Stop | fbf4 | ca10 | b0b4 | a70 | e92c | cf8c | ec1c | 0850 |
 |---|---|---|---|---|---|---|---|---|---|
-| `func_8011EC1C` (T9zl state) | `st05:func_80110850` (288 B) | 1 | 1,080 | 214 | 1 | 1 | 0 | 1 | |
+| `func_8011EC1C` (T9zl state) | `st05:St05_update_objcall_mode_object` (288 B) | 1 | 1,080 | 214 | 1 | 1 | 0 | 1 | |
 | `func_80110850` | `st05:Stg_anim_start` (156 B, index 891) | 1 | 2,225 | 443 | 1 | 230 | 0 | 230 | 690 |
 | `Stg_anim_start` | `st05:Stg_anim_palette_step` (500 B, index 891) | 1 | 2,230 | 444 | 1 | 231 | 0 | 231 | 693 |
 | `func_8012D61C` | `main:func_800384A4` (76 B, `game_80037534.c`, **not taken**: the file has `decomp` commits since `46d7d492`; measured with a temporary stand-in, discarded) | 1 | 8,705 | 1,739 | 1 | 1,526 | 0 | 1,526 | 1,548 |
@@ -1079,7 +1079,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zm/` (not committed
 | # | Function | Size | Tier | Test | Table / type | Name |
 |---|---|---|---|---|---|---|
 | 1 | `st05:Stg_step_actor_anim_timeline` | 988 B | MATCHING | none | entry 0 of `D_80131B1C`, `StgRec *` (via `D_80131B10[f08]`) | kept |
-| 2 | `st05:func_80110850` | 288 B | MATCHING | none | the per-frame step of the `D_80131358` object; `func_80110B78` (its callee through that table) now takes `StgRec *` in all 9 st05 declarations (tablecheck finding) | kept |
+| 2 | `st05:St05_update_objcall_mode_object` | 288 B | MATCHING | none | the per-frame step of the `D_80131358` object; `func_80110B78` (its callee through that table) now takes `StgRec *` in all 9 st05 declarations (tablecheck finding) | kept |
 | 3 | `st05:Stg_anim_start` | 156 B | MATCHING (the key spelling: `ticks = PS1_P(StgAnimCmd, a->f20)->dur; a->fD = 0; a->fC = ticks;` after both stores of the script pointer) | none | entry of `D_80137D98`, `StgAnim *` | kept |
 | 4 | `st05:Stg_anim_palette_step` | 500 B | FUNCTIONAL (`--nonmatching`: 20 differing lines, score 125, same size: an `a1`/`a2` register swap, `from` against `len`; permuter 30 + 25 min; `docs/hard.md`) | `src/pc/functest/st05_Stg_anim_palette_step.c`: 876 checks, 17 flawed models all rejected, 18 hand mutations of the production C all rejected (16 by failed checks, 2 by the address trap of `ps1_to_host`) | called by `func_8012D5B4`, `StgAnim *` | kept |
 | 5 | `st05:func_801021D4` | 32 B | MATCHING | none | `D_8012EE38`, `TitleFn` (`TitleCtl *`) | kept |
@@ -1351,7 +1351,7 @@ Evidence tags as in T9p. Scripts and logs are in `build/t9zu/` (not committed): 
 | none | six walks `rw101`..`rw106` (120 legs from pass 10,000) | `main:func_80055BB0` (108 B) | T9zt's stop: the text engine's command 0xA8 |
 | `func_80055BB0` | the six walks, 60,000 frames | **five run clean; `rw103` stops at `main:func_80053158`** (452 B), called from `Actor_frame_update` | the player record's follow-the-carrier move; the walk is in action 1 or 2 with +0x76 set |
 | `func_80055BB0`, `func_8012CD7C` | mode 2 | `st05:func_80103744` (36 B), called through the scene's script step table by `func_80102BDC` state 4 | the scene's hand-over to the next handler |
-| `func_80103744` | mode 2 | `st05:func_801103D8` (196 B), by the object call table (`func_80016FD4`) | a stage object's per-frame step: the sibling of `func_80110850` with the handler table `D_80131344` |
+| `func_80103744` | mode 2 | `st05:St05_update_objcall_counter_object` (196 B), by the object call table (`func_80016FD4`) | a stage object's per-frame step: the sibling of `func_80110850` with the handler table `D_80131344` |
 | `func_801103D8` | mode 2 | `st05:func_8011061C` (240 B), entry of `D_80131344` | the counter-driven mode handler |
 | `func_8011061C`, `func_80053158` | mode 2 | **`st05:func_8010B8B0`** (308 B) | **next stop**, not converted (the limit of six) |
 | all six | ten walks (`rwb101`..`rwb110`: seeds 101 to 110, 120 or 250 legs, 90,000 frames), six more (`rwc111`..`rwc116`: three `jump` profile walks on `fin_ref`, three `mix` walks on the second reference card `fin2_ref`, 250 legs, 120,000 frames) | none | 16 walks, 90,000 or 120,000 frames each, no `pc_missing_func` [M] |
@@ -1361,7 +1361,7 @@ Evidence tags as in T9p. Scripts and logs are in `build/t9zu/` (not committed): 
 | 1 | `main:func_80055BB0` | 108 B | MATCHING | none | `s32 (MojiSlot *)` | kept (opcode 0xA8 of `D_8008A91C`, between `Moji_cmd_A7_screen_fx` and `Moji_cmd_A9_clear_bit16`) |
 | 2 | `st05:func_8012CD7C` | 316 B | MATCHING (`s8 life` local, `f1E -= 2 + (rand() & 1)`; permuter found `life = ...`, the plain `f0E--` also matches) | none | `void (StgRec *)` | kept |
 | 3 | `st05:func_80103744` | 36 B | MATCHING | none | `void (StgRec *)` (callers `func_80103610` / `func_801036C8` pass the record; 13 st05 files' prototypes updated) | kept |
-| 4 | `st05:func_801103D8` | 196 B | MATCHING | none | `void (ObjHdr *)`; `D_80131344` called as `void (StgRec *, StgRec *, StgCnt *)` (`func_8011049C`, `func_801107D8` retyped, 8 prototype blocks) | kept |
+| 4 | `st05:St05_update_objcall_counter_object` | 196 B | MATCHING | none | `void (ObjHdr *)`; `D_80131344` called as `void (StgRec *, StgRec *, StgCnt *)` (`func_8011049C`, `func_801107D8` retyped, 8 prototype blocks) | kept |
 | 5 | `st05:func_8011061C` | 240 B | MATCHING (`do { } while (0)` form from the permuter, `docs/hard-m7-card-t9zu.md`) | none | `void (StgRec *, StgRec *, StgCnt *)` | kept |
 | 6 | `main:func_80053158` | 452 B | MATCHING (second parameter a `u8 *`) | none | `void (u8 *, u8 *)` (its two callers, `Actor_frame_update` and st17 `func_8010130C`, pass pointers) | kept |
 

@@ -604,6 +604,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st05 0x80110850` | `St05_update_objcall_mode_object` | func | Behaviour (m7-stgsingle20 r1). Slot 6 of the object call table D_8012D928 (func_80016FD4). Saves motion, runs the mode handler D_80131358[f08], then restarts or steps the animation and queues func_8002C8CC(0x30, 0x200). Object kind unknown. |
+| `st05 0x801103D8` | `St05_update_objcall_counter_object` | func | Behaviour (m7-stgsingle20 r1). Slot 7 of the object call table D_8012D904 (func_80016FD4). Saves motion and runs D_80131344[f08] with the scene record D_800C4C48 and the +0x348 counter group, then func_8002C8CC(0x100, 0x200). Object kind unknown. |
 | `st05 0x80116B70` | `St05_update_support_choice_actor` | func | Behaviour (m7-stgsingle20 r1). D_801317FC[1], the step after Stg_init_support_choice_actor (D_801317FC[0], which runs it first). Saves motion, runs D_80131808[f09], resets on mask 0x01 of the +0x348 flags, then animation, func_8003346C, effect and func_80051B68. |
 | `st05 0x8011C5D8` | `St05_step_damage_limit_reaction` | func | Behaviour (m7-stgsingle20 r1). D_80131998[0xA]: Stg_actor_apply_hit_damage sets f09 = 0xA when the summed damage reaches the type's limit. Animation 0x20 for a 0x1C-frame counter, flag 4 of f440 cleared meanwhile, ground snap and a return to the saved position past 0x20. |
 | `st05 0x80120268` | `St05_spawn_eight_effects` | func | Behaviour (m7-stgsingle20 r1). Eight func_80031618 records (kind 0xB, f03 1) at the caller's position plus the D_80131C9C/D_80131CA4 byte offsets and a random y jitter. |

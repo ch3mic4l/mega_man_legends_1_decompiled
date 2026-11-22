@@ -349,3 +349,5 @@ St05_step_damage_limit_reaction = 0x8011C5D8; // type:func
 St05_spawn_eight_effects = 0x80120268; // type:func
 St05_spawn_eight_effects_above = 0x80120348; // type:func
 St05_spawn_effect_at_fixed_y = 0x80120434; // type:func
+St05_update_objcall_mode_object = 0x80110850; // type:func
+St05_update_objcall_counter_object = 0x801103D8; // type:func
