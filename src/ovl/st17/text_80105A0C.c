@@ -496,37 +496,39 @@ void func_80106618(StgRec *obj, s32 *sub_words) {
      * B. local phase: u8 -> s32: 5 differing lines, size 328 -> 324 B.
      */
     u8 phase;
-    u8 *r;
+    StgSpark *spark;
 
     random16 = rand(); /* the asm sign-extends the random value to 16 bits (sll/sra 16) before taking bit fields */
-    r = (u8 *)sub_words;
-    phase = *(u8 *)(r + 0x4) /* PS1-layout */;
+    spark = (StgSpark *)sub_words;
+    phase = spark->phase;
     if (phase == 0) {
-        *(u8 *)(r + 0x4) /* PS1-layout */ = phase + 1;
-        *(u16 *)(r + 0x6) /* PS1-layout */ = 0x40 - (random16 & 7);
-        *(u8 *)(r + 0x5) /* PS1-layout */ = 0;
-        *(u16 *)(r + 0x8) /* PS1-layout */ = 0xC8 - ((random16 >> 2) & 0x1F);
-        *(u16 *)(r + 0xA) /* PS1-layout */ = PS1_P(u16, *(u32 *)r)[0]; /* PS1-layout: the source position, three halfwords */
-        *(u16 *)(r + 0xC) /* PS1-layout */ = PS1_P(u16, *(u32 *)r)[1] /* PS1-layout */ - ((random16 >> 6) & 0x1F);
-        *(u16 *)(r + 0xE) /* PS1-layout */ = PS1_P(u16, *(u32 *)r)[2] /* PS1-layout */ - ((random16 >> 8) & 0x1F);
+        spark->phase = phase + 1;
+        spark->life = 0x40 - (random16 & 7);
+        spark->step = 0;
+        spark->f8 = 0xC8 - ((random16 >> 2) & 0x1F);
+        spark->fA = PS1_P(StgPos, spark->src)->x;
+        spark->fC = PS1_P(StgPos, spark->src)->y - ((random16 >> 6) & 0x1F);
+        spark->fE = PS1_P(StgPos, spark->src)->z - ((random16 >> 8) & 0x1F);
         return;
     }
     if (phase == 1) {
         /* read and decremented before the byte at 0x5 is stored: the original loads 0x6 first */
-        u16 age = *(u16 *)(r + 0x6) /* PS1-layout */ - 1;
+        u16 *y = (u16 *)&spark->fC;
+        u16 *z = (u16 *)&spark->fE;
+        u16 age = spark->life - 1;
 
-        *(u8 *)(r + 0x5) /* PS1-layout */ = *(u8 *)(r + 0x5) /* PS1-layout */ + 2;
-        *(u16 *)(r + 0x6) /* PS1-layout */ = age;
-        *(u16 *)(r + 0x8) /* PS1-layout */ = *(u16 *)(r + 0x8) /* PS1-layout */ + 2;
-        /* The (u16) casts narrow the difference before the next operation and the halfword store, as the original does: without the two casts 32 listing lines and the size change. */
-        *(u16 *)(r + 0xC) /* PS1-layout */ = (u16)(*(u16 *)(r + 0xC) /* PS1-layout */ - 2) - ((random16 >> 4) & 7);
-        *(u16 *)(r + 0xE) /* PS1-layout */ = (u16)(*(u16 *)(r + 0xE) /* PS1-layout */ + 0x18) + ((random16 >> 6) & 0xF);
-        if (*(s16 *)(r + 0x6) /* PS1-layout */ == 0) {
-            if (*(s16 *)((u8 *)obj + 0x12) /* PS1-layout */ >= 0xB5) {
-                *(u8 *)(r + 0x4) /* PS1-layout */ = 2;
+        spark->step = spark->step + 2;
+        spark->life = age;
+        spark->f8 = spark->f8 + 2;
+        /* Drift uses modulo-halfword Y/Z arithmetic. Signed member access changes the linked listing. */
+        *y = (u16)(*y - 2) - ((random16 >> 4) & 7);
+        *z = (u16)(*z + 0x18) + ((random16 >> 6) & 0xF);
+        if (spark->life == 0) {
+            if ((s16)((St17EffectRowCounters *)obj)->tick >= 0xB5) {
+                spark->phase = 2;
                 return;
             }
-            *(u8 *)(r + 0x4) /* PS1-layout */ = 0;
+            spark->phase = 0;
         }
     }
 }
