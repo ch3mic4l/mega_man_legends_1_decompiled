@@ -5,6 +5,13 @@ Usage:
   claimslint.py            check docs/claims.md in the working tree
   claimslint.py --staged   pre-commit: check the staged docs/claims.md (nothing to do if it is not staged)
   claimslint.py FILE       check FILE
+  claimslint.py --ours OURS FILE
+                           also refuse a row of FILE that is an exact copy of a row OURS already has, or a new row FILE holds
+                           twice (tools/orch/mergetip.sh after its `git merge-file --union` of docs/claims.md; t234 2026-11-21:
+                           the union added 89 copies of master's rows after a blank line; m7-orchtool1)
+  claimslint.py --stale [--tasks FILE] [--rev REV] [FILE]
+                           report only: rows whose state is not `released` while their task (`m7-NAME rN` in the row) is done in
+                           Servbot and a commit on REV (default master) names it; prints the row's line, the task and that commit
 
 The table starts at its `| lane | scope | state |` header and ends at the first line that is not a row; text may
 follow it, more rows may not. Every row has three non-empty cells. A blank line or any other line among the rows
@@ -15,6 +22,8 @@ splits the table, and Markdown then shows the rows after it as plain text (m7-fa
 Uses only the standard library, like tools/check_hygiene.py.
 """
 import argparse
+import functools
+import json
 import re
 import subprocess
 import sys
@@ -82,11 +91,139 @@ def check(text):
     return problems
 
 
+def table_rows(text):
+    """[(line number, line)] for the rows of the claims table (after the header and delimiter, up to its end)."""
+    lines = text.split("\n")
+    try:
+        head = lines.index(HEADER)
+    except ValueError:
+        return []
+    out = []
+    for n, line in enumerate(lines[head + 2:], head + 3):
+        if split_cells(line) is not None:
+            out.append((n, line))
+    return out
+
+
+def union_copies(text, ours):
+    """Problems for rows of TEXT (a union merge result) that repeat: a row OURS already has appearing more often than in OURS, or a
+    row new to OURS appearing twice."""
+    have = {}
+    for _, line in table_rows(ours):
+        have[line.strip()] = have.get(line.strip(), 0) + 1
+    seen, problems = {}, []
+    for n, line in table_rows(text):
+        k = line.strip()
+        seen[k] = seen.get(k, 0) + 1
+        if seen[k] > max(have.get(k, 0), 1):
+            what = "an exact copy of a row the ours side already has" if have.get(k) else "a row the union put in twice"
+            problems.append(f"line {n}: {what}: {k[:120]}")
+    return problems
+
+
+TASK = re.compile(r"\b(m7-[A-Za-z0-9_-]+?) r(\d+)\b")
+
+
+def file_states(path):
+    """{task id: state} from FILE: `ID STATE` per line (`mml-m7-NAME-rN` or `m7-NAME-rN`), `#` comments."""
+    out = {}
+    for line in open(path, encoding="utf-8").read().splitlines():
+        f = line.split("#", 1)[0].split()
+        if len(f) >= 2:
+            out[f[0] if f[0].startswith("mml-") else "mml-" + f[0]] = f[1].lower()
+    return out
+
+
+@functools.lru_cache(maxsize=None)
+def servbot_state(tid):
+    """TID's state from the read-only `servbot show TID --json`, or None (no such task, or servbot missing)."""
+    try:
+        r = subprocess.run(["servbot", "show", tid, "--json"], capture_output=True, text=True, timeout=60)
+        return json.loads(r.stdout)["task"]["state"].lower() if r.returncode == 0 else None
+    except (OSError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
+def commit_index(rev):
+    """{`m7-NAME rN`: `<short sha> <subject>` of the newest commit on REV whose message names it} from one `git log` read."""
+    out = {}
+    log = subprocess.run(["git", "log", "--format=%h %s%x1f%B%x1e", rev], capture_output=True, text=True, check=True).stdout
+    for rec in log.split("\x1e"):
+        head, _, body = rec.strip("\n").partition("\x1f")
+        for name, att in TASK.findall(body):
+            out.setdefault(f"{name} r{att}", head)
+    return out
+
+
+@functools.lru_cache(maxsize=None)
+def first_parents(rev):
+    """REV's first-parent line, oldest first."""
+    return subprocess.run(["git", "rev-list", "--reverse", "--first-parent", rev], capture_output=True, text=True,
+                          check=True).stdout.split()
+
+
+@functools.lru_cache(maxsize=None)
+def merge_of(commit, rev):
+    """`<sha> <subject>` of the oldest commit on REV's first-parent line that holds COMMIT: the merge that brought it in, or COMMIT
+    itself when it was committed on REV directly; None when REV does not hold it (a binary search with `merge-base --is-ancestor`)."""
+    line = first_parents(rev)
+    held = lambda i: subprocess.run(["git", "merge-base", "--is-ancestor", commit, line[i]]).returncode == 0
+    if not line or not held(len(line) - 1):
+        return None
+    lo, hi = 0, len(line) - 1
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if held(mid):
+            hi = mid
+        else:
+            lo = mid + 1
+    return subprocess.run(["git", "log", "-1", "--format=%h %s", line[lo]], capture_output=True, text=True).stdout.strip()
+
+
+def stale(text, state, commit):
+    """[(line, task, commit)] for rows not `released` whose task is `done` (STATE(task id)) and named by a commit (COMMIT(task))."""
+    out = []
+    for n, line in table_rows(text):
+        cells = split_cells(line)
+        if not cells or len(cells) != 3 or cells[2].lower().startswith("released"):
+            continue
+        for name, att in dict.fromkeys(TASK.findall(line)):
+            tid = f"mml-{name}-r{att}"
+            c = commit(f"{name} r{att}")
+            if c and state(tid) == "done":
+                out.append((n, f"{name} r{att}", c))
+                break
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--staged", action="store_true")
+    ap.add_argument("--ours", metavar="OURS", help="refuse union copies of rows OURS has (mergetip.sh)")
+    ap.add_argument("--stale", action="store_true", help="report the rows of done, merged tasks still not released")
+    ap.add_argument("--tasks", metavar="FILE", help="with --stale: `ID STATE` lines instead of `servbot show`")
+    ap.add_argument("--rev", default="master", help="with --stale: the branch whose log must name the task (default master)")
     ap.add_argument("file", nargs="?", default=CLAIMS)
     args = ap.parse_args()
+    if args.stale:
+        try:
+            with open(args.file, encoding="utf-8") as f:
+                text = f.read()
+            state = file_states(args.tasks).get if args.tasks else servbot_state
+        except OSError as e:
+            print(f"claimslint: {e}", file=sys.stderr)
+            return 2
+        try:
+            commits = commit_index(args.rev).get
+        except subprocess.CalledProcessError as e:
+            print(f"claimslint: --stale: git log {args.rev} failed: {e.stderr.strip()[:200]}", file=sys.stderr)
+            return 2
+        rows = stale(text, state, commits)
+        for n, task, c in rows:
+            m = merge_of(c.split()[0], args.rev)
+            print(f"claimslint: stale: {args.file}:{n}: {task} done; named by {c[:90]}; first on {args.rev} in {(m or 'not found')[:90]}")
+        print(f"claimslint: --stale: {len(rows)} row(s) of done, merged tasks not marked released (report only, nothing edited)")
+        return 0
     if args.staged:
         staged = subprocess.run(["git", "diff", "--cached", "--name-only", "--", CLAIMS],
                                 capture_output=True, text=True, check=True).stdout.split()
@@ -103,6 +240,13 @@ def main():
             return 2
         name = args.file
     problems = check(text)
+    if args.ours:
+        try:
+            with open(args.ours, encoding="utf-8") as f:
+                problems += union_copies(text, f.read())
+        except OSError as e:
+            print(f"claimslint: {e}", file=sys.stderr)
+            return 2
     for p in problems:
         print(f"claimslint: {name}: {p}", file=sys.stderr)
     return 1 if problems else 0

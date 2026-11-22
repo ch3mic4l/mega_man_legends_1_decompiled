@@ -42,7 +42,15 @@ if ! git merge --no-ff --no-commit $SHA >> $L 2>&1; then
     case $f in
       docs/claims.md|docs/naming-log.md|docs/naming.md)
         stages "$f"
-        git merge-file --union $S/mt.u $S/mt.base $S/mt.theirs; cp $S/mt.u $f; git add $f
+        cp "$S/mt.u" "$S/mt.ours"
+        git merge-file --union $S/mt.u $S/mt.base $S/mt.theirs
+        # docs/claims.md (m7-orchtool1; t234 2026-11-21: the union put 89 copies of master's rows after a blank line): the union result
+        # must pass claimslint and add no exact copy of a row OURS has; else Git's conflict stays open (nothing staged) for the orchestrator
+        if [ "$f" = docs/claims.md ] && ! .venv/bin/python tools/claimslint.py --ours "$S/mt.ours" "$S/mt.u" >> "$L" 2>&1; then
+          echo "MERGE CONFLICT in $LANE: $f (the union merge fails tools/claimslint.py or copies a row master already has; see $L; merge left open for the orchestrator)"
+          exit 1
+        fi
+        cp $S/mt.u $f; git add $f
         note="$note
 $f: both sides' rows kept (union)." ;;
       src/pc/functest/functest.h|src/pc/functest/main.c|src/pc/functest/wraps.c)
@@ -104,6 +112,14 @@ $f: renames merged (renamemerge.py: each side's renames applied to the other sid
         fi ;;
     esac
   done
+fi
+# docs/claims.md however it merged (m7-orchtool1): a clean line merge can split the table too (a side's blank line between rows);
+# refused before any build, the merge left staged for the orchestrator
+if ! git diff --cached --quiet HEAD -- docs/claims.md; then
+  if ! git show :docs/claims.md > "$S/mt.claims" 2>> "$L" || ! .venv/bin/python tools/claimslint.py "$S/mt.claims" >> "$L" 2>&1; then
+    echo "MERGE CONFLICT in $LANE: docs/claims.md (the merged table fails tools/claimslint.py; see $L; merge left staged for the orchestrator)"
+    exit 1
+  fi
 fi
 # release list: always block-merged when the lane changed it (a clean line merge had brought back retired entries)
 RB=$(git merge-base HEAD $SHA)
