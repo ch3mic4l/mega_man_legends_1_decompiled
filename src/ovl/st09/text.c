@@ -876,49 +876,52 @@ void Stg_walk_chase_player(StgRec *r) {
 
 s32 func_80031E60(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2);
 
-/* State machine on state (group at +0x328). Stores D_800B51B0 at +0x380; clears f330 if mask 0x02000000 of f33C is set. 0: state = 1, fAC = 2, f330 = byte +0xA of the descriptor D_80098844[f02], falls into 1: plays func_8001A050(0xB6) when fA6 == 2; if mask 0x100 of the group flags is clear sets mask 1 and stops. Otherwise follows the ground (func_8002FEA4(0x200), func_8004B414 into +0x384, func_80048E6C into pos.y and fix.y); if pos.y differs from pos2.y by more than 0x20 it restores pos.y and fix.y from pos2 and fix2 and sets f09 = 0xA; else if the +0x384 value has mask 0xF00 or the +0x33C word has mask 0x02000000 it restores pos and fix from pos2 and fix2 and sets f09 = 0xB; else if f80 (as unsigned) > 0x480000 and func_80031E60 on the target at +0x380 (radii 0x800 and 0x400) is nonzero, sets f09 = 0xD and sets or clears mask 8 of the group flags by fA6 == 1. Each f09 change also clears the halfword at +0xA. */
-void func_80101C3C(StgRec *r) {
-    u8 *group = (u8 *)r + 0x328; /* PS1-layout */
+/* Entry 3 of the f09 table of the linked-object actor (st09 D_8011DDE8): charges forward. Animation 2 with the attack value f330 (byte
+ * 0xA of the kind record D_80098844[f02]); while group flag 0x100 holds it moves 0x200 a frame on the ground, a height step of 0x21 or
+ * more sends it to f09 0xA, a wall to f09 0xB, and far from its target (f80 above 0x480000) facing it to f09 0xD. Without flag 0x100
+ * it is done (flag 1). */
+void Stg_obj_links_charge_forward(StgRec *obj) {
+    u8 *group = (u8 *)obj + 0x328; /* PS1-layout */
     StgRec *target;
 
-    STG_SET_HALF_PAIR_WORD(r->f380, r->f382, PS1_A(D_800B51B0));
-    if (r->f33C & 0x02000000) {
-        r->f330 = 0;
+    STG_SET_HALF_PAIR_WORD(obj->f380, obj->f382, PS1_A(D_800B51B0));
+    if (obj->f33C & 0x02000000) {
+        obj->f330 = 0;
     }
-    switch (r->state) {
+    switch (obj->state) {
     case 0:
-        r->state = 1;
-        r->fAC = 2;
-        r->f330 = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xA]; /* PS1-layout: per-kind descriptor byte +0xA */
+        obj->state = 1;
+        obj->fAC = 2;
+        obj->f330 = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0xA]; /* PS1-layout: per-kind descriptor byte +0xA */
     case 1:
-        if (r->fA6 == 2) {
-            func_8001A050(0xB6, &r->pos);
+        if (obj->fA6 == 2) {
+            func_8001A050(0xB6, &obj->pos);
         }
         if (!(*(u16 *)group & 0x100)) {
             *(u16 *)group |= 1;
             break;
         }
-        func_8002FEA4((u8 *)r, 0x200, 0, 0);
-        *(s32 *)(group + 0x5C) = func_8004B414((u8 *)r); /* PS1-layout */
-        r->pos.y = func_80048E6C((u8 *)r);
-        ((StgMove *)r)->fix.y = (u32)(s32)r->pos.y << 16;
+        func_8002FEA4((u8 *)obj, 0x200, 0, 0);
+        *(s32 *)(group + 0x5C) = func_8004B414((u8 *)obj); /* PS1-layout */
+        obj->pos.y = func_80048E6C((u8 *)obj);
+        ((StgMove *)obj)->fix.y = (u32)(s32)obj->pos.y << 16;
         /* NEEDED: arg0->pos.y is re-read at each use; cached in a local it is 17 differing lines */
-        if (r->pos.y - ((StgMove *)r)->pos2.y >= 0 ? r->pos.y - ((StgMove *)r)->pos2.y >= 0x21 : ((StgMove *)r)->pos2.y - r->pos.y >= 0x21) {
-            r->f09 = 0xA;
-            STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0); /* matching: the combined halfword clear (two named byte clears change the code and grow the function) */
-            r->pos.y = ((StgMove *)r)->pos2.y;
-            ((StgMove *)r)->fix.y = ((StgMove *)r)->fix2.y;
+        if (obj->pos.y - ((StgMove *)obj)->pos2.y >= 0 ? obj->pos.y - ((StgMove *)obj)->pos2.y >= 0x21 : ((StgMove *)obj)->pos2.y - obj->pos.y >= 0x21) {
+            obj->f09 = 0xA;
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0); /* matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+            obj->pos.y = ((StgMove *)obj)->pos2.y;
+            ((StgMove *)obj)->fix.y = ((StgMove *)obj)->fix2.y;
         } else if ((*(s32 *)(group + 0x5C) & 0xF00) || (*(u32 *)(group + 0x14) & 0x02000000)) { /* PS1-layout */
-            ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
-            ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
-            r->f09 = 0xB;
-            STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0); /* matching: the combined halfword clear (two named byte clears change the code and grow the function) */
-        } else if ((u32)r->f80 > 0x480000U) {
+            ((StgMove *)obj)->pos = ((StgMove *)obj)->pos2;
+            ((StgMove *)obj)->fix = ((StgMove *)obj)->fix2;
+            obj->f09 = 0xB;
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0); /* matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+        } else if ((u32)obj->f80 > 0x480000U) {
             target = PS1_P(StgRec, *(u32 *)(group + 0x58)); /* PS1-layout */
-            if (func_80031E60((VECTOR *)((u8 *)target + 0x1C /* PS1-layout */), target->f56, 0x800, (VECTOR *)((u8 *)r + 0x1C /* PS1-layout */), r->f56, 0x400) != 0) {
-                r->f09 = 0xD;
-                STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0); /* matching: the combined halfword clear (two named byte clears change the code and grow the function) */
-                if (r->fA6 == 1) {
+            if (func_80031E60((VECTOR *)((u8 *)target + 0x1C /* PS1-layout */), target->f56, 0x800, (VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x400) != 0) {
+                obj->f09 = 0xD;
+                STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0); /* matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+                if (obj->fA6 == 1) {
                     *(u16 *)group |= 8;
                 } else {
                     *(u16 *)group &= 0xFFF7;

@@ -777,7 +777,7 @@ void functest_st09_Stg_enemy_hit_step(void);
 
 
 
-void functest_st09_func_8010D6EC(void);
+void functest_st09_Stg_actor_update(void);
 void functest_st09_func_8010E94C(void);
 
 
@@ -816,7 +816,7 @@ void functest_st1d_Stg_actor_variant_init(void);
 
 
 
-void functest_st14_func_8010B840(void);
+void functest_st14_Stg_actor_update(void);
 
 void functest_st14_func_801023E4(void);
 void functest_st1d_Stg_interactive_object_state(void);
@@ -877,7 +877,7 @@ void functest_st0e_Stg_title_controller_init(void);
 void functest_st1a_func_8010EB74(void);
 void functest_st1a_Stg_enemy_hit_step(void);
 
-void functest_st1a_func_8010D914(void);
+void functest_st1a_Stg_actor_update(void);
 
 
 void functest_st0e_func_8010A2A4(void);

@@ -316,8 +316,11 @@ void Stg_walk_chase_player(StgRec *rec) {
 
 extern u32 D_80098844;
 s32 func_80031E60(VECTOR *a, s32 angA, s32 limA, VECTOR *b, s32 angB, s32 limB);
-/* The word at +0x380 = the address of Player_work; if f33C has the mask 0x02000000, f330 = 0. Switch on state. 0: state = 1; fAC = 2; f330 = byte +0x0A of the descriptor at D_80098844[f02]; falls into 1. 1: if fA6 == 2, func_8001A050(0xB6, &pos). If the halfword at +0x328 does not have the mask 0x100: it gets the mask 1 ORed in, and the function ends. Otherwise func_8002FEA4(rec, 0x200, 0, 0); the word at +0x384 = func_8004B414(rec); pos.y = func_80048E6C(rec); fix.y = pos.y << 16. Then: if pos.y and pos2.y differ by 0x21 or more: f09 = 0xA, the halfword at +0x0A = 0, pos.y = pos2.y, fix.y = fix2.y. Else if the word at +0x384 has a bit in the mask 0xF00 or the word at +0x33C has the mask 0x02000000: pos = pos2, fix = fix2, f09 = 0xB, the halfword at +0x0A = 0. Else if f80 > 0x480000, with target = the record at the word +0x380: if func_80031E60(target + 0x1C, target f56, 0x800, rec + 0x1C, f56, 0x400) != 0: f09 = 0xD; the halfword at +0x0A = 0; the halfword at +0x328 gets the mask 8 ORed in if fA6 == 1, else the mask 8 cleared. */
-void func_80103D6C(StgRec *rec) {
+/* Entry 3 of the f09 table of the linked-object actor (st1d D_80114BB4): charges forward. Animation 2 with the attack value f330 (byte
+ * 0xA of the kind record D_80098844[f02]); while group flag 0x100 holds it moves 0x200 a frame on the ground, a height step of 0x21 or
+ * more sends it to f09 0xA, a wall to f09 0xB, and far from its target (f80 above 0x480000) facing it to f09 0xD. Without flag 0x100
+ * it is done (flag 1). */
+void Stg_obj_links_charge_forward(StgRec *rec) {
     u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
     StgRec *target;
 
