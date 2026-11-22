@@ -366,13 +366,13 @@ branch and access order, 18 flawed models, 13 stray-store controls over all of `
 last byte among them; the table is in the initialised baseline and in the checked image), 30,000 seeded cases with path counters (18,926 rotated through the
 table); the selected mutation set of 86, 82 rejected, 4 argued equivalent. Its callee `main:Actor_turn_by_buttons` (188 bytes) FUNCTIONAL, 60,166 checks: 26 literal
 rows, 9 flawed models, 15 stray-store controls, 30,000 seeded cases (all rotating), the selected set of 42 mutants, 40 rejected, 2 equivalent.
-`func_80040FA8`, `func_80041044`, `func_800410D4` and `func_80040380` matched (no test). The play path now stops at `main:Actor_action_choose_by_facing` (1,068 bytes, word 2
+`func_80040FA8`, `Actor_test_held_weapon_request`, `func_800410D4` and `func_80040380` matched (no test). The play path now stops at `main:Actor_action_choose_by_facing` (1,068 bytes, word 2
 of the action table `D_80089FF8`, the walk/stand step); the user and scripted paths still reach 40,000 passes. Any asm stop over 1,000 bytes now goes
 FUNCTIONAL-first (user, 2026-10-08).
 
 m7-userpath13 (decomp lane, r1-r2): `main:Actor_action_choose_by_facing` (1,068 bytes of asm, the walk/stand step, word 2 of the action table `D_80089FF8`) FUNCTIONAL,
 30,364 checks: 99 literal rows (every arm of the facing byte, every mask bit alone and in sets, edge vs held, the `+0xA` edges, `D_800C1B93`,
-`func_80041044` hit and miss), a model in the asm's order over the real callees, 16 flawed models, 27 stray-store controls over all of `ps1ram` and the
+`Actor_test_held_weapon_request` hit and miss), a model in the asm's order over the real callees, 16 flawed models, 27 stray-store controls over all of `ps1ram` and the
 scratchpad, 30,000 seeded cases with path counters; the selected mutation set of 82, 80 rejected, 2 argued equivalent (`docs/hard-ptrorder.md`). `func_800406DC`,
 `func_8004030C`, `func_800404FC`, `func_800403D4` and `func_80040468` matched (no test). The play path now stops at `main:func_80049C54` (1,036 bytes, a
 collision probe in `game_800485E4.c`, which the two lanes now share by function); the user and scripted paths still reach 40,000 passes.

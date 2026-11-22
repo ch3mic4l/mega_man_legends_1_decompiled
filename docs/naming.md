@@ -600,6 +600,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x80041044` | `Actor_test_held_weapon_request` (was `func_80041044`) | func | `Actor_action_choose_by_facing` gates its movement starters on this result. The two held-button masks at +0x13C and +0x13A select weapon rows via +0x170 and +0x171. Either matching mask with byte zero clear gives 1. |
 | `main 0x800423DC` | `Weapon_select_normal_attack_animation` (was `func_800423DC`) | func | Linked `Weapon_step_normal_attack` call at `0x80043034`. Actions 2 and 8 select a directional animation in 0x60–0x63. The forward and strafe starters establish the direction byte at +0x112. |
 | `main 0x80042458` | `Weapon_select_special_attack_animation` (was `func_80042458`) | func | Linked `Weapon_step_special_attack` call at `0x8004282C` uses the same mode and directions with animation IDs 0x40–0x43. |
 | `main 0x80040E9C` | `Weapon_apply_attack_selection` (was `func_80040E9C`) | func | Weapon request helper call at `0x80040E80`. Selectors 0–3 store the attack state, 4–7 also select an animation, and the shared tail handles a possible restart. |
