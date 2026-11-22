@@ -1379,6 +1379,8 @@ void Stg_roamer_hop_back(StgRec *rec) {
  * releasing a carried child, then sets group flag 0x01. */
 void Stg_roamer_jump_off_ledge(StgRec *obj) {
     StgTail348 *tail;
+    /* NEEDED (formlint): local `timer`: u16 -> u32: 3 differing lines. */
+    /* NEEDED (formlint): local `timer`: u16 -> s32: 3 differing lines. */
     u16 timer;
     s32 left;
     s32 hit_mask;
@@ -1432,6 +1434,7 @@ void Stg_roamer_jump_off_ledge(StgRec *obj) {
                     obj->state = 4;
                     obj->fAC = obj->fAC + 3;
                     if (obj->f0C != 0) {
+                        /* NEEDED (formlint): reread `tail->u38.link` x4 cached in a new local of the field's own type: 17 differing lines, size 608 -> 596 B. */
                         PS1_P(StgRec, tail->u38.link)->f08 = 0;
                         PS1_P(StgRec, tail->u38.link)->f64 = (obj->f56 + 0x800) & 0xFFF;
                         PS1_P(StgRec, tail->u38.link)->f9C = 0x20;
