@@ -8595,3 +8595,10 @@ Named 70 single-overlay functions covering 14,920 original bytes (st10 1, st12 3
 The Names table records the linked callbacks, callers and field uses for each symbol.
 
 The lane report records the earlier proposals, verified cross-overlay families, and callbacks held for active claims, unproved layouts or differing linked code.
+
+## m7-stgsingle13 r1
+
+Named 25 single-overlay functions covering 5,492 original bytes (st14 2, st17 18, st1a 3, st1b 2).
+Clarified the Lake Ruins snapshot animation comment and corrected three stgsingle11 naming sources.
+The naming table records each retained name and its linked callers or dispatch entries.
+The lane report records shared families and candidates held for active claims, unproved layouts or differing linked code.
