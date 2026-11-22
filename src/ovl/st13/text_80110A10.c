@@ -339,19 +339,19 @@ void Stg_walker_step(StgRec *obj) {
     }
 }
 
-/* Stores d = func_80030254(Player_work, record) in the word at +0x350. With f09 0: when d < 0x12C,
- * func_800322A8(record, 4, 0), f0B = 0, f09 += 1. With f09 1: when (s8)fA7 < 0,
- * func_800322A8(record, 0, 0), f08 = 1, f09 = 0, f0B = 0. */
-void func_80110D6C(StgRec *rec) {
-    u32 d;
-    u32 v;
+/* State 3 of the walking object (its table D_80118590 in st13; `Stg_walker_init` starts kind 1 here with animation 3): stores the
+ * player distance func_80030254(Player_work, rec) in the word +0x350; phase f09 0 waits for distance < 0x12C, then plays animation 4;
+ * phase 1 waits for the signed byte fA7 < 0, then plays animation 0 and goes to state 1 (`Stg_walker_step`). */
+void Stg_walker_wake_when_near(StgRec *rec) {
+    u32 distance;
+    u32 phase;
 
-    d = func_80030254(D_800B51B0, rec);
-    v = rec->f09;
-    *(u32 *)((u8 *)rec + 0x350) = d; /* PS1-layout */
-    switch (v) {
+    distance = func_80030254(D_800B51B0, rec);
+    phase = rec->f09;
+    *(u32 *)((u8 *)rec + 0x350) = distance; /* PS1-layout */
+    switch (phase) {
     case 0:
-        if (d < 0x12C) {
+        if (distance < 0x12C) {
             func_800322A8((u8 *)rec, 4, 0);
             rec->f0B = 0;
             rec->f09 = rec->f09 + 1;
