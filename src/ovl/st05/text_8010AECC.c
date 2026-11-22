@@ -611,32 +611,32 @@ void func_8010B8B0(StgRec *obj) {
     func_80032488(obj);
 }
 
-/* The next mode handler of the object of func_8010B8B0 (sub-state f09): 0 starts animation 0xD, 1 plays it until fA7 is -1, 2 starts animation 0x2A, 3 plays it while the counter f0C
- * counts 32 frames, then resets f09 and f0C and steps the mode f08. */
-void func_8010B9E4(StgRec *obj) {
-    switch (obj->f09) {
+/* Play animation 0xD to completion, then run animation 0x2A for 32 frames.
+ * Clear the local animation state and advance the actor mode. */
+void St05_step_actor_animation_pair(StgRec *actor) {
+    switch (actor->f09) {
     case 0:
-        func_800322A8((u8 *)obj, 0xD, 0);
-        obj->f09 = obj->f09 + 1;
+        func_800322A8((u8 *)actor, 0xD, 0);
+        actor->f09 = actor->f09 + 1;
         return;
     case 1:
-        if (obj->fA7 == -1) {
-            obj->f09 = obj->f09 + 1;
+        if (actor->fA7 == -1) {
+            actor->f09 = actor->f09 + 1;
         }
-        func_80032488(obj);
+        func_80032488(actor);
         return;
     case 2:
-        func_800322A8((u8 *)obj, 0x2A, 0);
-        obj->f09 = obj->f09 + 1;
+        func_800322A8((u8 *)actor, 0x2A, 0);
+        actor->f09 = actor->f09 + 1;
         return;
     case 3:
-        obj->f0C = obj->f0C + 1; /* matching: the counter is reread from the record; a local copy gives 240 B for 236 */
-        if (obj->f0C == 0x20) {
-            obj->f0C = 0;
-            obj->f09 = 0;
-            obj->f08 = obj->f08 + 1;
+        actor->f0C = actor->f0C + 1; /* matching: the counter is reread from the record; a local copy gives 240 B for 236 */
+        if (actor->f0C == 0x20) {
+            actor->f0C = 0;
+            actor->f09 = 0;
+            actor->f08 = actor->f08 + 1;
         }
-        func_80032488(obj);
+        func_80032488(actor);
         return;
     }
 }
