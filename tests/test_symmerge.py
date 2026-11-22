@@ -209,15 +209,15 @@ def test_the_shared_removal_probes_are_refused():
 
 def test_comment_moves_are_compared_against_the_common_entries():
     """m7-orchharden1: symunion1fix3 review #2's probes. A comment moved on one side is taken from that side (was lost: BASE's
-    place kept); moved differently on both sides, OURS's place (m7-automerge2; was refused)."""
+    place kept); moved differently on both sides, refused (was OURS's place)."""
     merge = _merge()
     a, b, c, d, s = "A = 0x10;", "B = 0x20;", "C = 0x30;", "D = 0x40;", "// section"
     result, why = merge([a, s, b, c], [a, s, b, c, d], [a, b, s, c])
     assert why is None and result == [a, b, s, c, d]
     result, why = merge([a, s, b, c], [a, b, s, c], [a, s, b, c, d])   # the move on OURS's side, the addition on THEIRS's
     assert why is None and result == [a, b, s, c, d]
-    result, why = merge([a, s, b, c], [s, a, b, c, d], [a, b, s, c])   # moved differently on both (m7-automerge2): OURS's place
-    assert why is None and result == [s, a, b, c, d]
+    result, why = merge([a, s, b, c], [s, a, b, c, d], [a, b, s, c])
+    assert result is None and "comment or blank lines changed or moved differently on both sides" in why
     result, why = merge([a, s, b, c], [a, b, s, c], [a, b, s, c])        # the same move on both sides: merged
     assert why is None and result == [a, b, s, c]
 
@@ -246,8 +246,7 @@ def test_comment_edits_do_not_hide_two_replacements():
 
 
 def test_comment_changes_come_from_the_side_that_made_them():
-    """m7-symunion1fix3: comments changed on one side are taken from it; changed differently on both, both sides' comment lines
-    kept (m7-automerge2; was refused)."""
+    """m7-symunion1fix3: comments changed on one side are taken from it; changed differently on both, refused."""
     merge = _merge()
     h, a, b = "// h", "A = 0x10;", "B = 0x20;"
     # m7-orchharden1: OURS's Name_a has no preceding anchor in THEIRS's skeleton (`// h` is gone): appended (was before B)
@@ -259,5 +258,5 @@ def test_comment_changes_come_from_the_side_that_made_them():
     assert why is None and result == ["// new h", b, "C = 0x30;", "Name_a = 0x10;"]
     result, why = merge([h, a, b], ["// new h", a, b], ["// new h", a, "B2 = 0x20;"])  # the same comment change
     assert why is None and result == ["// new h", a, "B2 = 0x20;"]
-    result, why = merge([h, a, b], ["// ours", a, b], ["// theirs", a, b])   # m7-automerge2: both kept, OURS's first
-    assert why is None and result == ["// ours", "// theirs", a, b]
+    result, why = merge([h, a, b], ["// ours", a, b], ["// theirs", a, b])
+    assert result is None and "comment or blank lines changed or moved differently on both sides" in why
