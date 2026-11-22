@@ -1722,6 +1722,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle14 r1: st05 text_8010AECC.c 8010BF3C offset actor animation | in progress |
 | farmhits (lane1) | m7-stgsingle14 r1: st05 text_8011A194.c 8011F5A0 animation block cue | in progress |
 | farmhits (lane1) | m7-stgsingle14 r1: st00 text_801010C4.c 801015C8 title turn cue | in progress |
+| farmhits (lane1) | m7-stgsingle14 r1: st00 `src/ovl/st00/text_8010A9C8.c` 8010E0AC and 8010E198, `src/ovl/st00/text.c` 801009B0, symbol and naming rows | in progress |
 
 ## Coordination point: `game_80037534.c`
 
