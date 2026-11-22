@@ -5135,6 +5135,7 @@ add rows of the table above here.
 
 | Address | Name | Kind | Source |
 | --- | --- | --- | --- |
+| `st05 0x80118748` | `St05_step_actor_at_fixed_pose` | func | Behaviour (m7-stgsingle14 r1). D_80131868[5] via func_801178EC sets fixed X and Z, copies position through func_80030150, sets heading 0x800 and starts D_80131890[0]. Subsequent calls run func_80032488. |
 | `st0d 0x801005B8` | `St0d_step_entry_flag_606_transition` | func | Behaviour (m7-stgsingle14 r1). Boat Shop entry table D_8010C33C[0]. Installs D_8010C780 and calls func_80100BA4(1), then consumes flag 0x606 and calls func_80100D54(0xD, 4) to stage the transition. |
 | `st06 0x80114880` | `St06_step_actor_scene_trigger` | func | Behaviour (m7-stgsingle14 r1). Stg_dispatch_and_queue_contact calls this after its state handler. D_801254C8 rows match the current scene selector and per-record frame from game_8001DDE4.c, then toggle the four-frame alternation of fFC. |
 | `st08 0x80101FE0` | `St08_step_scene_actor_setup` | func | Behaviour (m7-stgsingle14 r1). Uptown table D_80113228[0]. Creates the D_80113238 actor, installs script D_8011324C and handlers D_801132EC, then advances through func_8001F158 once func_80042238 reports the player is ready. |

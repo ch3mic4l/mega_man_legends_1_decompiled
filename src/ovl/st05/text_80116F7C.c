@@ -1220,24 +1220,25 @@ void St05_run_paprika_scene(StgRec *obj) {
     PS1_FN(StgFn, D_801318D8[obj->f09])(obj);
 }
 
-/* Sub-state 0 of the object: places it at the fixed position (0x790, 0x105F), refreshes the halfword position from the fixed one, sets
- * a heading of 0x800, flags it and starts animation D_80131890; afterwards it just plays the animation. */
-void func_80118748(StgRec *rec) {
-    u8 next;
+/* On the first step, place the actor at the fixed position and
+ * heading and start D_80131890[0]. On subsequent steps, advance
+ * the current animation. */
+void St05_step_actor_at_fixed_pose(StgRec *actor) {
+    u8 next_step;
 
-    if (rec->f09 == 0) {
-        rec->f24 = 0x105F0000;
-        rec->f1C = 0x07900000;
-        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-        next = rec->f09 + 1; /* read before the f56 store, as the original orders it */
-        rec->f56 = 0x800;
-        rec->f0F = 0;
-        rec->f00 |= 2;
-        rec->f09 = next;
-        func_800322A8((u8 *)rec, D_80131890[0], 0);
+    if (actor->f09 == 0) {
+        actor->f24 = 0x105F0000;
+        actor->f1C = 0x07900000;
+        func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values);
+        next_step = actor->f09 + 1; /* read before the f56 store, as the original orders it */
+        actor->f56 = 0x800;
+        actor->f0F = 0;
+        actor->f00 |= 2;
+        actor->f09 = next_step;
+        func_800322A8((u8 *)actor, D_80131890[0], 0);
         return;
     }
-    func_80032488(rec);
+    func_80032488(actor);
 }
 
 /* Switch on f09. Case 0: func_800322A8(rec, 0x14, 0), the halfword at +0xB4 = -0x80, f09++. Case
