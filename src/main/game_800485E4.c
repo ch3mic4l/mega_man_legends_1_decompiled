@@ -5763,7 +5763,6 @@ s32 Moji_cmd_A4_wait_frames(MojiSlot *slot) {
     return 0;
 }
 
-extern s32 D_800987B8[]; /* a pointer to the camera script's target (three halfwords); an array: each access loads the pointer again */
 extern ReqRec D_800987B0[1]; /* the 12-byte request record (include/reqrec.h); the script command stores its flags byte +1 */
 extern u8 D_800C4C48[];
 extern s32 D_800A396C[];
@@ -5776,36 +5775,35 @@ u32 func_8003A13C(void);
  * +7 a tilt added to the pitch base D_800A396C, +9 a height added to the target's y. The target is the position D_800987B8 points to (three halfwords).
  * On the first call (flag 0x1000000 clear) it reads those and starts the camera with Camera_move_start_scene_hold, or with Camera_move_start when the scene flag D_800C4C48 is set; then, every call,
  * it waits for func_8003A13C (the move is under way until the camera's byte +0xA turns negative): returns 0 while waiting, else clears the flags 0x11000000 and steps the script by 0xB.
- * The `& 0xFFFF` masks and the `(s16)` cast are needed: each one changes the compiled code (formlint). `distance = (yaw = ...)` and the pointer
- * local `request` (set first, so it lands in a saved register) steer the register choice to the original's. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+ * The `& 0xFFFF` masks and the `(s16)` cast are needed: each one changes the compiled code (formlint). The script target is reloaded from the request's +8 word. */
+/* FAKEMATCH(ps1-split, edited body): the eight-byte position copy and the bearing argument use the shared SVECTOR layout (R1),
+ * and the camera copies the fourth look word from stack residue (R2, user 2026-11-19). Covered by main_Moji_cmd_A5_aim_camera. */
 s32 Moji_cmd_A5_aim_camera(MojiSlot *slot) {
     s32 look[4]; /* Camera_move_start copies four words (Camera_move_start_scene_hold's helper too) */
     SVECTOR from;
-    s32 distance, yaw;
+    s32 yaw;
     ReqRec *request = D_800987B0;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (!(slot->flags & 0x1000000)) {
         slot->flags |= 0x1000000;
-        from = *PS1_P(SVECTOR, D_800987B8[0]);
-        look[0] = PS1_P(s16, D_800987B8[0])[0];
+        PS1_COPY_BYTES8_VIEW(from, *PS1_P(StgPos, request->value));
+        look[0] = PS1_P(StgPos, request->value)->x;
         /* the (s16) cast and the masks below are kept: dropping one changes the code */
-        look[1] = PS1_P(s16, D_800987B8[0])[1] + (s16)Moji_read_u16(PS1_P(u8, slot->w6C + 9));
-        look[2] = PS1_P(s16, D_800987B8[0])[2];
+        look[1] = PS1_P(StgPos, request->value)->y + (s16)Moji_read_u16(PS1_P(u8, slot->w6C + 9));
+        look[2] = PS1_P(StgPos, request->value)->z;
         PS1_RESIDUE(look[3]); /* the fourth word is stack residue on the PS1; the camera helpers copy it, so it is zero on the host */
         if (D_800C4C48[0] == 0) {
-            /* masked halfword reads (zero-extended) */
-            distance = (yaw = Moji_read_u16(PS1_P(u8, slot->w6C + 3)) & 0xFFFF);
-            yaw = func_80031198(&from, (SVECTOR *)&pl->pos) + (Moji_read_u16(PS1_P(u8, slot->w6C + 5)) & 0xFFFF);
-            Camera_move_start_scene_hold(look, distance, yaw, D_800A396C[0] + (Moji_read_u16(PS1_P(u8, slot->w6C + 7)) & 0xFFFF));
+            /* Keep each zero extension: removing one changes the distance, turn, or tilt instructions in this branch. */
+            s32 hold_distance = Moji_read_u16(PS1_P(u8, slot->w6C + 3)) & 0xFFFF;
+            yaw = func_80031198(&from, PS1_STGPOS_VECTOR_ARG(pl->pos)) + (Moji_read_u16(PS1_P(u8, slot->w6C + 5)) & 0xFFFF);
+            Camera_move_start_scene_hold(look, hold_distance, yaw, D_800A396C[0] + (Moji_read_u16(PS1_P(u8, slot->w6C + 7)) & 0xFFFF));
         } else {
-            /* masked halfword reads (zero-extended) */
-            distance = Moji_read_u16(PS1_P(u8, slot->w6C + 3)) & 0xFFFF;
-            yaw = func_80031198(&from, (SVECTOR *)&pl->pos) + (Moji_read_u16(PS1_P(u8, slot->w6C + 5)) & 0xFFFF);
-            /* same masks as above */
-            Camera_move_start(look, distance, yaw, D_800A396C[0] + (Moji_read_u16(PS1_P(u8, slot->w6C + 7)) & 0xFFFF));
+            /* The scene-move branch also needs each mask for the original code generation. */
+            s32 move_distance = Moji_read_u16(PS1_P(u8, slot->w6C + 3)) & 0xFFFF;
+            yaw = func_80031198(&from, PS1_STGPOS_VECTOR_ARG(pl->pos)) + (Moji_read_u16(PS1_P(u8, slot->w6C + 5)) & 0xFFFF);
+            /* Keep the tilt mask here. Removing it shortens the function by one instruction. */
+            Camera_move_start(look, move_distance, yaw, D_800A396C[0] + (Moji_read_u16(PS1_P(u8, slot->w6C + 7)) & 0xFFFF));
         }
         slot->flags |= 0x10000;
         request->flags = Moji_read_u16(PS1_P(u8, slot->w6C + 1));
@@ -5818,9 +5816,6 @@ s32 Moji_cmd_A5_aim_camera(MojiSlot *slot) {
     slot->w6C += 0xB;
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_cmd_A5_aim_camera);
-#endif
 
 /* A MojiCmdFn, the jump on the stage: [cmd, stage, sub, entry, other]. When the stage and the sub-number are the ones named (bytes +1 and +2) the entry is the byte at +3, else the
  * byte at +4 (0xFF = none: the parse position steps past the 5 bytes). A chosen entry is stored in the halfword +0xC2 and selects the entry-th offset of the halfword table at the
