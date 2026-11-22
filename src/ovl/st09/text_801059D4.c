@@ -724,20 +724,17 @@ s32 func_80106D1C(StgRec *rec) {
 
 void func_80017684(s32 *src, s32 *dst, s32 count);
 void func_8003346C(u8 *);
-void func_80100DF4(ObjHdr *h);
+void Stg_obj_links_update(ObjHdr *h);
 extern u32 D_8011DF0C[];
 extern s16 D_8011DF30[];
 extern StgPos D_8011E950;
 extern StgPos32 D_8011E958;
 
-/* The per-frame wrapper of an actor slot whose group sits at +0x328 (a twin of func_8010870C with the state handler row D_8011DF0C): remembers the animation byte,
- * copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at +0x32A, runs the handler, copies six words
- * from +0x35C to the scratchpad (0x120) and runs func_8003346C and, with record flag bit 2, func_8002C8CC. With record flag bit 1: group flag 4 copies the 8 bytes at
- * +0x188 to +0x334 and starts the effect func_800341BC on them; unless record bit 0x40 of +0xF is set, bit 2 of +0xF runs func_80100DF4 on the record at +0x374 and bit 1
- * clears the byte +9 of the two records at +0x378 and +0x37C (unless bit 4); then twice moves the record by the table D_8011DF30 (turning +0x56 by the group's +0x46
- * halfword for the step) and stores the moved position into the two child records at +0x378 and +0x37C (halfwords at their +0x1C..0x20), restoring the position
- * and angle. Clears the word +0x33C. */
-void func_80106FCC(ObjHdr *h) {
+/* The per-frame kind entry of the actor with children (kind table word st09 D_8011CC98): saves the motion block, runs its mode
+ * handler (D_8011DF0C[f08]; slot 0 Stg_init_actor_with_children), steps its animation and draws it (func_8003346C, func_8002C8CC).
+ * With f00 mask 0x02 it queues func_800341BC on +0x188, runs Stg_obj_links_update on the linked record at +0x374 and moves the two
+ * children at +0x378 and +0x37C to the points D_8011DF30 turned by its heading. */
+void Stg_actor_with_children_frame(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u8 *grp;
     s16 i; /* matching form: a halfword loop index (an s32 index changes the extension and the register allocation); asm: `sll s0,s3,16; sra s0,s0,16` narrows the counter (s3/s0) that an addiu steps */
@@ -765,7 +762,7 @@ void func_80106FCC(ObjHdr *h) {
         if (rec->f00 & 1) {
             if (!(rec->f0F & 0x40)) {
                 if (!(rec->f0F & 2)) {
-                    func_80100DF4(PS1_P(ObjHdr, *(u32 *)((u8 *)rec + 0x374) /* PS1-layout */));
+                    Stg_obj_links_update(PS1_P(ObjHdr, *(u32 *)((u8 *)rec + 0x374) /* PS1-layout */));
                 }
                 if (rec->f0F & 1) {
                     if (!(rec->f0F & 4)) {
@@ -916,8 +913,10 @@ void func_80051B68(u8 *, s32, s32, u32);
 s32 Stg_actor_damage_take(StgRec *);
 extern u32 D_8011DF18[];
 
-/* Per-frame update: Stg_actor_damage_take when the halfword at +0x328 has mask 2; calls the handler D_8011DF18[f09]; the halfword at +0x332 counts down to 0; with +0x328 mask 8 clear, func_80051B68 (3, -1, 0). */
-void func_801076FC(StgRec *r) {
+/* Mode slot 1 (the per-frame update) of the actor with children (st09 D_8011DF0C; slot 0 Stg_init_actor_with_children): takes hits
+ * through Stg_actor_damage_take on group flag 0x02, runs its f09 state (D_8011DF18[f09]), counts the halfword +0x332 down to 0
+ * and, with group flag 0x08 clear, calls func_80051B68(3, -1, 0). */
+void Stg_actor_with_children_step(StgRec *r) {
     u16 *flags;
     s16 *timer;
     s16 left; /* s16 kept: s32 gives 9 differing lines, 160 -> 156 B */
@@ -937,8 +936,10 @@ void func_801076FC(StgRec *r) {
     }
 }
 
-/* Frees the record (func_80031824), then, with f0F mask 0x40 clear, the records at f378 and f37C (func_80031988) and, with f0F mask 2 also clear, f374 (func_80031824), f380 and +0x384 (func_80031988). */
-void func_8010779C(StgRec *r) {
+/* Mode slot 2 of the actor with children (st09 D_8011DF0C): hands the record back to the actor pool (func_80031824) and, unless
+ * f0F mask 0x40, its children at +0x378 and +0x37C (func_80031988); with f0F mask 0x02 also clear, the linked record at +0x374
+ * (func_80031824) and the children at +0x380 and +0x384. */
+void Stg_actor_with_children_release(StgRec *r) {
     func_80031824((u8 *)r);
     if (!(r->f0F & 0x40)) {
         func_80031988(PS1_P(u8, *(u32 *)&r->f378));
@@ -953,8 +954,9 @@ void func_8010779C(StgRec *r) {
 }
 
 s32 func_80048E6C(u8 *);
-/* f330 = 0; the halfword at +0x36E = (+0x36E + 0x40) & 0xFFF; pos.y = func_80048E6C, f20 rebuilt from it. */
-void func_80107828(StgRec *r) {
+/* State 0 of the actor with children's f09 table (st09 D_8011DF18; run by Stg_actor_with_children_step): turns in place (the
+ * halfword +0x36E += 0x40, 12-bit), clears f330 and keeps the record at its ground height (func_80048E6C). */
+void Stg_actor_with_children_turn_in_place(StgRec *r) {
     s32 ylevel;
 
     r->f330 = 0;
@@ -1013,8 +1015,10 @@ void func_80107870(StgRec *r) {
     r->f20 = (u32) y << 0x10;
 }
 
-/* State 0: state = 1, f46 = -0x1E, f4E = 3, an effect record (kind 5, f2 = 0x80, f3 = 0x41, f38 copied from +0x180), the byte +0xFB = -1, f330 = 0, f32C = 0xA, f328 = (f328 & 0xFFFB) | 8. State 1: the halfword at +0x32C counts down (sub f04); while not negative, func_8002FEA4 with 0 and f46 * 16, f46 += f4E, func_8004B414, return. When negative: state 2, f00 mask 2 cleared, f0F |= 4, an effect record (kind 5, f2 = 0x80, f3 = 0x40, f38 copied from +0x188), func_80047148 with +0x180, and with f0F mask 0x42 clear byte +8 of the record at +0x374 = 4 (the pointer is the word at sub +0x4C). State 2: with f0F mask 0x40 clear and mask 2 set, frees this record (func_80031824) and the records at sub +0x50 and +0x54 (func_80031988); with f0F mask 0x40 set only func_80031824. */
-void func_80107A14(StgRec *r) {
+/* State 1 of the actor with children's f09 table (st09 D_8011DF18), entered when Stg_actor_damage_take empties its life: a burst
+ * effect (kind 5) at +0x180, a 0xA-frame hop under gravity, then a second burst at +0x188, func_80047148 on +0x180 and, unless f0F
+ * masks 0x42, byte +8 = 4 of the linked record at +0x374. Phase 2 frees the record and, by the f0F masks, its children. */
+void Stg_actor_with_children_defeat(StgRec *r) {
     u8 *g = (u8 *)r + 0x328; /* PS1-layout: the sub-record at +0x328 as bytes (StgGrp328 f04 at +4, f4C at +0x4C, and the words at +0x50 and +0x54 past its end) */
     StgFx *fx;
     u16 t;
@@ -1567,17 +1571,19 @@ void func_80108C70(u8 *rec) {
     func_80031824(rec);
 }
 
-/* State 0: state 1, fAC = 0, sub f4 = 0x3C, f350 = 0, sub flags &= 0xFFDF; falls through. State 1: sub f4 counts down; when negative, sub flags |= 1. */
-void func_80108C90(StgRec *r) {
+/* State 0 of the kind actor's f09 table (st09 D_8011DF94; the update calls it each frame). Waits: sets animation 0, the group
+ * counter +0x4 = 0x3C and f350 = 0, clears group flag 0x20, then counts +0x4 down and sets group flag 1 (state done; the update
+ * picks the next state) once it is below 0. */
+void Stg_kind_actor_wait(StgRec *rec) {
     StgSub *sub;
 
-    sub = &r->sub;
-    switch (r->state) {
+    sub = &rec->sub;
+    switch (rec->state) {
     case 0:
-        r->state = 1;
-        r->fAC = 0;
+        rec->state = 1;
+        rec->fAC = 0;
         sub->f4 = 0x3C;
-        r->f350 = 0;
+        rec->f350 = 0;
         sub->flags = sub->flags & 0xFFDF;
         /* fall through */
     case 1:
@@ -1589,62 +1595,64 @@ void func_80108C90(StgRec *r) {
     }
 }
 
-/* State 0: state 1, fAC = 1, f44 = 0x30, f4C = 4, sub f4 = 0x32, sub f6 = 0x19, f350 = 0, sub flags &= 0xFFDF; falls through. State 1: sub f6 counts down (when negative it is reset to 0x19 and f44 to 0x30); f56 += f66 (masked 0xFFF); func_8002FEA4 (f44, 0, 0); f44 += f4C; func_8004B414; pos.y = func_80048E6C, fix.y = that << 16. A hit with mask 0xF00 turns f56 by 0x800 and restores pos and fix from pos2 and fix2. When pos.y is greater than pos2.y by more than 0x20, pos and fix are restored, f09 = 4, the halfword at +0xA = 0 and the function returns; when pos.y is less than pos2.y by more than 0x20, f56 is turned by 0x800 and pos and fix are restored. Then sub f4 counts down; when negative, sub flags |= 1. */
-void func_80108D0C(StgRec *r) {
+/* State 1 of the kind actor's f09 table (st09 D_8011DF94; the update calls it each frame). Wanders: walks forward at f44 (speeding
+ * up by f4C, reset every 0x19 frames), turns by the fixed step f66 and follows the ground height (func_80048E6C). A wall hit or a
+ * rise of 0x21 or more turns it round; a drop of 0x21 or more sends it to f09 = 4 (the fall). Sets group flag 1 after 0x32 frames. */
+void Stg_kind_actor_wander(StgRec *rec) {
     StgSub *sub;
     s32 hit;
     s32 y;
     s32 d;
 
-    sub = &r->sub;
-    switch (r->state) {
+    sub = &rec->sub;
+    switch (rec->state) {
     case 0:
-        r->state = 1;
-        r->fAC = 1;
-        r->f44 = 0x30;
-        r->f4C = 4;
+        rec->state = 1;
+        rec->fAC = 1;
+        rec->f44 = 0x30;
+        rec->f4C = 4;
         sub->f4 = 0x32;
         sub->f6 = 0x19;
-        r->f350 = 0;
+        rec->f350 = 0;
         sub->flags = sub->flags & 0xFFDF;
         /* fall through */
     case 1:
         sub->f6 = sub->f6 - 1;
         if (sub->f6 < 0) {
             sub->f6 = 0x19;
-            r->f44 = 0x30;
+            rec->f44 = 0x30;
         }
-        r->f56 = (r->f56 + r->f66) & 0xFFF;
-        func_8002FEA4((u8 *)r, r->f44, 0, 0);
-        r->f44 = r->f44 + r->f4C;
-        hit = func_8004B414((u8 *)r);
-        y = func_80048E6C((u8 *)r);
-        ((StgMove *)r)->pos.y = y;
-        ((StgMove *)r)->fix.y = (u32)y << 16;
+        rec->f56 = (rec->f56 + rec->f66) & 0xFFF;
+        func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
+        rec->f44 = rec->f44 + rec->f4C;
+        hit = func_8004B414((u8 *)rec);
+        y = func_80048E6C((u8 *)rec);
+        ((StgMove *)rec)->pos.y = y;
+        ((StgMove *)rec)->fix.y = (u32)y << 16;
         if (hit & 0xF00) {
-            r->f56 = (r->f56 + 0x800) & 0xFFF;
-            ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
-            ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
+            rec->f56 = (rec->f56 + 0x800) & 0xFFF;
+            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         }
-        d = ((StgMove *)r)->pos.y - ((StgMove *)r)->pos2.y;
+        d = ((StgMove *)rec)->pos.y - ((StgMove *)rec)->pos2.y;
         if (d > 0x20) {
-            ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
-            ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
-            r->f09 = 4;
-            *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout: the halfword over state and f0B; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
+            rec->f09 = 4;
+            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: the halfword over state and f0B; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
             return;
         }
         /* The turn-and-snap block is written in both arms (a single |d| test or a shared tail changes the branch layout and compare registers). */
         if (d >= 0) {
             if (d > 0x20) {
-                r->f56 = (r->f56 + 0x800) & 0xFFF;
-                ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
-                ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
+                rec->f56 = (rec->f56 + 0x800) & 0xFFF;
+                ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+                ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             }
-        } else if (((StgMove *)r)->pos2.y - ((StgMove *)r)->pos.y > 0x20) {
-            r->f56 = (r->f56 + 0x800) & 0xFFF;
-            ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
-            ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
+        } else if (((StgMove *)rec)->pos2.y - ((StgMove *)rec)->pos.y > 0x20) {
+            rec->f56 = (rec->f56 + 0x800) & 0xFFF;
+            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         }
         sub->f4 = sub->f4 - 1;
         if (sub->f4 < 0) {
@@ -1654,60 +1662,62 @@ void func_80108D0C(StgRec *r) {
     }
 }
 
-/* State 0: state 1, fAC = 2, f44 = 0x100, f4C = 0x10, sub f4 = 0xC, f350 = 0; falls through. State 1: sub f4 counts down (when negative, f44 = 0x100 and f4 = 0xC); f56 += func_80031BEC (pos, the player's pos, f56, 0x30), masked 0xFFF; func_8002FEA4 with fA6 (as a byte), 0, 0; f44 += f4C; func_8004B414; pos.y = func_80048E6C, f20 rebuilt. A hit with mask 0xF00 turns f56 by 0x800 and restores pos and fix from pos2 and fix2. When pos.y is greater than pos2.y by more than 0x20: pos and fix restored, f09 = 4, the halfword at +0xA = 0, fAC = fAD, return; when pos.y is less than pos2.y by more than 0x20, f56 turned by 0x800 and pos and fix restored. When f80 (as unsigned) <= 0x1E847 and func_80031DCC (fix, f56, 0x40, the player's fix, the player's rot.y, 0x400) is nonzero: f09 = 5, +0xA = 0, fAC = fAD, return. With sub flags mask 0x10 clear: sub flags = (flags | 1) & 0xFFDF. */
-void func_80108F90(StgRec *r) {
+/* State 2 of the kind actor's f09 table (st09 D_8011DF94; the update calls it each frame). Chases the player: like
+ * Stg_kind_actor_wander, but turns toward the player (func_80031BEC, limit 0x30) instead of by a fixed step; a drop sends it to
+ * f09 = 4. Within distance 0x1E847 and facing the player (func_80031DCC) it goes to f09 = 5 (the leap). */
+void Stg_kind_actor_chase(StgRec *rec) {
     Stg09Tail *s;
     PL_WORK *pl;
     s32 hit;
     s32 d;
 
-    s = (Stg09Tail *)((u8 *)r + 0x348); /* PS1-layout */
+    s = (Stg09Tail *)((u8 *)rec + 0x348); /* PS1-layout */
     pl = (PL_WORK *)D_800B51B0;
-    switch (r->state) {
+    switch (rec->state) {
     case 0:
-        r->state = 1;
-        r->fAC = 2;
-        r->f44 = 0x100;
-        r->f4C = 0x10;
+        rec->state = 1;
+        rec->fAC = 2;
+        rec->f44 = 0x100;
+        rec->f4C = 0x10;
         s->f4 = 0xC;
-        r->f350 = 0;
+        rec->f350 = 0;
         /* fall through */
     case 1:
         s->f4--;
         if (s->f4 < 0) {
-            r->f44 = 0x100;
+            rec->f44 = 0x100;
             s->f4 = 0xC;
         }
-        r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, 0x30)) & 0xFFF;
-        func_8002FEA4((u8 *)r, (u8)r->fA6, 0, 0);
-        r->f44 = r->f44 + r->f4C;
-        hit = func_8004B414((u8 *)r);
-        r->pos.y = func_80048E6C((u8 *)r);
-        r->f20 = (u32)(s32)r->pos.y << 0x10;
+        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x30)) & 0xFFF;
+        func_8002FEA4((u8 *)rec, (u8)rec->fA6, 0, 0);
+        rec->f44 = rec->f44 + rec->f4C;
+        hit = func_8004B414((u8 *)rec);
+        rec->pos.y = func_80048E6C((u8 *)rec);
+        rec->f20 = (u32)(s32)rec->pos.y << 0x10;
         if ((hit & 0xF00) != 0) {
-            r->f56 = (r->f56 + 0x800) & 0xFFF;
-            ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
-            ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
+            rec->f56 = (rec->f56 + 0x800) & 0xFFF;
+            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         }
-        d = r->pos.y - ((StgMove *)r)->pos2.y;
+        d = rec->pos.y - ((StgMove *)rec)->pos2.y;
         if (d > 0x20) {
-            ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
-            ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
-            r->f09 = 4;
-            *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout: the state byte and the byte after it; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
-            r->fAC = r->fAD;
+            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
+            rec->f09 = 4;
+            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: the state byte and the byte after it; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+            rec->fAC = rec->fAD;
             return;
         }
-        if ((d < 0 ? ((StgMove *)r)->pos2.y - r->pos.y : d) > 0x20) { /* |pos.y - pos2.y| */
-            r->f56 = (r->f56 + 0x800) & 0xFFF;
-            ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
-            ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
+        if ((d < 0 ? ((StgMove *)rec)->pos2.y - rec->pos.y : d) > 0x20) { /* |pos.y - pos2.y| */
+            rec->f56 = (rec->f56 + 0x800) & 0xFFF;
+            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         }
-        if ((u32)r->f80 <= 0x1E847) {
-            if (func_80031DCC((VECTOR *)&((StgMove *)r)->fix, r->f56, 0x40, (VECTOR *)&pl->fix, pl->rot.y, 0x400) != 0) {
-                r->f09 = 5;
-                *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout: the state byte and the byte after it; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
-                r->fAC = r->fAD;
+        if ((u32)rec->f80 <= 0x1E847) {
+            if (func_80031DCC((VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x40, (VECTOR *)&pl->fix, pl->rot.y, 0x400) != 0) {
+                rec->f09 = 5;
+                *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: the state byte and the byte after it; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+                rec->fAC = rec->fAD;
                 return;
             }
         }
@@ -1808,33 +1818,35 @@ void func_80109260(StgRec *r) {
     }
 }
 
-/* State 0xFF: waits for Sce_flag_test of the halfword at +0x37C to be nonzero, then f00 |= 2, sub flags |= 6, and runs state 0. State 0: state 1, fAC = 4; with sub flags mask 0x40 set: f44 = (halfword at sub +2 & 3) << 7, f46 = (1 - (that & 0x30)) << 4, f4E = (((that >> 3) & 6) + 1) << 4, flag mask 0x40 cleared; else f44 = 0x200, f46 = -0x100, f4E = 0x40, f56 &= 0xFFF. Then sub f4 = 0x10, f6 = 0, the halfword at sub +8 = 0, sub flags &= 0xFFD7; falls through. State 2: sub f4 counts down; when negative: state 1, f44 = 0x88, f46 = -0xF0, f4E = 0x30. Every state that gets here (0 and 0xFF by falling through, 1 and 2) then does func_8002FEA4 (f44, f46, 0), f46 += f4E, func_8004B414; a hit with mask 0xF00 sets f44 = 0; with mask 0x1000, sub f6 is incremented: at 1, state 2, fAC = 5, f44 = 0xF0, f46 = 0, f4E = 0, f4 = 2; else sub flags |= 9. */
-void func_801095E8(StgRec *r) {
-    StgTail348 *s = (StgTail348 *)((u8 *)r + 0x348); /* PS1-layout */
+/* State 4 of the kind actor's f09 table (st09 D_8011DF94; the update calls it each frame). Falls: moves by f44/f46 with the
+ * gravity f4E (a launch from group flag 0x40 or a default drop) until func_8004B414 reports the ground (mask 0x1000); the first
+ * landing bounces once (animation 5), a later one sets group flags 9. Phase 0xFF first waits for the scene flag at +0x37C. */
+void Stg_kind_actor_fall(StgRec *rec) {
+    StgTail348 *s = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
     s32 v;
 
-    switch (r->state) {
+    switch (rec->state) {
     case 0xFF:
-        if (Sce_flag_test(*(u16 *)((u8 *)r + 0x37C)) == 0) { /* PS1-layout */
+        if (Sce_flag_test(*(u16 *)((u8 *)rec + 0x37C)) == 0) { /* PS1-layout */
             return;
         }
-        r->f00 |= 2;
+        rec->f00 |= 2;
         s->flags |= 6;
         /* fall through */
     case 0:
-        r->state = 1;
-        r->fAC = 4;
+        rec->state = 1;
+        rec->fAC = 4;
         if (s->flags & 0x40) {
-            r->f44 = (*(u16 *)((u8 *)s + 2) & 3) << 7; /* PS1-layout */
+            rec->f44 = (*(u16 *)((u8 *)s + 2) & 3) << 7; /* PS1-layout */
             /* PS1-layout: +0x2 */
-            r->f46 = (s32)((u32)(-(*(u16 *)((u8 *)s + 2) & 0x30) + 1) << 4);
-            r->f4E = (((*(u16 *)((u8 *)s + 2) >> 3) & 6) + 1) << 4;
+            rec->f46 = (s32)((u32)(-(*(u16 *)((u8 *)s + 2) & 0x30) + 1) << 4);
+            rec->f4E = (((*(u16 *)((u8 *)s + 2) >> 3) & 6) + 1) << 4;
             s->flags &= 0xFFBF;
         } else {
-            r->f44 = 0x200;
-            r->f46 = -0x100;
-            r->f4E = 0x40;
-            r->f56 &= 0xFFF;
+            rec->f44 = 0x200;
+            rec->f46 = -0x100;
+            rec->f4E = 0x40;
+            rec->f56 &= 0xFFF;
         }
         s->f4 = 0x10;
         s->f6 = 0;
@@ -1844,10 +1856,10 @@ void func_801095E8(StgRec *r) {
     case 2:
         s->f4 -= 1;
         if (s->f4 < 0) {
-            r->state = 1;
-            r->f44 = 0x88;
-            r->f46 = -0xF0;
-            r->f4E = 0x30;
+            rec->state = 1;
+            rec->f44 = 0x88;
+            rec->f46 = -0xF0;
+            rec->f4E = 0x30;
         }
         /* fall through */
     case 1:
@@ -1855,20 +1867,20 @@ void func_801095E8(StgRec *r) {
     default:
         return;
     }
-    func_8002FEA4((u8 *)r, r->f44, r->f46, 0);
-    r->f46 += r->f4E;
-    v = func_8004B414((u8 *)r);
+    func_8002FEA4((u8 *)rec, rec->f44, rec->f46, 0);
+    rec->f46 += rec->f4E;
+    v = func_8004B414((u8 *)rec);
     if (v & 0xF00) {
-        r->f44 = 0;
+        rec->f44 = 0;
     }
     if (v & 0x1000) {
         s->f6 += 1;
         if (s->f6 == 1) {
-            r->state = 2;
-            r->fAC = 5;
-            r->f44 = 0xF0;
-            r->f46 = 0;
-            r->f4E = 0;
+            rec->state = 2;
+            rec->fAC = 5;
+            rec->f44 = 0xF0;
+            rec->f46 = 0;
+            rec->f4E = 0;
             s->f4 = 2;
         } else {
             s->flags |= 9;
@@ -1876,8 +1888,11 @@ void func_801095E8(StgRec *r) {
     }
 }
 
-/* The word at +0x35C having mask 0x02000000 sets f350 = 0. State 0: state 1, fAC = 7, sub f4 = 9, sub f8 = byte +0xA of the record D_80098844[f02] translates to, sub flags &= 0xFFDF; falls through. State 1: sub f4 counts down; when negative, state 2, fAC = 8, f4 = 0xB and falls through; else func_8002FEA4 (-0x50, 0, 0), func_8004B414, pos.y = func_80048E6C, f20 rebuilt, pos and fix restored from pos2 and fix2 when pos.y moved more than 0x20, and return. State 2: sub f4 counts down; when negative: state 3, fAC = 9, f4 = -3, func_8002FEA4 (0x640, -0x5A0, 0), func_8004B414, sound 0xBA at pos. State 3: sub f4 counts up; pos.y -= f4 * f4 * 4 while f4 is negative, += after; f20 rebuilt; func_8002FEA4 (0x370, 0, 0); func_8004B414; mask 0xF00 sets f44 = 0; mask 0x1000: state 4, fAC = 0xA, f4 = 0xA, f8 = 0. After that, on every state-3 pass whatever the hits were, when the sub word at +0x35C has mask 0x02000000: f09 = 4, the halfword at +0xA = 0, f56 += 0x800 (masked 0xFFF), sub f8 = 0, return. State 4: func_8002FEA4 (0xA0, 0, 0), func_8004B414, the pos.y reset and restore as in state 1; sub f4 counts down; when <= 0, sub flags |= 1. */
-void func_8010981C(StgRec *rec) {
+/* State 5 of the kind actor's f09 table (st09 D_8011DF94; the update calls it each frame). Leaps at the player: crouches
+ * (animation 7, 9 frames) while backing off, jumps (animation 9, func_8002FEA4 0x640/-0x5A0, sound 0xBA), flies forward on a
+ * parabola until it lands (mask 0x1000), then slides for 0xA frames and sets group flag 1. A wall hit in the air sends it to f09 =
+ * 4 turned round. */
+void Stg_kind_actor_leap(StgRec *rec) {
     Stg09Tail *sub;
     s32 hit;
 

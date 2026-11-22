@@ -1468,12 +1468,11 @@ void func_80102EC0(u8 *rec) {
     *(u32 *)&rec[0x24] = (u32)*(s16 *)&rec[0x18] << 0x10; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
 }
 
-/* Per-frame step of a stage object with the group at +0x328 (St1dRec328) that drives two children (the records whose addresses sit at +0x36C and +0x370, freed by Stg_obj_links_release): saves the animation index (fAD = fAC),
- * the position, vector and rotation (pos2, fix2, rot2), sets the shade f15E, re-seeds f32A from rand() and runs the mode handler D_80114BA0[f08]. A changed animation
- * index is applied with func_80032304, else func_80032538 steps the animation; the turn rate at +0x3C goes to the scratchpad halfword 0x13A and func_8003346C runs.
- * Then, twice (the index lives in the group at +0x4C), the object is turned by the rate, moved by func_8002FEA4 using D_80114BF8[i] and its position copied to the
- * child i (halfwords +0x1C/+0x1E/+0x20 of the child), and put back. With bit 1 of f00 and flag 4 of the group the shadow record (position raised by 0x1E) is queued. */
-void func_80102F24(ObjHdr *h) {
+/* The linked-object actor's per-frame entry (the one-word kind table st1d D_80114080): saves the motion block, runs its mode
+ * handler (D_80114BA0[f08]: Stg_obj_init_links, Stg_obj_links_step_head_track, ...), steps or restarts its animation
+ * (func_80032538 / func_80032304) and draws it (func_8003346C). Then moves each of its two linked records to the point
+ * D_80114BF8[i] turned by its heading, and queues func_800341BC above f180[0] when f00 mask 0x02 and group flag 0x04 are set. */
+void Stg_obj_links_update(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     St1dRec328 *sub;
     u8 *child;

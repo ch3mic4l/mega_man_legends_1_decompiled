@@ -8622,3 +8622,21 @@ The `Stg_throwable_run` purpose lines now name the `PS1_FN` table each copy call
 Named 38 finished main functions (3,648 linked bytes) and 12 data symbols. Clarified comments or local identifiers in 11 more functions.
 The [Names table](naming.md#names) records the evidence for these names. The applied names, deferred proposals and checks are in
 `.team/m7-mainname10-r1-report.md`.
+## m7-stgpair2 r1
+
+- Named 27 more stage families of 2 or 3 identical copies, all MATCHING: 25 of 2 copies and 2 of 3, which is 56 functions
+  and 26,944 linked bytes (12,744 B counting one copy per family). The rows are in `docs/naming.md`, section "m7-stgpair2 r1".
+- Kinds named through their tables:
+  - The st00/st09 kind actor's f09 states (`Stg_kind_actor_wait`, `_wander`, `_chase`, `_fall`, `_leap`).
+  - The st0b/st0d aim object's path states (`Stg_aim_state_follow_path`, `Stg_aim_load_path_step`).
+  - The st1a/st1d gunner (`Stg_gunner_update` and two attack pickers).
+  - The st09/st1d actor with children (`Stg_actor_with_children_*`) and `Stg_obj_links_update`.
+  - The st09/st14/st1d charge and back-off states.
+  - The st00/st09 floor trigger, the door of `docs/emulator.md` (`Stg_tile_trigger_update`, `_init`, `_close`).
+  - The st03/st05 roaming actor (`Stg_roamer_init`, `_step`, `_release`, and the f09 behaviours `_idle`, `_spin`, `_launch_child`).
+- Skipped by section (`tools/branchclash.py`), names kept as proposals:
+  - st09 `func_80117E6C` / st14 `func_8010178C` -> `Stg_watch_spawn_list` (swfix renames a callee in its body).
+  - st03 `func_80105178` / st05 `func_80107E08` -> `Stg_roamer_frame` (lane6 edits `src/pc/functest/st05_func_8010A9EC.c`).
+- History docs (`docs/hard*.md`, `docs/pc-card-t9.md`, old `docs/claims.md` rows) keep the address names.
+- The stgfn2 FUNCTIONAL leftovers are unchanged: st13 and st14 `func_8010D9F8` are stale st0e tails, and st03 `func_8010D3E4`
+  hits the ptrorder file-growth stop.

@@ -2143,7 +2143,7 @@ void Stg_init_actor_record(u8 *p) {
     actor->f00 |= 2;
     actor->f0F = actor->f03 & 0xF;
     group = (u8 *)actor + 0x348; /* PS1-layout: the group at +0x348 */
-    tmr = (StgTmr *)((u8 *)actor + 0x1D8); /* PS1-layout: the state timer record at +0x1D8, taken up front like the group, as the sibling steps do (func_8010BAEC, func_8010C070) */
+    tmr = (StgTmr *)((u8 *)actor + 0x1D8); /* PS1-layout: the state timer record at +0x1D8, taken up front like the group, as the sibling steps do (st1d Stg_gunner_update, Stg_gunner_attack_step) */
     func_8002F9C4((u8 *)actor, (u8 *)actor + 0xF); /* PS1-layout: the address of f0F as a byte pointer */
     actor->f158 = 0x02000200;
     /* device: cast word store at +0x15C, refused 2026-11-04 */
@@ -2179,20 +2179,12 @@ void Stg_init_actor_record(u8 *p) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_init_actor_record);
 #endif
 
-/* Per frame: sets or clears mask 0x10 of the byte at +0x3B4 from func_8003648C(rec + 0x360, rec)
- * being nonzero, and decrements the halfword at +0x3AE when it is nonzero. When the low 24 bits
- * of the word at +0x350 (dmg) are nonzero: saves f6E in fB2 and subtracts dmg from f6E. If f6E
- * is then 0 or below, it clears mask 0x08 of the byte at +0x3B4, sets fAC = 9, f09 = 5, fAD = 9,
- * calls func_800322A8(rec, fAC, 0) and clears f1D8 and the byte at +0x1DD. Otherwise it adds dmg
- * to the halfword at +0x3AE; when mask 0x04 of the byte at +0x3B4 is clear and the sum is at
- * least 0x10 times byte 9 of the D_80098844[f02] record, it sets that mask, clears the halfword,
- * sets fAC = 9, f09 = 4, state = 0, fAD = 9, calls func_800322A8 and func_8001A050(0xA2, &pos);
- * else it calls func_8001A050(0xA0, &pos) and, when f09 is not 2 or 4, sets f09 = 3 (and fAC =
- * fAD = 1 with func_800322A8 when fAC is 0). That branch ends with f15E = 0x7FFF. Then calls
- * D_80131F20[f09], func_80032488, func_8004B414 and func_80048E6C (pos.y = result, f20 = it <<
- * 16), func_8002C8CC when mask 0x02 of f00 is set, and func_800341BC when mask 0x08 of the byte
- * at +0x3B4 is set. */
-void func_801101F4(u8 *h) {
+/* Slot 1 (the per-frame update) of the gunner's mode table (st1a D_80131F14; slot 0 Stg_init_actor_record). Takes the hit damage
+ * at +0x350 from f6E: at 0 or below it goes to Stg_gunner_defeat_bursts (f09 5); else a build-up past 0x10 x descriptor byte 9
+ * sends it to Stg_gunner_recover_to_attack (f09 4, sound 0xA2), a lighter hit to Stg_gunner_face_player (f09 3, sound 0xA0). Then
+ * runs its f09 state (D_80131F20), steps its animation and ground height, and calls func_8002C8CC (f00 mask 0x02) and the near-
+ * object append func_800341BC (+0x3B4 mask 0x08). */
+void Stg_gunner_update(u8 *h) {
     StgRec *rec = (StgRec *)h;
     u8 *s1;
     u8 *s2;
@@ -2558,10 +2550,10 @@ void Stg_gunner_pick_attack(StgRec *obj) {
     }
 }
 
-/* When f0B is 0, clears f1DC and f0E. If (f3B2 & 0xF) < 5 it sets fAC = fAD = 2 and f0B = 1,
- * else it sets fAC = fAD = 3 and f0B = 2 (the following (f3B2 & 7) < 0xA test is always true, so
- * the fAC = 6, f0B = 3 arm never runs). Each arm then calls func_800322A8(rec, fAC, 0). */
-void func_80110CF4(StgRec *rec) {
+/* Entry 1 of the gunner's attack-pattern table (by f03; st1a D_80131F38, called by Stg_gunner_attack_step): with f0B 0, picks the
+ * single (f0B 1, animation 2) or burst (f0B 2, animation 3) pattern from f3B2's low nibble (below 5: single). Its volley arm is
+ * unreachable (a (f3B2 & 7) < 0xA test). */
+void Stg_gunner_pick_attack_no_volley(StgRec *rec) {
     u32 choice_bits;
 
     if (rec->f0B == 0) {
@@ -2588,10 +2580,9 @@ void func_80110CF4(StgRec *rec) {
     }
 }
 
-/* When f0B is 0, clears f1DC and f0E, then picks from k = f3B2 & 7. A k below 4 sets fAC = fAD =
- * 2 and f0B = 1, 4 and 5 set fAC = fAD = 3 and f0B = 2, and 6 and 7 set fAC = fAD = 6 and f0B =
- * 3. Each arm then calls func_800322A8(rec, fAC, 0). */
-void func_80110D8C(StgRec *obj) {
+/* Entry 2 of the gunner's attack-pattern table (by f03; st1a D_80131F38, called by Stg_gunner_attack_step): with f0B 0, picks from
+ * f3B2 & 7 the single (0-3: f0B 1, animation 2), burst (4-5: f0B 2, animation 3) or volley (6-7: f0B 3, animation 6) pattern. */
+void Stg_gunner_pick_attack_mostly_single(StgRec *obj) {
     u32 k;
 
     if (obj->f0B == 0) {

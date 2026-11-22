@@ -4,14 +4,14 @@
  *   - byte 0 |= 6 is stored in the delay slot of func_8002F9C4(rec, 0): that store is visible to the callee, the ones below are not;
  *   - then the halfword +0x44 = 0x100, the word +0xB4 = 0x808080, the word +0x10 = 0, the halfwords +0x46 and +0x48 = 0;
  *   - arg1 +0x10 = (s16)[+0x44] << 16, +0x14 = (s16)[+0x48] << 16, +0x20 = (s16)[+0x56] << 16; arg1 +0x2C = D_8011B788 (0x8011B788) when byte 3 == 1, else D_8011B9EC (0x8011B9EC);
- *   - func_801123C0(rec, arg1) (the real C; the model reimplements it: it copies five halfwords of the table entry and divides three 16.16 numbers by the halfword +8 of the entry);
+ *   - Stg_aim_load_path_step(rec, arg1) (the real C; the model reimplements it: it copies five halfwords of the table entry and divides three 16.16 numbers by the halfword +8 of the entry);
  *   - the words +0xBC, +0xC0, +0xC4, +0xC8 = 0;
  *   - func_80031618() twice. A non-NULL first record gets bytes [0] = 1, [2] = 0x15, [3] = 0, [0xD] = 0, [0xC] = rec byte 1, [6] |= 0x20; a non-NULL second one [2] = 0x15, [0] = 1, [3] = 1, [0xC] = rec byte 1,
  *     [6] |= 0x20 (its byte 0xD is NOT written);
  *   - Stg_rowtab_create(rec, 2, rec + 0x14) (the target also passes two more words, which the 3-parameter function ignores: the test cannot see them); arg1 +0x28 = its result;
  *   - byte 9 = 0, byte 8 = byte 8 + 1.
  *
- * The test runs the REAL func_80031618, Stg_rowtab_create, func_80031418 and func_801123C0 (the fx pool of 64 records at D_800A3B40 with the in-use words D_80098838[0..1], the row-table pool D_8009F108 of 16 slots
+ * The test runs the REAL func_80031618, Stg_rowtab_create, func_80031418 and Stg_aim_load_path_step (the fx pool of 64 records at D_800A3B40 with the in-use words D_80098838[0..1], the row-table pool D_8009F108 of 16 slots
  * of 0x3C0 bytes with the in-use word D_800987E8 - always with a free slot: with a full pool the asm stores through NULL), and records func_8002F9C4 through the generic hook (ft_gen_hook), snapshotting the first 0x160
  * bytes of the record at the call. The fx pool is tried with free records, one free record (the second func_80031618 returns NULL) and none. The two table entries get a divisor (the halfword at +8) that is neither 0 nor 0xFFFF
  * (x86 idiv traps on both). Expectations. (1) By construction (neither the C nor the model): the call is func_8002F9C4(rec, 0) and sees byte 0 | 6 and the old halfword +0x44; the fx records are the first free ones and
@@ -34,7 +34,7 @@
 #include <string.h>
 
 void st0b__Stg_aim_state_start(StgRec *rec, s32 *aim);
-void __real_st0b__func_801123C0(u8 *owner, u8 *aim);
+void __real_st0b__Stg_aim_load_path_step(u8 *owner, u8 *aim);
 u8 *__real_st0b__Stg_rowtab_create(u8 *owner, s8 count, s32 first);
 
 #define POOL_OFF 0x0009F108u  /* D_8009F108: 16 slots of 0x3C0 bytes */
@@ -95,7 +95,7 @@ static long long gen(int kind, long long a, long long b, long long c) {
     if (kind == FTG_ST0B_ROWTAB)
         return (intptr_t)__real_st0b__Stg_rowtab_create((u8 *)(intptr_t)a, (s8)b, (s32)c);
     if (kind == FTG_ST0B_23C0) {
-        __real_st0b__func_801123C0((u8 *)(intptr_t)a, (u8 *)(intptr_t)b);
+        __real_st0b__Stg_aim_load_path_step((u8 *)(intptr_t)a, (u8 *)(intptr_t)b);
         return 0;
     }
     if (kind == FTG_F9C4)
@@ -167,7 +167,7 @@ static void sp_model(u8 *img, Log *lg, unsigned flaw) {
     tab = (o[3] == 1) != (flaw == 10) ? TAB1_OFF : TAB2_OFF;
     wr32(a + 0x2C, /* PS1-layout */ PS1_KSEG0_BASE + tab);
 
-    /* func_801123C0 */
+    /* Stg_aim_load_path_step */
     /* PS1-layout: record a at +0x04..+0x1C, record o at +0x44..+0x56, table src at +0..+0xA */
     src = img + tab;
     wr16(a + 4, /* PS1-layout */ (u16)rd16(src + 8));

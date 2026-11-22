@@ -368,7 +368,7 @@ static const struct {
     {"func_800317AC", functest_func_800317AC},
     {"Hud_draw_weapon_gauge", functest_Hud_draw_weapon_gauge},
     {"func_8003AC24", functest_func_8003AC24},
-    {"st00_func_8011216C", functest_st00_func_8011216C},
+    {"st00_Stg_tile_trigger_update", functest_st00_Stg_tile_trigger_update},
     {"st00_func_80111718", functest_st00_func_80111718},
     {"st00_Stg_watch_update", functest_st00_Stg_watch_update},
     {"st00_func_80115B64", functest_st00_func_80115B64},
