@@ -676,15 +676,16 @@ void func_8010129C(StgRec *rec) {
 u8 *func_8001EAE8(u8 *arg0);
 extern s32 D_8010C888;
 
-/* When f10 is 0 - func_8001EAE8(&D_8010C888), func_80017C30(2). Separately, when D_80098A72 is 0 -
- * state &= 0x7F. */
-void func_801012DC(StgRec *rec) {
-    if (rec->f10 == 0) {
+/* Submit the Boat Shop spawn record and start motion group 2
+ * on the cue's first frame. Clear the scene state high bit
+ * once the motion gate is clear. */
+void St0d_step_boat_shop_spawn_cue(StgRec *scene) {
+    if (scene->f10 == 0) {
         func_8001EAE8((u8 *)&D_8010C888);
         func_80017C30(2U);
     }
     if (D_80098A72 == 0) {
-        rec->state &= 0x7F;
+        scene->state &= 0x7F;
     }
 }
 

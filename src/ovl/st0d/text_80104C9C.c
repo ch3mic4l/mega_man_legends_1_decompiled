@@ -103,7 +103,7 @@ void func_80101268(StgRec *arg0);
 void func_8010129C(StgRec *arg0);
 extern s16 D_80098A72;
 extern s32 D_8010C888;
-void func_801012DC(StgRec *arg0);
+void St0d_step_boat_shop_spawn_cue(StgRec *arg0);
 void func_800318D8(u8 *rec);
 void func_8010134C(StgRec *arg0);
 void func_8010146C(StgRec *arg0);
