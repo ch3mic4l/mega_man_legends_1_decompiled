@@ -90,3 +90,4 @@ Stg_lift_slide_to_limit = 0x80102718; // type:func
 Stg_set_camera_by_stage = 0x80102B7C; // type:func
 St14_step_player_scene_and_restore_control = 0x80111E7C; // type:func
 Stg_interactive_object_take_damage = 0x80108C08; // type:func
+Stg_interactive_object_destroy = 0x80108A8C; // type:func

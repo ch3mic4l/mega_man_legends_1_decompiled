@@ -322,8 +322,9 @@ void func_80101BAC(StgRec *r) {
     Stg_interactive_object_take_damage(r);
 }
 
-/* When func_80031618() returns a record: its kind = 5, f2 = 0x80, f3 = 0, the position at its f38 = the position at rec + 0x310; then func_80047148(rec, &rec->pos) and func_80031824(rec). */
-void func_80101C88(StgRec *rec) {
+/* When func_80031618() returns a record: its kind = 5, f2 = 0x80, f3 = 0, the position at its f38 = the position at rec + 0x310; then func_80047148(rec, &rec->pos) and func_80031824(rec).
+ * Slot 4 of the interactive object's f08 table D_8011029C; Stg_interactive_object_take_damage selects it when f6E <= 0 after a hit. */
+void Stg_interactive_object_destroy(StgRec *rec) {
     StgFx *fx = (StgFx *)func_80031618();
 
     if (fx != 0) {

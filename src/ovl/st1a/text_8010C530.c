@@ -522,8 +522,9 @@ void func_8010D2F4(StgRec *rec) {
 
 /* Takes a record from func_80031618(); when it is non-NULL it sets its kind = 5, f2 = 0x80, f3 =
  * 0 and f38 = the position at +0x310 of rec, then calls func_80047148(rec, &pos) and
- * func_80031824(rec). */
-void func_8010D3D0(StgRec *obj) {
+ * func_80031824(rec).
+ * Slot 4 of the interactive object's f08 table D_80131E18; Stg_interactive_object_take_damage selects it when f6E <= 0 after a hit. */
+void Stg_interactive_object_destroy(StgRec *obj) {
     StgFx *fx = (StgFx *)func_80031618();
 
     if (fx != 0) {

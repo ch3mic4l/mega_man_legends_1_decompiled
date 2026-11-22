@@ -370,8 +370,9 @@ void func_801089B0(StgRec *r) {
 
 /* fx = func_80031618(); when it is non-NULL: fx->kind = 5, f2 = 0x80, f3 = 0, f38 = the StgPos
  * at +0x310 of the record, then func_80047148(rec, &rec->pos) and func_80031824(rec).
- * Nothing happens when fx is NULL. */
-void func_80108A8C(StgRec *rec) {
+ * Nothing happens when fx is NULL.
+ * Slot 4 of the interactive object's f08 table D_80115AFC; Stg_interactive_object_take_damage selects it when f6E <= 0 after a hit. */
+void Stg_interactive_object_destroy(StgRec *rec) {
     StgFx *fx = (StgFx *)func_80031618();
 
     if (fx != 0) {
