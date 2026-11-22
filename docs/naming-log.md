@@ -8779,3 +8779,22 @@ Other names remain proposals where callers or fixtures are claimed or call contr
 The unsigned stage choice masks matched all 312 linked bytes in
 scratch. The snapshot rename still reaches claimed callers and fixtures.
 See `.team/m7-mainname12-r1-report.md` for the evidence and review range.
+## m7-fnname5fix r1
+
+Fix round for m7-fnname5 r1 (review `m7-fnname5-r1-review.md`). `tools/namepreflight.py` over the m7-fnname5 range found every
+one of its 23 renames reaching claim rows still open at the rename's parent: each rename moved its functest in `src/pc/functest/`
+(a directory decomp's m7-mainr1 r1 and lane3's m7-segroute3 r1 rows cover), and most also touched files lane1 (m7-stgsingle*,
+m7-mainname*), lane4 (m7-stgsingle2..13) or lane6 (m7-padb3) hold. So all 23 are reverted to proposals in new commits, one per
+original rename group, each byte-identical with its functests passing; their rows in `docs/naming.md` say `(proposed)` and list
+the claims. `Pool_flush_pending_frees` also crossed lane6's sections in st09 `text_801178B4.c` and st14 `text_801011D4.c`.
+The reverts of the two mixed-unit commits (bca96d17f5, 7c9125f10d) leave no reapplied rename, so no historical claim or hard-log
+hunk is left in the range. Fixed in the rows: `func_8005382C` takes its offset table unless the low byte of `entry` is 0xFF; each spawn
+kind of `func_8002EA50` takes a slot from its own pool. The comments-only commit for `func_80067E6C` stays.
+## m7-stgsingle15 r1
+
+Named 22 single-overlay functions covering 3,428 linked bytes. st10 has 1 (512 B),
+st14 has 5 (584 B), st17 has 8 (1,084 B), st1a has 5 (904 B), and st1b has 3 (344 B).
+Clarified comments and locals in the Lake Ruins pickup callback and Flutter facing
+dialogue. Separate overlay commits verified the typed forms against the original
+linked bytes. The [Names table](naming.md#names) records the callers and dispatch
+entries. The lane report records the proposal and claim holds and the shared families.
