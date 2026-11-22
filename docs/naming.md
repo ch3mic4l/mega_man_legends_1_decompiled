@@ -600,6 +600,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st05 0x8011F5A0` | `St05_step_animation_block_cue` | func | Behaviour (m7-stgsingle14 r1). func_8011EBAC calls this after the animation-state table. Cue tables D_80131B44, D_80131B54 and D_80131B64 have eight halfwords each. The masked index selects at most slot 5. Stg_step_animation_block uses the updated cue when f10 differs from f12. |
 | `st05 0x8010BF3C` | `St05_step_offset_actor_animation_13` | func | Behaviour (m7-stgsingle14 r1). D_80130B08[1] via func_8010BD0C, the actor step called by St05_init_offset_actor. The per-frame handler reloads an animation when its ID changes. |
 | `st00 0x801014EC` | `Title_step_cue_04_position_actor` | func | Behaviour (m7-stgsingle14 r1). Title cue D_8011BA4C + 0x24 follows header 0x00AD0400. The scene loads slot 1, class 0x40 kind 8 from D_8011B388, into f28. |
 | `st00 0x80101528` | `Title_step_cue_05_spawn_effect` | func | Behaviour (m7-stgsingle14 r1). Title cue D_8011BA4C + 0x2C follows header 0x00500500. func_80031618 allocates the same 0x48-byte pool used by StgFx. |

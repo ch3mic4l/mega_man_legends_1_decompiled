@@ -2961,7 +2961,7 @@ extern u32 D_80137F88;
 /* ObjCall step for the object set up by Stg_init_animation_block.
  * Snapshots motion, animation and cue state before dispatching the current
  * state handler. D_80137F88..D_80137F8C must be set before dispatch for
- * func_8011F5A0. Steps or restarts the animation and plays changed cues. */
+ * St05_step_animation_block_cue. Steps or restarts the animation and plays changed cues. */
 void Stg_step_animation_block(ObjHdr *header) {
     StgRec *obj = (StgRec *)header;
     StgAnimBlk *animation = (StgAnimBlk *)((u8 *)obj + 0x500); /* PS1-layout */
@@ -3034,13 +3034,13 @@ void Stg_init_animation_block(StgRec *rec) {
     func_8011EBAC(rec);
 }
 
-void func_8011F5A0(StgRec *arg0);
+void St05_step_animation_block_cue(StgRec *arg0);
 extern u32 D_80131B1C[];
 
-/* Calls the handler that the table D_80131B1C holds at the byte f09 with the record, then func_8011F5A0(rec). */
+/* Calls the handler that the table D_80131B1C holds at the byte f09 with the record, then St05_step_animation_block_cue(rec). */
 void func_8011EBAC(StgRec *obj) {
     PS1_FN(StgFn, D_80131B1C[obj->f09])(obj);
-    func_8011F5A0(obj);
+    St05_step_animation_block_cue(obj);
 }
 
 /* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of func_8003187C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
@@ -3398,23 +3398,23 @@ void Stg_step_animation_state(StgRec *actor) {
     }
 }
 
-/* Steps the animation block at +0x500. When D_80137F84 differs from D_80137F8C, or the masks 4 of its flags f00 and f02 differ, the
- * index f0A is cleared. When the mask 4 of f00 is set: if f0A is a multiple of 3, f10 is set to the halfword that the address
- * in D_80137F84 holds at f0A / 3; then f0A is moved up by 1 and masked with 0xF. */
-void func_8011F5A0(StgRec *obj) {
-    StgAnimBlk *q = (StgAnimBlk *)((u8 *)obj + 0x500); /* PS1-layout */
-    /* NEEDED (formlint): reread `q->f00` x2 cached in a new local of the field's own type: 18 differing lines,
+/* Reset the cue index when the table or mask 0x04 changes.
+ * While the mask is active, read one cue every three ticks
+ * from the current table and wrap the index at 16. */
+void St05_step_animation_block_cue(StgRec *actor) {
+    StgAnimBlk *animation = (StgAnimBlk *)((u8 *)actor + 0x500); /* PS1-layout */
+    /* NEEDED (formlint): reread `animation->f00` x2 cached in a new local of the field's own type: 18 differing lines,
      * size 192 -> 180 B. */
-    if ((D_80137F84 != D_80137F8C) || ((q->f00 ^ q->f02) & 4)) {
-        q->f0A = 0;
+    if ((D_80137F84 != D_80137F8C) || ((animation->f00 ^ animation->f02) & 4)) {
+        animation->f0A = 0;
     }
-    if (q->f00 & 4) {
+    if (animation->f00 & 4) {
         /* NEEDED (formlint): cast `(s16)` removed (expression): 22 differing lines, size 192 -> 220 B. */
-        if ((s16)q->f0A % 3 == 0) {
+        if ((s16)animation->f0A % 3 == 0) {
             /* NEEDED (formlint): cast `(s16)` removed (expression): 23 differing lines, size 192 -> 216 B. */
-            q->f10 = PS1_P(u16, D_80137F84)[(s16)q->f0A / 3];
+            animation->f10 = PS1_P(u16, D_80137F84)[(s16)animation->f0A / 3];
         }
-        q->f0A = (q->f0A + 1) & 0xF;
+        animation->f0A = (animation->f0A + 1) & 0xF;
     }
 }
 
