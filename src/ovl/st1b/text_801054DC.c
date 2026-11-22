@@ -383,8 +383,9 @@ void func_80105E94(StgRec *obj) {
     PS1_FN(StgFn, D_8010E708[obj->f08])(obj);
 }
 
-/* Stg_talk_npc_setup(rec), func_800322A8(rec, 3, rand() & 3), func_80105BF4(rec, 1), func_80105BD4(rec, 0). f46 = -0x10, f74 = 1, pos.y -= 0x50, f20 = pos.y << 16, f08++. Then func_8001A050(0x109, rec pos). */
-void func_80105F30(StgRec *obj) {
+/* Stg_talk_npc_setup(rec), func_800322A8(rec, 3, rand() & 3), func_80105BF4(rec, 1), func_80105BD4(rec, 0). f46 = -0x10, f74 = 1, pos.y -= 0x50, f20 = pos.y << 16, f08++. Then func_8001A050(0x109, rec pos).
+ * Slot 0 of the rise-away actor's two-entry state table D_8010E708 (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109 of the roaming NPC's mode 4. */
+void Stg_npc_rise_away_init(StgRec *obj) {
     u16 pos_y;
     /* NEEDED (formlint plain variants): local next_step: u8 -> u32: 8 differing lines. local
      * next_step: u8 -> s32: 8 differing lines.

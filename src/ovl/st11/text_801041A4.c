@@ -489,8 +489,9 @@ void func_80104B5C(StgRec *obj) {
 }
 
 s32 func_8001A050(s32 arg0, StgPos *arg1);
-/* Stg_talk_npc_setup(obj); func_800322A8(&f00, 3, rand() & 3); func_801048BC(&f00, 1); func_8010489C(&f00, 0); f46 = -0x10; f74 = 1; new_y = pos.y - 0x50 (u16) is stored in pos.y and f20 = (u32)new_y << 16; f08++; func_8001A050(0x109, &pos). */
-void func_80104BF8(StgRec *obj) {
+/* Stg_talk_npc_setup(obj); func_800322A8(&f00, 3, rand() & 3); func_801048BC(&f00, 1); func_8010489C(&f00, 0); f46 = -0x10; f74 = 1; new_y = pos.y - 0x50 (u16) is stored in pos.y and f20 = (u32)new_y << 16; f08++; func_8001A050(0x109, &pos).
+ * Slot 0 of the rise-away actor's two-entry state table D_8010A3FC (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109 of the roaming NPC's mode 4. */
+void Stg_npc_rise_away_init(StgRec *obj) {
     u16 new_y;
     u8 next_state;
 

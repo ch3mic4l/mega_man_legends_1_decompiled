@@ -161,3 +161,4 @@ Stg_step_woods_homing_object = 0x801114D0; // type:func
 Stg_init_woods_homing_object = 0x80111118; // type:func
 Stg_step_woods_homing_object_launch = 0x801112C0; // type:func
 Stg_step_woods_homing_object_turn = 0x801113CC; // type:func
+Stg_npc_rise_away_init = 0x80108228; // type:func

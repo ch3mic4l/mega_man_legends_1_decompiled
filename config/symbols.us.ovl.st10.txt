@@ -153,3 +153,4 @@ Stg_talk_npc_setup = 0x801054B8; // type:func
 Stg_npc_pick_mode_by_distance = 0x80105BBC; // type:func
 Stg_hopper_wait_hit = 0x801017B4; // type:func
 Stg_hopper_chase_player = 0x80101F5C; // type:func
+Stg_npc_rise_away_init = 0x80105FE0; // type:func
