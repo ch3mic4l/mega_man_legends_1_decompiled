@@ -967,8 +967,11 @@ void Stg_actor_with_children_turn_in_place(StgRec *rec) {
     rec->f20 = (u32) ground_height << 0x10;
 }
 
-/* Sets f330 = 0. Switch on state. 0: advances the halfword at +0x36E by 0x40 (mod 0x1000); when (f56 + it) & 0x3FF is 0, sets state = 1 and f32C = 0xF and continues into the code of 1. 1: decrements group f04 (group at +0x328); when it is negative, runs a loop of 2: gets a node from func_80031518 and, when non-null, sets f00 = 1, f02 = 9, f03 = 1, copies pos and fix from rec, sets f64 = (f56 + group f46, plus 0x800 on the second pass) & 0xFFF and calls func_8002FFC4(pos, fix, f64, 0x600, -0x7C0, 0); afterwards state = 0. Then, for every state, pos.y = func_80048E6C(rec) and f20 = pos.y << 16. */
-void func_8010802C(StgRec *rec) {
+/* Entry 2 of the f09 table of the actor with children (st1d D_80114C88; entries 0 and 1 Stg_actor_with_children_turn_in_place and
+ * _defeat): turns its launch angle +0x36E by 0x40 a frame until it lines up on a quarter turn, waits 15 frames, then launches two
+ * kind-9 records from its position in opposite directions (the heading + f46 and that + 0x800; func_8002FFC4, 0x600 out, -0x7C0 up)
+ * and starts over. Stays on the ground. */
+void Stg_actor_with_children_launch_pair(StgRec *rec) {
     StgGrp328 *grp;
     s16 i; /* matching: an s16 loop index (an s32 i changes six listing lines and shrinks the function by 12 bytes); asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
     s32 y;
