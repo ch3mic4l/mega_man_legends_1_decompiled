@@ -14,6 +14,10 @@ repo, and records the source of every name. No name goes into the symbol files w
   (see "Renaming an `INCLUDE_ASM` function" below if one has to be named earlier). Data may be named as soon as its meaning is
   certain, without changing its C type or access shape.
 - Struct and type work is a separate step; a rename changes no type.
+- **Vertical direction: negative Y is up** (world and actor positions, `vy`, velocity and offset fields; `docs/playthrough/1-forest-cardon.md`;
+  `Offset_rotate_y` puts its `up` argument unchanged into `vy`). A name or comment that says rise, fall, up, down, ascend,
+  descend or sink cites the sign it rests on (a positive Y step moves down); when unsure, use a direction-neutral word (`vertical`).
+  (m7-stgsingle13 review, 2026-11-21: four st17 orbit names and two spark comments had the direction swapped.)
 
 ## The naming pass: every finished function (user decision 2026-10-12)
 A function is **finished** when it is MATCHING, or FUNCTIONAL with its equivalence test. Each finished function gets, in its own
