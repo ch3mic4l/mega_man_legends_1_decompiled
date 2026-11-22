@@ -2634,40 +2634,41 @@ void func_8010CAA4(StgRec *r) {
 
 s32 func_8010DA30(StgRec *, s32, s32);
 
-/* Wait 0x1E ticks in the group contact phase. Record the applicable contact result
- * and mark the phase complete for the group motion handler. */
-void func_8010CAAC(StgRec *actor) {
+/* hit = func_8010DA30(rec, 2, 8), called before the switch on f0B. Case 0: f330 = 0x1E, fAC = 0,
+ * f0B = 1. Case 1: f330 -= 1; when it is 0, f0B = 2. Case 2: when mask 0x20 of f32C is set, f32C
+ * |= 0x80, and |= 0x180 instead when mask 0x02 of hit is set; then f32C |= 0x01 (also when mask
+ * 0x20 is clear). Other values: nothing. */
+void func_8010CAAC(StgRec *rec) {
     s32 hit;
-    /* NEEDED: widening ticks_left to u32 or s32 changes 1 instruction line. */
-    u16 ticks_left;
-    u32 flags;
-    St14UpdateGroup *group;
+    u16 left;
+    u16 f32c;
+    u16 *sub;
 
-    group = (St14UpdateGroup *)((u8 *)actor + 0x328) /* PS1-layout */;
-    hit = func_8010DA30(actor, 2, 8);
-    switch (actor->f0B) {
+    sub = (u16 *)((u8 *)rec + 0x328) /* PS1-layout */;
+    hit = func_8010DA30(rec, 2, 8);
+    switch (rec->f0B) {
     case 0:
-        actor->f330 = 0x1E;
-        actor->fAC = 0;
-        actor->f0B = 1;
+        rec->f330 = 0x1E;
+        rec->fAC = 0;
+        rec->f0B = 1;
         return;
     case 1:
-        ticks_left = actor->f330 - 1;
-        actor->f330 = ticks_left;
-        if (((u32) ticks_left << 0x10) == 0) {
-            actor->f0B = 2;
+        left = rec->f330 - 1;
+        rec->f330 = left;
+        if (((u32) left << 0x10) == 0) {
+            rec->f0B = 2;
             return;
         }
         return;
     case 2:
-        flags = actor->f32C;
-        if (flags & 0x20) {
-            actor->f32C = flags | 0x80;
+        f32c = rec->f32C;
+        if (f32c & 0x20) {
+            rec->f32C = (u16) (f32c | 0x80);
             if (hit & 2) {
-                actor->f32C = flags | 0x180;
+                rec->f32C = (u16) (f32c | 0x180);
             }
         }
-        group->flags = group->flags | 1;
+        sub[2] = (u16) (sub[2] | 1);
         break;
     }
 }
