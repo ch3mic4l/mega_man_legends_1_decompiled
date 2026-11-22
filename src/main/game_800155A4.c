@@ -95,7 +95,7 @@ extern s8 D_800C356C[];
 extern s8 D_800C356D[];
 extern u8 D_800C3570;
 void Thread_yield_with_value(s16 value);
-s32 func_800665FC(s32);
+s32 Card_step_screen(s32);
 void Game_step_frame(void);
 void func_8001B314(void);
 void func_80016D0C(u8 *arg0);
@@ -660,7 +660,7 @@ void Game_request_flutter_takeoff(s32 support_result) {
 void Game_save_state(GameRec *rec) {
     switch (rec->sub) {
     case 0:
-        rec->sub += func_800665FC(1);
+        rec->sub += Card_step_screen(1);
         break;
     case 1:
         rec->state = 3;
