@@ -738,10 +738,10 @@ void func_80114BA0(StgRec *obj) {
 
 void func_8002F9C4(u8 *a, u8 *b);
 
-/* Per-frame step of a group 0A actor (the last slot of D_801162FC, the table D_801166A4[0x0A] selects): saves the previous
- * position, fixed-point position, rotation and fAC; on the first frame (f08 0) calls func_8002F9C4 and sets scale 0x200,
- * colour 0x4210 and fAD 0xFF; then runs the mode handler D_80119D50[f09] through func_80114BA0. */
-void St19_step_group_0A_actor(ObjHdr *h) {
+/* Saves the previous position, fixed-point position and rotation (pos2, fix2, rot2) and fAC in fAD. When f08 is 0:
+ * func_8002F9C4, the scale (f158 x/y 0x200, f15C z 0x200 via STG_SET_SCALEZ_COLOUR, then the colour f15E 0x4210, its
+ * own halfword store in the asm), f78 = 0, fAC = 0, fAD = 0xFF, f08++. Then the state handler (func_80114BA0). */
+void func_80114BDC(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
