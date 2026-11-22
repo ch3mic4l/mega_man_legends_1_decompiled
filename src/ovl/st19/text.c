@@ -2512,7 +2512,7 @@ void func_80104F04(StgRec *r) {
     }
 }
 
-void func_800398F8();
+void func_800398F8(s32, u32, u32, s16 *);
 s32 func_8004B414(u8 *);
 
 /* Calls func_8002FEA4(rec, 0, f46, 0) and adds f4E to f46. When func_8004B414(rec) & 0x3000 is
@@ -2529,7 +2529,7 @@ void func_80104F34(StgRec *r) {
         r->fAC = 2;
         r->f09++;
         func_800322A8((u8 *)r, 2, 0);
-        func_800398F8(0xF, 0x7D0, 0x1388, p);
+        func_800398F8(0xF, 0x7D0, 0x1388, ((StgMotionArr *)r)->pos.values);
         r->f334 = 0;
         r->pos.y = (s16) ((u16) r->pos.y + 0x120);
     }
