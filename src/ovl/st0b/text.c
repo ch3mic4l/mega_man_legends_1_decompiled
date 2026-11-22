@@ -527,9 +527,9 @@ void St0b_step_lake_entry_actor_modes(StgHdlRec *handler) {
     StgRec *scene = (StgRec *)handler;
     StgRec *actor;
 
-    /* NEEDED (formlint): caching scene->f24 across the three cases changes 6 lines (108 to 104 B). */
     switch (scene->f10) {
     case 0:
+        /* NEEDED (formlint): caching scene->f24 across the cases changes 6 lines (108 to 104 B). */
         actor = PS1_P(StgRec, scene->f24);
         actor->f09 = 6;
         actor->state = 0;
