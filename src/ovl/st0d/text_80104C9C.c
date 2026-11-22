@@ -105,7 +105,7 @@ extern s16 D_80098A72;
 extern s32 D_8010C888;
 void St0d_step_boat_shop_spawn_cue(StgRec *arg0);
 void func_800318D8(u8 *rec);
-void func_8010134C(StgRec *arg0);
+void St0d_place_boat_shop_entry_actors(StgRec *arg0);
 void func_8010146C(StgRec *arg0);
 void func_801014A8(StgRec *arg0);
 void func_801014F0(StgRec *arg0);

@@ -692,52 +692,48 @@ void St0d_step_boat_shop_spawn_cue(StgRec *scene) {
 
 void func_800318D8(u8 *rec);
 
-/* When f10 is 0 - three records get position, 16.16 copy and f56 values. The f24 record gets pos
- * (0x30, -0x1DD, -0x122), f1C = 0x300000, f20 = 0xFE230000, f24 = 0xFEDE0000, f56 = 0x4E3. The f28
- * record gets pos (0, -0x17D, -0xA0), f1C = 0, f20 = 0xFE830000, f24 = 0xFF600000, f56 = 0xC00.
- * The f2C record gets pos (-0x16, -0x1DD, -0x14C), f1C = 0xFFEA0000, f20 = 0xFE230000, f24 =
- * 0xFEB40000, f56 = 0x7D0. Then func_800318D8 on the f30 record. Separately, when f10 is 0x82 -
- * the f28 record gets pos (0, -0x1DD, -0x7A), f1C = 0, f20 = 0xFE230000, f24 = 0xFF860000, f56 =
- * 0. */
-void func_8010134C(StgRec *rec) {
-    StgRec *t;
+/* Row 1 of script 1 in the Boat Shop entry scene table D_8010CEEC (cue header 0x02440101). On the row's first tick it sets
+ * the position, 16.16 position and heading f56 of the scene's f24, f28 and f2C actors and defers the free of its f30 actor
+ * (func_800318D8); at tick 0x82 it moves the f28 actor again. */
+void St0d_place_boat_shop_entry_actors(StgRec *scene) {
+    StgRec *actor;
 
-    if (rec->f10 == 0) {
-        t = PS1_P(StgRec, rec->f24);
-        t->pos.x = 0x30;
-        t->pos.z = -0x122;
-        t->f1C = 0x300000;
-        t->f24 = 0xFEDE0000;
-        t->pos.y = -0x1DD;
-        t->f20 = 0xFE230000;
-        t->f56 = 0x4E3;
-        t = PS1_P(StgRec, rec->f28);
-        t->pos.y = -0x17D;
-        t->pos.z = -0xA0;
-        t->f20 = 0xFE830000;
-        t->f24 = 0xFF600000;
-        t->pos.x = 0;
-        t->f1C = 0;
-        t->f56 = 0xC00;
-        t = PS1_P(StgRec, rec->f2C);
-        t->pos.x = -0x16;
-        t->pos.z = -0x14C;
-        t->f1C = 0xFFEA0000;
-        t->f24 = 0xFEB40000;
-        t->pos.y = -0x1DD;
-        t->f20 = 0xFE230000;
-        t->f56 = 0x7D0;
-        func_800318D8(PS1_P(u8, rec->f30));
+    if (scene->f10 == 0) {
+        actor = PS1_P(StgRec, scene->f24);
+        actor->pos.x = 0x30;
+        actor->pos.z = -0x122;
+        actor->f1C = 0x300000;
+        actor->f24 = 0xFEDE0000;
+        actor->pos.y = -0x1DD;
+        actor->f20 = 0xFE230000;
+        actor->f56 = 0x4E3;
+        actor = PS1_P(StgRec, scene->f28);
+        actor->pos.y = -0x17D;
+        actor->pos.z = -0xA0;
+        actor->f20 = 0xFE830000;
+        actor->f24 = 0xFF600000;
+        actor->pos.x = 0;
+        actor->f1C = 0;
+        actor->f56 = 0xC00;
+        actor = PS1_P(StgRec, scene->f2C);
+        actor->pos.x = -0x16;
+        actor->pos.z = -0x14C;
+        actor->f1C = 0xFFEA0000;
+        actor->f24 = 0xFEB40000;
+        actor->pos.y = -0x1DD;
+        actor->f20 = 0xFE230000;
+        actor->f56 = 0x7D0;
+        func_800318D8(PS1_P(u8, scene->f30));
     }
-    if (rec->f10 == 0x82) {
-        t = PS1_P(StgRec, rec->f28);
-        t->pos.y = -0x1DD;
-        t->pos.z = -0x7A;
-        t->f20 = 0xFE230000;
-        t->pos.x = 0;
-        t->f1C = 0;
-        t->f24 = 0xFF860000;
-        t->f56 = 0;
+    if (scene->f10 == 0x82) {
+        actor = PS1_P(StgRec, scene->f28);
+        actor->pos.y = -0x1DD;
+        actor->pos.z = -0x7A;
+        actor->f20 = 0xFE230000;
+        actor->pos.x = 0;
+        actor->f1C = 0;
+        actor->f24 = 0xFF860000;
+        actor->f56 = 0;
     }
 }
 
