@@ -1430,6 +1430,9 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle11 r1: st17 `text_80119474.c` scene-controller steps 8011A2FC and 8011A44C | in progress |
 | lane4 | m7-stgsingle11 r1: st14 `text_8010CB98.c` 8010F4F4 and 8010F9F8 boss exit steps and 80111C7C shadow callback | in progress |
 | lane4 | m7-stgsingle11 r1: st19 `text.c` contact callback 80104F34 under D_80117A00[2] and its distance-effect declaration | in progress |
+| lane4 | m7-stgsingle11 r1: st19 80104F34 declaration lines in `text_80107898.c`, `text_8010B7F4.c`, `text_8010F628.c`, `text_801106C4.c`, `text_80112D00.c` and `text_801141F4.c` | in progress |
+| lane4 | m7-stgsingle11 r1: st19 `text_801106C4.c` type 0x1F pair allocator 80111DE4 and its declaration, calls and declaration lines in `text_80112D00.c` and `text_801141F4.c` | in progress |
+| lane4 | m7-stgsingle11 r1: st17 `text.c` transition sequence 80100778, st17 `text_80119474.c` scene handler 8011961C | in progress |
 
 ## Coordination point: `game_80037534.c`
 
