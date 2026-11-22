@@ -194,3 +194,5 @@ St17_step_part_spiral = 0x80103E6C; // type:func
 St17_step_part_velocity_moves = 0x80104498; // type:func
 St17_run_part_velocity_script_0 = 0x80104BBC; // type:func
 St17_run_part_velocity_script_1 = 0x80104D78; // type:func
+St17_start_cd_scene = 0x80116B04; // type:func
+St17_run_cd_scene_script = 0x80116D94; // type:func
