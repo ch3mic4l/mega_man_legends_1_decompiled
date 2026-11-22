@@ -3211,9 +3211,11 @@ void func_80116B7C(StgRec *obj) {
 }
 
 /* The same function as st02's Stg_particle_emitter_step (identical asm: tools/families.py). */
-/* The particle emitter's step: every 8 ticks takes a pool record (func_80031618) at the emitter's position plus a random 0..15 on x
- * and z, copies the emitter's settings into it and runs the particle's step +0x26 times. Stg_particle_emitter_spawn_warmed calls it n
- * times to warm a new emitter up (the precedent is st1a MainGate_step_particle_emitter). */
+/* The particle emitter's step: increments f0B and, only when it then equals 8, tries to take a pool record (func_80031618); on
+ * success it places it at the emitter's position plus a random 0..15 on x and z, copies the emitter's settings into it, runs the
+ * particle's dispatcher +0x26 times, clears +0x26 and resets f0B to 0..3 (rand() & 3). A failed take leaves f0B at 8, so no take is
+ * tried again until the byte wraps round. Stg_particle_emitter_spawn_warmed calls it n times to warm a new emitter up (the precedent
+ * is st1a MainGate_step_particle_emitter). */
 void Stg_particle_emitter_step(StgRec *rec) {
     u8 *p;
     s32 i;
