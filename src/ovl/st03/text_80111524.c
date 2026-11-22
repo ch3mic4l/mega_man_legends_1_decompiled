@@ -1628,36 +1628,38 @@ extern AnimStep D_8011C914[][29];
 extern u8 D_8011CA54[];
 extern u8 D_8011CA4C[];
 extern u8 D_8011CA38[][4];
-/* The same function as st13's func_80114748 (identical asm: tools/families.py). */
-void func_80113EA4(StgRec *rec) {
-    u8 buf[8];
-    s32 res[4];
-    s16 n; /* asm: `sll v0,s3,16; sra s1,v0,16` narrows the counter (s3/s1) that an addiu steps */
-    s32 i;
-    u8 *b;
+/* Mode 1 of the five-tile animation (f08 table D_8011CA5C): for each strip i of five, counts its ticks (+0x11 + i) down and
+ * at 0 takes the next (frame, ticks) entry (+0x0C + i; 0xFF loops). It then rewrites the four U bytes of the strip's UV row
+ * in pair 2 of node f1C or f20 as the base U + frame * 64 (func_8002DC84, Table_copy_row8, func_8002DE04). */
+void Stg_five_tile_anim_step(StgRec *rec) {
+    u8 uvs[8];
+    s32 pair_info[4];
+    s16 strip_count; /* asm: `sll v0,s3,16; sra s1,v0,16` narrows the counter (s3/s1) that an addiu steps */
+    s32 strip;
+    u8 *strip_bytes;
 
-    n = 0; /* narrow s16 counter n with a separate widened copy i, as the original keeps both registers */
+    strip_count = 0; /* narrow s16 counter strip_count with a separate widened copy strip, as the original keeps both registers */
     do {
-        i = n;
-        b = (u8 *)rec + i; /* PS1-layout */
-        /* PS1-layout: b is the byte-strided animation state of sprite i: b[0xC] step index, b[0x11] frame countdown */
-        b[0x11] = b[0x11] - 1;
-        if (b[0x11] == 0) {
-            b[0xC] = b[0xC] + 1; /* PS1-layout */
-            if (D_8011C914[i][b[0xC]].frame == 0xFF) { /* PS1-layout */
-                b[0xC] = 0; /* PS1-layout */
+        strip = strip_count;
+        strip_bytes = (u8 *)rec + strip; /* PS1-layout */
+        /* PS1-layout: strip_bytes is the byte-strided animation state of the strip: strip_bytes[0xC] frame index, strip_bytes[0x11] frame countdown */
+        strip_bytes[0x11] = strip_bytes[0x11] - 1;
+        if (strip_bytes[0x11] == 0) {
+            strip_bytes[0xC] = strip_bytes[0xC] + 1; /* PS1-layout */
+            if (D_8011C914[strip][strip_bytes[0xC]].frame == 0xFF) { /* PS1-layout */
+                strip_bytes[0xC] = 0; /* PS1-layout */
             }
-            b[0x11] = D_8011C914[i][b[0xC]].time; /* PS1-layout */
-            func_8002DC84(res, *(s32 *)((u8 *)rec + D_8011CA54[i] * 4 + 0x1C) /* PS1-layout */, 0, 2);
-            Table_copy_row8(buf, res[2], D_8011CA4C[i]);
-            buf[0] = D_8011CA38[i][0] + ((u32)D_8011C914[i][b[0xC]].frame << 6); /* PS1-layout */
-            buf[2] = D_8011CA38[i][1] + ((u32)D_8011C914[i][b[0xC]].frame << 6); /* PS1-layout */
-            buf[4] = D_8011CA38[i][2] + ((u32)D_8011C914[i][b[0xC]].frame << 6); /* PS1-layout */
-            buf[6] = D_8011CA38[i][3] + ((u32)D_8011C914[i][b[0xC]].frame << 6); /* PS1-layout */
-            func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)res[2]), D_8011CA4C[i], (s32 *)buf);
+            strip_bytes[0x11] = D_8011C914[strip][strip_bytes[0xC]].time; /* PS1-layout */
+            func_8002DC84(pair_info, *(s32 *)((u8 *)rec + D_8011CA54[strip] * 4 + 0x1C) /* PS1-layout */, 0, 2);
+            Table_copy_row8(uvs, pair_info[2], D_8011CA4C[strip]);
+            uvs[0] = D_8011CA38[strip][0] + ((u32)D_8011C914[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
+            uvs[2] = D_8011CA38[strip][1] + ((u32)D_8011C914[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
+            uvs[4] = D_8011CA38[strip][2] + ((u32)D_8011C914[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
+            uvs[6] = D_8011CA38[strip][3] + ((u32)D_8011C914[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
+            func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)pair_info[2]), D_8011CA4C[strip], (s32 *)uvs);
         }
-        n++;
-    } while (n < 5);
+        strip_count++;
+    } while (strip_count < 5);
 }
 
 extern u32 D_8011CA64[];
