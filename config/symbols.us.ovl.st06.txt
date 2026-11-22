@@ -154,3 +154,4 @@ St06_step_scene_effect_model = 0x801157A0; // type:func
 St06_init_texture_u_scroll = 0x8011AD8C; // type:func
 St06_step_player_message_13_cue = 0x80107F24; // type:func
 St06_step_scripted_actor_orbit = 0x8011661C; // type:func
+Stg_init_jittered_quad_effect = 0x801215CC; // type:func
