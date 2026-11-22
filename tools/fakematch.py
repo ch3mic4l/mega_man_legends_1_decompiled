@@ -40,8 +40,9 @@ old and new names' addresses (a symbol row, or the address a default name spells
 renames pass the same checks at the commit that made them; it may return to a default spelling only when that spelling's address
 is its old name's own symbol row there (m7-fmscope1fix). A `Revert "[sym] ..."` commit (one parent, one `This reverts commit S.`
 line) counts as rename-only when every file it changes is the exact inverse of S's patch for that file, it changes no other file,
-it undoes all of S's src/ and config/ files (the symbol row removal included; a docs or tests file of S may stay) and S's own
-step on the function passed the rename proof: the inverse of S's map is applied (m7-linttool1). Anything else in a revert refuses.
+it undoes every file of S outside docs/ and tests/, every hunk (headers, code, functest, the symbol row removal; only a docs or
+tests file of S may stay), S's own step on the function passed the rename proof, and the same proof run at the revert's own
+revision as a [sym] step gives exactly the inverse of S's map (m7-linttool1, m7-linttool1fix). Anything else in a revert refuses.
 A changed declaration or statement, a promotion straight from INCLUDE_ASM and a lineage
 that cannot be traced through a parent are findings. A post-promotion swap of PC-side macros is allowed when the PS1
 preprocessor emits identical function tokens before and after the swap (user 2026-11-19). A shared-header rename may also account
@@ -1889,9 +1890,10 @@ def _patch_files(lines):
 def exact_inverse(commit, reverted):
     """True if `commit` (one parent) only undoes `reverted` (one parent): every file it changes, it changes by exactly the inverse
     of `reverted`'s patch for that file (the same removed and added lines with the roles swapped), it changes no file `reverted` left
-    alone, and it undoes every `src/` and `config/` file of `reverted` (the code, the functest and the symbol rows come back whole). A
-    docs or tests file of `reverted` may stay as it is (it changes nothing the checks prove). Renames are a delete and an add, so a
-    moved file must move back with the same text."""
+    alone, and it undoes every file of `reverted` outside `docs/` and `tests/` (m7-linttool1fix, linttool1 review P2: the code, the
+    headers, the functest, the symbol rows and any tool come back whole, every hunk). Only a `docs/` or `tests/` file of `reverted` may
+    stay as it is (bookkeeping no build reads: the naming row, a test edit, as lane3's reverts keep them); one it does touch must be
+    inverted exactly too. Renames are a delete and an add, so a moved file must move back with the same text."""
     if len(git_lines("rev-parse", f"{commit}^@")) != 1 or len(git_lines("rev-parse", f"{reverted}^@")) != 1:
         return False
     opts = ("diff", "--no-color", "--no-renames", "--no-ext-diff", "-U0", "--full-index")
@@ -1899,7 +1901,7 @@ def exact_inverse(commit, reverted):
     did = _patch_files(git_lines(*opts, f"{commit}^", commit))
     if not did or any(undo.get(f) != d for f, d in did.items()):
         return False
-    return all(f in did for f in undo if f.startswith(("src/", "config/")))
+    return all(f in did for f in undo if not f.startswith(("docs/", "tests/")))
 
 
 def revert_of_sym(subject, commit):
@@ -1947,7 +1949,13 @@ def body_change(subject, old_def, new_def, old_text, text, old_path, path, paren
     if old_path == path and old_def != new_def:
         inverse = reverted_rename(subject, old_def, new_def, path, commit, old, name, base)
         if inverse is not None:
-            return inverse, None, None, None, (old, name) if old != name else None, commit
+            # m7-linttool1fix (linttool1 review P2): the inverse map counts only when the forward rename proof, run at the revert's own
+            # revision (its actual parents and itself: the scoped symbol rows, the declaration checks) as a [sym] step, gives exactly it
+            s = revert_of_sym(subject, commit)
+            proved = body_change(git_lines("log", "-1", "--format=%s", s)[0], old_def, new_def, old_text, text, old_path, path, parent,
+                                 commit, old, name, base)
+            if proved[0] == inverse and proved[1] is None and proved[3] is None:
+                return proved
     change = _body_change(subject, old_def, new_def, old_text, text, old_path, path, parent, commit, old, name, base)
     refused = None
     if old != name and change[0].get(old) != name and change[1] is None:

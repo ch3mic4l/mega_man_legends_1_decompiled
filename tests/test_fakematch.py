@@ -1474,6 +1474,51 @@ def test_scoped_revert_that_is_not_the_exact_inverse_of_an_accepted_rename_is_re
     assert r.returncode == 1 and "func_80101420: FAKEMATCH" in r.stdout, r.stdout + r.stderr
 
 
+REV_SUBJ = "[sym] st05 func_80101420 -> Title_finish_player_handoff"
+REV_HEAD = "/* st05 text */\n"
+
+
+@pytest.mark.parametrize("case", ["control", "header inverted", "intervening row", "header left", "hunk missing", "extra line",
+                                  "docs extra line", "unaccepted plain rename"])
+def test_revert_proof_at_its_own_revision_and_full_inverse(tmp_path, case):
+    """m7-linttool1fix (linttool1 review P2 x2): a revert of an accepted [sym] rename counts as rename-only only when (a) the forward
+    rename proof passes at the revert's own revision (an intervening scoped row for the old name at another address, kept in the
+    revert's parent and the revert, refuses: the review's st09 probe) and (b) its patch is the exact inverse of every file and hunk
+    of the rename outside docs/ and tests/ (a production header change left standing, a hunk left out, one extra line: refused). The
+    revert is written by hand (the intervening row would conflict with `git revert`); "control" and "header inverted" accept."""
+    st05, hdr, docs = "src/ovl/st05/text.c", "include/stgk.h", "docs/naming.md"
+    head = REV_HEAD if case == "hunk missing" else ""
+    _twins(tmp_path)
+    base = [("func_80101600", 0x80101600)]                          # the unit's file exists before the rename (the probe's shape)
+    _write(tmp_path, {hdr: "#define STGK 1\n"}, {"st05": base})
+    _commit(tmp_path, "[st05] header")
+    with_header = case in ("header inverted", "header left")
+    named = head + TWIN_DECL + MARK + TWIN.replace("func_80101420", "Title_finish_player_handoff")
+    _write(tmp_path, {st05: named, docs: "| `st05 0x80101420` | Title_finish_player_handoff |\n",
+                      **({hdr: "#define STGK 2\n"} if with_header else {})},
+           {"st05": base + [("Title_finish_player_handoff", 0x80101420)]})
+    subj = "[st05] func_80101420 -> Title_finish_player_handoff" if case == "unaccepted plain rename" else REV_SUBJ
+    _commit(tmp_path, subj)
+    sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=tmp_path, capture_output=True, text=True).stdout.strip()
+    rows = []
+    if case == "intervening row":
+        rows = [("func_80101420", 0x80101500)]
+        _write(tmp_path, {}, {"st05": base + [("Title_finish_player_handoff", 0x80101420)] + rows})
+        _commit(tmp_path, "[st05] symbol row")
+    back = head + TWIN_DECL + MARK + TWIN                           # "hunk missing": the rename's comment hunk stays
+    if case == "extra line":
+        back += "/* x */\n"
+    _write(tmp_path, {st05: back, **({hdr: "#define STGK 1\n"} if case == "header inverted" else {}),
+                      **({docs: "| `st05 0x80101420` | Title_finish_player_handoff |\n| x |\n"} if case == "docs extra line" else {})},
+           {"st05": base + rows})
+    _commit_msg(tmp_path, f'Revert "{subj}"\n\nThis reverts commit {sha}.\n')
+    r = _check(tmp_path, "--range", "HEAD~4" if case == "intervening row" else "HEAD~3")
+    if case in ("control", "header inverted"):
+        assert r.returncode == 0, r.stdout + r.stderr
+    else:
+        assert r.returncode == 1 and "func_80101420: FAKEMATCH" in r.stdout, r.stdout + r.stderr
+
+
 # m7-fmscope1fix: the review of m7-fmscope1 (#1 own-name transitions, #2 callee rows, #3 overlay headers for main and LOGO).
 def test_scoped_own_rename_to_another_address_is_refused(tmp_path):
     # #1: st05's FAKEMATCH func_80101420 named in a [sym] commit whose own symbol row puts the new name at another address
