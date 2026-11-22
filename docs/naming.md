@@ -599,6 +599,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st05 0x8011061C` | `St05_step_scene_actor_counter_rise` | func | Behaviour (m7-stgsingle12 r1). D_80131344[2] via func_801103D8 (D_8012D9C4 kind 7). Accelerates the +0x348 counter rise, caps it at 0x600 and sets scene f07. T9zu in docs/pc-card-t9.md records the mode-2 call chain. |
+| `st05 0x8011070C` | `St05_step_scene_actor_counter_fall` | func | Behaviour (m7-stgsingle12 r1). D_80131344[3] via func_801103D8. Reverses the rise, publishes the counter, and seeds the vertical step for entry 4 at phase 6 tick 0x33. See T9zv in docs/pc-card-t9.md. |
 | `st05 0x801011A0` | `Title_open_message_05_and_release_actor` | func | Behaviour (m7-stgsingle12 r1). D_8012E740+0x3C and D_8012E790+0x44 via func_801013E0. On frame zero, sets the player action and opens message 5, then returns the active kind-9 actor at f24 to its 0x5A4-byte pool. |
 | `st05 0x80101228` | `Title_open_message_0E_and_cue_paprika` | func | Behaviour (m7-stgsingle12 r1). D_8012E790+0x4 via func_801013E0. On frame zero, opens message 0xE and cues mode 8 on the actor at f28, sourced from D_8013808C in St05_init_paprika. |
 | `st05 0x80102E3C` | `St05_finish_intro_scene` | func | Behaviour (m7-stgsingle12 r1). D_8012EF08[2] via func_80102A6C, after Stg_step_intro_scene_phase. Releases the linked slot on the short path. The alternate paths stop the CD stream and restore the pose or reset the player cue. All three return player control and retire the scene. |

@@ -546,21 +546,21 @@ void func_80110550(StgRec *obj, StgRec *owner, StgCnt *motion) {
 }
 
 
-/* A mode handler of D_80131344 (`scene` the scene record, `group` the counter group at +0x348 of the object): while the signed halfword f08 is below 0x600 it grows by f0A, counted in f0C, and every 4th
- * count f0A grows by 0x14; at 0x600 or more it is set to 0x600, f0A to 0xE, f0C cleared and the scene's byte f07 set (once). With the scene in its state 6 and f10 at 0xB or more the object's mode f08
- * steps on. Then func_80032538 steps the object and f08 is put in the scratchpad halfword 0x130 for func_8003346C. */
-void func_8011061C(StgRec *obj, StgRec *scene, StgCnt *group) {
-    s16 ang; /* NEEDED: signed halfword f08; widening to s32 changes 13 lines, 240 -> 236 B. */
-    u32 c;
+/* Raise the scene actor counter toward 0x600 and increase its step every fourth tick.
+ * At the limit reset the ramp and mark the scene ready. At scene phase 6 tick 0xB
+ * advance the actor mode. Update its animation and publish the counter in scratchpad. */
+void St05_step_scene_actor_counter_rise(StgRec *obj, StgRec *scene, StgCnt *group) {
+    s16 angle; /* NEEDED: signed halfword f08; widening to s32 changes 13 lines, 240 -> 236 B. */
+    u32 ticks;
 
     if (scene->f07 == 0) {
-        ang = group->f08;
-        if (ang < 0x600) {
-            group->f08 = ang + group->f0A;
-            c = group->f0C;
-            c = c + 1;
-            group->f0C = c;
-            if ((c & 3) == 0) {
+        angle = group->f08;
+        if (angle < 0x600) {
+            group->f08 = angle + group->f0A;
+            ticks = group->f0C;
+            ticks = ticks + 1;
+            group->f0C = ticks;
+            if ((ticks & 3) == 0) {
                 group->f0A += 0x14;
             }
         } else {
@@ -578,19 +578,19 @@ void func_8011061C(StgRec *obj, StgRec *scene, StgCnt *group) {
     func_8003346C((u8 *)obj);
 }
 
-/* A mode handler of D_80131344 (`scene` the scene record, `group` the counter group at +0x348), the counterpart of func_8011061C: while the signed halfword f08 is above 0 it falls by f0A, counted in f0C,
- * and every 4th count f0A grows by 0x14; at 0 or below it is set to 0. With the scene in its state 6 and f10 at 0x33 or more the group's f00 is cleared, its f04 set to 0x10000 and the object's mode f08
- * steps on. Then func_80032538 steps the object and f08 goes to the scratchpad halfword 0x130 for func_8003346C. */
-void func_8011070C(StgRec *obj, StgRec *scene, StgCnt *group) {
-    s16 ang; /* NEEDED: signed halfword f08; widening to s32 changes 15 lines, 204 -> 208 B. */
-    u32 c;
-    ang = group->f08;
-    if (ang > 0) {
-        group->f08 = ang - group->f0A;
-        c = group->f0C;
-        c = c + 1;
-        group->f0C = c;
-        if ((c & 3) == 0) { group->f0A += 0x14; }
+/* Lower the scene actor counter toward zero and increase its step every fourth tick.
+ * At scene phase 6 tick 0x33 set up vertical motion and advance the actor mode.
+ * Update its animation and publish the counter in scratchpad. */
+void St05_step_scene_actor_counter_fall(StgRec *obj, StgRec *scene, StgCnt *group) {
+    s16 angle; /* NEEDED: signed halfword f08; widening to s32 changes 15 lines, 204 -> 208 B. */
+    u32 ticks;
+    angle = group->f08;
+    if (angle > 0) {
+        group->f08 = angle - group->f0A;
+        ticks = group->f0C;
+        ticks = ticks + 1;
+        group->f0C = ticks;
+        if ((ticks & 3) == 0) { group->f0A += 0x14; }
     } else {
         group->f08 = 0;
     }

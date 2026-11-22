@@ -257,3 +257,5 @@ Title_request_stream_55 = 0x80101ED0; // type:func
 Title_open_message_05_and_release_actor = 0x801011A0; // type:func
 Title_open_message_0E_and_cue_paprika = 0x80101228; // type:func
 St05_finish_intro_scene = 0x80102E3C; // type:func
+St05_step_scene_actor_counter_rise = 0x8011061C; // type:func
+St05_step_scene_actor_counter_fall = 0x8011070C; // type:func
