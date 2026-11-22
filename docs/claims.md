@@ -1458,6 +1458,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle4 r1: include/ovl/st05obj.h and st06_decls.h, st0c_decls.h, st0e_decls.h, declarations only for the four already named functions | in progress |
 | farmhits (lane1) | m7-stgsingle12 r1: st05 text_8011A194.c St05_select_actor_response and text_80113E6C.c St05_select_actor_exit_direction and St05_select_adjacent_route_exit locals | active |
 | farmhits (lane1) | m7-stgsingle12 r1: st06 text_80117290.c 8011AD8C texture scroll initialization | active |
+| farmhits (lane1) | m7-stgsingle12 r1: st05 text_8011A194.c 801267B0 timed effect and its st05 declarations, configure_pc.py and PC wrapper | active |
 | mml-coder4 (lane4) | m7-stgsingle7 r1: st1e/text.c ending cue tick reload comments at 80100910 and 80100B34 | in progress |
 | mml-coder4 (lane4) | m7-stgsingle7 r1: st17/text_8010C36C.c timed path handler 8010CE88 only | in progress |
 | mml-coder4 (lane4) | m7-stgsingle7 r1: st14/text_8010CB98.c cell box predicate 80113084 and its message call sites only | in progress |
