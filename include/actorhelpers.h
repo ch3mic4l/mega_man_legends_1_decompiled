@@ -81,7 +81,7 @@ s32 func_8003081C(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 d);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 void func_800176DC(void *src, void *dst, s32 blocks);
 s32 Math_bearing_between_positions(void *from, void *to); /* the bearing (0x1000 = a turn) of the position at `from` (halfwords x +0, z +4) to the one at `to`, +0x800 (game_8002D004.c) */
-s32 func_8003129C(void *from, void *to); /* the elevation (0x1000 - ratan2(horizontal distance, dy), & 0xFFF; halfwords x +0, y +2, z +4) of the same two positions (game_8002D004.c) */
+s32 Math_elevation_between_positions(void *from, void *to); /* the elevation (0x1000 - ratan2(horizontal distance, dy), & 0xFFF; halfwords x +0, y +2, z +4) of the same two positions (game_8002D004.c) */
 void Camera_set_aim_pitch(s32 pitch, s32 unused);
 void Camera_reset_aim_view(void);
 void Camera_start_player(void); /* the camera's start on the player (game_80037534.c) */

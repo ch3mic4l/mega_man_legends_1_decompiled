@@ -285,7 +285,7 @@ s32 func_80031BEC(SVECTOR *from, SVECTOR *to, s16 current_angle, s32 step_size) 
  * A half-turn residual takes the reverse test and keeps the positive sign. */
 s32 func_80031CA4(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
     s16 step = lim;
-    u32 d = (func_8003129C(a, b) - base) & 0xFFF;
+    u32 d = (Math_elevation_between_positions(a, b) - base) & 0xFFF;
 
     if (d < 0x800 && d < ((u32)lim << 1)) {
         step = d;

@@ -2085,10 +2085,12 @@ s32 Math_bearing_between_positions(void *origin, void *target) {
     return ratan2(to->vx - from->vx, to->vz - from->vz) + 0x800;
 }
 
-/* The elevation from `a` to `b`: (0x1000 - ratan2(horizontal distance, dy)) & 0xFFF, the distance SquareRoot0(dx * dx + dz * dz). */
-s32 func_8003129C(void *a, void *b) {
-    SVECTOR *from = a;
-    SVECTOR *to = b;
+/* Compute the elevation between halfword positions. SquareRoot0 takes the
+ * wrapped sum of squared X/Z deltas. The vertical delta supplies the second
+ * argument to ratan2 and the result is wrapped to a 12-bit angle. */
+s32 Math_elevation_between_positions(void *origin, void *target) {
+    SVECTOR *from = origin;
+    SVECTOR *to = target;
     s32 dx = to->vx - from->vx;
     s32 dz = to->vz - from->vz;
     s32 dist = SquareRoot0((s32)((u32)dx * dx + (u32)dz * dz));
