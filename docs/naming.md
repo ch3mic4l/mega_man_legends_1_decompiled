@@ -4769,7 +4769,7 @@ add rows of the table above here.
 | `st18 0x801018CC` | `Stg_start_animation_8` | func | Starts 0x8 once at state zero. |
 | `st18 0x80101918` | `Stg_step_scheduled_animation` | func | Dispatches phase, ticks animation, and steps scheduled scripts. |
 | `st18 80101AE4` | `Stg_step_sine_height` | func | The name is proposed because lint needs a body edit. |
-| `st18 80101C08` | `Stg_build_object_matrix` | func | The proposed name denotes object-matrix and intensity construction. |
+| `st18 0x80101C08` | `St18_build_object_matrix` | func | Behaviour (m7-stgsingle13 r1). St18 publishes `D_80101EA8` through scratchpad +0x6C. Entry 27 sets up a 0x50-byte object slot, expands its intensity to RGB and applies the rotation at +0xC to the matrix at +0x18. Earlier proposal: `Stg_build_object_matrix`. |
 | `st18 80101D94` | `Stg_spawn_type_0B` | func | The proposed name denotes allocation of a type-0x0B small-pool slot. |
 | `StgInitA.f04/fC/fD/fE; StgInitB.f08/fF/f10/f11` | `first_{script,value,previous,index}; second_{script,value,previous,index}` | fields | The proposed names describe first and second vertex-script cursor fields. |
 | `st1e/text` `func_80100D84` | `Stg_reset_linked_records` | func | adopted m7-remb3 r1 (MATCHING, fixture removed); see the m7-remb3 adoption row below. At frame zero requests entry 5, resets f24 and clears mask 0x02 in three linked records. |

@@ -1120,13 +1120,12 @@ STATIC_ASSERT(STG_OFF(St18MatrixRec, intensity) == 0xE, st18_matrix_intensity);
 STATIC_ASSERT(STG_OFF(St18MatrixRec, transform) == 0x18, st18_matrix_transform);
 STATIC_ASSERT(STG_OFF(St18MatrixRec, rgb) == 0x40, st18_matrix_rgb);
 
-/* Proposed Stg_build_object_matrix: initializes object flags, writes monochrome intensity, and builds
- * the object matrix from halfword rotation. Retained for main ObjCall caller.
- */
+/* Initialize the kind-27 object once. Convert its intensity byte to RGB
+ * and rebuild its transform from the stored roll and a half-turn about Y. */
 /* NEEDED (formlint): caching the record view changes 19 linked lines and grows the callback from 224 to 232 bytes. */
-void func_80101C08(ObjHdr *obj) {
-    St18Matrix mat;
-    SVECTOR sv;
+void St18_build_object_matrix(ObjHdr *obj) {
+    St18Matrix rotation;
+    SVECTOR angles;
 
     if (((St18MatrixRec *)obj)->initialized == 0) {
         ((St18MatrixRec *)obj)->header.flag |= 4;
@@ -1135,9 +1134,9 @@ void func_80101C08(ObjHdr *obj) {
         ((St18MatrixRec *)obj)->initialized = ((St18MatrixRec *)obj)->initialized + 1;
     }
     ((St18MatrixRec *)obj)->rgb = ((St18MatrixRec *)obj)->intensity * 0x10101;
-    sv.vx = 0;
-    sv.vy = 0x800;
-    sv.vz = ((St18MatrixRec *)obj)->roll;
+    angles.vx = 0;
+    angles.vy = 0x800;
+    angles.vz = ((St18MatrixRec *)obj)->roll;
     ((St18MatrixRec *)obj)->transform.words[0] = 0x1000;
     ((St18MatrixRec *)obj)->transform.words[1] = 0;
     ((St18MatrixRec *)obj)->transform.words[2] = 0x1000;
@@ -1146,16 +1145,16 @@ void func_80101C08(ObjHdr *obj) {
     ((St18MatrixRec *)obj)->transform.words[5] = 0;
     ((St18MatrixRec *)obj)->transform.words[6] = 0;
     ((St18MatrixRec *)obj)->transform.words[7] = 0;
-    mat.words[0] = 0x1000;
-    mat.words[1] = 0;
-    mat.words[2] = 0x1000;
-    mat.words[3] = 0;
-    mat.words[4] = 0x1000;
-    mat.words[5] = 0;
-    mat.words[6] = 0;
-    mat.words[7] = 0;
-    RotMatrix(&sv, &mat.matrix);
-    MulMatrix(&((St18MatrixRec *)obj)->transform.matrix, &mat.matrix);
+    rotation.words[0] = 0x1000;
+    rotation.words[1] = 0;
+    rotation.words[2] = 0x1000;
+    rotation.words[3] = 0;
+    rotation.words[4] = 0x1000;
+    rotation.words[5] = 0;
+    rotation.words[6] = 0;
+    rotation.words[7] = 0;
+    RotMatrix(&angles, &rotation.matrix);
+    MulMatrix(&((St18MatrixRec *)obj)->transform.matrix, &rotation.matrix);
 }
 
 
