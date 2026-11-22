@@ -2742,18 +2742,20 @@ void func_80107264(StgRec *r) {
 }
 
 extern u32 D_80113AE0[];
-/* Copies pos, fix and rot to pos2, fix2 and rot2, then calls D_80113AE0[f08](rec). */
-void func_801072C8(StgRec *r) {
-    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
-    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
-    ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
-    PS1_FN(StgFn, D_80113AE0[r->f08])(r);
+/* Per-frame entry of the rise-away NPC: copies pos, fix and rot to pos2, fix2 and rot2, then runs state f08 of its
+ * table D_80113AE0 (slot 0 Stg_npc_rise_away_init, slot 1 Stg_npc_rise_away_step). */
+void Stg_npc_rise_away_run(StgRec *rec) {
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
+    PS1_FN(StgFn, D_80113AE0[rec->f08])(rec);
 }
 
 /* Calls Stg_talk_npc_setup, func_800322A8(rec, 3, rand() & 3), func_80107028(rec, 1) and
  * func_80107008(rec, 0). Then f46 = -0x10, f74 = 1, pos.y -= 0x50, f20 = pos.y << 16, f08++ and
- * func_8001A050(0x109, &pos). */
-void func_80107364(StgRec *rec) {
+ * func_8001A050(0x109, &pos).
+ * Slot 0 of the rise-away actor's two-entry state table D_80113AE0 (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109. */
+void Stg_npc_rise_away_init(StgRec *rec) {
     u16 lowered_y;
     u8 next_step; /* codegen: a byte copy of f08 + 1 (addiu, then sb); an s32 or u32 local changes 8 lines */
 
@@ -2773,19 +2775,20 @@ void func_80107364(StgRec *rec) {
 
 /* Per frame: calls func_80031824(rec) when pos.y, compared as unsigned, is below
  * func_80048E6C(rec) - 0x7D0 (it does not return). Then f46 -= 0x10; when func_801071F4(rec,
- * &probe) returns 0 in its low byte, calls func_80032488(rec). */
-void func_801073F8(StgRec *r) {
+ * &probe) returns 0 in its low byte, calls func_80032488(rec).
+ * Slot 1 of the rise-away actor's two-entry state table D_80113AE0 (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
+void Stg_npc_rise_away_step(StgRec *rec) {
     u32 probe;
     u32 floor_y;
 
-    floor_y = (s16) func_80048E6C((u8 *)r) - 0x7D0;
+    floor_y = (s16) func_80048E6C((u8 *)rec) - 0x7D0;
     probe = floor_y;
-    if ((u32) r->pos.y < floor_y) {
-        func_80031824((u8 *)r);
+    if ((u32) rec->pos.y < floor_y) {
+        func_80031824((u8 *)rec);
     }
-    r->f46 = (s16) (r->f46 - 0x10);
-    if (!(func_801071F4(r, &probe) & 0xFF)) {
-        func_80032488(r);
+    rec->f46 = (s16) (rec->f46 - 0x10);
+    if (!(func_801071F4(rec, &probe) & 0xFF)) {
+        func_80032488(rec);
     }
 }
 

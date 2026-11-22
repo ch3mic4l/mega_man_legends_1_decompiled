@@ -585,8 +585,9 @@ void func_8010C460(StgRec *rec) {
 }
 
 extern u32 D_801170CC[];
-/* Copies pos, fix and rot to pos2, fix2 and rot2, then calls D_801170CC[f08](rec). */
-void func_8010C4C4(StgRec *rec) {
+/* Per-frame entry of the rise-away NPC: copies pos, fix and rot to pos2, fix2 and rot2, then runs state f08 of its
+ * table D_801170CC (slot 0 Stg_npc_rise_away_init, slot 1 Stg_npc_rise_away_step). */
+void Stg_npc_rise_away_run(StgRec *rec) {
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
@@ -594,8 +595,9 @@ void func_8010C4C4(StgRec *rec) {
 }
 
 /* Set-up: Stg_talk_npc_setup(rec); func_800322A8(rec, 3, rand() & 3); func_8010C224(rec, 1); func_8010C204(rec, 0); f08++; f46 = -0x10; f74 = 1;
- * pos.y -= 0x50 with f20 = pos.y << 16; func_8001A050(0x109, &pos). */
-void func_8010C560(StgRec *rec) {
+ * pos.y -= 0x50 with f20 = pos.y << 16; func_8001A050(0x109, &pos).
+ * Slot 0 of the rise-away actor's two-entry state table D_801170CC (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109. */
+void Stg_npc_rise_away_init(StgRec *rec) {
     u16 new_y;
     u8 next_step; /* codegen: a byte copy of f08 + 1 (addiu, then sb); an s32 or u32 local changes 8 lines */
 
@@ -614,19 +616,20 @@ void func_8010C560(StgRec *rec) {
 }
 
 /* Frees the record (func_80031824) when pos.y is below func_80048E6C(rec) - 0x7D0. f46 -= 0x10; then func_8010C3F0(rec, &sp10), and when that returns 0
- * func_80032488(rec). */
-void func_8010C5F4(StgRec *r) {
+ * func_80032488(rec).
+ * Slot 1 of the rise-away actor's two-entry state table D_801170CC (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
+void Stg_npc_rise_away_step(StgRec *rec) {
     u32 lim_word;
     u32 lim;
 
-    lim = (s16) func_80048E6C((u8 *)r) - 0x7D0; /* NEEDED: the return halfword; without the cast 2 differing lines, 120 -> 112 B */
+    lim = (s16) func_80048E6C((u8 *)rec) - 0x7D0; /* NEEDED: the return halfword; without the cast 2 differing lines, 120 -> 112 B */
     lim_word = lim;
-    if ((u32) r->pos.y < lim) {
-        func_80031824((u8 *)r);
+    if ((u32) rec->pos.y < lim) {
+        func_80031824((u8 *)rec);
     }
-    r->f46 = r->f46 - 0x10;
-    if (!(func_8010C3F0(r, &lim_word) & 0xFF)) { /* NEEDED: the return byte; without the mask 1 differing line, 120 -> 116 B */
-        func_80032488(r);
+    rec->f46 = rec->f46 - 0x10;
+    if (!(func_8010C3F0(rec, &lim_word) & 0xFF)) { /* NEEDED: the return byte; without the mask 1 differing line, 120 -> 116 B */
+        func_80032488(rec);
     }
 }
 

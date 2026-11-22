@@ -378,8 +378,9 @@ void func_80105E30(StgRec *obj) {
     func_800334C4((u8 *)obj);
 }
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2; calls D_8010E708[f08](rec). */
-void func_80105E94(StgRec *obj) {
+/* Per-frame entry of the rise-away NPC: copies pos, fix and rot to pos2, fix2 and rot2, then runs state f08 of its
+ * table D_8010E708 (slot 0 Stg_npc_rise_away_init, slot 1 Stg_npc_rise_away_step). */
+void Stg_npc_rise_away_run(StgRec *obj) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;

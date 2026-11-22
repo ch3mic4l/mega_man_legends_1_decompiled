@@ -409,7 +409,7 @@ void Stg_actor_slot_run(ObjHdr *h);
 void func_80111430(u8 *arg0, u8 arg1);
 void func_80111450(u8 *arg0, u8 arg1);
 extern u32 D_8013136C[];
-void func_801116F0(StgRec *arg0);
+void Stg_npc_rise_away_run(StgRec *arg0);
 void func_80112230(StgRec *arg0);
 extern u32 D_801313F8[];
 void func_801143D8(StgRec *arg0);

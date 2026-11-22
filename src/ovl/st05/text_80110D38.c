@@ -789,16 +789,18 @@ void func_8011168C(StgRec *obj) {
 }
 
 extern u32 D_8013136C[];
-/* Saves pos2, fix2 and rot2; calls D_8013136C[f08]. */
-void func_801116F0(StgRec *obj) {
+/* Per-frame entry of the rise-away NPC: copies pos, fix and rot to pos2, fix2 and rot2, then runs state f08 of its
+ * table D_8013136C (slot 0 Stg_npc_rise_away_init, slot 1 Stg_npc_rise_away_step). */
+void Stg_npc_rise_away_run(StgRec *obj) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     PS1_FN(StgFn, D_8013136C[obj->f08])(obj);
 }
 
-/* Stg_talk_npc_setup, func_800322A8(rec, 3, rand() & 3), func_80111450(rec, 1), func_80111430(rec, 0), f08++, f46 = -0x10, f74 = 1, pos.y -= 0x50, f20 = pos.y << 16, func_8001A050(0x109, pos). */
-void func_8011178C(StgRec *obj) {
+/* Stg_talk_npc_setup, func_800322A8(rec, 3, rand() & 3), func_80111450(rec, 1), func_80111430(rec, 0), f08++, f46 = -0x10, f74 = 1, pos.y -= 0x50, f20 = pos.y << 16, func_8001A050(0x109, pos).
+ * Slot 0 of the rise-away actor's two-entry state table D_8013136C (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109. */
+void Stg_npc_rise_away_init(StgRec *obj) {
     u16 y;
     u8 next_step; /* codegen: a byte copy of f08 + 1 (addiu, then sb); an s32 or u32 local changes 8 lines */
 
@@ -816,21 +818,22 @@ void func_8011178C(StgRec *obj) {
     func_8001A050(0x109, &obj->pos);
 }
 
-/* func_80031824 when pos.y < func_80048E6C(rec) - 0x7D0; f46 -= 0x10; func_80032488 unless func_8011161C(rec, &hit) returns nonzero. */
-void func_80111820(StgRec *r) {
+/* func_80031824 when pos.y < func_80048E6C(rec) - 0x7D0; f46 -= 0x10; func_80032488 unless func_8011161C(rec, &hit) returns nonzero.
+ * Slot 1 of the rise-away actor's two-entry state table D_8013136C (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
+void Stg_npc_rise_away_step(StgRec *rec) {
     u32 query_value;
     u32 height_limit;
 
     /* NEEDED (formlint): cast `(s16)` removed: 2 differing lines, size 120 -> 112 B. */
-    height_limit = (s16) func_80048E6C((u8 *)r) - 0x7D0;
+    height_limit = (s16) func_80048E6C((u8 *)rec) - 0x7D0;
     query_value = height_limit;
-    if ((u32) r->pos.y < height_limit) {
-        func_80031824((u8 *)r);
+    if ((u32) rec->pos.y < height_limit) {
+        func_80031824((u8 *)rec);
     }
-    r->f46 = (s16) (r->f46 - 0x10);
+    rec->f46 = (s16) (rec->f46 - 0x10);
     /* NEEDED (formlint): mask `& 0xFF` removed: 1 differing line, size 120 -> 116 B. */
-    if (!(func_8011161C(r, &query_value) & 0xFF)) {
-        func_80032488(r);
+    if (!(func_8011161C(rec, &query_value) & 0xFF)) {
+        func_80032488(rec);
     }
 }
 

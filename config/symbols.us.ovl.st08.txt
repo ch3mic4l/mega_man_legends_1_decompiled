@@ -163,3 +163,6 @@ Stg_npc_pick_mode_by_distance = 0x80106F40; // type:func
 Stg_step_trial_thrown_object = 0x8010C784; // type:func
 Stg_step_parent_ground_effect = 0x8010FE78; // type:func
 Stg_step_painter_talk = 0x80108180; // type:func
+Stg_npc_rise_away_init = 0x80107364; // type:func
+Stg_npc_rise_away_step = 0x801073F8; // type:func
+Stg_npc_rise_away_run = 0x801072C8; // type:func

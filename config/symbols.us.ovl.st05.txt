@@ -230,3 +230,6 @@ Stg_npc_pick_mode_by_distance = 0x80111368; // type:func
 Stg_hopper_wait_hit = 0x8010AC90; // type:func
 Stg_hopper_chase_player = 0x8010B438; // type:func
 Stg_actor_shadow_take_hit = 0x8010B5BC; // type:func
+Stg_npc_rise_away_init = 0x8011178C; // type:func
+Stg_npc_rise_away_step = 0x80111820; // type:func
+Stg_npc_rise_away_run = 0x801116F0; // type:func
