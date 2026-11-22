@@ -161,3 +161,4 @@ St06_step_message_39_actor_cue = 0x8010478C; // type:func
 St06_step_message_3A_actor_cue = 0x8010483C; // type:func
 St06_step_message_3B_actor_cue = 0x801048C4; // type:func
 St06_step_message_09_cue = 0x80105070; // type:func
+St06_place_player_for_license_scene = 0x80106780; // type:func

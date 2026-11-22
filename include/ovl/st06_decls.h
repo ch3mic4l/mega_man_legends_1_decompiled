@@ -540,7 +540,7 @@ void func_80105C34(void);
 void func_80105C3C(StgRec *arg0);
 void func_80105CE0(StgHdlRec *arg0);
 void func_80106720(u8 *);
-void func_80106780(StgHdlRec *h);
+void St06_place_player_for_license_scene(StgHdlRec *handler);
 void func_801067BC(StgHdlRec *arg0);
 void func_801067C4(StgHdlRec *arg0);
 void func_801067CC(StgHdlRec *);

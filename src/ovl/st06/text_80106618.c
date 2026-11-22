@@ -71,10 +71,10 @@ void func_80106720(u8 *h) {
     func_80030150(((StgMotionArr *)h)->fix.values, ((StgMotionArr *)h)->pos.values);
 }
 
-/* At f10 (+0x10) == 0: D_800B55E0 = 0xFE3E0000, D_800B55D8 = 0, D_800B55DC = 0, D_800B55F2 = 0x800. */
-void func_80106780(StgHdlRec *h) {
-    StgRec *stg = (StgRec *)h;
-    if (stg->f10 == 0) {
+/* Set the player's saved position and heading on the first frame of the license scene. */
+void St06_place_player_for_license_scene(StgHdlRec *handler) {
+    StgRec *scene = (StgRec *)handler;
+    if (scene->f10 == 0) {
         D_800B55E0 = 0xFE3E0000;
         D_800B55D8 = 0;
         D_800B55DC = 0;
