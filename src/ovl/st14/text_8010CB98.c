@@ -797,20 +797,23 @@ s32 func_8010DDD0(StgRec *r) {
  * f6E = 1. Then, when mask 0x0004 of f32C is set: the halfword at +0x336 += step and, when it is
  * >= (as s16) 4 * byte 9 of the record at D_80098844[f02], it is reset to 0 and mask 0x0201 is set
  * in f32C. */
-s32 func_8010DEF8(StgRec *rec) {
+/* Applies flagged hits to the Lake Ruins group actor and plays the hit sound.
+ * A defeated actor near the center starts the removal phase. The group's
+ * damage timer can also set its response flags at the model threshold. */
+s32 St14_apply_lake_group_damage(StgRec *rec) {
     u32 flags = rec->f340; /* a flag word here (the field is an object address elsewhere) */
-    s32 step = flags & 0x00FFFFFF; /* the low 24 bits of the word: a step count, not an OT link */
-    StgGrp14 *grp = (StgGrp14 *)((u8 *)rec + 0x328); /* PS1-layout */
-    u16 n;
+    s32 damage = flags & 0x00FFFFFF;
+    StgGrp14 *group = (StgGrp14 *)((u8 *)rec + 0x328); /* PS1-layout */
+    u16 damage_timer;
 
     rec->fB2 = rec->f6E;
-    if (step != 0 && (flags & 0x18000000)) {
+    if (damage != 0 && (flags & 0x18000000)) {
         rec->f15E = 0x7FFF;
-        rec->f6E = rec->f6E - step;
+        rec->f6E = rec->f6E - damage;
         func_8001A050(0xA0, &rec->pos);
     }
-    step = rec->fB2 - rec->f6E; /* the same register serves as the step count and then the change */
-    if (step != 0) {
+    damage = rec->fB2 - rec->f6E;
+    if (damage != 0) {
         if (rec->f6E <= 0) {
             if ((u16)(rec->pos.x + 0x400) < 0x401) {
                 func_8010D890(&rec->pos);
@@ -821,12 +824,12 @@ s32 func_8010DEF8(StgRec *rec) {
             }
             rec->f6E = 1;
         }
-        if (grp->f4 & 4) {
-            n = (u16)grp->damage_timer + step;
-            grp->damage_timer = (s16)n;
-            if ((s16)n >= PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9] * 4) { /* PS1-layout: model record byte */
-                grp->damage_timer = 0;
-                grp->f4 |= 0x201;
+        if (group->f4 & 4) {
+            damage_timer = (u16)group->damage_timer + damage;
+            group->damage_timer = (s16)damage_timer;
+            if ((s16)damage_timer >= PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9] * 4) { /* PS1-layout: model record byte */
+                group->damage_timer = 0;
+                group->f4 |= 0x201;
             }
         }
     }
