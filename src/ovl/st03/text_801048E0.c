@@ -631,9 +631,9 @@ clear_state:
     }
 }
 
-/* When the byte at +0xC (as s8) is nonzero, sets byte 8 of the record addressed by the word at
- * +0x380 to 0. Then calls func_80031824(rec) in either case. */
-void func_80105900(StgRec *rec) {
+/* Mode slot 2 (release) of the roaming actor (st03 D_80116864): with f0C set, clears f08 of the child linked at sub.u38.link, then
+ * returns the record to the object pool (func_80031824). */
+void Stg_roamer_release(StgRec *rec) {
     if (*(s8 *)((u8 *)rec + 0xC) != 0) { /* PS1-layout */
         PS1_P(u8, *(u32 *)((u8 *)rec + 0x380))[8] = 0; /* PS1-layout */
     }

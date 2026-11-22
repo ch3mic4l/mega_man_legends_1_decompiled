@@ -5321,3 +5321,5 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st05 0x80107FF0` | `Stg_roamer_init` (was `func_80107FF0`) | func | m7-stgpair2 r1: as the st03 row (identical 820 B asm) |
 | `st03 0x80105694` | `Stg_roamer_step` (was `func_80105694`) | func | m7-stgpair2 r1: behaviour: slot 1 of the roaming actor's mode table (st03 D_80116864, st05 D_80130A44; slot 0 `Stg_roamer_init`): runs the f09 behaviour table (st03 D_80116870, st05 D_80130A50) and picks the next behaviour when one ends |
 | `st05 0x80108324` | `Stg_roamer_step` (was `func_80108324`) | func | m7-stgpair2 r1: as the st03 row (identical 620 B asm) |
+| `st03 0x80105900` | `Stg_roamer_release` (was `func_80105900`) | func | m7-stgpair2 r1: behaviour: slot 2 of the roaming actor's mode table (st03 D_80116864, st05 D_80130A44): resets the linked child's mode byte (with f0C) and frees the record (func_80031824 returns it to the pool) |
+| `st05 0x80108590` | `Stg_roamer_release` (was `func_80108590`) | func | m7-stgpair2 r1: as the st03 row (identical 60 B asm) |
