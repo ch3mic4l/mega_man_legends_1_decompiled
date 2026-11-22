@@ -1518,6 +1518,9 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle12 r1: st05 text_80110214.c 8011061C and 8011070C scene actor counter ramps | in progress |
 | farmhits (lane1) | m7-stgsingle12 r1: st05 text.c 8010127C, 801021D4, 80103560, 80103610 and 80103744 title and intro cues plus their exact declarations in the existing st05 caller files | in progress |
 | farmhits (lane1) | m7-stgsingle12 r1: st05 text.c 80103660 and 801036C8 intro spawn cues and their declaration rows in the existing st05 caller files | in progress |
+| farmhits (lane1) | m7-stgsingle12 r1: st0b text_80101270.c 8010255C scene finish | in progress |
+| farmhits (lane1) | m7-stgsingle12 r1: st05 text.c 801016F0 Tron and Paprika spawner, its exact declaration rows and the call in text_801060D4.c | in progress |
+| farmhits (lane1) | m7-stgsingle12 r1: st06 text_80103438.c 80103A8C scene actor swap and its declaration | in progress |
 
 ## Coordination point: `game_80037534.c`
 
