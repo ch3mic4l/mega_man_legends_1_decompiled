@@ -935,7 +935,7 @@ void functest_support_Support_model_b_init(void);
 void functest_st12_Stg_near_actor_init(void);
 
 
-void functest_st1a_func_80116EBC(void);
+void functest_st1a_Stg_actor_chase_player(void);
 
 void functest_st1a_MainGate_step_scene_timed_actor(void);
 

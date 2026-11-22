@@ -881,7 +881,7 @@ void func_80116D48(StgRec *r);
 void func_80116DD0(StgRec *arg0);
 void func_80116E10(StgRec *arg0);
 void func_80116E50(StgRec *arg0);
-void func_80116EBC(StgRec *arg0);
+void Stg_actor_chase_player(StgRec *arg0);
 void func_801171E0(StgRec *arg0);
 void func_801173F0(StgRec *arg0);
 void func_80117430(StgRec *);

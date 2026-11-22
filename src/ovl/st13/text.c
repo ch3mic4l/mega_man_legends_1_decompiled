@@ -624,14 +624,14 @@ void func_801011FC(StgRec *rec) {
 }
 
 void func_8010127C(StgRec *);
-void func_801012E8(StgRec *);
+void Stg_actor_chase_player(StgRec *);
 
-/* Calls func_8010127C(rec) when state is 0, otherwise func_801012E8(rec). */
+/* Calls func_8010127C(rec) when state is 0, otherwise Stg_actor_chase_player(rec). */
 void func_8010123C(StgRec *rec) {
     if (rec->state == 0) {
         func_8010127C(rec);
     } else {
-        func_801012E8(rec);
+        Stg_actor_chase_player(rec);
     }
 }
 
@@ -653,10 +653,11 @@ void func_80101B28(StgRec *arg0, s32 arg1);
 void func_80101BF8(StgRec *arg0);
 void func_80101C94(StgRec *r);
 
-/* Pursuit step of a stage actor: turns toward the player and tests the player against a window (func_80031DCC). Counters in the
- * +0x4E0 tail time the attack: when ready and in range it runs func_80101C4C or func_80101C94 at random and returns. Otherwise
- * picks turn animation 2, 7 or 8 from f56 against f5E and moves. Same code as st1a func_80116EBC; the name stays func_. */
-void func_801012E8(StgRec *rec) {
+/* State 1 of a stage actor (state 0 func_8010127C waits for fA7): turns toward the player and tests it against
+ * a bearing window (func_80031DCC). After 0x1E frames with f06 mask 0x80, within 0x9C400 and in the window, attacks at
+ * random (func_80101C4C or func_80101C94); else counts the +0x4E0 tail's timers, picks turn animation 2, 7 or 8 (func_80101B28) by f56 against
+ * f5E and moves (func_8002FEA4), sound 0x1B8 when fA4 is 2. */
+void Stg_actor_chase_player(StgRec *rec) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     StgActorTail4E0 *tail = (StgActorTail4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout: view from the enclosing actor; f10, f34, f36 and f38 are distinct fields */
     s32 new_heading;

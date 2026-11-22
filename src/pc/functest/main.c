@@ -921,7 +921,7 @@ static const struct {
     {"support_Support_model_b_init", functest_support_Support_model_b_init},
     {"st12_Stg_near_actor_init", functest_st12_Stg_near_actor_init},
 
-    {"st1a_func_80116EBC", functest_st1a_func_80116EBC},
+    {"st1a_Stg_actor_chase_player", functest_st1a_Stg_actor_chase_player},
     {"st1a_MainGate_step_scene_timed_actor", functest_st1a_MainGate_step_scene_timed_actor},
     {"st1a_func_80114CB8", functest_st1a_func_80114CB8},
     {"st1a_func_80115970", functest_st1a_func_80115970},

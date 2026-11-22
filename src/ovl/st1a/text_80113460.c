@@ -1946,12 +1946,12 @@ void func_80116DD0(StgRec *record) {
     func_80032488(record);
 }
 
-/* Calls func_80116E50 when state == 0, else func_80116EBC. */
+/* Calls func_80116E50 when state == 0, else Stg_actor_chase_player. */
 void func_80116E10(StgRec *record) {
     if (record->state == 0) {
         func_80116E50(record);
     } else {
-        func_80116EBC(record);
+        Stg_actor_chase_player(record);
     }
 }
 
@@ -1967,16 +1967,11 @@ void func_80116E50(StgRec *record) {
     func_8002FEA4((u8 *)record, (s32) record->f44, (s32) record->f46, (s32) record->f48);
 }
 
-/* f56 = (f56 + func_80031BEC(pos, the player's pos, f56, 0x20)) & 0xFFF and func_80031DCC gives a
- * test value t. The halfword at +0x38 of f4E0 counts up to 0x1E while f06 has mask 0x80, else it
- * is cleared. A nonzero halfword +0x36 counts down; else with +0x38 >= 0x1E, f80 <= 0x9C400
- * (unsigned) and t != 0, func_80117820 (when (rand() & 0xF) < 7) or func_80117868 runs and the
- * function returns. Then +0x34 counts down; at 0 with a zero word at +0x10 it calls func_801177CC,
- * func_8002FEA4 and returns, else +0x34 = 0x3C. Finally func_801176FC(rec, 2) when (s16)(f56 -
- * f5E) is within 0x10 of 0, else 7 when f56 > f5E (signed), else 8; then func_8002FEA4, and
- * func_8001A050(0x1B8, pos) when fA4 == 2.
- */
-void func_80116EBC(StgRec *rec) {
+/* State 1 of a stage actor (state 0 func_80116E50 waits for fA7): turns toward the player and tests it against
+ * a bearing window (func_80031DCC). After 0x1E frames with f06 mask 0x80, within 0x9C400 and in the window, attacks at
+ * random (func_80117820 or func_80117868); else counts the +0x4E0 tail's timers, picks turn animation 2, 7 or 8 (func_801176FC) by f56 against
+ * f5E and moves (func_8002FEA4), sound 0x1B8 when fA4 is 2. */
+void Stg_actor_chase_player(StgRec *rec) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     /* D7 (2026-10-26): f10 and the three counter fields share this real tail. */
     Stg1aActorTail *tail = (Stg1aActorTail *)((u8 *)rec + 0x4E0); /* PS1-layout: view from the enclosing actor. */
