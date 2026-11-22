@@ -337,9 +337,13 @@ def unhandled_reviews(tasks, tips, now, limit, max_age_hours):
     for tip in tips:
         if tip.get("state") not in ("open", "merged"):
             continue
-        for target in [*(tip.get("tasks") or []), *(tip.get("fixes") or [])]:
+        for target in tip.get("tasks") or []:
             if target in overdue and (tip.get("created") or 0) > overdue[target]["finished"]:
                 del overdue[target]
+        # a tip whose `--fixes` names the reviewed task is its follow-up whenever it was recorded (m7-orchtool2): t230 named
+        # stgpair2fix-r1 before that review's verdict came, and the alert repeated after the tip merged
+        for target in tip.get("fixes") or []:
+            overdue.pop(target, None)
     if not overdue:
         return []
 
