@@ -162,11 +162,12 @@ void St0b_step_lake_flag_transition(StgRec *scene) {
     }
 }
 
-/* When f05 is 0 and Sce_flag_test(0x1D) is not 0: func_8001DDE4(0x23) and f05 = 0xFF. */
-void func_8010069C(StgRec *rec) {
-    if (rec->f05 == 0 && Sce_flag_test(0x1D) != 0) {
+/* Lake Jyun transition table D_80119794[3] (after St0b_step_lake_flag_transition at [2]). While its step byte f05 is 0,
+ * waits for scene flag 0x1D, then starts transition 0x23 (func_8001DDE4) and marks the step 0xFF (done). */
+void St0b_step_lake_flag_1D_transition(StgRec *area) {
+    if (area->f05 == 0 && Sce_flag_test(0x1D) != 0) {
         func_8001DDE4(0x23);
-        rec->f05 = 0xFF;
+        area->f05 = 0xFF;
     }
 }
 
