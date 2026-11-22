@@ -213,4 +213,3 @@ St06_init_scene_path_actor = 0x80110CFC; // type:func
 St06_step_actor_ground_snap_after_wait = 0x8010F850; // type:func
 St06_setup_city_hall_scene_script = 0x80102D54; // type:func
 St06_finish_city_hall_initial_scene = 0x80102CE8; // type:func
-St06_place_city_hall_linked_actor = 0x801031C4; // type:func

@@ -440,22 +440,21 @@ void func_80103164(StgRec *r) {
     }
 }
 
-/* At the start of City Hall cue 3, set the player control bit
- * and place the linked actor at its script mark. Update the
- * heading and both representations of the position. */
-void St06_place_city_hall_linked_actor(StgRec *scene) {
-    StgMove *actor;
+/* When f10 (+0x10) is 0, sets mask 0x02 of Player_work f00 and puts the record at f24 (+0x24) at position (0x200, -0x708,
+ * 0x800) with rot.y = 0 and the 16.16 copies of the position. */
+void func_801031C4(StgRec *r) {
+    StgMove *c;
 
-    if (scene->f10 == 0) {
+    if (r->f10 == 0) {
         ((PL_WORK *)D_800B51B0)->f00 |= 2;
-        actor = PS1_P(StgMove, scene->f24);
-        actor->pos.x = 0x200;
-        actor->pos.y = -0x708;
-        actor->pos.z = 0x800;
-        actor->rot.y = 0;
-        actor->fix.x = (s32)((u32)actor->pos.x << 16);
-        actor->fix.y = (s32)((u32)actor->pos.y << 16);
-        actor->fix.z = (s32)((u32)actor->pos.z << 16);
+        c = PS1_P(StgMove, r->f24);
+        c->pos.x = 0x200;
+        c->pos.y = -0x708;
+        c->pos.z = 0x800;
+        c->rot.y = 0;
+        c->fix.x = (s32)((u32)c->pos.x << 16);
+        c->fix.y = (s32)((u32)c->pos.y << 16);
+        c->fix.z = (s32)((u32)c->pos.z << 16);
     }
 }
 
