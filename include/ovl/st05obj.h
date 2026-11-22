@@ -51,7 +51,7 @@ void func_8010C37C(StgRec *obj);
 /* Entry 1 of the mode table D_80130AAC (src/ovl/st05/text_801060D4.c): the per-frame step of the object that func_8010A860 sets up (the throw's object), run by func_8010A814; StgFn. */
 void St05_actor_shadow_step(StgRec *obj);
 /* The sub-record routine St05_actor_shadow_step runs when the flags +0x348 have bits 2 and 8 set (src/ovl/st05/text_8010AECC.c, C); it takes the object, and always returns 1. */
-s32 func_8010B5BC(StgRec *obj);
+s32 Stg_actor_shadow_take_hit(StgRec *obj);
 void func_80105D08(void);
 /* One slot of the same loop (src/ovl/st05/text.c): runs the pending call of slot n (a signed byte, 0..31) if its bit is set in D_8012F454; the stage-start code calls it for slots 3, 4 and 5. */
 void func_80105F2C(s8 slot);

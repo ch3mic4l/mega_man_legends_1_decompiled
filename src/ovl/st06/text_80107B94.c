@@ -351,7 +351,7 @@ void Stg_hopper_init(StgRec *obj) {
 
 void func_80032488(void *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-s32 func_801090F0(StgRec *arg0);
+s32 Stg_actor_shadow_take_hit(StgRec *arg0);
 extern u32 St06_shadow_handlers[];
 /* Saves the actor transform before its state handler runs each frame.
  * Advances animation, timers and collision, then draws the enabled effect
@@ -367,7 +367,7 @@ void Stg_actor_shadow_step(StgRec *object) {
     actor->f15E = 0x4210;
     tail->control.random = rand();
     if ((tail->control.flags & 0x104) == 0x104)
-        func_801090F0(actor);
+        Stg_actor_shadow_take_hit(actor);
     PS1_FN(StgFn, St06_shadow_handlers[actor->f09])(actor);
     if (tail->control.flags & 1) {
         /* Read f09 after the state handler, which can change it. Caching: 17 differing lines. */
@@ -773,37 +773,33 @@ turn: /* shared: snap back to the saved position and half-turn */
 
 extern u8 D_80124998[];
 
-/* Returns 1. With w = the word at +0x35C and cnt = w & 0x00FFFFFF, does nothing when cnt is 0.
- * Otherwise, when w has any of the mask 0x38000000: fB2 = f6E, f6E -= cnt; when (s16)f6E is then <=
- * 0, sets fB2 and f6E to -1, clears the sub flags mask 0x000C, sets cnt to the byte at index 0x19
- * of D_80098844[f02], spawns up to 4 StgFx (kind 1) and sets f09 = 3 and the halfword over state
- * and f0B to 0. Then, when the sub flags have the mask 0x08: sub fA += cnt, and when the word at
- * sub + 0x14 has the mask 0x20000000 or (s16)fA is >= that descriptor byte, calls
- * func_8001A050(0xA2, pos), f56 = func_80031F84(...) + 0x800, f09 = 1 if the result has any of
- * 0xFFFF0000 else 2, fA = 0; the halfword over state and f0B is cleared after that test. When the
- * flags mask 0x08 is clear, calls func_8001A050(0xA0, pos). Then f15E = 0x7FFF. When w has none of
- * 0x38000000, only calls func_8001A050(0xA3, pos). */
-s32 func_801090F0(StgRec *rec) {
+/* Damage handler of the shadow actor, called by its per-frame step when the sub flags have both bits of mask 0x104;
+ * always returns 1. The damage is the low 24 bits of the word at +0x35C. With word mask 0x38000000 it moves f6E to fB2,
+ * subtracts the damage and, when (s16)f6E <= 0, sets f6E = fB2 = -1, spawns up to four kind-1 effects, sets f09 = 3 and
+ * takes byte 0x19 of the kind's record (the fA limit) as the amount. With sub flags mask 8 it adds the amount to fA and,
+ * on word mask 0x20000000 or fA >= that limit, plays 0xA2 and turns f56 away (f09 = 1 or 2). Else sound 0xA0 (no mask 8)
+ * or 0xA3 (no mask 0x38000000). */
+s32 Stg_actor_shadow_take_hit(StgRec *rec) {
     StgTail348 *sub;
-    u32 w;
-    u32 cnt;
+    u32 hit_word;
+    u32 amount;
     s16 i; /* narrow loop index: s32 changes 65 lines and shrinks the function from 600 to 588 bytes; asm: `sll a0,s0,16; sra a0,a0,16` narrows the counter (s0/a0) that an addiu steps */
     StgFx *fx;
-    s32 r;
+    s32 turn;
 
-    w = *(u32 *)((u8 *)rec + 0x35C); /* PS1-layout: the halfwords 0x35C and 0x35E as one word */
-    cnt = w & 0x00FFFFFF; /* damage in the low 24 bits (written with the zero byte so the PC lint does not take it for an OT-link mask) */
+    hit_word = *(u32 *)((u8 *)rec + 0x35C); /* PS1-layout: the halfwords 0x35C and 0x35E as one word */
+    amount = hit_word & 0x00FFFFFF; /* amount in the low 24 bits (written with the zero byte so the PC lint does not take it for an OT-link mask) */
     sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
-    if (cnt != 0) {
-        if (w & 0x38000000) {
+    if (amount != 0) {
+        if (hit_word & 0x38000000) {
             rec->fB2 = rec->f6E;
-            rec->f6E = rec->f6E - cnt;
+            rec->f6E = rec->f6E - amount;
             if ((s16)rec->f6E <= 0) {
                 rec->fB2 = -1;
                 rec->f6E = -1;
                 rec->sub.flags &= 0xFFF3;
                 i = 0;
-                cnt = /* the same register now holds the step length of the descriptor */ PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0x19];
+                amount = /* the same register now holds the step length of the descriptor */ PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0x19];
                 do {
                     fx = (StgFx *)func_80031618();
                     if (fx == NULL) {
@@ -821,13 +817,13 @@ s32 func_801090F0(StgRec *rec) {
                 ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: the halfword at 0xA */
             }
             if (sub->flags & 8) {
-                sub->fA += cnt;
+                sub->fA += amount;
                 if ((*(u32 *)((u8 *)sub + 0x14) /* PS1-layout */ & 0x20000000) ||
                     (s16)sub->fA >= PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0x19]) {
                     func_8001A050(0xA2, &rec->pos);
-                    r = func_80031F84(&rec->pos, (u8 *)sub + 0x1C, rec->f56, 0); /* PS1-layout */
-                    rec->f56 = r + 0x800;
-                    if (r & 0xFFFF0000) {
+                    turn = func_80031F84(&rec->pos, (u8 *)sub + 0x1C, rec->f56, 0); /* PS1-layout */
+                    rec->f56 = turn + 0x800;
+                    if (turn & 0xFFFF0000) {
                         rec->f09 = 1;
                     } else {
                         rec->f09 = 2;

@@ -340,7 +340,7 @@ FUNCTEST_GEN_WRAPS = ["func_80033500", "func_800177CC", "func_8005D7C0", "Stage_
                       "func_8005C224", "func_8004327C",
                       # st05 Stg_turn_shoot_substate's test (src/pc/functest/st05_Stg_turn_shoot_substate.c): the pitch turn and the model-block routine of main (func_80031BEC, func_80031518 and func_8001A050 have their own hooks)
                       "func_80031CA4", "func_80036470",
-                      # st05 St05_actor_shadow_step's test (src/pc/functest/st05_func_8010A9EC.c): the effect starter of main (func_8010B5BC, asm of the overlay, is a strong stand-in in wraps.c)
+                      # st05 St05_actor_shadow_step's test (src/pc/functest/st05_func_8010A9EC.c): the effect starter of main (Stg_actor_shadow_take_hit, asm of the overlay, is a strong stand-in in wraps.c)
                       "func_8002C8CC",
                       # st1a func_80116874's and st13 func_80100CA0's tests (src/pc/functest/st1a_func_80116874.c, st13_func_80100CA0.c): main's block routine
                       "func_8003648C",
@@ -430,7 +430,7 @@ FUNCTEST_HIT_WRAPS = ["MulMatrix2", "MulMatrix", "ApplyMatrix",
 # the two asm helpers of Player_start_hit_effect (the effect record's allocation and the animation lookup), replaced by recording doubles in src/pc/functest/Player_start_hit_effect.c (own hooks in wraps.c,
 # NULL in every other test): the two effect helpers are asm in another object than their caller's (undefined there) and Weapon_dispatch_normal and Weapon_dispatch_special (Actor_action_step's stand-ins) are in another unit than its caller, so `ld --wrap` reaches them
 FUNCTEST_FX_WRAPS = ["func_80031598", "Weapon_dispatch_normal", "Weapon_dispatch_special"]
-# (overlay id, [functions]): C functions of an overlay that another function of the SAME overlay calls (m7-card-t9zj: st05's func_8010B5BC, a callee of St05_actor_shadow_step; the swarm converted st05's func_80105C18, func_8010602C,
+# (overlay id, [functions]): C functions of an overlay that another function of the SAME overlay calls (m7-card-t9zj: st05's Stg_actor_shadow_take_hit, a callee of St05_actor_shadow_step; the swarm converted st05's func_80105C18, func_8010602C,
 # func_80106074 and func_80106098, callees of func_80103B10, and func_80107DB4, a callee of func_80106B28 under func_801008F4; m7-card-t9i st03's Stg_setup_area_locks, a callee of
 # Stg_entry_setup); `ld --wrap` cannot reach such a call (the symbol is defined, not undefined: ovl_link merges the overlay into one object). check_wrap_reach fails the configure
 # when a wrapped overlay function is C and called inside its overlay. pc_functest links a functest-only
@@ -446,7 +446,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                     "Stg_throwable_hit_bounce",
                                     "func_8011DF9C",
                                   "Stg_near_actor_step",
-                                  "Stg_actor_shadow_step", "func_8011201C", "Stg_update_flyer"]), ("st05", ["Stg_integrate_clamped_velocity", "Stg_throwable_hit_bounce", "func_80122858", "Stg_cell_select_next", "Stg_player_in_front_box", "func_8010FCC8", "func_80105C18", "func_80105D08", "func_80105F2C", "func_8010602C", "func_80106074", "func_80106098", "func_80107DB4", "func_8010B5BC", "func_8010FF58", "func_80116B70", "func_8011CF8C", "func_8011D6F8", "Stg_route_point_event", "func_80123F4C", "func_801244B8", "func_80125FBC", "func_80125FF8", "func_801267B0", "func_80116254", "func_80116528", "func_80115E98", "func_801160F8",
+                                  "Stg_actor_shadow_step", "func_8011201C", "Stg_update_flyer"]), ("st05", ["Stg_integrate_clamped_velocity", "Stg_throwable_hit_bounce", "func_80122858", "Stg_cell_select_next", "Stg_player_in_front_box", "func_8010FCC8", "func_80105C18", "func_80105D08", "func_80105F2C", "func_8010602C", "func_80106074", "func_80106098", "func_80107DB4", "Stg_actor_shadow_take_hit", "func_8010FF58", "func_80116B70", "func_8011CF8C", "func_8011D6F8", "Stg_route_point_event", "func_80123F4C", "func_801244B8", "func_80125FBC", "func_80125FF8", "func_801267B0", "func_80116254", "func_80116528", "func_80115E98", "func_801160F8",
                                   "func_80120120",
                                   "func_801200DC",
                                   "func_80120268",
@@ -586,11 +586,11 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_8010FA0C", "func_8010FBD0",
                                   "Stg_near_actor_step",
                                   "Stg_actor_shadow_step"]),
-                        ("st0c", ["Stg_near_move_speed", "Stg_near_walk_anim", "func_80105580", "Stg_turning_actor_check_attack", "Stg_route_point_event", "func_8010A048", "func_80102A60", "func_80100DE8",
+                        ("st0c", ["Stg_near_move_speed", "Stg_near_walk_anim", "func_80105580", "Stg_turning_actor_check_attack", "Stg_route_point_event", "func_8010A048", "Stg_actor_shadow_take_hit", "func_80100DE8",
                                   "Stg_actor_shadow_step",
-                                  "Stg_near_actor_step"]), ("st10", ["Stg_turning_actor_check_attack", "func_801020E0",
+                                  "Stg_near_actor_step"]), ("st10", ["Stg_turning_actor_check_attack", "Stg_actor_shadow_take_hit",
                                   "Stg_actor_shadow_step",
-                                  "func_80104EC4"]), ("st11", ["func_80100284", "Stg_turning_actor_check_attack", "func_8010139C", "Stg_near_move_speed", "func_80103EBC", "Stg_near_walk_anim", "Stg_shot_fx_spawn", "Stg_near_obj_register",
+                                  "func_80104EC4"]), ("st11", ["func_80100284", "Stg_turning_actor_check_attack", "Stg_actor_shadow_take_hit", "Stg_near_move_speed", "func_80103EBC", "Stg_near_walk_anim", "Stg_shot_fx_spawn", "Stg_near_obj_register",
                                   "func_801007CC",
                                   "Stg_near_actor_step"]),
                         ("st17", ["St17_choose_effect_cycle_flags", "func_8010EE0C", "func_8010EFC8", "func_8010971C", "func_80109744", "func_8010976C",

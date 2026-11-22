@@ -256,7 +256,7 @@ void func_80101968(StgHdlRec *arg0);
 void func_80101CB8(ObjHdr *arg0);
 void func_80102114(u8 *arg0);
 void func_801028DC(StgRec *arg0);
-s32 func_80102A60(StgRec *arg0);
+s32 Stg_actor_shadow_take_hit(StgRec *arg0);
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_init(StgRec *arg0);
 void Stg_near_actor_step(StgRec *arg0);

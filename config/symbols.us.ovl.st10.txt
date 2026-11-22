@@ -168,3 +168,4 @@ Stg_shooter_wait_next_shot = 0x80108018; // type:func
 Stg_turning_actor_init = 0x8010619C; // type:func
 Stg_turning_actor_update = 0x80106308; // type:func
 Stg_init_yass_scaled_actor = 0x8010ACA4; // type:func
+Stg_actor_shadow_take_hit = 0x801020E0; // type:func

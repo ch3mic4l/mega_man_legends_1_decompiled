@@ -277,7 +277,7 @@ void Stg_hopper_init(u8 *h) {
 
 void func_80032488(void *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-s32 func_8010139C(StgRec *arg0);
+s32 Stg_actor_shadow_take_hit(StgRec *arg0);
 extern u32 St11_shadow_handlers[];
 /* Saves the actor transform before its state handler runs each frame.
  * Advances animation, timers and collision, then draws the enabled effect
@@ -293,7 +293,7 @@ void func_801007CC(u8 *object) {
     actor->f15E = 0x4210;
     tail->control.random = rand();
     if ((tail->control.flags & 0x104) == 0x104)
-        func_8010139C(actor);
+        Stg_actor_shadow_take_hit(actor);
     PS1_FN(StgFn, St11_shadow_handlers[actor->f09])(actor);
     if (tail->control.flags & 1) {
         /* Read f09 after the state handler, which can change it. Caching: 17 differing lines. */
@@ -692,27 +692,19 @@ turn: /* shared: snap back to the saved position and half-turn */
 
 extern u8 D_80109C5C[4];
 
-/* Always returns 1. With amount = the word at +0x35C & 0x00FFFFFF, does nothing more when amount is 0.
- * Otherwise, when mask 0x38000000 of that word is set, sets fB2 = f6E and f6E = f6E - amount; when the
- * new f6E is <= 0 (as an s16) it sets fB2 and f6E to -1, clears mask 0x000C of the sub flags,
- * reloads amount from byte 0x19 of the table entry D_80098844[f02], spawns up to four effects with
- * func_80031618 (kind 1, f2 0x83, f3 3, positions from f180[D_80109C5C[i]] with y lowered by i *
- * 0xC, stopping when it returns NULL) and sets f09 = 3 and the halfword over state and f0B to 0.
- * Then, when mask 0x0008 of the sub flags is set, it adds amount to the halfword fA of the group; when
- * the word at +0x14 of the group has mask 0x20000000 or fA >= that table byte, it calls
- * func_8001A050(0xA2, &pos), sets f56 = func_80031F84(&pos, group + 0x1C, f56, 0) + 0x800, f09 = 1
- * when the upper halfword of that result is non-zero and 2 otherwise, and sets fA = 0; the state
- * and f0B halfword is cleared whenever mask 0x0008 is set, whether or not that test passes. When mask 0x0008 is clear
- * it calls
- * func_8001A050(0xA0, &pos) instead. In both cases f15E = 0x7FFF. When mask 0x38000000 is clear it
- * calls func_8001A050(0xA3, &pos). */
-s32 func_8010139C(StgRec *obj) {
-    StgDamageTail *t = (StgDamageTail *)((u8 *)obj + 0x348); /* PS1-layout */
+/* Damage handler of the shadow actor, called by its per-frame step when the sub flags have both bits of mask 0x104;
+ * always returns 1. The damage is the low 24 bits of the word at +0x35C. With word mask 0x38000000 it moves f6E to fB2,
+ * subtracts the damage and, when (s16)f6E <= 0, sets f6E = fB2 = -1, spawns up to four kind-1 effects, sets f09 = 3 and
+ * takes byte 0x19 of the kind's record (the fA limit) as the amount. With sub flags mask 8 it adds the amount to fA and,
+ * on word mask 0x20000000 or fA >= that limit, plays 0xA2 and turns f56 away (f09 = 1 or 2). Else sound 0xA0 (no mask 8)
+ * or 0xA3 (no mask 0x38000000). */
+s32 Stg_actor_shadow_take_hit(StgRec *obj) {
+    StgDamageTail *tail = (StgDamageTail *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 amount;
     s16 i; /* matching form: a narrow loop index (an s32 index changes 59 lines: sign extension and register allocation) */
-    u16 nw;
+    u16 new_life;
     StgFx *fx;
-    s32 r;
+    s32 turn;
 
     amount = *(u32 *)((u8 *)obj + 0x35C) /* PS1-layout */ & ((1u << 24) - 1);
     if (amount != 0) {
@@ -721,9 +713,9 @@ s32 func_8010139C(StgRec *obj) {
              * field's own type: 13 differing lines, size 600 -> 604 B.
              */
             obj->fB2 = obj->f6E;
-            nw = obj->f6E - amount;
-            obj->f6E = nw;
-            if ((s16)nw <= 0) {
+            new_life = obj->f6E - amount;
+            obj->f6E = new_life;
+            if ((s16)new_life <= 0) {
                 obj->fB2 = -1;
                 obj->f6E = -1;
                 obj->sub.flags = obj->sub.flags & 0xFFF3;
@@ -746,21 +738,21 @@ s32 func_8010139C(StgRec *obj) {
                 /* Matching form: the combined state/f0B halfword clear (two byte stores change eight lines and the size). */
                 STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             }
-            if (((StgSub *)t)->flags & 8) {
-                /* NEEDED (formlint plain variants): reread t->fA x2 cached in a new local of the
+            if (((StgSub *)tail)->flags & 8) {
+                /* NEEDED (formlint plain variants): reread tail->fA x2 cached in a new local of the
                  * field's own type: 7 differing lines, size 600 -> 604 B.
                  */
-                t->fA = t->fA + amount;
-                if ((*(u32 *)((u8 *)t + 0x14) /* PS1-layout */ & 0x20000000) || ((s16)t->fA >= PS1_P(u8, *PS1_P(u32, D_80098844 + obj->f02 * 4))[0x19] /* PS1-layout */)) {
+                tail->fA = tail->fA + amount;
+                if ((*(u32 *)((u8 *)tail + 0x14) /* PS1-layout */ & 0x20000000) || ((s16)tail->fA >= PS1_P(u8, *PS1_P(u32, D_80098844 + obj->f02 * 4))[0x19] /* PS1-layout */)) {
                     func_8001A050(0xA2, &obj->pos);
-                    r = func_80031F84(&obj->pos, (u8 *)t + 0x1C /* PS1-layout */, obj->f56, 0);
-                    obj->f56 = r + 0x800;
-                    if (r & 0xFFFF0000) {
+                    turn = func_80031F84(&obj->pos, (u8 *)tail + 0x1C /* PS1-layout */, obj->f56, 0);
+                    obj->f56 = turn + 0x800;
+                    if (turn & 0xFFFF0000) {
                         obj->f09 = 1;
                     } else {
                         obj->f09 = 2;
                     }
-                    t->fA = 0;
+                    tail->fA = 0;
                 }
                 /* Matching form: the combined state/f0B halfword clear, as above. */
                 STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);

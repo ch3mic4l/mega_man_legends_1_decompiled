@@ -509,7 +509,7 @@ extern u32 D_80098844;
  * positions D_80130AEC picks and the mode becomes 3. With flag bit 3 it adds the damage to the counter +0x352 and, when that reaches the limit (byte +0x19 of the record D_80098844 gives for f02) or the link
  * word's bit 29 is set, turns by the result of func_80031F84 (mode 1 or 2). Always returns 1. */
 extern u8 D_80130AEC[4]; /* the four f180 indexes the shower below takes its positions from */
-s32 func_8010B5BC(StgRec *obj) {
+s32 Stg_actor_shadow_take_hit(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     StgFx *fx;
     s16 i; /* asm: `sll a0,s0,16; sra a0,a0,16` narrows the counter (s0/a0) that an addiu steps */
