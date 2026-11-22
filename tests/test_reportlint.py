@@ -618,3 +618,56 @@ def test_m1_an_unresolved_review_range_is_a_finding(ntree, which):
     p = report(ntree, head, checks=f"- make check: OK\n\nReview range: `{a}..{b}`.\n{real}")
     found = [x for r, _, x in rp.lint(p, None, ntree) if r == "M1"]
     assert any("does not resolve" in x and bogus in x for x in found), found
+
+
+# --- m7-orchtool2: the carried [M1] gaps of m7-orchtool1fix3's review ----------------------------------------------------------
+def test_m1_an_ownerless_skipped_entry_stands_for_no_row(ntree):
+    """m7-orchtool2 (review P2 #1): deferring a file nobody claims on the cited master gave the entry `no open claim on MASTER`,
+    and that entry still cleared the file's UNRELEASED rows. An entry without an owner covers nothing: the rows must be pasted."""
+    base = git(ntree, "rev-parse", "HEAD")
+    head = sym_rename(ntree)
+    git(ntree, "branch", "-q", "noclaim", "master")
+    git(ntree, "checkout", "-q", "noclaim")
+    (ntree / "docs/claims.md").write_text(CLAIMS_HEAD + "| lane3 | m7-cd1 r1: `src/main/cd.c` | merged |\n")
+    git(ntree, "commit", "-qam", "claim closed")
+    git(ntree, "checkout", "-q", "swfix")
+    defer = "## Deferrals\n\n- `src/main/cd.c`: left to lane3\n\n"
+    real = real_preflight(ntree, base, head, master="noclaim", deferrals=defer)
+    entry = next(x for x in real.splitlines() if x.startswith("- `src/main/cd.c`: "))
+    assert "no open claim on noclaim" in entry, real
+    row = next(x for x in real.splitlines() if "| UNRELEASED" in x)       # open at the parent, closed on noclaim only later
+    msgs = lambda body: [x for r, _, x in rp.lint(report(ntree, head, checks=f"- make check: OK\n\nReview range: `{base}..{head}`.\n"
+                                                        f"{body}"), None, ntree) if r == "M1"]  # noqa: E731
+    assert msgs(defer + real) == []                                                     # the row pasted: fine
+    found = msgs(defer + real.replace(row + "\n", ""))
+    assert any("prints the UNRELEASED row" in x and "names no owner" in x for x in found), found
+
+
+@pytest.mark.parametrize("declared", ["@{{BOGUS}}..{tip}", "..{tip}", "", "BASE..<tip>", "{base}.."])
+def test_m1_a_malformed_review_range_is_a_finding(ntree, declared):
+    """m7-orchtool2 (review P2 #2): a review BASE of `@{BOGUS}` or an empty one gave zero M1 findings (the range parser found no
+    `A..B`, so no M1 check ran). A declared range that is not two revisions is a finding before any other M1 check."""
+    base = git(ntree, "rev-parse", "HEAD")
+    head = sym_rename(ntree)
+    real = real_preflight(ntree, base, head)
+    d = declared.format(tip=head, base=base)
+    p = report(ntree, head, checks=f"- make check: OK\n\nReview range: `{d}`.\n{real}")
+    found = [x for r, _, x in rp.lint(p, None, ntree) if r == "M1"]
+    assert any("is not `BASE..TIP` with two revisions" in x for x in found), found
+    ok = report(ntree, head, checks=f"- make check: OK\n\nReview range: `{base}..{head}`.\n{real}")
+    assert [x for r, _, x in rp.lint(ok, None, ntree) if r == "M1"] == []
+    bold = report(ntree, head, checks=f"- make check: OK\n\nReview range: **`{base}..{head}`**.\n- start of review range: `{base}`\n{real}")
+    assert [x for r, _, x in rp.lint(bold, None, ntree) if r == "M1"] == []      # bold, and a one-revision span, are no finding
+
+
+@pytest.mark.parametrize("pad", [" ", "\t ", "  lead"])
+def test_m1_the_result_line_has_no_whitespace_slack(ntree, pad):
+    """m7-orchtool2 (review P2 #4): a tab and a space after the real result line passed (both lines were stripped)."""
+    base = git(ntree, "rev-parse", "HEAD")
+    head = sym_rename(ntree)
+    real = real_preflight(ntree, base, head)
+    end = real.strip().splitlines()[-1]
+    bad = real.replace(end, ("  " + end) if pad == "  lead" else end + pad)
+    found = [x for _, x in m1(ntree, head, bad)]
+    assert any("byte for byte" in x for x in found), found
+    assert not any("byte for byte" in x for x in [x for _, x in m1(ntree, head, real)])

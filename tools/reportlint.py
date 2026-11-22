@@ -102,6 +102,9 @@ NP_META_RE = re.compile(r"\(lane ([^,\s]+), master ([^)\s]+)\)")
 NP_CORE_RE = re.compile(r"namepreflight: (?:OK \(\d+ rename\(s\) in \d+ file\(s\)\)"
                         r"|UNRELEASED \d+ claim row\(s\) over renamed files \(\d+ file\(s\); \d+ of them reverted\))")
 NP_SKIPPED_FILE_RE = re.compile(r"^\s*- `([^`]+)`: \S")
+RANGE_FULL_RE = re.compile(r"[0-9A-Za-z_./^~-]+\.\.[0-9A-Za-z_./^~-]+")
+NP_OWNERLESS_RE = re.compile(r"^\s*- `[^`]+`: no open claim on ")   # namepreflight's entry for a file nobody claims
+REVIEW_RANGE_DECL_RE = re.compile(r"review range\b\s*(?:is\b|[:=])?\s*[*_]*(`[^`\n]*`|[^\s*_`]*\.\.[^\s*_`]*)?", re.I)
 
 
 def np_cells(line):
@@ -255,14 +258,15 @@ def np_compare(block, tree, rbase, rtip, meta, report_text=""):
     p, rp_ = np_parse(block), np_parse(real[1:])
     pasted_rows = {norm(c) for c in p["rows"]}
     real_rows = [norm(c) for c in rp_["rows"]]
-    real_end = real[-1].strip()
-    pasted_end = block[p["end"]].strip() if p["end"] is not None else None
+    # byte for byte (m7-orchtool2, review P2 #4): only the line delimiter is gone (splitlines), no whitespace is stripped
+    real_end = real[-1]
+    pasted_end = block[p["end"]] if p["end"] is not None else None
     if pasted_end != real_end:
         problems.append(f"the pasted result line is {('`' + pasted_end[:160] + '`') if pasted_end else 'missing'}, but namepreflight "
                         f"over the review range (master {master}) prints `{real_end}`: paste the real run's line, byte for byte")
     changed = set((git(tree, "diff", "--name-only", "--no-renames", rbase, rtip) or "").splitlines())
     real_entries = set(rp_["entries"])
-    covered = set()
+    covered, ownerless = set(), set()
     for e in p["entries"]:
         fm = NP_SKIPPED_FILE_RE.match(e)
         if e not in real_entries:
@@ -271,13 +275,17 @@ def np_compare(block, tree, rbase, rtip, meta, report_text=""):
         elif fm and fm.group(1) not in changed:
             problems.append(f"the pasted skipped entry for `{fm.group(1)}` names a file the review range does not change: "
                             "it stands for no row")
+        elif fm and NP_OWNERLESS_RE.match(e):
+            ownerless.add(fm.group(1))     # m7-orchtool2 (review P2 #1): no owner to defer to, so the file's rows stay required
         elif fm:
             covered.add(fm.group(1))
     missing = [r for r in real_rows if r[4].startswith("UNRELEASED") and r not in pasted_rows
                and r[0].split(" (from ")[0].strip("`") not in covered]
     for r in missing[:5]:
+        f = r[0].split(" (from ")[0].strip("`")
         problems.append(f"namepreflight over the review range prints the UNRELEASED row `| {' | '.join(r)[:160]} |`, which the "
-                        "paste and its skipped-file list leave out")
+                        "paste and its skipped-file list leave out"
+                        + (f" (the skipped entry for `{f}` names no owner, so it stands for no row: paste the row)" if f in ownerless else ""))
     if len(missing) > 5:
         problems.append(f"... and {len(missing) - 5} more UNRELEASED row(s) of the real run left out of the paste")
     extra = sorted(pasted_rows - set(real_rows))
@@ -287,6 +295,29 @@ def np_compare(block, tree, rbase, rtip, meta, report_text=""):
     if len(extra) > 3:
         problems.append(f"... and {len(extra) - 3} more pasted row(s) the real run does not print")
     return problems
+
+
+def range_declaration(lines):
+    """[M1] (m7-orchtool2, review P2 #2): the first line that declares a review range (`review range` followed by a backtick span
+    or a token holding `..`) must hold exactly `A..B`, two revisions; an empty or malformed endpoint (`..TIP`, `@{BOGUS}..TIP`,
+    an empty span) is a finding before any other M1 check, never a report with no range."""
+    for i, x in enumerate(lines, 1):
+        m = REVIEW_RANGE_DECL_RE.search(x)
+        if not m or m.group(1) is None:
+            continue
+        g = m.group(1)
+        if g.startswith("`") and g != "``" and ".." not in g:
+            continue                       # one revision in a span (`start of review range: `SHA``): no range declared here
+        tok = g[1:-1].strip() if g.startswith("`") else g.rstrip(",;:)")
+        if tok.endswith(".") and not tok.endswith(".."):
+            tok = tok[:-1]                 # a sentence's full stop is not part of the revision (as report_range reads it)
+        if set(tok) <= {"."} and not g.startswith("`"):
+            continue                       # prose ellipsis ("the review range..."), no declaration
+        if not RANGE_FULL_RE.fullmatch(tok):
+            return [("M1", i, f"the review range `{tok[:80]}` is not `BASE..TIP` with two revisions: its renames' preflight and "
+                     "evidence are unchecked, which is no pass; name the real range")]
+        return []
+    return []
 
 
 def git(tree, *args):
@@ -502,6 +533,8 @@ def lint_text(text, brief, tree, revision=None):
     rng = report_range(text)
     rbase = None
     changed = []
+    if tree:
+        out += range_declaration(lines)
     if tree and rng:
         rline = next(i for i, x in enumerate(lines, 1) if re.search(r"review range", x, re.I) and RANGE_IN_RE.search(x.replace("`", " ")))
         rbase = git(tree, "rev-parse", "--verify", "--quiet", rng[0] + "^{commit}")
