@@ -1707,6 +1707,8 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle14 r1: st0a text.c 8010198C and 80102F58 with their exact declarations in text_801077D4.c, text_80108794.c, text_8010F1F0.c, text_80103168.c, text_80114268.c and text_80113D90.c | in progress |
 | farmhits (lane1) | m7-stgsingle14 r1: st07 text.c 8010212C attract-demo scene actor initializer | in progress |
 | farmhits (lane1) | m7-stgsingle14 r1: st06 text_801142A8.c 801155E8 forward motion mode | in progress |
+| farmhits (lane1) | m7-stgsingle14 r1: st06 text_8010FF90.c 80110CFC scene path actor initializer | in progress |
+| farmhits (lane1) | m7-stgsingle14 r1: st05 text_8011A194.c 8012603C hit-spin slowdown and its declarations in text_8012B314.c, text_8012AB24.c and text_8012BD2C.c | in progress |
 
 ## Coordination point: `game_80037534.c`
 
