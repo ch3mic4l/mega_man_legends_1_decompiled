@@ -1726,7 +1726,7 @@ void func_8010C694(StgRec *rec) {
 ^ * set1 (plus, in stage 0x13 with flag 0x4B clear and D_80098A58 mask 0x800000 clear, sets 0x4B, calls
  * func_80053A08(4, 0xE) and f08++), 2 sets set1 and set2, 3 sets set1, set2 and set3. Then stage 0xE calls
  * Stg_row_spawn_walk(rec, D_801107D4[D_800C1B61[0]]) and func_80031A4C; stage 0x14 with f09 == 0 calls
- * func_8010CC24(rec, D_801107E0[D_800C1B61[0]]) and sets f09 = 1. When the first flag is set: func_80031A4C(rec). */
+ * Stg_row_spawn_walk_all(rec, D_801107E0[D_800C1B61[0]]) and sets f09 = 1. When the first flag is set: func_80031A4C(rec). */
 void func_8010C6B4(ObjHdr *h) {
     u8 n; /* narrow counter: the original masks it with 0xFF */
     s32 table;
@@ -1807,7 +1807,7 @@ call_last:
             func_80031A4C((u8 *)h);
         } else if (Game_stage[0] == STAGE_LAKE_RUINS) {
             if (((StgRec *)h)->f09 == 0) {
-                func_8010CC24((StgRec *)h, table);
+                Stg_row_spawn_walk_all((StgRec *)h, table);
                 ((StgRec *)h)->f09 = 1U;
             }
         }
@@ -1927,54 +1927,56 @@ void Stg_row_spawn_walk(StgRec *rec, s32 table) {
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_row_spawn_walk);
 #endif
 
-/* The same function as st13's func_8010834C (identical asm: tools/families.py). */
-void func_8010CC24(StgRec *rec, u32 table) {
-    StgSpawnRow14 *r;
-    StgRec *obj;
-    StgRec *obj2; /* a second local for the 0xE0 arm: with one shared local cc1 numbers the register differently (v1 vs a0) */
+/* Walks the 0x14-byte spawn rows at `table` up to the f00 == -1 row and spawns every one, unlike Stg_row_spawn_walk with no
+ * scene-flag skip: kind 0x20 from the pool func_80031418 (the row's bytes, f56 = row f07 << 4, pos and f1C/f20/f24 = pos << 16),
+ * kind 0xE0 from Pool_take_classE0_object (the row's bytes, the position in f38). `rec` is not read. */
+void Stg_row_spawn_walk_all(StgRec *rec, u32 table) {
+    StgSpawnRow14 *row;
+    StgRec *actor;
+    StgRec *slot; /* a second local for the 0xE0 arm: with one shared local cc1 numbers the register differently (v1 vs a0) */
 
-    r = PS1_P(StgSpawnRow14, table);
-    if (r->f00 != -1) {
+    row = PS1_P(StgSpawnRow14, table);
+    if (row->f00 != -1) {
         do {
-            if (r->kind == 0x20) {
-                obj = (StgRec *)func_80031418();
-                if (obj != NULL) {
-                    obj->f00 = r->f00;
-                    obj->f02 = r->f02;
-                    obj->f03 = r->f03;
-                    obj->f04 = r->f04;
-                    obj->f05 = r->f05;
-                    obj->f56 = (u32)r->f07 << 4;
-                    obj->f0C = r->f08;
-                    obj->f0D = r->f09;
-                    obj->f0E = r->f0A;
-                    obj->f0F = r->f0B;
-                    obj->pos.x = r->f0C;
-                    obj->pos.y = r->f0E;
-                    obj->pos.z = r->f10;
-                    obj->f1C = (u32)obj->pos.x << 16;
-                    obj->f20 = (u32)obj->pos.y << 16;
-                    obj->f24 = (u32)obj->pos.z << 16;
+            if (row->kind == 0x20) {
+                actor = (StgRec *)func_80031418();
+                if (actor != NULL) {
+                    actor->f00 = row->f00;
+                    actor->f02 = row->f02;
+                    actor->f03 = row->f03;
+                    actor->f04 = row->f04;
+                    actor->f05 = row->f05;
+                    actor->f56 = (u32)row->f07 << 4;
+                    actor->f0C = row->f08;
+                    actor->f0D = row->f09;
+                    actor->f0E = row->f0A;
+                    actor->f0F = row->f0B;
+                    actor->pos.x = row->f0C;
+                    actor->pos.y = row->f0E;
+                    actor->pos.z = row->f10;
+                    actor->f1C = (u32)actor->pos.x << 16;
+                    actor->f20 = (u32)actor->pos.y << 16;
+                    actor->f24 = (u32)actor->pos.z << 16;
                 }
-            } else if (r->kind == 0xE0) {
-                obj2 = (StgRec *)Pool_take_classE0_object();
-                if (obj2 != NULL) {
-                    obj2->f00 = r->f00;
-                    obj2->f02 = r->f02;
-                    obj2->f03 = r->f03;
-                    obj2->f04 = r->f04;
-                    obj2->f05 = r->f05;
-                    obj2->f0C = r->f08;
-                    obj2->f0D = r->f09;
-                    obj2->f0E = r->f0A;
-                    obj2->f0F = r->f0B;
-                    obj2->f38.x = r->f0C;
-                    obj2->f38.y = r->f0E;
-                    obj2->f38.z = r->f10;
+            } else if (row->kind == 0xE0) {
+                slot = (StgRec *)Pool_take_classE0_object();
+                if (slot != NULL) {
+                    slot->f00 = row->f00;
+                    slot->f02 = row->f02;
+                    slot->f03 = row->f03;
+                    slot->f04 = row->f04;
+                    slot->f05 = row->f05;
+                    slot->f0C = row->f08;
+                    slot->f0D = row->f09;
+                    slot->f0E = row->f0A;
+                    slot->f0F = row->f0B;
+                    slot->f38.x = row->f0C;
+                    slot->f38.y = row->f0E;
+                    slot->f38.z = row->f10;
                 }
             }
-            r++;
-        } while (r->f00 != -1);
+            row++;
+        } while (row->f00 != -1);
     }
 }
 

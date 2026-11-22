@@ -59,3 +59,4 @@ St0e_step_cardon_proximity_bursts = 0x80108980; // type:func
 St0e_init_cardon_interaction_prompt = 0x80108D30; // type:func
 St0e_init_stacked_billboards = 0x801078A8; // type:func
 Stg_floater_rise_and_bob = 0x80105B60; // type:func
+Stg_row_spawn_walk_all = 0x8010CC24; // type:func
