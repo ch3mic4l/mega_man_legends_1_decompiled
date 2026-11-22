@@ -1960,7 +1960,7 @@ FTG_D(FTG_ST13_103C, st13__func_8010103C, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST13_0FA4, st13__func_80100FA4, (StgRec * a), (a), a, 0, 0)
 /* st1d Stg_interactive_object_talk's test (src/pc/functest/st1d_Stg_interactive_object_talk.c): the init routine it calls in state 0 */
 FTG_D(FTG_ST1D_309C, st1d__Stg_interactive_object_setup, (StgRec * a), (a), a, 0, 0)
-FTG_DR(FTG_ST1D_3B18, st1d__func_80113B18, (StgRec * a), (a), a, 0, 0)
+FTG_DR(FTG_ST1D_3B18, st1d__Stg_interactive_object_facing_test, (StgRec * a), (a), a, 0, 0)
 s32 __real_func_8003648C(void *a, u8 *b);
 s32 __wrap_func_8003648C(void *a, u8 *b) {
     return FTG_ST1A_ON ? (s32)ft_gen_hook(FTG_3648C, FTG_ARG(a), FTG_ARG(b), 0) : __real_func_8003648C(a, b);
@@ -2549,8 +2549,8 @@ FTG_D(FTG_ST09_600C, st09__func_8011600C, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST09_B084, st09__Stg_actor_variant_step, (u8 *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST09_9FA0, st09__Stg_interactive_object_setup, (StgRec *a), (a), a, 0, 0)
-FTG_DR(FTG_ST09_AA1C, st09__func_8010AA1C, (StgRec *a), (a), a, 0, 0)
-FTG_DR(FTG_ST09_A9D0, st09__func_8010A9D0, (StgRec *a), (a), a, 0, 0) /* st09_Stg_interactive_object_state.c (m7-fakematch3) */
+FTG_DR(FTG_ST09_AA1C, st09__Stg_interactive_object_facing_test, (StgRec *a), (a), a, 0, 0)
+FTG_DR(FTG_ST09_A9D0, st09__Stg_interactive_object_available, (StgRec *a), (a), a, 0, 0) /* st09_Stg_interactive_object_state.c (m7-fakematch3) */
 
 int ft_st09_d6ec_wrap;
 void __real_st09__Stg_take_hit_stun_threshold(StgRec *a);
@@ -2593,7 +2593,7 @@ void st14__Stg_ground_check_flags(StgRec *a) { if (ft_hook_st14_B840) ft_hook_st
 void __real_st14__func_8010BC50(StgRec *a);
 void st14__func_8010BC50(StgRec *a) { if (ft_hook_st14_B840) ft_hook_st14_B840(FTG_ST14_BC50, FTG_ARG(a), 0, 0); else __real_st14__func_8010BC50(a); }
 
-FTG_DR(FTG_ST1D_3ACC, st1d__func_80113ACC, (StgRec *a), (a), a, 0, 0)
+FTG_DR(FTG_ST1D_3ACC, st1d__Stg_interactive_object_available, (StgRec *a), (a), a, 0, 0)
 
 FtGenHook *ft_hook_st06_St06_cutscene_stage_step;
 void __real_st06__func_80105C3C(StgRec *);

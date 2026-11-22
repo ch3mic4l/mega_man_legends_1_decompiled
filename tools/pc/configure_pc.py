@@ -456,11 +456,11 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "St05_spawn_kind_1F_rows", "func_80117490", "func_8010BD0C", "func_8010C37C", "St05_actor_shadow_step", "func_8012B8FC", "St05_set_message_value_by_count", "St05_test_gate_crossed", "St05_insert_trial_time", "Stg_near_move_speed", "Stg_near_walk_anim"]), ("st03", ["func_8010B2CC", "func_8010A788", "func_8010C7E8", "func_8010D268", "func_8010DAE8", "Stg_setup_area_locks", "func_80103AB0", "func_80103BA0", "func_80103CC4", "Stg_route_point_event", "func_80111A50", "func_80112324",
                                   "Stg_near_actor_step", "Stg_near_move_speed", "Stg_near_walk_anim", "func_8010A44C"]), ("st00", ["Stg_integrate_clamped_velocity", "Stg_throwable_hit_bounce", "func_80110164", "Stg_turn_offset_by_heading", "Stg_interactive_object_setup", "func_801073A4", "func_801073F0"]),
                         # st09_func_8010E248.c: transition handlers.
-                        ("st09", ["func_8010A9D0", "Stg_turn_offset_by_heading", "func_8010E33C", "func_8010E360",
+                        ("st09", ["Stg_interactive_object_available", "Stg_turn_offset_by_heading", "func_8010E33C", "func_8010E360",
                                   "func_8011600C",
                                   "Stg_actor_variant_step",
                                   "Stg_interactive_object_setup",
-                                  "func_8010AA1C",
+                                  "Stg_interactive_object_facing_test",
                                   "Stg_take_hit_stun_threshold",
                                   "Stg_ground_check_flags",
                                   "func_8010DAFC",
@@ -575,7 +575,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_8010EFF8",
                                   "func_801003B0"]),
                         # st1d Stg_interactive_object_talk's test (src/pc/functest/st1d_Stg_interactive_object_talk.c): the init routine its state 0 calls and the answer routine its state 1 calls, in its own overlay
-                        ("st1d", ["Stg_turn_offset_by_heading", "Stg_interactive_object_setup", "func_80113B18", "func_8010D424", "Stg_actor_variant_step", "func_80113ACC", "func_80100460"]),
+                        ("st1d", ["Stg_turn_offset_by_heading", "Stg_interactive_object_setup", "Stg_interactive_object_facing_test", "func_8010D424", "Stg_actor_variant_step", "Stg_interactive_object_available", "func_80100460"]),
                         # st08_Stg_update_bouncing_actor.c: move step; st08_Stg_update_score_scene.c: score-scene helpers (same overlay).
                         ("st08", ["Stg_cell_select_next", "Stg_fx_matrix_build", "func_8010BD3C", "func_80105B9C", "Stg_route_point_event", "func_8010B774", "func_80101508", "func_8010159C", "Stg_step_score_round", "Stg_spawn_score_scene_objects", "func_80101858",
                                   "Stg_near_actor_step", "Stg_near_move_speed", "Stg_near_walk_anim", "func_8010545C"]),

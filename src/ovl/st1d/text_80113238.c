@@ -16,11 +16,11 @@
 s32 func_80042238(u8 *);
 void func_80063BC8(s32, s32, s32, s32);
 void Stg_interactive_object_setup(StgRec *);
-s32 func_80113ACC(StgRec *);
-s32 func_80113B18(StgRec *);
+s32 Stg_interactive_object_available(StgRec *);
+s32 Stg_interactive_object_facing_test(StgRec *);
 
 /* The state handler of an interactive stage object in st1d (PS1-layout: the group flags are the halfword at +0x308), state byte +8: 0 runs Stg_interactive_object_setup and goes on; 1 picks
- * animation 0, or animation 2 (speed 0x10) with group flag 2 set, by func_80113ACC; 2 waits until the player is bound to the record (PL_WORK f184) and func_80113B18 answers
+ * animation 0, or animation 2 (speed 0x10) with group flag 2 set, by Stg_interactive_object_available; 2 waits until the player is bound to the record (PL_WORK f184) and Stg_interactive_object_facing_test answers
  * nonzero; 3 takes the player (func_80042238, his state 3, animation 0x30, func_8002EE90(0x3FE, 1)) and marks the record; 5 and 8 play animations 1 and 2 with sounds 0x103 and 0x104
  * until the group flag 2 comes up; 7 acts by the signed bytes +0xD, +0xE and +0xC (func_80063BC8, func_8005C150, scene flag 0x400 + byte +0xC); 6 and 9 step the animation,
  * moving on when the signed byte +0xA7 goes negative; 10 releases the player and clears group flag 2, back to state 1. Every state ends with func_80051B68 and the
@@ -40,7 +40,7 @@ void Stg_interactive_object_state(StgRec *rec) {
         rec->f08 = rec->f08 + 1;
         /* fallthrough */
     case 1:
-        if (func_80113ACC(rec) & 0xFF) { /* matching form: the low-byte mask of the return value; plain != 0 tests (here and at the two sites below) change the code and shrink the function from 1080 to 1068 bytes */
+        if (Stg_interactive_object_available(rec) & 0xFF) { /* matching form: the low-byte mask of the return value; plain != 0 tests (here and at the two sites below) change the code and shrink the function from 1080 to 1068 bytes */
             func_800322A8((u8 *)rec, 0, 0);
         } else {
             func_800322A8((u8 *)rec, 2, 0x10);
@@ -52,7 +52,7 @@ void Stg_interactive_object_state(StgRec *rec) {
         if (pl->f184 != PS1_A(rec)) {
             break;
         }
-        if (func_80113B18(rec) & 0xFF) { /* matching form: low-byte mask, as above */
+        if (Stg_interactive_object_facing_test(rec) & 0xFF) { /* matching form: low-byte mask, as above */
             rec->f08 = rec->f08 + 1;
         } else {
             pl->f184 = 0;
@@ -84,7 +84,7 @@ void Stg_interactive_object_state(StgRec *rec) {
         rec->f08 = rec->f08 + 1;
         break;
     case 7:
-        if (func_80113ACC(rec) & 0xFF) { /* matching form: low-byte mask, as above */
+        if (Stg_interactive_object_available(rec) & 0xFF) { /* matching form: low-byte mask, as above */
             s8 v = rec->f0D; /* matching form: a signed byte local (an s32 local compiles to different registers) */
 
             if (v == 0) {
@@ -181,7 +181,7 @@ void Stg_interactive_object_run(StgRec *h) {
 
 extern u32 D_8008CE74;
 
-/* A timed step handler (state byte +9). 0 runs Stg_interactive_object_setup and animation 0; 1 waits until the player is bound to the record and func_80113B18 answers nonzero (else releases him);
+/* A timed step handler (state byte +9). 0 runs Stg_interactive_object_setup and animation 0; 1 waits until the player is bound to the record and Stg_interactive_object_facing_test answers nonzero (else releases him);
  * 3 starts text slot 4, animation 1 and sound 0x103, then 4 releases the player and sets the counter (byte +0xA) to 1; 5 counts it down and at 0 resets to state 1 with
  * counter 0x2D and the group word 0x048C0002. The same function as st09 Stg_interactive_object_talk (identical asm, F164).
  * Slot 0 of the interactive object's f08 table D_801155CC: waits to be the player's selection, then shows text slot 4. */
@@ -197,7 +197,7 @@ void Stg_interactive_object_talk(StgRec *rec) {
         break;
     case 1:
         if (pl->f184 == PS1_A(rec)) {
-            if (func_80113B18(rec) & 0xFF) { /* matching form: low-byte mask (a full-width test changes 11 lines and shrinks the function from 352 to 348 bytes) */
+            if (Stg_interactive_object_facing_test(rec) & 0xFF) { /* matching form: low-byte mask (a full-width test changes 11 lines and shrinks the function from 352 to 348 bytes) */
                 rec->f09 = rec->f09 + 1;
             } else {
                 pl->f184 = 0;
@@ -317,30 +317,30 @@ void func_80113AAC(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-/* Readiness test of a stage record: 1 when scene flag 0x400 + f0C is still clear and the
- * signed byte f0E is set (not -1), else 0. Callers test only the low byte. Written as an
- * early return: a single `return a && b` form turns into gcc's store-flag tail. */
-s32 func_80113ACC(StgRec *obj) {
-    if (Sce_flag_test(obj->f0C + 0x400) != 0 || (s8)obj->f0E == -1) {
+/* The interactive object's availability test (its state machine calls it before waiting for the player): 1 when its scene flag
+ * 0x400 + f0C is still clear and the signed byte f0E is not -1, else 0. Callers test only the low byte. Written as an early
+ * return: a single `return a && b` form turns into gcc's store-flag tail. */
+s32 Stg_interactive_object_available(StgRec *rec) {
+    if (Sce_flag_test(rec->f0C + 0x400) != 0 || (s8)rec->f0E == -1) {
         return 0;
     }
     return 1;
 }
 
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
-/* Copies the 8 bytes at +0x180 of rec to +0xC4, and the player's pos (D_800B51B0 as PL_WORK) to
- * its fC4; with the three halfwords {2, 9, 4} calls func_80030418(rec, D_800B51B0, test_params, result_words) and
- * returns 0 when its result has mask 0x10, else 1. */
-s32 func_80113B18(StgRec *rec) {
-    s32 result_words[4];
-    s16 test_params[3];
+/* The interactive object's facing test, run while the player is bound to it: copies the probe point +0x180 to +0xC4 and the player's
+ * pos to its fC4, then func_80030418 rotates the player's offset into the object's heading frame (scales {2, 9, 4}); returns 0
+ * when that offset's z is negative (mask 0x10 of the result), else 1. */
+s32 Stg_interactive_object_facing_test(StgRec *rec) {
+    s32 offset[4];
+    s16 scales[3];
 
     *(StgPos *)((u8 *)rec + 0xC4) = *(StgPos *)((u8 *)rec + 0x180); /* PS1-layout */
     ((PL_WORK *)D_800B51B0)->fC4 = ((PL_WORK *)D_800B51B0)->pos;
-    test_params[0] = 2;
-    test_params[1] = 9;
-    test_params[2] = 4;
-    if (func_80030418((u8 *)rec, D_800B51B0, test_params, result_words) & 0x10) {
+    scales[0] = 2;
+    scales[1] = 9;
+    scales[2] = 4;
+    if (func_80030418((u8 *)rec, D_800B51B0, scales, offset) & 0x10) {
         return 0;
     }
     return 1;
