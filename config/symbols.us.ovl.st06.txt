@@ -137,3 +137,4 @@ Stg_follow_waypoint_route = 0x8011E36C; // type:func
 Stg_step_city_hall_kind29_path = 0x80120AAC; // type:func
 Stg_route_group_keep_distance = 0x8011A2B4; // type:func
 Stg_route_way_clear = 0x8011A7D8; // type:func
+Stg_route_cell_clear = 0x8011AA10; // type:func

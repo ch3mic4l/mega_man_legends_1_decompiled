@@ -148,3 +148,4 @@ Stg_step_parent_ground_effect = 0x8010FE78; // type:func
 Stg_step_painter_talk = 0x80108180; // type:func
 Stg_route_group_keep_distance = 0x8010F3DC; // type:func
 Stg_route_way_clear = 0x8010F900; // type:func
+Stg_route_cell_clear = 0x8010FB38; // type:func

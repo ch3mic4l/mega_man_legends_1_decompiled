@@ -9139,7 +9139,7 @@ typedef struct {
 } StgBox;
 PS1_LAYOUT(StgBox, 8);
 
-s16 func_8012A5E0(StgBox *arg0, s16 arg1, s16 arg2, s16 arg3);
+s16 Stg_route_cell_clear(StgBox *arg0, s16 arg1, s16 arg2, s16 arg3);
 
 /* Whether the way of the route actor `a` is clear of the actor `b`: takes `a`'s grid cell (pos >> 9, one further along when its
  * heading fD9 is 2 or 3) and `b`'s, and runs Stg_route_cell_clear for each cell that the flag byte of `a`'s current route entry marks
@@ -9170,14 +9170,14 @@ s16 Stg_route_way_clear(StgRec *a, StgRec *b) {
     box.w3 = (b->pos.z >> 9) + 0x40;
     f = PS1_P(u8, sub->f00 + sub->f0E * 8)[3]; /* PS1-layout */
     ok = 1;
-    if ((!(f & 1) || func_8012A5E0(&box, d, 1, 0x10) != 0)
-        && (!(f & 0x10) || func_8012A5E0(&box, (d + 2) & 3, -1, 0x10) != 0)
-        && (!(f & 2) || func_8012A5E0(&box, d, 2, 0x10) != 0)
-        && (!(f & 0x20) || func_8012A5E0(&box, (d + 2) & 3, -2, 0x10) != 0)
-        && (!(f & 4) || func_8012A5E0(&box, d, 3, 0x10) != 0)
-        && (!(f & 0x40) || func_8012A5E0(&box, (d + 2) & 3, -3, 0x10) != 0)
-        && (!(f & 8) || func_8012A5E0(&box, (d + 3) & 3, -1, 0x10) != 0)) {
-        if ((f & 0x80) && func_8012A5E0(&box, (d + 3) & 3, 0, 6) == 0) {
+    if ((!(f & 1) || Stg_route_cell_clear(&box, d, 1, 0x10) != 0)
+        && (!(f & 0x10) || Stg_route_cell_clear(&box, (d + 2) & 3, -1, 0x10) != 0)
+        && (!(f & 2) || Stg_route_cell_clear(&box, d, 2, 0x10) != 0)
+        && (!(f & 0x20) || Stg_route_cell_clear(&box, (d + 2) & 3, -2, 0x10) != 0)
+        && (!(f & 4) || Stg_route_cell_clear(&box, d, 3, 0x10) != 0)
+        && (!(f & 0x40) || Stg_route_cell_clear(&box, (d + 2) & 3, -3, 0x10) != 0)
+        && (!(f & 8) || Stg_route_cell_clear(&box, (d + 3) & 3, -1, 0x10) != 0)) {
+        if ((f & 0x80) && Stg_route_cell_clear(&box, (d + 3) & 3, 0, 6) == 0) {
             ok = 0;
         }
     } else {
@@ -9186,9 +9186,10 @@ s16 Stg_route_way_clear(StgRec *a, StgRec *b) {
     return ok;
 }
 
-/* A test on the four halfwords of `box`, one arrangement per side `direction` (0..3): returns 0 when one pair differs by `forward_gap` and the other coordinate lies
- * in the span `side_gap` wide, else 1. The result and every local are s16 (the callers sign-extend the result); the figures of an s32 local are on its line. */
-s16 func_8012A5E0(StgBox *box, s16 direction, s16 forward_gap, s16 side_gap) {
+/* One cell test of Stg_route_way_clear. The box holds `a`'s cell (x, z) and `b`'s cell (x, z); returns 0 when `b`'s cell lies the
+ * given number of cells from `a`'s along the side (0..3) and within the span beside it, else 1. The result and every local are s16
+ * (the callers sign-extend the result); the figures of an s32 local are on its line. */
+s16 Stg_route_cell_clear(StgBox *box, s16 direction, s16 forward_gap, s16 side_gap) {
     /* NEEDED (formlint): local `w0`: s16 -> s32: 43 differing lines, size 408 -> 384 B. */
     s16 w0 = box->w0; /* s32 here: 43 differing lines, 408 -> 384 B (the sign extensions fold away) */
     /* NEEDED (formlint): local `w1`: s16 -> s32: 44 differing lines, size 408 -> 384 B. */
