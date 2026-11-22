@@ -136,7 +136,7 @@ void Stg_npc_rise_away_run(StgRec *arg0);
 void func_80105214(StgRec *arg0);
 void func_801067A0(u8 *arg0);
 extern u32 D_8010A478[];
-void func_80107104(ObjHdr *arg0);
+void Stg_sprite_drop_run(ObjHdr *arg0);
 void func_80107638(StgRec *arg0, StgFx *arg1);
 void func_80107678(StgRec *arg0, StgFx *arg1);
 extern u32 D_8010E138[];

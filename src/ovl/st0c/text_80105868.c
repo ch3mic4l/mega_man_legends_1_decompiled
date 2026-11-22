@@ -1736,8 +1736,9 @@ void Stg_leash_obj_pick_wander(StgRec *rec) {
     rec->f66 = (rand() & 0xF) - 8;
 }
 
-/* pos2 = pos, fix2 = fix, rot2 = rot; calls D_8010D6F0[f08](rec). */
-void func_80108C40(ObjHdr *h) {
+/* Per-frame entry of the dropping sprite object (entry 1 of the kind table D_8010C200): copies pos, fix and rot to pos2, fix2 and
+ * rot2, then runs state f08 of D_8010D6F0 (Stg_sprite_drop_init, Stg_sprite_drop_step, Stg_sprite_drop_end). */
+void Stg_sprite_drop_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;

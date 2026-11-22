@@ -1708,8 +1708,9 @@ void func_801070C0(StgRec *obj, s16 value, s16 reference) {
 }
 
 extern u32 D_8010A478[];
-/* pos2 = pos, fix2 = fix, rot2 = rot; calls D_8010A478[f08](rec). */
-void func_80107104(ObjHdr *h) {
+/* Per-frame entry of the dropping sprite object (entry 1 of the kind table D_80109584): copies pos, fix and rot to pos2, fix2 and
+ * rot2, then runs state f08 of D_8010A478 (Stg_sprite_drop_init, Stg_sprite_drop_step, Stg_sprite_drop_end). */
+void Stg_sprite_drop_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
