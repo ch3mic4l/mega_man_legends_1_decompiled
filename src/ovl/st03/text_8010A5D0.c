@@ -562,7 +562,7 @@ s32 func_8001A050(s32 id, StgPos *pos);
  * Scene flag 0x1A releases the actor; every call ends with the common actor update.
  * The actor's identity and the fixed turn target's purpose are unknown. */
 void Stg_player_dialog_step(StgRec *actor) {
-    /* Shared unused sibling slot at sp+0x10..0x1F: original st03 Stg_walker_slide_on_player_heading has
+    /* Shared unused sibling slot at sp+0x10..0x1F: original st03 func_8010F248 has
      * a 0x30 frame, saves at 0x20..0x2C, and no access or address into this interval. */
     s32 unused[4];
     SVECTOR target;
