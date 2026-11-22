@@ -257,7 +257,7 @@ void St17_step_part_entry(StgRec *part, s32 *motion_words) {
     part->f24 = (u32)(s32)part->pos.z << 16;
 }
 
-/* The record handed to St17_step_part_spiral as the second argument (PS1-layout: offsets in the comments; only the fields seen). */
+/* The record handed to func_80103E6C as the second argument (PS1-layout: offsets in the comments; only the fields seen). */
 typedef struct {
     u8 pad0[0x4];
     u16 f4;         /* 0x04, flag bits */
@@ -274,11 +274,37 @@ typedef struct {
 } StgSwingRec;
 PS1_LAYOUT(StgSwingRec, 0x20);
 
-/* D_8011B044 row 1 of the air battle part runner: moves the part on a spiral, x and y on a circle
- * of radius st f1A around (0, -0x600) at angle st f1C while z advances by f48, for 0x140 ticks of
- * st fE with timed radius and z steps, then may advance the state. Sets the position words, mask
- * 0x0008 by depth, and calls func_8001A050(0x150, &pos) once when f80 drops to 0x8FFFF or less. */
-void St17_step_part_spiral(StgRec *obj, s32 *sub_words) {
+/* Per-frame step of a part swinging on a circle, driven by the record sub_words (st). Case 0 of f0B
+ * zeroes st fE, f10, f1A, f16 and f18, sets st f1E to (f6 >> 2) & 7 when the mask 0x0001 of st f6
+ * is set, else to -((f6 >> 4) & 7), increments f0B and falls into case 1. Case 1, while st fE is
+ * below 0x140 (signed): st fE selects, on exact values, f16 = -1 and f18 = 0x14 (0), f18 = -0x14
+ * (0x60), f16 = 1 (0x80), the mask 0x0040 set in st f4 (0xA0), f16 = 0 (0x20 and 0xC0), f18 = 0
+ * (0x40 and 0xE0), f18 = 0x14 (0x100), f16 = -1 (0x120); then st f1C += st f1E and st fE++. Case 1
+ * once st fE is 0x140 or more: f16 = f18 = 0, mask 0x0040 set in st f4, state++ when (s8)f0E is
+ * below 3 and (s8)f0F is nonzero, f0B = 0. After the switch, for every f0B: f48 += st f16, pos.z +=
+ * f48, st f1A += st f18, pos.x = (f1A * rsin(f1C)) >> 12, pos.y = ((f1A * rcos(f1C)) >> 12) -
+ * 0x600, f44 = 1 when pos2.x is below pos.x else -1. When the mask 0x0040 of st f4 is set: pos.y =
+ * -0x600, pos.x = 0, pos.z = -0x800 when st fE is 0xA1 else 0x800, and the mask 0x0040 is cleared.
+ * Then f1C, f20 and f24 get pos shifted left 16; the mask 0x0008 of st f4 is cleared when pos.z is
+ * below 0x300, else set when the mask 0x0001 of st f6 is set and pos.y is below -0x600. When
+ * (u32)f80 is at most 0x8FFFF and the mask 0x0080 of st f4 is clear, it is set and
+ * func_8001A050(0x150, &pos) is called; when (u32)f80 is above 0x240000 the mask 0x0080 is cleared. */
+/* Per-frame step of a part swinging on a circle, driven by the record sub_words (st). Case 0 of f0B
+ * zeroes st fE, f10, f1A, f16 and f18, sets st f1E to (f6 >> 2) & 7 when the mask 0x0001 of st f6
+ * is set, else to -((f6 >> 4) & 7), increments f0B and falls into case 1. Case 1, while st fE is
+ * below 0x140 (signed): st fE selects, on exact values, f16 = -1 and f18 = 0x14 (0), f18 = -0x14
+ * (0x60), f16 = 1 (0x80), the mask 0x0040 set in st f4 (0xA0), f16 = 0 (0x20 and 0xC0), f18 = 0
+ * (0x40 and 0xE0), f18 = 0x14 (0x100), f16 = -1 (0x120); then st f1C += st f1E and st fE++. Case 1
+ * once st fE is 0x140 or more: f16 = f18 = 0, mask 0x0040 set in st f4, state++ when (s8)f0E is
+ * below 3 and (s8)f0F is nonzero, f0B = 0. After the switch, for every f0B: f48 += st f16, pos.z +=
+ * f48, st f1A += st f18, pos.x = (f1A * rsin(f1C)) >> 12, pos.y = ((f1A * rcos(f1C)) >> 12) -
+ * 0x600, f44 = 1 when pos2.x is below pos.x else -1. When the mask 0x0040 of st f4 is set: pos.y =
+ * -0x600, pos.x = 0, pos.z = -0x800 when st fE is 0xA1 else 0x800, and the mask 0x0040 is cleared.
+ * Then f1C, f20 and f24 get pos shifted left 16; the mask 0x0008 of st f4 is cleared when pos.z is
+ * below 0x300, else set when the mask 0x0001 of st f6 is set and pos.y is below -0x600. When
+ * (u32)f80 is at most 0x8FFFF and the mask 0x0080 of st f4 is clear, it is set and
+ * func_8001A050(0x150, &pos) is called; when (u32)f80 is above 0x240000 the mask 0x0080 is cleared. */
+void func_80103E6C(StgRec *obj, s32 *sub_words) {
     StgSwingRec *st = (StgSwingRec *)sub_words;
     s16 z;
 
@@ -519,7 +545,7 @@ clear_vy: /* shared with the case 8 of the step-3 switch below */
     *(u32 *)((u8 *)part + 0x24) = (u32)part->pos.z << 0x10; /* PS1-layout */
 }
 
-/* The record handed to St17_step_part_velocity_moves, St17_run_part_velocity_script_0 and St17_run_part_velocity_script_1 as the second argument (PS1-layout: offsets in the comments; only the fields seen). */
+/* The record handed to func_80104498, func_80104BBC and func_80104D78 as the second argument (PS1-layout: offsets in the comments; only the fields seen). */
 typedef struct {
     u8 pad0[0x4];
     u16 f4;         /* 0x04, flag bits */
@@ -539,14 +565,38 @@ typedef struct {
 } StgStepRec;
 PS1_LAYOUT(StgStepRec, 0x26);
 
-void St17_run_part_velocity_script_0(StgRec *arg0, s32 *arg1);
-void St17_run_part_velocity_script_1(StgRec *arg0, s32 *arg1);
+void func_80104BBC(StgRec *arg0, s32 *arg1);
+void func_80104D78(StgRec *arg0, s32 *arg1);
 
-/* D_8011B044 row 3 of the air battle part runner: moves the part by velocity steps. Phase 0 stores a
- * target beside the part and picks script 0 or 1 by mask 0x0001 of st f6; phase 1 runs that script
- * (St17_run_part_velocity_script_0 / St17_run_part_velocity_script_1), phase 2 a 0x50-tick return. Velocities are summed into pos; mask
- * 0x0040 snaps pos to the target. Then the position words and the func_8001A050 test as row 1. */
-void St17_step_part_velocity_moves(StgRec *obj, s32 *sub_words) {
+/* Per-frame step of a part moved by velocity steps, driven by the record sub_words (st). Case 0 of f0B
+ * zeroes st fE, f12, f14 and f16; when pos.x is below 0, st f20 = 0x300 and st f22 = pos.y - 0x200,
+ * else st f20 = -0x300 and st f22 = pos.y + 0x200; st f24 = pos.z, st f1A = st f6 & 1, f0B++, falls
+ * into case 1. Case 1 calls func_80104BBC(obj, st) when st f1A is 0, else func_80104D78(obj, st).
+ * Case 2, while st fE is below 0x50, selects on fE: (f12, f14) = (1, 0), f20 = 0x300, f22 = pos.y -
+ * 0x200 when pos.x is below 0, else (-1, 0), f20 = -0x300, f22 = pos.y + 0x200, then in both f24 =
+ * pos.z (0); the mask 0x0008 set in st f4 (8); f12 = 0 and f14 = -1 when pos.x is below 0 else 1
+ * (0x20); f12 = -1 when pos.x is 0 or more else 1, and f14 = 0 (0x30); f14 = -1 when pos.x is below
+ * 0 else 1 (0x40); the mask 0x0008 cleared in st f4 (0x48); then st fE++. Case 2 once st fE is 0x50
+ * or more: zeroes f12, f14, f16 and fE, sets the mask 0x0040 in st f4 and f0B = 0. After the
+ * switch, f44 += f12, f46 += f14, f48 += f16, pos += (f44, f46, f48); when the mask 0x0040 of st f4
+ * is set, pos = (st f20, f22, f24) and the mask is cleared. Then f1C, f20 and f24 get pos shifted
+ * left 16, and the f80 and mask 0x0080 test (func_8001A050(0x150, &pos), cleared again when
+ * (u32)f80 is above 0x240000) runs as in func_80103E6C. */
+/* Per-frame step of a part moved by velocity steps, driven by the record sub_words (st). Case 0 of f0B
+ * zeroes st fE, f12, f14 and f16; when pos.x is below 0, st f20 = 0x300 and st f22 = pos.y - 0x200,
+ * else st f20 = -0x300 and st f22 = pos.y + 0x200; st f24 = pos.z, st f1A = st f6 & 1, f0B++, falls
+ * into case 1. Case 1 calls func_80104BBC(obj, st) when st f1A is 0, else func_80104D78(obj, st).
+ * Case 2, while st fE is below 0x50, selects on fE: (f12, f14) = (1, 0), f20 = 0x300, f22 = pos.y -
+ * 0x200 when pos.x is below 0, else (-1, 0), f20 = -0x300, f22 = pos.y + 0x200, then in both f24 =
+ * pos.z (0); the mask 0x0008 set in st f4 (8); f12 = 0 and f14 = -1 when pos.x is below 0 else 1
+ * (0x20); f12 = -1 when pos.x is 0 or more else 1, and f14 = 0 (0x30); f14 = -1 when pos.x is below
+ * 0 else 1 (0x40); the mask 0x0008 cleared in st f4 (0x48); then st fE++. Case 2 once st fE is 0x50
+ * or more: zeroes f12, f14, f16 and fE, sets the mask 0x0040 in st f4 and f0B = 0. After the
+ * switch, f44 += f12, f46 += f14, f48 += f16, pos += (f44, f46, f48); when the mask 0x0040 of st f4
+ * is set, pos = (st f20, f22, f24) and the mask is cleared. Then f1C, f20 and f24 get pos shifted
+ * left 16, and the f80 and mask 0x0080 test (func_8001A050(0x150, &pos), cleared again when
+ * (u32)f80 is above 0x240000) runs as in func_80103E6C. */
+void func_80104498(StgRec *obj, s32 *sub_words) {
     StgStepRec *st = (StgStepRec *)sub_words;
 
     switch (obj->f0B) {
@@ -569,9 +619,9 @@ void St17_step_part_velocity_moves(StgRec *obj, s32 *sub_words) {
     case 1:
         /* The record goes through st, not sub_words: with sub_words cc1 reuses the incoming a1 and drops the move into a1. */
         if (st->f1A == 0) {
-            St17_run_part_velocity_script_0(obj, (s32 *)st);
+            func_80104BBC(obj, (s32 *)st);
         } else {
-            St17_run_part_velocity_script_1(obj, (s32 *)st);
+            func_80104D78(obj, (s32 *)st);
         }
         break;
     case 2:
@@ -781,10 +831,14 @@ void func_80104B34(s16 *pos) {
     packet[8] = 8;
 }
 
-/* Velocity script 0 of St17_step_part_velocity_moves (st f1A zero): over 0x8A ticks on st fE it sets
- * the part's x, y and z velocity steps (st f12, f14, f16; x and y mirrored by the side of pos.x) and
- * toggles mask 0x0008 of st f4. At the end it clears them, sets mask 0x0040 and advances obj's f0B. */
-void St17_run_part_velocity_script_0(StgRec *obj, s32 *sub_words) {
+/* One step of a timed motion on the record sub_words (st) for obj. While st fE is below 0x8A, selects
+ * on fE: f12 = f14 = 0 and f16 = -4 (0); f16 = 0 (0x15); f16 = 4 and the mask 0x0008 set in st f4
+ * (0x30); f12 = 4 when pos.x is below 0 else -4 (0x31); f12 = -4 when pos.x is above 0 else 4
+ * (0x49); f12 = 0 (0x41 and 0x59); f16 = 0, the mask 0x0008 cleared in st f4 and f14 = 1 when pos.x
+ * is below 0 else -1 (0x5A); f14 = 0 (0x6A); f16 = -4 (0x75); f14 = -1 when pos.x is below 0 else 1
+ * (0x7A); then st fE++ and returns. Once st fE is 0x8A or more: zeroes f12, f14, f16 and fE, sets
+ * the mask 0x0040 in st f4 and increments obj's f0B. */
+void func_80104BBC(StgRec *obj, s32 *sub_words) {
     if (((StgStepRec *)sub_words)->fE < 0x8A) {
         switch (((StgStepRec *)sub_words)->fE) {
         case 0x0:
@@ -838,10 +892,15 @@ void St17_run_part_velocity_script_0(StgRec *obj, s32 *sub_words) {
     obj->f0B++;
 }
 
-/* Velocity script 1 of St17_step_part_velocity_moves (st f1A nonzero): the 0x8A-tick timeline of
- * St17_run_part_velocity_script_0 with speeds of 3 on z and its own switch ticks. At the end it clears the velocities,
- * sets mask 0x0040 of st f4 (snap to the stored target) and advances obj's f0B. */
-void St17_run_part_velocity_script_1(StgRec *obj, s32 *sub_words) {
+/* One step of a timed motion on the record sub_words (st) for obj, like func_80104BBC with other
+ * values. While st fE is below 0x8A, selects on fE: f12 = f14 = 0 and f16 = -3 (0); f16 = 0 (0x20);
+ * f16 = 3 and the mask 0x0008 set in st f4 (0x25); f12 = 4 when pos.x is below 0 else -4 (0x31);
+ * f12 = -4 when pos.x is above 0 else 4 (0x49); f12 = 0 (0x41 and 0x59); f14 = 1 when pos.x is
+ * below 0 else -1 (0x5A); f16 = 0 and the mask 0x0008 cleared in st f4 (0x65); f14 = 0 and f16 = -3
+ * (0x6A); f14 = -1 when pos.x is below 0 else 1 (0x7A); then st fE++ and returns. Once st fE is
+ * 0x8A or more: zeroes f12, f14, f16 and fE, sets the mask 0x0040 in st f4 and increments obj's
+ * f0B. */
+void func_80104D78(StgRec *obj, s32 *sub_words) {
     if (((StgStepRec *)sub_words)->fE < 0x8A) {
         switch (((StgStepRec *)sub_words)->fE) {
         case 0x0:
