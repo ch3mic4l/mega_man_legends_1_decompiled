@@ -305,3 +305,4 @@ St05_step_hit_spin_slowdown = 0x8012603C; // type:func
 St05_finish_hit_spin_and_reset_player = 0x8012649C; // type:func
 St05_step_raid_actor_animation_11 = 0x80110154; // type:func
 St05_step_raid_actor_animation_12 = 0x801101C0; // type:func
+St05_step_offset_actor_animation_13 = 0x8010BF3C; // type:func

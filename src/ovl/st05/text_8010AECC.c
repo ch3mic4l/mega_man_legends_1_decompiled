@@ -817,26 +817,27 @@ void St05_step_actor_animation_timer(StgRec *actor) {
     }
 }
 
-/* State 0: state = 1, fAC = 0x13, f110 = 0xA. State 1: when fA7 < 0: fAC = 0, f110 = 9, state++. */
-void func_8010BF3C(StgRec *obj) {
-    s32 st = obj->state; /* signed copy: comparing the u8 field directly gives sltiu, the original has slti */
+/* Start animation 0x13 and set f110 to 0xA. After the animation
+ * ends, return to animation 0 and restore f110 to 9. */
+void St05_step_offset_actor_animation_13(StgRec *actor) {
+    s32 step = actor->state; /* signed copy: comparing the u8 field directly gives sltiu, the original has slti */
 
-    if (st != 1) {
-        if (st >= 2) {
+    if (step != 1) {
+        if (step >= 2) {
             return;
         }
-        if (st != 0) {
+        if (step != 0) {
             return;
         }
-        obj->state = obj->state + 1;
-        obj->fAC = 0x13;
-        obj->f110 = 0xA;
+        actor->state = actor->state + 1;
+        actor->fAC = 0x13;
+        actor->f110 = 0xA;
         return;
     }
-    if (obj->fA7 < 0) {
-        obj->fAC = 0;
-        obj->f110 = 9;
-        obj->state = obj->state + 1;
+    if (actor->fA7 < 0) {
+        actor->fAC = 0;
+        actor->f110 = 9;
+        actor->state = actor->state + 1;
     }
 }
 
