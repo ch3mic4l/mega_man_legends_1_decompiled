@@ -274,32 +274,34 @@ void func_801008D8(StgRec *r) {
 
 u8 *Pool_take_classE0_object(void);
 
-/* Same entry walk as func_801008D8 over D_8011297C (first set scene flag -> func_8001DDE4(entry[2]), return). If none is set and byte 4 of the record is 0: Pool_take_classE0_object() returns a record; when it is not NULL its byte 0 = 1 and byte 2 = 0x33. The record's byte 4 = 0xFF in either case. */
-void func_80100984(StgRec *r) {
-    u8 *p = (u8 *)r;
-    u8 *e;
-    u16 id; /* narrow, as in func_801008D8 */
-    u8 *obj;
+/* Use the first enabled entry request, if any. Otherwise try the
+ * class-E0 pool once and initialize a kind-0x33 record when a
+ * slot is available. The original narrow flag load is retained. */
+void St08_step_entry_requests_or_spawn_kind_33(StgRec *entry) {
+    u8 *entry_bytes = (u8 *)entry;
+    u8 *row;
+    u16 flag_id; /* narrow, as in func_801008D8 */
+    u8 *actor;
 
-    e = D_8011297C;
-    id = *(u16 *)e;
-    if (id != 0xFFFF) {
+    row = D_8011297C;
+    flag_id = *(u16 *)row;
+    if (flag_id != 0xFFFF) {
         do {
-            if (Sce_flag_test(id) != 0) {
-                func_8001DDE4(e[2]);
+            if (Sce_flag_test(flag_id) != 0) {
+                func_8001DDE4(row[2]);
                 return;
             }
-            e += 4;
-            id = *(u16 *)e;
-        } while (id != 0xFFFF);
+            row += 4;
+            flag_id = *(u16 *)row;
+        } while (flag_id != 0xFFFF);
     }
-    if (p[4] == 0) { /* PS1-layout: byte 4 of the caller's record */
-        obj = Pool_take_classE0_object();
-        if (obj != NULL) {
-            obj[0] = 1; /* PS1-layout: first free pool record */
-            obj[2] = 0x33; /* PS1-layout */
+    if (entry_bytes[4] == 0) { /* PS1-layout: byte 4 of the caller's record */
+        actor = Pool_take_classE0_object();
+        if (actor != NULL) {
+            actor[0] = 1; /* PS1-layout: first free pool record */
+            actor[2] = 0x33; /* PS1-layout */
         }
-        p[4] = 0xFF; /* PS1-layout */
+        entry_bytes[4] = 0xFF; /* PS1-layout */
     }
 }
 

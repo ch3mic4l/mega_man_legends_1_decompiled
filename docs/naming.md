@@ -600,6 +600,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st08 0x80100984` | `St08_step_entry_requests_or_spawn_kind_33` | func | Behaviour (m7-stgsingle14 r1). The area records D_80112FC8 through D_801130A0 use this callback at +0x10. The linked D_8011297C list starts with its 0xFFFF terminator. The fallback allocates pool class E0 and marks the area record at +4. |
 | `st00 0x801016EC` | `Title_spawn_drifting_effect_pair` | func | Behaviour (m7-stgsingle14 r1). Title cue table D_8011BA4C + 0x7C follows the 0x003C1000 row header. func_8011877C allocates type-9 pieces stepped by St00_step_drifting_effect_piece. |
 | `st00 0x8010ECF0` | `Title_init_fixed_pose_scene_actor` | func | Behaviour (m7-stgsingle14 r1). D_8011A4C0[2] dispatches func_8010F074, which selects this initializer when f08 is 0. The other path runs the D_8011C7FC animation handlers through func_8010F004. |
 | `st05 0x8012603C` | `St05_step_hit_spin_slowdown` | func | Behaviour (m7-stgsingle14 r1). D_801323CC[1] via func_80125FBC in Stg_hit_spin_step. Slot 1 reduces f44 by 0x20 until advancing f0B. func_801267B0 runs the effect with variant 1. |
