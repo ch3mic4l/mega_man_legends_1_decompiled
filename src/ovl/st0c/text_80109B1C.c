@@ -223,8 +223,9 @@ void func_8010A048(StgRec *rec) {
     }
 }
 
-/* For each of the four words at 0xCC, 0xD0, 0xD4 and 0xD8 (a pointer): when the byte at offset 2 of the target is not 0x33, clears mask 1, 2, 4 and 8 respectively in the byte at 0xEE. */
-void func_8010A0B4(StgRec *rec) {
+/* For each of the four words at 0xCC, 0xD0, 0xD4 and 0xD8 (a pointer): when the byte at offset 2 of the target is not 0x33, clears mask 1, 2, 4 and 8 respectively in the byte at 0xEE.
+ * Called by Stg_route_actor_step on each frame where f0C == 0, before its f09 mode handler. */
+void Stg_route_actor_check_links(StgRec *rec) {
     if (PS1_P(u8, *(u32 *)((u8 *)rec + 0xCC))[2] != 0x33) { /* PS1-layout */
         *((u8 *)rec + 0xEE) &= 0xFE; /* PS1-layout */
     }
@@ -263,8 +264,9 @@ void Stg_facing_actor_run(StgFx *fx) {
     }
 }
 
-/* The same function as st05's func_801241A8 (identical asm: tools/families.py). */
-void func_8010A2A4(StgRec *rec) {
+/* The same function as st05's func_801241A8 (identical asm: tools/families.py).
+ * Slot 0 of the facing actor's f08 table D_8010D728 (slot 1 Stg_facing_check, slot 3 Stg_facing_actor_select_request; Stg_facing_actor_run dispatches it). */
+void Stg_facing_actor_init(StgRec *rec) {
     /* the four clears at +0x44, +0x48, +0x64, +0x74 are word stores over the halfword/byte fields; narrower stores covering the same bytes grow the function 184 -> 200 bytes */
     *(StgPos *)((u8 *)rec + 0xAC) = rec->pos; /* PS1-layout */
     rec->f54 = 0;
@@ -330,8 +332,9 @@ void Stg_facing_check(StgRec *obj) {
 }
 
 /* By state. 0: state++, the words at 0x44 and 0x48 = 0, falls into 1. 1: when the player's f184 is this record's address, func_80063BC8(&pos, 0, 0, f0C) and state++.
- * 2: when D_800987B0[0] is 0, state = 1. */
-void func_8010A4B4(StgRec *rec) {
+ * 2: when D_800987B0[0] is 0, state = 1.
+ * Slot 3 of the facing actor's f08 table (the second entry of D_8010D730; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
+void Stg_facing_actor_select_request(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 cur = rec->state;
     /* matching form: the `& 0xFF` mask (without it: 10 differing lines, 188 -> 184 B) */
@@ -469,10 +472,10 @@ void Stg_shot_init(StgRec *r) {
 }
 
 /* Per-frame step of an aimed shot (shl_02's Shl_update_aimed_shot is the same code).
- * When func_80037694(r, 0) is non-zero or f7C is non-zero: func_800318D8(r) if mask 0x40 of f03 is set, else func_80031930(r); then Stg_shot_fx_spawn(r, 1) and return.
+ * When func_80037694(r, 0) is non-zero or f7C is non-zero: func_800318D8(r) if mask 0x40 of f03 is set, else Pool_defer_child_effect_free(r); then Stg_shot_fx_spawn(r, 1) and return.
  * Otherwise f34 = f1C, the words at 0x38 and 0x3C = f20 and f24, f40 = f28, the position at 0x2C = pos. When f0B was non-zero (it is decremented either way): f1C += f44 << 8, f20 += f46 << 8, f24 += f48 << 8,
  * pos.x, pos.y and pos.z = the halfwords at 0x1E, 0x22 and 0x26 (the high halves of those words), copied to the halfwords at 0xAC, 0xAE and 0xB0, then Stg_near_obj_register(r).
- * When f0B was 0: func_800318D8(r) if mask 0x40 of f03 is set, else func_80031930(r), and return without registering. */
+ * When f0B was 0: func_800318D8(r) if mask 0x40 of f03 is set, else Pool_defer_child_effect_free(r), and return without registering. */
 void Stg_update_aimed_shot(StgRec *r) {
     u32 x;
     u32 y;
@@ -482,7 +485,7 @@ void Stg_update_aimed_shot(StgRec *r) {
         if (r->f03 & 0x40) {
             func_800318D8((u8 *)r);
         } else {
-            func_80031930((u8 *)r);
+            Pool_defer_child_effect_free((u8 *)r);
         }
         Stg_shot_fx_spawn(r, 1);
         return;
@@ -510,7 +513,7 @@ void Stg_update_aimed_shot(StgRec *r) {
             func_800318D8((u8 *)r);
             return;
         }
-        func_80031930((u8 *)r);
+        Pool_defer_child_effect_free((u8 *)r);
         return;
     }
     Stg_near_obj_register(r);

@@ -63,11 +63,11 @@ extern s8 D_800C356D[];
 void func_80022FD4(u32 *tab);
 void func_8002EA50(u8 *, s32);
 void func_800371A0(u8 *, u8 *);
-void func_8005DC10(s32);
+void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st15's copy of the family in the st0f..st1e overlays; the form is the one in st1e:Stg_entry_setup without the x byte pointer): the entry's
  * rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after func_80022FD4 on the entry's list;
- * D_800B55FE is cleared; then the spawn list (func_8002EA50), the block and record (func_800371A0), func_8005DC10(0) and the controller's next step func_80100200 follow. */
+ * D_800B55FE is cleared; then the spawn list (func_8002EA50), the block and record (func_800371A0), Map_overlay_select_stage_row(0) and the controller's next step func_80100200 follow. */
 /* FAKEMATCH(F354): the table word's address is taken early, before the 0x48 store, and read once after it (the F354 early pointer, refused 2026-11-03) */
 void Stg_entry_setup(void) {
     s32 off;
@@ -97,7 +97,7 @@ void Stg_entry_setup(void) {
     func_8002EA50(PS1_P(u8, D_801026C0[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
     func_800371A0((u8 *)&D_80102738[D_80102760[entry] * 8], &D_801026E8[entry * 40]);
-    func_8005DC10(0);
+    Map_overlay_select_stage_row(0);
     func_80100200();
 }
 
@@ -377,7 +377,7 @@ void St15_cue_switch_actors_and_transition(StgRec *scene) {
 void func_8002EE90(s32, s32);
 s32 func_8005382C(s32, u32, s32);
 void Moji_work_stop_all(void);
-void func_80067B7C(void);
+void Moji_format_clear_time(void);
 extern s16 D_80098A72;
 extern u32 D_8008CE90;
 extern u8 D_800BBA90[];
@@ -417,7 +417,7 @@ void St15_step_timed_epilogue_transitions(StgRec *record) {
             func_80017C30(2);
             scene->f0C = 0;
             scene->sub++;
-            func_80067B7C();
+            Moji_format_clear_time();
             func_8005382C(0, D_8008CE90, -1);
         }
         break;
@@ -478,10 +478,10 @@ void func_80042314(u8 *);
 void Cd_enqueue_4_id(u32);
 void Cd_enqueue_2(s32, s32, s32);
 void func_80039820(void);
-void func_80012F78(void (*)(void));
+void Thread_request_reopen(void (*)(void));
 void func_8001EC0C(void);
 void func_8001F070(void);
-void func_80013420(void);
+void Title_run_task(void);
 extern s32 D_80098AA8;
 extern u8 D_800A395C;
 extern u8 D_800C1B92[];
@@ -533,7 +533,7 @@ void St15_step_epilogue_exit(TitleCtl *scene) {
             func_80039820();
             D_80098AA8 = 0;
             D_800C1B92[0] &= 0x7F;
-            func_80012F78(func_80013420);
+            Thread_request_reopen(Title_run_task);
         }
         break;
     }
@@ -1103,31 +1103,44 @@ void func_80101F3C(StgRec *rec) {
     }
 }
 
-/* If f08 == 0: St15_init_spinning_actor(rec). Then func_80101F3C(rec); the halfword at +0xE += 4.
- * Builds an identity-scale matrix m (diagonal 0x1000), RotMatrixY(halfword at +0xE, m), copies it to m2,
- * MulMatrix(matrix at +0x248, m2) and MulMatrix(matrix at +0x288, m). */
-void func_80101FA4(ObjHdr *h) {
-    MATRIX m;
+typedef union {
+    MATRIX matrix;
+    u32 words[8]; /* The original initializes the matrix and its padding with eight words. */
+} St15SpinMatrix;
+PS1_LAYOUT(St15SpinMatrix, 0x20);
+
+typedef struct {
+    u8 pad0[0xE];
+    u16 angle;
+} St15SpinAngle;
+PS1_LAYOUT(St15SpinAngle, 0x10);
+STATIC_ASSERT(STG_OFF(St15SpinAngle, angle) == 0xE, st15_spin_angle_off);
+
+/* Initialize the epilogue actor on entry and dispatch its current phase.
+ * Advance the yaw by four and apply the resulting rotation to two
+ * joint matrices in the actor's pose. */
+void St15_step_spinning_actor(ObjHdr *h) {
+    St15SpinMatrix m;
     MATRIX m2;
 
     if (((StgRec *)h)->f08 == 0) {
         St15_init_spinning_actor((StgRec *)h);
     }
     func_80101F3C((StgRec *)h);
-    *(u16 *)((u8 *)h + 0xE) += 4; /* PS1-layout: the halfword over f0E and f0F */
+    ((St15SpinAngle *)h)->angle += 4;
     /* identity written as word stores, as the original (halfword stores of the typed MATRIX change the code) */
-    ((s32 *)&m)[0] = 0x1000;
-    ((s32 *)&m)[1] = 0;
-    ((s32 *)&m)[2] = 0x1000;
-    ((s32 *)&m)[3] = 0;
-    ((s32 *)&m)[4] = 0x1000;
-    ((s32 *)&m)[5] = 0;
-    ((s32 *)&m)[6] = 0;
-    ((s32 *)&m)[7] = 0;
-    RotMatrixY(*(s16 *)((u8 *)h + 0xE), &m); /* PS1-layout */
-    m2 = m;
+    m.words[0] = 0x1000;
+    m.words[1] = 0;
+    m.words[2] = 0x1000;
+    m.words[3] = 0;
+    m.words[4] = 0x1000;
+    m.words[5] = 0;
+    m.words[6] = 0;
+    m.words[7] = 0;
+    RotMatrixY((s16)((St15SpinAngle *)h)->angle, &m.matrix);
+    m2 = m.matrix;
     MulMatrix((MATRIX *)((u8 *)h + 0x248), &m2); /* PS1-layout */
-    MulMatrix((MATRIX *)((u8 *)h + 0x288), &m); /* PS1-layout */
+    MulMatrix((MATRIX *)((u8 *)h + 0x288), &m.matrix); /* PS1-layout */
 }
 
 extern u32 D_8010318C[];

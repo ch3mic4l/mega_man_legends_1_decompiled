@@ -110,7 +110,7 @@ void func_8001DA8C(u32);
 void func_80022FD4(u32 *);
 void func_8002EA50(u8 *, s32);
 void func_800371A0(u8 *, u8 *);
-void func_8005DC10(s32);
+void Map_overlay_select_stage_row(s32);
 typedef struct {
     u8 pad0[0x74];
     u32 ot;
@@ -189,7 +189,7 @@ s32 func_8003648C(void *, u8 *);
 void func_80047228(void *, void *, s32);
 s32 Stg_turn_pick_weighted(StgRec *);
 s32 func_801041B0(StgRec *);
-/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of func_80104BE4 with the state handler row D_8011BEA8): group flag 4
+/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_update with the state handler row D_8011BEA8): group flag 4
  * of +0x10 follows func_8003648C on the group's +0x24 unless record flag bit 5 of +3; group flag bit 1 runs func_801041B0; the handler runs; group flag bit 0 (state
  * done) picks the next state (1: from +0xE; 6: 5 below +0x6E < 0x33, else 9 with group flag 0x10, else Stg_turn_pick_weighted; any other: 9 or Stg_turn_pick_weighted), clears +0xA, flag
  * bit 6 of +3 and the group flag. Counts the group halfwords +0x34, +0x36, +0xA down; with group flag 0x40 counts +0x38 down and on underflow starts an effect record
@@ -245,9 +245,9 @@ void func_80104864(ObjHdr *h);
 void Stg_kind_actor_init(StgRec *actor);
 extern u32 D_8011BF38[];
 void func_80047148(void *, void *);
-void func_80104BE4(StgRec *rec);
+void Stg_kind_actor_update(StgRec *rec);
 void Stg_kind_actor_release(StgRec *rec);
-void func_80105740(StgRec *rec);
+void Stg_kind_actor_fall(StgRec *rec);
 extern u32 D_8011C000[];
 /* An actor slot's per-frame wrapper (PS1-layout: the matrix at +0x208, the group at +0x348 and its record at +0x37C): remembers the animation
  * (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at
@@ -427,13 +427,11 @@ void Stg_actor4e0_wait_for_flag(StgRec *obj) {
     }
 }
 
-/* A state handler of the +0x4E0 actor slot (PS1-layout; byte +0xA is the phase, 0 and 1 are one run): phase 0 sets the animation 1, picks the counters +0x4E4 and +0x4E6
- * (10, or 5 when bit 0 of the random halfword +0x4E2 is set: the "fast" flag), the turn step +0x51A (-0x200, or 0x200 by bit 1 of it, doubled when bit 0 is set) and clears +0x4E8;
- * phase 1 counts +0x4E4 down and, at or below 0, moves to phase 2 with the byte +0xB stepped and +0x4E4 = 8, turning the angle +0x518 by the step; phase 2 counts
- * +0x4E4 down and, once negative, raises group flag 1 when +0xB is at least 4 and the scene flag is set, and returns to phase 1 with the counter +0x4E6. Whatever the
- * phase, when the scene flag (record bit 7 of +3, or the flag in +0x51C) is set and the record is within 0x1FFFF or has a damage word, it goes to state 4, phase 0,
- * and takes the animation back from +0xAD. */
-void func_8010AE00(StgRec *obj) {
+/* Entry 1 of the f09 table of the +0x4E0 actor (st00 D_8011C184; entry 0 Stg_actor4e0_wait_for_flag): looks around on the spot. It
+ * turns its angle +0x518 by 0x200 a frame either way (twice that, and shorter runs, when bit 0 of the random +0x4E2 is set) for 10 or
+ * 5 frames, pauses 8 and repeats; after four turns it is done (group flag 1) when f03 mask 0x80 or the scene flag is set. With
+ * either set, a close player (f80 <= 0x1FFFF) or a hit sends it to f09 4 (Stg_actor4e0_drop_and_land). */
+void Stg_actor4e0_look_around(StgRec *obj) {
     StgLiftSub *sub = LIFT_SUB(obj);
     s32 fast;
     /* u16 kept: widening `count` to u32/s32 gives 5 differing lines (formlint) */
@@ -2705,7 +2703,7 @@ void Stg_throwable_break(StgRec *rec) {
 /* FUNCTIONAL: the speed test reads the s16 fields f44/f46 as one word through an s32 cast at +0x44 (a UB-class cast read, refused 2026-11-03), and the body also copies the positions through StgPos32/StgPos views over the u32 fields +0x2C..+0x43 and stores halfwords into the s32 fields f90/f94 (UB-class views and cast stores); the `pad[4]` frame pad (siblings in other overlays) stays as written; re-tiered m7-fakematch3fix from the frame-pad marker; equivalence test src/pc/functest/st00_Stg_step_launched_object_blink_out.c. */
 #ifdef NON_MATCHING
 void Stg_step_launched_object_blink_out(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions st03:func_80105694, st05:func_80108324, st05:func_80111F80 (in other stage overlays): the same 48 B frame, registers saved at sp+32/36/40, unused local area sp+16..31, sp+44..47 */
+    /* unused frame slot shared with the sibling functions st03:Stg_roamer_step, st05:Stg_roamer_step, st05:func_80111F80 (in other stage overlays): the same 48 B frame, registers saved at sp+32/36/40, unused local area sp+16..31, sp+44..47 */
     s32 pad[4]; /* unused: the original's frame has these 16 bytes */
     StgFx *fx;
     s16 m;
@@ -2826,7 +2824,7 @@ void Stg_fill_position_effect_19(StgRec *, StgFx *);
 
 /* The hit handler of the record: func_8004B414's hit mask (0: nothing happens). With mask bit 0x1000 (a bounce) a vertical speed +0x46 within
  * +-0xA00 stops the record (the six speed halfwords cleared, returns 1), else +0x46 becomes |v * 0xA0| >> 8 and +0x44/+0x48 are halved. The hit
- * effect: in stage 0xB with the height +0x16 = -1 (bounce only) func_80031930, sound 0x102 and the effect Stg_fill_position_effect_19 (given func_80031618's
+ * effect: in stage 0xB with the height +0x16 = -1 (bounce only) Pool_defer_child_effect_free, sound 0x102 and the effect Stg_fill_position_effect_19 (given func_80031618's
  * record even when it is 0); else sound 0xB3 (not for the other mask in that stage case) and an effect record (kind 1, 0x83) that takes the 0x34
  * bytes at +0x88. func_8004AC8C gets the speeds and the mask. */
 s32 func_8010FDD4(StgRec *rec) {
@@ -2857,7 +2855,7 @@ s32 func_8010FDD4(StgRec *rec) {
                 rec->f48 = rec->f48 >> 1;
             }
             if (Game_stage[0] == STAGE_LAKE_JYUN && rec->pos.y == -1) {
-                func_80031930((u8 *)rec);
+                Pool_defer_child_effect_free((u8 *)rec);
                 func_8001A050(0x102, &rec->pos);
                 fx = (StgFx *)func_80031618();
                 if (fx != 0) {

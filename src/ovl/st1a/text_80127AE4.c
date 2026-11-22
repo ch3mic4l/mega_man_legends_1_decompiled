@@ -333,11 +333,10 @@ void func_8012814C(ObjHdr *h) {
     }
 }
 
-/* Copies D_8010069C to a local VECTOR; calls D_801336B8[f08](rec); when (s8)f0C == -1: when (f0E &
- * 3) == 0, f0D += (s8)f0C (stored as u8 sum); then f0E++. Always after that: sets the matrix at
- * +0x18 to the identity (words 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0), f38.y += (s8)f0D,
- * ScaleMatrix(m, the local VECTOR), RotMatrixY(0x800, m). */
-void func_801281F8(ObjHdr *obj) {
+/* Dispatch the kind 0x3B actor's phase and apply its signed vertical step.
+ * Update the step every fourth tick while the cue is active, then rebuild
+ * the actor matrix with the shared scale and fixed yaw. */
+void MainGate_step_kind_3B_vertical_actor(ObjHdr *obj) {
     StgRec *rec = (StgRec *)obj;
     VECTOR scale;
     /* NEEDED (formlint): step keeps the s8 type of f0C; an s32 local changes 11 lines. */
@@ -352,17 +351,18 @@ void func_801281F8(ObjHdr *obj) {
         }
         rec->f0E = rec->f0E + 1;
     }
-    STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
-    rec->f20 = 0x1000;
-    rec->f28 = 0x1000;
-    rec->f1C = 0;
-    rec->f24 = 0;
-    rec->f2C = 0;
-    rec->f30 = 0;
-    rec->f34 = 0;
+    /* PS1-layout: kind 0x3B transform at +0x18 in the class E0 slot. */
+    ((St1aTransform *)((u8 *)rec + 0x18))->words[0] = 0x1000;
+    ((St1aTransform *)((u8 *)rec + 0x18))->words[2] = 0x1000;
+    ((St1aTransform *)((u8 *)rec + 0x18))->words[4] = 0x1000;
+    ((St1aTransform *)((u8 *)rec + 0x18))->words[1] = 0;
+    ((St1aTransform *)((u8 *)rec + 0x18))->words[3] = 0;
+    ((St1aTransform *)((u8 *)rec + 0x18))->words[5] = 0;
+    ((St1aTransform *)((u8 *)rec + 0x18))->words[6] = 0;
+    ((St1aTransform *)((u8 *)rec + 0x18))->words[7] = 0;
     rec->f38.y = (u16)rec->f38.y + (s8)rec->f0D;
-    ScaleMatrix((MATRIX *)((u8 *)rec + 0x18) /* PS1-layout */, &scale);
-    RotMatrixY(0x800, (MATRIX *)((u8 *)rec + 0x18) /* PS1-layout */);
+    ScaleMatrix(&((St1aTransform *)((u8 *)rec + 0x18))->matrix, &scale);
+    RotMatrixY(0x800, &((St1aTransform *)((u8 *)rec + 0x18))->matrix);
 }
 
 /* Loads the stage-bank entry for kind 0x29 and leaves kind 0x3B.
@@ -882,7 +882,7 @@ void func_8012928C(StgRec *rec) {
 }
 
 #ifdef NON_MATCHING
-/* A 0x20-byte slot of the line buffer func_8002D4B8 hands out: a shaded 3D line (LINE_G2 code 0x52), as in shl_08 (PS1-layout, 0x20 bytes). */
+/* A 0x20-byte slot of the line buffer Effect_take_line_primitive hands out: a shaded 3D line (LINE_G2 code 0x52), as in shl_08 (PS1-layout, 0x20 bytes). */
 typedef struct {
     u32 xy0;   /* 0x00 */
     u32 rgb0;  /* 0x04, colour | code 0x52 */
@@ -895,9 +895,9 @@ typedef struct {
 } St1aSparkLine;
 PS1_LAYOUT(St1aSparkLine, 0x20);
 
-u32 *func_8002D4B8(void);
+u32 *Effect_take_line_primitive(void);
 
-/* Spark-line effect: queues one shaded 3D line in a slot of func_8002D4B8's buffer, from start_xy (depth start_z) to end_xy (depth end_z),
+/* Spark-line effect: queues one shaded 3D line in a slot of Effect_take_line_primitive's buffer, from start_xy (depth start_z) to end_xy (depth end_z),
  * each colour channel a random 6..13 times `bright`. */
 void Stg_fx_spark_line(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright) {
     St1aSparkLine *line;
@@ -909,7 +909,7 @@ void Stg_fx_spark_line(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 brig
     green = green * bright;
     blue = (rand() & 7) + 6;
     blue = blue * bright;
-    line = (St1aSparkLine *)func_8002D4B8(); /* no NULL check, as in the asm */
+    line = (St1aSparkLine *)Effect_take_line_primitive(); /* no NULL check, as in the asm */
     line->xy0 = start_xy;
     line->rgb1 = 0x10101;
     line->xy1 = end_xy;

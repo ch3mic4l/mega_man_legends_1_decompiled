@@ -140,7 +140,7 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_80114B7C[D_800C1B61[0]];
     func_8002EA50(PS1_P(u8, D_80114918[D_800C1B61[0]]), D_800C356D[0]);
     func_800371A0((u8 *)&D_80114D08[D_80114F08[D_800C1B61[0]] * 2], (u8 *)&D_80114BA0[D_800C1B61[0] * 10]);
-    func_8005DC10(0);
+    Map_overlay_select_stage_row(0);
     Stg_setup_area_locks();
 }
 
@@ -148,14 +148,14 @@ extern s32 D_801152E0;
 extern StgEnt8 D_801152E4; /* the 8-byte table func_8001E4C4 reads, ahead of D_801152EC */
 extern StgEnt8 D_801152EC[];
 extern s32 D_800989FC;
-void func_8001DEE4(void);
+void Scene_clear_spawned_actor_tracking(void);
 void func_80101B2C(void);
 
 /* Applies the area's lock table at the end of Stg_entry_setup.
  * Area 0 also applies the first story override for flags 2, 0xE and 0, in that order.
  * Runs the deferred landing-effect step when D_801152E0 is set to 1. */
 void Stg_setup_area_locks(void) {
-    func_8001DEE4();
+    Scene_clear_spawned_actor_tracking();
     func_8001E4C4((u8 *)&D_801152E4, (u8 *)&D_801152EC[D_800C1B62[0]]);
     if (D_800C1B62[0] == 0) {
         if (Sce_flag_test(2) != 0) {
@@ -2277,7 +2277,7 @@ void Stg_step_forest_north_scene(StgRec *rec) {
     }
 }
 
-void func_8001D974(void);
+void Game_advance_pending_chapter(void);
 
 /* Restore the north-end pose on a skip, then reset the player,
  * advance the story chapter and release the scene controller. */
@@ -2307,7 +2307,7 @@ void Stg_finish_forest_north_scene(StgRec *rec) {
         break;
     case 1:
         func_80042314((u8 *)player);
-        func_8001D974();
+        Game_advance_pending_chapter();
         ctl->f00 = 0;
         break;
     }

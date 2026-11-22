@@ -19,7 +19,7 @@
 #include "cdqueue.h"
 #include "stage_id.h"
 
-void func_8001DEE4(void);
+void Scene_clear_spawned_actor_tracking(void);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
@@ -68,11 +68,11 @@ extern s8 D_800C356D;
 void func_80022FD4(u32 *tab);
 void func_8002EA50(u8 *, s32);
 void func_800371A0(u8 *, u8 *);
-void func_8005DC10(s32);
+void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st0d's copy of the family in the st0f..st1e overlays; the form is the one in st1e:Stg_entry_setup without the x byte pointer): the entry's
  * rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after func_80022FD4 on the entry's list;
- * D_800B55FE is set to 0; then the spawn list (func_8002EA50), the block and record (func_800371A0), func_8005DC10(0) (the scene word D_800989FC is cleared in place) and the controller's next step func_80100358 follow. */
+ * D_800B55FE is set to 0; then the spawn list (func_8002EA50), the block and record (func_800371A0), Map_overlay_select_stage_row(0) (the scene word D_800989FC is cleared in place) and the controller's next step func_80100358 follow. */
 /* FAKEMATCH(F354): the table word's address is taken early, before the 0x48 store, and read once after it (the F354 early pointer, refused 2026-11-03) */
 void Stg_entry_setup(void) {
     s32 off;
@@ -102,15 +102,15 @@ void Stg_entry_setup(void) {
     func_8002EA50(PS1_P(u8, D_8010C0D4[D_800C1B61[0]]), D_800C356D);
     entry = D_800C1B61[0];
     func_800371A0((u8 *)&D_8010C2E4[D_8010C2F4[entry] * 8], &D_8010C1F4[entry * 40]);
-    func_8005DC10(0);
+    Map_overlay_select_stage_row(0);
     D_800989FC = 0;
     func_80100358();
 }
 
-/* Calls func_8001DEE4(), then func_8001E4C4(&D_8010C7D8, &D_8010C7E0[D_800C1B62[0]]), then sets
+/* Calls Scene_clear_spawned_actor_tracking(), then func_8001E4C4(&D_8010C7D8, &D_8010C7E0[D_800C1B62[0]]), then sets
  * D_800989FC to 0. */
 void func_80100358(void) {
-    func_8001DEE4();
+    Scene_clear_spawned_actor_tracking();
     func_8001E4C4((u8 *)&D_8010C7D8, (u8 *)&D_8010C7E0[D_800C1B62[0]]);
     D_800989FC = 0;
 }
@@ -560,7 +560,7 @@ void St0d_step_scene_callback_until_input(StgRec *ctl) {
 }
 
 void Cd_enqueue_2(s32, s32, s32);
-void func_8001D974(void);
+void Game_advance_pending_chapter(void);
 void func_8002EE90(s32 a, s32 b);
 void func_8003697C(void);
 void func_80039820(void);
@@ -587,7 +587,7 @@ void Stg_finish_boat_shop_repair(StgRec *scene) {
             func_80042314(D_800B51B0);
             D_800A395C = 1;
             func_80039820();
-            func_8001D974();
+            Game_advance_pending_chapter();
             scene->f00 = 0;
             (*phase_ptr)++;
         }
@@ -2373,13 +2373,13 @@ PS1_LAYOUT(StgAimRec, 0x30);
 #define HIT_DAMAGE_MASK 0xFFFFFF /* the damage: the low 24 bits of a hit word, not an OT link */
 extern StgAimSrc D_8010DB90[];
 extern s32 D_800B51CC[]; /* Player_work + 0x1C: [0] fix.x, [2] fix.z, [6] fix2.x, [8] fix2.z */
-void func_80104800(StgRec *arg0, StgAimRec *arg1);
+void Stg_aim_load_path_step(StgRec *rec, StgAimRec *aim);
 #ifdef NON_MATCHING
 extern u8 D_8010D7D0[];
 extern u8 D_8010DA34[];
 u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word);
 /* Starts the aim state (state 0): sets mask 6 in f00, runs func_8002F9C4(rec, 0), sets f44 = 0x100, the colour 0x808080, clears f10 f46 f48, and gives
- * the aim record (aim) the start position f44/f48/f56 * 0x10000 and the entry table that f03 picks (1: D_8010D7D0, else D_8010DA34). func_80104800 loads
+ * the aim record (aim) the start position f44/f48/f56 * 0x10000 and the entry table that f03 picks (1: D_8010D7D0, else D_8010DA34). Stg_aim_load_path_step loads
  * the first entry. The two effect slots (func_80031618) get kind 1, f2 0x15, f3 0/1 and the owner's f01, and Stg_rowtab_create makes the row table
  * on the position at +0x14. The state counter f08 advances. */
 void Stg_aim_state_start(StgRec *rec, s32 *sub) {
@@ -2401,7 +2401,7 @@ void Stg_aim_state_start(StgRec *rec, s32 *sub) {
     } else {
         aim->f2C = PS1_A(D_8010DA34);
     }
-    func_80104800(rec, aim);
+    Stg_aim_load_path_step(rec, aim);
     *(u32 *)((u8 *)rec + 0xBC) = 0; /* PS1-layout */
     rec->fC0 = 0;
     rec->fC4 = 0;
@@ -2438,13 +2438,14 @@ extern u16 D_800C1C84;
 void func_800398F8(s32 power, u32 near, u32 far, s16 *pos);
 extern s16 D_800C1B6C;
 extern u16 D_800C1B6E;
-/* One step of an aim record: the countdown f04 runs out and the record takes the next table entry (its target position and angle: func_80104800 sets
+/* State 1 of the aim object (table D_8010DBE8; state 0 Stg_aim_state_start): follows its path table and carries the player.
+ * One step of an aim record: the countdown f04 runs out and the record takes the next table entry (its target position and angle: Stg_aim_load_path_step sets
  * the per-step deltas); an entry whose first halfword is set also moves the record and the player by the difference to the entry's position. The
  * deltas then advance the aim position and the record's position and heading, which func_8002FEA4 applies. The record's first step from its start
  * (f09 == 0) near D_8010DC00 starts the table. A hit on either damage word (a 24-bit amount with a hit flag in 0x1C000000) takes the larger from the
  * health D_800C1B6C, outside the pause (D_800C1C84), and sets bit 0 of byte +0xC of the record at f28 once health is down to half the maximum.
- * The same function as st0b's func_80112004 (identical asm: tools/families.py). */
-void func_80104444(StgRec *rec, s32 *sub) {
+ * The same function as st0b's Stg_aim_state_follow_path (identical asm: tools/families.py). */
+void Stg_aim_state_follow_path(StgRec *rec, s32 *sub) {
     StgAimRec *aim = (StgAimRec *)sub; /* the table calls it with an s32 * */
     StgAimSrc *entry;
     StgAimSrc *first;
@@ -2491,7 +2492,7 @@ void func_80104444(StgRec *rec, s32 *sub) {
             func_80030150(PS1_P(StgMoveArr, PS1_A(D_800B51CC) - STG_OFF(StgMoveArr, fix))->fix2.values, PS1_P(StgMoveArr, PS1_A(D_800B51CC) - STG_OFF(StgMoveArr, fix))->pos2.values);
             aim->f2C += 0xC;
         }
-        func_80104800(rec, aim);
+        Stg_aim_load_path_step(rec, aim);
     }
     aim->f10 += aim->f18;
     rec->f44 = aim->f10 >> 16;
@@ -2506,7 +2507,7 @@ void func_80104444(StgRec *rec, s32 *sub) {
         if (first->f00 != 0) {
             aim->f04 = D_8010DB98;
         } else {
-            func_80104800(rec, aim);
+            Stg_aim_load_path_step(rec, aim);
         }
         rec->f09++;
     }
@@ -2533,12 +2534,10 @@ void func_80104444(StgRec *rec, s32 *sub) {
     }
 }
 
-/* Reads the entry at the address in aim->f2C and copies its f08, f02, f04, f06 and f0A halfwords
- * into aim->f04, f06, f08, f0A and f0C. Then aim->f18 = ((f06 - rec->f44) << 16) / (s16)f04 and
- * aim->f1C = ((f08 - rec->f48) << 16) / (s16)f04. With a = (f0A - rec->f56) & 0xFFF, it subtracts
- * 0x1000 from a when a >= 0x801 and then, when a < -0x800, sets a = 0x1000 - a; aim->f24 = (a <<
- * 16) / (s16)f04. */
-void func_80104800(StgRec *rec, StgAimRec *aim) {
+/* Loads the aim path entry at aim->f2C: its frame count into f04, its target x, z and angle into f06, f08 and f0A, and its link
+ * halfword into f0C. Then sets the 16.16 per-frame deltas toward the target over f04 frames: f18 (x), f1C (z) and f24 (the
+ * angle difference wrapped to a signed 12-bit turn). Called by Stg_aim_state_start and Stg_aim_state_follow_path. */
+void Stg_aim_load_path_step(StgRec *rec, StgAimRec *aim) {
     StgAimSrc *src;
     s32 a;
 

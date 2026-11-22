@@ -7,7 +7,7 @@
 #include "ps1ptr.h"
 #include <stdint.h>
 #include <string.h>
-void st10__func_8010619C(u8 *);
+void st10__Stg_turning_actor_init(u8 *);
 extern u8 D_80114698[];
 #define BASE 0x140000u
 #define SIZE 0x400u
@@ -47,7 +47,7 @@ static long long hook(int id, long long a, long long b, long long c) {
     step++;
     return 0;
 }
-void functest_st10_func_8010619C(void) {
+void functest_st10_Stg_turning_actor_init(void) {
     static const u16 stages[] = {0, 9, 10, 11, 0x100A, 0xFFFF};
     u8 saved[SIZE], tables[0x1400], globals[4], oldstage[2];
     FtGenHook *old = ft_gen_hook, *oldf9ec = ft_hook_st06_func_8010C408;
@@ -65,7 +65,7 @@ void functest_st10_func_8010619C(void) {
         expected[3] = (u8)~k; expected[2] = (u8)(index_after ^ 0xFF);
         memcpy(ps1ram + BASE, expected, SIZE);
         put16(0x54, 0); put16(0x58, 0); expected[0] |= 2; step = 0;
-        st10__func_8010619C(ps1ram + BASE);
+        st10__Stg_turning_actor_init(ps1ram + BASE);
         FT_CHECK(step == 4 && memcmp(ps1ram + BASE, expected, SIZE) == 0);
     }
     ft_gen_hook = old; ft_hook_st06_func_8010C408 = oldf9ec;

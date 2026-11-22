@@ -86,7 +86,7 @@ R2 does not guarantee acquisition around this orbit. `Nearobj_pick_nearest`
 requires each axis within 2000 and squared distance at most 4000000;
 `func_8003EEC0` uses the selected point for assisted yaw/pitch only when
 the player is eligible. Manual aim uses L1/R1 and camera pitch;
-`func_800437F8` launches the buster using that pitch and projectile yaw.
+`Projectile_init_homing` launches the buster using that pitch and projectile yaw.
 No stationary safe spot was established. The retained win uses lateral
 movement and periodic jumps; the samples do not prove either input is
 necessary in every possible winning route.
@@ -94,8 +94,8 @@ necessary in every possible winning route.
 The inherited buster power selector is7. `func_800375D4(player,1)`
 reads halfword0 of the selected eight-byte slot entry; the rebuilt main ELF
 has slot1 table at0x80089B6C and entry7 begins `(90,18,48,0)`.
-`func_80043E78` passes that90 as the hit word. The byte64 read from
-`D_80097DCC[7]` is the projectile radius, not its damage.
+`Projectile_queue_homing_contact` passes that90 as the hit word. The byte64 read from
+`Projectile_homing_radius_table[7]` is the projectile radius, not its damage.
 
 The one-pass trace from33692 through35564 records22 distinct life decrements
 of90 (2048 down to68), followed by removal; its nonzero hit words are all90.

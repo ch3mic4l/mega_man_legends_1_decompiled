@@ -2333,29 +2333,29 @@ s32 Map_part_collide(s16 *box, u32 type, s32 res) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_part_collide);
 #endif
 
-/* Wall box slots 0 and 1 subtract the scratchpad offsets in place and test
- * the point from the scratchpad. Returns 0 outside. Inside, stores the
- * box bounds and returns 1 plus the comparison bits for the two diagonals. */
+/* Wall callbacks 0 and 1 offset the box in place, then test the scratchpad point
+ * against its strict X/Z bounds. Returns 0 outside. Inside, saves the bounds
+ * in the scratchpad and returns 1 plus the comparison bits for two diagonals. */
 s32 func_8004E304(s16 *box, s32 unused_type) {
-    s32 x0, x1, y0, y1;
-    s32 point_x, point_y;
+    s32 min_x, max_x, min_z, max_z;
+    s32 point_x, point_z;
     s32 diagonal_bits;
     s16 *scratch = MEMMAP_PTR(SCRATCHPAD(0)); /* the head reads through one base, as the asm schedules them */
 
-    x0 = box[0] -= scratch[0x126 / 2];
-    x1 = box[1] -= scratch[0x124 / 2];
-    y0 = box[2] -= scratch[0x12A / 2];
-    y1 = box[3] -= scratch[0x128 / 2];
+    min_x = box[0] -= scratch[0x126 / 2];
+    max_x = box[1] -= scratch[0x124 / 2];
+    min_z = box[2] -= scratch[0x12A / 2];
+    max_z = box[3] -= scratch[0x128 / 2];
     point_x = scratch[0xC0 / 2];
-    if (x0 < point_x && point_x < x1) {
-        point_y = scratch[0xC4 / 2];
-        if (y0 < point_y && point_y < y1) {
-            scratch[0xF0 / 2] = x0;
-            scratch[0xF8 / 2] = x1;
-            scratch[0xF4 / 2] = y0;
-            scratch[0xFC / 2] = y1;
-            diagonal_bits = (point_x < x0 + ((point_y - y0) * (x1 - x0)) / (y1 - y0)) * 2;
-            if (point_x < x0 + ((y1 - point_y) * (x1 - x0)) / (y1 - y0)) {
+    if (min_x < point_x && point_x < max_x) {
+        point_z = scratch[0xC4 / 2];
+        if (min_z < point_z && point_z < max_z) {
+            scratch[0xF0 / 2] = min_x;
+            scratch[0xF8 / 2] = max_x;
+            scratch[0xF4 / 2] = min_z;
+            scratch[0xFC / 2] = max_z;
+            diagonal_bits = (point_x < min_x + (s32)((u32)(point_z - min_z) * (max_x - min_x)) / (max_z - min_z)) * 2;
+            if (point_x < min_x + (s32)((u32)(max_z - point_z) * (max_x - min_x)) / (max_z - min_z)) {
                 diagonal_bits |= 1;
             }
             return diagonal_bits + 1;
@@ -3847,7 +3847,7 @@ s32 Map_trigger_lookup(u8 *rec, u32 vec, Stg_hit *out) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_trigger_lookup);
 #endif
 
-s32 func_8004324C(s8 *arg0);
+s32 Actor_has_weapon_action(s8 *arg0);
 
 /* Allow a trigger when the actor is unbound, in action 0, 1 or 4, and
  * has newly pressed its interaction button while free to act. */
@@ -3860,7 +3860,7 @@ s32 Stage_trigger_actor_can_use(u8 *actor) {
         if (*(s32 *)(actor + 0x184) == 0) { /* PS1-layout */
             if (action < 2 || action == 4) {
                 if ((*(u16 *)(actor + 0x136) & pressed) != 0) { /* PS1-layout */
-                    if (func_8004324C((s8 *)actor) == 0) {
+                    if (Actor_has_weapon_action((s8 *)actor) == 0) {
                         return 1;
                     }
                 }
@@ -4596,37 +4596,38 @@ retry: /* a pass over the boxes; after a hit the corrections move on and the nex
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Contact_push_out);
 #endif
 
-/* Carries the actor with the contacted object's translation and change of turn.
- * Actor_frame_update uses this path for actions 1 and 2. It rounds the result
- * into the actor's short position and adds the object's yaw delta. */
+/* Actor_frame_update actions 1 and 2 carry the actor's live pose with the contact.
+ * When the angle mask is set, undo the previous turn and apply the current one
+ * around the previous origin. Apply the translation delta, then refresh the
+ * short position and add the carrier's yaw delta. */
 void func_80053158(u8 *actor, u8 *carrier) {
     /* PS1-layout: actor and carrier are raw records; actor +0x14 (position), +0x1C (fixed-point position), +0x56 (angle); carrier +0x1C, +0x34 (vectors), +0x54..+0x60 (angles) */
     MATRIX rotation;
-    VECTOR position;
-    VECTOR carrier_pos;
-    VECTOR carrier_prev;
-    SVECTOR turn;
-    SVECTOR inverse_turn;
+    VECTOR fixed_position;
+    VECTOR current_origin;
+    VECTOR previous_origin;
+    SVECTOR current_turn;
+    SVECTOR inverse_previous_turn;
 
     if (carrier[1] < 0x80) { /* PS1-layout */
-        position = *(VECTOR *)(actor + 0x1C); /* PS1-layout */
-        carrier_pos = *(VECTOR *)(carrier + 0x1C); /* PS1-layout */
-        carrier_prev = *(VECTOR *)(carrier + 0x34); /* PS1-layout */
+        fixed_position = *(VECTOR *)(actor + 0x1C); /* PS1-layout */
+        current_origin = *(VECTOR *)(carrier + 0x1C); /* PS1-layout */
+        previous_origin = *(VECTOR *)(carrier + 0x34); /* PS1-layout */
         if (*(u32 *)(carrier + 0x54) & 0x0FFF0FFF) { /* PS1-layout */
-            inverse_turn.vx = -*(u16 *)(carrier + 0x5C); /* PS1-layout */
-            inverse_turn.vy = -*(u16 *)(carrier + 0x5E); /* PS1-layout */
-            inverse_turn.vz = -*(u16 *)(carrier + 0x60); /* PS1-layout */
-            RotMatrix(&inverse_turn, &rotation);
-            func_800301A8(&rotation, &position, &carrier_prev);
-            turn.vx = *(u16 *)(carrier + 0x54); /* PS1-layout */
-            turn.vy = *(u16 *)(carrier + 0x56); /* PS1-layout */
-            turn.vz = *(u16 *)(carrier + 0x58); /* PS1-layout */
-            RotMatrixYXZ(&turn, &rotation);
-            func_800301A8(&rotation, &position, &carrier_prev);
+            inverse_previous_turn.vx = -*(u16 *)(carrier + 0x5C); /* PS1-layout */
+            inverse_previous_turn.vy = -*(u16 *)(carrier + 0x5E); /* PS1-layout */
+            inverse_previous_turn.vz = -*(u16 *)(carrier + 0x60); /* PS1-layout */
+            RotMatrix(&inverse_previous_turn, &rotation);
+            func_800301A8(&rotation, &fixed_position, &previous_origin);
+            current_turn.vx = *(u16 *)(carrier + 0x54); /* PS1-layout */
+            current_turn.vy = *(u16 *)(carrier + 0x56); /* PS1-layout */
+            current_turn.vz = *(u16 *)(carrier + 0x58); /* PS1-layout */
+            RotMatrixYXZ(&current_turn, &rotation);
+            func_800301A8(&rotation, &fixed_position, &previous_origin);
         }
-        *(s32 *)(actor + 0x1C) = position.vx + carrier_pos.vx - carrier_prev.vx; /* PS1-layout */
-        *(s32 *)(actor + 0x20) = position.vy + carrier_pos.vy - carrier_prev.vy; /* PS1-layout */
-        *(s32 *)(actor + 0x24) = position.vz + carrier_pos.vz - carrier_prev.vz; /* PS1-layout */
+        *(s32 *)(actor + 0x1C) = (u32)fixed_position.vx + current_origin.vx - previous_origin.vx; /* PS1-layout */
+        *(s32 *)(actor + 0x20) = (u32)fixed_position.vy + current_origin.vy - previous_origin.vy; /* PS1-layout */
+        *(s32 *)(actor + 0x24) = (u32)fixed_position.vz + current_origin.vz - previous_origin.vz; /* PS1-layout */
         func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values);
         *(u16 *)(actor + 0x56) += *(u16 *)(carrier + 0x56) - *(u16 *)(carrier + 0x5E); /* PS1-layout */
     }
@@ -6682,15 +6683,17 @@ s32 Moji_cmd_BF_jump(MojiSlot *slot) {
     return 1;
 }
 
-/* Steps the draw position over one element of the message text: a 0xD5 element is its length byte (+1) plus 2 long, any other is 3 bytes. */
-void func_8005753C(MojiSlot *slot) {
-    u8 *p = PS1_P(u8, slot->draw);
+/* Draw opcodes 0xBF and 0xD5 share this handler. The 0xD5 byte
+ * supplies a payload length at +1. Advance past that payload and its
+ * two-byte header, or past the fixed three-byte 0xBF element. */
+void Moji_draw_skip_element(MojiSlot *slot) {
+    u8 *element = PS1_P(u8, slot->draw);
     u8 *next;
 
-    if (p[0] == 0xD5) { /* PS1-layout: the element's tag byte +0 */
-        next = p + (p[1] + 2); /* PS1-layout: its length byte +1 */
+    if (element[0] == 0xD5) { /* PS1-layout: the element's tag byte +0 */
+        next = element + (element[1] + 2); /* PS1-layout: its length byte +1 */
     } else {
-        next = p + 3; /* PS1-layout: the fixed size */
+        next = element + 3; /* PS1-layout: the fixed size */
     }
     slot->draw = PS1_A(next);
 }
@@ -6988,7 +6991,10 @@ s32 func_80057DF4(MojiSlot *slot) {
 
 extern s32 D_800989E0;
 extern s32 D_800989EC[]; /* extent unknown; incomplete array preserves absolute addressing */
-extern u8 D_80097FF4[], D_80097FF5[], D_80097FF6[], D_80097FF7[], D_80097FF8[], D_80097FF9[], D_80097FFA[], D_80097FFB[]; /* eight bytes, copied to the text by the kind 4 of Moji_draw_CD_write_number_glyphs ([]: lui addressing) */
+/* Keep each glyph byte separate for the kind 4 copy absolute loads. */
+extern u8 Moji_clear_time_hours_tens[], Moji_clear_time_hours_ones[], Moji_clear_time_first_separator[];
+extern u8 Moji_clear_time_minutes_tens[], Moji_clear_time_minutes_ones[], Moji_clear_time_second_separator[];
+extern u8 Moji_clear_time_seconds_tens[], Moji_clear_time_seconds_ones[];
 void Timer_write_glyphs(u32 value, u8 *out);
 void Moji_write_two_digits(u32 value, u8 *out);
 
@@ -7023,14 +7029,14 @@ fill:
         PS1_P(u8, slot->draw)[7] = 0xC6;
     } else if (number_kind == 4) {
         /* PS1-layout: the eight copied bytes +3..+10 */
-        command[3] = D_80097FF4[0];
-        PS1_P(u8, slot->draw)[4] = D_80097FF5[0];
-        PS1_P(u8, slot->draw)[5] = D_80097FF6[0];
-        PS1_P(u8, slot->draw)[6] = D_80097FF7[0];
-        PS1_P(u8, slot->draw)[7] = D_80097FF8[0];
-        PS1_P(u8, slot->draw)[8] = D_80097FF9[0];
-        PS1_P(u8, slot->draw)[9] = D_80097FFA[0];
-        PS1_P(u8, slot->draw)[10] = D_80097FFB[0];
+        command[3] = Moji_clear_time_hours_tens[0];
+        PS1_P(u8, slot->draw)[4] = Moji_clear_time_hours_ones[0];
+        PS1_P(u8, slot->draw)[5] = Moji_clear_time_first_separator[0];
+        PS1_P(u8, slot->draw)[6] = Moji_clear_time_minutes_tens[0];
+        PS1_P(u8, slot->draw)[7] = Moji_clear_time_minutes_ones[0];
+        PS1_P(u8, slot->draw)[8] = Moji_clear_time_second_separator[0];
+        PS1_P(u8, slot->draw)[9] = Moji_clear_time_seconds_tens[0];
+        PS1_P(u8, slot->draw)[10] = Moji_clear_time_seconds_ones[0];
     }
     slot->draw += 3;
 }
@@ -9421,21 +9427,23 @@ void Hud_draw_sprite_coloured(u8 *rec, s32 x, s32 y, u32 size, u32 extra) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Hud_draw_sprite_coloured);
 #endif
 
-extern u8 D_800BBD84[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern u8 Hud_life_gauge_blink[]; /* byte +0xC of HUD record 0; [] preserves absolute addressing */
 
-/* Sets the byte D_800BBD84 to 1. */
+/* Requests the life gauge blink sprite for its next draw.
+ * Hud_draw_life_gauge clears state 1 after drawing the sprite. */
 void func_8005D4C0(void) {
-    D_800BBD84[0] = 1;
+    Hud_life_gauge_blink[0] = 1;
 }
 
-/* Sets the byte D_800BBD84 to 2. */
+/* Enables the life gauge blink sprite across draws.
+ * Hud_draw_life_gauge leaves state 2 set. */
 void func_8005D4D4(void) {
-    D_800BBD84[0] = 2;
+    Hud_life_gauge_blink[0] = 2;
 }
 
-/* Clears the byte D_800BBD84. */
+/* Stops drawing the life gauge blink sprite by clearing the draw gate. */
 void func_8005D4E8(void) {
-    D_800BBD84[0] = 0;
+    Hud_life_gauge_blink[0] = 0;
 }
 
 extern u8 D_800BBD81[], D_800BBD85[]; /* extents unknown; incomplete arrays preserve absolute addressing */
@@ -9640,7 +9648,8 @@ void func_8005D974(void) {
 
 extern u8 D_800BBDAB[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Clears the byte D_800BBDAB. */
+/* Zeroes HUD record 1's refill interval counter when setting up a homing shot.
+ * Weapon_refill_normal_row_one uses the same byte at +0xF. */
 void func_8005D97C(void) {
     D_800BBDAB[0] = 0;
 }
@@ -9660,8 +9669,9 @@ void func_8005D9C4(void) {
     Hud_life_gauge_close();
 }
 
-/* Refills the player's life to the maximum (PL_WORK life = fB0), then runs func_8005D9C4. */
-void func_8005D9EC(void) {
+/* Restores the player's life to its maximum and releases the hold on the gauge.
+ * The first ruin's opening controller calls this when its scene finishes. */
+void Player_refill_life(void) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     pl->life = pl->fB0;
@@ -9759,27 +9769,27 @@ typedef struct {
 } StageRow;
 PS1_LAYOUT(StageRow, 12);
 extern StageRow D_8008D19C[];
-extern s32 D_80098004, Map_overlay_tile_address, Map_overlay_stage_row, Map_overlay_visited_address;
+extern s32 Map_overlay_flags, Map_overlay_tile_address, Map_overlay_stage_row, Map_overlay_visited_address;
 
 /* Enable the local map when the stage and substage match a table row
  * and a tile-map address is supplied. Save the tile and visited-map
  * addresses and the selected row for the draw step. */
-void func_8005DC10(s32 tile_address) {
-    s32 row;
+void Map_overlay_select_stage_row(s32 tile_address) {
+    s32 row_index;
 
-    D_80098004 = 0;
+    Map_overlay_flags = 0;
     if (tile_address == 0) {
         return;
     }
-    for (row = 0; row < 0x40; row++) {
-        if (D_8008D19C[row].stage == 0xFF) {
+    for (row_index = 0; row_index < 0x40; row_index++) {
+        if (D_8008D19C[row_index].stage == 0xFF) {
             return;
         }
-        if (D_8008D19C[row].stage == Game_stage[0] && D_8008D19C[row].sub == Game_stage[1]) {
-            D_80098004 = 3;
+        if (D_8008D19C[row_index].stage == Game_stage[0] && D_8008D19C[row_index].sub == Game_stage[1]) {
+            Map_overlay_flags = 3;
             Map_overlay_tile_address = tile_address;
-            Map_overlay_stage_row = row;
-            Map_overlay_visited_address = D_8008D19C[row].word;
+            Map_overlay_stage_row = row_index;
+            Map_overlay_visited_address = D_8008D19C[row_index].word;
             return;
         }
     }
@@ -9817,7 +9827,7 @@ PS1_LAYOUT(Offs9, 9);
  * through the [] field externs indexed by the row (a MATCHING form, the m7-swfix17 ruling), each origin into a local before its subtraction.
  * The old C (byte loops, a row pointer) was 66 differing lines, 288 vs 332 B (m7-swfix17); the struct copies with the origins subtracted in
  * place 18 lines, same size (in place, a temporary edit, `tools/diff.py Map_clear_near_bits`). Native test src/pc/functest/Map_clear_near_bits.c. */
-/* While D_80098004 bit 0 is set, clears the visited bits of the map bitmap Map_overlay_visited_address (row width and height from the stage table's row
+/* While Map_overlay_flags bit 0 is set, clears the visited bits of the map bitmap Map_overlay_visited_address (row width and height from the stage table's row
  * Map_overlay_stage_row at +2/+3, one bit per cell, rows of `width` bits): for each of the nine offset pairs, the player's cell (position minus the row's
  * origin halfwords, >> 9) plus the pair, if inside the map, gets its bit cleared. */
 void Map_clear_near_bits(void) {
@@ -9827,7 +9837,7 @@ void Map_clear_near_bits(void) {
 
     dx = *(Offs9 *)D_80098038;
     dy = *(Offs9 *)D_80098044;
-    if (D_80098004 & 1) {
+    if (Map_overlay_flags & 1) {
         row = Map_overlay_stage_row;
         /* PS1-layout: the stage table rows are 12 bytes, so the halfword fields D_8008D1A4/6 step by 6 */
         w = D_8008D19E[row * 12];
@@ -9851,7 +9861,7 @@ extern s8 D_800C1B69[]; /* Game_work byte (outside the gp window: [] keeps lui a
 void Map_view_draw_cells(RectU16 *pos, RectU16 *size, RectU16 *first_cell, RectU16 *frame);
 void Map_draw_marker_frame(RectU16 *arg0);
 
-/* Draws the stage marker on the map overlay while D_80098004 has bit 1 set and D_800C1B69 is 0: the cursor position D_80098014/D_80098018
+/* Draws the stage marker on the map overlay while Map_overlay_flags has bit 1 set and D_800C1B69 is 0: the cursor position D_80098014/D_80098018
  * (reset to (8, 0x60) while D_8009801C is 0), the player's offset from the current stage's table entry in units of 0x200, and a
  * 0x36-square frame behind it (Map_draw_marker_frame). */
 void Map_stage_marker_draw(void) {
@@ -9862,7 +9872,7 @@ void Map_stage_marker_draw(void) {
     if (D_800C1B69[0] != 0) {
         return;
     }
-    if ((D_80098004 & 2) == 0) {
+    if ((Map_overlay_flags & 2) == 0) {
         return;
     }
     if (D_8009801C == 0) {
@@ -9897,7 +9907,7 @@ void Map_view_reset(void) {
     Map_pan_y = 0;
 }
 
-/* The map view of the SELECT screen, one frame (Map_view_state step 1; the map: the gate is bit 1 of D_80098004, the bit Map_stage_marker_draw draws the stage marker for): the D-pad (D_800C0C26 bits 0x10 up, 0x40 down,
+/* The map view of the SELECT screen, one frame (Map_view_state step 1; the map: the gate is bit 1 of Map_overlay_flags, the bit Map_stage_marker_draw draws the stage marker for): the D-pad (D_800C0C26 bits 0x10 up, 0x40 down,
  * 0x80 left, 0x20 right) pans the view offsets Map_pan_x / Map_pan_y by 2 a frame, each clamped to +-0x20; the scale D_80098034 is set to 6, and the map's size in cells (the stage table row Map_overlay_stage_row at
  * +2 / +3) times the scale, centred in the 320 x 240 screen plus the pan, is the rectangle Map_view_draw_cells draws (clip: the whole screen, Map_backdrop_draw). */
 void Map_view_update(void) {
@@ -9905,7 +9915,7 @@ void Map_view_update(void) {
     u32 pad;
     u32 w, h, ox, oy;
 
-    if (D_80098004 & 2) {
+    if (Map_overlay_flags & 2) {
         pad = D_800C0C26[0];
         if (pad & 0x10) {
             Map_pan_y -= 2;
@@ -10330,18 +10340,20 @@ void Start_init_menu_state(void) {
 
 extern u32 D_8008DBB0[]; /* per step number: PS1 code address of the step routine (no bounds check) */
 
-/* The step of main state 4's step 2 (Start_menu_state adds its answer to the step number): runs Menu_draw_backdrop (the frame's display work) and then the routine D_8008DBB0 gives for the signed first
- * byte of the state word D_800A38F0 (the routine gets the word's address), returning its answer. Which routines the table holds is not known (the screen is not identified), so the name stays. */
-s32 func_8005EC34(void) {
+/* Run the active START menu step after drawing the backdrop.
+ * The signed state byte selects a StateStepFn from D_8008DBB0.
+ * Start_menu_state adds the callback's result to its outer substep. */
+s32 Start_step_menu_screen(void) {
     Menu_draw_backdrop();
     return PS1_FN(StateStepFn, D_8008DBB0[*(s8 *)D_800A38F0])(D_800A38F0); /* PS1-layout: the first byte of the word */
 }
 
 extern u32 D_8008CB94[]; /* PS1 address of the text the START screen shows (read whole) */
 
-/* The first step of the screen main state 4's step 2 selects with the state word's first byte 0 (entry 0 of D_8008DBB0; func_8005EC34 calls it with the word's address): closes the message windows, shows
- * the text D_8008CB94 in slot 0, calls Screen_fx_start(0, 0x20006) and Start_status_strip_draw, sets the state word to 1 and answers 0 (no step is added). The screen is not identified, so the name stays. */
-s32 func_8005EC80(u32 *state_word) {
+/* Open the START menu from entry 0 of D_8008DBB0. Close old
+ * message windows, open the menu text in slot 0 and start the opening
+ * effect. Draw the status strip and select menu state 1. */
+s32 Start_open_menu_screen(u32 *state_word) {
     Moji_work_stop_all();
     func_8005382C(0, D_8008CB94[0], -1);
     Screen_fx_start(0, 0x20006);

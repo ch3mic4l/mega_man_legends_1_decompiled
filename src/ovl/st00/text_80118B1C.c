@@ -105,7 +105,7 @@ void func_8001DA8C(u32);
 void func_80022FD4(u32 *);
 void func_8002EA50(u8 *, s32);
 void func_800371A0(u8 *, u8 *);
-void func_8005DC10(s32);
+void Map_overlay_select_stage_row(s32);
 typedef struct {
     u8 pad0[0x74];
     u32 ot;
@@ -184,7 +184,7 @@ s32 func_8003648C(void *, u8 *);
 void func_80047228(void *, void *, s32);
 s32 Stg_turn_pick_weighted(StgRec *);
 s32 func_801041B0(StgRec *);
-/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of func_80104BE4 with the state handler row D_8011BEA8): group flag 4
+/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_update with the state handler row D_8011BEA8): group flag 4
  * of +0x10 follows func_8003648C on the group's +0x24 unless record flag bit 5 of +3; group flag bit 1 runs func_801041B0; the handler runs; group flag bit 0 (state
  * done) picks the next state (1: from +0xE; 6: 5 below +0x6E < 0x33, else 9 with group flag 0x10, else Stg_turn_pick_weighted; any other: 9 or Stg_turn_pick_weighted), clears +0xA, flag
  * bit 6 of +3 and the group flag. Counts the group halfwords +0x34, +0x36, +0xA down; with group flag 0x40 counts +0x38 down and on underflow starts an effect record
@@ -240,9 +240,9 @@ void func_80104864(ObjHdr *h);
 void Stg_kind_actor_init(StgRec *actor);
 extern u32 D_8011BF38[];
 void func_80047148(void *, void *);
-void func_80104BE4(StgRec *rec);
+void Stg_kind_actor_update(StgRec *rec);
 void Stg_kind_actor_release(StgRec *rec);
-void func_80105740(StgRec *rec);
+void Stg_kind_actor_fall(StgRec *rec);
 extern u32 D_8011C000[];
 /* An actor slot's per-frame wrapper (PS1-layout: the matrix at +0x208, the group at +0x348 and its record at +0x37C): remembers the animation
  * (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at
@@ -368,7 +368,7 @@ PS1_LAYOUT(StgBlk52, 0x34);
 void Stg_fill_position_effect_19(StgRec *, StgFx *);
 /* The hit handler of the record: func_8004B414's hit mask (0: nothing happens). With mask bit 0x1000 (a bounce) a vertical speed +0x46 within
  * +-0xA00 stops the record (the six speed halfwords cleared, returns 1), else +0x46 becomes |v * 0xA0| >> 8 and +0x44/+0x48 are halved. The hit
- * effect: in stage 0xB with the height +0x16 = -1 (bounce only) func_80031930, sound 0x102 and the effect Stg_fill_position_effect_19 (given func_80031618's
+ * effect: in stage 0xB with the height +0x16 = -1 (bounce only) Pool_defer_child_effect_free, sound 0x102 and the effect Stg_fill_position_effect_19 (given func_80031618's
  * record even when it is 0); else sound 0xB3 (not for the other mask in that stage case) and an effect record (kind 1, 0x83) that takes the 0x34
  * bytes at +0x88. func_8004AC8C gets the speeds and the mask. */
 s32 func_8010FDD4(StgRec *rec);
@@ -460,14 +460,14 @@ PS1_LAYOUT(StgSpawnHdr, 12);
  * (the entry's index in the list, the record's byte 1) is appended to D_801224EC, which ends with 0xFF, 0xFF. Then the record's bytes 0x1C and 0x1D get
  * the low bytes of the header's halfwords +2 and +0 and its byte +8 = 1. */
 void Stg_watch_spawn_list(StgRec *rec);
-void func_8011216C(ObjHdr *h);
+void Stg_tile_trigger_update(ObjHdr *h);
 s32 func_8003AC24(s32);
 s32 Map_cell_tile(s16 *);
 /* The initial state handler of a stage-object record: byte 0 |= 6, the entry lookup of the record in the stage's entry table (func_8002F9C4 with the key
  * at +3), the rotation matrix of the record turned about Y by (signed byte +0xC) * 0x400 (words 0x18..0x28 start as the identity), the map tile of
  * the record's point (Map_cell_tile) into the word +0x44, byte +8 counted up, the IDX entry of that tile: its node word into +0x2C, and +0x30 = the
  * HED node func_8003AC24 gives for the first word of the node (read through its low 24 bits, KUSEG) with bit 0x1000 cleared. */
-void func_801124B0(StgRec *rec);
+void Stg_tile_trigger_init(StgRec *rec);
 extern u32 D_800BE6D8[];
 extern u8 D_8011C918[];
 void Stg_tile_trigger_wait(StgRec *rec);

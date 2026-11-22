@@ -307,38 +307,37 @@ void func_801098D4(u8 *record_bytes, s32 script_index) {
     cur->f07 = 0;
 }
 
-/* Step two delayed byte-script cursors, passing their current bytes through
- * func_8002D404 and func_8002D320 with the owner f88. Values 0x7E/0x7F are script
- * control values; the script contents are not identified. */
-void func_801098F4(void *obj_bytes, void *cursor) {
-    St17TextCur *c = (St17TextCur *)cursor;
-    s8 ch;
+/* Step group 0B's two timed text cursors. Decrement a pending delay,
+ * hold at 0x7E or restart at 0x7F, then submit a glyph and its delay. */
+void St17_group_0B_step_text_cursors(void *obj_bytes, void *cursor) {
+    St17TextCur *text_cursor = (St17TextCur *)cursor;
+    s32 command;
 
-    if (c->f05 == 0) {
-        ch = *(s8 *)(PS1_P(u8, c->f08) + c->f04);
-        if (ch != 0x7E) {
-            if (ch == 0x7F) {
-                c->f04 = 0;
+    if (text_cursor->f05 == 0) {
+        command = *(s8 *)(PS1_P(u8, text_cursor->f08) + text_cursor->f04);
+        if (command != 0x7E) {
+            if (command == 0x7F) {
+                text_cursor->f04 = 0;
             }
-            func_8002D320(((StgRec *)obj_bytes)->f88, 0x110010, func_8002D404(*(s8 *)(PS1_P(u8, c->f08) + c->f04), 0x2A, 0x40, 6));
-            c->f05 = PS1_P(u8, c->f08)[c->f04 + 1];
-            c->f04 = (u8) c->f04 + 2;
+            func_8002D320(((StgRec *)obj_bytes)->f88, 0x110010, func_8002D404(*(s8 *)(PS1_P(u8, text_cursor->f08) + text_cursor->f04), 0x2A, 0x40, 6));
+            text_cursor->f05 = PS1_P(u8, text_cursor->f08)[text_cursor->f04 + 1];
+            text_cursor->f04 = (u8) text_cursor->f04 + 2;
         }
     } else {
-        c->f05 = c->f05 - 1;
+        text_cursor->f05 = text_cursor->f05 - 1;
     }
-    if (c->f07 == 0) {
-        ch = *(s8 *)(PS1_P(u8, c->f0C) + c->f06);
-        if (ch != 0x7E) {
-            if (ch == 0x7F) {
-                c->f06 = 0;
+    if (text_cursor->f07 == 0) {
+        command = *(s8 *)(PS1_P(u8, text_cursor->f0C) + text_cursor->f06);
+        if (command != 0x7E) {
+            if (command == 0x7F) {
+                text_cursor->f06 = 0;
             }
-            func_8002D320(((StgRec *)obj_bytes)->f88, 0x130012, func_8002D404(*(s8 *)(PS1_P(u8, c->f0C) + c->f06), 0x2A, 0x40, 6));
-            c->f07 = PS1_P(u8, c->f0C)[c->f06 + 1];
-            c->f06 = (u8) c->f06 + 2;
+            func_8002D320(((StgRec *)obj_bytes)->f88, 0x130012, func_8002D404(*(s8 *)(PS1_P(u8, text_cursor->f0C) + text_cursor->f06), 0x2A, 0x40, 6));
+            text_cursor->f07 = PS1_P(u8, text_cursor->f0C)[text_cursor->f06 + 1];
+            text_cursor->f06 = (u8) text_cursor->f06 + 2;
         }
     } else {
-        c->f07 = c->f07 - 1;
+        text_cursor->f07 = text_cursor->f07 - 1;
     }
 }
 
@@ -397,7 +396,7 @@ void St17_group_0B_step_timed_text(ObjHdr *h) {
             func_801098B4(cur, 1);
             break;
         }
-        func_801098F4(obj, cur);
+        St17_group_0B_step_text_cursors(obj, cur);
     }
 }
 
@@ -687,7 +686,20 @@ extern u32 D_8009884C;
 extern u8 D_80122AC8[0x40];
 extern u8 D_80122ACC[0x3C];
 
-/* The sub-record at 0x4E0 as func_8010A530 fills it (PS1-layout: offsets in the comments): three halfwords, then a position pair and its copy. */
+typedef struct {
+    u32 hit;
+    u32 near_state;
+} St17OrbitHit;
+PS1_LAYOUT(St17OrbitHit, 8);
+
+/* The split label for the second word of each hit entry. */
+typedef struct {
+    u32 near_state;
+} St17OrbitNearState;
+PS1_LAYOUT(St17OrbitNearState, 4);
+
+
+/* The sub-record at 0x4E0 as St17_init_group_orbit_actor fills it (PS1-layout: offsets in the comments): three halfwords, then a position pair and its copy. */
 typedef struct {
     s16 f00;        /* 0x00 */
     s16 f02;        /* 0x02 */
@@ -698,17 +710,17 @@ typedef struct {
 } StgSpawnCur;
 PS1_LAYOUT(StgSpawnCur, 0x18);
 
-/* Initialize the object transform, life, animation and sub-record at +0x4E0.
- * Clear eight paired table words and enter f08 == 1. The object kind and tables are unknown. */
-void func_8010A530(StgRec *obj) {
+/* Initialize the kind 0x0F orbit actor's transform, life and movement cursor.
+ * Clear the eight paired hit and status words before entering phase 1. */
+void St17_init_group_orbit_actor(StgRec *obj) {
     StgSpawnCur *c;
     u32 i;
-    s16 h;
+    s32 h;
 
-    *(u16 *)&obj->f158 = 0x200; /* PS1-layout: halfword at the low half of the word */
-    *(u16 *)((u8 *)obj + 0x15A) = 0x200; /* PS1-layout */
-    obj->f15C = 0x200;
-    obj->f15E = 0x4210;
+    ((StgScale *)((u8 *)obj + STG_OFF(StgRec, f158)))->x = 0x200;
+    ((StgScale *)((u8 *)obj + STG_OFF(StgRec, f158)))->y = 0x200;
+    ((StgScale *)((u8 *)obj + STG_OFF(StgRec, f158)))->z = 0x200;
+    ((StgScale *)((u8 *)obj + STG_OFF(StgRec, f158)))->colour = 0x4210;
     obj->f54 = 0;
     obj->f56 = 0x400;
     obj->f58 = 0;
@@ -734,15 +746,15 @@ void func_8010A530(StgRec *obj) {
     obj->f6E = h;
     c->pos2 = c->pos;
     c->f00 = (u16)obj->f56 + 0x400;
-    obj->pos.x = (u16)c->pos.x;
+    obj->pos.x = c->pos.x;
     obj->pos.z = (u16)c->pos.z - 0xE00;
     obj->pos.y = (u16)c->pos.y - 0x800;
     obj->f1C = (u32)(s32)obj->pos.x << 0x10;
     obj->f24 = (u32)(s32)obj->pos.z << 0x10;
     obj->f20 = (u32)(s32)obj->pos.y << 0x10;
     for (i = 0; i < 0x40; i += 8) {
-        *(u32 *)(D_80122AC8 + i) = 0;
-        *(u32 *)(D_80122ACC + i) = 0;
+        ((St17OrbitHit *)(D_80122AC8 + i))->hit = 0;
+        ((St17OrbitNearState *)(D_80122ACC + i))->near_state = 0;
     }
     c->f02 = 0x80;
     c->f04 = 0x3C;
@@ -852,9 +864,9 @@ void St17_step_actor_orbit_with_effects(StgRec *actor) {
     orbit_angle = (heading - 0x400) & 0xFFF;
     actor->f56 = heading;
     cursor->f00 = orbit_angle;
-    actor->pos.x =  ((u32) (rsin((s32) orbit_angle) * 7) >> 3);
+    actor->pos.x = ((u32) (rsin((s32) orbit_angle) * 7) >> 3);
     actor->pos.y = cursor->pos.y - 0x800;
-    actor->pos.z =  ((u32) (rcos((s32) cursor->f00) * 7) >> 3);
+    actor->pos.z = ((u32) (rcos((s32) cursor->f00) * 7) >> 3);
     actor->f1C = (u32)(s32)actor->pos.x << 0x10;
     actor->f20 = (u32)(s32)actor->pos.y << 0x10;
     actor->f24 = (u32)(s32)actor->pos.z << 0x10;

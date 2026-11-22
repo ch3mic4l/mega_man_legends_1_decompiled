@@ -1179,7 +1179,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle5 r1: st13/text_80111B50.c 801138C0, 80113910 and 80113958 scene cues | in progress |
 | lane4 | m7-stgsingle5 r1: st14 text_80100D00.c Lake exit phase and HUD actors; text_8010CB98.c timed clip 05–07 | in progress |
 | lane4 | m7-stgsingle5 r1: st1d text_801108AC.c dispatch slots 52–53 | in progress |
-| lane4 | m7-stgsingle5 r1: st10 text.c Yass entry flag setup and 1E record spawning | in progress |
+| lane4 | m7-stgsingle5 r1: st10 text.c Yass entry flag setup and 1E record spawning | done (merged in t215) |
 | lane4 | m7-stgsingle5 r1: st17 text_8011552C.c, the 0x605 controller and remaining target update outside current lane hunks | in progress |
 | lane4 | m7-stgsingle5 r1: st14 text_8010CB98.c 8010DCCC and caller reference for the floor probe | in progress |
 | lane4 | m7-stgsingle5 r1: st15 text.c 80101B94 epilogue actor handler | in progress |
@@ -1232,6 +1232,10 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle6 r1: st05/text.c 80104000, 801044F4, 80104BD0 raid deployment and dialogue callbacks; st03/text_8010B444.c 8010B858 Forest actor step and its declaration lines | in review: rename and source evidence in docs/naming.md |
 | farmhits (lane1) | m7-stgsingle6 r1: st05/text.c 80103E68 raid player approach, st08/text_8010B248.c 8010BDC0 scene object initializer, st0b/text.c 80101070 entry request and its st0b declarations and calls | in review: raid approach; Uptown and Lake Jyun entry sections released |
 | farmhits (lane1) | m7-stgsingle6 r1: st05/text.c 8010105C title display actor turn | in review: rename and source evidence in docs/naming.md |
+| lane3 | m7-stgpair1 r1 (from 61727f0519): naming pass on stage families of 2 or 3 copies (`src/ovl/st*`, MATCHING first, largest first); each family named is listed in `docs/naming.md` section "m7-stgpair1 r1"; sections other lanes hold are skipped | r1 done 2026-11-21: 66 families named (139 functions; 137 after m7-stgpair1fix r1, 73,816 B), MATCHING only; the list is in `docs/naming.md` |
+| lane3 | m7-stgpair1fix r1 (from 844c36505e): fix round of m7-stgpair1 (st13/st14 burst copies back to address names, naming rows, PC comments) | done, in review; farm test: lane tip (orchestrator) |
+| lane3 | m7-stgpair2 r1 (from 3d040df6c5): naming pass on stage families of 2 or 3 copies continued (`src/ovl/st*`, MATCHING first, largest first); each family named is listed in `docs/naming.md` section "m7-stgpair2 r1"; sections other lanes hold are skipped | r1 done 2026-11-21: 27 families named (56 functions, 26,944 B), MATCHING only; the list is in `docs/naming.md` |
+| lane3 | m7-stgpair3 r1 (from 12a31cc8be): naming pass on stage families of 2 or 3 copies continued (`src/ovl/st*`, MATCHING first, largest first); each family named is listed in `docs/naming.md` section "m7-stgpair3 r1"; sections other lanes hold are skipped | r1 done 2026-11-21: 21 families named (46 functions, 24,788 B), MATCHING only; the list is in `docs/naming.md` |
 | farmhits (lane1) | m7-stgsingle8 r1: st05/text_801060D4.c 801060D4 and st05/text_8012AB24.c 8012AB24 scene steps | in review: 801060D4; released 8012AB24 |
 | farmhits (lane1) | m7-stgsingle8 r1: st08/text_8010B248.c 8010C784 thrown trial object step and its PC fixture | in review: names and references in task report |
 | farmhits (lane1) | m7-stgsingle8 r1: st0b/text.c 80101070 Lake Jyun entry request and its declarations | released: naming deferred, see task report |
@@ -1564,98 +1568,32 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle9 r1: st06 text_80107B94.c 8010BE64, St06_init_interaction_actor_pose and direct references | in review: names and references in task report |
 | farmhits (lane1) | m7-stgsingle9 r1: st06 text_801142A8.c 801157A0, St06_step_scene_effect_model and direct references | in review: names and references in task report |
 | farmhits (lane1) | m7-stgsingle9 r1: final naming ledger and naming-log for this task and closing the task’s claims | in review: naming ledger and naming-log |
-| farmhits (lane1) | m7-stgsingle4 r1: st00 `text_801053B8.c`, largest eligible single-copy MATCHING/FAKEMATCH functions | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st00 `text_801010C4.c`, single-copy scene handlers | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st01 `text.c`, single-copy title handlers | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st02 `text_80103D8C.c`, single-copy glow renderer and update callback | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st02 `text.c` scene effect, linked actor and fill callbacks at 0x80100F88, 0x801012E8 and 0x801019DC, and their declarations in `text_80103D8C.c` | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st03 `text_8010A5D0.c` player-bound dialogue callback and D_80117060/D_8011706C script handlers at 0x8010A5D0, 0x8010AA28, 0x8010AB8C, 0x8010ACFC and 0x8010AFC0 | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st03 walk cue declaration lines in `text_8010B444.c`, `text_8010BB0C.c`, `text_8010CD68.c`, `text_8010DE18.c`, `text_8010E198.c`, `text_8010EC54.c` and `text_80111524.c` | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st03 `text.c` forest turn scene table 80103DC4, 80103EBC, 801041C8, north scene table 80104364, 801044A4, 80104778, landing area 80100990 and landing effect spawn 80101918 | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st03 `text_8010CD68.c` lead and Flutter dialogue steps, the `func_8010CD68` call in `text_8010BB0C.c`, and the corresponding Flutter dialogue reference in `text_8010E198.c` | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st03 `text_8010B444.c` partner dialogue and its call in `text_8010A5D0.c`, plus the paired comment in `text_8010CD68.c` | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st03 actor turn and walk step `func_8010DE18` in `text_8010DE18.c` | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st03 `text_801048E0.c` forest player approach and dialogue steps at 0x801048E0 and 0x80104D04 | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st00 `text_80111718.c` area-clear dialogue `80114AAC` and effect row emitter `80117740`, and their declarations in `text_80118B1C.c` | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st02 text_80103D8C.c func_80103D8C and its declaration and caller in text.c, naming only | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st02 text.c func_801015B0 and func_80100A28 handler names and references, naming only | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st03 text_8010BB0C.c func_8010CB4C with forward declarations, naming only | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st04 text_801061D8.c func_80107990, func_801085EC, func_80108794 and func_801088BC, naming only | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st05 text_8011A194.c hit damage and animation timeline func_8011DA0C/func_8011EC1C, their declarations, slot and fixture, naming only | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st05 text.c intro motion func_801032A0 and actor cues func_80102588, naming only | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st06 text_80117290.c func_8011B164, naming only | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st06 text_8011146C.c func_801125AC, naming only | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st06 text_80113DE4.c func_80113EA0, naming only | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st00 text_80106B10.c func_801074F0, comment correction only | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st06 text_801142A8.c func_80114B30 func_80114DC4, naming only | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st06 text_8010246C.c func_801026CC func_80102908, naming only | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st07 text.c func_8010384C func_80104D34 func_80104E7C, naming only | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st02 text.c func_80100450 func_80100728 func_801020B0 func_8010262C, naming only | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st08 text.c func_80101604 func_80101798 func_80100788, naming only | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st08 text_8010B248.c func_80110150 func_8010C268 func_8010C544 func_801104C8, naming only | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st08 text_80102498.c func_801060C0, naming only | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st09/text_801059D4.c 801080B8, 80108384 junk-shop husband callbacks | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st0a/text.c 80100EF0, 80100B98, 8010162C, 80101BB4 Woods scene and fade | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st0a/text_80103168.c 80103630, 80103168, 80103A3C, 80103C58, 80103E24 Woods actor cues | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st0a/text_80103168.c 80107428 rising scene actor | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st0a/text_80108794.c 8010BCC0 turning scene actor | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st0b/text_8010A110.c 8010BBA0, 8010E36C, 8010E574 dash and sway steps, their declarations and tables | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st0b/text_80101270.c 801035D0 and 80103A1C actor setup and timed table cues (D_8011A75C) | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st0c/text.c 80101000 Sub-Gate flag transition and declaration references | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st0d/text.c 80101F14 animation preview setup | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st0d/text_80104C9C.c 80109A38 kind 0x55 animation preview update | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st0a/text_80103168.c 80103384 Woods actor approach and turn | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st0d/text.c 80101E74 animation preview player pose | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st0e/text_80109094.c 8010EA14 and 8010EB78 Cardon zone text | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st0e/text_8010148C.c 801080AC spinning object reset | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st0f/text_80103F60.c 80104264 and 801045C0 City Hall scene text | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st0f/text.c 80103E08 City Hall player-turn dialogue selection | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st10/text_80108C68.c 8010AE98 Yass timed effect | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: st12/text.c 80100510 actor scene transition 0x33 | in progress |
-| farmhits (lane1) | m7-stgsingle4 r1: include/ovl/st05obj.h and st06_decls.h, st0c_decls.h, st0e_decls.h, declarations only for the four already named functions | in progress |
+| lane4 | m7-stgsingle11 r1: st1a `text_8010C530.c` 8011259C and its declaration, outside the 80111658 section | in progress |
+| lane4 | m7-stgsingle11 r1: st17 `text_8010C36C.c` 80113894 effect initializer and its dispatch references | in progress |
+| lane4 | m7-stgsingle11 r1: st17 `text_8010C36C.c` screen-flash draw helper 80114250 and its call | in progress |
+| lane4 | m7-stgsingle11 r1: st17 `text_80119474.c` scene-controller steps 8011A2FC and 8011A44C | in progress |
+| lane4 | m7-stgsingle11 r1: st14 `text_8010CB98.c` 8010F4F4 and 8010F9F8 boss exit steps and 80111C7C shadow callback | in progress |
+| lane4 | m7-stgsingle11 r1: st19 `text.c` contact callback 80104F34 under D_80117A00[2] and its distance-effect declaration | in progress |
+| lane4 | m7-stgsingle11 r1: st19 80104F34 declaration lines in `text_80107898.c`, `text_8010B7F4.c`, `text_8010F628.c`, `text_801106C4.c`, `text_80112D00.c` and `text_801141F4.c` | in progress |
+| lane4 | m7-stgsingle11 r1: st19 `text_801106C4.c` type 0x1F pair allocator 80111DE4 and its declaration, calls and declaration lines in `text_80112D00.c` and `text_801141F4.c` | in progress |
+| lane4 | m7-stgsingle11 r1: st17 `text.c` transition sequence 80100778, st17 `text_80119474.c` scene handler 8011961C | in progress |
+| lane4 | m7-stgsingle11 r1: st17 `text_8010C36C.c` flash state 3 at 80113AF4, st17 `text_8010702C.c` timed cues at 80107970 | in progress |
+| lane4 | m7-stgsingle11 r1: st14 `text_8010CB98.c` boss initializer at 8010EA18 | in progress |
+| lane4 | m7-stgsingle11 r1: st19 `text_80107898.c` 80107DD4 and its two calls and declarations (excluding 8010896C and dispatch rows in the earlier lane1 claim) | in progress |
+| lane4 | m7-stgsingle11 r1: st19 80107DD4 PC wrapper and double registration only in `src/pc/functest/wraps.c` and `tools/pc/configure_pc.py` | in progress |
+| lane4 | m7-stgsingle11 r1: st1a `text_8010C530.c` scripted text actor 801125F8 and its `StgTextCur` view in `st1a_decls.h` | in progress |
+| lane4 | m7-stgsingle11 r1: st17 `text_80109334.c` orbit initializer 8010A530 and its two interleaved near-table declarations and uses | in progress |
+| lane4 | m7-stgsingle11 r1: st14 `text_8010CB98.c` motion state selector 8010DB28 and its direct call only | in progress |
+| lane4 | m7-stgsingle11 r1: st1a `text_80127AE4.c` kind 0x3B vertical callback 801281F8 only | in progress |
+| lane4 | m7-stgsingle11 r1: st15 `text.c` spinning actor callback 80101FA4 only | in progress |
+| lane4 | m7-stgsingle11 r1: st18 `text.c` callbacks 80100318, 801004C8 and 80101C08, and the declaration and call for 801004C8 | in progress |
+| lane4 | m7-stgsingle11 r1: st17 `text_8011552C.c` scene-data 03 and 06 timelines 80117EFC and 80118EC0 | in progress |
+| lane4 | m7-stgsingle11 r1: st17 `text_8010702C.c` text cursors 801074B8 and 80108504 and their callers; `text_80109334.c` cursor 801098F4 and its call; PC wrapper and double entries for all three | in progress |
+| lane4 | m7-stgsingle11 r1: st17 text_8010C36C.c kind 7 drift work record and callbacks 80111D54, 80111E80, 80111F2C and 80111FCC outside the farmhits point and timer sections | in progress |
+| lane4 | m7-stgsingle11 r1: st14 text_8010CB98.c D_80115ED8 kind 0x28 effect callbacks 80111FF4 and 801121D0, and their 801123AC helper | in progress |
 | farmhits (lane1) | m7-stgsingle12 r1: st05 text_8011A194.c St05_select_actor_response and text_80113E6C.c St05_select_actor_exit_direction and St05_select_adjacent_route_exit locals | in review: local names only |
 | farmhits (lane1) | m7-stgsingle12 r1: st06 text_80117290.c 8011AD8C texture scroll initialization | in review: names and evidence in docs/naming.md |
 | farmhits (lane1) | m7-stgsingle12 r1: st05 text_8011A194.c 801267B0 timed effect and its st05 declarations, configure_pc.py and PC wrapper | released: lane6 overlap |
-| mml-coder4 (lane4) | m7-stgsingle7 r1: st1e/text.c ending cue tick reload comments at 80100910 and 80100B34 | in progress |
-| mml-coder4 (lane4) | m7-stgsingle7 r1: st17/text_8010C36C.c timed path handler 8010CE88 only | in progress |
-| mml-coder4 (lane4) | m7-stgsingle7 r1: st14/text_8010CB98.c cell box predicate 80113084 and its message call sites only | in progress |
-| mml-coder4 (lane4) | m7-stgsingle7 r1: st1a/text_80127AE4.c kind 0x3B phase entry 801283CC and its declaration only | in progress |
-| mml-coder4 (lane4) | m7-stgsingle7 r1: st1e/text.c address clarification for the two ending cue tick comments above: 801005B0 and 80100664 | in progress |
-| lane4 | m7-stgsingle7 r1: st14 `text_8010CB98.c` message-box callbacks `80113110/80113148/801131A4/801131F0` | in progress |
-| mml-coder4 (lane4) | m7-stgsingle7 r1: st17 `text_8010702C.c` group 09 scene-script callback `80108040` and its PC fixture bindings | in progress |
-| lane4 | m7-stgsingle7 r1: st1a `text_8012B97C.c` message boxes `8012BD4C/8012BEC4/8012C03C` and terminal effect `8012C228`, with its declaration | naming-only, in progress |
-| lane4 | m7-stgsingle7 r1: Flutter `src/ovl/st1b/text_801022D4.c` bobbing callbacks `80104FE4` and `80105078`, and their two declarations in `include/ovl/st1b_decls.h` | in progress |
-| lane4 | m7-stgsingle7 r1: st17 `text_8010C36C.c` twelve-tick effect `801130C4`, `text_80102D3C.c` actor initializer `801033E4`, and `text_8011552C.c` scene cue `80117830` | in progress |
-| lane4 | m7-stgsingle7 r1: st12 `text_801018E8.c` callback `func_801018E8`, st14 `text_8010CB98.c` callback `func_8010F110` and its fixture, st17 `text_8010C36C.c` linked effect allocator `func_8010F0D8` and declaration | in progress |
-| lane4 | m7-stgsingle7 r1: st1a kind 31 `80126328` in `text_80124060.c` and scene 14 actor `8010BF50/8010C1C8/8010C254` in `text_80107D68.c`; st17 scene-table callbacks `8010C0C0/8010C1C4` in `text_80109334.c` and `80117264/801172C0/80117370/801173C4/80117420` in `text_8011552C.c`, including declarations | in progress |
-| lane4 | m7-stgsingle7 r1: st17 text_80119474.c 80119BDC, 80119D28, 80119DE8 tint scene cues and text_8010C36C.c 8010F7DC entry actor setup; st14 text_8010CB98.c 8010D1E4 forward leap; st16 text_80100F68.c 80100F68 flight heights | in progress |
-| lane4 | m7-stgsingle7 r1: st19 text_801106C4.c 801109C0, 80110AC0, 80111634 saved player cues; st17 text_80119474.c tint emitter data declarations D_80122A04 and D_80122A2C; st1b text_80106810.c 80106810 Flutter interaction | in progress |
-| lane4 | m7-stgsingle7 r1: st18 `text.c` `80100298`, the type 0x0E child effect initializer | in progress |
-| lane4 | m7-stgsingle7 r1: st17/text_80102D3C.c sections 80103520 and 801037B4 | in progress |
-| lane4 | m7-stgsingle7 r1: st17/text_8010C36C.c sections 80113A70, 80113A9C, 80113C1C, 80113EC8 and 80113FBC, plus the 80113A70 declarations in text_8011552C.c and text_80119474.c | in progress |
-| lane4 | m7-stgsingle7 r1: st17 text_80102D3C.c model actor dispatcher 80103108 and chase callback 801036EC | in progress |
-| lane4 | m7-stgsingle7 r1: st1a text_80127AE4.c timed panel phases 801295FC, 80129648 and 80129670 and their declarations, outside farmhits sections | in progress |
-| lane4 | m7-stgsingle7 r1: st17 text_8010C36C.c scoped 8010D04C and 8010EA58 and its direct call | in progress |
-| lane4 | m7-stgsingle7 r1: st17 text_801039E0.c scoped 80105830 keyed transform | in progress |
-| lane4 | m7-stgsingle7 r1: st19 text_80107898.c 801080C0 and 80108270, plus their existing tail view | in progress |
-| lane4 | m7-stgsingle7 r1: scoped sections of st15/text.c (801008BC, 80100B34) | in progress |
-| lane4 | m7-stgsingle7 r1: scoped section of st12/text.c (80100D88) | in progress |
-| lane4 | m7-stgsingle7 r1: scoped timed point-effect helper (8010EE0C) and its direct call in st17/text_8010C36C.c | in progress |
-| lane4 | m7-stgsingle7 r1: st17/text_8010C36C.c 8011338C and 80113528 spark emitters | in progress |
-| lane4 | m7-stgsingle7 r1: st17/text_80105A0C.c 80105D40 effect row counter | in progress |
-| lane4 | m7-stgsingle7 r1: st17/text_80109334.c func_8010BC84 placement spawn only | in progress |
-| lane4 | m7-stgsingle7 r1: st19/text_80112D00.c func_801140E4 and its declaration in text_801141F4.c | in progress |
-| lane4 | m7-stgsingle7 r1: st1a/text_80124060.c func_80124B18 and its declaration in st1a_decls.h | in progress |
-| lane4 | m7-stgsingle7 r1: st1a text_80123C00.c func_80123C00 only, returning foe part | in progress |
-| lane4 | m7-stgsingle7 r1: st18 text.c func_801004C8 and its same-unit caller reference, type 0E child effect | in progress |
-| lane4 | m7-stgsingle7 r1: src/ovl/st17/text_8011552C.c func_8011606C and its local caller | in progress |
-| lane4 | m7-stgsingle7 r1: src/ovl/st17/text_8011552C.c func_801170D4 only | in progress |
-| lane4 | m7-stgsingle7 r1: src/ovl/st17/text_8010C36C.c func_8010C994 and its point-work field declarations outside the adjacent farmhits callbacks | in progress |
-| lane4 | m7-stgsingle7 r1: src/ovl/st1e/text.c func_80101E28 and its declaration in text_80102AFC.c | in progress |
-| lane4 | m7-stgsingle7 r1: st14 80100D00 scene data load phase in text_80100D00.c | in progress |
-| lane4 | m7-stgsingle7 r1: st19 80105E30 muzzle aim in text.c | in progress |
-| lane3 | m7-stgpair1 r1 (from 61727f0519): naming pass on stage families of 2 or 3 copies (`src/ovl/st*`, MATCHING first, largest first); each family named is listed in `docs/naming.md` section "m7-stgpair1 r1"; sections other lanes hold are skipped | r1 done 2026-11-21: 66 families named (139 functions; 137 after m7-stgpair1fix r1, 73,816 B), MATCHING only; the list is in `docs/naming.md` |
-| lane3 | m7-stgpair1fix r1 (from 844c36505e): fix round of m7-stgpair1 (st13/st14 burst copies back to address names, naming rows, PC comments) | done, in review; farm test: lane tip (orchestrator) |
 | farmhits (lane1) | m7-stgsingle12 r1: st00 text_80111718.c 80114E98, 80115480, 801155A4 and 801156C8 scene opcodes and text_80118B1C.c declaration | in review: names and evidence in docs/naming.md |
 | farmhits (lane1) | m7-stgsingle12 r1: st06 text_801142A8.c 8011661C orbit step, text_80107B94.c 80107F24 player cue and text_8011FE3C.c 801215CC quad initialization | in review: names and evidence in docs/naming.md |
 | farmhits (lane1) | m7-stgsingle12 r1: st05 text_8012B314.c 8012B680 trial player placement and its text_8012BD2C.c caller and PC references | in review: names and evidence in docs/naming.md |

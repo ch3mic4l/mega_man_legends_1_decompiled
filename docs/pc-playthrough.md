@@ -505,8 +505,8 @@ for the current release criteria.
    the door list). Behind it are the middle block (area 1 door 2, a transfer to area 4), door 10 and 11's rooms, door 0 (to stage 3 area 0, whose
    side is slot 4, locked in chapter 0 by entry 0 of st03 `D_801152EC`) and the east block with door 4 to stage 14 (slot 0xC, open).
    Stage 12's door 1, the other way into stage 14, is locked until chapter 2 (row 32). The chapter is 0 here (`D_800C1B62`;
-   scenes raise the pending byte with `func_8001D974`, and the next stage change copies it).
-   *Candidates, not yet tried:* (a) the event that raises the chapter: callers of `func_8001D974` are scene steps in st0e, st0b,
+   scenes raise the pending byte with `Game_advance_pending_chapter`, and the next stage change copies it).
+   *Candidates, not yet tried:* (a) the event that raises the chapter: callers of `Game_advance_pending_chapter` are scene steps in st0e, st0b,
    st0d, st06, st17, st1a, st1d and main `Scene_step_flutter_takeoff` (`game_envelope.c`, flag 0x55); (b) the records that only flag 6 without
    flag 0x2C enables: stage 9 area 2's `D_8011D67B` (st09 `Stg_entry_setup`, entry 2) and the city's `D_8010AABB` (st04): stage 9
    area 2 lies between area 0 (its local door 2) and stage 5, and the city is stage 4; (c) area 1's -1537 network from area 5
@@ -845,7 +845,7 @@ to +0x6E of the Player_work record; overlay stores to +0x6E of other records are
 | `Moji_cmd_BD_apply_shop_price` (shop purchase), item 0x23 | maximum +16, life = maximum, then `Player_life_charge(1)` | Only with zenny for the life item (P22: 30 zenny on the route's card) |
 | `Start_choice_refill_life` (START screen, choice 0: the canister) | moves units from the count `D_800C1B8C` (shop items 0x24 / 0x25 fill it) into the life | No: needs flag 0x524 (not owned) |
 | `Actor_stage_reset` (the player record at a game start) | New Game: life = maximum = 80; a loaded save: life = maximum = the card's +0x1CE | Yes, by Continue from a card (or GAME OVER -> title -> Continue): the life comes back full, the progress since the save is lost |
-| `func_8005D9EC` (life = maximum), called only by st00 `func_80102058` (state 6) | the first ruin's opening controller | No (stage 0, the opening) |
+| `Player_refill_life` (life = maximum), called only by st00 `func_80102058` (state 6) | the first ruin's opening controller | No (stage 0, the opening) |
 | `func_8004174C` | the damage (life minus the hit; 0 and `func_8005D98C` at or below 0) | (damage, not a heal) |
 
 **The support car by inputs.** The car is the 0x9CF88 pool's slot 0 (kind 0x11, owner `D_8012B904`) at (896, -769, 1408), heading
@@ -981,7 +981,7 @@ HUD's enemy row names the woods' boss: life 1536 at (-5376, 6656), hits of 8 on 
 **The boss is not beaten.** Ten KITE / rush legs (near 250..1600, strafe both sides, rapid, TRIANGLE hold) left its life at 1536
 while hp went to 0. A temporary probe of its record (not committed) shows why: the buster's hits land (the hit word at +0x454 reads
 0x04000000 while firing from about 430 units), but st0a `func_8010EBE8` (the damage intake) takes life off only when that word
-carries mask 0x18000000; any other hit plays sound 0xA3 and does nothing. 0x08000000 is or'ed in by main `func_80043E78`, the
+carries mask 0x18000000; any other hit plays sound 0xA3 and does nothing. 0x08000000 is or'ed in by main `Projectile_queue_homing_contact`, the
 player's special-weapon shot (its damage from `func_800375D4` slot 1). So the boss's death row 8 (`func_80114268`'s flag 0x604 via
 `func_8010E254` state 3), then flag 0x10, scene 0x15 and the license scene 0x1A need a special weapon at chapter 1. The card's
 `uptown` loadout has none; the same card re-forged with `maingate` (special slot 13) changes the Continue path (the replay ends on
@@ -1078,7 +1078,7 @@ the boss enters from f09 = 3 when its f0F has bit 4. That bit is set by a Servbo
 spawns on the boss carrying a bomb (f328 0x20): when it is hit (`func_8010490C`: hit mask 0x38000000 with f328 mask 8, enough to
 reach its kind row's byte 0x29) its hit reaction `Stg_step_servbot_hit_reaction` drops the bomb into the boss. A gdb injection (diagnostic only:
 0x08000040 into the first Servbot's hit word at vbl 15627) confirms it: deliver at 15641, handler 5 at 15913, life 1536 → 1281 at
-15985; about 7 such hits empty it. Buster shots carry 0x08000000 (`func_80043E78`), so a buster hit on a Servbot counts, but on the
+15985; about 7 such hits empty it. Buster shots carry 0x08000000 (`Projectile_queue_homing_contact`), so a buster hit on a Servbot counts, but on the
 routes tried no shot reached one: they spawn at y about -740, 200 units from the boss's centre, and buster shots home vertically only
 on the lock target (`func_80043A8C`), the nearest near-object within 2000 (`Nearobj_pick_nearest`, `D_80097D08`), which in these runs was
 never a Servbot. **Open:** a leg that locks on to (or stands under) a bomb-carrying Servbot within about 30 frames of its spawn
@@ -1125,7 +1125,7 @@ x800..x900, f1/f2, t1/t2).
 3. f0F bit 4 has exactly one writer: state 2 of `Stg_step_servbot_hit_reaction`, reached through `func_8010490C` when the
    Servbot's hit word +0x33C has a bit of 0x38000000 while f328 has 8, and only if the bomb is still carried (0x20). The
    accumulated +0x332 must reach the kind row's byte 0x29 (30; it counts down 1 per frame) unless the word has 0x20000000.
-   Buster shots carry 0x08000000 (`func_80043E78`), mine explosions 0x10000000 (`StgFx_step_effect`), and only `StgFx_step_effect`'s
+   Buster shots carry 0x08000000 (`Projectile_queue_homing_contact`), mine explosions 0x10000000 (`StgFx_step_effect`), and only `StgFx_step_effect`'s
    kind-0, flags-6, f0F-0 effect carries 0x20000000 (0x31000000). Nothing else sets the bit: not a bomb landing, not a bomb
    thrown back, not the boss's own attacks (0x04000000 / 0x04080000 are not in the mask), not a lock-on.
 4. At the end of handler 3, f0F bit 4 sends the boss to handler 5 (f440 0x400: life -255, byte 0xB of its parameter entry);
@@ -1336,7 +1336,7 @@ It then locks the player (fBD 0x40, kind 3), calls `func_80053A08 (0, 0xB)` and 
 - CROSS every 40 passes from 9440 answers the messages;
 - stage 7 area 5 (window 0x1A), the Bonnes' scene: flags 0x19 and 0x396 at 11342;
 - stage 6 area 4 (City Hall, window 0x19), the Mayor: 0x23D, 0x7E4, 0x1FF and 0x13 at 11458..11460, then the talk;
-- **0x52B at 13409; the chapter increment (`func_8001D974`) and 0x39A at 14800**, on the CROSS that closes the Mayor's dialogue (gdb on `func_8001DA8C` and `func_8001D974`, `build/pc/p27/f.txt`; the replay's probe has pending chapter 1 through 14796, 2 from 14802);
+- **0x52B at 13409; the chapter increment (`Game_advance_pending_chapter`) and 0x39A at 14800**, on the CROSS that closes the Mayor's dialogue (gdb on `func_8001DA8C` and `Game_advance_pending_chapter`, `build/pc/p27/f.txt`; the replay's probe has pending chapter 1 through 14796, 2 from 14802);
 - end 15500: stage 6 area 4 at (0, -1, -150), hp 96, no message, chapter 1, pending chapter 2.
 The stage sends the game to City Hall itself, so no road, Yass or City Hall door walk is needed after the boss. The talk is
 scene 0x1A (m7-pcplay28: at the increment, gdb at st06 `text_80106618.c:175`, `func_801068BC` state 11, the scene record
@@ -1996,7 +1996,7 @@ from `card-lake-earned-life-ruins-survey` on. A read-only GDB probe of segroute7
   are restored. Lane6's m7-pcplay69fix (c1cc30957, `docs/key-facts.md` on its branch) identified the block from the code, and this
   tree agrees: the only code that names it, or any address in 0x800BC9B8..0x800BD3B7, is `func_8005DBB4` (mode 0 fills it with -1, so
   every cell starts unvisited; mode 1 copies the loaded image's +0x1280 in), `Save_image_build` (copies it out to +0x1280), and, through
-  the row pointer `D_8009882C` that `func_8005DC10` picks from the 12-byte stage/area table `D_8008D19C`, the per-frame writer
+  the row pointer `D_8009882C` that `Map_overlay_select_stage_row` picks from the 12-byte stage/area table `D_8008D19C`, the per-frame writer
   `Map_clear_near_bits` (`func_8005DCDC`, clears the bits of the 3x3 cells round the player) and the SELECT map screen `func_8005E144`
   (draws the cells whose bit is clear). No overlay, enemy, pickup, door or event code reads it. Key2's words +0x16F8..+0x171B are
   block offsets 0x478..0x49B, inside the bitmap of stage 0x14 area 1 (Lake area 1, 32x19 cells, image +0x16D9..+0x1724). So they
@@ -2405,7 +2405,7 @@ on life first; five more hits at life 36 (four to 0, one more to destroy it) cle
 
 ## Continue after GAME OVER (m7-gotitle1)
 
-The title object `D_80098AA8` (kind byte +0, step +1; `func_80013420` runs its kind's handler) was traced on the PC (gdb, every
+The title object `D_80098AA8` (kind byte +0, step +1; `Title_run_task` runs its kind's handler) was traced on the PC (gdb, every
 pass) and on Redux (`jev_play.py replay --watch`, every pass) after the same death, from the same card (`--card1`, a stage 26 area 0
 card). `config/pc_play_death.press` was made with pass moments on the PC, where the stage loads about 60 passes later than on Redux,
 so on Redux its presses land elsewhere and the player lives. With each press moved to its CD-relative moment (`cd:N+K`, read from
@@ -2828,11 +2828,11 @@ with `--card1` = sub9west saved at pass 96794, stage12door 7,336) and added `con
 
 ## Story order (m7-segroute19-r1)
 
-The chapter is a story selector, not a stage number. `func_8001D974`
-(`src/main/game_80017618.c:3472`) increments **pending** chapter `D_800C1B63`
+The chapter is a story selector, not a stage number. `Game_advance_pending_chapter`
+(in `src/main/game_80017618.c`) increments **pending** chapter `Game_pending_chapter`
 (`Game_work+0x53`). The current chapter `D_800C1B62` (`+0x52`) is copied from it by
 `Game_entry_state` when a stage is installed. `func_80065AA8` restores both bytes
-on load/Continue, and `func_80013420` zeroes both for New Game. A milestone
+on load/Continue, and `Title_run_task` zeroes both for New Game. A milestone
 must observe both bytes around a transition rather than demand that the current
 byte change on the same frame as the call. The table below is a code trace of all
 11 game callers (13 call sites), not an input-completed playthrough. Scene and flag
@@ -2854,7 +2854,7 @@ chain, rather than a chapter argument to the increment function (there is none).
 | 9 → 10 | Main Gate underground 3, 29 (`st1d`), final key interaction | `text_80112BB0.c`, `func_80112D3C:110`: counts inventory `537/538/539` (`D_801155AC`, three **u32** entries); all three set `2B` and increment. Area enable flags `66/67/68` are a separate table. These are not Clozer's `534/535/536`. |
 | 10 → 11 | Main Gate, 26, scene `45`, final boss finish → ending | `text_80105278.c`, `MainGate_finish_finale_scene`, finish handler of `func_8010523C` / `D_80130514[2]`: increments and transfers to stage 27 / area 1. Chapter 11 drives the ending chain; see the Main Gate/ending segments below. |
 
-**Clozer's place.** There is no call to `func_8001D974` in either `st0a` or `st13`.
+**Clozer's place.** There is no call to `Game_advance_pending_chapter` in either `st0a` or `st13`.
 The chapter-6 Clozer card below was a chapter-only forged survey start; it does not
 establish that the natural story requires visiting Clozer during chapter 6. Door 1
 is locked for chapters 0..7 and opens for 8..11. Its earliest permitted visit follows

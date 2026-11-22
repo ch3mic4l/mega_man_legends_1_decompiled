@@ -179,7 +179,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         func_8001EAE8(D_80123F4C + 0x14);
         func_8001DA8C(0x2C);
         func_8001DCD0(0x7E0);
-        func_8001D974();
+        Game_advance_pending_chapter();
         rec->f00 = 0;
         return;
     case 12:
@@ -265,7 +265,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
             func_8001EAE8(D_80123F4C);
             func_8001EAE8(D_80123F4C + 0x14);
             func_8001DCD0(0x7E0);
-        func_8001D974();
+        Game_advance_pending_chapter();
         rec->f00 = 0;
         return;
         }
@@ -304,7 +304,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         func_80031824(PS1_P(u8, rec->f2C));
         func_80031824(PS1_P(u8, rec->f30));
         func_8001DCD0(0x7E0);
-        func_8001D974();
+        Game_advance_pending_chapter();
         rec->f00 = 0;
         return;
     default:

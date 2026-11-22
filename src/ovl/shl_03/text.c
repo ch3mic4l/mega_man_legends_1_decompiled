@@ -129,7 +129,7 @@ void Shl03_update_shot(u8 *record) {
     if (func_80037694(record, 0x20) != 0 || shot->f7C != 0) {
         Shl03_spawn_impact(record);
         func_800398F8(0x14, 0x64, 0xFA0, ((ShlFlightHead *)record)->position.coords); /* a real s16[4]: the callee indexes pos[1] and pos[2] */
-        func_80031930(record);
+        Pool_defer_child_effect_free(record);
         return;
     }
     ((StgMove *)shot)->fix2 = ((StgMove *)shot)->fix;
@@ -163,7 +163,7 @@ void Shl03_update_shot(u8 *record) {
         shot->pos.z = z;
         ((StgPosUV *)((u8 *)shot + 0x90))->z = z; /* PS1-layout */
     } else {
-        func_80031930(record);
+        Pool_defer_child_effect_free(record);
         return;
     }
     Shl03_register_collision(shot);

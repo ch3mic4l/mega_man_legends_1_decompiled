@@ -3085,7 +3085,9 @@ typedef struct {
     u8 f1;          /* 0x01, a frame counter */
     u16 f2;         /* 0x02 */
     s16 f4;         /* 0x04, the step counter */
-    u8 pad6[0x8];
+    u8 pad6[2];
+    s16 x_threshold; /* 0x08, for the kind 7 variant 1 X gate */
+    u8 padA[4];
     u8 fE;          /* 0x0E */
     u8 padF;
     u16 dx;         /* 0x10, the offset to the target (from the record fCC) */
@@ -3093,92 +3095,80 @@ typedef struct {
     u16 dz;         /* 0x14 */
 } StgDrift;
 PS1_LAYOUT(StgDrift, 0x16);
+STATIC_ASSERT(STG_OFF(StgDrift, x_threshold) == 8, st17_drift_threshold_off);
 
 typedef void StgFnFx(StgRec *, StgDrift *);
 
-/* Copies pos, fix and rot into pos2, fix2 and rot2, stores rand() as a halfword at sub_words + 2, calls
- * the handler D_8011C204[f03] with (obj, sub_words), sets f1C, f20 and f24 to pos.x, pos.y and pos.z
- * shifted left by 0x10, copies pos.x, pos.y and pos.z to the halfwords f90, +0x92 and f94, and
- * calls func_80112748(obj, sub_words). When the byte at sub_words has the mask 0x01 set afterwards, it
- * clears that mask and sets f08 = 2 and f09 = 0. */
-void func_80111D54(StgRec *obj, s32 *sub_words) {
+/* Snapshot the drift actor pose, run its motion variant and update its draw position.
+ * Apply the draw and proximity step, then switch to the exit phase when finished. */
+void St17_step_kind_07_drift_motion(StgRec *actor, s32 *sub_words) {
     s32 flags;
 
-    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
-    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
-    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+    ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
     ((StgDrift *)sub_words)->f2 = rand();
-    PS1_FN(StgFnFx, D_8011C204[obj->f03])(obj, (StgDrift *)sub_words);
-    obj->f1C = (u32)(s32)obj->pos.x << 0x10; /* pos.x is re-read for the halfword copy below; a local changes 20 lines, 300 -> 296 B */
-    obj->f20 = (u32)(s32)obj->pos.y << 0x10; /* pos.y is re-read for the halfword copy below; a local changes 20 lines, 300 -> 296 B */
-    obj->f24 = (u32)obj->pos.z << 0x10; /* pos.z is re-read for the halfword copy below; a local changes 21 lines, 300 -> 296 B */
-    *(u16 *)&obj->f90 = obj->pos.x;
-    *(u16 *)((u8 *)obj + 0x92) = obj->pos.y; /* PS1-layout */
-    *(u16 *)&obj->f94 = obj->pos.z;
-    func_80112748(obj, (u8 *)sub_words);
-    flags = *(u8 *)sub_words; /* PS1-layout */
+    PS1_FN(StgFnFx, D_8011C204[actor->f03])(actor, (StgDrift *)sub_words);
+    actor->f1C = (u32)(s32)actor->pos.x << 0x10; /* pos.x is re-read for the halfword copy below; a local changes 20 lines, 300 -> 296 B */
+    actor->f20 = (u32)(s32)actor->pos.y << 0x10; /* pos.y is re-read for the halfword copy below; a local changes 20 lines, 300 -> 296 B */
+    actor->f24 = (u32)actor->pos.z << 0x10; /* pos.z is re-read for the halfword copy below; a local changes 21 lines, 300 -> 296 B */
+    ((StgEffectMotionRec *)actor)->effect_x = actor->pos.x;
+    ((StgEffectMotionRec *)actor)->effect_y = actor->pos.y;
+    ((StgEffectMotionRec *)actor)->effect_z = actor->pos.z;
+    func_80112748(actor, (u8 *)sub_words);
+    flags = ((StgDrift *)sub_words)->f0;
     if (flags & 1) {
-        *(u8 *)sub_words = flags & 0xFE; /* PS1-layout */
-        obj->f08 = 2;
-        obj->f09 = 0;
+        ((StgDrift *)sub_words)->f0 = flags & 0xFE;
+        actor->f08 = 2;
+        actor->f09 = 0;
     }
 }
 
 
-/* Switch on f09 (the second argument is unused). Case 0: calls func_80031618(); when it returns
- * non-NULL, sets bytes 0, 2, 3 and 0xD of that record to 5, 0x80, 0x41 and 0, and copies pos to its
- * StgPos at +0x38; f09++ in either case and returns. Case 1: calls func_800318D8(arg0). */
-void func_80111E80(StgRec *r, s32 *unused) {
-    u8 *c;
+/* Try to spawn the kind 5 variant 0x41 effect at the drift actor’s position.
+ * Release the drift actor on the next step. */
+void St17_finish_kind_07_drift_motion(StgRec *actor, s32 *unused) {
+    StgFx *effect;
 
-    switch (r->f09) {
+    switch (actor->f09) {
     case 0:
-        c = func_80031618();
-        if (c != NULL) {
-            c[0] = 5;
-            c[2] = 0x80;
-            c[3] = 0x41;
-            *(StgPos *)(c + 0x38) /* PS1-layout */ = ((StgMove *)r)->pos;
-            c[0xD] = 0;
+        effect = (StgFx *)func_80031618();
+        if (effect != NULL) {
+            effect->kind = 5;
+            effect->f2 = 0x80;
+            effect->f3 = 0x41;
+            effect->f38 = ((StgMove *)actor)->pos;
+            effect->f0D = 0;
         }
-        r->f09 = r->f09 + 1;
+        actor->f09 = actor->f09 + 1;
         return;
     case 1:
-        func_800318D8((u8 *)r);
+        func_800318D8((u8 *)actor);
         return;
     }
 }
 
 
-/* Adds the halfwords at +0x44, +0x46 and +0x48 to those at +0x14, +0x16 and +0x18, then sets the
- * bytes at +0x96 and +0x97 to D_8011C210[i] and D_8011C211[i] with i = ((t % 6) & 0xFF) * 2 and t =
- * byte 1 of fx >> 1, and increments byte 1 of fx. */
-void func_80111F2C(StgRec *obj, StgDrift *drift_slot) {
-    StgFx *fx = (StgFx *)drift_slot; /* the table's record viewed as an effect slot */
-    u16 *pos = (u16 *)((u8 *)obj + 0x14); /* PS1-layout */
-    u16 *ang = (u16 *)((u8 *)obj + 0x44); /* PS1-layout */
-    u32 t;
+/* Advance the actor’s position by its three velocity components.
+ * Read the next repeating shape pair every two steps. */
+void St17_step_actor_linear_drift(StgRec *actor, StgDrift *drift_slot) {
+    s16 *position = ((StgMotionArr *)actor)->pos.values;
+    u32 pair_tick;
     s32 frame_offset;
 
-    pos[0] = (pos[0] + ang[0]);
-    pos[1] = (pos[1] + ang[1]);
-    pos[2] = (pos[2] + ang[2]);
-    t = (u8)fx->pad1 >> 1;
-    frame_offset = ((t - (t / 6) * 6) & 0xFF) * 2;
-    *((u8 *)obj + 0x96) /* PS1-layout */ = D_8011C210[frame_offset];
-    *((u8 *)obj + 0x97) /* PS1-layout */ = D_8011C211[frame_offset];
-    fx->pad1 = (fx->pad1 + 1);
+    position[0] = (position[0] + actor->f44);
+    position[1] = (position[1] + actor->f46);
+    position[2] = (position[2] + actor->f48);
+    pair_tick = (u8)drift_slot->f1 >> 1;
+    frame_offset = ((pair_tick - (pair_tick / 6) * 6) & 0xFF) * 2;
+    ((StgEffectMotionRec *)actor)->shape_u = D_8011C210[frame_offset];
+    ((StgEffectMotionRec *)actor)->shape_v = D_8011C211[frame_offset];
+    drift_slot->f1 = (drift_slot->f1 + 1);
 }
 
-/* Switch on f09, read first. Case 0: stores (rand() & 7) * 0x84 + 0x3A0 (negated when f0C is 1) as
- * a halfword at fx + 8 and does f09++. Case 1: when f0C is 0, f09++ if pos.x is below that
- * halfword; otherwise f09++ if pos.x is above it. Case 2: while the halfword at fx + 4 is below
- * 0x10, adds 1 to f44 (subtracts 1 when f0C is nonzero), adds 1 to f46 and increments that counter;
- * once it is 0x10 or more, f09++. After the switch, always adds f44, f46 and f48 to pos.x, pos.y
- * and pos.z, sets the bytes +0x96 and +0x97 from D_8011C210 and D_8011C211 at ((t % 6) & 0xFF) * 2
- * with t = byte 1 of fx >> 1, and increments byte 1 of fx. */
-void func_80111FCC(StgRec *obj, StgDrift *drift_slot) {
-    StgFx *fx = (StgFx *)drift_slot; /* the table's record viewed as an effect slot */
+/* Pick a signed X threshold, wait until the actor crosses it, then accelerate for 16 steps.
+ * Integrate velocity and update the repeating shape pair in every phase. */
+void St17_step_actor_random_drift(StgRec *obj, StgDrift *drift_slot) {
     s32 random_distance;
     s32 frame_offset;
     u32 t;
@@ -3188,24 +3178,24 @@ void func_80111FCC(StgRec *obj, StgDrift *drift_slot) {
     switch (state) {
     case 0:
         random_distance = ((rand() & 7) * 0x84) + 0x3A0;
-        *(s16 *)((u8 *)fx + 0x8) /* PS1-layout */ = random_distance;
+        drift_slot->x_threshold = random_distance;
         if (obj->f0C == 1) {
-            *(s16 *)((u8 *)fx + 0x8) /* PS1-layout */ = -random_distance;
+            drift_slot->x_threshold = -random_distance;
         }
         obj->f09 = obj->f09 + 1;
         break;
     case 1:
         /* the store of state + 1 is written in both arms (a shared compare result compiles differently); state is the f09 read before the switch */
         if (obj->f0C == 0) {
-            if (((StgMove *)obj)->pos.x < *(s16 *)((u8 *)fx + 0x8) /* PS1-layout */) {
+            if (((StgMove *)obj)->pos.x < drift_slot->x_threshold) {
                 obj->f09 = state + 1;
             }
-        } else if (((StgMove *)obj)->pos.x > *(s16 *)((u8 *)fx + 0x8) /* PS1-layout */) {
+        } else if (((StgMove *)obj)->pos.x > drift_slot->x_threshold) {
             obj->f09 = state + 1;
         }
         break;
     case 2:
-        if (*(s16 *)((u8 *)fx + 0x4) /* PS1-layout */ < 0x10) {
+        if (drift_slot->f4 < 0x10) {
             if (obj->f0C == 0) {
                 obj->f44 = obj->f44 + 1;
             } else {
@@ -3213,7 +3203,7 @@ void func_80111FCC(StgRec *obj, StgDrift *drift_slot) {
             }
             /* NEEDED: caching `obj->f46` in a local gives 22 differing lines (formlint). */
             obj->f46 = obj->f46 + 1;
-            *(s16 *)((u8 *)fx + 0x4) /* PS1-layout */ = *(s16 *)((u8 *)fx + 0x4) /* PS1-layout */ + 1;
+            drift_slot->f4 = drift_slot->f4 + 1;
         } else {
             obj->f09 = state + 1;
         }
@@ -3222,12 +3212,12 @@ void func_80111FCC(StgRec *obj, StgDrift *drift_slot) {
     ((StgMove *)obj)->pos.x = ((StgMove *)obj)->pos.x + obj->f44;
     ((StgMove *)obj)->pos.y = ((StgMove *)obj)->pos.y + obj->f46;
     ((StgMove *)obj)->pos.z = ((StgMove *)obj)->pos.z + obj->f48;
-    t = (u8)fx->pad1 >> 1;
+    t = (u8)drift_slot->f1 >> 1;
     /* the remainder is written out and byte-masked: (t % 6) * 2 changes one line and the function size */
     frame_offset = ((t - (t / 6) * 6) & 0xFF) * 2;
-    *((u8 *)obj + 0x96) /* PS1-layout */ = D_8011C210[frame_offset];
-    *((u8 *)obj + 0x97) /* PS1-layout */ = D_8011C211[frame_offset];
-    fx->pad1 = (fx->pad1 + 1);
+    ((StgEffectMotionRec *)obj)->shape_u = D_8011C210[frame_offset];
+    ((StgEffectMotionRec *)obj)->shape_v = D_8011C211[frame_offset];
+    drift_slot->f1 = (drift_slot->f1 + 1);
 }
 
 
@@ -3510,12 +3500,12 @@ void Stg_shot_init(StgRec *r) {
 
 /* Per-frame step of an aimed shot (shl_02's Shl_update_aimed_shot is the same code).
  * When func_80037694(r, 0) is nonzero or f7C is nonzero: calls func_800318D8(r) if f03 has the mask
- * 0x40, else func_80031930(r), then Stg_shot_fx_spawn(r, 1), and returns. Otherwise copies f1C to f34,
+ * 0x40, else Pool_defer_child_effect_free(r), then Stg_shot_fx_spawn(r, 1), and returns. Otherwise copies f1C to f34,
  * f20 and f24 to the words at +0x38 and +0x3C, f28 to f40 and pos to the StgPos at +0x2C, then
  * post-decrements f0B. When its old value was nonzero, adds f44, f46 and f48 (sign-extended,
  * shifted left by 8) to f1C, f20 and f24, copies their high halfwords to pos.x, pos.y and pos.z and
  * to fAC, fAE and fB0, and calls Stg_near_obj_register(r). When it was 0, calls func_800318D8(r) if
- * f03 has the mask 0x40, else func_80031930(r), and returns. */
+ * f03 has the mask 0x40, else Pool_defer_child_effect_free(r), and returns. */
 void Stg_update_aimed_shot(StgRec *r) {
     u32 x;
     u32 y;
@@ -3525,7 +3515,7 @@ void Stg_update_aimed_shot(StgRec *r) {
         if (r->f03 & 0x40) {
             func_800318D8((u8 *)r);
         } else {
-            func_80031930((u8 *)r);
+            Pool_defer_child_effect_free((u8 *)r);
         }
         Stg_shot_fx_spawn(r, 1);
         return;
@@ -3553,7 +3543,7 @@ void Stg_update_aimed_shot(StgRec *r) {
             func_800318D8((u8 *)r);
             return;
         }
-        func_80031930((u8 *)r);
+        Pool_defer_child_effect_free((u8 *)r);
         return;
     }
     Stg_near_obj_register(r);
@@ -3873,8 +3863,9 @@ void func_80113858(StgFx *hdr) {
     PS1_FN(StgFn, D_8011C290[obj->f08])(obj);
 }
 
-extern u8 D_8011C270[];
-extern u8 D_8011C271[];
+/* Twelve interleaved frame pairs. The second linker label starts at byte 1. */
+extern u8 D_8011C270[12 * 2];
+extern u8 D_8011C271[12 * 2 - 1];
 /* One slot's x/z offset (D_8011C2A4, indexed by f0D - 1), turned by the slot's matrix. */
 typedef struct {
     u16 x;
@@ -3883,17 +3874,29 @@ typedef struct {
 PS1_LAYOUT(St17FxOffset, 4);
 extern St17FxOffset D_8011C2A4[];
 
-/* Effect init (state 1): sets the effect's state and draw fields, takes f22/f23 from D_8011C270 by f0F, then places it on
- * slot f0D of the entry func_80036294(f0C): the slot's {x, z} offset from D_8011C2A4, turned by the slot's matrix
- * (ApplyMatrix) and added to the slot's position, goes to f1C/f1E/f20; f28 = f0D * 10 + 0xA0 (the countdown). */
-void func_80113894(StgRec *rec)
+/* The kind 0x4F parent uses the class 0x20 joint layout from
+ * Actor_joint_pose_build. Its kind 0x1A children use slots 1 through 3. */
+typedef struct {
+    u8 pad0[0x180];
+    StgPos joint_pos[4];
+    u8 pad1A0[0x48];
+    MATRIX joint_mtx[4];
+} St17FlashParentPose;
+PS1_LAYOUT(St17FlashParentPose, 0x268);
+STATIC_ASSERT(STG_OFF(St17FlashParentPose, joint_pos) == 0x180, st17_flash_parent_joint_pos_off);
+STATIC_ASSERT(STG_OFF(St17FlashParentPose, joint_mtx) == 0x1E8, st17_flash_parent_joint_mtx_off);
+
+/* Initializes the kind 0x1A effect before its screen flash.
+ * Rotates the selected offset by the parent joint's matrix and adds the joint position.
+ * The joint number (1 through 3) sets the delay before state 1 starts the flash. */
+void St17_init_type_1A_screen_flash(StgRec *rec)
 {
     StgFx *fx = (StgFx *)rec;
-    u8 *obj;
-    SVECTOR in;
-    StgPos pos;
-    VECTOR out;
-    MATRIX mtx;
+    St17FlashParentPose *parent;
+    SVECTOR offset;
+    StgPos joint_pos;
+    VECTOR rotated;
+    MATRIX joint_mtx;
 
     fx->f08 = 1;
     fx->f0E = 2;
@@ -3907,19 +3910,19 @@ void func_80113894(StgRec *rec)
     fx->f22 = D_8011C270[fx->f0F * 2]; /* NEEDED: f0F reread for both bytes; one u8 local costs 12 lines, 476 -> 472 B (formlint) */
     fx->f23 = D_8011C271[fx->f0F * 2];
     fx->f24 = 0x30;
-    obj = func_80036294((s8)fx->f0C);
-    mtx = *(MATRIX *)(obj + (s8)fx->f0D * 0x20 + 0x1E8); /* PS1-layout */
-    in.vx = D_8011C2A4[(s8)fx->f0D - 1].x;
-    in.vy = 0;
-    in.vz = D_8011C2A4[(s8)fx->f0D - 1].z;
-    ApplyMatrix(&mtx, &in, &out);
-    pos = *(StgPos *)(obj + (s8)fx->f0D * 8 + 0x180); /* PS1-layout */
-    out.vx += pos.x;
-    out.vy += pos.y;
-    out.vz += pos.z;
-    fx->f1C = out.vx;
-    fx->f1E = out.vy;
-    fx->f20 = out.vz;
+    parent = (St17FlashParentPose *)func_80036294((s8)fx->f0C);
+    joint_mtx = parent->joint_mtx[(s8)fx->f0D];
+    offset.vx = D_8011C2A4[(s8)fx->f0D - 1].x;
+    offset.vy = 0;
+    offset.vz = D_8011C2A4[(s8)fx->f0D - 1].z;
+    ApplyMatrix(&joint_mtx, &offset, &rotated);
+    joint_pos = parent->joint_pos[(s8)fx->f0D];
+    rotated.vx += joint_pos.x;
+    rotated.vy += joint_pos.y;
+    rotated.vz += joint_pos.z;
+    fx->f1C = rotated.vx;
+    fx->f1E = rotated.vy;
+    fx->f20 = rotated.vz;
     fx->f28 = (s8)fx->f0D * 10 + 0xA0;
 }
 
@@ -3935,7 +3938,7 @@ void St17_wait_for_screen_flash(StgRec *effect) {
     }
 }
 
-void func_80114250(u8);
+void St17_draw_screen_flash(u8);
 
 /* Draws a full-screen tile whose brightness falls with the countdown,
  * then advances to the next effect state. */
@@ -3945,7 +3948,7 @@ void St17_step_screen_flash(StgRec *effect) {
     /* NEEDED (formlint plain variants): reread effect->f28 x2 cached in a new local of the field's own
      * type: 18 differing lines.
      */
-    func_80114250((u8)effect->f28);
+    St17_draw_screen_flash((u8)effect->f28);
     timer = effect->f28 - 1;
     effect->f28 = timer;
     if (timer == 0) {
@@ -3954,30 +3957,29 @@ void St17_step_screen_flash(StgRec *effect) {
     }
 }
 
-/* Decrements f0E. When it reaches 0: f0E = 2, f0F++, sets the bytes +0x22 and +0x23 to
- * D_8011C270[(s8)f0F * 2] and D_8011C271[(s8)f0F * 2], sets the word at +0x18 to 0x2E808080 only
- * when (s8)f0F is 2, and sets the word at +0x14 to 0x3D480009. Always adds 1 to the halfword f24,
- * and sets f08 = 4 when (s8)f0F is 0xB. */
-void func_80113AF4(StgRec *obj) {
-    u8 timer;
-    u8 phase;
+/* Advances the flash frame pair every two ticks and widens the quad each tick.
+ * Frame 2 changes its colour word. Frame 11 advances to the release step. */
+void St17_step_screen_flash_frames(StgRec *effect) {
+    StgFx *fx = (StgFx *)effect;
+    u32 timer;
+    u8 frame; /* NEEDED: widening to u32 or s32 changes one instruction (formlint). */
 
-    timer = obj->f0E - 1;
-    obj->f0E = timer;
+    timer = fx->f0E - 1;
+    fx->f0E = timer;
     if (((u32)timer << 0x18) == 0) {
-        obj->f0E = 2;
-        phase = obj->f0F + 1;
-        obj->f0F = phase;
-        *((u8 *)obj + 0x22) = D_8011C270[((s32)((u32)phase << 0x18)) >> 0x17]; /* PS1-layout */
-        *((u8 *)obj + 0x23) = D_8011C271[(s8)obj->f0F * 2]; /* PS1-layout */
-        if ((s8)obj->f0F == 2) {
-            *(u32 *)&obj->pos.z = 0x2E808080;
+        fx->f0E = 2;
+        frame = fx->f0F + 1;
+        fx->f0F = frame;
+        fx->f22 = D_8011C270[((s32)((u32)frame << 0x18)) >> 0x17];
+        fx->f23 = D_8011C271[(s8)fx->f0F * 2];
+        if (fx->f0F == 2) {
+            fx->f18 = 0x2E808080;
         }
-        *(u32 *)&obj->pos = 0x3D480009;
+        fx->f14 = 0x3D480009;
     }
-    *(u16 *)&obj->f24 = (u16)(*(u16 *)&obj->f24 + 1);
-    if ((s8)obj->f0F == 0xB) {
-        obj->f08 = 4;
+    fx->f24 = fx->f24 + 1;
+    if (fx->f0F == 0xB) {
+        fx->f08 = 4;
     }
 }
 
@@ -4212,11 +4214,10 @@ typedef struct {
 PS1_LAYOUT(StgDB, 0x78);
 extern u32 D_80098934[];
 
-/* A full-screen tile (TILE, 0x10 bytes) of grey level shade << 5, and the draw-mode word (DR_MODE) at +0x28, both linked
- * into the display buffer's ordering-table head (0x74) with addPrim. Argument: shade, the grey level in steps of 32
- * (grey = shade << 5, stored in all three colour bytes). Scratchpad word 0x70 is the primitive pointer: it is advanced by 0x28
- * for the two primitives. No return value. The caller's purpose is not read here, so the name stays func_. */
-void func_80114250(u8 shade) {
+/* Queues the full-screen semitransparent tile and its draw mode for
+ * St17_step_screen_flash. Shade sets the grey level in steps of 32.
+ * The primitives advance the scratchpad cursor at 0x70 by 0x50 bytes. */
+void St17_draw_screen_flash(u8 shade) {
     TILE *tile;
     DR_MODE *dm;
     StgDB *db;

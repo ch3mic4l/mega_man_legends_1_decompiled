@@ -1,5 +1,5 @@
 /* Equivalence test of the FUNCTIONAL `Stg_tile_trigger_wait` of the st00 overlay (src/ovl/st00/text.c; the C symbol of the PC build is st00__Stg_tile_trigger_wait): a
- * stage-object state handler (the caller is func_8011216C). The expectation comes from the original asm, read instruction by instruction
+ * stage-object state handler (the caller is Stg_tile_trigger_update). The expectation comes from the original asm, read instruction by instruction
  * (Stg_tile_trigger_wait.s of the matching build's split):
  *
  *   (1) scene flag 0x7B1 (byte 0xF6 of Sce_flag, mask 0x40) set: `Map_cell_tile(D_800B51C4)` (the map tile of the player's point, see tile_model); then the

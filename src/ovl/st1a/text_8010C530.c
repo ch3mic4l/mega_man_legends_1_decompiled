@@ -724,12 +724,11 @@ void Stg_actor_init(StgRec *actor) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_actor_init);
 #endif
 
-/* Per-frame step of a stage object (its kind is not known; the mode handlers are the table D_80131E5C, indexed by f09): saves the position, fixed-point position and rotation
- * (pos2, fix2, rot2), sets the colour halfword f15E to 0x4210 and copies the animation number fAC to fAD (the previous one), then runs Stg_take_hit_stun_threshold. Unless f08 is 2 it
- * steps the chase record at +0x348 (StgChase348: func_8003648C, result stored in hit at +0x358), calls the mode handler, restarts the animation when fAC changed (func_800322A8; the plain tick
- * func_80032488 otherwise), runs Stg_ground_check_flags and func_8010DD24 and, with f00 bit 1 set, draws the object (func_8002C8CC).
- * The same function as st14's func_8010B840 (identical asm: tools/families.py). */
-void func_8010D914(StgRec *rec) {
+/* Mode slot 1 of the actor (st1a D_80131E44; slot 0 Stg_actor_init): the per-frame update. Saves pos/fix/rot to pos2/fix2/rot2, sets
+ * f15E to 0x4210 and keeps fAC and f74, runs Stg_take_hit_stun_threshold and, unless f08 is 2, stores the func_8003648C chase result
+ * at +0x358 and runs the f09 state D_80131E5C[f09], then steps the animation, checks the ground (Stg_ground_check_flags) and queues
+ * the shadow (func_8002C8CC, 0x78) when f00 bit 1 is set. */
+void Stg_actor_update(StgRec *rec) {
     StgMove *mv = (StgMove *)rec; /* PS1-layout */
     StgChase348 *tail = (StgChase348 *)((u8 *)rec + 0x348); /* PS1-layout; D7 ruling: a typed sub-record, two field uses (chase, hit) */
 
@@ -1253,14 +1252,13 @@ typedef struct {
 } StgGrp348;
 PS1_LAYOUT(StgGrp348, 0x38);
 
-/* The per-frame step of an object of the stage 9 / stage 26 overlay that walks on the ground: copies the motion block, keeps the animation number and the state
- * byte, picks a random halfword into the group at +0x348 (+0x34A), calls its handler D_80131E98[f08], makes the 16.16 position from the halfword one, tests the record at
- * +0x388 (flag 0x20 of the group), restarts the animation when fAC changed or advances it (func_80032488), reads the ground height (func_80048E6C) and, with
- * f74 == 0, follows it: farther than 0x100 from the ground clears f03, below it rises by 0x28 a frame up to it, else sits on it. At the end the group's effect
- * requests are issued (flag 1: the 0x6E effect; flag 2 moves the point 100 units along the heading and issues the 0x50 effect) and their request words are cleared. */
-void func_8010E6A8(ObjHdr *h) {
-    StgRec *obj = (StgRec *)h; /* the table D_8012D62C calls it with the object header */
-    StgGrp348 *g;
+/* Per-frame run of a ground object (the single entry of D_8012D62C; identical asm to st09 and st13 Stg_ground_obj_run): saves the
+ * motion block, runs D_80131E98[f08] (entry 0 Stg_ground_obj_init), updates the animation, follows the ground height while f74 is 0
+ * (more than 0x100 off clears f03; below it, rises 0x28 a frame) and queues a shadow (func_8002C8CC); with flag 1 / 2 of the group at
+ * +0x348 it starts the 0x6E effect at f180[0] and the 0x50 effect 100 units ahead, then clears both request words. */
+void Stg_ground_obj_run(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr; /* the table D_8012D62C calls it with the object header */
+    StgGrp348 *grp;
     s32 ground;
 
     obj->fAD = obj->fAC;
@@ -1271,14 +1269,14 @@ void func_8010E6A8(ObjHdr *h) {
     obj->f15E = 0x4210;
     STG_SET_BYTE_PAIR_HALF(obj->sub.f2, obj->sub.cnt, rand());
     PS1_FN(StgFn, D_80131E98[obj->f08])(obj);
-    g = (StgGrp348 *)((u8 *)obj + 0x348); /* PS1-layout: the group at +0x348, viewed as StgGrp348 */
+    grp = (StgGrp348 *)((u8 *)obj + 0x348); /* PS1-layout: the group at +0x348, viewed as StgGrp348 */
     ((StgMove *)obj)->fix.x = (u32)obj->pos.x << 16;
     ((StgMove *)obj)->fix.y = (u32)obj->pos.y << 16;
     ((StgMove *)obj)->fix.z = (u32)obj->pos.z << 16;
     if (func_8003648C((u8 *)obj + 0x388 /* PS1-layout: the 0x10-byte chase record at +0x388..+0x397, wider than f388 */, (u8 *)obj) != 0) {
-        g->flags |= 0x20;
+        grp->flags |= 0x20;
     } else {
-        g->flags &= 0xFFDF;
+        grp->flags &= 0xFFDF;
     }
     if (obj->fAD != (u8)obj->fAC) { /* (u8) kept on fAC (fAD is an u8 already): without it 22 differing lines, 828 -> 836 B */
         func_800322A8((u8 *)obj, (u8)obj->fAC, 0); /* (u8) kept: without it 6 differing lines, 828 -> 836 B */
@@ -1301,17 +1299,17 @@ void func_8010E6A8(ObjHdr *h) {
         }
     }
     func_8002C8CC((u8 *)obj, 0x80, 0x200, 0);
-    if (g->flags & 1) {
-        *(SVECTOR *)((u8 *)g + 0x18) = obj->f180[0]; /* PS1-layout: the vector vx..vw */
-        func_800341BC((u8 *)g + 0x18 /* PS1-layout: the vector vx..vw */, 0x6E, 0, 0x8000, obj->f01, (u8 *)g + 0x20 /* PS1-layout: f20 and the word after it */, g->f10 | 0x04880000, 0x800000, 0);
-        if (g->flags & 2) {
-            g->vx += (rsin(obj->f56 + 0x800) * 100) >> 12;
-            g->vz += (rcos(obj->f56 + 0x800) * 100) >> 12;
-            func_800341BC((u8 *)g + 0x18 /* PS1-layout: the vector vx..vw */, 0x50, 0, 0x8000, obj->f01, (u8 *)g + 0x30 /* PS1-layout: f30 and the word after it */, g->f14 | 0x04880000, 0x800000, 0);
+    if (grp->flags & 1) {
+        *(SVECTOR *)((u8 *)grp + 0x18) = obj->f180[0]; /* PS1-layout: the vector vx..vw */
+        func_800341BC((u8 *)grp + 0x18 /* PS1-layout: the vector vx..vw */, 0x6E, 0, 0x8000, obj->f01, (u8 *)grp + 0x20 /* PS1-layout: f20 and the word after it */, grp->f10 | 0x04880000, 0x800000, 0);
+        if (grp->flags & 2) {
+            grp->vx += (rsin(obj->f56 + 0x800) * 100) >> 12;
+            grp->vz += (rcos(obj->f56 + 0x800) * 100) >> 12;
+            func_800341BC((u8 *)grp + 0x18 /* PS1-layout: the vector vx..vw */, 0x50, 0, 0x8000, obj->f01, (u8 *)grp + 0x30 /* PS1-layout: f30 and the word after it */, grp->f14 | 0x04880000, 0x800000, 0);
         }
     }
-    g->f20 = 0;
-    g->f30 = 0;
+    grp->f20 = 0;
+    grp->f30 = 0;
 }
 
 /* Initialiser: clears f54, f58, f64, f66 and f74/f75, sets bit 1 of f00 and f56 from f0C, calls func_8002F9C4, sets f158, f15A and f15C to
@@ -2143,7 +2141,7 @@ void Stg_init_actor_record(u8 *p) {
     actor->f00 |= 2;
     actor->f0F = actor->f03 & 0xF;
     group = (u8 *)actor + 0x348; /* PS1-layout: the group at +0x348 */
-    tmr = (StgTmr *)((u8 *)actor + 0x1D8); /* PS1-layout: the state timer record at +0x1D8, taken up front like the group, as the sibling steps do (func_8010BAEC, func_8010C070) */
+    tmr = (StgTmr *)((u8 *)actor + 0x1D8); /* PS1-layout: the state timer record at +0x1D8, taken up front like the group, as the sibling steps do (st1d Stg_gunner_update, Stg_gunner_attack_step) */
     func_8002F9C4((u8 *)actor, (u8 *)actor + 0xF); /* PS1-layout: the address of f0F as a byte pointer */
     actor->f158 = 0x02000200;
     /* device: cast word store at +0x15C, refused 2026-11-04 */
@@ -2179,20 +2177,12 @@ void Stg_init_actor_record(u8 *p) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_init_actor_record);
 #endif
 
-/* Per frame: sets or clears mask 0x10 of the byte at +0x3B4 from func_8003648C(rec + 0x360, rec)
- * being nonzero, and decrements the halfword at +0x3AE when it is nonzero. When the low 24 bits
- * of the word at +0x350 (dmg) are nonzero: saves f6E in fB2 and subtracts dmg from f6E. If f6E
- * is then 0 or below, it clears mask 0x08 of the byte at +0x3B4, sets fAC = 9, f09 = 5, fAD = 9,
- * calls func_800322A8(rec, fAC, 0) and clears f1D8 and the byte at +0x1DD. Otherwise it adds dmg
- * to the halfword at +0x3AE; when mask 0x04 of the byte at +0x3B4 is clear and the sum is at
- * least 0x10 times byte 9 of the D_80098844[f02] record, it sets that mask, clears the halfword,
- * sets fAC = 9, f09 = 4, state = 0, fAD = 9, calls func_800322A8 and func_8001A050(0xA2, &pos);
- * else it calls func_8001A050(0xA0, &pos) and, when f09 is not 2 or 4, sets f09 = 3 (and fAC =
- * fAD = 1 with func_800322A8 when fAC is 0). That branch ends with f15E = 0x7FFF. Then calls
- * D_80131F20[f09], func_80032488, func_8004B414 and func_80048E6C (pos.y = result, f20 = it <<
- * 16), func_8002C8CC when mask 0x02 of f00 is set, and func_800341BC when mask 0x08 of the byte
- * at +0x3B4 is set. */
-void func_801101F4(u8 *h) {
+/* Slot 1 (the per-frame update) of the gunner's mode table (st1a D_80131F14; slot 0 Stg_init_actor_record). Takes the hit damage
+ * at +0x350 from f6E: at 0 or below it goes to Stg_gunner_defeat_bursts (f09 5); else a build-up past 0x10 x descriptor byte 9
+ * sends it to Stg_gunner_recover_to_attack (f09 4, sound 0xA2), a lighter hit to Stg_gunner_face_player (f09 3, sound 0xA0). Then
+ * runs its f09 state (D_80131F20), steps its animation and ground height, and calls func_8002C8CC (f00 mask 0x02) and the near-
+ * object append func_800341BC (+0x3B4 mask 0x08). */
+void Stg_gunner_update(u8 *h) {
     StgRec *rec = (StgRec *)h;
     u8 *s1;
     u8 *s2;
@@ -2558,10 +2548,10 @@ void Stg_gunner_pick_attack(StgRec *obj) {
     }
 }
 
-/* When f0B is 0, clears f1DC and f0E. If (f3B2 & 0xF) < 5 it sets fAC = fAD = 2 and f0B = 1,
- * else it sets fAC = fAD = 3 and f0B = 2 (the following (f3B2 & 7) < 0xA test is always true, so
- * the fAC = 6, f0B = 3 arm never runs). Each arm then calls func_800322A8(rec, fAC, 0). */
-void func_80110CF4(StgRec *rec) {
+/* Entry 1 of the gunner's attack-pattern table (by f03; st1a D_80131F38, called by Stg_gunner_attack_step): with f0B 0, picks the
+ * single (f0B 1, animation 2) or burst (f0B 2, animation 3) pattern from f3B2's low nibble (below 5: single). Its volley arm is
+ * unreachable (a (f3B2 & 7) < 0xA test). */
+void Stg_gunner_pick_attack_no_volley(StgRec *rec) {
     u32 choice_bits;
 
     if (rec->f0B == 0) {
@@ -2588,10 +2578,9 @@ void func_80110CF4(StgRec *rec) {
     }
 }
 
-/* When f0B is 0, clears f1DC and f0E, then picks from k = f3B2 & 7. A k below 4 sets fAC = fAD =
- * 2 and f0B = 1, 4 and 5 set fAC = fAD = 3 and f0B = 2, and 6 and 7 set fAC = fAD = 6 and f0B =
- * 3. Each arm then calls func_800322A8(rec, fAC, 0). */
-void func_80110D8C(StgRec *obj) {
+/* Entry 2 of the gunner's attack-pattern table (by f03; st1a D_80131F38, called by Stg_gunner_attack_step): with f0B 0, picks from
+ * f3B2 & 7 the single (0-3: f0B 1, animation 2), burst (4-5: f0B 2, animation 3) or volley (6-7: f0B 3, animation 6) pattern. */
+void Stg_gunner_pick_attack_mostly_single(StgRec *obj) {
     u32 k;
 
     if (obj->f0B == 0) {
@@ -3331,43 +3320,42 @@ void MainGate_dispatch_actor_track_cue(StgRec *actor, StgRec *tracks) {
     }
 }
 
-/* Calls D_801321F8[f08](rec, tail at +0x348), then MainGate_step_actor_script_pair(rec, tail). */
-void func_8011259C(ObjHdr *h) {
-    StgRec *obj = (StgRec *)h;
+/* The D_8012D640 callback dispatches the actor's current mode with its
+ * track state, then advances the actor's paired scripts. */
+void MainGate_step_actor_tracks(ObjHdr *header) {
+    StgRec *actor = (StgRec *)header;
     void *tracks;
 
-    tracks = (u8 *)obj + 0x348; /* PS1-layout: the sub-record at +0x348 */
-    PS1_FN(StgFnRec2, D_801321F8[obj->f08])(obj, (StgRec *)tracks);
-    MainGate_step_actor_script_pair(obj, tracks);
+    tracks = (u8 *)actor + 0x348; /* PS1-layout: the sub-record at +0x348 */
+    PS1_FN(StgFnRec2, D_801321F8[actor->f08])(actor, (StgRec *)tracks);
+    MainGate_step_actor_script_pair(actor, tracks);
 }
 
-/* Per-frame step of a stage object of this overlay (an entry of the object table, handler table D_80132200 indexed by the mode byte +8): the position, fixed-point
- * position and rotation are copied to their "previous" slots, the animation number (fAC into fAD) is remembered, and the mode handler runs with the record, the scene
- * record D_800C4C48 and the group at +0x348 (StgFnRec3). The group at +0x348 is also a scrolling-text cursor (StgTextCur) that Stg_text_advance_cursor advances. If the animation number
- * changed, the new animation is started with the entry halfword at +0x34A (func_800322A8), else it is ticked (func_80032488). With bit 1 of the flag byte f00 set: byte +0x353 = 1 queues a record
- * for the draw pass (func_8002C8CC, 0x24, 0x200) and = 2 queues one for the position 0x70 lower in z (func_8002CA10). The object is not known, so the function keeps its address name. */
-void func_801125F8(ObjHdr *h) {
+/* Dispatch the Main Gate text actor's mode and advance its text cursor.
+ * Restart a changed animation at the cursor's clip entry. The cursor draw mode
+ * selects the actor position or its position shifted back by 0x70 on Z. */
+void MainGate_step_scripted_text_actor(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgMove *mover = (StgMove *)obj;
-    u8 *text;
+    StgTextCur *text;
     StgPos draw_pos;
 
     mover->pos2 = mover->pos;
     mover->fix2 = mover->fix;
     mover->rot2 = mover->rot;
     obj->fAD = obj->fAC;
-    text = (u8 *)obj + 0x348; /* PS1-layout */
+    text = (StgTextCur *)((u8 *)obj + 0x348); /* PS1-layout */
     PS1_FN(StgFnRec3, D_80132200[obj->f08])(obj, (StgRec *)D_800C4C48, (StgRec *)text);
-    Stg_text_advance_cursor(obj, (StgTextCur *)text);
+    Stg_text_advance_cursor(obj, text);
     if ((u8)obj->fAC != obj->fAD) {
-        func_800322A8((u8 *)obj, (u8)obj->fAC, *(s16 *)((u8 *)obj + 0x34A) /* PS1-layout */);
+        func_800322A8((u8 *)obj, (u8)obj->fAC, text->clip_entry);
     } else {
         func_80032488(obj);
     }
     if (obj->f00 & 2) {
-        if (((StgRec *)text)->f0B == 1) {
+        if (text->draw_mode == 1) {
             func_8002C8CC((u8 *)obj, 0x24, 0x200, 0);
-        } else if (((StgRec *)text)->f0B == 2) {
+        } else if (text->draw_mode == 2) {
             draw_pos = ((StgMove *)obj)->pos;
             draw_pos.z -= 0x70;
             func_8002CA10(&draw_pos, 0x24, 0x200, 0);

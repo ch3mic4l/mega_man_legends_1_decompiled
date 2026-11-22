@@ -120,7 +120,7 @@ void func_8001DA8C(u32);
 void func_80022FD4(u32 *);
 void func_8002EA50(u8 *, s32);
 void func_800371A0(u8 *, u8 *);
-void func_8005DC10(s32);
+void Map_overlay_select_stage_row(s32);
 
 /* The display buffer D_80098934 points at (PS1-layout, partial): its ordering table head at 0x74. */
 typedef struct {
@@ -216,7 +216,7 @@ void Stg_entry_setup(void) {
     func_8002EA50(PS1_P(void, D_8011AB3C[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
     func_800371A0((u8 *)&D_8011AD1C[D_8011ADE4[entry] * 2], (u8 *)&D_8011AC54[entry * 10]);
-    func_8005DC10(D_8011A0FC[D_800C1B61[0]]);
+    Map_overlay_select_stage_row(D_8011A0FC[D_800C1B61[0]]);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", Stg_entry_setup);

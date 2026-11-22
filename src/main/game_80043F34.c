@@ -1,6 +1,7 @@
 #include "common.h"
 #include "nearobj.h"
 #include "ps1ptr.h"
+#include "objhdr.h"
 #include "psyq/libc.h"
 #include "ovl/stgrec.h"
 #include "stgqueue.h"
@@ -397,7 +398,9 @@ extern u32 StgFx_animated_sprite_handlers[]; /* kind 0x82 animated sprite state 
 /* Runs the growing-model effect handler for the state in byte 8. State 0 sets up its model and timer,
  * state 1 grows and dims it, state 2 releases the slot, and states 3 and 4 are empty.
  * Kind 0x81 reaches this dispatcher through the outer entry at 0x80089A5C. */
-void func_8004495C(u8 *effect) {
+void StgFx_dispatch_growing_model(ObjHdr *slot) {
+    u8 *effect = (u8 *)slot;
+
     PS1_FN(ObjFn, StgFx_growing_model_handlers[effect[8]])(effect); /* PS1-layout: byte 8 of the record */
 }
 
@@ -453,7 +456,9 @@ void StgFx_idle_growing_model_4(u8 *unused) {
 
 /* Runs the kind 0x82 sprite's handler indexed by byte +8. State 0 initializes the texture and timing.
  * State 1 animates the texture and radius, then frees the record. */
-void func_80044AB0(u8 *rec) {
+void StgFx_dispatch_animated_sprite(ObjHdr *slot) {
+    u8 *rec = (u8 *)slot;
+
     PS1_FN(ObjFn, StgFx_animated_sprite_handlers[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
 }
 
@@ -518,8 +523,10 @@ extern u32 StgFx_sprite_handlers[]; /* per f08 of the record: PS1 code address o
 /* Dispatcher of the effect record that StgFx_init_sprite sets up: calls StgFx_sprite_handlers[state] (byte 8 of `rec`) with the record as a StgFx. Five entries,
  * the states in order: 0 StgFx_init_sprite (set-up), 1 func_80044D5C, 2 func_80044E50, 3 func_80044F44 (three phases that each count byte 0xB down
  * and step the state), 4 StgFx_countdown_free (counts down once more, then ends and frees the record). */
-void func_80044C58(u8 *rec) {
-    PS1_FN(StgFxFn, StgFx_sprite_handlers[rec[8]])((StgFx *)rec); /* PS1-layout: byte 8 of the record; the handlers take a StgFx */
+void StgFx_dispatch_sprite(ObjHdr *slot) {
+    StgFx *effect = (StgFx *)slot;
+
+    PS1_FN(StgFxFn, StgFx_sprite_handlers[effect->f08])(effect);
 }
 
 /* MATCHING (m7-swfix20; was FUNCTIONAL, 38 differing lines in place, 216 vs 200 B): the three bytes are rows of four (the data has 3,3,3,3 /
@@ -571,7 +578,7 @@ void StgFx_init_sprite(StgFx *fx) {
 
 extern u8 D_80097DE5[]; /* f0B reload per f3, a byte every 4 */
 
-/* Phase 1 of the effect set up by StgFx_init_sprite, state 1 of the dispatcher func_80044C58 (`fx` is the effect record, f3 its variant 0, 1 or 2).
+/* Phase 1 of the effect set up by StgFx_init_sprite, state 1 of the dispatcher StgFx_dispatch_sprite (`fx` is the effect record, f3 its variant 0, 1 or 2).
  * Each frame the packed color word f18 has 0x40404 subtracted (added for variant 2) and the halfwords f1E and f24
  * move (f1E -1 and f24 +1 for variant 0, f24 -1 for 1, f1E -5 and f24 +6 for 2). The countdown byte f0B (set by StgFx_init_sprite from
  * D_80097DE4/E8/EC) runs out in f0B frames; then f0B is reloaded from D_80097DE5[4 * f3], the state f08 goes up by 1 and f22 becomes 0x40.
@@ -675,13 +682,15 @@ extern u32 StgFx_scaled_sprite_handlers[]; /* per f08 of the record: PS1 code ad
 
 /* Dispatch the scaled sprite by its state byte. State 0 initializes it;
  * state 1 advances its texture frames and frees it at the end. */
-void func_80045074(u8 *rec) {
-    PS1_FN(StgFxFn, StgFx_scaled_sprite_handlers[rec[8]])((StgFx *)rec); /* PS1-layout: byte 8 of the record; the handlers take a StgFx */
+void StgFx_dispatch_scaled_sprite(ObjHdr *slot) {
+    StgFx *effect = (StgFx *)slot;
+
+    PS1_FN(StgFxFn, StgFx_scaled_sprite_handlers[effect->f08])(effect);
 }
 
 extern u8 D_8008A26C[], D_8008A26D[], StgFx_scaled_sprite_frame_holds[], StgFx_scaled_sprite_radii[]; /* the first bytes of the effect defaults the asm reads by lui/lbu */
 
-/* State 0 of the effect record that StgFx_scaled_sprite_handlers dispatches (func_80045074), the twin of StgFx_init_animated_sprite: fills the record with the defaults (the words +0x14 and +0x18, the
+/* State 0 of the effect record that StgFx_scaled_sprite_handlers dispatches (StgFx_dispatch_scaled_sprite), the twin of StgFx_init_animated_sprite: fills the record with the defaults (the words +0x14 and +0x18, the
  * bits 0x22 of the flags, +0x22 and +0x23 from D_8008A26C/6D), sets +0xC to 0xC when the byte +3 is 0, the signed +0x24 = StgFx_scaled_sprite_radii * (signed +0xC) >> 4, +0x26 = rand() & 0x3F,
  * the counter +0xB = StgFx_scaled_sprite_frame_holds, clears +0xA and +9 and moves on to the next state (+8 + 1). */
 void StgFx_init_scaled_sprite(StgFx *fx) {
@@ -726,14 +735,16 @@ void func_80045170(StgFx *fx) {
 
 extern u32 StgFx_shot_effect_handlers[]; /* per f08 of the record: PS1 code address of its handler */
 
-/* Dispatcher for the shot effect (kind 0x85, set by Stg_shot_fx_spawn): calls StgFx_shot_effect_handlers[state] (byte 8 of `rec`). Eight entries: func_80045274, StgFx_prepare_shot_effect, StgFx_launch_shot_effect,
+/* Dispatcher for the shot effect (kind 0x85, set by Stg_shot_fx_spawn): calls StgFx_shot_effect_handlers[state] (byte 8 of `rec`). Eight entries: StgFx_init_shot_effect, StgFx_prepare_shot_effect, StgFx_launch_shot_effect,
  * StgFx_move_shot_effect, StgFx_free_shot_effect (frees the record), func_8004559C, func_80045608, func_80045650. */
-void func_80045238(u8 *rec) {
+void StgFx_dispatch_shot_effect(ObjHdr *slot) {
+    u8 *rec = (u8 *)slot;
+
     PS1_FN(ObjFn, StgFx_shot_effect_handlers[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
 }
 
-/* One row of the defaults table D_80097DF0 (12 bytes, indexed by the record's byte +3): the words for +0x14 and +0x18, the byte pair for +0x22/+0x23, the half for +0x24
- * (a byte in the table) and the next state for +8. */
+/* One 12-byte row of the shot defaults, indexed by the variant at +3.
+ * Fields are named for the record offsets they fill. */
 typedef struct {
     u32 w14;
     s32 w18;
@@ -745,20 +756,21 @@ typedef struct {
 PS1_LAYOUT(StgFxDef, 12);
 extern StgFxDef D_80097DF0[]; /* 12-byte rows; the asm reads the fields by lui/lw from the label, so no $gp */
 
-/* State 0 of the effect record that StgFx_shot_effect_handlers dispatches (func_80045238): sets the bits 0x22 of the flags and copies the row +3 of D_80097DF0 into the record (the words +0x14
- * and +0x18, the bytes +0x22 and +0x23, +8 = the next state); +0x24 is the row's byte, or 0x40 when +3 is 0x10 or more, in which case +3 drops by 0x10 first and the row is picked by the
- * lowered value. Clears +0xA. */
-void func_80045274(u8 *rec) {
-    StgFx *fx = (StgFx *)rec;
+/* State 0 of the effect made by Stg_shot_fx_spawn. Loads the variant's
+ * render bytes and next state from D_80097DF0 and clears the step counter.
+ * Variants with the 0x10 offset use the same rows with a larger radius. */
+void StgFx_init_shot_effect(u8 *effect_bytes) {
+    StgFx *fx = (StgFx *)effect_bytes;
     u32 row; /* an unsigned int, not a u8: the asm keeps the loaded byte in the register unmasked */
-    u8 lowered;
+    u32 lowered;
 
+    /* Caching f3 as a byte gives 26 differing lines and 192 B in place of 196 B. */
     row = fx->f3;
     fx->kind |= 0x22;
     if (row >= 0x10) {
         fx->f24 = 0x40;
         lowered = fx->f3 - 0x10;
-        row = lowered & 0xFF;
+        row = lowered & 0xFF; /* Removing the mask gives 19 differing lines, 196 -> 192 B. */
         fx->f3 = lowered;
     } else {
         fx->f24 = D_80097DF0[row].b24;
@@ -877,48 +889,48 @@ void StgFx_free_shot_effect(u8 *rec) {
     func_80031988(rec);
 }
 
-/* States 5, 6 and 7 of the effect record (entries 5..7 of StgFx_shot_effect_handlers): +0x22 and +0x23 take the halfwords of the row (state - 5) of the tables D_80097E08 and D_80097E0A (three rows used), then
- * the state moves up (5 and 6) or goes to 4 (7, which frees the record). State 5 also starts the sound 0x121 at the position +0x1C. Reached from the row 1 of D_80097DF0 (its next
- * state is 5): a record whose +3 is 1 at state 0 [M, debugger poke]. */
-/* Codegen of func_8004559C, func_80045608 and func_80045650 (all three): the table index is spelled `(fx->state - 5 << 2)`, not `(fx->state - 5) * 4`: with the multiplication all three
- * lose the match and come out 8 B shorter (the `- 5` is folded into the address); the explicit shift keeps it a separate addiu. The +0x22 store comes before the +0x23 store and
- * both before the state change (and in func_8004559C before the sound call) in the source, as in the asm. */
-/* Sets the bytes +0x22 and +0x23 from the halfword tables D_80097E08 and D_80097E0A at entry state - 5, moves to the next state and calls
- * func_8001A050(0x121) with the position at +0x1C. */
-void func_8004559C(u8 *rec) {
-    StgFxMv *fx = (StgFxMv *)rec;
+/* State 5 begins the alternate shot sprite sequence selected by row 1 of D_80097DF0.
+ * Loads the first texture origin, enters state 6 and plays sound 0x121 at the effect position. */
+void func_8004559C(u8 *record) {
+    StgFxMv *effect = (StgFxMv *)record;
 
-    fx->f22 = *(u16 *)(D_80097E08 + (fx->state - 5 << 2));
-    fx->f23 = *(u16 *)(D_80097E0A + (fx->state - 5 << 2));
-    fx->state++;
-    func_8001A050(0x121, (StgPos *)&rec[0x1C]); /* PS1-layout: the position at +0x1C */
+    /* Codegen in states 5–7: using * 4 shortens each function by 8 B. The shift keeps the subtract as a separate addiu. */
+    /* NEEDED: caching effect->state for both origin loads changes 10 lines (108 -> 100 B). */
+    effect->f22 = *(u16 *)(D_80097E08 + (effect->state - 5 << 2));
+    effect->f23 = *(u16 *)(D_80097E0A + (effect->state - 5 << 2));
+    effect->state++;
+    func_8001A050(0x121, (StgPos *)&record[0x1C]); /* PS1-layout: the position at +0x1C */
 }
 
-/* The same table load as func_8004559C, then the next state; no call. */
-void func_80045608(u8 *rec) {
-    StgFxMv *fx = (StgFxMv *)rec;
+/* State 6 loads the middle texture origin and advances to state 7. */
+void func_80045608(u8 *record) {
+    StgFxMv *effect = (StgFxMv *)record;
 
-    fx->f22 = *(u16 *)(D_80097E08 + (fx->state - 5 << 2));
-    fx->f23 = *(u16 *)(D_80097E0A + (fx->state - 5 << 2));
-    fx->state++;
+    /* NEEDED: caching effect->state for both origin loads changes 11 lines (72 -> 68 B). */
+    effect->f22 = *(u16 *)(D_80097E08 + (effect->state - 5 << 2));
+    effect->f23 = *(u16 *)(D_80097E0A + (effect->state - 5 << 2));
+    effect->state++;
 }
 
-/* The same table load as func_8004559C, then state 4. */
-void func_80045650(u8 *rec) {
-    StgFxMv *fx = (StgFxMv *)rec;
+/* State 7 loads the final texture origin and enters state 4 to release the effect. */
+void func_80045650(u8 *record) {
+    StgFxMv *effect = (StgFxMv *)record;
 
-    fx->f22 = *(u16 *)(D_80097E08 + (fx->state - 5 << 2));
-    fx->f23 = *(u16 *)(D_80097E0A + (fx->state - 5 << 2));
-    fx->state = 4;
+    /* NEEDED: caching effect->state for both origin loads changes 5 lines (76 -> 64 B). */
+    effect->f22 = *(u16 *)(D_80097E08 + (effect->state - 5 << 2));
+    effect->f23 = *(u16 *)(D_80097E0A + (effect->state - 5 << 2));
+    effect->state = 4;
 }
 
 extern u32 StgFx_spray_handlers[]; /* per record byte, PS1 code address of its handler */
 
-/* Dispatcher for the kind 0x86 spray record: calls StgFx_spray_handlers[state] (byte 8 of `rec`). Eight entries: 0 StgFx_spray_start and 1 StgFx_spray_move,
- * 2 StgFx_countdown_skip and 3 StgFx_countdown_next (count byte 0xB down, then step the state by 2 or by 1), 4 StgFx_spray_release (frees the record), 5 StgFx_spray_start_hop
- * (sets two halfwords, steps the state), 6 StgFx_spray_hop, 7 StgFx_spray_finish (plays sound 0xCF at the record's position and frees it). */
-void func_8004569C(u8 *rec) {
-    PS1_FN(ObjFn, StgFx_spray_handlers[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
+/* Kind 0x86 enters here from the main effect pool. The state byte at +8
+ * selects one of eight spray handlers for setup, movement, countdown,
+ * release or a hop that ends with sound 0xCF and releases the record. */
+void StgFx_dispatch_spray(ObjHdr *slot) {
+    u8 *effect = (u8 *)slot;
+
+    PS1_FN(ObjFn, StgFx_spray_handlers[effect[8]])(effect); /* PS1-layout: byte 8 of the record */
 }
 
 void StgFx_spray_tumble(u8 *rec);
@@ -1019,7 +1031,7 @@ void StgFx_spray_start_hop(u8 *rec) {
 
 extern u16 StgFx_spray_scales[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* State 6 of the dispatcher func_8004569C (PS1-layout): clears the halfwords +0x1A..+0x26 of the record's matrix block, sets +0x18 and +0x28 to half of the signed halfword at +0x3E and +0x20 to the halfword itself, builds
+/* State 6 of the dispatcher StgFx_dispatch_spray (PS1-layout): clears the halfwords +0x1A..+0x26 of the record's matrix block, sets +0x18 and +0x28 to half of the signed halfword at +0x3E and +0x20 to the halfword itself, builds
  * the Y rotation 0x180 into the matrix at +0x18, then adds the halfword +0x34 to +0x2E and that sum to +0x3A, takes StgFx_spray_scales[byte +0xA] >> 3 off +0x3E and steps the state (byte +8) once +0x2E is not negative. */
 void StgFx_spray_hop(u8 *rec) {
     s32 half_scale;
@@ -1516,7 +1528,7 @@ void Stage_pickup_spin(u8 *rec) {
 
 extern u16 Pickup_reach[];   /* rows of four halfwords per kind f03, entry f0A: the reach of the record's trigger box (flat: the entry is not bounded to 4) */
 extern u16 Pickup_amounts[]; /* rows of eight halfwords per mode byte D_800C1B6B: [0..3] the amount Game_zenny_add takes (kind 0) */
-extern u16 D_8008A680[];     /* the same rows from their halfword 4: the first argument of func_80043340 (other kinds) */
+extern u16 D_8008A680[];     /* the same rows from their halfword 4: the first argument of Player_change_life (other kinds) */
 extern s8 D_800C1B6B[];  /* the row of the two tables above (outside the gp window: [] keeps lui addressing) */
 
 #ifdef NON_MATCHING
@@ -1528,7 +1540,7 @@ extern s8 D_800C1B6B[];  /* the row of the two tables above (outside the gp wind
 /* The pick-up test of a stage effect record (296 bytes): with the reach r = the halfword of Pickup_reach for the kind f03 and the entry f0A, the player (D_800B51C4/C6/C8) is
  * inside the record's box (+0x38 StgPos) when, as unsigned words, (x - rec.x) + r + 0x32 and (z - rec.z) + r + 0x32 do not exceed 2r + 0x64 and (y - rec.y) + r does not exceed 2r + 0x96.
  * Then the state byte f08 is 5 and the kind 0 takes the amount Pickup_amounts[row D_800C1B6B * 8 + f0A] with Game_zenny_add (mode 0, selector 0), any other kind the amount of D_8008A680
- * with func_80043340. */
+ * with Player_change_life. */
 void Stage_effect_pickup_test(u8 *rec) {
     u16 *table = Pickup_reach;
     StgPos *pos = (StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 */
@@ -1555,7 +1567,7 @@ void Stage_effect_pickup_test(u8 *rec) {
         Game_zenny_add(amounts[entry], 0, 0);
     } else {
         amounts = D_8008A680 + D_800C1B6B[0] * 8;
-        func_80043340(amounts[entry], 0);
+        Player_change_life(amounts[entry], 0);
     }
 }
 #else

@@ -45,7 +45,7 @@ extern s8 D_800C1B61[], D_800C356D[];
 extern s8 D_800B5320[], D_800B5321[], D_800B55FE[];
 extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
-void func_8005DC10(s32);
+void Map_overlay_select_stage_row(s32);
 void func_80106B28(void);
 s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
@@ -1225,10 +1225,10 @@ extern u32 D_80098844;
 void func_8002F9C4(u8 *, u8 *);
 void func_80036478(u8 *, u8, u32);
 
-/* Init of a stage object: flag bit 1, facing from f0C unless the kind (f03 & 0xF0) is 0x50, size words 0x200, group flags 0xE, work pairs cleared,
- * func_80036478 on +0x36C, sub->f34 = 0x7FFFFFFF, f6E/fB0/fB2 = descriptor byte 8, height from func_80048E6C (not kind 0x50). The kind picks f09
- * and the animation (func_800322A8). With f0C set, links a child from func_80031518 at sub->u38.link, placed 0x64 above the object. Colour 0x4210 last. */
-void func_80107FF0(StgRec *obj) {
+/* Mode slot 0 (init) of the roaming actor (st05 D_80130A44): sets f00 mask 0x02, its facing from f0C (not for kind f03 & 0xF0 ==
+ * 0x50), group flags 0xE, the life f6E/fB0/fB2 from descriptor byte 8 and the ground height; the kind picks the first f09 state
+ * and animation. With f0C set it links a child from func_80031518 at sub.u38.link, 0x64 above it. Colour 0x4210 last. */
+void Stg_roamer_init(StgRec *obj) {
     StgTail348 *sub;
     StgRec *child;
 
@@ -1324,25 +1324,21 @@ void func_80107FF0(StgRec *obj) {
 INCLUDE_RODATA("asm/us/ovl/st05/nonmatchings/text_801060D4", D_801002E0);
 
 extern u32 D_80130A50[];
-s32 func_8010A608(StgRec *arg0);
+s32 Stg_roamer_check_hit(StgRec *arg0);
 s32 Stg_drift_pick_weighted(StgRec *arg0);
 
-/* Entry 1 of the mode table D_80130A44 (selected by the record's byte f08 in func_80107E08); it dispatches the handler table D_80130A50 by f09: the per-frame step of a stage object with the
- * sub-record at +0x348 (the tail StgTail348). Argument: the object. If sub flag 4 is set it first calls func_8010A608; then it
- * runs the handler D_80130A50[f09]. When the handler has set sub flag 1 (the state is finished), the next state is chosen from
- * the one just done: state 8 returns the object to its pool (func_80031824); 5, 6, 7 go to 3 (f03 < 2 and f0C = 0) or 2; 9, 10, 11 go
- * to 5 with +0x66 = 0x80 while the halfword +0x6E is positive, else flag 4 is cleared and state 8 follows; 13, 14 wait out the
- * countdown f0D; anything else goes to 3 or 2 on sub flag 0x10, else to 0 (odd f03) or to 1 (calling Stg_drift_pick_weighted). Flag 1 and the
- * state byte f0B are cleared after. If f0C is not zero the object linked at the sub-record's +0x38 is moved under this one
- * (y 100 above), its fixed-point position set from that; the countdown sub fA runs down to 0. What the states are on screen was not
- * seen. */
-void func_80108324(StgRec *obj) {
+/* Mode slot 1 (per-frame step) of the roaming actor (st05 D_80130A44): with group flag 0x04 runs Stg_roamer_check_hit (the pick filter),
+ * then its f09 behaviour (D_80130A50[f09]). When group flag 0x01 says the behaviour ended, picks the next f09 from the current one
+ * (Stg_drift_pick_weighted on 1, func_80031824 frees it on 8) and clears the phase. Keeps a linked child 0x64 above it; counts
+ * sub.fA down. */
+void Stg_roamer_step(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     StgRec *child;
 
     if (obj->sub.flags & 4) {
-        func_8010A608(obj);
+        Stg_roamer_check_hit(obj);
     }
+    /* NEEDED (formlint): reread `obj->f09` x2 cached in a new local of the field's own type: 34 differing lines, size 620 -> 616 B. */
     PS1_FN(StgFn, D_80130A50[obj->f09])(obj);
     if (obj->sub.flags & 1) {
         switch (obj->f09) {
@@ -1352,6 +1348,7 @@ void func_80108324(StgRec *obj) {
         case 5:
         case 6:
         case 7:
+            /* NEEDED (formlint): reread `obj->f03` x3 cached in a new local of the field's own type: 35 differing lines, size 620 -> 612 B. */
             if (obj->f03 < 2 && obj->f0C == 0) {
                 obj->f09 = 3;
             } else {
@@ -1394,6 +1391,7 @@ void func_80108324(StgRec *obj) {
         sub->flags &= 0xFFFE;
     }
     if (obj->f0C != 0) {
+        /* NEEDED (formlint): reread `sub->u38.link` x6 cached in a new local of the field's own type: 27 differing lines, size 620 -> 576 B. */
         PS1_P(StgRec, sub->u38.link)->pos.x = obj->pos.x;
         PS1_P(StgRec, sub->u38.link)->pos.y = (u16)obj->pos.y - 0x64;
         PS1_P(StgRec, sub->u38.link)->pos.z = obj->pos.z;
@@ -1409,8 +1407,9 @@ void func_80108324(StgRec *obj) {
     }
 }
 
-/* When byte 0xC of the record is nonzero, clears byte 8 of the record whose address is the word at +0x380; then func_80031824(obj). */
-void func_80108590(StgRec *obj) {
+/* Mode slot 2 (release) of the roaming actor (st05 D_80130A44): with f0C set, clears f08 of the child linked at sub.u38.link, then
+ * returns the record to the object pool (func_80031824). */
+void Stg_roamer_release(StgRec *obj) {
     if (*(s8 *)((u8 *)obj + 0xC) != 0) { /* PS1-layout */
         PS1_P(u8, *(u32 *)((u8 *)obj + 0x380))[8] = 0; /* PS1-layout */
     }
@@ -1418,21 +1417,20 @@ void func_80108590(StgRec *obj) {
 }
 
 void func_80047148(void *, void *);
-/* State machine (states 0-3). State 0: sets the sub group (+0x348) f4 and f4E to 0x40, sub f6 = 0, f0C = 0, fAC = 0, f4C = 0x30, clears mask 0x02 of the sub flags; creates up to 6 effect records with func_80031618(), each kind 3,
- * f2 = 0x83 and f1C..f20 copied from the vector f180[i]; sets bytes 0xFB, 0x103, 0x107, 0x10B, 0x10F to 0xFF; func_80047148(obj, f180); falls into state 1. State 1: decrements sub f4; at <= 0 state = 2, else f46 = (f4C - f4) * 2;
- * falls into state 2. State 2: sets mask 0x02 of f00; steps sub f6 through 0..3 (mask 0x02 of f00 is cleared when f6E <= 0 and f6 wraps to 0); func_8002FEA4 with f46 * 0x10; subtracts 0x34 from pos.y around func_8004B414 (added back afterwards in every case); when its result has mask 0x1000: f0B++,
- * at 3 sub f4 = 0x16 and state 3, else state = 1 with f4C and f4E halved and sub f4 = f4E. State 3: toggles mask 0x02 of f00; decrements sub f4; below 0 sets mask 0x01 of the sub flags. */
-void func_801085CC(StgRec *obj) {
+/* Roaming actor behaviour f09 8 (st05 D_80130A50 entry 8): the defeat. Spawns up to six kind-3 effects at the f180 points, then
+ * bounces (moved by f4C/f4E, both halved at each landing, hit mask 0x1000) until the third landing, blinks (f00 mask 0x02 toggled) for
+ * sub.f4 frames and sets group flag 0x01; Stg_roamer_step then frees the record. */
+void Stg_roamer_defeat(StgRec *obj) {
     StgSub *sub = (StgSub *)((u8 *)obj + 0x348); /* PS1-layout: the StgSub tail of the record */
     StgFx *fx;
     /* NEEDED (formlint): local `i`: s16 -> s32: 46 differing lines, size 700 -> 696 B. */
     s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
-    u32 t1; /* codegen: one temporary per state, as the original has (a shared one takes another register) */
-    u32 t2;
-    u32 t3;
-    /* NEEDED (formlint): local `y`: u16 -> u32: 2 differing lines. */
-    /* NEEDED (formlint): local `y`: u16 -> s32: 2 differing lines. */
-    u16 y; /* NEEDED: `y` stays u16: as u32 it changes 2 differing lines */
+    u32 timer; /* codegen: one temporary per state, as the original has (a shared one takes another register) */
+    u32 cycle;
+    u32 blink_left;
+    /* NEEDED (formlint): local `pos_y`: u16 -> u32: 2 differing lines. */
+    /* NEEDED (formlint): local `pos_y`: u16 -> s32: 2 differing lines. */
+    u16 pos_y; /* NEEDED: `pos_y` stays u16: as u32 it changes 2 differing lines */
 
     switch (obj->state) {
     case 0:
@@ -1465,28 +1463,28 @@ void func_801085CC(StgRec *obj) {
         func_80047148(obj, obj->f180);
         /* fall through */
     case 1:
-        t1 = *(u16 *)&sub->f4 - 1;
-        *(u16 *)&sub->f4 = t1;
-        if ((s32)(t1 << 16) <= 0) {
+        timer = *(u16 *)&sub->f4 - 1;
+        *(u16 *)&sub->f4 = timer;
+        if ((s32)(timer << 16) <= 0) {
             obj->state = 2;
         } else {
             /* NEEDED (formlint): cast `(u16)` removed (expression): 1 differing line. */
-            obj->f46 = ((u16)obj->f4C - (s32)t1) * 2;
+            obj->f46 = ((u16)obj->f4C - (s32)timer) * 2;
         }
         /* fall through */
     case 2:
         obj->f00 |= 2;
-        t2 = (*(u16 *)&sub->f6 + 1) & 3;
-        *(u16 *)&sub->f6 = t2;
+        cycle = (*(u16 *)&sub->f6 + 1) & 3;
+        *(u16 *)&sub->f6 = cycle;
         if (obj->f6E <= 0) {
-            if (t2 == 0) {
+            if (cycle == 0) {
                 obj->f00 &= 0xFD;
             }
         }
         func_8002FEA4((u8 *)obj, 0, obj->f46 * 0x10, 0);
-        y = obj->pos.y - 0x34;
-        *(u16 *)&obj->pos.y = y;
-        obj->f20 = (u32)y << 16;
+        pos_y = obj->pos.y - 0x34;
+        *(u16 *)&obj->pos.y = pos_y;
+        obj->f20 = (u32)pos_y << 16;
         if (func_8004B414((u8 *)obj) & 0x1000) {
             obj->f0B++;
             if (obj->f0B == 3) {
@@ -1502,23 +1500,24 @@ void func_801085CC(StgRec *obj) {
                 sub->f4 = obj->f4E;
             }
         }
-        y = obj->pos.y + 0x34;
-        *(u16 *)&obj->pos.y = y;
-        obj->f20 = (u32)y << 16;
+        pos_y = obj->pos.y + 0x34;
+        *(u16 *)&obj->pos.y = pos_y;
+        obj->f20 = (u32)pos_y << 16;
         return;
     case 3:
         obj->f00 ^= 2;
-        t3 = *(u16 *)((u8 *)obj + 0x34C) /* PS1-layout: sub.f4 */ - 1;
-        *(u16 *)((u8 *)obj + 0x34C) /* PS1-layout: sub.f4 */ = t3;
-        if ((s32)(t3 << 16) < 0) {
+        blink_left = *(u16 *)((u8 *)obj + 0x34C) /* PS1-layout: sub.f4 */ - 1;
+        *(u16 *)((u8 *)obj + 0x34C) /* PS1-layout: sub.f4 */ = blink_left;
+        if ((s32)(blink_left << 16) < 0) {
             obj->sub.flags |= 1;
         }
         return;
     }
 }
 
-/* State 0: sub (+0x348) f4 = 0x78, state = 1, fAC = 0; falls into state 1. State 1: decrements sub f4; below 0 sets mask 0x01 of the sub flags. */
-void func_80108888(StgRec *obj) {
+/* Roaming actor behaviour f09 0 (st05 D_80130A50 entry 0): stands still. Phase 0 sets the timer sub.f4 = 0x78 frames and animation
+ * fAC 0; phase 1 counts it down and, once negative, sets group flag 0x01 so Stg_roamer_step picks the next behaviour. */
+void Stg_roamer_idle(StgRec *obj) {
     StgSub *sub;
     /* NEEDED (formlint): local `countdown`: s16 -> s32: 11 differing lines, size 108 -> 100 B. */
     s16 countdown;
@@ -1697,16 +1696,16 @@ void Stg_actor_chase_player(StgRec *obj) {
     }
 }
 
-/* State 0: state = 1, f44 = 0xC, f66 = 0x18, fAC = 9, word at +0x37C = 0x80000 when f0C != 0 else 0x8000; falls into state 1. State 1: when mask 0x10 of the sub flags is clear, sets mask 0x01 and returns;
- * turn = |func_80031BEC(pos, Player_work pos, f56, f66)|; when turn < 0x10 and f80 < the word at sub +0x34: f09 = 7 (f0C == 0) or 6, fAC = fAD, state and f0B = 0, return. Otherwise f56 += func_80031BEC(player pos, pos, f56, f66) (mod 0x1000),
- * func_8002FEA4(rec, f44 * 0x10, 0, 0), hit = func_8004B414, pos.y = func_80048E6C; pos.y - pos2.y >= 0x11: f09 = 0xC, state and f0B = 0, pos and fix restored from pos2/fix2, return; hit has mask 0xF00: f56 += 0x800, return;
- * when the sub halfword f2 & 0x1FF is 0: f09 = 0xA, state and f0B = 0. */
-void func_80108DFC(StgRec *obj) {
+/* Roaming actor behaviour f09 3 (st05 D_80130A50 entry 3): walks toward the player (speed f44 0xC, turn f66 0x18). Near and facing
+ * them it starts f09 7 (Stg_roamer_leap_attack) or, with a child (f0C), f09 6 (Stg_roamer_launch_child); a drop of 0x11 or more ahead
+ * gives f09 0xC (Stg_roamer_jump_off_ledge), a wall (hit mask 0x0F00) turns it round, and 1 frame in 512 at random gives f09 0xA
+ * (Stg_roamer_hop_forward). */
+void Stg_roamer_approach_player(StgRec *obj) {
     PL_WORK *pl;
     StgTail348 *sub;
     s32 hit;
     s32 turn; /* s32 holding the s16 result: an s16 local costs a move in the abs */
-    s32 y;
+    s32 ground_y;
 
     sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout: the tail of the record */
     pl = (PL_WORK *)D_800B51B0;
@@ -1746,9 +1745,9 @@ void func_80108DFC(StgRec *obj) {
         obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos, obj->f56, obj->f66)) & 0xFFF;
         func_8002FEA4((u8 *)obj, obj->f44 * 0x10, 0, 0);
         hit = func_8004B414((u8 *)obj);
-        y = func_80048E6C((u8 *)obj);
-        obj->pos.y = y;
-        obj->f20 = (u32)y << 16;
+        ground_y = func_80048E6C((u8 *)obj);
+        obj->pos.y = ground_y;
+        obj->f20 = (u32)ground_y << 16;
         if (obj->pos.y - ((StgMove *)obj)->pos2.y >= 0x11) {
             obj->f09 = 0xC;
             STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
@@ -1768,8 +1767,10 @@ void func_80108DFC(StgRec *obj) {
     }
 }
 
-/* State 0: state = 1, fAC = 1, f350 = 0. State 1: decrements sub f4; below 0 sets mask 0x01 of the sub flags and returns; otherwise f56 = (f56 + f66) & 0xFFF. */
-void func_80109028(StgRec *obj) {
+/* Roaming actor behaviour f09 4 (st05 D_80130A50 entry 4): turns on the spot. Phase 0 sets animation fAC 1 and clears f350; phase
+ * 1 adds the turn speed f66 to the heading f56 (12 bits) each frame until the timer sub.f4 goes negative, then sets group flag
+ * 0x01 (behaviour done). */
+void Stg_roamer_spin(StgRec *obj) {
     StgSub *sub;
     /* NEEDED (formlint): local `cnt`: u16 -> u32: 1 differing line. */
     /* NEEDED (formlint): local `cnt`: u16 -> s32: 1 differing line. */
@@ -1825,13 +1826,10 @@ void Stg_turn_relative_to_player(StgRec *record) {
     record->f56 = (record->f56 + turn_step) & 0xFFF;
 }
 
-/* Switch on state, with fallthrough. 0: sub f4 = 0xF (sub = the block at +0x348), fAC = 0x30,
- * state = 1, f350 = 0, and falls into 1 in the same call. 1: f4 -= 1; while (s16)f4 >= 0 it
- * stops; once negative, on the linked object whose address is at +0x38 of the block: f08 = 0,
- * f64 = record->f56, word at +0x9C = 0x20, word at +0xA0 = 0x10; then record f0C = 0, f4 = 8,
- * state = 2, and falls into 2. 2: f4 -= 1; when (s16)f4 < 0, flags |= 1 (halfword at the start
- * of the block). */
-void func_80109198(StgRec *record) {
+/* Roaming actor behaviour f09 6 (st05 D_80130A50 entry 6): lets go of the child it carries. Phase 0: animation fAC 0x30 for 0xF
+ * frames. Then the child at sub.u38.link gets f08 0, the parent's heading f56 as its f64 and the speeds +0x9C = 0x20, +0xA0 =
+ * 0x10; the parent clears f0C (no child any more), waits 8 frames and sets group flag 0x01. */
+void Stg_roamer_launch_child(StgRec *record) {
     StgTail348 *sub = (StgTail348 *)((u8 *)record + 0x348); /* PS1-layout */
     StgRec *obj;
 
@@ -1866,13 +1864,12 @@ void func_80109198(StgRec *record) {
     }
 }
 
-/* When the word at +0x35C has mask 0x02000000, f350 = 0. State 0: sub (+0x348) f4 = 0xF, fAC = 0x15, state = 1. State 1: counts sub f4 down; below 0: state = 2, fAC = 0x18, f44 = 0xF, sub f4 = 0xF, sub f8 = byte 0xA of the record
- * D_80098844[f02] points to; falls into state 2. State 2: counts f4 down; f44 = 0 when the word at sub +0x14 has mask 0x02000000; f46 = (8 - f4) * 4; func_8002FEA4(rec, f44 * 0x10, ((8 - f4) << 18) >> 12, 0); func_8004B414: when 0 returns, else mask 0xF00 sets f44 = 0;
- * mask 0x1000: sub f4 = 0xF, sub f8 = 0, fAC = 0x17, state = 3. State 3: counts f4 down; below 0: state = 4, f4 = 0x12, fAC = 0x23, else f44 decrements while nonzero; func_8002FEA4(rec, f44 * 0x10, 0, 0), func_8004B414,
- * pos.y = func_80048E6C(rec); when pos.y - pos2.y >= 0x11: pos and fix restored from pos2/fix2. State 4: counts f4 down; below 0 sets mask 0x01 of the sub flags. */
-void func_80109288(StgRec *obj) {
-    StgTail348 *s = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
-    s32 t;
+/* Roaming actor behaviour f09 7 (st05 D_80130A50 entry 7): the leap attack. A crouch (animation 0x15, 15 frames), then a leap forward
+ * (speed f44 0xF, the vertical speed f46 = 8 - timer) carrying the attack value sub.f8 (byte 0xA of the kind record D_80098844[f02]);
+ * the landing (hit mask 0x1000) clears it and, after the recovery (animation 0x23), sets group flag 0x01. */
+void Stg_roamer_leap_attack(StgRec *obj) {
+    StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
+    s32 rise;
     s32 hit;
     s32 ground;
 
@@ -1881,30 +1878,30 @@ void func_80109288(StgRec *obj) {
     }
     switch (obj->state) {
     case 0:
-        s->f4 = 0xF;
+        sub->f4 = 0xF;
         obj->fAC = 0x15;
         obj->state = 1;
         /* fallthrough */
     case 1:
-        s->f4 = s->f4 - 1;
-        if (s->f4 >= 0) {
+        sub->f4 = sub->f4 - 1;
+        if (sub->f4 >= 0) {
             return;
         }
         obj->state = 2;
         obj->fAC = 0x18;
         obj->f44 = 0xF;
-        s->f4 = 0xF;
-        ((StgSubTail *)s)->f8 = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0xA]; /* PS1-layout: byte +0xA of the selected record */
+        sub->f4 = 0xF;
+        ((StgSubTail *)sub)->f8 = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0xA]; /* PS1-layout: byte +0xA of the selected record */
         /* fallthrough */
     case 2:
-        s->f4 = s->f4 - 1;
-        if (*(u32 *)((u8 *)s + 0x14) /* PS1-layout */ & 0x02000000) {
+        sub->f4 = sub->f4 - 1;
+        if (*(u32 *)((u8 *)sub + 0x14) /* PS1-layout */ & 0x02000000) {
             obj->f44 = 0;
         }
         /* NEEDED (formlint): cast `(u16)` removed (expression): 1 differing line. */
-        t = 8 - (u16)s->f4;
-        obj->f46 = t * 4;
-        func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)t << 18) >> 12, 0);
+        rise = 8 - (u16)sub->f4;
+        obj->f46 = rise * 4;
+        func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)rise << 18) >> 12, 0);
         hit = func_8004B414((u8 *)obj);
         if (hit == 0) {
             return;
@@ -1913,17 +1910,17 @@ void func_80109288(StgRec *obj) {
             obj->f44 = 0;
         }
         if (hit & 0x1000) {
-            s->f4 = 0xF;
-            ((StgSubTail *)s)->f8 = 0;
+            sub->f4 = 0xF;
+            ((StgSubTail *)sub)->f8 = 0;
             obj->fAC = 0x17;
             obj->state = 3;
         }
         return;
     case 3:
-        s->f4 = s->f4 - 1;
-        if (s->f4 < 0) {
+        sub->f4 = sub->f4 - 1;
+        if (sub->f4 < 0) {
             obj->state = 4;
-            s->f4 = 0x12;
+            sub->f4 = 0x12;
             obj->fAC = 0x23;
         } else if (obj->f44 != 0) {
             obj->f44 = obj->f44 - 1;
@@ -1940,17 +1937,17 @@ void func_80109288(StgRec *obj) {
         ((StgMove *)obj)->fix = ((StgMove *)obj)->fix2;
         return;
     case 4:
-        s->f4 = s->f4 - 1;
-        if (s->f4 < 0) {
-            s->flags |= 1;
+        sub->f4 = sub->f4 - 1;
+        if (sub->f4 < 0) {
+            sub->flags |= 1;
         }
         return;
     }
 }
 
-/* State 0: sub (+0x348) f4 = 0xA, state = 1, fAC = 0x20, f350 = 0, f110 = 7, clears mask 0x08 of the sub flags; falls into state 1. State 1: decrements sub f4; below 0: f4 = 0xA, fAC = 8, f110 = 6; in either case falls into state 2.
- * State 2: decrements sub f4; below 0 sets masks 0x01 and 0x08 of the sub flags. */
-void func_80109510(StgRec *obj) {
+/* Roaming actor behaviour f09 9 (st05 D_80130A50 entry 9), which Stg_roamer_check_hit picks for a hit below the knock-back threshold:
+ * the flinch. Animation 0x20 for 10 frames, then 8 for 10 more (f110 7, then 6), then group flags 0x01 and 0x08. */
+void Stg_roamer_flinch(StgRec *obj) {
     StgSub *sub;
     /* NEEDED (formlint): local `initial_countdown`: s16 -> s32: 6 differing lines, size 208 -> 204 B. */
     s16 initial_countdown;
@@ -1986,11 +1983,11 @@ void func_80109510(StgRec *obj) {
     }
 }
 
-/* The same function as st03's func_80106950 (identical asm: tools/families.py). */
-/* Updates the actor and its linked record as the movement and animation advance.
- * Drives the actor with func_8002FEA4 and uses the collision result from func_8004B414
- * to adjust velocity and advance the state. */
-void func_801095E0(StgRec *obj) {
+/* Roaming actor behaviour f09 0xA (st05 D_80130A50 entry 10): a hop forward along the heading (speed f44 0xD, vertical speed f46 from
+ * -0x18) after a 4-frame hold, ending at the landing (hit mask 0x1000; animation 0x23) with group flags 0x01 and 0x08.
+ * Stg_roamer_check_hit picks it, turned away from the hit, as the knock-back from behind; Stg_roamer_approach_player picks it at
+ * random. */
+void Stg_roamer_hop_forward(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 hit;
     s32 velocity_step;
@@ -2064,25 +2061,24 @@ void func_801095E0(StgRec *obj) {
     }
 }
 
-/* State 0: sub (+0x348) f4 = 4, f6 = 0, f8 = 0, clears mask 0x08 of the sub flags; state = 1, fAC = 0x25, f44 = -0xB, f46 = -0x18, f110 = 7, f56 &= 0xFFF; when f0C != 0 the linked record (sub link pointer) gets f08 = 0,
- * f64 = (f56 + 0x800) & 0xFFF, f9C = 0x20, fA0 = 0x10 and this record's f0C = 0; falls into state 1. State 1: decrements sub f4; while >= 0 and < 2 calls func_8002FEA4(rec, f44, f46, 0) and func_8004B414; below 0: f4 = 0xB, state = 2, fAC = 0x26 and falls into state 2.
- * State 2: f4 counts down, f46 = (8 - f4) * 8, func_8002FEA4(rec, f44 * 0x10, ((8 - f4) << 19) >> 12, 0), hit = func_8004B414; hit with mask 0xF00 sets f44 = 0; hit with mask 0x1000 and f4 <= 0: f4 = 0x26, state = 3, fAC = 0x27.
- * State 3: counts f4 down; below 0: f4 = 0x11, state = 4, fAC = 0x28 and falls into state 4. State 4: counts f4 down; below 0 sets masks 0x01 and 0x08 of the sub flags and f110 = 6. After the switch: sets mask 0x02 of f00, steps sub f6 through 0..3, and clears mask 0x02 of f00 when f6E <= 0 and f6 is 0. */
-void func_8010984C(StgRec *obj) {
-    StgTail348 *s = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
-    /* NEEDED (formlint): local `t`: u16 -> u32: 1 differing line. */
-    /* NEEDED (formlint): local `t`: u16 -> s32: 1 differing line. */
-    u16 t; /* narrow: case 1 stores the counter and tests the halfword of the register (sll/sra), where an s32 stores from another register */
-    s32 t2;
-    s32 d;
+/* Roaming actor behaviour f09 0xB (st05 D_80130A50 entry 11): a hop backward (speed f44 -0xB, vertical speed f46 from -0x18),
+ * releasing a carried child (f0C) first, ending at the landing (hit mask 0x1000; animations 0x25 to 0x28) with group flags 0x01 and
+ * 0x08. Stg_roamer_check_hit picks it, facing the hit, as the knock-back from the front. */
+void Stg_roamer_hop_back(StgRec *obj) {
+    StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
+    /* NEEDED (formlint): local `timer`: u16 -> u32: 1 differing line. */
+    /* NEEDED (formlint): local `timer`: u16 -> s32: 1 differing line. */
+    u16 timer; /* narrow: case 1 stores the counter and tests the halfword of the register (sll/sra), where an s32 stores from another register */
+    s32 air_timer;
+    s32 rise;
     s32 hit;
 
     switch (obj->state) {
     case 0:
-        s->f4 = 4;
-        s->f6 = 0;
-        ((StgSubTail *)s)->f8 = 0;
-        s->flags &= 0xFFF7;
+        sub->f4 = 4;
+        sub->f6 = 0;
+        ((StgSubTail *)sub)->f8 = 0;
+        sub->flags &= 0xFFF7;
         obj->state = 1;
         obj->fAC = 0x25;
         obj->f44 = -0xB;
@@ -2095,36 +2091,36 @@ void func_8010984C(StgRec *obj) {
             /* the linked object's address is read again at each store, as the original does (a local would be loaded once) */
             /* NEEDED (formlint): reread `s->u38.link` x4 cached in a new local of the field's own type: 19
              * differing lines, size 664 -> 652 B. */
-            PS1_P(StgRec, s->u38.link)->f08 = 0;
-            PS1_P(StgRec, s->u38.link)->f64 = ((u16)obj->f56 + 0x800) & 0xFFF;
-            PS1_P(StgRec, s->u38.link)->f9C = 0x20;
-            PS1_P(StgRec, s->u38.link)->fA0 = 0x10;
+            PS1_P(StgRec, sub->u38.link)->f08 = 0;
+            PS1_P(StgRec, sub->u38.link)->f64 = ((u16)obj->f56 + 0x800) & 0xFFF;
+            PS1_P(StgRec, sub->u38.link)->f9C = 0x20;
+            PS1_P(StgRec, sub->u38.link)->fA0 = 0x10;
             obj->f0C = 0;
         }
         /* fallthrough */
     case 1:
-        t = s->f4 - 1;
-        s->f4 = t;
+        timer = sub->f4 - 1;
+        sub->f4 = timer;
         /* NEEDED (formlint): cast `(s16)` removed (expression): 12 differing lines, size 664 -> 636 B. */
-        if ((s16)t >= 0) {
+        if ((s16)timer >= 0) {
             /* NEEDED (formlint): cast `(s16)` removed (expression): 10 differing lines, size 664 -> 668 B. */
-            if ((s16)t < 2) {
+            if ((s16)timer < 2) {
                 func_8002FEA4((u8 *)obj, obj->f44, obj->f46, 0);
                 func_8004B414((u8 *)obj);
             }
             break;
         }
-        s->f4 = 0xB;
+        sub->f4 = 0xB;
         obj->state = 2;
         obj->fAC = 0x26;
         /* fallthrough */
     case 2:
         /* NEEDED (formlint): cast `(u16)` removed (expression): 1 differing line. */
-        t2 = (u16)s->f4 - 1;
-        d = 8 - t2;
-        s->f4 = t2;
-        obj->f46 = d * 8;
-        func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)d << 19) >> 12, 0);
+        air_timer = (u16)sub->f4 - 1;
+        rise = 8 - air_timer;
+        sub->f4 = air_timer;
+        obj->f46 = rise * 8;
+        func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)rise << 19) >> 12, 0);
         hit = func_8004B414((u8 *)obj);
         if (hit == 0) {
             break;
@@ -2132,86 +2128,85 @@ void func_8010984C(StgRec *obj) {
         if (hit & 0xF00) {
             obj->f44 = 0;
         }
-        if ((hit & 0x1000) && s->f4 <= 0) {
-            s->f4 = 0x26;
+        if ((hit & 0x1000) && sub->f4 <= 0) {
+            sub->f4 = 0x26;
             obj->state = 3;
             obj->fAC = 0x27;
         }
         break;
     case 3:
-        s->f4 = s->f4 - 1;
-        if (s->f4 >= 0) {
+        sub->f4 = sub->f4 - 1;
+        if (sub->f4 >= 0) {
             break;
         }
-        s->f4 = 0x11;
+        sub->f4 = 0x11;
         obj->state = 4;
         obj->fAC = 0x28;
         /* fallthrough */
     case 4:
-        s->f4 = s->f4 - 1;
-        if (s->f4 >= 0) {
+        sub->f4 = sub->f4 - 1;
+        if (sub->f4 >= 0) {
             break;
         }
-        s->flags |= 1;
+        sub->flags |= 1;
         obj->f110 = 6;
-        s->flags |= 8;
+        sub->flags |= 8;
         break;
     }
     obj->f00 |= 2;
     /* NEEDED (formlint): reread `s->f6` x2 cached in a new local of the field's own type: 4 differing lines. */
-    s->f6 = (s->f6 + 1) & 3;
+    sub->f6 = (sub->f6 + 1) & 3;
     if (obj->f6E <= 0) {
-        if (s->f6 == 0) {
+        if (sub->f6 == 0) {
             obj->f00 &= 0xFD;
         }
     }
 }
 
-/* State 0: sub (+0x348) f4 = 5, f8 = 0, state = 1, fAC = 0x10, f44 = 8, f46 = -0xE. State 1: counts f4 down; below 0: f4 = 0xE, state = 2, fAC = 0x11. State 2: counts f4 down; below 0: state = 3, f44 = 0, else f46 = (7 - f4) * 2.
- * State 3 (state 2 runs on into this code too): only when the state is 3, f4 counts down again and f46 = (7 - f4) * 2; then, in states 2 and 3, func_8002FEA4(rec, f44 * 0x10, f46 * 0x10, 0); hit = func_8004B414 (zero: return; mask 0xF00: f44 = 0; needs mask 0x1000 to go on). When sub halfword f2 & 0xF is 0:
- * f4 = 0xE, state = 4, fAC += 3, when f0C != 0 the linked record (sub link pointer) gets f08 = 0, f64 = (f56 + 0x800) & 0xFFF, f9C = 0x20, fA0 = 0x10 and this record's f0C = 0; f110 = 7 in either case; else f4 = 7, state = 5, fAC += 2.
- * State 4: counts f4 down; below 0: f110 = 6, f4 = 0x26, state = 5, fAC = 0x28. State 5: counts f4 down; below 0 sets mask 0x01 of the sub flags. */
-void func_80109AE4(StgRec *obj) {
-    StgTail348 *s = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
+/* Roaming actor behaviour f09 0xC (st05 D_80130A50 entry 12), which Stg_roamer_approach_player picks at a drop ahead: jumps forward
+ * off the ledge (offset (8, -14), slid in over 14 frames) and moves until it lands (hit mask 0x1000; 0x0F00 stops the forward part),
+ * releasing a carried child, then sets group flag 0x01. */
+void Stg_roamer_jump_off_ledge(StgRec *obj) {
+    StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 hit;
 
     switch (obj->state) {
     case 0:
-        s->f4 = 5;
-        ((StgSubTail *)s)->f8 = 0;
+        sub->f4 = 5;
+        ((StgSubTail *)sub)->f8 = 0;
         obj->state = 1;
         obj->fAC = 0x10;
         obj->f44 = 8;
         obj->f46 = -0xE;
         /* fallthrough */
     case 1:
-        s->f4 = s->f4 - 1;
-        if (s->f4 >= 0) {
+        sub->f4 = sub->f4 - 1;
+        if (sub->f4 >= 0) {
             return;
         }
-        s->f4 = 0xE;
+        sub->f4 = 0xE;
         obj->state = 2;
         obj->fAC = 0x11;
         /* fallthrough */
     case 2: {
         /* NEEDED (formlint): cast `(u16)` removed (expression): 1 differing line. */
-        s32 v = (u16)s->f4 - 1;
-        s->f4 = v;
+        s32 timer = (u16)sub->f4 - 1;
+        sub->f4 = timer;
         /* NEEDED (formlint): cast `(s16)` removed (expression): 8 differing lines, size 608 -> 604 B. */
-        if ((s16)v < 0) {
+        if ((s16)timer < 0) {
             obj->state = 3;
             obj->f44 = 0;
         } else {
-            obj->f46 = (7 - v) * 2;
+            obj->f46 = (7 - timer) * 2;
         }
     }
         /* fallthrough */
     case 3:
         if (obj->state == 3) {
             /* NEEDED (formlint): cast `(u16)` removed (expression): 1 differing line. */
-            s32 v = (u16)s->f4 - 1;
-            s->f4 = v;
-            obj->f46 = (7 - v) * 2;
+            s32 timer = (u16)sub->f4 - 1;
+            sub->f4 = timer;
+            obj->f46 = (7 - timer) * 2;
         }
         func_8002FEA4((u8 *)obj, obj->f44 * 0x10, obj->f46 * 0x10, 0);
         hit = func_8004B414((u8 *)obj);
@@ -2224,53 +2219,54 @@ void func_80109AE4(StgRec *obj) {
         if (!(hit & 0x1000)) {
             return;
         }
-        if (!(*(u16 *)&s->f2 & 0xF)) {
-            s->f4 = 0xE;
+        if (!(*(u16 *)&sub->f2 & 0xF)) {
+            sub->f4 = 0xE;
             obj->state = 4;
             obj->fAC += 3;
             if (obj->f0C != 0) {
-                StgRec *o;
+                StgRec *link;
                 /* s->u38.link is read again for each store, as the original does: one pointer for all four stores changes 17 listing lines and the size */
                 /* NEEDED (formlint): reread `s->u38.link` x4 cached in a new local of the field's own type: 17
                  * differing lines, size 608 -> 596 B. */
-                PS1_P(StgRec, s->u38.link)->f08 = 0;
-                o = PS1_P(StgRec, s->u38.link);
-                o->f64 = (obj->f56 + 0x800) & 0xFFF;
-                o = PS1_P(StgRec, s->u38.link);
-                o->f9C = 0x20;
-                o = PS1_P(StgRec, s->u38.link);
-                o->fA0 = 0x10;
+                PS1_P(StgRec, sub->u38.link)->f08 = 0;
+                link = PS1_P(StgRec, sub->u38.link);
+                link->f64 = (obj->f56 + 0x800) & 0xFFF;
+                link = PS1_P(StgRec, sub->u38.link);
+                link->f9C = 0x20;
+                link = PS1_P(StgRec, sub->u38.link);
+                link->fA0 = 0x10;
                 obj->f0C = 0;
             }
             obj->f110 = 7;
             return;
         }
-        s->f4 = 7;
+        sub->f4 = 7;
         obj->state = 5;
         obj->fAC += 2;
         return;
     case 4:
-        s->f4 = s->f4 - 1;
-        if (s->f4 >= 0) {
+        sub->f4 = sub->f4 - 1;
+        if (sub->f4 >= 0) {
             return;
         }
         obj->f110 = 6;
-        s->f4 = 0x26;
+        sub->f4 = 0x26;
         obj->state = 5;
         obj->fAC = 0x28;
         /* fallthrough */
     case 5:
-        s->f4 = s->f4 - 1;
-        if (s->f4 < 0) {
-            s->flags |= 1;
+        sub->f4 = sub->f4 - 1;
+        if (sub->f4 < 0) {
+            sub->flags |= 1;
         }
         break;
     }
 }
 
-/* State 0: sub (+0x348) f4 = 0xE, state = 1, f350 = 0, fAC = 0xC. State 1: counts f4 down; below 0: f4 = (sub halfword at +2 & 0x1F) + 8, state = 2, fAC = 0xD. State 2: counts f4 down; below 0: f4 = 7, state = 3, fAC = 0xE.
- * State 3: counts f4 down; below 0 sets mask 0x01 of the sub flags. Each state runs on into the next one's test only when its own count has expired. Afterwards, when mask 0x10 of the sub flags is set: f0D = 0 and mask 0x01 is set. */
-void func_80109D44(StgRec *obj) {
+/* Roaming actor behaviour f09 0xD (st05 D_80130A50 entry 13): rests on the spot through three timed animations (0xC for 14 frames, 0xD
+ * for 8 to 39 at random, 0xE for 7), then sets group flag 0x01; group flag 0x10 cuts it short with f0D = 0. Stg_roamer_step repeats it
+ * f0D times. */
+void Stg_roamer_rest(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
 
     switch (obj->state) {
@@ -2309,12 +2305,10 @@ void func_80109E70(StgRec *obj) {
     obj->f00 &= 0xFD;
 }
 
-/* Entry 16 of the handler table D_80130A50 (see func_80108324): a stage object that rises and then drops. Argument: the object.
- * State 1 sets flag 2, the animation byte fAC = 0x11, an eight-frame countdown in sub f4 and clears sub f8, sets the bytes +0x10B and
- * +0x10F to -1; states 1 and 2 raise y by 4 a frame until the countdown is below 0, then state 3 (fAC = 0xA) waits. State 4 starts the
- * drop: fAC = 0x11 and eight frames at +8 a frame; after it state 6 and flag 2 is cleared. States 0 and 3 do nothing. What object this
- * is was not seen. */
-void func_80109E84(StgRec *obj) {
+/* Roaming actor behaviour f09 0x10 (st05 D_80130A50 entry 16), driven from outside through its phase: phase 1 shows it (f00 mask 0x02)
+ * and rises 4 a frame for 8 frames (animation 0x11), stopping in phase 3; phase 4 drops it 8 a frame for 8 frames and hides it again
+ * in phase 6. Phases 0 and 3 wait. */
+void Stg_roamer_rise_and_drop(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
 
     switch (obj->state) {
@@ -2354,11 +2348,10 @@ void func_80109E84(StgRec *obj) {
     }
 }
 
-/* The same function as st03's func_801072F4 (identical asm: tools/families.py). */
-/* Allocates a linked record with func_80031518 and keeps its position relative to the actor
- * as the actor turns toward the player. Sets the linked record's heading from the actor
- * and advances the actor's own position and animation. */
-void func_80109F84(StgRec *obj) {
+/* Roaming actor behaviour f09 0x11 (st05 D_80130A50 entry 17): takes a child from the pool (func_80031518; none: f09 0xF) and lifts
+ * it, rising 4 a frame for 15 frames while turning toward the player with the child 0x64 above, then throws it along the heading
+ * (child f08 0, f9C 0x18, fA0 8) and drops back 8 a frame; ends in f09 0xF with f0D = 1. */
+void Stg_roamer_throw_child(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 countdown;
 
@@ -2438,11 +2431,10 @@ void func_80030934(u8 *, u8 *, s32, s32);
 extern u32 D_80138094;
 extern u32 D_801380A0[];
 
-/* obj = the record at D_80138094; the target is the record D_801380A0[f0E]. State 0: state = 1, fAC = 0x30, bytes 0x10B and 0x10F = 0xFF, sub (+0x348) f4 = 0xF, f0D = 0, f350 = 0, sets mask 0x02 of f00, obj f09 = 5 and state/f0B = 0; falls into state 1.
- * State 1: counts f4 down; while >= 0: f56 += func_80031BEC(pos, target pos, f56, 0x40), pos.y -= 4, obj pos = (pos.x, pos.y - 0x50, pos.z) with its f1C/f20/f24 words and f56 = f56. Below 0: state = 2, f0C = 0, f4 = 8, obj f09 = 2 and state/f0B = 0;
- * the target's vector at +0xC4 = its f180[0] with the halfword at +0xC6 minus 0x140; func_80030934(obj, target, 0x18, 0); clears mask 0x40 of f0F of the record D_801380A0[target f0D] names; falls into state 2. State 2: counts f4 down; below 0: state = 3, fAC = 0x11, f4 = 8; falls into state 3.
- * State 3: counts f4 down; below 0: f09 = 0xF, state/f0B = 0, f0D = 1, clears mask 0x02 of f00; otherwise pos.y += 8. */
-void func_8010A21C(StgRec *record) {
+/* Roaming actor behaviour f09 0x12 (st05 D_80130A50 entry 18): as Stg_roamer_throw_child with the companion record D_80138094 in place
+ * of a pool child. It lifts it 0x50 above while turning toward the record D_801380A0[f0E], aims it there (func_80030934, speed 0x18)
+ * and drops back; ends in f09 0xF with f0D = 1. */
+void Stg_roamer_throw_companion(StgRec *record) {
     StgRec *obj;
     StgSub *sub;
     StgRec *tgt;
@@ -2577,18 +2569,19 @@ s32 Stg_drift_pick_weighted(StgRec *obj) {
 }
 
 extern SVECTOR D_80100384;
-/* Returns 1. Works only when the low 24 bits of the word at +0x35C are nonzero and any of mask 0x38000000 of that word is set. Then: with f6E <= 0, clears mask 0x04 and sets mask 0x08 of the sub flags and takes the step from byte 9 of the record D_80098844[f02]
- * points to; with mask 0x08 of the sub flags set, f352 += step; when mask 0x20000000 of the word at +0x35C is set, or f352 >= that byte, or pos.y != func_80048E6C(rec): turns toward the point at tail +0x1C, using func_80031198 from pos
- * (if mask 0x0001 of the halfword at tail +0x22 is set) or from the vector D_80100384, giving f09 = 0xA or 0xB with f56 set from the bearing (+0x800 on the opposite side), and tail fA = 0; otherwise f09 = 9. Then, when mask 0x08 of the sub flags is set, state/f0B = 0. Finally, whether or not mask 0x08 is set, f15E = 0x7FFF. */
-s32 func_8010A608(StgRec *obj) {
+/* Hit check of the roaming actor, run by Stg_roamer_step while group flag 0x04 is set; returns 1. On damage this frame (the low 24
+ * bits of the +0x35C word, a kind in mask 0x38000000) with group flag 0x08 set it adds it to f352: a strong hit (0x20000000), f352
+ * reaching the knock-back threshold (byte 9 of D_80098844[f02]) or being off the ground gives f09 0xA (Stg_roamer_hop_forward) or 0xB
+ * (Stg_roamer_hop_back) by the side of the hit, else the flinch f09 9. Hit points at 0 or less clear flag 0x04 and set 0x08. */
+s32 Stg_roamer_check_hit(StgRec *obj) {
     SVECTOR reference_pos = D_80100384;
     u32 flags = *(u32 *)((u8 *)obj + 0x35C); /* PS1-layout: a word over f35C and f35E */
     u32 step = flags & 0x00FFFFFF; /* the low 24 bits of the word: a step count, not an OT link */
-    u8 *s2 = (u8 *)obj + 0x348; /* PS1-layout: the tail group, which the compiler reaches through a register */
-    u32 n;
-    s32 a;
-    /* NEEDED (formlint): local `m`: s16 -> s32: 8 differing lines, size 524 -> 512 B. */
-    s16 m; /* narrow copy of the bearing, kept for the match (a separate register) */
+    u8 *tail = (u8 *)obj + 0x348; /* PS1-layout: the tail group, which the compiler reaches through a register */
+    u32 knock;
+    s32 bearing;
+    /* NEEDED (formlint): local `bearing16`: s16 -> s32: 8 differing lines, size 524 -> 512 B. */
+    s16 bearing16; /* narrow copy of the bearing, kept for the match (a separate register) */
 
     if (step != 0) {
         if (flags & 0x38000000) {
@@ -2601,38 +2594,38 @@ s32 func_8010A608(StgRec *obj) {
                 step = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[9];
             }
             if (obj->sub.flags & 8) {
-                n = obj->f352 + step;
-                obj->f352 = n;
+                knock = obj->f352 + step;
+                obj->f352 = knock;
                 if ((*(u32 *)((u8 *)obj + 0x35C) & 0x20000000) /* PS1-layout */
                     /* NEEDED (formlint): cast `(s16)` removed (expression): 5 differing lines. */
-                    || (s16)n >= (s32)PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[9]
+                    || (s16)knock >= (s32)PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[9]
                     || obj->pos.y != func_80048E6C((u8 *)obj)) {
-                    if (*(u16 *)(s2 + 0x22) & 1) { /* PS1-layout */
-                        a = func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)(s2 + 0x1C)); /* PS1-layout */
-                        m = a;
+                    if (*(u16 *)(tail + 0x22) & 1) { /* PS1-layout */
+                        bearing = func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)(tail + 0x1C)); /* PS1-layout */
+                        bearing16 = bearing;
                         /* NEEDED (formlint): cast `(s16)` removed (expression): 7 differing lines, size 524 -> 520
                          * B. */
-                        if ((((obj->f56 - (s16)a) + 0x400) & 0xFFF) < 0x800) {
+                        if ((((obj->f56 - (s16)bearing) + 0x400) & 0xFFF) < 0x800) {
                             obj->f09 = 0xB;
-                            obj->f56 = m;
+                            obj->f56 = bearing16;
                         } else {
                             obj->f09 = 0xA;
-                            obj->f56 = (a + 0x800) & 0xFFF;
+                            obj->f56 = (bearing + 0x800) & 0xFFF;
                         }
                     } else {
-                        a = func_80031198(&reference_pos, (SVECTOR *)(s2 + 0x1C)); /* PS1-layout */
-                        m = a;
+                        bearing = func_80031198(&reference_pos, (SVECTOR *)(tail + 0x1C)); /* PS1-layout */
+                        bearing16 = bearing;
                         /* NEEDED (formlint): cast `(s16)` removed (expression): 8 differing lines, size 524 -> 520
                          * B. */
-                        if (((((s16)a - obj->f56) + 0x400) & 0xFFF) < 0x800) {
+                        if (((((s16)bearing - obj->f56) + 0x400) & 0xFFF) < 0x800) {
                             obj->f09 = 0xA;
-                            obj->f56 = m;
+                            obj->f56 = bearing16;
                         } else {
                             obj->f09 = 0xB;
-                            obj->f56 = (a + 0x800) & 0xFFF;
+                            obj->f56 = (bearing + 0x800) & 0xFFF;
                         }
                     }
-                    ((StgSubTail *)s2)->fA = 0; /* PS1-layout */
+                    ((StgSubTail *)tail)->fA = 0; /* PS1-layout */
                 } else {
                     obj->f09 = 9;
                 }

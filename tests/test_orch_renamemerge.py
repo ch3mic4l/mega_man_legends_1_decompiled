@@ -653,3 +653,46 @@ def test_main_and_tableless_lists_rename_whole_elements_only(unit):
     assert not rm.sane(text, out.replace('"a func_80012345"', '"a Main_step"'), maps)
     if unit == "st1c":
         assert not rm.sane(text, out.replace('["func_80012345"', '["Main_step"'), maps)
+
+
+# --- m7-checkhard4 #4 (swfix m7-renamemerge2fix3 review P2, carried): a `#` comment and a newline between the tuple's comma and
+# the list's `[` still open a per-unit list, through the production entry point (mergetip.sh) and the in-memory checks ---------
+
+COMMENTED = 'x = func_80012345\nL = [("{unit}", # symbols for this unit\n     [{body}])]\n'
+
+
+@pytest.mark.parametrize("unit", ["main", "st1c"])
+def test_commented_opener_with_adjacent_literals_is_refused_through_mergetip(repo, unit):
+    """The carried probe: both sides rename func_80012345 to Main_step (main's table, the `x =` line); ours also renames the
+    adjacent-literal element, theirs adds an element on that line. Raw Git conflicts; the resolver must leave it open, never
+    merge `"Main_step" "_suffix"` (one element `func_80012345_suffix` to Python)."""
+    r, fake = repo
+    path = "tools/pc/configure_pc.py"
+    body = '"func_80012345" "_suffix"'
+    base = COMMENTED.format(unit=unit, body=body)
+    renamed = base.replace("x = func_80012345", "x = Main_step")
+    table = HDR + fn("Main_step", 0x80012345)
+    tip = history(r, {path: base},
+                  {MAIN: table, path: renamed.replace(body, '"Main_step" "_suffix"')},
+                  {MAIN: table, path: renamed.replace(body, body + ', "Other"')})
+    res = mergetip(r, fake, tip)
+    assert_open(r, res, path)
+
+
+def test_commented_opener_lists_are_found_and_checked():
+    """The in-memory side: list_spans() finds the body after a comment and a newline; apply() renames a whole element there
+    and refuses adjacent literals; sane() refuses a rewrite of a part of an adjacent literal."""
+    maps = {"main": {"func_80012345": "Main_step"}}
+    text = COMMENTED.format(unit="main", body='"func_80012345", "func_80012345_suffix"')
+    assert [u for _a, _b, u in rm.list_spans(text)] == ["main"]
+    out = rm.apply(text, maps)
+    assert out == 'x = Main_step\nL = [("main", # symbols for this unit\n     ["Main_step", "func_80012345_suffix"])]\n'
+    assert rm.sane(text, out, maps)
+    bad = COMMENTED.format(unit="main", body='"func_80012345" "_suffix"')
+    with pytest.raises(rm.Refused, match="cannot read"):
+        rm.apply(bad, maps)
+    with pytest.raises(rm.Refused, match="cannot read"):
+        rm.sane(bad, bad.replace("func_80012345", "Main_step"), maps)
+    # a comment before the unit's string and before the comma open the list too
+    for opener in ('(  # unit\n "main"  # name\n , [', '("main"\n,\n# c\n['):
+        assert [u for _a, _b, u in rm.list_spans(opener + '"a"])')] == ["main"]

@@ -1848,7 +1848,7 @@ void Stage_idx_set_node(s32 rec, u32 node) {
 extern u32 D_80089F64[], D_80089F68[], D_80089F6C[], D_80089F70[], D_80089F74[], D_80089F78[]; /* outside the gp window: [] */
 void Stage_apply_record_level(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag);
 void Stage_apply_city_hall_level(u32 *rec, u32 limit, u32 tag, s32 stage);
-s32 func_8003B360(s32 rec);
+s32 Stage_choice_get(s32 rec);
 s32 Stage_choice_set(s32 stage, s32 rec, s32 state);
 extern s8 Game_stage[], D_80089F04[];
 extern u8 Stage_city_hall_level_choices[][7]; /* Choice states indexed by level and IDX slot. */
@@ -2026,7 +2026,7 @@ void Stage_choice_init(s32 restore) {
     }
 }
 
-/* func_8003B360 for the stage `stage` and without its object check: the 2-bit choice of the stage window record `rec` in the group's bitmap D_800BD3B8; -1 for a negative record or a
+/* Stage_choice_get for the stage `stage` and without its object check: the 2-bit choice of the stage window record `rec` in the group's bitmap D_800BD3B8; -1 for a negative record or a
  * stage without a group. */
 s32 func_8003B2D4(s32 stage, s32 rec) {
     s32 grp;
@@ -2059,7 +2059,7 @@ s32 func_8003B2D4(s32 stage, s32 rec) {
 /* Read the two-bit choice that Stage_choice_set packs for this IDX record.
  * Return -1 for a negative index or group and 0 if the record's object ID
  * is zero. The group comes from the currently loaded stage. */
-s32 func_8003B360(s32 record_index) {
+s32 Stage_choice_get(s32 record_index) {
     s32 group;
     u8 *group_choices;
     u32 choice_word;

@@ -5,13 +5,13 @@
  *   - rec[0xA] == 0: rec[0xA] = 1 and the halfwords +0x44, +0x46, +0x48, +0x108, +0x10A, +0x10E are cleared (stores in that order);
  *   - s2 = the word D_80097D08 (the PS1 address of the target record, 0 for none). With s2 != 0 and bit 1 of D_80098B18 and Actor_manual_aim_requested(rec, 2) == 0 the AIM path runs, else the TAIL;
  *   - AIM: v = Math_bearing_between_positions(rec + 0x14, s2 + 0x14) & 0xFFF -> halfword +0x10A; s1 = (s16)+0x56 - v (the halfword is read AFTER the call), then s1 > 0x800: s1 -= 0x1000, and s1 < -0x800:
- *     s1 += 0x1000 (tested on the new value); the lock-on byte (+0x174, signed byte, & 0xC0): zero -> Actor_turn_heading(rec, s1, 1); else func_80041044(rec) == 0 -> Actor_turn_heading(rec, s1, 0);
+ *     s1 += 0x1000 (tested on the new value); the lock-on byte (+0x174, signed byte, & 0xC0): zero -> Actor_turn_heading(rec, s1, 1); else Actor_test_held_weapon_request(rec) == 0 -> Actor_turn_heading(rec, s1, 0);
  *     then s1 = func_8003129C(rec + 0x14, s2 + 0x14) - 0xC00 and v1 = (s16)+0x108 (read after the call). s1 == v1: +0x10E = 0. s1 - v1 > 0: a = (s16)+0x10E; a < 0 -> +0x10E = 0, else
  *     +0x10E = a + 4 (a halfword store) and the stored value >= 0x41 -> 0x40; then (cur, step) = (+0x108, +0x10E) read again: step < s1 - cur -> +0x108 = cur + step, else s1; +0x108 >= 0x1C1 ->
  *     0x1C0. s1 - v1 < 0 is the mirror image (a > 0 -> 0, else a - 4 and < -0x40 -> -0x40; s1 - cur < step -> cur + step, else s1; +0x108 < -0x1C0 -> -0x1C0). Last: Camera_set_aim_pitch(+0x108, 0x15E);
  *   - TAIL: Actor_aim_pitch_from_input(rec, 2, 0x40); Camera_set_aim_pitch((s16)+0x108, 0x15E); +0x10E = 0 (the branch's delay slot: before the next call); lock-on byte & 0xC0 zero -> func_80042094(rec, 4, 0x48, 1);
  *     else Actor_weapon_blocks_turn_movement(rec) == 0 -> func_80042094(rec, 4, 0x48, 0); else the halfword +0xB4 = 0.
- * func_80041044 and Actor_weapon_blocks_turn_movement (MATCHING, same unit) run for real on the tables D_80089A88 / D_80089A8A (12-byte rows, the byte at +0 and +2 of the row picked by the signed bytes
+ * Actor_test_held_weapon_request and Actor_weapon_blocks_turn_movement (MATCHING, same unit) run for real on the tables D_80089A88 / D_80089A8A (12-byte rows, the byte at +0 and +2 of the row picked by the signed bytes
  * +0x170 / +0x171) and the halfwords +0x11C, +0x13C, +0x13A; the seven asm callees are recording doubles (wraps.h, ft_hook_func_8003EEC0): each logs its arguments, a copy of the record's
  * 0x200 bytes and the first eight bytes at each position argument as the callee would see them, and may change the record (a scribble: Actor_turn_heading sets +0x108 / +0x10E, Math_bearing_between_positions
  * +0x56, func_8003129C +0x108) so that a read taken before the call instead of after it is a difference. The doubles return scripted results. The target record is synthetic data in `ps1ram`.
@@ -142,7 +142,7 @@ enum {
     F_CUR_EARLY,  /* +0x108 read before func_8003129C */
     F_HEAD_EARLY, /* +0x56 read before Math_bearing_between_positions */
     F_NOINIT_10A, /* the first-call clear skips +0x10A */
-    F_TAIL_SEL,   /* the tail asks func_80041044 where the asm asks Actor_weapon_blocks_turn_movement */
+    F_TAIL_SEL,   /* the tail asks Actor_test_held_weapon_request where the asm asks Actor_weapon_blocks_turn_movement */
     F_NOMASK,     /* the bearing is not masked with 0xFFF */
     F_ELEV_SIGN,  /* the elevation + 0xC00 */
     F_NFLAW
@@ -410,7 +410,7 @@ static const Row rows[] = {
      0, 0x1234ABC, 0xC50,
      {{FTE_3F224, {RECP, 2, 0, 0}}, {FTE_31268, {FROM, TO, 0, 0}}, {FTE_3F188, {RECP, 0x744, 1, 0}}, {FTE_3129C, {FROM, TO, 0, 0}}, {FTE_39630, {0x50, 0x15E, 0, 0}}},
      {P2(0x10A, 0xABC), P2(0x10E, 0x40), P2(0x108, 0x50)}},
-    /* 7: aim, pitch above the elevation, lock-on 0x40 and the button held (func_80041044 = 1: no Actor_turn_heading), the turn 0xE00 wrapped to -0x200, +0x10E -0x3E -> -0x40 */
+    /* 7: aim, pitch above the elevation, lock-on 0x40 and the button held (Actor_test_held_weapon_request = 1: no Actor_turn_heading), the turn 0xE00 wrapped to -0x200, +0x10E -0x3E -> -0x40 */
     {"aim, down, held",
      {P1(0xA, 1), PR4(W_TGT, TGT_ADDR), PR4(W_FLAGS, 2), P1(0x174, 0x40), P2(0x11C, 1), P2(0x13C, 1), P2(0x13A, 0), P1(0x170, 0), PR1(TAB1, 0), P2(0x56, 0xF00), P2(0x108, 0x10), P2(0x10E, -0x3E)},
      0, 0x100, 0xBD0,

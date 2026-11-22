@@ -16,7 +16,7 @@
 extern u32 D_80089F64[], D_80089F68[], D_80089F6C[], D_80089F70[], D_80089F74[], D_80089F78[]; /* outside the gp window: [] */
 void Stage_apply_record_level(u32 *counter, u32 limit, u32 tag, s32 stage, s32 level_flag);
 void Stage_apply_city_hall_level(u32 *rec, u32 limit, u32 tag, s32 stage);
-s32 func_8003B360(s32 rec);
+s32 Stage_choice_get(s32 rec);
 s32 Stage_choice_set(s32 stage, s32 rec, s32 state);
 s32 Stage_choice_get_packed(s32 record_index);
 extern s8 Game_stage[], D_80089F04[];
@@ -53,7 +53,7 @@ void Stage_apply_record_level(u32 *counter, u32 limit, u32 tag, s32 stage, s32 l
             if (answer_pending) {
                 answer_pending = 0;
                 /* The answer dispatch is written as gotos: the asm tests 1, then < 2, then 2, then 3, and lays the arms out as default, 1, 2; this is the form that reproduces both orders. */
-                answer = func_8003B360(record_index);
+                answer = Stage_choice_get(record_index);
                 if (answer == 1) {
                     goto one;
                 }
@@ -128,7 +128,7 @@ void Stage_apply_city_hall_level(u32 *counter, u32 limit, u32 tag, s32 stage) {
             if (*PS1_P(u32, *node_word) == 0x40400 && answer_pending) {
                 answer_pending = 0;
                 /* The same goto dispatch as Stage_apply_record_level (the asm's order of tests and arms). */
-                answer = func_8003B360(index);
+                answer = Stage_choice_get(index);
                 if (answer == 1) {
                     goto one;
                 }

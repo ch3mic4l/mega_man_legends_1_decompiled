@@ -16,7 +16,7 @@ extern u8 D_800C1B74, D_800C1B75; /* Game_work +0x64 / +0x65, the request bytes:
 extern u32 D_80089F64[], D_80089F68[], D_80089F6C[], D_80089F70[], D_80089F74[], D_80089F78[]; /* outside the gp window: [] */
 void Stage_apply_record_level(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag);
 void Stage_apply_city_hall_level(u32 *rec, u32 limit, u32 tag, s32 stage);
-s32 func_8003B360(s32 rec);
+s32 Stage_choice_get(s32 rec);
 s32 Stage_choice_set(s32 stage, s32 rec, s32 state);
 extern s8 D_80089F04[];
 extern GameWork D_800C1B10[]; /* Game_work as its typed view (scene.h), unsized like the other units' byte arrays; this unit reaches the stage byte, the counters and the unit counts from it */
@@ -43,7 +43,7 @@ void Stage_choice_setup(void) {
                 }
                 if ((*PS1_P(u32, obj) & 0xFFFF0000) == tag) {
                     state = 0;
-                    answer = func_8003B360(i);
+                    answer = Stage_choice_get(i);
                     if (answer == 1) goto two1;
                     if (answer < 2) goto dflt1;
                     if (answer < 4) goto three1;
@@ -80,7 +80,7 @@ void Stage_choice_setup(void) {
                 }
                 if ((*PS1_P(u32, obj) & 0xFFFF0000) == tag) {
                     state = 0;
-                    answer = func_8003B360(i);
+                    answer = Stage_choice_get(i);
                     if (answer == 1) goto two2;
                     if (answer < 2) goto dflt2;
                     if (answer < 4) goto three2;

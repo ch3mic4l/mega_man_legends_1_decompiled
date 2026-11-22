@@ -9,7 +9,7 @@
 
 extern u16 D_800B52CC;
 extern u16 D_800B52EC;
-s32 func_8004324C(s8 *arg0);
+s32 Actor_has_weapon_action(s8 *arg0);
 
 extern u32 Shl0d_state_handlers[];
 
@@ -96,7 +96,7 @@ void Shl_update_segmented_beam(StgRec *rec) {
     pair[1] = (level < 0x40) ? level + 8 : 0x40; /* PS1-layout */
     if ((Shl_test_player_effect_end(rec) & 0xFF) != 0) { /* the result is tested as a byte: without the mask 8 lines differ and the function shrinks from 228 to 224 bytes */
         func_8001A050(0x137, &rec->pos);
-        func_80031930((u8 *)rec);
+        Pool_defer_child_effect_free((u8 *)rec);
     } else {
         new_level = Shl_probe_beam_path(rec);
         if (new_level != 0) {
@@ -108,7 +108,7 @@ void Shl_update_segmented_beam(StgRec *rec) {
         timer = (s16 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x562); /* PS1-layout */
         if (*timer == 0) {
             func_8001A050(0x137, &rec->pos);
-            func_80031930((u8 *)rec);
+            Pool_defer_child_effect_free((u8 *)rec);
         } else {
             if (*timer != 0x7FFF) {
                 *timer -= 1;
@@ -119,11 +119,11 @@ void Shl_update_segmented_beam(StgRec *rec) {
     }
 }
 
-/* The copy of shl_0c's Shl_test_player_effect_end (identical code): 0 when the flags share a bit and func_8004324C returns nonzero, else 1.
+/* The copy of shl_0c's Shl_test_player_effect_end (identical code): 0 when the flags share a bit and Actor_has_weapon_action returns nonzero, else 1.
  * The record parameter is unused: Shl_update_segmented_beam passes it (the a0 move in the call's delay slot), which shl_0c's copy does not. */
 s32 Shl_test_player_effect_end(StgRec *rec) {
     if (D_800B52CC & D_800B52EC) {
-        if (func_8004324C((s8 *)D_800B51B0) != 0) {
+        if (Actor_has_weapon_action((s8 *)D_800B51B0) != 0) {
             return 0;
         }
     }

@@ -105,7 +105,7 @@ void func_8001DA8C(u32);
 void func_80022FD4(u32 *);
 void func_8002EA50(u8 *, s32);
 void func_800371A0(u8 *, u8 *);
-void func_8005DC10(s32);
+void Map_overlay_select_stage_row(s32);
 typedef struct {
     u8 pad0[0x74];
     u32 ot;
@@ -802,7 +802,7 @@ extern u8 D_8011BE44[];
  * cb and clears f0B, f0A and f0C. */
 void func_80101F7C(TitleCtl *c) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    /* unused frame slot shared with the sibling functions func_80104BE4, func_80106584, Stg_two_child_actor_step_hud (in this unit): the same 40 B frame, registers saved at sp+24/28/32, unused local area sp+16..23, sp+36..39 */
+    /* unused frame slot shared with the sibling functions Stg_kind_actor_update, func_80106584, Stg_two_child_actor_step_hud (in this unit): the same 40 B frame, registers saved at sp+24/28/32, unused local area sp+16..23, sp+36..39 */
     s32 pad[2]; /* unused: the original frame is 8 bytes larger than the C needs */
 
     pl->f00 &= 0xFC;
@@ -828,7 +828,7 @@ void func_80102018(TitleCtl *c) {
 }
 
 void func_8005D7C0(void);
-void func_8005D9EC(void);
+void Player_refill_life(void);
 
 /* State machine on the state byte, states 0..6 (an unknown state returns). 0 calls func_8005D7C0
  * and steps once func_80042238 on the player record returns nonzero; 1 calls func_8001B33C and
@@ -836,7 +836,7 @@ void func_8005D9EC(void);
  * nonzero; 3 counts f0C down and steps at 0; 4 calls func_80101F7C, steps and falls into 5. State
  * 5 steps once D_80098A72 == 0 and (f08 == 0xFF or func_8001DE84() != 0), calling
  * func_80017C30(10), and falls into state 6, which runs func_80102018, func_8001EC0C and
- * func_8001F070; if the state is 6 by then and D_80098A72 == 0 it calls func_8005D9EC, sets the
+ * func_8001F070; if the state is 6 by then and D_80098A72 == 0 it calls Player_refill_life, sets the
  * D_800C3560 work block, calls func_8001DCD0(0x606), clears f00, queues Cd_enqueue_2(0, 1, 0),
  * sets mask 0x01 of the player's byte f00 and calls func_80042314 on the player record. */
 void func_80102058(TitleCtl *ctl) {
@@ -878,7 +878,7 @@ void func_80102058(TitleCtl *ctl) {
         func_8001EC0C();
         func_8001F070();
         if (ctl->state == 6 && D_80098A72 == 0) {
-            func_8005D9EC();
+            Player_refill_life();
             D_800C356C[0] = 2;
             D_800C356F = 4;
             D_800C356E = 0;
@@ -1014,7 +1014,7 @@ void func_80047228(void *, void *, s32);
 s32 Stg_turn_pick_weighted(StgRec *);
 s32 func_801041B0(StgRec *);
 
-/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of func_80104BE4 with the state handler row D_8011BEA8): group flag 4
+/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_update with the state handler row D_8011BEA8): group flag 4
  * of +0x10 follows func_8003648C on the group's +0x24 unless record flag bit 5 of +3; group flag bit 1 runs func_801041B0; the handler runs; group flag bit 0 (state
  * done) picks the next state (1: from +0xE; 6: 5 below +0x6E < 0x33, else 9 with group flag 0x10, else Stg_turn_pick_weighted; any other: 9 or Stg_turn_pick_weighted), clears +0xA, flag
  * bit 6 of +3 and the group flag. Counts the group halfwords +0x34, +0x36, +0xA down; with group flag 0x40 counts +0x38 down and on underflow starts an effect record

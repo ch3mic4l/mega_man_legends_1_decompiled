@@ -54,7 +54,7 @@ void func_80100048(void) {
 extern u32 D_80105658[], D_80105728[], D_80105760[], D_80105B00[];
 extern u32 D_80105780[], D_801058C0[]; /* 40-byte and 8-byte records, passed on by address */
 extern s8 D_800C1B61[], D_800C356D[];
-void func_8005DC10(s32);
+void Map_overlay_select_stage_row(s32);
 void func_8010020C(void);
 
 /* Set up the draw parameters for the entry D_800C1B61 selects (the same as st01's Stg_entry_setup): a rectangle in scratchpad
@@ -85,7 +85,7 @@ void Stg_entry_setup(void) {
     func_8002EA50(PS1_P(void, D_80105728[D_800C1B61[0]]), D_800C356D[0]);
     i = D_800C1B61[0];
     func_800371A0((u8 *)&D_801058C0[D_80105B00[i] * 2], (u8 *)&D_80105780[i * 10]);
-    func_8005DC10(0);
+    Map_overlay_select_stage_row(0);
     func_8010020C();
 }
 #else
@@ -262,8 +262,8 @@ void func_80100598(TitleCtl *c) {
 }
 
 extern u8 D_800A395C, D_80098AA8[], D_80098AA9;
-void func_80013420(void);
-void func_80012F78(void (*)(void));
+void Title_run_task(void);
+void Thread_request_reopen(void (*)(void));
 void func_8002EE90(s32, s32);
 void func_8003697C(void);
 void Cd_enqueue_2(s32, s32, s32);
@@ -272,10 +272,12 @@ void func_80039820(void);
 /* A title controller handler (entry 2 of D_80105B80, called by func_80100330), on the sub-state at +5: 0 waits for D_80098A72 to be 0,
  * then plays sound 0x56 (0x80), runs func_8003697C, queues Cd_enqueue_2(0, 1, 0) and goes to sub-state 1; every pass of 0 then runs
  * func_8001EC0C once bit 0 and not bit 7 of +0xA is set. 1 hands over to the game: sets D_800A395C, runs func_80039820, clears bit 7
- * of D_800C1B92, zeroes +0 and D_80098AA9, counts D_80098AA8 and starts the thread on func_80013420 (func_80012F78). The relocation of
+ * of D_800C1B92, zeroes +0 and D_80098AA9, counts D_80098AA8 and starts the thread on Title_run_task (Thread_request_reopen). The relocation of
  * the last call names D_80013420 in the original; the function's name is used so the PC build passes a native function. */
-/* Proposed Title_handoff_game_task. Waits for the fade, stops CD playback and starts func_80013420 after clearing the title flags. */
+/* Proposed Title_handoff_game_task. Waits for the fade, stops CD playback and starts Title_run_task after clearing the title flags. */
 void func_801006D8(TitleCtl *c) {
+    u8 title_flags;
+
     switch (c->sub) {
     case 0:
         if (D_80098A72 == 0) {
@@ -284,7 +286,8 @@ void func_801006D8(TitleCtl *c) {
             Cd_enqueue_2(0, 1, 0);
             c->sub++;
         }
-        if ((c->f0A & 1) && !(c->f0A & 0x80)) {
+        title_flags = c->f0A;
+        if ((title_flags & 1) && !(title_flags & 0x80)) {
             func_8001EC0C();
         }
         break;
@@ -295,7 +298,7 @@ void func_801006D8(TitleCtl *c) {
         c->f00 = 0;
         D_80098AA9 = 0;
         D_80098AA8[0]++;
-        func_80012F78(func_80013420);
+        Thread_request_reopen(Title_run_task);
         break;
     }
 }

@@ -2639,7 +2639,7 @@ void func_8010E2B4(StgRec *rec) {
 }
 
 #ifdef NON_MATCHING
-/* Queues one shaded 3D line (code 0x52) in a func_8002D4B8 slot: three rand() colour bytes scaled by bright, the endpoints start_xy and end_xy, z from start_z and end_z. */
+/* Queues one shaded 3D line (code 0x52) in a Effect_take_line_primitive slot: three rand() colour bytes scaled by bright, the endpoints start_xy and end_xy, z from start_z and end_z. */
 typedef struct {
     u32 xy0;  /*0x00*/
     u32 rgb0; /*0x04, colour | code 0x52*/
@@ -2651,7 +2651,7 @@ typedef struct {
     u32 f1C;
 } St0eSparkLine;
 PS1_LAYOUT(St0eSparkLine, 0x20);
-u32 *func_8002D4B8(void);
+u32 *Effect_take_line_primitive(void);
 void Stg_fx_spark_line(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright) {
     St0eSparkLine *line;
     u32 r, g, b;
@@ -2662,7 +2662,7 @@ void Stg_fx_spark_line(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 brig
     g = g * bright;
     b = (rand() & 7) + 6;
     b = b * bright;
-    line = (St0eSparkLine *)func_8002D4B8(); /* no NULL check, as in the asm */
+    line = (St0eSparkLine *)Effect_take_line_primitive(); /* no NULL check, as in the asm */
     line->xy0 = start_xy;
     line->rgb1 = 0x10101;
     line->xy1 = end_xy;
