@@ -301,39 +301,37 @@ void func_80102CE8(StgRec *r) {
 void Stage_queue_sound_entry(s16 a, s32 b, s32 c);
 extern u8 D_801234AC[];
 
-/* Sets up the next scene step: func_8002EE90(0x1A, 0x80), func_8001E6C0(0, 0, 0), D_800BC7F0 = D_801238CC[f0B] and fA4 =
- * D_801238E0[f0B], clears the word at +0x0C (f0C..f0F), sets the Player_work fields kind = 3, f09 = 1, the saved position
- * to (0x200, -1, 0) with its 16.16 copy, the saved rotation to (0, 0x800, 0), f448 = 0, clears mask 0x02 of f00 and sets mask
- * 0x10 of fBD. Then func_8001EAE8(D_801234AC), state (+0x0A) = 0x80, Stage_queue_sound_entry(0x60, 0, 1), f05 = 0, f04 steps,
- * func_8001EC0C() and func_8001F070(). */
-void func_80102D54(StgRec *r) {
-    PL_WORK *pl;
+/* Set up the branch selected for the City Hall scene.
+ * Select its camera and callback table, set the saved player pose,
+ * start the scene effect and sound, and advance to the next phase. */
+void St06_setup_city_hall_scene_script(StgRec *scene) {
+    PL_WORK *player;
 
-    pl = (PL_WORK *)D_800B51B0;
+    player = (PL_WORK *)D_800B51B0;
     func_8002EE90(0x1A, 0x80);
     func_8001E6C0(0, 0, 0);
-    D_800BC7F0 = D_801238CC[r->f0B]; /* f0B is read again for the next table, not cached: a local changes 23 lines and shrinks the function from 356 to 344 bytes */
-    ((StgHdlRec *)r)->fA4 = D_801238E0[r->f0B]; /* before the f0C clear: the other order moves this store after the player stores */
-    STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
-    pl->kind = 3;
-    pl->f09 = 1;
-    pl->savedPos.x = 0x200;
-    pl->savedPos.y = -1;
-    pl->savedFix.x = 0x02000000;
-    pl->savedFix.y = -0x10000;
-    pl->savedPos.z = 0;
-    pl->savedFix.z = 0;
-    pl->savedRot.x = 0;
-    pl->savedRot.y = 0x800;
-    pl->savedRot.z = 0;
-    pl->f448 = 0;
-    pl->f00 &= ~2;
-    pl->fBD |= 0x10;
+    D_800BC7F0 = D_801238CC[scene->f0B]; /* f0B is read again for the next table, not cached: a local changes 23 lines and shrinks the function from 356 to 344 bytes */
+    ((StgHdlRec *)scene)->fA4 = D_801238E0[scene->f0B]; /* before the f0C clear: the other order moves this store after the player stores */
+    STG_SET_BYTE_QUAD(scene->f0C, scene->f0D, scene->f0E, scene->f0F, 0, 0, 0, 0);
+    player->kind = 3;
+    player->f09 = 1;
+    player->savedPos.x = 0x200;
+    player->savedPos.y = -1;
+    player->savedFix.x = 0x02000000;
+    player->savedFix.y = -0x10000;
+    player->savedPos.z = 0;
+    player->savedFix.z = 0;
+    player->savedRot.x = 0;
+    player->savedRot.y = 0x800;
+    player->savedRot.z = 0;
+    player->f448 = 0;
+    player->f00 &= ~2;
+    player->fBD |= 0x10;
     func_8001EAE8(D_801234AC);
-    r->state = 0x80;
+    scene->state = 0x80;
     Stage_queue_sound_entry(0x60, 0, 1);
-    r->f05 = 0;
-    r->f04 += 1;
+    scene->f05 = 0;
+    scene->f04 += 1;
     func_8001EC0C();
     func_8001F070();
 }
