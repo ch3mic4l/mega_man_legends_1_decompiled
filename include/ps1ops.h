@@ -204,7 +204,7 @@ static inline void ps1_or_half_pair_word_(u16 *lo, u16 *hi, u32 mask) { *lo |= (
 #define PS1_AND_WORD_LO_U16(word, mask) ((word) &= (u32)(u16)(mask) | 0xFFFF0000u + 0 * sizeof(char[1 - 2 * (sizeof(word) != 4)]))
 #define PS1_OR_WORD_VIA(base, off, word, mask) ((void)(base), (word) |= (u32)(mask) + 0 * sizeof(char[1 - 2 * (sizeof(word) != 4)]))
 #define PS1_SET_HALF_VIA(base, off, half, value) ((void)(base), (half) = (value) + 0 * sizeof(char[1 - 2 * (sizeof(half) != 2)]))
-#define PS1_COPY_BYTES8(dst, src) ((dst) = (src), (void)sizeof(char[1 - 2 * (sizeof(dst) != 8)]))
+#define PS1_COPY_BYTES8(dst, src) ((dst) = (src), (void)sizeof(char[1 - 2 * (sizeof(src) != 8)]))
 #define PS1_GET_BYTES_HALF(p) ((u16)((u32)((const u8 *)(p))[0] | (u32)((const u8 *)(p))[1] << 8))
 #define PS1_SET_WORD_SCALAR(word, v) ((word) = (v) + 0 * sizeof(char[1 - 2 * (sizeof(word) != 4)]))
 #define PS1_GET_S8_SCALAR(field) ((s8)(field) + 0 * sizeof(char[1 - 2 * (sizeof(field) != 1)]))
