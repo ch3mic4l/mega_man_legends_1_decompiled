@@ -2740,12 +2740,12 @@ void Stg_ground_obj_mode3_count_down(StgRec *rec) {
     }
 }
 
-/* When fA7 is negative: f08 = 1, f09 = 0, mask 2 cleared in sub.flags. */
-void func_8010EEF4(StgRec *r) {
-    if (r->fA7 < 0) {
-        r->f08 = 1;
-        r->f09 = 0;
-        r->sub.flags &= 0xFFFD;
+/* Mode 3 step 2: on the animation's end back to mode 1 (f09 0), sub flag 2 cleared. */
+void Stg_ground_obj_mode3_end(StgRec *rec) {
+    if (rec->fA7 < 0) {
+        rec->f08 = 1;
+        rec->f09 = 0;
+        rec->sub.flags &= 0xFFFD;
     }
 }
 
