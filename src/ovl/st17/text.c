@@ -121,30 +121,31 @@ void func_80100770(StgRec *unused_0) {}
 s32 Sce_flag_test(u32 n);
 void func_8001DDE4(s32 arg0);
 
-/* Advance the controller f04 sequence: call func_8001DDE4 for entries 0x34..0x37,
- * waiting for scene flags 0x605..0x607 between entries. Their roles are not identified. */
-void func_80100778(StgRec *obj) {
-    switch (obj->f04) {
+/* Starts scene modes 0x34 through 0x37 for the air battle.
+ * The later modes wait for the preceding battle phase to set its
+ * completion flag (0x605, 0x606 or 0x607). */
+void St17_step_air_battle_transitions(StgRec *controller) {
+    switch (controller->f04) {
     case 0:
         func_8001DDE4(0x34);
-        obj->f04++;
+        controller->f04++;
         break;
     case 1:
         if (Sce_flag_test(0x605) != 0) {
             func_8001DDE4(0x35);
-            obj->f04++;
+            controller->f04++;
         }
         break;
     case 2:
         if (Sce_flag_test(0x606) != 0) {
             func_8001DDE4(0x36);
-            obj->f04++;
+            controller->f04++;
         }
         break;
     case 3:
         if (Sce_flag_test(0x607) != 0) {
             func_8001DDE4(0x37);
-            obj->f04++;
+            controller->f04++;
         }
         break;
     case 4:

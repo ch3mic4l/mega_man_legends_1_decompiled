@@ -914,7 +914,7 @@ What happens elsewhere (measured on the loader rename):
 | `st1a 0x80126328` | `MainGate_lower_kind_31_effect_on_cue_19` (proposed) | func | Behaviour (m7-stgsingle3 r1). `D_801335C8[0]` waits for cue 0x19 frame 5, then lowers `f38.y` by 0x20 per frame to zero. The callback reads the scene through a raw word view. |
 | `st1a 0x8010C1C8` | `MainGate_init_scene_14_timed_actor` (proposed) | func | Behaviour (m7-stgsingle3 r1). `func_8010BF50` invokes it in state 0. It initializes graphics and animation and sets the halfword timer flag to one through an incompatible `StgSub` view. |
 | `st1a 0x8010C254` | `MainGate_update_scene_14_timed_actor_animation` (proposed) | func | Behaviour (m7-stgsingle3 r1). `func_8010BF50` calls it before the animation tick. It alternates `f114` between 7 and 8 every four ticks while the timer flag is set. The flag is read through a halfword view of `StgSub`. |
-| `st1a 0x8011259C` | `MainGate_step_actor_tracks` (proposed) | func | Behaviour (m7-stgsingle3 r1). The callback word at 0x8012D640 dispatches `D_801321F8[f08]`, then steps both tracks. The record at `+0x348` is passed as a `StgRec *` view. |
+| `st1a 0x8011259C` | `MainGate_step_actor_tracks` | func | Behaviour (m7-stgsingle3 r1, named in m7-stgsingle11 r1). The callback word at 0x8012D640 dispatches `D_801321F8[f08]`, then steps both tracks. The record at `+0x348` is passed as a `StgRec *` view. |
 | `st1a 0x8011318C` | `MainGate_dispatch_script_actor_variant` (proposed) | func | Behaviour (m7-stgsingle3 r1). The callback word at 0x8012D57C selects `D_80132370[f03][f08]`. The raw `+0x4E0` cursor view needs a typed layout. |
 | `st1a 0x801283CC` | `MainGate_step_kind_3B_initial_vertical_motion` (proposed) | func | Behaviour (m7-stgsingle3 r1). `D_801336C0[0]` enables deceleration at timer 0x66, then stops the step and advances at timer 0x76. The naming-only trial exposed two inherited formlint `PLAIN MATCHES` cast removals. |
 | `st1a 0x801295FC` | `MainGate_init_timed_panel_effect` (proposed) | func | Behaviour (m7-stgsingle3 r1). `D_80138D94[0]` sets an initial position and a countdown of `f0D * 12 + 15`. Halfword writes target word members. |
@@ -4650,9 +4650,13 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st17 0x8010AF08` | `St17_step_orbit_to_exit_pause` | func | Behaviour (m7-stgsingle10 r1). D_8011BD08[3]. The next slot is 0x8010B094, which moves until the 0x18-tick pause expires. |
 | `st17 0x8010B094` | `St17_step_orbit_exit_pause` | func | Behaviour (m7-stgsingle10 r1). D_8011BD08[4]. The preceding state at 0x8010AF08 starts the countdown and 0x8010B520 handles expiry. |
 | `st17 0x8010E514` | `St17_refresh_actor_point_positions_and_links` | func | Behaviour (m7-stgsingle10 r1). St17_step_point_motion_phases calls this refresh for points flag 2. D_8011BE40 rows supply the offsets and near-point arguments. |
-
 | `st17 0x8011961C` | `St17_step_timeline_06_spawn_wait` | func | Behaviour (m7-stgsingle11 r1). Linked D_80122628 entry 6 in the timeline after St17_queue_scene_data_06. Starts D_80122038 and waits for D_80098A72 before changing phase. |
 | `st19 0x80111DE4` | `St19_spawn_kind_1F_pair` | func | Behaviour (m7-stgsingle11 r1). St19_step_phase_05_cd_scene and callbacks 801119DC and 80111A78 pass modes 0, 1 and 2. The helper allocates up to two type 0x1F actors and publishes each in D_8011F4A8. |
+| `st17 0x80114250` | `St17_draw_screen_flash` | func | Behaviour (m7-stgsingle11 r1). The sole linked call is from `St17_step_screen_flash`, state 2 of D_8011C290. Queues the full-screen semitransparent grey tile at that state’s countdown shade. |
+| `st17 0x8011A44C` | `St17_step_scene_2A_script` | func | Behaviour (m7-stgsingle11 r1). Linked `D_80122A7C[1]` waits for CD readiness, installs the scene tables and steps handler 1. The completion and skip paths advance to `St17_finish_scene_and_set_flag_2A`. |
+| `st14 0x8010F4F4` | `St14_boss_finish_defeat_clip` | func | Behaviour (m7-stgsingle11 r1). Linked D_80115DC8[5] after the negative hit result selects clip 4. On completion, spawns effect 5/0x80, removes the HUD row and enters f08 = 2. |
+| `st14 0x8010F9F8` | `St14_boss_finish_and_set_flag_50` | func | Behaviour (m7-stgsingle11 r1). Linked D_80115DB0[2]. Starts request 0x10 and waits for D_80098788 to clear, then sets flag 0x50, plays cue 0x27 and releases the record. |
+| `st17 0x80100778` | `St17_step_air_battle_transitions` | func | Behaviour (m7-stgsingle11 r1). Linked D_8011AE84[3]. Requests scene modes 0x34 through 0x37, advancing after the air battle sets flags 0x605 through 0x607. |
 
 ## Per-task naming notes
 
