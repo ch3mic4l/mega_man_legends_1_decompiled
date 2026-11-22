@@ -297,7 +297,7 @@ void Hud_row_take(u8 *, s32, s32, s32, s32);
 void func_8010F0D4(void *arg0);
 
 void func_8010FA0C(StgRec *, StgTimerRec *, s32);
-void func_8010FBD0(StgRec *, StgTimerRec *);
+void St0a_init_scripted_actor_timer_rows(StgRec *, StgTimerRec *);
 
 /* Scripted step, state in f08, driven by the owner record owner (its f9 and f10, a step and a count) and the timer record timer. 0: mask 2 set in f00; func_8002F9C4 (record, NULL); f158 = 0x01400140, the word at +0x15C = 0x140, f15E = 0x4210; fAC = 1, f78 = 0, fAD = 0xFF; func_8010FA0C (record, timer, 0); f09, state and f0B = 0; advance. 1: fAD = 0xFF; at owner f9 = 2, f10 = 10 / 40 selects func_8010FA0C row 1 / 2 and f10 = 45 advances. 2: while fA7 is not -1 and fA4 >= 0x25 func_8002FEA4 (record, 0x48, 0, 0); at f9 = 3, f10 = 1: row 4, advance. 3: fAC = 2. 4: func_8002FEA4 (record, 0x40, 0, 0); at fA7 = -1 advance. 5: fAC = 7. 6: at f9 = 4: f10 = 0x3C row 3, 0x82 row 4, 0x8C advance. 7: fAC = 3, row 5. 8: at f9 = 4, f10 = 0x96 row 6; at f9 = 5, f10 = 1 row 8 and advance. 9: fAC = 4, fAD = 0xFF; at f9 = 5, f10 = 0x6E advance. 10: f10 = 0x78 row 7; func_8002FEA4 (record, 0xA0, 0, 0); at fA7 = -1 row 8 and advance. 11: fAC = 8. 12: at f9 = 6, f10 = 1: fAC = 5, row 0xA, advance. 13: fAD = 0xFF; f10 = 0xC8, 0x104, 0x6E, 0xA row 9; 0x15E row 9 and advance; 0x136, 0x64, 0xF0, 0xAA row 0xA. 14: at f9 = 6, f10 = 0x168 row 0xA; at f9 = 7, f10 = 0xA advance. 15: fAC = 6. 16: when fA4 >= 0x12: f56 += 0x14 and func_8002FEA4 (record, -0xA0, 0, 0). */
 /* Run the first scripted actor's movement and animation.
@@ -460,7 +460,7 @@ void Stg_step_timed_scene_actor(StgRec *actor, StgOwnerRec *owner, StgTimerRec *
     }
 }
 
-/* Scripted step, state in f08, driven by the owner record owner and the timer record timer. 0: mask 2 set in f00; func_8002F9C4 (record, NULL); f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210; fAC = 0x10, f78 = 0, fAD = 0xFF; func_8010FA0C (record, timer, 1); func_8010FBD0 (record, timer); f09, state and f0B = 0; advance. 1: at owner f9 = 0: f10 = 0x2D or 0x5F row 0, 0x41 or 0xEB row 1; at f9 = 1 and f7 = 1: row 0, timer f0 = 0, advance. 2: fAC = 0x11, advance into 3. 3: when owner f7 = 2 advance. 4: timer f0 = 0, fAC = 0x12, advance. 5: when timer f0 >= 0x1F owner f7 = 3; f0 counts up; at fA7 = -1 advance; when fA4 >= 0x10 func_8002FEA4 (record, -0x37, 0, 0). 6: fAC = 0x13, row 2, advance. 7: func_80031824 on the record at timer f14, advance. 8: nothing. After the switch, while f08 (as updated) is below 6: func_8002C8CC (record, 0x40, 0x200, 0). */
+/* Scripted step, state in f08, driven by the owner record owner and the timer record timer. 0: mask 2 set in f00; func_8002F9C4 (record, NULL); f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210; fAC = 0x10, f78 = 0, fAD = 0xFF; func_8010FA0C (record, timer, 1); St0a_init_scripted_actor_timer_rows (record, timer); f09, state and f0B = 0; advance. 1: at owner f9 = 0: f10 = 0x2D or 0x5F row 0, 0x41 or 0xEB row 1; at f9 = 1 and f7 = 1: row 0, timer f0 = 0, advance. 2: fAC = 0x11, advance into 3. 3: when owner f7 = 2 advance. 4: timer f0 = 0, fAC = 0x12, advance. 5: when timer f0 >= 0x1F owner f7 = 3; f0 counts up; at fA7 = -1 advance; when fA4 >= 0x10 func_8002FEA4 (record, -0x37, 0, 0). 6: fAC = 0x13, row 2, advance. 7: func_80031824 on the record at timer f14, advance. 8: nothing. After the switch, while f08 (as updated) is below 6: func_8002C8CC (record, 0x40, 0x200, 0). */
 /* Run the second scripted actor's cues and animation.
  * Advance on the owner's phase and handshake, then release the linked record. */
 void Stg_step_scene_actor_reply(StgRec *actor, StgOwnerRec *owner, StgTimerRec *timer) {
@@ -476,7 +476,7 @@ void Stg_step_scene_actor_reply(StgRec *actor, StgOwnerRec *owner, StgTimerRec *
         actor->f78 = 0;
         actor->fAD = 0xFF;
         func_8010FA0C(actor, timer, 1);
-        func_8010FBD0(actor, timer);
+        St0a_init_scripted_actor_timer_rows(actor, timer);
         actor->f09 = 0;
         actor->state = 0;
         actor->f0B = 0;
@@ -618,20 +618,19 @@ void func_8010FA88(StgRec *rec, void *cur) {
 extern StgPos D_801163A4[]; /* eight-byte offsets, one per position */
 u8 *Stg_row_table_alloc(StgRec *, s8, s32);
 
-/* Sets up a timer record of the st0a stage object: asks Stg_row_table_alloc for an object of kind 3 built on the record's six positions
- * (its address goes to f14, its byte 0x0C is set to 0x3F), then fills the six positions with the owner's position plus the
- * matching offset of the table D_801163A4. rec: the owner object; timer: its timer record. What the six points mark is not
- * known, so the name stays. */
-void func_8010FBD0(StgRec *rec, StgTimerRec *timer) {
-    s8 i = 0; /* signed byte counter (D9): the asm sign-extends it (`sll v0,v0,24; sra v0,v0,24` before `slti v0,v0,6`, `sll`/`sra 21` for the entry offset) */
+/* Allocates the kind-3 row table for the scripted actor timer.
+ * Activates its six rows and positions them relative to the actor
+ * using the offsets in D_801163A4. */
+void St0a_init_scripted_actor_timer_rows(StgRec *actor, StgTimerRec *timer) {
+    s8 index = 0; /* signed byte counter (D9): the asm sign-extends it (`sll v0,v0,24; sra v0,v0,24` before `slti v0,v0,6`, `sll`/`sra 21` for the entry offset) */
 
-    timer->f14 = PS1_A(Stg_row_table_alloc(rec, 3, PS1_A(timer->positions)));
+    timer->f14 = PS1_A(Stg_row_table_alloc(actor, 3, PS1_A(timer->positions)));
     PS1_P(u8, timer->f14)[0xC] = 0x3F;
-    for (; i < 6; i++) {
-        timer->positions[i] = rec->pos;
-        timer->positions[i].x = timer->positions[i].x + D_801163A4[i].x;
-        timer->positions[i].y = timer->positions[i].y + D_801163A4[i].y;
-        timer->positions[i].z = timer->positions[i].z + D_801163A4[i].z;
+    for (; index < 6; index++) {
+        timer->positions[index] = actor->pos;
+        timer->positions[index].x = timer->positions[index].x + D_801163A4[index].x;
+        timer->positions[index].y = timer->positions[index].y + D_801163A4[index].y;
+        timer->positions[index].z = timer->positions[index].z + D_801163A4[index].z;
     }
 }
 
