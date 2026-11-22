@@ -706,7 +706,7 @@ void MainGate_draw_grey_screen_tile(s8 arg0);
 void MainGate_title_cue_02_start_player_tracks(StgRec *arg0);
 void MainGate_title_cue_03_step_effect_pair(StgRec *arg0);
 void func_80104370(StgRec *arg0);
-void func_80104378(StgRec *arg0);
+void MainGate_title_cue_05_start_actor_motion(StgRec *arg0);
 void MainGate_title_cue_08_place_actor(StgRec *scene);
 void MainGate_title_cue_0A_set_actor_motion(StgRec *arg0);
 void MainGate_title_cue_0C_place_actor_and_shift_tiles(StgRec *scene);
