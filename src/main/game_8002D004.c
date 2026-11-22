@@ -25,7 +25,6 @@
 #include "jointdraw.h"
 
 #ifdef VERSION_PC
-#include <stddef.h>
 #include <string.h>
 #endif
 
@@ -2073,11 +2072,11 @@ s32 func_80031198(SVECTOR *a, SVECTOR *b) {
     s16 ax, az, bx, bz;
     s32 dz, dx;
 
-    /* Callers pass both SVECTOR and StgPos objects. Only the X and Z halfwords of each are read. */
-    memcpy(&az, (const u8 *)a + offsetof(SVECTOR, vz), sizeof(az));
-    memcpy(&bz, (const u8 *)b + offsetof(SVECTOR, vz), sizeof(bz));
-    memcpy(&ax, (const u8 *)a + offsetof(SVECTOR, vx), sizeof(ax));
-    memcpy(&bx, (const u8 *)b + offsetof(SVECTOR, vx), sizeof(bx));
+    /* X and Z are the first and third halfwords in both SVECTOR and StgPos. */
+    memcpy(&az, (const u8 *)a + 2 * sizeof(s16), sizeof(az));
+    memcpy(&bz, (const u8 *)b + 2 * sizeof(s16), sizeof(bz));
+    memcpy(&ax, a, sizeof(ax));
+    memcpy(&bx, b, sizeof(bx));
     dz = (s32)((u32)(bz - az) << 4);
     dx = (s32)((u32)(bx - ax) << 16);
 #else
