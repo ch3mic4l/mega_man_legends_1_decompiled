@@ -871,47 +871,49 @@ s32 func_8005382C(s32, u32, s32);
 extern u32 D_8008CE04;
 extern u32 D_8008CE3C;
 
-/* pl = the player work (D_800B51B0). Switch on f09. 0: if func_80042238(pl) != 0: pl kind = 3, pl f09 = 0, the word at +0x0C of pl = 0, f09++. 1: pl f448 = 0x30, f09++. 2: if D_80098A58 mask 0x08000000 is clear: pl f448 = 0x36; func_8005382C(0, D_8008CE04, -1); func_8001A008(0x13F, 0, 0); f09++. 3: if pl fA7 < 0: Player_change_life(pl fB0, 0), f09++. 4: if D_80098A58 mask 0x08000000 is clear: func_8005382C(0, D_8008CE3C, -1); pl f448 = 0x35; f09++. 5: if that mask is clear and pl fA7 < 0: f09++. 6: if func_8003A13C() == 0: func_80042314(D_800B51B0); pl f00 |= 2; pl f184 = 0; f08 = 1, f09 = 0; func_8001DCD0(0x60C). */
-void func_8010C244(StgRec *obj) {
+/* Mode 2 of the life-refill event (f08 table D_80113E50): takes the player into a scripted state (kind 3), plays its animations
+ * 0x30, 0x36 and 0x35 around two messages (func_8005382C, sound 0x13F) and refills its life to the maximum fB0
+ * (Player_change_life); when the text ends hands the player back, returns to mode 1 and clears scene flag 0x60C. */
+void Stg_life_refill_run(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    switch (obj->f09) {
+    switch (rec->f09) {
     case 0:
         if (func_80042238((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
             STG_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
-            obj->f09 += 1;
+            rec->f09 += 1;
         }
         return;
     case 1:
         pl->f448 = 0x30;
-        obj->f09 += 1;
+        rec->f09 += 1;
         return;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
             pl->f448 = 0x36;
             func_8005382C(0, D_8008CE04, -1);
             func_8001A008(0x13F, 0, 0);
-            obj->f09 += 1;
+            rec->f09 += 1;
         }
         return;
     case 3:
         if (pl->fA7 < 0) {
             Player_change_life(pl->fB0, 0);
-            obj->f09 += 1;
+            rec->f09 += 1;
         }
         return;
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
             func_8005382C(0, D_8008CE3C, -1);
             pl->f448 = 0x35;
-            obj->f09 += 1;
+            rec->f09 += 1;
         }
         return;
     case 5:
         if (!(D_80098A58 & 0x08000000) && pl->fA7 < 0) {
-            obj->f09 += 1;
+            rec->f09 += 1;
         }
         return;
     case 6:
@@ -919,8 +921,8 @@ void func_8010C244(StgRec *obj) {
             func_80042314(D_800B51B0);
             pl->f00 |= 2;
             pl->f184 = 0;
-            obj->f08 = 1;
-            obj->f09 = 0;
+            rec->f08 = 1;
+            rec->f09 = 0;
             func_8001DCD0(0x60CU);
         }
         return;

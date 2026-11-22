@@ -501,14 +501,10 @@ s32 func_8005382C(s32 slot, u32 text, s32 entry);
 extern s32 D_8008CE04;
 extern s32 D_8008CE3C;
 
-/* Switch on f09 (pl = the player work D_800B51B0). 0: if func_80042238(pl) != 0: pl kind = 3, pl
- * f09 = 0, the word at pl + 0xC = 0, f09++. 1: pl f448 = 0x30, f09++. 2: if D_80098A58 mask
- * 0x08000000 is clear: pl f448 = 0x36, func_8005382C(0, D_8008CE04, -1), func_8001A008(0x13F, 0,
- * 0), f09++. 3: if pl fA7 < 0: Player_change_life(pl fB0, 0), f09++. 4: if the mask is clear:
- * func_8005382C(0, D_8008CE3C, -1), pl f448 = 0x35, f09++. 5: if the mask is clear and pl fA7 < 0:
- * f09++. 6: if func_8003A13C() == 0: func_80042314(pl), pl f184 = 0, pl f00 |= 2, f08 = 1, f09 =
- * 0, func_8001DCD0(0x60C). */
-void func_801149E4(StgRec *rec) {
+/* Mode 2 of the life-refill event (f08 table D_80118C3C): takes the player into a scripted state (kind 3), plays its animations
+ * 0x30, 0x36 and 0x35 around two messages (func_8005382C, sound 0x13F) and refills its life to the maximum fB0
+ * (Player_change_life); when the text ends hands the player back, returns to mode 1 and clears scene flag 0x60C. */
+void Stg_life_refill_run(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (rec->f09) {

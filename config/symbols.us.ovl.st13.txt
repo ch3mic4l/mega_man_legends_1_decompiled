@@ -189,3 +189,4 @@ Stg_tile_script_step = 0x801142D4; // type:func
 Stg_five_tile_anim_init = 0x8011465C; // type:func
 Stg_five_tile_anim_step = 0x80114748; // type:func
 Stg_life_refill_wait_flag = 0x801149A8; // type:func
+Stg_life_refill_run = 0x801149E4; // type:func
