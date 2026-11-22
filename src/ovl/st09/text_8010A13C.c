@@ -2806,43 +2806,44 @@ void func_8010F05C(StgRec *r) {
     r->f09++;
 }
 
-/* Stepped drift and rise: forward scale and height step follow the two sub counters; the mode comes from the flags. */
-void func_8010F0A4(StgRec *r) {
-    s16 sc; /* s16: as s32 26 lines differ */
+/* Mode 5 step 1: thrown along f354 (speed 0x38 for 5 frames, 0x18 to frame 8, then 0) with a hop: y - 0x15 a frame for 5 frames (up:
+ * negative Y is up), then + 0x15 to frame 8. On the animation's end fAC = 0xB (0xE with sub flag 8), f74 = 0, next step. */
+void Stg_ground_obj_mode5_hop_back(StgRec *rec) {
+    s16 speed; /* s16: as s32 26 lines differ */
     s32 dy;
-    s16 a; /* s16: as s32 17 lines differ */
-    s32 b;
-    s32 lo;
-    u16 n; /* u16: as u32 5 lines differ */
+    s16 frame; /* s16: as s32 17 lines differ */
+    s32 hop_frame;
+    s32 step_z;
+    u16 next_hop; /* u16: as u32 5 lines differ */
 
-    a = r->sub.f4;
+    frame = rec->sub.f4;
     dy = 0;
-    sc = -(a < 9) & 0x18;
-    if (a < 5) {
-        sc = 0x38;
+    speed = -(frame < 9) & 0x18;
+    if (frame < 5) {
+        speed = 0x38;
     }
-    b = r->sub.f6; /* read once: rereading f6 at each use is 27 lines off, 280 vs 276 B */
-    if (b < 9) {
+    hop_frame = rec->sub.f6; /* read once: rereading f6 at each use is 27 lines off, 280 vs 276 B */
+    if (hop_frame < 9) {
         dy = 0x15;
     }
-    if (b < 5) {
+    if (hop_frame < 5) {
         dy = -0x15;
     }
-    r->sub.f4 = a + 1;
-    n = r->sub.f6 + 1;
-    r->sub.f6 = n;
-    r->pos.x = r->pos.x + ((rsin(*(s32 *)&r->f354 + 0x800) * sc) >> 0xC);
-    lo = rcos(*(s32 *)&r->f354 + 0x800) * sc;
-    r->pos.y = r->pos.y + dy;
-    r->pos.z = r->pos.z + (lo >> 0xC);
-    if (r->fA7 < 0) {
-        if (!(r->sub.flags & 8)) {
-            r->fAC = 0xB;
+    rec->sub.f4 = frame + 1;
+    next_hop = rec->sub.f6 + 1;
+    rec->sub.f6 = next_hop;
+    rec->pos.x = rec->pos.x + ((rsin(*(s32 *)&rec->f354 + 0x800) * speed) >> 0xC);
+    step_z = rcos(*(s32 *)&rec->f354 + 0x800) * speed;
+    rec->pos.y = rec->pos.y + dy;
+    rec->pos.z = rec->pos.z + (step_z >> 0xC);
+    if (rec->fA7 < 0) {
+        if (!(rec->sub.flags & 8)) {
+            rec->fAC = 0xB;
         } else {
-            r->fAC = 0xE;
+            rec->fAC = 0xE;
         }
-        r->f74 = 0;
-        r->f09++;
+        rec->f74 = 0;
+        rec->f09++;
     }
 }
 

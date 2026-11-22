@@ -6163,3 +6163,6 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st09 0x8010F1B8` | `Stg_ground_obj_mode5_slide` (was `func_8010F1B8`) | func | m7-stgpair4 r1: behaviour: f09 step 2 of mode 5 (st09 D_8011E134[2], before `Stg_push_step` [3]): moves 5 along f354 + 0x800; on fA7 negative and f6E 0 an effect kind 5 (f2 0x80, f3 0x41) at pos and f08 = 7; else fAC 0xC/0xF, f09 + 1 |
 | `st13 0x8010FD0C` | `Stg_ground_obj_mode5_slide` (was `func_8010FD0C`) | func | m7-stgpair4 r1: as the st09 row (identical 284 B asm) |
 | `st1a 0x8010F3E0` | `Stg_ground_obj_mode5_slide` (was `func_8010F3E0`) | func | m7-stgpair4 r1: as the st09 row (identical 284 B asm) |
+| `st09 0x8010F0A4` | `Stg_ground_obj_mode5_hop_back` (was `func_8010F0A4`) | func | m7-stgpair4 r1: behaviour: f09 step 1 of mode 5 (st09 D_8011E134[1]): moves along f354 + 0x800 by 0x38/0x18/0 by sub.f4 and changes pos.y by -0x15 (sub.f6 below 5: up, negative Y is up) then +0x15 (below 9); on fA7 negative fAC 0xB/0xE, f74 = 0, f09 + 1 |
+| `st13 0x8010FBF8` | `Stg_ground_obj_mode5_hop_back` (was `func_8010FBF8`) | func | m7-stgpair4 r1: as the st09 row (identical 276 B asm) |
+| `st1a 0x8010F2CC` | `Stg_ground_obj_mode5_hop_back` (was `func_8010F2CC`) | func | m7-stgpair4 r1: as the st09 row (identical 276 B asm) |
