@@ -2387,7 +2387,7 @@ void Stg_talk_npc_setup(StgRec *rec) {
 
 void Stg_npc_pick_mode_by_distance(StgRec *arg0);
 void func_80107180(StgRec *arg0, s32 arg1);
-s32 func_801071F4(StgRec *arg0, u32 *arg1);
+s32 Stg_npc_move_or_free(StgRec *arg0, u32 *arg1);
 void func_80106EB8(StgRec *arg0, s32 arg1);
 void func_80107008(u8 *arg0, u8 arg1);
 void func_80107028(u8 *arg0, u8 arg1);
@@ -2417,7 +2417,7 @@ void func_80106910(StgRec *actor, u32 unused) {
         actor->f54 = (actor->f54 + *(u16 *)(sub + 0x18)) & 0xFFF; /* PS1-layout */
         actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
         actor->f58 = (actor->f58 + *(u16 *)(sub + 0x1C)) & 0xFFF; /* PS1-layout */
-        if (func_801071F4(actor, &probe) & 0xFF) {
+        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) {
             return;
         }
         ground_y = func_80048E6C((u8 *)actor);
@@ -2447,7 +2447,7 @@ void func_80106910(StgRec *actor, u32 unused) {
         turn = (s16)func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&actor->pos, actor->f56, actor->f64);
         probe = turn;
         actor->f56 = (actor->f56 + turn) & 0xFFF;
-        if (func_801071F4(actor, &probe) & 0xFF) {
+        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) {
             return;
         }
         ground_y2 = func_80048E6C((u8 *)actor);
@@ -2470,7 +2470,7 @@ void func_80106910(StgRec *actor, u32 unused) {
         } else {
             func_80032488(actor);
         }
-        if (func_801071F4(actor, &probe) & 0xFF) {
+        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) {
             return;
         }
         ground_y3 = func_80048E6C((u8 *)actor);
@@ -2489,7 +2489,7 @@ void func_80106910(StgRec *actor, u32 unused) {
         } else {
             func_80032488(actor);
         }
-        if (func_801071F4(actor, &probe) & 0xFF) {
+        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) {
             return;
         }
         if (probe != 0) {
@@ -2506,7 +2506,7 @@ void func_80106910(StgRec *actor, u32 unused) {
         } else {
             actor->f46 = 0;
         }
-        if (func_801071F4(actor, &probe) & 0xFF) {
+        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) {
             return;
         }
         if (probe != 0 || (actor->f09 & 0x3F) == 0) {
@@ -2713,14 +2713,15 @@ s32 func_80048DAC(StgPos *);
 s32 func_8004B414(u8 *);
 /* Calls func_8002FEA4(&f00, f44, f46, 0). When func_80048DAC(&pos) is nonzero:
  * func_80031824(&f00) and returns 1. Otherwise stores func_8004B414(rec) through out and
- * returns 0. */
-s32 func_801071F4(StgRec *r, u32 *out) {
-    func_8002FEA4((u8 *) r, (s32) r->f44, (s32) r->f46, 0);
-    if (func_80048DAC(&r->pos) != 0) {
-        func_80031824((u8 *) r);
+ * returns 0.
+ * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
+s32 Stg_npc_move_or_free(StgRec *rec, u32 *out) {
+    func_8002FEA4((u8 *) rec, (s32) rec->f44, (s32) rec->f46, 0);
+    if (func_80048DAC(&rec->pos) != 0) {
+        func_80031824((u8 *) rec);
         return 1;
     }
-    *out = func_8004B414((u8 *) r);
+    *out = func_8004B414((u8 *) rec);
     return 0;
 }
 
@@ -2774,7 +2775,7 @@ void Stg_npc_rise_away_init(StgRec *rec) {
 }
 
 /* Per frame: calls func_80031824(rec) when pos.y, compared as unsigned, is below
- * func_80048E6C(rec) - 0x7D0 (it does not return). Then f46 -= 0x10; when func_801071F4(rec,
+ * func_80048E6C(rec) - 0x7D0 (it does not return). Then f46 -= 0x10; when Stg_npc_move_or_free(rec,
  * &probe) returns 0 in its low byte, calls func_80032488(rec).
  * Slot 1 of the rise-away actor's two-entry state table D_80113AE0 (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
 void Stg_npc_rise_away_step(StgRec *rec) {
@@ -2787,7 +2788,7 @@ void Stg_npc_rise_away_step(StgRec *rec) {
         func_80031824((u8 *)rec);
     }
     rec->f46 = (s16) (rec->f46 - 0x10);
-    if (!(func_801071F4(rec, &probe) & 0xFF)) {
+    if (!(Stg_npc_move_or_free(rec, &probe) & 0xFF)) {
         func_80032488(rec);
     }
 }
