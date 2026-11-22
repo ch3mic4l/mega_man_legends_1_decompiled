@@ -613,10 +613,11 @@ extern u32 D_80098844;
 extern u8 D_80114698[];
 void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
-/* The same function as st0c's func_80106478 (identical asm: tools/families.py): the init that registers the record
+/* The same function as st0c's Stg_turning_actor_init (identical asm: tools/families.py): the init that registers the record
  * (func_8002F9EC in stage 0xA entry 0, Game_stage and D_800C1B61 read as one halfword; else func_8002F9C4), fills its
- * StgTalkSub at +0x2E8 and the height fields from the descriptor, then calls func_80032304 and func_8003346C. */
-void func_8010619C(u8 *h) {
+ * StgTalkSub at +0x2E8 and the height fields from the descriptor, then calls func_80032304 and func_8003346C.
+ * Slot 0 of the turning actor's three-entry state table D_801146A4 (slot 1 Stg_turning_actor_update, which runs its seven-entry action table). */
+void Stg_turning_actor_init(u8 *h) {
     u32 kind; /* the kind byte f03, read once */
     StgRec *obj = (StgRec *)h;
     StgTalkSub *sub;

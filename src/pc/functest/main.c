@@ -939,7 +939,7 @@ static const struct {
 
     {"st14_func_8010EFF8", functest_st14_func_8010EFF8},
     {"st10_Stg_leash_obj_init", functest_st10_Stg_leash_obj_init},
-    {"st10_func_8010619C", functest_st10_func_8010619C},
+    {"st10_Stg_turning_actor_init", functest_st10_Stg_turning_actor_init},
     {"st1a_Stg_init_actor_record", functest_st1a_Stg_init_actor_record},
     {"st1a_St1a_step_table_object", functest_st1a_St1a_step_table_object},
     {"st14_St14_boss_update_near_slots", functest_st14_St14_boss_update_near_slots},

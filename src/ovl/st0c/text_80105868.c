@@ -464,8 +464,9 @@ extern u8 D_8010D668[];
 /* Init: registers the record (func_8002F9EC when Game_stage and D_800C1B61, read as one halfword, are stage 0xA entry 0;
  * else func_8002F9C4), sets scale and colour, fills the StgTalkSub at +0x2E8 (f4A = 8, f28 = 2, f2A = 9, f2C = 4, the
  * rest 0), f44 = 0xA0 for kind 1, the height fields f6E/fB0/fB2 from descriptor byte 8 * 16 and f78 = D_8010D668; then
- * func_80032304(rec, fAC, 0) and func_8003346C(rec). */
-void func_80106478(u8 *h) {
+ * func_80032304(rec, fAC, 0) and func_8003346C(rec).
+ * Slot 0 of the turning actor's three-entry state table D_8010D674 (slot 1 Stg_turning_actor_update, which runs its seven-entry action table). */
+void Stg_turning_actor_init(u8 *h) {
     u32 kind; /* the kind byte f03, read once */
     StgRec *rec = (StgRec *)h;
     StgTalkSub *sub;
