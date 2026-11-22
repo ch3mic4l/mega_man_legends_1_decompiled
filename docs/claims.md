@@ -1436,6 +1436,11 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle11 r1: st17 `text_8010C36C.c` flash state 3 at 80113AF4, st17 `text_8010702C.c` timed cues at 80107970 | in progress |
 | lane4 | m7-stgsingle11 r1: st14 `text_8010CB98.c` boss initializer at 8010EA18 | in progress |
 | lane4 | m7-stgsingle11 r1: st19 `text_80107898.c` 80107DD4 and its two calls and declarations (excluding 8010896C and dispatch rows in the earlier lane1 claim) | in progress |
+| lane4 | m7-stgsingle11 r1: st19 80107DD4 PC wrapper and double registration only in `src/pc/functest/wraps.c` and `tools/pc/configure_pc.py` | in progress |
+| lane4 | m7-stgsingle11 r1: st1a `text_8010C530.c` scripted text actor 801125F8 and its `StgTextCur` view in `st1a_decls.h` | in progress |
+| lane4 | m7-stgsingle11 r1: st17 `text_80109334.c` orbit initializer 8010A530 and its two interleaved near-table declarations and uses | in progress |
+| lane4 | m7-stgsingle11 r1: st14 `text_8010CB98.c` motion state selector 8010DB28 and its direct call only | in progress |
+
 
 ## Coordination point: `game_80037534.c`
 
