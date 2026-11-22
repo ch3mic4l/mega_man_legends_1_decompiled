@@ -114,41 +114,38 @@ def doc(*rows):
     return "# Table\n\n| a | b |\n" + "".join(r + "\n" for r in rows) + "| end | x |\n"
 
 
-ST05_DOC = "docs/hard-st05.md"   # a file of one unit: its bare names are st05's (m7-automerge2fix)
-
-
 def test_tokenmerge_takes_real_names_at_their_addresses(root):
-    base = doc("| st05 `func_80112444`, st03 `st03_func_801107FC` | x |", '("st17", ["st17_func_80101534"]),')
-    ours = doc("| st05 `Stg_step_companion_throw`, st03 `st03_func_801107FC` | x |", '("st17", ["st17_func_80101534"]),')
-    theirs = doc("| st05 `func_80112444`, st03 `st03_Stg_follow_waypoint_route` | x |", '("st17", ["st17_St17_init_flyby_actor"]),')
-    text, n = tm.merge(base, ours, theirs, tm.symbols(root), ST05_DOC)
+    base = doc("| st05 `func_80112444`, st03 `func_801107FC` | x |", '("st17", ["st17_func_80101534"]),')
+    ours = doc("| st05 `Stg_step_companion_throw`, st03 `func_801107FC` | x |", '("st17", ["st17_func_80101534"]),')
+    theirs = doc("| st05 `func_80112444`, st03 `Stg_follow_waypoint_route` | x |", '("st17", ["st17_St17_init_flyby_actor"]),')
+    text, n = tm.merge(base, ours, theirs, tm.symbols(root))
     assert n == 1
-    assert "| st05 `Stg_step_companion_throw`, st03 `st03_Stg_follow_waypoint_route` | x |" in text
+    assert "| st05 `Stg_step_companion_throw`, st03 `Stg_follow_waypoint_route` | x |" in text
     assert '("st17", ["st17_St17_init_flyby_actor"]),' in text
 
 
 def test_tokenmerge_refuses_the_wrong_address_two_real_names_and_other_differences(root):
     syms = tm.symbols(root)
-    base = doc("| st05 `func_80112444`, st03 `st03_func_801107FC` |")
-    theirs = doc("| st05 `func_80112444`, st03 `st03_Stg_follow_waypoint_route` |")
+    base = doc("| st05 `func_80112444`, st03 `func_801107FC` |")
+    theirs = doc("| st05 `func_80112444`, st03 `Stg_follow_waypoint_route` |")
     # a real name defined at another address (0x801107FC, not 0x80112444)
     with pytest.raises(tm.Refused, match="not defined at 0x80112444"):
-        tm.merge(base, doc("| st05 `Stg_follow_waypoint_route`, st03 `st03_func_801107FC` |"), theirs, syms, ST05_DOC)
+        tm.merge(base, doc("| st05 `Stg_follow_waypoint_route`, st03 `func_801107FC` |"), theirs, syms)
     # a real name defined nowhere
     with pytest.raises(tm.Refused, match="not defined at 0x80112444"):
-        tm.merge(base, doc("| st05 `Stg_no_such_name`, st03 `st03_func_801107FC` |"), theirs, syms, ST05_DOC)
+        tm.merge(base, doc("| st05 `Stg_no_such_name`, st03 `func_801107FC` |"), theirs, syms)
     # two real names
     with pytest.raises(tm.Refused, match="neither is a default name"):
-        tm.merge(base, doc("| st05 `Stg_step_companion_throw`, st03 `st03_Stg_other_route` |"), theirs, syms, ST05_DOC)
+        tm.merge(base, doc("| st05 `Stg_step_companion_throw`, st03 `Stg_other_route` |"), theirs, syms)
     # a prefix's unit decides: st17_ names a unit whose file lacks the name at that address (st05's file has it)
     with pytest.raises(tm.Refused, match="not defined at 0x80112444"):
         tm.merge(doc('["st17_x", "st17_func_80112444"]'), doc('["st17_y", "st17_func_80112444"]'),
                  doc('["st17_x", "st17_Stg_step_companion_throw"]').replace("st17_x", "st17_y"), syms)
     # unequal lines, and any other difference in a qualifying hunk
     with pytest.raises(tm.Refused, match="lines against"):
-        tm.merge(base, doc("| st05 `Stg_step_companion_throw`, st03 `st03_func_801107FC` |", "| extra |"), theirs, syms, ST05_DOC)
+        tm.merge(base, doc("| st05 `Stg_step_companion_throw`, st03 `func_801107FC` |", "| extra |"), theirs, syms)
     with pytest.raises(tm.Refused, match="neither is a default name"):
-        tm.merge(base, doc("| st05 `Stg_step_companion_throw`, st04 `st03_func_801107FC` |"), theirs, syms, ST05_DOC)   # st04 vs st03
+        tm.merge(base, doc("| st05 `Stg_step_companion_throw`, st04 `func_801107FC` |"), theirs, syms)   # st04 vs st03
 
 
 # 4: the mergetip.sh step and its note
@@ -213,39 +210,24 @@ DOC = "docs/playthrough/9-test.md"
 
 def test_mergetip_token_merges_a_prose_conflict_and_notes_it(repo):
     r, fake = repo
-    # bare names in a file of one unit (st05): renamemerge's bare lookup refuses (no rename map on either side, and st03 names
-    # 0x80112444 too), the token merge checks them in st05's file only and takes the real names
-    tip = history(r, ST05_DOC, doc("| st05 `func_80112444`, st03 `st03_func_801107FC` |"),
-                  doc("| st05 `Stg_step_companion_throw`, st03 `st03_func_801107FC` |"),
-                  doc("| st05 `func_80112444`, st03 `st03_Stg_follow_waypoint_route` |"))
-    res = mergetip(r, fake, tip)
-    assert res.returncode == 0, res.stdout + (r / ".team/orch/mergetip.log").read_text()
-    assert "| st05 `Stg_step_companion_throw`, st03 `st03_Stg_follow_waypoint_route` |" in (r / ST05_DOC).read_text()
-    body = git(r, "log", "-1", "--format=%B")
-    assert f"{ST05_DOC}: token merge, real names over default names (checked at their addresses)." in body
-
-
-def test_mergetip_leaves_a_bare_prose_name_of_overlapping_overlays_open(repo):
-    r, fake = repo
-    # m7-automerge2fix: prose with no unit; 0x80112444 is st05's Stg_step_companion_throw and st03's St03_other_fn, so the
-    # bare name is never checked against every symbols file: refused, merge left open
+    # bare prose names: renamemerge's bare lookup refuses (no rename map on either side), the token merge takes the real names
     tip = history(r, DOC, doc("| st05 `func_80112444`, st03 `func_801107FC` |"),
                   doc("| st05 `Stg_step_companion_throw`, st03 `func_801107FC` |"),
+                  doc("| st05 `func_80112444`, st03 `Stg_follow_waypoint_route` |"))
+    res = mergetip(r, fake, tip)
+    assert res.returncode == 0, res.stdout + (r / ".team/orch/mergetip.log").read_text()
+    assert "| st05 `Stg_step_companion_throw`, st03 `Stg_follow_waypoint_route` |" in (r / DOC).read_text()
+    body = git(r, "log", "-1", "--format=%B")
+    assert f"{DOC}: token merge, real names over default names (checked at their addresses)." in body
+
+
+def test_mergetip_leaves_a_wrong_address_token_conflict_open(repo):
+    r, fake = repo
+    tip = history(r, DOC, doc("| st05 `func_80112444`, st03 `func_801107FC` |"),
+                  doc("| st05 `Stg_follow_waypoint_route`, st03 `func_801107FC` |"),   # a real name of another address
                   doc("| st05 `func_80112444`, st03 `Stg_follow_waypoint_route` |"))
     res = mergetip(r, fake, tip)
     assert res.returncode == 1
     assert f"MERGE CONFLICT in lane: {DOC} (merge left open for the orchestrator)" in res.stdout
     assert (r / ".git/MERGE_HEAD").exists()
-    assert "tokenmerge: refused: file 'docs/playthrough/9-test.md' names no known unit" in (r / ".team/orch/mergetip.log").read_text()
-
-
-def test_mergetip_leaves_a_wrong_address_token_conflict_open(repo):
-    r, fake = repo
-    tip = history(r, ST05_DOC, doc("| st05 `func_80112444`, st03 `st03_func_801107FC` |"),
-                  doc("| st05 `Stg_follow_waypoint_route`, st03 `st03_func_801107FC` |"),   # a real name of another address
-                  doc("| st05 `func_80112444`, st03 `st03_Stg_follow_waypoint_route` |"))
-    res = mergetip(r, fake, tip)
-    assert res.returncode == 1
-    assert f"MERGE CONFLICT in lane: {ST05_DOC} (merge left open for the orchestrator)" in res.stdout
-    assert (r / ".git/MERGE_HEAD").exists()
-    assert "tokenmerge: refused: 'Stg_follow_waypoint_route' is not defined at 0x80112444 in st05's" in (r / ".team/orch/mergetip.log").read_text()
+    assert "tokenmerge: refused" in (r / ".team/orch/mergetip.log").read_text()

@@ -95,8 +95,7 @@ $f: hub merged three ways; monolithic segment edits, if any, routed into docs/pl
     # any other file (m7-renamemerge1): a conflict that is only the two sides' renames is merged on renamed texts
     # (tools/orch/renamemerge.py: each side's symbols-file rename map applied to the other side's text, both to the base);
     # else (m7-automerge2) a conflict whose every hunk differs only by default names against real names defined at those
-    # addresses in their own unit's symbols file (tools/orch/tokenmerge.py --path FILE: the unit from the name's prefix, else
-    # from the path; the real names taken; m7-automerge2fix). Refused by both (a rename
+    # addresses in the merged tree's symbols files (tools/orch/tokenmerge.py: the real names taken). Refused by both (a rename
     # clash, a new name with another meaning, two real names, a real name at another address, a missing or non-regular stage
     # (symlink, submodule) or worktree file, or a conflict left) leaves Git's conflict open; the resolution is noted only once
     # it is installed and staged
@@ -104,7 +103,7 @@ $f: hub merged three ways; monolithic segment edits, if any, routed into docs/pl
       && git show ":1:$f" > "$S/mt.base" 2>> "$L" && git show ":2:$f" > "$S/mt.u" 2>> "$L" && git show ":3:$f" > "$S/mt.theirs" 2>> "$L"; then
       if .venv/bin/python tools/orch/renamemerge.py --ours HEAD --theirs "$SHA" --path "$f" "$S/mt.base" "$S/mt.u" "$S/mt.theirs" "$S/mt.out" >> "$L" 2>&1; then
         how="renames merged (renamemerge.py: each side's renames applied to the other side's text)."
-      elif .venv/bin/python tools/orch/tokenmerge.py --path "$f" "$S/mt.base" "$S/mt.u" "$S/mt.theirs" "$S/mt.out" >> "$L" 2>&1; then
+      elif .venv/bin/python tools/orch/tokenmerge.py "$S/mt.base" "$S/mt.u" "$S/mt.theirs" "$S/mt.out" >> "$L" 2>&1; then
         how="token merge, real names over default names (checked at their addresses)."
       else
         echo "MERGE CONFLICT in $LANE: $f (merge left open for the orchestrator)"; exit 1
