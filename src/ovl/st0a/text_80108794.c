@@ -1553,9 +1553,10 @@ void Stg_shooter_watch(StgRec *actor) {
 }
 
 void func_80030968(u8 *, PL_WORK *, s32, s32, s32);
-/* Turn toward the player, launch a shot and effect, and advance the burst. */
-void func_8010B0A8(StgRec *r) {
-    StgShooter308 *sh = &((StgShooterRec *)r)->shooter;
+/* Turn toward the player, launch a shot and effect, and advance the burst.
+ * The same function as st0c's Stg_shooter_fire (identical asm: tools/families.py). */
+void Stg_shooter_fire(StgRec *rec) {
+    StgShooter308 *sh = &((StgShooterRec *)rec)->shooter;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *shot;
     StgFx *fx;
@@ -1565,50 +1566,50 @@ void func_8010B0A8(StgRec *r) {
     if (sh->burst == 0) {
         return;
     }
-    heading = r->f56 + r->f320.vy;
-    r->f320.vy = (r->f320.vy + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, heading & 0xFFF, 0x10)) & 0xFFF;
+    heading = rec->f56 + rec->f320.vy;
+    rec->f320.vy = (rec->f320.vy + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, heading & 0xFFF, 0x10)) & 0xFFF;
     shot = (StgRec *)func_80031518();
     if (shot != NULL) {
-        func_8001A050(0x148, &r->pos);
+        func_8001A050(0x148, &rec->pos);
         shot->f00 = 3;
         shot->f02 = 1;
         shot->f04 = 0;
         shot->f0F = 3;
-        shot->pos.x = r->f180[3].vx;
-        shot->pos.y = r->f180[3].vy;
-        shot->pos.z = r->f180[3].vz;
+        shot->pos.x = rec->f180[3].vx;
+        shot->pos.y = rec->f180[3].vy;
+        shot->pos.z = rec->f180[3].vz;
         shot->f1C = (u32)(s32)shot->pos.x << 16;
         shot->f20 = (u32)(s32)shot->pos.y << 16;
         shot->f24 = (u32)(s32)shot->pos.z << 16;
         pl->fC4 = pl->pos;
-        ((StgShooterRec *)r)->probe = r->f180[2];
-        if (func_80030628((u8 *)r, D_800B51B0, &((StgShooterRec *)r)->shooter.probe_shift, &((StgShooterRec *)r)->shooter.probe_offset, r->f56 + r->f320.vy) & 2) {
+        ((StgShooterRec *)rec)->probe = rec->f180[2];
+        if (func_80030628((u8 *)rec, D_800B51B0, &((StgShooterRec *)rec)->shooter.probe_shift, &((StgShooterRec *)rec)->shooter.probe_offset, rec->f56 + rec->f320.vy) & 2) {
             pl->fC4.x = pl->pos.x;
             pl->fC4.y = pl->pos.y - 0x50;
             pl->fC4.z = pl->pos.z;
         } else {
-            r->f80 = SquareRoot0(r->f80);
-            cosine = rcos(r->f56 + 0x800 + r->f320.vy);
-            sine = rsin(r->f56 + 0x800 + r->f320.vy);
-            pl->fC4.x = r->pos.x + ((u32)(sine * r->f80) >> 12);
+            rec->f80 = SquareRoot0(rec->f80);
+            cosine = rcos(rec->f56 + 0x800 + rec->f320.vy);
+            sine = rsin(rec->f56 + 0x800 + rec->f320.vy);
+            pl->fC4.x = rec->pos.x + ((u32)(sine * rec->f80) >> 12);
             pl->fC4.y = pl->pos.y - 0x50;
-            pl->fC4.z = r->pos.z + ((u32)(cosine * r->f80) >> 12);
+            pl->fC4.z = rec->pos.z + ((u32)(cosine * rec->f80) >> 12);
         }
         func_80030968((u8 *)shot, pl, sh->f366, 0, 0xAC);
-        Stg_track_player_pitch(r);
+        Stg_track_player_pitch(rec);
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
             fx->kind = 3;
             fx->f2 = 0x83;
             fx->f3 = 0;
-            fx->f1C = r->f180[3].vx;
-            fx->f1E = r->f180[3].vy;
-            fx->f20 = r->f180[3].vz;
+            fx->f1C = rec->f180[3].vx;
+            fx->f1E = rec->f180[3].vy;
+            fx->f20 = rec->f180[3].vz;
         }
     }
     sh->countdown = 0x46;
     sh->burst--;
-    r->f09 = 2;
+    rec->f09 = 2;
 }
 
 

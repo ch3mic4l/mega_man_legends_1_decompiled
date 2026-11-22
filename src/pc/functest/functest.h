@@ -652,7 +652,7 @@ void functest_shl_04_Shl04_update_follow_matrix(void);
 void functest_shl_04_Shl04_update_follow(void);
 void functest_shl_07_func_800D8840(void);
 
-void functest_st0a_func_8010B0A8(void);
+void functest_st0a_Stg_shooter_fire(void);
 void functest_st0a_Stg_turning_actor_fire_burst(void);
 void functest_st0a_Stg_ring_rows_emit_expand(void);
 void functest_st0a_Stg_ring_rows_emit_fade(void);
