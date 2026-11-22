@@ -2850,11 +2850,11 @@ extern u16 D_80133128;
  * (6 differing lines). */
 extern s16 D_8013312C[2];
 
-/* The step of an object that rides on the record at fD4: saves the motion block (fix2 = fix, pos2 = pos), counts `state` (fB2 grows by 0x10
- * while it is below 0x1E) and f0B up, takes its position from the carrier's point at +0x1F8 (also to fAC..fB0 and, as 16.16, to fix).
- * When f0C is set it lets go: sound 0x1F5, f08 = 5, and a launch along the unit vector towards the player's point at +0x3A8 (kept at
- * 0x44 and copied to 0xCC): velocity f44..f48 = unit * D_80133128 >> 4, f4C..f50 = unit * D_8013312C >> 4. Then func_80122CC8. */
-void func_80122448(StgRec *record) {
+/* D_80133134 row 1: a shot riding the carrier record at fD4. Takes its position from the carrier's
+ * point at +0x1F8 and brightens (fB2) while held. When f0C is set it plays 0x1F5, launches toward the
+ * player's point at +0x3A8 with speeds D_80133128 / D_8013312C and goes to row 5
+ * (Stg_homing_trail_step). Ends with func_80122CC8. */
+void St1a_step_carried_shot(StgRec *record) {
     StgMove *m = (StgMove *)record;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgPos *target;
@@ -3009,11 +3009,10 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", Stg_homing_trail_step)
 
 extern s16 D_80133160[5];
 
-/* Starts a 16-tick fade and, at height -30 or above, emits three or five
- * direction effects toward the player. Later calls count down and free the
- * actor at zero; the countdown also supplies the packed color channels.
- * The stage object kind is unknown. */
-void func_80122A24(StgRec *rec) {
+/* D_80133134 row 6, entered when Stg_homing_trail_step ends on a hit or its lifetime: starts a
+ * 16-tick fade and, at height -30 or above, emits three or five direction effects toward the
+ * player; later ticks count down, set the packed colour from the count and free the shot at zero. */
+void St1a_step_shot_end_burst(StgRec *rec) {
     /* Unused frame slot: the original's frame leaves sp+0x10..0x27 untouched, and the same-file sibling St1a_init_carrier_attachment (frame 0x40,
      * nothing read, written or address-taken at sp+0x10..0x37) covers it at the same offsets (11-07 rule). */
     s32 unused[4];
@@ -3102,9 +3101,9 @@ void func_80122CC8(StgRec *record) {
     ScaleMatrix(m, &v);
 }
 
-/* Subtracts 0x20 from the byte f0B. When the result is 0 it calls func_800318D8(rec) and
- * returns; otherwise sets fB4 to 0x02000000 with the value in each of the three low bytes. */
-void func_80122D44(StgRec *rec) {
+/* D_80133134 row 7, selected for entry kind 0xFF (f0B 0x80, colour 0x808080): a flash that loses
+ * 0x20 of f0B each tick, written to all three channels of fB4, released at zero (func_800318D8). */
+void St1a_step_flash_fade_out(StgRec *rec) {
     s32 t;
     u8 v;
 
@@ -3118,8 +3117,9 @@ void func_80122D44(StgRec *rec) {
     rec->fB4 = 0x02000000 | ((u32)t << 16) | ((u32)t << 8) | t;
 }
 
-/* Adds 8 to the bytes f0B and state; when f0B is 0xF0 or more it calls func_800318D8(rec). */
-void func_80122DA4(StgRec *rec) {
+/* D_80133134 row 8, which St1a_init_carrier_attachment selects for entry kind 0xFE: adds 8 to f0B
+ * and state each tick and releases the record (func_800318D8) once f0B reaches 0xF0. */
+void St1a_step_kind_FE_count_up(StgRec *rec) {
     rec->f0B = (u8)(rec->f0B + 8);
     rec->state = (u8)(rec->state + 8);
     if (rec->f0B >= 0xF0) {
