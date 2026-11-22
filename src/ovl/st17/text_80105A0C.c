@@ -233,7 +233,7 @@ void St17_step_kind_1_effect_rows(StgRec *unused_0, s32 *sub_words) {
     s32 entry;
     u32 active;
     u32 limit; /* matching: limit is a separate copy of active (using active changes five lines and the size) and row, entry are masked with & 0xFF throughout (removing the masks changes 33 lines and the size) */
-    u8 age;
+    u32 age;
 
     rec = (StgRec *)sub_words;
     row = 0;
@@ -253,7 +253,7 @@ void St17_step_kind_1_effect_rows(StgRec *unused_0, s32 *sub_words) {
         }
         row += 1;
     } while ((u32)(row & 0xFF) < 9);
-    *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ = (u16)(*(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ + 1);
+    *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ = *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ + 1;
 }
 
 /* Row step of a kind-2 effect object (D_8011B4FC[2]): the same body as the kind-1 step St17_step_kind_1_effect_rows. */
@@ -263,7 +263,7 @@ void St17_step_kind_2_effect_rows(StgRec *unused_0, s32 *sub_words) {
     s32 entry;
     u32 active;
     u32 limit; /* matching: limit is a separate copy of active (using active changes five lines and the size) and row, entry are masked with & 0xFF throughout (removing the masks changes 33 lines and the size) */
-    u8 age;
+    u32 age;
 
     rec = (StgRec *)sub_words;
     row = 0;
@@ -283,7 +283,7 @@ void St17_step_kind_2_effect_rows(StgRec *unused_0, s32 *sub_words) {
         }
         row += 1;
     } while ((u32)(row & 0xFF) < 9);
-    *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ = (u16)(*(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ + 1);
+    *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ = *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ + 1;
 }
 
 
@@ -294,9 +294,7 @@ void St17_step_kind_3_effect_rows(StgRec *unused_0, s32 *sub_words) {
     s32 entry;
     u32 active;
     u32 limit;
-    /* NEEDED (formlint plain variants): local age: u8 -> s32: 1 differing lines.
-     */
-    u8 age;
+    u32 age;
 
     rec = (StgRec *)sub_words;
     row = 0;
@@ -316,7 +314,7 @@ void St17_step_kind_3_effect_rows(StgRec *unused_0, s32 *sub_words) {
         }
         row += 1;
     } while ((u32)(row & 0xFF) < 7);
-    *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ = (u16)(*(u16 *)((u8 *)rec + 0x12) + 1);
+    *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ = *(u16 *)((u8 *)rec + 0x12) + 1;
 }
 
 extern u32 D_8011B50C[];
