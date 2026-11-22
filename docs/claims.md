@@ -1460,6 +1460,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle13 r1: st18 text.c rising type 0E effect callback 80100318 and its use of the file-local St18Matrix view | in progress |
 | lane4 | m7-stgsingle13 r1: st14 text_80108290.c Lake Ruins group motion callbacks 8010C830 and 8010CAAC with their local group record view, and text_8010CB98.c boss callback 8010F110 with its symbol and PC fixture references | in progress |
 | lane4 | m7-stgsingle13 r1: st1b text.c 80101CB0 scene 0x48 controller and its countdown view | in progress |
+| lane4 | m7-stgsingle13 r1: st14 text_8010CB98.c 8010DEF8 group damage and its StgGrp14 timer member, plus the declaration and call in 8010C830 | in progress |
 
 
 ## Coordination point: `game_80037534.c`
