@@ -50,9 +50,9 @@ proposals (Capcom style, `docs/naming.md`); `include/plwork.h` is not renamed he
 | +0x1D5 | +0x16B | `jump_on` (bit 0 only; bit 1 unnamed) | Bit 0 enables Jump Springs (owned with 0x521): initial jump velocity −0x320 instead of −0x1C0. Bit 1 belongs to setting 2 / flag 0x522; its complete effect remains untraced | `Start_choice_toggle_setting`, `Start_choice_flag_offsets`; `Actor_action_jump`, `func_8003DC5C` |
 | +0x1D6 | +0x16C | `damage_cut` | Setting 4, owned with flag 0x53A: 0 is off, on is the number of flags 0x53A..0x53C set (`func_8001DA8C` recounts while it is on). Each hit loses `damage * n >> 2`, at least 1 left | `Start_choice_toggle_setting`; `Player_hit_react` (line 3367) |
 | +0x1D8 | +0x170 | `special_on` | The active special-weapon slot (0: none): +0x172 when armed and allowed, else 0, at each stage step | `game_8001F23C.c:155` |
-| +0x1DA | +0x172 | `special_slot` | The chosen special weapon, slot 2..13 (the START screen's weapon list); the load refreshes that slot's row (`func_80037594`) | `func_80060618` (`game_8005ECE0.c:852`) |
+| +0x1DA | +0x172 | `special_slot` | The chosen special weapon, slot 2..13 (the START screen's weapon list); the load refreshes that slot's row (`func_80037594`) | `Start_down_menu_step` (`game_8005ECE0.c:852`) |
 | +0x1DE | +0x44E | `special_allowed` | Signed; above 0 allows the special weapon. Each stage's entry set-up writes it (st1a `Stg_entry_setup`: 1, or -1 in three scene entries) | `src/ovl/st1a/text.c:51` |
-| +0x1DF | +0x44F | `special_armed` | START-screen choice 1 toggles it (armed: +0x170 = +0x172) | `func_80060618` step 2 |
+| +0x1DF | +0x44F | `special_armed` | START-screen choice 1 toggles it (armed: +0x170 = +0x172) | `Start_down_menu_step` step 2 |
 | +0x1D9, +0x1DB | +0x171, +0x173 | (unnamed) | +0x171 is copied from +0x173 at each stage step; New Game sets +0x173 to 1 | `game_8001F23C.c:163`, `Actor_stage_reset` |
 | +0x208..0x20B | +0x450..0x453 | `buster_part[3]` | The equipped buster parts, each part flag − 0x4FF (0 empty): two slots, three with flag 0x526. The fourth byte is saved with them but not summed | `Buster_levels_rebuild` (`game_8005ECE0.c:1273`) |
 | +0x20C | +0x454 | (`f454`, existing) | The owned parts list, part flag − 0x4FF in the first free byte | `func_8001DA8C`, `func_8001DCD0` |
@@ -64,7 +64,7 @@ proposals (Capcom style, `docs/naming.md`); `include/plwork.h` is not renamed he
 The four buster levels are rebuilt by `Buster_levels_rebuild` whenever the parts change: the sum of bytes +4..+7 of each equipped
 part's row of the 32-row table at 0x8008FE60 (row = part flag − 0x500), each capped at 7. Flags: 0x500..0x51F a part owned (and
 flag + 0x80), 0x523 the life item bought, 0x526 the third parts slot, 0x53A..0x53C the damage cut, 0x4C0 + k special weapon k
-owned (`func_80060618` step 3). On the pad, TRIANGLE fires the armed special weapon (measured: one press took 128, slot 13's
+owned (`Start_down_menu_step` step 3). On the pad, TRIANGLE fires the armed special weapon (measured: one press took 128, slot 13's
 level-3 damage, from the arena-15 boss).
 
 ### The `--equipment jump-springs` recipe (forged, m7-segroute10)

@@ -514,13 +514,13 @@ void St04_init_kind_13(StgRec *obj) {
 
 extern u32 D_8010CA4C[];
 s32 func_80107850(StgRec *arg0);
-/* Per frame: func_80107850 if sub flags & 0x10; call D_8010CA4C[f09]; count f352 down when non-zero. When sub flags & 1: f09 is remapped 1 -> 4, 2 and 4 -> 2, 0 -> 0, the state halfword
- * and mask 0x01 of the sub flags are cleared. */
-void func_80106918(StgRec *obj) {
+/* Updates the current action and cooldown. When the sub-record
+ * signals a change, remaps the action and resets its step counters. */
+void St04_step_actor_action_dispatch(StgRec *obj) {
     StgSub *sub = &obj->sub;
     /* NEEDED (formlint): local `countdown`: s16 -> s32: 16 differing lines, size 268 -> 264 B. */
     s16 countdown; /* codegen: an s32 countdown gives 16 differing lines, 268 -> 264 B */
-    s32 mode;
+    s32 action;
 
     if (sub->flags & 0x10) {
         func_80107850(obj);
@@ -532,9 +532,9 @@ void func_80106918(StgRec *obj) {
         obj->f352 = countdown - 1;
     }
     if (sub->flags & 1) {
-        mode = obj->f09;
+        action = obj->f09;
         /* the halfword store is written in each arm, as the original has it (a single store after the switch compiles differently) */
-        switch (mode) {
+        switch (action) {
         case 1:
             obj->f09 = 4;
             STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
@@ -558,13 +558,13 @@ void func_80106918(StgRec *obj) {
 
 s32 Stg_pick_weighted_branch(StgRec *);
 
-/* Per frame: func_80107850 if sub flags & 0x10; call D_8010CA4C[f09]; count f352 down when non-zero. When sub flags & 1: f09 is remapped 5 -> 3, 3 and 4 -> Stg_pick_weighted_branch(rec), 1 -> 4,
- * 0 -> 0, the state halfword and mask 0x01 of the sub flags are cleared. */
-void func_80106A24(StgRec *obj) {
+/* Updates the sentinel gate action. The sub-record signal can move it
+ * to the waypoint or choose a weighted branch before resetting its step. */
+void St04_step_sentinel_gate_dispatch(StgRec *obj) {
     StgSub *sub = &obj->sub;
     /* NEEDED (formlint): local `countdown`: s16 -> s32: 22 differing lines, size 260 -> 256 B. */
     s16 countdown; /* codegen: an s32 countdown gives 22 differing lines, 260 -> 256 B */
-    s32 mode;
+    s32 action;
 
     if (sub->flags & 0x10) {
         func_80107850(obj);
@@ -578,8 +578,8 @@ void func_80106A24(StgRec *obj) {
         obj->f352 = countdown - 1;
     }
     if (sub->flags & 1) {
-        mode = obj->f09;
-        switch (mode) {
+        action = obj->f09;
+        switch (action) {
         case 5:
             obj->f09 = 3;
             break;
@@ -993,7 +993,7 @@ extern u8 D_8010CA9C[][3];
 /* Sums the three byte weights of row +0x384 of D_8010CA9C until the sum passes
  * the low nibble of +0x34A: weight 0 sets f09 = 3, weight 1 or 2 sets f09 = 5 and
  * sets / clears sub flags mask 0x40, none leaves the record as it is. Returns 1.
- * func_80106A24 calls it when f09 is 3 or 4; the branch meanings are unknown. */
+ * St04_step_sentinel_gate_dispatch calls it when f09 is 3 or 4; the branch meanings are unknown. */
 s32 Stg_pick_weighted_branch(StgRec *rec) {
     StgSub *sub = &rec->sub;
     s16 sum = 0;
@@ -1648,8 +1648,9 @@ PS1_LAYOUT(St05Cube, 0x48);
 #define CUBE_W(o, n, v) (*PS1_P(u32, (o)->f44 + (n)) = (v))
 u8 *Model_table_entry(u32, u32);
 /* Init (St05Cube): f00 |= 6; func_8002F9C4; matrix words m[0..4] = 0x1000, 0, 0x1000, 0, 0x1000; RotMatrixY(f0C << 10); f40 = 0x808080; f08++; f44 = PS1 address of Model_table_entry(f14, 0x10000);
- * then 8 colour words are written into that entry according to f03 (0..3). */
-void func_801089F4(StgRec *obj) {
+ * then 8 colour words are written into that entry according to f03 (0..3).
+ * Slot 0 of the tile cube's seven-entry handler table D_8010CBB8 (slots 1-4 wait, flatten, wait, restore; 5-6 no-ops). */
+void Stg_tile_cube_init(StgRec *obj) {
     St05Cube *o = (St05Cube *)obj;
 
     o->f00 |= 6;
@@ -1708,8 +1709,9 @@ void func_801089F4(StgRec *obj) {
 }
 
 s32 Map_cell_tile(s16 *);
-/* When Map_cell_tile of the position at f38 equals that of D_800B51C4 and Sce_flag_test(0x7B1) is non-zero: f0B = 0x18, f08++. */
-void func_80108CAC(StgRec *obj) {
+/* When Map_cell_tile of the position at f38 equals that of D_800B51C4 and Sce_flag_test(0x7B1) is non-zero: f0B = 0x18, f08++.
+ * Slot 1 of the tile cube's handler table D_8010CBB8: waits until the player stands on the cube's tile with event 0x7B1 set. */
+void Stg_tile_cube_wait_event_set(StgRec *obj) {
     s32 a = Map_cell_tile((s16 *)&obj->f38);
     s32 b = Map_cell_tile(D_800B51C4);
 
@@ -1726,12 +1728,13 @@ extern u8 D_8010CBD6[13];
 extern u8 D_8010CBD7[13];
 
 /* While f0B != 0: f0B--, rebuild the matrix at +0x18 (scale (f0B << 12) / 24, RotMatrixY(f0C << 10)) and add the column bytes D_8010CBD4..7 to the 4 colour entries behind +0x44 (stride 0xC);
- * otherwise f08++. */
-void func_80108D18(StgRec *obj) {
+ * otherwise f08++.
+ * Slot 2 of the tile cube's handler table D_8010CBB8: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
+void Stg_tile_cube_flatten(StgRec *obj) {
     s32 i;
     s32 tab;
     s32 ent;
-    /* unused frame slot shared with the sibling functions func_80108EAC (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
+    /* unused frame slot shared with the sibling functions Stg_tile_cube_restore (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger */
 
     if (obj->f0B != 0) {
@@ -1763,8 +1766,9 @@ void func_80108D18(StgRec *obj) {
     }
 }
 
-/* When Map_cell_tile of the position at f38 equals that of D_800B51C4 and Sce_flag_test(0x7B1) is zero: f0B = 0, f08++. */
-void func_80108E40(StgRec *obj) {
+/* When Map_cell_tile of the position at f38 equals that of D_800B51C4 and Sce_flag_test(0x7B1) is zero: f0B = 0, f08++.
+ * Slot 3 of the tile cube's handler table D_8010CBB8: waits until the player stands on the cube's tile with event 0x7B1 clear. */
+void Stg_tile_cube_wait_event_clear(StgRec *obj) {
     s32 cell_tile;
 
     cell_tile = Map_cell_tile((s16 *)&obj->f38); /* PS1-layout */
@@ -1774,18 +1778,19 @@ void func_80108E40(StgRec *obj) {
     }
 }
 
-/* The fade-in twin of func_80108D18: for 24 passes it steps f0B up, rebuilds the scaled Y rotation matrix at +0x18 and darkens the four
- * 12-byte colour entries behind +0x44 by the table's column bytes; once f0B reaches 24 it moves on to state 1. */
-void func_80108EAC(StgRec *obj) {
+/* The fade-in twin of Stg_tile_cube_flatten: for 24 passes it steps f0B up, rebuilds the scaled Y rotation matrix at +0x18 and darkens the four
+ * 12-byte colour entries behind +0x44 by the table's column bytes; once f0B reaches 24 it moves on to state 1.
+ * Slot 4 of the tile cube's handler table D_8010CBB8: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
+void Stg_tile_cube_restore(StgRec *obj) {
     s32 i;
     s32 tab;
     s32 ent;
-    /* unused frame slot shared with the sibling functions func_80108D18 (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
+    /* unused frame slot shared with the sibling functions Stg_tile_cube_flatten (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger */
 
     if (obj->f0B < 0x18) {
         obj->f0B++;
-        /* raw word stores for the matrix, as in the original (func_80108D18 has the same form) */
+        /* raw word stores for the matrix, as in the original (Stg_tile_cube_flatten has the same form) */
         *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout: the matrix words at +0x18 */
         *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
         STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);

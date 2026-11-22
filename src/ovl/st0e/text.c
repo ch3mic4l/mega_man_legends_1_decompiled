@@ -79,8 +79,9 @@ void func_8010030C(void) {
     D_800989FC = 0;
 }
 
-/* Calls a handler: the table D_8010FF04[D_800C1B62[0]] is indexed by the signed byte D_800C1B61, and the handler gets the record D_800989F8. */
-void func_8010031C(void) {
+/* Calls a handler: the table D_8010FF04[D_800C1B62[0]] is indexed by the signed byte D_800C1B61, and the handler gets the record D_800989F8.
+ * Stg_area_handler_run without its scene-flag-0x1FF first table: the row is always D_800C1B62[0]. */
+void Stg_area_row_handler_run(void) {
     PS1_FN(StgFn, PS1_P(u32, D_8010FF04[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
@@ -611,8 +612,9 @@ void func_801010D8(void *obj, void *blk) {
     r->f8 = r->f6;
 }
 
-/* Copies pos to pos2, f1C to f34, f20 to fix2.y, f24 to fix2.z, f28 to f40 and rot to rot2; calls D_80110294[f03](rec, f28); when the byte at 0 has mask 2: func_8002C8CC(rec, 0xC, 0x200, 0). */
-void func_80101224(ObjHdr *h) {
+/* Copies pos to pos2, f1C to f34, f20 to fix2.y, f24 to fix2.z, f28 to f40 and rot to rot2; calls D_80110294[f03](rec, f28); when the byte at 0 has mask 2: func_8002C8CC(rec, 0xC, 0x200, 0).
+ * Entry of the kind table D_8010F4D8: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
+void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     s32 w1C;
     s32 w20;
@@ -637,8 +639,9 @@ void func_80101224(ObjHdr *h) {
 
 /* Init of an actor slot: flag bits 1 and 2, size words 0x200, colour 0x4210, height from func_80048E6C, the animation rows, group flags 0 and word
  * 0x08880000, the box (-0x30, -0x48, 0, 0x48) and func_80036478 on +0x328. The position copy at +0x310 is the box turned by the heading f56
- * plus the record's position; f6E, fB0 and fB2 = descriptor byte 8 of D_80098844 (by f02). */
-void func_801012F0(StgRec *rec) {
+ * plus the record's position; f6E, fB0 and fB2 = descriptor byte 8 of D_80098844 (by f02).
+ * Called by the object's slot 0 state (Stg_interactive_object_state in st00) and Stg_interactive_object_talk (f09 0): sets the interactive object's flags, box and animation rows. */
+void Stg_interactive_object_setup(StgRec *rec) {
     StgBox318 *box = (StgBox318 *)((u8 *)rec + 0x318); /* PS1-layout: the box halfwords from +0x318 */
     StgPos *sum = (StgPos *)((u8 *)rec + 0x310); /* PS1-layout: the position copy at +0x310 */
     StgPos turned;

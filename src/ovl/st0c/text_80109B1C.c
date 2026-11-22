@@ -223,8 +223,9 @@ void func_8010A048(StgRec *rec) {
     }
 }
 
-/* For each of the four words at 0xCC, 0xD0, 0xD4 and 0xD8 (a pointer): when the byte at offset 2 of the target is not 0x33, clears mask 1, 2, 4 and 8 respectively in the byte at 0xEE. */
-void func_8010A0B4(StgRec *rec) {
+/* For each of the four words at 0xCC, 0xD0, 0xD4 and 0xD8 (a pointer): when the byte at offset 2 of the target is not 0x33, clears mask 1, 2, 4 and 8 respectively in the byte at 0xEE.
+ * Called by Stg_route_actor_step on each frame where f0C == 0, before its f09 mode handler. */
+void Stg_route_actor_check_links(StgRec *rec) {
     if (PS1_P(u8, *(u32 *)((u8 *)rec + 0xCC))[2] != 0x33) { /* PS1-layout */
         *((u8 *)rec + 0xEE) &= 0xFE; /* PS1-layout */
     }
@@ -240,8 +241,9 @@ void func_8010A0B4(StgRec *rec) {
 }
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2, then calls the handler D_8010D728[f08](fx). RotMatrixYXZ(the rotation at 0x54, the matrix at 0x8C), ScaleMatrix(that matrix, 0x200 on each axis),
- * the position at 0xAC = pos. When mask 1 of f00 is set: func_80051B68(fx, 1, -1, 0x20000008). When mask 2 is set: func_8002C8CC(fx, 0x104, 0x200, 1). */
-void func_8010A15C(StgFx *fx) {
+ * the position at 0xAC = pos. When mask 1 of f00 is set: func_80051B68(fx, 1, -1, 0x20000008). When mask 2 is set: func_8002C8CC(fx, 0x104, 0x200, 1).
+ * Kind 1 of the two-entry kind table D_8010D6FC (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
+void Stg_facing_actor_run(StgFx *fx) {
     s32 scale[3];
 
     ((StgMove *)fx)->pos2 = ((StgMove *)fx)->pos;
@@ -262,8 +264,9 @@ void func_8010A15C(StgFx *fx) {
     }
 }
 
-/* The same function as st05's func_801241A8 (identical asm: tools/families.py). */
-void func_8010A2A4(StgRec *rec) {
+/* The same function as st05's func_801241A8 (identical asm: tools/families.py).
+ * Slot 0 of the facing actor's f08 table D_8010D728 (slot 1 Stg_facing_check, slot 3 Stg_facing_actor_select_request; Stg_facing_actor_run dispatches it). */
+void Stg_facing_actor_init(StgRec *rec) {
     /* the four clears at +0x44, +0x48, +0x64, +0x74 are word stores over the halfword/byte fields; narrower stores covering the same bytes grow the function 184 -> 200 bytes */
     *(StgPos *)((u8 *)rec + 0xAC) = rec->pos; /* PS1-layout */
     rec->f54 = 0;
@@ -329,8 +332,9 @@ void Stg_facing_check(StgRec *obj) {
 }
 
 /* By state. 0: state++, the words at 0x44 and 0x48 = 0, falls into 1. 1: when the player's f184 is this record's address, func_80063BC8(&pos, 0, 0, f0C) and state++.
- * 2: when D_800987B0[0] is 0, state = 1. */
-void func_8010A4B4(StgRec *rec) {
+ * 2: when D_800987B0[0] is 0, state = 1.
+ * Slot 3 of the facing actor's f08 table (the second entry of D_8010D730; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
+void Stg_facing_actor_select_request(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 cur = rec->state;
     /* matching form: the `& 0xFF` mask (without it: 10 differing lines, 188 -> 184 B) */

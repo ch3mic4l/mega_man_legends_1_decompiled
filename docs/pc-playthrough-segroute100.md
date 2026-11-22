@@ -115,8 +115,8 @@ time box, not a dead end. Its best: boss 7,984 of 16,384 (51 % done), each round
 
 **A card at phase 2's start is not usable.** A `--save-at pass:21280` card (pc_game saved the game there) continues into stage 26
 area 11, the scene's area, with life 112 and canteen 0, not into the fight; the door presses' TRIANGLE there fires the homing shot,
-whose entry lookup (func_8002FA38) misses and stores to its trap address 0x87654321. The PC stops (`ps1_to_host`, SIGABRT at pass
-5668) and **Redux stops the same way** ("CPU exception: StoreAddressError from 0x8002fbcc", inside func_8002FA38) on the same card
+whose entry lookup (Table_lookup_entry) misses and stores to its trap address 0x87654321. The PC stops (`ps1_to_host`, SIGABRT at pass
+5668) and **Redux stops the same way** ("CPU exception: StoreAddressError from 0x8002fbcc", inside Table_lookup_entry) on the same card
 and presses: the PS1's own fault on a save the game never makes, not a PC difference. Phase 2 is reached by the phase-1 presses
 instead.
 

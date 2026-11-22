@@ -858,23 +858,20 @@ void func_801026E4(StgHdlRec *handler) {
 }
 
 
-/* Switch on f06. Case 0, while D_8012034C is above 0xC8, subtracts 8 from it; once it is at most
- * 0xC8, increments f06 when f10 is 0x74 or more. Case 1 adds 0x10 to D_8012034C while it is below
- * 0x3C0. Then rotates (D_8012034C, 0, 0) about y by f56 of the record whose address f24 holds with
- * Offset_rotate_y, converts the result with func_80030150 and adds its x and z to that record's
- * pos. */
-void func_80102704(StgHdlRec *h) {
-    StgRec *rec = (StgRec *)h;
+/* Ramps the scene offset down while waiting for the time cue, then
+ * ramps it back up. Applies the offset in the linked actor heading. */
+void St0b_step_scene_offset_ramp(StgHdlRec *handler) {
+    StgRec *scene = (StgRec *)handler;
     s32 offset[4];
     StgPosArr delta;
-    StgRec *o;
+    StgRec *actor;
 
-    o = PS1_P(StgRec, rec->f24);
-    switch (rec->f06) {
+    actor = PS1_P(StgRec, scene->f24);
+    switch (scene->f06) {
     case 0:
         if (D_8012034C < 0xC9) {
-            if (rec->f10 >= 0x74) {
-                rec->f06 = rec->f06 + 1;
+            if (scene->f10 >= 0x74) {
+                scene->f06 = scene->f06 + 1;
             }
         } else {
             D_8012034C = D_8012034C - 8;
@@ -886,30 +883,28 @@ void func_80102704(StgHdlRec *h) {
         }
         break;
     }
-    Offset_rotate_y(offset, o->f56, D_8012034C, 0, 0);
+    Offset_rotate_y(offset, actor->f56, D_8012034C, 0, 0);
     func_80030150(offset, delta.values);
-    o->pos.x = o->pos.x + delta.point.x;
-    o->pos.z = o->pos.z + delta.point.z;
+    actor->pos.x = actor->pos.x + delta.point.x;
+    actor->pos.z = actor->pos.z + delta.point.z;
 }
 
-/* Switch on f06. Cases 0 and 1 increment f06; case 2 calls func_80017C30(0xA) and increments f06;
- * case 3 calls func_8001F158 when D_80098A72 is 0. Then rotates (D_8012034C, 0, 0) about y by f56
- * of the record whose address f24 holds with Offset_rotate_y, converts it with func_80030150 and
- * adds its x and z to that record's pos. */
-void func_801027F4(StgHdlRec *h) {
+/* Maintains the offset while advancing through scene cues. The
+ * last phase waits for the cue gate before advancing the script. */
+void St0b_step_scene_offset_with_cues(StgHdlRec *handler) {
     s32 offset[4];
     StgPosArr delta;
-    StgRec *o;
+    StgRec *actor;
 
-    o = PS1_P(StgRec, ((StgRec *)h)->f24);
-    switch (((StgRec *)h)->f06) {
+    actor = PS1_P(StgRec, ((StgRec *)handler)->f24);
+    switch (((StgRec *)handler)->f06) {
     case 0:
     case 1:
-        ((StgRec *)h)->f06 = ((StgRec *)h)->f06 + 1;
+        ((StgRec *)handler)->f06 = ((StgRec *)handler)->f06 + 1;
         break;
     case 2:
         func_80017C30(0xA);
-        ((StgRec *)h)->f06 = ((StgRec *)h)->f06 + 1;
+        ((StgRec *)handler)->f06 = ((StgRec *)handler)->f06 + 1;
         break;
     case 3:
         if (D_80098A72 == 0) {
@@ -917,10 +912,10 @@ void func_801027F4(StgHdlRec *h) {
         }
         break;
     }
-    Offset_rotate_y(offset, o->f56, D_8012034C, 0, 0);
+    Offset_rotate_y(offset, actor->f56, D_8012034C, 0, 0);
     func_80030150(offset, delta.values);
-    o->pos.x = o->pos.x + delta.point.x;
-    o->pos.z = o->pos.z + delta.point.z;
+    actor->pos.x = actor->pos.x + delta.point.x;
+    actor->pos.z = actor->pos.z + delta.point.z;
 }
 
 void func_80032488(void *rec);
@@ -941,26 +936,25 @@ void func_801028E8(ObjHdr *h) {
     func_80102DD8((StgRec *)h, p);
 }
 
-/* Writes f158, f15C and f15E (one word store), sets bit 1 of f00, calls func_8002F9C4, then switches on D_800C4C50 (0, 3 or 5): starts animation
- * 8, 0xA or 0xB (func_800322A8), calls func_80102D90 with 3, 4 or 7 and sets f09 to 1, 3 or 4. Cases 3 and 5 also place the object at
- * (0x104, 0x14, 0xD2). Sets the state to 0 and advances f0D. */
-void func_8010295C(StgRec *rec) {
-    StgTabRec *tab;
+/* Registers the actor and uses the scene variant to select its opening
+ * animation and script. Variants 3 and 5 also set its starting position. */
+void St0b_init_variant_script_actor(StgRec *rec) {
+    StgTabRec *scripts;
 
     rec->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, &rec->f03);
-    tab = (StgTabRec *)rec->f4E0;
+    scripts = (StgTabRec *)rec->f4E0;
     switch (D_800C4C50) {
     case 0:
         func_800322A8((u8 *)rec, 8, 0);
-        func_80102D90(rec, tab, 3);
+        func_80102D90(rec, scripts, 3);
         rec->f09 = 1;
         break;
     case 3:
         func_800322A8((u8 *)rec, 0xA, 0);
-        func_80102D90(rec, tab, 4);
+        func_80102D90(rec, scripts, 4);
         rec->pos.x = 0x104;
         rec->pos.y = 0x14;
         rec->pos.z = 0xD2;
@@ -968,7 +962,7 @@ void func_8010295C(StgRec *rec) {
         break;
     case 5:
         func_800322A8((u8 *)rec, 0xB, 0);
-        func_80102D90(rec, tab, 7);
+        func_80102D90(rec, scripts, 7);
         rec->pos.x = 0x104;
         rec->pos.y = 0x14;
         rec->pos.z = 0xD2;
@@ -1230,47 +1224,45 @@ void func_80103144(StgRec *rec) {
  * The owning object is unidentified. */
 void func_80103238(StgRec *unused) {}
 
-/* When state is 0, calls func_800322A8(rec, 3, 0) and func_801033C8(rec, tab, 5) (tab is the block
- * at +0x4E0), clears f0D and increments state. Then switches on D_800C4C58 and calls func_801033C8
- * with 6 at 0x64, 7 at 0x91 and 0x50, 0xC at 0xD2 and 0x9B, 5 at 0x11D and 0xB4, 8 at 0x12C, 0xD
- * at 0x140, 0xE at 0x16D and 0xA at 0x190. */
-void func_80103240(StgRec *rec) {
-    StgTabRec *tab;
+/* Starts animation 3 and the opening script row on entry.
+ * At each listed scene tick, sets up the paired scripts for that cue. */
+void St0b_step_animation_3_script_cues(StgRec *rec) {
+    StgTabRec *scripts;
 
-    tab = (StgTabRec *)rec->f4E0;
+    scripts = (StgTabRec *)rec->f4E0;
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 3, 0);
-        func_801033C8(rec, tab, 5);
+        func_801033C8(rec, scripts, 5);
         rec->f0D = 0;
         rec->state = rec->state + 1;
     }
     switch (D_800C4C58) {
     case 0x64:
-        func_801033C8(rec, tab, 6);
+        func_801033C8(rec, scripts, 6);
         break;
     case 0x91:
     case 0x50:
-        func_801033C8(rec, tab, 7);
+        func_801033C8(rec, scripts, 7);
         break;
     case 0xD2:
     case 0x9B:
-        func_801033C8(rec, tab, 0xC);
+        func_801033C8(rec, scripts, 0xC);
         break;
     case 0x11D:
     case 0xB4:
-        func_801033C8(rec, tab, 5);
+        func_801033C8(rec, scripts, 5);
         break;
     case 0x12C:
-        func_801033C8(rec, tab, 8);
+        func_801033C8(rec, scripts, 8);
         break;
     case 0x140:
-        func_801033C8(rec, tab, 0xD);
+        func_801033C8(rec, scripts, 0xD);
         break;
     case 0x16D:
-        func_801033C8(rec, tab, 0xE);
+        func_801033C8(rec, scripts, 0xE);
         break;
     case 0x190:
-        func_801033C8(rec, tab, 0xA);
+        func_801033C8(rec, scripts, 0xA);
         break;
     }
 }
@@ -2784,14 +2776,14 @@ void func_801060E0(StgRec *r) {
     b[0x434] = b[0x434] + 1; /* PS1-layout */
 }
 
-s32 func_80106B08(StgRec *, s32);
+s32 St0b_spawn_offset_child(StgRec *, s32);
 
 /* Switch on the byte at +0x435. Case 0 increments it, clears the byte at +0x436 and falls into
  * case 1, which, when the halfword at +0x38C is 0, increments the byte at +0x435, sets the byte at
  * +0x437 to the first byte of the table whose address is at +0x460 plus 1 and sets the halfwords
  * at +0x438 and +0x43A to its second byte. Case 2 decrements the halfword at +0x438 and, when that
  * is negative, decrements the byte at +0x437: at 0 it sets the byte at +0x435 to 1 and the
- * halfword at +0x38C to 0x78, else it calls func_80106B08(rec, that byte & 1); the halfword at
+ * halfword at +0x38C to 0x78, else it calls St0b_spawn_offset_child(rec, that byte & 1); the halfword at
  * +0x438 is then set from +0x43A. */
 void func_801060F8(StgRec *rec) {
     u8 *sub = (u8 *)rec + 0x380; /* PS1-layout */
@@ -2823,7 +2815,7 @@ void func_801060F8(StgRec *rec) {
                 *(u8 *)((u8 *)rec + 0x435) = 1; /* PS1-layout */
                 rec->f38C = 0x78;
             } else {
-                func_80106B08(rec, n & 1);
+                St0b_spawn_offset_child(rec, n & 1);
             }
             *(u16 *)(g + 4) = *(u16 *)(g + 6); /* PS1-layout */
         }
@@ -3121,46 +3113,44 @@ extern s16 D_8011ABE4;
 extern s16 D_8011ABE6;
 extern s16 D_8011ABE8;
 
-/* Takes a record from func_80031518; with none returns 0. Otherwise sets its f00 to 1, f03 to 4,
- * f02 to 0 and fB8 to the player record + 0x3A8, copies the record's f180[2] into its pos and
- * fills its fix with the pos shifted left 16, calls func_8002FFC4 to offset it by D_8011ABE4/6/8
- * (times 0x10) along f56 (D_8011ABE8 negated when positive_z is 0), builds its matrix with RotMatrixYXZ
- * and ScaleMatrix (scale 0x200 on all axes), calls func_8001A050(0x144, pos) and returns 1. */
-s32 func_80106B08(StgRec *rec, s32 positive_z) {
-    u8 *s1;
-    StgRec *n;
-    StgMove *m;
-    u8 *mat;
+/* Allocates a child at the actor's joint position and offsets it in
+ * the actor's frame. The caller selects the offset side. On success,
+ * sets the child's draw matrix and plays sound 0x144. */
+s32 St0b_spawn_offset_child(StgRec *rec, s32 positive_z) {
+    u8 *transform;
+    StgRec *child;
+    StgMove *motion;
+    u8 *matrix;
 
-    n = (StgRec *)func_80031518();
-    s1 = (u8 *)rec + 0x380; /* PS1-layout */
-    if (n != NULL) {
-        m = (StgMove *)n;
-        n->f00 = 1;
-        n->f03 = 4;
-        n->f02 = 0;
-        n->fB8 = PS1_A((u8 *)(PL_WORK *)D_800B51B0 + 0x3A8); /* PS1-layout */
-        m->pos = *(StgPos *)&rec->f180[2];
-        m->fix.x = (u32)m->pos.x << 16;
-        m->fix.y = (u32)m->pos.y << 16;
-        m->fix.z = (u32)m->pos.z << 16;
+    child = (StgRec *)func_80031518();
+    transform = (u8 *)rec + 0x380; /* PS1-layout */
+    if (child != NULL) {
+        motion = (StgMove *)child;
+        child->f00 = 1;
+        child->f03 = 4;
+        child->f02 = 0;
+        child->fB8 = PS1_A((u8 *)(PL_WORK *)D_800B51B0 + 0x3A8); /* PS1-layout */
+        motion->pos = *(StgPos *)&rec->f180[2];
+        motion->fix.x = (u32)motion->pos.x << 16;
+        motion->fix.y = (u32)motion->pos.y << 16;
+        motion->fix.z = (u32)motion->pos.z << 16;
         if (positive_z != 0) {
-            func_8002FFC4((s16 *)&m->pos, (s32 *)&m->fix, rec->f56, D_8011ABE4 * 0x10, D_8011ABE6 * 0x10, D_8011ABE8 * 0x10);
+            func_8002FFC4((s16 *)&motion->pos, (s32 *)&motion->fix, rec->f56, D_8011ABE4 * 0x10, D_8011ABE6 * 0x10, D_8011ABE8 * 0x10);
         } else {
-            func_8002FFC4((s16 *)&m->pos, (s32 *)&m->fix, rec->f56, D_8011ABE4 * 0x10, D_8011ABE6 * 0x10, -D_8011ABE8 * 0x10);
+            func_8002FFC4((s16 *)&motion->pos, (s32 *)&motion->fix, rec->f56, D_8011ABE4 * 0x10, D_8011ABE6 * 0x10, -D_8011ABE8 * 0x10);
         }
-        mat = (u8 *)n + 0x8C; /* PS1-layout */
-        *(s32 *)(s1 + 0x48) = 0; /* PS1-layout */
-        *(s32 *)(s1 + 0x4C) = 0; /* PS1-layout */
-        *(s16 *)(s1 + 0x48) = 0xC00; /* PS1-layout */
-        *(u16 *)(s1 + 0x4A) = rec->f56; /* PS1-layout */
-        *(s16 *)(s1 + 0x4C) = 0; /* PS1-layout */
-        RotMatrixYXZ((SVECTOR *)(s1 + 0x48), (MATRIX *)mat); /* PS1-layout */
-        *(s32 *)(s1 + 0x50) = 0x200; /* PS1-layout */
-        *(s32 *)(s1 + 0x54) = 0x200; /* PS1-layout */
-        *(s32 *)(s1 + 0x58) = 0x200; /* PS1-layout */
-        *(s32 *)(s1 + 0x5C) = 0; /* PS1-layout */
-        ScaleMatrix((MATRIX *)mat, (VECTOR *)(s1 + 0x50)); /* PS1-layout */
+        matrix = (u8 *)child + 0x8C; /* PS1-layout */
+        *(s32 *)(transform + 0x48) = 0; /* PS1-layout */
+        *(s32 *)(transform + 0x4C) = 0; /* PS1-layout */
+        *(s16 *)(transform + 0x48) = 0xC00; /* PS1-layout */
+        *(u16 *)(transform + 0x4A) = rec->f56; /* PS1-layout */
+        *(s16 *)(transform + 0x4C) = 0; /* PS1-layout */
+        RotMatrixYXZ((SVECTOR *)(transform + 0x48), (MATRIX *)matrix); /* PS1-layout */
+        *(s32 *)(transform + 0x50) = 0x200; /* PS1-layout */
+        *(s32 *)(transform + 0x54) = 0x200; /* PS1-layout */
+        *(s32 *)(transform + 0x58) = 0x200; /* PS1-layout */
+        *(s32 *)(transform + 0x5C) = 0; /* PS1-layout */
+        ScaleMatrix((MATRIX *)matrix, (VECTOR *)(transform + 0x50)); /* PS1-layout */
         func_8001A050(0x144, &rec->pos);
         return 1;
     }

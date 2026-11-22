@@ -18,19 +18,10 @@
 #include "bearing.h"
 #include "ovl/st1d_decls.h"
 #include "stage_id.h"
-/* State machine on the group at +0x328 (s): s->f08 = 0 first when s->f14 & 0x02000000. Case 0:
- * state 1, fAC = 2, f64 = 0, s->f04 = 5, s->f08 = byte [s->f06 * 16 + 0xA] of the table
- * D_80098844[f02]; case 1 counts s->f04 down (s16 < 0: state 2, f04 = 5, else return); case 2
- * counts down and at <= 0 sets state 3, plays func_8001A050(0xB4, &pos) and sets f04 = f0D
- * (clearing group flag 0x20) or 0x2D, then returns. Case 3: when s->f04 < 4, state 4 and f64 =
- * 0x100; falls into 4. Case 4: counts down; negative goes to state 5 (fAC + 1, f04 = 0xA, f08 =
- * 0) and runs case 5; else with f14 & 0x02000000 sets f09 = 6 and returns; otherwise turns f56
- * by func_80031BEC toward the player, moves with func_8002FEA4(rec, 0x300, 0, 0), stores
- * func_8004B414 in s->f48, snaps y to func_80048E6C, and when y is more than 0x20 from pos2.y
- * sets f09 = 8, f03 |= 0x40, restores pos/fix from pos2/fix2 and s->f04 = -1; s->f04 = -1 also
- * when s->f48 & 0xF00. Case 5: func_80031824 when f03 & 0x20, counts down, and when negative
- * sets s->f34 = 0x1E and group flag 1. */
-void func_80105FB0(StgRec *rec) {
+/* Entry 3 of the +0x328 actor's f09 table (st1d D_80114C14; Stg_bounce_update is entry 5): winds up (sound 0xB4, 0x2D frames or
+ * f0D), then charges, turning toward the player (func_80031BEC) and moving 0x300 per frame on the ground. A hit (+0x33C mask
+ * 0x02000000) sends it to f09 6, a ledge to f09 8; when the charge runs out it recovers for 0xA frames and sets group flag 1. */
+void Stg_actor_charge_at_player(StgRec *rec) {
     StgGrp328 *s = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     s32 a;
     s32 b;
@@ -127,10 +118,10 @@ void func_80105FB0(StgRec *rec) {
     }
 }
 
-/* PS1-layout: the group at +0x328 counts the halfword at +4 down through phases 0-4 (walk up by -0x70 per step, wait, call func_8010738C, walk by the
- * tick times -0x20, then at the end set a flag and read the byte at +0xC of the row of D_80098844 (by the byte +2) selected by the halfword at +6); each walk step
- * moves the record, takes the ground height into y and resets the position from pos2/fix2 when it is more than 0x20 away from it. */
-void func_801062D4(StgRec *rec) {
+/* Entry 4 of the +0x328 actor's f09 table (st1d D_80114C14): steps back (sound 0xB1, func_8002FEA4 -0x70) on the ground, pauses,
+ * fires a shot (func_8010738C, the class 0x60 pool) while recoiling, then steps forward (0xE0) and sets group flag 1 with the
+ * halfword +0x35C from the kind's descriptor row (byte 0xC). */
+void Stg_actor_back_off_and_fire(StgRec *rec) {
     StgGrp328 *s = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     s32 a;
     s32 b;
@@ -752,18 +743,15 @@ extern u32 D_80114C7C[];
 extern s16 D_80114CA0[];
 extern StgPos D_8011A6B0;
 extern StgPos32 D_8011A6B8;
-void func_80102F24(ObjHdr *h);
+void Stg_obj_links_update(ObjHdr *h);
 
 void func_80017684(s32 *src, s32 *dst, s32 count);
 
-/* The per-frame wrapper of an actor slot whose group sits at +0x328 (the st09 twin func_80106FCC, with this stage's handler row D_80114C7C): remembers the
- * animation byte, copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at +0x32A, runs the handler
- * of the state byte f08, copies six words from +0x35C to the scratchpad (0x120) and runs func_8003346C and, with record flag bit 2, func_8002C8CC. With record
- * flag bit 1: group flag 4 copies the 8 bytes at +0x188 to +0x334 and starts the effect func_800341BC on them; unless bit 0x40 of +0xF is set, bit 2 of +0xF runs
- * func_80102F24 on the record at +0x374 and bit 1 clears the byte +9 of the two records at +0x378 and +0x37C (unless bit 4); then twice moves the record by the
- * table D_80114CA0 (turning +0x56 by the group's +0x46 halfword for the step) and stores the moved position into the two child records at +0x378 and +0x37C
- * (halfwords at their +0x1C..0x20), restoring the position and angle. Clears the word +0x33C (group +0x14). */
-void func_80107788(ObjHdr *h) {
+/* The per-frame kind entry of the actor with children (kind table word st1d D_80114088): saves the motion block, runs its mode
+ * handler (D_80114C7C[f08]; slot 0 Stg_init_actor_with_children), steps its animation and draws it (func_8003346C, func_8002C8CC).
+ * With f00 mask 0x02 it queues func_800341BC on +0x188, runs Stg_obj_links_update on the linked record at +0x374 and moves the two
+ * children at +0x378 and +0x37C to the points st1d D_80114CA0 turned by its heading. */
+void Stg_actor_with_children_frame(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u8 *grp;
     s16 i; /* the asm sign-extends the index (sll/sra 16) before it indexes D_80114CA0 and after the increment, before the `< 2` test */
@@ -790,7 +778,7 @@ void func_80107788(ObjHdr *h) {
         if (rec->f00 & 1) {
             if (!(rec->f0F & 0x40)) {
                 if (!(rec->f0F & 2)) {
-                    func_80102F24(PS1_P(ObjHdr, *(u32 *)((u8 *)rec + 0x374) /* PS1-layout */));
+                    Stg_obj_links_update(PS1_P(ObjHdr, *(u32 *)((u8 *)rec + 0x374) /* PS1-layout */));
                 }
                 if (rec->f0F & 1) {
                     if (!(rec->f0F & 4)) {
@@ -932,8 +920,10 @@ void Stg_init_actor_with_children(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", Stg_init_actor_with_children);
 #endif
 
-/* Calls Stg_actor_damage_take(rec) if f328 has mask 2, then D_80114C88[f09](rec). Decrements f332 if nonzero. If f328 lacks mask 8, calls func_80051B68(rec, 3, -1, 0). */
-void func_80107EB8(StgRec *rec) {
+/* Mode slot 1 (the per-frame update) of the actor with children (st1d D_80114C7C; slot 0 Stg_init_actor_with_children): takes hits
+ * through Stg_actor_damage_take on group flag 0x02, runs its f09 state (D_80114C88[f09]), counts the halfword +0x332 down to 0
+ * and, with group flag 0x08 clear, calls func_80051B68(3, -1, 0). */
+void Stg_actor_with_children_step(StgRec *rec) {
     s16 remaining;
 
     if (rec->f328 & 2) {
@@ -949,8 +939,10 @@ void func_80107EB8(StgRec *rec) {
     }
 }
 
-/* Calls func_80031824(rec). If f0F lacks mask 0x40: func_80031988 on the records at the words +0x378 and +0x37C; if f0F also lacks mask 2: func_80031824 on the record at the word +0x374, then func_80031988 on those at +0x380 and +0x384. */
-void func_80107F58(StgRec *rec) {
+/* Mode slot 2 of the actor with children (st1d D_80114C7C): hands the record back to the actor pool (func_80031824) and, unless
+ * f0F mask 0x40, its children at +0x378 and +0x37C (func_80031988); with f0F mask 0x02 also clear, the linked record at +0x374
+ * (func_80031824) and the children at +0x380 and +0x384. */
+void Stg_actor_with_children_release(StgRec *rec) {
     func_80031824((u8 *)rec);
     if (!(rec->f0F & 0x40)) {
         func_80031988(PS1_P(u8, *(u32 *)((u8 *)rec + 0x378))); /* PS1-layout: a word over f378 and f37A */
@@ -963,8 +955,9 @@ void func_80107F58(StgRec *rec) {
     }
 }
 
-/* Sets f330 = 0, advances the halfword at +0x36E by 0x40 (mod 0x1000), sets pos.y = func_80048E6C(rec) and f20 = pos.y << 16. */
-void func_80107FE4(StgRec *rec) {
+/* State 0 of the actor with children's f09 table (st1d D_80114C88; run by Stg_actor_with_children_step): turns in place (the
+ * halfword +0x36E += 0x40, 12-bit), clears f330 and keeps the record at its ground height (func_80048E6C). */
+void Stg_actor_with_children_turn_in_place(StgRec *rec) {
     s32 ground_height;
 
     rec->f330 = 0;
@@ -1023,8 +1016,10 @@ void func_8010802C(StgRec *rec) {
     rec->f20 = (u32) y << 0x10;
 }
 
-/* Switch on state. 0: state = 1, f46 = -0x1E, f4E = 3; gets a node from func_80031618 and, when non-null, sets kind 5, f2 = 0x80, f3 = 0x41 and f38 = the position at +0x180; sets the byte at +0xFB to -1, f330 = 0, f32C = 0xA and f328 = (f328 & 0xFFFB) | 8; falls into 1. 1: decrements the halfword f32C; when it is negative: state = 2, clears mask 2 of f00, sets mask 4 of f0F, gets a node (kind 5, f2 = 0x80, f3 = 0x40, f38 = the position at +0x188), calls func_80047148(rec, +0x180) and, when f0F lacks mask 0x42, sets byte 8 of the record at the word +0x374 to 4; falls into 2. Otherwise calls func_8002FEA4(rec, 0, f46 * 16, 0), f46 += f4E, func_8004B414(rec) and returns. 2: if f0F lacks mask 0x40, only when f0F has mask 2 it calls func_80031824(rec) and func_80031988 on the records at the words +0x378 and +0x37C; if f0F has mask 0x40 it calls func_80031824(rec). */
-void func_801081D0(StgRec *rec) {
+/* State 1 of the actor with children's f09 table (st1d D_80114C88), entered when Stg_actor_damage_take empties its life: a burst
+ * effect (kind 5) at +0x180, a 0xA-frame hop under gravity, then a second burst at +0x188, func_80047148 on +0x180 and, unless f0F
+ * masks 0x42, byte +8 = 4 of the linked record at +0x374. Phase 2 frees the record and, by the f0F masks, its children. */
+void Stg_actor_with_children_defeat(StgRec *rec) {
     u8 *g = (u8 *)rec + 0x328; /* PS1-layout: the sub-record at +0x328 as bytes (StgGrp328 f04 at +4, f4C at +0x4C, and the words at +0x50 and +0x54 past its end) */
     StgFx *fx;
     u16 t;

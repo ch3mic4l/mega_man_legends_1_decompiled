@@ -121,30 +121,31 @@ void func_80100770(StgRec *unused_0) {}
 s32 Sce_flag_test(u32 n);
 void func_8001DDE4(s32 arg0);
 
-/* Advance the controller f04 sequence: call func_8001DDE4 for entries 0x34..0x37,
- * waiting for scene flags 0x605..0x607 between entries. Their roles are not identified. */
-void func_80100778(StgRec *obj) {
-    switch (obj->f04) {
+/* Starts scene modes 0x34 through 0x37 for the air battle.
+ * The later modes wait for the preceding battle phase to set its
+ * completion flag (0x605, 0x606 or 0x607). */
+void St17_step_air_battle_transitions(StgRec *controller) {
+    switch (controller->f04) {
     case 0:
         func_8001DDE4(0x34);
-        obj->f04++;
+        controller->f04++;
         break;
     case 1:
         if (Sce_flag_test(0x605) != 0) {
             func_8001DDE4(0x35);
-            obj->f04++;
+            controller->f04++;
         }
         break;
     case 2:
         if (Sce_flag_test(0x606) != 0) {
             func_8001DDE4(0x36);
-            obj->f04++;
+            controller->f04++;
         }
         break;
     case 3:
         if (Sce_flag_test(0x607) != 0) {
             func_8001DDE4(0x37);
-            obj->f04++;
+            controller->f04++;
         }
         break;
     case 4:
@@ -194,32 +195,32 @@ void func_8010093C(ObjHdr *hdr) {
 
 void func_80032488(void *rec);
 
-/* Initialize the object on state == 0, move its position according to f0C,
- * save its transform and advance its animation. The object kind is unknown. */
-void func_80100978(StgRec *obj) {
-    if (obj->state == 0) {
-        obj->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
-        obj->f00 |= 2;
-        func_8002F9C4((u8 *)obj, 0);
-        func_800322A8((u8 *)obj, obj->f03, 0);
-        obj->state++;
+/* Initializes the actor model and clip, then steps its X or Z position according to f0C.
+ * Saves the current transform and advances the animation every call. */
+void St17_step_actor_axis_motion(StgRec *actor) {
+    if (actor->state == 0) {
+        actor->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
+        actor->f00 |= 2;
+        func_8002F9C4((u8 *)actor, 0);
+        func_800322A8((u8 *)actor, actor->f03, 0);
+        actor->state++;
     }
-    switch (obj->f0C) {
+    switch (actor->f0C) {
     case 1:
-        obj->pos.x++;
+        actor->pos.x++;
         break;
     case 2:
-        obj->pos.z -= 6;
+        actor->pos.z -= 6;
         break;
     case 3:
-        obj->pos.z += 2;
+        actor->pos.z += 2;
         break;
     }
-    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
-    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
-    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    func_80032488(obj);
+    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+    ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+    func_80032488(actor);
 }
 
 #include "psyq/libc.h"

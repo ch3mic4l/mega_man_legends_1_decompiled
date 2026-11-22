@@ -20,7 +20,7 @@
 extern s8 Game_stage[];
 void func_8001EC0C(void);
 void func_8001F070(void);
-void func_80108834(StgRec *);
+void Stg_leash_obj_hover(StgRec *);
 extern u8 D_80110054[];
 extern u8 D_80110084[];
 void func_8001DF10(void *);
@@ -158,9 +158,9 @@ extern u32 D_80114684[];
 void func_80105F44(ObjHdr *arg0);
 void func_801065FC(u8 *arg0);
 void func_80107B88(u8 *arg0);
-void func_801086DC(StgRec *arg0);
+void Stg_leash_obj_wander(StgRec *arg0);
 void Stg_leash_obj_release(StgRec *arg0);
-void func_80108910(StgRec *arg0);
+void Stg_leash_obj_pick_wander(StgRec *arg0);
 void func_80108C48(StgRec *arg0);
 void func_8010924C(StgRec *arg0);
 extern u32 D_8011489C[];
@@ -861,16 +861,16 @@ void Stg_award_a_turn(StgRec *rec) {
     }
 }
 
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
-/* Spawns a child record from func_80031734(): it copies rec's f00/f02 and f38 (raised by 0x50),
+/* Spawns a child record from Pool_take_classE0_object(): it copies rec's f00/f02 and f38 (raised by 0x50),
  * links back to rec through the word at +0x44 and starts at state 2. rec then moves to state 1,
  * resets its matrix at +0x18 to the identity and turns it about Y by (s8)f0F * 64.
  * Nothing happens when no record is free. */
 void Stg_award_a_part_spawn(StgRec *rec) {
     StgRec *child;
 
-    child = (StgRec *)func_80031734();
+    child = (StgRec *)Pool_take_classE0_object();
     if (child != NULL) {
         /* Carry Q1: allocator-returned child may alias rec; asm reads f00 before
          * its independent child f03 store, so this direct assignment goes first. */

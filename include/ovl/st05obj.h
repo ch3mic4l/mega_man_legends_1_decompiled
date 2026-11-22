@@ -16,8 +16,8 @@ void func_80115430(StgRec *obj);
 void func_801157E4(StgRec *obj);
 /* A word return (prototypes follow the callers' asm): the route steppers func_80115430 / func_801157E4 compare the returned register, sign-extended,
  * and keep the unextended copy, which only a word return builds; the definition's returns are sign-extended halfwords either way (make check). */
-s32 func_80115E98(StgRec *obj);
-s16 func_801160F8(StgRec *obj);
+s32 St05_select_actor_exit_direction(StgRec *obj);
+s16 St05_select_adjacent_route_exit(StgRec *obj);
 void Stg_init_support_choice_actor(StgRec *obj);
 void func_80116B70(StgRec *obj);
 /* The hit reaction of the stage objects with the sub-record at +0x308 (src/ovl/st05/text_80113E6C.c, called by func_801143D8): it returns 1 and the callers ignore it. */
@@ -87,7 +87,7 @@ typedef struct {
     s32 f48;        /* 0x48 */
     u32 f4C;        /* 0x4C */
     u32 f50;        /* 0x50 */
-    u32 f54;        /* 0x54, address of the player's record (PS1_P), set by func_801134E0 */
+    u32 f54;        /* 0x54, address of the player's record (PS1_P), set by St05_step_near_object_face_player */
     u32 f58;        /* 0x58 */
     u32 f5C;        /* 0x5C */
 } St05Rec328;

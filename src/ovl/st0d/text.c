@@ -519,12 +519,10 @@ extern s16 D_80098A72;
 extern s32 D_8010C90C[];
 extern u32 D_8010CEEC[];
 
-/* A phase of the controller of the st0d screen (the record is a title-style controller: f04 the phase, f05 the step, fA4 the
- * callback record): step 0 waits for func_8001D878, then points D_800BC7F0 and fA4 at the tables D_8010C90C and D_8010CEEC and
- * goes to step 1; step 1 calls the callback (the second word of the fA4 record) every frame until func_8001DE84 reports an
- * input while the state byte has bit 0x80 clear and D_80098788 and D_80098A72 are zero, then sets state bit 1, calls
- * func_80101548 and moves to the next phase (f05 0, f04 + 1); with f08 0xFF it moves on at once. */
-void func_80100F00(StgRec *ctl) {
+/* Waits for scene readiness before installing the callback table.
+ * Runs the callback each frame until the input gate or the immediate
+ * advance sentinel moves the controller to the next phase. */
+void St0d_step_scene_callback_until_input(StgRec *ctl) {
     u32 flags;
     u32 step;
 
@@ -1572,7 +1570,7 @@ void func_80103690(void *arg0, StgInitA *arg1, s32 arg2);
 void func_801036B8(void *arg0, StgInitA *arg1, s32 arg2);
 
 /* The kind of func_80102B14 (state table D_8010D5E0): its record from 0x180 holds 20 eight-byte vertices, whose pad halfword is a
- * brightness (func_80102B14 sets slots 0..19). No handler of the kind (func_80102C00, St0d_step_boat_shop_actor_walk_cues) touches 0x180..0x2C7, so
+ * brightness (func_80102B14 sets slots 0..19). No handler of the kind (St0d_step_boat_shop_timed_actor_cues, St0d_step_boat_shop_actor_walk_cues) touches 0x180..0x2C7, so
  * 0x220..0x2C7 stays opaque here; the generic StgRec keeps f180[11] and pad1E0. */
 typedef struct St0dVertexRec {
     STG_REC_HEAD_PREFIX
@@ -1619,40 +1617,22 @@ void func_80102B14(StgRec *rec, s32 *scene, StgInitA *init) {
     rec->f08 = rec->f08 + 1;
 }
 
-/* Switch on f09 of the record, with sc the record at scene and init the init record (StgInitA). Case 0
- * sets fAD = 0xFF and, when the halfword at sc+4 is 0x101, does f09 += 1. Case 1 sets fAD = 0xFF;
- * when sc->f09 == 1 it switches on sc->f10, where 1 calls func_80103690(rec, init, 4), 10 calls
- * func_801036B8(rec, init, 7), 0x28 calls func_801036B8(rec, init, 0), and 0x32 calls func_801036B8(rec,
- * init, 7) and does f09 += 1. Case 2, when sc->f09 == 1, switches on sc->f10, where 0x6E calls
- * func_801036B8(rec, init, 0), 0x78 calls func_80103690(rec, init, 1) and func_801036B8(rec, init, 2), and
- * 0x96 sets fAC = 2 and init->f02 = 0 and does f09 += 1. Case 3, when fA7 == -1, sets f44 = 0, f48 =
- * 0, fAC = 3 and init->f02 = 0 and does f09 += 1. Case 4, when fA4 == 4, calls func_80103690(rec, init,
- * 0) and func_801036B8(rec, init, 7), sets fAC = 3, fAD = 0xFF and init->f02 = 4 and does f09 += 1. Case
- * 5 sets fAD = 0xFF and init->f02 = 4; then if sc->f09 == 1 and sc->f10 == 0xAF it calls
- * func_801036B8(rec, init, 0), else if sc->f09 == 3 it calls func_801036B8(rec, init, 0) for sc->f10 ==
- * 1 and, for sc->f10 == 10, calls func_80103690(rec, init, 5) and does f09 += 1. Case 6 tests fA4 in
- * order; 5 sets f44 = 0x56 and f48 = -0x6B, 0x14 sets both to 0, 0x34 sets f44 = 0 and f48 =
- * -0x80, and otherwise when fA7 == -1 it stores -1 in the bytes at +0x143 and +0x147, clears mask
- * 0x02 in f00 and does f09 += 1; after that chain it always calls func_8002FEA4(rec, f44, 0, f48).
- * Case 7, when the halfword at sc+8 is 1, sets fAC = 5, sets mask 0x02 in f00, sets init->f02 = 0,
- * calls func_80103690(rec, init, 2) and func_801036B8(rec, init, 3), then sets f09 = 0 and does f08 +=
- * 1. */
-/* Move and animate the actor as the first timed scene handler advances.
- * Keep the address name until the actor's role in the scene is established. */
-void func_80102C00(StgRec *rec, s32 *scene, StgInitA *init) {
-    StgRec *sc = (StgRec *)scene;
+/* Applies the Boat Shop scene animation, model and movement cues.
+ * Advances to the walk handler after the scene releases this phase. */
+void St0d_step_boat_shop_timed_actor_cues(StgRec *rec, s32 *scene, StgInitA *init) {
+    StgRec *scene_cue = (StgRec *)scene;
 
     switch (rec->f09) {
     case 0:
         rec->fAD = 0xFF;
-        if (*(u16 *)((u8 *)sc + 4) == 0x101) { /* PS1-layout */
+        if (*(u16 *)((u8 *)scene_cue + 4) == 0x101) { /* PS1-layout */
             rec->f09++;
         }
         break;
     case 1:
         rec->fAD = 0xFF;
-        if (sc->f09 == 1) {
-            switch (sc->f10) {
+        if (scene_cue->f09 == 1) {
+            switch (scene_cue->f10) {
             case 1:
                 func_80103690(rec, init, 4);
                 break;
@@ -1670,8 +1650,8 @@ void func_80102C00(StgRec *rec, s32 *scene, StgInitA *init) {
         }
         break;
     case 2:
-        if (sc->f09 == 1) {
-            switch (sc->f10) {
+        if (scene_cue->f09 == 1) {
+            switch (scene_cue->f10) {
             case 0x6E:
                 func_801036B8(rec, init, 0);
                 break;
@@ -1709,14 +1689,14 @@ void func_80102C00(StgRec *rec, s32 *scene, StgInitA *init) {
     case 5:
         rec->fAD = 0xFF;
         init->f02 = 4;
-        if (sc->f09 == 1) {
-            if (sc->f10 == 0xAF) {
+        if (scene_cue->f09 == 1) {
+            if (scene_cue->f10 == 0xAF) {
                 func_801036B8(rec, init, 0);
             }
-        } else if (sc->f09 == 3) {
-            if (sc->f10 == 1) {
+        } else if (scene_cue->f09 == 3) {
+            if (scene_cue->f10 == 1) {
                 func_801036B8(rec, init, 0);
-            } else if (sc->f10 == 10) {
+            } else if (scene_cue->f10 == 10) {
                 func_80103690(rec, init, 5);
                 rec->f09++;
             }
@@ -1741,7 +1721,7 @@ void func_80102C00(StgRec *rec, s32 *scene, StgInitA *init) {
         func_8002FEA4((u8 *)rec, rec->f44, 0, rec->f48);
         break;
     case 7:
-        if (*(u16 *)((u8 *)sc + 8) == 1) { /* PS1-layout */
+        if (*(u16 *)((u8 *)scene_cue + 8) == 1) { /* PS1-layout */
             rec->fAC = 5;
             rec->f00 |= 2;
             init->f02 = 0;
@@ -2399,13 +2379,13 @@ PS1_LAYOUT(StgAimRec, 0x30);
 #define HIT_DAMAGE_MASK 0xFFFFFF /* the damage: the low 24 bits of a hit word, not an OT link */
 extern StgAimSrc D_8010DB90[];
 extern s32 D_800B51CC[]; /* Player_work + 0x1C: [0] fix.x, [2] fix.z, [6] fix2.x, [8] fix2.z */
-void func_80104800(StgRec *arg0, StgAimRec *arg1);
+void Stg_aim_load_path_step(StgRec *rec, StgAimRec *aim);
 #ifdef NON_MATCHING
 extern u8 D_8010D7D0[];
 extern u8 D_8010DA34[];
 u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word);
 /* Starts the aim state (state 0): sets mask 6 in f00, runs func_8002F9C4(rec, 0), sets f44 = 0x100, the colour 0x808080, clears f10 f46 f48, and gives
- * the aim record (aim) the start position f44/f48/f56 * 0x10000 and the entry table that f03 picks (1: D_8010D7D0, else D_8010DA34). func_80104800 loads
+ * the aim record (aim) the start position f44/f48/f56 * 0x10000 and the entry table that f03 picks (1: D_8010D7D0, else D_8010DA34). Stg_aim_load_path_step loads
  * the first entry. The two effect slots (func_80031618) get kind 1, f2 0x15, f3 0/1 and the owner's f01, and Stg_rowtab_create makes the row table
  * on the position at +0x14. The state counter f08 advances. */
 void Stg_aim_state_start(StgRec *rec, s32 *sub) {
@@ -2427,7 +2407,7 @@ void Stg_aim_state_start(StgRec *rec, s32 *sub) {
     } else {
         aim->f2C = PS1_A(D_8010DA34);
     }
-    func_80104800(rec, aim);
+    Stg_aim_load_path_step(rec, aim);
     *(u32 *)((u8 *)rec + 0xBC) = 0; /* PS1-layout */
     rec->fC0 = 0;
     rec->fC4 = 0;
@@ -2464,13 +2444,14 @@ extern u16 D_800C1C84;
 void func_800398F8(s32 power, u32 near, u32 far, s16 *pos);
 extern s16 D_800C1B6C;
 extern u16 D_800C1B6E;
-/* One step of an aim record: the countdown f04 runs out and the record takes the next table entry (its target position and angle: func_80104800 sets
+/* State 1 of the aim object (table D_8010DBE8; state 0 Stg_aim_state_start): follows its path table and carries the player.
+ * One step of an aim record: the countdown f04 runs out and the record takes the next table entry (its target position and angle: Stg_aim_load_path_step sets
  * the per-step deltas); an entry whose first halfword is set also moves the record and the player by the difference to the entry's position. The
  * deltas then advance the aim position and the record's position and heading, which func_8002FEA4 applies. The record's first step from its start
  * (f09 == 0) near D_8010DC00 starts the table. A hit on either damage word (a 24-bit amount with a hit flag in 0x1C000000) takes the larger from the
  * health D_800C1B6C, outside the pause (D_800C1C84), and sets bit 0 of byte +0xC of the record at f28 once health is down to half the maximum.
- * The same function as st0b's func_80112004 (identical asm: tools/families.py). */
-void func_80104444(StgRec *rec, s32 *sub) {
+ * The same function as st0b's Stg_aim_state_follow_path (identical asm: tools/families.py). */
+void Stg_aim_state_follow_path(StgRec *rec, s32 *sub) {
     StgAimRec *aim = (StgAimRec *)sub; /* the table calls it with an s32 * */
     StgAimSrc *entry;
     StgAimSrc *first;
@@ -2517,7 +2498,7 @@ void func_80104444(StgRec *rec, s32 *sub) {
             func_80030150(PS1_P(StgMoveArr, PS1_A(D_800B51CC) - STG_OFF(StgMoveArr, fix))->fix2.values, PS1_P(StgMoveArr, PS1_A(D_800B51CC) - STG_OFF(StgMoveArr, fix))->pos2.values);
             aim->f2C += 0xC;
         }
-        func_80104800(rec, aim);
+        Stg_aim_load_path_step(rec, aim);
     }
     aim->f10 += aim->f18;
     rec->f44 = aim->f10 >> 16;
@@ -2532,7 +2513,7 @@ void func_80104444(StgRec *rec, s32 *sub) {
         if (first->f00 != 0) {
             aim->f04 = D_8010DB98;
         } else {
-            func_80104800(rec, aim);
+            Stg_aim_load_path_step(rec, aim);
         }
         rec->f09++;
     }
@@ -2559,12 +2540,10 @@ void func_80104444(StgRec *rec, s32 *sub) {
     }
 }
 
-/* Reads the entry at the address in aim->f2C and copies its f08, f02, f04, f06 and f0A halfwords
- * into aim->f04, f06, f08, f0A and f0C. Then aim->f18 = ((f06 - rec->f44) << 16) / (s16)f04 and
- * aim->f1C = ((f08 - rec->f48) << 16) / (s16)f04. With a = (f0A - rec->f56) & 0xFFF, it subtracts
- * 0x1000 from a when a >= 0x801 and then, when a < -0x800, sets a = 0x1000 - a; aim->f24 = (a <<
- * 16) / (s16)f04. */
-void func_80104800(StgRec *rec, StgAimRec *aim) {
+/* Loads the aim path entry at aim->f2C: its frame count into f04, its target x, z and angle into f06, f08 and f0A, and its link
+ * halfword into f0C. Then sets the 16.16 per-frame deltas toward the target over f04 frames: f18 (x), f1C (z) and f24 (the
+ * angle difference wrapped to a signed 12-bit turn). Called by Stg_aim_state_start and Stg_aim_state_follow_path. */
+void Stg_aim_load_path_step(StgRec *rec, StgAimRec *aim) {
     StgAimSrc *src;
     s32 a;
 

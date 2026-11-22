@@ -195,7 +195,7 @@ After m7-stagefix3, **138 of the 145** starts reach the frame bound (137 before)
   table (`D_800C356C` -1, `D_800C4C48` nonzero); the PC now passes the word through `PS1_P_LOW` (PC-only FUNCTIONAL body), and the
   area 5 card follows Redux (15 equal samples; areas 5, 7, 5, 6, then stage 6). A card straight into area 7 stops on Redux too
   (load address error in `func_80022FD4`): **a card artifact**; the PC stops later in the same area.
-- **Stage 6, area 5 (`ps1_to_host: 0x87654321` in `func_8002FA38`): a card artifact.** Redux misses the same entry lookup at
+- **Stage 6, area 5 (`ps1_to_host: 0x87654321` in `Table_lookup_entry`): a card artifact.** Redux misses the same entry lookup at
   pass 8,702 (area 2 by then; the record at `0x8009CF88`, kind 0x60, sub 0x0F, key 0, table `0x8016C000` of 47 entries) and stops
   with a store address error on the not-found trap. The PC stops at the same moment, as the PS1 does.
 - **Stage 18, areas 1 to 4:** the known one-word entry table (`docs/hard-m7-sweep72.md`); these areas do not exist.

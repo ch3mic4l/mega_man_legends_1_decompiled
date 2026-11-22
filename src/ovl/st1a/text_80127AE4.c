@@ -261,42 +261,42 @@ void func_8012800C(StgRec *record) {
     record->f0B = 0;
 }
 
-/* fx = func_80031734(); when it is non-NULL: flag = 1, kind = 0x37, f03 = 1, f38 = (f38.x + 0x400
+/* fx = Pool_take_classE0_object(); when it is non-NULL: flag = 1, kind = 0x37, f03 = 1, f38 = (f38.x + 0x400
  * as s16, f38.y, f38.z) of rec; the word at +0x44 of the new record = the address of rec, and the
  * word at +0x44 of rec = the address of the new record. */
 void func_8012806C(StgRec *rec) {
     StgRec *new_rec;
-    u16 z;
+    u32 z;
 
-    new_rec = (StgRec *)func_80031734();
+    new_rec = (StgRec *)Pool_take_classE0_object();
     if (new_rec != NULL) {
         ((ObjHdr *)new_rec)->flag = 1;
         ((ObjHdr *)new_rec)->kind = 0x37;
         new_rec->f03 = 1;
-        new_rec->f38.x = (s16)((u16)rec->f38.x + 0x400);
-        new_rec->f38.y = (u16)rec->f38.y;
-        z = (u16)rec->f38.z;
+        new_rec->f38.x = (u16)rec->f38.x + 0x400;
+        new_rec->f38.y = rec->f38.y;
+        z = (u16)rec->f38.z; /* NEEDED: cast (u16) removed: 1 differing line (formlint). */
         *(u32 *)((u8 *)new_rec + 0x44) = PS1_A(rec); /* PS1-layout: a word over f44 and f46 */
         new_rec->f38.z = z;
         *(u32 *)((u8 *)rec + 0x44) = PS1_A(new_rec); /* PS1-layout: a word over f44 and f46 */
     }
 }
 
-/* fx = func_80031734(); when it is non-NULL: flag = 1, kind = 0x37, f03 = 3, f38 = (f38.x, f38.y,
+/* fx = Pool_take_classE0_object(); when it is non-NULL: flag = 1, kind = 0x37, f03 = 3, f38 = (f38.x, f38.y,
  * f38.z) of rec; the word at +0x44 of the new record = the address of rec, and the word at +0x44
  * of rec = the address of the new record. */
 void func_801280DC(StgRec *rec) {
     StgRec *new_rec;
-    u16 z;
+    u32 z;
 
-    new_rec = (StgRec *)func_80031734();
+    new_rec = (StgRec *)Pool_take_classE0_object();
     if (new_rec != NULL) {
         ((ObjHdr *)new_rec)->flag = 1;
         ((ObjHdr *)new_rec)->kind = 0x37;
         new_rec->f03 = 3;
-        new_rec->f38.x = (u16)rec->f38.x;
-        new_rec->f38.y = (u16)rec->f38.y;
-        z = (u16)rec->f38.z;
+        new_rec->f38.x = rec->f38.x;
+        new_rec->f38.y = rec->f38.y;
+        z = (u16)rec->f38.z; /* NEEDED: cast (u16) removed: 1 differing line (formlint). */
         *(u32 *)((u8 *)new_rec + 0x44) = PS1_A(rec); /* PS1-layout: a word over f44 and f46 */
         new_rec->f38.z = z;
         *(u32 *)((u8 *)rec + 0x44) = PS1_A(new_rec); /* PS1-layout: a word over f44 and f46 */
@@ -333,11 +333,10 @@ void func_8012814C(ObjHdr *h) {
     }
 }
 
-/* Copies D_8010069C to a local VECTOR; calls D_801336B8[f08](rec); when (s8)f0C == -1: when (f0E &
- * 3) == 0, f0D += (s8)f0C (stored as u8 sum); then f0E++. Always after that: sets the matrix at
- * +0x18 to the identity (words 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0), f38.y += (s8)f0D,
- * ScaleMatrix(m, the local VECTOR), RotMatrixY(0x800, m). */
-void func_801281F8(ObjHdr *obj) {
+/* Dispatch the kind 0x3B actor's phase and apply its signed vertical step.
+ * Update the step every fourth tick while the cue is active, then rebuild
+ * the actor matrix with the shared scale and fixed yaw. */
+void MainGate_step_kind_3B_vertical_actor(ObjHdr *obj) {
     StgRec *rec = (StgRec *)obj;
     VECTOR scale;
     /* NEEDED (formlint): step keeps the s8 type of f0C; an s32 local changes 11 lines. */
@@ -352,17 +351,18 @@ void func_801281F8(ObjHdr *obj) {
         }
         rec->f0E = rec->f0E + 1;
     }
-    STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
-    rec->f20 = 0x1000;
-    rec->f28 = 0x1000;
-    rec->f1C = 0;
-    rec->f24 = 0;
-    rec->f2C = 0;
-    rec->f30 = 0;
-    rec->f34 = 0;
+    /* PS1-layout: kind 0x3B transform at +0x18 in the class E0 slot. */
+    ((St1aTransform *)((u8 *)rec + 0x18))->words[0] = 0x1000;
+    ((St1aTransform *)((u8 *)rec + 0x18))->words[2] = 0x1000;
+    ((St1aTransform *)((u8 *)rec + 0x18))->words[4] = 0x1000;
+    ((St1aTransform *)((u8 *)rec + 0x18))->words[1] = 0;
+    ((St1aTransform *)((u8 *)rec + 0x18))->words[3] = 0;
+    ((St1aTransform *)((u8 *)rec + 0x18))->words[5] = 0;
+    ((St1aTransform *)((u8 *)rec + 0x18))->words[6] = 0;
+    ((St1aTransform *)((u8 *)rec + 0x18))->words[7] = 0;
     rec->f38.y = (u16)rec->f38.y + (s8)rec->f0D;
-    ScaleMatrix((MATRIX *)((u8 *)rec + 0x18) /* PS1-layout */, &scale);
-    RotMatrixY(0x800, (MATRIX *)((u8 *)rec + 0x18) /* PS1-layout */);
+    ScaleMatrix(&((St1aTransform *)((u8 *)rec + 0x18))->matrix, &scale);
+    RotMatrixY(0x800, &((St1aTransform *)((u8 *)rec + 0x18))->matrix);
 }
 
 /* Loads the stage-bank entry for kind 0x29 and leaves kind 0x3B.
@@ -1029,19 +1029,19 @@ void MainGate_wait_for_panel_motion(StgRec *record) {
     }
 }
 
-/* The s16 f1E = -0xC8 - ((rcos(s16 at +0x28 * 0x10) * 0xC8) >> 0xC); calls St1a_draw_packet_row(rec); the
- * halfword at +0x28 is incremented; when the new s16 value is >= 0x81: f08 = 3. */
-void func_80129670(StgRec *h) {
-    StgFx *fx = (StgFx *)h;
+/* Draws the panel row at its current cosine Y offset.
+ * Advances to release after the motion has run through tick 0x80. */
+void MainGate_step_panel_row_motion(StgRec *record) {
+    MainGateTimedPanels *panels = (MainGateTimedPanels *)record;
     /* NEEDED (formlint): s16, not s32: as s32 the function is 124 B, not 132 (3 differing lines). */
-    s16 step;
+    s16 motion_tick;
 
-    fx->f1E = -0xC8 - ((s32) (rcos(*(s16 *)&fx->f28 * 0x10) * 0xC8) >> 0xC);
-    St1a_draw_packet_row(fx);
-    step = (u16) *(s16 *)&fx->f28 + 1;
-    *(s16 *)&fx->f28 = step;
-    if (step >= 0x81) {
-        fx->f08 = 3;
+    panels->y = -0xC8 - ((rcos((s16)panels->timer * 0x10) * 0xC8) >> 0xC);
+    St1a_draw_packet_row((StgFx *)record);
+    motion_tick = panels->timer + 1;
+    panels->timer = motion_tick;
+    if (motion_tick >= 0x81) {
+        panels->f08 = 3;
     }
 }
 
@@ -1136,7 +1136,7 @@ void func_80129A24(StgFx *hdr) {
 }
 
 /* func_80036294((s8)f0C) is called and its result unused; f08 = 1; f09 and f0A = 0; f0B = 0x10;
- * f0E = 0; kind |= 2; f0F = rand() & 7; f14 = 0x3DC00029; f24 = 0x40; calls func_80129BD8(rec). */
+ * f0E = 0; kind |= 2; f0F = rand() & 7; f14 = 0x3DC00029; f24 = 0x40; calls MainGate_place_camera_offset_sprite(rec). */
 void func_80129A60(StgRec *h) {
     StgFx *fx = (StgFx *)h;
 
@@ -1150,17 +1150,17 @@ void func_80129A60(StgRec *h) {
     fx->f0F = rand() & 7;
     fx->f14 = 0x3DC00029;
     fx->f24 = 0x40;
-    func_80129BD8(fx);
+    MainGate_place_camera_offset_sprite(fx);
 }
 
-/* obj = func_80036294(f0C); calls func_80129BD8(rec); f0F++ and when it is >= 8: f0F = 0.
+/* obj = func_80036294(f0C); calls MainGate_place_camera_offset_sprite(rec); f0F++ and when it is >= 8: f0F = 0.
  * Then, separately: when mask 0x01 of obj's f00 is clear: func_80031988(rec); and when obj's f38.y
  * != 0: f08 = 2. */
 void func_80129AE0(StgRec *h) {
     StgRec *obj;
 
     obj = (StgRec *)func_80036294(h->f0C);
-    func_80129BD8(h);
+    MainGate_place_camera_offset_sprite(h);
     ((StgFx *)h)->f0F++;
     if (((StgFx *)h)->f0F >= 8) {
         ((StgFx *)h)->f0F = 0;
@@ -1173,11 +1173,11 @@ void func_80129AE0(StgRec *h) {
     }
 }
 
-/* func_80036294((s8)f0C) is called and its result unused; calls func_80129BD8(rec); f0B -= 2; when
+/* func_80036294((s8)f0C) is called and its result unused; calls MainGate_place_camera_offset_sprite(rec); f0B -= 2; when
  * f0B == 0: func_80031988(rec). */
 void func_80129B7C(StgRec *record) {
     func_80036294(*(s8 *)&record->f0C);
-    func_80129BD8(record);
+    MainGate_place_camera_offset_sprite(record);
     record->f0B -= 2;
     if (record->f0B == 0) {
         func_80031988((u8 *)record);
@@ -1185,34 +1185,33 @@ void func_80129B7C(StgRec *record) {
 }
 
 extern s32 D_800A39F0[];
-/* Copies its owner position and faces the captured camera x/z point.
- * Applies sine/cosine offsets and a vertical drop, reads both texture bytes
- * for the signed frame f0F, then packs the gray shade f0B into the code word. */
-void func_80129BD8(void *record) {
-    StgFx *rec = record;
-    StgRec *owner = (StgRec *)func_80036294((s8)rec->f0C);
-    StgPos eye;
+/* Places the sprite near its owner with a camera-facing offset and a fixed
+ * drop. Selects its texture frame and packs its current grayscale shade. */
+void MainGate_place_camera_offset_sprite(void *record) {
+    StgFx *sprite = record;
+    StgRec *owner = (StgRec *)func_80036294((s8)sprite->f0C);
+    StgPos camera;
     s32 angle;
-    s32 offset;
+    s32 axis_offset;
     u32 color;
 
-    rec->f1C = owner->f38.x;
-    rec->f1E = owner->f38.y;
-    rec->f20 = owner->f38.z;
-    eye.x = D_800A39F0[0];
-    eye.y = D_800A39F0[1]; /* Defined unused read: the original captures all three eye words before ratan2. */
-    eye.z = D_800A39F0[2];
-    angle = ratan2(eye.x - rec->f1C, eye.z - rec->f20) & 0xFFF;
-    offset = rsin(angle);
-    rec->f1C += (s32)((u32)offset * 60) >> 12;
-    rec->f1E -= 230;
-    offset = rcos(angle);
-    rec->f20 += (s32)((u32)offset * 60) >> 12;
+    sprite->f1C = owner->f38.x;
+    sprite->f1E = owner->f38.y;
+    sprite->f20 = owner->f38.z;
+    camera.x = D_800A39F0[0];
+    camera.y = D_800A39F0[1]; /* Defined unused read: the original captures all three camera words before ratan2. */
+    camera.z = D_800A39F0[2];
+    angle = ratan2(camera.x - sprite->f1C, camera.z - sprite->f20) & 0xFFF;
+    axis_offset = rsin(angle);
+    sprite->f1C += (s32)((u32)axis_offset * 60) >> 12;
+    sprite->f1E -= 230;
+    axis_offset = rcos(angle);
+    sprite->f20 += (s32)((u32)axis_offset * 60) >> 12;
     /* f0F is read once per table byte: the original loads it twice (two lb). */
-    rec->f22 = *PS1_P(u8, PS1_A(D_80138D5C) + rec->f0F * 2);
-    rec->f23 = *PS1_P(u8, PS1_A(D_80138D5D) + rec->f0F * 2);
-    color = rec->f0B << 3;
-    rec->f18 = 0x2E000000 | (color << 16) | (color << 8) | color;
+    sprite->f22 = *PS1_P(u8, PS1_A(D_80138D5C) + sprite->f0F * 2);
+    sprite->f23 = *PS1_P(u8, PS1_A(D_80138D5D) + sprite->f0F * 2);
+    color = sprite->f0B << 3;
+    sprite->f18 = 0x2E000000 | (color << 16) | (color << 8) | color;
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80138DBC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
@@ -1848,26 +1847,26 @@ void func_8012AE60(StgFx *fx) {
     }
 }
 
-/* Switch on f03. Case 0: when f08 != 2: func_8012AD08(fx); otherwise func_80031988(rec). Case 1:
- * func_8012ABE0(fx). Case 2: func_8012AE60(fx). Other values do nothing. */
-void func_8012B284(ObjHdr *h) {
-    StgRec *rec = (StgRec *)h;
-    u8 kind;
+/* Runs the emitter, fading particle or spinning particle handler according
+ * to the variant byte. Releases an emitter at state 2. */
+void MainGate_dispatch_particle_variant(ObjHdr *header) {
+    StgFx *particle = (StgFx *)header;
+    s32 kind;
 
-    kind = rec->f03;
+    kind = particle->f3;
     switch (kind) {                              /* irregular */
     case 0:
-        if (rec->f08 != 2) {
-            func_8012AD08((StgFx *)h);
+        if (particle->f08 != 2) {
+            func_8012AD08(particle);
             return;
         }
-        func_80031988((u8 *)rec);
+        func_80031988((u8 *)particle);
         return;
     case 1:
-        func_8012ABE0((StgFx *)h);
+        func_8012ABE0(particle);
         return;
     case 2:
-        func_8012AE60((StgFx *)h);
+        func_8012AE60(particle);
         return;
     }
 }

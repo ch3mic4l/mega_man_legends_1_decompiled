@@ -84,8 +84,8 @@ extern s8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
 extern u32 D_8011C338[], D_8011C3A4[];
 extern u32 D_80122470, D_80122474; /* stored addresses (u32 slots) */
 void func_8010C820(StgRec *);
-void func_80118960(StgRec *);
-void func_80118814(StgRec *);
+void St00_step_effect_piece_emitter(StgRec *);
+void St00_step_drifting_effect_piece(StgRec *);
 void func_80118518(StgRec *);
 void func_80118264(StgRec *);
 void StgFx_step_growing_fade(StgFx *);
@@ -151,11 +151,11 @@ extern s8 D_800A2D0B;
 void func_801009B0(TitleCtl *c);
 void func_80100A3C(TitleCtl *c);
 void func_80100A70(TitleCtl *c);
-void func_80100A94(TitleCtl *c);
+void St00_step_title_actor_cues(TitleCtl *c);
 void func_80100BE8(TitleCtl *c);
 void func_80100C30(TitleCtl *c);
 void func_80100D34(TitleCtl *c);
-void func_80100D6C(TitleCtl *c);
+void St00_step_title_sprite_effects(TitleCtl *c);
 void func_80100E9C(TitleCtl *c);
 void func_80100ECC(TitleCtl *c);
 /* Title controller state 5: sets up the 16 records of D_8011AE0C (each 0x14 bytes, a stored address per record from the table
@@ -246,7 +246,7 @@ extern u32 D_8011BF38[];
 void func_80047148(void *, void *);
 void func_80104BE4(StgRec *rec);
 void Stg_kind_actor_release(StgRec *rec);
-void func_80105740(StgRec *rec);
+void Stg_kind_actor_fall(StgRec *rec);
 extern u32 D_8011C000[];
 /* An actor slot's per-frame wrapper (PS1-layout: the matrix at +0x208, the group at +0x348 and its record at +0x37C): remembers the animation
  * (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at
@@ -352,7 +352,7 @@ extern u32 D_8011C84C[];
 void func_80051BAC(u8 *);
 /* An object handler (row of D_8011A5D4): runs the state handler (the row D_8011C84C by byte +8), steps the animation frame +0xF (0..5) unless flag 1 of byte +3 is set and, with the flag
  * clear, starts the effect func_800341BC at the three halfwords +0x90 (0x4000 when the state +0xA is set, else 0x8000) and calls func_80051BAC, then func_8002C8CC. */
-void func_8010F354(ObjHdr *h);
+void Stg_throwable_run(ObjHdr *h);
 extern u16 D_8011C81C[], D_8011C81E[], D_8011C834[], D_8011C836[];
 s32 func_8010FDD4(StgRec *);
 /* State 0 of the record's handler row: clears the state bytes and the animation frame, sets the velocity words +0x44/+0x48 from the yaw +0x64
@@ -366,7 +366,7 @@ void func_80110164(StgRec *, StgFx *);
  * clear, a set +0x7C ends the record: effect func_80110164, byte +0 = 0 and func_800318D8. Otherwise +0x34 takes the fixed position +0x1C and +0x2C the
  * 16-bit one, the shape bytes +0x96/+0x97 come from the frame tables as in func_8010F47C, Stg_integrate_clamped_velocity steps, func_8010FDD4 and the counter +0xC (0x96
  * steps, then state 3) may end the motion, and +0x90..+0x94 get the position (+0x92 less 0x10). */
-void func_8010F674(StgRec *rec);
+void Stg_throwable_fly(StgRec *rec);
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 PS1_LAYOUT(StgBlk52, 0x34);
 void Stg_fill_position_effect_19(StgRec *, StgFx *);
@@ -573,7 +573,7 @@ extern u8 D_801224EC[];
 u8 *func_80031418(void);
 u8 *func_80031498(void);
 u8 *func_80031518(void);
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 
 /* A 0x18-byte entry of the stage's spawn list (PS1-layout); the list ends at a first byte of -1. */
 typedef struct {
@@ -709,7 +709,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
                     break;
                 }
                 case 0xE0: {
-                    u8 *o = func_80031734();
+                    u8 *o = Pool_take_classE0_object();
                     if (o != 0) {
                         u32 code;
                         /* u16 kept: widening `h` to u32/s32 gives 1 differing line (formlint) */
@@ -748,25 +748,15 @@ void Stg_watch_spawn_list(StgRec *rec) {
     rec->f08 = 1;
 }
 
-/*
- * Per-frame step of an st00 stage object, the sibling of func_80118308 (st09) with the state table D_8011C928 (indexed by the byte at +0x08).
- * After the state handler: when the kind byte (+0x0D) is 0xA the object clears bit 1 of its flags and hands the word at +0x30 to the
- * stage entry table as the node of the entry that the word at +0x44 names; when scene flag 0x606 is set and the kind is 0x17, bit 1 of
- * the flags is cleared too. Unless scene flag 0x7B0 is set it then projects the player's point, an edge point (0x100, 0, 0) turned by
- * the angles at +0x0C and +0x03 and moved to the position at +0x38, and that position itself, and stores 0x2404040 at +0x40 when the
- * player's projection lies between the other two on screen and its depth is in front of the line through them, else 0x808080.
- */
 extern u32 D_8011C928[];
 
-/* Calls D_8011C928[f08](obj). When f0D == 0xA it clears mask 0x02 of f00 and sets the node
- * word of record [word 0x44] of the STAGE_IDX table to the word at 0x30. When flag 0x606 is
- * set and f0D == 0x17 it clears mask 0x02 of f00. When flag 0x7B0 is clear it makes an offset
- * of 0x100 along X rotated about Y by f0C * 0x400 + f03 * 0x800 + 0x800, adds f38 to it, and
- * projects (scratchpad 0x08 matrix) the position at D_800B51C4 (a), that point (b) and f38
- * (c). When view c.vx != b.vx, the vz of the line b-c at a.vx plus b.vz is below a.vz, and the
- * screen x of a lies strictly between those of b and c, it sets f40 = 0x2404040 and returns.
- * Every other path sets f40 = 0x808080. */
-void func_8011216C(ObjHdr *h) {
+/* Per-frame update of the floor trigger (kind table st00 D_8011A6CC; its state table D_8011C928 holds Stg_tile_trigger_wait; the
+ * same code as st09 Stg_tile_trigger_update): runs the state, clears f00 mask 0x02 for kind 0xA (handing the word +0x30 to the stage
+ * entry table as the node of entry +0x44) and, with scene flag 0x606, for kind 0x17. Unless scene flag 0x7B0 is set it projects the
+ * player's point, the edge point (0x100, 0, 0) turned by the angles at +0x0C/+0x03 and moved to +0x38, and +0x38 itself, and tints
+ * the trigger 0x2404040 when the player's projection lies between the other two on screen and its depth is in front of the line
+ * through them, else 0x808080 (word +0x40). */
+void Stg_tile_trigger_update(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     SVECTOR scr_a, scr_b, scr_c, edge;
     VECTOR edge_off, view_a, view_b, view_c;
@@ -865,11 +855,10 @@ void func_8011216C(ObjHdr *h) {
 s32 func_8003AC24(s32);
 s32 Map_cell_tile(s16 *);
 
-/* The initial state handler of a stage-object record: byte 0 |= 6, the entry lookup of the record in the stage's entry table (func_8002F9C4 with the key
- * at +3), the rotation matrix of the record turned about Y by (signed byte +0xC) * 0x400 (words 0x18..0x28 start as the identity), the map tile of
- * the record's point (Map_cell_tile) into the word +0x44, byte +8 counted up, the IDX entry of that tile: its node word into +0x2C, and +0x30 = the
- * HED node func_8003AC24 gives for the first word of the node (read through its low 24 bits, KUSEG) with bit 0x1000 cleared. */
-void func_801124B0(StgRec *rec) {
+/* State 0 of the floor trigger's state table (st00 D_8011C928; run by Stg_tile_trigger_update): sets f00 mask 0x06, builds its
+ * Y-turned matrix at +0x18 (f0C << 10), takes the map tile under it (Map_cell_tile, word +0x44), saves that tile's stage-entry
+ * node (+0x2C) and the alternate node func_8003AC24 gives (+0x30), then goes to Stg_tile_trigger_wait. */
+void Stg_tile_trigger_init(StgRec *rec) {
     /* PS1-layout: the words at 0x18..0x30 and 0x44 of the record */
     s32 *w = (s32 *)rec;
     rec->f00 |= 6;
@@ -896,7 +885,7 @@ extern u8 D_8011C918[];
 /* A state handler of a stage-object record. Event 0x7B1 set, the tile of the player's point (Map_cell_tile) equal to the word +0x44 and the flag
  * 0x7E0 + (signed byte +0xD) clear: state byte +8 = 2, +0xB = 0x10, event 0x7B2 and the sound/effect 0x105 at the record's point (+0x38). Then, with the
  * signed byte +0xD equal to 4, the byte +3 non-zero and the event 0x7E1 set: a 0x28-byte effect record is taken from the primitive buffer (scratchpad 0x70) and
- * queued in D_800BE6D8 (count D_800988FC, drawn by func_8002D50C): its word +4 is D_8011C918[byte +9] | 0x2E000000 (byte +9 counted up modulo 16), +8 and +0x10 the
+ * queued in D_800BE6D8 (count D_800988FC, drawn by Effect_draw_queued_sprites): its word +4 is D_8011C918[byte +9] | 0x2E000000 (byte +9 counted up modulo 16), +8 and +0x10 the
  * vector (0x4F80, -0x216, 0x2BF0) as two words, +0xC colour 0x3EC0E0E0, +0x14 0x25E0FF, +0x18 0x20, +0x1C 0xFFE0, +0x20 0, +0x24 0xFFFF. The asm's order of
  * memory accesses is kept: the tile word +0x44 is read after Map_cell_tile returns, the count before the list store, the table byte before the store of +9. */
 typedef struct {
@@ -1022,9 +1011,11 @@ void func_801127A0(StgRec *door) {
     }
 }
 
-/* The door's state 4: each pass the matrix is rebuilt as a scale of 0x1000 whose coefficient at +0x18 is (0x10 - f0B) * 0x100 (it grows as f0B counts down: state 2's
- * progression reversed), rotated about Y by f0C. When f0B reaches 0: f08 + 1, sound 0x186 (func_8001A008), event 0x7B2 cleared (func_8001DCD0). */
-void func_801128CC(StgRec *door) {
+/* State 4 of the floor trigger's state table (st00 D_8011C928): grows its X scale back from 0 to 0x1000 over 0x10 frames (the
+ * halfword +0x18 = (0x10 - f0B) << 8, Y-turned by f0C << 10), the reverse of state 2's shrink; at the end goes to f08 5, plays
+ * sound 0x186 and clears scene flag 0x7B2
+ * (func_8001DCD0). docs/emulator.md calls the object a door. */
+void Stg_tile_trigger_close(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 of the record */
     s32 *record_words = (s32 *)door;
 
@@ -1043,7 +1034,7 @@ void func_801128CC(StgRec *door) {
     }
 }
 
-/* The door's state 5: puts the IDX entry of the tile in word +0x44 back to the node kept in word +0x2C by the init (func_801124B0) and returns the door to its
+/* The door's state 5: puts the IDX entry of the tile in word +0x44 back to the node kept in word +0x2C by the init (Stg_tile_trigger_init) and returns the door to its
  * state 0. */
 void func_80112968(StgRec *door) {
     /* PS1-layout: the words at 0x2C and 0x44 of the record */
@@ -1198,53 +1189,54 @@ void func_80112C9C(StgRec *rec) {
 extern u32 D_800C4C6C[]; /* main's table of actor addresses */
 SVECTOR *ApplyMatrixSV(MATRIX *m, SVECTOR *v0, SVECTOR *v1); /* v1 = m * v0, halfword vectors in and out (no HLE yet) */
 
-/* Calls func_80031988(rec) first when f0C is set. Then rebuilds the record's matrix from the orientation of the actor in slot 0 of
- * D_800C4C6C (turned about x and scaled), places the record at a fixed offset in that actor's frame and sets its colour word. */
-void func_80112D14(StgRec *rec) {
+/* Rebuilds the attachment matrix from actor slot 0, with a fixed
+ * quarter turn about X and scale. Places it at a fixed offset in
+ * the actor's frame and sets the draw colour. */
+void St00_step_slot0_offset_attachment(StgRec *rec) {
     /* PS1-layout: the words at 0x18..0x34 of the record hold a MATRIX, the halfwords at 0x38..0x3C a position */
-    s32 *w = (s32 *)rec;
-    u8 *act;
-    VECTOR sc;
-    SVECTOR ang;
-    SVECTOR res;
-    MATRIX rot;
-    MATRIX mul;
+    s32 *words = (s32 *)rec;
+    u8 *actor;
+    VECTOR scale;
+    SVECTOR angles;
+    SVECTOR offset;
+    MATRIX rotation;
+    MATRIX combined;
 
     if (rec->f0C != 0) {
         func_80031988((u8 *)rec);
     }
-    act = PS1_P(u8, D_800C4C6C[0]); /* PS1-layout: the actor at slot 0 */
-    ang.vx = 0x400;
-    ang.vy = 0;
-    ang.vz = 0;
-    RotMatrix(&ang, &rot);
-    MulMatrix0((MATRIX *)(act + 0x2A0), &rot, &mul);
-    /* MulMatrix0 leaves mul's translation alone, so the three words copied to 0x2C..0x34 below are stack contents on the PS1. Nothing uses
+    actor = PS1_P(u8, D_800C4C6C[0]); /* PS1-layout: the actor at slot 0 */
+    angles.vx = 0x400;
+    angles.vy = 0;
+    angles.vz = 0;
+    RotMatrix(&angles, &rotation);
+    MulMatrix0((MATRIX *)(actor + 0x2A0), &rotation, &combined); /* PS1-layout: actor matrix at +0x2A0 */
+    /* MulMatrix0 leaves combined's translation alone, so the three words copied to 0x2C..0x34 below are stack contents on the PS1. Nothing uses
      * them: the model draw functions (D_800898D0: Model_draw_placed and the three behind Stg_model_draw_colour_attributes/B2C8/BD48) take the block at +0x14 and use
      * only its +0 head, the rotation at +4..0x15, +0x24 position, +0x2A, +0x2C colour and +0x30 (Model_draw_placed's asm loads 0x18..0x23 of the
      * block only to copy them into stack words it never reads again; measured in Redux, docs/pc-port.md "matrix_trans_zero: measured"), the
      * handlers beside this one that build the same matrix write 0 there (func_80112C9C) or leave the old words (func_80112E80), and no
      * rotation call on the record (RotMatrix, RotMatrixY, ScaleMatrix) touches them. So the PC gives them a defined value. */
-    PC_HOOK(matrix_trans_zero, &mul);
-    PS1_SET_HALF_PAIR_WORD(rec->pos.z, rec->pos.w, ((s32 *)&mul)[0]);
-    w[7] = ((s32 *)&mul)[1];
-    w[8] = ((s32 *)&mul)[2];
-    w[9] = ((s32 *)&mul)[3];
-    w[10] = ((s32 *)&mul)[4];
-    w[11] = ((s32 *)&mul)[5];
-    w[12] = ((s32 *)&mul)[6];
-    w[13] = ((s32 *)&mul)[7];
-    sc.vz = 0x8000;
-    sc.vy = 0x8000;
-    sc.vx = 0x8000;
-    ScaleMatrix((MATRIX *)&w[6], &sc);
-    ang.vx = 0x50;
-    ang.vy = 0;
-    ang.vz = -0x140;
-    ApplyMatrixSV(&mul, &ang, &res);
-    rec->f38.x = res.vx + *(u16 *)(act + 0x198); /* PS1-layout */
-    rec->f38.y = res.vy + *(u16 *)(act + 0x19A); /* PS1-layout */
-    rec->f38.z = res.vz + *(u16 *)(act + 0x19C); /* PS1-layout */
+    PC_HOOK(matrix_trans_zero, &combined);
+    PS1_SET_HALF_PAIR_WORD(rec->pos.z, rec->pos.w, ((s32 *)&combined)[0]);
+    words[7] = ((s32 *)&combined)[1];
+    words[8] = ((s32 *)&combined)[2];
+    words[9] = ((s32 *)&combined)[3];
+    words[10] = ((s32 *)&combined)[4];
+    words[11] = ((s32 *)&combined)[5];
+    words[12] = ((s32 *)&combined)[6];
+    words[13] = ((s32 *)&combined)[7];
+    scale.vz = 0x8000;
+    scale.vy = 0x8000;
+    scale.vx = 0x8000;
+    ScaleMatrix((MATRIX *)&words[6], &scale);
+    angles.vx = 0x50;
+    angles.vy = 0;
+    angles.vz = -0x140;
+    ApplyMatrixSV(&combined, &angles, &offset);
+    rec->f38.x = offset.vx + *(u16 *)(actor + 0x198); /* PS1-layout */
+    rec->f38.y = offset.vy + *(u16 *)(actor + 0x19A); /* PS1-layout */
+    rec->f38.z = offset.vz + *(u16 *)(actor + 0x19C); /* PS1-layout */
     rec->f40 = 0x02808080;
 }
 
@@ -1256,11 +1248,11 @@ void func_80112E80(StgRec *rec) {
     u8 *actor;
     VECTOR scale;
     SVECTOR angle;
-    /* result and product are unused: frame slots shared with the sibling func_80112D14, whose asm frame holds its res and mul live at the
+    /* result and product are unused: frame slots shared with the sibling St00_step_slot0_offset_attachment, whose asm frame holds its res and mul live at the
      * same sp+0x28 and sp+0x50 */
     SVECTOR result;
     MATRIX rotation;
-    MATRIX product; /* the sibling func_80112D14's slot */
+    MATRIX product; /* the sibling St00_step_slot0_offset_attachment's slot */
 
     actor = PS1_P(u8, D_800C4C6C[0]);
     angle.vx = 0x400;
@@ -1285,7 +1277,7 @@ void func_80112E80(StgRec *rec) {
 void St00_place_at_actor_point(StgRec *rec) {
     MATRIX *matrix = (MATRIX *)((u8 *)rec + 0x18); /* PS1-layout: the record's MATRIX at 0x18..0x37 (func_80112E80 builds it with MulMatrix0) */
     StgRec *actor = PS1_P(StgRec, D_800C4C6C[0]);
-    /* sc, res, rot and mul are unused: frame slots of the same-file sibling func_80112D14, whose asm frame holds its sc, res, rot and mul at
+    /* sc, res, rot and mul are unused: frame slots of the same-file sibling St00_step_slot0_offset_attachment, whose asm frame holds its sc, res, rot and mul at
      * the same sp+0x10, sp+0x28, sp+0x30 and sp+0x50, around the same ang at sp+0x20 (local area sp+0x10..0x6F in both) */
     VECTOR scale;
     SVECTOR angle;
@@ -2180,25 +2172,21 @@ void func_80114838(StgRec *rec, u8 *ent) {
 
 extern s16 D_800B5206[];
 
-/* When flags 0x622 and 0x614 are both clear, switches on the signed byte ent[8]. Case 0, when
- * func_801159F8(rec, ent) != 0 sets ent[8] = 1, calls func_80053A08(0, (s8)ent[1]) when
- * ((D_800B5206[0] - 0x200) & 0xFFF) < 0x400 and with (s8)ent[1] + 1 otherwise, then sets mask
- * 0x40 of the player's fBD, calls func_8002EE90(0x27E, 1) and sets mask 0x01 of f00. Case 1,
- * when mask 0x08000000 of D_80098A58 is clear calls func_8001DA8C(0x614), clears mask 0x40 of
- * D_800B526D, calls func_8002EE90(0x27E, 2) and sets mask 0x01 of f00. */
-void func_801148F4(StgRec *rec, u8 *ent) {
+/* Opens one of two messages at the script entry according to the
+ * player's facing. Releases the hold and sets flag 0x614 on close. */
+void St00_step_scene_flag_614_prompt(StgRec *rec, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x614) == 0) {
-        PL_WORK *pl = (PL_WORK *)D_800B51B0;
-        switch ((s8)ent[8]) { /* PS1-layout */
+        PL_WORK *player = (PL_WORK *)D_800B51B0;
+        switch ((s8)entry[8]) { /* PS1-layout */
         case 0:
-            if (func_801159F8(rec, ent) != 0) {
-                ent[8] = 1; /* PS1-layout */
+            if (func_801159F8(rec, entry) != 0) {
+                entry[8] = 1; /* PS1-layout */
                 if (((D_800B5206[0] - 0x200) & 0xFFF) < 0x400) {
-                    func_80053A08(0, (s8)ent[1]); /* PS1-layout */
+                    func_80053A08(0, (s8)entry[1]); /* PS1-layout */
                 } else {
-                    func_80053A08(0, (s8)ent[1] + 1); /* PS1-layout */
+                    func_80053A08(0, (s8)entry[1] + 1); /* PS1-layout */
                 }
-                pl->fBD |= 0x40;
+                player->fBD |= 0x40;
                 func_8002EE90(0x27E, 1);
                 rec->f00 |= 1;
             }
@@ -2289,19 +2277,15 @@ void Stg_step_area_clear_dialog(StgRec *rec, u8 *entry) {
     }
 }
 
-/* When flags 0x622 and 0x616 are both clear, switches on the signed byte ent[8]. Case 0, when
- * func_801159F8(rec, ent) != 0 sets ent[8] = 1, calls func_80053A08(0, (s8)ent[1]), sets
- * mask 0x40 of D_800B526D, calls func_8002EE90(0x27E, 1) and sets mask 0x01 of f00. Case 1,
- * when mask 0x08000000 of D_80098A58 is clear calls func_8001D648(0xE) and
- * func_8001DA8C(0x616), clears mask 0x40 of D_800B526D, calls func_8002EE90(0x27E, 2) and sets
- * mask 0x01 of f00. */
-void func_80114C88(StgRec *rec, u8 *ent) {
+/* Opens the box prompt once and sets flag 0x616 after it closes.
+ * The dismissal requests voice 0xE and advances sound 0x27E. */
+void St00_step_scene_flag_616_prompt(StgRec *rec, u8 *trigger) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x616) == 0) {
-        switch ((s8)ent[8]) { /* PS1-layout */
+        switch ((s8)trigger[8]) { /* PS1-layout */
         case 0:
-            if (func_801159F8(rec, ent) != 0) {
-                ent[8] = 1; /* PS1-layout */
-                func_80053A08(0, (s8)ent[1]); /* PS1-layout */
+            if (func_801159F8(rec, trigger) != 0) {
+                trigger[8] = 1; /* PS1-layout */
+                func_80053A08(0, (s8)trigger[1]); /* PS1-layout */
                 D_800B526D |= 0x40;
                 func_8002EE90(0x27E, 1);
                 rec->f00 |= 1;
@@ -2320,18 +2304,15 @@ void func_80114C88(StgRec *rec, u8 *ent) {
     }
 }
 
-/* When flags 0x622 and 0x617 are both clear, switches on the signed byte ent[8]. Case 0, when
- * func_801159F8(rec, ent) != 0 sets ent[8] = 1, calls func_80053A08(0, (s8)ent[1]), sets
- * mask 0x40 of D_800B526D, calls func_8002EE90(0x27E, 1) and sets mask 0x01 of f00. Case 1,
- * when mask 0x08000000 of D_80098A58 is clear calls func_8001D648(7) and func_8001DA8C(0x617),
- * clears mask 0x40 of D_800B526D, calls func_8002EE90(0x27E, 2) and sets mask 0x01 of f00. */
-void func_80114D90(StgRec *rec, u8 *ent) {
+/* Opens the box prompt once and sets flag 0x617 after it closes.
+ * The dismissal requests voice 7 and advances sound 0x27E. */
+void St00_step_scene_flag_617_prompt(StgRec *rec, u8 *trigger) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x617) == 0) {
-        switch ((s8)ent[8]) { /* PS1-layout */
+        switch ((s8)trigger[8]) { /* PS1-layout */
         case 0:
-            if (func_801159F8(rec, ent) != 0) {
-                ent[8] = 1; /* PS1-layout */
-                func_80053A08(0, (s8)ent[1]); /* PS1-layout */
+            if (func_801159F8(rec, trigger) != 0) {
+                trigger[8] = 1; /* PS1-layout */
+                func_80053A08(0, (s8)trigger[1]); /* PS1-layout */
                 D_800B526D |= 0x40;
                 func_8002EE90(0x27E, 1);
                 rec->f00 |= 1;
@@ -2422,18 +2403,14 @@ void func_80114FE0(StgRec *rec, u8 *ent) {
 
 s32 func_80048E6C(u8 *);
 
-/* When flags 0x622 and 0x61A are both clear, switches on the signed byte ent[8]. Case 0, when
- * func_801159F8(rec, ent) != 0 sets ent[8] = 1, sets mask 0x40 of D_800B526D, calls
- * func_8002EE90(0x256, 1) and sets mask 0x01 of f00. Case 1, when D_800B51C6[0] ==
- * func_80048E6C(D_800B51B0) sets ent[8] = 2 and calls func_80053A08(0, (s8)ent[1]). Case 2,
- * when mask 0x08000000 of D_80098A58 is clear calls func_8001DA8C(0x61A), clears mask 0x40 of
- * D_800B526D, calls func_8002EE90(0x256, 2) and sets mask 0x01 of f00. */
-void func_801150CC(StgRec *rec, u8 *ent) {
+/* Waits for the player to reach the entry and touch the ground before
+ * opening its message. Releases the hold and sets flag 0x61A on close. */
+void St00_step_scene_flag_61A_prompt(StgRec *rec, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x61A) == 0) {
-        switch ((s8)ent[8]) { /* PS1-layout */
+        switch ((s8)entry[8]) { /* PS1-layout */
         case 0:
-            if (func_801159F8(rec, ent) != 0) {
-                ent[8] = 1; /* PS1-layout */
+            if (func_801159F8(rec, entry) != 0) {
+                entry[8] = 1; /* PS1-layout */
                 D_800B526D |= 0x40;
                 func_8002EE90(0x256, 1);
                 rec->f00 |= 1;
@@ -2441,8 +2418,8 @@ void func_801150CC(StgRec *rec, u8 *ent) {
             break;
         case 1:
             if (D_800B51C6[0] == func_80048E6C(D_800B51B0)) {
-                ent[8] = 2; /* PS1-layout */
-                func_80053A08(0, (s8)ent[1]); /* PS1-layout */
+                entry[8] = 2; /* PS1-layout */
+                func_80053A08(0, (s8)entry[1]); /* PS1-layout */
                 return;
             }
             break;
@@ -2458,19 +2435,15 @@ void func_801150CC(StgRec *rec, u8 *ent) {
     }
 }
 
-/* When flags 0x622 and 0x61B are clear and flag 0x608 or 0x609 is clear, switches on the
- * signed byte ent[8]. Case 0, when func_801159F8(rec, ent) != 0 sets ent[8] = 1, calls
- * func_80053A08(0, (s8)ent[1]), sets mask 0x40 of D_800B526D, calls func_8002EE90(0x27E, 1)
- * and sets mask 0x01 of f00. Case 1, when mask 0x08000000 of D_80098A58 is clear calls
- * func_8001DA8C(0x61B), clears mask 0x40 of D_800B526D, calls func_8002EE90(0x27E, 2) and sets
- * mask 0x01 of f00. */
-void func_80115210(StgRec *rec, u8 *ent) {
+/* Opens the script prompt and holds player input while it is active.
+ * When the prompt closes, sets flag 0x61B and releases the hold. */
+void St00_step_scene_flag_61B_prompt(StgRec *rec, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x61B) == 0 && (Sce_flag_test(0x608) == 0 || Sce_flag_test(0x609) == 0)) {
-        switch ((s8)ent[8]) { /* PS1-layout */
+        switch ((s8)entry[8]) { /* PS1-layout */
         case 0:
-            if (func_801159F8(rec, ent) != 0) {
-                ent[8] = 1; /* PS1-layout */
-                func_80053A08(0, (s8)ent[1]); /* PS1-layout */
+            if (func_801159F8(rec, entry) != 0) {
+                entry[8] = 1; /* PS1-layout */
+                func_80053A08(0, (s8)entry[1]); /* PS1-layout */
                 D_800B526D |= 0x40;
                 func_8002EE90(0x27E, 1);
                 rec->f00 |= 1;
@@ -2488,25 +2461,21 @@ void func_80115210(StgRec *rec, u8 *ent) {
     }
 }
 
-/* When flags 0x622 and 0x61C are both clear, switches on the signed byte ent[8]. Case 0, when
- * func_801159F8(rec, ent) != 0 and flag 0x608 or 0x609 is clear sets ent[8] = 1, calls
- * func_80053A08(0, (s8)ent[1]) when flag 0x61B is set and with (s8)ent[1] + 1 otherwise,
- * sets mask 0x40 of the player's fBD, calls func_8002EE90(0x27E, 1) and sets mask 0x01 of f00.
- * Case 1, when mask 0x08000000 of D_80098A58 is clear calls func_8001DA8C(0x61C), clears mask
- * 0x40 of D_800B526D, calls func_8002EE90(0x27E, 2) and sets mask 0x01 of f00. */
-void func_80115330(StgRec *rec, u8 *ent) {
+/* Opens the prompt at the script entry and chooses its message using
+ * flag 0x61B. Releases the hold and sets 0x61C when the message closes. */
+void St00_step_scene_flag_61C_prompt(StgRec *rec, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x61C) == 0) {
-        PL_WORK *pl = (PL_WORK *)D_800B51B0;
-        switch ((s8)ent[8]) { /* PS1-layout */
+        PL_WORK *player = (PL_WORK *)D_800B51B0;
+        switch ((s8)entry[8]) { /* PS1-layout */
         case 0:
-            if (func_801159F8(rec, ent) != 0 && (Sce_flag_test(0x608) == 0 || Sce_flag_test(0x609) == 0)) {
-                ent[8] = 1; /* PS1-layout */
+            if (func_801159F8(rec, entry) != 0 && (Sce_flag_test(0x608) == 0 || Sce_flag_test(0x609) == 0)) {
+                entry[8] = 1; /* PS1-layout */
                 if (Sce_flag_test(0x61B) != 0) {
-                    func_80053A08(0, (s8)ent[1]); /* PS1-layout */
+                    func_80053A08(0, (s8)entry[1]); /* PS1-layout */
                 } else {
-                    func_80053A08(0, (s8)ent[1] + 1); /* PS1-layout */
+                    func_80053A08(0, (s8)entry[1] + 1); /* PS1-layout */
                 }
-                pl->fBD |= 0x40;
+                player->fBD |= 0x40;
                 func_8002EE90(0x27E, 1);
                 rec->f00 |= 1;
             }
@@ -3430,38 +3399,34 @@ void func_80117094(StgFx *a) {
 /* Empty: the body does nothing. */
 void func_801171C4(StgFx *fx) {}
 
-/* The effect record's per-frame motion: kind 0 moves f18 by 16x the table step down while f0B is below 9 and by 8x up from 9 on,
- * kind 1 accelerates f28 into f2C and moves f18 and f24 along; f0B counts the ticks down and advances f08 at zero. The table index
- * f0E is a signed byte (lb), hence the casts; it is read at each use (kind 0 with `(s8)a->f0E` in an s32 local: 11 differing lines,
- * 272 -> 248 B; with the table step in `step`: 46 lines, 240 B).
- * codegen: kind 1 reads the table step first (read where it is used: 39 differing lines, 272 -> 276 B), adds f28 to f2C before
- * decrementing f28 (f28 copied to a local first, `v = a->f28; a->f28 -= 8; a->f2C += v;`: 9 lines, 268 B; decremented first,
- * `a->f28 -= 8; a->f2C += a->f28 + 8;`: 28 lines); the empty case 2 gives the original's compare tree (without it, or with
- * `default: break;` in its place: 5 lines, same 272 B). */
-void func_801171CC(StgFx *a) {
-    s32 step;
+/* Advances the emitted piece by kind and ticks down its lifetime.
+ * Keep the signed table index and repeated reads in kind 0. In kind 1
+ * the table read precedes integration, and the old speed is integrated.
+ * The empty case 2 retains the original compare tree. */
+void St00_step_pulse_effect_piece(StgFx *effect) {
+    s32 table_step;
 
-    switch (a->f3) {
-    case 0: /* codegen: f0E is read at each use (cached in a local: 11 differing lines, 272 -> 248 B) */
-        if (a->f0B >= 9) {
-            a->f18 += D_8011CD74[(s8)a->f0E] * 8;
+    switch (effect->f3) {
+    case 0: /* codegen: f0E is read at each use (cached in effect local: 11 differing lines, 272 -> 248 B) */
+        if (effect->f0B >= 9) {
+            effect->f18 += D_8011CD74[(s8)effect->f0E] * 8;
         } else {
-            a->f18 -= D_8011CD74[(s8)a->f0E] * 0x10;
+            effect->f18 -= D_8011CD74[(s8)effect->f0E] * 0x10;
         }
         break;
     case 1:
-        step = D_8011CD74[(s8)a->f0E];
-        a->f2C += a->f28;
-        a->f28 -= 8;
-        a->f18 -= step * 4;
-        a->f24 = a->f2C >> 8;
+        table_step = D_8011CD74[(s8)effect->f0E];
+        effect->f2C += effect->f28;
+        effect->f28 -= 8;
+        effect->f18 -= table_step * 4;
+        effect->f24 = effect->f2C >> 8;
         break;
     case 2:
         break;
     }
-    a->f0B--;
-    if (a->f0B == 0) {
-        a->f08++;
+    effect->f0B--;
+    if (effect->f0B == 0) {
+        effect->f08++;
     }
 }
 
@@ -4155,7 +4120,7 @@ void func_80118648(s16 *position, s16 pos38_x, s16 pos38_y, s32 word3C, u8 subty
 }
 
 /* Spawns an effect record of kind 1 / type 9 (func_80031618; does nothing when the pool is full): its position f28/f2C/f30 is the position src
- * as 16.16 fixed point, f0C = 9, f0D = f0E = 0, and the two angle halfwords f38.x and f38.y (read by the stepper func_80118814) are ang_x and ang_y.
+ * as 16.16 fixed point, f0C = 9, f0D = f0E = 0, and the two angle halfwords f38.x and f38.y (read by the stepper St00_step_drifting_effect_piece) are ang_x and ang_y.
  * Arguments: src position, two angles. No return value. */
 void func_8011877C(StgPos *src, s16 ang_x, s16 ang_y) {
     StgFx *fx;
@@ -4175,22 +4140,21 @@ void func_8011877C(StgPos *src, s16 ang_x, s16 ang_y) {
     }
 }
 
-/* Step of a drifting stage object (kind not shown): sets f00 bit 2 in state 0, counts the byte f0E down and frees the object
- * (func_80031988) when it reaches 0; adds 0xFFFEFEFF to the word at +0x18 and 1 to the halfword at +0x24; when f03 is not 0 it
- * moves f28/f2C/f30 by a vector (0, 0, reach) turned by the angles f38.x and f38.y, where reach is the word at +0x34 of the
- * object the address at +0x3C points to; copies the halfwords at +0x2A, +0x2E and +0x32 to +0x1C, +0x1E and +0x20. */
-void func_80118814(StgRec *obj) {
+/* Updates the effect piece and frees it when its lifetime expires.
+ * Moving pieces use the emitter's reach and their saved angles. Copies
+ * the resulting position into the display coordinates. */
+void St00_step_drifting_effect_piece(StgRec *obj) {
     s32 rot[8]; /* a MATRIX written as words: identity, translation 0 */
     VECTOR step;
-    VECTOR out;
+    VECTOR motion;
     s32 life;
     u16 age; /* a u16 local: as a u32 or an s32, 14 differing lines (formlint) */
-    s32 w;
+    s32 colour;
     s32 reach;
     s32 x;
     s32 y;
     s32 z;
-    u32 rx; /* the pitch angle, read before the matrix is set up (RotMatrixX takes an unsigned) */
+    u32 pitch; /* the pitch angle, read before the matrix is set up (RotMatrixX takes an unsigned) */
 
     if (obj->f08 == 0) {
         obj->f00 |= 2;
@@ -4202,8 +4166,8 @@ void func_80118814(StgRec *obj) {
         return;
     }
     age = *(u16 *)((u8 *)obj + 0x24) + 1; /* PS1-layout */
-    w = *(s32 *)((u8 *)obj + 0x18) + 0xFFFEFEFF; /* PS1-layout */
-    *(s32 *)((u8 *)obj + 0x18) = w; /* PS1-layout */
+    colour = *(s32 *)((u8 *)obj + 0x18) + 0xFFFEFEFF; /* PS1-layout */
+    *(s32 *)((u8 *)obj + 0x18) = colour; /* PS1-layout */
     *(u16 *)((u8 *)obj + 0x24) = age; /* PS1-layout */
     if (obj->f03 != 0) {
         step.vx = 0;
@@ -4217,14 +4181,14 @@ void func_80118814(StgRec *obj) {
         rot[6] = 0;
         rot[7] = 0;
         step.vz = reach;
-        rx = obj->f38.x;
+        pitch = obj->f38.x;
         rot[0] = 0x1000;
-        RotMatrixX(rx, (MATRIX *)rot);
+        RotMatrixX(pitch, (MATRIX *)rot);
         RotMatrixY(obj->f38.y, (MATRIX *)rot);
-        ApplyMatrixLV((MATRIX *)rot, &step, &out);
-        obj->f28 += out.vx;
-        obj->f2C += out.vy;
-        obj->f30 += out.vz;
+        ApplyMatrixLV((MATRIX *)rot, &step, &motion);
+        obj->f28 += motion.vx;
+        obj->f2C += motion.vy;
+        obj->f30 += motion.vz;
     }
     x = *(s16 *)((u8 *)obj + 0x2A); /* PS1-layout */
     y = *(s16 *)((u8 *)obj + 0x2E); /* PS1-layout */
@@ -4234,42 +4198,41 @@ void func_80118814(StgRec *obj) {
     *(s16 *)((u8 *)obj + 0x20) = z; /* PS1-layout */
 }
 
-/* When f08 == 0: f34 = 0x10000 and f08++. Copies the halfwords at 0x2A, 0x2E, 0x32 to pos[],
- * then switches on f09. Case 0, f0E++, when (s8)f0E == 0xF f09++, and always
- * func_80118648(pos, f38.x, f38.y, e, 0). Case 1, calls func_80118648(pos, f38.x, f38.y, e, 1)
- * twice, f0E++, f34 += 0x10000, and func_80031988(e) when (s8)f0E == 0x1E. */
-void func_80118960(StgRec *rec) {
-    StgFx *e = (StgFx *)rec;
+/* Emits one piece per frame until its timer advances the mode.
+ * The second mode emits twice and increases the travel distance until
+ * the emitter expires. */
+void St00_step_effect_piece_emitter(StgRec *rec) {
+    StgFx *emitter = (StgFx *)rec;
     s16 pos[3];
     s32 mode;
-    s32 fx, fy, fz; /* word temporaries: copying the halfwords straight narrows the loads from lh to lhu (3 lines differ) */
+    s32 x, y, z; /* word temporaries: copying the halfwords straight narrows the loads from lh to lhu (3 lines differ) */
 
-    if (e->f08 == 0) {
-        e->f34 = 0x10000;
-        e->f08++;
+    if (emitter->f08 == 0) {
+        emitter->f34 = 0x10000;
+        emitter->f08++;
     }
-    fx = *(s16 *)((u8 *)e + 0x2A); /* PS1-layout */
-    pos[0] = fx;
-    fy = *(s16 *)((u8 *)e + 0x2E); /* PS1-layout */
-    pos[1] = fy;
-    fz = *(s16 *)((u8 *)e + 0x32); /* PS1-layout */
-    pos[2] = fz;
-    mode = e->f09;
+    x = *(s16 *)((u8 *)emitter + 0x2A); /* PS1-layout */
+    pos[0] = x;
+    y = *(s16 *)((u8 *)emitter + 0x2E); /* PS1-layout */
+    pos[1] = y;
+    z = *(s16 *)((u8 *)emitter + 0x32); /* PS1-layout */
+    pos[2] = z;
+    mode = emitter->f09;
     switch (mode) {
     case 0:
-        e->f0E++;
-        if ((s8)e->f0E == 0xF) {
-            e->f09++;
+        emitter->f0E++;
+        if ((s8)emitter->f0E == 0xF) {
+            emitter->f09++;
         }
-        func_80118648(pos, e->f38.x, e->f38.y, (s32)PS1_A(e), 0);
+        func_80118648(pos, emitter->f38.x, emitter->f38.y, (s32)PS1_A(emitter), 0);
         break;
     case 1:
-        func_80118648(pos, e->f38.x, e->f38.y, (s32)PS1_A(e), mode);
-        func_80118648(pos, e->f38.x, e->f38.y, (s32)PS1_A(e), mode);
-        e->f0E++;
-        e->f34 += 0x10000;
-        if ((s8)e->f0E == 0x1E) {
-            func_80031988((u8 *)e);
+        func_80118648(pos, emitter->f38.x, emitter->f38.y, (s32)PS1_A(emitter), mode);
+        func_80118648(pos, emitter->f38.x, emitter->f38.y, (s32)PS1_A(emitter), mode);
+        emitter->f0E++;
+        emitter->f34 += 0x10000;
+        if ((s8)emitter->f0E == 0x1E) {
+            func_80031988((u8 *)emitter);
         }
         break;
     }
@@ -4278,10 +4241,10 @@ void func_80118960(StgRec *rec) {
 /* An object-loop handler (D_8011A604[9], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_80118AA0(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
-        func_80118960((StgRec *)h);
+        St00_step_effect_piece_emitter((StgRec *)h);
         return;
     }
-    func_80118814((StgRec *)h);
+    St00_step_drifting_effect_piece((StgRec *)h);
 }
 
 extern u32 D_8011CE60[];

@@ -82,8 +82,8 @@ extern s8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
 extern u32 D_8011C338[], D_8011C3A4[];
 extern u32 D_80122470, D_80122474; /* stored addresses (u32 slots) */
 void func_8010C820(StgRec *);
-void func_80118960(StgRec *);
-void func_80118814(StgRec *);
+void St00_step_effect_piece_emitter(StgRec *);
+void St00_step_drifting_effect_piece(StgRec *);
 void func_80118518(StgRec *);
 void func_80118264(StgRec *);
 void StgFx_step_growing_fade(StgFx *);
@@ -150,11 +150,11 @@ extern s8 D_800A2D0B;
 void func_801009B0(TitleCtl *c);
 void func_80100A3C(TitleCtl *c);
 void func_80100A70(TitleCtl *c);
-void func_80100A94(TitleCtl *c);
+void St00_step_title_actor_cues(TitleCtl *c);
 void func_80100BE8(TitleCtl *c);
 void func_80100C30(TitleCtl *c);
 void func_80100D34(TitleCtl *c);
-void func_80100D6C(TitleCtl *c);
+void St00_step_title_sprite_effects(TitleCtl *c);
 void func_80100E9C(TitleCtl *c);
 void func_80100ECC(TitleCtl *c);
 /* Title controller state 5: sets up the 16 records of D_8011AE0C (each 0x14 bytes, a stored address per record from the table
@@ -350,8 +350,10 @@ void func_801053B8(StgRec *rec) {
 
 s32 func_8004B414(u8 *);
 
-/* Switch on state; s is the group at +0x348. 0xFF: returns while Sce_flag_test(the halfword at +0x37C) is 0; else f00 |= 2 and s->flags |= 6, then falls into 0. 0: state = 1, fAC = 4; when s->flags has mask 0x40: f44 = (the halfword at s+2 & 3) << 7, f46 = (1 - (the halfword at s+2 & 0x30)) << 4, f4E = (((the halfword at s+2 >> 3) & 6) + 1) << 4, and clears mask 0x40; otherwise f44 = 0x200, f46 = -0x100, f4E = 0x40 and f56 &= 0xFFF. Then s->f4 = 0x10, s->f6 = 0, the halfword at s+8 = 0, clears masks 0x28 of s->flags, falls into 2. 2: decrements s->f4; below 0 it sets state = 1, f44 = 0x88, f46 = -0xF0, f4E = 0x30; falls into 1. 1: nothing. Other states return. After the switch: func_8002FEA4(rec, f44, f46, 0), f46 += f4E, v = func_8004B414(rec); mask 0xF00 of v sets f44 = 0; mask 0x1000 of v increments s->f6, and on the first hit sets state = 2, fAC = 5, f44 = 0xF0, f46 = 0, f4E = 0, s->f4 = 2, on later hits s->flags |= 9. */
-void func_80105740(StgRec *rec) {
+/* State 4 of the kind actor's f09 table (st00 D_8011BF38; the update calls it each frame). Falls: moves by f44/f46 with the
+ * gravity f4E (a launch from group flag 0x40 or a default drop) until func_8004B414 reports the ground (mask 0x1000); the first
+ * landing bounces once (animation 5), a later one sets group flags 9. Phase 0xFF first waits for the scene flag at +0x37C. */
+void Stg_kind_actor_fall(StgRec *rec) {
     StgTail348 *s = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
     s32 v;
 
@@ -417,8 +419,11 @@ void func_80105740(StgRec *rec) {
     }
 }
 
-/* Switch on state; s is the group at +0x348. The word at +0x35C with mask 0x02000000 clears f350. 0: state = 1, fAC = 7, s->f4 = 9, clears mask 0x20 of s->flags and sets s->f8 = descriptor byte [0xA] of D_80098844[0][f02]; falls into 1. 1: decrements s->f4; below 0 it sets state = 2, fAC = 8, s->f4 = 0xB and falls into 2; otherwise func_8002FEA4(rec, -0x50, 0, 0), func_8004B414(rec), pos.y = func_80048E6C(rec), fix.y = pos.y << 16, and when pos.y differs from pos2.y by 0x21 or more, pos and fix are restored from pos2 and fix2. 2: decrements s->f4; below 0 it sets state = 3, fAC = 9, s->f4 = -3, calls func_8002FEA4(rec, 0x640, -0x5A0, 0), func_8004B414(rec) and func_8001A050(0xBA, pos). 3: increments s->f4 and moves pos.y by s->f4 * s->f4 * 4 (subtracted from pos.y while s->f4 is negative, added otherwise), fix.y = pos.y << 16, func_8002FEA4(rec, 0x370, 0, 0), v = func_8004B414(rec); mask 0xF00 of v sets f44 = 0; mask 0x1000 of v sets state = 4, fAC = 0xA, s->f4 = 0xA, s->f8 = 0; separately from that, when the word at s+0x14 has mask 0x02000000: f09 = 4, the halfword at +0x0A (state and f0B) = 0, f56 = (f56 + 0x800) & 0xFFF and s->f8 = 0. 4: func_8002FEA4(rec, 0xA0, 0, 0), func_8004B414(rec), the same pos.y and fix.y update and pos2 restore as in 1, decrements s->f4 and sets s->flags |= 1 once it is 0 or below. */
-void func_80105974(StgRec *rec) {
+/* State 5 of the kind actor's f09 table (st00 D_8011BF38; the update calls it each frame). Leaps at the player: crouches
+ * (animation 7, 9 frames) while backing off, jumps (animation 9, func_8002FEA4 0x640/-0x5A0, sound 0xBA), flies forward on a
+ * parabola until it lands (mask 0x1000), then slides for 0xA frames and sets group flag 1. A wall hit in the air sends it to f09 =
+ * 4 turned round. */
+void Stg_kind_actor_leap(StgRec *rec) {
     StgTail348 *s = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
     s32 d;
     s32 v;
@@ -894,8 +899,9 @@ s32 func_80106800(StgRec *rec) {
 extern u32 D_8011C020[];
 
 /* The wrapper of the actor slots whose handler is picked by the record's byte +3 (the row D_8011C020): saves the position, the 16.16 position and the angles of the
- * last frame (pos2 = pos, fix2 = fix, rot2 = rot), runs the handler, and with flag 2 of byte +0 set runs func_8002C8CC with 0xC and 0x200. */
-void func_801068A8(ObjHdr *hdr) {
+ * last frame (pos2 = pos, fix2 = fix, rot2 = rot), runs the handler, and with flag 2 of byte +0 set runs func_8002C8CC with 0xC and 0x200.
+ * Entry of the kind table D_8011A4A4: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
+void Stg_actor_slot_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
@@ -907,13 +913,14 @@ void func_801068A8(ObjHdr *hdr) {
     }
 }
 
-StgPos *func_801074F0(StgPos *out, s32 yaw, s16 x, s16 y, s16 z);
+StgPos *Stg_turn_offset_by_heading(StgPos *out, s32 yaw, s16 x, s16 y, s16 z);
 extern u8 D_8011C03C[], D_8011C048[]; /* the animation rows of the object (head data of the overlay) */
 
 /* Init of an actor slot: flag bits 1 and 2, size words 0x200, colour 0x4210, height from func_80048E6C, the animation rows, group flags 0 and word
  * 0x08880000, the box (-0x30, -0x48, 0, 0x48) and func_80036478 on +0x328. The position copy at +0x310 is the box turned by the heading f56
- * plus the record's position; f6E, fB0 and fB2 = descriptor byte 8 of D_80098844 (by f02). */
-void func_80106974(StgRec *obj) {
+ * plus the record's position; f6E, fB0 and fB2 = descriptor byte 8 of D_80098844 (by f02).
+ * Called by the object's slot 0 state (Stg_interactive_object_state in st00) and Stg_interactive_object_talk (f09 0): sets the interactive object's flags, box and animation rows. */
+void Stg_interactive_object_setup(StgRec *obj) {
     StgBox318 *box = (StgBox318 *)((u8 *)obj + 0x318); /* PS1-layout: the box halfwords from +0x318 */
     StgPos *sum = (StgPos *)((u8 *)obj + 0x310); /* PS1-layout: the three halfwords of the position copy */
     StgPos turned;
@@ -944,7 +951,7 @@ void func_80106974(StgRec *obj) {
     STG_SET_HALF_PAIR(obj->f30C, obj->f30E, 0, 0x888);
     obj->f30A = 0;
     func_80036478((u8 *)obj + 0x328, 0, -0x60); /* PS1-layout: the group at +0x328 */
-    func_801074F0(&turned, obj->f56, box->f0, box->f2, obj->f31C);
+    Stg_turn_offset_by_heading(&turned, obj->f56, box->f0, box->f2, obj->f31C);
     *sum = turned;
     sum->x += obj->pos.x;
     sum->y += obj->pos.y;

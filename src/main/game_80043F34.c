@@ -64,7 +64,7 @@ void func_8002F9C4(u8 *rec, u8 *arg1);
  * else 1), flag 0x82 (0x2 without f0E) in byte 0, two halfwords picked from the tables D_8008A138/D_8008A13A by (f03 & 0xF) and f0D go to f44 and
  * f46, f40 = 0x02808080, the scale words f18..f2C are reset. Then it picks a mode: 0 when f03 has bit 0x80, with bit 0x20 effect 0xA4 plus two
  * child records from func_80031618 (codes 5 and 6 at the position) and mode 2, else the low nibble itself when it is 4..6, otherwise 0 when the
- * ground height func_8004920C gives at the position minus the record's y is less than 0x1E, else 1. Finally f02 = StgFx_entry_lookup_kinds[f0E] for the call func_8002F9C4(rec, &mode), then f02 = 0x80,
+ * ground height Map_ground_height gives at the position minus the record's y is less than 0x1E, else 1. Finally f02 = StgFx_entry_lookup_kinds[f0E] for the call func_8002F9C4(rec, &mode), then f02 = 0x80,
  * f0B = 0, f08 up by 1, and effect 0xA1 when f0C is set. */
 void StgFx_init_effect(u8 *rec) {
     StgInitRec *fx = (StgInitRec *)rec;
@@ -133,7 +133,7 @@ void StgFx_init_effect(u8 *rec) {
             }
             if (mode < 4) {
 check_dist:
-                if (func_8004920C(&fx->f38.x) - fx->f38.y < 0x1E) {
+                if (Map_ground_height(&fx->f38.x) - fx->f38.y < 0x1E) {
 clear_state:
                     mode = 0;
                 } else {

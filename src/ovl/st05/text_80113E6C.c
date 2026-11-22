@@ -25,7 +25,7 @@ void func_80105C18(s32);
 s32 func_8003648C(void *, u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void func_801168C0(StgRec *);
+void Stg_leash_obj_hover(StgRec *);
 void func_801267B0(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
@@ -113,7 +113,7 @@ extern s16 D_800B55F4;
 extern u8 D_800B55F8;
 extern s8 D_800B5318;
 extern s8 D_800B5319;
-void func_801021F4(TitleCtl *arg0);
+void St05_step_title_scene_channel_ramp(TitleCtl *arg0);
 void func_80102374(TitleCtl *h);
 extern s8 D_800B5224[];
 extern s16 D_80137DA8;
@@ -261,7 +261,7 @@ void func_80107950(TitleCtl *h);
 s32 func_80107CC8(TitleCtl *c);
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 void func_80109E70(StgRec *arg0);
 extern u32 D_80130AAC[];
 void func_8010A814(ObjHdr *h);
@@ -404,7 +404,7 @@ void func_80110A00(StgRec *arg0);
 void func_80110B78(StgRec *arg0);
 extern u32 D_80131364[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_80110B98(ObjHdr *h);
+void Stg_actor_slot_run(ObjHdr *h);
 void func_80111430(u8 *arg0, u8 arg1);
 void func_80111450(u8 *arg0, u8 arg1);
 extern u32 D_8013136C[];
@@ -660,7 +660,7 @@ typedef struct {
 } St05Box;
 PS1_LAYOUT(St05Box, 0xC);
 
-/* The sub-record at +0x308 of the record as func_8011493C uses it. */
+/* The sub-record at +0x308 of the record as St05_step_chase_retreat uses it. */
 typedef struct {
     u16 flags;      /* 0x00 */
     u8 pad02[6];
@@ -675,54 +675,54 @@ PS1_LAYOUT(St05Chase308, 0x48);
 
 extern u16 D_8013179C[];
 
-/* Switch on state, with sub = the record at +0x308 and its box (x, z, w, h) from sub box. 0: state = 1, sub f08 = 0, f308 &= 0xFEFF; falls into case 1. 1: when pos is inside the box (x - w / 2, z - h / 2, w, h): state = 2 and
- * on to case 2 at once; else (only when D_8013179C[0] / 2 < f44) f44 -= f4C, then always func_8002FEA4(rec, f44, 0, 0) and return. 2: state = 3 when f56 is within 0x200 of the bearing func_80031198(pos, sub target) (mod 0x1000, with
- * a 0x400 window); runs on into case 3 whether or not state became 3. 3: f56 += func_80031BEC(pos, sub target, f56, f66), func_8002FEA4(rec, f44, 0, 0); when the turn is 0: f308 |= 1 and mask 0x04 of byte 0xE of the sub comp cleared. */
-void func_8011476C(StgRec *r) {
+/* Moves forward into the approach box, reducing speed when outside it.
+ * Inside the box, turns toward the chase target while moving.
+ * Sets the completion flag when the turn reaches the target. */
+void St05_step_chase_approach(StgRec *actor) {
     St05Chase308 *sub;
     St05Box *box;
-    s32 w;
-    s32 h;
+    s32 box_width;
+    s32 box_height;
     s32 dx;
     s32 dz;
     s32 turn;
-    s16 vy; /* vy stays s16: widening it changes the code (as in func_8011493C) */
+    s16 speed; /* speed stays s16: widening it changes the code (as in St05_step_chase_retreat) */
 
-    sub = (St05Chase308 *)((u8 *)r + 0x308); /* PS1-layout */
-    switch (r->state) {
+    sub = (St05Chase308 *)((u8 *)actor + 0x308); /* PS1-layout */
+    switch (actor->state) {
     case 0:
-        r->state = 1;
+        actor->state = 1;
         sub->f08 = 0;
         sub->flags &= 0xFEFF;
         /* fallthrough */
     case 1:
         box = PS1_P(St05Box, sub->box);
-        w = box->w;
-        h = box->h;
+        box_width = box->w;
+        box_height = box->h;
         /* dx and dz are both computed before the tests: written inside the && they are formed after the first test */
-        dx = r->pos.x - (box->x - ((s16)w >> 1));
-        dz = r->pos.z - (box->z - ((s16)h >> 1));
-        if ((u32)dx < (u32)(s16)w && (u32)dz < (u32)(s16)h) {
-            r->state = 2;
+        dx = actor->pos.x - (box->x - ((s16)box_width >> 1));
+        dz = actor->pos.z - (box->z - ((s16)box_height >> 1));
+        if ((u32)dx < (u32)(s16)box_width && (u32)dz < (u32)(s16)box_height) {
+            actor->state = 2;
             goto face; /* the box hit enters the facing case at once, in the same call */
         }
-        vy = r->f44;
-        if (((s16)D_8013179C[0] >> 1) < vy) {
-            r->f44 = vy - r->f4C;
+        speed = actor->f44;
+        if (((s16)D_8013179C[0] >> 1) < speed) {
+            actor->f44 = speed - actor->f4C;
         }
-        func_8002FEA4((u8 *)r, r->f44, 0, 0);
+        func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
         return;
     case 2:
 face:
         /* the bearing is narrowed to s16 as the asm does (sll/sra 16): without the cast 5 lines differ and the function shrinks from 464 to 460 bytes */
-        if ((((r->f56 - (s16)func_80031198((SVECTOR *)&r->pos, &sub->target)) + 0x200) & 0xFFF) < 0x400) {
-            r->state = 3;
+        if ((((actor->f56 - (s16)func_80031198((SVECTOR *)&actor->pos, &sub->target)) + 0x200) & 0xFFF) < 0x400) {
+            actor->state = 3;
         }
         /* fallthrough */
     case 3:
-        turn = func_80031BEC((SVECTOR *)&r->pos, &sub->target, r->f56, r->f66);
-        r->f56 = (r->f56 + turn) & 0xFFF;
-        func_8002FEA4((u8 *)r, r->f44, 0, 0);
+        turn = func_80031BEC((SVECTOR *)&actor->pos, &sub->target, actor->f56, actor->f66);
+        actor->f56 = (actor->f56 + turn) & 0xFFF;
+        func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
         if ((s16)turn == 0) {
             sub->flags |= 1;
             PS1_P(u8, sub->comp)[0xE] &= 0xFB;
@@ -731,49 +731,49 @@ face:
     }
 }
 
-/* As func_8011476C but: state 0 sets f308 |= 0x100; state 1 calls func_8002FEA4(rec, -f44, 0, 0); state 2 turns f56 toward sub target with the bearing (f56 + 0x800) & 0xFFF and f66, calls
- * func_8002FEA4(rec, -f44, 0, 0), and sets f308 |= 1 with mask 0x04 of byte 0xE of the sub comp cleared when the turn is 0. */
-void func_8011493C(StgRec *r) {
+/* Backs into the retreat box and turns toward the target with a half-turn yaw offset.
+ * Sets the retreat flag on entry and marks completion when the turn reaches its target. */
+void St05_step_chase_retreat(StgRec *actor) {
     St05Chase308 *sub;
     St05Box *box;
-    s32 w;
-    s32 h;
+    s32 box_width;
+    s32 box_height;
     s32 dx;
     s32 dz;
     s32 ang;
     s32 turn;
-    s16 vy; /* vy stays s16: widening it changes 16 listing lines and shrinks the function from 420 to 416 bytes */
+    s16 speed; /* speed stays s16: widening it changes 16 listing lines and shrinks the function from 420 to 416 bytes */
 
-    sub = (St05Chase308 *)((u8 *)r + 0x308); /* PS1-layout */
-    switch (r->state) {
+    sub = (St05Chase308 *)((u8 *)actor + 0x308); /* PS1-layout */
+    switch (actor->state) {
     case 0:
-        r->state = 1;
+        actor->state = 1;
         sub->f08 = 0;
         sub->flags |= 0x100;
         /* fallthrough */
     case 1:
         box = PS1_P(St05Box, sub->box);
-        w = box->w;
-        h = box->h;
+        box_width = box->w;
+        box_height = box->h;
         /* dx and dz are both computed before the tests: written inside the && they are formed after the first test */
-        dx = r->pos.x - (box->x - ((s16)w >> 1));
-        dz = r->pos.z - (box->z - ((s16)h >> 1));
-        if ((u32)dx < (u32)(s16)w && (u32)dz < (u32)(s16)h) {
-            r->state = 2;
+        dx = actor->pos.x - (box->x - ((s16)box_width >> 1));
+        dz = actor->pos.z - (box->z - ((s16)box_height >> 1));
+        if ((u32)dx < (u32)(s16)box_width && (u32)dz < (u32)(s16)box_height) {
+            actor->state = 2;
             goto chase; /* the box hit enters the chase case at once, in the same call */
         }
-        vy = r->f44;
-        if (((s16)D_8013179C[0] >> 1) < vy) {
-            r->f44 = vy - r->f4C;
+        speed = actor->f44;
+        if (((s16)D_8013179C[0] >> 1) < speed) {
+            actor->f44 = speed - actor->f4C;
         }
-        func_8002FEA4((u8 *)r, -r->f44, 0, 0);
+        func_8002FEA4((u8 *)actor, -actor->f44, 0, 0);
         return;
     case 2:
 chase:
-        ang = r->f56;
-        turn = func_80031BEC((SVECTOR *)&r->pos, &sub->target, (ang + 0x800) & 0xFFF, r->f66);
-        r->f56 = (r->f56 + turn) & 0xFFF;
-        func_8002FEA4((u8 *)r, -r->f44, 0, 0);
+        ang = actor->f56;
+        turn = func_80031BEC((SVECTOR *)&actor->pos, &sub->target, (ang + 0x800) & 0xFFF, actor->f66);
+        actor->f56 = (actor->f56 + turn) & 0xFFF;
+        func_8002FEA4((u8 *)actor, -actor->f44, 0, 0);
         if ((s16)turn == 0) {
             sub->flags |= 1;
             PS1_P(u8, sub->comp)[0xE] &= 0xFB;
@@ -933,18 +933,18 @@ typedef struct {
 } St05WalkSub;
 PS1_LAYOUT(St05WalkSub, 0x58);
 
-/* Follows linked route rows from the object's +0x308 sub-record, selecting a
- * new target within the squared-distance threshold and turning toward it.
- * Updates direction, speed and flags; calls cleanup when cooldown permits. */
-void func_80114DB8(StgRec *obj) {
+/* Walks the linked route and selects the next exit within the waypoint
+ * threshold. The route flag and cooldown can trigger a descriptor swap
+ * through func_80116528 after movement. */
+void St05_step_route_walk_and_swap(StgRec *obj) {
     St05WalkSub *sub;
-    St05WalkRow *row;
+    St05WalkRow *waypoint;
     s32 dx;
     s32 dz;
-    /* NEEDED (formlint): local `sel`: s16 -> s32: 14 differing lines. */
-    s16 sel; /* NEEDED: s32 changes 14 listing lines. */
-    /* NEEDED (formlint): local `dir`: s8 -> s32: 12 differing lines, size 572 -> 568 B. */
-    s8 dir; /* NEEDED: s32 changes 12 lines, 572 -> 568 B. */
+    /* NEEDED (formlint): local `exit_offset`: s16 -> s32: 14 differing lines. */
+    s16 exit_offset; /* NEEDED: s32 changes 14 listing lines. */
+    /* NEEDED (formlint): local `direction`: s8 -> s32: 12 differing lines, size 572 -> 568 B. */
+    s8 direction; /* NEEDED: s32 changes 12 lines, 572 -> 568 B. */
 
     sub = (St05WalkSub *)((u8 *)obj + 0x308); /* PS1-layout */
     switch (obj->f0B) {
@@ -958,24 +958,24 @@ void func_80114DB8(StgRec *obj) {
         obj->f308 &= 0xFEEF;
         /* fallthrough */
     case 1:
-        row = PS1_P(St05WalkRow, sub->current);
-        dx = obj->pos.x - row->x;
-        dz = obj->pos.z - row->z;
+        waypoint = PS1_P(St05WalkRow, sub->current);
+        dx = obj->pos.x - waypoint->x;
+        dz = obj->pos.z - waypoint->z;
         if (dx * dx + dz * dz <= 0x1FFFFF) {
-            sel = func_80115E98(obj);
+            exit_offset = St05_select_actor_exit_direction(obj);
             sub->previous_id = PS1_P(St05WalkRow, sub->current)->id;
             sub->previous = sub->current;
-            sub->current = PS1_A(PS1_P(St05WalkRow, D_80131790[obj->f03]) + PS1_P(St05WalkRow, sub->current + sel)->links[0]); /* the row picked by the byte offset sel */
+            sub->current = PS1_A(PS1_P(St05WalkRow, D_80131790[obj->f03]) + PS1_P(St05WalkRow, sub->current + exit_offset)->links[0]); /* the waypoint picked by the byte offset exit_offset */
             sub->target.vx = PS1_P(St05WalkRow, sub->current)->x;
             sub->target.vy = 0;
             sub->target.vz = PS1_P(St05WalkRow, sub->current)->z;
-            dir = sel & 3;
-            if (sub->direction != dir) {
+            direction = exit_offset & 3;
+            if (sub->direction != direction) {
                 obj->f09 = 3;
                 STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
                 *(u8 *)PS1_P(u8, sub->companion + 0xE) |= 4;
             }
-            sub->direction = dir;
+            sub->direction = direction;
             sub->flags &= 0xFFEF;
         } else {
             obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, &sub->target, obj->f56, 0x800)) & 0xFFF;
@@ -997,16 +997,18 @@ void func_80114DB8(StgRec *obj) {
 
 
 
-/* As func_80114DB8 for the row walk, but case 0 clears f308 with 0xFEFF without calling func_80036470, and without the final flags test or the flags & 0xFFEF step. */
-void func_80114FF4(StgRec *obj) {
+/* Walks to the current waypoint, selects a linked exit on arrival and
+ * updates the turn state when the new direction differs. The acceleration
+ * and speed limit come from the actor's route variant. */
+void St05_step_route_walk(StgRec *obj) {
     St05WalkSub *sub;
-    St05WalkRow *row;
+    St05WalkRow *waypoint;
     s32 dx;
     s32 dz;
-    /* NEEDED (formlint): local `sel`: s16 -> s32: 14 differing lines. */
-    s16 sel; /* stays s16: widening it changes 14 listing lines */
-    /* NEEDED (formlint): local `dir`: s8 -> s32: 11 differing lines, size 500 -> 496 B. */
-    s8 dir; /* stays s8: widening it changes 11 lines and shrinks the function from 500 to 496 bytes */
+    /* NEEDED (formlint): local `exit_offset`: s16 -> s32: 14 differing lines. */
+    s16 exit_offset; /* stays s16: widening it changes 14 listing lines */
+    /* NEEDED (formlint): local `direction`: s8 -> s32: 11 differing lines, size 500 -> 496 B. */
+    s8 direction; /* stays s8: widening it changes 11 lines and shrinks the function from 500 to 496 bytes */
     s32 turn;
 
     sub = (St05WalkSub *)((u8 *)obj + 0x308); /* PS1-layout */
@@ -1021,24 +1023,24 @@ void func_80114FF4(StgRec *obj) {
         obj->f4C = turn;
         /* fallthrough */
     case 1:
-        row = PS1_P(St05WalkRow, sub->current);
-        dx = obj->pos.x - row->x;
-        dz = obj->pos.z - row->z;
+        waypoint = PS1_P(St05WalkRow, sub->current);
+        dx = obj->pos.x - waypoint->x;
+        dz = obj->pos.z - waypoint->z;
         if (dx * dx + dz * dz <= 0x1FFFFF) {
-            sel = func_80115E98(obj);
+            exit_offset = St05_select_actor_exit_direction(obj);
             sub->previous_id = PS1_P(St05WalkRow, sub->current)->id;
             sub->previous = sub->current;
-            sub->current = PS1_A(PS1_P(St05WalkRow, D_80131790[obj->f03]) + PS1_P(St05WalkRow, sub->current + sel)->links[0]); /* the row picked by the byte offset sel */
+            sub->current = PS1_A(PS1_P(St05WalkRow, D_80131790[obj->f03]) + PS1_P(St05WalkRow, sub->current + exit_offset)->links[0]); /* the waypoint picked by the byte offset exit_offset */
             sub->target.vx = PS1_P(St05WalkRow, sub->current)->x;
             sub->target.vy = 0;
             sub->target.vz = PS1_P(St05WalkRow, sub->current)->z;
-            dir = sel & 3;
-            if (sub->direction != dir) {
+            direction = exit_offset & 3;
+            if (sub->direction != direction) {
                 obj->f09 = 3;
                 STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
                 *(u8 *)PS1_P(u8, sub->companion + 0xE) |= 4;
             }
-            sub->direction = dir;
+            sub->direction = direction;
         } else {
             obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, &sub->target, obj->f56, 0x800)) & 0xFFF;
         }
@@ -1051,16 +1053,18 @@ void func_80114FF4(StgRec *obj) {
     }
 }
 
-/* As func_80114DB8 (the row walk on sub current, f0B switch) but case 0 clears f308 with 0xFEFF (not 0xFEEF; func_80036470 is still called), and the final test is: sub cooldown == 0, f308 & 0x10 and (u32)f80 <= 0x120000, then f308 |= 0x21 (no func_80116528 call). */
-void func_801151E8(StgRec *obj) {
+/* Walks the linked route with movement probe setup on entry.
+ * After movement, requests the next action with flags 0x21 when the
+ * route flag, cooldown and f80 threshold all allow it. */
+void St05_step_route_walk_with_range_gate(StgRec *obj) {
     St05WalkSub *sub;
-    St05WalkRow *row;
+    St05WalkRow *waypoint;
     s32 dx;
     s32 dz;
-    /* NEEDED (formlint): local `sel`: s16 -> s32: 14 differing lines. */
-    s16 sel; /* NEEDED: s32 changes 14 listing lines. */
-    /* NEEDED (formlint): local `dir`: s8 -> s32: 11 differing lines, size 584 -> 580 B. */
-    s8 dir; /* NEEDED: s32 changes 11 lines, 584 -> 580 B. */
+    /* NEEDED (formlint): local `exit_offset`: s16 -> s32: 14 differing lines. */
+    s16 exit_offset; /* NEEDED: s32 changes 14 listing lines. */
+    /* NEEDED (formlint): local `direction`: s8 -> s32: 11 differing lines, size 584 -> 580 B. */
+    s8 direction; /* NEEDED: s32 changes 11 lines, 584 -> 580 B. */
 
     sub = (St05WalkSub *)((u8 *)obj + 0x308); /* PS1-layout */
     switch (obj->f0B) {
@@ -1074,24 +1078,24 @@ void func_801151E8(StgRec *obj) {
         obj->f308 &= 0xFEFF;
         /* fallthrough */
     case 1:
-        row = PS1_P(St05WalkRow, sub->current);
-        dx = obj->pos.x - row->x;
-        dz = obj->pos.z - row->z;
+        waypoint = PS1_P(St05WalkRow, sub->current);
+        dx = obj->pos.x - waypoint->x;
+        dz = obj->pos.z - waypoint->z;
         if (dx * dx + dz * dz <= 0x1FFFFF) {
-            sel = func_80115E98(obj);
+            exit_offset = St05_select_actor_exit_direction(obj);
             sub->previous_id = PS1_P(St05WalkRow, sub->current)->id;
             sub->previous = sub->current;
-            sub->current = PS1_A(PS1_P(St05WalkRow, D_80131790[obj->f03]) + PS1_P(St05WalkRow, sub->current + sel)->links[0]); /* the row picked by the byte offset sel */
+            sub->current = PS1_A(PS1_P(St05WalkRow, D_80131790[obj->f03]) + PS1_P(St05WalkRow, sub->current + exit_offset)->links[0]); /* the waypoint picked by the byte offset exit_offset */
             sub->target.vx = PS1_P(St05WalkRow, sub->current)->x;
             sub->target.vy = 0;
             sub->target.vz = PS1_P(St05WalkRow, sub->current)->z;
-            dir = sel & 3;
-            if (sub->direction != dir) {
+            direction = exit_offset & 3;
+            if (sub->direction != direction) {
                 obj->f09 = 3;
                 STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
                 *(u8 *)PS1_P(u8, sub->companion + 0xE) |= 4;
             }
-            sub->direction = dir;
+            sub->direction = direction;
             sub->flags &= 0xFFEF;
         } else {
             obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, &sub->target, obj->f56, 0x800)) & 0xFFF;
@@ -1146,12 +1150,12 @@ void func_80115430(StgRec *rec) {
         /* MULT/ADDU keep the low word, even for extreme s16 coordinates. */
         value = (u32)dx * (u32)dx + (u32)dz * (u32)dz;
         if (value <= 0x1FFFFF) {
-            direction = func_801160F8(rec);
+            direction = St05_select_adjacent_route_exit(rec);
             if (direction != 4) {
                 rec->f0B = 3;
                 direction = route->direction;
             } else {
-                direction = func_80115E98(rec);
+                direction = St05_select_actor_exit_direction(rec);
                 if (route->direction != direction) {
                     rec->f09 = 4;
                     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
@@ -1249,12 +1253,12 @@ void func_801157E4(StgRec *rec) {
         /* MULT/ADDU keep the low word, even for extreme s16 coordinates. */
         value = (u32)dx * (u32)dx + (u32)dz * (u32)dz;
         if (value <= 0x1FFFFF) {
-            direction = func_801160F8(rec);
+            direction = St05_select_adjacent_route_exit(rec);
             if (direction != 4) {
                 rec->f0B = 3;
                 direction = route->direction;
             } else {
-                direction = func_80115E98(rec);
+                direction = St05_select_actor_exit_direction(rec);
                 if (route->direction != direction) {
                     rec->f09 = 4;
                     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
@@ -1317,40 +1321,40 @@ wait:
     }
 }
 
-/* sub = the halfwords at +0x308 (flags at +0, counter at +0x30C). State 0: state = 1, fAC = 6, f44 = 0, f30C = 0xA, f310 = 0, byte 0xE of the record at f33C |= 5, f308 &= 0xFEFF; runs on into state 1. State 1: the counter at +0x30C counts down;
- * below 0: state = 2 and the counter = 0x78 and on into state 2 at once. State 2: counts down again; below 0: state = 3 and on into state 3 at once. State 3: when (u32)f80 > 0x120000: f308 |= 1 and byte 0xE of the record at f33C &= 0xFA. */
-void func_80115B98(StgRec *r) {
-    s16 *sub = (s16 *)((u8 *)r + 0x308); /* PS1-layout: the sub-record at +0x308 (flags +0, counter +4) */
+/* Arms the linked actor and runs two countdowns. After the waits,
+ * the position threshold clears its temporary flags and ends the step. */
+void St05_step_actor_timed_release_gate(StgRec *actor) {
+    s16 *route_state = (s16 *)((u8 *)actor + 0x308); /* PS1-layout: the route_state-record at +0x308 (flags +0, counter +4) */
 
-    switch (r->state) {
+    switch (actor->state) {
     case 0:
-        r->state = 1;
-        r->fAC = 6;
-        r->f44 = 0;
-        r->f30C = 0xA;
-        r->f310 = 0;
-        *(u8 *)PS1_P(u8, r->f33C + 0xE) |= 5;
-        r->f308 &= 0xFEFF;
+        actor->state = 1;
+        actor->fAC = 6;
+        actor->f44 = 0;
+        actor->f30C = 0xA;
+        actor->f310 = 0;
+        *(u8 *)PS1_P(u8, actor->f33C + 0xE) |= 5;
+        actor->f308 &= 0xFEFF;
         /* fallthrough */
     case 1:
-        sub[2]--;
-        if (sub[2] >= 0) {
+        route_state[2]--;
+        if (route_state[2] >= 0) {
             return;
         }
-        r->state = 2;
-        sub[2] = 0x78;
+        actor->state = 2;
+        route_state[2] = 0x78;
         /* fallthrough */
     case 2:
-        sub[2]--;
-        if (sub[2] >= 0) {
+        route_state[2]--;
+        if (route_state[2] >= 0) {
             return;
         }
-        r->state = 3;
+        actor->state = 3;
         /* fallthrough */
     case 3:
-        if ((u32)r->f80 > 0x120000U) {
-            *(u16 *)sub |= 1;
-            *(u8 *)PS1_P(u8, *(u32 *)((u8 *)sub + 0x34) + 0xE) &= 0xFA; /* PS1-layout */
+        if ((u32)actor->f80 > 0x120000U) {
+            *(u16 *)route_state |= 1;
+            *(u8 *)PS1_P(u8, *(u32 *)((u8 *)route_state + 0x34) + 0xE) &= 0xFA; /* PS1-layout */
         }
         break;
     }
@@ -1437,69 +1441,68 @@ void func_80115DD8(StgRec *r) {
 /* Four flag bytes: a byte-aligned type so that the copy of D_801004E0 is an lwl/lwr pair. */
 typedef struct { u8 b[4]; } St05Hit4;
 PS1_LAYOUT(St05Hit4, 4);
-extern const St05Hit4 D_801004E0; /* four zero bytes of .rodata, also copied by func_801160F8 */
+extern const St05Hit4 D_801004E0; /* four zero bytes of .rodata, also copied by St05_select_adjacent_route_exit */
 
-/* Picks one of the record's eligible exit directions (open, not excluded, not blocked). Depending on its
- * mode it takes the direction toward the player when that one is eligible, or avoids it while others remain;
- * returns the no-direction value 4 when none is eligible. */
-s32 func_80115E98(StgRec *r) {
+/* Picks an eligible route link using the movement mode and player bearing.
+ * Clears the temporary blocked-direction mask and returns 4 if no link qualifies. */
+s32 St05_select_actor_exit_direction(StgRec *obj) {
     St05Hit4 hit4 = D_801004E0;
-    u8 *sub = (u8 *)r + 0x308; /* PS1-layout: sub-record at +0x308 */
-    s16 n; /* n, i and mod stay s16: widening any of them to s32 changes the code (25, 39 and 10 listing lines) */
-    s16 i; /* asm: `sll v1,a1,16; sra a0,v1,16` narrows the counter (a1/a0) that an addiu steps */
-    s16 mod;
+    u8 *sub = (u8 *)obj + 0x308; /* PS1-layout: sub-record at +0x308 */
+    s16 eligible_count; /* eligible_count, direction and exit_index stay s16: widening any of them to s32 changes the code (25, 39 and 10 listing lines) */
+    s16 direction; /* asm: `sll v1,a1,16; sra a0,v1,16` narrows the counter (a1/a0) that an addiu steps */
+    s16 exit_index;
     s32 exit_id;
 
-    if (r->f03 == 1) {
-        u32 k = (u32)((func_80031198((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) + 0x200) & 0xFFF) >> 0xA;
-        exit_id = (PS1_P(s8, r->f340) + k)[0xC]; /* PS1-layout: byte +0xC of the descriptor */
-        if (exit_id != -1 && *(s8 *)((u8 *)r + 0x351) != exit_id && !(*(u16 *)((u8 *)r + 0x358) & (0x8000 >> k))) { /* PS1-layout */
-            hit4.b[k] = 1;
-            n = 1;
+    if (obj->f03 == 1) {
+        u32 player_direction = (u32)((func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) + 0x200) & 0xFFF) >> 0xA;
+        exit_id = (PS1_P(s8, obj->f340) + player_direction)[0xC]; /* PS1-layout: byte +0xC of the descriptor */
+        if (exit_id != -1 && *(s8 *)((u8 *)obj + 0x351) != exit_id && !(*(u16 *)((u8 *)obj + 0x358) & (0x8000 >> player_direction))) { /* PS1-layout */
+            hit4.b[player_direction] = 1;
+            eligible_count = 1;
             goto clear_flags; /* the shared tail: skip the scan */
         }
     }
-    n = 0;
-    i = 0;
-    do { /* a do-while with i++ at the end: the for form puts the skip branch on a different target */
-        exit_id = (PS1_P(s8, *(u32 *)(sub + 0x38)) + i)[0xC]; /* PS1-layout */
+    eligible_count = 0;
+    direction = 0;
+    do { /* a do-while with direction++ at the end: the for form puts the skip branch on a different target */
+        exit_id = (PS1_P(s8, *(u32 *)(sub + 0x38)) + direction)[0xC]; /* PS1-layout */
         if (exit_id != -1) {
             if ((s8)sub[0x49] != exit_id) { /* PS1-layout */
-                if (!(*(u16 *)(sub + 0x50) & (0x8000 >> i))) { /* PS1-layout */
-                    hit4.b[i] = 1;
-                    n++;
+                if (!(*(u16 *)(sub + 0x50) & (0x8000 >> direction))) { /* PS1-layout */
+                    hit4.b[direction] = 1;
+                    eligible_count++;
                 }
             }
         }
-        i++;
-    } while (i < 4);
-    if (r->f03 == 0) {
-        u8 *p = &hit4.b[(u32)((func_80031198((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) + 0x200) & 0xFFF) >> 0xA];
-        if (*p != 0 && n >= 2) {
+        direction++;
+    } while (direction < 4);
+    if (obj->f03 == 0) {
+        u8 *p = &hit4.b[(u32)((func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) + 0x200) & 0xFFF) >> 0xA];
+        if (*p != 0 && eligible_count >= 2) {
             *p = 0;
-            n--;
+            eligible_count--;
         }
     }
 clear_flags:
     *(u16 *)(sub + 0x50) = 0; /* PS1-layout */
-    if (n == 0) {
+    if (eligible_count == 0) {
         return 4;
     }
-    mod = (s32)(*(u16 *)(sub + 2) & 3) % n; /* PS1-layout */
-    n = 0;
-    for (i = 0; i < 4; i++) {
-        n += hit4.b[i];
-        if (mod < n) {
+    exit_index = (s32)(*(u16 *)(sub + 2) & 3) % eligible_count; /* PS1-layout */
+    eligible_count = 0;
+    for (direction = 0; direction < 4; direction++) {
+        eligible_count += hit4.b[direction];
+        if (exit_index < eligible_count) {
             break;
         }
     }
-    return i;
+    return direction;
 }
 
-/* Returns a direction 0..3, or 4 for none. Descriptor at f340 holds a byte per direction at +0xC (-1 = no exit); f352 is the current direction. Marks the exits of (f352 - 1) & 3 and (f352 + 1) & 3 in a local
- * 4-byte flag array (initialised from D_801004E0) and counts them in n. Returns 4 when the exit at f352 itself is -1 or n == 0. Otherwise mod = (f30A & 3) % n and returns the first index whose running sum
- * of the flags exceeds mod. */
-s16 func_801160F8(StgRec *r) {
+/* Selects one of the available exits next to the current direction.
+ * The low seed bits choose among them. Returns 4 if the current
+ * direction has no link or neither adjacent exit is usable. */
+s16 St05_select_adjacent_route_exit(StgRec *actor) {
     St05Hit4 hit4 = D_801004E0;
     s16 n; /* n, i, sum and mod stay s16: widening any of them changes the code (9, 19, 6 and 17 listing lines) */
     s16 i; /* asm: `sll v0,a1,16; sra v1,v0,16` narrows the counter (a1/v1) that an addiu steps */
@@ -1509,20 +1512,20 @@ s16 func_801160F8(StgRec *r) {
     u32 k2; /* a second local for the +1 neighbour: sharing k gives it a0 instead of v1 (3 lines) */
     s8 *d; /* the descriptor table, loaded before the f352 read for the last test; the plain expression loads f352 first (9 lines) */
 
-    k = (*(s8 *)&r->f352 - 1) & 3;
+    k = (*(s8 *)&actor->f352 - 1) & 3;
     n = 0;
     /* f340 and f352 are read afresh in each test: caching f340 in a local changes 19 lines and shrinks the function from 348 to 344 bytes */
-    if ((PS1_P(s8, r->f340) + k)[0xC] != -1) { /* PS1-layout: byte +0xC of the descriptor */
+    if ((PS1_P(s8, actor->f340) + k)[0xC] != -1) { /* PS1-layout: byte +0xC of the descriptor */
         hit4.b[k] = 1;
         n = 1;
     }
-    k2 = (*(s8 *)&r->f352 + 1) & 3;
-    if ((PS1_P(s8, r->f340) + k2)[0xC] != -1) { /* PS1-layout */
+    k2 = (*(s8 *)&actor->f352 + 1) & 3;
+    if ((PS1_P(s8, actor->f340) + k2)[0xC] != -1) { /* PS1-layout */
         hit4.b[k2] = 1;
         n += 1;
     }
-    d = PS1_P(s8, r->f340);
-    d += *(s8 *)&r->f352;
+    d = PS1_P(s8, actor->f340);
+    d += *(s8 *)&actor->f352;
     if (d[0xC] == -1) { /* PS1-layout: the low byte of f352 indexes the descriptor table */
         return 4;
     }
@@ -1530,7 +1533,7 @@ s16 func_801160F8(StgRec *r) {
         return 4;
     }
     sum = 0;
-    mod = (r->f30A & 3) % n;
+    mod = (actor->f30A & 3) % n;
     for (i = 0; i < 4; i++) {
         sum = sum + hit4.b[i];
         if (mod < sum) {
@@ -1657,9 +1660,10 @@ void func_80116528(StgRec *r) {
 extern u32 D_801317DC[];
 typedef void StgFnW(StgRec *, u32);
 
-/* Per-frame wrapper of the stage object D_8012D99C names (the st03 func_8010E4D8 body): keeps last frame's position, fix and turn (pos2, fix2,
- * rot2), runs the state handler D_801317DC[f08], the shadow (func_8002C8CC, size 0xC) while flag bit 1 is set, and from the second frame on func_80032488. */
-void func_80116578(ObjHdr *h) {
+/* Per-frame wrapper of the stage object D_8012D99C names (the st03 Stg_leash_obj_run body): keeps last frame's position, fix and turn (pos2, fix2,
+ * rot2), runs the state handler D_801317DC[f08], the shadow (func_8002C8CC, size 0xC) while flag bit 1 is set, and from the second frame on func_80032488.
+ * The leashed object's per-frame wrapper (entry of D_8012D99C): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
+void Stg_leash_obj_run(ObjHdr *h) {
     /* the record is viewed through a cast at each use (a StgRec * local copy of h: 12 differing lines, 240 -> 252 B) */
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
@@ -1706,21 +1710,23 @@ void Stg_leash_obj_init(StgRec *rec) {
     rec->f0B = 0;
 }
 
-/* f56 = (f56 + f66) & 0xFFF; the halfword at +0x34C counts down and at 0 sets f08 = 3, f09 = 0. Then func_801168C0(rec). */
-void func_80116768(StgRec *obj) {
+/* f56 = (f56 + f66) & 0xFFF; the halfword at +0x34C counts down and at 0 sets f08 = 3, f09 = 0. Then Stg_leash_obj_hover(rec).
+ * Slot 1 of the leashed object's state table D_801317DC: turns by f66 for the sub.f4 countdown, then slot 3 (Stg_leash_obj_return_home). */
+void Stg_leash_obj_wander(StgRec *obj) {
     obj->f56 = ((u16)obj->f56 + (u16)obj->f66) & 0xFFF;
     if (--obj->sub.f4 == 0) {
         obj->f08 = 3;
         obj->f09 = 0;
     }
-    func_801168C0(obj);
+    Stg_leash_obj_hover(obj);
 }
 
 s32 func_800302E4(u8 *, u8 *);
-void func_8011699C(StgRec *arg0);
+void Stg_leash_obj_pick_wander(StgRec *arg0);
 /* dist = func_800302E4(&pos, the position at +0x364) >> 7, stored at +0x350. Switch on f09. 0: when dist >= f0D and f0D != 0: f09 = 1; else reset. 1: f56 += func_80031BEC(pos, the +0x364 position, f56, f64)
- * (& 0xFFF); stays unless dist < 2, then reset. Reset = func_8011699C(rec), f08 = 1, f09 = 0. Ends with func_801168C0(rec). */
-void func_801167C0(StgRec *obj) {
+ * (& 0xFFF); stays unless dist < 2, then reset. Reset = Stg_leash_obj_pick_wander(rec), f08 = 1, f09 = 0. Ends with Stg_leash_obj_hover(rec).
+ * Slot 3 of the leashed object's state table D_801317DC: once it is f0D or more from home (+0x364) it turns back until it is there, then wanders again. */
+void Stg_leash_obj_return_home(StgRec *obj) {
     s32 distance_steps;
     s32 distance_limit;
     /* NEEDED (formlint): local `step`: u8 -> u32: 7 differing lines, size 224 -> 220 B. */
@@ -1744,12 +1750,12 @@ void func_801167C0(StgRec *obj) {
             break;
         }
 reset_state:
-        func_8011699C(obj);
+        Stg_leash_obj_pick_wander(obj);
         obj->f08 = 1;
         obj->f09 = 0;
         break;
     }
-    func_801168C0(obj);
+    Stg_leash_obj_hover(obj);
 }
 
 /* State 2 of the leashed object's table (slot 0 Stg_leash_obj_init): the release.
@@ -1763,8 +1769,9 @@ extern u16 D_801317EC[];
 
 /* Float step: applies the velocity (f44, f46); if the probe at the position hits, the record releases its slot. Otherwise it reads
  * the ground height under the record and keeps pos.y within (h - 0x64 .. h - 0x190) of it, bouncing the vertical speed f46 at
- * either bound; the per-frame drift comes from the 8-entry table D_801317EC picked by the frame counter. */
-void func_801168C0(StgRec *obj) {
+ * either bound; the per-frame drift comes from the 8-entry table D_801317EC picked by the frame counter.
+ * Called by Stg_leash_obj_wander and Stg_leash_obj_return_home: moves it by f44/f46 inside a height band over the ground; frees it once it leaves the area. */
+void Stg_leash_obj_hover(StgRec *obj) {
     /* NEEDED (formlint): local `h`: s16 -> s32: 14 differing lines, size 220 -> 212 B. */
     s16 h;    /* s16: the height is a halfword (the probe's result narrowed); s32 changes 14 lines and shrinks the function from 220 to 212 bytes */
     s32 lift;
@@ -1787,8 +1794,9 @@ void func_801168C0(StgRec *obj) {
     }
 }
 
-/* The halfword at +0x34C = (rand() & 0x7F) | 1, f46 = (rand() & 0xF) + 8, f66 = (rand() & 0xF) - 8. */
-void func_8011699C(StgRec *obj) {
+/* The halfword at +0x34C = (rand() & 0x7F) | 1, f46 = (rand() & 0xF) + 8, f66 = (rand() & 0xF) - 8.
+ * Called by Stg_leash_obj_return_home: picks a random wander (count, rise step, turn step). */
+void Stg_leash_obj_pick_wander(StgRec *obj) {
     obj->sub.f4 = (rand() & 0x7F) | 1;
     obj->f46 = (rand() & 0xF) + 8;
     obj->f66 = (rand() & 0xF) - 8;

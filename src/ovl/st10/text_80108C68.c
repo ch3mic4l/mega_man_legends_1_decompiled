@@ -25,7 +25,7 @@ extern s32 D_800A396C;
 extern s8 Game_stage[];
 void func_8001EC0C(void);
 void func_8001F070(void);
-void func_80108834(StgRec *);
+void Stg_leash_obj_hover(StgRec *);
 extern u8 D_80110054[];
 extern u8 D_80110084[];
 void func_8001DF10(void *);
@@ -162,9 +162,9 @@ extern u32 D_80114684[];
 void func_80105F44(ObjHdr *arg0);
 void func_801065FC(u8 *arg0);
 void func_80107B88(u8 *arg0);
-void func_801086DC(StgRec *arg0);
+void Stg_leash_obj_wander(StgRec *arg0);
 void Stg_leash_obj_release(StgRec *arg0);
-void func_80108910(StgRec *arg0);
+void Stg_leash_obj_pick_wander(StgRec *arg0);
 void func_80108C48(StgRec *arg0);
 s32 func_80109748(StgRec *arg0);
 void func_801096CC(StgRec *arg0, u32 arg1);
@@ -1152,31 +1152,60 @@ void Stg_snapshot_yass_actor_motion(ObjHdr *header) {
 }
 
 
-/* Init: f54, f58, f48, f46, f44 = 0; f64 = 0x40; f78 = 0; f00 |= 6; the position at 0xAC = pos; RotMatrix(the vector at 0x54, the matrix at 0x8C); ScaleMatrix(matrix, {0x200, 0x200, 0x200}); fB4 = 0x808080; func_8002F9C4(obj, obj + 3); f08 = 1, f09 = 0, state = 0, f0B = 0. */
-void func_8010ACA4(StgRec *obj, u32 unused_z, u32 unused_f28) {
-    VECTOR sc;
+/* The scaled Yass actor keeps a matrix, a copy of its position and a near-object owner. */
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 pad0F[5];
+    StgPos pos;
+    u8 pad1C[0x28];
+    s16 f44, f46, f48;
+    u8 pad4A[0xA];
+    SVECTOR initial_rotation;
+    u8 pad5C[8];
+    s16 f64;
+    u8 pad66[0x12];
+    s32 f78;
+    u8 pad7C[0x10];
+    MATRIX matrix;
+    StgPos model_pos;
+    s32 fB4;
+    u32 fB8;
+    u32 near_owner;
+    u32 near_owner_slots;
+} St10ScaledActor;
+PS1_LAYOUT(St10ScaledActor, 0xC4);
+STATIC_ASSERT(STG_OFF(St10ScaledActor, pos) == 0x14, st10_scaled_actor_pos);
+STATIC_ASSERT(STG_OFF(St10ScaledActor, initial_rotation) == 0x54, st10_scaled_actor_rotation);
+STATIC_ASSERT(STG_OFF(St10ScaledActor, matrix) == 0x8C, st10_scaled_actor_matrix);
+STATIC_ASSERT(STG_OFF(St10ScaledActor, model_pos) == 0xAC, st10_scaled_actor_model_pos);
+STATIC_ASSERT(STG_OFF(St10ScaledActor, near_owner) == 0xBC, st10_scaled_actor_near_owner);
 
-    obj->f54 = 0;
-    obj->f58 = 0;
-    obj->f48 = 0;
-    obj->f46 = 0;
-    obj->f44 = 0;
-    obj->f64 = 0x40;
-    obj->f78 = 0;
-    obj->f00 |= 6;
-    *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout */
-    /* PS1-layout: views of the enclosing records at 0x54 / 0x8C */
-    RotMatrix((SVECTOR *)((u8 *)obj + 0x54), (MATRIX *)((u8 *)obj + 0x8C)); /* PS1-layout */ /* PS1-layout: fields of the enclosing record */
-    sc.vx = 0x200;
-    sc.vy = 0x200;
-    sc.vz = 0x200;
-    ScaleMatrix((MATRIX *)((u8 *)obj + 0x8C), &sc); /* PS1-layout */
-    obj->fB4 = 0x808080;
-    func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout */
-    obj->f08 = 1;
-    obj->f09 = 0;
-    obj->state = 0;
-    obj->f0B = 0;
+/* Sets up the Yass actor's model position, rotation, scale and colour.
+ * Advances to the active effect and model update after starting the model. */
+void Stg_init_yass_scaled_actor(StgRec *record, u32 unused_z, u32 unused_f28) {
+    St10ScaledActor *actor = (St10ScaledActor *)record;
+    VECTOR scale;
+
+    actor->initial_rotation.vx = 0;
+    actor->initial_rotation.vz = 0;
+    actor->f48 = 0;
+    actor->f46 = 0;
+    actor->f44 = 0;
+    actor->f64 = 0x40;
+    actor->f78 = 0;
+    actor->f00 |= 6;
+    actor->model_pos = actor->pos;
+    RotMatrix(&actor->initial_rotation, &actor->matrix);
+    scale.vx = 0x200;
+    scale.vy = 0x200;
+    scale.vz = 0x200;
+    ScaleMatrix(&actor->matrix, &scale);
+    actor->fB4 = 0x808080;
+    func_8002F9C4((u8 *)actor, &actor->f03);
+    actor->f08 = 1;
+    actor->f09 = 0;
+    actor->state = 0;
+    actor->f0B = 0;
 }
 
 void func_80051B68(u8 *, s32, s32, u32);
@@ -1502,8 +1531,9 @@ typedef struct {
 PS1_LAYOUT(St05Cube, 0x48);
 #define CUBE_W(o, n, v) (*PS1_P(u32, (o)->f44 + (n)) = (v))
 u8 *Model_table_entry(u32, u32);
-/* Init: f00 |= 6; func_8002F9C4(o, o + 3); the matrix words m[0..4] = 0x1000, 0, 0x1000, 0, 0x1000; RotMatrixY(f0C << 10, m); f40 = 0x808080; f08++; f44 = the address of Model_table_entry(f14, 0x10000). Then on f03 (cases 0 to 3) eight words at offsets 0x0, 0x4, 0xC, 0x10, 0x18, 0x1C, 0x24, 0x28 are written with one constant set per case. */
-void func_8010B79C(StgRec *obj) {
+/* Init: f00 |= 6; func_8002F9C4(o, o + 3); the matrix words m[0..4] = 0x1000, 0, 0x1000, 0, 0x1000; RotMatrixY(f0C << 10, m); f40 = 0x808080; f08++; f44 = the address of Model_table_entry(f14, 0x10000). Then on f03 (cases 0 to 3) eight words at offsets 0x0, 0x4, 0xC, 0x10, 0x18, 0x1C, 0x24, 0x28 are written with one constant set per case.
+ * Slot 0 of the tile cube's seven-entry handler table D_801148E8 (slots 1-4 wait, flatten, wait, restore; 5-6 no-ops). */
+void Stg_tile_cube_init(StgRec *obj) {
     St05Cube *o = (St05Cube *)obj;
 
     o->f00 |= 6;
@@ -1563,8 +1593,9 @@ void func_8010B79C(StgRec *obj) {
 
 s32 Map_cell_tile(s16 *);
 s32 Sce_flag_test(u32 arg0);
-/* When Map_cell_tile(&f38) equals Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) is nonzero: f0B = 0x18, f08++. */
-void func_8010BA54(StgRec *obj) {
+/* When Map_cell_tile(&f38) equals Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) is nonzero: f0B = 0x18, f08++.
+ * Slot 1 of the tile cube's handler table D_801148E8: waits until the player stands on the cube's tile with event 0x7B1 set. */
+void Stg_tile_cube_wait_event_set(StgRec *obj) {
     s32 a = Map_cell_tile((s16 *)&obj->f38);
     s32 b = Map_cell_tile(D_800B51C4);
 
@@ -1579,9 +1610,10 @@ extern u8 D_80114905[16];
 extern u8 D_80114906[16];
 extern u8 D_80114907[16];
 
-/* When f0B is nonzero: f0B--; the words at 0x1C, 0x24 = 0 and at 0x18, 0x20, 0x28 = 0x1000; the halfword at 0x20 = ((f0B << 12) / 24); RotMatrixY(f0C << 10, the matrix at 0x18). Then for four records (12 bytes apart) starting at the pointer in the word at 0x44: bytes 1, 3, 5, 7 += D_80114904[ix], D_80114905[ix], D_80114906[ix], D_80114907[ix] (ix steps by 4). When f0B is 0: f08++. */
-void func_8010BAC0(StgRec *obj) {
-    /* unused frame slot shared with the sibling functions func_8010BC54 (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
+/* When f0B is nonzero: f0B--; the words at 0x1C, 0x24 = 0 and at 0x18, 0x20, 0x28 = 0x1000; the halfword at 0x20 = ((f0B << 12) / 24); RotMatrixY(f0C << 10, the matrix at 0x18). Then for four records (12 bytes apart) starting at the pointer in the word at 0x44: bytes 1, 3, 5, 7 += D_80114904[ix], D_80114905[ix], D_80114906[ix], D_80114907[ix] (ix steps by 4). When f0B is 0: f08++.
+ * Slot 2 of the tile cube's handler table D_801148E8: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
+void Stg_tile_cube_flatten(StgRec *obj) {
+    /* unused frame slot shared with the sibling functions Stg_tile_cube_restore (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original frame has these 16 bytes */
     u8 *e;
     s32 cnt;
@@ -1617,8 +1649,9 @@ void func_8010BAC0(StgRec *obj) {
     obj->f08++;
 }
 
-/* When Map_cell_tile(&f38) equals Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) is 0: f0B = 0, f08++. */
-void func_8010BBE8(StgRec *obj) {
+/* When Map_cell_tile(&f38) equals Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) is 0: f0B = 0, f08++.
+ * Slot 3 of the tile cube's handler table D_801148E8: waits until the player stands on the cube's tile with event 0x7B1 clear. */
+void Stg_tile_cube_wait_event_clear(StgRec *obj) {
     s32 tile;
 
     tile = Map_cell_tile((s16 *)&obj->f38); /* PS1-layout */
@@ -1628,9 +1661,10 @@ void func_8010BBE8(StgRec *obj) {
     }
 }
 
-/* Four byte columns of one 4-byte-stride table, each declared at its own address (the original addresses each separately). */
-void func_8010BC54(StgRec *obj) {
-    /* unused frame slot shared with the sibling functions func_8010BAC0 (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
+/* Four byte columns of one 4-byte-stride table, each declared at its own address (the original addresses each separately).
+ * Slot 4 of the tile cube's handler table D_801148E8: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
+void Stg_tile_cube_restore(StgRec *obj) {
+    /* unused frame slot shared with the sibling functions Stg_tile_cube_flatten (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original frame has these 16 bytes */
     u8 *e;
     s32 cnt;

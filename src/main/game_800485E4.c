@@ -356,7 +356,7 @@ inside:
 }
 
 /* The low 12 bits of the halfword at +6 of the record of the point's map cell (the table at scratchpad 0x4C, 0xC bytes a tile, indexed by the tile Map_cell_tile reads for the point;
- * the halfword func_8004920C tests for its chain-block choice); 0 when the tile is 0 or below. */
+ * the halfword Map_ground_height tests for its chain-block choice); 0 when the tile is 0 or below. */
 s32 func_80048E18(s16 *point) {
     s32 tile = Map_cell_tile(point);
 
@@ -501,14 +501,14 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048EA4);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: 58 differing lines, 592 / 572 B; point-copy code, frame and loop registers differ.
- * Equivalence test: src/pc/functest/func_8004920C.c. */
+ * Equivalence test: src/pc/functest/Map_ground_height.c. */
 /* The ground height under a point (8 bytes at pos, copied to scratchpad 0xC0): the tile of its map cell (Map_cell_tile); at or below 0 it is a flat floor
  * and the result is ~((tile & 0x1F00) >> 1). A tile above 0 selects a record of the table at scratchpad 0x4C (the origin in its first three halfwords, the
  * box list of the chain block its word at +8 names, at +4 when the halfword at +6 has a bit in 0xFFF, else at +8): the scratchpad words 0x124, 0x128, 0x12C
  * are cleared, and each box (0x10 bytes: x0 x1 z0 z1, the part list at +8, the count at +0xC) whose test (D_8008AA24 by the high nibble of the first
  * part's type, called with the box and the type) accepts has its parts cut by Map_part_slope_height; a part whose top (box[4]) is below the candidate and whose
  * bottom (box[5]) is above the point's height (halfword 0xC2) lowers the candidate to its top. The result is the candidate (0x7FFF at the start). */
-s32 func_8004920C(s16 *pos) {
+s32 Map_ground_height(s16 *pos) {
     typedef struct {u16 x, y, z, flags; u32 chain;} Cell;
     typedef struct {u32 tag, normal, alternate;} Chain;
     typedef struct {u16 x0, x1, z0, z1; u32 parts; s32 count;} Box;
@@ -579,25 +579,25 @@ s32 func_8004920C(s16 *pos) {
     return best;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004920C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_ground_height);
 #endif
 
-s32 func_80049470(SVECTOR *pos, s32 *vec, u32 arg2);
+s32 Map_probe_ceiling(SVECTOR *pos, s32 *vec, u32 arg2);
 
-/* The upward height probe of the record: func_80049470 for its position halfwords at +0x14, the vector whose address is stored at +0x78 (0 = none, which
+/* The upward height probe of the record: Map_probe_ceiling for its position halfwords at +0x14, the vector whose address is stored at +0x78 (0 = none, which
  * PS1_P keeps) and the byte at +1. Passes the probe's result on. */
 s32 func_80049448(u8 *rec) {
-    return func_80049470((SVECTOR *)(rec + 0x14) /* PS1-layout */, PS1_P(s32, *(u32 *)(rec + 0x78)) /* PS1-layout */, rec[1] /* PS1-layout */);
+    return Map_probe_ceiling((SVECTOR *)(rec + 0x14) /* PS1-layout */, PS1_P(s32, *(u32 *)(rec + 0x78)) /* PS1-layout */, rec[1] /* PS1-layout */);
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (docs/hard.md, m7-userpath55; docs/hard-m7-retry41m.md); equivalence test: src/pc/functest/func_80049470.c. m7-retry41mfix2: the point
+/* FUNCTIONAL: not matched (docs/hard.md, m7-userpath55; docs/hard-m7-retry41m.md); equivalence test: src/pc/functest/Map_probe_ceiling.c. m7-retry41mfix2: the point
  * goes through a local snapshot, since the caller may pass scratchpad 0xBC and a direct struct copy to 0xC0 would overlap (undefined in C):
  * 106 differing lines (diff.py --nonmatching), 768 / 764 B, score 3,627 (the direct copy measured 74; two Bytes4 word copies 112 / 4,184). */
 
 /* The ceiling probe, the upward sibling of func_80048EA4 (same cell walk and box lists, the point copied to scratchpad 0xC0 the same way). */
 /* mainretry4: FUNCTIONAL, 109 differing lines, 768 bytes; see docs/hard-m7-mainretry4.md. */
-s32 func_80049470(SVECTOR *pos, s32 *vec, u32 cls) {
+s32 Map_probe_ceiling(SVECTOR *pos, s32 *vec, u32 cls) {
     typedef struct {u16 x, y, z, flags; u32 chain;} Cell;
     typedef struct {u16 x0, x1, z0, z1; u32 parts; s32 count;} Box;
     typedef struct {u32 header, primary, secondary;} Chain;
@@ -684,7 +684,7 @@ s32 func_80049470(SVECTOR *pos, s32 *vec, u32 cls) {
     return best;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80049470);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_probe_ceiling);
 #endif
 
 s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 arg3);
@@ -1809,8 +1809,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_collide_move);
 s32 Map_edge_move(s16 *pos, s16 *pos2, s32 flags);
 s32 Map_wall_resolve_yz(s16 *pos, s16 *dst, s32 edge_sel);
 s32 Map_wall_resolve_xy(s16 *pos, s16 *dst, s32 edge_sel);
-s32 func_8004FF14(s16 *pos, s32 mode);
-s32 func_800501E8(s16 *pos, s32 mode);
+s32 Map_wall_resolve_diagonal(s16 *pos, s32 mode);
+s32 Map_wall_resolve_corner(s16 *pos, s32 mode);
 
 #define SPAD16(off) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(off)))
 #define SPAD16S(off) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(off)))
@@ -1824,7 +1824,7 @@ static void Bdc8_clear(void) {
     SPAD16(0x10A) = 0;
 }
 
-/* after Map_edge_move, func_8004FF14 or func_800501E8 returned `r`: a nonzero result sets S+0xF6 (when the motion S+0xD2 is not downward) and clears the corrections */
+/* after Map_edge_move, Map_wall_resolve_diagonal or Map_wall_resolve_corner returned `r`: a nonzero result sets S+0xF6 (when the motion S+0xD2 is not downward) and clears the corrections */
 static inline void Bdc8_after(s32 r) {
     if (r != 0) {
         if (SPAD16S(0xD2) >= 0) {
@@ -2098,14 +2098,14 @@ static inline s32 Bdc8_diag(int skip, s32 lo, s32 hi, s32 ya, s32 yb, s32 x0, s3
     return Bdc8_finish(t0, lim, 0x30, lo, hi);
 }
 
-/* the walls that hand over to func_8004FF14 (mode (type >> 4) - 2) when no other test sent them elsewhere */
+/* the walls that hand over to Map_wall_resolve_diagonal (mode (type >> 4) - 2) when no other test sent them elsewhere */
 static s32 Bdc8_ff14(u32 t) {
-    Bdc8_after(func_8004FF14(SPADP(0xC0), (s32)(t >> 4) - 2));
+    Bdc8_after(Map_wall_resolve_diagonal(SPADP(0xC0), (s32)(t >> 4) - 2));
     return 1;
 }
 
 /* the diagonal walls 0x21/0x22, 0x31/0x32, 0x41/0x42, 0x51/0x52: P1 = a * (x1 - x0) against P2 = b * (z1 - z0) (32-bit products) decides the side: P2 < P1 with the contact
- * bit `m1` of S+0xFF set sends it to Map_wall_resolve_yz (mode `w1`), P1 < P2 with `m2` to Map_wall_resolve_xy (mode `w2`), everything else to func_8004FF14 */
+ * bit `m1` of S+0xFF set sends it to Map_wall_resolve_yz (mode `w1`), P1 < P2 with `m2` to Map_wall_resolve_xy (mode `w2`), everything else to Map_wall_resolve_diagonal */
 static inline s32 Bdc8_dwall(u32 t, s32 a, s32 b, s32 x0, s32 x1, s32 z0, s32 z1, s32 m1, s32 w1, s32 m2, s32 w2) {
     s32 p1 = a * (x1 - x0);
     s32 p2 = b * (z1 - z0);
@@ -2217,7 +2217,7 @@ s32 Map_part_collide(s16 *box, u32 type, s32 res) {
         }
         SPAD16(0xF2) = lo;
         SPAD16(0xFA) = hi;
-        Bdc8_after(func_800501E8(SPADP(0xC0), t - 0x1C));
+        Bdc8_after(Map_wall_resolve_corner(SPADP(0xC0), t - 0x1C));
         return 1;
     case 0x21:
     case 0x22:
@@ -2995,7 +2995,7 @@ s32 Map_wall_resolve_xy(s16 *pos, s16 *dst, s32 edge_sel) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm and by pc_functest (func_8004FF14.c); no match attempt (division by a sum of products: a shape of its own). A callee
+/* FUNCTIONAL: equivalence checked against the asm and by pc_functest (Map_wall_resolve_diagonal.c); no match attempt (division by a sum of products: a shape of its own). A callee
  * of Map_edge_move.
  * Moves the position pos (halfwords x y z) by the contact distances to the scratchpad's edges, for `mode` (0..3; another mode returns 0): dx = S+0xF8 (modes 0, 2)
  * or S+0xF0 (1, 3) minus (x - 4 for 0 and 2, x + 4 for 1 and 3), dz = S+0xF4 (0, 1) or S+0xFC (2, 3) minus (z + 4 for 0 and 1, z - 4 for 2 and 3) (32-bit); t = dx * dz,
@@ -3005,7 +3005,7 @@ s32 Map_wall_resolve_xy(s16 *pos, s16 *dst, s32 edge_sel) {
  * func_80050B74(e), func_80050BB4(e), result 0. */
 /* m7-cgen1a: FUNCTIONAL, 4 differing lines alone, 724 = 724 bytes: cc1 schedules dx * dx before dx * dz, the asm the other way round
  * (every source order tried); see docs/hard-m7-cgen1a.md. */
-s32 func_8004FF14(s16 *pos, s32 mode) {
+s32 Map_wall_resolve_diagonal(s16 *pos, s32 mode) {
     typedef struct {s16 x, y, z;} Point;
     PS1_LAYOUT(Point, 6);
     Point *point = (Point *)pos;
@@ -3067,11 +3067,11 @@ s32 func_8004FF14(s16 *pos, s32 mode) {
     return 1;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004FF14);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_wall_resolve_diagonal);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm and by pc_functest (func_800501E8.c); 88 differing lines (the shape of func_8004FF14 without the division). A callee of
+/* FUNCTIONAL: equivalence checked against the asm and by pc_functest (Map_wall_resolve_corner.c); 88 differing lines (the shape of Map_wall_resolve_diagonal without the division). A callee of
  * Map_edge_move.
  * For `mode` (0..3; another mode returns 0) the distances to the scratchpad's edges, 16-bit values subtracted in 32 bits: dx = S+0xF8 (modes 0, 2) or S+0xF0 (1, 3)
  * minus x, dz = S+0xF4 (0, 1) or S+0xFC (2, 3) minus z (x and z the halfwords at pos +0 and +4; the loads are in this order: edge x, x, edge z, z). Of the two the smaller
@@ -3079,7 +3079,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004FF14);
  * e[1] = (S+0xD2 > 0 ? S+0xF2 : S+0xFA) - S+0xC2. With S+0xD2 nonzero and |e[0]| >= |e[1]| the y move is made: pos[1] += e[1], S+0xFF = 0x20, S+0x102 = -e[1], result 1;
  * every other case pos[0] += e[0], pos[2] += e[2], func_80050B74(e), func_80050BB4(e), result 0. */
 /* mainretry4: FUNCTIONAL, 88 differing lines, 532 bytes; see docs/hard-m7-mainretry4.md. */
-s32 func_800501E8(s16 *pos, s32 mode) {
+s32 Map_wall_resolve_corner(s16 *pos, s32 mode) {
     s16 e[3];
     s32 fx, fz, dx, dz, ax, az;
 
@@ -3158,7 +3158,7 @@ s32 func_800501E8(s16 *pos, s32 mode) {
     return 0;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800501E8);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_wall_resolve_corner);
 #endif
 
 #ifdef NON_MATCHING
@@ -3991,7 +3991,7 @@ void func_80051BAC(u8 *rec) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: instruction-derived queue fixture in src/pc/functest/func_80051BE4.c. */
+/* FUNCTIONAL: instruction-derived queue fixture in src/pc/functest/Contact_run_queue.c. */
 extern u8 D_8009A784[]; /* a work block (PS1-layout); the helpers get its address minus 0x14 */
 s32 Contact_move_target(u32 obj, u32 target, s32 arg, s32 mode);
 
@@ -4012,7 +4012,7 @@ typedef struct {
     u32 word64; u8 reserved68[0xC]; u32 word74;
 } ContactQueueWork;
 PS1_LAYOUT(ContactQueueWork, 0x78);
-void func_80051BE4(void) {
+void Contact_run_queue(void) {
     u32 *tgt = (u32 *)D_800BC360; /* PS1-layout */
     HitRec *rec;
     ContactQueueWork *w;
@@ -4101,7 +4101,7 @@ void func_80051BE4(void) {
     D_80098898[0] = PS1_A(D_800BC360);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051BE4);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Contact_run_queue);
 #endif
 
 #ifdef NON_MATCHING
@@ -4879,7 +4879,7 @@ typedef struct {
 } MojiDB;
 PS1_LAYOUT(MojiDB, 0x80); /* the view's extent (up to the last entry used), not the size of the display buffer */
 #ifdef NON_MATCHING
-/* FUNCTIONAL; equivalence test: src/pc/functest/func_80053B40.c (m7-lane6big5 brought it to 1,976 of 1,980 bytes, the scheduling around the two clip rectangles apart;
+/* FUNCTIONAL; equivalence test: src/pc/functest/Moji_run_windows.c (m7-lane6big5 brought it to 1,976 of 1,980 bytes, the scheduling around the two clip rectangles apart;
  * docs/hard-m7-lane6.md; m7-bigcodegen2: each link's buffer pointer in a block of its own, 68 -> 44 linked lines, docs/hard-m7-bigcodegen2.md). The message windows, once a frame: for each active record, run the text script (a byte below
  * 0x84 is a glyph, the rest index the handler table) up to the next glyph pause, then draw the glyphs of that stretch as SPRTs inside a
  * clip rectangle. */
@@ -4901,7 +4901,7 @@ s32 func_8001D878(void);
 #define MOJI_NEXT (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)))
 #define MOJI_BUF (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)))
 
-void func_80053B40(void) {
+void Moji_run_windows(void) {
     MojiSlot *r;
     DR_AREA *area;
     DR_MODE *mode;
@@ -5031,7 +5031,7 @@ void func_80053B40(void) {
     D_80098960++;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80053B40);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_run_windows);
 #endif
 
 /* A MojiDrawFn: steps the draw position by 1. */
@@ -7737,18 +7737,18 @@ s32 Moji_cmd_E2_answer_branch(MojiSlot *slot) {
 
 extern s8 D_800BB8B1[]; /* unsized: not $gp-relative in the asm (the +0x71 byte of the third slot, Moji_work + 2 * 0xC4 + 0x71) */
 
-/* A MojiCmdFn of a two-way answer with the swap of two list entries (the sibling of Moji_cmd_E2_answer_branch, which command it is: not identified; always returns 0). The first call sets flag 0x1000000, clears 0x8000, sets the
+/* A MojiCmdFn of a two-way answer with the swap of two list entries (opcode 0xE4: the command table D_8008A91C holds it at (0x8008ACAC - 0x8008A91C) / 4; the sibling of Moji_cmd_E2_answer_branch; always returns 0). The first call sets flag 0x1000000, clears 0x8000, sets the
  * delay counter to 5 and keeps the cursor byte +0x79 as +0x71. Every call clears flag 0x400000 and sets the pad word D_80098B30 to D_800B5600[D_800BB7ED[0]] | D_800B5604[D_8009899C + D_800BB8B1[0]] << 8. While the
  * counter is above 0 it counts down. Then both screen-effect slots are stopped (func_80063F28), and a pad button decides: bits 0x1008 of +0xBA (the word at +0xB8 and 0x10080000) sound 0x83, bit 0x4000 sound 0x82 and swap the
  * entry D_800B5604[+0x71 + D_8009899C] with the entry D_800B5600[byte 1 of the answer word D_80098B2C] (then Buster_levels_rebuild, which takes no argument); both end by clearing flag 0x1000000, keeping +0x79 = +0x71, clearing 0x28000 in D_80098A58,
  * storing the command's byte +4 in the halfword +0xC2 and starting two texts of the slot's data (+0x44) with func_8005382C (the command's bytes +1 and +2, then +3 and +4). With no button, by the list position x = D_8009899C and the limit y = D_800989D4 (both bytes): x not 0
  * and below y starts the screen effect 0x20018 in slot 0 and 0x20019 in slot 1; x not 0 and not below y only the first; x = 0 and y above 0 starts 0x20019 in slot 0.
  * The byte is read as byte 1 of the word (`lui`/`lbu` per read, as in the original: an address with an offset stays absolute at -G32, where the scalar
- * byte would be $gp-relative and the unsized `[]` keeps its address in a register; the word itself is $gp-relative, func_80053B40).
+ * byte would be $gp-relative and the unsized `[]` keeps its address in a register; the word itself is $gp-relative, Moji_run_windows).
  * FUNCTIONAL: 24 lines off in the NON_MATCHING build (628 vs 636 B), register numbering: the original loads the data word +0x44 first in the shared tail and keeps it in
- * s3, this C's load sinks below the slot's last use and takes s0 (src/pc/functest/func_800598C8.c). */
+ * s3, this C's load sinks below the slot's last use and takes s0 (src/pc/functest/Moji_cmd_E4_answer_swap.c). */
 #ifdef NON_MATCHING
-s32 func_800598C8(MojiSlot *slot) {
+s32 Moji_cmd_E4_answer_swap(MojiSlot *slot) {
     u32 text;
     u8 a;
     u8 b;
@@ -7812,7 +7812,7 @@ s32 func_800598C8(MojiSlot *slot) {
     return 0;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800598C8);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_cmd_E4_answer_swap);
 #endif
 
 extern s32 D_800C1B38[], D_800C1B3C[], D_800C1B40[], D_800C1B44[];
@@ -8211,12 +8211,12 @@ void Moji_sub_00_frame_unfold(MojiSlot *m) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: not matched (docs/hard-ptrorder.md): the target loads the byte +0x7D twice and the parse position twice, which the compiler
- * folds; equivalence test: src/pc/functest/func_8005AB78.c. */
-/* A MojiDrawFn: the frame of a window, in three states of the byte +0x7D. At 0: the byte becomes 2, flags 0x06000000 are set, the margin
+ * folds; equivalence test: src/pc/functest/Moji_sub_03_frame_place.c. */
+/* A MojiDrawFn of the frame table D_8008AAC0 (entries 3 and 7): the frame of a window set at its full size at once (entry 0, Moji_sub_00_frame_unfold, unfolds it), in three states of the byte +0x7D. At 0: the byte becomes 2, flags 0x06000000 are set, the margin
  * (the byte two after the command byte, parse position +3) goes to +0xB4 and +0xB6, D_80098A58 gets bit 0x200000 and the corners at +0x88 are
  * set to the margin outside the window (its size in 12-pixel cells) on every side. At 2: bit 0x10000000 is set and the bits 0x06000000
  * are cleared. Otherwise nothing. */
-void func_8005AB78(MojiSlot *slot) {
+void Moji_sub_03_frame_place(MojiSlot *slot) {
     MojiSlot *r = slot;
     s32 m;
 
@@ -8243,7 +8243,7 @@ void func_8005AB78(MojiSlot *slot) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005AB78);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_sub_03_frame_place);
 #endif
 
 #ifdef NON_MATCHING
@@ -8252,10 +8252,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005AB78);
  * in PS1 RAM before linking so the signed offset does not index outside a C array. */
 #define MOJI_LAYER_WORD(base, layer) PS1_P(u32, (base) + (u32)(0x70 + (layer) * 4))
 
-extern u8 D_8008AF18[]; /* the background's colour entry (func_8005BCE4's argument), by the end index */
+extern u8 D_8008AF18[]; /* the background's colour entry (Moji_build_window_prims's argument), by the end index */
 
 /* A MojiDrawFn: the background of a message window. The right edges of the corner array are rebuilt from the window width (quad[2] and quad[6] =
- * the margin + the width in 12-pixel cells), func_8005BCE4 builds the six primitives for the colour entry of the end index, and the four gradient
+ * the margin + the width in 12-pixel cells), Moji_build_window_prims builds the six primitives for the colour entry of the end index, and the four gradient
  * quads (the frame's edges, prim[2..5], one pixel around the corners), the two flat quads (prim[0], prim[1]: the window's area at the origin
  * plus the corners) are placed and linked into the layer's ordering table; each of the flat quads is followed by a DR_MODE that sets the draw mode
  * (the texture page at 0x3C0, 0x100; the second one with the semi-transparency mode 2, as the asm passes a1 = 2 to its GetTPage). */
@@ -8268,7 +8268,7 @@ void Moji_draw_window_background(MojiSlot *r) {
 
     r->quad[2] = r->hB4 + r->wcells * 12;
     r->quad[6] = r->hB4 + r->wcells * 12;
-    func_8005BCE4(r, D_8008AF18[r->endIdx]);
+    Moji_build_window_prims(r, D_8008AF18[r->endIdx]);
     PS1_P(POLY_G4, r->prim[2])->x0 = r->x + r->quad[0] - 1;
     PS1_P(POLY_G4, r->prim[2])->y0 = r->y + r->quad[1] - 1;
     PS1_P(POLY_G4, r->prim[2])->x1 = r->x + r->quad[2] + 1;
@@ -8598,7 +8598,7 @@ void Moji_draw_card_mode_background(MojiSlot *slot) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: 51 differing lines, 552 / 556 B; initial allocation registers and gradient loop base/constant scheduling differ.
- * Equivalence test: src/pc/functest/func_8005BCE4.c. */
+ * Equivalence test: src/pc/functest/Moji_build_window_prims.c. */
 extern u8 D_80097F6C[]; /* 6 bytes per entry: two RGB triples */
 extern u8 D_80097F79[], D_80097F7A[], D_80097F7B[]; /* the table at D_80097F78: 4 gradient intensities per quad, one per vertex (only these three addresses are symbols) */
 
@@ -8612,7 +8612,7 @@ extern u8 D_80097F79[], D_80097F7A[], D_80097F7B[]; /* the table at D_80097F78: 
 /* Builds the primitives of a window background in the primitive buffer (scratchpad +0x70 is its write pointer): two 0x18-byte flat quads (+0x98, +0x9C;
  * code 0x28 with the semi-transparent bit, the colour entry `colour` of the table at D_80097F6C) and four 0x24-byte gradient quads (+0xA0..+0xAC; code
  * 0x38, the intensities 4 per quad from the table at D_80097F78). */
-void func_8005BCE4(MojiSlot *slot, s32 colour) {
+void Moji_build_window_prims(MojiSlot *slot, s32 colour) {
     u32 p;
     typedef struct { u8 a, b, c, d; } Gradient;
     PS1_LAYOUT(Gradient, 4);
@@ -8658,7 +8658,7 @@ void func_8005BCE4(MojiSlot *slot, s32 colour) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005BCE4);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_build_window_prims);
 #endif
 
 extern u32 D_8008AF24[]; /* the six decimal places, 100000 down to 1 */
@@ -8965,7 +8965,7 @@ void Hud_step(void) {
         Hud_draw_life_gauge((u8 *)HREC(0));
     }
     if (D_800B5321[0] != 0 && (HREC(1)->flags & 2)) {
-        func_8005CCF4((u8 *)HREC(1));
+        Hud_draw_weapon_gauge((u8 *)HREC(1));
     }
     for (i = 0; i < 3; i++) {
         if (D_800BBD78[0].rec[2 + i].flags & 1) {
@@ -9168,7 +9168,7 @@ void Hud_draw_life_gauge(u8 *obj) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8005CCF4.c (pc_functest, through the production func_8005D298). Matching: 64 differing lines (address-resolved, docs/hard-m7-frc3.md) at 504 vs 520 bytes with the original 0x38 frame (m7-frc3: a 25 minute farm permuter run from 1480 reached 790 only with a narrow `short` copy of x, a refused form; docs/hard-m7-frc3.md); the asm keeps a second copy of x in s3 for every call but the last and the player block's address in s0 across the first call, which no form tried reproduced. */
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/Hud_draw_weapon_gauge.c (pc_functest, through the production func_8005D298). Matching: 64 differing lines (address-resolved, docs/hard-m7-frc3.md) at 504 vs 520 bytes with the original 0x38 frame (m7-frc3: a 25 minute farm permuter run from 1480 reached 790 only with a narrow `short` copy of x, a refused form; docs/hard-m7-frc3.md); the asm keeps a second copy of x in s3 for every call but the last and the player block's address in s0 across the first call, which no form tried reproduced. */
 extern u32 D_80089EAC[]; /* table of addresses of s16 arrays (C1); extent unknown */
 extern u8 D_80089A8C[]; /* 12-byte records, the shift at +0 */
 extern u8 D_8008D610[], D_8008D624[], D_8008D638[], D_8008D660[], D_8008D674[]; /* sprite records (PS1-layout, 0x14 bytes each) */
@@ -9178,7 +9178,7 @@ extern u16 D_8008D640[], D_8008D668[];
  * added to y): sets bit 1 of D_80098B18, draws D_8008D610, then, from Player_work (+0x170 selects the record,
  * its byte +0x4F5 the entry of D_80089EAC's table, its halfword +0x4FA the second quantity) the filled part of the bar: D_8008D638 and its successor for the
  * remainder, D_8008D660 for the value, D_8008D674 when the entry is 0x7FFF; and D_8008D624 at the end. */
-void func_8005CCF4(u8 *arg0) {
+void Hud_draw_weapon_gauge(u8 *rec) {
     s32 unused[2]; /* Original sibling: func_80062118 (same file, the same 0x38 frame) leaves exactly sp+0x10..0x17 unused,
                     * this function's slot; the twin Hud_draw_life_gauge leaves it unused too. */
     s32 x, y, h, v, x2;
@@ -9190,15 +9190,15 @@ void func_8005CCF4(u8 *arg0) {
 
     D_80098B18 |= 2;
     x = 0x118;
-    if (arg0[0xE] != 0) {
-        x = *(s16 *)(arg0 + 0x14); /* PS1-layout */
-        y = *(s16 *)(arg0 + 0x16);
+    if (rec[0xE] != 0) { /* PS1-layout */
+        x = *(s16 *)(rec + 0x14); /* PS1-layout */
+        y = *(s16 *)(rec + 0x16); /* PS1-layout */
     } else {
         y = 0xBE;
     }
     h = 0;
-    if (arg0[0xD] != 0) {
-        h = *(s16 *)(arg0 + 0x1A);
+    if (rec[0xD] != 0) { /* PS1-layout */
+        h = *(s16 *)(rec + 0x1A); /* PS1-layout */
     }
     x2 = x;
     func_8005D298(D_8008D610, x2, y, 0);
@@ -9222,11 +9222,11 @@ void func_8005CCF4(u8 *arg0) {
     func_8005D298(D_8008D624, x, (s16)((y + h) - v), 0);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005CCF4);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Hud_draw_weapon_gauge);
 #endif
 
 extern u8 D_8008D688[], D_8008D6BA[], D_8008D6CE[], D_8008D6E2[]; /* sprite records (PS1-layout, 0x14 bytes each; 5 per block, 100 bytes a block) and the 16-bit words after them */
-void func_8005D39C(u8 *rec, s32 x, s32 y, u32 size, u32 extra);
+void Hud_draw_sprite_coloured(u8 *rec, s32 x, s32 y, u32 size, u32 extra);
 
 /* Draw the HUD bar for the object linked by this record. Read the two
  * halfwords from the linked object, scale to bar units and draw the outline
@@ -9266,8 +9266,8 @@ void Hud_draw_object_bar(u8 *rec) {
     left = (s16)(x - filled); /* Needed: removing the cast differs by 11 lines and reduces 512 B to 504 B. */
     func_8005D298(D_8008D688 + 0x14 + sprite_offset, left, screen_y, 0);
     if (units > 0) {
-        func_8005D39C(D_8008D688 + 0x3C + sprite_offset, (s16)(x - units + 1), screen_y, (u16)((*(u16 *)(D_8008D6CE + sprite_offset) << 8) | units), *(u32 *)(rec + 0x10)); /* PS1-layout */
-        func_8005D39C(D_8008D688 + 0x50 + sprite_offset, (s16)(x - units), screen_y, ((*(u16 *)(D_8008D6E2 + sprite_offset) << 8) | 1) & 0xFF01, *(u32 *)(rec + 0x10)); /* PS1-layout */
+        Hud_draw_sprite_coloured(D_8008D688 + 0x3C + sprite_offset, (s16)(x - units + 1), screen_y, (u16)((*(u16 *)(D_8008D6CE + sprite_offset) << 8) | units), *(u32 *)(rec + 0x10)); /* PS1-layout */
+        Hud_draw_sprite_coloured(D_8008D688 + 0x50 + sprite_offset, (s16)(x - units), screen_y, ((*(u16 *)(D_8008D6E2 + sprite_offset) << 8) | 1) & 0xFF01, *(u32 *)(rec + 0x10)); /* PS1-layout */
     }
     func_8005D298(D_8008D688 + 0x28 + sprite_offset, left, screen_y, (u16)((*(u16 *)(D_8008D6BA + sprite_offset) << 8) | filled));
 }
@@ -9370,7 +9370,7 @@ void func_8005D298(u8 *rec, s32 x, s32 y, u32 size) {
  * In func_8005D298's plain statement order the PS1 build matches byte for byte (m7-frc3), but that C reads D_80098934 after those stores (another result
  * when it lies inside the primitive), and its two word stores over r0..code and u0/v0/clut have no allowed macro (devicelint D16); docs/hard-m7-frc3.md. */
 #ifdef NON_MATCHING
-void func_8005D39C(u8 *rec, s32 x, s32 y, u32 size, u32 extra) {
+void Hud_draw_sprite_coloured(u8 *rec, s32 x, s32 y, u32 size, u32 extra) {
     u16 page;
     s32 offx = *(s16 *)(rec + 4); /* PS1-layout */
     s32 offy = *(s16 *)(rec + 6); /* PS1-layout */
@@ -9424,7 +9424,7 @@ void func_8005D39C(u8 *rec, s32 x, s32 y, u32 size, u32 extra) {
     addPrim(&db->ot, p);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D39C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Hud_draw_sprite_coloured);
 #endif
 
 extern u8 Hud_life_gauge_blink[]; /* byte +0xC of HUD record 0; [] preserves absolute addressing */

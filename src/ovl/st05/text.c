@@ -38,7 +38,7 @@ s32 func_8003648C(void *, u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
 
-void func_801168C0(StgRec *);
+void Stg_leash_obj_hover(StgRec *);
 void func_801267B0(StgRec *, s32);
 
 s16 Stg_near_move_speed(StgRec *, s32);
@@ -363,7 +363,7 @@ void func_8001E6C0(s32, s32, s32);
 /* Sets a title object up: picks its text table (D_800BC7F0) and handler table (fA4) by scene flag 0x641, records the two objects
  * D_80138088/D_8013808C in f24/f28, clears f0B, f0C..f0F and sets the state to 1 (the original clears the state before it sets it). */
 void func_80101330(StgRec *obj) {
-    /* unused frame slot shared with the sibling functions func_80100E08, func_801168C0, func_801178EC (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
+    /* unused frame slot shared with the sibling functions func_80100E08, Stg_leash_obj_hover, func_801178EC (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
     s32 pad[2]; /* unused: the original's frame is 8 bytes larger than the C needs */
 
     func_8001E6C0(0, 0, 0);
@@ -1000,13 +1000,11 @@ extern u8 D_800B55F8;
 extern s8 D_800B5318;
 extern s8 D_800B5319;
 
-/* Handler step on f10. At 0: the record at f24 gets f09 = 0; D_800B55E8/EA/EC halfwords = (0x400, -1, 0x1F00) with the
-   matching words D_800B55D8/DC/E0 = (0x04000000, -0x10000, 0x1F000000); D_800B55F2 = 0xC00, D_800B55F8 = 0x80,
-   D_800B55F0 and D_800B55F4 = 0; D_80137DBC = 1; the bytes D_80137DC4..6 and D_80137DD4..6 = 8; sets mask 0x02 of Player_work
-   f00. For f10 below 0x1A (other than 0), those six bytes grow by 3 per call. Every call: D_800B5318 and D_800B5319 = 0
-   while f10 < 0x41, else 0xC. */
-void func_801021F4(TitleCtl *h) {
-    StgHdlRec *ctl = (StgHdlRec *)h;
+/* Initializes the linked actor and scene settings at timer zero.
+ * Ramps the three paired channel bytes during the opening timer window,
+ * then switches the two output bytes when the timer reaches 0x41. */
+void St05_step_title_scene_channel_ramp(TitleCtl *header) {
+    StgHdlRec *ctl = (StgHdlRec *)header;
     s32 timer;
     PL_WORK *player;
     StgRec *linked_obj;
@@ -1358,40 +1356,38 @@ void func_80102A6C(StgRec *obj) {
 extern u8 D_8012EF50[];
 extern u8 D_8012F144[];
 
-/* Per-frame function of the record, switch on f05. 0: func_8002EE90(8, 0x80), f05 = 1 and falls into 1.
-   1: once func_80042238(Player_work) is nonzero: func_8001E6C0(0, 0, 0), D_800BC7F0 = D_8012EF50, fA4 = D_8012F144, f0C
-   word = 0, Player_work kind = 3, f09 = 1, saved pos = (0x400, -1, 0x1900) with saved fix = pos << 16, saved rot.y =
-   0x800 (x, z = 0), f448 = 0, mask 0x10 of fBD set; then f05 = 0, f07 = 0, f04 += 1, func_8001EC0C, func_8001F070. */
-void func_80102AA8(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Waits for the player to be ready, then installs the scene tables
+ * and puts the player in the opening pose before advancing the phase. */
+void St05_step_scene_entry_player_setup(StgRec *ctl) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    switch (obj->f05) {
+    switch (ctl->f05) {
     case 0:
         func_8002EE90(8, 0x80);
-        obj->f05 += 1;
+        ctl->f05 += 1;
         /* fallthrough */
     case 1:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (func_80042238((u8 *)player) != 0) {
             func_8001E6C0(0, 0, 0);
             D_800BC7F0 = PS1_A(D_8012EF50);
-            *(u32 *)((u8 *)obj + 0xA4) = PS1_A(D_8012F144); /* PS1-layout: fA4..fA7 as one word */
-            STG_SET_BYTE_QUAD(obj->f0C, obj->f0D, obj->f0E, obj->f0F, 0, 0, 0, 0); /* f0C..f0F cleared as one word */
-            pl->kind = 3;
-            pl->f09 = 1;
-            pl->savedPos.x = 0x400;
-            pl->savedPos.y = -1;
-            pl->savedPos.z = 0x1900;
-            pl->savedRot.y = 0x800;
-            pl->savedRot.x = 0;
-            pl->savedRot.z = 0;
-            pl->f448 = 0;
-            pl->fBD |= 0x10;
-            pl->savedFix.x = (s32)((u32)pl->savedPos.x << 0x10);
-            pl->savedFix.y = (s32)((u32)pl->savedPos.y << 0x10);
-            pl->savedFix.z = (s32)((u32)pl->savedPos.z << 0x10);
-            obj->f05 = 0;
-            obj->f07 = 0;
-            obj->f04 += 1;
+            *(u32 *)((u8 *)ctl + 0xA4) = PS1_A(D_8012F144); /* PS1-layout: fA4..fA7 as one word */
+            STG_SET_BYTE_QUAD(ctl->f0C, ctl->f0D, ctl->f0E, ctl->f0F, 0, 0, 0, 0); /* f0C..f0F cleared as one word */
+            player->kind = 3;
+            player->f09 = 1;
+            player->savedPos.x = 0x400;
+            player->savedPos.y = -1;
+            player->savedPos.z = 0x1900;
+            player->savedRot.y = 0x800;
+            player->savedRot.x = 0;
+            player->savedRot.z = 0;
+            player->f448 = 0;
+            player->fBD |= 0x10;
+            player->savedFix.x = (s32)((u32)player->savedPos.x << 0x10);
+            player->savedFix.y = (s32)((u32)player->savedPos.y << 0x10);
+            player->savedFix.z = (s32)((u32)player->savedPos.z << 0x10);
+            ctl->f05 = 0;
+            ctl->f07 = 0;
+            ctl->f04 += 1;
             func_8001EC0C();
             func_8001F070();
         }
@@ -1407,13 +1403,11 @@ void Stg_step_intro_actor_motion(StgRec *record);
 void func_8001F1DC(void);
 void func_8005D7C0(void);
 
-/* Phase handler of the intro scene (record phase f04, sub-phase f05): 0 steps the player record's phase, 1 resets the scene state and sets mask 0x20 of the player's fBD,
- * 2 runs the script step (Stg_step_intro_player_walk) and the move step (Stg_step_intro_actor_motion) every call and goes on once the scene's f06 is 1, 3 waits for func_8001D878() to be nonzero, then stands the player and the part
- * at their start positions (the player at (-0x200, -1, 0x1900) facing 0x940, the part at (-0x1C0, -1, 0x1978)), 4 calls the function at
- * +4 of the block at +0xA4 with the scene, only when f08 is not 0xFF, and goes on once its f06 is 1 (when f08 is 0xFF it skips the call and goes on at once). A nonzero func_8001DE84() sets f06 = 1 at entry, which the step functions read. */
-void func_80102BDC(StgRec *scene) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    PL_WORK *pl2; /* a second name for the player record (permuter): it moves the load of f00 above the f448 store */
+/* Coordinates the intro player walk and actor motion. The late phase
+ * restores both poses and waits on the next scene callback. */
+void Stg_step_intro_scene_phase(StgRec *scene) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player_pose; /* a second name for the player record (permuter): it moves the load of f00 above the f448 store */
     StgRec *actor; /* the part the intro moves (the object at f24) */
 
     if (func_8001DE84() != 0) {
@@ -1421,12 +1415,12 @@ void func_80102BDC(StgRec *scene) {
     }
     switch (scene->f05) {
     case 0:
-        pl->f09 += 1;
+        player->f09 += 1;
         scene->f05 += 1;
         break;
     case 1:
         func_8005D7C0();
-        pl->fBD |= 0x20;
+        player->fBD |= 0x20;
         scene->f06 = 0;
         scene->state = 0;
         scene->f0B = 0;
@@ -1445,21 +1439,21 @@ void func_80102BDC(StgRec *scene) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(D_8012F154);
             *(u32 *)((u8 *)scene + 0xA4) = PS1_A(D_8012F3B8); /* PS1-layout: fA4..fA7 as one word */
-            pl->kind = 3;
-            pl->f09 = 1;
-            pl->savedPos.x = -0x200;
-            pl->savedPos.z = 0x1900;
-            pl->savedRot.y = 0x940;
-            pl->f00 &= 0xFD;
-            pl2 = pl;
-            pl->savedPos.y = -1;
-            pl2->savedRot.x = 0;
-            pl2->savedRot.z = 0;
-            pl->f448 = 0x30;
-            pl2->fBD |= 0x10;
-            pl->savedFix.x = (s32)((u32)pl->savedPos.x << 0x10);
-            pl->savedFix.y = (s32)((u32)pl->savedPos.y << 0x10);
-            pl->savedFix.z = (s32)((u32)pl2->savedPos.z << 0x10);
+            player->kind = 3;
+            player->f09 = 1;
+            player->savedPos.x = -0x200;
+            player->savedPos.z = 0x1900;
+            player->savedRot.y = 0x940;
+            player->f00 &= 0xFD;
+            player_pose = player;
+            player->savedPos.y = -1;
+            player_pose->savedRot.x = 0;
+            player_pose->savedRot.z = 0;
+            player->f448 = 0x30;
+            player_pose->fBD |= 0x10;
+            player->savedFix.x = (s32)((u32)player->savedPos.x << 0x10);
+            player->savedFix.y = (s32)((u32)player->savedPos.y << 0x10);
+            player->savedFix.z = (s32)((u32)player_pose->savedPos.z << 0x10);
             actor = PS1_P(StgRec, scene->f24);
             actor->pos.x = -0x1C0;
             actor->pos.z = 0x1978;
@@ -1560,7 +1554,7 @@ finish:
 
 extern u16 D_800C0F96[];
 
-/* Phase 2 of func_80102BDC steers the player with scripted pad masks.
+/* Phase 2 of Stg_step_intro_scene_phase steers the player with scripted pad masks.
  * Save the pose at each waypoint, then wait for the player and the linked actor
  * to finish before queuing the next CD chunk. Each waypoint advances its own
  * state so cc1 keeps the three pose-save blocks separate. */
@@ -2662,16 +2656,11 @@ void Stg_step_raid_dialogue_actor_1(StgHdlRec *handler) {
     }
 }
 
-/* Per-frame function, switch on f2 (advanced by one per step). Acts on the D_8013803C record cb: each step waits for
-   Sce_flag_test(0x60C) (steps 1, 3, 4, 6) or for mask 0x08000000 of D_80098A58 to clear (2, 5, 7) and sets cb f09 and clears
-   cb f0A/f0B. 1: f09 = 1, func_8001DCD0(0x60C), func_80053A08(0, 7). 2: f09 = 0, func_8001DA8C(0x60B). 3: f09 = 2, f0C halfword
-   = 0x20, mask 0x02 of f0F cleared, func_8001DCD0(0x60C). 4: f09 = 2, f0C halfword = 0x800, mask 0x02 of f0F set, func_8001DCD0(0x60C),
-   func_80053A08(0, 0xC). 5: f09 = 0, func_8001DA8C(0x60A). 6: f09 = 2, f0C halfword = 0x20, mask 0x02 of f0F set,
-   func_8001DCD0(0x60C), func_80053A08(0, 0xE). 7: f09 = 2, f0C halfword = 0x20, mask 0x02 of f0F cleared, func_8001DA8C(0x61D).
-   0 and 8: only step 0 advances. */
-void func_80104E08(StgHdlRec *h) {
+/* Advances the linked raid actor between dialogue and pose cues.
+ * Steps wait for flag 0x60C or for the previous message to close. */
+void Stg_step_raid_dialogue_actor_2(StgHdlRec *h) {
     StgFx *effect = (StgFx *)h; /* PS1-layout */
-    TitleCtl *cb = PS1_P(TitleCtl, D_8013803C);
+    TitleCtl *actor = PS1_P(TitleCtl, D_8013803C);
 
     /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
     switch ((s8)effect->f2) {
@@ -2680,8 +2669,8 @@ void func_80104E08(StgHdlRec *h) {
         break;
     case 1:
         if (Sce_flag_test(0x60C) != 0) {
-            cb->f09 = 1;
-            STG_SET_BYTE_PAIR(cb->f0A, cb->f0B, 0, 0);
+            actor->f09 = 1;
+            STG_SET_BYTE_PAIR(actor->f0A, actor->f0B, 0, 0);
             func_8001DCD0(0x60C);
             func_80053A08(0, 7);
             effect->f2++;
@@ -2689,28 +2678,28 @@ void func_80104E08(StgHdlRec *h) {
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            cb->f09 = 0;
-            STG_SET_BYTE_PAIR(cb->f0A, cb->f0B, 0, 0);
+            actor->f09 = 0;
+            STG_SET_BYTE_PAIR(actor->f0A, actor->f0B, 0, 0);
             func_8001DA8C(0x60B);
             effect->f2++;
         }
         break;
     case 3:
         if (Sce_flag_test(0x60C) != 0) {
-            cb->f09 = 2;
-            STG_SET_BYTE_PAIR(cb->f0A, cb->f0B, 0, 0);
-            *(u16 *)((u8 *)cb + 0xC) = 0x20; /* PS1-layout: halfword view of f0C */
-            *((u8 *)cb + 0xF) &= 0xFD; /* PS1-layout: top byte of f0C */
+            actor->f09 = 2;
+            STG_SET_BYTE_PAIR(actor->f0A, actor->f0B, 0, 0);
+            *(u16 *)((u8 *)actor + 0xC) = 0x20; /* PS1-layout: halfword view of f0C */
+            *((u8 *)actor + 0xF) &= 0xFD; /* PS1-layout: top byte of f0C */
             func_8001DCD0(0x60C);
             effect->f2++;
         }
         break;
     case 4:
         if (Sce_flag_test(0x60C) != 0) {
-            cb->f09 = 2;
-            STG_SET_BYTE_PAIR(cb->f0A, cb->f0B, 0, 0);
-            *(u16 *)((u8 *)cb + 0xC) = 0x800; /* PS1-layout: halfword view of f0C */
-            *((u8 *)cb + 0xF) |= 2; /* PS1-layout: top byte of f0C */
+            actor->f09 = 2;
+            STG_SET_BYTE_PAIR(actor->f0A, actor->f0B, 0, 0);
+            *(u16 *)((u8 *)actor + 0xC) = 0x800; /* PS1-layout: halfword view of f0C */
+            *((u8 *)actor + 0xF) |= 2; /* PS1-layout: top byte of f0C */
             func_8001DCD0(0x60C);
             func_80053A08(0, 0xC);
             effect->f2++;
@@ -2718,18 +2707,18 @@ void func_80104E08(StgHdlRec *h) {
         break;
     case 5:
         if (!(D_80098A58 & 0x08000000)) {
-            cb->f09 = 0;
-            STG_SET_BYTE_PAIR(cb->f0A, cb->f0B, 0, 0);
+            actor->f09 = 0;
+            STG_SET_BYTE_PAIR(actor->f0A, actor->f0B, 0, 0);
             func_8001DA8C(0x60A);
             effect->f2++;
         }
         break;
     case 6:
         if (Sce_flag_test(0x60C) != 0) {
-            cb->f09 = 2;
-            STG_SET_BYTE_PAIR(cb->f0A, cb->f0B, 0, 0);
-            *(u16 *)((u8 *)cb + 0xC) = 0x20; /* PS1-layout: halfword view of f0C */
-            *((u8 *)cb + 0xF) |= 2; /* PS1-layout: top byte of f0C */
+            actor->f09 = 2;
+            STG_SET_BYTE_PAIR(actor->f0A, actor->f0B, 0, 0);
+            *(u16 *)((u8 *)actor + 0xC) = 0x20; /* PS1-layout: halfword view of f0C */
+            *((u8 *)actor + 0xF) |= 2; /* PS1-layout: top byte of f0C */
             func_8001DCD0(0x60C);
             func_80053A08(0, 0xE);
             effect->f2++;
@@ -2737,10 +2726,10 @@ void func_80104E08(StgHdlRec *h) {
         break;
     case 7:
         if (!(D_80098A58 & 0x08000000)) {
-            cb->f09 = 2;
-            STG_SET_BYTE_PAIR(cb->f0A, cb->f0B, 0, 0);
-            *(u16 *)((u8 *)cb + 0xC) = 0x20; /* PS1-layout: halfword view of f0C */
-            *((u8 *)cb + 0xF) &= 0xFD; /* PS1-layout: top byte of f0C */
+            actor->f09 = 2;
+            STG_SET_BYTE_PAIR(actor->f0A, actor->f0B, 0, 0);
+            *(u16 *)((u8 *)actor + 0xC) = 0x20; /* PS1-layout: halfword view of f0C */
+            *((u8 *)actor + 0xF) &= 0xFD; /* PS1-layout: top byte of f0C */
             func_8001DA8C(0x61D);
             effect->f2++;
         }

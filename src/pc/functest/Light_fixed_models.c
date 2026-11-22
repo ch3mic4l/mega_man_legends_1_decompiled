@@ -8,10 +8,10 @@
  *      D_8009885D, D_80098861; row 2 = D_8009885A, D_8009885E, D_80098862;
  *   4. six times, for the word w at 0x801F6048 + 4*k (k = 0..5, in this order): the header address a = w & 0xFFFFFF (a KUSEG address: the top byte of the word is dropped);
  *      the header word h = the word at a; the size byte s = h & 0xFF; c = (h & 0x3F00) >> 7 (twice the count field, an even number up to 126); the items are at
- *      a + s*4 + 4 + 8*i for i = 0, 1, ... while 2*i < c, that is count-field times; func_8003A918(item address) for each, in order.
+ *      a + s*4 + 4 + 8*i for i = 0, 1, ... while 2*i < c, that is count-field times; Light_bake_item_faces(item address) for each, in order.
  *
  * Two independent expectations: (1) `asm_model()`, the asm's loads and calls in its order (the list loop as the asm counts it: j += 2 against c); (2) `construct()`, from the
- * description above (a nested loop over the lists and the count field). The calls are recorded by the generic hook (the three GTE set-ups are `ld --wrap`ped, func_8003A918 is
+ * description above (a nested loop over the lists and the count field). The calls are recorded by the generic hook (the three GTE set-ups are `ld --wrap`ped, Light_bake_item_faces is
  * a FUNCTEST_DOUBLES entry); the matrices are copied at the call, and the memory is compared before and after (nothing is written). Neither expectation calls the C. Synthetic
  * data in `ps1ram` at the symbols' offsets; every byte of the windows is a sentinel. */
 #include "functest.h"

@@ -22,7 +22,7 @@ void func_8010FB74(StgRec *);
 void func_8010FA58(StgRec *);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void func_8010E820(StgRec *);
+void Stg_leash_obj_hover(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
@@ -226,7 +226,7 @@ typedef struct {
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 typedef void StgFnV1(StgRec *, s32);
 extern u32 D_801170C4[];
-void func_8010B96C(ObjHdr *h);
+void Stg_actor_slot_run(ObjHdr *h);
 void func_8010C204(u8 *rec, u8 on);
 void func_8010C224(u8 *rec, u8 on);
 extern u32 D_801170CC[];
@@ -363,8 +363,9 @@ s32 func_8010E3A8(StgRec *rec) {
 extern u32 D_80117178[];
 
 /* Per-frame wrapper of the stage object D_80114348 names: keeps last frame's position, fix and turn (pos2, fix2, rot2), runs the state handler
- * D_80117178[f08], the shadow (func_8002C8CC, size 0xC) while flag bit 1 is set, and from the second frame on func_80032488. */
-void func_8010E4D8(ObjHdr *h) {
+ * D_80117178[f08], the shadow (func_8002C8CC, size 0xC) while flag bit 1 is set, and from the second frame on func_80032488.
+ * The leashed object's per-frame wrapper (entry of D_80114348): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
+void Stg_leash_obj_run(ObjHdr *h) {
     /* the record is viewed through a cast at each use (a StgRec * local copy of h: 12 differing lines, 240 -> 252 B) */
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
@@ -411,21 +412,23 @@ void Stg_leash_obj_init(StgRec *rec) {
     rec->f0B = 0;
 }
 
-/* f56 = (f56 + f66) & 0xFFF. Decrements sub.f4; when it reaches 0: f08 = 3 and f09 = 0. Then calls func_8010E820(rec). */
-void func_8010E6C8(StgRec *rec) {
+/* f56 = (f56 + f66) & 0xFFF. Decrements sub.f4; when it reaches 0: f08 = 3 and f09 = 0. Then calls Stg_leash_obj_hover(rec).
+ * Slot 1 of the leashed object's state table D_80117178: turns by f66 for the sub.f4 countdown, then slot 3 (Stg_leash_obj_return_home). */
+void Stg_leash_obj_wander(StgRec *rec) {
     rec->f56 = ((u16)rec->f56 + (u16)rec->f66) & 0xFFF;
     if (--rec->sub.f4 == 0) {
         rec->f08 = 3;
         rec->f09 = 0;
     }
-    func_8010E820(rec);
+    Stg_leash_obj_hover(rec);
 }
 
 s32 func_800302E4(u8 *, u8 *);
-void func_8010E8FC(StgRec *rec);
+void Stg_leash_obj_pick_wander(StgRec *rec);
 /* d = func_800302E4(&pos, the vector at +0x364) >> 7, stored at +0x350. f09 0: when d >= f0D and f0D != 0, f09++; otherwise reset (below). f09 1: f56 is advanced by
- * func_80031BEC toward the point at +0x364 (with f56 and f64, & 0xFFF); when d < 2 it resets: func_8010E8FC(rec), f08 = 1, f09 = 0. Always ends with func_8010E820(rec). */
-void func_8010E720(StgRec *rec) {
+ * func_80031BEC toward the point at +0x364 (with f56 and f64, & 0xFFF); when d < 2 it resets: Stg_leash_obj_pick_wander(rec), f08 = 1, f09 = 0. Always ends with Stg_leash_obj_hover(rec).
+ * Slot 3 of the leashed object's state table D_80117178: once it is f0D or more from home (+0x364) it turns back until it is there, then wanders again. */
+void Stg_leash_obj_return_home(StgRec *rec) {
     s32 d;
     s32 f0d;
     u8 step; /* codegen: the state byte copy; a 32-bit local gives 7 differing lines, 224 -> 220 B */
@@ -447,12 +450,12 @@ void func_8010E720(StgRec *rec) {
             break;
         }
 reset_state:
-        func_8010E8FC(rec);
+        Stg_leash_obj_pick_wander(rec);
         rec->f08 = 1;
         rec->f09 = 0;
         break;
     }
-    func_8010E820(rec);
+    Stg_leash_obj_hover(rec);
 }
 
 /* State 2 of the leashed object's table (slot 0 Stg_leash_obj_init): the release.
@@ -467,8 +470,9 @@ s32 func_80048DAC(StgPos *);
 /* A stage object keeps near the ground height func_80048E6C returns for it: it moves by its own step (f44, f46), and when func_80048DAC says it has left
  * (non-zero) the record is freed. Otherwise the height y at +0x16 is compared with the ground g: more than 0x64 above it, y drops to the ground plus a jitter
  * (0..7 table entries from the scratchpad's random halfword) less 0x64 and the step f46 is -0x10; more than 0x190 below it, y rises to the ground plus the jitter
- * less 0x190 and f46 is 0x10; in between y only gets the jitter added. */
-void func_8010E820(StgRec *rec) {
+ * less 0x190 and f46 is 0x10; in between y only gets the jitter added.
+ * Called by Stg_leash_obj_wander and Stg_leash_obj_return_home: moves it by f44/f46 inside a height band over the ground; frees it once it leaves the area. */
+void Stg_leash_obj_hover(StgRec *rec) {
     s32 ground;
     s16 g; /* the ground height narrowed to a halfword for the compares; the sum uses the raw result */
     s16 y; /* a halfword: as an s32 the compares and the sums change (17 listing lines) */
@@ -499,8 +503,9 @@ void func_8010E820(StgRec *rec) {
     rec->pos.y = y + jit;
 }
 
-/* Init from rand(): sub.f4 = (rand() & 0x7F) | 1, f46 = (rand() & 0xF) + 8, f66 = (rand() & 0xF) - 8. */
-void func_8010E8FC(StgRec *rec) {
+/* Init from rand(): sub.f4 = (rand() & 0x7F) | 1, f46 = (rand() & 0xF) + 8, f66 = (rand() & 0xF) - 8.
+ * Called by Stg_leash_obj_return_home: picks a random wander (count, rise step, turn step). */
+void Stg_leash_obj_pick_wander(StgRec *rec) {
     rec->sub.f4 = (rand() & 0x7F) | 1;
     rec->f46 = (rand() & 0xF) + 8;
     rec->f66 = (rand() & 0xF) - 8;
@@ -510,11 +515,12 @@ extern u32 D_80117198[];
 
 /* Per-frame wrapper of the stage object D_8011434C names: keeps last frame's position, fix and turn and fAC in fAD, runs the state handler
  * D_80117198[f08], func_80032488 from the second frame on, the shadow (size 0x30) while flag bit 1 is set, func_80051B68 outside state 7; in state 1
- * the point at +0x35C follows the position 0x1E lower; the word at +0x354 is cleared every frame. */
-void func_8010E950(ObjHdr *h) {
+ * the point at +0x35C follows the position 0x1E lower; the word at +0x354 is cleared every frame.
+ * The walker's per-frame wrapper (the one entry of its kind table): runs its eight-entry state table D_80117198 (slot 0 Stg_walker_init, slot 1 Stg_walker_step, slot 4 Stg_intro_step). */
+void Stg_walker_run(ObjHdr *h) {
     StgTail348 *s;
 
-    /* codegen: the record is viewed through a cast at each use, as in func_8010E4D8 (a StgRec * local: 3 differing lines) */
+    /* codegen: the record is viewed through a cast at each use, as in Stg_leash_obj_run (a StgRec * local: 3 differing lines) */
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;

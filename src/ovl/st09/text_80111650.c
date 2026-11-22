@@ -54,12 +54,12 @@ void func_801063A4(StgRec *arg0);
 u8 *func_80031618(void);
 s32 func_8004B414(u8 *rec);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
-void func_80106424(StgRec *arg0);
+void St09_step_actor_impact_lunge(StgRec *arg0);
 extern u8 D_8011DF08[];
 s32 func_80106C44(StgRec *arg0);
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_8011DF18[];
-void func_801076FC(StgRec *arg0);
+void Stg_actor_with_children_step(StgRec *arg0);
 extern u32 D_8011DF34[];
 void func_80107CDC(ObjHdr *h);
 void func_80108098(StgRec *h);
@@ -71,11 +71,11 @@ extern u8 D_8011DFB8[];
 s32 Stg_react_pick_weighted(StgRec *arg0);
 extern u32 D_8011DFBC[];
 typedef void StgFnV1(StgRec *, s32);
-void func_80109ED4(ObjHdr *h);
+void Stg_actor_slot_run(ObjHdr *h);
 s32 func_8003648C(void *arg0, u8 *arg1);
 extern u32 D_8011DFC4[];
 typedef void StgU8Fn(u8 *);
-void func_8010A574(StgRec *arg0, s32 arg1);
+void Stg_interactive_object_run(StgRec *arg0, s32 arg1);
 void func_8010A9B0(u8 *arg0);
 void func_8010B998(u8 *arg0);
 void func_8010BE0C(StgRec *arg0);
@@ -799,8 +799,9 @@ s32 Stg_take_hit_mark_children(StgRec *r) {
 void func_80051BAC(u8 *);
 extern u32 D_8011E2A8[];
 
-/* Per-frame wrapper: calls the handler D_8011E2A8[f08] with the record; when f03 mask 1 is clear, f0F + 1, and in every case f0F = 0 when it is 6; copies the halfwords at +0x90/+0x92/+0x94 into an 8-byte source and, with f03 mask 1 clear, calls func_800341BC (mode 0x4000 when state != 0, otherwise 0x8000, 0x20, f01, the +0x9C area) and func_80051BAC; ends with func_8002C8CC(0x3C, 0x200, 0). */
-void func_80112B5C(ObjHdr *h) {
+/* Per-frame wrapper: calls the handler D_8011E2A8[f08] with the record; when f03 mask 1 is clear, f0F + 1, and in every case f0F = 0 when it is 6; copies the halfwords at +0x90/+0x92/+0x94 into an 8-byte source and, with f03 mask 1 clear, calls func_800341BC (mode 0x4000 when state != 0, otherwise 0x8000, 0x20, f01, the +0x9C area) and func_80051BAC; ends with func_8002C8CC(0x3C, 0x200, 0).
+ * The throwable object's per-frame wrapper: runs its five-entry handler row D_8011E2A8 (slot 0 Stg_throwable_launch). */
+void Stg_throwable_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u16 src[4]; /* the 8-byte position source func_800341BC reads: x, y, z and one unwritten halfword */
 
@@ -965,8 +966,9 @@ hit:
     rec->f76 = 0;
 }
 
-/* Removal step: copies the halfwords at +0x1E/+0x22/+0x26 into pos and the +0x90/+0x92/+0x94 halfwords, f88 = 0x3D48000E, f8C = 0x2C808080, bytes +0x96/+0x97 looked up by f0F (D_8011E278 pair, or D_8011E290 pair when f03 mask 0x80 is set), halfword +0x98 = 0x20, asks func_80031618 for an effect record (func_8011396C only when it gets one), then in any case f00 = 0 and frees the record with func_800318D8. */
-void func_801130F0(StgRec *r) {
+/* Removal step: copies the halfwords at +0x1E/+0x22/+0x26 into pos and the +0x90/+0x92/+0x94 halfwords, f88 = 0x3D48000E, f8C = 0x2C808080, bytes +0x96/+0x97 looked up by f0F (D_8011E278 pair, or D_8011E290 pair when f03 mask 0x80 is set), halfword +0x98 = 0x20, asks func_80031618 for an effect record (func_8011396C only when it gets one), then in any case f00 = 0 and frees the record with func_800318D8.
+ * Slot 2 of the throwable's handler row D_8011E2A8: ends the object with its break effect and frees the record. */
+void Stg_throwable_break(StgRec *r) {
     /* unused frame slot shared with the sibling functions Stg_state_tint_step, func_8010EA34, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 unused_frame_words[4]; /* unused: the original's frame has these 16 bytes */
     u32 x, y, z;
@@ -1031,9 +1033,10 @@ STATIC_ASSERT(STG_OFF(St09ProjectileRec, pos2) == 0x2C, st09_projectile_pos2);
 STATIC_ASSERT(STG_OFF(St09ProjectileRec, fix2) == 0x34, st09_projectile_fix2);
 STATIC_ASSERT(STG_OFF(St09ProjectileRec, draw_pos) == 0x90, st09_projectile_draw_pos);
 
-/* Responds to incoming hit flags, updates the projectile's motion and draw position, and flickers before timing out. */
+/* Responds to incoming hit flags, updates the projectile's motion and draw position, and flickers before timing out.
+ * The st09 copy of st00 Stg_step_launched_object_blink_out (identical asm). */
 /* FAKEMATCH(D12, edited body): identical hit arms preserve the cross-jump order (refused 2026-11-02, F2 ruling 2026-11-18). */
-void func_801131FC(StgRec *r) {
+void Stg_step_launched_object_blink_out(StgRec *r) {
     u32 f = r->f9C;
     StgFx *fx;
     s32 c; /* projectile age from f0D */
@@ -1070,7 +1073,7 @@ void func_801131FC(StgRec *r) {
     }
     r->f9C = 0;
     if (r->f44 != 0 || r->f46 != 0 || r->f48 != 0) {
-        /* The initializer clears frame and func_80112B5C wraps it at six. */
+        /* The initializer clears frame and Stg_throwable_run wraps it at six. */
         if (r->f03 & 0x80) {
             ((St09ProjectileRec *)r)->draw_pos.u = D_8011E290[((St09ProjectileRec *)r)->frame * 2];
             ((St09ProjectileRec *)r)->draw_pos.v = D_8011E290[((St09ProjectileRec *)r)->frame * 2 + 1];
@@ -1110,8 +1113,9 @@ hit:
     func_800318D8((u8 *)r);
 }
 
-/* Setup step: f88 = 0x3D48000E, f8C = 0x2C808080, f7C = 0, byte +0x76 = 0, func_80030150 on the fix/pos pair, the position stored to +0x90/+0x92/+0x94 (y - 0x10), pos and fix copied to pos2/fix2, bytes +0x96/+0x97 looked up by f0F (D_8011E278 pair, or the D_8011E290 pair when f03 mask 0x80 is set), halfword +0x98 = 0x20, f00 |= 2. */
-void func_80113490(StgRec *r) {
+/* Setup step: f88 = 0x3D48000E, f8C = 0x2C808080, f7C = 0, byte +0x76 = 0, func_80030150 on the fix/pos pair, the position stored to +0x90/+0x92/+0x94 (y - 0x10), pos and fix copied to pos2/fix2, bytes +0x96/+0x97 looked up by f0F (D_8011E278 pair, or the D_8011E290 pair when f03 mask 0x80 is set), halfword +0x98 = 0x20, f00 |= 2.
+ * Slot 4 of the throwable's handler row D_8011E2A8: holds the object still, refreshing its sprite fields at its position. */
+void Stg_throwable_draw_still(StgRec *r) {
     /* unused frame slot shared with the sibling functions Stg_state_tint_step, func_8010EA34, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 unused_frame_words[4]; /* unused: the original's frame has these 16 bytes */
 

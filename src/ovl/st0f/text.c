@@ -186,14 +186,15 @@ void func_80100460(s32 *hdr) {
     }
 }
 
-/* When f04 is 0 or 1, sets f04 to 0xFF; calls nothing. */
-void func_801004AC(s32 *h) {
-    StgRec *rec = (StgRec *)h;
-    s32 v;
+/* Finishes the City Hall scene from phase 0 or 1 by setting
+ * the terminal phase marker. */
+void St0f_step_finish_scene_phase(s32 *header) {
+    StgRec *rec = (StgRec *)header;
+    s32 phase;
 
-    v = rec->f04;
-    if (v < 2) {
-        if (v >= 0) {
+    phase = rec->f04;
+    if (phase < 2) {
+        if (phase >= 0) {
             rec->f04 = 0xFF;
         }
     }

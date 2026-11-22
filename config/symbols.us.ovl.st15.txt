@@ -36,3 +36,6 @@ St15_step_clip_01_bobbing_actor = 0x80101C90; // type:func
 St15_step_clip_00_bobbing_actor = 0x80101E80; // type:func
 St15_step_timed_epilogue_transitions = 0x801008BC; // type:func
 St15_step_epilogue_exit = 0x80100B34; // type:func
+St15_cue_step_first_actor_phases_2_and_3 = 0x801004EC; // type:func
+St15_cue_request_1_and_enable_actor_trio = 0x8010031C; // type:func
+St15_step_spinning_actor = 0x80101FA4; // type:func

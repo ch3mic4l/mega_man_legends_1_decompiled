@@ -381,7 +381,7 @@ void Game_play_state(GameRec *rec) {
     }
 }
 
-void func_800175D8(void);
+void Stack_switch_scratchpad(void);
 void Game_format_play_time(void);
 void Actor_step_pool_C0(void);
 void Player_step_input(void);
@@ -392,7 +392,7 @@ void func_80016FD4(void);
 void Actor_step_pool_60(void);
 void func_800172F4(void);
 void Actor_step_pool_E0(void);
-void func_80051BE4(void);
+void Contact_run_queue(void);
 void Player_records_update(void);
 void Actor_step_pool_10(void);
 void Effect_step_main_pool(void);
@@ -403,7 +403,7 @@ void Map_step_stage_marker(void);
 void Scene_draw_step(void);
 void Backdrop_draw_layers(void);
 void Actor_draw_all(void);
-void func_800175FC(void);
+void Stack_restore_scratchpad(void);
 void Model_draw_jointed_pools(void);
 extern u32 D_800A4D40[]; /* the big ordering tables, 0x4000 bytes each, one per buffer */
 extern u32 D_80098934[]; /* address of the current display buffer (its ordering table slots start at +0x70) */
@@ -415,7 +415,7 @@ void Game_step_frame(void) {
     u32 buffer_index;
     GameDB *display;
 
-    func_800175D8();
+    Stack_switch_scratchpad();
     Game_format_play_time();
     Actor_step_pool_C0();
     Player_step_input();
@@ -426,7 +426,7 @@ void Game_step_frame(void) {
     Actor_step_pool_60();
     func_800172F4();
     Actor_step_pool_E0();
-    func_80051BE4();
+    Contact_run_queue();
     Player_records_update();
     Actor_step_pool_10();
     Effect_step_main_pool();
@@ -437,7 +437,7 @@ void Game_step_frame(void) {
     Scene_draw_step();
     Backdrop_draw_layers();
     Actor_draw_all();
-    func_800175FC();
+    Stack_restore_scratchpad();
     Model_draw_jointed_pools();
     buffer_index = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
     display = PS1_P(GameDB, D_80098934[0]);
@@ -1212,18 +1212,18 @@ void Actor_step_pool_E0(void) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. The
  * original saves the stack pointer in D_80098B44 and switches to the scratchpad stack (0x1F800400); C cannot say that, so the native build
- * stays on its own stack. Its partner func_800175FC restores it; both are empty here. */
-void func_800175D8(void) {
+ * stays on its own stack. Its partner Stack_restore_scratchpad restores it; both are empty here. */
+void Stack_switch_scratchpad(void) {
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_800175D8);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", Stack_switch_scratchpad);
 #endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. See
- * func_800175D8: the stack switch is not done natively. */
-void func_800175FC(void) {
+ * Stack_switch_scratchpad: the stack switch is not done natively. */
+void Stack_restore_scratchpad(void) {
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_800175FC);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", Stack_restore_scratchpad);
 #endif

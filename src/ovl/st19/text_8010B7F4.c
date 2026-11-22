@@ -194,7 +194,7 @@ void func_80104E94(StgRec *arg0);
 void func_80104F04(StgRec *arg0);
 void func_800398F8();
 s32 func_8004B414(u8 *);
-void func_80104F34(StgRec *arg0);
+void St19_step_actor_fall_and_impact(StgRec *arg0);
 void func_8010514C(StgRec *);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
@@ -512,8 +512,9 @@ void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 /* The per-tick step: runs the state handler D_80118190[f08], keeps the record's +0x8C matrix current
  * (RotMatrixYXZ) and, by its f00 flags, calls func_80051B68 and func_8002C8CC.
- * The same function as st03's func_80111B64 (identical asm: tools/families.py). */
-void func_8010BE34(StgFx *fx_rec) {
+ * The same function as st03's Stg_facing_actor_run (identical asm: tools/families.py).
+ * Kind 1 of the two-entry kind table D_80118164 (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
+void Stg_facing_actor_run(StgFx *fx_rec) {
     VECTOR scale;
     MATRIX *mtx;
     s32 saved_f28;
@@ -683,8 +684,9 @@ u8 *Model_table_entry(u32, u32);
 /* Init: f00 |= 6, func_8002F9C4(rec, rec + 3), matrix words m[0..4] = 0x1000, 0, 0x1000, 0, 0x1000,
  * RotMatrixY(f0C << 10, m), f40 = 0x808080, f08++, f44 = Model_table_entry(f14, 0x10000). Then switch
  * on f03 (0..3): each case stores its own eight constant words with CUBE_W at offsets 0x00, 0x04,
- * 0x0C, 0x10, 0x18, 0x1C, 0x24, 0x28. */
-void func_8010C2A4(StgRec *r) {
+ * 0x0C, 0x10, 0x18, 0x1C, 0x24, 0x28.
+ * Slot 0 of the tile cube's seven-entry handler table D_8011822C (slots 1-4 wait, flatten, wait, restore; 5-6 no-ops). */
+void Stg_tile_cube_init(StgRec *r) {
     St05Cube *o = (St05Cube *)r;
 
     o->f00 |= 6;
@@ -744,8 +746,9 @@ void func_8010C2A4(StgRec *r) {
 
 s32 Map_cell_tile(s16 *);
 /* If Map_cell_tile(&f38) == Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) != 0: f0B = 0x18,
- * f08++. */
-void func_8010C55C(StgRec *r) {
+ * f08++.
+ * Slot 1 of the tile cube's handler table D_8011822C: waits until the player stands on the cube's tile with event 0x7B1 set. */
+void Stg_tile_cube_wait_event_set(StgRec *r) {
     s32 a = Map_cell_tile((s16 *)&r->f38);
     s32 b = Map_cell_tile(D_800B51C4);
 
@@ -761,8 +764,9 @@ extern u8 D_8011824A[13];
 extern u8 D_8011824B[13];
 /* A countdown on f0B that turns the record's +0x18 matrix (RotMatrixY) and offsets 4 entries by the
  * D_80118248 table; at 0 it advances the state.
- * The same function as st04's func_80108D18 (identical asm: tools/families.py). */
-void func_8010C5C8(StgRec *r) {
+ * The same function as st04's Stg_tile_cube_flatten (identical asm: tools/families.py).
+ * Slot 2 of the tile cube's handler table D_8011822C: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
+void Stg_tile_cube_flatten(StgRec *r) {
     s32 i;
     s32 tab;
     s32 ent;
@@ -799,8 +803,9 @@ void func_8010C5C8(StgRec *r) {
 }
 
 /* If Map_cell_tile(&f38) == Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) == 0: f0B = 0,
- * f08++. */
-void func_8010C6F0(StgRec *r) {
+ * f08++.
+ * Slot 3 of the tile cube's handler table D_8011822C: waits until the player stands on the cube's tile with event 0x7B1 clear. */
+void Stg_tile_cube_wait_event_clear(StgRec *r) {
     s32 tile;
 
     tile = Map_cell_tile((s16 *)&r->f38); /* PS1-layout */
@@ -812,8 +817,9 @@ void func_8010C6F0(StgRec *r) {
 
 /* The fade-in twin of func_80108D18: for 24 passes it steps f0B up, rebuilds the scaled Y rotation matrix at +0x18 and darkens the four
  * 12-byte colour entries behind +0x44 by the table's column bytes; once f0B reaches 24 it moves on to state 1.
- * The same function as st04's func_80108EAC (identical asm: tools/families.py). */
-void func_8010C75C(StgRec *r) {
+ * The same function as st04's Stg_tile_cube_restore (identical asm: tools/families.py).
+ * Slot 4 of the tile cube's handler table D_8011822C: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
+void Stg_tile_cube_restore(StgRec *r) {
     s32 i;
     s32 tab;
     s32 ent;
@@ -1677,15 +1683,15 @@ void Stg_award_a_turn(StgRec *obj) {
     }
 }
 
-u8 *func_80031734(void);
-/* Spawns a child record from func_80031734(): it copies rec's f00/f02 and f38 (raised by 0x50),
+u8 *Pool_take_classE0_object(void);
+/* Spawns a child record from Pool_take_classE0_object(): it copies rec's f00/f02 and f38 (raised by 0x50),
  * links back to rec through the word at +0x44 and starts at state 2. rec then moves to state 1,
  * resets its matrix at +0x18 to the identity and turns it about Y by (s8)f0F * 64.
  * Nothing happens when no record is free. */
 void Stg_award_a_part_spawn(StgRec *rec) {
     StgRec *child;
 
-    child = (StgRec *)func_80031734();
+    child = (StgRec *)Pool_take_classE0_object();
     if (child != NULL) {
         /* Carry Q1: allocator-returned child may alias rec; asm reads f00 before
          * its independent child f03 store, so this direct assignment goes first. */

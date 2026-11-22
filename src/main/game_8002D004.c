@@ -169,8 +169,8 @@ s32 func_8002D404(u32 value, s32 remainder_scale, s32 quotient_scale, u32 diviso
 
 extern u32 D_800BE6D8[]; /* the queued effect records (addresses; 256 entries) */
 
-/* Takes the next 0x28-byte primitive (the cursor at scratchpad 0x70, a PS1 address) for an effect record, queues its address in D_800BE6D8 for func_8002D50C and returns
- * it; 0 when the queue (count D_800988FC) already holds 0x100. The queue is drawn and emptied by func_8002D50C. */
+/* Takes the next 0x28-byte primitive (the cursor at scratchpad 0x70, a PS1 address) for an effect record, queues its address in D_800BE6D8 for Effect_draw_queued_sprites and returns
+ * it; 0 when the queue (count D_800988FC) already holds 0x100. The queue is drawn and emptied by Effect_draw_queued_sprites. */
 u32 *func_8002D464(void) {
     s32 count = D_800988FC;
     u32 *cursor;
@@ -209,7 +209,7 @@ u32 *Effect_take_line_primitive(void) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the line's RTPT consumes a third vertex left over on the original stack.
- * Supply a defined third vertex. Equivalence test: src/pc/functest/func_8002D50C.c. */
+ * Supply a defined third vertex. Equivalence test: src/pc/functest/Effect_draw_queued_sprites.c. */
 extern u8 D_800C0DC0[];
 
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
@@ -222,7 +222,7 @@ extern u8 D_800C0DC0[];
  * with the colour depth-cued through DPCS and the fog word at scratchpad 0xE0 or-ed into +0xC unless the flag word +0x20 has bit 3.
  * Any other type: the records' two vectors (+8/+0x10 and +0) are projected and the record becomes a line (tag length 4, linked at the mean depth / 16)
  * preceded by the two-word primitive at +0x14. */
-void func_8002D50C(void) {
+void Effect_draw_queued_sprites(void) {
     s32 mac[3];   /* MAC1..3 (a sprite), SZ1..3 (a line) */
     SVECTOR v[3]; /* the three corners for RTPT */
     s16 sxy[2];   /* SXY2: the projected position, then the first corner */
@@ -349,7 +349,7 @@ void func_8002D50C(void) {
 }
 #undef SPAD
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D50C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", Effect_draw_queued_sprites);
 #endif
 
 /* Consumes and clears the queued square count, projecting each record.
@@ -467,7 +467,9 @@ typedef struct { u32 w[2]; } Row8;
  * The two words are read first, then stored to a stack struct and copied from there as bytes, as the asm does; with the struct assignment `Row8 t = tbl[i]` the stack frame is allocated before the loads (2 differing lines, score 60). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-u8 *func_8002DD1C(u8 *dst, u32 table, s32 i) {
+/* Copies the 8-byte row `i` of the table at the PS1 address `table` to `dst` (any alignment) and returns `dst`; the overlays'
+ * packet builders (st00, st13, st17, st1b, st1e) copy a texture-coordinate row with it. */
+u8 *Table_copy_row8(u8 *dst, u32 table, s32 i) {
     Row8 *tbl = PS1_P(Row8, table);
     u32 t0 = tbl[i].w[0];
     u32 t1 = tbl[i].w[1];
@@ -479,7 +481,7 @@ u8 *func_8002DD1C(u8 *dst, u32 table, s32 i) {
     return dst;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002DD1C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", Table_copy_row8);
 #endif
 
 typedef struct { u8 b[4]; } Bytes4; /* byte-aligned: copied with lwl/lwr/swl/swr */
@@ -535,7 +537,7 @@ void func_8002DE34(s32 (*table)[4], s32 row, s32 *src) {
  * Model_draw_jointed_unflagged: 4 records below JOINTREC_A_END, then 16 below JOINTREC_B_END, each sweep highest first. No caller in the PS1 image. The original builds
  * both end addresses as lui/ori pairs that cc1 folds into lui/addiu (docs/hard-m7-lane4d.md), the only difference. */
 void Model_draw_jointed_unflagged(u8 *obj);
-void func_8002DE5C(void) {
+void Model_draw_jointed_pools_unflagged(void) {
     u8 *rec;
     s32 n;
 
@@ -557,7 +559,7 @@ void func_8002DE5C(void) {
     } while (n != 0);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002DE5C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", Model_draw_jointed_pools_unflagged);
 #endif
 
 #ifdef NON_MATCHING
@@ -565,7 +567,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002DE5C);
  * 29 lines, 645 before gte_swc2_mac and the call's add order). Left: one instruction of the fog-table load. The original reads D_800C0DC0[idx]
  * as `lui $at; ori $at, 0xDC0; addu $at, $at, idx; lbu 0($at)`, an assembler expansion through $at with the low half by ori, which cc1 2.7.2 and
  * maspsx (any --aspsx-version) never emit: the symbol form gives `lui $at, %hi; addu; lbu %lo($at)` (one instruction short), an absolute address
- * the GNU as form `addu $at, idx, $at`. It is the only such load in main, and its caller func_8002DE5C keeps `lui/ori` address pairs that
+ * the GNU as form `addu $at, idx, $at`. It is the only such load in main, and its caller Model_draw_jointed_pools_unflagged keeps `lui/ori` address pairs that
  * cc1 folds (docs/hard-m7-lane4d.md): most likely this object was assembled by an older aspsx. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 extern u8 D_800C0DC0[]; /* a 32-entry byte table (the fog factor by depth) */
@@ -578,7 +580,7 @@ typedef struct {
 } JointOfsB;
 PS1_LAYOUT(JointOfsB, 0x4A0);
 
-/* The jointed model drawer of the 0x560-byte records func_8002DE5C walks (PS1-layout; +0x0C the position vector, +0x80 the address of the
+/* The jointed model drawer of the 0x560-byte records Model_draw_jointed_pools_unflagged walks (PS1-layout; +0x0C the position vector, +0x80 the address of the
  * table of model block addresses (words +0x70 near, +0x74 mid, +0x78 far), +0x138 the joint matrices (0x20 apart), +0x438 each joint's offset
  * vector (8 apart), +0x43E its colour, +0x55E the base colour, +0x4F9 the joint count, +0x4F8 / +0x4FB the model block index and the skip flag
  * of each joint (4 apart)). Model_draw_jointed's body without the record's flag byte (no on-screen bit, no always-draw bypass), with no mid-to-far
@@ -892,7 +894,7 @@ u8 *func_80031498(void);
 u8 *func_80031518(void);
 u8 *func_80031618(void);
 u8 *Pool_take_classC0_object(void);
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 
 /* One 0x14-byte entry of a stage's spawn list: the first byte (-1 ends the list), the kind (0x00 a player, 0x20..0xE0 an object pool), a
  * halfword whose low byte is the entry's selector and high byte the player index, a halfword, a byte, a word and a position (x, y, z, pad). */
@@ -1016,7 +1018,7 @@ void func_8002EA50(u8 *list, s32 place) {
             }
             break;
         case 0xE0:
-            s = func_80031734();
+            s = Pool_take_classE0_object();
             if (s != 0) {
                 Spawn_head(s, r);
                 /* PS1-layout: +0x38 the vector, +0x1C..+0x20 its halfwords */
@@ -1383,25 +1385,25 @@ void Pool_shift_short_position(u8 *slot, s16 *offset) {
     *(u16 *)(slot + 0x18) += offset[2]; /* PS1-layout */
 }
 
-s32 func_8002FA38(u8 *rec, u32 table, u8 *key);
+s32 Table_lookup_entry(u8 *rec, u32 table, u8 *key);
 
-/* One-call wrapper: calls func_8002FA38(rec, ENTRY_TABLE_STAGE, key). */
+/* One-call wrapper: calls Table_lookup_entry(rec, ENTRY_TABLE_STAGE, key). */
 void func_8002F9C4(u8 *rec, u8 *key) {
-    func_8002FA38(rec, ENTRY_TABLE_STAGE, key);
+    Table_lookup_entry(rec, ENTRY_TABLE_STAGE, key);
 }
 
 /* The entry lookup func_8002FA38 over the table at ENTRY_TABLE_ALT (the wrapper st05's St05_init_landing_actor uses for a stage object whose byte +3 is 1). */
 void func_8002F9EC(u8 *rec, u8 *key) {
-    func_8002FA38(rec, ENTRY_TABLE_ALT, key);
+    Table_lookup_entry(rec, ENTRY_TABLE_ALT, key);
 }
 
-/* The entry lookup func_8002FA38 over the table at ENTRY_TABLE_SUPPORT (the wrapper the SUPPORT screen's weapon list uses, one call for each of its forty records). */
+/* The entry lookup Table_lookup_entry over the table at ENTRY_TABLE_SUPPORT (the wrapper the SUPPORT screen's weapon list uses, one call for each of its forty records). */
 void func_8002FA10(void *rec, void *key) {
-    func_8002FA38(rec, ENTRY_TABLE_SUPPORT, key);
+    Table_lookup_entry(rec, ENTRY_TABLE_SUPPORT, key);
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: native test src/pc/functest/func_8002FA38.c. This C matches, but two of its forms wait for a ruling: `table += 4;` advanced before the call and used after it, and the store through MEMMAP_PTR(ENTRY_NOT_FOUND_TRAP). */
+/* FUNCTIONAL: native test src/pc/functest/Table_lookup_entry.c. This C matches, but two of its forms wait for a ruling: `table += 4;` advanced before the call and used after it, and the store through MEMMAP_PTR(ENTRY_NOT_FOUND_TRAP). */
 void func_80017684(s32 *src, s32 *dst, s32 count);
 
 typedef struct {
@@ -1421,7 +1423,7 @@ PS1_LAYOUT(EntryRec, 16);
  * +4 (+0x10) to rec +0xF8 and set rec +0x88 (the entry's +4), +0x90 (its +0xC), +0x9C (the word the entry's +8 points to) and +0xA0 (that
  * address + 4); 0x10 and 0x60 set +0x88; 0x80 and 0xE0 set +0x14; any other class only counts as found. Returns 1 for a hit; no hit
  * stores 0 to the trap address (the PS1 faults there) and returns 0. */
-s32 func_8002FA38(u8 *rec, u32 table, u8 *key) {
+s32 Table_lookup_entry(u8 *rec, u32 table, u8 *key) {
     s32 n = *PS1_P(u32, table);
     EntryRec *e;
     s32 cls;
@@ -1462,7 +1464,7 @@ s32 func_8002FA38(u8 *rec, u32 table, u8 *key) {
     return 0;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002FA38);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", Table_lookup_entry);
 #endif
 
 void func_80052528(s32 arg0);

@@ -2512,26 +2512,26 @@ void func_80104F04(StgRec *r) {
     }
 }
 
-void func_800398F8();
+void func_800398F8(s32, u32, u32, s16 *);
 s32 func_8004B414(u8 *);
 
-/* Calls func_8002FEA4(rec, 0, f46, 0) and adds f4E to f46. When func_8004B414(rec) & 0x3000 is
- * nonzero, func_8001A050(0x1B5, &pos), fAC = 2, f09++, func_800322A8(rec, 2, 0),
- * func_800398F8(0xF, 0x7D0, 0x1388, &pos), f334 = 0, pos.y += 0x120. */
-void func_80104F34(StgRec *r) {
-    StgPos *p;
+/* Fall step in D_80117A00[2]. Moves the actor vertically and adds acceleration.
+ * On vertical contact (mask 0x3000), plays the impact, starts clip 2, applies
+ * the distance effect and advances the actor phase. */
+void St19_step_actor_fall_and_impact(StgRec *actor) {
+    StgPos *impact_pos;
 
-    func_8002FEA4((u8 *)r, 0, r->f46, 0);
-    r->f46 = (s16) ((u16) r->f46 + (u16) r->f4E);
-    if (func_8004B414((u8 *)r) & 0x3000) {
-        p = &r->pos;
-        func_8001A050(0x1B5, p);
-        r->fAC = 2;
-        r->f09++;
-        func_800322A8((u8 *)r, 2, 0);
-        func_800398F8(0xF, 0x7D0, 0x1388, p);
-        r->f334 = 0;
-        r->pos.y = (s16) ((u16) r->pos.y + 0x120);
+    func_8002FEA4((u8 *)actor, 0, actor->f46, 0);
+    actor->f46 = ((u16) actor->f46 + (u16) actor->f4E);
+    if (func_8004B414((u8 *)actor) & 0x3000) {
+        impact_pos = &actor->pos;
+        func_8001A050(0x1B5, impact_pos);
+        actor->fAC = 2;
+        actor->f09++;
+        func_800322A8((u8 *)actor, 2, 0);
+        func_800398F8(0xF, 0x7D0, 0x1388, ((StgMotionArr *)actor)->pos.values);
+        actor->f334 = 0;
+        actor->pos.y = ((u16) actor->pos.y + 0x120);
     }
 }
 

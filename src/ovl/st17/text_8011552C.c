@@ -1638,67 +1638,62 @@ void St17_queue_scene_data_03(StgRec *scene) {
 extern u8 D_80121B18[];
 extern u8 D_80121F08[];
 
-/* Switch on f05 over a handler (word 1 of the table at fA4). Case 0 calls func_8001EC0C and, only
- * if func_8001D878() is nonzero, loads D_800BC7F0 and fA4 (D_80121B18, D_80121F08), calls
- * func_80017C30(1) and sets f05 = 1. Case 1 clears mask 0x80 of state and does f05++ only once
- * D_80098A72 is 0, and always falls through. Case 2 calls the handler; with mask 0x80 of state clear and mask
- * 0x01 set it sets state |= 2, calls func_80017C30(8), f05 = 0 and f04++; func_8001EC0C follows.
- * Case 3 calls only the handler and func_8001EC0C. Case 4 does the case 2 advance without state |=
- * 2 when f08 != 0xFF, or just f05 = 0 and f04++ when f08 == 0xFF, then func_8001EC0C. Afterwards
- * state |= 1 when func_8001DE84() is nonzero, and func_8001F070. */
-void func_80117EFC(StgRec *r) {
-    u8 st;
+/* Dispatch the scene-data 03 timeline after the CD request is ready.
+ * Start the timeline, wait for its readiness byte and service handler 1
+ * until the scene advances or the script reaches its end marker. */
+void St17_step_scene_data_03_timeline(StgRec *controller) {
+    u8 state;
 
-    switch (r->f05) {
+    switch (controller->f05) {
     case 0:
         func_8001EC0C();
         if (func_8001D878() != 0) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(D_80121B18);
-            ((StgHdlRec *)r)->fA4 = PS1_A(D_80121F08);
+            ((StgHdlRec *)controller)->fA4 = PS1_A(D_80121F08);
             func_80017C30(1);
-            r->f05 = 1;
+            controller->f05 = 1;
         }
         break;
     case 1:
         if (D_80098A72 == 0) {
-            r->state = r->state & 0x7F;
-            r->f05++;
+            controller->state = controller->state & 0x7F;
+            controller->f05++;
         }
         /* fall through */
     case 2:
-        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])(r);
-        st = r->state;
-        if (!(st & 0x80) && (st & 1)) {
-            r->state = st | 2;
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)controller)->fA4)[1])(controller);
+        state = controller->state;
+        if (!(state & 0x80) && (state & 1)) {
+            controller->state = state | 2;
             func_80017C30(8);
-            r->f05 = 0;
-            r->f04 = (u8) (r->f04 + 1);
+            controller->f05 = 0;
+            controller->f04 = controller->f04 + 1;
         }
         func_8001EC0C();
         break;
     case 3:
-        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])(r);
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)controller)->fA4)[1])(controller);
         func_8001EC0C();
         break;
     case 4:
-        if (r->f08 != 0xFF) {
-            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])(r);
-            st = r->state;
-            if (!(st & 0x80) && (st & 1)) {
+        if (controller->f08 != 0xFF) {
+            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)controller)->fA4)[1])(controller);
+            state = controller->state;
+            if (!(state & 0x80) && (state & 1)) {
                 func_80017C30(8);
-                r->f05 = 0;
-                r->f04 = (u8) (r->f04 + 1);
+                controller->f05 = 0;
+                controller->f04 = controller->f04 + 1;
             }
         } else {
-            r->f05 = 0;
-            r->f04 = (u8) (r->f04 + 1);
+            controller->f05 = 0;
+            controller->f04 = controller->f04 + 1;
         }
         func_8001EC0C();
         break;
     }
     if (func_8001DE84() != 0) {
-        r->state = r->state | 1;
+        controller->state = controller->state | 1;
     }
     func_8001F070();
 }
@@ -1769,11 +1764,12 @@ void St17_start_playable_scene_with_cue_B0(StgRec *scene) {
     }
 }
 
-/* When f10 == 1: the record at f24 gets f09 = 1 and the record at f28 gets f08 = 2. */
-void func_80118310(StgRec *obj) {
-    if (obj->f10 == 1) {
-        PS1_P(StgRec, obj->f24)->f09 = 1;
-        PS1_P(StgRec, obj->f28)->f08 = 2;
+/* Signals the two linked actors on cue 00 tick 1.
+ * The first link switches to substate 1 and the second to mode 2. */
+void St17_step_timeline_cue_00_signal_links(StgRec *scene) {
+    if (scene->f10 == 1) {
+        PS1_P(StgRec, scene->f24)->f09 = 1;
+        PS1_P(StgRec, scene->f28)->f08 = 2;
     }
 }
 
@@ -1840,11 +1836,10 @@ void St17_place_player_and_links_for_timeline(StgRec *scene) {
 }
 
 
-/* Switch on f10. Case 0x19 sets the player's f448 = 0x82 and calls func_80118B7C(3); case 0x23
- * calls func_80118B44(2) and func_80118B7C(1); case 0x2D calls func_80118B7C(3); case 0x41 calls
- * func_80118B7C(1). After the switch, always func_801189F0(record) and func_80118BB4(player). */
-void func_801184CC(StgRec *obj) {
-    switch (obj->f10) {
+/* Changes the two player script clips at the cue 02 ticks.
+ * Draws the fade and advances the player script cursors every call. */
+void St17_step_timeline_cue_02_player_scripts(StgRec *scene) {
+    switch (scene->f10) {
     case 0x19:
         ((PL_WORK *)D_800B51B0)->f448 = 0x82;
         func_80118B7C(3);
@@ -1860,7 +1855,7 @@ void func_801184CC(StgRec *obj) {
         func_80118B7C(1);
         break;
     }
-    func_801189F0(obj);
+    func_801189F0(scene);
     func_80118BB4((PL_WORK *)D_800B51B0);
 }
 
@@ -2231,60 +2226,56 @@ void St17_queue_scene_data_06(StgRec *scene) {
 extern u8 D_801220E4[];
 extern u8 D_80122628[];
 
-/* Switch on f05 over a handler (word 1 of the table at fA4). Case 0 calls func_8001EC0C and, only
- * if func_8001D878() is nonzero, calls func_8001F1DC, loads D_800BC7F0 and fA4 (D_801220E4,
- * D_80122628), sets f05 = 1 and clears mask 0x80 of state. Case 1 calls the handler; with mask
- * 0x80 of state clear and mask 0x01 set it sets state |= 2, calls func_80017C30(8), f05 = 0 and
- * f04++; func_8001EC0C follows. Case 2 calls only the handler and func_8001EC0C. Case 3 does the
- * case 1 advance without state |= 2 when f08 != 0xFF, or just f05 = 0 and f04++ when f08 == 0xFF,
- * then func_8001EC0C. Afterwards state |= 1 when func_8001DE84() is nonzero, and func_8001F070. */
-void func_80118EC0(StgRec *r) {
-    u8 st;
+/* Dispatch the scene-data 06 timeline after the CD request is ready.
+ * Install its text and cue tables and step handler 1 until the state
+ * requests an advance or the script reaches its end marker. */
+void St17_step_scene_data_06_timeline(StgRec *controller) {
+    u8 state;
 
-    switch (r->f05) {
+    switch (controller->f05) {
     case 0:
         func_8001EC0C();
         if (func_8001D878() != 0) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(D_801220E4);
-            ((StgHdlRec *)r)->fA4 = PS1_A(D_80122628);
-            r->f05 = 1;
-            r->state = r->state & 0x7F;
+            ((StgHdlRec *)controller)->fA4 = PS1_A(D_80122628);
+            controller->f05 = 1;
+            controller->state = controller->state & 0x7F;
         }
         break;
     case 1:
-        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])(r);
-        st = r->state;
-        if (!(st & 0x80) && (st & 1)) {
-            r->state = st | 2;
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)controller)->fA4)[1])(controller);
+        state = controller->state;
+        if (!(state & 0x80) && (state & 1)) {
+            controller->state = state | 2;
             func_80017C30(8);
-            r->f05 = 0;
-            r->f04 = (u8) (r->f04 + 1);
+            controller->f05 = 0;
+            controller->f04 = controller->f04 + 1;
         }
         func_8001EC0C();
         break;
     case 2:
-        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])(r);
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)controller)->fA4)[1])(controller);
         func_8001EC0C();
         break;
     case 3:
-        if (r->f08 != 0xFF) {
-            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])(r);
-            st = r->state;
-            if (!(st & 0x80) && (st & 1)) {
+        if (controller->f08 != 0xFF) {
+            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)controller)->fA4)[1])(controller);
+            state = controller->state;
+            if (!(state & 0x80) && (state & 1)) {
                 func_80017C30(8);
-                r->f05 = 0;
-                r->f04 = (u8) (r->f04 + 1);
+                controller->f05 = 0;
+                controller->f04 = controller->f04 + 1;
             }
         } else {
-            r->f05 = 0;
-            r->f04 = (u8) (r->f04 + 1);
+            controller->f05 = 0;
+            controller->f04 = controller->f04 + 1;
         }
         func_8001EC0C();
         break;
     }
     if (func_8001DE84() != 0) {
-        r->state = r->state | 1;
+        controller->state = controller->state | 1;
     }
     func_8001F070();
 }

@@ -12,7 +12,7 @@
 #include "actoranim.h"
 #include "scene.h"
 #include "actorhelpers.h"
-void func_80105560(StgRec *);
+void Stg_leash_obj_hover(StgRec *);
 extern u8 D_801087A0[];
 void func_8001DF10(void *);
 extern u8 D_80108798[];
@@ -131,13 +131,13 @@ extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_801043D0(s32 arg0);
 extern u8 D_801090C4[];
-void func_801045E4(u8 *);
+void Stg_talk_npc_setup(u8 *);
 void func_80104DD0(u8 *arg0, u8 arg1);
 void func_80104DB0(u8 *arg0, u8 arg1);
-s32 func_80104F9C(StgRec *arg0, u32 *arg1);
-void func_80104C60(StgRec *arg0, s32 arg1);
-void func_80104CE8(StgRec *arg0);
-void func_80104F28(StgRec *arg0, s32 arg1);
+s32 Stg_npc_move_or_free(StgRec *arg0, u32 *arg1);
+void Stg_npc_set_turn_rate(StgRec *arg0, s32 arg1);
+void Stg_npc_pick_mode_by_distance(StgRec *arg0);
+void Stg_npc_turn_back_after_hits(StgRec *arg0, s32 arg1);
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 s32 func_80048E6C(u8 *arg0);
@@ -158,7 +158,7 @@ void func_801046B8(StgRec *actor) {
 
     switch (actor->f08) {
     case 0:
-        func_801045E4((u8 *)actor);
+        Stg_talk_npc_setup((u8 *)actor);
         func_800322A8((u8 *)actor, 1, 0);
         func_80104DD0((u8 *)actor, 0U);
         func_80104DB0((u8 *)actor, 1U);
@@ -168,16 +168,16 @@ void func_801046B8(StgRec *actor) {
         actor->f54 = (actor->f54 + *(u16 *)(sub + 0x18)) & 0xFFF; /* PS1-layout */
         actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
         actor->f58 = (actor->f58 + *(u16 *)(sub + 0x1C)) & 0xFFF; /* PS1-layout */
-        if (func_80104F9C(actor, &probe) & 0xFF) {
+        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) {
             return;
         }
         ground_y = func_80048E6C((u8 *)actor);
         actor->pos.y = ground_y;
         actor->f20 = (u32)ground_y << 0x10;
         if (probe != 0) {
-            func_80104C60(actor, probe);
+            Stg_npc_set_turn_rate(actor, probe);
         }
-        func_80104CE8(actor);
+        Stg_npc_pick_mode_by_distance(actor);
         func_80032488(actor);
         if (actor->f09 == 0) {
             actor->f08 = 2;
@@ -187,27 +187,27 @@ void func_801046B8(StgRec *actor) {
         break;
     case 2:
         if (actor->f09 == 0xA) {
-            func_80104C60(actor, 0);
+            Stg_npc_set_turn_rate(actor, 0);
             actor->f08 = 1;
             actor->f09 = rand() & 0x3F;
         }
-        func_80104CE8(actor);
+        Stg_npc_pick_mode_by_distance(actor);
         actor->f09 = actor->f09 + 1;
         break;
     case 3:
         turn = (s16)func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&actor->pos, actor->f56, actor->f64);
         probe = turn;
         actor->f56 = (actor->f56 + turn) & 0xFFF;
-        if (func_80104F9C(actor, &probe) & 0xFF) {
+        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) {
             return;
         }
         ground_y2 = func_80048E6C((u8 *)actor);
         actor->pos.y = ground_y2;
         actor->f20 = (u32)ground_y2 << 0x10;
         if (probe != 0) {
-            func_80104C60(actor, probe);
+            Stg_npc_set_turn_rate(actor, probe);
         }
-        func_80104CE8(actor);
+        Stg_npc_pick_mode_by_distance(actor);
         goto animate;
     case 4:
         if (actor->fA4 == 0 || actor->fA4 == 8) {
@@ -221,14 +221,14 @@ void func_801046B8(StgRec *actor) {
         } else {
             func_80032488(actor);
         }
-        if (func_80104F9C(actor, &probe) & 0xFF) {
+        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) {
             return;
         }
         ground_y3 = func_80048E6C((u8 *)actor);
         actor->pos.y = ground_y3;
         actor->f20 = (u32)ground_y3 << 0x10;
         if (probe != 0) {
-            func_80104C60(actor, probe);
+            Stg_npc_set_turn_rate(actor, probe);
         }
         break;
     case 5:
@@ -240,11 +240,11 @@ void func_801046B8(StgRec *actor) {
         } else {
             func_80032488(actor);
         }
-        if (func_80104F9C(actor, &probe) & 0xFF) {
+        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) {
             return;
         }
         if (probe != 0) {
-            func_80104C60(actor, probe);
+            Stg_npc_set_turn_rate(actor, probe);
         }
         break;
     case 6:
@@ -257,13 +257,13 @@ void func_801046B8(StgRec *actor) {
         } else {
             actor->f46 = 0;
         }
-        if (func_80104F9C(actor, &probe) & 0xFF) {
+        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) {
             return;
         }
         if (probe != 0 || (actor->f09 & 0x3F) == 0) {
-            func_80104C60(actor, probe);
+            Stg_npc_set_turn_rate(actor, probe);
         }
-        func_80104F28(actor, probe);
+        Stg_npc_turn_back_after_hits(actor, probe);
         actor->f09 = actor->f09 + 1;
         goto animate;
     case 8:
@@ -283,7 +283,7 @@ void func_801046B8(StgRec *actor) {
 s32 Stg_talk_npc_wait_select(u8 *);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 
-/* Switch on f08, then always func_80051B68(obj, 1, -1, 0). 0: func_801045E4(obj), f08++. 1: when Stg_talk_npc_wait_select(obj) is non-zero: f08++. 2: temp = func_80031BEC(&pos, Player_work + 0x14, f56, f64); f56 = (f56 + temp) & 0xFFF; when the low halfword of temp is 0 and func_8003A13C() is 0: func_80053A08(0, 0x2A), func_800322A8(obj, 8, 0), f09 = 0, f08++. 3: when D_80098A58 mask 0x08000000 is clear: Camera_move_end_scene_restore(), f08++. 4: when func_8003A13C() is 0: Player_work fBD &= 0xBF, Player_work f00 |= 2, f08 = 1.
+/* Switch on f08, then always func_80051B68(obj, 1, -1, 0). 0: Stg_talk_npc_setup(obj), f08++. 1: when Stg_talk_npc_wait_select(obj) is non-zero: f08++. 2: temp = func_80031BEC(&pos, Player_work + 0x14, f56, f64); f56 = (f56 + temp) & 0xFFF; when the low halfword of temp is 0 and func_8003A13C() is 0: func_80053A08(0, 0x2A), func_800322A8(obj, 8, 0), f09 = 0, f08++. 3: when D_80098A58 mask 0x08000000 is clear: Camera_move_end_scene_restore(), f08++. 4: when func_8003A13C() is 0: Player_work fBD &= 0xBF, Player_work f00 |= 2, f08 = 1.
  * Slot 1 of the two-entry actor handler table D_80109378. */
 void Stg_talk_npc_step(StgRec *obj) {
     s32 turn;
@@ -292,7 +292,7 @@ void Stg_talk_npc_step(StgRec *obj) {
     pl = (PL_WORK *)D_800B51B0;
     switch (obj->f08) {
     case 0:
-        func_801045E4((u8 *)obj);
+        Stg_talk_npc_setup((u8 *)obj);
         obj->f08 = obj->f08 + 1;
         break;
     case 1:
@@ -329,8 +329,9 @@ void Stg_talk_npc_step(StgRec *obj) {
     func_80051B68((u8 *)obj, 1, -1, 0U);
 }
 
-/* v = f362. When hit_flags is 0: v = (((rand() * the halfword at scratchpad 0x2) & 0xF) - 8) * 4. Otherwise t = hit_flags >> 12: when mask 1 of t is set, v = 0x10; when mask 2 is set, v = -v. Then the halfwords at 0x360 = 0, 0x362 = v, 0x364 = 0. */
-void func_80104C60(StgRec *obj, s32 hit_flags) {
+/* v = f362. When hit_flags is 0: v = (((rand() * the halfword at scratchpad 0x2) & 0xF) - 8) * 4. Otherwise t = hit_flags >> 12: when mask 1 of t is set, v = 0x10; when mask 2 is set, v = -v. Then the halfwords at 0x360 = 0, 0x362 = v, 0x364 = 0.
+ * Called by the roaming NPC with Stg_npc_move_or_free's collision bits: 0 picks a random wander turn, bit 0x1000 sets the turn to 0x10 and bit 0x2000 negates the selected turn (the stored +0x362 rate when 0x1000 is clear); the rate goes to the sub-record's +0x1A, which mode 1 adds to f56 each frame. */
+void Stg_npc_set_turn_rate(StgRec *obj, s32 hit_flags) {
     s32 direction_flags;
     s32 signed_velocity;
     u16 velocity;
@@ -359,8 +360,9 @@ void func_80104C60(StgRec *obj, s32 hit_flags) {
 }
 
 s32 func_80030254(u8 *, StgRec *);
-/* dist = func_80030254(Player_work, obj). Below 0x190: f08 = 4. 0x190 up to 0x258: when f08 is not 3: f08 = 3, func_800322A8(obj, 2, 0), func_80104DD0(obj, 0), func_80104DB0(obj, 1). 0x258 and above: when f08 is not 1 or 2: f08 = 1, func_800322A8(obj, 1, 0), func_80104DD0(obj, 0), func_80104DB0(obj, 1). */
-void func_80104CE8(StgRec *obj) {
+/* dist = func_80030254(Player_work, obj). Below 0x190: f08 = 4. 0x190 up to 0x258: when f08 is not 3: f08 = 3, func_800322A8(obj, 2, 0), func_80104DD0(obj, 0), func_80104DB0(obj, 1). 0x258 and above: when f08 is not 1 or 2: f08 = 1, func_800322A8(obj, 1, 0), func_80104DD0(obj, 0), func_80104DB0(obj, 1).
+ * Called by the NPC state machine at slot 0 of the talking NPC's table: picks f08 (1, 3 or 4) by the player's distance, starting the matching animation. */
+void Stg_npc_pick_mode_by_distance(StgRec *obj) {
     u32 dist;
 
     dist = func_80030254(D_800B51B0, obj);
@@ -436,8 +438,9 @@ s32 Stg_talk_npc_wait_select(u8 *h) {
     return 0;
 }
 
-/* When advance is non-zero: f0C++; when (s8)f0C >= 0x3D: f0C = 0, f08 = 8, f66 = (f56 + (rand() & 0x3F) + 0x7D0) & 0xFFF. */
-void func_80104F28(StgRec *obj, s32 advance) {
+/* When advance is non-zero: f0C++; when (s8)f0C >= 0x3D: f0C = 0, f08 = 8, f66 = (f56 + (rand() & 0x3F) + 0x7D0) & 0xFFF.
+ * Called by the roaming NPC's hover mode 6 with Stg_npc_move_or_free's collision bits: after 0x3D frames with a hit it sends the NPC to mode 8, which turns it to the new heading f66 (about half a turn away) and returns to mode 6. */
+void Stg_npc_turn_back_after_hits(StgRec *obj, s32 advance) {
     s32 r;
 
     if (advance != 0) {
@@ -453,8 +456,9 @@ void func_80104F28(StgRec *obj, s32 advance) {
 
 s32 func_80048DAC(StgPos *);
 s32 func_8004B414(u8 *);
-/* func_8002FEA4(&f00, f44, f46, 0). When func_80048DAC(&pos) is non-zero: func_80031824(&f00) and return 1. Otherwise *out = func_8004B414(obj) and return 0. */
-s32 func_80104F9C(StgRec *obj, u32 *out) {
+/* func_8002FEA4(&f00, f44, f46, 0). When func_80048DAC(&pos) is non-zero: func_80031824(&f00) and return 1. Otherwise *out = func_8004B414(obj) and return 0.
+ * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
+s32 Stg_npc_move_or_free(StgRec *obj, u32 *out) {
     func_8002FEA4(&obj->f00, (s32) obj->f44, (s32) obj->f46, 0);
     if (func_80048DAC(&obj->pos) != 0) {
         func_80031824(&obj->f00);
@@ -489,12 +493,13 @@ void func_80105070(StgRec *obj) {
     PS1_FN(StgFn, D_80109380[obj->f08])(obj);
 }
 
-/* func_801045E4(obj); func_800322A8(&f00, 3, rand() & 3); func_80104DD0(&f00, 1); func_80104DB0(&f00, 0); f46 = -0x10; f74 = 1; new_y = pos.y - 0x50 (u16) is stored in pos.y and f20 = (u32)new_y << 16; f08++; func_8001A050(0x109, &pos). */
-void func_8010510C(StgRec *obj) {
+/* Stg_talk_npc_setup(obj); func_800322A8(&f00, 3, rand() & 3); func_80104DD0(&f00, 1); func_80104DB0(&f00, 0); f46 = -0x10; f74 = 1; new_y = pos.y - 0x50 (u16) is stored in pos.y and f20 = (u32)new_y << 16; f08++; func_8001A050(0x109, &pos).
+ * Slot 0 of the rise-away actor's two-entry state table D_80109380 (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109 of the roaming NPC's mode 4. */
+void Stg_npc_rise_away_init(StgRec *obj) {
     u16 new_y;
     u8 next_state;
 
-    func_801045E4((u8 *)obj);
+    Stg_talk_npc_setup((u8 *)obj);
     func_800322A8(&obj->f00, 3, rand() & 3);
     func_80104DD0(&obj->f00, 1U);
     func_80104DB0(&obj->f00, 0U);
@@ -508,8 +513,9 @@ void func_8010510C(StgRec *obj) {
     func_8001A050(0x109, &obj->pos);
 }
 
-/* temp = (s16)func_80048E6C(r) - 0x7D0; when pos.y is below temp (unsigned): func_80031824(r). f46 -= 0x10. When the low byte of func_80104F9C(r, &result) is 0: func_80032488(r). */
-void func_801051A0(StgRec *r) {
+/* temp = (s16)func_80048E6C(r) - 0x7D0; when pos.y is below temp (unsigned): func_80031824(r). f46 -= 0x10. When the low byte of Stg_npc_move_or_free(r, &result) is 0: func_80032488(r).
+ * Slot 1 of the rise-away actor's two-entry state table D_80109380 (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
+void Stg_npc_rise_away_step(StgRec *r) {
     u32 result;
     u32 height_limit;
 
@@ -523,7 +529,7 @@ void func_801051A0(StgRec *r) {
     r->f46 = (s16) (r->f46 - 0x10);
     /* NEEDED (formlint plain variants): mask & 0xFF removed: 1 differing lines, size 120 -> 116 B.
      */
-    if (!(func_80104F9C(r, &result) & 0xFF)) {
+    if (!(Stg_npc_move_or_free(r, &result) & 0xFF)) {
         func_80032488(r);
     }
 }
@@ -534,9 +540,9 @@ extern u32 D_80109394[];
 /* The per-frame step of a stage object of this overlay with a one-step delay (`obj` is its record; run through the object table, caller not traced): it keeps the
  * previous motion block (pos2 = pos, fix2 = fix, rot2 = rot), runs the state handler D_80109394[byte +8] on it, calls func_8002C8CC (0xC, 0x200) when
  * the record's flag 2 is set, and then steps the animation (func_80032488) only from the second step on: the first step sets the byte +0xB to 1 instead.
- * The states are not decoded, so the function keeps its address name.
- * Matching form: the casts of the ObjHdr at each use (an `StgRec *rec = (StgRec *)obj` local: 12 differing lines, 252 vs 240 B). */
-void func_80105218(ObjHdr *obj) {
+ * Matching form: the casts of the ObjHdr at each use (an `StgRec *rec = (StgRec *)obj` local: 12 differing lines, 252 vs 240 B).
+ * The leashed object's per-frame wrapper (entry of D_80107E2C): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
+void Stg_leash_obj_run(ObjHdr *obj) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
@@ -583,20 +589,22 @@ void Stg_leash_obj_init(StgRec *rec) {
     rec->f0B = 0;
 }
 
-/* f56 = (f56 + f66) & 0xFFF; --sub.f4, and when that reaches 0: f08 = 3, f09 = 0. Then func_80105560(obj). */
-void func_80105408(StgRec *obj) {
+/* f56 = (f56 + f66) & 0xFFF; --sub.f4, and when that reaches 0: f08 = 3, f09 = 0. Then Stg_leash_obj_hover(obj).
+ * Slot 1 of the leashed object's state table D_80109394: turns by f66 for the sub.f4 countdown, then slot 3 (Stg_leash_obj_return_home). */
+void Stg_leash_obj_wander(StgRec *obj) {
     obj->f56 = ((u16)obj->f56 + (u16)obj->f66) & 0xFFF;
     if (--obj->sub.f4 == 0) {
         obj->f08 = 3;
         obj->f09 = 0;
     }
-    func_80105560(obj);
+    Stg_leash_obj_hover(obj);
 }
 
 s32 func_800302E4(u8 *, u8 *);
-void func_8010563C(StgRec *arg0);
-/* d = func_800302E4(&pos, rec + 0x364) >> 7, stored in the word at 0x350. Switch on f09. 0: when d >= f0D (both compared unsigned, f0D sign-extended) and f0D is not 0, f09++; otherwise reset. 1: f56 = (f56 + func_80031BEC(&pos, rec + 0x364, f56, f64)) & 0xFFF; reset when the word at 0x350 is (unsigned) below 2. Reset: func_8010563C(obj), f08 = 1, f09 = 0. Then func_80105560(obj). */
-void func_80105460(StgRec *obj) {
+void Stg_leash_obj_pick_wander(StgRec *arg0);
+/* d = func_800302E4(&pos, rec + 0x364) >> 7, stored in the word at 0x350. Switch on f09. 0: when d >= f0D (both compared unsigned, f0D sign-extended) and f0D is not 0, f09++; otherwise reset. 1: f56 = (f56 + func_80031BEC(&pos, rec + 0x364, f56, f64)) & 0xFFF; reset when the word at 0x350 is (unsigned) below 2. Reset: Stg_leash_obj_pick_wander(obj), f08 = 1, f09 = 0. Then Stg_leash_obj_hover(obj).
+ * Slot 3 of the leashed object's state table D_80109394: once it is f0D or more from home (+0x364) it turns back until it is there, then wanders again. */
+void Stg_leash_obj_return_home(StgRec *obj) {
     s32 distance;
     s32 threshold;
     /* NEEDED (formlint plain variants): local step: u8 -> u32: 7 differing lines, size 224 -> 220
@@ -621,12 +629,12 @@ void func_80105460(StgRec *obj) {
             break;
         }
 reset_state:
-        func_8010563C(obj);
+        Stg_leash_obj_pick_wander(obj);
         obj->f08 = 1;
         obj->f09 = 0;
         break;
     }
-    func_80105560(obj);
+    Stg_leash_obj_hover(obj);
 }
 
 /* State 2 of the leashed object's table (slot 0 Stg_leash_obj_init): the release.
@@ -640,8 +648,9 @@ extern u16 D_801093A4[];
 /* A stage object keeps near the ground height func_80048E6C returns for it: it moves by its own step (f44, f46), and when func_80048DAC says it has left
  * (non-zero) the record is freed. Otherwise the height y at +0x16 is compared with the ground g: more than 0x64 above it, y drops to the ground plus a jitter
  * (0..7 table entries from the scratchpad's random halfword) less 0x64 and the step f46 is -0x10; more than 0x190 below it, y rises to the ground plus the jitter
- * less 0x190 and f46 is 0x10; in between y only gets the jitter added. */
-void func_80105560(StgRec *obj) {
+ * less 0x190 and f46 is 0x10; in between y only gets the jitter added.
+ * Called by Stg_leash_obj_wander and Stg_leash_obj_return_home: moves it by f44/f46 inside a height band over the ground; frees it once it leaves the area. */
+void Stg_leash_obj_hover(StgRec *obj) {
     s32 ground;
     s16 g; /* the ground height narrowed to a halfword for the compares; the sum uses the raw result */
     s16 y; /* a halfword: as an s32 the compares and the sums change (17 listing lines) */
@@ -672,8 +681,9 @@ void func_80105560(StgRec *obj) {
     obj->pos.y = y + jit;
 }
 
-/* sub.f4 = (rand() & 0x7F) | 1; f46 = (rand() & 0xF) + 8; f66 = (rand() & 0xF) - 8. */
-void func_8010563C(StgRec *obj) {
+/* sub.f4 = (rand() & 0x7F) | 1; f46 = (rand() & 0xF) + 8; f66 = (rand() & 0xF) - 8.
+ * Called by Stg_leash_obj_return_home: picks a random wander (count, rise step, turn step). */
+void Stg_leash_obj_pick_wander(StgRec *obj) {
     obj->sub.f4 = (rand() & 0x7F) | 1;
     obj->f46 = (rand() & 0xF) + 8;
     obj->f66 = (rand() & 0xF) - 8;
@@ -693,8 +703,9 @@ extern u32 D_801093B4[];
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position, fixed-point
  * position and rotation, copies fAC to fAD, runs the state handler D_801093B4[f08]; the first frame only sets f0B to 1, later
  * frames call func_80032488; calls func_8002C8CC with 0x30 when f00 bit 1 is set and func_80051B68 (2, -1, 0) unless f08 is 7.
- * In state 1 it copies the position into the tail at +0x348 and lowers its y by 0x1E; the tail word fC is cleared every frame. */
-void func_80105690(ObjHdr *h) {
+ * In state 1 it copies the position into the tail at +0x348 and lowers its y by 0x1E; the tail word fC is cleared every frame.
+ * The walker's per-frame wrapper (the one entry of its kind table): runs its eight-entry state table D_801093B4 (slot 0 Stg_walker_init, slot 1 Stg_walker_step, slot 4 Stg_intro_step). */
+void Stg_walker_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgTail690 *tail;
 

@@ -85,8 +85,8 @@ extern u32 D_8011C338[], D_8011C3A4[];
 extern u32 D_80122470, D_80122474; /* stored addresses (u32 slots) */
 void func_8010C820(StgRec *);
 
-void func_80118960(StgRec *);
-void func_80118814(StgRec *);
+void St00_step_effect_piece_emitter(StgRec *);
+void St00_step_drifting_effect_piece(StgRec *);
 
 void func_80118518(StgRec *);
 void func_80118264(StgRec *);
@@ -410,13 +410,13 @@ void func_80100A70(TitleCtl *c) {
     }
 }
 
-/* Title controller, by its counter f10: at 0 it takes three records from Pool_take_classC0_object (kind 1; f2/f3 = 3/2, 3/3 and 4/0; f4 and f5 0);
- * at 0x1A, 0x21 and 0x28 the records at f44, f48 and f40 take f09 = 1, state 0; at 0x31 the object takes f09 = 9, state 0 and
- * D_80122424 is set to 1. */
-void func_80100A94(TitleCtl *c) {
+/* Allocates three title actors at timer zero. Starts them at three
+ * staggered ticks, then advances the controller to state 9 and signals
+ * the next part of the sequence. */
+void St00_step_title_actor_cues(TitleCtl *ctl) {
     StgPoolSlot *p;
 
-    if (c->f10 == 0) {
+    if (ctl->f10 == 0) {
         p = (StgPoolSlot *)Pool_take_classC0_object();
         p->kind = 1;
         p->f2 = 3;
@@ -436,21 +436,21 @@ void func_80100A94(TitleCtl *c) {
         p->f3 = 0;
         p->f5 = 0;
     }
-    if (c->f10 == 0x1A) {
-        PS1_P(StgRec, c->f44)->f09 = 1; /* f44 read twice: one cached local gives 8 differing lines, 340 -> 332 B (formlint) */
-        PS1_P(StgRec, c->f44)->state = 0;
+    if (ctl->f10 == 0x1A) {
+        PS1_P(StgRec, ctl->f44)->f09 = 1; /* f44 read twice: one cached local gives 8 differing lines, 340 -> 332 B (formlint) */
+        PS1_P(StgRec, ctl->f44)->state = 0;
     }
-    if (c->f10 == 0x21) {
-        PS1_P(StgRec, c->f48)->f09 = 1; /* f48 read twice: one cached local gives 8 differing lines, 340 -> 332 B (formlint) */
-        PS1_P(StgRec, c->f48)->state = 0;
+    if (ctl->f10 == 0x21) {
+        PS1_P(StgRec, ctl->f48)->f09 = 1; /* f48 read twice: one cached local gives 8 differing lines, 340 -> 332 B (formlint) */
+        PS1_P(StgRec, ctl->f48)->state = 0;
     }
-    if (c->f10 == 0x28) {
-        PS1_P(StgRec, c->f40)->f09 = 1; /* f40 read twice: one cached local gives 8 differing lines, 340 -> 332 B (formlint) */
-        PS1_P(StgRec, c->f40)->state = 0;
+    if (ctl->f10 == 0x28) {
+        PS1_P(StgRec, ctl->f40)->f09 = 1; /* f40 read twice: one cached local gives 8 differing lines, 340 -> 332 B (formlint) */
+        PS1_P(StgRec, ctl->f40)->state = 0;
     }
-    if (c->f10 == 0x31) {
-        PS1_P(StgRec, c->obj)->f09 = 9; /* obj read twice: one cached local gives 7 differing lines, 340 -> 332 B (formlint) */
-        PS1_P(StgRec, c->obj)->state = 0;
+    if (ctl->f10 == 0x31) {
+        PS1_P(StgRec, ctl->obj)->f09 = 9; /* obj read twice: one cached local gives 7 differing lines, 340 -> 332 B (formlint) */
+        PS1_P(StgRec, ctl->obj)->state = 0;
         D_80122424 = 1;
     }
 }
@@ -512,32 +512,34 @@ void func_80100D34(TitleCtl *c) {
     }
 }
 
-/* Title controller: at its counter 6 D_80122424 is cleared; below 0x1F it spawns two kind-1 effects (sub-kind 0x83) scattered around the sprite object's position. */
-void func_80100D6C(TitleCtl *c) {
+/* Clears the scene signal at tick 6 and emits two type 0x83
+ * effects around the title sprite during the opening ticks. */
+void St00_step_title_sprite_effects(TitleCtl *ctl) {
     StgRec *o;
-    StgFx *e;
-    if (c->f10 == 6) {
+    StgFx *effect;
+    if (ctl->f10 == 6) {
         D_80122424 = 0;
     }
-    if (c->f10 < 0x1F) {
-        o = PS1_P(StgRec, c->obj);
-        e = (StgFx *)func_80031618();
-        if (e != NULL) {
-            e->kind = 1;
-            e->f2 = 0x83;
-            e->f3 = 0;
-            e->f1C = (u16)o->pos.x + (rand() & 0x3F) - 0x1F;
-            e->f1E = (u16)o->pos.y + (rand() & 0x1F) - 0xF;
-            e->f20 = (u16)o->pos.z + (rand() & 0x3F) - 0x1F;
+    /* NEEDED (formlint): f10: caching the timer changes 5 listing lines and size 304 -> 292 B. */
+    if (ctl->f10 < 0x1F) {
+        o = PS1_P(StgRec, ctl->obj);
+        effect = (StgFx *)func_80031618();
+        if (effect != NULL) {
+            effect->kind = 1;
+            effect->f2 = 0x83;
+            effect->f3 = 0;
+            effect->f1C = (u16)o->pos.x + (rand() & 0x3F) - 0x1F;
+            effect->f1E = (u16)o->pos.y + (rand() & 0x1F) - 0xF;
+            effect->f20 = (u16)o->pos.z + (rand() & 0x3F) - 0x1F;
         }
-        e = (StgFx *)func_80031618();
-        if (e != NULL) {
-            e->kind = 1;
-            e->f2 = 0x83;
-            e->f3 = 0;
-            e->f1C = (u16)o->pos.x + (rand() & 0x3F) - 0x1F;
-            e->f1E = (u16)o->pos.y + (rand() & 0x1F) - 0xF;
-            e->f20 = (u16)o->pos.z + (rand() & 0x3F) - 0x1F;
+        effect = (StgFx *)func_80031618();
+        if (effect != NULL) {
+            effect->kind = 1;
+            effect->f2 = 0x83;
+            effect->f3 = 0;
+            effect->f1C = (u16)o->pos.x + (rand() & 0x3F) - 0x1F;
+            effect->f1E = (u16)o->pos.y + (rand() & 0x1F) - 0xF;
+            effect->f20 = (u16)o->pos.z + (rand() & 0x3F) - 0x1F;
         }
     }
 }

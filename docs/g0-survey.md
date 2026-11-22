@@ -40,7 +40,7 @@ Order: units with no MATCHING break first (flippable), then by breaks. `F` = FUN
 
 ## Notes per unit
 
-- **game_8002D004.c**: closer: `func_8002FA38` 679->674, `func_8002F420` 958->918, `func_8002E7A8` 15251->14451 (score); FUNCTIONAL whose NON_MATCHING body already matches at -G32 (not a -G matter; tier left as is): `func_8002DD1C`.
+- **game_8002D004.c**: closer: `Table_lookup_entry` 679->674, `func_8002F420` 958->918, `func_8002E7A8` 15251->14451 (score); FUNCTIONAL whose NON_MATCHING body already matches at -G32 (not a -G matter; tier left as is): `Table_copy_row8`.
 - **game_8003BE40.c**: closer: `Actor_action_step` 3840->3830, `Actor_stage_reset` 1246->1161 (score).
 - **game_8003450C.c**: closer: `Nearobj_collide_pairs` 2893->2823 (score).
 - **game_80014AC0.c**: nothing to report (neutral).
@@ -58,7 +58,7 @@ Order: units with no MATCHING break first (flippable), then by breaks. `F` = FUN
 - **game_80043F34.c**: closer: `Stage_pickup_spray` 3447->3417 (score); FUNCTIONAL whose NON_MATCHING body already matches at -G32 (not a -G matter; tier left as is): `StgFx_init_effect`; 27 MATCHING break: `func_80045170`, `func_80045608`, `func_80045074`, `StgFx_init_sprite`, `Stage_pickup_take_rise`, `func_8004559C`, `StgFx_init_scaled_sprite`, `func_80045650`, ....
 - **game_80064060.c**: 29 MATCHING break: `func_8006471C`, `Card_flush_hw_events`, `Card_slot_save_load`, `Card_show_no_saves_step`, `func_800666D8`, `func_80064BB4`, `Sce_flag_init_new_game_work`, `Card_show_no_space_step`, ....
 - **game_80037534.c**: closer: `func_80039630` 5500->5390 (score); 33 MATCHING break: `Stage_idx_hed_init`, `Camera_yaw_limit`, `func_800399EC`, `func_80038324`, `Camera_move_end_scene_restore`, `Camera_yaw_distance`, `func_80039C54`, `func_80039BA4`, ....
-- **game_800485E4.c**: closer: `func_8005D8C4` 510->505, `func_80051BE4` 12924->12919, `func_8005D528` 40->30, `Moji_sub_0A_frame_flash` 310->305 (score); FUNCTIONAL whose NON_MATCHING body already matches at -G32 (not a -G matter; tier left as is): `Contact_carry_position`; 141 MATCHING break: `func_8005C218`, `Moji_cmd_A7_screen_fx`, `func_80053A30`, `Moji_cmd_9D_scroll_after_delay`, `Moji_draw_C1_call`, `Moji_cmd_9A_sce_flag_set`, `Moji_cmd_B2_wait_life_charge`, `func_8005C24C`, ....
+- **game_800485E4.c**: closer: `func_8005D8C4` 510->505, `Contact_run_queue` 12924->12919, `func_8005D528` 40->30, `Moji_sub_0A_frame_flash` 310->305 (score); FUNCTIONAL whose NON_MATCHING body already matches at -G32 (not a -G matter; tier left as is): `Contact_carry_position`; 141 MATCHING break: `func_8005C218`, `Moji_cmd_A7_screen_fx`, `func_80053A30`, `Moji_cmd_9D_scroll_after_delay`, `Moji_draw_C1_call`, `Moji_cmd_9A_sce_flag_set`, `Moji_cmd_B2_wait_life_charge`, `func_8005C24C`, ....
 
 ## `make check` on the flips
 

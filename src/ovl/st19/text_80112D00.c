@@ -190,7 +190,7 @@ void func_80104E94(StgRec *arg0);
 void func_80104F04(StgRec *arg0);
 void func_800398F8();
 s32 func_8004B414(u8 *);
-void func_80104F34(StgRec *arg0);
+void St19_step_actor_fall_and_impact(StgRec *arg0);
 void func_8010514C(StgRec *);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
@@ -356,7 +356,7 @@ void func_8011122C(StgHdlRec *arg0);
 extern s32 D_800BC7D4;
 extern s16 D_80118E88[];
 void St19_step_phase_03_linked_actor_cues(StgHdlRec *h);
-void func_80111DE4(s32 arg0);
+void St19_spawn_kind_1F_pair(s32 mode);
 void func_801119DC(StgHdlRec *h);
 void func_8002EE90(s32 a, s32 b);
 void func_80111A78(StgHdlRec *h);
@@ -557,7 +557,7 @@ void func_801139E4(void *, St19Rec14 *, s32);
 
 /* If state == 0: f54, f56, f58 = 0; f158 = 0x02000200; the word at +0x15C = 0x42100200; f00 |= 2; func_8002F9C4(rec, &f03); func_800322A8(rec, 2, 0); func_801139E4(rec, f4E0, 0); f0D = 0; f0E++, f09++, state++. */
 /* FAKEMATCH(D7): the f4E0 sub-record address is read at the top and passed once to func_801139E4 after func_8002F9C4 and func_800322A8 (D7 one-use pointer, refused 2026-11-02; R2 covers one call, 2026-11-11) */
-void func_80113134(StgRec *r) {
+void St19_init_early_script_actor(StgRec *r) {
     u8 *sub = r->f4E0;
 
     if (r->state == 0) {
@@ -601,7 +601,7 @@ void func_801131F0(StgRec *h) {
 
 /* If state == 0: func_800322A8(rec, 4, 0); func_801139E4(rec, rec + 0x4E0, 4); f108 = 0x13; pos.x = -100; the halfword at +0x18 = 100; f56 = 0x400; f0D = 0; state++. Then if D_800C4C58 == 0xA: func_801139E4(rec, rec + 0x4E0, 8); if it == 0x16: func_801139E4(rec, rec + 0x4E0, 7). */
 /* FAKEMATCH(D7, addr-across-call): the raw +0x4E0 address is formed at the top and held across the calls (D7, refused 2026-11-02), and the D_800C4C58 address is held in a pointer local for two reads across a call (refused 2026-11-09) */
-void func_8011327C(StgRec *r) {
+void St19_step_actor_clip_04_script_cues(StgRec *r) {
     s32 *mode;
     u8 *s1 = (u8 *)r + 0x4E0; /* PS1-layout */
 
@@ -716,81 +716,79 @@ void func_80113548(StgRec *r) {
     }
 }
 
-/* Stage-object handler (handler-table caller not visible in C): on the first
- * frame (state 0) sets the animation via func_800322A8 and sub-record 0x4E0 to
- * entry 0x14, clears f0D and advances state; then, by scene timer D_800C4C58
- * (0x1E, 0x87, 0x8C/0x96), switches the sub-record to entry 0x15/0x16/0x17. */
-void func_801135FC(StgRec *rec) {
-    St19Rec14 *sub;
+/* Starts clip 8 and script 0x14. Selects script cues 0x15, 0x16 and 0x17 at
+ * scene counts 0x1E, 0x87 and 0x8C or 0x96. */
+void St19_step_actor_clip_08_script_cues(StgRec *actor) {
+    St19Rec14 *cursor;
 
-    sub = (St19Rec14 *)rec->f4E0;
-    if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 8, 0);
-        func_801139E4(rec, sub, 0x14);
-        rec->f0D = 0;
-        rec->state++;
+    cursor = (St19Rec14 *)actor->f4E0;
+    if (actor->state == 0) {
+        func_800322A8((u8 *)actor, 8, 0);
+        func_801139E4(actor, cursor, 0x14);
+        actor->f0D = 0;
+        actor->state++;
     }
     switch (D_800C4C58) {
     case 0x1E:
-        func_801139E4(rec, sub, 0x15);
+        func_801139E4(actor, cursor, 0x15);
         break;
     case 0x87:
-        func_801139E4(rec, sub, 0x16);
+        func_801139E4(actor, cursor, 0x16);
         break;
     case 0x8C:
     case 0x96:
-        func_801139E4(rec, sub, 0x17);
+        func_801139E4(actor, cursor, 0x17);
         break;
     }
 }
 
-/* If state == 0: pos.z = 0x12C, f0D = 0, state++. */
-void func_801136DC(StgRec *r) {
-    if (r->state == 0) {
-        r->pos.z = 0x12C;
-        r->f0D = 0;
-        r->state += 1;
+/* Sets the script actor's starting Z and clears its alternate animation flag. */
+void St19_place_script_actor_at_z_300(StgRec *actor) {
+    if (actor->state == 0) {
+        actor->pos.z = 0x12C;
+        actor->f0D = 0;
+        actor->state += 1;
     }
 }
 
-/* If state == 0: func_800322A8(rec, 9, 0); func_801139E4(rec, f4E0, 0x18); pos.z = 0x64; f0D = 0; state++. Then switch on D_800C4C58: 0x69 and 0xA: func_801139E4(rec, f4E0, 0x19); 0x50: (..., 0x1A); 0xAA: (..., 0x18). */
-void func_80113708(StgRec *rec) {
-    St19Rec14 *sub = (St19Rec14 *)rec->f4E0;
+/* Starts clip 9 and script 0x18 at Z = 0x64. Selects script cues 0x19, 0x1A
+ * and 0x18 at their scene counts. */
+void St19_step_actor_clip_09_script_cues(StgRec *actor) {
+    St19Rec14 *cursor = (St19Rec14 *)actor->f4E0;
 
-    if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 9, 0);
-        func_801139E4(rec, sub, 0x18);
-        rec->pos.z = 0x64;
-        rec->f0D = 0;
-        rec->state++;
+    if (actor->state == 0) {
+        func_800322A8((u8 *)actor, 9, 0);
+        func_801139E4(actor, cursor, 0x18);
+        actor->pos.z = 0x64;
+        actor->f0D = 0;
+        actor->state++;
     }
     switch (D_800C4C58) {
     case 0x69:
     case 0xA:
-        func_801139E4(rec, sub, 0x19);
+        func_801139E4(actor, cursor, 0x19);
         break;
     case 0x50:
-        func_801139E4(rec, sub, 0x1A);
+        func_801139E4(actor, cursor, 0x1A);
         break;
     case 0xAA:
-        func_801139E4(rec, sub, 0x18);
+        func_801139E4(actor, cursor, 0x18);
         break;
     }
 }
 
-/* Stage-object handler (handler-table caller not visible in C): switches on scene
- * timer D_800C4C58; at 0xA starts animation 0xA (func_800322A8) and sets the
- * sub-record at +0x4E0 to entry 0x19, at 0x69 sets it to entry 0x18. No return value. */
-void func_801137F0(StgRec *rec) {
-    St19Rec14 *sub = (St19Rec14 *)rec->f4E0;
+/* Starts clip 0xA and script 0x19 at scene count 0xA, then returns to script
+ * 0x18 at count 0x69. */
+void St19_step_actor_clip_0A_script_cues(StgRec *actor) {
+    St19Rec14 *cursor = (St19Rec14 *)actor->f4E0;
 
     switch (D_800C4C58) {
     case 0xA:
-        func_800322A8((u8 *)rec, 0xA, 0);
-        func_801139E4((u8 *)rec, sub, 0x19);
+        func_800322A8((u8 *)actor, 0xA, 0);
+        func_801139E4((u8 *)actor, cursor, 0x19);
         break;
     case 0x69:
-        func_801139E4((u8 *)rec, sub, 0x18);
+        func_801139E4((u8 *)actor, cursor, 0x18);
         break;
     }
 }

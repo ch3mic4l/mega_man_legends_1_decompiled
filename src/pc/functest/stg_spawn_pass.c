@@ -12,15 +12,15 @@
  *   - y from y0 while y < y1, x from x0 while x < x1 (signed compares, the first test hoisted): cell = lh at (lw 0x1F800048) + 2 * ((y - y0) * lhu 0x1F800044 + (x - x0)) [the word and the
  *     halfword are read again for every tile]; cell <= 0: next tile. Else off = 12 * cell, sp48 = the first word of the node (the word at D_8015C008 + off, an address), and, from the row s5 = sp50
  *     (a do-while: the first row is never tested for the end), while the word at s5 + 0 is not 0 afterwards: a row whose word at +4 equals sp48 makes two objects (s3 = 0, 1):
- *   - s1 = func_80031734(); 0: next. Else s1[0] = 5, s1[2] = the class byte (0x2F; st1d: 0x34), s1[3] = lbu(row + 0xE + s3) >> 4, func_8002F9C4(s1, s1 + 3) [the byte store is in the delay slot of the call: before it], s1[0xD] = the count (the low
+ *   - s1 = Pool_take_classE0_object(); 0: next. Else s1[0] = 5, s1[2] = the class byte (0x2F; st1d: 0x34), s1[3] = lbu(row + 0xE + s3) >> 4, func_8002F9C4(s1, s1 + 3) [the byte store is in the delay slot of the call: before it], s1[0xD] = the count (the low
  *     byte of sp40), s1[0xC] = lbu(row + 0xE + s3) & 0xF; an 8-byte copy of the tile record (D_8015C000 + off) to the stack (dead); sh s1[0x38] = D_80117C84-table[4 * (s8 s1[0xC])] + lhu D_8015C000[off] + lhu row[8];
  *     sh s1[0x3C] = lhu D_8015C004[off] + lhu row[0xC] + table[4 * (s8 s1[0xC]) + 2]; sh s1[0x3A] = lhu D_8015C002[off] + lhu row[0xA]; the words 0x1000, 0, 0x1000, 0, 0x1000 at s1 + 0x18..0x28;
  *     RotMatrixY(s8 s1[0xC] << 10, s1 + 0x18); sw s1[0x44] = cell; sw s1[0x2C] = the word D_8015C008[off]; sw s1[0x30] = func_8003AC24(the word at row + 0);
  *   - after the two objects: sp40 += 1 and D_800C1B8E = lbu D_800C1B8E + 1 (a byte store), whatever the number of objects made. Row step 0x10.
- * Nothing else is written but the stack. All four callees go through recording hooks (wraps.h) that log each call with its arguments in one ordered trace: func_80031734 (ALLOC, its result) and
- * func_8002F9C4 (F9C4, both pointers) and RotMatrixY (ROTY, the angle and the matrix pointer) run **for real** behind their hooks (func_80031734: the first free record of the pool D_800BF118 and its in-use
+ * Nothing else is written but the stack. All four callees go through recording hooks (wraps.h) that log each call with its arguments in one ordered trace: Pool_take_classE0_object (ALLOC, its result) and
+ * func_8002F9C4 (F9C4, both pointers) and RotMatrixY (ROTY, the angle and the matrix pointer) run **for real** behind their hooks (Pool_take_classE0_object: the first free record of the pool D_800BF118 and its in-use
  * word D_800989CC; func_8002F9C4: the entry lookup in the table at 0x8016C000, whose fixture has one entry for each f03 value 0..15 so that a hit stores the entry's word at record + 0x88; RotMatrixY, the
- * library routine); func_8003AC24 is a double (LOOKUP: it logs its key and returns key * 0x101 + 0x7000 + the number of calls so far). The order per object comes from the asm (st13: jal func_80031734,
+ * library routine); func_8003AC24 is a double (LOOKUP: it logs its key and returns key * 0x101 + 0x7000 + the number of calls so far). The order per object comes from the asm (st13: jal Pool_take_classE0_object,
  * jal func_8002F9C4, jal RotMatrixY at 0x80108E40, jal func_8003AC24 at 0x80108E64): ALLOC(0) alone, or ALLOC(r), F9C4(r, r + 3), ROTY((s8) r[0xC] << 10, r + 0x18), LOOKUP(key) with its result in r[0x30].
  *
  * Expectations. (1) `lits`: literal rows (a hand-made scene each, the expected object fields written as numbers from the description above, and the exact 24-call trace of the two-row scene), and a
@@ -52,7 +52,7 @@ void st1d__Stg_spawn_pass(void);
 void st09__Stg_spawn_pass(void);
 void st0e__Stg_spawn_pass(void);
 void st1a__Stg_spawn_pass(void);
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 s32 func_8003AC24(s32 key);
 void func_8002F9C4(u8 *, u8 *);
 
@@ -128,13 +128,13 @@ static void tr_add(u32 kind, u32 a, u32 b) {
 }
 static u32 tr_off(const void *p) { return p == NULL ? 0u : (u32)((const u8 *)p - ps1ram); }
 
-u8 *__real_func_80031734(void);
+u8 *__real_Pool_take_classE0_object(void);
 void __real_func_8002F9C4(u8 *, u8 *);
 MATRIX *__real_RotMatrixY(s32 r, MATRIX *m);
 
-/* func_80031734 (the pool allocator) runs for real: the record (or 0) it returns is logged */
+/* Pool_take_classE0_object (the pool allocator) runs for real: the record (or 0) it returns is logged */
 static u8 *rec_alloc(void) {
-    u8 *p = __real_func_80031734();
+    u8 *p = __real_Pool_take_classE0_object();
 
     tr_add(EV_ALLOC, tr_off(p), 0);
     return p;
@@ -276,7 +276,7 @@ static void sp_model(const Unit *u, unsigned flaw) {
                             s2 = s5;
                             nobj = (flaw == 8) ? 1 : 2;
                             for (k = 0; k < nobj; k++) {
-                                u32 s1p = (u32)(uintptr_t)func_80031734();
+                                u32 s1p = (u32)(uintptr_t)Pool_take_classE0_object();
                                 u32 s1, s0, kind, a2, v1b, v0b, turn, f03v, f0cv, toff;
                                 int nine = u->st9 && flaw != 13;
 
@@ -356,7 +356,7 @@ static u32 rn(Rng *r) {
 
 static const u32 KEYS[NODES] = {0x12340001u, 0x23450002u, 0x34560003u, 0x45670004u};
 
-/* the pool and the tables every case shares: byte 1 of each record is 0x10 (the class func_8002FA38 looks up), the entry table has an entry for each f03 value */
+/* the pool and the tables every case shares: byte 1 of each record is 0x10 (the class Table_lookup_entry looks up), the entry table has an entry for each f03 value */
 static void sp_common(const Unit *u) {
     u32 k;
 
@@ -629,7 +629,7 @@ static int sp_lits(const Unit *u) {
     lk_n = 0;
     tr_n = 0;
     sp_call(u);
-    /* the whole call trace, by hand from the asm: per object func_80031734, func_8002F9C4(rec, rec + 3), RotMatrixY(turn << 10, rec + 0x18), func_8003AC24(the row's head) */
+    /* the whole call trace, by hand from the asm: per object Pool_take_classE0_object, func_8002F9C4(rec, rec + 3), RotMatrixY(turn << 10, rec + 0x18), func_8003AC24(the row's head) */
     if (tr_n != 24) {
         fprintf(stderr, "%s: literal: %d calls of the four callees (want 24)\n", u->name, tr_n);
         ok = 0;
@@ -708,7 +708,7 @@ static int sp_lits(const Unit *u) {
             break;
         }
     }
-    /* the allocation-failure path: the same scene with every pool record in use; each of the six objects is one func_80031734 call that returns 0 and nothing else, the
+    /* the allocation-failure path: the same scene with every pool record in use; each of the six objects is one Pool_take_classE0_object call that returns 0 and nothing else, the
      * counter still bumps by 3 (once per matching row) and no other byte changes */
     memcpy(ps1ram, snap, PS1_RAM_SIZE);
     memcpy(g_scratch, snap_scr, PS1_SCRATCH_SIZE);
@@ -762,7 +762,7 @@ void functest_stg_spawn_pass(void) {
     for (k = 0; k < PS1_RAM_SIZE; k++)
         pat_ram[k] = (u8)((k * 131u + 7u) >> 3);
     ft_hook_func_8003AC24 = sp_lookup;
-    ft_hook_func_80031734 = rec_alloc;
+    ft_hook_Pool_take_classE0_object = rec_alloc;
     ft_gen_hook = rec_gen;
     ft_hook_RotMatrixY = rec_roty;
 
@@ -786,7 +786,7 @@ void functest_stg_spawn_pass(void) {
         FT_CHECK(seen[f] >= 3);
     }
     ft_hook_func_8003AC24 = NULL;
-    ft_hook_func_80031734 = NULL;
+    ft_hook_Pool_take_classE0_object = NULL;
     ft_gen_hook = NULL;
     ft_hook_RotMatrixY = NULL;
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

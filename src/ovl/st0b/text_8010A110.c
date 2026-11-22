@@ -126,7 +126,7 @@ void func_80032488(void *rec);
 void func_80102DD8(void *, void *);
 extern u32 D_8011A420[];
 void func_801028E8(ObjHdr *h);
-void func_8010295C(StgRec *arg0);
+void St0b_init_variant_script_actor(StgRec *arg0);
 extern s32 D_800C4C58;
 void func_80102AA8(StgRec *arg0);
 void func_80102B30(StgRec *arg0);
@@ -142,7 +142,7 @@ void func_80102F24(ObjHdr *h);
 void func_80103020(StgRec *arg0);
 void func_801030BC(StgRec *arg0);
 void func_80103238(StgRec *arg0);
-void func_80103240(StgRec *arg0);
+void St0b_step_animation_3_script_cues(StgRec *arg0);
 extern u32 D_8011A6E4[];
 extern u32 D_8011A720[];
 void func_801033C8(void *arg0, StgTabRec *arg1, s32 arg2);
@@ -761,14 +761,11 @@ void func_8010B0B8(ObjHdr *h) {
     }
 }
 
-/* Init: f00 |= 2, func_8002F9C4(rec, rec + 3). Switch on D_800C4C50. Case 0: f158 = 0x02000200,
- * the word at +0x15C = 0x200 then f15E = 0x4210, func_800322A8(rec, 2, 0), f09 = 1. Cases 2, 4,
- * 6: f158 = 0x04000400, the word at +0x15C = 0x400 then f15E = 0x4210, func_800322A8(rec, 0, 0);
- * pos and fix are copied from the object whose address is the word at +0x24 of D_800C4C48, with
- * pos.y and fix.y raised by 0x39A; func_80032488(rec); f09 = 3. After the switch (any case):
- * state = 0, f0D++. */
+/* Registers the actor and chooses its initial scale and animation from
+ * the scene variant. Variants 2, 4 and 6 place it at a vertical offset
+ * from the linked scene object before advancing its state. */
 /* FAKEMATCH(ps1-split, D7, edited body): the object address word at scene + 0x24 read through PS1_GET_BYTE_QUAD_WORD (R1, user 2026-11-19); the scene address held in s1 across two calls for that one read (D7, refused 2026-11-02/11-09). Functest st0b_func_8010B118. */
-void func_8010B118(StgRec *rec) {
+void St0b_init_scene_variant_actor(StgRec *rec) {
     /* device: the scene address is held in s1 across two calls for one read at +0x24 (D7 one-use pointer,
      * refused 2026-11-02/11-09); D_800C4C6C[0] instead: 15 lines, 356 vs 368 B (m7-retry25d) */
     u8 *scene = D_800C4C48;
@@ -2267,40 +2264,36 @@ void func_8010DC28(StgRec *rec, u8 *blk) {
 
 s32 func_8010DB7C(StgRec *);
 
-/* When state is 0: the halfword at state_data +0x18 = 0x40 if f0C == 1, else (halfword at +0x16 &
- * 0x1F) + 0x40; state++. Then func_8002FEA4(rec, 0x120, 0, 0). If f0C == 1 or (s8)f0F == 1:
- * func_80036470(state_data + 0x40), and when the +0x18 halfword is 0, f0C = 0 and the flags halfword
- * at +0x14 gets mask 0x18 cleared and mask 0x01 set. Else if f0C == 2: func_8003648C(state_data +
- * 0x40, rec), and the same flag update when func_8010DB7C(rec) is nonzero or the +0x18
- * halfword is 0. Ends by decrementing the +0x18 halfword. */
-void func_8010DDD8(StgRec *rec, u8 *state_data) {
+/* Advances while the contact timer runs. The selected contact mode
+ * determines whether contact can finish the step early. */
+void St0b_step_timed_contact_advance(StgRec *rec, u8 *contact_state) {
     if (rec->state == 0) {
         /* the store is written in each arm: a shared local or a ?: puts the 0x40 in a0 (3 lines differ) or grows the function */
         if (rec->f0C == 1) {
-            *(s16 *)((u8 *)state_data + 0x18) = 0x40; /* PS1-layout */
+            *(s16 *)((u8 *)contact_state + 0x18) = 0x40; /* PS1-layout */
         } else {
-            *(s16 *)((u8 *)state_data + 0x18) = (*(u16 *)((u8 *)state_data + 0x16) & 0x1F) + 0x40; /* PS1-layout */
+            *(s16 *)((u8 *)contact_state + 0x18) = (*(u16 *)((u8 *)contact_state + 0x16) & 0x1F) + 0x40; /* PS1-layout */
         }
         rec->state = rec->state + 1;
     }
     func_8002FEA4((u8 *)rec, 0x120, 0, 0);
     if ((rec->f0C == 1) || (*(s8 *)&rec->f0F == 1)) {
-        func_80036470((u8 *)state_data + 0x40); /* PS1-layout */
-        if (*(s16 *)((u8 *)state_data + 0x18) /* PS1-layout */ == 0) {
+        func_80036470((u8 *)contact_state + 0x40); /* PS1-layout */
+        if (*(s16 *)((u8 *)contact_state + 0x18) /* PS1-layout */ == 0) {
             rec->f0C = 0;
             goto set_flag;
         }
     } else if (rec->f0C == 2) {
-        func_8003648C((u8 *)state_data + 0x40, (u8 *)rec); /* PS1-layout */
+        func_8003648C((u8 *)contact_state + 0x40, (u8 *)rec); /* PS1-layout */
         if (func_8010DB7C(rec) != 0) {
             goto set_flag;
         }
-        if (*(s16 *)((u8 *)state_data + 0x18) /* PS1-layout */ == 0) {
+        if (*(s16 *)((u8 *)contact_state + 0x18) /* PS1-layout */ == 0) {
 set_flag:
-            *(u16 *)((u8 *)state_data + 0x14) = (*(u16 *)((u8 *)state_data + 0x14) & 0xFFE7) | 1; /* PS1-layout */
+            *(u16 *)((u8 *)contact_state + 0x14) = (*(u16 *)((u8 *)contact_state + 0x14) & 0xFFE7) | 1; /* PS1-layout */
         }
     }
-    *(s16 *)((u8 *)state_data + 0x18) = (u16)*(s16 *)((u8 *)state_data + 0x18) - 1; /* PS1-layout */
+    *(s16 *)((u8 *)contact_state + 0x18) = (u16)*(s16 *)((u8 *)contact_state + 0x18) - 1; /* PS1-layout */
 }
 
 typedef struct {
@@ -3078,8 +3071,9 @@ void func_8010FA3C(ObjHdr *hdr) {
 /* Init: f08 = 1, f0B = 0x18, bytes +0x96 = 0x60, +0x97 = 0x20, halfword +0x98 = 8, f00 |= 2, f88
  * = 0x3D48002E, f8C = 0x2E40E040; f09, state, f0C, f0E, f0F, fCC, f9C = 0. pos and the halfwords
  * at +0x90, +0x92, +0x94 = the halfwords at +0x1E, +0x22, +0x26; fix2 = fix, pos2 = pos;
- * func_8001A050(0xF0, &pos). */
-void func_8010FA78(StgRec *rec) {
+ * func_8001A050(0xF0, &pos).
+ * Slot 0 of the homing orb's four-entry f08 table D_8011B658 (slots 1-3 grow, fly, fade). */
+void Stg_homing_orb_init(StgRec *rec) {
     s32 x;
     s32 y;
     s32 z;
@@ -3118,8 +3112,9 @@ void Stg_ring_rows_emit_expand(StgRec *, u16, u8);
 
 /* fCC++; the halfwords at +0x90, +0x92, +0x94 = pos x, y, z. When f0B is 0: f0C = 1, f08++,
  * func_8011010C(&out, rec) with out copied to +0xA4, func_8001A050(0xF1, &pos), return.
- * Otherwise Stg_ring_rows_emit_expand(rec, pos.z, f0B). */
-void func_8010FB6C(StgRec *rec) {
+ * Otherwise Stg_ring_rows_emit_expand(rec, pos.z, f0B).
+ * Slot 1 of the homing orb's f08 table D_8011B658: expands its rings while f0B counts, then aims (func_8011092C) and moves to the flight slot. */
+void Stg_homing_orb_grow(StgRec *rec) {
     StgPos out;
     /* NEEDED (formlint plain variants): local pz: u16 -> u32: 7 differing lines, size 172 -> 176
      * B. local pz: u16 -> s32: 7 differing lines, size 172 -> 176 B.
@@ -3150,8 +3145,9 @@ void Stg_row_prims_emit(u8 *obj);
 /* Per-frame step of a homing projectile (table words D_8011B640 and D_8011B64C indexed by f0D): a hit (func_80049C24) or a flag in
  * f9C ends the flight (the 0x18-frame burst and the next state); while f0C >= 0 it only shifts in the position history (six 8-byte entries from 0xD4) and returns;
  * after that the life counter f0B runs down and the shot steers toward the point func_8011010C gives (Math_steer_direction turns the heading at +0xA4), moving
- * by 25/4 of the heading. The shot is drawn (func_800341BC) while f00 bit 0 is set. */
-void func_8010FC18(StgRec *obj) {
+ * by 25/4 of the heading. The shot is drawn (func_800341BC) while f00 bit 0 is set.
+ * Slot 2 of the homing orb's f08 table D_8011B658: steers toward its target with a six-slot trail until it hits (damage) or runs out. */
+void Stg_homing_orb_fly(StgRec *obj) {
     SVECTOR heading;
     StgPos target;
     s32 hit;
@@ -3220,8 +3216,9 @@ void Stg_ring_rows_emit_fade(u8 *);
 /* A fade-out step of an actor's colour word (the 0x2E polygon code over three bytes): while the counter fCC is below 4 the colour fades by 0x10
  * (red and blue) and 0x38 (green) per step; then the colour is reset and bit 1 of the flags cleared. The byte at 0x0B then picks func_800318D8
  * (0) or the next handler.
- * The same function as st0a's func_80110878 (identical asm: tools/families.py). */
-void func_80110058(StgRec *rec) {
+ * The same function as st0a's Stg_homing_orb_fade (identical asm: tools/families.py).
+ * Slot 3 of the homing orb's f08 table D_8011B658: fades its colour word over four steps, then frees the record or steps on by f0B. */
+void Stg_homing_orb_fade(StgRec *rec) {
     u8 c; /* NEEDED: a byte (as a word 176 B against 180, 4 lines differ) */
     s32 g;
 
@@ -3404,8 +3401,9 @@ extern u32 D_8011B758[];
 /* Calls D_8011B758[f08](rec). When f03 mask 0x01 is clear, f0F++; when (s8)f0F == 6, f0F = 0.
  * With f03 mask 0x01 clear: func_800341BC(the halfwords at +0x90, +0x92, +0x94, 0x20, 0, 0x4000
  * if state != 0 else 0x8000, f01, rec + 0x9C, 0x08000000, 0, 0x80), then func_80051BAC(rec).
- * Always ends with func_8002C8CC(rec, 0x3C, 0x200, 0). */
-void func_8011083C(ObjHdr *h) {
+ * Always ends with func_8002C8CC(rec, 0x3C, 0x200, 0).
+ * The throwable object's per-frame wrapper: runs its five-entry handler row D_8011B758 (slot 0 Stg_throwable_launch). */
+void Stg_throwable_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u16 pos[4];
 
@@ -3496,9 +3494,10 @@ void func_8011164C(StgRec *, StgFx *);
 
 /* Launches the object along the player's heading or releases it in
  * response to contact flags. While active, saves the position, steps
- * clamped velocity and updates the effect position until a hit or timeout. */
+ * clamped velocity and updates the effect position until a hit or timeout.
+ * Slot 1 of the throwable's handler row D_8011B758: its flight after a launch: integrates the velocity until a bounce or the f0C timeout moves it to slot 3; a 0x20000000 hit kicks it again, other hits end it. */
 /* FAKEMATCH(frame-pad, D7, edited body): unused local sizes the original frame (2026-11-07), and the player yaw address is held across rsin for rcos (2026-10-26). */
-void func_80110B5C(StgRec *rec) {
+void Stg_throwable_fly(StgRec *rec) {
     s32 pad[6]; /* unused: the original frame is 0x18 bytes larger than the locals need */
     u32 flags = rec->f9C;
     s16 *yaw;
@@ -3572,9 +3571,10 @@ spawn_fx_and_free:
 /* Init: f88 = 0x3D48000E, f8C = 0x2C808080; pos and the halfwords at +0x90, +0x92, +0x94 = the
  * halfwords at +0x1E, +0x22, +0x26; bytes +0x96, +0x97 from D_8011B740/D_8011B742 (f03 mask 0x80
  * set) or D_8011B728/D_8011B72A at (s8)f0F * 2; halfword +0x98 = 0x20. Then func_80031618()
- * record (if non-NULL: func_8011164C(rec, it)), f00 = 0, func_800318D8(rec). */
-void func_80110DD0(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions Stg_throwable_launch, func_80111170, func_80111BB4 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+ * record (if non-NULL: func_8011164C(rec, it)), f00 = 0, func_800318D8(rec).
+ * Slot 2 of the throwable's handler row D_8011B758: ends the object with its break effect and frees the record. */
+void Stg_throwable_break(StgRec *rec) {
+    /* unused frame slot shared with the sibling functions Stg_throwable_launch, Stg_throwable_draw_still, func_80111BB4 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 16 bytes larger */
     s32 tx;
     s32 ty;
@@ -3613,9 +3613,10 @@ extern s16 D_800B5206[];
 /* Updates an object that a hit can launch along the player's heading.
  * Steps clamped velocity and flashes the colour while active. On a hit
  * or expiry, starts the effect and releases the record.
- * Same body as st00's Stg_step_launched_object_blink_out (tools/families.py). */
+ * Same body as st00's Stg_step_launched_object_blink_out (tools/families.py).
+ * Slot 3 of the throwable's handler row D_8011B758 (st00's Stg_step_launched_object_blink_out). */
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
-void func_80110EDC(StgRec *rec) {
+void Stg_step_launched_object_blink_out(StgRec *rec) {
     s32 frame_pad[4]; /* unused: the original's frame has these 16 bytes */
     StgFx *fx;
     s16 m;
@@ -3697,9 +3698,10 @@ void func_80110EDC(StgRec *rec) {
 /* f88 = 0x3D48000E, f8C = 0x2C808080, f7C = 0, byte +0x76 = 0; func_80030150(fix, pos); the
  * halfwords at +0x90, +0x92, +0x94 = pos.x, pos.y - 0x10, pos.z; fix2 = fix, pos2 = pos; bytes
  * +0x96, +0x97 from D_8011B740/D_8011B742 (f03 mask 0x80 set) or D_8011B728/D_8011B72A at
- * (s8)f0F * 2; halfword +0x98 = 0x20; f00 |= 2. */
-void func_80111170(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions Stg_throwable_launch, func_80110DD0, func_80111BB4 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+ * (s8)f0F * 2; halfword +0x98 = 0x20; f00 |= 2.
+ * Slot 4 of the throwable's handler row D_8011B758: holds the object still, refreshing its sprite fields at its position. */
+void Stg_throwable_draw_still(StgRec *rec) {
+    /* unused frame slot shared with the sibling functions Stg_throwable_launch, Stg_throwable_break, func_80111BB4 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the locals need */
 
     rec->f88 = 0x3D48000E;
@@ -4092,13 +4094,13 @@ typedef struct {
 } StgAimRec;
 PS1_LAYOUT(StgAimRec, 0x30);
 
-void func_801123C0(StgRec *arg0, StgAimRec *arg1);
+void Stg_aim_load_path_step(StgRec *rec, StgAimRec *aim);
 #ifdef NON_MATCHING
 extern u8 D_8011B788[];
 extern u8 D_8011B9EC[];
 u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word);
 /* Starts the aim state (state 0): sets mask 6 in f00, runs func_8002F9C4(rec, 0), sets f44 = 0x100, the colour 0x808080, clears f10 f46 f48, and gives
- * the aim record (aim) the start position f44/f48/f56 << 16 and the entry table that f03 picks (1: D_8011B788, else D_8011B9EC). func_801123C0 loads
+ * the aim record (aim) the start position f44/f48/f56 << 16 and the entry table that f03 picks (1: D_8011B788, else D_8011B9EC). Stg_aim_load_path_step loads
  * the first entry. The two effect slots (func_80031618) get kind 1, f2 0x15, f3 0/1 and the owner's f01, and Stg_rowtab_create makes the row table
  * on the position at +0x14. The state counter f08 advances. */
 void Stg_aim_state_start(StgRec *rec, s32 *state_data) {
@@ -4120,7 +4122,7 @@ void Stg_aim_state_start(StgRec *rec, s32 *state_data) {
     } else {
         aim->f2C = PS1_A(D_8011B9EC);
     }
-    func_801123C0(rec, aim);
+    Stg_aim_load_path_step(rec, aim);
     *(u32 *)((u8 *)rec + 0xBC) = 0; /* PS1-layout */
     rec->fC0 = 0;
     rec->fC4 = 0;
@@ -4161,12 +4163,13 @@ s32 func_80030374(s16 *, s16 *);
 void func_800398F8(s32 power, u32 near, u32 far, s16 *pos);
 
 #define HIT_DAMAGE_MASK 0xFFFFFF /* the damage: the low 24 bits of a hit word, not an OT link */
-/* One step of an aim record: the countdown f04 runs out and the record takes the next table entry (its target position and angle: func_801123C0 sets
+/* State 1 of the aim object (table D_8011BBA0; state 0 Stg_aim_state_start): follows its path table and carries the player.
+ * One step of an aim record: the countdown f04 runs out and the record takes the next table entry (its target position and angle: Stg_aim_load_path_step sets
  * the per-step deltas); an entry whose first halfword is set also moves the record and the player by the difference to the entry's position. The
  * deltas then advance the aim position and the record's position and heading, which func_8002FEA4 applies. The record's first step from its start
  * (f09 == 0) near D_8011BBB8 starts the table. A hit on either damage word (a 24-bit amount with a hit flag in 0x1C000000) takes the larger from the
  * health D_800C1B6C, outside the pause (D_800C1C84), and sets bit 0 of byte +0xC of the record at f28 once health is down to half the maximum. */
-void func_80112004(StgRec *rec, s32 *state_data) {
+void Stg_aim_state_follow_path(StgRec *rec, s32 *state_data) {
     StgAimRec *aim = (StgAimRec *)state_data; /* the table calls it with an s32 * */
     StgAimSrc *entry;
     StgAimSrc *first;
@@ -4213,7 +4216,7 @@ void func_80112004(StgRec *rec, s32 *state_data) {
             func_80030150(PS1_P(StgMoveArr, PS1_A(D_800B51CC) - STG_OFF(StgMoveArr, fix))->fix2.values, PS1_P(StgMoveArr, PS1_A(D_800B51CC) - STG_OFF(StgMoveArr, fix))->pos2.values);
             aim->f2C += 0xC;
         }
-        func_801123C0(rec, aim);
+        Stg_aim_load_path_step(rec, aim);
     }
     aim->f10 += aim->f18;
     rec->f44 = aim->f10 >> 16;
@@ -4228,7 +4231,7 @@ void func_80112004(StgRec *rec, s32 *state_data) {
         if (first->f00 != 0) {
             aim->f04 = D_8011BB50;
         } else {
-            func_801123C0(rec, aim);
+            Stg_aim_load_path_step(rec, aim);
         }
         rec->f09++;
     }
@@ -4255,11 +4258,10 @@ void func_80112004(StgRec *rec, s32 *state_data) {
     }
 }
 
-/* Loads state_data's f04, f06, f08, f0A, f0C from the halfwords at +0x08, +0x02, +0x04, +0x06, +0x0A
- * of the record at state_data->f2C. f18 = ((f06 - rec.f44) << 16) / (s16)f04; f1C = ((f08 - rec.f48)
- * << 16) / (s16)f04; a = (f0A - rec.f56) & 0xFFF, taken as signed by subtracting 0x1000 when a
- * >= 0x801; f24 = (a << 16) / (s16)f04. */
-void func_801123C0(StgRec *rec, StgAimRec *state_data) {
+/* Loads the aim path entry at aim->f2C: its frame count into f04, its target x, z and angle into f06, f08 and f0A, and its link
+ * halfword into f0C. Then sets the 16.16 per-frame deltas toward the target over f04 frames: f18 (x), f1C (z) and f24 (the
+ * angle difference wrapped to a signed 12-bit turn). Called by Stg_aim_state_start and Stg_aim_state_follow_path. */
+void Stg_aim_load_path_step(StgRec *rec, StgAimRec *state_data) {
     StgAimSrc *src;
     s32 a;
 
@@ -4620,7 +4622,7 @@ s32 func_80048EA4(u8 *, s32 *, s32, u32);
  * 0, (u32)f80 <= 0xFFFF: func_8011325C(rec), func_800318D8(rec), return. Otherwise fix2 = fix
  * and pos2 = pos. */
 void func_80113120(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions Stg_throwable_launch, func_80110DD0, func_80111170 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_throwable_launch, Stg_throwable_break, Stg_throwable_draw_still (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 frame_pad[4]; /* unused: the original's frame has these 16 bytes */
 
     if ((rec->fC4 & 0x1A000000) || (func_80048EA4((u8 *)&((StgMove *)rec)->pos, 0, 0, 0xFFFF) < -0x10) || (rec->f7C != 0) ||
@@ -5374,24 +5376,19 @@ extern u16 D_8011BCE8[3][4];
 extern u16 D_8011BD00[12];
 extern u16 D_8011BD18[3][4];
 
-/* f00 |= 2. With f03 >= 2: f08 = 3; frame = 0 for f03 2 or 3, 1 for f03 4, and for f03 5 frame = 0
- * and f08 = 4 (other f03 leave frame unset); func_8002F9C4(rec, &frame); stores 0x1000 to the
- * words at +0x18, +0x20, +0x28, 0 to the words at +0x1C, +0x24, then 0 to the halfwords at
- * +0x18, +0x20, +0x28; f40 = 0x02808080; return. With f03 < 2: pos2.z = 0, pos2.x =
- * D_8011BCD0[f03][f0C], pos2.y = D_8011BCE8[f03][f0C]; when f03 == 0 also pos2.w =
- * D_8011BD00[f0C], the halfword at +0x34 = D_8011BD18[f03][f0C], the halfword at +0x36 = 0,
- * func_8001A050(0x14F, &f38). Then func_8002F9C4(rec, rec + 3); the same word and halfword
- * stores at +0x18..+0x28 as above; f40 = 0x02808080; f09 = 0, state = 0, f0B = 0x20, f08++. */
-void func_80114838(StgRec *rec) {
+/* Initializes the Lake Jyun effect variant and scale matrix.
+ * Higher variants choose a frame and jump to one of two later states.
+ * The others load a table position and start the effect's motion state. */
+void St0b_init_matrix_effect(StgRec *rec) {
     s32 frame;
-    s32 k;
+    s32 variant;
 
     rec->f00 |= 2;
     if (rec->f03 >= 2) {
         rec->f08 = 3;
-        k = rec->f03 - 2;
+        variant = rec->f03 - 2;
         PS1_RESIDUE(frame); /* Original PS1 stack residue (no case above 3 stores it); zero on the host. */
-        switch (k) {
+        switch (variant) {
         case 0:
         case 1:
             frame = 0;
@@ -5418,6 +5415,7 @@ void func_80114838(StgRec *rec) {
         return;
     }
     ((StgMove *)rec)->pos2.z = 0;
+    /* Reread f0C per lookup for the match. Caching it changes 32 listing lines (476 to 456 bytes). */
     ((StgMove *)rec)->pos2.x = D_8011BCD0[rec->f03][rec->f0C];
     ((StgMove *)rec)->pos2.y = D_8011BCE8[rec->f03][rec->f0C];
     if (rec->f03 == 0) {
@@ -6363,7 +6361,7 @@ void func_801166EC(ObjHdr *hdr) {
 }
 
 void func_8005D844(s16, s16, u8);
-void func_80117938(StgRec *arg0);
+void St0b_spawn_kind_12_actor(StgRec *arg0);
 void func_80117A74(StgRec *);
 /* Setup flags and health used by the encounter initializer. */
 extern u8 D_800A395E[];
@@ -6401,7 +6399,7 @@ void func_80116728(StgRec *rec) {
         }
         func_8001A008(0x100, 0, 0);
         func_8005D844(0, 0, PS1_P(StgRec, *PS1_P(u32, D_80098928 + 0x48))->state);
-        func_80117938(rec);
+        St0b_spawn_kind_12_actor(rec);
         if (rec->f03 != 0) {
             func_80117A74(rec);
         }

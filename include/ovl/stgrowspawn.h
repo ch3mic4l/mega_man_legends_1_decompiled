@@ -9,7 +9,7 @@
  * of 0x14 bytes (the caller's table entry for the stage: PS1_P of its address) and makes one object for each row of the kinds 0x20, 0x60 and 0xE0 (PS1-layout: offsets in the comments). */
 
 /* A spawn row. The list ends with the row whose first byte is -1 (the first row is not tested). `kind` picks the pool the object comes from (0x20: func_80031418, 0x60: func_80031518,
- * 0xE0: func_80031734); `f02` is a sub-kind (0x35 in a 0x20 row and 0x2A in a 0x60 row make the spawn depend on a scene flag). */
+ * 0xE0: Pool_take_classE0_object); `f02` is a sub-kind (0x35 in a 0x20 row and 0x2A in a 0x60 row make the spawn depend on a scene flag). */
 typedef struct {
     s8 f00;         /* 0x00 */
     u8 kind;        /* 0x01 */
@@ -64,7 +64,7 @@ PS1_LAYOUT(StgSpawnFlags2C, 0xC);
  *   - 0x20: a spawn from func_80031418. A row of sub-kind 0x35 sets the latch when the scene flag f34 is set, and a 0x20 row with the latch set is skipped; before the
  *     object is made scene flag 0x60C is cleared if it is set;
  *   - 0x60: a spawn from func_80031518. A row of sub-kind 0x2A is skipped when its selector f08 is 2 and the flag f2C is set, or f08 is 1 and the flag f30 is set;
- *   - 0xE0: a spawn from func_80031734, no flags.
+ *   - 0xE0: a spawn from Pool_take_classE0_object, no flags.
  * The skip is one latch: a 0x20 row inherits the latch of the row before it, whatever its kind; every other kind clears it on entry, and a 0x60 row that a flag blocks sets it again,
  * so it then also skips the 0x20 rows that follow (up to the next row of another kind).
  * The new object (when the pool had one) gets the row's bytes 0, 2..5 and 8..0xB and its halfwords 0xC, 0xE, 0x10: the pool slots of the kinds 0x20 and 0x60 take them at +0x14, +0x16, +0x18

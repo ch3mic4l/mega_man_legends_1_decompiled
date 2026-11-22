@@ -247,7 +247,7 @@ def test_d7_raw_pointer_used_twice_after_the_call_gets_no_r2_exception():
 
 
 def test_d7_base_is_a_pointer_local_and_the_use_sits_in_one_case():
-    """families16 review P2 (st09 func_8010A68C): `s2 = (u8 *)arg0 + 0x308` with `arg0` a local copy of the parameter, used only in case 5."""
+    """families16 review P2 (st09 Stg_interactive_object_talk): `s2 = (u8 *)arg0 + 0x308` with `arg0` a local copy of the parameter, used only in case 5."""
     head = "void f(u8 *h)"
     body = ("    StgRec *arg0 = (StgRec *)h;\n    u8 *s2 = (u8 *)arg0 + 0x308 /* PS1-layout */;\n\n    switch (arg0->f09) {\n"
             "    case 0:\n        func_80109FA0(arg0);\n        break;\n    case 5:\n        *(u32 *)(s2 + 4) = 1;\n        break;\n    }")
@@ -1698,7 +1698,7 @@ def d16r(body):
 @pytest.mark.parametrize("body", [
     "    r->k = (STG_GET_BYTE_PAIR_HALF(a->b0, a->b1) & 0x3F) + 0x10;",
     "    if (PS1_GET_BYTE_PAIR_HALF(r->b0, r->b1) == 0xA) r->k = 1;",
-    "    if (PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) == 0xA) r->k = 1;",   # the F356 / st10 func_8010619C form
+    "    if (PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) == 0xA) r->k = 1;",   # the F356 / st10 Stg_turning_actor_init form
     "    r->k = PS1_GET_BYTE_PAIR_HALF(D_80010000[0], D_80010001[0]);",
     "    r->k = PS1_GET_BYTE_PAIR_HALF(D_80010002[ 0 ], D_80010003[0]);",
     "    r->k = PS1_GET_BYTE_PAIR_HALF(u->lo, u->hi);",                  # an undeclared base: the layout is not checked, as for the stores

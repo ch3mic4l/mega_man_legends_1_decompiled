@@ -94,8 +94,9 @@ extern s8 D_800C1B61[];
 extern u32 D_80103C84[];
 extern u8 D_800989F8[];
 /* Calls the handler at index (the s8 D_800C1B61) of the table that D_80103C84[D_800C1B62[0]]
- * points to, with D_800989F8 as the record. */
-void func_801001E0(void) {
+ * points to, with D_800989F8 as the record.
+ * Stg_area_handler_run without its scene-flag-0x1FF first table: the row is always D_800C1B62[0]. */
+void Stg_area_row_handler_run(void) {
     PS1_FN(StgFn, PS1_P(u32, D_80103C84[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
@@ -118,7 +119,7 @@ void Museum_setup_entry_gallery(StgRec *ctl) {
     }
 }
 
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 extern u8 D_80103C5C[];
 
 /* Selects the upper gallery spawn list by donation score and spawns
@@ -133,7 +134,7 @@ void Museum_setup_upper_gallery(StgRec *ctl) {
         relic_index = 0;
         do {
             if (Sce_flag_test(relic_index + 0x38) != 0) {
-                u8 *display_bytes = func_80031734();
+                u8 *display_bytes = Pool_take_classE0_object();
                 if (display_bytes != NULL) {
                     display_bytes[2] = 0x22;   /* PS1-layout */
                     display_bytes[0xC] = relic_index;    /* PS1-layout */

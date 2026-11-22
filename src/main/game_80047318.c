@@ -32,7 +32,7 @@ void StgFx_spray(void *pos, u32 count, u32 odds, u32 row);
 void func_8002F9C4(u8 *rec, u8 *mode);
 u8 *func_80031618(void);
 void func_800398E0(s32 power);
-s32 func_8004920C(s16 *pos);
+s32 Map_ground_height(s16 *pos);
 s32 Math_distance_3s16(s16 *a, s16 *b);
 s32 func_8001A050(s32 id, StgPos *pos);
 extern s16 D_800B51C4[];
@@ -143,7 +143,7 @@ void Effect_scale_start(u8 *rec) {
             break;
         default:
             /* PS1-layout: position +0x38, y +0x3A; modular difference as on the PS1 (no signed overflow). */
-            if ((s32)((u32)func_8004920C((s16 *)(rec + 0x38)) - (u32)*(s16 *)(rec + 0x3A)) < 30)
+            if ((s32)((u32)Map_ground_height((s16 *)(rec + 0x38)) - (u32)*(s16 *)(rec + 0x3A)) < 30)
                 entry = 0;
             else
                 entry = 1;

@@ -1089,8 +1089,9 @@ extern u32 D_8011757C[];
 /* Calls D_8011757C[f08](rec) through a PS1_FN table. When mask 0x01 of f03 is clear: f0F += 1, and f0F = 0 once
  * (s8)f0F is 6. Copies the halfwords at +0x90/+0x92/+0x94 into a local vector; when mask 0x01 of f03 is clear,
  * calls func_800341BC(vec, 0x20, 0, 0x4000 if state != 0 else 0x8000, f01, rec+0x9C, 0x08000000, 0, 0x80) and
- * func_80051BAC(rec). Always calls func_8002C8CC(rec, 0x3C, 0x200, 0). */
-void func_80101F60(ObjHdr *h) {
+ * func_80051BAC(rec). Always calls func_8002C8CC(rec, 0x3C, 0x200, 0).
+ * The throwable object's per-frame wrapper: runs its five-entry handler row D_8011757C (slot 0 Stg_throwable_launch). */
+void Stg_throwable_run(ObjHdr *h) {
     u16 sp[4]; /* 8 bytes read by func_800341BC; the 4th halfword is never written */
 
     PS1_FN(StgFn, D_8011757C[((StgRec *)h)->f08])((StgRec *)h);
@@ -1183,13 +1184,13 @@ void Stg_integrate_clamped_velocity(StgRec *arg0);
  * the player's yaw or release it with an optional hit effect. Otherwise saves
  * and advances its motion, selects frame-table bytes and updates the screen
  * position; collision or age selects state 3. */
-/* FAKEMATCH(frame-pad): shared_frame[6] pads sp+0x10..0x27, covered only by the cross-overlay sibling st00 func_8010F674 (refused 2026-11-04 / 11-07) */
+/* FAKEMATCH(frame-pad): shared_frame[6] pads sp+0x10..0x27, covered only by the cross-overlay sibling st00 Stg_throwable_fly (refused 2026-11-04 / 11-07) */
 void func_80102280(StgRec *rec) {
     StgFx *hit_effect;
     s32 player_yaw;
     u32 contact_flags;
     u8 frames_alive; /* NEEDED: widening to s32/u32 changes 1 line (628 B); the asm uses an unsigned byte. */
-    /* Shared unused frame slot: sibling st00 func_8010F674 has the same
+    /* Shared unused frame slot: sibling st00 Stg_throwable_fly has the same
      * sp+0x10..0x27 gap and saves s0/s1/ra at sp+0x28/0x2C/0x30. */
     s32 shared_frame[6];
 
@@ -1266,11 +1267,12 @@ hit:
 /* Sets f88 = 0x3D48000E and f8C = 0x2C808080; copies the halfwords at +0x1E, +0x22, +0x26 into pos and into the
  * halfwords at +0x90/+0x92/+0x94. The bytes at +0x96/+0x97 come from D_80117564/D_80117566 when mask 0x80 of f03
  * is set, else from D_8011754C/D_8011754E, indexed by (s8)f0F * 2; the halfword at +0x98 = 0x20. fx =
- * func_80031618(); when non-NULL calls func_80102D70(rec, fx). Then f00 = 0 and func_800318D8(rec). */
-void func_801024F4(StgRec *rec) {
+ * func_80031618(); when non-NULL calls func_80102D70(rec, fx). Then f00 = 0 and func_800318D8(rec).
+ * Slot 2 of the throwable's handler row D_8011757C: ends the object with its break effect and frees the record. */
+void Stg_throwable_break(StgRec *rec) {
     s32 x, y, z;
     StgFx *fx;
-    /* unused frame slot shared with the sibling functions Stg_throwable_launch, func_80102894, Stg_state_tint_step (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_throwable_launch, Stg_throwable_draw_still, Stg_state_tint_step (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 16 bytes larger (matching form) */
 
     x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout */
@@ -1305,9 +1307,10 @@ void func_801024F4(StgRec *rec) {
 /* Handles throw/hit flags, motion history and a signed lifetime counter.
  * Reads player yaw and shape tables; updates motion, colour and position copies.
  * Calls movement and collision helpers, then allocates a hit effect and releases
- * the record on a hit or timeout. The actor's game identity is unknown. */
+ * the record on a hit or timeout. The actor's game identity is unknown.
+ * Slot 3 of the throwable's handler row D_8011757C (st00's Stg_step_launched_object_blink_out). */
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
-void func_80102600(StgRec *rec) {
+void Stg_step_launched_object_blink_out(StgRec *rec) {
     s32 shared_frame_slot[4]; /* unused: the original's frame has these 16 bytes */
     StgFx *fx;
     s16 blink_mask; /* asm: sll v0,v1,16; sra v0,v0,16 before the lifetime AND; NEEDED: s32 is 10 lines off, 660 -> 652 B. */
@@ -1390,11 +1393,12 @@ void func_80102600(StgRec *rec) {
 
 /* Sets f88 = 0x3D48000E, f8C = 0x2C808080, f7C = 0 and pad75[1] = 0, calls func_80030150(&fix, &pos); the
  * halfwords at +0x90/+0x92/+0x94 = pos.x, pos.y - 0x10, pos.z; fix2 = fix, pos2 = pos. The bytes at +0x96/+0x97
- * come from the D_8011754C or D_80117564 tables as in func_801024F4 (by mask 0x80 of f03), the halfword at +0x98 =
- * 0x20, and f00 |= 2. */
-void func_80102894(StgRec *rec) {
+ * come from the D_8011754C or D_80117564 tables as in Stg_throwable_break (by mask 0x80 of f03), the halfword at +0x98 =
+ * 0x20, and f00 |= 2.
+ * Slot 4 of the throwable's handler row D_8011757C: holds the object still, refreshing its sprite fields at its position. */
+void Stg_throwable_draw_still(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
-    /* unused frame slot shared with the sibling functions Stg_throwable_launch, func_801024F4, Stg_state_tint_step (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_throwable_launch, Stg_throwable_break, Stg_state_tint_step (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is larger (matching form) */
 
     rec->f88 = 0x3D48000E;
