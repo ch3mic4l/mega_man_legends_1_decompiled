@@ -8531,7 +8531,7 @@ for the applied names, proposals and tested revision.
 ## m7-stgpair2 r1
 
 - Named 27 more stage families of 2 or 3 identical copies, all MATCHING: 25 of 2 copies and 2 of 3, which is 56 functions
-  and 26,792 linked bytes (13,340 B counting one copy per family). The rows are in `docs/naming.md`, section "m7-stgpair2 r1".
+  and 26,944 linked bytes (12,744 B counting one copy per family). The rows are in `docs/naming.md`, section "m7-stgpair2 r1".
 - Kinds named through their tables:
   - The st00/st09 kind actor's f09 states (`Stg_kind_actor_wait`, `_wander`, `_chase`, `_fall`, `_leap`).
   - The st0b/st0d aim object's path states (`Stg_aim_state_follow_path`, `Stg_aim_load_path_step`).
