@@ -108,3 +108,6 @@ St14_step_entry_0_flag_7B0_transition = 0x80100448; // type:func
 St14_step_entry_3_flag_7B0_transition = 0x80100514; // type:func
 St14_reset_lake_group_animation = 0x8010CAA4; // type:func
 St14_step_lake_group_turn_probe = 0x8010CAAC; // type:func
+St14_start_scene_25 = 0x80100784; // type:func
+St14_run_scene_25_script = 0x8010098C; // type:func
+St14_finish_scene_25_and_set_flag_529 = 0x80100A54; // type:func

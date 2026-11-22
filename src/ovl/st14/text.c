@@ -253,8 +253,11 @@ extern u8 D_8011510C[];
 extern u8 D_80115214[];
 extern u8 D_80115224[];
 
-/* Switch on f05. 0: when func_80042238(Player_work) != 0: func_8001D854(0x10), f05++. 1: when D_80098788 is 0: player f00 &= 0xFC; func_8002EE90(0x56, 5); func_8002EE90(0x28, 0x80); func_8001E6C0(0, 0, 0); state = 2; word 0xC = 0; D_800BC7F0 = PS1_A(D_801150BC); fA4 = PS1_A(D_80115214); func_8001EAE8(D_80115094); func_8001EAE8(D_80115094 + 0x14); func_8001EC0C(); func_8001F070(); f05++. 2: when D_80098A72[0] is 0: f05++; then func_8001EC0C(); func_8001F070(). 3: Cd_enqueue_4_id(0x2001000C); func_80017C30(1); func_8001EC0C(); func_8001F070(); f05++. 4: when func_8001D878() != 0 and D_80098A72[0] is 0: func_8001F1DC(); D_800BC7F0 = PS1_A(D_8011510C); fA4 = PS1_A(D_80115224); f05 = 0; state &= 3; f04++; then func_8001EC0C(); func_8001F070(). After the switch: when func_8001DE84() != 0: state |= 1. */
-void func_80100784(StgRec *rec) {
+/* Scene 0x25, phase 0 (D_80115088[0]; main's scene table D_80089024[0x25] runs the phase dispatcher): waits for
+ * func_80042238 (Actor_end_check, proposal) on the player, then takes player control, starts the camera move and the first
+ * script (D_801150BC, callback record D_80115214), queues CD data 0x2001000C and, once func_8001D878 reports it, installs the
+ * second script (D_8011510C / D_80115224) and moves to phase 1. A skip request (func_8001DE84) sets state mask 0x01. */
+void St14_start_scene_25(StgRec *rec) {
     u8 step; /* the f04 increment is read before the table stores and written last; the plain `f04 += 1` loads it after them */
 
     switch (rec->f05) {
@@ -314,11 +317,10 @@ void func_80100784(StgRec *rec) {
     }
 }
 
-/* A phase of a title-style controller (f04 the phase, f05 the step, fA4 the callback record): with f08 0xFF it plays
- * func_80017C30 with 0xA and moves to the next phase; otherwise it calls the callback (second word of the fA4 record) and,
- * when state is 3, or when func_8001DE84 reports an input (setting the linked object f28's f08 to 2 if state bit 2 is set),
- * plays func_80017C30 with 8 and moves to the next phase. Ends with func_8001EC0C and func_8001F070. */
-void func_8010098C(StgRec *ctl) {
+/* Scene 0x25, phase 1 (D_80115088[1]): runs the callback in word 1 of the fA4 record each frame until state is 3 or a skip
+ * request (func_8001DE84) arrives, then sets f08 = 2 on the linked record f28 (on a skip only when state mask 0x02 is set),
+ * calls func_80017C30(8) and moves to phase 2; with f08 = 0xFF it calls func_80017C30(0xA) and moves on at once. */
+void St14_run_scene_25_script(StgRec *ctl) {
     if (ctl->f08 == 0xFF) {
         func_80017C30(0xA);
         ctl->f05 = 0;
@@ -350,8 +352,10 @@ void func_80039820(void);
 void func_80042314(u8 *);
 extern u8 D_800A395C;
 
-/* When D_80098A72[0] is 0, switch on f05. 0: func_8003187C(the record at f24); f05++. 1: Cd_enqueue_2(0, 1, 0); func_8003697C(); D_800A395C = 1; func_80039820(); func_80042314(Player_work); player f00 |= 3; f05++. 2: func_8002EE90(0x56, 0xA); func_8001DA8C(0x529); func_8001E3F0(0xE); func_8001D854(0x20); f00 = 0; func_80017C30(2). Then, when state is non-zero: func_8001EC0C(); func_8001F070(). */
-void func_80100A54(StgRec *rec) {
+/* Scene 0x25, phase 2 (D_80115088[2]): while D_80098A72[0] is 0, releases the record at f24 (func_8003187C), queues the CD
+ * through Cd_enqueue_2(0, 1, 0) and hands control back to the player (f00 mask 0x03), then sets scene flag 0x529
+ * (func_8001DA8C), clears its own f00 and calls func_80017C30(2). Steps the scene script while state is non-zero. */
+void St14_finish_scene_25_and_set_flag_529(StgRec *rec) {
     u8 step;
 
     if (D_80098A72[0] == 0) {
