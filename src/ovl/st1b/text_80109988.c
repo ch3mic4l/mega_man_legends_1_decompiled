@@ -158,7 +158,7 @@ void Stg_route_actor_init(StgRec *obj) {
     Stg_route_actor_step(obj);
 }
 
-/* If f0C == 0: func_8010AAC0(rec); D_8010EA74[f09](rec).
+/* If f0C == 0: Stg_route_actor_check_links(rec); D_8010EA74[f09](rec).
  If the byte at +0xF0 == 0, the player halfword at +0x6E < (s16)player fB0 / 2 and D_80098A58 mask 0x08000000 is clear: func_80053A08(0, 0x15), byte +0xF0 = 1.
  With sub = the record at +0xCC: if sub.f25 != 0 and player f71 >= 0: sub.f25 = 0. If player f71 < 0, sub.f25 == 0 and the mask is clear: func_80053A08(0, D_8010EB08[sub.f26]), sub.f25 = 1, and if sub.f26 != 2: sub.f26++.
  If player f184 == rec: player f184 = 0; if the mask is clear: player fBD |= 0x40, func_80042238(player), func_80053A08(0, 0x13), f08 = 3, f09 = 0.
@@ -168,7 +168,7 @@ void Stg_route_actor_step(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (obj->f0C == 0) {
-        func_8010AAC0(obj);
+        Stg_route_actor_check_links(obj);
         PS1_FN(StgFn, D_8010EA74[obj->f09])(obj);
         /* fB0 is read as u16 then cast to s16 (lhu + sll 16 in the original); the plain s16 field loads with lh */
         if (*((u8 *)obj + 0xF0) == 0 /* PS1-layout */ && *(s16 *)((u8 *)pl + 0x6E) /* PS1-layout */ < (s16)*(u16 *)&pl->fB0 / 2 &&

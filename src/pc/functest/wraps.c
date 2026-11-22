@@ -2905,7 +2905,7 @@ FTG_D(FTG_ST0D_3C90, st0d__func_80103C90, (void *a, StgInitA *b, s32 c), (a, b, 
 FtHudTake *ft_hook_Hud_row_take;
 void __real_Hud_row_take(u8 *, s32, s32, s32, s32);
 void __wrap_Hud_row_take(u8 *r, s32 a, s32 b, s32 c, s32 d) { if (ft_hook_Hud_row_take) ft_hook_Hud_row_take(r, a, b, c, d); else __real_Hud_row_take(r, a, b, c, d); }
-/* st09_func_801131FC.c: same-unit motion/effect callees. */
+/* st09_Stg_step_launched_object_blink_out.c: same-unit motion/effect callees. */
 FTG_D(FTG_ST09_3878, st09__Stg_integrate_clamped_velocity, (StgRec *r), (r), r, 0, 0)
 FTG_DR(FTG_ST09_35DC, st09__Stg_throwable_hit_bounce, (StgRec *r), (r), r, 0, 0)
 FTG_D(FTG_ST09_396C, st09__func_8011396C, (StgRec *r, StgFx *f), (r, f), r, f, 0)
@@ -2964,7 +2964,7 @@ FTG_D(FTG_ST08_NEAR_STEP, st08__Stg_near_actor_step, (StgRec *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST1B_93EC, st1b__func_801093EC, (s32 a), (a), a, 0, 0)
 
-FTG_D(FTG_ST05_B680, st05__func_8012B680, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST05_B680, st05__St05_set_trial_player_start_pose, (StgRec * a), (a), a, 0, 0)
 
 FTG_D(FTG_ST05_B544, st05__St05_spawn_kind_1F_rows, (StgRec * a), (a), a, 0, 0)
 

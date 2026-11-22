@@ -1559,3 +1559,141 @@ def test_scoped_proved_round_trip_with_a_given_back_local_rename_is_accepted(tmp
     _commit(tmp_path, "[sym] st05 name back")
     r = _check(tmp_path, "--range", "HEAD~3")
     assert r.returncode == 0 and not _refusals(r), r.stdout + r.stderr
+
+
+# m7-checkhard4 #1 (swfix m7-fmscope1fix2 review P2): the rows before a rename are read at its actual parent, not at the
+# simplified path history's parent, which skips a symbol-table-only commit between the promotion and the rename.
+def test_scoped_own_rename_reads_rows_at_the_actual_parent_past_a_config_only_commit(tmp_path):
+    _twins(tmp_path)
+    _write(tmp_path, {}, {"st05": [(TITLE, 0x80101420)]})       # the destination row lands first, in a config-only commit
+    _commit(tmp_path, "[sym] st05 symbol row")
+    _write(tmp_path, {"src/ovl/st05/text.c": TWIN_DECL + MARK + TWIN.replace("func_80101420", TITLE)})
+    _commit(tmp_path, f"[sym] st05 func_80101420 -> {TITLE}")
+    sha = subprocess.run(["git", "rev-parse", "--short=12", "HEAD"], cwd=tmp_path, capture_output=True, text=True,
+                         check=True).stdout.strip()
+    r = _check(tmp_path, "--range", "HEAD~3")
+    found = _refusals(r)
+    assert r.returncode == 1 and len(found) == 1 and sha in found[0] and f"func_80101420 -> {TITLE}" in found[0], r.stdout
+
+
+def test_scoped_own_rename_with_its_row_in_the_same_commit_after_a_config_only_commit(tmp_path):
+    # the control: an unrelated config-only commit in between, the destination row in the rename commit itself, is accepted
+    _twins(tmp_path)
+    _write(tmp_path, {}, {"st05": [("Stg_other", 0x80101500)]})
+    _commit(tmp_path, "[sym] st05 other row")
+    _write(tmp_path, {"src/ovl/st05/text.c": TWIN_DECL + MARK + TWIN.replace("func_80101420", TITLE)},
+           {"st05": [("Stg_other", 0x80101500), (TITLE, 0x80101420)]})
+    _commit(tmp_path, f"[sym] st05 func_80101420 -> {TITLE}")
+    r = _check(tmp_path, "--range", "HEAD~3")
+    assert r.returncode == 0 and not _refusals(r), r.stdout + r.stderr
+
+
+# m7-checkhard4 #2 (lane1 m7-stgsingle8 review P3): a callee named and given back (A -> B, then B -> A, each at the same scoped
+# address; st05 func_80115E98 in 133c2ea758 / d811d2acea) is a default-name rename pair and leaves no finding.
+ST05 = "src/ovl/st05/text.c"
+
+
+def _callee_steps(tmp_path, steps):
+    """st05's twin (promoted by _twins) whose callee func_80042314 is renamed in commits `steps` = [(subject, callee, st05 rows)];
+    returns the --check --range result over the history and the short shas of the steps."""
+    _twins(tmp_path)
+    shas = []
+    for subject, callee, rows in steps:
+        _write(tmp_path, {ST05: (TWIN_DECL + MARK + TWIN).replace("func_80042314", callee)}, {"st05": rows})
+        _commit(tmp_path, subject)
+        shas.append(subprocess.run(["git", "rev-parse", "--short=12", "HEAD"], cwd=tmp_path, capture_output=True,
+                                   text=True, check=True).stdout.strip())
+    return _check(tmp_path, "--range", f"HEAD~{len(steps) + 1}"), shas
+
+
+def test_callee_rename_pair_returning_to_the_default_spelling_is_accepted(tmp_path):
+    r, _ = _callee_steps(tmp_path, [("[sym] st05 name the callee", "Stg_step", [("Stg_step", 0x80042314)]),
+                                    ("[sym] st05 restore the callee's address name", "func_80042314", [])])
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_callee_give_back_to_another_address_is_refused(tmp_path):
+    # the second step spells another address than the row it gives back: no pair, the body differs
+    r, _ = _callee_steps(tmp_path, [("[sym] st05 name the callee", "Stg_step", [("Stg_step", 0x80042314)]),
+                                    ("[sym] st05 restore", "func_80042318", [])])
+    assert r.returncode == 1 and "func_80101420: FAKEMATCH body differs" in r.stdout, r.stdout
+
+
+def test_callee_give_back_keeping_the_named_row_is_refused(tmp_path):
+    r, _ = _callee_steps(tmp_path, [("[sym] st05 name the callee", "Stg_step", [("Stg_step", 0x80042314)]),
+                                    ("[sym] st05 restore", "func_80042314", [("Stg_step", 0x80042314)])])
+    assert r.returncode == 1 and "func_80101420: FAKEMATCH body differs" in r.stdout, r.stdout
+
+
+def test_callee_pair_with_a_refused_first_step_keeps_its_finding(tmp_path):
+    # the first step is no [sym] commit (refused), the second is a proved give-back: the pair is incomplete, a finding remains
+    r, shas = _callee_steps(tmp_path, [("[st05] name the callee", "Stg_step", [("Stg_step", 0x80042314)]),
+                                       ("[sym] st05 restore", "func_80042314", [])])
+    found = [ln for ln in r.stdout.splitlines() if "FAKEMATCH give-back" in ln]
+    assert r.returncode == 1 and len(found) == 1 and shas[1] in found[0], r.stdout
+    assert "Stg_step -> func_80042314" in found[0], r.stdout
+
+
+def test_callee_pair_with_both_steps_refused_keeps_its_findings(tmp_path):
+    # m7-checkhard4fix #2: two non-[sym] commits rename the callee and give it back; the body returns to the promoted one, but each
+    # refused rename-shaped step stays a finding
+    r, shas = _callee_steps(tmp_path, [("[st05] name the callee", "Stg_step", [("Stg_step", 0x80042314)]),
+                                       ("[st05] restore", "func_80042314", [])])
+    found = [ln for ln in r.stdout.splitlines() if "FAKEMATCH callee or global rename" in ln]
+    assert r.returncode == 1 and len(found) == 2, r.stdout
+    assert shas[0] in found[0] and "func_80042314 -> Stg_step" in found[0], r.stdout
+    assert shas[1] in found[1] and "Stg_step -> func_80042314" in found[1], r.stdout
+
+
+def test_callee_give_back_without_an_earlier_step_is_a_finding(tmp_path):
+    # a callee promoted under a name, then given back to its default spelling: no pair in the history, a finding
+    files = {ST05: TWIN_DECL.replace("func_80042314", "Stg_step")
+             + WRAP.format(body=TWIN.replace("func_80042314", "Stg_step"), name="func_80101420")}
+    _scoped_repo(tmp_path, files, ["st05_func_80101420"], {"st05": [("Stg_step", 0x80042314)]})
+    _write(tmp_path, {ST05: (TWIN_DECL + MARK + TWIN).replace("func_80042314", "Stg_step")})
+    _commit(tmp_path, "[st05] promote")
+    _write(tmp_path, {ST05: TWIN_DECL + MARK + TWIN}, {"st05": []})
+    _commit(tmp_path, "[sym] st05 restore")
+    r = _check(tmp_path, "--range", "HEAD~2")
+    assert r.returncode == 1 and "FAKEMATCH give-back Stg_step -> func_80042314" in r.stdout, r.stdout
+
+
+def test_def_declared_names_takes_parameters_and_locals_not_callees_or_globals():
+    # m7-checkhard4fix #2: a refused rename of these names is a local's (judged by the final comparison), never a callee's or a global's
+    src = ("void func_80101420(StgRec *rec, s32 n) {\n    s32 i;\n    u8 **pp;\n    v = a * D_80001000;\n    i = n;\n"
+           "    Stg_step(rec);\n    return x;\n}\n")
+    d = [(k, t) for k, t, _ in fakematch.tokens(src)]
+    assert fakematch.def_declared_names(d) == {"rec", "n", "i", "pp"}
+
+
+def test_def_declared_names_needs_declaration_context():
+    # m7-checkhard5 #2: a type and `*`s declare only after `{`, `;`, `}`, a specifier or in the parameter list, never after a bare
+    # `(` or an argument's `,`
+    src = ("s32 func_80101420(StgRec *rec, const u8 *tab, s32 x) {\n    static u8 *cur;\n    register s32 *sp;\n"
+           "    struct Rec *r;\n    Stg_step(rec, x * D_80042318);\n    return (x * D_80042314);\n}\n")
+    d = [(k, t) for k, t, _ in fakematch.tokens(src)]
+    assert fakematch.def_declared_names(d) == {"rec", "tab", "x", "cur", "sp", "r"}
+
+
+# m7-checkhard5 #2: a global in a parenthesised product (`return (x * D_80042314);`) renamed by two refused non-[sym] steps and given
+# back: each step stays a finding (the `(` is no declaration boundary, so the global is no local)
+PRODUCT = "s32 func_80101420(s32 x) {\n    return (x * D_80042314);\n}\n"
+PRODUCT_DECL = "extern s32 D_80042314;\n"
+
+
+def test_global_in_a_parenthesised_product_renamed_and_back_keeps_its_findings(tmp_path):
+    files = {f"src/ovl/{o}/text.c": PRODUCT_DECL + WRAP.format(body=PRODUCT, name="func_80101420") for o in ("st02", "st05")}
+    _scoped_repo(tmp_path, files, ["st02_func_80101420", "st05_func_80101420"])
+    _write(tmp_path, {p: PRODUCT_DECL + MARK + PRODUCT for p in files})
+    _commit(tmp_path, "[stage] promote")
+    shas = []
+    for subject, glob in (("[st05] name the global", "Stage_value"), ("[st05] restore", "D_80042314")):
+        _write(tmp_path, {ST05: (PRODUCT_DECL + MARK + PRODUCT).replace("D_80042314", glob)})
+        _commit(tmp_path, subject)
+        shas.append(subprocess.run(["git", "rev-parse", "--short=12", "HEAD"], cwd=tmp_path, capture_output=True, text=True,
+                                   check=True).stdout.strip())
+    r = _check(tmp_path, "--range", "HEAD~3")
+    found = [ln for ln in r.stdout.splitlines() if "FAKEMATCH callee or global rename" in ln]
+    assert r.returncode == 1 and len(found) == 2, r.stdout + r.stderr
+    assert shas[0] in found[0] and "D_80042314 -> Stage_value" in found[0], r.stdout
+    assert shas[1] in found[1] and "Stage_value -> D_80042314" in found[1], r.stdout

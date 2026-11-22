@@ -110,7 +110,10 @@ def pattern(unit, names):
     return re.compile(rf"(?<=(?<![\w:]){re.escape(unit)}[:_])({alt})\b")
 
 
-LIST = re.compile(r"""\(\s*(["'])(\w+)\1\s*,\s*\[""")
+# m7-checkhard4 #4: Python allows `#` comments and newlines anywhere inside the tuple's parentheses, so whitespace and comments may
+# stand before the unit's string, before the comma and between the comma and the list's `[`
+_GAP = r"(?:\s|#[^\n]*)*"
+LIST = re.compile(r"""\(""" + _GAP + r"""(["'])(\w+)\1""" + _GAP + "," + _GAP + r"\[")
 # one complete string literal (m7-renamemerge2fix: quotes and backslash escapes, so a quoted fragment inside a longer string is
 # not an element); group 2 is its content
 STRING = re.compile(r"""(["'])((?:\\.|(?!\1)[^\\\n])*)\1""")

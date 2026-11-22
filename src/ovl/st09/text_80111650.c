@@ -1033,9 +1033,10 @@ STATIC_ASSERT(STG_OFF(St09ProjectileRec, pos2) == 0x2C, st09_projectile_pos2);
 STATIC_ASSERT(STG_OFF(St09ProjectileRec, fix2) == 0x34, st09_projectile_fix2);
 STATIC_ASSERT(STG_OFF(St09ProjectileRec, draw_pos) == 0x90, st09_projectile_draw_pos);
 
-/* Responds to incoming hit flags, updates the projectile's motion and draw position, and flickers before timing out. */
+/* Responds to incoming hit flags, updates the projectile's motion and draw position, and flickers before timing out.
+ * The st09 copy of st00 Stg_step_launched_object_blink_out (identical asm). */
 /* FAKEMATCH(D12, edited body): identical hit arms preserve the cross-jump order (refused 2026-11-02, F2 ruling 2026-11-18). */
-void func_801131FC(StgRec *r) {
+void Stg_step_launched_object_blink_out(StgRec *r) {
     u32 f = r->f9C;
     StgFx *fx;
     s32 c; /* projectile age from f0D */

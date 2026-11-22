@@ -9,9 +9,9 @@
 /* The last 0x100 bytes of the player's record (0x4F4..0x5F3), one sub-record because the save image copies all of it (eight 32-byte blocks). */
 typedef struct {
     u8 words[0x8];  /* 0x4F4, the per-player words (8 bytes per slot, actorhelpers.h) */
-    s8 f4FC;        /* 0x4FC, signed: indexes tables (D_80097DAC, D_80097DCC) */
+    s8 f4FC;        /* 0x4FC, signed: indexes tables (Projectile_homing_texture_words, Projectile_homing_radius_table) */
     s8 f4FD;        /* 0x4FD, signed: capped at 7 with the other three by Buster_levels_rebuild */
-    s8 f4FE;        /* 0x4FE, signed: indexes D_80097DD4 */
+    s8 f4FE;        /* 0x4FE, signed: indexes Projectile_homing_speed_table */
     s8 f4FF;        /* 0x4FF */
     u8 pad500[0x3C];
     s8 f53C;        /* 0x53C (record offset), signed: shl_09's attachment level (indexes Shl09_attachment_offsets / _scales / _radii) */

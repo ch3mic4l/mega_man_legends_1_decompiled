@@ -7,9 +7,9 @@
 #include <stdlib.h>
 #include <string.h>
 void st0a__func_8010B0A8(StgRec *);
-void st0c__func_80108028(StgRec *);
-void st10__func_80107D4C(StgRec *);
-void st11__func_80106964(StgRec *);
+void st0c__Stg_shooter_fire(StgRec *);
+void st10__Stg_shooter_fire(StgRec *);
+void st11__Stg_shooter_fire(StgRec *);
 #define REC 0x1d0000u
 #define SHOT 0x1d1000u
 #define FX 0x1d2000u
@@ -41,7 +41,7 @@ static long long debris(int kind,long long a,long long b,long long c) {
 static void w16(u8 *p,unsigned x) { u16 v=(u16)x; memcpy(p,&v,2); }
 static void w32(u8 *p,u32 v) { memcpy(p,&v,4); }
 void functest_st0a_func_8010B0A8(void) {
-    void (*const f[])(StgRec *)={st0a__func_8010B0A8,st0c__func_80108028,st10__func_80107D4C,st11__func_80106964};
+    void (*const f[])(StgRec *)={st0a__func_8010B0A8,st0c__Stg_shooter_fire,st10__Stg_shooter_fire,st11__Stg_shooter_fire};
     u8 *saved=malloc(PS1_RAM_SIZE),r[SIZE],s[SIZE],p[0x100],x[0x48]; unsigned n,active,a,h,e;
     FT_CHECK(saved!=NULL); if(!saved) return; memcpy(saved,ps1ram,PS1_RAM_SIZE);
     for(n=0;n<4;n++) for(active=0;active<3;active++) for(a=0;a<2;a++) for(h=0;h<2;h++) for(e=0;e<2;e++) {

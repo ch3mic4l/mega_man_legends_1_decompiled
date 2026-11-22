@@ -63,8 +63,9 @@ UNIT = r"(?:st[0-9a-f]{2}|shl_[0-9a-f]{2}|support|main|logo)"
 FILE = r"[A-Za-z0-9_]+\.[ch]"
 FULL_PATH = re.compile(r"\bsrc/[A-Za-z0-9_/]+\.[ch]\b")
 # An exact symbols file (fix2 item 2): the whole path token, so `config/symbols.us.main.txt.bak` or `x/config/...` is not
-# `config/symbols.us.main.txt` (fix3 item 2); a sentence-ending `.` after it is still allowed.
-SYMBOLS_PATH = re.compile(r"(?<![\w/.-])config/symbols\.[A-Za-z0-9_.]*[A-Za-z0-9_]\.txt(?![\w/-]|\.[\w-])")
+# `config/symbols.us.main.txt` (fix3 item 2); a sentence-ending `.` after it is still allowed. m7-checkhard5 #3: dot-separated
+# non-empty name parts only (`config/symbols.us..main.txt` is none), and no other suffix (`.txt..bak`, `.txt~`, `.txt.~1~`).
+SYMBOLS_PATH = re.compile(r"(?<![\w/.~-])config/symbols(?:\.[A-Za-z0-9_]+)+\.txt(?![\w/~+-]|\.[^\s`'\")\]])")
 UNIT_FILE = re.compile(rf"\b({UNIT})(?:/|\s+`)({FILE})\b")
 UNIT_WORD = re.compile(rf"\b({UNIT})\b")
 BARE_FILE = re.compile(rf"(?<![/\w])({FILE})\b")

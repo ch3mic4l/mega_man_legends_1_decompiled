@@ -47,25 +47,25 @@ void Map_overlay_select_stage_row(s32);
 void func_80106B28(void);
 s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
-void func_80100B5C(TitleCtl *arg0);
+void Title_step_linked_actor_modes(TitleCtl *controller);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
 void func_80100D90(TitleCtl *h);
 void func_8003187C(u8 *rec);
-void func_801011A0(TitleCtl *h);
+void Title_open_message_05_and_release_actor(TitleCtl *h);
 void func_80101220(TitleCtl *arg0);
-void func_80101228(TitleCtl *h);
+void Title_open_message_0E_and_cue_paprika(TitleCtl *h);
 void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
 extern s8 D_8012E45C;
 extern s8 D_8012E45D;
-void func_8010127C(TitleCtl *h);
+void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
 void func_801013E0(StgHdlRec *arg0);
 void func_801016E8(TitleCtl *arg0);
 u8 *func_80031418(void);
 u8 *func_80031498(void);
 void func_80030150(s32 *, s16 *);
-void func_801016F0(void);
+void St05_spawn_tron_talk_point_and_paprika(void);
 extern u8 D_800A395A;
 extern u8 D_800A395B;
 extern s32 D_8012E874[0x1D];
@@ -80,7 +80,7 @@ void func_80101BE4(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
 void Pool_free_below_entry_area(u8 *);
 extern s16 D_800B51B8;
-void func_80101ED0(TitleCtl *h);
+void Title_request_stream_55(TitleCtl *handler);
 typedef struct {
     u8 pad0[0xA];
     s16 fA;         /* 0x0A */
@@ -114,11 +114,11 @@ extern u8 D_800B55F8;
 extern s8 D_800B5318;
 extern s8 D_800B5319;
 void St05_step_title_scene_channel_ramp(TitleCtl *arg0);
-void func_80102374(TitleCtl *h);
+void Title_step_actor_mode_5_and_fade(TitleCtl *handler);
 extern s8 D_800B5224[];
 extern s16 D_80137DA8;
-void func_801023AC(TitleCtl *h);
-void func_8010249C(TitleCtl *h);
+void Title_step_scene_player_arc(TitleCtl *h);
+void Title_finish_scene_player_arc(TitleCtl *h);
 void func_80102854(TitleCtl *h);
 void func_801028B8(TitleCtl *arg0);
 extern s16 D_800C3560;
@@ -138,15 +138,15 @@ void func_80102A6C(StgRec *arg0);
 void func_80103558(TitleCtl *arg0);
 void func_80103768(s32);
 void func_801037CC(u8 *);
-void func_80103560(TitleCtl *h);
-void func_80103744(StgRec *rec);
-void func_80103610(TitleCtl *h);
+void St05_step_intro_cursor_cues(TitleCtl *h);
+void St05_advance_intro_actor_mode(StgRec *rec);
+void St05_finish_intro_cursor_cues(TitleCtl *h);
 void func_80031988(u8 *arg0);
 extern u8 D_800A3B40[];
 extern u8 D_8012EF28[0x14];
-void func_80103660(TitleCtl *arg0);
+void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *arg0);
 extern u8 D_8012EF3C[];
-void func_801036C8(TitleCtl *h);
+void St05_spawn_intro_actor_on_cue(TitleCtl *h);
 void func_80103734(TitleCtl *arg0);
 void func_8010373C(TitleCtl *arg0);
 typedef struct {
@@ -546,21 +546,21 @@ void func_80110550(StgRec *obj, StgRec *owner, StgCnt *motion) {
 }
 
 
-/* A mode handler of D_80131344 (`scene` the scene record, `group` the counter group at +0x348 of the object): while the signed halfword f08 is below 0x600 it grows by f0A, counted in f0C, and every 4th
- * count f0A grows by 0x14; at 0x600 or more it is set to 0x600, f0A to 0xE, f0C cleared and the scene's byte f07 set (once). With the scene in its state 6 and f10 at 0xB or more the object's mode f08
- * steps on. Then func_80032538 steps the object and f08 is put in the scratchpad halfword 0x130 for func_8003346C. */
-void func_8011061C(StgRec *obj, StgRec *scene, StgCnt *group) {
-    s16 ang; /* NEEDED: signed halfword f08; widening to s32 changes 13 lines, 240 -> 236 B. */
-    u32 c;
+/* Raise the scene actor counter toward 0x600 and increase its step every fourth tick.
+ * At the limit reset the ramp and mark the scene ready. At scene phase 6 tick 0xB
+ * advance the actor mode. Update its animation and publish the counter in scratchpad. */
+void St05_step_scene_actor_counter_rise(StgRec *obj, StgRec *scene, StgCnt *group) {
+    s16 angle; /* NEEDED: signed halfword f08; widening to s32 changes 13 lines, 240 -> 236 B. */
+    u32 ticks;
 
     if (scene->f07 == 0) {
-        ang = group->f08;
-        if (ang < 0x600) {
-            group->f08 = ang + group->f0A;
-            c = group->f0C;
-            c = c + 1;
-            group->f0C = c;
-            if ((c & 3) == 0) {
+        angle = group->f08;
+        if (angle < 0x600) {
+            group->f08 = angle + group->f0A;
+            ticks = group->f0C;
+            ticks = ticks + 1;
+            group->f0C = ticks;
+            if ((ticks & 3) == 0) {
                 group->f0A += 0x14;
             }
         } else {
@@ -578,19 +578,19 @@ void func_8011061C(StgRec *obj, StgRec *scene, StgCnt *group) {
     func_8003346C((u8 *)obj);
 }
 
-/* A mode handler of D_80131344 (`scene` the scene record, `group` the counter group at +0x348), the counterpart of func_8011061C: while the signed halfword f08 is above 0 it falls by f0A, counted in f0C,
- * and every 4th count f0A grows by 0x14; at 0 or below it is set to 0. With the scene in its state 6 and f10 at 0x33 or more the group's f00 is cleared, its f04 set to 0x10000 and the object's mode f08
- * steps on. Then func_80032538 steps the object and f08 goes to the scratchpad halfword 0x130 for func_8003346C. */
-void func_8011070C(StgRec *obj, StgRec *scene, StgCnt *group) {
-    s16 ang; /* NEEDED: signed halfword f08; widening to s32 changes 15 lines, 204 -> 208 B. */
-    u32 c;
-    ang = group->f08;
-    if (ang > 0) {
-        group->f08 = ang - group->f0A;
-        c = group->f0C;
-        c = c + 1;
-        group->f0C = c;
-        if ((c & 3) == 0) { group->f0A += 0x14; }
+/* Lower the scene actor counter toward zero and increase its step every fourth tick.
+ * At scene phase 6 tick 0x33 set up vertical motion and advance the actor mode.
+ * Update its animation and publish the counter in scratchpad. */
+void St05_step_scene_actor_counter_fall(StgRec *obj, StgRec *scene, StgCnt *group) {
+    s16 angle; /* NEEDED: signed halfword f08; widening to s32 changes 15 lines, 204 -> 208 B. */
+    u32 ticks;
+    angle = group->f08;
+    if (angle > 0) {
+        group->f08 = angle - group->f0A;
+        ticks = group->f0C;
+        ticks = ticks + 1;
+        group->f0C = ticks;
+        if ((ticks & 3) == 0) { group->f0A += 0x14; }
     } else {
         group->f08 = 0;
     }

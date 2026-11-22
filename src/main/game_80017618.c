@@ -404,31 +404,31 @@ extern DR_MODE D_80098A10[];
 void Thread_open_slot(s32 idx, void (*fn)(void));
 void Fade_dispatch_task(void);
 
-/* Start task 2 when the fade timer is zero. Requests 0..3 and 8..11 select
- * fade kind 0; 5..7 and 13..15 select kind 1. Both use table time and rate.
- * Other requests select the load screen and leave the timer at -1.
- * Set up the full-screen tile and draw mode for each frame buffer. */
-void func_80017C30(u32 req) {
-    u32 buf;
+/* Start task 2 when the fade timer is zero. Requests 0..3 and 8..11 use
+ * fade kind 0; 5..7 and 13..15 use kind 1 (game-over entry uses 0xB and 0xF).
+ * The other requests select load-screen phases and leave the timer at -1.
+ * Prepare the full-screen tile and draw mode for both display buffers. */
+void func_80017C30(u32 request) {
+    u32 buffer_index;
     TILE *tile;
 
     if (D_80098A72[0] != 0) {
         return;
     }
-    switch (req) {
+    switch (request) {
     case 0: case 1: case 2: case 3: case 8: case 9: case 10: case 11:
         D_80098A68.kind = 0;
-        D_80098A72[0] = D_80097A44[(s32)req >> 3];
-        D_80098A74 = D_80097A48[req & 3];
+        D_80098A72[0] = D_80097A44[(s32)request >> 3];
+        D_80098A74 = D_80097A48[request & 3];
         break;
     case 5: case 6: case 7: case 13: case 14: case 15:
         D_80098A68.kind = 1;
-        D_80098A72[0] = D_80097A44[(s32)req >> 3];
-        D_80098A74 = D_80097A48[req & 3];
+        D_80098A72[0] = D_80097A44[(s32)request >> 3];
+        D_80098A74 = D_80097A48[request & 3];
         break;
     case 16: case 17: case 18:
         D_80098A68.kind = 2;
-        D_80098A6B = req - 0x10;
+        D_80098A6B = request - 0x10;
         D_80098A69 = 0;
         D_80098A6A = 0;
         PS1_SET_BYTE_QUAD(D_80098A68.b4, D_80098A68.b5, D_80098A68.b6, D_80098A68.b7, 0, 0, 0, 0);
@@ -483,15 +483,15 @@ void func_80017C30(u32 req) {
         D_80098A72[0] = -1;
         break;
     }
-    for (buf = 0; buf < 2; buf++) {
-        setlen(&D_80098A28[buf], 3);
-        tile = &D_80098A28[buf];
+    for (buffer_index = 0; buffer_index < 2; buffer_index++) {
+        setlen(&D_80098A28[buffer_index], 3);
+        tile = &D_80098A28[buffer_index];
         setcode(tile, 0x62);
         tile->w = 0x140;
         tile->x0 = 0;
         tile->y0 = 0;
         tile->h = 0xF0;
-        SetDrawMode(&D_80098A10[buf], 0, 0, GetTPage(2, 2 - (D_80098A68.kind & 1), 0, 0), NULL);
+        SetDrawMode(&D_80098A10[buffer_index], 0, 0, GetTPage(2, 2 - (D_80098A68.kind & 1), 0, 0), NULL);
     }
     Thread_open_slot(2, Fade_dispatch_task);
 }

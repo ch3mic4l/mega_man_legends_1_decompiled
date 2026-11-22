@@ -3,6 +3,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import namepreflight  # noqa: E402
 
@@ -128,6 +130,20 @@ def test_a_longer_symbols_path_is_not_a_claim_on_the_symbols_file(tmp_path, caps
     (row,) = rows_for(table, "config/symbols.us.main.txt")
     assert row.endswith("| none |  | unclaimed |")
     assert namepreflight.row_patterns("see config/symbols.us.main.txt.") == {("path", "config/symbols.us.main.txt")}
+
+
+@pytest.mark.parametrize("scope", ["config/symbols.us.main..txt", "config/symbols.us..main.txt", "config/symbols.us.main.txt..bak",
+                                   "config/symbols.us.main.txt~", "config/symbols.us.main.txt.~1~", "config/symbols.us.main.txt+x"])
+def test_a_doubled_dot_or_another_suffix_names_no_symbols_file(scope):
+    # m7-checkhard5 #3: only the exact path, dot-separated non-empty parts and no suffix, names a symbols file
+    assert namepreflight.row_patterns(f"m7-cfg1 r1: `{scope}` names") == set()
+    assert namepreflight.row_patterns(scope + " names") == set()
+
+
+def test_the_exact_symbols_path_still_names_its_file():
+    for scope in ("see config/symbols.us.main.txt.", "`config/symbols.us.ovl.st05.txt`, done", "(config/symbols.us.main.txt)"):
+        (pat,) = namepreflight.row_patterns(scope)
+        assert pat[0] == "path" and pat[1].startswith("config/symbols.us."), scope
 
 
 def test_a_claim_in_review_counts_too(tmp_path, capsys):

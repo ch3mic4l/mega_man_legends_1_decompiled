@@ -47,25 +47,25 @@ void Map_overlay_select_stage_row(s32);
 void func_80106B28(void);
 s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
-void func_80100B5C(TitleCtl *arg0);
+void Title_step_linked_actor_modes(TitleCtl *controller);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
 void func_80100D90(TitleCtl *h);
 void func_8003187C(u8 *rec);
-void func_801011A0(TitleCtl *h);
+void Title_open_message_05_and_release_actor(TitleCtl *h);
 void func_80101220(TitleCtl *arg0);
-void func_80101228(TitleCtl *h);
+void Title_open_message_0E_and_cue_paprika(TitleCtl *h);
 void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
 extern s8 D_8012E45C;
 extern s8 D_8012E45D;
-void func_8010127C(TitleCtl *h);
+void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
 void func_801013E0(StgHdlRec *arg0);
 void func_801016E8(TitleCtl *arg0);
 u8 *func_80031418(void);
 u8 *func_80031498(void);
 void func_80030150(s32 *, s16 *);
-void func_801016F0(void);
+void St05_spawn_tron_talk_point_and_paprika(void);
 extern u8 D_800A395A;
 extern u8 D_800A395B;
 extern s32 D_8012E874[0x1D];
@@ -80,7 +80,7 @@ void func_80101BE4(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
 void Pool_free_below_entry_area(u8 *);
 extern s16 D_800B51B8;
-void func_80101ED0(TitleCtl *h);
+void Title_request_stream_55(TitleCtl *handler);
 typedef struct {
     u8 pad0[0xA];
     s16 fA;         /* 0x0A */
@@ -114,11 +114,11 @@ extern u8 D_800B55F8;
 extern s8 D_800B5318;
 extern s8 D_800B5319;
 void St05_step_title_scene_channel_ramp(TitleCtl *arg0);
-void func_80102374(TitleCtl *h);
+void Title_step_actor_mode_5_and_fade(TitleCtl *handler);
 extern s8 D_800B5224[];
 extern s16 D_80137DA8;
-void func_801023AC(TitleCtl *h);
-void func_8010249C(TitleCtl *h);
+void Title_step_scene_player_arc(TitleCtl *h);
+void Title_finish_scene_player_arc(TitleCtl *h);
 void func_80102854(TitleCtl *h);
 void func_801028B8(TitleCtl *arg0);
 extern s16 D_800C3560;
@@ -138,15 +138,15 @@ void func_80102A6C(StgRec *arg0);
 void func_80103558(TitleCtl *arg0);
 void func_80103768(s32);
 void func_801037CC(u8 *);
-void func_80103560(TitleCtl *h);
-void func_80103744(StgRec *rec);
-void func_80103610(TitleCtl *h);
+void St05_step_intro_cursor_cues(TitleCtl *h);
+void St05_advance_intro_actor_mode(StgRec *rec);
+void St05_finish_intro_cursor_cues(TitleCtl *h);
 void func_80031988(u8 *arg0);
 extern u8 D_800A3B40[];
 extern u8 D_8012EF28[0x14];
-void func_80103660(TitleCtl *arg0);
+void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *arg0);
 extern u8 D_8012EF3C[];
-void func_801036C8(TitleCtl *h);
+void St05_spawn_intro_actor_on_cue(TitleCtl *h);
 void func_80103734(TitleCtl *arg0);
 void func_8010373C(TitleCtl *arg0);
 typedef struct {
@@ -613,32 +613,32 @@ void func_8010B8B0(StgRec *obj) {
     func_80032488(obj);
 }
 
-/* The next mode handler of the object of func_8010B8B0 (sub-state f09): 0 starts animation 0xD, 1 plays it until fA7 is -1, 2 starts animation 0x2A, 3 plays it while the counter f0C
- * counts 32 frames, then resets f09 and f0C and steps the mode f08. */
-void func_8010B9E4(StgRec *obj) {
-    switch (obj->f09) {
+/* Play animation 0xD to completion, then run animation 0x2A for 32 frames.
+ * Clear the local animation state and advance the actor mode. */
+void St05_step_actor_animation_pair(StgRec *actor) {
+    switch (actor->f09) {
     case 0:
-        func_800322A8((u8 *)obj, 0xD, 0);
-        obj->f09 = obj->f09 + 1;
+        func_800322A8((u8 *)actor, 0xD, 0);
+        actor->f09 = actor->f09 + 1;
         return;
     case 1:
-        if (obj->fA7 == -1) {
-            obj->f09 = obj->f09 + 1;
+        if (actor->fA7 == -1) {
+            actor->f09 = actor->f09 + 1;
         }
-        func_80032488(obj);
+        func_80032488(actor);
         return;
     case 2:
-        func_800322A8((u8 *)obj, 0x2A, 0);
-        obj->f09 = obj->f09 + 1;
+        func_800322A8((u8 *)actor, 0x2A, 0);
+        actor->f09 = actor->f09 + 1;
         return;
     case 3:
-        obj->f0C = obj->f0C + 1; /* matching: the counter is reread from the record; a local copy gives 240 B for 236 */
-        if (obj->f0C == 0x20) {
-            obj->f0C = 0;
-            obj->f09 = 0;
-            obj->f08 = obj->f08 + 1;
+        actor->f0C = actor->f0C + 1; /* matching: the counter is reread from the record; a local copy gives 240 B for 236 */
+        if (actor->f0C == 0x20) {
+            actor->f0C = 0;
+            actor->f09 = 0;
+            actor->f08 = actor->f08 + 1;
         }
-        func_80032488(obj);
+        func_80032488(actor);
         return;
     }
 }

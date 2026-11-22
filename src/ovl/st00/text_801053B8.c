@@ -913,7 +913,7 @@ void Stg_actor_slot_run(ObjHdr *hdr) {
     }
 }
 
-StgPos *func_801074F0(StgPos *out, s32 yaw, s16 x, s16 y, s16 z);
+StgPos *Stg_turn_offset_by_heading(StgPos *out, s32 yaw, s16 x, s16 y, s16 z);
 extern u8 D_8011C03C[], D_8011C048[]; /* the animation rows of the object (head data of the overlay) */
 
 /* Init of an actor slot: flag bits 1 and 2, size words 0x200, colour 0x4210, height from func_80048E6C, the animation rows, group flags 0 and word
@@ -951,7 +951,7 @@ void Stg_interactive_object_setup(StgRec *obj) {
     STG_SET_HALF_PAIR(obj->f30C, obj->f30E, 0, 0x888);
     obj->f30A = 0;
     func_80036478((u8 *)obj + 0x328, 0, -0x60); /* PS1-layout: the group at +0x328 */
-    func_801074F0(&turned, obj->f56, box->f0, box->f2, obj->f31C);
+    Stg_turn_offset_by_heading(&turned, obj->f56, box->f0, box->f2, obj->f31C);
     *sum = turned;
     sum->x += obj->pos.x;
     sum->y += obj->pos.y;

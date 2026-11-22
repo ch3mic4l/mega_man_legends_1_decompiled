@@ -3718,7 +3718,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
 
 void func_80036478(u8 *, u8, u32);
 s32 func_80048E6C(u8 *);
-void *func_8010C56C(void *, s32, s16, s16, s32);
+void *Stg_turn_offset_by_heading(void *, s32, s16, s16, s32);
 extern u32 D_80098844;
 extern u8 D_80118474[];
 extern u8 D_8011845C[];
@@ -3761,7 +3761,7 @@ void Stg_interactive_object_setup(StgRec *rec) {
     STG_SET_HALF_PAIR(rec->f30C, rec->f30E, 0, 0x888);
     rec->f30A = 0;
     func_80036478((u8 *)rec + 0x328, 0, -0x60);
-    func_8010C56C(&turned, rec->f56, box->f0, box->f2, (s16)rec->f31C);
+    Stg_turn_offset_by_heading(&turned, rec->f56, box->f0, box->f2, (s16)rec->f31C);
     *sum = turned;
     sum->x += rec->pos.x;
     sum->y += rec->pos.y;
@@ -3992,10 +3992,10 @@ void Stg_interactive_object_talk(StgRec *rec) {
     }
 }
 
-void func_8010C504(StgRec *);
+void Stg_interactive_object_take_damage(StgRec *);
 /* Switch on f09: 0 sets f09 = 1 and falls into 1, which decrements the byte at +0x0A (state) and,
- * when it reaches 0, sets f08 = 3 and f09 = 0. Always ends with func_8010C504(r).
- * Slot 1 of the interactive object's f08 table D_80118448: ticks its countdown and steps on when it runs out; damage through func_80107488. */
+ * when it reaches 0, sets f08 = 3 and f09 = 0. Always ends with Stg_interactive_object_take_damage(r).
+ * Slot 1 of the interactive object's f08 table D_80118448: ticks its countdown and steps on when it runs out; damage through Stg_interactive_object_take_damage. */
 void Stg_interactive_object_countdown(StgRec *rec) {
     u8 step = rec->f09;
     /* matching form: u8 `left` (as u32 or s32: 5 differing lines, 112 -> 108 B) */
@@ -4013,16 +4013,17 @@ void Stg_interactive_object_countdown(StgRec *rec) {
         }
         break;
     }
-    func_8010C504(rec);
+    Stg_interactive_object_take_damage(rec);
 }
 
-s32 func_8010C64C(StgRec *);
+s32 Stg_interactive_object_spawn_ahead(StgRec *);
 
 /* Switch on f09: 0 sets f09++ when mask 0x01 of the halfword at +0x308 is set; 1, 3 and 5 set
- * state = 4 and f09++ when func_8010C64C(r) returns nonzero; 2, 4 and 6 decrement state and do
+ * state = 4 and f09++ when Stg_interactive_object_spawn_ahead(r) returns nonzero; 2, 4 and 6 decrement state and do
  * f09++ when it reaches 0; 7 sets f08 = 1, f09 = 0, state = 0x1E. Always ends with
- * func_8010C504(r). */
-void func_8010C2AC(StgRec *rec) {
+ * Stg_interactive_object_take_damage(r).
+ * Slot 3 of the interactive object's five-entry f08 table D_80118448 (slot 0 Stg_interactive_object_talk, slot 1 Stg_interactive_object_countdown): once group flag 1 of +0x308 is set it tries a spawn (Stg_interactive_object_spawn_ahead) on each update until one succeeds (a failed allocation is retried on a later update); each success starts a four-update countdown in state before the next attempt, and after the third spawn's countdown it goes back to slot 1 with state 0x1E. */
+void Stg_interactive_object_spawn_three(StgRec *rec) {
     u32 left;
     u16 *flags = (u16 *)((u8 *)rec + 0x308); /* PS1-layout */
 
@@ -4036,7 +4037,7 @@ void func_8010C2AC(StgRec *rec) {
     case 3:
     case 5:
         /* matching form: the `& 0xFF` mask (without it: 10 differing lines, 220 -> 216 B) */
-        if (func_8010C64C(rec) & 0xFF) {
+        if (Stg_interactive_object_spawn_ahead(rec) & 0xFF) {
             rec->state = 4;
             rec->f09++;
         }
@@ -4056,14 +4057,15 @@ void func_8010C2AC(StgRec *rec) {
         rec->state = 0x1E;
         break;
     }
-    func_8010C504(rec);
+    Stg_interactive_object_take_damage(rec);
 }
 
 void func_80047148(void *, void *);
 
 /* When func_80031618() returns a record: kind = 5, f2 = 0x80, f3 = 0, f38 = the StgPos at +0x310
- * of r, then func_80047148(r, &pos) and func_80031824(r). */
-void func_8010C388(StgRec *rec) {
+ * of r, then func_80047148(r, &pos) and func_80031824(r).
+ * Slot 4 of the interactive object's f08 table D_80118448; Stg_interactive_object_take_damage selects it when f6E <= 0 after a hit. */
+void Stg_interactive_object_destroy(StgRec *rec) {
     StgFx *fx = (StgFx *)func_80031618();
 
     if (fx != 0) {
@@ -4112,8 +4114,9 @@ s32 func_8010C46C(StgRec *rec) {
 
 /* With w = the word at f320 and damage = w & 0xFFFFFF: when damage is nonzero and mask 0x38000000
  * of w is set, fB2 = f6E, f6E -= damage, f30A = 0xA, f08 = 4 and f09 = 0 when f6E is then <= 0
- * (s16), and f15E = 0x7FFF. */
-void func_8010C504(StgRec *rec) {
+ * (s16), and f15E = 0x7FFF.
+ * Called each frame by Stg_interactive_object_countdown and Stg_interactive_object_spawn_three; at f6E <= 0 it selects slot 4 (Stg_interactive_object_destroy). */
+void Stg_interactive_object_take_damage(StgRec *rec) {
     u32 damage;
     u32 w;
 
@@ -4133,8 +4136,9 @@ void func_8010C504(StgRec *rec) {
 
 /* Builds a Y-rotation matrix (angle yaw, plus 0x800 when dz < 0) and rotates the vector (dx,
  * dy, -dz) with ApplyMatrixSV, dx and dz negated first when dz < 0; stores the result at
- * dst and returns dst. */
-void *func_8010C56C(void *dst, s32 yaw, s16 dz, s16 dy, s32 dx) {
+ * dst and returns dst.
+ * Stg_interactive_object_setup turns its box corner by the heading f56 with it. */
+void *Stg_turn_offset_by_heading(void *dst, s32 yaw, s16 dz, s16 dy, s32 dx) {
     StgPos in;
     StgPos out;
     s32 mtx[8];
@@ -4173,8 +4177,9 @@ void *func_8010C56C(void *dst, s32 yaw, s16 dz, s16 dy, s32 dx) {
  * fix from pos2 and fix2 and calls func_8001A050(0xB2, &pos). Returns 1 when a record was taken,
  * else 0. */
 /* Spawns a positioned effect, restores the source pose and plays sound 0xB2.
- * Returns whether allocation succeeded; the owning object is unidentified. */
-s32 func_8010C64C(StgRec *rec) {
+ * Returns whether allocation succeeded.
+ * Called by Stg_interactive_object_spawn_three (slot 3 of the interactive object's f08 table) once per spawn. */
+s32 Stg_interactive_object_spawn_ahead(StgRec *rec) {
     u8 *obj;
     StgMove *source_move;
     StgMove *new_move;
@@ -6422,8 +6427,9 @@ extern u32 D_80118590[];
  * (func_80032488) once the byte +0xB is nonzero (the first frame only sets it to 1). With bit 1 of the flag byte set it queues a record for
  * the draw pass (func_8002C8CC, 0x30, 0x200); except in mode 7 it queues a hit test (func_80051B68); in mode 1 it copies the position to +0x35C and lowers
  * the second halfword of that copy (+0x35E) by 0x1E. The word at +0x354 is cleared last. `ext` is the group at +0x348. The object is not known, so the function
- * keeps its address name. */
-void func_8011070C(ObjHdr *h) {
+ * keeps its address name.
+ * The walker's per-frame wrapper (the one entry of its kind table): runs its eight-entry state table D_80118590 (slot 0 Stg_walker_init, slot 1 Stg_walker_step, slot 4 Stg_intro_step). */
+void Stg_walker_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h; /* table handler type */
     u8 *ext;
 
