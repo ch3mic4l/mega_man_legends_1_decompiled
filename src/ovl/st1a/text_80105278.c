@@ -469,25 +469,26 @@ void MainGate_cue_11_run_screen_fade(StgRec *rec) {
     }
 }
 
-/* Cue 0x12 clears mask 0x02 in ten linked flag bytes and sets it in
- * the +0x50 link at age zero. Clears D_800BBB38 and requests stage 17 entry 0xC. */
-void MainGate_cue_12_set_actor_flags_and_request_scene(StgRec *scene) {
-    s8 link_index; /* narrow on purpose: widening it changes 18 lines and shrinks the function from 136 to 120 bytes; asm: `sll v0,a1,24; sra v0,v0,24` narrows the counter (a1/v0) that an addiu steps */
-    u8 *scene_bytes;
-    u8 *linked_flags;
-    s32 clear_mask; /* the -3 held in a register: the plain `&= ~2` compiles to andi 0xFD (5 lines differ) */
+/* At age zero, clears mask 0x02 in ten linked flag bytes, sets it
+ * in the byte addressed at +0x50, clears D_800BBB38 and starts event 0xC
+ * through MainGate_set_stage17_entry_request. The owning event is unknown. */
+void func_80105F88(StgRec *rec) {
+    s8 i; /* narrow on purpose: widening it changes 18 lines and shrinks the function from 136 to 120 bytes; asm: `sll v0,a1,24; sra v0,v0,24` narrows the counter (a1/v0) that an addiu steps */
+    u8 *base;
+    u8 *p;
+    s32 mask; /* the -3 held in a register: the plain `&= ~2` compiles to andi 0xFD (5 lines differ) */
 
-    scene_bytes = (u8 *)scene;
-    if (scene->f10 == 0) {
-        link_index = 1;
-        clear_mask = -3;
+    base = (u8 *)rec;
+    if (rec->f10 == 0) {
+        i = 1;
+        mask = -3;
         do {
-            *PS1_P(u8, *(u32 *)(scene_bytes + 0x24 + 4 * link_index)) &= clear_mask; /* PS1-layout */
-            link_index++;
-        } while (link_index < 0xB);
+            *PS1_P(u8, *(u32 *)(base + 0x24 + 4 * i)) &= mask; /* PS1-layout */
+            i++;
+        } while (i < 0xB);
         D_800BBB38 = 0;
-        linked_flags = PS1_P(u8, *(u32 *)(scene_bytes + 0x50)); /* PS1-layout */
-        *linked_flags |= 2;
+        p = PS1_P(u8, *(u32 *)(base + 0x50)); /* PS1-layout */
+        *p |= 2;
         MainGate_set_stage17_entry_request(0xC);
     }
 }
