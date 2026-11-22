@@ -1668,6 +1668,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle15 r1: Flutter ending initialization at 801021BC in `src/ovl/st1b/text.c`, its declaration in `include/ovl/st1b_decls.h` and call/countdown in `src/ovl/st1b/text_801022D4.c` | in progress |
 | lane4 | m7-stgsingle15 r1: stage 17 point copy at 8010C30C, its declaration and its call in 8010BF20 in `src/ovl/st17/text_80109334.c` and symbol row | in progress |
 | lane4 | m7-stgsingle15 r1: st14 motion phase at 8010CAAC in `src/ovl/st14/text_80108290.c` and its symbol row | in progress |
+| lane4 | m7-stgsingle15 r1: comment and local identifiers for st14 `src/ovl/st14/text_80108290.c` 8010C9CC and st1b `src/ovl/st1b/text_80106810.c` 80106810 | in progress |
 
 ## Coordination point: `game_80037534.c`
 
