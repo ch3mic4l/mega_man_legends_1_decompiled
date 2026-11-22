@@ -653,10 +653,10 @@ void func_8010B998(StgRec *obj) {
 INCLUDE_RODATA("asm/us/ovl/st1b/nonmatchings/text_8010A528", D_801001D8);
 
 void func_80042314(u8 *);
-void func_8010BB34(StgRec *arg0);
+void Stg_tile_script_step(StgRec *arg0);
 void func_8010BD54(void);
 
-/* pl = the player work (D_800B51B0). Switch on f09. 0: if func_80042238(pl) != 0: pl kind = 3, pl f09 = 0, pl f448 = 0x30, the word at +0x0C of pl = 0, f09++. 1 and 4: func_8010BB34(rec); if f0D == 4: f09++. 2: func_8010BD54(), f09++. 3: if D_80098A58 mask 0x08000000 is clear: f0C = 2, f0D = 0, f0E = the byte at the address in D_80113CAC[2], f09++. 5: func_80042314(pl); pl f00 |= 2; func_8001DCD0(0x60D); f0C = 1, f0D = 0, f0E = the byte at the address in D_80113CAC[1]; f08 = 1. */
+/* pl = the player work (D_800B51B0). Switch on f09. 0: if func_80042238(pl) != 0: pl kind = 3, pl f09 = 0, pl f448 = 0x30, the word at +0x0C of pl = 0, f09++. 1 and 4: Stg_tile_script_step(rec); if f0D == 4: f09++. 2: func_8010BD54(), f09++. 3: if D_80098A58 mask 0x08000000 is clear: f0C = 2, f0D = 0, f0E = the byte at the address in D_80113CAC[2], f09++. 5: func_80042314(pl); pl f00 |= 2; func_8001DCD0(0x60D); f0C = 1, f0D = 0, f0E = the byte at the address in D_80113CAC[1]; f08 = 1. */
 void func_8010B9DC(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -684,7 +684,7 @@ void func_8010B9DC(StgRec *obj) {
         return;
     case 1:
     case 4:
-        func_8010BB34(obj);
+        Stg_tile_script_step(obj);
         if (obj->f0D == 4) {
             obj->f09 += 1;
         }
@@ -703,38 +703,40 @@ void func_8010B9DC(StgRec *obj) {
     }
 }
 
-/* Walks a list of byte pairs at the address in D_80113CAC[f0C], entry f0D. If the entry byte at +0 != 0: func_8002DC84(packet_info, f20, 0, D_80113CFC[f03]); f0E -= 1; if that is 0: the entry advances by 2 and f0D++; if the new entry byte at +0 is 0xFF: f0D = 0 and the entry returns to the list start; else if it is 0: return; f0E = the byte at the list start. Then Table_copy_row8(uvs, packet_info[2], 0); uvs[0..7] = D_80113BFC[entry byte at +1][0..7]; func_8002DE04(the table at the address in packet_info[2], 0, uvs). */
-void func_8010BB34(StgRec *obj) {
+/* One tick of a tile script (byte pairs at D_80113CAC[f0C], pair f0D; f0E ticks left, reloaded from the script's first byte):
+ * a pair whose first byte is 0 stops it, 0xFF loops it to the start. Copies the current tile's 8-byte UV row of D_80113BFC
+ * into row 0 of pair D_80113CFC[f03] of node f20 (func_8002DC84, Table_copy_row8, func_8002DE04). Called by func_8010B9DC. */
+void Stg_tile_script_step(StgRec *rec) {
     u8 uvs[8];
-    s32 packet_info[4];
-    u8 *script_pair;
+    s32 pair_info[4];
+    u8 *entry;
 
-    script_pair = PS1_P(u8, D_80113CAC[obj->f0C]) + obj->f0D * 2;
-    if (*script_pair != 0) {
-        func_8002DC84(packet_info, obj->f20, 0, D_80113CFC[obj->f03]);
-        obj->f0E = obj->f0E - 1;
-        if ((s8)obj->f0E == 0) { /* narrow test: the plain u8 compare masks with andi, the original shifts left 24 */
-            script_pair += 2;
-            obj->f0D = (u8)obj->f0D + 1;
-            if (*script_pair == 0xFF) {
-                obj->f0D = 0;
-                script_pair = PS1_P(u8, D_80113CAC[obj->f0C]);
-            } else if (*script_pair == 0) {
+    entry = PS1_P(u8, D_80113CAC[rec->f0C]) + rec->f0D * 2;
+    if (*entry != 0) {
+        func_8002DC84(pair_info, rec->f20, 0, D_80113CFC[rec->f03]);
+        rec->f0E = rec->f0E - 1;
+        if ((s8)rec->f0E == 0) { /* narrow test: the plain u8 compare masks with andi, the original shifts left 24 */
+            entry += 2;
+            rec->f0D = (u8)rec->f0D + 1;
+            if (*entry == 0xFF) {
+                rec->f0D = 0;
+                entry = PS1_P(u8, D_80113CAC[rec->f0C]);
+            } else if (*entry == 0) {
                 return;
             }
-            obj->f0E = *PS1_P(u8, D_80113CAC[obj->f0C]);
+            rec->f0E = *PS1_P(u8, D_80113CAC[rec->f0C]);
         }
-        Table_copy_row8(uvs, packet_info[2], 0);
-        /* PS1-layout: script_pair walks a script of byte pairs (frame time, tile index); script_pair[1] is the pair's index byte */
-        uvs[0] = D_80113BFC[(s8)script_pair[1]][0];
-        uvs[1] = D_80113BFC[(s8)script_pair[1]][1];
-        uvs[2] = D_80113BFC[(s8)script_pair[1]][2];
-        uvs[3] = D_80113BFC[(s8)script_pair[1]][3];
-        uvs[4] = D_80113BFC[(s8)script_pair[1]][4];
-        uvs[5] = D_80113BFC[(s8)script_pair[1]][5];
-        uvs[6] = D_80113BFC[(s8)script_pair[1]][6];
-        uvs[7] = D_80113BFC[(s8)script_pair[1]][7];
-        func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)packet_info[2]), 0, (s32 *)uvs);
+        Table_copy_row8(uvs, pair_info[2], 0);
+        /* PS1-layout: entry walks the script's byte pairs (a go/stop/loop byte, then the tile index entry[1]) by 2; entry[1] (read as s8) is the row of D_80113BFC copied into uvs[0..7] */
+        uvs[0] = D_80113BFC[(s8)entry[1]][0];
+        uvs[1] = D_80113BFC[(s8)entry[1]][1];
+        uvs[2] = D_80113BFC[(s8)entry[1]][2];
+        uvs[3] = D_80113BFC[(s8)entry[1]][3];
+        uvs[4] = D_80113BFC[(s8)entry[1]][4];
+        uvs[5] = D_80113BFC[(s8)entry[1]][5];
+        uvs[6] = D_80113BFC[(s8)entry[1]][6];
+        uvs[7] = D_80113BFC[(s8)entry[1]][7];
+        func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)pair_info[2]), 0, (s32 *)uvs);
     }
 }
 

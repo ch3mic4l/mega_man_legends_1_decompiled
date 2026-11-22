@@ -6428,3 +6428,11 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st16:func_801003D8` (proposed) | `Stg_cue_start_linked_flight_phase` | func | Behaviour (m7-stgsingle15 r1). First callback in D_801038C8 (word at 0x801038CC), installed by func_801005E4 and called by func_80100668. At tick zero clears mask 0x02 through f28 and starts state 0, phase 1 on the f24 link. The stageasm20 address claim is unreleased. |
 | `st17 0x801036EC` | `St17_step_air_battle_part` (was `func_801036EC`) | func | Behaviour (m7-stgsingle15 r1). Linked D_8011B03C[0]; the model actor runner dispatches it before switching to flight. It calls D_8011B044[state], whose first handler is St17_step_part_entry, and uses work flag 0x08 and the four-tick counter to call the paired spawn helper func_80104900. |
 | `st17 0x80119778` | `St17_finish_timeline_06_actor_sequence` (was `func_80119778`) | func | Behaviour (m7-stgsingle15 r1). Last callback of D_80122628 (word at 0x80122684). Releases links f2C, f30 and f34, repositions the f28 actor, and selects shared controller mode 3 before finishing with fade request 0xA at tick 0xC8. |
+
+### m7-stgpair5 r1: stage families of 2 or 3 copies named
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st13 0x801142D4` | `Stg_tile_script_step` (was `func_801142D4`) | func | m7-stgpair5 r1: behaviour: one tick of a tile script, called in steps 1 and 4 of the scene step `func_8011417C`: walks the byte pairs of the script `D_80118A98[f0C]` (pair f0D, f0E ticks left, reloaded from the script's first byte; a pair's first byte 0 stops, 0xFF loops) and copies the current tile's 8-byte UV row of `D_801189E8` into row 0 of pair `D_80118AE8[f03]` of node f20 (`func_8002DC84`, `Table_copy_row8`, `func_8002DE04`). Locals `uvs`, `pair_info`, `entry` |
+| `st03 0x80113A30` | `Stg_tile_script_step` (was `func_80113A30`) | func | m7-stgpair5 r1: as the st13 row (identical 544 B asm); tables D_8011C8C0, D_8011C810, D_8011C910, caller `func_801138D8` |
+| `st1b 0x8010BB34` | `Stg_tile_script_step` (was `func_8010BB34`) | func | m7-stgpair5 r1: as the st13 row (identical 544 B asm); tables D_80113CAC, D_80113BFC, D_80113CFC, caller `func_8010B9DC`; parameter `obj` -> `rec` |

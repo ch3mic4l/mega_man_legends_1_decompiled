@@ -1433,12 +1433,12 @@ void func_80113894(StgRec *rec) {
 
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
-void func_80113A30(StgRec *);
+void Stg_tile_script_step(StgRec *);
 void func_80113C50(void);
 
 /* With pl = the player record, switch on f09. Case 0: when func_80042238(pl) is non-zero: pl->kind = 3, pl->f09 = 0, pl->f448 = 0x30, the word at pl+0xC = 0, f09++.
  * Case 2: func_80113C50(), f09++. Case 3: once D_80098A58 has no 0x08000000: f0C = 2, f0D = 0, f0E = the first byte of the script D_8011C8C0[f0C], f09++.
- * Cases 1 and 4: func_80113A30(rec); when f0D is 4, f09++. Case 5: func_80042314(pl), pl->f00 |= 2, func_8001DCD0(0x60D), f0C = 1, f0D = 0, f0E = the first byte
+ * Cases 1 and 4: Stg_tile_script_step(rec); when f0D is 4, f09++. Case 5: func_80042314(pl), pl->f00 |= 2, func_8001DCD0(0x60D), f0C = 1, f0D = 0, f0E = the first byte
  * of D_8011C8C0[1]'s script, f08 = 1. */
 void func_801138D8(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1467,7 +1467,7 @@ void func_801138D8(StgRec *rec) {
         break;
     case 1:
     case 4:
-        func_80113A30(rec);
+        Stg_tile_script_step(rec);
         if (rec->f0D == 4) {
             rec->f09 = rec->f09 + 1;
         }
@@ -1490,42 +1490,41 @@ void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 extern u8 D_8011C810[][8];
 extern u8 D_8011C910[];
 
-/* Walks a script of byte pairs at D_8011C8C0[f0C] (first byte of the script: the value f0E is reloaded with, pair n at +n*2: time byte, tile byte), at pair f0D. When the pair's
- * first byte is non-zero: func_8002DC84(res, f20, 0, D_8011C910[f03]), f0E--; when f0E is then 0 the pair index f0D advances (back to 0 on a 0xFF pair; on a 0 pair the function returns here) and
- * f0E is reloaded from the script's first byte. Then, in the same non-zero case, Table_copy_row8(buf, res[2], 0), the 8 bytes of row [tile byte] of D_8011C810 are copied to buf and
- * func_8002DE04(res[2] as a PS1 pointer, 0, buf) is called. */
-void func_80113A30(StgRec *rec) {
-    u8 buf[8];
-    s32 res[4];
-    u8 *cur;
+/* One tick of a tile script (byte pairs at D_8011C8C0[f0C], pair f0D; f0E ticks left, reloaded from the script's first byte):
+ * a pair whose first byte is 0 stops it, 0xFF loops it to the start. Copies the current tile's 8-byte UV row of D_8011C810
+ * into row 0 of pair D_8011C910[f03] of node f20 (func_8002DC84, Table_copy_row8, func_8002DE04). Called by func_801138D8. */
+void Stg_tile_script_step(StgRec *rec) {
+    u8 uvs[8];
+    s32 pair_info[4];
+    u8 *entry;
 
-    /* PS1-layout: cur walks a script of byte pairs (frame time, tile index): its start, its step by 2 and the pair's index byte cur[1] */
-    cur = PS1_P(u8, D_8011C8C0[rec->f0C]) + rec->f0D * 2;
-    if (*cur != 0) {
-        func_8002DC84(res, rec->f20, 0, D_8011C910[rec->f03]);
+    /* PS1-layout: entry walks the script's byte pairs (a go/stop/loop byte, then the tile index entry[1]) by 2 */
+    entry = PS1_P(u8, D_8011C8C0[rec->f0C]) + rec->f0D * 2;
+    if (*entry != 0) {
+        func_8002DC84(pair_info, rec->f20, 0, D_8011C910[rec->f03]);
         rec->f0E = rec->f0E - 1;
         if ((s8)rec->f0E == 0) { /* narrow test: the plain u8 compare masks with andi, the original shifts left 24 */
-            cur += 2;
+            entry += 2;
             rec->f0D = (u8)rec->f0D + 1;
-            if (*cur == 0xFF) {
+            if (*entry == 0xFF) {
                 rec->f0D = 0;
-                cur = PS1_P(u8, D_8011C8C0[rec->f0C]);
-            } else if (*cur == 0) {
+                entry = PS1_P(u8, D_8011C8C0[rec->f0C]);
+            } else if (*entry == 0) {
                 return;
             }
             rec->f0E = *PS1_P(u8, D_8011C8C0[rec->f0C]);
         }
-        Table_copy_row8(buf, res[2], 0);
-        /* PS1-layout: cur[1] is the pair's tile index byte, indexing the 8-byte rows of D_8011C810 */
-        buf[0] = D_8011C810[(s8)cur[1]][0];
-        buf[1] = D_8011C810[(s8)cur[1]][1];
-        buf[2] = D_8011C810[(s8)cur[1]][2];
-        buf[3] = D_8011C810[(s8)cur[1]][3];
-        buf[4] = D_8011C810[(s8)cur[1]][4];
-        buf[5] = D_8011C810[(s8)cur[1]][5];
-        buf[6] = D_8011C810[(s8)cur[1]][6];
-        buf[7] = D_8011C810[(s8)cur[1]][7];
-        func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)res[2]), 0, (s32 *)buf);
+        Table_copy_row8(uvs, pair_info[2], 0);
+        /* PS1-layout: entry[1] is the tile index (read as s8), the row of D_8011C810 copied into uvs[0..7] */
+        uvs[0] = D_8011C810[(s8)entry[1]][0];
+        uvs[1] = D_8011C810[(s8)entry[1]][1];
+        uvs[2] = D_8011C810[(s8)entry[1]][2];
+        uvs[3] = D_8011C810[(s8)entry[1]][3];
+        uvs[4] = D_8011C810[(s8)entry[1]][4];
+        uvs[5] = D_8011C810[(s8)entry[1]][5];
+        uvs[6] = D_8011C810[(s8)entry[1]][6];
+        uvs[7] = D_8011C810[(s8)entry[1]][7];
+        func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)pair_info[2]), 0, (s32 *)uvs);
     }
 }
 

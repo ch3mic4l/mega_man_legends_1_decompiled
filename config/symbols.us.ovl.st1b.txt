@@ -176,3 +176,4 @@ Flutter_restore_talk_actor_heading = 0x80109358; // type:func
 Flutter_set_actor_idle_timer = 0x80109084; // type:func
 Flutter_count_actor_idle_timer = 0x801090D0; // type:func
 Flutter_begin_ending_departure = 0x801021BC; // type:func
+Stg_tile_script_step = 0x8010BB34; // type:func
