@@ -36,7 +36,7 @@ void func_80106810(u8 *header) {
         if (func_80042238((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
-            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: the original clears the word at 0x0C (f0C..f0F) */
+            STG_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
             obj->state++;
         }
         break;
@@ -57,8 +57,8 @@ void func_80106810(u8 *header) {
         player_pos = (SVECTOR *)&pl->pos;
         obj_add = func_80031BEC(actor_pos, player_pos, obj->f56, obj->f64);
         pl_add = func_80031BEC(player_pos, actor_pos, pl->rot.y, obj->f64);
-        obj->f56 = ((u16)obj->f56 + obj_add) & 0xFFF;
-        *(u16 *)((u8 *)pl + 0x442) = (*(u16 *)((u8 *)pl + 0x442) + pl_add) & 0xFFF; /* PS1-layout */
+        obj->f56 = (obj->f56 + obj_add) & 0xFFF;
+        pl->savedRot.y = ((u16)pl->savedRot.y + pl_add) & 0xFFF;
         if (((s16)obj_add + (s16)pl_add) == 0 && func_8003A13C() == 0) {
             func_80053A08(0, 0x35);
             func_800322A8((u8 *)obj, 8, 0);
