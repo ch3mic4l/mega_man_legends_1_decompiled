@@ -304,7 +304,7 @@ void func_80102C9C(StgRec *rec) {
     }
 }
 
-void func_80104078(StgRec *);
+void Stg_actor_spawn_shot(StgRec *);
 s32 func_8004B414(u8 *);
 
 /* The move by `turn` and the height block of func_80102FC0 (written out in each phase that moves). */
@@ -321,7 +321,7 @@ s32 func_8004B414(u8 *);
 
 /* A state handler of an actor slot whose group sits at +0x328 (PS1-layout; the group's +0x4 is a counter): phase 0 plays sound 0xB1, sets +0xAC = 0x15, the counter to 0xD
  * and +0x8 to 0, falls into phase 1: the counter counts down; while it stays >= 0 the record is moved by func_8002FEA4 (-0x70) and the height is taken; below 0 the state is 2
- * and the counter 0 (group +0x6 nonzero) or 0x10, and phase 2 counts it down, at or below 0 state 3, +0xAC + 1, counter 0xB and func_80104078. Phase 3 counts down: while
+ * and the counter 0 (group +0x6 nonzero) or 0x10, and phase 2 counts it down, at or below 0 state 3, +0xAC + 1, counter 0xB and Stg_actor_spawn_shot. Phase 3 counts down: while
  * >= 0 the move is by -counter * 32 and the height is taken; below 0 state 4 and counter 6. Phase 4 counts down: while >= 0 the move is by 0xE0 and the height is taken; below 0
  * the group flag 1 is set and +0x34 = the byte +0xC of the descriptor (D_80098844 by the byte +2, then the halfword +6 of the group). The height block (func_8004B414, func_80048E6C
  * into +0x16 and +0x20 = height << 16; a height more than 0x20 from +0x2E restores the motion block from its second copy) follows each move.
@@ -364,7 +364,7 @@ void func_80102FC0(StgRec *obj) {
         obj->state = 3;
         obj->fAC = obj->fAC + 1;
         *(s16 *)(grp + 4) = 0xB; /* PS1-layout */
-        func_80104078(obj);
+        Stg_actor_spawn_shot(obj);
         break;
     case 3:
         *(u16 *)(grp + 4) -= 1; /* PS1-layout */
@@ -836,15 +836,17 @@ s32 Stg_turn_pick_weighted(StgRec *rec) {
 
 u8 *func_80031518(void);
 
-/* Starts the effect of an actor slot (PS1-layout): an actor of func_80031518 (its PS1 address goes to +0x374; none: nothing more) is marked live (byte +0 = 1) and, by the group
- * halfword +6 (+0x32E): 0: byte +2 = 6, +3 = 0, the height word +0x20 = the record's less 0x3C0000, +0x9C = 0x20, +0xA0 = 0x10 and sound 0xB2; else byte +2 = 9, +3 = 3 and the height
- * less 0x500000. The effect gets the record's words +0x1C and +0x24 and the yaw +0x56 (at +0x64), func_80030150 on its +0x1C / +0x14 and func_8002FFC4 (yaw, 0x6E0). */
-void func_80104078(StgRec *rec) {
-    u8 *s = (u8 *)rec + 0x328; /* PS1-layout */
-    u8 *o = func_80031518();
+/* The shot of the hopping +0x328 actor, fired by Stg_actor_back_off_and_fire: takes an object from func_80031518 (its address in
+ * the word +0x374; nothing more when it is NULL), sets its byte 0 = 1 and, by the kind field f32E: when f32E == 0 bytes 2/3 = 6/0, its
+ * fix Y = f20 - 0x3C0000 (0x3C above the actor, negative Y is up), +0x9C = 0x20, +0xA0 = 0x10 and sound 0xB2; else 9/3 and
+ * f20 - 0x500000 (0x50 above). It copies the actor's fix X/Z and heading f56 into the object, then calls func_80030150 on it and
+ * func_8002FFC4 with its heading and 0x6E0 (the launch; what 0x6E0 measures is not read here). */
+void Stg_actor_spawn_shot(StgRec *rec) {
+    u8 *grp = (u8 *)rec + 0x328; /* PS1-layout */
+    u8 *shot = func_80031518();
 
-    STG_SET_HALF_PAIR_WORD(rec->f374, rec->f376, PS1_A(o));
-    if (o != 0) {
+    STG_SET_HALF_PAIR_WORD(rec->f374, rec->f376, PS1_A(shot));
+    if (shot != 0) {
         PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))[0] = 1; /* PS1-layout */
         if (*(s16 *)((u8 *)rec + 0x32E) == 0) { /* PS1-layout */
             PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))[2] = 6; /* PS1-layout */
@@ -858,12 +860,13 @@ void func_80104078(StgRec *rec) {
             PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))[3] = 3; /* PS1-layout */
             *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374)) + 0x20) = *(s32 *)((u8 *)rec + 0x20) + 0xFFB00000; /* PS1-layout */
         }
-        *(s32 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x1C) = *(s32 *)((u8 *)rec + 0x1C); /* PS1-layout */
-        *(s32 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x24) = *(s32 *)((u8 *)rec + 0x24); /* PS1-layout */
-        *(u16 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x64) = rec->f56; /* PS1-layout */
-        func_80030150(((StgMotionArr *)PS1_P(u8, ((StgGrp328 *)s)->f4C))->fix.values, ((StgMotionArr *)PS1_P(u8, ((StgGrp328 *)s)->f4C))->pos.values); /* PS1-layout */
-        func_8002FFC4((s16 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x14), (s32 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x1C), /* PS1-layout */
-                      *(s16 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x64), 0x6E0, 0, 0);
+        *(s32 *)(PS1_P(u8, *(u32 *)(grp + 0x4C)) + 0x1C) = *(s32 *)((u8 *)rec + 0x1C); /* PS1-layout */
+        *(s32 *)(PS1_P(u8, *(u32 *)(grp + 0x4C)) + 0x24) = *(s32 *)((u8 *)rec + 0x24); /* PS1-layout */
+        *(u16 *)(PS1_P(u8, *(u32 *)(grp + 0x4C)) + 0x64) = rec->f56; /* PS1-layout */
+        func_80030150(((StgMotionArr *)PS1_P(u8, ((StgGrp328 *)grp)->f4C))->fix.values, ((StgMotionArr *)PS1_P(u8, ((StgGrp328 *)grp)->f4C))->pos.values); /* PS1-layout */
+        /* PS1-layout: the object at grp + 0x4C, its +0x14, +0x1C and +0x64 */
+        func_8002FFC4((s16 *)(PS1_P(u8, *(u32 *)(grp + 0x4C)) + 0x14), (s32 *)(PS1_P(u8, *(u32 *)(grp + 0x4C)) + 0x1C), /* PS1-layout */
+                      *(s16 *)(PS1_P(u8, *(u32 *)(grp + 0x4C)) + 0x64), 0x6E0, 0, 0); /* PS1-layout */
     }
 }
 

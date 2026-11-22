@@ -172,10 +172,10 @@ void Stg_actor_charge_at_player(StgRec *rec) {
     }
 }
 
-void func_80107C2C(StgRec *arg0);
+void Stg_actor_spawn_shot(StgRec *arg0);
 
 /* Entry 4 of the +0x328 actor's f09 table (st14 D_80115A8C): steps back (sound 0xB1, func_8002FEA4 -0x70) on the ground, pauses,
- * fires a shot (func_80107C2C, the class 0x60 pool) while recoiling, then steps forward (0xE0) and sets group flag 1 with the
+ * fires a shot (Stg_actor_spawn_shot, the class 0x60 pool) while recoiling, then steps forward (0xE0) and sets group flag 1 with the
  * halfword +0x35C from the kind's descriptor row (byte 0xC). */
 void Stg_actor_back_off_and_fire(StgRec *rec) {
     u8 *s = (u8 *)rec + 0x328; /* PS1-layout */
@@ -218,7 +218,7 @@ void Stg_actor_back_off_and_fire(StgRec *rec) {
             rec->state = 3;
             rec->fAC++;
             *(u16 *)(s + 4) = 0xB; /* PS1-layout */
-            func_80107C2C(rec);
+            Stg_actor_spawn_shot(rec);
         }
         break;
     case 3:
@@ -713,32 +713,37 @@ s32 Stg_turn_pick_weighted(StgRec *obj) {
 }
 
 u8 *func_80031518(void);
-/* o = func_80031518(); the word at 0x374 = the address of o. When o is not 0: o byte 0 = 1. When the halfword at 0x32E is 0: o byte 2 = 6, byte 3 = 0, o word 0x20 = arg0 word 0x20 - 0x3C0000, o words 0x9C = 0x20 and 0xA0 = 0x10, func_8001A050(0xB2, pos). Else: o byte 2 = 9, byte 3 = 3, o word 0x20 = arg0 word 0x20 - 0x500000. Then o word 0x1C = arg0 word 0x1C, o word 0x24 = arg0 word 0x24, o halfword 0x64 = f56, func_80030150(o + 0x1C, o + 0x14), func_8002FFC4(o + 0x14, o + 0x1C, o halfword 0x64, 0x6E0, 0, 0). */
-void func_80107C2C(StgRec *arg0) {
-    u8 *s = (u8 *)arg0 + 0x328;
-    u8 *o = func_80031518();
+/* The shot of the hopping +0x328 actor, fired by Stg_actor_back_off_and_fire: takes an object from func_80031518 (its address in
+ * the word +0x374; nothing more when it is NULL), sets its byte 0 = 1 and, by the kind field f32E: when f32E == 0 bytes 2/3 = 6/0, its
+ * fix Y = f20 - 0x3C0000 (0x3C above the actor, negative Y is up), +0x9C = 0x20, +0xA0 = 0x10 and sound 0xB2; else 9/3 and
+ * f20 - 0x500000 (0x50 above). It copies the actor's fix X/Z and heading f56 into the object, then calls func_80030150 on it and
+ * func_8002FFC4 with its heading and 0x6E0 (the launch; what 0x6E0 measures is not read here). */
+void Stg_actor_spawn_shot(StgRec *rec) {
+    u8 *grp = (u8 *)rec + 0x328; /* PS1-layout */
+    u8 *shot = func_80031518();
 
-    *(u32 *)((u8 *)arg0 + 0x374) = PS1_A(o);
-    if (o != 0) {
-        PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x374))[0] = 1;
-        if (*(s16 *)((u8 *)arg0 + 0x32E) == 0) {
-            PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x374))[2] = 6;
-            PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x374))[3] = 0;
-            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x374)) + 0x20) = *(s32 *)((u8 *)arg0 + 0x20) + 0xFFC40000;
-            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x374)) + 0x9C) = 0x20;
-            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x374)) + 0xA0) = 0x10;
-            func_8001A050(0xB2, &arg0->pos);
+    *(u32 *)((u8 *)rec + 0x374) = PS1_A(shot); /* PS1-layout */
+    if (shot != 0) {
+        PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))[0] = 1; /* PS1-layout */
+        if (*(s16 *)((u8 *)rec + 0x32E) == 0) { /* PS1-layout */
+            PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))[2] = 6; /* PS1-layout */
+            PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))[3] = 0; /* PS1-layout */
+            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374)) + 0x20) = *(s32 *)((u8 *)rec + 0x20) + 0xFFC40000; /* PS1-layout */
+            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374)) + 0x9C) = 0x20; /* PS1-layout */
+            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374)) + 0xA0) = 0x10; /* PS1-layout */
+            func_8001A050(0xB2, &rec->pos);
         } else {
-            PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x374))[2] = 9;
-            PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x374))[3] = 3;
-            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x374)) + 0x20) = *(s32 *)((u8 *)arg0 + 0x20) + 0xFFB00000;
+            PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))[2] = 9; /* PS1-layout */
+            PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))[3] = 3; /* PS1-layout */
+            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374)) + 0x20) = *(s32 *)((u8 *)rec + 0x20) + 0xFFB00000; /* PS1-layout */
         }
-        *(s32 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x1C) = *(s32 *)((u8 *)arg0 + 0x1C);
-        *(s32 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x24) = *(s32 *)((u8 *)arg0 + 0x24);
-        *(u16 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x64) = arg0->f56;
-        func_80030150(((StgMotionArr *)PS1_P(u8, ((StgGrp328 *)s)->f4C))->fix.values, ((StgMotionArr *)PS1_P(u8, ((StgGrp328 *)s)->f4C))->pos.values); /* PS1-layout */
-        func_8002FFC4((s16 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x14), (s32 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x1C), /* PS1-layout */
-                      *(s16 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x64), 0x6E0, 0, 0);
+        *(s32 *)(PS1_P(u8, *(u32 *)(grp + 0x4C)) + 0x1C) = *(s32 *)((u8 *)rec + 0x1C); /* PS1-layout */
+        *(s32 *)(PS1_P(u8, *(u32 *)(grp + 0x4C)) + 0x24) = *(s32 *)((u8 *)rec + 0x24); /* PS1-layout */
+        *(u16 *)(PS1_P(u8, *(u32 *)(grp + 0x4C)) + 0x64) = rec->f56; /* PS1-layout */
+        func_80030150(((StgMotionArr *)PS1_P(u8, ((StgGrp328 *)grp)->f4C))->fix.values, ((StgMotionArr *)PS1_P(u8, ((StgGrp328 *)grp)->f4C))->pos.values); /* PS1-layout */
+        /* PS1-layout: the object at grp + 0x4C, its +0x14, +0x1C and +0x64 */
+        func_8002FFC4((s16 *)(PS1_P(u8, *(u32 *)(grp + 0x4C)) + 0x14), (s32 *)(PS1_P(u8, *(u32 *)(grp + 0x4C)) + 0x1C), /* PS1-layout */
+                      *(s16 *)(PS1_P(u8, *(u32 *)(grp + 0x4C)) + 0x64), 0x6E0, 0, 0); /* PS1-layout */
     }
 }
 

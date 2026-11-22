@@ -625,7 +625,7 @@ void func_8010097C(void);
 void func_8010098C(void);
 void MainGate_step_area_02_intro(StgRec *arg0);
 void func_80100C24(StgRec *arg0);
-void func_80109144(StgRec *arg0);
+void Stg_actor_spawn_shot(StgRec *arg0);
 void func_80100C54(StgRec *arg0);
 void func_80100C5C(StgRec *arg0);
 void func_80100C8C(StgRec *arg0);

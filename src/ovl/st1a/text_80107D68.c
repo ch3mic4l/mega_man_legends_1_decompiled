@@ -124,7 +124,7 @@ void func_80107D68(StgRec *rec) {
     }
 }
 
-/* A five-step handler of the stage record (state 0 starts, 1 and 3 slide the record by an offset that follows the countdown at +0x32C and snap it back to the saved position when the ground drops by more than 0x20, 2 waits, 4 slides by 0xE0 and then sets bit 0 and the table byte). State 2 ends by calling func_80109144. */
+/* A five-step handler of the stage record (state 0 starts, 1 and 3 slide the record by an offset that follows the countdown at +0x32C and snap it back to the saved position when the ground drops by more than 0x20, 2 waits, 4 slides by 0xE0 and then sets bit 0 and the table byte). State 2 ends by calling Stg_actor_spawn_shot. */
 void func_8010808C(StgRec *record) {
     StgGrp328 *s = (StgGrp328 *)((u8 *)record + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     s32 ground_y;
@@ -165,7 +165,7 @@ void func_8010808C(StgRec *record) {
             record->state = 3;
             record->fAC += 1;
             s->f04 = 0xB;
-            func_80109144(record);
+            Stg_actor_spawn_shot(record);
         }
         break;
     case 3:
@@ -634,37 +634,36 @@ s32 Stg_turn_pick_weighted(StgRec *rec) {
     return 1;
 }
 
-/* Allocates o = func_80031518() and stores its address in the word at +0x374. Does nothing when o
- * is 0. Otherwise flag is set to 1 on it. When (s16)f32E == 0: kind = 6, byte 3 = 0, the word at
- * +0x20 = f20 - 0x3C0000, the words at +0x9C = 0x20 and +0xA0 = 0x10, and sound 0xB2 plays. Else
- * kind = 9, byte 3 = 3 and the word at +0x20 = f20 - 0x500000. Then it copies f1C and f24 into the
- * record at s->f4C, stores f56 at its +0x64, calls func_80030150 on it and func_8002FFC4 with its
- * position, heading 0x6E0. */
-void func_80109144(StgRec *record) {
-    StgGrp328 *s = (StgGrp328 *)((u8 *)record + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
-    u8 *o = func_80031518();
+/* The shot of the hopping +0x328 actor, fired by Stg_actor_back_off_and_fire: takes an object from func_80031518 (its address in
+ * the word +0x374; nothing more when it is NULL), sets its byte 0 = 1 and, by the kind field f32E: when f32E == 0 bytes 2/3 = 6/0, its
+ * fix Y = f20 - 0x3C0000 (0x3C above the actor, negative Y is up), +0x9C = 0x20, +0xA0 = 0x10 and sound 0xB2; else 9/3 and
+ * f20 - 0x500000 (0x50 above). It copies the actor's fix X/Z and heading f56 into the object, then calls func_80030150 on it and
+ * func_8002FFC4 with its heading and 0x6E0 (the launch; what 0x6E0 measures is not read here). */
+void Stg_actor_spawn_shot(StgRec *rec) {
+    StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-rec at +0x328, viewed as StgGrp328 */
+    u8 *shot = func_80031518();
 
-    *(u32 *)((u8 *)record + 0x374) = PS1_A(o); /* PS1-layout: f374 as u32 */
-    if (o != 0) {
-        PS1_P(ObjHdr, *(u32 *)((u8 *)record + 0x374))->flag = 1; /* PS1-layout: f374 as u32 */
-        if ((s16)record->f32E == 0) {
-            PS1_P(ObjHdr, *(u32 *)((u8 *)record + 0x374))->kind = 6; /* PS1-layout: f374 as u32 */
-            PS1_P(u8, *(u32 *)((u8 *)record + 0x374))[3] = 0; /* PS1-layout: f374 as u32 */
-            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)record + 0x374)) + 0x20) = (s32)record->f20 + 0xFFC40000; /* PS1-layout: a word over f374 and f376 */
-            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)record + 0x374)) + 0x9C) = 0x20; /* PS1-layout: f374 as u32 */
-            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)record + 0x374)) + 0xA0) = 0x10; /* PS1-layout: f374 as u32 */
-            func_8001A050(0xB2, &record->pos);
+    *(u32 *)((u8 *)rec + 0x374) = PS1_A(shot); /* PS1-layout: f374 as u32 */
+    if (shot != 0) {
+        PS1_P(ObjHdr, *(u32 *)((u8 *)rec + 0x374))->flag = 1; /* PS1-layout: f374 as u32 */
+        if ((s16)rec->f32E == 0) {
+            PS1_P(ObjHdr, *(u32 *)((u8 *)rec + 0x374))->kind = 6; /* PS1-layout: f374 as u32 */
+            PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))[3] = 0; /* PS1-layout: f374 as u32 */
+            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374)) + 0x20) = (s32)rec->f20 + 0xFFC40000; /* PS1-layout: a word over f374 and f376 */
+            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374)) + 0x9C) = 0x20; /* PS1-layout: f374 as u32 */
+            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374)) + 0xA0) = 0x10; /* PS1-layout: f374 as u32 */
+            func_8001A050(0xB2, &rec->pos);
         } else {
-            PS1_P(ObjHdr, *(u32 *)((u8 *)record + 0x374))->kind = 9; /* PS1-layout: f374 as u32 */
-            PS1_P(u8, *(u32 *)((u8 *)record + 0x374))[3] = 3; /* PS1-layout: f374 as u32 */
-            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)record + 0x374)) + 0x20) = (s32)record->f20 + 0xFFB00000; /* PS1-layout: a word over f374 and f376 */
+            PS1_P(ObjHdr, *(u32 *)((u8 *)rec + 0x374))->kind = 9; /* PS1-layout: f374 as u32 */
+            PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))[3] = 3; /* PS1-layout: f374 as u32 */
+            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374)) + 0x20) = (s32)rec->f20 + 0xFFB00000; /* PS1-layout: a word over f374 and f376 */
         }
-        *(s32 *)(PS1_P(u8, (u32)s->f4C) + 0x1C) = record->f1C;
-        *(s32 *)(PS1_P(u8, (u32)s->f4C) + 0x24) = (s32)record->f24;
-        *(u16 *)(PS1_P(u8, (u32)s->f4C) + 0x64) = record->f56;
-        func_80030150(((StgMotionArr *)PS1_P(u8, (u32)s->f4C))->fix.values, ((StgMotionArr *)PS1_P(u8, (u32)s->f4C))->pos.values);
-        func_8002FFC4((s16 *)(PS1_P(u8, (u32)s->f4C) + 0x14), (s32 *)(PS1_P(u8, (u32)s->f4C) + 0x1C),
-                      *(s16 *)(PS1_P(u8, (u32)s->f4C) + 0x64), 0x6E0, 0, 0);
+        *(s32 *)(PS1_P(u8, (u32)grp->f4C) + 0x1C) = rec->f1C;
+        *(s32 *)(PS1_P(u8, (u32)grp->f4C) + 0x24) = (s32)rec->f24;
+        *(u16 *)(PS1_P(u8, (u32)grp->f4C) + 0x64) = rec->f56;
+        func_80030150(((StgMotionArr *)PS1_P(u8, (u32)grp->f4C))->fix.values, ((StgMotionArr *)PS1_P(u8, (u32)grp->f4C))->pos.values);
+        func_8002FFC4((s16 *)(PS1_P(u8, (u32)grp->f4C) + 0x14), (s32 *)(PS1_P(u8, (u32)grp->f4C) + 0x1C),
+                      *(s16 *)(PS1_P(u8, (u32)grp->f4C) + 0x64), 0x6E0, 0, 0);
     }
 }
 

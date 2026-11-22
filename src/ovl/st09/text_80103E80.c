@@ -73,7 +73,7 @@ typedef struct {
 } Stg09Grp48;
 PS1_LAYOUT(Stg09Grp48, 0x4C);
 
-void func_8010525C(StgRec *arg0);
+void Stg_actor_spawn_shot(StgRec *arg0);
 
 /* Entry 3 of the +0x328 actor's f09 table (st09 D_8011DE48; Stg_bounce_update is entry 5): winds up (sound 0xB4, 0x2D frames or
  * f0D), then charges, turning toward the player (func_80031BEC) and moving 0x300 per frame on the ground. A hit (+0x33C mask
@@ -178,7 +178,7 @@ void Stg_actor_charge_at_player(StgRec *r) {
 }
 
 /* Entry 4 of the +0x328 actor's f09 table (st09 D_8011DE48): steps back (sound 0xB1, func_8002FEA4 -0x70) on the ground, pauses,
- * fires a shot (func_8010525C, the class 0x60 pool) while recoiling, then steps forward (0xE0) and sets group flag 1 with the
+ * fires a shot (Stg_actor_spawn_shot, the class 0x60 pool) while recoiling, then steps forward (0xE0) and sets group flag 1 with the
  * halfword +0x35C from the kind's descriptor row (byte 0xC). */
 void Stg_actor_back_off_and_fire(StgRec *r) {
     Stg09Grp48 *g = (Stg09Grp48 *)((u8 *)r + 0x328); /* PS1-layout */
@@ -227,7 +227,7 @@ void Stg_actor_back_off_and_fire(StgRec *r) {
         r->state = 3;
         r->fAC++;
         g->timer = 0xB;
-        func_8010525C(r);
+        Stg_actor_spawn_shot(r);
         return;
     case 3:
         g->timer--;
@@ -726,43 +726,42 @@ s32 Stg_turn_pick_weighted(StgRec *obj) {
 }
 
 u8 *func_80031518(void);
-/* Stores the address func_80031518() returns at +0x374. When it is not NULL: byte 0 of that object
- * = 1; with the halfword at +0x32E == 0, bytes 2 and 3 = 6 and 0, its word +0x20 = f20 +
- * 0xFFC40000, +0x9C = 0x20, +0xA0 = 0x10 and func_8001A050(0xB2, pos); otherwise bytes 2 and 3 = 9
- * and 3 and +0x20 = f20 + 0xFFB00000. Then copies the words at +0x1C and +0x24 and f56 (to the
- * halfword at +0x64) into it and calls func_80030150(+0x1C, +0x14) and func_8002FFC4(+0x14, +0x1C,
- * halfword +0x64, 0x6E0, 0, 0) on it. */
-void func_8010525C(StgRec *r) {
+/* The shot of the hopping +0x328 actor, fired by Stg_actor_back_off_and_fire: takes an object from func_80031518 (its address in
+ * the word +0x374; nothing more when it is NULL), sets its byte 0 = 1 and, by the kind field f32E: when f32E == 0 bytes 2/3 = 6/0, its
+ * fix Y = f20 - 0x3C0000 (0x3C above the actor, negative Y is up), +0x9C = 0x20, +0xA0 = 0x10 and sound 0xB2; else 9/3 and
+ * f20 - 0x500000 (0x50 above). It copies the actor's fix X/Z and heading f56 into the object, then calls func_80030150 on it and
+ * func_8002FFC4 with its heading and 0x6E0 (the launch; what 0x6E0 measures is not read here). */
+void Stg_actor_spawn_shot(StgRec *rec) {
     /* PS1-layout: +0x328 */
-    u8 *s = (u8 *)r + 0x328;
-    u8 *o = func_80031518();
+    u8 *grp = (u8 *)rec + 0x328; /* PS1-layout */
+    u8 *shot = func_80031518();
 
     /* PS1-layout: +0x374 */
-    *(u32 *)((u8 *)r + 0x374) = PS1_A(o);
-    if (o != 0) {
+    *(u32 *)((u8 *)rec + 0x374) = PS1_A(shot); /* PS1-layout */
+    if (shot != 0) {
         /* PS1-layout: +0x374, +0x32E */
-        PS1_P(u8, *(u32 *)((u8 *)r + 0x374))[0] = 1;
-        if (*(s16 *)((u8 *)r + 0x32E) == 0) { /* PS1-layout */
+        PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))[0] = 1; /* PS1-layout */
+        if (*(s16 *)((u8 *)rec + 0x32E) == 0) { /* PS1-layout */
             /* PS1-layout: +0x374, +0x20 */
-            PS1_P(u8, *(u32 *)((u8 *)r + 0x374))[2] = 6;
-            PS1_P(u8, *(u32 *)((u8 *)r + 0x374))[3] = 0; /* PS1-layout */
-            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)r + 0x374)) + 0x20) = *(s32 *)((u8 *)r + 0x20) + 0xFFC40000; /* PS1-layout */
-            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)r + 0x374)) + 0x9C) = 0x20; /* PS1-layout */
-            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)r + 0x374)) + 0xA0) = 0x10; /* PS1-layout */
-            func_8001A050(0xB2, &r->pos);
+            PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))[2] = 6; /* PS1-layout */
+            PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))[3] = 0; /* PS1-layout */
+            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374)) + 0x20) = *(s32 *)((u8 *)rec + 0x20) + 0xFFC40000; /* PS1-layout */
+            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374)) + 0x9C) = 0x20; /* PS1-layout */
+            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374)) + 0xA0) = 0x10; /* PS1-layout */
+            func_8001A050(0xB2, &rec->pos);
         } else {
             /* PS1-layout: +0x374, +0x20 */
-            PS1_P(u8, *(u32 *)((u8 *)r + 0x374))[2] = 9;
-            PS1_P(u8, *(u32 *)((u8 *)r + 0x374))[3] = 3; /* PS1-layout */
-            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)r + 0x374)) + 0x20) = *(s32 *)((u8 *)r + 0x20) + 0xFFB00000; /* PS1-layout */
+            PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))[2] = 9; /* PS1-layout */
+            PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))[3] = 3; /* PS1-layout */
+            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374)) + 0x20) = *(s32 *)((u8 *)rec + 0x20) + 0xFFB00000; /* PS1-layout */
         }
         /* PS1-layout: +0x1C, +0x24 */
-        *(s32 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x1C) = *(s32 *)((u8 *)r + 0x1C);
-        *(s32 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x24) = *(s32 *)((u8 *)r + 0x24); /* PS1-layout */
-        *(u16 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x64) = r->f56;
-        func_80030150(((StgMotionArr *)PS1_P(u8, ((StgGrp328 *)s)->f4C))->fix.values, ((StgMotionArr *)PS1_P(u8, ((StgGrp328 *)s)->f4C))->pos.values); /* PS1-layout */
-        func_8002FFC4((s16 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x14), (s32 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x1C), /* PS1-layout */
-                      *(s16 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x64), 0x6E0, 0, 0);
+        *(s32 *)(PS1_P(u8, *(u32 *)(grp + 0x4C)) + 0x1C) = *(s32 *)((u8 *)rec + 0x1C); /* PS1-layout */
+        *(s32 *)(PS1_P(u8, *(u32 *)(grp + 0x4C)) + 0x24) = *(s32 *)((u8 *)rec + 0x24); /* PS1-layout */
+        *(u16 *)(PS1_P(u8, *(u32 *)(grp + 0x4C)) + 0x64) = rec->f56; /* PS1-layout */
+        func_80030150(((StgMotionArr *)PS1_P(u8, ((StgGrp328 *)grp)->f4C))->fix.values, ((StgMotionArr *)PS1_P(u8, ((StgGrp328 *)grp)->f4C))->pos.values); /* PS1-layout */
+        func_8002FFC4((s16 *)(PS1_P(u8, *(u32 *)(grp + 0x4C)) + 0x14), (s32 *)(PS1_P(u8, *(u32 *)(grp + 0x4C)) + 0x1C), /* PS1-layout */
+                      *(s16 *)(PS1_P(u8, *(u32 *)(grp + 0x4C)) + 0x64), 0x6E0, 0, 0); /* PS1-layout */
     }
 }
 
