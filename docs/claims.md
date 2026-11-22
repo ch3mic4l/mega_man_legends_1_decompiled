@@ -1461,6 +1461,8 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle13 r1: st14 text_80108290.c Lake Ruins group motion callbacks 8010C830 and 8010CAAC with their local group record view, and text_8010CB98.c boss callback 8010F110 with its symbol and PC fixture references | in progress |
 | lane4 | m7-stgsingle13 r1: st1b text.c 80101CB0 scene 0x48 controller and its countdown view | in progress |
 | lane4 | m7-stgsingle13 r1: st14 text_8010CB98.c 8010DEF8 group damage and its StgGrp14 timer member, plus the declaration and call in 8010C830 | in progress |
+| lane4 | m7-stgsingle13 r1: st12 text.c 80100910 South Gate request-2 cue and its symbol | in progress |
+| lane4 | m7-stgsingle13 r1: st14 text_8010CB98.c 8010DDD0 near-object helper and local anchor field, text_80108290.c caller, overlay symbol, configure_pc.py and snapshot fixture wrapper | in progress |
 
 
 ## Coordination point: `game_80037534.c`
