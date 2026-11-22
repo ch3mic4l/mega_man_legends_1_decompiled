@@ -1025,3 +1025,4 @@ StgFx_animated_sprite_uvs = 0x8008A234; // size:0xC
 StgFx_scaled_sprite_uvs = 0x8008A26C; // size:0xC
 StgFx_step_animated_sprite = 0x80044BA0; // type:func
 StgFx_step_scaled_sprite = 0x80045170; // type:func
+Weapon_get_slot_max_charge = 0x80037604; // type:func

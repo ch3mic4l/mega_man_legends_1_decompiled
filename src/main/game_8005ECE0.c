@@ -141,7 +141,7 @@ s32 Start_choice_list_step(u32 *state_word) {
             if ((list_table + table_offset)[(s8)player_row[0x4F5]] == 0xFF) {
                 func_8005382C(0, START_TEXT, 0x3B);
                 ST(1) += 2;
-            } else if (func_80037604(player, slot_index) == *(s16 *)(player_row + 0x4FA)) {
+            } else if (Weapon_get_slot_max_charge(player, slot_index) == *(s16 *)(player_row + 0x4FA)) {
                 func_8005382C(0, START_TEXT, 0x3A);
                 ST(1) += 2;
             } else {
@@ -1745,7 +1745,7 @@ void func_80062118(s32 slot_index) {
     u32 *p = PS1_P(u32, *prim_slot);
     u32 *head = p;
     s32 charge = D_800B56AA[slot_index * 4];
-    s32 charge_limit = func_80037604(D_800B51B0, slot_index);
+    s32 charge_limit = Weapon_get_slot_max_charge(D_800B51B0, slot_index);
     u32 *digits;
     u32 *disp_slot;
     /* unused frame slot shared with the sibling functions func_8005CCF4 and Cd_state_read_chunks (their asm): the same 56 B frame, unused local area sp+16..23 */

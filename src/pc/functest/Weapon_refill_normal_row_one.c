@@ -2,7 +2,7 @@
  * frames). Title rung of `build/pc/fncov/default.json`.
  * The expectation comes from the original asm, read instruction by instruction (Weapon_refill_normal_row_one.s of the matching build's split):
  *
- *   - the first thing is a call of func_80037604(Player_work, 1); its result (a signed halfword) is the step. That function reads the SIGNED byte at
+ *   - the first thing is a call of Weapon_get_slot_max_charge(Player_work, 1); its result (a signed halfword) is the step. That function reads the SIGNED byte at
  *     Player_work + 0x4FD (the one at +0x4F5 + (1 << 3)) as an index i and returns the signed halfword at index i * 4 + 1 of the array whose address is the
  *     word D_80089EAC[1] (the table's second word);
  *   - who is the SIGNED byte at Player_work + 0x171 (D_800B5321). The limit is read before the compare with 1: the signed byte at Player_work + who * 8 +

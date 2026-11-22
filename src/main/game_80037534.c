@@ -69,7 +69,7 @@ s32 func_800375D4(u8 *player, s32 slot_index) {
 
 /* Read the maximum charge from halfword 1, indexed by the slot's charge level.
  * The equip menu compares it against the current charge at slot +6. */
-s32 func_80037604(u8 *player, s32 slot_index) {
+s32 Weapon_get_slot_max_charge(u8 *player, s32 slot_index) {
     return PS1_P(s16, D_80089EAC[slot_index])[*((s8 *)player + (s32)((u32)slot_index << 3) + 0x4F5) * 4 + 1];
 }
 
