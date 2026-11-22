@@ -561,13 +561,11 @@ void func_80043E78(u8 *);
  * Turn the forward vector by the launch angles and scale it by weapon speed.
  * Copy the spawn position and select the textured quad's color and frame.
  * Update near-object tracking, queue contact and play the launch sound. */
-/* PS1-layout: the eight-byte copy at +0xA4 also carries the original stack pad. */
 void func_800437F8(u8 *rec) {
     SVECTOR sv;
     VECTOR v;
     MATRIX m;
     s32 k;
-    u32 a;
     u32 t22, t26, t1e;
 
     rec[0] |= 0x2A;
@@ -591,14 +589,19 @@ void func_800437F8(u8 *rec) {
     *(s16 *)(rec + 0x44) = (sv.vx * k) >> 4;
     *(s16 *)(rec + 0x46) = (sv.vy * k) >> 4;
     *(s16 *)(rec + 0x48) = (sv.vz * k) >> 4;
-    *(StgPos *)(rec + 0xA4) = *(StgPos *)&sv;
+    /* PS1-layout: the full steering vector at +0xA4 includes its pad.
+     * Math_steer_direction reads the three components of this vector.
+     * The homing step may replace the full vector and nothing uses +0xAA. */
+    PS1_RESIDUE(sv.pad);
+    *(SVECTOR *)(rec + 0xA4) = sv;
     *(s16 *)(rec + 0x4C) = 0;
     *(s16 *)(rec + 0x4E) = 0;
     *(s16 *)(rec + 0x50) = 0;
     *(u32 *)(rec + 0x88) = 0x3D48002E;
     t22 = *(u16 *)(rec + 0x22);
     t26 = *(u16 *)(rec + 0x26);
-    a = D_80097DAC[((PL_WORK *)D_800B51B0)->f4F4.f4FC];
+    /* Keep the indexed load here. cc1 schedules the store after the position copies. */
+    *(u32 *)(rec + 0x88) = D_80097DAC[((PL_WORK *)D_800B51B0)->f4F4.f4FC];
     t1e = *(u16 *)(rec + 0x1E);
     *(u32 *)(rec + 0x8C) = 0x2E808080;
     *(u16 *)(rec + 0x16) = t22;
@@ -607,7 +610,6 @@ void func_800437F8(u8 *rec) {
     *(u16 *)(rec + 0x94) = t26;
     *(u16 *)(rec + 0x14) = t1e;
     *(u16 *)(rec + 0x90) = t1e;
-    *(u32 *)(rec + 0x88) = a;
     *(StgPos32 *)(rec + 0x34) = *(StgPos32 *)(rec + 0x1C);
     *(StgPos *)(rec + 0x2C) = *(StgPos *)(rec + 0x14);
     rec[0x96] = 0xC0;
