@@ -747,7 +747,7 @@ PS1_LAYOUT(ActAnimColor, 0x5A4);
 /* Reset the root and 24 joint scale triples to unity (0x20) and enable
  * the per-axis factors with flag 0x40. Actor_joint_pose_build selects
  * this +0x540 table for class 0x40. */
-void func_80033500(ActAnimColor *scales) {
+void Actor_reset_24_joint_scales(ActAnimColor *scales) {
     s32 joint;
 
     scales->lead.r = scales->lead.g = scales->lead.b = 0x20;
