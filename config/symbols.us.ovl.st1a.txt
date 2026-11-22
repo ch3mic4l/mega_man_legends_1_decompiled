@@ -328,3 +328,4 @@ MainGate_step_two_cursor_scene_actor = 0x8011146C; // type:func
 MainGate_init_two_cursor_scene_actor = 0x801115A0; // type:func
 Stg_interactive_object_take_damage = 0x8010D54C; // type:func
 Stg_interactive_object_destroy = 0x8010D3D0; // type:func
+Stg_interactive_object_spawn_ahead = 0x8010D694; // type:func

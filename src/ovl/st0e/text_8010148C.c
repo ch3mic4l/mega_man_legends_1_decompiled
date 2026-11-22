@@ -280,7 +280,7 @@ void Stg_interactive_object_countdown(StgRec *rec) {
 
 /* Steps on f09, with the u16 at 0x308 as flags:
  * 0: f09++ when the flags have mask 1.
- * 1, 3, 5: when func_80101F4C(arg0) is non-zero: state = 4, f09++.
+ * 1, 3, 5: when Stg_interactive_object_spawn_ahead(arg0) is non-zero: state = 4, f09++.
  * 2, 4, 6: state counts down; at 0, f09++.
  * 7: f08 = 1, f09 = 0, state = 0x1E.
  * Ends with Stg_interactive_object_take_damage(arg0). */
@@ -299,7 +299,7 @@ void func_80101BAC(StgRec *r) {
     case 3:
     case 5:
         /* Removing the return-value mask gives 10 differing lines (220 to 216 B). */
-        if (func_80101F4C(r) & 0xFF) {
+        if (Stg_interactive_object_spawn_ahead(r) & 0xFF) {
             r->state = 4;
             r->f09++;
         }
@@ -427,8 +427,9 @@ void *func_80101E6C(void *dst, s32 angle, s16 pz, s16 py, s32 px) {
 /* Takes a record from func_80031518 and, when there is one, sets it up as kind 6 (flag 3) at
  * rec's position raised by 0x3C (fix = pos << 16), with f64 = rec's f56, f9C = 0x20 and
  * fA0 = 0x10. rec's pos and fix are then restored from pos2/fix2 before
- * func_8001A050(0xB2, &rec->pos). Returns 1 when a record was taken, else 0. */
-s32 func_80101F4C(StgRec *rec) {
+ * func_8001A050(0xB2, &rec->pos). Returns 1 when a record was taken, else 0.
+ * Called by slot 3 of the interactive object's f08 table once per spawn; returns whether a record was taken. */
+s32 Stg_interactive_object_spawn_ahead(StgRec *rec) {
     StgRec *spawned;
     StgMove *rec_move;
     StgMove *spawned_move;

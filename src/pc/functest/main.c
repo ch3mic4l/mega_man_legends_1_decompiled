@@ -759,7 +759,7 @@ static const struct {
     {"st08_Stg_near_mode2_pick", functest_st08_Stg_near_mode2_pick},
     {"st00_Stg_interactive_object_spawn_ahead", functest_st00_Stg_interactive_object_spawn_ahead},
     {"st09_Stg_interactive_object_spawn_ahead", functest_st09_Stg_interactive_object_spawn_ahead},
-    {"st0e_func_80101F4C", functest_st0e_func_80101F4C},
+    {"st0e_Stg_interactive_object_spawn_ahead", functest_st0e_Stg_interactive_object_spawn_ahead},
     {"st0b_Stg_near_mode2_pick", functest_st0b_Stg_near_mode2_pick},
     {"st03_Stg_player_dialog_step", functest_st03_Stg_player_dialog_step},
     {"st1c_Stg_near_mode2_pick", functest_st1c_Stg_near_mode2_pick},

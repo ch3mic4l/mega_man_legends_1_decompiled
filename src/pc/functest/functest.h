@@ -636,7 +636,7 @@ void functest_st1b_Stg_near_mode2_pick(void);
 void functest_st08_Stg_near_mode2_pick(void);
 void functest_st00_Stg_interactive_object_spawn_ahead(void);
 void functest_st09_Stg_interactive_object_spawn_ahead(void);
-void functest_st0e_func_80101F4C(void);
+void functest_st0e_Stg_interactive_object_spawn_ahead(void);
 void functest_st0b_Stg_near_mode2_pick(void);
 void functest_st03_Stg_player_dialog_step(void);
 void functest_st1c_Stg_near_mode2_pick(void);
