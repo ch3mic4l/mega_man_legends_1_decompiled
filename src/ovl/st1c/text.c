@@ -94,8 +94,9 @@ extern s8 D_800C1B61[];
 extern u32 D_80103C84[];
 extern u8 D_800989F8[];
 /* Calls the handler at index (the s8 D_800C1B61) of the table that D_80103C84[D_800C1B62[0]]
- * points to, with D_800989F8 as the record. */
-void func_801001E0(void) {
+ * points to, with D_800989F8 as the record.
+ * Stg_area_handler_run without its scene-flag-0x1FF first table: the row is always D_800C1B62[0]. */
+void Stg_area_row_handler_run(void) {
     PS1_FN(StgFn, PS1_P(u32, D_80103C84[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 

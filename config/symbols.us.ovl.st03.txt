@@ -150,4 +150,7 @@ Stg_roamer_launch_child = 0x80106508; // type:func
 St03_step_fast_walk_to_near_object = 0x8010D5EC; // type:func
 St03_step_face_player_and_wait_cue = 0x8010D4C0; // type:func
 St03_step_slow_walk_to_near_object = 0x8010C974; // type:func
+Stg_walker_run = 0x8010E950; // type:func
 St03_step_timed_actor_fall = 0x801103F0; // type:func
+Stg_facing_actor_init = 0x80111CAC; // type:func
+Stg_facing_actor_select_request = 0x80111EBC; // type:func

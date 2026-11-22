@@ -633,7 +633,7 @@ void Stg_actor_slot_run(ObjHdr *h);
 void Stg_talk_npc_setup(StgRec *arg0);
 void func_8010CD90(StgRec *arg0, u8 arg1);
 void func_8010CDB0(StgRec *arg0, u8 arg1);
-s32 func_8010CF7C(StgRec *arg0, u32 *arg1);
+s32 Stg_npc_move_or_free(StgRec *arg0, u32 *arg1);
 void func_8010D050(StgRec *arg0);
 void func_8010D1F8(ObjHdr *h);
 void func_8010D7E8(StgRec *r);

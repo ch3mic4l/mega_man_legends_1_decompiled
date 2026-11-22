@@ -80,8 +80,9 @@ void func_80100460(void) {
 }
 
 /* Calls StgFn D_800989F8 handed to the function whose address is word (s8)D_800C1B61 of the
- * table at D_80114A28[D_800C1B62[0]]. */
-void func_80100470(void) {
+ * table at D_80114A28[D_800C1B62[0]].
+ * Stg_area_handler_run without its scene-flag-0x1FF first table: the row is always D_800C1B62[0]. */
+void Stg_area_row_handler_run(void) {
     PS1_FN(StgFn, PS1_P(u32, D_80114A28[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 

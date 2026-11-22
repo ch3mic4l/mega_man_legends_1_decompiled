@@ -634,8 +634,8 @@ void functest_st19_Stg_near_mode2_pick(void);
 void functest_st1a_Stg_near_mode2_pick(void);
 void functest_st1b_Stg_near_mode2_pick(void);
 void functest_st08_Stg_near_mode2_pick(void);
-void functest_st00_func_801075D0(void);
-void functest_st09_func_8010ABFC(void);
+void functest_st00_Stg_interactive_object_spawn_ahead(void);
+void functest_st09_Stg_interactive_object_spawn_ahead(void);
 void functest_st0e_func_80101F4C(void);
 void functest_st0b_Stg_near_mode2_pick(void);
 void functest_st03_Stg_player_dialog_step(void);
@@ -961,7 +961,7 @@ void functest_st00_Stg_step_launched_object_blink_out(void);
 
 void functest_st14_func_8010EFF8(void);
 void functest_st10_Stg_leash_obj_init(void);
-void functest_st10_func_8010619C(void);
+void functest_st10_Stg_turning_actor_init(void);
 void functest_st1a_Stg_init_actor_record(void);
 void functest_st14_St14_boss_update_near_slots(void);
 void functest_st14_St14_boss_apply_hits(void);
@@ -988,7 +988,7 @@ void functest_st1e_Ending_step_kind_17_effect(void);
 void functest_st1e_Ending_step_kind_26_effect(void);
 void functest_st1e_Ending_step_kind_38_effect(void);
 void functest_st1d_St1d_init_actor_and_child(void);
-void functest_st09_func_801131FC(void);
+void functest_st09_Stg_step_launched_object_blink_out(void);
 
 void functest_st03_func_8010E300(void);
 void functest_st03_Stg_leash_obj_init(void);

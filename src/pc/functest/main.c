@@ -757,8 +757,8 @@ static const struct {
     {"st1a_Stg_near_mode2_pick", functest_st1a_Stg_near_mode2_pick},
     {"st1b_Stg_near_mode2_pick", functest_st1b_Stg_near_mode2_pick},
     {"st08_Stg_near_mode2_pick", functest_st08_Stg_near_mode2_pick},
-    {"st00_func_801075D0", functest_st00_func_801075D0},
-    {"st09_func_8010ABFC", functest_st09_func_8010ABFC},
+    {"st00_Stg_interactive_object_spawn_ahead", functest_st00_Stg_interactive_object_spawn_ahead},
+    {"st09_Stg_interactive_object_spawn_ahead", functest_st09_Stg_interactive_object_spawn_ahead},
     {"st0e_func_80101F4C", functest_st0e_func_80101F4C},
     {"st0b_Stg_near_mode2_pick", functest_st0b_Stg_near_mode2_pick},
     {"st03_Stg_player_dialog_step", functest_st03_Stg_player_dialog_step},
@@ -939,7 +939,7 @@ static const struct {
 
     {"st14_func_8010EFF8", functest_st14_func_8010EFF8},
     {"st10_Stg_leash_obj_init", functest_st10_Stg_leash_obj_init},
-    {"st10_func_8010619C", functest_st10_func_8010619C},
+    {"st10_Stg_turning_actor_init", functest_st10_Stg_turning_actor_init},
     {"st1a_Stg_init_actor_record", functest_st1a_Stg_init_actor_record},
     {"st1a_St1a_step_table_object", functest_st1a_St1a_step_table_object},
     {"st14_St14_boss_update_near_slots", functest_st14_St14_boss_update_near_slots},
@@ -967,7 +967,7 @@ static const struct {
     {"st1e_Ending_step_kind_26_effect", functest_st1e_Ending_step_kind_26_effect},
     {"st1e_Ending_step_kind_38_effect", functest_st1e_Ending_step_kind_38_effect},
     {"st1d_St1d_init_actor_and_child", functest_st1d_St1d_init_actor_and_child},
-    {"st09_func_801131FC", functest_st09_func_801131FC},
+    {"st09_Stg_step_launched_object_blink_out", functest_st09_Stg_step_launched_object_blink_out},
 
     {"st03_func_8010E300", functest_st03_func_8010E300},
     {"st03_Stg_leash_obj_init", functest_st03_Stg_leash_obj_init},
