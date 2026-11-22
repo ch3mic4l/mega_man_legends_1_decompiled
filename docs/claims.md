@@ -1453,6 +1453,9 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle13 r1: st14 text_8010CB98.c kind 0x28 callbacks 80111FF4/801121D0 and near-object helper 801123AC | in progress |
 | lane4 | m7-stgsingle13 r1: st17 timed-effect-bob PC double and its configure_pc.py wrapper entry for 8010EE0C | in progress |
 | lane4 | m7-stgsingle13 r1: st1b text.c 801021BC, its declaration in st1b_decls.h and the countdown/call in text_801022D4.c | in progress |
+| lane4 | m7-stgsingle13 r1: st17 text_80109334.c paired-script callbacks 80109E5C and 8010A04C only, outside the claimed 80109D18 initializer | in progress |
+| lane4 | m7-stgsingle13 r1: st18 text.c kind-27 matrix callback 80101C08 and its file-local record view | in progress |
+| lane4 | m7-stgsingle13 r1: st19 text.c kind-41 waypoint callbacks 801066C0 and 80106860, the shared file-local St19MuzzleWork field layout and D_80117AD8 declaration | in progress |
 
 
 ## Coordination point: `game_80037534.c`
