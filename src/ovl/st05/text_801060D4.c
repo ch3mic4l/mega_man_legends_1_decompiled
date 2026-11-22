@@ -1326,16 +1326,11 @@ extern u32 D_80130A50[];
 s32 func_8010A608(StgRec *arg0);
 s32 Stg_drift_pick_weighted(StgRec *arg0);
 
-/* Entry 1 of the mode table D_80130A44 (selected by the record's byte f08 in func_80107E08); it dispatches the handler table D_80130A50 by f09: the per-frame step of a stage object with the
- * sub-record at +0x348 (the tail StgTail348). Argument: the object. If sub flag 4 is set it first calls func_8010A608; then it
- * runs the handler D_80130A50[f09]. When the handler has set sub flag 1 (the state is finished), the next state is chosen from
- * the one just done: state 8 returns the object to its pool (func_80031824); 5, 6, 7 go to 3 (f03 < 2 and f0C = 0) or 2; 9, 10, 11 go
- * to 5 with +0x66 = 0x80 while the halfword +0x6E is positive, else flag 4 is cleared and state 8 follows; 13, 14 wait out the
- * countdown f0D; anything else goes to 3 or 2 on sub flag 0x10, else to 0 (odd f03) or to 1 (calling Stg_drift_pick_weighted). Flag 1 and the
- * state byte f0B are cleared after. If f0C is not zero the object linked at the sub-record's +0x38 is moved under this one
- * (y 100 above), its fixed-point position set from that; the countdown sub fA runs down to 0. What the states are on screen was not
- * seen. */
-void func_80108324(StgRec *obj) {
+/* Mode slot 1 (per-frame step) of the roaming actor (st05 D_80130A44): with group flag 0x04 runs func_80107978 (the pick filter),
+ * then its f09 behaviour (D_80130A50[f09]). When group flag 0x01 says the behaviour ended, picks the next f09 from the current one
+ * (Stg_drift_pick_weighted on 1, func_80031824 frees it on 8) and clears the phase. Keeps a linked child 0x64 above it; counts
+ * sub.fA down. */
+void Stg_roamer_step(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     StgRec *child;
 
@@ -2308,7 +2303,7 @@ void func_80109E70(StgRec *obj) {
     obj->f00 &= 0xFD;
 }
 
-/* Entry 16 of the handler table D_80130A50 (see func_80108324): a stage object that rises and then drops. Argument: the object.
+/* Entry 16 of the handler table D_80130A50 (see Stg_roamer_step): a stage object that rises and then drops. Argument: the object.
  * State 1 sets flag 2, the animation byte fAC = 0x11, an eight-frame countdown in sub f4 and clears sub f8, sets the bytes +0x10B and
  * +0x10F to -1; states 1 and 2 raise y by 4 a frame until the countdown is below 0, then state 3 (fAC = 0xA) waits. State 4 starts the
  * drop: fAC = 0x11 and eight frames at +8 a frame; after it state 6 and flag 2 is cleared. States 0 and 3 do nothing. What object this

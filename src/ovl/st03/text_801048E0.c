@@ -549,13 +549,11 @@ void Stg_roamer_init(StgRec *obj) {
 s32 Stg_drift_pick_weighted(StgRec *);
 s32 func_80107978(StgRec *);
 
-/* Per frame: calls func_80107978(rec) when sub flags mask 0x04 is set, then the handler
- * D_80116864[3 + f09](rec). When sub flags mask 0x01 is set, it picks a new f09 from the current
- * one (0, 1, 2, 3, 5 or 8; Stg_drift_pick_weighted on 1, func_80031824 on 8), clears the halfword at +0x0A
- * and clears mask 0x01 of the flags. When f0C is nonzero, moves the record linked by
- * sub.u38.link to pos (y minus 0x64) and refreshes its 16.16 copies. Last, decrements sub.fA
- * when it is nonzero. */
-void func_80105694(StgRec *rec) {
+/* Mode slot 1 (per-frame step) of the roaming actor (st03 D_80116864): with group flag 0x04 runs func_80107978 (the pick filter),
+ * then its f09 behaviour (D_80116870[f09]). When group flag 0x01 says the behaviour ended, picks the next f09 from the current one
+ * (Stg_drift_pick_weighted on 1, func_80031824 frees it on 8) and clears the phase. Keeps a linked child 0x64 above it; counts
+ * sub.fA down. */
+void Stg_roamer_step(StgRec *rec) {
     StgTail348 *sub;
 
     sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: the tail from the record base */
