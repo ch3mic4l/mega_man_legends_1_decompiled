@@ -1058,8 +1058,9 @@ void func_80102114(u8 *rec) {
 
 /* Switch on state; the record's tail at +0x348 is the sub-record. State 0: state += 1, fAC = 0,
  * falls through. State 1: when mask 0x10 of the sub flags is set or the sub word at +0x14 has a
- * nonzero mask 0x00FFFFFF, sets mask 0x01 in the sub flags. */
-void func_80102134(StgRec *obj) {
+ * nonzero mask 0x00FFFFFF, sets mask 0x01 in the sub flags.
+ * The same function as st10's Stg_hopper_wait_hit (identical asm: tools/families.py). */
+void Stg_hopper_wait_hit(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     u8 state = obj->state;
 
