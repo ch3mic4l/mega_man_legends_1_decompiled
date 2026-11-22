@@ -180,3 +180,4 @@ St03_spawn_area_list_1D = 0x80101418; // type:func
 St03_spawn_area_list_1E = 0x8010145C; // type:func
 St03_spawn_area_list_1F = 0x801014A0; // type:func
 St03_spawn_area_list_21 = 0x80101528; // type:func
+St03_spawn_area_list_11_unless_flag_2 = 0x8010093C; // type:func

@@ -193,12 +193,13 @@ void Stg_area_handler_run(void) {
 }
 
 
-/* When f04 is 0 and Sce_flag_test(2) is zero: func_80103AB0(0x11), f04 = 0xFF. */
-void func_8010093C(TitleCtl *h) {
-    StgRec *rec = (StgRec *)h;
-    if (rec->f04 == 0 && Sce_flag_test(2) == 0) {
+/* Area 0 handler of the Cardon Forest area table D_80114F34 (D_801150E4[0]): on its first step (f04 = 0), while scene
+ * flag 2 is clear, spawns list 0x11 through func_80103AB0 and marks the step 0xFF (done). With flag 2 set it does nothing. */
+void St03_spawn_area_list_11_unless_flag_2(TitleCtl *ctl) {
+    StgRec *area = (StgRec *)ctl;
+    if (area->f04 == 0 && Sce_flag_test(2) == 0) {
         func_80103AB0(0x11);
-        rec->f04 = 0xFF;
+        area->f04 = 0xFF;
     }
 }
 

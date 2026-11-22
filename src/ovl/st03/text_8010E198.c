@@ -45,7 +45,7 @@ extern u32 D_801150E4[];
 extern u32 D_80115124[];
 typedef s32 TitleFnR(TitleCtl *);
 void Stg_area_handler_run(void);
-void func_8010093C(TitleCtl *h);
+void St03_spawn_area_list_11_unless_flag_2(TitleCtl *h);
 void func_80100ECC(TitleCtl *h);
 void func_80100F10(TitleCtl *h);
 u8 *func_80031418(void);
