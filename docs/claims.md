@@ -1687,6 +1687,11 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle14 r1: st08 text.c 80101FE0; st04 text_8010A32C.c 8010A484 and its call and declarations in text_8010A044.c; st05 text_80116F7C.c 80118748 | in progress |
 | farmhits (lane1) | m7-stgsingle14 r1: st06 text_801142A8.c 80114880 and text_8010246C.c 80103304, with their exact declaration lines in include/ovl/st06_decls.h | in progress |
 | farmhits (lane1) | m7-stgsingle14 r1: st0d text.c 801005B8 and its declaration in text_80104C9C.c; st0b text.c 80100C34 and its declarations in text_80101270.c, text_8010A110.c, text_80116A88.c and text_80118D40.c | in progress |
+| farmhits (lane1) | m7-stgsingle14 r1: st06 text_8010D2E8.c 8010E34C contribution dialogue selector | in progress |
+| farmhits (lane1) | m7-stgsingle14 r1: st0b text_80116A88.c 80117220 encounter cue wait and its declaration in text_80118D40.c | in progress |
+| farmhits (lane1) | m7-stgsingle14 r1: st05 text_8010AECC.c 8010BE64 animation timer and text_80116F7C.c 80117608 pause cycle | in progress |
+| farmhits (lane1) | m7-stgsingle14 r1: st09 text.c 80100B20 entry actor slot setup and direct refs | in progress |
+| farmhits (lane1) | m7-stgsingle14 r1: st0d text.c 80101548 entry request setup and its declaration in text_80104C9C.c | in progress |
 
 ## Coordination point: `game_80037534.c`
 
