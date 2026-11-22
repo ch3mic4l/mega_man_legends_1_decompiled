@@ -5520,3 +5520,5 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st05 0x80109E84` | `Stg_roamer_rise_and_drop` (was `func_80109E84`) | func | m7-stgpair3 r1: as the st03 row (identical 256 B asm) |
 | `st03 0x801072F4` | `Stg_roamer_throw_child` (was `func_801072F4`) | func | m7-stgpair3 r1: behaviour: entry 17: takes a pool child (func_80031518), lifts it while turning to the player, then sends it off along the heading (f9C 0x18, fA0 8) and drops back |
 | `st05 0x80109F84` | `Stg_roamer_throw_child` (was `func_80109F84`) | func | m7-stgpair3 r1: as the st03 row (identical 664 B asm) |
+| `st03 0x8010758C` | `Stg_roamer_throw_companion` (was `func_8010758C`) | func | m7-stgpair3 r1: behaviour: entry 18: the same with the companion record D_80138094: lifted, aimed at the record D_801380A0[f0E] with func_80030934 (aim at a target record, speed 0x18), drops back |
+| `st05 0x8010A21C` | `Stg_roamer_throw_companion` (was `func_8010A21C`) | func | m7-stgpair3 r1: as the st03 row (identical 748 B asm) |

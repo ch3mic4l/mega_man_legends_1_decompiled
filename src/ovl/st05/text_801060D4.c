@@ -2429,11 +2429,10 @@ void func_80030934(u8 *, u8 *, s32, s32);
 extern u32 D_80138094;
 extern u32 D_801380A0[];
 
-/* obj = the record at D_80138094; the target is the record D_801380A0[f0E]. State 0: state = 1, fAC = 0x30, bytes 0x10B and 0x10F = 0xFF, sub (+0x348) f4 = 0xF, f0D = 0, f350 = 0, sets mask 0x02 of f00, obj f09 = 5 and state/f0B = 0; falls into state 1.
- * State 1: counts f4 down; while >= 0: f56 += func_80031BEC(pos, target pos, f56, 0x40), pos.y -= 4, obj pos = (pos.x, pos.y - 0x50, pos.z) with its f1C/f20/f24 words and f56 = f56. Below 0: state = 2, f0C = 0, f4 = 8, obj f09 = 2 and state/f0B = 0;
- * the target's vector at +0xC4 = its f180[0] with the halfword at +0xC6 minus 0x140; func_80030934(obj, target, 0x18, 0); clears mask 0x40 of f0F of the record D_801380A0[target f0D] names; falls into state 2. State 2: counts f4 down; below 0: state = 3, fAC = 0x11, f4 = 8; falls into state 3.
- * State 3: counts f4 down; below 0: f09 = 0xF, state/f0B = 0, f0D = 1, clears mask 0x02 of f00; otherwise pos.y += 8. */
-void func_8010A21C(StgRec *record) {
+/* Roaming actor behaviour f09 0x12 (st05 D_80130A50 entry 18): as Stg_roamer_throw_child with the companion record D_80138094 in place
+ * of a pool child. It lifts it 0x50 above while turning toward the record D_801380A0[f0E], aims it there (func_80030934, speed 0x18)
+ * and drops back; ends in f09 0xF with f0D = 1. */
+void Stg_roamer_throw_companion(StgRec *record) {
     StgRec *obj;
     StgSub *sub;
     StgRec *tgt;
