@@ -352,17 +352,17 @@ void func_801281F8(ObjHdr *obj) {
         }
         rec->f0E = rec->f0E + 1;
     }
-    STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
-    rec->f20 = 0x1000;
-    rec->f28 = 0x1000;
-    rec->f1C = 0;
-    rec->f24 = 0;
-    rec->f2C = 0;
-    rec->f30 = 0;
-    rec->f34 = 0;
+    ((St1aTransform *)((u8 *)rec + 0x18))->words[0] = 0x1000;
+    ((St1aTransform *)((u8 *)rec + 0x18))->words[2] = 0x1000;
+    ((St1aTransform *)((u8 *)rec + 0x18))->words[4] = 0x1000;
+    ((St1aTransform *)((u8 *)rec + 0x18))->words[1] = 0;
+    ((St1aTransform *)((u8 *)rec + 0x18))->words[3] = 0;
+    ((St1aTransform *)((u8 *)rec + 0x18))->words[5] = 0;
+    ((St1aTransform *)((u8 *)rec + 0x18))->words[6] = 0;
+    ((St1aTransform *)((u8 *)rec + 0x18))->words[7] = 0;
     rec->f38.y = (u16)rec->f38.y + (s8)rec->f0D;
-    ScaleMatrix((MATRIX *)((u8 *)rec + 0x18) /* PS1-layout */, &scale);
-    RotMatrixY(0x800, (MATRIX *)((u8 *)rec + 0x18) /* PS1-layout */);
+    ScaleMatrix(&((St1aTransform *)((u8 *)rec + 0x18))->matrix, &scale);
+    RotMatrixY(0x800, &((St1aTransform *)((u8 *)rec + 0x18))->matrix);
 }
 
 /* Loads the stage-bank entry for kind 0x29 and leaves kind 0x3B.
