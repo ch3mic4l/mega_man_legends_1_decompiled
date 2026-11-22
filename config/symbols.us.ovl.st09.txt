@@ -102,3 +102,4 @@ Stg_actor_with_children_release = 0x8010779C; // type:func
 Stg_actor_with_children_turn_in_place = 0x80107828; // type:func
 Stg_actor_with_children_defeat = 0x80107A14; // type:func
 Stg_actor_charge_at_player = 0x80103E80; // type:func
+Stg_actor_back_off_and_fire = 0x801041A4; // type:func

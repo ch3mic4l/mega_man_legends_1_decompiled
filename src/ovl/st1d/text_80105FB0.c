@@ -118,10 +118,10 @@ void Stg_actor_charge_at_player(StgRec *rec) {
     }
 }
 
-/* PS1-layout: the group at +0x328 counts the halfword at +4 down through phases 0-4 (walk up by -0x70 per step, wait, call func_8010738C, walk by the
- * tick times -0x20, then at the end set a flag and read the byte at +0xC of the row of D_80098844 (by the byte +2) selected by the halfword at +6); each walk step
- * moves the record, takes the ground height into y and resets the position from pos2/fix2 when it is more than 0x20 away from it. */
-void func_801062D4(StgRec *rec) {
+/* Entry 4 of the +0x328 actor's f09 table (st1d D_80114C14): steps back (sound 0xB1, func_8002FEA4 -0x70) on the ground, pauses,
+ * fires a shot (func_8010738C, the class 0x60 pool) while recoiling, then steps forward (0xE0) and sets group flag 1 with the
+ * halfword +0x35C from the kind's descriptor row (byte 0xC). */
+void Stg_actor_back_off_and_fire(StgRec *rec) {
     StgGrp328 *s = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     s32 a;
     s32 b;

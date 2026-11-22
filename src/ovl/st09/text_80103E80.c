@@ -177,18 +177,10 @@ void Stg_actor_charge_at_player(StgRec *r) {
     }
 }
 
-/* Per-frame state switch with fallthrough from state 0 through 4; the group is at +0x328. State 0
- * sets state 1, fAC = 0x15, counter (+0x32C) = 0xD, +0x330 = 0 and calls func_8001A050(0xB1, pos).
- * States 1, 3 and 4 decrement the counter and, while it stays >= 0, move with func_8002FEA4 (-0x70
- * in state 1, -counter*0x20 in state 3, 0xE0 in state 4), call func_8004B414, set pos.y from
- * func_80048E6C, f20 = pos.y << 16 and, when pos.y is more than 0x20 from pos2.y, restore pos and
- * fix from pos2 and fix2, then return. State 1 below 0 sets state 2 and the counter to 0 when the
- * halfword at +0x32E is nonzero, else 0x10, and falls into state 2. State 2 returns while the
- * counter (decremented) is above 0, then sets state 3, fAC += 1, counter 0xB and calls
- * func_8010525C. State 3 below 0 sets state 4 and counter 6. State 4 below 0 sets mask 0x01 of the
- * flags halfword and the halfword at +0x35C = byte 0xC of row (+0x32E)*16 of entry f02 of
- * D_80098844. */
-void func_801041A4(StgRec *r) {
+/* Entry 4 of the +0x328 actor's f09 table (st09 D_8011DE48): steps back (sound 0xB1, func_8002FEA4 -0x70) on the ground, pauses,
+ * fires a shot (func_8010525C, the class 0x60 pool) while recoiling, then steps forward (0xE0) and sets group flag 1 with the
+ * halfword +0x35C from the kind's descriptor row (byte 0xC). */
+void Stg_actor_back_off_and_fire(StgRec *r) {
     Stg09Grp48 *g = (Stg09Grp48 *)((u8 *)r + 0x328); /* PS1-layout */
     u8 b;
     s16 y;

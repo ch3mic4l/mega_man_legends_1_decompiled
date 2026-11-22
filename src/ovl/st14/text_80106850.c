@@ -174,8 +174,10 @@ void Stg_actor_charge_at_player(StgRec *rec) {
 
 void func_80107C2C(StgRec *arg0);
 
-/* Handler on state; 0x32C is a countdown, 0x328 flags. 0: state = 1, fAC = 0x15, 0x32C = 0xD, 0x330 = 0, func_8001A050(0xB1, pos); falls through. 1: 0x32C -= 1; when it is < 0: state = 2, 0x32C = 0 when the halfword at 0x32E is nonzero, else 0x10; falls through. Otherwise func_8002FEA4(rec, -0x70, 0, 0), func_8004B414(rec), pos.y = func_80048E6C(rec), fix.y = pos.y << 16, and when |pos.y - pos2.y| > 0x20: pos = pos2, fix = fix2. 2: 0x32C -= 1; when it is <= 0: state = 3, fAC++, 0x32C = 0xB, func_80107C2C(rec). 3: 0x32C -= 1; when it is < 0: state = 4, 0x32C = 6; falls through. Otherwise the same walk and ground snap as 1 with func_8002FEA4(rec, -0x32C * 0x20, 0, 0). 4: 0x32C -= 1; when it is < 0: 0x35C = byte 0xC of the 16-byte row (halfword 0x32E) of D_80098844[f02], 0x328 |= 1, returns. Otherwise the same walk and ground snap with func_8002FEA4(rec, 0xE0, 0, 0). */
-void func_80106B74(StgRec *rec) {
+/* Entry 4 of the +0x328 actor's f09 table (st14 D_80115A8C): steps back (sound 0xB1, func_8002FEA4 -0x70) on the ground, pauses,
+ * fires a shot (func_80107C2C, the class 0x60 pool) while recoiling, then steps forward (0xE0) and sets group flag 1 with the
+ * halfword +0x35C from the kind's descriptor row (byte 0xC). */
+void Stg_actor_back_off_and_fire(StgRec *rec) {
     u8 *s = (u8 *)rec + 0x328; /* PS1-layout */
     s32 h;
     s32 t;

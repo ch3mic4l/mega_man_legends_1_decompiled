@@ -5308,3 +5308,6 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st09 0x80103E80` | `Stg_actor_charge_at_player` (was `func_80103E80`) | func | m7-stgpair2 r1: behaviour: entry 3 of the +0x328 actor's 11-entry f09 table (st09 D_8011DE48, st14 D_80115A8C, st1d D_80114C14; entry 5 `Stg_bounce_update`): a wind-up (sound 0xB4) then a run at the player (func_80031BEC turn, func_8002FEA4 0x300), to f09 6 on a hit and f09 8 at a ledge |
 | `st14 0x80106850` | `Stg_actor_charge_at_player` (was `func_80106850`) | func | m7-stgpair2 r1: as the st09 row (identical 804 B asm) |
 | `st1d 0x80105FB0` | `Stg_actor_charge_at_player` (was `func_80105FB0`) | func | m7-stgpair2 r1: as the st09 row (identical 804 B asm) |
+| `st09 0x801041A4` | `Stg_actor_back_off_and_fire` (was `func_801041A4`) | func | m7-stgpair2 r1: behaviour: entry 4 of the +0x328 actor's f09 table (st09 D_8011DE48, st14 D_80115A8C, st1d D_80114C14): a step back (sound 0xB1), a pause, a shot through the overlay's shot spawner (st09 func_8010525C: a class 0x60 record, sound 0xB2), a step forward |
+| `st14 0x80106B74` | `Stg_actor_back_off_and_fire` (was `func_80106B74`) | func | m7-stgpair2 r1: as the st09 row (identical 652 B asm) |
+| `st1d 0x801062D4` | `Stg_actor_back_off_and_fire` (was `func_801062D4`) | func | m7-stgpair2 r1: as the st09 row (identical 652 B asm) |
