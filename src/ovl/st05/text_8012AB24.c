@@ -644,7 +644,6 @@ void St05_spawn_eight_effects(StgRec *arg0);
 extern u8 D_80131CAC[];
 extern u8 D_80131CB4[];
 extern u8 D_80131CBC[];
-void St05_spawn_eight_effects_above(StgRec *arg0);
 extern u32 D_80131CDC[];
 void Stg_sprite_drop_run(ObjHdr *arg0);
 void func_801209F8(StgRec *arg0, StgFx *arg1);
