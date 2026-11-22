@@ -2746,40 +2746,42 @@ void func_8010EEF4(StgRec *r) {
     }
 }
 
-/* Stepped forward drift: the scale follows the sub step count; the mode is chosen from the facing flag when the animation ends. */
-void func_8010EF20(StgRec *r) {
-    s16 sp; /* s16: as s32 22 lines differ */
-    s16 n; /* s16: as s32 10 lines differ, 256 vs 248 B */
+/* Mode 4 of the ground object (after Stg_ground_obj_take_push_hit returned -1): moves along the push heading f354 at a speed set by
+ * the frame count sub.f4 (0, 7, 9, 6, 3, then 0); on the animation's end mode 2 (untethered) or 6 (tethered, f03). A negative
+ * Stg_enemy_hit_step byte sends it to mode 5. */
+void Stg_ground_obj_mode4_pushed(StgRec *rec) {
+    s16 speed; /* s16: as s32 22 lines differ */
+    s16 frame; /* s16: as s32 10 lines differ, 256 vs 248 B */
 
-    if (!((s32)((u32)Stg_enemy_hit_step(r) << 0x18) < 0)) {
-        n = r->sub.f4 + 1;
-        sp = -(n < 0x1B) & 3;
-        r->sub.f4 = n;
-        if (n < 0x15) {
-            sp = 6;
+    if (!((s32)((u32)Stg_enemy_hit_step(rec) << 0x18) < 0)) {
+        frame = rec->sub.f4 + 1;
+        speed = -(frame < 0x1B) & 3;
+        rec->sub.f4 = frame;
+        if (frame < 0x15) {
+            speed = 6;
         }
-        if (n < 0xF) {
-            sp = 9;
+        if (frame < 0xF) {
+            speed = 9;
         }
-        if (n < 9) {
-            sp = 7;
+        if (frame < 9) {
+            speed = 7;
         }
-        if (n < 4) {
-            sp = 0;
+        if (frame < 4) {
+            speed = 0;
         }
-        r->pos.x = r->pos.x + ((rsin(*(s32 *)&r->f354 + 0x800) * sp) >> 0xC);
-        r->pos.z = r->pos.z + ((rcos(*(s32 *)&r->f354 + 0x800) * sp) >> 0xC);
-        if (r->fA7 < 0) {
-            if (r->f03 == 0) {
-                r->f08 = 2;
+        rec->pos.x = rec->pos.x + ((rsin(*(s32 *)&rec->f354 + 0x800) * speed) >> 0xC);
+        rec->pos.z = rec->pos.z + ((rcos(*(s32 *)&rec->f354 + 0x800) * speed) >> 0xC);
+        if (rec->fA7 < 0) {
+            if (rec->f03 == 0) {
+                rec->f08 = 2;
             } else {
-                r->f08 = 6;
+                rec->f08 = 6;
             }
-            r->f09 = 0;
+            rec->f09 = 0;
         }
     } else {
-        r->f08 = 5;
-        r->f09 = 0;
+        rec->f08 = 5;
+        rec->f09 = 0;
     }
 }
 
