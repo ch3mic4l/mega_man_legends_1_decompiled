@@ -1662,6 +1662,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle15 r1: st1a `text.c` opening cue 80101954 and its symbol row | in progress |
 | lane4 | m7-stgsingle15 r1: `src/ovl/st1b/text_801079C0.c` Flutter talk actor idle states 0x80109084 and 0x801090D0 and their declaration and symbol rows | in progress |
 | lane4 | m7-stgsingle15 r1: st1a `text.c` arena intro cue 0x0E at 801031C8 and its symbol row | in progress |
+| lane4 | m7-stgsingle15 r1: `src/ovl/st10/text.c` Yass player cue sequence 0x80100E68 and its symbol row | in progress |
 
 ## Coordination point: `game_80037534.c`
 
