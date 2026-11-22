@@ -104,8 +104,9 @@ extern s8 D_800C1B62[];
 extern u32 D_8011AEA4[];
 extern u8 D_800989F8[];
 /* Dispatch the stage controller through D_8011AEA4 using the two entry bytes,
- * passing D_800989F8 as the controller record. The table roles are not identified. */
-void func_8010070C(void) {
+ * passing D_800989F8 as the controller record. The table roles are not identified.
+ * The same function as st0e's Stg_area_row_handler_run (identical asm: tools/families.py). */
+void Stg_area_row_handler_run(void) {
     PS1_FN(StgFn, PS1_P(u32, D_8011AEA4[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 

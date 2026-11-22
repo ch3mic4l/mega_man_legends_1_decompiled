@@ -134,3 +134,4 @@ Stg_throwable_draw_still = 0x80111170; // type:func
 Stg_throwable_fly = 0x80110B5C; // type:func
 Stg_step_launched_object_blink_out = 0x80110EDC; // type:func
 Stg_sprite_drop_run = 0x8010F498; // type:func
+Stg_area_row_handler_run = 0x80100598; // type:func

@@ -145,3 +145,4 @@ St17_step_orbit_to_exit_pause = 0x8010AF08; // type:func
 St17_step_orbit_exit_pause = 0x8010B094; // type:func
 St17_refresh_actor_point_positions_and_links = 0x8010E514; // type:func
 Stg_sprite_drop_run = 0x801106D8; // type:func
+Stg_area_row_handler_run = 0x8010070C; // type:func

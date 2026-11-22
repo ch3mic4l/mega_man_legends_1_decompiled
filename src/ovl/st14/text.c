@@ -97,8 +97,9 @@ void func_801003B0(void) {
 extern s8 D_800C1B61[];
 extern u32 D_80114FB8[];
 extern u8 D_800989F8[];
-/* Calls the function in word (s8)D_800C1B61 of the table D_80114FB8[D_800C1B62[0]] with D_800989F8. */
-void func_801003F4(void) {
+/* Calls the function in word (s8)D_800C1B61 of the table D_80114FB8[D_800C1B62[0]] with D_800989F8.
+ * The same function as st0e's Stg_area_row_handler_run (identical asm: tools/families.py). */
+void Stg_area_row_handler_run(void) {
     PS1_FN(StgFn, PS1_P(u32, D_80114FB8[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 

@@ -106,3 +106,4 @@ St0d_step_boat_shop_actor_scene_cues = 0x80102628; // type:func
 St0d_step_boat_shop_actor_motion_cues = 0x80102210; // type:func
 St0d_step_boat_shop_actor_walk_cues = 0x80102F88; // type:func
 Stg_circle_around_start_point = 0x801050E8; // type:func
+Stg_area_row_handler_run = 0x801003A4; // type:func

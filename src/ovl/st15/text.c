@@ -111,8 +111,9 @@ void func_80100200(void) {
 extern s8 D_800C1B62[];
 extern u32 D_80102778[];
 extern u8 D_800989F8[];
-/* Calls the function at D_80102778[D_800C1B62[0]] (a table) indexed by the signed byte D_800C1B61, with D_800989F8. */
-void func_80100210(void) {
+/* Calls the function at D_80102778[D_800C1B62[0]] (a table) indexed by the signed byte D_800C1B61, with D_800989F8.
+ * The same function as st0e's Stg_area_row_handler_run (identical asm: tools/families.py). */
+void Stg_area_row_handler_run(void) {
     PS1_FN(StgFn, PS1_P(u32, D_80102778[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 

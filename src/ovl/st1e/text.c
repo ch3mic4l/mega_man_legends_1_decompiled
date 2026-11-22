@@ -111,8 +111,9 @@ extern u32 D_8010440C[];
 extern u8 D_800989F8[];
 /* Proposed Stg_dispatch_entry_controller: uses the stage/entry bytes to select a
  * handler from D_8010440C and calls it on D_800989F8. No direct writes.
- * The rename waits for the same dispatch family in other overlays. */
-void func_8010029C(void) {
+ * The rename waits for the same dispatch family in other overlays.
+ * The same function as st0e's Stg_area_row_handler_run (identical asm: tools/families.py). */
+void Stg_area_row_handler_run(void) {
     PS1_FN(StgFn, PS1_P(u32, D_8010440C[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 

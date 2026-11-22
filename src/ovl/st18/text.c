@@ -127,8 +127,9 @@ extern u8 D_800989F8[];
  * passing the record at D_800989F8. */
 /* Proposed Stg_dispatch_entry: selects the stage/entry table by D_800C1B62/D_800C1B61 and dispatches
  * D_800989F8. Other overlay copies defer the family rename.
- */
-void func_801001E8(void) {
+
+ * The same function as st0e's Stg_area_row_handler_run (identical asm: tools/families.py). */
+void Stg_area_row_handler_run(void) {
     PS1_FN(StgFn, PS1_P(u32, D_801020E8[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
