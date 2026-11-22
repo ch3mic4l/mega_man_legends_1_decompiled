@@ -734,8 +734,8 @@ void func_8011A2FC(StgRec *obj) {
         func_8002EE90(0x7E, 0x80);
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80122768);
-        *(u32 *)((u8 *)obj + 0xA4) = PS1_A(D_801227C4); /* PS1-layout */
-        *(s32 *)((u8 *)obj + 0xC) = 0; /* PS1-layout */
+        ((StgHdlRec *)obj)->fA4 = PS1_A(D_801227C4); /* PS1-layout: the word at 0xA4 overlaps StgRec's fA4 byte */
+        STG_SET_BYTE_QUAD(obj->f0C, obj->f0D, obj->f0E, obj->f0F, 0, 0, 0, 0);
         func_8001EAE8(D_801226DC);
         obj->f05 = obj->f05 + 1;
         break;
