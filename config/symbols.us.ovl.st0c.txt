@@ -139,3 +139,4 @@ Stg_actor_shadow_take_hit = 0x80102A60; // type:func
 Stg_npc_rise_away_run = 0x80106220; // type:func
 Stg_sprite_drop_run = 0x80108C40; // type:func
 Stg_hopper_init = 0x80101D04; // type:func
+Stg_hopper_hop_short = 0x801021A0; // type:func
