@@ -843,7 +843,7 @@ void Boot_init_task(TaskStateRec *rec) {
 
 /* D_80098AA8 is the TaskRec of include/taskrec.h (one 12-byte record) */
 extern s32 D_80098AAC, D_80098AB0; /* the record's other two words */
-void func_80013420(void);
+void Title_run_task(void);
 
 /* Clears the three title task record words, then requests a thread reopen at
  * the title task entry. This is state 1 of the boot task. */
@@ -856,7 +856,7 @@ void Boot_start_title_task(TaskStateRec *unused) {
     *(s32 *)&D_80098AA8 = 0; /* PS1-layout: the record's first word */
     D_80098AAC = 0;
     D_80098AB0 = 0;
-    func_80012F78(func_80013420);
+    func_80012F78(Title_run_task);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game", Boot_start_title_task);
@@ -890,8 +890,8 @@ typedef void TaskFn(u8 *r);
  * in state 2 opens the menu, with its initial step selected by the fade.
  * MATCHING (m7-swfix20; was FUNCTIONAL): the C unchanged but for D_80098AB4 and D_80098A70 as incomplete arrays (8 differing lines as
  * scalars, the two gp-relative accesses; every main file declares D_80098A70 so since m7-swfix21) and TaskRec moved out
- * of Boot_start_title_task's NON_MATCHING block. Proposed name: Title_task. */
-void func_80013420(void) {
+ * of Boot_start_title_task's NON_MATCHING block. */
+void Title_run_task(void) {
     TaskRec *task = &D_80098AA8;
 
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;

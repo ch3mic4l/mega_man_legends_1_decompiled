@@ -2405,7 +2405,7 @@ on life first; five more hits at life 36 (four to 0, one more to destroy it) cle
 
 ## Continue after GAME OVER (m7-gotitle1)
 
-The title object `D_80098AA8` (kind byte +0, step +1; `func_80013420` runs its kind's handler) was traced on the PC (gdb, every
+The title object `D_80098AA8` (kind byte +0, step +1; `Title_run_task` runs its kind's handler) was traced on the PC (gdb, every
 pass) and on Redux (`jev_play.py replay --watch`, every pass) after the same death, from the same card (`--card1`, a stage 26 area 0
 card). `config/pc_play_death.press` was made with pass moments on the PC, where the stage loads about 60 passes later than on Redux,
 so on Redux its presses land elsewhere and the player lives. With each press moved to its CD-relative moment (`cd:N+K`, read from
@@ -2832,7 +2832,7 @@ The chapter is a story selector, not a stage number. `func_8001D974`
 (`src/main/game_80017618.c:3472`) increments **pending** chapter `D_800C1B63`
 (`Game_work+0x53`). The current chapter `D_800C1B62` (`+0x52`) is copied from it by
 `Game_entry_state` when a stage is installed. `func_80065AA8` restores both bytes
-on load/Continue, and `func_80013420` zeroes both for New Game. A milestone
+on load/Continue, and `Title_run_task` zeroes both for New Game. A milestone
 must observe both bytes around a transition rather than demand that the current
 byte change on the same frame as the call. The table below is a code trace of all
 11 game callers (13 call sites), not an input-completed playthrough. Scene and flag

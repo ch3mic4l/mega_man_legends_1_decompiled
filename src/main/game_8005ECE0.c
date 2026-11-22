@@ -1042,7 +1042,7 @@ s32 Start_pad_layout_step(u32 *state_word) {
 
 extern u32 D_8008CE78;
 extern u32 D_8008CE84;
-void func_80013420(void);
+void Title_run_task(void);
 void func_80012F78(void (*fn)(void));
 void func_800665E8(void);
 void Cd_enqueue_2(s32 file, s32 routine, s32 extra);
@@ -1086,7 +1086,7 @@ s32 Start_confirm_return_to_title(u32 *state_word) {
                 Cd_enqueue_2(0, 1, 0);
                 func_8001DCD0(0x1FE);
                 D_80098AA8.state_sub = 1;
-                func_80012F78(func_80013420);
+                func_80012F78(Title_run_task);
             }
         }
         break;

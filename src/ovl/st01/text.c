@@ -39,7 +39,7 @@ extern u16 D_800BBB20, D_800BBAE8;
 extern u32 D_800BC7F0;
 extern u32 D_80098934[];
 
-void func_80013420(void);
+void Title_run_task(void);
 void func_80012F78(void (*)(void));
 void func_8001E6C0(s32, s32, s32);
 s32 func_80042238(void *);
@@ -248,7 +248,7 @@ void func_8010049C(TitleCtl *ctl) {
             ctl->f00 = 0;
             D_80098AA9 = 0;
             D_80098AA8[0]++;
-            func_80012F78(func_80013420);
+            func_80012F78(Title_run_task);
         }
         return;
     default:
