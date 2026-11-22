@@ -23,22 +23,23 @@ extern s32 D_80098824[]; /* one word; incomplete array keeps absolute addressing
 extern EffectRec Screen_fx_slot[];
 extern u32 Screen_fx_handlers[]; /* per kind: PS1 code address of the handler */
 
-/* Visit the four screen effect slots once per frame while effects are enabled.
- * Each active slot selects the strip or grid renderer by its kind. */
+/* The main frame loop calls this before DrawSync. While effects are enabled,
+ * it visits all four Screen_fx_slot entries. Each active record selects its
+ * renderer by kind through Screen_fx_handlers. */
 void func_80064060(void) {
-    EffectRec *rec;
-    s32 slot;
+    EffectRec *effect;
+    s32 slot_index;
 
     if (D_80098824[0] == 0) {
-        rec = Screen_fx_slot;
-        slot = 0;
+        effect = Screen_fx_slot;
+        slot_index = 0;
         do {
-            if (rec->active != 0) {
-                PS1_FN(KindFn, Screen_fx_handlers[rec->kind])(rec);
+            if (effect->active != 0) {
+                PS1_FN(KindFn, Screen_fx_handlers[effect->kind])(effect);
             }
-            slot++;
-            rec++;
-        } while (slot < 4);
+            slot_index++;
+            effect++;
+        } while (slot_index < 4);
     }
 }
 
