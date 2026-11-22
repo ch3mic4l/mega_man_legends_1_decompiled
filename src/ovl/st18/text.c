@@ -147,7 +147,7 @@ void func_80100288(StgRec *r) {}
 /* Empty: the body does nothing. */
 void func_80100290(StgRec *r) {}
 
-void func_801004C8(StgRec *);
+void St18_step_type_0E_frame_pairs(StgRec *);
 
 /* Seeds the type 0x0E child effect's packet fields and random frame variant,
  * then runs its first frame update. */
@@ -166,7 +166,7 @@ void St18_init_type_0E_child_effect(StgRec *record) {
     effect->f26 = 0;
     effect->f38.z = 0;
     effect->f08 += 1;
-    func_801004C8(record);
+    St18_step_type_0E_frame_pairs(record);
 }
 
 /* Step of a rising stage object: in state 0 counts f0D up (state 1 at 0x10), turns f38.z by 128 and places f2C/f34 at the
@@ -236,9 +236,11 @@ STATIC_ASSERT(STG_OFF(St18ChildPosition, x) == 0x2E, st18_child_x_off);
 STATIC_ASSERT(STG_OFF(St18ChildPosition, y) == 0x32, st18_child_y_off);
 STATIC_ASSERT(STG_OFF(St18ChildPosition, z) == 0x36, st18_child_z_off);
 
-/* A StgFx handler (D_80102128 / D_80102178 / D_80102184 slots call it as a StgRec one). Every access casts h itself: a StgFx *arg0 = (StgFx *)h local
- * gets its own register (an extra s1 and a 8-byte larger frame, 18 differing lines). */
-void func_801004C8(StgRec *h) {
+/* Step the type 0x0E child's motion and refresh its draw packet.
+ * Copy the integer position, compute rotation and step the selected
+ * frame table, wrapping at the variant's frame count. */
+/* NEEDED (formlint): a local holding the StgFx view changes 18 lines and increases the frame by eight bytes. */
+void St18_step_type_0E_frame_pairs(StgRec *h) {
     s32 x, y, w; /* s32 temporaries: an s16 copy folds to lhu where the original has lh */
     u8 *pair;
 
