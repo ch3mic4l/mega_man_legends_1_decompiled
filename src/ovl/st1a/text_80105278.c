@@ -247,35 +247,34 @@ void MainGate_cue_05_draw_screen_fade(StgRec *unused) {
     MainGate_draw_screen_fade(0x1);
 }
 
-/* At age zero, clears mask 0x02 in nine linked flag bytes, clears
- * D_800BBB38 and starts the entry and event helpers. The event is unknown. */
-void func_80105918(StgRec *rec) {
-    s8 i; /* asm: `sll v0,a1,24; sra v0,v0,24` narrows the counter (a1/v0) that an addiu steps */
-    u8 *base;
-    s32 mask;
+/* Cue 0x06 clears mask 0x02 in nine linked flag bytes at age zero,
+ * spawns the actor described by D_801305FC and requests stage 17 entry 0xC. */
+void MainGate_cue_06_spawn_actor_and_request_scene(StgRec *scene) {
+    s8 link_index; /* asm: `sll v0,a1,24; sra v0,v0,24` narrows the counter (a1/v0) that an addiu steps */
+    u8 *scene_bytes;
+    s32 clear_mask;
 
-    base = (u8 *)rec;
-    if (rec->f10 == 0) {
-        i = 2;
-        mask = -3;
+    scene_bytes = (u8 *)scene;
+    if (scene->f10 == 0) {
+        link_index = 2;
+        clear_mask = -3;
         do {
-            *PS1_P(u8, *(u32 *)(base + 0x24 + 4 * i)) &= mask; /* PS1-layout */
-            i++;
-        } while (i < 0xB);
+            *PS1_P(u8, *(u32 *)(scene_bytes + 0x24 + 4 * link_index)) &= clear_mask; /* PS1-layout */
+            link_index++;
+        } while (link_index < 0xB);
         D_800BBB38 = 0;
         func_8001EAE8(D_801305FC);
         MainGate_set_stage17_entry_request(0xC);
     }
 }
 
-/* At age zero, clears mask 0x02 in the byte addressed at +0x50, sets
- * that mask in the player and f24 target, and calls MainGate_set_stage17_entry_request(0xF).
- * The owning event is unknown. */
-void func_8010599C(StgRec *rec) {
-    if (rec->f10 == 0) {
-        *PS1_P(u8, *(u32 *)((u8 *)rec + 0x50)) &= 0xFD; /* PS1-layout: a word over f50 and f52 */
+/* Cue 0x07 clears mask 0x02 in the +0x50 link, sets it in the player
+ * and f24 link, and requests stage 17 entry 0xF at age zero. */
+void MainGate_cue_07_set_actor_flags_and_request_scene(StgRec *scene) {
+    if (scene->f10 == 0) {
+        *PS1_P(u8, *(u32 *)((u8 *)scene + 0x50)) &= 0xFD; /* PS1-layout: a word over f50 and f52 */
         ((PL_WORK *)D_800B51B0)->f00 |= 2;
-        *PS1_P(u8, rec->f24) |= 2;
+        *PS1_P(u8, scene->f24) |= 2;
         MainGate_set_stage17_entry_request(0xF);
     }
 }
@@ -435,27 +434,26 @@ void MainGate_cue_0F_set_actor_flags_and_fade(StgRec *scene) {
     MainGate_draw_screen_fade(3);
 }
 
-/* At age zero, sets mask 0x02 in nine linked bytes and resets the
- * fade counter and phase. Runs fade mode 2 until completion advances f06;
- * the owning event is unknown. */
-void func_80105E70(StgRec *rec) {
+/* Cue 0x10 sets mask 0x02 in nine linked bytes and resets the fade
+ * counter and phase at age zero. Runs mode 2 until completion advances f06. */
+void MainGate_cue_10_set_actor_flags_and_fade(StgRec *scene) {
     s8 next_index;
     s8 link_index; /* NEEDED (formlint): local link_index: s8 -> s32: 17 differing lines, size 168 -> 164 B. */
     u8 *linked_flags;
 
-    if (rec->f10 == 0) {
+    if (scene->f10 == 0) {
         link_index = 2;
         do {
-            linked_flags = PS1_P(u8, *(u32 *)((u8 *)rec + 0x24 + 4 * link_index)); /* PS1-layout */
+            linked_flags = PS1_P(u8, *(u32 *)((u8 *)scene + 0x24 + 4 * link_index)); /* PS1-layout */
             next_index = link_index + 1;
             link_index = next_index;
             *linked_flags |= 2;
         } while (next_index < 0xB);
         D_80139734 = 0;
-        rec->f06 = 0;
+        scene->f06 = 0;
     }
-    if ((rec->f06 == 0) && (MainGate_draw_screen_fade(2) != 0)) {
-        rec->f06 = rec->f06 + 1;
+    if ((scene->f06 == 0) && (MainGate_draw_screen_fade(2) != 0)) {
+        scene->f06 = scene->f06 + 1;
     }
 }
 
@@ -471,26 +469,25 @@ void MainGate_cue_11_run_screen_fade(StgRec *rec) {
     }
 }
 
-/* At age zero, clears mask 0x02 in ten linked flag bytes, sets it
- * in the byte addressed at +0x50, clears D_800BBB38 and starts event 0xC
- * through MainGate_set_stage17_entry_request. The owning event is unknown. */
-void func_80105F88(StgRec *rec) {
-    s8 i; /* narrow on purpose: widening it changes 18 lines and shrinks the function from 136 to 120 bytes; asm: `sll v0,a1,24; sra v0,v0,24` narrows the counter (a1/v0) that an addiu steps */
-    u8 *base;
-    u8 *p;
-    s32 mask; /* the -3 held in a register: the plain `&= ~2` compiles to andi 0xFD (5 lines differ) */
+/* Cue 0x12 clears mask 0x02 in ten linked flag bytes and sets it in
+ * the +0x50 link at age zero. Clears D_800BBB38 and requests stage 17 entry 0xC. */
+void MainGate_cue_12_set_actor_flags_and_request_scene(StgRec *scene) {
+    s8 link_index; /* narrow on purpose: widening it changes 18 lines and shrinks the function from 136 to 120 bytes; asm: `sll v0,a1,24; sra v0,v0,24` narrows the counter (a1/v0) that an addiu steps */
+    u8 *scene_bytes;
+    u8 *linked_flags;
+    s32 clear_mask; /* the -3 held in a register: the plain `&= ~2` compiles to andi 0xFD (5 lines differ) */
 
-    base = (u8 *)rec;
-    if (rec->f10 == 0) {
-        i = 1;
-        mask = -3;
+    scene_bytes = (u8 *)scene;
+    if (scene->f10 == 0) {
+        link_index = 1;
+        clear_mask = -3;
         do {
-            *PS1_P(u8, *(u32 *)(base + 0x24 + 4 * i)) &= mask; /* PS1-layout */
-            i++;
-        } while (i < 0xB);
+            *PS1_P(u8, *(u32 *)(scene_bytes + 0x24 + 4 * link_index)) &= clear_mask; /* PS1-layout */
+            link_index++;
+        } while (link_index < 0xB);
         D_800BBB38 = 0;
-        p = PS1_P(u8, *(u32 *)(base + 0x50)); /* PS1-layout */
-        *p |= 2;
+        linked_flags = PS1_P(u8, *(u32 *)(scene_bytes + 0x50)); /* PS1-layout */
+        *linked_flags |= 2;
         MainGate_set_stage17_entry_request(0xC);
     }
 }
