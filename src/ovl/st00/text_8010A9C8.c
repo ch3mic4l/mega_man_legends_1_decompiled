@@ -272,7 +272,7 @@ void func_80107384(u8 *record_bytes);
 extern u32 D_8011C184[];
 extern s16 D_8011C1C0, D_8011C1C2, D_8011C1C4, D_8011C1C6;
 s32 func_8010C294(StgRec *);
-s32 func_8010C35C(StgRec *);
+s32 Stg_take_hit_stagger_or_defeat(StgRec *);
 /* The sub-record at 0x4E0 as these handlers use it (PS1-layout, the whole +0x4E0..+0x51F extent: a view, since other overlays view StgRec.f4E0 differently): flags at 0, a
  * frame countdown at 4, a word at 8, a countdown at 0xA, the damage word at 0x14, two countdowns at 0x34 and 0x36, the scene flag at 0x3C, the ground height at 0x3E. */
 typedef struct {
@@ -294,14 +294,10 @@ typedef struct {
 } StgLiftSub;
 PS1_LAYOUT(StgLiftSub, 0x40);
 #define LIFT_SUB(o) ((StgLiftSub *)((u8 *)(o) + 0x4E0)) /* PS1-layout */
-/* The per-frame state step of an actor slot whose group sits at +0x4E0 (PS1-layout; the twin of func_80102600, whose group is at +0x328, with the state handler row
- * D_8011C184): group flag 0x20 makes flag 0x10 follow func_8003648C on the group's +0x24; with group flag 2, func_8010C35C takes the hit when record bit 7 of +3 or the
- * scene flag in the group halfword +0x3C is set; in stage 0, with hit points above 0 and group flag 0x40 clear, a record that has left the box D_8011C1C0.. (x and z
- * distance as unsigned against the extents) goes to state 0xB and sets flag 0x40. The handler D_8011C184[byte +9] runs, and with group flag 1 (the state is done) the
- * next state follows: 4 goes to 5 (flag 0x10 set) or 0xA, 0 and 10 to 5 or 0, 11 to 1, 5 to 3, 6 to 8 to 5 while the hit points are above 0 or else spawn the effect
- * record (kind 5, 0x80, 0x40) at the position, func_8003187C, func_80047228 and the sound 0xA1, anything else to 3 (flag 0x10) or func_8010C294; the phase byte +0xA
- * clears with the flag. The group halfwords +0xA, +0x34 and +0x36 count down. */
-void func_8010A9C8(StgRec *obj) {
+/* Mode 1 step of the +0x4E0 actor (init Stg_actor4e0_init): contact test, hit handling (Stg_take_hit_stagger_or_defeat), a stage 0 leash
+ * (f09 0xB outside the home box), the f09 handler D_801185DC, then on the done flag the next f09 (hit states 6-8 go to 5
+ * while alive, else a defeat effect with sound 0xA1); counts the group timers down. Also in st13. */
+void Stg_actor4e0_step(StgRec *obj) {
     StgLiftSub *sub = LIFT_SUB(obj);
     StgFx *fx;
 
@@ -311,7 +307,7 @@ void func_8010A9C8(StgRec *obj) {
         sub->flags &= 0xFFEF;
     }
     if ((sub->flags & 2) && ((obj->f03 & 0x80) || Sce_flag_test((u32)sub->f3C) != 0)) {
-        func_8010C35C(obj);
+        Stg_take_hit_stagger_or_defeat(obj);
     }
     if (Game_stage[0] == STAGE_OPENING_RUIN) {
         u32 dx = obj->pos.x - D_8011C1C0;
@@ -395,10 +391,9 @@ void func_8010ACE8(StgRec *rec) {
     func_8003187C((u8 *)rec);
 }
 
-/* A waiting state handler of the +0x4E0 actor slot (PS1-layout; byte +0xA is the phase, 0 falls into 1): phase 0 sets the animation 0, +0x4E8 = 0 and the counter +0x4E4 = 0xF.
- * Phase 1 does nothing until the scene flag (record bit 7 of +3, or the flag in +0x51C) is set; then a damage word (low 24 bits of +0x4F4), or a counter below 0 with the mark
- * distance +0x80 at most 0x3BD07, sends the record to state 0xA, phase 0; otherwise a counter at or above 0 counts down, and group flag 0x10 raises group flag 1. */
-void func_8010AD08(StgRec *obj) {
+/* Entry 0 of the f09 table of the +0x4E0 actor (init Stg_actor4e0_init): waits until its scene flag is set, then a hit or the player close
+ * by sends it to f09 0xA; the group's contact flag ends the wait. Also in st13. */
+void Stg_actor4e0_wait_for_flag(StgRec *obj) {
     StgLiftSub *sub = LIFT_SUB(obj);
     s16 count; /* needed narrow: s32 changes 13 lines of the asm and shrinks the function from 248 to 244 B (formlint) */
 
@@ -486,12 +481,9 @@ void func_8010AE00(StgRec *obj) {
     }
 }
 
-/* A walking state handler of the +0x4E0 actor slot (PS1-layout; byte +0xA is the phase, 0 falls into 1): phase 0 sets the animation 3 and the counter +0x4E4 = 0x5A.
- * Phase 1 leaves for state 4 (phase 0, animation taken back from +0xAD) when the record is within 0x1FFFF of its mark (+0x80) or has a damage word (low 24 bits of +0x4F4);
- * otherwise it counts +0x4E4 down (group flag 1 at or below 0), turns +0x56 by +0x66, moves the record (func_8002FEA4 with 0x70), turns it half round when func_8004B414
- * reports a blocked cell (bits 0xF00), and, when the height has moved more than 0x20 from its second copy, restores the motion block from that copy and turns half round
- * again. Sound 0xD5 plays while +0xA6 is set. */
-void func_8010AFF8(StgRec *obj) {
+/* Entry 2 of the f09 table of the +0x4E0 actor (init Stg_actor4e0_init): walks forward (0x70 a frame) for 0x5A frames while turning by f66,
+ * turning back from walls and height steps; a close player or a hit sends it to f09 4. Also in st13. */
+void Stg_actor4e0_wander(StgRec *obj) {
     StgLiftSub *sub = LIFT_SUB(obj);
     s32 y;
 
@@ -530,14 +522,9 @@ void func_8010AFF8(StgRec *obj) {
     }
 }
 
-/* A walking state handler of the +0x4E0 actor slot that spits an effect (PS1-layout; byte +0xA is the phase, 0 falls into 1): phase 0 sets the animation 4, +0xB = 0 and
- * +0x4E8 = 0. Phase 1 returns the animation taken back from +0xAD and raises group flag 1 when group flag 0x10 is clear. Otherwise, with the counter +0x514 at 0 and the mark distance
- * +0x80 within 0x1FFFFF, an actor of func_80031518 is started at the record's vector +0x180 (byte +0 = 1, +2 = 6, the height 0x60 above, the fixed-point copies, +0x9C = +0xA0 = 0,
- * the yaw +0x64 from the group's +0x2) with the sound 0xB2, and the step +0xB runs up to the descriptor's byte +0xB (table D_8009884C by the type byte +2, row (s8)+0xD times 16;
- * +0x514 = 0x1E, else +0xB = 0 and +0x514 = 0x78); with +0x516 at 0 and +0x80 within 0x1FFFF it goes to state 4, phase 0, animation taken back from +0xAD. Then it turns +0x56 toward
- * the player by func_80031BEC (limit 0x20, kept in +0x66), moves the record (func_8002FEA4 with 0x100), asks func_8004B414, plays the sound 0xD5 while +0xA6 is set, and
- * with the bits 0xF00 goes to state 9, phase 0, animation back from +0xAD. A height more than 0x20 from its second copy restores the motion block from that copy. */
-void func_8010B1C0(StgRec *obj) {
+/* Entry 3 of the f09 table of the +0x4E0 actor (init Stg_actor4e0_init): walks toward the player while the group's contact flag is set,
+ * firing an effect actor (sound 0xB2) on the f34 timer; f09 4 when f36 runs out, 9 on a wall. Also in st13. */
+void Stg_actor4e0_chase_player(StgRec *obj) {
     StgLiftSub *sub = LIFT_SUB(obj);
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 *o;
@@ -610,13 +597,9 @@ void func_8010B1C0(StgRec *obj) {
     }
 }
 
-/* A state handler of the +0x4E0 actor slot that drops the record onto the ground (PS1-layout; byte +0xA is the phase; 0 falls into 1, 2 into 3 and 3 into 4): phase 0 sets
- * the animation 6, both +0x46 and +0x4E to 0x100, counter +0x4E4 = 0x14, +0x4E8 to the descriptor's byte +0xA (table D_8009884C by the type byte +2, row (s8)+0xD times 16) and
- * +0x51E to func_80048E6C's result. Phase 1 counts the counter down; below 0 it lifts the height +0x16 and its copy +0x182 by 0xC8 and goes to phase 2 (animation 7). Phase 2
- * moves the record down by +0x46 (func_8002FEA4), takes the height from the copy plus +0x46 / 16, speeds +0x46 up by +0x4E, and lands when func_8004B414 reports bit 0x1000 or
- * the old height was at or past +0x51E: height = +0x51E, animation 8, counter 3, sound 0xD3, phase 3. Phase 3 counts to below 0, then phase 4 sets the counter 0x19 and counts down:
- * below 0 it sets +0x516 = 0x78 and group flag 1. */
-void func_8010B4B0(StgRec *obj) {
+/* Entry 4 of the f09 table of the +0x4E0 actor (init Stg_actor4e0_init): lifts 0xC8, falls with growing speed to the ground, lands (sound
+ * 0xD3), then after two waits sets f36 = 0x78 and the done flag. Also in st13. */
+void Stg_actor4e0_drop_and_land(StgRec *obj) {
     StgLiftSub *sub = LIFT_SUB(obj);
     s32 y;
     s32 hit;
@@ -682,12 +665,9 @@ void func_8010B4B0(StgRec *obj) {
     }
 }
 
-/* The mirror of func_8010B4B0 for a record that rises (PS1-layout; byte +0xA is the phase; 0 falls into 1 and 2 into 3): phase 0 sets the animation 10, both +0x46 and +0x4E to
- * -0x100, counter +0x4E4 = 10, +0x4E8 = 0 and +0x51E to func_80049448's result (the height above). Phase 1 counts the counter down; at or below 0 it lowers the height +0x16 and its
- * copy +0x182 by 0x15E, plays the sound 0xD1 and goes to phase 2 (animation 11). Phase 2 moves the record by +0x46 (func_8002FEA4), takes the height from the copy minus +0x46 / 16,
- * speeds +0x46 up by +0x4E, and stops when func_8004B414 reports bit 0x2000 or the old height was at or below +0x51E: height = +0x51E, animation 12, counter 0x2D, sound 0xD2, phase 3.
- * Phase 3 plays the sound 0xD4 while +0xA6 is set and counts down: below 0 it sets group flag 1. */
-void func_8010B6C8(StgRec *obj) {
+/* Entry 5 of the f09 table of the +0x4E0 actor (init Stg_actor4e0_init): after 0xA frames jumps 0x15E up (sound 0xD1), drops back to the
+ * ground height (sound 0xD2), waits 0x2D frames, then sets the done flag. Also in st13. */
+void Stg_actor4e0_jump_up_and_land(StgRec *obj) {
     StgLiftSub *sub = LIFT_SUB(obj);
     s32 y;
     s32 hit;
@@ -749,10 +729,9 @@ void func_8010B6C8(StgRec *obj) {
     }
 }
 
-/* The same function as st13's func_80112A54 (identical asm: tools/families.py). */
-/* Advances the actor's animation state with the lift timer and remaining
- * health. Updates the lift flags when the sequence ends. */
-void func_8010B8CC(StgRec *rec) {
+/* Entry 6 of the f09 table of the +0x4E0 actor (init Stg_actor4e0_init) (a hit state): three timed animations (0xE, 0x10, then 0x13 while
+ * alive), then flags 5. Also in st13. */
+void Stg_actor4e0_hit_stagger(StgRec *rec) {
     StgLiftSub *sub;
 
     sub = (StgLiftSub *)((u8 *)rec + 0x4E0); /* PS1-layout */
@@ -789,10 +768,9 @@ void func_8010B8CC(StgRec *rec) {
     }
 }
 
-/* The same function as st13's func_80112B64 (identical asm: tools/families.py). */
-/* Runs the actor's vertical movement and landing sequence. Reads ground
- * height and collision results, and updates position, animation and lift flags. */
-void func_8010B9DC(StgRec *rec) {
+/* Entry 7 of the f09 table of the +0x4E0 actor (init Stg_actor4e0_init) (a hit state): knocked 0xC8 up, falls back to the ground; when its
+ * life is out it ends there (sound 0xD3), else two timed animations; then flags 5. Also in st13. */
+void Stg_actor4e0_hit_knock_up(StgRec *rec) {
     StgLiftSub *sub;
     s32 y; /* a word local: with s16 the compare reloads the halfword zero-extended and sign-extends it again */
     s32 hit;
@@ -866,12 +844,9 @@ void func_8010B9DC(StgRec *rec) {
     }
 }
 
-/* A state handler of the +0x4E0 actor slot (PS1-layout; byte +0xA is the phase, 0 falls into 1, 1 into 2): phase 0 sets the animation 0x12, the group's +0x4 = 9 and +0x8 = 0,
- * clears group flag 4 and takes the ground height func_80048E6C into +0x3E. Phase 1 counts +0x4 down, sets +0x46 = 4 - counter and moves the record (func_8002FEA4) until the counter
- * goes negative or func_8004B414 reports 0x2000; then phase 2 (animation 0x11, +0x46 = +0x4E = 0x100). Phase 2 moves the record by +0x46, adds +0x4E to it and, on a hit (0x1000) or
- * once the height +0x16 reaches +0x3E, puts the record on +0x3E: with +0x6E not positive it copies the height to +0x182, sets group flags 5 and plays sound 0xD3; else phase 3
- * (animation 0x10, counter 0x11). Phases 3 and 4 count +0x4 down; at negative phase 3 goes to 4 (animation 0x13, counter 0x13) and phase 4 sets group flags 5. */
-void func_8010BBF4(StgRec *rec) {
+/* Entry 8 of the f09 table of the +0x4E0 actor (init Stg_actor4e0_init) (a hit state): a 9-frame push up, a fall to the ground; when its
+ * life is out it ends there (sound 0xD3), else two timed animations; then flags 5. Also in st13. */
+void Stg_actor4e0_hit_bounce(StgRec *rec) {
     StgLiftSub *sub = LIFT_SUB(rec);
     s16 count; /* needed narrow: s32 changes 8 lines of the asm and shrinks the function from 508 to 504 B (formlint) */
     s16 turn; /* needed narrow: s32 changes 8 lines of the asm (formlint) */
@@ -941,10 +916,9 @@ void func_8010BBF4(StgRec *rec) {
     }
 }
 
-/* A turning state handler of the +0x4E0 actor slot (PS1-layout; byte +0xA is the phase, 0 falls into 1): phase 0 sets the animation 4, +0x66 = func_80031BEC's turn toward the
- * player's position (limit 0x800) / 16, the counter +0x4E4 = 0x10 and +0x4E8 = 0. Phase 1 counts the counter down (group flag 1 at or below 0), turns +0x56 by +0x66 and plays the
- * sound 0xD5 while +0xA6 is set. */
-void func_8010BDF0(StgRec *obj) {
+/* Entry 9 of the f09 table of the +0x4E0 actor (init Stg_actor4e0_init) (after a wall in Stg_actor4e0_chase_player): turns toward the
+ * player by a sixteenth of the bearing a frame for 0x10 frames, then the done flag. Also in st13. */
+void Stg_actor4e0_turn_to_player(StgRec *obj) {
     StgLiftSub *sub = LIFT_SUB(obj);
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 count;
@@ -970,11 +944,9 @@ void func_8010BDF0(StgRec *obj) {
     }
 }
 
-/* A state handler of the +0x4E0 actor slot that throws the record up and lets it fall back (PS1-layout; byte +0xA is the phase; 0 falls into 1 and 1 into 2): phase 0 sets the
- * animation 7, +0x66 = func_80031BEC's turn toward the player's position (limit 0x800) / 16, +0x46 = -0x200, +0x4E = 0x40, counter +0x4E4 = 0x10, +0x4E8 = 0, plays the sound 0xD1
- * and takes +0x51E from func_80048E6C. Phase 1 turns +0x56 by +0x66, moves the record by +0x46 (func_8002FEA4), speeds +0x46 up by +0x4E, and lands when func_8004B414 reports bit
- * 0x1000 or the height +0x16 has reached +0x51E: height = +0x51E, animation 8, counter 0xD, sound 0xD3, phase 2. Phase 2 counts the counter down; below 0 it sets group flag 1. */
-void func_8010BED4(StgRec *obj) {
+/* Entry 10 of the f09 table of the +0x4E0 actor (init Stg_actor4e0_init): a hop (sound 0xD1) turning toward the player, a landing (sound
+ * 0xD3) on the ground height, a 0xD-frame wait, then the done flag. Also in st13. */
+void Stg_actor4e0_hop_to_player(StgRec *obj) {
     StgLiftSub *sub = LIFT_SUB(obj);
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 count;
@@ -1017,12 +989,9 @@ void func_8010BED4(StgRec *obj) {
 
 extern s16 D_8011C1C8[], D_8011C1CC[];
 extern SVECTOR D_80122458[1];
-/* A state handler of the +0x4E0 actor slot that walks to a spot (PS1-layout; byte +0xA is the phase, 0 falls into 1 and 1 into 2): phase 0 sets the animation 4, takes the
- * middle of the box D_8011C1C8 (x and z origin, then extents) as the target D_80122458 (y 0), counter +0x4E4 = 0x10 and clears group flag 4. Phase 1 counts it down, turning
- * +0x56 toward the target (func_80031BEC, limit 0x80); below 0 it goes to phase 2 with the animation 3 and the counter 0x12C. Phase 2 turns toward the target (limit 0x20),
- * moves the record (func_8002FEA4 with 0x70), asks func_8004B414, plays 0xD5 while +0xA6 is set, and counts down: below 0, or once the record is inside the box, group flag
- * 4 and 1 are set and 0x40 cleared. */
-void func_8010C070(StgRec *obj) {
+/* Entry 11 of the f09 table of the +0x4E0 actor (init Stg_actor4e0_init) (the stage 0 leash in Stg_actor4e0_step): turns toward the centre
+ * of the home box and walks there (0x70 a frame) until inside or 0x12C frames pass; then flags 5. Also in st13. */
+void Stg_actor4e0_return_to_area(StgRec *obj) {
     StgLiftSub *sub = LIFT_SUB(obj);
     s32 count;
     u32 dx, dz;
@@ -1112,13 +1081,11 @@ typedef struct {
 } StgSub4E0;
 PS1_LAYOUT(StgSub4E0, 0x0C);
 
-/* The damage step of the +0x4E0 actor slot: the 24-bit amount in the word at group +0x14 (nothing to do when it is 0; 0xA3 sounds without a
- * damage flag in bits 27..29) is taken from the life +0x6E (+0xB2 keeps the old value); when it runs out, group flag 4 is set and flag 2 cleared and the
- * amount becomes the descriptor's byte +9 times 16 (descriptor = table D_8009884C[type +2], row (s8)+0xD). Flag 4 set: that amount is added to the
- * halfword group +0xA, and once it reaches the descriptor's byte +9 times 16 the slot dies (sound 0xA2, the state +9 goes to 6 or 7, or, in the
- * three states 4, 5 and 10, to the effect record and the pool release when neither height probe equals +0x16); below that sound 0xA0. Flag 4 clear:
- * sound 0xA0 or 0xA2 by the same compare, nothing added. All paths that took the amount end with +0x15E = 0x7FFF. Always returns 1. */
-s32 func_8010C35C(StgRec *rec) {
+/* Hit test on the hit word at +0x4F4 (low 24 bits the damage, mask 0x38000000 a real hit): takes it from f6E; once f6E
+ * is gone the hits add up in f0A, and at the kind's threshold the actor staggers (f09 6 or 7) or, in the air, bursts,
+ * is released and drops a pickup row (func_8003187C, func_80047228); sounds 0xA0..0xA3, flash f15E 0x7FFF. Returns 1.
+ * Also in st13. */
+s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
     StgSub4E0 *sub = (StgSub4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout */
     u32 hitword = *(u32 *)((u8 *)rec + 0x4F4); /* PS1-layout */
     s32 dmg = hitword & 0x00FFFFFF; /* the low 24 bits of the word are the damage (not an OT link) */
@@ -2972,11 +2939,11 @@ void func_801101F8(ObjHdr *h) {
 
 void func_80036470(u8 *block);
 extern u8 D_8011C880[];
-void func_8011032C(StgRec *obj);
-/* The same function as st09's func_80114400 (identical asm: tools/families.py). */
+void Stg_child_actor_step(StgRec *obj);
+/* The same function as st09's Stg_child_actor_init (identical asm: tools/families.py). */
 /* Initializes the actor record and stores in fF0 the record func_80036294 returns for f0C.
- * Sets the starting state, scale and colour and calls func_8011032C. */
-void func_80110244(StgRec *rec) {
+ * Sets the starting state, scale and colour and calls Stg_child_actor_step. */
+void Stg_child_actor_init(StgRec *rec) {
     rec->fF0 = PS1_A(func_80036294(rec->f0C));
     if (!(rec->f0E & 1)) {
         rec->f00 |= 2;
@@ -3002,7 +2969,7 @@ void func_80110244(StgRec *rec) {
     rec->f09 = 0;
     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
     rec->fB4 = 0x808080;
-    func_8011032C(rec);
+    Stg_child_actor_step(rec);
 }
 
 typedef struct {
@@ -3023,7 +2990,7 @@ typedef struct {
     u32 f34;        /* 0x34 (0xF0) */
 } StgTail144E8;
 PS1_LAYOUT(StgTail144E8, 0x38);
-s32 func_80111634(StgRec *rec);
+s32 Stg_child_take_hit(StgRec *rec);
 extern u32 D_8011C86C[];
 extern StgPos D_801224AC[1];
 extern s16 D_801224AE[1];
@@ -3034,8 +3001,8 @@ extern s32 D_801224BC;
 /* Per-frame step of the record: copies the position to pos2/fix2/rot2, picks the colour (white once when flag 0x20 of f0E is set) and a random value,
  * follows the parent's vector and matrix when flag 0x10 of the tail halfword is set, runs the state handler D_8011C86C[f09], then rebuilds the matrix
  * at 0x8C from rot (when the flag is clear), lets func_8002FEA4 move the record (0x40) and registers the near-object (record bit 0 and flag 8).
- * The same function as st09's func_801144E8 (identical asm: tools/families.py). */
-void func_8011032C(StgRec *obj) {
+ * The same function as st09's Stg_child_actor_step (identical asm: tools/families.py). */
+void Stg_child_actor_step(StgRec *obj) {
     StgTail144E8 *tail = (StgTail144E8 *)((u8 *)obj + 0xBC); /* PS1-layout */
 
     *(Bytes8 *)&((StgMove *)obj)->pos2 = *(Bytes8 *)&((StgMove *)obj)->pos;
@@ -3058,7 +3025,7 @@ void func_8011032C(StgRec *obj) {
         obj->fB2 = obj->f0D;
     }
     if (tail->f00 & 2) {
-        func_80111634(obj);
+        Stg_child_take_hit(obj);
     }
     PS1_FN(StgFn, D_8011C86C[obj->f09])(obj);
     if (tail->f00 & 1) {
@@ -3191,11 +3158,11 @@ void Stg_jump_toward_player_step(StgRec *rec) {
 #else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", Stg_jump_toward_player_step);
 #endif
-/* The same function as st09's func_80114D5C (identical asm: tools/families.py). */
+/* The same function as st09's Stg_child_rise_and_detach (identical asm: tools/families.py). */
 /* Updates the actor's vertical position and countdown using the linked record's
  * heading on entry. On timeout or contact, tries to spawn a kind 7 effect
  * and updates the actor and tail flags. */
-void func_80110BA0(StgRec *rec) {
+void Stg_child_rise_and_detach(StgRec *rec) {
     StgTail114D5C *tail = (StgTail114D5C *)((u8 *)rec + 0xBC); /* PS1-layout */
     s32 t;
     StgFx *fx;
@@ -3248,10 +3215,10 @@ typedef struct {
     VECTOR scale;   /* 0x38 (record 0xF4) */
 } Stg114Scale;
 PS1_LAYOUT(Stg114Scale, 0x48);
-/* The same function as st09's func_80114EE0 (identical asm: tools/families.py). */
+/* The same function as st09's Stg_child_stretch_y (identical asm: tools/families.py). */
 /* Applies a timed vertical scale to the actor's matrix through ScaleMatrix.
  * Restores the unit Y scale and sets mask 0x01 of the tail flags at the end. */
-void func_80110D24(StgRec *rec) {
+void Stg_child_stretch_y(StgRec *rec) {
     Stg114Scale *p = (Stg114Scale *)((u8 *)rec + 0xBC); /* PS1-layout */
 
     switch (rec->state) {
@@ -3306,11 +3273,11 @@ typedef struct {
 PS1_LAYOUT(StgBlkBC, 0x38);
 void func_800398E0(s32 arg0);
 s32 func_80031E60(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2);
-/* The same function as st09's func_80115014 (identical asm: tools/families.py). */
-/* Moves the actor relative to the player and its parent's indexed position.
- * Uses the movement and collision helpers, updates the state and flags,
- * and requests sounds and kind 9 effects during the sequence. */
-void func_80110E58(StgRec *rec) {
+/* A child actor of the parent StgRec at +0xF0 (the slot f180[f0D] of that parent): it shudders (sound 0xC5), hops, dashes
+ * forward until a wall hit (func_8004B414 mask 0x3F00, shake 0xA, sound 0xC6) or the player's bearing window, then turns and
+ * glides back to its slot (sound 0xC7) and sets its done flags. Kind 9 trail effects while state < 5. A table handler (st00 and
+ * st09 copies, identical asm). */
+void Stg_child_dash_and_return(StgRec *rec) {
     StgBlkBC *blk = (StgBlkBC *)((u8 *)rec + 0xBC); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgPos savePos;
@@ -3490,11 +3457,11 @@ move_step:
     }
 }
 
-/* The same function as st09's func_801157F0 (identical asm: tools/families.py). */
+/* The same function as st09's Stg_child_take_hit (identical asm: tools/families.py). */
 /* Reads the actor's hit word and applies damage when its flags allow it.
  * Updates health, colour and the defeat state, and selects a hit sound.
  * Returns 1. */
-s32 func_80111634(StgRec *rec) {
+s32 Stg_child_take_hit(StgRec *rec) {
     s32 v = rec->fD0;
     s32 dmg = v & 0x00FFFFFF;
 

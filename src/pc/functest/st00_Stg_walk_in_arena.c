@@ -5,8 +5,8 @@
 #include "runtime.h"
 #include <string.h>
 
-void st00__func_80108220(StgRec *rec);
-_Static_assert(FT_SAME_TYPE(st00__func_80108220, StgFn), "stage handler signature");
+void st00__Stg_walk_in_arena(StgRec *rec);
+_Static_assert(FT_SAME_TYPE(st00__Stg_walk_in_arena, StgFn), "stage handler signature");
 static u8 *record;
 static int moves, probes, heights, sounds, bearings;
 static s32 angle;
@@ -18,7 +18,7 @@ static s32 bearing_hook(VECTOR *a, VECTOR *b) { FT_CHECK((u8 *)a == record + 0x1
 static void put16(u8 *p, u16 x) { memcpy(p, &x, 2); }
 static void put32(u8 *p, u32 x) { memcpy(p, &x, 4); }
 
-void functest_st00_func_80108220(void) {
+void functest_st00_Stg_walk_in_arena(void) {
     /* Rectangle table halfwords: small [100,200), broad [0,400], patrol [40,360]. */
     static const int px[] = {100,199,200,-1,400,401,50,50,50,50,50};
     static const u32 distance[] = {0,0,0,0,0,0,0xC7FFF,0xC8000,0x200000,0x200001,0x200001};
@@ -58,7 +58,7 @@ void functest_st00_func_80108220(void) {
             }
             if(branch) put16(expected+0x0A,0);
         }
-        st00__func_80108220((StgRec *)record);
+        st00__Stg_walk_in_arena((StgRec *)record);
         FT_CHECK(memcmp(record,expected,sizeof(expected))==0);
         if(state>=2) FT_CHECK(!moves && !probes && !heights && !sounds && !bearings);
         else if((px[test]>=100 && px[test]<200) || px[test]<0 || px[test]>400)

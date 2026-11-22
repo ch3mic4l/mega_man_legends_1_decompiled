@@ -16,17 +16,10 @@
 #include "actorhelpers.h"
 #include "ovl/st1d_decls.h"
 
-/* Per-frame step. Sets or clears mask 0x100 of the flags at 0x328 by func_800364B0(record + 0x34C,
- * record, (f56 + (u16)f364) & 0xFFF); func_80105318(record) when flags mask 0x02; f64 =
- * func_80031BEC(pos, player pos, (f56 + f3C) & 0xFFF, 0x40), added to the heading at 0x328+0x3C
- * when ((heading + (s16)f64 + 0x500) & 0xFFF) < 0xA00. Calls D_80114BB4[f09](record). When flags
- * mask 0x01: remaps f09 (6 to 8, 7 to 9, 4 to 1, 12 to 3, 8 and 9 to 4, 0/3/11/13 to 4 if flags
- * mask 0x100 else 0, other to 0), zeroes the halfword over state and f0B, clears mask 0x01. Counts
- * f34, f0A and f36 down while nonzero. When flags mask 0x800: f38 -= 1 and, once (s16)f38 < 0,
- * stores func_80031618() in f50, fills that effect record (kind 5, f2 0x80, f3 0x41, f38 = record
- * pos) if non-NULL, then func_80031824(record), func_80031988 on the objects at f44 and f48, f0F
- * |= 2 on the object at f40, func_80047228(record, f180, 0) and func_8001A050(0xA1, f180). */
-void func_801033E4(StgRec *rec) {
+/* Mode 1 step of the linked-object actor (init Stg_obj_init_links): contact flag 0x100 (func_800364B0), the hit test on group flag 2, a head turn
+ * toward the player (group f3C, limit 0x40, kept inside a window), the f09 handler, then on the done flag the next f09;
+ * counts its timers down and on group flag 0x800 a timed effect. Also in st09. */
+void Stg_obj_links_step_head_track(StgRec *rec) {
     PL_WORK *pl;
     Stg1dGrp328D *s = (Stg1dGrp328D *)((u8 *)rec + 0x328); /* PS1-layout */
     s32 step;
@@ -118,11 +111,10 @@ void func_801033E4(StgRec *rec) {
     }
 }
 
-/* Per-frame step of an object driven by the state-handler table D_80114BB4. Runs func_80105318 when flag 2 is set, advances the heading word
- * (f364), then calls the handler of the current state. When flag 1 is set the state moves on (6 -> 8, 7 -> 9, else 2) and the flag clears.
- * Counts down f0A; when the countdown at f36 (flag 0x800) goes negative it spawns an effect record (kind 5), releases the records at f44 and
- * f48 and the object itself, marks the record at f40 and starts sound 0xA1. */
-void func_801036B0(StgRec *rec) {
+/* Mode 4 step of the linked-object actor (init Stg_obj_init_links): the hit test on group flag 2, turns its part angle (+0x364) each frame, runs the f09
+ * handler and on the done flag goes on to f09 8, 9 or 2; on group flag 0x800 a timed kind 5 effect with sound 0xA1.
+ * Also in st09. */
+void Stg_obj_links_step_spin(StgRec *rec) {
     Stg1dGrp328D *grp = (Stg1dGrp328D *)((u8 *)rec + 0x328); /* PS1-layout */
 
     if (grp->flags & 2) {
@@ -170,15 +162,17 @@ void func_801036B0(StgRec *rec) {
     }
 }
 
-/* func_80031824(rec); then func_80031988 on the record at the word +0x36C and on the record at the word +0x370. */
-void func_80103870(StgRec *rec) {
+/* Entry 2 of the mode table of the linked-object actor (init Stg_obj_init_links): frees the record (func_80031824) and its two linked records at +0x36C
+ * and +0x370 (func_80031988). Also in st09. */
+void Stg_obj_links_release(StgRec *rec) {
     func_80031824((u8 *)rec);
     func_80031988(PS1_P(u8, *(u32 *)((u8 *)rec + 0x36C) /* PS1-layout */));
     func_80031988(PS1_P(u8, rec->f370));
 }
 
-/* Switch on state. 0: state = 1; fAC = 0; f32C = 0x1E; f330 = 0; falls into 1. 1: the halfword at +0x32C is decremented; if it is then negative, the halfword at +0x328 gets the mask 1 ORed in. */
-void func_801038B0(StgRec *rec) {
+/* Entry 0 of the f09 table of the linked-object actor (init Stg_obj_init_links): animation 0 for 0x1E frames, then the done flag (group mask 1).
+ * Also in st09. */
+void Stg_obj_links_idle_wait(StgRec *rec) {
     u16 *g = (u16 *)((u8 *)rec + 0x328); /* PS1-layout: the group at 0x328 as halfwords */
 
     switch (rec->state) {
@@ -197,7 +191,7 @@ void func_801038B0(StgRec *rec) {
     }
 }
 
-/* The group at 0x328 of the record as func_80103920 sees it (PS1-layout, offsets from 0x328): the flags at the start, the countdown halfwords at +0x34 and
+/* The group at 0x328 of the record as Stg_walk_chase_player sees it (PS1-layout, offsets from 0x328): the flags at the start, the countdown halfwords at +0x34 and
  * +0x36, the heading at +0x3C, the addresses of three objects at +0x40, +0x44 and +0x48, of the made record at +0x54 and of the player at +0x58, and the
  * hit mask word at +0x5C. */
 typedef struct {
@@ -219,8 +213,11 @@ typedef struct {
 PS1_LAYOUT(Stg1dGrp328E, 0x60);
 
 s32 Stg_branch_pick_weighted(StgRec *arg0);
-/* The word at +0x380 = the address of Player_work; if f33C has the mask 0x02000000, f330 = 0. Switch on state. 0: state = 1; fAC = 1; f330 = 0; f35E = (f32A & 0x1F) + 0x10; if f03 == 0, f35C = 0x12C; falls into 1. 1: if fA6 == 2, func_8001A050(0xB6, &pos). f64 = func_80031BEC(&pos, the player pos, f56, 0x10); f56 = (f56 + f64) & 0xFFF; func_8002FEA4(rec, 0x100, 0, 0); the word at +0x384 = func_8004B414(rec); pos.y = func_80048E6C(rec); fix.y = pos.y << 16. If pos.y and pos2.y differ by 0x21 or more: f09 = 0xA, the halfword at +0x0A = 0, pos.y = pos2.y, fix.y = fix2.y, return. If the word at +0x384 has a bit in the mask 0xF00: pos = pos2, fix = fix2, f09 = 0xB, the halfword at +0x0A = 0, return. If f03 == 0 and the halfword at +0x35C is 0: f09 = 4, the halfword at +0x0A = 0, return. If f80 <= 0x1FFFF: f09 = 0xC, the halfword at +0x0A = 0; the halfword at +0x328 gets the mask 8 ORed in if fA4 < 0xF, else the mask 8 cleared; return. If f03 == 0 and the halfword at +0x35E is 0, and func_80031DCC(rec + 0x1C, f56, 0x100, the player fix, the player rot.y, 0x100) != 0: switch on Stg_branch_pick_weighted(rec); 0: the halfword at +0x328 |= 0x40, then falls into 1: f09 = 0xC, the halfword at +0x0A = 0, the halfword at +0x328 |= 0x200, and the mask 8 set or cleared as above. If f03 == 1 and the halfword at +0x35C is 0, and func_80031DCC(rec + 0x1C, (f56 + the halfword at +0x364) & 0xFFF, 0x18, the player fix, the player rot.y, 0x300) != 0: the word at +0x37C = func_80031518() (an address). If it is not 0, in that new record: byte 0 = 1; byte 2 = 9; byte 3 = 0; the pos at +0x14 = this pos; its fix = this fix; func_8002FFC4(its +0x14, its +0x1C, (f56 + the halfword at +0x364) & 0xFFF, 0x6E0, -0xD00, 0); its f64 = f56. Then the halfword at +0x35C = 0x3C; f0F |= 1 on the record at the word +0x368; f09 = 0 on the records at the words +0x36C and +0x370. */
-void func_80103920(StgRec *rec) {
+/* Walk state: turns toward the target player (group +0x58) and walks 0x100 a frame on the ground (func_80048E6C,
+ * footstep sound 0xB6), leaving it for f09 0xA on a height step over 0x20, 0xB on a wall hit, 0xC when close (f80) or
+ * on a weighted pick when the player is in view (variant f03 0), 4 at the end of the walk time; variant 1 fires a shot
+ * record (func_80031518) when the player is in its aim window. Also in st09. */
+void Stg_walk_chase_player(StgRec *rec) {
     Stg1dGrp328E *g = (Stg1dGrp328E *)((u8 *)rec + 0x328); /* PS1-layout */
 
     *(u32 *)((u8 *)rec + 0x380) = PS1_A(D_800B51B0); /* PS1-layout */
@@ -371,8 +368,9 @@ void func_80103D6C(StgRec *rec) {
     }
 }
 
-/* If state == 0: state = 1; fAC = 0; f330 = 0. */
-void func_80103FB4(StgRec *rec) {
+/* Entry 2 of the f09 table of the linked-object actor (init Stg_obj_init_links): sets animation 0 once and holds (no done flag: it waits for
+ * another handler to change f09). Also in st09. */
+void Stg_obj_links_idle_hold(StgRec *rec) {
     if (rec->state == 0) {
         rec->state = 1U;
         rec->fAC = 0;
@@ -380,8 +378,10 @@ void func_80103FB4(StgRec *rec) {
     }
 }
 
-/* The same body as st09 func_80101EA8 (a state handler that keeps turning toward a target; see there). */
-void func_80103FD8(StgRec *actor) {
+/* Entry 4 of the f09 table of the linked-object actor (init Stg_obj_init_links): animation 5, cues its linked records (+0x368 f0F mask 1, the f09 of
+ * +0x36C and +0x370 cleared) and turns toward its target (group +0x58) for 4 frames by a quarter of the first bearing,
+ * then the done flag. Also in st09. */
+void Stg_timed_turn_to_target(StgRec *actor) {
     s32 step; /* the turn step f66 (s16, sign-extended), read once for its absolute value */
     u8 *group = (u8 *)actor + 0x328; /* PS1-layout */
 
@@ -407,8 +407,9 @@ void func_80103FD8(StgRec *actor) {
     }
 }
 
-/* Switch on state. 0: state = 1; fAC = 5; f32C = 0x10; f330 = 0; falls into 1. 1: f56 = (f56 + 0x80) & 0xFFF; the halfword at +0x32C is decremented; if it is then 0 or negative, the halfword at +0x328 gets the mask 1 ORed in. */
-void func_801040F8(StgRec *rec) {
+/* Entry 5 of the f09 table of the linked-object actor (init Stg_obj_init_links): animation 5, spins (f56 + 0x80 a frame) for 0x10 frames, then the
+ * done flag. Also in st09. */
+void Stg_obj_links_spin_16_frames(StgRec *rec) {
     u16 t;
     StgGrp328 *a1 = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
 
@@ -685,12 +686,10 @@ typedef struct {
     u32 f18;      /* 0x18: the near-object flags word that func_800341BC reads and writes at its sixth argument + 4 */
 } Stg02Timer;
 PS1_LAYOUT(Stg02Timer, 0x1C);
-/* A state handler of an actor slot whose group sits at +0x328 (PS1-layout; the twin of func_801024C0 with a longer run; the byte +0xA is the phase, 0 falls into 1,
- * 1 into 2 and 2 into 3). Phase 0 sets the animation 0x1D and the group timer 0xD; phases 1 and 4 turn (func_8002FEA4 with -0x50 and -0x80), follow the ground
- * (func_80048E6C into y) and, when y is more than 0x20 from the saved y (+0x2E), restore the saved position and set +0x9 = 0xA and clear +0xA. Phases 1, 2, 3 count
- * the timer down into the next phase (timers 3, 8, 4); phase 4 sets the group flags 0x21 on underflow.
- * The same function as st09's func_8010265C (identical asm: tools/families.py). */
-void func_8010478C(StgRec *rec) {
+/* Entry 9 of the f09 table of the linked-object actor (init Stg_obj_init_links): animation 0x1D and a phased countdown that moves it back (-0x50, then
+ * -0x80 a frame) on the ground (a height step over 0x20 restores it and gives f09 0xA); sets group flags 0x21 at the end.
+ * Also in st09. */
+void Stg_timed_step_back(StgRec *rec) {
     Stg02Timer *g = (Stg02Timer *)((u8 *)rec + 0x328); /* PS1-layout */
     s16 y; /* kept s16: s32 changes 8 lines */
     s16 y2; /* kept s16: s32 changes 5 lines */
@@ -818,8 +817,10 @@ void Stg_approach_player(StgRec *rec) {
     }
 }
 
-/* Switch on state. 0: state = 1; fAC = 0x13; f32C = 0xD; f330 = 0; falls into 1. 1: the halfword at +0x32C is decremented. If it is then negative: state = 2, fAC = 0, the halfword at +0x32C = 6, and it falls into 2. Otherwise: func_8002FEA4(rec, -0xF0, 0, 0); func_8004B414(rec) (result unused); pos.y = func_80048E6C(rec); fix.y = pos.y << 16; if pos.y and pos2.y differ by 0x21 or more: f09 = 0xA, the state and f0B bytes = 0, pos.y = pos2.y, fix.y = fix2.y; then, whether or not that ran, returns. 2: the halfword at +0x32C is decremented; if it is then negative, the halfword at +0x328 gets the mask 1 ORed in. */
-void func_80104B20(StgRec *rec) {
+/* Entry 11 of the f09 table of the linked-object actor (init Stg_obj_init_links) (after a wall hit in Stg_walk_chase_player): animation 0x13, steps
+ * back (-0xF0 a frame) on the ground for 0xD frames (a height step over 0x20 sends it to f09 0xA), waits 6 more, then
+ * the done flag. Also in st09. */
+void Stg_step_back_on_ground(StgRec *rec) {
     u16 *g = (u16 *)((u8 *)rec + 0x328); /* PS1-layout: the group at 0x328 as halfwords */
     s32 dy;
 
@@ -860,11 +861,10 @@ void func_80104B20(StgRec *rec) {
     }
 }
 
-/* A five-state handler of an actor slot whose group sits at +0x328 (it stores the player's address at +0x380): states 0 and 1 count the group's +4 down and move
- * the record by +0x200 (func_8002FEA4) until the heading (func_80048E6C) is more than 0x20 from the saved one at +0x2E (then the position is restored, +9 = 0xA and
- * state 0), or the count runs out (state 2); state 2 slides it and, on a bounce (mask 0x1000), plays effect 0xB8 and, when group flag 0x200 and the player is within
- * range, makes a record at +0x354/+0x37C; state 3 waits for flag 0x40; state 4 sets flag 1 and turns the heading by 0x400 (flag 8 picks the side). */
-void func_80104C7C(StgRec *rec) {
+/* Entry 12 of the f09 table of the linked-object actor (init Stg_obj_init_links) (Stg_walk_chase_player sends a close player here): dashes forward (0x200
+ * a frame) on the ground, then slides; a bounce plays 0xB8 and, with group flag 0x200 and the player in range, makes a
+ * record at +0x354; waits for flag 0x40, then turns 0x400 away (flag 8 picks the side) and sets the done flag. Also in st09. */
+void Stg_dash_and_slide_attack(StgRec *rec) {
     Stg1dGrp328C *g = (Stg1dGrp328C *)((u8 *)rec + 0x328); /* PS1-layout */
     s32 d;
     s32 n;
@@ -988,12 +988,10 @@ typedef struct {
     u32 f5C;        /* 0x5C, func_8004B414's result */
 } Stg09Grp328D;
 PS1_LAYOUT(Stg09Grp328D, 0x60);
-/* A four-state handler of an actor slot (func_80102B4C's sibling; the group at +0x328 again, the player's address stored at +0x380): states 0 and 1 count the group's +4 down from 6 and move the
- * record by +0x180 (func_8002FEA4) until the heading (func_80048E6C) is more than 0x20 from the saved one at +0x2E (the position is restored, +9 = 0xA and state 0) or a bounce
- * mask (0xF00 of func_8004B414) sets +9 = 0xB; when the count runs out state 2 counts 4 more, then state 3 turns the record's heading (+0x56) toward the player by a third of the
- * bearing (+0x66) per step and sets group flag 1 when its count (3) runs out.
- * The same function as st09's func_80102F30 (identical asm: tools/families.py). */
-void func_80105060(StgRec *rec) {
+/* Entry 13 of the f09 table of the linked-object actor (init Stg_obj_init_links): a short forward move (0x180 a frame for 6 frames; a height step gives
+ * f09 0xA, a wall 0xB), a 4-frame pause, then a 3-step turn toward the player (a third of the bearing each), then the done
+ * flag. Also in st09. */
+void Stg_lunge_then_turn_to_player(StgRec *rec) {
     Stg09Grp328D *g = (Stg09Grp328D *)((u8 *)rec + 0x328); /* PS1-layout */
     s32 d;
     s32 lim;
