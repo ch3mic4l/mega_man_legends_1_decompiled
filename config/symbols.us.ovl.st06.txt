@@ -217,3 +217,5 @@ St06_init_bouncing_actor = 0x80115128; // type:func
 St06_step_actor_forward_motion = 0x801155E8; // type:func
 St06_init_scene_path_actor = 0x80110CFC; // type:func
 St06_step_actor_ground_snap_after_wait = 0x8010F850; // type:func
+St06_setup_city_hall_scene_script = 0x80102D54; // type:func
+St06_finish_city_hall_initial_scene = 0x80102CE8; // type:func

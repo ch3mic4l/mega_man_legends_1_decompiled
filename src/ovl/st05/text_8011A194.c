@@ -237,7 +237,7 @@ extern TitleCtl D_800989F8;
 void func_80106C08(void);
 extern s32 D_80130A2C, D_80130A34;
 extern s16 D_80130A3C[];
-void func_80107CEC(void);
+void St05_spawn_uptown_kind_32_pair(void);
 /* A title controller handler, a state machine on c->state: 0 starts the scene (flag 0x59 set: straight to 5, flag 9 set: to 3), 1 and 2 wait for the
  * flags 0x611 and 0x620, 3 applies a flag row, 4 waits for 0x660, 5 ends it (state 0xFF). The original has no jump table (cc1 makes
  * one for a six-way switch), only the balanced compare tree 3, 1, <2, 0, 5, <5, so the dispatch is written out with gotos. */
@@ -6931,44 +6931,45 @@ s32 Actor_probe_player_from_heading(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b);
 extern u16 D_800C0F96[];
 extern s16 D_800C0F9A;
 
-/* A scripted player sequence stepped by the player's f0C: clears the pad rows D_800C0F9A / D_800C0F96, then 0 and 1 advance, 2 picks the pad mask (f128 or f12A,
- * or-ed with f138) by the side Actor_probe_player_from_heading reports and jumps to 10 or 20, which keep feeding it; f0D counts, and above 10 the sequence ends and obj's f0C advances. */
-void func_8012656C(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    SVECTOR v;
-    VECTOR out;
+/* Drive the scripted player input for the actor's pad sequence.
+ * Choose a held mask from the player's side relative to the actor,
+ * feed it into both pad rows, then advance the actor after 11 ticks. */
+void St05_step_player_pad_sequence(StgRec *actor) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    SVECTOR probe_scales;
+    VECTOR player_offset;
 
     D_800C0F9A = 0;
     D_800C0F96[0] = 0;
     /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-    switch ((s8)pl->f0C) {
+    switch ((s8)player->f0C) {
     case 0:
-        pl->f09++;
-        pl->f0C++;
+        player->f09++;
+        player->f0C++;
         break;
     case 1:
-        pl->fBD |= 0x20;
-        pl->f0C++;
+        player->fBD |= 0x20;
+        player->f0C++;
         break;
     case 2:
-        v.vx = 2;
-        v.vy = 9;
-        v.vz = 2;
-        if (Actor_probe_player_from_heading((u8 *)obj, (u8 *)pl, &v, &out) & 1) {
+        probe_scales.vx = 2;
+        probe_scales.vy = 9;
+        probe_scales.vz = 2;
+        if (Actor_probe_player_from_heading((u8 *)actor, (u8 *)player, &probe_scales, &player_offset) & 1) {
             /* f128 and f138 read again in each case: caching f128 in a local changes 54 lines (388 -> 404 B), f138 45 lines */
-            /* NEEDED (formlint): reread `pl->f128` x2 cached in a new local of the field's own type: 54 differing
+            /* NEEDED (formlint): reread `player->f128` x2 cached in a new local of the field's own type: 54 differing
              * lines, size 388 -> 404 B. */
-            /* NEEDED (formlint): reread `pl->f138` x4 cached in a new local of the field's own type: 45 differing
+            /* NEEDED (formlint): reread `player->f138` x4 cached in a new local of the field's own type: 45 differing
              * lines. */
-            s32 held = pl->f128 | pl->f138;
+            s32 held = player->f128 | player->f138;
 
-            pl->f0C = 10;
+            player->f0C = 10;
             D_800C0F9A = held;
             D_800C0F96[0] = held;
         } else {
-            s32 held = pl->f12A | pl->f138;
+            s32 held = player->f12A | player->f138;
 
-            pl->f0C = 20;
+            player->f0C = 20;
             D_800C0F9A = held;
             D_800C0F96[0] = held;
         }
@@ -6976,34 +6977,34 @@ void func_8012656C(StgRec *obj) {
     case 10: {
         /* NEEDED (formlint): local `held`: u16 -> u32: 29 differing lines, size 388 -> 400 B. */
         /* NEEDED (formlint): local `held`: u16 -> s32: 29 differing lines, size 388 -> 400 B. */
-        u16 held = pl->f128 | pl->f138; /* stays u16: s32 or u32 changes 29 lines (388 -> 400 B) */
+        u16 held = player->f128 | player->f138; /* stays u16: s32 or u32 changes 29 lines (388 -> 400 B) */
 
         D_800C0F9A = held;
         D_800C0F96[0] = held;
-        pl->f0C++;
+        player->f0C++;
     }
         /* fall through */
     case 11:
-        pl->f0D++;
+        player->f0D++;
         break;
     case 20: {
         /* NEEDED (formlint): local `held`: u16 -> u32: 32 differing lines, size 388 -> 400 B. */
         /* NEEDED (formlint): local `held`: u16 -> s32: 32 differing lines, size 388 -> 400 B. */
-        u16 held = pl->f12A | pl->f138; /* stays u16: s32 or u32 changes 32 lines (388 -> 400 B) */
+        u16 held = player->f12A | player->f138; /* stays u16: s32 or u32 changes 32 lines (388 -> 400 B) */
 
         D_800C0F9A = held;
         D_800C0F96[0] = held;
-        pl->f0C++;
+        player->f0C++;
     }
         /* fall through */
     case 21:
-        pl->f0D++;
+        player->f0D++;
         break;
     }
     /* NEEDED (formlint): cast `(s8)` removed (expression): 2 differing lines. */
-    if ((s8)pl->f0D >= 11) {
-        PS1_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
-        obj->f0C++;
+    if ((s8)player->f0D >= 11) {
+        PS1_SET_BYTE_QUAD(player->f0C, player->f0D, player->f0E, player->f0F, 0, 0, 0, 0);
+        actor->f0C++;
     }
 }
 
@@ -9075,25 +9076,30 @@ void Stg_route_group_keep_distance(StgRec *obj) {
 /* Compares route actors on the same axis cell using signed separation.
  * A nearer accepted actor can lower the target speed and sets mask 0x02;
  * separation below 0x3C0 sets mask 0x04 and a zero target speed. Saves the accepted distance. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(F1, edited body): single-statement boundaries around the speed comparison and the mask 0x02 store (ruling 2026-11-18). */
 void Stg_route_check_separation(StgRec *obj, StgRec *other) {
     StgSubCC *cell = (StgSubCC *)((u8 *)obj + 0xCC); /* PS1-layout */
     StgSubCC *other_cell = (StgSubCC *)((u8 *)other + 0xCC); /* PS1-layout */
-    u16 directions; /* four flag bytes combine to at most 0x3FFF */
+    /* Four flag bytes combine to at most 0x3FFF. Widening directions gives 568 B
+     * instead of 572 B and 33 differing lines. */
+    u16 directions;
     s16 obj_axis_cell;
-    s16 other_axis_cell;
+    s16 other_axis_cell; /* Widening either axis cell gives 568 B and 34 or 35 differing lines. */
     s32 distance_limit;
     s32 signed_distance;
     s32 speed_delta;
-    s16 narrow_distance;
+    s32 narrow_distance;
+    s16 other_speed; /* Widening the speed cache gives 560 B instead of 572 B (37 differing lines). */
 
     directions = obj->fD9 | (obj->fD8 << 2) | (other->fD9 << 4) | (other->fD8 << 6);
     if (directions & 1) {
         obj_axis_cell = (obj->pos.z >> 9) + 0x40;
+        /* See docs/hard-m7-retry45o.md for the position and f09 cache trials. */
         other_axis_cell = (other->pos.z >> 9) + 0x40;
         if (obj->f09 == 2 && (directions & 0xC) == 8) {
             obj_axis_cell += 1;
         }
+        /* The same log records the separate other->f09 cache trial. */
         if (other->f09 == 2 && ((directions & 0x30) == 0 || (directions & 0xF3) == 0xB3 || (directions & 0xF3) == 0x91)) {
             other_axis_cell += 1;
         }
@@ -9110,6 +9116,7 @@ void Stg_route_check_separation(StgRec *obj, StgRec *other) {
     if (obj_axis_cell != other_axis_cell) {
         return;
     }
+    /* See docs/hard-m7-retry45o.md for the obj->f44 cache trial. */
     speed_delta = obj->f44 - other->f44;
     distance_limit = (speed_delta * ((speed_delta >> 4) + 6)) >> 4;
     if (obj->f44 > 0x100 || obj->f44 == 0) {
@@ -9118,26 +9125,30 @@ void Stg_route_check_separation(StgRec *obj, StgRec *other) {
         distance_limit += 0x400;
     }
     if (directions & 1) {
-        narrow_distance = signed_distance = ((directions & 3) - 2) * (other->pos.x - obj->pos.x);
+        signed_distance = ((directions & 3) - 2) * (other->pos.x - obj->pos.x);
+        narrow_distance = (s32)((u32)signed_distance << 16) >> 16;
     } else {
-        narrow_distance = signed_distance = ((directions & 3) - 1) * (other->pos.z - obj->pos.z);
+        signed_distance = ((directions & 3) - 1) * (other->pos.z - obj->pos.z);
+        narrow_distance = (s32)((u32)signed_distance << 16) >> 16;
     }
     if (narrow_distance < 0 || narrow_distance >= distance_limit || narrow_distance >= cell->f14) {
         return;
     }
-    if (obj->f44 > other_cell->f10) {
-        cell->f10 = other_cell->f10;
-    }
-    cell->f0F |= 2;
+    other_speed = other_cell->f10;
+    do {
+        if (obj->f44 > other_speed) {
+            cell->f10 = other_speed;
+        }
+    } while (0);
+    do {
+        cell->f0F |= 2;
+    } while (0);
     if (narrow_distance < 0x3C0) {
         cell->f0F |= 4;
         cell->f10 = 0;
     }
     cell->f14 = signed_distance;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_route_check_separation);
-#endif
 
 /* Four halfwords of a box (PS1-layout, 8 bytes). */
 typedef struct {
