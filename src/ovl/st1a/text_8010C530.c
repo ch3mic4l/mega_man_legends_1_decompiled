@@ -3358,12 +3358,10 @@ void MainGate_step_actor_tracks(ObjHdr *header) {
     MainGate_step_actor_script_pair(actor, tracks);
 }
 
-/* Per-frame step of a stage object of this overlay (an entry of the object table, handler table D_80132200 indexed by the mode byte +8): the position, fixed-point
- * position and rotation are copied to their "previous" slots, the animation number (fAC into fAD) is remembered, and the mode handler runs with the record, the scene
- * record D_800C4C48 and the group at +0x348 (StgFnRec3). The group at +0x348 is also a scrolling-text cursor (StgTextCur) that Stg_text_advance_cursor advances. If the animation number
- * changed, the new animation is started with the entry halfword at +0x34A (func_800322A8), else it is ticked (func_80032488). With bit 1 of the flag byte f00 set: byte +0x353 = 1 queues a record
- * for the draw pass (func_8002C8CC, 0x24, 0x200) and = 2 queues one for the position 0x70 lower in z (func_8002CA10). The object is not known, so the function keeps its address name. */
-void func_801125F8(ObjHdr *h) {
+/* Dispatch the Main Gate text actor's mode and advance its text cursor.
+ * Restart a changed animation at the cursor's clip entry. The cursor draw mode
+ * selects the actor position or its position shifted back by 0x70 on Z. */
+void MainGate_step_scripted_text_actor(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgMove *mover = (StgMove *)obj;
     StgTextCur *text;
