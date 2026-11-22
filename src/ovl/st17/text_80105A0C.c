@@ -358,34 +358,38 @@ void func_801061CC(StgRec *unused_0, s32 *sub_words) {
      * -> s32: 1 differing lines.
      */
     u8 phase;
-    u8 *r;
+    u16 *drift_y;
+    u16 *drift_z;
+    StgSpark *spark;
 
     random = rand();
-    r = (u8 *)sub_words;
-    phase = *(u8 *)(r + 0x4) /* PS1-layout */;
+    spark = (StgSpark *)sub_words;
+    phase = spark->phase;
     if (phase == 0) {
-        *(u8 *)(r + 0x4) /* PS1-layout */ = phase + 1;
-        *(u16 *)(r + 0x6) /* PS1-layout */ = 0x40 - (random & 7);
-        *(u8 *)(r + 0x5) /* PS1-layout */ = 0;
-        *(u16 *)(r + 0x8) /* PS1-layout */ = 0x100 - ((random >> 2) & 7);
-        *(u16 *)(r + 0xA) /* PS1-layout */ = PS1_P(u16, *(u32 *)r)[0];
-        *(u16 *)(r + 0xC) /* PS1-layout */ = PS1_P(u16, *(u32 *)r)[1];
-        *(u16 *)(r + 0xE) /* PS1-layout */ = PS1_P(u16, *(u32 *)r)[2];
+        spark->phase = phase + 1;
+        spark->life = 0x40 - (random & 7);
+        spark->step = 0;
+        spark->f8 = 0x100 - ((random >> 2) & 7);
+        spark->fA = PS1_P(StgPos, spark->src)->x;
+        spark->fC = PS1_P(StgPos, spark->src)->y;
+        spark->fE = PS1_P(StgPos, spark->src)->z;
         return;
     }
-    *(u8 *)(r + 0x5) /* PS1-layout */ = *(u8 *)(r + 0x5) /* PS1-layout */ + 1;
-    *(s16 *)(r + 0x6) /* PS1-layout */ = *(s16 *)(r + 0x6) /* PS1-layout */ - 1;
-    *(u16 *)(r + 0x8) /* PS1-layout */ = *(u16 *)(r + 0x8) /* PS1-layout */ + 3;
-    if (*(s16 *)(r + 0x6) /* PS1-layout */ >= 0x35) {
+    drift_y = (u16 *)&spark->fC;
+    drift_z = (u16 *)&spark->fE;
+    spark->step++;
+    spark->life--;
+    spark->f8 = spark->f8 + 3;
+    if (spark->life >= 0x35) {
         /* NEEDED (formlint plain variants): cast (u16) removed: 3 differing lines.
          */
-        *(u16 *)(r + 0xC) /* PS1-layout */ = (u16)(*(u16 *)(r + 0xC) /* PS1-layout */ + 8) + ((random >> 4) & 3);
+        *drift_y = (u16)(*drift_y + 8) + ((random >> 4) & 3);
     }
     /* NEEDED (formlint plain variants): cast (u16) removed: 7 differing lines.
      */
-    *(u16 *)(r + 0xE) /* PS1-layout */ = (u16)(*(u16 *)(r + 0xE) /* PS1-layout */ + 0x10) + ((random >> 6) & 7);
-    if (*(s16 *)(r + 0x6) /* PS1-layout */ == 0) {
-        *(u8 *)(r + 0x4) /* PS1-layout */ = 0;
+    *drift_z = (u16)(*drift_z + 0x10) + ((random >> 6) & 7);
+    if (spark->life == 0) {
+        spark->phase = 0;
     }
 }
 
