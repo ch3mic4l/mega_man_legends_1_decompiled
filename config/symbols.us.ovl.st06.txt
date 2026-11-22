@@ -135,3 +135,4 @@ Stg_step_city_hall_terrain_probe = 0x8010FD0C; // type:func
 St06_step_damage_and_death_fx = 0x8011EEBC; // type:func
 Stg_follow_waypoint_route = 0x8011E36C; // type:func
 Stg_step_city_hall_kind29_path = 0x80120AAC; // type:func
+Stg_route_group_keep_distance = 0x8011A2B4; // type:func

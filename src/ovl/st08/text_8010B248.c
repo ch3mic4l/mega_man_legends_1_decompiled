@@ -2387,12 +2387,12 @@ void Stg_stage_slots_create(StgRec *rec) {
 }
 
 void func_8010F32C(StgRec *);
-void func_8010F3DC(StgRec *);
+void Stg_route_group_keep_distance(StgRec *);
 void func_8010FCD0(StgRec *);
-/* Calls func_8010F32C, func_8010F3DC and func_8010FCD0 with the record. */
+/* Calls func_8010F32C, Stg_route_group_keep_distance and func_8010FCD0 with the record. */
 void func_8010F23C(StgRec *r) {
     func_8010F32C(r);
-    func_8010F3DC(r);
+    Stg_route_group_keep_distance(r);
     func_8010FCD0(r);
 }
 
@@ -2440,11 +2440,11 @@ typedef struct {
 PS1_LAYOUT(StgSubCCTimer, 0x1E);
 void Stg_route_check_separation(StgRec *, StgRec *);
 s16 func_8010F900(StgRec *, StgRec *);
-/* The same function as st06's func_8011A2B4 (identical asm: tools/families.py). */
-/* Walks the D_801141BC[f03].count records of D_8009CF88: clears fDB mask 0x06 and tests each against the others
- * (Stg_route_check_separation). A record whose sub f0F has mask 0x20 counts sub->f1C up to 0x10 while func_8010F900 allows, then sets
- * f0F mask 0x01 (unless mask 0x40) and clears mask 0x30. */
-void func_8010F3DC(StgRec *rec) {
+/* Per-frame spacing pass over the route actors of a group (the record's f03 picks the group): each actor's flags 0x06 (fDB) are
+ * cleared and Stg_route_check_separation runs it against every other one. An actor that waits (sub flag 0x20) moves on (flag 0x01,
+ * unless 0x40; 0x30 cleared) once Stg_route_way_clear has held against all the others for 16 frames in a row; with 0x50 set a 15-frame
+ * pause comes first. */
+void Stg_route_group_keep_distance(StgRec *rec) {
     StgRec *r;
     StgSubCCTimer *sub;
     s16 j;   /* narrow loop index kept: widening it to s32 changes 54 lines and shrinks the function from 744 to 712 bytes; asm: `sll v0,s6,16; sra a0,v0,16` narrows the counter (s6/a0) that an addiu steps */

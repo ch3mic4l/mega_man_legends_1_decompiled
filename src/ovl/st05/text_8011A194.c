@@ -8953,13 +8953,13 @@ void Stg_stage_slots_create(StgRec *rec) {
 }
 
 void func_80129DD4(u8 *);
-void func_80129E84(StgRec *);
+void Stg_route_group_keep_distance(StgRec *);
 void func_8012A778(StgRec *);
 
-/* Calls func_80129DD4(rec), func_80129E84(rec) and func_8012A778(rec). */
+/* Calls func_80129DD4(rec), Stg_route_group_keep_distance(rec) and func_8012A778(rec). */
 void func_80129CE4(StgRec *obj) {
     func_80129DD4((u8 *)obj);
-    func_80129E84(obj);
+    Stg_route_group_keep_distance(obj);
     func_8012A778(obj);
 }
 
@@ -9009,8 +9009,11 @@ typedef struct {
 PS1_LAYOUT(StgSubCCTimer, 0x1E);
 void Stg_route_check_separation(StgRec *, StgRec *);
 s16 func_8012A3A8(StgRec *, StgRec *);
-/* The same function as st06's func_8011A2B4 (identical asm: tools/families.py). */
-void func_80129E84(StgRec *obj) {
+/* Per-frame spacing pass over the route actors of a group (the record's f03 picks the group): each actor's flags 0x06 (fDB) are
+ * cleared and Stg_route_check_separation runs it against every other one. An actor that waits (sub flag 0x20) moves on (flag 0x01,
+ * unless 0x40; 0x30 cleared) once Stg_route_way_clear has held against all the others for 16 frames in a row; with 0x50 set a 15-frame
+ * pause comes first. */
+void Stg_route_group_keep_distance(StgRec *obj) {
     StgRec *r;
     StgSubCCTimer *sub;
     /* NEEDED (formlint): local `j`: s16 -> s32: 63 differing lines, size 744 -> 712 B. */

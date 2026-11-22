@@ -1435,10 +1435,10 @@ void Stg_stage_slots_create(StgRec *rec) {
     rec->f08++;
 }
 
-/* Calls func_8011A204, func_8011A2B4 and func_8011ABA8 on rec. */
+/* Calls func_8011A204, Stg_route_group_keep_distance and func_8011ABA8 on rec. */
 void func_8011A114(StgRec *rec) {
     func_8011A204(rec);
-    func_8011A2B4(rec);
+    Stg_route_group_keep_distance(rec);
     func_8011ABA8(rec);
 }
 
@@ -1483,8 +1483,11 @@ typedef struct {
 } StgSubCCTimer;
 PS1_LAYOUT(StgSubCCTimer, 0x1E);
 
-/* For each i below D_80125A04[f03].count, r = the 0x10C-byte slot D_8009CF88 + D_8012BB08[i] * 0x10C, sub = r + 0xCC: r fDB &= 0xF9, and Stg_route_check_separation(r, slot j) for every j other than i. When sub f0F has mask 0x20: if (f0F & 0x50) is 0x50, a positive f1C counts down and moves on to the next i, else f0F &= 0xEF and f1C = 0xF. Then hit = func_8011A7D8(r, slot j) over the j other than i, stopping at the first 0. When hit is nonzero: f1C += 1, and at 0x10 f1C = 0, f0F |= 1 unless it has mask 0x40, f0F &= 0xCF; when hit is 0, f1C = 0. */
-void func_8011A2B4(StgRec *rec) {
+/* Per-frame spacing pass over the route actors of a group (the record's f03 picks the group): each actor's flags 0x06 (fDB) are
+ * cleared and Stg_route_check_separation runs it against every other one. An actor that waits (sub flag 0x20) moves on (flag 0x01,
+ * unless 0x40; 0x30 cleared) once Stg_route_way_clear has held against all the others for 16 frames in a row; with 0x50 set a 15-frame
+ * pause comes first. */
+void Stg_route_group_keep_distance(StgRec *rec) {
     StgRec *r;
     StgSubCCTimer *sub;
     s16 j;   /* narrow loop index kept: widening it to s32 changes 54 lines and shrinks the function from 744 to 712 bytes; asm: `sll v0,s6,16; sra a0,v0,16` narrows the counter (s6/a0) that an addiu steps */
