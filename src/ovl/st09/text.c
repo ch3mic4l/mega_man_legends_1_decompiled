@@ -1993,28 +1993,31 @@ block_16:
     }
 }
 
-/* State machine on state. 0: state = 1, fAC = 1, f66 = |func_80031BEC(pos, D_800B51C4, f56, 0x800)| >> 3, halfword +0x32C = 8, halfword +0x330 = 0, falls into 1: counts the halfword at +0x32C down and sets mask 1 of the halfword at +0x328 once below 0; in every pass it also turns f56 by func_80031BEC(pos, D_800B51C4, f56, f66), stores the step as a halfword at +0x36C and adds it to f56 (mod 0x1000). */
-void func_80103B98(StgRec *r) {
+/* Mode 1 of the hopping +0x328 actor (entry 1 of its f09 table st09 D_8011DE48): turns to face the player. State 0 sets the turn limit
+ * f66 = |func_80031BEC(pos, player, f56, 0x800)| >> 3 (an eighth of the angle to the player) and the counter +0x32C = 8; each
+ * frame then turns f56 toward the player by at most f66 (the step kept at +0x36C) and counts down, setting group flag 1
+ * ("mode done") once the counter is below 0. Wander walk and the approach send here after a wall or a height step. */
+void Stg_actor_turn_to_player(StgRec *rec) {
     /* PS1-layout: +0x328 */
-    u8 *s = (u8 *)r + 0x328;
+    u8 *grp = (u8 *)rec + 0x328; /* PS1-layout */
     s16 step;
 
-    switch (r->state) {
+    switch (rec->state) {
     case 0:
-        r->state = 1;
-        r->fAC = 1;
-        r->f66 = (u32)(func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, 0x800) < 0 ? -func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, 0x800)
-                                                                                      : func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, 0x800)) >> 3;
-        *(s16 *)(s + 4) = 8;
-        *(s16 *)(s + 8) = 0;
+        rec->state = 1;
+        rec->fAC = 1;
+        rec->f66 = (u32)(func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800) < 0 ? -func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800)
+                                                                                      : func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800)) >> 3;
+        *(s16 *)(grp + 4) = 8; /* PS1-layout */
+        *(s16 *)(grp + 8) = 0; /* PS1-layout */
     case 1:
-        *(u16 *)(s + 4) -= 1;
-        if ((s16)*(u16 *)(s + 4) < 0) {
-            *(u16 *)s |= 1;
+        *(u16 *)(grp + 4) -= 1; /* PS1-layout */
+        if ((s16)*(u16 *)(grp + 4) < 0) { /* PS1-layout */
+            *(u16 *)grp |= 1;
         }
-        step = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, r->f66);
-        *(s16 *)(s + 0x44) = step;
-        r->f56 = (r->f56 + step) & 0xFFF;
+        step = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f66);
+        *(s16 *)(grp + 0x44) = step; /* PS1-layout */
+        rec->f56 = (rec->f56 + step) & 0xFFF;
         break;
     }
 }

@@ -2813,10 +2813,12 @@ block_16:
     }
 }
 
-/* Switch on state. 0: state = 1; fAC = 1; f66 = abs(func_80031BEC(&pos, D_800B51C4, f56, 0x800)) >> 3; halfword +0x32C = 8; halfword +0x330 = 0; falls into 1.
- * 1: the halfword at +0x32C -= 1, and when it goes below 0 the halfword at +0x328 |= 1. step = func_80031BEC(&pos, D_800B51C4, f56, f66); the halfword at +0x36C = step; f56 = (f56 + step) & 0xFFF. */
-void func_80106568(StgRec *rec) {
-    u8 *s = (u8 *)rec + 0x328; /* PS1-layout */
+/* Mode 1 of the hopping +0x328 actor (entry 1 of its f09 table st14 D_80115A8C): turns to face the player. State 0 sets the turn limit
+ * f66 = |func_80031BEC(pos, player, f56, 0x800)| >> 3 (an eighth of the angle to the player) and the counter +0x32C = 8; each
+ * frame then turns f56 toward the player by at most f66 (the step kept at +0x36C) and counts down, setting group flag 1
+ * ("mode done") once the counter is below 0. Wander walk and the approach send here after a wall or a height step. */
+void Stg_actor_turn_to_player(StgRec *rec) {
+    u8 *grp = (u8 *)rec + 0x328; /* PS1-layout */
     s16 step;
 
     switch (rec->state) {
@@ -2825,15 +2827,15 @@ void func_80106568(StgRec *rec) {
         rec->fAC = 1;
         rec->f66 = (u32)(func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800) < 0 ? -func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800)
                                                                                       : func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800)) >> 3;
-        *(s16 *)(s + 4) = 8;
-        *(s16 *)(s + 8) = 0;
+        *(s16 *)(grp + 4) = 8; /* PS1-layout */
+        *(s16 *)(grp + 8) = 0; /* PS1-layout */
     case 1:
-        *(u16 *)(s + 4) -= 1;
-        if ((s16)*(u16 *)(s + 4) < 0) {
-            *(u16 *)s |= 1;
+        *(u16 *)(grp + 4) -= 1; /* PS1-layout */
+        if ((s16)*(u16 *)(grp + 4) < 0) { /* PS1-layout */
+            *(u16 *)grp |= 1;
         }
         step = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f66);
-        *(s16 *)(s + 0x44) = step;
+        *(s16 *)(grp + 0x44) = step; /* PS1-layout */
         rec->f56 = (rec->f56 + step) & 0xFFF;
         break;
     }

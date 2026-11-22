@@ -121,3 +121,4 @@ Stg_actor_walk_at_player_timed = 0x801079B0; // type:func
 Stg_actor_spawn_shot = 0x80107C2C; // type:func
 Stg_actor_take_hit = 0x80107D64; // type:func
 Stg_actor_wait_or_wake = 0x80106438; // type:func
+Stg_actor_turn_to_player = 0x80106568; // type:func
