@@ -79,8 +79,8 @@ extern s8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
 extern u32 D_8011C338[], D_8011C3A4[];
 extern u32 D_80122470, D_80122474; /* stored addresses (u32 slots) */
 void func_8010C820(StgRec *);
-void func_80118960(StgRec *);
-void func_80118814(StgRec *);
+void St00_step_effect_piece_emitter(StgRec *);
+void St00_step_drifting_effect_piece(StgRec *);
 void func_80118518(StgRec *);
 void func_80118264(StgRec *);
 void StgFx_step_growing_fade(StgFx *);
@@ -147,11 +147,11 @@ extern s8 D_800A2D0B;
 void func_801009B0(TitleCtl *c);
 void func_80100A3C(TitleCtl *c);
 void func_80100A70(TitleCtl *c);
-void func_80100A94(TitleCtl *c);
+void St00_step_title_actor_cues(TitleCtl *c);
 void func_80100BE8(TitleCtl *c);
 void func_80100C30(TitleCtl *c);
 void func_80100D34(TitleCtl *c);
-void func_80100D6C(TitleCtl *c);
+void St00_step_title_sprite_effects(TitleCtl *c);
 void func_80100E9C(TitleCtl *c);
 void func_80100ECC(TitleCtl *c);
 /* Title controller state 5: sets up the 16 records of D_8011AE0C (each 0x14 bytes, a stored address per record from the table
@@ -478,7 +478,7 @@ void func_80112C84(StgRec *rec);
 void func_80112C9C(StgRec *rec);
 extern u32 D_800C4C6C[]; /* main's table of actor addresses */
 SVECTOR *ApplyMatrixSV(MATRIX *m, SVECTOR *v0, SVECTOR *v1); /* v1 = m * v0, halfword vectors in and out (no HLE yet) */
-void func_80112D14(StgRec *rec);
+void St00_step_slot0_offset_attachment(StgRec *rec);
 void func_80112E80(StgRec *rec);
 /* The matrix at 0x18 becomes the rotation of 0x400 about x (func_80112E80's rotation without the actor's matrix); the position is the halfwords
  * at 0x180..0x184 of the actor at slot 0 (x less 0x14), the colour 0x02808080. */
@@ -583,17 +583,17 @@ extern u8 D_800B526D;
 void func_8011466C(StgRec *rec, u8 *ent);
 void func_80114774(StgRec *rec, u8 *ent);
 void func_80114838(StgRec *rec, u8 *ent);
-void func_801148F4(StgRec *rec, u8 *ent);
+void St00_step_scene_flag_614_prompt(StgRec *rec, u8 *ent);
 void func_80114A34(StgRec *rec, u8 *ent);
 extern u8 D_8009F108[];
 void Stg_step_area_clear_dialog(StgRec *rec, u8 *ent);
-void func_80114C88(StgRec *rec, u8 *ent);
-void func_80114D90(StgRec *rec, u8 *ent);
+void St00_step_scene_flag_616_prompt(StgRec *rec, u8 *ent);
+void St00_step_scene_flag_617_prompt(StgRec *rec, u8 *ent);
 void func_80114E98(StgRec *rec, u8 *ent);
 void func_80114FE0(StgRec *rec, u8 *ent);
-void func_801150CC(StgRec *rec, u8 *ent);
-void func_80115210(StgRec *rec, u8 *ent);
-void func_80115330(StgRec *rec, u8 *ent);
+void St00_step_scene_flag_61A_prompt(StgRec *rec, u8 *ent);
+void St00_step_scene_flag_61B_prompt(StgRec *rec, u8 *ent);
+void St00_step_scene_flag_61C_prompt(StgRec *rec, u8 *ent);
 s32 func_801159F8(StgRec *rec, u8 *entry);
 extern u32 D_8011CCE4[];
 void func_80115A4C(ObjHdr *hdr);
@@ -615,7 +615,7 @@ void func_80116ED4(StgFx *a);
 /* Every eighth call (f0B counts them) spawns a kind-3 effect at the object's position with the colour word picked by f0E == 7 and
  * the table step D_8011CD74[f0E] in f18; after 0x10 calls it hands the object to func_80031988. */
 void func_80117094(StgFx *a);
-void func_801171CC(StgFx *a);
+void St00_step_pulse_effect_piece(StgFx *a);
 void func_801172DC(StgFx *a);
 void func_801172FC(ObjHdr *a);
 void Stg_emit_jittered_sprites(StgFx *emitter);
@@ -834,31 +834,31 @@ typedef struct {
     u32 src; /* 0x08 */
 } StgAnimSrc;
 
-/* Look up the three image sets D_8011CE7C names (func_8003AC24 gives their addresses, none loaded: delete the object) and store them at +0x18, +0x1C
- * and +0x20; then advance the state byte, clear the tick/entry fields, and copy the first words of each set's two sub-records to D_80122640 (32 bytes
- * apiece). The stored addresses and the sub-records' data words are masked to 24 bits (KUSEG on the PS1), so they are followed with PS1_KUSEG_P (on the
- * PC PS1_P aborts on KUSEG: area 4 of the first ruin, m7-pcplay3). */
-void func_80118FF4(StgRec *rec) {
-    StgAnim *a = (StgAnim *)rec; /* the slot viewed as an animation record */
-    u32 i = 0;
-    for (; i < 3; i++) {
-        s32 addr = func_8003AC24(D_8011CE7C[i]);
-        if (addr == 0) {
+/* Loads the three palette animation image sets, deleting the slot if any are absent.
+ * Copies the two baseline entries per set to D_80122640 for the animation step.
+ * The image set and data addresses are KUSEG on PS1. PS1_KUSEG_P on PC also
+ * covers the area 4 path of the first ruin (m7-pcplay3). */
+void St00_init_palette_anim(StgRec *rec) {
+    StgAnim *anim = (StgAnim *)rec; /* the slot viewed as an animation record */
+    u32 set = 0;
+    for (; set < 3; set++) {
+        s32 image_addr = func_8003AC24(D_8011CE7C[set]);
+        if (image_addr == 0) {
             func_800319F4((u8 *)rec);
             return;
         }
-        *(u32 *)((u8 *)a + 0x18 + i * 4) = (u32)addr & PSX_TAG_ADDR_MASK; /* PS1-layout */
+        *(u32 *)((u8 *)anim + 0x18 + set * 4) = (u32)image_addr & PSX_TAG_ADDR_MASK; /* PS1-layout */
     }
-    a->f08++;
-    *(u32 *)((u8 *)a + 0xC) = 0; /* PS1-layout */
-    a->prev_image = 0;
-    *((u8 *)a + 0xB) = 0; /* PS1-layout */
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, a->cur_image)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640, 1);
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, a->cur_image)->sub1C)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x20, 1);
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, a->script)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x40, 1);
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, a->script)->sub1C)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x60, 1);
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, a->entry)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x80, 1);
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, a->entry)->sub1C)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0xA0, 1);
+    anim->f08++;
+    *(u32 *)((u8 *)anim + 0xC) = 0; /* PS1-layout */
+    anim->prev_image = 0;
+    *((u8 *)anim + 0xB) = 0; /* PS1-layout */
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->cur_image)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640, 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->cur_image)->sub1C)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x20, 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->script)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x40, 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->script)->sub1C)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x60, 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->entry)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x80, 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->entry)->sub1C)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0xA0, 1);
 }
 
 /* The animation slot as St00_palette_anim_step uses it (PS1-layout): the state counter at +0xB, the phase at +0xC and the three image sets at +0x18. */

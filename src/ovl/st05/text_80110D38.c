@@ -114,7 +114,7 @@ extern s16 D_800B55F4;
 extern u8 D_800B55F8;
 extern s8 D_800B5318;
 extern s8 D_800B5319;
-void func_801021F4(TitleCtl *arg0);
+void St05_step_title_scene_channel_ramp(TitleCtl *arg0);
 void func_80102374(TitleCtl *h);
 extern s8 D_800B5224[];
 extern s16 D_80137DA8;

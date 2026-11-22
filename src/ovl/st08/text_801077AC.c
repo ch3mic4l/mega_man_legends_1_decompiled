@@ -223,7 +223,7 @@ typedef struct {
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 void func_8002F9C4(u8 *, u8 *);
 void func_800322A8(u8 *, s32, s32);
-void func_80105C2C(StgRec *arg0);
+void St08_init_react_or_slide_actor(StgRec *arg0);
 extern u32 D_80113AB4[];
 void Stg_react_or_slide_run(StgRec *arg0);
 extern u32 D_80113AC4[];

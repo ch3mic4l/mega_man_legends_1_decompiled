@@ -394,40 +394,42 @@ u8 *func_80031618(void);
 s32 func_8004B414(u8 *rec);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 
-/* State 0: state = 1, fAC = 3, f44 = 0x100, the halfwords at +0x34C = 0xC and +0x350 = 0, sub flags = (flags & 0xFF3D) | 0x200, f56 &= 0xFFF. State 1: count = (u16)f4 - 1 (the counter is read unsigned) is stored back to f4, f46 = (s16)((5 - count) << 6), func_8002FEA4 with f44 and that value; on a non-zero func_8004B414 result func_80031618 is asked for an effect record (when it gets one: kind 5, f2 = 0x80, f3 = 2, f38 copied from +0x180) and sub flags |= 9 whether or not it got one. */
-void func_80106424(StgRec *r) {
+/* Lunges forward while changing the vertical speed from the
+ * state timer. On contact, requests the impact effect at the joint
+ * position and sets the completion flags. */
+void St09_step_actor_impact_lunge(StgRec *actor) {
     StgSub *sub;
     s32 step;
     s32 count;
     u8 *fx;
 
     /* PS1-layout: +0x348 */
-    sub = (StgSub *)((u8 *)r + 0x348);
-    switch (r->state) {
+    sub = (StgSub *)((u8 *)actor + 0x348);
+    switch (actor->state) {
     case 0:
-        r->state = 1;
-        r->fAC = 3;
-        *(s16 *)((u8 *)r + 0x44) = 0x100; /* PS1-layout */
-        *(s16 *)((u8 *)r + 0x34C) = 0xC; /* PS1-layout */
-        *(s16 *)((u8 *)r + 0x350) = 0; /* PS1-layout */
+        actor->state = 1;
+        actor->fAC = 3;
+        *(s16 *)((u8 *)actor + 0x44) = 0x100; /* PS1-layout */
+        *(s16 *)((u8 *)actor + 0x34C) = 0xC; /* PS1-layout */
+        *(s16 *)((u8 *)actor + 0x350) = 0; /* PS1-layout */
         sub->flags = (sub->flags & 0xFF3D) | 0x200;
-        r->f56 = (u16)r->f56 & 0xFFF;
+        actor->f56 = (u16)actor->f56 & 0xFFF;
         /* fallthrough */
     case 1:
         count = (u16)sub->f4 - 1; /* (u16) kept: without it 1 differing line */
         step = 5 - count;
         sub->f4 = count;
-        *(s16 *)((u8 *)r + 0x46) = (u32)step << 6; /* PS1-layout */
+        *(s16 *)((u8 *)actor + 0x46) = (u32)step << 6; /* PS1-layout */
         /* PS1-layout: +0x44 */
-        func_8002FEA4((u8 *)r, *(s16 *)((u8 *)r + 0x44), (s16)((u32)step << 6), 0); /* PS1-layout */
-        if (func_8004B414((u8 *)r) != 0) {
+        func_8002FEA4((u8 *)actor, *(s16 *)((u8 *)actor + 0x44), (s16)((u32)step << 6), 0); /* PS1-layout */
+        if (func_8004B414((u8 *)actor) != 0) {
             fx = func_80031618();
             if (fx != NULL) {
                 fx[0] = 5; /* PS1-layout */
                 fx[2] = 0x80; /* PS1-layout */
                 fx[3] = 2; /* PS1-layout */
                 /* PS1-layout: +0x180 */
-                *(Bytes8 *)(fx + 0x38) = *(Bytes8 *)((u8 *)r + 0x180);
+                *(Bytes8 *)(fx + 0x38) = *(Bytes8 *)((u8 *)actor + 0x180);
             }
             sub->flags |= 9;
         }
@@ -1114,44 +1116,43 @@ void func_80107E54(StgRec *);
 extern u8 D_8011DF4C[];
 extern u8 D_8011DF58[];
 
-/* Init: sets flag 2, the size words 0x200, colour 0x4210 and the group's flag 2, clears the motion words, sets
- * the position pair f37C/f380 and 0x80 hit points, selects the state rows D_8011DF4C and D_8011DF58, state 1 with
- * animation 0x14, then runs func_80107E54. */
-void func_80107D28(StgRec *r) {
-    Stg09Tail *tail = (Stg09Tail *)((u8 *)r + 0x348); /* PS1-layout */
+/* Initializes the model, group state and hit points. Selects the actor
+ * tables, starts animation 0x14 and runs the first update. */
+void St09_init_group_actor(StgRec *actor) {
+    Stg09Tail *tail = (Stg09Tail *)((u8 *)actor + 0x348); /* PS1-layout */
     StgPos32 unused_fix; /* the original copies these 16 bytes to a stack local and never reads them */
 
-    r->f00 |= 2;
-    if (r->f03 != 0) {
-        func_8002F9C4((u8 *)r, &r->f03);
+    actor->f00 |= 2;
+    if (actor->f03 != 0) {
+        func_8002F9C4((u8 *)actor, &actor->f03);
     } else {
-        func_8002F9C4((u8 *)r, 0);
+        func_8002F9C4((u8 *)actor, 0);
     }
-    r->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
-    r->f15E = 0x4210;
+    actor->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
+    actor->f15E = 0x4210;
     STG_SET_HALF_PAIR(tail->f4, tail->f6, 0, 0);
     STG_SET_HALF_PAIR(tail->f8, tail->fA, 0, 0);
     tail->f14.w0 = 0;
     tail->f14.w4 = 0;
     tail->flags |= 2;
-    unused_fix = ((StgMove *)r)->fix;
+    unused_fix = ((StgMove *)actor)->fix;
     tail->f34 = 0x5905;
     tail->f38 = 0x26A2;
     tail->f36 = 0;
-    r->f6E = 0x80;
-    r->fB0 = 0x80;
-    r->fB2 = 0x80;
-    r->f78 = (s32)PS1_A(D_8011DF4C);
-    r->f10 = (s32)PS1_A(D_8011DF58);
-    r->f44 = 0;
-    r->f46 = 0;
-    r->f48 = 0;
-    r->f08 = 1;
-    r->f09 = 0;
-    ((StgStateHw *)r)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
-    func_800322A8((u8 *)r, 0x14, 0);
-    func_80107E54(r);
+    actor->f6E = 0x80;
+    actor->fB0 = 0x80;
+    actor->fB2 = 0x80;
+    actor->f78 = (s32)PS1_A(D_8011DF4C);
+    actor->f10 = (s32)PS1_A(D_8011DF58);
+    actor->f44 = 0;
+    actor->f46 = 0;
+    actor->f48 = 0;
+    actor->f08 = 1;
+    actor->f09 = 0;
+    ((StgStateHw *)actor)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
+    func_800322A8((u8 *)actor, 0x14, 0);
+    func_80107E54(actor);
 }
 
 extern u32 D_8011DF40[];

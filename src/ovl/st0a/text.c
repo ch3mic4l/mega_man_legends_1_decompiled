@@ -129,52 +129,53 @@ void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 u8 *Pool_take_classC0_object(void);
 extern u8 D_80114EB8[];
 
-/* Switch on the byte f04. State 0: if Sce_flag_test(0x26) is 0, func_8001DF10(D_80114EB8), then a record from Pool_take_classC0_object
- * (when not NULL: bytes +0 = 1, +2 = 0xD, +4 = 0, +3 = 0) and f04 = 1; otherwise f04 = 0xFF. State 1: when scene flag 0x26 is
- * set, func_8001DDE4(0x14), func_8001E460(1, 1, 1), f04 = 2. State 2: when scene flag 0x10 is set, func_8001DDE4(0x15),
- * func_8001E460(1, 0, 0), f04 = 3. State 3: a record from Pool_take_classC0_object as in state 0 but with byte +3 = 1, then f04 = 0xFF. */
-void func_8010058C(StgRec *r) {
-    u8 *rec;
+/* Starts the entry sequence if scene flag 0x26 is clear. The two flag
+ * gates advance scene modes 0x14 and 0x15 before it allocates the
+ * follow-up handler. */
+void St0a_step_woods_entry_flags(StgRec *ctl) {
+    u8 *entry;
 
-    switch (r->f04) {
+    switch (ctl->f04) {
     case 0:
         if (Sce_flag_test(0x26) == 0) {
             func_8001DF10(D_80114EB8);
-            rec = Pool_take_classC0_object();
-            if (rec != NULL) {
-                rec[0] = 1;
-                rec[2] = 0xD;
-                rec[4] = 0;
-                rec[3] = 0;
+            entry = Pool_take_classC0_object();
+            if (entry != NULL) {
+                /* PS1-layout: pool entry bytes 0, 2, 4 and 3. */
+            entry[0] = 1;
+                entry[2] = 0xD;
+                entry[4] = 0;
+                entry[3] = 0;
             }
-            r->f04 = 1;
+            ctl->f04 = 1;
         } else {
-            r->f04 = 0xFF;
+            ctl->f04 = 0xFF;
         }
         break;
     case 1:
         if (Sce_flag_test(0x26) != 0) {
             func_8001DDE4(0x14);
             func_8001E460(1, 1, 1);
-            r->f04 = 2;
+            ctl->f04 = 2;
         }
         break;
     case 2:
         if (Sce_flag_test(0x10) != 0) {
             func_8001DDE4(0x15);
             func_8001E460(1, 0, 0);
-            r->f04 = 3;
+            ctl->f04 = 3;
         }
         break;
     case 3:
-        rec = Pool_take_classC0_object();
-        if (rec != NULL) {
-            rec[0] = 1;
-            rec[2] = 0xD;
-            rec[4] = 0;
-            rec[3] = 1;
+        entry = Pool_take_classC0_object();
+        if (entry != NULL) {
+            /* PS1-layout: pool entry bytes 0, 2, 4 and 3. */
+            entry[0] = 1;
+            entry[2] = 0xD;
+            entry[4] = 0;
+            entry[3] = 1;
         }
-        r->f04 = 0xFF;
+        ctl->f04 = 0xFF;
         break;
     }
 }
@@ -689,11 +690,10 @@ void func_80101394(StgRec *r) {
 void func_80063F28(s32 arg0);
 void func_80053AA4(s32);
 
-/* Steps on f05. Case 0 calls func_8002EE90(0x156, 0x80), func_8003697C and Cd_enqueue_2(0, 1, 0), and when D_80098A58 has mask 0x08000000
- * set calls func_80053AA4(0) and func_80063F28(-1); case 1 calls func_80042314 on the player, sets D_800A395C = 1 and calls func_80039820 when state mask 1 is set,
- * else Camera_reset_behind_player; both then add 1 to f05. Case 2 clears f00 once D_80098788 is 0. */
-void func_801014B0(StgRec *r) {
-    switch (r->f05) {
+/* Queues the closing audio, then restores the player and camera.
+ * Retires the scene record when the remaining wait clears. */
+void St0a_step_woods_scene_player_restore(StgRec *scene) {
+    switch (scene->f05) {
     case 0:
         func_8002EE90(0x156, 0x80);
         func_8003697C();
@@ -706,17 +706,17 @@ void func_801014B0(StgRec *r) {
     case 1:
         func_80042314(D_800B51B0);
         D_800A395C = 1;
-        if (r->state & 1) {
+        if (scene->state & 1) {
             func_80039820();
         } else {
             Camera_reset_behind_player();
         }
 advance:
-        r->f05++;
+        scene->f05++;
         return;
     case 2:
         if (D_80098788 == 0) {
-            r->f00 = 0;
+            scene->f00 = 0;
         }
         return;
     default:

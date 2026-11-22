@@ -595,7 +595,7 @@ void st05__St05_set_message_value_by_count(StgRec *p) {
     if (ft_st05_callee_dbl && ft_gen_hook != NULL) ft_gen_hook(FTG_ST05_B948, FTG_ARG(p), 0, 0);
     else __real_st05__St05_set_message_value_by_count(p);
 }
-FTG_DR(FTG_ST05_BA14, st05__func_8012BA14, (StgRec *p), (p), p, 0, 0)
+FTG_DR(FTG_ST05_BA14, st05__St05_insert_trial_time, (StgRec *p), (p), p, 0, 0)
 /* St05_test_gate_crossed returns a byte: the double truncates the scripted result as the callee's own return would */
 u8 __real_st05__St05_test_gate_crossed(StgRec *p);
 u8 st05__St05_test_gate_crossed(StgRec *p) {
@@ -727,14 +727,14 @@ FTG_D(FTG_5C18, st05__func_80105C18, (s32 a), (a), a, 0, 0)
 FTG_D(FTG_6098, st05__func_80106098, (void), (), 0, 0, 0)
 FTG_D(FTG_602C, st05__func_8010602C, (s32 a, s32 b), (a, b), a, b, 0)
 FTG_D(FTG_6074, st05__func_80106074, (s32 a), (a), a, 0, 0)
-FTG_D(FTG_ST0B_7938, st0b__func_80117938, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST0B_7938, st0b__St0b_spawn_kind_12_actor, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST0B_7A74, st0b__func_80117A74, (StgRec *p), (p), 0, 0, 0)
 FTG_D(FTG_ST05_FF58, st05__func_8010FF58, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST0E_50A0, st0e__func_801050A0, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST0E_5148, st0e__func_80105148, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST0E_51B0, st0e__func_801051B0, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST05_6B70, st05__func_80116B70, (StgRec * a), (a), a, 0, 0)
-FTG_D(FTG_ST05_D6F8, st05__func_8011D6F8, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST05_D6F8, st05__St05_step_actor_response_transition, (StgRec * a), (a), a, 0, 0)
 /* st1d_Stg_actor_variant_init_alt.c: the colour-table reset of main and the overlay's step func_8010D424 (C, in the function's own unit) */
 FTG_V(FTG_3354C, func_8003354C, (u8 * a), (a), a, 0, 0)
 FTG_D(FTG_ST1D_D424, st1d__func_8010D424, (u8 * a), (a), a, 0, 0)
@@ -870,7 +870,7 @@ void st05__func_8011CF8C(StgRec *obj) {
 _Static_assert(FT_SAME_TYPE(st05__func_8011CF8C, func_8011CF8C), "st05__func_8011CF8C vs func_8011CF8C (include/ovl/st05obj.h)");
 _Static_assert(FT_SAME_TYPE(__real_st05__func_8011CF8C, func_8011CF8C), "__real_st05__func_8011CF8C vs func_8011CF8C");
 
-/* func_8011E92C's callees (st05_func_8011E92C.c), through ft_hook_anim */
+/* Stg_step_animation_block's callees (st05_Stg_step_animation_block.c), through ft_hook_anim */
 FtAnimHook *ft_hook_anim;
 void __real_func_8002D320(u32 a, u32 b, s32 c);
 void __wrap_func_8002D320(u32 a, u32 b, s32 c) {
@@ -2289,16 +2289,16 @@ s32 st11__func_8010139C(StgRec *rec) {
     return __real_st11__func_8010139C(rec);
 }
 FtSt05Direction *ft_hook_st05_direction, *ft_hook_st05_alternate;
-s16 __real_st05__func_801160F8(StgRec *);
-s32 __real_st05__func_80115E98(StgRec *);
-s16 st05__func_801160F8(StgRec *rec) {
-    return ft_hook_st05_direction ? ft_hook_st05_direction(rec) : __real_st05__func_801160F8(rec);
+s16 __real_st05__St05_select_adjacent_route_exit(StgRec *);
+s32 __real_st05__St05_select_actor_exit_direction(StgRec *);
+s16 st05__St05_select_adjacent_route_exit(StgRec *rec) {
+    return ft_hook_st05_direction ? ft_hook_st05_direction(rec) : __real_st05__St05_select_adjacent_route_exit(rec);
 }
-s32 st05__func_80115E98(StgRec *rec) {
-    return ft_hook_st05_alternate ? ft_hook_st05_alternate(rec) : __real_st05__func_80115E98(rec);
+s32 st05__St05_select_actor_exit_direction(StgRec *rec) {
+    return ft_hook_st05_alternate ? ft_hook_st05_alternate(rec) : __real_st05__St05_select_actor_exit_direction(rec);
 }
-_Static_assert(FT_SAME_TYPE(st05__func_801160F8, func_801160F8), "route direction type");
-_Static_assert(FT_SAME_TYPE(st05__func_80115E98, func_80115E98), "route alternate type");
+_Static_assert(FT_SAME_TYPE(st05__St05_select_adjacent_route_exit, St05_select_adjacent_route_exit), "route direction type");
+_Static_assert(FT_SAME_TYPE(st05__St05_select_actor_exit_direction, St05_select_actor_exit_direction), "route alternate type");
 
 /* st08 hit handler: preserve the real signatures and forward when inactive. */
 FtGenHook *ft_hook_st08_hit;
@@ -2966,7 +2966,7 @@ FTG_D(FTG_ST1B_93EC, st1b__func_801093EC, (s32 a), (a), a, 0, 0)
 
 FTG_D(FTG_ST05_B680, st05__func_8012B680, (StgRec * a), (a), a, 0, 0)
 
-FTG_D(FTG_ST05_B544, st05__func_8012B544, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST05_B544, st05__St05_spawn_kind_1F_rows, (StgRec * a), (a), a, 0, 0)
 
 /* The shared gate of the st1b and st09 boundaries below (its st1d joint-pose wrapper retired with st1d_func_8010ADCC, m7-matchsweep1). */
 int ft_solsw122_wrap;

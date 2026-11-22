@@ -546,34 +546,34 @@ void func_80104084(StgHdlRec *h) {
     }
 }
 
-/* Per-frame step of a cutscene: on frame 0x1F it readies the bound object and requests sound 6; from frame 0x33 on, unless
- * the skip flag is set, it places the player (saved position, fixed-point copy, facing, counter) and the bound object at
- * their scripted spots and moves the handler on. */
-void func_801041FC(StgHdlRec *h) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    if (((StgRec *)h)->f10 == 0x1F) {
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f0E = 8;
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f0D = 1;
+/* Starts message 6 and readies the linked actor at the first cue.
+ * After the next cue, places the player and actor once the message
+ * hold clears, then advances the scene. */
+void St06_step_message_06_actor_placement(StgHdlRec *ctl) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    if (((StgRec *)ctl)->f10 == 0x1F) {
+        PS1_P(StgRec, ((StgRec *)ctl)->f24)->f0E = 8;
+        PS1_P(StgRec, ((StgRec *)ctl)->f24)->f0D = 1;
         func_80053A08(0, 6U);
     }
-    if (((StgRec *)h)->f10 >= 0x33 && !(D_80098A58 & 0x08000000)) {
-        pl->savedPos.x = 0x269;
-        pl->savedPos.y = -0x301;
-        pl->savedPos.z = 0x382;
-        pl->savedFix.x = 0x02690000;
-        pl->savedFix.y = 0xFCFF0000;
-        pl->savedFix.z = 0x03820000;
-        pl->savedRot.y = 0x800;
-        pl->f448 = 0xC;
-        PS1_P(StgRec, ((StgRec *)h)->f24)->pos.x = 0x1A1;
-        PS1_P(StgRec, ((StgRec *)h)->f24)->pos.y = -0x301;
-        PS1_P(StgRec, ((StgRec *)h)->f24)->pos.z = 0x385;
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f1C = 0x01A10000;
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f20 = 0xFCFF0000;
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f24 = 0x03850000;
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f56 = 0x800;
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f0E = 1;
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f0D = 1;
+    if (((StgRec *)ctl)->f10 >= 0x33 && !(D_80098A58 & 0x08000000)) {
+        player->savedPos.x = 0x269;
+        player->savedPos.y = -0x301;
+        player->savedPos.z = 0x382;
+        player->savedFix.x = 0x02690000;
+        player->savedFix.y = 0xFCFF0000;
+        player->savedFix.z = 0x03820000;
+        player->savedRot.y = 0x800;
+        player->f448 = 0xC;
+        PS1_P(StgRec, ((StgRec *)ctl)->f24)->pos.x = 0x1A1;
+        PS1_P(StgRec, ((StgRec *)ctl)->f24)->pos.y = -0x301;
+        PS1_P(StgRec, ((StgRec *)ctl)->f24)->pos.z = 0x385;
+        PS1_P(StgRec, ((StgRec *)ctl)->f24)->f1C = 0x01A10000;
+        PS1_P(StgRec, ((StgRec *)ctl)->f24)->f20 = 0xFCFF0000;
+        PS1_P(StgRec, ((StgRec *)ctl)->f24)->f24 = 0x03850000;
+        PS1_P(StgRec, ((StgRec *)ctl)->f24)->f56 = 0x800;
+        PS1_P(StgRec, ((StgRec *)ctl)->f24)->f0E = 1;
+        PS1_P(StgRec, ((StgRec *)ctl)->f24)->f0D = 1;
         func_8001F158();
     }
 }
@@ -957,35 +957,34 @@ void func_80105070(StgHdlRec *h) {
     }
 }
 
-/* Timed script on f10 (+0x10), acting on the record at f24 (+0x24). At 0x1F: f0E = 0x12, f0D = 1, func_80053A08(0, 0xA).
- * From 0x33 on, once mask 0x08000000 of D_80098A58 is clear: sets the Player_work saved position to (0x269, -0x301, 0x382)
- * with its 16.16 copy, saved rot.y = 0x800 and f448 = 0xC; puts the f24 record at (0x1A1, -0x301, 0x385) with its 16.16
- * copies, f56 = 0x800, f0E = 1, f0D = 1; calls func_8001F158(). */
-void func_801050EC(StgHdlRec *h) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    if (((StgRec *)h)->f10 == 0x1F) {
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f0E = 0x12;
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f0D = 1;
+/* Starts message 0xA and readies the linked actor at the first cue.
+ * At the placement cue, sets the saved player pose and linked actor
+ * pose once the message hold clears, then advances the scene. */
+void St06_step_message_0A_actor_placement(StgHdlRec *ctl) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    if (((StgRec *)ctl)->f10 == 0x1F) {
+        PS1_P(StgRec, ((StgRec *)ctl)->f24)->f0E = 0x12;
+        PS1_P(StgRec, ((StgRec *)ctl)->f24)->f0D = 1;
         func_80053A08(0, 0xA);
     }
-    if (((StgRec *)h)->f10 >= 0x33 && !(D_80098A58 & 0x08000000)) {
-        pl->savedPos.x = 0x269;
-        pl->savedPos.y = -0x301;
-        pl->savedPos.z = 0x382;
-        pl->savedFix.x = 0x02690000;
-        pl->savedFix.y = 0xFCFF0000;
-        pl->savedFix.z = 0x03820000;
-        pl->savedRot.y = 0x800;
-        pl->f448 = 0xC;
-        PS1_P(StgRec, ((StgRec *)h)->f24)->pos.x = 0x1A1;
-        PS1_P(StgRec, ((StgRec *)h)->f24)->pos.y = -0x301;
-        PS1_P(StgRec, ((StgRec *)h)->f24)->pos.z = 0x385;
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f1C = 0x01A10000;
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f20 = 0xFCFF0000;
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f24 = 0x03850000;
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f56 = 0x800;
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f0E = 1;
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f0D = 1;
+    if (((StgRec *)ctl)->f10 >= 0x33 && !(D_80098A58 & 0x08000000)) {
+        player->savedPos.x = 0x269;
+        player->savedPos.y = -0x301;
+        player->savedPos.z = 0x382;
+        player->savedFix.x = 0x02690000;
+        player->savedFix.y = 0xFCFF0000;
+        player->savedFix.z = 0x03820000;
+        player->savedRot.y = 0x800;
+        player->f448 = 0xC;
+        PS1_P(StgRec, ((StgRec *)ctl)->f24)->pos.x = 0x1A1;
+        PS1_P(StgRec, ((StgRec *)ctl)->f24)->pos.y = -0x301;
+        PS1_P(StgRec, ((StgRec *)ctl)->f24)->pos.z = 0x385;
+        PS1_P(StgRec, ((StgRec *)ctl)->f24)->f1C = 0x01A10000;
+        PS1_P(StgRec, ((StgRec *)ctl)->f24)->f20 = 0xFCFF0000;
+        PS1_P(StgRec, ((StgRec *)ctl)->f24)->f24 = 0x03850000;
+        PS1_P(StgRec, ((StgRec *)ctl)->f24)->f56 = 0x800;
+        PS1_P(StgRec, ((StgRec *)ctl)->f24)->f0E = 1;
+        PS1_P(StgRec, ((StgRec *)ctl)->f24)->f0D = 1;
         func_8001F158();
     }
 }

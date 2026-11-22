@@ -7,7 +7,7 @@
  *   1   wanted = byte E+0xEE, cur = byte E+0xED; equal: done. Else a = ((cur - wanted + 4) << 10, + 0x800 when wanted is 3) & 0xFFF; h = the signed halfword +0x56; around = a - (h - 0x1000), gap = a - h;
  *       gap below 0: a += 0x1000 when around < h - a; otherwise a += 0x1000 when around < gap. Then the 8 bytes at +0x14 go to E+0xB8, the 8 bytes T[cur] to E+0xC0, the halfword E+0xC6 = a, the
  *       halfword E+0xBE = +0x56; at T[cur].x == the halfword +0x14 and T[cur].z == the halfword +0x18: f09 = 3, else f09 = 5, byte E+0xE8 = 0, the halfword E+0 |= 0x40.
- *   3   E+4 = 10, then func_8011D6F8(record) (a double here).
+ *   3   E+4 = 10, then St05_step_actor_response_transition(record) (a double here).
  *   5   E+0 has bit 0x40: f09 = 3 and the bit is cleared; else f09 = 1 and E+4 = 0x1E.
  *   6   f09 = 1, E+4 = 0xF.   7   f09 = 1, E+4 = 0x1E.   8   f09 = 1, E+4 = 0x5A.
  *   9   E+0 has bit 0x200 and the halfwords +0x14, +0x18 are T[1].x, T[1].z: f09 = 1, the halfword +0xA = 0, E+4 = 10, done. Else the 8 bytes at +0x14 go to E+0xB8, T[byte E+0xEE] to E+0xC0, the
@@ -49,7 +49,7 @@ _Static_assert(FT_SAME_TYPE(st05__Stg_route_choose_move_state, Stg_route_choose_
 
 typedef unsigned long long U64;
 typedef struct {
-    int kind; /* 1: the bearing (a, b = the argument offsets), 2: the turn step func_8011D6F8 (a = the record offset) */
+    int kind; /* 1: the bearing (a, b = the argument offsets), 2: the turn step St05_step_actor_response_transition (a = the record offset) */
     long long a, b;
     U64 blk_b8, blk_c0;
     int f09, e8, hw4, h56;

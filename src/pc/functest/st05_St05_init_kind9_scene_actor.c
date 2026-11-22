@@ -12,7 +12,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st05__func_8011DE74(StgRec *);
+void st05__St05_init_kind9_scene_actor(StgRec *);
 #define R 0x180000u
 #define WIN 0x620u
 #define MAXEV 24
@@ -70,12 +70,12 @@ static void exercise(u32 mask,unsigned f0c,unsigned state,s32 ht,unsigned m,unsi
     sw(ANIM,0x12345680u+seed); sw(ANIM+4,0xFEDCAB00u+(seed&255)); sh(0x13807C,0xA5C3); sw(0x138088,0xB6D41357);
     memcpy(expected,initial,sizeof expected); memcpy(ps1ram,initial,sizeof initial); memset(logs,0,sizeof logs); mode=m; height=ht;
     ram=expected; which=0; count=0; model(); model_count=count;
-    ram=ps1ram; which=1; count=0; st05__func_8011DE74((StgRec *)(ps1ram+R));
+    ram=ps1ram; which=1; count=0; st05__St05_init_kind9_scene_actor((StgRec *)(ps1ram+R));
     FT_CHECK(count==3 && count==model_count);
     FT_CHECK(memcmp(logs[0],logs[1],sizeof logs[0])==0);
     FT_CHECK(memcmp(expected,ps1ram,sizeof expected)==0);
 }
-void functest_st05_func_8011DE74(void) {
+void functest_st05_St05_init_kind9_scene_actor(void) {
     static const s32 heights[]={0,1,-1,32767,-32768,0x12348001,0x7654FFFF};
     static const u32 masks[]={0,1,0x8000,0xFFFF,0x8001,0xAAAA,0x5555};
     static const u8 states[]={0,1,254,255};

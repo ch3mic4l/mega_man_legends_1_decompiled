@@ -1978,48 +1978,47 @@ typedef struct {
 void func_8002F9C4(u8 *, u8 *);
 void func_800322A8(u8 *, s32, s32);
 
-/* Init: places the object at (0x1F4, -1, -0xA0) facing 0x400, clears its motion words, copies position and rotation to their
- * saved copies and the position to both fixed-point copies, sets scale 0x200 and colour 0x4210, starts animation 0 and
- * advances f09. */
-void func_80105C2C(StgRec *r) {
-    St08Words70 *words = (St08Words70 *)((u8 *)r + 0x70); /* PS1-layout */
+/* Sets the starting pose and clears movement for the reaction and
+ * slide actor. Starts animation 0 and advances to its reaction step. */
+void St08_init_react_or_slide_actor(StgRec *actor) {
+    St08Words70 *motion_words = (St08Words70 *)((u8 *)actor + 0x70); /* PS1-layout */
     s32 fx;
     s32 fz;
     s32 fy;
 
-    r->pos.x = 0x1F4;
-    r->pos.y = -1;
-    r->pos.z = -0xA0;
-    STG_SET_HALF_PAIR(r->f54, r->f56, 0, 0);
-    r->f56 = 0x400;
-    r->f03 = 0;
+    actor->pos.x = 0x1F4;
+    actor->pos.y = -1;
+    actor->pos.z = -0xA0;
+    STG_SET_HALF_PAIR(actor->f54, actor->f56, 0, 0);
+    actor->f56 = 0x400;
+    actor->f03 = 0;
     /* NEEDED: the original stores this word twice; a cached local of f64 gives 36 differing lines, 296 -> 304 B (f66 is an lvalue macro argument, not a read) */
-    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
-    STG_SET_HALF_PAIR(r->f58, r->f5A, 0, 0);
-    STG_SET_HALF_PAIR(r->f44, r->f46, 0, 0);
-    STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0);
-    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
-    words->w0 = 0;
-    words->w4 = 0;
-    r->f00 |= 2;
-    fx = (s32)((u32)r->pos.x << 16);
-    ((StgMove *)r)->fix2.x = fx;
-    ((StgMove *)r)->fix.x = fx;
-    fz = (s32)((u32)r->pos.z << 16);
-    fy = (s32)((u32)r->pos.y << 16);
-    ((StgMove *)r)->fix2.z = fz;
-    ((StgMove *)r)->fix.z = fz;
-    ((StgMove *)r)->fix2.y = fy;
-    ((StgMove *)r)->fix.y = fy;
-    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
-    ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
-    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
-    r->f158 = 0x02000200;
-    r->f15E = 0x4210;
-    func_8002F9C4((u8 *)r, &r->f03);
-    func_800322A8((u8 *)r, 0, 0);
-    STG_SET_HALF_PAIR(r->f350, r->f352, 0, 0);
-    r->f09 += 1;
+    STG_SET_HALF_PAIR(actor->f64, actor->f66, 0, 0);
+    STG_SET_HALF_PAIR(actor->f58, actor->f5A, 0, 0);
+    STG_SET_HALF_PAIR(actor->f44, actor->f46, 0, 0);
+    STG_SET_HALF_PAIR(actor->f48, actor->f4A, 0, 0);
+    STG_SET_HALF_PAIR(actor->f64, actor->f66, 0, 0);
+    motion_words->w0 = 0;
+    motion_words->w4 = 0;
+    actor->f00 |= 2;
+    fx = (s32)((u32)actor->pos.x << 16);
+    ((StgMove *)actor)->fix2.x = fx;
+    ((StgMove *)actor)->fix.x = fx;
+    fz = (s32)((u32)actor->pos.z << 16);
+    fy = (s32)((u32)actor->pos.y << 16);
+    ((StgMove *)actor)->fix2.z = fz;
+    ((StgMove *)actor)->fix.z = fz;
+    ((StgMove *)actor)->fix2.y = fy;
+    ((StgMove *)actor)->fix.y = fy;
+    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
+    actor->f158 = 0x02000200;
+    actor->f15E = 0x4210;
+    func_8002F9C4((u8 *)actor, &actor->f03);
+    func_800322A8((u8 *)actor, 0, 0);
+    STG_SET_HALF_PAIR(actor->f350, actor->f352, 0, 0);
+    actor->f09 += 1;
 }
 
 extern u8 D_800C4C53;

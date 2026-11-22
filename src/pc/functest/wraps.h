@@ -281,7 +281,7 @@ enum {
     FTG_ST00_6974, FTG_ST00_73A4, FTG_ST00_73F0, FTG_EE90, FTG_5C150, FTG_63BC8, FTG_51B68,
     /* Scene_door_phase2.c (phase 2 of the door transition): the camera set-up func_80039820 (main, FUNCTIONAL, called across objects) */
     FTG_39820,
-    /* st05_Stg_route_choose_move_state.c (a stage object's next move): the turn-to-player step func_8011D6F8 (C, in its own overlay: FTG_D) */
+    /* st05_Stg_route_choose_move_state.c (a stage object's next move): the turn-to-player step St05_step_actor_response_transition (C, in its own overlay: FTG_D) */
     FTG_ST05_D6F8,
     /* Stage_idx_damage.c (the damage to an IDX record): its two callees, C in its own unit (FTG_D) */
     FTG_37818, FTG_37C50,
@@ -529,13 +529,13 @@ enum {
     FTG_ST0A_NEAR_STEP,
     FTG_ST0C_NEAR_STEP,
 
-    /* st06_func_80111EE4.c, st06_func_80117160.c: the per-frame updates their set-ups end with */
+    /* st06_St06_init_offset_waypoint_actor.c, st06_func_80117160.c: the per-frame updates their set-ups end with */
     FTG_ST06_201C, FTG_ST06_7290,
     /* st05_func_80117380.c: the per-frame update its set-up ends with */
     FTG_ST05_7490,
     /* st05_St05_init_offset_actor.c, st05_func_8010C1F4.c, st05_func_8010A860.c: the same-overlay routines their set-ups end with */
     FTG_ST05_BD0C, FTG_ST05_C37C, FTG_ST05_A9EC,
-    /* st05_func_8012C6A0.c, st05_St05_step_message_35.c, st05_func_8012BF74.c: the same-overlay helpers of the 8012xxxx machines */
+    /* st05_St05_step_message_37.c, st05_St05_step_message_35.c, st05_St05_step_timed_trial.c: the same-overlay helpers of the 8012xxxx machines */
     FTG_ST05_B8FC, FTG_ST05_B948, FTG_ST05_B788, FTG_ST05_BA14,
 
     FTG_ST0A_80101F80,
@@ -559,7 +559,7 @@ extern FtFadeHook *ft_hook_fade;
 typedef s32 FtCdReady(void);
 extern FtCdReady *ft_hook_cd_ready;
 
-/* st05's func_8011E92C (st05_func_8011E92C.c): the sound-effect starter func_8002D320 and the effect-id lookup func_8002D404 (main), through a hook of their own (not the generic one: that one has three
+/* st05's Stg_step_animation_block (st05_Stg_step_animation_block.c): the sound-effect starter func_8002D320 and the effect-id lookup func_8002D404 (main), through a hook of their own (not the generic one: that one has three
  * arguments and func_8002D404 has four); `kind` is FTA_D320 or FTA_D404, a..d the arguments; the return value is func_8002D404's (func_8002D320's is ignored). NULL (every other test) calls the production function. */
 typedef long long FtAnimHook(int kind, long long a, long long b, long long c, long long d);
 extern FtAnimHook *ft_hook_anim;

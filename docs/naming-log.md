@@ -8580,3 +8580,9 @@ Named 70 single-overlay functions covering 14,920 original bytes (st10 1, st12 3
 The Names table records the linked callbacks, callers and field uses for each symbol.
 
 The lane report records the earlier proposals, verified cross-overlay families, and callbacks held for active claims, unproved layouts or differing linked code.
+
+## m7-stgsingle9 r1
+
+Named 112 single-copy stage functions (39,700 linked bytes) in st00–st0f. By overlay, st00 14, st02 2, st03 4, st04 2, st05 41, st06 16, st07 1, st08 2, st09 4, st0a 5, st0b 9, st0c 1, st0d 3, st0e 5, st0f 3. The ledger records the linked table slots, direct callers and scene evidence.
+
+Added 56 proposals. The report records held bodies, scoped form and history checks, and the lane3 and lane6 family leads. The changes passed the byte-identical PS1 build.

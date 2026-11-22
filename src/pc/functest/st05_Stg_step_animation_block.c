@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, masks and halfword values derived by hand from the asm. */
-/* Equivalence test of `func_8011E92C` of the st05 overlay (src/ovl/st05/text_8011A194.c, MATCHING since m7-swfix14; the C symbol of the PC build is st05__func_8011E92C; m7-card-t9zl): the per-step handler of
+/* Equivalence test of `Stg_step_animation_block` of the st05 overlay (src/ovl/st05/text_8011A194.c, MATCHING since m7-swfix14; the C symbol of the PC build is st05__Stg_step_animation_block; m7-card-t9zl): the per-step handler of
  * the object that Stg_init_animation_block sets up (entry 6 of the ObjCall table D_8012D9A4). It saves the animation index +0xAC to +0xAD, copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the
  * colour +0x15E (0x4210, or while the byte +9 is 0 by the low bit of the scratchpad halfword 2: 0x3126 set, 0x3547 clear), keeps the previous flags (+0x502 = +0x500) and a random halfword (+0x514) in
  * the block at +0x500, the previous indices (+0x50E = +0x50C, +0x512 = +0x510), copies D_80137F80 / D_80137F84 to D_80137F88 / D_80137F8C, calls the state handler D_80131B10[+8] (an overlay data
@@ -31,7 +31,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void st05__func_8011E92C(ObjHdr *h); /* main calls it through ObjCall */
+void st05__Stg_step_animation_block(ObjHdr *h); /* main calls it through ObjCall */
 
 #define TAB 0x00131B10u /* D_80131B10: the state handler table (3 entries) */
 #define W80 0x00137F80u /* D_80137F80, D_80137F84, D_80137F88, D_80137F8C */
@@ -232,7 +232,7 @@ static void h_c(StgRec *r) {
     handler(2, r);
 }
 
-/* the handlers' type as func_8011E92C calls them (StgFn, include/ovl/stgrec.h: the record only, as the three real handlers are defined); the typed constants make the compiler check it, the R4 table keeps the generic storage cast */
+/* the handlers' type as Stg_step_animation_block calls them (StgFn, include/ovl/stgrec.h: the record only, as the three real handlers are defined); the typed constants make the compiler check it, the R4 table keeps the generic storage cast */
 _Static_assert(FT_SAME_TYPE(h_a, StgFn), "h_a vs StgFn");
 static StgFn *const h_a_fn = h_a;
 static StgFn *const h_b_fn = h_b;
@@ -268,7 +268,7 @@ static void model_effect(u32 c, u32 idx, u32 id) {
     call4(K_D320, w, id, flaw == F_ARG3_ZERO ? 0 : (long long)r, 0);
 }
 
-/* func_8011E92C.s: the asm in its order */
+/* Stg_step_animation_block.s: the asm in its order */
 static void model(u32 c) {
     u32 q = c + 0x500, v0, v1, a0, a1, a2, a3;
     u8 t8[0x10];
@@ -420,7 +420,7 @@ static void report_diff(const char *what, const char *which, const u8 *a, const 
 
     for (i = 0; i < PS1_RAM_SIZE; i++) {
         if (a[i] != b[i]) {
-            fprintf(stderr, "func_8011E92C: %s: %s: ram differs at 0x%X: 0x%02X vs 0x%02X\n", what, which, i, a[i], b[i]);
+            fprintf(stderr, "Stg_step_animation_block: %s: %s: ram differs at 0x%X: 0x%02X vs 0x%02X\n", what, which, i, a[i], b[i]);
             return;
         }
     }
@@ -480,7 +480,7 @@ static void run_c(const Case *cs) {
     memset(&c_log, 0, sizeof(c_log));
     memset(nth_of, 0, sizeof(nth_of));
     install();
-    st05__func_8011E92C((ObjHdr *)(ps1ram + cs->rec));
+    st05__Stg_step_animation_block((ObjHdr *)(ps1ram + cs->rec));
     uninstall();
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(c_scr, g_scratch, PS1_SCRATCH_SIZE);
@@ -549,7 +549,7 @@ static void check_case(const Case *cs, int with_flaws, const Lit *lit) {
             }
         }
         if (!ok) {
-            fprintf(stderr, "func_8011E92C: literal row \"%s\": the call list differs\n", cs->name);
+            fprintf(stderr, "Stg_step_animation_block: literal row \"%s\": the call list differs\n", cs->name);
             dump_log("C", &c_log);
         }
         FT_CHECK(ok);
@@ -577,7 +577,7 @@ static void check_case(const Case *cs, int with_flaws, const Lit *lit) {
             int eq = logs_equal(&c_log, &m_log) && memcmp(c_ram, m_ram, PS1_RAM_SIZE) == 0 && memcmp(c_scr, m_scr, PS1_SCRATCH_SIZE) == 0;
 
             if (!eq) {
-                fprintf(stderr, "func_8011E92C: %s (idx %u, rec 0x%X): the C and the asm model differ\n", cs->name, cs->idx, cs->rec);
+                fprintf(stderr, "Stg_step_animation_block: %s (idx %u, rec 0x%X): the C and the asm model differ\n", cs->name, cs->idx, cs->rec);
                 dump_log("C", &c_log);
                 dump_log("model", &m_log);
                 report_diff(cs->name, "model vs C", m_ram, c_ram);
@@ -793,7 +793,7 @@ static void sweep(u32 n) {
     }
 }
 
-void functest_st05_func_8011E92C(void) {
+void functest_st05_Stg_step_animation_block(void) {
     u32 i;
 
     memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);
@@ -806,14 +806,14 @@ void functest_st05_func_8011E92C(void) {
     }
     sweep(4000);
     FT_CHECK(ft_gen_hook == NULL && ft_hook_anim == NULL);
-    printf("func_8011E92C: %d cases (%d literal rows); %d stray-byte controls; flawed models rejected:", ncases, nlit, ncontrols);
+    printf("Stg_step_animation_block: %d cases (%d literal rows); %d stray-byte controls; flawed models rejected:", ncases, nlit, ncontrols);
     for (i = F_NO_AD; i < F_NFLAW; i++) {
         printf(" %d", rejected[i]);
     }
     printf("\n");
     for (i = F_NO_AD; i < F_NFLAW; i++) {
         if (rejected[i] == 0) {
-            fprintf(stderr, "func_8011E92C: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
+            fprintf(stderr, "Stg_step_animation_block: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
         }
         FT_CHECK(rejected[i] > 0);
     }
