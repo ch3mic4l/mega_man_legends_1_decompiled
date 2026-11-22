@@ -8,7 +8,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st05__func_80101A70(StgRec *);
+void st05__Title_setup_after_disc_load(StgRec *);
 #define REC 0x1f0000u
 #define TILE 0x137dc0u
 #define PTR 0x0bc7f0u
@@ -31,7 +31,7 @@ static long long hook(int kind, long long a, long long b, long long c) {
 }
 static void word(u8 *p, u32 v) { memcpy(p, &v, 4); }
 static void half(u8 *p, u16 v) { memcpy(p, &v, 2); }
-void functest_st05_func_80101A70(void) {
+void functest_st05_Title_setup_after_disc_load(void) {
     u8 saved_rec[0x180], saved_tile[0x40], saved_ptr[4], expected_rec[0x180], expected_tile[0x40];
     u8 saved_flag = ps1ram[TILE - 4];
     unsigned i, n;
@@ -45,7 +45,7 @@ void functest_st05_func_80101A70(void) {
         memcpy(ps1ram + REC, expected_rec, sizeof expected_rec);
         memcpy(ps1ram + TILE, expected_tile, sizeof expected_tile);
         calls = 0;
-        st05__func_80101A70((StgRec *)(ps1ram + REC));
+        st05__Title_setup_after_disc_load((StgRec *)(ps1ram + REC));
         FT_CHECK(calls == 7);
         FT_CHECK(ps1ram[TILE - 4] == 0);
         word(expected_rec + 0x14, 0);

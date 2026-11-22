@@ -547,9 +547,9 @@ void Stg_roamer_init(StgRec *obj) {
 }
 
 s32 Stg_drift_pick_weighted(StgRec *);
-s32 func_80107978(StgRec *);
+s32 Stg_roamer_check_hit(StgRec *);
 
-/* Mode slot 1 (per-frame step) of the roaming actor (st03 D_80116864): with group flag 0x04 runs func_80107978 (the pick filter),
+/* Mode slot 1 (per-frame step) of the roaming actor (st03 D_80116864): with group flag 0x04 runs Stg_roamer_check_hit (the pick filter),
  * then its f09 behaviour (D_80116870[f09]). When group flag 0x01 says the behaviour ended, picks the next f09 from the current one
  * (Stg_drift_pick_weighted on 1, func_80031824 frees it on 8) and clears the phase. Keeps a linked child 0x64 above it; counts
  * sub.fA down. */
@@ -558,7 +558,7 @@ void Stg_roamer_step(StgRec *rec) {
 
     sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: the tail from the record base */
     if (rec->sub.flags & 4) {
-        func_80107978(rec);
+        Stg_roamer_check_hit(rec);
     }
     PS1_FN(StgFn, D_80116864[3 + rec->f09])(rec); /* the handler table starts at D_80116870, entry 3 of D_80116864 */
     if (rec->sub.flags & 1) {
@@ -642,22 +642,17 @@ void Stg_roamer_release(StgRec *rec) {
 
 void func_80047148(void *, void *);
 
-/* Per frame: a switch on state. Case 0 sets state = 1 and initial sub and f4C/f4E values, spawns
- * up to 6 effect records with func_80031618() (kind 3, positions from f180[i]), sets bytes
- * +0xFB, +0x103, +0x107, +0x10B and +0x10F to -1, calls func_80047148(rec, f180) and falls into
- * case 1. Case 1 counts the halfword sub.f4 down: state = 2 when it reaches 0 or less, else sets
- * f46 from f4C. Case 2 steps sub.f6 (mod 4), calls func_8002FEA4, and tests func_8004B414(rec)
- * mask 0x1000 with pos.y lowered by 0x34 (restored afterwards): on a hit adds 1 to f0B, then
- * either sets state = 3 (f0B == 3) or state = 1 with f4C and f4E halved. Case 3 toggles f00 mask
- * 0x02, counts sub.f4 down and sets sub.flags mask 0x01 when it goes negative. */
-void func_8010593C(StgRec *rec) {
+/* Roaming actor behaviour f09 8 (st03 D_80116870 entry 8): the defeat. Spawns up to six kind-3 effects at the f180 points, then
+ * bounces (moved by f4C/f4E, both halved at each landing, hit mask 0x1000) until the third landing, blinks (f00 mask 0x02 toggled) for
+ * sub.f4 frames and sets group flag 0x01; Stg_roamer_step then frees the record. */
+void Stg_roamer_defeat(StgRec *rec) {
     StgSub *sub = (StgSub *)((u8 *)rec + 0x348); /* PS1-layout: the StgSub tail of the record */
     StgFx *fx;
     s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
     u32 left; /* codegen: one temporary per state, as the original has (a shared one takes another register) */
     u32 phase;
     u32 left3;
-    u16 y; /* NEEDED: `y` stays u16: as u32 it changes 2 differing lines */
+    u16 pos_y; /* NEEDED: `pos_y` stays u16: as u32 it changes 2 differing lines */
 
     switch (rec->state) {
     case 0:
@@ -708,9 +703,9 @@ void func_8010593C(StgRec *rec) {
             }
         }
         func_8002FEA4((u8 *)rec, 0, rec->f46 * 0x10, 0);
-        y = rec->pos.y - 0x34;
-        *(u16 *)&rec->pos.y = y;
-        rec->f20 = (u32)y << 16;
+        pos_y = rec->pos.y - 0x34;
+        *(u16 *)&rec->pos.y = pos_y;
+        rec->f20 = (u32)pos_y << 16;
         if (func_8004B414((u8 *)rec) & 0x1000) {
             rec->f0B++;
             if (rec->f0B == 3) {
@@ -724,9 +719,9 @@ void func_8010593C(StgRec *rec) {
                 sub->f4 = rec->f4E;
             }
         }
-        y = rec->pos.y + 0x34;
-        *(u16 *)&rec->pos.y = y;
-        rec->f20 = (u32)y << 16;
+        pos_y = rec->pos.y + 0x34;
+        *(u16 *)&rec->pos.y = pos_y;
+        rec->f20 = (u32)pos_y << 16;
         return;
     case 3:
         rec->f00 ^= 2;
@@ -925,21 +920,16 @@ void Stg_actor_chase_player(StgRec *rec) {
     }
 }
 
-/* Per frame: state 0 sets state = 1, f44 = 0xC, f66 = 0x18, fAC = 9 and the word at +0x37C to
- * 0x80000 (f0C nonzero) or 0x8000, then falls into state 1. State 1 sets mask 0x01 of the tail
- * flags and returns when mask 0x10 of them is clear. Otherwise, when the absolute turn toward
- * the player is below 0x10 and f80 is below the word at +0x37C (unsigned), it sets f09 = 7 (f0C
- * == 0) or 6, fAC = fAD, clears the halfword at +0x0A and returns. Else it turns f56 toward the
- * player, calls func_8002FEA4 and func_8004B414, sets pos.y from func_80048E6C and, when pos.y
- * is 0x11 or more above pos2.y, sets f09 = 0xC, clears the halfword at +0x0A and restores pos
- * and fix. A hit with mask 0x0F00 adds 0x800 to f56; otherwise, when sub.f2 & 0x1FF is 0, sets
- * f09 = 0xA and clears the halfword at +0x0A. */
-void func_8010616C(StgRec *rec) {
+/* Roaming actor behaviour f09 3 (st03 D_80116870 entry 3): walks toward the player (speed f44 0xC, turn f66 0x18). Near and facing
+ * them it starts f09 7 (Stg_roamer_leap_attack) or, with a child (f0C), f09 6 (Stg_roamer_launch_child); a drop of 0x11 or more ahead
+ * gives f09 0xC (Stg_roamer_jump_off_ledge), a wall (hit mask 0x0F00) turns it round, and 1 frame in 512 at random gives f09 0xA
+ * (Stg_roamer_hop_forward). */
+void Stg_roamer_approach_player(StgRec *rec) {
     PL_WORK *pl;
     StgTail348 *sub;
     s32 hit;
     s32 turn; /* s32 holding the s16 result: an s16 local costs a move in the abs */
-    s32 y;
+    s32 ground_y;
 
     sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: the tail of the record */
     pl = (PL_WORK *)D_800B51B0;
@@ -978,9 +968,9 @@ void func_8010616C(StgRec *rec) {
         rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos, rec->f56, rec->f66)) & 0xFFF;
         func_8002FEA4((u8 *)rec, rec->f44 * 0x10, 0, 0);
         hit = func_8004B414((u8 *)rec);
-        y = func_80048E6C((u8 *)rec);
-        rec->pos.y = y;
-        rec->f20 = (u32)y << 16;
+        ground_y = func_80048E6C((u8 *)rec);
+        rec->pos.y = ground_y;
+        rec->f20 = (u32)ground_y << 16;
         if (rec->pos.y - ((StgMove *)rec)->pos2.y >= 0x11) {
             rec->f09 = 0xC;
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
@@ -1096,23 +1086,17 @@ void Stg_roamer_launch_child(StgRec *rec) {
 }
 
 
-/* Per frame: first sets f350 = 0 when mask 0x02000000 of the word at +0x35C is set. Then a
- * switch on state. State 0 sets sub.f4 = 0xF, fAC = 0x15 and state = 1. State 1 counts sub.f4
- * down; when negative it sets state = 2, fAC = 0x18, f44 = 0xF, sub.f4 = 0xF and sub.f8 from
- * byte +0xA of the descriptor D_80098844[f02] points to, and falls into state 2. State 2 counts
- * sub.f4 down, clears f44 when that mask of the word at +0x35C is set, sets f46 from 8 - sub.f4,
- * calls func_8002FEA4 and func_8004B414; on a hit, mask 0x0F00 clears f44 and mask 0x1000 sets
- * sub.f4 = 0xF, sub.f8 = 0, fAC = 0x17 and state = 3. State 3 counts sub.f4 down (state = 4,
- * sub.f4 = 0x12, fAC = 0x23 when negative, else counts f44 down toward 0), calls func_8002FEA4
- * and func_8004B414, sets pos.y from func_80048E6C and restores pos and fix from pos2 and fix2
- * when pos.y is 0x11 or more above pos2.y. State 4 counts sub.f4 down and sets mask 0x01 of
- * sub.flags when negative. */
-void func_801065F8(StgRec *rec) {
+/* Roaming actor behaviour f09 7 (st03 D_80116870 entry 7): the leap attack. A crouch (animation 0x15, 15 frames), then a leap forward
+ * (speed f44 0xF, the vertical speed f46 = 8 - timer) carrying the attack value sub.f8 (byte 0xA of the kind record D_80098844[f02]);
+ * the landing (hit mask 0x1000) clears it and, after the recovery (animation 0x23), sets group flag 0x01. */
+void Stg_roamer_leap_attack(StgRec *rec) {
     StgTail348 *sub;
     s32 hit;
-    s16 y;
-    s32 d;
-    u16 t;
+    s32 ground_y;
+    s32 rise;
+    /* NEEDED (formlint): local `timer`: u16 -> u32: 3 differing lines. */
+    /* NEEDED (formlint): local `timer`: u16 -> s32: 3 differing lines. */
+    u16 timer;
 
     sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: the tail from the record base */
     if (*(u32 *)((u8 *)rec + 0x35C) /* PS1-layout: a word over f35C and f35E */ & 0x02000000) {
@@ -1125,9 +1109,9 @@ void func_801065F8(StgRec *rec) {
         rec->state = 1;
         /* fall through */
     case 1:
-        t = sub->f4 - 1;
-        sub->f4 = t;
-        if ((s32)((u32)t << 16) >= 0) {
+        timer = sub->f4 - 1;
+        sub->f4 = timer;
+        if ((s32)((u32)timer << 16) >= 0) {
             return;
         }
         rec->state = 2;
@@ -1141,10 +1125,10 @@ void func_801065F8(StgRec *rec) {
         if (*(u32 *)((u8 *)sub + 0x14) /* PS1-layout: a word over f35C and f35E */ & 0x02000000) {
             rec->f44 = 0;
         }
-        d = 8 - *(u16 *)&sub->f4;
-        rec->f46 = d * 4;
+        rise = 8 - *(u16 *)&sub->f4;
+        rec->f46 = rise * 4;
         /* the offset is the halfword that f46 receives, narrowed again for the call (the plain d * 0x40 differs) */
-        func_8002FEA4((u8 *)rec, rec->f44 * 0x10, (s16)(d * 4) * 0x10, 0);
+        func_8002FEA4((u8 *)rec, rec->f44 * 0x10, (s16)(rise * 4) * 0x10, 0);
         hit = func_8004B414((u8 *)rec);
         if (hit == 0) {
             return;
@@ -1161,9 +1145,9 @@ void func_801065F8(StgRec *rec) {
         rec->state = 3;
         return;
     case 3:
-        t = sub->f4 - 1;
-        sub->f4 = t;
-        if ((s32)((u32)t << 16) < 0) {
+        timer = sub->f4 - 1;
+        sub->f4 = timer;
+        if ((s32)((u32)timer << 16) < 0) {
             rec->state = 4;
             sub->f4 = 0x12;
             rec->fAC = 0x23;
@@ -1172,29 +1156,27 @@ void func_801065F8(StgRec *rec) {
         }
         func_8002FEA4((u8 *)rec, rec->f44 * 0x10, 0, 0);
         func_8004B414((u8 *)rec);
-        y = func_80048E6C((u8 *)rec);
-        rec->pos.y = y;
-        rec->f20 = (u32)y << 16;
+        ground_y = func_80048E6C((u8 *)rec);
+        rec->pos.y = ground_y;
+        rec->f20 = (u32)ground_y << 16;
         if (rec->pos.y - ((StgMove *)rec)->pos2.y >= 0x11) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         }
         return;
     case 4:
-        t = sub->f4 - 1;
-        sub->f4 = t;
-        if ((s32)((u32)t << 16) < 0) {
+        timer = sub->f4 - 1;
+        sub->f4 = timer;
+        if ((s32)((u32)timer << 16) < 0) {
             sub->flags |= 1;
         }
         return;
     }
 }
 
-/* Per frame: state 0 sets sub.f4 = 0xA, state = 1, fAC = 0x20, f350 = 0, clears mask 0x08 of
- * sub.flags and sets f110 = 7, then falls into state 1. State 1 counts sub.f4 down; when
- * negative sets sub.f4 = 0xA, fAC = 8 and f110 = 6 and falls into state 2. State 2 counts sub.f4
- * down again and, when negative, sets masks 0x09 of sub.flags. */
-void func_80106880(StgRec *rec) {
+/* Roaming actor behaviour f09 9 (st03 D_80116870 entry 9), which Stg_roamer_check_hit picks for a hit below the knock-back threshold:
+ * the flinch. Animation 0x20 for 10 frames, then 8 for 10 more (f110 7, then 6), then group flags 0x01 and 0x08. */
+void Stg_roamer_flinch(StgRec *rec) {
     StgSub *sub;
     s16 left1; /* s16 needed: s32 is 6 differing lines, 208 -> 204 B */
     s16 left2; /* s16 needed: s32 is 6 differing lines, 208 -> 200 B */
@@ -1230,18 +1212,15 @@ void func_80106880(StgRec *rec) {
 
 void func_8002FEA4(u8 *, s32, s32, s32);
 
-/* A step handler of a stage object (PS1-layout: the counters at +0x34C and +0x34E, the flag halfword at +0x348), phase byte +0xA. Phase 0 starts it: counter +0x34C = 4, animation
- * +0xAC = 0x21, the offset pair +0x44 / +0x46 = 0xD / -0x18, +0x110 = 7, flag bit 3 and the word +0x350 cleared, the heading +0x56 kept to 12 bits, and with +0xC set the linked
- * object (+0x380) is reset (+8 = 0, +0x64 = the heading, +0x9C = 0x20, +0xA0 = 0x10, +0xC cleared); it falls into phase 1. Phase 1 counts +0x34C down: while it stays
- * non-negative and below 2 the object moves (func_8002FEA4 with +0x44 / +0x46) and func_8004B414 runs; below zero the counter becomes 7, phase 2, animation 0x22. Phase 2 counts
- * down, sets +0x46 = (4 - counter) * 8, moves by +0x44 * 0x10 and a turned height, and reads func_8004B414's mask: bits 0xF00 clear +0x44, bit 0x1000 with the counter at or below 0
- * goes on to phase 3 (counter 0x12, animation 0x23). Phase 3 counts down and, once negative, sets flag bits 1 and 8 and +0x110 = 6. Every call sets record flag 2 and steps the
- * counter +0x34E mod 4; flag 2 is cleared again when the hit points +0x6E are at or below 0 and that counter is 0. */
-void func_80106950(StgRec *obj) {
+/* Roaming actor behaviour f09 0xA (st03 D_80116870 entry 10): a hop forward along the heading (speed f44 0xD, vertical speed f46 from
+ * -0x18) after a 4-frame hold, ending at the landing (hit mask 0x1000; animation 0x23) with group flags 0x01 and 0x08.
+ * Stg_roamer_check_hit picks it, turned away from the hit, as the knock-back from behind; Stg_roamer_approach_player picks it at
+ * random. */
+void Stg_roamer_hop_forward(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 hit;
-    s32 n;
-    s32 t;
+    s32 rise;
+    s32 timer;
 
     switch (obj->state) {
     case 0:
@@ -1275,11 +1254,11 @@ void func_80106950(StgRec *obj) {
             obj->state = 2;
             obj->fAC = 0x22;
     case 2:
-            t = (u16)sub->f4 - 1;
-            n = 4 - t;
-            sub->f4 = t;
-            obj->f46 = n * 8;
-            func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)n << 0x13) >> 0xC, 0);
+            timer = (u16)sub->f4 - 1;
+            rise = 4 - timer;
+            sub->f4 = timer;
+            obj->f46 = rise * 8;
+            func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)rise << 0x13) >> 0xC, 0);
             hit = func_8004B414((u8 *)obj);
             if (hit != 0) {
                 if (hit & 0xF00) {
@@ -1311,21 +1290,14 @@ void func_80106950(StgRec *obj) {
     }
 }
 
-/* Per frame: a switch on state, with sub.f4 as the timer. State 0 sets the starting values
- * (sub.f4 = 4, sub.f6 = sub.f8 = 0, state = 1, fAC = 0x25, f44 = -0xB, f46 = -0x18, f110 = 7,
- * clears sub.flags mask 0x08) and, when f0C is nonzero, sets f08, f64, f9C and fA0 on the record
- * at sub.u38.link and clears f0C. State 1 counts down, calling func_8002FEA4 and func_8004B414
- * when the count is 0 or 1, then moves to state 2 (fAC = 0x26, sub.f4 = 0xB). State 2 steps f46,
- * calls func_8002FEA4 and func_8004B414, clears f44 on a hit with mask 0x0F00 and, on a hit with
- * mask 0x1000 when sub.f4 <= 0, sets sub.f4 = 0x26, state = 3 and fAC = 0x27. States 3 and 4
- * count down (state 4: fAC = 0x28, sub.f4 = 0x11) and finally set sub.flags masks 0x01 and 0x08
- * and f110 = 6. After the switch, in every case: sets mask 0x02 of f00, steps sub.f6 modulo 4
- * and clears mask 0x02 of f00 when f6E <= 0 and sub.f6 is 0. */
-void func_80106BBC(StgRec *rec) {
+/* Roaming actor behaviour f09 0xB (st03 D_80116870 entry 11): a hop backward (speed f44 -0xB, vertical speed f46 from -0x18),
+ * releasing a carried child (f0C) first, ending at the landing (hit mask 0x1000; animations 0x25 to 0x28) with group flags 0x01 and
+ * 0x08. Stg_roamer_check_hit picks it, facing the hit, as the knock-back from the front. */
+void Stg_roamer_hop_back(StgRec *rec) {
     StgTail348 *sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: the tail from the record base */
-    s32 n;
+    s32 rise;
     s32 hit;
-    s32 t;
+    s32 timer;
 
     switch (rec->state) {
     case 0:
@@ -1360,11 +1332,11 @@ void func_80106BBC(StgRec *rec) {
             rec->state = 2;
             rec->fAC = 0x26;
         case 2:
-            t = (u16)sub->f4 - 1; /* codegen: the unsigned halfword load, no mask before the subtract (a u16 local masks it) */
-            n = 8 - t;
-            sub->f4 = t;
-            rec->f46 = n * 8;
-            func_8002FEA4((u8 *)rec, rec->f44 * 0x10, (s32)((u32)n << 19) >> 12, 0);
+            timer = (u16)sub->f4 - 1; /* codegen: the unsigned halfword load, no mask before the subtract (a u16 local masks it) */
+            rise = 8 - timer;
+            sub->f4 = timer;
+            rec->f46 = rise * 8;
+            func_8002FEA4((u8 *)rec, rec->f44 * 0x10, (s32)((u32)rise << 19) >> 12, 0);
             hit = func_8004B414((u8 *)rec);
             if (hit != 0) {
                 if (hit & 0xF00) {
@@ -1395,19 +1367,20 @@ void func_80106BBC(StgRec *rec) {
         break;
     }
     rec->f00 |= 2;
+    /* NEEDED (formlint): reread `sub->f6` x2 cached in a new local of the field's own type: 4 differing lines. */
     sub->f6 = (sub->f6 + 1) & 3;
     if (rec->f6E <= 0 && sub->f6 == 0) {
         rec->f00 &= 0xFD;
     }
 }
 
-/* Per-frame step of a stage object that slides out and then drifts under its own movement (six states in obj->state; the timer is tail->f4):
- * 0 sets up (timer 5, offset (8, -14)); 1 waits the timer out; 2 re-arms it (14) and slides the offset in (f46 = (7 - timer) * 2) until it
- * runs out; 3 moves the record by the offset (func_8002FEA4) and tests the hit mask (func_8004B414): 0xF00 zeroes the x offset, 0x1000 ends the
- * move, either to state 4 (timer 14, releases the linked object obj->f0C holds) or, when the low nibble of the tail's halfword at +2 is set,
- * straight to state 5; 4 and 5 count down and the last sets bit 0 of tail->flags. fAC is the animation index (0x10.. per step). */
-void func_80106E54(StgRec *obj) {
+/* Roaming actor behaviour f09 0xC (st03 D_80116870 entry 12), which Stg_roamer_approach_player picks at a drop ahead: jumps forward
+ * off the ledge (offset (8, -14), slid in over 14 frames) and moves until it lands (hit mask 0x1000; 0x0F00 stops the forward part),
+ * releasing a carried child, then sets group flag 0x01. */
+void Stg_roamer_jump_off_ledge(StgRec *obj) {
     StgTail348 *tail;
+    /* NEEDED (formlint): local `timer`: u16 -> u32: 3 differing lines. */
+    /* NEEDED (formlint): local `timer`: u16 -> s32: 3 differing lines. */
     u16 timer;
     s32 left;
     s32 hit_mask;
@@ -1461,6 +1434,7 @@ void func_80106E54(StgRec *obj) {
                     obj->state = 4;
                     obj->fAC = obj->fAC + 3;
                     if (obj->f0C != 0) {
+                        /* NEEDED (formlint): reread `tail->u38.link` x4 cached in a new local of the field's own type: 17 differing lines, size 608 -> 596 B. */
                         PS1_P(StgRec, tail->u38.link)->f08 = 0;
                         PS1_P(StgRec, tail->u38.link)->f64 = (obj->f56 + 0x800) & 0xFFF;
                         PS1_P(StgRec, tail->u38.link)->f9C = 0x20;
@@ -1497,12 +1471,10 @@ void func_80106E54(StgRec *obj) {
     }
 }
 
-/* Per frame: state 0 sets sub.f4 = 0xE, state = 1, f350 = 0 and fAC = 0xC. Then three timer
- * stages follow in a chain: when sub.f4 goes negative, state 1 sets sub.f4 = (sub.f2 & 0x1F) +
- * 8, state = 2, fAC = 0xD; state 2 sets sub.f4 = 7, state = 3, fAC = 0xE; state 3 sets mask 0x01
- * of sub.flags. After the switch, when mask 0x10 of sub.flags is set, sets f0D = 0 and mask 0x01
- * of sub.flags. */
-void func_801070B4(StgRec *rec) {
+/* Roaming actor behaviour f09 0xD (st03 D_80116870 entry 13): rests on the spot through three timed animations (0xC for 14 frames, 0xD
+ * for 8 to 39 at random, 0xE for 7), then sets group flag 0x01; group flag 0x10 cuts it short with f0D = 0. Stg_roamer_step repeats it
+ * f0D times. */
+void Stg_roamer_rest(StgRec *rec) {
     StgTail348 *sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
 
     switch (rec->state) {
@@ -1541,13 +1513,10 @@ void func_801071E0(StgRec *rec) {
     rec->f00 &= 0xFD;
 }
 
-/* Per frame: a switch on state. State 1 sets state = 2, fAC = 0x11, f00 mask 0x02, sub.f4 = 8,
- * sub.f8 = 0 and bytes +0x10B and +0x10F to -1, then falls into state 2, which counts sub.f4
- * down, subtracting 4 from pos.y each frame and setting state = 3, fAC = 0xA when it goes
- * negative. State 4 sets state = 5, fAC = 0x11 and sub.f4 = 8 and falls into state 5, which
- * counts sub.f4 down, adding 8 to pos.y each frame and, when it goes negative, sets state = 6
- * and clears mask 0x02 of f00. States 0 and 3 do nothing. */
-void func_801071F4(StgRec *rec) {
+/* Roaming actor behaviour f09 0x10 (st03 D_80116870 entry 16), driven from outside through its phase: phase 1 shows it (f00 mask 0x02)
+ * and rises 4 a frame for 8 frames (animation 0x11), stopping in phase 3; phase 4 drops it 8 a frame for 8 frames and hides it again
+ * in phase 6. Phases 0 and 3 wait. */
+void Stg_roamer_rise_and_drop(StgRec *rec) {
     StgTail348 *sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
 
     switch (rec->state) {
@@ -1588,15 +1557,12 @@ void func_801071F4(StgRec *rec) {
     }
 }
 
-/* A step handler of a stage object that carries a child object (PS1-layout: the group at +0x348, the link to the child at +0x380), phase byte +0xA. Phase 0 clears +0xD and takes a
- * child from func_80031518 (none: mode +9 = 0xF, phase cleared, +0xD = 1, return); the child gets byte +0 = 1, +8 = 4, +2 = 6 and +3 = 0x80; the object gets animation +0xAC = 0x30,
- * the counter +0x34C = 0xF, +0x350 = 0, the bytes +0x10B and +0x10F = -1 and record flag 2, and falls into phase 1. Phase 1 counts down: while non-negative the heading +0x56 turns
- * toward the player (func_80031BEC, limit 0x40), the height +0x16 drops by 4 (+0x20 follows in fixed point) and the child is set to the object's position with y less 0x64; once
- * negative the child is reset (+8 = 0, +0x64 = the heading, +0x9C = 0x18, +0xA0 = 8), +0xC cleared, the counter 8 and phase 2. Phase 2 counts down, then (animation 0x11, counter 8)
- * phase 3 counts down while the height +0x16 grows by 8 a frame; when it ends the mode +9 is 0xF, the phase cleared, +0xD = 1 and record flag 2 cleared. */
-void func_801072F4(StgRec *obj) {
+/* Roaming actor behaviour f09 0x11 (st03 D_80116870 entry 17): takes a child from the pool (func_80031518; none: f09 0xF) and lifts
+ * it, rising 4 a frame for 15 frames while turning toward the player with the child 0x64 above, then throws it along the heading
+ * (child f08 0, f9C 0x18, fA0 8) and drops back 8 a frame; ends in f09 0xF with f0D = 1. */
+void Stg_roamer_throw_child(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
-    s32 t;
+    s32 timer;
 
     switch (obj->state) {
     case 0:
@@ -1621,9 +1587,9 @@ void func_801072F4(StgRec *obj) {
         obj->f00 |= 2;
         /* fall through */
     case 1:
-        t = (u16)sub->f4 - 1;
-        sub->f4 = t;
-        if ((s16)t >= 0) {
+        timer = (u16)sub->f4 - 1;
+        sub->f4 = timer;
+        if ((s16)timer >= 0) {
             obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x40)) & 0xFFF;
             obj->pos.y -= 4;
             obj->f20 = (u32)(s32)obj->pos.y << 16;
@@ -1644,17 +1610,17 @@ void func_801072F4(StgRec *obj) {
         obj->state = 2;
         /* fall through */
     case 2:
-        t = (u16)sub->f4 - 1;
-        sub->f4 = t;
-        if ((s16)t < 0) {
+        timer = (u16)sub->f4 - 1;
+        sub->f4 = timer;
+        if ((s16)timer < 0) {
             obj->state = 3;
             obj->fAC = 0x11;
             sub->f4 = 8;
             /* fall through */
     case 3:
-            t = (u16)sub->f4 - 1;
-            sub->f4 = t;
-            if ((s16)t < 0) {
+            timer = (u16)sub->f4 - 1;
+            sub->f4 = timer;
+            if ((s16)timer < 0) {
                 obj->f09 = 0xF;
                 STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
                 obj->f0D = 1;
@@ -1673,17 +1639,10 @@ void func_801072F4(StgRec *obj) {
 extern u32 D_80138094;
 extern u32 D_801380A0[];
 void func_80030934(u8 *, u8 *, s32, s32);
-/* Per frame, with obj = the record at D_80138094. State 0 sets state = 1, fAC = 0x30, bytes
- * +0x10B and +0x10F to -1, sub.f4 = 0xF, f0D = 0, f350 = 0, mask 0x02 of f00, obj f09 = 5 and
- * clears obj's halfword at +0x0A, then falls into state 1. State 1 counts sub.f4 down; while it
- * is not negative it turns f56 toward the D_801380A0[f0E] record with func_80031BEC(..., 0x40),
- * subtracts 4 from pos.y, puts obj 0x50 above pos and copies f56 to obj, then returns. When
- * negative it sets state = 2, f0C = 0, sub.f4 = 8, obj f09 = 2, adjusts the target record's +0xC4/+0xC6
- * vector, calls func_80030934(obj, target, 0x18, 0) and clears mask 0x40 of f0F on the record at
- * D_801380A0[target f0D]; state 2 waits for sub.f4 < 0 (state = 3, fAC = 0x11, sub.f4 = 8);
- * state 3 adds 8 to pos.y each frame and, once sub.f4 is negative, sets f09 = 0xF, clears the
- * halfword at +0x0A, sets f0D = 1 and clears mask 0x02 of f00. */
-void func_8010758C(StgRec *rec) {
+/* Roaming actor behaviour f09 0x12 (st03 D_80116870 entry 18): as Stg_roamer_throw_child with the companion record D_80138094 in place
+ * of a pool child. It lifts it 0x50 above while turning toward the record D_801380A0[f0E], aims it there (func_80030934, speed 0x18)
+ * and drops back; ends in f09 0xF with f0D = 1. */
+void Stg_roamer_throw_companion(StgRec *rec) {
     StgRec *obj;
     StgSub *sub;
     StgRec *tgt;
@@ -1818,22 +1777,18 @@ s32 Stg_drift_pick_weighted(StgRec *rec) {
 extern SVECTOR D_80100244;
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
 
-/* Returns 1. Only when the low 24 bits of the word at +0x35C are nonzero and its mask 0x38000000
- * is set: when f6E <= 0 it clears mask 0x04 and sets mask 0x08 of sub.flags and takes step from
- * byte +9 of the D_80098844[f02] descriptor; when mask 0x08 of sub.flags is then set it adds
- * step to f352 and, if mask 0x20000000 of the +0x35C word is set, the new f352 (as s16) reaches
- * that byte, or pos.y differs from func_80048E6C(rec), it sets f09 = 0xA or 0xB and f56 from
- * func_80031198 toward the point at tail +0x1C (picked by mask 0x01 of the halfword at tail
- * +0x22) and clears tail fA; otherwise f09 = 9. Either way it then clears the halfword at +0x0A;
- * and f15E = 0x7FFF whenever the outer test passed. */
-s32 func_80107978(StgRec *rec) {
-    SVECTOR v = D_80100244;
+/* Hit check of the roaming actor, run by Stg_roamer_step while group flag 0x04 is set; returns 1. On damage this frame (the low 24
+ * bits of the +0x35C word, a kind in mask 0x38000000) with group flag 0x08 set it adds it to f352: a strong hit (0x20000000), f352
+ * reaching the knock-back threshold (byte 9 of D_80098844[f02]) or being off the ground gives f09 0xA (Stg_roamer_hop_forward) or 0xB
+ * (Stg_roamer_hop_back) by the side of the hit, else the flinch f09 9. Hit points at 0 or less clear flag 0x04 and set 0x08. */
+s32 Stg_roamer_check_hit(StgRec *rec) {
+    SVECTOR reference_pos = D_80100244;
     u32 flags = *(u32 *)((u8 *)rec + 0x35C); /* PS1-layout: a word over f35C and f35E */
     u32 step = flags & 0x00FFFFFF; /* the low 24 bits of the word: a step count, not an OT link */
-    u8 *s2 = (u8 *)rec + 0x348; /* PS1-layout: the tail group, which the compiler reaches through a register */
-    u32 n;
-    s32 a;
-    s16 m; /* narrow copy of the bearing, kept for the match (a separate register) */
+    u8 *tail = (u8 *)rec + 0x348; /* PS1-layout: the tail group, which the compiler reaches through a register */
+    u32 knock;
+    s32 bearing;
+    s16 bearing16; /* narrow copy of the bearing, kept for the match (a separate register) */
 
     if (step != 0) {
         if (flags & 0x38000000) {
@@ -1843,33 +1798,33 @@ s32 func_80107978(StgRec *rec) {
                 step = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9];
             }
             if (rec->sub.flags & 8) {
-                n = rec->f352 + step;
-                rec->f352 = n;
+                knock = rec->f352 + step;
+                rec->f352 = knock;
                 if ((*(u32 *)((u8 *)rec + 0x35C) & 0x20000000) /* PS1-layout */
-                    || (s16)n >= (s32)PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]
+                    || (s16)knock >= (s32)PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]
                     || rec->pos.y != func_80048E6C((u8 *)rec)) {
-                    if (*(u16 *)(s2 + 0x22) & 1) { /* PS1-layout */
-                        a = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)(s2 + 0x1C)); /* PS1-layout */
-                        m = a;
-                        if ((((rec->f56 - (s16)a) + 0x400) & 0xFFF) < 0x800) {
+                    if (*(u16 *)(tail + 0x22) & 1) { /* PS1-layout */
+                        bearing = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)(tail + 0x1C)); /* PS1-layout */
+                        bearing16 = bearing;
+                        if ((((rec->f56 - (s16)bearing) + 0x400) & 0xFFF) < 0x800) {
                             rec->f09 = 0xB;
-                            rec->f56 = m;
+                            rec->f56 = bearing16;
                         } else {
                             rec->f09 = 0xA;
-                            rec->f56 = (a + 0x800) & 0xFFF;
+                            rec->f56 = (bearing + 0x800) & 0xFFF;
                         }
                     } else {
-                        a = func_80031198(&v, (SVECTOR *)(s2 + 0x1C)); /* PS1-layout */
-                        m = a;
-                        if (((((s16)a - rec->f56) + 0x400) & 0xFFF) < 0x800) {
+                        bearing = func_80031198(&reference_pos, (SVECTOR *)(tail + 0x1C)); /* PS1-layout */
+                        bearing16 = bearing;
+                        if (((((s16)bearing - rec->f56) + 0x400) & 0xFFF) < 0x800) {
                             rec->f09 = 0xA;
-                            rec->f56 = m;
+                            rec->f56 = bearing16;
                         } else {
                             rec->f09 = 0xB;
-                            rec->f56 = (a + 0x800) & 0xFFF;
+                            rec->f56 = (bearing + 0x800) & 0xFFF;
                         }
                     }
-                    ((StgSubTail *)s2)->fA = 0; /* PS1-layout */
+                    ((StgSubTail *)tail)->fA = 0; /* PS1-layout */
                 } else {
                     rec->f09 = 9;
                 }

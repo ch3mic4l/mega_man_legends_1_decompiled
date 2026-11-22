@@ -189,7 +189,7 @@ s32 func_8003648C(void *, u8 *);
 void func_80047228(void *, void *, s32);
 s32 Stg_turn_pick_weighted(StgRec *);
 s32 func_801041B0(StgRec *);
-/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of func_80104BE4 with the state handler row D_8011BEA8): group flag 4
+/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_update with the state handler row D_8011BEA8): group flag 4
  * of +0x10 follows func_8003648C on the group's +0x24 unless record flag bit 5 of +3; group flag bit 1 runs func_801041B0; the handler runs; group flag bit 0 (state
  * done) picks the next state (1: from +0xE; 6: 5 below +0x6E < 0x33, else 9 with group flag 0x10, else Stg_turn_pick_weighted; any other: 9 or Stg_turn_pick_weighted), clears +0xA, flag
  * bit 6 of +3 and the group flag. Counts the group halfwords +0x34, +0x36, +0xA down; with group flag 0x40 counts +0x38 down and on underflow starts an effect record
@@ -245,7 +245,7 @@ void func_80104864(ObjHdr *h);
 void Stg_kind_actor_init(StgRec *actor);
 extern u32 D_8011BF38[];
 void func_80047148(void *, void *);
-void func_80104BE4(StgRec *rec);
+void Stg_kind_actor_update(StgRec *rec);
 void Stg_kind_actor_release(StgRec *rec);
 void Stg_kind_actor_fall(StgRec *rec);
 extern u32 D_8011C000[];
@@ -427,13 +427,11 @@ void Stg_actor4e0_wait_for_flag(StgRec *obj) {
     }
 }
 
-/* A state handler of the +0x4E0 actor slot (PS1-layout; byte +0xA is the phase, 0 and 1 are one run): phase 0 sets the animation 1, picks the counters +0x4E4 and +0x4E6
- * (10, or 5 when bit 0 of the random halfword +0x4E2 is set: the "fast" flag), the turn step +0x51A (-0x200, or 0x200 by bit 1 of it, doubled when bit 0 is set) and clears +0x4E8;
- * phase 1 counts +0x4E4 down and, at or below 0, moves to phase 2 with the byte +0xB stepped and +0x4E4 = 8, turning the angle +0x518 by the step; phase 2 counts
- * +0x4E4 down and, once negative, raises group flag 1 when +0xB is at least 4 and the scene flag is set, and returns to phase 1 with the counter +0x4E6. Whatever the
- * phase, when the scene flag (record bit 7 of +3, or the flag in +0x51C) is set and the record is within 0x1FFFF or has a damage word, it goes to state 4, phase 0,
- * and takes the animation back from +0xAD. */
-void func_8010AE00(StgRec *obj) {
+/* Entry 1 of the f09 table of the +0x4E0 actor (st00 D_8011C184; entry 0 Stg_actor4e0_wait_for_flag): looks around on the spot. It
+ * turns its angle +0x518 by 0x200 a frame either way (twice that, and shorter runs, when bit 0 of the random +0x4E2 is set) for 10 or
+ * 5 frames, pauses 8 and repeats; after four turns it is done (group flag 1) when f03 mask 0x80 or the scene flag is set. With
+ * either set, a close player (f80 <= 0x1FFFF) or a hit sends it to f09 4 (Stg_actor4e0_drop_and_land). */
+void Stg_actor4e0_look_around(StgRec *obj) {
     StgLiftSub *sub = LIFT_SUB(obj);
     s32 fast;
     /* u16 kept: widening `count` to u32/s32 gives 5 differing lines (formlint) */

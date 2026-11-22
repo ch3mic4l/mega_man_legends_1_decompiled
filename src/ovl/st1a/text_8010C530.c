@@ -724,12 +724,11 @@ void Stg_actor_init(StgRec *actor) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_actor_init);
 #endif
 
-/* Per-frame step of a stage object (its kind is not known; the mode handlers are the table D_80131E5C, indexed by f09): saves the position, fixed-point position and rotation
- * (pos2, fix2, rot2), sets the colour halfword f15E to 0x4210 and copies the animation number fAC to fAD (the previous one), then runs Stg_take_hit_stun_threshold. Unless f08 is 2 it
- * steps the chase record at +0x348 (StgChase348: func_8003648C, result stored in hit at +0x358), calls the mode handler, restarts the animation when fAC changed (func_800322A8; the plain tick
- * func_80032488 otherwise), runs Stg_ground_check_flags and func_8010DD24 and, with f00 bit 1 set, draws the object (func_8002C8CC).
- * The same function as st14's func_8010B840 (identical asm: tools/families.py). */
-void func_8010D914(StgRec *rec) {
+/* Mode slot 1 of the actor (st1a D_80131E44; slot 0 Stg_actor_init): the per-frame update. Saves pos/fix/rot to pos2/fix2/rot2, sets
+ * f15E to 0x4210 and keeps fAC and f74, runs Stg_take_hit_stun_threshold and, unless f08 is 2, stores the func_8003648C chase result
+ * at +0x358 and runs the f09 state D_80131E5C[f09], then steps the animation, checks the ground (Stg_ground_check_flags) and queues
+ * the shadow (func_8002C8CC, 0x78) when f00 bit 1 is set. */
+void Stg_actor_update(StgRec *rec) {
     StgMove *mv = (StgMove *)rec; /* PS1-layout */
     StgChase348 *tail = (StgChase348 *)((u8 *)rec + 0x348); /* PS1-layout; D7 ruling: a typed sub-record, two field uses (chase, hit) */
 
@@ -1253,14 +1252,13 @@ typedef struct {
 } StgGrp348;
 PS1_LAYOUT(StgGrp348, 0x38);
 
-/* The per-frame step of an object of the stage 9 / stage 26 overlay that walks on the ground: copies the motion block, keeps the animation number and the state
- * byte, picks a random halfword into the group at +0x348 (+0x34A), calls its handler D_80131E98[f08], makes the 16.16 position from the halfword one, tests the record at
- * +0x388 (flag 0x20 of the group), restarts the animation when fAC changed or advances it (func_80032488), reads the ground height (func_80048E6C) and, with
- * f74 == 0, follows it: farther than 0x100 from the ground clears f03, below it rises by 0x28 a frame up to it, else sits on it. At the end the group's effect
- * requests are issued (flag 1: the 0x6E effect; flag 2 moves the point 100 units along the heading and issues the 0x50 effect) and their request words are cleared. */
-void func_8010E6A8(ObjHdr *h) {
-    StgRec *obj = (StgRec *)h; /* the table D_8012D62C calls it with the object header */
-    StgGrp348 *g;
+/* Per-frame run of a ground object (the single entry of D_8012D62C; identical asm to st09 and st13 Stg_ground_obj_run): saves the
+ * motion block, runs D_80131E98[f08] (entry 0 Stg_ground_obj_init), updates the animation, follows the ground height while f74 is 0
+ * (more than 0x100 off clears f03; below it, rises 0x28 a frame) and queues a shadow (func_8002C8CC); with flag 1 / 2 of the group at
+ * +0x348 it starts the 0x6E effect at f180[0] and the 0x50 effect 100 units ahead, then clears both request words. */
+void Stg_ground_obj_run(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr; /* the table D_8012D62C calls it with the object header */
+    StgGrp348 *grp;
     s32 ground;
 
     obj->fAD = obj->fAC;
@@ -1271,14 +1269,14 @@ void func_8010E6A8(ObjHdr *h) {
     obj->f15E = 0x4210;
     STG_SET_BYTE_PAIR_HALF(obj->sub.f2, obj->sub.cnt, rand());
     PS1_FN(StgFn, D_80131E98[obj->f08])(obj);
-    g = (StgGrp348 *)((u8 *)obj + 0x348); /* PS1-layout: the group at +0x348, viewed as StgGrp348 */
+    grp = (StgGrp348 *)((u8 *)obj + 0x348); /* PS1-layout: the group at +0x348, viewed as StgGrp348 */
     ((StgMove *)obj)->fix.x = (u32)obj->pos.x << 16;
     ((StgMove *)obj)->fix.y = (u32)obj->pos.y << 16;
     ((StgMove *)obj)->fix.z = (u32)obj->pos.z << 16;
     if (func_8003648C((u8 *)obj + 0x388 /* PS1-layout: the 0x10-byte chase record at +0x388..+0x397, wider than f388 */, (u8 *)obj) != 0) {
-        g->flags |= 0x20;
+        grp->flags |= 0x20;
     } else {
-        g->flags &= 0xFFDF;
+        grp->flags &= 0xFFDF;
     }
     if (obj->fAD != (u8)obj->fAC) { /* (u8) kept on fAC (fAD is an u8 already): without it 22 differing lines, 828 -> 836 B */
         func_800322A8((u8 *)obj, (u8)obj->fAC, 0); /* (u8) kept: without it 6 differing lines, 828 -> 836 B */
@@ -1301,17 +1299,17 @@ void func_8010E6A8(ObjHdr *h) {
         }
     }
     func_8002C8CC((u8 *)obj, 0x80, 0x200, 0);
-    if (g->flags & 1) {
-        *(SVECTOR *)((u8 *)g + 0x18) = obj->f180[0]; /* PS1-layout: the vector vx..vw */
-        func_800341BC((u8 *)g + 0x18 /* PS1-layout: the vector vx..vw */, 0x6E, 0, 0x8000, obj->f01, (u8 *)g + 0x20 /* PS1-layout: f20 and the word after it */, g->f10 | 0x04880000, 0x800000, 0);
-        if (g->flags & 2) {
-            g->vx += (rsin(obj->f56 + 0x800) * 100) >> 12;
-            g->vz += (rcos(obj->f56 + 0x800) * 100) >> 12;
-            func_800341BC((u8 *)g + 0x18 /* PS1-layout: the vector vx..vw */, 0x50, 0, 0x8000, obj->f01, (u8 *)g + 0x30 /* PS1-layout: f30 and the word after it */, g->f14 | 0x04880000, 0x800000, 0);
+    if (grp->flags & 1) {
+        *(SVECTOR *)((u8 *)grp + 0x18) = obj->f180[0]; /* PS1-layout: the vector vx..vw */
+        func_800341BC((u8 *)grp + 0x18 /* PS1-layout: the vector vx..vw */, 0x6E, 0, 0x8000, obj->f01, (u8 *)grp + 0x20 /* PS1-layout: f20 and the word after it */, grp->f10 | 0x04880000, 0x800000, 0);
+        if (grp->flags & 2) {
+            grp->vx += (rsin(obj->f56 + 0x800) * 100) >> 12;
+            grp->vz += (rcos(obj->f56 + 0x800) * 100) >> 12;
+            func_800341BC((u8 *)grp + 0x18 /* PS1-layout: the vector vx..vw */, 0x50, 0, 0x8000, obj->f01, (u8 *)grp + 0x30 /* PS1-layout: f30 and the word after it */, grp->f14 | 0x04880000, 0x800000, 0);
         }
     }
-    g->f20 = 0;
-    g->f30 = 0;
+    grp->f20 = 0;
+    grp->f30 = 0;
 }
 
 /* Initialiser: clears f54, f58, f64, f66 and f74/f75, sets bit 1 of f00 and f56 from f0C, calls func_8002F9C4, sets f158, f15A and f15C to

@@ -1236,6 +1236,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane3 | m7-stgpair1 r1 (from 61727f0519): naming pass on stage families of 2 or 3 copies (`src/ovl/st*`, MATCHING first, largest first); each family named is listed in `docs/naming.md` section "m7-stgpair1 r1"; sections other lanes hold are skipped | r1 done 2026-11-21: 66 families named (139 functions; 137 after m7-stgpair1fix r1, 73,816 B), MATCHING only; the list is in `docs/naming.md` |
 | lane3 | m7-stgpair1fix r1 (from 844c36505e): fix round of m7-stgpair1 (st13/st14 burst copies back to address names, naming rows, PC comments) | done, in review; farm test: lane tip (orchestrator) |
 | lane3 | m7-stgpair2 r1 (from 3d040df6c5): naming pass on stage families of 2 or 3 copies continued (`src/ovl/st*`, MATCHING first, largest first); each family named is listed in `docs/naming.md` section "m7-stgpair2 r1"; sections other lanes hold are skipped | r1 done 2026-11-21: 27 families named (56 functions, 26,944 B), MATCHING only; the list is in `docs/naming.md` |
+| lane3 | m7-stgpair3 r1 (from 12a31cc8be): naming pass on stage families of 2 or 3 copies continued (`src/ovl/st*`, MATCHING first, largest first); each family named is listed in `docs/naming.md` section "m7-stgpair3 r1"; sections other lanes hold are skipped | r1 done 2026-11-21: 21 families named (46 functions, 24,788 B), MATCHING only; the list is in `docs/naming.md` |
 | farmhits (lane1) | m7-stgsingle8 r1: st05/text_801060D4.c 801060D4 and st05/text_8012AB24.c 8012AB24 scene steps | in review: 801060D4; released 8012AB24 |
 | farmhits (lane1) | m7-stgsingle8 r1: st08/text_8010B248.c 8010C784 thrown trial object step and its PC fixture | in review: names and references in task report |
 | farmhits (lane1) | m7-stgsingle8 r1: st0b/text.c 80101070 Lake Jyun entry request and its declarations | released: naming deferred, see task report |
@@ -1264,7 +1265,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle8 r1: st05 `text_80113E6C.c` 80115E98 exit selector and its declaration and wrapper | released: naming deferred, see task report |
 | farmhits (lane1) | m7-stgsingle8 r1: st05 `text_80116F7C.c` 80118460 hop step, and st0b `text_8010A110.c` 80112F18 trail step | in review: names and references in task report |
 | farmhits (lane1) | m7-stgsingle8 r1: st05 `text_8011A194.c` 8011E92C animation-block step and its fixture references | released: naming deferred, see task report |
-| farmhits (lane1) | m7-stgsingle8 r1: comment cross-references to stage 05 `80112444` in st0c, st10 and st11 `text.c` and stage 03 `80110148` in st05 `text_8012B314.c`; leave sibling forms intact | in review: names and references in task report |
+| farmhits (lane1) | m7-stgsingle8 r1: comment cross-references to stage 05 `80112444` in st0c, st10 and st11 `text.c` and stage 03 `80110148` in st05 `text_8012B314.c`; leave sibling forms intact | done: merged in t222 |
 | farmhits (lane1) | m7-stgsingle8 r1: st0b text_8010A110.c 80112D10 trail initializer and reference comments | in review: names and references in task report |
 | farmhits (lane1) | m7-stgsingle8 r1: st0a text_8010F1F0.c 80111118, 801112C0 and 801113CC Woods object steps, and their references | in review: names and references in task report |
 | farmhits (lane1) | m7-stgsingle8 r1: st04 text_801061D8.c 8010754C and 80106E84 sentinel waypoint and pose steps, and their decl lines in text_801094D8.c, text_8010A044.c and text_8010A32C.c | in review: 8010754C; released 80106E84 |
@@ -1591,7 +1592,32 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle11 r1: st17 `text_8010702C.c` text cursors 801074B8 and 80108504 and their callers; `text_80109334.c` cursor 801098F4 and its call; PC wrapper and double entries for all three | in progress |
 | lane4 | m7-stgsingle11 r1: st17 text_8010C36C.c kind 7 drift work record and callbacks 80111D54, 80111E80, 80111F2C and 80111FCC outside the farmhits point and timer sections | in progress |
 | lane4 | m7-stgsingle11 r1: st14 text_8010CB98.c D_80115ED8 kind 0x28 effect callbacks 80111FF4 and 801121D0, and their 801123AC helper | in progress |
-
+| farmhits (lane1) | m7-stgsingle12 r1: st05 text_8011A194.c St05_select_actor_response and text_80113E6C.c St05_select_actor_exit_direction and St05_select_adjacent_route_exit locals | in review: local names only |
+| farmhits (lane1) | m7-stgsingle12 r1: st06 text_80117290.c 8011AD8C texture scroll initialization | in review: names and evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle12 r1: st05 text_8011A194.c 801267B0 timed effect and its st05 declarations, configure_pc.py and PC wrapper | released: lane6 overlap |
+| farmhits (lane1) | m7-stgsingle12 r1: st00 text_80111718.c 80114E98, 80115480, 801155A4 and 801156C8 scene opcodes and text_80118B1C.c declaration | in review: names and evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle12 r1: st06 text_801142A8.c 8011661C orbit step, text_80107B94.c 80107F24 player cue and text_8011FE3C.c 801215CC quad initialization | in review: names and evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle12 r1: st05 text_8012B314.c 8012B680 trial player placement and its text_8012BD2C.c caller and PC references | in review: names and evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle12 r1: st05 text.c 80101A70 title post-load setup, same-unit caller and PC fixture | in review: names and evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle12 r1: st0b text_8010A110.c 8010C264 paired shot step and text_80101270.c 80106F6C forward burst, same-unit callers and PC references | released: declaration mismatch and unresolved group view |
+| farmhits (lane1) | m7-stgsingle12 r1: st00 text_80111718.c 8011466C and 80114FE0 scene prompts and text_80118B1C.c declarations | in review: names and evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle12 r1: st05 text.c 80100C9C title actor and player cues | in review: names and evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle12 r1: st05 text_8010AECC.c 8010B9E4 actor animation pair | in review: names and evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle12 r1: st06 text_80103438.c 80103CD8 timed actor mode cues and include/ovl/st06_decls.h declaration | in review: names and evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle12 r1: st00 text_80111718.c 801145F4, 80114A34 stream cues and 80114774, 80114838 prompts, with text_80118B1C.c declarations | in review: names and evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle12 r1: st06 text_80103438.c 80103B0C actor modes and 8010478C, 8010483C, 801048C4, 80105070 message cues, with st06_decls.h declarations | in review: names and evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle12 r1: st05 text.c 80100BDC and 801024FC title player and actor placement cues | in review: names and evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle12 r1: st05 text.c 80100B5C, 80102374, 801023AC, 8010249C and 80101ED0 title cues, and the matching declaration rows only in text_801060D4.c, text_8010AECC.c, text_8010C8A0.c, text_80110214.c, text_80110D38.c, text_80111F80.c, text_80113E6C.c, text_80116F7C.c, text_8011A194.c, text_8012AB24.c, text_8012B314.c and text_8012BD2C.c | in review: names and evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle12 r1: st06 text_80106618.c 80106780 license scene player placement and the matching st06_decls.h declaration | in review: names and evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle12 r1: st0d text.c 80101A60 lake departure and 801019B4 scene finish | in review: 80101A60 named; 801019B4 released to the shared scene family |
+| farmhits (lane1) | m7-stgsingle12 r1: st05 text.c 801011A0 and 80101228 title messages, 80102E3C intro scene finish and 801024FC placement comment | in review: names and evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle12 r1: st05 text_80110214.c 8011061C and 8011070C scene actor counter ramps | in review: names and evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle12 r1: st05 text.c 8010127C, 801021D4, 80103560, 80103610 and 80103744 title and intro cues plus their exact declarations in the existing st05 caller files | in review: names and evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle12 r1: st05 text.c 80103660 and 801036C8 intro spawn cues and their declaration rows in the existing st05 caller files | in review: names and evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle12 r1: st0b text_80101270.c 8010255C scene finish | in review: names and evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle12 r1: st05 text.c 801016F0 Tron and Paprika spawner, its exact declaration rows and the call in text_801060D4.c | in review: names and evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle12 r1: st06 text_80103438.c 80103A8C scene actor swap and its declaration | in review: names and evidence in docs/naming.md |
+| farmhits (lane1) | m7-stgsingle12 r1: st05 title cue declaration identifiers for 801011A0 and 80101228 in text_801060D4.c, text_8010AECC.c, text_8010C8A0.c, text_80110214.c, text_80110D38.c, text_80111F80.c, text_80113E6C.c, text_80116F7C.c, text_8011A194.c, text_8012AB24.c, text_8012B314.c and text_8012BD2C.c | in review: declarations follow the two names in docs/naming.md |
 
 ## Coordination point: `game_80037534.c`
 

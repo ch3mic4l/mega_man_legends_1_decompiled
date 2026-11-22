@@ -184,7 +184,7 @@ s32 func_8003648C(void *, u8 *);
 void func_80047228(void *, void *, s32);
 s32 Stg_turn_pick_weighted(StgRec *);
 s32 func_801041B0(StgRec *);
-/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of func_80104BE4 with the state handler row D_8011BEA8): group flag 4
+/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_update with the state handler row D_8011BEA8): group flag 4
  * of +0x10 follows func_8003648C on the group's +0x24 unless record flag bit 5 of +3; group flag bit 1 runs func_801041B0; the handler runs; group flag bit 0 (state
  * done) picks the next state (1: from +0xE; 6: 5 below +0x6E < 0x33, else 9 with group flag 0x10, else Stg_turn_pick_weighted; any other: 9 or Stg_turn_pick_weighted), clears +0xA, flag
  * bit 6 of +3 and the group flag. Counts the group halfwords +0x34, +0x36, +0xA down; with group flag 0x40 counts +0x38 down and on underflow starts an effect record
@@ -240,7 +240,7 @@ void func_80104864(ObjHdr *h);
 void Stg_kind_actor_init(StgRec *actor);
 extern u32 D_8011BF38[];
 void func_80047148(void *, void *);
-void func_80104BE4(StgRec *rec);
+void Stg_kind_actor_update(StgRec *rec);
 void Stg_kind_actor_release(StgRec *rec);
 void Stg_kind_actor_fall(StgRec *rec);
 extern u32 D_8011C000[];
@@ -559,7 +559,7 @@ PS1_LAYOUT(StgRow, 0x10);
 extern u32 D_8011CC9C[];
 void func_80114460(StgRec *rec);
 /* A 0x10-byte entry of a stage object's table (PS1-layout; the dispatch of func_80114504 steps by 0x10 and passes it): the opcode and a byte, the offsets from
- * the record's position, then the extents, the state byte the handlers keep at +8 (func_801145F4 and func_8011466C read and set it through the byte pointer)
+ * the record's position, then the extents, the state byte the handlers keep at +8 (St00_step_scene_flag_610_stream_cue and St00_step_scene_flag_610_prompt read and set it through the byte pointer)
  * and seven bytes nothing here reads. */
 typedef struct {
     u8 f0, f1;
@@ -575,22 +575,22 @@ void func_80114504(StgRec *rec);
 void func_801145D4(StgRec *h);
 s32 func_801159F8(StgRec *, u8 *);
 void func_8001D648(u32);
-void func_801145F4(StgRec *rec, u8 *ent);
+void St00_step_scene_flag_610_stream_cue(StgRec *rec, u8 *entry);
 s32 func_80053A08(s32, s32);
 void func_8002EE90(s32, s32);
 extern u32 D_80098A58;
 extern u8 D_800B526D;
-void func_8011466C(StgRec *rec, u8 *ent);
-void func_80114774(StgRec *rec, u8 *ent);
-void func_80114838(StgRec *rec, u8 *ent);
+void St00_step_scene_flag_610_prompt(StgRec *rec, u8 *entry);
+void St00_step_scene_flag_612_prompt(StgRec *rec, u8 *entry);
+void St00_step_scene_flag_613_prompt(StgRec *rec, u8 *entry);
 void St00_step_scene_flag_614_prompt(StgRec *rec, u8 *ent);
-void func_80114A34(StgRec *rec, u8 *ent);
+void St00_step_scene_flag_615_stream_cue(StgRec *rec, u8 *entry);
 extern u8 D_8009F108[];
 void Stg_step_area_clear_dialog(StgRec *rec, u8 *ent);
 void St00_step_scene_flag_616_prompt(StgRec *rec, u8 *ent);
 void St00_step_scene_flag_617_prompt(StgRec *rec, u8 *ent);
-void func_80114E98(StgRec *rec, u8 *ent);
-void func_80114FE0(StgRec *rec, u8 *ent);
+void St00_step_scene_flag_618_pose_prompt(StgRec *actor, u8 *entry);
+void St00_step_scene_flag_619_prompt(StgRec *rec, u8 *entry);
 void St00_step_scene_flag_61A_prompt(StgRec *rec, u8 *ent);
 void St00_step_scene_flag_61B_prompt(StgRec *rec, u8 *ent);
 void St00_step_scene_flag_61C_prompt(StgRec *rec, u8 *ent);

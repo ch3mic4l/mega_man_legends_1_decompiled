@@ -57,8 +57,8 @@ proposals (Capcom style, `docs/naming.md`); `include/plwork.h` is not renamed he
 | +0x208..0x20B | +0x450..0x453 | `buster_part[3]` | The equipped buster parts, each part flag − 0x4FF (0 empty): two slots, three with flag 0x526. The fourth byte is saved with them but not summed | `Buster_levels_rebuild` (`game_8005ECE0.c:1273`) |
 | +0x20C | +0x454 | (`f454`, existing) | The owned parts list, part flag − 0x4FF in the first free byte | `func_8001DA8C`, `func_8001DCD0` |
 | +0x22C + 8k | +0x4F4 + 8k | `slot[k]` | 16 eight-byte slots: four levels (bytes 0..3) index halfwords 0..3 of the rows of `D_80089EAC[k]`; the s16 at +6 is the slot's energy, filled to halfword 1 (`func_80037534`); shl_0d counts it down unless it is 0x7FFF | `func_80037534`..`func_80037664` (`game_80037534.c`); shl_0d `text.c:112` |
-| +0x234 | +0x4FC | `buster_attack` | Slot 1 level 0: shot damage (halfword 0 of the buster rows), also the shot colour | shl_0a `text.c:230`; `func_800437F8` (`game_800426F8.c:574`) |
-| +0x236 | +0x4FE | `buster_speed` | Slot 1 level 2: the shot speed (`D_80097DD4[level]` scales the velocity) | `func_800437F8` |
+| +0x234 | +0x4FC | `buster_attack` | Slot 1 level 0: shot damage (halfword 0 of the buster rows), also the shot colour | shl_0a `text.c:230`; `Projectile_init_homing` (`game_800426F8.c:574`) |
+| +0x236 | +0x4FE | `buster_speed` | Slot 1 level 2: the shot speed (`Projectile_homing_speed_table[level]` scales the velocity) | `Projectile_init_homing` |
 | +0x235, +0x237 | +0x4FD, +0x4FF | (unnamed) | Slot 1 levels 1 and 3, rebuilt with the other two | `Buster_levels_rebuild` |
 
 The four buster levels are rebuilt by `Buster_levels_rebuild` whenever the parts change: the sum of bytes +4..+7 of each equipped

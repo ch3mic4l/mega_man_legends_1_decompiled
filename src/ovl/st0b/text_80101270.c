@@ -802,23 +802,19 @@ void func_801024DC(StgRec *h) {
     func_8001F070();
 }
 
-/* Switch on f05. Case 0 increments f05. Case 1, only when D_80098A72 is 0, calls
- * func_8002EE90(0x56, 0x80), func_8003697C() (only when mask 0x01 of state is set), func_8001F158,
- * func_80042314(player), sets D_800A395C to 1, calls func_80039820 and Cd_enqueue_2(0, 1, 0), then
- * increments f05. Case 2 stores constants into the D_800C3560 to D_800C3571 globals, clears the
- * player f76 and D_800C1B93, sets mask 0x03 of the player f00, calls func_8001DCD0(0x1F) and
- * clears f00 of the record. */
-void func_8010255C(StgRec *r) {
-    PL_WORK *pl;
+/* Finish the scene after the CD cue and restore player control.
+ * Request st0d entry 2 and retire the scene controller. */
+void St0b_finish_scene_and_request_boat_shop(StgRec *scene) {
+    PL_WORK *player;
 
-    switch (r->f05) {
+    switch (scene->f05) {
     case 0:
-        r->f05 = r->f05 + 1;
+        scene->f05 = scene->f05 + 1;
         return;
     case 1:
         if (D_80098A72 == 0) {
             func_8002EE90(0x56, 0x80);
-            if (r->state & 1) {
+            if (scene->state & 1) {
                 func_8003697C();
             }
             func_8001F158();
@@ -826,7 +822,7 @@ void func_8010255C(StgRec *r) {
             D_800A395C = 1;
             func_80039820();
             Cd_enqueue_2(0, 1, 0);
-            r->f05 = r->f05 + 1;
+            scene->f05 = scene->f05 + 1;
             return;
         }
         return;
@@ -844,10 +840,10 @@ void func_8010255C(StgRec *r) {
         D_800C3570 = 2;
         ((PL_WORK *)D_800B51B0)->f76 = 0;
         D_800C1B93[0] = 0;
-        pl = (PL_WORK *)D_800B51B0;
-        pl->f00 |= 3;
+        player = (PL_WORK *)D_800B51B0;
+        player->f00 |= 3;
         func_8001DCD0(0x1F);
-        r->f00 = 0;
+        scene->f00 = 0;
         break;
     }
 }

@@ -2333,29 +2333,29 @@ s32 Map_part_collide(s16 *box, u32 type, s32 res) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_part_collide);
 #endif
 
-/* Wall box slots 0 and 1 subtract the scratchpad offsets in place and test
- * the point from the scratchpad. Returns 0 outside. Inside, stores the
- * box bounds and returns 1 plus the comparison bits for the two diagonals. */
+/* Wall callbacks 0 and 1 offset the box in place, then test the scratchpad point
+ * against its strict X/Z bounds. Returns 0 outside. Inside, saves the bounds
+ * in the scratchpad and returns 1 plus the comparison bits for two diagonals. */
 s32 func_8004E304(s16 *box, s32 unused_type) {
-    s32 x0, x1, y0, y1;
-    s32 point_x, point_y;
+    s32 min_x, max_x, min_z, max_z;
+    s32 point_x, point_z;
     s32 diagonal_bits;
     s16 *scratch = MEMMAP_PTR(SCRATCHPAD(0)); /* the head reads through one base, as the asm schedules them */
 
-    x0 = box[0] -= scratch[0x126 / 2];
-    x1 = box[1] -= scratch[0x124 / 2];
-    y0 = box[2] -= scratch[0x12A / 2];
-    y1 = box[3] -= scratch[0x128 / 2];
+    min_x = box[0] -= scratch[0x126 / 2];
+    max_x = box[1] -= scratch[0x124 / 2];
+    min_z = box[2] -= scratch[0x12A / 2];
+    max_z = box[3] -= scratch[0x128 / 2];
     point_x = scratch[0xC0 / 2];
-    if (x0 < point_x && point_x < x1) {
-        point_y = scratch[0xC4 / 2];
-        if (y0 < point_y && point_y < y1) {
-            scratch[0xF0 / 2] = x0;
-            scratch[0xF8 / 2] = x1;
-            scratch[0xF4 / 2] = y0;
-            scratch[0xFC / 2] = y1;
-            diagonal_bits = (point_x < x0 + ((point_y - y0) * (x1 - x0)) / (y1 - y0)) * 2;
-            if (point_x < x0 + ((y1 - point_y) * (x1 - x0)) / (y1 - y0)) {
+    if (min_x < point_x && point_x < max_x) {
+        point_z = scratch[0xC4 / 2];
+        if (min_z < point_z && point_z < max_z) {
+            scratch[0xF0 / 2] = min_x;
+            scratch[0xF8 / 2] = max_x;
+            scratch[0xF4 / 2] = min_z;
+            scratch[0xFC / 2] = max_z;
+            diagonal_bits = (point_x < min_x + (s32)((u32)(point_z - min_z) * (max_x - min_x)) / (max_z - min_z)) * 2;
+            if (point_x < min_x + (s32)((u32)(max_z - point_z) * (max_x - min_x)) / (max_z - min_z)) {
                 diagonal_bits |= 1;
             }
             return diagonal_bits + 1;
@@ -4596,37 +4596,38 @@ retry: /* a pass over the boxes; after a hit the corrections move on and the nex
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Contact_push_out);
 #endif
 
-/* Carries the actor with the contacted object's translation and change of turn.
- * Actor_frame_update uses this path for actions 1 and 2. It rounds the result
- * into the actor's short position and adds the object's yaw delta. */
+/* Actor_frame_update actions 1 and 2 carry the actor's live pose with the contact.
+ * When the angle mask is set, undo the previous turn and apply the current one
+ * around the previous origin. Apply the translation delta, then refresh the
+ * short position and add the carrier's yaw delta. */
 void func_80053158(u8 *actor, u8 *carrier) {
     /* PS1-layout: actor and carrier are raw records; actor +0x14 (position), +0x1C (fixed-point position), +0x56 (angle); carrier +0x1C, +0x34 (vectors), +0x54..+0x60 (angles) */
     MATRIX rotation;
-    VECTOR position;
-    VECTOR carrier_pos;
-    VECTOR carrier_prev;
-    SVECTOR turn;
-    SVECTOR inverse_turn;
+    VECTOR fixed_position;
+    VECTOR current_origin;
+    VECTOR previous_origin;
+    SVECTOR current_turn;
+    SVECTOR inverse_previous_turn;
 
     if (carrier[1] < 0x80) { /* PS1-layout */
-        position = *(VECTOR *)(actor + 0x1C); /* PS1-layout */
-        carrier_pos = *(VECTOR *)(carrier + 0x1C); /* PS1-layout */
-        carrier_prev = *(VECTOR *)(carrier + 0x34); /* PS1-layout */
+        fixed_position = *(VECTOR *)(actor + 0x1C); /* PS1-layout */
+        current_origin = *(VECTOR *)(carrier + 0x1C); /* PS1-layout */
+        previous_origin = *(VECTOR *)(carrier + 0x34); /* PS1-layout */
         if (*(u32 *)(carrier + 0x54) & 0x0FFF0FFF) { /* PS1-layout */
-            inverse_turn.vx = -*(u16 *)(carrier + 0x5C); /* PS1-layout */
-            inverse_turn.vy = -*(u16 *)(carrier + 0x5E); /* PS1-layout */
-            inverse_turn.vz = -*(u16 *)(carrier + 0x60); /* PS1-layout */
-            RotMatrix(&inverse_turn, &rotation);
-            func_800301A8(&rotation, &position, &carrier_prev);
-            turn.vx = *(u16 *)(carrier + 0x54); /* PS1-layout */
-            turn.vy = *(u16 *)(carrier + 0x56); /* PS1-layout */
-            turn.vz = *(u16 *)(carrier + 0x58); /* PS1-layout */
-            RotMatrixYXZ(&turn, &rotation);
-            func_800301A8(&rotation, &position, &carrier_prev);
+            inverse_previous_turn.vx = -*(u16 *)(carrier + 0x5C); /* PS1-layout */
+            inverse_previous_turn.vy = -*(u16 *)(carrier + 0x5E); /* PS1-layout */
+            inverse_previous_turn.vz = -*(u16 *)(carrier + 0x60); /* PS1-layout */
+            RotMatrix(&inverse_previous_turn, &rotation);
+            func_800301A8(&rotation, &fixed_position, &previous_origin);
+            current_turn.vx = *(u16 *)(carrier + 0x54); /* PS1-layout */
+            current_turn.vy = *(u16 *)(carrier + 0x56); /* PS1-layout */
+            current_turn.vz = *(u16 *)(carrier + 0x58); /* PS1-layout */
+            RotMatrixYXZ(&current_turn, &rotation);
+            func_800301A8(&rotation, &fixed_position, &previous_origin);
         }
-        *(s32 *)(actor + 0x1C) = position.vx + carrier_pos.vx - carrier_prev.vx; /* PS1-layout */
-        *(s32 *)(actor + 0x20) = position.vy + carrier_pos.vy - carrier_prev.vy; /* PS1-layout */
-        *(s32 *)(actor + 0x24) = position.vz + carrier_pos.vz - carrier_prev.vz; /* PS1-layout */
+        *(s32 *)(actor + 0x1C) = (u32)fixed_position.vx + current_origin.vx - previous_origin.vx; /* PS1-layout */
+        *(s32 *)(actor + 0x20) = (u32)fixed_position.vy + current_origin.vy - previous_origin.vy; /* PS1-layout */
+        *(s32 *)(actor + 0x24) = (u32)fixed_position.vz + current_origin.vz - previous_origin.vz; /* PS1-layout */
         func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values);
         *(u16 *)(actor + 0x56) += *(u16 *)(carrier + 0x56) - *(u16 *)(carrier + 0x5E); /* PS1-layout */
     }

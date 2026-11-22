@@ -356,7 +356,7 @@ parameter owned by the caller, zeroed at the pass start (the first call's stack 
 writes it: 0 of about 1.1 million calls over 40,000 passes on the PC, and of the calls a passive Redux probe saw before it ended). 46 literal rows, 5
 hand-listed sequences of 13 calls on one stack, 32 flawed models (6 on the history, rejected by the sequences only), 11 stray-store controls over all of
 `ps1ram` and the scratchpad with a restoration check, 30,000 seeded cases and 20,000 seeded sequences with path counters; 138 mutants, 123 rejected, 15 argued
-equivalent (`docs/hard-ptrorder.md`). `st00` `func_80106584`, `func_801066D8`, `func_80104BE4` and `func_80105740` matched (no test). Since then **neither the user path
+equivalent (`docs/hard-ptrorder.md`). `st00` `func_80106584`, `func_801066D8`, `Stg_kind_actor_update` (was `func_80104BE4`) and `func_80105740` matched (no test). Since then **neither the user path
 nor the scripted path stops within 40,000 passes**: the game stands in the first playable corridor (`Game_stage` 0, window `0x13`) with no input left.
 
 m7-userpath12 (decomp lane, r1-r2): the **play path** (`docs/hard-ptrorder.md`, "The play path": the user path plus walking, the tutorial window, turning, the buster

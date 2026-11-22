@@ -993,15 +993,9 @@ void func_801019B4(StgRec *ctl) {
     func_8001F070();
 }
 
-/* Switch on f05. Case 0 calls func_8002EE90(0x56, 0x80) and Cd_enqueue_2(0, 1, 0), calls
- * func_8003697C() only when mask 0x01 of state is set, then f05 += 1. Case 1, when D_80098788 and
- * D_80098A72 are both 0, calls func_80042314(D_800B51B0), sets D_800A395C to 1, calls
- * func_80039820() and does f05 += 1. Case 2 sets the D_800C356x request bytes and halfwords
- * (D_800C356C = 2, D_800C356E = 0xB, D_800C3560 = 0x3200, D_800C3562 = -0x262, D_800C356F = 2,
- * D_800C3564 and D_800C356A = 0x400, D_800C356D = 0, D_800C3571 = 0xFF, D_800C3570 = 2), clears
- * f76 and mask 0x03 of f00 in the PL_WORK at D_800B51B0, and clears f00 of the record; it does not
- * change f05. */
-void func_80101A60(StgRec *rec) {
+/* Retire scene actors and queue the CD stop, then wait for the transition gates.
+ * Restore the player before requesting Lake Jyun entry 2 at the scripted pose. */
+void St0d_step_boat_shop_lake_departure(StgRec *rec) {
     switch (rec->f05) {
     case 0:
         func_8002EE90(0x56, 0x80);
