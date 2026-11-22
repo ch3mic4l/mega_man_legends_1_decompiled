@@ -460,7 +460,6 @@ void func_801063D8(StgRec *unused, s32 *spark_bytes) {
  * Each live tick grows and drifts the spark until expiry restarts it. */
 void St17_step_drifting_glow_spark(StgRec *unused, s32 *spark_bytes) {
     s32 random;
-    s16 life; /* the decremented life is held across the step increment, as in the original */
 
     random = rand();
     if (((StgSpark *)spark_bytes)->phase == 0) {
@@ -473,9 +472,8 @@ void St17_step_drifting_glow_spark(StgRec *unused, s32 *spark_bytes) {
         ((StgSpark *)spark_bytes)->fE = PS1_P(StgPos, ((StgSpark *)spark_bytes)->src)->z + (((s16)random >> 8) & 0x1F);
         return;
     }
-    life = (u16)((StgSpark *)spark_bytes)->life - 1;
     ((StgSpark *)spark_bytes)->step = ((StgSpark *)spark_bytes)->step + 1;
-    ((StgSpark *)spark_bytes)->life = life;
+    ((StgSpark *)spark_bytes)->life--;
     ((StgSpark *)spark_bytes)->f8 = (u16)((StgSpark *)spark_bytes)->f8 + 3;
     ((StgSpark *)spark_bytes)->fA = (u16)((StgSpark *)spark_bytes)->fA + 0xA + (((s16)random >> 2) & 7);
     ((StgSpark *)spark_bytes)->fC = (u16)((StgSpark *)spark_bytes)->fC - 0xA - (((s16)random >> 4) & 7);
@@ -511,10 +509,9 @@ void St17_step_retiring_glow_spark(StgRec *owner, s32 *spark_words) {
     if (phase == 1) {
         u16 *drift_y = (u16 *)&spark->fC;
         u16 *drift_z = (u16 *)&spark->fE;
-        u16 life = spark->life - 1;
 
         spark->step = spark->step + 2;
-        spark->life = life;
+        spark->life--;
         spark->f8 = spark->f8 + 2;
         /* NEEDED: signed Y access changes 29 lines (328 B); signed Z changes 25 lines (328 -> 332 B). */
         *drift_y = (u16)(*drift_y - 2) - ((random16 >> 4) & 7);
@@ -535,7 +532,6 @@ void St17_step_retiring_glow_spark(StgRec *owner, s32 *spark_words) {
  * 0x10-byte spark entry (StgSpark view). unused: the owner record, not read. */
 void func_80106760(StgRec *unused, s32 *spark) {
     u32 r;
-    s16 life; /* the decremented life is held across the step increment, as in St17_step_drifting_glow_spark */
 
     r = rand();
     if (((StgSpark *)spark)->phase == 0) {
@@ -548,9 +544,8 @@ void func_80106760(StgRec *unused, s32 *spark) {
         ((StgSpark *)spark)->fE = PS1_P(StgPos, ((StgSpark *)spark)->src)->z;
         return;
     }
-    life = (u16)((StgSpark *)spark)->life - 1;
     ((StgSpark *)spark)->step = ((StgSpark *)spark)->step + 2;
-    ((StgSpark *)spark)->life = life;
+    ((StgSpark *)spark)->life--;
     ((StgSpark *)spark)->f8 = (u16)((StgSpark *)spark)->f8 + 4;
     ((StgSpark *)spark)->fC = (u16)((StgSpark *)spark)->fC - 2 - ((r >> 4) & 7);
     ((StgSpark *)spark)->fE = (u16)((StgSpark *)spark)->fE + 0x18;
