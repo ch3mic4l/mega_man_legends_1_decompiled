@@ -116,12 +116,14 @@ typedef struct {
     s16 f38;
     s16 f3A;
     s16 f3C;
+    u16 f3E;
 } StgGrp14;
-PS1_LAYOUT(StgGrp14, 0x3E);
+PS1_LAYOUT(StgGrp14, 0x40);
 STATIC_ASSERT(STG_OFF(StgGrp14, fA) == 0xA, stggrp14_off_fA);
 STATIC_ASSERT(STG_OFF(StgGrp14, f38) == 0x38, stggrp14_off_f38);
 STATIC_ASSERT(STG_OFF(StgGrp14, f3A) == 0x3A, stggrp14_off_f3A);
 STATIC_ASSERT(STG_OFF(StgGrp14, f3C) == 0x3C, stggrp14_off_f3C);
+STATIC_ASSERT(STG_OFF(StgGrp14, f3E) == 0x3E, stggrp14_off_f3E);
 
 s32 St14_group_path_is_blocked(StgRec *arg0);
 
@@ -657,17 +659,10 @@ s32 func_8010DA30(StgRec *rec, s32 probe_range, s32 turn_step) {
     return r;
 }
 
-/* Dispatches on f09 with the flags in f32C. When mask 0x200 of f32C is set: it is cleared, f09 =
- * 7, return. Else switch on f09. Case 0: mask 0x0004 of f32C cleared; when the old f32C has mask
- * 0x100 and the halfword at +0x366 (s16) < 3: mask 0x0004 set and f09 = 5 if (u32)f80 > 0x40000,
- * else 6 if the low nibble (mask 0x000F) of the halfword at +0x32E is < 0xD, else 5; otherwise f09
- * = 4; then mask 0x0100 cleared in f32C. Case 1: f09 = 2. Case 2: mask 0x0080 set in f32C, f09 =
- * 4. Case 3: f09 = 1. Case 4: when mask 0x0080 is set and the halfword at +0x366 < 3, mask 0x0004
- * is set and f09 is chosen as in case 0 (5, 6 or 5); otherwise the halfword at +0x366 = 0 and f09
- * = 3; then mask 0x0080 is cleared in f32C. Cases 5 and 6: the halfword at +0x366 += 1, then like
- * case 7: f09 = 0. */
-void func_8010DB28(StgRec *rec) {
-    u8 *g = (u8 *)rec + 0x328; /* PS1-layout: the group at 0x328; +4 flags, +6 halfword, +0x3E counter */
+/* Select the next group motion on completion of the current one.
+ * Use the group flags and retry count to choose a turn, retry or reset. */
+void St14_select_group_motion_state(StgRec *rec) {
+    StgGrp14 *g = (StgGrp14 *)((u8 *)rec + 0x328); /* PS1-layout: the group at 0x328; +4 flags, +6 halfword, +0x3E counter */
     u32 flags;
     u32 temp;
 
@@ -679,14 +674,14 @@ void func_8010DB28(StgRec *rec) {
     }
     switch (rec->f09) {
     case 0:
-        temp = *(u16 *)(g + 4); /* PS1-layout */
+        temp = g->f4;
         flags = temp & 0xFFFB;
-        *(u16 *)(g + 4) = flags; /* PS1-layout */
-        if ((temp & 0x100) && *(s16 *)(g + 0x3E) < 3) { /* PS1-layout */
-            *(u16 *)(g + 4) = flags | 4; /* PS1-layout */
+        g->f4 = flags;
+        if ((temp & 0x100) && (s16)g->f3E < 3) {
+            g->f4 = flags | 4;
             if ((u32)rec->f80 > 0x40000) { /* f80 is read here and again in case 4 on purpose: caching it in one local changes 13 lines (formlint) */
                 rec->f09 = 5;
-            } else if ((*(u16 *)(g + 6) & 0xF) < 0xD) { /* PS1-layout */
+            } else if ((g->f6 & 0xF) < 0xD) {
                 rec->f09 = 6;
             } else {
                 rec->f09 = 5;
@@ -694,26 +689,26 @@ void func_8010DB28(StgRec *rec) {
         } else {
             rec->f09 = 4;
         }
-        *(u16 *)(g + 4) = *(u16 *)(g + 4) & 0xFEFF; /* PS1-layout */
+        g->f4 = g->f4 & 0xFEFF;
         return;
     case 1:
         rec->f09 = 2;
         return;
     case 2:
-        *(u16 *)(g + 4) = *(u16 *)(g + 4) | 0x80; /* PS1-layout */
+        g->f4 = g->f4 | 0x80;
         rec->f09 = 4;
         return;
     case 3:
         rec->f09 = 1;
         return;
     case 4:
-        flags = *(u16 *)(g + 4); /* PS1-layout */
+        flags = g->f4;
         if (flags & 0x80) {
-            if (*(s16 *)(g + 0x3E) < 3) { /* PS1-layout */
-                *(u16 *)(g + 4) = flags | 4; /* PS1-layout */
+            if ((s16)g->f3E < 3) {
+                g->f4 = flags | 4;
                 if ((u32)rec->f80 > 0x40000) {
                     rec->f09 = 5;
-                } else if ((*(u16 *)(g + 6) & 0xF) < 0xD) { /* PS1-layout */
+                } else if ((g->f6 & 0xF) < 0xD) {
                     rec->f09 = 6;
                 } else {
                     rec->f09 = 5;
@@ -723,14 +718,14 @@ void func_8010DB28(StgRec *rec) {
             }
         } else {
 clear_counter:
-            *(u16 *)(g + 0x3E) = 0; /* PS1-layout */
+            g->f3E = 0;
             rec->f09 = 3;
         }
-        *(u16 *)(g + 4) = *(u16 *)(g + 4) & 0xFF7F; /* PS1-layout */
+        g->f4 = g->f4 & 0xFF7F;
         return;
     case 5:
     case 6:
-        *(u16 *)(g + 0x3E) = *(u16 *)(g + 0x3E) + 1; /* PS1-layout */
+        g->f3E = g->f3E + 1;
         /* fallthrough */
     case 7:
         rec->f09 = 0;
@@ -1229,25 +1224,19 @@ typedef struct {
 PS1_LAYOUT(St14BossRec, 0x578);
 STATIC_ASSERT(STG_OFF(St14BossRec, work) == 0x4E0, st14_boss_work_offset);
 
-/* Initialiser. Sets the halfwords at +0x158, +0x15A and f15C to 0x200, f15E = 0x4210, f54 = 0, f56
- * = 0x800, f58 = 0, f44, f46, f48, f4C, f4E and f50 zero, mask 0x02 set in f00; h =
- * func_80048E6C(rec), f20 = h, pos.y = h >> 16; func_8002F9C4(rec, 0); func_8005D4D4(); f78 = the
- * address of D_80115DBC; v = byte +8 of the record whose address is the word at D_8009884C + f02 *
- * 4; fB2 = f74 = 0; the word at +0x4E0 = 0; f570 and the halfword at +0x572 = 0; fB0 = f6E = v <<
- * 4. In the sub-record at +0x4E0: six rounds clearing two words at +0x3C + i * 8 and +0x40 + i * 8
- * and one word at +0x6C + i * 4, the halfword at +0x88 = 0x72, f04 = -0x100, f08 = -0x1700, the
- * halfword at +0x8A = 0, f06 = -1. Finally func_800322A8(rec, 0, 0), f08 = 1, f09 = 0, state = 0,
- * f0B = 0. */
-void func_8010EA18(StgRec *rec) {
+/* Initialize the boss transform and six work slots, load the encounter's health
+ * and start animation 0 before entering the combat step. */
+void St14_boss_init_combat(StgRec *rec) {
     St14Area4E0 *t;
+    StgScale *scale = (StgScale *)((u8 *)rec + STG_OFF(StgRec, f158)); /* PS1-layout: +0x158..+0x15F */
     s32 h;
     s32 v;
     u32 i;
 
-    *(u16 *)&rec->f158 = 0x200;
-    *(u16 *)((u8 *)rec + 0x15A) = 0x200; /* PS1-layout */
-    rec->f15C = 0x200;
-    rec->f15E = 0x4210;
+    scale->x = 0x200;
+    scale->y = 0x200;
+    scale->z = 0x200;
+    scale->colour = 0x4210;
     rec->f54 = 0;
     rec->f56 = 0x800;
     rec->f58 = 0;
@@ -1584,28 +1573,27 @@ void func_80047148(void *, void *);
 void func_8005D4E8(void);
 void func_8005D6E8(void *);
 
-/* When fA7 != 0: fx = func_80031618(); when it is not NULL: kind = 5, f2 = 0x80, f3 = 0, f38 =
- * pos, f0D = 2. Then, whether or not fx was NULL: func_80047148(rec, &pos), func_8005D4E8(),
- * func_8005D6E8(rec), f08 = 2, f09 = 0, state = 0, f00 &= 0xFD. */
-void func_8010F4F4(StgRec *rec) {
+/* On completion of the defeat clip, create the effect if a slot is available.
+ * Remove the boss from the HUD and switch to the exit callback. */
+void St14_boss_finish_defeat_clip(StgRec *boss) {
     StgFx *fx;
 
-    if (rec->fA7 != 0) {
+    if (boss->fA7 != 0) {
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
             fx->kind = 5;
             fx->f2 = 0x80;
             fx->f3 = 0;
-            fx->f38 = rec->pos;
+            fx->f38 = boss->pos;
             fx->f0D = 2;
         }
-        func_80047148(rec, &rec->pos);
+        func_80047148(boss, &boss->pos);
         func_8005D4E8();
-        func_8005D6E8(rec);
-        rec->f08 = 2;
-        rec->f09 = 0;
-        rec->state = 0;
-        rec->f00 = rec->f00 & 0xFD;
+        func_8005D6E8(boss);
+        boss->f08 = 2;
+        boss->f09 = 0;
+        boss->state = 0;
+        boss->f00 = boss->f00 & 0xFD;
     }
 }
 
@@ -1790,18 +1778,18 @@ void func_8001D854(u8);
 void func_8003187C(u8 *);
 extern u8 D_80098788;
 
-/* When f09 == 0: when D_80098788 == 0, func_8001D854(0x10) and f09 += 1. When f09 != 0: when
- * D_80098788 == 0, func_8001DA8C(0x50), func_8001A008(0x27, 0, 0), func_8003187C(rec). */
-void func_8010F9F8(StgRec *rec) {
-    if (rec->f09 == 0) {
+/* Boss exit callback. Starts request 0x10 when the request byte is clear.
+ * After it clears again, sets scene flag 0x50, plays cue 0x27 and releases the boss. */
+void St14_boss_finish_and_set_flag_50(StgRec *boss) {
+    if (boss->f09 == 0) {
         if (D_80098788 == 0) {
             func_8001D854(0x10);
-            rec->f09 = rec->f09 + 1;
+            boss->f09 = boss->f09 + 1;
         }
     } else if (D_80098788 == 0) {
         func_8001DA8C(0x50);
         func_8001A008(0x27, 0, 0);
-        func_8003187C((u8 *)rec);
+        func_8003187C((u8 *)boss);
     }
 }
 

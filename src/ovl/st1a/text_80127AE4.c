@@ -333,11 +333,10 @@ void func_8012814C(ObjHdr *h) {
     }
 }
 
-/* Copies D_8010069C to a local VECTOR; calls D_801336B8[f08](rec); when (s8)f0C == -1: when (f0E &
- * 3) == 0, f0D += (s8)f0C (stored as u8 sum); then f0E++. Always after that: sets the matrix at
- * +0x18 to the identity (words 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0), f38.y += (s8)f0D,
- * ScaleMatrix(m, the local VECTOR), RotMatrixY(0x800, m). */
-void func_801281F8(ObjHdr *obj) {
+/* Dispatch the kind 0x3B actor's phase and apply its signed vertical step.
+ * Update the step every fourth tick while the cue is active, then rebuild
+ * the actor matrix with the shared scale and fixed yaw. */
+void MainGate_step_kind_3B_vertical_actor(ObjHdr *obj) {
     StgRec *rec = (StgRec *)obj;
     VECTOR scale;
     /* NEEDED (formlint): step keeps the s8 type of f0C; an s32 local changes 11 lines. */
@@ -352,17 +351,18 @@ void func_801281F8(ObjHdr *obj) {
         }
         rec->f0E = rec->f0E + 1;
     }
-    STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
-    rec->f20 = 0x1000;
-    rec->f28 = 0x1000;
-    rec->f1C = 0;
-    rec->f24 = 0;
-    rec->f2C = 0;
-    rec->f30 = 0;
-    rec->f34 = 0;
+    /* PS1-layout: kind 0x3B transform at +0x18 in the class E0 slot. */
+    ((St1aTransform *)((u8 *)rec + 0x18))->words[0] = 0x1000;
+    ((St1aTransform *)((u8 *)rec + 0x18))->words[2] = 0x1000;
+    ((St1aTransform *)((u8 *)rec + 0x18))->words[4] = 0x1000;
+    ((St1aTransform *)((u8 *)rec + 0x18))->words[1] = 0;
+    ((St1aTransform *)((u8 *)rec + 0x18))->words[3] = 0;
+    ((St1aTransform *)((u8 *)rec + 0x18))->words[5] = 0;
+    ((St1aTransform *)((u8 *)rec + 0x18))->words[6] = 0;
+    ((St1aTransform *)((u8 *)rec + 0x18))->words[7] = 0;
     rec->f38.y = (u16)rec->f38.y + (s8)rec->f0D;
-    ScaleMatrix((MATRIX *)((u8 *)rec + 0x18) /* PS1-layout */, &scale);
-    RotMatrixY(0x800, (MATRIX *)((u8 *)rec + 0x18) /* PS1-layout */);
+    ScaleMatrix(&((St1aTransform *)((u8 *)rec + 0x18))->matrix, &scale);
+    RotMatrixY(0x800, &((St1aTransform *)((u8 *)rec + 0x18))->matrix);
 }
 
 /* Loads the stage-bank entry for kind 0x29 and leaves kind 0x3B.

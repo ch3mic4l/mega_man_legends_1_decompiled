@@ -329,3 +329,6 @@ MainGate_init_scene_14_actor = 0x8010C1C8; // type:func
 MainGate_step_scene_14_actor_clips = 0x8010C254; // type:func
 MainGate_step_two_cursor_scene_actor = 0x8011146C; // type:func
 MainGate_init_two_cursor_scene_actor = 0x801115A0; // type:func
+MainGate_step_actor_tracks = 0x8011259C; // type:func
+MainGate_step_scripted_text_actor = 0x801125F8;
+MainGate_step_kind_3B_vertical_actor = 0x801281F8; // type:func
