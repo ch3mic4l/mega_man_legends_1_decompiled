@@ -430,51 +430,52 @@ void func_8011505C(StgRec *r, s32 bit_idx) {
 extern u32 D_80125538[];
 
 /* An outer handler (ObjCall): the record is viewed in place; a StgRec * local copied from the parameter schedules the a0 save differently (5 differing lines). */
-/* An ObjCall handler: when bit 1 of f00 is set it calls func_8002C8CC(obj, 0x30, 0x100, 0), then runs the state handler D_80125538[f08] and
- * adds 1 to f0E. Once f0E reaches 3 it clears f0E and adds 1 to fFC, which is set back to 1 when it reaches 5. */
-void func_80115078(ObjHdr *obj) {
-    if (((StgRec *)obj)->f00 & 2) {
-        func_8002C8CC((u8 *)obj, 0x30, 0x100, 0);
+/* Queue the actor shadow when enabled, then run its current mode.
+ * Advance fFC through 1–4 every three ticks. A StgRec pointer local
+ * in place of the repeated views moves the a0 save by five lines. */
+void St06_step_bouncing_actor(ObjHdr *actor) {
+    if (((StgRec *)actor)->f00 & 2) {
+        func_8002C8CC((u8 *)actor, 0x30, 0x100, 0);
     }
-    PS1_FN(StgFn, D_80125538[((StgRec *)obj)->f08])((StgRec *)obj);
-    ((StgRec *)obj)->f0E++;
-    if ((s8)((StgRec *)obj)->f0E >= 3) {
-        ((StgRec *)obj)->f0E = 0;
-        ((StgRec *)obj)->fFC++;
-        if (((StgRec *)obj)->fFC >= 5) {
-            ((StgRec *)obj)->fFC = 1;
+    PS1_FN(StgFn, D_80125538[((StgRec *)actor)->f08])((StgRec *)actor);
+    ((StgRec *)actor)->f0E++;
+    if ((s8)((StgRec *)actor)->f0E >= 3) {
+        ((StgRec *)actor)->f0E = 0;
+        ((StgRec *)actor)->fFC++;
+        if (((StgRec *)actor)->fFC >= 5) {
+            ((StgRec *)actor)->fFC = 1;
         }
     }
 }
 
-/* Resets an st06 record: bank registration (func_8002F9C4), scale and colour, motion fields cleared, animation 0x10.
- * Then the mode f08 steps on by one, or, when f0C is 0xFF, f08..f0B are cleared and the mode becomes 6; f0C..f0F are always
- * cleared. */
-void func_80115128(StgRec *r) {
+/* Register the actor bank and reset scale, colour and motion.
+ * Start animation 0x10, enter mode 1 or 6 from the spawn byte,
+ * and clear the per-mode counters. */
+void St06_init_bouncing_actor(StgRec *actor) {
     u32 mode;
 
-    r->f00 |= 6;
-    func_8002F9C4((u8 *)r, 0);
-    r->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
-    r->f15E = 0x4210;
-    r->f78 = 0;
-    r->f10 = 0;
-    r->f44 = 0;
-    r->f46 = 0;
-    r->f48 = 0;
-    r->f4C = 0;
-    r->f4E = 0;
-    r->f50 = 0;
-    func_800322A8((u8 *)r, 0x10, 0);
-    if ((u8)r->f0C != 0xFF) {
-        mode = r->f08 + 1;
+    actor->f00 |= 6;
+    func_8002F9C4((u8 *)actor, 0);
+    actor->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
+    actor->f15E = 0x4210;
+    actor->f78 = 0;
+    actor->f10 = 0;
+    actor->f44 = 0;
+    actor->f46 = 0;
+    actor->f48 = 0;
+    actor->f4C = 0;
+    actor->f4E = 0;
+    actor->f50 = 0;
+    func_800322A8((u8 *)actor, 0x10, 0);
+    if ((u8)actor->f0C != 0xFF) {
+        mode = actor->f08 + 1;
     } else {
         mode = 6;
-        STG_SET_BYTE_QUAD(r->f08, r->f09, r->state, r->f0B, 0, 0, 0, 0);
+        STG_SET_BYTE_QUAD(actor->f08, actor->f09, actor->state, actor->f0B, 0, 0, 0, 0);
     }
-    r->f08 = mode;
-    STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
+    actor->f08 = mode;
+    STG_SET_BYTE_QUAD(actor->f0C, actor->f0D, actor->f0E, actor->f0F, 0, 0, 0, 0);
 }
 
 /* Calls func_80032488(r) and func_8002FEA4(r, 0x61, 0, 0), increments f0F and does f08 += 1 when f0F was 0x2D. */

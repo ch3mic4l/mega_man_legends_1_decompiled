@@ -693,7 +693,7 @@ s32 func_80114F10(StgRec *arg0);
 void func_80114F48(StgRec *);
 void func_80114FA8(StgRec *arg0, s32 arg1);
 void func_8011505C(StgRec *, s32);
-void func_80115128(StgRec *r);
+void St06_init_bouncing_actor(StgRec *r);
 void func_801151D8(StgRec *arg0);
 void func_80115248(StgRec *arg0);
 void func_80115268(StgRec *arg0);

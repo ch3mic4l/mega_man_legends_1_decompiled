@@ -600,6 +600,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st06 0x80115078` | `St06_step_bouncing_actor` | func | Behaviour (m7-stgsingle14 r1). D_80121BA8[0] dispatches the ObjCall. It queues the shadow through func_8002C8CC and calls D_80125538[f08], whose mode 6 is St06_step_actor_three_bounces. |
+| `st06 0x80115128` | `St06_init_bouncing_actor` | func | Behaviour (m7-stgsingle14 r1). D_80125538[0], run by St06_step_bouncing_actor. The f0C sentinel 0xFF enters St06_step_actor_three_bounces at slot 6, while ordinary initialization advances to slot 1. |
 | `st03 0x8010A9A8` | `Stg_forest_script_wait_for_anim_cue` | func | Behaviour (m7-stgsingle14 r1). D_8011706C[2] in the forest actor script dispatched by func_8010A788. Holds the step until the 0x609 cue, then clears the flag and writes the fAC animation request. |
 | `st00 0x8010EC54` | `Title_step_scene_actor_and_track_position` | func | Behaviour (m7-stgsingle14 r1). D_8011A4B0[3] runs func_8010E928 or func_8010EBE4 and advances sprite cues through func_8010E818. The main camera in game_80037534.c compares the position at D_800B51C4 to the prior value at D_800B51DC. |
 | `st00 0x80119470` | `St00_step_animation_script_switch` | func | Behaviour (m7-stgsingle14 r1). D_8011CF48[1] via func_80119398. At script 1 command 0x70, moves to state 2 and resets script and entry from D_8011CF2C before func_80119580 updates the palette. |
