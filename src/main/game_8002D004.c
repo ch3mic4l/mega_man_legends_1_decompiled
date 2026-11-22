@@ -1642,13 +1642,13 @@ void func_800301A8(MATRIX *rotation, VECTOR *point, VECTOR *pivot) {
     VECTOR relative;
     VECTOR rotated;
 
-    relative.vx = point->vx - pivot->vx;
-    relative.vy = point->vy - pivot->vy;
-    relative.vz = point->vz - pivot->vz;
+    relative.vx = (u32)point->vx - pivot->vx;
+    relative.vy = (u32)point->vy - pivot->vy;
+    relative.vz = (u32)point->vz - pivot->vz;
     ApplyMatrixLV(rotation, &relative, &rotated);
-    point->vx = pivot->vx + rotated.vx;
-    point->vy = pivot->vy + rotated.vy;
-    point->vz = pivot->vz + rotated.vz;
+    point->vx = (u32)pivot->vx + rotated.vx;
+    point->vy = (u32)pivot->vy + rotated.vy;
+    point->vz = (u32)pivot->vz + rotated.vz;
 }
 
 /* The part of an actor record that holds its position (three halfwords at +0x14). */
@@ -1681,10 +1681,13 @@ s32 func_800302E4(u8 *a, u8 *b) {
 /* The distance in the horizontal plane (x and z, halfwords) between the points a and b: SquareRoot0 of the sum of the squares. */
 s32 func_80030374(s16 *a, s16 *b) {
     VECTOR d;
+    s32 dx, dz;
 
     d.vx = b[0] - a[0];
     d.vz = b[2] - a[2];
-    return SquareRoot0(d.vx * d.vx + d.vz * d.vz);
+    dx = d.vx;
+    dz = d.vz;
+    return SquareRoot0((u32)dx * dx + (u32)dz * dz);
 }
 
 /* The squared distance in the horizontal plane (x and z) between the positions a and b: func_80030374 without the square root. */
@@ -1696,7 +1699,7 @@ s32 func_800303CC(StgPos *a, StgPos *b) {
     d.vz = b->z - a->z;
     dx = d.vx;
     dz = d.vz;
-    return dx * dx + dz * dz;
+    return (s32)((u32)dx * dx + (u32)dz * dz);
 }
 
 void SetRotMatrix(MATRIX *m);
@@ -1859,36 +1862,41 @@ s16 yaw;
  * marks the horizontal window used to admit the chase. The X halfword
  * of limits controls the X scaling before comparison with local Z. */
 s32 func_8003081C(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 angle) {
-    MATRIX m;
+    union {
+        MATRIX value;
+        u32 words[8];
+    } matrix;
     SVECTOR d;
     VECTOR o;
     s32 flag;
     s32 r;
     s32 x;
     s32 sh;
+    s32 z;
 
-    ((s32 *)&m)[1] = 0;
-    ((s32 *)&m)[2] = 0x1000;
-    ((s32 *)&m)[3] = 0;
-    ((s32 *)&m)[4] = 0x1000;
-    ((s32 *)&m)[5] = 0;
-    ((s32 *)&m)[6] = 0;
-    ((s32 *)&m)[7] = 0;
+    matrix.words[1] = 0;
+    matrix.words[2] = 0x1000;
+    matrix.words[3] = 0;
+    matrix.words[4] = 0x1000;
+    matrix.words[5] = 0;
+    matrix.words[6] = 0;
+    matrix.words[7] = 0;
     d.vx = b->vx - a->vx;
     d.vy = b->vy - a->vy;
     d.vz = b->vz - a->vz;
-    ((s32 *)&m)[0] = 0x1000;
-    RotMatrixY(0x800 - angle, &m);
-    SetRotMatrix(&m);
-    SetTransMatrix(&m);
+    matrix.words[0] = 0x1000;
+    RotMatrixY(0x800 - angle, &matrix.value);
+    SetRotMatrix(&matrix.value);
+    SetTransMatrix(&matrix.value);
     RotTrans(&d, &o, &flag);
+    z = o.vz;
     r = 0;
-    if (o.vz < 0) {
+    if (z < 0) {
         r = 0x10;
     } else {
         sh = 9 - c->vx;
         x = o.vx;
-        if (x >= 0 ? (x << sh) < o.vz : (-x << sh) < o.vz) {
+        if (x >= 0 ? (s32)((u32)x << PS1_SHIFT_COUNT(sh)) < z : (s32)((0u - x) << PS1_SHIFT_COUNT(sh)) < z) {
             r |= 2;
         }
     }
@@ -2044,14 +2052,14 @@ void func_80030EE8(u8 *effect, StgPos *target, s32 speed) {
 /* The bearing from the position `a` to `b`, each a VECTOR of 16.16 words (x +0, z +8), 0..0xFFF: func_80031198's twin on words (catan of dx / (dz >> 12), +0x800; the dz == 0 case
  * is 0xC00 for dx >= 0, else 0x400). */
 s32 func_800310CC(VECTOR *a, VECTOR *b) {
-    s32 dz = (b->vz - a->vz) >> 12;
-    s32 dx = b->vx - a->vx;
+    s32 dz = (s32)((u32)b->vz - a->vz) >> 12;
+    s32 dx = (u32)b->vx - a->vx;
     s32 result;
 
     if (dz > 0) {
         result = catan(dx / dz) + 0x800;
     } else if (dz < 0) {
-        result = (0x1000 - catan(-dx / dz)) & 0xFFF;
+        result = (0x1000 - catan(PS1_DIV((s32)(0u - dx), dz))) & 0xFFF;
     } else {
         result = (dx >= 0) ? 0xC00 : 0x400;
     }
