@@ -6266,6 +6266,3 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 |---|---|---|---|
 | `st07 0x801006D8` | `Title_handoff_game_task` (was `func_801006D8`) | func | Slot 2 of `D_80105B80` under `func_80100330`. Waits for the fade, queues CD stop, clears the title state and calls `Thread_request_reopen(Title_run_task)`. |
 | `st07 0x8010212C` | `Stg_init_scene_actor` (was `func_8010212C`) | func | First call from `Stg_dispatch_scene_actor`, slot 4 of `D_801052DC`. Starts animation 0 and initializes scale, colour and ground-relative position. |
-| `st0a 0x80102E8C` | `St0a_step_woods_actor_wait_for_cue_5` (was `func_80102E8C`) | func | Slot 0 of `D_80115938` through the Woods scene actor dispatcher. Sets animation 0x19 and advances on owner byte 9 equal to 5. |
-| `st0a 0x80102F58` | `St0a_step_woods_actor_move_on_cue_5` (was `func_80102F58`) | func | Slot 1 of `D_80115938`. Sets animation 9 and calls the movement helper with 0x80 on owner cue 5. |
-| `st0a 0x80103098` | `St0a_step_woods_actor_wait_at_anim_10` (was `func_80103098`) | func | Slot 0 of `D_80115948`, called by `St0a_step_woods_scene_actor_mode`. Sets animation 0x10, clears the shadow counter and advances on owner byte 6 equal to 4. |

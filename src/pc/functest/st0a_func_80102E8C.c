@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record bytes, no game data.
- * st0a St0a_step_woods_actor_wait_for_cue_5 (asm 0x80102E8C). f08 0: f00 |= 2; F9C4(r, 0); word +0x158 = 0x02000200, word +0x15C = 0x200, halfword
+ * st0a func_80102E8C (asm). f08 0: f00 |= 2; F9C4(r, 0); word +0x158 = 0x02000200, word +0x15C = 0x200, halfword
  * +0x15E = 0x4210, fAC = 0x19, word +0x78 = 0, fAD = 0xFF, f08 = (f08 reread after F9C4) + 1. f08 1: fAD = 0xFF, and
  * f08 + 1 when arg1[9] == 5. Other f08: nothing. Every path ends in C8CC(r, 0x28, 0x200, 0). Complete images at every call. */
 #include "functest.h"
@@ -7,7 +7,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st0a__St0a_step_woods_actor_wait_for_cue_5(StgRec *, u8 *, s16 *);
+void st0a__func_80102E8C(StgRec *, u8 *, s16 *);
 #define REC 0x140000u
 #define WIN 0x600u
 #define ARG1 0x400u
@@ -52,10 +52,10 @@ static void exercise(unsigned f08, unsigned a9, unsigned seed) {
             if (a9 == 5) expected[8] = 2;
         }
     }
-    st0a__St0a_step_woods_actor_wait_for_cue_5((StgRec *)(ps1ram + REC), ps1ram + REC + ARG1, (s16 *)(ps1ram + REC + ARG2));
+    st0a__func_80102E8C((StgRec *)(ps1ram + REC), ps1ram + REC + ARG1, (s16 *)(ps1ram + REC + ARG2));
     FT_CHECK(phase == 2 && image_ok());
 }
-void functest_st0a_St0a_step_woods_actor_wait_for_cue_5(void) {
+void functest_st0a_func_80102E8C(void) {
     static const u8 a9s[] = {0, 4, 5, 6, 0x85, 0xFF};
     u8 saved[WIN];
     FtGenHook *oldhook = ft_gen_hook;
