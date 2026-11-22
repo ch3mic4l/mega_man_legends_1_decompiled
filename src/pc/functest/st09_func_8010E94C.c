@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic actor records, signed return words and turn results.
- * Stg_ground_obj_mode1_watch.s retains its entry kind decision, narrows damage to a
+ * func_8010E94C.s retains its entry kind decision, narrows damage to a
  * signed byte, then reloads flags/heading and the post-turn sign/mode.
  * Keep the original numeric matrix and add four scripted call scenarios;
  * all arguments, per-call images and final record bytes are compared. */
@@ -12,7 +12,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st09__Stg_ground_obj_mode1_watch(StgRec *);
+void st09__func_8010E94C(StgRec *);
 #define REC 0x140000u
 #define KTURN 9000
 static u8 before[3][sizeof(StgRec)];static int kinds[3];static unsigned calls,needed,effects;
@@ -36,7 +36,7 @@ static long long hook(int kind,long long a,long long b,long long c){
 }
 static s32 turn(SVECTOR *a,SVECTOR *b,s16 angle,s32 lim){event(KTURN);FT_CHECK((u8 *)a==ps1ram+REC+0x14 && (u8 *)b==(u8 *)D_800B51C4 && angle==heading && lim==0x34);return turn_result;}
 static void model_call(int kind,StgRec *r){kinds[needed]=kind;memcpy(before[needed++],r,sizeof(*r));call_effects(kind,r);}
-void functest_st09_Stg_ground_obj_mode1_watch(void){
+void functest_st09_func_8010E94C(void){
     static const u8 types[]={0,1,255},signs[]={0,1,127,128,255};
     static const s32 distances[]={-1,0,10,11,12,0x10000},damages[]={-256,-129,-128,-1,0,1,127,128,255,256,257},turns[]={0,1,-1,0x10000};
     static const s16 headings[]={-32768,-1,0,0xfff};
@@ -59,7 +59,7 @@ void functest_st09_Stg_ground_obj_mode1_watch(void){
                 if(expected.fA7<0){expected.fAC=0;expected.f08++;}
             }
         }
-        memcpy(ps1ram+REC,initial,sizeof(initial));calls=0;st09__Stg_ground_obj_mode1_watch((StgRec *)(ps1ram+REC));
+        memcpy(ps1ram+REC,initial,sizeof(initial));calls=0;st09__func_8010E94C((StgRec *)(ps1ram+REC));
         FT_CHECK(calls==needed);FT_CHECK(memcmp(ps1ram+REC,&expected,sizeof(expected))==0);
     }
     ft_gen_hook=NULL;ft_st09_e94c_wrap=0;ft_hook_func_80031BEC=NULL;memcpy(ps1ram+REC,saved,sizeof(saved));

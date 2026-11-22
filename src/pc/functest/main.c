@@ -806,7 +806,7 @@ static const struct {
     {"st09_Stg_actor_variant_init", functest_st09_Stg_actor_variant_init},
     {"st09_Stg_enemy_hit_step", functest_st09_Stg_enemy_hit_step},
     {"st09_Stg_actor_update", functest_st09_Stg_actor_update},
-    {"st09_Stg_ground_obj_mode1_watch", functest_st09_Stg_ground_obj_mode1_watch},
+    {"st09_func_8010E94C", functest_st09_func_8010E94C},
     {"st05_Stg_hopper_chase_player", functest_st05_Stg_hopper_chase_player},
     {"st09_Stg_slot_hit_reaction", functest_st09_Stg_slot_hit_reaction},
     {"st08_Stg_intro_step", functest_st08_Stg_intro_step},

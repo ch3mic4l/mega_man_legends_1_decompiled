@@ -2515,11 +2515,12 @@ void Stg_ground_obj_init(StgRec *rec) {
 
 s32 func_800302E4(u8 *, u8 *);
 s32 Stg_enemy_hit_step(StgRec *);
-/* Mode 1 of the ground object (f08 1, after Stg_ground_obj_init): a tethered one (f03) 0xB or more from its home point (+0x398)
- * goes to mode 6; a negative Stg_enemy_hit_step byte sends it to mode 5, a positive one to mode 2. With sub flag 0x20 it turns toward
- * the player and goes to mode 2 on the animation's end. */
+/* State step of a record: if f03 is nonzero and func_800302E4(&pos, +0x398) returns 0xB or more, sets f08 = 6 and f09 = 0. Otherwise calls
+ * Stg_enemy_hit_step: a negative result sets f08 = 5 and f09 = 0, a positive one f08 = 2, f09 = 0 and fAC = 0, and both return. With a result of
+ * 0 and bit 5 of the sub-record's flags set, it adds the step from func_80031BEC(pos, player's pos, f56, 0x34) to the heading f56 and, when
+ * fA7 is negative, sets fAC = 0 and advances f08. */
 /* FAKEMATCH(D7): the real member &rec->sub is formed before func_800302E4 and read once (flags) after two calls; D7 R2 covers exactly one call (D7, refused 2026-11-02; R2 scope 2026-11-11 11:25) */
-void Stg_ground_obj_mode1_watch(StgRec *rec) {
+void func_8010E94C(StgRec *rec) {
     StgSub *sub = &rec->sub; /* D7 R2 (2026-11-11): a real member of its own type, set here and used once (flags) after the calls; the asm forms this address before func_800302E4 (addiu s1, s0, 0x348) */
     s8 res; /* matching: res stays a signed byte, the conversion of the call result (an uncast s32 result changes six listing lines and shrinks the function by 8 bytes) */
     s32 next;
