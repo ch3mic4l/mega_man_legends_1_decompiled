@@ -299,3 +299,4 @@ St05_step_actor_at_fixed_pose = 0x80118748; // type:func
 St05_step_actor_animation_timer = 0x8010BE64; // type:func
 St05_step_actor_pause_cycle = 0x80117608; // type:func
 St05_step_downtown_contact_actor = 0x801178EC; // type:func
+St05_step_actor_camera_cut = 0x801266F0; // type:func
