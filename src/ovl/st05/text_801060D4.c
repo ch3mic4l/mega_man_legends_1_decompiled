@@ -2160,11 +2160,10 @@ void Stg_roamer_hop_back(StgRec *obj) {
     }
 }
 
-/* State 0: sub (+0x348) f4 = 5, f8 = 0, state = 1, fAC = 0x10, f44 = 8, f46 = -0xE. State 1: counts f4 down; below 0: f4 = 0xE, state = 2, fAC = 0x11. State 2: counts f4 down; below 0: state = 3, f44 = 0, else f46 = (7 - f4) * 2.
- * State 3 (state 2 runs on into this code too): only when the state is 3, f4 counts down again and f46 = (7 - f4) * 2; then, in states 2 and 3, func_8002FEA4(rec, f44 * 0x10, f46 * 0x10, 0); hit = func_8004B414 (zero: return; mask 0xF00: f44 = 0; needs mask 0x1000 to go on). When sub halfword f2 & 0xF is 0:
- * f4 = 0xE, state = 4, fAC += 3, when f0C != 0 the linked record (sub link pointer) gets f08 = 0, f64 = (f56 + 0x800) & 0xFFF, f9C = 0x20, fA0 = 0x10 and this record's f0C = 0; f110 = 7 in either case; else f4 = 7, state = 5, fAC += 2.
- * State 4: counts f4 down; below 0: f110 = 6, f4 = 0x26, state = 5, fAC = 0x28. State 5: counts f4 down; below 0 sets mask 0x01 of the sub flags. */
-void func_80109AE4(StgRec *obj) {
+/* Roaming actor behaviour f09 0xC (st05 D_80130A50 entry 12), which Stg_roamer_approach_player picks at a drop ahead: jumps forward
+ * off the ledge (offset (8, -14), slid in over 14 frames) and moves until it lands (hit mask 0x1000; 0x0F00 stops the forward part),
+ * releasing a carried child, then sets group flag 0x01. */
+void Stg_roamer_jump_off_ledge(StgRec *obj) {
     StgTail348 *s = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 hit;
 

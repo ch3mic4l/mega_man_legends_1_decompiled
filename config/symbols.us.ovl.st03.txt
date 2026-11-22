@@ -136,3 +136,4 @@ Stg_roamer_leap_attack = 0x801065F8; // type:func
 Stg_roamer_flinch = 0x80106880; // type:func
 Stg_roamer_hop_forward = 0x80106950; // type:func
 Stg_roamer_hop_back = 0x80106BBC; // type:func
+Stg_roamer_jump_off_ledge = 0x80106E54; // type:func

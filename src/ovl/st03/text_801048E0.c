@@ -1371,12 +1371,10 @@ void Stg_roamer_hop_back(StgRec *rec) {
     }
 }
 
-/* Per-frame step of a stage object that slides out and then drifts under its own movement (six states in obj->state; the timer is tail->f4):
- * 0 sets up (timer 5, offset (8, -14)); 1 waits the timer out; 2 re-arms it (14) and slides the offset in (f46 = (7 - timer) * 2) until it
- * runs out; 3 moves the record by the offset (func_8002FEA4) and tests the hit mask (func_8004B414): 0xF00 zeroes the x offset, 0x1000 ends the
- * move, either to state 4 (timer 14, releases the linked object obj->f0C holds) or, when the low nibble of the tail's halfword at +2 is set,
- * straight to state 5; 4 and 5 count down and the last sets bit 0 of tail->flags. fAC is the animation index (0x10.. per step). */
-void func_80106E54(StgRec *obj) {
+/* Roaming actor behaviour f09 0xC (st03 D_80116870 entry 12), which Stg_roamer_approach_player picks at a drop ahead: jumps forward
+ * off the ledge (offset (8, -14), slid in over 14 frames) and moves until it lands (hit mask 0x1000; 0x0F00 stops the forward part),
+ * releasing a carried child, then sets group flag 0x01. */
+void Stg_roamer_jump_off_ledge(StgRec *obj) {
     StgTail348 *tail;
     u16 timer;
     s32 left;
