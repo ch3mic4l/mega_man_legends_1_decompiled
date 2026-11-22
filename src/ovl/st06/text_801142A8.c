@@ -1125,40 +1125,39 @@ void func_80116570(StgRec *r) {
 
 extern s16 D_8012BA98;
 
-/* On state 0: animation 0xA, script 6 of the StgTabRec at +0x4E0 (func_80116A8C), D_8012BA98 = f56 = 0x400. At scene counter 0x10E or
- * 0x15E it switches to script 0x13 or 7. Every frame it turns f56 by -0x10 and steps D_8012BA98 by 0x10 (0x1000 wraps to 0), and sets
- * pos.x and pos.z on a circle of radius 0x80 from rcos and rsin of D_8012BA98. */
-void func_8011661C(StgRec *r) {
-    StgTabRec *tab;
+/* Start the orbit with script 6 and switch scripts at scene ticks 0x10E and 0x15E.
+ * Counter-rotate the actor as it circles the point (0x32, -0xFA). */
+void St06_step_scripted_actor_orbit(StgRec *actor) {
+    StgTabRec *script_table;
 
-    tab = (StgTabRec *)r->f4E0;
-    if (r->state == 0) {
-        func_800322A8((u8 *)r, 0xA, 0);
-        func_80116A8C(r, tab, 6);
+    script_table = (StgTabRec *)actor->f4E0;
+    if (actor->state == 0) {
+        func_800322A8((u8 *)actor, 0xA, 0);
+        func_80116A8C(actor, script_table, 6);
         D_8012BA98 = 0x400;
-        r->f56 = 0x400;
-        r->state++;
+        actor->f56 = 0x400;
+        actor->state++;
     }
     switch (D_800C4C58) {
     case 0x10E:
-        func_80116A8C(r, tab, 0x13);
+        func_80116A8C(actor, script_table, 0x13);
         break;
     case 0x15E:
-        func_80116A8C(r, tab, 7);
+        func_80116A8C(actor, script_table, 7);
         break;
     }
-    if (r->f56 == 0) {
-        r->f56 = 0xFF0;
+    if (actor->f56 == 0) {
+        actor->f56 = 0xFF0;
     } else {
-        r->f56 = r->f56 - 0x10;
+        actor->f56 = actor->f56 - 0x10;
     }
     if (D_8012BA98 == 0x1000) {
         D_8012BA98 = 0;
     } else {
         D_8012BA98 += 0x10;
     }
-    r->pos.x = ((s32)((u32)rcos(D_8012BA98) << 7) >> 12) + 0x32;
-    r->pos.z = ((s32)((u32)rsin(D_8012BA98) << 7) >> 12) - 0xFA;
+    actor->pos.x = ((s32)((u32)rcos(D_8012BA98) << 7) >> 12) + 0x32;
+    actor->pos.z = ((s32)((u32)rsin(D_8012BA98) << 7) >> 12) - 0xFA;
 }
 
 /* When state is 0: func_800322A8(r, 0xB, 0), pos = (0x28, 0, -0x78), f56 = 0x400, func_80116A8C(r, the StgTabRec at +0x4E0, 0x15), state += 1. While D_800C4C58 < 0xA, pos.x -= 4. */

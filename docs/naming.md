@@ -599,6 +599,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st06 0x8011661C` | `St06_step_scripted_actor_orbit` | func | Behaviour (m7-stgsingle12 r1). D_801255A0[12] via func_80115E04 changes scripts against the scene counter and counter-rotates the actor on a circle of radius 0x80. |
 | `st06 0x80107F24` | `St06_step_player_message_13_cue` | func | Behaviour (m7-stgsingle12 r1). D_80124954[0] via func_80108074 prepares the saved player pose, opens message 0x13 and calls func_8001F158 to advance the scene script after the CD cue. |
 | `st00 0x80114E98` | `St00_step_scene_flag_618_pose_prompt` | func | Behaviour (m7-stgsingle12 r1). D_8011CB24[9] waits for the player pose, opens the prompt and records scene flag 0x618 on dismissal. |
 | `st00 0x80115480` | `St00_step_scene_flag_61D_prompt` | func | Behaviour (m7-stgsingle12 r1). D_8011CB24[14] consumes event 0x60E and records scene flag 0x61D. |
