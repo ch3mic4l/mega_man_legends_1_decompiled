@@ -2089,7 +2089,9 @@ s32 Math_bearing_between_positions(void *origin, void *target) {
 s32 func_8003129C(void *a, void *b) {
     SVECTOR *from = a;
     SVECTOR *to = b;
-    s32 dist = SquareRoot0((to->vx - from->vx) * (to->vx - from->vx) + (to->vz - from->vz) * (to->vz - from->vz));
+    s32 dx = to->vx - from->vx;
+    s32 dz = to->vz - from->vz;
+    s32 dist = SquareRoot0((s32)((u32)dx * dx + (u32)dz * dz));
 
     return (0x1000 - ratan2(dist, to->vy - from->vy)) & 0xFFF;
 }
