@@ -27,7 +27,7 @@ void func_8010FB74(StgRec *);
 void func_8010FA58(StgRec *);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void func_8010E820(StgRec *);
+void Stg_leash_obj_hover(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
@@ -232,7 +232,7 @@ typedef struct {
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 typedef void StgFnV1(StgRec *, s32);
 extern u32 D_801170C4[];
-void func_8010B96C(ObjHdr *h);
+void Stg_actor_slot_run(ObjHdr *h);
 void func_8010C204(u8 *rec, u8 on);
 void func_8010C224(u8 *rec, u8 on);
 extern u32 D_801170CC[];
@@ -257,9 +257,9 @@ void func_8010DAE8(StgRec *rec);
 void func_8010DC34(StgRec *rec);
 void func_8010DC54(StgRec *rec);
 void func_8010DC74(StgRec *rec);
-void func_8010E6C8(StgRec *rec);
+void Stg_leash_obj_wander(StgRec *rec);
 void Stg_leash_obj_release(StgRec *rec);
-void func_8010E8FC(StgRec *rec);
+void Stg_leash_obj_pick_wander(StgRec *rec);
 void func_8010EC34(StgRec *rec);
 s32 func_8010F734(StgRec *rec);
 void func_8010F6B8(StgRec *rec, u32 bits);
@@ -882,7 +882,7 @@ void func_8010FE24(ObjHdr *obj) {
 
 void func_8011006C(StgRec *obj);
 
-/* Sets up a stage object as it is spawned (the twin of func_80110D70): the flag byte gets bits 1 and 2, the position (+0x14) is copied to +0xAC, the angles, speeds and the
+/* Sets up a stage object as it is spawned (the twin of Stg_route_actor_init): the flag byte gets bits 1 and 2, the position (+0x14) is copied to +0xAC, the angles, speeds and the
  * words at +0x44, +0x48 and +0x78 are cleared, func_8002F9C4 is given a zero byte, the step and phase bytes (f08, f09) are set from the kind byte f03 (0: 1 and 0; 1 and 2:
  * 1 and 1), the colour is 0x808080, the matrix at +0x8C is built from the angles with a scale of 0x200, and the object runs func_8011006C once. */
 void func_8010FF4C(StgRec *obj) {
@@ -1301,8 +1301,9 @@ void func_80110BEC(ObjHdr *h) {
 extern u32 D_80117354[];
 typedef void StgFnU8(u8 *);
 
-/* An effect handler (D_8011734C entry 2): the slot is viewed as a StgRec. */
-void func_80110C28(StgFx *fx) {
+/* An effect handler (D_8011734C entry 2): the slot is viewed as a StgRec.
+ * Kind 0 of the two-entry kind table D_8011734C (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
+void Stg_route_actor_run(StgFx *fx) {
     VECTOR scale;
     MATRIX *mat;
 
@@ -1327,11 +1328,12 @@ void func_80110C28(StgFx *fx) {
 
 extern u8 D_801173FC[];
 extern u8 D_80117408[];
-void func_80110E88(u8 *);
+void Stg_route_actor_step(u8 *);
 /* Set-up: pos is copied to +0xAC, f54 = f56 = f58 = 0, the words at +0x44, +0x48, +0x64, +0x74 and f70 are cleared, f4C = 2, func_8002F9C4(rec, NULL), the byte at +0xEC = 1,
  * the halfword at +0xEA = 0x140, RotMatrixYXZ of the rotation at +0x54 into the matrix at +0x8C scaled by 0x200 on each axis, f6E = 0x400, f78 = PS1_A(D_801173FC),
- * f10 = PS1_A(D_80117408), f08 = 1, f09 = 0, fB4 = 0x808080, the byte at +0xEE = 0xF, the bytes +0xEF..+0xF2 = 0; then calls func_80110E88(rec). */
-void func_80110D70(u8 *h) {
+ * f10 = PS1_A(D_80117408), f08 = 1, f09 = 0, fB4 = 0x808080, the byte at +0xEE = 0xF, the bytes +0xEF..+0xF2 = 0; then calls Stg_route_actor_step(rec).
+ * Slot 0 of the route actor's four-entry f08 table D_80117354; its f09 mode table runs Stg_route_aim_point and the other route modes. */
+void Stg_route_actor_init(u8 *h) {
     StgRec *rec = (StgRec *)h;
     s32 scale[3];
 
@@ -1364,7 +1366,7 @@ void func_80110D70(u8 *h) {
     *(u8 *)((u8 *)rec + 0xF0) = 0; /* PS1-layout */
     *(u8 *)((u8 *)rec + 0xF1) = 0; /* PS1-layout */
     *(u8 *)((u8 *)rec + 0xF2) = 0; /* PS1-layout */
-    func_80110E88((u8 *)rec);
+    Stg_route_actor_step((u8 *)rec);
 }
 
 void func_80111ABC(StgRec *rec);
@@ -1374,8 +1376,9 @@ extern u8 D_801173F8[];
 /* Only when f0C is 0: calls func_80111ABC(rec) and the handler D_80117364[f09]. With pl = the player record: when the byte at +0xF0 is 0, pl->life is below pl->fB0 / 2 and
  * D_80098A58 has no 0x08000000, calls func_80053A08(0, 0x15) and sets that byte to 1. The byte at +0xF1 is cleared once pl->f71 is non-negative; while pl->f71 is negative,
  * that byte is 0 and the flag is clear, func_80053A08(0, D_801173F8[byte +0xF2]) is called, the +0xF1 byte becomes 1 and the +0xF2 byte increments up to 2.
- * When pl->f184 equals this record's PS1 address it is cleared and, if the flag is clear, pl->fBD |= 0x40, func_80042238(pl), func_80053A08(0, 0x13), f08 = 3, f09 = 0. */
-void func_80110E88(u8 *h) {
+ * When pl->f184 equals this record's PS1 address it is cleared and, if the flag is clear, pl->fBD |= 0x40, func_80042238(pl), func_80053A08(0, 0x13), f08 = 3, f09 = 0.
+ * Slot 1 of the route actor's f08 table D_80117354: runs the f09 route mode and requests its messages from the player's state. */
+void Stg_route_actor_step(u8 *h) {
     StgRec *rec = (StgRec *)h;
     u8 *sub = (u8 *)rec + 0xCC; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;

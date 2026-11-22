@@ -2593,8 +2593,9 @@ void func_80110C7C(ObjHdr *hdr) {
 /* Sets f08 = 1, f0B = 0x18, the bytes at +0x96 and +0x97 to 0x60 and 0x20, the halfword at +0x98 to
  * 8, ORs f00 with 2, f88 = 0x3D48002E and f8C = 0x2E40E040. Clears f09, state, f0C, f0E, f0F, fCC
  * and f9C; sets pos to the halfwords at +0x1E, +0x22, +0x26 and copies it to the halfwords at
- * +0x90, +0x92, +0x94; sets fix2 = fix and pos2 = pos; calls func_8001A050(0xF0, &pos). */
-void func_80110CB8(StgRec *obj) {
+ * +0x90, +0x92, +0x94; sets fix2 = fix and pos2 = pos; calls func_8001A050(0xF0, &pos).
+ * Slot 0 of the homing orb's four-entry f08 table D_8011C128 (slots 1-3 grow, fly, fade). */
+void Stg_homing_orb_init(StgRec *obj) {
     s32 x;
     s32 y;
     s32 z;
@@ -2632,8 +2633,9 @@ StgPos *func_8011134C(StgPos *arg0, StgRec *arg1);
 void Stg_ring_rows_emit_expand(StgRec *, u16, u8);
 /* Increments fCC and copies pos x, y, z to the halfwords at +0x90, +0x92, +0x94. When f0B is 0:
  * sets f0C = 1, does f08++, stores the StgPos from func_8011134C(rec) at +0xA4, calls
- * func_8001A050(0xF1, &pos) and returns; otherwise calls Stg_ring_rows_emit_expand(rec, pos.z, f0B). */
-void func_80110DAC(StgRec *obj) {
+ * func_8001A050(0xF1, &pos) and returns; otherwise calls Stg_ring_rows_emit_expand(rec, pos.z, f0B).
+ * Slot 1 of the homing orb's f08 table D_8011C128: expands its rings while f0B counts, then aims (func_8011092C) and moves to the flight slot. */
+void Stg_homing_orb_grow(StgRec *obj) {
     StgPos out;
     /* NEEDED (formlint plain variants): local pos_z: u16 -> u32: 7 differing lines, size 172 -> 176
      * B. local pos_z: u16 -> s32: 7 differing lines, size 172 -> 176 B.
@@ -2677,8 +2679,9 @@ PS1_LAYOUT(StgTrail, 0x104);
  * adds those << 8 to f1C, f20, f24, calls func_80030150(&f1C, &pos) and Stg_row_prims_emit, shifts
  * the trail down one entry with pos in the first and copies pos to +0x90..+0x94. After that (also
  * when f0B reached 0), when the mask 0x01 of f00 is set it calls func_800341BC on &pos (0xC0, 0,
- * 0xA000, f01, +0x9C, D_8011C110[f0D] | 0x49000000, 0, 0x80); finally f9C = 0. */
-void func_80110E58(StgRec *r) {
+ * 0xA000, f01, +0x9C, D_8011C110[f0D] | 0x49000000, 0, 0x80); finally f9C = 0.
+ * Slot 2 of the homing orb's f08 table D_8011C128: steers toward its target with a six-slot trail until it hits (damage) or runs out. */
+void Stg_homing_orb_fly(StgRec *r) {
     SVECTOR dir;
     StgPos from;
     StgTrail *tr;
@@ -2748,8 +2751,9 @@ void Stg_ring_rows_emit_fade(u8 *);
 /* A fade-out step of an actor's colour word (the 0x2E polygon code over three bytes): while the counter fCC is below 4 the colour fades by 0x10
  * (red and blue) and 0x38 (green) per step; then the colour is reset and bit 1 of the flags cleared. The byte at 0x0B then picks func_800318D8
  * (0) or the next handler.
- * The same function as st0a's func_80110878 (identical asm: tools/families.py). */
-void func_80111298(StgRec *obj) {
+ * The same function as st0a's Stg_homing_orb_fade (identical asm: tools/families.py).
+ * Slot 3 of the homing orb's f08 table D_8011C128: fades its colour word over four steps, then frees the record or steps on by f0B. */
+void Stg_homing_orb_fade(StgRec *obj) {
     u8 c; /* NEEDED: a byte (as a word 176 B against 180, 4 lines differ) */
     s32 g;
 

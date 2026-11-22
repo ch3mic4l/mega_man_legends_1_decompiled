@@ -6,10 +6,10 @@
 #include "ovl/stgrec.h"
 #include <stdlib.h>
 #include <string.h>
-void st14__func_80112868(StgRec *);
-void st0e__func_8010E424(StgRec *);
-void st11__func_801090A8(StgRec *);
-void st09__func_801174E0(StgRec *);
+void st14__Stg_vram_strip_scroll(StgRec *);
+void st0e__Stg_vram_strip_scroll(StgRec *);
+void st11__Stg_vram_strip_scroll(StgRec *);
+void st09__Stg_vram_strip_scroll(StgRec *);
 #define REC 0x1c0000u
 #define DB 0x1c2000u
 #define PACKET 0x1d0000u
@@ -27,10 +27,10 @@ static void expect_move(u8 *buf,int index,int x,int y,int width,int height,int d
     w32(p+4 /* PS1-layout */,0x01000000u); w32(p+8 /* PS1-layout */,(1u << 31)); /* PS1-layout */
     w32(p+12 /* PS1-layout */,xy(x,y)); w32(p+16 /* PS1-layout */,xy(dx,dy)); w32(p+20 /* PS1-layout */,xy(width,height)); /* PS1-layout */
 }
-void functest_st14_func_80112868(void) {
+void functest_st14_Stg_vram_strip_scroll(void) {
     u8 *save=malloc(PS1_RAM_SIZE), oldscr[PS1_SCRATCH_SIZE];
     unsigned member,enabled,mode_i,row_i,step,state_i;
-    void (*const functions[])(StgRec *)={st14__func_80112868,st0e__func_8010E424,st11__func_801090A8,st09__func_801174E0};
+    void (*const functions[])(StgRec *)={st14__Stg_vram_strip_scroll,st0e__Stg_vram_strip_scroll,st11__Stg_vram_strip_scroll,st09__Stg_vram_strip_scroll};
     const u32 rows[]={0x1161b0u,0x110c1cu,0x10e230u,0x11e3e0u};
     const u8 states[]={0,1,2,17,63,64,127,128,255};
     const u8 modes[]={0,1,2,3,0xff}, row_indices[]={0,1,3};

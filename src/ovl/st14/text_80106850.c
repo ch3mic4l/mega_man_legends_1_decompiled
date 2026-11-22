@@ -801,8 +801,9 @@ call_a0:
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 D_80115AF4[];
 
-/* pos2 = pos; words 0x34, 0x38, 0x3C, 0x40 = words 0x1C, 0x20, 0x24, 0x28; rot2 = rot; calls D_80115AF4[f03](h, word 0x28); when f00 has mask 0x02: func_8002C8CC(h, 0xC, 0x200, 0). */
-void func_80108028(ObjHdr *h) {
+/* pos2 = pos; words 0x34, 0x38, 0x3C, 0x40 = words 0x1C, 0x20, 0x24, 0x28; rot2 = rot; calls D_80115AF4[f03](h, word 0x28); when f00 has mask 0x02: func_8002C8CC(h, 0xC, 0x200, 0).
+ * Entry of the kind table D_801144BC: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
+void Stg_actor_slot_run(ObjHdr *h) {
     u32 saved_word28;
 
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
@@ -825,8 +826,9 @@ void func_80036478(u8 *, u8, u32);
 void *func_80108C70(void *, s32, s16, s16, s32);
 /* Init of an actor slot: flag bits 1 and 2, size words 0x200, colour 0x4210, height from func_80048E6C, the animation rows, group flags 0 and word
  * 0x08880000, the box (-0x30, -0x48, 0, 0x48) and func_80036478 on +0x328. The position copy at +0x310 is the box turned by the heading f56
- * plus the record's position; f6E, fB0 and fB2 = descriptor byte 8 of D_80098844 (by f02). */
-void func_801080F4(StgRec *rec) {
+ * plus the record's position; f6E, fB0 and fB2 = descriptor byte 8 of D_80098844 (by f02).
+ * Called by the object's slot 0 state (Stg_interactive_object_state in st00) and Stg_interactive_object_talk (f09 0): sets the interactive object's flags, box and animation rows. */
+void Stg_interactive_object_setup(StgRec *rec) {
     StgBox318 *box = (StgBox318 *)((u8 *)rec + 0x318); /* PS1-layout: the box halfwords from +0x318 */
     StgPos *sum = (StgPos *)((u8 *)rec + 0x310); /* PS1-layout: the position copy at +0x310 */
     StgPos turned;

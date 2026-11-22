@@ -1,5 +1,6 @@
 /* DATA-OK: synthetic PS1-layout records, lookup rows and callee replies.
- * Model: st06/text_80117290/func_8011D4AC.s. Contact priority, state masks,
+ * Model: st00/text_8010A9C8/Stg_throwable_fly.s, the same asm as st06 Stg_throwable_fly (the 628 B family): a copy of that
+ * one's test with st00's tables and its three same-overlay callees doubled in wraps.c (ft_hook_st00_fm3). Contact priority, state masks,
  * flags, lifetime, allocation, both size tables, signed low-halfword result,
  * byte timer threshold, copied motion and every ordered call/store. */
 #include "functest.h"
@@ -8,9 +9,9 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st06__func_8011D4AC(StgRec *);
-/* Six four-byte rows each: [B690,B6A8) and [B6A8,B6C0). */
-extern u16 D_8012B690[],D_8012B6A8[];
+void st00__Stg_throwable_fly(StgRec *);
+/* Six four-byte rows each: [C81C,C834) and [C834,C84C). */
+extern u16 D_8011C81C[],D_8011C834[];
 extern s16 D_800B5206[];
 #define BASE 0x140000u
 #define SIZE 0x620u
@@ -33,7 +34,7 @@ static void event(int kind,long long a,long long b,long long c,long long reply){
         model[R+8]=0xE3;model[R+0xD]=0xD7;
         if(kind==FTG_RSIN)angle=-2345;
         if(kind==FTG_RCOS){model[R+3]^=0x81;half(0x7C,(u16)(gethalf(0x7C)^1));}
-        if(kind==FTG_ST06_D4_DC0C)model[R+0xC]^=0x80;
+        if(kind==FTG_ST00_FM3_FDD4)model[R+0xC]^=0x80;
         if(kind==FTG_30150){
             unsigned out=(unsigned)(b-ptr(R));
             half(out,0x8F01);half(out+2,0x8008);half(out+4,0x7FED);half(out+6,0xD5E7);
@@ -65,35 +66,35 @@ static void exercise(u32 contact,u8 state,u8 flags,u16 life,unsigned allocated,u
     if(!dead){word(0x9C,0);if(!(flags&1))dead=life!=0;else half(0x7C,0);}
     if(dead){
         word(0x9C,0);event(FTG_31618,0,0,0,allocated?ptr(EFFECT):0);
-        if(allocated)event(FTG_ST06_D4_DF9C,ptr(R),ptr(EFFECT),0,0);
+        if(allocated)event(FTG_ST00_FM3_0164,ptr(R),ptr(EFFECT),0,0);
         model[R]=0;event(-1,ptr(R),0,0,0);
     }else{
         memcpy(model+R+0x34,model+R+0x1C,16);memcpy(model+R+0x2C,model+R+0x14,8);word(0x8C,0x2C808080);
-        model[R+0x96]=(u8)((flags&0x80?D_8012B6A8:D_8012B690)[row*2]);
-        model[R+0x97]=(u8)((flags&0x80?D_8012B6A8:D_8012B690)[row*2+1]);
-        event(FTG_ST06_D4_DEA8,ptr(R),0,0,0);
+        model[R+0x96]=(u8)((flags&0x80?D_8011C834:D_8011C81C)[row*2]);
+        model[R+0x97]=(u8)((flags&0x80?D_8011C834:D_8011C81C)[row*2+1]);
+        event(FTG_ST00_FM3_INTEG,ptr(R),0,0,0);
         event(FTG_30150,ptr(R+0x34),ptr(R+0x2C),0,0);
         event(FTG_30150,ptr(R+0x1C),ptr(R+0x14),0,0);
-        event(FTG_ST06_D4_DC0C,ptr(R),0,0,result);
+        event(FTG_ST00_FM3_FDD4,ptr(R),0,0,result);
         if((u16)result!=0){model[R+8]=3;model[R+0xD]=0;}
         if(model[R+0xC]>=0x96){model[R+8]=3;model[R+0xD]=0;}else model[R+0xC]++;
         half(0x90,gethalf(0x14));half(0x92,(u16)(gethalf(0x16)-0x10));half(0x94,gethalf(0x18));model[R+0x76]=0;
     }
-    st06__func_8011D4AC((StgRec *)(ps1ram+BASE+R));
+    st00__Stg_throwable_fly((StgRec *)(ps1ram+BASE+R));
     FT_CHECK(seen==count && memcmp(ps1ram+BASE,model,SIZE)==0);
 }
-void functest_st06_func_8011D4AC(void){
+void functest_st00_Stg_throwable_fly(void){
     static const u32 contacts[]={0,1,0x02000000,0x04000000,0x08000000,0x10000000,0x20000000,0x3E000000,(1u<<31),0xDEADBEEF};
     static const u8 states[]={0,1,0x80,0xFF},flags[]={0,1,0x80,0x81},timers[]={0,0x7F,0x95,0x96,0xFF};
     static const u16 lives[]={0,1,0x8000};static const s32 replies[]={0,1,-1,0x10000,0x18000};
     u8 saved[SIZE],saved_tables[48];s16 saved_angle=D_800B5206[0];unsigned c,s,f,l,a,r,v,t,m;
-    memcpy(saved,ps1ram+BASE,SIZE);memcpy(saved_tables,D_8012B690,48);
-    for(r=0;r<12;r++){D_8012B690[r]=(u16)(0xA100+r*7);D_8012B6A8[r]=(u16)(0xB180+r*11);}
-    ft_gen_hook=call;ft_hook_debris=call;ft_hook_pool=release;ft_hook_st06_d4=call;
+    memcpy(saved,ps1ram+BASE,SIZE);memcpy(saved_tables,D_8011C81C,48);
+    for(r=0;r<12;r++){D_8011C81C[r]=(u16)(0xA100+r*7);D_8011C834[r]=(u16)(0xB180+r*11);}
+    ft_gen_hook=call;ft_hook_debris=call;ft_hook_pool=release;ft_hook_st00_fm3=call;
     for(c=0;c<10;c++)for(s=0;s<4;s++)for(f=0;f<4;f++)for(l=0;l<3;l++)for(a=0;a<2;a++)
         exercise(contacts[c],states[s],flags[f],lives[l],a,c%6,0,0x95,a);
     for(r=0;r<6;r++)for(v=0;v<5;v++)for(t=0;t<5;t++)for(m=0;m<2;m++)for(f=0;f<2;f++)
         exercise(0,1,(u8)(1|f*0x80),0,0,r,replies[v],timers[t],m);
-    ft_gen_hook=NULL;ft_hook_debris=NULL;ft_hook_pool=NULL;ft_hook_st06_d4=NULL;
-    memcpy(ps1ram+BASE,saved,SIZE);memcpy(D_8012B690,saved_tables,48);D_800B5206[0]=saved_angle;
+    ft_gen_hook=NULL;ft_hook_debris=NULL;ft_hook_pool=NULL;ft_hook_st00_fm3=NULL;
+    memcpy(ps1ram+BASE,saved,SIZE);memcpy(D_8011C81C,saved_tables,48);D_800B5206[0]=saved_angle;
 }

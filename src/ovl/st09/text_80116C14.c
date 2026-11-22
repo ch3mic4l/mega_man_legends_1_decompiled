@@ -72,11 +72,11 @@ extern u8 D_8011DFB8[];
 s32 Stg_react_pick_weighted(StgRec *arg0);
 extern u32 D_8011DFBC[];
 typedef void StgFnV1(StgRec *, s32);
-void func_80109ED4(ObjHdr *h);
+void Stg_actor_slot_run(ObjHdr *h);
 s32 func_8003648C(void *arg0, u8 *arg1);
 extern u32 D_8011DFC4[];
 typedef void StgU8Fn(u8 *);
-void func_8010A574(StgRec *arg0, s32 arg1);
+void Stg_interactive_object_run(StgRec *arg0, s32 arg1);
 void func_8010A9B0(u8 *arg0);
 void func_8010B998(u8 *arg0);
 void func_8010BE0C(StgRec *arg0);
@@ -496,8 +496,9 @@ extern u32 D_80098934[];
 
 /* Texture scroll step: with the row's scene flag set, emits DR_MOVE pairs
  * that rotate a 16x64 and an 8x32 VRAM strip by the phase (f0C 2 or 1 skips one strip), then steps the phase
- * (state) by the row's step, up or down by f0B, wrapping at 64. Copies in st0e, st11 and st14. */
-void func_801174E0(StgRec *rec) {
+ * (state) by the row's step, up or down by f0B, wrapping at 64. Copies in st0e, st11 and st14.
+ * Slot 1 of the scroll record's two-entry table D_8011E41C: scrolls two VRAM texture strips by its phase while the row's scene flag is set. */
+void Stg_vram_strip_scroll(StgRec *rec) {
     s32 row_index = rec->f03;
     s32 phase = rec->state;
     u32 *ot;

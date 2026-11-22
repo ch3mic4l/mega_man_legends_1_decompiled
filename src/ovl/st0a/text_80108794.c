@@ -21,7 +21,7 @@
 void func_80113A68(StgRec *);
 void func_80113AA4(StgRec *);
 void func_80113988(StgRec *);
-void func_8010BB90(StgRec *);
+void Stg_leash_obj_hover(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
@@ -872,8 +872,9 @@ void func_80109958(u8 *rec) {
 }
 
 /* State handler: if the high nibble of f03 is clear, f09 becomes 1 when mask 0x10 of the byte at 0x332 is set; otherwise, with the same mask set, f09
- * becomes 2 and f32E is set to f0D * 0x3C. */
-void func_80109978(StgRec *r) {
+ * becomes 2 and f32E is set to f0D * 0x3C.
+ * Slot 0 of the turning actor's f09 table D_801161A0: waits for the trigger bit (byte +0x332 mask 0x10), then slot 1 or 2. */
+void Stg_turning_actor_wait(StgRec *r) {
     if (!(r->f03 & 0xF0)) {
         if (*((u8 *)r + 0x332) & 0x10) { /* PS1-layout */
             r->f09 = 1;
@@ -884,11 +885,11 @@ void func_80109978(StgRec *r) {
     }
 }
 
-void func_8010A6C0(StgRec *);
+void Stg_turning_actor_check_attack(StgRec *);
 /* Mode handler of an actor with a turning part (mode = f03 & 0xF): turns the heading f56 toward the player
  * (mode 2: by the signed byte f0E) and the part angle sub->f44 after it, with sounds 0xDB / 0xDC while each
  * turns; modes 1 and 2 also move at speed 0xA0 (mode 1 follows the ground; hit mask 0xF00 sets f09 = 4), then
- * call the per-frame step func_8010A6C0. Runs once func_80109F0C's byte 0x332 mask 0x10 is set; the actor is unknown.
+ * call the per-frame step Stg_turning_actor_check_attack. Runs once Stg_turning_actor_approach's byte 0x332 mask 0x10 is set; the actor is unknown.
  * Slot 1 of the turning actor's two-entry handler table D_801161A0. */
 void Stg_turning_actor_step(StgRec *actor) {
     StgSub2E8 *sub = (StgSub2E8 *)((u8 *)actor + 0x2E8); /* PS1-layout */
@@ -933,7 +934,7 @@ void Stg_turning_actor_step(StgRec *actor) {
                 side = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, ang, 0x18);
             }
             sub->f44 = (sub->f44 + side) & 0xFFF;
-            func_8010A6C0(actor);
+            Stg_turning_actor_check_attack(actor);
         }
     } else if (mode == 1) {
         if ((sub->f4A) & 0x10) {
@@ -994,7 +995,7 @@ void Stg_turning_actor_step(StgRec *actor) {
                 sub->countdown = 0x3C;
                 return;
             }
-            func_8010A6C0(actor);
+            Stg_turning_actor_check_attack(actor);
         }
     } else if (mode == 2) {
         actor->f56 = (actor->f56 + (s8)actor->f0E) & 0xFFF;
@@ -1026,14 +1027,15 @@ void Stg_turning_actor_step(StgRec *actor) {
             sub->sound_timer--;
         }
         func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
-        func_8010A6C0(actor);
+        Stg_turning_actor_check_attack(actor);
     }
 }
 
 void Stg_turning_actor_step(StgRec *);
-void func_80109978(StgRec *arg0);
-/* The same function as st0c's func_80106E8C (identical asm: tools/families.py). */
-void func_80109F0C(StgRec *r) {
+void Stg_turning_actor_wait(StgRec *arg0);
+/* The same function as st0c's Stg_turning_actor_approach (identical asm: tools/families.py).
+ * Slot 2 of the turning actor's f09 table D_801161A0: turns toward the player and walks at 0xA0 while f32E counts down. */
+void Stg_turning_actor_approach(StgRec *r) {
     SVECTOR *pos;
     s32 turn;
     u16 ang; /* matching: ang stays u16 (widening it turns the heading load at 0x56 from lhu into lh) */
@@ -1060,7 +1062,7 @@ void func_80109F0C(StgRec *r) {
     } else {
         r->f09 = 0;
         *((u8 *)r + 0x330) /* PS1-layout */ = 0;
-        func_80109978(r);
+        Stg_turning_actor_wait(r);
     }
 }
 
@@ -1080,8 +1082,9 @@ PS1_LAYOUT(StgBurstTail, 0x54);
 /* Burst attack step (the caller's state 3). When fAD lags fAC and the +0x53 cooldown is 0, it passes fAC to func_80032304 and
  * fires: a pool object (kind 3) from the part at f180[1] with sound 0xDD, sent along heading f56 + turn, the player work's fC4 set
  * 0x2000 further on, and an effect (kind 3) on the shot. Otherwise, while the cooldown runs or once fA7 is -1, losing bit 2 of
- * func_80030628 restores the saved mode and state (cooldown 0x1E); keeping it with timer 0 re-arms the shot (fAC 1, fAD 0). */
-void func_8010A02C(StgRec *actor) {
+ * func_80030628 restores the saved mode and state (cooldown 0x1E); keeping it with timer 0 re-arms the shot (fAC 1, fAD 0).
+ * Slot 3 of the turning actor's f09 table D_801161A0: fires a shot burst from its part along f56, then restores its saved state. */
+void Stg_turning_actor_fire_burst(StgRec *actor) {
     StgBurstTail *sub = (StgBurstTail *)((u8 *)actor + 0x2E8); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *shot;
@@ -1189,8 +1192,9 @@ void Stg_timed_retreat_step(StgRec *rec) {
  * (no +0x800) as the angle. 2: when fAD != (u8)fAC: func_80032304(rec, fAC, 0), fAD = fAC;
  * else when fA7 == -1: f09 = 1, f336 byte = 0, byte +0x33B = 0, fAC = 0, byte +0x332 &= 0xFB,
  * func_80032304(rec, 0, 0), fAD = fAC. After the switch, when func_8004B414(rec) & 0x3000 is zero,
- * pos.y = func_80048E6C(rec) and f20 = pos.y << 16. */
-void func_8010A424(StgRec *rec) {
+ * pos.y = func_80048E6C(rec) and f20 = pos.y << 16.
+ * Slot 5 of the turning actor's f09 table D_801161A0: slides back (or forward) while its countdown runs, or waits out an animation, then slot 1. */
+void Stg_turning_actor_recoil(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
     s16 yy;
     StgSub2E8 *s = (StgSub2E8 *)((u8 *)rec + 0x2E8); /* PS1-layout */
@@ -1276,11 +1280,12 @@ void func_8010A5B0(StgRec *r) {
 }
 
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
-void func_8010A02C(StgRec *);
-void func_8010A8B8(StgRec *);
+void Stg_turning_actor_fire_burst(StgRec *);
+void Stg_turning_actor_throw_fragments(StgRec *);
 
-/* The same body as st0c func_80107640 (a per-frame step of an actor with a probe, a cooldown and an attack state; see there). */
-void func_8010A6C0(StgRec *actor) {
+/* The same body as st0c Stg_turning_actor_check_attack (a per-frame step of an actor with a probe, a cooldown and an attack state; see there).
+ * The turning actor's per-frame step (called by Stg_turning_actor_step): probes the player and enters the attack state 3, else runs Stg_turning_actor_throw_fragments. */
+void Stg_turning_actor_check_attack(StgRec *actor) {
     u8 *s = (u8 *)actor + 0x2E8; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -1311,17 +1316,18 @@ void func_8010A6C0(StgRec *actor) {
         s[0x52] = 3; /* PS1-layout */
         s[0x53] = 0; /* PS1-layout */
         s[0x4E] &= 0xF5; /* PS1-layout */
-        func_8010A02C(actor);
+        Stg_turning_actor_fire_burst(actor);
     } else {
-        func_8010A8B8(actor);
+        Stg_turning_actor_throw_fragments(actor);
     }
 }
 
 /* A per-frame step of an actor that throws two fragments (pool objects of kind 0x2E, sub-kind 0x42): `s[0x54]` is set when the actor's f80 is below
  * 0x200000, `s[0x4E]` bits 2 and 8 (0xA) enable the step, `s[0x50]` and `s[0x51]` count down two delays, and `s[0x4F]` counts the throws left.
  * Each fragment starts at the actor's second saved position, 0x22 above it (0x78 when s[0x54] is set), and is moved by func_8002FFC4 along the
- * actor's heading, to one side or the other (the loop's two passes). */
-void func_8010A8B8(StgRec *r) {
+ * actor's heading, to one side or the other (the loop's two passes).
+ * Called by Stg_turning_actor_check_attack: throws two fragments (pool objects kind 0x2E, sub-kind 0x42) to either side while its counters allow. */
+void Stg_turning_actor_throw_fragments(StgRec *r) {
     u8 *s = (u8 *)r + 0x2E8; /* PS1-layout */
     StgRec *o;
     s16 y; /* NEEDED: a halfword (5 listing lines differ as an s32) */
@@ -1797,8 +1803,9 @@ void func_8010B804(StgRec *r, s16 target, s16 current) {
 extern u32 D_801161D8[];
 
 /* Per-frame entry of a record: copies pos, fix and rot to pos2, fix2 and rot2 and calls the handler D_801161D8[f08]. With mask 0x02 of f00 set it calls
- * func_8002C8CC(rec, 0xC, 0x200, 0). Then, when f0B is not 0, it calls func_80032488 and returns; when it is 0 it sets f0B to 1. */
-void func_8010B848(ObjHdr *h) {
+ * func_8002C8CC(rec, 0xC, 0x200, 0). Then, when f0B is not 0, it calls func_80032488 and returns; when it is 0 it sets f0B to 1.
+ * The leashed object's per-frame wrapper (entry of D_80114698): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
+void Stg_leash_obj_run(ObjHdr *h) {
     u8 f0b;
 
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
@@ -1848,22 +1855,24 @@ void Stg_leash_obj_init(StgRec *rec) {
     rec->f0B = 0;
 }
 
-/* State handler: f56 is advanced by f66 (mod 0x1000); sub.f4 counts down and at 0 f08 becomes 3 and f09 0. func_8010BB90 runs last. */
-void func_8010BA38(StgRec *r) {
+/* State handler: f56 is advanced by f66 (mod 0x1000); sub.f4 counts down and at 0 f08 becomes 3 and f09 0. Stg_leash_obj_hover runs last.
+ * Slot 1 of the leashed object's state table D_801161D8: turns by f66 for the sub.f4 countdown, then slot 3 (Stg_leash_obj_return_home). */
+void Stg_leash_obj_wander(StgRec *r) {
     r->f56 = ((u16)r->f56 + (u16)r->f66) & 0xFFF;
     if (--r->sub.f4 == 0) {
         r->f08 = 3;
         r->f09 = 0;
     }
-    func_8010BB90(r);
+    Stg_leash_obj_hover(r);
 }
 
 s32 func_800302E4(u8 *, u8 *);
-void func_8010BC6C(StgRec *arg0);
+void Stg_leash_obj_pick_wander(StgRec *arg0);
 /* State handler: the distance func_800302E4 gives from pos to the point at 0x364, shifted right by 7, is stored at 0x350. With f09 = 0, f09 becomes 1
- * when that distance is at least f0D (compared as unsigned) and f0D is not 0; otherwise (and in f09 = 1 once the distance is below 2) func_8010BC6C is called, f08 = 1 and
- * f09 = 0. In f09 = 1 f56 is turned towards the point at 0x364 (func_80031BEC, step f64) first. func_8010BB90 runs last. */
-void func_8010BA90(StgRec *r) {
+ * when that distance is at least f0D (compared as unsigned) and f0D is not 0; otherwise (and in f09 = 1 once the distance is below 2) Stg_leash_obj_pick_wander is called, f08 = 1 and
+ * f09 = 0. In f09 = 1 f56 is turned towards the point at 0x364 (func_80031BEC, step f64) first. Stg_leash_obj_hover runs last.
+ * Slot 3 of the leashed object's state table D_801161D8: once it is f0D or more from home (+0x364) it turns back until it is there, then wanders again. */
+void Stg_leash_obj_return_home(StgRec *r) {
     s32 dist;
     s32 lim;
     u8 state; /* NEEDED (formlint): as u32 or s32, 7 differing lines, size 224 -> 220 B */
@@ -1885,12 +1894,12 @@ void func_8010BA90(StgRec *r) {
             break;
         }
 reset_state:
-        func_8010BC6C(r);
+        Stg_leash_obj_pick_wander(r);
         r->f08 = 1;
         r->f09 = 0;
         break;
     }
-    func_8010BB90(r);
+    Stg_leash_obj_hover(r);
 }
 
 /* State 2 of the leashed object's table (slot 0 Stg_leash_obj_init): the release.
@@ -1905,8 +1914,9 @@ s32 func_80048DAC(StgPos *);
 /* A stage object keeps near the ground height func_80048E6C returns for it: it moves by its own step (f44, f46), and when func_80048DAC says it has left
  * (non-zero) the record is freed. Otherwise the height y at +0x16 is compared with the ground g: more than 0x64 above it, y drops to the ground plus a jitter
  * (0..7 table entries from the scratchpad's random halfword) less 0x64 and the step f46 is -0x10; more than 0x190 below it, y rises to the ground plus the jitter
- * less 0x190 and f46 is 0x10; in between y only gets the jitter added. */
-void func_8010BB90(StgRec *r) {
+ * less 0x190 and f46 is 0x10; in between y only gets the jitter added.
+ * Called by Stg_leash_obj_wander and Stg_leash_obj_return_home: moves it by f44/f46 inside a height band over the ground; frees it once it leaves the area. */
+void Stg_leash_obj_hover(StgRec *r) {
     s32 ground;
     s16 g; /* the ground height narrowed to a halfword for the compares; the sum uses the raw result */
     s16 y; /* a halfword: as an s32 the compares and the sums change (17 listing lines) */
@@ -1937,8 +1947,9 @@ void func_8010BB90(StgRec *r) {
     r->pos.y = y + jit;
 }
 
-/* Random timers: sub.f4 = (rand() & 0x7F) | 1, f46 = (rand() & 0xF) + 8, f66 = (rand() & 0xF) - 8. */
-void func_8010BC6C(StgRec *r) {
+/* Random timers: sub.f4 = (rand() & 0x7F) | 1, f46 = (rand() & 0xF) + 8, f66 = (rand() & 0xF) - 8.
+ * Called by Stg_leash_obj_return_home: picks a random wander (count, rise step, turn step). */
+void Stg_leash_obj_pick_wander(StgRec *r) {
     r->sub.f4 = (rand() & 0x7F) | 1;
     r->f46 = (rand() & 0xF) + 8;
     r->f66 = (rand() & 0xF) - 8;

@@ -361,16 +361,16 @@ void functest_st05_func_8010CE38(void);
 void functest_st0e_func_8010B6D0(void);
 void functest_st13_func_80107340(void);
 void functest_st14_func_80103810(void);
-void functest_st05_func_80121D68(void);
+void functest_st05_Stg_throwable_fly(void);
 void functest_st09_func_80112E7C(void);
-void functest_st0a_func_80111C3C(void);
-void functest_st0b_func_80110B5C(void);
-void functest_st14_func_8010FDB0(void);
-void functest_st05_func_801220E8(void);
-void functest_st06_func_8011D82C(void);
-void functest_st0a_func_80111FBC(void);
-void functest_st0b_func_80110EDC(void);
-void functest_st14_func_80110130(void);
+void functest_st0a_Stg_throwable_fly(void);
+void functest_st0b_Stg_throwable_fly(void);
+void functest_st14_Stg_throwable_fly(void);
+void functest_st05_Stg_step_launched_object_blink_out(void);
+void functest_st06_Stg_step_launched_object_blink_out(void);
+void functest_st0a_Stg_step_launched_object_blink_out(void);
+void functest_st0b_Stg_step_launched_object_blink_out(void);
+void functest_st14_Stg_step_launched_object_blink_out(void);
 void functest_st14_Stg_countdown_gate_step(void);
 void functest_st14_Stg_fx_spark_line(void);
 void functest_st1a_St1a_actor_init_with_owner(void);
@@ -629,7 +629,7 @@ void functest_st05_Stg_near_mode2_pick(void);
 void functest_st06_Stg_near_mode2_pick(void);
 void functest_st0c_Stg_near_mode2_pick(void);
 void functest_st0c_func_801028DC(void);
-void functest_st10_func_80101F5C(void);
+void functest_st10_Stg_hopper_chase_player(void);
 void functest_st19_Stg_near_mode2_pick(void);
 void functest_st1a_Stg_near_mode2_pick(void);
 void functest_st1b_Stg_near_mode2_pick(void);
@@ -653,7 +653,7 @@ void functest_shl_04_Shl04_update_follow(void);
 void functest_shl_07_func_800D8840(void);
 
 void functest_st0a_func_8010B0A8(void);
-void functest_st0a_func_8010A02C(void);
+void functest_st0a_Stg_turning_actor_fire_burst(void);
 void functest_st0a_Stg_ring_rows_emit_expand(void);
 void functest_st0a_Stg_ring_rows_emit_fade(void);
 void functest_st0a_Stg_actor_shadow_step(void);
@@ -664,7 +664,7 @@ void functest_st14_St14_spawn_crossing_fx(void);
 void functest_st13_func_8010D9F8(void);
 void functest_st14_func_8010D9F8(void);
 void functest_st14_Stg_fx_sparks_update(void);
-void functest_st14_func_80112868(void);
+void functest_st14_Stg_vram_strip_scroll(void);
 void functest_st09_Stg_turn_toward_player(void);
 void functest_st04_Stg_pick_weighted_branch(void);
 void functest_st05_Title_intro_camera_request(void);
@@ -674,8 +674,8 @@ void functest_st0a_Stg_turning_actor_step(void);
 
 void functest_Hud_life_gauge_close(void);
 
-void functest_st11_func_80101218(void);
-void functest_st0a_func_801029CC(void);
+void functest_st11_Stg_hopper_chase_player(void);
+void functest_st0a_Stg_hopper_chase_player(void);
 
 void functest_st11_Stg_near_mode2_pick(void);
 void functest_st11_Stg_shot_init(void);
@@ -721,7 +721,7 @@ void functest_st00_Stg_slot_hit_reaction(void);
 
 
 
-void functest_st06_func_80108F6C(void);
+void functest_st06_Stg_hopper_chase_player(void);
 
 void functest_st06_Stg_init_contact_approach(void);
 void functest_st00_Stg_breakable_tip_over(void);
@@ -781,7 +781,7 @@ void functest_st09_func_8010D6EC(void);
 void functest_st09_func_8010E94C(void);
 
 
-void functest_st05_func_8010B438(void);
+void functest_st05_Stg_hopper_chase_player(void);
 void functest_st09_Stg_slot_hit_reaction(void);
 
 
@@ -895,7 +895,7 @@ void functest_st07_func_80103EDC(void);
 void functest_st07_func_80102D84(void);
 void functest_st07_Stg_step_scripted_actor(void);
 void functest_st03_func_8010B63C(void);
-void functest_st03_func_8010BA38_case(void (*fn)(unsigned char *), unsigned addr);
+void functest_st03_Stg_talk_npc_setup_case(void (*fn)(unsigned char *), unsigned addr);
 void functest_st03_Stg_step_forest_cued_actor(void);
 void functest_st03_func_8010D020(void);
 void functest_st0a_func_80102E8C(void);
@@ -955,8 +955,8 @@ void functest_st19_St19_init_early_script_actor(void);
 void functest_st08_func_80107AE4(void);
 void functest_st08_Stg_leash_obj_init(void);
 void functest_st01_Stg_title_sprite_update(void);
-void functest_st06_func_8011D4AC(void);
-void functest_st00_func_8010F674(void);
+void functest_st06_Stg_throwable_fly(void);
+void functest_st00_Stg_throwable_fly(void);
 void functest_st00_Stg_step_launched_object_blink_out(void);
 
 void functest_st14_func_8010EFF8(void);

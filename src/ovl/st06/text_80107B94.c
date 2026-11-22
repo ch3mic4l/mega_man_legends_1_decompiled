@@ -293,8 +293,9 @@ void func_80108348(ObjHdr *h) {
 /* Mode 0 of D_80124958 (func_80108348 runs it): sets up the object st05's throw spawns. Flag bit 1, scale 0x200 and colour 0x4210, the
  * motion and +0x348 group pairs cleared, group flags 0x10E, func_80036478 on +0x36C, f37E = 0x12C, f6E/fB0/fB2 from byte 0x18 of the
  * type's D_80098844 entry, f78 = D_80124978. f03 (0..2) picks f09 and starts animation 0; then Stg_actor_shadow_step. Same asm as st05
- * func_8010A860. */
-void func_80108394(StgRec *obj) {
+ * func_8010A860.
+ * Slot 0 of the hopping actor's three-entry state table D_80124958 (slot 1 its shadow step, which runs the five-entry mode table). */
+void Stg_hopper_init(StgRec *obj) {
     StgTail348 *sub;
 
     obj->f00 |= 2;
@@ -409,8 +410,9 @@ void Stg_actor_shadow_release(StgRec *rec) {
 }
 
 /* Switch on state. Case 0: state = 1, fAC = 0, falls into case 1. Case 1: sets the sub flags mask
- * 0x01 when (flags & 0x10) is set or the word at sub + 0x14 has any of the mask 0x00FFFFFF set. */
-void func_801087C4(StgRec *obj) {
+ * 0x01 when (flags & 0x10) is set or the word at sub + 0x14 has any of the mask 0x00FFFFFF set.
+ * Mode 0 of the hopping actor's mode table St06_shadow_handlers: waits for a hit (or damage taken this frame), then sets the flag that sends it to mode 4. */
+void Stg_hopper_wait_hit(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     u8 state = obj->state;
 
@@ -434,8 +436,9 @@ void func_801087C4(StgRec *obj) {
  * decrements sub f4, sets f46 to (4 - f4) * 8, calls func_8002FEA4(obj, f44 * 0x10, ((4 - f4) <<
  * 19) >> 12, 0) and hit = func_8004B414(obj); when hit is nonzero, hit & 0xF00 sets f44 to 0, and
  * hit & 0x1000 with sub f4 <= 0 sets sub f4 = 0x12, fAC = 0x23 and state++. Case 3: decrements sub
- * f4; when it is below 0 (s16) sets f110 = 6 and ORs the flags with 0x109. */
-void func_80108830(StgRec *obj) {
+ * f4; when it is below 0 (s16) sets f110 = 6 and ORs the flags with 0x109.
+ * Mode 1 of the hopping actor's five-entry mode table St06_shadow_handlers: a short, flat hop forward, landing on a hit (mask 0x1000). */
+void Stg_hopper_hop_short(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     u16 countdown; /* matching: countdown stays u16 (widening it turns the two countdown loads from lhu into lh) */
     s32 next_countdown;
@@ -592,8 +595,9 @@ void func_80108A00(StgRec *r) {
  * f56; hit & 0x1000 sets the sub flags masks 0x40 and 0x80 only when 0x40 was clear (first, if 0x80 was set and the
  * halfword at sub + 0x34 is below 3, adds 1 to that halfword and calls func_80047228(rec, pos, 1)), then
  * always calls func_8001A050(0xDA, pos) and sets f44 = 0x60, f46 = -0x200, state++ (all only when
- * hit & 0x1000 is nonzero). Case 3: when fA4 is 0, f0B = 0, fAC = 5, state++. */
-void func_80108BF8(StgRec *rec) {
+ * hit & 0x1000 is nonzero). Case 3: when fA4 is 0, f0B = 0, fAC = 5, state++.
+ * Mode 3 of the hopping actor's mode table St06_shadow_handlers: bounces high (f46 -0x300), dropping a pickup (func_80047228) on landings, up to three. */
+void Stg_hopper_bounce_drop(StgRec *rec) {
     StgTail348 *sub;
     StgFx *fx;
     s32 r;
@@ -715,9 +719,10 @@ STATIC_ASSERT(STG_OFF(St06ShadowActorRec, fix2) == 0x34, st06_shadow_actor_fix2)
 
 /* Steers toward the player and updates the ground height. On wall
  * contact or a height step, restores the saved position and reverses
- * heading. The sub-record timer controls when the steering step ends. */
+ * heading. The sub-record timer controls when the steering step ends.
+ * Mode 4 of the hopping actor's mode table St06_shadow_handlers: chases the player on the ground (speed 0xC0), turning back off walls and ledges, until mode 1. */
 /* FAKEMATCH(D7, edited body): hold the sub-record pointer across the steering and collision calls (R2 scope 2026-11-11). */
-void func_80108F6C(StgRec *rec) {
+void Stg_hopper_chase_player(StgRec *rec) {
     StgSub *s2 = &rec->sub;
     s32 hit;
     s32 d;
@@ -2422,8 +2427,9 @@ void func_8010C408(StgFx *h) {
 
 /* Copies pos to pos2 (8 bytes), fix x, y and z to fix2 and the word f28 to fix2.w, and rot to rot2
  * (8 bytes). Calls the handler D_80125168[f03] with (r, f28), then, when the mask 0x02 of f00 is
- * set, func_8002C8CC(r, 0xC, 0x200, 0). */
-void func_8010C4F8(ObjHdr *h) {
+ * set, func_8002C8CC(r, 0xC, 0x200, 0).
+ * Entry of the kind table D_80121AF8: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
+void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     StgMove *m;
     s32 t;
@@ -2444,8 +2450,9 @@ void func_8010C4F8(ObjHdr *h) {
 
 /* Init of a stage object (kind not known): mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210, f64 = 0x40,
  * f78 = D_80125178, the object put on the ground (func_80048E6C, f20 its 16.16 copy), f360 = 0xA, f44 = 0x80, f354.x = 0x80;
- * the sub-record at +0x348, f350/f352 and the work fields cleared. Same form as st0c func_80105794 and st08 func_8010683C. */
-void func_8010C5C4(StgRec *r) {
+ * the sub-record at +0x348, f350/f352 and the work fields cleared. Same form as st0c func_80105794 and st08 Stg_talk_npc_setup.
+ * Called by Stg_talk_npc_step (f08 0) and the overlay's other NPC states: the talking NPC's shared set-up (ground height, scale, colour, f78 row). */
+void Stg_talk_npc_setup(StgRec *r) {
     s32 height;
 
     r->f54 = 0;

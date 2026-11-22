@@ -27,7 +27,7 @@ void func_80105C18(s32);
 s32 func_8003648C(void *, u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void func_801168C0(StgRec *);
+void Stg_leash_obj_hover(StgRec *);
 void func_801267B0(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
@@ -2656,8 +2656,9 @@ extern u8 D_80130ACC[]; /* data whose address goes to +0x78 */
 
 /* Init of a stage object: flag bit 1, size words 0x200, colour 0x4210, work pairs cleared, group flags 0x10E, func_80036478 on +0x36C, f37E = 0x12C,
  * f6E/fB0/fB2 = descriptor byte 0x18, f78 row D_80130ACC. The kind f03 (0..2) picks f09 and animation 0 (kind 1 also clears group flag 0x100). Then
- * St05_actor_shadow_step. */
-void func_8010A860(StgRec *obj) {
+ * St05_actor_shadow_step.
+ * Slot 0 of the hopping actor's three-entry state table D_80130AAC (slot 1 its shadow step, which runs the five-entry mode table). */
+void Stg_hopper_init(StgRec *obj) {
     StgTail348 *sub;
 
     obj->f00 |= 2;
@@ -2712,7 +2713,7 @@ void func_8010A860(StgRec *obj) {
 }
 
 extern u32 D_80130AB8[];
-/* Per-frame step for the actor initialized by func_8010A860. Saves its transform, runs the damage handler
+/* Per-frame step for the actor initialized by Stg_hopper_init. Saves its transform, runs the damage handler
  * and the current D_80130AB8 mode, and updates the countdowns and animation. Releases the actor when its
  * timer and flags allow it, and starts the effect or queues the shadow when their flags are set. */
 /* FAKEMATCH(D12, edited body): duplicate shadow updates selected by f01 (F2, 2026-11-18 ruling). */
@@ -2767,10 +2768,11 @@ void Stg_actor_shadow_release(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-/* Mode 0 of D_80130AB8 (the mode handler table of St05_actor_shadow_step, entry 0) of the object func_8010A860 sets up: it waits for a hit. State 0 becomes state 1 and clears the byte +0xAC; from then on, when bit 4 of the
+/* Mode 0 of D_80130AB8 (the mode handler table of St05_actor_shadow_step, entry 0) of the object Stg_hopper_init sets up: it waits for a hit. State 0 becomes state 1 and clears the byte +0xAC; from then on, when bit 4 of the
  * sub-record's flags (+0x348) is set or the low 24 bits of the word at +0x35C (the damage taken this frame, func_8010B5BC reads the same word) are not zero, it sets bit 0 of the flags, which St05_actor_shadow_step answers by
- * sending the mode (0) to 4 and clearing the state. Reached by a poke (f09 := 0 on the throw's object, T9zk), not by the game's own throw, whose mode is 1 or 2 from the start. */
-void func_8010AC90(StgRec *obj) {
+ * sending the mode (0) to 4 and clearing the state. Reached by a poke (f09 := 0 on the throw's object, T9zk), not by the game's own throw, whose mode is 1 or 2 from the start.
+ * Mode 0 of the hopping actor's mode table D_80130AB8: waits for a hit (or damage taken this frame), then sets the flag that sends it to mode 4. */
+void Stg_hopper_wait_hit(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     u8 state = obj->state;
 
@@ -2787,11 +2789,12 @@ void func_8010AC90(StgRec *obj) {
     }
 }
 
-/* Sub-state 1 of D_80130AB8 (the mode handler table of St05_actor_shadow_step) of the object func_8010A860 sets up: the twin of func_8010AECC's hop with other constants (a shorter, flatter one). State 0 sets the animation 0x21,
+/* Sub-state 1 of D_80130AB8 (the mode handler table of St05_actor_shadow_step) of the object Stg_hopper_init sets up: the twin of func_8010AECC's hop with other constants (a shorter, flatter one). State 0 sets the animation 0x21,
  * the offset pair +0x44 / +0x46 (0xD, -0x18), +0x110 = 7, the countdown +4 = 4, clears the sub-record's +8 and flags bit 3. State 1 counts down (at 1 and 0 the record is moved by the pair), below 0 the countdown
  * is 7 and the animation 0x22. State 2 moves it by f44 * 0x10 and a rise of (4 - countdown) * 8, stopping the forward step on a wall hit; on the floor hit (bit 12) with the countdown spent the countdown is 0x12 and
- * the animation 0x23. State 3 counts the countdown down and below 0 sets +0x110 = 6 and the flags bits 0, 3 and 8. */
-void func_8010ACFC(StgRec *obj) {
+ * the animation 0x23. State 3 counts the countdown down and below 0 sets +0x110 = 6 and the flags bits 0, 3 and 8.
+ * Mode 1 of the hopping actor's five-entry mode table D_80130AB8: a short, flat hop forward, landing on a hit (mask 0x1000). */
+void Stg_hopper_hop_short(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     u16 countdown;
     s32 next_countdown;

@@ -1645,8 +1645,9 @@ void func_801052F8(ObjHdr *h) {
 
 /* Copies pos, fix and rot of the motion block to pos2, fix2 and rot2 and calls
  * D_8010E700[f03](record, the fourth word of fix). Then when mask 0x02 of f00 is set, calls
- * func_8002C8CC(record, 0xC, 0x200, 0). */
-void func_8010533C(ObjHdr *h) {
+ * func_8002C8CC(record, 0xC, 0x200, 0).
+ * Entry of the kind table D_8010C5A8: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
+void Stg_actor_slot_run(ObjHdr *h) {
     u32 sub_addr;
 
     s32 fx;
@@ -1672,8 +1673,9 @@ void func_8010533C(ObjHdr *h) {
 extern u8 D_8010E710[];
 /* Init of a stage object (kind not known): mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210, f64 = 0x40,
  * f78 = D_8010E710, the object put on the ground (func_80048E6C, f20 its 16.16 copy), f360 = 0xA, f44 = 0x80, f354.x = 0x80;
- * the sub-record at +0x348, f350/f352 and the work fields cleared. Same form as st0c func_80105794. */
-void func_80105408(StgRec *obj) {
+ * the sub-record at +0x348, f350/f352 and the work fields cleared. Same form as st0c func_80105794.
+ * Called by Stg_talk_npc_step (f08 0) and the overlay's other NPC states: the talking NPC's shared set-up (ground height, scale, colour, f78 row). */
+void Stg_talk_npc_setup(StgRec *obj) {
     s32 height;
 
     obj->f54 = 0;

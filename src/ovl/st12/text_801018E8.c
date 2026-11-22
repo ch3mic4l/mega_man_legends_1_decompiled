@@ -13,7 +13,7 @@
 #include "scene.h"
 #include "actorhelpers.h"
 #include "playerpos.h"
-void func_80105560(StgRec *);
+void Stg_leash_obj_hover(StgRec *);
 extern u8 D_801087A0[];
 void func_8001DF10(void *);
 extern u8 D_80108798[];
@@ -1619,9 +1619,9 @@ extern u32 D_80109378[];
 
 /* The per-frame step of a stage object of this overlay (`obj` is its record; run through the object table by the stage's object loop, caller not traced):
  * it keeps the previous motion block (pos2 = pos, fix2 = fix, rot2 = rot), runs the state handler D_80109378[byte +3] on it and, when the record's flag 2
- * is set, calls func_8002C8CC with 0xC and 0x200. Its caller is not traced and what the states are has not been decoded, so the function keeps its
- * address name. */
-void func_80104518(ObjHdr *obj) {
+ * is set, calls func_8002C8CC with 0xC and 0x200.
+ * Entry of the kind table D_80107E20: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
+void Stg_actor_slot_run(ObjHdr *obj) {
     StgRec *rec = (StgRec *)obj;
 
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
@@ -1636,8 +1636,9 @@ void func_80104518(ObjHdr *obj) {
 extern u8 D_80109388[];
 /* Init of a stage object (kind not known): mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210, f64 = 0x40,
  * f78 = D_80109388, the object put on the ground (func_80048E6C, f20 its 16.16 copy), f360 = 0xA, f44 = 0x80, f354.x = 0x80;
- * the sub-record at +0x348, f350/f352 and the work fields cleared. Same form as st0c func_80105794. */
-void func_801045E4(u8 *rec) {
+ * the sub-record at +0x348, f350/f352 and the work fields cleared. Same form as st0c func_80105794.
+ * Called by Stg_talk_npc_step (f08 0) and the overlay's other NPC states: the talking NPC's shared set-up (ground height, scale, colour, f78 row). */
+void Stg_talk_npc_setup(u8 *rec) {
     StgRec *obj = (StgRec *)rec;
     s32 height;
 
