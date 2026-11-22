@@ -8635,6 +8635,12 @@ Fix round of m7-stgname6's review (2026-11-21). The st0c copies of seven family 
 (`Stg_actor_slot_run`) and `func_80105794` (`Stg_talk_npc_setup`). Proposal, for after lane1's claim closes: give these seven st0c
 copies the family names above (owner of the file: lane1). The names-table rows of m7-stgname6 no longer list the st0c addresses.
 The `Stg_throwable_run` purpose lines now name the `PS1_FN` table each copy calls.
+
+## m7-stgsingle14 r1
+
+Named 61 single-copy stage functions (9,696 B): st00 16 (1760 B), st02 3 (484 B), st03 1 (128 B), st04 2 (500 B), st05 14 (2264 B), st06 13 (2616 B), st08 1 (196 B), st0a 3 (380 B), st0b 5 (888 B), st0d 3 (480 B).
+The [Names table](naming.md#names) records the linked callbacks, callers and field evidence.
+The [lane report](../.team/m7-stgsingle14-r1-report.md) records 26 proposals, the shared-family handoff, the review range and the exact-tip checks.
 ## m7-mainname10 r1
 
 Named 38 finished main functions (3,648 linked bytes) and 12 data symbols. Clarified comments or local identifiers in 11 more functions.
@@ -8714,6 +8720,25 @@ Left, because the rename would add a branch conflict (section skip rule): `Hud_r
 (func_8002C8CC; farmhits, lane3, lane6), and the unnamed func_8002EE90 (farmhits, lane4), func_8004AC8C (lane6), func_8004B414 (lane3,
 lane6). `func_80067E6C` got a comment only (its caller `Game_init_state`); what its records are is not established. The st09 and st14
 comments next to lane6's lines keep `func_80031AA4`.
+## m7-stgpair1fix r1
+- st13 `func_80106A9C` and st14 `func_80102F6C` (824 B each) keep their address names: their 16 calls go to overlay-local
+  `func_8010D9F8`, a stale instruction tail with a PC stop hook, not to `Stg_fx_spawn_radial_burst`. The st0e copy keeps
+  `Stg_spawn_burst_square_and_finish`: its own body calls `Stg_fx_spawn_radial_burst` 16 times on a square of 0x3E steps.
+- Comments of all three copies and the stale-tail comments in st13 and st14 now name the actual callee.
+
+## m7-stgsingle10 r1
+
+Named 70 single-overlay functions covering 14,920 original bytes (st10 1, st12 3, st14 1, st15 2, st16 2, st17 30, st19 8, st1a 15, st1b 7, st1e 1).
+The Names table records the linked callbacks, callers and field uses for each symbol.
+
+The lane report records the earlier proposals, verified cross-overlay families, and callbacks held for active claims, unproved layouts or differing linked code.
+
+## m7-stgsingle13 r1
+
+Named 24 single-overlay functions covering 5,256 original bytes (st14 1, st17 18, st1a 3, st1b 2).
+Clarified the Lake Ruins snapshot animation comment and corrected three stgsingle11 naming sources.
+The naming table records each retained name and its linked callers or dispatch entries.
+The lane report records shared families and candidates held for active claims, unproved layouts or differing linked code.
 - m7-stgsingle12 r1 named the two st05 intro actor spawn cues at 80103660 and 801036C8 from D_8012F3B8 and the linked spawn records.
 - m7-stgsingle12 r1 named `st0b:func_8010255C` as `St0b_finish_scene_and_request_boat_shop`. D_8011A2E8[3] via func_80102234 waits for the CD cue, restores the player and requests st0d entry 2 at (0x708,-0x81,-0x28).
 - m7-stgsingle12 r1 named `st05:func_801016F0` as `St05_spawn_tron_talk_point_and_paprika`. St05_step_tron_paprika_area reaches it on flag 2 before flag 1. docs/pc-playthrough.md route 27 identifies kind 9 as Tron’s talk point and kind 0x2A as Paprika.
@@ -8737,3 +8762,20 @@ the claims. `Pool_flush_pending_frees` also crossed lane6's sections in st09 `te
 The reverts of the two mixed-unit commits (bca96d17f5, 7c9125f10d) leave no reapplied rename, so no historical claim or hard-log
 hunk is left in the range. Fixed in the rows: `func_8005382C` takes its offset table unless the low byte of `entry` is 0xFF; each spawn
 kind of `func_8002EA50` takes a slot from its own pool. The comments-only commit for `func_80067E6C` stays.
+## m7-mainname12 r1
+
+Named four labels in the 0x38-byte main debug menu work block. The [Names table](naming.md#names)
+records the linked evidence for `Debug_menu_work`, `Debug_menu_pad_edges`, `Debug_menu_pad_held` and
+`Debug_menu_phase`. The two pad labels track the values copied from pad 1 before the phase dispatch.
+
+Named three labels used by the special-weapon panel. Its fourteen rows have a flag word and text
+starting four bytes later. The repeat counter gates movement on held pad directions. The
+`func_80062CF0` body changes only those three identifiers, with both spellings tied to the
+original linked addresses in the symbol table.
+
+Named the 8-byte `Projectile_homing_setup_nop` from its caller and empty linked body. Clarified
+comments and local identifiers in eight other address-named main functions (1,488 linked bytes).
+Other names remain proposals where callers or fixtures are claimed or call contracts need repair.
+The unsigned stage choice masks matched all 312 linked bytes in
+scratch. The snapshot rename still reaches claimed callers and fixtures.
+See `.team/m7-mainname12-r1-report.md` for the evidence and review range.

@@ -235,7 +235,7 @@ void Stg_actor_slot_run(ObjHdr *h);
 void func_8010C204(u8 *rec, u8 on);
 void func_8010C224(u8 *rec, u8 on);
 extern u32 D_801170CC[];
-void func_8010C4C4(StgRec *rec);
+void Stg_npc_rise_away_run(StgRec *rec);
 extern u32 D_801170E0[];
 void func_8010C66C(ObjHdr *h);
 extern u32 D_801170EC[];
@@ -489,8 +489,9 @@ void func_80111A50(StgMove *mv) {
 }
 
 /* For each of the four words at +0xCC, +0xD0, +0xD4, +0xD8 (each followed to a byte record on the PS1): when byte 2 of that record is not 0x33, the matching mask
- * (0x1, 0x2, 0x4, 0x8) of the byte at +0xEE is cleared. */
-void func_80111ABC(StgRec *rec) {
+ * (0x1, 0x2, 0x4, 0x8) of the byte at +0xEE is cleared.
+ * Called by Stg_route_actor_step on each frame where f0C == 0, before its f09 mode handler. */
+void Stg_route_actor_check_links(StgRec *rec) {
     if (PS1_P(u8, *(u32 *)((u8 *)rec + 0xCC))[2] != 0x33) { /* PS1-layout */
         *((u8 *)rec + 0xEE) &= 0xFE; /* PS1-layout */
     }

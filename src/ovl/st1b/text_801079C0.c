@@ -236,8 +236,9 @@ void func_80107FA4(StgRec *obj) {
 /* Actor state machine (state 0: init, then 1): while the sub-record flag 0x2000000 is set it snaps the position back and stops;
  * else it moves by f44, slows f44 by the decay at sub+0x1C, snaps the position back when it is over 0x1000 from the target,
  * and resets to state 0 when fA7 < 0. Calls func_8002FEA4, func_8004B414, func_8004AC8C, func_800302E4, func_80108558.
- * The same function as st10's func_8010925C (identical asm: tools/families.py). */
-void func_80107FB4(StgRec *rec) {
+ * The same function as st10's Stg_walker_slide_on_player_heading (identical asm: tools/families.py).
+ * Slot 6 of the walker's state table (Stg_walker_run dispatches it); Stg_walker_step selects it when bit 0x20000000 of the word at +0x354 is set. Case 0 takes the player's heading (D_800B5206 = Player_work f56) and speed 0x200, slowed by 0x18 a frame; at fA7 < 0 it returns to slot 1. */
+void Stg_walker_slide_on_player_heading(StgRec *rec) {
     StgSteerSub *sub = (StgSteerSub *)((u8 *)rec + 0x348); /* PS1-layout */
     u32 contact;
     /* NEEDED s16: the fields are s16 (lh); as s32 speed/decel cost 16 and 19 differing lines (556 -> 552 B) */
@@ -302,8 +303,9 @@ extern s16 D_80098A72;
  1: player f448 = 0x30, f09++, then continues into 2.
  2: if D_80098A72 == 0: func_80063BC8(rec pos, 2, 0, 5); f44 = 0x200; f56 = 0xA8C; f00 |= 2; the halfword at +0x34C = 0xB4; pos = player pos; pos2 = pos; the 6 bytes at +0x36C = pos2; fix = player fix; fix2 = fix; pos.y -= 0x32; f09++.
  3: the halfword at +0x34C -= 1; if it is 0: f09++; continues into 4.
- 4: func_8002FEA4(rec, f44, 0, 0); func_80108558(rec, func_8004B414(rec)); if D_800987B0[0] == 0: func_80042314(player), player f00 |= 2, func_8001DA8C(0x239), f08 = 1, f09 = 0. */
-void func_801081E0(StgRec *obj) {
+ 4: func_8002FEA4(rec, f44, 0, 0); func_80108558(rec, func_8004B414(rec)); if D_800987B0[0] == 0: func_80042314(player), player f00 |= 2, func_8001DA8C(0x239), f08 = 1, f09 = 0.
+ Slot 7 of the walker's state table (Stg_walker_run dispatches it); the walker's init selects it when f03 == 2. It holds the player (kind 3) while it starts at the player's position 0x32 higher, waits until the StgSub halfword f4 == 0 (from 0xB4), then walks; when D_800987B0[0] == 0 it frees the player and returns to slot 1. */
+void Stg_walker_appear_at_player(StgRec *obj) {
     PL_WORK *pl;
     StgTail348 *sub;
     u8 step;
@@ -851,25 +853,24 @@ void Flutter_step_talk_actor_anim_09(StgRec *actor) {
     }
 }
 
-/* d = func_80031D5C(the halfword at +0x4E4, f56, the halfword at +0x4E6). If (d << 16) == 0 or Sce_flag_test(0x4E) != 0: f09 = 1, fAC = the byte at +0x4E2, the halfword at +0x4E0 |= 2, return. Else f56 = (f56 + d) & 0xFFF. */
-void func_80109358(StgRec *obj) {
-    s32 turn;
-    u32 saved_animation;
-    u32 flags;
-    /* u16 kept: widening `pos` to u32/s32 gives 1 differing line (formlint) */
-    u16 pos;
+/* Turns toward the saved heading after talk ends. At a zero turn
+ * step or with story flag 0x4E set, restores the saved animation
+ * and sets the talk-complete flag. */
+void Flutter_restore_talk_actor_heading(StgRec *actor) {
+    FlutterTalkWork *talk = (FlutterTalkWork *)actor->f4E0;
+    s32 heading_step;
+    /* u16 kept: widening `heading` to u32/s32 gives 1 differing line (formlint) */
+    u16 heading;
 
-    turn = func_80031D5C(*(s16 *)&obj->f4E0[4] /* PS1-layout */, obj->f56, *(s16 *)&obj->f4E0[6] /* PS1-layout */);
-    if ((((u32)turn << 0x10) == 0) || (Sce_flag_test(0x4EU) != 0)) {
-        saved_animation = obj->f4E0[2];
-        flags = *(u16 *)&obj->f4E0[0]; /* PS1-layout */
-        obj->f09 = 1;
-        obj->fAC = saved_animation;
-        *(u16 *)&obj->f4E0[0] = flags | 2; /* PS1-layout */
+    heading_step = func_80031D5C(talk->saved_heading, actor->f56, talk->turn_rate);
+    if ((((u32)heading_step << 0x10) == 0) || (Sce_flag_test(0x4EU) != 0)) {
+        actor->f09 = 1;
+        actor->fAC = talk->saved_animation;
+        talk->flags |= 2;
         return;
     }
-    pos = obj->f56;
-    obj->f56 = ((pos + turn) & 0xFFF);
+    heading = actor->f56;
+    actor->f56 = ((heading + heading_step) & 0xFFF);
 }
 
 /* If D_800B5334 == object_addr: obj = the record at D_800B5334; obj f09 = 1, the byte at +0x4E3 = 0, the halfword at +0x4E0 = (it | 4) & 0xFFFD. */

@@ -24,7 +24,7 @@ extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
 extern u32 D_8011AEA4[];
 extern u8 D_800989F8[];
-void func_8010070C(void);
+void Stg_area_row_handler_run(void);
 void func_80100760(StgRec *arg0);
 void func_80100768(StgRec *arg0);
 void func_80100770(StgRec *arg0);

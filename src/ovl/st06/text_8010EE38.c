@@ -343,20 +343,21 @@ void func_8010F7E8(StgRec *r) {
     r->f340 = 0;
 }
 
-/* fAC = 0. While f330 is non-zero decrements it and returns; once it is zero: pos.y = func_80048E6C(record), f20 (+0x20) = pos.y << 16
- * and ORs 0x81 into f32C. */
-void func_8010F850(StgRec *r) {
-    s32 ypos;
+/* Hold animation 0 while the delay counts down. Once it expires,
+ * snap Y to the floor, synchronize fixed-point Y, and set the
+ * mode-selection flags. */
+void St06_step_actor_ground_snap_after_wait(StgRec *actor) {
+    s32 floor_height;
 
-    r->fAC = 0;
-    if (r->f330 != 0) {
-        r->f330 = r->f330 - 1;
+    actor->fAC = 0;
+    if (actor->f330 != 0) {
+        actor->f330 = actor->f330 - 1;
         return;
     }
-    ypos = func_80048E6C((u8 *)r);
-    r->pos.y = ypos;
-    r->f20 = (s32)((u32)ypos << 0x10);
-    r->f32C = r->f32C | 0x81;
+    floor_height = func_80048E6C((u8 *)actor);
+    actor->pos.y = floor_height;
+    actor->f20 = (s32)((u32)floor_height << 0x10);
+    actor->f32C = actor->f32C | 0x81;
 }
 
 /* Step of a stage object with the flag group at +0x328 (flags f04, timer f08, direction byte f3D): counts the animation timer at f332 down (sound 0xEA

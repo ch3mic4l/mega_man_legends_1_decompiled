@@ -554,7 +554,7 @@ void Projectile_dispatch_homing(u8 *projectile) {
 extern u8 Projectile_homing_radius_table[], Projectile_homing_speed_table[];
 extern u32 Projectile_homing_texture_words[];
 extern u8 Projectile_homing_contact_bounds[];
-void func_80043DF8(u8 *rec, MATRIX *m);
+void Projectile_homing_setup_nop(u8 *projectile, MATRIX *launch_rotation);
 void Projectile_queue_homing_contact(u8 *);
 
 /* Set up the homing projectile before its first steering step.
@@ -619,7 +619,7 @@ void Projectile_init_homing(u8 *projectile) {
     *(s16 *)(projectile + 0x98) = Projectile_homing_radius_table[((PL_WORK *)D_800B51B0)->f4F4.f4FC]; /* PS1-layout: halfword 0x98 of the record */
     *(s16 *)(projectile + 0x7C) = 0;
     projectile[0xB] = 0;
-    func_80043DF8(projectile, &launch_rotation);
+    Projectile_homing_setup_nop(projectile, &launch_rotation);
     projectile[9] = 0;
     projectile[8] += 1;
     /* PS1-layout: byte +0xA selects the render flags at +0x1A/+0x32. */
@@ -724,8 +724,9 @@ void Projectile_step_homing(u8 *rec) {
     Projectile_queue_homing_contact(rec);
 }
 
-/* Empty body: takes (rec, m) and does nothing. */
-void func_80043DF8(u8 *rec, MATRIX *m) {
+/* Homing projectile setup passes the projectile and its launch rotation.
+ * This hook returns immediately without using either argument. */
+void Projectile_homing_setup_nop(u8 *projectile, MATRIX *launch_rotation) {
 }
 
 /* Starts the kind-0x82 effect in a 0x48-byte slot at the homing

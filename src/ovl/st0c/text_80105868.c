@@ -300,7 +300,7 @@ void func_80105F80(u8 *rec, u8 flag) {
     }
 }
 
-/* The same function as st04's func_8010528C (identical asm: tools/families.py).
+/* The same function as st04's Stg_talk_npc_wait_select (identical asm: tools/families.py).
  * State 1 of Stg_talk_npc_step: waits for the player to pick this record. */
 s32 Stg_talk_npc_wait_select(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -370,8 +370,9 @@ void func_801061BC(StgRec *rec) {
     func_800334C4((u8 *)rec);
 }
 
-/* pos2 = pos, fix2 = fix, rot2 = rot; then calls D_8010D654[f08](rec). */
-void func_80106220(StgRec *rec) {
+/* Per-frame entry of the rise-away NPC: copies pos, fix and rot to pos2, fix2 and rot2, then runs state f08 of its
+ * table D_8010D654 (slot 0 Stg_npc_rise_away_init, slot 1 Stg_npc_rise_away_step). */
+void Stg_npc_rise_away_run(StgRec *rec) {
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
@@ -1735,8 +1736,9 @@ void Stg_leash_obj_pick_wander(StgRec *rec) {
     rec->f66 = (rand() & 0xF) - 8;
 }
 
-/* pos2 = pos, fix2 = fix, rot2 = rot; calls D_8010D6F0[f08](rec). */
-void func_80108C40(ObjHdr *h) {
+/* Per-frame entry of the dropping sprite object (entry 1 of the kind table D_8010C200): copies pos, fix and rot to pos2, fix2 and
+ * rot2, then runs state f08 of D_8010D6F0 (Stg_sprite_drop_init, Stg_sprite_drop_step, Stg_sprite_drop_end). */
+void Stg_sprite_drop_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
@@ -1744,7 +1746,7 @@ void func_80108C40(ObjHdr *h) {
     PS1_FN(StgFn, D_8010D6F0[rec->f08])(rec);
 }
 
-/* Sets up the effect record that st05's func_801204C4 steps from its table st05's D_80131CDC (state 0): mask 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
+/* Sets up the effect record that st05's Stg_sprite_drop_run steps from its table st05's D_80131CDC (state 0): mask 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
  * texture bytes: 0x40 / 0x80, or the first pair of D_8010D6D8 (flag 8 clear) / D_8010D6E4 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
  * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when func_80049C24 returns nonzero, else to the next one.
  * The same function as st05's Stg_sprite_drop_init (identical asm: tools/families.py).

@@ -3,7 +3,7 @@
  * object that Stg_hopper_init sets up (entry 1 of the mode table D_80130AAC), the twin of func_80107E08's object. The asm (St05_actor_shadow_step.s of the matching build's split), with O the record and
  * S = O + 0x348 its sub-record, in this order:
  *   - O+0xAD = O+0xAC; 8 bytes O+0x14 -> O+0x2C; 16 bytes O+0x1C -> O+0x34; 8 bytes O+0x54 -> O+0x5C; the halfword O+0x15E = 0x4210 (the delay slot of the jal) and r = rand(): the halfword O+0x34A = r;
- *   - when the halfword S+0 & 0x104 == 0x104: func_8010B5BC(O);
+ *   - when the halfword S+0 & 0x104 == 0x104: Stg_actor_shadow_take_hit(O);
  *   - the handler D_80130AB8[the byte O+9] (a word of code addresses) runs with O;
  *   - when the halfword S+0 has bit 0 (read after the handler): the byte O+9 is read again, and 4 is stored in it when it is below 3 or equal to 4 (an unsigned byte: the `bltz` never branches);
  *     then the halfword O+0xA = 0 and S+0 &= 0xFFFE;
@@ -14,7 +14,7 @@
  *   - the byte O+0 & 1 and the halfword S+0 & 2: 8 bytes O+0x14 -> S+0xC, the halfword S+0xE loses 0x28, func_800341BC(S+0xC, 0x28, 0, 0x8000, the byte O+1, S+0x14, 0x4000000, 0x800000, 0x80).
  *
  * Every callee is a **recording double** (wraps.h: the generic hook `ft_gen_hook`, func_800341BC's own `ft_hook_func_800341BC`, func_80031824's `ft_hook_func_80031824`, the handlers through a private R4
- * table; test doubles of pc_functest only; func_8010B5BC is asm and has a strong stand-in in wraps.c). A double logs one record at entry: the callee, its arguments (a pointer as the RAM offset it
+ * table; test doubles of pc_functest only; Stg_actor_shadow_take_hit is asm and has a strong stand-in in wraps.c). A double logs one record at entry: the callee, its arguments (a pointer as the RAM offset it
  * points to; the fourth argument of func_8002C8CC rides in the upper half of the third) and a snapshot of the record, then applies the case's scripted effect (a byte stored into the record after the n-th call
  * of a callee: "the callee changed this byte") and returns the case's scripted value (rand). Nothing else is written by a double.
  *
@@ -740,7 +740,7 @@ static void literal_rows(void) {
     st(&l, SUB + 0xA, 2, 0);
     check_case(&l.cs, 1, &l);
 
-    /* F: the flags 0x0104 call func_8010B5BC before the handler (entry 4 is double 1); +0x80 = 0x800000 is not above the limit (no free); S+0xA = 0x8000 is negative and nonzero: 0x7FFF */
+    /* F: the flags 0x0104 call Stg_actor_shadow_take_hit before the handler (entry 4 is double 1); +0x80 = 0x800000 is not above the limit (no free); S+0xA = 0x8000 is negative and nonzero: 0x7FFF */
     row_start(&l, "F B5BC, not freed", 4, 0xFF, 0, 0, 0, 0x800000u, 0x0104, 0, 0x8000, 0x7FFF1234);
     ex(&l, FTG_RAND, 0, 0, 0);
     ex(&l, FTG_ST05_B5BC, C0, 0, 0);

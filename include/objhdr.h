@@ -8,7 +8,7 @@
  * ObjHdr: a handler reached that way is defined as ObjCall and views the slot as its own record type inside. */
 typedef struct {
     s8 flag;
-    u8 pad1;
+    u8 pool_id; /* pool class in the high bits, slot index in the low bits */
     u8 kind;
     u8 pad3;
     u8 sub;

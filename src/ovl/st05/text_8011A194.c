@@ -416,7 +416,7 @@ void Stg_actor_slot_run(ObjHdr *h);
 void func_80111430(u8 *arg0, u8 arg1);
 void func_80111450(u8 *arg0, u8 arg1);
 extern u32 D_8013136C[];
-void func_801116F0(StgRec *arg0);
+void Stg_npc_rise_away_run(StgRec *arg0);
 void func_80112230(StgRec *arg0);
 extern u32 D_801313F8[];
 void func_801143D8(StgRec *arg0);
@@ -2961,7 +2961,7 @@ extern u32 D_80137F88;
 /* ObjCall step for the object set up by Stg_init_animation_block.
  * Snapshots motion, animation and cue state before dispatching the current
  * state handler. D_80137F88..D_80137F8C must be set before dispatch for
- * func_8011F5A0. Steps or restarts the animation and plays changed cues. */
+ * St05_step_animation_block_cue. Steps or restarts the animation and plays changed cues. */
 void Stg_step_animation_block(ObjHdr *header) {
     StgRec *obj = (StgRec *)header;
     StgAnimBlk *animation = (StgAnimBlk *)((u8 *)obj + 0x500); /* PS1-layout */
@@ -3034,13 +3034,13 @@ void Stg_init_animation_block(StgRec *rec) {
     func_8011EBAC(rec);
 }
 
-void func_8011F5A0(StgRec *arg0);
+void St05_step_animation_block_cue(StgRec *arg0);
 extern u32 D_80131B1C[];
 
-/* Calls the handler that the table D_80131B1C holds at the byte f09 with the record, then func_8011F5A0(rec). */
+/* Calls the handler that the table D_80131B1C holds at the byte f09 with the record, then St05_step_animation_block_cue(rec). */
 void func_8011EBAC(StgRec *obj) {
     PS1_FN(StgFn, D_80131B1C[obj->f09])(obj);
-    func_8011F5A0(obj);
+    St05_step_animation_block_cue(obj);
 }
 
 /* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of func_8003187C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
@@ -3398,23 +3398,23 @@ void Stg_step_animation_state(StgRec *actor) {
     }
 }
 
-/* Steps the animation block at +0x500. When D_80137F84 differs from D_80137F8C, or the masks 4 of its flags f00 and f02 differ, the
- * index f0A is cleared. When the mask 4 of f00 is set: if f0A is a multiple of 3, f10 is set to the halfword that the address
- * in D_80137F84 holds at f0A / 3; then f0A is moved up by 1 and masked with 0xF. */
-void func_8011F5A0(StgRec *obj) {
-    StgAnimBlk *q = (StgAnimBlk *)((u8 *)obj + 0x500); /* PS1-layout */
-    /* NEEDED (formlint): reread `q->f00` x2 cached in a new local of the field's own type: 18 differing lines,
+/* Reset the cue index when the table or mask 0x04 changes.
+ * While the mask is active, read one cue every three ticks
+ * from the current table and wrap the index at 16. */
+void St05_step_animation_block_cue(StgRec *actor) {
+    StgAnimBlk *animation = (StgAnimBlk *)((u8 *)actor + 0x500); /* PS1-layout */
+    /* NEEDED (formlint): reread `animation->f00` x2 cached in a new local of the field's own type: 18 differing lines,
      * size 192 -> 180 B. */
-    if ((D_80137F84 != D_80137F8C) || ((q->f00 ^ q->f02) & 4)) {
-        q->f0A = 0;
+    if ((D_80137F84 != D_80137F8C) || ((animation->f00 ^ animation->f02) & 4)) {
+        animation->f0A = 0;
     }
-    if (q->f00 & 4) {
+    if (animation->f00 & 4) {
         /* NEEDED (formlint): cast `(s16)` removed (expression): 22 differing lines, size 192 -> 220 B. */
-        if ((s16)q->f0A % 3 == 0) {
+        if ((s16)animation->f0A % 3 == 0) {
             /* NEEDED (formlint): cast `(s16)` removed (expression): 23 differing lines, size 192 -> 216 B. */
-            q->f10 = PS1_P(u16, D_80137F84)[(s16)q->f0A / 3];
+            animation->f10 = PS1_P(u16, D_80137F84)[(s16)animation->f0A / 3];
         }
-        q->f0A = (q->f0A + 1) & 0xF;
+        animation->f0A = (animation->f0A + 1) & 0xF;
     }
 }
 
@@ -3884,8 +3884,9 @@ void func_80120434(StgRec *obj) {
 }
 
 extern u32 D_80131CDC[];
-/* Copies pos, fix and rot to pos2, fix2 and rot2, then runs the handler that the table D_80131CDC holds at f08 with the record. */
-void func_801204C4(ObjHdr *h) {
+/* Copies pos, fix and rot to pos2, fix2 and rot2, then runs the handler that the table D_80131CDC holds at f08 with the record.
+ * The same function as st0c's Stg_sprite_drop_run (identical asm: tools/families.py): copies pos, fix and rot to pos2, fix2 and rot2, then runs state f08 of its table. */
+void Stg_sprite_drop_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
@@ -3900,7 +3901,7 @@ extern u8 D_80131CC5[11];
 extern u8 D_80131CD0[12];
 extern u8 D_80131CD1[11];
 
-/* Sets up the effect record that func_801204C4 steps from its table D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
+/* Sets up the effect record that Stg_sprite_drop_run steps from its table D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
  * texture bytes: 0x40 / 0x80, or the first pair of D_80131CC4 (flag 8 clear) / D_80131CD0 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
  * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when func_80049C24 returns nonzero, else to the next one.
  * Slot 0 of the sprite drop's state table (by f08) D_80131CDC. */
@@ -4603,7 +4604,7 @@ s32 Stg_throwable_hit_bounce(StgRec *arg0);
  * (-sin and -cos times the speed +0x9C, shifted down by 4; +0x46 = -(+0xA0 << 8)), the fixed-point position +0x34/+0x3C behind the record, the
  * shape bytes +0x96/+0x97 from the frame table (D_80132158 with flag 0x80 of byte +3, else D_80132140), and starts the motion: Stg_throwable_hit_bounce may
  * jump to state 3; +0x90..+0x94 get the position, +0x92 less 0x10. Then the state is stepped.
- * The same function as st00's func_8010F47C (identical asm: tools/families.py).
+ * The same function as st00's Stg_throwable_launch (identical asm: tools/families.py).
  * Launch state of a throwable object (the handler row's state 0); its hits go to Stg_throwable_hit_bounce. */
 void Stg_throwable_launch(StgRec *rec) {
     /* unused frame slot shared with the sibling functions func_8010F8E8, func_8010FC88 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
@@ -5377,9 +5378,9 @@ void Stg_route_actor_init(StgRec *obj) {
 
 extern u32 D_801321CC[];
 extern u8 D_80132260[];
-void func_80123FB8(StgRec *arg0);
+void Stg_route_actor_check_links(StgRec *arg0);
 
-/* Does nothing unless f0C is 0. Then it calls func_80123FB8 and the handler D_801321CC[f09]. If the byte fF0 is 0, the player's life is below
+/* Does nothing unless f0C is 0. Then it calls Stg_route_actor_check_links and the handler D_801321CC[f09]. If the byte fF0 is 0, the player's life is below
  * half of its fB0 and the mask 0x08000000 of D_80098A58 is clear, it plays func_80053A08(0, 0x15) and sets fF0 to 1. The player's f71
  * drives the byte +0xF1 of the record: a nonzero value is cleared when f71 is not negative; when f71 is negative, the value is 0 and the mask is
  * clear, func_80053A08(0, D_80132260[+0xF2]) plays, +0xF1 becomes 1 and +0xF2 counts up to 2. When the player's f184 holds this record's
@@ -5393,7 +5394,7 @@ void Stg_route_actor_step(StgRec *obj) {
     if (obj->f0C != 0) {
         return;
     }
-    func_80123FB8(obj);
+    Stg_route_actor_check_links(obj);
     PS1_FN(StgFn, D_801321CC[obj->f09])(obj);
     if (*(u8 *)&obj->fF0 == 0 && *(s16 *)((u8 *)pl + 0x6E) < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) { /* PS1-layout: the halfword at +0x6E */
         func_80053A08(0, 0x15);
@@ -5814,8 +5815,9 @@ void func_80123F4C(StgMove *obj) {
 }
 
 /* For each of the four addresses at +0xCC, +0xD0, +0xD4 and +0xD8, whose target's byte 2 is not 0x33, it clears the mask 1, 2, 4 and 8
- * of the byte +0xEE. */
-void func_80123FB8(StgRec *obj) {
+ * of the byte +0xEE.
+ * Called by Stg_route_actor_step on each frame where f0C == 0, before its f09 mode handler. */
+void Stg_route_actor_check_links(StgRec *obj) {
     if (PS1_P(u8, *(u32 *)((u8 *)obj + 0xCC))[2] != 0x33) { /* PS1-layout */
         *((u8 *)obj + 0xEE) &= 0xFE; /* PS1-layout */
     }
@@ -5860,8 +5862,9 @@ void Stg_facing_actor_run(StgFx *obj) {
 
 /* Set-up of a stage object. It copies the position to +0xAC, clears f54, f58, the words +0x44, +0x48, +0x64 and +0x74 and f70, sets the
  * mask 6 in f00, calls func_8002F9C4, sets +0x78 and f10 to the addresses of D_80132264 and D_80132270, f08 to 3 when f0D is not 0
- * else 1, the state to 0 and fB4 to 0x808080. */
-void func_801241A8(StgRec *obj) {
+ * else 1, the state to 0 and fB4 to 0x808080.
+ * Slot 0 of the facing actor's f08 table D_801321E0 (slot 1 Stg_facing_check, slot 3 Stg_facing_actor_select_request). */
+void Stg_facing_actor_init(StgRec *obj) {
     /* the four clears at +0x44, +0x48, +0x64, +0x74 are word stores over the halfword/byte fields; narrower stores covering the same bytes grow the function 184 -> 200 bytes */
     *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout */
     obj->f54 = 0;
@@ -5929,8 +5932,9 @@ void Stg_facing_check(StgRec *obj) {
 
 /* By state. 0 adds 1 to the state, clears the words +0x44 and +0x48 and continues as state 1. 1 waits for the player's f184 to hold this
  * record's address, then calls func_80063BC8 with the position, 0, 0 and f0C and adds 1 to the state. 2 sets the state back to 1 when
- * D_800987B0[0] is 0. */
-void func_801243B8(StgRec *obj) {
+ * D_800987B0[0] is 0.
+ * Slot 3 of the facing actor's f08 table (the second entry of D_801321E8; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
+void Stg_facing_actor_select_request(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 state_byte = obj->state;
     s32 state = state_byte & 0xFF;
@@ -6785,25 +6789,26 @@ void func_80125FF8(StgRec *obj) {
 /* Empty stage handler; returns without reading or changing state. */
 void func_80126034(StgRec *obj) {}
 
-/* Takes f44 (v). If v is below 0x20 it adds 1 to f0B and clears f44 and f4C, else f44 becomes v - 0x20. When f44 is then below 0x100 and v was
- * at least 0x101 it plays sound 0x18B at the position. Ends with func_801267B0(rec, 1). */
-void func_8012603C(StgRec *obj) {
-    /* NEEDED (formlint): local `v`: s16 -> s32: 14 differing lines, size 148 -> 136 B. */
-    s16 v = obj->f44;
+/* Decelerate the Downtown actor after the hit-spin cue.
+ * Advance the hit response when speed is low, play cue 0x18B
+ * at the threshold crossing, and service the recurring effect. */
+void St05_step_hit_spin_slowdown(StgRec *actor) {
+    /* NEEDED (formlint): local `speed`: s16 -> s32: 14 differing lines, size 148 -> 136 B. */
+    s16 speed = actor->f44;
 
-    if (v < 0x20) {
-        obj->f0B = obj->f0B + 1;
-        obj->f44 = 0;
-        obj->f4C = 0;
+    if (speed < 0x20) {
+        actor->f0B = actor->f0B + 1;
+        actor->f44 = 0;
+        actor->f4C = 0;
     } else {
-        obj->f44 = v - 0x20;
+        actor->f44 = speed - 0x20;
     }
-    if (obj->f44 < 0x100) {
-        if (v >= 0x101) {
-            func_8001A050(0x18B, &obj->pos);
+    if (actor->f44 < 0x100) {
+        if (speed >= 0x101) {
+            func_8001A050(0x18B, &actor->pos);
         }
     }
-    func_801267B0(obj, 1);
+    func_801267B0(actor, 1);
 }
 
 
@@ -6893,18 +6898,19 @@ void func_80126440(StgRec *obj) {
 u32 func_8003A13C(void);
 void func_80042314(u8 *arg0);
 
-/* When func_8003A13C returns 0 it calls func_80042314 on the player, sets the mask 2 of the player's first byte, and sets f08 to 3 and f09,
- * state and f0B to 0. */
-void func_8012649C(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Wait for the camera gate to clear. Reset player work,
+ * enable the player flag, and advance the hit-spin actor to
+ * mode 3 with a fresh substate. */
+void St05_finish_hit_spin_and_reset_player(StgRec *actor) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
     if (func_8003A13C() == 0) {
-        func_80042314((u8 *)pl);
-        pl->f00 |= 2;
-        rec->f08 = 3;
-        rec->f09 = 0;
-        rec->state = 0;
-        rec->f0B = 0;
+        func_80042314((u8 *)player);
+        player->f00 |= 2;
+        actor->f08 = 3;
+        actor->f09 = 0;
+        actor->state = 0;
+        actor->f0B = 0;
     }
 }
 
@@ -7008,20 +7014,22 @@ extern s32 D_800BC770[];
 extern s32 D_800BC774[];
 extern s32 D_800BC778[];
 
-/* The camera triple at D_800BC740 and the one at D_800BC770 are declared as arrays and written through [0], as main does for D_800BC744: that keeps
- * the loads from the record behind the earlier stores, as in the original. */
-void func_801266F0(StgRec *obj) {
+/* Cut to the actor once its hit sequence reaches step 4.
+ * Place the scripted camera below the actor and turn it by
+ * actor heading plus 0x600, then advance the camera phase.
+ * Array accesses retain the original camera load/store order. */
+void St05_step_actor_camera_cut(StgRec *actor) {
     s32 yaw;
-    if (obj->f0B >= 4U) {
+    if (actor->f0B >= 4U) {
         func_8001E6C0(0, 0, 0);
-        D_800BC740[0] = (u32)(s32)obj->pos.x << 0x10;
-        D_800BC744[0] = (u32)(s32)(obj->pos.y - 0x12C) << 0x10;
-        D_800BC748[0] = (u32)(s32)obj->pos.z << 0x10;
-        yaw = obj->f56 + 0x600; /* read before the two constant stores, as in the original */
+        D_800BC740[0] = (u32)(s32)actor->pos.x << 0x10;
+        D_800BC744[0] = (u32)(s32)(actor->pos.y - 0x12C) << 0x10;
+        D_800BC748[0] = (u32)(s32)actor->pos.z << 0x10;
+        yaw = actor->f56 + 0x600; /* read before the two constant stores, as in the original */
         D_800BC774[0] = 0x01000000;
         D_800BC778[0] = 0x03000000;
         D_800BC770[0] = (u32)yaw << 0x10;
-        *(u8 *)&obj->f0C += 1; /* f0C is s8 in StgRec, the original reads it unsigned (lbu) */
+        *(u8 *)&actor->f0C += 1; /* f0C is s8 in StgRec, the original reads it unsigned (lbu) */
     }
 }
 

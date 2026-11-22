@@ -409,7 +409,7 @@ void Stg_actor_slot_run(ObjHdr *h);
 void func_80111430(u8 *arg0, u8 arg1);
 void func_80111450(u8 *arg0, u8 arg1);
 extern u32 D_8013136C[];
-void func_801116F0(StgRec *arg0);
+void Stg_npc_rise_away_run(StgRec *arg0);
 void func_80112230(StgRec *arg0);
 extern u32 D_801313F8[];
 void func_801143D8(StgRec *arg0);
@@ -528,7 +528,7 @@ void func_80117130(StgRec *rec) {
 extern s32 D_80137F68[4];
 extern s32 D_800A396C;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
-/* The same function as st04's func_8010528C (identical asm: tools/families.py). */
+/* The same function as st04's Stg_talk_npc_wait_select (identical asm: tools/families.py). */
 /* Starts the scene hold only for the actor identified by D_800B5334. Uses the player and
  * actor positions to record a turn amount and sets player fields before handing the actor's
  * first f180 vector, raised by 0x20 (y - 0x20), to Camera_move_start_scene_hold. */
@@ -686,28 +686,28 @@ void func_801175E8(StgRec *obj) {
     }
 }
 
-/* A three-state timer: state 0 sets the anim byte fAC to 0x11 and goes to state 1; state 1 waits for the animation's end flag fA7 to go negative,
- * then clears fAC, sets a countdown f36C of 0x10..0x2F from the random seed f36A and goes to state 2; state 2 counts f36C down and at -1 sets
- * fAC back to 0x11 and returns to state 1. */
-void func_80117608(StgRec *obj) {
-    switch (obj->state) {
+/* Start animation 0x11. When it ends, clear the animation
+ * until a seeded 0x10 to 0x2F countdown expires, then restart
+ * the cycle. */
+void St05_step_actor_pause_cycle(StgRec *actor) {
+    switch (actor->state) {
     case 0:
-        obj->state++;
-        obj->fAC = 0x11;
+        actor->state++;
+        actor->fAC = 0x11;
         break;
     case 1:
-        if (obj->fA7 < 0) {
-            obj->fAC = 0;
-            obj->state++; /* stored before the countdown, as the original orders it */
-            obj->f36C = (STG_GET_BYTE_PAIR_HALF(obj->f36A, obj->f36B) & 0x1F) + 0x10;
+        if (actor->fA7 < 0) {
+            actor->fAC = 0;
+            actor->state++; /* stored before the countdown, as the original orders it */
+            actor->f36C = (STG_GET_BYTE_PAIR_HALF(actor->f36A, actor->f36B) & 0x1F) + 0x10;
         }
         break;
     case 2:
-        obj->f36C--;
+        actor->f36C--;
         /* NEEDED (formlint): cast `(s16)` removed (expression): 11 differing lines, size 184 -> 156 B. */
-        if ((s16)obj->f36C < 0) {
-            obj->fAC = 0x11;
-            obj->state--;
+        if ((s16)actor->f36C < 0) {
+            actor->fAC = 0x11;
+            actor->state--;
         }
         break;
     }
@@ -715,11 +715,12 @@ void func_80117608(StgRec *obj) {
 
 extern SVECTOR D_80131858[1]; /* the fixed point the record turns toward */
 
-/* A two-phase turn of a record toward the fixed point D_80131858: phase 0 waits until fA7 goes negative, then sets fAC = 0x10 and the turn limit
- * f64 = 0x1E and goes on at once; phase 1 turns the heading f56 by func_80031BEC's limited angle each call and steps to phase 2 when the turn is 0. */
-void func_801176C0(StgRec *r) {
-    s32 turn;
-    s32 state = r->state; /* signed: the range test is slti */
+/* Wait for the current animation to end, then turn the scene actor
+ * toward the fixed point D_80131858. Advance the state once the
+ * turn step is zero. */
+void St05_step_actor_turn_to_scene_mark(StgRec *actor) {
+    s32 angle_delta;
+    s32 state = actor->state; /* signed: the range test is slti */
 
     /* a two-case switch (0 falls into 1) lowered to the compare chain the original has: == 1, >= 2, != 0 */
     if (state != 1) {
@@ -729,18 +730,18 @@ void func_801176C0(StgRec *r) {
         if (state != 0) {
             return;
         }
-        if (r->fA7 >= 0) {
+        if (actor->fA7 >= 0) {
             return;
         }
-        r->state++;
-        r->fAC = 0x10;
-        r->f64 = 0x1E;
+        actor->state++;
+        actor->fAC = 0x10;
+        actor->f64 = 0x1E;
     }
-    turn = func_80031BEC((SVECTOR *)&r->pos, D_80131858, r->f56, r->f64);
-    if ((s16)turn != 0) {
-        r->f56 = (r->f56 + turn) & 0xFFF;
+    angle_delta = func_80031BEC((SVECTOR *)&actor->pos, D_80131858, actor->f56, actor->f64);
+    if ((s16)angle_delta != 0) {
+        actor->f56 = (actor->f56 + angle_delta) & 0xFFF;
     } else {
-        r->state++;
+        actor->state++;
     }
 }
 
@@ -788,22 +789,22 @@ void St05_step_delayed_waypoint_walk(StgRec *actor) {
 
 extern u32 D_80131868[]; /* per-kind init handlers (PS1_FN StgFn), indexed by f08 */
 
-/* An init of a moving record: colour f15E = 0x4210, the motion block copied (rot2 = rot, fix2 = fix, pos2 = pos), the kind's handler from D_80131868
- * run on it, func_8002C8CC(0x30, 0x100) when flag bit 1 of f00 is set, then func_80051B68(3, -1, 0). */
-void func_801178EC(ObjHdr *h) {
-    StgRec *r = (StgRec *)h; /* called through D_8012D988 as an ObjHdr handler */
+/* Save the actor pose and run its mode callback. Queue a shadow
+ * when enabled and submit a kind-3 contact check. */
+void St05_step_downtown_contact_actor(ObjHdr *header) {
+    StgRec *actor = (StgRec *)header; /* called through D_8012D988 as an ObjHdr handler */
     /* unused frame slot shared with the sibling functions func_80100E08, func_80101330, Stg_leash_obj_hover (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
     s32 pad[2]; /* unused: the original's frame is 8 bytes larger than the C needs (0x20, not 0x18) */
 
-    r->f15E = 0x4210;
-    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
-    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
-    PS1_FN(StgFn, D_80131868[r->f08])(r);
-    if (r->f00 & 2) {
-        func_8002C8CC((u8 *)h, 0x30, 0x100, 0);
+    actor->f15E = 0x4210;
+    ((StgMove *)header)->rot2 = ((StgMove *)header)->rot;
+    ((StgMove *)header)->fix2 = ((StgMove *)header)->fix;
+    ((StgMove *)header)->pos2 = ((StgMove *)header)->pos;
+    PS1_FN(StgFn, D_80131868[actor->f08])(actor);
+    if (actor->f00 & 2) {
+        func_8002C8CC((u8 *)header, 0x30, 0x100, 0);
     }
-    func_80051B68((u8 *)h, 3, -1, 0);
+    func_80051B68((u8 *)header, 3, -1, 0);
 }
 
 extern u8 D_801318C0[12];
@@ -1219,24 +1220,25 @@ void St05_run_paprika_scene(StgRec *obj) {
     PS1_FN(StgFn, D_801318D8[obj->f09])(obj);
 }
 
-/* Sub-state 0 of the object: places it at the fixed position (0x790, 0x105F), refreshes the halfword position from the fixed one, sets
- * a heading of 0x800, flags it and starts animation D_80131890; afterwards it just plays the animation. */
-void func_80118748(StgRec *rec) {
-    u8 next;
+/* On the first step, place the actor at the fixed position and
+ * heading and start D_80131890[0]. On subsequent steps, advance
+ * the current animation. */
+void St05_step_actor_at_fixed_pose(StgRec *actor) {
+    u8 next_step;
 
-    if (rec->f09 == 0) {
-        rec->f24 = 0x105F0000;
-        rec->f1C = 0x07900000;
-        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-        next = rec->f09 + 1; /* read before the f56 store, as the original orders it */
-        rec->f56 = 0x800;
-        rec->f0F = 0;
-        rec->f00 |= 2;
-        rec->f09 = next;
-        func_800322A8((u8 *)rec, D_80131890[0], 0);
+    if (actor->f09 == 0) {
+        actor->f24 = 0x105F0000;
+        actor->f1C = 0x07900000;
+        func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values);
+        next_step = actor->f09 + 1; /* read before the f56 store, as the original orders it */
+        actor->f56 = 0x800;
+        actor->f0F = 0;
+        actor->f00 |= 2;
+        actor->f09 = next_step;
+        func_800322A8((u8 *)actor, D_80131890[0], 0);
         return;
     }
-    func_80032488(rec);
+    func_80032488(actor);
 }
 
 /* Switch on f09. Case 0: func_800322A8(rec, 0x14, 0), the halfword at +0xB4 = -0x80, f09++. Case
