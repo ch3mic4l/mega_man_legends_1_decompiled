@@ -2233,20 +2233,21 @@ void func_801100FC(StgRec *obj) {
     }
 }
 
-/* Step handler of a stage object (entry 2 of the mode table D_8013132C): step 0 starts animation 0x11; step 1 waits until the byte at +0xA7 is negative (the animation has run out, as the
- * other handlers of this table use it), then goes to step 2, back to animation 0 and sets the scene flag 0x61F; step 2 does nothing. Which object it is was not seen on screen. */
-void func_80110154(StgRec *obj) {
-    u8 st = obj->state;
+/* Play raid dialogue animation 0x11, then return to animation 0
+ * and signal flag 0x61F when the animation ends. The byte state
+ * local is NEEDED, since widening it changes 7–9 listing lines. */
+void St05_step_raid_actor_animation_11(StgRec *actor) {
+    u8 step = actor->state;
 
-    switch (st) {
+    switch (step) {
     case 0:
-        obj->state = st + 1;
-        obj->fAC = 0x11;
+        actor->state = step + 1;
+        actor->fAC = 0x11;
         break;
     case 1:
-        if (obj->fA7 < 0) {
-            obj->state = st + 1;
-            obj->fAC = 0;
+        if (actor->fA7 < 0) {
+            actor->state = step + 1;
+            actor->fAC = 0;
             func_8001DA8C(0x61F);
         }
         break;
@@ -2255,20 +2256,21 @@ void func_80110154(StgRec *obj) {
     }
 }
 
-/* Step handler of a stage object (entry 3 of the mode table D_8013132C), the twin of func_80110154 without the scene flag: step 0 starts animation 0x12; step 1 waits until the byte at +0xA7
- * is negative (the animation has run out), then goes to step 2 and animation 0; step 2 does nothing. */
-void func_801101C0(StgRec *obj) {
-    u8 st = obj->state;
+/* Play raid dialogue animation 0x12 and return to animation 0
+ * at the end. The byte state local is NEEDED, since widening it
+ * changes 7–9 listing lines. */
+void St05_step_raid_actor_animation_12(StgRec *actor) {
+    u8 step = actor->state;
 
-    switch (st) {
+    switch (step) {
     case 0:
-        obj->state = st + 1;
-        obj->fAC = 0x12;
+        actor->state = step + 1;
+        actor->fAC = 0x12;
         break;
     case 1:
-        if (obj->fA7 < 0) {
-            obj->state = st + 1;
-            obj->fAC = 0;
+        if (actor->fA7 < 0) {
+            actor->state = step + 1;
+            actor->fAC = 0;
         }
         break;
     case 2:

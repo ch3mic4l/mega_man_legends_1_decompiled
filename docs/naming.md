@@ -600,6 +600,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st05 0x80110154` | `St05_step_raid_actor_animation_11` | func | Behaviour (m7-stgsingle14 r1). D_8013132C[2] via func_8010FF58. Stg_step_raid_dialogue_actor_1 waits on flag 0x61F after selecting mode 2. |
+| `st05 0x801101C0` | `St05_step_raid_actor_animation_12` | func | Behaviour (m7-stgsingle14 r1). D_8013132C[3] via func_8010FF58. Stg_step_raid_dialogue_actor_1 selects mode 3 after flag 0x61F is set and the message clears. |
 | `st05 0x8012649C` | `St05_finish_hit_spin_and_reset_player` | func | Behaviour (m7-stgsingle14 r1). D_801323CC[5] via func_80125FBC in Stg_hit_spin_step. func_8003A13C gates the transition and func_80042314 resets the player work. |
 | `st06 0x8010F850` | `St06_step_actor_ground_snap_after_wait` | func | Behaviour (m7-stgsingle14 r1). D_80125218[0] via func_8010F490. func_80048E6C samples floor height. The handler sets f32C mask 0x81 after synchronizing both Y fields. |
 | `st0a 0x80103028` | `St0a_step_woods_scene_actor_mode` | func | Behaviour (m7-stgsingle14 r1). D_80115938[2] via func_80102DA8 dispatches D_80115948 by f08. The shadow call is func_8002C8CC. |
