@@ -7,10 +7,10 @@
  *   - The price, always (even when M = 0): S = Support_menu_selection (word), W = the halfword D_801DC0C8[S] (lhu), C = D_801DC29E (lh, fresh), B = the byte D_800B56A4[W * 8 + C]; the halfword at
  *     0x8008D8EC + B * 2 + (C + 5 * S) * 8; the price R = that * 10 (kept in a callee-saved register).
  *   - M != 0: func_80053AA4(0); then C = D_801DC29E (lh, read AFTER the call) selects the text entry E (unsigned < 5, else the default): 0 and the default 0x99; 1: the byte D_801DC1E4[Support_menu_selection] (the
- *     word read AFTER the call); 2: 0x9C; 3: 0x9D; 4: the byte D_801DC1F4[Support_menu_selection]; func_8005C224(R); Moji_start_slot_message(0, 0x801E4000, E).
+ *     word read AFTER the call); 2: 0x9C; 3: 0x9D; 4: the byte D_801DC1F4[Support_menu_selection]; func_8005C224(R); func_8005382C(0, 0x801E4000, E).
  *   - The pad halfword D_800C0C2A (lhu, read AFTER those calls): bit 0x1000: the halfword Support_list_answer = 2, the byte Support_sub_step_2 (lbu) + 1 stored (both BEFORE the call), func_80053AA4(0).
- *   - D_80098A58 (word, read after) & 0x20000 and the pad halfword (read again) & 0x4008: func_80053AA4(0); r = func_8004327C(-R); r != 0: Moji_start_slot_message(0, 0x801E4000, 0x85), then Support_list_answer = 1;
- *     r == 0: D_801DC2A0 = R (stored BEFORE the call), Moji_start_slot_message(0, 0x801E4000, 0x86), then Support_list_answer = 3; in both Support_model_b_anim_request = 8 (a halfword).
+ *   - D_80098A58 (word, read after) & 0x20000 and the pad halfword (read again) & 0x4008: func_80053AA4(0); r = func_8004327C(-R); r != 0: func_8005382C(0, 0x801E4000, 0x85), then Support_list_answer = 1;
+ *     r == 0: D_801DC2A0 = R (stored BEFORE the call), func_8005382C(0, 0x801E4000, 0x86), then Support_list_answer = 3; in both Support_model_b_anim_request = 8 (a halfword).
  *
  * Two kinds of expectation. (1) `construct()`: the step written out from the description (final image and call kinds, arguments). (2) `asm_model()`: the asm's loads and stores in order on a shadow copy
  * of the RAM (3,000+ cases). The five callees are doubles that record their call (kind, arguments, the windows at the call) and then WRITE the pad halfword, the text state word, the column, the position,

@@ -86,7 +86,7 @@ extern u32 D_8009888C[]; /* outside the gp window: [] */
 extern u8 D_80097D90[];
 extern s8 D_800C1B92[]; /* inside Game_work; [] keeps it outside the gp window */
 void Memory_range_zero(void *first, void *last);
-void Memory_copy_blocks32(void *src, void *dst, s32 blocks);
+void func_800176DC(void *src, void *dst, s32 blocks);
 void Player_reset_weapon_slots(u8 *player);
 
 /* Reset an actor for a new stage; copy row D_800C1B64 of Actor_pad_mask_rows into it with Actor_pad_masks_load.
@@ -153,9 +153,9 @@ void Actor_stage_reset(void *actor, s32 restore_save) {
         ((ActorInit *)actor)->b44E = save_image->b1DE;
         ((ActorInit *)actor)->b44F = save_image->b1DF;
         ((ActorInit *)actor)->w450 = save_image->w208;
-        Memory_copy_blocks32(save_image->src20C, ((ActorInit *)actor)->w454, 1);
-        Memory_copy_blocks32((u8 *)save_image + 0x1C80, ((ActorInit *)actor)->w474, 4); /* PS1-layout */
-        Memory_copy_blocks32((u8 *)save_image + 0x22C, ((ActorInit *)actor)->w4F4, 8); /* PS1-layout */
+        func_800176DC(save_image->src20C, ((ActorInit *)actor)->w454, 1);
+        func_800176DC((u8 *)save_image + 0x1C80, ((ActorInit *)actor)->w474, 4); /* PS1-layout */
+        func_800176DC((u8 *)save_image + 0x22C, ((ActorInit *)actor)->w4F4, 8); /* PS1-layout */
         Player_refill_selected_weapon();
     }
 }

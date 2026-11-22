@@ -95,7 +95,7 @@ s32 Start_choice_list_step(u32 *state_word) {
     case 1:
         if (Cd_is_busy() == 0) {
             Cd_enqueue_7_file(0x16);
-            Moji_start_slot_message(1, START_TEXT, 0x14);
+            func_8005382C(1, START_TEXT, 0x14);
             ST(1)++;
         }
         break;
@@ -122,10 +122,10 @@ s32 Start_choice_list_step(u32 *state_word) {
         switch (ST(4)) {
         case 0x40:
             if (Hud_get_life_gauge_close_inhibit() == 0) {
-                Moji_start_slot_message(0, START_TEXT, 0x58);
+                func_8005382C(0, START_TEXT, 0x58);
                 ST(1) += 2;
             } else {
-                Moji_start_slot_message(0, START_TEXT, 0x50);
+                func_8005382C(0, START_TEXT, 0x50);
                 ST(1)++;
             }
             break;
@@ -139,30 +139,30 @@ s32 Start_choice_list_step(u32 *state_word) {
             player_row = player + Player_row_offset(slot_index); /* PS1-layout: per-player words 8 bytes apart */
             list_table = D_8008D7EC;
             if ((list_table + table_offset)[(s8)player_row[0x4F5]] == 0xFF) {
-                Moji_start_slot_message(0, START_TEXT, 0x3B);
+                func_8005382C(0, START_TEXT, 0x3B);
                 ST(1) += 2;
             } else if (func_80037604(player, slot_index) == *(s16 *)(player_row + 0x4FA)) {
-                Moji_start_slot_message(0, START_TEXT, 0x3A);
+                func_8005382C(0, START_TEXT, 0x3A);
                 ST(1) += 2;
             } else {
-                Moji_start_slot_message(0, START_TEXT, 0x52);
+                func_8005382C(0, START_TEXT, 0x52);
                 ST(1)++;
             }
             break;
         }
         case 0x42:
-            Moji_start_slot_message(0, START_TEXT, 0x54);
+            func_8005382C(0, START_TEXT, 0x54);
             ST(1)++;
             break;
         case 0x43:
-            Moji_start_slot_message(0, START_TEXT, 0x56);
+            func_8005382C(0, START_TEXT, 0x56);
             ST(1)++;
             break;
         default:
             if (ST(4) < 0x58) {
-                Moji_start_slot_message(0, START_TEXT, 0x5A);
+                func_8005382C(0, START_TEXT, 0x5A);
             } else {
-                Moji_start_slot_message(0, START_TEXT, 0x5B);
+                func_8005382C(0, START_TEXT, 0x5B);
             }
             ST(1) += 2;
             break;
@@ -173,22 +173,22 @@ s32 Start_choice_list_step(u32 *state_word) {
             if ((D_80098A58 & 0xFF) == 0) {
                 switch (ST(4)) {
                 case 0x40:
-                    Moji_start_slot_message(0, START_TEXT, 0x51);
+                    func_8005382C(0, START_TEXT, 0x51);
                     func_8005D9C4();
                     *(u16 *)&ST(0xC) = 0x540; /* PS1-layout */
                     break;
                 case 0x41:
-                    Moji_start_slot_message(0, START_TEXT, 0x53);
+                    func_8005382C(0, START_TEXT, 0x53);
                     Player_refill_selected_weapon();
                     *(u16 *)&ST(0xC) = 0x541; /* PS1-layout */
                     break;
                 case 0x42:
-                    Moji_start_slot_message(0, START_TEXT, 0x55);
+                    func_8005382C(0, START_TEXT, 0x55);
                     Player_set_camouflage_timer(0x708);
                     *(u16 *)&ST(0xC) = 0x542; /* PS1-layout */
                     break;
                 case 0x43:
-                    Moji_start_slot_message(0, START_TEXT, 0x57);
+                    func_8005382C(0, START_TEXT, 0x57);
                     Player_set_invulnerability_timer(0x384);
                     *(u16 *)&ST(0xC) = 0x543; /* PS1-layout */
                     break;
@@ -241,7 +241,7 @@ s32 Start_step_choice_menu(u32 *state_word) {
     case 1:
         if (Cd_is_busy() == 0) {
             Cd_enqueue_7_file(0x16);
-            Moji_start_slot_message(1, START_TEXT, 0x19);
+            func_8005382C(1, START_TEXT, 0x19);
             Screen_fx_start(0, 0x20002);
             ST(1)++;
         }
@@ -317,28 +317,28 @@ void Start_choice_refill_life(u32 *state_word) {
         }
         if (PLAYER_LIFE == PLAYER_LIFE_MAX) {
             func_8001A008(0x82, 1, 0);
-            Moji_start_slot_message(0, START_TEXT, 0x40);
+            func_8005382C(0, START_TEXT, 0x40);
             ST(2) += 2;
             return;
         }
         if (START_COUNT == 0) {
             func_8001A008(0x82, 1, 0);
-            Moji_start_slot_message(0, START_TEXT, 0x41);
+            func_8005382C(0, START_TEXT, 0x41);
             ST(2) += 2;
             return;
         }
-        Moji_start_slot_message(0, START_TEXT, 0x42);
+        func_8005382C(0, START_TEXT, 0x42);
         ST(2)++;
         return;
     case 1:
         if (D_80098A58 & 0x40000000) {
             if ((D_80098A58 & 0xFF) == 0) {
                 if (START_COUNT < ((PLAYER_LIFE_MAX - ((u16)PLAYER_LIFE & 0xF0)) >> 4)) {
-                    Moji_start_slot_message(0, START_TEXT, 0x44);
+                    func_8005382C(0, START_TEXT, 0x44);
                     PLAYER_LIFE = ((u16)PLAYER_LIFE & 0xF0) + START_COUNT * 0x10;
                     START_COUNT = 0;
                 } else {
-                    Moji_start_slot_message(0, START_TEXT, 0x43);
+                    func_8005382C(0, START_TEXT, 0x43);
                     START_COUNT -= (PLAYER_LIFE_MAX - ((u16)PLAYER_LIFE & 0xF0)) >> 4;
                     PLAYER_LIFE = PLAYER_LIFE_MAX;
                 }
@@ -375,30 +375,30 @@ void Start_choice_toggle_setting(u32 *state_word) {
             switch (ST(4)) {
             case 1:
                 if (D_800B531A[0] != 0) {
-                    Moji_start_slot_message(0, START_TEXT, 0x33);
+                    func_8005382C(0, START_TEXT, 0x33);
                 } else {
-                    Moji_start_slot_message(0, START_TEXT, 0x32);
+                    func_8005382C(0, START_TEXT, 0x32);
                 }
                 break;
             case 2:
                 if ((D_800B531B[0] & 2)) {
-                    Moji_start_slot_message(0, START_TEXT, 0x39);
+                    func_8005382C(0, START_TEXT, 0x39);
                 } else {
-                    Moji_start_slot_message(0, START_TEXT, 0x38);
+                    func_8005382C(0, START_TEXT, 0x38);
                 }
                 break;
             case 3:
                 if ((D_800B531B[0] & 1)) {
-                    Moji_start_slot_message(0, START_TEXT, 0x35);
+                    func_8005382C(0, START_TEXT, 0x35);
                 } else {
-                    Moji_start_slot_message(0, START_TEXT, 0x34);
+                    func_8005382C(0, START_TEXT, 0x34);
                 }
                 break;
             case 4:
                 if (D_800B531C[0] != 0) {
-                    Moji_start_slot_message(0, START_TEXT, 0x49);
+                    func_8005382C(0, START_TEXT, 0x49);
                 } else {
-                    Moji_start_slot_message(0, START_TEXT, 0x48);
+                    func_8005382C(0, START_TEXT, 0x48);
                 }
                 break;
             }
@@ -414,27 +414,27 @@ void Start_choice_toggle_setting(u32 *state_word) {
                 switch (ST(4)) {
                 case 1:
                     if (D_800B531A[0] != 0) {
-                        Moji_start_slot_message(0, START_TEXT, 0x3D);
+                        func_8005382C(0, START_TEXT, 0x3D);
                     } else {
-                        Moji_start_slot_message(0, START_TEXT, 0x3C);
+                        func_8005382C(0, START_TEXT, 0x3C);
                     }
                     setting_byte = (u8 *)D_800B531A;
                     *setting_byte ^= 1;
                     break;
                 case 2:
                     if ((D_800B531B[0] & 2)) {
-                        Moji_start_slot_message(0, START_TEXT, 0x3F);
+                        func_8005382C(0, START_TEXT, 0x3F);
                     } else {
-                        Moji_start_slot_message(0, START_TEXT, 0x3E);
+                        func_8005382C(0, START_TEXT, 0x3E);
                     }
                     setting_byte = D_800B531B;
                     *setting_byte ^= 2;
                     break;
                 case 3:
                     if ((D_800B531B[0] & 1)) {
-                        Moji_start_slot_message(0, START_TEXT, 0x37);
+                        func_8005382C(0, START_TEXT, 0x37);
                     } else {
-                        Moji_start_slot_message(0, START_TEXT, 0x36);
+                        func_8005382C(0, START_TEXT, 0x36);
                     }
                     setting_byte = D_800B531B;
                     *setting_byte ^= 1;
@@ -442,10 +442,10 @@ void Start_choice_toggle_setting(u32 *state_word) {
                 case 4:
                     setting_level = D_800B531C;
                     if (*setting_level != 0) {
-                        Moji_start_slot_message(0, START_TEXT, 0x4B);
+                        func_8005382C(0, START_TEXT, 0x4B);
                         *setting_level = 0;
                     } else {
-                        Moji_start_slot_message(0, START_TEXT, 0x4A);
+                        func_8005382C(0, START_TEXT, 0x4A);
                         *setting_level = Sce_flag_test(0x53A) + Sce_flag_test(0x53B) + Sce_flag_test(0x53C);
                     }
                     break;
@@ -471,9 +471,9 @@ void Start_choice_toggle_mode10(u32 *state_word) {
     case 0:
         if (Sce_flag_test(Start_choice_flag_offsets[ST(4)] + 0x520) != 0) {
             if ((D_800B531B[0] & 2)) {
-                Moji_start_slot_message(0, START_TEXT, 0x3F);
+                func_8005382C(0, START_TEXT, 0x3F);
             } else {
-                Moji_start_slot_message(0, START_TEXT, 0x3E);
+                func_8005382C(0, START_TEXT, 0x3E);
             }
             D_800B531B[0] ^= 2;
         } else {
@@ -499,7 +499,7 @@ void Start_choice_show_message(u32 *state_word) {
     case 0:
         if (Sce_flag_test(Start_choice_flag_offsets[ST(4)] + 0x520) != 0) {
             func_8001A008(0x82, 1, 0);
-            Moji_start_slot_message(0, START_TEXT, ST(5));
+            func_8005382C(0, START_TEXT, ST(5));
         } else {
             func_8001A008(0x83, 1, 0);
         }
@@ -532,7 +532,7 @@ void Start_choice_open_support(u32 *state_word) {
     case 0:
         if (Sce_flag_test(Start_choice_flag_offsets[ST(4)] + 0x520) != 0) {
             func_8001A008(0x82, 1, 0);
-            Moji_start_slot_message(0, START_TEXT, 0x4C);
+            func_8005382C(0, START_TEXT, 0x4C);
             ST(2)++;
         } else {
             func_8001A008(0x83, 1, 0);
@@ -543,15 +543,15 @@ void Start_choice_open_support(u32 *state_word) {
     case 1:
         switch (Start_choice_find_support_destination(game)) {
         case 0:
-            Moji_start_slot_message(0, START_TEXT, 0x4D);
+            func_8005382C(0, START_TEXT, 0x4D);
             ST(2) += 2;
             break;
         case 1:
-            Moji_start_slot_message(0, START_TEXT, 0x4E);
+            func_8005382C(0, START_TEXT, 0x4E);
             ST(2)++;
             break;
         case 2:
-            Moji_start_slot_message(0, START_TEXT, 0x4F);
+            func_8005382C(0, START_TEXT, 0x4F);
             ST(2)++;
             break;
         }
@@ -574,7 +574,7 @@ void Start_choice_open_support(u32 *state_word) {
         break;
     case 4:
         Sound_wait_for_fade_and_key_off();
-        Sound_stop_used_slots();
+        func_8001B33C();
         func_8001B314();
         D_80098958 |= 0x800;
         Music_request_area_sequence_change();
@@ -676,7 +676,7 @@ void Start_choice_show_if_unlocked(u32 *state_word) {
     case 0:
         if (Sce_flag_test(Start_choice_flag_offsets[ST(4)] + 0x520) != 0 || Sce_flag_test(Start_choice_flag_offsets[ST(4)] + 0x521) != 0 || Sce_flag_test(Start_choice_flag_offsets[ST(4)] + 0x522) != 0) {
             func_8001A008(0x82, 1, 0);
-            Moji_start_slot_message(0, START_TEXT, 0x47);
+            func_8005382C(0, START_TEXT, 0x47);
         } else {
             func_8001A008(0x83, 1, 0);
         }
@@ -713,7 +713,7 @@ s32 Start_buster_screen_step(u32 *state_word) {
     case 1:
         if (Cd_is_busy() == 0) {
             Cd_enqueue_7_file(0x16);
-            Moji_start_slot_message(0, START_TEXT, 0x1D);
+            func_8005382C(0, START_TEXT, 0x1D);
             Screen_fx_start(2, 0x20007);
             Start_buster_bars_draw();
             state[1]++;
@@ -864,12 +864,12 @@ s32 Start_down_menu_step(u32 *state_word) {
         }
         Cd_enqueue_7_file(0x16);
         if (pl->f170 != 0) {
-            Moji_start_slot_message(0, START_TEXT, 0x5C);
+            func_8005382C(0, START_TEXT, 0x5C);
         } else {
-            Moji_start_slot_message(0, START_TEXT, 0x5D);
+            func_8005382C(0, START_TEXT, 0x5D);
         }
         if ((D_80098A58 & 0x04000000) == 0) {
-            Moji_start_slot_message(1, START_TEXT, 0x2F);
+            func_8005382C(1, START_TEXT, 0x2F);
             if ((s8)pl->f172 == 0) {
                 Screen_fx_start(0, 0x2001C);
             }
@@ -894,16 +894,16 @@ s32 Start_down_menu_step(u32 *state_word) {
                 s32 slot = (s8)pl->f172;
 
                 if (slot == 0) {
-                    Moji_start_slot_message(0, START_TEXT, 0x61);
+                    func_8005382C(0, START_TEXT, 0x61);
                 } else if ((s8)pl->f44E <= 0) {
-                    Moji_start_slot_message(0, START_TEXT, 0x60);
+                    func_8005382C(0, START_TEXT, 0x60);
                 } else if (pl->f44F == 0) {
                     func_8005C218(slot + 0x80);
-                    Moji_start_slot_message(0, START_TEXT, 0x5E);
+                    func_8005382C(0, START_TEXT, 0x5E);
                     pl->f44F = 1;
                     pl->f170 = pl->f172;
                 } else {
-                    Moji_start_slot_message(0, START_TEXT, 0x5F);
+                    func_8005382C(0, START_TEXT, 0x5F);
                     pl->f44F = 0;
                     pl->f170 = 0;
                 }
@@ -957,7 +957,7 @@ s32 Start_down_menu_step(u32 *state_word) {
                 ST(1) += 2;
             } else if (Sce_flag_test(list_pos + 0x4C0) != 0) {
                 func_8001A008(0x82, 1, 0);
-                Moji_start_slot_message(0, START_TEXT, ST(4) + 0xE4);
+                func_8005382C(0, START_TEXT, ST(4) + 0xE4);
                 ST(1)++;
             } else {
                 func_8001A008(0x83, 1, 0);
@@ -1014,7 +1014,7 @@ s32 Start_pad_layout_step(u32 *state_word) {
     case 1:
         if (Cd_is_busy() == 0) {
             Cd_enqueue_7_file(0x16);
-            Moji_start_slot_message(0, D_8008CB64[0], -1);
+            func_8005382C(0, D_8008CB64[0], -1);
             ST(1)++;
         }
         break;
@@ -1057,14 +1057,14 @@ s32 Start_confirm_return_to_title(u32 *state_word) {
     Start_status_strip_draw();
     switch ((s8)state[1]) {
     case 0:
-        Moji_start_slot_message(0, D_8008CE78, -1);
+        func_8005382C(0, D_8008CE78, -1);
         state[1]++;
         break;
     case 1:
         window_flags = D_80098A58;
         if (window_flags & 0x40000000) {
             if ((window_flags & 0xFF) == 0) {
-                Moji_start_slot_message(0, D_8008CE84, -1);
+                func_8005382C(0, D_8008CE84, -1);
                 state[1]++;
             } else {
                 *state_word = 0;
@@ -1082,7 +1082,7 @@ s32 Start_confirm_return_to_title(u32 *state_word) {
                 func_80063EF0();
                 Card_clear_screen_work();
                 func_8001B314();
-                Sound_stop_used_slots();
+                func_8001B33C();
                 Cd_enqueue_2(0, 1, 0);
                 func_8001DCD0(0x1FE);
                 D_80098AA8.state_sub = 1;

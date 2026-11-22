@@ -2896,7 +2896,7 @@ extern u16 D_8010E704[];
 /* k = f03 * 3; base = D_8010E700[k]; count = D_8010E702[k]. When D_8010E704[k] != 0: for i <
  * count, blends each 5-bit channel of prev_image[i] and cur_image[i] by f0D / f0C into the
  * halfword D_800AD168[base + i], with mask 0x8000 set. Otherwise, when f0D == 0,
- * Memory_copy_blocks32(prev_image, D_800AD168 + base, count / 16). */
+ * func_800176DC(prev_image, D_800AD168 + base, count / 16). */
 void Stg_anim_palette_step(StgRec *rec) {
     s32 k = rec->f03 * 3;
     s32 base = D_8010E700[k];
@@ -2924,7 +2924,7 @@ void Stg_anim_palette_step(StgRec *rec) {
         }
     } else {
         if (rec->f0D == 0) {
-            Memory_copy_blocks32(PS1_P(u16, ((StgAnim *)rec)->prev_image), (u16 *)D_800AD168 + base, count / 16);
+            func_800176DC(PS1_P(u16, ((StgAnim *)rec)->prev_image), (u16 *)D_800AD168 + base, count / 16);
         }
     }
 }

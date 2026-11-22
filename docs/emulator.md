@@ -1068,7 +1068,7 @@ lock/fire 11452. So on this script the PC's remaining CD-timing differences are 
 ~17.9 cycles a byte; this script copies 248 to 10,884 bytes a load); the game threads run by `func_80012C80` (0.7 ticks in a quiet pass, 12.4 and 28
 in passes 4120 and 4119; `Cd_supervise` itself, which follows it, runs at vblank + 40 to 50 ticks in ~3,100 of the first 4,559 passes, the title and menu, and
 at + 5 to 15 in play), so a per-routine charge cannot cover it alone: it needs the CPU time of game code in general, or a per-pass measure from Redux; the
-block copy `Memory_copy_blocks32` (~3,650 cycles a 2 KB sector) changes nothing on this script. The Seek-bit deviation is the user's ruling (kept); with it kept,
+block copy `func_800176DC` (~3,650 cycles a 2 KB sector) changes nothing on this script. The Seek-bit deviation is the user's ruling (kept); with it kept,
 the (a) charges alone give player-field agreement to the jingle, not `cd`/`txt` agreement.
 
 **Runs of the player on the PC backend (2026-10-18)** (wall = the game's run, not the whole command; the machine was shared with other jobs, load 30+ on 24 cores, at the end):

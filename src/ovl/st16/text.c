@@ -282,7 +282,7 @@ void func_80100668(StgStepHdl *h) {
 
 void Cd_enqueue_2(s32, s32, s32);
 void Cd_enqueue_4_id(u32 id);
-void Sound_stop_used_slots(void);
+void func_8001B33C(void);
 s32 func_8001D878(void);
 s32 func_8001DE84(void);
 void func_8001EC0C(void);
@@ -310,7 +310,7 @@ void func_801006A8(StgStepHdl *h) {
         h->f04 += 1;
         return;
     case 1:
-        Sound_stop_used_slots();
+        func_8001B33C();
         D_8010E050 = (rand() >> 8) & 3;
         scene[0xA] = 0;
         switch (D_8010E050) {

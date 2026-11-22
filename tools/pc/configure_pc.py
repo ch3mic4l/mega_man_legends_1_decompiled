@@ -218,17 +218,17 @@ FUNCTEST_DOUBLES = [
                     ("src/main/game_8003BE40.c", "Actor_manual_aim_requested", "real"), ("src/main/game_8003BE40.c", "Actor_turn_heading", "real"),
                     # the 3 x 3 split of the model-block renderers (Model_draw_entry_mode0's test observes its entry state in the test's two runs: wraps.c, ft_obs_pre_Model_split_quad)
                     ("src/main/game_800203A8.c", "Model_split_quad", "real"),
-                    # the loader's chunk dispatcher Cd_state_read_chunks (src/pc/functest/Cd_state_read_chunks.c) records its four CD routines and Sound_stop_used_slots, all C in its own unit
-                    # (ft_hook_ldr, wraps.c; Sound_stop_used_slots's other caller, func_80016798, reaches the generic hook through the same double)
+                    # the loader's chunk dispatcher Cd_state_read_chunks (src/pc/functest/Cd_state_read_chunks.c) records its four CD routines and func_8001B33C, all C in its own unit
+                    # (ft_hook_ldr, wraps.c; func_8001B33C's other caller, func_80016798, reaches the generic hook through the same double)
                     ("src/main/game_80017618.c", "Cd_pause_drive", "real"), ("src/main/game_80017618.c", "Cd_set_mode", "real"), ("src/main/game_80017618.c", "Cd_ring_read_start", "real"),
-                    ("src/main/game_80017618.c", "Cd_request_finish", "real"), ("src/main/game_80017618.c", "Sound_stop_used_slots", "real"),
+                    ("src/main/game_80017618.c", "Cd_request_finish", "real"), ("src/main/game_80017618.c", "func_8001B33C", "real"),
                     # Model_draw_block_mode1 (the model block), called by Scene_view_draw in its own unit (its test records the call: wraps.c, FTG_24E94)
                     ("src/main/game_800203A8.c", "Model_draw_block_mode1", "real"),
                     # Start_strip_digits_draw (the number drawer, FUNCTIONAL, with its own test), called by Start_status_strip_draw in its own unit (that test replaces it by a recording double: wraps.c, ft_hook_Start_strip_digits_draw)
                     ("src/main/game_8005ECE0.c", "Start_strip_digits_draw", "real"),
-                    # Moji_start_slot_message (the text starter, FUNCTIONAL, test Moji_start_slot_message.c), called by Moji_draw_D6_text_request in its own unit (that test records the call: wraps.c, FTG_5382C) and by the SUPPORT
+                    # func_8005382C (the text starter, FUNCTIONAL, test func_8005382C.c), called by Moji_draw_D6_text_request in its own unit (that test records the call: wraps.c, FTG_5382C) and by the SUPPORT
                     # overlay's step (support_Support_roll_talk_step.c, the same hook)
-                    ("src/main/game_800485E4.c", "Moji_start_slot_message", "real"),
+                    ("src/main/game_800485E4.c", "func_8005382C", "real"),
                     # Start_buster_bars_begin_blend, Start_choice_cycle, Start_load_bar_targets and Start_buster_bars_blend (MATCHING), called by Start_down_menu_step in its own unit (that test records the calls: wraps.c, FTG_60248, FTG_60EC0, FTG_61840, FTG_602A4)
                     ("src/main/game_8005ECE0.c", "Start_buster_bars_begin_blend", "real"),
                     ("src/main/game_8005ECE0.c", "Start_choice_cycle", "real"),
@@ -279,8 +279,8 @@ FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickM
                         "Buster_sort_parts_by_stat4", "Buster_sort_parts_by_stat1", "Buster_sort_parts_by_stat2", "Buster_sort_parts_by_stat3",
                         # st05's Stg_init_support_choice_actor: the position rounding (src/pc/functest/st05_Stg_init_support_choice_actor.c; ft_hook_func_8002FFC4)
                         "func_8002FFC4",
-                        # st00 func_80119580's image copy (st00 calls game_80017618.c: cross-object; src/pc/functest/st00_func_80119580.c; ft_hook_Memory_copy_blocks32)
-                        "Memory_copy_blocks32",
+                        # st00 func_80119580's image copy (st00 calls game_80017618.c: cross-object; src/pc/functest/st00_func_80119580.c; ft_hook_func_800176DC)
+                        "func_800176DC",
                         # Full-angle pose builder used by st06_Stg_step_saved_path_return.
                         "func_800334C4",
                         # st05's St05_step_dash_to_point_face_player: the player probe (src/pc/functest/st05_St05_step_dash_to_point_face_player.c; ft_hook_func_80030418)
@@ -301,7 +301,7 @@ FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickM
                         # the thirteen library calls of the sound mixer Sound_mixer_step (stubs of src/pc/psyq/libsnd.c and libcd.c: other objects; src/pc/functest/Sound_mixer_step.c, ft_hook_sndmix)
                         "SsSetMVol", "SsSetSerialVol", "CdMix", "SsSetMono", "SsSetStereo", "func_80070634", "func_80070694", "func_80070974", "SsSetReservedVoice",
                         "SsUtSetReverbType", "SsUtReverbOn", "SsUtSetReverbDepth", "SsSetRVol",
-                        # the two slot calls of Sound_stop_used_slots (src/pc/functest/Sound_stop_used_slots.c, the same ft_hook_sndmix)
+                        # the two slot calls of func_8001B33C (src/pc/functest/func_8001B33C.c, the same ft_hook_sndmix)
                         "func_80070114", "_SsSndPlay_8007013c",
                         # the five library calls of the loader's chunk dispatcher Cd_state_read_chunks (src/pc/functest/Cd_state_read_chunks.c, ft_hook_ldr)
                         "LoadImage", "SsVabClose", "SsVabOpenHeadSticky", "SsVabTransBodyPartly", "SsVabTransCompleted",
@@ -387,7 +387,7 @@ FUNCTEST_GEN_WRAPS = ["func_80033500", "Memory_range_zero", "func_8005D7C0", "St
                       "func_80037604",
                       # st08 Stg_update_bouncing_actor's test (src/pc/functest/st08_Stg_update_bouncing_actor.c): the stage record's collision step (main, cross-object); its other callees are above or FUNCTEST_OVL_DOUBLES
                       "func_80033A28",
-                      # (Moji_start_slot_message, the text starter, is a FUNCTEST_DOUBLES entry now: it is C in the unit of Moji_draw_D6_text_request (m7-userpath32) and of the SUPPORT test's callers)
+                      # (func_8005382C, the text starter, is a FUNCTEST_DOUBLES entry now: it is C in the unit of Moji_draw_D6_text_request (m7-userpath32) and of the SUPPORT test's callers)
                       # st0a Stg_launch_from_third_point's test (src/pc/functest/st0a_Stg_launch_from_third_point.c): the effect hand-over
                       "func_80047148",
                       # st0a func_80111680's test (src/pc/functest/st0a_func_80111680.c): the list insert it ends in

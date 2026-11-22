@@ -444,7 +444,7 @@ void Cd_enqueue_2(s32, s32, s32);
 void Cd_enqueue_4_id(u32);
 void func_80017C30(u32);
 void func_8001B314(void);
-void Sound_stop_used_slots(void);
+void func_8001B33C(void);
 s32 func_8001D878(void);
 s32 func_8001DE84(void);
 void func_8001EC0C(void);
@@ -474,7 +474,7 @@ void St12_step_entry_scene(TitleCtl *scene) {
         break;
 
     case 1:
-        Sound_stop_used_slots();
+        func_8001B33C();
         func_8001B314();
         Cd_enqueue_4_id(0x20010015);
         scene->state++;

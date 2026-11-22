@@ -1976,7 +1976,7 @@ void Stg_anim_update(StgRec *record) {
  * tables at the addresses in the words at +0x14 and +0x18; each 5-bit colour channel (masks 0x1F,
  * 0x3E0 and 0x7C00) is blended as a + (b - a) * f0D / f0C, and the halfword at D_800AD168 + (start
  * + i) * 2 is set to the channels repacked, ORed with ~0x7FFF. When D_8013961C[kind * 3] == 0:
- * only when f0D == 0, Memory_copy_blocks32(the table at the address in the word at +0x14, D_800AD168 +
+ * only when f0D == 0, func_800176DC(the table at the address in the word at +0x14, D_800AD168 +
  * start * 2, count / 16). */
 void Stg_anim_palette_step(StgRec *rec) {
     /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st08:Stg_anim_palette_step, st0b:Stg_anim_palette_step (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
@@ -2026,7 +2026,7 @@ void Stg_anim_palette_step(StgRec *rec) {
         }
     } else {
         if (rec->f0D == 0) {
-            Memory_copy_blocks32(PS1_P(u8, *(u32 *)&rec->pos.x), D_800AD168 + start * 2, count / 16); /* PS1-layout */
+            func_800176DC(PS1_P(u8, *(u32 *)&rec->pos.x), D_800AD168 + start * 2, count / 16); /* PS1-layout */
         }
     }
 }

@@ -3131,14 +3131,14 @@ void Stg_anim_update(StgRec *rec) {
 extern u16 D_80116104[]; /* the table of 3 halfwords per entry (start, count, mode): the data is still split in three symbols here, one per column */
 extern u16 D_80116106[];
 extern u16 D_80116108[];
-void Memory_copy_blocks32(void *src, void *dst, s32 blocks);
+void func_800176DC(void *src, void *dst, s32 blocks);
 
 /* kind = f03 indexes the table of 3 halfwords (start, count, mode: D_80116104, D_80116106,
  * D_80116108). When the mode is nonzero: for i < count, the 5-bit R, G, B channels of the u16 a =
  * src[i] (src = the address in the word at +0x14) and b = other[i] (the address in the word at
  * +0x18) are blended as ca + ((cb - ca) * f0D) / f0C, and the halfword at D_800AD168 + (start + i)
  * * 2 is stored with the result, ORed with ~0x7FFF (so mask 0x8000 is set in the stored halfword).
- * When the mode is 0: only when f0D == 0, Memory_copy_blocks32(the address in the word at +0x14,
+ * When the mode is 0: only when f0D == 0, func_800176DC(the address in the word at +0x14,
  * D_800AD168 + start * 2, count / 16). */
 void Stg_anim_palette_step(StgRec *rec) {
     /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st08:Stg_anim_palette_step, st0b:Stg_anim_palette_step (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
@@ -3183,7 +3183,7 @@ void Stg_anim_palette_step(StgRec *rec) {
         }
     } else {
         if (rec->f0D == 0) {
-            Memory_copy_blocks32(PS1_P(u8, *(u32 *)&rec->pos.x), D_800AD168 + start * 2, count / 16); /* PS1-layout */
+            func_800176DC(PS1_P(u8, *(u32 *)&rec->pos.x), D_800AD168 + start * 2, count / 16); /* PS1-layout */
         }
     }
 }

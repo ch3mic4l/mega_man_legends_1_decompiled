@@ -1315,13 +1315,13 @@ void func_801028D0(s32 mode) {
     D_800C3570 = 0xFF;
 }
 
-void Memory_copy_blocks32(void *src, void *dst, s32 blocks);
+void func_800176DC(void *src, void *dst, s32 blocks);
 extern u32 D_80098934[];
 extern u8 D_80137DE0[];
 
 /* Takes two primitives (0x28 bytes apart) from the scratchpad allocator at 0x70 (advanced by 0x50), fills the first from
    D_80137DC0 (4 entries of 0x10 bytes per buffer index) and the second from D_80137DE0 (3 entries of 0xC) with
-   Memory_copy_blocks32, makes the second a draw mode with tpage GetTPage(2, 2, 0, 0), and links both into the D_80098934[0]
+   func_800176DC, makes the second a draw mode with tpage GetTPage(2, 2, 0, 0), and links both into the D_80098934[0]
    ordering table at +0x74. */
 void func_80102944(void) {
     u8 *s0;
@@ -1330,9 +1330,9 @@ void func_80102944(void) {
 
     s0 = PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(s0 + 0x50);
-    Memory_copy_blocks32(D_80137DC0 + *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x0)) * 0x10, s0, 4);
+    func_800176DC(D_80137DC0 + *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x0)) * 0x10, s0, 4);
     s1 = s0 + 0x28;
-    Memory_copy_blocks32(D_80137DE0 + *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x0)) * 0xC, s1, 3);
+    func_800176DC(D_80137DE0 + *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x0)) * 0xC, s1, 3);
     SetDrawMode(s1, 0, 0, GetTPage(2, 2, 0, 0) & 0xFFFF, 0);
     ot = (P_TAG *)(PS1_P(u8, D_80098934[0]) + 0x74); /* PS1-layout */
     addPrim(ot, s0);

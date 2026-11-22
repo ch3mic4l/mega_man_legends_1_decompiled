@@ -612,7 +612,7 @@ typedef struct {
 } Raw8;
 void Save_encode_title_glyphs(void);
 void func_8003B140(void);
-void Memory_copy_blocks32(void *src, void *dst, s32 blocks); /* copies `blocks` 32-byte blocks */
+void func_800176DC(void *src, void *dst, s32 blocks); /* copies `blocks` 32-byte blocks */
 void Memory_copy_blocks16(void *src, void *dst, s32 count);  /* copies `count` 16-byte blocks */
 
 #define SV(T, o) (*(T *)(image + (o)))
@@ -692,12 +692,12 @@ void Save_image_build(void) {
     SV(u8, 0x1DF) = PW(u8, 0x44F);
     SV(u32, 0x208) = PW(u32, 0x450);
     /* PS1-layout: the copy targets are offsets of the save image in the ring (image + 0x20C, 0x1C80, 0x22C, 0x380, 0x480, 0x1280, 0x1D40) */
-    Memory_copy_blocks32(((PL_WORK *)player)->f454, image + 0x20C, 1);
-    Memory_copy_blocks32(((PL_WORK *)player)->f474, image + 0x1C80, 4);
-    Memory_copy_blocks32(&((PL_WORK *)player)->f4F4, image + 0x22C, 8);
-    Memory_copy_blocks32(Sce_flag, image + 0x380, 8);
-    Memory_copy_blocks32(D_800BD3B8, image + 0x480, 0x70);
-    Memory_copy_blocks32(D_800BC9B8, image + 0x1280, 0x50);
+    func_800176DC(((PL_WORK *)player)->f454, image + 0x20C, 1);
+    func_800176DC(((PL_WORK *)player)->f474, image + 0x1C80, 4);
+    func_800176DC(&((PL_WORK *)player)->f4F4, image + 0x22C, 8);
+    func_800176DC(Sce_flag, image + 0x380, 8);
+    func_800176DC(D_800BD3B8, image + 0x480, 0x70);
+    func_800176DC(D_800BC9B8, image + 0x1280, 0x50);
     Memory_copy_blocks16(game + 0x84, image + 0x1D40, 0xF);
 }
 
@@ -999,7 +999,7 @@ extern u16 D_800C0C26[], D_800C0C2A[];
 extern s16 D_80098912[];
 extern u16 D_80098918[], D_8009891A[];
 
-/* Data the screens read (all PS1-layout; [] keeps absolute addressing). Texts are PS1 addresses of message data, passed on to Moji_start_slot_message. */
+/* Data the screens read (all PS1-layout; [] keeps absolute addressing). Texts are PS1 addresses of message data, passed on to func_8005382C. */
 extern u32 D_8008CAD8[], D_8008CADC[], D_8008CAEC[], D_8008CAF0[], D_8008CAF4[], D_8008CAF8[], D_8008CB00[], D_8008CB04[], D_8008CB08[];
 extern u32 D_8008CB10[], D_8008CB14[], D_8008CB18[], D_8008CB1C[], D_8008CB38[], D_8008CB40[], D_8008CB44[], D_8008CB48[], D_8008CB5C[];
 extern u8 D_800BAF38[];  /* the five save slot records, 0x180 bytes each */
@@ -1085,13 +1085,13 @@ s32 Card_choose_card(ScreenWork *w) {
     case 0:
         Moji_work_stop_all();
         if (w->state == 1) {
-            Moji_start_slot_message(0, D_8008CAEC[0], -1);
-            Moji_start_slot_message(1, D_8008CAF0[0], -1);
-            Moji_start_slot_message(2, D_8008CAF4[0], -1);
+            func_8005382C(0, D_8008CAEC[0], -1);
+            func_8005382C(1, D_8008CAF0[0], -1);
+            func_8005382C(2, D_8008CAF4[0], -1);
         } else {
-            Moji_start_slot_message(0, D_8008CB40[0], -1);
-            Moji_start_slot_message(1, D_8008CB44[0], -1);
-            Moji_start_slot_message(2, D_8008CB48[0], -1);
+            func_8005382C(0, D_8008CB40[0], -1);
+            func_8005382C(1, D_8008CB44[0], -1);
+            func_8005382C(2, D_8008CB48[0], -1);
         }
         w->step++;
         /* fall through */
@@ -1143,12 +1143,12 @@ s32 Card_load_slots(ScreenWork *w) {
     case 0:
         Moji_work_stop_all();
         if (w->state == 1) {
-            Moji_start_slot_message(0, D_8008CAEC[0], -1);
+            func_8005382C(0, D_8008CAEC[0], -1);
         } else {
-            Moji_start_slot_message(0, D_8008CB40[0], -1);
+            func_8005382C(0, D_8008CB40[0], -1);
         }
-        Moji_start_slot_message(1, D_8008CAF8[D_80098A48], -1);
-        Moji_start_slot_message(2, D_8008CB00[0], -1);
+        func_8005382C(1, D_8008CAF8[D_80098A48], -1);
+        func_8005382C(2, D_8008CB00[0], -1);
         w->timer = 0xF;
         w->step++;
         Save_slots_init();
@@ -1222,7 +1222,7 @@ s32 Card_load_slots(ScreenWork *w) {
         break;
     case 2:
         if (w->flag7 != 0) {
-            Moji_start_slot_message(2, D_8008CB38[0], -1);
+            func_8005382C(2, D_8008CB38[0], -1);
             w->step++;
         } else {
             w->sub = 5;
@@ -1248,12 +1248,12 @@ s32 Card_show_unavailable_step(ScreenWork *screen) {
     case 0:
         Moji_work_stop_all();
         if (screen->state == 1) {
-            Moji_start_slot_message(0, D_8008CAEC[0], -1);
+            func_8005382C(0, D_8008CAEC[0], -1);
         } else {
-            Moji_start_slot_message(0, D_8008CB40[0], -1);
+            func_8005382C(0, D_8008CB40[0], -1);
         }
-        Moji_start_slot_message(1, D_8008CAF8[D_80098A48], -1);
-        Moji_start_slot_message(2, D_8008CB04[0], -1);
+        func_8005382C(1, D_8008CAF8[D_80098A48], -1);
+        func_8005382C(2, D_8008CB04[0], -1);
         screen->step++;
         break;
     case 1:
@@ -1275,13 +1275,13 @@ s32 Card_show_no_space_step(ScreenWork *screen) {
     case 0:
         Moji_work_stop_all();
         if (screen->state == 1) {
-            Moji_start_slot_message(0, D_8008CAEC[0], -1);
-            Moji_start_slot_message(2, D_8008CB08[0], -1);
+            func_8005382C(0, D_8008CAEC[0], -1);
+            func_8005382C(2, D_8008CB08[0], -1);
         } else {
-            Moji_start_slot_message(0, D_8008CB40[0], -1);
-            Moji_start_slot_message(2, D_8008CADC[0], -1);
+            func_8005382C(0, D_8008CB40[0], -1);
+            func_8005382C(2, D_8008CADC[0], -1);
         }
-        Moji_start_slot_message(1, D_8008CAF8[D_80098A48], -1);
+        func_8005382C(1, D_8008CAF8[D_80098A48], -1);
         screen->step++;
         break;
     case 1:
@@ -1303,14 +1303,14 @@ s32 Card_format_step(ScreenWork *w) {
     switch (w->step) {
     case 0:
         Moji_work_stop_all();
-        Moji_start_slot_message(1, D_8008CAF8[D_80098A48], -1);
+        func_8005382C(1, D_8008CAF8[D_80098A48], -1);
         if (w->state == 1) {
-            Moji_start_slot_message(0, D_8008CAEC[0], -1);
-            Moji_start_slot_message(2, D_8008CB10[0], -1);
+            func_8005382C(0, D_8008CAEC[0], -1);
+            func_8005382C(2, D_8008CB10[0], -1);
             w->step++;
         } else {
-            Moji_start_slot_message(0, D_8008CB40[0], -1);
-            Moji_start_slot_message(2, D_8008CB5C[0], -1);
+            func_8005382C(0, D_8008CB40[0], -1);
+            func_8005382C(2, D_8008CB5C[0], -1);
             w->step = 5;
         }
         w->wait = 0x1E;
@@ -1322,7 +1322,7 @@ s32 Card_format_step(ScreenWork *w) {
 
             D_80098728 = choice;
             if (choice == 0) {
-                Moji_start_slot_message(2, D_8008CB14[0], -1);
+                func_8005382C(2, D_8008CB14[0], -1);
                 w->timer = 0xF;
                 w->step++;
             } else {
@@ -1348,11 +1348,11 @@ s32 Card_format_step(ScreenWork *w) {
         }
         break;
     case 3:
-        Moji_start_slot_message(2, D_8008CB1C[0], -1);
+        func_8005382C(2, D_8008CB1C[0], -1);
         w->step += 2;
         break;
     case 4:
-        Moji_start_slot_message(2, D_8008CB18[0], -1);
+        func_8005382C(2, D_8008CB18[0], -1);
         w->step++;
         break;
     case 5:
@@ -1396,12 +1396,12 @@ s32 Card_slot_save_load(ScreenWork *w) {
     case 0:
         Moji_work_stop_all();
         if (w->state == 1) {
-            Moji_start_slot_message(0, D_8008CAEC[0], -1);
+            func_8005382C(0, D_8008CAEC[0], -1);
         } else {
-            Moji_start_slot_message(0, D_8008CB40[0], -1);
+            func_8005382C(0, D_8008CB40[0], -1);
         }
-        Moji_start_slot_message(1, D_8008CAF8[D_80098A48], -1);
-        Moji_start_slot_message(2, D_8008CB20[0], -1);
+        func_8005382C(1, D_8008CAF8[D_80098A48], -1);
+        func_8005382C(2, D_8008CB20[0], -1);
         w->wait = 0x1E;
         w->step++;
         break;
@@ -1424,11 +1424,11 @@ s32 Card_slot_save_load(ScreenWork *w) {
                     PS1_P(u8, D_8008D184[5])[j] = (rec + j)[0x101];
                 }
                 PS1_P(u8, D_8008D168[5])[-2] = D_8008D029[D_80098A04];
-                Moji_start_slot_message(2, D_8008CB24[0], -1);
+                func_8005382C(2, D_8008CB24[0], -1);
                 if (w->state == 1) {
-                    Moji_start_slot_message(3, D_8008CB28[0], -1);
+                    func_8005382C(3, D_8008CB28[0], -1);
                 } else {
-                    Moji_start_slot_message(3, D_8008CB4C[0], -1);
+                    func_8005382C(3, D_8008CB4C[0], -1);
                 }
                 w->step++;
                 func_8001A008(0x82, 1, 0);
@@ -1455,10 +1455,10 @@ s32 Card_slot_save_load(ScreenWork *w) {
                 PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
             } else {
                 if (w->state == 1) {
-                    Moji_start_slot_message(3, D_8008CB2C[0], -1);
+                    func_8005382C(3, D_8008CB2C[0], -1);
                     w->step++;
                 } else {
-                    Moji_start_slot_message(3, D_8008CB50[0], -1);
+                    func_8005382C(3, D_8008CB50[0], -1);
                     w->step = 10;
                 }
                 w->timer = 0xF;
@@ -1491,7 +1491,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
                     PS1_P(u8, D_8008D184[5])[j] = (rec + j)[0x101];
                 }
                 w->step++;
-                Moji_start_slot_message(3, D_8008CB30[0], -1);
+                func_8005382C(3, D_8008CB30[0], -1);
                 break;
             case 1:
                 w->sub = 2;
@@ -1507,7 +1507,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
                 return 0;
             case -1:
             default:
-                Moji_start_slot_message(3, D_8008CB34[0], -1);
+                func_8005382C(3, D_8008CB34[0], -1);
                 w->step++;
                 break;
             }
@@ -1529,7 +1529,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
             switch (result) {
             case 0:
                 w->step++;
-                Moji_start_slot_message(3, D_8008CB54[0], -1);
+                func_8005382C(3, D_8008CB54[0], -1);
                 break;
             case 1:
                 w->sub = 2;
@@ -1538,7 +1538,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
             case -1:
             case 3:
             default:
-                Moji_start_slot_message(3, D_8008CB58[0], -1);
+                func_8005382C(3, D_8008CB58[0], -1);
                 w->step = 4;
                 break;
             case 4:
@@ -1567,12 +1567,12 @@ s32 Card_show_no_saves_step(ScreenWork *screen) {
     case 0:
         Moji_work_stop_all();
         if (screen->state == 1) {
-            Moji_start_slot_message(0, D_8008CAEC[0], -1);
+            func_8005382C(0, D_8008CAEC[0], -1);
         } else {
-            Moji_start_slot_message(0, D_8008CB40[0], -1);
+            func_8005382C(0, D_8008CB40[0], -1);
         }
-        Moji_start_slot_message(1, D_8008CAF8[D_80098A48], -1);
-        Moji_start_slot_message(2, D_8008CAD8[0], -1);
+        func_8005382C(1, D_8008CAF8[D_80098A48], -1);
+        func_8005382C(2, D_8008CAD8[0], -1);
         screen->step++;
         break;
     case 1:

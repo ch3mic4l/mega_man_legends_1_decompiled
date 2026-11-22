@@ -272,7 +272,7 @@ branches can share one machine call, as with `SsSeqPlay`. File references abbrev
 | VAB loading | `SsVabClose` 1; `SsVabOpenHeadSticky` 1; `SsVabTransBodyPartly` 1; `SsVabTransCompleted` 1 | `Cd_state_read_chunks`, S:2607, :2697–2702; A`Cd_state_read_chunks.s:468`, `:736`, `:755`, `:769` |
 | SEQ player | `SsSeqOpen` 1; `SsSeqPlay` 1; `SsSeqClose` 2 | `Sound_command_start_sequence`, S:1851–1864; close also `Sound_command_start_sep`, S:1923 |
 | SEP player | `SsSepOpen` 1; `SsSepPlay` 1; `SsSepClose` 2 | `Sound_command_start_sep`, S:1926–1938; close also `Sound_command_start_sequence`, S:1854 |
-| Player control (assumed stop) | `func_80070114` 3; `_SsSndPlay_8007013c` 3 | SEQ/SEP replacement in `Sound_command_start_sequence`, S:1850–1853, and `Sound_command_start_sep`, S:1922–1925; all-slot operation `Sound_stop_used_slots`, S:2118–2120 |
+| Player control (assumed stop) | `func_80070114` 3; `_SsSndPlay_8007013c` 3 | SEQ/SEP replacement in `Sound_command_start_sequence`, S:1850–1853, and `Sound_command_start_sep`, S:1922–1925; all-slot operation `func_8001B33C`, S:2118–2120 |
 | Playback status | `SsIsEos` 1 | `func_8001A0A8`, S:1518–1526 |
 | Direct SE voice start | `SsUtGetVagAddr` 1; `SpuSetKeyOnWithAttr` 1 | `Sound_voice_start`, S:1733–1746 |
 | Direct SE voice status/off | `SpuGetKeyStatus` 1; `SsUtKeyOffV` 1; `SpuSetKey` 1 | `func_8001A834`, S:1759; `func_8001B2F0`, S:2095; `func_8001B314`, S:2102 |
@@ -310,7 +310,7 @@ two bits of `Sound_command_records[id * 4]`, and empties the queue (S:1536–155
 SEP `Sound_command_start_sep`. The SE path walks 0x20-byte tone records and caps voice indices at 24 (S:1793–1814).
 
 System initialization calls `Sound_init` (`src/main/game.c:231`). The CD supervisor/loader reaches
-`Cd_state_read_chunks` for archive payloads (S:2440); it also invokes `Sound_stop_used_slots` when replacing the music
+`Cd_state_read_chunks` for archive payloads (S:2440); it also invokes `func_8001B33C` when replacing the music
 bank under its reload flag (S:2594–2600). Game-over setup calls the all-player operation and keys off
 voices 15–23 before loading file 0x19 (`src/main/game_800155A4.c:802–805`). LOGO's separate
 `Logo_system_init` only initializes sound and enables CD serial input; it has no SEQ/SEP player

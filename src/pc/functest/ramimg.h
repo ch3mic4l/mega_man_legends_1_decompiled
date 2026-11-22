@@ -1,5 +1,5 @@
 /* DATA-OK: test fixture, not game data (offsets and synthetic values only). */
-/* Whole-RAM expected images of the card-screen tests (Moji_start_slot_message.c, Card_choose_card.c, Card_load_slots.c, Card_slot_save_load.c; Group C of the card design, docs/pc-card.md
+/* Whole-RAM expected images of the card-screen tests (func_8005382C.c, Card_choose_card.c, Card_load_slots.c, Card_slot_save_load.c; Group C of the card design, docs/pc-card.md
  * "T8"): an expected image of all 2 MiB of `ps1ram` built from the PRE-IMAGE (the bytes the row set up, snapshotted before the call) plus EXPLICIT deltas written
  * by the row from the original asm and from formulas, never from the C or the model under test. Every byte not named by a delta is expected to be as it was, so a
  * store anywhere (the work block, the text records, the buffers, the card output, a byte at 0x1EFFFF) shows. The same image judges the C and the model.
@@ -154,8 +154,8 @@ static inline u32 ri_control(const u8 *got) {
     return bad;
 }
 
-/* a text slot record (the 0xC4 bytes of Moji_work + 0xC4 * slot) as Moji_start_slot_message leaves it for a text passed by address (entry -1: low byte 0xFF, colour 0), from
- * the asm of that function (Moji_start_slot_message.s, store by store); `text` is the text address, the three words +0x14, +0x48, +0x6C */
+/* a text slot record (the 0xC4 bytes of Moji_work + 0xC4 * slot) as func_8005382C leaves it for a text passed by address (entry -1: low byte 0xFF, colour 0), from
+ * the asm of that function (func_8005382C.s, store by store); `text` is the text address, the three words +0x14, +0x48, +0x6C */
 static inline void ri_started(u32 rec, u32 text) {
     static const struct {
         u8 off;

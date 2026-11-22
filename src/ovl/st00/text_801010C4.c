@@ -61,7 +61,7 @@ void Stg_anim_palette_step(StgAnim *);
 extern u16 D_8011D178[], D_8011D17A[], D_8011D17C[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
 extern u8 D_800AD168[]; /* main's image-word table */
 void func_80119580(StgAnim *);
-void Memory_copy_blocks32(void *, void *, s32);
+void func_800176DC(void *, void *, s32);
 extern u16 D_8011CF38[], D_8011CF3A[]; /* a table of {u16 palette slot, u16 fade flag}, 4 bytes per script */
 s32 func_8011974C(StgAnim *);
 typedef struct { u16 f0, f2, f4; } StgTrig; /* PS1-layout, 6 bytes */
@@ -176,7 +176,7 @@ void func_801010C4(TitleCtl *ctl) {
         }
         return;
     case 2:
-        Sound_stop_used_slots();
+        func_8001B33C();
         Cd_enqueue_4_id(0x20000003);
         ctl->state++;
         return;
@@ -557,7 +557,7 @@ void func_8010190C(TitleCtl *c) {
 
 /* State machine on the state byte, states 0..7 (an unknown state returns). 0 steps once D_80098A72
  * == 0; 1 steps once func_80042238 on the player record returns nonzero, clearing mask 0x03 of its
- * byte f00; 2 calls Sound_stop_used_slots and Cd_enqueue_4_id(0x20000002) and steps; 3 steps and sets f0C
+ * byte f00; 2 calls func_8001B33C and Cd_enqueue_4_id(0x20000002) and steps; 3 steps and sets f0C
  * to 0x1E once func_8001D878 returns nonzero; 4 counts f0C down and, at 0, calls func_80017C30(2)
  * and steps; 5 calls func_80101888 and steps. State 6 steps once D_80098A72 == 0 and
  * (func_8001DE84() != 0 or f08 == 0xFF), calling func_80017C30(10), and then falls into state 7,
@@ -581,7 +581,7 @@ void func_8010194C(TitleCtl *ctl) {
         return;
     }
     case 2:
-        Sound_stop_used_slots();
+        func_8001B33C();
         Cd_enqueue_4_id(0x20000002);
         ctl->state++;
         return;
@@ -824,7 +824,7 @@ void func_8005D7C0(void);
 void Player_refill_life(void);
 
 /* State machine on the state byte, states 0..6 (an unknown state returns). 0 calls func_8005D7C0
- * and steps once func_80042238 on the player record returns nonzero; 1 calls Sound_stop_used_slots and
+ * and steps once func_80042238 on the player record returns nonzero; 1 calls func_8001B33C and
  * Cd_enqueue_4_id(0x20000001) and steps; 2 steps and sets f0C to 0x1E once func_8001D878 returns
  * nonzero; 3 counts f0C down and steps at 0; 4 calls func_80101F7C, steps and falls into 5. State
  * 5 steps once D_80098A72 == 0 and (f08 == 0xFF or func_8001DE84() != 0), calling
@@ -841,7 +841,7 @@ void func_80102058(TitleCtl *ctl) {
         }
         return;
     case 1:
-        Sound_stop_used_slots();
+        func_8001B33C();
         Cd_enqueue_4_id(0x20000001);
         ctl->state++;
         return;

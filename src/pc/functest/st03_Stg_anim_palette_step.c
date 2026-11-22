@@ -9,7 +9,7 @@
  *     to D_800AD168 that lies over the record changes the next iteration's values; from = halfword f14[i], to = halfword f18[i]; per channel (r bits 0..4, g bits 5..9, b bits 10..14)
  *     c = from_c + (((to_c - from_c) * fD) / fC) with the division towards zero (div); D_800AD168[S + i] = r | g << 5 | b << 10 | 0x8000 (bit 15 set; the high bits of the 32-bit or are
  *     stored away); fC == 0 traps on the PS1 (break 7), so the test never gives zero;
- *   - M == 0: if the byte fD is 0, Memory_copy_blocks32(f14, D_800AD168 + S * 2, N / 16) copies N / 16 blocks of 32 bytes (Memory_copy_blocks32 runs for real: its own test); otherwise nothing is touched.
+ *   - M == 0: if the byte fD is 0, func_800176DC(f14, D_800AD168 + S * 2, N / 16) copies N / 16 blocks of 32 bytes (func_800176DC runs for real: its own test); otherwise nothing is touched.
  *
  * Two independent expectations: (1) the literal rows (numbers worked out by hand: per-channel halves, a negative delta rounded towards zero, bit 15 set, the copy and the cases that do nothing);
  * (2) `model()`, the asm's list over a copy of the whole RAM (any stray byte anywhere is a difference), for the rows and for a seeded random sweep (also destinations over the record and over
@@ -156,7 +156,7 @@ static void model(u8 *img, u32 r, Flaw f) {
         u32 blocks = f == F_BLOCKS_8 ? n / 8 : f == F_BLOCKS_UP ? (n + 15) / 16 : n / 16;
         u32 src = get32(img + r + 0x14) & 0x1FFFFFFF, dst = IMG + (f == F_DST_BYTES ? s : 2 * s);
 
-        /* Memory_copy_blocks32(src, dst, blocks): do-while on a count of blocks; a count of 0 copies nothing in the C (its own test), the model copies nothing too */
+        /* func_800176DC(src, dst, blocks): do-while on a count of blocks; a count of 0 copies nothing in the C (its own test), the model copies nothing too */
         for (i = 0; i < (s32)blocks; i++) {
             memmove(img + IN_RAM(dst + 32 * i), img + IN_RAM(src + 32 * i), 32);
         }
@@ -317,7 +317,7 @@ void functest_st03_Stg_anim_palette_step(void) {
 
     /* 2. mode 0 (the copy): fD == 0 copies N / 16 blocks of 32 bytes (40 -> 2, 16 -> 1, 17 -> 1, 31 -> 1), fD != 0 does nothing; the literal check is the source words appearing at S * 2 */
     {
-        static const u32 ns[] = {16, 17, 31, 32, 40, 100}; /* N below 16 would call Memory_copy_blocks32 with 0 blocks: its do-while then copies 2^32 blocks on the PS1, so no entry has it */
+        static const u32 ns[] = {16, 17, 31, 32, 40, 100}; /* N below 16 would call func_800176DC with 0 blocks: its do-while then copies 2^32 blocks on the PS1, so no entry has it */
 
         for (k = 0; k < sizeof ns / sizeof ns[0]; k++) {
             u32 blocks = ns[k] / 16;
@@ -397,7 +397,7 @@ void functest_st03_Stg_anim_palette_step(void) {
         src = SRC + 2 * ((x >> 4) & 0xFFF);
         dst = DST + 2 * ((x >> 16) & 0xFFF);
         if (m == 0) {
-            s &= ~1u; /* Memory_copy_blocks32 copies words: the game's source and destination are 4-aligned */
+            s &= ~1u; /* func_800176DC copies words: the game's source and destination are 4-aligned */
             src &= ~3u;
         }
         len = 1 + (rng() >> 5) % 127;

@@ -1324,7 +1324,7 @@ void Stg_anim_update(StgRec *rec) {
 extern u16 D_8011C758[];
 extern u16 D_8011C75A[];
 extern u16 D_8011C75C[];
-void Memory_copy_blocks32(void *, void *, s32);
+void func_800176DC(void *, void *, s32);
 
 /* The script byte +3 selects three halfwords: the first destination image word,
  * word count and blend flag. Blend the image at +0x14 toward +0x18 by f0D/f0C
@@ -1356,7 +1356,7 @@ void Stg_anim_palette_step(StgAnim *a) {
         return;
     }
     if (a->ticks_shown == 0) {
-        Memory_copy_blocks32(PS1_P(u8, a->prev_image), D_800AD168 + base * 2, n / 16);
+        func_800176DC(PS1_P(u8, a->prev_image), D_800AD168 + base * 2, n / 16);
     }
 }
 
@@ -1685,8 +1685,8 @@ extern s32 D_8008CE04;
 extern s32 D_8008CE3C;
 
 /* With pl = the player record, switch on f09. Case 0: when func_80042238(pl) is non-zero: pl->kind = 3, pl->f09 = 0, the word at pl+0xC = 0, f09++. Case 1:
- * pl->f448 = 0x30, f09++. Case 2: once D_80098A58 has no 0x08000000: pl->f448 = 0x36, Moji_start_slot_message(0, D_8008CE04, -1), func_8001A008(0x13F, 0, 0), f09++.
- * Case 3: when pl->fA7 is negative: Player_change_life(pl->fB0, 0), f09++. Case 4: once mask 0x08000000 of D_80098A58 is clear: Moji_start_slot_message(0, D_8008CE3C, -1), pl->f448 = 0x35, f09++.
+ * pl->f448 = 0x30, f09++. Case 2: once D_80098A58 has no 0x08000000: pl->f448 = 0x36, func_8005382C(0, D_8008CE04, -1), func_8001A008(0x13F, 0, 0), f09++.
+ * Case 3: when pl->fA7 is negative: Player_change_life(pl->fB0, 0), f09++. Case 4: once mask 0x08000000 of D_80098A58 is clear: func_8005382C(0, D_8008CE3C, -1), pl->f448 = 0x35, f09++.
  * Case 5: when that mask is clear and pl->fA7 is negative: f09++. Case 6: when func_8003A13C() is 0: func_80042314(pl), pl->f184 = 0, pl->f00 |= 2, f08 = 1, f09 = 0,
  * func_8001DCD0(0x60C). */
 void func_80114140(StgRec *rec) {
@@ -1708,7 +1708,7 @@ void func_80114140(StgRec *rec) {
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
             pl->f448 = 0x36;
-            Moji_start_slot_message(0, D_8008CE04, -1);
+            func_8005382C(0, D_8008CE04, -1);
             func_8001A008(0x13F, 0, 0);
             rec->f09++;
         }
@@ -1721,7 +1721,7 @@ void func_80114140(StgRec *rec) {
         break;
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
-            Moji_start_slot_message(0, D_8008CE3C, -1);
+            func_8005382C(0, D_8008CE3C, -1);
             pl->f448 = 0x35;
             rec->f09++;
         }

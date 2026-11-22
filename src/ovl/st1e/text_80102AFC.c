@@ -521,7 +521,7 @@ void Stg_anim_palette_step(StgAnim *anim) {
         return;
     }
     if (anim->ticks_shown == 0) {
-        Memory_copy_blocks32(PS1_P(u8, anim->prev_image), D_800AD168 + palette_base * 2, colour_count / 16);
+        func_800176DC(PS1_P(u8, anim->prev_image), D_800AD168 + palette_base * 2, colour_count / 16);
     }
 }
 

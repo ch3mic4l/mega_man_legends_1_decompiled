@@ -1,7 +1,7 @@
-/* Equivalence test of the FUNCTIONAL `Sound_stop_used_slots` (src/main/game_80017618.c): starts the sounds of the four 8-byte slots at D_80098AF8. The
+/* Equivalence test of the FUNCTIONAL `func_8001B33C` (src/main/game_80017618.c): starts the sounds of the four 8-byte slots at D_80098AF8. The
  * production body runs (the wrapper of wraps.c has no hook set); its two library calls go to the recording hook ft_hook_sndmix (FUNCTEST_FIXED_WRAPS),
  * which logs each call in order with its arguments.
- * The expectation comes from the original asm (Sound_stop_used_slots.s of the matching build's split), read instruction by instruction: a loop that is
+ * The expectation comes from the original asm (func_8001B33C.s of the matching build's split), read instruction by instruction: a loop that is
  * tested at its bottom (`slti 4`) over four slots, s2 at the slot and s0 at slot + 4, both stepped by 8:
  *
  *   lh a0, 0(s2); li -1; beq -> next        the access number, a signed halfword: -1 skips the slot
@@ -26,7 +26,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void Sound_stop_used_slots(void);
+void func_8001B33C(void);
 
 #define SLOTS 0x00098AF8u /* D_80098AF8, four 8-byte slots */
 #define WIN_LO (SLOTS - 8u)
@@ -158,7 +158,7 @@ static void run(const Win *img, int negative) {
     memcpy(ps1ram + WIN_LO, img, WIN_LEN);
     got.n = 0;
     ft_hook_sndmix = hook;
-    Sound_stop_used_slots();
+    func_8001B33C();
     ft_hook_sndmix = NULL;
     memcpy(&after, ps1ram + WIN_LO, WIN_LEN);
     a = by_slot(img);
@@ -227,7 +227,7 @@ static void negative_controls(void) {
     memcpy(ps1ram + WIN_LO, &img, WIN_LEN);
     got.n = 0;
     ft_hook_sndmix = hook;
-    Sound_stop_used_slots();
+    func_8001B33C();
     ft_hook_sndmix = NULL;
     FT_CHECK(same(&got, &want));
     /* a prediction that stops after three slots, one argument off, one call too many, one kind swapped: all different */
@@ -260,7 +260,7 @@ static void negative_controls(void) {
     }
 }
 
-void functest_Sound_stop_used_slots(void) {
+void functest_func_8001B33C(void) {
     static const s16 ACC[] = {-1, 0, 1, 7, 0x7FFF, -2, -0x8000, 0x1234, -0x1235};
     static const u8 MODE[] = {0xFF, 0, 1, 2, 0x7F, 0x80, 0xFE, 0x55};
     u8 saved[sizeof(Win)];
@@ -309,7 +309,7 @@ void functest_Sound_stop_used_slots(void) {
         FT_CHECK(nskip_acc[s] > 100 && nskip_mode[s] > 100 && nzero[s] > 100 && nseq[s] > 100);
     }
     FT_CHECK(nneg_acc > 1000 && nhigh_mode > 1000);
-    printf("Sound_stop_used_slots: %d cases; per slot skips by access %d/%d/%d/%d, by mode %d/%d/%d/%d, mode 0 %d/%d/%d/%d, sequence %d/%d/%d/%d\n", ncases,
+    printf("func_8001B33C: %d cases; per slot skips by access %d/%d/%d/%d, by mode %d/%d/%d/%d, mode 0 %d/%d/%d/%d, sequence %d/%d/%d/%d\n", ncases,
            nskip_acc[0], nskip_acc[1], nskip_acc[2], nskip_acc[3], nskip_mode[0], nskip_mode[1], nskip_mode[2], nskip_mode[3], nzero[0], nzero[1],
            nzero[2], nzero[3], nseq[0], nseq[1], nseq[2], nseq[3]);
     memcpy(ps1ram + WIN_LO, saved, WIN_LEN);

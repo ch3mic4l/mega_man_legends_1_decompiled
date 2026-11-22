@@ -20,7 +20,7 @@ cd:12+140 START         # as the game-over route's pass:4400 START; the stage sc
 cd:14+5700 START        # the pause screen (it reads the CD once: request 15)
 cd:15+300 START         # closed again
 #
-# The stage change: SELECT+START held past the game's 0x3D count (Game_check_soft_reset) resets to the attract; Sound_stop_used_slots stops the score,
+# The stage change: SELECT+START held past the game's 0x3D count (Game_check_soft_reset) resets to the attract; func_8001B33C stops the score,
 # the banks reload. The chord's START also opens the pause screen first (request 16).
 cd:15+600 SELECT+START,120
 #

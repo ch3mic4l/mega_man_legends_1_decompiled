@@ -11,7 +11,7 @@
  *
  * Two independent expectations per call: (1) by construction: a marked page's destination equals its source, an unmarked page's destination keeps
  * its sentinel, the sources are unchanged, the word beyond the 0x8000-byte area on both sides is intact, and the set reads zero; (2) `asm_model()`,
- * the asm's loops over a shadow copy of the area. Neither calls the C (which calls `Memory_copy_blocks32`, FUNCTIONAL C, tested on its own). The data is
+ * the asm's loops over a shadow copy of the area. Neither calls the C (which calls `func_800176DC`, FUNCTIONAL C, tested on its own). The data is
  * synthetic, in `ps1ram` at the data symbols' offsets. */
 #include "functest.h"
 

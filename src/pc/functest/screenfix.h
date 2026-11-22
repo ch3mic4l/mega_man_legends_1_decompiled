@@ -1,8 +1,8 @@
 /* DATA-OK: test fixture, not game data (scratchpad offsets and synthetic values only). */
 /* Fixture of the card-screen tests (Card_choose_card.c, Card_load_slots.c, Card_format_step.c, ...; Group C of the card design, docs/pc-card.md "T8"): an image of
  * `ps1ram` windows (the bytes the screen functions and the callees they run for real read and write), the accessors the models use, and the models of the two
- * helpers every screen calls first, written from their asm in the asm's load/store order: Moji_work_stop_all (clears the five text slots) and Moji_start_slot_message
- * (starts a text; its own test is Moji_start_slot_message.c), and Cd_enqueue_2(0, 1, 0). The callees run for real in the call under test (production C); the models
+ * helpers every screen calls first, written from their asm in the asm's load/store order: Moji_work_stop_all (clears the five text slots) and func_8005382C
+ * (starts a text; its own test is func_8005382C.c), and Cd_enqueue_2(0, 1, 0). The callees run for real in the call under test (production C); the models
  * only predict what they leave behind. The windows are registered per test; every byte of every window is compared after the call, so a collateral store of
  * the function under test or of a callee shows. */
 #ifndef SCREENFIX_H
@@ -287,7 +287,7 @@ static __attribute__((unused)) void sf_53A30(SfImg *m) {
     sf_st32(m, SF_FLAGS, 0);
 }
 
-/* the asm of Moji_start_slot_message for entry -1 (the text itself, no table), in the asm's order (see Moji_start_slot_message.c); returns the result */
+/* the asm of func_8005382C for entry -1 (the text itself, no table), in the asm's order (see func_8005382C.c); returns the result */
 static __attribute__((unused)) s32 sf_start_text(SfImg *m, s32 slot, u32 text) {
     u32 r = SF_REC + (u32)slot * SF_RECLEN, colour, w6c, v;
 

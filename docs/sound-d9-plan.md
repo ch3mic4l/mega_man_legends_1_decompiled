@@ -114,7 +114,7 @@ The study's census (`docs/sound-d9-study.md`, "What the game calls") has 36 entr
 overlays. Native code exists for all 36 (`src/pc/psyq/libsnd.c`, `libsnd_seq.c`, `libspu.c`), and `SsUtKeyOnV` is extra (the
 game never calls it). **30 of the 36 are reached** in at least one capture. The 6 that are not reached in any capture are
 `SsSeqOpen`, `SsSeqPlay`, `SsSeqClose`, `func_80070114`, `func_80070634` and `SsSetMono`. The first five belong to the SEQ slot
-(the slot's mode byte is 0: `Sound_command_start_sequence`, the `mode == 0` arms of `Sound_command_start_sep`, `Sound_mixer_step` and `Sound_stop_used_slots`), and
+(the slot's mode byte is 0: `Sound_command_start_sequence`, the `mode == 0` arms of `Sound_command_start_sep`, `Sound_mixer_step` and `func_8001B33C`), and
 **the disc holds no SEQ file** (`sound_census`: `SEQ occurrences=0`), so with the disc's data no SEQ slot can open. `SsSetMono` runs
 only with the game's mono option (`D_800C1B68`), which no capture sets.
 
@@ -244,7 +244,7 @@ below are rough bounds.
 | R2 | (recorded: `m7-sndfix2-r1`, 2 runs of 91 s, 193 s in all, both agree; 21 fixtures with synthetic SEQs on the menu's VAB, its public header fields poked and restored (no free bank slot for a synthetic VAB); `docs/sound-d9-study.md`, "R2 fixture observations") the S2 fixture batch (synthetic public-format VAB/SEP, probe-only poke): about 12 fixtures, one per S19 item | fixture mode | the S19 [A] items | 3–5 min each, about 1 h |
 | R3 | (recorded with R1: `--snaps`, `--snap-ram 0x7e0c0-0x80000`, 54 snapshots; `docs/sound-d9-reverb.md`) SPU RAM from save states at 3–4 vblanks inside the jingle (the reverb work area `7E0C0h..7FFFEh`), as the bank study did | the R1 route | the reverb core (S20) | 15–20 min |
 | R4 | Three windowed monitor recordings from prepared full states: **R4a jingle** (S20, frame 14,580, `r4a-jingle.wav`); **R4b door XA** (S22, frame 9,850, `r4b-door-xa.wav`); **R4c first-stage BGM** (S23, frame 10,350, `r4c-bgm.wav`); exact preparation and recorder/playback commands in `docs/sound-d9-reverb.md` | `$P` states, existing Redux binary, SCPH-7001; no playback input; R4c leaves the player standing | R4a: reverb pass criterion (S20); R4b: XA level and start, to be compared by S22; R4c: stage-BGM reference, to be compared by S23 | 20 + 50 + 90 s real time, plus recorder/window setup |
-| R5 | (recorded 2026-11-10, `config/pc_r5_bgm.press`; `docs/sound-d9-alloc.md`, "R5 and S21") a long stage-music capture with keys: the menu with cursor moves, confirm and cancel; the first stage live for at least 3 min (two loop rewinds of `m_op01b.sep` sequence 0 at 74.0 s, then every 51.2 s), the pause menu opened and closed once, then a stage change (bank reload, `Sound_stop_used_slots`) | a new `--press` script | S21's loop, the pause and the reopen; more menu SE for (a) | 20–30 min |
+| R5 | (recorded 2026-11-10, `config/pc_r5_bgm.press`; `docs/sound-d9-alloc.md`, "R5 and S21") a long stage-music capture with keys: the menu with cursor moves, confirm and cancel; the first stage live for at least 3 min (two loop rewinds of `m_op01b.sep` sequence 0 at 74.0 s, then every 51.2 s), the pause menu opened and closed once, then a stage change (bank reload, `func_8001B33C`) | a new `--press` script | S21's loop, the pause and the reopen; more menu SE for (a) | 20–30 min |
 
 Order: R1 first (cheap, settles three tasks), then R2, R3, R4, R5. R3 and R4a serve the reverb; R4b serves XA, R4c stage-BGM listening, and R5
 only for S21.
