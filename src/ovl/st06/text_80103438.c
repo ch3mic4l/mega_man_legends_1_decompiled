@@ -334,43 +334,42 @@ void func_80103C34(StgHdlRec *h) {
     }
 }
 
-/* Timed script on f10 (+0x10). At 0x00: func_80031824(f2C record), clears byte 0 of D_800BBA90 entries 1..4 (0x38 apart),
- * and on the record at f28 sets f09 = 9, state = 0 and adds 1 to f0D. At 0x6E: f0D = 0. At 0xBE: f09 = 0xA, state = 0,
- * f0D = 0. At 0xFA: f09 = 0xB, state = 0, f0D = 0. */
-void func_80103CD8(StgHdlRec *h) {
-    s32 i;
-    s32 off;
-    StgRec *t;
+/* Release the outgoing scene object and clear backdrop layers 1 through 4.
+ * Advance the linked actor through modes 9 to 0xB at the scheduled frames. */
+void St06_step_scene_actor_mode_cues(StgHdlRec *handler) {
+    s32 layer;
+    s32 layer_offset;
+    StgRec *actor;
 
-    if (((StgRec *)h)->f10 == 0) {
-        func_80031824(PS1_P(u8, ((StgRec *)h)->f2C));
-        i = 1;
-        off = 0x38;
+    if (((StgRec *)handler)->f10 == 0) {
+        func_80031824(PS1_P(u8, ((StgRec *)handler)->f2C));
+        layer = 1;
+        layer_offset = 0x38;
         do {
-            D_800BBA90[off] = 0;
-            i += 1;
-            off += 0x38;
-        } while (i < 5);
-        t = PS1_P(StgRec, ((StgRec *)h)->f28);
-        t->f09 = 9;
-        t->state = 0;
-        *(u8 *)&t->f0D = *(u8 *)&t->f0D + 1;
+            D_800BBA90[layer_offset] = 0;
+            layer += 1;
+            layer_offset += 0x38;
+        } while (layer < 5);
+        actor = PS1_P(StgRec, ((StgRec *)handler)->f28);
+        actor->f09 = 9;
+        actor->state = 0;
+        *(u8 *)&actor->f0D = *(u8 *)&actor->f0D + 1;
     }
-    if (((StgRec *)h)->f10 == 0x6E) {
-        t = PS1_P(StgRec, ((StgRec *)h)->f28);
-        t->f0D = 0;
+    if (((StgRec *)handler)->f10 == 0x6E) {
+        actor = PS1_P(StgRec, ((StgRec *)handler)->f28);
+        actor->f0D = 0;
     }
-    if (((StgRec *)h)->f10 == 0xBE) {
-        t = PS1_P(StgRec, ((StgRec *)h)->f28);
-        t->f09 = 0xA;
-        t->state = 0;
-        t->f0D = 0;
+    if (((StgRec *)handler)->f10 == 0xBE) {
+        actor = PS1_P(StgRec, ((StgRec *)handler)->f28);
+        actor->f09 = 0xA;
+        actor->state = 0;
+        actor->f0D = 0;
     }
-    if (((StgRec *)h)->f10 == 0xFA) {
-        t = PS1_P(StgRec, ((StgRec *)h)->f28);
-        t->f09 = 0xB;
-        t->state = 0;
-        t->f0D = 0;
+    if (((StgRec *)handler)->f10 == 0xFA) {
+        actor = PS1_P(StgRec, ((StgRec *)handler)->f28);
+        actor->f09 = 0xB;
+        actor->state = 0;
+        actor->f0D = 0;
     }
 }
 
