@@ -489,34 +489,34 @@ typedef union {
 } CameraScratchView;
 PS1_LAYOUT(CameraScratchView, 0x24);
 
-/* Builds a camera rotation and its transpose from pitch and negated yaw in D_800A3A10.
- * Applies the transpose to the negated eye vector, storing the result at scratchpad +0xF4.
- * The original eye coordinates are narrowed into scratchpad +0x28 and D_800A39F0.
- * Copies the scratchpad matrix at +0xE0 to +0x08 after writing the translation. */
-void func_800384F0(s32 *eye, s32 pitch, s32 yaw) {
+/* Builds the view from the eye position and the Y and X angles.
+ * Stores the transposed rotation and transformed negative eye at
+ * scratchpad +0x08 for projection. Saves the narrowed eye at +0x28
+ * and D_800A39F0. No linked caller identified. */
+void Camera_set_view_from_eye(s32 *eye, s32 angle_y, s32 angle_x) {
     CameraScratchView *inverse = MEMMAP_PTR(SCRATCHPAD(0xE0));
-    VECTOR pos;
-    s32 x, y, z;
+    VECTOR negated_eye;
+    s32 eye_x, eye_y, eye_z;
 
-    D_800A3A10[0].vx = (0u - yaw) & 0xFFF;
-    D_800A3A10[0].vy = pitch & 0xFFF;
+    D_800A3A10[0].vx = (0u - angle_x) & 0xFFF;
+    D_800A3A10[0].vy = angle_y & 0xFFF;
     D_800A3A10[0].vz = 0;
     RotMatrixYXZ(&D_800A3A10[0], (MATRIX *)MEMMAP_PTR(SCRATCHPAD(0xC0)));
     TransposeMatrix((MATRIX *)MEMMAP_PTR(SCRATCHPAD(0xC0)), &inverse->matrix);
-    pos.vx = 0u - eye[0];
-    pos.vy = 0u - eye[1];
-    pos.vz = 0u - eye[2];
-    ApplyMatrixLV(&inverse->matrix, &pos, &inverse->view.translation);
-    x = 0u - pos.vx;
-    y = 0u - pos.vy;
-    z = 0u - pos.vz;
-    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x28)) = x;
-    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2A)) = y;
-    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2C)) = z;
+    negated_eye.vx = 0u - eye[0];
+    negated_eye.vy = 0u - eye[1];
+    negated_eye.vz = 0u - eye[2];
+    ApplyMatrixLV(&inverse->matrix, &negated_eye, &inverse->view.translation);
+    eye_x = 0u - negated_eye.vx;
+    eye_y = 0u - negated_eye.vy;
+    eye_z = 0u - negated_eye.vz;
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x28)) = eye_x;
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2A)) = eye_y;
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2C)) = eye_z;
     ((CameraScratchView *)MEMMAP_PTR(SCRATCHPAD(8)))->copy = inverse->copy;
-    D_800A39F0[0] = (s16)x; /* codegen: the cast is needed: without it 15 differing lines, 344 -> 336 B */
-    D_800A39F0[1] = (s16)y; /* codegen: the cast is needed: without it 11 differing lines, 344 -> 336 B */
-    D_800A39F0[2] = (s16)z; /* codegen: the cast is needed: without it 4 differing lines, 344 -> 336 B */
+    D_800A39F0[0] = (s16)eye_x; /* codegen: the cast is needed: without it 15 differing lines, 344 -> 336 B */
+    D_800A39F0[1] = (s16)eye_y; /* codegen: the cast is needed: without it 11 differing lines, 344 -> 336 B */
+    D_800A39F0[2] = (s16)eye_z; /* codegen: the cast is needed: without it 4 differing lines, 344 -> 336 B */
 }
 
 typedef struct {

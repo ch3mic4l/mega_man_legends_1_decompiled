@@ -1029,3 +1029,4 @@ Weapon_get_slot_max_charge = 0x80037604; // type:func
 Stage_reset_tagged_counter = 0x8003BD0C; // type:func
 Stage_count_tagged_records = 0x8003BDC0; // type:func
 Math_elevation_between_positions = 0x8003129C; // type:func
+Camera_set_view_from_eye = 0x800384F0; // type:func
