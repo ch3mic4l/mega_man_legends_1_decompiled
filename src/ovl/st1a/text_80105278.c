@@ -161,7 +161,7 @@ void MainGate_finish_finale_scene(StgRec *event) {
         D_800C356D = 0;
         D_800C3571 = 0xFF;
         D_800C3570 = 0xFF;
-        func_8001D974();
+        Game_advance_pending_chapter();
         event->f00 = 0;
         break;
     }

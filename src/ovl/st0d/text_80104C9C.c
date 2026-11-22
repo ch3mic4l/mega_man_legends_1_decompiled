@@ -84,7 +84,7 @@ extern u8 D_800B51B9;
 u8 *func_8001EAE8(u8 *arg0);
 void func_80100DF0(StgRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
-void func_8001D974(void);
+void Game_advance_pending_chapter(void);
 void func_8002EE90(s32 a, s32 b);
 void func_8003697C(void);
 void func_80039820(void);

@@ -2277,7 +2277,7 @@ void Stg_step_forest_north_scene(StgRec *rec) {
     }
 }
 
-void func_8001D974(void);
+void Game_advance_pending_chapter(void);
 
 /* Restore the north-end pose on a skip, then reset the player,
  * advance the story chapter and release the scene controller. */
@@ -2307,7 +2307,7 @@ void Stg_finish_forest_north_scene(StgRec *rec) {
         break;
     case 1:
         func_80042314((u8 *)player);
-        func_8001D974();
+        Game_advance_pending_chapter();
         ctl->f00 = 0;
         break;
     }

@@ -381,7 +381,7 @@ void func_8001B2F0(s16 arg0);
 void func_8001B314(void);
 void func_8001D854(u8);
 s32 func_8001D878(void);
-void func_8001D974(void);
+void Game_advance_pending_chapter(void);
 s32 Sce_flag_test(u32 arg0);
 void func_8001DA8C(u32);
 void func_8001DCD0(u32);

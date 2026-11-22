@@ -124,7 +124,7 @@ void MainGate_step_area_00_raise_pending_chapter(StgRec *area) {
         break;
     case 1:
         if (Sce_flag_test(0x56U) != 0) {
-            func_8001D974();
+            Game_advance_pending_chapter();
             area->f04 = 0xFF;
         }
         break;

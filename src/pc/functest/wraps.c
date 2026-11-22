@@ -2602,8 +2602,8 @@ void __real_st06__func_80105CE0(StgHdlRec *);
 void st06__func_80105CE0(StgHdlRec *r) { if (ft_hook_st06_St06_cutscene_stage_step) ft_hook_st06_St06_cutscene_stage_step(FTG_ST06_SCENE_DISPATCH, FTG_ARG(r), 0, 0); else __real_st06__func_80105CE0(r); }
 void __real_func_8003697C(void);
 void __wrap_func_8003697C(void) { if (ft_hook_st06_St06_cutscene_stage_step) ft_hook_st06_St06_cutscene_stage_step(FTG_ST06_SCENE_CAMERA, 0, 0, 0); else __real_func_8003697C(); }
-void __real_func_8001D974(void);
-void __wrap_func_8001D974(void) { if (ft_hook_st06_St06_cutscene_stage_step) ft_hook_st06_St06_cutscene_stage_step(FTG_ST06_SCENE_FINISH, 0, 0, 0); else __real_func_8001D974(); }
+void __real_Game_advance_pending_chapter(void);
+void __wrap_Game_advance_pending_chapter(void) { if (ft_hook_st06_St06_cutscene_stage_step) ft_hook_st06_St06_cutscene_stage_step(FTG_ST06_SCENE_FINISH, 0, 0, 0); else __real_Game_advance_pending_chapter(); }
 
 FtGenHook *ft_hook_solsw105;
 void __real_st19__func_80113A2C(void *, void *);

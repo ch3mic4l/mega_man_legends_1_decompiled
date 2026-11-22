@@ -46,7 +46,7 @@ extern u8 D_800B56AC[];          /* attack, energy, range, rapid */
 extern s16 D_800C1B6C;           /* Lake boat life */
 extern u16 D_800C1B6E;           /* Lake boat maximum life */
 extern s8 D_800C1B62[];          /* current chapter, Game_work +0x52 */
-extern u8 D_800C1B63[];         /* pending chapter, Game_work +0x53 */
+extern u8 Game_pending_chapter[];         /* pending chapter, Game_work +0x53 */
 extern MojiSlot Moji_work[];      /* the five message-window slots (Moji_work) */
 extern u8 D_800BBD78[];           /* the HUD block: six 0x24-byte rows (src/main/game_800485E4.c, Hud); rows 2..4 hold an enemy's object */
 extern u8 D_8009F108[];           /* the pool of 16 records of 0x3C0 (the spawn list's kind-0x20 entries), as main declares it */
@@ -287,7 +287,7 @@ void pc_jev_state_text(char *buf, size_t size) {
              (int)Game_stage, (unsigned)*PS1_P(const u32, PS1_STAGE_WINDOW), (int)pl->pos.x, (int)pl->pos.y, (int)pl->pos.z, (int)pl->rot.y,
              (int)pl->life, (int)(u8)D_800C1B10[0], (int)(s8)D_800B5320[0], msg, ask, sel, (unsigned)txt, (pl->f168 | pl->f169) != 0 ? 1 : 0,
              (pl->f174 & 0x02) != 0 ? 1 : 0, (pl->f174 & 0x80) != 0 ? 1 : 0,
-             (unsigned)psyq_rand_calls(), (int)(u8)D_800C1B62[0], (int)D_800C1B63[0], (int)(u8)D_800C1B61[0], (int)(u8)D_800C1B10[1], (int)D_80098AA8.b.state,
+             (unsigned)psyq_rand_calls(), (int)(u8)D_800C1B62[0], (int)Game_pending_chapter[0], (int)(u8)D_800C1B61[0], (int)(u8)D_800C1B10[1], (int)D_80098AA8.b.state,
              Sce_flag_test(0x1A) != 0, Sce_flag_test(0) != 0, Sce_flag_test(4) != 0, Sce_flag_test(0x605) != 0,
              Sce_flag_test(0x606) != 0, Sce_flag_test(0x608) != 0, Sce_flag_test(0x609) != 0, Sce_flag_test(0x7E1) != 0,
              /* m7-pcplay36: the Clozer sub-gate's three keys, the boss (0x53), the completed key (0x44) and the refractor scene's 0x21 */

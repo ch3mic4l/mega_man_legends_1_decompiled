@@ -869,7 +869,7 @@ void Boot_idle_task_state(TaskStateRec *unused) {
 }
 
 extern s8 Game_stage[], D_800C1B61[], D_800C1B62[], D_800C1B92[];
-extern u8 D_800C1B63[];
+extern u8 Game_pending_chapter[];
 void Game_run_main_task(void);
 
 extern u32 Title_state_handlers[];     /* per state: PS1 code address of its handler */
@@ -900,7 +900,7 @@ void Title_run_task(void) {
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
     D_80098AB4[0] = 0;
     D_800C1B62[0] = 0;
-    D_800C1B63[0] = 0;
+    Game_pending_chapter[0] = 0;
     D_800C1B92[0] = 0;
     Hud_reset_work();
     Cd_enqueue_6(0x14);

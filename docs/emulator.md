@@ -854,7 +854,7 @@ line (reason `abort`, the pass of the last top, the state at the stop) and lets 
 | `rand_calls` | how many times the game has called `rand()` since the program started (m7-jevtools) | **Redux:** the probe counts entries of main's `rand` wrapper (an Exec breakpoint on the ELF symbol `rand`, which main and the overlays call). **PC:** `psyq_rand` calls (`psyq_rand_calls()`, `src/pc/psyq/libkernel.c`). Not RAM; it is the number the two backends must agree on for the same `rand()` sequence to reach the same decisions. The cross-check compares it like the other fields (below) when both logs have it, so older logs without it still compare |
 | `gmode`, `mode` | `D_800C1B10[0]` as an unsigned byte; `D_800B5320[0]` as a signed byte |
 | `stage` | `Game_stage` (signed byte) |
-| `chapter`, `pending_chapter` | `D_800C1B62[0]` / `D_800C1B63[0]`, Game_work+0x52/+0x53, read as bytes; Redux reads the same RAM bytes. The scene finish increments pending, and the next stage install copies it to current. Compared when both logs contain the fields; older logs omit them. |
+| `chapter`, `pending_chapter` | `D_800C1B62[0]` / `Game_pending_chapter[0]`, Game_work+0x52/+0x53, read as bytes; Redux reads the same RAM bytes. The scene finish increments pending, and the next stage install copies it to current. Compared when both logs contain the fields; older logs omit them. |
 | `win` | the word at `PS1_STAGE_WINDOW`, printed unsigned |
 | `msg`, `ask`, `sel`, `txt` | the five `MojiSlot`s of `Moji_work` (`include/mojislot.h`): bit 31 of `flags` = shown (`msg` bit i; `txt` = `w6C & PS1_RAM_MASK` of the first), bit `0x800` = a question (`ask` bit i; `sel` = `b71` of the first) |
 

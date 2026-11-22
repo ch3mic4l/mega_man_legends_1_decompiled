@@ -1002,3 +1002,5 @@ Music_set_stage10_sequences = 0x800199F8; // type:func
 Music_set_stage11_sequences = 0x80019A34; // type:func
 Player_refill_life = 0x8005D9EC; // type:func
 Hud_life_gauge_blink = 0x800BBD84;
+Game_advance_pending_chapter = 0x8001D974; // type:func
+Game_pending_chapter = 0x800C1B63;

@@ -779,7 +779,7 @@ extern u16 D_800B7AD0[], D_800B7AD2[], D_800C1B28[], D_800C1B2A[], D_800C1B50[],
 extern u16 D_800C1B5A[], D_800C1B70[], D_800C1B72[], D_800C356A[];
 extern u8 D_800B5F44[], D_800B5F45[], D_800B5F46[], D_800B5F47[], D_800B5F48[], D_800B5F49[], D_800B5F4A[], D_800B5F4C[], D_800B5F4D[];
 extern u8 D_800B5F4E[], D_800B5F4F[], D_800B5FB0[], D_800B5FB1[], D_800B5FB4[], D_800B5FB5[], D_800B5FB6[], D_800B5FB7[];
-extern u8 D_800C1B62[], D_800C1B63[], D_800C1B65[], D_800C1B66[], D_800C1B68[], D_800C1B69[], D_800C1B6A[];
+extern u8 D_800C1B62[], Game_pending_chapter[], D_800C1B65[], D_800C1B66[], D_800C1B68[], D_800C1B69[], D_800C1B6A[];
 extern u8 D_800C1B88[];
 extern u8 D_800C1B74[], D_800C1B75[]; /* Game_work +0x64 / +0x65, the timer set-up request bytes (scene.h): unsized, absolute at -G32 */
 extern s8 D_800C356D[];
@@ -812,7 +812,7 @@ void Game_restore_saved_work(void) {
     Game_stage[0] = D_800C356E[0] = D_800B5F44[0];
     D_800C1B61[0] = D_800C356F[0] = D_800B5F45[0];
     D_800C1B62[0] = D_800B5F46[0];
-    D_800C1B63[0] = D_800B5F47[0];
+    Game_pending_chapter[0] = D_800B5F47[0];
     D_800C1B70[0] = D_800B5F80[0];
     D_800C1B88[0] = D_800B5FB4[0];
     D_800C1B89[0] = D_800B5FB5[0];

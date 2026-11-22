@@ -562,7 +562,7 @@ void func_80100F00(StgRec *ctl) {
 }
 
 void Cd_enqueue_2(s32, s32, s32);
-void func_8001D974(void);
+void Game_advance_pending_chapter(void);
 void func_8002EE90(s32 a, s32 b);
 void func_8003697C(void);
 void func_80039820(void);
@@ -589,7 +589,7 @@ void Stg_finish_boat_shop_repair(StgRec *scene) {
             func_80042314(D_800B51B0);
             D_800A395C = 1;
             func_80039820();
-            func_8001D974();
+            Game_advance_pending_chapter();
             scene->f00 = 0;
             (*phase_ptr)++;
         }

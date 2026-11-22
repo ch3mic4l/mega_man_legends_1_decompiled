@@ -261,7 +261,7 @@ story-route claim. The card recipe is in the battle-win file and P-S31 above.
 | Pickup `0x1e` | `func_8010B9D0`: state 1, nonnegative answer word, `0x60b` set, low answer byte 0; vertical scale reaches zero. |
 | Door lock identifier 3 | `func_80100370`: unlock when `0x43` is set; `func_800519E4` rejects indexed lock `0x7e3` or global lock `0x7e0`. In area 0 this is door-table index 2, the central door to area 1; the southern index-3 door has identifier 7. |
 | Scene `0x19` | `func_80100370`: controller state 3 and `0x1e` set. |
-| Finish `0x528`, pending chapter 4 | `func_80100870`: `D_80098A72 == 0`, finish substep `f05 == 2`; sets `0x528`, requests stage `0x0d`, and calls `func_8001D974`. |
+| Finish `0x528`, pending chapter 4 | `func_80100870`: `D_80098A72 == 0`, finish substep `f05 == 2`; sets `0x528`, requests stage `0x0d`, and calls `Game_advance_pending_chapter`. |
 
 **P-S33.1 — key 1 remains unearned.**
 `config/pc_play_seg_cardon_key1_approach.press` preserves all 1576 underground
@@ -1051,7 +1051,7 @@ one/two/three inventory flags after area loads.
 
 With `0x1e`, `func_80100370` state 3 starts scene `0x19`.
 `func_80100870` state 2, when `D_80098A72==0`, sets `0x528` and calls
-`func_8001D974`, which increments Game_work+0x53 (pending chapter).
+`Game_advance_pending_chapter`, which increments Game_work+0x53 (pending chapter).
 This sequence and pending chapter 4 were not reached. No earned chapter-4
 card exists from this task; lane6's `seg_lake_connected_card` remains a
 forged chapter-4 survey seed and must not be relabeled input-earned.

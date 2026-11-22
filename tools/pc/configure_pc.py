@@ -402,7 +402,7 @@ FUNCTEST_GEN_WRAPS = ["func_80033500", "func_800177CC", "func_8005D7C0", "Stage_
                       "RotMatrixX",
                       "func_800302E4",
                       "func_8003697C",
-                      "func_8001D974",
+                      "Game_advance_pending_chapter",
                       "__real_Cd_control_b_retry",
                       "CdIntToPos",
                       "__main",

@@ -505,8 +505,8 @@ for the current release criteria.
    the door list). Behind it are the middle block (area 1 door 2, a transfer to area 4), door 10 and 11's rooms, door 0 (to stage 3 area 0, whose
    side is slot 4, locked in chapter 0 by entry 0 of st03 `D_801152EC`) and the east block with door 4 to stage 14 (slot 0xC, open).
    Stage 12's door 1, the other way into stage 14, is locked until chapter 2 (row 32). The chapter is 0 here (`D_800C1B62`;
-   scenes raise the pending byte with `func_8001D974`, and the next stage change copies it).
-   *Candidates, not yet tried:* (a) the event that raises the chapter: callers of `func_8001D974` are scene steps in st0e, st0b,
+   scenes raise the pending byte with `Game_advance_pending_chapter`, and the next stage change copies it).
+   *Candidates, not yet tried:* (a) the event that raises the chapter: callers of `Game_advance_pending_chapter` are scene steps in st0e, st0b,
    st0d, st06, st17, st1a, st1d and main `Scene_step_flutter_takeoff` (`game_envelope.c`, flag 0x55); (b) the records that only flag 6 without
    flag 0x2C enables: stage 9 area 2's `D_8011D67B` (st09 `Stg_entry_setup`, entry 2) and the city's `D_8010AABB` (st04): stage 9
    area 2 lies between area 0 (its local door 2) and stage 5, and the city is stage 4; (c) area 1's -1537 network from area 5
@@ -1336,7 +1336,7 @@ It then locks the player (fBD 0x40, kind 3), calls `func_80053A08 (0, 0xB)` and 
 - CROSS every 40 passes from 9440 answers the messages;
 - stage 7 area 5 (window 0x1A), the Bonnes' scene: flags 0x19 and 0x396 at 11342;
 - stage 6 area 4 (City Hall, window 0x19), the Mayor: 0x23D, 0x7E4, 0x1FF and 0x13 at 11458..11460, then the talk;
-- **0x52B at 13409; the chapter increment (`func_8001D974`) and 0x39A at 14800**, on the CROSS that closes the Mayor's dialogue (gdb on `func_8001DA8C` and `func_8001D974`, `build/pc/p27/f.txt`; the replay's probe has pending chapter 1 through 14796, 2 from 14802);
+- **0x52B at 13409; the chapter increment (`Game_advance_pending_chapter`) and 0x39A at 14800**, on the CROSS that closes the Mayor's dialogue (gdb on `func_8001DA8C` and `Game_advance_pending_chapter`, `build/pc/p27/f.txt`; the replay's probe has pending chapter 1 through 14796, 2 from 14802);
 - end 15500: stage 6 area 4 at (0, -1, -150), hp 96, no message, chapter 1, pending chapter 2.
 The stage sends the game to City Hall itself, so no road, Yass or City Hall door walk is needed after the boss. The talk is
 scene 0x1A (m7-pcplay28: at the increment, gdb at st06 `text_80106618.c:175`, `func_801068BC` state 11, the scene record
@@ -2828,8 +2828,8 @@ with `--card1` = sub9west saved at pass 96794, stage12door 7,336) and added `con
 
 ## Story order (m7-segroute19-r1)
 
-The chapter is a story selector, not a stage number. `func_8001D974`
-(`src/main/game_80017618.c:3472`) increments **pending** chapter `D_800C1B63`
+The chapter is a story selector, not a stage number. `Game_advance_pending_chapter`
+(in `src/main/game_80017618.c`) increments **pending** chapter `Game_pending_chapter`
 (`Game_work+0x53`). The current chapter `D_800C1B62` (`+0x52`) is copied from it by
 `Game_entry_state` when a stage is installed. `func_80065AA8` restores both bytes
 on load/Continue, and `Title_run_task` zeroes both for New Game. A milestone
@@ -2854,7 +2854,7 @@ chain, rather than a chapter argument to the increment function (there is none).
 | 9 → 10 | Main Gate underground 3, 29 (`st1d`), final key interaction | `text_80112BB0.c`, `func_80112D3C:110`: counts inventory `537/538/539` (`D_801155AC`, three **u32** entries); all three set `2B` and increment. Area enable flags `66/67/68` are a separate table. These are not Clozer's `534/535/536`. |
 | 10 → 11 | Main Gate, 26, scene `45`, final boss finish → ending | `text_80105278.c`, `MainGate_finish_finale_scene`, finish handler of `func_8010523C` / `D_80130514[2]`: increments and transfers to stage 27 / area 1. Chapter 11 drives the ending chain; see the Main Gate/ending segments below. |
 
-**Clozer's place.** There is no call to `func_8001D974` in either `st0a` or `st13`.
+**Clozer's place.** There is no call to `Game_advance_pending_chapter` in either `st0a` or `st13`.
 The chapter-6 Clozer card below was a chapter-only forged survey start; it does not
 establish that the natural story requires visiting Clozer during chapter 6. Door 1
 is locked for chapters 0..7 and opens for 8..11. Its earliest permitted visit follows
