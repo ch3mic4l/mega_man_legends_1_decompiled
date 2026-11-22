@@ -139,9 +139,9 @@ void func_8002F9C4(u8 *, u8 *);
 void func_80123F24(ObjHdr *h) {
     if (((MainGateScaledPose *)h)->f08 == 0) {
         ((MainGateScaledPose *)h)->f00 |= 6;
-        PS1_COPY_BYTES8(((MainGateScaledPose *)h)->render_pos, ((MainGateScaledPose *)h)->pos);
+        ((MainGateScaledPose *)h)->render_pos = ((MainGateScaledPose *)h)->pos;
         ((MainGateScaledPose *)h)->f02 = 0x31;
-        func_8002F9C4((u8 *)h, (u8 *)&((MainGateScaledPose *)h)->f03);
+        func_8002F9C4((u8 *)h, &((MainGateScaledPose *)h)->f03);
         ((MainGateScaledPose *)h)->f02 = 0x35;
         ((MainGateScaledPose *)h)->fB4 = 0x808080;
         ((MainGateScaledPose *)h)->f78 = 0;
@@ -152,7 +152,7 @@ void func_80123F24(ObjHdr *h) {
     ((MainGateScaledPose *)h)->f24 = (u32)(s32)((MainGateScaledPose *)h)->pos.z << 16;
     RotMatrixYXZ(&((MainGateScaledPose *)h)->angles, &((MainGateScaledPose *)h)->matrix);
     ScaleMatrix(&((MainGateScaledPose *)h)->matrix, D_80133198);
-    PS1_COPY_BYTES8(((MainGateScaledPose *)h)->render_pos, ((MainGateScaledPose *)h)->pos);
+    ((MainGateScaledPose *)h)->render_pos = ((MainGateScaledPose *)h)->pos;
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_801331A8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
