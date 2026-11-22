@@ -200,18 +200,19 @@ void Stage_prepare_downtown_city_hall(void) {
  * Proposed name: Stage_reset_tagged_counter. */
 void func_8003BD0C(u8 *counter, s32 tag) {
     u32 record_index;
-    s16 *status_word; /* PS1-layout: the cursor sits on the record's halfword d (+6); its node word (+8) follows it */
+    IdxRecord *record;
     u32 mask;
 
     record_index = 1;
     mask = 0xFFFF0000;
-    for (status_word = (s16 *)&((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[1].d; record_index < 0x800; record_index++, status_word += 6) {
-        u32 node = ((IdxRecord *)(status_word - 3))->node;
+    for (record = (IdxRecord *)MEMMAP_PTR(STAGE_IDX) + 1; record_index < 0x800; record_index++, record++) {
+        u32 node = record->node;
 
         if (node == 0) {
             break;
         }
-        if ((*PS1_P(u32, node) & mask) == tag && *status_word == 0) {
+        /* NEEDED: without the cast, the status load changes from lh to lhu. */
+        if ((*PS1_P(u32, node) & mask) == tag && (s16)record->d == 0) {
             if (Stage_choice_get_packed(record_index) > 0) {
                 *(s32 *)counter = 0;
                 break;
@@ -225,21 +226,22 @@ void func_8003BD0C(u8 *counter, s32 tag) {
  * Proposed name: Stage_count_tagged_records. */
 void func_8003BDC0(u8 *count, s32 first_tag, u32 second_tag) {
     u32 record_index;
-    s16 *status_word; /* PS1-layout: as in func_8003BD0C */
+    IdxRecord *record;
     u32 mask;
 
     *count = 0;
     record_index = 1;
     mask = 0xFFFF0000;
-    for (status_word = (s16 *)&((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[1].d; record_index < 0x800; record_index++, status_word += 6) {
-        u32 node = ((IdxRecord *)(status_word - 3))->node;
+    for (record = (IdxRecord *)MEMMAP_PTR(STAGE_IDX) + 1; record_index < 0x800; record_index++, record++) {
+        u32 node = record->node;
         u32 object_tag;
 
         if (node == 0) {
             break;
         }
         object_tag = *PS1_P(u32, node) & mask;
-        if ((object_tag == first_tag || object_tag == second_tag) && *status_word == 0) {
+        /* NEEDED: without the cast, the status load changes from lh to lhu. */
+        if ((object_tag == first_tag || object_tag == second_tag) && (s16)record->d == 0) {
             (*count)++;
         }
     }
