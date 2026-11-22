@@ -6258,3 +6258,4 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 |---|---|---|---|
 | `st0b 0x8011325C` | `St0b_spawn_trail_burst` | func | Behaviour (m7-stgsingle16 r1). Both trail updates call it when releasing the actor to place the two kind-5 effect variants and request an eight-part radial burst at the actor. |
 | `st07 0x80101430` | `Stg_step_scene_disc_cue_08` | func | Behaviour (m7-stgsingle16 r1). Requests Cd_enqueue_4_id(0x20000008), then loads the scene records, restores player control and sets scene flag 0x19. The cue is the distinguishing evidence. |
+| `st05 0x8011214C` | `St05_step_attack_mode_reset` | func | Behaviour (m7-stgsingle16 r1). D_80131380[5] runs D_80131398 and resets the sub-state selector to 1 when the handler sets completion bit 0. docs/pc-card-t9.md T9za and T9ze and the mode-1/mode-5 fixture establish the reset path. |

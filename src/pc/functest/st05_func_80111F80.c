@@ -1,13 +1,13 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
 /* Test of the selection of the sub-states of the sub-state table D_80131398 of a stage object with the sub-record at +0x328 (src/ovl/st05/text_80111F80.c; the C symbols of the PC build are
- * st05__func_80111F80 and st05__func_8011214C): the mode table D_80131380 entry 1 (func_80111F80, which hands the sub-state over) and entry 5 (func_8011214C, which always goes back to
+ * st05__func_80111F80 and st05__St05_step_attack_mode_reset): the mode table D_80131380 entry 1 (func_80111F80, which hands the sub-state over) and entry 5 (St05_step_attack_mode_reset, which always goes back to
  * sub-state 1). The sub-states 2 (Stg_step_companion_throw), 6 (Stg_step_tracking_fire) and, in the overlay's C, 7 and 8 (func_80113100, Stg_step_aimed_companion_release) are reached by no run of the game the T9z cases drive, so
- * this test sets the object state by hand and checks which handler is selected and what the dispatcher does with the sub-record afterwards. The asm is func_80111F80.s and func_8011214C.s of
+ * this test sets the object state by hand and checks which handler is selected and what the dispatcher does with the sub-record afterwards. The asm is func_80111F80.s and St05_step_attack_mode_reset.s of
  * the matching build's split (the jump table jtbl_80100434):
  *
  *   - Both: r = func_800364B0(O + 0x34C, O, the signed halfword O+0x56); the halfword at S+0 (S = O + 0x328) gets bit 0x100 when r != 0, else loses it. Then the handler D_80131398[the byte O+9 at
  *     that moment] runs with O; the byte is read again afterwards (the handler may change it).
- *   - func_8011214C: when bit 0 of the halfword S+0 is set after the handler: the byte O+9 = 1, the halfword O+0xA = 0, bit 0 of S+0 cleared.
+ *   - St05_step_attack_mode_reset: when bit 0 of the halfword S+0 is set after the handler: the byte O+9 = 1, the halfword O+0xA = 0, bit 0 of S+0 cleared.
  *   - func_80111F80: when bit 0 is set after the handler, by the byte O+9 now (the jump table 0, 1, 2, 3, 4, 5, 6, 7, 8 -> A, B, C, B, C, C, A, D, A; 9 and up -> C): A: c = bit 0 of the byte O+0xE
  *     or bit 8 of S+0 or bit 0 of the byte O+0xF; c: O+9 = 6 and O+0xF &= 0xFE, else O+9 = 0. B: c: O+9 = 3, else 1, and O+0xF &= 0xFE either way. D (7): D_80138078 = 0 and D_80138080 = 0xF0, then
  *     as A. C: nothing. All: then the halfword O+0xA = 0 and bit 0 of S+0 cleared.
@@ -37,13 +37,13 @@
 #include <string.h>
 
 void st05__func_80111F80(StgRec *obj);
-void st05__func_8011214C(StgRec *obj);
+void st05__St05_step_attack_mode_reset(StgRec *obj);
 
 /* the targets have the production types (ovl/st05obj.h) and the dispatch type of the mode table D_80131380 */
 _Static_assert(FT_SAME_TYPE(st05__func_80111F80, func_80111F80), "st05__func_80111F80 vs func_80111F80");
-_Static_assert(FT_SAME_TYPE(st05__func_8011214C, func_8011214C), "st05__func_8011214C vs func_8011214C");
+_Static_assert(FT_SAME_TYPE(st05__St05_step_attack_mode_reset, St05_step_attack_mode_reset), "st05__St05_step_attack_mode_reset vs St05_step_attack_mode_reset");
 _Static_assert(FT_SAME_TYPE(st05__func_80111F80, StgFn), "st05__func_80111F80 vs StgFn");
-_Static_assert(FT_SAME_TYPE(st05__func_8011214C, StgFn), "st05__func_8011214C vs StgFn");
+_Static_assert(FT_SAME_TYPE(st05__St05_step_attack_mode_reset, StgFn), "st05__St05_step_attack_mode_reset vs StgFn");
 
 #define O_OBJ 0x001F0000u
 #define OBJLEN 0x400u
@@ -162,7 +162,7 @@ static void fill(const Case *c) {
     memset(g_hcalls, 0, sizeof(g_hcalls));
 }
 
-/* ---- the asm, transcribed (mode 0 = func_80111F80, 1 = func_8011214C) ---- */
+/* ---- the asm, transcribed (mode 0 = func_80111F80, 1 = St05_step_attack_mode_reset) ---- */
 static void model(const Case *c, int mode) {
     u8 *o = ps1ram + O_OBJ;
     u16 fl;
@@ -238,7 +238,7 @@ static int run_case(const Case *c, int mode, int quiet) {
 
     fill(c);
     ft_gen_hook = gen_hook;
-    (mode ? st05__func_8011214C : st05__func_80111F80)((StgRec *)(ps1ram + O_OBJ));
+    (mode ? st05__St05_step_attack_mode_reset : st05__func_80111F80)((StgRec *)(ps1ram + O_OBJ));
     ft_gen_hook = NULL;
 
     if (memcmp(ps1ram, img_model, PS1_RAM_SIZE) != 0) {
@@ -294,7 +294,7 @@ static void run_lit(const Lit *l, int wrong_entry) {
     c.d80 = 0xBEEF;
     fill(&c);
     ft_gen_hook = gen_hook;
-    (l->mode ? st05__func_8011214C : st05__func_80111F80)((StgRec *)o);
+    (l->mode ? st05__St05_step_attack_mode_reset : st05__func_80111F80)((StgRec *)o);
     ft_gen_hook = NULL;
 
     /* exactly one handler ran, the one of the entry (wrong_entry: the control expects the next entry) */
