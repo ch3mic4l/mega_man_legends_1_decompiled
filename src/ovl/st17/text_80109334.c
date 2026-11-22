@@ -312,7 +312,7 @@ void func_801098D4(u8 *record_bytes, s32 script_index) {
  * control values; the script contents are not identified. */
 void func_801098F4(void *obj_bytes, void *cursor) {
     St17TextCur *c = (St17TextCur *)cursor;
-    s8 ch;
+    s32 ch;
 
     if (c->f05 == 0) {
         ch = *(s8 *)(PS1_P(u8, c->f08) + c->f04);
