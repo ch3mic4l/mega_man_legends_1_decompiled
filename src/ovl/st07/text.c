@@ -276,6 +276,8 @@ void func_80039820(void);
  * the last call names D_80013420 in the original; the function's name is used so the PC build passes a native function. */
 /* Proposed Title_handoff_game_task. Waits for the fade, stops CD playback and starts Title_run_task after clearing the title flags. */
 void func_801006D8(TitleCtl *c) {
+    u8 title_flags;
+
     switch (c->sub) {
     case 0:
         if (D_80098A72 == 0) {
@@ -284,7 +286,8 @@ void func_801006D8(TitleCtl *c) {
             Cd_enqueue_2(0, 1, 0);
             c->sub++;
         }
-        if ((c->f0A & 1) && !(c->f0A & 0x80)) {
+        title_flags = c->f0A;
+        if ((title_flags & 1) && !(title_flags & 0x80)) {
             func_8001EC0C();
         }
         break;
