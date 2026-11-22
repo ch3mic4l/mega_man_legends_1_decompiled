@@ -685,36 +685,37 @@ void func_801170A8(StgRec *rec) {
 
 extern u8 D_800B526D[];
 
-/* Steps by state. 0: f1C counts up while it is below 0x168; then func_80053A08(4, 3), f1C = 0, state++. 1: when Stg_lake_trigger_row_reached(rec, 1) is not 0: mask 0x40 of D_800B526D[0] set,
- * f1C = 0, f09 = 3, state = 0, f0C++. While state is below 2 it ends with func_80117DD8(rec). */
-void func_80117220(StgRec *rec) {
+/* Cue event (4, 3) after 0x168 ticks, then wait for Lake Jyun
+ * trigger row 1 before advancing the encounter. Keep stepping
+ * the actor while the wait is active. */
+void Stg_lake_wait_encounter_cue(StgRec *actor) {
     s32 count;
     u32 step;
 
-    step = rec->state;
+    step = actor->state;
     switch (step) {                              /* irregular */
     case 0:
-        count = rec->f1C;
+        count = actor->f1C;
         if ((u32) count < 0x168U) {
-            rec->f1C = count + 1;
+            actor->f1C = count + 1;
         } else {
             func_80053A08(4, 3);
-            rec->f1C = 0;
-            rec->state += 1;
+            actor->f1C = 0;
+            actor->state += 1;
         }
         break;
     case 1:
-        if (Stg_lake_trigger_row_reached(rec, 1) != 0) {
+        if (Stg_lake_trigger_row_reached(actor, 1) != 0) {
             D_800B526D[0] |= 0x40;
-            rec->f1C = 0;
-            rec->f09 = 3;
-            rec->state = 0;
-            rec->f0C = (u8) rec->f0C + 1;
+            actor->f1C = 0;
+            actor->f09 = 3;
+            actor->state = 0;
+            actor->f0C = (u8) actor->f0C + 1;
         }
         break;
     }
-    if ((u8) rec->state < 2U) {
-        func_80117DD8(rec);
+    if ((u8) actor->state < 2U) {
+        func_80117DD8(actor);
     }
 }
 
