@@ -1691,6 +1691,9 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle16 r1: st07 text.c 801006D8 title task handoff and the 80102D84 / 80102EA8 grounded actors; the shared src/pc/functest/st07_func_80102D84.c fixture and its registry identifiers; corresponding overlay symbol entries | in progress |
 | farmhits (lane1) | m7-stgsingle16 r1: st0a text.c 80102E8C, 80102F58, 80103098 Woods scene callbacks and their exact declaration lines in text_80103168.c, text_801077D4.c, text_80108794.c, text_8010F1F0.c, text_80113D90.c and text_80114268.c; the three matching src/pc/functest fixtures and registry identifiers; overlay symbol entries | in progress |
 | farmhits (lane1) | m7-stgsingle16 r1: st07 text.c 80103460 and 80103EDC scheduled scene actor initializers and scoped symbol rows | in progress |
+| farmhits (lane1) | m7-stgsingle16 r1: st06 text_8010246C.c 80102D54 City Hall scene setup and exact symbol entry | in progress |
+| farmhits (lane1) | m7-stgsingle16 r1: st05 text_8011A194.c 8012656C scripted pad callback and exact symbol entry | in progress |
+| farmhits (lane1) | m7-stgsingle16 r1: st0b text_80101270.c 80101524 Lake Jyun boat arrival and exact symbol entry | in progress |
 
 ## Coordination point: `game_80037534.c`
 
