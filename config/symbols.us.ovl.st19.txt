@@ -203,5 +203,3 @@ Stg_area_row_handler_run = 0x801007CC; // type:func
 St19_step_actor_fall_and_impact = 0x80104F34; // type:func
 St19_spawn_kind_1F_pair = 0x80111DE4; // type:func
 St19_start_cd_scene = 0x801103DC; // type:func
-St19_update_proximity_actor = 0x80107DD4; // type:func
-St19_release_proximity_actor = 0x80108018; // type:func

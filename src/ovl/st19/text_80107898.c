@@ -222,7 +222,7 @@ void func_801075B4(StgRec *arg0);
 void func_80107630(StgRec *arg0);
 extern u32 D_80117EBC[];
 void func_801076E8(ObjHdr *arg0);
-void St19_update_proximity_actor(StgRec *actor);
+void func_80107DD4(StgRec *actor);
 s32 func_80108CAC(StgPos, StgPos, s32, s32);
 extern u32 D_80117E8C[];
 
@@ -264,7 +264,7 @@ static inline u32 Scr_next(StgScr348 *sc) {
  * 0x1AD and 0x1AE at the position (opcode 5), jumps by a signed byte (0x90) or through the table by rand() & 3 (0x91), sets or clears the
  * status word and flags mask 2 (0x92 to 0x94) or turns f56 by 0x800 (0x95). Opcode 3 skips 5 bytes and calls itself again when the player is
  * inside func_80108CAC's 0x64 box of the record. The loop ends when the next byte has mask 0x40: the cursor steps over it, f08 goes up by 1
- * and St19_update_proximity_actor is called. */
+ * and func_80107DD4 is called. */
 /* Read actor script commands for movement, sound and control flow.
  * Advance to the timed handler when the cursor reaches the end-of-block flag. */
 void St19_read_actor_script_commands(StgRec *actor) {
@@ -385,13 +385,13 @@ void St19_read_actor_script_commands(StgRec *actor) {
         if (*operand & 0x40) {
             script->cur = PS1_A(operand + 1); /* PS1-layout: script byte stream */
             actor->f08++;
-            St19_update_proximity_actor(actor);
+            func_80107DD4(actor);
             return;
         }
     }
 }
 
-/* The tail group at +0x348 as St19_update_proximity_actor sees it (PS1-layout: the bytes after StgSub): the flag bytes at +0x14 and +0x15, the status word at +0x18, a
+/* The tail group at +0x348 as func_80107DD4 sees it (PS1-layout: the bytes after StgSub): the flag bytes at +0x14 and +0x15, the status word at +0x18, a
  * word at +0x34, the eight-byte vector copied from +0x180 at +0x38 and the word cleared at +0x40. */
 typedef struct {
     u8 pad0[0x14];
@@ -415,10 +415,9 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 u8 func_80108DB4(StgRec *);
 void func_8010896C(StgRec *arg0);
 
-/* D_80117EBC row 2: the per-frame update of the proximity actor, run only while it is within 0x1F40
- * of the player. Snapshots its position, runs the state handler D_80117ECC[f09], restarts the
- * animation when the wanted clip fAC changed, then updates the effect and the status word at +0x360. */
-void St19_update_proximity_actor(StgRec *actor) {
+/* Per-frame update of a stage record, run only while it is within 0x1F40 of the player: snapshot its position, run the state handler picked by
+ * f09, advance the animation (restart it when the wanted clip fAC changed), then update the effect and store the status word at +0x360 (func_8004B414's result, OR'd with func_80108DB4's when D_8011F494 is set). */
+void func_80107DD4(StgRec *actor) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgTail107DD4 *tail = (StgTail107DD4 *)((u8 *)actor + 0x348); /* PS1-layout */
 
@@ -454,9 +453,8 @@ void St19_update_proximity_actor(StgRec *actor) {
     }
 }
 
-/* D_80117EBC row 3: releases the proximity actor. func_80031824 marks its slot in the 0x3C0-byte
- * actor pool at D_8009F108 for deferred release; func_80031AA4 frees it later. */
-void St19_release_proximity_actor(StgRec *rec) {
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void func_80108018(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
