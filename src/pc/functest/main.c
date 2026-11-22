@@ -681,7 +681,7 @@ static const struct {
     {"st05_Stg_step_title_continue", functest_st05_Stg_step_title_continue},
     {"st05_func_80118DE0", functest_st05_func_80118DE0},
     {"st05_St05_actor_shadow_step", functest_st05_St05_actor_shadow_step},
-    {"st05_func_80122C54", functest_st05_func_80122C54},
+    {"st05_Stg_floater_rise_and_bob", functest_st05_Stg_floater_rise_and_bob},
     {"st05_func_80118FF8", functest_st05_func_80118FF8},
     {"st05_func_80115430", functest_st05_func_80115430},
     {"st05_func_801157E4", functest_st05_func_801157E4},

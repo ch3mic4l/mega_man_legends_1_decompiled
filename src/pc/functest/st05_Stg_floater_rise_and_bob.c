@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, RAM offsets of the symbols and the constants of the asm. */
-/* Equivalence test of `func_80122C54` of the st05 overlay (src/ovl/st05/text_8011A194.c, MATCHING since m7-swfix16; the C symbol of the PC build is st05__func_80122C54; m7-card-t9zk): the per-frame step of
- * a stage object that bobs, spins and descends, and is taken by the player's touch (a mode handler of D_80132190, reached through func_80122BA4). The expectation comes from the original asm
- * (func_80122C54.s of the matching build), read instruction by instruction:
+/* Equivalence test of `Stg_floater_rise_and_bob` of the st05 overlay (src/ovl/st05/text_8011A194.c, MATCHING since m7-swfix16; the C symbol of the PC build is st05__Stg_floater_rise_and_bob; m7-card-t9zk): the per-frame step of
+ * a stage object that rises (pos.y - 2; negative Y is up), bobs and spins, and is taken by the player's touch (a mode handler of D_80132190, reached through func_80122BA4). The expectation comes from the original asm
+ * (Stg_floater_rise_and_bob.s of the matching build), read instruction by instruction:
  *
  *   - the state byte +0xA: 0 = set the halfword +0xC0 to 0x3C, set bit 1 of the byte +0, state + 1, and go on as state 1; 1 = the halfword counter +0xC0 minus 1: not below zero: +0x16 minus 2,
  *     the word +0x20 = the halfword +0x46 << 12, and on to the touch test; below zero: the halfword +0x46 = 0x10, state + 1, the halfword +0x4E = the halfword +0x16 and +0xC0 = 0, and go on as
@@ -28,8 +28,8 @@
 #include <stdio.h>
 #include <string.h>
 
-void st05__func_80122C54(StgRec *obj);
-_Static_assert(FT_SAME_TYPE(st05__func_80122C54, StgFn), "st05__func_80122C54 vs StgFn");
+void st05__Stg_floater_rise_and_bob(StgRec *obj);
+_Static_assert(FT_SAME_TYPE(st05__Stg_floater_rise_and_bob, StgFn), "st05__Stg_floater_rise_and_bob vs StgFn");
 
 #define O_PL 0x000B51B0u   /* D_800B51B0, the player's record: the halfwords +0x14, +0x16, +0x18 */
 #define O_TAB 0x000BBCF8u  /* D_800BBCF8, the s16 table the bob reads */
@@ -100,7 +100,7 @@ static long long gen(int kind, long long a, long long b, long long c) {
     return 0;
 }
 
-/* func_80122C54.s: the asm in its order on an image (the record at `r`, the player's record, the table) */
+/* Stg_floater_rise_and_bob.s: the asm in its order on an image (the record at `r`, the player's record, the table) */
 static void model(u8 *img, u32 r, Log *log) {
     u32 state = img[r + 0xA];
     s32 x, z, yy, px, pz, py, dx, dy, dz, cnt, t;
@@ -225,7 +225,7 @@ static void call_c(const Case *c) {
     curlog = &c_log;
     c_log.n = 0;
     ft_gen_hook = gen;
-    st05__func_80122C54((StgRec *)(ps1ram + c->rec));
+    st05__Stg_floater_rise_and_bob((StgRec *)(ps1ram + c->rec));
     ft_gen_hook = NULL;
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
 }
@@ -258,7 +258,7 @@ static void run_case(const Case *c) {
     model(m_ram, c->rec, &m_log);
     ncases++;
     if (memcmp(c_ram, m_ram, PS1_RAM_SIZE) != 0 || !same_log(&c_log, &m_log)) {
-        fprintf(stderr, "func_80122C54: case %s: the C and the asm model differ\n", c->name);
+        fprintf(stderr, "Stg_floater_rise_and_bob: case %s: the C and the asm model differ\n", c->name);
         FT_CHECK(0);
     }
     FT_CHECK(memcmp(c_ram, m_ram, PS1_RAM_SIZE) == 0 && same_log(&c_log, &m_log));
@@ -382,7 +382,7 @@ static void literal_rows(void) {
     }
 }
 
-void functest_st05_func_80122C54(void) {
+void functest_st05_Stg_floater_rise_and_bob(void) {
     unsigned i;
 
     memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);
@@ -397,14 +397,14 @@ void functest_st05_func_80122C54(void) {
     literal_rows();
     sweep(6000);
     FT_CHECK(ft_gen_hook == NULL);
-    printf("func_80122C54: %d cases (%d literal rows); flawed models rejected:", ncases, nlit);
+    printf("Stg_floater_rise_and_bob: %d cases (%d literal rows); flawed models rejected:", ncases, nlit);
     for (i = F_NONE + 1; i < F_NFLAW; i++) {
         printf(" %d", rejected[i]);
     }
     printf("\n");
     for (i = F_NONE + 1; i < F_NFLAW; i++) {
         if (rejected[i] == 0) {
-            fprintf(stderr, "func_80122C54: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
+            fprintf(stderr, "Stg_floater_rise_and_bob: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
         }
         FT_CHECK(rejected[i] > 0);
     }

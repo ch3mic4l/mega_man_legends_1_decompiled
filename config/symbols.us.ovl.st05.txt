@@ -347,3 +347,4 @@ Stg_track_actor_tilt_to_ground = 0x80121770; // type:func
 Stg_track_actor_move = 0x80120ED4; // type:func
 Stg_track_actor_select_cell = 0x80120E9C; // type:func
 Stg_spawn_effect_pair_below = 0x8011986C; // type:func
+Stg_floater_rise_and_bob = 0x80122C54; // type:func
