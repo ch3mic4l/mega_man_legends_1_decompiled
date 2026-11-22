@@ -206,4 +206,3 @@ St08_step_trial_exit_request = 0x80110A54; // type:func
 St08_set_trial_message_value = 0x801103A8; // type:func
 St08_insert_trial_time_rank = 0x80110314; // type:func
 St08_trial_round_over = 0x80110434; // type:func
-St08_finish_painter_lipstick_scene = 0x80102A24; // type:func
