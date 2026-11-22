@@ -1552,27 +1552,28 @@ s32 *Offset_rotate_y(s32 *out, s32 yaw, s16 forward, s16 up, s16 side);
 /* Moves the actor record by a rotated offset: Offset_rotate_y turns (forward, up, side) by the angle at +0x56 into a 4-word vector (the fourth
  * word is a pad it still writes); the first three are added to the fixed-point position at +0x1C; func_80030150 then refreshes the
  * 16-bit position at +0x14 from it. */
-void func_8002FEA4(u8 *arg0, s32 arg1, s32 arg2, s32 arg3) {
-    s32 off[4]; /* a VECTOR: Offset_rotate_y writes all four words */
+void func_8002FEA4(u8 *actor, s32 forward, s32 up, s32 side) {
+    s32 offset[4]; /* a VECTOR: Offset_rotate_y writes all four words */
 
-    Offset_rotate_y(off, *(s16 *)(arg0 + 0x56),  arg1,  arg2,  arg3); /* PS1-layout */
-    *(s32 *)(arg0 + 0x1C) += off[0];
-    *(s32 *)(arg0 + 0x20) += off[1];
-    *(s32 *)(arg0 + 0x24) += off[2];
-    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
+    Offset_rotate_y(offset, *(s16 *)(actor + 0x56),  forward,  up,  side); /* PS1-layout */
+    *(s32 *)(actor + 0x1C) += offset[0];
+    *(s32 *)(actor + 0x20) += offset[1];
+    *(s32 *)(actor + 0x24) += offset[2];
+    func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values);
 }
 
-/* The player's step of a scripted move (the stage objects' cut-scene handlers call it with 0x50 or 0x200 and two zeros): like func_8002FEA4, but on the player's saved position. The offset (forward, up,
- * side) is turned by the heading in pl->rot.y by Offset_rotate_y (arguments narrowed to halfwords), added to the saved fixed-point position (savedFix, +0x428) and that is rounded into the saved 16-bit
- * position (savedPos, +0x438) by func_80030150; the record's own position (+0x14) is not touched here. No result. What the saved position is for was not read (the name stays `func_`). */
-void func_8002FF34(PL_WORK *pl, s32 forward, s32 up, s32 side) {
-    s32 off[4]; /* a VECTOR: Offset_rotate_y writes all four words */
+/* Scripted moves in st03 and st05 pass 0x50 or 0x200 along the player's heading.
+ * Add the rotated offset to savedFix (+0x428) and derive savedPos (+0x438)
+ * from the result. Player_step_input copies both back into the live pose
+ * on scripted or cleared input when bit 0x10 of fBD requests the restore. */
+void func_8002FF34(PL_WORK *player, s32 forward, s32 up, s32 side) {
+    s32 offset[4]; /* a VECTOR: Offset_rotate_y writes all four words */
 
-    Offset_rotate_y(off, pl->rot.y,  forward,  up,  side);
-    pl->savedFix.x += off[0];
-    pl->savedFix.y += off[1];
-    pl->savedFix.z += off[2];
-    func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
+    Offset_rotate_y(offset, player->rot.y,  forward,  up,  side);
+    player->savedFix.x += offset[0];
+    player->savedFix.y += offset[1];
+    player->savedFix.z += offset[2];
+    func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
 }
 
 /* Rotate a local offset by heading and add it to the fixed-point
