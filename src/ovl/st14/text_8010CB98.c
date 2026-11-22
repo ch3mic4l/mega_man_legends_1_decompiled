@@ -1240,14 +1240,15 @@ STATIC_ASSERT(STG_OFF(St14BossRec, work) == 0x4E0, st14_boss_work_offset);
  * f0B = 0. */
 void func_8010EA18(StgRec *rec) {
     St14Area4E0 *t;
+    StgScale *scale = (StgScale *)((u8 *)rec + STG_OFF(StgRec, f158)); /* PS1-layout: +0x158..+0x15F */
     s32 h;
     s32 v;
     u32 i;
 
-    *(u16 *)&rec->f158 = 0x200;
-    *(u16 *)((u8 *)rec + 0x15A) = 0x200; /* PS1-layout */
-    rec->f15C = 0x200;
-    rec->f15E = 0x4210;
+    scale->x = 0x200;
+    scale->y = 0x200;
+    scale->z = 0x200;
+    scale->colour = 0x4210;
     rec->f54 = 0;
     rec->f56 = 0x800;
     rec->f58 = 0;
