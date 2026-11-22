@@ -183,7 +183,7 @@ void func_80036478(u8 *, u8, u32);
  * D_80098844 (by the byte +2, then the record index), the halfwords +0x35C.. cleared and +0x362 = 4, +0x3A = +0x1A, the halfwords +0x6E, +0xB0, +0xB2 =
  * descriptor byte +8 * 16 * ((+0xF & 0x7F) + 1), the state handler row D_8011BED4. With flag bit 6 of +3: state row 1, 8, y += 0x20 and animation 0xC; else on the
  * ground (func_80048E6C into y), animation 0. */
-void func_80102410(StgRec *rec);
+void Stg_actor_setup(StgRec *rec);
 extern u32 D_8011BEA8[];
 s32 func_8003648C(void *, u8 *);
 void func_80047228(void *, void *, s32);

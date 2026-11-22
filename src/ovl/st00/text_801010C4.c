@@ -943,11 +943,12 @@ extern u8 D_8011BED4[];
 s32 func_80048E6C(u8 *);
 void func_80036478(u8 *, u8, u32);
 
-/* Sets an actor slot up, the twin of func_8010648C with the group at +0x328. Clears the motion and group words,
- * sets the size words 0x200 and the group's flags and record index from f03 and f0C, reads the hit points from the
- * descriptor table D_80098844 and selects the state row D_8011BED4. With mask 0x40 of f03 it starts raised, state 8
- * and animation 0xC; otherwise it stands on the ground, state 0 and animation 0. */
-void func_80102410(StgRec *rec) {
+/* Outer handler 0 (init) of the hopping +0x328 actor: clears the motion words and the group, sets the size words 0x200, group
+ * flags 0 (f03 mask 0x20) or 0xE, the kind index +0x32E = 1 when f0C has mask 0x10, the contact record +0x34C (func_80036478,
+ * byte 0xF of the kind row), the HP f6E = fB0 = fB2 = (byte 8 of the kind row << 4) * ((f0F & 0x7F) + 1) and f78 = st00 D_8011BED4 (a data row; its use is not read here).
+ * Then f08 = 1 (Stg_actor_mode_update) with, for f03 mask 0x40, mode 8 (Stg_actor_hops_forward), pos.y += 0x20 (0x20 lower,
+ * negative Y is up) and animation 0xC; else mode 0 (Stg_actor_wait_or_wake) on the ground (func_80048E6C) with animation 0. */
+void Stg_actor_setup(StgRec *rec) {
     StgGrp328 *group;
     s32 hit_points;
     s32 height;

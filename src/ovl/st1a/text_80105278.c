@@ -1169,10 +1169,12 @@ void Stg_actor_frame_update(ObjHdr *h) {
     grp->f14 = 0;
 }
 
-/* Initializes the actor motion, group at +0x328, type-derived fields
- * and animation. Mask 0x40 selects the raised-position setup; otherwise
- * func_80048E6C supplies height. The actor identity is unknown. */
-void func_801074DC(StgRec *rec) {
+/* Outer handler 0 (init) of the hopping +0x328 actor: clears the motion words and the group, sets the size words 0x200, group
+ * flags 0 (f03 mask 0x20) or 0xE, the kind index +0x32E = 1 when f0C has mask 0x10, the contact record +0x34C (func_80036478,
+ * byte 0xF of the kind row), the HP f6E = fB0 = fB2 = (byte 8 of the kind row << 4) * ((f0F & 0x7F) + 1) and f78 = st1a D_801315F8 (a data row; its use is not read here).
+ * Then f08 = 1 (Stg_actor_mode_update) with, for f03 mask 0x40, mode 8 (Stg_actor_hops_forward), pos.y += 0x20 (0x20 lower,
+ * negative Y is up) and animation 0xC; else mode 0 (Stg_actor_wait_or_wake) on the ground (func_80048E6C) with animation 0. */
+void Stg_actor_setup(StgRec *rec) {
     StgGrp328 *group;
     s32 type_value;
     s32 height;
