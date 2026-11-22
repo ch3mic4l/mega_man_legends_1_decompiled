@@ -9312,31 +9312,30 @@ void func_8012A96C(StgRec *obj) {
 }
 
 
-/* If scene flag 0x670 is clear: counts f0D down when it is not 0; otherwise, when f0C is 0, clears f09, adds 1 to f08, sets scene flag 0x670 (func_8001DA8C) and returns, else
- * decrements f0C and reloads f0D with 0x3C. Then, if the record named by the player's f184 is this record, sets f09 to 0xA, adds 1 to f08, sets scene flag 0x670 and returns.
- * Otherwise calls func_800341BC(&f38, 0x28, 0, 0x8000, f01, &f48, 0x04000000, 0, 0x80). */
-void func_8012AA30(StgRec *obj) {
+/* Waits on the scenario flag while registering contact. Player
+ * contact or the timeout sets flag 0x670 and advances the actor. */
+void St05_step_actor_flag_670_wait(StgRec *actor) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (Sce_flag_test(0x670) == 0) {
-        if (obj->f0D != 0) {
-            obj->f0D = obj->f0D - 1;
-        } else if (obj->f0C == 0) {
-            obj->f09 = 0;
-            obj->f08 += 1;
+        if (actor->f0D != 0) {
+            actor->f0D = actor->f0D - 1;
+        } else if (actor->f0C == 0) {
+            actor->f09 = 0;
+            actor->f08 += 1;
             func_8001DA8C(0x670);
             return;
         } else {
-            obj->f0C = obj->f0C - 1;
-            obj->f0D = 0x3C;
+            actor->f0C = actor->f0C - 1;
+            actor->f0D = 0x3C;
         }
     }
-    if (PS1_P(StgRec, pl->f184) == obj) {
-        obj->f09 = 0xA;
-        obj->f08 += 1;
+    if (PS1_P(StgRec, pl->f184) == actor) {
+        actor->f09 = 0xA;
+        actor->f08 += 1;
         func_8001DA8C(0x670);
         return;
     }
     /* PS1-layout: record views use the explicit byte offsets below. */
-    func_800341BC((u8 *)obj + 0x38, 0x28, 0, 0x8000, obj->f01, (u8 *)obj + 0x48, 0x04000000, 0, 0x80);
+    func_800341BC((u8 *)actor + 0x38, 0x28, 0, 0x8000, actor->f01, (u8 *)actor + 0x48, 0x04000000, 0, 0x80);
 }

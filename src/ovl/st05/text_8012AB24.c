@@ -831,7 +831,7 @@ void Stg_stage_slots_run(ObjHdr *arg0);
 void func_80129DCC(StgRec *arg0);
 extern u32 D_80137754[];
 void func_8012A920(ObjHdr *h);
-void func_8012AA30(StgRec *arg0);
+void St05_step_actor_flag_670_wait(StgRec *arg0);
 void func_80037738(s32 a, s32 b);
 s32 St05_finish_scene_from_flags(void);
 u8 *func_80031618(void);
