@@ -828,7 +828,7 @@ wait:
 void func_800169AC(GameRec *game) {
     u8 *game_bytes = (u8 *)game; /* PS1-layout: the step byte +1 and the halfwords +6 and +8 (the timers) of the game record */
 
-    switch (*(s8 *)(game_bytes + 1)) {
+    switch (*(s8 *)(game_bytes + 1)) { /* PS1-layout: signed step byte */
     case 0:
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 4;
         Game_step_frame();
