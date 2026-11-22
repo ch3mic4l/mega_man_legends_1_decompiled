@@ -642,15 +642,10 @@ void Stg_roamer_release(StgRec *rec) {
 
 void func_80047148(void *, void *);
 
-/* Per frame: a switch on state. Case 0 sets state = 1 and initial sub and f4C/f4E values, spawns
- * up to 6 effect records with func_80031618() (kind 3, positions from f180[i]), sets bytes
- * +0xFB, +0x103, +0x107, +0x10B and +0x10F to -1, calls func_80047148(rec, f180) and falls into
- * case 1. Case 1 counts the halfword sub.f4 down: state = 2 when it reaches 0 or less, else sets
- * f46 from f4C. Case 2 steps sub.f6 (mod 4), calls func_8002FEA4, and tests func_8004B414(rec)
- * mask 0x1000 with pos.y lowered by 0x34 (restored afterwards): on a hit adds 1 to f0B, then
- * either sets state = 3 (f0B == 3) or state = 1 with f4C and f4E halved. Case 3 toggles f00 mask
- * 0x02, counts sub.f4 down and sets sub.flags mask 0x01 when it goes negative. */
-void func_8010593C(StgRec *rec) {
+/* Roaming actor behaviour f09 8 (st03 D_80116870 entry 8): the defeat. Spawns up to six kind-3 effects at the f180 points, then
+ * bounces (moved by f4C/f4E, both halved at each landing, hit mask 0x1000) until the third landing, blinks (f00 mask 0x02 toggled) for
+ * sub.f4 frames and sets group flag 0x01; Stg_roamer_step then frees the record. */
+void Stg_roamer_defeat(StgRec *rec) {
     StgSub *sub = (StgSub *)((u8 *)rec + 0x348); /* PS1-layout: the StgSub tail of the record */
     StgFx *fx;
     s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */

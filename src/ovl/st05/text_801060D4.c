@@ -1413,11 +1413,10 @@ void Stg_roamer_release(StgRec *obj) {
 }
 
 void func_80047148(void *, void *);
-/* State machine (states 0-3). State 0: sets the sub group (+0x348) f4 and f4E to 0x40, sub f6 = 0, f0C = 0, fAC = 0, f4C = 0x30, clears mask 0x02 of the sub flags; creates up to 6 effect records with func_80031618(), each kind 3,
- * f2 = 0x83 and f1C..f20 copied from the vector f180[i]; sets bytes 0xFB, 0x103, 0x107, 0x10B, 0x10F to 0xFF; func_80047148(obj, f180); falls into state 1. State 1: decrements sub f4; at <= 0 state = 2, else f46 = (f4C - f4) * 2;
- * falls into state 2. State 2: sets mask 0x02 of f00; steps sub f6 through 0..3 (mask 0x02 of f00 is cleared when f6E <= 0 and f6 wraps to 0); func_8002FEA4 with f46 * 0x10; subtracts 0x34 from pos.y around func_8004B414 (added back afterwards in every case); when its result has mask 0x1000: f0B++,
- * at 3 sub f4 = 0x16 and state 3, else state = 1 with f4C and f4E halved and sub f4 = f4E. State 3: toggles mask 0x02 of f00; decrements sub f4; below 0 sets mask 0x01 of the sub flags. */
-void func_801085CC(StgRec *obj) {
+/* Roaming actor behaviour f09 8 (st05 D_80130A50 entry 8): the defeat. Spawns up to six kind-3 effects at the f180 points, then
+ * bounces (moved by f4C/f4E, both halved at each landing, hit mask 0x1000) until the third landing, blinks (f00 mask 0x02 toggled) for
+ * sub.f4 frames and sets group flag 0x01; Stg_roamer_step then frees the record. */
+void Stg_roamer_defeat(StgRec *obj) {
     StgSub *sub = (StgSub *)((u8 *)obj + 0x348); /* PS1-layout: the StgSub tail of the record */
     StgFx *fx;
     /* NEEDED (formlint): local `i`: s16 -> s32: 46 differing lines, size 700 -> 696 B. */
