@@ -1519,19 +1519,19 @@ void func_8010EF90(StgRec *rec) {
     }
 }
 
-/* When fA7 is negative: sets fAC = 1 and f09 = 1; when sub.f4 is also 0, sets f08 = 3 if f03 is
- * nonzero else 6, and f09 = 0. */
-void func_8010EFB8(StgRec *obj) {
-    if (obj->fA7 < 0) {
-        obj->fAC = 1;
-        obj->f09 = 1;
-        if (obj->sub.f4 == 0) {
-            if (obj->f03 != 0) {
-                obj->f08 = 3;
+/* Last mode-2 step: on the animation's end goes back to step 1 (fAC = 1) for another shot; once the timer sub.f4 is 0 it leaves
+ * for mode 3 (tethered: f03 set) or mode 6. */
+void Stg_ground_obj_mode2_repeat(StgRec *rec) {
+    if (rec->fA7 < 0) {
+        rec->fAC = 1;
+        rec->f09 = 1;
+        if (rec->sub.f4 == 0) {
+            if (rec->f03 != 0) {
+                rec->f08 = 3;
             } else {
-                obj->f08 = 6;
+                rec->f08 = 6;
             }
-            obj->f09 = 0;
+            rec->f09 = 0;
         }
     }
 }
