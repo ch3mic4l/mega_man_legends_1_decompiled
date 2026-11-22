@@ -1299,7 +1299,7 @@ void func_8010C5F8(StgRec *obj) {
 }
 
 /* State 0 of the kind-0x37 foe's close-range mode (mode 3, table D_8011E060), entered near the player (f80 <= 0x1E847) once the cooldown
- * +0x386 is 0: turns f56 toward the player at the rate f382 (func_80031BEC); once facing, animation 3, fCA bit 1, state 1 and the
+ * +0x386 is 0: turns f56 toward the player at the rate f382 (func_80031BEC); when the turn step (s16) is 0, animation 3, fCA bit 1, state 1 and the
  * halfword +0xC8 from byte +0xB of the type descriptor (D_80098844[f02]). */
 void Stg_actor_close_face_player(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1659,7 +1659,7 @@ void Stg_actor_knockback_step(StgRec *rec) {
     }
 }
 
-/* Mode 7 of the kind-0x37 foe (slot 7 of D_8011E00C; `Stg_actor_variant_step` picks it when the hit points f6E reach 0): takes a pool
+/* Mode 7 of the kind-0x37 foe (slot 7 of D_8011E00C; `Stg_actor_variant_step` sets f09 = 7 when the hit points f6E <= 0 after a hit): takes a pool
  * record (func_80031618) for a kind-0x80 effect (flag 5, f3 = 0x40) at the point f180[0] and calls func_80047148 there, then sets f08 = 2
  * (slot 2 of D_8011DFFC, the release) and clears f00 bit 1. */
 void Stg_actor_defeat_release(StgRec *rec) {

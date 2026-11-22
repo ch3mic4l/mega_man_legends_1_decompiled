@@ -312,9 +312,9 @@ void Stg_puff_fx_step(ObjHdr *rec) {
 
 /* The puff steps below are entries of the tables D_80114A60/70 (called as StgFn, taking a StgRec); the record is an effect record (StgFx). */
 #define FX(r) ((StgFx *)(r))
-/* Type 0 emitter of the puff effect: while its age f09 is below 7, every 4th count it takes a free pool record (func_80031618) and starts a
+/* Type 0 emitter of the puff effect: while its age f09 is below 7, when (f09 & 3) == 0 it takes a free pool record (func_80031618) and starts a
  * type-0 particle there (kind 3, f0D = 1, life f0E 8, the parent's position words, colour words 0x3D48004E / 0x2E404040, brightness 0x20,
- * size 1 or 2); the age advances by 0 or 1 a frame, and at 7 the record frees itself (func_80031988). Same asm as st05's func_8012CC84. */
+ * size 1 or 2); the age advances by 0 or 1 a frame, and once it is 7 or more (f09 >= 7) the record frees itself (func_80031988). Same asm as st05's func_8012CC84. */
 void Stg_puff_emit_short(StgRec *rec) {
     StgFx *child;
     u32 age = FX(rec)->f09; /* frames the record has lived (f09) */
@@ -374,8 +374,8 @@ void Stg_puff_particle_short(StgRec *rec) {
     }
 }
 
-/* Type 1 emitter of the puff effect, the longer one: while its age f09 is below 0x30, every 16th count it starts a type-1 particle living 0x10
- * frames at its position plus 0..3 on each axis, size 2 or 3 (otherwise as the type 0 emitter); the age advances by 0..3 a frame, then the record
+/* Type 1 emitter of the puff effect, the longer one: while its age f09 is below 0x30, when (f09 & 0xF) == 0 it starts a type-1 particle living 0x10
+ * frames at its position plus 0..3 on each axis, size 2 or 3 (otherwise as the type 0 emitter); the age advances by 0..3 a frame, and once it is 0x30 or more the record
  * frees itself (func_80031988). Same asm as st05's func_8012CEB8. */
 void Stg_puff_emit_long(StgRec *rec) {
     StgFx *child;
@@ -437,7 +437,7 @@ void Stg_puff_particle_long(StgRec *rec) {
     }
 }
 
-/* Type 2 emitter of the puff effect, a continuous one: it runs only while f0F is 1 and never frees itself. Every 8th count of f09 it starts a
+/* Type 2 emitter of the puff effect, a continuous one: it runs only while f0F is 1 and never frees itself. When (f09 & 7) == 0 it starts a
  * type-2 particle (life 0x31..0x40, position spread back by 0..0x7F on X and Z, size 0xDC..0x11B, f0F copied); f09 advances by 0..3 a frame.
  * Same asm as st05's func_8012D11C. */
 void Stg_puff_emit_continuous(StgRec *rec) {
@@ -500,7 +500,7 @@ void Stg_puff_particle_fast(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
-/* Type 3 emitter of the puff effect, a burst: while its age f09 is below 7, every 4th count it starts a type-3 particle (life its own f0E less
+/* Type 3 emitter of the puff effect, a burst: while its age f09 is below 7, when (f09 & 3) == 0 it starts a type-3 particle (life its own f0E less
  * 0..0xF, rise speed f0F copied, position spread back by 0..0x3F on X and Z, size 0xA0..0xBF); the age advances by 0 or 1 a frame, and at 7 the
  * record frees itself (func_80031988). Same asm as st05's func_8012D2F4. */
 void Stg_puff_emit_burst(StgRec *rec) {

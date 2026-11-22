@@ -1898,7 +1898,7 @@ void func_80109D7C(StgRec *obj) {
 }
 
 /* State 0 of the kind-0x37 foe's close-range mode (mode 3, table D_80114D14), entered near the player (f80 <= 0x1E847) once the cooldown
- * +0x386 is 0: turns f56 toward the player at the rate f382 (func_80031BEC); once facing, animation 3, fCA bit 1, state 1 and the
+ * +0x386 is 0: turns f56 toward the player at the rate f382 (func_80031BEC); when the turn step (s16) is 0, animation 3, fCA bit 1, state 1 and the
  * halfword +0xC8 from byte +0xB of the type descriptor (D_80098844[f02]). */
 void Stg_actor_close_face_player(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
