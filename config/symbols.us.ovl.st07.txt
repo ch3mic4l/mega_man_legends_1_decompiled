@@ -58,3 +58,4 @@ Stg_spawn_effect_0D = 0x80104E7C; // type:func
 Stg_dispatch_scene_actor = 0x8010205C; // type:func
 Stg_step_expanding_effect = 0x801047E0; // type:func
 Stg_step_scaled_transform = 0x8010453C; // type:func
+Stg_step_scene_disc_cue_08 = 0x80101430; // type:func

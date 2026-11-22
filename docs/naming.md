@@ -6256,4 +6256,5 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `st0b 0x8011325C` | `St0b_spawn_trail_burst` | func | Behaviour (m7-stgsingle16 r1). The homing-trail expiry and ground-contact paths call it to place the two kind-5 effect variants and request an eight-part radial burst at the actor. |
+| `st0b 0x8011325C` | `St0b_spawn_trail_burst` | func | Behaviour (m7-stgsingle16 r1). Both trail updates call it when releasing the actor to place the two kind-5 effect variants and request an eight-part radial burst at the actor. |
+| `st07 0x80101430` | `Stg_step_scene_disc_cue_08` | func | Behaviour (m7-stgsingle16 r1). Requests Cd_enqueue_4_id(0x20000008), then loads the scene records, restores player control and sets scene flag 0x19. The cue is the distinguishing evidence. |
