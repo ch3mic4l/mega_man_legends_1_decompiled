@@ -850,7 +850,7 @@ void MainGate_cue_03_select_actor_tracks(StgRec *arg0, StgRec *arg1);
 void MainGate_cue_05_step_track_actor_height(StgRec *arg0, StgRec *arg1);
 void MainGate_cue_07_step_track_actor_motion(StgRec *arg0, StgRec *arg1);
 void MainGate_cue_08_step_track_actor_motion(StgRec *, StgRec *);
-void func_8011259C(ObjHdr *h);
+void MainGate_step_actor_tracks(ObjHdr *header);
 void MainGate_init_scripted_text_actor(StgRec *arg0, StgRec *arg1, StgRec *arg2);
 void MainGate_step_actor_cue_run(StgRec *, StgRec *, StgRec *);
 void func_801130A0(StgRec *, StgRec *, StgRec *);

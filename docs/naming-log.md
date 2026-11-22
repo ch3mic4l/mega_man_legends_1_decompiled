@@ -8528,3 +8528,9 @@ for the applied names, proposals and tested revision.
 Named 59 single-copy stage functions, covering 17,616 original bytes. The new entries in `docs/naming.md` cite the dispatch tables, callers and body evidence. Corrected two matching-form comments in the epilogue and punctuation in the earlier naming entry.
 
 The lane report records all 90 prior proposals, linked trials, and candidates held for record layout, branch overlap, or shared-family review.
+
+## m7-stgsingle11 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1a 0x8011259C` | `MainGate_step_actor_tracks` (was `func_8011259C`) | func | st1a `D_8012D640` callback. Dispatches the actor's mode through `D_801321F8` with the track state at +0x348, then calls `MainGate_step_actor_script_pair`. |

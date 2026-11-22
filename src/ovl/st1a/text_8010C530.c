@@ -3347,14 +3347,15 @@ void MainGate_dispatch_actor_track_cue(StgRec *actor, StgRec *tracks) {
     }
 }
 
-/* Calls D_801321F8[f08](rec, tail at +0x348), then MainGate_step_actor_script_pair(rec, tail). */
-void func_8011259C(ObjHdr *h) {
-    StgRec *obj = (StgRec *)h;
+/* The D_8012D640 callback dispatches the actor's current mode with its
+ * track state, then advances the actor's paired scripts. */
+void MainGate_step_actor_tracks(ObjHdr *header) {
+    StgRec *actor = (StgRec *)header;
     void *tracks;
 
-    tracks = (u8 *)obj + 0x348; /* PS1-layout: the sub-record at +0x348 */
-    PS1_FN(StgFnRec2, D_801321F8[obj->f08])(obj, (StgRec *)tracks);
-    MainGate_step_actor_script_pair(obj, tracks);
+    tracks = (u8 *)actor + 0x348; /* PS1-layout: the sub-record at +0x348 */
+    PS1_FN(StgFnRec2, D_801321F8[actor->f08])(actor, (StgRec *)tracks);
+    MainGate_step_actor_script_pair(actor, tracks);
 }
 
 /* Per-frame step of a stage object of this overlay (an entry of the object table, handler table D_80132200 indexed by the mode byte +8): the position, fixed-point
