@@ -1717,6 +1717,9 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle14 r1: st06 text_8010EE38.c 8010F850 actor ground snap | in progress |
 | farmhits (lane1) | m7-stgsingle14 r1: st05 text_8011A194.c 8012649C hit-spin reset and declarations in text_8012B314.c, text_8012AB24.c and text_8012BD2C.c | in progress |
 | farmhits (lane1) | m7-stgsingle14 r1: st05 text_8010C8A0.c 80110154 and 801101C0 raid dialogue animations | in progress |
+| farmhits (lane1) | m7-stgsingle14 r1: st00 text_8010A9C8.c 8010E34C, 8010E3FC, 8010EA34 and 8010EB44 pose callbacks and declaration in text_80106B10.c | in progress |
+| farmhits (lane1) | m7-stgsingle14 r1: st00 text_801010C4.c 801014EC, 80101528, 80101794 and 80101844 actor and effect cues | in progress |
+| farmhits (lane1) | m7-stgsingle14 r1: st05 text_8010AECC.c 8010BF3C offset actor animation | in progress |
 
 ## Coordination point: `game_80037534.c`
 
