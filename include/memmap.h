@@ -136,7 +136,7 @@
 /* The second one (same layout as the first). Name tentative. */
 #define SUPPORT_CMD_B 0x801EE800
 
-/* The 0x400-byte block just below it that the actor pool reset (Pool_reset_actor_pools) clears (contents not identified). */
+/* The 0x400-byte block just below it that the actor pool reset (func_8002E7A8) clears (contents not identified). */
 #define STAGE_CLEAR_LOW_FIRST 0x8015BC00
 #define STAGE_CLEAR_LOW_LAST 0x8015BFFC
 

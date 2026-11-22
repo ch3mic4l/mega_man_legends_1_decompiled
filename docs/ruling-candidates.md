@@ -161,7 +161,7 @@ defines union punning, so this is milder than the casts, but it is still a layou
 - **Q1** (farmhits retry32a): main `func_80012A5C`, 360 B. Its new body on farmhits is 5 lines. It fails `make check` only because
   the format literal lands ahead of the `Debug_exception_name_table` blob, which is still-asm `Debug_draw_crash_screen`'s `names[16]` initializer. Option (a)
   splits the blob (tooling plus `INCLUDE_RODATA`). Option (b) waits for `Debug_draw_crash_screen`, which measures 201 lines today.
-- **Q2**: main `Pool_reset_actor_pools`, 680 B (116 lines as written here). The swfix23 probe matches with the seven pools typed as record
+- **Q2**: main `func_8002E7A8`, 680 B (116 lines as written here). The swfix23 probe matches with the seven pools typed as record
   arrays and the eight counters declared `[]`. The counters are scalars in `game_80031618.c`, so the probe needs an `xdecl_exceptions`
   entry and about 8 files of struct work. It is one function, and the probe is not on master.
 - **Q3**: main `Screen_curtain_draw` (324 B) and `Start_status_strip_draw` (540 B) reload a global before each use. Only `volatile` reproduces the
