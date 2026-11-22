@@ -1472,6 +1472,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle13 r1: st17 text_80109334.c alternate orbit callbacks 8010B130/8010B190/8010B224/8010B290/8010B3B4/8010B420 and symbol rows | in progress |
 | lane4 | m7-stgsingle13 r1: st1a text_80103CB8.c title cue 80104378, MainGateTitleActor layout placement, st1a_decls.h and symbol row | in progress |
 | lane4 | m7-stgsingle13 r1: st1b text_801079C0.c talk restore callback 80109358, its local work view, st1b_decls.h and symbol row | in progress |
+| lane4 | m7-stgsingle13 r1: st1a text.c opening group 1 cue 3 at 80101E54, existing scene link view and symbol row | in progress |
 
 ## Coordination point: `game_80037534.c`
 
