@@ -914,6 +914,43 @@ typedef struct {
 } StgCursor;
 PS1_LAYOUT(StgCursor, 0x24);
 
+/* PS1-layout: StgCursor followed by the four effect pointers func_8010B7A4 reads at 0x24..0x30. */
+typedef struct {
+    u8 pad0[0x2];
+    s16 f02;        /* 0x02 */
+    s16 f04;        /* 0x04 */
+    u8 pad6[0x14];
+    StgPosArr pos;     /* 0x1A */
+    s16 f22;        /* 0x22 */
+    u32 fx[4];      /* 0x24 */
+} StgCursorFx;
+PS1_LAYOUT(StgCursorFx, 0x34);
+
+/* The cursor effect group's record kind: fifteen effect points at 0x180 (StgRec's generic layout has eleven SVECTORs there) and the
+ * cursor block at 0x4E0. */
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;         /* 0x0F */
+    STG_REC_010
+    STG_REC_0C4_GENERIC
+    STG_REC_0CC
+    StgPos points[15]; /* 0x180 */
+    u8 pad1F8[0xD0];
+    STG_REC_2C8
+    STG_REC_308
+    STG_REC_350_GENERIC
+    STG_REC_354
+    STG_REC_364_GENERIC
+    STG_REC_36C_PREFIX
+    StgCursorFx cursor; /* 0x4E0 */
+} St17CursorRec;
+PS1_LAYOUT(St17CursorRec, 0x514);
+#ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(St17CursorRec, points) == 0x180, st17_cursor_off_points);
+STATIC_ASSERT(STG_OFF(St17CursorRec, pad1F8) == 0x1F8, st17_cursor_off_pad1f8);
+STATIC_ASSERT(STG_OFF(St17CursorRec, cursor) == 0x4E0, st17_cursor_off_cursor);
+#endif
+
 void func_8002FEA4(u8 *, s32, s32, s32);
 
 /* Moves the actor during the approach countdown. At expiry, saves
@@ -986,19 +1023,18 @@ void St17_step_kind_01_spread_spawns(StgRec *arg0);
  * At zero, save and offset a position, reset the timer and advance state.
  * The object kind is not identified. */
 void func_8010AE0C(StgRec *obj) {
-    StgCursor *c = (StgCursor *)((u8 *)obj + 0x4E0); /* PS1-layout */
-    StgPos32 fixed_pos;
+    StgCursorFx *c = &((St17CursorRec *)obj)->cursor;
+    s32 fixed_pos[3];
 
     func_8002FEA4((u8 *)obj, obj->f44, obj->f46, obj->f48);
     if (c->f02 == 0) {
         obj->fAC = 1;
-        c->pos = obj->pos;
+        c->pos.point = obj->pos;
         c->f22 = (obj->f56 - 0x400) & 0xFFF;
-        fixed_pos.x = (u32)(s32)c->pos.x << 0x10;
-        fixed_pos.y = (u32)(s32)c->pos.y << 0x10;
-        fixed_pos.z = (u32)(s32)c->pos.z << 0x10;
-        PS1_RESIDUE(fixed_pos.w);
-        func_8002FFC4((s16 *)&c->pos, (s32 *)&fixed_pos, c->f22, 0x7000, 0, 0);
+        fixed_pos[0] = (u32)(s32)c->pos.point.x << 0x10;
+        fixed_pos[1] = (u32)(s32)c->pos.point.y << 0x10;
+        fixed_pos[2] = (u32)(s32)c->pos.point.z << 0x10;
+        func_8002FFC4(c->pos.values, fixed_pos, c->f22, 0x7000, 0, 0);
         c->f02 = 0x40;
         c->f22 = (c->f22 + 0x800) & 0xFFF;
         obj->state++; /* state = state + 1 changes the load order of the byte and the halfword (8 lines in the twin St17_step_orbit_approach_and_set_center) */
@@ -1273,49 +1309,12 @@ typedef struct {
 PS1_LAYOUT(St17PointPick, 2);
 extern St17PointPick D_8011BCC8[4];
 
-/* PS1-layout: StgCursor followed by the four effect pointers func_8010B7A4 reads at 0x24..0x30. */
-typedef struct {
-    u8 pad0[0x2];
-    s16 f02;        /* 0x02 */
-    s16 f04;        /* 0x04 */
-    u8 pad6[0x14];
-    StgPos pos;     /* 0x1A */
-    s16 f22;        /* 0x22 */
-    u32 fx[4];      /* 0x24 */
-} StgCursorFx;
-PS1_LAYOUT(StgCursorFx, 0x34);
-
 /* PS1-layout: the position-index tables select vectors through index 14. */
 typedef struct {
     u8 pad0[0x180];
     SVECTOR points[15];
 } StgEffectPoints;
 PS1_LAYOUT(StgEffectPoints, 0x1F8);
-
-/* The cursor effect group's record kind: fifteen effect points at 0x180 (StgRec's generic layout has eleven SVECTORs there) and the
- * cursor block at 0x4E0. */
-typedef struct {
-    STG_REC_HEAD_PREFIX
-    u8 f0F;         /* 0x0F */
-    STG_REC_010
-    STG_REC_0C4_GENERIC
-    STG_REC_0CC
-    StgPos points[15]; /* 0x180 */
-    u8 pad1F8[0xD0];
-    STG_REC_2C8
-    STG_REC_308
-    STG_REC_350_GENERIC
-    STG_REC_354
-    STG_REC_364_GENERIC
-    STG_REC_36C_PREFIX
-    StgCursorFx cursor; /* 0x4E0 */
-} St17CursorRec;
-PS1_LAYOUT(St17CursorRec, 0x514);
-#ifndef VERSION_PC
-STATIC_ASSERT(STG_OFF(St17CursorRec, points) == 0x180, st17_cursor_off_points);
-STATIC_ASSERT(STG_OFF(St17CursorRec, pad1F8) == 0x1F8, st17_cursor_off_pad1f8);
-STATIC_ASSERT(STG_OFF(St17CursorRec, cursor) == 0x4E0, st17_cursor_off_cursor);
-#endif
 
 /* Start of the cursor effect group (called by St17_apply_first_hit when the life runs out): resets the cursor block at +0x4E0, silences voices
  * 0x11 and 0x13, then makes four records (func_80105530) at the effect points named by D_8011BCC8[i].point, lowered by .drop, and keeps
