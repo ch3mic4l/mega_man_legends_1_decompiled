@@ -24,7 +24,7 @@ u8 *func_8001EAE8(u8 *arg0);
 s32 func_8003648C(void *, u8 *);
 
 void func_8010FB38(StgRec *);
-void func_8010FB74(StgRec *);
+void Stg_particle_emitter_step(StgRec *);
 
 void func_8010FA58(StgRec *);
 
@@ -786,7 +786,7 @@ extern u32 D_801151B4;
 extern u8 D_801151C0, D_801151C1;
 extern s16 D_801151C2;
 extern u32 D_801151C4;
-u8 *func_8010FD1C(u16 *, u8, u8, s16, u32, u8);
+u8 *Stg_particle_emitter_spawn_warmed(u16 *, u8, u8, s16, u32, u8);
 
 /* Spawn four effects from the landing area's selected layout.
  * Keep the handles in D_8011CA70 for the later state change. */
@@ -796,23 +796,23 @@ void Stg_spawn_forest_landing_effects(s32 variant) {
     switch (variant) {
     case 0:
         spawn_entry = D_80115148;
-        D_8011CA70[0] = PS1_A(func_8010FD1C(spawn_entry, D_80115150, D_80115151, D_80115152, D_80115154, 0));
+        D_8011CA70[0] = PS1_A(Stg_particle_emitter_spawn_warmed(spawn_entry, D_80115150, D_80115151, D_80115152, D_80115154, 0));
         spawn_entry += 8;
-        D_8011CA70[1] = PS1_A(func_8010FD1C(spawn_entry, D_80115160, D_80115161, D_80115162, D_80115164, 0));
+        D_8011CA70[1] = PS1_A(Stg_particle_emitter_spawn_warmed(spawn_entry, D_80115160, D_80115161, D_80115162, D_80115164, 0));
         spawn_entry += 8;
-        D_8011CA70[2] = PS1_A(func_8010FD1C(spawn_entry, D_80115170, D_80115171, D_80115172, D_80115174, 0));
+        D_8011CA70[2] = PS1_A(Stg_particle_emitter_spawn_warmed(spawn_entry, D_80115170, D_80115171, D_80115172, D_80115174, 0));
         spawn_entry += 8;
-        D_8011CA70[3] = PS1_A(func_8010FD1C(spawn_entry, D_80115180, D_80115181, D_80115182, D_80115184, 0));
+        D_8011CA70[3] = PS1_A(Stg_particle_emitter_spawn_warmed(spawn_entry, D_80115180, D_80115181, D_80115182, D_80115184, 0));
         break;
     case 1:
         spawn_entry = D_80115188;
-        D_8011CA70[0] = PS1_A(func_8010FD1C(spawn_entry, D_80115190, D_80115191, D_80115192, D_80115194, 0));
+        D_8011CA70[0] = PS1_A(Stg_particle_emitter_spawn_warmed(spawn_entry, D_80115190, D_80115191, D_80115192, D_80115194, 0));
         spawn_entry += 8;
-        D_8011CA70[1] = PS1_A(func_8010FD1C(spawn_entry, D_801151A0, D_801151A1, D_801151A2, D_801151A4, 0));
+        D_8011CA70[1] = PS1_A(Stg_particle_emitter_spawn_warmed(spawn_entry, D_801151A0, D_801151A1, D_801151A2, D_801151A4, 0));
         spawn_entry += 8;
-        D_8011CA70[2] = PS1_A(func_8010FD1C(spawn_entry, D_801151B0, D_801151B1, D_801151B2, D_801151B4, 0));
+        D_8011CA70[2] = PS1_A(Stg_particle_emitter_spawn_warmed(spawn_entry, D_801151B0, D_801151B1, D_801151B2, D_801151B4, 0));
         spawn_entry += 8;
-        D_8011CA70[3] = PS1_A(func_8010FD1C(spawn_entry, D_801151C0, D_801151C1, D_801151C2, D_801151C4, 0));
+        D_8011CA70[3] = PS1_A(Stg_particle_emitter_spawn_warmed(spawn_entry, D_801151C0, D_801151C1, D_801151C2, D_801151C4, 0));
     }
 }
 

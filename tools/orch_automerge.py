@@ -14,6 +14,10 @@ on the merged tree and commits). Then it says what happened and exits, so the or
                                                     (exit 3 is not a failure: a gate took the lock after the probe; m7-gatelock1fix)
   AUTOMERGE tip ID (LANE REV) is ready but has no title   a merge message needs one: `servbot tip edit ID --title TEXT`
 
+A merge FAILED whose output has mergetip.sh's `CHECK FAILED` line holds that tip at that revision (`.team/orch/checkfailed.json`,
+m7-orchtool2): later polls pass it over (said once on stdout, no am log, so only the first failure wakes the orchestrator) until the
+tip's revision changes; other ready tips merge meanwhile. A conflict or other failure is not held.
+
 The line goes to stdout and, with the merge command's last lines, to `.team/orch/am-MMDD-HHMM.log`. It does nothing while
 `.git/MERGE_HEAD` exists (a merge is open) or while a gate runs (`tools/orch/gate.sh` holds `.team/orch/gate.lock`; m7-gatelock1,
 2026-11-17): it keeps polling and says once on stdout `orch_automerge: waiting for gate N (...)`, not in an am log, so nobody wakes.
@@ -58,6 +62,8 @@ RETESTS_FILE = ".team/orch/retests.json"                    # {tip id: {"jobs": 
 #                                                                          "src": the failed job it replaces, "rev": that tip revision}}
 #                                                              (saved before the first `tip edit`; a bare job id is the old form, no source)
 NO_VERDICT_RE = re.compile(r"(?:^|: )NO VERDICT\b")
+HELD_FILE = ".team/orch/checkfailed.json"                  # {tip id: {"rev": the revision whose merge said CHECK FAILED, "said": bool}}
+CHECK_FAILED_RE = re.compile(r"^CHECK FAILED\b", re.M)     # mergetip.sh's line for a failed check on the merged tree (m7-orchtool2)
 
 
 def no_verdict(tip):
@@ -75,6 +81,22 @@ def load_retests(root=ROOT):
 
 def save_retests(d, root=ROOT):
     p = Path(root) / RETESTS_FILE
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_name(p.name + f".{os.getpid()}")
+    tmp.write_text(json.dumps(d, indent=1, sort_keys=True) + "\n")
+    tmp.replace(p)
+
+
+def load_held(root=ROOT):
+    try:
+        d = json.loads((Path(root) / HELD_FILE).read_text())
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_held(d, root=ROOT):
+    p = Path(root) / HELD_FILE
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_name(p.name + f".{os.getpid()}")
     tmp.write_text(json.dumps(d, indent=1, sort_keys=True) + "\n")
@@ -140,6 +162,12 @@ class Shell:
 
     def save_retests(self, d):
         save_retests(d, self.root)
+
+    def load_held(self):
+        return load_held(self.root)
+
+    def save_held(self, d):
+        save_held(d, self.root)
 
     def mark_merged(self, tip, sha):
         r = subprocess.run(["servbot", "tip", "merged", tip, "--as", sha], capture_output=True, text=True, timeout=60)
@@ -276,9 +304,34 @@ def retest(sh, queue, dry_run=False, say=print):
     return event
 
 
-def step(sh, queue, merge_cmd, dry_run=False, say=None):
+def held_back(sh, tips, note=None):
+    """The ready TIPS minus those held after a CHECK FAILED merge at their current revision (m7-orchtool2: tip t243 was merged four
+    times in six hours at one revision, each time the same failing test). A hold ends when the tip's revision changes; `note(text)`
+    hears of each held tip once (stdout only: the orchestrator had the first failure's wake)."""
+    held = sh.load_held()
+    changed = False
+    out = []
+    for t in tips:
+        h = held.get(t.get("id"))
+        if h is None:
+            out.append(t)
+        elif h.get("rev") != t.get("rev"):
+            held.pop(t["id"])                                # a new revision: merged again like any ready tip
+            changed = True
+            out.append(t)
+        elif not h.get("said"):
+            h["said"] = changed = True
+            if note:
+                note(f"orch_automerge: tip {t['id']} ({t.get('lane')} {(t.get('rev') or '?')[:9]}) is held: its merge said CHECK FAILED "
+                     "at this revision; not merged again until its revision changes")
+    if changed:
+        sh.save_held(held)
+    return out
+
+
+def step(sh, queue, merge_cmd, dry_run=False, say=None, note=None):
     """One look -> (the event line, the lines for the log), or None when there is nothing to do. A running gate is "not now", like an
-    open merge; `say(N)` hears of it."""
+    open merge; `say(N)` hears of it. A tip held after a CHECK FAILED merge at its revision is passed over (`held_back`)."""
     if sh.merge_open():
         return None
     gate = sh.gate_running()
@@ -287,6 +340,9 @@ def step(sh, queue, merge_cmd, dry_run=False, say=None):
             say(gate)
         return None
     tips = sh.ready_tips(queue)
+    if not tips:
+        return None
+    tips = held_back(sh, tips, note)
     if not tips:
         return None
     t = sorted(tips, key=lambda x: x.get("created") or 0)[0]
@@ -304,6 +360,10 @@ def step(sh, queue, merge_cmd, dry_run=False, say=None):
         return None
     tail = [x for x in output.splitlines() if x.strip()][-6:]
     if rc != 0:
+        if CHECK_FAILED_RE.search(output) and not dry_run:  # the same revision would fail the same check: hold it until it moves
+            held = sh.load_held()
+            held[t["id"]] = {"rev": rev, "said": False}
+            sh.save_held(held)
         return f"AUTOMERGE merge FAILED {lane} {rev} (tip {t['id']}): {tail[-1][:200] if tail else f'exit {rc}'}", tail
     sha = sh.head()
     ok, err = sh.mark_merged(t["id"], sha)
@@ -337,7 +397,7 @@ def main(argv=None):
 
     while True:
         ev = retest(sh, a.queue, a.dry_run, say=lambda m: print(m, flush=True))
-        got = (ev, []) if ev else step(sh, a.queue, a.merge, a.dry_run, say)
+        got = (ev, []) if ev else step(sh, a.queue, a.merge, a.dry_run, say, note=lambda m: print(m, flush=True))
         if got:
             event, tail = got
             print(event)

@@ -158,7 +158,7 @@ card, and no chain run passes area 3.
 
 **Area 3's foes, from the code.** They are four records of the pool `D_8009F108` (kind 0x37, life 672). They have no HUD life bar,
 so the walker needs `--foe-sel 0x37`. A passive gdb dump at the arrival (105060) has them at (-2763,2725), (512,1000), (2295,2747)
-and (5134,2847). The object table (scratchpad +0x58, row 0x37) runs st13 `func_8010C764`, then the mode table `D_80118480`:
+and (5134,2847). The object table (scratchpad +0x58, row 0x37) runs st13 `Stg_actor_variant_run`, then the mode table `D_80118480`:
 mode 1 is `func_8010CAD4`, and its sub-modes come from `D_80118490[f09]`. Each pass `func_8010CAD4`:
 - takes the damage word (+0x350) off the life (descriptor byte 8 << 4 = 672);
 - when the record sees the player (`fCA` bit 3, `func_8003648C`) and `func_80031DCC`'s facing test passes, it picks sub-mode 1 (the

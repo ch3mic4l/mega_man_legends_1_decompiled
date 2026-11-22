@@ -483,12 +483,14 @@ def run(a):
         for m, np, nf in inh:
             subj = git(a.repo, "log", "-1", "--format=%s", m).strip()
             print(f"- {short(m)} {cell(subj, 80)}: {np} rename(s) in {nf} file(s), inherited")
-    if a.skipped:
-        try:
-            with open(a.skipped, encoding="utf-8") as f:
-                text = f.read()
-        except OSError as e:
-            raise Error(f"--skipped: {e}") from e
+    if a.skipped or getattr(a, "skipped_text", None) is not None:
+        text = getattr(a, "skipped_text", None)
+        if text is None:
+            try:
+                with open(a.skipped, encoding="utf-8") as f:
+                    text = f.read()
+            except OSError as e:
+                raise Error(f"--skipped: {e}") from e
         tree = set(git(a.repo, "ls-tree", "-r", "--name-only", tip).split())
         files = set()
         for line in deferral_lines(text):
@@ -510,7 +512,8 @@ def run(a):
     return 0
 
 
-def main(argv=None):
+def main(argv=None, skipped_text=None):
+    """SKIPPED_TEXT (tools/reportlint.py [M1]): the report's text in place of `--skipped REPORT`, so no file is written."""
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("range")
     ap.add_argument("--skipped")
@@ -520,6 +523,7 @@ def main(argv=None):
     ap.add_argument("--table-only", action="store_true", help="no effect: only the claims table releases a row")
     ap.add_argument("--repo", default=".")
     a = ap.parse_args(argv)
+    a.skipped_text = skipped_text
     try:
         return run(a)
     except Error as e:

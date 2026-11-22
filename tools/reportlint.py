@@ -38,6 +38,19 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
                         the function inventory under a heading with those words), in the report and in every doc the review range
                         changed (m7-bytepair1 r1: rollups that no longer summed; m7-retry33a r1: 20 / 11 / 10 against tables of 19 / 12 / 9).
 
+  [M1] rename evidence  When the review range's own commits (first parent, no merges) hold a `[sym]` commit, the report pastes
+                        tools/namepreflight.py's result over that range: its `## namepreflight BASE..TIP` heading (naming the
+                        review range's ends), its table (or "No renames in the range.") and its last line `namepreflight: OK ...`
+                        or `namepreflight: UNRELEASED ...`, plus a skipped-file owner list (namepreflight --skipped's "Skipped files"
+                        section, or a line `Skipped files: none`). Each part is checked inside that block (up to the next `## `
+                        heading), not anywhere in the report: table rows with their cells, skipped entries, the complete last line
+                        with its counts, and a rename count that agrees with the table (m7-orchtool1fix). Then the paste is checked
+                        against namepreflight's own run over the range (pasted `master`/`lane`, else master and the branch): the
+                        same last line, every UNRELEASED row pasted (or its file in the skipped list), no row the run does not print;
+                        a run that cannot be done is a finding (m7-orchtool1fix2). Five of seven CHANGES verdicts on 2026-11-21/22 (stgname6fix,
+                        stgname8fix, stgsingle14, fnname5, stgpair3) were renames across an open claim or a report without its
+                        preflight (m7-orchtool1).
+
   [P1-P5] retry pool    Reconcile IDs and exclusions, require measured evidence or an explicit pending reason and check subtotals
                         against expected function symbol sizes for briefs with `Retry evidence: required` (tools/retrypool.py).
   [B1-B2] brief only    Check the pool's syntax, known exclusion codes and evidence requirement.
@@ -48,6 +61,8 @@ Tests: tests/test_reportlint.py. The coder runs it last, before the STATUS line 
 The first output line says: "advisory: no finding is not proof; the reviewer and the gate decide".
 """
 import argparse
+import contextlib
+import io
 import json
 import re
 import subprocess
@@ -56,6 +71,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import evidence  # noqa: E402
+import namepreflight  # noqa: E402
 import retrypool  # noqa: E402
 import tablesum  # noqa: E402
 from routelint import report_range  # noqa: E402
@@ -73,6 +89,235 @@ RANGE_IN_RE = re.compile(r"[0-9A-Za-z_./^~-]+\.\.[0-9A-Za-z_./^~-]+")
 BOX_RE = re.compile(r"\*\*Time box:\*\*\s*(\d+(?:\.\d+)?)\s*h", re.I)
 TASK_RE = re.compile(r"\bm7-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*\b")
 ATTEMPT_SUFFIX_RE = re.compile(r"-r\d+(?:fix\d*)?$")
+NP_HEAD_RE = re.compile(r"^\W*## namepreflight (\S+)\.\.(\S+)")
+NP_TABLE_HEAD = ("file", "rename", "claim row", "lane/task", "disposition")
+NP_NONE_RE = re.compile(r"^\W*No renames in the range\.\s*$")
+NP_RESULT_RE = re.compile(r"^\W*namepreflight: (?:OK \((\d+) rename\(s\) in \d+ file\(s\)\)"
+                          r"|UNRELEASED (\d+) claim row\(s\) over renamed files \(\d+ file\(s\); \d+ of them reverted\))\W*$")
+NP_LIKE_RE = re.compile(r"namepreflight\s*:", re.I)        # any result-like line (m7-orchtool1fix3)
+NP_SKIPPED_HEAD_RE = re.compile(r"^\W*Skipped files \(from the report's deferrals\):\s*$")
+NP_SKIPPED_NONE_RE = re.compile(r"^\W*skipped[- ]files?(?: owners?)?(?: list)?\W*:?\W*none\W*$", re.I)
+NP_SKIPPED_ENTRY_RE = re.compile(r"^\s*- (?:none named|`[^`]+`: \S.*)\s*$")
+NP_META_RE = re.compile(r"\(lane ([^,\s]+), master ([^)\s]+)\)")
+NP_CORE_RE = re.compile(r"namepreflight: (?:OK \(\d+ rename\(s\) in \d+ file\(s\)\)"
+                        r"|UNRELEASED \d+ claim row\(s\) over renamed files \(\d+ file\(s\); \d+ of them reverted\))")
+NP_SKIPPED_FILE_RE = re.compile(r"^\s*- `([^`]+)`: \S")
+RANGE_FULL_RE = re.compile(r"[0-9A-Za-z_./^~-]+\.\.[0-9A-Za-z_./^~-]+")
+NP_OWNERLESS_RE = re.compile(r"^\s*- `[^`]+`: no open claim on ")   # namepreflight's entry for a file nobody claims
+REVIEW_RANGE_DECL_RE = re.compile(r"review range\b\s*(?:is\b|[:=])?\s*[*_]*(`[^`\n]*`|[^\s*_`]*\.\.[^\s*_`]*)?", re.I)
+
+
+def np_cells(line):
+    """The cells of a pasted namepreflight table row (`\\|` is not a border), or None when LINE is not a row."""
+    s = line.strip()
+    if not (s.startswith("|") and s.endswith("|") and len(s) > 1):
+        return None
+    return [c.strip() for c in re.split(r"(?<!\\)\|", s[1:-1])]
+
+
+def np_parse(block):
+    """The parts of one pasted namepreflight result, read once (m7-orchtool1fix3, review P2 #1-#2): every result-like line (any
+    `namepreflight:`), the body before the first one, the table rows (cells) under the table heading, the "No renames" line, and
+    the entries of the "Skipped files" section only (a bullet anywhere else is no entry)."""
+    likes = [i for i, x in enumerate(block) if NP_LIKE_RE.search(x)]
+    end = likes[0] if likes else None
+    body = block if end is None else block[:end]
+    p = {"likes": likes, "end": end, "body": body, "table_head": False, "dash_ok": True, "rows": [], "bad_rows": [],
+         "none_line": False, "skipped": False, "entries": []}
+    for i, x in enumerate(body):
+        cells = np_cells(x)
+        if cells is not None and tuple(cells) == NP_TABLE_HEAD:
+            p["table_head"] = True
+            p["dash_ok"] = i + 1 < len(body) and re.fullmatch(r"\|(?:-+\|){5}", body[i + 1].strip()) is not None
+            for y in body[i + 2:]:
+                c = np_cells(y)
+                if c is None:
+                    break
+                if len(c) != 5 or not all(c[k] for k in (0, 1, 2, 4)):
+                    p["bad_rows"].append(y)
+                else:
+                    p["rows"].append(c)
+            break
+        if NP_NONE_RE.match(x):
+            p["none_line"] = True
+    for i, x in enumerate(body):
+        if NP_SKIPPED_NONE_RE.match(x):
+            p["skipped"] = True
+        elif NP_SKIPPED_HEAD_RE.match(x):
+            entries = []
+            for y in body[i + 1:]:
+                if not y.strip():
+                    if entries:
+                        break
+                    continue
+                if not NP_SKIPPED_ENTRY_RE.match(y):
+                    break
+                entries.append(y.strip())
+            if entries:
+                p["skipped"] = True
+                p["entries"] += entries
+            else:
+                p["skipped"] = None
+    return p
+
+
+def np_block(block):
+    """[M1] problems inside one pasted namepreflight result (the lines after its heading up to its result line), each found where
+    it stands (m7-orchtool1fix, review P2 #5: an empty table, an empty skipped list and `namepreflight: OK (` passed)."""
+    p = np_parse(block)
+    problems, renames = [], None
+    if len(p["likes"]) > 1:
+        problems.append(f"the pasted namepreflight block holds {len(p['likes'])} result-like (`namepreflight:`) lines: paste the run's "
+                        "one last line and no other")
+    if p["end"] is None or not NP_RESULT_RE.match(block[p["end"]]):
+        problems.append("the pasted namepreflight result has no complete last line (`namepreflight: OK (N rename(s) in M file(s))` or "
+                        "`namepreflight: UNRELEASED N claim row(s) over renamed files (M file(s); K of them reverted)`): paste it whole")
+    else:
+        m = NP_RESULT_RE.match(block[p["end"]])
+        renames = int(m.group(1)) if m.group(1) is not None else None
+    if p["table_head"] and not p["dash_ok"]:
+        problems.append("the pasted namepreflight table has no `|---|---|---|---|---|` line under its heading: paste it whole")
+    for y in p["bad_rows"]:
+        problems.append(f"a pasted namepreflight table row without its file, rename, claim row and disposition: {y.strip()[:80]}")
+    table_head, none_line = p["table_head"], p["none_line"]
+    if not table_head and not none_line:
+        problems.append("the pasted namepreflight result has no table (`| file | rename | claim row | lane/task | disposition |` and "
+                        "its rows, or \"No renames in the range.\"): paste it whole")
+    elif table_head and not p["rows"]:
+        problems.append("the pasted namepreflight table has no rows: paste them, or the result's \"No renames in the range.\"")
+    if renames is not None and (renames == 0) != (not table_head) and (table_head or none_line):
+        problems.append(f"the pasted result line says {renames} rename(s) but the paste "
+                        f"{'has a table' if table_head else 'says no renames'}: paste the result of one run")
+    if p["skipped"] is None:
+        problems.append("the pasted \"Skipped files\" section has no entries (`- none named` or `` - `FILE`: owners ``): "
+                        "paste it whole")
+    elif p["skipped"] is False:
+        problems.append("no skipped-file owner list in the pasted namepreflight result: run namepreflight with `--skipped REPORT` and "
+                        "paste its \"Skipped files\" section, or write `Skipped files: none` above its last line")
+    return problems
+
+
+def rename_evidence(lines, tree, rbase, rtip, rline):
+    """[M1] findings: a `[sym]` commit among BASE..TIP's own commits needs the pasted namepreflight result and a skipped-file list."""
+    log = git(tree, "log", "--first-parent", "--no-merges", "--format=%h %s", f"{rbase}..{rtip}")
+    if log is None:
+        return [("M1", rline, "cannot list the review range's commits: its renames' preflight is unchecked")]
+    sym = [x for x in log.splitlines() if x.split(" ", 1)[1:2] and x.split(" ", 1)[1].startswith("[sym]")]
+    if not sym:
+        return []
+    what = f"the review range holds {len(sym)} `[sym]` commit(s) ({'; '.join(x[:60] for x in sym[:2])}{'; ...' if len(sym) > 2 else ''})"
+    out = []
+    heads = [(i, m) for i, x in enumerate(lines, 1) if (m := NP_HEAD_RE.match(x))]
+    if not heads:
+        out.append(("M1", rline, f"{what} and the report pastes no tools/namepreflight.py result: run `.venv/bin/python "
+                    "tools/namepreflight.py BASE..TIP --skipped REPORT` over the review range and paste its heading, table and last line"))
+        return out
+    hl, m = heads[-1]
+    a, b = (git(tree, "rev-parse", "--verify", "--quiet", r + "^{commit}") for r in m.groups())
+    if a != rbase or b != rtip:
+        out.append(("M1", hl, f"the pasted namepreflight ran over {m.group(1)}..{m.group(2)}, not the review range "
+                    f"{rbase[:9]}..{rtip[:9]}: run it over the range handed in"))
+    # the block: the heading's following lines up to the next `## ` heading (m7-orchtool1fix: each part checked inside it)
+    after = lines[hl:]
+    stop = next((i for i, x in enumerate(after) if x.startswith("## ")), len(after))
+    block = after[:stop]
+    out += [("M1", hl, p) for p in np_block(block)]
+    out += [("M1", hl, p) for p in np_compare(block, tree, rbase, rtip, NP_META_RE.search(lines[hl - 1]), "\n".join(lines))]
+    return out
+
+
+def np_real(tree, rbase, rtip, lane, master, report_text=""):
+    """tools/namepreflight.py's own output over RBASE..RTIP with the report's text as `--skipped` (read-only: it only reads git),
+    or (None, why) when it cannot run."""
+    args = [f"{rbase}..{rtip}", "--master", master, "--repo", str(tree)] + (["--lane", lane] if lane else [])
+    buf = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(buf):
+            code = namepreflight.main(args, skipped_text=report_text)
+    except (Exception, SystemExit) as e:  # noqa: BLE001 - any failure to run is a finding, never a pass
+        return None, f"{type(e).__name__}: {str(e)[:120]}"
+    got = buf.getvalue().splitlines()
+    if code not in (0, 1) or not got or not NP_CORE_RE.fullmatch(got[-1].strip()):
+        return None, (got[-1].strip()[:160] if got else f"exit {code}, no output")
+    return got, None
+
+
+def np_compare(block, tree, rbase, rtip, meta, report_text=""):
+    """[M1] (m7-orchtool1fix2, review P2 #1; exact evidence since m7-orchtool1fix3): run namepreflight over the review range
+    itself (the pasted heading's master and lane, else master and the tree's branch; the report as its `--skipped` input) and
+    compare. The paste's one result line must equal the real one byte for byte; each pasted skipped entry must be an entry the
+    real run prints, for a file the range changes (so its owners are the real ones); every real UNRELEASED row must be a pasted
+    table row or have such an entry; every pasted table row must be one the run prints."""
+    lane, master = (meta.group(1), meta.group(2)) if meta else (None, "master")
+    real, why = np_real(tree, rbase, rtip, lane, master, report_text)
+    if real is None:
+        return [f"cannot run tools/namepreflight.py over {rbase[:10]}..{rtip[:10]} (master {master}) to check the paste: {why}; "
+                "the paste is unchecked, which is no pass"]
+    problems = []
+    norm = lambda c: tuple(" ".join(x.split()) for x in c)  # noqa: E731
+    p, rp_ = np_parse(block), np_parse(real[1:])
+    pasted_rows = {norm(c) for c in p["rows"]}
+    real_rows = [norm(c) for c in rp_["rows"]]
+    # byte for byte (m7-orchtool2, review P2 #4): only the line delimiter is gone (splitlines), no whitespace is stripped
+    real_end = real[-1]
+    pasted_end = block[p["end"]] if p["end"] is not None else None
+    if pasted_end != real_end:
+        problems.append(f"the pasted result line is {('`' + pasted_end[:160] + '`') if pasted_end else 'missing'}, but namepreflight "
+                        f"over the review range (master {master}) prints `{real_end}`: paste the real run's line, byte for byte")
+    changed = set((git(tree, "diff", "--name-only", "--no-renames", rbase, rtip) or "").splitlines())
+    real_entries = set(rp_["entries"])
+    covered, ownerless = set(), set()
+    for e in p["entries"]:
+        fm = NP_SKIPPED_FILE_RE.match(e)
+        if e not in real_entries:
+            problems.append(f"the pasted skipped entry `{e[:120]}` is not one namepreflight prints for this report's deferrals "
+                            f"(master {master}): name the file under the report's deferrals and paste the real entry with its owners")
+        elif fm and fm.group(1) not in changed:
+            problems.append(f"the pasted skipped entry for `{fm.group(1)}` names a file the review range does not change: "
+                            "it stands for no row")
+        elif fm and NP_OWNERLESS_RE.match(e):
+            ownerless.add(fm.group(1))     # m7-orchtool2 (review P2 #1): no owner to defer to, so the file's rows stay required
+        elif fm:
+            covered.add(fm.group(1))
+    missing = [r for r in real_rows if r[4].startswith("UNRELEASED") and r not in pasted_rows
+               and r[0].split(" (from ")[0].strip("`") not in covered]
+    for r in missing[:5]:
+        f = r[0].split(" (from ")[0].strip("`")
+        problems.append(f"namepreflight over the review range prints the UNRELEASED row `| {' | '.join(r)[:160]} |`, which the "
+                        "paste and its skipped-file list leave out"
+                        + (f" (the skipped entry for `{f}` names no owner, so it stands for no row: paste the row)" if f in ownerless else ""))
+    if len(missing) > 5:
+        problems.append(f"... and {len(missing) - 5} more UNRELEASED row(s) of the real run left out of the paste")
+    extra = sorted(pasted_rows - set(real_rows))
+    for r in extra[:3]:
+        problems.append(f"the pasted table row `| {' | '.join(r)[:120]} |` is not one namepreflight prints over the review range "
+                        f"(master {master}): a placeholder or another run")
+    if len(extra) > 3:
+        problems.append(f"... and {len(extra) - 3} more pasted row(s) the real run does not print")
+    return problems
+
+
+def range_declaration(lines):
+    """[M1] (m7-orchtool2, review P2 #2): the first line that declares a review range (`review range` followed by a backtick span
+    or a token holding `..`) must hold exactly `A..B`, two revisions; an empty or malformed endpoint (`..TIP`, `@{BOGUS}..TIP`,
+    an empty span) is a finding before any other M1 check, never a report with no range."""
+    for i, x in enumerate(lines, 1):
+        m = REVIEW_RANGE_DECL_RE.search(x)
+        if not m or m.group(1) is None:
+            continue
+        g = m.group(1)
+        if g.startswith("`") and g != "``" and ".." not in g:
+            continue                       # one revision in a span (`start of review range: `SHA``): no range declared here
+        tok = g[1:-1].strip() if g.startswith("`") else g.rstrip(",;:)")
+        if tok.endswith(".") and not tok.endswith(".."):
+            tok = tok[:-1]                 # a sentence's full stop is not part of the revision (as report_range reads it)
+        if set(tok) <= {"."} and not g.startswith("`"):
+            continue                       # prose ellipsis ("the review range..."), no declaration
+        if not RANGE_FULL_RE.fullmatch(tok):
+            return [("M1", i, f"the review range `{tok[:80]}` is not `BASE..TIP` with two revisions: its renames' preflight and "
+                     "evidence are unchecked, which is no pass; name the real range")]
+        return []
+    return []
 
 
 def git(tree, *args):
@@ -288,6 +533,8 @@ def lint_text(text, brief, tree, revision=None):
     rng = report_range(text)
     rbase = None
     changed = []
+    if tree:
+        out += range_declaration(lines)
     if tree and rng:
         rline = next(i for i, x in enumerate(lines, 1) if re.search(r"review range", x, re.I) and RANGE_IN_RE.search(x.replace("`", " ")))
         rbase = git(tree, "rev-parse", "--verify", "--quiet", rng[0] + "^{commit}")
@@ -295,8 +542,13 @@ def lint_text(text, brief, tree, revision=None):
         if rtip and head and rtip != head:
             out.append(("T2", rline, f"the review range ends at {rng[1]} ({rtip[:9]}), the tree's HEAD is {head[:9]}: name the tip handed in, "
                         "and run the lints over that whole range"))
+        if not (rbase and rtip):          # m7-orchtool1fix3 (review P2 #3): an unresolved end is a finding before any other M1 check
+            bad = [r for r, v in zip(rng, (rbase, rtip)) if not v]
+            out.append(("M1", rline, f"the review range {rng[0]}..{rng[1]} does not resolve ({', '.join(bad)}: not a commit in this "
+                        "tree): its renames' preflight and evidence are unchecked, which is no pass"))
         if rbase and rtip:
             at = head or rtip
+            out += rename_evidence(lines, tree, rbase, rtip, rline)
             changed, why = changed_names(tree, rbase, rtip, at)
             if why:
                 out.append(("V1", rline, f"cannot list the files {rng[0]}..{rng[1]} changed ({why}): their evidence claims are unchecked"))

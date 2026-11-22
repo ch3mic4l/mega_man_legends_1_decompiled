@@ -18,7 +18,7 @@
 #include "ovl/stgrect.h"
 
 void func_80113A68(StgRec *);
-void func_80113AA4(StgRec *);
+void Stg_particle_emitter_step(StgRec *);
 
 void func_80113988(StgRec *);
 

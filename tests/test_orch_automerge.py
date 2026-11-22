@@ -79,6 +79,14 @@ class Fake:
             return False, "servbot: database is locked"
         return True, ""
 
+    held = None                                               # m7-orchtool2: the CHECK FAILED holds
+
+    def load_held(self):
+        return json.loads(json.dumps(self.held or {}))
+
+    def save_held(self, d):
+        self.held = json.loads(json.dumps(d))
+
     def load_retests(self):
         return dict(self.retests or {})
 
@@ -373,3 +381,57 @@ def test_retest_due_and_the_state_file(tmp_path):
     assert am.load_retests(tmp_path) == {"t9": {"jobs": ["j1"], "said": False}}
     (tmp_path / am.RETESTS_FILE).write_text("{bad")
     assert am.load_retests(tmp_path) == {}
+
+
+# --- m7-orchtool2: one CHECK FAILED per revision -----------------------------------------------------------------------------------
+CF = ("CHECK FAILED (pytest: tests/test_ps1_macro_identity.py::test_the_pairs_are_unique_and_cover_every_link_macro ) in decomp "
+      "(merge aborted, nothing committed; the tip stays open; see .team/orch/mergetip.log)\n")
+T243 = {"id": "t243", "lane": "decomp", "rev": "4" * 40, "title": "x", "created": 1.0}
+
+
+def test_a_check_failed_tip_is_not_merged_again_until_its_revision_changes():
+    """t243 2026-11-22: retried four times in six hours at one revision, the same CHECK FAILED test each time (one wake each)."""
+    sh, notes = Fake([dict(T243)], rc=1, output=CF), []
+    event, _ = am.step(sh, "mml", "m", note=notes.append)
+    assert event.startswith(f"AUTOMERGE merge FAILED decomp {'4' * 40} (tip t243): CHECK FAILED") and len(sh.ran) == 1
+    assert sh.held == {"t243": {"rev": "4" * 40, "said": False}}
+    for _ in range(3):                                            # later polls: no merge, no event, said once on stdout
+        assert am.step(sh, "mml", "m", note=notes.append) is None
+    assert len(sh.ran) == 1 and len(notes) == 1 and "t243" in notes[0] and "held" in notes[0]
+    sh.tips = [dict(T243), dict(TIPS[0])]                         # another ready tip still merges meanwhile
+    sh.rc, sh.output = 0, "ok\n"
+    assert am.step(sh, "mml", "m")[0] == f"AUTOMERGE merged decomp {'2' * 40} (tip t8) as abc1234"
+    sh.tips = [dict(T243, rev="5" * 40)]                          # a new revision: merged again, the hold dropped
+    assert am.step(sh, "mml", "m")[0] == f"AUTOMERGE merged decomp {'5' * 40} (tip t243) as abc1234"
+    assert sh.held == {} and len(sh.ran) == 3
+
+
+def test_a_conflict_or_a_dry_run_holds_nothing():
+    sh = Fake([dict(T243)], rc=1, output="MERGE CONFLICT in decomp: docs/x.md (merge left open for the orchestrator)\n")
+    assert "MERGE CONFLICT" in am.step(sh, "mml", "m")[0] and not sh.held
+    assert "MERGE CONFLICT" in am.step(sh, "mml", "m")[0] and len(sh.ran) == 2
+
+
+def test_main_wakes_once_for_a_check_failed_revision(monkeypatch, tmp_path, capsys):
+    """Over three runs of the service (each event ends a run; systemd starts the next), one am log for t243's revision."""
+    monkeypatch.setattr(am, "ROOT", tmp_path)
+    monkeypatch.setattr(am.time, "sleep", lambda s: None)
+    calls = []
+
+    class Real(am.Shell):
+        def ready_tips(self, queue):
+            return [dict(T243)]
+
+        def failed_tips(self, queue):
+            return []
+
+        def merge(self, argv):
+            calls.append(argv)
+            return 1, CF
+    monkeypatch.setattr(am, "Shell", lambda: Real(tmp_path))
+    assert am.main(["--once"]) == 0
+    assert am.main(["--once"]) == 3 and am.main(["--once"]) == 3
+    assert len(calls) == 1 and len(list((tmp_path / ".team/orch").glob("am-*.log"))) == 1
+    out = capsys.readouterr().out
+    assert out.count("is held") == 1, out
+    assert json.loads((tmp_path / am.HELD_FILE).read_text()) == {"t243": {"rev": "4" * 40, "said": True}}

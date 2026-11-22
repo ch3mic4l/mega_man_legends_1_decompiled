@@ -18,7 +18,7 @@
 #include "stgreq_ids.h"
 
 void func_801134F0(StgRec *);
-void func_8011352C(StgRec *);
+void Stg_particle_emitter_step(StgRec *);
 
 void func_80113410(StgRec *);
 

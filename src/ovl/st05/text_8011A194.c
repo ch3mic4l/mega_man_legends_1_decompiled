@@ -5438,7 +5438,7 @@ extern s16 D_80098A72;
 /* With the mask 0x08000000 of D_80098A58 clear. f09 0 calls func_80017C30(0xA) and moves to f09 1 (returns). f09 1 stores constants in
  * D_800C3560..D_800C3571 and D_800C1B89/8A and moves to f09 2 (returns). Otherwise, when D_800C356C is 2 and D_80098A72 is 0, it adds 1
  * to D_800C356C and calls func_80042314 on the player's record. */
-void func_8012356C(StgRec *obj) {
+void Stg_route_actor_request_stage_change(StgRec *obj) {
     if (!(D_80098A58 & 0x08000000)) {
         if (obj->f09 == 0) {
             func_80017C30(0xA);
@@ -6017,8 +6017,8 @@ s32 func_80124494(u8 *arg0);
  * A stage object's per-frame step (st0e; the same code as the copies in the other stages): the phase fDC advances by 0x22 and, with the sine of it, sets f20 (the y
  * word, from fDE + fE0); f44 counts down by 5 to 0; func_8002FFC4 moves the object and, while func_8004B414 reports no hit, the height func_80048E6C returns pulls
  * the sub-record's halfword +0x12 toward it by at most 0xA per frame, and func_80030150 rounds the position.
- * The same function as st0e's func_80106F9C (identical asm: tools/families.py). */
-void func_801245DC(StgRec *r) {
+ * The same function as st0e's Stg_hoverer_idle (identical asm: tools/families.py). */
+void Stg_hoverer_idle(StgRec *r) {
     StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout: the sub-record starts at +0xCC */
     u16 h; /* u16 needed: s32 / u32 differ by 6 lines */
     s16 d; /* s16 needed: s32 differs by 12 lines, 432 -> 420 B */
@@ -6060,7 +6060,7 @@ s32 Map_reflect_collision_heading(u16 *angle, s32 flags);
  * Map_reflect_collision_heading updates f66. The object identity is unknown. */
 /* The same function in st03 (func_801125F8), st0e (func_8010714C), st14 (func_801115E0), st1a (func_80120950) is in other files (refused as a frame sibling 2026-11-07). */
 /* FAKEMATCH(frame-pad): an unused s32 pad[4] gives the original 0x10 bytes at sp+0x20..0x2F (unused pad locals, refused 2026-11-03; no same-file frame sibling covers the gap, refused 2026-11-07) */
-void func_8012478C(StgRec *rec) {
+void Stg_hoverer_chase_player(StgRec *rec) {
     StgSubCC *sub = (StgSubCC *)((u8 *)rec + 0xCC); /* PS1-layout: the sub-record starts at +0xCC */
     u16 floor_height_bits; /* the floor height as a halfword: the asm compares and stores its low 16 bits */
     s16 height_delta; /* the height difference narrowed to 16 bits, as the asm tests it */
@@ -6164,7 +6164,7 @@ extern u32 D_80132288[];
 /* Per-frame step of a stage object. When fE8 is nonzero: the mask 0x20000000 sets f0C 1, f09 2 and f66 from Math_heading_xz(0, 0, fF0, fF4); the
  * mask 0x02000000 sets f09 2; the mask 0x08000000 together with a nonzero low 24 bits sets f09 2. It then runs the handler D_80132288[f09], registers
  * the record with func_800341BC (0x20 and the position at +0x14) and clears the word +0xE8. */
-void func_80124B7C(StgRec *obj) {
+void Stg_hoverer_step(StgRec *obj) {
     u32 hit_flags;
     u8 *sub_bytes;
 
@@ -6200,7 +6200,7 @@ extern u32 D_80132294[];
 /* Per-frame step of a scaled stage object (kind unknown): saves the previous position, rotation and fixed-point position, runs the mode handler D_80132294[f08], then
  * rebuilds the object's matrix from scratch: the scale (the halfword at +0xE6 in all three axes) times the rotation from the angles at +0x54, with the position
  * copy at +0xAC; draws it (func_8002CA10) when bit 2 of the flags is set. `ident` is the stack copy of an identity matrix the rotation is built in. */
-void func_80124CAC(ObjHdr *h) {
+void Stg_hoverer_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     MATRIX *orient;
     s32 size;
@@ -7763,7 +7763,7 @@ void func_80127C48(ObjHdr *h) {
     rec->f48 = 0;
 }
 
-/* The record func_80127D08 and Stg_award_a_init set up (PS1-layout, offsets in the comments): +0x18 is a MATRIX (rotation part 0x18..0x2C, translation 0x2C..0x34 zeroed here). */
+/* The record Stg_event_object_init and Stg_award_a_init set up (PS1-layout, offsets in the comments): +0x18 is a MATRIX (rotation part 0x18..0x2C, translation 0x2C..0x34 zeroed here). */
 typedef struct {
     u8 f00;
     u8 pad01[2];
@@ -7797,7 +7797,7 @@ extern u8 D_80137674[];
 /* Sets up the record: bit 1 and 2 of its first byte, the bank wrapper on +3, an identity matrix turned about Y by the low two bits of +3, the colour 0x808080 at +0x40, the
  * table at +0x10 and the counter +8 up by one; on stage 0x105 the flags 0x681.. of the owner in +0xD decide: the first calls func_80031A4C, the second turns bit 1 of +0xC on and
  * moves +3 on by 4, the third sets bit 0 of +0xC. */
-void func_80127D08(StgRec *obj) {
+void Stg_event_object_init(StgRec *obj) {
     /* unused frame slot shared with the sibling functions Stg_step_aimed_companion_release, Stg_step_targeted_jump, Stg_award_a_give (in this unit): the same 48 B frame, registers saved at sp+32/36/40/44, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original keeps 16 bytes of locals here (frame 0x30) */
     s32 t;
@@ -7879,7 +7879,7 @@ extern s32 D_8008CACC[];
 /* Switch on the state byte. 0: sets f09 of the player work to 0x10, clears its byte +0xA and advances. 1: func_8005382C(0, D_8008CACC[f0B], -1) and advances.
  * 2: advances once the mask 0x08000000 of D_80098A58 is clear. 3: when func_8003A13C() returns 0 clears the player's f184, f09 and byte +0xA, sets f08 to 1,
  * f09 to 0 and the state to 0. After the switch, if the player's f09 is 0xB or 0xC it calls Moji_work_stop_all, clears the player's f184 and sets f08 to 1, f09 to 0 and the state to 0. */
-void func_80127F58(StgRec *obj) {
+void Stg_message_event_step(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (obj->state) {
@@ -7923,8 +7923,11 @@ extern u32 D_8008CE04;
 void Player_change_life(s32, s32);
 void Stg_flag_681_set(u8 arg0, u8 arg1);
 extern u32 D_8008CE3C;
-/* The same function as st08's func_8010D600 (identical asm: tools/families.py). */
-void func_801280A8(StgRec *obj) {
+/* The paid heal event: shows the message D_8008CACC[f0B]; when the low byte of D_80098A58 (the choice) is 0,
+ * func_8004327C(-0xA) < 0 (too few zenny) shows D_8008CE08, otherwise Game_zenny_add(-0xA, 0, 0) pays 10 zenny and
+ * case 8 calls Player_change_life(pl->fB0, 0), which refills the life to the maximum fB0, and Stg_flag_681_set(f0D, 2).
+ * The same function as st08's Stg_paid_heal_event_step (identical asm: tools/families.py). */
+void Stg_paid_heal_event_step(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (obj->state) {
@@ -8323,7 +8326,7 @@ void Stg_award_a_run(ObjHdr *hdr) {
 
 extern u8 D_801376B4[];
 
-/* Sets up the record like func_80127D08 (bits 1 and 2 of the first byte, the bank wrapper on +3, the identity matrix turned about Y by +0xF, the colour 0x808080, the table at
+/* Sets up the record like Stg_event_object_init (bits 1 and 2 of the first byte, the bank wrapper on +3, the identity matrix turned about Y by +0xF, the colour 0x808080, the table at
  * +0x10, the counter +8 up by one), but first, when +3 is zero, moves the halfword +0x3E into the word +0x44 and clears it. */
 void Stg_award_a_init(StgRec *obj) {
     /* unused frame slot shared with the sibling functions func_80113100, func_8011E334, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
@@ -9073,25 +9076,30 @@ void Stg_route_group_keep_distance(StgRec *obj) {
 /* Compares route actors on the same axis cell using signed separation.
  * A nearer accepted actor can lower the target speed and sets mask 0x02;
  * separation below 0x3C0 sets mask 0x04 and a zero target speed. Saves the accepted distance. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(F1, edited body): single-statement boundaries around the speed comparison and the mask 0x02 store (ruling 2026-11-18). */
 void Stg_route_check_separation(StgRec *obj, StgRec *other) {
     StgSubCC *cell = (StgSubCC *)((u8 *)obj + 0xCC); /* PS1-layout */
     StgSubCC *other_cell = (StgSubCC *)((u8 *)other + 0xCC); /* PS1-layout */
-    u16 directions; /* four flag bytes combine to at most 0x3FFF */
+    /* Four flag bytes combine to at most 0x3FFF. Widening directions gives 568 B
+     * instead of 572 B and 33 differing lines. */
+    u16 directions;
     s16 obj_axis_cell;
-    s16 other_axis_cell;
+    s16 other_axis_cell; /* Widening either axis cell gives 568 B and 34 or 35 differing lines. */
     s32 distance_limit;
     s32 signed_distance;
     s32 speed_delta;
-    s16 narrow_distance;
+    s32 narrow_distance;
+    s16 other_speed; /* Widening the speed cache gives 560 B instead of 572 B (37 differing lines). */
 
     directions = obj->fD9 | (obj->fD8 << 2) | (other->fD9 << 4) | (other->fD8 << 6);
     if (directions & 1) {
         obj_axis_cell = (obj->pos.z >> 9) + 0x40;
+        /* See docs/hard-m7-retry45o.md for the position and f09 cache trials. */
         other_axis_cell = (other->pos.z >> 9) + 0x40;
         if (obj->f09 == 2 && (directions & 0xC) == 8) {
             obj_axis_cell += 1;
         }
+        /* The same log records the separate other->f09 cache trial. */
         if (other->f09 == 2 && ((directions & 0x30) == 0 || (directions & 0xF3) == 0xB3 || (directions & 0xF3) == 0x91)) {
             other_axis_cell += 1;
         }
@@ -9108,6 +9116,7 @@ void Stg_route_check_separation(StgRec *obj, StgRec *other) {
     if (obj_axis_cell != other_axis_cell) {
         return;
     }
+    /* See docs/hard-m7-retry45o.md for the obj->f44 cache trial. */
     speed_delta = obj->f44 - other->f44;
     distance_limit = (speed_delta * ((speed_delta >> 4) + 6)) >> 4;
     if (obj->f44 > 0x100 || obj->f44 == 0) {
@@ -9116,26 +9125,30 @@ void Stg_route_check_separation(StgRec *obj, StgRec *other) {
         distance_limit += 0x400;
     }
     if (directions & 1) {
-        narrow_distance = signed_distance = ((directions & 3) - 2) * (other->pos.x - obj->pos.x);
+        signed_distance = ((directions & 3) - 2) * (other->pos.x - obj->pos.x);
+        narrow_distance = (s32)((u32)signed_distance << 16) >> 16;
     } else {
-        narrow_distance = signed_distance = ((directions & 3) - 1) * (other->pos.z - obj->pos.z);
+        signed_distance = ((directions & 3) - 1) * (other->pos.z - obj->pos.z);
+        narrow_distance = (s32)((u32)signed_distance << 16) >> 16;
     }
     if (narrow_distance < 0 || narrow_distance >= distance_limit || narrow_distance >= cell->f14) {
         return;
     }
-    if (obj->f44 > other_cell->f10) {
-        cell->f10 = other_cell->f10;
-    }
-    cell->f0F |= 2;
+    other_speed = other_cell->f10;
+    do {
+        if (obj->f44 > other_speed) {
+            cell->f10 = other_speed;
+        }
+    } while (0);
+    do {
+        cell->f0F |= 2;
+    } while (0);
     if (narrow_distance < 0x3C0) {
         cell->f0F |= 4;
         cell->f10 = 0;
     }
     cell->f14 = signed_distance;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_route_check_separation);
-#endif
 
 /* Four halfwords of a box (PS1-layout, 8 bytes). */
 typedef struct {
