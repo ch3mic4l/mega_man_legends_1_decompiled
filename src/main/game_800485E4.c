@@ -4766,8 +4766,9 @@ void Moji_work_reset(void) {
  * (score 1,096) before, 31 (score 703) with the fields, 12 with the cast, 11 with the order. */
 extern s32 D_80098824[];
 
-/* Starts the message in text slot `slot` (0..4) with the text at PS1 address `text`: with `entry` below 0xFF the text is a table of u16 offsets
- * and entry's string is the one shown (the table stays at +0x44), else the text itself. The slot's record is reset (flags = 0x80000000, speed 1,
+/* Starts the message in text slot `slot` (0..4) with the text at PS1 address `text`: unless the low byte of `entry` is 0xFF
+ * (the test is `(entry & 0xFF) != 0xFF`, so -1 counts too) the text is a table of u16 offsets and entry's string is the one shown (the table
+ * stays at +0x44), else the text itself. The slot's record is reset (flags = 0x80000000, speed 1,
  * colour 0, layer 3, line height and window size 0, shade 0x80), its bit (0x08000000 >> slot) and bit 31 are set in D_80098A58, and a text
  * still running on the CD side (flag 0x40000 of this slot's record, and for slots other than 4 of slot 4's) is stopped first with
  * Cd_enqueue_2(0, 1, 0); for slots other than 4 slot 4's flags word and D_800BBA8A are reset too. Returns 0 and does nothing while
