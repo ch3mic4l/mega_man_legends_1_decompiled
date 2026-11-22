@@ -2036,7 +2036,7 @@ void func_80114460(StgRec *rec) {
 }
 
 /* A 0x10-byte entry of a stage object's table (PS1-layout; the dispatch of func_80114504 steps by 0x10 and passes it): the opcode and a byte, the offsets from
- * the record's position, then the extents, the state byte the handlers keep at +8 (func_801145F4 and St00_step_scene_flag_610_prompt read and set it through the byte pointer)
+ * the record's position, then the extents, the state byte the handlers keep at +8 (St00_step_scene_flag_610_stream_cue and St00_step_scene_flag_610_prompt read and set it through the byte pointer)
  * and seven bytes nothing here reads. */
 typedef struct {
     u8 f0, f1;
@@ -2082,18 +2082,17 @@ void func_801145D4(StgRec *h) {
 s32 func_801159F8(StgRec *, u8 *);
 void func_8001D648(u32);
 
-/* When flag 0x610 is clear and the signed byte ent[8] is 0 or 1: when func_801159F8(rec,
- * ent) != 0, sets ent[8] = 1 and calls func_8001D648(0). */
-void func_801145F4(StgRec *rec, u8 *ent) {
-    /* s8 kept: widening `st` to s32 gives 1 differing line (formlint) */
-    s8 st;
+/* Request stream cue 0 in the entry bounds while flag 0x610 is clear. */
+void St00_step_scene_flag_610_stream_cue(StgRec *rec, u8 *entry) {
+    /* NEEDED: widening the signed state local changes one instruction. */
+    s8 state;
 
     if (Sce_flag_test(0x610) == 0) {
-        st = ent[8]; /* PS1-layout */
-        if (st < 2) {
-            if (st >= 0) {
-                if (func_801159F8(rec, ent) != 0) {
-                    ent[8] = 1; /* PS1-layout */
+        state = entry[8]; /* PS1-layout */
+        if (state < 2) {
+            if (state >= 0) {
+                if (func_801159F8(rec, entry) != 0) {
+                    entry[8] = 1; /* PS1-layout */
                     func_8001D648(0);
                 }
             }
@@ -2132,17 +2131,15 @@ void St00_step_scene_flag_610_prompt(StgRec *rec, u8 *entry) {
     }
 }
 
-/* When flags 0x622 and 0x612 are both clear, switches on the signed byte ent[8]. Case 0, when
- * func_801159F8(rec, ent) != 0 sets ent[8] = 1 and calls func_80053A08(0, (s8)ent[1]).
- * Case 1, when mask 0x08000000 of D_80098A58 is clear calls func_8001D648(6) and
- * func_8001DA8C(0x612). */
-void func_80114774(StgRec *rec, u8 *ent) {
+/* Open the entry message when the player reaches its bounds.
+ * On dismissal, request stream cue 6 and set flag 0x612. */
+void St00_step_scene_flag_612_prompt(StgRec *rec, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x612) == 0) {
-        switch ((s8)ent[8]) { /* PS1-layout */
+        switch ((s8)entry[8]) { /* PS1-layout. NEEDED: removing the signed state cast changes one instruction. */
         case 0:
-            if (func_801159F8(rec, ent) != 0) {
-                ent[8] = 1; /* PS1-layout */
-                func_80053A08(0, (s8)ent[1]); /* PS1-layout */
+            if (func_801159F8(rec, entry) != 0) {
+                entry[8] = 1; /* PS1-layout */
+                func_80053A08(0, (s8)entry[1]); /* PS1-layout. NEEDED: removing the signed message cast changes one instruction. */
             }
             break;
         case 1:
@@ -2155,16 +2152,15 @@ void func_80114774(StgRec *rec, u8 *ent) {
     }
 }
 
-/* When flags 0x622 and 0x613 are both clear, switches on the signed byte ent[8]. Case 0, when
- * func_801159F8(rec, ent) != 0 sets ent[8] = 1 and calls func_80053A08(0, (s8)ent[1]).
- * Case 1, when mask 0x08000000 of D_80098A58 is clear calls func_8001DA8C(0x613). */
-void func_80114838(StgRec *rec, u8 *ent) {
+/* Open the entry message when the player reaches its bounds.
+ * Set flag 0x613 when the player dismisses the message. */
+void St00_step_scene_flag_613_prompt(StgRec *rec, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x613) == 0) {
-        switch ((s8)ent[8]) { /* PS1-layout */
+        switch ((s8)entry[8]) { /* PS1-layout. NEEDED: removing the signed state cast changes one instruction. */
         case 0:
-            if (func_801159F8(rec, ent) != 0) {
-                ent[8] = 1; /* PS1-layout */
-                func_80053A08(0, (s8)ent[1]); /* PS1-layout */
+            if (func_801159F8(rec, entry) != 0) {
+                entry[8] = 1; /* PS1-layout */
+                func_80053A08(0, (s8)entry[1]); /* PS1-layout. NEEDED: removing the signed message cast changes one instruction. */
             }
             break;
         case 1:
@@ -2209,18 +2205,17 @@ void St00_step_scene_flag_614_prompt(StgRec *rec, u8 *entry) {
     }
 }
 
-/* When flag 0x615 is clear and the signed byte ent[8] is 0 or 1: when func_801159F8(rec,
- * ent) != 0, sets ent[8] = 1 and calls func_8001D648(0xA). */
-void func_80114A34(StgRec *rec, u8 *ent) {
-    /* s8 kept: widening `st` to s32 gives 1 differing line (formlint) */
-    s8 st;
+/* Request stream cue 0xA in the entry bounds while flag 0x615 is clear. */
+void St00_step_scene_flag_615_stream_cue(StgRec *rec, u8 *entry) {
+    /* NEEDED: widening the signed state local changes one instruction. */
+    s8 state;
 
     if (Sce_flag_test(0x615) == 0) {
-        st = ent[8]; /* PS1-layout */
-        if (st < 2) {
-            if (st >= 0) {
-                if (func_801159F8(rec, ent) != 0) {
-                    ent[8] = 1; /* PS1-layout */
+        state = entry[8]; /* PS1-layout */
+        if (state < 2) {
+            if (state >= 0) {
+                if (func_801159F8(rec, entry) != 0) {
+                    entry[8] = 1; /* PS1-layout */
                     func_8001D648(0xA);
                 }
             }

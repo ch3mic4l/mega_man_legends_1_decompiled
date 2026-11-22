@@ -110,3 +110,7 @@ St00_step_scene_flag_61E_prompt = 0x801155A4; // type:func
 St00_step_scene_flag_621_delayed_prompt = 0x801156C8; // type:func
 St00_step_scene_flag_610_prompt = 0x8011466C; // type:func
 St00_step_scene_flag_619_prompt = 0x80114FE0; // type:func
+St00_step_scene_flag_610_stream_cue = 0x801145F4; // type:func
+St00_step_scene_flag_615_stream_cue = 0x80114A34; // type:func
+St00_step_scene_flag_612_prompt = 0x80114774; // type:func
+St00_step_scene_flag_613_prompt = 0x80114838; // type:func
