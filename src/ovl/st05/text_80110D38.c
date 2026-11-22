@@ -280,7 +280,7 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void func_8010BD0C(StgRec *arg0);
 void func_8010BE44(StgRec *arg0);
-void func_8010BFA4(StgRec *arg0);
+void St05_step_offset_actor_animation_21(StgRec *arg0);
 extern u32 D_80130B3C[];
 void func_8010C1A8(ObjHdr *h);
 extern u32 D_80098844;
@@ -384,7 +384,7 @@ void func_80051B68(u8 *, s32, s32, u32);
 void St05_update_mode_object(StgRec *arg0);
 void func_801100BC(StgRec *arg0);
 void func_801100DC(StgRec *arg0);
-void func_801100FC(StgRec *arg0);
+void St05_step_raid_actor_animation_13(StgRec *arg0);
 extern u32 D_80131344[];
 s32 func_80048E6C(u8 *);
 typedef struct {
@@ -397,7 +397,7 @@ typedef struct {
 PS1_LAYOUT(StgCnt, 0x10);
 typedef void StgFnS(StgRec *, StgRec *, StgCnt *);
 void func_8011049C(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
-void func_801107D8(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
+void St05_step_vertical_accelerate(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void func_80110550(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void func_80110970(StgRec *arg0);
 void func_80110A00(StgRec *arg0);

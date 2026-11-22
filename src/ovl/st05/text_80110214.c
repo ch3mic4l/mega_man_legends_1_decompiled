@@ -279,7 +279,7 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void func_8010BD0C(StgRec *arg0);
 void func_8010BE44(StgRec *arg0);
-void func_8010BFA4(StgRec *arg0);
+void St05_step_offset_actor_animation_21(StgRec *arg0);
 extern u32 D_80130B3C[];
 void func_8010C1A8(ObjHdr *h);
 extern u32 D_80098844;
@@ -384,7 +384,7 @@ void func_80051B68(u8 *, s32, s32, u32);
 void St05_update_mode_object(StgRec *arg0);
 void func_801100BC(StgRec *arg0);
 void func_801100DC(StgRec *arg0);
-void func_801100FC(StgRec *arg0);
+void St05_step_raid_actor_animation_13(StgRec *arg0);
 /* Turn toward the player during two timed animation phases, advancing the
  * state when each countdown expires. */
 #ifdef NON_MATCHING
@@ -607,14 +607,16 @@ void St05_step_scene_actor_counter_fall(StgRec *obj, StgRec *scene, StgCnt *grou
 
 void func_80032488(void *rec);
 
-/* The halfword at +0x16 -= the halfword at motion +6; f20 -= motion f04; motion f00++ and at 5: motion f00 = 0, f04 += 0x8000. Then func_80032488. */
-void func_801107D8(StgRec *obj, StgRec *owner, StgCnt *motion) {
+/* Mode D_80131344[4] of St05_update_objcall_counter_object's object (it passes the scene record and the +0x348 counter):
+ * moves the actor vertically by the counter's word f04 each frame (pos.y by its high half, f20 by the word; minus, and
+ * negative Y is up), adds 0x8000 to that step every 5 frames, and steps the animation (func_80032488). */
+void St05_step_vertical_accelerate(StgRec *actor, StgRec *scene, StgCnt *motion) {
     u32 counter;
     s32 vertical_step;
 
     vertical_step = *(s16 *)((u8 *)motion + 6); /* PS1-layout */
-    *(u16 *)((u8 *)obj + 0x16) = *(u16 *)((u8 *)obj + 0x16) - vertical_step; /* PS1-layout */
-    obj->f20 = (s32) (obj->f20 - motion->f04);
+    *(u16 *)((u8 *)actor + 0x16) = *(u16 *)((u8 *)actor + 0x16) - vertical_step; /* PS1-layout */
+    actor->f20 = (s32) (actor->f20 - motion->f04);
     counter = *(u16 *)motion + 1;
     *(u16 *)motion = counter;
     /* NEEDED (formlint): cast `(s16)` removed (expression): 5 differing lines, size 120 -> 112 B. */
@@ -622,7 +624,7 @@ void func_801107D8(StgRec *obj, StgRec *owner, StgCnt *motion) {
         *(u16 *)motion = 0U;
         motion->f04 = (s32) (motion->f04 + 0x8000);
     }
-    func_80032488(obj);
+    func_80032488(actor);
 }
 
 extern u32 D_80131358[];

@@ -279,7 +279,7 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void func_8010BD0C(StgRec *arg0);
 void func_8010BE44(StgRec *arg0);
-void func_8010BFA4(StgRec *arg0);
+void St05_step_offset_actor_animation_21(StgRec *arg0);
 extern u32 D_80130B3C[];
 void func_8010C1A8(ObjHdr *h);
 extern u32 D_80098844;
@@ -2208,23 +2208,24 @@ void func_801100DC(StgRec *obj) {
     }
 }
 
-/* Switch on state. Case 0: state += 1, fAC = 0x13. Case 1: when fA7 < 0: f09 = 4 and the halfword at +0x0A (state
- * and f0B) = 0. Other states: nothing. */
-void func_801100FC(StgRec *obj) {
-    /* NEEDED (formlint): local `st`: u8 -> u32: 5 differing lines, size 88 -> 80 B. */
-    /* NEEDED (formlint): local `st`: u8 -> s32: 5 differing lines, size 88 -> 80 B. */
-    u8 st = obj->state;
-    s32 temp = st;
+/* Mode D_8013132C[1] (index f09) of the object St05_update_mode_object runs, beside St05_step_raid_actor_animation_11 and _12:
+ * starts animation 0x13, then waits for the animation-end byte fA7 to go negative and switches to mode 4 with
+ * state/f0B cleared. */
+void St05_step_raid_actor_animation_13(StgRec *actor) {
+    /* NEEDED (formlint): local `step`: u8 -> u32: 5 differing lines, size 88 -> 80 B. */
+    /* NEEDED (formlint): local `step`: u8 -> s32: 5 differing lines, size 88 -> 80 B. */
+    u8 step = actor->state;
+    s32 step_value = step;
 
-    switch (temp) {
+    switch (step_value) {
     case 0:
-        obj->state = st + 1;
-        obj->fAC = 0x13;
+        actor->state = step + 1;
+        actor->fAC = 0x13;
         break;
     case 1:
-        if (obj->fA7 < 0) {
-            obj->f09 = 4;
-            ((StgStateHw *)obj)->state_f0B = 0;
+        if (actor->fA7 < 0) {
+            actor->f09 = 4;
+            ((StgStateHw *)actor)->state_f0B = 0;
         }
         break;
     }

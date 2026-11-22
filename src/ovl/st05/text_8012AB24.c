@@ -280,7 +280,7 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void func_8010BD0C(StgRec *arg0);
 void func_8010BE44(StgRec *arg0);
-void func_8010BFA4(StgRec *arg0);
+void St05_step_offset_actor_animation_21(StgRec *arg0);
 extern u32 D_80130B3C[];
 void func_8010C1A8(ObjHdr *h);
 extern u32 D_80098844;
@@ -385,7 +385,7 @@ void func_80051B68(u8 *, s32, s32, u32);
 void St05_update_mode_object(StgRec *arg0);
 void func_801100BC(StgRec *arg0);
 void func_801100DC(StgRec *arg0);
-void func_801100FC(StgRec *arg0);
+void St05_step_raid_actor_animation_13(StgRec *arg0);
 extern u32 D_80131344[];
 s32 func_80048E6C(u8 *);
 typedef struct {
@@ -398,7 +398,7 @@ typedef struct {
 PS1_LAYOUT(StgCnt, 0x10);
 typedef void StgFnS(StgRec *, StgRec *, StgCnt *);
 void func_8011049C(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
-void func_801107D8(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
+void St05_step_vertical_accelerate(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void func_80110550(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void func_80110970(StgRec *arg0);
 void func_80110A00(StgRec *arg0);
@@ -1126,16 +1126,16 @@ void func_8012B15C(StgRec *obj) {
 }
 
 
-/* When D_800B5334 equals the record's own address: sets f09 = 0 and adds 1 to f08. In either
- * case, then calls func_800341BC on the position at +0x38 and the word at +0x48 with fixed
- * arguments, and sets the word at +0x48 to 0. */
-void func_8012B298(StgRec *obj) {
-    if (D_800B5334 == PS1_A(obj)) {
-        obj->f09 = 0;
-        obj->f08 = obj->f08 + 1;
+/* Mode D_801378A0[2] of the object func_8012B078 runs (index f08): when the interaction target D_800B5334 is this record it
+ * clears f09 and goes to the next mode; every frame it queues the shadow func_800341BC at the position +0x38 with the word
+ * +0x48, then clears f48/f4A. */
+void St05_wait_object_interaction_target(StgRec *rec) {
+    if (D_800B5334 == PS1_A(rec)) {
+        rec->f09 = 0;
+        rec->f08 = rec->f08 + 1;
     }
     /* PS1-layout: record views use the explicit byte offsets below. */
-    func_800341BC((u8 *)obj + 0x38, 0x28, 0, 0x8000, (s32) *((u8 *)obj + 1), (u8 *)obj + 0x48, 0x04000000, 0, 0x80);
+    func_800341BC((u8 *)rec + 0x38, 0x28, 0, 0x8000, (s32) *((u8 *)rec + 1), (u8 *)rec + 0x48, 0x04000000, 0, 0x80);
     /* PS1-layout: record views use the explicit byte offsets below. */
-    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
+    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
 }
