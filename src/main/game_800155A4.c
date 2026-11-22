@@ -1079,30 +1079,30 @@ void Screen_curtain_draw(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", Screen_curtain_draw);
 #endif
 
-/* Step the sixteen class-0x20 actor slots with mask 1 in both flag
- * and mask bytes. The stage table at scratchpad +0x58 selects by
- * kind, then subkind. */
+/* Steps live class-0x20 actors from Game_step_frame and Title_update_scene_frame.
+ * Each of the sixteen slots must have bit 0 set in both flag and mask.
+ * The table at scratchpad +0x58 dispatches by kind, then subkind. */
 void func_80016FD4(void) {
     /* PS1-layout: D_8009F108 is 16 slots of 0x3C0 bytes, an ObjHdr at +0; the cursor Actor_pool_20_cursor holds a slot's address */
     for (Actor_pool_20_cursor = PS1_A(D_8009F108); Actor_pool_20_cursor < PS1_A(D_8009F108) + 0x3C00; Actor_pool_20_cursor += 0x3C0) {
-        ObjHdr *slot = PS1_P(ObjHdr, Actor_pool_20_cursor);
+        ObjHdr *actor = PS1_P(ObjHdr, Actor_pool_20_cursor);
 
-        if (slot->flag & slot->mask & 1) {
-            PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[slot->kind])[slot->sub])(slot);
+        if (actor->flag & actor->mask & 1) {
+            PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[actor->kind])[actor->sub])(actor);
         }
     }
 }
 
-/* Step the four class-0x40 actor slots with mask 1 in both flag
- * and mask bytes. The stage table at scratchpad +0x5C selects by
- * kind, then subkind. */
+/* Game_step_frame steps the four class-0x40 actor slots through this loop.
+ * Each slot must have bit 0 set in both flag and mask.
+ * The table at scratchpad +0x5C dispatches by kind, then subkind. */
 void func_80017094(void) {
     /* PS1-layout: D_800C3580 is 4 slots of 0x5A4 bytes, an ObjHdr at +0; the cursor Actor_pool_40_cursor holds a slot's address */
     for (Actor_pool_40_cursor = PS1_A(D_800C3580); Actor_pool_40_cursor < PS1_A(D_800C3580) + 0x1690; Actor_pool_40_cursor += 0x5A4) {
-        ObjHdr *slot = PS1_P(ObjHdr, Actor_pool_40_cursor);
+        ObjHdr *actor = PS1_P(ObjHdr, Actor_pool_40_cursor);
 
-        if (slot->flag & slot->mask & 1) {
-            PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[slot->kind])[slot->sub])(slot);
+        if (actor->flag & actor->mask & 1) {
+            PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[actor->kind])[actor->sub])(actor);
         }
     }
 }
@@ -1147,19 +1147,19 @@ void Actor_step_pool_60(void) {
     }
 }
 
-/* Step live effect slots of kind below 0x80. The stage handler table
- * at scratchpad +0x64 selects by kind. Effect_step_main_pool steps
- * the other kinds in the same pool. */
+/* Game_step_frame steps live effects of kinds below 0x80 through this loop.
+ * The table at scratchpad +0x64 dispatches by kind. Effect_step_main_pool
+ * steps the remaining kinds in the same pool. */
 void func_800172F4(void) {
     /* PS1-layout: D_800A3B40 is 64 slots of 0x48 bytes, an ObjHdr at +0; the cursor Effect_pool_cursor holds a slot's address */
     for (Effect_pool_cursor = PS1_A(D_800A3B40); Effect_pool_cursor < PS1_A(D_800A3B40) + 0x1200; Effect_pool_cursor += 0x48) {
-        ObjHdr *slot = PS1_P(ObjHdr, Effect_pool_cursor);
+        ObjHdr *effect = PS1_P(ObjHdr, Effect_pool_cursor);
 
-        if (slot->flag & slot->mask & 1) {
-            u32 kind = slot->kind; /* An s32 changes one instruction in the range check. */
+        if (effect->flag & effect->mask & 1) {
+            u32 kind = effect->kind; /* An s32 changes one instruction in the range check. */
 
             if (kind < 0x80) {
-                PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)))[kind])(slot);
+                PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)))[kind])(effect);
             }
         }
     }

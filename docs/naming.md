@@ -600,6 +600,9 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x80016FD4` | `Actor_step_pool_20` (proposal) | func | Dispatches the sixteen class-0x20 actor slots in `Title_update_scene_frame` and `Game_step_frame` (calls at 0x800137F4 and 0x80015DF4). The scratchpad +0x58 table uses kind and subkind. m7-mainname11 r1. |
+| `main 0x80017094` | `Actor_step_pool_40` (proposal) | func | The call at 0x80015DEC in `Game_step_frame` steps the four class-0x40 slots through the scratchpad +0x5C table. m7-mainname11 r1. |
+| `main 0x800172F4` | `Effect_step_stage_pool` (proposal) | func | The call at 0x80015E04 in `Game_step_frame` dispatches live effects with stage kinds below 0x80. `Effect_step_main_pool` picks up kinds 0x80 and above. m7-mainname11 r1. |
 | `main 0x8003D6DC` | `Actor_action_step_turn` (proposal) | func | Action 4 of `Actor_action_second_handlers` at linked word 0x80089FB4. Selects a turn animation using the held buttons and weapon flags, then calls `func_80042044`. PC fixture references intersect lane3’s claim. [m7-mainname11 r1](naming-log.md#m7-mainname11-r1) |
 | `main 0x80042238` | `Actor_end_check` (proposal) | func | The scene-entry step in `game_envelope.c` waits for this call before advancing the player transition. An ending actor has +0xB4 cleared and voices 0x16 and 0x17 keyed off. [m7-mainname11 r1](naming-log.md#m7-mainname11-r1) |
 | `main 0x80042314` | `Actor_work_clear` (proposal) | func | Called from the scene-entry step and st00’s player-release path. Resets texture cells and clears selected work fields, then sets live status bytes or writes 0x08 to +0xBD. [m7-mainname11 r1](naming-log.md#m7-mainname11-r1) |
