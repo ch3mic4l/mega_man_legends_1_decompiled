@@ -744,7 +744,7 @@ void func_80101954(StgRec *rec) {
                 ((ObjHdr *)fx)->flag = 1;
                 ((ObjHdr *)fx)->kind = 0x1C;
                 fx->f3 = 3;
-                fx->f0C = child[1]; /* PS1-layout: byte +1 of the child object stored in the word at 0x5C + 4 * i: ObjHdr pad1, unnamed */
+                fx->f0C = child[1]; /* PS1-layout: pool ID of the child object stored in the word at 0x5C + 4 * i */
                 fx->f0D = 0;
             }
             fx = (StgFx *)func_80031618();
@@ -752,7 +752,7 @@ void func_80101954(StgRec *rec) {
                 ((ObjHdr *)fx)->flag = 1;
                 ((ObjHdr *)fx)->kind = 0x1C;
                 fx->f3 = 4;
-                fx->f0C = child[1]; /* PS1-layout: byte +1 of the child object stored in the word at 0x5C + 4 * i: ObjHdr pad1, unnamed */
+                fx->f0C = child[1]; /* PS1-layout: pool ID of the child object stored in the word at 0x5C + 4 * i */
                 fx->f0D = i;
                 fx->f0E = 0;
             }
@@ -761,7 +761,7 @@ void func_80101954(StgRec *rec) {
                 ((ObjHdr *)fx)->flag = 1;
                 ((ObjHdr *)fx)->kind = 0x1C;
                 fx->f3 = 4;
-                fx->f0C = child[1]; /* PS1-layout: byte +1 of the child object stored in the word at 0x5C + 4 * i: ObjHdr pad1, unnamed */
+                fx->f0C = child[1]; /* PS1-layout: pool ID of the child object stored in the word at 0x5C + 4 * i */
                 fx->f0D = i;
                 fx->f0E = 1;
             }
@@ -826,7 +826,7 @@ void MainGate_cue_20_spawn_flash_effect(StgRec *rec) {
             ((ObjHdr *)fx)->flag = 1;
             ((ObjHdr *)fx)->kind = 0x1C;
             fx->f3 = 2;
-            fx->f0C = source_actor[1]; /* PS1-layout: byte +1 of the object at f24 (ObjHdr pad1, unnamed) */
+            fx->f0C = source_actor[1]; /* PS1-layout: pool ID of the object at f24 */
             fx->f0D = 1;
         }
     }
@@ -940,76 +940,71 @@ void MainGate_cue_group1_02_place_linked_actors(StgRec *scene) {
     }
 }
 
-/* When f10 == 0, for i = 0 to 3 and h = the object at the word 0x30 + 4 * i, makes three
- * func_80031618() objects (each when non-NULL, with f00 = 1, f02 = 0x1C, f0C = h->f01) with
- * f03 = 3 and f0D = 0, then f03 = 4, f0D = i and f0E = 0, then f03 = 4, f0D = i and f0E = 1;
- * then sets the StgMove at f28 to pos = (0x227, -1, -0x15A) with rot.y = 0x4AA and the StgMove
- * at f2C to pos = (0x182, -1, -0x300) with rot.y = 0x400; rot.x and rot.z = 0 in both. The fix
- * fields are (0x02270000, 0xFFFF0000, 0xFEA60000) for f28 and (0x01820000, 0xFFFF0000,
- * 0xFD000000) for f2C. Always calls St1a_draw_screen_flash(rec, 1) after the closing brace. */
-void func_80101E54(StgRec *rec) {
-    s32 i;
-    StgRec *h;
-    StgRec *o;
-    StgMove *m;
+/* On opening group 1 cue 3 entry, makes up to three effects for
+ * each of the four linked sources, then places the two linked actors.
+ * Draws the screen flash on every cue tick. */
+void MainGate_cue_group1_03_spawn_effects_and_place_actors(StgRec *scene) {
+    /* andi s0 with 0xFF at 0x80101F38 narrows the increment before the loop test.
+     * Widening to s32 changes 39 lines and reduces 424 B to 420 B. */
+    u8 source_index;
+    ObjHdr *source_actor;
+    StgFx *effect;
+    StgMove *motion;
 
-    if (rec->f10 == 0) {
-        i = 0;
-        do {
-            /* the (u8)i index and the (u8)i loop test below keep the original byte counter: without both casts 39 listing lines change */
-            h = PS1_P(StgRec, *(u32 *)((u8 *)rec + ((u32)(u8)i << 2) + 0x30)); /* PS1-layout */
-            o = (StgRec *)func_80031618();
-            if (o != NULL) {
-                o->f00 = 1;
-                o->f02 = 0x1C;
-                o->f03 = 3;
-                o->f0C = h->f01;
-                o->f0D = 0;
+    if (scene->f10 == 0) {
+        for (source_index = 0; source_index < 4; source_index++) {
+            source_actor = PS1_P(ObjHdr, ((MainGateOpeningCtl *)scene)->links[3 + source_index]);
+            effect = (StgFx *)func_80031618();
+            if (effect != NULL) {
+                ((ObjHdr *)effect)->flag = 1;
+                effect->f2 = 0x1C;
+                effect->f3 = 3;
+                effect->f0C = source_actor->pool_id;
+                effect->f0D = 0;
             }
-            o = (StgRec *)func_80031618();
-            if (o != NULL) {
-                o->f00 = 1;
-                o->f02 = 0x1C;
-                o->f03 = 4;
-                o->f0C = h->f01;
-                o->f0D = i;
-                o->f0E = 0;
+            effect = (StgFx *)func_80031618();
+            if (effect != NULL) {
+                ((ObjHdr *)effect)->flag = 1;
+                effect->f2 = 0x1C;
+                effect->f3 = 4;
+                effect->f0C = source_actor->pool_id;
+                effect->f0D = source_index;
+                effect->f0E = 0;
             }
-            o = (StgRec *)func_80031618();
-            if (o != NULL) {
-                o->f00 = 1;
-                o->f02 = 0x1C;
-                o->f03 = 4;
-                o->f0C = h->f01;
-                o->f0D = i;
-                o->f0E = 1;
+            effect = (StgFx *)func_80031618();
+            if (effect != NULL) {
+                ((ObjHdr *)effect)->flag = 1;
+                effect->f2 = 0x1C;
+                effect->f3 = 4;
+                effect->f0C = source_actor->pool_id;
+                effect->f0D = source_index;
+                effect->f0E = 1;
             }
-            i++;
-        } while ((u8)i < 4); /* NEEDED: no cast: 3 lines, 420 vs 424 B. */
+        }
         /* rotation stores in z, x, y order: swapping the two zero stores changes four lines across the two blocks */
-        m = (StgMove *)PS1_P(StgRec, rec->f28);
-        m->pos.x = 0x227;
-        m->pos.z = -0x15A;
-        m->fix.x = 0x02270000;
-        m->fix.z = (s32)0xFEA60000;
-        m->pos.y = -1;
-        m->fix.y = (s32)0xFFFF0000;
-        m->rot.z = 0;
-        m->rot.x = 0;
-        m->rot.y = 0x4AA;
+        motion = PS1_P(StgMove, scene->f28);
+        motion->pos.x = 0x227;
+        motion->pos.z = -0x15A;
+        motion->fix.x = 0x02270000;
+        motion->fix.z = (s32)0xFEA60000;
+        motion->pos.y = -1;
+        motion->fix.y = (s32)0xFFFF0000;
+        motion->rot.z = 0;
+        motion->rot.x = 0;
+        motion->rot.y = 0x4AA;
         /* the position and fixed-position stores interleave x, z, x, z, y, y and the rotation stores go z, x, y: normalising either changes six lines */
-        m = (StgMove *)PS1_P(StgRec, rec->f2C);
-        m->pos.x = 0x182;
-        m->pos.z = -0x300;
-        m->fix.x = 0x01820000;
-        m->fix.z = (s32)0xFD000000;
-        m->pos.y = -1;
-        m->fix.y = (s32)0xFFFF0000;
-        m->rot.z = 0;
-        m->rot.x = 0;
-        m->rot.y = 0x400;
+        motion = PS1_P(StgMove, scene->f2C);
+        motion->pos.x = 0x182;
+        motion->pos.z = -0x300;
+        motion->fix.x = 0x01820000;
+        motion->fix.z = (s32)0xFD000000;
+        motion->pos.y = -1;
+        motion->fix.y = (s32)0xFFFF0000;
+        motion->rot.z = 0;
+        motion->rot.x = 0;
+        motion->rot.y = 0x400;
     }
-    St1a_draw_screen_flash(PS1_A(rec), 1);
+    St1a_draw_screen_flash(PS1_A(scene), 1);
 }
 
 /* Draws flash mode one while the cue is younger than 0x55 frames. */
