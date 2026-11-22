@@ -13,9 +13,9 @@ Step 0: all 25 famport3 ranked bodies remeasured with `tools/diff.py FUNC --unit
 | `func_80106D00` | st11 | 29 | 244/260 | `st0a:func_8010B444`, `st0c:func_801083C4`, `st10:func_801080E8`, `st11:func_80106D00` | famport1..3: Effects; see prior retry notes below |
 | `func_801083C4` | st0c | 30 | 244/260 | `st0a:func_8010B444`, `st0c:func_801083C4`, `st10:func_801080E8`, `st11:func_80106D00` | famport1..3: Effects; see prior retry notes below |
 | `func_801080E8` | st10 | 30 | 244/260 | `st0a:func_8010B444`, `st0c:func_801083C4`, `st10:func_801080E8`, `st11:func_80106D00` | famport1..3: Effects; see prior retry notes below |
-| `func_80107C1C` | st0c | 38 | 368/316 | `st0a:func_8010AC9C`, `st0c:func_80107C1C`, `st10:func_80107940`, `st11:func_80106558` | famport1..3: Actor init; see prior retry notes below |
-| `func_80107940` | st10 | 38 | 368/316 | `st0a:func_8010AC9C`, `st0c:func_80107C1C`, `st10:func_80107940`, `st11:func_80106558` | famport1..3: Actor init; see prior retry notes below |
-| `func_80106558` | st11 | 38 | 368/316 | `st0a:func_8010AC9C`, `st0c:func_80107C1C`, `st10:func_80107940`, `st11:func_80106558` | famport1..3: Actor init; see prior retry notes below |
+| `func_80107C1C` | st0c | 38 | 368/316 | `st0a:func_8010AC9C`, `st0c:Stg_shooter_init`, `st10:Stg_shooter_init`, `st11:Stg_shooter_init` | famport1..3: Actor init; see prior retry notes below |
+| `func_80107940` | st10 | 38 | 368/316 | `st0a:func_8010AC9C`, `st0c:Stg_shooter_init`, `st10:Stg_shooter_init`, `st11:Stg_shooter_init` | famport1..3: Actor init; see prior retry notes below |
+| `func_80106558` | st11 | 38 | 368/316 | `st0a:func_8010AC9C`, `st0c:Stg_shooter_init`, `st10:Stg_shooter_init`, `st11:Stg_shooter_init` | famport1..3: Actor init; see prior retry notes below |
 | `func_8010B6E8` | st0d | 90 | 492/660 | `st0b:func_80115BCC`, `st0d:func_8010B6E8` | famport1..3: Vector packet; see prior retry notes below |
 | `func_801084C8` | st0c | 109 | 512/456 | `st0a:func_8010B548`, `st0c:func_801084C8`, `st10:func_801081EC`, `st11:func_80106E04` | famport1..3: Pitch; see prior retry notes below |
 | `func_801081EC` | st10 | 109 | 512/456 | `st0a:func_8010B548`, `st0c:func_801084C8`, `st10:func_801081EC`, `st11:func_80106E04` | famport1..3: Pitch; see prior retry notes below |

@@ -100,7 +100,7 @@ or ported because no form became MATCHING. Other pool functions have no family r
 | 552 | st05:Stg_wander_pick | st03:Stg_wander_pick, st04:Stg_wander_pick, st06:Stg_wander_pick, st08:Stg_wander_pick, st12:Stg_wander_pick |
 | 716 | st0a:func_8010B0A8 | st0c:func_80108028, st10:func_80107D4C, st11:func_80106964 |
 | 456 | st0a:func_8010B548 | st0c:func_801084C8, st10:func_801081EC, st11:func_80106E04 |
-| 316 | st0a:func_8010AC9C | st0c:func_80107C1C, st10:func_80107940, st11:func_80106558 |
+| 316 | st0a:func_8010AC9C | st0c:Stg_shooter_init, st10:Stg_shooter_init, st11:Stg_shooter_init |
 
 ## Disposition
 
