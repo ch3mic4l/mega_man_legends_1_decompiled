@@ -5299,3 +5299,5 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st1d 0x80107788` | `Stg_actor_with_children_frame` (was `func_80107788`) | func | m7-stgpair2 r1: as the st09 row (identical 872 B asm) |
 | `st09 0x801076FC` | `Stg_actor_with_children_step` (was `func_801076FC`) | func | m7-stgpair2 r1: behaviour: slot 1 of the actor-with-children mode table (st09 D_8011DF0C, st1d D_80114C7C): `Stg_actor_damage_take` on group flag 2, then the f09 table (st09 D_8011DF18, st1d D_80114C88), a +0x332 countdown and func_80051B68(3, -1, 0) |
 | `st1d 0x80107EB8` | `Stg_actor_with_children_step` (was `func_80107EB8`) | func | m7-stgpair2 r1: as the st09 row (identical 160 B asm) |
+| `st09 0x8010779C` | `Stg_actor_with_children_release` (was `func_8010779C`) | func | m7-stgpair2 r1: behaviour: slot 2 of the actor-with-children mode table (st09 D_8011DF0C, st1d D_80114C7C): frees the record (func_80031824) and, by the f0F masks 0x40 and 0x02, the children Stg_init_actor_with_children took |
+| `st1d 0x80107F58` | `Stg_actor_with_children_release` (was `func_80107F58`) | func | m7-stgpair2 r1: as the st09 row (identical 140 B asm) |

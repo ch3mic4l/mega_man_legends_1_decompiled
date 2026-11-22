@@ -948,8 +948,10 @@ void Stg_actor_with_children_step(StgRec *rec) {
     }
 }
 
-/* Calls func_80031824(rec). If f0F lacks mask 0x40: func_80031988 on the records at the words +0x378 and +0x37C; if f0F also lacks mask 2: func_80031824 on the record at the word +0x374, then func_80031988 on those at +0x380 and +0x384. */
-void func_80107F58(StgRec *rec) {
+/* Mode slot 2 of the actor with children (st1d D_80114C7C): hands the record back to the actor pool (func_80031824) and, unless
+ * f0F mask 0x40, its children at +0x378 and +0x37C (func_80031988); with f0F mask 0x02 also clear, the linked record at +0x374
+ * (func_80031824) and the children at +0x380 and +0x384. */
+void Stg_actor_with_children_release(StgRec *rec) {
     func_80031824((u8 *)rec);
     if (!(rec->f0F & 0x40)) {
         func_80031988(PS1_P(u8, *(u32 *)((u8 *)rec + 0x378))); /* PS1-layout: a word over f378 and f37A */
