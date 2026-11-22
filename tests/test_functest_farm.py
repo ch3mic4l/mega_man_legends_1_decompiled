@@ -1975,3 +1975,10 @@ class Clock:
                 clock.t += s
         monkeypatch.setattr(ff.Remote, "farm", farm)
         monkeypatch.setattr(ff, "time", FakeTime())
+
+
+def test_ninjas_lock_file_is_ignored():
+    """m7-farmid1fix2: ninja keeps .ninja_lock in the repo root while it builds; the link step's build_rev.py (--untracked-files=all) saw it as an
+    untracked input, so every real build read +dirty."""
+    r = subprocess.run(["git", "-C", str(ROOT), "check-ignore", "-q", ".ninja_lock"])
+    assert r.returncode == 0
