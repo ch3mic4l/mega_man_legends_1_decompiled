@@ -1446,7 +1446,7 @@ extern const St05Hit4 D_801004E0; /* four zero bytes of .rodata, also copied by 
 /* Picks an eligible route link using the movement mode and player bearing.
  * Clears the temporary blocked-direction mask and returns 4 if no link qualifies. */
 s32 St05_select_actor_exit_direction(StgRec *obj) {
-    St05Hit4 hit4 = D_801004E0;
+    St05Hit4 eligible_exits = D_801004E0;
     u8 *sub = (u8 *)obj + 0x308; /* PS1-layout: sub-record at +0x308 */
     s16 eligible_count; /* eligible_count, direction and exit_index stay s16: widening any of them to s32 changes the code (25, 39 and 10 listing lines) */
     s16 direction; /* asm: `sll v1,a1,16; sra a0,v1,16` narrows the counter (a1/a0) that an addiu steps */
@@ -1457,7 +1457,7 @@ s32 St05_select_actor_exit_direction(StgRec *obj) {
         u32 player_direction = (u32)((func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) + 0x200) & 0xFFF) >> 0xA;
         exit_id = (PS1_P(s8, obj->f340) + player_direction)[0xC]; /* PS1-layout: byte +0xC of the descriptor */
         if (exit_id != -1 && *(s8 *)((u8 *)obj + 0x351) != exit_id && !(*(u16 *)((u8 *)obj + 0x358) & (0x8000 >> player_direction))) { /* PS1-layout */
-            hit4.b[player_direction] = 1;
+            eligible_exits.b[player_direction] = 1;
             eligible_count = 1;
             goto clear_flags; /* the shared tail: skip the scan */
         }
@@ -1469,7 +1469,7 @@ s32 St05_select_actor_exit_direction(StgRec *obj) {
         if (exit_id != -1) {
             if ((s8)sub[0x49] != exit_id) { /* PS1-layout */
                 if (!(*(u16 *)(sub + 0x50) & (0x8000 >> direction))) { /* PS1-layout */
-                    hit4.b[direction] = 1;
+                    eligible_exits.b[direction] = 1;
                     eligible_count++;
                 }
             }
@@ -1477,9 +1477,9 @@ s32 St05_select_actor_exit_direction(StgRec *obj) {
         direction++;
     } while (direction < 4);
     if (obj->f03 == 0) {
-        u8 *p = &hit4.b[(u32)((func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) + 0x200) & 0xFFF) >> 0xA];
-        if (*p != 0 && eligible_count >= 2) {
-            *p = 0;
+        u8 *player_exit = &eligible_exits.b[(u32)((func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) + 0x200) & 0xFFF) >> 0xA];
+        if (*player_exit != 0 && eligible_count >= 2) {
+            *player_exit = 0;
             eligible_count--;
         }
     }
@@ -1491,7 +1491,7 @@ clear_flags:
     exit_index = (s32)(*(u16 *)(sub + 2) & 3) % eligible_count; /* PS1-layout */
     eligible_count = 0;
     for (direction = 0; direction < 4; direction++) {
-        eligible_count += hit4.b[direction];
+        eligible_count += eligible_exits.b[direction];
         if (exit_index < eligible_count) {
             break;
         }
@@ -1503,44 +1503,44 @@ clear_flags:
  * The low seed bits choose among them. Returns 4 if the current
  * direction has no link or neither adjacent exit is usable. */
 s16 St05_select_adjacent_route_exit(StgRec *actor) {
-    St05Hit4 hit4 = D_801004E0;
-    s16 n; /* n, i, sum and mod stay s16: widening any of them changes the code (9, 19, 6 and 17 listing lines) */
-    s16 i; /* asm: `sll v0,a1,16; sra v1,v0,16` narrows the counter (a1/v1) that an addiu steps */
-    s16 sum;
-    s16 mod;
-    u32 k;
-    u32 k2; /* a second local for the +1 neighbour: sharing k gives it a0 instead of v1 (3 lines) */
-    s8 *d; /* the descriptor table, loaded before the f352 read for the last test; the plain expression loads f352 first (9 lines) */
+    St05Hit4 eligible_exits = D_801004E0;
+    s16 eligible_count; /* eligible_count, direction, scanned_count and exit_index stay s16: widening any of them changes the code (9, 19, 6 and 17 listing lines) */
+    s16 direction; /* asm: `sll v0,a1,16; sra v1,v0,16` narrows the counter (a1/v1) that an addiu steps */
+    s16 scanned_count;
+    s16 exit_index;
+    u32 previous_direction;
+    u32 next_direction; /* a second local for the +1 neighbour: sharing previous_direction gives it a0 instead of v1 (3 lines) */
+    s8 *descriptor; /* the descriptor table, loaded before the f352 read for the last test; the plain expression loads f352 first (9 lines) */
 
-    k = (*(s8 *)&actor->f352 - 1) & 3;
-    n = 0;
+    previous_direction = (*(s8 *)&actor->f352 - 1) & 3;
+    eligible_count = 0;
     /* f340 and f352 are read afresh in each test: caching f340 in a local changes 19 lines and shrinks the function from 348 to 344 bytes */
-    if ((PS1_P(s8, actor->f340) + k)[0xC] != -1) { /* PS1-layout: byte +0xC of the descriptor */
-        hit4.b[k] = 1;
-        n = 1;
+    if ((PS1_P(s8, actor->f340) + previous_direction)[0xC] != -1) { /* PS1-layout: byte +0xC of the descriptor */
+        eligible_exits.b[previous_direction] = 1;
+        eligible_count = 1;
     }
-    k2 = (*(s8 *)&actor->f352 + 1) & 3;
-    if ((PS1_P(s8, actor->f340) + k2)[0xC] != -1) { /* PS1-layout */
-        hit4.b[k2] = 1;
-        n += 1;
+    next_direction = (*(s8 *)&actor->f352 + 1) & 3;
+    if ((PS1_P(s8, actor->f340) + next_direction)[0xC] != -1) { /* PS1-layout */
+        eligible_exits.b[next_direction] = 1;
+        eligible_count += 1;
     }
-    d = PS1_P(s8, actor->f340);
-    d += *(s8 *)&actor->f352;
-    if (d[0xC] == -1) { /* PS1-layout: the low byte of f352 indexes the descriptor table */
+    descriptor = PS1_P(s8, actor->f340);
+    descriptor += *(s8 *)&actor->f352;
+    if (descriptor[0xC] == -1) { /* PS1-layout: the low byte of f352 indexes the descriptor table */
         return 4;
     }
-    if (n == 0) { /* split from the test above: one return per arm, as in the asm */
+    if (eligible_count == 0) { /* split from the test above: one return per arm, as in the asm */
         return 4;
     }
-    sum = 0;
-    mod = (actor->f30A & 3) % n;
-    for (i = 0; i < 4; i++) {
-        sum = sum + hit4.b[i];
-        if (mod < sum) {
+    scanned_count = 0;
+    exit_index = (actor->f30A & 3) % eligible_count;
+    for (direction = 0; direction < 4; direction++) {
+        scanned_count = scanned_count + eligible_exits.b[direction];
+        if (exit_index < scanned_count) {
             break;
         }
     }
-    return i;
+    return direction;
 }
 
 /* The hit reaction of a stage object with the sub-record at +0x308 (called by func_801143D8 while bit 1 of the sub-record's flags is set). The word at +0x31C is the hit it took: the low
