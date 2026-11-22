@@ -75,7 +75,7 @@ void Shl04_update_follow(StgRec *rec) {
     rec->pos.y = follow_y + (follow_y - obj->y) * 4;
     follow_z = obj->outz;
     rec->pos.z = follow_z + (follow_z - obj->z) * 4;
-    if (Contact_probe_damage_and_resolve((u8 *)rec, 0x80) != 0) {
+    if (func_80037694((u8 *)rec, 0x80) != 0) {
         func_800D8ADC(rec, 1);
         func_8001A008(0x125, 0, 0);
     }

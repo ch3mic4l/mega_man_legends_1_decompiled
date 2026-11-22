@@ -7220,7 +7220,7 @@ void Stg_shot_init(StgRec *shot) {
 }
 
 /* Per-frame step of an aimed shot (shl_02's Shl_update_aimed_shot is the same code).
- * Step of the shot: if Contact_probe_damage_and_resolve(rec, 0) is not 0 or f7C is not 0, frees the record (func_800318D8 when the mask 0x40 of f03 is set, else Pool_defer_child_effect_free)
+ * Step of the shot: if func_80037694(rec, 0) is not 0 or f7C is not 0, frees the record (func_800318D8 when the mask 0x40 of f03 is set, else Pool_defer_child_effect_free)
  * and spawns the end effect (Stg_shot_fx_spawn with 1). Otherwise saves the fixed-point words 0x1C..0x28 at 0x34..0x40 and the position at +0x2C and, when the
  * counter f0B (post-decremented) was not 0, adds the velocity f44/f46/f48 shifted left by 8 to the words f1C/f20/f24, copies their high halves into pos and
  * fAC/fAE/fB0 and re-registers the record (Stg_near_obj_register). When the counter was 0 it frees the record as above. */
@@ -7229,7 +7229,7 @@ void Stg_update_aimed_shot(StgRec *r) {
     u32 y;
     u32 z;
 
-    if ((Contact_probe_damage_and_resolve((u8 *)r, 0) != 0) || (r->f7C != 0)) {
+    if ((func_80037694((u8 *)r, 0) != 0) || (r->f7C != 0)) {
         if (r->f03 & 0x40) {
             func_800318D8((u8 *)r);
         } else {

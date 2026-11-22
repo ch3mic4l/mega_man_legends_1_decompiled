@@ -131,7 +131,7 @@ void Shl06_update_shot(StgHdlRec *header) {
     StgRec *shot = (StgRec *)header;
     u32 x, y, z;
 
-    if (Contact_probe_damage_and_resolve((u8 *)shot, 0x20) != 0 || shot->f7C != 0) {
+    if (func_80037694((u8 *)shot, 0x20) != 0 || shot->f7C != 0) {
         Shl06_spawn_impact(shot);
         Pool_defer_child_effect_free((u8 *)shot);
         return;

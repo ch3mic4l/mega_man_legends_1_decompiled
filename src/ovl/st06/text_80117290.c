@@ -2090,7 +2090,7 @@ void Stg_homing_shot_step(StgRec *proj) {
     u32 hy;
     u32 hz;
 
-    hit = Contact_probe_damage_and_resolve((u8 *)proj, D_8012B0FA[proj->f03 * 0x2C]);
+    hit = func_80037694((u8 *)proj, D_8012B0FA[proj->f03 * 0x2C]);
     if (hit != 0) {
         if (hit != 0x7FFF) {
             goto done;

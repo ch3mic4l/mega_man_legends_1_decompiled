@@ -3027,7 +3027,7 @@ void func_80111FF4(StgRec *rec) {
     rec->f0F = 0;
 }
 
-/* Per frame: when Contact_probe_damage_and_resolve(rec, 0) != 0, or f0F + 1 (stored back into f0F; compared as s8) ==
+/* Per frame: when func_80037694(rec, 0) != 0, or f0F + 1 (stored back into f0F; compared as s8) ==
  * 0x40, func_800318D8(rec) and return. Otherwise n = (s8)f0F: fB4 = 0x02808080 when n < 0x30, else
  * with c = (-0x80 - (n - 0x30) * 8) & 0xFF, fB4 = 0x02000000 + (c << 16) + (c << 8) + c. rot =
  * ((f64 + 0x400) & 0xFFF, f66 & 0xFFF, 0) goes through RotMatrixYXZ into the matrix at +0x8C;
@@ -3043,7 +3043,7 @@ void func_801121D0(StgRec *r) {
     u8 *q = (u8 *)r + 0x88; /* PS1-layout; the sub-record the position is also copied into (the original keeps its address in a register) */
     u8 n;
 
-    if (Contact_probe_damage_and_resolve((u8 *)r, 0) != 0 || (n = r->f0F + 1, r->f0F = n, (s8)n == 0x40)) {
+    if (func_80037694((u8 *)r, 0) != 0 || (n = r->f0F + 1, r->f0F = n, (s8)n == 0x40)) {
         func_800318D8((u8 *)r);
         return;
     }

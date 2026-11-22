@@ -126,7 +126,7 @@ void Shl03_update_shot(u8 *record) {
     u32 x, y, z;
     s32 previous_age;
 
-    if (Contact_probe_damage_and_resolve(record, 0x20) != 0 || shot->f7C != 0) {
+    if (func_80037694(record, 0x20) != 0 || shot->f7C != 0) {
         Shl03_spawn_impact(record);
         func_800398F8(0x14, 0x64, 0xFA0, ((ShlFlightHead *)record)->position.coords); /* a real s16[4]: the callee indexes pos[1] and pos[2] */
         Pool_defer_child_effect_free(record);

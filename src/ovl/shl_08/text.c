@@ -102,7 +102,7 @@ void Shl08_draw_trail(StgRec *rec);
 extern s8 D_800B56E6;
 extern u16 Shl08_speed_scales[];
 
-/* Per frame. When Contact_probe_damage_and_resolve(rec, 0x20) is nonzero or f7C is nonzero: Pool_defer_child_effect_free(rec),
+/* Per frame. When func_80037694(rec, 0x20) is nonzero or f7C is nonzero: Pool_defer_child_effect_free(rec),
  * Nearobj_mask_clear(f0D) if f03 >= 0x80, then Shl08_spawn_impact(rec) (no return; execution
  * continues). Then fix2/pos2 = fix/pos and the history slots at +0xD4..+0xEC shift by one (each
  * copied from the one before it, +0xD4 = pos). If f0B (post-decrement) was nonzero: when f03 >=
@@ -126,7 +126,7 @@ void Shl08_update_homing_shot(StgRec *rec) {
     s32 scale;
     u32 pos_x, pos_y, pos_z; /* each loaded halfword is held for both of its stores: re-reading pos.x costs an extra load */
 
-    if (Contact_probe_damage_and_resolve((u8 *)rec, 0x20) != 0 || rec->f7C != 0) {
+    if (func_80037694((u8 *)rec, 0x20) != 0 || rec->f7C != 0) {
         Pool_defer_child_effect_free((u8 *)rec);
         if (rec->f03 >= 0x80) {
             Nearobj_mask_clear(rec->f0D);
