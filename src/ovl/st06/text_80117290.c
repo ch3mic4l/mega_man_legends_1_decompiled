@@ -2347,8 +2347,10 @@ void Stg_track_actor_init(StgRec *rec) {
     rec->f08++;
 }
 
-/* Record +0x2C = the 8 bytes at +0x14, fix2 = fix, f40 = f28, +0x5C = the 8 bytes at +0x54, f58 = f54 = 0; calls the handler D_8012B684[f09](r, f28). pos.y = Map_ground_height(&pos); func_8011CEB4(r, 0x100); fix.y = pos.y << 16; +0xAC = the 8 bytes at +0x14; RotMatrixYXZ of the vector at +0x54 into the matrix at +0x8C, then ScaleMatrix(matrix, (0x200, 0x200, 0x200)); func_80051B68(r, 1, -1, 0x01000008). */
-void func_8011C478(StgRec *r) {
+/* Slot 1 of the track actor's f08 table, every frame: saves the motion block, runs the f09 step (select the next cell, move along it,
+ * turn at its corner), sets pos.y from the ground and tilts to it (Stg_track_actor_tilt_to_ground), copies the position to +0xAC,
+ * rebuilds the rotation matrix at +0x8C and queues the hit test (func_80051B68). */
+void Stg_track_actor_step(StgRec *rec) {
     VECTOR scale;
     MATRIX *mtx;
     u32 saved_f28;
@@ -2356,30 +2358,30 @@ void func_8011C478(StgRec *r) {
     s32 fy;
     s32 fz;
 
-    *(Bytes8 *)((u8 *)r + 0x2C) = *(Bytes8 *)((u8 *)r + 0x14); /* PS1-layout */
-    fx = ((StgMove *)r)->fix.x;
-    fy = ((StgMove *)r)->fix.y;
-    fz = ((StgMove *)r)->fix.z;
-    saved_f28 = r->f28;
-    ((StgMove *)r)->fix2.x = fx;
-    ((StgMove *)r)->fix2.y = fy;
-    ((StgMove *)r)->fix2.z = fz;
-    r->f40 = saved_f28;
-    *(Bytes8 *)((u8 *)r + 0x5C) = *(Bytes8 *)((u8 *)r + 0x54); /* PS1-layout */
-    r->f58 = 0;
-    r->f54 = 0;
-    PS1_FN(StgFnPA, D_8012B684[r->f09])(r, saved_f28);
-    ((StgMove *)r)->pos.y = Map_ground_height((s16 *)((u8 *)r + 0x14)); /* PS1-layout */
-    func_8011CEB4(r, 0x100);
-    mtx = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
-    ((StgMove *)r)->fix.y = (s32)((u32)((StgMove *)r)->pos.y << 16);
-    *(Bytes8 *)((u8 *)r + 0xAC) = *(Bytes8 *)((u8 *)r + 0x14); /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)r + 0x54), mtx); /* PS1-layout */
+    *(Bytes8 *)((u8 *)rec + 0x2C) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
+    fx = ((StgMove *)rec)->fix.x;
+    fy = ((StgMove *)rec)->fix.y;
+    fz = ((StgMove *)rec)->fix.z;
+    saved_f28 = rec->f28;
+    ((StgMove *)rec)->fix2.x = fx;
+    ((StgMove *)rec)->fix2.y = fy;
+    ((StgMove *)rec)->fix2.z = fz;
+    rec->f40 = saved_f28;
+    *(Bytes8 *)((u8 *)rec + 0x5C) = *(Bytes8 *)((u8 *)rec + 0x54); /* PS1-layout */
+    rec->f58 = 0;
+    rec->f54 = 0;
+    PS1_FN(StgFnPA, D_8012B684[rec->f09])(rec, saved_f28);
+    ((StgMove *)rec)->pos.y = Map_ground_height((s16 *)((u8 *)rec + 0x14)); /* PS1-layout */
+    func_8011CEB4(rec, 0x100);
+    mtx = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
+    ((StgMove *)rec)->fix.y = (s32)((u32)((StgMove *)rec)->pos.y << 16);
+    *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)rec + 0x54), mtx); /* PS1-layout */
     scale.vx = 0x200;
     scale.vy = 0x200;
     scale.vz = 0x200;
     ScaleMatrix(mtx, &scale);
-    func_80051B68((u8 *)r, 1, -1, 0x01000008U);
+    func_80051B68((u8 *)rec, 1, -1, 0x01000008U);
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */

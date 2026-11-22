@@ -274,7 +274,7 @@ void func_80109710(ObjHdr *arg0);
 void func_8010A418(StgRec *, s32);
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_80113FD4[];
-void func_801099DC(StgRec *arg0);
+void Stg_track_actor_step(StgRec *arg0);
 void func_80109B1C(StgRec *arg0);
 void func_80109B3C(StgRec *arg0);
 extern u8 D_80113FEC[];
