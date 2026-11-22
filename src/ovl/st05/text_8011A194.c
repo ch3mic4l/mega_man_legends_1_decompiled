@@ -4184,10 +4184,10 @@ void func_80120E94(StgRec *obj) {}
 
 void Stg_cell_select_next(StgRec *);
 
-/* Calls Stg_cell_select_next() and adds 1 to f09. */
-void func_80120E9C(StgRec *obj) {
-    Stg_cell_select_next(obj);
-    obj->f09 = obj->f09 + 1;
+/* Track actor step 0: takes the next cell of its track (Stg_cell_select_next) and goes to step 1 (Stg_track_actor_move). */
+void Stg_track_actor_select_cell(StgRec *rec) {
+    Stg_cell_select_next(rec);
+    rec->f09 = rec->f09 + 1;
 }
 
 s32 Stg_route_check_entry(u8 *);

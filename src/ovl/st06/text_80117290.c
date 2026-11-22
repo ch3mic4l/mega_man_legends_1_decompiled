@@ -2392,8 +2392,8 @@ void func_8011C5B8(StgRec *rec) {
 /* Empty: the body does nothing. */
 void func_8011C5D8(StgRec *r) {}
 
-/* Selects the next cell for this record, then advances its phase byte f09. */
-void func_8011C5E0(StgRec *rec, u32 dispatch_arg) {
+/* Track actor step 0: takes the next cell of its track (Stg_cell_select_next) and goes to step 1 (Stg_track_actor_move). */
+void Stg_track_actor_select_cell(StgRec *rec, u32 dispatch_arg) {
     Stg_cell_select_next(rec);
     rec->f09 = rec->f09 + 1;
 }

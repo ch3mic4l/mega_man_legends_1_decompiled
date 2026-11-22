@@ -6226,3 +6226,6 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st05 0x80120ED4` | `Stg_track_actor_move` (was `func_80120ED4`) | func | m7-stgpair4 r1: behaviour: f09 step 1 of st05 D_80132134: `Stg_route_update_speed`; the low half of `Stg_route_check_entry` 0 gives func_8002FEA4(rec, f44, 0, 0); else f09 = 2, fDE += (f44 * 3) >> 5, `Stg_track_place_record` |
 | `st06 0x8011C618` | `Stg_track_actor_move` (was `func_8011C618`) | func | m7-stgpair4 r1: as the st05 row (identical 124 B asm) |
 | `st08 0x80109B7C` | `Stg_track_actor_move` (was `func_80109B7C`) | func | m7-stgpair4 r1: as the st05 row (identical 124 B asm) |
+| `st05 0x80120E9C` | `Stg_track_actor_select_cell` (was `func_80120E9C`) | func | m7-stgpair4 r1: behaviour: f09 step 0 of st05 D_80132134: `Stg_cell_select_next`, f09 + 1 |
+| `st06 0x8011C5E0` | `Stg_track_actor_select_cell` (was `func_8011C5E0`) | func | m7-stgpair4 r1: as the st05 row (identical 56 B asm) |
+| `st08 0x80109B44` | `Stg_track_actor_select_cell` (was `func_80109B44`) | func | m7-stgpair4 r1: as the st05 row (identical 56 B asm) |

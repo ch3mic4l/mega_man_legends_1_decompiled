@@ -173,3 +173,4 @@ Stg_track_actor_step = 0x801099DC; // type:func
 Stg_track_actor_turn_corner = 0x80109BF8; // type:func
 Stg_track_actor_tilt_to_ground = 0x8010A418; // type:func
 Stg_track_actor_move = 0x80109B7C; // type:func
+Stg_track_actor_select_cell = 0x80109B44; // type:func

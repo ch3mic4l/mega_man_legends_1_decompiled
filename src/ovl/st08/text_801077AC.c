@@ -1468,10 +1468,10 @@ void func_80109B1C(StgRec *rec) {
 void func_80109B3C(StgRec *r) {}
 
 void Stg_cell_select_next(StgRec *);
-/* Calls Stg_cell_select_next(rec), then f09++. */
-void func_80109B44(StgRec *r, u32 unused) {
-    Stg_cell_select_next(r);
-    r->f09 = r->f09 + 1;
+/* Track actor step 0: takes the next cell of its track (Stg_cell_select_next) and goes to step 1 (Stg_track_actor_move). */
+void Stg_track_actor_select_cell(StgRec *rec, u32 unused) {
+    Stg_cell_select_next(rec);
+    rec->f09 = rec->f09 + 1;
 }
 
 void Stg_route_update_speed(u8 *);
