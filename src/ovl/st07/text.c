@@ -269,13 +269,10 @@ void func_8003697C(void);
 void Cd_enqueue_2(s32, s32, s32);
 void func_80039820(void);
 
-/* A title controller handler (entry 2 of D_80105B80, called by func_80100330), on the sub-state at +5: 0 waits for D_80098A72 to be 0,
- * then plays sound 0x56 (0x80), runs func_8003697C, queues Cd_enqueue_2(0, 1, 0) and goes to sub-state 1; every pass of 0 then runs
- * func_8001EC0C once bit 0 and not bit 7 of +0xA is set. 1 hands over to the game: sets D_800A395C, runs func_80039820, clears bit 7
- * of D_800C1B92, zeroes +0 and D_80098AA9, counts D_80098AA8 and starts the thread on Title_run_task (Thread_request_reopen). The relocation of
- * the last call names D_80013420 in the original; the function's name is used so the PC build passes a native function. */
-/* Waits for the fade, stops CD playback and starts Title_run_task after clearing the title flags. */
+/* D_80105B80[2] waits for the fade, stops CD playback and clears the title flags
+ * before reopening the thread on Title_run_task (D_80013420 in the linked call). */
 void Title_handoff_game_task(TitleCtl *title) {
+    /* Widening to u32 or s32 changes 14 lines and shrinks the function from 264 B to 256 B. */
     u8 title_flags;
 
     switch (title->sub) {
