@@ -964,8 +964,9 @@ void Stg_actor_with_children_release(StgRec *rec) {
     }
 }
 
-/* Sets f330 = 0, advances the halfword at +0x36E by 0x40 (mod 0x1000), sets pos.y = func_80048E6C(rec) and f20 = pos.y << 16. */
-void func_80107FE4(StgRec *rec) {
+/* State 0 of the actor with children's f09 table (st1d D_80114C88; run by Stg_actor_with_children_step): turns in place (the
+ * halfword +0x36E += 0x40, 12-bit), clears f330 and keeps the record at its ground height (func_80048E6C). */
+void Stg_actor_with_children_turn_in_place(StgRec *rec) {
     s32 ground_height;
 
     rec->f330 = 0;

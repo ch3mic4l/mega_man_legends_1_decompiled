@@ -96,3 +96,4 @@ Stg_obj_links_update = 0x80102F24; // type:func
 Stg_actor_with_children_frame = 0x80107788; // type:func
 Stg_actor_with_children_step = 0x80107EB8; // type:func
 Stg_actor_with_children_release = 0x80107F58; // type:func
+Stg_actor_with_children_turn_in_place = 0x80107FE4; // type:func
