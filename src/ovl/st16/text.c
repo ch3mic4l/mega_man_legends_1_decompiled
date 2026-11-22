@@ -435,7 +435,7 @@ void func_80100A74(StgStepHdl *unused) {}
 
 /* Gate on f10 == 0: the records at f24/f28/f2C: f24 gets f09 = 2, state 0 and flags 3, f28/f2C lose flag 2; then the player's flag 1 is cleared.
  * Native fixture: src/pc/functest/st16_Stg_switch_linked_records.c. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(D7, carry-temp): the Player_work pointer is formed at the top and used once after func_80100970 (D7, refused 2026-11-03), and t carries the f00 read across the f09 / state stores (carry-temp, refused 2026-11-02); functest st16_Stg_switch_linked_records */
 void Stg_switch_linked_records(StgStepHdl *h) {
     StgRec *rec = (StgRec *)h;
     StgRec *a;
@@ -459,9 +459,6 @@ void Stg_switch_linked_records(StgStepHdl *h) {
         pl->f00 &= 0xFE;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", Stg_switch_linked_records);
-#endif
 
 s32 Sce_flag_test(u32 n);
 
