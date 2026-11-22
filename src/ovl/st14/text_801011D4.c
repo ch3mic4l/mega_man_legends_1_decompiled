@@ -2763,15 +2763,16 @@ void func_80106418(u8 *record_bytes) {
 
 s32 Sce_flag_test(u32 n);
 
-/* Switch on state. 0: state = 1 (2 if f03 has mask 0x80); fAC = 0; the halfword at +0x32C = 0x1E; f330 = 0; f03 &= 0x7F; falls into 1.
- * 1: the halfword at +0x32C -= 1; when it goes below 0, the halfword at +0x328 |= 1.
- * 2: f328 |= 0x20. Then f09 = 3 and the halfword at +0xA = 0 when f03 has mask 0x20 and Sce_flag_test(the halfword at +0x362) != 0, or when f03 lacks mask 0x20 and (f80 <= 0x31FFFF or (the word at +0x33C & PSX_TAG_ADDR_MASK) != 0). */
-void func_80106438(StgRec *rec) {
-    s32 condition;
-    u32 remaining;
-    u16 *group_words;
+/* Mode 0 of the hopping +0x328 actor (entry 0 of its f09 table st14 D_80115A8C): the wait. State 0 picks state 2 when f03 has mask 0x80
+ * (clearing it), else 1, with the counter +0x32C = 0x1E. State 1 counts it down and sets group flag 1 ("mode done") once it is
+ * below 0. State 2 sets group flag 0x20 and wakes into mode 3 (Stg_actor_charge_at_player): with f03 mask 0x20 only once
+ * Sce_flag_test(f362) != 0; else at once when f80 <= 0x31FFFF, or on a hit (the low 24 bits of +0x33C nonzero). */
+void Stg_actor_wait_or_wake(StgRec *rec) {
+    s32 wake;
+    u32 count;
+    u16 *grp;
 
-    group_words = (u16 *)((u8 *)rec + 0x328); /* PS1-layout */
+    grp = (u16 *)((u8 *)rec + 0x328); /* PS1-layout */
     switch (rec->state) {
     case 0:
         rec->state = 1;
@@ -2784,23 +2785,23 @@ void func_80106438(StgRec *rec) {
         rec->f03 = (rec->f03 & 0x7F);
         /* fallthrough */
     case 1:
-        remaining = group_words[2] - 1;
-        group_words[2] = remaining;
-        if ((s16)remaining < 0) {
-            group_words[0] |= 1;
+        count = grp[2] - 1;
+        grp[2] = count;
+        if ((s16)count < 0) {
+            grp[0] |= 1;
             return;
         }
         return;
     case 2:
         rec->f328 |= 0x20;
         if (rec->f03 & 0x20) {
-            condition = Sce_flag_test((u32)(u16)rec->f362);
+            wake = Sce_flag_test((u32)(u16)rec->f362);
             goto block_15;
         }
         if ((u32)rec->f80 > 0x31FFFFU) {
-            condition = rec->f33C & PSX_TAG_ADDR_MASK;
+            wake = rec->f33C & PSX_TAG_ADDR_MASK;
 block_15:
-            if (condition != 0) {
+            if (wake != 0) {
                 goto block_16;
             }
         } else {

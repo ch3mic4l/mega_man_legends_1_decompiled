@@ -1943,48 +1943,51 @@ void func_80103A48(u8 *rec) {
 }
 
 s32 Sce_flag_test(u32 n);
-/* State machine on state. 0: state = 1 (2 if mask 0x80 of f03 is set), fAC = 0, f32C = 0x1E, f330 = 0, clears mask 0x80 of f03, and falls into 1 in the same call (also when state was set to 2). 1: counts the halfword at +0x32C down and sets mask 1 of the halfword at +0x328 once below 0. 2: sets mask 0x20 in f328; then sets f09 = 3 and clears the halfword at +0xA, except that with mask 0x20 of f03 set it needs Sce_flag_test(f362) != 0, and otherwise with f80 (as unsigned) > 0x31FFFF it needs the +0x33C count (f33C & PSX_TAG_ADDR_MASK) != 0 (with f80 not above that it sets them without a test). */
-void func_80103A68(StgRec *r) {
-    s32 ok;
-    u32 left;
+/* Mode 0 of the hopping +0x328 actor (entry 0 of its f09 table st09 D_8011DE48): the wait. State 0 picks state 2 when f03 has mask 0x80
+ * (clearing it), else 1, with the counter +0x32C = 0x1E. State 1 counts it down and sets group flag 1 ("mode done") once it is
+ * below 0. State 2 sets group flag 0x20 and wakes into mode 3 (Stg_actor_charge_at_player): with f03 mask 0x20 only once
+ * Sce_flag_test(f362) != 0; else at once when f80 <= 0x31FFFF, or on a hit (the low 24 bits of +0x33C nonzero). */
+void Stg_actor_wait_or_wake(StgRec *rec) {
+    s32 wake;
+    u32 count;
     u16 *grp;
 
-    grp = (u16 *)((u8 *)r + 0x328); /* PS1-layout */
-    switch (r->state) {
+    grp = (u16 *)((u8 *)rec + 0x328); /* PS1-layout */
+    switch (rec->state) {
     case 0:
-        r->state = 1;
-        if (r->f03 & 0x80) {
-            r->state = 2;
+        rec->state = 1;
+        if (rec->f03 & 0x80) {
+            rec->state = 2;
         }
-        r->fAC = 0;
-        r->f32C = 0x1E;
-        r->f330 = 0;
-        r->f03 = (r->f03 & 0x7F);
+        rec->fAC = 0;
+        rec->f32C = 0x1E;
+        rec->f330 = 0;
+        rec->f03 = (rec->f03 & 0x7F);
         /* fallthrough */
     case 1:
-        left = grp[2] - 1;
-        grp[2] = left;
-        if ((s16)left < 0) {
+        count = grp[2] - 1;
+        grp[2] = count;
+        if ((s16)count < 0) {
             grp[0] |= 1;
             return;
         }
         return;
     case 2:
-        r->f328 |= 0x20;
-        if (r->f03 & 0x20) {
-            ok = Sce_flag_test((u32)(u16)r->f362);
+        rec->f328 |= 0x20;
+        if (rec->f03 & 0x20) {
+            wake = Sce_flag_test((u32)(u16)rec->f362);
             goto block_15;
         }
-        if ((u32)r->f80 > 0x31FFFFU) {
-            ok = r->f33C & PSX_TAG_ADDR_MASK;
+        if ((u32)rec->f80 > 0x31FFFFU) {
+            wake = rec->f33C & PSX_TAG_ADDR_MASK;
 block_15:
-            if (ok != 0) {
+            if (wake != 0) {
                 goto block_16;
             }
         } else {
 block_16:
-            r->f09 = 3;
-            *(u16 *)((u8 *)r + 0x0A) = 0; /* PS1-layout */
+            rec->f09 = 3;
+            *(u16 *)((u8 *)rec + 0x0A) = 0; /* PS1-layout */
         }
         break;
     }
