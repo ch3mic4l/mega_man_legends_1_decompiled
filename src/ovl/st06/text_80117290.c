@@ -1765,14 +1765,15 @@ void func_8011AD50(ObjHdr *hdr) {
 
 extern s32 D_8012BB18;
 
-/* key = func_8003AC24(0x200000); D_8012BB18 = 0, f1C = key, f08 += 1. */
-void func_8011AD8C(StgRec *r) {
-    s32 key;
+/* Resolves HED key 0x200000 to its model node and resets the texture
+ * scroll counter before advancing to the U scroll step. */
+void St06_init_texture_u_scroll(StgRec *rec) {
+    s32 node;
 
-    key = func_8003AC24(0x200000);
+    node = func_8003AC24(0x200000);
     D_8012BB18 = 0;
-    r->f1C = key;
-    r->f08++;
+    rec->f1C = node;
+    rec->f08++;
 }
 
 s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);

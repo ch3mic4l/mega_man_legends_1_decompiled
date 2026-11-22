@@ -54,25 +54,25 @@ void Map_overlay_select_stage_row(s32);
 void func_80106B28(void);
 s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
-void func_80100B5C(TitleCtl *arg0);
+void Title_step_linked_actor_modes(TitleCtl *controller);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
 void func_80100D90(TitleCtl *h);
 void func_8003187C(u8 *rec);
-void func_801011A0(TitleCtl *h);
+void Title_open_message_05_and_release_actor(TitleCtl *h);
 void func_80101220(TitleCtl *arg0);
-void func_80101228(TitleCtl *h);
+void Title_open_message_0E_and_cue_paprika(TitleCtl *h);
 void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
 extern s8 D_8012E45C;
 extern s8 D_8012E45D;
-void func_8010127C(TitleCtl *h);
+void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
 void func_801013E0(StgHdlRec *arg0);
 void func_801016E8(TitleCtl *arg0);
 u8 *func_80031418(void);
 u8 *func_80031498(void);
 void func_80030150(s32 *, s16 *);
-void func_801016F0(void);
+void St05_spawn_tron_talk_point_and_paprika(void);
 extern u8 D_800A395A;
 extern u8 D_800A395B;
 extern s32 D_8012E874[0x1D];
@@ -87,7 +87,7 @@ void func_80101BE4(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
 void Pool_free_below_entry_area(u8 *);
 extern s16 D_800B51B8;
-void func_80101ED0(TitleCtl *h);
+void Title_request_stream_55(TitleCtl *handler);
 typedef struct {
     u8 pad0[0xA];
     s16 fA;         /* 0x0A */
@@ -121,11 +121,11 @@ extern u8 D_800B55F8;
 extern s8 D_800B5318;
 extern s8 D_800B5319;
 void St05_step_title_scene_channel_ramp(TitleCtl *arg0);
-void func_80102374(TitleCtl *h);
+void Title_step_actor_mode_5_and_fade(TitleCtl *handler);
 extern s8 D_800B5224[];
 extern s16 D_80137DA8;
-void func_801023AC(TitleCtl *h);
-void func_8010249C(TitleCtl *h);
+void Title_step_scene_player_arc(TitleCtl *h);
+void Title_finish_scene_player_arc(TitleCtl *h);
 void func_80102854(TitleCtl *h);
 void func_801028B8(TitleCtl *arg0);
 extern s16 D_800C3560;
@@ -145,15 +145,15 @@ void func_80102A6C(StgRec *arg0);
 void func_80103558(TitleCtl *arg0);
 void func_80103768(s32);
 void func_801037CC(u8 *);
-void func_80103560(TitleCtl *h);
-void func_80103744(StgRec *rec);
-void func_80103610(TitleCtl *h);
+void St05_step_intro_cursor_cues(TitleCtl *h);
+void St05_advance_intro_actor_mode(StgRec *rec);
+void St05_finish_intro_cursor_cues(TitleCtl *h);
 void func_80031988(u8 *arg0);
 extern u8 D_800A3B40[];
 extern u8 D_8012EF28[0x14];
-void func_80103660(TitleCtl *arg0);
+void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *arg0);
 extern u8 D_8012EF3C[];
-void func_801036C8(TitleCtl *h);
+void St05_spawn_intro_actor_on_cue(TitleCtl *h);
 void func_80103734(TitleCtl *arg0);
 void func_8010373C(TitleCtl *arg0);
 typedef struct {
@@ -2314,48 +2314,48 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_route_choose_move_
  * input value and low mode bits decide when a response is available.
  * Returns 1 and writes the slot only for an accepted combination. */
 s32 St05_select_actor_response(StgRec *obj) {
-    u8 *p = (u8 *)obj + 0x440; /* PS1-layout */
-    s32 ret = 0;
+    u8 *work = (u8 *)obj + 0x440; /* PS1-layout */
+    s32 accepted = 0;
     s32 kind = *(u8 *)((u8 *)obj + 0x52D); /* PS1-layout */
-    /* NEEDED (formlint): local `cur`: u8 -> u32: 30 differing lines, size 376 -> 356 B. */
-    /* NEEDED (formlint): local `cur`: u8 -> s32: 30 differing lines, size 376 -> 356 B. */
-    u8 cur = *(u8 *)((u8 *)obj + 0x52C); /* PS1-layout */
-    s32 t0 = *(u16 *)((u8 *)obj + 0x442) & 3; /* PS1-layout */
-    s32 t2 = t0; /* the original keeps a second copy for case 1 */
+    /* NEEDED (formlint): local `input`: u8 -> u32: 30 differing lines, size 376 -> 356 B. */
+    /* NEEDED (formlint): local `input`: u8 -> s32: 30 differing lines, size 376 -> 356 B. */
+    u8 input = *(u8 *)((u8 *)obj + 0x52C); /* PS1-layout */
+    s32 mode_bits = *(u16 *)((u8 *)obj + 0x442) & 3; /* PS1-layout */
+    s32 mode_bits_copy = mode_bits; /* the original keeps a second copy for case 1 */
 
     switch (kind) {
     case 0:
-        if (cur == 1 || cur == 5 || cur == 8 || (cur == 4 && t0 == 0)) {
-            p[0xEE] = 1; /* PS1-layout */
-            ret = 1;
+        if (input == 1 || input == 5 || input == 8 || (input == 4 && mode_bits == 0)) {
+            work[0xEE] = 1; /* PS1-layout */
+            accepted = 1;
         }
         break;
     case 1:
-        if (cur == 0 || (cur == 4 && t2 == 0)) {
-            p[0xEE] = 0; /* PS1-layout */
-            ret = 1;
-        } else if (cur == 2 || (cur == 5 && t2 == 0)) {
-            p[0xEE] = 2; /* PS1-layout */
-            ret = 1;
-        } else if (cur == 3 || cur == 0xE || (cur == 8 && t2 == 0)) {
-            p[0xEE] = 3; /* PS1-layout */
-            ret = 1;
+        if (input == 0 || (input == 4 && mode_bits_copy == 0)) {
+            work[0xEE] = 0; /* PS1-layout */
+            accepted = 1;
+        } else if (input == 2 || (input == 5 && mode_bits_copy == 0)) {
+            work[0xEE] = 2; /* PS1-layout */
+            accepted = 1;
+        } else if (input == 3 || input == 0xE || (input == 8 && mode_bits_copy == 0)) {
+            work[0xEE] = 3; /* PS1-layout */
+            accepted = 1;
         }
         break;
     case 2:
-        if (cur == 1 || cur == 4 || cur == 8 || (cur == 5 && t0 == 0)) {
-            p[0xEE] = 1; /* PS1-layout */
-            ret = 1;
+        if (input == 1 || input == 4 || input == 8 || (input == 5 && mode_bits == 0)) {
+            work[0xEE] = 1; /* PS1-layout */
+            accepted = 1;
         }
         break;
     case 3:
-        if (cur == 1 || cur == 4 || cur == 5 || (cur == 8 && t0 == 0)) {
-            p[0xEE] = 1; /* PS1-layout */
-            ret = 1;
+        if (input == 1 || input == 4 || input == 5 || (input == 8 && mode_bits == 0)) {
+            work[0xEE] = 1; /* PS1-layout */
+            accepted = 1;
         }
         break;
     }
-    return ret;
+    return accepted;
 }
 
 extern u8 D_80131A34[][4];

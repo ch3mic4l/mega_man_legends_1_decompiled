@@ -111,3 +111,4 @@ Stg_aim_state_follow_path = 0x80104444; // type:func
 Stg_aim_load_path_step = 0x80104800; // type:func
 St0d_init_camera_scene_actor = 0x80107EF8; // type:func
 St0d_step_boat_shop_timed_actor_cues = 0x80102C00; // type:func
+St0d_step_boat_shop_lake_departure = 0x80101A60; // type:func

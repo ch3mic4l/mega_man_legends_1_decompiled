@@ -455,7 +455,7 @@ void functest_st05_orb_shift(void);
 void functest_st05_Stg_near_obj_register(void);
 void functest_st08_Stg_update_bouncing_actor(void);
 void functest_st08_func_801082F0(void);
-void functest_st05_func_80101A70(void);
+void functest_st05_Title_setup_after_disc_load(void);
 void functest_st05_St05_step_tossed_bounce(void);
 void functest_st08_func_80108F00(void);
 void functest_st08_Stg_step_trial_thrown_object(void);

@@ -701,7 +701,7 @@ static const struct {
     {"st19_St19_step_group_09_actor_cues", functest_st19_St19_step_group_09_actor_cues},
     {"st19_St19_step_group_0B_actor_cues", functest_st19_St19_step_group_0B_actor_cues},
     {"st08_func_801082F0", functest_st08_func_801082F0},
-    {"st05_func_80101A70", functest_st05_func_80101A70},
+    {"st05_Title_setup_after_disc_load", functest_st05_Title_setup_after_disc_load},
     {"st05_St05_step_tossed_bounce", functest_st05_St05_step_tossed_bounce},
     {"st08_func_80108F00", functest_st08_func_80108F00},
     {"st08_Stg_step_trial_thrown_object", functest_st08_Stg_step_trial_thrown_object},
