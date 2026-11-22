@@ -516,7 +516,7 @@ void Start_choice_show_message(u32 *state_word) {
 
 extern s8 D_800C1B11; /* Game_work + 1: the sub-state */
 extern u32 D_80098958;
-void func_80016D64(void);
+void Sound_wait_for_fade_and_key_off(void);
 void Music_request_area_sequence_change(void);
 void func_8003B140(void);
 void func_8001B314(void);
@@ -573,7 +573,7 @@ void Start_choice_open_support(u32 *state_word) {
         }
         break;
     case 4:
-        func_80016D64();
+        Sound_wait_for_fade_and_key_off();
         func_8001B33C();
         func_8001B314();
         D_80098958 |= 0x800;

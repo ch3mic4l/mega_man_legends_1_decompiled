@@ -5240,3 +5240,6 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | Symbol | Name | Kind | Evidence |
 | --- | --- | --- | --- |
 | `main 0x8005753C` | `Moji_draw_skip_element` (was `func_8005753C`) | func | Linked draw opcode entries 0xBF and 0xD5 at 0x8008ADC0 and 0x8008AE18 point here. The handler advances the draw cursor by 3 for 0xBF or by the length byte plus 2 for 0xD5. |
+| `main 0x80016D0C` | `Game_advance_step_after_fade` (was `func_80016D0C`) | func | Linked calls at 0x800159E0, 0x800168CC and 0x80016AE0 run after drawing the entry or game-over frame. Increments the task's substep only when the screen fade countdown is zero. |
+| `main 0x80016D38` | `Game_advance_stage_change_after_fade` (was `func_80016D38`) | func | Linked call 0x80015CD4 advances `Game_play_step` from substep 4 after the exit fade selected by the current spawn's byte +0x19. |
+| `main 0x80016D64` | `Sound_wait_for_fade_and_key_off` (was `func_80016D64`) | func | Called by stage entry at 0x800157C0/0x800158B0 and by `support:Support_roll_car_leave` at 0x801DB858. It waits for `Sound_mixer_step` to clear the fade flags before the callee issues `SpuSetKey(0, 0xFF8000)`. |

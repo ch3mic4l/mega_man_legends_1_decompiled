@@ -70,7 +70,7 @@ typedef void StateCall(GameRec *);
 
 extern SpawnRec D_800C3558;
 void Player_place_at_spawn(PL_WORK *, SpawnRec *, s32);
-void func_80016D64(void);
+void Sound_wait_for_fade_and_key_off(void);
 void func_80038648(void);
 extern GameRec D_800C1B10;
 extern u16 D_800C1B1A, D_800C0C26, D_80098910;
@@ -98,7 +98,7 @@ void Thread_yield_with_value(s16 value);
 s32 func_800665FC(s32);
 void Game_step_frame(void);
 void func_8001B314(void);
-void func_80016D0C(u8 *arg0);
+void Game_advance_step_after_fade(u8 *task);
 extern u16 D_800C0C2A;
 
 /* The title's new game, continue and stage-toggle paths schedule this task.
@@ -186,7 +186,7 @@ void Game_entry_state(GameRec *game) {
         }
         break;
     case 1:
-        func_80016D64();
+        Sound_wait_for_fade_and_key_off();
         break;
     }
     if (spawn->flag15 == 0) {
@@ -202,7 +202,7 @@ void Game_entry_state(GameRec *game) {
 }
 
 /* Main state 2 completes the transition to normal stage play.
- * Step 0 places the player at the spawn when requested and waits in func_80016D64.
+ * Step 0 places the player at the spawn when requested and waits in Sound_wait_for_fade_and_key_off.
  * Both steps reset the camera block with func_80038648 and run the stage step
  * Stage_enter_selected_area before selecting the normal per-frame state 3. */
 void Game_spawn_state(GameRec *rec) {
@@ -215,7 +215,7 @@ void Game_spawn_state(GameRec *rec) {
             rec->b52 = rec->b53;
             Player_place_at_spawn((PL_WORK *)D_800B51B0, spawn, 1);
         }
-        func_80016D64();
+        Sound_wait_for_fade_and_key_off();
         /* fallthrough */
     case 1:
         func_80038648();
@@ -242,7 +242,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset);
 void func_8003B140(void);
 void func_80063F28(s32 arg0);
 void func_8002EE90(s32 a, s32 b);
-void func_80016D38(u8 *arg0);
+void Game_advance_stage_change_after_fade(u8 *task);
 
 /* Main state 3 (D_80082114[3]), the play state, on the state record (the Game_work record: state byte +0, step byte +1, the map and spawn bytes at
  * +0x50..+0x53, the request byte +0x81, the pause lock +0x83): runs the shared per-frame calls, then by step: 0 waits for the fade, starts the spawn's first sound and
@@ -274,7 +274,7 @@ void Game_play_state(GameRec *rec) {
         break;
     case 1:
         Game_step_frame();
-        func_80016D0C((u8 *)rec);
+        Game_advance_step_after_fade((u8 *)rec);
         break;
     case 2:
         if (spawn->clear14 != 0) {
@@ -349,7 +349,7 @@ void Game_play_state(GameRec *rec) {
         break;
     case 4:
         Game_step_frame();
-        func_80016D38((u8 *)rec);
+        Game_advance_stage_change_after_fade((u8 *)rec);
         break;
     case 5:
         Game_step_frame();
@@ -797,7 +797,7 @@ void func_80016798(GameRec *game) {
         break;
     case 3:
         Game_over_draw();
-        func_80016D0C(rec);
+        Game_advance_step_after_fade(rec);
         break;
     case 4:
         Game_over_draw();
@@ -867,7 +867,7 @@ void func_800169AC(GameRec *game) {
         break;
     case 3:
         Game_over_draw();
-        func_80016D0C(rec);
+        Game_advance_step_after_fade(rec);
         break;
     case 4:
         Game_over_draw();
@@ -937,22 +937,28 @@ void Game_check_soft_reset(void) {
     }
 }
 
-/* Adds 1 to byte +1 of rec when D_80098A72[0] is 0. */
-void func_80016D0C(u8 *rec) {
+/* Advance the task's substep once the screen fade ends.
+ * Both game-over paths use this after drawing the fade-in frame.
+ * Game_play_step uses it before entering normal play. */
+void Game_advance_step_after_fade(u8 *task) {
     if (D_80098A72[0] == 0) {
-        rec[1]++; /* PS1-layout */
+        task[1]++; /* PS1-layout */
     }
 }
 
-/* Adds 1 to byte +1 of rec when D_80098A72[0] is 0 (the same body as func_80016D0C). */
-void func_80016D38(u8 *rec) {
+/* Wait for the current area's exit fade before advancing its substep.
+ * Game_play_step starts that fade from spawn byte +0x19 in substep 3
+ * and calls this in substep 4 after drawing the frame. */
+void Game_advance_stage_change_after_fade(u8 *task) {
     if (D_80098A72[0] == 0) {
-        rec[1]++; /* PS1-layout */
+        task[1]++; /* PS1-layout */
     }
 }
 
-/* Calls Thread_yield_with_value(1) in a loop while D_80098788 is nonzero, then calls func_8001B314(). */
-void func_80016D64(void) {
+/* Yield to the frame loop until the mixer clears the pending fade bits.
+ * Then key off voices 15 through 23 with the linked SPU mask 0xFF8000.
+ * Stage and Support Car transitions use this before replacing area audio. */
+void Sound_wait_for_fade_and_key_off(void) {
     while (D_80098788 != 0) {
         Thread_yield_with_value(1);
     }

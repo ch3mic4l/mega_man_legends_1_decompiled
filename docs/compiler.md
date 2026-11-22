@@ -223,7 +223,7 @@ main, unsigned char) and vary one axis.
     `-G32` (4 to 26 differing lines, with or without the incomplete-array form). The four object-loop siblings
     (`func_80016FD4`, `func_80017094`, `Actor_step_pool_10`, `Actor_step_pool_C0`) are the clearest case: the original reloads the
     global at every access, and the incomplete-array form builds the address once.
-  - The file's two existing incomplete-array hacks (`D_80098A72[]` in `func_80016D0C`/`func_80016D38`) become plain
+  - The file's two existing incomplete-array hacks (`D_80098A72[]` in `Game_advance_step_after_fade`/`Game_advance_stage_change_after_fade`) become plain
     scalar externs and still match.
   - Mechanism: `units.main.files: {src/main/game_800155A4.c: {g: 0}}`, no code change (`configure.unit_compiler`); the
     `-G` tripwire names the file as "own -G, not probed" next to the loader file.
