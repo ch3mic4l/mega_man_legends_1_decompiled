@@ -247,3 +247,5 @@ St05_set_trial_player_start_pose = 0x8012B680; // type:func
 Title_setup_after_disc_load = 0x80101A70; // type:func
 Title_step_player_turn_and_model_cues = 0x80100C9C; // type:func
 St05_step_actor_animation_pair = 0x8010B9E4; // type:func
+Title_step_message_07_player_placement = 0x80100BDC; // type:func
+Title_place_linked_scene_actor = 0x801024FC; // type:func

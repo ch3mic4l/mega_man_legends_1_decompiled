@@ -152,13 +152,12 @@ void func_80100B5C(TitleCtl *h) {
 
 extern u32 D_80137DA0;
 
-/* Handler step on f10. At 0: func_80031824 on the record at f28, sets mask 0x20 of f0A, and writes the Player_work
-   saved fix/pos to (0x072C, -1, 0x137B) (fix is the pos shifted up 16 bits), saved rot.y = 0xC00, f448 = 0x30.
-   At 0xF: f448 = 0x80 and func_80053A08(0, 7). */
-void func_80100BDC(TitleCtl *ctl) {
-    if (ctl->f10 == 0) {
-        func_80031824(PS1_P(u8, ctl->f28));
-        ctl->f0A = ctl->f0A | 0x20;
+/* Release the linked actor and place the player at the start of the segment.
+ * Set the player action byte and open message 7 at frame 0xF. */
+void Title_step_message_07_player_placement(TitleCtl *controller) {
+    if (controller->f10 == 0) {
+        func_80031824(PS1_P(u8, controller->f28));
+        controller->f0A = controller->f0A | 0x20;
         PS1_P(PL_WORK, D_80137DA0)->savedFix.x = 0x072C0000;
         PS1_P(PL_WORK, D_80137DA0)->savedFix.y = 0xFFFF0000;
         PS1_P(PL_WORK, D_80137DA0)->savedFix.z = 0x137B0000;
@@ -168,7 +167,7 @@ void func_80100BDC(TitleCtl *ctl) {
         PS1_P(PL_WORK, D_80137DA0)->savedRot.y = 0xC00;
         PS1_P(PL_WORK, D_80137DA0)->f448 = 0x30;
     }
-    if (ctl->f10 == 0xF) {
+    if (controller->f10 == 0xF) {
         PS1_P(PL_WORK, D_80137DA0)->f448 = 0x80;
         func_80053A08(0, 7);
     }
@@ -1145,29 +1144,28 @@ void func_8010249C(TitleCtl *hdr) {
     }
 }
 
-/* A handler of the title controller's table D_8012EE38 (TitleFn): at counter 0 it puts the fifth object (f2C) at the position
- * (0x400, -0x400, 0x2108) and the same values as 16.16 words, clears its words +8, +0x44 and +0x48 and halfword +0xC, sets mode +9 and
- * byte +F to 1, and sets byte +F of the second object (obj2) to 1 and bit 1 of the player's flags. */
-void func_801024FC(TitleCtl *ctl) {
-    StgRec *obj = PS1_P(StgRec, ctl->f2C);
-    StgRec *obj2 = PS1_P(StgRec, ctl->obj2);
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Place the linked scene actor on the first frame and reset its local motion state.
+ * Enable both actor records and set the player flag for the segment. */
+void Title_place_linked_scene_actor(TitleCtl *controller) {
+    StgRec *placed_actor = PS1_P(StgRec, controller->f2C);
+    StgRec *linked_actor = PS1_P(StgRec, controller->obj2);
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    if (ctl->f10 == 0) {
-        obj->pos.x = 0x400;
-        obj->pos.y = -0x400;
-        STG_SET_BYTE_QUAD(obj->f08, obj->f09, obj->state, obj->f0B, 0, 0, 0, 0);
-        STG_SET_BYTE_PAIR(obj->f0C, obj->f0D, 0, 0);
-        obj->f09 = 1;
-        obj->f0F = 1;
-        obj->pos.z = 0x2108;
-        STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
-        STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
-        obj->f1C = (u32)(s32)obj->pos.x << 16;
-        obj->f20 = (u32)(s32)obj->pos.y << 16;
-        obj->f24 = (u32)(s32)obj->pos.z << 16;
-        obj2->f0F = 1;
-        pl->f00 |= 2;
+    if (controller->f10 == 0) {
+        placed_actor->pos.x = 0x400;
+        placed_actor->pos.y = -0x400;
+        STG_SET_BYTE_QUAD(placed_actor->f08, placed_actor->f09, placed_actor->state, placed_actor->f0B, 0, 0, 0, 0);
+        STG_SET_BYTE_PAIR(placed_actor->f0C, placed_actor->f0D, 0, 0);
+        placed_actor->f09 = 1;
+        placed_actor->f0F = 1;
+        placed_actor->pos.z = 0x2108;
+        STG_SET_HALF_PAIR(placed_actor->f44, placed_actor->f46, 0, 0);
+        STG_SET_HALF_PAIR(placed_actor->f48, placed_actor->f4A, 0, 0);
+        placed_actor->f1C = (u32)(s32)placed_actor->pos.x << 16;
+        placed_actor->f20 = (u32)(s32)placed_actor->pos.y << 16;
+        placed_actor->f24 = (u32)(s32)placed_actor->pos.z << 16;
+        linked_actor->f0F = 1;
+        player->f00 |= 2;
     }
 }
 

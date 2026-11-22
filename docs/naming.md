@@ -599,6 +599,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st05 0x80100BDC` | `Title_step_message_07_player_placement` | func | Behaviour (m7-stgsingle12 r1). D_8012E740+0xC and D_8012E790+0x14. Releases the linked actor, places the player at (0x72C, -1, 0x137B) facing 0xC00, and opens message 7. |
+| `st05 0x801024FC` | `Title_place_linked_scene_actor` | func | Behaviour (m7-stgsingle12 r1). D_8012EE38+0x6C. Places the actor at f2C at (0x400, -0x400, 0x2108), sets its fixed-point position and mode, and sets flags on the second actor and player. |
 | `st06 0x80103B0C` | `St06_step_scene_actor_modes_2_to_4` | func | Behaviour (m7-stgsingle12 r1). D_80123E80 cue 1. Sets the linked actor's modes 2, 3 and 4 at frames 0, 0x78 and 0x1C2. |
 | `st06 0x8010478C` | `St06_step_message_39_actor_cue` | func | Behaviour (m7-stgsingle12 r1). D_801242C4 and D_80124374 cue 5. Sets player flag 2, cues the actor at f2C and opens message 0x39. |
 | `st06 0x8010483C` | `St06_step_message_3A_actor_cue` | func | Behaviour (m7-stgsingle12 r1). D_801242C4 and D_80124374 cue 6. Sets f0E and f0D of the actor at f28 and opens message 0x3A. |
