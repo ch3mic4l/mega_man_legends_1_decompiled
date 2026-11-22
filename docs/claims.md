@@ -1684,6 +1684,9 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle14 r1: src/ovl/st06/text_8010246C.c (8010305C); src/ovl/st0b/text.c (801006F0); src/ovl/st0a/text_8010F1F0.c (8010FBD0) with its header comment and PC fixture, and their symbol entries | in progress |
 | farmhits (lane1) | m7-stgsingle14 r1: st06 text_8010246C.c 80102F5C and 80102A70, st06 text_80106618.c 80107418, and their exact declaration lines in include/ovl/st06_decls.h | in progress |
 | farmhits (lane1) | m7-stgsingle14 r1: st05 text_80116F7C.c 801176C0 and st05 text_8012B314.c 8012BB3C, including exact declarations and references | in progress |
+| farmhits (lane1) | m7-stgsingle14 r1: st08 text.c 80101FE0; st04 text_8010A32C.c 8010A484 and its call and declarations in text_8010A044.c; st05 text_80116F7C.c 80118748 | in progress |
+| farmhits (lane1) | m7-stgsingle14 r1: st06 text_801142A8.c 80114880 and text_8010246C.c 80103304, with their exact declaration lines in include/ovl/st06_decls.h | in progress |
+| farmhits (lane1) | m7-stgsingle14 r1: st0d text.c 801005B8 and its declaration in text_80104C9C.c; st0b text.c 80100C34 and its declarations in text_80101270.c, text_8010A110.c, text_80116A88.c and text_80118D40.c | in progress |
 
 ## Coordination point: `game_80037534.c`
 
