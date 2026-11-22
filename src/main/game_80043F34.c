@@ -736,7 +736,7 @@ void func_80045170(StgFx *fx) {
 extern u32 StgFx_shot_effect_handlers[]; /* per f08 of the record: PS1 code address of its handler */
 
 /* Dispatcher for the shot effect (kind 0x85, set by Stg_shot_fx_spawn): calls StgFx_shot_effect_handlers[state] (byte 8 of `rec`). Eight entries: StgFx_init_shot_effect, StgFx_prepare_shot_effect, StgFx_launch_shot_effect,
- * StgFx_move_shot_effect, StgFx_free_shot_effect (frees the record), func_8004559C, func_80045608, func_80045650. */
+ * StgFx_move_shot_effect, StgFx_free_shot_effect (frees the record), StgFx_start_shot_sprite_sequence, StgFx_step_shot_sprite_sequence, StgFx_end_shot_sprite_sequence. */
 void StgFx_dispatch_shot_effect(ObjHdr *slot) {
     u8 *rec = (u8 *)slot;
 
@@ -889,16 +889,13 @@ void StgFx_free_shot_effect(u8 *rec) {
     func_80031988(rec);
 }
 
-/* States 5, 6 and 7 of the effect record (entries 5..7 of StgFx_shot_effect_handlers): +0x22 and +0x23 take the halfwords of the row (state - 5) of the tables D_80097E08 and D_80097E0A (three rows used), then
- * the state moves up (5 and 6) or goes to 4 (7, which frees the record). State 5 also starts the sound 0x121 at the position +0x1C. Reached from the row 1 of D_80097DF0 (its next
- * state is 5): a record whose +3 is 1 at state 0 [M, debugger poke]. */
-/* Codegen of func_8004559C, func_80045608 and func_80045650 (all three): the table index is spelled `(fx->state - 5 << 2)`, not `(fx->state - 5) * 4`: with the multiplication all three
- * lose the match and come out 8 B shorter (the `- 5` is folded into the address); the explicit shift keeps it a separate addiu. The +0x22 store comes before the +0x23 store and
- * both before the state change (and in func_8004559C before the sound call) in the source, as in the asm. */
-/* Sets the bytes +0x22 and +0x23 from the halfword tables D_80097E08 and D_80097E0A at entry state - 5, moves to the next state and calls
- * func_8001A050(0x121) with the position at +0x1C. */
-void func_8004559C(u8 *rec) {
+/* The alternate shot sprite uses three texture-origin rows in states 5 through 7.
+ * State 5 starts sound 0x121 at the effect position, then advances to state 6.
+ * In all three handlers the shift keeps the index subtraction as a separate addiu
+ * (multiplication made each handler 8 B shorter). The texture stores precede the state change. */
+void StgFx_start_shot_sprite_sequence(u8 *rec) {
     StgFxMv *fx = (StgFxMv *)rec;
+    /* NEEDED: caching fx->state for the two loads changes 10 lines (108 -> 100 B). */
 
     fx->f22 = *(u16 *)(D_80097E08 + (fx->state - 5 << 2));
     fx->f23 = *(u16 *)(D_80097E0A + (fx->state - 5 << 2));
@@ -906,18 +903,20 @@ void func_8004559C(u8 *rec) {
     func_8001A050(0x121, (StgPos *)&rec[0x1C]); /* PS1-layout: the position at +0x1C */
 }
 
-/* The same table load as func_8004559C, then the next state; no call. */
-void func_80045608(u8 *rec) {
+/* Load the middle texture row and advance to state 7. */
+void StgFx_step_shot_sprite_sequence(u8 *rec) {
     StgFxMv *fx = (StgFxMv *)rec;
+    /* NEEDED: caching fx->state for the two loads changes 11 lines (72 -> 68 B). */
 
     fx->f22 = *(u16 *)(D_80097E08 + (fx->state - 5 << 2));
     fx->f23 = *(u16 *)(D_80097E0A + (fx->state - 5 << 2));
     fx->state++;
 }
 
-/* The same table load as func_8004559C, then state 4. */
-void func_80045650(u8 *rec) {
+/* Load the last texture row and enter the free state. */
+void StgFx_end_shot_sprite_sequence(u8 *rec) {
     StgFxMv *fx = (StgFxMv *)rec;
+    /* NEEDED: caching fx->state for the two loads changes 5 lines (76 -> 64 B). */
 
     fx->f22 = *(u16 *)(D_80097E08 + (fx->state - 5 << 2));
     fx->f23 = *(u16 *)(D_80097E0A + (fx->state - 5 << 2));

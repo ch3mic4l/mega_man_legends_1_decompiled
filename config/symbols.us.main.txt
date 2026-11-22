@@ -1014,3 +1014,6 @@ StgFx_dispatch_spray = 0x8004569C; // type:func
 Stage_queue_sound_entry = 0x8001F580; // type:func
 Stage_sync_player_sounds = 0x8001F5E4; // type:func
 Actor_reset_24_joint_scales = 0x80033500; // type:func
+StgFx_start_shot_sprite_sequence = 0x8004559C; // type:func
+StgFx_step_shot_sprite_sequence = 0x80045608; // type:func
+StgFx_end_shot_sprite_sequence = 0x80045650; // type:func
