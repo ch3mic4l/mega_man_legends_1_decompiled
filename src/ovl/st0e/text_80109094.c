@@ -257,7 +257,7 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_watch_update);
 #define OH(o, off) (*(u16 *)((o) + (off)))
 /* Walks the StgSpawnEnt list whose address is at hdr+8 (hdr is the record's word at +0x18) until id == -1. For
  * each entry whose flag Sce_flag_test(e->flag) is 0, switch on e->cls: 0x20 func_80031418, 0x40 func_80031498,
- * 0x60 func_80031518, 0xE0 func_80031734 allocate an object; when non-NULL it is filled from the entry and the
+ * 0x60 func_80031518, 0xE0 Pool_take_classE0_object allocate an object; when non-NULL it is filled from the entry and the
  * pair (entry index, object byte 1) is appended at D_80110CD8. After the loop it writes -1 and 0xFF at the current
  * pair slot, copies hdr->h2 to byte 0x1C and hdr->h0 to byte 0x1D, and sets f08 = 1.
  * Slot 2 of the watch record's state table D_80110538 (indexed by f08; slot 1 Stg_watch_update). */
@@ -312,7 +312,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
                     break;
                 }
                 case 0xE0: {
-                    u8 *o = func_80031734();
+                    u8 *o = Pool_take_classE0_object();
                     if (o != 0) {
                         u32 code;
                         /* u16 kept: widening `h` to u32/s32 gives 1 differing line (formlint) */
@@ -359,7 +359,7 @@ void func_80109AE8(ObjHdr *hdr) {
 
 /* f00 |= 6, func_8002F9C4(rec, rec + 3), f40 = 0x02808080, the word at +0x4C = 0. When f03 == 0: 7 times
  * func_80031618(); each non-NULL object address goes to D_80110D58[i] and its bytes 0, 2, 3 and 0xC are set to 1,
- * 0x18, 0 and f01. Then o = func_80031734(); when non-NULL it is set up from f00, f02, f38 and colour 0x2C808080,
+ * 0x18, 0 and f01. Then o = Pool_take_classE0_object(); when non-NULL it is set up from f00, f02, f38 and colour 0x2C808080,
  * o[8]++, f0D++ and the record's word at +0x48 = its address. f08++ runs in every case. */
 void func_80109B24(StgRec *rec) {
     u32 i;
@@ -385,7 +385,7 @@ void func_80109B24(StgRec *rec) {
             i++;
         } while (i < 7);
     }
-    o2 = func_80031734();
+    o2 = Pool_take_classE0_object();
     if (o2 != NULL) {
         /* PS1-layout: the second slot's bytes at 0, 2, 3, 8, 0xC..0xF and the halfwords at 0x38..0x3C, words at 0x40 and 0x4C */
         o2[0] = rec->f00;
@@ -1062,7 +1062,7 @@ void func_8010B1A8(StgFx *h) {
 }
 
 /* Initialises a record: clears the halfwords at +0x30..+0x34, sets bits 1-2 of f00, calls func_8002F9C4 with &f03, sets f08 = 1,
- * f40 = 0x2C808080, f0D = 0x28, f09 = 0, f0E = 0x78, then calls func_8003AC9C(func_80048D08(2, pos), key) with a fixed position and
+ * f40 = 0x2C808080, f0D = 0x28, f09 = 0, f0E = 0x78, then calls func_8003AC9C(Map_tile_in_stage_rect(2, pos), key) with a fixed position and
  * key chosen by f0C (0: key 0x61302, otherwise 0x61402). */
 void func_8010B21C(StgRec *rec) {
     s16 spawn_pos[3];
@@ -1081,12 +1081,12 @@ void func_8010B21C(StgRec *rec) {
         spawn_pos[0] = -0x900;
         spawn_pos[1] = -0x12B;
         spawn_pos[2] = -0x2300;
-        func_8003AC9C(func_80048D08(2, spawn_pos), 0x61302);
+        func_8003AC9C(Map_tile_in_stage_rect(2, spawn_pos), 0x61302);
     } else {
         spawn_pos[0] = -0x1700;
         spawn_pos[1] = -0x2AB;
         spawn_pos[2] = -0x2300;
-        func_8003AC9C(func_80048D08(2, spawn_pos), 0x61402);
+        func_8003AC9C(Map_tile_in_stage_rect(2, spawn_pos), 0x61402);
     }
 }
 
@@ -1098,7 +1098,7 @@ void Stg_player_contact_state_run(StgRec *obj) {
 
 /* Stg_player_contact: contact test of a stage object (obj) with the player, a mode handler reached through the overlay's handler table. When the object's
  * position (+0x38) is within 0x384 of Player_work +0x14 (func_800302E4), the position in 16.16 is tested with func_80031DCC (arguments: the position,
- * the halfword +0x32 plus 0x400, 0x100, Player_work +0x1C, D_800B5206 and 0x800); on a hit the byte f09 becomes 1, an effect is started with func_8003AC9C(func_80048D08(2, offset), key) at a side offset chosen by
+ * the halfword +0x32 plus 0x400, 0x100, Player_work +0x1C, D_800B5206 and 0x800); on a hit the byte f09 becomes 1, an effect is started with func_8003AC9C(Map_tile_in_stage_rect(2, offset), key) at a side offset chosen by
  * f0C (0: key 0x60302, otherwise 0x60402) and the sound 0x175 plays at the object's position. */
 void Stg_player_contact(StgRec *obj) {
     s32 obj_pos16[3];
@@ -1115,12 +1115,12 @@ void Stg_player_contact(StgRec *obj) {
                 fx_offset[0] = -0x900;
                 fx_offset[1] = -0x12B;
                 fx_offset[2] = -0x2300;
-                func_8003AC9C(func_80048D08(2, fx_offset), 0x60302);
+                func_8003AC9C(Map_tile_in_stage_rect(2, fx_offset), 0x60302);
             } else {
                 fx_offset[0] = -0x1700;
                 fx_offset[1] = -0x2AB;
                 fx_offset[2] = -0x2300;
-                func_8003AC9C(func_80048D08(2, fx_offset), 0x60402);
+                func_8003AC9C(Map_tile_in_stage_rect(2, fx_offset), 0x60402);
             }
             func_8001A050(0x175, &obj->f38);
         }
@@ -1322,7 +1322,7 @@ void Stg_obj_init_child(StgRec *obj) {
     obj->f09 = 0;
     obj->state = 0;
     *scale_word = 0x1000;
-    child = (StgRec *)func_80031734();
+    child = (StgRec *)Pool_take_classE0_object();
     if (child != NULL) {
         child->f00 = 1;
         child->f02 = 0x16;
@@ -1395,7 +1395,7 @@ void func_8010B9D0(StgRec *rec) {
                 } else {
                     func_8001DA8C(0x27);
                 }
-                PS1_P_LOW(StgRec, ((StgChildLinkRec *)rec)->child)->f08 = 2; /* no null test in the asm: a zero link (func_80031734 full) stores to low RAM +8 */
+                PS1_P_LOW(StgRec, ((StgChildLinkRec *)rec)->child)->f08 = 2; /* no null test in the asm: a zero link (Pool_take_classE0_object full) stores to low RAM +8 */
                 func_80017C30(8);
                 return;
             }
@@ -1640,7 +1640,7 @@ void Stg_step_flagged_model_effect(StgRec *record) {
             rotation.vx = -0x2100;
             rotation.vy = -0xC81;
             rotation.vz = 0x1500;
-            func_8003AC9C(func_80048D08(0, (s16 *)&rotation), 0x71202);
+            func_8003AC9C(Map_tile_in_stage_rect(0, (s16 *)&rotation), 0x71202);
             record->f34 = 0;
         }
         if (Sce_flag_test(0x606) != 0) {
@@ -1702,7 +1702,7 @@ void Stg_step_flagged_model_effect(StgRec *record) {
             rotation.vx = -0x2100;
             rotation.vy = -0xC81;
             rotation.vz = 0x1500;
-            func_8003AC9C(func_80048D08(0, (s16 *)&rotation), 0x70202);
+            func_8003AC9C(Map_tile_in_stage_rect(0, (s16 *)&rotation), 0x70202);
         }
     }
     if (player->pos.x >= -0x211F) {
@@ -1817,7 +1817,7 @@ call_last:
 }
 
 /* Makes one object per row of the spawn-row list at `table` (0x14-byte rows, ended by a row whose first byte is -1), copying the
- * row's fields in: kinds 0x20 and 0x60 from the actor pools (func_80031418 / func_80031518), kind 0xE0 from func_80031734. Scene flags
+ * row's fields in: kinds 0x20 and 0x60 from the actor pools (func_80031418 / func_80031518), kind 0xE0 from Pool_take_classE0_object. Scene flags
  * skip rows: rec f34 for a 0x20 row of sub-kind 0x35 (latched: see below), f2C / f30 for a 0x60 row of sub-kind 0x2A.
  * Runs on stage 0xE from the stage's setup function. The same asm as the copies in st13 and st14 (include/ovl/stgrowspawn.h).
  * Skip latch: a 0x20 row inherits the latch of the row before it, whatever its kind; every other kind clears it on entry, and a 0x60
@@ -1903,7 +1903,7 @@ void Stg_row_spawn_walk(StgRec *rec, s32 table) {
                     obj->f24 = (s32)((u32)(s32)obj->f18 << 16);
                 }
             } else if (row->kind == 0xE0) {
-                StgRowRec *slot = (StgRowRec *)func_80031734();
+                StgRowRec *slot = (StgRowRec *)Pool_take_classE0_object();
 
                 if (slot != NULL) {
                     slot->f00 = row->f00;
@@ -1957,7 +1957,7 @@ void func_8010CC24(StgRec *rec, u32 table) {
                     obj->f24 = (u32)obj->pos.z << 16;
                 }
             } else if (r->kind == 0xE0) {
-                obj2 = (StgRec *)func_80031734();
+                obj2 = (StgRec *)Pool_take_classE0_object();
                 if (obj2 != NULL) {
                     obj2->f00 = r->f00;
                     obj2->f02 = r->f02;
@@ -2253,7 +2253,7 @@ void Stg_spawn_pass(void) {
                     do {
                         if (row->key == key) {
                             for (i = 0; i < 2; i++) {
-                                rec = func_80031734();
+                                rec = Pool_take_classE0_object();
                                 if (rec != NULL) {
                                     o = (StgRec *)rec;
                                     o->f00 = 5;
@@ -2699,8 +2699,9 @@ PS1_LAYOUT(St0eScrollDB, 0x8c);
 extern St0eScrollRow D_80110C1C[];
 extern u32 D_80098934[];
 
-/* Texture scroll step: copy of st09 func_801174E0 (see there); functest st14_func_80112868 runs all four. */
-void func_8010E424(StgRec *rec) {
+/* Texture scroll step: copy of st09 Stg_vram_strip_scroll (see there); functest st14_Stg_vram_strip_scroll runs all four.
+ * Slot 1 of the scroll record's two-entry table D_80110C58: scrolls two VRAM texture strips by its phase while the row's scene flag is set. */
+void Stg_vram_strip_scroll(StgRec *rec) {
     s32 row_index = rec->f03;
     s32 phase = rec->state;
     u32 *ot;

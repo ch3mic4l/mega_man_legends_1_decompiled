@@ -82,7 +82,7 @@ u32 pc_snd_spu_key_shadow(void) {
     return key_shadow;
 }
 
-/* [R] void and ignored: func_80019DE0 builds a two-word record on its stack (mask 1, value 0) and hands it over. [R] it stays a
+/* [R] void and ignored: Sound_init builds a two-word record on its stack (mask 1, value 0) and hands it over. [R] it stays a
  * stored no-op: the record's one field is not a register the software SPU has (the game passes nothing a voice or the mix reads). */
 void SpuSetEnv(void *env) {
     (void)env;

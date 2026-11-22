@@ -764,8 +764,9 @@ void func_80115A58(StgRec *r) {
 }
 
 /* Per-frame handler. Copies pos to pos2, fix.x/y/z/w to fix2 and rot to rot2; calls the handler D_80125580[f08](record, fix.w);
- * when f00 has the mask 0x02 set calls func_8002C8CC(r, 0xC, 0x200, 0). When f0B is nonzero calls func_80032488(r); otherwise sets f0B = 1. */
-void func_80115ABC(ObjHdr *obj) {
+ * when f00 has the mask 0x02 set calls func_8002C8CC(r, 0xC, 0x200, 0). When f0B is nonzero calls func_80032488(r); otherwise sets f0B = 1.
+ * The leashed object's per-frame wrapper (entry of D_80121BCC): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
+void Stg_leash_obj_run(ObjHdr *obj) {
     s32 fx, fy, fz;
     s32 fw;
     u8 started;
@@ -823,21 +824,23 @@ void Stg_leash_obj_init(StgRec *rec, s32 spare) {
     rec->f0B = 0;
 }
 
-/* spare is unused. f56 = (f56 + f66) & 0xFFF; decrements sub.f4 and, at 0, sets f08 = 3 and f09 = 0; then calls func_80115E04(r). */
-void func_80115CAC(StgRec *r, s32 spare) {
+/* spare is unused. f56 = (f56 + f66) & 0xFFF; decrements sub.f4 and, at 0, sets f08 = 3 and f09 = 0; then calls Stg_leash_obj_hover(r).
+ * Slot 1 of the leashed object's state table D_80125580: turns by f66 for the sub.f4 countdown, then slot 3 (Stg_leash_obj_return_home). */
+void Stg_leash_obj_wander(StgRec *r, s32 spare) {
     r->f56 = ((u16)r->f56 + (u16)r->f66) & 0xFFF;
     if (--r->sub.f4 == 0) {
         r->f08 = 3;
         r->f09 = 0;
     }
-    func_80115E04(r);
+    Stg_leash_obj_hover(r);
 }
 
 /* spare is unused. Stores func_800302E4(&pos, +0x364) >> 7 in the word at +0x350, then switches on f09.
  * Case 0: when that value (unsigned) is >= f0D (a signed byte, sign-extended) and f0D is nonzero, f09 += 1; otherwise falls into the reset.
  * Case 1: f56 = (f56 + func_80031BEC(&pos, +0x364, f56, f64)) & 0xFFF; stays while the value is >= 2, otherwise does the reset.
- * Reset: func_80115EE0(r), f08 = 1, f09 = 0. Ends with func_80115E04(r). */
-void func_80115D04(StgRec *r, s32 spare) {
+ * Reset: Stg_leash_obj_pick_wander(r), f08 = 1, f09 = 0. Ends with Stg_leash_obj_hover(r).
+ * Slot 3 of the leashed object's state table D_80125580: once it is f0D or more from home (+0x364) it turns back until it is there, then wanders again. */
+void Stg_leash_obj_return_home(StgRec *r, s32 spare) {
     s32 dist;
     s32 lim;
     u8 phase; /* NEEDED (formlint): as u32 or s32, 7 differing lines, size 224 -> 220 B */
@@ -859,12 +862,12 @@ void func_80115D04(StgRec *r, s32 spare) {
             break;
         }
 reset_state:
-        func_80115EE0(r);
+        Stg_leash_obj_pick_wander(r);
         r->f08 = 1;
         r->f09 = 0;
         break;
     }
-    func_80115E04(r);
+    Stg_leash_obj_hover(r);
 }
 
 /* State 2 of the leashed object's table (slot 0 Stg_leash_obj_init): the release.
@@ -878,8 +881,9 @@ extern u16 D_80125590[];
 /* A stage object keeps near the ground height func_80048E6C returns for it: it moves by its own step (f44, f46), and when func_80048DAC says it has left
  * (non-zero) the record is freed. Otherwise the height y at +0x16 is compared with the ground g: more than 0x64 above it, y drops to the ground plus a jitter
  * (0..7 table entries from the scratchpad's random halfword) less 0x64 and the step f46 is -0x10; more than 0x190 below it, y rises to the ground plus the jitter
- * less 0x190 and f46 is 0x10; in between y only gets the jitter added. */
-void func_80115E04(StgRec *r) {
+ * less 0x190 and f46 is 0x10; in between y only gets the jitter added.
+ * Called by Stg_leash_obj_wander and Stg_leash_obj_return_home: moves it by f44/f46 inside a height band over the ground; frees it once it leaves the area. */
+void Stg_leash_obj_hover(StgRec *r) {
     s32 ground;
     s16 g; /* the ground height narrowed to a halfword for the compares; the sum uses the raw result */
     s16 y; /* a halfword: as an s32 the compares and the sums change (17 listing lines) */
@@ -910,8 +914,9 @@ void func_80115E04(StgRec *r) {
     r->pos.y = y + jit;
 }
 
-/* Sets sub.f4 = (rand() & 0x7F) | 1, f46 = (rand() & 0xF) + 8 and f66 = (rand() & 0xF) - 8. */
-void func_80115EE0(StgRec *r) {
+/* Sets sub.f4 = (rand() & 0x7F) | 1, f46 = (rand() & 0xF) + 8 and f66 = (rand() & 0xF) - 8.
+ * Called by Stg_leash_obj_return_home: picks a random wander (count, rise step, turn step). */
+void Stg_leash_obj_pick_wander(StgRec *r) {
     r->sub.f4 = (rand() & 0x7F) | 1;
     r->f46 = (rand() & 0xF) + 8;
     r->f66 = (rand() & 0xF) - 8;

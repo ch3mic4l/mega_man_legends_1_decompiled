@@ -20,7 +20,7 @@ extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the 
 s32 func_80048E6C(u8 *arg0);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u16 Game_stage;
-void func_80107EC8(StgRec *);
+void Stg_leash_obj_hover(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
@@ -89,7 +89,7 @@ typedef struct {
 } St08Obj;
 u8 *func_80031418(void);
 u8 *func_80031518(void);
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 void func_80101478();
 void Stg_spawn_score_scene_objects(void);
 void func_80101F84(void *arg0);
@@ -1789,7 +1789,7 @@ typedef struct {
 } St08Words70;
 PS1_LAYOUT(St08Words70, 8);
 
-/* A helper record from func_80031734 (kind 0x1F) that points back at the actor that spawned it (PS1-layout). */
+/* A helper record from Pool_take_classE0_object (kind 0x1F) that points back at the actor that spawned it (PS1-layout). */
 typedef struct {
     u8 f00;         /* 0x00 */
     u8 pad01;
@@ -1802,7 +1802,7 @@ PS1_LAYOUT(St08Helper, 0x48);
 
 /* Init state of one of a pair of moving stage objects (f03 picks which, 0 or 1): places it at
  * x = (f03 ^ 1) << 8, z = 0x328 and a height by f03, sets its motion words and spawns a linked
- * helper record (func_80031734) that points back at it. */
+ * helper record (Pool_take_classE0_object) that points back at it. */
 void Stg_init_paired_mover(StgRec *object) {
     StgSub348 *motion_state;
     St08Helper *helper;
@@ -1842,7 +1842,7 @@ void Stg_init_paired_mover(StgRec *object) {
     ((StgMove *)object)->fix.z = ((StgMove *)object)->fix2.z = (u32)(s32)object->pos.z << 0x10;
     ((StgMove *)object)->fix.y = ((StgMove *)object)->fix2.y = (u32)(s32)object->pos.y << 0x10;
     func_800322A8((u8 *)object, 0, 0);
-    helper = (St08Helper *)func_80031734();
+    helper = (St08Helper *)Pool_take_classE0_object();
     if (helper != NULL) {
         helper->f00 = 1;
         helper->f02 = 0x1F;
@@ -2222,7 +2222,7 @@ void Stg_init_inward_slide(StgRec *object) {
     ((StgMove *)object)->rot2 = ((StgMove *)object)->rot;
     object->f15E = 0x4210;
     func_800322A8((u8 *)object, 0, 0);
-    helper = (St08Helper *)func_80031734();
+    helper = (St08Helper *)Pool_take_classE0_object();
     if (helper != NULL) {
         helper->f00 = 1;
         helper->f02 = 0x1F;
@@ -2325,8 +2325,9 @@ extern u32 D_80113AD8[];
 
 /* Copies the eight bytes at +0x14 to +0x2C, the words f1C, f20 and f24 to +0x34, +0x38 and
  * +0x3C, f28 to f40 and the eight bytes at +0x54 to +0x5C. Calls D_80113AD8[f03](rec, f28), then
- * when mask 0x02 of f00 is set func_8002C8CC(rec, 0xC, 0x200, 0). */
-void func_80106770(ObjHdr *h) {
+ * when mask 0x02 of f00 is set func_8002C8CC(rec, 0xC, 0x200, 0).
+ * Entry of the kind table D_80112068: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
+void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
 
     u32 w28;
@@ -2347,8 +2348,9 @@ void func_80106770(ObjHdr *h) {
 extern u8 D_80113AE8[];
 /* Initializes motion, sub-state and timers, enables f00 mask 0x02 and installs D_80113AE8.
  * func_80048E6C supplies the ground height for pos.y and fix.y.
- * Sets scale/colour and the initial movement values, then clears f09 and f0C. */
-void func_8010683C(StgRec *rec) {
+ * Sets scale/colour and the initial movement values, then clears f09 and f0C.
+ * Called by Stg_talk_npc_step (f08 0) and the overlay's other NPC states: the talking NPC's shared set-up (ground height, scale, colour, f78 row). */
+void Stg_talk_npc_setup(StgRec *rec) {
     s32 ground_height;
 
     rec->f54 = 0;
@@ -2382,7 +2384,7 @@ void func_8010683C(StgRec *rec) {
     rec->f0C = 0;
 }
 
-void func_80106F40(StgRec *arg0);
+void Stg_npc_pick_mode_by_distance(StgRec *arg0);
 void func_80107180(StgRec *arg0, s32 arg1);
 s32 func_801071F4(StgRec *arg0, u32 *arg1);
 void func_80106EB8(StgRec *arg0, s32 arg1);
@@ -2404,7 +2406,7 @@ void func_80106910(StgRec *actor, u32 unused) {
 
     switch (actor->f08) {
     case 0:
-        func_8010683C(actor);
+        Stg_talk_npc_setup(actor);
         func_800322A8((u8 *)actor, 1, 0);
         func_80107028((u8 *)actor, 0U);
         func_80107008((u8 *)actor, 1U);
@@ -2423,7 +2425,7 @@ void func_80106910(StgRec *actor, u32 unused) {
         if (probe != 0) {
             func_80106EB8(actor, probe);
         }
-        func_80106F40(actor);
+        Stg_npc_pick_mode_by_distance(actor);
         func_80032488(actor);
         if (actor->f09 == 0) {
             actor->f08 = 2;
@@ -2437,7 +2439,7 @@ void func_80106910(StgRec *actor, u32 unused) {
             actor->f08 = 1;
             actor->f09 = rand() & 0x3F;
         }
-        func_80106F40(actor);
+        Stg_npc_pick_mode_by_distance(actor);
         actor->f09 = actor->f09 + 1;
         break;
     case 3:
@@ -2453,7 +2455,7 @@ void func_80106910(StgRec *actor, u32 unused) {
         if (probe != 0) {
             func_80106EB8(actor, probe);
         }
-        func_80106F40(actor);
+        Stg_npc_pick_mode_by_distance(actor);
         goto animate;
     case 4:
         if (actor->fA4 == 0 || actor->fA4 == 8) {
@@ -2526,10 +2528,10 @@ void func_80106910(StgRec *actor, u32 unused) {
     *(u32 *)sub = 0;
 }
 
-void func_8010683C(StgRec *arg0);
+void Stg_talk_npc_setup(StgRec *arg0);
 s32 Stg_talk_npc_wait_select(StgRec *);
 
-/* Per frame: a switch on f08 then func_80051B68(rec, 1, -1, 0). Case 0 calls func_8010683C and
+/* Per frame: a switch on f08 then func_80051B68(rec, 1, -1, 0). Case 0 calls Stg_talk_npc_setup and
  * f08++. Case 1 does f08++ once Stg_talk_npc_wait_select(rec) is nonzero. Case 2 turns f56 toward the
  * player (func_80031BEC with f64) and, once the turn's low halfword is 0 and func_8003A13C() is
  * 0, calls func_80053A08(0, 0x2A) and func_800322A8(rec, 8, 0), sets f09 = 0 and f08++. Case 3
@@ -2543,7 +2545,7 @@ void Stg_talk_npc_step(StgRec *r, u32 unused) {
 
     switch (r->f08) {
     case 0:
-        func_8010683C(r);
+        Stg_talk_npc_setup(r);
         r->f08 = r->f08 + 1;
         break;
     case 1:
@@ -2613,8 +2615,9 @@ s32 func_80030254(u8 *, StgRec *);
 /* dist = func_80030254(player, rec). When dist < 0x258 and dist < 0x190: f08 = 4. When dist <
  * 0x258 and not < 0x190, and f08 is not 3: f08 = 3, then func_800322A8(rec, 2, 0),
  * func_80107028(rec, 0), func_80107008(rec, 1). When dist >= 0x258 and f08 is not 1 or 2: f08 =
- * 1 and the same three calls with 1 in place of 2 in the first. */
-void func_80106F40(StgRec *r) {
+ * 1 and the same three calls with 1 in place of 2 in the first.
+ * Called by the NPC state machine at slot 0 of the talking NPC's table: picks f08 (1, 3 or 4) by the player's distance, starting the matching animation. */
+void Stg_npc_pick_mode_by_distance(StgRec *r) {
     u32 dist;
 
     dist = func_80030254(D_800B51B0, r);
@@ -2746,14 +2749,14 @@ void func_801072C8(StgRec *r) {
     PS1_FN(StgFn, D_80113AE0[r->f08])(r);
 }
 
-/* Calls func_8010683C, func_800322A8(rec, 3, rand() & 3), func_80107028(rec, 1) and
+/* Calls Stg_talk_npc_setup, func_800322A8(rec, 3, rand() & 3), func_80107028(rec, 1) and
  * func_80107008(rec, 0). Then f46 = -0x10, f74 = 1, pos.y -= 0x50, f20 = pos.y << 16, f08++ and
  * func_8001A050(0x109, &pos). */
 void func_80107364(StgRec *rec) {
     u16 lowered_y;
     u8 next_step; /* codegen: a byte copy of f08 + 1 (addiu, then sb); an s32 or u32 local changes 8 lines */
 
-    func_8010683C(rec);
+    Stg_talk_npc_setup(rec);
     func_800322A8((u8 *) rec, 3, rand() & 3);
     func_80107028((u8 *) rec, 1U);
     func_80107008((u8 *) rec, 0U);

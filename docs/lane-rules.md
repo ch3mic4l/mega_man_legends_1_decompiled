@@ -34,6 +34,10 @@ file and branch in your report. Conflicts it lists as "not counted" (docs, regis
 sides at merge time. Put the last `branchclash:` line in your report. A brief that still says "skip a function whose file another branch
 changed" means this rule.
 
+**Naming tasks: preflight (retro 2026-11-21).** At Tested, run `.venv/bin/python tools/namepreflight.py BASE..<tip>` (add `--skipped <your report>`
+once it lists the deferrals) and paste its table, skipped-file list and last line into the report; an `UNRELEASED` row is a deferral (a task merge is no release:
+only a `docs/claims.md` row closed at or before the rename's parent releases it).
+
 **Per function: a second sheet (split 2026-11-15, lower token use).** The function rules (the refused-forms checklist, the MATCHING
 rulings, FUNCTIONAL tests, the naming pass, the time box, the lints before each commit and before the report) are in
 `/home/chris/MML1/docs/lane-rules-functions.md` (38 KB), read from the main checkout like this sheet.
@@ -57,7 +61,7 @@ no naming pass is needed. `make check` must be green (an "in place" near-match t
   `F354` (the F354 early pointer), `addr-across-call` (an address across a call), `volatile` (a forcing `volatile`),
   `F1` (a one-statement `do { S; } while (0);` boundary), `D12` (F2 duplicate identical if/else arms), `ps1-varargs` and `ps1-split`
   (below). The 2026-11-18 ruling requires the corresponding marker for F1 and F2. Both forms stay out of plain MATCHING.
-- `ps1-varargs` (user 2026-11-19) allows `(char *)&format + 4` for main `func_8001FE38` on PS1. The PC build uses `va_start` and `va_arg`.
+- `ps1-varargs` (user 2026-11-19) allows `(char *)&format + 4` for main `Debug_text_append` on PS1. The PC build uses `va_start` and `va_arg`.
 - **`ps1-split` (user 2026-11-19 ~21:25, R1/R2).** The access-width UB forms (`cast-read`, `wide-store` with the PL_WORK +0xC word
   store, the +0x15C cast or union `f15C-union`, `incompatible-view`, `matrix-padding`, `partial-field-store`) and `unset-local` may
   go FAKEMATCH through a **named split macro**, never by hand: the macro lives in the record's header (`include/ovl/stgrec.h`, ...)
@@ -196,6 +200,8 @@ every task under it, while the reviews run. When every commit is in and the chec
   the report without `STATUS:`, `servbot job launch --kind command --type farmtest --arg rev=$(git rev-parse HEAD) --arg
   steps=pc-check,pc-test-farm --task ID`, `servbot park ID --job jN`, and on RESUMED add the summary lines and `STATUS: DONE`. Codex lanes
   run that `servbot job launch` outside the sandbox (inside it `~/.cache` is read-only and the job dies at once).
+- A `Tested:` line that cites a farm run quotes its farm line (`pc-functest FARM: PASS (...)`, whole: it carries the group ids and the
+  tested `rev`, m7-farmid1), so a review needs no separate "farm group id".
 - When recording an existing farm job with `servbot job add --kind farm`, use the exact run folder printed by the submit as the job's cwd. `servbot watch` reads
   `farm ls --json` in that folder. Stagecover2's j1396 recorded the parent folder and stayed parked for an hour after the farm job failed.
 - A task RESUMED from a farm test it started before this rule follows the resume note at the end of its brief.

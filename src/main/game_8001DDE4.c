@@ -432,7 +432,7 @@ s32 Math_heading_xz(s32 x0, s32 z0, s32 x1, s32 z1) {
 u8 *func_80031418(void);
 u8 *func_80031498(void);
 u8 *func_80031518(void);
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 
 /* Allocates from the pool selected by the actor class (c). Initializes the
  * live flags, kind byte (b) and class-specific fields from the spawn data (d),
@@ -455,7 +455,7 @@ u8 *func_8001E968(s32 a, s32 b, s32 c, u8 *d) {
         p = func_80031498();
         break;
     case 0xE0:
-        p = func_80031734();
+        p = Pool_take_classE0_object();
         if (p != 0) {
             /* PS1-layout: the actor's bytes +0, +2, +6 and words +0x38, +0x3C; the block's words +0, +4 */
             p[0] = 1;
@@ -541,75 +541,72 @@ void func_8003697C(void);
 void Fog_second_setup(void);
 void Fog_third_setup(void);
 
-#define OW(o) (*(s32 *)(obj + (o)))
-#define SCENE_W(o) (*(u32 *)(scene + (o)))
+#define OW(o) (*(s32 *)(camera + (o)))
+#define SCENE_W(o) (*(u32 *)(scene_state + (o)))
 /* Loads a 3-word vector command (after its head word) into the object's words at a, b and c and steps the script past it. */
-#define SCRIPT PS1_P(u32, *(u32 *)(obj + 0xC0))
+#define SCRIPT PS1_P(u32, *(u32 *)(camera + 0xC0))
 #define LOAD_VEC(a, b, c)         \
     OW(a) = SCRIPT[1];            \
     OW(b) = SCRIPT[2];            \
     OW(c) = SCRIPT[3];            \
-    *(u32 *)(obj + 0xC0) += 0x10
+    *(u32 *)(camera + 0xC0) += 0x10
 
-/* The camera script player for the object D_800BC730 (PS1-layout; the script pointer is the PS1 address in its word at +0xC0), unless the
- * word D_800BC7F0 points to is -1: runs commands until one blocks. A command is a word whose top byte is the opcode: 0 waits until the scene
- * record's frame word (+0x14) reaches the low 24 bits (an unlisted opcode does nothing and is read again, as in the original); 1 and 2 wait for the scene's bytes +8 / +9 (operand byte) and
- * words +0x18 / +0x1C (operand halfword); 3 and 4 set the object byte +8, 5 and 6 its byte +3; 0x10..0x16 load a 16-byte vector command into
- * the object's position, rate or camera words (0x10 and 0x14 also set byte +3, 0x14 its byte +9); 0x20..0x22 call the fog set-ups; 0xFF stops. Then
- * the three position vectors (+0x10, +0x40, +0x70) are advanced by their rates (+0x20, +0x50, +0x80).
- * MATCHING (m7-lane6big2): the scene record is held in a pointer local, every read of the script goes through the object's word (the asm
- * reloads it after each store: case 0, 0x14 and the vector loads), and case 0 comes first (the asm's block order). Equivalence test (kept
- * from the FUNCTIONAL stage): src/pc/functest/func_8001EC0C.c. */
+/* Steps the camera command list until a frame or selector wait blocks it,
+ * opcode 0xFF stops it, or the stop word already holds -1. Commands update
+ * camera controls, vector words and fog. The three motion vectors advance
+ * by their rates every call. The camera's PS1 byte layout is used here. */
+/* MATCHING (m7-lane6big2): keep the scene record local, reread the script cursor
+ * after stores and put case 0 first. Fixture: src/pc/functest/func_8001EC0C.c. */
 void func_8001EC0C(void) {
-    u8 *scene = D_800C4C48;
-    u8 *obj = D_800BC730;
-    s32 stop_this_frame;
+    u8 *scene_state = D_800C4C48;
+    u8 *camera = D_800BC730;
+    s32 command_blocked;
 
     if (PS1_P(s32, D_800BC7F0[0])[0] != -1) {
-        stop_this_frame = 0;
+        command_blocked = 0;
         do {
             u32 command = SCRIPT[0];
 
             switch (command >> 24) {
             case 0:
                 if (SCENE_W(0x14) >= (SCRIPT[0] & ((1u << 24) - 1))) { /* a 24-bit frame count, not a tag address */
-                    *(u32 *)(obj + 0xC0) += 4;
+                    *(u32 *)(camera + 0xC0) += 4;
                 } else {
-                    stop_this_frame = 1;
+                    command_blocked = 1;
                 }
                 break;
             case 1:
-                if (scene[8] == ((command & 0xFF0000) >> 16) && SCENE_W(0x18) == (command & 0xFFFF)) {
-                    *(u32 *)(obj + 0xC0) += 4;
+                if (scene_state[8] == ((command & 0xFF0000) >> 16) && SCENE_W(0x18) == (command & 0xFFFF)) {
+                    *(u32 *)(camera + 0xC0) += 4;
                 } else {
-                    stop_this_frame = 1;
+                    command_blocked = 1;
                 }
                 break;
             case 2:
-                if (scene[9] == ((command & 0xFF0000) >> 16) && SCENE_W(0x1C) == (command & 0xFFFF)) {
-                    *(u32 *)(obj + 0xC0) += 4;
+                if (scene_state[9] == ((command & 0xFF0000) >> 16) && SCENE_W(0x1C) == (command & 0xFFFF)) {
+                    *(u32 *)(camera + 0xC0) += 4;
                 } else {
-                    stop_this_frame = 1;
+                    command_blocked = 1;
                 }
                 break;
             case 3:
-                obj[8] = 0;
-                *(u32 *)(obj + 0xC0) += 4;
+                camera[8] = 0;
+                *(u32 *)(camera + 0xC0) += 4;
                 break;
             case 4:
-                obj[8] = 1;
-                *(u32 *)(obj + 0xC0) += 4;
+                camera[8] = 1;
+                *(u32 *)(camera + 0xC0) += 4;
                 break;
             case 5:
-                obj[3] = 0;
-                *(u32 *)(obj + 0xC0) += 4;
+                camera[3] = 0;
+                *(u32 *)(camera + 0xC0) += 4;
                 break;
             case 6:
-                obj[3] = 1;
-                *(u32 *)(obj + 0xC0) += 4;
+                camera[3] = 1;
+                *(u32 *)(camera + 0xC0) += 4;
                 break;
             case 0x10:
-                obj[3] = 0;
+                camera[3] = 0;
                 LOAD_VEC(0x10, 0x14, 0x18);
                 break;
             case 0x11:
@@ -622,8 +619,8 @@ void func_8001EC0C(void) {
                 LOAD_VEC(0x50, 0x54, 0x58);
                 break;
             case 0x14:
-                obj[3] = 1;
-                obj[9] = (SCRIPT[0] & 0xFF0000) >> 16;
+                camera[3] = 1;
+                camera[9] = (SCRIPT[0] & 0xFF0000) >> 16;
                 LOAD_VEC(0xB0, 0xB4, 0xB8);
                 break;
             case 0x15:
@@ -634,23 +631,23 @@ void func_8001EC0C(void) {
                 break;
             case 0x20:
                 func_8003697C();
-                *(u32 *)(obj + 0xC0) += 4;
+                *(u32 *)(camera + 0xC0) += 4;
                 break;
             case 0x21:
                 Fog_second_setup();
-                *(u32 *)(obj + 0xC0) += 4;
+                *(u32 *)(camera + 0xC0) += 4;
                 break;
             case 0x22:
                 Fog_third_setup();
-                *(u32 *)(obj + 0xC0) += 4;
+                *(u32 *)(camera + 0xC0) += 4;
                 break;
             case 0xFF:
-                stop_this_frame = 1;
+                command_blocked = 1;
                 break;
             default:
                 break; /* an unlisted opcode neither advances nor stops: the original spins on it */
             }
-        } while (stop_this_frame == 0);
+        } while (command_blocked == 0);
     }
     OW(0x10) += OW(0x20);
     OW(0x14) += OW(0x24);
@@ -667,19 +664,19 @@ void func_8001EC0C(void) {
 #undef LOAD_VEC
 #undef SCRIPT
 
-/* Advances the four scene counters for one frame. The signed halfword at +2
- * holds the current record's duration, with -1 marking the end. On the frame
- * that reaches the duration, advances by eight bytes and resets the frame
- * counter and any counters tied to the changed selector bytes. */
+/* Advances all four scene counters for one frame. At the record's duration
+ * (signed halfword at +2), takes both selector bytes from the next record,
+ * resets the current frame count and clears counters for changed selectors.
+ * A duration of -1 keeps the current record. */
 void func_8001F070(void) {
     u8 *record = PS1_P(u8, Scene_script_record_address);
-    s32 frame;
+    s32 record_frame;
 
     Scene_script_total_frames++;
     Scene_script_first_selector_frames++;
     D_800C4C64++;
-    frame = ++D_800C4C58;
-    if (*(s16 *)(record + 2) != -1 && *(s16 *)(record + 2) == frame) { /* PS1-layout */
+    record_frame = ++D_800C4C58;
+    if (*(s16 *)(record + 2) != -1 && *(s16 *)(record + 2) == record_frame) { /* PS1-layout */
         Scene_script_record_address = PS1_A(record + 8); /* PS1-layout */
         if (D_800C4C50 != record[8]) { /* PS1-layout */
             Scene_script_first_selector_frames = 0;
@@ -698,24 +695,25 @@ void func_8001F070(void) {
  * If the first selector changes, both selector counters reset. If only the
  * second selector changes, only D_800C4C64 resets. */
 void func_8001F158(void) {
-    u8 *record = PS1_P(u8, Scene_script_record_address);
+    u8 *current_record = PS1_P(u8, Scene_script_record_address);
 
-    Scene_script_record_address = PS1_A(record + 8); /* PS1-layout: the 8-byte script records, the bytes at +0x08/+0x09 of the next one */
-    if (D_800C4C50 != record[8]) { /* PS1-layout */
+    Scene_script_record_address = PS1_A(current_record + 8); /* PS1-layout: the 8-byte script records, the bytes at +0x08/+0x09 of the next one */
+    if (D_800C4C50 != current_record[8]) { /* PS1-layout */
         Scene_script_first_selector_frames = 0;
         D_800C4C64 = 0;
     }
-    D_800C4C50 = record[8]; /* PS1-layout */
-    if (D_800C4C51 != record[9]) { /* PS1-layout */
+    D_800C4C50 = current_record[8]; /* PS1-layout */
+    if (D_800C4C51 != current_record[9]) { /* PS1-layout */
         D_800C4C64 = 0;
     }
-    D_800C4C51 = record[9]; /* PS1-layout */
+    D_800C4C51 = current_record[9]; /* PS1-layout */
     D_800C4C58 = 0;
 }
 
 /* Clears the current record's frame count, the two selector counters,
  * and the selector bytes that the stage triggers read. The script cursor
- * and total frame count continue from their current values. */
+ * and total frame count continue from their current values. Stage transitions
+ * call this before switching their selector data. */
 void func_8001F1DC(void) {
     D_800C4C58 = 0;
     Scene_script_first_selector_frames = 0;
@@ -726,14 +724,13 @@ void func_8001F1DC(void) {
 
 extern u32 D_800BC7F0[]; /* one word, the address of a word that is -1 while the script is stopped; extent unknown, an incomplete array keeps absolute addressing in the -G32 files */
 
-/* Starts a scene script: D_800BC7F0 is the address `stop_word` (the word that is -1 while the script is stopped), Scene_script_record_address the address of the current
- * 8-byte record `records` (the script's first record, which func_8001F070 / func_8001F158 then step through), and the bytes at +0x00/+0x01 of that first
- * record are taken over into D_800C4C50/D_800C4C51 (the byte pair the stage triggers compare with, scene.h). Called by the overlays that run a camera or
- * scene script (st15, st1b, st1e). */
-void func_8001F20C(u8 *records, u8 *stop_word) {
+/* Installs the first eight-byte scene record and the camera script's stop word.
+ * Copies the record's initial selector bytes into the state read by stage triggers.
+ * Stage 15, 1B and 1E use this to start their scripts. */
+void func_8001F20C(u8 *first_record, u8 *stop_word) {
     D_800BC7F0[0] = PS1_A(stop_word);
-    Scene_script_record_address = PS1_A(records);
+    Scene_script_record_address = PS1_A(first_record);
     /* PS1-layout: the bytes +0x00 and +0x01 of the first record */
-    D_800C4C50 = records[0];
-    D_800C4C51 = records[1];
+    D_800C4C50 = first_record[0];
+    D_800C4C51 = first_record[1];
 }

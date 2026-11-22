@@ -94,7 +94,7 @@ extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
 extern s8 D_800C356C[];
 extern s8 D_800C356D[];
 extern u8 D_800C3570;
-void func_80012E98();
+void Thread_yield_with_value(s16 value);
 s32 func_800665FC(s32);
 void Game_step_frame(void);
 void func_8001B314(void);
@@ -114,7 +114,7 @@ void Game_run_main_task(void) {
         func_80031AA4();
         Game_update_play_time();
         Game_check_soft_reset();
-        func_80012E98(1);
+        Thread_yield_with_value(1);
     }
 }
 
@@ -235,7 +235,7 @@ extern s32 D_80098A58[];
 extern u8 D_800C0C24, D_800C4C48;
 void Scene_step_transition(void);
 void Player_step_request(void);
-void func_80019C20(void);
+void Music_request_area_sequence_change(void);
 void Music_start_area_sequence(void);
 void Camera_translate(s16 *v);
 void Pool_free_or_shift(s32 pools, s16 *offset);
@@ -332,7 +332,7 @@ void Game_play_state(GameRec *rec) {
         break;
     case 3:
         Game_step_frame();
-        func_80019C20();
+        Music_request_area_sequence_change();
         if (spawn->b19 == 0xFF) {
             rec->sub += 2;
             break;
@@ -381,7 +381,7 @@ void Game_play_state(GameRec *rec) {
     }
 }
 
-void func_800175D8(void);
+void Stack_switch_scratchpad(void);
 void Game_format_play_time(void);
 void Actor_step_pool_C0(void);
 void Player_step_input(void);
@@ -392,7 +392,7 @@ void func_80016FD4(void);
 void Actor_step_pool_60(void);
 void func_800172F4(void);
 void Actor_step_pool_E0(void);
-void func_80051BE4(void);
+void Contact_run_queue(void);
 void Player_records_update(void);
 void Actor_step_pool_10(void);
 void Effect_step_main_pool(void);
@@ -403,7 +403,7 @@ void Map_step_stage_marker(void);
 void Scene_draw_step(void);
 void Backdrop_draw_layers(void);
 void Actor_draw_all(void);
-void func_800175FC(void);
+void Stack_restore_scratchpad(void);
 void Model_draw_jointed_pools(void);
 extern u32 D_800A4D40[]; /* the big ordering tables, 0x4000 bytes each, one per buffer */
 extern u32 D_80098934[]; /* address of the current display buffer (its ordering table slots start at +0x70) */
@@ -415,7 +415,7 @@ void Game_step_frame(void) {
     u32 buffer_index;
     GameDB *display;
 
-    func_800175D8();
+    Stack_switch_scratchpad();
     Game_format_play_time();
     Actor_step_pool_C0();
     Player_step_input();
@@ -426,7 +426,7 @@ void Game_step_frame(void) {
     Actor_step_pool_60();
     func_800172F4();
     Actor_step_pool_E0();
-    func_80051BE4();
+    Contact_run_queue();
     Player_records_update();
     Actor_step_pool_10();
     Effect_step_main_pool();
@@ -437,7 +437,7 @@ void Game_step_frame(void) {
     Scene_draw_step();
     Backdrop_draw_layers();
     Actor_draw_all();
-    func_800175FC();
+    Stack_restore_scratchpad();
     Model_draw_jointed_pools();
     buffer_index = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
     display = PS1_P(GameDB, D_80098934[0]);
@@ -751,12 +751,10 @@ void Island_map_screen_state(GameRec *rec) {
     }
 }
 
-/* Runs the game-over sequence in main state 9 (D_80082114[9]), with timers in the game record.
- * PS1-layout: step byte +1 and timer halfwords +6 and +8. 0 starts the scratchpad byte 1 at 4, loads the file 0x19 (Cd_enqueue_7_file), sets +8 = 0x78 and steps on;
- * 1 runs Screen_curtain_draw and counts +8 down by 2 to 0, then steps on once D_80098A72 and D_80098788 are 0 (as 5, after Game_over_draw); 2 restarts the CD (scratchpad byte 1 = 2, D_80098A70 = 0,
- * Moji_work_stop_all, func_80063BA8, func_80063EF0, Cd_enqueue_2, func_8001B33C, func_8001B314, Cd_enqueue_6(0x19), Cd_wait_idle), sets +6 = 0x96, steps on and plays 0x41; 3 runs Game_over_draw and
- * func_80016D0C; 4 steps on and plays 0x10 / 0xA when the pad word D_800C0C2A has bit 8 or func_8001A0A8(0) answers 0; 6 starts the stage change (func_8001DCD0(0x1FE), D_80098AA8 = 1,
- * func_80012F78(func_80013420)). Every other step byte does nothing. */
+/* Main state 9 closes the play curtain with fade 0xB while loading
+ * file 0x19, then prepares and draws the game-over screen with cue 0x41.
+ * START or the end of the sequence in slot 0 advances to the exit fade. After the
+ * screen and audio fades clear, schedule the title task. */
 void func_80016798(GameRec *game) {
     u8 *rec = (u8 *)game; /* PS1-layout: the step byte +1 and the halfwords +6 and +8 (the timers) of the game record */
 
@@ -824,8 +822,9 @@ wait:
     }
 }
 
-/* Runs the second game-over sequence (D_80082114[10]).
- * Shares the same steps as func_80016798 and starts fade 0xF at step 0. */
+/* Main state 10 runs the same game-over steps as func_80016798.
+ * It selects fade 0xF for the entry curtain, then loads the same
+ * screen and sound, waits for the exit fade and schedules the title. */
 void func_800169AC(GameRec *game) {
     u8 *rec = (u8 *)game; /* PS1-layout: the step byte +1 and the halfwords +6 and +8 (the timers) of the game record */
 
@@ -952,10 +951,10 @@ void func_80016D38(u8 *rec) {
     }
 }
 
-/* Calls func_80012E98(1) in a loop while D_80098788 is nonzero, then calls func_8001B314(). */
+/* Calls Thread_yield_with_value(1) in a loop while D_80098788 is nonzero, then calls func_8001B314(). */
 void func_80016D64(void) {
     while (D_80098788 != 0) {
-        func_80012E98(1);
+        Thread_yield_with_value(1);
     }
     func_8001B314();
 }
@@ -1205,18 +1204,18 @@ void Actor_step_pool_E0(void) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. The
  * original saves the stack pointer in D_80098B44 and switches to the scratchpad stack (0x1F800400); C cannot say that, so the native build
- * stays on its own stack. Its partner func_800175FC restores it; both are empty here. */
-void func_800175D8(void) {
+ * stays on its own stack. Its partner Stack_restore_scratchpad restores it; both are empty here. */
+void Stack_switch_scratchpad(void) {
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_800175D8);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", Stack_switch_scratchpad);
 #endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. See
- * func_800175D8: the stack switch is not done natively. */
-void func_800175FC(void) {
+ * Stack_switch_scratchpad: the stack switch is not done natively. */
+void Stack_restore_scratchpad(void) {
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_800175FC);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", Stack_restore_scratchpad);
 #endif

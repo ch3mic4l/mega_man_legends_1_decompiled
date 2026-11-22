@@ -188,7 +188,7 @@ void Debug_draw_text(void) {
  * The encoded base and prefix come from the internal formatter's conversion flags. */
 extern u8 D_80097C64[]; /* the digit characters */
 
-s32 func_800207F8(u32 flags, u32 value, u32 destination, s32 width) {
+s32 Debug_text_format_number(u32 flags, u32 value, u32 destination, s32 width) {
     u8 reverse_digits[32];
     u8 *dst = PS1_P(u8, destination);
     s16 digit_count; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
@@ -266,7 +266,7 @@ void func_80020A40(void) {
 void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos);
 
 extern u32 D_8009886C[]; /* the point count Map_draw_queued_tiles drains; lui-addressed in every function of the unit */
-void func_8001782C(s32 *src, s32 *dst);
+void Memory_clear_mask_bits(s32 *src, s32 *dst);
 void Map_draw_queued_tiles(void);
 
 #define SP_U16(o) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(o)))
@@ -299,7 +299,7 @@ void Map_window_draw(void) {
             }
         }
     }
-    func_8001782C(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST + 0x100));
+    Memory_clear_mask_bits(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST + 0x100));
     Map_draw_queued_tiles();
 }
 
@@ -317,7 +317,6 @@ extern u32 D_80097C78[], D_80097C84[]; /* two views of one word table (the secon
 extern s16 D_800A3A10[], D_800A3A12[];
 void Map_scan_columns(s32 x0, s32 x1, s32 y0, s32 y1);
 void Map_scan_rows(s32 x0, s32 x1, s32 y0, s32 y1);
-void func_8001782C(s32 *src, s32 *dst);
 
 #define SP_S16(o) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(o)))
 #define SP_U16(o) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(o)))
@@ -333,7 +332,7 @@ void func_8001782C(s32 *src, s32 *dst);
  * from D_800A39A0 / D_800A39A8 and the pitch's sine over 352). The per-row steps (0x108, 0x10A) are the ratios of the yaw -/+ 0x100 sines
  * and cosines, and Map_scan_columns (yaw bit 10 of D_800A3A12 - 0x200 clear) or Map_scan_rows draws the map with them. Then every nonzero tile of
  * the skip window's rows and columns goes to Map_cell_cull with its screen position, the work area STAGE_CLEAR_LOW_FIRST gets its bits
- * cleared (func_8001782C) and Map_draw_queued_tiles runs. */
+ * cleared (Memory_clear_mask_bits) and Map_draw_queued_tiles runs. */
 void Map_draw_tiles(void) {
     s32 yaw_sin, yaw_cos, term, k, yaw, left, right, top, bottom, x, y; /* term: the pitch scale, then the half-width, then a skip window base */
     s32 x_lo, x_hi, z_lo, z_hi, yaw_minus, yaw_plus;
@@ -431,7 +430,7 @@ void Map_draw_tiles(void) {
             }
         }
     }
-    func_8001782C(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST + 0x100));
+    Memory_clear_mask_bits(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST + 0x100));
     Map_draw_queued_tiles();
 }
 
@@ -612,7 +611,7 @@ void Tile_draw(u8 *src, SVECTOR *pos, u32 flags);
  * deeper than the halfword at scratchpad 0x76. A negative tile goes to Tile_draw_by_depth; a positive one sets its bit (0x80000000 >> (tile & 0x1F)) in the
  * word (tile >> 5) of the bitmap at STAGE_CLEAR_LOW_FIRST, or of the one 0x100 bytes on when the depth is under the halfword at scratchpad 4.
  * Called for every nonzero map tile by the map walk Map_draw_tiles and its two quadrant loops Map_scan_columns / Map_scan_rows; Map_draw_tiles then
- * clears from the first bitmap the bits the second has (func_8001782C). What the two bitmaps select in the drawer is not established. */
+ * clears from the first bitmap the bits the second has (Memory_clear_mask_bits). What the two bitmaps select in the drawer is not established. */
 void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos) {
     s32 mac[3];
     s32 reach; /* the depth over 4 first, then the reach */
@@ -3382,7 +3381,7 @@ extern u32 D_8009BF88[], D_8009AE48[]; /* ordering tables, two buffers of 0x800 
 extern s32 D_800D9BE4[], D_800D9BE8[], D_800D9BEC[], D_800D9BF0[], D_800D9BF4[], D_800D9BF8[];
 s32 Player_draw_prepare(u8 *pl, u32 *ot);
 void func_8002CB18(void);
-void func_8002D50C(void);
+void Effect_draw_queued_sprites(void);
 void Actor_draw_pools_10C(void);
 void Actor_draw_pool_48(void);
 void Actor_draw_pool_50(void);
@@ -3390,7 +3389,7 @@ void Actor_draw_pool_50(void);
 /* Unless D_80098824 is set: for each of the two players' records whose flag byte (+0) and mask byte (+6) both have bit 1 set, calls
  * Player_draw_prepare with the record and the ordering table of the current buffer (scratchpad byte 0 selects the 0x800-byte half of D_8009BF88 /
  * D_8009AE48) and, when it returns nonzero, func_8002786C with the record and the freshly selected ordering table. Then runs the five step routines Actor_draw_pools_10C, Actor_draw_pool_48,
- * Actor_draw_pool_50, func_8002CB18 and func_8002D50C, storing the frame counts each took (VSync(1) differences, low 16 bits) in D_800D9BF0, BF4,
+ * Actor_draw_pool_50, func_8002CB18 and Effect_draw_queued_sprites, storing the frame counts each took (VSync(1) differences, low 16 bits) in D_800D9BF0, BF4,
  * BF8, BEC and BE8; D_800D9BE4 holds the last reading. */
 void Actor_draw_all(void) {
     PL_WORK *pl;
@@ -3426,7 +3425,7 @@ void Actor_draw_all(void) {
     func_8002CB18();
     D_800D9BEC[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
     D_800D9BE4[0] = VSync(1);
-    func_8002D50C();
+    Effect_draw_queued_sprites();
     D_800D9BE8[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
 }
 #else
@@ -3448,13 +3447,10 @@ extern u8 D_80089928[][5]; /* three rows of five counts (then a pad byte) */
 extern u8 D_80089938[];    /* the part indices, consumed in order across the rows */
 PS1_LAYOUT(MATRIX, 32);
 
-/* Draws the parts of one player record `pl` (its 32-byte matrices from +0x1C8, its short vectors from +0x3A8) into the ordering table `ot`. The row of the
- * three tables is 0 when the byte +0x171 is zero, else 1 when the signed byte +0x170 is nonzero, else 2. For each of the five groups k of the row, the word
- * at scratchpad 0xE8 is set to the primitive-buffer address D_800898EC[row * 5 + k]; then for each of the D_80089928[row * 5 + k] parts, taking the next
- * index i of D_80089938 (one counter across the groups): the matrix at scratchpad 0xC0 is the product of the matrix at scratchpad 0x08 (the parent) with
- * the part's matrix i, its translation the parent's translation plus the parent's rotation applied to the part's short vector i; both become the GTE's
- * rotation and translation, then Mesh_draw_gouraud_tris and Mesh_draw_gouraud_quads get the primitive at the word 0xE8 (an address; the vertex table pointer is the word at
- * its +0xC), and the word advances by 0x10. */
+/* Picks a draw row from the player's flags at +0x170 and +0x171. Each of its
+ * five groups supplies a mesh count and buffer, while the part index stream
+ * runs across all five groups. Composes each part's rotation and translation
+ * with the parent transform, then queues its Gouraud triangles and quads. */
 #define PAR ((MATRIX *)MEMMAP_PTR(SCRATCHPAD(0x08))) /* the parent's matrix */
 #define OUT ((MATRIX *)MEMMAP_PTR(SCRATCHPAD(0xC0))) /* the part's matrix */
 #define CUR (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE8)))   /* the primitive-buffer address */
@@ -3693,10 +3689,10 @@ extern s32 D_80098550, D_80098554;
 extern s16 D_800BBCF8[]; /* the 64-entry sine table (game.c) */
 extern u8 D_800C4C48[], D_800C0DC0[];
 extern u32 D_800A4D40[]; /* the big ordering tables, 0x1000 words each (two buffers) */
-s32 func_8005EBC4(void);
+s32 Player_get_invulnerability_timer(void);
 
 /* Projects the record's vertex (halfwords +0x3A8, +0x3AA, +0x3AC) with the rotation and translation words at scratchpad 0x08..0x24 (RTPS), takes z =
- * SZ3 / 4, sets the colour word at scratchpad 0xE4 (0x24808080; unless the byte D_800C4C48 is set, the two getters func_8005EBC4 / func_8005EBD4 may
+ * SZ3 / 4, sets the colour word at scratchpad 0xE4 (0x24808080; unless the byte D_800C4C48 is set, the two getters Player_get_invulnerability_timer / Player_get_camouflage_timer may
  * replace it: not when both are below 0x5A and the scratchpad halfword +2 is odd, else a grey from the sine table by the halfword +2 & 0x1F when the
  * first is nonzero, the 0x02000000 bit when the second is) and runs it through DPCS; the fog word at 0xE0 is D_800C0DC0[(z / 128) & 0x1F] << 16.
  * When the scratchpad halfword +6 is below z the result is 0. Else hooks the small ordering table `ot` (0x200 words, linked ot[i] -> ot[i - 1]) into
@@ -3724,8 +3720,8 @@ s32 Player_draw_prepare(u8 *pl, u32 *ot) {
     gte_mfc2_sz3q(&z);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) = 0x24808080;
     if (D_800C4C48[0] == 0) {
-        r0 = func_8005EBC4();
-        r1 = func_8005EBD4();
+        r0 = Player_get_invulnerability_timer();
+        r1 = Player_get_camouflage_timer();
         if (!(r0 < 0x5A && r1 < 0x5A && (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1))) {
             if (r0 != 0) {
                 c = (D_800BBCF8[(*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 0x1F) * 2] >> 6) + 0xBF;

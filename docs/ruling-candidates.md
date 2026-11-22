@@ -154,7 +154,7 @@ class `narrow-local`?
 **13. Local union.** shl_09 `Shl09_spawn_forward_effect` builds a 16.16 value through a word/halfword union (refused 11-09). GNU C
 defines union punning, so this is milder than the casts, but it is still a layout device. It has no functest.
 
-**14. Pair copy.** main `func_8002DD1C` copies a record through two locals to steer registers (11-02). Style only.
+**14. Pair copy.** main `Table_copy_row8` copies a record through two locals to steer registers (11-02). Style only.
 
 ## The questions already put to the user
 

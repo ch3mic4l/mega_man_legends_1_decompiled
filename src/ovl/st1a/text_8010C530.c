@@ -186,8 +186,9 @@ void MainGate_step_actor_idle_toggle(StgRec *actor) {
 }
 
 /* Per-frame step: copies pos, fix and rot to pos2, fix2 and rot2, calls the handler
- * D_80131E10[f03](rec), then with mask 0x2 of f00 set calls func_8002C8CC(rec, 0xC, 0x200, 0). */
-void func_8010C96C(ObjHdr *h) {
+ * D_80131E10[f03](rec), then with mask 0x2 of f00 set calls func_8002C8CC(rec, 0xC, 0x200, 0).
+ * Entry of the kind table D_8012D624: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
+void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
@@ -201,8 +202,9 @@ void func_8010C96C(ObjHdr *h) {
 
 /* Init of an actor slot: flag bits 1 and 2, size words 0x200, colour 0x4210, height from func_80048E6C, the animation rows, group flags 0 and word
  * 0x08880000, the box (-0x30, -0x48, 0, 0x48) and func_80036478 on +0x328. The position copy at +0x310 is the box turned by the heading f56
- * plus the record's position; f6E, fB0 and fB2 = descriptor byte 8 of D_80098844 (by f02). */
-void func_8010CA38(StgRec *obj) {
+ * plus the record's position; f6E, fB0 and fB2 = descriptor byte 8 of D_80098844 (by f02).
+ * Called by the object's slot 0 state (Stg_interactive_object_state in st00) and Stg_interactive_object_talk (f09 0): sets the interactive object's flags, box and animation rows. */
+void Stg_interactive_object_setup(StgRec *obj) {
     StgBox318 *box = (StgBox318 *)((u8 *)obj + 0x318); /* PS1-layout: the box halfwords from +0x318 */
     StgPos *sum = (StgPos *)((u8 *)obj + 0x310); /* PS1-layout: the position copy at +0x310 */
     StgPos turned;
@@ -247,7 +249,7 @@ void func_8010CA38(StgRec *obj) {
     obj->fB2 = descriptor_value;
 }
 
-/* A state handler of a stage object (f08 is the state, 0..10; every arm steps it): 0 and 1 run the set-up (func_8010CA38, the first animation, flag 2 of the
+/* A state handler of a stage object (f08 is the state, 0..10; every arm steps it): 0 and 1 run the set-up (Stg_interactive_object_setup, the first animation, flag 2 of the
  * flag halfword f308 when the pose is not ready), 2 waits until the player is bound to this object (the player's f184 holds its address) and
  * func_8010D4B4 says so, 3 waits for the player's record, puts it in pose 3 (f448 0x30) and holds it, 5 and 8 start the second and third animations and wait
  * for the scene flag, 6 and 9 run an animation to its end (fA7 negative), 7 leaves through the door selected by f0D (0: a map jump with the byte f0E,
@@ -263,7 +265,7 @@ void Stg_interactive_object_state(StgRec *rec) {
 
     switch (rec->f08) {
     case 0:
-        func_8010CA38(rec);
+        Stg_interactive_object_setup(rec);
         rec->f08 = rec->f08 + 1;
         /* fallthrough */
     case 1:
@@ -381,8 +383,9 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_interactive_object
  * set if func_8003648C(rec + 0x328, rec) is nonzero, else cleared. Calls D_80131E18[f08](rec),
  * then func_80051B68(rec, 1, -1, 0x01000000) when f08 is 0, else func_800341BC on the group at
  * +0x308 with f01. When fAD equals (u8)fAC it calls func_80032488(rec); it ends by clearing the
- * word at +0x320. */
-void func_8010D00C(StgRec *obj) {
+ * word at +0x320.
+ * Slot 1 of the interactive object's two-entry table D_80131E10 (slot 0 Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
+void Stg_interactive_object_run(StgRec *obj) {
     u8 *group;
 
     obj->fAD = obj->fAC;
@@ -407,17 +410,18 @@ void func_8010D00C(StgRec *obj) {
     *(s32 *)(group + 0x18) = 0; /* PS1-layout */
 }
 
-/* A timed step handler on f09, the state byte its countdown: 0 calls func_8010CA38 and animation 0; 1 waits until Player_work f184 holds this
+/* A timed step handler on f09, the state byte its countdown: 0 calls Stg_interactive_object_setup and animation 0; 1 waits until Player_work f184 holds this
  * record and func_8010D4B4 answers nonzero in its low byte (else clears f184); 3 starts text slot 4, animation 1 and sound 0x103, then 4 clears
  * f184 and sets the countdown to 1; 5 counts it down and at 0 sets f08 = 1, f09 = 0, the countdown 0x2D and f30C/f30E = 2/0x48C. Family
- * F164: st00 func_80107060, st09 func_8010A68C, st0e func_801019DC, st13 func_8010C0DC, st14 func_801087E0, st1a func_8010D124, st1d func_80113788. */
-void func_8010D124(StgRec *rec) {
+ * F164: st00 Stg_interactive_object_talk, st09 Stg_interactive_object_talk, st0e Stg_interactive_object_talk, st13 Stg_interactive_object_talk, st14 Stg_interactive_object_talk, st1a Stg_interactive_object_talk, st1d Stg_interactive_object_talk.
+ * Slot 0 of the interactive object's f08 table D_80131E18: waits to be the player's selection, then shows text slot 4. */
+void Stg_interactive_object_talk(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgArea308 *group = (StgArea308 *)((u8 *)rec + 0x308); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a0,s0,0x308 in the delay slot before the switch) and stores the f30C/f30E pair through it in case 5, with no call between */
 
     switch (rec->f09) {
     case 0:
-        func_8010CA38(rec);
+        Stg_interactive_object_setup(rec);
         func_800322A8((u8 *)rec, 0, 0);
         rec->f09 = rec->f09 + 1;
         break;
@@ -457,8 +461,9 @@ void func_8010D124(StgRec *rec) {
 }
 
 /* Switch on f09: case 0 steps f09 and falls into case 1, which decrements the byte at +0x0A and,
- * when it reaches 0, sets f08 = 3 and f09 = 0. Always ends with func_8010D54C(rec). */
-void func_8010D284(StgRec *rec) {
+ * when it reaches 0, sets f08 = 3 and f09 = 0. Always ends with func_8010D54C(rec).
+ * Slot 1 of the interactive object's f08 table D_80131E18: ticks its countdown and steps on when it runs out; damage through func_80107488. */
+void Stg_interactive_object_countdown(StgRec *rec) {
     u8 step = rec->f09;
     u8 left;
 
@@ -2786,55 +2791,52 @@ void Stg_gunner_fire_shot(StgRec *obj, s32 value) {
     }
 }
 
-/* Per frame. Copies pos, fix and rot to pos2, fix2 and rot2, sets fAD = fAC, calls
- * D_80131F80[f08](rec, D_800C4C48, tail at +0x348) and func_80111C40(rec, tail). It then calls
- * func_800322A8(rec, fAC, halfword at +0x34A) if fAC != fAD, else func_80032488(rec). When the
- * byte at +0x35A is nonzero and mask 0x02 of f00 is set, it calls func_8002C8CC(rec, 0x26,
- * 0x200, 0). */
-void func_8011146C(ObjHdr *h) {
-    StgRec *obj = (StgRec *)h;
-    u8 *s1;
-    StgMove *m = (StgMove *)obj;
+/* Steps the scene actor and advances both character cursors.
+ * Applies the clip selected by the active handler and queues the actor while its draw gate is set. */
+void MainGate_step_two_cursor_scene_actor(ObjHdr *header) {
+    StgRec *actor = (StgRec *)header;
+    StgInit *cursors;
+    StgMove *motion = (StgMove *)actor;
 
-    m->pos2 = m->pos;
-    m->fix2 = m->fix;
-    m->rot2 = m->rot;
-    obj->fAD = obj->fAC;
-    s1 = (u8 *)obj + 0x348; /* PS1-layout */
-    PS1_FN(StgFnArgs, D_80131F80[obj->f08])(obj, D_800C4C48, s1);
-    func_80111C40(obj, s1);
-    if ((u8)obj->fAC != obj->fAD) {
-        func_800322A8((u8 *)obj, (u8)obj->fAC, *(s16 *)((u8 *)obj + 0x34A) /* PS1-layout */);
+    motion->pos2 = motion->pos;
+    motion->fix2 = motion->fix;
+    motion->rot2 = motion->rot;
+    actor->fAD = actor->fAC;
+    cursors = (StgInit *)&actor->sub;
+    PS1_FN(StgFnArgs, D_80131F80[actor->f08])(actor, D_800C4C48, cursors);
+    func_80111C40(actor, (u8 *)cursors);
+    if ((u8)actor->fAC != actor->fAD) {
+        func_800322A8((u8 *)actor, (u8)actor->fAC, ((StgInit *)&actor->sub)->f02);
     } else {
-        func_80032488(obj);
+        func_80032488(actor);
     }
-    if ((s1[0x12] /* PS1-layout */ != 0) && (obj->f00 & 2)) {
-        func_8002C8CC((u8 *)obj, 0x26, 0x200, 0);
+    if ((cursors->f12 != 0) && (actor->f00 & 2)) {
+        func_8002C8CC((u8 *)actor, 0x26, 0x200, 0);
     }
 }
 
-/* Init state (f08 0): sets mask 0x02 of f00, the scale 0x200 and colour 0x4210, fAC = 0 and fAD = 0xFF, resets the cursor
- * record (halfwords +0 and +2, byte +0x12 = 1), calls func_80111BF0 and func_80111C18 with index 1, then f08 = 1 and the other
- * step bytes 0. The object kind is not known, so the name stays. */
-void func_801115A0(StgRec *obj, void *unused_scene, void *cursors) {
-    obj->f00 |= 2;
-    func_8002F9C4((u8 *)obj, NULL);
-    obj->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
-    obj->f78 = 0;
-    obj->fAC = 0;
-    obj->fAD = 0xFF;
+/* Starts the scene actor and initializes both character cursors from entry 1. */
+void MainGate_init_two_cursor_scene_actor(StgRec *actor, void *unused_scene, void *cursors) {
+    StgInit *work = cursors;
+
+    actor->f00 |= 2;
+    func_8002F9C4((u8 *)actor, NULL);
+    actor->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
+    actor->f78 = 0;
+    actor->fAC = 0;
+    actor->fAD = 0xFF;
     /* Matching form: offset 2 is cleared before offset 0 (the reverse order changes two listing lines). */
-    *(s16 *)((u8 *)cursors + 0x2) = 0; /* PS1-layout */
-    *(s16 *)((u8 *)cursors + 0x0) = 0; /* PS1-layout */
-    *((u8 *)cursors + 0x12) = 1; /* PS1-layout */
-    func_80111BF0(obj, cursors, 1);
-    func_80111C18(obj, (StgInitB *)cursors, 1);
-    obj->f0C = 0;
-    obj->f08 = 1;
-    obj->f09 = 0;
-    obj->state = 0;
-    obj->f0B = 0;
+    work->f02 = 0;
+    work->f00 = 0;
+    work->f12 = 1;
+    func_80111BF0(actor, cursors, 1);
+    func_80111C18(actor, (StgInitB *)cursors, 1);
+    actor->f0C = 0;
+    actor->f08 = 1;
+    actor->f09 = 0;
+    actor->state = 0;
+    actor->f0B = 0;
 }
 
 void func_80111D88(StgRec *arg0);

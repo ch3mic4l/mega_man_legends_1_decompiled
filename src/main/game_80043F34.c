@@ -63,7 +63,7 @@ void func_8002F9C4(u8 *rec, u8 *arg1);
  * else 1), flag 0x82 (0x2 without f0E) in byte 0, two halfwords picked from the tables D_8008A138/D_8008A13A by (f03 & 0xF) and f0D go to f44 and
  * f46, f40 = 0x02808080, the scale words f18..f2C are reset. Then it picks a mode: 0 when f03 has bit 0x80, with bit 0x20 effect 0xA4 plus two
  * child records from func_80031618 (codes 5 and 6 at the position) and mode 2, else the low nibble itself when it is 4..6, otherwise 0 when the
- * ground height func_8004920C gives at the position minus the record's y is less than 0x1E, else 1. Finally f02 = StgFx_entry_lookup_kinds[f0E] for the call func_8002F9C4(rec, &mode), then f02 = 0x80,
+ * ground height Map_ground_height gives at the position minus the record's y is less than 0x1E, else 1. Finally f02 = StgFx_entry_lookup_kinds[f0E] for the call func_8002F9C4(rec, &mode), then f02 = 0x80,
  * f0B = 0, f08 up by 1, and effect 0xA1 when f0C is set. */
 void StgFx_init_effect(u8 *rec) {
     StgInitRec *fx = (StgInitRec *)rec;
@@ -132,7 +132,7 @@ void StgFx_init_effect(u8 *rec) {
             }
             if (mode < 4) {
 check_dist:
-                if (func_8004920C(&fx->f38.x) - fx->f38.y < 0x1E) {
+                if (Map_ground_height(&fx->f38.x) - fx->f38.y < 0x1E) {
 clear_state:
                     mode = 0;
                 } else {
@@ -603,8 +603,10 @@ void func_80044D5C(StgFx *fx) {
 
 extern u8 D_80097DE6[]; /* f0B reload per f3, a byte every 4 */
 
-/* Phase 2 of the effect (state 2 of func_80044C58): as func_80044D5C, but variant 2 moves f24 by -2 instead of +6 and lowers f18 like the others.
- * At the end of its countdown f0B is reloaded from D_80097DE6[4 * f3], f08 goes up by 1 and f22 becomes 0x60. */
+/* Billboard sprite state 2. Dim the color and move the height and radius
+ * according to the variant. Variant 2 now shrinks as its Y coordinate falls.
+ * At timeout, load the next hold from column 2 of the four-byte timing row,
+ * select texture u = 0x60 and advance to state 3. */
 void func_80044E50(StgFx *fx) {
     switch (fx->f3) {
     case 0:
@@ -632,8 +634,10 @@ void func_80044E50(StgFx *fx) {
 
 extern u8 D_80097DE7[]; /* f0B reload per f3, a byte every 4 */
 
-/* Phase 3 of the effect (state 3 of func_80044C58): as func_80044E50, but variant 0 moves f1E by -2 instead of -1. At the end of its countdown f0B is
- * reloaded from D_80097DE7[4 * f3], f08 goes up by 1 (to StgFx_countdown_free, which ends the record) and f22 becomes 0x80. */
+/* Billboard sprite state 3. Continue dimming and adjusting the radius.
+ * Decrease variant 0's Y coordinate by two each frame.
+ * At timeout, select texture u = 0x80 and load column 3 of the timing row.
+ * The next state holds that frame until StgFx_countdown_free releases it. */
 void func_80044F44(StgFx *fx) {
     switch (fx->f3) {
     case 0:
@@ -669,8 +673,8 @@ void StgFx_countdown_free(StgFx *fx) {
 
 extern u32 StgFx_scaled_sprite_handlers[]; /* per f08 of the record: PS1 code address of its handler */
 
-/* Dispatcher of another effect record: calls StgFx_scaled_sprite_handlers[state] (byte 8 of `rec`) with the record as a StgFx. Two entries, 0 StgFx_init_scaled_sprite (set-up)
- * and 1 func_80045170 (asm); what the record is for is unknown. Same shape as func_80044C58. */
+/* Dispatch the scaled sprite by its state byte. State 0 initializes it;
+ * state 1 advances its texture frames and frees it at the end. */
 void func_80045074(u8 *rec) {
     PS1_FN(StgFxFn, StgFx_scaled_sprite_handlers[rec[8]])((StgFx *)rec); /* PS1-layout: byte 8 of the record; the handlers take a StgFx */
 }
@@ -697,9 +701,9 @@ void StgFx_init_scaled_sprite(StgFx *fx) {
     fx->f08++;
 }
 
-/* State 1 of the effect record that StgFx_scaled_sprite_handlers dispatches (func_80045074), after StgFx_init_scaled_sprite: each frame +9 counts up and the counter +0xB down; at 0 the step +0xA moves on and,
- * for the steps 0..5, +0xB = StgFx_scaled_sprite_frame_holds[step], +0x22 and +0x23 = the byte pair D_8008A26C/6D[step * 2] and the signed +0x24 = StgFx_scaled_sprite_radii[+9] * (signed +0xC) >> 4; past step 5 the
- * record is freed with func_80031988. Reached on the play path with TRIANGLE held in the first stage (the st00-TRIANGLE variant). */
+/* Age the scaled sprite and count down the current texture frame's hold.
+ * On expiry, advance the frame and reload its texture coordinates and hold.
+ * Scale the radius by the age table and free the record after frame 5. */
 void func_80045170(StgFx *fx) {
     u32 step;
     /* unused frame slot shared with the sibling functions func_80032538, Load_screen_end_step1, Load_screen_end_step (in this unit): the same 32 B frame, registers saved at sp+24, unused local area sp+16..23, sp+28..31 */
@@ -937,7 +941,7 @@ void StgFx_spray_start(u8 *rec) {
 extern u8 D_8008A310[]; /* not $gp in the asm: size over 32 or unsized */
 
 /* The move step of a stage effect record (the twin of Stage_pickup_move, handler 1 of the dispatcher above): the acceleration halfwords (+0x32, +0x34, +0x36) are added to the speeds (+0x2C, +0x2E, +0x30), which are added to the
- * position (+0x38, +0x3A, +0x3C); StgFx_spray_tumble runs, and func_8004B5CC moves the old position to the new one against the stage (the table D_8008A310, 0xC bytes per entry of the kind in +0xA). On a hit the
+ * position (+0x38, +0x3A, +0x3C); StgFx_spray_tumble runs, and Contact_move_effect moves the old position to the new one against the stage (the table D_8008A310, 0xC bytes per entry of the kind in +0xA). On a hit the
  * position is the answer of the collision; on mask 0x1000 it halves the scale and vertical speed. When half the vertical speed is below 2, it sets countdown 1, resets the matrix and advances state; func_8004AC8C turns the speed by the answer;
  * StgFx_spray_test_reach closes. */
 void StgFx_spray_move(u8 *rec) {
@@ -952,7 +956,7 @@ void StgFx_spray_move(u8 *rec) {
     *(u16 *)(rec + 0x3C) += (*(u16 *)(rec + 0x30) += *(u16 *)(rec + 0x36)); /* PS1-layout */
     next_pos = *(StgPos *)(rec + 0x38); /* PS1-layout */
     StgFx_spray_tumble(rec);
-    collision = func_8004B5CC(&next_pos, &previous_pos, 1, rec[0xA] * 0xC + D_8008A310); /* PS1-layout */
+    collision = Contact_move_effect(&next_pos, &previous_pos, 1, rec[0xA] * 0xC + D_8008A310); /* PS1-layout */
     if (collision != 0) {
         *(u16 *)(rec + 0x38) = next_pos.x; /* PS1-layout */
         *(u16 *)(rec + 0x3A) = next_pos.y; /* PS1-layout */
@@ -1289,7 +1293,7 @@ void Stage_pickup_start(u8 *rec) {
 extern u8 D_8008A618[]; /* not $gp in the asm: size over 32 or unsized */
 
 /* The move step of a stage effect record (524 bytes; st00-SQUARE): the velocities (halfwords +0x32, +0x34, +0x36) are added to the speeds (+0x2C, +0x2E, +0x30), which are added to the position (+0x38, +0x3A, +0x3C);
- * Stage_pickup_tumble (byte +3 not 0) or Stage_pickup_spin runs, and func_8004B5CC moves the old position to the new one against the stage (the table D_8008A618, 0x30 bytes per kind and 0xC per entry). On a hit the position is the
+ * Stage_pickup_tumble (byte +3 not 0) or Stage_pickup_spin runs, and Contact_move_effect moves the old position to the new one against the stage (the table D_8008A618, 0x30 bytes per kind and 0xC per entry). On a hit the position is the
  * answer of the collision; when the answer has bit 0x1000, or the countdown byte +0xB reaches 0, the vertical speed is halved, and below 2 the record restarts (countdown 0x96, matrix reset as Stage_pickup_spin, state byte +8 up);
  * func_8004AC8C turns the speed by the answer; Stage_effect_pickup_test closes. */
 void Stage_pickup_move(u8 *rec) {
@@ -1308,7 +1312,7 @@ void Stage_pickup_move(u8 *rec) {
     } else {
         Stage_pickup_spin(rec);
     }
-    hit = func_8004B5CC(&dst, &src, 1, rec[3] * 0x30 + D_8008A618 + rec[0xA] * 0xC); /* PS1-layout: D_8008A618 is rows of 0x30 bytes per kind, 0xC per entry */
+    hit = Contact_move_effect(&dst, &src, 1, rec[3] * 0x30 + D_8008A618 + rec[0xA] * 0xC); /* PS1-layout: D_8008A618 is rows of 0x30 bytes per kind, 0xC per entry */
     if (hit != 0) {
         *(u16 *)(rec + 0x38) = dst.x;
         *(u16 *)(rec + 0x3A) = dst.y;
@@ -1342,7 +1346,7 @@ extern u8 D_8008A622[]; /* the halfword at +0xA of the table entry: not $gp in t
 
 /* A stage effect record's step with a falling height (400 bytes; st00-SQUARE): the countdown byte +0xB counts down and, at 0, the state byte +8 goes up and the countdown restarts at 0x1E + (rand() & 7); func_80048EA4 probes the
  * floor under the record's position (+0x38) from the height speed +0x2E, and when the height +0x3A is above the floor less the entry's halfword at +0xA and 1, the speed grows by +0x34 and is added to the height; then
- * func_8004B5CC moves the old position (copied before to the stack) to the new one against the stage, Stage_effect_pickup_test closes and, for the kind 0, Stage_pickup_spin turns the matrix. */
+ * Contact_move_effect moves the old position (copied before to the stack) to the new one against the stage, Stage_effect_pickup_test closes and, for the kind 0, Stage_pickup_spin turns the matrix. */
 void Stage_pickup_wait(u8 *rec) {
     StgPos old;
     s32 floor;
@@ -1365,7 +1369,7 @@ void Stage_pickup_wait(u8 *rec) {
         *(s16 *)(rec + 0x2E) = speed; /* PS1-layout */
         *(s16 *)(rec + 0x3A) = *(u16 *)(rec + 0x3A) + speed; /* PS1-layout */
     }
-    func_8004B5CC((StgPos *)(rec + 0x38) /* PS1-layout */, &old, 1, rec[3] * 0x30 + D_8008A618 + rec[0xA] * 0xC); /* PS1-layout */
+    Contact_move_effect((StgPos *)(rec + 0x38) /* PS1-layout */, &old, 1, rec[3] * 0x30 + D_8008A618 + rec[0xA] * 0xC); /* PS1-layout */
     Stage_effect_pickup_test(rec);
     if (rec[3] == 0) { /* PS1-layout */
         Stage_pickup_spin(rec);
@@ -1398,7 +1402,7 @@ void Stage_pickup_blink(u8 *rec) {
         *(s16 *)(rec + 0x2E) = speed; /* PS1-layout */
         *(s16 *)(rec + 0x3A) = *(u16 *)(rec + 0x3A) + speed; /* PS1-layout */
     }
-    func_8004B5CC((StgPos *)(rec + 0x38) /* PS1-layout */, &old, 1, rec[3] * 0x30 + D_8008A618 + rec[0xA] * 0xC); /* PS1-layout */
+    Contact_move_effect((StgPos *)(rec + 0x38) /* PS1-layout */, &old, 1, rec[3] * 0x30 + D_8008A618 + rec[0xA] * 0xC); /* PS1-layout */
     Stage_effect_pickup_test(rec);
     if (rec[3] == 0) { /* PS1-layout */
         Stage_pickup_spin(rec);

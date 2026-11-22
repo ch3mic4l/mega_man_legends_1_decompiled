@@ -30,7 +30,7 @@ void func_80105C18(s32);
 s32 func_8003648C(void *, u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void func_801168C0(StgRec *);
+void Stg_leash_obj_hover(StgRec *);
 void func_801267B0(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
@@ -266,7 +266,7 @@ void func_80107950(TitleCtl *h);
 s32 func_80107CC8(TitleCtl *c);
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 void func_80109E70(StgRec *arg0);
 extern u32 D_80130AAC[];
 void func_8010A814(ObjHdr *h);
@@ -409,7 +409,7 @@ void func_80110A00(StgRec *arg0);
 void func_80110B78(StgRec *arg0);
 extern u32 D_80131364[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_80110B98(ObjHdr *h);
+void Stg_actor_slot_run(ObjHdr *h);
 void func_80111430(u8 *arg0, u8 arg1);
 void func_80111450(u8 *arg0, u8 arg1);
 extern u32 D_8013136C[];

@@ -440,7 +440,7 @@ void St17_init_point_life_and_attachments(StgRec *actor, s32 *point_storage) {
 
 void St17_step_point_timers(ObjHdr *, s32 *);
 void Stg_update_attachment_spawns(StgRec *, StgPoints *);
-void func_8010E514(StgRec *, StgPoints *);
+void St17_refresh_actor_point_positions_and_links(StgRec *, StgPoints *);
 void St17_step_pending_point_messages(StgRec *, StgPoints *);
 typedef void StgFnTail(StgRec *, StgSubTail *);
 extern u32 D_8011BE14[11];
@@ -527,7 +527,7 @@ void St17_step_point_motion_phases(StgRec *actor, s32 *point_storage) {
         points->f14 = points->f14 & 0xFFC6;
     }
     if (points->f14 & 2) {
-        func_8010E514(actor, points);
+        St17_refresh_actor_point_positions_and_links(actor, points);
     }
     St17_step_pending_point_messages(actor, points);
     points->f1F = (points->f1F + 2) & 0x1F;
@@ -610,7 +610,7 @@ void St17_step_timed_path_to_left_offset(StgRec *actor, s32 *motion_work) {
 }
 
 void func_8010E7F8(StgRec *arg0, s32 *arg1);
-void func_8010E924(StgRec *arg0, StgSubTail *arg1);
+void St17_step_outer_path_acceleration(StgRec *arg0, StgSubTail *arg1);
 
 /* The +0x308 sub-record of the stage record as this handler sees it (PS1-layout: offsets from 0x308 in the comments; the 0x140 byte is StgRec's 0x448). */
 typedef struct {
@@ -827,70 +827,65 @@ void St17_step_mirrored_actor_path(StgRec *actor, StgSubTail *motion) {
     actor->f24 = (u32)actor->pos.z << 0x10;
 }
 
-/* When state is 0, zeroes sub f18, f4C, f4E and f50 and does state++. Calls func_8010E7F8(obj,
- * sub) when f09 is 2 or 4, else func_8010E924(obj, sub). Then adds f4C, f4E, f50 to f44, f46,
- * f48 and those to pos. When sub f14 has mask 0x04 set, switches on f09 (5 gives pos (-0x1000,
- * -0x340, 0x600); 6 gives (0x1000, -0x340, 0x600); 2 and 4 give (0, -0xC00, 0x1800)) and clears
- * that mask. Last f1C, f20 and f24 get pos.x, pos.y and pos.z << 16. */
-void func_8010D534(StgRec *obj, StgSubTail *sub) {
-    u8 step;
-    /* NEEDED (formlint plain variants): local reset_step: u8 -> u32: 1 differing lines.
-     */
-    u8 reset_step;
+/* Integrates the selected acceleration schedule and updates the fixed-point position.
+ * On the reset flag, returns the actor to the starting mark for its path. */
+void St17_step_paired_motion_path(StgRec *actor, StgSubTail *motion) {
+    u32 path;
+    s32 reset_path;
 
-    if (obj->state == 0) {
-        sub->f18 = 0;
-        obj->f4C = 0;
-        obj->f4E = 0;
-        obj->f50 = 0;
-        obj->state += 1;
+    if (actor->state == 0) {
+        motion->f18 = 0;
+        actor->f4C = 0;
+        actor->f4E = 0;
+        actor->f50 = 0;
+        actor->state += 1;
     }
-    step = obj->f09;
-    if ((step == 2) || (step == 4)) {
-        func_8010E7F8(obj, (s32 *) sub);
+    path = actor->f09;
+    if ((path == 2) || (path == 4)) {
+        func_8010E7F8(actor, (s32 *) motion);
     } else {
-        func_8010E924(obj, sub);
+        St17_step_outer_path_acceleration(actor, motion);
     }
-    /* NEEDED (formlint plain variants): reread obj->f44 x2 cached in a new local of the field's own
+    /* NEEDED (formlint plain variants): reread actor->f44 x2 cached in a new local of the field's own
      * type: 14 differing lines, size 440 -> 436 B.
      */
-    obj->f44 = (u16) obj->f44 + (u16) obj->f4C;
-    /* NEEDED (formlint plain variants): reread obj->f46 x2 cached in a new local of the field's own
+    actor->f44 = (u16) actor->f44 + (u16) actor->f4C;
+    /* NEEDED (formlint plain variants): reread actor->f46 x2 cached in a new local of the field's own
      * type: 20 differing lines, size 440 -> 436 B.
      */
-    obj->f46 = (u16) obj->f46 + (u16) obj->f4E;
-    /* NEEDED (formlint plain variants): reread obj->f48 x2 cached in a new local of the field's own
+    actor->f46 = (u16) actor->f46 + (u16) actor->f4E;
+    /* NEEDED (formlint plain variants): reread actor->f48 x2 cached in a new local of the field's own
      * type: 21 differing lines, size 440 -> 436 B.
      */
-    obj->f48 = (u16) obj->f48 + (u16) obj->f50;
-    obj->pos.x = (u16) obj->pos.x + (u16) obj->f44;
-    obj->pos.y = (u16) obj->pos.y + (u16) obj->f46;
-    obj->pos.z = (u16) obj->pos.z + (u16) obj->f48;
-    if ((u16) sub->f14 & 4) {
-        reset_step = obj->f09;
-        switch (reset_step) {
+    actor->f48 = (u16) actor->f48 + (u16) actor->f50;
+    actor->pos.x = (u16) actor->pos.x + (u16) actor->f44;
+    actor->pos.y = (u16) actor->pos.y + (u16) actor->f46;
+    actor->pos.z = (u16) actor->pos.z + (u16) actor->f48;
+    if ((u16) motion->f14 & 4) {
+        reset_path = actor->f09;
+        switch (reset_path) {
         case 5:
-            obj->pos.x = -0x1000;
-            obj->pos.y = -0x340;
-            obj->pos.z = 0x600;
+            actor->pos.x = -0x1000;
+            actor->pos.y = -0x340;
+            actor->pos.z = 0x600;
             break;
         case 6:
-            obj->pos.x = 0x1000;
-            obj->pos.y = -0x340;
-            obj->pos.z = 0x600;
+            actor->pos.x = 0x1000;
+            actor->pos.y = -0x340;
+            actor->pos.z = 0x600;
             break;
         case 4:
         case 2:
-            obj->pos.y = -0xC00;
-            obj->pos.x = 0;
-            obj->pos.z = 0x1800;
+            actor->pos.y = -0xC00;
+            actor->pos.x = 0;
+            actor->pos.z = 0x1800;
             break;
         }
-        sub->f14 = (u16) sub->f14 & 0xFFFB;
+        motion->f14 = (u16) motion->f14 & 0xFFFB;
     }
-    obj->f1C = (u32)obj->pos.x << 0x10;
-    obj->f20 = (u32)obj->pos.y << 0x10;
-    obj->f24 = (u32)obj->pos.z << 0x10;
+    actor->f1C = (u32)actor->pos.x << 0x10;
+    actor->f20 = (u32)actor->pos.y << 0x10;
+    actor->f24 = (u32)actor->pos.z << 0x10;
 }
 
 /* The part of the second record the function reads (PS1-layout): a flag halfword at 0x14, a halfword with a 3-bit field at 0x16, a timer
@@ -912,7 +907,7 @@ typedef struct {
     s32 f144;       /* 0x144 */
 } StgCounters;
 PS1_LAYOUT(StgCounters, 0x148);
-void func_8010ECD4(StgRec *arg0, StgCounters *arg1);
+void St17_choose_effect_cycle_flags(StgRec *arg0, StgCounters *arg1);
 void func_8010EE0C(StgRec *arg0, StgRec *arg1, s32 arg2);
 void func_8010EFC8(StgRec *arg0, StgRec *arg1, s32 arg2);
 
@@ -960,7 +955,7 @@ void St17_step_timed_effect_bob(StgRec *actor, StgSubTail *sub) {
         ramp->f18 = ramp->f18 + 1;
     } else {
         ramp->f18 = 0;
-        func_8010ECD4(actor, ramp);
+        St17_choose_effect_cycle_flags(actor, ramp);
     }
     if (effect_index != -1) {
         func_8010EE0C(actor, (StgRec *)ramp, effect_index);
@@ -981,7 +976,7 @@ void St17_step_timed_effect_bob(StgRec *actor, StgSubTail *sub) {
 
 /* Sibling of St17_step_timed_effect_bob on the same counter record, a 0xC0-step ramp: at state 0 saves pos.y in +0x1C, clears +0x18 and bumps
  * the byte +0x13E (mask 0x40 of +0x14 set: ORs 1 into it and returns). Then +0x18 counts up; below 0xC0 each multiple of 24
- * calls func_8010EFC8 with its index, at 0x100 it restarts and calls func_8010ECD4. pos.y = +0x1C + a table wave. */
+ * calls func_8010EFC8 with its index, at 0x100 it restarts and calls St17_choose_effect_cycle_flags. pos.y = +0x1C + a table wave. */
 /* Bobs the actor through a 0x100-tick cycle and selects effects every 24 ticks below 0xC0.
  * Resets the cycle and calls the counter-update helper at 0x100. */
 void St17_step_effect_bob_in_24_tick_intervals(StgRec *actor, StgSubTail *sub) {
@@ -1012,7 +1007,7 @@ void St17_step_effect_bob_in_24_tick_intervals(StgRec *actor, StgSubTail *sub) {
         counters->f18 = counters->f18 + 1;
     } else {
         counters->f18 = 0;
-        func_8010ECD4(actor, counters);
+        St17_choose_effect_cycle_flags(actor, counters);
     }
     if (selection != -1) {
         func_8010EFC8(actor, (StgRec *)counters, selection);
@@ -1405,27 +1400,25 @@ void Stg_update_attachment_spawns(StgRec *actor, StgPoints *points) {
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 
 
-/* For each of 16 points, pts[i] = D_8011BE40[i] xyz plus the record's pos xyz, and for the first 12
- * sets links[i].f0 = 0. Then for the first 12 calls func_800341BC on pts[i] with D_8011BE40[i].w,
- * the record's f01 and links[i] (constants 0, 0x8000, 0x04880000, 0, 0x80), and finally
- * func_80051B68(rec, 1, -1, 0). */
-void func_8010E514(StgRec *obj, StgPoints *points) {
-    s16 i; /* narrow: the asm re-extends the counter with an sll/sra pair by 0x10 on each use */
+/* Rebuilds 16 world positions from actor-relative offsets and registers
+ * the first 12 as near points. Queues the actor kind-1 check after the links. */
+void St17_refresh_actor_point_positions_and_links(StgRec *actor, StgPoints *points) {
+    s16 point; /* narrow: the asm re-extends the counter with an sll/sra pair by 0x10 on each use */
 
-    for (i = 0; i < 0x10; i++) {
-        StgPos *pt = (StgPos *)((u8 *)points + (i * 8 + 0x20)); /* PS1-layout */
+    for (point = 0; point < 0x10; point++) {
+        StgPos *position = &points->pts[point];
 
-        pt->x = D_8011BE40[i].x + obj->pos.x;
-        pt->y = D_8011BE40[i].y + obj->pos.y;
-        pt->z = D_8011BE40[i].z + obj->pos.z;
-        if (i < 0xC) {
-            points->links[i].f0 = 0;
+        position->x = D_8011BE40[point].x + actor->pos.x;
+        position->y = D_8011BE40[point].y + actor->pos.y;
+        position->z = D_8011BE40[point].z + actor->pos.z;
+        if (point < 0xC) {
+            points->links[point].f0 = 0;
         }
     }
-    for (i = 0; i < 0xC; i++) {
-        func_800341BC((u8 *)&points->pts[i], D_8011BE40[i].w, 0, 0x8000, obj->f01, (u8 *)&points->links[i], 0x04880000, 0, 0x80);
+    for (point = 0; point < 0xC; point++) {
+        func_800341BC((u8 *)&points->pts[point], D_8011BE40[point].w, 0, 0x8000, actor->f01, (u8 *)&points->links[point], 0x04880000, 0, 0x80);
     }
-    func_80051B68((u8 *)obj, 1, -1, 0);
+    func_80051B68((u8 *)actor, 1, -1, 0);
 }
 
 void Cd_enqueue_2(s32, s32, s32);
@@ -1525,53 +1518,50 @@ void func_8010E7F8(StgRec *obj, s32 *sub_words) {
     obj->f50 = 0;
 }
 
-/* Steps the halfword f18 of sub. While it is below 0x1BC (signed), a switch on it sets f4C, f4E,
- * f50 (0 gives f4C = 1 when f09 is 6, else -1, and f4E = 1; 0x10 zeroes f4C and f4E; 0x8C sets f4E
- * = f50 = -1; 0x9C zeroes f4E and f50; 0x100 gives f4C = -1 when f09 is 6, else 1; 0x110 zeroes
- * f4C; 0x1AC sets f50 = 1) and f18 is incremented. From 0x1BC on f18 is set to 0, f14 is ORed with
- * 5 and f4C, f4E, f50 are zeroed. */
-void func_8010E924(StgRec *obj, StgSubTail *sub) {
-    s16 step = sub->f18;
+/* Changes acceleration at the scheduled ticks for the outer motion paths.
+ * Clears the acceleration and requests a position reset at tick 0x1BC. */
+void St17_step_outer_path_acceleration(StgRec *actor, StgSubTail *motion) {
+    s32 tick = motion->f18;
 
-    if (step < 0x1BC) {
-        switch (step) {
+    if (tick < 0x1BC) {
+        switch (tick) {
         case 0:
-            /* NEEDED (formlint plain variants): reread obj->f09 x2 cached in a new local of the
+            /* NEEDED (formlint plain variants): reread actor->f09 x2 cached in a new local of the
              * field's own type: 36 differing lines, size 308 -> 312 B.
              */
-            obj->f4C = obj->f09 == 6 ? 1 : -1;
-            obj->f4E = 1;
+            actor->f4C = actor->f09 == 6 ? 1 : -1;
+            actor->f4E = 1;
             break;
         case 0x10:
-            obj->f4C = 0;
-            obj->f4E = 0;
+            actor->f4C = 0;
+            actor->f4E = 0;
             break;
         case 0x8C:
-            obj->f4E = -1;
-            obj->f50 = -1;
+            actor->f4E = -1;
+            actor->f50 = -1;
             break;
         case 0x9C:
-            obj->f4E = 0;
-            obj->f50 = 0;
+            actor->f4E = 0;
+            actor->f50 = 0;
             break;
         case 0x100:
-            obj->f4C = obj->f09 == 6 ? -1 : 1;
+            actor->f4C = actor->f09 == 6 ? -1 : 1;
             break;
         case 0x110:
-            obj->f4C = 0;
+            actor->f4C = 0;
             break;
         case 0x1AC:
-            obj->f50 = 1;
+            actor->f50 = 1;
             break;
         }
-        sub->f18 = (u16)sub->f18 + 1;
+        motion->f18 = (u16)motion->f18 + 1;
         return;
     }
-    sub->f18 = 0;
-    sub->f14 = (u16)sub->f14 | 5;
-    obj->f4C = 0;
-    obj->f4E = 0;
-    obj->f50 = 0;
+    motion->f18 = 0;
+    motion->f14 = (u16)motion->f14 | 5;
+    actor->f4C = 0;
+    actor->f4E = 0;
+    actor->f50 = 0;
 }
 
 /* Steps the actor's Y and Z accelerations at fixed ticks. At tick 0xB0
@@ -1669,15 +1659,12 @@ void func_8010EBC0(StgRec *obj, u8 *sub_bytes, s32 kind_value, s32 brightness) {
     }
 }
 
-/* With bits = (f16 >> 5) & 7, switches on the byte f09 and ORs the halfword f14 with 0x21, 0x11 or
- * 9. Mode 7 compares f13D <= f13E (0x21 when bits is 0, else 0x11; in the other arm 0x21 when bits
- * is nonzero, else 0x11). Mode 8 compares f13C <= f13E (0x21 when bits is 0, else 9; in the other
- * arm 9 when bits is 0, else 0x21). Mode 9 compares f13C <= f13D (9 when bits is nonzero, else
- * 0x11; in the other arm 9 when bits is 0, else 0x11). */
-void func_8010ECD4(StgRec *obj, StgCounters *counters) {
+/* At a bob cycle wrap, chooses a flag pair from the current mode,
+ * the counters of the other two modes and the selection bits. */
+void St17_choose_effect_cycle_flags(StgRec *actor, StgCounters *counters) {
     /* the counter comparisons are written as "a <= b" (the not-less arm first): that is the load and branch order of the original */
-    u8 mode = obj->f09;
-    s32 bits = (counters->f16 >> 5) & 7;
+    s32 mode = actor->f09;
+    s32 selection_bits = (counters->f16 >> 5) & 7;
 
     switch (mode) {
     case 7:
@@ -1686,13 +1673,13 @@ void func_8010ECD4(StgRec *obj, StgCounters *counters) {
          * in a new local of the field's own type: 12 differing lines, size 312 -> 308 B.
          */
         if (counters->f13D <= counters->f13E) {
-            if (bits == 0) {
+            if (selection_bits == 0) {
                 counters->f14 |= 0x21;
             } else {
                 counters->f14 |= 0x11;
             }
         } else {
-            if (bits != 0) {
+            if (selection_bits != 0) {
                 counters->f14 |= 0x21;
             } else {
                 counters->f14 |= 0x11;
@@ -1704,13 +1691,13 @@ void func_8010ECD4(StgRec *obj, StgCounters *counters) {
          * field's own type: 17 differing lines, size 312 -> 308 B.
          */
         if (counters->f13C <= counters->f13E) {
-            if (bits == 0) {
+            if (selection_bits == 0) {
                 counters->f14 |= 0x21;
             } else {
                 counters->f14 |= 9;
             }
         } else {
-            if (bits == 0) {
+            if (selection_bits == 0) {
                 counters->f14 |= 9;
             } else {
                 counters->f14 |= 0x21;
@@ -1719,13 +1706,13 @@ void func_8010ECD4(StgRec *obj, StgCounters *counters) {
         break;
     case 9:
         if (counters->f13C <= counters->f13D) {
-            if (bits != 0) {
+            if (selection_bits != 0) {
                 counters->f14 |= 9;
             } else {
                 counters->f14 |= 0x11;
             }
         } else {
-            if (bits == 0) {
+            if (selection_bits == 0) {
                 counters->f14 |= 9;
             } else {
                 counters->f14 |= 0x11;
@@ -2606,8 +2593,9 @@ void func_80110C7C(ObjHdr *hdr) {
 /* Sets f08 = 1, f0B = 0x18, the bytes at +0x96 and +0x97 to 0x60 and 0x20, the halfword at +0x98 to
  * 8, ORs f00 with 2, f88 = 0x3D48002E and f8C = 0x2E40E040. Clears f09, state, f0C, f0E, f0F, fCC
  * and f9C; sets pos to the halfwords at +0x1E, +0x22, +0x26 and copies it to the halfwords at
- * +0x90, +0x92, +0x94; sets fix2 = fix and pos2 = pos; calls func_8001A050(0xF0, &pos). */
-void func_80110CB8(StgRec *obj) {
+ * +0x90, +0x92, +0x94; sets fix2 = fix and pos2 = pos; calls func_8001A050(0xF0, &pos).
+ * Slot 0 of the homing orb's four-entry f08 table D_8011C128 (slots 1-3 grow, fly, fade). */
+void Stg_homing_orb_init(StgRec *obj) {
     s32 x;
     s32 y;
     s32 z;
@@ -2645,8 +2633,9 @@ StgPos *func_8011134C(StgPos *arg0, StgRec *arg1);
 void Stg_ring_rows_emit_expand(StgRec *, u16, u8);
 /* Increments fCC and copies pos x, y, z to the halfwords at +0x90, +0x92, +0x94. When f0B is 0:
  * sets f0C = 1, does f08++, stores the StgPos from func_8011134C(rec) at +0xA4, calls
- * func_8001A050(0xF1, &pos) and returns; otherwise calls Stg_ring_rows_emit_expand(rec, pos.z, f0B). */
-void func_80110DAC(StgRec *obj) {
+ * func_8001A050(0xF1, &pos) and returns; otherwise calls Stg_ring_rows_emit_expand(rec, pos.z, f0B).
+ * Slot 1 of the homing orb's f08 table D_8011C128: expands its rings while f0B counts, then aims (func_8011092C) and moves to the flight slot. */
+void Stg_homing_orb_grow(StgRec *obj) {
     StgPos out;
     /* NEEDED (formlint plain variants): local pos_z: u16 -> u32: 7 differing lines, size 172 -> 176
      * B. local pos_z: u16 -> s32: 7 differing lines, size 172 -> 176 B.
@@ -2690,8 +2679,9 @@ PS1_LAYOUT(StgTrail, 0x104);
  * adds those << 8 to f1C, f20, f24, calls func_80030150(&f1C, &pos) and Stg_row_prims_emit, shifts
  * the trail down one entry with pos in the first and copies pos to +0x90..+0x94. After that (also
  * when f0B reached 0), when the mask 0x01 of f00 is set it calls func_800341BC on &pos (0xC0, 0,
- * 0xA000, f01, +0x9C, D_8011C110[f0D] | 0x49000000, 0, 0x80); finally f9C = 0. */
-void func_80110E58(StgRec *r) {
+ * 0xA000, f01, +0x9C, D_8011C110[f0D] | 0x49000000, 0, 0x80); finally f9C = 0.
+ * Slot 2 of the homing orb's f08 table D_8011C128: steers toward its target with a six-slot trail until it hits (damage) or runs out. */
+void Stg_homing_orb_fly(StgRec *r) {
     SVECTOR dir;
     StgPos from;
     StgTrail *tr;
@@ -2761,8 +2751,9 @@ void Stg_ring_rows_emit_fade(u8 *);
 /* A fade-out step of an actor's colour word (the 0x2E polygon code over three bytes): while the counter fCC is below 4 the colour fades by 0x10
  * (red and blue) and 0x38 (green) per step; then the colour is reset and bit 1 of the flags cleared. The byte at 0x0B then picks func_800318D8
  * (0) or the next handler.
- * The same function as st0a's func_80110878 (identical asm: tools/families.py). */
-void func_80111298(StgRec *obj) {
+ * The same function as st0a's Stg_homing_orb_fade (identical asm: tools/families.py).
+ * Slot 3 of the homing orb's f08 table D_8011C128: fades its colour word over four steps, then frees the record or steps on by f0B. */
+void Stg_homing_orb_fade(StgRec *obj) {
     u8 c; /* NEEDED: a byte (as a word 176 B against 180, 4 lines differ) */
     s32 g;
 
@@ -4098,65 +4089,62 @@ void func_80113C84(StgRec *rec) {
 
 void St17_draw_sphere_quads(StgFx *, s32, s32);
 
-/* Adds rcos(0) * 0xA >> 0xC to the halfword f1C and rsin(0) * 0xA >> 0xC to f20, increments f0D and
- * f0F, adds 8 to f24, decrements f0E, and with n = (s8)f0E sets f18 = 0x2E000000 + n * 0xC0000 + n
- * * 0xC00 + n * 0xC and calls St17_draw_sphere_quads(fx, f18, n * 0xC). When (s8)f0E is then 0, sets f08 =
- * 3 and clears the mask 0x02 of kind. */
-void func_80113EC8(StgRec *rec) {
-    StgFx *fx = (StgFx *)rec;
-    s32 dy;
-    s32 step;
-    s32 life;
-    s32 n;
-    s32 m;
+/* Moves and expands the sphere effect while updating its packet color.
+ * Advances to the release phase when the timer expires. */
+void St17_step_sphere_effect_expansion(StgRec *record) {
+    StgFx *effect = (StgFx *)record;
+    s32 delta_z;
+    s32 extent;
+    s32 shade_tick;
+    s32 ticks_left;
+    s32 shade;
     s32 color;
 
-    fx->f1C = (u16)fx->f1C + (rcos(0) * 0xA >> 0xC);
-    dy = rsin(0) * 0xA >> 0xC;
-    step = fx->f0D;
-    step = step + 1;
-    life = (u8)fx->f0F; /* the original loads f0F zero-extended (lbu), as func_80113FBC */
-    life = life + 1;
-    fx->f20 = (u16)fx->f20 + dy;
-    fx->f0E = fx->f0E - 1;
-    n = (s8)fx->f0E; /* the original sign-extends the counter (sll/sra 24) before scaling; without the cast it differs by 3 lines and the function shrinks from 244 to 240 bytes */
-    m = n * 0xC;
+    effect->f1C = (u16)effect->f1C + (rcos(0) * 0xA >> 0xC);
+    delta_z = rsin(0) * 0xA >> 0xC;
+    extent = effect->f0D;
+    extent = extent + 1;
+    shade_tick = (u8)effect->f0F; /* the original loads f0F zero-extended (lbu), as St17_step_sphere_effect_release */
+    shade_tick = shade_tick + 1;
+    effect->f20 = (u16)effect->f20 + delta_z;
+    effect->f0E = effect->f0E - 1;
+    ticks_left = (s8)effect->f0E; /* the original sign-extends the counter (sll/sra 24) before scaling; without the cast it differs by 3 lines and the function shrinks from 244 to 240 bytes */
+    shade = ticks_left * 0xC;
     /* term order kept: other orders of the same sum put the constant on a different term or swap the shifts (2 to 17 differing lines) */
-    color = 0x2E000000 + (n * 0xC0000) + (n * 0xC00) + m;
-    fx->f18 = color;
-    fx->f0D = step;
-    fx->f0F = life;
-    fx->f24 = (u16)fx->f24 + 8;
-    St17_draw_sphere_quads(fx, color, m);
-    if ((s8)fx->f0E == 0) {
-        fx->f08 = 3;
-        fx->kind &= 0xFD;
+    color = 0x2E000000 + (ticks_left * 0xC0000) + (ticks_left * 0xC00) + shade;
+    effect->f18 = color;
+    effect->f0D = extent;
+    effect->f0F = shade_tick;
+    effect->f24 = (u16)effect->f24 + 8;
+    St17_draw_sphere_quads(effect, color, shade);
+    if ((s8)effect->f0E == 0) {
+        effect->f08 = 3;
+        effect->kind &= 0xFD;
     }
 }
 
-/* Adds rcos(0) * 0xA >> 0xC to the halfword f1C and rsin(0) * 0xA >> 0xC to f20, increments f0D and
- * decrements f0F (read as u8), calls St17_draw_sphere_quads(fx, f0D, f0F) with the new values, and calls
- * func_80031988(fx) when f0F is then 0. */
-void func_80113FBC(StgRec *rec) {
-    StgFx *fx = (StgFx *)rec;
-    s32 dy;
-    s32 step;
-    s32 life;
+/* Moves and expands the sphere effect, then releases its record when
+ * the final countdown reaches zero. */
+void St17_step_sphere_effect_release(StgRec *record) {
+    StgFx *effect = (StgFx *)record;
+    s32 delta_z;
+    s32 extent;
+    s32 ticks_left;
 
-    fx->f1C = (u16)fx->f1C + (rcos(0) * 0xA >> 0xC);
-    /* dy is evaluated here: inlining it moves the rsin call after the counter loads, changes 31 listing lines and grows the function from 164 to 188 bytes */
-    dy = rsin(0) * 0xA >> 0xC;
+    effect->f1C = (u16)effect->f1C + (rcos(0) * 0xA >> 0xC);
+    /* delta_z is evaluated here: inlining it moves the rsin call after the counter loads, changes 31 listing lines and grows the function from 164 to 188 bytes */
+    delta_z = rsin(0) * 0xA >> 0xC;
     /* load and add kept as separate statements: folding either into one expression changes 4 lines of the schedule */
-    step = fx->f0D;
-    step = step + 1;
-    life = (u8)fx->f0F; /* the original loads f0F zero-extended (lbu); without the cast it differs by 1 line */
-    life = life - 1;
-    fx->f20 = (u16)fx->f20 + dy;
-    fx->f0D = step;
-    fx->f0F = life;
-    St17_draw_sphere_quads(fx, step, life);
-    if (fx->f0F == 0) {
-        func_80031988((u8 *)fx);
+    extent = effect->f0D;
+    extent = extent + 1;
+    ticks_left = (u8)effect->f0F; /* the original loads f0F zero-extended (lbu); without the cast it differs by 1 line */
+    ticks_left = ticks_left - 1;
+    effect->f20 = (u16)effect->f20 + delta_z;
+    effect->f0D = extent;
+    effect->f0F = ticks_left;
+    St17_draw_sphere_quads(effect, extent, ticks_left);
+    if (effect->f0F == 0) {
+        func_80031988((u8 *)effect);
     }
 }
 
@@ -4398,9 +4386,9 @@ void func_8011475C(StgRec *obj) {
 }
 
 s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
-u8 *func_8002DD1C(u8 *arg0, u32 arg1, s32 arg2);
+u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
-/* Calls func_8002DC84(packet_info, f1C, 0, 4) and func_8002DD1C(uvs, packet_info[2], 0), increments the byte f0C
+/* Calls func_8002DC84(packet_info, f1C, 0, 4) and Table_copy_row8(uvs, packet_info[2], 0), increments the byte f0C
  * and with t = (f0C & 0x18) * 8 stores t + 6, t + 1, t + 0x3D and t + 0x3F into the bytes 0, 2, 4
  * and 6 of uvs, then calls func_8002DE04 on the address packet_info[2], 0 and uvs. */
 void func_80114854(StgRec *obj) {
@@ -4410,7 +4398,7 @@ void func_80114854(StgRec *obj) {
     s32 u_offset;
 
     func_8002DC84(packet_info, obj->f1C, 0, 4);
-    func_8002DD1C(uvs, packet_info[2], 0);
+    Table_copy_row8(uvs, packet_info[2], 0);
     timer = (u8)obj->f0C + 1;
     obj->f0C = timer;
     u_offset = (timer & 0x18) * 8;
@@ -4424,7 +4412,7 @@ void func_80114854(StgRec *obj) {
 extern u8 D_8011C5B8[];
 extern u8 D_8011C5B9[];
 
-/* Calls func_8002DC84(packet_info, f1C, 0, 4) and func_8002DD1C(uvs, packet_info[2], 0), increments the byte
+/* Calls func_8002DC84(packet_info, f1C, 0, 4) and Table_copy_row8(uvs, packet_info[2], 0), increments the byte
  * f0C; when (s8)f0C equals D_8011C5B9[f0D * 2], increments f0D, clears f0C and sets f0D = 0 if it
  * reached 0xE. With t = D_8011C5B8[f0D * 2] * 0x30 stores t + 1, t + 0x2E, t + 1 and t + 0x2E into
  * the bytes 0, 2, 4 and 6 of uvs, then calls func_8002DE04 on the address packet_info[2], 0 and uvs. */
@@ -4435,7 +4423,7 @@ void func_801148E0(StgRec *obj) {
     s32 u_offset;
 
     func_8002DC84(packet_info, obj->f1C, 0, 4);
-    func_8002DD1C(uvs, packet_info[2], 0);
+    Table_copy_row8(uvs, packet_info[2], 0);
     timer = (u8)obj->f0C + 1;
     obj->f0C = timer;
     if ((s8)timer == D_8011C5B9[obj->f0D * 2]) {
@@ -4466,7 +4454,7 @@ void func_801149C0(StgRec *obj) {
     s32 u_offset;
 
     func_8002DC84(packet_info, obj->f1C, 0, 5);
-    func_8002DD1C(uvs, packet_info[2], 0);
+    Table_copy_row8(uvs, packet_info[2], 0);
     timer = (u8)obj->f0C + 1;
     obj->f0C = timer;
     if ((s8)timer == D_8011C5D5[obj->f0D * 2]) {
@@ -4500,7 +4488,7 @@ void func_80114AA0(StgRec *obj) {
     u8 u_offset;
 
     func_8002DC84(packet_info, obj->f1C, 0, 6);
-    func_8002DD1C(uvs, packet_info[2], 0);
+    Table_copy_row8(uvs, packet_info[2], 0);
     timer = (u8)obj->f0C + 1;
     obj->f0C = timer;
     if ((s8)timer == D_8011C5E1[obj->f0D * 2]) {
@@ -4546,7 +4534,7 @@ void func_80114B80(StgRec *obj) {
     x = cell % 6 * 0x28;
     y = cell / 6 * 0x28;
     func_8002DC84(packet_info, obj->f1C, 0, 7);
-    func_8002DD1C(uvs, packet_info[2], 0);
+    Table_copy_row8(uvs, packet_info[2], 0);
     uvs[0] = x + 0x23;
     uvs[2] = x + 0x26;
     uvs[4] = x + 4;
@@ -4556,7 +4544,7 @@ void func_80114B80(StgRec *obj) {
     uvs[5] = y + 0x54;
     uvs[7] = y + 0x67;
     func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)packet_info[2]), 0, (s32 *)uvs);
-    func_8002DD1C(uvs, packet_info[2], 1);
+    Table_copy_row8(uvs, packet_info[2], 1);
     uvs[0] = x + 0x20;
     uvs[2] = x + 0x23;
     uvs[4] = x + 7;
@@ -4738,58 +4726,56 @@ void St17_step_player_entry_pose(StgRec *controller) {
     }
 }
 
-/* Puts the player at a fixed spot: calls Stg_spawn_linked_records, sets the player's pos, fixed pos and rot (rot.y 0x800) and bits 0-1 of f00, copies
- * them to pos2/fix2/rot2, sets f76 = 1, f74 = 0 and fC0 = D_80122B48. Resets the record to f08 = 1 with f09, state and f0B cleared.
- * Keeps func_: no C caller (reached through data) and its twin func_801153D0 shares the body, so which entry it serves is unknown. */
-void func_80115274(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Entry mode 2 spawns the linked records and starts the player at a fixed pose.
+ * Saves that pose, selects the entry script and resets the controller for its next mode. */
+void St17_place_player_for_entry_mode_2(StgRec *controller) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    Stg_spawn_linked_records(rec);
-    pl->pos.x = 0;
-    pl->pos.y = -0x5C1;
-    pl->pos.z = -0x100;
-    pl->fix.x = 0;
-    pl->fix.y = 0xFA3F0000;
-    pl->fix.z = -0x1000000;
-    pl->rot.x = pl->rot.z = 0;
-    pl->rot.y = 0x800;
-    pl->f00 |= 3;
-    pl->pos2 = pl->pos;
-    pl->fix2 = pl->fix;
-    pl->rot2 = pl->rot;
-    pl->f76 = 1;
-    pl->f74 = 0;
-    pl->fC0 = D_80122B48;
-    rec->f08 = 1;
-    rec->f09 = 0;
-    rec->state = 0;
-    rec->f0B = 0;
+    Stg_spawn_linked_records(controller);
+    player->pos.x = 0;
+    player->pos.y = -0x5C1;
+    player->pos.z = -0x100;
+    player->fix.x = 0;
+    player->fix.y = 0xFA3F0000;
+    player->fix.z = -0x1000000;
+    player->rot.x = player->rot.z = 0;
+    player->rot.y = 0x800;
+    player->f00 |= 3;
+    player->pos2 = player->pos;
+    player->fix2 = player->fix;
+    player->rot2 = player->rot;
+    player->f76 = 1;
+    player->f74 = 0;
+    player->fC0 = D_80122B48;
+    controller->f08 = 1;
+    controller->f09 = 0;
+    controller->state = 0;
+    controller->f0B = 0;
 }
 
-/* Puts the player at a fixed spot: calls Stg_spawn_linked_records, sets the player's pos, fixed pos and rot (rot.y 0x800) and bits 0-1 of f00, copies
- * them to pos2/fix2/rot2, sets f76 = 1, f74 = 0 and fC0 = D_80122B48. Resets the record to f08 = 1 with f09, state and f0B cleared.
- * Keeps func_ for the same reason as its twin func_80115274. */
-void func_801153D0(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Entry mode 3 spawns the linked records and starts the player at a fixed pose.
+ * Saves that pose, selects the entry script and resets the controller for its next mode. */
+void St17_place_player_for_entry_mode_3(StgRec *controller) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    Stg_spawn_linked_records(rec);
-    pl->pos.x = 0;
-    pl->pos.y = -0x5C1;
-    pl->pos.z = -0x100;
-    pl->fix.x = 0;
-    pl->fix.y = 0xFA3F0000;
-    pl->fix.z = -0x1000000;
-    pl->rot.x = pl->rot.z = 0;
-    pl->rot.y = 0x800;
-    pl->f00 |= 3;
-    pl->pos2 = pl->pos;
-    pl->fix2 = pl->fix;
-    pl->rot2 = pl->rot;
-    pl->f76 = 1;
-    pl->f74 = 0;
-    pl->fC0 = D_80122B48;
-    rec->f08 = 1;
-    rec->f09 = 0;
-    rec->state = 0;
-    rec->f0B = 0;
+    Stg_spawn_linked_records(controller);
+    player->pos.x = 0;
+    player->pos.y = -0x5C1;
+    player->pos.z = -0x100;
+    player->fix.x = 0;
+    player->fix.y = 0xFA3F0000;
+    player->fix.z = -0x1000000;
+    player->rot.x = player->rot.z = 0;
+    player->rot.y = 0x800;
+    player->f00 |= 3;
+    player->pos2 = player->pos;
+    player->fix2 = player->fix;
+    player->rot2 = player->rot;
+    player->f76 = 1;
+    player->f74 = 0;
+    player->fC0 = D_80122B48;
+    controller->f08 = 1;
+    controller->f09 = 0;
+    controller->state = 0;
+    controller->f0B = 0;
 }

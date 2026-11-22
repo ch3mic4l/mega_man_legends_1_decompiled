@@ -365,7 +365,7 @@ PS1_LAYOUT(StgSpawnHdr, 12);
 u8 *func_80031418(void);
 u8 *func_80031498(void);
 u8 *func_80031518(void);
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 /* Walks the StgSpawnEnt list of the header at the word +0x18 until id == -1; for each entry whose
  * Sce_flag_test(flag) == 0, by cls 0x20/0x40/0x60/0xE0 calls
  * func_80031418/80031498/80031518/80031734 and, if it returns non-NULL, fills the new object from
@@ -423,7 +423,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
                     break;
                 }
                 case 0xE0: {
-                    u8 *o = func_80031734();
+                    u8 *o = Pool_take_classE0_object();
                     if (o != 0) {
                         u32 code;
                         /* u16 kept: widening `h` to u32/s32 gives 1 differing line (formlint) */
@@ -1125,11 +1125,11 @@ void func_80106E18(StgFx *h) {
     ScaleMatrix((MATRIX *)((u8 *)rec + 0x18) /* PS1-layout */, &scale);
 }
 
-s32 func_80048D08(s32 arg0, s16 *arg1);
+s32 Map_tile_in_stage_rect(s32 arg0, s16 *arg1);
 
 /* Set-up of a st13 stage record: zeroes the three halfwords at +0x30, sets bits 1 and 2 of f00, runs func_8002F9C4 on it,
  * stores its draw constants (colour word 0x2C808080: code 0x2C, grey 0x80) and then places one of two fixed spawns through
- * func_80048D08 / func_8003AC9C, picked by f0C. Twins: st0e func_8010B21C, st14 func_8010335C. */
+ * Map_tile_in_stage_rect / func_8003AC9C, picked by f0C. Twins: st0e func_8010B21C, st14 func_8010335C. */
 void func_80106E8C(StgRec *rec) {
     s16 spawn_pos[3];
 
@@ -1147,12 +1147,12 @@ void func_80106E8C(StgRec *rec) {
         spawn_pos[0] = -0x900;
         spawn_pos[1] = -0x12B;
         spawn_pos[2] = -0x2300;
-        func_8003AC9C(func_80048D08(2, spawn_pos), 0x61302);
+        func_8003AC9C(Map_tile_in_stage_rect(2, spawn_pos), 0x61302);
     } else {
         spawn_pos[0] = -0x1700;
         spawn_pos[1] = -0x2AB;
         spawn_pos[2] = -0x2300;
-        func_8003AC9C(func_80048D08(2, spawn_pos), 0x61402);
+        func_8003AC9C(Map_tile_in_stage_rect(2, spawn_pos), 0x61402);
     }
 }
 
@@ -1168,7 +1168,7 @@ s32 func_800302E4(u8 *, u8 *);
 
 /* Stg_player_contact: contact test of a stage object (obj) with the player, a mode handler reached through the overlay's handler table. When the object's
  * position (+0x38) is within 0x384 of Player_work +0x14 (func_800302E4), the position in 16.16 is tested with func_80031DCC (arguments: the position,
- * the halfword +0x32 plus 0x400, 0x100, Player_work +0x1C, D_800B5206 and 0x800); on a hit the byte f09 becomes 1, an effect is started with func_8003AC9C(func_80048D08(2, offset), key) at a side offset chosen by
+ * the halfword +0x32 plus 0x400, 0x100, Player_work +0x1C, D_800B5206 and 0x800); on a hit the byte f09 becomes 1, an effect is started with func_8003AC9C(Map_tile_in_stage_rect(2, offset), key) at a side offset chosen by
  * f0C (0: key 0x60302, otherwise 0x60402) and the sound 0x175 plays at the object's position. */
 void Stg_player_contact(StgRec *obj) {
     s32 obj_pos16[3];
@@ -1185,12 +1185,12 @@ void Stg_player_contact(StgRec *obj) {
                 fx_offset[0] = -0x900;
                 fx_offset[1] = -0x12B;
                 fx_offset[2] = -0x2300;
-                func_8003AC9C(func_80048D08(2, fx_offset), 0x60302);
+                func_8003AC9C(Map_tile_in_stage_rect(2, fx_offset), 0x60302);
             } else {
                 fx_offset[0] = -0x1700;
                 fx_offset[1] = -0x2AB;
                 fx_offset[2] = -0x2300;
-                func_8003AC9C(func_80048D08(2, fx_offset), 0x60402);
+                func_8003AC9C(Map_tile_in_stage_rect(2, fx_offset), 0x60402);
             }
             func_8001A050(0x175, &obj->f38);
         }
@@ -1369,7 +1369,7 @@ void func_80107640(u8 *);
 /* Stg_obj_init_child: first-mode handler of a stage record (obj), reached through the overlay's handler table. Sets the words +0x18, +0x20 and +0x28 to 0x1000 and
  * +0x1C, +0x24, +0x30 and +0x34 to 0, and sets the word +0x2C to 0 and, later in the function, to 0x1000 through a saved pointer (the original
  * stores through a pointer); ORs 6 into the flags byte f00, calls func_8002F9C4(obj, &f03) in stage 0xE (Game_stage[0]) and with &f0C in any other
- * stage, sets f40 = 0x2E808080, mode 1, sub-mode 0 and state 0, makes a child record with func_80031734 (which clears some of its header fields and sets its byte +6 to 3)
+ * stage, sets f40 = 0x2E808080, mode 1, sub-mode 0 and state 0, makes a child record with Pool_take_classE0_object (which clears some of its header fields and sets its byte +6 to 3)
  * and, if there is one, initialises it: f00 = 1, type f02 = 0x16, the bytes f03, f0C..f0F, the mode and sub-mode and the state set to 0 and the position f38 set to a point the stage chooses
  * ((0x4FE, -0x256, 0xB00) in stage 0xE, (-0x100, -0xDC, 0x300) otherwise); no other field of the child is written here. The child's address is stored at obj +0x48, then
  * the overlay's next setup routine is called with obj. What the child is for is not known. */
@@ -1399,7 +1399,7 @@ void Stg_obj_init_child(u8 *obj_raw) {
     obj->f09 = 0;
     obj->state = 0;
     *timer = 0x1000;
-    child = (StgRec *)func_80031734();
+    child = (StgRec *)Pool_take_classE0_object();
     if (child != NULL) {
         child->f00 = 1;
         child->f02 = 0x16;
@@ -1479,7 +1479,7 @@ void func_80107640(u8 *header) {
                 } else {
                     func_8001DA8C(0x27);
                 }
-                PS1_P_LOW(StgRec, ((StgChildLinkRec *)rec)->child)->f08 = 2; /* no null test in the asm: a zero link (func_80031734 full) stores to low RAM +8 */
+                PS1_P_LOW(StgRec, ((StgChildLinkRec *)rec)->child)->f08 = 2; /* no null test in the asm: a zero link (Pool_take_classE0_object full) stores to low RAM +8 */
                 func_80017C30(8);
                 return;
             }
@@ -1776,7 +1776,7 @@ void func_80107DDC(ObjHdr *h) {
 }
 
 /* Makes one object per row of the spawn-row list at `table` (0x14-byte rows, ended by a row whose first byte is -1), copying the
- * row's fields in: kinds 0x20 and 0x60 from the actor pools (func_80031418 / func_80031518), kind 0xE0 from func_80031734. Scene flags
+ * row's fields in: kinds 0x20 and 0x60 from the actor pools (func_80031418 / func_80031518), kind 0xE0 from Pool_take_classE0_object. Scene flags
  * skip rows: rec f34 for a 0x20 row of sub-kind 0x35 (latched: see below), f2C / f30 for a 0x60 row of sub-kind 0x2A.
  * Runs on stage 0xE from the stage's setup function. The same asm as the copies in st0e and st14 (include/ovl/stgrowspawn.h).
  * Skip latch: a 0x20 row inherits the latch of the row before it, whatever its kind; every other kind clears it on entry, and a 0x60
@@ -1862,7 +1862,7 @@ void Stg_row_spawn_walk(StgRec *rec, u32 table) {
                     obj->f24 = (s32)((u32)(s32)obj->f18 << 16);
                 }
             } else if (row->kind == 0xE0) {
-                StgRowRec *slot = (StgRowRec *)func_80031734();
+                StgRowRec *slot = (StgRowRec *)Pool_take_classE0_object();
 
                 if (slot != NULL) {
                     slot->f00 = row->f00;
@@ -1908,7 +1908,7 @@ PS1_LAYOUT(StgSpawnRow20, 0x14);
 
 /* Walks the 0x14-byte rows at rows until a row with f00 == -1. For f01 == 0x20 spawns
  * func_80031418(): copies the row's fields, f56 = f07 << 4, pos from f0C/f0E/f10 and f1C/f20/f24 =
- * pos << 16. For f01 == 0xE0 spawns func_80031734() and copies the fields, storing f0C/f0E/f10
+ * pos << 16. For f01 == 0xE0 spawns Pool_take_classE0_object() and copies the fields, storing f0C/f0E/f10
  * into f38. */
 void func_8010834C(StgRec *rec, u32 rows) {
     StgSpawnRow20 *r;
@@ -1939,7 +1939,7 @@ void func_8010834C(StgRec *rec, u32 rows) {
                     obj->f24 = (u32)obj->pos.z << 16;
                 }
             } else if (r->f01 == 0xE0) {
-                obj2 = (StgRec *)func_80031734();
+                obj2 = (StgRec *)Pool_take_classE0_object();
                 if (obj2 != NULL) {
                     obj2->f00 = r->f00;
                     obj2->f02 = r->f02;
@@ -2235,7 +2235,7 @@ void Stg_spawn_pass(void) {
                     do {
                         if (row->key == key) {
                             for (i = 0; i < 2; i++) {
-                                rec = func_80031734();
+                                rec = Pool_take_classE0_object();
                                 if (rec != NULL) {
                                     o = (StgRec *)rec;
                                     o->f00 = 5;
@@ -3701,8 +3701,9 @@ u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
 extern u32 D_80118440[];
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2, calls the handler D_80118440[f03](r), then when
- * mask 0x02 of f00 is set calls func_8002C8CC(r, 0xC, 0x200, 0). */
-void func_8010B924(ObjHdr *h) {
+ * mask 0x02 of f00 is set calls func_8002C8CC(r, 0xC, 0x200, 0).
+ * Entry of the kind table D_80116060: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
+void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h; /* table handler type */
     StgMove *m = (StgMove *)rec;
 
@@ -3725,8 +3726,9 @@ extern u8 D_80118468[];
 
 /* Init of an actor slot: flag bits 1 and 2, size words 0x200, colour 0x4210, height from func_80048E6C, the animation rows, group flags 0 and word
  * 0x08880000, the box (-0x30, -0x48, 0, 0x48) and func_80036478 on +0x328. The position copy at +0x310 is the box turned by the heading f56
- * plus the record's position; f6E, fB0 and fB2 = descriptor byte 8 of D_80098844 (by f02). */
-void func_8010B9F0(StgRec *rec) {
+ * plus the record's position; f6E, fB0 and fB2 = descriptor byte 8 of D_80098844 (by f02).
+ * Called by the object's slot 0 state (Stg_interactive_object_state in st00) and Stg_interactive_object_talk (f09 0): sets the interactive object's flags, box and animation rows. */
+void Stg_interactive_object_setup(StgRec *rec) {
     StgBox318 *box = (StgBox318 *)((u8 *)rec + 0x318); /* PS1-layout: the box halfwords from +0x318 */
     StgPos *sum = (StgPos *)((u8 *)rec + 0x310); /* PS1-layout: the position copy at +0x310 */
     StgPos turned;
@@ -3774,7 +3776,7 @@ void func_8010B9F0(StgRec *rec) {
 s32 func_8010C420(StgRec *);
 s32 func_8010C46C(StgRec *);
 
-/* Switch on f08 (cases 0-10); case 0 runs func_8010B9F0 first and cases 0 and 1 fall through into
+/* Switch on f08 (cases 0-10); case 0 runs Stg_interactive_object_setup first and cases 0 and 1 fall through into
  * the next case; case 10 calls func_8002EE90(0x3FE, 2) and func_80042314(player), clears player
  * f184, sets mask 0x02 in the player's f00, clears mask 0x02 of the halfword at +0x308 and sets
  * f08 = 1. After the switch it always calls func_80051B68(obj, 1, 0, 0) and
@@ -3788,7 +3790,7 @@ void func_8010BB8C(StgRec *obj) {
 
     switch (obj->f08) {
     case 0:
-        func_8010B9F0(obj);
+        Stg_interactive_object_setup(obj);
         obj->f08 = obj->f08 + 1;
         /* fallthrough */
     case 1:
@@ -3908,9 +3910,9 @@ extern u32 D_80118448[];
  * about the chase record at +0x328 and sets or clears bit 0 of the flag halfword at +0x308 from its answer. Then it runs the mode
  * handler D_80118448[mode] (mode = byte +8). Mode 0 queues a hit test of the object (func_80051B68); any other mode appends the near-object record at
  * +0x310 (func_800341BC, from the halfword +0x31E, the byte +1, the word at +0x30C and the address of the word at +0x320). If the animation number did
- * not change, the animation is ticked (func_80032488). The word at +0x320 is cleared last. `ext` is the group at +0x308. What the
- * object is is not known, so the function keeps its address name. */
-void func_8010BFC4(StgRec *obj) {
+ * not change, the animation is ticked (func_80032488). The word at +0x320 is cleared last. `ext` is the group at +0x308.
+ * Slot 1 of the interactive object's two-entry table D_80118440 (its slot 0 is this overlay's own handler, not st00's Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
+void Stg_interactive_object_run(StgRec *obj) {
     u8 *ext;
 
     obj->fAD = obj->fAC;
@@ -3937,19 +3939,20 @@ void func_8010BFC4(StgRec *obj) {
 
 extern u32 D_8008CE74;
 
-/* Switch on f09. 0: calls func_8010B9F0, func_800322A8(r, 0, 0), f09 += 1. 1: when Player_work f184 equals this record, f09 += 1 if
+/* Switch on f09. 0: calls Stg_interactive_object_setup, func_800322A8(r, 0, 0), f09 += 1. 1: when Player_work f184 equals this record, f09 += 1 if
  * func_8010C46C(r) & 0xFF is non-zero, else f184 = 0. 2: f09 += 1. 3: calls func_8005382C(4, D_8008CE74, -1), func_800322A8(r, 1, 0), plays
  * sound 0x103 at the position, f09 += 1 and falls into 4: f184 = 0, state = 1, f09 += 1. 5: state -= 1; when it reaches 0 sets f08 = 1, f09 = 0,
  * state = 0x2D and the word at +0x30C to 0x048C0002. */
 /* Runs the record state step, including player checks, sound and control-field updates.
- * The object kind is unidentified, so its offset name stays. */
-void func_8010C0DC(StgRec *rec) {
+ * The object kind is unidentified, so its offset name stays.
+ * Slot 0 of the interactive object's f08 table D_80118448: waits to be the player's selection, then shows text slot 4. */
+void Stg_interactive_object_talk(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgArea308 *group = (StgArea308 *)((u8 *)rec + 0x308); /* PS1-layout; D7 R1 (2026-11-11): addiu a0,s0,0x308 before the switch; case 5 has no intervening call. */
 
     switch (rec->f09) {
     case 0:
-        func_8010B9F0(rec);
+        Stg_interactive_object_setup(rec);
         func_800322A8((u8 *)rec, 0, 0);
         rec->f09 = rec->f09 + 1;
         break;
@@ -3991,8 +3994,9 @@ void func_8010C0DC(StgRec *rec) {
 
 void func_8010C504(StgRec *);
 /* Switch on f09: 0 sets f09 = 1 and falls into 1, which decrements the byte at +0x0A (state) and,
- * when it reaches 0, sets f08 = 3 and f09 = 0. Always ends with func_8010C504(r). */
-void func_8010C23C(StgRec *rec) {
+ * when it reaches 0, sets f08 = 3 and f09 = 0. Always ends with func_8010C504(r).
+ * Slot 1 of the interactive object's f08 table D_80118448: ticks its countdown and steps on when it runs out; damage through func_80107488. */
+void Stg_interactive_object_countdown(StgRec *rec) {
     u8 step = rec->f09;
     /* matching form: u8 `left` (as u32 or s32: 5 differing lines, 112 -> 108 B) */
     u8 left;

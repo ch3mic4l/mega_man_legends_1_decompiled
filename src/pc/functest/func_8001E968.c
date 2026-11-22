@@ -133,11 +133,11 @@ static void run_case(u32 dsrc, const char *what) {
     FT_CHECK(ok);
 }
 
-#define POOL_E0 0x000BF118u  /* slot 0 of the class 0xE0 pool (func_80031734: 32 records of 0x50 bytes) */
+#define POOL_E0 0x000BF118u  /* slot 0 of the class 0xE0 pool (Pool_take_classE0_object: 32 records of 0x50 bytes) */
 #define SLOT_E0 0x50u
 #define INUSE_E0 0x000989CCu /* D_800989CC */
 
-/* Class 0xE0 (its allocator func_80031734 is the real C function, in-use word 0, so slot 0 comes back): the allocator clears +0x10, +4, +0xC, +8 (words), +2
+/* Class 0xE0 (its allocator Pool_take_classE0_object is the real C function, in-use word 0, so slot 0 comes back): the allocator clears +0x10, +4, +0xC, +8 (words), +2
  * (halfword) and sets byte +6 to 3; then act[0] = 1, act[2] = b, act[6] |= 0x20; the words d+0 and d+4 go to +0x38 and +0x3C, nothing else of the slot changes;
  * D_800C4C6C[a] = the actor's address. */
 static void run_e0(void) {

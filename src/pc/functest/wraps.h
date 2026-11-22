@@ -129,7 +129,7 @@ typedef void FtModelBlock(void *head);
 extern FtModelBlock *ft_hook_Model_draw_jointed_block;
 /* the model block drawer Model_block_draw, called by Model_draw_jointed_unflagged in its own unit (Model_draw_jointed_unflagged.c; a FUNCTEST_DOUBLES entry); NULL outside that test */
 extern FtModelBlock *ft_hook_Model_block_draw;
-/* the jointed model drawer Model_draw_jointed_unflagged, called by func_8002DE5C in its own unit (Model_draw_jointed_unflagged.c; a FUNCTEST_DOUBLES entry); NULL outside that test */
+/* the jointed model drawer Model_draw_jointed_unflagged, called by Model_draw_jointed_pools_unflagged in its own unit (Model_draw_jointed_unflagged.c; a FUNCTEST_DOUBLES entry); NULL outside that test */
 extern FtModelBlock *ft_hook_Model_draw_jointed_unflagged;
 
 /* func_8003AC24 (the HED lookup) is defined in the object of its caller func_8003AC9C: pc_functest links a -fno-inline, weakened copy of that object (FUNCTEST_DOUBLES) and wraps.c defines
@@ -186,7 +186,7 @@ extern int ft_st05_collision_wrap; /* st05_St05_step_tossed_bounce opts into its
 extern int ft_st1a_tone_wrap; /* st1a_func_8011BA74 opts into the shared tone double */
 extern int ft_st08_wrap; /* st08_Stg_update_score_scene opts into FTG_D854 and FTG_E3F0 */
 extern int ft_st05_fade_wrap; /* st05_Stg_hit_spin_step opts into FTG_E3F0 */
-extern int ft_st05_callee_dbl; /* st05_func_8010A860 / 8012C6A0 opt into the St05_actor_shadow_step / St05_set_message_value_by_count doubles */
+extern int ft_st05_callee_dbl; /* st05_Stg_hopper_init / 8012C6A0 opt into the St05_actor_shadow_step / St05_set_message_value_by_count doubles */
 extern int ft_st06_event_wrap; /* st06_St06_step_intro / 8011EEBC opt into FTG_E3F0 */
 extern int ft_st1a_wrap; /* gates shared main wrappers for st1a, st0e and st13 tests */
 extern u8 *ft_eae8_ret; /* st06_func_801067CC.c: what func_8001EAE8 returns while ft_st1a_wrap is set (NULL elsewhere) */
@@ -257,7 +257,7 @@ enum {
     FTG_ST05_FF58,
     /* support_Support_draw_weapon_list.c (the weapon list's draw): the line draw (asm) and the model draw (main); the library's two matrix routines have their own hooks (below) */
     FTG_SUP_A7DC, FTG_2A160,
-    /* func_80060618.c (the START-DOWN step): the callees that no test replaced before; Start_buster_bars_begin_blend is C in its own unit (FTG_D) */
+    /* Start_down_menu_step.c (the START-DOWN step): the callees that no test replaced before; Start_buster_bars_begin_blend is C in its own unit (FTG_D) */
     FTG_63F28, FTG_ENQ7, FTG_SCRFX, FTG_5C218, FTG_602A4, FTG_60EC0, FTG_61840, FTG_60248,
     /* st05_Stg_init_support_choice_actor.c (a stage object's second init): the object's per-frame step func_80116B70, C in its own overlay (FTG_D) */
     FTG_ST05_6B70,
@@ -293,11 +293,11 @@ enum {
     FTG_31618, FTG_398F8, FTG_RCOS, FTG_RSIN,
     /* st05_Stg_step_intro_player_walk.c (an intro step): the CD chunk request (main, C, called across objects from the overlay) */
     FTG_ENQ4ID,
-    /* func_800598C8.c (a message window's two-way answer with a list swap): the argument-less asm routine it calls after the swap (main, asm in game_8005ECE0.c, --wrap); its other callees have kinds above */
+    /* Moji_cmd_E4_answer_swap.c (a message window's two-way answer with a list swap): the argument-less asm routine it calls after the swap (main, asm in game_8005ECE0.c, --wrap); its other callees have kinds above */
     FTG_61320,
     /* Hud_step.c (the HUD's per-frame step): the seven update and draw routines of its records, C in its own unit (FTG_D) */
     FTG_5C868, FTG_5C720, FTG_5C9BC, FTG_5CCF4, FTG_5C978, FTG_5CEFC, FTG_5D0FC,
-    /* func_8003AD14.c (the stage's choice walk): the stage 5 and 6 timers' set-up it calls first (main, C in game_8003B5B4.c, --wrap) */
+    /* Stage_idx_apply_choices.c (the stage's choice walk): the stage 5 and 6 timers' set-up it calls first (main, C in game_8003B5B4.c, --wrap) */
     FTG_B5B4,
     /* st1d_St1d_step_burst_then_fade.c (an effect-timer step): the effect-set starter its state 1 calls (main, asm in game_800485E4.c, --wrap) */
     FTG_5D6E8,
@@ -337,7 +337,7 @@ enum {
     FTG_51BAC,
     /* st13_func_80100CA0.c (an actor record's per-frame step, st13): the overlay's three routines (C, FTG_D) */
     FTG_ST13_3A4C, FTG_ST13_0DDC, FTG_ST13_103C, FTG_ST13_0FA4,
-    /* st1d_func_80113788.c: the overlay's init routine func_8011309C, called inside it (C, FTG_D) */
+    /* st1d_Stg_interactive_object_talk.c: the overlay's init routine func_8011309C, called inside it (C, FTG_D) */
     FTG_ST1D_309C,
     FTG_ST1D_3B18,
     /* st03_Stg_route_turn_advance.c (a walker's heading step): the overlay's func_80111524 (the arrival handler) and func_80111A50 (the move probe), C in their own translation unit */
@@ -533,7 +533,7 @@ enum {
     FTG_ST06_201C, FTG_ST06_7290,
     /* st05_func_80117380.c: the per-frame update its set-up ends with */
     FTG_ST05_7490,
-    /* st05_St05_init_offset_actor.c, st05_func_8010C1F4.c, st05_func_8010A860.c: the same-overlay routines their set-ups end with */
+    /* st05_St05_init_offset_actor.c, st05_func_8010C1F4.c, st05_Stg_hopper_init.c: the same-overlay routines their set-ups end with */
     FTG_ST05_BD0C, FTG_ST05_C37C, FTG_ST05_A9EC,
     /* st05_St05_step_message_37.c, st05_St05_step_message_35.c, st05_St05_step_timed_trial.c: the same-overlay helpers of the 8012xxxx machines */
     FTG_ST05_B8FC, FTG_ST05_B948, FTG_ST05_B788, FTG_ST05_BA14,
@@ -612,7 +612,7 @@ extern FtSt0eAngleTarget *ft_hook_st0e_func_80106288;
 
 /* Contact_test_object (src/main/game_800485E4.c, include/actorhit.h): its callees that pc_functest replaces by recording doubles (src/pc/functest/Contact_test_object.c; each hook is NULL in every
  * other test, so the wrapper calls the production function): the three asm helpers, func_800301A8 (game_8002D004.c) and the library's RotMatrixYXZ. func_80030150 goes through the
- * generic hook (FTG_30150); func_800536B0 (C now), func_8004B3C0 and func_8002FE74 run for real (the test reads the scratchpad words the first one writes). */
+ * generic hook (FTG_30150); Contact_read_part_positions (C now), func_8004B3C0 and func_8002FE74 run for real (the test reads the scratchpad words the first one writes). */
 typedef s32 FtHitProbe(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode);            /* Contact_probe_floor */
 typedef void FtHitPre(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32 *sav);     /* Contact_carry_position */
 typedef s32 FtHitMove(u32 obj, s32 *object_pos, s32 *cur, s32 *sav, s32 flag, u32 mode);      /* Contact_push_out */
@@ -740,7 +740,7 @@ extern FtStage34Step *ft_hook_stage34_step;
 
 /* st0e marker initialization/reset: map entry lookup, cross-object call. */
 typedef s32 FtMapValue(s32, s16 *);
-extern FtMapValue *ft_hook_func_80048D08;
+extern FtMapValue *ft_hook_Map_tile_in_stage_rect;
 
 typedef MATRIX *FtTransposeMatrix(MATRIX *, MATRIX *);
 typedef VECTOR *FtApplyMatrixLV(MATRIX *, VECTOR *, VECTOR *);
@@ -791,7 +791,7 @@ enum { FTG_ST19_4668 = 120100, FTG_ST19_4690 = 120101, FTG_ST19_41B8 = 120102, F
 enum { FTG_SOLSW100_F9EC = 67500 };
 extern int ft_solsw100_entry_wrap;
 
-extern FtAlloc *ft_hook_func_80031734;
+extern FtAlloc *ft_hook_Pool_take_classE0_object;
 
 extern FtGenHook *ft_hook_st14_B840;
 
@@ -803,7 +803,7 @@ extern FtGenHook *ft_hook_solsw105;
 typedef void FtCdReadyHook(void (*cb)(u8 intr, u8 *result));
 extern FtCdReadyHook *ft_hook_cdready;
 
-/* Optional number-formatter recorder (defined in func_8001FE38.c): when set, the func_800207F8 double hands it its four arguments and returns its result. */
+/* Optional number-formatter recorder (defined in Debug_text_append.c): when set, the Debug_text_format_number double hands it its four arguments and returns its result. */
 typedef s32 FtNumFmtHook(u32 flags, u32 value, u32 buf, s32 width);
 extern FtNumFmtHook *ft_hook_numfmt;
 

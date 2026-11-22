@@ -247,7 +247,7 @@ def test_d7_raw_pointer_used_twice_after_the_call_gets_no_r2_exception():
 
 
 def test_d7_base_is_a_pointer_local_and_the_use_sits_in_one_case():
-    """families16 review P2 (st09 func_8010A68C): `s2 = (u8 *)arg0 + 0x308` with `arg0` a local copy of the parameter, used only in case 5."""
+    """families16 review P2 (st09 Stg_interactive_object_talk): `s2 = (u8 *)arg0 + 0x308` with `arg0` a local copy of the parameter, used only in case 5."""
     head = "void f(u8 *h)"
     body = ("    StgRec *arg0 = (StgRec *)h;\n    u8 *s2 = (u8 *)arg0 + 0x308 /* PS1-layout */;\n\n    switch (arg0->f09) {\n"
             "    case 0:\n        func_80109FA0(arg0);\n        break;\n    case 5:\n        *(u32 *)(s2 + 4) = 1;\n        break;\n    }")
@@ -1799,7 +1799,7 @@ def test_d17_a_marker_accepts_only_its_own_class():
 
 def test_d17_accepts_ps1_varargs_without_suppressing_other_findings():
     def fe38(body):
-        return "/* FAKEMATCH(ps1-varargs, edited body): test device (user 2026-11-19) */\n" + fn(body, "void func_8001FE38(StgRec *a)")
+        return "/* FAKEMATCH(ps1-varargs, edited body): test device (user 2026-11-19) */\n" + fn(body, "void Debug_text_append(StgRec *a)")
     assert rules(fe38("    a->f00 = 1;")) == []
     assert rules(fe38(D1_BODY)) == ["D1"]
 

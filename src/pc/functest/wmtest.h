@@ -1,6 +1,6 @@
 /* DATA-OK: test harness, not game data. The hex literals are scratchpad offsets, sentinel patterns and addresses of synthetic data. */
-/* The shared harness of the equivalence tests of the wall-move functions `Map_wall_resolve_yz`, `Map_wall_resolve_xy`, `func_8004FF14` and `func_800501E8` (src/pc/functest/
- * func_8004*.c, func_800501E8.c): callees of Map_edge_move that move a position record (halfwords x y z) against the contact edges the scratchpad holds. They run for
+/* The shared harness of the equivalence tests of the wall-move functions `Map_wall_resolve_yz`, `Map_wall_resolve_xy`, `Map_wall_resolve_diagonal` and `Map_wall_resolve_corner` (src/pc/functest/
+ * func_8004*.c, Map_wall_resolve_corner.c): callees of Map_edge_move that move a position record (halfwords x y z) against the contact edges the scratchpad holds. They run for
  * real on their production callees (the probes func_80050A24, func_80050A90, func_80050AFC and the contact setters func_80050B74, func_80050BB4, func_80050BF4 are C);
  * none of them calls the asm functions Map_edge_move or Map_edge_move_nearer.
  *

@@ -85,14 +85,14 @@ extern u8 D_8011DFB8[];
 s32 Stg_react_pick_weighted(StgRec *arg0);
 extern u32 D_8011DFBC[];
 typedef void StgFnV1(StgRec *, s32);
-void func_80109ED4(ObjHdr *h);
+void Stg_actor_slot_run(ObjHdr *h);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
-void func_80109FA0(StgRec *);
+void Stg_interactive_object_setup(StgRec *);
 s32 func_8010A9D0(StgRec *);
 s32 func_8010AA1C(StgRec *);
 
-/* Per-tick state machine of a stage object (f08 0..10): sets up its animation (func_80109FA0, func_800322A8), waits until the player's f184 holds
+/* Per-tick state machine of a stage object (f08 0..10): sets up its animation (Stg_interactive_object_setup, func_800322A8), waits until the player's f184 holds
  * this record and func_8010AA1C accepts, then (func_80042238 true) sets the player's kind to 3 and f448 to 48; state 7 acts on f0D / f0E
  * (func_80063BC8, func_8005C150, func_8001DA8C(f0C + 0x400)); state 10 calls func_80042314 on the player, clears f184 and sets bit 1 of its f00.
  * Ends with func_80051B68 and one func_800341BC call. What the object is is not known. */
@@ -106,7 +106,7 @@ void Stg_interactive_object_state(StgRec *rec, s32 unused) {
 
     switch (rec->f08) {
     case 0:
-        func_80109FA0(rec);
+        Stg_interactive_object_setup(rec);
         rec->f08 = rec->f08 + 1;
         /* fallthrough */
     case 1:
@@ -225,8 +225,9 @@ extern u32 D_8011DFC4[];
 
 typedef void StgU8Fn(u8 *);
 
-/* Per-frame update: fAD = fAC, f15E = 0x4210. When f08 is nonzero, func_8003648C (+0x328, the record) sets mask 1 of f308 if it returns nonzero and clears it otherwise. Calls the handler D_8011DFC4[f08] with the record. With f08 == 0, func_80051B68 (record, 1, -1, 0x01000000); otherwise func_800341BC at +0x310 with the halfword at +0x31E, 0, 0x8000, f01. When fAC is unchanged, func_80032488 on the record. The word at +0x320 is cleared. */
-void func_8010A574(StgRec *rec, s32 unused) {
+/* Per-frame update: fAD = fAC, f15E = 0x4210. When f08 is nonzero, func_8003648C (+0x328, the record) sets mask 1 of f308 if it returns nonzero and clears it otherwise. Calls the handler D_8011DFC4[f08] with the record. With f08 == 0, func_80051B68 (record, 1, -1, 0x01000000); otherwise func_800341BC at +0x310 with the halfword at +0x31E, 0, 0x8000, f01. When fAC is unchanged, func_80032488 on the record. The word at +0x320 is cleared.
+ * Slot 1 of the interactive object's two-entry table D_8011DFBC (slot 0 Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
+void Stg_interactive_object_run(StgRec *rec, s32 unused) {
     u8 *sub;
     s32 flags;
 
@@ -256,17 +257,18 @@ void func_8010A574(StgRec *rec, s32 unused) {
 
 extern u32 D_8008CE74;
 
-/* A timed step handler (state byte +9). 0 runs func_80109FA0 and animation 0; 1 waits until the player is bound to the record and func_8010AA1C answers nonzero (else releases him);
+/* A timed step handler (state byte +9). 0 runs Stg_interactive_object_setup and animation 0; 1 waits until the player is bound to the record and func_8010AA1C answers nonzero (else releases him);
  * 3 starts text slot 4, animation 1 and sound 0x103, then 4 releases the player and sets the counter (byte +0xA) to 1; 5 counts it down and at 0 resets to state 1 with
- * counter 0x2D and the group word 0x048C0002. The same function as st1d func_80113788 (identical asm, F164). */
-void func_8010A68C(u8 *h) { /* u8 *: the handler table D_8011DFC4 calls it so (tablecheck); st1d's copy is called with a StgRec * */
+ * counter 0x2D and the group word 0x048C0002. The same function as st1d Stg_interactive_object_talk (identical asm, F164).
+ * Slot 0 of the interactive object's f08 table D_8011DFC4: waits to be the player's selection, then shows text slot 4. */
+void Stg_interactive_object_talk(u8 *h) { /* u8 *: the handler table D_8011DFC4 calls it so (tablecheck); st1d's copy is called with a StgRec * */
     StgRec *rec = (StgRec *)h;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgHalves308 *grp = (StgHalves308 *)((u8 *)rec + 0x308); /* PS1-layout; D7 R1 (2026-11-11): one use, the pair store in state 5; the asm forms it once at the top (addiu a0, s0, 0x308 in the delay slot of the f09 range test) */
 
     switch (rec->f09) {
     case 0:
-        func_80109FA0(rec);
+        Stg_interactive_object_setup(rec);
         func_800322A8((u8 *)rec, 0, 0);
         rec->f09 = rec->f09 + 1;
         break;
@@ -307,8 +309,9 @@ void func_8010A68C(u8 *h) { /* u8 *: the handler table D_8011DFC4 calls it so (t
 
 void func_8010AAB4(StgRec *);
 s32 func_8010ABFC(StgRec *);
-/* Handler (table D_8011DFC4): case 0 steps f09 and falls into case 1, where the byte at +0xA counts down; at 0 f08 = 3 and f09 = 0. Then func_8010AAB4. */
-void func_8010A7EC(u8 *obj) {
+/* Handler (table D_8011DFC4): case 0 steps f09 and falls into case 1, where the byte at +0xA counts down; at 0 f08 = 3 and f09 = 0. Then func_8010AAB4.
+ * Slot 1 of the interactive object's f08 table D_8011DFC4: ticks its countdown and steps on when it runs out; damage through func_80107488. */
+void Stg_interactive_object_countdown(u8 *obj) {
     StgRec *rec = (StgRec *)obj; /* PS1-layout: the table is called with u8 * */
     /* u8 kept: widening `step` to s32/u32 gives 5 differing lines (112 -> 104 B) (formlint) */
     u8 step = rec->f09;

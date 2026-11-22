@@ -348,7 +348,7 @@ extern u32 D_8011C84C[];
 void func_80051BAC(u8 *);
 /* An object handler (row of D_8011A5D4): runs the state handler (the row D_8011C84C by byte +8), steps the animation frame +0xF (0..5) unless flag 1 of byte +3 is set and, with the flag
  * clear, starts the effect func_800341BC at the three halfwords +0x90 (0x4000 when the state +0xA is set, else 0x8000) and calls func_80051BAC, then func_8002C8CC. */
-void func_8010F354(ObjHdr *h);
+void Stg_throwable_run(ObjHdr *h);
 extern u16 D_8011C81C[], D_8011C81E[], D_8011C834[], D_8011C836[];
 s32 func_8010FDD4(StgRec *);
 /* State 0 of the record's handler row: clears the state bytes and the animation frame, sets the velocity words +0x44/+0x48 from the yaw +0x64
@@ -362,7 +362,7 @@ void func_80110164(StgRec *, StgFx *);
  * clear, a set +0x7C ends the record: effect func_80110164, byte +0 = 0 and func_800318D8. Otherwise +0x34 takes the fixed position +0x1C and +0x2C the
  * 16-bit one, the shape bytes +0x96/+0x97 come from the frame tables as in func_8010F47C, Stg_integrate_clamped_velocity steps, func_8010FDD4 and the counter +0xC (0x96
  * steps, then state 3) may end the motion, and +0x90..+0x94 get the position (+0x92 less 0x10). */
-void func_8010F674(StgRec *rec);
+void Stg_throwable_fly(StgRec *rec);
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 PS1_LAYOUT(StgBlk52, 0x34);
 void Stg_fill_position_effect_19(StgRec *, StgFx *);
@@ -384,7 +384,7 @@ void Stg_watch_update(StgRec *rec);
 extern u8 D_801224EC[];
 u8 *func_80031418(void);
 u8 *func_80031498(void);
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 typedef struct {
     s8 id;       /* 0x00: becomes the object's byte 0 */
     u8 cls;      /* 0x01: the object class: 0x20, 0x40, 0x60 or 0xE0 (any other: the entry is skipped) */
@@ -887,12 +887,12 @@ PS1_LAYOUT(StgImgList, 0x10);
 
 extern StgImgList D_8011CE88[4];
 s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
-u8 *func_8002DD1C(u8 *dst, u32 table, s32 i);
+u8 *Table_copy_row8(u8 *dst, u32 table, s32 i);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 
 /* Palette-animation step, per call: advances its phase and count, refreshes the three
  * image sources from D_80122640, and updates every entry of the four lists in D_8011CE88 through
- * func_8002DD1C / func_8002DE04, compensating when the phase wraps. */
+ * Table_copy_row8 / func_8002DE04, compensating when the phase wraps. */
 #ifdef NON_MATCHING
 void St00_palette_anim_step(StgRec *rec) {
     StgPalAnim *a = (StgPalAnim *)rec; /* PS1-layout */
@@ -929,7 +929,7 @@ void St00_palette_anim_step(StgRec *rec) {
     for (n = 0; n < 4; n++) {
         func_8002DC84(list, func_8003AC24(D_8011CE88[n].key), D_8011CE88[n].sub, D_8011CE88[n].pair);
         for (i = 0; i < D_8011CE88[n].count; i++) {
-            func_8002DD1C(ent.b, (u32)list[2], i);
+            Table_copy_row8(ent.b, (u32)list[2], i);
             ent.b[0]++;
             ent.b[2]++;
             ent.b[4]++;

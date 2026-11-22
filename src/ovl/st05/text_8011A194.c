@@ -32,7 +32,7 @@ void func_80105C18(s32);
 s32 func_8003648C(void *, u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void func_801168C0(StgRec *);
+void Stg_leash_obj_hover(StgRec *);
 void func_801267B0(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
@@ -268,7 +268,7 @@ void func_80107950(TitleCtl *h);
 s32 func_80107CC8(TitleCtl *c);
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 void func_80109E70(StgRec *arg0);
 extern u32 D_80130AAC[];
 void func_8010A814(ObjHdr *h);
@@ -412,7 +412,7 @@ void func_80110A00(StgRec *arg0);
 void func_80110B78(StgRec *arg0);
 extern u32 D_80131364[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_80110B98(ObjHdr *h);
+void Stg_actor_slot_run(ObjHdr *h);
 void func_80111430(u8 *arg0, u8 arg1);
 void func_80111450(u8 *arg0, u8 arg1);
 extern u32 D_8013136C[];
@@ -432,9 +432,9 @@ void func_80114CA0(StgRec *arg0);
 void func_80115DD8(StgRec *r);
 extern u32 D_801317DC[];
 typedef void StgFnW(StgRec *, u32);
-void func_80116768(StgRec *arg0);
+void Stg_leash_obj_wander(StgRec *arg0);
 void Stg_leash_obj_release(StgRec *arg0);
-void func_8011699C(StgRec *arg0);
+void Stg_leash_obj_pick_wander(StgRec *arg0);
 extern u32 D_801317FC[];
 void func_801169F0(ObjHdr *arg0);
 extern u32 D_80131808[];
@@ -4123,7 +4123,7 @@ void func_80120AA4(StgRec *obj) {
     obj->fDC = ST06_ENT(obj)[2] << 4;
     obj->fDB = 0;
     obj->f78 = 0;
-    ((StgMove *)obj)->pos.y = func_8004920C((s16 *)((u8 *)obj + 0x14)); /* PS1-layout */
+    ((StgMove *)obj)->pos.y = Map_ground_height((s16 *)((u8 *)obj + 0x14)); /* PS1-layout */
     func_80121770(obj, 0x100);
     matrix = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout */
     ((StgMove *)obj)->fix.y = (s32)((u32)((StgMove *)obj)->pos.y << 16);
@@ -4145,7 +4145,7 @@ void func_80120AA4(StgRec *obj) {
 extern u32 D_80132134[];
 
 /* Per-frame step of a stage object (its kind is not known; the mode handlers are the table D_80132134, indexed by f09): saves the position, fixed-point position and rotation
- * (pos2, fix2, rot2), clears the halfwords f54 and f58, calls the mode handler and sets the height pos.y from the ground under the position (func_8004920C, f20 = pos.y as 16.16),
+ * (pos2, fix2, rot2), clears the halfwords f54 and f58, calls the mode handler and sets the height pos.y from the ground under the position (Map_ground_height, f20 = pos.y as 16.16),
  * then func_80121770 with 0x100. Last it copies the position to +0xAC, rebuilds the rotation matrix at +0x8C from the angles at +0x54 (RotMatrixYXZ) scaled by 0x200 on each axis
  * and queues the hit test func_80051B68 (kind 1, no id, flags 0x01000008). */
 void func_80120D34(StgRec *rec) {
@@ -4160,7 +4160,7 @@ void func_80120D34(StgRec *rec) {
     rec->f58 = 0;
     rec->f54 = 0;
     PS1_FN(StgFn, D_80132134[rec->f09])(rec);
-    rec->pos.y = func_8004920C((s16 *)&rec->pos);
+    rec->pos.y = Map_ground_height((s16 *)&rec->pos);
     func_80121770(rec, 0x100);
     mtx = (MATRIX *)(bytes + 0x8C); /* PS1-layout */
     rec->f20 = (u32)rec->pos.y << 0x10;
@@ -4467,11 +4467,11 @@ void Stg_route_update_speed(u8 *record_bytes) {
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_route_update_speed);
 #endif
 
-/* Tilts a stage object to the ground slope: samples the ground height (func_8004920C) at two points step apart along x (f56 bit 10 set) or z, centred on the
+/* Tilts a stage object to the ground slope: samples the ground height (Map_ground_height) at two points step apart along x (f56 bit 10 set) or z, centred on the
  * position and 0x80 above it, and adds three times the height difference, signed by f56 bit 11, to the pitch halfword f54. Then subtracts from f54 the
  * speed-like halfword f4C halved (f4C > 0) or doubled. Called with step 0x100 by func_80120D34; step 0 does nothing. */
 void func_80121770(StgRec *rec, s32 step) {
-    s16 probe[4]; /* probe[3] is never written: func_8004920C copies all 8 bytes to scratchpad 0xC0, and nothing reads 0xC6 (user 2026-11-16) */
+    s16 probe[4]; /* probe[3] is never written: Map_ground_height copies all 8 bytes to scratchpad 0xC0, and nothing reads 0xC6 (user 2026-11-16) */
     s16 dir_bits; /* NEEDED s16 (f56 >> 10 kept narrow): s32 costs 17 lines, 308 -> 304 B */
     s16 h_back;   /* NEEDED s16 (heights truncated to halfwords): s32 costs 16 lines, 308 -> 300 B */
     s16 h_fwd;    /* NEEDED s16 likewise: s32 costs 17 lines, 308 -> 304 B */
@@ -4483,14 +4483,14 @@ void func_80121770(StgRec *rec, s32 step) {
         probe[2] = rec->pos.z;
         if (dir_bits & 1) {
             probe[0] = probe[0] - ((s16)step >> 1);
-            h_back = func_8004920C(probe);
+            h_back = Map_ground_height(probe);
             probe[0] += step;
-            h_fwd = func_8004920C(probe);
+            h_fwd = Map_ground_height(probe);
         } else {
             probe[2] = probe[2] - ((s16)step >> 1);
-            h_back = func_8004920C(probe);
+            h_back = Map_ground_height(probe);
             probe[2] += step;
-            h_fwd = func_8004920C(probe);
+            h_fwd = Map_ground_height(probe);
         }
         rec->f54 += ((dir_bits & 2) - 1) * (h_fwd - h_back) * 3;
         speed = rec->f4C;
@@ -4560,8 +4560,9 @@ void func_80051BAC(u8 *rec);
 /* Runs the handler that the table D_80132170 holds at f08 with the record. When the mask 1 of f03 is clear f0F moves up by 1; when f0F is 6 it
  * is cleared. The halfwords f90, +0x92 and f94 are gathered into a position; when the mask 1 of f03 is clear, func_800341BC registers a
  * 0x20 area there (flag 0x4000 when the state byte is not 0, else 0x8000, handle word +0x9C) and func_80051BAC(rec) is called. Ends with
- * func_8002C8CC(rec, 0x3C, 0x200, 0). */
-void func_80121A48(ObjHdr *h) {
+ * func_8002C8CC(rec, 0x3C, 0x200, 0).
+ * The throwable object's per-frame wrapper: runs its five-entry handler row D_80132170 (slot 0 Stg_throwable_launch). */
+void Stg_throwable_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     u16 effect_pos[4]; /* func_800341BC copies 8 bytes from its first argument: the fourth halfword is never written (stack residue on the PS1) */
 
@@ -4664,9 +4665,10 @@ void Stg_integrate_clamped_velocity(StgRec *arg0);
  * from D_80132158/5A (the mask 0x80 of f03 set) or D_80132140/42 at (s8)f0F * 2, calls Stg_integrate_clamped_velocity, func_80030150 on both pairs and
  * Stg_throwable_hit_bounce; a nonzero (s16) result sets f08 to 3 and clears f0D; then f0C at 0x96 or more does the same, else f0C
  * moves up by 1. Last the
- * halfwords +0x90..+0x94 get the position (+0x92 less 0x10) and the byte +0x76 is cleared. */
+ * halfwords +0x90..+0x94 get the position (+0x92 less 0x10) and the byte +0x76 is cleared.
+ * Slot 1 of the throwable's handler row D_80132170: its flight after a launch: integrates the velocity until a bounce or the f0C timeout moves it to slot 3; a 0x20000000 hit kicks it again, other hits end it. */
 /* FAKEMATCH(frame-pad, D7, edited body): unused local sizes the original frame (2026-11-07), and the player yaw address is held across rsin for rcos (2026-10-26). */
-void func_80121D68(StgRec *rec) {
+void Stg_throwable_fly(StgRec *rec) {
     u32 flags;
     StgFx *fx;
     u8 life; /* unsigned copy of the s8 f0C: the compare is sltiu, not slti (matching form) */
@@ -4747,8 +4749,9 @@ body:
 /* Ends the object with an effect. The position and the halfwords +0x90..+0x94 are set from the high halfwords at +0x1E, +0x22 and +0x26,
  * f88 and f8C are 0x3D48000E and 0x2C808080, the shape bytes +0x96 and +0x97 come from D_80132158/5A (the mask 0x80 of f03 set) or
  * D_80132140/42 at (s8)f0F * 2, and the halfword +0x98 is 0x20. An effect record from func_80031618 is filled by func_80122858 when
- * there is one; then f00 is cleared and func_800318D8 is called. */
-void func_80121FDC(StgRec *obj) {
+ * there is one; then f00 is cleared and func_800318D8 is called.
+ * Slot 2 of the throwable's handler row D_80132170: ends the object with its break effect and frees the record. */
+void Stg_throwable_break(StgRec *obj) {
     s32 x;
     s32 y;
     s32 z;
@@ -4797,9 +4800,10 @@ extern s16 D_800B5206[];
  * the shape bytes +0x96/+0x97 come from the frame tables (as in func_8010F47C) while the speeds +0x44/+0x48 are not both 0, +0x34/+0x2C take the
  * positions, Stg_integrate_clamped_velocity steps, Stg_throwable_hit_bounce may hit, +0x90..+0x94 get the position (+0x92 less 0x10), and the counter +0xD (at most 0x1E, flashing
  * the colour word +0x8C on every frame whose bit it shares with 1 or, from 0xF on, -1) runs out into the hit code, written out at each of its three places (a goto to one copy does not match).
- * The same function as st00's Stg_step_launched_object_blink_out (identical asm: tools/families.py). */
+ * The same function as st00's Stg_step_launched_object_blink_out (identical asm: tools/families.py).
+ * Slot 3 of the throwable's handler row D_80132170 (st00's Stg_step_launched_object_blink_out). */
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
-void func_801220E8(StgRec *rec) {
+void Stg_step_launched_object_blink_out(StgRec *rec) {
     s32 unused_frame[4]; /* unused: the original's frame has these 16 bytes */
     StgFx *fx;
     s16 m;
@@ -4882,8 +4886,9 @@ void func_801220E8(StgRec *rec) {
 /* Sets f88 and f8C to 0x3D48000E and 0x2C808080, clears f7C and the byte +0x76, calls func_80030150 on the words +0x1C and the position at
  * +0x14, sets the halfwords +0x90..+0x94 to the position (+0x92 less 0x10), copies fix and pos to fix2 and pos2, takes the shape bytes
  * +0x96 and +0x97 from D_80132158/5A (the mask 0x80 of f03 set) or D_80132140/42 at (s8)f0F * 2, sets the halfword +0x98 to 0x20 and sets
- * the mask 2 in f00. */
-void func_8012237C(StgRec *rec) {
+ * the mask 2 in f00.
+ * Slot 4 of the throwable's handler row D_80132170: holds the object still, refreshing its sprite fields at its position. */
+void Stg_throwable_draw_still(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
     /* unused frame slot shared with the sibling functions func_80113100, func_8011E334, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the C needs */
@@ -5301,8 +5306,9 @@ void func_801230E8(ObjHdr *h) {
 extern u32 D_801321BC[];
 
 /* Per-frame step of a stage effect (kind unknown): saves the previous position, rotation and fixed-point position, runs the mode handler D_801321BC[f08], rebuilds the
- * matrix at +0x8C from the angles at +0x54 scaled to 0x200 in all three axes, copies the position to +0xAC, and queues the hit test (bit 0 of the flags) and the draw (bit 1). */
-void func_80123124(StgFx *h) {
+ * matrix at +0x8C from the angles at +0x54 scaled to 0x200 in all three axes, copies the position to +0xAC, and queues the hit test (bit 0 of the flags) and the draw (bit 1).
+ * Kind 0 of the two-entry kind table D_801321B4 (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
+void Stg_route_actor_run(StgFx *h) {
     MATRIX *orient;
     s32 scale_xyz[3];
 
@@ -5327,12 +5333,13 @@ void func_80123124(StgFx *h) {
 
 extern u8 D_80132264[];
 extern u8 D_80132270[];
-void func_80123384(StgRec *);
+void Stg_route_actor_step(StgRec *);
 /* Set-up of a stage object. It copies the position to +0xAC, clears f54, f56, f58, the words +0x44, +0x48, +0x64 and +0x74 and f70, sets
  * f4C to 2, calls func_8002F9C4, sets the byte +0xEC to 1 and the halfword +0xEA to 0x140, builds the rotation matrix at +0x8C scaled by
  * 0x200 on every axis, sets f6E to 0x400, +0x78 and f10 to the addresses of D_80132264 and D_80132270, f08 to 1, f09 to 0, fB4 to
- * 0x808080, the byte +0xEE to 0xF and the bytes +0xEF..+0xF2 to 0, then calls func_80123384. */
-void func_8012326C(StgRec *obj) {
+ * 0x808080, the byte +0xEE to 0xF and the bytes +0xEF..+0xF2 to 0, then calls Stg_route_actor_step.
+ * Slot 0 of the route actor's four-entry f08 table D_801321BC; its f09 mode table runs Stg_route_aim_point and the other route modes. */
+void Stg_route_actor_init(StgRec *obj) {
     s32 scale_words[3];
 
     *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout */
@@ -5365,7 +5372,7 @@ void func_8012326C(StgRec *obj) {
     *(u8 *)((u8 *)obj + 0xF0) = 0; /* PS1-layout */
     *(u8 *)((u8 *)obj + 0xF1) = 0; /* PS1-layout */
     *(u8 *)((u8 *)obj + 0xF2) = 0; /* PS1-layout */
-    func_80123384(obj);
+    Stg_route_actor_step(obj);
 }
 
 extern u32 D_801321CC[];
@@ -5377,8 +5384,9 @@ void func_80123FB8(StgRec *arg0);
  * drives the byte +0xF1 of the record: a nonzero value is cleared when f71 is not negative; when f71 is negative, the value is 0 and the mask is
  * clear, func_80053A08(0, D_80132260[+0xF2]) plays, +0xF1 becomes 1 and +0xF2 counts up to 2. When the player's f184 holds this record's
  * address it is cleared and, if the mask is clear, the player's fBD gets the mask 0x40, func_80042238 is called on the player,
- * func_80053A08(0, 0x13) plays and the record goes to f08 3, f09 0. */
-void func_80123384(StgRec *obj) {
+ * func_80053A08(0, 0x13) plays and the record goes to f08 3, f09 0.
+ * Slot 1 of the route actor's f08 table D_801321BC: runs the f09 route mode and requests its messages from the player's state. */
+void Stg_route_actor_step(StgRec *obj) {
     StgSubCC *sub = (StgSubCC *)((u8 *)obj + 0xCC); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -5826,8 +5834,9 @@ extern u32 D_801321E0[];
 
 /* Per-frame step of a stage effect: saves the previous position, rotation and fixed-point position, runs the handler D_801321E0[f08],
  * rebuilds the matrix at +0x8C from the angles at +0x54 scaled to 0x200 on every axis and copies the position to +0xAC. Mask 1 of f00
- * calls func_80051B68 (1, -1, 0x20000008), mask 2 calls func_8002C8CC (0x104, 0x200, 1). */
-void func_80124060(StgFx *obj) {
+ * calls func_80051B68 (1, -1, 0x20000008), mask 2 calls func_8002C8CC (0x104, 0x200, 1).
+ * Kind 1 of the two-entry kind table D_801321B4 (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
+void Stg_facing_actor_run(StgFx *obj) {
     s32 scale_words[3];
     StgMove *m = (StgMove *)obj;
 
@@ -6040,11 +6049,11 @@ void func_801245DC(StgRec *r) {
     }
 }
 
-s32 func_8004AE88(u16 *angle, s32 flags);
+s32 Map_reflect_collision_heading(u16 *angle, s32 flags);
 /* Steps the record's vertical offset and movement while turning f56.
  * f66 turns toward the player; func_8004B414 supplies collision flags.
  * Without a collision, the saved height approaches the floor probe; otherwise
- * func_8004AE88 updates f66. The object identity is unknown. */
+ * Map_reflect_collision_heading updates f66. The object identity is unknown. */
 /* The same function in st03 (func_801125F8), st0e (func_8010714C), st14 (func_801115E0), st1a (func_80120950) is in other files (refused as a frame sibling 2026-11-07). */
 /* FAKEMATCH(frame-pad): an unused s32 pad[4] gives the original 0x10 bytes at sp+0x20..0x2F (unused pad locals, refused 2026-11-03; no same-file frame sibling covers the gap, refused 2026-11-07) */
 void func_8012478C(StgRec *rec) {
@@ -6112,7 +6121,7 @@ void func_8012478C(StgRec *rec) {
             func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
         }
     } else {
-        func_8004AE88((u16 *)&rec->f66, collision_flags);
+        Map_reflect_collision_heading((u16 *)&rec->f66, collision_flags);
     }
 }
 
@@ -6476,19 +6485,19 @@ extern u16 D_8013231E[];
 extern u16 D_80132320[];
 
 /* Set-up of a stage record from the table entry f03 (8 bytes an entry) of the halfwords D_8013231C, D_8013231E and D_80132320: they give pos.x,
- * pos.y and pos.z; f1C, f20 and f24 are those shifted left by 16 (the y word from the table's y), then pos.y is replaced by func_8004920C. It sets
+ * pos.y and pos.z; f1C, f20 and f24 are those shifted left by 16 (the y word from the table's y), then pos.y is replaced by Map_ground_height. It sets
  * the mask 6 in f00, f4C to 0x10, f64 to 0x40, clears f44-f4E, f50, f54, f58, fCC and f78, copies pos to +0xAC, builds the matrix at +0x8C (RotMatrix
  * of the angles at +0x54, scaled by 0x200), sets fB4 to 0x808080, calls func_8002F9C4, sets f08 to 1 and f09, state and f0B to 0. */
 void func_80125724(StgRec *obj) {
     VECTOR sc;
     MATRIX *matrix;
-    u16 initial_z;
+    u32 initial_z;
 
     obj->f00 |= 6;
     /* NEEDED (formlint): reread `obj->f03` x3 cached in a new local of the field's own type: 10 differing lines,
      * size 348 -> 340 B. */
-    obj->pos.x = (s16)D_8013231C[obj->f03 * 4];
-    obj->pos.y = (s16)D_8013231E[obj->f03 * 4];
+    obj->pos.x = D_8013231C[obj->f03 * 4];
+    obj->pos.y = D_8013231E[obj->f03 * 4];
     initial_z = D_80132320[obj->f03 * 4];
     obj->f1C = (s32)((u32)obj->pos.x << 0x10);
     obj->f4C = 0x10;
@@ -6507,7 +6516,7 @@ void func_80125724(StgRec *obj) {
     obj->f24 = (s32)((u32)obj->pos.z << 0x10);
     /* NEEDED (formlint): reread `obj->pos` x2 cached in a new local of the field's own type: 23 differing lines,
      * size 348 -> 380 B. */
-    obj->pos.y = func_8004920C((s16 *)&obj->pos);
+    obj->pos.y = Map_ground_height((s16 *)&obj->pos);
     *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout */
     matrix = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout */
     /* PS1-layout: record views use the explicit byte offsets below. */
@@ -6912,12 +6921,12 @@ void func_80126508(StgRec *obj) {
     }
 }
 
-s32 func_80030604(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b);
+s32 Actor_probe_player_from_heading(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b);
 extern u16 D_800C0F96[];
 extern s16 D_800C0F9A;
 
 /* A scripted player sequence stepped by the player's f0C: clears the pad rows D_800C0F9A / D_800C0F96, then 0 and 1 advance, 2 picks the pad mask (f128 or f12A,
- * or-ed with f138) by the side func_80030604 reports and jumps to 10 or 20, which keep feeding it; f0D counts, and above 10 the sequence ends and obj's f0C advances. */
+ * or-ed with f138) by the side Actor_probe_player_from_heading reports and jumps to 10 or 20, which keep feeding it; f0D counts, and above 10 the sequence ends and obj's f0C advances. */
 void func_8012656C(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     SVECTOR v;
@@ -6939,7 +6948,7 @@ void func_8012656C(StgRec *obj) {
         v.vx = 2;
         v.vy = 9;
         v.vz = 2;
-        if (func_80030604((u8 *)obj, (u8 *)pl, &v, &out) & 1) {
+        if (Actor_probe_player_from_heading((u8 *)obj, (u8 *)pl, &v, &out) & 1) {
             /* f128 and f138 read again in each case: caching f128 in a local changes 54 lines (388 -> 404 B), f138 45 lines */
             /* NEEDED (formlint): reread `pl->f128` x2 cached in a new local of the field's own type: 54 differing
              * lines, size 388 -> 404 B. */
@@ -7393,7 +7402,7 @@ void func_801272B0(ObjHdr *h) {
     PS1_FN(StgFn, D_80137618[obj->f08])(obj);
 }
 
-/* The record func_801272EC sets up (PS1-layout, offsets in the comments): +0x18 is a MATRIX whose rotation part is five words, +0x44 the PS1 address of a
+/* The record Stg_tile_cube_init sets up (PS1-layout, offsets in the comments): +0x18 is a MATRIX whose rotation part is five words, +0x44 the PS1 address of a
  * 12-byte table entry (Model_table_entry on the model at +0x14) that receives eight colour words picked by the byte at +3. */
 typedef struct {
     u8 f00;
@@ -7417,8 +7426,9 @@ u8 *Model_table_entry(u32, u32);
 #define CUBE_W(o, n, v) (*PS1_P(u32, (o)->f44 + (n)) = (v))
 
 /* Sets up the record: bit 1 and 2 of its first byte, the bank wrapper on +3, an identity matrix turned about Y by the byte at +0xC, the colour 0x808080 at +0x40, and
- * (after the counter at +8 goes up by one) the table entry of the model at +0x14, whose words are filled with the colour pattern of kind +3 (0..3). */
-void func_801272EC(StgRec *obj) {
+ * (after the counter at +8 goes up by one) the table entry of the model at +0x14, whose words are filled with the colour pattern of kind +3 (0..3).
+ * Slot 0 of the tile cube's seven-entry handler table D_80137618 (slots 1-4 wait, flatten, wait, restore; 5-6 no-ops). */
+void Stg_tile_cube_init(StgRec *obj) {
     St05Cube *o = (St05Cube *)obj;
 
     o->f00 |= 6;
@@ -7476,8 +7486,9 @@ void func_801272EC(StgRec *obj) {
     }
 }
 
-/* When the stage object's sector (Map_cell_tile of its position +0x38) is the player's (D_800B51C4) and scenario flag 0x7B1 is set: sets +0x0B to 0x18 and advances +0x08. */
-void func_801275A4(StgRec *obj) {
+/* When the stage object's sector (Map_cell_tile of its position +0x38) is the player's (D_800B51C4) and scenario flag 0x7B1 is set: sets +0x0B to 0x18 and advances +0x08.
+ * Slot 1 of the tile cube's handler table D_80137618: waits until the player stands on the cube's tile with event 0x7B1 set. */
+void Stg_tile_cube_wait_event_set(StgRec *obj) {
     s32 a = Map_cell_tile((s16 *)&obj->f38);
     s32 b = Map_cell_tile(D_800B51C4);
 
@@ -7493,11 +7504,12 @@ extern u8 D_80137636[13];
 extern u8 D_80137637[13];
 
 /* Counts the byte at +0xB down to 0 (then the byte at +8 is advanced): the matrix at +0x18 is scaled on one axis by the count and turned about Y by the byte at +0xC, and the four
- * 12-byte table entries behind +0x44 have the colour bytes of the table at D_80137634 added. */
-void func_80127610(StgRec *obj) {
+ * 12-byte table entries behind +0x44 have the colour bytes of the table at D_80137634 added.
+ * Slot 2 of the tile cube's handler table D_80137618: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
+void Stg_tile_cube_flatten(StgRec *obj) {
     s32 i;
     s32 k; /* the byte offset into the tables, kept as its own counter beside i (stride 4 against 0xC) */
-    /* unused frame slot shared with the sibling functions func_801277A4 (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
+    /* unused frame slot shared with the sibling functions Stg_tile_cube_restore (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* the frame is 0x10 larger than the locals need: unused local kept for the match */
 
     if (obj->f0B != 0) {
@@ -7523,8 +7535,9 @@ void func_80127610(StgRec *obj) {
     obj->f08 = obj->f08 + 1;
 }
 
-/* Compares Map_cell_tile of the halfwords at +0x38 with Map_cell_tile(D_800B51C4); when they are equal and Sce_flag_test(0x7B1) is 0, clears f0B and adds 1 to f08. */
-void func_80127738(StgRec *obj) {
+/* Compares Map_cell_tile of the halfwords at +0x38 with Map_cell_tile(D_800B51C4); when they are equal and Sce_flag_test(0x7B1) is 0, clears f0B and adds 1 to f08.
+ * Slot 3 of the tile cube's handler table D_80137618: waits until the player stands on the cube's tile with event 0x7B1 clear. */
+void Stg_tile_cube_wait_event_clear(StgRec *obj) {
     s32 tile;
 
     tile = Map_cell_tile((s16 *)&obj->f38); /* PS1-layout */
@@ -7535,11 +7548,12 @@ void func_80127738(StgRec *obj) {
 }
 
 /* Counts the byte at +0xB up to 0x18 (then the byte at +8 is set to 1): the matrix at +0x18 is scaled on one axis by the count and turned about Y by the byte at +0xC, and the four
- * 12-byte table entries behind +0x44 have the colour bytes of the table at D_80137634 taken off. */
-void func_801277A4(StgRec *obj) {
+ * 12-byte table entries behind +0x44 have the colour bytes of the table at D_80137634 taken off.
+ * Slot 4 of the tile cube's handler table D_80137618: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
+void Stg_tile_cube_restore(StgRec *obj) {
     s32 i;
     s32 k; /* the byte offset into the tables, kept as its own counter beside i (stride 4 against 0xC) */
-    /* unused frame slot shared with the sibling functions func_80127610 (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
+    /* unused frame slot shared with the sibling functions Stg_tile_cube_flatten (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* the frame is 0x10 larger than the locals need: unused local kept for the match */
 
     if (obj->f0B < 0x18U) {
@@ -8523,14 +8537,14 @@ void Stg_award_a_turn(StgRec *rec) {
     }
 }
 
-/* Spawns a companion with func_80031734, copying the parent's f00/f02 and pose with y lowered by 0x50.
+/* Spawns a companion with Pool_take_classE0_object, copying the parent's f00/f02 and pose with y lowered by 0x50.
  * Links the companion to the parent, starts it at state 2 and advances the parent to state 1.
  * Calls func_8002F9C4 for both records and initializes the parent's matrix with its f0F Y rotation.
  * Nothing happens when no record is free. */
 void Stg_award_a_part_spawn(StgRec *parent) {
     StgRec *child;
 
-    child = (StgRec *)func_80031734();
+    child = (StgRec *)Pool_take_classE0_object();
     if (child != NULL) {
         /* Carry Q1: child may alias parent. The asm reads parent->f00 before the child
          * state store, and parent->f38.y before the child link/byte stores below. */

@@ -800,7 +800,7 @@ static unsigned fx_fail;
 static sigjmp_buf fpe_jmp;
 static volatile sig_atomic_t fpe_armed;
 
-/* a division trap (the asm's `break 7`) in the model's callee chain or in the C. The asm's own divisions and func_8004FF14's denominator are predicted by the model
+/* a division trap (the asm's `break 7`) in the model's callee chain or in the C. The asm's own divisions and Map_wall_resolve_diagonal's denominator are predicted by the model
  * (`e.dtrap`, a skipped input); a SIGFPE is therefore an unexpected trap, a failed check and never a skipped input. The handler only gets back to the check (a sanitized
  * build stops at the division itself, which is a failure too). */
 static void on_fpe(int sig) {

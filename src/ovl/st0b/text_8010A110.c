@@ -3071,8 +3071,9 @@ void func_8010FA3C(ObjHdr *hdr) {
 /* Init: f08 = 1, f0B = 0x18, bytes +0x96 = 0x60, +0x97 = 0x20, halfword +0x98 = 8, f00 |= 2, f88
  * = 0x3D48002E, f8C = 0x2E40E040; f09, state, f0C, f0E, f0F, fCC, f9C = 0. pos and the halfwords
  * at +0x90, +0x92, +0x94 = the halfwords at +0x1E, +0x22, +0x26; fix2 = fix, pos2 = pos;
- * func_8001A050(0xF0, &pos). */
-void func_8010FA78(StgRec *rec) {
+ * func_8001A050(0xF0, &pos).
+ * Slot 0 of the homing orb's four-entry f08 table D_8011B658 (slots 1-3 grow, fly, fade). */
+void Stg_homing_orb_init(StgRec *rec) {
     s32 x;
     s32 y;
     s32 z;
@@ -3111,8 +3112,9 @@ void Stg_ring_rows_emit_expand(StgRec *, u16, u8);
 
 /* fCC++; the halfwords at +0x90, +0x92, +0x94 = pos x, y, z. When f0B is 0: f0C = 1, f08++,
  * func_8011010C(&out, rec) with out copied to +0xA4, func_8001A050(0xF1, &pos), return.
- * Otherwise Stg_ring_rows_emit_expand(rec, pos.z, f0B). */
-void func_8010FB6C(StgRec *rec) {
+ * Otherwise Stg_ring_rows_emit_expand(rec, pos.z, f0B).
+ * Slot 1 of the homing orb's f08 table D_8011B658: expands its rings while f0B counts, then aims (func_8011092C) and moves to the flight slot. */
+void Stg_homing_orb_grow(StgRec *rec) {
     StgPos out;
     /* NEEDED (formlint plain variants): local pz: u16 -> u32: 7 differing lines, size 172 -> 176
      * B. local pz: u16 -> s32: 7 differing lines, size 172 -> 176 B.
@@ -3143,8 +3145,9 @@ void Stg_row_prims_emit(u8 *obj);
 /* Per-frame step of a homing projectile (table words D_8011B640 and D_8011B64C indexed by f0D): a hit (func_80049C24) or a flag in
  * f9C ends the flight (the 0x18-frame burst and the next state); while f0C >= 0 it only shifts in the position history (six 8-byte entries from 0xD4) and returns;
  * after that the life counter f0B runs down and the shot steers toward the point func_8011010C gives (Math_steer_direction turns the heading at +0xA4), moving
- * by 25/4 of the heading. The shot is drawn (func_800341BC) while f00 bit 0 is set. */
-void func_8010FC18(StgRec *obj) {
+ * by 25/4 of the heading. The shot is drawn (func_800341BC) while f00 bit 0 is set.
+ * Slot 2 of the homing orb's f08 table D_8011B658: steers toward its target with a six-slot trail until it hits (damage) or runs out. */
+void Stg_homing_orb_fly(StgRec *obj) {
     SVECTOR heading;
     StgPos target;
     s32 hit;
@@ -3213,8 +3216,9 @@ void Stg_ring_rows_emit_fade(u8 *);
 /* A fade-out step of an actor's colour word (the 0x2E polygon code over three bytes): while the counter fCC is below 4 the colour fades by 0x10
  * (red and blue) and 0x38 (green) per step; then the colour is reset and bit 1 of the flags cleared. The byte at 0x0B then picks func_800318D8
  * (0) or the next handler.
- * The same function as st0a's func_80110878 (identical asm: tools/families.py). */
-void func_80110058(StgRec *rec) {
+ * The same function as st0a's Stg_homing_orb_fade (identical asm: tools/families.py).
+ * Slot 3 of the homing orb's f08 table D_8011B658: fades its colour word over four steps, then frees the record or steps on by f0B. */
+void Stg_homing_orb_fade(StgRec *rec) {
     u8 c; /* NEEDED: a byte (as a word 176 B against 180, 4 lines differ) */
     s32 g;
 
@@ -3397,8 +3401,9 @@ extern u32 D_8011B758[];
 /* Calls D_8011B758[f08](rec). When f03 mask 0x01 is clear, f0F++; when (s8)f0F == 6, f0F = 0.
  * With f03 mask 0x01 clear: func_800341BC(the halfwords at +0x90, +0x92, +0x94, 0x20, 0, 0x4000
  * if state != 0 else 0x8000, f01, rec + 0x9C, 0x08000000, 0, 0x80), then func_80051BAC(rec).
- * Always ends with func_8002C8CC(rec, 0x3C, 0x200, 0). */
-void func_8011083C(ObjHdr *h) {
+ * Always ends with func_8002C8CC(rec, 0x3C, 0x200, 0).
+ * The throwable object's per-frame wrapper: runs its five-entry handler row D_8011B758 (slot 0 Stg_throwable_launch). */
+void Stg_throwable_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u16 pos[4];
 
@@ -3489,9 +3494,10 @@ void func_8011164C(StgRec *, StgFx *);
 
 /* Launches the object along the player's heading or releases it in
  * response to contact flags. While active, saves the position, steps
- * clamped velocity and updates the effect position until a hit or timeout. */
+ * clamped velocity and updates the effect position until a hit or timeout.
+ * Slot 1 of the throwable's handler row D_8011B758: its flight after a launch: integrates the velocity until a bounce or the f0C timeout moves it to slot 3; a 0x20000000 hit kicks it again, other hits end it. */
 /* FAKEMATCH(frame-pad, D7, edited body): unused local sizes the original frame (2026-11-07), and the player yaw address is held across rsin for rcos (2026-10-26). */
-void func_80110B5C(StgRec *rec) {
+void Stg_throwable_fly(StgRec *rec) {
     s32 pad[6]; /* unused: the original frame is 0x18 bytes larger than the locals need */
     u32 flags = rec->f9C;
     s16 *yaw;
@@ -3565,9 +3571,10 @@ spawn_fx_and_free:
 /* Init: f88 = 0x3D48000E, f8C = 0x2C808080; pos and the halfwords at +0x90, +0x92, +0x94 = the
  * halfwords at +0x1E, +0x22, +0x26; bytes +0x96, +0x97 from D_8011B740/D_8011B742 (f03 mask 0x80
  * set) or D_8011B728/D_8011B72A at (s8)f0F * 2; halfword +0x98 = 0x20. Then func_80031618()
- * record (if non-NULL: func_8011164C(rec, it)), f00 = 0, func_800318D8(rec). */
-void func_80110DD0(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions Stg_throwable_launch, func_80111170, func_80111BB4 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+ * record (if non-NULL: func_8011164C(rec, it)), f00 = 0, func_800318D8(rec).
+ * Slot 2 of the throwable's handler row D_8011B758: ends the object with its break effect and frees the record. */
+void Stg_throwable_break(StgRec *rec) {
+    /* unused frame slot shared with the sibling functions Stg_throwable_launch, Stg_throwable_draw_still, func_80111BB4 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 16 bytes larger */
     s32 tx;
     s32 ty;
@@ -3606,9 +3613,10 @@ extern s16 D_800B5206[];
 /* Updates an object that a hit can launch along the player's heading.
  * Steps clamped velocity and flashes the colour while active. On a hit
  * or expiry, starts the effect and releases the record.
- * Same body as st00's Stg_step_launched_object_blink_out (tools/families.py). */
+ * Same body as st00's Stg_step_launched_object_blink_out (tools/families.py).
+ * Slot 3 of the throwable's handler row D_8011B758 (st00's Stg_step_launched_object_blink_out). */
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
-void func_80110EDC(StgRec *rec) {
+void Stg_step_launched_object_blink_out(StgRec *rec) {
     s32 frame_pad[4]; /* unused: the original's frame has these 16 bytes */
     StgFx *fx;
     s16 m;
@@ -3690,9 +3698,10 @@ void func_80110EDC(StgRec *rec) {
 /* f88 = 0x3D48000E, f8C = 0x2C808080, f7C = 0, byte +0x76 = 0; func_80030150(fix, pos); the
  * halfwords at +0x90, +0x92, +0x94 = pos.x, pos.y - 0x10, pos.z; fix2 = fix, pos2 = pos; bytes
  * +0x96, +0x97 from D_8011B740/D_8011B742 (f03 mask 0x80 set) or D_8011B728/D_8011B72A at
- * (s8)f0F * 2; halfword +0x98 = 0x20; f00 |= 2. */
-void func_80111170(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions Stg_throwable_launch, func_80110DD0, func_80111BB4 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+ * (s8)f0F * 2; halfword +0x98 = 0x20; f00 |= 2.
+ * Slot 4 of the throwable's handler row D_8011B758: holds the object still, refreshing its sprite fields at its position. */
+void Stg_throwable_draw_still(StgRec *rec) {
+    /* unused frame slot shared with the sibling functions Stg_throwable_launch, Stg_throwable_break, func_80111BB4 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the locals need */
 
     rec->f88 = 0x3D48000E;
@@ -4613,7 +4622,7 @@ s32 func_80048EA4(u8 *, s32 *, s32, u32);
  * 0, (u32)f80 <= 0xFFFF: func_8011325C(rec), func_800318D8(rec), return. Otherwise fix2 = fix
  * and pos2 = pos. */
 void func_80113120(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions Stg_throwable_launch, func_80110DD0, func_80111170 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_throwable_launch, Stg_throwable_break, Stg_throwable_draw_still (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 frame_pad[4]; /* unused: the original's frame has these 16 bytes */
 
     if ((rec->fC4 & 0x1A000000) || (func_80048EA4((u8 *)&((StgMove *)rec)->pos, 0, 0, 0xFFFF) < -0x10) || (rec->f7C != 0) ||

@@ -26,7 +26,7 @@ extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the 
 s32 func_80048E6C(u8 *arg0);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u16 Game_stage;
-void func_80107EC8(StgRec *);
+void Stg_leash_obj_hover(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
@@ -95,7 +95,7 @@ typedef struct {
 } St08Obj;
 u8 *func_80031418(void);
 u8 *func_80031518(void);
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 void func_80101478();
 void Stg_spawn_score_scene_objects(void);
 void func_80101F84(void *arg0);
@@ -232,7 +232,7 @@ extern u32 D_80113ACC[];
 void func_80106714(ObjHdr *h);
 typedef void StgFnRecU32(StgRec *, u32);
 extern u32 D_80113AD8[];
-void func_80106770(ObjHdr *h);
+void Stg_actor_slot_run(ObjHdr *h);
 void func_80107008(u8 *arg0, u8 arg1);
 void func_80107028(u8 *arg0, u8 arg1);
 extern u32 D_80113AE0[];
@@ -389,8 +389,9 @@ extern u32 D_80113AFC[];
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position, fixed-point
  * position and rotation (the fix words are read first, with f28 alongside, as the original does) and copies f28 to f40; runs
  * the state handler D_80113AFC[f08], which also gets f28 (StgFnPA); calls func_8002C8CC with 0xC and 0x200 when mask 2 of f00 is
- * set; the first frame (f0B 0) only sets f0B to 1, later frames call func_80032488. */
-void func_80107B80(ObjHdr *obj) {
+ * set; the first frame (f0B 0) only sets f0B to 1, later frames call func_80032488.
+ * The leashed object's per-frame wrapper (entry of D_80112060): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
+void Stg_leash_obj_run(ObjHdr *obj) {
     StgMove *m = (StgMove *)obj;
     u32 f28_word;
     u8 frame_count; /* a u8 local: as a u32 or an s32, 1 differing line (formlint) */
@@ -451,20 +452,22 @@ void Stg_leash_obj_init(StgRec *rec, u32 unused) {
     rec->f0B = 0;
 }
 
-/* Per-frame: f56 += f66 (mod 0x1000); counts sub.f4 down and on 0 sets f08 = 3, f09 = 0. Then calls func_80107EC8(rec). */
-void func_80107D70(StgRec *r, u32 unused) {
+/* Per-frame: f56 += f66 (mod 0x1000); counts sub.f4 down and on 0 sets f08 = 3, f09 = 0. Then calls Stg_leash_obj_hover(rec).
+ * Slot 1 of the leashed object's state table D_80113AFC: turns by f66 for the sub.f4 countdown, then slot 3 (Stg_leash_obj_return_home). */
+void Stg_leash_obj_wander(StgRec *r, u32 unused) {
     r->f56 = ((u16)r->f56 + (u16)r->f66) & 0xFFF;
     if (--r->sub.f4 == 0) {
         r->f08 = 3;
         r->f09 = 0;
     }
-    func_80107EC8(r);
+    Stg_leash_obj_hover(r);
 }
 
 s32 func_800302E4(u8 *, u8 *);
-void func_80107FA4(StgRec *arg0);
-/* Per-frame: the distance between pos and the point at +0x364 (func_800302E4 result >> 7) is stored at +0x350. f09 == 0: when it is at least f0D and f0D is non-zero, f09 becomes 1; otherwise func_80107FA4, f08 = 1, f09 = 0. f09 == 1: f56 turns by func_80031BEC (turn rate f64) towards the +0x364 point (mod 0x1000) and the same reset happens once the distance is below 2. Ends with func_80107EC8(rec). */
-void func_80107DC8(StgRec *r, u32 unused) {
+void Stg_leash_obj_pick_wander(StgRec *arg0);
+/* Per-frame: the distance between pos and the point at +0x364 (func_800302E4 result >> 7) is stored at +0x350. f09 == 0: when it is at least f0D and f0D is non-zero, f09 becomes 1; otherwise Stg_leash_obj_pick_wander, f08 = 1, f09 = 0. f09 == 1: f56 turns by func_80031BEC (turn rate f64) towards the +0x364 point (mod 0x1000) and the same reset happens once the distance is below 2. Ends with Stg_leash_obj_hover(rec).
+ * Slot 3 of the leashed object's state table D_80113AFC: once it is f0D or more from home (+0x364) it turns back until it is there, then wanders again. */
+void Stg_leash_obj_return_home(StgRec *r, u32 unused) {
     s32 dist;
     s32 limit;
     u8 sub; /* NEEDED (formlint): as u32 or s32, 7 differing lines, size 224 -> 220 B */
@@ -486,12 +489,12 @@ void func_80107DC8(StgRec *r, u32 unused) {
             break;
         }
 reset_state:
-        func_80107FA4(r);
+        Stg_leash_obj_pick_wander(r);
         r->f08 = 1;
         r->f09 = 0;
         break;
     }
-    func_80107EC8(r);
+    Stg_leash_obj_hover(r);
 }
 
 /* State 2 of the leashed object's table (slot 0 Stg_leash_obj_init): the release.
@@ -507,8 +510,9 @@ s32 func_80048DAC(StgPos *);
 /* A stage object keeps near the ground height func_80048E6C returns for it: it moves by its own step (f44, f46), and when func_80048DAC says it has left
  * (non-zero) the record is freed. Otherwise the height y at +0x16 is compared with the ground g: more than 0x64 above it, y drops to the ground plus a jitter
  * (0..7 table entries from the scratchpad's random halfword) less 0x64 and the step f46 is -0x10; more than 0x190 below it, y rises to the ground plus the jitter
- * less 0x190 and f46 is 0x10; in between y only gets the jitter added. */
-void func_80107EC8(StgRec *r) {
+ * less 0x190 and f46 is 0x10; in between y only gets the jitter added.
+ * Called by Stg_leash_obj_wander and Stg_leash_obj_return_home: moves it by f44/f46 inside a height band over the ground; frees it once it leaves the area. */
+void Stg_leash_obj_hover(StgRec *r) {
     s32 ground;
     s16 g; /* the ground height narrowed to a halfword for the compares; the sum uses the raw result */
     s16 y; /* a halfword: as an s32 the compares and the sums change (17 listing lines) */
@@ -539,8 +543,9 @@ void func_80107EC8(StgRec *r) {
     r->pos.y = y + jit;
 }
 
-/* Re-rolls three fields: sub.f4 = (rand() & 0x7F) | 1, f46 = (rand() & 0xF) + 8, f66 = (rand() & 0xF) - 8. */
-void func_80107FA4(StgRec *r) {
+/* Re-rolls three fields: sub.f4 = (rand() & 0x7F) | 1, f46 = (rand() & 0xF) + 8, f66 = (rand() & 0xF) - 8.
+ * Called by Stg_leash_obj_return_home: picks a random wander (count, rise step, turn step). */
+void Stg_leash_obj_pick_wander(StgRec *r) {
     r->sub.f4 = (rand() & 0x7F) | 1;
     r->f46 = (rand() & 0xF) + 8;
     r->f66 = (rand() & 0xF) - 8;
@@ -1362,7 +1367,7 @@ extern u32 D_80113F98[];
 void func_8010A418(StgRec *, s32);
 /* The same function as st06's func_8011C1E8 (identical asm: tools/families.py). */
 /* Set-up: fCC/fD0/fD4 from the D_80113F40/D_80113F6C/D_80113F98 tables by f0C, position and facing from the ST06_ENT entry,
- * pos.y from func_8004920C, a scaled rotation matrix at +0x8C and the colour word fB4; calls func_8002F9C4 and steps f08. */
+ * pos.y from Map_ground_height, a scaled rotation matrix at +0x8C and the colour word fB4; calls func_8002F9C4 and steps f08. */
 void func_8010974C(StgRec *r) {
     VECTOR scale;
     MATRIX *m;
@@ -1395,7 +1400,7 @@ void func_8010974C(StgRec *r) {
     r->fDC = ST06_ENT(r)[2] << 4;
     r->fDB = 0;
     r->f78 = 0;
-    ((StgMove *)r)->pos.y = func_8004920C((s16 *)((u8 *)r + 0x14)); /* PS1-layout */
+    ((StgMove *)r)->pos.y = Map_ground_height((s16 *)((u8 *)r + 0x14)); /* PS1-layout */
     func_8010A418(r, 0x100);
     m = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
     ((StgMove *)r)->fix.y = (s32)((u32)((StgMove *)r)->pos.y << 16);
@@ -1416,7 +1421,7 @@ void func_8010974C(StgRec *r) {
 
 extern u32 D_80113FD4[];
 
-/* Per-frame: saves the previous values (8 bytes at +0x14 to +0x2C, fix to fix2, f28 to f40, 8 bytes at +0x54 to +0x5C), clears f54/f58, calls the handler D_80113FD4[f09](rec, f28), then pos.y = func_8004920C(&pos), func_8010A418(rec, 0x100), fix.y = pos.y shifted up 16 and +0x14 (8 bytes) is copied to +0xAC. Builds RotMatrixYXZ from the angles at +0x54 into the matrix at +0x8C, scales it by 0x200 on each axis and ends with func_80051B68(rec, 1, -1, 0x01000008). */
+/* Per-frame: saves the previous values (8 bytes at +0x14 to +0x2C, fix to fix2, f28 to f40, 8 bytes at +0x54 to +0x5C), clears f54/f58, calls the handler D_80113FD4[f09](rec, f28), then pos.y = Map_ground_height(&pos), func_8010A418(rec, 0x100), fix.y = pos.y shifted up 16 and +0x14 (8 bytes) is copied to +0xAC. Builds RotMatrixYXZ from the angles at +0x54 into the matrix at +0x8C, scales it by 0x200 on each axis and ends with func_80051B68(rec, 1, -1, 0x01000008). */
 void func_801099DC(StgRec *r) {
     VECTOR scale;
     MATRIX *m;
@@ -1439,7 +1444,7 @@ void func_801099DC(StgRec *r) {
     r->f58 = 0;
     r->f54 = 0;
     PS1_FN(StgFnPA, D_80113FD4[r->f09])(r, v);
-    ((StgMove *)r)->pos.y = func_8004920C((s16 *)&((StgMove *)r)->pos);
+    ((StgMove *)r)->pos.y = Map_ground_height((s16 *)&((StgMove *)r)->pos);
     func_8010A418(r, 0x100);
     m = (MATRIX *)((u8 *)r + 0x8C);
     ((StgMove *)r)->fix.y = (s32)((u32)((StgMove *)r)->pos.y << 16);
@@ -1740,10 +1745,10 @@ void Stg_route_update_speed(u8 *record_bytes) {
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", Stg_route_update_speed);
 #endif
 
-/* Tilts the record to the ground slope: samples func_8004920C at two points step apart (x if f56 bit 10, else z), adds 3x the height
+/* Tilts the record to the ground slope: samples Map_ground_height at two points step apart (x if f56 bit 10, else z), adds 3x the height
  * difference (sign from f56 bit 11) to the pitch f54, then subtracts f4C halved (f4C > 0) or doubled. Called with step 0x100; step 0 does nothing. */
 void func_8010A418(StgRec *rec, s32 step) {
-    s16 probe[4]; /* probe[3] is never written: func_8004920C copies all 8 bytes to scratchpad 0xC0, and nothing reads 0xC6 (user 2026-11-16) */
+    s16 probe[4]; /* probe[3] is never written: Map_ground_height copies all 8 bytes to scratchpad 0xC0, and nothing reads 0xC6 (user 2026-11-16) */
     s16 dir_bits; /* NEEDED s16 (f56 >> 10 kept narrow): s32 costs 17 lines, 308 -> 304 B */
     s16 h_back;   /* NEEDED s16 (heights truncated to halfwords): s32 costs 16 lines, 308 -> 300 B */
     s16 h_fwd;    /* NEEDED s16 likewise: s32 costs 17 lines, 308 -> 304 B */
@@ -1755,14 +1760,14 @@ void func_8010A418(StgRec *rec, s32 step) {
         probe[2] = rec->pos.z;
         if (dir_bits & 1) {
             probe[0] = probe[0] - ((s16)step >> 1);
-            h_back = func_8004920C(probe);
+            h_back = Map_ground_height(probe);
             probe[0] += step;
-            h_fwd = func_8004920C(probe);
+            h_fwd = Map_ground_height(probe);
         } else {
             probe[2] = probe[2] - ((s16)step >> 1);
-            h_back = func_8004920C(probe);
+            h_back = Map_ground_height(probe);
             probe[2] += step;
-            h_fwd = func_8004920C(probe);
+            h_fwd = Map_ground_height(probe);
         }
         rec->f54 += ((dir_bits & 2) - 1) * (h_fwd - h_back) * 3;
         speed = rec->f4C;
@@ -1829,7 +1834,7 @@ extern u32 D_80113FE0[];
 
 /* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): the same save of the previous position, fixed-
- * point position and rotation and the copy of f28 to f40 as func_80107B80, state handler D_80113FE0[f08] (also given f28);
+ * point position and rotation and the copy of f28 to f40 as Stg_leash_obj_run, state handler D_80113FE0[f08] (also given f28);
  * then builds the object's matrix at +0x8C from the rotation at +0x54 (RotMatrixYXZ), scales it by 0x200 on all axes and calls
  * func_80051B68 with 1, -1 and 0x01000008. */
 void func_8010A6F0(ObjHdr *obj) {
@@ -1923,8 +1928,9 @@ extern u32 D_80114000[];
  * (a StgRec * local copy of the parameter gives 4 differing lines, size 332 vs 328 B). */
 /* Per-frame step of an effect record (StgFx): saves the previous position, fixed-point position and rotation, runs the state
  * handler D_80114000[f08], builds the matrix at +0x8C from the rotation at +0x54, scales it by 0x200 on all axes, copies the
- * position to +0xAC, and draws with func_80051B68 (f00 mask 1) and func_8002C8CC with 0x104, 0x200 and 1 (mask 2). */
-void func_8010A94C(StgFx *fx) {
+ * position to +0xAC, and draws with func_80051B68 (f00 mask 1) and func_8002C8CC with 0x104, 0x200 and 1 (mask 2).
+ * Kind 0 of the two-entry kind table D_80113FF8 (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
+void Stg_route_actor_run(StgFx *fx) {
     VECTOR scale;
     MATRIX *mat;
 
@@ -1949,9 +1955,10 @@ void func_8010A94C(StgFx *fx) {
 
 extern u8 D_801140A8[];
 extern u8 D_801140B4[];
-void func_8010ABAC(StgRec *);
-/* Init: copies pos to +0xAC, clears f54/f56/f58, the words at +0x44, +0x48, +0x64, +0x74 and f70, f4C = 2, calls func_8002F9C4(rec, NULL), sets the byte +0xEC = 1 and the halfword +0xEA = 0x140. Builds RotMatrixYXZ from the angles at +0x54 into the matrix at +0x8C, scaled by 0x200 on each axis. Then f6E = 0x400, f78 = address of D_801140A8, f10 = address of D_801140B4, f08 = 1, f09 = 0, fB4 = 0x808080, byte +0xEE = 0xF, bytes +0xEF..+0xF2 = 0, and finishes with func_8010ABAC(rec). */
-void func_8010AA94(StgRec *r) {
+void Stg_route_actor_step(StgRec *);
+/* Init: copies pos to +0xAC, clears f54/f56/f58, the words at +0x44, +0x48, +0x64, +0x74 and f70, f4C = 2, calls func_8002F9C4(rec, NULL), sets the byte +0xEC = 1 and the halfword +0xEA = 0x140. Builds RotMatrixYXZ from the angles at +0x54 into the matrix at +0x8C, scaled by 0x200 on each axis. Then f6E = 0x400, f78 = address of D_801140A8, f10 = address of D_801140B4, f08 = 1, f09 = 0, fB4 = 0x808080, byte +0xEE = 0xF, bytes +0xEF..+0xF2 = 0, and finishes with Stg_route_actor_step(rec).
+ * Slot 0 of the route actor's four-entry f08 table D_80114000; its f09 mode table runs Stg_route_aim_point and the other route modes. */
+void Stg_route_actor_init(StgRec *r) {
     s32 scale[3];
 
     *(StgPos *)((u8 *)r + 0xAC) = r->pos; /* PS1-layout */
@@ -1984,15 +1991,16 @@ void func_8010AA94(StgRec *r) {
     *(u8 *)((u8 *)r + 0xF0) = 0; /* PS1-layout */
     *(u8 *)((u8 *)r + 0xF1) = 0; /* PS1-layout */
     *(u8 *)((u8 *)r + 0xF2) = 0; /* PS1-layout */
-    func_8010ABAC(r);
+    Stg_route_actor_step(r);
 }
 
 void func_8010B7E0(StgRec *arg0);
 extern u32 D_80114010[];
 extern u8 D_801140A4[];
 
-/* Per-frame, only while f0C is 0: func_8010B7E0(rec), then the handler D_80114010[f09](rec). Byte fF0 == 0, player life below half of player fB0 and mask 0x08000000 of D_80098A58 clear -> func_80053A08(0, 0x15) and fF0 = 1. The flag byte at +0xF1 is cleared when player f71 is not negative; when f71 is negative and the flag is 0 (and the D_80098A58 mask is clear) it calls func_80053A08(0, D_801140A4[byte +0xF2]), sets the flag and advances +0xF2 unless it is 2. When player f184 is this record it is cleared and, if the D_80098A58 mask is clear: ORs mask 0x40 into player fBD, func_80042238(player), func_80053A08(0, 0x13), f08 = 3, f09 = 0. */
-void func_8010ABAC(StgRec *r) {
+/* Per-frame, only while f0C is 0: func_8010B7E0(rec), then the handler D_80114010[f09](rec). Byte fF0 == 0, player life below half of player fB0 and mask 0x08000000 of D_80098A58 clear -> func_80053A08(0, 0x15) and fF0 = 1. The flag byte at +0xF1 is cleared when player f71 is not negative; when f71 is negative and the flag is 0 (and the D_80098A58 mask is clear) it calls func_80053A08(0, D_801140A4[byte +0xF2]), sets the flag and advances +0xF2 unless it is 2. When player f184 is this record it is cleared and, if the D_80098A58 mask is clear: ORs mask 0x40 into player fBD, func_80042238(player), func_80053A08(0, 0x13), f08 = 3, f09 = 0.
+ * Slot 1 of the route actor's f08 table D_80114000: runs the f09 route mode and requests its messages from the player's state. */
+void Stg_route_actor_step(StgRec *r) {
     PL_WORK *pl; /* assigned after the declarations: with the initialiser cc1 builds the address before the first load and adds a nop (460 bytes against 456) */
     u8 *cc = (u8 *)r + 0xCC; /* PS1-layout */
     u8 next; /* narrow: widening it to s32 or u32 changes 4 lines and shrinks the function from 456 to 452 bytes (formlint) */

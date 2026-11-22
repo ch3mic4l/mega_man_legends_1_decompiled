@@ -46,10 +46,10 @@ void functest_st0e_Stg_reset_cardon_spinning_object(void) {
     static const s16 headings[]={0,1,-1};
     u8 saved[sizeof(StgRec)]; unsigned flag,a,v,h,i; s16 angle; u16 velocity; int calls;
     FtGenHook *oldgen=ft_gen_hook; FtSound *oldsound=ft_hook_func_8001A050;
-    FtMapValue *oldmap=ft_hook_func_80048D08; FtSwap *oldspawn=ft_hook_func_8003AC9C;
+    FtMapValue *oldmap=ft_hook_Map_tile_in_stage_rect; FtSwap *oldspawn=ft_hook_func_8003AC9C;
     object=ps1ram+0x180000; memcpy(saved,object,sizeof saved);
     ft_gen_hook=register_object; ft_hook_func_8001A050=sound;
-    ft_hook_func_80048D08=map_value; ft_hook_func_8003AC9C=spawn;
+    ft_hook_Map_tile_in_stage_rect=map_value; ft_hook_func_8003AC9C=spawn;
     for(flag=0;flag<256;flag++) for(a=0;a<10;a++) for(v=0;v<9;v++) for(h=0;h<3;h++) {
         for(i=0;i<sizeof expected;i++) expected[i]=(u8)(i*29+flag*17+v);
         put16(expected+0x54,angles[a]); put16(expected+0x4C,speeds[v]);
@@ -65,6 +65,6 @@ void functest_st0e_Stg_reset_cardon_spinning_object(void) {
         FT_CHECK(phase==(calls?4u:0u) && memcmp(object,expected,sizeof expected)==0);
     }
     ft_gen_hook=oldgen; ft_hook_func_8001A050=oldsound;
-    ft_hook_func_80048D08=oldmap; ft_hook_func_8003AC9C=oldspawn;
+    ft_hook_Map_tile_in_stage_rect=oldmap; ft_hook_func_8003AC9C=oldspawn;
     memcpy(object,saved,sizeof saved);
 }

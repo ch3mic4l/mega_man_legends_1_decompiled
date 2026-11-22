@@ -226,7 +226,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003450C", Nearobj_pair_collide);
 extern s16 D_8008994C[];     /* per mode (6 halfwords): depth limit, then x min / max and y min / max of the window */
 extern s8 D_800B5320[], D_800B56E8[]; /* [] for the NON_MATCHING link (outside the gp window) */
 extern u8 D_80097D02, D_80097D03;
-void func_80035508(void);
+void Nearobj_project_and_clear_vertices(void);
 
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 #define ABS(x) ((x) < 0 ? -(x) : (x))
@@ -248,7 +248,7 @@ void Nearobj_pick_screen_centre(void) {
     s16 sxy[2];
     SVECTOR keepA, keepB, cur;
 
-    func_80035508();
+    Nearobj_project_and_clear_vertices();
     n = D_800988E0[0]; /* after the call, as the asm: it zeroes the two words at +0xBC / +0xC0 of the marked objects (the counter can be one) */
     if (D_800B5320[0] == 8) {
         mode = D_800B56E8[0];

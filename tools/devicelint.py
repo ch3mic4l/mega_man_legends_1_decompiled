@@ -806,7 +806,7 @@ def d7_real_member(fn, lc, i0, i1, rhs):
 
 
 def rule_d7(fn, out):
-    bases = fn.params | {l.name for l in fn.locals if l.is_ptr and not l.is_arr}      # `(u8 *)arg0 + 0x308` where `arg0` is a pointer local assigned from the parameter (families16 review P2: st09 func_8010A68C)
+    bases = fn.params | {l.name for l in fn.locals if l.is_ptr and not l.is_arr}      # `(u8 *)arg0 + 0x308` where `arg0` is a pointer local assigned from the parameter (families16 review P2: st09 Stg_interactive_object_talk)
     for lc in fn.locals:
         if not lc.is_ptr or lc.is_arr or not lc.reads:
             continue

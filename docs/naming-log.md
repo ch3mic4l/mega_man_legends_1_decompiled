@@ -8474,7 +8474,35 @@ Scope: the naming pass on the stage overlays' FUNCTIONAL functions still called 
   (`Stg_interactive_object_state`), st08 `func_8010F6C4` (`Stg_route_check_separation`), st14 `func_8010BCD8`
   (`Stg_ground_check_flags`), st14 `func_8010A02C` and st1d `func_8010965C` (`Stg_chase_player_timed`).
 - Ruling records and `docs/hard*.md`, `docs/fakematch-census.md` and old `docs/claims.md` rows keep the address names.
+## m7-fnname4 r1
 
+Naming pass on main FUNCTIONAL functions still `func_` (identifiers and comments only, PS1 bytes unchanged; each name has its own
+`docs/naming.md` row with its source). 31 named, 14,700 B:
+- fnname3's leftover proposal `Pool_take_classE0_object` (func_80031734), free now.
+- `game_800485E4.c`: `Moji_run_windows`, `Contact_run_queue`, `Map_probe_ceiling`, `Map_ground_height`, `Map_wall_resolve_diagonal`,
+  `Map_wall_resolve_corner`, `Moji_cmd_E4_answer_swap`, `Moji_build_window_prims`, `Hud_draw_weapon_gauge`, `Moji_sub_03_frame_place`,
+  `Hud_draw_sprite_coloured`.
+- `game_8005ECE0.c` `Start_down_menu_step`; `game_80037534.c` `Stage_idx_apply_choices`, `Light_bake_item_faces`.
+- `game_8002D004.c`: `Table_lookup_entry`, `Model_draw_jointed_pools_unflagged`, `Table_copy_row8`, `Effect_draw_queued_sprites`.
+- `game_80017618.c`: `Sound_init`, `Cd_state_read_range`, `Cd_flush_marked_image_pages`, `Fade_draw_overlay`, `Memory_copy_blocks16`,
+  `Memory_clear_mask_bits`, `Memory_range_is_clear` (the earlier proposal), `Memory_range_clear`, `Stack_switch_high`, `Stack_restore_high`;
+  `game_800155A4.c` `Stack_switch_scratchpad`, `Stack_restore_scratchpad`.
+
+Left as proposals, because the rename would add a branch conflict (section skip rule): `Hud_row_remove_object` (func_8005D6E8; its
+`wraps.c` wrapper line is the line lane3 changes), `Pool_flush_pending_frees` (func_80031AA4; lane6), `Bearing_step_toward_angle`
+(func_80031D5C; lane6), `Bearing_turn_quadrant` (func_80031F84; lane3, lane6), `Shadow_queue_actor` (func_8002C8CC; farmhits, lane4),
+`Camera_build_eye` (func_8001E550; decomp), `Actor_aim_turn_step` (func_80042094; decomp). `func_80067E6C` (the fifteen records at
+`D_800C1B94`, set up or restored in `Game_init_state`) keeps its name: what the records are is not established.
+Two comments keep an old name because the line next to them is another lane's: the `Buster_levels_rebuild` wrapper comment in
+`src/pc/functest/wraps.c` (`func_800598C8.c`) and the `ENTRY_TABLE_ALT` wrapper comment in `game_8002D004.c` (`func_8002FA38`); the
+merge that brings both sides together can update them.
+
+## m7-mainname8 r1
+
+Named 44 finished main functions (6,016 B) and 15 data symbols. Clarified comments or local identifiers in 21 more functions.
+The [Names table](naming.md#names) records linked callers, dispatch entries, and the body or field evidence. The task report
+records deferred names and the relevant lane sections or existing source forms. See `.team/m7-mainname8-r1-report.md`
+for the applied names, proposals and tested revision.
 ## m7-stgsingle8 r1
 
 Named 52 single-copy stage functions (30,656 linked bytes) in st00–st0f. The ledger records their dispatch slots, callers and route evidence. The code changes are symbol and local names, comments and corresponding references. The three stgsingle6 reference corrections are separate. Proposals cover the functions held for existing form, extent, device or branch findings. Cross-overlay families remain with lane6.
@@ -8510,12 +8538,6 @@ it is); locals and parameters were already readable. 41 rows in the names table 
 - Deferred `Title_finish_player_handoff` (st05 `80101420`, FAKEMATCH audit cannot track the rename past the st02 homonym); `Stg_step_tracking_fire` (st05 `80112B58`, lane6 declaration overlap); and `Stg_request_lake_entry` (st0b `80101070`, other lanes' overlapping scene hunk). The Uptown initializer at `8010BDC0` was also reverted after confirming its st1c family peer in `docs/hard-m7-sweep65.md`. All four were byte-identical before their reverts. Master took the Cardon departure controller under `Stg_step_cardon_entry_3_gate` while this pass was open.
 - Raid proposals for st05 `80104250`, `80104E08` and `80104FFC`: `Stg_step_raid_deploy_actor_2`, `Stg_step_raid_dialogue_actor_2` and `Stg_step_raid_dialogue_actor_3`. Their record accesses need layout work before the names land. Retained the st07 title-confirmation proposal (`80100598`), where a local replacing the reread matched. Other deferred proposals are `Title_step_glyph_cues` (st05 `80100E08`, interleaved scalar externs) and `Stg_scene_step_actor_ascent` (st02 `80102538`, incompatible argument to an unprototyped callee).
 - Family leads for lane6 include the st07 `801046A0` effect variant dispatcher and the st00 `801172FC` sprite dispatcher. The st04 `801053BC` and st0f `80103E08` dialogue selectors have equivalent roles under closely related player-turn dispatchers. The report lists their peers and the larger masked-body families.
-
-## m7-stgsingle9 r1
-
-Named 112 single-copy stage functions (39,700 linked bytes) in st00–st0f. By overlay, st00 14, st02 2, st03 4, st04 2, st05 41, st06 16, st07 1, st08 2, st09 4, st0a 5, st0b 9, st0c 1, st0d 3, st0e 5, st0f 3. The ledger records the linked table slots, direct callers and scene evidence.
-
-Added 56 proposals. The report records held bodies, scoped form and history checks, and the lane3 and lane6 family leads. The changes passed the byte-identical PS1 build.
 ## m7-stgpair1 r1
 
 - Named 66 stage families of 2 or 3 identical copies: 59 of 2 copies and 7 of 3, which is 139 functions and 75,464 linked bytes (35,412 B counting one copy per family). (m7-stgpair1fix r1: the st13 and st14 copies of `Stg_spawn_burst_square_and_finish` went back to `func_80106A9C` and `func_80102F6C`, since they call the overlay-local stale tail `func_8010D9F8`; now 65 families plus st0e alone, 137 functions, 73,816 B.) All are MATCHING. Each family has a short comment above every copy and a `docs/naming.md` row (section "m7-stgpair1 r1") that cites the table entry or the behaviour behind the name.
@@ -8529,8 +8551,36 @@ Added 56 proposals. The report records held bodies, scoped form and history chec
 - Kept st02 `text.c`'s cross-reference to `st09:func_8010D838` (`Stg_take_hit_stun_threshold`) for the same reason.
 - History docs (`docs/hard*.md`, `docs/fakematch-census.md`, old `docs/claims.md` rows) keep the address names.
 - The stgfn2 FUNCTIONAL leftovers are unchanged: st13 and st14 `func_8010D9F8` are stale st0e tails, and st03 `func_8010D3E4` hits the ptrorder file-growth stop.
+## m7-stgname6 r1
+Scope: shared stage families with four or more copies after m7-stgname5, MATCHING first, then FAKEMATCH copies (identifier renames
+only, one unit per commit; 2026-11-21). Each copy keeps its comment, with one purpose line added (the table slot that holds it); a
+clause saying the function keeps its address name was dropped where it was named. 57 rows in the names table (`m7-stgname6 r1:`):
+42 names, 302 copies, 98,816 B (MATCHING 39 names, 284 copies; FAKEMATCH 3 names, 18 copies).
+- Modules named slot by slot from the table that dispatches them (checked per overlay): the tile cube (`Stg_tile_cube_init`,
+  `_wait_event_set`, `_flatten`, `_wait_event_clear`, `_restore`), the route actor (`Stg_route_actor_init`, `_step`, `_run`) and
+  `Stg_facing_actor_run`, the homing orb (`Stg_homing_orb_init`, `_grow`, `_fly`, `_fade`), the throwable object
+  (`Stg_throwable_run`, `_break`, `_draw_still`), the leashed object (`Stg_leash_obj_run`, `_wander`, `_return_home`, `_hover`,
+  `_pick_wander`), the turning actor (`Stg_turning_actor_wait`, `_approach`, `_fire_burst`, `_recoil`, `_check_attack`,
+  `_throw_fragments`), the hopping actor (`Stg_hopper_init`, `_hop_short`, `_bounce_drop`, `_wait_hit`), the interactive object
+  (`Stg_interactive_object_run`, `_talk`, `_countdown`, `_setup`), the talking NPC's helpers (`Stg_talk_npc_setup`,
+  `Stg_npc_pick_mode_by_distance`), the 17-overlay kind-table wrapper `Stg_actor_slot_run` and `Stg_vram_strip_scroll`.
+- FAKEMATCH copies, rename only, one unit per commit: `Stg_throwable_fly` (st00, st05, st06, st0a, st0b, st14; first named
+  `Stg_throwable_idle` in this task and renamed when the body turned out to be the flight state),
+  `Stg_step_launched_object_blink_out` (st05, st06, st0a, st0b, st13, st14) and `Stg_hopper_chase_player` (st05, st06, st0a, st0c,
+  st10, st11).
+- Left out: st09's FAKEMATCH copies of `Stg_throwable_fly` and `Stg_step_launched_object_blink_out` (lane3 edits
+  st09/text_80111650.c; the commits were reverted), st05 func_8010C664 (same asm as `Stg_hopper_wait_hit` but slot 0 of a different
+  table, D_80130B48), the 1,088-byte family and its sibling whose comments record that the actor stays unnamed, and families whose
+  object is not known yet (the kind-47 object, the tint-mode enemy, the walker's slots 6 and 7).
+- 299e3433fb is a `git revert` with git's default subject; d86537df9f puts back the historical rows of docs/claims.md and
+  docs/hard*.md that tools/rename.py rewrote.
 ## m7-mainname8 r1
 
+## m7-mainname9 r1
+
+Named 29 finished main functions (5,732 linked bytes) and nine data symbols. Clarified comments or local identifiers in 57 more functions.
+The [Names table](naming.md#names) records the linked callers, dispatch entries and field evidence. The report at
+`.team/m7-mainname9-r1-report.md` records the deferred proposals, lane sections, review range and checks.
 Named 44 finished main functions (6,016 B) and 15 data symbols. Clarified comments or local identifiers in 21 more functions.
 The [Names table](naming.md#names) records linked callers, dispatch entries, and the body or field evidence. The task report
 records deferred names and the relevant lane sections or existing source forms. See `.team/m7-mainname8-r1-report.md`
@@ -8550,3 +8600,24 @@ The lane report records all 90 prior proposals, linked trials, and candidates he
 - m7-stgsingle12 r1 named `st0b:func_8010255C` as `St0b_finish_scene_and_request_boat_shop`. D_8011A2E8[3] via func_80102234 waits for the CD cue, restores the player and requests st0d entry 2 at (0x708,-0x81,-0x28).
 - m7-stgsingle12 r1 named `st05:func_801016F0` as `St05_spawn_tron_talk_point_and_paprika`. St05_step_tron_paprika_area reaches it on flag 2 before flag 1. docs/pc-playthrough.md route 27 identifies kind 9 as Tron’s talk point and kind 0x2A as Paprika.
 - m7-stgsingle12 r1 named `st06:func_80103A8C` as `St06_start_scene_actor_mode_1`. D_80123E80+0xC releases f24 and spawns a replacement record from D_80123A08, then advances the f28 actor to mode 1 on tick 1.
+
+## m7-stgsingle10 r1
+
+Named 70 single-overlay functions covering 14,920 original bytes (st10 1, st12 3, st14 1, st15 2, st16 2, st17 30, st19 8, st1a 15, st1b 7, st1e 1).
+The Names table records the linked callbacks, callers and field uses for each symbol.
+
+The lane report records the earlier proposals, verified cross-overlay families, and callbacks held for active claims, unproved layouts or differing linked code.
+
+## m7-stgsingle9 r1
+
+Named 112 single-copy stage functions (39,700 linked bytes) in st00–st0f. By overlay, st00 14, st02 2, st03 4, st04 2, st05 41, st06 16, st07 1, st08 2, st09 4, st0a 5, st0b 9, st0c 1, st0d 3, st0e 5, st0f 3. The ledger records the linked table slots, direct callers and scene evidence.
+
+Added 56 proposals. The report records held bodies, scoped form and history checks, and the lane3 and lane6 family leads. The changes passed the byte-identical PS1 build.
+## m7-stgname6fix r1
+Fix round of m7-stgname6's review (2026-11-21). The st0c copies of seven family names go back to their address names, because lane1
+(farmhits) holds an open claim on `src/ovl/st0c/text.c` (m7-stgsingle9 r1, 801010AC): `func_80101D04` (`Stg_hopper_init`),
+`func_80102134` (`Stg_hopper_wait_hit`), `func_801021A0` (`Stg_hopper_hop_short`), `func_80102568` (`Stg_hopper_bounce_drop`),
+`func_801028DC` (`Stg_hopper_chase_player`, FAKEMATCH; its functest is `st0c_func_801028DC` again), `func_801056C8`
+(`Stg_actor_slot_run`) and `func_80105794` (`Stg_talk_npc_setup`). Proposal, for after lane1's claim closes: give these seven st0c
+copies the family names above (owner of the file: lane1). The names-table rows of m7-stgname6 no longer list the st0c addresses.
+The `Stg_throwable_run` purpose lines now name the `PS1_FN` table each copy calls.

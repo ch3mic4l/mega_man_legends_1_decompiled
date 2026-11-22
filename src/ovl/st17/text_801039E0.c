@@ -956,11 +956,11 @@ void func_80104D78(StgRec *obj, s32 *sub_words) {
 
 extern u32 D_8011B0A8[];
 
-/* Calls the handler D_8011B0A8[f09] with hdr, then func_80032488(hdr) when f0C is nonzero. */
-void func_80104F38(ObjHdr *hdr) {
-    PS1_FN(StgFn, D_8011B0A8[((StgRec *)hdr)->f09])((StgRec *)hdr);
-    if (((StgRec *)hdr)->f0C != 0) {
-        func_80032488(hdr);
+/* Runs the parent state handler, then steps the model animation once f0C is set. */
+void St17_step_type_1A_effect_parent(ObjHdr *header) {
+    PS1_FN(StgFn, D_8011B0A8[((StgRec *)header)->f09])((StgRec *)header);
+    if (((StgRec *)header)->f0C != 0) {
+        func_80032488(header);
     }
 }
 
@@ -969,39 +969,36 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 u8 *func_80031618(void);
 
-/* When state is 0: f0C = 0, f158 and f15C/f15E get constants, the mask 0x02 is set in f00,
- * func_8002F9C4(obj, NULL) and func_800322A8(obj, 0, 0) are called, state++, then for i in 0..2
- * and j in 0..1 a record is taken from func_80031618() and, when non-NULL, gets kind = 1, f2 =
- * 0x1A, f3 = 0, f0C = obj's f01 and f0D = i + 1. Whatever the state, f0C is incremented when
- * D_800C4C58 is 0xF. */
-void func_80104F98(StgRec *obj) {
-    u8 i; /* narrow counters: the original masks them with 0xFF (andi/sltiu); widening them changes 2 lines and shrinks the function from 304 to 300 bytes */
-    u8 j;
-    StgFx *fx;
+/* Sets up the parent model and creates three pairs of type 0x1A effects.
+ * Increments f0C when the scene reaches step 0xF to enable the parent's animation. */
+void St17_step_type_1A_effect_group_setup(StgRec *actor) {
+    u8 pair; /* narrow counters: the original masks them with 0xFF (andi/sltiu); widening them changes 2 lines and shrinks the function from 304 to 300 bytes */
+    u8 member;
+    StgFx *effect;
 
-    if (obj->state == 0) {
-        obj->f0C = 0;
-        obj->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
-        obj->f00 |= 2;
-        func_8002F9C4((u8 *)obj, NULL);
-        func_800322A8((u8 *)obj, 0, 0);
-        obj->state++;
-        for (i = 0; i < 3; i++) {
-            for (j = 0; j < 2; j++) {
-                fx = (StgFx *)func_80031618();
-                if (fx != NULL) {
-                    fx->kind = 1;
-                    fx->f2 = 0x1A;
-                    fx->f3 = 0;
-                    fx->f0C = obj->f01; /* stored before f0D: the original loads f01, stores f0D, then f0C */
-                    fx->f0D = i + 1;
+    if (actor->state == 0) {
+        actor->f0C = 0;
+        actor->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
+        actor->f00 |= 2;
+        func_8002F9C4((u8 *)actor, NULL);
+        func_800322A8((u8 *)actor, 0, 0);
+        actor->state++;
+        for (pair = 0; pair < 3; pair++) {
+            for (member = 0; member < 2; member++) {
+                effect = (StgFx *)func_80031618();
+                if (effect != NULL) {
+                    effect->kind = 1;
+                    effect->f2 = 0x1A;
+                    effect->f3 = 0;
+                    effect->f0C = actor->f01; /* stored before f0D: the original loads f01, stores f0D, then f0C */
+                    effect->f0D = pair + 1;
                 }
             }
         }
     }
     if (D_800C4C58 == 0xF) {
-        obj->f0C++;
+        actor->f0C++;
     }
 }
 

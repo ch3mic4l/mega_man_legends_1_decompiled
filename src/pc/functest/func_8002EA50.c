@@ -3,7 +3,7 @@
  * entry. From the original asm (func_8002EA50.s of the matching build's split): the kind byte at +1 picks the record by a compare tree: 0x00 the player's
  * record (only when `place` is not 0; the byte at +3 picks Player_work's first record or the one 0x5F4 bytes on, and sets bit 31 - that byte of D_8009888C),
  * 0x20 / 0x40 / 0x60 / 0x80 / 0xC0 / 0xE0 the first free slot of a pool (func_80031418, func_80031498, func_80031518, func_80031618, Pool_take_classC0_object,
- * func_80031734); a kind-0x60 entry whose byte +2 is 0x11 is skipped while the byte at D_800C1B88 is 0 or the halfword in bits 8..23 of its word is not the
+ * Pool_take_classE0_object); a kind-0x60 entry whose byte +2 is 0x11 is skipped while the byte at D_800C1B88 is 0 or the halfword in bits 8..23 of its word is not the
  * stage halfword at 0x800C1B60. The head (every record): byte +0 the flag, halfwords +2 / +4 the entry's +2 / +4, word +0xC the entry's word +8 (a player's
  * also word +8 cleared). The pose (players and kinds 0x20 / 0x40 / 0x60): the position as 16.16 words at +0x1C / +0x34, +0x20 / +0x38, +0x24 / +0x3C, the
  * entry's 8-byte vector at +0x2C and +0x14, the halfwords +0x54 / +0x58 / +0x5C / +0x60 cleared, the entry's byte +7 times 16 at +0x56 and +0x5E. Kinds 0x80

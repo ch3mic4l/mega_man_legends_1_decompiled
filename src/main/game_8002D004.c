@@ -168,8 +168,8 @@ s32 func_8002D404(u32 value, s32 remainder_scale, s32 quotient_scale, u32 diviso
 
 extern u32 D_800BE6D8[]; /* the queued effect records (addresses; 256 entries) */
 
-/* Takes the next 0x28-byte primitive (the cursor at scratchpad 0x70, a PS1 address) for an effect record, queues its address in D_800BE6D8 for func_8002D50C and returns
- * it; 0 when the queue (count D_800988FC) already holds 0x100. The queue is drawn and emptied by func_8002D50C. */
+/* Takes the next 0x28-byte primitive (the cursor at scratchpad 0x70, a PS1 address) for an effect record, queues its address in D_800BE6D8 for Effect_draw_queued_sprites and returns
+ * it; 0 when the queue (count D_800988FC) already holds 0x100. The queue is drawn and emptied by Effect_draw_queued_sprites. */
 u32 *func_8002D464(void) {
     s32 count = D_800988FC;
     u32 *cursor;
@@ -206,7 +206,7 @@ u32 *func_8002D4B8(void) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the line's RTPT consumes a third vertex left over on the original stack.
- * Supply a defined third vertex. Equivalence test: src/pc/functest/func_8002D50C.c. */
+ * Supply a defined third vertex. Equivalence test: src/pc/functest/Effect_draw_queued_sprites.c. */
 extern u8 D_800C0DC0[];
 
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
@@ -219,7 +219,7 @@ extern u8 D_800C0DC0[];
  * with the colour depth-cued through DPCS and the fog word at scratchpad 0xE0 or-ed into +0xC unless the flag word +0x20 has bit 3.
  * Any other type: the records' two vectors (+8/+0x10 and +0) are projected and the record becomes a line (tag length 4, linked at the mean depth / 16)
  * preceded by the two-word primitive at +0x14. */
-void func_8002D50C(void) {
+void Effect_draw_queued_sprites(void) {
     s32 mac[3];   /* MAC1..3 (a sprite), SZ1..3 (a line) */
     SVECTOR v[3]; /* the three corners for RTPT */
     s16 sxy[2];   /* SXY2: the projected position, then the first corner */
@@ -346,7 +346,7 @@ void func_8002D50C(void) {
 }
 #undef SPAD
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D50C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", Effect_draw_queued_sprites);
 #endif
 
 /* Consumes and clears the queued square count, projecting each record.
@@ -464,7 +464,9 @@ typedef struct { u32 w[2]; } Row8;
  * The two words are read first, then stored to a stack struct and copied from there as bytes, as the asm does; with the struct assignment `Row8 t = tbl[i]` the stack frame is allocated before the loads (2 differing lines, score 60). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-u8 *func_8002DD1C(u8 *dst, u32 table, s32 i) {
+/* Copies the 8-byte row `i` of the table at the PS1 address `table` to `dst` (any alignment) and returns `dst`; the overlays'
+ * packet builders (st00, st13, st17, st1b, st1e) copy a texture-coordinate row with it. */
+u8 *Table_copy_row8(u8 *dst, u32 table, s32 i) {
     Row8 *tbl = PS1_P(Row8, table);
     u32 t0 = tbl[i].w[0];
     u32 t1 = tbl[i].w[1];
@@ -476,7 +478,7 @@ u8 *func_8002DD1C(u8 *dst, u32 table, s32 i) {
     return dst;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002DD1C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", Table_copy_row8);
 #endif
 
 typedef struct { u8 b[4]; } Bytes4; /* byte-aligned: copied with lwl/lwr/swl/swr */
@@ -532,7 +534,7 @@ void func_8002DE34(s32 (*table)[4], s32 row, s32 *src) {
  * Model_draw_jointed_unflagged: 4 records below JOINTREC_A_END, then 16 below JOINTREC_B_END, each sweep highest first. No caller in the PS1 image. The original builds
  * both end addresses as lui/ori pairs that cc1 folds into lui/addiu (docs/hard-m7-lane4d.md), the only difference. */
 void Model_draw_jointed_unflagged(u8 *obj);
-void func_8002DE5C(void) {
+void Model_draw_jointed_pools_unflagged(void) {
     u8 *rec;
     s32 n;
 
@@ -554,7 +556,7 @@ void func_8002DE5C(void) {
     } while (n != 0);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002DE5C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", Model_draw_jointed_pools_unflagged);
 #endif
 
 #ifdef NON_MATCHING
@@ -562,7 +564,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002DE5C);
  * 29 lines, 645 before gte_swc2_mac and the call's add order). Left: one instruction of the fog-table load. The original reads D_800C0DC0[idx]
  * as `lui $at; ori $at, 0xDC0; addu $at, $at, idx; lbu 0($at)`, an assembler expansion through $at with the low half by ori, which cc1 2.7.2 and
  * maspsx (any --aspsx-version) never emit: the symbol form gives `lui $at, %hi; addu; lbu %lo($at)` (one instruction short), an absolute address
- * the GNU as form `addu $at, idx, $at`. It is the only such load in main, and its caller func_8002DE5C keeps `lui/ori` address pairs that
+ * the GNU as form `addu $at, idx, $at`. It is the only such load in main, and its caller Model_draw_jointed_pools_unflagged keeps `lui/ori` address pairs that
  * cc1 folds (docs/hard-m7-lane4d.md): most likely this object was assembled by an older aspsx. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 extern u8 D_800C0DC0[]; /* a 32-entry byte table (the fog factor by depth) */
@@ -575,7 +577,7 @@ typedef struct {
 } JointOfsB;
 PS1_LAYOUT(JointOfsB, 0x4A0);
 
-/* The jointed model drawer of the 0x560-byte records func_8002DE5C walks (PS1-layout; +0x0C the position vector, +0x80 the address of the
+/* The jointed model drawer of the 0x560-byte records Model_draw_jointed_pools_unflagged walks (PS1-layout; +0x0C the position vector, +0x80 the address of the
  * table of model block addresses (words +0x70 near, +0x74 mid, +0x78 far), +0x138 the joint matrices (0x20 apart), +0x438 each joint's offset
  * vector (8 apart), +0x43E its colour, +0x55E the base colour, +0x4F9 the joint count, +0x4F8 / +0x4FB the model block index and the skip flag
  * of each joint (4 apart)). Model_draw_jointed's body without the record's flag byte (no on-screen bit, no always-draw bypass), with no mid-to-far
@@ -889,7 +891,7 @@ u8 *func_80031498(void);
 u8 *func_80031518(void);
 u8 *func_80031618(void);
 u8 *Pool_take_classC0_object(void);
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 
 /* One 0x14-byte entry of a stage's spawn list: the first byte (-1 ends the list), the kind (0x00 a player, 0x20..0xE0 an object pool), a
  * halfword whose low byte is the entry's selector and high byte the player index, a halfword, a byte, a word and a position (x, y, z, pad). */
@@ -1013,7 +1015,7 @@ void func_8002EA50(u8 *list, s32 place) {
             }
             break;
         case 0xE0:
-            s = func_80031734();
+            s = Pool_take_classE0_object();
             if (s != 0) {
                 Spawn_head(s, r);
                 /* PS1-layout: +0x38 the vector, +0x1C..+0x20 its halfwords */
@@ -1380,25 +1382,25 @@ void Pool_shift_short_position(u8 *slot, s16 *offset) {
     *(u16 *)(slot + 0x18) += offset[2]; /* PS1-layout */
 }
 
-s32 func_8002FA38(u8 *rec, u32 table, u8 *key);
+s32 Table_lookup_entry(u8 *rec, u32 table, u8 *key);
 
-/* One-call wrapper: calls func_8002FA38(rec, ENTRY_TABLE_STAGE, key). */
+/* One-call wrapper: calls Table_lookup_entry(rec, ENTRY_TABLE_STAGE, key). */
 void func_8002F9C4(u8 *rec, u8 *key) {
-    func_8002FA38(rec, ENTRY_TABLE_STAGE, key);
+    Table_lookup_entry(rec, ENTRY_TABLE_STAGE, key);
 }
 
 /* The entry lookup func_8002FA38 over the table at ENTRY_TABLE_ALT (the wrapper st05's St05_init_landing_actor uses for a stage object whose byte +3 is 1). */
 void func_8002F9EC(u8 *rec, u8 *key) {
-    func_8002FA38(rec, ENTRY_TABLE_ALT, key);
+    Table_lookup_entry(rec, ENTRY_TABLE_ALT, key);
 }
 
-/* The entry lookup func_8002FA38 over the table at ENTRY_TABLE_SUPPORT (the wrapper the SUPPORT screen's weapon list uses, one call for each of its forty records). */
+/* The entry lookup Table_lookup_entry over the table at ENTRY_TABLE_SUPPORT (the wrapper the SUPPORT screen's weapon list uses, one call for each of its forty records). */
 void func_8002FA10(void *rec, void *key) {
-    func_8002FA38(rec, ENTRY_TABLE_SUPPORT, key);
+    Table_lookup_entry(rec, ENTRY_TABLE_SUPPORT, key);
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: native test src/pc/functest/func_8002FA38.c. This C matches, but two of its forms wait for a ruling: `table += 4;` advanced before the call and used after it, and the store through MEMMAP_PTR(ENTRY_NOT_FOUND_TRAP). */
+/* FUNCTIONAL: native test src/pc/functest/Table_lookup_entry.c. This C matches, but two of its forms wait for a ruling: `table += 4;` advanced before the call and used after it, and the store through MEMMAP_PTR(ENTRY_NOT_FOUND_TRAP). */
 void func_80017684(s32 *src, s32 *dst, s32 count);
 
 typedef struct {
@@ -1418,7 +1420,7 @@ PS1_LAYOUT(EntryRec, 16);
  * +4 (+0x10) to rec +0xF8 and set rec +0x88 (the entry's +4), +0x90 (its +0xC), +0x9C (the word the entry's +8 points to) and +0xA0 (that
  * address + 4); 0x10 and 0x60 set +0x88; 0x80 and 0xE0 set +0x14; any other class only counts as found. Returns 1 for a hit; no hit
  * stores 0 to the trap address (the PS1 faults there) and returns 0. */
-s32 func_8002FA38(u8 *rec, u32 table, u8 *key) {
+s32 Table_lookup_entry(u8 *rec, u32 table, u8 *key) {
     s32 n = *PS1_P(u32, table);
     EntryRec *e;
     s32 cls;
@@ -1459,7 +1461,7 @@ s32 func_8002FA38(u8 *rec, u32 table, u8 *key) {
     return 0;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002FA38);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", Table_lookup_entry);
 #endif
 
 void func_80052528(s32 arg0);
@@ -1630,18 +1632,20 @@ void func_80030150(s32 *fix, s16 *pos) {
     pos[2] = (v >> 16) + ((v >> 15) & 1);
 }
 
-/* Moves the point a by the rotation of (a - b): a = b + m * (a - b) (m's rotation part, the 32-bit vector form). */
-void func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b) {
-    VECTOR d;
-    VECTOR r;
+/* Rotates a world point about a pivot using the matrix's rotation.
+ * ApplyMatrixLV takes the 32-bit displacement from the pivot. Adding
+ * the pivot back places the rotated point in world coordinates. */
+void func_800301A8(MATRIX *rotation, VECTOR *point, VECTOR *pivot) {
+    VECTOR relative;
+    VECTOR rotated;
 
-    d.vx = a->vx - b->vx;
-    d.vy = a->vy - b->vy;
-    d.vz = a->vz - b->vz;
-    ApplyMatrixLV(m, &d, &r);
-    a->vx = b->vx + r.vx;
-    a->vy = b->vy + r.vy;
-    a->vz = b->vz + r.vz;
+    relative.vx = point->vx - pivot->vx;
+    relative.vy = point->vy - pivot->vy;
+    relative.vz = point->vz - pivot->vz;
+    ApplyMatrixLV(rotation, &relative, &rotated);
+    point->vx = pivot->vx + rotated.vx;
+    point->vy = pivot->vy + rotated.vy;
+    point->vz = pivot->vz + rotated.vz;
 }
 
 /* The part of an actor record that holds its position (three halfwords at +0x14). */
@@ -1764,89 +1768,93 @@ s32 func_80030418(u8 *object, u8 *target, s16 *scales, s32 *offset) {
     return direction_flags;
 }
 
-/* func_80030628 with the angle taken from the halfword at +0x56 of the actor record obj; the other four arguments pass through. */
-s32 func_80030604(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b) {
-    return func_80030628(obj, pl, a, b, *(s16 *)(obj + 0x56)); /* PS1-layout */
+/* Probes from the actor toward the player using the actor's yaw
+ * halfword at +0x56. The caller supplies the axis scales and receives
+ * the rotated offset and the probe flags from func_80030628. */
+s32 Actor_probe_player_from_heading(u8 *actor, u8 *player, SVECTOR *scales, VECTOR *offset) {
+    return func_80030628(actor, player, scales, offset, *(s16 *)(actor + 0x56)); /* PS1-layout */
 }
 
-/* Where the player work pl lies seen from the actor record obj turned by yaw (the angle is 0x800 - yaw): b := the offset rotated by that angle. The answer
- * has bits 0, 2, 4 for the signs of b's x, y, z and bits 1, 3, 5 when the magnitude of x, y, z scaled by 9 - a[axis] is below the next axis' (x: b.z, only
- * when b.z >= 0; y: |z|; z: |x|). Old-style definition on purpose: the prototype says s32 for yaw (the overlay callers pass the yaw sum without narrowing it) and the body
- * narrows the argument itself (lw, sll, sra); an ANSI s16 parameter would make every caller narrow it, an s32 one would drop the narrowing from the body. */
-s32 func_80030628(obj, pl, a, b, yaw)
-u8 *obj;
-u8 *pl;
-SVECTOR *a;
-VECTOR *b;
+/* Writes the player offset in the actor's view at 0x800 - yaw.
+ * Bits 0, 2 and 4 report negative X, Y and Z. Bits 1, 3 and 5 compare
+ * the magnitude of each axis, scaled by 9 minus its scale halfword,
+ * against forward Z, absolute Z and absolute X, respectively.
+ * The K&R definition narrows the word yaw argument in the callee. */
+s32 func_80030628(actor, player, scales, offset, yaw)
+u8 *actor;
+u8 *player;
+SVECTOR *scales;
+VECTOR *offset;
 s16 yaw;
 {
-    MATRIX m;
-    SVECTOR d;
-    s32 flag;
-    s32 r;
+    MATRIX view;
+    SVECTOR relative;
+    s32 transform_flags;
+    s32 direction_flags;
     s32 x;
-    s32 dy;
+    s32 delta_y;
 
-    ((s32 *)&m)[1] = 0;
-    ((s32 *)&m)[2] = 0x1000;
-    ((s32 *)&m)[3] = 0;
-    ((s32 *)&m)[4] = 0x1000;
-    ((s32 *)&m)[5] = 0;
-    ((s32 *)&m)[6] = 0;
-    ((s32 *)&m)[7] = 0;
-    d.vx = *(u16 *)(pl + 0x14) - *(u16 *)(obj + 0x14);
-    dy = *(u16 *)(pl + 0x16) - *(u16 *)(obj + 0x16);
-    ((s32 *)&m)[0] = 0x1000;
-    d.vy = dy;
-    d.vz = *(u16 *)(pl + 0x18) - *(u16 *)(obj + 0x18);
-    RotMatrixY(0x800 - yaw, &m);
-    SetRotMatrix(&m);
-    SetTransMatrix(&m);
-    RotTrans(&d, b, &flag);
-    x = b->vx;
-    r = (u32)x >> 31;
-    if (b->vy < 0) {
-        r |= 4;
+    ((s32 *)&view)[1] = 0;
+    ((s32 *)&view)[2] = 0x1000;
+    ((s32 *)&view)[3] = 0;
+    ((s32 *)&view)[4] = 0x1000;
+    ((s32 *)&view)[5] = 0;
+    ((s32 *)&view)[6] = 0;
+    ((s32 *)&view)[7] = 0;
+    relative.vx = *(u16 *)(player + 0x14) - *(u16 *)(actor + 0x14);
+    delta_y = *(u16 *)(player + 0x16) - *(u16 *)(actor + 0x16);
+    ((s32 *)&view)[0] = 0x1000;
+    relative.vy = delta_y;
+    relative.vz = *(u16 *)(player + 0x18) - *(u16 *)(actor + 0x18);
+    RotMatrixY(0x800 - yaw, &view);
+    SetRotMatrix(&view);
+    SetTransMatrix(&view);
+    RotTrans(&relative, offset, &transform_flags);
+    x = offset->vx;
+    direction_flags = (u32)x >> 31;
+    if (offset->vy < 0) {
+        direction_flags |= 4;
     }
-    if (b->vz < 0) {
-        r |= 0x10;
+    if (offset->vz < 0) {
+        direction_flags |= 0x10;
     } else {
-        s32 sh = 9 - a->vx;
+        s32 shift = 9 - scales->vx;
 
-        if (x >= 0 ? (x << sh) < b->vz : (-x << sh) < b->vz) {
-            r |= 2;
+        if (x >= 0 ? (x << shift) < offset->vz : (-x << shift) < offset->vz) {
+            direction_flags |= 2;
         }
     }
     {
-        s32 t, sh = 9 - a->vy;
+        s32 scaled_magnitude, shift = 9 - scales->vy;
 
-        if (b->vy >= 0) {
-            t = b->vy << sh;
+        if (offset->vy >= 0) {
+            scaled_magnitude = offset->vy << shift;
         } else {
-            t = -b->vy << sh;
+            scaled_magnitude = -offset->vy << shift;
         }
-        if (b->vz >= 0 ? t < b->vz : t < -b->vz) {
-            r |= 8;
+        if (offset->vz >= 0 ? scaled_magnitude < offset->vz : scaled_magnitude < -offset->vz) {
+            direction_flags |= 8;
         }
     }
     {
-        s32 t, sh = 9 - a->vz;
+        s32 scaled_magnitude, shift = 9 - scales->vz;
 
-        if (b->vz >= 0) {
-            t = b->vz << sh;
+        if (offset->vz >= 0) {
+            scaled_magnitude = offset->vz << shift;
         } else {
-            t = -b->vz << sh;
+            scaled_magnitude = -offset->vz << shift;
         }
-        if (b->vx >= 0 ? t < b->vx : t < -b->vx) {
-            r |= 0x20;
+        if (offset->vx >= 0 ? scaled_magnitude < offset->vx : scaled_magnitude < -offset->vx) {
+            direction_flags |= 0x20;
         }
     }
-    return r;
+    return direction_flags;
 }
 
-/* Tests a point in the supplied view angle about the origin. The chase
- * entry check uses mask 0x02 for a point within the horizontal limit.
- * Mask 0x10 marks a point behind the origin. Only the x component of the limit vector is read. */
+/* Rotates the displacement from origin to point into the supplied view.
+ * Mask 0x10 marks a point behind the origin. For a point ahead, 0x02
+ * marks the horizontal window used to admit the chase. The X halfword
+ * of limits controls the X scaling before comparison with local Z. */
 s32 func_8003081C(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 angle) {
     MATRIX m;
     SVECTOR d;

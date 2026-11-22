@@ -21,7 +21,7 @@ void __real_func_80017094(void);
 void __real_Actor_step_pool_60(void);
 void __real_func_800172F4(void);
 void __real_Actor_step_pool_E0(void);
-void __real_func_80051BE4(void);
+void __real_Contact_run_queue(void);
 void __real_Player_records_update(void);
 void __real_Actor_step_pool_10(void);
 void __real_Effect_step_main_pool(void);
@@ -92,8 +92,8 @@ void func_800172F4(void) {
 void Actor_step_pool_E0(void) {
     if (!ft_game_frame_call(10)) __real_Actor_step_pool_E0();
 }
-void __wrap_func_80051BE4(void) {
-    if (!ft_game_frame_call(11)) __real_func_80051BE4();
+void __wrap_Contact_run_queue(void) {
+    if (!ft_game_frame_call(11)) __real_Contact_run_queue();
 }
 void __wrap_Player_records_update(void) {
     if (!ft_game_frame_call(12)) __real_Player_records_update();

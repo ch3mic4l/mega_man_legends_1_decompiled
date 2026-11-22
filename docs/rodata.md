@@ -134,7 +134,7 @@ What it does to the rules that used to block functions:
    `.rodata`).
 
 **Proof that a boundary is right:** decompile one 4 mod 8 table function of the file and run `make check`; a wrong
-`.rodata` boundary shows as a table 4 bytes off at once. Done once for `func_800423DC` (`game_8003BE40.c`, table at
+`.rodata` boundary shows as a table 4 bytes off at once. Done once for `Weapon_select_normal_attack_animation` (`game_8003BE40.c`, table at
 `0x80010c74`, 4 mod 8) with a near-match (four register fields off, same size): the rebuilt EXE differed from the
 original in those four bytes only, so the table and all `.rodata` were at the right addresses. The text cuts cannot be
 proven this way (byte-neutral).

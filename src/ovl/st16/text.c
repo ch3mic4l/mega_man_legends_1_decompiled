@@ -414,18 +414,18 @@ void Stg_cue_enable_second_flight_link(StgStepHdl *step) {
     }
 }
 
-/* When f10 == 0: func_80100970(1); the record at f24 gets f00 &= 0xFC (mask 0xFC); the record at
- * f28 gets f00 |= 2. */
-void func_80100A08(StgStepHdl *h) {
-    StgRec *rec24;
-    StgRec *rec28;
+/* At entry, queues request 0x0A with id 1 and switches the two link
+ * flags: clears bits 0 and 1 on the first and sets bit 1 on the second. */
+void St16_cue_request_0A_and_switch_actor_flags(StgStepHdl *step) {
+    StgRec *first;
+    StgRec *second;
 
-    if (((StgRec *)h)->f10 == 0) {
+    if (((StgRec *)step)->f10 == 0) {
         func_80100970(1);
-        rec24 = PS1_P(StgRec, ((StgRec *)h)->f24);
-        rec24->f00 = rec24->f00 & 0xFC;
-        rec28 = PS1_P(StgRec, ((StgRec *)h)->f28);
-        rec28->f00 = rec28->f00 | 2;
+        first = PS1_P(StgRec, ((StgRec *)step)->f24);
+        first->f00 = first->f00 & 0xFC;
+        second = PS1_P(StgRec, ((StgRec *)step)->f28);
+        second->f00 = second->f00 | 2;
     }
 }
 

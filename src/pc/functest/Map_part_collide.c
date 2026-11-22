@@ -3,7 +3,7 @@
  * big stop (9,532 B): the collision of the working position S+0xC0.. with one box part (halfwords x0 x1 z0 z1 ya yb, in `ps1ram`) by the part's type (arg1 & 0xFF; arg2 is never
  * read). The memory it touches is one image of BD_LEN bytes (bdmodel.h): the box area in `ps1ram` and the scratchpad window 0xB0..0x13F (the working position, the contact flags
  * and motion S+0xD0..0xDC, the edges S+0xF0..0xFC, the byte S+0xF6 and S+0xFF, the corrections S+0x106/0x108/0x10A, S+0x112/0x116, the slope parameters S+0x124..0x12E). Every
- * callee runs for real (Map_edge_move, Map_wall_resolve_yz, Map_wall_resolve_xy, func_8004FF14, func_800501E8 are C with their own tests; F44C reaches Map_edge_move_nearer and the probes).
+ * callee runs for real (Map_edge_move, Map_wall_resolve_yz, Map_wall_resolve_xy, Map_wall_resolve_diagonal, Map_wall_resolve_corner are C with their own tests; F44C reaches Map_edge_move_nearer and the probes).
  *
  * Three readings of every fixture row: the literal row (the initial snapshot, a sentinel fill plus the inputs, with the changes the row lists derived by hand from the asm and
  * the callees' own rows: every other byte, the unchanged ones included, stays as it was), the model (bdmodel.h: the asm in goto form, label by label, an independent reading) and
@@ -211,8 +211,8 @@ static void bd_control(const BFix *f) {
 /* Rows. Scene G (BASE) unless said; the wall scenes W (cx = cz = 50, cy = 150; lo 96, hi 214). RNG = F2 = lo, FA = hi stored after the range test. The callee effects are the
  * callees' own fixture rows (Map_edge_move.c etc.) moved to the working position (50, 150, 50): an x move by D0 = 100 and F0 = 80 (e0 = 30: C0 80, S+0x10C = -30, FF 1),
  * a z move by D4 and F4 = 80 (C4 80, S+0x110 = -30, FF 4); Map_wall_resolve_yz/FBE8: z/x wall (S+0x104/0x100 = -30, FF 4/1), y wall (e1 = lo - cy = -54: C2 = lo, S+0x102 = 54,
- * FF 0x20, result 1); func_8004FF14 mode 0 with F8 = 76, F4 = 94 (dx 30, dz 40: e0 19, e2 14: C0 69, C4 64, S+0x10C = -19, S+0x110 = -14, FF 4) and the three other modes
- * (F0 = 24 and FC = 6 take the other signs); func_800501E8 mode 0 with F8 = 80, F4 = 90 (C0 = C4 = 80, FF 4). */
+ * FF 0x20, result 1); Map_wall_resolve_diagonal mode 0 with F8 = 76, F4 = 94 (dx 30, dz 40: e0 19, e2 14: C0 69, C4 64, S+0x10C = -19, S+0x110 = -14, FF 4) and the three other modes
+ * (F0 = 24 and FC = 6 take the other signs); Map_wall_resolve_corner mode 0 with F8 = 80, F4 = 90 (C0 = C4 = 80, FF 4). */
 static const BFix fixtures[] = {
     /* ---- type 0 (and 0x20 0x30 0x40 0x50): only the y range test: lo 96 < cy < hi 214 ---- */
     {B(W, .type = 0x00), 1, {{0}}},
@@ -271,7 +271,7 @@ static const BFix fixtures[] = {
     {B(W, .type = 7, .d0 = 1, .f0 = 20), 1, {RNG, CS(0xC0, 20), CS(0x100, 30), CF(2), CS(0x106, 0), CS(0x10A, 0)}},
     {B(W, .type = 6, .d2 = 1, .f8 = 200), 1, {RNG, CS(0xC2, 96), CS(0x102, 54), CF(0x20), F6S, CLR3}},
     {B(W, .type = 7, .c2 = 100, .d2 = -1, .ff = 0x20, .f0 = 250, .f8 = 100), 1, {RNG, CS(0xC2, 96), CS(0xCA, 0x021E), CF(0x20), CLR3}},
-    /* ---- types 0x1C .. 0x1F: func_800501E8 modes 0 .. 3 (result 0: nothing cleared) ---- */
+    /* ---- types 0x1C .. 0x1F: Map_wall_resolve_corner modes 0 .. 3 (result 0: nothing cleared) ---- */
     {B(W, .type = 0x1C, .f8 = 80, .f4 = 90), 1, {RNG, CS(0xC0, 80), CS(0xC4, 80), CF(4)}},
     {B(W, .type = 0x1D, .f0 = 10, .f4 = 80), 1, {RNG, CS(0xC0, 20), CS(0xC4, 80), CF(4)}},
     {B(W, .type = 0x1E, .f8 = 80, .fc = 10), 1, {RNG, CS(0xC0, 80), CS(0xC4, 20), CF(8)}},
@@ -540,7 +540,7 @@ static int bd_ncalls, bd_ntrap;
 static sigjmp_buf bd_jmp;
 static volatile sig_atomic_t bd_armed;
 
-/* a division trap that nothing predicted: the model's own divisions and func_8004FF14's denominator (the model reaches that callee for real) set the model's trap flag before
+/* a division trap that nothing predicted: the model's own divisions and Map_wall_resolve_diagonal's denominator (the model reaches that callee for real) set the model's trap flag before
  * anything is run (bd_ff14_trap, bdmodel.h), so a trap that still happens, in the model or in the C, is a failed check, never a skipped input. The handler only gets back to the
  * check; a sanitized build stops at the division itself, which is a failure too. */
 static void bd_on_fpe(int sig) {

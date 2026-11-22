@@ -5,7 +5,7 @@ stage_collision.py RAM SCRATCH --rect ADDRESS [--bounds X0 X1 Z0 Z1]
 
 Inputs are private PC snapshots (2 MiB ps1ram and at least 0x50 scratch bytes).
 The rectangle is four bytes (map x/z, width/height), followed by a map pointer.
-Cell/chain/box/part layouts follow func_8004920C in game_800485E4.c. Flat map
+Cell/chain/box/part layouts follow Map_ground_height in game_800485E4.c. Flat map
 tiles are omitted; signed world bounds are raw wrapped sums. Part types retain
 their footprint and slope encodings: bounds alone do not establish a route.
 Print derived addresses and geometry as JSON; never commit snapshots or output.

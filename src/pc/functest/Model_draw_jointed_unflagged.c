@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, scratchpad offsets, depth thresholds and expected values derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `Model_draw_jointed_unflagged` (src/main/game_8002D004.c, 1,252 bytes, a handwritten GTE function: the jointed model drawer of the 0x560-byte records
- * func_8002DE5C walks, m7-lane6big12). The asm is Model_draw_jointed_unflagged.s of the matching build's split, transcribed access by access as `model()` below (o = the record, sp(n) = the
+ * Model_draw_jointed_pools_unflagged walks, m7-lane6big12). The asm is Model_draw_jointed_unflagged.s of the matching build's split, transcribed access by access as `model()` below (o = the record, sp(n) = the
  * scratchpad byte, halfword or word at n); it is Model_draw_jointed's (that test, Model_draw_jointed.c, is the template) without the record's flag byte and with its own offsets:
  *
  *   - control 0..4 = the words sp(8..0x18), control 5..7 = sp(0x30), sp(0x34), sp(0x38); V0 = the words at o+0x0C, o+0x10 (lwc2 0, 1); RTPS; sp(0xEC) = IR0 (swc2 8); the screen
@@ -35,7 +35,7 @@
 #include "wraps.h"
 
 void Model_draw_jointed_unflagged(u8 *obj);
-void func_8002DE5C(void);
+void Model_draw_jointed_pools_unflagged(void);
 
 #define OFF_REC 0x00130000u /* the record in ps1ram (0x560 bytes) */
 #define OFF_TAB 0x00140000u /* the table of the three model block addresses (+0x70, +0x74, +0x78) */
@@ -727,7 +727,7 @@ void functest_Model_draw_jointed_unflagged(void) {
     pc_gte_set_regs(keep_g);
 }
 
-/* Equivalence test of the FUNCTIONAL `func_8002DE5C` (the same unit, 144 bytes; the asm is func_8002DE5C.s of the matching build's split): two backward sweeps over 0x560-byte
+/* Equivalence test of the FUNCTIONAL `Model_draw_jointed_pools_unflagged` (the same unit, 144 bytes; the asm is Model_draw_jointed_pools_unflagged.s of the matching build's split): two backward sweeps over 0x560-byte
  * records, n = 4 from rec = 0x800C4B00 - 0x560, then n = 16 from rec = 0x800A4708 - 0x560; each step tests the byte rec[0] & 2 (lbu, andi, beqz), then n-- (the delay slot),
  * calls Model_draw_jointed_unflagged(rec) when set, and loops on n != 0 with rec -= 0x560 in the delay slot. The callee is reached through its FUNCTEST_DOUBLES double: the hook logs each record
  * address and writes nothing. Expectations: (1) the call log equals the model's (the records with bit 1 set, sweep A then sweep B, highest first) on literal rows (no flags,
@@ -768,7 +768,7 @@ static unsigned de5c_model(u32 *log, int flaw) {
 
 static void de5c_set(u32 off, u8 v) { ps1ram[off] = v; }
 
-void functest_func_8002DE5C(void) {
+void functest_Model_draw_jointed_pools_unflagged(void) {
     static const u8 lit[5][2] = {{0x00, 0x00}, {0xFF, 0xFF}, {0x02, 0x02}, {0xFD, 0xFD}, {0x02, 0xFD}};
     unsigned i, k, f, rej[G_NFLAW] = {0}, ncalls = 0, nrows = 0;
     u32 s = 0x2DE5Cu, alt[32];
@@ -798,15 +798,15 @@ void functest_func_8002DE5C(void) {
         fm_save(&im_entry);
         de5c_nwant = de5c_model(de5c_want, G_NONE);
         de5c_ngot = 0;
-        func_8002DE5C();
+        Model_draw_jointed_pools_unflagged();
         fm_save(&im_c);
         if (de5c_ngot != de5c_nwant || memcmp(de5c_got, de5c_want, de5c_nwant * sizeof(u32)) != 0) {
-            fprintf(stderr, "func_8002DE5C: case %u: %u calls, model %u\n", i, de5c_ngot, de5c_nwant);
+            fprintf(stderr, "Model_draw_jointed_pools_unflagged: case %u: %u calls, model %u\n", i, de5c_ngot, de5c_nwant);
             for (k = 0; k < de5c_ngot && k < 32; k++)
                 fprintf(stderr, "  call %u: 0x%06X (model 0x%06X)\n", k, de5c_got[k], k < de5c_nwant ? de5c_want[k] : 0);
             FT_CHECK(0);
         }
-        FT_CHECK(fm_cmp("func_8002DE5C", "the C", &im_entry, &im_c) == 0);
+        FT_CHECK(fm_cmp("Model_draw_jointed_pools_unflagged", "the C", &im_entry, &im_c) == 0);
         if (i == 0)
             FT_CHECK(de5c_nwant == 0);
         if (i == 1)
@@ -825,10 +825,10 @@ void functest_func_8002DE5C(void) {
     ft_hook_Model_draw_jointed_unflagged = NULL;
     for (f = G_NONE + 1; f < G_NFLAW; f++) {
         if (rej[f] < 3)
-            fprintf(stderr, "func_8002DE5C: the model-only control %u differs on %u cases only\n", f, rej[f]);
+            fprintf(stderr, "Model_draw_jointed_pools_unflagged: the model-only control %u differs on %u cases only\n", f, rej[f]);
         FT_CHECK(rej[f] >= 3);
     }
-    printf("func_8002DE5C: %u cases, %u calls; controls rejected:", nrows, ncalls);
+    printf("Model_draw_jointed_pools_unflagged: %u cases, %u calls; controls rejected:", nrows, ncalls);
     for (f = G_NONE + 1; f < G_NFLAW; f++)
         printf(" %u", rej[f]);
     printf("\n");

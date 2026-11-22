@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table placements and expected values derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `Moji_cmd_EC_swap_answers` (src/main/game_800485E4.c, 548 bytes, a message window's answer command that marks an entry of the list D_800B5604 and swaps it with a second one,
- * Moji command 0xEC, the sibling of func_800598C8; m7-userpath59). The asm is Moji_cmd_EC_swap_answers.s of the matching build's split, in the order of its accesses (b = the slot, MojiSlot of include/mojislot.h):
+ * Moji command 0xEC, the sibling of Moji_cmd_E4_answer_swap; m7-userpath59). The asm is Moji_cmd_EC_swap_answers.s of the matching build's split, in the order of its accesses (b = the slot, MojiSlot of include/mojislot.h):
  *
  *   - if the flag 0x1000000 of the word +0 is clear: the word +0 = (it | 0x1000000) & 0xFFFF7FFF, the halfword +4 = 5, the byte +0x71 = the byte +0x79, Moji_answer_marked_index (the marked entry) = 0xFF;
  *   - the word +0 &= 0xFFBFFFFF; the halfword +4 (signed): if > 0 it becomes itself - 1 and the call returns 0;

@@ -45,7 +45,7 @@ STATIC_ASSERT(STG_OFF(St0eMotionBlock, timer) == 0x30, motion_timer_offset);
  * hygiene check's 1024-literal limit as more of its functions became C. */
 
 /* The state handler of an interactive stage object (the same machine as st00 Stg_interactive_object_state, st09 Stg_interactive_object_state, st13 func_8010BB8C and st14 func_80108290: identical asm).
- * State byte +8: 0 runs the set-up func_801012F0 and goes on; 1 starts animation 0 when func_80101D20 answers nonzero, else animation 2 (speed 0x10) and sets group
+ * State byte +8: 0 runs the set-up Stg_interactive_object_setup and goes on; 1 starts animation 0 when func_80101D20 answers nonzero, else animation 2 (speed 0x10) and sets group
  * flag 2; 2 waits until the player is bound to the record (PL_WORK f184) and lets func_80101D6C end the wait (nonzero: next state; zero: the player is released);
  * 3 waits for func_80042238 on the player, then puts the player in state 3 with the animation 0x30, clears his word +0xC, calls func_8002EE90(0x3FE, 1) and marks the
  * record (flag bits 1); 4 goes on; 5 starts animation 1 and sound 0x103 until group flag 2 comes up; 7 (nonzero func_80101D20) acts by the signed bytes +0xD, +0xE and
@@ -61,7 +61,7 @@ void func_8010148C(StgRec *obj, s32 unused) /* the state table D_80110294 passes
 
     switch (obj->f08) {
     case 0:
-        func_801012F0(obj);
+        Stg_interactive_object_setup(obj);
         obj->f08 = obj->f08 + 1;
         /* fallthrough */
     case 1:
@@ -175,8 +175,9 @@ void func_8010148C(StgRec *obj, s32 unused) /* the state table D_80110294 passes
 
 /* Per-frame handler: fAD = fAC; f15E = 0x4210. When f08 is non-zero, the u16 at 0x308 gets mask 1 set or cleared by func_8003648C(rec + 0x328, rec).
  * Calls D_8011029C[f08](rec). Then when f08 is 0: func_80051B68(rec, 1, -1, 0x01000000); otherwise func_800341BC(rec + 0x310, the s16 at 0x31E, 0, 0x8000, f01, rec + 0x320, the word at 0x30C, 0, 0).
- * When fAD still equals fAC: func_80032488(rec). Finally the word at 0x320 = 0. */
-void func_801018C4(StgRec *rec, s32 unused) {
+ * When fAD still equals fAC: func_80032488(rec). Finally the word at 0x320 = 0.
+ * Slot 1 of the interactive object's two-entry table D_80110294 (its slot 0 is this overlay's own handler, not st00's Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
+void Stg_interactive_object_run(StgRec *rec, s32 unused) {
     u8 *blk;
     u32 bits;
 
@@ -204,17 +205,18 @@ void func_801018C4(StgRec *rec, s32 unused) {
     *(u32 *)(blk + 0x18) = 0; /* PS1-layout */
 }
 
-/* A timed step handler on f09, the state byte its countdown: 0 calls func_801012F0 and animation 0; 1 waits until Player_work f184 holds this
+/* A timed step handler on f09, the state byte its countdown: 0 calls Stg_interactive_object_setup and animation 0; 1 waits until Player_work f184 holds this
  * record and func_80101D6C answers nonzero in its low byte (else clears f184); 3 starts text slot 4, animation 1 and sound 0x103, then 4 clears
  * f184 and sets the countdown to 1; 5 counts it down and at 0 sets f08 = 1, f09 = 0, the countdown 0x2D and f30C/f30E = 2/0x48C. Family
- * F164: st00 func_80107060, st09 func_8010A68C, st0e func_801019DC, st13 func_8010C0DC, st14 func_801087E0, st1a func_8010D124, st1d func_80113788. */
-void func_801019DC(StgRec *rec) {
+ * F164: st00 Stg_interactive_object_talk, st09 Stg_interactive_object_talk, st0e Stg_interactive_object_talk, st13 Stg_interactive_object_talk, st14 Stg_interactive_object_talk, st1a Stg_interactive_object_talk, st1d Stg_interactive_object_talk.
+ * Slot 0 of the interactive object's f08 table D_8011029C: waits to be the player's selection, then shows text slot 4. */
+void Stg_interactive_object_talk(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgArea308 *group = (StgArea308 *)((u8 *)rec + 0x308); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a0,s0,0x308 in the delay slot before the switch) and stores the f30C/f30E pair through it in case 5, with no call between */
 
     switch (rec->f09) {
     case 0:
-        func_801012F0(rec);
+        Stg_interactive_object_setup(rec);
         func_800322A8((u8 *)rec, 0, 0);
         rec->f09 = rec->f09 + 1;
         break;
@@ -254,8 +256,9 @@ void func_801019DC(StgRec *rec) {
 }
 
 void func_80101E04(StgRec *);
-/* Step f09 0: f09++, then falls into step 1: the byte at 0x0A counts down; at 0, f08 = 3 and f09 = 0. Ends with func_80101E04(rec). */
-void func_80101B3C(StgRec *rec) {
+/* Step f09 0: f09++, then falls into step 1: the byte at 0x0A counts down; at 0, f08 = 3 and f09 = 0. Ends with func_80101E04(rec).
+ * Slot 1 of the interactive object's f08 table D_8011029C: ticks its countdown and steps on when it runs out; damage through func_80107488. */
+void Stg_interactive_object_countdown(StgRec *rec) {
     u8 step = rec->f09;
     /* matching form: u8 `left` (as u32 or s32: 5 differing lines, 112 -> 108 B) */
     u8 left;
@@ -3075,11 +3078,11 @@ void func_80106F9C(StgRec *r) {
     }
 }
 
-s32 func_8004AE88(u16 *angle, s32 flags);
+s32 Map_reflect_collision_heading(u16 *angle, s32 flags);
 /* Per-frame flight step of a stage record (r) with its sub-record at +0xCC: the vertical speed f46 steps toward the player's height (PL_WORK fix.y)
  * (clamped to 0xA0) and moves the sub-record's offset up to its cap; f20 = base + offset plus a sine bob. Both headings advance
  * and wrap to 12 bits (f56 spins, f66 turns toward the player via func_80031BEC); f44 speeds up to 0xA0 and func_8002FFC4 moves r.
- * With no hit (func_8004B414) the base follows the ground height (func_80048E6C), else func_8004AE88 reacts to the hit on f66. */
+ * With no hit (func_8004B414) the base follows the ground height (func_80048E6C), else Map_reflect_collision_heading reacts to the hit on f66. */
 /* The same function in st03 (func_801125F8), st05 (func_8012478C), st14 (func_801115E0), st1a (func_80120950) is in other files (refused as a frame sibling 2026-11-07). */
 /* FAKEMATCH(frame-pad): an unused s32 pad[4] gives the original 0x10 bytes at sp+0x20..0x2F (unused pad locals, refused 2026-11-03; no same-file frame sibling covers the gap, refused 2026-11-07) */
 void func_8010714C(StgRec *r) {
@@ -3147,7 +3150,7 @@ void func_8010714C(StgRec *r) {
             func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
         }
     } else {
-        func_8004AE88((u16 *)&r->f66, hit);
+        Map_reflect_collision_heading((u16 *)&r->f66, hit);
     }
 }
 
@@ -3423,12 +3426,12 @@ void func_80107C94(StgRec *object) {
         spawn_position[0] = -0xB00;
         spawn_position[1] = -0x181;
         spawn_position[2] = -0xD00;
-        func_8003AC9C(func_80048D08(1, spawn_position), 0x31802);
+        func_8003AC9C(Map_tile_in_stage_rect(1, spawn_position), 0x31802);
     } else {
         spawn_position[0] = -0x1B00;
         spawn_position[1] = -0x181;
         spawn_position[2] = -0x1100;
-        func_8003AC9C(func_80048D08(1, spawn_position), 0x31702);
+        func_8003AC9C(Map_tile_in_stage_rect(1, spawn_position), 0x31702);
     }
     marker->hit = 0;
 }
@@ -3538,12 +3541,12 @@ void Stg_reset_cardon_spinning_object(StgRec *object) {
             spawn_pos[0] = -0xB00;
             spawn_pos[1] = -0x181;
             spawn_pos[2] = -0xD00;
-            func_8003AC9C(func_80048D08(1, spawn_pos), 0x30802);
+            func_8003AC9C(Map_tile_in_stage_rect(1, spawn_pos), 0x30802);
         } else {
             spawn_pos[0] = -0x1B00;
             spawn_pos[1] = -0x181;
             spawn_pos[2] = -0x1100;
-            func_8003AC9C(func_80048D08(1, spawn_pos), 0x30702);
+            func_8003AC9C(Map_tile_in_stage_rect(1, spawn_pos), 0x30702);
         }
     }
 }
@@ -3640,7 +3643,7 @@ void func_801083EC(StgRec *rec) {
 }
 
 /* When func_80030254(&Player_work, rec) is below 0x384 and func_80031DCC(the vector at 0x1C, f56 + 0x400, 0x100, &Player_work.fix, D_800B5206[0], 0x800) is non-zero: f09 = 1,
- * then func_8003AC9C(func_80048D08(2, v), mask) with v = (-0x900, -0x12B, -0x2300) and mask = 0x60302 when f0C is 0, or v = (-0x1700, -0x2AB, -0x2300) and mask = 0x60402 otherwise. */
+ * then func_8003AC9C(Map_tile_in_stage_rect(2, v), mask) with v = (-0x900, -0x12B, -0x2300) and mask = 0x60302 when f0C is 0, or v = (-0x1700, -0x2AB, -0x2300) and mask = 0x60402 otherwise. */
 void func_80108448(StgRec *rec) {
     s16 probe_pos[3];
 
@@ -3650,12 +3653,12 @@ void func_80108448(StgRec *rec) {
             probe_pos[0] = -0x900;
             probe_pos[1] = -0x12B;
             probe_pos[2] = -0x2300;
-            func_8003AC9C(func_80048D08(2, probe_pos), 0x60302);
+            func_8003AC9C(Map_tile_in_stage_rect(2, probe_pos), 0x60302);
         } else {
             probe_pos[0] = -0x1700;
             probe_pos[1] = -0x2AB;
             probe_pos[2] = -0x2300;
-            func_8003AC9C(func_80048D08(2, probe_pos), 0x60402);
+            func_8003AC9C(Map_tile_in_stage_rect(2, probe_pos), 0x60402);
         }
     }
 }

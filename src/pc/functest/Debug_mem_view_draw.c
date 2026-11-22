@@ -1,9 +1,9 @@
 /* DATA-OK: synthetic row bytes, addresses and format strings of our own.
- * Model: main/game/func_80012A5C.s (360 bytes): D_800987D4 = 0 (byte); then by the mode a1: 0 = 16 rows of func_8001FE38(pos | 0x10, Debug_memory_word_row_format, row, lw 0(row),
- * lw 4(row)); 1 = 16 rows of func_8001FE38(pos | 0x10, Debug_memory_halfword_row_format, row, lhu 0, 2, 4, 6); 2 = 16 rows of func_8001FE38(pos | 0x10, D_80010040, row, lbu 0..7); any other
- * mode nothing more. pos starts at 0x5000 and steps by 0x1000, the row by 8. The model makes the asm's calls itself, through the same (real) func_8001FE38, so the C and
+ * Model: main/game/func_80012A5C.s (360 bytes): D_800987D4 = 0 (byte); then by the mode a1: 0 = 16 rows of Debug_text_append(pos | 0x10, Debug_memory_word_row_format, row, lw 0(row),
+ * lw 4(row)); 1 = 16 rows of Debug_text_append(pos | 0x10, Debug_memory_halfword_row_format, row, lhu 0, 2, 4, 6); 2 = 16 rows of Debug_text_append(pos | 0x10, D_80010040, row, lbu 0..7); any other
+ * mode nothing more. pos starts at 0x5000 and steps by 0x1000, the row by 8. The model makes the asm's calls itself, through the same (real) Debug_text_append, so the C and
  * the model leave the same text only if every call's position, format, row and values agree in order: the two row-format symbols hold formats of our own ("A%xB%xC%x", ...),
- * the func_800207F8 double hands every number to a recorder here (ft_hook_numfmt: flags, value, width logged, two bytes of the value written into the text), and
+ * the Debug_text_format_number double hands every number to a recorder here (ft_hook_numfmt: flags, value, width logged, two bytes of the value written into the text), and
  * ps1ram, the scratchpad and the log must equal the model's. The formatter's gates are open (D_800987D4 set before the call: 0, unequal to D_800987DC (the text is
  * dropped unless the clear comes first) or equal). Model-only controls (each must differ from the asm on at least three cases): no clear, 15 rows, the position step
  * 0x800, the row step 4, the words swapped, halfwords sign-extended, bytes sign-extended, mode 3 taken as 2, mode 1 with the word format. */
@@ -61,20 +61,20 @@ static void model(u32 addr, s32 mode, unsigned flaw) {
         u32 pos = (0x5000 + i * step) | 0x10, a = addr + i * rstep;
         if (mode == 0 || (mode == 1 && flaw == 9)) {
             u32 w0 = rd32(a), w1 = rd32(a + 4);
-            if (flaw == 5) func_8001FE38(pos, Debug_memory_word_row_format, (s32)a, (s32)w1, (s32)w0);
-            else func_8001FE38(pos, Debug_memory_word_row_format, (s32)a, (s32)w0, (s32)w1);
+            if (flaw == 5) Debug_text_append(pos, Debug_memory_word_row_format, (s32)a, (s32)w1, (s32)w0);
+            else Debug_text_append(pos, Debug_memory_word_row_format, (s32)a, (s32)w0, (s32)w1);
         } else if (mode == 1) {
             if (flaw == 6)
-                func_8001FE38(pos, Debug_memory_halfword_row_format, (s32)a, (s16)rd16(a), (s16)rd16(a + 2), (s16)rd16(a + 4), (s16)rd16(a + 6));
+                Debug_text_append(pos, Debug_memory_halfword_row_format, (s32)a, (s16)rd16(a), (s16)rd16(a + 2), (s16)rd16(a + 4), (s16)rd16(a + 6));
             else
-                func_8001FE38(pos, Debug_memory_halfword_row_format, (s32)a, rd16(a), rd16(a + 2), rd16(a + 4), rd16(a + 6));
+                Debug_text_append(pos, Debug_memory_halfword_row_format, (s32)a, rd16(a), rd16(a + 2), rd16(a + 4), rd16(a + 6));
         } else if (mode == 2) {
             u8 *b = at(a);
             /* PS1-layout: the row's bytes 0..7 */
             if (flaw == 7)
-                func_8001FE38(pos, (const u8 *)fmt_b, (s32)a, (s8)b[0], (s8)b[1], (s8)b[2], (s8)b[3], (s8)b[4], (s8)b[5], (s8)b[6], (s8)b[7]);
+                Debug_text_append(pos, (const u8 *)fmt_b, (s32)a, (s8)b[0], (s8)b[1], (s8)b[2], (s8)b[3], (s8)b[4], (s8)b[5], (s8)b[6], (s8)b[7]);
             else /* PS1-layout */
-                func_8001FE38(pos, (const u8 *)fmt_b, (s32)a, b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]);
+                Debug_text_append(pos, (const u8 *)fmt_b, (s32)a, b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]);
         }
     }
 }

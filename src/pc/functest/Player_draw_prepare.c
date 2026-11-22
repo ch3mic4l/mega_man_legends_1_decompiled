@@ -1,14 +1,14 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived record offsets, scratchpad offsets, ordering-table indices, colours and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `Player_draw_prepare` (src/main/game_800203A8.c): projects a player record's vertex, derives the fog byte and the depth
  * colour, and hooks a small ordering table (0x200 words, the argument `ot`) into the current buffer of the big one (D_800A4D40, 0x1000 words a buffer). Stage
- * rung of `build/pc/fncov/default.json` (the stop after func_80019C20's row of the survey). The callees run for real: func_8005EBC4 and func_8005EBD4 (C:
+ * rung of `build/pc/fncov/default.json` (the stop after Music_request_area_sequence_change's row of the survey). The callees run for real: Player_get_invulnerability_timer and Player_get_camouflage_timer (C:
  * two halfword reads) and the GTE (`src/pc/gte`, tested by its own programs; the model below runs the same commands through the same register interface).
  * The expectation comes from the original asm, read instruction by instruction (Player_draw_prepare.s of the matching build's split), P the record (a byte pointer),
  * S the scratchpad, B the base of the current big table (D_800A4D40 + (byte S+0 << 14)):
  *
  *   - the vertex (the halfwords P+0x3A8, +0x3AA, +0x3AC, the fourth lane zero) goes through the GTE after the control registers 0..7 are loaded from the words S+8..S+0x24
  *     (the rotation matrix and the translation): RTPS; z = SZ3 (data register 19) >> 2 (arithmetic; SZ3 is unsigned, so z >= 0); the word D_80098554 = 0;
- *   - the colour word S+0xE4 = 0x24808080; then, only when the byte D_800C4C48 is zero, r0 = func_8005EBC4(), r1 = func_8005EBD4(): unless (r0 < 0x5A and r1 < 0x5A
+ *   - the colour word S+0xE4 = 0x24808080; then, only when the byte D_800C4C48 is zero, r0 = Player_get_invulnerability_timer(), r1 = Player_get_camouflage_timer(): unless (r0 < 0x5A and r1 < 0x5A
  *     and the halfword S+2 has bit 0 set): when r0 is nonzero c = ((signed halfword at D_800BBCF8 + 4 * (S+2 & 0x1F)) >> 6) + 0xBF and S+0xE4 = 0x24000000 | c | c << 8 | c << 16;
  *     when r1 is nonzero S+0xE4 |= 0x02000000 (on what is there);
  *   - DPCS on S+0xE4 (loaded into data register 6), the result (data register 22) stored back to S+0xE4; the word S+0xE0 = (the byte D_800C0DC0[(z / 128) & 0x1F]) << 16
@@ -50,7 +50,7 @@ s32 Player_draw_prepare(u8 *pl, u32 *ot);
 #define TAB_SIN_LEN 0x80u
 #define TAB_FOG 0x000C0DC0u /* D_800C0DC0 */
 #define TAB_FOG_LEN 0x20u
-#define R_BD94 0x000BBD94u /* D_800BBD94, D_800BBD96 */
+#define R_BD94 0x000BBD94u /* Player_invulnerability_timer, Player_camouflage_timer */
 #define FLAG 0x000C4C48u   /* D_800C4C48 */
 #define SP_LEN 0x130u
 #define END24 PSX_OT_END

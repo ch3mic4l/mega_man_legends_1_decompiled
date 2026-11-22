@@ -35,7 +35,7 @@ void func_8002F9C4(u8 *, u8 *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
 void func_80031824(u8 *arg0);
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 void func_8002EE90(s32 a, s32 b);
 
 extern s8 D_800B5320;
@@ -391,7 +391,7 @@ void Ending_cue_12_spawn_effects(StgRec *ctl) {
         *flags &= ~2;
         effect_index = 0;
         do {
-            effect = (StgRec *)func_80031734();
+            effect = (StgRec *)Pool_take_classE0_object();
             if (effect != NULL) {
                 effect->f00 = 1;
                 effect->f03 = effect_index;
@@ -1169,9 +1169,9 @@ void Stg_start_animation_3(StgRec *r) {
     }
 }
 
-/* Adds 0x11C to the 16-bit field f58. */
-void func_80101E28(StgRec *r) {
-    r->f58 = (u16) (r->f58 + 0x11C);
+/* Advances the epilogue actor's Z rotation by 0x11C per tick. */
+void Ending_step_actor_z_rotation(StgRec *actor) {
+    actor->f58 =  (actor->f58 + 0x11C);
 }
 
 extern u32 D_80104A38[];

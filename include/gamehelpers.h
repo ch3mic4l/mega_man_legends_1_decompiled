@@ -31,7 +31,7 @@ void func_8001B2F0(s16 voice);
 void func_80012ECC(void);
 
 /* One item of the lit-model lists (src/main/game_80037534.c; Light_stage_models and Light_fixed_models hand it each eight-byte entry) */
-void func_8003A918(u8 *item);
+void Light_bake_item_faces(u8 *item);
 
 /* Helpers used when opening, stepping and closing the START menu. */
 void func_8001F5E4(void);
@@ -55,9 +55,9 @@ void Buster_sort_parts_by_stat1(u8 *unused); /* the siblings of Buster_sort_part
 void Buster_sort_parts_by_stat2(u8 *unused);
 void Buster_sort_parts_by_stat3(u8 *unused);
 void Buster_sort_parts_by_stat4(u8 *unused); /* sorts the player's 32 list bytes at +0x454 by a key byte of the rows at 0x8008FE60 (game_8005ECE0.c; the argument is not used) */
-void Buster_levels_rebuild(void); /* called by the message-window answer command func_800598C8 after its list swap; takes no argument (the asm overwrites a0 at once); C in game_8005ECE0.c */
+void Buster_levels_rebuild(void); /* called by the message-window answer command Moji_cmd_E4_answer_swap after its list swap; takes no argument (the asm overwrites a0 at once); C in game_8005ECE0.c */
 
-/* One of the four 12-byte records at Screen_fx_slot (the screen-effect slots that func_80064060 steps by the handler D_8008DD64[kind]): the active byte, the started byte, the handler kind, a parameter, a mode byte and a word */
+/* One of the four 12-byte records at Screen_fx_slot (the screen-effect slots that func_80064060 steps by the handler Screen_fx_handlers[kind]): the active byte, the started byte, the handler kind, a parameter, a mode byte and a word */
 typedef struct {
     s8 active;
     s8 started;
@@ -70,7 +70,7 @@ typedef struct {
 } EffectRec;
 PS1_LAYOUT(EffectRec, 12);
 
-/* The type of the screen-effect handlers (the table D_8008DD64, indexed by an EffectRec's kind; func_80064060 calls them through PS1_FN) */
+/* The type of the screen-effect handlers (the table Screen_fx_handlers, indexed by an EffectRec's kind; func_80064060 calls them through PS1_FN) */
 typedef void KindFn(EffectRec *r);
 
 /* One 16-byte entry of the sprite table the strip effect's record points at (`rec->word`; PS1-layout): byte +0 is free, byte +1 is the mode (negative ends the table; the original reads the two as
@@ -96,9 +96,9 @@ typedef struct {
 } FxItemEntry;
 PS1_LAYOUT(FxItemEntry, 16);
 
-/* The screen-effect handler of the START screen's strip effect (src/main/game_80064060.c, FUNCTIONAL): func_80064060 calls it through D_8008DD64[kind]; draws the sprite table `rec->word` points at. */
+/* The screen-effect handler of the START screen's strip effect (src/main/game_80064060.c, FUNCTIONAL): func_80064060 calls it through Screen_fx_handlers[kind]; draws the sprite table `rec->word` points at. */
 void Fx_strip_draw(EffectRec *rec);
-/* The screen-effect handler of the item grid (kind 1 of D_8008DD64; src/main/game_80064060.c, FUNCTIONAL): draws the item table `rec->word` points at. */
+/* The screen-effect handler of the item grid (kind 1 of Screen_fx_handlers; src/main/game_80064060.c, FUNCTIONAL): draws the item table `rec->word` points at. */
 void Fx_grid_draw(EffectRec *rec);
 void Start_status_strip_draw(void);
 /* The number drawer Start_status_strip_draw calls (src/main/game_8005ECE0.c, asm): writes up to `flags & 0xFF` digit sprites of `value` (a 5-word primitive each: the digit i from the left at
@@ -117,7 +117,7 @@ typedef s32 StateStepFn(u32 *state_word);
 /* The START screen's second step (entry 1 of D_8008DBB0; src/main/game_8005ECE0.c, MATCHING; its test is src/pc/functest/Start_select_main_step.c, which asserts the type): draws the status strip, then
  * chooses the next step from the message window's answer or the pad */
 StateStepFn Start_select_main_step;
-StateStepFn func_80060618; /* the START-DOWN step (src/main/game_8005ECE0.c, FUNCTIONAL; test src/pc/functest/func_80060618.c) */
+StateStepFn Start_down_menu_step; /* the START-DOWN step (src/main/game_8005ECE0.c, FUNCTIONAL; test src/pc/functest/Start_down_menu_step.c) */
 
 /* The type of the stage-load step routines (the tables Fade_task_handlers and D_800821BC, called through PS1_FN) */
 typedef void ModeFn(void);
@@ -149,16 +149,16 @@ void Model_draw_jointed(u8 *obj);
  * amount, a mode word (0 in the call) and a selector (0 in the call): it adds the amount to the Zenny D_800C1B2C, clamped, and subtracts it from D_800C1B30 (selector 0) or D_800C1B34 */
 void Player_refill_selected_weapon(void);
 void func_8005C24C(s32 value);
-/* Sets the byte D_80098830 from the low byte of a word (src/main/game_800485E4.c, C): func_80060618 passes the unnarrowed sum slot + 0x80, so the parameter is a word and the byte store narrows */
+/* Sets the byte D_80098830 from the low byte of a word (src/main/game_800485E4.c, C): Start_down_menu_step passes the unnarrowed sum slot + 0x80, so the parameter is a word and the byte store narrows */
 void func_8005C218(s32 value);
 void func_80053AA4(s32 slot);
 /* Sets the word D_80098AF4 (src/main/game_800485E4.c, C): the SUPPORT screen's weapon steps hand it the price (ten times a table halfword) of the part the cursor is on, and the stage text calls it too */
 void func_8005C224(s32 value);
 /* Clears the byte +7 of the 8-byte block it is given (src/main/game_800358F0.c, C): the stage overlays call it on the block of an object's sub-record before the object starts (st05's Stg_turn_shoot_substate) */
-void func_80036470(u8 *block);
-/* The chase-record step (src/main/game_800358F0.c, FUNCTIONAL, test src/pc/functest/func_800364B0.c): advances the 0x10-byte chase record blk that follows the actor record obj, for the signed heading arg2, and returns whether the record is still
- * running (see the comment at the definition); the stage overlays call it on the block of an object's sub-record, and func_8003648C passes the halfword +0x56 of the object as the heading */
-s32 func_800364B0(u8 *blk, u8 *obj, s32 arg2);
+void func_80036470(u8 *chase);
+/* Steps the stage actor's chase record using actor_yaw and reports contact.
+ * Map probes and the camouflage timer can clear the chase. */
+s32 func_800364B0(u8 *chase, u8 *actor, s32 actor_yaw);
 /* Whether the Zenny D_800C1B2C fall short of a price (src/main/game_800426F8.c, C): the argument is the NEGATED price, the result -1 when the Zenny are below the price and 0 when they cover it (nothing is
  * paid here); the SUPPORT screen's Support_roll_enhance_choice calls it. */
 s32 func_8004327C(s32 cost);
@@ -188,6 +188,6 @@ void Light_fixed_models(void);
 void func_8002EE90(s32 a, s32 b);
 
 /* Map halfword at a position in stage-rectangle entry n (game_800485E4.c). */
-s32 func_80048D08(s32 n, s16 *pos);
+s32 Map_tile_in_stage_rect(s32 n, s16 *pos);
 
 #endif

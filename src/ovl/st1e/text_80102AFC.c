@@ -77,7 +77,7 @@ void Ending_start_actor_anim_02_at_3B(StgRec *arg0);
 void func_80101D44(StgRec *arg0);
 void func_80101D90(StgRec *arg0);
 void Stg_start_animation_3(StgRec *arg0);
-void func_80101E28(StgRec *arg0);
+void Ending_step_actor_z_rotation(StgRec *actor);
 extern u32 D_80104A38[];
 void func_80101EA4(StgRec *h);
 void func_800334C4(StgRec *);
@@ -587,11 +587,11 @@ void func_80103760(StgRec *r) {
 }
 
 s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
-u8 *func_8002DD1C(u8 *arg0, u32 arg1, s32 arg2);
+u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 /* Proposed Stg_step_node_pair4_cycle: D_80105C34 slot 0 updates four even bytes
  * in table row 0 of node sublist 0, pair 4; mask 0x18 of f0C selects their base.
- * Uses the pair/row helpers func_8002DC84, func_8002DD1C and func_8002DE04.
+ * Uses the pair/row helpers func_8002DC84, Table_copy_row8 and func_8002DE04.
  * The family has copies in st02 and st17. */
 void func_80103858(StgRec *r) {
     u8 uv[8];
@@ -600,7 +600,7 @@ void func_80103858(StgRec *r) {
     s32 cell_base;
 
     func_8002DC84(hdr, r->f1C, 0, 4);
-    func_8002DD1C(uv, hdr[2], 0);
+    Table_copy_row8(uv, hdr[2], 0);
     count = (u8)r->f0C + 1;
     r->f0C = count;
     cell_base = (count & 0x18) * 8;
@@ -616,7 +616,7 @@ extern u8 D_80105BE1[][2];
 
 /* Proposed Stg_step_node_pair4_sequence: D_80105C34 slot 1 uses the fourteen-frame
  * D_80105BE0/BE1 cell/tick sequence to update four even bytes of table row 0,
- * node sublist 0, pair 4, through func_8002DC84/func_8002DD1C/func_8002DE04.
+ * node sublist 0, pair 4, through func_8002DC84/Table_copy_row8/func_8002DE04.
  * The family has copies in st02 and st17. */
 void func_801038E4(StgRec *rec) {
     u8 uv[8];
@@ -624,7 +624,7 @@ void func_801038E4(StgRec *rec) {
     s32 cell_base;
 
     func_8002DC84(hdr, rec->f1C, 0, 4);
-    func_8002DD1C(uv, hdr[2], 0);
+    Table_copy_row8(uv, hdr[2], 0);
     rec->f0C++;
     if ((s8)rec->f0C == D_80105BE1[rec->f0D][0]) {
         rec->f0D++;
@@ -645,7 +645,7 @@ extern u8 D_80105BFD[][2];
 
 /* Proposed Stg_step_node_pair5_sequence: D_80105C34 slot 2 uses D_80105BFD
  * durations and D_80105BE0 cells for a five-frame update of four even bytes in row 0,
- * node sublist 0, pair 5, through func_8002DC84/func_8002DD1C/func_8002DE04.
+ * node sublist 0, pair 5, through func_8002DC84/Table_copy_row8/func_8002DE04.
  * The family has copies in st02 and st17. */
 void func_801039C4(StgRec *rec) {
     u8 uv[8];
@@ -653,7 +653,7 @@ void func_801039C4(StgRec *rec) {
     s32 cell_base;
 
     func_8002DC84(hdr, rec->f1C, 0, 5);
-    func_8002DD1C(uv, hdr[2], 0);
+    Table_copy_row8(uv, hdr[2], 0);
     rec->f0C++;
     if (rec->f0C == D_80105BFD[rec->f0D][0]) {
         rec->f0D++;
@@ -673,7 +673,7 @@ void func_801039C4(StgRec *rec) {
 extern u8 D_80105C09[];
 /* Proposed Stg_step_node_pair6_sequence: D_80105C34 slot 3 uses D_80105C09
  * durations and D_80105BE0 cells for a nine-frame update of four even bytes in row 0,
- * node sublist 0, pair 6, through func_8002DC84/func_8002DD1C/func_8002DE04.
+ * node sublist 0, pair 6, through func_8002DC84/Table_copy_row8/func_8002DE04.
  * The family has copies in st02 and st17. */
 void func_80103AA4(StgRec *r) {
     u8 uv[8];
@@ -682,7 +682,7 @@ void func_80103AA4(StgRec *r) {
     u8 cell_base; /* narrow on purpose: widening it to s32/u32 changes 6 lines and shrinks the function from 224 to 220 bytes (the move/addiu pair before the tile stores goes; as st17:func_80114AA0) */
 
     func_8002DC84(hdr, r->f1C, 0, 6);
-    func_8002DD1C(uv, hdr[2], 0);
+    Table_copy_row8(uv, hdr[2], 0);
     count = r->f0C + 1;
     r->f0C = count;
     if ((s8)count == D_80105C09[r->f0D * 2]) {
@@ -704,7 +704,7 @@ extern u8 D_80105C1D[];
 extern u8 D_80105C1C[];
 /* Proposed Stg_step_node_pair7_sequence: D_80105C34 slot 4 steps twelve frames
  * from D_80105C1C/1D on a six-column sheet, updating coordinate bytes in rows 0 and 1,
- * node sublist 0, pair 7, through func_8002DC84/func_8002DD1C/func_8002DE04.
+ * node sublist 0, pair 7, through func_8002DC84/Table_copy_row8/func_8002DE04.
  * The family has copies in st02 and st17. */
 void func_80103B84(StgRec *r) {
     s32 hdr[4];
@@ -725,7 +725,7 @@ void func_80103B84(StgRec *r) {
     cell_u = (D_80105C1C[r->f0D * 2] % 6) * 0x28;
     cell_v = (D_80105C1C[r->f0D * 2] / 6) * 0x28;
     func_8002DC84(hdr, r->f1C, 0, 7);
-    func_8002DD1C(uv, hdr[2], 0);
+    Table_copy_row8(uv, hdr[2], 0);
     uv[0] = cell_u + 0x23;
     uv[2] = cell_u + 0x26;
     uv[4] = cell_u + 4;
@@ -735,7 +735,7 @@ void func_80103B84(StgRec *r) {
     uv[5] = cell_v + 0x54;
     uv[7] = cell_v + 0x67;
     func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)hdr[2]), 0, (s32 *)uv);
-    func_8002DD1C(uv, hdr[2], 1);
+    Table_copy_row8(uv, hdr[2], 1);
     uv[0] = cell_u + 0x20;
     uv[2] = cell_u + 0x23;
     uv[4] = cell_u + 7;

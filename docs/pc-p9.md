@@ -722,7 +722,7 @@ phase decides the count.
 *Where the time is (robot, passes 7450-10449, ticks a pass, Redux - PC).* The game
 threads (`func_80012C80`): +8 (the scene's tail), -19 (quiet), **+41** (the
 fight). Callees the model does not charge: `func_8001A110` 2.4-3.0,
-`func_80053B40` 0.7-3.5, `Cd_supervise` 0.4-0.9, `func_800178FC` 0.4, the loop
+`Moji_run_windows` 0.7-3.5, `Cd_supervise` 0.4-0.9, `func_800178FC` 0.4, the loop
 head 0.3. The final `DrawSync(0)` waits under 0.2 ticks on both sides: Redux's
 software GPU does not hold the CPU, so the missing cost is not GPU draw time. It
 is the game's own CPU work under Redux's interpreter timing, which the threads
@@ -885,7 +885,7 @@ area 5 card after the six Continue presses. PC: `tools/pc/frametrace_pc.py` on t
 `redux/frame_probe.lua`'s pass trace, `-interpreter`, SCPH-7001: `r-c5/redux.trace` (frame indices); `r-c5h/`, `r-c5i/` and `r-c5s/`
 are the same run with the cycle counter (`cyc=`) and scratch probe records (the Lua probe edits are reverted; their outputs are kept):
 `S` = Redux's PC sampled at each vblank (its first `S` of a frame is the vblank's cycle), `H0`/`H1` around `Stage_idx_hed_init`'s
-search, `H2`..`H4` around the lighting loop (`H3 n= sk=`: one record per `func_8003A918` call, primitives and skipped ones), `H6` the
+search, `H2`..`H4` around the lighting loop (`H3 n= sk=`: one record per `Light_bake_item_faces` call, primitives and skipped ones), `H6` the
 mask loop's start. Apple Market: `pc-amb.trace`, `r-amb/`, `r-ambh/`, `r-ambi/`. Each record belongs to the pass of the `T` line
 before it. Every figure below was re-extracted from these files in m7-cdphase1fix unless it says "not retained".
 
@@ -929,7 +929,7 @@ set-up branch (it runs when the stage's sound bank changes):
 | segment (Redux cycles; `r-*i/redux.trace`) | Clozer area 5 | Apple Market | operations |
 |---|---|---|---|
 | `Stage_idx_hed_init`'s IDX x HED search (`H0` to `H1`) | 1,431,973 | 102,526 | 2,048 IDX records; 37,270 / 1,638 HED compares (not retained) |
-| `Light_stage_models` lighting, `func_8003A918` per item (`H2` to `H4`) | 6,572,930 | 4,372,295 | 2,302 / 1,628 calls; 11,996 / 7,956 lit and 5,456 / 4,306 skipped primitives (the late `H3` records) |
+| `Light_stage_models` lighting, `Light_bake_item_faces` per item (`H2` to `H4`) | 6,572,930 | 4,372,295 | 2,302 / 1,628 calls; 11,996 / 7,956 lit and 5,456 / 4,306 skipped primitives (the late `H3` records) |
 | `func_80017944`'s mask loop and the pass's end (`H6` to the next `D a0=0`) | 187,922 | 219,422 | 4,026 / 2,440 zero and 4,166 / 5,752 nonzero halfwords (not retained) |
 The call and primitive counts are Redux's, summed from the `H3` records after frame 12000
 (`awk '$1=="H3"{split($2,n,"=");split($3,s,"=");split($4,f,"="); if(f[2]>12000){c++;N+=n[2];S+=s[2]}} END{print c,N-S,S}'`); the
@@ -940,7 +940,7 @@ accepted vblank deviation. Apple Market's set-up is shorter (8 vblanks; ReadN 61
 first `S` of frame 12275 to `CdControlB a0=6`, 232,806 cycles) and its finish 12 lands on the same pass either way.
 
 **The fix measured, then reverted.** Commit f2b7659f5 (reverted by a6e5d26ce) charged the set-up at `PC_HOOK` sites: per IDX record
-21.0 cycles, per HED compare 37.2, per `func_8003A918` call 110, per skipped primitive 24, per lit primitive 515 (`OuterProduct0`,
+21.0 cycles, per HED compare 37.2, per `Light_bake_item_faces` call 110, per skipped primitive 24, per lit primitive 515 (`OuterProduct0`,
 `VectorNormal`, `NormalColorCol`), per zero / nonzero halfword of the mask loop 12.6 / 32.5 (fitted on the two cards; each segment's
 total within 3 ticks of Redux's: Clozer 2,173 model ticks against 2,177.2, Apple Market 1,249 against 1,247.5; the commit's `pc_cdtest`
 case held both, rerun by building f2b7659f5). PS1 code unchanged (`make check` green). With it, PC traces (`pc-clozer5-fix.trace`,

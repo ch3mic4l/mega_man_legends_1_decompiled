@@ -2,7 +2,7 @@
 /* Equivalence test of the FUNCTIONAL `Contact_test_object` (src/main/game_800485E4.c, include/actorhit.h): the contact test of the target actor record against an object. The
  * expectation comes from the original asm, read instruction by instruction (Contact_test_object.s of the matching build's split):
  *
- *   - fp = (s8)t[0x74] is kept for the end; func_800536B0(obj, object_pos, object_prev, arg) (the production C, run for real) sets the two vectors from the object record; func_8004B3C0 (+0x78 word of the target, a vector address or 0) writes the three
+ *   - fp = (s8)t[0x74] is kept for the end; Contact_read_part_positions(obj, object_pos, object_prev, arg) (the production C, run for real) sets the two vectors from the object record; func_8004B3C0 (+0x78 word of the target, a vector address or 0) writes the three
  *     scratchpad words 0x124..0x12C; the flip is (func_8002FE74(t[1]) == 0) << 15; the probe Contact_probe_floor(t, o, object_pos, flag, flip) decides the branch;
  *   - probe 0: nothing held (byte +0x76 zero) or held by another id (+0xC0 != obj2) returns 0; else the object's displacement (halfwords o+0x44/46/48, sign-extended) is turned by
  *     RotMatrixYXZ of the relative angles (flag 0: o+0x54.. minus t+0x54.., plus t+0x114.. for a class-zero target (t[1] == 0); flag 1: only for t[1] == 0, the angles t+0x114..) and
@@ -91,7 +91,7 @@ typedef struct {
     u32 obj2, val;
     s32 arg, flag;
     s32 pr[2];         /* what the probe returns, first and second call */
-    s32 object_pos[4], object_prev[4];  /* the object's current / previous position when arg < 0 (what func_800536B0 then returns) */
+    s32 object_pos[4], object_prev[4];  /* the object's current / previous position when arg < 0 (what Contact_read_part_positions then returns) */
     s32 cur1[4];       /* Contact_carry_position's new cur (cur1_w) */
     int cur1_w;
     s32 cur2[4];       /* Contact_push_out's new cur (cur2_w) */
@@ -268,7 +268,7 @@ static void snap_arrays(Call *c, int mask) {
         return;
     }
     if ((mask & SN_V1) && role[R_V1]) {
-        memcpy(c->object_pos, role[R_V1], 12); /* the fourth word is not set when the table form of func_800536B0 ran */
+        memcpy(c->object_pos, role[R_V1], 12); /* the fourth word is not set when the table form of Contact_read_part_positions ran */
     }
     if ((mask & SN_V2) && role[R_V2]) {
         memcpy(c->object_prev, role[R_V2], 12);
@@ -536,7 +536,7 @@ static s32 model(const Case *cs) {
 
     memset(object_pos, 0, sizeof(object_pos));
     fp = (s8)rb(s2 + 0x74);
-    func_800536B0(A_(s3), object_pos, object_prev, cs->arg); /* the production C, verified against the asm: runs for real */
+    Contact_read_part_positions(A_(s3), object_pos, object_prev, cs->arg); /* the production C, verified against the asm: runs for real */
     model_3c0(rd32(s2 + 0x78));
     s5 = ((flaw == F_FIVE ? ((rb(s2 + 1) & 0x10) == 0) : (cls_of(rb(s2 + 1)) == 0)) ? 1u : 0u) << 15;
     if (flaw == F_FLIP_INV) {
@@ -749,7 +749,7 @@ static void setup(const Lit *l) {
     for (i = 0; i < l->npre; i++) {
         apply_st(ps1ram, g_scratch, cs, &l->pre[i]);
     }
-    if (cs->arg < 0) { /* func_800536B0 copies the object's current and previous positions: object_pos and object_prev come from them */
+    if (cs->arg < 0) { /* Contact_read_part_positions copies the object's current and previous positions: object_pos and object_prev come from them */
         memcpy(ps1ram + cs->o + 0x1C, cs->object_pos, 16);
         memcpy(ps1ram + cs->o + 0x34, cs->object_prev, 16);
     }

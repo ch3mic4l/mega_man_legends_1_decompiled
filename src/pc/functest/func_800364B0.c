@@ -8,12 +8,12 @@
  *     sp18 := sp18 * 25 >> 10; B+0/2/4 += sp18 (halfwords wrap); func_80049C54(B, B, D_80097D0C, 0xFFFF) nonzero clears B+7 and returns 0; sp20 += sp18 >> 1 (signed halfwords);
  *     func_80049C54(sp20, sp20, D_80097D0C, 0xFFFF) nonzero clears B+7 and returns 0; B+0xE -= 1, zero clears B+7 and returns 0; B + 0/2/4 within 100 of the player (u16 (new - player + 0x64)
  *     below 0xC8 per axis, x then y then z; a miss returns 0 with B+7 and the moved position kept); then, with the scratchpad byte 0x75 == 2, func_8001A008(0x9C, 0, 0);
- *     B+7 := 2, B+0xE := ROW[kind][1], return func_8005EBD4() < 1;
- *   - B+7 == 2: func_8005EBD4() > 0 (signed halfword D_800BBD96): B+0xE := 0, B+7 := 0, return 0; else func_8005D4C0() (D_800BBD84 := 1), func_80030628(O, P, nines, sp30,
+ *     B+7 := 2, B+0xE := ROW[kind][1], return Player_get_camouflage_timer() < 1;
+ *   - B+7 == 2: Player_get_camouflage_timer() > 0 (signed halfword Player_camouflage_timer): B+0xE := 0, B+7 := 0, return 0; else func_8005D4C0() (D_800BBD84 := 1), func_80030628(O, P, nines, sp30,
  *     (s16) arg2); bit 4 of its result set: B+0xE -= 1, zero clears B+7 and returns 0, else returns 1; bit 4 clear: B+0xE := ROW[kind][1], return 1;
  *   - any other B+7 (0, 3..255): func_80030628(O, P, zeros, sp30, (s16) arg2) with bit 4 set returns 0; else B+7 := 1, B+0 := O+0x14, B+2 := O+0x16 + ((signed byte B+0xF) << 4),
  *     B+4 := O+0x18, B+8/A/C := the player's position - B+0/2/4, B+0xE := ROW[kind][0], return 0.
- * The callees func_8001A008 (the queue record at D_80098938), func_8005EBD4 and func_8005D4C0 run for real (production C); VectorNormalS is the real HLE. func_80030628 and
+ * The callees func_8001A008 (the queue record at D_80098938), Player_get_camouflage_timer and func_8005D4C0 run for real (production C); VectorNormalS is the real HLE. func_80030628 and
  * Math_steer_direction (asm) and func_80049C54 (tested in its own file) are replaced through the hooks of wraps.h by recording doubles: **test doubles, not the production callees**.
  * The answers are the case's script (the probe's two answers, func_80030628's result); Math_steer_direction's output is the case's fixed vector or a formula of its inputs
  * (c0 + d0, c1 - d1, c2 ^ d2), so the steering argument and the direction are observed. What each double records at its entry: the pointers (as offsets into ps1ram, 0xFFFFFFFF for a
@@ -22,7 +22,7 @@
  * velocity); all compared with the model's and the literal rows'. A double may also store into the record when it returns (the case's script: the position halfwords, the state,
  * the timer or the height byte), at the same point of the model; the expected images and the literal rows include those stores.
  * The places of the record and of the actor record are parameters of the case (BLK, BLK_B, and the two that overlap the helpers' storage: BLK_FLAG, where the timer byte is the
- * flag byte D_800BBD84, and BLK_V96, where the timer and height bytes are the halfword D_800BBD96).
+ * flag byte D_800BBD84, and BLK_V96, where the timer and height bytes are the halfword Player_camouflage_timer).
  * Two independent expectations: (1) the literal rows (hand-derived: the changes to the pre-image, the answer and the calls; no model; 65 rows); (2) `model()`, the asm's sequence
  * on a shadow image of the windows, in the asm's access order (each load and store of the record at the point the asm makes it, around the helper calls too). The model is checked
  * against every row; the C against both. ALL of ps1ram and ALL of the scratchpad are compared after every call (sf_diff, with its stray-byte controls). FLAW_MAX flawed models (one
@@ -58,7 +58,7 @@
 #define BLK_B 0x000CC000u               /* a second plain place for the record */
 #define OBJ_B 0x000CE000u               /* and for the actor record */
 #define BLK_FLAG (FL84 - 0xEu)          /* the record's timer byte (+0xE) is the flag byte func_8005D4C0 stores 1 into */
-#define BLK_V96 (V96 - 0xEu)            /* the record's timer and height bytes (+0xE, +0xF) are the halfword func_8005EBD4 reads */
+#define BLK_V96 (V96 - 0xEu)            /* the record's timer and height bytes (+0xE, +0xF) are the halfword Player_get_camouflage_timer reads */
 #define FLAW_MAX 50
 
 /* ---- the case ---- */
@@ -1109,7 +1109,7 @@ static void build_rows(void) {
     r->n30 = 1;
     r->a30 = 0;
     r->c30 = -0x8000;
-    /* the aligned overlap of the review: the record's timer byte (+0xE) is the flag byte D_800BBD84. State 2, the answer D_800BBD96 not above 0, the probe result with bit 4 set.
+    /* the aligned overlap of the review: the record's timer byte (+0xE) is the flag byte D_800BBD84. State 2, the answer Player_camouflage_timer not above 0, the probe result with bit 4 set.
      * func_8005D4C0 stores 1 into the flag, that is, into the timer, BEFORE func_80030628 is called (the double sees timer 1 and flag 1); the timer is read after the call and
      * counted down: 1 - 1 = 0 clears the state and the answer is 0, whatever the timer was before (5 here). A function that read the timer before the helper would count 5 down
      * to 4 and return 1. */
