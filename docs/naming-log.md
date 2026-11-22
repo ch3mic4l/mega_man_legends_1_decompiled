@@ -8547,3 +8547,4 @@ The lane report records all 90 prior proposals, linked trials, and candidates he
   `Stg_spawn_burst_square_and_finish`: its own body calls `Stg_fx_spawn_radial_burst` 16 times on a square of 0x3E steps.
 - Comments of all three copies and the stale-tail comments in st13 and st14 now name the actual callee.
 - m7-stgsingle12 r1 named the two st05 intro actor spawn cues at 80103660 and 801036C8 from D_8012F3B8 and the linked spawn records.
+- m7-stgsingle12 r1 named `st0b:func_8010255C` as `St0b_finish_scene_and_request_boat_shop`. D_8011A2E8[3] via func_80102234 waits for the CD cue, restores the player and requests st0d entry 2 at (0x708,-0x81,-0x28).
