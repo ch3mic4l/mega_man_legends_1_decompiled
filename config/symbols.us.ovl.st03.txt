@@ -189,3 +189,4 @@ Stg_hoverer_run = 0x80112B18; // type:func
 Stg_hoverer_step = 0x801129E8; // type:func
 Stg_hoverer_idle = 0x80112448; // type:func
 Stg_hoverer_chase_player = 0x801125F8; // type:func
+St03_flag_1FF_set_with_flags_7E2_7E8_unless_held = 0x80101704; // type:func
