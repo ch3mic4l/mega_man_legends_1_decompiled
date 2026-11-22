@@ -35,7 +35,7 @@
 #include <string.h>
 
 void st03__Stg_hoverer_chase_player(StgRec *rec);
-void st05__func_8012478C(StgRec *rec);
+void st05__Stg_hoverer_chase_player(StgRec *rec);
 void st0e__func_8010714C(StgRec *rec);
 void st14__func_801115E0(StgRec *rec);
 void st1a__func_80120950(StgRec *rec);
@@ -370,7 +370,7 @@ void functest_st03_Stg_hoverer_chase_player(void) {
 
         snprintf(name, sizeof name, "case %u", i);
         FT_CHECK(run_case(name, "st03 Stg_hoverer_chase_player", st03__Stg_hoverer_chase_player, FTG_ST03_2324, 0x7000u + i * 7u, i, seen));
-        FT_CHECK(run_case(name, "st05 func_8012478C", st05__func_8012478C, FTG_ST05_44B8, 0x9000u + i * 11u, i, NULL));
+        FT_CHECK(run_case(name, "st05 Stg_hoverer_chase_player", st05__Stg_hoverer_chase_player, FTG_ST05_44B8, 0x9000u + i * 11u, i, NULL));
         FT_CHECK(run_case(name, "st0e func_8010714C", st0e__func_8010714C, FTG_ST0E_6E78, 0xB000u + i * 13u, i, NULL));
     }
     for (f = 1; f <= NFLAW; f++) {

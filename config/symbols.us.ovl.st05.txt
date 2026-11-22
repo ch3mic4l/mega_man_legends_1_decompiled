@@ -333,3 +333,4 @@ Stg_route_actor_request_stage_change = 0x8012356C; // type:func
 Stg_hoverer_run = 0x80124CAC; // type:func
 Stg_hoverer_step = 0x80124B7C; // type:func
 Stg_hoverer_idle = 0x801245DC; // type:func
+Stg_hoverer_chase_player = 0x8012478C; // type:func

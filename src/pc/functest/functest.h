@@ -441,7 +441,7 @@ void functest_st08_Stg_route_check_entry(void);
 void functest_st05_Stg_route_update_speed(void);
 void functest_st06_Stg_route_update_speed(void);
 void functest_st08_Stg_route_update_speed(void);
-void functest_st05_func_8012478C(void);
+void functest_st05_Stg_hoverer_chase_player(void);
 void functest_st05_Stg_route_check_separation(void);
 void functest_st06_Stg_route_check_separation(void);
 void functest_st08_Stg_route_check_separation(void);

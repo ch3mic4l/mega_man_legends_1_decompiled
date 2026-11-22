@@ -429,7 +429,7 @@ static const struct {
     {"st05_Stg_route_update_speed", functest_st05_Stg_route_update_speed},
     {"st06_Stg_route_update_speed", functest_st06_Stg_route_update_speed},
     {"st08_Stg_route_update_speed", functest_st08_Stg_route_update_speed},
-    {"st05_func_8012478C", functest_st05_func_8012478C},
+    {"st05_Stg_hoverer_chase_player", functest_st05_Stg_hoverer_chase_player},
     {"st05_Stg_route_check_separation", functest_st05_Stg_route_check_separation},
     {"st06_Stg_route_check_separation", functest_st06_Stg_route_check_separation},
     {"st08_Stg_route_check_separation", functest_st08_Stg_route_check_separation},
