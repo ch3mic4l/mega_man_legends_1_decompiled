@@ -8798,3 +8798,23 @@ Clarified comments and locals in the Lake Ruins pickup callback and Flutter faci
 dialogue. Separate overlay commits verified the typed forms against the original
 linked bytes. The [Names table](naming.md#names) records the callers and dispatch
 entries. The lane report records the proposal and claim holds and the shared families.
+
+## m7-fnname6 r1
+Main still has 31 FUNCTIONAL functions named `func_` (16,408 B). Every one already has its comment and readable
+locals and parameters from earlier passes, so only the function names were left to do. A rename of a FUNCTIONAL
+function also edits its functest, its `src/pc/functest/main.c` and `functest.h` rows and its `tools/pc/configure_pc.py`
+entries. Every such rename therefore reaches three open claim rows: decomp m7-mainr1 r1 (still open on master;
+m7-claimsweep1 released it on swfix only), lane3 m7-segroute3 r1 (`src/pc/functest/`, "done, in review") and lane4
+m7-stgsingle15 r1 (`src/pc/functest/main.c`, `wraps.c`, "in progress").
+
+A dry run checked each name in a scratch worktree: the rename was committed there and then `tools/namepreflight.py`
+was run over it. All 28 proposals (the 23 that m7-fnname5 left as proposals, plus 5 new ones) came out UNRELEASED,
+with between 7 claim rows (`func_80067E6C`) and 536 (`func_8002C8CC`). So no rename landed. The 23 earlier proposal
+rows are unchanged. Five new rows in the Names table are proposals: `Pool_apply_flags` (`func_8002EE90`, replacing
+m7-fnname1's `Actor_pools_apply_flags`), `Shadow_queue_actor` (`func_8002C8CC`, m7-fnname3's proposal),
+`Score_records_init` (`func_80067E6C`: the records are score records, because `Moji_cmd_CE_name_entry` writes names
+into them and the st05 trials count in them), `Contact_reflect_speed` (`func_8004AC8C`) and `Contact_move_actor`
+(`func_8004B414`, the actor twin of `Contact_move_effect`). The task report lists the rows that block each name.
+
+`func_8004AC8C` still has no behaviour comment in its code. Its file, `game_800485E4.c`, sits under the open row of
+lane1's m7-stgsingle8 r1, so its Names-table row carries the behaviour for now.
