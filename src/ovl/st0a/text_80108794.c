@@ -1615,25 +1615,26 @@ void Stg_shooter_fire(StgRec *rec) {
 
 
 /* State handler: while any bit of mask 0x14 of f36A is set and f36E is below 0x3C, f320.vy is turned towards the player (func_80031BEC, step 0x10)
- * and Stg_track_player_pitch is called. Then the countdown f36E counts down by one; at 0 f09 becomes 1 if the byte at 0x36D is not 0, else 0x36D = 3, 0x36C = 0x3C and f09 = 0. */
-void func_8010B374(StgRec *r) {
-    u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
+ * and Stg_track_player_pitch is called. Then the countdown f36E counts down by one; at 0 f09 becomes 1 if the byte at 0x36D is not 0, else 0x36D = 3, 0x36C = 0x3C and f09 = 0.
+ * The same function as st0c's Stg_shooter_wait_next_shot (identical asm: tools/families.py). */
+void Stg_shooter_wait_next_shot(StgRec *rec) {
+    u8 *sub = (u8 *)rec + 0x308; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    if ((r->f36A & 0x14) && (r->f36E < 0x3C)) {
-        s32 base = r->f56 + r->f320.vy; /* a local: the inline sum masked loads the halfwords unsigned (lhu) */
-        s32 turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, base & 0xFFF, 0x10);
-        r->f320.vy = (r->f320.vy + turn) & 0xFFF;
-        Stg_track_player_pitch(r);
+    if ((rec->f36A & 0x14) && (rec->f36E < 0x3C)) {
+        s32 base = rec->f56 + rec->f320.vy; /* a local: the inline sum masked loads the halfwords unsigned (lhu) */
+        s32 turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, base & 0xFFF, 0x10);
+        rec->f320.vy = (rec->f320.vy + turn) & 0xFFF;
+        Stg_track_player_pitch(rec);
     }
-    if (sub[0x66] == 0) { /* PS1-layout: f36E through the +0x308 base; r->f36E here and at the decrement costs 2 lines / 20 (lbu/sb 0x36e(s0) for 0x66(s1); m7-rul28a r2) */
+    if (sub[0x66] == 0) { /* PS1-layout: f36E through the +0x308 base; rec->f36E here and at the decrement costs 2 lines / 20 (lbu/sb 0x36e(s0) for 0x66(s1); m7-rul28a r2) */
         if (*(s8 *)(sub + 0x65) != 0) { /* PS1-layout */
-            r->f09 = 1;
+            rec->f09 = 1;
             return;
         }
         sub[0x65] = 3; /* PS1-layout */
         sub[0x64] = 0x3C; /* PS1-layout */
-        r->f09 = 0;
+        rec->f09 = 0;
         return;
     }
     sub[0x66] = sub[0x66] - 1; /* PS1-layout: f36E, see the test above */
