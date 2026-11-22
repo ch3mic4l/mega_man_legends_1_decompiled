@@ -170,7 +170,7 @@ s32 func_80109748(StgRec *arg0);
 void func_801096CC(StgRec *arg0, u32 arg1);
 void func_80109800(StgRec *arg0, u32 arg1);
 void func_8010988C(StgRec *arg0, s32 arg1);
-s32 func_801098FC(StgRec *r);
+s32 Stg_walker_check_player_behind(StgRec *r);
 void func_8001E3F0(s32);
 s32 func_80030254(u8 *, StgRec *);
 void func_800322A8(u8 *, s32, s32);
@@ -210,7 +210,7 @@ void Stg_walker_step(StgRec *obj) {
         obj->f09 += 1;
         /* fallthrough */
     case 1:
-        if (!(func_801098FC(obj) & 0xFF)) {
+        if (!(Stg_walker_check_player_behind(obj) & 0xFF)) {
             return;
         }
         if (sub->dist < 0x12C) {
@@ -270,7 +270,7 @@ void Stg_walker_step(StgRec *obj) {
         }
         break;
     case 11:
-        if (!(func_801098FC(obj) & 0xFF)) {
+        if (!(Stg_walker_check_player_behind(obj) & 0xFF)) {
             break;
         }
     case 15:
@@ -625,7 +625,7 @@ extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own sy
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
 /* When the word at 0x350 is (unsigned) below 0x64: the position at 0xC4 = the position at 0x180; D_800B5274 = *D_800B51C4; builds hit_params = {2, 9, 4}; calls func_80030418(r, Player_work, hit_params, hit_result). When its result has mask 0x10 the function returns 1; otherwise pos = pos2, the 16 bytes at 0x1C = the 16 bytes at 0x34, and then: when the byte at 0xAC is nonzero, func_800322A8(r, 0, 0) and f0B = 0; otherwise f0B++ and, when it reaches 0x3D, func_800322A8(r, 1, 0), f09 = 0x14, the halfword at 0x34A = (f56 + 0x800) & 0xFFF. Returns 0 on that path. Returns 1 when the word at 0x350 is (unsigned) 0x64 or more. */
-s32 func_801098FC(StgRec *r) {
+s32 Stg_walker_check_player_behind(StgRec *r) {
     s32 hit_result[4];
     s16 hit_params[3];
     /* NEEDED (formlint plain variants): local n: u8 -> u32: 3 differing lines, size 368 -> 364 B.

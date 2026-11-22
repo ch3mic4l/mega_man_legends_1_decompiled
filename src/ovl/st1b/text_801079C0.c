@@ -51,7 +51,7 @@ void Stg_walker_step(StgRec *obj) {
         obj->f09 += 1;
         /* fallthrough */
     case 1:
-        if (!(func_80108654(obj) & 0xFF)) {
+        if (!(Stg_walker_check_player_behind(obj) & 0xFF)) {
             return;
         }
         if (sub->dist < 0x12C) {
@@ -111,7 +111,7 @@ void Stg_walker_step(StgRec *obj) {
         }
         break;
     case 11:
-        if (!(func_80108654(obj) & 0xFF)) {
+        if (!(Stg_walker_check_player_behind(obj) & 0xFF)) {
             break;
         }
     case 15:
@@ -468,7 +468,7 @@ void func_801085E4(StgRec *obj, s32 advance) {
 }
 
 /* If the word at +0x350 < 0x64: the 6 bytes at +0xC4 = the 6 bytes at +0x180; D_800B5274 = the 6 bytes at D_800B51C4; hit_params = {2, 9, 4}. If func_80030418(rec, player, hit_params, hit_result) mask 0x10 is clear: pos = pos2; the 16 bytes at +0x1C = the 16 bytes at +0x34; if the byte at +0xAC != 0: func_800322A8(rec, 0, 0), f0B = 0; else f0B++ and, if f0B >= 0x3D: func_800322A8(rec, 1, 0), f09 = 0x14, the halfword at +0x34A = (f56 + 0x800) & 0xFFF. Returns 0 in that case, otherwise 1 (also when the word at +0x350 >= 0x64). */
-s32 func_80108654(StgRec *r) {
+s32 Stg_walker_check_player_behind(StgRec *r) {
     s32 hit_result[4];
     s16 hit_params[3];
     /* NEEDED (formlint plain variants): local n: u8 -> u32: 3 differing lines, size 368 -> 364 B.

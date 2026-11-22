@@ -174,3 +174,4 @@ Stg_walker_slide_on_player_heading = 0x80107FB4; // type:func
 Stg_walker_appear_at_player = 0x801081E0; // type:func
 Flutter_restore_talk_actor_heading = 0x80109358; // type:func
 Stg_route_actor_request_stage_change = 0x8010A074; // type:func
+Stg_walker_check_player_behind = 0x80108654; // type:func

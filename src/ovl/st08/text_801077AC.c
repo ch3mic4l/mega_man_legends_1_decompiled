@@ -889,7 +889,7 @@ s32 func_801093EC(StgRec *arg0);
 void func_80109370(StgRec *arg0, u32 arg1);
 void func_801094A4(StgRec *arg0, u32 arg1);
 void func_80109530(StgRec *arg0, s32 arg1);
-s32 func_801095A0(StgRec *r);
+s32 Stg_walker_check_player_behind(StgRec *r);
 s32 func_8004B414(u8 *);
 s32 func_80030254(u8 *, StgRec *);
 
@@ -926,7 +926,7 @@ void Stg_walker_step(StgRec *obj) {
         obj->f09 += 1;
         /* fallthrough */
     case 1:
-        if (!(func_801095A0(obj) & 0xFF)) {
+        if (!(Stg_walker_check_player_behind(obj) & 0xFF)) {
             return;
         }
         if (sub->dist < 0x12C) {
@@ -986,7 +986,7 @@ void Stg_walker_step(StgRec *obj) {
         }
         break;
     case 11:
-        if (!(func_801095A0(obj) & 0xFF)) {
+        if (!(Stg_walker_check_player_behind(obj) & 0xFF)) {
             break;
         }
     case 15:
@@ -1322,7 +1322,7 @@ PS1_LAYOUT(StgWords4, 0x10);
 extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
 /* Returns 1 when the value at +0x350 is 0x64 or more, or func_80030418(rec, Player_work, {2, 9, 4}, out) returns a result with mask 0x10 set; returns 0 otherwise. When that value is below 0x64, before the call it copies the position at +0x180 to +0xC4 and the player position to D_800B5274. In the 0 case: pos = pos2, the 16 bytes at +0x34 are copied to +0x1C, then if the byte at +0xAC is non-zero func_800322A8(rec, 0, 0) and f0B = 0, else f0B++ and at 0x3D or more func_800322A8(rec, 1, 0), f09 = 0x14, the halfword at +0x34A = (f56 + 0x800) & 0xFFF. */
-s32 func_801095A0(StgRec *r) {
+s32 Stg_walker_check_player_behind(StgRec *r) {
     s32 outbuf[4];
     s16 spec[3];
     u8 n;

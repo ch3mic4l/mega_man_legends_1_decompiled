@@ -265,7 +265,7 @@ s32 func_8010F734(StgRec *rec);
 void func_8010F6B8(StgRec *rec, u32 bits);
 void func_8010F7EC(StgRec *rec, u32 bits);
 void func_8010F878(StgRec *rec, s32 go);
-s32 func_8010F8E8(StgRec *r);
+s32 Stg_walker_check_player_behind(StgRec *r);
 void func_8001E3F0(s32);
 s32 func_80030254(u8 *, StgRec *);
 s32 func_800302E4(u8 *, u8 *);
@@ -304,7 +304,7 @@ void Stg_walker_step(StgRec *obj) {
         obj->f09 += 1;
         /* fallthrough */
     case 1:
-        if (!(func_8010F8E8(obj) & 0xFF)) {
+        if (!(Stg_walker_check_player_behind(obj) & 0xFF)) {
             return;
         }
         if (sub->dist < 0x12C) {
@@ -364,7 +364,7 @@ void Stg_walker_step(StgRec *obj) {
         }
         break;
     case 11:
-        if (!(func_8010F8E8(obj) & 0xFF)) {
+        if (!(Stg_walker_check_player_behind(obj) & 0xFF)) {
             break;
         }
     case 15:
@@ -703,8 +703,11 @@ extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the 
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
 /* Returns 1 without effect when the word at +0x350 is 0x64 or more. Otherwise copies the vector at +0x180 to +0xC4 and D_800B51C4's vector to D_800B5274, and calls
  * func_80030418(rec, player, {2, 9, 4}, out); when mask 0x10 of its result is set, returns 1. Else: pos = pos2, a 16-byte block from +0x34 to +0x1C, and if fAC != 0:
- * func_800322A8(rec, 0, 0), f0B = 0; otherwise f0B++ and, when f0B is 0x3D or more, func_800322A8(rec, 1, 0), f09 = 0x14, the halfword at +0x34A = (f56 + 0x800) & 0xFFF. Returns 0. */
-s32 func_8010F8E8(StgRec *r) {
+ * func_800322A8(rec, 0, 0), f0B = 0; otherwise f0B++ and, when f0B is 0x3D or more, func_800322A8(rec, 1, 0), f09 = 0x14, the halfword at +0x34A = (f56 + 0x800) & 0xFFF. Returns 0.
+ * Mask 0x10 is a negative local Z of the player against the heading, the side behind the object (Offset_rotate_y moves forward along
+ * local -Z through RotMatrixY(heading); func_80030418 turns by 0x800 - heading): so Stg_walker_step (its sub-states 1 and 11) walks on
+ * while the player is behind and, with the player ahead, steps back to pos2 and after 0x3D frames turns half round. */
+s32 Stg_walker_check_player_behind(StgRec *r) {
     s32 out[4];
     s16 parm[3];
     u8 n;

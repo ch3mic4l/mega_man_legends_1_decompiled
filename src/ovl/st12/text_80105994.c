@@ -146,7 +146,7 @@ s32 func_80106474(StgRec *arg0);
 void func_801063F8(StgRec *arg0, u32 arg1);
 void func_8010652C(StgRec *arg0, u32 arg1);
 void func_801065B8(StgRec *arg0, s32 arg1);
-s32 func_80106628(StgRec *r);
+s32 Stg_walker_check_player_behind(StgRec *r);
 void func_8001E3F0(s32);
 s32 func_80030254(u8 *, StgRec *);
 void func_800322A8(u8 *, s32, s32);
@@ -186,7 +186,7 @@ void Stg_walker_step(StgRec *obj) {
         obj->f09 += 1;
         /* fallthrough */
     case 1:
-        if (!(func_80106628(obj) & 0xFF)) {
+        if (!(Stg_walker_check_player_behind(obj) & 0xFF)) {
             return;
         }
         if (sub->dist < 0x12C) {
@@ -246,7 +246,7 @@ void Stg_walker_step(StgRec *obj) {
         }
         break;
     case 11:
-        if (!(func_80106628(obj) & 0xFF)) {
+        if (!(Stg_walker_check_player_behind(obj) & 0xFF)) {
             break;
         }
     case 15:
@@ -614,7 +614,7 @@ s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
  * +0x34 to +0x1C; if the byte at +0xAC is nonzero it calls func_800322A8(r, 0, 0) and sets f0B to
  * 0; else it increments f0B and, once f0B >= 0x3D, calls func_800322A8(r, 1, 0), sets f09 to 0x14
  * and the halfword at +0x34A to (f56 + 0x800) & 0xFFF. Returns 0. */
-s32 func_80106628(StgRec *r) {
+s32 Stg_walker_check_player_behind(StgRec *r) {
     s32 hit_result[4];
     s16 hit_params[3];
     /* NEEDED (formlint plain variants): local n: u8 -> u32: 3 differing lines, size 368 -> 364 B.
