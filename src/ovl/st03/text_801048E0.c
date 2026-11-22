@@ -1551,13 +1551,10 @@ void Stg_roamer_rise_and_drop(StgRec *rec) {
     }
 }
 
-/* A step handler of a stage object that carries a child object (PS1-layout: the group at +0x348, the link to the child at +0x380), phase byte +0xA. Phase 0 clears +0xD and takes a
- * child from func_80031518 (none: mode +9 = 0xF, phase cleared, +0xD = 1, return); the child gets byte +0 = 1, +8 = 4, +2 = 6 and +3 = 0x80; the object gets animation +0xAC = 0x30,
- * the counter +0x34C = 0xF, +0x350 = 0, the bytes +0x10B and +0x10F = -1 and record flag 2, and falls into phase 1. Phase 1 counts down: while non-negative the heading +0x56 turns
- * toward the player (func_80031BEC, limit 0x40), the height +0x16 drops by 4 (+0x20 follows in fixed point) and the child is set to the object's position with y less 0x64; once
- * negative the child is reset (+8 = 0, +0x64 = the heading, +0x9C = 0x18, +0xA0 = 8), +0xC cleared, the counter 8 and phase 2. Phase 2 counts down, then (animation 0x11, counter 8)
- * phase 3 counts down while the height +0x16 grows by 8 a frame; when it ends the mode +9 is 0xF, the phase cleared, +0xD = 1 and record flag 2 cleared. */
-void func_801072F4(StgRec *obj) {
+/* Roaming actor behaviour f09 0x11 (st03 D_80116870 entry 17): takes a child from the pool (func_80031518; none: f09 0xF) and lifts
+ * it, rising 4 a frame for 15 frames while turning toward the player with the child 0x64 above, then throws it along the heading
+ * (child f08 0, f9C 0x18, fA0 8) and drops back 8 a frame; ends in f09 0xF with f0D = 1. */
+void Stg_roamer_throw_child(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 t;
 

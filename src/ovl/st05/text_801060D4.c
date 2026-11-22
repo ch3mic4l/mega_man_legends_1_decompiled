@@ -2345,11 +2345,11 @@ void Stg_roamer_rise_and_drop(StgRec *obj) {
     }
 }
 
-/* The same function as st03's func_801072F4 (identical asm: tools/families.py). */
-/* Allocates a linked record with func_80031518 and keeps its position relative to the actor
- * as the actor turns toward the player. Sets the linked record's heading from the actor
- * and advances the actor's own position and animation. */
-void func_80109F84(StgRec *obj) {
+/* The same function as st03's Stg_roamer_throw_child (identical asm: tools/families.py). */
+/* Roaming actor behaviour f09 0x11 (st05 D_80130A50 entry 17): takes a child from the pool (func_80031518; none: f09 0xF) and lifts
+ * it, rising 4 a frame for 15 frames while turning toward the player with the child 0x64 above, then throws it along the heading
+ * (child f08 0, f9C 0x18, fA0 8) and drops back 8 a frame; ends in f09 0xF with f0D = 1. */
+void Stg_roamer_throw_child(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 countdown;
 

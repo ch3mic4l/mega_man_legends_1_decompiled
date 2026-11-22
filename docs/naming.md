@@ -5518,3 +5518,5 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st05 0x80109D44` | `Stg_roamer_rest` (was `func_80109D44`) | func | m7-stgpair3 r1: as the st03 row (identical 300 B asm) |
 | `st03 0x801071F4` | `Stg_roamer_rise_and_drop` (was `func_801071F4`) | func | m7-stgpair3 r1: behaviour: entry 16 (the m7-card-t9zb row "keeps its name" stands as history): phase 1 rises 4 a frame for 8 frames, phase 4 drops 8 a frame for 8 frames, shown then hidden (f00 mask 0x02) |
 | `st05 0x80109E84` | `Stg_roamer_rise_and_drop` (was `func_80109E84`) | func | m7-stgpair3 r1: as the st03 row (identical 256 B asm) |
+| `st03 0x801072F4` | `Stg_roamer_throw_child` (was `func_801072F4`) | func | m7-stgpair3 r1: behaviour: entry 17: takes a pool child (func_80031518), lifts it while turning to the player, then sends it off along the heading (f9C 0x18, fA0 8) and drops back |
+| `st05 0x80109F84` | `Stg_roamer_throw_child` (was `func_80109F84`) | func | m7-stgpair3 r1: as the st03 row (identical 664 B asm) |

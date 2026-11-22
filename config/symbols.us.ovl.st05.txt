@@ -217,3 +217,4 @@ Stg_roamer_hop_back = 0x8010984C; // type:func
 Stg_roamer_jump_off_ledge = 0x80109AE4; // type:func
 Stg_roamer_rest = 0x80109D44; // type:func
 Stg_roamer_rise_and_drop = 0x80109E84; // type:func
+Stg_roamer_throw_child = 0x80109F84; // type:func
