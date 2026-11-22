@@ -1720,6 +1720,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle15 r1: st1a `src/ovl/st1a/text_80105278.c` 80105F88 and 80106018, st1a `src/ovl/st1a/text.c` 801031C8, and st17 `src/ovl/st17/text.c` 80100D2C | dropped: proposals pending byte-identical typed forms |
 | lane4 | m7-stgsingle15 r1: stage 17 group 0B script selector 8010A168 in `src/ovl/st17/text_80109334.c` and its symbol row | in progress |
 | lane4 | m7-stgsingle15 r1: redundant declaration of the Main Gate opening cue at 80101954 in `include/ovl/st1a_decls.h` | in progress |
+| decomp | m7-stgsingle20 r1: naming pass on st05 single-copy (one-overlay) address-named MATCHING functions no other lane claims by address, in src/ovl/st05/text.c, text_8010AECC.c, text_8010C8A0.c, text_80110214.c, text_80113E6C.c, text_80116F7C.c, text_8011A194.c, text_8012AB24.c, text_8012B314.c and text_8012BD2C.c, with their declarations in other st05 files, config/symbols.us.ovl.st05.txt rows and docs/naming.md rows (text_801060D4.c left to lane1's open m7-stgsingle18) | in progress |
 
 ## Coordination point: `game_80037534.c`
 
