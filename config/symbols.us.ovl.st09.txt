@@ -144,3 +144,4 @@ Stg_ground_obj_mode5_start = 0x8010F05C; // type:func
 Stg_ground_obj_mode2_repeat = 0x8010ED90; // type:func
 Stg_ground_obj_mode3_count_down = 0x8010EEB0; // type:func
 Stg_ground_obj_mode3_start = 0x8010EE7C; // type:func
+Stg_ground_obj_mode7_release = 0x8010F8B4; // type:func

@@ -6193,3 +6193,6 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st09 0x8010EE7C` | `Stg_ground_obj_mode3_start` (was `func_8010EE7C`) | func | m7-stgpair4 r1: behaviour: f09 step 0 of mode 3 (st09 D_8011E128[0]): fAC 5, sub flag 2, sub.f4 = (+0x34A & 0x1F) + 0x1E, f09 + 1 |
 | `st13 0x8010F9D0` | `Stg_ground_obj_mode3_start` (was `func_8010F9D0`) | func | m7-stgpair4 r1: as the st09 row (identical 52 B asm) |
 | `st1a 0x8010F0A4` | `Stg_ground_obj_mode3_start` (was `func_8010F0A4`) | func | m7-stgpair4 r1: as the st09 row (identical 52 B asm) |
+| `st09 0x8010F8B4` | `Stg_ground_obj_mode7_release` (was `func_8010F8B4`) | func | m7-stgpair4 r1: behaviour: f08 table slot 7 (st09 D_8011E0F0[7]), set by `Stg_ground_obj_mode5_slide` when f6E is 0: func_80047148, then func_80031824 (the deferred pool release, `Motion_release_object` row) |
+| `st13 0x80110408` | `Stg_ground_obj_mode7_release` (was `func_80110408`) | func | m7-stgpair4 r1: as the st09 row (identical 52 B asm) |
+| `st1a 0x8010FADC` | `Stg_ground_obj_mode7_release` (was `func_8010FADC`) | func | m7-stgpair4 r1: as the st09 row (identical 52 B asm) |

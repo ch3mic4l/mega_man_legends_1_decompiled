@@ -6309,8 +6309,9 @@ void func_801103DC(StgRec *r) {
     }
 }
 
-/* Calls func_80047148(r, &f180[0]), then func_80031824(r). */
-void func_80110408(StgRec *rec) {
+/* Mode 7 of the ground object (after Stg_ground_obj_mode5_slide's defeat): func_80047148 (record, record + 0x180), then hands
+ * the record back to its pool (func_80031824, the deferred release). */
+void Stg_ground_obj_mode7_release(StgRec *rec) {
     func_80047148(rec, &rec->f180[0]);
     func_80031824((u8 *)rec);
 }

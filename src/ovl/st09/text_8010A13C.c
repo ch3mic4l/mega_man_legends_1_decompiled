@@ -3088,9 +3088,10 @@ void func_8010F888(StgRec *r) {
     }
 }
 
-/* func_80047148 (record, record + 0x180), then func_80031824 (record). */
-void func_8010F8B4(StgRec *h) {
-    u8 *raw = (u8 *)h;
+/* Mode 7 of the ground object (after Stg_ground_obj_mode5_slide's defeat): func_80047148 (record, record + 0x180), then hands
+ * the record back to its pool (func_80031824, the deferred release). */
+void Stg_ground_obj_mode7_release(StgRec *rec) {
+    u8 *raw = (u8 *)rec;
     func_80047148(raw, raw + 0x180); /* PS1-layout */
     func_80031824(raw);
 }

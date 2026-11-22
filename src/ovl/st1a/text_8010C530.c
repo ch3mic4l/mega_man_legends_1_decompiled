@@ -1920,8 +1920,9 @@ void func_8010FAB0(StgRec *r) {
     }
 }
 
-/* Calls func_80047148(rec, rec + 0x180), then func_80031824(rec). */
-void func_8010FADC(StgRec *obj) {
+/* Mode 7 of the ground object (after Stg_ground_obj_mode5_slide's defeat): func_80047148 (record, record + 0x180), then hands
+ * the record back to its pool (func_80031824, the deferred release). */
+void Stg_ground_obj_mode7_release(StgRec *obj) {
     u8 *rec = (u8 *)obj; /* PS1-layout: the byte view of the record for the untyped callees and the +0x180 address */
 
     func_80047148(rec, rec + 0x180); /* PS1-layout */
