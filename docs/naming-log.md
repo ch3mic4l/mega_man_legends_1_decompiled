@@ -8696,8 +8696,9 @@ starting four bytes later. The repeat counter gates movement on held pad directi
 `func_80062CF0` body changes only those three identifiers, with both spellings tied to the
 original linked addresses in the symbol table.
 
-Clarified comments and local identifiers in nine address-named main functions (1,496 linked bytes).
-Main function names from this pass remain proposals where callers or fixtures are claimed, or where
-call contracts still need repair. The unsigned stage choice masks matched all 312 linked bytes in
+Named the 8-byte `Projectile_homing_setup_nop` from its caller and empty linked body. Clarified
+comments and local identifiers in eight other address-named main functions (1,488 linked bytes).
+Other names remain proposals where callers or fixtures are claimed or call contracts need repair.
+The unsigned stage choice masks matched all 312 linked bytes in
 scratch. The snapshot rename still reaches claimed callers and fixtures.
 See `.team/m7-mainname12-r1-report.md` for the evidence and review range.

@@ -1057,3 +1057,4 @@ Debug_menu_phase = 0x800C4C18;
 Debug_menu_special_row_flags = 0x8008DBF4;
 Debug_menu_special_row_text = 0x8008DBF8;
 Debug_menu_special_repeat_count = 0x80098700;
+Projectile_homing_setup_nop = 0x80043DF8; // type:func
