@@ -1209,7 +1209,7 @@ extern s16 D_8008222C;
 /* The stage 0x05 music hook selects sequence 0x39 while either story
  * interval is active (flags 0x204 through 0x206 or 0x212 through 0x213).
  * Otherwise the stage entry uses sequence 7. */
-void func_80019918(void) {
+void func_80019918(s32 unused_request) {
     s32 sequence_id;
 
     if (Sce_flag_test(0x204) != 0 && Sce_flag_test(0x206) == 0) {
@@ -1273,7 +1273,7 @@ extern s16 D_800822A6[]; /* the halfwords D_800822A6[0] down to [-5]: not $gp in
 /* The stage 0x10 music hook sets all six entries to sequence 0x108,
  * or to 0x17 when Game_work byte +0x53 is 1. The PS1 address cursor
  * starts at the final entry and walks backward through the six halfwords. */
-void func_800199F8(void) {
+void func_800199F8(s32 unused_request) {
     s32 sequence_id = 0x108;
     u32 cursor;
     s32 entry;
@@ -1295,7 +1295,7 @@ extern s16 D_800822B0[]; /* the halfwords D_800822B0[0] down to [-4]: not $gp in
 /* The stage 0x11 music hook sets five entries using the same sequences
  * and Game_work mode as the stage 0x10 hook. The PS1 address cursor
  * starts at entry 4 and walks backward through the halfwords. */
-void func_80019A34(void) {
+void func_80019A34(s32 unused_request) {
     s32 sequence_id = 0x108;
     u32 cursor;
     s32 entry;
