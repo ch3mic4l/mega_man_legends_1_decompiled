@@ -1363,12 +1363,12 @@ typedef struct {
 PS1_LAYOUT(StgChase, 0x1C);
 
 s32 func_8003648C(void *arg0, u8 *arg1);
-void func_8010C264(StgRec *obj, StgChase *sub);
+void Stg_step_lake_actor_paired_shot(StgRec *obj, StgChase *sub);
 void Stg_step_lake_actor_sweeping_shot(u8 *arg0, u8 *arg1);
 
 /* A state handler of the table D_8011B410 (StgFn2: the record and its group at +0x308, `sub`). After the asm helper func_8010BE88 a type-0 record (byte +3)
  * advances the chase record at sub+0x3C with func_800364B0 (heading sub+0x1A) and continues in Stg_step_lake_actor_sweeping_shot; any other type uses func_8003648C and continues in
- * func_8010C264. Both continuations are asm, so what the object does with the result is not known; the function keeps its address name. */
+ * Stg_step_lake_actor_paired_shot. The record kind selects which shot pattern runs. */
 void func_8010C1EC(StgRec *obj, s32 *sub) {
     func_8010BE88(obj, sub);
     if (obj->f03 == 0) {
@@ -1377,39 +1377,38 @@ void func_8010C1EC(StgRec *obj, s32 *sub) {
         return;
     }
     func_8003648C((u8 *)sub + 0x3C, (u8 *)obj); /* PS1-layout */
-    func_8010C264(obj, (StgChase *)sub);
+    Stg_step_lake_actor_paired_shot(obj, (StgChase *)sub);
 }
 
-/* Three states of a stage object (obj->state): 0 waits for its byte +0xA4 to read 9; 1 spawns two kind-1 effects at its position, turned -0x100 and +0x100
- * from its heading (f56), plays sound 0x14A there, and moves on; 2 waits for byte +0xA7 to read -1, then sets flag 1 and clears flag 4 in the group `sub`
- * (the flags at +0x14). What the object is is not known; the function keeps its address name. */
-void func_8010C264(StgRec *obj, StgChase *sub) {
-    s32 i;
-    s32 yaw;
-    StgRec *spawned;
+/* Start at the animation cue, then send two shots at yaw offsets -0x100 and +0x100.
+ * Signal completion to the chase dispatcher when the animation ends. */
+void Stg_step_lake_actor_paired_shot(StgRec *actor, StgChase *sub) {
+    s32 shot_index;
+    s32 yaw_offset;
+    StgRec *shot;
 
-    switch (obj->state) {
+    switch (actor->state) {
     case 0:
-        if (obj->fA4 == 9) {
-            obj->state++;
+        if (actor->fA4 == 9) {
+            actor->state++;
         }
         break;
     case 1:
-        for (i = 0; i < 2; i++) {
-            yaw = i * 0x200 - 0x100; /* a local: written into the f56 sum it is 332 B against 320 B */
-            spawned = (StgRec *)func_80031518();
-            if (spawned != NULL) {
-                spawned->f00 = 1;
-                spawned->f02 = 0x20;
-                spawned->pos = obj->pos;
-                spawned->f56 = obj->f56 + yaw;
+        for (shot_index = 0; shot_index < 2; shot_index++) {
+            yaw_offset = shot_index * 0x200 - 0x100; /* a local: written into the f56 sum it is 332 B against 320 B */
+            shot = (StgRec *)func_80031518();
+            if (shot != NULL) {
+                shot->f00 = 1;
+                shot->f02 = 0x20;
+                shot->pos = actor->pos;
+                shot->f56 = actor->f56 + yaw_offset;
             }
         }
-        func_8001A050(0x14A, &obj->pos);
-        obj->state++;
+        func_8001A050(0x14A, &actor->pos);
+        actor->state++;
         break;
     case 2:
-        if (obj->fA7 == -1) {
+        if (actor->fA7 == -1) {
             sub->f14 = (sub->f14 & 0xFFFB) | 1;
         }
         break;

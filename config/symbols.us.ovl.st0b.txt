@@ -133,3 +133,4 @@ St0b_spawn_kind_12_actor = 0x80117938; // type:func
 St0b_step_timed_contact_advance = 0x8010DDD8; // type:func
 St0b_step_scene_offset_ramp = 0x80102704; // type:func
 St0b_step_scene_offset_with_cues = 0x801027F4; // type:func
+Stg_step_lake_actor_paired_shot = 0x8010C264; // type:func

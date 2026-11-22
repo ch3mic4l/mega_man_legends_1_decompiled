@@ -599,6 +599,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st0b 0x8010C264` | `Stg_step_lake_actor_paired_shot` | func | Behaviour (m7-stgsingle12 r1). D_8011B410[2] calls func_8010C1EC, which selects this step for the nonzero kind. It emits kind 0x20 twice and waits for the animation end before setting the chase completion bit. |
 | `st05 0x8012B680` | `St05_set_trial_player_start_pose` | func | Behaviour (m7-stgsingle12 r1). State 2 of St05_step_timed_trial_setup selects the D_801379E4 row for the saved player position and yaw. |
 | `st06 0x801215CC` | `Stg_init_jittered_quad_effect` | func | Behaviour (m7-stgsingle12 r1). D_8012B94C[0] via func_80121560 fills D_8012BB88 from D_8012B954 and advances to the Stg_step_jittered_quad_effect table. |
 | `st06 0x8011661C` | `St06_step_scripted_actor_orbit` | func | Behaviour (m7-stgsingle12 r1). D_801255A0[12] via func_80115E04 changes scripts against the scene counter and counter-rotates the actor on a circle of radius 0x80. |
