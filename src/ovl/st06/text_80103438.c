@@ -240,32 +240,31 @@ void func_80103A8C(StgHdlRec *h) {
     }
 }
 
-/* Timed script on f10 (+0x10), acting on the record at f28 (+0x28): 0x00: f05 = 0 on this record, f09 = 2, state = 0; 0x32:
- * f0D = 0; 0x78: f09 = 3, state = 0, f0D = 0; 0x1C2: f09 = 4, state = 0, f0D = 0. */
-void func_80103B0C(StgHdlRec *h) {
-    StgRec *rec28;
+/* Advance the linked actor through modes 2, 3 and 4 at the scheduled frames. */
+void St06_step_scene_actor_modes_2_to_4(StgHdlRec *handler) {
+    StgRec *actor;
 
-    if (((StgRec *)h)->f10 == 0) {
-        ((StgRec *)h)->f05 = 0;
-        rec28 = PS1_P(StgRec, ((StgRec *)h)->f28);
-        rec28->f09 = 2;
-        rec28->state = 0;
+    if (((StgRec *)handler)->f10 == 0) {
+        ((StgRec *)handler)->f05 = 0;
+        actor = PS1_P(StgRec, ((StgRec *)handler)->f28);
+        actor->f09 = 2;
+        actor->state = 0;
     }
-    if (((StgRec *)h)->f10 == 0x32) {
-        rec28 = PS1_P(StgRec, ((StgRec *)h)->f28);
-        rec28->f0D = 0;
+    if (((StgRec *)handler)->f10 == 0x32) {
+        actor = PS1_P(StgRec, ((StgRec *)handler)->f28);
+        actor->f0D = 0;
     }
-    if (((StgRec *)h)->f10 == 0x78) {
-        rec28 = PS1_P(StgRec, ((StgRec *)h)->f28);
-        rec28->f09 = 3;
-        rec28->state = 0;
-        rec28->f0D = 0;
+    if (((StgRec *)handler)->f10 == 0x78) {
+        actor = PS1_P(StgRec, ((StgRec *)handler)->f28);
+        actor->f09 = 3;
+        actor->state = 0;
+        actor->f0D = 0;
     }
-    if (((StgRec *)h)->f10 == 0x1C2) {
-        rec28 = PS1_P(StgRec, ((StgRec *)h)->f28);
-        rec28->f09 = 4;
-        rec28->state = 0;
-        rec28->f0D = 0;
+    if (((StgRec *)handler)->f10 == 0x1C2) {
+        actor = PS1_P(StgRec, ((StgRec *)handler)->f28);
+        actor->f09 = 4;
+        actor->state = 0;
+        actor->f0D = 0;
     }
 }
 
@@ -708,45 +707,44 @@ void func_801046DC(StgHdlRec *h) {
     }
 }
 
-/* Timed script on f10 (+0x10): at 1 ORs 2 into Player_work f00; at 0x10 sets f0E = 8 and f0D = 1 on the record at f2C
- * (+0x2C) and calls func_80053A08(0, 0x39); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls
- * func_8001F158(). */
-void func_8010478C(StgHdlRec *h) {
-    if (((StgRec *)h)->f10 == 1) {
+/* Set the player flag at frame 1, then cue the linked actor and open message 0x39.
+ * Advance the scene after the message hold clears. */
+void St06_step_message_39_actor_cue(StgHdlRec *handler) {
+    if (((StgRec *)handler)->f10 == 1) {
         ((PL_WORK *)D_800B51B0)->f00 |= 2;
     }
-    if (((StgRec *)h)->f10 == 0x10) {
-        PS1_P(StgRec, ((StgRec *)h)->f2C)->f0E = 8;
-        PS1_P(StgRec, ((StgRec *)h)->f2C)->f0D = 1;
+    if (((StgRec *)handler)->f10 == 0x10) {
+        PS1_P(StgRec, ((StgRec *)handler)->f2C)->f0E = 8;
+        PS1_P(StgRec, ((StgRec *)handler)->f2C)->f0D = 1;
         func_80053A08(0, 0x39U);
     }
-    if ((((StgRec *)h)->f10 >= 0x20) && !(D_80098A58 & 0x08000000)) {
+    if ((((StgRec *)handler)->f10 >= 0x20) && !(D_80098A58 & 0x08000000)) {
         func_8001F158();
     }
 }
 
-/* Timed script on f10 (+0x10): at 0x10 sets f0E = 8 and f0D = 1 on the record at f28 (+0x28) and calls func_80053A08(0,
- * 0x3A); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
-void func_8010483C(StgHdlRec *h) {
-    if (((StgRec *)h)->f10 == 0x10) {
-        PS1_P(StgRec, ((StgRec *)h)->f28)->f0E = 8;
-        PS1_P(StgRec, ((StgRec *)h)->f28)->f0D = 1;
+/* Cue the linked actor and open message 0x3A at frame 0x10.
+ * Advance the scene after the message hold clears. */
+void St06_step_message_3A_actor_cue(StgHdlRec *handler) {
+    if (((StgRec *)handler)->f10 == 0x10) {
+        PS1_P(StgRec, ((StgRec *)handler)->f28)->f0E = 8;
+        PS1_P(StgRec, ((StgRec *)handler)->f28)->f0D = 1;
         func_80053A08(0, 0x3AU);
     }
-    if ((((StgRec *)h)->f10 >= 0x20) && !(D_80098A58 & 0x08000000)) {
+    if ((((StgRec *)handler)->f10 >= 0x20) && !(D_80098A58 & 0x08000000)) {
         func_8001F158();
     }
 }
 
-/* Timed script on f10 (+0x10): at 0x10 sets fE = 8 and fD = 1 on the record at f2C (+0x2C) and calls func_80053A08(0,
- * 0x3B); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
-void func_801048C4(StgHdlRec *h) {
-    if (((StgRec *)h)->f10 == 0x10) {
-        PS1_P(StgInitA, ((StgRec *)h)->f2C)->fE = 8;
-        PS1_P(StgInitA, ((StgRec *)h)->f2C)->fD = 1;
+/* Cue the linked actor and open message 0x3B at frame 0x10.
+ * Advance the scene after the message hold clears. */
+void St06_step_message_3B_actor_cue(StgHdlRec *handler) {
+    if (((StgRec *)handler)->f10 == 0x10) {
+        PS1_P(StgInitA, ((StgRec *)handler)->f2C)->fE = 8;
+        PS1_P(StgInitA, ((StgRec *)handler)->f2C)->fD = 1;
         func_80053A08(0, 0x3BU);
     }
-    if ((((StgRec *)h)->f10 >= 0x20) && !(D_80098A58 & 0x08000000)) {
+    if ((((StgRec *)handler)->f10 >= 0x20) && !(D_80098A58 & 0x08000000)) {
         func_8001F158();
     }
 }
@@ -943,15 +941,15 @@ void func_80104FE8(StgHdlRec *h) {
     }
 }
 
-/* Timed script on f10 (+0x10): at 0x1F sets D_800B55F8 = 0x32 and calls func_80053A08(0, 9); from 0x33 on, once mask
- * 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
-void func_80105070(StgHdlRec *h) {
-    StgRec *stg = (StgRec *)h;
-    if (stg->f10 == 0x1F) {
+/* Set the player action byte and open message 9 at frame 0x1F.
+ * Advance the scene once the message hold clears and the frame reaches 0x33. */
+void St06_step_message_09_cue(StgHdlRec *handler) {
+    StgRec *scene = (StgRec *)handler;
+    if (scene->f10 == 0x1F) {
         D_800B55F8 = 0x32;
         func_80053A08(0, 9U);
     }
-    if ((stg->f10 >= 0x33) && !(D_80098A58 & 0x08000000)) {
+    if ((scene->f10 >= 0x33) && !(D_80098A58 & 0x08000000)) {
         func_8001F158();
     }
 }
