@@ -3532,7 +3532,7 @@ void func_8011F988(StgRec *obj, void *sub_record) {
         func_801200DC(sub_record, 0);
         St05_spawn_eight_effects_above(obj);
         func_800322A8((u8 *)obj, (s32)D_80131BBC[obj->f08], 0);
-        obj->f09 = (u8)(obj->f09 + 1);
+        obj->f09 = obj->f09 + 1;
     } else {
         func_80032488(obj);
     }
