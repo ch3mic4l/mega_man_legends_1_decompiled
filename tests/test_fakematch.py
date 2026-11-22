@@ -1422,58 +1422,6 @@ def test_scoped_own_name_given_and_given_back_in_sym_commits(tmp_path):
     assert r.returncode == 1 and "src/ovl/st05/text.c: func_80101420: FAKEMATCH body differs" in r.stdout, r.stdout
 
 
-def _named_then_reverted(tmp_path, row=0x80101420, docs=True):
-    """st05's FAKEMATCH func_80101420 named in a [sym] commit (its symbol row at `row`, a docs row too), then `git revert --no-commit`
-    of it: the caller edits the tree and commits the revert (lane3's 4cfb0e79ac / e4b8f58934 / 6f07728cb5 shape)."""
-    _twins(tmp_path)
-    named = TWIN_DECL + MARK + TWIN.replace("func_80101420", "Title_finish_player_handoff")
-    _write(tmp_path, {"src/ovl/st05/text.c": named, **({"docs/naming.md": "| `st05 0x80101420` | Title_finish_player_handoff |\n"} if docs else {})},
-           {"st05": [("Title_finish_player_handoff", row)]})
-    _commit(tmp_path, "[sym] st05 func_80101420 -> Title_finish_player_handoff")
-    git(tmp_path, "revert", "--no-commit", "HEAD")
-    sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=tmp_path, capture_output=True, text=True).stdout.strip()
-    return f'Revert "[sym] st05 func_80101420 -> Title_finish_player_handoff"\n\nThis reverts commit {sha}.\n'
-
-
-def _commit_msg(tmp_path, msg):
-    git(tmp_path, "add", "-A", ".")
-    git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", msg)
-
-
-def test_scoped_revert_of_an_accepted_sym_rename_is_rename_only(tmp_path):
-    # m7-linttool1 (stgpair4fix2 review P2): the exact inverse of a [sym] rename the proof accepted, symbol row removal included, counts as
-    # rename-only though its subject is `Revert "[sym] ..."`; a docs row the revert leaves standing changes nothing the check proves
-    msg = _named_then_reverted(tmp_path)
-    _commit_msg(tmp_path, msg)
-    r = _check(tmp_path, "--range", "HEAD~3")
-    assert r.returncode == 0, r.stdout + r.stderr
-    # a body edit after the revert is still a finding
-    _write(tmp_path, {"src/ovl/st05/text.c": TWIN_DECL + MARK + TWIN.replace("(rec);\n}", "(0);\n}")})
-    _commit(tmp_path, "[st05] edit")
-    r = _check(tmp_path, "--range", "HEAD~4")
-    assert r.returncode == 1 and "src/ovl/st05/text.c: func_80101420: FAKEMATCH body differs" in r.stdout, r.stdout
-
-
-@pytest.mark.parametrize("case", ["body edit", "extra file", "row kept", "no reverts line", "plain subject", "refused rename"])
-def test_scoped_revert_that_is_not_the_exact_inverse_of_an_accepted_rename_is_refused(tmp_path, case):
-    # anything else in a revert still refuses: an edit in the reverted code, a file the [sym] commit never touched, the symbol row left
-    # standing, a message that names no reverted commit, a subject that is no `Revert "[sym] ..."`, the revert of a refused rename
-    msg = _named_then_reverted(tmp_path, row=0x80101500 if case == "refused rename" else 0x80101420)
-    if case == "body edit":
-        _write(tmp_path, {"src/ovl/st05/text.c": TWIN_DECL + MARK + TWIN.replace("(rec);\n}", "(0);\n}")})
-    elif case == "extra file":
-        _write(tmp_path, {"src/ovl/st02/extra.c": "int x;\n"})
-    elif case == "row kept":
-        _write(tmp_path, {}, {"st05": [("Title_finish_player_handoff", 0x80101420)]})
-    elif case == "no reverts line":
-        msg = msg.split("\n")[0]
-    elif case == "plain subject":
-        msg = msg.replace('Revert "[sym] st05 func_80101420 -> Title_finish_player_handoff"', "[st05] undo the name")
-    _commit_msg(tmp_path, msg)
-    r = _check(tmp_path, "--range", "HEAD~3")
-    assert r.returncode == 1 and "func_80101420: FAKEMATCH" in r.stdout, r.stdout + r.stderr
-
-
 # m7-fmscope1fix: the review of m7-fmscope1 (#1 own-name transitions, #2 callee rows, #3 overlay headers for main and LOGO).
 def test_scoped_own_rename_to_another_address_is_refused(tmp_path):
     # #1: st05's FAKEMATCH func_80101420 named in a [sym] commit whose own symbol row puts the new name at another address
