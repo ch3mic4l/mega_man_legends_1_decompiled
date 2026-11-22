@@ -337,7 +337,7 @@ extern s32 D_8011856C[0x14]; /* a camera script */
 extern s32 D_801185BC[0x1F7]; /* a camera script */
 extern u32 D_80118D98[];
 extern u32 D_80118DA8[];
-void St19_start_cd_scene(StgRec *arg0);
+void func_801103DC(StgRec *arg0);
 void func_80110AB8(StgHdlRec *arg0);
 u8 *func_8001EAE8(u8 *arg0);
 extern s32 D_8011851C;
