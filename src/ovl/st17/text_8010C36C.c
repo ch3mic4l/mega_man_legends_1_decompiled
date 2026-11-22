@@ -3081,7 +3081,9 @@ typedef struct {
     u8 f1;          /* 0x01, a frame counter */
     u16 f2;         /* 0x02 */
     s16 f4;         /* 0x04, the step counter */
-    u8 pad6[0x8];
+    u8 pad6[2];
+    s16 x_threshold; /* 0x08, for the kind 7 variant 1 X gate */
+    u8 padA[4];
     u8 fE;          /* 0x0E */
     u8 padF;
     u16 dx;         /* 0x10, the offset to the target (from the record fCC) */
@@ -3089,6 +3091,7 @@ typedef struct {
     u16 dz;         /* 0x14 */
 } StgDrift;
 PS1_LAYOUT(StgDrift, 0x16);
+STATIC_ASSERT(STG_OFF(StgDrift, x_threshold) == 8, st17_drift_threshold_off);
 
 typedef void StgFnFx(StgRec *, StgDrift *);
 
@@ -3174,7 +3177,6 @@ void func_80111F2C(StgRec *obj, StgDrift *drift_slot) {
  * and pos.z, sets the bytes +0x96 and +0x97 from D_8011C210 and D_8011C211 at ((t % 6) & 0xFF) * 2
  * with t = byte 1 of fx >> 1, and increments byte 1 of fx. */
 void func_80111FCC(StgRec *obj, StgDrift *drift_slot) {
-    StgFx *fx = (StgFx *)drift_slot; /* the table's record viewed as an effect slot */
     s32 random_distance;
     s32 frame_offset;
     u32 t;
@@ -3184,24 +3186,24 @@ void func_80111FCC(StgRec *obj, StgDrift *drift_slot) {
     switch (state) {
     case 0:
         random_distance = ((rand() & 7) * 0x84) + 0x3A0;
-        *(s16 *)((u8 *)fx + 0x8) /* PS1-layout */ = random_distance;
+        drift_slot->x_threshold = random_distance;
         if (obj->f0C == 1) {
-            *(s16 *)((u8 *)fx + 0x8) /* PS1-layout */ = -random_distance;
+            drift_slot->x_threshold = -random_distance;
         }
         obj->f09 = obj->f09 + 1;
         break;
     case 1:
         /* the store of state + 1 is written in both arms (a shared compare result compiles differently); state is the f09 read before the switch */
         if (obj->f0C == 0) {
-            if (((StgMove *)obj)->pos.x < *(s16 *)((u8 *)fx + 0x8) /* PS1-layout */) {
+            if (((StgMove *)obj)->pos.x < drift_slot->x_threshold) {
                 obj->f09 = state + 1;
             }
-        } else if (((StgMove *)obj)->pos.x > *(s16 *)((u8 *)fx + 0x8) /* PS1-layout */) {
+        } else if (((StgMove *)obj)->pos.x > drift_slot->x_threshold) {
             obj->f09 = state + 1;
         }
         break;
     case 2:
-        if (*(s16 *)((u8 *)fx + 0x4) /* PS1-layout */ < 0x10) {
+        if (drift_slot->f4 < 0x10) {
             if (obj->f0C == 0) {
                 obj->f44 = obj->f44 + 1;
             } else {
@@ -3209,7 +3211,7 @@ void func_80111FCC(StgRec *obj, StgDrift *drift_slot) {
             }
             /* NEEDED: caching `obj->f46` in a local gives 22 differing lines (formlint). */
             obj->f46 = obj->f46 + 1;
-            *(s16 *)((u8 *)fx + 0x4) /* PS1-layout */ = *(s16 *)((u8 *)fx + 0x4) /* PS1-layout */ + 1;
+            drift_slot->f4 = drift_slot->f4 + 1;
         } else {
             obj->f09 = state + 1;
         }
@@ -3218,12 +3220,12 @@ void func_80111FCC(StgRec *obj, StgDrift *drift_slot) {
     ((StgMove *)obj)->pos.x = ((StgMove *)obj)->pos.x + obj->f44;
     ((StgMove *)obj)->pos.y = ((StgMove *)obj)->pos.y + obj->f46;
     ((StgMove *)obj)->pos.z = ((StgMove *)obj)->pos.z + obj->f48;
-    t = (u8)fx->pad1 >> 1;
+    t = (u8)drift_slot->f1 >> 1;
     /* the remainder is written out and byte-masked: (t % 6) * 2 changes one line and the function size */
     frame_offset = ((t - (t / 6) * 6) & 0xFF) * 2;
-    *((u8 *)obj + 0x96) /* PS1-layout */ = D_8011C210[frame_offset];
-    *((u8 *)obj + 0x97) /* PS1-layout */ = D_8011C211[frame_offset];
-    fx->pad1 = (fx->pad1 + 1);
+    ((StgEffectMotionRec *)obj)->shape_u = D_8011C210[frame_offset];
+    ((StgEffectMotionRec *)obj)->shape_v = D_8011C211[frame_offset];
+    drift_slot->f1 = (drift_slot->f1 + 1);
 }
 
 
