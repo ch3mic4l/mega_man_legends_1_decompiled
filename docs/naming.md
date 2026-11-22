@@ -6253,3 +6253,7 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st17 0x8010B290` | `St17_step_orbit_descent_countdown` (was `func_8010B290`) | func | Behaviour (m7-stgsingle13 r1). Alternate orbit path of class-0x40 kind-0x0F through func_8010B0F4 and D_8011BD1C[3]. Counts down the descent and prepares the height and spawn-pair state. |
 | `st17 0x8010B3B4` | `St17_step_orbit_return_move_countdown` (was `func_8010B3B4`) | func | Behaviour (m7-stgsingle13 r1). Alternate orbit path of class-0x40 kind-0x0F through func_8010B0F4 and D_8011BD1C[5]. Moves with the preceding state's return velocity. Selects animation 8 at expiry. |
 | `st17 0x8010B420` | `St17_step_orbit_turn_to_pose_restore` (was `func_8010B420`) | func | Behaviour (m7-stgsingle13 r1). Alternate orbit path of class-0x40 kind-0x0F through func_8010B0F4 and D_8011BD1C[6]. Turns on each tick and calls St17_restore_orbit_start_pose when fA7 is set. |
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0b 0x8011325C` | `St0b_spawn_trail_burst` | func | Behaviour (m7-stgsingle16 r1). The homing-trail expiry and ground-contact paths call it to place the two kind-5 effect variants and request an eight-part radial burst at the actor. |
