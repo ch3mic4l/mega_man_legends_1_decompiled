@@ -599,13 +599,13 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `st07 0x801006D8` | `Title_handoff_game_task` (proposed) | func | m7-stgsingle12 r1. D_80105B80[2] waits for the fade and CD cue before calling func_80013420. The byte cache needs a form ruling and decomp overlaps the body. |
+| `st07 0x801006D8` | `Title_handoff_game_task` (proposed) | func | m7-stgsingle12 r1. D_80105B80[2] waits for the fade, queues a CD stop, then starts the game task through func_80012F78(func_80013420). The byte cache needs a form ruling and decomp overlaps the body. |
 | `st09 0x80106238` | `St09_step_actor_advance_and_rebound` (proposed) | func | m7-stgsingle12 r1. D_8011DEBC[2] advances the actor and reverses on obstruction or a height step. Keep the signed height local at its current width pending a separate form review. |
 | `st0b 0x80101524` | `St0b_finish_lake_boat_arrival` (proposed) | func | m7-stgsingle12 r1. D_80119D08[2] finishes the Lake boat arrival recorded in docs/pc-playthrough.md. Decomp touches this body and a callee reference. |
 | `st0b 0x8010C264` | `Stg_step_lake_actor_paired_shot` (proposed) | func | m7-stgsingle12 r1. func_8010C1EC of D_8011B410 calls the helper to emit two effects with heading offsets -0x100 and +0x100. Two TUs still declare u8 pointers where the definition uses StgRec and StgChase. |
 | `st0b 0x80106F6C` | `Stg_spawn_lake_actor_forward_burst` (proposed) | func | m7-stgsingle12 r1. Actor handler in text_80101270.c calls this helper to emit two kind-5 effects plus the radial term. The fixed-point copy at +0x1C and the work positions at +0x3C8 and +0x3D0 still use raw views. |
 | `st0a 0x8010CBBC` | `Stg_woods_boss_choose_attack` (proposed) | func | m7-stgsingle12 r1. D_80116218[0] chooses the Woods boss action before advancing its state. The counter local and raw height view need separate form work. |
-| `st08 0x80111B08` | `Stg_step_uptown_texture_frames` (proposed) | func | m7-stgsingle12 r1. D_8011847C[1] advances the five frame slots prepared by Stg_five_tile_anim_init. The callback uses a wider access through an eight-byte array view. |
+| `st08 0x80111B08` | `Stg_step_uptown_texture_frames` (proposed) | func | m7-stgsingle12 r1. D_8011847C[1] advances the five frame slots prepared by Stg_five_tile_anim_init. The texture upload reads two words through the eight-byte array view. |
 | `st06 0x80103A8C` | `St06_start_scene_actor_mode_1` | func | Behaviour (m7-stgsingle12 r1). D_80123E80+0xC releases f24 and spawns a replacement record from D_80123A08, then advances the f28 actor to mode 1 on tick 1. |
 | `st05 0x801016F0` | `St05_spawn_tron_talk_point_and_paprika` | func | Behaviour (m7-stgsingle12 r1). St05_step_tron_paprika_area reaches it on flag 2 before flag 1. docs/pc-playthrough.md route 27 identifies kind 9 as Tron’s talk point and kind 0x2A as Paprika. |
 | `st0b 0x8010255C` | `St0b_finish_scene_and_request_boat_shop` | func | Behaviour (m7-stgsingle12 r1). D_8011A2E8[3] via func_80102234 waits for the CD cue, restores the player and requests st0d entry 2 at (0x708,-0x81,-0x28). |
