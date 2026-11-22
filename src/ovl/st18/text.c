@@ -277,7 +277,7 @@ void func_801005B0(StgRec *h) {
  */
 void func_801005D0(StgRec *r) {
     r->f0D = 5;
-    r->f08 = (u8) (r->f08 + 1);
+    r->f08 = r->f08 + 1;
 }
 
 
@@ -296,8 +296,8 @@ void func_801005D0(StgRec *r) {
  */
 void func_801005E8(StgRec *r) {
     StgRec *child;
-    u8 src03;
-    u8 f0D;
+    u32 src03;
+    u8 f0D; /* NEEDED (formlint): the countdown stays a byte; a u32 or s32 local changes 1 line of the zero test */
 
     f0D = r->f0D - 1;
     r->f0D = f0D;
