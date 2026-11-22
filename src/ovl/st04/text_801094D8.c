@@ -34,7 +34,7 @@ extern u32 D_8010AF44;
 extern StgEnt8 D_8010AF4C[];
 extern s8 D_800C1B62[];
 extern s32 D_800989FC;
-void func_8010044C(void);
+void St04_setup_area_locks(void);
 extern s8 D_800C1B61[];
 extern u32 D_8010AEEC[];
 extern u32 D_8010AF2C[];
