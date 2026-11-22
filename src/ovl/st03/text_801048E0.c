@@ -1092,8 +1092,10 @@ void Stg_roamer_launch_child(StgRec *rec) {
 void Stg_roamer_leap_attack(StgRec *rec) {
     StgTail348 *sub;
     s32 hit;
-    s16 ground_y;
+    s32 ground_y;
     s32 rise;
+    /* NEEDED (formlint): local `timer`: u16 -> u32: 3 differing lines. */
+    /* NEEDED (formlint): local `timer`: u16 -> s32: 3 differing lines. */
     u16 timer;
 
     sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: the tail from the record base */
@@ -1365,6 +1367,7 @@ void Stg_roamer_hop_back(StgRec *rec) {
         break;
     }
     rec->f00 |= 2;
+    /* NEEDED (formlint): reread `sub->f6` x2 cached in a new local of the field's own type: 4 differing lines. */
     sub->f6 = (sub->f6 + 1) & 3;
     if (rec->f6E <= 0 && sub->f6 == 0) {
         rec->f00 &= 0xFD;
