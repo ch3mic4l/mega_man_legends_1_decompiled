@@ -2015,35 +2015,31 @@ void func_8010DAFC(StgRec *r) {
 /* Ground check: builds a flag word at +0x35C (bit 0 when func_8004B414 returns a bit in 0xF00). If f74 is 0, compares the
  * ground height from func_80048E6C with the halfword at +0x2E: equal snaps pos.y and fix.y to it; unequal with pad75[0] == 0
  * restores pos/fix from pos2/fix2 and sets bit 2. In the f74 == 0 case it also sets bit 1 of the flag word. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FAKEMATCH(ps1-split, D7, edited body): the flag word over f35C/f35E and over the tail's f14/f16 and the high half of f2C through PS1_SET_HALF_PAIR / PS1_OR_HALF_PAIR_WORD / PS1_GET_WORD_HI_S16 (R1, user 2026-11-19); the tail pointer taken before func_8004B414 and used after it (D7, refused 2026-11-02). Functest st09_Stg_ground_check_flags. */
 void Stg_ground_check_flags(StgRec *r) {
-    u8 *s1;
+    StgSubTail *tail;
     s32 v;
 
-    *(u32 *)((u8 *)r + 0x35C) = 0; /* PS1-layout */
-    s1 = (u8 *)r + 0x348; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->f35C, r->f35E, 0, 0);
+    tail = (StgSubTail *)((u8 *)r + 0x348); /* PS1-layout: the record tail from +0x348 */
     if (func_8004B414((u8 *)r) & 0xF00) {
-        *(u32 *)((u8 *)r + 0x35C) |= 1; /* PS1-layout */
+        PS1_OR_HALF_PAIR_WORD(r->f35C, r->f35E, 1);
     }
     if ((s8)r->f74 == 0) {
         v = func_80048E6C((u8 *)r);
-        if (v != *(s16 *)((u8 *)r + 0x2E)) { /* PS1-layout */
+        if (v != PS1_GET_WORD_HI_S16(r->f2C)) {
             if ((s8)r->f75 == 0) {
                 ((StgMove *)r)->pos = ((StgMove *)r)->pos2; /* PS1-layout */
                 ((StgMove *)r)->fix = ((StgMove *)r)->fix2; /* PS1-layout */
-                *(u32 *)((u8 *)r + 0x35C) |= 4; /* PS1-layout */
+                PS1_OR_HALF_PAIR_WORD(r->f35C, r->f35E, 4);
             }
         } else {
             ((StgMove *)r)->pos.y = v; /* PS1-layout */
             ((StgMove *)r)->fix.y = (s32)((u32)v << 0x10); /* PS1-layout */
         }
-        *(u32 *)(s1 + 0x14) |= 2; /* PS1-layout */
+        PS1_OR_HALF_PAIR_WORD(tail->f14, tail->f16, 2);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", Stg_ground_check_flags);
-#endif
 
 /* When the word at +0x358 is nonzero: fAC = 1, f44 = 0x20, f46 = 0, f4E = 0, f09 = 3, state = 0. */
 void func_8010DC7C(StgRec *r) {
