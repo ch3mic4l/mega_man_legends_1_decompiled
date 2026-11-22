@@ -8691,6 +8691,11 @@ Named four labels in the 0x38-byte main debug menu work block. The [Names table]
 records the linked evidence for `Debug_menu_work`, `Debug_menu_pad_edges`, `Debug_menu_pad_held` and
 `Debug_menu_phase`. The two pad labels track the values copied from pad 1 before the phase dispatch.
 
+Named three labels used by the special-weapon panel. Its fourteen rows have a flag word and text
+starting four bytes later. The repeat counter gates movement on held pad directions. The
+`func_80062CF0` body changes only those three identifiers, with both spellings tied to the
+original linked addresses in the symbol table.
+
 Clarified comments and local identifiers in nine address-named main functions (1,496 linked bytes).
 Main function names from this pass remain proposals where callers or fixtures are claimed, or where
 call contracts still need repair. The unsigned stage choice masks matched all 312 linked bytes in

@@ -378,9 +378,9 @@ s32 Debug_menu_close(ChannelBlock *rec) {
     return 1;
 }
 
-extern u32 D_8008DBF4[][4]; /* extent: 14 rows; flags of row i at [i][0] (bit 0x40000: selected) */
-extern u8 D_8008DBF8[][16]; /* extent: 14 rows; format string of row i; [i][0] is the cursor mark */
-extern u32 D_80098700;      /* key-repeat counter */
+extern u32 Debug_menu_special_row_flags[][4]; /* extent: 14 rows; flags of row i at [i][0] (mask 0x40000: confirmed) */
+extern u8 Debug_menu_special_row_text[][16];   /* extent: 14 rows; format string of row i; [i][0] is the cursor mark */
+extern u32 Debug_menu_special_repeat_count;
 extern s8 D_800987D4[];
 
 /* Panel 1 of the debug menu displays 14 special-weapon rows. It
@@ -397,10 +397,10 @@ s32 func_80062CF0(ModeMenuRec *rec) {
     switch (rec->sub.step) {
     case 0:
         for (i = 0; i < 14; i++) {
-            D_8008DBF4[i][0] &= 0xFFFBFFFF;
+            Debug_menu_special_row_flags[i][0] &= 0xFFFBFFFF;
         }
         sub->prev = pl->f170;
-        D_8008DBF4[sub->prev][0] |= 0x40000; /* sub->prev is reread, not cached; caching gives 34 differing lines, 872 -> 876 B */
+        Debug_menu_special_row_flags[sub->prev][0] |= 0x40000; /* sub->prev is reread, not cached; caching gives 34 differing lines, 872 -> 876 B */
     case 2:
         sel = rec->sel;
         if (sel >= 14) {
@@ -411,33 +411,33 @@ s32 func_80062CF0(ModeMenuRec *rec) {
         sub->step = 1;
     case 1:
         for (i = 13; i >= 0; i--) {
-            D_8008DBF8[i][0] = 0x20;
+            Debug_menu_special_row_text[i][0] = 0x20;
         }
         if (rec->active == 1) {
             u32 buttons = rec->pad.buttons;
 
             if (buttons & 0x2000) {
-                D_8008DBF4[sub->prev][0] &= 0xFFFBFFFF;
-                D_8008DBF4[(s8)sub->sel][0] |= 0x40000;
+                Debug_menu_special_row_flags[sub->prev][0] &= 0xFFFBFFFF;
+                Debug_menu_special_row_flags[(s8)sub->sel][0] |= 0x40000;
                 sub->prev = (s8)sub->sel; /* the (s8) narrowing; without it 18 differing lines, 872 -> 864 B */
-                D_80098700 = 0;
+                Debug_menu_special_repeat_count = 0;
             } else if (buttons & 0x10) {
                 sub->sel--;
-                D_80098700 = 0;
+                Debug_menu_special_repeat_count = 0;
             } else if ((rec->pad.word & 0x100010) == 0x100000) {
-                if (D_80098700 >= 0x10) {
+                if (Debug_menu_special_repeat_count >= 0x10) {
                     sub->sel--;
                 } else {
-                    D_80098700++;
+                    Debug_menu_special_repeat_count++;
                 }
             } else if (buttons & 0x40) {
                 sub->sel++;
-                D_80098700 = 0;
+                Debug_menu_special_repeat_count = 0;
             } else if ((rec->pad.word & 0x400040) == 0x400000) {
-                if (D_80098700 >= 0x10) {
+                if (Debug_menu_special_repeat_count >= 0x10) {
                     sub->sel++;
                 } else {
-                    D_80098700++;
+                    Debug_menu_special_repeat_count++;
                 }
             }
             if ((s8)sub->sel < 0) {
@@ -447,13 +447,13 @@ s32 func_80062CF0(ModeMenuRec *rec) {
                 sub->sel = 0;
             }
             rec->sel = sub->sel;
-            D_8008DBF8[(s8)sub->sel][0] = 0x3E;
+            Debug_menu_special_row_text[(s8)sub->sel][0] = 0x3E;
         }
         for (i = 0; i < 14; i++) {
-            u32 flags = D_8008DBF4[i][0];
+            u32 flags = Debug_menu_special_row_flags[i][0];
 
             D_800987D4[0] = 0;
-            Debug_text_append(flags, D_8008DBF8[i]);
+            Debug_text_append(flags, Debug_menu_special_row_text[i]);
         }
         return 0;
     case 3: {
