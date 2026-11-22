@@ -846,8 +846,8 @@ void func_8010A884(StgRec *obj) {
         }
     }
 }
-void func_8010B58C(StgRec *arg0);
-void func_8010B5DC(StgRec *arg0);
+void St17_begin_orbit_approach(StgRec *arg0);
+void St17_begin_orbit_opposite_path(StgRec *arg0);
 void func_8010BE04(StgRec *arg0);
 
 /* Updates the actor’s orbit angle and position. Uses two timers to
@@ -886,10 +886,10 @@ void St17_step_actor_orbit_with_effects(StgRec *actor) {
     if (cursor->f02 == 0) {
         if (!(rand() & 0x3F)) {
             if (rand() & 1) {
-                func_8010B5DC(actor);
+                St17_begin_orbit_opposite_path(actor);
                 return;
             }
-            func_8010B58C(actor);
+            St17_begin_orbit_approach(actor);
         }
     } else {
         cursor->f02 = cursor->f02 - 1;
@@ -1024,29 +1024,29 @@ void St17_step_orbit_to_sound_cue(StgRec *obj) {
 
 void St17_step_kind_01_spread_spawns(StgRec *arg0);
 
-/* Move the object and run St17_step_kind_01_spread_spawns while its +0x4E2 timer counts down.
- * At zero, save and offset a position, reset the timer and advance state.
- * The object kind is not identified. */
-void func_8010AE0C(StgRec *obj) {
-    StgCursorFx *c = &((St17CursorRec *)obj)->cursor;
+/* Moves the kind-0x0F orbit actor and steps the spread spawns until the timer expires.
+ * On expiry, sets the next orbit center ahead of the actor, reverses heading
+ * and starts the 0x40-tick arc. */
+void St17_step_orbit_spread_and_set_center(StgRec *actor) {
+    StgCursorFx *cursor = &((St17CursorRec *)actor)->cursor;
     s32 fixed_pos[3];
 
-    func_8002FEA4((u8 *)obj, obj->f44, obj->f46, obj->f48);
-    if (c->f02 == 0) {
-        obj->fAC = 1;
-        c->pos.point = obj->pos;
-        c->f22 = (obj->f56 - 0x400) & 0xFFF;
-        fixed_pos[0] = (u32)(s32)c->pos.point.x << 0x10;
-        fixed_pos[1] = (u32)(s32)c->pos.point.y << 0x10;
-        fixed_pos[2] = (u32)(s32)c->pos.point.z << 0x10;
-        func_8002FFC4(c->pos.values, fixed_pos, c->f22, 0x7000, 0, 0);
-        c->f02 = 0x40;
-        c->f22 = (c->f22 + 0x800) & 0xFFF;
-        obj->state++; /* state = state + 1 changes the load order of the byte and the halfword (8 lines in the twin St17_step_orbit_approach_and_set_center) */
+    func_8002FEA4((u8 *)actor, actor->f44, actor->f46, actor->f48);
+    if (cursor->f02 == 0) {
+        actor->fAC = 1;
+        cursor->pos.point = actor->pos;
+        cursor->f22 = (actor->f56 - 0x400) & 0xFFF;
+        fixed_pos[0] = (u32)(s32)cursor->pos.point.x << 0x10;
+        fixed_pos[1] = (u32)(s32)cursor->pos.point.y << 0x10;
+        fixed_pos[2] = (u32)(s32)cursor->pos.point.z << 0x10;
+        func_8002FFC4(cursor->pos.values, fixed_pos, cursor->f22, 0x7000, 0, 0);
+        cursor->f02 = 0x40;
+        cursor->f22 = (cursor->f22 + 0x800) & 0xFFF;
+        actor->state++; /* NEEDED: state = state + 1 changes 8 lines (252 B). */
         return;
     }
-    St17_step_kind_01_spread_spawns(obj);
-    c->f02 = c->f02 - 1;
+    St17_step_kind_01_spread_spawns(actor);
+    cursor->f02 = cursor->f02 - 1;
 }
 
 /* Moves and changes animation on the last orbit arc. The countdown
@@ -1087,7 +1087,7 @@ void St17_step_orbit_to_exit_pause(StgRec *actor) {
     cursor->f02 = cursor->f02 - 1;
 }
 
-void func_8010B520(StgRec *arg0);
+void St17_restore_orbit_start_pose(StgRec *arg0);
 
 /* Moves the actor during the exit countdown. At expiry, calls
  * the orbit exit handler in the same tick. */
@@ -1097,7 +1097,7 @@ void St17_step_orbit_exit_pause(StgRec *actor) {
     func_8002FEA4((u8 *)actor, actor->f44, actor->f46, actor->f48);
     timer = ((StgCursor *)((u8 *)actor + 0x4E0))->f02; /* PS1-layout */
     if (timer == 0) {
-        func_8010B520(actor);
+        St17_restore_orbit_start_pose(actor);
         return;
     }
     ((StgCursor *)((u8 *)actor + 0x4E0))->f02 = timer - 1; /* PS1-layout */
@@ -1167,11 +1167,10 @@ void func_8010B290(StgRec *obj) {
 extern s8 D_8011BD38[];
 void St17_step_point_5_spawn_pair(StgRec *arg0);
 
-/* Offset object height through D_8011BD38 while counting down +0x4E2 and calling
- * St17_step_point_5_spawn_pair. At zero, set movement fields, play sound 0x1A8 and advance state.
- * The object and height table are not identified. */
-void func_8010B300(StgRec *obj) {
-    StgCursorFx *cursor = &((St17CursorRec *)obj)->cursor;
+/* Steps the alternate orbit path's height offset and the point-5 spawn pair.
+ * When the timer expires, plays sound 0x1A8 and advances to the next movement state. */
+void St17_step_orbit_height_and_spawn_pair(StgRec *actor) {
+    StgCursorFx *cursor = &((St17CursorRec *)actor)->cursor;
     s16 timer;
     /* NEEDED (formlint plain variants): local height: u16 -> u32: 9 differing lines, size 180 ->
      * 172 B. local height: u16 -> s32: 9 differing lines, size 180 -> 172 B.
@@ -1180,17 +1179,17 @@ void func_8010B300(StgRec *obj) {
 
     timer = cursor->f02;
     if (timer == 0) {
-        obj->f44 = 0x500;
-        obj->f46 = 0x180;
+        actor->f44 = 0x500;
+        actor->f46 = 0x180;
         cursor->f02 = 0x40;
         func_8001A008(0x1A8, 0, 0);
-        obj->state += 1;
+        actor->state += 1;
         return;
     }
-    height = obj->pos.y + D_8011BD38[timer & 0xF];
-    obj->pos.y = height;
-    obj->f20 = (u32) height << 0x10;
-    St17_step_point_5_spawn_pair(obj);
+    height = actor->pos.y + D_8011BD38[timer & 0xF];
+    actor->pos.y = height;
+    actor->f20 = (u32) height << 0x10;
+    St17_step_point_5_spawn_pair(actor);
     cursor->f02 -= 1;
 }
 
@@ -1206,12 +1205,12 @@ void func_8010B3B4(StgRec *obj) {
     *(s16 *)((u8 *)obj + 0x4E2) /* PS1-layout */ -= 1;
 }
 
-/* Turn the object heading and call func_8010B520 when fA7 is nonzero.
+/* Turn the object heading and call St17_restore_orbit_start_pose when fA7 is nonzero.
  * The object kind is not identified. */
 void func_8010B420(StgRec *obj) {
     *(u16 *)((u8 *)obj + 0x56) = (u16)((*(u16 *)((u8 *)obj + 0x56) - 0x20) & 0xFFF); /* PS1-layout */
     if (*(s8 *)((u8 *)obj + 0xA7) != 0) { /* PS1-layout */
-        func_8010B520(obj);
+        St17_restore_orbit_start_pose(obj);
     }
 }
 
@@ -1247,21 +1246,21 @@ void func_8010B458(StgRec *obj) {
     }
 }
 
-/* Restore the saved position and heading, synchronize fixed-point position,
- * reset the three sub-record counters and return to f09/state zero. The object kind is unknown. */
-void func_8010B520(StgRec *obj) {
-    StgCursorFx *cursor = &((St17CursorRec *)obj)->cursor;
-    obj->pos = cursor->home;
+/* Restores the saved position and heading, synchronizes the fixed-point position
+ * and resets the orbit counters before returning the actor to mode zero. */
+void St17_restore_orbit_start_pose(StgRec *actor) {
+    StgCursorFx *cursor = &((St17CursorRec *)actor)->cursor;
+    actor->pos = cursor->home;
     cursor->f02 = 0x80;
     cursor->f04 = 0x1E;
     cursor->f06 = 0;
-    obj->f09 = 0;
-    obj->state = 0;
+    actor->f09 = 0;
+    actor->state = 0;
     /* the heading copy is written before the fixed-point positions: placed after them, its load is scheduled later and 4 lines differ */
-    obj->f56 = cursor->home_heading;
-    obj->f1C = (u32)(s32)obj->pos.x << 0x10;
-    obj->f20 = (u32)(s32)obj->pos.y << 0x10;
-    obj->f24 = (u32)(s32)obj->pos.z << 0x10;
+    actor->f56 = cursor->home_heading;
+    actor->f1C = (u32)(s32)actor->pos.x << 0x10;
+    actor->f20 = (u32)(s32)actor->pos.y << 0x10;
+    actor->f24 = (u32)(s32)actor->pos.z << 0x10;
 }
 
 typedef struct {
@@ -1269,43 +1268,42 @@ typedef struct {
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 PS1_LAYOUT(Bytes8, 8);
 
-/* Save position and heading, initialize movement and the +0x4E2 timer,
- * and enter f09 == 1 with state zero. The object kind is not identified. */
-void func_8010B58C(StgRec *obj) {
-    StgCursorFx *cursor = &((St17CursorRec *)obj)->cursor;
-    cursor->home = obj->pos;
+/* Saves the orbit actor's position and heading and starts the timed forward approach. */
+void St17_begin_orbit_approach(StgRec *actor) {
+    StgCursorFx *cursor = &((St17CursorRec *)actor)->cursor;
+    cursor->home = actor->pos;
     cursor->f02 = 0x40;
-    obj->f44 = 0x600;
-    obj->f46 = 0;
-    obj->f48 = 0;
-    obj->f09 = 1;
-    obj->state = 0;
-    cursor->home_heading = obj->f56;
+    actor->f44 = 0x600;
+    actor->f46 = 0;
+    actor->f48 = 0;
+    actor->f09 = 1;
+    actor->state = 0;
+    cursor->home_heading = actor->f56;
 }
 
-/* Set a saved position opposite the current heading, select animation 5,
- * play sound 0x1A6 and enter f09 == 2 with state zero. The object kind is unknown. */
-void func_8010B5DC(StgRec *obj) {
-    StgCursorFx *cursor = &((St17CursorRec *)obj)->cursor;
+/* Sets the return pose on the opposite side of the orbit, selects animation 5
+ * and plays sound 0x1A6 before descending into the alternate path. */
+void St17_begin_orbit_opposite_path(StgRec *actor) {
+    StgCursorFx *cursor = &((St17CursorRec *)actor)->cursor;
     s16 orbit_angle;
     /* NEEDED (formlint plain variants): local heading: s16 -> s32: 1 differing lines.
      */
     s16 heading;
 
-    heading = (obj->f56 + 0x800) & 0xFFF;
+    heading = (actor->f56 + 0x800) & 0xFFF;
     orbit_angle = (heading - 0x400) & 0xFFF;
     cursor->home_heading = heading;
     cursor->angle = orbit_angle;
     cursor->home.x = (s16) ((u32) (rsin((s32) orbit_angle) * 7) >> 3);
     cursor->home.y = (s16) (cursor->f0A - 0x800);
     cursor->home.z = (s16) ((u32) (rcos((s32) cursor->angle) * 7) >> 3);
-    obj->fAC = 5;
+    actor->fAC = 5;
     func_8001A008(0x1A6, 0, 0);
-    obj->f46 = -0x600;
-    obj->f44 = 0;
-    obj->f48 = 0;
-    obj->f09 = 2;
-    obj->state = 0;
+    actor->f46 = -0x600;
+    actor->f44 = 0;
+    actor->f48 = 0;
+    actor->f09 = 2;
+    actor->state = 0;
 }
 void func_8001B2F0(s16 arg0);
 u8 *func_80105530(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
