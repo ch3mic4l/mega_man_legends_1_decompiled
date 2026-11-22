@@ -1172,11 +1172,9 @@ void Stg_roamer_leap_attack(StgRec *rec) {
     }
 }
 
-/* Per frame: state 0 sets sub.f4 = 0xA, state = 1, fAC = 0x20, f350 = 0, clears mask 0x08 of
- * sub.flags and sets f110 = 7, then falls into state 1. State 1 counts sub.f4 down; when
- * negative sets sub.f4 = 0xA, fAC = 8 and f110 = 6 and falls into state 2. State 2 counts sub.f4
- * down again and, when negative, sets masks 0x09 of sub.flags. */
-void func_80106880(StgRec *rec) {
+/* Roaming actor behaviour f09 9 (st03 D_80116870 entry 9), which Stg_roamer_check_hit picks for a hit below the knock-back threshold:
+ * the flinch. Animation 0x20 for 10 frames, then 8 for 10 more (f110 7, then 6), then group flags 0x01 and 0x08. */
+void Stg_roamer_flinch(StgRec *rec) {
     StgSub *sub;
     s16 left1; /* s16 needed: s32 is 6 differing lines, 208 -> 204 B */
     s16 left2; /* s16 needed: s32 is 6 differing lines, 208 -> 200 B */
