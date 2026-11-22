@@ -438,20 +438,21 @@ void Stg_area_handler_run(void) {
     }
 }
 
-/* When f04 is 0: func_8001EAE8(D_8010CB70) gives a record whose byte +6 has mask 0x20 cleared;
- * calls func_8003AC9C(Map_cell_tile of the point (0xB00, 0, 0x900), 0xE0100); f04 = 0xFF. */
-void func_80100ED4(StgRec *rec) {
-    s16 pt[3];
-    u8 *obj;
+/* Area 0 handler of the South Cardon area table D_8010C798 (D_8010C848[0]): on its first step (f04 = 0) spawns record
+ * D_8010CB70 (func_8001EAE8) and clears bit 0x20 of its byte +6, then swaps the IDX node of the map tile under the point
+ * (0xB00, 0, 0x900) for the node keyed 0xE0100 (func_8003AC9C) and marks the step 0xFF (done). */
+void St0c_spawn_area_record_and_swap_tile_node(StgRec *area) {
+    s16 point[3];
+    u8 *spawned;
 
-    if (rec->f04 == 0) {
-        obj = func_8001EAE8(D_8010CB70);
-        obj[6] &= 0xDF; /* PS1-layout */
-        pt[0] = 0xB00;
-        pt[1] = 0;
-        pt[2] = 0x900;
-        func_8003AC9C(Map_cell_tile(pt), 0xE0100);
-        rec->f04 = 0xFF;
+    if (area->f04 == 0) {
+        spawned = func_8001EAE8(D_8010CB70);
+        spawned[6] &= 0xDF; /* PS1-layout */
+        point[0] = 0xB00;
+        point[1] = 0;
+        point[2] = 0x900;
+        func_8003AC9C(Map_cell_tile(point), 0xE0100);
+        area->f04 = 0xFF;
     }
 }
 

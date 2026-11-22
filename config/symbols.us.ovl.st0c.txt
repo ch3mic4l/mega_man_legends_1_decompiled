@@ -140,3 +140,4 @@ Stg_npc_rise_away_run = 0x80106220; // type:func
 Stg_sprite_drop_run = 0x80108C40; // type:func
 Stg_step_subgate_entry_scene_handoff = 0x801008FC; // type:func
 St0c_flag_1FF_set_with_flag_21B_spawn = 0x801012D4; // type:func
+St0c_spawn_area_record_and_swap_tile_node = 0x80100ED4; // type:func
