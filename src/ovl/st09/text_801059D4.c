@@ -1597,61 +1597,61 @@ void Stg_kind_actor_wait(StgRec *rec) {
 /* State 1 of the kind actor's f09 table (st09 D_8011DF94; the update calls it each frame). Wanders: walks forward at f44 (speeding
  * up by f4C, reset every 0x19 frames), turns by the fixed step f66 and follows the ground height (func_80048E6C). A wall hit or a
  * rise of 0x21 or more turns it round; a drop of 0x21 or more sends it to f09 = 4 (the fall). Sets group flag 1 after 0x32 frames. */
-void Stg_kind_actor_wander(StgRec *rec) {
+void Stg_kind_actor_wander(StgRec *r) {
     StgSub *sub;
     s32 hit;
     s32 y;
     s32 d;
 
-    sub = &rec->sub;
-    switch (rec->state) {
+    sub = &r->sub;
+    switch (r->state) {
     case 0:
-        rec->state = 1;
-        rec->fAC = 1;
-        rec->f44 = 0x30;
-        rec->f4C = 4;
+        r->state = 1;
+        r->fAC = 1;
+        r->f44 = 0x30;
+        r->f4C = 4;
         sub->f4 = 0x32;
         sub->f6 = 0x19;
-        rec->f350 = 0;
+        r->f350 = 0;
         sub->flags = sub->flags & 0xFFDF;
         /* fall through */
     case 1:
         sub->f6 = sub->f6 - 1;
         if (sub->f6 < 0) {
             sub->f6 = 0x19;
-            rec->f44 = 0x30;
+            r->f44 = 0x30;
         }
-        rec->f56 = (rec->f56 + rec->f66) & 0xFFF;
-        func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
-        rec->f44 = rec->f44 + rec->f4C;
-        hit = func_8004B414((u8 *)rec);
-        y = func_80048E6C((u8 *)rec);
-        ((StgMove *)rec)->pos.y = y;
-        ((StgMove *)rec)->fix.y = (u32)y << 16;
+        r->f56 = (r->f56 + r->f66) & 0xFFF;
+        func_8002FEA4((u8 *)r, r->f44, 0, 0);
+        r->f44 = r->f44 + r->f4C;
+        hit = func_8004B414((u8 *)r);
+        y = func_80048E6C((u8 *)r);
+        ((StgMove *)r)->pos.y = y;
+        ((StgMove *)r)->fix.y = (u32)y << 16;
         if (hit & 0xF00) {
-            rec->f56 = (rec->f56 + 0x800) & 0xFFF;
-            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
-            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
+            r->f56 = (r->f56 + 0x800) & 0xFFF;
+            ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
+            ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
         }
-        d = ((StgMove *)rec)->pos.y - ((StgMove *)rec)->pos2.y;
+        d = ((StgMove *)r)->pos.y - ((StgMove *)r)->pos2.y;
         if (d > 0x20) {
-            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
-            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
-            rec->f09 = 4;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: the halfword over state and f0B; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+            ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
+            ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
+            r->f09 = 4;
+            *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout: the halfword over state and f0B; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
             return;
         }
         /* The turn-and-snap block is written in both arms (a single |d| test or a shared tail changes the branch layout and compare registers). */
         if (d >= 0) {
             if (d > 0x20) {
-                rec->f56 = (rec->f56 + 0x800) & 0xFFF;
-                ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
-                ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
+                r->f56 = (r->f56 + 0x800) & 0xFFF;
+                ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
+                ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
             }
-        } else if (((StgMove *)rec)->pos2.y - ((StgMove *)rec)->pos.y > 0x20) {
-            rec->f56 = (rec->f56 + 0x800) & 0xFFF;
-            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
-            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
+        } else if (((StgMove *)r)->pos2.y - ((StgMove *)r)->pos.y > 0x20) {
+            r->f56 = (r->f56 + 0x800) & 0xFFF;
+            ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
+            ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
         }
         sub->f4 = sub->f4 - 1;
         if (sub->f4 < 0) {
@@ -1664,59 +1664,59 @@ void Stg_kind_actor_wander(StgRec *rec) {
 /* State 2 of the kind actor's f09 table (st09 D_8011DF94; the update calls it each frame). Chases the player: like
  * Stg_kind_actor_wander, but turns toward the player (func_80031BEC, limit 0x30) instead of by a fixed step; a drop sends it to
  * f09 = 4. Within distance 0x1E847 and facing the player (func_80031DCC) it goes to f09 = 5 (the leap). */
-void Stg_kind_actor_chase(StgRec *rec) {
+void Stg_kind_actor_chase(StgRec *r) {
     Stg09Tail *s;
     PL_WORK *pl;
     s32 hit;
     s32 d;
 
-    s = (Stg09Tail *)((u8 *)rec + 0x348); /* PS1-layout */
+    s = (Stg09Tail *)((u8 *)r + 0x348); /* PS1-layout */
     pl = (PL_WORK *)D_800B51B0;
-    switch (rec->state) {
+    switch (r->state) {
     case 0:
-        rec->state = 1;
-        rec->fAC = 2;
-        rec->f44 = 0x100;
-        rec->f4C = 0x10;
+        r->state = 1;
+        r->fAC = 2;
+        r->f44 = 0x100;
+        r->f4C = 0x10;
         s->f4 = 0xC;
-        rec->f350 = 0;
+        r->f350 = 0;
         /* fall through */
     case 1:
         s->f4--;
         if (s->f4 < 0) {
-            rec->f44 = 0x100;
+            r->f44 = 0x100;
             s->f4 = 0xC;
         }
-        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x30)) & 0xFFF;
-        func_8002FEA4((u8 *)rec, (u8)rec->fA6, 0, 0);
-        rec->f44 = rec->f44 + rec->f4C;
-        hit = func_8004B414((u8 *)rec);
-        rec->pos.y = func_80048E6C((u8 *)rec);
-        rec->f20 = (u32)(s32)rec->pos.y << 0x10;
+        r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, 0x30)) & 0xFFF;
+        func_8002FEA4((u8 *)r, (u8)r->fA6, 0, 0);
+        r->f44 = r->f44 + r->f4C;
+        hit = func_8004B414((u8 *)r);
+        r->pos.y = func_80048E6C((u8 *)r);
+        r->f20 = (u32)(s32)r->pos.y << 0x10;
         if ((hit & 0xF00) != 0) {
-            rec->f56 = (rec->f56 + 0x800) & 0xFFF;
-            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
-            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
+            r->f56 = (r->f56 + 0x800) & 0xFFF;
+            ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
+            ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
         }
-        d = rec->pos.y - ((StgMove *)rec)->pos2.y;
+        d = r->pos.y - ((StgMove *)r)->pos2.y;
         if (d > 0x20) {
-            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
-            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
-            rec->f09 = 4;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: the state byte and the byte after it; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
-            rec->fAC = rec->fAD;
+            ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
+            ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
+            r->f09 = 4;
+            *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout: the state byte and the byte after it; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+            r->fAC = r->fAD;
             return;
         }
-        if ((d < 0 ? ((StgMove *)rec)->pos2.y - rec->pos.y : d) > 0x20) { /* |pos.y - pos2.y| */
-            rec->f56 = (rec->f56 + 0x800) & 0xFFF;
-            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
-            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
+        if ((d < 0 ? ((StgMove *)r)->pos2.y - r->pos.y : d) > 0x20) { /* |pos.y - pos2.y| */
+            r->f56 = (r->f56 + 0x800) & 0xFFF;
+            ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
+            ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
         }
-        if ((u32)rec->f80 <= 0x1E847) {
-            if (func_80031DCC((VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x40, (VECTOR *)&pl->fix, pl->rot.y, 0x400) != 0) {
-                rec->f09 = 5;
-                *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: the state byte and the byte after it; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
-                rec->fAC = rec->fAD;
+        if ((u32)r->f80 <= 0x1E847) {
+            if (func_80031DCC((VECTOR *)&((StgMove *)r)->fix, r->f56, 0x40, (VECTOR *)&pl->fix, pl->rot.y, 0x400) != 0) {
+                r->f09 = 5;
+                *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout: the state byte and the byte after it; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+                r->fAC = r->fAD;
                 return;
             }
         }
