@@ -1738,14 +1738,14 @@ u8 *func_8001EAE8(u8 *arg0);
 extern u8 D_800A3B40[];
 extern u8 D_8012EF28[0x14];
 
-/* Handler step; only at f10 == 0: func_80031988 on each of the 0x40 entries of 0x48 bytes starting at D_800A3B40, then
-   func_8001EAE8(D_8012EF28). */
-void func_80103660(TitleCtl *h) {
+/* Intro cue D_8012F3B8 + 0x1C. At tick zero, queue all 64 effect slots
+ * for release and spawn slot 1 from D_8012EF28. */
+void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *scene) {
     u8 *entry;
     s32 entry_index;
 
     entry_index = 0;
-    if (((StgRec *)h)->f10 == 0) {
+    if (((StgRec *)scene)->f10 == 0) {
         entry = D_800A3B40;
         do {
             func_80031988(entry);
@@ -1759,14 +1759,15 @@ void func_80103660(TitleCtl *h) {
 u8 *func_8001EAE8(u8 *arg0);
 extern u8 D_8012EF3C[];
 
-/* Handler step: St05_advance_intro_actor_mode on this record at f10 == 0; when f07 == 1, func_8001EAE8(D_8012EF3C) and f07 = 2. */
-void func_801036C8(TitleCtl *hdr) {
-    if (((StgRec *)hdr)->f10 == 0) {
-        St05_advance_intro_actor_mode((StgRec *)hdr);
+/* Intro cue D_8012F3B8 + 0x24. Advance the linked actor at tick zero.
+ * When f07 is 1, spawn slot 2 from D_8012EF3C and advance f07. */
+void St05_spawn_intro_actor_on_cue(TitleCtl *scene) {
+    if (((StgRec *)scene)->f10 == 0) {
+        St05_advance_intro_actor_mode((StgRec *)scene);
     }
-    if (((StgRec *)hdr)->f07 == 1) {
+    if (((StgRec *)scene)->f07 == 1) {
         func_8001EAE8(D_8012EF3C);
-        ((StgRec *)hdr)->f07 = ((StgRec *)hdr)->f07 + 1;
+        ((StgRec *)scene)->f07 = ((StgRec *)scene)->f07 + 1;
     }
 }
 

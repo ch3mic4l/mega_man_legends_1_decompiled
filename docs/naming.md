@@ -599,11 +599,13 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st05 0x80103660` | `St05_release_effect_pool_and_spawn_intro_actor` | func | Behaviour (m7-stgsingle12 r1). D_8012F3B8+0x1C queues the 64 effect slots for release through func_80031988, then spawns class 0x20 kind 7 in slot 1 from D_8012EF28. |
+| `st05 0x801036C8` | `St05_spawn_intro_actor_on_cue` | func | Behaviour (m7-stgsingle12 r1). D_8012F3B8+0x24 calls St05_advance_intro_actor_mode at tick zero and spawns class 0x20 kind 0 in slot 2 from D_8012EF3C on cue f07 == 1. |
 | `st05 0x8010127C` | `Title_open_message_08_and_apply_model_cues` | func | Behaviour (m7-stgsingle12 r1). D_8012E740+0x14 and D_8012E790+0x1C via func_801013E0. It updates the two model-row pairs, opens message 8 and sets mode 4. |
 | `st05 0x801021D4` | `Title_cue_sprite_mode_4` | func | Behaviour (m7-stgsingle12 r1). D_8012EE38+0x44 is installed by Title_setup_after_disc_load. This callback writes the linked sprite f09 at frame 0x19. |
 | `st05 0x80103560` | `St05_step_intro_cursor_cues` | func | Behaviour (m7-stgsingle12 r1). D_8012F3B8+0xC in the intro scene via St05_finish_intro_scene and its dispatcher. Calls func_80103768 to select scripts 1 and 2 and func_801037CC to tick both cursors. |
 | `st05 0x80103610` | `St05_finish_intro_cursor_cues` | func | Behaviour (m7-stgsingle12 r1). D_8012F3B8+0x14 follows the cursor cue. Clears D_800B5318 and D_800B5319 and player f00 mask 0x02, then calls St05_advance_intro_actor_mode. |
-| `st05 0x80103744` | `St05_advance_intro_actor_mode` | func | Behaviour (m7-stgsingle12 r1). St05_finish_intro_cursor_cues and func_801036C8 call it at the start of their steps. Advances the linked f08 and resets f09. |
+| `st05 0x80103744` | `St05_advance_intro_actor_mode` | func | Behaviour (m7-stgsingle12 r1). St05_finish_intro_cursor_cues and St05_spawn_intro_actor_on_cue call it at the start of their steps. Advances the linked f08 and resets f09. |
 | `st05 0x8011061C` | `St05_step_scene_actor_counter_rise` | func | Behaviour (m7-stgsingle12 r1). D_80131344[2] via func_801103D8 (D_8012D9C4 kind 7). Accelerates the +0x348 counter rise, caps it at 0x600 and sets scene f07. T9zu in docs/pc-card-t9.md records the mode-2 call chain. |
 | `st05 0x8011070C` | `St05_step_scene_actor_counter_fall` | func | Behaviour (m7-stgsingle12 r1). D_80131344[3] via func_801103D8. Reverses the rise, publishes the counter, and seeds the vertical step for entry 4 at phase 6 tick 0x33. See T9zv in docs/pc-card-t9.md. |
 | `st05 0x801011A0` | `Title_open_message_05_and_release_actor` | func | Behaviour (m7-stgsingle12 r1). D_8012E740+0x3C and D_8012E790+0x44 via func_801013E0. On frame zero, sets the player action and opens message 5, then returns the active kind-9 actor at f24 to its 0x5A4-byte pool. |

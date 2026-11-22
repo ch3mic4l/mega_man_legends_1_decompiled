@@ -264,3 +264,5 @@ Title_cue_sprite_mode_4 = 0x801021D4; // type:func
 St05_step_intro_cursor_cues = 0x80103560; // type:func
 St05_finish_intro_cursor_cues = 0x80103610; // type:func
 St05_advance_intro_actor_mode = 0x80103744; // type:func
+St05_release_effect_pool_and_spawn_intro_actor = 0x80103660; // type:func
+St05_spawn_intro_actor_on_cue = 0x801036C8; // type:func
