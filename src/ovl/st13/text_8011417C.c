@@ -238,10 +238,11 @@ void func_801144F4(void);
 extern u32 D_80118A98[];
 void Stg_tile_script_step(StgRec *arg0);
 void func_80042314(u8 *);
-/* Mode 2 of the tile-script object's event kind (f08 table D_80118AB0, entered on scene flag 0x60D): holds the player in a
- * scripted state (kind 3, animation 0x30), plays script 1 to its pair 4 (Stg_tile_script_step), posts a player request
- * through func_801144F4, then plays script 2 to pair 4; hands the player back, clears flag 0x60D and returns to mode 1 on script 1. */
-void Stg_tile_script_event_run(StgRec *rec) {
+/* The same function as st1b's func_8010B9DC (identical asm: tools/families.py). */
+/* Runs the player and actor sequence through Stg_tile_script_step and waits
+ * on D_80098A58 before picking a script from D_80118A98. Calls
+ * func_80042314 for the player and clears event flag 0x60D at the end. */
+void func_8011417C(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (rec->f09) {
@@ -295,7 +296,7 @@ extern u8 D_801189E8[][8];
 
 /* One tick of a tile script (byte pairs at D_80118A98[f0C], pair f0D; f0E ticks left, reloaded from the script's first byte):
  * a pair whose first byte is 0 stops it, 0xFF loops it to the start. Copies the current tile's 8-byte UV row of D_801189E8
- * into row 0 of pair D_80118AE8[f03] of node f20 (func_8002DC84, Table_copy_row8, func_8002DE04). Mode 1 of D_80118AA8; also steps 1 and 4 of Stg_tile_script_event_run. */
+ * into row 0 of pair D_80118AE8[f03] of node f20 (func_8002DC84, Table_copy_row8, func_8002DE04). Mode 1 of D_80118AA8; also steps 1 and 4 of func_8011417C. */
 void Stg_tile_script_step(StgRec *rec) {
     u8 uvs[8];
     s32 pair_info[4];

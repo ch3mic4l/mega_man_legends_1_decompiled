@@ -199,7 +199,6 @@ Stg_five_tile_anim_init = 0x8011465C; // type:func
 Stg_five_tile_anim_step = 0x80114748; // type:func
 Stg_life_refill_wait_flag = 0x801149A8; // type:func
 Stg_life_refill_run = 0x801149E4; // type:func
-Stg_tile_script_event_run = 0x8011417C; // type:func
 Stg_actor_chase_player = 0x801012E8; // type:func
 Stg_row_spawn_walk_all = 0x8010834C; // type:func
 Stg_take_hit_knock_back = 0x80100DDC; // type:func

@@ -656,49 +656,47 @@ void func_80042314(u8 *);
 void Stg_tile_script_step(StgRec *arg0);
 void func_8010BD54(void);
 
-/* Mode 2 of the tile-script object's event kind (f08 table D_80113CC4, entered on scene flag 0x60D): holds the player in a
- * scripted state (kind 3, animation 0x30), plays script 1 to its pair 4 (Stg_tile_script_step), posts a player request
- * through func_8010BD54, then plays script 2 to pair 4; hands the player back, clears flag 0x60D and returns to mode 1 on script 1. */
-void Stg_tile_script_event_run(StgRec *rec) {
+/* pl = the player work (D_800B51B0). Switch on f09. 0: if func_80042238(pl) != 0: pl kind = 3, pl f09 = 0, pl f448 = 0x30, the word at +0x0C of pl = 0, f09++. 1 and 4: Stg_tile_script_step(rec); if f0D == 4: f09++. 2: func_8010BD54(), f09++. 3: if D_80098A58 mask 0x08000000 is clear: f0C = 2, f0D = 0, f0E = the byte at the address in D_80113CAC[2], f09++. 5: func_80042314(pl); pl f00 |= 2; func_8001DCD0(0x60D); f0C = 1, f0D = 0, f0E = the byte at the address in D_80113CAC[1]; f08 = 1. */
+void func_8010B9DC(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    switch (rec->f09) {
+    switch (obj->f09) {
     case 0:
         if (func_80042238((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
             pl->f448 = 0x30;
             *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: a word store over f0C..f0F */
-            rec->f09 += 1;
+            obj->f09 += 1;
         }
         return;
     case 2:
         func_8010BD54();
-        rec->f09 += 1;
+        obj->f09 += 1;
         return;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
-            rec->f0C = 2;
-            rec->f0D = 0;
-            rec->f0E = *PS1_P(u8, D_80113CAC[rec->f0C]);
-            rec->f09 += 1;
+            obj->f0C = 2;
+            obj->f0D = 0;
+            obj->f0E = *PS1_P(u8, D_80113CAC[obj->f0C]);
+            obj->f09 += 1;
         }
         return;
     case 1:
     case 4:
-        Stg_tile_script_step(rec);
-        if (rec->f0D == 4) {
-            rec->f09 += 1;
+        Stg_tile_script_step(obj);
+        if (obj->f0D == 4) {
+            obj->f09 += 1;
         }
         return;
     case 5:
         func_80042314((u8 *)pl);
         pl->f00 |= 2;
         func_8001DCD0(0x60DU);
-        rec->f0C = 1;
-        rec->f0D = 0;
-        rec->f0E = *PS1_P(u8, D_80113CAC[rec->f0C]);
-        rec->f08 = 1;
+        obj->f0C = 1;
+        obj->f0D = 0;
+        obj->f0E = *PS1_P(u8, D_80113CAC[obj->f0C]);
+        obj->f08 = 1;
         return;
     default:
         return;
@@ -707,7 +705,7 @@ void Stg_tile_script_event_run(StgRec *rec) {
 
 /* One tick of a tile script (byte pairs at D_80113CAC[f0C], pair f0D; f0E ticks left, reloaded from the script's first byte):
  * a pair whose first byte is 0 stops it, 0xFF loops it to the start. Copies the current tile's 8-byte UV row of D_80113BFC
- * into row 0 of pair D_80113CFC[f03] of node f20 (func_8002DC84, Table_copy_row8, func_8002DE04). Mode 1 of D_80113CBC; also steps 1 and 4 of Stg_tile_script_event_run. */
+ * into row 0 of pair D_80113CFC[f03] of node f20 (func_8002DC84, Table_copy_row8, func_8002DE04). Mode 1 of D_80113CBC; also steps 1 and 4 of func_8010B9DC. */
 void Stg_tile_script_step(StgRec *rec) {
     u8 uvs[8];
     s32 pair_info[4];
