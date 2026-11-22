@@ -2454,13 +2454,26 @@ void Stg_actor_release(StgRec *rec) {
 s32 func_8010DDD0(StgRec *r);
 extern u32 gStgSnapshotHandlers[];
 
-/* Saves the animation and transform before dispatching the current state, and refreshes brightness and random.
- * A changed animation selects its first frame; otherwise mask 0x10 selects animation advance.
- * Mask 0x08 after animation runs the additional state update. The +328 group contains flags and random. */
-typedef struct { u16 f00; u16 f02; u16 flags; u16 random; } St14UpdateGroup;
-PS1_LAYOUT(St14UpdateGroup, 8);
+/* Group work at +0x328 of the Lake Ruins actor slot. */
+typedef struct {
+    u16 f00;
+    u16 f02;
+    u16 flags;
+    u16 random;
+    u8 reserved08[6];
+    s16 timer;
+    u8 reserved10[8];
+    u32 transient;
+} St14UpdateGroup;
+PS1_LAYOUT(St14UpdateGroup, 0x1C);
 STATIC_ASSERT(STG_OFF(St14UpdateGroup, flags) == 4, st14_update_flags_off);
 STATIC_ASSERT(STG_OFF(St14UpdateGroup, random) == 6, st14_update_random_off);
+STATIC_ASSERT(STG_OFF(St14UpdateGroup, timer) == 0xE, st14_update_timer_off);
+STATIC_ASSERT(STG_OFF(St14UpdateGroup, transient) == 0x18, st14_update_transient_off);
+
+/* Saves the animation and transform before dispatching the current state, and refreshes brightness and random.
+ * A changed animation selects its first frame; otherwise mask 0x10 selects animation advance.
+ * Mask 0x08 after animation runs the additional state update. */
 void Stg_snapshot_anim_step(ObjHdr *hdr) {
     u8 *h = (u8 *)hdr; /* PS1-layout */
     StgRec *rec = (StgRec *)h; /* PS1-layout */
@@ -2548,55 +2561,49 @@ void St14_select_group_motion_state(StgRec *);
 s32 func_8010DEF8(StgRec *);
 extern u32 D_80115C2C[];
 
-/* f32C |= 0x20 when func_8003648C(+0x350, rec) != 0, else f32C &= 0xFFDF. When mask 0x02 of f32C
- * is set: func_8010DEF8(rec). Calls D_80115C2C[f09](rec). Then cross = 0, and from pos2.x and
- * pos.x: cross = (pos.x >= -0x500) when pos2.x < -0x500; cross = 2 when pos2.x >= -0x2FF and
- * pos.x < -0x2FF; cross = 3 when pos2.x >= 0x101 and pos.x < 0x101; cross = 4 when pos2.x <
- * -0x100 and pos.x >= -0x100 (later tests override earlier). When cross != 0: St14_spawn_crossing_fx(rec,
- * cross - 1). When mask 0x01 of f32C is set: St14_select_group_motion_state(rec), the halfword at +0xA = 0, and
- * that mask is cleared. Then the halfword at +0x336 counts down when nonzero, and the word at
- * +0x340 = 0. */
-void func_8010C830(StgRec *rec) {
-    u8 *sub = (u8 *)rec + 0x328; /* PS1-layout: the group at 0x328; +4 flags, +0xE timer, +0x18 word */
+/* Advance Lake Ruins group movement, apply damage when enabled and trigger effects
+ * at the four X crossings. When the phase completes, select the next motion. */
+void St14_step_lake_group_motion(StgRec *actor) {
+    St14UpdateGroup *group = (St14UpdateGroup *)((u8 *)actor + 0x328); /* PS1-layout */
     s32 old_x;
-    s32 cross;
+    s32 crossing;
 
-    if (func_8003648C((u8 *)rec + 0x350 /* PS1-layout */, (u8 *)rec) != 0) {
-        rec->f32C = rec->f32C | 0x20;
+    if (func_8003648C((u8 *)actor + 0x350 /* PS1-layout */, (u8 *)actor) != 0) {
+        actor->f32C = actor->f32C | 0x20;
     } else {
-        rec->f32C = rec->f32C & 0xFFDF;
+        actor->f32C = actor->f32C & 0xFFDF;
     }
-    if (*(u16 *)(sub + 4) /* PS1-layout */ & 2) {
-        func_8010DEF8(rec);
+    if (group->flags & 2) {
+        func_8010DEF8(actor);
     }
-    PS1_FN(StgFn, D_80115C2C[rec->f09])(rec);
-    old_x = ((StgMove *)rec)->pos2.x;
-    cross = 0;
+    PS1_FN(StgFn, D_80115C2C[actor->f09])(actor);
+    old_x = ((StgMove *)actor)->pos2.x;
+    crossing = 0;
     /* NEEDED (formlint): pos.x read in each of the four tests; cached, 15 differing lines, size 412 -> 400 B. */
     if (old_x < -0x500) {
-        cross = rec->pos.x >= -0x500;
+        crossing = actor->pos.x >= -0x500;
     }
-    if (old_x >= -0x2FF && rec->pos.x < -0x2FF) {
-        cross = 2;
+    if (old_x >= -0x2FF && actor->pos.x < -0x2FF) {
+        crossing = 2;
     }
-    if (((StgMove *)rec)->pos2.x >= 0x101 && rec->pos.x < 0x101) {
-        cross = 3;
+    if (((StgMove *)actor)->pos2.x >= 0x101 && actor->pos.x < 0x101) {
+        crossing = 3;
     }
-    if (((StgMove *)rec)->pos2.x < -0x100 && rec->pos.x >= -0x100) {
-        cross = 4;
+    if (((StgMove *)actor)->pos2.x < -0x100 && actor->pos.x >= -0x100) {
+        crossing = 4;
     }
-    if (cross != 0) {
-        St14_spawn_crossing_fx(rec, cross - 1);
+    if (crossing != 0) {
+        St14_spawn_crossing_fx(actor, crossing - 1);
     }
-    if (*(u16 *)(sub + 4) /* PS1-layout */ & 1) {
-        St14_select_group_motion_state(rec);
-        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-        *(u16 *)(sub + 4) = *(u16 *)(sub + 4) & 0xFFFE; /* PS1-layout */
+    if (group->flags & 1) {
+        St14_select_group_motion_state(actor);
+        STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
+        group->flags = group->flags & 0xFFFE;
     }
-    if (*(s16 *)(sub + 0xE) != 0) { /* PS1-layout */
-        *(s16 *)(sub + 0xE) = *(s16 *)(sub + 0xE) - 1; /* PS1-layout */
+    if (group->timer != 0) {
+        group->timer = group->timer - 1;
     }
-    *(u32 *)(sub + 0x18) = 0; /* PS1-layout */
+    group->transient = 0;
 }
 
 void func_8010D890(StgPos *);

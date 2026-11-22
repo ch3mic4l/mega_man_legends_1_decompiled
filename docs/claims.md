@@ -1591,6 +1591,30 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle11 r1: st17 `text_8010702C.c` text cursors 801074B8 and 80108504 and their callers; `text_80109334.c` cursor 801098F4 and its call; PC wrapper and double entries for all three | in progress |
 | lane4 | m7-stgsingle11 r1: st17 text_8010C36C.c kind 7 drift work record and callbacks 80111D54, 80111E80, 80111F2C and 80111FCC outside the farmhits point and timer sections | in progress |
 | lane4 | m7-stgsingle11 r1: st14 text_8010CB98.c D_80115ED8 kind 0x28 effect callbacks 80111FF4 and 801121D0, and their 801123AC helper | in progress |
+| lane4 | m7-stgsingle13 r1: st17 text_8010C36C.c point spawn 8010EE0C and call in St17_step_timed_effect_bob | in progress |
+| lane4 | m7-stgsingle13 r1: st14 text_8010CB98.c kind 0x28 callbacks 80111FF4/801121D0 and near-object helper 801123AC | in progress |
+| lane4 | m7-stgsingle13 r1: st17 timed-effect-bob PC double and its configure_pc.py wrapper entry for 8010EE0C | in progress |
+| lane4 | m7-stgsingle13 r1: st1b text.c 801021BC, its declaration in st1b_decls.h and the countdown/call in text_801022D4.c | in progress |
+| lane4 | m7-stgsingle13 r1: st17 text_80109334.c paired-script callbacks 80109E5C and 8010A04C only, outside the claimed 80109D18 initializer | in progress |
+| lane4 | m7-stgsingle13 r1: st18 text.c kind-27 matrix callback 80101C08 and its file-local record view | in progress |
+| lane4 | m7-stgsingle13 r1: st19 text.c kind-41 waypoint callbacks 801066C0 and 80106860, the shared file-local St19MuzzleWork field layout and D_80117AD8 declaration | in progress |
+| lane4 | m7-stgsingle13 r1: st19 declaration-only sites for D_80117AD8 and 801066C0 in text_80107898.c, text_8010B7F4.c, text_8010F628.c, text_801106C4.c, text_80112D00.c and text_801141F4.c | in progress |
+| lane4 | m7-stgsingle13 r1: st18 text.c rising type 0E effect callback 80100318 and its use of the file-local St18Matrix view | in progress |
+| lane4 | m7-stgsingle13 r1: st14 text_80108290.c Lake Ruins group motion callbacks 8010C830 and 8010CAAC with their local group record view, and text_8010CB98.c boss callback 8010F110 with its symbol and PC fixture references | in progress |
+| lane4 | m7-stgsingle13 r1: st1b text.c 80101CB0 scene 0x48 controller and its countdown view | in progress |
+| lane4 | m7-stgsingle13 r1: st14 text_8010CB98.c 8010DEF8 group damage and its StgGrp14 timer member, plus the declaration and call in 8010C830 | in progress |
+| lane4 | m7-stgsingle13 r1: st12 text.c 80100910 South Gate request-2 cue and its symbol | in progress |
+| lane4 | m7-stgsingle13 r1: st14 text_8010CB98.c 8010DDD0 near-object helper and local anchor field, text_80108290.c caller, overlay symbol, configure_pc.py and snapshot fixture wrapper | in progress |
+| lane4 | m7-stgsingle13 r1: st17 text_80105A0C.c scatter callbacks 801064E4 and 80106618, including their record views, symbol rows and the comment reference in text_80101E74.c | in progress |
+| lane4 | m7-stgsingle13 r1: st17 text_80109334.c orbit spread callback 8010AE0C and its local cursor types | in progress |
+| lane4 | m7-stgsingle13 r1: st17 text_80105A0C.c spark callbacks 801061CC and 80106760 and their symbol rows | in progress |
+| lane4 | m7-stgsingle13 r1: st1a text_80123C00.c kind 35 pose callback 80123F24 and its local layout and symbol row | in progress |
+| lane4 | m7-stgsingle13 r1: st17 text_80109334.c orbit helpers 8010B300, 8010B520, 8010B58C, 8010B5DC and their local cursor types | in progress |
+| lane4 | m7-stgsingle13 r1: st17 text_80119474.c scene 0x2A phase-six callback 8011A210, linked actor prefix and symbol row | in progress |
+| lane4 | m7-stgsingle13 r1: st17 text_80109334.c alternate orbit callbacks 8010B130/8010B190/8010B224/8010B290/8010B3B4/8010B420 and symbol rows | in progress |
+| lane4 | m7-stgsingle13 r1: st1a text_80103CB8.c title cue 80104378, MainGateTitleActor layout placement, st1a_decls.h and symbol row | in progress |
+| lane4 | m7-stgsingle13 r1: st1b text_801079C0.c talk restore callback 80109358, its local work view, st1b_decls.h and symbol row | in progress |
+| lane4 | m7-stgsingle13 r1: st1a text.c opening group 1 cue 3 at 80101E54, existing scene link view and symbol row | in progress |
 | farmhits (lane1) | m7-stgsingle12 r1: st05 text_8011A194.c St05_select_actor_response and text_80113E6C.c St05_select_actor_exit_direction and St05_select_adjacent_route_exit locals | in review: local names only |
 | farmhits (lane1) | m7-stgsingle12 r1: st06 text_80117290.c 8011AD8C texture scroll initialization | in review: names and evidence in docs/naming.md |
 | farmhits (lane1) | m7-stgsingle12 r1: st05 text_8011A194.c 801267B0 timed effect and its st05 declarations, configure_pc.py and PC wrapper | released: lane6 overlap |

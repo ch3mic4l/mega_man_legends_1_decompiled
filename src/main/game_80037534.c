@@ -1972,34 +1972,38 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", Stage_idx_apply_choices);
  * the choice to 3. The first record's word is 1 during the walk and 0 after a complete one (an early stop leaves the 1). Runs Stage_prepare_downtown_city_hall first; nothing
  * else runs when the stage's group byte D_80089F04 is negative. */
 void Stage_prepare_downtown_city_hall(void);
+
+/* Saves the current stage group's two-bit object choices after city hall setup.
+ * Commits 16 choices at a time. A zero node ends the scan before the current
+ * word is saved and leaves the first node marked. */
 void func_8003B140(void) {
-    s32 grp, g, s, n;
-    u32 bits;
-    u32 *base;
+    s32 group_index, record_base, slot, record_index;
+    u32 choices;
+    u32 *group_choices;
 
     Stage_prepare_downtown_city_hall();
-    grp = D_80089F04[Game_stage[0]];
-    if (grp < 0) {
+    group_index = D_80089F04[Game_stage[0]];
+    if (group_index < 0) {
         return;
     }
     ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 1;
-    base = (u32 *)&D_800BD3B8[grp * 0x80];
-    for (g = 0; g < 0x800; g += 16) {
-        bits = base[g >> 4];
-        for (s = 0; s < 16; s++) {
-            n = g + s;
-            if (((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[n].node == 0) {
+    group_choices = (u32 *)&D_800BD3B8[group_index * 0x80];
+    for (record_base = 0; record_base < 0x800; record_base += 16) {
+        choices = group_choices[record_base >> 4];
+        for (slot = 0; slot < 16; slot++) {
+            record_index = record_base + slot;
+            if (((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_index].node == 0) {
                 return;
             }
-            if (n != 0) {
-                if ((*PS1_KUSEG_P(u32, PS1_P(StgNode, ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[n].node)->sub[0] & PSX_TAG_ADDR_MASK) & 0xF0000000) == 0) {
-                    bits |= 3 << (s * 2);
-                } else if ((((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[n].d & 0xFFF) == 0) {
-                    bits &= ~(3 << (s * 2));
+            if (record_index != 0) {
+                if ((*PS1_KUSEG_P(u32, PS1_P(StgNode, ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_index].node)->sub[0] & PSX_TAG_ADDR_MASK) & 0xF0000000) == 0) {
+                    choices |= 3 << (slot * 2);
+                } else if ((((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_index].d & 0xFFF) == 0) {
+                    choices &= ~(3 << (slot * 2));
                 }
             }
         }
-        base[g >> 4] = bits;
+        group_choices[record_base >> 4] = choices;
     }
     ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 0;
 }
