@@ -3804,10 +3804,10 @@ void func_80120120(StgRec *obj, StgTabRec *table_record) {
 extern u8 D_80131C9C[];
 extern u8 D_80131CA4[];
 
-/* Spawns eight effect records (func_80031618; kind 0xB, f03 1) around the caller: x and z offset by the signed bytes
- * D_80131C9C[i] and D_80131CA4[i], y jittered by rand() & 0x3F - 0x20, each with a random f09 (rand() & 0xF). It makes eight
- * attempts: an allocation that returns NULL is skipped. Called by St05_step_scene_actor_intro in cases 0 and 1 (on entry, then
- * on every even animation frame) and in case 2 while bit 1 of the sub-record byte +0x15 is set; St05_spawn_eight_effects_above
+/* Tries to spawn eight effect records (func_80031618; kind 0xB, f03 1) around the caller: x and z offset by the signed
+ * bytes D_80131C9C[i] and D_80131CA4[i], y jittered by rand() & 0x3F - 0x20, each with a random f09 (rand() & 0xF); an
+ * allocation that returns NULL is skipped. Called by St05_step_scene_actor_intro in cases 0 and 1 (on entry, then on every
+ * even animation frame) and in case 2 while the low bit of the sub-record byte +0x15 is set. St05_spawn_eight_effects_above
  * is its twin. */
 void St05_spawn_eight_effects(StgRec *src) {
     s32 i;
