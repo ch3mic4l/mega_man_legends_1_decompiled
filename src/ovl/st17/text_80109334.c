@@ -307,38 +307,37 @@ void func_801098D4(u8 *record_bytes, s32 script_index) {
     cur->f07 = 0;
 }
 
-/* Step two delayed byte-script cursors, passing their current bytes through
- * func_8002D404 and func_8002D320 with the owner f88. Values 0x7E/0x7F are script
- * control values; the script contents are not identified. */
-void func_801098F4(void *obj_bytes, void *cursor) {
-    St17TextCur *c = (St17TextCur *)cursor;
-    s32 ch;
+/* Step group 0B's two timed text cursors. Decrement a pending delay,
+ * hold at 0x7E or restart at 0x7F, then submit a glyph and its delay. */
+void St17_group_0B_step_text_cursors(void *obj_bytes, void *cursor) {
+    St17TextCur *text_cursor = (St17TextCur *)cursor;
+    s32 command;
 
-    if (c->f05 == 0) {
-        ch = *(s8 *)(PS1_P(u8, c->f08) + c->f04);
-        if (ch != 0x7E) {
-            if (ch == 0x7F) {
-                c->f04 = 0;
+    if (text_cursor->f05 == 0) {
+        command = *(s8 *)(PS1_P(u8, text_cursor->f08) + text_cursor->f04);
+        if (command != 0x7E) {
+            if (command == 0x7F) {
+                text_cursor->f04 = 0;
             }
-            func_8002D320(((StgRec *)obj_bytes)->f88, 0x110010, func_8002D404(*(s8 *)(PS1_P(u8, c->f08) + c->f04), 0x2A, 0x40, 6));
-            c->f05 = PS1_P(u8, c->f08)[c->f04 + 1];
-            c->f04 = (u8) c->f04 + 2;
+            func_8002D320(((StgRec *)obj_bytes)->f88, 0x110010, func_8002D404(*(s8 *)(PS1_P(u8, text_cursor->f08) + text_cursor->f04), 0x2A, 0x40, 6));
+            text_cursor->f05 = PS1_P(u8, text_cursor->f08)[text_cursor->f04 + 1];
+            text_cursor->f04 = (u8) text_cursor->f04 + 2;
         }
     } else {
-        c->f05 = c->f05 - 1;
+        text_cursor->f05 = text_cursor->f05 - 1;
     }
-    if (c->f07 == 0) {
-        ch = *(s8 *)(PS1_P(u8, c->f0C) + c->f06);
-        if (ch != 0x7E) {
-            if (ch == 0x7F) {
-                c->f06 = 0;
+    if (text_cursor->f07 == 0) {
+        command = *(s8 *)(PS1_P(u8, text_cursor->f0C) + text_cursor->f06);
+        if (command != 0x7E) {
+            if (command == 0x7F) {
+                text_cursor->f06 = 0;
             }
-            func_8002D320(((StgRec *)obj_bytes)->f88, 0x130012, func_8002D404(*(s8 *)(PS1_P(u8, c->f0C) + c->f06), 0x2A, 0x40, 6));
-            c->f07 = PS1_P(u8, c->f0C)[c->f06 + 1];
-            c->f06 = (u8) c->f06 + 2;
+            func_8002D320(((StgRec *)obj_bytes)->f88, 0x130012, func_8002D404(*(s8 *)(PS1_P(u8, text_cursor->f0C) + text_cursor->f06), 0x2A, 0x40, 6));
+            text_cursor->f07 = PS1_P(u8, text_cursor->f0C)[text_cursor->f06 + 1];
+            text_cursor->f06 = (u8) text_cursor->f06 + 2;
         }
     } else {
-        c->f07 = c->f07 - 1;
+        text_cursor->f07 = text_cursor->f07 - 1;
     }
 }
 
@@ -397,7 +396,7 @@ void St17_group_0B_step_timed_text(ObjHdr *h) {
             func_801098B4(cur, 1);
             break;
         }
-        func_801098F4(obj, cur);
+        St17_group_0B_step_text_cursors(obj, cur);
     }
 }
 

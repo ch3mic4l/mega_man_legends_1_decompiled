@@ -3054,7 +3054,7 @@ FTG_N(FTG_ST17_6EBC, st17__func_80106EBC, (void *a, StgInitB *b, s32 c), (a, b, 
 
 FTG_N(FTG_ST17_976C, st17__func_8010976C, (u8 *a, StgTabRec *b), (a, b), a, b, 0)
 
-FTG_N(FTG_ST17_98F4, st17__func_801098F4, (void *a, void *b), (a, b), a, b, 0)
+FTG_N(FTG_ST17_98F4, st17__St17_group_0B_step_text_cursors, (void *a, void *b), (a, b), a, b, 0)
 
 FTG_N(FTG_ST17_6EE4, st17__func_80106EE4, (u8 *a, void *b), (a, b), a, b, 0)
 
