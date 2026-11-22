@@ -268,56 +268,47 @@ void Stg_request_1_and_spawn_kind_1_effect(StgHdlRec *controller) {
     }
 }
 
-typedef struct {
-    u8 f00;
-    u8 pad01[8];
-    u8 f09;
-    u8 state;
-} St12LinkedActor;
-PS1_LAYOUT(St12LinkedActor, 0xB);
-
 /* When f10 is 0: func_80100828(2); f00 |= 6 on the records whose pointers are the words at 0x2C, 0x30, 0x34, 0x38, 0x44, 0x40, 0x3C. When f10 is 0x1E: f09 = 1 and state = 0 on the same records. */
 void func_80100910(StgHdlRec *obj) {
-    TitleCtl *scene = (TitleCtl *)obj;
-    St12LinkedActor *c;
+    StgRec *c;
 
-    if (scene->f10 == 0) {
+    if (((StgRec *)obj)->f10 == 0) {
         func_80100828(2);
-        c = PS1_P(St12LinkedActor, scene->f2C);
+        c = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x2C)); /* PS1-layout */
         c->f00 |= 6;
-        c = PS1_P(St12LinkedActor, scene->obj2);
+        c = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x30)); /* PS1-layout */
         c->f00 |= 6;
-        c = PS1_P(St12LinkedActor, scene->f34);
+        c = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x34)); /* PS1-layout */
         c->f00 |= 6;
-        c = PS1_P(St12LinkedActor, scene->f38);
+        c = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x38)); /* PS1-layout */
         c->f00 |= 6;
-        c = PS1_P(St12LinkedActor, scene->f44);
+        c = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x44)); /* PS1-layout */
         c->f00 |= 6;
-        c = PS1_P(St12LinkedActor, scene->f40);
+        c = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x40)); /* PS1-layout */
         c->f00 |= 6;
-        c = PS1_P(St12LinkedActor, scene->f3C);
+        c = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x3C)); /* PS1-layout */
         c->f00 |= 6;
     }
-    if (((TitleCtl *)obj)->f10 == 0x1E) {
-        c = PS1_P(St12LinkedActor, ((TitleCtl *)obj)->f2C);
+    if (((StgRec *)obj)->f10 == 0x1E) {
+        c = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x2C)); /* PS1-layout */
         c->f09 = 1;
         c->state = 0;
-        c = PS1_P(St12LinkedActor, ((TitleCtl *)obj)->obj2);
+        c = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x30)); /* PS1-layout */
         c->f09 = 1;
         c->state = 0;
-        c = PS1_P(St12LinkedActor, ((TitleCtl *)obj)->f34);
+        c = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x34)); /* PS1-layout */
         c->f09 = 1;
         c->state = 0;
-        c = PS1_P(St12LinkedActor, ((TitleCtl *)obj)->f38);
+        c = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x38)); /* PS1-layout */
         c->f09 = 1;
         c->state = 0;
-        c = PS1_P(St12LinkedActor, ((TitleCtl *)obj)->f44);
+        c = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x44)); /* PS1-layout */
         c->f09 = 1;
         c->state = 0;
-        c = PS1_P(St12LinkedActor, ((TitleCtl *)obj)->f40);
+        c = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x40)); /* PS1-layout */
         c->f09 = 1;
         c->state = 0;
-        c = PS1_P(St12LinkedActor, ((TitleCtl *)obj)->f3C);
+        c = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x3C)); /* PS1-layout */
         c->f09 = 1;
         c->state = 0;
     }
