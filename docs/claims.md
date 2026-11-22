@@ -1690,6 +1690,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle16 r1: st05 text_80111F80.c 8011214C with include/ovl/st05obj.h and src/pc/functest/st05_func_80111F80.c; st07 text.c 8010212C and its src/pc/functest/st07_func_8010212C.c fixture and registry identifiers; st02 text.c 801010D4 and its declaration in text_80103D8C.c; st00 text_801010C4.c 8010194C and 80102058 and their live references | in progress |
 | farmhits (lane1) | m7-stgsingle16 r1: st07 text.c 801006D8 title task handoff and the 80102D84 / 80102EA8 grounded actors; the shared src/pc/functest/st07_func_80102D84.c fixture and its registry identifiers; corresponding overlay symbol entries | in progress |
 | farmhits (lane1) | m7-stgsingle16 r1: st0a text.c 80102E8C, 80102F58, 80103098 Woods scene callbacks and their exact declaration lines in text_80103168.c, text_801077D4.c, text_80108794.c, text_8010F1F0.c, text_80113D90.c and text_80114268.c; the three matching src/pc/functest fixtures and registry identifiers; overlay symbol entries | in progress |
+| farmhits (lane1) | m7-stgsingle16 r1: st07 text.c 80103460 and 80103EDC scheduled scene actor initializers and scoped symbol rows | in progress |
 
 ## Coordination point: `game_80037534.c`
 
