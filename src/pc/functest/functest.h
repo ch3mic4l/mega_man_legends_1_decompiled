@@ -378,7 +378,7 @@ void functest_st1a_St1a_choose_next_state(void);
 void functest_st1a_func_80117658(void);
 void functest_st1a_func_80118270(void);
 void functest_st1a_MainGate_step_scene_raising_objects(void);
-void functest_st1a_St1a_step_shot_end_burst(void);
+void functest_st1a_func_80122A24(void);
 void functest_st1a_func_80116874(void);
 void functest_st13_func_80100CA0(void);
 void functest_st1a_func_80100DFC(void);
