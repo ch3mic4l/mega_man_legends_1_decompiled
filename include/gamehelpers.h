@@ -37,7 +37,7 @@ void func_8003A918(u8 *item);
 void func_8001F5E4(void);
 void Start_init_menu_state(void);
 /* Returns the increment to add to the menu's sub-state. */
-s32 func_8005EC34(void);
+s32 Start_step_menu_screen(void);
 
 /* The player's sound requests on the return to play (src/main/game_8005ECE0.c, C): each screen that hands back to play (main state 3, step 1) calls it,
  * Start_menu_state (state 4, START), Map_view_state (state 7, the map view) and Island_map_screen_state (state 8, SELECT). It takes the player's record (D_800B51B0; a host pointer on the PC). */
@@ -108,10 +108,10 @@ u32 Start_strip_digits_draw(u32 prim, u32 xy, s32 value, s32 flags);
 /* The second digit drawer (src/main/game_8005ECE0.c, asm): same arguments and result as Start_strip_digits_draw; func_80062118 calls it for the two status numbers */
 u32 Start_pair_digits_draw(u32 prim, u32 xy, s32 value, s32 flags);
 
-/* The frame's display work (src/main/game_800485E4.c): draws the 7 x 5 sprite grid into the display buffer's ordering table; Title_continue_step and func_8005EC34 call it */
+/* The frame's display work (src/main/game_800485E4.c): draws the 7 x 5 sprite grid into the display buffer's ordering table; Title_continue_step and Start_step_menu_screen call it */
 void Menu_draw_backdrop(void);
 
-/* The type of the START screen's step routines (the table D_8008DBB0, called by func_8005EC34 through PS1_FN with the address of the state word D_800A38F0; the answer is added to the step number) */
+/* The type of the START screen's step routines (the table D_8008DBB0, called by Start_step_menu_screen through PS1_FN with the address of the state word D_800A38F0; the answer is added to the step number) */
 typedef s32 StateStepFn(u32 *state_word);
 
 /* The START screen's second step (entry 1 of D_8008DBB0; src/main/game_8005ECE0.c, MATCHING; its test is src/pc/functest/Start_select_main_step.c, which asserts the type): draws the status strip, then

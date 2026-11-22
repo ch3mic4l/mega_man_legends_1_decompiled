@@ -472,10 +472,10 @@ extern u16 Game_stage;
 extern s32 D_80098810;
 extern s32 D_80098864; /* the scene number (game.c); a scalar in this -G0 file */
 
-/* Runs the START menu (main state 4, D_80082114[4]). Opens the menu, delegates each frame to func_8005EC34, then returns to play.
+/* Runs the START menu (main state 4, D_80082114[4]). Opens the menu, delegates each frame to Start_step_menu_screen, then returns to play.
  * A five-step handler on the state record, step in the signed byte +1. 0 waits for the
  * scratchpad byte 0 (the display buffer in use) to be non-zero, sets D_80098810 and the scene word D_80098864 to 1, runs Moji_work_stop_all and func_80063EF0, keys off the voices 0x10, 0x16 and 0x17 (func_8001B2F0),
- * starts the fade 0 and steps on; 1 clears D_80098810, runs Start_init_menu_state, queues Cd_enqueue_2(0, 1, 0) and steps on; 2 adds func_8005EC34's answer to the step; 3 sets D_80098810 to 1,
+ * starts the fade 0 and steps on; 1 clears D_80098810, runs Start_init_menu_state, queues Cd_enqueue_2(0, 1, 0) and steps on; 2 adds Start_step_menu_screen's answer to the step; 3 sets D_80098810 to 1,
  * clears D_80098864, runs func_8001F5E4 and steps on; 4 waits for the CD, clears D_80098810, runs Player_resume_sounds on the player, clears bit 0x40 of the player's flag byte +0xBD, restarts the
  * fade (Moji_work_stop_all, func_80063F28(-1)) and returns to state 3, step 1. MATCHING at -G0 (the globals are reached by lui/sw). */
 void Start_menu_state(GameRec *rec) {
@@ -502,7 +502,7 @@ void Start_menu_state(GameRec *rec) {
         rec->sub = rec->sub + 1;
         break;
     case 2:
-        rec->sub += func_8005EC34();
+        rec->sub += Start_step_menu_screen();
         break;
     case 3:
         D_80098810 = 1;

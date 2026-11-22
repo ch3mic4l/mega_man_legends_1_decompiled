@@ -10335,18 +10335,20 @@ void Start_init_menu_state(void) {
 
 extern u32 D_8008DBB0[]; /* per step number: PS1 code address of the step routine (no bounds check) */
 
-/* The step of main state 4's step 2 (Start_menu_state adds its answer to the step number): runs Menu_draw_backdrop (the frame's display work) and then the routine D_8008DBB0 gives for the signed first
- * byte of the state word D_800A38F0 (the routine gets the word's address), returning its answer. Which routines the table holds is not known (the screen is not identified), so the name stays. */
-s32 func_8005EC34(void) {
+/* Run the active START menu step after drawing the backdrop.
+ * The signed state byte selects a StateStepFn from D_8008DBB0.
+ * Start_menu_state adds the callback's result to its outer substep. */
+s32 Start_step_menu_screen(void) {
     Menu_draw_backdrop();
     return PS1_FN(StateStepFn, D_8008DBB0[*(s8 *)D_800A38F0])(D_800A38F0); /* PS1-layout: the first byte of the word */
 }
 
 extern u32 D_8008CB94[]; /* PS1 address of the text the START screen shows (read whole) */
 
-/* The first step of the screen main state 4's step 2 selects with the state word's first byte 0 (entry 0 of D_8008DBB0; func_8005EC34 calls it with the word's address): closes the message windows, shows
- * the text D_8008CB94 in slot 0, calls Screen_fx_start(0, 0x20006) and Start_status_strip_draw, sets the state word to 1 and answers 0 (no step is added). The screen is not identified, so the name stays. */
-s32 func_8005EC80(u32 *state_word) {
+/* Open the START menu from entry 0 of D_8008DBB0. Close old
+ * message windows, open the menu text in slot 0 and start the opening
+ * effect. Draw the status strip and select menu state 1. */
+s32 Start_open_menu_screen(u32 *state_word) {
     Moji_work_stop_all();
     func_8005382C(0, D_8008CB94[0], -1);
     Screen_fx_start(0, 0x20006);
