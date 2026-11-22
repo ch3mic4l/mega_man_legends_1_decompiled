@@ -10,6 +10,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
+import namepreflight  # noqa: E402
 import reportlint as rp  # noqa: E402
 
 BRIEF = """# Task m7-x
@@ -385,7 +386,48 @@ def test_v1_a_changed_doc_git_cannot_show_is_a_finding(tree, monkeypatch):
     assert len(found) == 1 and found[0][2].startswith(f"docs/route.md: cannot read it at {head[:9]}")
 
 
-# --- [M1] rename evidence (m7-orchtool1) -------------------------------------------------------------------------------------------
+# --- [M1] rename evidence (m7-orchtool1; m7-orchtool1fix2: checked against a real namepreflight run) ------------------------------
+CLAIMS_HEAD = "# Claims\n\n| lane | scope | state |\n|---|---|---|\n"
+
+
+@pytest.fixture
+def ntree(tmp_path):
+    """A repo whose master has a symbols file, one C file and an open claim of lane3 on it; branch swfix renames func_80010000."""
+    t = tmp_path / "n"
+    t.mkdir()
+    git(t, "init", "-q", "-b", "master")
+    (t / ".gitignore").write_text(".team/\nbuild/\n")
+    (t / "config").mkdir()
+    (t / "config/symbols.us.main.txt").write_text("Boot_start = 0x800133D8; // type:func\n")
+    (t / "src/main").mkdir(parents=True)
+    (t / "src/main/cd.c").write_text("void f(void) {\n    func_80010000();\n}\n")
+    (t / "docs").mkdir()
+    (t / "docs/claims.md").write_text(CLAIMS_HEAD + "| lane3 | m7-cd1 r1: `src/main/cd.c` | in progress |\n")
+    git(t, "add", "-A")
+    git(t, "commit", "-qm", "base")
+    git(t, "checkout", "-q", "-b", "swfix")
+    (t / ".team").mkdir()
+    return t
+
+
+def sym_rename(t, old="func_80010000", new="Cd_read"):
+    sym = t / "config/symbols.us.main.txt"
+    sym.write_text(sym.read_text() + f"{new} = 0x80010000; // type:func\n")
+    (t / "src/main/cd.c").write_text((t / "src/main/cd.c").read_text().replace(old, new))
+    git(t, "commit", "-qam", f"[sym] main: {new}")
+    return git(t, "rev-parse", "HEAD")
+
+
+def real_preflight(t, base, tip, master="master"):
+    """What tools/namepreflight.py prints over BASE..TIP (with an empty --skipped report), as a report would paste it."""
+    empty = t / ".team/empty.md"
+    empty.write_text("")
+    buf = __import__("io").StringIO()
+    with __import__("contextlib").redirect_stdout(buf):
+        namepreflight.main([f"{base}..{tip}", "--repo", str(t), "--master", master, "--skipped", str(empty)])
+    return buf.getvalue()
+
+
 def preflight(base, tip, table=True, result="namepreflight: OK (1 rename(s) in 1 file(s))", skipped="Skipped files (from the report's deferrals):\n\n- none named\n"):
     t = ("| file | rename | claim row | lane/task | disposition |\n|---|---|---|---|---|\n"
          "| src/a.c | func_80010000 -> Cd_read (abc1234) | docs/claims.md:9 | swfix / m7-x r1 | own lane |\n") if table else ""
@@ -397,33 +439,40 @@ def m1(tree, head, extra):
     return [(line, x) for r, line, x in rp.lint(p, None, tree) if r == "M1"]
 
 
-def test_m1_a_sym_commit_needs_the_pasted_preflight(tree):
-    base = git(tree, "rev-list", "--max-parents=0", "HEAD")
-    head = git(tree, "rev-parse", "HEAD")
-    assert m1(tree, head, "") == []                                     # no [sym] commit in the range: nothing asked
-    (tree / "a.txt").write_text("three\n")
-    git(tree, "commit", "-qam", "[sym] main: Cd_read")
-    head = git(tree, "rev-parse", "HEAD")
-    found = m1(tree, head, "")
+def test_m1_a_sym_commit_needs_the_pasted_preflight(ntree):
+    base = git(ntree, "rev-parse", "HEAD")
+    assert m1(ntree, base, "") == []                                    # no [sym] commit in the range: nothing asked
+    head = sym_rename(ntree)
+    found = m1(ntree, head, "")
     assert len(found) == 1 and "1 `[sym]` commit(s)" in found[0][1] and "pastes no tools/namepreflight.py result" in found[0][1]
-    assert m1(tree, head, preflight(base, head)) == []                  # the whole result over the review range
-    assert m1(tree, head, preflight(base, head, table=False, result="namepreflight: OK (0 rename(s) in 0 file(s))")
-              .replace("\n\nSkipped", "\nNo renames in the range.\n\nSkipped")) == []
-    assert m1(tree, head, preflight(base, head, skipped="Skipped files: none\n")) == []
+    real = real_preflight(ntree, base, head)
+    assert "| UNRELEASED |" in real and "namepreflight: UNRELEASED 1 claim row(s)" in real, real
+    assert m1(ntree, head, real) == []                                  # the real result over the review range
+    assert m1(ntree, head, "Some prose.\n\n" + real.replace("\n- none named\n", "\n- none named\n\nThe run as printed.\n")) == []
 
 
-def test_m1_a_partial_or_wrong_range_preflight(tree):
-    base = git(tree, "rev-list", "--max-parents=0", "HEAD")
-    first = git(tree, "rev-parse", "HEAD")
-    (tree / "a.txt").write_text("three\n")
-    git(tree, "commit", "-qam", "[sym] main: Cd_read")
-    head = git(tree, "rev-parse", "HEAD")
-    msgs = lambda extra: [x for _, x in m1(tree, head, extra)]
-    assert any("has no table" in x for x in msgs(preflight(base, head, table=False)))
-    assert any("has no complete last line" in x for x in msgs(preflight(base, head, result="")))
-    assert any("no skipped-file owner list" in x for x in msgs(preflight(base, head, skipped="")))
-    wrong = msgs(preflight(first, head))
-    assert len(wrong) == 1 and f"ran over {first[:10]}..{head[:10]}, not the review range" in wrong[0]
+def test_m1_a_sym_commit_without_renames_pastes_none(ntree):
+    base = git(ntree, "rev-parse", "HEAD")
+    (ntree / "a.txt").write_text("x\n")
+    git(ntree, "add", "a.txt")
+    git(ntree, "commit", "-qm", "[sym] docs only")
+    head = git(ntree, "rev-parse", "HEAD")
+    real = real_preflight(ntree, base, head)
+    assert "No renames in the range." in real and m1(ntree, head, real) == []
+    assert m1(ntree, head, real.replace("Skipped files (from the report's deferrals):\n\n- none named\n", "Skipped files: none\n")) == []
+
+
+def test_m1_a_partial_or_wrong_range_preflight(ntree):
+    base = git(ntree, "rev-parse", "HEAD")
+    first = sym_rename(ntree)
+    head = sym_rename(ntree, "Cd_read", "Cd_read2")
+    real = real_preflight(ntree, base, head)
+    msgs = lambda extra: [x for _, x in m1(ntree, head, extra)]  # noqa: E731
+    assert msgs(real) == []
+    assert any("has no complete last line" in x for x in msgs(real.rsplit("namepreflight:", 1)[0]))
+    assert any("no skipped-file owner list" in x for x in msgs(real.replace("Skipped files (from the report's deferrals):\n\n- none named\n", "")))
+    wrong = msgs(real_preflight(ntree, first, head))
+    assert any(f"ran over {first[:10]}..{head[:10]}, not the review range" in x for x in wrong), wrong
 
 
 def test_m1_a_sym_commit_a_merge_brought_in_is_not_the_lanes(tree):
@@ -439,14 +488,12 @@ def test_m1_a_sym_commit_a_merge_brought_in_is_not_the_lanes(tree):
     assert head != head0 and m1(tree, head, "") == []
 
 
-def test_m1_an_empty_or_placeholder_paste_is_a_finding(tree):
+def test_m1_an_empty_or_placeholder_paste_is_a_finding(ntree):
     """m7-orchtool1fix (review P2 #5): the review's probe passed [M1] with the right heading, the table's column headings, an empty
     skipped-files heading and the truncated `namepreflight: OK (`; separate markers anywhere after the heading also counted."""
-    base = git(tree, "rev-list", "--max-parents=0", "HEAD")
-    (tree / "a.txt").write_text("three\n")
-    git(tree, "commit", "-qam", "[sym] main: Cd_read")
-    head = git(tree, "rev-parse", "HEAD")
-    msgs = lambda extra: [x for _, x in m1(tree, head, extra)]
+    base = git(ntree, "rev-parse", "HEAD")
+    head = sym_rename(ntree)
+    msgs = lambda extra: [x for _, x in m1(ntree, head, extra)]  # noqa: E731
     probe = (f"## namepreflight {base[:10]}..{head[:10]}\n\n| file | rename | claim row | lane/task | disposition |\n"
              "|---|---|---|---|---|\n\nSkipped files (from the report's deferrals):\n\nnamepreflight: OK (\n")
     found = msgs(probe)
@@ -459,8 +506,47 @@ def test_m1_an_empty_or_placeholder_paste_is_a_finding(tree):
     found = msgs(elsewhere)
     assert any("has no complete last line" in x for x in found) and any("has no table" in x for x in found)
     assert any("no skipped-file owner list" in x for x in found)
-    # a row with empty cells, a count that disagrees with the table
-    assert any("without its file, rename" in x for x in msgs(preflight(base, head).replace("| src/a.c |", "|  |")))
-    assert any("says 0 rename(s) but the paste has a table" in x
-               for x in msgs(preflight(base, head, result="namepreflight: OK (0 rename(s) in 0 file(s))")))
-    assert msgs(preflight(base, head, result="namepreflight: UNRELEASED 1 claim row(s) over renamed files (1 file(s); 0 of them reverted)")) == []
+    real = real_preflight(ntree, base, head)
+    assert any("without its file, rename" in x for x in msgs(real.replace("| `src/main/cd.c` |", "|  |")))
+
+
+def test_m1_the_paste_is_checked_against_a_real_run(ntree):
+    """m7-orchtool1fix2 (review P2 #1): the review's probes passed [M1] with a row of TODO cells, a TODO skipped entry and
+    `OK (999 rename(s) in 0 file(s))`, or a no-renames line and `OK (0 rename(s) in 0 file(s))`, while the real run had unreleased
+    rows. Now reportlint runs namepreflight over the range itself and compares."""
+    base = git(ntree, "rev-parse", "HEAD")
+    head = sym_rename(ntree)
+    real = real_preflight(ntree, base, head)
+    real_end = real.strip().splitlines()[-1]
+    msgs = lambda extra: [x for _, x in m1(ntree, head, extra)]  # noqa: E731
+    heading = real.splitlines()[0]
+    todo = (f"{heading}\n\n| file | rename | claim row | lane/task | disposition |\n|---|---|---|---|---|\n"
+            "| TODO | TODO | TODO | TODO | TODO |\n\nSkipped files (from the report's deferrals):\n\n- `TODO`: TODO\n\n"
+            "namepreflight: OK (999 rename(s) in 0 file(s))\n")
+    found = msgs(todo)
+    assert any(f"prints `{real_end}`" in x for x in found), found
+    assert any("prints the UNRELEASED row" in x and "src/main/cd.c" in x for x in found), found
+    assert any("`| TODO | TODO | TODO | TODO | TODO |` is not one namepreflight prints" in x for x in found), found
+    none = f"{heading}\n\nNo renames in the range.\n\nSkipped files: none\n\nnamepreflight: OK (0 rename(s) in 0 file(s))\n"
+    found = msgs(none)
+    assert any("pasted result line is `namepreflight: OK (0 rename(s) in 0 file(s))`" in x for x in found), found
+    assert any("prints the UNRELEASED row" in x for x in found), found
+    # the UNRELEASED row left out of a paste that keeps the real last line
+    rows = [x for x in real.splitlines() if "| UNRELEASED |" in x]
+    cut = real.replace(rows[0] + "\n", "| `src/main/cd.c` | other | docs/claims.md:5 | lane3 / m7-cd1 r1 | own lane |\n")
+    found = msgs(cut)
+    assert any("prints the UNRELEASED row" in x for x in found) and any("is not one namepreflight prints" in x for x in found), found
+    # a different count on the last line
+    assert any("pasted result line is" in x for x in msgs(real.replace("UNRELEASED 1 claim row(s)", "UNRELEASED 2 claim row(s)")))
+    # a file the report defers (named in the skipped list) may stand for its UNRELEASED row
+    deferred = cut.replace("| `src/main/cd.c` | other | docs/claims.md:5 | lane3 / m7-cd1 r1 | own lane |\n", "")
+    deferred = deferred.replace("- none named", "- `src/main/cd.c`: lane3 / m7-cd1 r1 (docs/claims.md:5)")
+    assert msgs(deferred) == []
+
+
+def test_m1_a_run_that_cannot_be_done_is_a_finding(ntree):
+    base = git(ntree, "rev-parse", "HEAD")
+    head = sym_rename(ntree)
+    real = real_preflight(ntree, base, head)
+    found = [x for _, x in m1(ntree, head, real.replace("master master)", "master no-such-ref)", 1))]
+    assert any("cannot run tools/namepreflight.py" in x and "no-such-ref" in x for x in found), found
