@@ -38,7 +38,10 @@ scope (an include/ovl/ header counts for main and LOGO too only when they includ
 overlay's function never proves or breaks a rename. A [sym] callee or global rename needs positive evidence in that scope: the
 old and new names' addresses (a symbol row, or the address a default name spells) both known and equal. The function's own [sym]
 renames pass the same checks at the commit that made them; it may return to a default spelling only when that spelling's address
-is its old name's own symbol row there (m7-fmscope1fix).
+is its old name's own symbol row there (m7-fmscope1fix). A `Revert "[sym] ..."` commit (one parent, one `This reverts commit S.`
+line) counts as rename-only when every file it changes is the exact inverse of S's patch for that file, it changes no other file,
+it undoes all of S's src/ and config/ files (the symbol row removal included; a docs or tests file of S may stay) and S's own
+step on the function passed the rename proof: the inverse of S's map is applied (m7-linttool1). Anything else in a revert refuses.
 A changed declaration or statement, a promotion straight from INCLUDE_ASM and a lineage
 that cannot be traced through a parent are findings. A post-promotion swap of PC-side macros is allowed when the PS1
 preprocessor emits identical function tokens before and after the swap (user 2026-11-19). A shared-header rename may also account
@@ -1868,12 +1871,83 @@ def sym_shared_names(renames, old_def, new_def, old_path, path, before, commit):
     return sorted(a for a in renames if a in found)
 
 
+REVERT_SYM_RE = re.compile(r'^Revert "(\[sym\].*)"$')
+
+
+def _patch_files(lines):
+    """{path: [line]} of a `git diff -U0 --no-renames` patch, per file, without blob ids and hunk positions: what changed, not where
+    the blobs sit (an inverse made after other commits moved the lines is still the same change)."""
+    out, cur = {}, None
+    for ln in lines:
+        if ln.startswith("diff --git "):
+            cur = out.setdefault(ln.split(" b/", 1)[-1], [])
+        if cur is not None and not ln.startswith("index "):
+            cur.append("@@" if ln.startswith("@@") else ln)
+    return out
+
+
+def exact_inverse(commit, reverted):
+    """True if `commit` (one parent) only undoes `reverted` (one parent): every file it changes, it changes by exactly the inverse
+    of `reverted`'s patch for that file (the same removed and added lines with the roles swapped), it changes no file `reverted` left
+    alone, and it undoes every `src/` and `config/` file of `reverted` (the code, the functest and the symbol rows come back whole). A
+    docs or tests file of `reverted` may stay as it is (it changes nothing the checks prove). Renames are a delete and an add, so a
+    moved file must move back with the same text."""
+    if len(git_lines("rev-parse", f"{commit}^@")) != 1 or len(git_lines("rev-parse", f"{reverted}^@")) != 1:
+        return False
+    opts = ("diff", "--no-color", "--no-renames", "--no-ext-diff", "-U0", "--full-index")
+    undo = _patch_files(git_lines(*opts, reverted, f"{reverted}^"))
+    did = _patch_files(git_lines(*opts, f"{commit}^", commit))
+    if not did or any(undo.get(f) != d for f, d in did.items()):
+        return False
+    return all(f in did for f in undo if f.startswith(("src/", "config/")))
+
+
+def revert_of_sym(subject, commit):
+    """The full sha of the `[sym]` commit that `commit` reverts, when its subject is `Revert "[sym] ..."` naming that commit's own
+    subject and its message has exactly one `This reverts commit <sha>.` line naming an ancestor; else None."""
+    m = REVERT_SYM_RE.match(subject)
+    if not m:
+        return None
+    shas = re.findall(r"^This reverts commit ([0-9a-f]{40})\.", "\n".join(git_lines("log", "-1", "--format=%B", commit)), re.M)
+    if len(shas) != 1 or git_lines("log", "-1", "--format=%s", shas[0]) != [m.group(1)] or not is_ancestor(shas[0], commit):
+        return None
+    return shas[0]
+
+
+def reverted_rename(subject, old_def, new_def, path, commit, old, name, base):
+    """m7-linttool1 (stgpair4fix2 review P2): a `Revert "[sym] ..."` commit whose patch is the exact inverse of that [sym] commit S
+    (its symbol-row removal included), where S's own step on this function is accepted by the rename-only proof (rulings 8/9/18:
+    a rename map, no proven rewrite, no refusal), counts as rename-only: the inverse of S's map. The function's definition must be
+    S's, swapped (the one at S is the one before this commit, the one before S the one at it). Anything else in a revert: None, and
+    the commit is judged as any other (the [sym] prefix test refuses it)."""
+    s = revert_of_sym(subject, commit)
+    if s is None or not exact_inverse(commit, s):
+        return None
+    before, after = git_show(f"{s}^", path), git_show(s, path)
+    d0, d1 = pick_definition(definitions(before or ""), name), pick_definition(definitions(after or ""), old)
+    if d0 is None or d1 is None or d0[0] != new_def or d1[0] != old_def:
+        return None
+    parent = git_lines("rev-parse", f"{s}^")[0]
+    renames, rewrite, _, refused, own, _ = body_change(git_lines("log", "-1", "--format=%s", s)[0], d0[0], d1[0], before, after,
+                                                       path, path, parent, s, name, old, base)
+    if refused or rewrite is not None or not renames or (old != name and (own != (name, old) or renames.get(name) != old)):
+        return None
+    inverse = {b: a for a, b in renames.items()}
+    if len(inverse) != len(renames):
+        return None
+    return inverse
+
+
 def body_change(subject, old_def, new_def, old_text, text, old_path, path, parent, commit, old, name, base):
     """(sym renames, rewrite, hint, refused, own, commit) of one post-promotion commit: the [sym] renames to apply, a proven rewrite
     (old, new, note) or None, the reason a rename-shaped edit got no shared-header proof (None otherwise), and, when the commit
     renamed the function itself (`old` -> `name`) and that pair fails own_renamable (or the commit is no [sym] commit), that refusal's
     message (m7-fmscope1fix2 #2: carried to the verdict, so a later return to the first spelling cannot hide it), else None; then
     the function's own (old, new) pair or None, and the commit (m7-checkhard4 #2: promotion_finding pairs a give-back)."""
+    if old_path == path and old_def != new_def:
+        inverse = reverted_rename(subject, old_def, new_def, path, commit, old, name, base)
+        if inverse is not None:
+            return inverse, None, None, None, (old, name) if old != name else None, commit
     change = _body_change(subject, old_def, new_def, old_text, text, old_path, path, parent, commit, old, name, base)
     refused = None
     if old != name and change[0].get(old) != name and change[1] is None:
