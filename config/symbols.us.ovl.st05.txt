@@ -205,3 +205,4 @@ St05_step_message_35 = 0x8012C344; // type:func
 Stg_roamer_init = 0x80107FF0; // type:func
 Stg_roamer_step = 0x80108324; // type:func
 Stg_roamer_release = 0x80108590; // type:func
+Stg_roamer_idle = 0x80108888; // type:func

@@ -1512,8 +1512,9 @@ void func_801085CC(StgRec *obj) {
     }
 }
 
-/* State 0: sub (+0x348) f4 = 0x78, state = 1, fAC = 0; falls into state 1. State 1: decrements sub f4; below 0 sets mask 0x01 of the sub flags. */
-void func_80108888(StgRec *obj) {
+/* Roaming actor behaviour f09 0 (st05 D_80130A50 entry 0): stands still. Phase 0 sets the timer sub.f4 = 0x78 frames and animation
+ * fAC 0; phase 1 counts it down and, once negative, sets group flag 0x01 so Stg_roamer_step picks the next behaviour. */
+void Stg_roamer_idle(StgRec *obj) {
     StgSub *sub;
     /* NEEDED (formlint): local `countdown`: s16 -> s32: 11 differing lines, size 108 -> 100 B. */
     s16 countdown;

@@ -739,9 +739,9 @@ void func_8010593C(StgRec *rec) {
     }
 }
 
-/* Per frame: state 0 sets sub.f4 = 0x78, state = 1 and fAC = 0, then falls into state 1, which
- * counts sub.f4 down and sets mask 0x01 of sub.flags once it is negative. */
-void func_80105BF8(StgRec *rec) {
+/* Roaming actor behaviour f09 0 (st03 D_80116870 entry 0): stands still. Phase 0 sets the timer sub.f4 = 0x78 frames and animation
+ * fAC 0; phase 1 counts it down and, once negative, sets group flag 0x01 so Stg_roamer_step picks the next behaviour. */
+void Stg_roamer_idle(StgRec *rec) {
     StgSub *sub;
     s16 t;
     u8 st;
