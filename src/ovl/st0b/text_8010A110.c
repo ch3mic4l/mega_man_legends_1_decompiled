@@ -2878,8 +2878,9 @@ void func_8010F3B8(u8 *rec) {
 }
 
 extern u32 D_8011B634[];
-/* Copies pos, fix, rot to pos2, fix2, rot2, then calls D_8011B634[f08](rec). */
-void func_8010F498(ObjHdr *h) {
+/* Copies pos, fix, rot to pos2, fix2, rot2, then calls D_8011B634[f08](rec).
+ * The same function as st0c's Stg_sprite_drop_run (identical asm: tools/families.py): copies pos, fix and rot to pos2, fix2 and rot2, then runs state f08 of its table. */
+void Stg_sprite_drop_run(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;

@@ -239,3 +239,4 @@ Stg_npc_turn_back_after_hits = 0x801115A8; // type:func
 Stg_facing_actor_init = 0x801241A8; // type:func
 Stg_facing_actor_select_request = 0x801243B8; // type:func
 Stg_route_actor_check_links = 0x80123FB8; // type:func
+Stg_sprite_drop_run = 0x801204C4; // type:func

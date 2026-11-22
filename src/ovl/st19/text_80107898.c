@@ -1139,20 +1139,21 @@ void func_80109A38(u8 *rec) {
 
 extern u32 D_80118070[];
 /* Copies pos, fix and rot into pos2, fix2 and rot2, then calls the handler D_80118070[f08]
- * with the record. */
-void func_80109B18(ObjHdr *h) {
-    StgRec *r = (StgRec *)h;
-    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
-    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
-    ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
-    PS1_FN(StgFn, D_80118070[r->f08])(r);
+ * with the record.
+ * The same function as st0c's Stg_sprite_drop_run (identical asm: tools/families.py): copies pos, fix and rot to pos2, fix2 and rot2, then runs state f08 of its table. */
+void Stg_sprite_drop_run(ObjHdr *h) {
+    StgRec *rec = (StgRec *)h;
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
+    PS1_FN(StgFn, D_80118070[rec->f08])(rec);
 }
 
 extern u8 D_80118058[12];
 extern u8 D_80118059[11];
 extern u8 D_80118064[12];
 extern u8 D_80118065[11];
-/* Sets up the effect record that st05's func_801204C4 steps from its table st05's D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
+/* Sets up the effect record that st05's Stg_sprite_drop_run steps from its table st05's D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
  * texture bytes: 0x40 / 0x80, or the first pair of D_80118058 (flag 8 clear) / D_80118064 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
  * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when func_80049C24 returns nonzero, else to the next one.
  * The same function as st05's Stg_sprite_drop_init (identical asm: tools/families.py).

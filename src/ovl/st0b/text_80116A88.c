@@ -331,7 +331,7 @@ extern u8 D_8011B4DB[];
 extern u8 D_8011B4DD[];
 void func_8010F1F4(StgRec *arg0);
 extern u32 D_8011B634[];
-void func_8010F498(ObjHdr *arg0);
+void Stg_sprite_drop_run(ObjHdr *arg0);
 void func_8010F9CC(StgRec *arg0, StgFx *arg1);
 void func_8010FA0C(StgRec *arg0, StgFx *arg1);
 extern u32 D_8011B658[];

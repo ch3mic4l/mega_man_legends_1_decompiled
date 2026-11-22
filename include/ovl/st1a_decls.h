@@ -917,7 +917,7 @@ s32 func_8011EAC0(s16 *arg0);
 s32 func_8011F150(StgRec *, s32);
 void func_8011F208(void);
 void func_8011F3E0(ObjHdr *h);
-void func_8011F4DC(ObjHdr *arg0);
+void Stg_sprite_drop_run(ObjHdr *arg0);
 void func_8011FA10(StgRec *arg0, StgFx *arg1);
 void func_8011FA50(StgRec *arg0, StgFx *arg1);
 void func_8011FA80(ObjHdr *arg0);

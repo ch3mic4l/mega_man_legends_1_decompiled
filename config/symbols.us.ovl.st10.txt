@@ -170,3 +170,4 @@ Stg_turning_actor_update = 0x80106308; // type:func
 Stg_init_yass_scaled_actor = 0x8010ACA4; // type:func
 Stg_actor_shadow_take_hit = 0x801020E0; // type:func
 Stg_npc_rise_away_run = 0x80105F44; // type:func
+Stg_sprite_drop_run = 0x8010A664; // type:func

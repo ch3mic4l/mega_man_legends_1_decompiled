@@ -290,7 +290,7 @@ void func_80030150(s32 *, s16 *);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 void func_8010F0D4(void *arg0);
 extern u32 D_801163EC[];
-void func_8010FCB8(ObjHdr *arg0);
+void Stg_sprite_drop_run(ObjHdr *arg0);
 void func_801101EC(StgRec *arg0, StgFx *arg1);
 void func_8011022C(StgRec *arg0, StgFx *arg1);
 extern u32 D_80116410[];
