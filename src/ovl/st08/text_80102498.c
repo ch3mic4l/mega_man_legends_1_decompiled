@@ -2386,7 +2386,7 @@ void Stg_talk_npc_setup(StgRec *rec) {
 }
 
 void Stg_npc_pick_mode_by_distance(StgRec *arg0);
-void func_80107180(StgRec *arg0, s32 arg1);
+void Stg_npc_turn_back_after_hits(StgRec *arg0, s32 arg1);
 s32 Stg_npc_move_or_free(StgRec *arg0, u32 *arg1);
 void Stg_npc_set_turn_rate(StgRec *arg0, s32 arg1);
 void func_80107008(u8 *arg0, u8 arg1);
@@ -2512,7 +2512,7 @@ void func_80106910(StgRec *actor, u32 unused) {
         if (probe != 0 || (actor->f09 & 0x3F) == 0) {
             Stg_npc_set_turn_rate(actor, probe);
         }
-        func_80107180(actor, probe);
+        Stg_npc_turn_back_after_hits(actor, probe);
         actor->f09 = actor->f09 + 1;
         goto animate;
     case 8:
@@ -2695,17 +2695,18 @@ s32 Stg_talk_npc_wait_select(StgRec *r) {
 }
 
 /* When on is nonzero: f0C++; when (s8)f0C >= 0x3D: f0C = 0, f08 = 8 and f66 = (f56 + (rand() &
- * 0x3F) + 0x7D0) & 0xFFF. */
-void func_80107180(StgRec *rec, s32 on) {
-    s32 r;
+ * 0x3F) + 0x7D0) & 0xFFF.
+ * Called by the roaming NPC's hover mode 6 with Stg_npc_move_or_free's collision bits: after 0x3D frames with a hit ((s8)f0C >= 0x3D) it sends the NPC to mode 8 with the new heading f66 about half a turn away. */
+void Stg_npc_turn_back_after_hits(StgRec *rec, s32 on) {
+    s32 turn_offset;
 
     if (on != 0) {
         rec->f0C++;
         if ((s8)rec->f0C >= 0x3D) {
             rec->f0C = 0;
-            r = (rand() & 0x3F) + 0x7D0;
+            turn_offset = (rand() & 0x3F) + 0x7D0;
             rec->f08 = 8;
-            rec->f66 = (rec->f56 + r) & 0xFFF;
+            rec->f66 = (rec->f56 + turn_offset) & 0xFFF;
         }
     }
 }

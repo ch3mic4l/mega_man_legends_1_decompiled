@@ -235,3 +235,4 @@ Stg_npc_rise_away_step = 0x80111820; // type:func
 Stg_npc_rise_away_run = 0x801116F0; // type:func
 Stg_npc_move_or_free = 0x8011161C; // type:func
 Stg_npc_set_turn_rate = 0x801112E0; // type:func
+Stg_npc_turn_back_after_hits = 0x801115A8; // type:func

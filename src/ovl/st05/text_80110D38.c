@@ -411,14 +411,14 @@ void Stg_talk_npc_setup(StgRec *);
 void func_80111430(u8 *, u8);
 void func_80111450(u8 *, u8);
 void Stg_npc_set_turn_rate(StgRec *, s32);
-void func_801115A8(StgRec *, s32);
+void Stg_npc_turn_back_after_hits(StgRec *, s32);
 s32 Stg_npc_move_or_free(StgRec *, u32 *);
 /* Switch on f08, with the halfwords at +0x360/+0x362/+0x364 added to f54/f56/f58 in state 1 (f56 only in state 6). Common step of states 1, 3, 4, 5, 6: Stg_npc_move_or_free(rec, &hit) returns nonzero (low byte) -> return;
  * otherwise (states 1, 3, 4 only) pos.y = func_80048E6C(rec), f20 = pos.y << 16, then (states 1, 3, 4, 5) Stg_npc_set_turn_rate(rec, hit) when hit != 0. 0: Stg_talk_npc_setup, func_800322A8(rec, 1, 0), func_80111450(rec, 0),
  * func_80111430(rec, 1), f08 = 1. 1: Stg_npc_pick_mode_by_distance, func_80032488; f09 == 0 -> f08 = 2, else f09--. 2: at f09 == 0xA: Stg_npc_set_turn_rate(rec, 0), f08 = 1, f09 = rand() & 0x3F; then in either case Stg_npc_pick_mode_by_distance, f09++.
  * 3: f56 turns toward the player (func_80031BEC with pos, f56, f64), Stg_npc_pick_mode_by_distance, func_80032488. 4: when fA4 is 0 or 8: func_8001A050(0x109, pos), func_800322A8(rec, 4, 0), func_80111450(rec, 1),
  * func_80111430(rec, 1), f46 = -0x100, f74 = 1, f08++, else func_80032488. 5: when fA7 < 0: func_800322A8(rec, 3, 0), func_80111450(rec, 1), func_80111430(rec, 0), f08++, else func_80032488.
- * 6: f56 += the halfword at +0x362; f46 = -0x100 / 0x40 / 0 as pos.y (unsigned compare) is greater than / less than / equal to func_80048E6C(rec) - 0x258; Stg_npc_set_turn_rate when hit != 0 or (f09 & 0x3F) == 0; func_801115A8(rec, hit), f09++, func_80032488.
+ * 6: f56 += the halfword at +0x362; f46 = -0x100 / 0x40 / 0 as pos.y (unsigned compare) is greater than / less than / equal to func_80048E6C(rec) - 0x258; Stg_npc_set_turn_rate when hit != 0 or (f09 & 0x3F) == 0; Stg_npc_turn_back_after_hits(rec, hit), f09++, func_80032488.
  * 8: f56 turns by func_80031D5C(f66, f56, f64), f08 = 6 when that is 0, func_80032488. Ends by clearing the word at +0x348 (the returns above skip it). */
 void func_80110D38(StgRec *obj, s32 *unused_context) {
     u32 query_value;
@@ -548,7 +548,7 @@ void func_80110D38(StgRec *obj, s32 *unused_context) {
         if (query_value != 0 || !(obj->f09 & 0x3F)) {
             Stg_npc_set_turn_rate(obj, query_value);
         }
-        func_801115A8(obj, query_value);
+        Stg_npc_turn_back_after_hits(obj, query_value);
         obj->f09++;
         goto animate; /* the shared animation step: separate calls compile to a different delay-slot layout */
     case 8:
@@ -743,17 +743,18 @@ s32 Stg_talk_npc_wait_select(StgRec *obj) {
     return 0;
 }
 
-/* When hit_flags != 0: f0C++; at (s8) f0C >= 0x3D: f0C = 0, f08 = 8, f66 = (f56 + (rand() & 0x3F) + 0x7D0) & 0xFFF. */
-void func_801115A8(StgRec *obj, s32 hit_flags) {
-    s32 r;
+/* When hit_flags != 0: f0C++; at (s8) f0C >= 0x3D: f0C = 0, f08 = 8, f66 = (f56 + (rand() & 0x3F) + 0x7D0) & 0xFFF.
+ * Called by the roaming NPC's hover mode 6 with Stg_npc_move_or_free's collision bits: after 0x3D frames with a hit ((s8)f0C >= 0x3D) it sends the NPC to mode 8 with the new heading f66 about half a turn away. */
+void Stg_npc_turn_back_after_hits(StgRec *obj, s32 hit_flags) {
+    s32 rec;
 
     if (hit_flags != 0) {
         obj->f0C++;
         if ((s8)obj->f0C >= 0x3D) {
             obj->f0C = 0;
-            r = (rand() & 0x3F) + 0x7D0;
+            rec = (rand() & 0x3F) + 0x7D0;
             obj->f08 = 8;
-            obj->f66 = (obj->f56 + r) & 0xFFF;
+            obj->f66 = (obj->f56 + rec) & 0xFFF;
         }
     }
 }

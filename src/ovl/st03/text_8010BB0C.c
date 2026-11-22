@@ -231,7 +231,7 @@ void func_8010C204(u8 *rec, u8 on);
 s32 Stg_npc_move_or_free(StgRec *rec, u32 *hit);
 void Stg_npc_set_turn_rate(StgRec *rec, s32 turn_flags);
 void Stg_npc_pick_mode_by_distance(StgRec *rec);
-void func_8010C37C(StgRec *rec, s32 advance);
+void Stg_npc_turn_back_after_hits(StgRec *rec, s32 advance);
 
 /* The same body as st1b func_801054DC (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 add func_80031BEC(player pos, own pos, f56, f64) to f56, 4 and 5 play
  * animations 4 and 3, 6 hold 0x258 above the ground, 8 turn by func_80031D5C). `probe` is the value the probe helper fills in and its consumer reads; its meaning
@@ -357,7 +357,7 @@ void func_8010BB0C(StgRec *actor, s32 unused) {
         if (probe != 0 || (actor->f09 & 0x3F) == 0) {
             Stg_npc_set_turn_rate(actor, probe);
         }
-        func_8010C37C(actor, probe);
+        Stg_npc_turn_back_after_hits(actor, probe);
         actor->f09 = actor->f09 + 1;
         goto animate;
     case 8:
@@ -541,17 +541,18 @@ s32 Stg_talk_npc_wait_select(u8 *rec) {
     return 0;
 }
 
-/* When advance != 0: f0C++; once (s8)f0C reaches 0x3D it is reset to 0, f08 = 8 and f66 = (f56 + (rand() & 0x3F) + 0x7D0) & 0xFFF. */
-void func_8010C37C(StgRec *rec, s32 advance) {
-    s32 r;
+/* When advance != 0: f0C++; once (s8)f0C reaches 0x3D it is reset to 0, f08 = 8 and f66 = (f56 + (rand() & 0x3F) + 0x7D0) & 0xFFF.
+ * Called by the roaming NPC's hover mode 6 with Stg_npc_move_or_free's collision bits: after 0x3D frames with a hit ((s8)f0C >= 0x3D) it sends the NPC to mode 8 with the new heading f66 about half a turn away. */
+void Stg_npc_turn_back_after_hits(StgRec *rec, s32 advance) {
+    s32 turn_offset;
 
     if (advance != 0) {
         rec->f0C++;
         if ((s8)rec->f0C >= 0x3D) {
             rec->f0C = 0;
-            r = (rand() & 0x3F) + 0x7D0;
+            turn_offset = (rand() & 0x3F) + 0x7D0;
             rec->f08 = 8;
-            rec->f66 = (rec->f56 + r) & 0xFFF;
+            rec->f66 = (rec->f56 + turn_offset) & 0xFFF;
         }
     }
 }
