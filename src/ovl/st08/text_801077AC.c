@@ -236,7 +236,7 @@ void Stg_actor_slot_run(ObjHdr *h);
 void func_80107008(u8 *arg0, u8 arg1);
 void func_80107028(u8 *arg0, u8 arg1);
 extern u32 D_80113AE0[];
-void func_801072C8(StgRec *arg0);
+void Stg_npc_rise_away_run(StgRec *arg0);
 void func_80107620(StgRec *);
 void func_80107560(StgRec *arg0);
 void func_80107620(StgRec *arg0);
@@ -785,8 +785,9 @@ extern u32 D_80113B48[];
  * position and rotation, copies fAC to fAD, runs the state handler D_80113B48[f08]; the first frame only sets f0B to 1, later
  * frames call func_80032488; calls func_8002C8CC with 0x30 when mask 2 of f00 is set and func_80051B68 (2, -1, 0) unless f08 is 7.
  * In state 1 it copies the position into the tail at +0x348 (+0x14) and lowers its y by 0x1E; the tail word +0xC is cleared
- * every frame. */
-void func_80108608(ObjHdr *obj) {
+ * every frame.
+ * The same function as st10's Stg_walker_run (identical asm: tools/families.py). */
+void Stg_walker_run(ObjHdr *obj) {
     StgSubTail *sub;
     u8 frame_count; /* a u8 local: as a u32 or an s32, 1 differing line (formlint) */
 
@@ -1112,8 +1113,9 @@ void func_80108EF0(StgRec *r) {
 
 /* Steps actor movement and decay while checking the steering subrecord and target distance.
  * Updates position, heading and state; calls movement, collision and animation helpers.
- * The actor's game identity is unknown. */
-void func_80108F00(StgRec *rec) {
+ * The actor's game identity is unknown.
+ * Slot 6 of the walker's state table (Stg_walker_run dispatches it); Stg_walker_step selects it when bit 0x20000000 of the word at +0x354 is set. Case 0 takes the player's heading (D_800B5206 = Player_work f56) and speed 0x200, slowed by 0x18 a frame; at fA7 < 0 it returns to slot 1. */
+void Stg_walker_slide_on_player_heading(StgRec *rec) {
     StgSteerSub *sub = (StgSteerSub *)((u8 *)rec + 0x348); /* PS1-layout */
     u32 contact;
     /* NEEDED s16: the fields are s16 (lh); s32 speed costs 16 lines (556 B), decel 19 lines (552 vs 556 B) */
@@ -1171,15 +1173,16 @@ void func_80108F00(StgRec *rec) {
     }
 }
 
-/* Per-frame, switch on f09. 0: when func_80042238(player) is non-zero, player kind = 3, player f09 = 0, the word at player +0xC = 0, f09++. 1: player f448 = 0x30, f09++, then falls into 2. 2: when D_80098A72 is 0, func_80063BC8(&rec +0x14, 2, 0, 5), f44 = 0x200, f56 = 0xA8C, ORs mask 2 into f00, the timer at +0x34C = 0xB4, copies the player's position and fix words into the record (pos, pos2, the copy at +0x36C, fix, fix2), pos.y -= 0x32, f09++. 3: counts the +0x34C timer down and on 0 does f09++, then falls into 4. 4: func_8002FEA4(rec, f44, 0, 0), func_801094A4(rec, func_8004B414(rec)); when D_800987B0[0] is 0: func_80042314(player), ORs mask 2 into player f00, func_8001DA8C(0x239), f08 = 1, f09 = 0. */
-void func_8010912C(StgRec *r) {
+/* Per-frame, switch on f09. 0: when func_80042238(player) is non-zero, player kind = 3, player f09 = 0, the word at player +0xC = 0, f09++. 1: player f448 = 0x30, f09++, then falls into 2. 2: when D_80098A72 is 0, func_80063BC8(&rec +0x14, 2, 0, 5), f44 = 0x200, f56 = 0xA8C, ORs mask 2 into f00, the timer at +0x34C = 0xB4, copies the player's position and fix words into the record (pos, pos2, the copy at +0x36C, fix, fix2), pos.y -= 0x32, f09++. 3: counts the +0x34C timer down and on 0 does f09++, then falls into 4. 4: func_8002FEA4(rec, f44, 0, 0), func_801094A4(rec, func_8004B414(rec)); when D_800987B0[0] is 0: func_80042314(player), ORs mask 2 into player f00, func_8001DA8C(0x239), f08 = 1, f09 = 0.
+ * Slot 7 of the walker's state table (Stg_walker_run dispatches it); the walker's init selects it when f03 == 2. It holds the player (kind 3) while it starts at the player's position 0x32 higher, waits until the StgSub halfword f4 == 0 (from 0xB4), then walks; when D_800987B0[0] == 0 it frees the player and returns to slot 1. */
+void Stg_walker_appear_at_player(StgRec *rec) {
     PL_WORK *pl;
     StgTail348 *sub;
-    s32 mode = r->f09; /* read before pl and sub are set: the original loads the mode first (identical code needs this order) */
+    s32 mode = rec->f09; /* read before pl and sub are set: the original loads the mode first (identical code needs this order) */
     s32 timer;
     u8 next; /* narrow local kept: widening it changes 4 lines (the state and the position are loaded in the other order) */
 
-    sub = (StgTail348 *)((u8 *)r + 0x348); /* PS1-layout */
+    sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
     pl = (PL_WORK *)D_800B51B0;
     switch (mode) {
     case 0:
@@ -1187,46 +1190,46 @@ void func_8010912C(StgRec *r) {
             pl->kind = 3;
             pl->f09 = 0;
             *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout */
-            r->f09 = r->f09 + 1;
+            rec->f09 = rec->f09 + 1;
         }
         break;
     case 1:
         pl->f448 = 0x30;
-        r->f09 = r->f09 + 1;
+        rec->f09 = rec->f09 + 1;
         /* fallthrough */
     case 2:
         if (D_80098A72 == 0) {
-            func_80063BC8((s32)PS1_A((u8 *)r + 0x14) /* PS1-layout */, 2, 0, 5);
-            r->f44 = 0x200;
-            r->f56 = 0xA8C;
-            r->f00 |= 2;
+            func_80063BC8((s32)PS1_A((u8 *)rec + 0x14) /* PS1-layout */, 2, 0, 5);
+            rec->f44 = 0x200;
+            rec->f56 = 0xA8C;
+            rec->f00 |= 2;
             sub->f4 = 0xB4;
-            ((StgMove *)r)->pos = pl->pos;
-            ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
-            *(StgPos *)((u8 *)sub + 0x24) = ((StgMove *)r)->pos2; /* PS1-layout */
-            ((StgMove *)r)->fix = pl->fix;
-            ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
-            next = r->f09 + 1;
-            r->pos.y = r->pos.y - 0x32;
-            r->f09 = next;
+            ((StgMove *)rec)->pos = pl->pos;
+            ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+            *(StgPos *)((u8 *)sub + 0x24) = ((StgMove *)rec)->pos2; /* PS1-layout */
+            ((StgMove *)rec)->fix = pl->fix;
+            ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+            next = rec->f09 + 1;
+            rec->pos.y = rec->pos.y - 0x32;
+            rec->f09 = next;
         }
         break;
     case 3:
         timer = (u16)sub->f4 - 1;
         sub->f4 = timer;
         if (((u32)timer << 16) == 0) { /* the halfword test the original does (sll 16), not a plain compare */
-            r->f09 = r->f09 + 1;
+            rec->f09 = rec->f09 + 1;
         }
         /* fallthrough */
     case 4:
-        func_8002FEA4((u8 *)r, r->f44, 0, 0);
-        func_801094A4(r, func_8004B414((u8 *)r));
+        func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
+        func_801094A4(rec, func_8004B414((u8 *)rec));
         if (D_800987B0[0] == 0) {
             func_80042314((u8 *)pl);
             pl->f00 |= 2;
             func_8001DA8C(0x239U);
-            r->f08 = 1;
-            r->f09 = 0;
+            rec->f08 = 1;
+            rec->f09 = 0;
         }
         break;
     }
@@ -1994,11 +1997,11 @@ void Stg_route_actor_init(StgRec *r) {
     Stg_route_actor_step(r);
 }
 
-void func_8010B7E0(StgRec *arg0);
+void Stg_route_actor_check_links(StgRec *arg0);
 extern u32 D_80114010[];
 extern u8 D_801140A4[];
 
-/* Per-frame, only while f0C is 0: func_8010B7E0(rec), then the handler D_80114010[f09](rec). Byte fF0 == 0, player life below half of player fB0 and mask 0x08000000 of D_80098A58 clear -> func_80053A08(0, 0x15) and fF0 = 1. The flag byte at +0xF1 is cleared when player f71 is not negative; when f71 is negative and the flag is 0 (and the D_80098A58 mask is clear) it calls func_80053A08(0, D_801140A4[byte +0xF2]), sets the flag and advances +0xF2 unless it is 2. When player f184 is this record it is cleared and, if the D_80098A58 mask is clear: ORs mask 0x40 into player fBD, func_80042238(player), func_80053A08(0, 0x13), f08 = 3, f09 = 0.
+/* Per-frame, only while f0C is 0: Stg_route_actor_check_links(rec), then the handler D_80114010[f09](rec). Byte fF0 == 0, player life below half of player fB0 and mask 0x08000000 of D_80098A58 clear -> func_80053A08(0, 0x15) and fF0 = 1. The flag byte at +0xF1 is cleared when player f71 is not negative; when f71 is negative and the flag is 0 (and the D_80098A58 mask is clear) it calls func_80053A08(0, D_801140A4[byte +0xF2]), sets the flag and advances +0xF2 unless it is 2. When player f184 is this record it is cleared and, if the D_80098A58 mask is clear: ORs mask 0x40 into player fBD, func_80042238(player), func_80053A08(0, 0x13), f08 = 3, f09 = 0.
  * Slot 1 of the route actor's f08 table D_80114000: runs the f09 route mode and requests its messages from the player's state. */
 void Stg_route_actor_step(StgRec *r) {
     PL_WORK *pl; /* assigned after the declarations: with the initialiser cc1 builds the address before the first load and adds a nop (460 bytes against 456) */
@@ -2007,7 +2010,7 @@ void Stg_route_actor_step(StgRec *r) {
 
     pl = (PL_WORK *)D_800B51B0;
     if (r->f0C == 0) {
-        func_8010B7E0(r);
+        Stg_route_actor_check_links(r);
         PS1_FN(StgFn, D_80114010[r->f09])(r);
         /* fF0 is used as a byte here */
         if (*(u8 *)&r->fF0 == 0 && pl->life < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) {

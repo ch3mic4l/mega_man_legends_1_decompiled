@@ -54,9 +54,9 @@ extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
 extern u32 D_80119814[];
 extern u8 D_800989F8[];
-void func_80100598(void);
+void Stg_area_row_handler_run(void);
 s32 Sce_flag_test(u32 arg0);
-void func_801005EC(StgRec *arg0);
+void St0b_step_lake_flag_transition(StgRec *arg0);
 void func_8010069C(StgRec *arg0);
 void func_8001DF10(void *);
 extern u8 D_80119890[];
@@ -79,7 +79,7 @@ void func_8001F070(void);
 void func_80100AF8(StgRec *arg0);
 void Stg_draw_color_overlay_a(u8 r, u8 g, u8 b, u16 t);
 extern u8 D_80119D04;
-void func_80100C34(StgHdlRec *h);
+void St0b_step_scene_overlay_fade(StgHdlRec *h);
 void func_80100CAC(StgHdlRec *h);
 void func_8003187C(u8 *arg0);
 void func_80100D10(StgHdlRec *h);
@@ -2871,8 +2871,9 @@ void func_8010F3B8(u8 *rec) {
 }
 
 extern u32 D_8011B634[];
-/* Copies pos, fix, rot to pos2, fix2, rot2, then calls D_8011B634[f08](rec). */
-void func_8010F498(ObjHdr *h) {
+/* Copies pos, fix, rot to pos2, fix2, rot2, then calls D_8011B634[f08](rec).
+ * The same function as st0c's Stg_sprite_drop_run (identical asm: tools/families.py): copies pos, fix and rot to pos2, fix2 and rot2, then runs state f08 of its table. */
+void Stg_sprite_drop_run(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
@@ -3438,7 +3439,7 @@ s32 Stg_throwable_hit_bounce(StgRec *);
  * (-sin and -cos times the speed +0x9C, shifted down by 4; +0x46 = -(+0xA0 << 8)), the fixed-point position +0x34/+0x3C behind the record, the
  * shape bytes +0x96/+0x97 from the frame table (D_8011B740 with flag 0x80 of byte +3, else D_8011B728), and starts the motion: Stg_throwable_hit_bounce may
  * jump to state 3; +0x90..+0x94 get the position, +0x92 less 0x10. Then the state is stepped.
- * The same function as st00's func_8010F47C (identical asm: tools/families.py).
+ * The same function as st00's Stg_throwable_launch (identical asm: tools/families.py).
  * Launch state of a throwable object (the handler row's state 0); its hits go to Stg_throwable_hit_bounce. */
 void Stg_throwable_launch(StgRec *rec) {
     /* unused frame slot shared with the sibling functions func_8010F8E8, func_8010FC88 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */

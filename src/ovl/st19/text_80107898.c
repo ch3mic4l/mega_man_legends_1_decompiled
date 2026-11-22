@@ -52,7 +52,7 @@ void func_80100780(void);
 extern s8 D_800C1B61[];
 extern u32 D_80116C20[];
 extern u8 D_800989F8[];
-void func_801007CC(void);
+void Stg_area_row_handler_run(void);
 void func_80017C30(u32 a);
 void func_8001D854(u8 a);
 s32 Sce_flag_test(u32 a);
@@ -1139,20 +1139,21 @@ void func_80109A38(u8 *rec) {
 
 extern u32 D_80118070[];
 /* Copies pos, fix and rot into pos2, fix2 and rot2, then calls the handler D_80118070[f08]
- * with the record. */
-void func_80109B18(ObjHdr *h) {
-    StgRec *r = (StgRec *)h;
-    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
-    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
-    ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
-    PS1_FN(StgFn, D_80118070[r->f08])(r);
+ * with the record.
+ * The same function as st0c's Stg_sprite_drop_run (identical asm: tools/families.py): copies pos, fix and rot to pos2, fix2 and rot2, then runs state f08 of its table. */
+void Stg_sprite_drop_run(ObjHdr *h) {
+    StgRec *rec = (StgRec *)h;
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
+    PS1_FN(StgFn, D_80118070[rec->f08])(rec);
 }
 
 extern u8 D_80118058[12];
 extern u8 D_80118059[11];
 extern u8 D_80118064[12];
 extern u8 D_80118065[11];
-/* Sets up the effect record that st05's func_801204C4 steps from its table st05's D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
+/* Sets up the effect record that st05's Stg_sprite_drop_run steps from its table st05's D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
  * texture bytes: 0x40 / 0x80, or the first pair of D_80118058 (flag 8 clear) / D_80118064 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
  * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when func_80049C24 returns nonzero, else to the next one.
  * The same function as st05's Stg_sprite_drop_init (identical asm: tools/families.py).
@@ -1764,11 +1765,11 @@ void Stg_route_actor_init(u8 *h) {
 }
 
 s32 func_80042238(u8 *);
-void func_8010BD8C(StgRec *);
+void Stg_route_actor_check_links(StgRec *);
 extern u32 D_8011817C[];
 extern u8 D_80118210[];
 
-/* Per-frame step while f0C is 0. Calls func_8010BD8C and the handler D_8011817C[f09]. When fF0
+/* Per-frame step while f0C is 0. Calls Stg_route_actor_check_links and the handler D_8011817C[f09]. When fF0
  * is 0, the player's s16 at +0x6E is below half of the player's fB0 and D_80098A58 lacks mask
  * 0x08000000, plays func_80053A08(0, 0x15) and sets fF0 = 1. Next the sub-record flag f25 is
  * cleared if non-zero and the player's f71 is not negative. While the player's f71 is negative,
@@ -1781,15 +1782,16 @@ void Stg_route_actor_step(u8 *h) {
     StgRec *r = (StgRec *)h;
     StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 cnt;
+    u8 cnt; /* matching form: a byte local for f26 (u32 or s32: 4 differing lines, 456 -> 452 B) */
 
     if (r->f0C == 0) {
-        func_8010BD8C(r);
+        Stg_route_actor_check_links(r);
         PS1_FN(StgFn, D_8011817C[r->f09])(r);
-        if ((u8)r->fF0 == 0 && *(s16 *)((u8 *)pl + 0x6E) /* PS1-layout */ < (s16)pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) {
+        if ((u8)r->fF0 == 0 && *(s16 *)((u8 *)pl + 0x6E) /* PS1-layout */ < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) {
             func_80053A08(0, 0x15);
             *(u8 *)&r->fF0 = 1;
         }
+        /* matching form: pl->f71 read in both tests below (one cached local: 11 differing lines, 456 -> 444 B) */
         if (sub->f25 != 0) {
             if (pl->f71 >= 0) {
                 sub->f25 = 0;
@@ -1797,6 +1799,7 @@ void Stg_route_actor_step(u8 *h) {
         }
         if (pl->f71 < 0) {
             if (sub->f25 == 0 && !(D_80098A58 & 0x08000000)) {
+                /* matching form: sub->f26 read again after the call (one cached local: 57 differing lines, 456 -> 472 B) */
                 func_80053A08(0, D_80118210[sub->f26]);
                 cnt = sub->f26;
                 sub->f25 = 1;

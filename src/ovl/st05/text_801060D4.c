@@ -384,9 +384,10 @@ void func_80106670(TitleCtl *h) {
 extern u8 D_80130774[0x14];
 extern s32 D_80130788[0x1D];
 
-/* Title screen: once the fade (D_80098A72) is over, load the sprite set, aim the camera at (-0x100, -1, 0xB00) with a
- * 0x200 yaw, flag byte 7 of the controller, start stage program 1 of D_80130788 and advance the stage. */
-void func_801066D4(TitleCtl *h) {
+/* Wait for the fade to finish, then spawn the scene actor and
+ * save the player's scripted pose. Install the camera commands,
+ * start stage program 1 and advance the scene cue. */
+void St05_start_scene_camera_script_after_fade(TitleCtl *scene) {
     if (D_80098A72 == 0) {
         func_8001EAE8(D_80130774);
         ((PL_WORK *)D_800B51B0)->savedPos.x = -0x100;
@@ -396,7 +397,7 @@ void func_801066D4(TitleCtl *h) {
         ((PL_WORK *)D_800B51B0)->savedFix.y = -0x10000;
         ((PL_WORK *)D_800B51B0)->savedFix.z = 0x0B000000;
         ((PL_WORK *)D_800B51B0)->savedRot.y = 0x200;
-        ((StgRec *)h)->f07 = 1;
+        ((StgRec *)scene)->f07 = 1;
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80130788);
         func_80017C30(1);
@@ -2719,7 +2720,7 @@ void St05_actor_shadow_step(StgRec *actor) {
     actor->f15E = 0x4210;
     tail->control.random = rand();
     if ((tail->control.flags & 0x104) == 0x104)
-        func_8010B5BC(actor);
+        Stg_actor_shadow_take_hit(actor);
     PS1_FN(StgFn, D_80130AB8[actor->f09])(actor);
     if (tail->control.flags & 1) {
         /* Read f09 after the state handler, which can change it. Caching here changes 15 lines. */
@@ -2762,7 +2763,7 @@ void Stg_actor_shadow_release(StgRec *rec) {
 }
 
 /* Mode 0 of D_80130AB8 (the mode handler table of St05_actor_shadow_step, entry 0) of the object Stg_hopper_init sets up: it waits for a hit. State 0 becomes state 1 and clears the byte +0xAC; from then on, when bit 4 of the
- * sub-record's flags (+0x348) is set or the low 24 bits of the word at +0x35C (the damage taken this frame, func_8010B5BC reads the same word) are not zero, it sets bit 0 of the flags, which St05_actor_shadow_step answers by
+ * sub-record's flags (+0x348) is set or the low 24 bits of the word at +0x35C (the damage taken this frame, Stg_actor_shadow_take_hit reads the same word) are not zero, it sets bit 0 of the flags, which St05_actor_shadow_step answers by
  * sending the mode (0) to 4 and clearing the state. Reached by a poke (f09 := 0 on the throw's object, T9zk), not by the game's own throw, whose mode is 1 or 2 from the start.
  * Mode 0 of the hopping actor's mode table D_80130AB8: waits for a hit (or damage taken this frame), then sets the flag that sends it to mode 4. */
 void Stg_hopper_wait_hit(StgRec *obj) {

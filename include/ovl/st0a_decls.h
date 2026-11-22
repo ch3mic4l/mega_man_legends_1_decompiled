@@ -29,7 +29,7 @@ typedef struct {
     u8 f11;         /* 0x11 */
     u8 pad12[2];
     u32 f14;        /* 0x14, address of an object (PS1_P) */
-    StgPos positions[6]; /* 0x18..0x47: func_8010FBD0 hands 0x18 on to func_80108478 and copies six eight-byte positions here (the last at 0x40) */
+    StgPos positions[6]; /* 0x18..0x47: St0a_init_scripted_actor_timer_rows hands 0x18 on to func_80108478 and copies six eight-byte positions here (the last at 0x40) */
 } StgTimerRec;
 PS1_LAYOUT(StgTimerRec, 0x48);
 

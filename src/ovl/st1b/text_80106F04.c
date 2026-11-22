@@ -89,7 +89,7 @@ void func_8010706C(StgRec *obj) {
     obj->state = 0;
 }
 
-/* The same function as st04's func_8010528C (identical asm: tools/families.py). */
+/* The same function as st04's Stg_talk_npc_wait_select (identical asm: tools/families.py). */
 s32 func_80107114(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     SVECTOR *pos;

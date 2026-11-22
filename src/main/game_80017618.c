@@ -188,6 +188,8 @@ s32 Memory_range_is_clear(s32 *first, s32 *last) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Memory_range_is_clear);
 #endif
 
+/* Test whether the PS1 stack address is below the unsigned limit.
+ * The native macro returns zero because the host stack has no PS1 address. */
 u32 func_80017820(u32 limit) {
     return PS1_SP_BELOW(limit);
 }
@@ -215,6 +217,8 @@ void Memory_clear_mask_bits(s32 *src, s32 *dst) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Memory_clear_mask_bits);
 #endif
 
+/* Raise the PS1 break exception with code parts 1 and 6.
+ * The native macro sends those parts to the break_trap hook. */
 void func_80017860(void) {
     PS1_BREAK(1, 6);
 }

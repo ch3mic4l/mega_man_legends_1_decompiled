@@ -4764,8 +4764,9 @@ void Moji_work_reset(void) {
  * (score 1,096) before, 31 (score 703) with the fields, 12 with the cast, 11 with the order. */
 extern s32 D_80098824[];
 
-/* Starts the message in text slot `slot` (0..4) with the text at PS1 address `text`: with `entry` below 0xFF the text is a table of u16 offsets
- * and entry's string is the one shown (the table stays at +0x44), else the text itself. The slot's record is reset (flags = 0x80000000, speed 1,
+/* Starts the message in text slot `slot` (0..4) with the text at PS1 address `text`: unless the low byte of `entry` is 0xFF
+ * (the test is `(entry & 0xFF) != 0xFF`, so -1 counts too) the text is a table of u16 offsets and entry's string is the one shown (the table
+ * stays at +0x44), else the text itself. The slot's record is reset (flags = 0x80000000, speed 1,
  * colour 0, layer 3, line height and window size 0, shade 0x80), its bit (0x08000000 >> slot) and bit 31 are set in D_80098A58, and a text
  * still running on the CD side (flag 0x40000 of this slot's record, and for slots other than 4 of slot 4's) is stopped first with
  * Cd_enqueue_2(0, 1, 0); for slots other than 4 slot 4's flags word and D_800BBA8A are reset too. Returns 0 and does nothing while
@@ -9547,24 +9548,24 @@ void func_8005D6E8(void *object) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D6E8);
 #endif
 
-/* Clears D_80098AF0 and the first eight words of each of the three 0x24-byte rows of the table at D_800BBDC0 (what the rows are was not read; Hud_step reads the
- * table). Called by st05's Stg_step_attack_item_scene (state 1), which a poke of the object family func_80122C54 belongs to reaches (f09 := 4, T9zk).
- * codegen: the stride is written as the index i * 9 over an s32 array; a struct array leaves the loop unreduced (one lui/addu per store). */
 extern s32 D_800BBDC0[];
 
+/* Reset the HUD object count and clear the first eight words of rows 2..4,
+ * keeping their object words. Stage scene entry uses this before taking rows.
+ * Codegen: indexing the word view by row_index * 9 keeps the reduced loop. */
 void func_8005D7C0(void) {
-    u32 i;
+    u32 row_index;
 
     D_80098AF0 = 0;
-    for (i = 0; i < 3; i++) {
-        D_800BBDC0[i * 9 + 0] = 0;
-        D_800BBDC0[i * 9 + 1] = 0;
-        D_800BBDC0[i * 9 + 2] = 0;
-        D_800BBDC0[i * 9 + 3] = 0;
-        D_800BBDC0[i * 9 + 4] = 0;
-        D_800BBDC0[i * 9 + 5] = 0;
-        D_800BBDC0[i * 9 + 6] = 0;
-        D_800BBDC0[i * 9 + 7] = 0;
+    for (row_index = 0; row_index < 3; row_index++) {
+        D_800BBDC0[row_index * 9 + 0] = 0;
+        D_800BBDC0[row_index * 9 + 1] = 0;
+        D_800BBDC0[row_index * 9 + 2] = 0;
+        D_800BBDC0[row_index * 9 + 3] = 0;
+        D_800BBDC0[row_index * 9 + 4] = 0;
+        D_800BBDC0[row_index * 9 + 5] = 0;
+        D_800BBDC0[row_index * 9 + 6] = 0;
+        D_800BBDC0[row_index * 9 + 7] = 0;
     }
 }
 
@@ -9575,16 +9576,20 @@ extern s32 D_800BBE2C[], D_800BBE30[], D_800BBE34[], D_800BBE38[], D_800BBE3C[],
 extern s8 D_800BBE39[];
 extern s16 D_800BBE46[];
 
-/* The third parameter is a u8: both callers (st0b func_80116728, st17 Stg_spawn_linked_records) load it with lbu and pass it without a sign extension. */
-void func_8005D844(s16 x, s16 y, u8 arg2) {
+/* Set up HUD row 5 in mode 3 with the supplied position halfwords and stage
+ * value. Set the byte at +0xD to 1. Both stage callers load the value with
+ * lbu (st0b func_80116728 and st17 Stg_spawn_linked_records). */
+void func_8005D844(s16 x, s16 y, u8 row_value) {
     *(s8 *)D_800BBE2C = 3;
     *(s16 *)D_800BBE44 = x;
     D_800BBE46[0] = y;
-    *(s8 *)D_800BBE38 = arg2;
+    *(s8 *)D_800BBE38 = row_value;
     D_800BBE39[0] = 1;
 }
 
-/* Clears the words of the row func_8005D844 sets up (the eight words from D_800BBE2C to D_800BBE48). */
+/* Clear HUD row 5 when a st0b or st17 scene finishes using it. The stores
+ * zero the first eight words, including the mode, and keep the object word
+ * at +0x20. func_8005D844 sets up the same row. */
 void func_8005D87C(void) {
     D_800BBE2C[0] = 0;
     D_800BBE30[0] = 0;
