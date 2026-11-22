@@ -1,22 +1,21 @@
 # Overlay FUNCTIONAL retries (m7-ovlretry1)
 
-The pool starts at merge `242db2bc6`: every overlay FUNCTIONAL function (207 rows, `tools/functriage.py --measure`) checked against
+The pool starts at merge `242db2bc6`: every overlay FUNCTIONAL function (206 rows in `src/ovl/**`, `tools/functriage.py --measure`; 18 retried, 188 stay) checked against
 the 11-19/11-20/11-21 rulings (pad fields, PC-macro edits, rename proof, ps1-split R1/R2, GTE 16-bit loads, byte pair) and the
-allowed FAKEMATCH classes. Twelve functions (4,340 B) reached FAKEMATCH; no function reached plain MATCHING. Figures are
+allowed FAKEMATCH classes. Twelve functions (4,340 B) reached FAKEMATCH; the fix round (m7-ovlretry1fix) returned st1a `Stg_cutscene_player_track_step` (668 B) to FUNCTIONAL for an unreleased claim ("Ownership" below), so eleven (3,672 B) stay FAKEMATCH; no function reached plain MATCHING. Figures are
 `tools/diff.py --nonmatching` lines and scores at the BASE text unless stated; sizes are original PS1 sizes. Dated 2026-11-22.
 
 ## Promoted
 
 | Function | Size | Form |
 | --- | ---: | --- |
-| st0e, st09, st1d `Stg_chase_player_timed` | 3 x 268 B | FAKEMATCH(ps1-split, D7, edited body): the st14 copy's form (4e9257e234). |
+| st0e, st09, st1d `Stg_chase_player_timed` | 3 x 268 B | FAKEMATCH(ps1-split, edited body): the st14 copy's form (4e9257e234); the tail pointer is the typed D7 R1 form (read before the first call of its only path; allowed 2026-11-11), so no D7 class (fix round). |
 | st09, st1a `Stg_ground_check_flags` | 2 x 248 B | FAKEMATCH(ps1-split, D7, edited body): the st14 copy's form (697358b938). |
 | st05, st06 `Stg_route_check_separation` | 2 x 572 B | FAKEMATCH(F1, edited body): the st08 body (b444ca014d). |
 | st13 `Stg_actor_reaction_begin` | 180 B | FAKEMATCH(D7, edited body): the st09 copy's +0x348 reaction pointer. |
 | st13 `Stg_start_hit_knockback` | 220 B | FAKEMATCH(D7, edited body): st09 func_80116104's motion member pointer. |
 | st00 `Stg_step_launched_object_blink_out` | 660 B | FAKEMATCH(frame-pad, edited body): the st05 body (d90e3f5fa2) with st00's symbols. |
-| st16 `Stg_switch_linked_records` | 168 B | FAKEMATCH(D7, carry-temp), body unchanged except the formlint-plain `u32 t`. |
-| st1a `Stg_cutscene_player_track_step` | 668 B | FAKEMATCH(F1, edited body): one boundary around the age-zero select-second call (was 2 lines, score 20). |
+| st16 `Stg_switch_linked_records` | 168 B | FAKEMATCH(D7, carry-temp, edited body) in 309db89292: the BASE body with one edit, the local `t` retyped `u8` -> `u32` (formlint's plain form). |
 
 ## Retried, still FUNCTIONAL (2026-11-22)
 
@@ -38,26 +37,49 @@ allowed FAKEMATCH classes. Twelve functions (4,340 B) reached FAKEMATCH; no func
 - st14 and st1d `Stg_actor_variant_init` are FAKEMATCH(D7), but both bodies also read the descriptor byte 0xB above independent stores (`type_flags`, "loaded ahead of the stores"): the device refused on 2026-11-04 is not named in the marker. The st09, st0e and st13 copies stay FUNCTIONAL for that read.
 - st1d `St1d_init_actor_and_child` needs f0E's signedness: the s8 view gives the match. Typing StgRec f0E is shared struct work.
 
+## Ownership (fix round m7-ovlretry1fix, 2026-11-22)
+
+Each promoted section was checked at its commit's parent (and again at the fix round's tips) against `docs/claims.md` on master and
+on every open lane (farmhits, lane3, lane4, lane6, swfix, farmnode1), by address, function name and file, and against each lane's
+unmerged hunks (merge base with master to lane tip) over the function's lines. No lane branch had an unmerged hunk in any of the
+twelve sections, then or now. A claim counts as released only when its Servbot task is `done`, a master commit's subject names it and
+no fix round of it is open (orchestrator 2026-11-22 03:08). The `stgsingle` naming claims are single-copy functions only.
+
+| Section | Claim rows that name it (address, name, or file-wide) | Result |
+| --- | --- | --- |
+| st0e 80103710 | lane6 m7-rul111d by address (Servbot done, master afac259ad3, no fix round): released. farmhits stgsingle4/6/8/9 (open) name other addresses. | kept |
+| st09 8010BED8 | swfix m7-rul111c by address (r1, r2 done, master c7a31f6510, no fix round): released; lane3 m7-retry8a and swfix m7-fakematch3 closed. farmhits d16a2s1 (done, 2dcf7f9a74) and retry25a (done, aaacfbcaa0) list other functions. | kept |
+| st1d 8010E278 | swfix m7-rul111c names it as skipped (released, above). farmhits stgsingle1 (open) holds the linked-part and fade states, lane4 stgsingle5 8010B5D4 only: single-copy naming, this is a five-copy family. lane6 padb3 done (81f1d710d8). | kept |
+| st09 8010DB84 | none | kept |
+| st1a 8010DDAC | lane4 stgsingle2/3/5/10/11 and farmhits stgsingle1 (open) hold single-copy functions or named addresses; this is a three-copy family. lane6 h1hdr1 done (a9839d8141). | kept |
+| st05 8012A16C | lane3, decomp and `3` rows closed; farmhits stgsingle rows (open) name other addresses; lane4 d16sweep3 (done, d328b47042) and swfix padb1 (done, 612c6b2c58) released. | kept |
+| st06 8011A59C | lane3 and swfix rows closed; farmhits stgsingle rows (open) name other functions; lane6 padb3 released. | kept |
+| st13 8010EC98 | swfix m7-fakematch1 by name (done, master 1cc0d5ab00; its fix round m7-fakematch2 done): released; lane3 stageasm18 closed; lane4 stgsingle3 (open) names four other functions; farmhits retry26a (done, d584fc31c0) and lane6 rul111e (done, 75f7807d57) released. | kept |
+| st13 80103B44 | lane3 stageasm18 closed; lane4 stgsingle3/5/15 (open) name other addresses; lane4 d16sweep3 released. | kept |
+| st00 8010F9F4 | decomp userpath23 and swfix fakematch3 closed; farmhits stgsingle14 (open) names other addresses. | kept |
+| st16 80100A7C | farmhits m7-stageasm20 by address, row still `in progress`: Servbot r1 and r3 done (r2 failed), master 9ff1c608fc names it, no fix round; its FUNCTIONAL body came to master in 5c80185038 and was renamed there by m7-stgfn1 (4d45f31faf): a stale row, released. lane4 stgsingle3/10/15 (open) name other addresses. | kept |
+| st1a 801066A0 | lane6 m7-matchsweep5 by address (done, master a20c8c0201, no fix round): released. lane4 m7-stgsingle2 (`st1a/text_80105278.c` single-copy Main Gate scene handlers, `in progress`): Servbot done, no master commit names it: unreleased, and the function is single-copy. | **reverted to FUNCTIONAL** (1ad9c158bd) |
+
 ## Triage of every overlay FUNCTIONAL row at BASE
 
 | Function | Size | Measured at BASE | Triage | Result or reason |
 | --- | ---: | --- | --- | --- |
-| st16 `Stg_switch_linked_records` | 168 B | MATCH | retry | FAKEMATCH(D7, carry-temp), body unchanged |
+| st16 `Stg_switch_linked_records` | 168 B | MATCH | retry | FAKEMATCH(D7, carry-temp, edited body): local `t` u8 -> u32 (309db89292) |
 | st13 `Stg_actor_reaction_begin` | 180 B | 8 lines | retry | FAKEMATCH(D7): st09 form |
 | st13 `Stg_start_hit_knockback` | 220 B | 21 lines | retry | FAKEMATCH(D7): st09 func_80116104 form |
 | st00 `Stg_scaling_object_init` | 224 B | 6 lines | retry | stays 6 lines: f08 read above independent stores (refused 11-04) |
 | st09 `Stg_ground_check_flags` | 248 B | 1 lines | retry | FAKEMATCH(ps1-split, D7): st14 form |
 | st1a `Stg_ground_check_flags` | 248 B | 1 lines | retry | FAKEMATCH(ps1-split, D7): st14 form |
 | st0a `Stg_launch_from_third_point` | 260 B | 6 lines | retry | stays 6 lines (score 30): four F1 variants 9-16 lines; farm permuter rrz67tm8 (30 min, 163,498 iterations) found nothing better |
-| st09 `Stg_chase_player_timed` | 268 B | 4 lines | retry | FAKEMATCH(ps1-split, D7): st14 form |
-| st0e `Stg_chase_player_timed` | 268 B | MATCH | retry | FAKEMATCH(ps1-split, D7): st14 form |
-| st1d `Stg_chase_player_timed` | 268 B | 6 lines | retry | FAKEMATCH(ps1-split, D7): st14 form |
+| st09 `Stg_chase_player_timed` | 268 B | 4 lines | retry | FAKEMATCH(ps1-split): st14 form |
+| st0e `Stg_chase_player_timed` | 268 B | MATCH | retry | FAKEMATCH(ps1-split): st14 form |
+| st1d `Stg_chase_player_timed` | 268 B | 6 lines | retry | FAKEMATCH(ps1-split): st14 form |
 | st08 `Stg_update_bouncing_actor` | 420 B | 3 lines | retry | stays 2 lines (416:420 B): the early tail pointer (D7) gave 7 lines (score 330); farm permuter rrrctdkg (30 min, 154,590 iterations) best 100, no zero |
 | st1d `St1d_init_actor_and_child` | 512 B | MATCH | retry | stays: needs the s8 view of u8 f0E (plain: 11 lines); raw St1dFx3E0 pad views |
 | st05 `Stg_route_check_separation` | 572 B | 25 lines | retry | FAKEMATCH(F1): st08 form |
 | st06 `Stg_route_check_separation` | 572 B | 22 lines | retry | FAKEMATCH(F1): st08 form |
 | st00 `Stg_step_launched_object_blink_out` | 660 B | 18 lines | retry | FAKEMATCH(frame-pad): st05 form |
-| st1a `Stg_cutscene_player_track_step` | 668 B | 2 lines | retry | FAKEMATCH(F1), new boundary |
+| st1a `Stg_cutscene_player_track_step` | 668 B | 2 lines | retry | FAKEMATCH(F1) measured (diff.py MATCH), reverted to FUNCTIONAL: lane4 m7-stgsingle2 claim unreleased (fix round) |
 | st09 `Stg_jump_toward_player_step` | 836 B | 3 lines | retry | stays 3 lines: early +0x14 address; four F1/move variants worse |
 | st14 `St14_step_walk_and_turn` | 1076 B | 4 lines | retry | permuter 0 only by retyping func_8002FEA4 (volatile short return): refused; stays 4 lines |
 | st03 `func_8010D3E4` | 28 B | 1 lines | stays | no ruling applies (codegen); codegen or untyped form at 1 lines |
@@ -148,7 +170,6 @@ allowed FAKEMATCH classes. Twelve functions (4,340 B) reached FAKEMATCH; no func
 | st0c `Stg_track_player_pitch` | 456 B | 17 lines | stays | no ruling applies; codegen or untyped form at 17 lines |
 | st10 `Stg_track_player_pitch` | 456 B | 17 lines | stays | no ruling applies; codegen or untyped form at 17 lines |
 | st11 `Stg_track_player_pitch` | 456 B | 34 lines | stays | no ruling applies; codegen or untyped form at 34 lines |
-| logo `Logo_fade_setup` | 480 B | 11 lines | stays | no ruling applies; codegen or untyped form at 11 lines |
 | st1a `St1a_choose_next_state` | 480 B | 36 lines | stays | no ruling applies; codegen or untyped form at 36 lines |
 | st1a `St1a_init_carrier_attachment` | 480 B | 12 lines | stays | no ruling applies; codegen or untyped form at 12 lines |
 | st05 `St05_init_landing_actor` | 492 B | MATCH | stays | R3 per ps1split1/ps1split2 |
