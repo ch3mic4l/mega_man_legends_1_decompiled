@@ -135,3 +135,4 @@ Title_step_cue_04_position_actor = 0x801014EC; // type:func
 Title_step_cue_05_spawn_effect = 0x80101528; // type:func
 Title_step_cue_13_actor_modes = 0x80101794; // type:func
 Title_step_cue_17_reset_actor_states = 0x80101844; // type:func
+Title_step_cue_07_turn_and_advance_actors = 0x801015C8; // type:func

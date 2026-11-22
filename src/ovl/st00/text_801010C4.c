@@ -358,21 +358,22 @@ void func_80101598(TitleCtl *c) {
     }
 }
 
-/* Title controller: at its counter 0 the object gets f56 = 0x800 and takes f09 = 7, state 0; at 0x2D the record f28 takes f09 = 1 and
- * state 0. */
-void func_801015C8(TitleCtl *c) {
-    StgRec *obj;
+/* Set slot 0 heading to 0x800 and start mode 7 on entry.
+ * Start slot 1 in mode 1 at frame 0x2D. */
+void Title_step_cue_07_turn_and_advance_actors(TitleCtl *scene) {
+    StgRec *actor;
 
-    if (c->f10 == 0) {
-        obj = PS1_P(StgRec, c->obj);
-        obj->f56 = 0x800;
-        obj->f09 = 7;
-        obj->state = 0;
+    /* NEEDED: rereading scene->f10 preserves 6 listing lines (80 -> 76 B). */
+    if (scene->f10 == 0) {
+        actor = PS1_P(StgRec, scene->obj);
+        actor->f56 = 0x800;
+        actor->f09 = 7;
+        actor->state = 0;
     }
-    if (c->f10 == 0x2D) {
-        obj = PS1_P(StgRec, c->f28);
-        obj->f09 = 1;
-        obj->state = 0;
+    if (scene->f10 == 0x2D) {
+        actor = PS1_P(StgRec, scene->f28);
+        actor->f09 = 1;
+        actor->state = 0;
     }
 }
 

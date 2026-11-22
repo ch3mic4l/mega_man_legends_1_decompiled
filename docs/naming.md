@@ -600,6 +600,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st00 0x801015C8` | `Title_step_cue_07_turn_and_advance_actors` | func | Behaviour (m7-stgsingle14 r1). Title cue D_8011BA4C + 0x3C follows header 0x005A0700. D_8011B388 creates class-0x40 kind 5 at slot 0 and class-0x40 kind 8 at slot 1. |
 | `st05 0x8011F5A0` | `St05_step_animation_block_cue` | func | Behaviour (m7-stgsingle14 r1). func_8011EBAC calls this after the animation-state table. Cue tables D_80131B44, D_80131B54 and D_80131B64 have eight halfwords each. The masked index selects at most slot 5. Stg_step_animation_block uses the updated cue when f10 differs from f12. |
 | `st05 0x8010BF3C` | `St05_step_offset_actor_animation_13` | func | Behaviour (m7-stgsingle14 r1). D_80130B08[1] via func_8010BD0C, the actor step called by St05_init_offset_actor. The per-frame handler reloads an animation when its ID changes. |
 | `st00 0x801014EC` | `Title_step_cue_04_position_actor` | func | Behaviour (m7-stgsingle14 r1). Title cue D_8011BA4C + 0x24 follows header 0x00AD0400. The scene loads slot 1, class 0x40 kind 8 from D_8011B388, into f28. |
