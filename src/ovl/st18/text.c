@@ -169,17 +169,11 @@ void St18_init_type_0E_child_effect(StgRec *record) {
     St18_step_type_0E_frame_pairs(record);
 }
 
-typedef union {
-    MATRIX matrix;
-    s32 words[8];
-} St18Matrix;
-PS1_LAYOUT(St18Matrix, 0x20);
-
 /* Step of a rising stage object: in state 0 counts f0D up (state 1 at 0x10), turns f38.z by 128 and places f2C/f34 at the
  * parent's (f28) x/z plus (0, 0, f40 + 8000 * sin(f0D * 64)) turned by the heading f38.w; in state 1 counts f0D up (f08 + 1 at
  * 0x20); in both states lowers f30 by 2621440 (40 units of 16.16) through a double, as the original does. */
 void func_80100318(StgRec *r) {
-    St18Matrix rot; /* a MATRIX written as words: identity, translation 0 */
+    s32 rot[8]; /* a MATRIX written as words: identity, translation 0 */
     VECTOR v;
     VECTOR out;
 
@@ -192,20 +186,18 @@ void func_80100318(StgRec *r) {
         r->f38.z = (s32)((double)r->f38.z + 128.0);
         v.vz = r->f40 + rsin((u32)(s32)r->f0D << 6) * 8000;
         v.vx = v.vy = 0; /* one chained assignment: vy is stored before vx, as in the original (v.vx = 0; v.vy = 0; changes 4 words) */
-        rot.words[1] = 0;
-        rot.words[2] = 0x1000;
-        rot.words[3] = 0;
-        rot.words[4] = 0x1000;
-        rot.words[5] = 0;
-        rot.words[6] = 0;
-        rot.words[7] = 0;
-        {
-            /* Load the heading before the first word, as in the linked code. */
-            s32 heading = r->f38.w;
-            rot.words[0] = 0x1000;
-            RotMatrixY(heading, &rot.matrix);
-        }
-        ApplyMatrixLV(&rot.matrix, &v, &out);
+        /* the first word goes through a u32 view: the original orders it as a plain (non-array) store after the f38.w load;
+         * a plain rot[0] = 0x1000 changes 12 lines */
+        *(u32 *)&rot[0] = 0x1000;
+        rot[1] = 0;
+        rot[2] = 0x1000;
+        rot[3] = 0;
+        rot[4] = 0x1000;
+        rot[5] = 0;
+        rot[6] = 0;
+        rot[7] = 0;
+        RotMatrixY(r->f38.w, (MATRIX *)rot);
+        ApplyMatrixLV((MATRIX *)rot, &v, &out);
         /* f28 is read again for each line (the original loads it twice): one cached parent changes 9 lines, 432 -> 428 bytes */
         r->f2C = out.vx + ((u32)(s32)PS1_P(StgFx, r->f28)->f1C << 16);
         r->f34 = out.vz + ((u32)(s32)PS1_P(StgFx, r->f28)->f20 << 16);
@@ -1102,6 +1094,13 @@ void func_80101BC4(ObjHdr *h) {
  * 0x1000, 0, 0x1000, 0, 0, 0 at +0x18..+0x34, writes the same eight words into a local matrix,
  * calls RotMatrix on the vector (0, 0x800, halfword at +0x0C) into it and calls MulMatrix with
  * the matrix at +0x18 and the local one. */
+/* Matrix storage in the kind-27 record from the 0x50-byte object pool. */
+typedef union {
+    MATRIX matrix;
+    s32 words[8];
+} St18Matrix;
+PS1_LAYOUT(St18Matrix, 0x20);
+
 typedef struct {
     ObjHdr header;
     u8 reserved07;
