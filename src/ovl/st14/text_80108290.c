@@ -2630,9 +2630,9 @@ void func_8010C9CC(StgRec *r) {
     }
 }
 
-/* fAC = 0. */
-void func_8010CAA4(StgRec *r) {
-    r->fAC = 0;
+/* Snapshot state 3 selects animation 0. The runner applies a changed selection. */
+void St14_reset_lake_group_animation(StgRec *actor) {
+    actor->fAC = 0;
 }
 
 s32 func_8010DA30(StgRec *, s32, s32);
