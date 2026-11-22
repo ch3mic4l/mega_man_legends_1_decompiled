@@ -1723,6 +1723,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle17 r1: st17 `src/ovl/st17/text_801039E0.c` part steps 80103E6C, 80104498, 80104BBC, 80104D78 (farmhits m7-stgsingle1 claim stale: Servbot done, merged 11a0765d14, fix round done) | in progress |
 | lane4 | m7-stgsingle17 r1: st1a `src/ovl/st1a/text_8011C870.c` boss states 8011CAB4, 8011CB80, 8011DA38, 8011DCD8, 8011E9D0 and the 8011CB80 functest file (farmhits m7-stgsingle1, m7-farmhits12 and m7-retry27a claims stale: Servbot done, merged) | in progress |
 | lane4 | m7-stgsingle17 r1: st19 `src/ovl/st19/text_80107898.c` proximity actor rows 80107DD4 and 80108018 (farmhits m7-stgsingle1 claims stale: Servbot done, merged 11a0765d14) | in progress |
+| lane4 | m7-stgsingle17 r1: st17 `src/ovl/st17/text_8011552C.c` scene sequence rows 80116B04 and 80116D94 (farmhits m7-stgsingle1 claim on 801161C8 stale: Servbot done, merged 11a0765d14) | in progress |
 
 ## Coordination point: `game_80037534.c`
 
