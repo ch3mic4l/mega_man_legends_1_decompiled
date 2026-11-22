@@ -309,8 +309,8 @@ extern s8 D_80089EEC[], D_80089EF4[], D_80089EFC[], D_80089F00[]; /* neighbour c
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (direct fixture added in m7-mainfix1). */
 /* m7-mainfix1: 0 differing lines, 648/648 B; independent assembly model
- * and mutant checks in src/pc/functest/func_80037CD8.c. */
-void func_80037CD8(u16 cell) {
+ * and mutant checks in src/pc/functest/Stage_idx_break_cell_step.c. */
+void Stage_idx_break_cell_step(u16 cell) {
     u32 x, z, i, nx, nz;
     s32 c;
     int roff;
@@ -352,17 +352,17 @@ void func_80037CD8(u16 cell) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037CD8);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", Stage_idx_break_cell_step);
 #endif
 
 extern u16 D_8009A376[]; /* the entry stack; [] for the NON_MATCHING link (outside the gp window) */
-void func_80037CD8(u16 cell);
+void Stage_idx_break_cell_step(u16 cell);
 
 /* Process the top break cell until the stack empties. The worker enqueues
  * neighboring cells and clears each linked IDX record as it breaks. */
 void Stage_idx_drain_break_cells(void) {
     while (D_80097D24 != 0) {
-        func_80037CD8(D_8009A376[D_80097D24]);
+        Stage_idx_break_cell_step(D_8009A376[D_80097D24]);
     }
 }
 

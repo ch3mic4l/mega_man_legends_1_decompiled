@@ -127,7 +127,7 @@ callee that reads it. The value depends on what an earlier call left there. This
 have no functest). The arms keep a reload boundary. Style only: a FAKEMATCH candidate. Two more rows hold D12 next to a UB form
 (shl_0a `func_800D8A88`, st09 `func_801131FC`), and st06 `func_8011D4AC` does not match.
 
-**8. In-loop temp (Frame R3, 11-11).** main `func_80037CD8` recomputes `roff = rec * 12` inside the loop. Style only.
+**8. In-loop temp (Frame R3, 11-11).** main `Stage_idx_break_cell_step` recomputes `roff = rec * 12` inside the loop. Style only.
 
 **9. Unused local (swfix fakematch6fix question).** st0c `Stg_entry_setup` (464 B) matches with and without its never-used local
 `entry`. Its other devices are the allowed F354 pointer and a D10 comment. It is the only FUNCTIONAL row that holds D5 plus allowed

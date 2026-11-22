@@ -17,7 +17,7 @@ void functest_st08_func_8010F32C(void);
 
 void functest_Debug_draw_text(void);
 void functest_Tile_draw_by_depth(void);
-void functest_func_80037CD8(void);
+void functest_Stage_idx_break_cell_step(void);
 void functest_func_80038648(void);
 void functest_Boot_start_title_task(void);
 void functest_Title_toggle_stage(void);

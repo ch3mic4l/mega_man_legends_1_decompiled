@@ -95,7 +95,7 @@ static const struct {
 
     {"Debug_draw_text", functest_Debug_draw_text},
     {"Tile_draw_by_depth", functest_Tile_draw_by_depth},
-    {"func_80037CD8", functest_func_80037CD8},
+    {"Stage_idx_break_cell_step", functest_Stage_idx_break_cell_step},
     {"func_80038648", functest_func_80038648},
     {"Boot_start_title_task", functest_Boot_start_title_task},
     {"Title_toggle_stage", functest_Title_toggle_stage},
