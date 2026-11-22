@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic fixtures and assembly-derived offsets, no game data.
- * Test of st00's FUNCTIONAL `Stg_interactive_object_spawn_ahead` (src/ovl/st00/text_80106B10.c; PC symbol st00__Stg_interactive_object_spawn_ahead); st09 Stg_interactive_object_spawn_ahead and
+ * Test of st00's MATCHING `Stg_interactive_object_spawn_ahead` (the functest is kept from its FUNCTIONAL tier) (src/ovl/st00/text_80106B10.c; PC symbol st00__Stg_interactive_object_spawn_ahead); st09 Stg_interactive_object_spawn_ahead and
  * st0e func_80101F4C have byte-identical asm and run the same cases.
  * Contract: spawns an object from func_80031518 (NULL: returns 0) placed at the record's position, moves the record's saved positions
  * into place, plays sound 0xB2 at it and returns 1.

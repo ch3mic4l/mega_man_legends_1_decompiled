@@ -223,7 +223,7 @@ void Stg_talk_npc_step(StgRec *obj) {
 }
 
 /* Sets the halfwords at 0x360 = 0, 0x362 = v, 0x364 = 0. v: when code is 0, (((rand() * the halfword at scratchpad offset 0x2) & 0xF) - 8) * 4; else from t = code >> 12: 0x10 when mask 1 of t is set (otherwise the old f362), negated when mask 2 is set.
- * Called by the roaming NPC with Stg_npc_move_or_free's collision bits: 0 picks a random wander turn, bit 0x1000 or 0x2000 a fixed 0x10 turn one way or the other; the rate goes to the sub-record's +0x1A, which mode 1 adds to f56 each frame. */
+ * Called by the roaming NPC with Stg_npc_move_or_free's collision bits: 0 picks a random wander turn, bit 0x1000 sets the turn to 0x10 and bit 0x2000 negates the selected turn (the stored +0x362 rate when 0x1000 is clear); the rate goes to the sub-record's +0x1A, which mode 1 adds to f56 each frame. */
 void Stg_npc_set_turn_rate(StgRec *rec, s32 code) {
     s32 t;
     s32 neg;
@@ -1297,7 +1297,7 @@ void Stg_track_player_pitch(StgRec *);
  * clear it counts +0x36B down and sets the bit when it was non-zero; while the bit is set it reloads +0x36B with 180 and, when f80 is in range, copies the player
  * position (pl->pos) to pl->fC4 and the actor's own position at +0x190 to +0xC4, then probes with func_80030628: a hit (bit 1 of the result) with the timer at zero
  * puts the actor in state f09 = 1 with +0x36D = 3 and +0x36E = 0. If bits 0x14 of the block byte +0x62 are set it turns the halfword at block +0x1A toward the player by up
- * to 0x10 and calls Stg_track_player_pitch. The actor is unidentified, so it keeps its address name.
+ * to 0x10 and calls Stg_track_player_pitch.
  * Action 0 of the shooter's four-entry action table D_8010D6A8 (run by Stg_shooter_step): watches for the player and, when its probe toward the player (func_80030628) reports bit 2 with the cooldown at 0, starts a burst of 3 shots (action 1, Stg_shooter_fire). */
 void Stg_shooter_watch(StgRec *actor) {
     u8 *sub = (u8 *)actor + 0x308; /* PS1-layout */

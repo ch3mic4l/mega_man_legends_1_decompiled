@@ -220,7 +220,7 @@ void Stg_talk_npc_step(StgRec *r, s32 param2) {
 /* Sets the sub-record at +0x348 (StgSubTail): f18 = 0, the halfword at +0x1A = a turn value and the halfword at +0x1C = 0.
  * The turn value is ((rand() * halfword at scratchpad 0x2) & 0xF) - 8, times 4, when arg1 is 0; otherwise 0x10 if mask 0x1000 of
  * arg1 is set, and negated if mask 0x2000 is set; with neither mask it keeps the halfword at +0x362.
- * Called by the roaming NPC with Stg_npc_move_or_free's collision bits: 0 picks a random wander turn, bit 0x1000 or 0x2000 a fixed 0x10 turn one way or the other; the rate goes to the sub-record's +0x1A, which mode 1 adds to f56 each frame. */
+ * Called by the roaming NPC with Stg_npc_move_or_free's collision bits: 0 picks a random wander turn, bit 0x1000 sets the turn to 0x10 and bit 0x2000 negates the selected turn (the stored +0x362 rate when 0x1000 is clear); the rate goes to the sub-record's +0x1A, which mode 1 adds to f56 each frame. */
 void Stg_npc_set_turn_rate(StgRec *r, s32 turn_flags) {
     s32 bits;
     s32 sv;

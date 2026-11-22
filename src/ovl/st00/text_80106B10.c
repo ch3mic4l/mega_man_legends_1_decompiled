@@ -529,7 +529,7 @@ s32 Stg_interactive_object_spawn_ahead(StgRec *);
 /* The same function as st09's Stg_interactive_object_spawn_three (identical asm: tools/families.py). */
 /* Waits for mask 0x01 of f308 before running the timed animation sequence.
  * Calls Stg_interactive_object_take_damage to process damage.
- * Slot 3 of the interactive object's five-entry f08 table D_8011C028 (slot 0 Stg_interactive_object_talk, slot 1 Stg_interactive_object_countdown): once group flag 1 of +0x308 is set it spawns three records (Stg_interactive_object_spawn_ahead) four frames apart, then goes back to slot 1 with state 0x1E. */
+ * Slot 3 of the interactive object's five-entry f08 table D_8011C028 (slot 0 Stg_interactive_object_talk, slot 1 Stg_interactive_object_countdown): once group flag 1 of +0x308 is set it tries a spawn (Stg_interactive_object_spawn_ahead) on each update until one succeeds (a failed allocation is retried on a later update); each success starts a four-update countdown in state before the next attempt, and after the third spawn's countdown it goes back to slot 1 with state 0x1E. */
 void Stg_interactive_object_spawn_three(u8 *h) {
     StgRec *rec = (StgRec *)h; /* the table passes the record as u8 * */
     u16 *pad;
@@ -570,7 +570,7 @@ void Stg_interactive_object_spawn_three(u8 *h) {
 /* The same function as st09's Stg_interactive_object_destroy (identical asm: tools/families.py). */
 /* Tries to allocate and initialize a kind 5 effect using the position at 0x310.
  * On success calls func_80047148 and releases the actor through func_80031824.
- * Slot 4 of the interactive object's f08 table D_8011C028; Stg_interactive_object_take_damage selects it when f6E reaches 0. */
+ * Slot 4 of the interactive object's f08 table D_8011C028; Stg_interactive_object_take_damage selects it when f6E <= 0 after a hit. */
 void Stg_interactive_object_destroy(u8 *h) {
     StgRec *rec = (StgRec *)h; /* the table passes the record as u8 * */
     StgFx *fx = (StgFx *)func_80031618();
@@ -626,8 +626,8 @@ s32 func_801073F0(u8 *obj) {
 
 /* The same function as st09's Stg_interactive_object_take_damage (identical asm: tools/families.py). */
 /* Reads the packed hit word and updates the actor's health and colour.
- * Sets the defeat state when the hit depletes its health.
- * Called each frame by Stg_interactive_object_countdown and Stg_interactive_object_spawn_three; at zero f6E it selects slot 4 (Stg_interactive_object_destroy). */
+ * Sets the defeat state when f6E <= 0 after the hit.
+ * Called each frame by Stg_interactive_object_countdown and Stg_interactive_object_spawn_three; at f6E <= 0 it selects slot 4 (Stg_interactive_object_destroy). */
 void Stg_interactive_object_take_damage(StgRec *rec) {
     u32 amt;
     u32 w;

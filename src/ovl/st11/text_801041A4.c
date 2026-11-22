@@ -329,7 +329,7 @@ void Stg_talk_npc_step(StgRec *r, s32 unused) {
 }
 
 /* Writes the halfwords at 0x360, 0x362, 0x364 of the record (0x348 + 0x18, 0x1A, 0x1C): 0, v, 0. hit_flags = 0: v = (((rand() * scratchpad halfword at 0x2) & 0xF) - 8) * 4. Otherwise v = f362, replaced by 0x10 when (hit_flags >> 12) mask 1 is set, then negated when (hit_flags >> 12) mask 2 is set.
- * Called by the roaming NPC with Stg_npc_move_or_free's collision bits: 0 picks a random wander turn, bit 0x1000 or 0x2000 a fixed 0x10 turn one way or the other; the rate goes to the sub-record's +0x1A, which mode 1 adds to f56 each frame. */
+ * Called by the roaming NPC with Stg_npc_move_or_free's collision bits: 0 picks a random wander turn, bit 0x1000 sets the turn to 0x10 and bit 0x2000 negates the selected turn (the stored +0x362 rate when 0x1000 is clear); the rate goes to the sub-record's +0x1A, which mode 1 adds to f56 each frame. */
 void Stg_npc_set_turn_rate(StgRec *obj, s32 hit_flags) {
     s32 direction_flags;
     s32 signed_velocity;

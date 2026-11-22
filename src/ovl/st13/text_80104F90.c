@@ -4022,7 +4022,7 @@ s32 Stg_interactive_object_spawn_ahead(StgRec *);
  * state = 4 and f09++ when Stg_interactive_object_spawn_ahead(r) returns nonzero; 2, 4 and 6 decrement state and do
  * f09++ when it reaches 0; 7 sets f08 = 1, f09 = 0, state = 0x1E. Always ends with
  * Stg_interactive_object_take_damage(r).
- * Slot 3 of the interactive object's five-entry f08 table D_80118448 (slot 0 Stg_interactive_object_talk, slot 1 Stg_interactive_object_countdown): once group flag 1 of +0x308 is set it spawns three records (Stg_interactive_object_spawn_ahead) four frames apart, then goes back to slot 1 with state 0x1E. */
+ * Slot 3 of the interactive object's five-entry f08 table D_80118448 (slot 0 Stg_interactive_object_talk, slot 1 Stg_interactive_object_countdown): once group flag 1 of +0x308 is set it tries a spawn (Stg_interactive_object_spawn_ahead) on each update until one succeeds (a failed allocation is retried on a later update); each success starts a four-update countdown in state before the next attempt, and after the third spawn's countdown it goes back to slot 1 with state 0x1E. */
 void Stg_interactive_object_spawn_three(StgRec *rec) {
     u32 left;
     u16 *flags = (u16 *)((u8 *)rec + 0x308); /* PS1-layout */
@@ -4064,7 +4064,7 @@ void func_80047148(void *, void *);
 
 /* When func_80031618() returns a record: kind = 5, f2 = 0x80, f3 = 0, f38 = the StgPos at +0x310
  * of r, then func_80047148(r, &pos) and func_80031824(r).
- * Slot 4 of the interactive object's f08 table D_80118448; Stg_interactive_object_take_damage selects it when f6E reaches 0. */
+ * Slot 4 of the interactive object's f08 table D_80118448; Stg_interactive_object_take_damage selects it when f6E <= 0 after a hit. */
 void Stg_interactive_object_destroy(StgRec *rec) {
     StgFx *fx = (StgFx *)func_80031618();
 
@@ -4115,7 +4115,7 @@ s32 func_8010C46C(StgRec *rec) {
 /* With w = the word at f320 and damage = w & 0xFFFFFF: when damage is nonzero and mask 0x38000000
  * of w is set, fB2 = f6E, f6E -= damage, f30A = 0xA, f08 = 4 and f09 = 0 when f6E is then <= 0
  * (s16), and f15E = 0x7FFF.
- * Called each frame by Stg_interactive_object_countdown and Stg_interactive_object_spawn_three; at zero f6E it selects slot 4 (Stg_interactive_object_destroy). */
+ * Called each frame by Stg_interactive_object_countdown and Stg_interactive_object_spawn_three; at f6E <= 0 it selects slot 4 (Stg_interactive_object_destroy). */
 void Stg_interactive_object_take_damage(StgRec *rec) {
     u32 damage;
     u32 w;
