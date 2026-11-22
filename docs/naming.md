@@ -604,6 +604,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st05 0x8010CFC4` | `St05_step_high_hop` | func | Behaviour (m7-stgsingle20 r1). D_80130B48[5], run by func_8010C37C. Moves the actor by (f44, f46 = -0x40, 0) through func_8002FEA4 (negative Y is up), then a Y step growing toward down; lands on the func_8004B414 floor mask 0x1000 with animation 0x23 and sound 0xD8. |
+| `st05 0x8010C6D0` | `St05_step_low_hop` | func | Behaviour (m7-stgsingle20 r1). D_80130B48[1], run by func_8010C37C. St05_step_high_hop's shape with f44 = 0xD, f46 = -0x18 (negative Y is up) and no landing sound. |
+| `st05 0x8012CA40` | `St05_step_message_38_exit_to_stage8` | func | Behaviour (m7-stgsingle20 r1). D_80137AA4[2], run by func_8012CBA8. Requests message 0x38, then fills the stage request D_800C3560 block with stage 8 entry 2 (`include/stgreq_ids.h`) and, at request mode 2, sets flags 0x7E0 and 0x200. |
+| `st05 0x8010FF58` | `St05_update_mode_object` | func | Behaviour (m7-stgsingle20 r1). D_80131320[1], run by func_8010FE10 after func_8010FE4C. Saves motion, runs the mode table D_8013132C[f09], releases the record on mask 0x0001 of f368, then animation, func_8003346C, effect and func_80051B68. |
 | `st04 0x8010A484` | `St04_actor_in_scene_bounds` | func | Behaviour (m7-stgsingle14 r1). Called by func_8010A2D4 to gate a child actor state transition. Compares its position against the six linked D_80111D40 through D_80111D4C bounds. |
 | `st0b 0x80100C34` | `St0b_step_scene_overlay_fade` | func | Behaviour (m7-stgsingle14 r1). Lake Jyun D_80119CAC[1], run by func_80100A64. Attenuates the grayscale overlay with Stg_draw_color_overlay_a and clears f0D on the actor at f24 at frame 0x64. |
 | `st06 0x80103304` | `St06_step_city_hall_actor_cues` | func | Behaviour (m7-stgsingle14 r1). Scene callback D_801239C0[7], installed by func_8010338C. Sets the f24 and f28 actors to states 4 and 2 at frame 0, requests screen fade 0xA at frame 0x3B and sets the f24 actor to state 1 at frame 0x59. |

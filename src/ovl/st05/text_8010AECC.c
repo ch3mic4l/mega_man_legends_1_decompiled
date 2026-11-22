@@ -1070,63 +1070,64 @@ void func_8010C664(StgRec *obj) {
     }
 }
 
-/* Switch on state, with t = the group at +0x348 (state 0 falls into state 1, and state 1 into state 2 once its count is below 0, in the same call). State 0: fAC = 0x21, f44 = 0xD, f46 = -0x18, f110 = 7, t f4 = 4, f350 = 0, t flags &= 0xFFF7, state 1. State 1: count t f4 down; while >= 0 and < 2,
- * func_8002FEA4(rec, f44, f46, 0) and func_8004B414; below 0: t f4 = 7, fAC = 0x22, state 2. State 2: t f4 counts down, f46 = (4 - t f4) * 8, func_8002FEA4(rec, f44 * 0x10, ...); func_8004B414 hit mask:
- * hit & 0xF00 clears f44; hit & 0x1000 with t f4 <= 0 -> t f4 = 0x12, fAC = 0x23, state 3. State 3: count t f4 down; below 0: f110 = 6, t flags |= 9. */
-void func_8010C6D0(StgRec *obj) {
-    StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
+/* Handler D_80130B48[1] (via func_8010C37C) of a st05 enemy: the low hop, St05_step_high_hop's shape with a smaller step.
+ * It moves the actor with func_8002FEA4 by (f44, f46, 0) turned by its heading (f46 -0x18 first: negative Y is up), then by a Y
+ * step that grows each tick from up toward down; on a floor hit (mask 0x1000) it lands (animation 0x23, no sound), then waits
+ * and hands back to group 6 with tail flags 9. */
+void St05_step_low_hop(StgRec *actor) {
+    StgTail348 *sub = (StgTail348 *)((u8 *)actor + 0x348); /* PS1-layout */
     u16 countdown; /* narrow: widening it to u32 or s32 changes 2 lines (the 16-bit shift pair on the countdown) */
     s32 next_countdown;
-    s32 rise;
+    s32 y_step;
     s32 hit;
 
-    switch (obj->state) {
+    switch (actor->state) {
     case 0:
-        obj->state = obj->state + 1;
-        obj->fAC = 0x21;
-        obj->f44 = 0xD;
-        obj->f46 = -0x18;
-        obj->f110 = 7;
-        obj->sub.f4 = 4;
-        obj->f350 = 0;
-        obj->sub.flags = obj->sub.flags & 0xFFF7;
+        actor->state = actor->state + 1;
+        actor->fAC = 0x21;
+        actor->f44 = 0xD;
+        actor->f46 = -0x18;
+        actor->f110 = 7;
+        actor->sub.f4 = 4;
+        actor->f350 = 0;
+        actor->sub.flags = actor->sub.flags & 0xFFF7;
     case 1:
         countdown = sub->f4 - 1;
         sub->f4 = countdown;
         if ((s16)countdown >= 0) {
             if ((s16)countdown < 2) {
-                func_8002FEA4((u8 *)obj, obj->f44, obj->f46, 0);
-                func_8004B414((u8 *)obj);
+                func_8002FEA4((u8 *)actor, actor->f44, actor->f46, 0);
+                func_8004B414((u8 *)actor);
             }
             return;
         }
         sub->f4 = 7;
-        obj->fAC = 0x22;
-        obj->state = obj->state + 1;
+        actor->fAC = 0x22;
+        actor->state = actor->state + 1;
     case 2:
         next_countdown = *(u16 *)&sub->f4 - 1;
-        rise = 4 - next_countdown;
+        y_step = 4 - next_countdown;
         sub->f4 = next_countdown;
-        obj->f46 = rise * 8;
-        func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)rise << 19) >> 12, 0);
-        hit = func_8004B414((u8 *)obj);
+        actor->f46 = y_step * 8;
+        func_8002FEA4((u8 *)actor, actor->f44 * 0x10, (s32)((u32)y_step << 19) >> 12, 0);
+        hit = func_8004B414((u8 *)actor);
         if (hit != 0) {
             if (hit & 0xF00) {
-                obj->f44 = 0;
+                actor->f44 = 0;
             }
             if ((hit & 0x1000) && sub->f4 <= 0) {
                 sub->f4 = 0x12;
-                obj->fAC = 0x23;
-                obj->state = obj->state + 1;
+                actor->fAC = 0x23;
+                actor->state = actor->state + 1;
             }
         }
         break;
     case 3:
-        countdown = obj->sub.f4 - 1;
-        obj->sub.f4 = countdown;
+        countdown = actor->sub.f4 - 1;
+        actor->sub.f4 = countdown;
         if ((s16)countdown < 0) {
-            obj->f110 = 6;
-            obj->sub.flags = obj->sub.flags | 9;
+            actor->f110 = 6;
+            actor->sub.flags = actor->sub.flags | 9;
         }
         break;
     }

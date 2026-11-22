@@ -535,57 +535,56 @@ void func_8010CE38(StgRec *rec) {
     }
 }
 
-/* A four-state attack handler of the st05 boss (the twin of func_8010C8A0 with animation 0x21..0x23): state 0 sets animation 0x21, the step f44 = 0x12 / f46 = -0x40,
- * the group 7, the countdown sub.f4 = 4 and clears flag bit 3; state 1 counts sub.f4 down and moves the object (func_8002FEA4, func_8004B414) on its last two
- * ticks, then reloads it with 12 and goes to animation 0x22; state 2 moves it with a step that grows as the countdown runs (f46 = (4 - f4) * 8), zeroes f44 on
- * a wall hit (bits 0xF00) and, on a floor hit (bit 0x1000) once the countdown is spent, reloads it with 0x12, goes to animation 0x23 and plays sound 0xD8;
- * state 3 counts sub.f4 down and then goes to group 6 with flag bits 0 and 3 set. */
-void func_8010CFC4(StgRec *h) {
-    StgSub *sub = &h->sub; /* states 1 and 2 reach the tail through this pointer (s1), states 0 and 3 through the record (s0) */
+/* Handler D_80130B48[5] (via func_8010C37C) of a st05 enemy, the twin of func_8010C8A0: the high hop (St05_step_low_hop is the low one).
+ * It moves the actor with func_8002FEA4 by (f44, f46, 0) turned by its heading (f46 -0x40 first: negative Y is up), then by a Y step
+ * that grows each tick from up toward down; on a floor hit (mask 0x1000) it lands (animation 0x23, sound 0xD8), then waits and
+ * hands back to group 6 with tail flags 9. */
+void St05_step_high_hop(StgRec *actor) {
+    StgSub *sub = &actor->sub; /* states 1 and 2 reach the tail through this pointer (s1), states 0 and 3 through the record (s0) */
     s32 reload = 0xC;      /* the state-1 reload, held in a register from the entry: a1 is loaded at the top, a literal is loaded at the store */
     s32 step;
     s32 hit;
     s32 cnt;
 
-    switch (h->state) {
+    switch (actor->state) {
     case 0:
-        h->state = h->state + 1;
-        h->fAC = 0x21;
-        h->f44 = 0x12;
-        h->f46 = -0x40;
-        h->f110 = 7;
-        h->sub.f4 = 4;
-        h->f350 = 0;
-        h->sub.flags = h->sub.flags & 0xFFF7;
+        actor->state = actor->state + 1;
+        actor->fAC = 0x21;
+        actor->f44 = 0x12;
+        actor->f46 = -0x40;
+        actor->f110 = 7;
+        actor->sub.f4 = 4;
+        actor->f350 = 0;
+        actor->sub.flags = actor->sub.flags & 0xFFF7;
         /* fallthrough */
     case 1:
         if (--sub->f4 >= 0) {
             if (sub->f4 < 2) {
-                func_8002FEA4((u8 *)h, h->f44, h->f46, 0);
-                func_8004B414((u8 *)h);
+                func_8002FEA4((u8 *)actor, actor->f44, actor->f46, 0);
+                func_8004B414((u8 *)actor);
                 return;
             }
             break;
         }
         sub->f4 = reload;
-        h->fAC = 0x22;
-        h->state = h->state + 1;
+        actor->fAC = 0x22;
+        actor->state = actor->state + 1;
         /* fallthrough */
     case 2:
         cnt = (u16)sub->f4 - 1;
         step = 4 - cnt;
         sub->f4 = cnt;
-        h->f46 = step * 8;
-        func_8002FEA4((u8 *)h, h->f44 * 0x10, (s32)((u32)step << 0x13) >> 0xC, 0);
-        hit = func_8004B414((u8 *)h);
+        actor->f46 = step * 8;
+        func_8002FEA4((u8 *)actor, actor->f44 * 0x10, (s32)((u32)step << 0x13) >> 0xC, 0);
+        hit = func_8004B414((u8 *)actor);
         if (hit != 0) {
             if (hit & 0xF00) {
-                h->f44 = 0;
+                actor->f44 = 0;
             }
             if ((hit & 0x1000) && (sub->f4 <= 0)) {
                 sub->f4 = 0x12;
-                h->fAC = 0x23;
-                h->state = h->state + 1;
+                actor->fAC = 0x23;
+                actor->state = actor->state + 1;
                 func_8001A008(0xD8, 0, 0);
                 return;
             }
@@ -594,9 +593,9 @@ void func_8010CFC4(StgRec *h) {
         }
         break;
     case 3:
-        if (--h->sub.f4 < 0) {
-            h->f110 = 6;
-            h->sub.flags = h->sub.flags | 9;
+        if (--actor->sub.f4 < 0) {
+            actor->f110 = 6;
+            actor->sub.flags = actor->sub.flags | 9;
         }
         break;
     }
@@ -2117,7 +2116,7 @@ PS1_LAYOUT(St05Sub368, 0x14);
 
 /* Step 0 of a stage object (table D_80131320, dispatched by func_8010FE10 on f08): sets mask 0x02 of f00, looks its entry up
  * (func_8002F9C4, key f03 when nonzero), sets scale 0x200 and colour 0x4210, clears sub-record +0x368 (its position set to
- * (-0xDFC, 0, 0x190)) and the motion words, sets f08 = 1, f09 = 0, starts animation 2 and runs func_8010FF58. Object kind unknown.
+ * (-0xDFC, 0, 0x190)) and the motion words, sets f08 = 1, f09 = 0, starts animation 2 and runs St05_update_mode_object. Object kind unknown.
  * codegen: the dead copy of fix into a local is the original's (without it 29 lines, 268 -> 236 B). */
 void func_8010FE4C(StgRec *obj) {
     St05Sub368 *sub = (St05Sub368 *)((u8 *)obj + 0x368); /* PS1-layout */
@@ -2152,7 +2151,7 @@ void func_8010FE4C(StgRec *obj) {
     obj->f09 = 0;
     STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
     func_800322A8((u8 *)obj, 2, 0);
-    func_8010FF58(obj);
+    St05_update_mode_object(obj);
 }
 
 extern u32 D_8013132C[];
@@ -2161,41 +2160,39 @@ void func_80031824(u8 *);
 void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
 
-/* fAD = (u8)fAC; copies pos, fix and rot into pos2, fix2 and rot2 (as st05 func_8010BD0C); f15E = 0x4210; the
- * f36A/f36B halfword = rand(); calls
- * D_8013132C[f09](rec). When mask 0x0001 of f368 is set: func_80031824(rec), the halfword at +0x0A (state and f0B)
- * = 0, clears that mask. Then func_80032304(rec, fAC, 0) when fAD != fAC, else func_80032538(rec). Then scratchpad
- * halfword 0x132 = the halfword at +0x372, func_8003346C(rec), func_8002C8CC(rec, 0x30, 0x200, 0) when mask 0x02
- * of f00 is set, and func_80051B68(rec, 1, -1, 0). */
-void func_8010FF58(StgRec *obj) {
+/* Step 1 of a stage object (table D_80131320, dispatched by func_8010FE10 on f08; func_8010FE4C runs it first): saves the
+ * animation index and motion, re-seeds f36A/f36B from rand() and runs the mode handler D_8013132C[f09]. Mask 0x0001 of f368
+ * (the handler finished) hands the record back (func_80031824) and clears state/f0B. Then it applies or steps the animation,
+ * runs func_8003346C, the effect func_8002C8CC (mask 0x02 of f00) and func_80051B68. Object kind unknown. */
+void St05_update_mode_object(StgRec *rec) {
     /* NEEDED (formlint): local `animation`: u8 -> u32: 2 differing lines. */
     /* NEEDED (formlint): local `animation`: u8 -> s32: 2 differing lines. */
     u8 animation;
 
-    obj->fAD = obj->fAC;
-    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
-    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
-    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    obj->f15E = 0x4210;
-    STG_SET_BYTE_PAIR_HALF(obj->f36A, obj->f36B, rand());
-    PS1_FN(StgFn, D_8013132C[obj->f09])(obj);
-    if (obj->f368 & 1) {
-        func_80031824((u8 *)obj);
-        ((StgStateHw *)obj)->state_f0B = 0;
-        obj->f368 = obj->f368 & 0xFFFE;
+    rec->fAD = rec->fAC;
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
+    rec->f15E = 0x4210;
+    STG_SET_BYTE_PAIR_HALF(rec->f36A, rec->f36B, rand());
+    PS1_FN(StgFn, D_8013132C[rec->f09])(rec);
+    if (rec->f368 & 1) {
+        func_80031824((u8 *)rec);
+        ((StgStateHw *)rec)->state_f0B = 0;
+        rec->f368 = rec->f368 & 0xFFFE;
     }
-    animation = obj->fAC;
-    if (obj->fAD != animation) {
-        func_80032304((u8 *)obj, (s32)animation, 0);
+    animation = rec->fAC;
+    if (rec->fAD != animation) {
+        func_80032304((u8 *)rec, (s32)animation, 0);
     } else {
-        func_80032538((u8 *)obj);
+        func_80032538((u8 *)rec);
     }
-    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x132)) = *(u16 *)((u8 *)obj + 0x372); /* PS1-layout */
-    func_8003346C((u8 *)obj);
-    if (obj->f00 & 2) {
-        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x132)) = *(u16 *)((u8 *)rec + 0x372); /* PS1-layout */
+    func_8003346C((u8 *)rec);
+    if (rec->f00 & 2) {
+        func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
     }
-    func_80051B68((u8 *)obj, 1, -1, 0U);
+    func_80051B68((u8 *)rec, 1, -1, 0U);
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
