@@ -3220,7 +3220,7 @@ void func_8010764C(StgRec *rec, s32 unused) {
 }
 
 /* ObjCallR handler (objhdr.h): no result. */
-void func_8010766C(ObjHdr *h) {
+void Stg_hoverer_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     s32 rmtx[8];
     MATRIX *mtx;

@@ -342,3 +342,4 @@ Stg_actor_update = 0x8010D914; // type:func
 MainGate_update_scaled_actor_pose = 0x80123F24; // type:func
 MainGate_title_cue_05_start_actor_motion = 0x80104378; // type:func
 MainGate_cue_group1_03_spawn_effects_and_place_actors = 0x80101E54; // type:func
+Stg_hoverer_run = 0x80120E70; // type:func

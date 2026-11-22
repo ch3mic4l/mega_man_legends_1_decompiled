@@ -330,3 +330,4 @@ Stg_paid_heal_event_step = 0x801280A8; // type:func
 Stg_event_object_init = 0x80127D08; // type:func
 Stg_message_event_step = 0x80127F58; // type:func
 Stg_route_actor_request_stage_change = 0x8012356C; // type:func
+Stg_hoverer_run = 0x80124CAC; // type:func

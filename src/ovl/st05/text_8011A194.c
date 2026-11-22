@@ -6200,7 +6200,7 @@ extern u32 D_80132294[];
 /* Per-frame step of a scaled stage object (kind unknown): saves the previous position, rotation and fixed-point position, runs the mode handler D_80132294[f08], then
  * rebuilds the object's matrix from scratch: the scale (the halfword at +0xE6 in all three axes) times the rotation from the angles at +0x54, with the position
  * copy at +0xAC; draws it (func_8002CA10) when bit 2 of the flags is set. `ident` is the stack copy of an identity matrix the rotation is built in. */
-void func_80124CAC(ObjHdr *h) {
+void Stg_hoverer_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     MATRIX *orient;
     s32 size;

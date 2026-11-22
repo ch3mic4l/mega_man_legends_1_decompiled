@@ -2281,7 +2281,7 @@ void func_80120E50(StgRec *rec) {
  * at 0x8C: diagonal entries 0x1000, scaled by the vector at 0xF8 (all three words set from the
  * halfword at 0xE6) and multiplied by a RotMatrix of the rotation at 0x54. When mask 0x02 of f00
  * is set it calls func_8002CA10(the copy at 0xAC, 0x30, 0x200, f56). */
-void func_80120E70(ObjHdr *h) {
+void Stg_hoverer_run(ObjHdr *h) {
     StgRec *record = (StgRec *)h;
     s32 rotation_words[8];
     MATRIX *matrix;

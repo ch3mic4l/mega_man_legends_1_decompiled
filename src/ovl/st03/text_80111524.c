@@ -1002,7 +1002,7 @@ extern u32 D_80117454[];
 /* Per-frame update: pos, fix and rot are copied to pos2, fix2, rot2, the handler D_80117454[f08] is called, pos is copied to +0xAC. With scale = the halfword at +0xE6,
  * the matrix at +0x8C is set to the words 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0 and the VECTOR at +0xF8 to (scale, scale, scale); ScaleMatrix(+0x8C, +0xF8). A second
  * matrix of the same words is rotated with RotMatrix(rot) and multiplied into the first with MulMatrix. When mask 0x02 of f00 is set: func_8002CA10(rec + 0xAC, 0x30, 0x200, f56). */
-void func_80112B18(ObjHdr *obj) {
+void Stg_hoverer_run(ObjHdr *obj) {
     StgRec *rec = (StgRec *)obj;
     /* PS1-layout: the words at 0x8C..0xA8 of the record hold a MATRIX (rotation words), the VECTOR scale at 0xF8 */
     s32 *w = (s32 *)rec;

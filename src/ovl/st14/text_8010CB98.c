@@ -2802,7 +2802,7 @@ extern u32 D_80115EA8[];
  * 0; the words at +0x100, +0xFC, +0xF8 = v; ScaleMatrix(matrix, VECTOR at +0xF8). A local matrix
  * is set the same way, RotMatrix(rot at +0x54, &local), MulMatrix(matrix, &local). When f00 has
  * mask 0x02: func_8002CA10(rec + 0xAC, 0x30, 0x200, (s16)f56). */
-void func_80111B00(ObjHdr *h) {
+void Stg_hoverer_run(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     StgMove *m = (StgMove *)h;
     MATRIX *mat;
