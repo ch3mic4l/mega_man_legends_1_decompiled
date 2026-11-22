@@ -139,7 +139,7 @@ typedef struct {
 } StgRecF3A;
 STATIC_ASSERT(sizeof(StgRecF3A) == 0x3C, stgrecf3a_size);
 void func_801017F0(StgRec *arg0);
-void func_8010198C(StgRec *arg0);
+void St0a_step_scene_player_mode_30_cue(StgRec *arg0);
 void func_801019B0(StgRec *arg0);
 typedef void StgU8Fn(u8 *);
 extern u32 D_801158F4[];
@@ -152,7 +152,7 @@ extern u32 D_80115948[];
 /* The state handlers of D_80115948 and D_80115960 take the record, a byte block (the handlers' owner_bytes[7]) and a halfword counter
  * array (the handlers' *counters and counters[1]), which their dispatchers pass on. */
 typedef void StgFn3(StgRec *, u8 *, s16 *);
-void func_80103028(StgRec *arg0, u8 *arg1, s16 *arg2);
+void St0a_step_woods_scene_actor_mode(StgRec *arg0, u8 *arg1, s16 *arg2);
 void func_80103098(StgRec *arg0, u8 *arg1, s16 *arg2);
 void Stg_step_woods_actor_approach_and_turn(StgRec *arg0, u8 *arg1, s16 *arg2);
 typedef struct {

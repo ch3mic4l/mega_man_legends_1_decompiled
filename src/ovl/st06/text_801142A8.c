@@ -85,11 +85,11 @@ void func_80114450(ObjHdr *h) {
 }
 
 /* Per-frame step of a stage record: runs its state handler by f08, then func_80051BAC queues it (flag byte mask 3) and clears +0x7C.
- * Calls the handler D_80125480[f08](record), then func_80114880(record). */
+ * Calls the handler D_80125480[f08](record), then St06_step_actor_scene_trigger(record). */
 void Stg_dispatch_and_queue_contact(StgFx *h) {
     StgRec *stg_rec = (StgRec *)h;
     PS1_FN(StgFn, D_80125480[stg_rec->f08])(stg_rec);
-    func_80114880(stg_rec);
+    St06_step_actor_scene_trigger(stg_rec);
 }
 
 /* Handler with two phases on f09.
@@ -198,33 +198,33 @@ PS1_LAYOUT(StgTrig, 4);
 
 extern StgTrig D_801254C8[];
 
-/* Reads the entry D_801254C8[f0D]. When its first byte is not 0xFF, D_800C4C51 equals it and D_800C4C58 equals the entry's f2, it does
- * f0D += 1, f0F = 0 and flips f0E (f0E = f0E == 0). Then, when f0E is nonzero, it sets fFC to 1 if fFC was 0xB and to 0xB otherwise
- * (only while f0F == 0) and steps f0F = (f0F + 1) & 3; when f0E is zero it sets fFC = 0xB and f0F = 0. */
-void func_80114880(StgRec *r) {
-    StgTrig *e = &D_801254C8[r->f0D];
-    u32 stage = e->f0;
+/* After each actor state step, match the scene selector and frame
+ * against D_801254C8. A matched cue flips the four-frame alternation
+ * of the actor field fFC between 1 and 0xB. */
+void St06_step_actor_scene_trigger(StgRec *actor) {
+    StgTrig *trigger = &D_801254C8[actor->f0D];
+    u32 selector = trigger->f0;
 
-    if (stage != 0xFF && D_800C4C51 == stage && D_800C4C58 == e->f2) {
-        r->f0D++;
-        r->f0F = 0;
-        r->f0E = (s8)r->f0E == 0;
+    if (selector != 0xFF && D_800C4C51 == selector && D_800C4C58 == trigger->f2) {
+        actor->f0D++;
+        actor->f0F = 0;
+        actor->f0E = (s8)actor->f0E == 0;
     }
     /* f0E is read again here, not cached: a local copy changes 19 lines (204 -> 196 B) */
-    if ((s8)r->f0E != 0) {
-        if ((s8)r->f0F == 0) {
-            u8 next = 0xB; /* u8 local kept: widening it to u32/s32 changes 6 lines */
+    if ((s8)actor->f0E != 0) {
+        if ((s8)actor->f0F == 0) {
+            u8 next_value = 0xB; /* u8 local kept: widening it to u32/s32 changes 6 lines */
 
-            if (r->fFC == 0xB) {
-                next = 1;
+            if (actor->fFC == 0xB) {
+                next_value = 1;
             }
-            r->fFC = next;
+            actor->fFC = next_value;
         }
-        r->f0F = (r->f0F + 1) & 3;
+        actor->f0F = (actor->f0F + 1) & 3;
         return;
     }
-    r->fFC = 0xB;
-    r->f0F = 0;
+    actor->fFC = 0xB;
+    actor->f0F = 0;
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8012551C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
@@ -430,51 +430,52 @@ void func_8011505C(StgRec *r, s32 bit_idx) {
 extern u32 D_80125538[];
 
 /* An outer handler (ObjCall): the record is viewed in place; a StgRec * local copied from the parameter schedules the a0 save differently (5 differing lines). */
-/* An ObjCall handler: when bit 1 of f00 is set it calls func_8002C8CC(obj, 0x30, 0x100, 0), then runs the state handler D_80125538[f08] and
- * adds 1 to f0E. Once f0E reaches 3 it clears f0E and adds 1 to fFC, which is set back to 1 when it reaches 5. */
-void func_80115078(ObjHdr *obj) {
-    if (((StgRec *)obj)->f00 & 2) {
-        func_8002C8CC((u8 *)obj, 0x30, 0x100, 0);
+/* Queue the actor shadow when enabled, then run its current mode.
+ * Advance fFC through 1–4 every three ticks. A StgRec pointer local
+ * in place of the repeated views moves the a0 save by five lines. */
+void St06_step_bouncing_actor(ObjHdr *actor) {
+    if (((StgRec *)actor)->f00 & 2) {
+        func_8002C8CC((u8 *)actor, 0x30, 0x100, 0);
     }
-    PS1_FN(StgFn, D_80125538[((StgRec *)obj)->f08])((StgRec *)obj);
-    ((StgRec *)obj)->f0E++;
-    if ((s8)((StgRec *)obj)->f0E >= 3) {
-        ((StgRec *)obj)->f0E = 0;
-        ((StgRec *)obj)->fFC++;
-        if (((StgRec *)obj)->fFC >= 5) {
-            ((StgRec *)obj)->fFC = 1;
+    PS1_FN(StgFn, D_80125538[((StgRec *)actor)->f08])((StgRec *)actor);
+    ((StgRec *)actor)->f0E++;
+    if ((s8)((StgRec *)actor)->f0E >= 3) {
+        ((StgRec *)actor)->f0E = 0;
+        ((StgRec *)actor)->fFC++;
+        if (((StgRec *)actor)->fFC >= 5) {
+            ((StgRec *)actor)->fFC = 1;
         }
     }
 }
 
-/* Resets an st06 record: bank registration (func_8002F9C4), scale and colour, motion fields cleared, animation 0x10.
- * Then the mode f08 steps on by one, or, when f0C is 0xFF, f08..f0B are cleared and the mode becomes 6; f0C..f0F are always
- * cleared. */
-void func_80115128(StgRec *r) {
+/* Register the actor bank and reset scale, colour and motion.
+ * Start animation 0x10, enter mode 1 or 6 from the spawn byte,
+ * and clear the per-mode counters. */
+void St06_init_bouncing_actor(StgRec *actor) {
     u32 mode;
 
-    r->f00 |= 6;
-    func_8002F9C4((u8 *)r, 0);
-    r->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
-    r->f15E = 0x4210;
-    r->f78 = 0;
-    r->f10 = 0;
-    r->f44 = 0;
-    r->f46 = 0;
-    r->f48 = 0;
-    r->f4C = 0;
-    r->f4E = 0;
-    r->f50 = 0;
-    func_800322A8((u8 *)r, 0x10, 0);
-    if ((u8)r->f0C != 0xFF) {
-        mode = r->f08 + 1;
+    actor->f00 |= 6;
+    func_8002F9C4((u8 *)actor, 0);
+    actor->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
+    actor->f15E = 0x4210;
+    actor->f78 = 0;
+    actor->f10 = 0;
+    actor->f44 = 0;
+    actor->f46 = 0;
+    actor->f48 = 0;
+    actor->f4C = 0;
+    actor->f4E = 0;
+    actor->f50 = 0;
+    func_800322A8((u8 *)actor, 0x10, 0);
+    if ((u8)actor->f0C != 0xFF) {
+        mode = actor->f08 + 1;
     } else {
         mode = 6;
-        STG_SET_BYTE_QUAD(r->f08, r->f09, r->state, r->f0B, 0, 0, 0, 0);
+        STG_SET_BYTE_QUAD(actor->f08, actor->f09, actor->state, actor->f0B, 0, 0, 0, 0);
     }
-    r->f08 = mode;
-    STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
+    actor->f08 = mode;
+    STG_SET_BYTE_QUAD(actor->f0C, actor->f0D, actor->f0E, actor->f0F, 0, 0, 0, 0);
 }
 
 /* Calls func_80032488(r) and func_8002FEA4(r, 0x61, 0, 0), increments f0F and does f08 += 1 when f0F was 0x2D. */
@@ -618,19 +619,19 @@ void func_801155C8(StgRec *h) {
     func_80032488(rec_ptr);
 }
 
-/* Calls func_8002FEA4(r, f44, 0, 0), subtracts f46 << 12 from f20 and sets pos.y = f20 >> 16, then f44 += f4C, f46 += f4E, f48 += f50
- * and calls func_80032488(r). */
-void func_801155E8(StgRec *r) {
-    s32 t;
+/* Move the actor along its heading and update its height.
+ * Integrate the three speed components and advance animation. */
+void St06_step_actor_forward_motion(StgRec *actor) {
+    s32 fixed_y;
 
-    func_8002FEA4((u8 *)r, r->f44, 0, 0);
-    t = (s32)r->f20 - ((u32)r->f46 << 12);
-    r->f20 = t;
-    r->pos.y = t >> 16;
-    r->f44 = r->f44 + r->f4C;
-    r->f46 = r->f46 + r->f4E;
-    r->f48 = r->f48 + r->f50;
-    func_80032488(r);
+    func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
+    fixed_y = (s32)actor->f20 - ((u32)actor->f46 << 12);
+    actor->f20 = fixed_y;
+    actor->pos.y = fixed_y >> 16;
+    actor->f44 = actor->f44 + actor->f4C;
+    actor->f46 = actor->f46 + actor->f4E;
+    actor->f48 = actor->f48 + actor->f50;
+    func_80032488(actor);
 }
 
 /* Sets f4C = -0x40 and f08 = 4, then calls func_80032488(r). */

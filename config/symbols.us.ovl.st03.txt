@@ -145,6 +145,7 @@ St03_step_fast_walk_to_near_object = 0x8010D5EC; // type:func
 St03_step_face_player_and_wait_cue = 0x8010D4C0; // type:func
 St03_step_slow_walk_to_near_object = 0x8010C974; // type:func
 St03_step_timed_actor_fall = 0x801103F0; // type:func
+Stg_forest_script_wait_for_anim_cue = 0x8010A9A8; // type:func
 Stg_roamer_init = 0x80105360; // type:func
 Stg_roamer_step = 0x80105694; // type:func
 Stg_roamer_release = 0x80105900; // type:func

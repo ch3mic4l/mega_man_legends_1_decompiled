@@ -136,26 +136,27 @@ void Stg_area_row_handler_run(void) {
 
 s32 Sce_flag_test(u32 arg0);
 
-/* Step handler on f04. 0: f04 = 1 when Sce_flag_test(0x1C) is 0, else 2. 1: when Sce_flag_test(0x1B) is not 0, func_8001DDE4(0x21) and f04 = 0xFF. 2: when Sce_flag_test(0x1F) is not 0, func_8001DDE4(0x26) and f04 = 0xFF. */
-void func_801005EC(StgRec *rec) {
-    switch (rec->f04) {
+/* Use flag 0x1C to select the wait for flag 0x1B or 0x1F.
+ * Start the corresponding transition and retire the handler. */
+void St0b_step_lake_flag_transition(StgRec *scene) {
+    switch (scene->f04) {
     case 0:
         if (Sce_flag_test(0x1C) == 0) {
-            rec->f04 = 1;
+            scene->f04 = 1;
         } else {
-            rec->f04 = 2;
+            scene->f04 = 2;
         }
         return;
     case 1:
         if (Sce_flag_test(0x1B) != 0) {
             func_8001DDE4(0x21);
-            rec->f04 = 0xFF;
+            scene->f04 = 0xFF;
         }
         return;
     case 2:
         if (Sce_flag_test(0x1F) != 0) {
             func_8001DDE4(0x26);
-            rec->f04 = 0xFF;
+            scene->f04 = 0xFF;
         }
         return;
     }
@@ -173,15 +174,17 @@ void func_8001DF10(void *);
 extern u8 D_80119890[];
 extern u8 D_80119898[];
 
-/* Step handler on f04. 0: when Sce_flag_test(0x27) is not 0, func_8001DF10 of D_80119890 (Sce_flag_test(0x54) not 0) or D_80119898 and f04 = 0xFF; else func_8001DF10(D_80119890) and f04 = 0xFF when Sce_flag_test(0x29) is not 0, else 1. 1: when Sce_flag_test(0x29) is not 0, func_8001DDE4(0x27) and f04 = 0xFF. */
-void func_801006F0(StgRec *rec) {
-    s32 s = rec->f04; /* signed local: the original compares with slti, not sltiu; the if chain (no jump table) follows the asm order */
+/* Lake Jyun battle setup in D_801197B4[2]. Selects an actor list
+ * using flags 0x27 and 0x54. If the scene is pending, waits for
+ * flag 0x29 before requesting scene 0x27. */
+void St0b_step_lake_battle_setup(StgRec *rec) {
+    s32 phase = rec->f04; /* signed local: the original compares with slti, not sltiu; the if chain (no jump table) follows the asm order */
 
-    if (s != 1) {
-        if (s >= 2) {
+    if (phase != 1) {
+        if (phase >= 2) {
             return;
         }
-        if (s != 0) {
+        if (phase != 0) {
             return;
         }
         if (Sce_flag_test(0x27) != 0) {
@@ -375,14 +378,15 @@ void func_80100AF8(StgRec *rec) {
 }
 
 
-/* When D_80119D04 is not 0: Stg_draw_color_overlay_a(D_80119D04, D_80119D04, D_80119D04, 2) and D_80119D04 decrements. When f10 is 0x64, f0D of the record at f24 = 0. */
-void func_80100C34(StgHdlRec *h) {
+/* Draw and decrement the grayscale scene overlay while its level
+ * is nonzero. At scene frame 0x64, reset the linked actor cue byte. */
+void St0b_step_scene_overlay_fade(StgHdlRec *scene) {
     if (D_80119D04 != 0) {
         Stg_draw_color_overlay_a(D_80119D04, D_80119D04, D_80119D04, 2);
         D_80119D04 -= 1;
     }
-    if (((StgRec *)h)->f10 == 0x64) {
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f0D = 0;
+    if (((StgRec *)scene)->f10 == 0x64) {
+        PS1_P(StgRec, ((StgRec *)scene)->f24)->f0D = 0;
     }
 }
 

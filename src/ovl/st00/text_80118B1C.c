@@ -969,21 +969,22 @@ void func_801193D4(StgAnim *a) {
     a->f08 = 1;
 }
 
-/* ticks_shown += 1; when entry_ticks < ticks_shown and func_8011974C(a) is not 0 it calls func_80031988(slot). With script_id 1 and the command's lo byte 0x70
- * (the command read before the step) it sets f08 = 2 and entry and script to D_8011CF2C. Ends with func_80119580(a). */
-void func_80119470(StgAnim *a) {
-    StgAnimCmd *c = PS1_P(StgAnimCmd, a->entry);
-    a->ticks_shown++;
-    if (a->entry_ticks < a->ticks_shown && func_8011974C(a) != 0) {
-        func_80031988((u8 *)a);
+/* Tick the animation and update its palette. Script 1 switches
+ * to the alternate sequence when the command read before this
+ * tick has low byte 0x70. */
+void St00_step_animation_script_switch(StgAnim *anim) {
+    StgAnimCmd *command = PS1_P(StgAnimCmd, anim->entry);
+    anim->ticks_shown++;
+    if (anim->entry_ticks < anim->ticks_shown && func_8011974C(anim) != 0) {
+        func_80031988((u8 *)anim);
     }
-    if (a->script_id == 1 && c->lo == 0x70) {
-        u32 t = D_8011CF2C;
-        a->f08 = 2;
-        a->entry = t;
-        a->script = t;
+    if (anim->script_id == 1 && command->lo == 0x70) {
+        u32 next_script = D_8011CF2C;
+        anim->f08 = 2;
+        anim->entry = next_script;
+        anim->script = next_script;
     }
-    func_80119580(a);
+    func_80119580(anim);
 }
 
 /* ticks_shown += 1; when entry_ticks < ticks_shown and func_8011974C(a) is not 0 it calls func_80031988(slot); then func_80119580(a). */

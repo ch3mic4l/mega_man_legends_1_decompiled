@@ -583,7 +583,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_801055F0",
                                   "Stg_near_actor_step", "Stg_near_move_speed", "Stg_near_walk_anim", "func_80104A24"]),
                         ("st0a", ["Stg_integrate_clamped_velocity", "Stg_throwable_hit_bounce", "func_8011272C", "func_801004E4", "Stg_turning_actor_check_attack", "func_80104154",
-                                  "func_8010FA0C", "func_8010FBD0",
+                                  "func_8010FA0C", "St0a_init_scripted_actor_timer_rows",
                                   "Stg_near_actor_step",
                                   "Stg_actor_shadow_step"]),
                         ("st0c", ["Stg_near_move_speed", "Stg_near_walk_anim", "func_80105580", "Stg_turning_actor_check_attack", "Stg_route_point_event", "func_8010A048", "func_80102A60", "func_80100DE8",

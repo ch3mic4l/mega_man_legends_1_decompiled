@@ -340,22 +340,22 @@ void func_8010A914(StgRec *r) {
 
 void func_8001DCD0(u32 arg0);
 
-/* Two-step wait: step 0 arms the step byte and clears fAC, step 1 waits for scene flag 0x609, then clears it, sets fAC = 0x10 and
- * advances. */
-void func_8010A9A8(StgRec *r) {
-    u8 st; /* u8: widening it to s32 changes 4 lines and shrinks the function from 128 to 120 bytes */
+/* Clear the animation request on entry. Once the script posts
+ * flag 0x609, consume it, queue animation 0x10 and advance. */
+void Stg_forest_script_wait_for_anim_cue(StgRec *actor) {
+    u8 step; /* u8: widening it to s32 changes 4 lines and shrinks the function from 128 to 120 bytes */
 
-    st = r->state;
-    switch (st) {
+    step = actor->state;
+    switch (step) {
     case 0:
-        r->state = st + 1;
-        r->fAC = 0;
+        actor->state = step + 1;
+        actor->fAC = 0;
         /* fallthrough */
     case 1:
         if (Sce_flag_test(0x609U) != 0) {
             func_8001DCD0(0x609U);
-            r->fAC = 0x10;
-            r->state = r->state + 1;
+            actor->fAC = 0x10;
+            actor->state = actor->state + 1;
         }
         return;
     }

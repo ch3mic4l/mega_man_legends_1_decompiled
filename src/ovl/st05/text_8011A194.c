@@ -2961,7 +2961,7 @@ extern u32 D_80137F88;
 /* ObjCall step for the object set up by Stg_init_animation_block.
  * Snapshots motion, animation and cue state before dispatching the current
  * state handler. D_80137F88..D_80137F8C must be set before dispatch for
- * func_8011F5A0. Steps or restarts the animation and plays changed cues. */
+ * St05_step_animation_block_cue. Steps or restarts the animation and plays changed cues. */
 void Stg_step_animation_block(ObjHdr *header) {
     StgRec *obj = (StgRec *)header;
     StgAnimBlk *animation = (StgAnimBlk *)((u8 *)obj + 0x500); /* PS1-layout */
@@ -3034,13 +3034,13 @@ void Stg_init_animation_block(StgRec *rec) {
     func_8011EBAC(rec);
 }
 
-void func_8011F5A0(StgRec *arg0);
+void St05_step_animation_block_cue(StgRec *arg0);
 extern u32 D_80131B1C[];
 
-/* Calls the handler that the table D_80131B1C holds at the byte f09 with the record, then func_8011F5A0(rec). */
+/* Calls the handler that the table D_80131B1C holds at the byte f09 with the record, then St05_step_animation_block_cue(rec). */
 void func_8011EBAC(StgRec *obj) {
     PS1_FN(StgFn, D_80131B1C[obj->f09])(obj);
-    func_8011F5A0(obj);
+    St05_step_animation_block_cue(obj);
 }
 
 /* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of func_8003187C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
@@ -3398,23 +3398,23 @@ void Stg_step_animation_state(StgRec *actor) {
     }
 }
 
-/* Steps the animation block at +0x500. When D_80137F84 differs from D_80137F8C, or the masks 4 of its flags f00 and f02 differ, the
- * index f0A is cleared. When the mask 4 of f00 is set: if f0A is a multiple of 3, f10 is set to the halfword that the address
- * in D_80137F84 holds at f0A / 3; then f0A is moved up by 1 and masked with 0xF. */
-void func_8011F5A0(StgRec *obj) {
-    StgAnimBlk *q = (StgAnimBlk *)((u8 *)obj + 0x500); /* PS1-layout */
-    /* NEEDED (formlint): reread `q->f00` x2 cached in a new local of the field's own type: 18 differing lines,
+/* Reset the cue index when the table or mask 0x04 changes.
+ * While the mask is active, read one cue every three ticks
+ * from the current table and wrap the index at 16. */
+void St05_step_animation_block_cue(StgRec *actor) {
+    StgAnimBlk *animation = (StgAnimBlk *)((u8 *)actor + 0x500); /* PS1-layout */
+    /* NEEDED (formlint): reread `animation->f00` x2 cached in a new local of the field's own type: 18 differing lines,
      * size 192 -> 180 B. */
-    if ((D_80137F84 != D_80137F8C) || ((q->f00 ^ q->f02) & 4)) {
-        q->f0A = 0;
+    if ((D_80137F84 != D_80137F8C) || ((animation->f00 ^ animation->f02) & 4)) {
+        animation->f0A = 0;
     }
-    if (q->f00 & 4) {
+    if (animation->f00 & 4) {
         /* NEEDED (formlint): cast `(s16)` removed (expression): 22 differing lines, size 192 -> 220 B. */
-        if ((s16)q->f0A % 3 == 0) {
+        if ((s16)animation->f0A % 3 == 0) {
             /* NEEDED (formlint): cast `(s16)` removed (expression): 23 differing lines, size 192 -> 216 B. */
-            q->f10 = PS1_P(u16, D_80137F84)[(s16)q->f0A / 3];
+            animation->f10 = PS1_P(u16, D_80137F84)[(s16)animation->f0A / 3];
         }
-        q->f0A = (q->f0A + 1) & 0xF;
+        animation->f0A = (animation->f0A + 1) & 0xF;
     }
 }
 
@@ -6789,25 +6789,26 @@ void func_80125FF8(StgRec *obj) {
 /* Empty stage handler; returns without reading or changing state. */
 void func_80126034(StgRec *obj) {}
 
-/* Takes f44 (v). If v is below 0x20 it adds 1 to f0B and clears f44 and f4C, else f44 becomes v - 0x20. When f44 is then below 0x100 and v was
- * at least 0x101 it plays sound 0x18B at the position. Ends with func_801267B0(rec, 1). */
-void func_8012603C(StgRec *obj) {
-    /* NEEDED (formlint): local `v`: s16 -> s32: 14 differing lines, size 148 -> 136 B. */
-    s16 v = obj->f44;
+/* Decelerate the Downtown actor after the hit-spin cue.
+ * Advance the hit response when speed is low, play cue 0x18B
+ * at the threshold crossing, and service the recurring effect. */
+void St05_step_hit_spin_slowdown(StgRec *actor) {
+    /* NEEDED (formlint): local `speed`: s16 -> s32: 14 differing lines, size 148 -> 136 B. */
+    s16 speed = actor->f44;
 
-    if (v < 0x20) {
-        obj->f0B = obj->f0B + 1;
-        obj->f44 = 0;
-        obj->f4C = 0;
+    if (speed < 0x20) {
+        actor->f0B = actor->f0B + 1;
+        actor->f44 = 0;
+        actor->f4C = 0;
     } else {
-        obj->f44 = v - 0x20;
+        actor->f44 = speed - 0x20;
     }
-    if (obj->f44 < 0x100) {
-        if (v >= 0x101) {
-            func_8001A050(0x18B, &obj->pos);
+    if (actor->f44 < 0x100) {
+        if (speed >= 0x101) {
+            func_8001A050(0x18B, &actor->pos);
         }
     }
-    func_801267B0(obj, 1);
+    func_801267B0(actor, 1);
 }
 
 
@@ -6897,18 +6898,19 @@ void func_80126440(StgRec *obj) {
 u32 func_8003A13C(void);
 void func_80042314(u8 *arg0);
 
-/* When func_8003A13C returns 0 it calls func_80042314 on the player, sets the mask 2 of the player's first byte, and sets f08 to 3 and f09,
- * state and f0B to 0. */
-void func_8012649C(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Wait for the camera gate to clear. Reset player work,
+ * enable the player flag, and advance the hit-spin actor to
+ * mode 3 with a fresh substate. */
+void St05_finish_hit_spin_and_reset_player(StgRec *actor) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
     if (func_8003A13C() == 0) {
-        func_80042314((u8 *)pl);
-        pl->f00 |= 2;
-        rec->f08 = 3;
-        rec->f09 = 0;
-        rec->state = 0;
-        rec->f0B = 0;
+        func_80042314((u8 *)player);
+        player->f00 |= 2;
+        actor->f08 = 3;
+        actor->f09 = 0;
+        actor->state = 0;
+        actor->f0B = 0;
     }
 }
 
@@ -7012,20 +7014,22 @@ extern s32 D_800BC770[];
 extern s32 D_800BC774[];
 extern s32 D_800BC778[];
 
-/* The camera triple at D_800BC740 and the one at D_800BC770 are declared as arrays and written through [0], as main does for D_800BC744: that keeps
- * the loads from the record behind the earlier stores, as in the original. */
-void func_801266F0(StgRec *obj) {
+/* Cut to the actor once its hit sequence reaches step 4.
+ * Place the scripted camera below the actor and turn it by
+ * actor heading plus 0x600, then advance the camera phase.
+ * Array accesses retain the original camera load/store order. */
+void St05_step_actor_camera_cut(StgRec *actor) {
     s32 yaw;
-    if (obj->f0B >= 4U) {
+    if (actor->f0B >= 4U) {
         func_8001E6C0(0, 0, 0);
-        D_800BC740[0] = (u32)(s32)obj->pos.x << 0x10;
-        D_800BC744[0] = (u32)(s32)(obj->pos.y - 0x12C) << 0x10;
-        D_800BC748[0] = (u32)(s32)obj->pos.z << 0x10;
-        yaw = obj->f56 + 0x600; /* read before the two constant stores, as in the original */
+        D_800BC740[0] = (u32)(s32)actor->pos.x << 0x10;
+        D_800BC744[0] = (u32)(s32)(actor->pos.y - 0x12C) << 0x10;
+        D_800BC748[0] = (u32)(s32)actor->pos.z << 0x10;
+        yaw = actor->f56 + 0x600; /* read before the two constant stores, as in the original */
         D_800BC774[0] = 0x01000000;
         D_800BC778[0] = 0x03000000;
         D_800BC770[0] = (u32)yaw << 0x10;
-        *(u8 *)&obj->f0C += 1; /* f0C is s8 in StgRec, the original reads it unsigned (lbu) */
+        *(u8 *)&actor->f0C += 1; /* f0C is s8 in StgRec, the original reads it unsigned (lbu) */
     }
 }
 

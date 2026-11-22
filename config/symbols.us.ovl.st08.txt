@@ -185,3 +185,4 @@ Stg_event_object_init = 0x8010D260; // type:func
 Stg_message_event_step = 0x8010D4B0; // type:func
 Stg_route_actor_request_stage_change = 0x8010AD94; // type:func
 Stg_walker_check_player_behind = 0x801095A0; // type:func
+St08_step_entry_requests_or_spawn_kind_33 = 0x80100984; // type:func
