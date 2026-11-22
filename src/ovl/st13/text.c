@@ -655,8 +655,9 @@ void func_80101BF8(StgRec *arg0);
 void func_80101C94(StgRec *r);
 
 /* State 1 of a stage actor (state 0 func_8010127C waits for fA7): turns toward the player and tests it against
- * a bearing window (func_80031DCC). After 0x1E frames with f06 mask 0x80, within 0x9C400 and in the window, attacks at
- * random (func_80101C4C or func_80101C94); else counts the +0x4E0 tail's timers, picks turn animation 2, 7 or 8 (func_80101B28) by f56 against
+ * a bearing window (func_80031DCC). The attack cooldown tail f36 counts down while non-zero; only at tail->f36 == 0,
+ * after 0x1E frames with f06 mask 0x80, within 0x9C400 and in the window, it attacks at random (func_80101C4C or func_80101C94);
+ * else counts the +0x4E0 tail's timers, picks turn animation 2, 7 or 8 (func_80101B28) by f56 against
  * f5E and moves (func_8002FEA4), sound 0x1B8 when fA4 is 2. */
 void Stg_actor_chase_player(StgRec *rec) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
