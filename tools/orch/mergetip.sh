@@ -42,8 +42,10 @@ if ! git merge --no-ff --no-commit $SHA >> $L 2>&1; then
     case $f in
       docs/claims.md|docs/naming-log.md|docs/naming.md)
         stages "$f"
-        cp "$S/mt.u" "$S/mt.ours"
-        git merge-file --union $S/mt.u $S/mt.base $S/mt.theirs
+        # the OURS snapshot and the union must both succeed (m7-orchtool1fix: a NUL on the incoming side made `git merge-file` exit
+        # 255 with no union; the unchanged OURS text passed claimslint and was staged, the incoming rows dropped); else nothing staged
+        cp "$S/mt.u" "$S/mt.ours" && git merge-file --union "$S/mt.u" "$S/mt.base" "$S/mt.theirs" >> "$L" 2>&1 \
+          || { echo "MERGE CONFLICT in $LANE: $f (git merge-file --union failed; see $L; merge left open for the orchestrator)"; exit 1; }
         # docs/claims.md (m7-orchtool1; t234 2026-11-21: the union put 89 copies of master's rows after a blank line): the union result
         # must pass claimslint and add no exact copy of a row OURS has; else Git's conflict stays open (nothing staged) for the orchestrator
         if [ "$f" = docs/claims.md ] && ! .venv/bin/python tools/claimslint.py --ours "$S/mt.ours" "$S/mt.u" >> "$L" 2>&1; then

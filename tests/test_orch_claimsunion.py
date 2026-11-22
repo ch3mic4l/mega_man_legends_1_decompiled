@@ -111,3 +111,15 @@ def test_a_clean_merge_that_splits_the_table_is_refused(repo):
             and "merge left staged for the orchestrator)" in res.stdout)
     assert (r / ".git/MERGE_HEAD").exists() and git(r, "log", "-1", "--format=%s") == "master"
     assert "splits it" in (r / ".team/orch/mergetip.log").read_text()
+
+
+def test_a_failed_union_stages_nothing(repo):
+    """m7-orchtool1fix (review P2 #1): a NUL on the incoming side makes `git merge-file --union` exit 255 with no union; the unchanged
+    ours text passed claimslint and was staged, the incoming rows dropped. Now refused with the conflict stages still in the index."""
+    r, fake = repo
+    res = merge(r, fake, rows("a"), rows("a", "x"), rows("a") + "| lane | y\0 | open |\n")
+    assert res.returncode == 1, res.stdout + res.stderr
+    assert "MERGE CONFLICT in lane: docs/claims.md (git merge-file --union failed; see " in res.stdout
+    stages = {line.split()[2] for line in git(r, "ls-files", "-u", "docs/claims.md").splitlines()}
+    assert stages == {"1", "2", "3"}
+    assert (r / ".git/MERGE_HEAD").exists() and git(r, "log", "-1", "--format=%s") == "master"
