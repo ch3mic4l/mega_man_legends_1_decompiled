@@ -789,29 +789,29 @@ void func_8010BE44(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-/* A three-state timer handler (st05): state 0 arms it (anim 9, timer f36C 10 frames), state 1 counts f36C down and then goes to state 2 (anim 10, 5 frames),
- * state 2 counts down and goes back to state 1 (anim 9, 16 + (f36A & 0x3F) frames: f36A holds a random value). The timer is decremented in the
- * test itself. */
-void func_8010BE64(StgRec *obj) {
-    switch (obj->state) {
+/* Start animation 9 and a ten-frame countdown. Alternate
+ * animation IDs 9 and 0xA, using five frames for 0xA and
+ * the low six seed bits plus 0x10 for subsequent ID 9 waits. */
+void St05_step_actor_animation_timer(StgRec *actor) {
+    switch (actor->state) {
     case 0:
-        obj->state = obj->state + 1;
-        obj->f110 = 9;
-        obj->fAC = 0;
-        obj->f36C = 0xA;
+        actor->state = actor->state + 1;
+        actor->f110 = 9;
+        actor->fAC = 0;
+        actor->f36C = 0xA;
         break;
     case 1:
-        if ((s16)--obj->f36C < 0) {
-            obj->f110 = 0xA;
-            obj->f36C = 5;
-            obj->state++;
+        if ((s16)--actor->f36C < 0) {
+            actor->f110 = 0xA;
+            actor->f36C = 5;
+            actor->state++;
         }
         break;
     case 2:
-        if ((s16)--obj->f36C < 0) {
-            obj->f110 = 9;
-            obj->f36C = (STG_GET_BYTE_PAIR_HALF(obj->f36A, obj->f36B) & 0x3F) + 0x10;
-            obj->state--;
+        if ((s16)--actor->f36C < 0) {
+            actor->f110 = 9;
+            actor->f36C = (STG_GET_BYTE_PAIR_HALF(actor->f36A, actor->f36B) & 0x3F) + 0x10;
+            actor->state--;
         }
         break;
     }
