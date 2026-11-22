@@ -1288,17 +1288,10 @@ void Stg_roamer_hop_forward(StgRec *obj) {
     }
 }
 
-/* Per frame: a switch on state, with sub.f4 as the timer. State 0 sets the starting values
- * (sub.f4 = 4, sub.f6 = sub.f8 = 0, state = 1, fAC = 0x25, f44 = -0xB, f46 = -0x18, f110 = 7,
- * clears sub.flags mask 0x08) and, when f0C is nonzero, sets f08, f64, f9C and fA0 on the record
- * at sub.u38.link and clears f0C. State 1 counts down, calling func_8002FEA4 and func_8004B414
- * when the count is 0 or 1, then moves to state 2 (fAC = 0x26, sub.f4 = 0xB). State 2 steps f46,
- * calls func_8002FEA4 and func_8004B414, clears f44 on a hit with mask 0x0F00 and, on a hit with
- * mask 0x1000 when sub.f4 <= 0, sets sub.f4 = 0x26, state = 3 and fAC = 0x27. States 3 and 4
- * count down (state 4: fAC = 0x28, sub.f4 = 0x11) and finally set sub.flags masks 0x01 and 0x08
- * and f110 = 6. After the switch, in every case: sets mask 0x02 of f00, steps sub.f6 modulo 4
- * and clears mask 0x02 of f00 when f6E <= 0 and sub.f6 is 0. */
-void func_80106BBC(StgRec *rec) {
+/* Roaming actor behaviour f09 0xB (st03 D_80116870 entry 11): a hop backward (speed f44 -0xB, vertical speed f46 from -0x18),
+ * releasing a carried child (f0C) first, ending at the landing (hit mask 0x1000; animations 0x25 to 0x28) with group flags 0x01 and
+ * 0x08. Stg_roamer_check_hit picks it, facing the hit, as the knock-back from the front. */
+void Stg_roamer_hop_back(StgRec *rec) {
     StgTail348 *sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: the tail from the record base */
     s32 n;
     s32 hit;

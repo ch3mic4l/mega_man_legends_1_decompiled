@@ -213,3 +213,4 @@ Stg_roamer_approach_player = 0x80108DFC; // type:func
 Stg_roamer_leap_attack = 0x80109288; // type:func
 Stg_roamer_flinch = 0x80109510; // type:func
 Stg_roamer_hop_forward = 0x801095E0; // type:func
+Stg_roamer_hop_back = 0x8010984C; // type:func

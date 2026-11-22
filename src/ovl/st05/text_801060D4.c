@@ -2058,11 +2058,10 @@ void Stg_roamer_hop_forward(StgRec *obj) {
     }
 }
 
-/* State 0: sub (+0x348) f4 = 4, f6 = 0, f8 = 0, clears mask 0x08 of the sub flags; state = 1, fAC = 0x25, f44 = -0xB, f46 = -0x18, f110 = 7, f56 &= 0xFFF; when f0C != 0 the linked record (sub link pointer) gets f08 = 0,
- * f64 = (f56 + 0x800) & 0xFFF, f9C = 0x20, fA0 = 0x10 and this record's f0C = 0; falls into state 1. State 1: decrements sub f4; while >= 0 and < 2 calls func_8002FEA4(rec, f44, f46, 0) and func_8004B414; below 0: f4 = 0xB, state = 2, fAC = 0x26 and falls into state 2.
- * State 2: f4 counts down, f46 = (8 - f4) * 8, func_8002FEA4(rec, f44 * 0x10, ((8 - f4) << 19) >> 12, 0), hit = func_8004B414; hit with mask 0xF00 sets f44 = 0; hit with mask 0x1000 and f4 <= 0: f4 = 0x26, state = 3, fAC = 0x27.
- * State 3: counts f4 down; below 0: f4 = 0x11, state = 4, fAC = 0x28 and falls into state 4. State 4: counts f4 down; below 0 sets masks 0x01 and 0x08 of the sub flags and f110 = 6. After the switch: sets mask 0x02 of f00, steps sub f6 through 0..3, and clears mask 0x02 of f00 when f6E <= 0 and f6 is 0. */
-void func_8010984C(StgRec *obj) {
+/* Roaming actor behaviour f09 0xB (st05 D_80130A50 entry 11): a hop backward (speed f44 -0xB, vertical speed f46 from -0x18),
+ * releasing a carried child (f0C) first, ending at the landing (hit mask 0x1000; animations 0x25 to 0x28) with group flags 0x01 and
+ * 0x08. Stg_roamer_check_hit picks it, facing the hit, as the knock-back from the front. */
+void Stg_roamer_hop_back(StgRec *obj) {
     StgTail348 *s = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     /* NEEDED (formlint): local `t`: u16 -> u32: 1 differing line. */
     /* NEEDED (formlint): local `t`: u16 -> s32: 1 differing line. */

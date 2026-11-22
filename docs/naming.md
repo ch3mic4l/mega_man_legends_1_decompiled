@@ -5510,3 +5510,5 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st05 0x80109510` | `Stg_roamer_flinch` (was `func_80109510`) | func | m7-stgpair3 r1: as the st03 row (identical 208 B asm) |
 | `st03 0x80106950` | `Stg_roamer_hop_forward` (was `func_80106950`) | func | m7-stgpair3 r1: behaviour: entry 10: a hop along the heading (f44 +0xD, f46 from -0x18) to a landing; Stg_roamer_check_hit picks it turned away from the hit (struck from behind), Stg_roamer_approach_player at random |
 | `st05 0x801095E0` | `Stg_roamer_hop_forward` (was `func_801095E0`) | func | m7-stgpair3 r1: as the st03 row (identical 620 B asm) |
+| `st03 0x80106BBC` | `Stg_roamer_hop_back` (was `func_80106BBC`) | func | m7-stgpair3 r1: behaviour: entry 11: a hop backward (f44 -0xB, f46 from -0x18) to a landing, dropping a carried child; Stg_roamer_check_hit picks it facing the hit |
+| `st05 0x8010984C` | `Stg_roamer_hop_back` (was `func_8010984C`) | func | m7-stgpair3 r1: as the st03 row (identical 664 B asm) |
