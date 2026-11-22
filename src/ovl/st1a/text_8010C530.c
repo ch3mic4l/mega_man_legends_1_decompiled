@@ -1248,12 +1248,11 @@ typedef struct {
 } StgGrp348;
 PS1_LAYOUT(StgGrp348, 0x38);
 
-/* The per-frame step of an object of the stage 9 / stage 26 overlay that walks on the ground: copies the motion block, keeps the animation number and the state
- * byte, picks a random halfword into the group at +0x348 (+0x34A), calls its handler D_80131E98[f08], makes the 16.16 position from the halfword one, tests the record at
- * +0x388 (flag 0x20 of the group), restarts the animation when fAC changed or advances it (func_80032488), reads the ground height (func_80048E6C) and, with
- * f74 == 0, follows it: farther than 0x100 from the ground clears f03, below it rises by 0x28 a frame up to it, else sits on it. At the end the group's effect
- * requests are issued (flag 1: the 0x6E effect; flag 2 moves the point 100 units along the heading and issues the 0x50 effect) and their request words are cleared. */
-void func_8010E6A8(ObjHdr *h) {
+/* Per-frame run of a ground object (the single entry of D_8012D62C; identical asm to st09 and st13 Stg_ground_obj_run): saves the
+ * motion block, runs D_80131E98[f08] (entry 0 Stg_ground_obj_init), updates the animation, follows the ground height while f74 is 0
+ * (more than 0x100 off clears f03; below it, rises 0x28 a frame) and queues a shadow (func_8002C8CC); with flag 1 / 2 of the group at
+ * +0x348 it starts the 0x6E effect at f180[0] and the 0x50 effect 100 units ahead, then clears both request words. */
+void Stg_ground_obj_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h; /* the table D_8012D62C calls it with the object header */
     StgGrp348 *g;
     s32 ground;

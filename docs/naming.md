@@ -5493,3 +5493,10 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st05 0x80109028` | `Stg_roamer_spin` (was `func_80109028`) | func | m7-stgpair2 r1: as the st03 row (identical 132 B asm) |
 | `st03 0x80106508` | `Stg_roamer_launch_child` (was `func_80106508`) | func | m7-stgpair2 r1: behaviour: entry 6 of the roaming actor's f09 table (st03 D_80116870, st05 D_80130A50): after animation 0x30 the child linked by `Stg_roamer_init` (sub.u38.link) is sent off along the parent's heading with speeds 0x20 / 0x10 and f0C (has a child) is cleared |
 | `st05 0x80109198` | `Stg_roamer_launch_child` (was `func_80109198`) | func | m7-stgpair2 r1: as the st03 row (identical 240 B asm) |
+
+### m7-stgpair3 r1: stage families of 2 or 3 copies named
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st09 0x8010E480` | `Stg_ground_obj_run` (was `func_8010E480`) | func | m7-stgpair3 r1: behaviour (identical 828 B asm to st13 `Stg_ground_obj_run`, m7-stgfn2 r1): the single entry of D_8011CCB4: saves the motion block, runs D_8011E0F0[f08] (entry 0 `Stg_ground_obj_init`), follows the ground height (func_80048E6C) while f74 is 0, queues a shadow and starts the 0x6E / 0x50 effects of the group at +0x348 |
+| `st1a 0x8010E6A8` | `Stg_ground_obj_run` (was `func_8010E6A8`) | func | m7-stgpair3 r1: as the st09 row (identical 828 B asm); single entry of D_8012D62C, handlers D_80131E98 (entry 0 `Stg_ground_obj_init`). The m7-sweep82 "name kept" row stands as history |

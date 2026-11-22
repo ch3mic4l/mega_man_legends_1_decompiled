@@ -2371,7 +2371,7 @@ extern u32 D_8011E0F0[];
 typedef struct { u32 w0, w4; } Stg09Obj; /* the 8 bytes func_800341BC reads and ORs at the object address it is handed */
 PS1_LAYOUT(Stg09Obj, 8);
 
-/* The effect group of the record from +0x348 as func_8010E480 sees it (PS1-layout, offsets from 0x348): the flags, a flag word (halfword) at +0x10 and a halfword
+/* The effect group of the record from +0x348 as Stg_ground_obj_run sees it (PS1-layout, offsets from 0x348): the flags, a flag word (halfword) at +0x10 and a halfword
  * at +0x14 that the effects OR into their colour word, the 8-byte positions at +0x18 and the objects at +0x20 and +0x30 the effect func_800341BC is started on. */
 typedef struct {
     u16 flags;      /* 0x00 */
@@ -2387,12 +2387,15 @@ typedef struct {
 } Stg09Eff;
 PS1_LAYOUT(Stg09Eff, 0x38);
 
-/* Per-frame update. fAD = fAC; pos2, fix2 and rot2 = pos, fix and rot; f15E = 0x4210; pad75[0] = f74; the halfword at +0x34A = rand (); runs the handler D_8011E0F0[f08]; fix.x, fix.y and fix.z = pos << 16. func_8003648C (+0x388, record) nonzero sets mask 0x20 in sub.flags, else clears it. fAD != fAC gives func_800322A8 (record, fAC, 0), else func_80032488. func_8004B414; h = func_80048E6C. When the byte f74 is 0: f03 = 0 if pos.y and h differ by more than 0x100, then pos.y = h when pos.y >= h, else pos.y += 0x28 (pos.y = h if that passes h). func_8002C8CC (record, 0x80, 0x200, 0). When the flags word at +0x348 has mask 1: the 8-byte vector at +0x180 is copied to +0x360 and func_800341BC (..., 0x6E, ...) is called; with mask 2 too, x and z of that vector are moved by rsin and rcos (f56 + 0x800) * 0x64 >> 12 and func_800341BC (..., 0x50, ...) is called. Last, the first words at +0x368 and +0x378 = 0. */
-void func_8010E480(ObjHdr *obj) {
+/* Per-frame run of a ground object (the single entry of D_8011CCB4; identical asm to st13 Stg_ground_obj_run and st1a Stg_ground_obj_run):
+ * saves pos/fix/rot to pos2/fix2/rot2, runs D_8011E0F0[f08] (entry 0 Stg_ground_obj_init), updates the animation, follows the ground
+ * height while f74 is 0 (more than 0x100 off clears f03; below it, rises 0x28 a frame) and queues a shadow (func_8002C8CC); with mask
+ * 1 / 2 of the effect group at +0x348 it starts the 0x6E effect at f180[0] and the 0x50 effect 100 units ahead, then clears both requests. */
+void Stg_ground_obj_run(ObjHdr *obj) {
     StgRec *rec = (StgRec *)obj;
-    Stg09Eff *s;
-    s32 h;
-    s32 d;
+    Stg09Eff *fx;
+    s32 ground_y;
+    s32 dy;
 
     rec->fAD = rec->fAC;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
@@ -2402,7 +2405,7 @@ void func_8010E480(ObjHdr *obj) {
     rec->f75 = rec->f74;
     STG_SET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt, rand());
     PS1_FN(StgFn, D_8011E0F0[rec->f08])(rec);
-    s = (Stg09Eff *)((u8 *)rec + 0x348); /* PS1-layout */
+    fx = (Stg09Eff *)((u8 *)rec + 0x348); /* PS1-layout */
     ((StgMove *)rec)->fix.x = (u32)(s32)rec->pos.x << 16;
     ((StgMove *)rec)->fix.y = (u32)(s32)rec->pos.y << 16;
     ((StgMove *)rec)->fix.z = (u32)(s32)rec->pos.z << 16;
@@ -2417,35 +2420,35 @@ void func_8010E480(ObjHdr *obj) {
         func_80032488(rec);
     }
     func_8004B414((u8 *)rec);
-    h = func_80048E6C((u8 *)rec);
+    ground_y = func_80048E6C((u8 *)rec);
     if ((s8)rec->f74 == 0) {
-        d = rec->pos.y - (s16)h;
-        if (d >= 0) {
-            if (d < 0x101) {
+        dy = rec->pos.y - (s16)ground_y;
+        if (dy >= 0) {
+            if (dy < 0x101) {
                 /* near enough: the empty arm and the goto keep the original's two tests apart (the plain form compiles differently) */
             } else {
                 goto drop_target;
             }
-        } else if ((s16)h - rec->pos.y >= 0x101) {
+        } else if ((s16)ground_y - rec->pos.y >= 0x101) {
 drop_target:
             rec->f03 = 0;
         }
-        if ((rec->pos.y >= (s16)h) || (rec->pos.y = rec->pos.y + 0x28, ((s16)h < rec->pos.y) != 0)) {
-            rec->pos.y = h;
+        if ((rec->pos.y >= (s16)ground_y) || (rec->pos.y = rec->pos.y + 0x28, ((s16)ground_y < rec->pos.y) != 0)) {
+            rec->pos.y = ground_y;
         }
     }
     func_8002C8CC((u8 *)rec, 0x80, 0x200, 0);
-    if (s->flags & 1) {
-        s->f18 = *(StgPos *)&rec->f180[0]; /* PS1-layout: the 8-byte vector at 0x180 */
-        func_800341BC((u8 *)s + 0x18 /* PS1-layout */, 0x6E, 0, 0x8000, rec->f01, (u8 *)s + 0x20 /* PS1-layout */, s->f10 | 0x04880000, 0x800000, 0);
-        if (s->flags & 2) {
-            s->f18.x = s->f18.x + ((rsin(rec->f56 + 0x800) * 0x64) >> 12);
-            s->f18.z = (u16)s->f18.z + ((rcos(rec->f56 + 0x800) * 0x64) >> 12);
-            func_800341BC((u8 *)s + 0x18 /* PS1-layout */, 0x50, 0, 0x8000, rec->f01, (u8 *)s + 0x30 /* PS1-layout */, s->f14 | 0x04880000, 0x800000, 0);
+    if (fx->flags & 1) {
+        fx->f18 = *(StgPos *)&rec->f180[0]; /* PS1-layout: the 8-byte vector at 0x180 */
+        func_800341BC((u8 *)fx + 0x18 /* PS1-layout */, 0x6E, 0, 0x8000, rec->f01, (u8 *)fx + 0x20 /* PS1-layout */, fx->f10 | 0x04880000, 0x800000, 0);
+        if (fx->flags & 2) {
+            fx->f18.x = fx->f18.x + ((rsin(rec->f56 + 0x800) * 0x64) >> 12);
+            fx->f18.z = (u16)fx->f18.z + ((rcos(rec->f56 + 0x800) * 0x64) >> 12);
+            func_800341BC((u8 *)fx + 0x18 /* PS1-layout */, 0x50, 0, 0x8000, rec->f01, (u8 *)fx + 0x30 /* PS1-layout */, fx->f14 | 0x04880000, 0x800000, 0);
         }
     }
-    s->f20.w0 = 0;
-    s->f30.w0 = 0;
+    fx->f20.w0 = 0;
+    fx->f30.w0 = 0;
 }
 
 extern u8 D_8011E0E4[];
