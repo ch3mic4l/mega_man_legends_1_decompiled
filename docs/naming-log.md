@@ -8556,3 +8556,11 @@ The [Names table](naming.md#names) records the evidence for these names. The app
   `func_8010D9F8`, a stale instruction tail with a PC stop hook, not to `Stg_fx_spawn_radial_burst`. The st0e copy keeps
   `Stg_spawn_burst_square_and_finish`: its own body calls `Stg_fx_spawn_radial_burst` 16 times on a square of 0x3E steps.
 - Comments of all three copies and the stale-tail comments in st13 and st14 now name the actual callee.
+
+
+## m7-mainname11 r1
+
+Named two finished main functions (848 linked bytes) and three homing projectile tables (48 bytes).
+Clarified comments or local identifiers in 16 more functions (4,476 linked bytes). The [Names table](naming.md#names)
+records the dispatch entries, linked callers and field evidence. The task report at `.team/m7-mainname11-r1-report.md`
+records deferred proposals, claimed files and checks on the review tip.
