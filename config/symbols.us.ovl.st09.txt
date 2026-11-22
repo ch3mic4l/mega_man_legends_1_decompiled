@@ -61,3 +61,4 @@ Stg_interactive_object_talk = 0x8010A68C; // type:func
 Stg_interactive_object_countdown = 0x8010A7EC; // type:func
 Stg_interactive_object_setup = 0x80109FA0; // type:func
 Stg_actor_slot_run = 0x80109ED4; // type:func
+Stg_interactive_object_spawn_ahead = 0x8010ABFC; // type:func

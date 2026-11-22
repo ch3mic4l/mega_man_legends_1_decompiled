@@ -308,7 +308,7 @@ void Stg_interactive_object_talk(u8 *h) { /* u8 *: the handler table D_8011DFC4 
 }
 
 void func_8010AAB4(StgRec *);
-s32 func_8010ABFC(StgRec *);
+s32 Stg_interactive_object_spawn_ahead(StgRec *);
 /* Handler (table D_8011DFC4): case 0 steps f09 and falls into case 1, where the byte at +0xA counts down; at 0 f08 = 3 and f09 = 0. Then func_8010AAB4.
  * Slot 1 of the interactive object's f08 table D_8011DFC4: ticks its countdown and steps on when it runs out; damage through func_80107488. */
 void Stg_interactive_object_countdown(u8 *obj) {
@@ -333,7 +333,7 @@ void Stg_interactive_object_countdown(u8 *obj) {
     func_8010AAB4(rec);
 }
 
-/* Handler (table D_8011DFC4): f09 0 waits for mask 1 of f308, then steps f09. Cases 1, 3 and 5 call func_8010ABFC; when it returns nonzero (low byte), state = 4 and f09 steps. Cases 2, 4 and 6 count state down and step f09 at 0. Case 7: f08 = 1, f09 = 0, state = 0x1E. Then func_8010AAB4. */
+/* Handler (table D_8011DFC4): f09 0 waits for mask 1 of f308, then steps f09. Cases 1, 3 and 5 call Stg_interactive_object_spawn_ahead; when it returns nonzero (low byte), state = 4 and f09 steps. Cases 2, 4 and 6 count state down and step f09 at 0. Case 7: f08 = 1, f09 = 0, state = 0x1E. Then func_8010AAB4. */
 void func_8010A85C(u8 *h) {
     StgRec *rec = (StgRec *)h; /* the table passes the record as u8 * */
     u16 *pad;
@@ -349,7 +349,7 @@ void func_8010A85C(u8 *h) {
     case 3:
     case 5:
         /* the & 0xFF mask is the original's (andi v0,v0,0xff after the call); without it 10 lines differ and the function shrinks from 220 to 216 bytes */
-        if (func_8010ABFC(rec) & 0xFF) {
+        if (Stg_interactive_object_spawn_ahead(rec) & 0xFF) {
             rec->state = 4;
             rec->f09 += 1;
         }
@@ -476,8 +476,9 @@ void *func_8010AB1C(void *dst, s32 yaw, s16 fwd, s16 up, s32 side) {
 /* Takes a record from func_80031518 and, when there is one, sets it up as kind 6 (flag 3) at
  * rec's position raised by 0x3C (fix = pos << 16), with f64 = rec's f56, f9C = 0x20 and
  * fA0 = 0x10. rec's pos and fix are then restored from pos2/fix2 before
- * func_8001A050(0xB2, &rec->pos). Returns 1 when a record was taken, else 0. */
-s32 func_8010ABFC(StgRec *rec) {
+ * func_8001A050(0xB2, &rec->pos). Returns 1 when a record was taken, else 0.
+ * Called by Stg_interactive_object_spawn_three (slot 3 of the interactive object's f08 table) once per spawn. */
+s32 Stg_interactive_object_spawn_ahead(StgRec *rec) {
     StgRec *spawned;
     StgMove *rec_move;
     StgMove *spawned_move;

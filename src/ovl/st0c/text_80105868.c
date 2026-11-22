@@ -554,7 +554,7 @@ STATIC_ASSERT(STG_OFF(StgSub2E8, side_sound_timer) == 0x49, stgsub2e8_side_sound
  * 2: state = 2, fAC = 3; 3: state = 2, fAC = 2; the sound id is then 0xA2 (otherwise, including when hit is non-zero or mask 4 was set, 0xA0), func_8001A050(id, &pos), f15E = 0x7FFF (these two run for every damage event that leaves f6E above 0).
  * Then, only when the scene byte D_800C4C48[0] is 0: D_8010D680[f09](rec). Regardless of that byte: func_80032538; the halfword at scratchpad offset 0x132 = f44 of the sub-record; func_8003346C. When mask 8 of f4A is set: func_80051B68(rec, 1, -1, 0x01000008);
  * when mask 2 of f00 is set: func_8002C8CC(rec, 0xA0, 0x200, 0); when mask 8 of f4A is set: the sub-record's f0, f2, f4 = f180[0] with y - 0x8C, then func_800341BC(the sub-record, 0x118, 0, 0x8000, f01, ..., f42 | 0x04080000, 0x800000, 0).
- * Slot 1 of the turning actor's three-entry state table D_8010D674 (slot 0 Stg_turning_actor_init): contact and damage, then its seven-entry action table (0 Stg_turning_actor_wait, 2 _approach, 3 _fire_burst, 5 _recoil; 6 when the life runs out) while the scene is not paused. */
+ * Slot 1 of the turning actor's three-entry state table D_8010D674 (slot 0 Stg_turning_actor_init): contact and damage, then its seven-entry action table (0 Stg_turning_actor_wait, 2 _approach, 3 _fire_burst, 5 _recoil; 6 when the life runs out) while Scene_work byte 0 (D_800C4C48[0]) is 0. */
 void Stg_turning_actor_update(u8 *h) {
     StgRec *rec = (StgRec *)h;
     StgSub2E8 *s = (StgSub2E8 *)((u8 *)rec + 0x2E8); /* PS1-layout */

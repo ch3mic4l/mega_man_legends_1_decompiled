@@ -4028,10 +4028,10 @@ void Stg_interactive_object_countdown(StgRec *rec) {
     func_8010C504(rec);
 }
 
-s32 func_8010C64C(StgRec *);
+s32 Stg_interactive_object_spawn_ahead(StgRec *);
 
 /* Switch on f09: 0 sets f09++ when mask 0x01 of the halfword at +0x308 is set; 1, 3 and 5 set
- * state = 4 and f09++ when func_8010C64C(r) returns nonzero; 2, 4 and 6 decrement state and do
+ * state = 4 and f09++ when Stg_interactive_object_spawn_ahead(r) returns nonzero; 2, 4 and 6 decrement state and do
  * f09++ when it reaches 0; 7 sets f08 = 1, f09 = 0, state = 0x1E. Always ends with
  * func_8010C504(r). */
 void func_8010C2AC(StgRec *rec) {
@@ -4048,7 +4048,7 @@ void func_8010C2AC(StgRec *rec) {
     case 3:
     case 5:
         /* matching form: the `& 0xFF` mask (without it: 10 differing lines, 220 -> 216 B) */
-        if (func_8010C64C(rec) & 0xFF) {
+        if (Stg_interactive_object_spawn_ahead(rec) & 0xFF) {
             rec->state = 4;
             rec->f09++;
         }
@@ -4185,8 +4185,9 @@ void *func_8010C56C(void *dst, s32 yaw, s16 dz, s16 dy, s32 dx) {
  * fix from pos2 and fix2 and calls func_8001A050(0xB2, &pos). Returns 1 when a record was taken,
  * else 0. */
 /* Spawns a positioned effect, restores the source pose and plays sound 0xB2.
- * Returns whether allocation succeeded; the owning object is unidentified. */
-s32 func_8010C64C(StgRec *rec) {
+ * Returns whether allocation succeeded.
+ * Called by Stg_interactive_object_spawn_three (slot 3 of the interactive object's f08 table) once per spawn. */
+s32 Stg_interactive_object_spawn_ahead(StgRec *rec) {
     u8 *obj;
     StgMove *source_move;
     StgMove *new_move;

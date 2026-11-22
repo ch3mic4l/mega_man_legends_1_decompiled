@@ -1,9 +1,9 @@
 /* DATA-OK: synthetic fixtures and assembly-derived offsets, no game data.
- * Test of st00's FUNCTIONAL `func_801075D0` (src/ovl/st00/text_80106B10.c; PC symbol st00__func_801075D0); st09 func_8010ABFC and
+ * Test of st00's FUNCTIONAL `Stg_interactive_object_spawn_ahead` (src/ovl/st00/text_80106B10.c; PC symbol st00__Stg_interactive_object_spawn_ahead); st09 Stg_interactive_object_spawn_ahead and
  * st0e func_80101F4C have byte-identical asm and run the same cases.
  * Contract: spawns an object from func_80031518 (NULL: returns 0) placed at the record's position, moves the record's saved positions
  * into place, plays sound 0xB2 at it and returns 1.
- * Provenance: the model follows the asm (func_801075D0.s), with its load and store order and the calls between them.
+ * Provenance: the model follows the asm (Stg_interactive_object_spawn_ahead.s), with its load and store order and the calls between them.
  * Aliasing: the object is placed apart from the record and over it at every word offset from -0xA4 to +0x58, so every read-before-store
  * order shows; recording doubles log each call (with the object's first word at func_8002FEA4), then scramble the record and the object,
  * so a load or store moved across a call shows. Whole RAM, the call logs and the result must agree.
@@ -16,8 +16,8 @@
 #include "ovl/stgrec.h"
 #include <string.h>
 
-s32 st00__func_801075D0(StgRec *);
-s32 st09__func_8010ABFC(StgRec *);
+s32 st00__Stg_interactive_object_spawn_ahead(StgRec *);
+s32 st09__Stg_interactive_object_spawn_ahead(StgRec *);
 s32 st0e__func_80101F4C(StgRec *);
 typedef s32 Fn(StgRec *);
 
@@ -114,6 +114,6 @@ static void run_case(Fn *fn) {
     memcpy(ps1ram, saved, sizeof(saved));
 }
 
-void functest_st00_func_801075D0(void) { run_case(st00__func_801075D0); }
-void functest_st09_func_8010ABFC(void) { run_case(st09__func_8010ABFC); }
+void functest_st00_Stg_interactive_object_spawn_ahead(void) { run_case(st00__Stg_interactive_object_spawn_ahead); }
+void functest_st09_Stg_interactive_object_spawn_ahead(void) { run_case(st09__Stg_interactive_object_spawn_ahead); }
 void functest_st0e_func_80101F4C(void) { run_case(st0e__func_80101F4C); }

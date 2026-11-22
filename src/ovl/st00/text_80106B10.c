@@ -525,7 +525,7 @@ void Stg_interactive_object_countdown(u8 *obj) {
     func_80107488(rec);
 }
 
-s32 func_801075D0(StgRec *);
+s32 Stg_interactive_object_spawn_ahead(StgRec *);
 /* The same function as st09's func_8010A85C (identical asm: tools/families.py). */
 /* Waits for mask 0x01 of f308 before running the timed animation sequence.
  * Calls func_80107488 to process damage. */
@@ -544,7 +544,7 @@ void func_80107230(u8 *h) {
     case 3:
     case 5:
         /* the & 0xFF mask is the original's (andi v0,v0,0xff after the call); without it 10 lines differ and the function shrinks from 220 to 216 bytes */
-        if (func_801075D0(rec) & 0xFF) {
+        if (Stg_interactive_object_spawn_ahead(rec) & 0xFF) {
             rec->state = 4;
             rec->f09 += 1;
         }
@@ -676,8 +676,9 @@ StgPos *func_801074F0(StgPos *out, s32 yaw, s16 x, s16 y, s16 z) {
 
 /* Takes a record from func_80031518; if there is one it becomes a kind-3 effect at rec's position raised by 0x3C, with f64 from rec->f56.
  * Calls func_8002FEA4(rec, 0x6E, 0, 0) and func_8001A050(0xB2, &rec->pos) with rec's pos and fix restored from pos2 and fix2.
- * Returns whether a record was taken. The same function as st09's func_8010ABFC (identical asm: tools/families.py). */
-s32 func_801075D0(StgRec *rec) {
+ * Returns whether a record was taken. The same function as st09's Stg_interactive_object_spawn_ahead (identical asm: tools/families.py).
+ * Called by Stg_interactive_object_spawn_three (slot 3 of the interactive object's f08 table) once per spawn. */
+s32 Stg_interactive_object_spawn_ahead(StgRec *rec) {
     u8 *obj;
     StgMove *r;
     StgMove *m;
