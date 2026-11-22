@@ -66,7 +66,6 @@ extern u8 D_800C356E;
 extern u8 D_800C356F;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
-void St0d_set_stage_entry_request(s8 arg0, s8 arg1);
 extern u32 D_8010C840[];
 void func_80100DB4(StgRec *arg0);
 void Cd_enqueue_4_id(u32);
