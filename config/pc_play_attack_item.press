@@ -4,7 +4,7 @@
 # robot 1 drops when it goes down: the kind-13 actor of the pool D_8009CF88 that robot 2's set-up makes (st05 Stg_init_actor_companion,
 # D_80138094) falls to (-465, -1, 4096) by pass 27582 and bobs there; its touch test (func_80122C54: |dy| < 0x80 and dx*dx + dz*dz <
 # 0x400) plays sound 5 and gives mode 4, whose func_80123094 sets flag 0x611 (pass 27709, a message at 27716). The stage controller then
-# goes to state 2 (func_801038C4: message 0x28, flags 0x620 and 0x52D at 27777), the attack controller func_80106E38 sets 0x621 and starts
+# goes to state 2 (Stg_step_attack_item_scene: message 0x28, flags 0x620 and 0x52D at 27777), the attack controller Stg_step_uptown_attack sets 0x621 and starts
 # scene 6 (the player at (1024, -1, 7136)), and the area is set up again at 31765 with the controller in state 4, waiting for flag 0x660;
 # a new foe (life 4096) at (1024, 8448) from pass 31772. End: pass 31800, stage 5 area 1 at (1024, -1, 7136), hp 24 (its first hit lands
 # at ~31840). Button timings only; no game data.

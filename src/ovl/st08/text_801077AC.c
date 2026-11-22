@@ -629,46 +629,48 @@ void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_800C4C6C[];
 extern u32 D_800C4C70;
 
-/* Per-frame. When D_800B5334 is this record: Sce_flag_test(0x36) set -> func_80063BC8(&pos, 0, 0, 0x1A) and return; Sce_flag_test(0x549) set -> func_8001DDE4(0x57), D_800C4C6C[0] = the record, D_800C4C70 = func_80107FF8(), f09 = 2 and return; else ORs mask 0x40 into PL_WORK fBD, f09++ and return. Otherwise runs a countdown at +0x359: at 0 it steps the index byte at +0x35A through the pair table D_80113B1C (index wraps to 0 on an 0xFF entry), stores the pair at +0x358/+0x359 and calls func_800322A8(rec, byte at +0x358, 0); else it decrements the countdown and calls func_80032488. On that path it ends with func_80051B68(rec, 1, -1, 0). */
-void func_80108180(StgRec *r) {
-    u8 *b = (u8 *)r;
+/* Cycles the painter's idle animations and handles talk. Gives her follow-up line while the
+ * request is active, starts the scene when the player brings the lipstick, or advances to the
+ * first talk state. */
+void Stg_step_painter_talk(StgRec *painter) {
+    u8 *anim_bytes = (u8 *)painter;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 count;
-    u8 idx; /* byte local: widening it to u32/s32 changes 11 lines and shrinks the function from 368 to 364 bytes (formlint) */
+    u8 anim_index; /* byte local: widening it to u32/s32 changes 11 lines and shrinks the function from 368 to 364 bytes (formlint) */
 
-    if (D_800B5334 == PS1_A(r)) {
+    if (D_800B5334 == PS1_A(painter)) {
         if (Sce_flag_test(0x36U) != 0) {
-            func_80063BC8((s32)PS1_A(&((StgMove *)r)->pos), 0, 0, 0x1A);
+            func_80063BC8((s32)PS1_A(&((StgMove *)painter)->pos), 0, 0, 0x1A);
             return;
         }
         if (Sce_flag_test(0x549U) != 0) {
             func_8001DDE4(0x57);
-            D_800C4C6C[0] = PS1_A(r);
+            D_800C4C6C[0] = PS1_A(painter);
             D_800C4C70 = PS1_A(func_80107FF8());
-            r->f09 = 2;
+            painter->f09 = 2;
             return;
         }
         pl->fBD |= 0x40;
-        r->f09 = r->f09 + 1;
+        painter->f09 = painter->f09 + 1;
         return;
     }
-    count = b[0x359]; /* PS1-layout */
+    count = anim_bytes[0x359]; /* PS1-layout */
     if (count == 0) {
-        idx = b[0x35A] + 1; /* PS1-layout */
-        b[0x35A] = idx; /* PS1-layout */
-        if (D_80113B1C[idx * 2] == 0xFF) {
-            b[0x35A] = 0; /* PS1-layout */
+        anim_index = anim_bytes[0x35A] + 1; /* PS1-layout */
+        anim_bytes[0x35A] = anim_index; /* PS1-layout */
+        if (D_80113B1C[anim_index * 2] == 0xFF) {
+            anim_bytes[0x35A] = 0; /* PS1-layout */
         }
         /* `<< 1` here, not `* 2`: the product form makes cc1 hoist the table base and grow the frame by 8 bytes. D_80113B1D is
          * element 1 of the pair table D_80113B1C (PS1-layout): the second byte of the entry, read at the same even index. */
-        b[0x358] = D_80113B1C[b[0x35A] << 1]; /* PS1-layout */
-        b[0x359] = D_80113B1D[b[0x35A] * 2]; /* PS1-layout */
-        func_800322A8((u8 *)r, b[0x358], 0); /* PS1-layout */
+        anim_bytes[0x358] = D_80113B1C[anim_bytes[0x35A] << 1]; /* PS1-layout */
+        anim_bytes[0x359] = D_80113B1D[anim_bytes[0x35A] * 2]; /* PS1-layout */
+        func_800322A8((u8 *)painter, anim_bytes[0x358], 0); /* PS1-layout */
     } else {
-        b[0x359] = count - 1; /* PS1-layout */
-        func_80032488(r);
+        anim_bytes[0x359] = count - 1; /* PS1-layout */
+        func_80032488(painter);
     }
-    func_80051B68((u8 *)r, 1, -1, 0U);
+    func_80051B68((u8 *)painter, 1, -1, 0U);
 }
 
 /* Holds the camera on a pool actor, waits for the scene, then restores player

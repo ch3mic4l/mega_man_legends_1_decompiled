@@ -166,7 +166,7 @@ next fight (`config/pc_play_attack_item.press`, P18). `make release-check`: 109 
 
 **m7-pcplay15 update (2026-11-12, lane6).** The uptown attack is won on the PC, from a forged card: the boss after the item
 (st05's fixed record 0x800C3580, life 4096, spawned only by scene 6's handler `func_80101C24`) goes down at 12164, its handler 11
-(`func_8011C720`) sets 0x660, the attack's controller sets 0x59 and starts scene 7 (the player walked to (-512, -1, 6400) by 12446),
+(`Stg_step_downtown_spark_sequence`) sets 0x660, the attack's controller sets 0x59 and starts scene 7 (the player walked to (-512, -1, 6400) by 12446),
 and its state 5 clears the attack's lock flags 0x7E1, 0x7E4, 0x7E6, 0x7E8 at 13740 (gdb). The New Game loadout can't win it (P18):
 new card `card-attack-boss` (story_card.py `--equipment uptown` plus the item route's flags) and `config/pc_play_attack_boss.press`
 (release-check `route-attack_boss`, end 14000). Redux, the same card and file: all 325 samples (25-pass, 4,900-13,000) equal. After the
@@ -229,7 +229,7 @@ earning the join's prerequisites.
 | 24 | the north gate into stage 5 | Y | `gate1/walker.log`: back to stage 4 (pass 66596); at z 3584 below the gate a boy stops the player: "Read instructions again?", "You can move slowly by pressing the O button" (`gc-70550.png`); st04 `func_80100594` (state 10 on flag 0x46) sets 0x60F when the player crosses z 3584 walking slowly (the player's f09 = 1), else 0x610 and the talk repeats. A FIGHT leg pressing UP + CIRCLE crosses it (passes 68168-68312); door 1 (CIRCLE facing 0) takes the player to **stage 5 (5632, -1536)** at pass 68918; Tron and the Servbots' scene plays (`s5-69300.png`); flags then 9C 2E 00 20 B0 (0x5, 0x20 set). `config/pc_play_uptown.press` (5,379 presses, replayed: all down, end (5654, -1, -1408) in stage 5, hp 72, pass 71291) | none | none |
 | 25 | City Hall (stage 6) | Y | `hall1/walker.log`: stage 5's east street south, then west (`map5.json`) to area 0 door 3 (1024, 9408): stage 6 at (512, -1, -9728), pass 72173 (hp 72 to 56 in the street); `hall2/walker.log`: the stairs on the x 2560 side (ground probe: -1 at z -3200 to -769 at z 0, `map6.json`) and north to area 0 door 1 (512, -768, 2800): "Officer: Sorry--no unauthorized entry allowed!" (`h-b.png`). The east wing's door 3 does not transfer from (7902, -2823); the two people on the ground floor do not talk (`hall3`, `hall4`). `config/pc_play_cityhall.press` (5,657 presses, replayed: all down, end (514, -769, 2655) in stage 6, hp 56, pass 75961) | the inner door is guarded: P15, solved (row 26: the officers, not the door) | none |
 | 26 | past City Hall's officer: the Mayor (flag 2) | Y | m7-pcplay7, `build/pc/play/p7/`: from the inner door (`config/pc_play_cityhall.press`, pass 75953), DOWN 8 and RIGHT 5 to (706, -769, 2367) beside the east officer (726, -769, 2222), R1 37 to yaw 4, CIRCLE: "he's in a meeting with the mayor--please wait one minute." (`o3-1100.png`); scene 0xD moves the player to (600, 2100), then into area 1 at (0, -140) (pass 76900); scene 0xB (Amelia and Barrell, `o4-8000.png`); in control at pass 79250 (`o4-11100.png`). gdb (`mayor.log`): stage 6 area 1, flags BC 2E 00 20 B0 (flag 2 set), event 0x605 set, lock byte 0x44. Redux, the same card (`p7hall.mcd`, pass 75950) and presses (`hall.press`, `off4.press`): the locked-door line at cd:12+700 as on the PC (`rx/redux-cd_12_700.png`); after the talk the lock byte 0x44 -> 0x04 (pass 6550), area 0 -> 1 (6650), flag 2 (6750), the same text timings (`rxoff/watch.txt`, `rxoff/probe.log`). `config/pc_play_mayor.press` (5,715 presses, replayed: all down, end (0, -1, -140) in stage 6, pass 79311) | none | none |
-| 27 | Tron and Paprika in stage 5 (flag 1) | Y | `out1`, `back1/walker.log`: area 1 door 0 to stage 15 area 2 (pass 80182), its door 0 to stage 6 area 0 (80720), down the stairs, door 2 to stage 5 (82034); with flag 2 st05 `func_80106CCC` spawns Tron's talk point (kind 9, (1836, 5215)) and Paprika (kind 0x2A, (2028, 5215)) (`func_801016F0`; `s5b.png`: Tron up the lamp post, the dog below). Paprika alone: "grrrr!!" (`d5-84300.png`, f08 = 3). UP 4, RIGHT 16 to (1800, 5056), R1 37 to yaw 2052, CIRCLE: Tron, "What are you staring at!?" (`t1-83260.png`; ST05_00's text, which ends with `9A 40 06`: event 0x640); RIGHT 10, UP 4, L1 23 to (2153, 5182) yaw 1008, CIRCLE: Paprika with 0x640 takes the f08 = 4 chain (`func_80117AD8`), the scene (`t2-84000.png`, `t2-85300.png`) sets 0x641 and the controller flag 1; in control at pass 85380. gdb (`s5c.log`): flags FC 2E 00 20 B0, lock byte 0x34 | none | none |
+| 27 | Tron and Paprika in stage 5 (flag 1) | Y | `out1`, `back1/walker.log`: area 1 door 0 to stage 15 area 2 (pass 80182), its door 0 to stage 6 area 0 (80720), down the stairs, door 2 to stage 5 (82034); with flag 2 st05 `func_80106CCC` spawns Tron's talk point (kind 9, (1836, 5215)) and Paprika (kind 0x2A, (2028, 5215)) (`func_801016F0`; `s5b.png`: Tron up the lamp post, the dog below). Paprika alone: "grrrr!!" (`d5-84300.png`, f08 = 3). UP 4, RIGHT 16 to (1800, 5056), R1 37 to yaw 2052, CIRCLE: Tron, "What are you staring at!?" (`t1-83260.png`; ST05_00's text, which ends with `9A 40 06`: event 0x640); RIGHT 10, UP 4, L1 23 to (2153, 5182) yaw 1008, CIRCLE: Paprika with 0x640 takes the f08 = 4 chain (`St05_step_paprika_idle`), the scene (`t2-84000.png`, `t2-85300.png`) sets 0x641 and the controller flag 1; in control at pass 85380. gdb (`s5c.log`): flags FC 2E 00 20 B0, lock byte 0x34 | none | none |
 | 28 | back to the Flutter: scene 8 (flag 0x1F) | Y | `roll1/walker.log`: stage 5 door 0 (slot 1) to stage 4 (86534), stage 4 door 0 to stage 3 area 2 (87986); st03 `func_80100BF8` with flags 1 and 2 starts scene 8 (scene state 3): the Bonnes (`r-88200.png`: "Servbot: Aye-aye, Miss Tron! Up and away!"), messages to pass 88400; a second gauge on the right of the HUD afterwards (`r-88600.png`). gdb (`s3a.log`): flags FC 2E 01 20 B0 (0x1F set). Same on Redux from one card (`p7tron.mcd`, saved at pass 85400 on `config/pc_play_flutter2.press`; presses shifted by -79700, `tronc.press`): the plain grey frame behind the Servbot line at pass 8500 (= 88200) and the HUD with the second gauge at 8900, at the same cd on both (`tc-8500.png`, `tc-8900.png` vs `rxt/redux-pass_8500.png`, `rxt/redux-pass_8900.png`): the game's own frames, not a PC fault | none | none |
 | 29 | Roll's talk: the card (flags 6 and 0xB) | Y | `card1/walker.log` to (5902, 20487), then UP 3 to (5909, 20391) north of Roll (kind 5, (5921, 20278)) and CIRCLE: st03 `func_8010ACFC` sets event 0x604, the controller (state 2) starts scene 8 with scene state 4: Roll ("I've never seen ones like that before...", `c2-89300.png`), the sub-gate (`c2-89900.png`); in control at pass 90520 facing the sub-gate (`c2-90850.png`). gdb (`s3b.log`): flags FE 3E 01 20 B0 (6 and 0xB set). `config/pc_play_flutter2.press` (6,421 presses, replayed: all down, end (6274, -1, 20746) in stage 3, pass 90850) | none | none |
 | 30 | the sub-gate to stage 9 area 1's west room | Y | m7-pcplay8, `build/pc/play/p8/`: from the card's end (`config/pc_play_flutter2.press`, pass 90850), `w1/walker.log`: stage 3 area 2 door 2 (CIRCLE, slot 2, open since entry 14 of st03 `D_801152EC`) to stage 9 area 0 (pass 91372), area 0 door 1 (a transfer) to area 1 at (-768, -1153, 7040) (92968); `w3/walker.log`: local doors 6 and 7 (CIRCLE, angle 1024) west to the west room, (-4270, -1153, 4673) at pass 94432 (`w3-94430.png`). Area 1's floor from the game's ground probe (`Map_ground_height` called by gdb over the collision grid, `map9a1.json`). Redux, the same card (`p8west.mcd`, saved at pass 94430) and the six Continue presses (`westc.press`): stage 9 at cd 12 on both, the room's hits at the same times (hp 80 -> 60 at pass 5240 on Redux, by the PC's 5250 sample; then 44, 28, 12 and 0 at 5858 on Redux, by the PC's 5875 sample; knocked to (-4404, 5264) on both), then hp 0 and standing to the end of both runs (Redux pass 8000, PC 13000; `rxw/probe.log`, `cwb.jev`). Life 0 is not out: the game's own rule (PL_WORK life is negative when out), on Redux too. `config/pc_play_sub9west.press` (6,652 presses, replayed: all down, end (-4270, -1153, 4673) in stage 9, pass 94432) | the way on (P17) | P17 |
@@ -558,7 +558,7 @@ for the current release criteria.
    with L1 / R1 toward a led point (`m1`) gave no hits. The mission's end is still not reached (the update above).
    *Proposed task (M):* m7-pcplay14: the attack mission's end condition from the code (st05: what the HUD's skull rows and the
    scene after MISSION START wait for), then its scene and the next story state; its route needs P21's card first.
-   *m7-pcplay14 progress:* the end condition. The uptown attack's controller is st05 `func_80106E38` (area 1's handler of
+   *m7-pcplay14 progress:* the end condition. The uptown attack's controller is st05 `Stg_step_uptown_attack` (area 1's handler of
    `D_80130930`; its state at +4 of the record at 0x800989F8): state 0 starts scene 0xE and spawns, state 1 waits for flag
    0x611, state 2 for 0x620 (then sets 0x621 and starts scene 6), state 4 for 0x660 (then sets 0x59, the attack done, and starts
    scene 7). From the attack card it sat in state 1 from pass 8734 on (gdb). 0x611's only writer is `func_80123094`, mode 4 of
@@ -567,7 +567,7 @@ for the current release criteria.
    (-465, -221, 4096), lands at 27582 and bobs there (mode 0, `func_80122C54`), whose touch test (|dy| < 0x80 and dx*dx + dz*dz
    < 0x400 from the player) plays sound 5 and gives mode 4. attack_robots' player stood 1,100 units away. A walk onto it
    (`config/pc_play_attack_item.press`, the attack card): 0x611 at 27709 and a message; the stage controller (`Scene_work`, its
-   handler `D_8012F458[2]` = `func_801038C4`) shows message 0x28 and sets 0x620 and 0x52D at 27777; the attack controller sets
+   handler `D_8012F458[2]` = `Stg_step_attack_item_scene`) shows message 0x28 and sets 0x620 and 0x52D at 27777; the attack controller sets
    0x621 and starts scene 6 (the player at (1024, -1, 7136)); the area is set up again at 31765 and the controller, through
    state 3 (flag 9 set), waits in state 4 for 0x660, with a new foe (life 4096, not a `D_8009F108` record) at (1024, 8448) from
    31772, whose first hit takes 20 at ~31840. End of the route: pass 31800, hp 24 (release-check `route-attack_item`). No PC
@@ -575,9 +575,9 @@ for the current release criteria.
    *Proposed task (M):* m7-pcplay15: the fight after the item (what sets 0x660: its foe's handler and life), then scene 7, flag
    0x59 and the next story state, on the attack card.
    *m7-pcplay15 progress:* the mission's end, from a forged loadout. The new foe is the boss, st05's fixed record 0x800C3580 (step
-   `func_8011AFA0`, handlers `D_80131998` by f09, life f6E 4096); only scene 6's handler `func_80101C24` (case 6 of `func_801017C4`,
+   `func_8011AFA0`, handlers `D_80131998` by f09, life f6E 4096); only scene 6's handler `func_80101C24` (case 6 of `Title_step_disc_loader`,
    step 2) spawns it, at (0x400, -1, 0x2100). `func_8011DA0C` (damage) and `func_8011D1E0` set f09 = 0xB at life <= 0, and handler
-   11 (`func_8011C720`) sets 0x660 (and calls `func_8001B33C` while the player lives); the controller then sets 0x59, starts scene 7
+   11 (`Stg_step_downtown_spark_sequence`) sets 0x660 (and calls `func_8001B33C` while the player lives); the controller then sets 0x59, starts scene 7
    and in state 5 clears the lock flags (`func_8001E4C4` over `D_80130A34`, gdb at 13740), then 0xFF. The New Game loadout loses: its
    buster does 24 a shot and the boss hits for 20, so from the item route (hp 24) the best run left it at 3832, and from a full-life
    card with the item flags (`p15item.mcd`) at 3472 (four KITE variants); with loadout `uptown` (90 a shot, hp 96) the eighth variant
@@ -671,7 +671,7 @@ for the current release criteria.
    P-S53 replaces the active road-card producer and both phase-one Woods files with the earned shop loadout. Only the historical 0x604 downstream producer still needs the forged card; see [P-S53](pc-playthrough-segroute53.md).
    *Route:* `config/pc_play_cityhall_raid.press` (row 34) continues row 33's forged card past the mission's end: area 1 door 3 into
    stage 6 area 2 (st06 `func_801009AC`: flag 0x620, scene 0xF). The raid is seven pool records (`D_8009F108`; st06's slot table
-   `D_8012BAAC`, group step `func_801197D0`): three of selector 0x23 (life 576) and four of 0x20 (life 768), no HUD bar, hunted with
+   `D_8012BAAC`, group step `Stg_step_city_hall_linked_slots`): three of selector 0x23 (life 576) and four of 0x20 (life 768), no HUD bar, hunted with
    `walk --foe-sel 0x20,0x23` and KITE (`near` 400, `far` 1200, `strafe` LEFT; two legs, as scene 0xF moves the player at 16042),
    no damage taken. 300 passes after the last slot (`func_80119AF8`) flag 0x628, then message 0x626 and the HUD boss (life 2496,
    not a pool record), won by a second walk (KITE `near` 900, `far` 2500, `strafe` LEFT; hp 31 to 11). Its last state
@@ -679,7 +679,7 @@ for the current release criteria.
    (area 4), whose finish (`func_80105D20`) sets 0x2C, clears 0x7E0 and raises the pending chapter to 1 (gdb on the file).
    The raid's countdown (`func_8011B444`, the least of seven map cells) reached 0 at 19853, before the slots were down, so
    0x625 and 0x629 are set; the game goes on. A faster clear that avoids 0x629 is not tried.
-   *PC fix:* the first robot's death crashed `pc_game` (SIGSEGV in `func_801197D0`): a released slot with no peer has link word 0,
+   *PC fix:* the first robot's death crashed `pc_game` (SIGSEGV in `Stg_step_city_hall_linked_slots`): a released slot with no peer has link word 0,
    and the original clears `peer + 0x328` with no null test (low RAM 0x328 on the PS1). The peer now goes through `PS1_P_LOW`
    (`bdd9dcca5`); the route crosses the site at 16684 and on.
    *Redux, same card and file* (`jev_run.run_probe` replay with `~/MML1/bin/pcsx-redux`, 25-pass samples 13,000-38,500): equal to
@@ -897,7 +897,7 @@ none of the eleven is set: byte 0x70 = 0xF8, 0x71 = 0xBC, 0xA5 = 0x20, 0xC0..0xC
 | 0x38E | main `Scene_step_transition` game_80017618.c:3498 (Scene_work's transition of mode 0x0E has ended: flag 0x380 + mode) | 8733 (again 31089) | scene 14's end, the robots file's presses to 8730 |
 | 0x605, 0x610 | st05 `func_80116380` text_80113E6C.c:1600, :1603 (an object's hit counter +0x35C used up, the companion's +0xE bit 7 clear; 0x610 only if not yet set), called from `func_801144D4` | 9528 | the robots file's CROSS at 9528 |
 | 0x611 | st05 `func_80123094` text_8011A194.c:5304 (the item's state 0, its touch) | 31018 | the walk onto the item at (48, 4096) |
-| 0x52D | st05 `func_801038C4` text.c:1933 (state 3, after `func_80042314(Player_work)`; with 0x620), reached through `func_80103A58` | 31089 | the item scene's end |
+| 0x52D | st05 `Stg_step_attack_item_scene` text.c:1933 (state 3, after `func_80042314(Player_work)`; with 0x620), reached through `func_80103A58` | 31089 | the item scene's end |
 | 0x386 | main `Scene_step_transition` game_80017618.c:3498 (Scene_work's mode 6 transition has ended) | **35076** | scene 6 (the item's scene) ends during the boss fight |
 
 So the census is complete for this route: ten of the eleven are set before the boss (31772); 0x386 is not (byte 0x70 still 0xF8 at
@@ -1076,7 +1076,7 @@ no boss), so the gauge break itself is PC-only evidence; the one-frame start off
 (parameter byte 0xB = 255 per hit; the 0x4000 path's byte 0xF is 0). 0x400 is set by state 1 of handler 5 (`func_8010DAA8`), which
 the boss enters from f09 = 3 when its f0F has bit 4. That bit is set by a Servbot (st0a `func_80104030`, handlers `D_8011597C`) that
 spawns on the boss carrying a bomb (f328 0x20): when it is hit (`func_8010490C`: hit mask 0x38000000 with f328 mask 8, enough to
-reach its kind row's byte 0x29) its deliver handler `func_80104740` drops the bomb into the boss. A gdb injection (diagnostic only:
+reach its kind row's byte 0x29) its hit reaction `Stg_step_servbot_hit_reaction` drops the bomb into the boss. A gdb injection (diagnostic only:
 0x08000040 into the first Servbot's hit word at vbl 15627) confirms it: deliver at 15641, handler 5 at 15913, life 1536 → 1281 at
 15985; about 7 such hits empty it. Buster shots carry 0x08000000 (`func_80043E78`), so a buster hit on a Servbot counts, but on the
 routes tried no shot reached one: they spawn at y about -740, 200 units from the boss's centre, and buster shots home vertically only
@@ -1122,7 +1122,7 @@ x800..x900, f1/f2, t1/t2).
    f09 2, group +0x328 = 0x2E: hit checks on (4), damage counts (8), bomb carried (0x20)), measured at 8144/8558/8906/9256...
 2. The Servbot (`func_801043F8`) walks 10 frames on the hull top (y -740), turns to the player, waits 15 frames and throws
    (0x20 clears) about 28..30 frames after the spawn, then walks back and leaves. The thrown bomb hits the player (hp 53 -> 35).
-3. f0F bit 4 has exactly one writer: state 2 of the deliver handler `func_80104740`, reached through `func_8010490C` when the
+3. f0F bit 4 has exactly one writer: state 2 of `Stg_step_servbot_hit_reaction`, reached through `func_8010490C` when the
    Servbot's hit word +0x33C has a bit of 0x38000000 while f328 has 8, and only if the bomb is still carried (0x20). The
    accumulated +0x332 must reach the kind row's byte 0x29 (30; it counts down 1 per frame) unless the word has 0x20000000.
    Buster shots carry 0x08000000 (`func_80043E78`), mine explosions 0x10000000 (`StgFx_step_effect`), and only `StgFx_step_effect`'s
@@ -1685,8 +1685,8 @@ inputs; the crystal and the X Buster are late.)
 - **Prism Crystal 0x56B, the museum's opening.** Stage 8's install (st08 `func_80100578`) writes the lock slots `D_80113128`
   (1, 4, 3, 2, 5, 7) from `D_80113130[chapter]`: every chapter's entry locks slot 4, the museum door (stage 8 door 4), and then
   `Sce_flag_test(0x37)` clears it (`func_8001E460(4, 0, 0)`). Flag 0x37 is set by the painter girl's scene (st08 `func_80102A24`
-  case 1, which also takes the Lipstick 0x549 and places the player at (-1300, 1682)); her talk handler `func_80108180` plays it
-  when 0x549 is held, else message 0x1A once 0x36 is set. The chain: her talk (`st08_00.msg` 0x19 sets 0x36), the Market's clothes
+  case 1, which also takes the Lipstick 0x549 and places the player at (-1300, 1682)); her talk handler `Stg_step_painter_talk` shows message 0x1A while 0x36 is set.
+  Otherwise, it starts the scene when the player holds the Lipstick. The chain: her talk (`st08_00.msg` 0x19 sets 0x36), the Market's clothes
   shop (stage 4 area 3; `ST04_03.MSG` entry 1 tests 0x36 and goes to entry 5, the red lipstick offer; entry 7 clears 0x36 and
   gives 0x549), back to her. No chapter gate: it opens at chapter 2.
 - **By inputs:** release-check `museum-open` (`config/pc_play_museum_open.press`, from the earned `card-forest-entrance`):

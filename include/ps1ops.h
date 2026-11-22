@@ -9,7 +9,7 @@
  * 2026-11-01 (docs/lane-rules.md) allows it in MATCHING code.
  *
  * PS1_SRAV(x, n): the same for a right shift whose count comes from data (srav/srlv; the signedness of x picks which).
- * The right-shift form of PS1_SLLV (st0e func_8010E8A0); the user's ruling of 2026-11-01 allows it in MATCHING code.
+ * The right-shift form of PS1_SLLV (st0e St0e_select_prompt_zone); the user's ruling of 2026-11-01 allows it in MATCHING code.
  *
  * PS1_SET_HALF_PAIR(lo_field, hi_field, lo, hi) / PS1_SET_BYTE_PAIR(...): set two adjacent fields of one record together
  * where the original writes the pair as one store (a word over two halfwords, a halfword over two bytes). PS1 (also

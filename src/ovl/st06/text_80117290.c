@@ -1129,32 +1129,30 @@ void func_801196E8(StgRec *r) {
 
 void Stg_linked_slot_create(StgRec *, s32, s32);
 
-s32 func_80119C8C(StgRec *r);
+s32 Stg_select_city_hall_linked_slots(StgRec *r);
 
-/* The group step of the seven-slot table in st06 (D_8012BAA0 is the mask of the used slots, D_8012BAAC[i] the record of slot i; the caller is not known, so
- * no name): first asks func_80119C8C for a result, then walks the used slots. For a record of kind 0x23 it sets or clears bit 7/8 of the halfword at +0x32C by
- * bit i of rec->f0F and that result, handles the flag bits 2, 8 and 4 of f0C (Stg_linked_slot_create starts the free slot of 3..6, the link word at +0x328 is
- * handed on or cleared) and for flag 1 with f00 set releases the slot: the mask bit is cleared and slots from 3 on are freed with func_80031824. When the
- * mask is empty the record goes to its next state (f09 = 0, f08 + 1). */
-void func_801197D0(StgRec *rec) {
+/* Runs City Hall's seven linked slots after the D_80125914 setup state. Selects slots,
+ * starts free slots or transfers their links on record flags, and clears or frees spent slots.
+ * Once the used-slot mask at D_8012BAA0 empties, advances the dispatcher to its next state. */
+void Stg_step_city_hall_linked_slots(StgRec *rec) {
     s32 busy;
     s16 i; /* the asm sign-extends it (sll/sra 16) before the shift of the slot mask and after each increment, before the `< 7` test */
     s16 j; /* same: sll/sra 16 before the srav of the mask, and after the increment, before the `< 7` test */
-    u16 hold; /* a halfword flag: the s32 makes cc1 compute the result in v0 and not in a2 (the move the original has), like `any` in func_80119C8C */
+    u16 hold; /* a halfword flag: the s32 makes cc1 compute the result in v0 and not in a2 (the move the original has), like `any` in Stg_select_city_hall_linked_slots */
     u8 *link; /* PS1-layout: the group at 0x328 of the record, or of the record it links to */
-    u8 *grp;
+    u8 *link_group;
     StgRec *slot;
     StgRec *linked;
     StgRec *back;
     StgRec *peer;
 
-    busy = func_80119C8C(rec);
+    busy = Stg_select_city_hall_linked_slots(rec);
     for (i = 0; i < 7; i++) {
         if ((D_8012BAA0 >> i) & 1) {
             slot = PS1_P(StgRec, D_8012BAAC[i]);
             link = (u8 *)slot + 0x328; /* PS1-layout */
             if (slot->f02 == 0x23) {
-                grp = link;
+                link_group = link;
                 if (((s8)rec->f0F >> i) & 1 && (s16)busy == 0) {
                     *(u16 *)(link + 4) = (*(u16 *)(link + 4) & 0xFF7F) | 0x100; /* PS1-layout */
                 } else {
@@ -1163,8 +1161,8 @@ void func_801197D0(StgRec *rec) {
                 if (slot->f0C & 2) {
                     slot->f0C = slot->f0C & 0xFD;
                     hold = 0;
-                    if ((u32)(grp[0x43] - 2) < 4) { /* PS1-layout */
-                        if (*(u16 *)(grp + 6) & 3) { /* PS1-layout */
+                    if ((u32)(link_group[0x43] - 2) < 4) { /* PS1-layout */
+                        if (*(u16 *)(link_group + 6) & 3) { /* PS1-layout */
                             hold = Sce_flag_test(0x625) == 0;
                         }
                     }
@@ -1251,7 +1249,7 @@ typedef struct {
 PS1_LAYOUT(St06ObjectLink, 4);
 /* Creates a type-0x20 slot and links it to owner when the pool has space.
  * Records the slot in D_8012BAAC and its live mask D_8012BAA0, copying the
- * owner position and facing. Called by func_801197D0 for indices 3..6;
+ * owner position and facing. Called by Stg_step_city_hall_linked_slots for indices 3..6;
  * the remaining record fields have no established names. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: narrow local copies of the word params made before func_80031418 (narrow param vs word callers, refused 11-04); params used directly do not match. */
@@ -1292,61 +1290,62 @@ void Stg_linked_slot_create(StgRec *owner, s32 slot_index, s32 slot_kind)
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", Stg_linked_slot_create);
 #endif
 
-/* f0F = 0. For i = 0..2 with bit i of D_8012BAA0 set, o = the record at D_8012BAAC[i]: when o f32C has mask 0x400, total and cnt += 1, f0F |= 1 << i, slot_values[i] = 0; else any = 1 and slot_values[i] = o f80. Absent entries give slot_values[i] = 0. When cnt < 2: for i = 3..6 with bit i set, total += 1 when the halfword at the record's +8 is not 4. When total < 4: if total is 3, k = the index of the largest of slot_values[0..2] and f0F |= 1 << k; otherwise k = the index of the smallest and f0F = (1 << k) ^ 7. Then func_8005D4D4() when any is set, else func_8005D4E8(). Returns D_8012BAA4 >= 0x12. */
-s32 func_80119C8C(StgRec *r) {
+/* Builds the linked-slot selection in controller f0F from the occupied slots' flags and f80 values.
+ * Updates the shared slot state through func_8005D4D4 or func_8005D4E8 and returns whether D_8012BAA4 has reached 0x12. */
+s32 Stg_select_city_hall_linked_slots(StgRec *controller) {
     u32 slot_values[3];
     s16 any; /* a halfword flag: the plain s32 makes cc1 copy it to v0 before the final test */
-    s16 cnt;
+    s16 selected;
     s16 total;
     s16 i; /* halfword loop indices and counters: the asm re-extends them (sll/sra 16) at each use */
-    s16 k;
-    StgRec *o;
+    s16 slot_index;
+    StgRec *slot;
 
     any = 0;
-    cnt = 0;
+    selected = 0;
     total = 0;
     i = 0;
-    r->f0F = 0;
+    controller->f0F = 0;
     do {
-        k = i;
-        if ((D_8012BAA0 >> k) & 1) {
-            o = PS1_P(StgRec, D_8012BAAC[k]);
-            if (o->f32C & 0x400) {
+        slot_index = i;
+        if ((D_8012BAA0 >> slot_index) & 1) {
+            slot = PS1_P(StgRec, D_8012BAAC[slot_index]);
+            if (slot->f32C & 0x400) {
                 total++;
-                cnt++;
-                r->f0F |= 1 << k;
-                slot_values[k] = 0;
+                selected++;
+                controller->f0F |= 1 << slot_index;
+                slot_values[slot_index] = 0;
             } else {
                 any = 1;
-                slot_values[k] = o->f80;
+                slot_values[slot_index] = slot->f80;
             }
         } else {
-            slot_values[k] = 0;
+            slot_values[slot_index] = 0;
         }
         i++;
     } while (i < 3);
-    if (cnt < 2) {
+    if (selected < 2) {
         for (i = 3; i < 7; i++) {
             if ((D_8012BAA0 >> i) & 1) {
-                o = PS1_P(StgRec, D_8012BAAC[i]);
-                if (*(u16 *)((u8 *)o + 8) /* PS1-layout */ != 4) {
+                slot = PS1_P(StgRec, D_8012BAAC[i]);
+                if (*(u16 *)((u8 *)slot + 8) /* PS1-layout */ != 4) {
                     total++;
                 }
             }
         }
         if (total < 4) {
             if (total == 3) {
-                k = slot_values[0] <= slot_values[1];
-                if (slot_values[k] < slot_values[2]) {
-                    k = 2;
+                slot_index = slot_values[0] <= slot_values[1];
+                if (slot_values[slot_index] < slot_values[2]) {
+                    slot_index = 2;
                 }
-                r->f0F |= 1 << k;
+                controller->f0F |= 1 << slot_index;
             } else {
-                k = slot_values[0] >= slot_values[1];
-                if (slot_values[k] > slot_values[2]) {
-                    k = 2;
+                slot_index = slot_values[0] >= slot_values[1];
+                if (slot_values[slot_index] > slot_values[2]) {
+                    slot_index = 2;
                 }
-                r->f0F = (1 << k) ^ 7;
+                controller->f0F = (1 << slot_index) ^ 7;
             }
         }
     }

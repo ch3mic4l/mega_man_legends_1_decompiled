@@ -330,61 +330,57 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", St14_step_walk_and_tur
 #endif
 
 
-/* Switch on f0B (other values return). Case 0: fAC = 0xC, f0B = 1. Case 1: when fA7 == -1: f44 =
- * 0x200, f46 = -0x400, the halfword at +0x330 = 0x10, fAC = 0xD, f0B = 2, func_8001A050(0x194,
- * &pos). Case 2: the halfword at +0x330 -= 1, func_8002FEA4(rec, f44, f46, 0), f46 = (u16)f46 +
- * 0x40; when the halfword at +0x330 (as s16) == 0: fAC = 0xE, f0B = 3. Case 3: f46 = 0,
- * func_8002FEA4(rec, f44, 0, 0); when fA7 == -1: f44 = 0x180, fAC = 0xF, f46 = 0, f0B = 4. Case 4:
- * func_8002FEA4(rec, f44, 0, 0); when fA7 == -1: func_80036470 on the record at +0x350, fAC = 1,
- * mask 0x0001 set in f32C. */
-void func_8010D1E4(StgRec *rec) {
-    /* PS1-layout: sub is the record at +0x328; +4 is the flags f32C, +8 the timer f330, +0x28 the record at 0x350 */
-    u8 *sub = (u8 *)rec + 0x328;
+/* Starts a sixteen-tick forward leap after clip 0xC completes.
+ * Applies gravity each tick, then plays the landing and recovery
+ * clips before resetting the chase state and setting group flag 1. */
+void St14_step_forward_leap(StgRec *actor) {
+    StgGrp14 *group = (StgGrp14 *)((u8 *)actor + 0x328); /* PS1-layout: group at 0x328 */
 
-    switch (rec->f0B) {
+    switch (actor->f0B) {
     case 0:
-        rec->fAC = 0xC;
-        rec->f0B = 1;
+        actor->fAC = 0xC;
+        actor->f0B = 1;
         return;
     case 1:
-        if (rec->fA7 == -1) {
-            rec->f44 = 0x200;
-            rec->f46 = -0x400;
-            *(u16 *)(sub + 8) = 0x10; /* PS1-layout */
-            rec->fAC = 0xD;
-            rec->f0B = 2;
-            func_8001A050(0x194, &rec->pos);
+        if (actor->fA7 == -1) {
+            actor->f44 = 0x200;
+            actor->f46 = -0x400;
+            group->f8 = 0x10;
+            actor->fAC = 0xD;
+            actor->f0B = 2;
+            func_8001A050(0x194, &actor->pos);
             return;
         }
     default:
         return;
     case 2:
-        *(u16 *)(sub + 8) = *(u16 *)(sub + 8) - 1; /* PS1-layout */
-        func_8002FEA4((u8 *)rec, rec->f44, rec->f46, 0);
-        rec->f46 = (u16)rec->f46 + 0x40;
-        if (*(s16 *)(sub + 8) == 0) { /* PS1-layout */
-            rec->fAC = 0xE;
-            rec->f0B = 3;
+        group->f8 = group->f8 - 1;
+        func_8002FEA4((u8 *)actor, actor->f44, actor->f46, 0);
+        actor->f46 = actor->f46 + 0x40;
+        /* NEEDED: the signed test gives lh; omitting the cast changes one instruction to lhu. */
+        if ((s16)group->f8 == 0) {
+            actor->fAC = 0xE;
+            actor->f0B = 3;
             return;
         }
         break;
     case 3:
-        rec->f46 = 0;
-        func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
-        if (rec->fA7 == -1) {
-            rec->f44 = 0x180;
-            rec->fAC = 0xF;
-            rec->f46 = 0;
-            rec->f0B = 4;
+        actor->f46 = 0;
+        func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
+        if (actor->fA7 == -1) {
+            actor->f44 = 0x180;
+            actor->fAC = 0xF;
+            actor->f46 = 0;
+            actor->f0B = 4;
             return;
         }
         break;
     case 4:
-        func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
-        if (rec->fA7 == -1) {
-            func_80036470(sub + 0x28); /* PS1-layout */
-            rec->fAC = 1;
-            *(u16 *)(sub + 4) = *(u16 *)(sub + 4) | 1; /* PS1-layout */
+        func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
+        if (actor->fA7 == -1) {
+            func_80036470((u8 *)group + 0x28); /* PS1-layout: chase state begins at actor +0x350 */
+            actor->fAC = 1;
+            group->f4 = group->f4 | 1;
         }
         break;
     }
@@ -3380,16 +3376,16 @@ void func_80112DCC(StgRec *rec) {
 extern u32 D_80098A58;
 extern u8 D_80116248[];
 extern u8 D_80116224[];
-s32 func_80113084(void *, u8 *);
+s32 St14_test_message_cell_box(void *, u8 *);
 
 /* Switch on state, with pl = D_800B51B0. Case 0: when D_80098A58 has no mask 0x08000000: pos.x =
  * pl->pos.x >> 9 and pos.z = pl->pos.z >> 9 (signed shifts of the s16 values); then when f0D == 1,
- * f0D = 0 and state += 1; else when func_80113084(rec, &D_80116224[(s8)f0C * 5]) != 0, state += 1;
+ * f0D = 0 and state += 1; else when St14_test_message_cell_box(rec, &D_80116224[(s8)f0C * 5]) != 0, state += 1;
  * else f09 = 0, state = 0. Case 1: func_80053A08(4, D_80116248[f0C]); when (0x48 >> f0C) & 1,
  * pl->fBD |= 0x40; the halfword at D_800C1C84 |= 1 << f0C; state += 1. Case 2: when D_80098A58 has
  * no mask 0x800000: when (0x48 >> f0C) & 1, pl->fBD &= 0xBF; then f09 = 0, state = 0. */
 void func_80112ECC(StgRec *rec) {
-    u8 st = rec->state;
+    s32 st = rec->state;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (st) {
@@ -3400,7 +3396,7 @@ void func_80112ECC(StgRec *rec) {
             if (rec->f0D == 1) {
                 rec->f0D = 0;
                 rec->state = rec->state + 1;
-            } else if (func_80113084(rec, &D_80116224[rec->f0C * 5]) != 0) {
+            } else if (St14_test_message_cell_box(rec, &D_80116224[rec->f0C * 5]) != 0) {
                 rec->state = rec->state + 1;
             } else {
                 rec->f09 = 0;
@@ -3444,13 +3440,14 @@ typedef struct {
 } StgCellBox;
 PS1_LAYOUT(StgCellBox, 5);
 
-/* Whether the record's cell (the low bytes of its position halfwords) lies in the box of a table row. */
-s32 func_80113084(void *record, u8 *row) {
-    StgCellObj *o = (StgCellObj *)record;
+/* Tests the message row against the actor's X/Z cell and the current
+ * entry. A row with entry -1 applies to any entry. */
+s32 St14_test_message_cell_box(void *record, u8 *row) {
+    StgCellObj *cell = (StgCellObj *)record;
     StgCellBox *box = (StgCellBox *)row;
 
-    if ((u16)((s8)o->x - (s8)box->x0) < box->w) { /* the (s8) byte differences and the (u16) wrap are the original's: without the (u16) 15 differing lines, 140 -> 124 B; without either (s8) 16 or 7 lines, 140 -> 132 B */
-        if ((u16)((s8)o->z - (s8)box->z0) < box->h) { /* as above: without the (u16) 12 lines, 140 -> 120 B; without either (s8) 13 or 4 lines, 140 -> 132 B */
+    if ((u16)((s8)cell->x - (s8)box->x0) < box->w) { /* the (s8) byte differences and the (u16) wrap are the original's: without the (u16) 15 differing lines, 140 -> 124 B; without either (s8) 16 or 7 lines, 140 -> 132 B */
+        if ((u16)((s8)cell->z - (s8)box->z0) < box->h) { /* as above: without the (u16) 12 lines, 140 -> 120 B; without either (s8) 13 or 4 lines, 140 -> 132 B */
             s32 entry = box->entry;
 
             if (entry == D_800C1B61[0] || entry == -1) {
@@ -3461,16 +3458,16 @@ s32 func_80113084(void *record, u8 *row) {
     return 0;
 }
 
-/* Returns func_80113084(rec, &D_80116224[(s8)f0C * 5]) != 0. */
-s32 func_80113110(StgRec *rec) {
-    s8 idx = rec->f0C;
-    return func_80113084(rec, &D_80116224[idx * 5]) != 0;
+/* Tests the cell box for the message row selected by the actor. */
+s32 St14_test_message_cell(StgRec *actor) {
+    s32 row_index = actor->f0C;
+    return St14_test_message_cell_box(actor, &D_80116224[row_index * 5]) != 0;
 }
 
-/* When func_80113084(rec, &D_80116224[f0C * 5]) != 0 and Sce_flag_test(0x41) != 0:
- * func_8001DA8C(0x5E) and return 1. Otherwise returns 0. */
-s32 func_80113148(StgRec *rec) {
-    if (func_80113084(rec, &D_80116224[rec->f0C * 5]) != 0) {
+/* Sets scene flag 0x5E on a cell-box hit when flag 0x41 is set.
+ * The return value records whether the flag was set. */
+s32 St14_test_message_cell_set_flag_5E(StgRec *actor) {
+    if (St14_test_message_cell_box(actor, &D_80116224[actor->f0C * 5]) != 0) {
         if (Sce_flag_test(0x41) != 0) {
             func_8001DA8C(0x5E);
             return 1;
@@ -3479,40 +3476,38 @@ s32 func_80113148(StgRec *rec) {
     return 0;
 }
 
-/* When func_80113084(rec, &D_80116224[(s8)f0C * 5]) != 0: func_8001DA8C(0x5D) and return 1.
- * Otherwise returns 0. */
-s32 func_801131A4(StgRec *rec) {
-    s32 ret;
-    s8 idx = rec->f0C;
+/* Sets scene flag 0x5D and returns 1 on a cell-box hit. */
+s32 St14_test_message_cell_set_flag_5D(StgRec *actor) {
+    s32 matched;
+    s32 row_index = actor->f0C;
 
-    if (func_80113084(rec, &D_80116224[idx * 5]) != 0) {
+    if (St14_test_message_cell_box(actor, &D_80116224[row_index * 5]) != 0) {
         func_8001DA8C(0x5DU);
-        ret = 1;
+        matched = 1;
     } else {
-        ret = 0;
+        matched = 0;
     }
-    return ret;
+    return matched;
 }
 
-/* When func_80113084(rec, &D_80116224[(s8)f0C * 5]) != 0: func_8001DA8C(0x6E) and return 1.
- * Otherwise returns 0. */
-s32 func_801131F0(StgRec *rec) {
-    s32 ret;
-    s8 idx = rec->f0C;
+/* Sets scene flag 0x6E and returns 1 on a cell-box hit. */
+s32 St14_test_message_cell_set_flag_6E(StgRec *actor) {
+    s32 matched;
+    s32 row_index = actor->f0C;
 
-    if (func_80113084(rec, &D_80116224[idx * 5]) != 0) {
+    if (St14_test_message_cell_box(actor, &D_80116224[row_index * 5]) != 0) {
         func_8001DA8C(0x6EU);
-        ret = 1;
+        matched = 1;
     } else {
-        ret = 0;
+        matched = 0;
     }
-    return ret;
+    return matched;
 }
 
-/* Returns 1 when func_80113084(rec, &D_80116224[f0C * 5]) != 0 and Sce_flag_test(0x521) == 0;
+/* Returns 1 when St14_test_message_cell_box(rec, &D_80116224[f0C * 5]) != 0 and Sce_flag_test(0x521) == 0;
  * otherwise 0. */
 s32 func_8011323C(StgRec *rec) {
-    if (func_80113084(rec, &D_80116224[rec->f0C * 5]) != 0) {
+    if (St14_test_message_cell_box(rec, &D_80116224[rec->f0C * 5]) != 0) {
         if (Sce_flag_test(0x521) == 0) {
             return 1;
         }

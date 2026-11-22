@@ -1537,35 +1537,34 @@ void Flutter_step_group_actor_animation(ObjHdr *header) {
     func_80051B68((u8 *)actor, 1, -1, 0);
 }
 
-/* Step 0 of the D_8010E6EC table (Flutter_step_group_actor_animation calls it with &record->f328): sets mask 0x42 of f00, takes the stage-bank
- * entry (func_8002F9C4), sets the scale words f158 / f15C (colour 0x4210), clears f78, fAC, f0C, the speeds f44..f48 and f09,
- * sets fAD = 0xFF, saves pos.y in group (f328, read back by step 1, func_80105078) and steps f08. */
-void func_80104FE4(StgRec *obj, u16 *group) {
-    obj->f00 |= 0x42;
-    func_8002F9C4((u8 *)obj, 0);
-    obj->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
-    obj->f78 = 0;
-    obj->fAC = 0;
-    obj->fAD = 0xFF;
-    obj->f0C = 0;
-    obj->f48 = 0;
-    obj->f46 = 0;
-    obj->f44 = 0;
-    *group = obj->pos.y;
-    obj->f09 = 0;
-    obj->f08++;
+/* Initializes the bobbing actor from its stage-bank entry and saves the
+ * starting Y for the next step. */
+void Flutter_init_bobbing_actor(StgRec *actor, u16 *base_y) {
+    actor->f00 |= 0x42;
+    func_8002F9C4((u8 *)actor, 0);
+    actor->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
+    actor->f78 = 0;
+    actor->fAC = 0;
+    actor->fAD = 0xFF;
+    actor->f0C = 0;
+    actor->f48 = 0;
+    actor->f46 = 0;
+    actor->f44 = 0;
+    *base_y = actor->pos.y;
+    actor->f09 = 0;
+    actor->f08++;
 }
 
-/* Increments f0C (a byte), sets f20 = rsin((s8)f0C << 6) * 0x140 + (the halfword group points to <<
- * 16), then calls func_80030150(the three words at +0x1C, pos). */
-void func_80105078(StgRec *obj, u16 *group) {
-    u8 count;
+/* Advances the sine phase and applies its offset to the saved height.
+ * Converts the fixed-point position back to actor coordinates. */
+void Flutter_step_bobbing_actor(StgRec *actor, u16 *base_y) {
+    u8 phase; /* NEEDED: s32 or u32 changes one listing line. */
 
-    count = obj->f0C + 1;
-    obj->f0C = count;
-    obj->f20 = (s32) ((u32)(rsin((s32)((u32)count << 0x18) >> 0x12) * 0x140) + ((u32)(s16)*group << 0x10));
-    func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values); /* PS1-layout: three words from 0x1C */
+    phase = actor->f0C + 1;
+    actor->f0C = phase;
+    actor->f20 = (s32) ((u32)(rsin((s32)((u32)phase << 0x18) >> 0x12) * 0x140) + ((u32)(s16)*base_y << 0x10));
+    func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values); /* PS1-layout: three words from 0x1C */
 }
 
 /* Calls func_80031824(record). */
