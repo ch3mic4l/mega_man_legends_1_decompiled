@@ -2027,11 +2027,11 @@ void func_8010A12C(StgRec *r) {
     }
 }
 
-/* The same function as st09's func_8010CAB4 (identical asm: tools/families.py). */
+/* The same function as st09's Stg_actor_hop_step (identical asm: tools/families.py). */
 /* Dispatches the state, advances the three tint channels and updates
  * movement, collision and ground height. Height and collision checks select
  * animations or ground placement; the actor identity is unknown. */
-void func_8010A238(StgRec *rec) {
+void Stg_actor_hop_step(StgRec *rec) {
     s32 ground_height;
     u8 *blk;
     s8 blue; /* kept s8: s32 changes 23 lines (484 -> 480 bytes) */

@@ -5213,7 +5213,7 @@ extern u32 D_80118500[];
  * is already 5); if y - pos2.y < 0x10: when f09 == 5 and state != 2, state = 2, fAC = 7,
  * func_800322A8(r, 7, 0), f74 = 0; and in every y - pos2.y < 0x10 case pos.y = y and f20 = y << 16 (neither store
  * happens in the >= 0x10 case or when mask 0x40 is set). */
-void func_8010E504(StgRec *rec) {
+void Stg_actor_hop_step(StgRec *rec) {
     u8 *p = (u8 *)rec; /* PS1-layout: the bytes +0x64..+0x66 and the word +0xC4 */
     u8 *c4;
     s32 y;

@@ -1505,7 +1505,7 @@ extern u32 D_80115BB4[];
  * otherwise (difference < 0x10) when f09 == 5 and state != 2: state = 2, fAC = 7,
  * func_800322A8(rec, 7, 0), f74 = 0; and in that otherwise-branch always pos.y = val_y and f20 =
  * val_y << 16. */
-void func_8010AC08(StgRec *rec) {
+void Stg_actor_hop_step(StgRec *rec) {
     s32 val_y;
     u8 *blk;
     s8 b66;

@@ -1551,7 +1551,7 @@ void func_801041E0(StgRec *r) {
  * Then func_80032488(rec); the word at 0xC4 = func_8004B414(rec); h = func_80048E6C(rec). When the byte at 0xCA lacks mask 0x40:
  * if h minus the s16 at 0x2E is at least 0x10 and f09 is not 5: f09 = 5, state = 0, fAC = 6, func_800322A8(rec, 6, 0);
  * otherwise (below 0x10): when f09 is 5 and state is not 2: state = 2, fAC = 7, func_800322A8(rec, 7, 0), f74 = 0; then pos.y = h and f20 = h << 16. */
-void func_801042EC(StgRec *rec) {
+void Stg_actor_hop_step(StgRec *rec) {
     s32 h;
     u8 *blk;
     /* matching form: s8 `b66` (as s32: 23 differing lines, 484 -> 480 B) */

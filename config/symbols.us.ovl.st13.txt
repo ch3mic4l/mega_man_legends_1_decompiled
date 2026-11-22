@@ -173,3 +173,4 @@ Stg_actor4e0_look_around = 0x80111F88; // type:func
 Stg_walker_check_player_behind = 0x801116A4; // type:func
 Stg_actor_variant_run = 0x8010C764; // type:func
 Stg_actor_reaction_step = 0x8010EB98; // type:func
+Stg_actor_hop_step = 0x8010E504; // type:func

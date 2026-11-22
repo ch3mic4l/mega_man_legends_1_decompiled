@@ -2396,7 +2396,7 @@ void func_8010ED3C(StgRec *r) {
  * result of func_8004B414 and `ground_y` the height probe (func_80048E6C). Unless bit 6 of the byte +0xCA is set: `ground_y` exceeding the previous y (pos2.y) by 0x10 or more
  * switches the record to byte +9 = 5, state 0, animation 6 (once); otherwise the record is put on the ground (pos.y and the fixed-point y f20), and if it was in byte +9 = 5 and not
  * yet in state 2 it moves to state 2 with animation 7 and clears f74. `hit` is the group at +0xC4. The object is not known, so the function keeps its address name. */
-void func_8010EE48(StgRec *obj) {
+void Stg_actor_hop_step_alt(StgRec *obj) {
     u8 *hit;
     u8 *red;
     u8 *green;

@@ -1452,7 +1452,7 @@ s32 func_8004B414(u8 *rec);
 extern u32 D_8011E07C[];
 
 /* Runs the handler D_8011E07C[state]. With f03 == 2 the bytes at +0x64..+0x66 do the same packing and countdown as func_8010C9A8, except that the byte at +0x66 == 0 sets f15E = -0x8000 and clears the three bytes. Then func_80032488; the word at +0xC4 = func_8004B414; ylevel = func_80048E6C. When the byte at +0xCA has no mask 0x40: if ylevel minus the halfword at +0x2E is >= 0x10, f09 != 5 sets f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0); else, when f09 == 5 and state != 2: state = 2, fAC = 7, func_800322A8 (record, 7, 0), f74 = 0; and in that else branch, whichever of those happened, pos.y = ylevel, f20 = ylevel << 0x10. */
-void func_8010CAB4(StgRec *r) {
+void Stg_actor_hop_step(StgRec *r) {
     s32 ylevel;
     u8 *blk;
     s8 b66; /* kept s8: s32 changes 23 lines (484 -> 480 bytes) */
