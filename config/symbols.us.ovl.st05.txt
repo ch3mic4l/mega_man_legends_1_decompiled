@@ -368,7 +368,6 @@ St05_spawn_shot_effect = 0x8011D044; // type:func
 St05_init_scaled_model = 0x80127914; // type:func
 St05_build_scaled_rotation_matrix = 0x80124E28; // type:func
 St05_wait_object_interaction_target = 0x8012B298; // type:func
-St05_step_vertical_accelerate = 0x801107D8; // type:func
 St05_update_timed_trial = 0x8012C9EC; // type:func
 St05_update_animation_block_actor = 0x8011EBAC; // type:func
 St05_end_message_step = 0x8012B8FC; // type:func

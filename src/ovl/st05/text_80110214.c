@@ -607,16 +607,14 @@ void St05_step_scene_actor_counter_fall(StgRec *obj, StgRec *scene, StgCnt *grou
 
 void func_80032488(void *rec);
 
-/* Mode D_80131344[4] of St05_update_objcall_counter_object's object (it passes the scene record and the +0x348 counter):
- * moves the actor vertically by the counter's word f04 each frame (pos.y by its high half, f20 by the word; minus, and
- * negative Y is up), adds 0x8000 to that step every 5 frames, and steps the animation (func_80032488). */
-void St05_step_vertical_accelerate(StgRec *actor, StgRec *scene, StgCnt *motion) {
+/* The halfword at +0x16 -= the halfword at motion +6; f20 -= motion f04; motion f00++ and at 5: motion f00 = 0, f04 += 0x8000. Then func_80032488. */
+void func_801107D8(StgRec *obj, StgRec *owner, StgCnt *motion) {
     u32 counter;
     s32 vertical_step;
 
     vertical_step = *(s16 *)((u8 *)motion + 6); /* PS1-layout */
-    *(u16 *)((u8 *)actor + 0x16) = *(u16 *)((u8 *)actor + 0x16) - vertical_step; /* PS1-layout */
-    actor->f20 = (s32) (actor->f20 - motion->f04);
+    *(u16 *)((u8 *)obj + 0x16) = *(u16 *)((u8 *)obj + 0x16) - vertical_step; /* PS1-layout */
+    obj->f20 = (s32) (obj->f20 - motion->f04);
     counter = *(u16 *)motion + 1;
     *(u16 *)motion = counter;
     /* NEEDED (formlint): cast `(s16)` removed (expression): 5 differing lines, size 120 -> 112 B. */
@@ -624,7 +622,7 @@ void St05_step_vertical_accelerate(StgRec *actor, StgRec *scene, StgCnt *motion)
         *(u16 *)motion = 0U;
         motion->f04 = (s32) (motion->f04 + 0x8000);
     }
-    func_80032488(actor);
+    func_80032488(obj);
 }
 
 extern u32 D_80131358[];

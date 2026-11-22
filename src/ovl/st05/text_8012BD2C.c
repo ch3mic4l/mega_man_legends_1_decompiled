@@ -399,7 +399,7 @@ typedef struct {
 PS1_LAYOUT(StgCnt, 0x10);
 typedef void StgFnS(StgRec *, StgRec *, StgCnt *);
 void func_8011049C(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
-void St05_step_vertical_accelerate(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
+void func_801107D8(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void func_80110550(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void func_80110970(StgRec *arg0);
 void func_80110A00(StgRec *arg0);
