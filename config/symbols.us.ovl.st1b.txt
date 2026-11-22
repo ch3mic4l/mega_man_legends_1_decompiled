@@ -171,3 +171,4 @@ Flutter_cue_02_step_scene_49_actor_group = 0x80101FBC; // type:func
 Flutter_cue_03_switch_scene_49_actor_group = 0x8010208C; // type:func
 Stg_npc_rise_away_run = 0x80105E94; // type:func
 Stg_walker_slide_on_player_heading = 0x80107FB4; // type:func
+Stg_walker_appear_at_player = 0x801081E0; // type:func

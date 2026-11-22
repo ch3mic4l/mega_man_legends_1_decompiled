@@ -1173,15 +1173,16 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
     }
 }
 
-/* Per-frame, switch on f09. 0: when func_80042238(player) is non-zero, player kind = 3, player f09 = 0, the word at player +0xC = 0, f09++. 1: player f448 = 0x30, f09++, then falls into 2. 2: when D_80098A72 is 0, func_80063BC8(&rec +0x14, 2, 0, 5), f44 = 0x200, f56 = 0xA8C, ORs mask 2 into f00, the timer at +0x34C = 0xB4, copies the player's position and fix words into the record (pos, pos2, the copy at +0x36C, fix, fix2), pos.y -= 0x32, f09++. 3: counts the +0x34C timer down and on 0 does f09++, then falls into 4. 4: func_8002FEA4(rec, f44, 0, 0), func_801094A4(rec, func_8004B414(rec)); when D_800987B0[0] is 0: func_80042314(player), ORs mask 2 into player f00, func_8001DA8C(0x239), f08 = 1, f09 = 0. */
-void func_8010912C(StgRec *r) {
+/* Per-frame, switch on f09. 0: when func_80042238(player) is non-zero, player kind = 3, player f09 = 0, the word at player +0xC = 0, f09++. 1: player f448 = 0x30, f09++, then falls into 2. 2: when D_80098A72 is 0, func_80063BC8(&rec +0x14, 2, 0, 5), f44 = 0x200, f56 = 0xA8C, ORs mask 2 into f00, the timer at +0x34C = 0xB4, copies the player's position and fix words into the record (pos, pos2, the copy at +0x36C, fix, fix2), pos.y -= 0x32, f09++. 3: counts the +0x34C timer down and on 0 does f09++, then falls into 4. 4: func_8002FEA4(rec, f44, 0, 0), func_801094A4(rec, func_8004B414(rec)); when D_800987B0[0] is 0: func_80042314(player), ORs mask 2 into player f00, func_8001DA8C(0x239), f08 = 1, f09 = 0.
+ * Slot 7 of the walker's state table (Stg_walker_run dispatches it); the walker's init selects it when f03 == 2. It holds the player (kind 3) while it starts at the player's position 0x32 higher, waits until the StgSub halfword f4 == 0 (from 0xB4), then walks; when D_800987B0[0] == 0 it frees the player and returns to slot 1. */
+void Stg_walker_appear_at_player(StgRec *rec) {
     PL_WORK *pl;
     StgTail348 *sub;
-    s32 mode = r->f09; /* read before pl and sub are set: the original loads the mode first (identical code needs this order) */
+    s32 mode = rec->f09; /* read before pl and sub are set: the original loads the mode first (identical code needs this order) */
     s32 timer;
     u8 next; /* narrow local kept: widening it changes 4 lines (the state and the position are loaded in the other order) */
 
-    sub = (StgTail348 *)((u8 *)r + 0x348); /* PS1-layout */
+    sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
     pl = (PL_WORK *)D_800B51B0;
     switch (mode) {
     case 0:
@@ -1189,46 +1190,46 @@ void func_8010912C(StgRec *r) {
             pl->kind = 3;
             pl->f09 = 0;
             *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout */
-            r->f09 = r->f09 + 1;
+            rec->f09 = rec->f09 + 1;
         }
         break;
     case 1:
         pl->f448 = 0x30;
-        r->f09 = r->f09 + 1;
+        rec->f09 = rec->f09 + 1;
         /* fallthrough */
     case 2:
         if (D_80098A72 == 0) {
-            func_80063BC8((s32)PS1_A((u8 *)r + 0x14) /* PS1-layout */, 2, 0, 5);
-            r->f44 = 0x200;
-            r->f56 = 0xA8C;
-            r->f00 |= 2;
+            func_80063BC8((s32)PS1_A((u8 *)rec + 0x14) /* PS1-layout */, 2, 0, 5);
+            rec->f44 = 0x200;
+            rec->f56 = 0xA8C;
+            rec->f00 |= 2;
             sub->f4 = 0xB4;
-            ((StgMove *)r)->pos = pl->pos;
-            ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
-            *(StgPos *)((u8 *)sub + 0x24) = ((StgMove *)r)->pos2; /* PS1-layout */
-            ((StgMove *)r)->fix = pl->fix;
-            ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
-            next = r->f09 + 1;
-            r->pos.y = r->pos.y - 0x32;
-            r->f09 = next;
+            ((StgMove *)rec)->pos = pl->pos;
+            ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+            *(StgPos *)((u8 *)sub + 0x24) = ((StgMove *)rec)->pos2; /* PS1-layout */
+            ((StgMove *)rec)->fix = pl->fix;
+            ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+            next = rec->f09 + 1;
+            rec->pos.y = rec->pos.y - 0x32;
+            rec->f09 = next;
         }
         break;
     case 3:
         timer = (u16)sub->f4 - 1;
         sub->f4 = timer;
         if (((u32)timer << 16) == 0) { /* the halfword test the original does (sll 16), not a plain compare */
-            r->f09 = r->f09 + 1;
+            rec->f09 = rec->f09 + 1;
         }
         /* fallthrough */
     case 4:
-        func_8002FEA4((u8 *)r, r->f44, 0, 0);
-        func_801094A4(r, func_8004B414((u8 *)r));
+        func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
+        func_801094A4(rec, func_8004B414((u8 *)rec));
         if (D_800987B0[0] == 0) {
             func_80042314((u8 *)pl);
             pl->f00 |= 2;
             func_8001DA8C(0x239U);
-            r->f08 = 1;
-            r->f09 = 0;
+            rec->f08 = 1;
+            rec->f09 = 0;
         }
         break;
     }
