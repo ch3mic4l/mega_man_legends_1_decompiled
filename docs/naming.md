@@ -600,6 +600,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st00 0x801009B0` | `Title_step_intro_cue_07_advance_actor_modes` | func | Behaviour (m7-stgsingle14 r1). Intro cue D_8011B2E8 + 0x3C follows 0x01AE0700. func_80100EFC installs this table and func_8010102C invokes the current entry. |
 | `st00 0x8010E0AC` | `Title_step_actor_recede_with_pose_sound` | func | Behaviour (m7-stgsingle14 r1). D_8011C72C[7] via func_8010E474. func_8002FEA4 rotates the negative forward offset by actor heading. The animation entry at f98 begins with the pose index. |
 | `st00 0x8010E198` | `Title_step_actor_recede_until_pose_1A` | func | Behaviour (m7-stgsingle14 r1). D_8011C70C[1] via func_8010E20C, itself D_8011C72C[8]. func_8002FEA4 applies the signed offset in actor space. |
 | `st00 0x801015C8` | `Title_step_cue_07_turn_and_advance_actors` | func | Behaviour (m7-stgsingle14 r1). Title cue D_8011BA4C + 0x3C follows header 0x005A0700. D_8011B388 creates class-0x40 kind 5 at slot 0 and class-0x40 kind 8 at slot 1. |

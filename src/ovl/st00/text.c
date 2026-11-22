@@ -364,28 +364,30 @@ void func_80100920(TitleCtl *c) {
 
 extern s8 D_800A2D0B;
 
-/* Title controller, by its counter f10: the object takes f09 = 4 (at 0), 5 (0xD2) and 7 (0x136), each with state 0; at 0x78 the byte
- * D_800A2D0B is set to 1; at 0x172 the record at f2C takes f09 = 1. */
-void func_801009B0(TitleCtl *c) {
-    StgRec *o = PS1_P(StgRec, c->obj);
+/* Set the first actor to modes 4, 5 and 7 on its cue frames.
+ * Set D_800A2D0B at frame 0x78, then switch the f2C actor
+ * to mode 1 at frame 0x172. */
+void Title_step_intro_cue_07_advance_actor_modes(TitleCtl *scene) {
+    StgRec *actor = PS1_P(StgRec, scene->obj);
 
-    if (c->f10 == 0) {
-        o->f09 = 4;
-        o->state = 0;
+    /* NEEDED: caching scene->f10 changes 21 listing lines (140 -> 132 B). */
+    if (scene->f10 == 0) {
+        actor->f09 = 4;
+        actor->state = 0;
     }
-    if (c->f10 == 0x78) {
+    if (scene->f10 == 0x78) {
         D_800A2D0B = 1;
     }
-    if (c->f10 == 0xD2) {
-        o->f09 = 5;
-        o->state = 0;
+    if (scene->f10 == 0xD2) {
+        actor->f09 = 5;
+        actor->state = 0;
     }
-    if (c->f10 == 0x136) {
-        o->f09 = 7;
-        o->state = 0;
+    if (scene->f10 == 0x136) {
+        actor->f09 = 7;
+        actor->state = 0;
     }
-    if (c->f10 == 0x172) {
-        PS1_P(StgRec, c->f2C)->f09 = 1;
+    if (scene->f10 == 0x172) {
+        PS1_P(StgRec, scene->f2C)->f09 = 1;
     }
 }
 
