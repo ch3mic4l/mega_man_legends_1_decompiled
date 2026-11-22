@@ -235,7 +235,7 @@ void *Stg_turn_offset_by_heading(void *, s32, s16, s16, s32);
 s32 Stg_interactive_object_spawn_ahead(StgRec *arg0);
 void func_80102064(ObjHdr *h);
 void func_80102518(StgRec *h, s32 arg1, s32 arg2);
-void func_8010254C(ObjHdr *h);
+void Stg_actor_variant_run(ObjHdr *h);
 void Stg_actor_variant_release(StgRec *arg0);
 void func_80103500(StgRec *);
 void func_80103644(StgRec *arg0);
