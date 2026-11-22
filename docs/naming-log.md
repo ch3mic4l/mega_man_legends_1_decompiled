@@ -8475,6 +8475,12 @@ Scope: the naming pass on the stage overlays' FUNCTIONAL functions still called 
   (`Stg_ground_check_flags`), st14 `func_8010A02C` and st1d `func_8010965C` (`Stg_chase_player_timed`).
 - Ruling records and `docs/hard*.md`, `docs/fakematch-census.md` and old `docs/claims.md` rows keep the address names.
 
+## m7-mainname8 r1
+
+Named 44 finished main functions (6,016 B) and 15 data symbols. Clarified comments or local identifiers in 21 more functions.
+The [Names table](naming.md#names) records linked callers, dispatch entries, and the body or field evidence. The task report
+records deferred names and the relevant lane sections or existing source forms. See `.team/m7-mainname8-r1-report.md`
+for the applied names, proposals and tested revision.
 ## m7-stgsingle8 r1
 
 Named 52 single-copy stage functions (30,656 linked bytes) in st00–st0f. The ledger records their dispatch slots, callers and route evidence. The code changes are symbol and local names, comments and corresponding references. The three stgsingle6 reference corrections are separate. Proposals cover the functions held for existing form, extent, device or branch findings. Cross-overlay families remain with lane6.
@@ -8548,6 +8554,11 @@ clause saying the function keeps its address name was dropped where it was named
 - The stgfn2 FUNCTIONAL leftovers are unchanged: st13 and st14 `func_8010D9F8` are stale st0e tails, and st03 `func_8010D3E4` hits the ptrorder file-growth stop.
 ## m7-mainname8 r1
 
+## m7-mainname9 r1
+
+Named 29 finished main functions (5,732 linked bytes) and nine data symbols. Clarified comments or local identifiers in 57 more functions.
+The [Names table](naming.md#names) records the linked callers, dispatch entries and field evidence. The report at
+`.team/m7-mainname9-r1-report.md` records the deferred proposals, lane sections, review range and checks.
 Named 44 finished main functions (6,016 B) and 15 data symbols. Clarified comments or local identifiers in 21 more functions.
 The [Names table](naming.md#names) records linked callers, dispatch entries, and the body or field evidence. The task report
 records deferred names and the relevant lane sections or existing source forms. See `.team/m7-mainname8-r1-report.md`
@@ -8571,3 +8582,10 @@ The `Stg_throwable_run` purpose lines now name the `PS1_FN` table each copy call
   `func_8010D9F8`, a stale instruction tail with a PC stop hook, not to `Stg_fx_spawn_radial_burst`. The st0e copy keeps
   `Stg_spawn_burst_square_and_finish`: its own body calls `Stg_fx_spawn_radial_burst` 16 times on a square of 0x3E steps.
 - Comments of all three copies and the stale-tail comments in st13 and st14 now name the actual callee.
+
+## m7-stgsingle10 r1
+
+Named 70 single-overlay functions covering 14,920 original bytes (st10 1, st12 3, st14 1, st15 2, st16 2, st17 30, st19 8, st1a 15, st1b 7, st1e 1).
+The Names table records the linked callbacks, callers and field uses for each symbol.
+
+The lane report records the earlier proposals, verified cross-overlay families, and callbacks held for active claims, unproved layouts or differing linked code.

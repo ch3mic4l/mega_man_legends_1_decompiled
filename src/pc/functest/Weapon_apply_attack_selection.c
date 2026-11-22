@@ -1,27 +1,27 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and expected byte values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80040E9C` (src/main/game_8003BE40.c): the state change of an actor record by a selector. The asm is read from func_80040E9C.s
+/* Equivalence test of the FUNCTIONAL `Weapon_apply_attack_selection` (src/main/game_8003BE40.c): the state change of an actor record by a selector. The asm is read from Weapon_apply_attack_selection.s
  * of the matching build's split (its jump table has eight entries; the selector is a halfword, compared as an unsigned 32-bit value against 8):
  *
  *   - selector 0..3: the byte +0x174 = 0x86 / 0x82 / 0x45 / 0x41, then return (nothing else);
- *   - selector 4 / 5: +0x174 = 0x86 / 0x82 (stored before the call), +0x104 = func_800423DC(rec), then the common tail;
- *   - selector 6 / 7: +0x174 = 0x45 / 0x41, +0x104 = func_80042458(rec), then the tail;
+ *   - selector 4 / 5: +0x174 = 0x86 / 0x82 (stored before the call), +0x104 = Weapon_select_normal_attack_animation(rec), then the common tail;
+ *   - selector 6 / 7: +0x174 = 0x45 / 0x41, +0x104 = Weapon_select_special_attack_animation(rec), then the tail;
  *   - any other selector (8.., negative): the tail only;
  *   - the tail: the halfword +0x178 = 0, the bytes +0x105 and +0x100 = 0; then, when bit 2 of the byte +0x174 (as it now is) is clear and the bytes +0xAC and +0xAD are equal,
  *     Actor_anim_request(rec, the byte +0x104, 0, 1) (force: +0xAD = 0xFF first and it stays so, the animation +0xAC = the byte, the phase +0xA4 = 0: by hand, 0xFF is neither 1 nor
  *     0xC so no conversion applies).
  *
  * Two independent expectations: (1) the truth table `fixtures`: the complete literal image of the record's 0x180 bytes (the initial snapshot plus only the stores above,
- * every other byte unchanged) with the animation numbers of func_800423DC (modes 2 and 8: byte +0x112 0 -> 0x61, 1 -> 0x63, 3 -> 0x62, else 0x60; every other mode 0x60)
- * and func_80042458 (the same with 0x41 / 0x43 / 0x42 / 0x40) written out by hand; (2) `model()`, the asm's code over the same bytes, calling the same real callees, run on the
+ * every other byte unchanged) with the animation numbers of Weapon_select_normal_attack_animation (modes 2 and 8: byte +0x112 0 -> 0x61, 1 -> 0x63, 3 -> 0x62, else 0x60; every other mode 0x60)
+ * and Weapon_select_special_attack_animation (the same with 0x41 / 0x43 / 0x42 / 0x40) written out by hand; (2) `model()`, the asm's code over the same bytes, calling the same real callees, run on the
  * same input before the C. For every row model == literal == C. The collateral-store control (`fi_control`) and the model-only control (each of several deliberately wrong
  * models must be rejected by the actual row runner). Random cases (seeded): selector in -3..12 and the halfword extremes, mode 0..12, byte +0x112 -3..4, +0xAC / +0xAD equal
  * half of the time, +0x174 random (bit 2 both ways), +0x104 random (animation 1 and 0xC among them). Nothing is unreachable here. */
 #include "chain.h"
 #include "actorhelpers.h"
 
-s32 func_80042458(u8 *rec);
+s32 Weapon_select_special_attack_animation(u8 *rec);
 void Actor_anim_request(void *rec, u8 anim, s16 phase, u8 force);
-void func_80040E9C(u8 *rec, s16 sel);
+void Weapon_apply_attack_selection(u8 *rec, s16 sel);
 
 static int model_wrong;
 typedef struct {
@@ -40,6 +40,7 @@ static void model(u8 *r, s16 a1, Stat *st) {
         st->sel_hit[sel]++;
     }
     switch (sel) {
+        /* PS1-layout: selectors set attack state +0x174 and can set animation choice +0x104. */
     case 0:
         r[0x174] = 0x86;
         return;
@@ -54,22 +55,23 @@ static void model(u8 *r, s16 a1, Stat *st) {
         return;
     case 4:
         r[0x174] = 0x86;
-        r[0x104] = (u8)func_800423DC(r);
+        r[0x104] = (u8)Weapon_select_normal_attack_animation(r);
         break;
     case 5:
         r[0x174] = model_wrong == 4 ? 0x86 : 0x82;
-        r[0x104] = (u8)(model_wrong == 5 ? func_80042458(r) : func_800423DC(r));
+        r[0x104] = (u8)(model_wrong == 5 ? Weapon_select_special_attack_animation(r) : Weapon_select_normal_attack_animation(r));
         break;
     case 6:
         r[0x174] = 0x45;
-        r[0x104] = (u8)func_80042458(r);
+        r[0x104] = (u8)Weapon_select_special_attack_animation(r);
         break;
     default:
         r[0x174] = 0x41;
-        r[0x104] = (u8)func_80042458(r);
+        r[0x104] = (u8)Weapon_select_special_attack_animation(r);
         break;
     }
 tail:
+    /* PS1-layout: clear +0x178/+0x105/+0x100, then check attack state +0x174 and animation +0xAC/+0xAD. */
     wr16(r, 0x178, 0);
     r[0x105] = 0;
     r[0x100] = 0;
@@ -96,9 +98,9 @@ typedef struct {
     int call;               /* the animation start runs: the tail, bit 2 of the final +0x174 clear, +0xAC == +0xAD */
 } Fx;
 
-/* +0x104's animation number for the selectors 4/5 (func_800423DC): 0x61/0x63/0x62 for modes 2 and 8 with +0x112 = 0/1/3, else 0x60 */
+/* +0x104's animation number for the selectors 4/5 (Weapon_select_normal_attack_animation): 0x61/0x63/0x62 for modes 2 and 8 with +0x112 = 0/1/3, else 0x60 */
 #define C0(m, v) (((m) == 2 || (m) == 8) ? ((v) == 0 ? 0x61 : (v) == 1 ? 0x63 : (v) == 3 ? 0x62 : 0x60) : 0x60)
-/* and for 6/7 (func_80042458): 0x41/0x43/0x42, else 0x40 */
+/* and for 6/7 (Weapon_select_special_attack_animation): 0x41/0x43/0x42, else 0x40 */
 #define C1(m, v) (((m) == 2 || (m) == 8) ? ((v) == 0 ? 0x41 : (v) == 1 ? 0x43 : (v) == 3 ? 0x42 : 0x40) : 0x40)
 
 #define S03(n, sv, w) {.name = "selector " #n ": only +0x174", .sel = (sv), .mode = 2, .r112 = 0, .ac = 5, .ad = 5, .r174 = 0, .r104 = 0x77, .store174 = 1, .w174 = (w), .tail = 0}
@@ -145,16 +147,19 @@ static const Fx fixtures[] = {
 
 static void build_want(const Fx *x, const u8 *init, u8 *want) {
     memcpy(want, init, CH_LEN);
+    /* PS1-layout: expected attack state +0x174 and animation choice +0x104. */
     if (x->store174)
         want[0x174] = x->w174;
     if (x->store104)
         want[0x104] = x->w104;
     if (x->tail) {
+        /* PS1-layout: tail clears halfword +0x178 and bytes +0x105/+0x100. */
         want[0x178] = want[0x179] = 0;
         want[0x105] = 0;
         want[0x100] = 0;
     }
     if (x->call) {
+        /* PS1-layout: copy +0x104 to +0xAC and set animation state bytes +0xA4/+0xAD. */
         want[0xAC] = want[0x104];
         want[0xA4] = 0;
         want[0xAD] = 0xFF;
@@ -176,7 +181,7 @@ static void run_one(const Fx *x, s16 sel, const char *what) {
     model(rec_at(0), sel, &st);
     memcpy(img_m, rec_at(0), CH_LEN);
     memcpy(rec_at(0), init, CH_LEN);
-    func_80040E9C(rec_at(0), sel);
+    Weapon_apply_attack_selection(rec_at(0), sel);
     memcpy(img_c, rec_at(0), CH_LEN);
     RK(memcmp(img_m, img_c, CH_LEN) == 0);
     if (x != NULL) {
@@ -206,6 +211,7 @@ static void fx_run(const Fx *x) {
 
     ch_fill();
     r = rec_at(0);
+    /* PS1-layout: seed action +9, aim +0x112, animation +0xAC/+0xAD, state +0x174 and choice +0x104. */
     r[9] = x->mode;
     r[0x112] = x->r112;
     r[0xAC] = x->ac;
@@ -223,6 +229,7 @@ static void run_case(void) {
 
     ch_fill();
     r = rec_at(0);
+    /* PS1-layout: randomize action +9, aim +0x112, animation +0xAC/+0xAD/+0xA4, state +0x174 and choice +0x104. */
     r[9] = (u8)rnd(0, 12);
     r[0x112] = (u8)rnd(-3, 4);
     r[0xAC] = (u8)rng();
@@ -235,7 +242,7 @@ static void run_case(void) {
 }
 
 /* the model-only control: each wrong model must be rejected by the actual row runner on at least one row: 1 selector 8 takes the case 7 path (the compare is 9), 2 the bit 2
- * test inverted, 3 the AC == AD test dropped, 4 case 5 stores 0x86, 5 case 5 uses func_80042458 */
+ * test inverted, 3 the AC == AD test dropped, 4 case 5 stores 0x86, 5 case 5 uses Weapon_select_special_attack_animation */
 static void model_controls(void) {
     int w, i;
 
@@ -258,7 +265,7 @@ static void model_controls(void) {
     }
 }
 
-void functest_func_80040E9C(void) {
+void functest_Weapon_apply_attack_selection(void) {
     int i;
     static u8 saved[CH_LEN + 0x10];
 

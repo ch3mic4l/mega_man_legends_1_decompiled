@@ -117,3 +117,6 @@ Stg_facing_actor_init = 0x80107858; // type:func
 Stg_facing_actor_select_request = 0x80107A68; // type:func
 Stg_route_actor_check_links = 0x80107668; // type:func
 Stg_circle_around_start_point = 0x80107B44; // type:func
+St12_request_3_and_switch_to_linked_pair = 0x80100A84; // type:func
+St12_request_4_and_enable_linked_trio = 0x80100BF8; // type:func
+St12_set_request_4_linked_trio_states = 0x80100C7C; // type:func

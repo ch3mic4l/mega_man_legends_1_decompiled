@@ -38,7 +38,7 @@ extern u8 D_8008A310[];
 extern u8 D_800A3B40[];
 extern s8 D_800B56E0;
 extern s16 Shl07_attraction_speeds[];
-s32 func_8004B5CC(StgPos *dst, StgPos *src, s32 arg2, void *arg3);
+s32 Contact_move_effect(StgPos *dst, StgPos *src, s32 arg2, void *arg3);
 
 /* Per frame: f0B++. owner = the PL_WORK func_80036294(f0C) returns; owner_pos = its pos; radius =
  * func_80037634(D_800B51B0, 7); speed = Shl07_attraction_speeds[D_800B56E0]. Loops over the 0x40 entries of
@@ -46,7 +46,7 @@ s32 func_8004B5CC(StgPos *dst, StgPos *src, s32 arg2, void *arg3);
  * and f08 < 5, it skips the entry unless each axis of owner_pos - f38 lies in -radius..radius and the squared
  * distance is below radius * radius. For an entry that passes: dir = the normalised (owner_pos - f38)
  * (VectorNormalS); with speed > 0, f38.x and f38.z move by (dir * speed) >> 12 and f38 is then run
- * through func_8004B5CC(&cur, &old, 1, D_8008A310 + f0A * 0xC); with speed <= 0, f38 is set to
+ * through Contact_move_effect(&cur, &old, 1, D_8008A310 + f0A * 0xC); with speed <= 0, f38 is set to
  * owner_pos minus ((rand() & 0x1F) - 0x10) times dir >> 12 on x and z, y = owner_pos.y - 0x8C,
  * and the loop stops. After the loop: when owner->f170 == 7, the halfword at owner+0x532 is tested; if
  * it is 0, func_8001A008(0x12C, 0, 0) and then falls to func_80031930(rec); otherwise it is
@@ -101,7 +101,7 @@ void Shl07_attract_effects(StgRec *rec) {
                     effect->f38.x = effect->f38.x + ((dir.x * speed) >> 12);
                     effect->f38.z = effect->f38.z + ((dir.z * speed) >> 12);
                     moved_pos = effect->f38;
-                    func_8004B5CC(&moved_pos, &prev_pos, 1, D_8008A310 + effect->f0A * 0xC);
+                    Contact_move_effect(&moved_pos, &prev_pos, 1, D_8008A310 + effect->f0A * 0xC);
                     effect->f38.x = moved_pos.x;
                     effect->f38.y = moved_pos.y;
                     effect->f38.z = moved_pos.z;

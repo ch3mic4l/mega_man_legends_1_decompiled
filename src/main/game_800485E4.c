@@ -320,7 +320,7 @@ s32 Map_tile_by_index(s32 cell) {
 
 /* Convert X and Z to tile coordinates relative to the stage rectangle.
  * Return its row-major tile value or zero outside the rectangle. */
-s32 func_80048D08(s32 rectangle, s16 *position) {
+s32 Map_tile_in_stage_rect(s32 rectangle, s16 *position) {
     s32 rect_offset = (u32)rectangle << 3;
     u32 width = STAGE_RECT_W(rect_offset);
     u32 column = ((position[0] + 0x8000) >> 9) - STAGE_RECT_X(rect_offset);
@@ -689,19 +689,19 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80049470);
 
 s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 arg3);
 
-/* The wall probe of the record: Map_wall_probe for the position at +0x14, the vector whose address is stored at +0x78 (0 = none, which PS1_P keeps),
- * the direction ((+0x56 - ceiling + 0x200) >> 10) & 3 and the byte at +1, where the ceiling is the halfword +0x116 unless func_8002FE74 of that
- * byte is non-zero (then 0). */
-s32 func_8004976C(u8 *rec) {
-    s32 ceil;
+/* Probe along the actor's heading rounded to a quadrant.
+ * For class zero, subtract the heading offset before rounding.
+ * The probe uses the actor's position and optional vector. */
+s32 Map_wall_probe_actor(u8 *rec) {
+    s32 heading_offset;
 
-    if (func_8002FE74(rec[1]) != 0) {
-        ceil = 0;
+    if (func_8002FE74(rec[1]) != 0) { /* PS1-layout: class byte at +1. */
+        heading_offset = 0;
     } else {
-        ceil = *(s16 *)(rec + 0x116);
+        heading_offset = *(s16 *)(rec + 0x116); /* PS1-layout: signed heading offset at +0x116. */
     }
-    /* PS1-layout: the record's position +0x14, probe vector address +0x78 and heading +0x56 */
-    return Map_wall_probe(rec + 0x14, PS1_P(s32, *(u32 *)(rec + 0x78)), ((*(s16 *)(rec + 0x56) - ceil + 0x200) >> 10) & 3, rec[1]);
+    /* PS1-layout: actor position +0x14, vector address +0x78, heading +0x56 and class byte +1. */
+    return Map_wall_probe(rec + 0x14, PS1_P(s32, *(u32 *)(rec + 0x78)), ((*(s16 *)(rec + 0x56) - heading_offset + 0x200) >> 10) & 3, rec[1]);
 }
 
 #ifdef NON_MATCHING
@@ -1267,7 +1267,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004AC8C);
 /* Use the two flag pairs to reflect a 12-bit heading about its axes.
  * Within each pair, the lower flag selects one side and takes priority.
  * Return 1 if either pair was enabled. */
-s32 func_8004AE88(u16 *angle, s32 flags) {
+s32 Map_reflect_collision_heading(u16 *angle, s32 flags) {
     s32 heading = *angle & 0xFFF;
     s32 reflect_enabled = 0;
 
@@ -1545,7 +1545,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004B414);
 /* Load the effect's collision bounds and test its move against the stage.
  * Copy the corrected axes from scratchpad on a hit. A negative result
  * restores the previous position. */
-s32 func_8004B5CC(StgPos *position, StgPos *previous_pos, s32 mode, void *bounds) {
+s32 Contact_move_effect(StgPos *position, StgPos *previous_pos, s32 mode, void *bounds) {
     s32 hit;
 
     func_8004B3C0((Vec3i *)bounds);
@@ -2759,7 +2759,7 @@ s32 Map_wall_probe_step_z(s16 *arg0);
 s32 Map_wall_probe_step_y(s16 *arg0);
 s32 func_80050A24(s16 *arg0);
 s32 func_80050A90(s16 *arg0);
-s32 func_80050B68(s16 *arg0);
+s32 Map_wall_has_y_move(s16 *move);
 void func_80050B74(s16 *arg0);
 void func_80050BB4(s16 *arg0);
 s32 func_80050BF4(s16 *arg0);
@@ -2768,7 +2768,7 @@ s32 func_80050BF4(s16 *arg0);
 
 /* The contact move of the position pos (halfwords x y z) against the edges S+0xF0..0xFC from the working position S+0xC0..: edge_delta[0] = (S+0xD0 >= 0 ? S+0xF0 : S+0xF8) - S+0xC0, edge_delta[2] =
  * (S+0xD4 >= 0 ? S+0xF4 : S+0xFC) - S+0xC4, edge_delta[1] = (S+0xD2 >= 0 or flags bit 1 ? S+0xF2 : S+0xFA) - S+0xC2 (16 bits). Three probes on edge_delta: probe_x = flags bit 0x10 ? func_80050A24 :
- * Map_wall_probe_step_x (x), probe_z = bit 0x20 ? func_80050A90 : Map_wall_probe_step_z (z), probe_y = bit 0x40 ? func_80050B68 : Map_wall_probe_step_y & flags (y). None set: Map_edge_move_nearer(pos, pos2, flags).
+ * Map_wall_probe_step_x (x), probe_z = bit 0x20 ? func_80050A90 : Map_wall_probe_step_z (z), probe_y = bit 0x40 ? Map_wall_has_y_move : Map_wall_probe_step_y & flags (y). None set: Map_edge_move_nearer(pos, pos2, flags).
  * probe_x clear: with probe_z and no probe_y, or with probe_z, probe_y and |edge_delta[2]| < |edge_delta[1]|, the z move (pos[2] += edge_delta[2], S+0x110 = -edge_delta[2], func_80050BB4); else the y move (pos[1] += edge_delta[1], S+0x102 = -edge_delta[1],
  * result func_80050BF4(edge_delta)). probe_x set, probe_z clear: with probe_y and |edge_delta[0]| >= |edge_delta[1]| the y move, else the x move (pos[0] += edge_delta[0], S+0x10C = -edge_delta[0], func_80050B74). Both set: with probe_y and
  * |edge_delta[1]| below both |edge_delta[0]| and |edge_delta[2]| the y move (S+0x102 only when flags bit 1 is clear); else |edge_delta[0]| < |edge_delta[2]| the x move (also S+0x100 = -edge_delta[0]) or the z move (also S+0x104 =
@@ -2802,7 +2802,7 @@ s32 Map_edge_move(s16 *pos, s16 *pos2, s32 flags) {
         probe_z = Map_wall_probe_step_z(edge_delta);
     }
     if (flags & 0x40) {
-        probe_y = func_80050B68(edge_delta);
+        probe_y = Map_wall_has_y_move(edge_delta);
     } else {
         probe_y = Map_wall_probe_step_y(edge_delta) & flags;
     }
@@ -3380,8 +3380,9 @@ s32 func_80050AFC(s16 *move) {
     return result;
 }
 
-/* Y-move test: nonzero when move[1] is not zero. */
-s32 func_80050B68(s16 *move) {
+/* With mask 0x40, Map_edge_move uses the vertical delta alone to decide
+ * whether a Y move is available. */
+s32 Map_wall_has_y_move(s16 *move) {
     return move[1] != 0;
 }
 
@@ -4113,7 +4114,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051BE4);
 /* The contact test of the target actor record against the object (both PS1 addresses; the records are accessed at raw byte offsets, PS1-layout). The probe Contact_probe_floor first says
  * whether the target (at its 16.16 position +0x1C..) touches the object. Without a contact (0): a target that is held (+0x76 set by this object, +0xC0 = obj2) is released by moving it
  * along the object's displacement (+0x44..+0x48), turned by the relative angles (the target's own +0x114.. when it is class zero) through func_800301A8; the result is 0x4000. With a
- * contact: both position vectors and the working vectors (func_800536B0) are set up, Contact_carry_position and Contact_push_out move the position (cur, written back to +0x1C/+0x24); a positive
+ * contact: both position vectors and the working vectors (Contact_read_part_positions) are set up, Contact_carry_position and Contact_push_out move the position (cur, written back to +0x1C/+0x24); a positive
  * result tests the three axis gaps (the saved-to-current distance against the probe's gap less 0x80000), and when one passes, a class-zero target (+1) with no hold byte (scratchpad
  * +0xF7) adds val into +0x188 and takes the direction of the object from it (+0x71 = 0x80 | (((obj.ang - target.ang + ceiling) & 0xFFF) + 0x200 >> 10 & 3) + 1); a scratchpad mode
  * byte (+0xF6) of 0 with a hold byte (+0xF7) sets the hold (+0x74 = 0, +0xC0 = obj2, +0x76). A negative result returns 0 with nothing else written. Then the probe runs again: with a
@@ -4143,7 +4144,7 @@ s32 Contact_test_object(u32 obj, u32 target, u32 obj2, s32 part_index, u32 val, 
     u32 flip;
     s32 result;
 
-    func_800536B0(PS1_A(object_rec), object_pos, object_prev, part_index);
+    Contact_read_part_positions(PS1_A(object_rec), object_pos, object_prev, part_index);
     vec = *(u32 *)(target_rec + 0x78); /* PS1-layout */
     func_8004B3C0(vec != 0 ? PS1_P(Vec3i, vec) : NULL);
     flip = (func_8002FE74(target_rec[1]) == 0) << 15; /* PS1-layout */
@@ -4398,7 +4399,7 @@ s32 Contact_move_target(u32 object, u32 target, s32 part_index, s32 probe_mode) 
     s32 result;
     u32 flip;
 
-    func_800536B0(object, object_pos, object_prev, part_index);
+    Contact_read_part_positions(object, object_pos, object_prev, part_index);
     result = 0;
     func_8004B3C0(PS1_P(Vec3i, *(u32 *)(target_rec + 0x78))); /* PS1-layout */
     flip = (func_8002FE74(*(u8 *)(target_rec + 1)) == 0) << 0xF; /* PS1-layout */
@@ -4633,7 +4634,7 @@ void func_80053158(u8 *actor, u8 *carrier) {
 
 /* Carries the actor's saved position and yaw with the contacted object.
  * Actor_frame_update uses the saved pose in action 3. */
-void func_8005331C(u8 *actor, u8 *carrier) {
+void Contact_carry_actor_saved_pose(u8 *actor, u8 *carrier) {
     /* PS1-layout: actor and carrier are raw records; actor +0x428 (fixed-point position), +0x438 (position), +0x442 (angle); carrier +0x1C, +0x34 (vectors), +0x54..+0x60 (angles) */
     MATRIX rotation;
     VECTOR saved_pos;
@@ -4658,9 +4659,9 @@ void func_8005331C(u8 *actor, u8 *carrier) {
             RotMatrixYXZ(&turn, &rotation);
             func_800301A8(&rotation, &saved_pos, &carrier_prev);
         }
-        *(s32 *)(actor + 0x428) = saved_pos.vx + carrier_pos.vx - carrier_prev.vx; /* PS1-layout */
-        *(s32 *)(actor + 0x42C) = saved_pos.vy + carrier_pos.vy - carrier_prev.vy; /* PS1-layout */
-        *(s32 *)(actor + 0x430) = saved_pos.vz + carrier_pos.vz - carrier_prev.vz; /* PS1-layout */
+        *(s32 *)(actor + 0x428) = (u32)saved_pos.vx + carrier_pos.vx - carrier_prev.vx; /* PS1-layout */
+        *(s32 *)(actor + 0x42C) = (u32)saved_pos.vy + carrier_pos.vy - carrier_prev.vy; /* PS1-layout */
+        *(s32 *)(actor + 0x430) = (u32)saved_pos.vz + carrier_pos.vz - carrier_prev.vz; /* PS1-layout */
         func_80030150(((PlSavedMotionArr *)actor)->savedFix.values, ((PlSavedMotionArr *)actor)->savedPos.values);
         *(u16 *)(actor + 0x442) += *(u16 *)(carrier + 0x56) - *(u16 *)(carrier + 0x5E); /* PS1-layout */
     }
@@ -4703,11 +4704,11 @@ void Contact_carry_position(u32 object, u32 target, s32 *object_pos, s32 *object
     }
 }
 
-/* Contact tests use the object's current and previous positions for
- * a negative part index. Otherwise read the indexed part into the high
- * halfwords and add its displacement from the object to the previous XYZ.
- * The part path writes only three words to each output. */
-void func_800536B0(u32 object_addr, s32 *current_pos, s32 *previous_pos, s32 part_index) {
+/* Read the object's current and previous four-word positions for a negative index.
+ * A nonnegative index reads three part coordinates into the upper halfwords.
+ * Add the part's offset from the object's current XYZ to its previous XYZ,
+ * using word wraparound as in the original subu and addu. */
+void Contact_read_part_positions(u32 object_addr, s32 *current_pos, s32 *previous_pos, s32 part_index) {
     u8 *object = PS1_P(u8, object_addr);
     u8 *part_base;
 
@@ -4720,9 +4721,9 @@ void func_800536B0(u32 object_addr, s32 *current_pos, s32 *previous_pos, s32 par
     current_pos[0] = (u32)*(s16 *)(part_base + 0x180) << 16; /* PS1-layout */
     current_pos[1] = (u32)*(s16 *)(part_base + 0x182) << 16; /* PS1-layout */
     current_pos[2] = (u32)*(s16 *)(part_base + 0x184) << 16; /* PS1-layout */
-    previous_pos[0] = *(s32 *)(object + 0x34) + (current_pos[0] - *(s32 *)(object + 0x1C)); /* PS1-layout */
-    previous_pos[1] = *(s32 *)(object + 0x38) + (current_pos[1] - *(s32 *)(object + 0x20)); /* PS1-layout */
-    previous_pos[2] = *(s32 *)(object + 0x3C) + (current_pos[2] - *(s32 *)(object + 0x24)); /* PS1-layout */
+    previous_pos[0] = *(u32 *)(object + 0x34) + ((u32)current_pos[0] - *(u32 *)(object + 0x1C)); /* PS1-layout */
+    previous_pos[1] = *(u32 *)(object + 0x38) + ((u32)current_pos[1] - *(u32 *)(object + 0x20)); /* PS1-layout */
+    previous_pos[2] = *(u32 *)(object + 0x3C) + ((u32)current_pos[2] - *(u32 *)(object + 0x24)); /* PS1-layout */
 }
 
 extern MojiSlot Moji_work[]; /* unsized: absolute addressing */
@@ -5714,7 +5715,7 @@ extern u8 D_80097F60[]; /* unsized: its address is an argument */
 
 /* A MojiCmdFn, the "wait for a button" command: on the first entry (flag 0x1000000) the counter (+4) is 10; flag 0x10000000 is set; the counter runs down by 1 a call;
  * when spent, with flag 0x40000 or a button of the mask 0xF000 in the pad word at +0xB8: D_80098A58 gets 0x80000, the flag 0x1000000 is cleared and the parse position steps by 1;
- * otherwise, if the low nibble of D_80098960 is under 8, D_800987D4 is cleared and func_8001FE38 gets the window's origin (x and y less 4, 12-pixel cells
+ * otherwise, if the low nibble of D_80098960 is under 8, D_800987D4 is cleared and Debug_text_append gets the window's origin (x and y less 4, 12-pixel cells
  * added) packed as x | (y << 9) and D_80097F60. Returns 0. */
 s32 Moji_cmd_9F_wait_button(MojiSlot *slot) {
     if (!(slot->flags & 0x1000000)) {
@@ -5726,7 +5727,7 @@ s32 Moji_cmd_9F_wait_button(MojiSlot *slot) {
         if (!(slot->flags & 0x40000) && !(slot->pad.h.hB8 & 0xF000)) {
             if ((D_80098960 & 0xF) < 8U) {
                 D_800987D4[0] = 0;
-                func_8001FE38(((s16)slot->x + slot->wcells * 0xC - 4) | (((s16)slot->y + slot->hcells * 0xC - 4) << 9), D_80097F60);
+                Debug_text_append(((s16)slot->x + slot->wcells * 0xC - 4) | (((s16)slot->y + slot->hcells * 0xC - 4) << 9), D_80097F60);
             }
         } else {
             D_80098A58 |= 0x80000;
@@ -9306,9 +9307,10 @@ void Hud_draw_stage_health_bar(u8 *row) {
     func_8005D298(D_8008D750 + 0x28, (s16)x, draw_y, (u16)((D_8008D782[0] << 8) | bar_width));
 }
 
-/* Draws the 2D sprite record `rec` as a textured quad (POLY_FT4) at offset (x, y), linked into layer 2 of the display buffer's table. The
- * record holds the colour/code word (+0), the offset (s16 at +4, +6), the texture size (s16 at +8, +0xA), the (u, v, clut) word (+0xC) and
- * the texture page (u16 at +0x12). `size` (low half: width, high byte of it: height) overrides the on-screen size; 0 keeps the texture size. */
+/* Draws the 20-byte sprite record as a textured quad at (x, y) plus the record's offsets.
+ * The low byte of size overrides the screen width, and bits 8–15 override the height.
+ * If both bytes are zero, use the record's dimensions. Texture coordinates always use
+ * the record's dimensions. Links the quad into the display buffer's ordering table. */
 void func_8005D298(u8 *rec, s32 x, s32 y, u32 size) {
     s32 offx = *(s16 *)(rec + 4); /* PS1-layout */
     s32 offy = *(s16 *)(rec + 6);
@@ -9586,7 +9588,7 @@ void func_8005D87C(void) {
     D_800BBE48[0] = 0;
 }
 
-extern s16 D_800BBD94[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s16 Player_invulnerability_timer[]; /* one halfword; [] preserves absolute addressing */
 extern u8 D_800BBD82[], D_800BBD83[]; /* extents unknown; incomplete arrays preserve absolute addressing */
 extern s16 D_800BBD90[];
 
@@ -9596,7 +9598,7 @@ extern s16 D_800BBD90[];
 s32 Hud_check_or_open_life_gauge(s32 request_open) {
     u32 gauge_state;
 
-    if (D_800BBD94[0] > 0) {
+    if (Player_invulnerability_timer[0] > 0) {
         return 0;
     }
     gauge_state = D_800BBD85[0];
@@ -9616,7 +9618,7 @@ s32 Hud_check_or_open_life_gauge(s32 request_open) {
 /* Returns the life gauge close inhibit once the cooldown has elapsed.
  * Player_hit_react uses it as a second check before applying damage. */
 s32 Hud_test_inhibit_after_cooldown(void) {
-    if (D_800BBD94[0] > 0) {
+    if (Player_invulnerability_timer[0] > 0) {
         return 0;
     }
     return D_800BBD87[0];
@@ -9646,7 +9648,7 @@ void func_8005D97C(void) {
 /* Opens the life gauge and sets its close inhibit once cooldown expires.
  * Player_hit_react uses this for a depleted gauge or a forced reaction. */
 void Hud_hold_life_gauge_open(void) {
-    if (D_800BBD94[0] <= 0) {
+    if (Player_invulnerability_timer[0] <= 0) {
         D_800BBD87[0] = 1;
         Hud_life_gauge_open();
     }
@@ -10287,29 +10289,30 @@ void Map_backdrop_draw(RectU16 *unused) {
     }
 }
 
-extern s16 D_800BBD96[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s16 Player_camouflage_timer[]; /* one halfword; [] preserves absolute addressing */
 
 /* START installs this countdown when temporary invulnerability is accepted.
  * Hud_step decrements it while positive. The hit gate uses the remaining time. */
 void Player_set_invulnerability_timer(s16 ticks) {
-    D_800BBD94[0] = ticks;
+    Player_invulnerability_timer[0] = ticks;
 }
 
 /* START installs this countdown when the camouflage barrier is accepted.
  * Hud_step decrements it while positive. Rendering and the chase check read it. */
 void Player_set_camouflage_timer(s16 ticks) {
-    D_800BBD96[0] = ticks;
+    Player_camouflage_timer[0] = ticks;
 }
 
-/* Returns the halfword D_800BBD94, sign-extended by lh. Its caller uses the full result directly. */
-s32 func_8005EBC4(void) {
-    return D_800BBD94[0];
+/* Read the signed invulnerability countdown set by START and decremented by
+ * Hud_step. Player_draw_prepare uses it to time the flashing tint. */
+s32 Player_get_invulnerability_timer(void) {
+    return Player_invulnerability_timer[0];
 }
 
-/* Returns the halfword D_800BBD96, sign-extended by the lh. Returned as s32: the callers in the asm use v0 as it comes, and an s16 return makes
- * cc1 sign-extend it again in each C caller. */
-s32 func_8005EBD4(void) {
-    return D_800BBD96[0];
+/* Read the signed camouflage countdown set by START and decremented by
+ * Hud_step. Drawing uses the remaining time and chase uses its sign. */
+s32 Player_get_camouflage_timer(void) {
+    return Player_camouflage_timer[0];
 }
 
 extern u8 D_800A38F8[];

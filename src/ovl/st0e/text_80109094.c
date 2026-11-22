@@ -1062,7 +1062,7 @@ void func_8010B1A8(StgFx *h) {
 }
 
 /* Initialises a record: clears the halfwords at +0x30..+0x34, sets bits 1-2 of f00, calls func_8002F9C4 with &f03, sets f08 = 1,
- * f40 = 0x2C808080, f0D = 0x28, f09 = 0, f0E = 0x78, then calls func_8003AC9C(func_80048D08(2, pos), key) with a fixed position and
+ * f40 = 0x2C808080, f0D = 0x28, f09 = 0, f0E = 0x78, then calls func_8003AC9C(Map_tile_in_stage_rect(2, pos), key) with a fixed position and
  * key chosen by f0C (0: key 0x61302, otherwise 0x61402). */
 void func_8010B21C(StgRec *rec) {
     s16 spawn_pos[3];
@@ -1081,12 +1081,12 @@ void func_8010B21C(StgRec *rec) {
         spawn_pos[0] = -0x900;
         spawn_pos[1] = -0x12B;
         spawn_pos[2] = -0x2300;
-        func_8003AC9C(func_80048D08(2, spawn_pos), 0x61302);
+        func_8003AC9C(Map_tile_in_stage_rect(2, spawn_pos), 0x61302);
     } else {
         spawn_pos[0] = -0x1700;
         spawn_pos[1] = -0x2AB;
         spawn_pos[2] = -0x2300;
-        func_8003AC9C(func_80048D08(2, spawn_pos), 0x61402);
+        func_8003AC9C(Map_tile_in_stage_rect(2, spawn_pos), 0x61402);
     }
 }
 
@@ -1098,7 +1098,7 @@ void Stg_player_contact_state_run(StgRec *obj) {
 
 /* Stg_player_contact: contact test of a stage object (obj) with the player, a mode handler reached through the overlay's handler table. When the object's
  * position (+0x38) is within 0x384 of Player_work +0x14 (func_800302E4), the position in 16.16 is tested with func_80031DCC (arguments: the position,
- * the halfword +0x32 plus 0x400, 0x100, Player_work +0x1C, D_800B5206 and 0x800); on a hit the byte f09 becomes 1, an effect is started with func_8003AC9C(func_80048D08(2, offset), key) at a side offset chosen by
+ * the halfword +0x32 plus 0x400, 0x100, Player_work +0x1C, D_800B5206 and 0x800); on a hit the byte f09 becomes 1, an effect is started with func_8003AC9C(Map_tile_in_stage_rect(2, offset), key) at a side offset chosen by
  * f0C (0: key 0x60302, otherwise 0x60402) and the sound 0x175 plays at the object's position. */
 void Stg_player_contact(StgRec *obj) {
     s32 obj_pos16[3];
@@ -1115,12 +1115,12 @@ void Stg_player_contact(StgRec *obj) {
                 fx_offset[0] = -0x900;
                 fx_offset[1] = -0x12B;
                 fx_offset[2] = -0x2300;
-                func_8003AC9C(func_80048D08(2, fx_offset), 0x60302);
+                func_8003AC9C(Map_tile_in_stage_rect(2, fx_offset), 0x60302);
             } else {
                 fx_offset[0] = -0x1700;
                 fx_offset[1] = -0x2AB;
                 fx_offset[2] = -0x2300;
-                func_8003AC9C(func_80048D08(2, fx_offset), 0x60402);
+                func_8003AC9C(Map_tile_in_stage_rect(2, fx_offset), 0x60402);
             }
             func_8001A050(0x175, &obj->f38);
         }
@@ -1640,7 +1640,7 @@ void Stg_step_flagged_model_effect(StgRec *record) {
             rotation.vx = -0x2100;
             rotation.vy = -0xC81;
             rotation.vz = 0x1500;
-            func_8003AC9C(func_80048D08(0, (s16 *)&rotation), 0x71202);
+            func_8003AC9C(Map_tile_in_stage_rect(0, (s16 *)&rotation), 0x71202);
             record->f34 = 0;
         }
         if (Sce_flag_test(0x606) != 0) {
@@ -1702,7 +1702,7 @@ void Stg_step_flagged_model_effect(StgRec *record) {
             rotation.vx = -0x2100;
             rotation.vy = -0xC81;
             rotation.vz = 0x1500;
-            func_8003AC9C(func_80048D08(0, (s16 *)&rotation), 0x70202);
+            func_8003AC9C(Map_tile_in_stage_rect(0, (s16 *)&rotation), 0x70202);
         }
     }
     if (player->pos.x >= -0x211F) {

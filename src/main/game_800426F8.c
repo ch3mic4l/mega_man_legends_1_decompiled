@@ -51,7 +51,7 @@ void Weapon_step_special_attack(u8 *actor) {
         if (!(actor[0x174] & 4)) { /* PS1-layout */
             Actor_anim_start(actor, actor[0xAC] /* PS1-layout */, D_80089A84[weapon_row * 12]);
         }
-        animation = func_80042458(actor);
+        animation = Weapon_select_special_attack_animation(actor);
         actor[0x104] = animation; /* PS1-layout */
         Actor_anim_select(actor, actor[0x174] & 3, (u8)animation, D_80089A84[weapon_row * 12]); /* PS1-layout */
         actor[0x178] += 1; /* PS1-layout */
@@ -304,7 +304,7 @@ void Weapon_step_normal_attack(u8 *actor) {
         if (!(actor[0x174] & 4)) { /* PS1-layout */
             Actor_anim_start(actor, actor[0xAC] /* PS1-layout */, D_80089A84[weapon_row * 12]);
         }
-        animation = func_800423DC(actor);
+        animation = Weapon_select_normal_attack_animation(actor);
         actor[0x104] = animation; /* PS1-layout */
         Actor_anim_select(actor, actor[0x174] & 3, (u8)animation, D_80089A84[weapon_row * 12]); /* PS1-layout */
         actor[0x178] += 1; /* PS1-layout */
@@ -408,12 +408,14 @@ extern s32 D_800C1B5C[]; /* inside Game_work (+0x4C) */
  * at that player's maximum. The HUD reads slot 0's life at the same offset.
  * A negative amount in slot 0 also increases the running loss total. */
 void func_80043340(s32 amount, s32 player_slot) {
-    u8 *player = D_800B51B0 + player_slot * 0x5F4; /* PS1-layout: the player records are 0x5F4 apart */
-    u32 life = *(u16 *)(player + 0x6E) + amount; /* PS1-layout: PL_WORK.life at +0x6E, read unsigned */
+    PL_WORK *player = (PL_WORK *)(D_800B51B0 + player_slot * 0x5F4); /* PS1-layout: the player records are 0x5F4 apart */
+    u32 life = (u16)player->life + amount;
+    s16 max_life; /* Keep the signed cap for the halfword store. Widening changes 13 linked lines. */
 
-    *(u16 *)(player + 0x6E) = life; /* PS1-layout: write PL_WORK.life at +0x6E */
-    if ((s16)life > ((PL_WORK *)player)->fB0) {
-        *(u16 *)(player + 0x6E) = ((PL_WORK *)player)->fB0; /* PS1-layout: the same halfword */
+    player->life = life;
+    max_life = player->fB0;
+    if ((s16)life > max_life) {
+        player->life = max_life;
     }
     if (amount < 0 && player_slot == 0) {
         D_800C1B5C[0] -= amount;
@@ -553,11 +555,11 @@ extern u8 D_80097DA0[];
 void func_80043DF8(u8 *rec, MATRIX *m);
 void func_80043E78(u8 *);
 
-/* Initialises a 0x2E-code (textured quad) effect record, PS1-layout (byte offsets): flag bits |= 0x2A / 0x20, the unit vector (0, 0, -0x1000) turned by the yaw
- * (func_80039B80, the record's +0x64 & 0xFFF) scaled by D_80097DD4[player +0x4FE] / 16 into the velocity +0x44..+0x48, the colour words +0x88 / +0x8C
- * (+0x88 then replaced by D_80097DAC[player +0x4FC]), the position +0x14 (halfwords of +0x1C..+0x26) and its copies, the frame (+0x1A / +0x32 = 0x6208 when +0xA
- * is set, else 0x4208), then func_80043E78 and the sound 0x9A at +0x14. The copy of the 8-byte vector `sv` to +0xA4 takes the stack residue of its pad
- * halfword to +0xAA (as the original does). */
+/* Set up the homing projectile before its first steering step.
+ * Turn the forward vector by the launch angles and scale it by weapon speed.
+ * Copy the spawn position and select the textured quad's color and frame.
+ * Update near-object tracking, queue contact and play the launch sound. */
+/* PS1-layout: the eight-byte copy at +0xA4 also carries the original stack pad. */
 void func_800437F8(u8 *rec) {
     SVECTOR sv;
     VECTOR v;

@@ -8,23 +8,23 @@
  *   - R+0x449 (signed byte) zero: R+0x110 (signed) zero: R+6 |= 3 then Player_hit_react(R) (asm); positive: R+0x111 is decremented and stored; negative result:
  *     R+0x71 = 0, R+0x110 = 0, R+6 |= 3; else bit 1 of the new value set: R+6 &= 0xFD, clear: R+6 |= 3; R+0x110 negative: R+6 |= 3; R+0x449 nonzero: R+6 |= 3;
  *   - the word R+0x188 = 0, then R+0x174 (signed) & 0xC0: 0x80 Weapon_dispatch_normal(R), another nonzero value Weapon_dispatch_special(R) (both are stand-ins of the test: asm stubs until m7-userpath23 / m7-userpath29);
- *   - unless R+0xBD (signed) has bit 7: the word D_80089FF8[R+9] called with R, then (R+9 loaded again) D_80089FA4[R+9] called with R;
+ *   - unless R+0xBD (signed) has bit 7: the word Actor_action_first_handlers[R+9] called with R, then (R+9 loaded again) Actor_action_second_handlers[R+9] called with R;
  *   - func_8004B414(R) (the position update, real); with R+0x74 (signed) = 1 and the result's bit 0x2000 and R+9 in 7..8 and R+0xA below 4: Actor_anim_request(R, 0x15,
  *     0, 1), R+0xA = 4, halfwords R+0x46 and R+0x4E = 0; last func_80051BAC(R) (the list, real).
  *
- * The two handler tables, as the game has them (D_80089FF8 before, D_80089FA4 after the collision update, 21 entries each). Of the 42 words, the before table's entries 5, 7, 8
- * (the same function), 9, 10, 12 and 15..20 are production C (func_8003FFA8, func_800400B8, func_80040130, func_80040138, func_80040170, func_80040294.. func_800402BC);
+ * The two handler tables in dispatch order (Actor_action_first_handlers, then Actor_action_second_handlers, 21 entries each). Of the 42 words, the before table's entries 5, 7, 8
+ * (the same function), 9, 10, 12 and 15..20 are production C (func_8003FFA8, Actor_action_choose_jump_followup, func_80040130, func_80040138, func_80040170, func_80040294.. func_800402BC);
  * the other 9 of the before table (0..4, 6, 11, 13, 14) and ALL 21 of the after table are still asm and are not run by the PC build. Two table modes:
  *   PRODUCTION (the rows and random cases marked `prod`, and half of the random cases): the 42 words hold the game's own addresses; the production C handlers run for real,
- *     func_800400B8 (entries 7 and 8) included; each asm handler's address is bound to a labelled stand-in (`st_N`, the table `st_addr`) that only logs "x<index>" (before
+ *     Actor_action_choose_jump_followup (entries 7 and 8) included; each asm handler's address is bound to a labelled stand-in (`st_N`, the table `st_addr`) that only logs "x<index>" (before
  *     table) or "y<index>" (after table), with no effect on the record: THE EFFECTS OF THE 30 ASM HANDLERS ARE NOT COVERED, only which entry the table read selected.
- *     The three helpers func_800400B8 calls (func_80040818, func_80040710, Actor_try_weapon_request, and behind the last func_80040E00, func_80040E9C, func_800423DC, func_80042458,
- *     Actor_test_pool_room, Actor_anim_request) are production C, run for real: the PRODUCTION rows of action 7 and 8 pin their effects through func_800400B8 with complete literal
- *     images (func_80040710's two answers 1 and its 0; Actor_try_weapon_request's four accepts and refusals, the +0x174 / +0x178 / +0x104 stores of func_80040E9C behind them, the gate of
+ *     The three helpers Actor_action_choose_jump_followup calls (func_80040818, Actor_try_steered_leap, Actor_try_weapon_request, and behind the last Weapon_dispatch_attack_request, Weapon_apply_attack_selection, Weapon_select_normal_attack_animation, Weapon_select_special_attack_animation,
+ *     Actor_test_pool_room, Actor_anim_request) are production C, run for real: the PRODUCTION rows of action 7 and 8 pin their effects through Actor_action_choose_jump_followup with complete literal
+ *     images (Actor_try_steered_leap's two answers 1 and its 0; Actor_try_weapon_request's four accepts and refusals, the +0x174 / +0x178 / +0x104 stores of Weapon_apply_attack_selection behind them, the gate of
  *     Actor_test_pool_room through D_800899E0[0] and the zero row of D_80089A88; each helper's reach shown by a byte it alone changes), and the random cases of these two actions
  *     (a vector block for func_80040818 behind R+0x78, the fields Actor_try_weapon_request reads biased) compare the model and the C over the whole chain. NOT COVERED here: func_80040818's
  *     success path (its wall scene: the rows use its two early answers 0, +0x74 = 0 and the halfword +0x46 not above 0; the random cases never reach it, counted: 0; its own test
- *     src/pc/functest/func_80040818.c pins it), so a func_800400B8 that skipped func_80040818 or ignored its answer 1 is not caught by this test.
+ *     src/pc/functest/func_80040818.c pins it), so an Actor_action_choose_jump_followup that skipped func_80040818 or ignored its answer 1 is not caught by this test.
  *   RECORDER (the older rows, labelled `supplemental dispatch coverage`): all 42 words point at two pairs of recorders of the test (even / odd action), the before one
  *     logs its R+9 and, when R+0x5F0 has bit 0, sets R+9 to R+0x5F1 % 21, so the second table read, which loads R+9 again, takes a different entry. This covers the
  *     dispatch (the byte read twice, the entry by the byte) with changing actions that no production handler provides; it replaces production handlers by test code and says
@@ -70,7 +70,7 @@ s32 func_8004E304(s16 *box, s32 arg1);
 s32 func_8004E490(s16 *box, s32 arg1);
 s32 Map_clip_wall_left_top(s16 *box, s32 arg1);
 void func_8003FFA8(void);
-void func_800400B8(u8 *rec);
+void Actor_action_choose_jump_followup(u8 *rec);
 void func_80040130(void);
 void func_80040138(void);
 void func_80040170(void);
@@ -80,8 +80,8 @@ void func_800402A4(void);
 void func_800402AC(void);
 void func_800402B4(void);
 void func_800402BC(void);
-extern u32 D_80089FA4[21];
-extern u32 D_80089FF8[21];
+extern u32 Actor_action_second_handlers[21];
+extern u32 Actor_action_first_handlers[21];
 extern u32 D_80098898[1];
 
 #define REC 0x00124000u
@@ -108,16 +108,16 @@ extern u32 D_80098898[1];
 
 typedef void RecFn(u8 *rec);
 
-/* the game's own handler addresses, by action byte (the words of D_80089FF8 and D_80089FA4 in the EXE: code addresses only) */
+/* the game's own handler addresses, by action byte (the words of Actor_action_first_handlers and Actor_action_second_handlers in the EXE: code addresses only) */
 static const u32 prod_before[21] = {PS1_KSEG0_BASE + 0x03F5D8u, PS1_KSEG0_BASE + 0x03F7F0u, PS1_KSEG0_BASE + 0x03F97Cu, PS1_KSEG0_BASE + 0x03FDA8u, PS1_KSEG0_BASE + 0x03FE1Cu, PS1_KSEG0_BASE + 0x03FFA8u, PS1_KSEG0_BASE + 0x03FFB0u, PS1_KSEG0_BASE + 0x0400B8u, PS1_KSEG0_BASE + 0x0400B8u, PS1_KSEG0_BASE + 0x040130u, PS1_KSEG0_BASE + 0x040138u,
                                     PS1_KSEG0_BASE + 0x040140u, PS1_KSEG0_BASE + 0x040170u, PS1_KSEG0_BASE + 0x040178u, PS1_KSEG0_BASE + 0x040224u, PS1_KSEG0_BASE + 0x040294u, PS1_KSEG0_BASE + 0x04029Cu, PS1_KSEG0_BASE + 0x0402A4u, PS1_KSEG0_BASE + 0x0402ACu, PS1_KSEG0_BASE + 0x0402B4u, PS1_KSEG0_BASE + 0x0402BCu};
 static const u32 prod_after[21] = {PS1_KSEG0_BASE + 0x03CB20u, PS1_KSEG0_BASE + 0x03CBF8u, PS1_KSEG0_BASE + 0x03CD4Cu, PS1_KSEG0_BASE + 0x03D1E0u, PS1_KSEG0_BASE + 0x03D6DCu, PS1_KSEG0_BASE + 0x03D7D4u, PS1_KSEG0_BASE + 0x03D960u, PS1_KSEG0_BASE + 0x03DA34u, PS1_KSEG0_BASE + 0x03DC5Cu, PS1_KSEG0_BASE + 0x03E224u, PS1_KSEG0_BASE + 0x03E4A8u,
                                    PS1_KSEG0_BASE + 0x03E6B0u, PS1_KSEG0_BASE + 0x03E860u, PS1_KSEG0_BASE + 0x03EB08u, PS1_KSEG0_BASE + 0x03EEC0u, PS1_KSEG0_BASE + 0x03F288u, PS1_KSEG0_BASE + 0x03F3E8u, PS1_KSEG0_BASE + 0x03F498u, PS1_KSEG0_BASE + 0x03F4E8u, PS1_KSEG0_BASE + 0x03F538u, PS1_KSEG0_BASE + 0x03F588u};
 /* the production C functions among the before table's entries (NULL: still asm, bound to a stand-in); the whole after table is asm */
-static void (*const before_c[21])(void) = {NULL, NULL, NULL, NULL, NULL, func_8003FFA8, NULL, (void (*)(void))func_800400B8, (void (*)(void))func_800400B8, func_80040130,
+static void (*const before_c[21])(void) = {NULL, NULL, NULL, NULL, NULL, func_8003FFA8, NULL, (void (*)(void))Actor_action_choose_jump_followup, (void (*)(void))Actor_action_choose_jump_followup, func_80040130,
                                            func_80040138, NULL, func_80040170, NULL, NULL, func_80040294, func_8004029C, func_800402A4, func_800402AC, func_800402B4,
                                            func_800402BC};
-static const char *const before_c_name[21] = {NULL, NULL, NULL, NULL, NULL, "func_8003FFA8", NULL, "func_800400B8", "func_800400B8", "func_80040130", "func_80040138", NULL,
+static const char *const before_c_name[21] = {NULL, NULL, NULL, NULL, NULL, "func_8003FFA8", NULL, "Actor_action_choose_jump_followup", "Actor_action_choose_jump_followup", "func_80040130", "func_80040138", NULL,
                                               "func_80040170", NULL, NULL, "func_80040294", "func_8004029C", "func_800402A4", "func_800402AC", "func_800402B4", "func_800402BC"};
 
 /* The labelled stand-ins of the asm handlers (id 0..8: the before table's entries that are asm, in index order; id 9..29: the after table's 21): only a log line, "x<i>"
@@ -407,10 +407,10 @@ after_flag:
     v0 = (u32)(s32)(s8)r[0xBD]; /* PS1-layout */
     if ((v0 & 0x80u) == 0) {
         v0 = r[9]; /* PS1-layout */
-        t = D_80089FF8[v0]; /* the table index is the byte, the entry a PS1 address */
+        t = Actor_action_first_handlers[v0]; /* the table index is the byte, the entry a PS1 address */
         PS1_FN(RecFn, t)(r);
         v0 = r[9]; /* PS1-layout */
-        t = D_80089FA4[v0];
+        t = Actor_action_second_handlers[v0];
         PS1_FN(RecFn, t)(r);
     } else {
         st->skipped++;
@@ -636,30 +636,30 @@ static const Fx fixtures[] = {
     {.name = "PRODUCTION action 11: func_80040140 is asm (x11 y11)", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 11}}, .expect = {{6, 1, 3}, Z}, .log = "x11 y11", .calls = CALL_DIRECT},
     {.name = "PRODUCTION action 14: Actor_action_check_aim_exit is asm (x14 y14)", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 14}}, .expect = {{6, 1, 3}, Z}, .log = "x14 y14", .calls = CALL_DIRECT},
     {.name = "PRODUCTION action 20: func_800402BC (C), y20", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 20}}, .expect = {{6, 1, 3}, Z}, .log = "y20", .calls = CALL_DIRECT},
-    /* func_800400B8 (entries 7 and 8) through its three helpers, all production C now (func_80040818, func_80040710, Actor_try_weapon_request, the last through the real func_80040E00 /
-     * func_80040E9C / Actor_test_pool_room): each row's expected bytes are derived by hand from the asm (the helpers' own tests pin the details). The tables: D_80089A88's row 0 first byte
-     * is 1 (so s3 = s4 = 1 for the +0x170 / +0x171 bytes 0 and func_80040E00 gets a nonzero third argument; row 1 is 0, a refusal), D_800899E0[0] = the row's `gate` (1: Actor_test_pool_room
+    /* Actor_action_choose_jump_followup (entries 7 and 8) through its three helpers, all production C now (func_80040818, Actor_try_steered_leap, Actor_try_weapon_request, the last through the real Weapon_dispatch_attack_request /
+     * Weapon_apply_attack_selection / Actor_test_pool_room): each row's expected bytes are derived by hand from the asm (the helpers' own tests pin the details). The tables: D_80089A88's row 0 first byte
+     * is 1 (so s3 = s4 = 1 for the +0x170 / +0x171 bytes 0 and Weapon_dispatch_attack_request gets a nonzero third argument; row 1 is 0, a refusal), D_800899E0[0] = the row's `gate` (1: Actor_test_pool_room
      * answers 1 for the mode 0 with empty slots, 0: it answers 0). R+0x176 starts as 0x55 in most rows: Actor_try_weapon_request clears it whenever it is reached, so the byte shows whether it
-     * ran. The request argument of func_800400B8's call is the constant 2, so func_80040E00 only ever sees request 2. Not run: func_80040818's success path (a wall scene; its own
+     * ran. The request argument of Actor_action_choose_jump_followup's call is the constant 2, so Weapon_dispatch_attack_request only ever sees request 2. Not run: func_80040818's success path (a wall scene; its own
      * test pins it), so its two early answers 0 are the only ones used here. */
     {.name = "PRODUCTION action 7: +0x74 = 1 and +0x46 negative: func_80040818 answers 0; +0x112 = 2 skips Actor_try_weapon_request (+0x176 stays)", .prod = 1, .scene = S_EMPTY,
      .init = {B1, {9, 1, 7}, {0x74, 1, 1}, {0x46, 2, 0x8000}, {0x112, 1, 2}, {0x176, 1, 0x55}}, .expect = {{6, 1, 3}, Z}, .log = "y7", .calls = CALL_DIRECT},
-    {.name = "PRODUCTION action 7: +0x74 = 0 (func_80040818 answers 0 at once), +0xA = 0: func_80040710 not consulted, Actor_try_weapon_request runs and clears +0x176", .prod = 1, .scene = S_EMPTY,
+    {.name = "PRODUCTION action 7: +0x74 = 0 (func_80040818 answers 0 at once), +0xA = 0: Actor_try_steered_leap not consulted, Actor_try_weapon_request runs and clears +0x176", .prod = 1, .scene = S_EMPTY,
      .init = {B1, {9, 1, 7}, {0x176, 1, 0x55}}, .expect = {{6, 1, 3}, {0x176, 1, 0}, Z}, .log = "y7", .calls = CALL_DIRECT},
     {.name = "PRODUCTION action 7: +0x74 = 1, +0x46 = 0: func_80040818 answers 0, Actor_try_weapon_request runs", .prod = 1, .scene = S_EMPTY,
      .init = {B1, {9, 1, 7}, {0x74, 1, 1}, {0x176, 1, 0x55}}, .expect = {{6, 1, 3}, {0x176, 1, 0}, Z}, .log = "y7", .calls = CALL_DIRECT},
-    {.name = "PRODUCTION action 8: +0x74 = 0, +0xA = 1: func_80040710 answers 1 (a = b = m = 0: +9 = 9, +0xA = 0), Actor_try_weapon_request skipped; the after table reads 9", .prod = 1, .scene = S_EMPTY,
+    {.name = "PRODUCTION action 8: +0x74 = 0, +0xA = 1: Actor_try_steered_leap answers 1 (a = b = m = 0: +9 = 9, +0xA = 0), Actor_try_weapon_request skipped; the after table reads 9", .prod = 1, .scene = S_EMPTY,
      .init = {B1, {9, 1, 8}, {0xA, 1, 1}, {0x176, 1, 0x55}}, .expect = {{6, 1, 3}, {9, 1, 9}, {0xA, 2, 0}, Z}, .log = "y9", .calls = CALL_DIRECT},
-    {.name = "PRODUCTION action 8: func_80040710's second answer (a = 1, b = 4, +0x11C = 6: m = 4 = b): +9 = 9, +0xA = 0x100", .prod = 1, .scene = S_EMPTY,
+    {.name = "PRODUCTION action 8: Actor_try_steered_leap's second answer (a = 1, b = 4, +0x11C = 6: m = 4 = b): +9 = 9, +0xA = 0x100", .prod = 1, .scene = S_EMPTY,
      .init = {B1, {9, 1, 8}, {0xA, 1, 1}, {0x128, 2, 1}, {0x12A, 2, 4}, {0x11C, 2, 6}, {0x176, 1, 0x55}}, .expect = {{6, 1, 3}, {9, 1, 9}, {0xA, 2, 0x100}, Z}, .log = "y9", .calls = CALL_DIRECT},
-    {.name = "PRODUCTION action 8: func_80040710 answers 0 (a = 1, b = 2, +0x11C = 4: m = 0): +9 kept, Actor_try_weapon_request runs (+0x176 & 3 = 1, +0x4FA not above 0: only the clear)", .prod = 1,
+    {.name = "PRODUCTION action 8: Actor_try_steered_leap answers 0 (a = 1, b = 2, +0x11C = 4: m = 0): +9 kept, Actor_try_weapon_request runs (+0x176 & 3 = 1, +0x4FA not above 0: only the clear)", .prod = 1,
      .scene = S_EMPTY, .init = {B1, {9, 1, 8}, {0xA, 1, 1}, {0x128, 2, 1}, {0x12A, 2, 2}, {0x11C, 2, 4}, {0x176, 1, 0x55}}, .expect = {{6, 1, 3}, {0x176, 1, 0}, Z}, .log = "y8", .calls = CALL_DIRECT},
-    {.name = "PRODUCTION action 8: func_80040710 answers 0 and +0x112 = 2: Actor_try_weapon_request skipped (+0x176 stays)", .prod = 1, .scene = S_EMPTY,
+    {.name = "PRODUCTION action 8: Actor_try_steered_leap answers 0 and +0x112 = 2: Actor_try_weapon_request skipped (+0x176 stays)", .prod = 1, .scene = S_EMPTY,
      .init = {B1, {9, 1, 8}, {0xA, 1, 1}, {0x128, 2, 1}, {0x12A, 2, 2}, {0x11C, 2, 4}, {0x112, 1, 2}, {0x176, 1, 0x55}}, .expect = {{6, 1, 3}, Z}, .log = "y8", .calls = CALL_DIRECT},
-    {.name = "PRODUCTION action 7 through Actor_try_weapon_request (a): +0x177 = 1, +0x13A & +0x11C, +0x175 = 5, func_80040E00(R, 0, 2, 1) -> func_80040E9C(R, 0): +0x174 = 0x86; accept", .prod = 1,
+    {.name = "PRODUCTION action 7 through Actor_try_weapon_request (a): +0x177 = 1, +0x13A & +0x11C, +0x175 = 5, Weapon_dispatch_attack_request(R, 0, 2, 1) -> Weapon_apply_attack_selection(R, 0): +0x174 = 0x86; accept", .prod = 1,
      .scene = S_EMPTY, .init = {B1, {9, 1, 7}, {0x177, 1, 1}, {0x13A, 2, 0x10}, {0x11C, 2, 0x10}, {0x175, 1, 5}, {0x176, 1, 0x57}, {0x178, 2, 0x1234}},
      .expect = {{6, 1, 3}, {0x174, 1, 0x86}, {0x178, 2, 1}, {0x177, 1, 0}, {0x176, 1, 0}, Z}, .log = "y7", .calls = CALL_DIRECT},
-    {.name = "PRODUCTION action 7 through Actor_try_weapon_request (b): +0x177 = 2, +0x13C & +0x11C, +0x175 = 3, Actor_test_pool_room answers 1, func_80040E9C(R, 2): +0x174 = 0x45; accept", .prod = 1,
+    {.name = "PRODUCTION action 7 through Actor_try_weapon_request (b): +0x177 = 2, +0x13C & +0x11C, +0x175 = 3, Actor_test_pool_room answers 1, Weapon_apply_attack_selection(R, 2): +0x174 = 0x45; accept", .prod = 1,
      .scene = S_EMPTY, .gate = 1, .cnt0 = 1, .init = {B1, {9, 1, 7}, {0x177, 1, 2}, {0x13C, 2, 0x20}, {0x11C, 2, 0x20}, {0x175, 1, 3}, {0x176, 1, 0x55}, {0x178, 2, 0x1234}},
      .expect = {{6, 1, 3}, {0x174, 1, 0x45}, {0x178, 2, 1}, {0x177, 1, 0}, {0x176, 1, 0}, Z}, .log = "y7", .calls = CALL_DIRECT},
     {.name = "PRODUCTION action 7 through Actor_try_weapon_request (b), two live slots of the class 0x80 and the limit 3: counter 0 = 2 < 3, Actor_test_pool_room answers 1: accept (+0x174 = 0x45)", .prod = 1,
@@ -671,18 +671,18 @@ static const Fx fixtures[] = {
     {.name = "PRODUCTION action 7 through Actor_try_weapon_request (b) with Actor_test_pool_room answering 0: no accept; (d) fails the same test: only +0x176 cleared", .prod = 1,
      .scene = S_EMPTY, .gate = 0, .cnt0 = 1, .init = {B1, {9, 1, 7}, {0x177, 1, 2}, {0x13C, 2, 0x20}, {0x11C, 2, 0x20}, {0x175, 1, 3}, {0x4FA, 2, 0x100}, {0x176, 1, 0x55}, {0x178, 2, 0x1234}},
      .expect = {{6, 1, 3}, {0x176, 1, 0}, Z}, .log = "y7", .calls = CALL_DIRECT},
-    {.name = "PRODUCTION action 8 through Actor_try_weapon_request (c): +0x13A & +0x11C, +0x4FA > 0, +0x175 = 7, func_80040E00(R, 4, 2, 1) -> func_80040E9C(R, 4): +0x174 = 0x86, +0x104 = 0x62 (mode 8, +0x112 = 3), tail clears", .prod = 1,
+    {.name = "PRODUCTION action 8 through Actor_try_weapon_request (c): +0x13A & +0x11C, +0x4FA > 0, +0x175 = 7, Weapon_dispatch_attack_request(R, 4, 2, 1) -> Weapon_apply_attack_selection(R, 4): +0x174 = 0x86, +0x104 = 0x62 (mode 8, +0x112 = 3), tail clears", .prod = 1,
      .scene = S_EMPTY, .init = {B1, {9, 1, 8}, {0x112, 1, 3}, {0x13A, 2, 8}, {0x11C, 2, 8}, {0x4FA, 2, 0x100}, {0x175, 1, 7}, {0x176, 1, 0x55}, {0x178, 2, 0x1234}, {0x105, 1, 7}, {0x100, 1, 9}},
      .expect = {{6, 1, 3}, {0x176, 1, 0}, {0x174, 1, 0x86}, {0x104, 1, 0x62}, {0x178, 2, 0}, {0x105, 1, 0}, {0x100, 1, 0}, Z}, .log = "y8", .calls = CALL_DIRECT},
-    {.name = "PRODUCTION action 7 through Actor_try_weapon_request (d): +0x13C & +0x11C, +0x4FA > 0, +0x175 = 3, Actor_test_pool_room answers 1, func_80040E00(R, 6, 2, 1) -> func_80040E9C(R, 6): +0x174 = 0x45, +0x104 = 0x40", .prod = 1,
+    {.name = "PRODUCTION action 7 through Actor_try_weapon_request (d): +0x13C & +0x11C, +0x4FA > 0, +0x175 = 3, Actor_test_pool_room answers 1, Weapon_dispatch_attack_request(R, 6, 2, 1) -> Weapon_apply_attack_selection(R, 6): +0x174 = 0x45, +0x104 = 0x40", .prod = 1,
      .scene = S_EMPTY, .gate = 1, .cnt0 = 1, .init = {B1, {9, 1, 7}, {0x112, 1, 1}, {0x13C, 2, 2}, {0x11C, 2, 2}, {0x4FA, 2, 0x100}, {0x175, 1, 3}, {0x176, 1, 0x55}, {0x178, 2, 0x1234}, {0x105, 1, 7}, {0x100, 1, 9}},
      .expect = {{6, 1, 3}, {0x176, 1, 0}, {0x174, 1, 0x45}, {0x104, 1, 0x40}, {0x178, 2, 0}, {0x105, 1, 0}, {0x100, 1, 0}, Z}, .log = "y7", .calls = CALL_DIRECT},
-    {.name = "PRODUCTION action 7 through Actor_try_weapon_request, row 1 of D_80089A88 is 0: func_80040E00 refuses (a), (c): no accept, +0x174 and +0x178 unchanged, +0x176 cleared", .prod = 1,
+    {.name = "PRODUCTION action 7 through Actor_try_weapon_request, row 1 of D_80089A88 is 0: Weapon_dispatch_attack_request refuses (a), (c): no accept, +0x174 and +0x178 unchanged, +0x176 cleared", .prod = 1,
      .scene = S_EMPTY, .init = {B1, {9, 1, 7}, {0x171, 1, 1}, {0x177, 1, 1}, {0x13A, 2, 0x10}, {0x11C, 2, 0x10}, {0x502, 2, 0x100}, {0x175, 1, 5}, {0x176, 1, 0x55}, {0x178, 2, 0x1234}},
      .expect = {{6, 1, 3}, {0x176, 1, 0}, Z}, .log = "y7", .calls = CALL_DIRECT},
     {.name = "PRODUCTION action 7 through Actor_try_weapon_request, +0x174 = 0x40: nothing is tested, +0x176 cleared (and Weapon_dispatch_special runs in the step's first half)", .prod = 1, .scene = S_EMPTY,
      .init = {B1, {9, 1, 7}, {0x174, 1, 0x40}, {0x177, 1, 1}, {0x13A, 2, 0x10}, {0x11C, 2, 0x10}, {0x175, 1, 5}, {0x176, 1, 0x55}}, .expect = {{6, 1, 3}, {0x176, 1, 0}, Z}, .log = "y7", .calls = CALL_DIRECT},
-    {.name = "PRODUCTION sound: action 7 through the production func_800400B8 (+0x46 negative: func_80040818 answers 0), then the floor raise starts Actor_anim_request(0x15)", .prod = 1, .scene = S_FLOOR,
+    {.name = "PRODUCTION sound: action 7 through the production Actor_action_choose_jump_followup (+0x46 negative: func_80040818 answers 0), then the floor raise starts Actor_anim_request(0x15)", .prod = 1, .scene = S_FLOOR,
      .init = {B1, {0x16, 2, 0xFC00}, {0x74, 1, 1}, {9, 1, 7}, {0xA, 1, 3}, {0x46, 2, 0x8000}, {0x4E, 2, 0x2222}},
      .expect = {{6, 1, 3}, {0x16, 2, 0xFC81}, {0x20, 4, 0xFC810000u}, {0xAC, 1, 0x15}, {0xAD, 1, 0xFF}, {0xA, 1, 4}, {0x46, 2, 0}, {0x4E, 2, 0}}, .log = "y7", .calls = CALL_DIRECT},
     {.name = "PRODUCTION sound: action 8", .prod = 1, .scene = S_FLOOR, .init = {B1, {0x16, 2, 0xFC00}, {0x74, 1, 1}, {9, 1, 8}, {0xA, 1, 0}, {0x46, 2, 0x8000}, {0x4E, 2, 0x2222}},
@@ -715,11 +715,11 @@ static void common_setup(int scene, int prod) {
     ps1ram[F5224] = 0;
     for (k = 0; k < 21; k++) {
         if (prod) {
-            D_80089FF8[k] = prod_before[k];
-            D_80089FA4[k] = prod_after[k];
+            Actor_action_first_handlers[k] = prod_before[k];
+            Actor_action_second_handlers[k] = prod_after[k];
         } else {
-            D_80089FF8[k] = k & 1 ? HBO_ADDR : HB_ADDR;
-            D_80089FA4[k] = k & 1 ? HAO_ADDR : HA_ADDR;
+            Actor_action_first_handlers[k] = k & 1 ? HBO_ADDR : HB_ADDR;
+            Actor_action_second_handlers[k] = k & 1 ? HAO_ADDR : HA_ADDR;
         }
     }
     D_80098898[0] = PS1_KSEG0_BASE + QBUF;
@@ -1005,8 +1005,8 @@ static void run_case(void) {
     start.rec[0xBD] = (u8)rng();
     start.rec[0x5F0] = (u8)rng();
     if (prod && (start.rec[9] == 7 || start.rec[9] == 8)) {
-        /* func_800400B8 runs its helpers on this record: a vector block for func_80040818 (random halfwords), and in half of these cases the fields Actor_try_weapon_request reads set so that its
-         * branches, func_80040E00 / func_80040E9C / Actor_test_pool_room behind them, run (the byte rows -1..2 of D_80089A88 and the limit D_800899E0[0] random in 0..2) */
+        /* Actor_action_choose_jump_followup runs its helpers on this record: a vector block for func_80040818 (random halfwords), and in half of these cases the fields Actor_try_weapon_request reads set so that its
+         * branches, Weapon_dispatch_attack_request / Weapon_apply_attack_selection / Actor_test_pool_room behind them, run (the byte rows -1..2 of D_80089A88 and the limit D_800899E0[0] random in 0..2) */
         u32 q, nlive;
 
         wr32(start.rec, 0x78, PS1_KSEG0_BASE + VEC);
@@ -1018,7 +1018,7 @@ static void run_case(void) {
             start.rec[0x177] = (u8)(rng() % 4 == 0 ? 0 : 1 + rng() % 2);
             start.rec[0x175] = rng() % 2 ? 7 : (u8)(rng() % 8);
             if (rng() % 2)
-                start.rec[0x74] = 0; /* func_80040818 answers 0 at once, func_80040710 can be consulted */
+                start.rec[0x74] = 0; /* func_80040818 answers 0 at once, Actor_try_steered_leap can be consulted */
             if (rng() % 2)
                 start.rec[0xA] = 1;
             wr16(start.rec, 0x128, rng() % 4);
@@ -1060,7 +1060,7 @@ static void run_case(void) {
     if (prod && (start.rec[9] == 7 || start.rec[9] == 8)) {
         ct.b68_reached += start.rec[0x176] != 0 && ms.rec[0x176] == 0;                              /* Actor_try_weapon_request clears +0x176 whenever it runs */
         ct.b68_accept += start.rec[0x177] != 0 && ms.rec[0x177] == 0 && ms.rec[0x178] == 1;        /* its accept */
-        ct.m40710 += start.rec[9] == 8 && ms.rec[9] == 9 && start.rec[0xA] == 1;                    /* func_80040710's answer 1 */
+        ct.m40710 += start.rec[9] == 8 && ms.rec[9] == 9 && start.rec[0xA] == 1;                    /* Actor_try_steered_leap's answer 1 */
         ct.step40818 += ms.rec[9] == 0xD;                                                            /* func_80040818's success stores 0xD */
     }
 }
@@ -1102,7 +1102,7 @@ static int body(void) {
     diag("counts: n %u hit %u phase1 %u reread %u skipped %u snd %u queued %u cdz %u cdpos %u cdset %u cdclr %u\n", ct.n, ct.hit, ct.phase1, ct.reread, ct.skipped, ct.snd, ct.queued, ct.cdz, ct.cdpos, ct.cdset, ct.cdclr);
     CHK(ct.hit > 100 && ct.phase1 > 100 && ct.reread > 100 && ct.skipped > 500);
     CHK(ct.snd > 20 && ct.queued > 500 && ct.cdz > 500 && ct.cdpos > 50 && ct.cdset > 50 && ct.cdclr > 50);
-    diag("helpers: Actor_try_weapon_request reached %u, accepted %u, func_80040710 answered 1 %u, func_80040818 stepped %u\n", ct.b68_reached, ct.b68_accept, ct.m40710, ct.step40818);
+    diag("helpers: Actor_try_weapon_request reached %u, accepted %u, Actor_try_steered_leap answered 1 %u, func_80040818 stepped %u\n", ct.b68_reached, ct.b68_accept, ct.m40710, ct.step40818);
     CHK(ct.b68_reached > 100 && ct.b68_accept > 20 && ct.m40710 > 20);
     CHK(seen_calls == CALL_DIRECT);
     CHK(stub_mask() == CALL_STUBS);

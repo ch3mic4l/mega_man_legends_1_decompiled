@@ -82,7 +82,7 @@ void pc_hook_cpu_threads(void) {
  * the programs that never call the hook link without it. Same signature as the definition (include/actorhelpers.h). */
 extern void func_8001A008(u16 arg0, s32 arg1, s32 arg2) __attribute__((weak));
 
-/* func_8001A008(cmd, 0, 0) for a call that passes the command alone. The consumer of command 0x41 (kind 1 in D_8008241C, Sound_command_start_sep) reads the queued word +4 only for
+/* func_8001A008(cmd, 0, 0) for a call that passes the command alone. The consumer of command 0x41 (kind 1 in Sound_command_records, Sound_command_start_sep) reads the queued word +4 only for
  * being nonzero (nonzero: skip the shortcut that, for a slot already playing this command, sets the volume 0x7F and returns) and never the word +8; 0 and 0 are the plain
  * choice, the same as the callers of other commands that pass (cmd, 0, 0). The reason is this command's: other callers pass nonzero payloads for their commands. */
 void pc_hook_sound_request(int cmd) {

@@ -866,33 +866,32 @@ set_second:
     func_80108504((u8 *)obj, tab);
 }
 
-/* State handler of a stage object (kind not known): copies pos/fix/rot to their previous-frame copies, then by mode f08: 0 sets
- * mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210, clears the work fields, starts animation 1 and advances f08;
- * 1 waits; 2 plays the animation (func_80032488). */
-void func_80108864(ObjHdr *hdr) {
-    ((StgMove *)hdr)->pos2 = ((StgMove *)hdr)->pos;
-    ((StgMove *)hdr)->fix2 = ((StgMove *)hdr)->fix;
-    ((StgMove *)hdr)->rot2 = ((StgMove *)hdr)->rot;
-    switch (((StgRec *)hdr)->f08) {
+/* Saves the previous pose and starts clip 1 on entry.
+ * Waits while mode 1 is active, then steps the model in mode 2. */
+void St17_step_gated_clip_01_actor(ObjHdr *header) {
+    ((StgMove *)header)->pos2 = ((StgMove *)header)->pos;
+    ((StgMove *)header)->fix2 = ((StgMove *)header)->fix;
+    ((StgMove *)header)->rot2 = ((StgMove *)header)->rot;
+    switch (((StgRec *)header)->f08) {
     case 0:
-        ((StgRec *)hdr)->f00 |= 2;
-        func_8002F9C4((u8 *)hdr, 0);
-        ((StgRec *)hdr)->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR((StgRec *)hdr, 0x200, 0);
-        ((StgRec *)hdr)->f15E = 0x4210;
-        ((StgRec *)hdr)->f78 = 0;
-        ((StgRec *)hdr)->f44 = 0;
-        ((StgRec *)hdr)->f46 = 0;
-        ((StgRec *)hdr)->f48 = 0;
-        ((StgRec *)hdr)->f0C = 0;
-        ((StgRec *)hdr)->f0D = 0;
-        func_800322A8((u8 *)hdr, 1, 0);
-        ((StgRec *)hdr)->f08 += 1;
+        ((StgRec *)header)->f00 |= 2;
+        func_8002F9C4((u8 *)header, 0);
+        ((StgRec *)header)->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR((StgRec *)header, 0x200, 0);
+        ((StgRec *)header)->f15E = 0x4210;
+        ((StgRec *)header)->f78 = 0;
+        ((StgRec *)header)->f44 = 0;
+        ((StgRec *)header)->f46 = 0;
+        ((StgRec *)header)->f48 = 0;
+        ((StgRec *)header)->f0C = 0;
+        ((StgRec *)header)->f0D = 0;
+        func_800322A8((u8 *)header, 1, 0);
+        ((StgRec *)header)->f08 += 1;
         break;
     case 1:
         break;
     case 2:
-        func_80032488((StgRec *)hdr);
+        func_80032488((StgRec *)header);
         break;
     }
 }

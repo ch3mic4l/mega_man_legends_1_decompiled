@@ -79,7 +79,7 @@ voices and bank replacement. Do not promote the current stub's assumed play/stop
 arbitrary music file sounding plausible: transfer completion, parsing, voices and game-visible EOS
 must agree. The recorded title phase makes no sound calls (`docs/pc-port.md:1219`), so “title music”
 is not a demonstrated sequencer workload. Menu cursor SEs are the accompanying raw-voice smoke test.
-Reading the command metadata at `D_8008241C[0x41 * 4]` confirms kind 1, dispatch target
+Reading the command metadata at `Sound_command_records[0x41 * 4]` confirms kind 1, dispatch target
 `Sound_command_start_sep`, player 0 and subsequence 0; its clear repeat flag makes the caller pass repeat count 1
 (`src/main/game_80017618.c:1549`, `:1934–1938`). The expected convention is 1 = one pass, 0 = indefinite
 repeat; natural end and the precise repeat behavior still need original-library measurement.
@@ -304,8 +304,8 @@ command `Moji_cmd_8E_sound_request` requests the following halfword (`src/main/g
 and stage actors use the positional entry, e.g. `src/ovl/st13/text.c:494`, `:499`.
 
 The main loop `func_80011C90` calls `func_8001A110` after running the thread slots (`src/main/game.c:179–180`). That sound
-step updates settings/fades, polls four players, dispatches requests through `D_80082C64` using the top
-two bits of `D_8008241C[id * 4]`, and empties the queue (S:1536–1554). Its paths are direct SE
+step updates settings/fades, polls four players, dispatches requests through `Sound_command_handlers` using the top
+two bits of `Sound_command_records[id * 4]`, and empties the queue (S:1536–1554). Its paths are direct SE
 `func_8001A968` → priority/distance check `func_8001A834` → `Sound_voice_start`, SEQ `Sound_command_start_sequence`, and
 SEP `Sound_command_start_sep`. The SE path walks 0x20-byte tone records and caps voice indices at 24 (S:1793–1814).
 
@@ -562,7 +562,7 @@ The existing native boundary uses host pointers for VAB head/body and table buff
 Preserve those prototypes and translate each input accordingly; SPU sample bases are a third address space.
 
 Sequence bytes stay in main RAM at `SEQ_AREA` (0x8013B000) plus chunk offsets. Distinguish the data lookup
-at `D_80098AD0` from the four eight-byte player slots at `D_80098AF8`: `func_8001A238` scans **five**
+at `D_80098AD0` from the four eight-byte player slots at `D_80098AF8`: `Sound_find_sequence_slot` scans **five**
 data records (S:1575–1584), although initialization resets only four IDs (S:1441–1444). The actual 75
 SEP loads use data slot 0 (74) or 3 (one); the latter is `common2.sep` at offset 0xf000, while all slot-0
 loads use offset zero. Do not infer a fifth player or silently shorten that lookup from a source comment.

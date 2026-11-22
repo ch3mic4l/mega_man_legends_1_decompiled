@@ -70,3 +70,4 @@ Ending_step_kind_34_effect = 0x801016EC; // type:func
 Ending_step_kind_38_effect = 0x80101798; // type:func
 Ending_step_kind_2D_effect = 0x80101600; // type:func
 Ending_step_kind_5C_effect = 0x80101844; // type:func
+Ending_step_actor_z_rotation = 0x80101E28; // type:func

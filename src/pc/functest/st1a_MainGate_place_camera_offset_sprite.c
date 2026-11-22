@@ -9,7 +9,7 @@
 #include "psyq/libgte.h"
 #include <stdint.h>
 #include <string.h>
-void st1a__func_80129BD8(void *);
+void st1a__MainGate_place_camera_offset_sprite(void *);
 #define REC 0x1e0000u
 #define SIZE 0x400u
 #define CAMERA 0xa39f0u
@@ -48,7 +48,7 @@ static void model(const u8 *owner) {
     frame=(s8)image[15];image[0x22]=table[256+frame*2];shade=image[11];
     put(image+0x18,0x2e000000u|(shade<<3)|(shade<<11)|(shade<<19),4);image[0x23]=table[257+frame*2];
 }
-void functest_st1a_func_80129BD8(void) {
+void functest_st1a_MainGate_place_camera_offset_sprite(void) {
     static const u8 ids[]={0,1,0x20,0x40,0x60,0x80,0xc0,0xe0};
     static const u16 coords[]={0,1,32767,32768,65535,0x1234,0xeeee,0x100};
     u8 saved[SIZE],saved_camera[16],saved_table[514],saved_owner[8];unsigned f,i;
@@ -64,7 +64,7 @@ void functest_st1a_func_80129BD8(void) {
         memcpy(ps1ram+TABLE,table,514);
         memset(&want,0,sizeof want);memcpy(expected,initial,SIZE);image=expected;events=&want;model(owner);
         memset(&got,0,sizeof got);memcpy(ps1ram+REC,initial,SIZE);image=ps1ram+REC;events=&got;ft_hook_debris=trig;
-        st1a__func_80129BD8(ps1ram+REC);ft_hook_debris=old;
+        st1a__MainGate_place_camera_offset_sprite(ps1ram+REC);ft_hook_debris=old;
         FT_CHECK(memcmp(expected,ps1ram+REC,SIZE)==0);FT_CHECK(memcmp(&want,&got,sizeof want)==0);
         memcpy(owner+0x38,saved_owner,8); /* PS1-layout: owner position occupies +38..3f. */
     }

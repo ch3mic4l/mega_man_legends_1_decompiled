@@ -2791,55 +2791,52 @@ void Stg_gunner_fire_shot(StgRec *obj, s32 value) {
     }
 }
 
-/* Per frame. Copies pos, fix and rot to pos2, fix2 and rot2, sets fAD = fAC, calls
- * D_80131F80[f08](rec, D_800C4C48, tail at +0x348) and func_80111C40(rec, tail). It then calls
- * func_800322A8(rec, fAC, halfword at +0x34A) if fAC != fAD, else func_80032488(rec). When the
- * byte at +0x35A is nonzero and mask 0x02 of f00 is set, it calls func_8002C8CC(rec, 0x26,
- * 0x200, 0). */
-void func_8011146C(ObjHdr *h) {
-    StgRec *obj = (StgRec *)h;
-    u8 *s1;
-    StgMove *m = (StgMove *)obj;
+/* Steps the scene actor and advances both character cursors.
+ * Applies the clip selected by the active handler and queues the actor while its draw gate is set. */
+void MainGate_step_two_cursor_scene_actor(ObjHdr *header) {
+    StgRec *actor = (StgRec *)header;
+    StgInit *cursors;
+    StgMove *motion = (StgMove *)actor;
 
-    m->pos2 = m->pos;
-    m->fix2 = m->fix;
-    m->rot2 = m->rot;
-    obj->fAD = obj->fAC;
-    s1 = (u8 *)obj + 0x348; /* PS1-layout */
-    PS1_FN(StgFnArgs, D_80131F80[obj->f08])(obj, D_800C4C48, s1);
-    func_80111C40(obj, s1);
-    if ((u8)obj->fAC != obj->fAD) {
-        func_800322A8((u8 *)obj, (u8)obj->fAC, *(s16 *)((u8 *)obj + 0x34A) /* PS1-layout */);
+    motion->pos2 = motion->pos;
+    motion->fix2 = motion->fix;
+    motion->rot2 = motion->rot;
+    actor->fAD = actor->fAC;
+    cursors = (StgInit *)&actor->sub;
+    PS1_FN(StgFnArgs, D_80131F80[actor->f08])(actor, D_800C4C48, cursors);
+    func_80111C40(actor, (u8 *)cursors);
+    if ((u8)actor->fAC != actor->fAD) {
+        func_800322A8((u8 *)actor, (u8)actor->fAC, ((StgInit *)&actor->sub)->f02);
     } else {
-        func_80032488(obj);
+        func_80032488(actor);
     }
-    if ((s1[0x12] /* PS1-layout */ != 0) && (obj->f00 & 2)) {
-        func_8002C8CC((u8 *)obj, 0x26, 0x200, 0);
+    if ((cursors->f12 != 0) && (actor->f00 & 2)) {
+        func_8002C8CC((u8 *)actor, 0x26, 0x200, 0);
     }
 }
 
-/* Init state (f08 0): sets mask 0x02 of f00, the scale 0x200 and colour 0x4210, fAC = 0 and fAD = 0xFF, resets the cursor
- * record (halfwords +0 and +2, byte +0x12 = 1), calls func_80111BF0 and func_80111C18 with index 1, then f08 = 1 and the other
- * step bytes 0. The object kind is not known, so the name stays. */
-void func_801115A0(StgRec *obj, void *unused_scene, void *cursors) {
-    obj->f00 |= 2;
-    func_8002F9C4((u8 *)obj, NULL);
-    obj->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
-    obj->f78 = 0;
-    obj->fAC = 0;
-    obj->fAD = 0xFF;
+/* Starts the scene actor and initializes both character cursors from entry 1. */
+void MainGate_init_two_cursor_scene_actor(StgRec *actor, void *unused_scene, void *cursors) {
+    StgInit *work = cursors;
+
+    actor->f00 |= 2;
+    func_8002F9C4((u8 *)actor, NULL);
+    actor->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
+    actor->f78 = 0;
+    actor->fAC = 0;
+    actor->fAD = 0xFF;
     /* Matching form: offset 2 is cleared before offset 0 (the reverse order changes two listing lines). */
-    *(s16 *)((u8 *)cursors + 0x2) = 0; /* PS1-layout */
-    *(s16 *)((u8 *)cursors + 0x0) = 0; /* PS1-layout */
-    *((u8 *)cursors + 0x12) = 1; /* PS1-layout */
-    func_80111BF0(obj, cursors, 1);
-    func_80111C18(obj, (StgInitB *)cursors, 1);
-    obj->f0C = 0;
-    obj->f08 = 1;
-    obj->f09 = 0;
-    obj->state = 0;
-    obj->f0B = 0;
+    work->f02 = 0;
+    work->f00 = 0;
+    work->f12 = 1;
+    func_80111BF0(actor, cursors, 1);
+    func_80111C18(actor, (StgInitB *)cursors, 1);
+    actor->f0C = 0;
+    actor->f08 = 1;
+    actor->f09 = 0;
+    actor->state = 0;
+    actor->f0B = 0;
 }
 
 void func_80111D88(StgRec *arg0);

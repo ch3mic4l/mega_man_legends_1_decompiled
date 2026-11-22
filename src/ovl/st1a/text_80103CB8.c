@@ -307,63 +307,83 @@ void MainGate_step_camera_entry(StgRec *scene) {
     func_80103A4C();
 }
 
-/* On f10 == 0: f06 = 0, func_80103B34(0xB, 0, 0, 0, 0), clears mask 0x02 of pl->f00, sets mask
- * 0x02 of the byte of the record at f28; on the record at f24 sets pos = (0, -0x12C, -0x96), f46 =
- * -0x18, f44 = 0, f00 |= 2, fix = pos << 16. On f10 == 0x6E: f44 = -0x18 on the f24 record, then
- * (fallthrough, as for 0x50) its f46 = 0. */
-void func_80104630(StgRec *record) {
-    StgMove *child_motion;
+/* Title actor linked in scene slot 0. The title cues use its current
+ * position, fixed-point position, and local motion and model fields. */
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 pad0F[5];
+    StgPos pos;
+    StgPos32 fix;
+    u8 pad2C[0x18];
+    s16 f44;
+    s16 f46;
+    u8 pad48[0xB3];
+    s8 fFB;
+    u8 padFC[7];
+    s8 f103;
+    u8 pad104[3];
+    s8 f107;
+} MainGateTitleActor;
+PS1_LAYOUT(MainGateTitleActor, 0x108);
+STATIC_ASSERT(STG_OFF(MainGateTitleActor, pos) == 0x14, maingate_title_actor_pos);
+STATIC_ASSERT(STG_OFF(MainGateTitleActor, fix) == 0x1C, maingate_title_actor_fix);
+STATIC_ASSERT(STG_OFF(MainGateTitleActor, f44) == 0x44, maingate_title_actor_motion);
+STATIC_ASSERT(STG_OFF(MainGateTitleActor, fFB) == 0xFB, maingate_title_actor_fb);
+STATIC_ASSERT(STG_OFF(MainGateTitleActor, f107) == 0x107, maingate_title_actor_f107);
 
-    child_motion = PS1_P(StgMove, record->f24);
-    switch (record->f10) {
+/* Places the linked actor and starts one motion component on entry. Clears
+ * that component at frame 0x50 and sets the other one at frame 0x6E. */
+void MainGate_title_cue_07_step_actor_motion(StgRec *scene) {
+    MainGateTitleActor *actor;
+
+    actor = PS1_P(MainGateTitleActor, scene->f24);
+    switch (scene->f10) {
     case 0:
-        record->f06 = 0;
+        scene->f06 = 0;
         func_80103B34(0xB, 0, 0, 0, 0U);
         ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
-        *PS1_P(u8, record->f28) |= 2;
-        child_motion->pos.y = -0x12C;
-        child_motion->pos.z = -0x96;
-        ((StgRec *)child_motion)->f46 = -0x18;
-        child_motion->pos.x = 0;
-        ((StgRec *)child_motion)->f44 = 0;
-        ((StgRec *)child_motion)->f00 |= 2;
-        child_motion->fix.x = (s32)((u32)child_motion->pos.x << 16);
-        child_motion->fix.y = (s32)((u32)child_motion->pos.y << 16);
-        child_motion->fix.z = (s32)((u32)child_motion->pos.z << 16);
+        *PS1_P(u8, scene->f28) |= 2;
+        actor->pos.y = -0x12C;
+        actor->pos.z = -0x96;
+        actor->f46 = -0x18;
+        actor->pos.x = 0;
+        actor->f44 = 0;
+        actor->f00 |= 2;
+        actor->fix.x = (s32)((u32)actor->pos.x << 16);
+        actor->fix.y = (s32)((u32)actor->pos.y << 16);
+        actor->fix.z = (s32)((u32)actor->pos.z << 16);
         return;
     case 0x6E:
-        ((StgRec *)child_motion)->f44 = -0x18;
+        actor->f44 = -0x18;
     case 0x50:
-        ((StgRec *)child_motion)->f46 = 0;
+        actor->f46 = 0;
         return;
     }
 }
 
-/* On f10 == 0, on the record at f24: pos = (0, -0x190, -0x50), the bytes at +0xFB, +0x103 and
- * +0x107 = -1, f46 = 4, f44 = 0, f00 |= 2, fix = pos << 16. On f10 == 30: its f46 = 0. */
-void func_80104740(StgRec *record) {
-    StgRec *c;
-    StgMove *m;
+/* Places the linked actor at the cue starting position and sets its motion.
+ * Clears the motion component at frame 30. */
+void MainGate_title_cue_08_place_actor(StgRec *scene) {
+    MainGateTitleActor *actor;
 
-    c = PS1_P(StgRec, record->f24);
-    m = (StgMove *)c;
-    switch (record->f10) {
+    actor = PS1_P(MainGateTitleActor, scene->f24);
+    switch (scene->f10) {
     case 0:
-        m->pos.y = -0x190;
-        m->pos.z = -0x50;
-        ((s8 *)c)[0xFB] = -1; /* PS1-layout */
-        c->f103 = -1;
-        c->f107 = -1;
-        c->f46 = 4;
-        m->pos.x = 0;
-        c->f44 = 0;
-        c->f00 |= 2;
-        m->fix.x = (s32)((u32)m->pos.x << 16);
-        m->fix.y = (s32)((u32)m->pos.y << 16);
-        m->fix.z = (s32)((u32)m->pos.z << 16);
+        actor->pos.y = -0x190;
+        actor->pos.z = -0x50;
+        actor->fFB = -1;
+        actor->f103 = -1;
+        actor->f107 = -1;
+        actor->f46 = 4;
+        actor->pos.x = 0;
+        actor->f44 = 0;
+        actor->f00 |= 2;
+        actor->fix.x = (s32)((u32)actor->pos.x << 16);
+        actor->fix.y = (s32)((u32)actor->pos.y << 16);
+        actor->fix.z = (s32)((u32)actor->pos.z << 16);
         break;
     case 30:
-        c->f46 = 0;
+        actor->f46 = 0;
         break;
     }
 }
@@ -456,28 +476,27 @@ void MainGate_cue_0B_place_player_and_camera(StgRec *scene) {
     MainGate_draw_grey_screen_tile(0x50);
 }
 
-/* On f10 == 0: func_80103B34(0xB, 0, 0, 0, 0); on the record at f24 sets pos = (0, -1, -0x15E),
- * f0C = 1, f0D = 0x14, f44 = 0, f00 |= 2, fix = pos << 16. Every call: the u16 a of the stage IDX
- * record for the tile at (-0xF9, -1, -0x12) += 3 and that of (0xF9, -1, -0x12) -= 3. */
-void func_80104A80(StgRec *record) {
+/* Places the linked actor at cue entry and starts its local motion. Raises
+ * the tile on the left and lowers the tile on the right each frame. */
+void MainGate_title_cue_0C_place_actor_and_shift_tiles(StgRec *scene) {
     s16 tile_pos[3];
-    StgMove *child_motion;
+    MainGateTitleActor *actor;
     s32 left_tile;
     s32 right_tile;
 
-    child_motion = PS1_P(StgMove, record->f24);
-    if (record->f10 == 0) {
+    actor = PS1_P(MainGateTitleActor, scene->f24);
+    if (scene->f10 == 0) {
         func_80103B34(0xB, 0, 0, 0, 0U);
-        child_motion->pos.y = -1;
-        child_motion->pos.z = -0x15E;
-        ((StgRec *)child_motion)->f0C = 1;
-        ((StgRec *)child_motion)->f0D = 0x14;
-        child_motion->pos.x = 0;
-        ((StgRec *)child_motion)->f44 = 0;
-        ((StgRec *)child_motion)->f00 |= 2;
-        child_motion->fix.x = (s32)((u32)child_motion->pos.x << 16);
-        child_motion->fix.y = (s32)((u32)child_motion->pos.y << 16);
-        child_motion->fix.z = (s32)((u32)child_motion->pos.z << 16);
+        actor->pos.y = -1;
+        actor->pos.z = -0x15E;
+        actor->f0C = 1;
+        actor->f0D = 0x14;
+        actor->pos.x = 0;
+        actor->f44 = 0;
+        actor->f00 |= 2;
+        actor->fix.x = (s32)((u32)actor->pos.x << 16);
+        actor->fix.y = (s32)((u32)actor->pos.y << 16);
+        actor->fix.z = (s32)((u32)actor->pos.z << 16);
     }
     tile_pos[0] = -0xF9;
     tile_pos[1] = -1;
@@ -592,7 +611,7 @@ void MainGate_step_title_input(StgRec *record) {
 extern u8 D_800B526D;
 extern s8 D_800B5318;
 extern s8 D_800B5319;
-s32 func_80048D08(s32, s16 *);
+s32 Map_tile_in_stage_rect(s32, s16 *);
 StgRec *func_8011F27C(void);
 
 /* Resets the player pose and waits for the CD when the scene requests it.
@@ -653,13 +672,13 @@ void MainGate_step_arena_entry_setup(StgRec *scene) {
         effect_pos[0] = -0x100;
         effect_pos[1] = 0;
         effect_pos[2] = 0xB00;
-        func_8003AC9C(func_80048D08(2, effect_pos), 0x40A00);
-        func_8003AC9C(func_80048D08(0xF, effect_pos), 0x40A00);
+        func_8003AC9C(Map_tile_in_stage_rect(2, effect_pos), 0x40A00);
+        func_8003AC9C(Map_tile_in_stage_rect(0xF, effect_pos), 0x40A00);
         effect_pos[0] = 0x100;
         effect_pos[1] = 0;
         effect_pos[2] = 0xB00;
-        func_8003AC9C(func_80048D08(2, effect_pos), 0x40B00);
-        func_8003AC9C(func_80048D08(0xF, effect_pos), 0x40B00);
+        func_8003AC9C(Map_tile_in_stage_rect(2, effect_pos), 0x40B00);
+        func_8003AC9C(Map_tile_in_stage_rect(0xF, effect_pos), 0x40B00);
         D_800C356C = -1;
         D_800C356E = 0x1A;
         D_800C356F = 0xF;

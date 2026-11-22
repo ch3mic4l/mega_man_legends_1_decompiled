@@ -131,160 +131,161 @@ void St17_step_actor_negative_x(ObjHdr *header) {
 
 extern u32 D_8011AEF0[];
 
-/* Calls D_8011AEF0[f09](rec), then copies pos, fix, rot to pos2, fix2, rot2 and calls func_80032538(rec), func_800334C4(rec). */
-void func_8010147C(ObjHdr *h) {
-    StgRec *obj = (StgRec *)h;
-    StgMove *r = (StgMove *)obj;
+/* Runs the flyby movement phase, saves the transform and updates the actor model. */
+void St17_step_flyby_actor(ObjHdr *header) {
+    StgRec *actor = (StgRec *)header;
+    StgMove *motion = (StgMove *)actor;
 
-    PS1_FN(StgFn, D_8011AEF0[obj->f09])(obj);
-    r->pos2 = r->pos;
-    r->fix2 = r->fix;
-    r->rot2 = r->rot;
-    func_80032538(obj);
-    func_800334C4((u8 *)obj);
+    PS1_FN(StgFn, D_8011AEF0[actor->f09])(actor);
+    motion->pos2 = motion->pos;
+    motion->fix2 = motion->fix;
+    motion->rot2 = motion->rot;
+    func_80032538(actor);
+    func_800334C4((u8 *)actor);
 }
 
 void func_80101990(StgRec *arg0);
 extern u8 D_800C4C50;
 
-/* Init: f00 |= 2. By D_800C4C50: 0: f58 = 0x20; 5: mode 1 and func_80101990(rec); 7: mode 2 and func_80101990(rec); 0xA: mode 3 and f58 = 0x40.
- * Then pos = (0, -0x1F40, 0), f09 = mode + 1, func_8002F9EC(rec, rec + 3), f158/f15C/f15E = 0x02000200/0x200/0x4210, func_800322A8(rec, 0, 0). */
-void func_80101534(StgRec *rec) {
-    s32 mode = 0;
+/* Selects the first movement phase from the scene selector, spawning linked effects for
+ * selectors 5 and 7. Sets the starting height and initializes the model and clip. */
+void St17_init_flyby_actor(StgRec *actor) {
+    s32 phase = 0;
 
-    rec->f00 |= 2;
+    actor->f00 |= 2;
     switch (D_800C4C50) {
     case 0:
-        rec->f58 = 0x20;
+        actor->f58 = 0x20;
         break;
     case 5:
-        mode = 1;
-        func_80101990(rec);
+        phase = 1;
+        func_80101990(actor);
         break;
     case 7:
-        mode = 2;
-        func_80101990(rec);
+        phase = 2;
+        func_80101990(actor);
         break;
     case 0xA:
-        mode = 3;
-        rec->f58 = 0x40;
+        phase = 3;
+        actor->f58 = 0x40;
         break;
     }
-    rec->pos.y = -0x1F40;
-    rec->pos.x = 0;
-    rec->pos.z = 0;
-    rec->f09 = mode + 1;
-    func_8002F9EC((u8 *)rec, &rec->f03);
-    rec->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
-    rec->f15E = 0x4210;
-    func_800322A8((u8 *)rec, 0, 0);
+    actor->pos.y = -0x1F40;
+    actor->pos.x = 0;
+    actor->pos.z = 0;
+    actor->f09 = phase + 1;
+    func_8002F9EC((u8 *)actor, &actor->f03);
+    actor->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
+    actor->f15E = 0x4210;
+    func_800322A8((u8 *)actor, 0, 0);
 }
 
 extern s32 D_800C4C58;
 extern s16 D_800BBCF8[];
 
-/* A phase handler of an st17 flyby object (one of D_8011AEF0, run by func_8010147C for phase f09): bobs pos.y by the table D_800BBCF8 indexed by the
- * low 6 bits of the scratchpad halfword at +2 (shifted right by 10); while f0C is nonzero it also turns the roll angle f58 down by the table entry indexed by the low 6 bits of the sequence
- * counter D_800C4C58. Argument: the object record. No return value. */
-void func_80101630(StgRec *obj) {
-    obj->pos.y += D_800BBCF8[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x3F] >> 10;
-    if (obj->f0C != 0) {
-        obj->f58 -= D_800BBCF8[D_800C4C58 & 0x3F] >> 10;
+/* Bobs the flyby actor using the scratchpad phase and applies a roll from the
+ * scene counter when f0C is set. */
+void St17_step_flyby_bob_and_roll(StgRec *actor) {
+    actor->pos.y += D_800BBCF8[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x3F] >> 10;
+    if (actor->f0C != 0) {
+        actor->f58 -= D_800BBCF8[D_800C4C58 & 0x3F] >> 10;
     }
 }
 
 extern u16 D_8011AF0C[];
 
-/* On D_800C4C58: 0x28, 0x46, 0xA: f0C++; 0x5A, 0x3C, 0x19: f0C = 0. Then with t = the halfword at scratchpad +2: pos.y += D_800BBCF8[t & 0x3F] >> 10, and if f0C != 0, f58 += D_8011AF0C[t & 3]. */
-void func_801016B4(StgRec *obj) {
-    u16 scratch_phase;
+/* Bobs the flyby actor using the scratchpad phase. At scene cue counts, enables or
+ * clears a roll adjustment from the four-entry D_8011AF0C table. */
+void St17_step_flyby_bob_and_rock(StgRec *actor) {
+    u32 scratch_phase;
 
     switch (D_800C4C58) {
     case 0x28:
     case 0x46:
     case 0xA:
-        obj->f0C = obj->f0C + 1;
+        actor->f0C = actor->f0C + 1;
         break;
     case 0x5A:
     case 0x3C:
     case 0x19:
-        obj->f0C = 0;
+        actor->f0C = 0;
         break;
     }
     scratch_phase = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2));
-    obj->pos.y += D_800BBCF8[scratch_phase & 0x3F] >> 10;
-    if (obj->f0C != 0) {
-        obj->f58 += D_8011AF0C[scratch_phase & 3];
+    actor->pos.y += D_800BBCF8[scratch_phase & 0x3F] >> 10;
+    if (actor->f0C != 0) {
+        actor->f58 += D_8011AF0C[scratch_phase & 3];
     }
 }
 
-/* By D_800C4C58: below 0x18, f58 -= 4; below 0x38, f58 += 6 and pos.x += 0xA; else pos.x += 0x14. */
-void func_801017A0(StgRec *obj) {
+/* Changes roll while the actor starts moving along X. Doubles the X step
+ * when the turn ends. */
+void St17_step_flyby_right_turn(StgRec *actor) {
     if (D_800C4C58 < 0x18) {
-        obj->f58 -= 4;
+        actor->f58 -= 4;
         return;
     }
     if (D_800C4C58 < 0x38) {
-        obj->f58 += 6;
-        obj->pos.x += 0xA;
+        actor->f58 += 6;
+        actor->pos.x += 0xA;
         return;
     }
-    obj->pos.x += 0x14;
+    actor->pos.x += 0x14;
 }
 
-/* By D_800C4C58: below 0x64, pos.x += 0x10; below 0x7C, f58 -= 4 and pos.x += 8; else pos.z -= 0x30. */
-void func_80101808(StgRec *obj) {
+/* Moves right, starts a roll while slowing its X step, then moves along negative Z. */
+void St17_step_flyby_right_then_back(StgRec *actor) {
     if (D_800C4C58 < 0x64) {
-        obj->pos.x += 0x10;
+        actor->pos.x += 0x10;
         return;
     }
     if (D_800C4C58 < 0x7C) {
-        obj->f58 -= 4;
-        obj->pos.x += 8;
+        actor->f58 -= 4;
+        actor->pos.x += 8;
         return;
     }
-    obj->pos.z -= 0x30;
+    actor->pos.z -= 0x30;
 }
 
-/* If state == 0: pos = (0, -0x7D0, -0x4B0), f54 = f56 = f58 = 0, state++. Then pos.z -= 0x20. */
-void func_80101870(StgRec *obj) {
-    if (obj->state == 0) {
-        obj->pos.y = -0x7D0;
-        obj->pos.x = 0;
-        obj->pos.z = -0x4B0;
-        obj->f54 = 0;
-        obj->f56 = 0;
-        obj->f58 = 0;
-        obj->state++;
+/* Places the actor at (0, -0x7D0, -0x4B0) with zero rotation on first entry,
+ * then steps its negative Z motion. */
+void St17_step_flyby_back_with_level_rotation(StgRec *actor) {
+    if (actor->state == 0) {
+        actor->pos.y = -0x7D0;
+        actor->pos.x = 0;
+        actor->pos.z = -0x4B0;
+        actor->f54 = 0;
+        actor->f56 = 0;
+        actor->f58 = 0;
+        actor->state++;
     }
-    obj->pos.z -= 0x20;
+    actor->pos.z -= 0x20;
 }
 
-/* A phase handler of an st17 flyby object (one of D_8011AEF0, run by func_8010147C for phase f09): in state 0 puts the object at pos (0, -0x1F40, -0x1B58) and advances state.
- * Then by the sequence counter D_800C4C58: below 0x6E bobs pos.y by the table D_800BBCF8 (indexed by the scratchpad halfword at +2); below 0x86 adds 3 to the roll f58; below 0xA6
- * subtracts 6 from f58 and 0xA from pos.x; afterwards subtracts 0x19 from pos.x. Argument: the object record. No return value. */
-void func_801018BC(StgRec *obj) {
-    if (obj->state == 0) {
-        obj->pos.y = -0x1F40;
-        obj->pos.x = 0;
-        obj->pos.z = -0x1B58;
-        obj->state++;
+/* Starts the actor at the rear of the flyby path, then bobs, changes its roll and
+ * moves it left in two timed steps. */
+void St17_step_flyby_left_exit(StgRec *actor) {
+    if (actor->state == 0) {
+        actor->pos.y = -0x1F40;
+        actor->pos.x = 0;
+        actor->pos.z = -0x1B58;
+        actor->state++;
     }
     if (D_800C4C58 < 0x6E) {
-        obj->pos.y += D_800BBCF8[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x3F] >> 10;
+        actor->pos.y += D_800BBCF8[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x3F] >> 10;
         return;
     }
     if (D_800C4C58 < 0x86) {
-        obj->f58 += 3;
+        actor->f58 += 3;
         return;
     }
     if (D_800C4C58 < 0xA6) {
-        obj->f58 -= 6;
-        obj->pos.x -= 0xA;
+        actor->f58 -= 6;
+        actor->pos.x -= 0xA;
         return;
     }
-    obj->pos.x -= 0x19;
+    actor->pos.x -= 0x19;
 }
 
 /* Calls func_80031618() 0x18 times; each non-NULL result gets kind = 1, f2 = 0x1A, f3 = 1, f0C = obj f01, f0D = the loop index. */

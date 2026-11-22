@@ -287,7 +287,7 @@ s32 func_80048E6C(u8 *arg0);
 s32 func_8004B414(u8 *rec);
 u16 Stage_trigger_test(u8 *rec);
 void func_80053158(u8 *rec, u8 *o);
-void func_8005331C(u8 *rec, u8 *o);
+void Contact_carry_actor_saved_pose(u8 *rec, u8 *o);
 void Shadow_queue_actor_unclamped(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Actor_texture_select_cells(s32 rec, u32 cell_a, u32 cell_b);
 void Actor_anim_decode_frames(void *rec);
@@ -311,7 +311,7 @@ void Actor_frame_update(u8 *rec) {
         func_80053158(rec, PS1_P(u8, *(u32 *)(rec + 0xC0))); /* PS1-layout */
     }
     if (rec[8] == 3 && *(s8 *)(rec + 0x76) != 0) {
-        func_8005331C(rec, PS1_P(u8, *(u32 *)(rec + 0xC0))); /* PS1-layout */
+        Contact_carry_actor_saved_pose(rec, PS1_P(u8, *(u32 *)(rec + 0xC0))); /* PS1-layout */
     }
     if (Sce_flag_test(0x200) == 0) {
         Stage_trigger_test(rec);
@@ -447,7 +447,9 @@ void Actor_mode_init(void *rec) {
 }
 
 typedef void RecFn(u8 *rec);
-extern u32 D_80089FA4[], D_80089FF8[]; /* per action byte (+9): PS1 code address of the handler run before / after the collision update */
+/* Each entry is a PS1 code address indexed by the current action byte (+9).
+ * Actor_action_step reads the action again after the first handler returns. */
+extern u32 Actor_action_first_handlers[], Actor_action_second_handlers[];
 s32 func_8004AF28(SVECTOR *pos);
 void Player_hit_react(u8 *rec);
 void func_80051BAC(u8 *rec);
@@ -456,8 +458,8 @@ void func_80051BAC(u8 *rec);
  * +0xB2, +0x74 to +0x75 and +0x76 to +0x77 and clears the bit 0x08 of +0xBD, then runs the collision test func_8004AF28 on the position: a nonzero result starts
  * action 0xA with that value in +0xB; a zero result with +8 = 0xA00 (byte +9 = 0xA, byte +0xA = 0) sets phase 1. The flag byte +6 gets bits 0 and 1 (action 0 with
  * +0x449 zero and +0x110 zero: and Player_hit_react runs; a countdown +0x111 in +0x110 > 0 clears bit 1 while it has bit 1 set, and ends at 0 with +0x71 cleared).
- * +0x174 bits 6 and 7 select Weapon_dispatch_normal (0x80) or Weapon_dispatch_special; +0x188 is cleared. Unless +0xBD has bit 7, the handlers D_80089FF8[+9] and then
- * D_80089FA4[+9] (the byte read again) run on the record; func_8004B414 with +0x74 = 1, its bit 0x2000 set, action 7 or 8 below phase 4 starts sound 0x15
+ * +0x174 bits 6 and 7 select Weapon_dispatch_normal (0x80) or Weapon_dispatch_special; +0x188 is cleared. Unless +0xBD has bit 7, the handlers Actor_action_first_handlers[+9] and then
+ * Actor_action_second_handlers[+9] (the byte read again) run on the record; func_8004B414 with +0x74 = 1, its bit 0x2000 set, action 7 or 8 below phase 4 starts sound 0x15
  * (Actor_anim_request) and phase 4; func_80051BAC ends it. The record is accessed at raw byte offsets: the position
  * copy is an SVECTOR then a VECTOR, which is what gives the asm its unaligned and aligned word moves. */
 /* PS1-layout */
@@ -521,8 +523,9 @@ void Actor_action_step(u8 *rec) {
         }
     }
     if (!(*(s8 *)(rec + 0xBD) & 0x80)) {
-        PS1_FN(RecFn, D_80089FF8[rec[9]])(rec);
-        PS1_FN(RecFn, D_80089FA4[rec[9]])(rec);
+        /* PS1-layout: action index at +9. */
+    PS1_FN(RecFn, Actor_action_first_handlers[rec[9]])(rec);
+        PS1_FN(RecFn, Actor_action_second_handlers[rec[9]])(rec);
     }
     /* PS1-layout: the record's raw byte offsets */
     result = func_8004B414(rec);
@@ -607,7 +610,7 @@ void Actor_action_walk(u8 *rec) {
 
 void Actor_turn_by_buttons(u8 *rec, s16 idx);
 
-/* Turn-in-place action of an actor record (entry 2 of D_80089FA4), a state machine on the phase byte +0xA. Phase 0 sets the angle +0x116 from the
+/* Turn-in-place action of an actor record (entry 2 of Actor_action_second_handlers), a state machine on the phase byte +0xA. Phase 0 sets the angle +0x116 from the
  * facing +0x112 (0..3) and picks the turn animation from the facing +0x113; phases 1..4 wait for animation flags (+0xA4, +0xA7, +0xA6); phase 5
  * starts the closing animation, phase 6 clears the state when +0xA6 == 1. Calls Actor_turn_by_buttons(rec, +0x112) on most phases. */
 /* PS1-layout */
@@ -969,9 +972,9 @@ void Actor_action_steer_forward(u8 *rec) {
     }
 }
 
-/* An actor's turn action (PS1-layout). On entry (+0xA clear) sets +0xA to 1 and clears +0xB6 and +0x44D. Starts animation 0x40 / 0x60 (bits 0xC0 / 0x80
- * of +0x174), else 0 (standing) when the buttons +0x11C hold both turn words +0x128 / +0x12A, else 0xD (turning), then steps the turn with func_80042044
- * (2 up to 0x20 when +0x11C meets +0x134, else 4 up to 0x48). One Actor_anim_request call per animation, as in the asm (one shared call: 25 lines off). */
+/* Action 4 chooses the turn animation from the active weapon and held buttons.
+ * With no active weapon, holding both turn buttons plays the standing animation.
+ * The modifier reduces the step and maximum turn passed to func_80042044. */
 void func_8003D6DC(u8 *rec) {
     /* a halfword (as s32 or u32: 1 differing line) */
     u16 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
@@ -2100,7 +2103,7 @@ s32 Actor_try_walk_backward(u8 *rec, s32 use_edge);
 s32 Actor_try_turn(u8 *actor);
 s32 Actor_try_steer_forward(u8 *rec);
 
-/* Choose an action from idle (slot 0 of D_80089FF8). Track the target, then check weapon
+/* Choose an action from idle (slot 0 of Actor_action_first_handlers). Track the target, then check weapon
  * requests and movement starters against the held buttons and the newly pressed direction.
  * Run the hold timer when no starter takes over. */
 void Actor_action_choose_idle(u8 *rec) {
@@ -2218,7 +2221,7 @@ clear:
 
 s32 Actor_try_jump_with_recovery(u8 *actor);
 
-/* The walk/stand step of an actor record (PS1-layout; word 2 of the action table D_80089FF8), by the facing byte +0x112 (0..3; any other value only
+/* The walk/stand step of an actor record (PS1-layout; word 2 of the action table Actor_action_first_handlers), by the facing byte +0x112 (0..3; any other value only
  * raises the delay byte +0xA to 5). The held word +0x11C against the button masks +0x124 .. +0x13C: no button of the facing's set ends in the default
  * (+9 = 0 and Actor_action_flags_reset for the facing 0); a button starts Actor_try_weapon_request(rec, 1) and then the action starters Actor_try_jump_with_recovery, Actor_try_walk_backward,
  * Actor_try_move_back, Actor_try_move_forward, Actor_try_move_left, Actor_try_move_right in the facing's order, the first to answer non-zero ending it.
@@ -2441,7 +2444,7 @@ pad:
 void func_8003FFA8(void) {
 }
 
-/* Action 6 in D_80089FF8. Try weapon and movement requests for the
+/* Action 6 in Actor_action_first_handlers. Try weapon and movement requests for the
  * held inputs. If they do not keep the actor moving and the turn mask
  * permits it, reset the action and phase to idle. */
 void Actor_action_choose_after_side_step(u8 *actor) {
@@ -2469,13 +2472,13 @@ void Actor_action_choose_after_side_step(u8 *actor) {
 }
 
 s32 func_80040818(u8 *rec);
-s32 func_80040710(u8 *actor);
+s32 Actor_try_steered_leap(u8 *actor);
 
-/* Jump follow-up for actions 7 and 8. Try the ledge transition first.
+/* Jump follow-up for actions 7 and 8 in Actor_action_first_handlers. Try the ledge step first.
  * Phase 1 on the ground may start a sideways leap. Otherwise try weapon
  * request 2 when the facing byte permits it. */
-void func_800400B8(u8 *actor) {
-    if (func_80040818(actor) == 0 && (*(s8 *)(actor + 0x74) != 0 || actor[0xA] != 1 || func_80040710(actor) == 0) && *(s8 *)(actor + 0x112) != 2) { /* PS1-layout */
+void Actor_action_choose_jump_followup(u8 *actor) {
+    if (func_80040818(actor) == 0 && (*(s8 *)(actor + 0x74) != 0 || actor[0xA] != 1 || Actor_try_steered_leap(actor) == 0) && *(s8 *)(actor + 0x112) != 2) { /* PS1-layout */
         Actor_try_weapon_request(actor, 2);
     }
 }
@@ -2772,7 +2775,7 @@ s32 Actor_try_jump_with_recovery(u8 *actor) {
 
 /* Select the left or right sideways leap when the masked steering input
  * equals the left or right direction mask. Return 1 when the action starts. */
-s32 func_80040710(u8 *actor) {
+s32 Actor_try_steered_leap(u8 *actor) {
     u32 left = *(u16 *)(actor + 0x128); /* PS1-layout */
     u32 right = *(u16 *)(actor + 0x12A); /* PS1-layout */
     u32 steer_buttons = *(u16 *)(actor + 0x11C) & (left | right); /* PS1-layout */
@@ -2822,12 +2825,12 @@ s32 Actor_try_sideways_leap(u8 *actor) {
     return 0;
 }
 
-s32 func_8004976C(u8 *rec);
+s32 Map_wall_probe_actor(u8 *rec);
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
 
-/* A sideways step of the actor record rec onto a ledge (D_80089FF8 entries 7 and 8 call it first): only while the mode byte +0x74 is not 0 and the
+/* A sideways step of the actor record rec onto a ledge (Actor_action_first_handlers entries 7 and 8 call it first): only while the mode byte +0x74 is not 0 and the
  * halfword +0x46 is above 0, and the floor func_80048E6C finds, less 0x30 and the halfword at +0xA of the block at +0x78, is not below the height +0x16.
- * func_8004976C gives the wall coordinate along the axis the direction ((+0x56 - +0x116 + 0x200) >> 10) names (odd: x, even: z); its distance to the probe
+ * Map_wall_probe_actor gives the wall coordinate along the axis the direction ((+0x56 - +0x116 + 0x200) >> 10) names (odd: x, even: z); its distance to the probe
  * point (scratchpad 0xC0 or 0xC4) must be at most 0x40. Two probe points are built from the position (the halfwords x, y, z at +0x14): both moved
  * onto the wall by that distance (plus or minus one, by the direction's bit 1, and the block's offsets halfwords 0..3 at +0x78), the other axis by the
  * block's halfwords 2 / 3 (x) or 0 / 1 (z), both 0x98 below the height; func_80048EA4 must find the same floor for both, between 0x98 and 0x68 below the height.
@@ -2863,7 +2866,7 @@ s32 func_80040818(u8 *rec) {
     if (floor - *PS1_P(s16, *(u32 *)(rec + 0x78) + 0xA) < y) {
         return 0;
     }
-    dist = func_8004976C(rec);
+    dist = Map_wall_probe_actor(rec);
     dir = (*(s16 *)(rec + 0x56) - *(s16 *)(rec + 0x116) + 0x200) >> 10;
     turn = dir & 3;
     if (dir & 1) {
@@ -2959,18 +2962,18 @@ typedef struct {
 PS1_LAYOUT(ActRow12, 12);
 extern ActRow12 D_80089A88[];
 s32 Actor_test_pool_room(void);
-s32 func_80040E00(u8 *rec, s32 a1, s16 a2, s32 a3);
-void func_80040E9C(u8 *rec, s16 sel);
+s32 Weapon_dispatch_attack_request(u8 *rec, s32 selector, s16 request, s32 weapon_kind);
+void Weapon_apply_attack_selection(u8 *actor, s16 selector);
 
-/* Matching; the native test src/pc/functest/Actor_try_weapon_request.c (pc_functest, over the real func_80040E00 / func_80040E9C / Actor_test_pool_room chain) pins it too.
+/* Matching; the native test src/pc/functest/Actor_try_weapon_request.c (pc_functest, over the real Weapon_dispatch_attack_request / Weapon_apply_attack_selection / Actor_test_pool_room chain) pins it too.
  * Two forms make it match: the table is an array of 12-byte rows (an unsized byte table indexed * 12 leaves an unused stack slot), and the
  * request is narrowed once to an s16 local (the asm's a1 -> a2 -> s2 copies).
  * Of an actor record (PS1-layout): the signed bytes +0x170 / +0x171 pick rows of D_80089A88 (kind_a, kind_b their first bytes),
  * held = the halfword +0x11C (the bit set func_80041044 also tests against +0x13A / +0x13C), req the request narrowed to a halfword. While the byte +0x174 has neither bit 6 nor 7: with the signed byte +0x177 = 1 and (halfword +0x13A & held, or the low two bits of +0x176 = 2)
- * and bits 0 and 2 of +0x175 set, func_80040E00(rec, 0, request, kind_b) answering nonzero accepts; with +0x177 = 2 and (+0x13C & held, or +0x176 & 3 = 1) and +0x175 & 3 = 3 and Actor_test_pool_room()
- * nonzero, func_80040E00(rec, 2, request, kind_a) nonzero accepts. An accept sets the halfword +0x178 to 1, the bytes +0x177 and +0x176 to 0 and answers 1. Else: (+0x13A & held or +0x176 & 3 = 2)
- * with the halfword at rec + (+0x171) * 8 + 0x4FA above 0 and +0x175 & 5 = 5 clears +0x176 and answers func_80040E00(rec, 4, request, kind_b); (+0x13C & held or +0x176 & 3 = 1) with the halfword
- * at rec + (+0x170) * 8 + 0x4FA above 0, +0x175 & 3 = 3 and Actor_test_pool_room() nonzero clears +0x176 and answers func_80040E00(rec, 6, request, kind_a). Otherwise clears +0x176 and answers 0. */
+ * and bits 0 and 2 of +0x175 set, Weapon_dispatch_attack_request(rec, 0, request, kind_b) answering nonzero accepts; with +0x177 = 2 and (+0x13C & held, or +0x176 & 3 = 1) and +0x175 & 3 = 3 and Actor_test_pool_room()
+ * nonzero, Weapon_dispatch_attack_request(rec, 2, request, kind_a) nonzero accepts. An accept sets the halfword +0x178 to 1, the bytes +0x177 and +0x176 to 0 and answers 1. Else: (+0x13A & held or +0x176 & 3 = 2)
+ * with the halfword at rec + (+0x171) * 8 + 0x4FA above 0 and +0x175 & 5 = 5 clears +0x176 and answers Weapon_dispatch_attack_request(rec, 4, request, kind_b); (+0x13C & held or +0x176 & 3 = 1) with the halfword
+ * at rec + (+0x170) * 8 + 0x4FA above 0, +0x175 & 3 = 3 and Actor_test_pool_room() nonzero clears +0x176 and answers Weapon_dispatch_attack_request(rec, 6, request, kind_a). Otherwise clears +0x176 and answers 0. */
 s32 Actor_try_weapon_request(u8 *rec, s32 request) {
     /* PS1-layout: the record's raw byte offsets */
     s32 kind_a = D_80089A88[*(s8 *)(rec + 0x170)].b0;
@@ -2980,9 +2983,9 @@ s32 Actor_try_weapon_request(u8 *rec, s32 request) {
 
     if ((*(s8 *)(rec + 0x174) & 0xC0) == 0) {
         if ((*(s8 *)(rec + 0x177) == 1 && ((*(u16 *)(rec + 0x13A) & held) != 0 || (rec[0x176] & 3) == 2) && (rec[0x175] & 5) == 5 && /* PS1-layout */
-             func_80040E00(rec, 0, req, kind_b) != 0) ||
+             Weapon_dispatch_attack_request(rec, 0, req, kind_b) != 0) ||
             (*(s8 *)(rec + 0x177) == 2 && ((*(u16 *)(rec + 0x13C) & held) != 0 || (rec[0x176] & 3) == 1) && (rec[0x175] & 3) == 3 && Actor_test_pool_room() != 0 && /* PS1-layout */
-             func_80040E00(rec, 2, req, kind_a) != 0)) {
+             Weapon_dispatch_attack_request(rec, 2, req, kind_a) != 0)) {
             *(s16 *)(rec + 0x178) = 1;
             rec[0x177] = 0;
             rec[0x176] = 0;
@@ -2991,13 +2994,13 @@ s32 Actor_try_weapon_request(u8 *rec, s32 request) {
         if ((*(u16 *)(rec + 0x13A) & held) != 0 || (rec[0x176] & 3) == 2) { /* PS1-layout */
             if (*(s16 *)(rec + (s32)((u32)*(s8 *)(rec + 0x171) << 3) + 0x4FA) > 0 && (rec[0x175] & 5) == 5) { /* PS1-layout */
                 rec[0x176] = 0;
-                return func_80040E00(rec, 4, req, kind_b);
+                return Weapon_dispatch_attack_request(rec, 4, req, kind_b);
             }
         }
         if ((*(u16 *)(rec + 0x13C) & held) != 0 || (rec[0x176] & 3) == 1) { /* PS1-layout */
             if (*(s16 *)(rec + (s32)((u32)*(s8 *)(rec + 0x170) << 3) + 0x4FA) > 0 && (rec[0x175] & 3) == 3 && Actor_test_pool_room() != 0) { /* PS1-layout */
                 rec[0x176] = 0;
-                return func_80040E00(rec, 6, req, kind_a);
+                return Weapon_dispatch_attack_request(rec, 6, req, kind_a);
             }
         }
     }
@@ -3005,28 +3008,29 @@ s32 Actor_try_weapon_request(u8 *rec, s32 request) {
     return 0;
 }
 
-/* Applies the weapon state request from func_80040B68. Request 0
+/* Applies the weapon state request from Actor_try_weapon_request. Request 0
  * advances the selector. Requests 1 and 2 require a nonzero low halfword
  * of the weapon kind. A refused request 1 also clears the action and phase.
  * Other request values return success. The native fixture covers these paths. */
-s32 func_80040E00(u8 *rec, s32 a1, s16 a2, s32 a3) {
-    switch (a2) {
+s32 Weapon_dispatch_attack_request(u8 *rec, s32 selector, s16 request, s32 weapon_kind) {
+    switch (request) {
     case 0:
-        func_80040E9C(rec, a1 + 1);
+        Weapon_apply_attack_selection(rec, selector + 1);
         return 1;
     case 1:
-        if ((a3 << 16) == 0) {
+        if (((u32)weapon_kind << 16) == 0) {
+            /* PS1-layout: action at +9 and phase at +0xA. */
             rec[9] = 0;
             *(s16 *)(rec + 0xA) = 0;
             return 0;
         }
-        func_80040E9C(rec, a1);
+        Weapon_apply_attack_selection(rec, selector);
         return 1;
     case 2:
-        if ((a3 << 16) == 0) {
+        if (((u32)weapon_kind << 16) == 0) {
             return 0;
         }
-        func_80040E9C(rec, a1);
+        Weapon_apply_attack_selection(rec, selector);
         return 1;
     default:
         return 1;
@@ -3034,48 +3038,50 @@ s32 func_80040E00(u8 *rec, s32 a1, s16 a2, s32 a3) {
 }
 
 
-/* Matching; the native test src/pc/functest/func_80040E9C.c (pc_functest, over the real func_800423DC / func_80042458 / Actor_anim_request) pins it too. Of an actor record: the selector sel (a halfword, 0..7) picks the state byte +0x174: 0 -> 0x86, 1 -> 0x82, 2 -> 0x45,
- * 3 -> 0x41 and returns; 4 and 5 store 0x86 / 0x82 and the byte +0x104 = func_800423DC(rec); 6 and 7 store 0x45 / 0x41 and +0x104 = func_80042458(rec). Any other selector (and
- * the 4..7 after their store) clears the halfword +0x178 and the bytes +0x105 and +0x100, and, when bit 2 of +0x174 is clear and the bytes +0xAC and +0xAD are equal, starts the
- * animation +0x104 with Actor_anim_request(rec, +0x104, 0, 1). */
-void func_80040E9C(u8 *rec, s16 sel) {
-    switch (sel) {
+/* Weapon requests use selectors 0–3 to store the attack state alone.
+ * Selectors 4–7 also pick the normal or special attack animation.
+ * The shared tail clears the attack counters and may restart the selected animation.
+ * src/pc/functest/Weapon_apply_attack_selection.c exercises all selector paths. */
+void Weapon_apply_attack_selection(u8 *actor, s16 selector) {
+    switch (selector) {
+        /* PS1-layout: selectors set attack state +0x174 and can set animation choice +0x104. */
     case 0:
-        *(s8 *)(rec + 0x174) = 0x86;
+        *(s8 *)(actor + 0x174) = 0x86;
         return;
     case 1:
-        *(s8 *)(rec + 0x174) = 0x82;
+        *(s8 *)(actor + 0x174) = 0x82;
         return;
     case 2:
-        rec[0x174] = 0x45;
+        actor[0x174] = 0x45;
         return;
     case 3:
-        rec[0x174] = 0x41;
+        actor[0x174] = 0x41;
         return;
     case 4:
-        *(s8 *)(rec + 0x174) = 0x86;
-        rec[0x104] = func_800423DC(rec);
+        *(s8 *)(actor + 0x174) = 0x86;
+        actor[0x104] = Weapon_select_normal_attack_animation(actor);
         break;
     case 5:
-        *(s8 *)(rec + 0x174) = 0x82;
-        rec[0x104] = func_800423DC(rec);
+        *(s8 *)(actor + 0x174) = 0x82;
+        actor[0x104] = Weapon_select_normal_attack_animation(actor);
         break;
     case 6:
-        rec[0x174] = 0x45;
-        rec[0x104] = func_80042458(rec);
+        actor[0x174] = 0x45;
+        actor[0x104] = Weapon_select_special_attack_animation(actor);
         break;
     case 7:
-        rec[0x174] = 0x41;
-        rec[0x104] = func_80042458(rec);
+        actor[0x174] = 0x41;
+        actor[0x104] = Weapon_select_special_attack_animation(actor);
         break;
     default:
         break;
     }
-    *(s16 *)(rec + 0x178) = 0;
-    rec[0x105] = 0;
-    rec[0x100] = 0;
-    if (!(rec[0x174] & 4) && rec[0xAC] == rec[0xAD]) {
-        Actor_anim_request(rec, rec[0x104], 0, 1); /* PS1-layout */
+    /* PS1-layout: clears +0x178, +0x105 and +0x100. Checks +0x174 and animation bytes +0xAC/+0xAD. */
+    *(s16 *)(actor + 0x178) = 0;
+    actor[0x105] = 0;
+    actor[0x100] = 0;
+    if (!(actor[0x174] & 4) && actor[0xAC] == actor[0xAD]) {
+        Actor_anim_request(actor, actor[0x104], 0, 1); /* PS1-layout */
     }
 }
 
@@ -3823,10 +3829,11 @@ void func_800423C8(u8 *rec) {
     rec[0x175] |= 1; /* PS1-layout */
 }
 
-/* Maps the mode byte +9 and the signed byte +0x112 of an actor record to an animation number: modes 2 and 8 give 0x61 for 0, 0x63 for 1, 0x62 for 3;
- * everything else 0x60. (func_80042458 is the same table for 0x40..0x43.) */
-s32 func_800423DC(u8 *rec) {
-    switch (rec[9]) { /* PS1-layout */
+/* Choose the normal attack animation. Movement and jump actions use
+ * the forward, left or right variant selected by the direction byte.
+ * The base animation serves the other actions and directions. */
+s32 Weapon_select_normal_attack_animation(u8 *actor) {
+    switch (actor[9]) { /* PS1-layout */
     case 0:
     case 1:
     case 3:
@@ -3839,7 +3846,7 @@ s32 func_800423DC(u8 *rec) {
         break;
     case 2:
     case 8:
-        switch ((s8) rec[0x112]) { /* PS1-layout */
+        switch ((s8) actor[0x112]) { /* PS1-layout */
         case 0:
             return 0x61;
         case 1:
@@ -3852,9 +3859,10 @@ s32 func_800423DC(u8 *rec) {
     return 0x60;
 }
 
-/* func_800423DC with 0x40..0x43 in place of 0x60..0x63. */
-s32 func_80042458(u8 *rec) {
-    switch (rec[9]) { /* PS1-layout */
+/* Choose the special attack animation. The movement and jump variants
+ * follow the normal attack direction mapping, starting at animation 0x40. */
+s32 Weapon_select_special_attack_animation(u8 *actor) {
+    switch (actor[9]) { /* PS1-layout */
     case 0:
     case 1:
     case 3:
@@ -3867,7 +3875,7 @@ s32 func_80042458(u8 *rec) {
         break;
     case 2:
     case 8:
-        switch ((s8) rec[0x112]) { /* PS1-layout */
+        switch ((s8) actor[0x112]) { /* PS1-layout */
         case 0:
             return 0x41;
         case 1:

@@ -56,7 +56,7 @@ void func_80063BC8(s32 value, s32 flags, s32 arg_a, s32 arg_b) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL (m7-ubfree2fix r1): this body builds byte-identical with the D1 amendment (tools/diff.py MATCH, 704 B), but the original
- * indexes D_8008DD54 (a 16-byte symbol, four words; D_8008DD64 after it is the effect dispatch table of game_80064060.c) with the
+ * indexes D_8008DD54 (a 16-byte symbol, four words; Screen_fx_handlers after it is the effect dispatch table of game_80064060.c) with the
  * request's unchecked u8 arg_a, and no caller invariant bounding arg_a is proven (func_80063BC8 has 292 C call sites). So the PS1 build
  * keeps INCLUDE_ASM, and this PC body reads the hold-off word the original reads, at the table's address + 4 * arg_a in the RAM image
  * (inside main RAM for every u8: defined C). Equivalence test: src/pc/functest/Player_step_request.c. */

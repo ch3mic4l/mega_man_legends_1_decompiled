@@ -305,10 +305,11 @@ typedef struct {
 } MenuBlock;
 PS1_LAYOUT(MenuBlock, 0x38);
 
-/* The step of a five-entry choice: the buttons 0x08 and 0x4000 set the state byte (+8) to 2 and clear the buttons; 0x20 moves the selection (+9) on and 0x80 back, wrapping over 5, and for the
- * selections 0..3 sets the mode of channel 1, 0, 2 or 3 to 2. Copies the selection to +0xC, runs the five handlers of D_8008DBE0 on the block and returns 0. */
+/* Moves among the five debug panels using pad mask 0x20 or 0x80. Selections
+ * 0 through 3 reset panel 1, 0, 2 or 3 to mode 2. Confirm or Start schedules
+ * the close step. Publishes the selection to the panels before running them. */
 s32 func_80062B04(MenuBlock *rec) {
-    s32 i;
+    s32 panel;
 
     switch (rec->buttons) {
     case 8:
@@ -346,8 +347,8 @@ s32 func_80062B04(MenuBlock *rec) {
         break;
     }
     rec->selC = rec->sel;
-    for (i = 0; i < 5; i++) {
-        PS1_FN(InitFn, D_8008DBE0[i])((ChannelBlock *)rec);
+    for (panel = 0; panel < 5; panel++) {
+        PS1_FN(InitFn, D_8008DBE0[panel])((ChannelBlock *)rec);
     }
     return 0;
 }
@@ -376,10 +377,10 @@ extern u8 D_8008DBF8[][16]; /* extent: 14 rows; format string of row i; [i][0] i
 extern u32 D_80098700;      /* key-repeat counter */
 extern s8 D_800987D4[];
 
-/* Steps the 14-row special-weapon debug menu in D_8008DBE0[1]. Selects
- * and draws a row from pad input, then sets Player_work +0x170 and +0x172
- * on close. Weapon_dispatch_special consumes the selected index at +0x170.
- * Native fixture: src/pc/functest/Mode_menu_step.c. */
+/* Steps the 14-row special-weapon debug panel in D_8008DBE0[1]. Handles
+ * cursor repeat and confirmation separately, then draws every row. On close,
+ * writes the confirmed choice to Player_work +0x170 and +0x172 and updates
+ * the sound requests. Weapon_dispatch_special uses the index at +0x170. */
 /* FAKEMATCH(carry-temp): each row's flag word is read into `flags` before the unrelated D_800987D4 store and passed after it; the two are distinct objects, so carry Q2 does not apply (refused 2026-11-02) */
 s32 func_80062CF0(ModeMenuRec *rec) {
     s32 i;
@@ -446,7 +447,7 @@ s32 func_80062CF0(ModeMenuRec *rec) {
             u32 flags = D_8008DBF4[i][0];
 
             D_800987D4[0] = 0;
-            func_8001FE38(flags, D_8008DBF8[i]);
+            Debug_text_append(flags, D_8008DBF8[i]);
         }
         return 0;
     case 3: {

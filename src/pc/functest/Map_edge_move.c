@@ -2,7 +2,7 @@
 /* Equivalence test of Map_edge_move (FUNCTIONAL C in src/main/game_800485E4.c; asm src: asm/us/main/nonmatchings/game_800485E4/Map_edge_move.s), a listed big stop (1,136 B):
  * the contact move of a position arg0 (halfwords x y z; a second record arg1 for the nearer-edge case) against the edges S+0xF0..0xFC from the working position S+0xC0..: the
  * distances e[0] (x), e[2] (z), e[1] (y); three probes, by the flag word arg2: x (bit 0x10: func_80050A24, else Map_wall_probe_step_x), z (0x20: func_80050A90, else Map_wall_probe_step_z),
- * y-ish (0x40: func_80050B68, else Map_wall_probe_step_y & arg2); with none set the move is Map_edge_move_nearer's, else the y, x or z move by the comparisons of |e|. The harness is wmtest.h
+ * y-ish (0x40: Map_wall_has_y_move, else Map_wall_probe_step_y & arg2); with none set the move is Map_edge_move_nearer's, else the y, x or z move by the comparisons of |e|. The harness is wmtest.h
  * (literal images of every row, model == literal == C, collateral-store control, sweeps, the model-only control), the model of Map_edge_move_nearer is wm400.h. Every callee runs for
  * real: the production Map_edge_move_nearer (a listed big stop, FUNCTIONAL C with its own test), Map_wall_probe_step_x/z/y, func_80050A24/A90/B68, the setters (all C). Besides the sweeps with the two
  * records apart there are sweeps with arg1 == arg0 (the second record only goes to Map_edge_move_nearer): model == C. Paths (the model's path ids) the random cases must reach:

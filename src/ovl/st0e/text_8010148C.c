@@ -3078,11 +3078,11 @@ void func_80106F9C(StgRec *r) {
     }
 }
 
-s32 func_8004AE88(u16 *angle, s32 flags);
+s32 Map_reflect_collision_heading(u16 *angle, s32 flags);
 /* Per-frame flight step of a stage record (r) with its sub-record at +0xCC: the vertical speed f46 steps toward the player's height (PL_WORK fix.y)
  * (clamped to 0xA0) and moves the sub-record's offset up to its cap; f20 = base + offset plus a sine bob. Both headings advance
  * and wrap to 12 bits (f56 spins, f66 turns toward the player via func_80031BEC); f44 speeds up to 0xA0 and func_8002FFC4 moves r.
- * With no hit (func_8004B414) the base follows the ground height (func_80048E6C), else func_8004AE88 reacts to the hit on f66. */
+ * With no hit (func_8004B414) the base follows the ground height (func_80048E6C), else Map_reflect_collision_heading reacts to the hit on f66. */
 /* The same function in st03 (func_801125F8), st05 (func_8012478C), st14 (func_801115E0), st1a (func_80120950) is in other files (refused as a frame sibling 2026-11-07). */
 /* FAKEMATCH(frame-pad): an unused s32 pad[4] gives the original 0x10 bytes at sp+0x20..0x2F (unused pad locals, refused 2026-11-03; no same-file frame sibling covers the gap, refused 2026-11-07) */
 void func_8010714C(StgRec *r) {
@@ -3150,7 +3150,7 @@ void func_8010714C(StgRec *r) {
             func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
         }
     } else {
-        func_8004AE88((u16 *)&r->f66, hit);
+        Map_reflect_collision_heading((u16 *)&r->f66, hit);
     }
 }
 
@@ -3427,12 +3427,12 @@ void func_80107C94(StgRec *object) {
         spawn_position[0] = -0xB00;
         spawn_position[1] = -0x181;
         spawn_position[2] = -0xD00;
-        func_8003AC9C(func_80048D08(1, spawn_position), 0x31802);
+        func_8003AC9C(Map_tile_in_stage_rect(1, spawn_position), 0x31802);
     } else {
         spawn_position[0] = -0x1B00;
         spawn_position[1] = -0x181;
         spawn_position[2] = -0x1100;
-        func_8003AC9C(func_80048D08(1, spawn_position), 0x31702);
+        func_8003AC9C(Map_tile_in_stage_rect(1, spawn_position), 0x31702);
     }
     marker->hit = 0;
 }
@@ -3542,12 +3542,12 @@ void Stg_reset_cardon_spinning_object(StgRec *object) {
             spawn_pos[0] = -0xB00;
             spawn_pos[1] = -0x181;
             spawn_pos[2] = -0xD00;
-            func_8003AC9C(func_80048D08(1, spawn_pos), 0x30802);
+            func_8003AC9C(Map_tile_in_stage_rect(1, spawn_pos), 0x30802);
         } else {
             spawn_pos[0] = -0x1B00;
             spawn_pos[1] = -0x181;
             spawn_pos[2] = -0x1100;
-            func_8003AC9C(func_80048D08(1, spawn_pos), 0x30702);
+            func_8003AC9C(Map_tile_in_stage_rect(1, spawn_pos), 0x30702);
         }
     }
 }
@@ -3644,7 +3644,7 @@ void func_801083EC(StgRec *rec) {
 }
 
 /* When func_80030254(&Player_work, rec) is below 0x384 and func_80031DCC(the vector at 0x1C, f56 + 0x400, 0x100, &Player_work.fix, D_800B5206[0], 0x800) is non-zero: f09 = 1,
- * then func_8003AC9C(func_80048D08(2, v), mask) with v = (-0x900, -0x12B, -0x2300) and mask = 0x60302 when f0C is 0, or v = (-0x1700, -0x2AB, -0x2300) and mask = 0x60402 otherwise. */
+ * then func_8003AC9C(Map_tile_in_stage_rect(2, v), mask) with v = (-0x900, -0x12B, -0x2300) and mask = 0x60302 when f0C is 0, or v = (-0x1700, -0x2AB, -0x2300) and mask = 0x60402 otherwise. */
 void func_80108448(StgRec *rec) {
     s16 probe_pos[3];
 
@@ -3654,12 +3654,12 @@ void func_80108448(StgRec *rec) {
             probe_pos[0] = -0x900;
             probe_pos[1] = -0x12B;
             probe_pos[2] = -0x2300;
-            func_8003AC9C(func_80048D08(2, probe_pos), 0x60302);
+            func_8003AC9C(Map_tile_in_stage_rect(2, probe_pos), 0x60302);
         } else {
             probe_pos[0] = -0x1700;
             probe_pos[1] = -0x2AB;
             probe_pos[2] = -0x2300;
-            func_8003AC9C(func_80048D08(2, probe_pos), 0x60402);
+            func_8003AC9C(Map_tile_in_stage_rect(2, probe_pos), 0x60402);
         }
     }
 }
