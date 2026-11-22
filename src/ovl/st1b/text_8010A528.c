@@ -656,7 +656,7 @@ void func_80042314(u8 *);
 void Stg_tile_script_step(StgRec *arg0);
 void func_8010BD54(void);
 
-/* pl = the player work (D_800B51B0). Switch on f09. 0: if func_80042238(pl) != 0: pl kind = 3, pl f09 = 0, pl f448 = 0x30, the word at +0x0C of pl = 0, f09++. 1 and 4: Stg_tile_script_step(rec); if f0D == 4: f09++. 2: func_8010BD54(), f09++. 3: if D_80098A58 mask 0x08000000 is clear: f0C = 2, f0D = 0, f0E = the byte at the address in D_80113CAC[2], f09++. 5: func_80042314(pl); pl f00 |= 2; func_8001DCD0(0x60D); f0C = 1, f0D = 0, f0E = the byte at the address in D_80113CAC[1]; f08 = 1. */
+/* pl = the player work (D_800B51B0). Switch on f09. 0: if func_80042238(pl) != 0: pl kind = 3, pl f09 = 0, pl f448 = 0x30, the word at +0x0C of pl = 0, f09++. 1 and 4: Stg_tile_script_step(obj); if f0D == 4: f09++. 2: func_8010BD54(), f09++. 3: if D_80098A58 mask 0x08000000 is clear: f0C = 2, f0D = 0, f0E = the byte at the address in D_80113CAC[2], f09++. 5: func_80042314(pl); pl f00 |= 2; func_8001DCD0(0x60D); f0C = 1, f0D = 0, f0E = the byte at the address in D_80113CAC[1]; f08 = 1. */
 void func_8010B9DC(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 

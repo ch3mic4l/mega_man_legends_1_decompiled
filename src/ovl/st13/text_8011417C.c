@@ -238,7 +238,8 @@ void func_801144F4(void);
 extern u32 D_80118A98[];
 void Stg_tile_script_step(StgRec *arg0);
 void func_80042314(u8 *);
-/* The same function as st1b's func_8010B9DC (identical asm: tools/families.py). */
+/* The same function as st1b's func_8010B9DC and st03's func_801138D8: one masked instruction fingerprint (tools/families.py),
+ * 344 bytes each; not byte-identical (the three raw hashes differ in their call and data addresses). */
 /* Runs the player and actor sequence through Stg_tile_script_step and waits
  * on D_80098A58 before picking a script from D_80118A98. Calls
  * func_80042314 for the player and clears event flag 0x60D at the end. */
