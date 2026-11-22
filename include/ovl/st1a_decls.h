@@ -946,7 +946,7 @@ void func_801226D0(StgRec *arg0);
 void St1a_step_flash_fade_out(StgRec *arg0);
 void St1a_step_kind_FE_count_up(StgRec *arg0);
 void func_8012367C(StgRec *arg0);
-void func_8012369C(StgRec *arg0);
+void MainGate_step_foe_part_idle(StgRec *arg0);
 void func_80124024(ObjHdr *arg0);
 void func_80124AB4(ObjHdr *h);
 void MainGate_init_quad_actor_transform(StgRec *actor, void *unused, void *sub_data);

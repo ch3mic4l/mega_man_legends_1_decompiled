@@ -3351,9 +3351,8 @@ void func_8012367C(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* Empty handler; its arguments are unused and it makes no calls.
- * The owning object is unidentified. */
-void func_8012369C(StgRec *unused) {}
+/* D_8013317C row 0 of Stg_step_owner_driven_part: the idle state, an empty handler. */
+void MainGate_step_foe_part_idle(StgRec *unused) {}
 
 /* State handler of a part of the multi-part stage object (the owner's address in the block at +0xBC, see Stg_step_owner_driven_part). State 0 waits for the owner's
  * f0F bit 3 (until then it clears f00 bit 1), then sets the colour word fB4 to 0x2E000000, the fall step f4E to 8, f46 and the counter at 0xC0 to 0, shows the
@@ -3451,15 +3450,11 @@ void Stg_step_part_drop_and_rise(StgRec *part) {
     }
 }
 
-/* Switch on state. Case 0: advances state, sets f4E to (the owner's pos.y minus
- * func_80048E6C(owner) plus 0x20) / 8, where the owner is the record at fF0, sets the halfword
- * at 0xC0 to 8 and falls into case 1. Case 1: while the halfword at 0xC0 is nonzero it subtracts
- * f4E from pos.y, syncs f20 to pos.y << 16, decrements that halfword and returns; else when mask
- * 0x80 of the owner's f0F is set it advances state and resets the halfword to 8.
- * Case 2: while the halfword at 0xC0 is nonzero it adds f4E to pos.y, syncs f20 and decrements
- * it and returns; else it sets pos.y from the halfword at the owner + f0D * 8 + 0x182, ORs 0x11
- * into fBC, syncs f20 and ORs 0x10 into the owner's f0F. */
-void func_80123A64(StgRec *part) {
+/* D_8013317C row 2 of Stg_step_owner_driven_part: an 8-tick drop of the part toward the ground under
+ * its owner (fF0), f4E = (owner pos.y - ground height + 0x20) / 8 taken off pos.y each tick (negative
+ * Y is up), then, once the owner sets f0F mask 0x80, the same 8 ticks back; it snaps to the owner's
+ * joint height, sets fBC mask 0x11 and the owner's f0F mask 0x10. */
+void MainGate_step_foe_part_drop_and_return(StgRec *part) {
     StgSubBC *s1 = (StgSubBC *)((u8 *)part + 0xBC); /* PS1-layout */
     u32 y;
     s32 idx; /* the row offset is a local so the pointer and the offset load into the original's registers */
