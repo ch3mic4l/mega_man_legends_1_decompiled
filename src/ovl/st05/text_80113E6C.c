@@ -1321,40 +1321,40 @@ wait:
     }
 }
 
-/* sub = the halfwords at +0x308 (flags at +0, counter at +0x30C). State 0: state = 1, fAC = 6, f44 = 0, f30C = 0xA, f310 = 0, byte 0xE of the record at f33C |= 5, f308 &= 0xFEFF; runs on into state 1. State 1: the counter at +0x30C counts down;
- * below 0: state = 2 and the counter = 0x78 and on into state 2 at once. State 2: counts down again; below 0: state = 3 and on into state 3 at once. State 3: when (u32)f80 > 0x120000: f308 |= 1 and byte 0xE of the record at f33C &= 0xFA. */
-void func_80115B98(StgRec *r) {
-    s16 *sub = (s16 *)((u8 *)r + 0x308); /* PS1-layout: the sub-record at +0x308 (flags +0, counter +4) */
+/* Arms the linked actor and runs two countdowns. After the waits,
+ * the position threshold clears its temporary flags and ends the step. */
+void St05_step_actor_timed_release_gate(StgRec *actor) {
+    s16 *route_state = (s16 *)((u8 *)actor + 0x308); /* PS1-layout: the route_state-record at +0x308 (flags +0, counter +4) */
 
-    switch (r->state) {
+    switch (actor->state) {
     case 0:
-        r->state = 1;
-        r->fAC = 6;
-        r->f44 = 0;
-        r->f30C = 0xA;
-        r->f310 = 0;
-        *(u8 *)PS1_P(u8, r->f33C + 0xE) |= 5;
-        r->f308 &= 0xFEFF;
+        actor->state = 1;
+        actor->fAC = 6;
+        actor->f44 = 0;
+        actor->f30C = 0xA;
+        actor->f310 = 0;
+        *(u8 *)PS1_P(u8, actor->f33C + 0xE) |= 5;
+        actor->f308 &= 0xFEFF;
         /* fallthrough */
     case 1:
-        sub[2]--;
-        if (sub[2] >= 0) {
+        route_state[2]--;
+        if (route_state[2] >= 0) {
             return;
         }
-        r->state = 2;
-        sub[2] = 0x78;
+        actor->state = 2;
+        route_state[2] = 0x78;
         /* fallthrough */
     case 2:
-        sub[2]--;
-        if (sub[2] >= 0) {
+        route_state[2]--;
+        if (route_state[2] >= 0) {
             return;
         }
-        r->state = 3;
+        actor->state = 3;
         /* fallthrough */
     case 3:
-        if ((u32)r->f80 > 0x120000U) {
-            *(u16 *)sub |= 1;
-            *(u8 *)PS1_P(u8, *(u32 *)((u8 *)sub + 0x34) + 0xE) &= 0xFA; /* PS1-layout */
+        if ((u32)actor->f80 > 0x120000U) {
+            *(u16 *)route_state |= 1;
+            *(u8 *)PS1_P(u8, *(u32 *)((u8 *)route_state + 0x34) + 0xE) &= 0xFA; /* PS1-layout */
         }
         break;
     }
