@@ -128,7 +128,7 @@ extern u32 D_800A2F50[]; /* 12-byte rows: the first word's low 23 bits are an ad
 extern u8 D_80089A8B[]; /* the 12-byte rows of D_80089A84, byte +7 */
 
 void Player_start_hit_effect(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side) {
-    u8 *fx = func_80031598();
+    u8 *fx = Pool_take_child_effect_slot();
     s32 hit_slot;
     s32 hit_count;
     s8 nearobj_slot;

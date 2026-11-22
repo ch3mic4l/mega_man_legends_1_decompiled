@@ -114,7 +114,7 @@ HP 0 in stage 27; setting it to 80 with gdb at pass 21000 changes nothing there.
 | --- | --- | --- |
 | P-S6.1 — the boss's second phase is not won | Fixed (m7-segroute7-r1) | The KITE leg of the phase-2 file, continued live from pass 12968 once P-S6.2 was fixed, takes the boss from 4224 to 0 by pass 13004 with the player still at HP 0 (`config/pc_play_seg_maingate_phase2_win.press`, below). The win is on the forged loadout (P-S4.1's caveat stands). Flag `6C` and scene `46` follow with no input, then the scenes to stage 27 (P-S7.1). |
 | P-S6.2 — PC crash in st1a `func_8012A118` (`src/ovl/st1a/text_80127AE4.c:1338`) | Fixed (m7-segroute7-r1) | `u32 t` made `t * 16 + fx->f0D * 4` unsigned; with `f0D` = -128 (gdb: f03 3, so 48 - 512) the index 0xFFFFFE30 wrapped on the PS1 to 464 bytes before `D_80138E10` and read 4 GB past it on the 64-bit PC. Fix: `(s32)t * 16 + fx->f0D * 4` (PS1 MATCH, `make check` byte-identical; the overlay's data lives in `ps1ram`, so the PC now reads the same bytes). `config/pc_play_seg_maingate_phase2.press` plays to pass 13400 on PC and Redux: `cross-check: SAME to pass 13400` (1,351 state lines). The class is swept below ("P-S6.2 class sweep"): four more sites fixed, `tools/pc/signidx.py` reports the rest in `make pc-check`. |
-| P-S7.1 — stage 27 (st1b) stops on a black screen after the Main Gate | Explained, and routed on (m7-segroute9-r1) | The forged card's chapter. The win's `MainGate_finish_finale_scene` raises the pending chapter by one (`func_8001D974`), so the chapter-8 card arrives in chapter 9, whose area-1 controller (`func_8010106C`) only spawns its 8 records and never fades the screen in; chapter 10's (`func_801011B8`) only spawns too. Chapter 11's (`Flutter_step_area_1_story`) starts scene `48`, and st1b's next scene (to stage 30) and st1e's ending are chapter 11's, so the win wants pending chapter 10. A chapter-10 card then hit a PC crash (SIGSEGV in `func_80101724`, scene `48`'s first step: actor slot 5, `f38`, is 0, the PS1 writes low RAM; fixed with `PS1_P_LOW`, MATCH). From there `config/pc_play_seg_maingate_to_ending.press` plays to the title (below, "On to the ending"). Where a live run gets chapter 10 is not traced (st1a's `MainGate_step_area_00_raise_pending_chapter` raises chapter 8 once flag `56` is set; one more step is needed). m7-segroute15-r1: the step is st1d's `func_80112D3C`, which raises the pending chapter 9 to 10 when all three key flags 0x537..0x539 are set ("Main Gate, area 3 to the arena join", below); not yet met live (the keys, A7). m7-segroute18-r1: met live: the three keys by inputs raise 9 to 10, and `_to_ending` from that state's Main Gate card reaches the title (only the return point to the Main Gate is forged; "Main Gate underground, the three keys and chapter 10 live", below). |
+| P-S7.1 — stage 27 (st1b) stops on a black screen after the Main Gate | Explained, and routed on (m7-segroute9-r1) | The forged card's chapter. The win's `MainGate_finish_finale_scene` raises the pending chapter by one (`Game_advance_pending_chapter`), so the chapter-8 card arrives in chapter 9, whose area-1 controller (`func_8010106C`) only spawns its 8 records and never fades the screen in; chapter 10's (`func_801011B8`) only spawns too. Chapter 11's (`Flutter_step_area_1_story`) starts scene `48`, and st1b's next scene (to stage 30) and st1e's ending are chapter 11's, so the win wants pending chapter 10. A chapter-10 card then hit a PC crash (SIGSEGV in `func_80101724`, scene `48`'s first step: actor slot 5, `f38`, is 0, the PS1 writes low RAM; fixed with `PS1_P_LOW`, MATCH). From there `config/pc_play_seg_maingate_to_ending.press` plays to the title (below, "On to the ending"). Where a live run gets chapter 10 is not traced (st1a's `MainGate_step_area_00_raise_pending_chapter` raises chapter 8 once flag `56` is set; one more step is needed). m7-segroute15-r1: the step is st1d's `func_80112D3C`, which raises the pending chapter 9 to 10 when all three key flags 0x537..0x539 are set ("Main Gate, area 3 to the arena join", below); not yet met live (the keys, A7). m7-segroute18-r1: met live: the three keys by inputs raise 9 to 10, and `_to_ending` from that state's Main Gate card reaches the title (only the return point to the Main Gate is forged; "Main Gate underground, the three keys and chapter 10 live", below). |
 | P-S9.1 — stage 27's first walk press: PC and Redux differ by about 20 units | S (open; a PC difference, harmless to the route) | `config/pc_play_seg_maingate_to_ending.press` on the same card: SAME to pass 25980 (scene `48` included), then from 26010 (the walker's first press, UP+RIGHT at 26000) PC's x / z run about 20 units ahead of Redux's (-3508 vs -3528, 185 vs 153) until stage 30 at 27120; both talk to slot 0 at the same passes and reach stage 30 at 27120 and the title at 46290. Next: a gdb / Redux probe of the player's speed on the passes 26000-26010 (the first move after the scene's hand-over of control). |
 
 Regenerate the card (the Main Gate card of the recipe above first), then replay. The forged card's SHA-256 is
@@ -184,7 +184,7 @@ operand that holds a converted signed value): pointer arithmetic outside `[]` an
 | `config/pc_play_seg_maingate_to_ending.press` (250 presses) | The Main Gate card forged with `--chapter 10 --equipment maingate` (recipe below); the first 232 presses are `pc_play_seg_maingate_phase2_win.press`'s | Pass 46500, stage 1 (the title), window 0x14: stage 27 (st1b) area 1 at 21696 (chapter 11), scene `48`, the player free at (-3648, -135) by 26000; slot 0's (Roll's) question, first choice (flag `4E`), scene `49`; stage 30 (st1e) at 27120, areas 3, 1, 2, 1, 5, 3; stage 21 (the epilogue) at 41190; the title at 46290 | Same card and presses, end pass 46500: the same end (stage 1, window 0x14), stage 30 at 27120 and the title at 46290 on both; `cross-check: DIFFERENT, first at pass 26010 (same to pass 25980): x PC -3508 vs Redux -3528, z PC 185 vs Redux 153`, 37 of 831 state lines, all of them x / z in stage 27 between passes 26010 and 27090 (the walk's first press moves the player about 20 units farther on PC, P-S9.1; not traced). Every other field agrees | P-S4.3 (the front half), and the forged chapter and loadout |
 
 **Stage 27 in chapter 11.** The win's `MainGate_finish_finale_scene` sends the player to stage 27, area 1, at (0, 0, 0) and raises the pending
-chapter (`func_8001D974`). Chapter 11's area-1 controller (`Flutter_step_area_1_story`) starts scene `48` while flag `4D` is clear; its script
+chapter (`Game_advance_pending_chapter`). Chapter 11's area-1 controller (`Flutter_step_area_1_story`) starts scene `48` while flag `4D` is clear; its script
 (`func_80101CB0`, the handlers at `D_8010DD68`) puts the player at (-3648, -1, -135). The script's first step
 (`func_80101724`, `f10` 0) clears bit 1 of the byte at actor slot 5 (`D_800C4C6C[5]`, the Scene_work word `f38`), which no actor
 of the scene fills (the seven spawn records of `D_8010DCF0` take slots 0-4 and 6): the PS1 writes low RAM, and the PC, which
@@ -264,7 +264,7 @@ slot, through `func_8001EAE8` / `func_8001DF10` / `Scene_spawn_list_entry` / `fu
 | main `func_800323FC` (`ActAnimStep.entry`, `actor_anim.c`) | Lane3's file (m7-segroute3) | Not edited here | |
 
 *Measurement (m7-lowram2).* Every call of the seven pool allocators (`func_80031418` 16 slots, `func_80031498` 4,
-`func_80031518` 32, `func_80031598` 16, `func_80031618` 64, `func_800316BC` 16, `func_80031734` 32) logs its pool's in-use
+`func_80031518` 32, `Pool_take_child_effect_slot` 16, `func_80031618` 64, `func_800316BC` 16, `func_80031734` 32) logs its pool's in-use
 count at entry (a full pool returns 0), with the caller and the overlay; scratch probes only (a copy of `redux/jev_probe.lua`
 with Exec breakpoints; gdb on `pc_game`). Routes: **R1** `config/pc_play_attack.press` on the PC (`cpu`), passes 1-43200,
 where it still follows the recorded route (it leaves it in the husband leg, P21): st02, st03, st04, st09. **R2** the
@@ -404,7 +404,7 @@ foe (life 512) dies to the buster (90 a hit) on a KITE leg. Door 0 (0x8002) lead
 the wall (479, -850) starts the intro (`func_80127AE4` waits on `D_800C1C84` mask 0x20; flag 0x57, scene 0x44 through areas 14, 10,
 13 and 15), as `config/pc_play_seg_maingate.press` does from its forged card.
 
-**Live chapter 10.** `func_8001D974` adds 1 to the pending chapter (`Game_work` + 0x53). On the Main Gate path three callers raise it:
+**Live chapter 10.** `Game_advance_pending_chapter` adds 1 to the pending chapter (`Game_work` + 0x53). On the Main Gate path three callers raise it:
 1. st1a `MainGate_step_area_00_raise_pending_chapter` (the first handler of `D_8012E854`, one of the tables `func_8010098C` picks by chapter and area): in chapter 8 it waits for flag 0x56 (the terminal's text, segroute14)
    and raises 8 to 9 once. `_front.press` shows it live: pending 9 by pass 9000, with the chapter byte (+0x52) still 8.
 2. st1d `func_80112D3C` (`D_8011558C[1]`, dispatched by `fx->f3`; st1d is stage 29): per entry point (0..2) it waits for that
@@ -498,9 +498,9 @@ enemy pools are empty. It then sets 0x66/0x67/0x68 and 0x616..0x618. While enemi
 which keeps the item in `D_80098830`. Its text's command `func_80057A24` then sets flag `0x500 | item`, and the chest sets its own
 flag, 0x400 + f0C. In a key room, `func_80112D3C` (fx table `D_8011558C[1]`) waits for `D_801155A0[entry]`. For entries 3..5 that
 read runs past the table's three words into `D_801155AC`, so each room waits on its own key flag. The function then counts
-0x537..0x539 and starts message count + 3. With all three set, it sets 0x2B and calls `func_8001D974`.
+0x537..0x539 and starts message count + 3. With all three set, it sets 0x2B and calls `Game_advance_pending_chapter`.
 
-gdb (break `func_8001DA8C` / `func_8001D974`) on the key-3 route shows the sequence:
+gdb (break `func_8001DA8C` / `Game_advance_pending_chapter`) on the key-3 route shows the sequence:
 - `FLAGSET 0x539 chapter=9 pending=9 stage/entry=1d05`
 - `FLAGSET 0x2b ...`
 - `CHAPTER_RAISE before chapter=9 pending=9`
@@ -1045,7 +1045,7 @@ in chapter 8. The one 10 -> 11 writer is the arena win:
 | Intro | area 2's wall object at (479, -817) -> areas 14, 10, 13, 15 | `func_80127AE4` | flag 0x57, scene 0x44 |
 | Phase 1 | area 15, the boss | the boss's death sets 0x58 (`text_80117BCC.c`, actor f04 0x3F); area 15's `MainGate_step_area_15_boss_progress` case 1 | 0x58 set: `func_8001DA8C(0x58)` sets it again (it stays set), scene 0x45 |
 | Phase 2 | area 15 again (boss life 16384) | `MainGate_step_area_15_boss_progress` case 2 | 0x6C set: `func_8001DA8C(0x6C)` sets it again (it stays set), `func_8001D854(0x10)`, scene 0x46 |
-| 10 -> 11 | area 15 | `MainGate_finish_finale_scene` (`D_80130514[2]`) | waits for `D_80098A72 == 0`, then `func_8001D974`: pending 11; transfer to stage 27 / area 1 |
+| 10 -> 11 | area 15 | `MainGate_finish_finale_scene` (`D_80130514[2]`) | waits for `D_80098A72 == 0`, then `Game_advance_pending_chapter`: pending 11; transfer to stage 27 / area 1 |
 
 `func_8001DA8C` sets a flag (`Sce_flag[n >> 3] |= 0x80 >> (n & 7)`; `src/main/game_80017618.c`); neither case clears one. The phase is chosen by `MainGate_step_area_15_boss_progress` case 0 on each entry to area 15: 0x58 clear -> case 1 (phase 1); 0x58 set and 0x6C clear -> case 2 (phase 2); both set -> nothing (0xFF). So 0x58, set by the boss's first death and kept set, is what sends the next entry to phase 2. (segroute41 review fix: an earlier version said these cases clear the flags.)
 
@@ -1263,7 +1263,7 @@ intro starts at 40736 with 56.
   variants (KITE and the sweep; two hits kill, the boss at 4352 at best), which is why the extra life mattered.
 
 **Chapter 11.** Scene 0x46's areas (13, 12, 15, 13, 12, 14, 15, 16, 2, 16, 2), then stage 27 (st1b) area 1 at pass 57514. The only
-transfer there is `MainGate_finish_finale_scene`, after `func_8001D974` raises the pending chapter 10 -> 11 (table in "Chapter 10 -> 11", above). The
+transfer there is `MainGate_finish_finale_scene`, after `Game_advance_pending_chapter` raises the pending chapter 10 -> 11 (table in "Chapter 10 -> 11", above). The
 stage-27 scene and Roll's question then behave as `_to_ending`'s chapter-11 run (below). The chapter byte itself was not read: the
 save generator (`--save-at`) refuses `--card1`, which this chain's Continue needs.
 

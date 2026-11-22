@@ -45,7 +45,7 @@ extern u32 D_8012CF28[];
 /* The stage's set-up of the entry D_800C1B61 selects (the controller calls it once per entry, then its next step; the same skeleton as the
  * Stg_entry_setup copies of the other overlays): the list func_80022FD4 gets from the entry's table, the entry's row of the rectangle
  * table (stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, then
- * the spawn list (func_8002EA50, with the place D_800C356D), the block and record (func_800371A0), func_8005DC10 with the entry's word and
+ * the spawn list (func_8002EA50, with the place D_800C356D), the block and record (func_800371A0), Map_overlay_select_stage_row with the entry's word and
  * the controller's next step (func_8010097C). Entry-specific: the player's f44E is 1, except in entries 2, 0xB and 0xF when both bytes of
  * the scene record (D_800C4C48, +1) are non-zero: then it is -1, f170 is cleared, f171 is 1 and the player's animation flags are reset
  * and set again (Actor_action_flags_reset, func_800423C8). */
@@ -92,7 +92,7 @@ void Stg_entry_setup(void) {
     func_8002EA50(PS1_P(u8, D_8012E0E0[D_800C1B61[0]]), D_800C356D);
     rec = D_800C1B61[0];
     func_800371A0(&D_8012E7B8[D_8012E810[rec] * 8], &D_8012E510[rec * 40]);
-    func_8005DC10(D_8012CF28[D_800C1B61[0]]);
+    Map_overlay_select_stage_row(D_8012CF28[D_800C1B61[0]]);
     func_8010097C();
 }
 
@@ -124,7 +124,7 @@ void MainGate_step_area_00_raise_pending_chapter(StgRec *area) {
         break;
     case 1:
         if (Sce_flag_test(0x56U) != 0) {
-            func_8001D974();
+            Game_advance_pending_chapter();
             area->f04 = 0xFF;
         }
         break;
@@ -293,7 +293,7 @@ extern u16 D_801396F8;
 /* Switches on f05. Case 0, when func_80042238(D_800B51B0) != 0, calls func_8002EE90(0x15E,
  * 0x80), sets state = 0x80, D_801396F4 = Map_cell_tile(D_8012F708), D_801396F8 = the halfword
  * at STAGE_IDX + 2 + (s16)tile * 12, player kind = 3 and f09 = 0, and f05 += 1. Case 1 calls
- * func_8001F580(0xBC, 1, 1), does f05 += 1 and falls into case 2. Case 2 calls
+ * Stage_queue_sound_entry(0xBC, 1, 1), does f05 += 1 and falls into case 2. Case 2 calls
  * func_8001E6C0(0, 0, 0), sets D_800BC7F0, fA4 and the word at +0xC, sets the player's kind =
  * 3, f09 = 1, saved position, fix and rotation fields and f448 = 0x30, ORs fBD with 0x10,
  * calls func_8001EAE8(D_8012E958), sets f04 = 1, f05, f06 and f07 = 0, and calls
@@ -319,14 +319,14 @@ void func_80100DFC(StgRec *rec) {
         }
         break;
     case 1:
-        func_8001F580(0xBC, 1, 1);
+        Stage_queue_sound_entry(0xBC, 1, 1);
         rec->f05 = rec->f05 + 1;
         /* fallthrough */
     case 2:
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_8012EB4C);
         ((StgHdlRec *)rec)->fA4 = PS1_A(D_8012F580);
-        *(u32 *)((u8 *)rec + 0xC) = 0; /* PS1-layout: a word over f0C..f0F */
+        STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
         pl->kind = 3;
         pl->f09 = 1; /* stored second: written after savedRot.y it is scheduled three stores later than the original has it */
         pl->savedPos.y = -1;
@@ -865,7 +865,7 @@ void MainGate_cue_22_end_opening_load(StgRec *scene) {
         scene->f06 = next;
         return;
     case 1:
-        func_8001F580(0xBD, 1, 1);
+        Stage_queue_sound_entry(0xBD, 1, 1);
         scene->f05 = 2;
         scene->f06 = scene->f06 + 1;
         return;

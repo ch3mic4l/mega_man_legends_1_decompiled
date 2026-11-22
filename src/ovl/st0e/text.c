@@ -33,11 +33,11 @@ extern s8 D_800B55FE[];
 extern s8 D_800C1B88, D_800C356D;
 void func_8002EA50(u8 *, s32);
 void func_800371A0(u8 *, u8 *);
-void func_8005DC10(s32);
+void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st0e's copy of the family in the st0f..st1e overlays, without the func_80022FD4 list): the entry's rectangle (include/ovl/stgrect.h) goes to
  * scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50; D_800B55FE is set to 1, and if D_800C1B88 is set and flag 0x1E is clear
- * D_800C1B89 becomes 0xC and D_800C1B8A 0; then the spawn list (func_8002EA50), the block and record (func_800371A0), func_8005DC10 on the entry's word and the controller's next step func_8010030C follow. */
+ * D_800C1B89 becomes 0xC and D_800C1B8A 0; then the spawn list (func_8002EA50), the block and record (func_800371A0), Map_overlay_select_stage_row on the entry's word and the controller's next step func_8010030C follow. */
 void Stg_entry_setup(void) {
     s32 rect_off; /* byte offset 8 * entry into the rectangle table; reused for the entry's word once the corners are read (matching form) */
     s32 x, y, w, h;
@@ -70,7 +70,7 @@ void Stg_entry_setup(void) {
     func_8002EA50(PS1_P(u8, D_8010FC8C[D_800C1B61[0]]), D_800C356D);
     entry = D_800C1B61[0];
     func_800371A0((u8 *)&D_8010FE9C[D_8010FED4[entry] * 8], &D_8010FE24[entry * 40]);
-    func_8005DC10(D_8010F294[D_800C1B61[0]]);
+    Map_overlay_select_stage_row(D_8010F294[D_800C1B61[0]]);
     func_8010030C();
 }
 
@@ -279,7 +279,7 @@ void func_801007A8(StgRec *ctl) {
 /* When D_80098A72 is 0, a state machine on f05:
  * case 0: func_8003187C(the record at f24), f05++.
  * case 1: Cd_enqueue_2(0, 1, 0); func_8003697C(); D_800A395C = 1; func_80039820(); func_80042314(player); the player's f00 |= 3; f05++.
- * case 2: func_8002EE90(0x56, 0xA); func_8001DA8C(0x528); func_8001E3F0(0xD); func_8001D974(); func_8001D854(0x20); f00 = 0; func_80017C30(2).
+ * case 2: func_8002EE90(0x56, 0xA); func_8001DA8C(0x528); func_8001E3F0(0xD); Game_advance_pending_chapter(); func_8001D854(0x20); f00 = 0; func_80017C30(2).
  * Then, whether or not D_80098A72 was 0, when state is non-zero: func_8001EC0C(); func_8001F070(). */
 void func_80100870(StgRec *rec) {
     s32 step;
@@ -304,7 +304,7 @@ advance_state:
             func_8002EE90(0x56, 0xA);
             func_8001DA8C(0x528U);
             func_8001E3F0(0xD);
-            func_8001D974();
+            Game_advance_pending_chapter();
             func_8001D854(0x20);
             rec->f00 = 0;
             func_80017C30(2);

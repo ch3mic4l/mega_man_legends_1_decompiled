@@ -1,7 +1,7 @@
-/* Equivalence test of `func_8001F5E4` (src/main/game_8001F23C.c, MATCHING since m7-swfix18): keeps three sound ids in step with three Player_work settings. Title rung of
+/* Equivalence test of `Stage_sync_player_sounds` (src/main/game_8001F23C.c, MATCHING since m7-swfix18): keeps three sound ids in step with three Player_work settings. Title rung of
  * `build/pc/fncov/default.json`. Its callee Cd_enqueue_6 is C and runs for real; it is MATCHING, so its object code is its C (checked with objdump of the
  * built ELF: it writes 6 to the queue record at the tail word D_800989A4, the argument to the record's second word, and moves the tail on by 0x10).
- * The expectation comes from the original asm, read instruction by instruction (func_8001F5E4.s of the matching build's split):
+ * The expectation comes from the original asm, read instruction by instruction (Stage_sync_player_sounds.s of the matching build's split):
  *
  *   - first id: the SIGNED byte D_800B531A (lb) times two is the byte offset into the halfword table Stage_player_headwear_sound_ids, the halfword is loaded signed (lh); the last
  *     id D_800C1B80 is loaded signed (lh) and compared with it for equality; unequal: the halfword is stored (it is the delay slot of the call) and
@@ -32,7 +32,7 @@
 #include <stdio.h>
 #include <string.h>
 
-_Static_assert(FT_SAME_TYPE(func_8001F5E4, void(void)), "func_8001F5E4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(Stage_sync_player_sounds, void(void)), "Stage_sync_player_sounds vs its declaration");
 
 #define T_OFF 0x00089100u /* the table window: Stage_player_headwear_sound_ids - 0x100 .. */
 #define T_LEN 0x220u
@@ -111,7 +111,7 @@ static void asm_model(Img *m) {
     s32 v1;
 
     v0 = (s8)PB(m, P1A); /* lb */
-    v0 <<= 1;            /* doubled: halfword table offset */
+    v0 = (s32)((u32)v0 << 1); /* sll: double the signed halfword table offset */
     a0 = get16(TBL(m, T0 + (u32)v0));
     v0 = get16(LST(m, L0));
     if (v0 != a0) {
@@ -120,7 +120,7 @@ static void asm_model(Img *m) {
     }
     v0 = PB(m, P1B);                 /* lbu */
     v0 = (s32)((u32)v0 << 24) >> 25; /* the byte as a signed value, halved (rounding down) */
-    v0 <<= 1;
+    v0 = (s32)((u32)v0 << 1);
     a0 = get16(TBL(m, T1 + (u32)v0));
     v0 = get16(LST(m, L1));
     if (v0 != a0) {
@@ -130,7 +130,7 @@ static void asm_model(Img *m) {
     v1 = (s8)PB(m, P22); /* lb */
     if (v1 < 2)
         return;
-    v0 = v1 << 1;
+    v0 = (s32)((u32)v1 << 1);
     a0 = get16(TBL(m, T2 + (u32)v0));
     v0 = get16(LST(m, L2));
     if (v0 == a0)
@@ -212,7 +212,7 @@ static void run_case(u8 b1a, u8 b1b, u8 b22, u32 eqmask, u32 tailk) {
     memcpy(ps1ram + L_OFF, before.l, L_LEN);
     memcpy(ps1ram + Q_OFF, before.q, Q_LEN);
     memcpy(ps1ram + TAIL_OFF, before.tail, TAIL_LEN);
-    func_8001F5E4();
+    Stage_sync_player_sounds();
     ok = memcmp(ps1ram + T_OFF, want_c.t, T_LEN) == 0 && memcmp(ps1ram + P_OFF, want_c.p, P_LEN) == 0 && memcmp(ps1ram + L_OFF, want_c.l, L_LEN) == 0 &&
          memcmp(ps1ram + Q_OFF, want_c.q, Q_LEN) == 0 && memcmp(ps1ram + TAIL_OFF, want_c.tail, TAIL_LEN) == 0;
     n = (int)((get32(want_c.tail + (TAIL_W - TAIL_OFF)) - get32(before.tail + (TAIL_W - TAIL_OFF))) / 0x10u);
@@ -224,12 +224,12 @@ static void run_case(u8 b1a, u8 b1b, u8 b22, u32 eqmask, u32 tailk) {
     if ((s8)b22 < 0)
         nneg22++;
     if (!ok)
-        fprintf(stderr, "func_8001F5E4(+31A 0x%02X, +31B 0x%02X, +322 0x%02X, equal-mask %u, tail slot %u): memory differs from the expected image (want %d queued)\n",
+        fprintf(stderr, "Stage_sync_player_sounds(+31A 0x%02X, +31B 0x%02X, +322 0x%02X, equal-mask %u, tail slot %u): memory differs from the expected image (want %d queued)\n",
                 b1a, b1b, b22, eqmask, tailk, n);
     FT_CHECK(ok);
 }
 
-void functest_func_8001F5E4(void) {
+void functest_Stage_sync_player_sounds(void) {
     u32 v, mask, k;
 
     memset(nenq, 0, sizeof(nenq));

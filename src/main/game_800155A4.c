@@ -70,15 +70,15 @@ typedef void StateCall(GameRec *);
 
 extern SpawnRec D_800C3558;
 void Player_place_at_spawn(PL_WORK *, SpawnRec *, s32);
-void func_80016D64(void);
+void Sound_wait_for_fade_and_key_off(void);
 void func_80038648(void);
 extern GameRec D_800C1B10;
 extern u16 D_800C1B1A, D_800C0C26, D_80098910;
 extern s16 D_80098A70[];
 void func_80063BA8(void);
-void func_800665E8(void);
-void func_80013420(void);
-void func_80012F78(void (*)(void));
+void Card_clear_screen_work(void);
+void Title_run_task(void);
+void Thread_request_reopen(void (*)(void));
 void Cd_enqueue_2(s32, s32, s32);
 extern u32 D_80082114[];
 void func_80031AA4(void);
@@ -98,7 +98,7 @@ void Thread_yield_with_value(s16 value);
 s32 func_800665FC(s32);
 void Game_step_frame(void);
 void func_8001B314(void);
-void func_80016D0C(u8 *arg0);
+void Game_advance_step_after_fade(u8 *task);
 extern u16 D_800C0C2A;
 
 /* The title's new game, continue and stage-toggle paths schedule this task.
@@ -186,7 +186,7 @@ void Game_entry_state(GameRec *game) {
         }
         break;
     case 1:
-        func_80016D64();
+        Sound_wait_for_fade_and_key_off();
         break;
     }
     if (spawn->flag15 == 0) {
@@ -202,7 +202,7 @@ void Game_entry_state(GameRec *game) {
 }
 
 /* Main state 2 completes the transition to normal stage play.
- * Step 0 places the player at the spawn when requested and waits in func_80016D64.
+ * Step 0 places the player at the spawn when requested and waits in Sound_wait_for_fade_and_key_off.
  * Both steps reset the camera block with func_80038648 and run the stage step
  * Stage_enter_selected_area before selecting the normal per-frame state 3. */
 void Game_spawn_state(GameRec *rec) {
@@ -215,7 +215,7 @@ void Game_spawn_state(GameRec *rec) {
             rec->b52 = rec->b53;
             Player_place_at_spawn((PL_WORK *)D_800B51B0, spawn, 1);
         }
-        func_80016D64();
+        Sound_wait_for_fade_and_key_off();
         /* fallthrough */
     case 1:
         func_80038648();
@@ -230,7 +230,7 @@ void Game_spawn_state(GameRec *rec) {
 typedef struct { s32 w[4]; } Blk16;
 extern Blk16 D_800A39F0, D_800A3A00; /* the camera block and its snapshot */
 extern s32 D_800A39F4, D_800A39F8; /* words 1 and 2 of D_800A39F0, written by their own names here */
-extern s32 D_80098004;
+extern s32 Map_overlay_flags;
 extern s32 D_80098A58[];
 extern u8 D_800C0C24, D_800C4C48;
 void Scene_step_transition(void);
@@ -242,7 +242,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset);
 void func_8003B140(void);
 void func_80063F28(s32 arg0);
 void func_8002EE90(s32 a, s32 b);
-void func_80016D38(u8 *arg0);
+void Game_advance_stage_change_after_fade(u8 *task);
 
 /* Main state 3 (D_80082114[3]), the play state, on the state record (the Game_work record: state byte +0, step byte +1, the map and spawn bytes at
  * +0x50..+0x53, the request byte +0x81, the pause lock +0x83): runs the shared per-frame calls, then by step: 0 waits for the fade, starts the spawn's first sound and
@@ -274,7 +274,7 @@ void Game_play_state(GameRec *rec) {
         break;
     case 1:
         Game_step_frame();
-        func_80016D0C((u8 *)rec);
+        Game_advance_step_after_fade((u8 *)rec);
         break;
     case 2:
         if (spawn->clear14 != 0) {
@@ -308,7 +308,7 @@ void Game_play_state(GameRec *rec) {
                 break;
             }
             if ((D_800C0C2A & 1) && rec->b83 == 0) {
-                if (D_80098004 != 0) {
+                if (Map_overlay_flags != 0) {
                     *(u32 *)rec = 7;
                     break;
                 }
@@ -349,7 +349,7 @@ void Game_play_state(GameRec *rec) {
         break;
     case 4:
         Game_step_frame();
-        func_80016D38((u8 *)rec);
+        Game_advance_stage_change_after_fade((u8 *)rec);
         break;
     case 5:
         Game_step_frame();
@@ -472,11 +472,11 @@ extern u16 Game_stage;
 extern s32 D_80098810;
 extern s32 D_80098864; /* the scene number (game.c); a scalar in this -G0 file */
 
-/* Runs the START menu (main state 4, D_80082114[4]). Opens the menu, delegates each frame to func_8005EC34, then returns to play.
+/* Runs the START menu (main state 4, D_80082114[4]). Opens the menu, delegates each frame to Start_step_menu_screen, then returns to play.
  * A five-step handler on the state record, step in the signed byte +1. 0 waits for the
  * scratchpad byte 0 (the display buffer in use) to be non-zero, sets D_80098810 and the scene word D_80098864 to 1, runs Moji_work_stop_all and func_80063EF0, keys off the voices 0x10, 0x16 and 0x17 (func_8001B2F0),
- * starts the fade 0 and steps on; 1 clears D_80098810, runs Start_init_menu_state, queues Cd_enqueue_2(0, 1, 0) and steps on; 2 adds func_8005EC34's answer to the step; 3 sets D_80098810 to 1,
- * clears D_80098864, runs func_8001F5E4 and steps on; 4 waits for the CD, clears D_80098810, runs Player_resume_sounds on the player, clears bit 0x40 of the player's flag byte +0xBD, restarts the
+ * starts the fade 0 and steps on; 1 clears D_80098810, runs Start_init_menu_state, queues Cd_enqueue_2(0, 1, 0) and steps on; 2 adds Start_step_menu_screen's answer to the step; 3 sets D_80098810 to 1,
+ * clears D_80098864, runs Stage_sync_player_sounds and steps on; 4 waits for the CD, clears D_80098810, runs Player_resume_sounds on the player, clears bit 0x40 of the player's flag byte +0xBD, restarts the
  * fade (Moji_work_stop_all, func_80063F28(-1)) and returns to state 3, step 1. MATCHING at -G0 (the globals are reached by lui/sw). */
 void Start_menu_state(GameRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -502,12 +502,12 @@ void Start_menu_state(GameRec *rec) {
         rec->sub = rec->sub + 1;
         break;
     case 2:
-        rec->sub += func_8005EC34();
+        rec->sub += Start_step_menu_screen();
         break;
     case 3:
         D_80098810 = 1;
         D_80098864 = 0;
-        func_8001F5E4();
+        Stage_sync_player_sounds();
         rec->sub = rec->sub + 1;
         break;
     case 4:
@@ -704,7 +704,7 @@ void Map_view_state(GameRec *rec) {
     }
 }
 
-/* Main-loop state 8 (D_80082114[8]): the island map entered with SELECT in play when the map flag D_80098004 is 0 (Game_play_state; state 7 shows the local map
+/* Main-loop state 8 (D_80082114[8]): the island map entered with SELECT in play when the map flag Map_overlay_flags is 0 (Game_play_state; state 7 shows the local map
  * otherwise). Steps by rec->sub: 0 freezes the player (PL_WORK fBD bit 0x40), clears the effects and queues the screen's CD file (0x21, or 0x23 when the
  * byte b52 is 9 or more); 1 waits for the CD and resets the menu state (Island_map_reset); 2 runs the menu until it is left (Island_map_step returns nonzero),
  * then unfreezes the player; 3 queues CD file 0x15; 4 waits for it and goes back to state 3, step 1 (play). Reached by the --state-at poke of docs/hard.md (state 8). */
@@ -797,7 +797,7 @@ void func_80016798(GameRec *game) {
         break;
     case 3:
         Game_over_draw();
-        func_80016D0C(rec);
+        Game_advance_step_after_fade(rec);
         break;
     case 4:
         Game_over_draw();
@@ -817,7 +817,7 @@ wait:
     case 6:
         func_8001DCD0(0x1FE);
         D_80098AA8.state_sub = 1;
-        func_80012F78(func_80013420);
+        Thread_request_reopen(Title_run_task);
         break;
     }
 }
@@ -867,7 +867,7 @@ void func_800169AC(GameRec *game) {
         break;
     case 3:
         Game_over_draw();
-        func_80016D0C(rec);
+        Game_advance_step_after_fade(rec);
         break;
     case 4:
         Game_over_draw();
@@ -887,7 +887,7 @@ wait:
     case 6:
         func_8001DCD0(0x1FE);
         D_80098AA8.state_sub = 1;
-        func_80012F78(func_80013420);
+        Thread_request_reopen(Title_run_task);
         break;
     }
 }
@@ -921,7 +921,7 @@ void Game_check_soft_reset(void) {
                 Moji_work_stop_all();
                 func_80063BA8();
                 func_80063EF0();
-                func_800665E8();
+                Card_clear_screen_work();
                 func_8001B314();
                 func_8001B33C();
                 Cd_enqueue_2(0, 1, 0);
@@ -929,7 +929,7 @@ void Game_check_soft_reset(void) {
                 func_80017C30(8);
                 func_8001DCD0(0x1FE);
                 D_80098AA8.state_sub = 1;
-                func_80012F78(func_80013420);
+                Thread_request_reopen(Title_run_task);
             }
         } else {
             D_800C1B1A = 0;
@@ -937,22 +937,28 @@ void Game_check_soft_reset(void) {
     }
 }
 
-/* Adds 1 to byte +1 of rec when D_80098A72[0] is 0. */
-void func_80016D0C(u8 *rec) {
+/* Advance the task's substep once the screen fade ends.
+ * Both game-over paths use this after drawing the fade-in frame.
+ * Game_play_step uses it before entering normal play. */
+void Game_advance_step_after_fade(u8 *task) {
     if (D_80098A72[0] == 0) {
-        rec[1]++; /* PS1-layout */
+        task[1]++; /* PS1-layout */
     }
 }
 
-/* Adds 1 to byte +1 of rec when D_80098A72[0] is 0 (the same body as func_80016D0C). */
-void func_80016D38(u8 *rec) {
+/* Wait for the current area's exit fade before advancing its substep.
+ * Game_play_step starts that fade from spawn byte +0x19 in substep 3
+ * and calls this in substep 4 after drawing the frame. */
+void Game_advance_stage_change_after_fade(u8 *task) {
     if (D_80098A72[0] == 0) {
-        rec[1]++; /* PS1-layout */
+        task[1]++; /* PS1-layout */
     }
 }
 
-/* Calls Thread_yield_with_value(1) in a loop while D_80098788 is nonzero, then calls func_8001B314(). */
-void func_80016D64(void) {
+/* Yield to the frame loop until the mixer clears the pending fade bits.
+ * Then key off voices 15 through 23 with the linked SPU mask 0xFF8000.
+ * Stage and Support Car transitions use this before replacing area audio. */
+void Sound_wait_for_fade_and_key_off(void) {
     while (D_80098788 != 0) {
         Thread_yield_with_value(1);
     }

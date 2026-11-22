@@ -226,7 +226,7 @@ s32 func_8001A050(s32 id, StgPos *pos);
 s32 Sce_flag_test(u32 arg0);
 void func_8001DA8C(u32 n);
 void func_8001DCD0(u32 arg0);
-void func_8001DEE4(void);
+void Scene_clear_spawned_actor_tracking(void);
 void func_8001DF10(void *);
 void func_8001E068(void);
 void func_8001E20C(s32);

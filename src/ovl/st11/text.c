@@ -16,7 +16,7 @@
 #include "nearobj.h"
 #include "ovl/titlectl.h"
 
-void func_8001DEE4(void);
+void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 extern s32 D_80109BB4;
@@ -100,14 +100,14 @@ void Stg_entry_setup(void) {
     func_8002EA50(PS1_P(u8, D_801097BC[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
     func_800371A0((u8 *)&D_8010984C[D_801098E4[entry] * 8], &D_80109824[entry * 40]);
-    func_8005DC10(0);
+    Map_overlay_select_stage_row(0);
     func_80100284();
 }
 
-/* Calls func_8001DEE4(), then func_8001E4C4(&D_80109BB4, &D_80109BBC[D_800C1B62[0]]), and sets the
+/* Calls Scene_clear_spawned_actor_tracking(), then func_8001E4C4(&D_80109BB4, &D_80109BBC[D_800C1B62[0]]), and sets the
  * word D_800989FC to 0. */
 void func_80100284(void) {
-    func_8001DEE4();
+    Scene_clear_spawned_actor_tracking();
     func_8001E4C4((u8 *)&D_80109BB4, (u8 *)&D_80109BBC[D_800C1B62[0]]);
     D_800989FC = 0;
 }

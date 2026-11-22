@@ -8617,3 +8617,8 @@ Fix round of m7-stgname6's review (2026-11-21). The st0c copies of seven family 
 (`Stg_actor_slot_run`) and `func_80105794` (`Stg_talk_npc_setup`). Proposal, for after lane1's claim closes: give these seven st0c
 copies the family names above (owner of the file: lane1). The names-table rows of m7-stgname6 no longer list the st0c addresses.
 The `Stg_throwable_run` purpose lines now name the `PS1_FN` table each copy calls.
+## m7-mainname10 r1
+
+Named 38 finished main functions (3,648 linked bytes) and 12 data symbols. Clarified comments or local identifiers in 11 more functions.
+The [Names table](naming.md#names) records the evidence for these names. The applied names, deferred proposals and checks are in
+`.team/m7-mainname10-r1-report.md`.

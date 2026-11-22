@@ -785,7 +785,7 @@ void Support_roll_change_weapon_cursor(void) {
                     } else {
                         D_800B55FF = 0;
                     }
-                    func_8001F5E4();
+                    Stage_sync_player_sounds();
                 }
             }
         }
@@ -1934,13 +1934,13 @@ void Support_roll_car_menu(void) {
     }
 }
 
-void func_80016D64(void);
+void Sound_wait_for_fade_and_key_off(void);
 void Music_request_area_sequence_change(void);
 extern u32 D_80098958;
 
 /* The hand-over from the SUPPORT screen to the stage the Support Car menu picked (Support_roll_car_menu sub-step 2, after it
  * wrote D_800C1B89 / D_800C1B8A). Step 0 calls func_80017C30(0x17) and func_8001D854(0x10); step 1 runs the stage start
- * (func_80016D64, Music_request_area_sequence_change, Stage_main_step, ...), writes the stage and entry request bytes, sets the player start
+ * (Sound_wait_for_fade_and_key_off, Music_request_area_sequence_change, Stage_main_step, ...), writes the stage and entry request bytes, sets the player start
  * (Support_set_player_start, table D_801DC138) and the screen result Support_screen_result = -1. Name: behaviour (leaves for the stage). */
 void Support_roll_car_leave(void) {
     u8 *step = &Support_sub_step_2;
@@ -1952,7 +1952,7 @@ void Support_roll_car_leave(void) {
         (*step)++;
         break;
     case 1:
-        func_80016D64();
+        Sound_wait_for_fade_and_key_off();
         func_8001B33C();
         func_8001B314();
         D_80098958 |= 0x800;
@@ -2143,7 +2143,7 @@ extern s8 D_800B5321, D_800B5323;
 
 /* A handler of the Support overlay's table Support_screen_handlers (no arguments; the step byte Support_state_block[1] selects the step). Step 0 puts up the message
  * SUPPORT_TEXT (func_8005382C) and counts; step 1 waits until the flag word D_80098A58 is no longer negative (the message window has closed); step 2
- * only counts; step 3 sets the player-side state bytes (D_800B5320..D_800B5323, D_800B55FE/F) to their values for the next screen, runs func_8001F5E4
+ * only counts; step 3 sets the player-side state bytes (D_800B5320..D_800B5323, D_800B55FE/F) to their values for the next screen, runs Stage_sync_player_sounds
  * and Player_refill_selected_weapon and makes the handler index and step bytes (one word at Support_state_block) 2 and 0. Every call ends with Support_draw_frame. What the
  * bytes at D_800B5320.. stand for is not read yet. Entry 5 of Support_screen_handlers (Support_main_menu_step jumps here when
  * scene flag 0x24 is set); it ends in handler 2 (Leave). Name kept: the event it plays is not known. */
@@ -2171,7 +2171,7 @@ void func_801DBD78(void) {
         D_800B5321 = 1;
         D_800B55FE = 1;
         D_800B55FF = 1;
-        func_8001F5E4();
+        Stage_sync_player_sounds();
         Player_refill_selected_weapon();
         *(s32 *)Support_state_block = 2; /* PS1-layout: the index and the step bytes as one word */
         break;

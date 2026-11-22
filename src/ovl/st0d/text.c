@@ -19,7 +19,7 @@
 #include "cdqueue.h"
 #include "stage_id.h"
 
-void func_8001DEE4(void);
+void Scene_clear_spawned_actor_tracking(void);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
@@ -68,11 +68,11 @@ extern s8 D_800C356D;
 void func_80022FD4(u32 *tab);
 void func_8002EA50(u8 *, s32);
 void func_800371A0(u8 *, u8 *);
-void func_8005DC10(s32);
+void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st0d's copy of the family in the st0f..st1e overlays; the form is the one in st1e:Stg_entry_setup without the x byte pointer): the entry's
  * rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after func_80022FD4 on the entry's list;
- * D_800B55FE is set to 0; then the spawn list (func_8002EA50), the block and record (func_800371A0), func_8005DC10(0) (the scene word D_800989FC is cleared in place) and the controller's next step func_80100358 follow. */
+ * D_800B55FE is set to 0; then the spawn list (func_8002EA50), the block and record (func_800371A0), Map_overlay_select_stage_row(0) (the scene word D_800989FC is cleared in place) and the controller's next step func_80100358 follow. */
 /* FAKEMATCH(F354): the table word's address is taken early, before the 0x48 store, and read once after it (the F354 early pointer, refused 2026-11-03) */
 void Stg_entry_setup(void) {
     s32 off;
@@ -102,15 +102,15 @@ void Stg_entry_setup(void) {
     func_8002EA50(PS1_P(u8, D_8010C0D4[D_800C1B61[0]]), D_800C356D);
     entry = D_800C1B61[0];
     func_800371A0((u8 *)&D_8010C2E4[D_8010C2F4[entry] * 8], &D_8010C1F4[entry * 40]);
-    func_8005DC10(0);
+    Map_overlay_select_stage_row(0);
     D_800989FC = 0;
     func_80100358();
 }
 
-/* Calls func_8001DEE4(), then func_8001E4C4(&D_8010C7D8, &D_8010C7E0[D_800C1B62[0]]), then sets
+/* Calls Scene_clear_spawned_actor_tracking(), then func_8001E4C4(&D_8010C7D8, &D_8010C7E0[D_800C1B62[0]]), then sets
  * D_800989FC to 0. */
 void func_80100358(void) {
-    func_8001DEE4();
+    Scene_clear_spawned_actor_tracking();
     func_8001E4C4((u8 *)&D_8010C7D8, (u8 *)&D_8010C7E0[D_800C1B62[0]]);
     D_800989FC = 0;
 }
@@ -560,7 +560,7 @@ void St0d_step_scene_callback_until_input(StgRec *ctl) {
 }
 
 void Cd_enqueue_2(s32, s32, s32);
-void func_8001D974(void);
+void Game_advance_pending_chapter(void);
 void func_8002EE90(s32 a, s32 b);
 void func_8003697C(void);
 void func_80039820(void);
@@ -587,7 +587,7 @@ void Stg_finish_boat_shop_repair(StgRec *scene) {
             func_80042314(D_800B51B0);
             D_800A395C = 1;
             func_80039820();
-            func_8001D974();
+            Game_advance_pending_chapter();
             scene->f00 = 0;
             (*phase_ptr)++;
         }

@@ -68,7 +68,7 @@ against an asm model, every free count 0..64, scattered and edge patterns; 1,211
 Round 4 (functest4) added six more leaf functions of the boot, title, stage-load and stage rungs, each with two independent expectations (by construction and an
 instruction-by-instruction asm model in the test) and 2-7 hand mutations that fail the test (in the task's report): `func_80031AA4` (the pool release: eight pending
 words cleared into their in-use words, pair by pair, every other byte kept; 2,424 checks), `Load_screen_quads_init` (the two sets of ten POLY_FT4 texture fills: strips, the
-narrow last strip, the second row at 0x77, the page field, a full-image compare over four starting images; 320), `func_8005DC10` (the stage-table lookup: the byte
+narrow last strip, the second row at 0x77, the page field, a full-image compare over four starting images; 320), `Map_overlay_select_stage_row` (the stage-table lookup: the byte
 loaded unsigned against `Game_stage` loaded signed, the 0xFF terminator tested first, decoy rows, a zero argument, every row; 31,392), `func_8004E304` (the box
 clip: strict edge tests with the 16-bit wrapped subtractions, both edge positions, the scratchpad offsets and outputs; a case whose 32-bit product wraps is judged
 by the asm model alone, the PC build being `-fwrapv`; 237,019), `Camera_yaw_limit` (the yaw limiter: every branch, the wrap ties, negative steps, arguments of 2^30
@@ -240,7 +240,7 @@ shift by 32 in a flawed model). `func_8003234C` and `func_800414F0` have one pro
 (`func_8003BC44` calls asm functions there) and a stored address outside RAM; a negative argument of `func_800317AC`; a player index outside 0..3 for `Hud_draw_weapon_gauge`; a record
 or an owner box that is not word aligned for `Actor_seek_target` and `func_800414F0` (the asm's `lw` would fault).
 
-**Big stops (m7-bigstops, r1, r2).** `func_800318D8` and `func_80031930` (the pool-free callees of `func_8002EE90`, with `poolfree.h`'s shared pool model; 3,814 checks each;
+**Big stops (m7-bigstops, r1, r2).** `func_800318D8` and `Pool_defer_child_effect_free` (the pool-free callees of `func_8002EE90`, with `poolfree.h`'s shared pool model; 3,814 checks each;
 10 and 8 mutations, one equivalent survivor each: the `& 31` removal), `func_8002EE90` (1,304 B, already C: frees the pool records of a 10-bit flag word through the pool
 tables `D_800B51B0`, `D_8009F108`, `D_800C3580`, `D_800BFB20`, `D_800A2D08`, `D_800BF118`; six windows, 45 literal rows, seeded sweeps of 4,000 and 2,500 seeds with
 path-coverage asserts, six flawed models, 41 mutations of the C all caught; 53 checks) and `Map_view_draw_cells` (2,228 B, the map overlay's drawing, a leaf apart from `rsin`, `rcos`
@@ -366,13 +366,13 @@ branch and access order, 18 flawed models, 13 stray-store controls over all of `
 last byte among them; the table is in the initialised baseline and in the checked image), 30,000 seeded cases with path counters (18,926 rotated through the
 table); the selected mutation set of 86, 82 rejected, 4 argued equivalent. Its callee `main:Actor_turn_by_buttons` (188 bytes) FUNCTIONAL, 60,166 checks: 26 literal
 rows, 9 flawed models, 15 stray-store controls, 30,000 seeded cases (all rotating), the selected set of 42 mutants, 40 rejected, 2 equivalent.
-`func_80040FA8`, `func_80041044`, `func_800410D4` and `func_80040380` matched (no test). The play path now stops at `main:Actor_action_choose_by_facing` (1,068 bytes, word 2
+`func_80040FA8`, `Actor_test_held_weapon_request`, `func_800410D4` and `func_80040380` matched (no test). The play path now stops at `main:Actor_action_choose_by_facing` (1,068 bytes, word 2
 of the action table `D_80089FF8`, the walk/stand step); the user and scripted paths still reach 40,000 passes. Any asm stop over 1,000 bytes now goes
 FUNCTIONAL-first (user, 2026-10-08).
 
 m7-userpath13 (decomp lane, r1-r2): `main:Actor_action_choose_by_facing` (1,068 bytes of asm, the walk/stand step, word 2 of the action table `D_80089FF8`) FUNCTIONAL,
 30,364 checks: 99 literal rows (every arm of the facing byte, every mask bit alone and in sets, edge vs held, the `+0xA` edges, `D_800C1B93`,
-`func_80041044` hit and miss), a model in the asm's order over the real callees, 16 flawed models, 27 stray-store controls over all of `ps1ram` and the
+`Actor_test_held_weapon_request` hit and miss), a model in the asm's order over the real callees, 16 flawed models, 27 stray-store controls over all of `ps1ram` and the
 scratchpad, 30,000 seeded cases with path counters; the selected mutation set of 82, 80 rejected, 2 argued equivalent (`docs/hard-ptrorder.md`). `func_800406DC`,
 `func_8004030C`, `func_800404FC`, `func_800403D4` and `func_80040468` matched (no test). The play path now stops at `main:func_80049C54` (1,036 bytes, a
 collision probe in `game_800485E4.c`, which the two lanes now share by function); the user and scripted paths still reach 40,000 passes.
@@ -412,7 +412,7 @@ doubles through linker `--wrap` hooks (`src/pc/functest/wraps.{h,c}`; the hooks 
 too; a callee defined in its caller's translation unit takes lane 3's `FUNCTEST_DOUBLES` instead, as `Debug_text_format_number` does). The doubles record both vectors
 of the probe and whether it is called with one object twice, and the memory the record shows at entry (the flag byte `func_8005D4C0` stores before
 `func_80030628`); the record and the actor record are parameters of a case, with the placements that overlap the helpers' storage (timer byte =
-`D_800BBD84`, timer/height bytes = `Player_camouflage_timer`); the model follows the asm's access order; scripted callee writes are in both expected images. 65 literal
+`Hud_life_gauge_blink`, timer/height bytes = `Player_camouflage_timer`); the model follows the asm's access order; scripted callee writes are in both expected images. 65 literal
 rows; 8,000 baseline cases; all 50 flawed models rejected by the rows and by 800 cases per flawed model; 50 of 51 selected-set mutants of the production C
 killed (the survivor, `(s16)` to `(u16)` into an `s16` parameter, is equivalent). `st00:func_80102600` has its own test (`st00_func_80102600`: the word at
 actor record +0x368 is a 4-byte PS1 address, `func_80047228` is hooked; r1's host-pointer store fails it). With lane 3's T9a: 148 entries / 24,207,098
@@ -451,13 +451,13 @@ entries with `__real_` aliases, `func_8001A008` through its own `__wrap_`): orde
 the scratchpad, the GTE and the rest of the RAM, against the asm-order model and a literal list per fixture row, plus change-then-restore controls on one input of
 one real call (all rejected). `func_8004AC8C` is a leaf and needs no such boundary.
 
-m7-userpath23 (decomp lane, r1): `st00:Stg_step_launched_object_blink_out`, `func_80040764`, `Weapon_dispatch_normal` and `func_80042F78` matched; `Player_start_hit_effect` and `func_80031598` FUNCTIONAL with
+m7-userpath23 (decomp lane, r1): `st00:Stg_step_launched_object_blink_out`, `func_80040764`, `Weapon_dispatch_normal` and `func_80042F78` matched; `Player_start_hit_effect` and `Pool_take_child_effect_slot` FUNCTIONAL with
 tests (`FUNCTEST_FX_WRAPS` in `tools/pc/configure_pc.py` observes the two helpers of `Player_start_hit_effect` at their entry). The play path now stops at `pc_missing_func: func_800437F8`
 (660 B asm; 13 of 21 presses down); the user, scripted and Continue paths reach `frames 40000`. Next: `func_800437F8` (660 B: a near-match attempt, then FUNCTIONAL with a test),
-then the next stop. `func_80031598` and its siblings `func_80031418`, `func_80031498`, `func_80031518` look like a -G0 part of `game_8001F23C.c`: a D1 gate for the user (`docs/hard-ptrorder.md`).
+then the next stop. `Pool_take_child_effect_slot` and its siblings `func_80031418`, `func_80031498`, `func_80031518` look like a -G0 part of `game_8001F23C.c`: a D1 gate for the user (`docs/hard-ptrorder.md`).
 
 m7-userpath24 (decomp lane, r2 + r3): `func_800437F8` and `func_80043E78` matched; the D1 amendment (2026-10-11) is done: `src/main/pool_alloc.c` at `-G0` holds the four
-pool allocators `func_80031418`, `func_80031498`, `func_80031518` and `func_80031598`, all MATCHING (their tests stay), the rest of the cut-out block is `game_80031618.c`
+pool allocators `func_80031418`, `func_80031498`, `func_80031518` and `Pool_take_child_effect_slot`, all MATCHING (their tests stay), the rest of the cut-out block is `game_80031618.c`
 at `-G32`; `func_8003430C` FUNCTIONAL with a test (`func_8003430C` and `func_800341BC` match at `-G0`, which needs one more `-G0` file: a D1 gate for the user, `docs/hard-ptrorder.md`).
 The play path now stops at `pc_missing_func: func_80043A8C` (876 B asm, a steering update of a moving record; a hand draft is 21 lines from a match, `docs/hard-ptrorder.md`; 13 of 21 presses down); the
 user, scripted and Continue paths reach `frames 40000`. Next: `func_80043A8C` (the flag argument of `func_80043E00` and the `lhu` order), then the next stop.
@@ -510,7 +510,7 @@ m7-userpath45 (decomp lane, r1): `docs/hard-ptrorder.md` "The next stops of the 
 Next: `Moji_draw_AE_var_shade` (START-L1, 88 B), `Start_choice_refill_life` (568 B) and `Start_choice_toggle_setting` (992 B) on the extended START-L2-CROSS; `func_80043294`; `Start_choice_open_support` / `Start_choice_show_if_unlocked` only when a run reaches them.
 m7-userpath46 (decomp lane, r1): `docs/hard-ptrorder.md` "The START list's other handlers, the scene-flag poke and the stop at `Moji_sub_08_frame_unfold` (m7-userpath46 r1)": five MATCHING (`Moji_draw_AE_var_shade` (was `func_800560D0`), `Start_choice_refill_life`, `Start_choice_toggle_setting`, `Start_choice_show_if_unlocked`, `Start_choice_open_support`) and one FUNCTIONAL (`Moji_sub_08_frame_unfold`, the second copy of `Moji_sub_00_frame_unfold`'s asm; `Moji_sub_00_frame_unfold.c` now runs every case through both entries, 157,044 checks, a broken twin rejected). The START list is a grid of rows of 6 (DOWN adds 6 and wraps, LEFT / RIGHT step in the row), which is why choices 12 and 14 to 17 had not been reached; with them every handler of `Start_step_choice_menu` is C. All ten variants and five extensions of START-L2-CROSS reach `frames 40000` with every press down. `D_800B5260` / `D_800B521E` are scalars in `game_8005ECE0.c` now. Review follow-up of m7-userpath45: the record-base word view of `+0xB8` in `Moji_draw_96_choice_cursor`, `Moji_draw_D7_choice_cursor`, `func_80058F18`.
 Next: `Start_choice_find_support_destination` (472 B asm; the poke run of `Start_choice_open_support`); a new variant (no variant stops now); `func_80043294`.
-m7-userpath47 (decomp lane, r1): `docs/hard-ptrorder.md` "The poke path of `Start_choice_open_support`, the stage 5 / 6 timer callees and the start-mode sweep (m7-userpath47 r1)": `Start_choice_find_support_destination` MATCHING and the poke path walked to its end (`Stage_choice_setup` FUNCTIONAL, 764 B, test `Stage_choice_setup.c` 2,075 checks; its callees `func_8003B360`, `func_8003B8B0`, `Stage_apply_city_hall_level` MATCHING and `Stage_choice_set` FUNCTIONAL, test `func_8003B540.c` 6,009 checks; the run then aborts in `ps1_to_host(0x87654321)`, the original's deliberate crash store on a text request with key 0, an artifact of the forced state). A random-press sweep (1,000 runs, `MML_PC_MISSING=log`) found three variants, all on the START-screen prefix: `START-L2L1-DOWN` (`st00:func_80102AE0`, MATCHING), `START-R1-LEFTUP` (`st00:func_80102884`, MATCHING) and `START-SQUP-HOLD` (`Stage_pickup_take_rise`, 188 B, in `game_80043F34.c`, not converted this round). The 500 random runs from the FULL prefix found no stop in play. At the tip the 15 older variants and A, B reach `frames 40000` with every press down; C stops at `Stage_pickup_take_rise`.
+m7-userpath47 (decomp lane, r1): `docs/hard-ptrorder.md` "The poke path of `Start_choice_open_support`, the stage 5 / 6 timer callees and the start-mode sweep (m7-userpath47 r1)": `Start_choice_find_support_destination` MATCHING and the poke path walked to its end (`Stage_choice_setup` FUNCTIONAL, 764 B, test `Stage_choice_setup.c` 2,075 checks; its callees `Stage_choice_get`, `func_8003B8B0`, `Stage_apply_city_hall_level` MATCHING and `Stage_choice_set` FUNCTIONAL, test `func_8003B540.c` 6,009 checks; the run then aborts in `ps1_to_host(0x87654321)`, the original's deliberate crash store on a text request with key 0, an artifact of the forced state). A random-press sweep (1,000 runs, `MML_PC_MISSING=log`) found three variants, all on the START-screen prefix: `START-L2L1-DOWN` (`st00:func_80102AE0`, MATCHING), `START-R1-LEFTUP` (`st00:func_80102884`, MATCHING) and `START-SQUP-HOLD` (`Stage_pickup_take_rise`, 188 B, in `game_80043F34.c`, not converted this round). The 500 random runs from the FULL prefix found no stop in play. At the tip the 15 older variants and A, B reach `frames 40000` with every press down; C stops at `Stage_pickup_take_rise`.
 Next: `Stage_pickup_take_rise` (variant `START-SQUP-HOLD`; `game_80043F34.c`); a scripted poke into play (a door, a talk, a menu opened in play) since random presses do not reach one.
 m7-userpath48 (decomp lane, r1): `docs/hard-ptrorder.md` "The door, the SELECT menu and `Stage_pickup_take_rise` (m7-userpath48 r1)": six MATCHING: `Stage_pickup_take_rise` (variant `START-SQUP-HOLD` now runs on), `Island_map_screen_state` and `func_800169AC` (main states 8 and 10, reached by `--state-at pass:9000 S SUB`) and the `st00` door object's states 2, 3 and 4 (`func_801126DC`, the user's stop; `func_801127A0`; `func_801128CC`), reached by a gdb poke of event 0x7B1 and the player's point at the first call of the door's state 1 for kind 17; `D_800C356E` / `D_800C356F` declared once for the main units (`include/stgreq_ids.h`). Stops now: the door poke ends at `st00:func_80112968` (44 B; then 7 more small asm functions in `text_80111718.c`), the state 8 poke at `Island_map_reset` (64 B) and `Island_map_step` (508 B), which need FUNCTIONAL (the `$gp`-relative / absolute mix of `D_800987F0` / `D_800987F4`). All 18 named variants run to the frame limit with no stop; a real press script into the door was not found.
 Next: `st00:func_80112968` and the door's later states; `Island_map_reset`, `Island_map_step` (FUNCTIONAL-first, with `Island_map_marker_draw`, `func_800627D8`); a real press script to the door (the user's presses); `func_80043294`.
@@ -543,7 +543,7 @@ Next: `func_80040224`, then the next stops.
 M7 task 19 T9a (lane 3, m7-card-t9a r1-r3): `pc_game --save-at MOMENT INDEX --save-card NAME [--save-stage N]` makes a card with one save in
 `build/pc/cards/` by running the game's own packer, sealer and card writer on the live state of a moment (only the stage byte forced); the Continue path on
 that card (Load Data with a filled slot, the Yes/No question, the unpacker `func_80065AA8`) now runs in C up to `func_8001F9AC`. `Debug_text_format_number`,
-`Moji_cmd_D9_choice_answer`, `Moji_draw_DB_glyph_pos`, `func_80037594`, `func_80019918` matched, `func_80065AA8` FUNCTIONAL (146 entries / 23,653,626 checks); `pc_functest`'s
+`Moji_cmd_D9_choice_answer`, `Moji_draw_DB_glyph_pos`, `func_80037594`, `Music_set_stage05_sequence` matched, `func_80065AA8` FUNCTIONAL (146 entries / 23,653,626 checks); `pc_functest`'s
 doubles of a function in its caller's translation unit are a functest-only `-fno-inline` copy of that unit, weakened (`FUNCTEST_DOUBLES`).
 `docs/pc-card-t9.md` 'T9a' has the recipe, the Redux order and the tiers.
 

@@ -1,12 +1,12 @@
 /* Equivalence test of `func_80042238` (src/main/game_8003BE40.c, MATCHING since m7-swfix18): the per-frame check of an actor record. Title rung of
- * `build/pc/fncov/default.json`. Its callees are C and run for real: func_8004324C (the asm reads the signed byte at +0x174 and tests it with 0xC0,
+ * `build/pc/fncov/default.json`. Its callees are C and run for real: Actor_has_weapon_action (the asm reads the signed byte at +0x174 and tests it with 0xC0,
  * then the signed byte at +0x177: either nonzero gives 1, else 0) and func_8001B2F0 (SsUtKeyOffV, the sound stub of src/pc/runtime/snd.h, which records
  * its call count and the latest argument).
  * The expectation comes from the original asm, read instruction by instruction (func_80042238.s of the matching build's split), record R:
  *
  *   - first, with no condition: byte 0xFF at R+0x449, and R+0xBD gets its bit 0x40 set (read-modify-write of the unsigned byte);
  *   - R+0 bit 0 clear: straight to the end sequence. Otherwise b8 = R+8: when it is not 1, go to the kind-3 test below;
- *   - b8 = 1: b9 = R+9: 0 calls func_8004324C(R) and a zero result goes to the end sequence, a nonzero one on; 0xE reads the byte D_800C1B93 (Game_work
+ *   - b8 = 1: b9 = R+9: 0 calls Actor_has_weapon_action(R) and a zero result goes to the end sequence, a nonzero one on; 0xE reads the byte D_800C1B93 (Game_work
  *     + 0x83): zero skips the call, nonzero calls and decides as before; any other b9 skips the call;
  *   - then the word at R+8 is masked with 0xFFFF00 (bytes +9 and +0xA only) and compared with 0x20D00: equal stores 6 to R+0xA; then b8 is read again;
  *   - the kind-3 test (b8 = 3): equal goes to the end sequence, anything else returns 0 with nothing more done;
@@ -86,7 +86,7 @@ static Out asm_model(Img *img) {
     if (v0 == 0)
         goto L_B8;
 L_A4:
-    /* func_8004324C: the signed byte at +0x174 masked with 0xC0, then the signed byte at +0x177 */
+    /* Actor_has_weapon_action: the signed byte at +0x174 masked with 0xC0, then the signed byte at +0x177 */
     v0 = (((s8)R(*img, 0x174)) & 0xC0) != 0 ? 1 : (((s8)R(*img, 0x177)) != 0 ? 1 : 0);
     if (v0 == 0)
         goto end_seq;

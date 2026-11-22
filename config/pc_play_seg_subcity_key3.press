@@ -1,6 +1,6 @@
 # m7-segroute18-r1: chapter step 9 -> 10 (Main Gate underground, st1d, stage 29; part 3 of 3): key 3 by inputs and chapter 10 live:
 # the chest of area 5 gives item 0x39 (flag 0x539); with all three keys st1d func_80112D3C sets flag 0x2B and raises the pending
-# chapter 9 to 10 (func_8001D974). Start: build/pc/cards/seg18-lv-a5.mcd: config/pc_play_seg_subcity_key2.press's live state (keys 1
+# chapter 9 to 10 (Game_advance_pending_chapter). Start: build/pc/cards/seg18-lv-a5.mcd: config/pc_play_seg_subcity_key2.press's live state (keys 1
 # and 2 won), saved by pc_game --save-at at its pass 6600 (Continue from card 2) with the stage, entry and point FORGED to stage 29,
 # entry/area 5, (-384,-1,0,3072) (area 5 is sub-city 3's key room; its street, area 2, is not played). Recipe and SHA-256:
 # docs/pc-playthrough.md, Segments, m7-segroute18-r1. Made live (doorroute.Walker on pc_game --cd-timing cpu), then rewritten as

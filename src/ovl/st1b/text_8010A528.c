@@ -857,12 +857,12 @@ void func_8010C208(StgRec *obj) {
     }
 }
 
-void func_80043340(s32, s32);
+void Player_change_life(s32, s32);
 s32 func_8005382C(s32, u32, s32);
 extern u32 D_8008CE04;
 extern u32 D_8008CE3C;
 
-/* pl = the player work (D_800B51B0). Switch on f09. 0: if func_80042238(pl) != 0: pl kind = 3, pl f09 = 0, the word at +0x0C of pl = 0, f09++. 1: pl f448 = 0x30, f09++. 2: if D_80098A58 mask 0x08000000 is clear: pl f448 = 0x36; func_8005382C(0, D_8008CE04, -1); func_8001A008(0x13F, 0, 0); f09++. 3: if pl fA7 < 0: func_80043340(pl fB0, 0), f09++. 4: if D_80098A58 mask 0x08000000 is clear: func_8005382C(0, D_8008CE3C, -1); pl f448 = 0x35; f09++. 5: if that mask is clear and pl fA7 < 0: f09++. 6: if func_8003A13C() == 0: func_80042314(D_800B51B0); pl f00 |= 2; pl f184 = 0; f08 = 1, f09 = 0; func_8001DCD0(0x60C). */
+/* pl = the player work (D_800B51B0). Switch on f09. 0: if func_80042238(pl) != 0: pl kind = 3, pl f09 = 0, the word at +0x0C of pl = 0, f09++. 1: pl f448 = 0x30, f09++. 2: if D_80098A58 mask 0x08000000 is clear: pl f448 = 0x36; func_8005382C(0, D_8008CE04, -1); func_8001A008(0x13F, 0, 0); f09++. 3: if pl fA7 < 0: Player_change_life(pl fB0, 0), f09++. 4: if D_80098A58 mask 0x08000000 is clear: func_8005382C(0, D_8008CE3C, -1); pl f448 = 0x35; f09++. 5: if that mask is clear and pl fA7 < 0: f09++. 6: if func_8003A13C() == 0: func_80042314(D_800B51B0); pl f00 |= 2; pl f184 = 0; f08 = 1, f09 = 0; func_8001DCD0(0x60C). */
 void func_8010C244(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -871,7 +871,7 @@ void func_8010C244(StgRec *obj) {
         if (func_80042238((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
-            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: a word store over f0C..f0F */
+            STG_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
             obj->f09 += 1;
         }
         return;
@@ -889,7 +889,7 @@ void func_8010C244(StgRec *obj) {
         return;
     case 3:
         if (pl->fA7 < 0) {
-            func_80043340(pl->fB0, 0);
+            Player_change_life(pl->fB0, 0);
             obj->f09 += 1;
         }
         return;

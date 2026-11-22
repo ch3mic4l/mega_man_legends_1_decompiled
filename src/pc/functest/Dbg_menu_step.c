@@ -4,11 +4,11 @@
  * of the menu record at 0x1F0000, each with its own two-row table of flag words and 12-byte texts). The functest models the asm: a
  * state byte (0: set the checked row from a synced byte of the player work and fall into 2; 2: take the cursor from the record's
  * selection; 1: the menu body; 3: copy the checked row back to the synced byte, with a call of Actor_pad_masks_load (variant 2) or of
- * func_8001F5E4 and Cd_wait_idle (the others); any other state: nothing). The body blanks both marks, and when the record's hold
+ * Stage_sync_player_sounds and Cd_wait_idle (the others); any other state: nothing). The body blanks both marks, and when the record's hold
  * byte has the variant's value it moves the cursor by the pad (0x10 up, 0x40 down, wrapping) or checks the row of the cursor (0x2000),
  * copies the cursor to the selection and marks the cursor row; then both rows are printed with Debug_text_append, which runs for real:
  * the compare covers the whole RAM image and scratchpad, so the debug-text buffer and its cursor are checked as well.
- * The callees func_8001F5E4, Cd_wait_idle and Actor_pad_masks_load are doubles that record their arguments (and may overwrite the sub-record's
+ * The callees Stage_sync_player_sounds, Cd_wait_idle and Actor_pad_masks_load are doubles that record their arguments (and may overwrite the sub-record's
  * checked-row halfword, as another task would).
  * Literal rows give the expected edits by hand; the model must also match them. Flawed models (one deviation each) must be rejected
  * by a row and by the seeded sweep.
