@@ -69,6 +69,10 @@ def check(text):
     if head + 1 >= len(lines) or lines[head + 1] != DELIMITER:
         return [f"line {head + 2}: the header must be followed by `{DELIMITER}`"]
     problems, ended = [], None
+    # a row above the header is outside the table too (m7-orchtool1fix, review P2 #4: a union put a copy of master's row there)
+    for n, line in enumerate(lines[:head], 1):
+        if split_cells(line) is not None or line.lstrip().startswith("|"):
+            problems.append(f"line {n}: row outside the table: above the `{HEADER}` header")
     for n, line in enumerate(lines[head + 2:], head + 3):
         cells = split_cells(line)
         if cells is None:
@@ -105,14 +109,26 @@ def table_rows(text):
     return out
 
 
+def all_rows(text):
+    """[(line number, line)] for every row-shaped line of TEXT, above the header and after the table too (not the header and
+    delimiter lines that start the table)."""
+    lines = text.split("\n")
+    try:
+        head = lines.index(HEADER)
+    except ValueError:
+        head = None
+    return [(n, line) for n, line in enumerate(lines, 1)
+            if (head is None or n not in (head + 1, head + 2)) and split_cells(line) is not None]
+
+
 def union_copies(text, ours):
     """Problems for rows of TEXT (a union merge result) that repeat: a row OURS already has appearing more often than in OURS, or a
-    row new to OURS appearing twice."""
+    row new to OURS appearing twice. Every row-shaped line of the file counts, wherever it stands (m7-orchtool1fix, review P2 #4)."""
     have = {}
-    for _, line in table_rows(ours):
+    for _, line in all_rows(ours):
         have[line.strip()] = have.get(line.strip(), 0) + 1
     seen, problems = {}, []
-    for n, line in table_rows(text):
+    for n, line in all_rows(text):
         k = line.strip()
         seen[k] = seen.get(k, 0) + 1
         if seen[k] > max(have.get(k, 0), 1):

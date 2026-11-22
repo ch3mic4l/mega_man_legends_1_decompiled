@@ -79,6 +79,26 @@ def test_union_copies():
     assert claimslint.union_copies(twice, twice) == [] and len(claimslint.union_copies(twice + "| lane1 | a | done |\n", twice)) == 1
 
 
+def test_a_union_copy_above_the_header_is_found(tmp_path):
+    """m7-orchtool1fix (review P2 #4): a three-way union where the incoming side adds a claim where master added one and repeats
+    master's row above the header; both validators started below the header and found nothing."""
+    base = HEAD + "| lane1 | a | done |\n"
+    ours = base + "| lane1 | x | open |\n"
+    theirs = "| lane1 | x | open |\n" + base + "| lane5 | y | open |\n"
+    files = {}
+    for name, text in (("base", base), ("ours", ours), ("theirs", theirs)):
+        files[name] = tmp_path / name
+        files[name].write_text(text)
+    subprocess.run(["git", "merge-file", "--union", files["ours"], files["base"], files["theirs"]], check=True)
+    union = files["ours"].read_text()
+    assert union.count("| lane1 | x | open |") == 2 and union.index("| lane1 | x | open |") < union.index("| lane | scope |")
+    assert any("line 1: row outside the table: above the" in p for p in claimslint.check(union))
+    assert any("line 7: an exact copy of a row the ours side already has: | lane1 | x | open |" in p
+               for p in claimslint.union_copies(union, ours))
+    assert claimslint.check(HEAD.replace("# Claims", "| a | b | c |")) and claimslint.check("|x\n" + HEAD)
+    assert claimslint.check(base) == []
+
+
 def test_ours_on_the_command_line(tmp_path):
     ours, f = tmp_path / "ours.md", tmp_path / "claims.md"
     ours.write_text(HEAD + "| lane1 | a | done |\n")
