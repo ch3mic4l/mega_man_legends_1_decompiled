@@ -171,3 +171,5 @@ Stg_facing_actor_init = 0x8010ACB0; // type:func
 Stg_facing_actor_select_request = 0x8010AEC0; // type:func
 Stg_route_actor_check_links = 0x8010AAC0; // type:func
 Flutter_restore_talk_actor_heading = 0x80109358; // type:func
+Flutter_set_actor_idle_timer = 0x80109084; // type:func
+Flutter_count_actor_idle_timer = 0x801090D0; // type:func

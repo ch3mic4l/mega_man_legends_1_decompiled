@@ -753,33 +753,35 @@ typedef struct {
 PS1_LAYOUT(FlutterTalkWork, 0xA);
 STATIC_ASSERT(STG_OFF(FlutterTalkWork, idle_timer) == 8, flutter_talk_timer_off);
 
-/* fAC = 0; the halfword at +0x4E8 = D_8010E91C[rand() & 0xF]; state++. */
-void func_80109084(StgRec *obj) {
-    u32 idx;
-    /* NEEDED (formlint plain variants): local st: u8 -> u32: 8 differing lines, size 76 -> 80 B.
-     * local st: u8 -> s32: 8 differing lines, size 76 -> 80 B.
+/* Selects animation 0, picks an idle delay from the Flutter table and
+ * advances the talk actor to its countdown state. */
+void Flutter_set_actor_idle_timer(StgRec *actor) {
+    u32 delay_index;
+    /* NEEDED (formlint plain variants): local next_state: u8 -> u32: 8 differing lines, size 76 -> 80 B.
+     * local next_state: u8 -> s32: 8 differing lines, size 76 -> 80 B.
      */
-    u8 st;
-    u32 val;
+    u8 next_state;
+    u32 delay;
 
-    obj->fAC = 0;
-    idx = rand() & 0xF;
-    st = obj->state + 1;
-    val = D_8010E91C[idx];
-    ((FlutterTalkWork *)obj->f4E0)->idle_timer = val;
-    obj->state = st;
+    actor->fAC = 0;
+    delay_index = rand() & 0xF;
+    next_state = actor->state + 1;
+    delay = D_8010E91C[delay_index];
+    ((FlutterTalkWork *)actor->f4E0)->idle_timer = delay;
+    actor->state = next_state;
 }
 
-/* The halfword at +0x4E8 -= 1; if it is 0: fAC = 9, state++. */
-void func_801090D0(StgRec *obj) {
-    FlutterTalkWork *talk = (FlutterTalkWork *)obj->f4E0;
+/* Counts down the talk actor's idle delay. At zero it selects animation 9
+ * and advances to the next idle state. */
+void Flutter_count_actor_idle_timer(StgRec *actor) {
+    FlutterTalkWork *talk = (FlutterTalkWork *)actor->f4E0;
     u32 timer;
 
     timer = talk->idle_timer - 1;
     talk->idle_timer = timer;
     if ((timer << 0x10) == 0) {
-        obj->fAC = 9;
-        obj->state = obj->state + 1;
+        actor->fAC = 9;
+        actor->state = actor->state + 1;
     }
 }
 
