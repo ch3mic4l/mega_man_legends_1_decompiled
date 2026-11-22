@@ -600,6 +600,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st06 0x8010F850` | `St06_step_actor_ground_snap_after_wait` | func | Behaviour (m7-stgsingle14 r1). D_80125218[0] via func_8010F490. func_80048E6C samples floor height. The handler sets f32C mask 0x81 after synchronizing both Y fields. |
 | `st0a 0x80103028` | `St0a_step_woods_scene_actor_mode` | func | Behaviour (m7-stgsingle14 r1). D_80115938[2] via func_80102DA8 dispatches D_80115948 by f08. The shadow call is func_8002C8CC. |
 | `st0d 0x801012DC` | `St0d_step_boat_shop_spawn_cue` | func | Behaviour (m7-stgsingle14 r1). Boat Shop entry scene table D_8010CEEC + 0x3C, following cue header 0x01180001. Calls func_8001EAE8 with D_8010C888 and func_80017C30(2). D_80098A72 gates clearing the scene state high bit. |
 | `st08 0x80100984` | `St08_step_entry_requests_or_spawn_kind_33` | func | Behaviour (m7-stgsingle14 r1). The area records D_80112FC8 through D_801130A0 use this callback at +0x10. The linked D_8011297C list starts with its 0xFFFF terminator. The fallback allocates pool class E0 and marks the area record at +4. |

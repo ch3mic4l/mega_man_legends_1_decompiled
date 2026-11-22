@@ -202,3 +202,4 @@ St06_step_bouncing_actor = 0x80115078; // type:func
 St06_init_bouncing_actor = 0x80115128; // type:func
 St06_step_actor_forward_motion = 0x801155E8; // type:func
 St06_init_scene_path_actor = 0x80110CFC; // type:func
+St06_step_actor_ground_snap_after_wait = 0x8010F850; // type:func
