@@ -1553,7 +1553,7 @@ void Sound_init(void) {
     }
     for (i = 0; i < 0x20; i += 8) { /* i: the slot's byte offset */
         D_80098AFA[i] = -1;
-        ((u8 *)&D_80098AD0)[i] = 0xFF;
+        ((u8 *)&D_80098AD0)[i] = 0xFF; /* PS1-layout */
     }
     D_80098A50 = PS1_A(D_800B51B0);
     env.mask = 1;
@@ -1695,10 +1695,9 @@ s32 Sound_find_bank_slot(s32 bank_id) {
  * Returns -1 if the resource is absent. */
 s32 Sound_find_sequence_slot(s32 sequence_id) {
     s32 slot;
-    s32 slot_offset;
 
-    for (slot = 0, slot_offset = 0; slot < 5; slot++, slot_offset += 8) {
-        if (((const u8 *)&D_80098AD0)[slot_offset] == sequence_id) {
+    for (slot = 0; slot < 5; slot++) {
+        if (D_80098AD0[slot].id == sequence_id) {
             return slot;
         }
     }
@@ -2714,13 +2713,10 @@ void Cd_state_read_chunks(void) {
                     *cnt -= 1;
                     break;
                 case 7: {
-                    u32 offset;
-
                     D_800C5604[4] = *(u32 *)(D_80098AD4 + rec[3] * 8) = rec[5] + SEQ_AREA;
                     *(u8 *)&D_800C5604[5] = 0;
-                    offset = rec[3] * 8;
-                    if (((u8 *)&D_80098AD0)[offset] != rec[4]) {
-                        ((u8 *)&D_80098AD0)[offset] = rec[4];
+                    if (D_80098AD0[rec[3]].id != rec[4]) {
+                        D_80098AD0[rec[3]].id = rec[4];
                         *(u8 *)&D_800C5604[5] = 1;
                     }
                     break;
@@ -2731,8 +2727,8 @@ void Cd_state_read_chunks(void) {
                     D_800C5604[5] = *(u32 *)(D_80098AD4 + rec[3] * 8) = rec[6] + SEQ_AREA;
                     *(u8 *)&D_800C5604[6] = 0;
                     offset = rec[3] * 8;
-                    if (((u8 *)&D_80098AD0)[offset] != rec[4]) {
-                        ((u8 *)&D_80098AD0)[offset] = rec[4];
+                    if (((u8 *)&D_80098AD0)[offset] != rec[4]) { /* PS1-layout */
+                        ((u8 *)&D_80098AD0)[offset] = rec[4]; /* PS1-layout */
                         D_80098AD1[offset] = rec[5];
                         *(u8 *)&D_800C5604[6] = 1;
                     }
