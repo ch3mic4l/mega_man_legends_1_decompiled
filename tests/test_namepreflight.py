@@ -99,6 +99,37 @@ def test_a_symbols_only_rename_reports_its_rename(tmp_path, capsys):
     assert out.splitlines()[-1].startswith("namepreflight: UNRELEASED 1 claim row(s)")
 
 
+def test_a_closed_parent_row_does_not_hide_an_open_master_row(tmp_path, capsys):
+    scope = "m7-stgsingle1 r1: st05/text_80110D38.c 80111898 actor"
+    repo, base = make_repo(tmp_path, ("farmhits", scope, "done: 3 named"))
+    # master gains a different row with the same lane and scope, still open
+    run(repo, "checkout", "-q", "master")
+    claims(repo, ("farmhits", scope, "done: 3 named"), ("farmhits", scope, "in progress: round 2"))
+    run(repo, "commit", "-q", "-am", "[docs] stgsingle1 round 2")
+    run(repo, "checkout", "-q", "swfix")
+    rename(repo)
+    code, out, table = check(repo, base, capsys)
+    assert code == 1, out  # fix3 item 1: rows are keyed by identity, so the closed parent row masks nothing
+    rows = rows_for(table, FILE)
+    assert len(rows) == 2, rows
+    assert any("docs/claims.md:5 at" in r and "(done)" in r and "| released" in r for r in rows)
+    (open_row,) = [r for r in rows if "on master (open)" in r]
+    assert "docs/claims.md:6 on master (open)" in open_row and open_row.endswith("| UNRELEASED |")
+    assert out.splitlines()[-1].startswith("namepreflight: UNRELEASED 1 claim row(s)")
+
+
+def test_a_longer_symbols_path_is_not_a_claim_on_the_symbols_file(tmp_path, capsys):
+    repo, base = make_repo(tmp_path, ("lane3", "m7-cfg1 r1: `config/symbols.us.main.txt.bak` and x/config/symbols.us.main.txt", "in progress"))
+    sym = repo / "config/symbols.us.main.txt"
+    sym.write_text(sym.read_text().replace("Boot_start", "Boot_main"))
+    run(repo, "commit", "-q", "-am", "[sym] config only")
+    code, out, table = check(repo, base, capsys)
+    assert code == 0, out  # fix3 item 2: only the exact path token names the symbols file
+    (row,) = rows_for(table, "config/symbols.us.main.txt")
+    assert row.endswith("| none |  | unclaimed |")
+    assert namepreflight.row_patterns("see config/symbols.us.main.txt.") == {("path", "config/symbols.us.main.txt")}
+
+
 def test_a_claim_in_review_counts_too(tmp_path, capsys):
     repo, base = make_repo(tmp_path, ("lane4", "m7-bytepair3 r1: st05 `text_80110D38.c` pairs", "in review: 2 FAKEMATCH"))
     rename(repo)

@@ -62,7 +62,9 @@ IDENT = re.compile(r"^[A-Za-z_]\w*$")
 UNIT = r"(?:st[0-9a-f]{2}|shl_[0-9a-f]{2}|support|main|logo)"
 FILE = r"[A-Za-z0-9_]+\.[ch]"
 FULL_PATH = re.compile(r"\bsrc/[A-Za-z0-9_/]+\.[ch]\b")
-SYMBOLS_PATH = re.compile(r"\bconfig/symbols\.[A-Za-z0-9_.]*[A-Za-z0-9_]\.txt\b")  # an exact symbols file (fix2 item 2)
+# An exact symbols file (fix2 item 2): the whole path token, so `config/symbols.us.main.txt.bak` or `x/config/...` is not
+# `config/symbols.us.main.txt` (fix3 item 2); a sentence-ending `.` after it is still allowed.
+SYMBOLS_PATH = re.compile(r"(?<![\w/.-])config/symbols\.[A-Za-z0-9_.]*[A-Za-z0-9_]\.txt(?![\w/-]|\.[\w-])")
 UNIT_FILE = re.compile(rf"\b({UNIT})(?:/|\s+`)({FILE})\b")
 UNIT_WORD = re.compile(rf"\b({UNIT})\b")
 BARE_FILE = re.compile(rf"(?<![/\w])({FILE})\b")
@@ -423,15 +425,16 @@ def run(a):
         rows, keys = [], set()
         # Every row covering the file at the rename's parent, whatever its state or lane (item 2), each row on its own
         # line even when two share a lane and scope (fix2 item 1), then other lanes' rows master shows open that the
-        # parent did not have.
+        # parent did not have. Both scans are keyed by row identity (file + row text), never by (lane, scope), so a closed
+        # parent row never hides a different open master row of the same lane and scope (fix3 item 1).
         for n, lane, scope, state, raw, pats in r.claims_at(f"{c}^"):
             if any(covers(pats, p) for p in paths):
-                keys.add((lane, scope))
+                keys.add((CLAIMS, raw.strip()))
                 rows.append((f"{CLAIMS}:{n} at {short(c)}^ ({cell(state.split(':')[0], 24)})", lane, scope,
                              (f"{c}^", raw, state)))
-        for n, lane, scope, state, _raw, pats in master_rows:
-            if any(covers(pats, p) for p in paths) and (lane, scope) not in keys and own not in lane_names(lane):
-                keys.add((lane, scope))
+        for n, lane, scope, state, raw, pats in master_rows:
+            if any(covers(pats, p) for p in paths) and (CLAIMS, raw.strip()) not in keys and own not in lane_names(lane):
+                keys.add((CLAIMS, raw.strip()))
                 rows.append((f"{CLAIMS}:{n} on {a.master} (open)", lane, scope, None))
         for where, lane, scope, at in rows:
             state, sha, how = r.release(lane, scope, at)
