@@ -2993,20 +2993,18 @@ STATIC_ASSERT(STG_OFF(StgSlotAB, fC) == 0xC, offset_StgSlotAB_fC);
 STATIC_ASSERT(STG_OFF(StgSlotAB, fE) == 0xE, offset_StgSlotAB_fE);
 #endif
 
+#ifdef NON_MATCHING
 /* Starts one effect: marks the record, copies its position block, clears the slot and seeds it and the record's velocity from one rand()
  * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
-/* FAKEMATCH(ps1-split, parked-const, edited body): the 0x1900 drift base is parked in a local set among the slot clears (a constant parked in a local, refused 2026-11-01) and r is the s16 the permuter found (sweep3); the halfword and byte stores into f90/f94/f98 go through the ps1-split PS1_SET_WORD_HALF / PS1_SET_WORD_BYTE (user 2026-11-19, R1). */
 void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
     StgSlotAB *slot = (StgSlotAB *)slot_raw;
-    s16 r;
-    s32 base;
+    u32 r; /* Convert bounded masks to s32 when subtracting a signed velocity. */
 
     rec->f00 |= 2;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     slot->f0 = 0;
     slot->f1 = 0;
-    base = 0x1900;
     slot->f4 = 0;
     slot->f6 = 0;
     r = rand();
@@ -3014,18 +3012,18 @@ void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
     case 0:
     case 1:
         if (rec->f0C == 0) {
-            slot->fA = rec->pos.x - ((r & 0xF) + base); /* kept as written: reread `rec->pos.x` x3 cached in a local changes 48 lines (668 -> 656 B) */
+            slot->fA = rec->pos.x - ((r & 0xF) + 0x1900);
             rec->f44 = -0x50 - (s32)((r >> 2) & 3);
         } else {
-            slot->fA = rec->pos.x + ((r & 0xF) + base);
+            slot->fA = rec->pos.x + ((r & 0xF) + 0x1900);
             rec->f44 = ((r >> 2) & 3) + 0x50;
         }
         rec->f46 = 0;
         rec->f48 = 0;
         rec->f88 = 0x3D08000E;
         rec->f8C = 0x2C808080;
-        PS1_SET_WORD_BYTE(rec->f94, 2, D_8011C210[0]); /* kept as written: reread `rec->f94` x5 cached in a local changes 27 lines (668 -> 660 B) */
-        PS1_SET_WORD_BYTE(rec->f94, 3, D_8011C211[0]);
+        *((u8 *)rec + 0x96) /* PS1-layout */ = D_8011C210[0];
+        *((u8 *)rec + 0x97) /* PS1-layout */ = D_8011C211[0];
         break;
     case 2:
         switch (rec->f0C) {
@@ -3056,24 +3054,27 @@ void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
         slot->fE = (r >> 6) & 0xF;
         rec->f88 = 0x3C48000E;
         rec->f8C = 0x2C808080;
-        PS1_SET_WORD_BYTE(rec->f94, 2, D_8011C21C[0]);
-        PS1_SET_WORD_BYTE(rec->f94, 3, D_8011C21D[0]);
+        *((u8 *)rec + 0x96) /* PS1-layout */ = D_8011C21C[0];
+        *((u8 *)rec + 0x97) /* PS1-layout */ = D_8011C21D[0];
         break;
     }
     slot->fC = (s8)rec->f0F + rec->f0D * 2;
-    PS1_SET_WORD_HALF(rec->f98, 0, 0x40);
-    PS1_SET_HALF_BYTE_BYTE(rec->fC8, rec->fCA, rec->fCB, 0, 0, 0);
+    *(u16 *)&rec->f98 = 0x40;
+    ((s32 *)rec)[0xC8 / 4] = 0; /* PS1-layout */
     rec->fC4 = 0;
     rec->fC0 = 0;
-    PS1_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
+    *(s32 *)((u8 *)rec + 0xBC) = 0; /* PS1-layout: a word over fBC and fBE */
     rec->f08 = 1;
     rec->f09 = 0;
     rec->state = 0;
     rec->f0B = 0;
-    PS1_SET_WORD_HALF(rec->f90, 0, rec->pos.x); /* kept as written: reread `rec->f90` x2 cached in a local changes 16 lines (668 -> 676 B) */
-    PS1_SET_WORD_HALF(rec->f90, 1, rec->pos.y);
-    PS1_SET_WORD_HALF(rec->f94, 0, rec->pos.z);
+    *(u16 *)&rec->f90 = rec->pos.x;
+    *(u16 *)((u8 *)rec + 0x92) = rec->pos.y; /* PS1-layout */
+    *(u16 *)&rec->f94 = rec->pos.z;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+#endif
 
 extern u32 D_8011C204[];
 void func_80112748(StgRec *, u8 *);
