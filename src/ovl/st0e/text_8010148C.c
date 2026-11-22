@@ -3048,7 +3048,7 @@ void func_80106E9C(StgRec *r, s32 unused) {
  * word, from fDE + fE0); f44 counts down by 5 to 0; func_8002FFC4 moves the object and, while func_8004B414 reports no hit, the height func_80048E6C returns pulls
  * the sub-record's halfword +0x12 toward it by at most 0xA per frame, and func_80030150 rounds the position.
  */
-void func_80106F9C(StgRec *r) {
+void Stg_hoverer_idle(StgRec *r) {
     StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout: the sub-record starts at +0xCC */
     u16 h; /* u16 needed: s32 / u32 differ by 6 lines */
     s16 d; /* s16 needed: s32 differs by 12 lines, 432 -> 420 B */

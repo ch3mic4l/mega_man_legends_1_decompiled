@@ -112,3 +112,4 @@ Stg_actor_patrol_step = 0x80109BC8; // type:func
 Stg_actor_patrol_walk = 0x80109CB4; // type:func
 Stg_hoverer_run = 0x80111B00; // type:func
 Stg_hoverer_step = 0x801119D0; // type:func
+Stg_hoverer_idle = 0x80111430; // type:func
