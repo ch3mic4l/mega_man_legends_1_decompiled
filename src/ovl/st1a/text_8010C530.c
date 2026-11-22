@@ -3366,25 +3366,25 @@ void MainGate_step_actor_tracks(ObjHdr *header) {
 void func_801125F8(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgMove *mover = (StgMove *)obj;
-    u8 *text;
+    StgTextCur *text;
     StgPos draw_pos;
 
     mover->pos2 = mover->pos;
     mover->fix2 = mover->fix;
     mover->rot2 = mover->rot;
     obj->fAD = obj->fAC;
-    text = (u8 *)obj + 0x348; /* PS1-layout */
+    text = (StgTextCur *)((u8 *)obj + 0x348); /* PS1-layout */
     PS1_FN(StgFnRec3, D_80132200[obj->f08])(obj, (StgRec *)D_800C4C48, (StgRec *)text);
-    Stg_text_advance_cursor(obj, (StgTextCur *)text);
+    Stg_text_advance_cursor(obj, text);
     if ((u8)obj->fAC != obj->fAD) {
-        func_800322A8((u8 *)obj, (u8)obj->fAC, *(s16 *)((u8 *)obj + 0x34A) /* PS1-layout */);
+        func_800322A8((u8 *)obj, (u8)obj->fAC, text->clip_entry);
     } else {
         func_80032488(obj);
     }
     if (obj->f00 & 2) {
-        if (((StgRec *)text)->f0B == 1) {
+        if (text->draw_mode == 1) {
             func_8002C8CC((u8 *)obj, 0x24, 0x200, 0);
-        } else if (((StgRec *)text)->f0B == 2) {
+        } else if (text->draw_mode == 2) {
             draw_pos = ((StgMove *)obj)->pos;
             draw_pos.z -= 0x70;
             func_8002CA10(&draw_pos, 0x24, 0x200, 0);

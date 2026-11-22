@@ -89,13 +89,17 @@ PS1_LAYOUT(StgBurst, 0x54);
 typedef void StgFnArgs(StgRec *, void *, void *);
 typedef void StgFxFnArgs(StgFx *, void *, void *); /* an effect handler also handed the scene record and the part at +0x48 (D_8013323C) */
 typedef struct {
-    u8 pad0[4];
+    u8 pad0[2];
+    s16 clip_entry; /* 0x02 */
     u32 str;        /* 0x04 */
     u8 cur;         /* 0x08 */
     s8 prev;        /* 0x09 */
     s8 idx;         /* 0x0A */
+    u8 draw_mode;   /* 0x0B */
 } StgTextCur;
 PS1_LAYOUT(StgTextCur, 0xC);
+STATIC_ASSERT(STG_OFF(StgTextCur, clip_entry) == 0x02, st1a_text_cursor_clip_entry_off);
+STATIC_ASSERT(STG_OFF(StgTextCur, draw_mode) == 0x0B, st1a_text_cursor_draw_mode_off);
 typedef void StgFnRecArg(StgRec *, void *);
 typedef void StgFnSub(void *, void *);
 
