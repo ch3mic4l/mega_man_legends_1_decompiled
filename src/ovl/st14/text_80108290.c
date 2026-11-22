@@ -2638,8 +2638,9 @@ s32 func_8010DA30(StgRec *, s32, s32);
  * and mark the phase complete for the group motion handler. */
 void St14_step_lake_group_contact_delay(StgRec *actor) {
     s32 hit;
+    /* NEEDED: widening ticks_left to u32 or s32 changes 1 instruction line. */
     u16 ticks_left;
-    u16 flags;
+    u32 flags;
     St14UpdateGroup *group;
 
     group = (St14UpdateGroup *)((u8 *)actor + 0x328) /* PS1-layout */;
@@ -2661,12 +2662,12 @@ void St14_step_lake_group_contact_delay(StgRec *actor) {
     case 2:
         flags = actor->f32C;
         if (flags & 0x20) {
-            actor->f32C = (u16) (flags | 0x80);
+            actor->f32C = flags | 0x80;
             if (hit & 2) {
-                actor->f32C = (u16) (flags | 0x180);
+                actor->f32C = flags | 0x180;
             }
         }
-        group->flags = (u16) (group->flags | 1);
+        group->flags = group->flags | 1;
         break;
     }
 }
