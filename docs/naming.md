@@ -600,6 +600,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st0b 0x80117E2C` | `St0b_step_encounter_sound_cue` | func | Behaviour (m7-stgsingle14 r1). Phase 3 of Stg_lake_step_hud_encounter. Requests fade 0x10 through func_8001D854, whose implementation lowers sequence volume, then waits for D_80098788 before playing sound 0x2A. |
 | `st0b 0x801005EC` | `St0b_step_lake_flag_transition` | func | Behaviour (m7-stgsingle14 r1). Lake Jyun transition table D_80119794[2]. Selects one of two flags by 0x1C, calls func_8001DDE4 with mode 0x21 or 0x26, and marks the step 0xFF. |
 | `st06 0x80103280` | `St06_step_city_hall_linked_actor_modes` | func | Behaviour (m7-stgsingle14 r1). D_801239C0[5] via func_8010338C. Writes modes to the actors in f2C and f28 at four frames from 0xF through 0x3B. |
 | `st02 0x80101800` | `St02_cue_entry_1_linked_actors` | func | Behaviour (m7-stgsingle14 r1). Flight callback D_8010738C[65]. Calls func_801002C8(1), sets mode 8 on the f24 and f28 actors, sets bit 1 on the f34 actor and writes D_8010A5E0. |

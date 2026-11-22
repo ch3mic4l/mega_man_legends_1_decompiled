@@ -819,12 +819,12 @@ void Stg_lake_step_encounter_branch(StgRec *controller) {
 
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 void func_8005D6E8(u8 *);
-void func_80117E2C(StgRec *);
+void St0b_step_encounter_sound_cue(StgRec *);
 extern u32 D_80120368;
 
 /* Steps by state (pl is the player; R is the record at D_80120368). 0: when D_800C1B61[0] is 3: f0C = 0, state++. 1: when Stg_lake_trigger_row_reached(rec, 2) is not 0: func_80053A08(4, 7),
  * f0C++, state++. 2: when Stg_lake_trigger_row_reached(rec, 2) is not 0: when mask 0x800000 of D_80098A58 is set, func_80053AA4(4) and Cd_enqueue_2(0, 1, 0); func_80053A08(4, 9),
- * Hud_row_take(R, 0, 0, 0x50, 0x2C400040), R f0E = 1, f1C = 0, f0B = 0, f0C++, state++. 3: func_80117E2C(rec); once R f6E is 0 or below: when func_80117DFC() is not 0
+ * Hud_row_take(R, 0, 0, 0x50, 0x2C400040), R f0E = 1, f1C = 0, f0B = 0, f0C++, state++. 3: St0b_step_encounter_sound_cue(rec); once R f6E is 0 or below: when func_80117DFC() is not 0
  * (with the same mask test and calls as in step 2), f0B = 0 and state++; otherwise f09 = 5 and state = 0. 4: when func_80042238(pl) is not 0: func_80053A08(0, 0x1F), state++.
  * 5: when mask 0x08000000 of D_80098A58 is clear: func_8001D854(0x10), func_8001A008(0x101, 0, 0), func_80017C30(0xA), state++. 6: when D_80098A72 and D_80098788 are both 0:
  * R f08 = 2, func_8005D87C(), func_8005D6E8(R), state++. 7: when func_80042238(pl) is not 0: kind = 3, f09 = 0 of the player, state++. 8: func_8001DA8C(0x1D), f08 = 2, f09 = 0,
@@ -863,7 +863,7 @@ void Stg_lake_step_hud_encounter(StgRec *controller) {
         }
         break;
     case 3:
-        func_80117E2C(controller);
+        St0b_step_encounter_sound_cue(controller);
         if (PS1_P(StgRec, D_80120368)->f6E <= 0) {
             if (func_80117DFC() != 0) {
                 if (D_80098A58 & 0x800000) {
@@ -1141,30 +1141,31 @@ s32 func_80117DFC(void) {
     return 0;
 }
 
-/* By f0B. 0: while f1C (as unsigned) is below 0x3C it counts up; then func_8001D854(0x10), f1C = 0, f0B++. 1: when D_80098788 is 0: func_8001A008(0x2A, 0, 0), f0B++. Other values do nothing. */
-void func_80117E2C(StgRec *rec) {
-    s32 kind; /* signed: the original compares with slti, a u8 gives sltiu */
+/* Wait 0x3C frames and request the sequence fade. Once the
+ * mixer clears the pending fade, play sound 0x2A once. */
+void St0b_step_encounter_sound_cue(StgRec *controller) {
+    s32 step; /* signed: the original compares with slti, a u8 gives sltiu */
 
-    kind = rec->f0B;
-    if (kind != 1) {
-        if (kind >= 2) {
+    step = controller->f0B;
+    if (step != 1) {
+        if (step >= 2) {
             return;
         }
-        if (kind != 0) {
+        if (step != 0) {
             return;
         }
-        if ((u32)rec->f1C < 0x3CU) {
-            rec->f1C = rec->f1C + 1;
+        if ((u32)controller->f1C < 0x3CU) {
+            controller->f1C = controller->f1C + 1;
             return;
         }
         func_8001D854(0x10U);
-        rec->f1C = 0;
-        rec->f0B += 1;
+        controller->f1C = 0;
+        controller->f0B += 1;
         return;
     }
     if (D_80098788 == 0) {
         func_8001A008(0x2A, 0, 0);
-        rec->f0B += 1;
+        controller->f0B += 1;
     }
 }
 
