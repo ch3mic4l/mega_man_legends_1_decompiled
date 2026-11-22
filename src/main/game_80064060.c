@@ -420,19 +420,21 @@ s32 Card_probe(s32 slot) {
     return 1;
 }
 
-/* "Present?" for slot 0/1 (channel slot << 4), the twin of Card_probe with other results: _card_info and the software wait: TIMEOUT 0, IOE 1, NEW 2, ERROR -1. */
+/* Polls the software event after _card_info on channel slot << 4.
+ * Maps timeout to 0, I/O completion to 1, a new card to 2 and
+ * the remaining event to -1. Card_probe merges the two success codes. */
 s32 func_80064BB4(s32 slot) {
-    s32 r;
+    s32 event;
 
     _card_info((u32)slot << 4);
-    r = Card_wait_sw_event();
-    if (r == 1) {
+    event = Card_wait_sw_event();
+    if (event == 1) {
         return 0;
     }
-    if (r == 0) {
+    if (event == 0) {
         return 1;
     }
-    if (r == 2) {
+    if (event == 2) {
         return 2;
     }
     return -1;
@@ -965,8 +967,10 @@ void Game_reset_start_work(void) {
 extern s16 D_80098910;
 extern s32 D_80098914[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Clears the card screens' work block (the halfword D_80098910 and the word D_80098914). */
-void func_800665E8(void) {
+/* Boot and both paths back to the title clear the card screen's
+ * active halfword and the word containing its state, substate, step
+ * and flag bytes. func_800665FC uses the state to select a handler. */
+void Card_clear_screen_work(void) {
     D_80098910 = 0;
     D_80098914[0] = 0;
 }
@@ -1690,7 +1694,7 @@ void Save_encode_title_glyphs(void) {
  * the gp window, so unsized externs keep the original lui/sw addressing. */
 extern s32 D_800BE428[], D_800BE42C[], D_800BE430[], D_800BE434[];
 
-void func_80067E18(void) {
+void Sce_flag_init_new_game_work(void) {
     D_800BE428[0] = 0x3F00;
     D_800BE42C[0] = 0x18;
     D_800BE430[0] = 0x80;

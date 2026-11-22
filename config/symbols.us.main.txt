@@ -995,3 +995,5 @@ Map_overlay_select_stage_row = 0x8005DC10; // type:func
 Map_overlay_flags = 0x80098004;
 Scene_clear_spawned_actor_tracking = 0x8001DEE4; // type:func
 Scene_spawned_actor_last_address = 0x800ACDBC;
+Sce_flag_init_new_game_work = 0x80067E18; // type:func
+Card_clear_screen_work = 0x800665E8; // type:func

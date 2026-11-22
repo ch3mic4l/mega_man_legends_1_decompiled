@@ -1044,7 +1044,7 @@ extern u32 D_8008CE78;
 extern u32 D_8008CE84;
 void Title_run_task(void);
 void Thread_request_reopen(void (*fn)(void));
-void func_800665E8(void);
+void Card_clear_screen_work(void);
 void Cd_enqueue_2(s32 file, s32 routine, s32 extra);
 
 /* Offers two confirmations before returning from START to the title.
@@ -1080,7 +1080,7 @@ s32 Start_confirm_return_to_title(u32 *state_word) {
                 Moji_work_stop_all();
                 func_80063BA8();
                 func_80063EF0();
-                func_800665E8();
+                Card_clear_screen_work();
                 func_8001B314();
                 func_8001B33C();
                 Cd_enqueue_2(0, 1, 0);

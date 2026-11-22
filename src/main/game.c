@@ -801,7 +801,7 @@ extern s16 D_800C1B2A[], D_800C1B80[], D_800C1B82[], D_800C1B84[], D_800C1B86[];
 extern u8 D_800C1B65[], D_800C1B68[], D_800C1B69[];
 extern s8 D_800C1B6B[]; /* Game_work's mode byte (signed, as in the other main files) */
 void Moji_work_reset(void);
-void func_800665E8(void);
+void Card_clear_screen_work(void);
 void Cd_enqueue_6(s32 file);
 
 /* The boot task's first state: build the two full-screen black TILE packets (and the draw-mode packets before them),
@@ -824,7 +824,7 @@ void Boot_init_task(TaskStateRec *rec) {
     }
     func_80063EF0();
     Moji_work_reset();
-    func_800665E8();
+    Card_clear_screen_work();
     Cd_enqueue_6(0x1D);
     D_800C1B6B[0] = 1;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)) = 0;

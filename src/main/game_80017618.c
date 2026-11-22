@@ -3440,7 +3440,7 @@ void Cd_yield_until_idle(s32 unused_mode) {
 
 extern u8 Sce_flag[]; /* the scenario flag bits, 0x100 bytes */
 extern u8 Save_image_scene_flags[]; /* 0x100 bytes at Cd_sector_ring + 0x380 */
-void func_80067E18(void);
+void Sce_flag_init_new_game_work(void);
 void Sce_flag_enable_initial_weapon(void);
 
 /* Initializes the scene flags for Game_init_state. A fresh game clears
@@ -3454,7 +3454,7 @@ void Sce_flag_init(s32 restore) {
         do {
             *flag_word++ = 0;
         } while (--words_left >= 0);
-        func_80067E18();
+        Sce_flag_init_new_game_work();
         Sce_flag_enable_initial_weapon();
     } else {
         func_800176DC(Save_image_scene_flags, Sce_flag, 8);

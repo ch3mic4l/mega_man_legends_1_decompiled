@@ -76,7 +76,7 @@ extern GameRec D_800C1B10;
 extern u16 D_800C1B1A, D_800C0C26, D_80098910;
 extern s16 D_80098A70[];
 void func_80063BA8(void);
-void func_800665E8(void);
+void Card_clear_screen_work(void);
 void Title_run_task(void);
 void Thread_request_reopen(void (*)(void));
 void Cd_enqueue_2(s32, s32, s32);
@@ -921,7 +921,7 @@ void Game_check_soft_reset(void) {
                 Moji_work_stop_all();
                 func_80063BA8();
                 func_80063EF0();
-                func_800665E8();
+                Card_clear_screen_work();
                 func_8001B314();
                 func_8001B33C();
                 Cd_enqueue_2(0, 1, 0);
