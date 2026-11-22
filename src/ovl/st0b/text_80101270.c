@@ -1007,52 +1007,50 @@ void func_80102B30(StgRec *rec) {
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 0xA, 0) and increments state. Then switches on
- * D_800C4C58. At 1 it calls func_80102D90(rec, tab, 4) and clears f0D; at 0x55 it calls the same
- * with 4; at 0x48 and 0xAA it calls it with 6 (tab is the block at +0x4E0). */
-void func_80102BDC(StgRec *rec) {
-    StgTabRec *tab = (StgTabRec *)rec->f4E0;
+/* Starts animation 0xA on entry. Sets script row 4 at scene ticks 1 and 0x55
+ * and row 6 at ticks 0x48 and 0xAA. Tick 1 also resumes animation stepping. */
+void St0b_step_animation_0a_script_cues(StgRec *actor) {
+    StgTabRec *scripts = (StgTabRec *)actor->f4E0;
 
-    if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 0xA, 0);
-        rec->state += 1;
+    if (actor->state == 0) {
+        func_800322A8((u8 *)actor, 0xA, 0);
+        actor->state += 1;
     }
     switch (D_800C4C58) {
     case 0x1:
-        func_80102D90(rec, tab, 4);
-        rec->f0D = 0;
+        func_80102D90(actor, scripts, 4);
+        actor->f0D = 0;
         return;
     case 0x55:
-        func_80102D90(rec, tab, 4);
+        func_80102D90(actor, scripts, 4);
         return;
     case 0x48:
     case 0xAA:
-        func_80102D90(rec, tab, 6);
+        func_80102D90(actor, scripts, 6);
         return;
     }
 }
 
 extern u8 D_800C4C51;
 
-/* When state is 0, calls func_800322A8(rec, 0xB, 0) and func_80102D90(rec, tab, 7) (tab is the
- * block at +0x4E0) and increments state. Then, only when the byte D_800C4C51 is 1, switches on
- * D_800C4C58. At 0x20 it calls func_80102D90 with 8; at 0x12C and 0x15E it calls it with 9. */
-void func_80102CB4(StgRec *rec) {
-    StgTabRec *tab = (StgTabRec *)rec->f4E0;
+/* Starts animation 0xB and script row 7 on entry. Scene variant 1 also
+ * selects row 8 at tick 0x20 and row 9 at ticks 0x12C and 0x15E. */
+void St0b_step_animation_0b_variant_script_cues(StgRec *actor) {
+    StgTabRec *scripts = (StgTabRec *)actor->f4E0;
 
-    if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 0xB, 0);
-        func_80102D90(rec, tab, 7);
-        rec->state += 1;
+    if (actor->state == 0) {
+        func_800322A8((u8 *)actor, 0xB, 0);
+        func_80102D90(actor, scripts, 7);
+        actor->state += 1;
     }
     if (D_800C4C51 == 1) {
         switch (D_800C4C58) {
         case 0x20:
-            func_80102D90(rec, tab, 8);
+            func_80102D90(actor, scripts, 8);
             break;
         case 0x12C:
         case 0x15E:
-            func_80102D90(rec, tab, 9);
+            func_80102D90(actor, scripts, 9);
             break;
         }
     }
@@ -1187,28 +1185,27 @@ void func_801030BC(StgRec *rec) {
     rec->f0D = rec->f0D + 1;
 }
 
-/* When state is 0, calls func_800322A8(rec, 2, 0) and func_801033C8(rec, tab, 2) (tab is the block
- * at +0x4E0) and increments state. Then switches on D_800C4C58. At 0x2D, 0x96 and 0xA it calls
- * func_801033C8 with 3; at 0xC0, 0x87 and 0x1E it calls it with 0xB. */
-void func_80103144(StgRec *rec) {
-    StgTabRec *tab;
+/* Starts animation 2 and script row 2 on entry. At each listed scene tick,
+ * selects row 3 or 0xB for the paired scripts. */
+void St0b_step_animation_2_script_cues(StgRec *actor) {
+    StgTabRec *scripts;
 
-    tab = (StgTabRec *)rec->f4E0;
-    if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 2, 0);
-        func_801033C8(rec, tab, 2);
-        rec->state = rec->state + 1;
+    scripts = (StgTabRec *)actor->f4E0;
+    if (actor->state == 0) {
+        func_800322A8((u8 *)actor, 2, 0);
+        func_801033C8(actor, scripts, 2);
+        actor->state = actor->state + 1;
     }
     switch (D_800C4C58) {
     case 0x2D:
     case 0x96:
     case 0xA:
-        func_801033C8(rec, tab, 3);
+        func_801033C8(actor, scripts, 3);
         break;
     case 0xC0:
     case 0x87:
     case 0x1E:
-        func_801033C8(rec, tab, 0xB);
+        func_801033C8(actor, scripts, 0xB);
         break;
     }
 }
