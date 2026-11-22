@@ -663,6 +663,7 @@ void func_8010188C(StgRec *arg0);
 void func_80101894(StgRec *arg0);
 void MainGate_cue_19_place_actor_and_spawn_group(StgRec *scene);
 void func_8010194C(StgRec *arg0);
+void MainGate_cue_1B_spawn_linked_effects_and_flash(StgRec *scene);
 void MainGate_cue_1C_draw_delayed_flash(StgRec *rec);
 void MainGate_cue_1D_spawn_flash_actor(StgRec *arg0);
 void MainGate_cue_1E_draw_flash_mode_1(StgRec *scene);
