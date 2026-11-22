@@ -140,3 +140,4 @@ St17_step_orbit_approach_and_set_center = 0x8010AB78; // type:func
 St17_step_orbit_to_exit_pause = 0x8010AF08; // type:func
 St17_step_orbit_exit_pause = 0x8010B094; // type:func
 St17_refresh_actor_point_positions_and_links = 0x8010E514; // type:func
+St17_draw_screen_flash = 0x80114250; // type:func

@@ -3931,7 +3931,7 @@ void St17_wait_for_screen_flash(StgRec *effect) {
     }
 }
 
-void func_80114250(u8);
+void St17_draw_screen_flash(u8);
 
 /* Draws a full-screen tile whose brightness falls with the countdown,
  * then advances to the next effect state. */
@@ -3941,7 +3941,7 @@ void St17_step_screen_flash(StgRec *effect) {
     /* NEEDED (formlint plain variants): reread effect->f28 x2 cached in a new local of the field's own
      * type: 18 differing lines.
      */
-    func_80114250((u8)effect->f28);
+    St17_draw_screen_flash((u8)effect->f28);
     timer = effect->f28 - 1;
     effect->f28 = timer;
     if (timer == 0) {
@@ -4208,11 +4208,10 @@ typedef struct {
 PS1_LAYOUT(StgDB, 0x78);
 extern u32 D_80098934[];
 
-/* A full-screen tile (TILE, 0x10 bytes) of grey level shade << 5, and the draw-mode word (DR_MODE) at +0x28, both linked
- * into the display buffer's ordering-table head (0x74) with addPrim. Argument: shade, the grey level in steps of 32
- * (grey = shade << 5, stored in all three colour bytes). Scratchpad word 0x70 is the primitive pointer: it is advanced by 0x28
- * for the two primitives. No return value. The caller's purpose is not read here, so the name stays func_. */
-void func_80114250(u8 shade) {
+/* Queues the full-screen semitransparent tile and its draw mode for
+ * St17_step_screen_flash. Shade sets the grey level in steps of 32.
+ * The primitives advance the scratchpad cursor at 0x70 by 0x50 bytes. */
+void St17_draw_screen_flash(u8 shade) {
     TILE *tile;
     DR_MODE *dm;
     StgDB *db;

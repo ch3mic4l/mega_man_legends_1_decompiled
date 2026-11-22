@@ -8534,3 +8534,4 @@ The lane report records all 90 prior proposals, linked trials, and candidates he
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st1a 0x8011259C` | `MainGate_step_actor_tracks` (was `func_8011259C`) | func | st1a `D_8012D640` callback. Dispatches the actor's mode through `D_801321F8` with the track state at +0x348, then calls `MainGate_step_actor_script_pair`. |
+| `st17 0x80114250` | `St17_draw_screen_flash` (was `func_80114250`) | func | The sole linked call is from `St17_step_screen_flash`, state 2 of D_8011C290. Queues the full-screen semitransparent grey tile at that state’s countdown shade. |
