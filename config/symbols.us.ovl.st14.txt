@@ -98,3 +98,5 @@ St14_select_group_motion_state = 0x8010DB28;
 St14_step_lake_group_motion = 0x8010C830; // type:func
 Stg_actor_update = 0x8010B840; // type:func
 St14_cue_00_step_linked_actor_phases = 0x80101024; // type:func
+St14_step_entry_0_flag_7B0_transition = 0x80100448; // type:func
+St14_step_entry_3_flag_7B0_transition = 0x80100514; // type:func
