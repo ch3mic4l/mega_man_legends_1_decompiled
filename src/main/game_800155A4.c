@@ -1156,8 +1156,10 @@ void func_800172F4(void) {
         ObjHdr *slot = PS1_P(ObjHdr, Effect_pool_cursor);
 
         if (slot->flag & slot->mask & 1) {
-            if (slot->kind < 0x80) {
-                PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)))[slot->kind])(slot);
+            u32 kind = slot->kind; /* An s32 changes one instruction in the range check. */
+
+            if (kind < 0x80) {
+                PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)))[kind])(slot);
             }
         }
     }
