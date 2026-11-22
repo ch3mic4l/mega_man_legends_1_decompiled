@@ -3796,7 +3796,7 @@ void func_801076E8(ObjHdr *h) {
     PS1_FN(StgFn, D_80117EBC[r->f08])(r);
 }
 
-void func_80107DD4(StgRec *);
+void St19_update_proximity_actor(StgRec *);
 extern u8 D_80117BF6[];
 extern u8 D_80117C94[];
 extern u8 D_80117EB0[];
@@ -3870,5 +3870,5 @@ void St19_init_proximity_actor(StgRec *rec) {
     rec->fAC = 0;
     rec->f08++;
     func_800322A8((u8 *)rec, 0, 0);
-    func_80107DD4(rec);
+    St19_update_proximity_actor(rec);
 }

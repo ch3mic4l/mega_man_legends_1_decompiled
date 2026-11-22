@@ -221,7 +221,7 @@ void func_801075B4(StgRec *arg0);
 void func_80107630(StgRec *arg0);
 extern u32 D_80117EBC[];
 void func_801076E8(ObjHdr *arg0);
-void func_80108018(StgRec *arg0);
+void St19_release_proximity_actor(StgRec *arg0);
 void func_80108038(StgRec *arg0);
 void func_80108044(StgRec *arg0);
 void func_80108D18();
