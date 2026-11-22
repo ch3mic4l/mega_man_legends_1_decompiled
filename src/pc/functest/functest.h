@@ -397,7 +397,7 @@ void functest_st12_Stg_intro_step(void);
 void functest_st13_Stg_intro_step(void);
 void functest_st10_Stg_timed_retreat_step(void);
 void functest_st03_Stg_route_turn_advance(void);
-void functest_st03_func_801125F8(void);
+void functest_st03_Stg_hoverer_chase_player(void);
 void functest_st14_func_801115E0(void);
 void functest_st1a_func_80120950(void);
 void functest_st0d_Stg_aim_state_start(void);

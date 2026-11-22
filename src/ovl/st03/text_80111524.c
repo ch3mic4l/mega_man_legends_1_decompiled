@@ -859,10 +859,10 @@ s32 Map_reflect_collision_heading(u16 *angle, s32 flags);
 /* Steps the +0xCC sub-record's height offset toward the target, capped by its f16,
  * and adds a sine offset; turns toward the player and calls func_8002FFC4. With no hit from
  * func_8004B414, approaches the height returned by func_80048E6C; otherwise adjusts f66 via Map_reflect_collision_heading.
- * Equivalence test: src/pc/functest/st03_func_801125F8.c. */
+ * Equivalence test: src/pc/functest/st03_Stg_hoverer_chase_player.c. */
 /* The same function in st05 (func_8012478C), st0e (func_8010714C), st14 (func_801115E0) and st1a (func_80120950) is in other files (refused as a frame sibling 2026-11-07). */
 /* FAKEMATCH(frame-pad): an unused s32 pad[4] gives the original 0x10 bytes at sp+0x20..0x2F (unused pad locals, refused 2026-11-03; no same-file frame sibling covers the gap, refused 2026-11-07) */
-void func_801125F8(StgRec *r) {
+void Stg_hoverer_chase_player(StgRec *r) {
     StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout: the sub-record starts at +0xCC */
     u16 h; /* the floor height as a halfword: the asm compares and stores its low 16 bits */
     s16 d; /* the height difference narrowed to 16 bits, as the asm tests it */

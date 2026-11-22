@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_801125F8` of the st03 overlay (src/ovl/st03/text_80111524.c; the C symbol of the PC build is st03__func_801125F8) and of its
+/* Equivalence test of the FUNCTIONAL `Stg_hoverer_chase_player` of the st03 overlay (src/ovl/st03/text_80111524.c; the C symbol of the PC build is st03__Stg_hoverer_chase_player) and of its
  * identical-asm copies `func_8012478C` (st05), `func_8010714C` (st0e), `func_801115E0` (st14) and `func_80120950` (st1a) (m7-stageasm17 r1). 772 bytes of asm, s0 = rec, s1 = rec + 0xCC:
  *   if (callee(rec) != 0) byte +9 = 0.                          (callee: the overlay's func_80112324 and its copies, a recording double)
  *   halfword +0xDC += 0x22; word +0x20 = ((s16)+0xDE + (s16)+0xE0) << 16.
@@ -34,7 +34,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st03__func_801125F8(StgRec *rec);
+void st03__Stg_hoverer_chase_player(StgRec *rec);
 void st05__func_8012478C(StgRec *rec);
 void st0e__func_8010714C(StgRec *rec);
 void st14__func_801115E0(StgRec *rec);
@@ -354,7 +354,7 @@ static int run_case(const char *what, const char *fn, StepFn *step, int kind, u3
     return ok;
 }
 
-void functest_st03_func_801125F8(void) {
+void functest_st03_Stg_hoverer_chase_player(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 1] = {0};
@@ -369,13 +369,13 @@ void functest_st03_func_801125F8(void) {
         char name[32];
 
         snprintf(name, sizeof name, "case %u", i);
-        FT_CHECK(run_case(name, "st03 func_801125F8", st03__func_801125F8, FTG_ST03_2324, 0x7000u + i * 7u, i, seen));
+        FT_CHECK(run_case(name, "st03 Stg_hoverer_chase_player", st03__Stg_hoverer_chase_player, FTG_ST03_2324, 0x7000u + i * 7u, i, seen));
         FT_CHECK(run_case(name, "st05 func_8012478C", st05__func_8012478C, FTG_ST05_44B8, 0x9000u + i * 11u, i, NULL));
         FT_CHECK(run_case(name, "st0e func_8010714C", st0e__func_8010714C, FTG_ST0E_6E78, 0xB000u + i * 13u, i, NULL));
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st03 func_801125F8: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st03 Stg_hoverer_chase_player: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     FT_CHECK(ft_hook_func_80031BEC == NULL && ft_hook_func_8002FFC4 == NULL && ft_gen_hook == NULL);
