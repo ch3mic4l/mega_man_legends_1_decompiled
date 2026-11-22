@@ -1262,11 +1262,6 @@ void St17_restore_orbit_start_pose(StgRec *actor) {
     actor->f24 = (u32)(s32)actor->pos.z << 0x10;
 }
 
-typedef struct {
-    u8 b[8];
-} Bytes8; /* unaligned-capable 8-byte copy unit */
-PS1_LAYOUT(Bytes8, 8);
-
 /* Saves the orbit actor's position and heading and starts the timed forward approach. */
 void St17_begin_orbit_approach(StgRec *actor) {
     StgCursorFx *cursor = &((St17CursorRec *)actor)->cursor;
@@ -1568,7 +1563,23 @@ void func_8010BEF0(StgRec *h) {
     func_80032488(record_bytes);
 }
 
-void func_8010C30C(StgRec *, u8 *);
+/* Kind 0x0F keeps the glow spark group handle and nine source vectors at +0x440.
+ * The setup handler passes the vector array to the kind-2 effect allocator. */
+typedef struct {
+    u32 effect_handle;
+    SVECTOR points[9];
+} St17SparkPointWork;
+PS1_LAYOUT(St17SparkPointWork, 0x4C);
+STATIC_ASSERT(STG_OFF(St17SparkPointWork, points) == 4, st17_spark_points_off);
+
+typedef struct {
+    u8 prefix[0x440];
+    St17SparkPointWork spark;
+} St17SceneSparkActor;
+PS1_LAYOUT(St17SceneSparkActor, 0x48C);
+STATIC_ASSERT(STG_OFF(St17SceneSparkActor, spark) == 0x440, st17_scene_spark_work_off);
+
+void func_8010C30C(StgRec *, St17SparkPointWork *);
 extern u32 D_8011BDBC[];
 typedef void StgFnScene3(StgRec *, StgRec *, u32 *);
 
@@ -1582,13 +1593,14 @@ void func_8010BF20(ObjHdr *h) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->fAD = obj->fAC;
-    PS1_FN(StgFnScene3, D_8011BDBC[obj->f08])(obj, (StgRec *)D_800C4C48, (u32 *)((u8 *)obj + 0x440) /* PS1-layout */);
+    PS1_FN(StgFnScene3, D_8011BDBC[obj->f08])(
+        obj, (StgRec *)D_800C4C48, &((St17SceneSparkActor *)obj)->spark.effect_handle);
     if ((u8)obj->fAC != obj->fAD) {
         func_800322A8((u8 *)obj, (u8)obj->fAC, obj->f0D);
     } else {
         func_80032488(obj);
     }
-    func_8010C30C(obj, (u8 *)obj + 0x440 /* PS1-layout */);
+    func_8010C30C(obj, &((St17SceneSparkActor *)obj)->spark);
 }
 s32 func_80105A0C(StgRec *arg0, s32 arg1, void *arg2);
 
@@ -1691,16 +1703,13 @@ void St17_step_scene_actor_brake_and_descend(StgRec *actor, StgRec *scene, u32 *
     func_8002FEA4((u8 *)actor, actor->f44, actor->f46, 0);
 }
 
-/* Copy nine stored vectors beginning at object +0x188 to sub-record +4.
- * The destination sub-record role is not identified. */
-void func_8010C30C(StgRec *obj, u8 *record_bytes) {
+/* Copy nine stored vectors beginning at object +0x188 to the spark work. */
+void func_8010C30C(StgRec *obj, St17SparkPointWork *work) {
     s8 i; /* matching: a signed-byte loop index (an s32 i changes 22 lines and the size); asm: `sll v0,v0,24; sra v0,v0,24` narrows the counter (v0/v0) that an addiu steps */
-    s32 off;
 
     i = 0;
     do {
-        off = i * 8; /* the source offset is a separate local and the destination recomputes i * 8: this keeps the two address adds in the original operand order */
-        *(Bytes8 *)(record_bytes + i * 8 + 4) = *(Bytes8 *)((u8 *)obj + off + 0x188); /* PS1-layout */
+        work->points[i] = obj->f180[i + 1];
         i++;
     } while (i < 9);
 }
