@@ -43,7 +43,7 @@ figure (`functriage4.tsv`, 2026-11-19) for a row not reached. Macros: `include/p
 | `st09:func_80118DC0` | 512 | FAKEMATCH(ps1-split) | MATCH; functest PASS 1,073,536 checks | PS1_AND_WORD_LO_U16 (added), PS1_GET_WORD_HI_U16; ps1-split, D7 |
 | `st00:Stg_entry_setup` | 524 | not reached | MATCH (linked) (triage4) | not reached in the time box; triage4: Two matching word stores cover kind, f09 and pad; the historical fixed game address is a separate style issue. |
 | `shl_05:Shl05_initialize_shot` | 616 | not reached | MATCH (linked) (triage4) | not reached in the time box; triage4: Raw word spans the C8 pad and byte instead of an established kind field. Survey supports a kind-specific word candidate; no cast-free match yet. |
-| `st09:func_80112E7C` | 628 | not reached | MATCH (linked) (triage4) | not reached in the time box; triage4: The exact form stores narrower values into declared s32 fields. A real kind field layout needs evidence. |
+| `st09:Stg_throwable_fly` | 628 | not reached | MATCH (linked) (triage4) | not reached in the time box; triage4: The exact form stores narrower values into declared s32 fields. A real kind field layout needs evidence. |
 | `st00:func_8010F9F4` | 660 | not reached | MATCH (triage4) | not reached in the time box; triage4: The speed test reads f44/f46 as a word. The C also crosses subrecord fields and relies on a cross-overlay frame sibling. |
 | `st19:func_8010556C` | 684 | not reached | MATCH (triage4) | not reached in the time box; triage4: Named pairs and quads would remove several remaining stores. The +0x2E8 subrecord and low-page child-read path require independent treatment. |
 | `st05:func_80101420` | 712 | not reached | MATCH (historical) (triage4) | not reached in the time box; triage4: Exact body carries consumed stack residue and needs an independently established player view. |
@@ -73,7 +73,7 @@ triage4 figure. New split macros (`include/ps1ops.h`, registered): `PS1_SET_HALF
 | `st1b:func_80108EDC` | 332 | FAKEMATCH(ps1-split, D7) | MATCH; functest PASS 314,880 checks | PS1_COPY_BYTES8, PS1_GET_BYTES_HALF |
 | `st05:func_8010B438` | 388 | FAKEMATCH(D7) | MATCH; functest PASS 1,983,880 checks | PS1_GET_BYTE_PAIR_HALF, STG_SET_BYTE_PAIR (pair rulings; no split form left) |
 | `st17:func_80108668` | 508 | FAKEMATCH(D7) | MATCH; functest PASS 235,312 checks | STG_SET_SCALEZ_COLOUR, SceneRec f10 |
-| `st09:func_80112E7C` | 628 | FAKEMATCH(ps1-split, frame-pad) | MATCH; functest PASS 25,176 checks | PS1_SET_WORD_HALF, PS1_SET_WORD_BYTE (partial-field-store) |
+| `st09:Stg_throwable_fly` | 628 | FAKEMATCH(ps1-split, frame-pad) | MATCH; functest PASS 25,176 checks | PS1_SET_WORD_HALF, PS1_SET_WORD_BYTE (partial-field-store) |
 | `st0b:func_801045F8` | 772 | FAKEMATCH(ps1-split) | MATCH; functest PASS 1,613 checks | PS1_SET_WORD_SCALAR (a field store is scheduled differently), pair macros |
 | `st17:func_80106B70` | 804 | FAKEMATCH(ps1-split) | MATCH; functest PASS 39,937 checks | PS1_SET_WORD_BYTE into SceneRec f04, SceneRec f09/f10 |
 | `st05:Stg_init_actor_companion` | 1152 | FAKEMATCH(ps1-split) | MATCH; functest PASS 45,505 checks | PS1_SET_BYTE_QUAD_WORD + PS1_GET_BYTE_QUAD_WORD, PS1_COPY_BYTES8_VIEW, pair/quad macros |
@@ -114,7 +114,7 @@ Figure = `tools/diff.py` on the linked build (FUNCTIONAL rows: `--nonmatching`).
 | Function | Size | Tier now | Figure | Note |
 |---|---:|---|---|---|
 | `st00:func_80112F70` | 160 | FUNCTIONAL (was FAKEMATCH) | MATCH (`--nonmatching --by-name`); functest PASS 144 checks | finding 1: the MATRIX view at record +0x18 overlaps pos and f1C..f34 (R3) until the kind has a real layout |
-| `st09:func_80112E7C` | 628 | FAKEMATCH(ps1-split, frame-pad), re-promoted | MATCH; functest PASS 25,176 checks | finding 2: the second-column reads index each 12-entry table at frame * 2 + 1; cc1 leaves 16 B of the frame for them, so the frame-pad array is 8 B (24 B gives 0x48 against 0x38); the fixture saves each table apart |
+| `st09:Stg_throwable_fly` | 628 | FAKEMATCH(ps1-split, frame-pad), re-promoted | MATCH; functest PASS 25,176 checks | finding 2: the second-column reads index each 12-entry table at frame * 2 + 1; cc1 leaves 16 B of the frame for them, so the frame-pad array is 8 B (24 B gives 0x48 against 0x38); the fixture saves each table apart |
 | `st17:func_8010F600` | 292 | FAKEMATCH(ps1-split), re-promoted | MATCH; functest PASS 5,889 checks | finding 3: PS1_SET_MATRIX_PAD_WORD(matrix, ..) |
 | `shl_09:func_800D8F50` | 732 | FAKEMATCH(ps1-split), re-promoted | MATCH; functest PASS 7,681 checks | finding 3: PS1_SET_MATRIX_PAD_WORD(*effect_matrix, ..) |
 | `st15:func_801003A0` | 256 | MATCHING (was FUNCTIONAL) | MATCH; functest PASS 44 checks | Q1 (user 2026-11-03 retry10b): one TitleCtl view of the handler record, declared after the locals (declared first: 10 lines, 264 vs 256 B); the two sub-object locals child / linked_obj |
