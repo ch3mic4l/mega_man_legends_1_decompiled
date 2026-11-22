@@ -2,6 +2,7 @@
 `make pc`; a failing one aborts the merge (nothing committed, the tree back to master's HEAD) with its ids on the last line. Gate 155's two
 shapes on the real tests, the cap and its order, tmp repos with fake build tools (configure.py, ninja and make are no-ops), a fake pytest
 for the failure and a real pytest on a tmp test file for the rest."""
+import json
 import os
 import shutil
 import subprocess
@@ -512,3 +513,62 @@ def test_an_unknown_outcome_under_the_cap_fails(monkeypatch, tmp_path, capsys, t
     assert mt.main(["--base", "B", "--cap", "1"]) == 1
     out = capsys.readouterr().out
     assert "INCONCLUSIVE" not in out and "mergetests: FAILED unreadable progress line: tests/test_s.py::test_x UNKNOWN [ 50%]" in out, out
+
+
+# --- m7-orchtool2: the carried gaps (m7-orchtool1fix3 review P2 #3, m7-orchtool1fix review P3 #3) -----------------------------------
+def test_the_running_line_must_be_a_bare_node_id():
+    """Review P2 #3: a final `test_x UNKNOWN` (or a torn `UNKNOWN [ 50%`) was taken for the running test."""
+    for line in ("tests/test_s.py::test_x UNKNOWN", "tests/test_s.py::test_x UNKNOWN [ 50%", "tests/test_s.py::test_x[a [ 50%",
+                 "tests/test_s.py::test_x[a] b", "tests/test_s.py::test_x[a]]"):
+        assert mt.progress(line + "\n") == ([f"unreadable progress line: {line}"], None), line
+    for line in ("tests/test_s.py::test_x", "tests/test_s.py::test_x[MML Coder]", "tests/test_s.py::test_x[q[r]s t]",
+                 "tests/test_s.py::TestA::test_x[a PASSED]"):
+        assert mt.progress(line + " \n") == ([], line), line
+    # the hook's running id counts as is, even when the text alone would not read as one
+    odd = "tests/test_s.py::test_x[a] [b]"
+    assert mt.progress(odd + "\n", json.dumps(["start", odd]) + "\n") == ([], odd)
+
+
+@pytest.mark.parametrize("line", ["tests/test_s.py::test_x UNKNOWN", "tests/test_s.py::test_x UNKNOWN [ 50%"])
+def test_a_final_unreadable_line_under_the_cap_fails(monkeypatch, tmp_path, capsys, line):
+    """The review's capped probes, no hook events: the final line with an unknown outcome, and the same line torn."""
+    one_file(monkeypatch, tmp_path)
+    fake_slow(monkeypatch, tmp_path, line)
+    assert mt.main(["--base", "B", "--cap", "1"]) == 1
+    out = capsys.readouterr().out
+    assert "INCONCLUSIVE" not in out and f"mergetests: FAILED unreadable progress line: {line}" in out, out
+
+
+ZOMBIE_GROUP = """import os, sys, time
+r, w = os.pipe()
+if os.fork() == 0:                       # M: forks Z inside the leader's group, then leaves the group (or not) and never reaps
+    if os.fork() == 0:
+        os._exit(0)                      # Z: exits at once and stays a zombie of M, in the leader's group
+    if sys.argv[2] == "leave":
+        os.setpgid(0, 0)
+    open(sys.argv[1], "w").write(str(os.getpid()))
+    os.write(w, b"x")
+    time.sleep(60)
+    os._exit(0)
+os.read(r, 1)
+time.sleep(0.2)
+"""
+
+
+def test_the_group_wait_skips_a_zombie_but_waits_for_a_live_member(tmp_path):
+    """Review P3 #3: the leader gone and one unreaped member in state Z kept group_alive true, and the wait with no limit hung.
+    A zombie member is no live member; a live member still holds the wait."""
+    (tmp_path / "z.py").write_text(ZOMBIE_GROUP)
+    for mode, alive in (("leave", False), ("stay", True)):
+        pidf = tmp_path / f"m-{mode}"
+        p = subprocess.Popen([sys.executable, str(tmp_path / "z.py"), str(pidf), mode], start_new_session=True)
+        p.wait(timeout=30)
+        m = int(pidf.read_text())
+        try:
+            members = mt.group_members(p.pid)
+            assert members is not None and set(members.values()) <= ({"Z"} if mode == "leave" else {"Z", "S", "R"}), members
+            assert "Z" in members.values(), members
+            assert mt.group_alive(p) is alive
+            assert mt.wait_group(p, 0.5) is (not alive)
+        finally:
+            os.kill(m, __import__("signal").SIGKILL)

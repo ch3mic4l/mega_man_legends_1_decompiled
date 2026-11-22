@@ -139,8 +139,30 @@ def pytest_cmd(timeout):
             f"{round(timeout + BACKSTOP, 3):g}", "pytest", ".venv/bin/python", "-m", "pytest"]
 
 
-def group_alive(p):
-    """True while process group P.pid (that run_call started) has a member; P itself is reaped once it exits."""
+def group_members(pgid, proc="/proc"):
+    """{pid: state letter} of the processes in process group PGID (Linux /proc), or None when /proc cannot be read."""
+    try:
+        names = os.listdir(proc)
+    except OSError:
+        return None
+    out = {}
+    for n in names:
+        if not n.isdigit():
+            continue
+        try:
+            stat = Path(proc, n, "stat").read_text(errors="replace")
+        except OSError:                               # gone meanwhile
+            continue
+        fields = stat[stat.rfind(")") + 2:].split()   # after `pid (comm)`: state, ppid, pgrp, ...
+        if len(fields) > 2 and fields[2] == str(pgid):
+            out[int(n)] = fields[0]
+    return out
+
+
+def group_alive(p, proc="/proc"):
+    """True while process group P.pid (that run_call started) has a live member; P itself is reaped once it exits. A member that
+    has exited and waits only to be reaped (state Z, or X) is no live member (m7-orchtool2, review P3 #3): its parent, outside the
+    group, may never reap it and no signal clears it, so the wait would hang after pytest has gone."""
     p.poll()
     try:
         os.killpg(p.pid, 0)
@@ -148,7 +170,10 @@ def group_alive(p):
         return False
     except PermissionError:
         return True
-    return True
+    members = group_members(p.pid, proc)
+    if members is None:                               # no /proc: the signal probe is all there is
+        return True
+    return any(state not in ("Z", "X") for state in members.values())
 
 
 def wait_group(p, secs):
@@ -207,8 +232,6 @@ OUTCOME = r"(PASSED|FAILED|ERROR|SKIPPED|XFAIL|XPASS)"
 # an optional `[ NN%]` follows, so a bracket or a space inside the parameter id (`test_x[a[b]c] FAILED [ 50%]`) stays in the id
 NODE_LINE = re.compile(r"^tests/[^\s:]+\.py::\S")
 DONE_LINE = re.compile(rf"^(tests/[^\s:]+\.py::\S.*?)[ \t]+{OUTCOME}(?:[ \t]+\[\s*\d+%\])?[ \t]*$")
-OUTCOME_WORD = re.compile(rf"[ \t]{OUTCOME}\b")
-PCT_END = re.compile(r"\[\s*\d+%\][ \t]*$")                                    # a completion suffix
 QUIET = re.compile(r"^(tests/\S+\.py )?([.FEsxX]+)[ \t]*(?:\[\s*\d+%\])?[ \t]*$", re.M)                 # a -q progress line
 
 
@@ -229,6 +252,25 @@ def hook_events(text):
     return bad, running
 
 
+def bare_node(line):
+    """True when LINE is one whole pytest node id: `tests/F.py::name[::name...]` and an optional `[...]` that balances and closes
+    at the line's end (a torn `test_x[a [ 50%` or a trailing word `test_x UNKNOWN` is no node id)."""
+    m = re.fullmatch(r"tests/[^\s:]+\.py(?:::[^\s\[\]:]+)+(.*)", line)
+    if not m:
+        return False
+    rest = m.group(1)
+    if not rest:
+        return True
+    if not rest.startswith("["):
+        return False
+    depth = 0
+    for i, ch in enumerate(rest):
+        depth += (ch == "[") - (ch == "]")
+        if depth == 0:
+            return i == len(rest) - 1
+    return False
+
+
 def progress(stdout, events=""):
     """(failed ids, running test or None) from a pytest run: the hook's EVENTS first (whole node ids, spaces too), then the progress
     text: -v outcome words name the failed tests, a test line with no outcome yet is the one running; -q progress characters F/E count
@@ -240,13 +282,16 @@ def progress(stdout, events=""):
     # line, which may be the running one only when it holds no outcome word and no `[ NN%]` completion suffix. Any other test line
     # is unreadable and stays a failure whatever lines follow it (sticky: a later completion never clears it)
     nodes = [x.rstrip() for x in stdout.splitlines() if NODE_LINE.match(x)]
+    # the last line may be the running test only when it is a bare node id, all of it (m7-orchtool2, review P2 #3): a test name, then
+    # at most one bracketed parameter id whose brackets balance and close at the end (spaces and nested brackets inside); the hook's
+    # running id, when it wrote one, counts as is
     seen, unread = None, []
     for i, line in enumerate(nodes):
         m = DONE_LINE.match(line)
         if m:
             if m.group(2) in ("FAILED", "ERROR"):
                 bad.append(m.group(1))
-        elif i == len(nodes) - 1 and not OUTCOME_WORD.search(line) and not PCT_END.search(line):
+        elif i == len(nodes) - 1 and (line == running or bare_node(line)):
             seen = line
         else:
             unread.append(line)
