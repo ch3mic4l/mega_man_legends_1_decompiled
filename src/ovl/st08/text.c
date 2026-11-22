@@ -50,8 +50,9 @@ extern u8 D_80112210[];
 extern u8 D_801122D0[];
 extern u8 D_80112300[];
 extern u8 D_8011234C[];
-/* Stores the addresses of D_8011206C, D_8011220C, D_80112210, D_801122D0, D_80112300 and D_8011234C into the scratchpad words at 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C. */
-void func_8010031C(void) {
+/* Installs six Uptown table addresses (D_8011206C .. D_8011234C) in the scratchpad words 0x58..0x6C, like St17_install_scratchpad_tables
+ * without its D_800B5320 clear. The tables keep their address names: their contents are not identified. */
+void St08_install_scratchpad_tables(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8011206C);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_8011220C);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_80112210);
@@ -67,12 +68,12 @@ extern s8 D_800C1B62[];
 extern s8 D_800C356D;
 extern s8 D_800B55FE[];
 extern u8 D_800B5320[], D_800B5321[];
-void func_80100578(void);
+void St08_setup_area_locks(void);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st08's copy of the family in the st0b..st1e overlays): the list func_80022FD4 gets from D_80112434, the entry's rectangle
  * (include/ovl/stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50. Entry 0 sets scene flag 0x31B, clears D_800B55FE and,
  * from scene D_800C1B62 = 5 on, hands func_8003AC9C the slot Map_cell_tile makes of D_80112974 with the key 0x93300; entry 4 sets D_800B5321 to 1, D_800B5320 to 0 and D_800B55FE to -1; any other entry
- * clears the player's byte f44E. Then the spawn list (func_8002EA50), the block and record (func_800371A0), Map_overlay_select_stage_row(0) and the controller's next step func_80100578. */
+ * clears the player's byte f44E. Then the spawn list (func_8002EA50), the block and record (func_800371A0), Map_overlay_select_stage_row(0) and the controller's next step St08_setup_area_locks. */
 void Stg_entry_setup(void) {
     s32 rect_off; /* byte offset 8 * entry into the rectangle table; reused for the entry's word once the corners are read (matching form) */
     s32 x, y, w, h;
@@ -118,7 +119,7 @@ void Stg_entry_setup(void) {
     rec = D_800C1B61[0];
     func_800371A0(&D_801128E4[D_8011295C[rec] * 8], &D_801127F4[rec * 40]);
     Map_overlay_select_stage_row(0);
-    func_80100578();
+    St08_setup_area_locks();
 }
 
 void func_8001DCD0(u32);
@@ -130,8 +131,10 @@ extern s32 D_800989FC;
 extern s32 D_80113128;
 extern StgEnt8 D_80113130[];
 
-/* Calls Scene_clear_spawned_actor_tracking(), func_8001DCD0(0x604) and (0x605), then func_8001E4C4(&D_80113128, &D_80113130[D_800C1B62[0]]). When scene flag 0x37 is set it calls func_8001E460(4, 0, 0). Finally D_800989FC = 0. */
-void func_80100578(void) {
+/* The end of Stg_entry_setup, like st03's Stg_setup_area_locks: clears the spawned-actor tracking and scene flags 0x604/0x605, applies
+ * the scene's lock row D_80113130[D_800C1B62] (func_8001E4C4) and, once flag 0x37 is set, unlocks slot 4, the museum door
+ * (func_8001E460(4, 0, 0); docs in config/pc_play_museum_open.press). Clears D_800989FC. */
+void St08_setup_area_locks(void) {
     Scene_clear_spawned_actor_tracking();
     func_8001DCD0(0x604);
     func_8001DCD0(0x605);
@@ -159,8 +162,9 @@ void Stg_area_handler_run(void) {
     }
 }
 
-/* State byte f04: 0 -> 1. 1 -> when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
-void func_80100690(StgRec *r) {
+/* Area 0 of the area table D_80112FC8: after one step it waits for scene flag 0x225 or 0x37, then unlocks slot 4, the museum door
+ * (func_8001E460(4, 0, 0), as St08_setup_area_locks does on flag 0x37), and ends (f04 = 0xFF). */
+void St08_unlock_museum_door_on_flag_225_or_37(StgRec *r) {
     s32 v;
     /* u8 kept: widening `next` to u32/s32 gives 5 differing lines (formlint) */
     u8 next;
@@ -250,8 +254,10 @@ void Stg_step_area_entry_requests(StgRec *controller) {
 
 extern u8 D_8011297C[];
 
-/* Walks the 4-byte entries at D_8011297C (halfword flag id, terminated by 0xFFFF; byte 2 is the argument). The first entry whose scene flag is set calls func_8001DDE4(entry[2]) and returns. If none is set and byte 4 of the record is 0 it calls func_8001DDE4(0x51) and sets byte 4 to 0xFF. */
-void func_801008D8(StgRec *r) {
+/* Area 3 of the st08 area tables from D_80112FC8 on. Walks the request rows of D_8011297C (flag halfword, transition byte; 0xFFFF
+ * ends) and starts the transition of the first row whose scene flag is set (func_8001DDE4). With none set it starts transition 0x51
+ * once (record byte 4). The twin St08_step_entry_requests_or_spawn_kind_33 spawns a kind-0x33 object instead. */
+void St08_step_entry_requests_or_transition_51(StgRec *r) {
     u8 *p = (u8 *)r;
     u8 *e;
     u16 id; /* narrow: widening it to u32/s32 changes 3 lines and shrinks the function from 172 to 168 bytes */
@@ -282,7 +288,7 @@ u8 *Pool_take_classE0_object(void);
 void St08_step_entry_requests_or_spawn_kind_33(StgRec *entry) {
     u8 *entry_bytes = (u8 *)entry;
     u8 *row;
-    u16 flag_id; /* narrow, as in func_801008D8 */
+    u16 flag_id; /* narrow, as in St08_step_entry_requests_or_transition_51 */
     u8 *actor;
 
     row = D_8011297C;
@@ -588,8 +594,10 @@ extern u8 D_80113190;
 extern u8 D_801131A4;
 u8 *func_8001EB98(u8 *);
 
-/* When f04 is 0: if D_800C1B62[0] < 8 it calls func_8001DCD0(0x22D); scene flag 0x22D set and 0x22E clear -> func_8001DDE4(0x55); 0x22E and 0x22F both set -> func_8001EB98(&D_80113190); 0x55 set and 0x233 clear -> func_8001EB98(&D_801131A4); then func_8001DA8C(0x7E6). Always calls func_8001DA8C(0x1FF); returns 0. */
-s32 func_80101280(StgRec *r) {
+/* Area 1 of the flag table D_80113110, a Stg_flag_1FF_set variant. On its first step: before scene 8 it clears flag 0x22D; with
+ * 0x22D set and 0x22E clear it starts transition 0x55; it spawns D_80113190 (0x22E and 0x22F set) and D_801131A4 (0x55 set,
+ * 0x233 clear) through func_8001EB98, and sets flag 0x7E6. It always sets 0x1FF and returns 0. */
+s32 St08_flag_1FF_set_with_flag_7E6(StgRec *r) {
     if (r->f04 == 0) {
         if (D_800C1B62[0] < 8) {
             func_8001DCD0(0x22DU);
