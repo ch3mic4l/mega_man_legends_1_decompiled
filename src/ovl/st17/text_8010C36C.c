@@ -3169,14 +3169,9 @@ void func_80111F2C(StgRec *obj, StgDrift *drift_slot) {
     fx->pad1 = (fx->pad1 + 1);
 }
 
-/* Switch on f09, read first. Case 0: stores (rand() & 7) * 0x84 + 0x3A0 (negated when f0C is 1) as
- * a halfword at fx + 8 and does f09++. Case 1: when f0C is 0, f09++ if pos.x is below that
- * halfword; otherwise f09++ if pos.x is above it. Case 2: while the halfword at fx + 4 is below
- * 0x10, adds 1 to f44 (subtracts 1 when f0C is nonzero), adds 1 to f46 and increments that counter;
- * once it is 0x10 or more, f09++. After the switch, always adds f44, f46 and f48 to pos.x, pos.y
- * and pos.z, sets the bytes +0x96 and +0x97 from D_8011C210 and D_8011C211 at ((t % 6) & 0xFF) * 2
- * with t = byte 1 of fx >> 1, and increments byte 1 of fx. */
-void func_80111FCC(StgRec *obj, StgDrift *drift_slot) {
+/* Pick a signed X threshold, wait until the actor crosses it, then accelerate for 16 steps.
+ * Integrate velocity and update the repeating shape pair in every phase. */
+void St17_step_actor_random_drift(StgRec *obj, StgDrift *drift_slot) {
     s32 random_distance;
     s32 frame_offset;
     u32 t;
