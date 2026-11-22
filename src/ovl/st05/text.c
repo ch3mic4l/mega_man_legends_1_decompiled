@@ -179,10 +179,9 @@ s32 func_8002D404(u32, s32, s32, u32);
 extern s8 D_8012E45E;
 extern s8 D_8012E45F;
 
-/* Handler step on f10. At 0x1E: Player_work saved rot.y = 0x800, toggles mask 0x02 of Player_work f00, Player_work f448 = 0x30, and puts the record at
-   obj into mode f08 = 2 (f0D = 9, f0E = 0xF). At 0xAC: two func_8002D320 calls on that record's f88 (ranges 0x10000F and
-   0x120011) with func_8002D404 results built from D_8012E45E and D_8012E45F (0x33, 0x37, 5). */
-void func_80100C9C(TitleCtl *ctl) {
+/* Set the player heading and start the linked actor mode at frame 0x1E.
+ * At frame 0xAC, apply the two model-row deltas to that actor. */
+void Title_step_player_turn_and_model_cues(TitleCtl *ctl) {
     /* NEEDED (formlint): reread `ctl->f10` x2 cached in a new local of the field's own type: 4 differing lines,
      * size 244 -> 240 B. */
     if (ctl->f10 == 0x1E) {

@@ -245,3 +245,4 @@ St05_step_actor_flag_670_wait = 0x8012AA30; // type:func
 St05_step_actor_waypoint_approach = 0x80125D68; // type:func
 St05_set_trial_player_start_pose = 0x8012B680; // type:func
 Title_setup_after_disc_load = 0x80101A70; // type:func
+Title_step_player_turn_and_model_cues = 0x80100C9C; // type:func
