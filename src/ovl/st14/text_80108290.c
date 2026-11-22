@@ -38,7 +38,7 @@ extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
 extern u32 D_80114FB8[];
 extern u8 D_800989F8[];
-void func_801003F4(void);
+void Stg_area_row_handler_run(void);
 void func_801004B4(StgRec *arg0);
 void func_801004E4(StgRec *arg0);
 extern u32 D_80115088[];
@@ -299,11 +299,11 @@ void Stg_interactive_object_talk(StgRec *rec) {
     }
 }
 
-void func_80108C08(StgRec *);
+void Stg_interactive_object_take_damage(StgRec *);
 
 /* Switch on f09: case 0 sets f09 = 1 and falls into case 1, which decrements the byte at +0xA
  * (state) and, when it reaches 0, sets f08 = 3 and f09 = 0. Other values do nothing.
- * func_80108C08(rec) is called afterwards in every case.
+ * Stg_interactive_object_take_damage(rec) is called afterwards in every case.
  * Slot 1 of the interactive object's f08 table D_80115AFC: ticks its countdown and steps on when it runs out; damage through func_80107488. */
 void Stg_interactive_object_countdown(StgRec *rec) {
     u8 step = rec->f09;
@@ -321,16 +321,17 @@ void Stg_interactive_object_countdown(StgRec *rec) {
         }
         break;
     }
-    func_80108C08(rec);
+    Stg_interactive_object_take_damage(rec);
 }
 
-s32 func_80108D50(StgRec *arg0);
+s32 Stg_interactive_object_spawn_ahead(StgRec *arg0);
 
 /* Switch on f09, with the halfword at +0x308 as flags. Case 0: f09++ when mask 0x0001 of the
- * flags is set. Cases 1, 3, 5: when func_80108D50(r) returns nonzero in its low byte, state =
+ * flags is set. Cases 1, 3, 5: when Stg_interactive_object_spawn_ahead(r) returns nonzero in its low byte, state =
  * 4 and f09++. Cases 2, 4, 6: state-- and f09++ when state is then 0. Case 7: f08 = 1, f09 =
- * 0, state = 0x1E. func_80108C08(r) is called afterwards in every case. */
-void func_801089B0(StgRec *r) {
+ * 0, state = 0x1E. Stg_interactive_object_take_damage(r) is called afterwards in every case.
+ * Slot 3 of the interactive object's f08 table D_80115AFC: once group flag 1 of +0x308 is set it tries a spawn (Stg_interactive_object_spawn_ahead) on each update; damage through Stg_interactive_object_take_damage. */
+void Stg_interactive_object_spawn_three(StgRec *r) {
     u8 left;
     u16 *flags = (u16 *)((u8 *)r + 0x308); /* PS1-layout */
 
@@ -343,7 +344,7 @@ void func_801089B0(StgRec *r) {
     case 1:
     case 3:
     case 5:
-        if (func_80108D50(r) & 0xFF) {
+        if (Stg_interactive_object_spawn_ahead(r) & 0xFF) {
             r->state = 4;
             r->f09 = (u8) (r->f09 + 1);
         }
@@ -365,13 +366,14 @@ void func_801089B0(StgRec *r) {
     default:
         break;
     }
-    func_80108C08(r);
+    Stg_interactive_object_take_damage(r);
 }
 
 /* fx = func_80031618(); when it is non-NULL: fx->kind = 5, f2 = 0x80, f3 = 0, f38 = the StgPos
  * at +0x310 of the record, then func_80047148(rec, &rec->pos) and func_80031824(rec).
- * Nothing happens when fx is NULL. */
-void func_80108A8C(StgRec *rec) {
+ * Nothing happens when fx is NULL.
+ * Slot 4 of the interactive object's f08 table D_80115AFC; Stg_interactive_object_take_damage selects it when f6E <= 0 after a hit. */
+void Stg_interactive_object_destroy(StgRec *rec) {
     StgFx *fx = (StgFx *)func_80031618();
 
     if (fx != 0) {
@@ -421,8 +423,9 @@ s32 func_80108B70(StgRec *rec) {
 
 /* Takes the word at f320 (vx and vy together); dmg is its low 24 bits. When dmg != 0 and mask
  * 0x38000000 of the word is set (any bit): fB2 = f6E, f6E -= dmg, f30A = 0xA, and when f6E <=
- * 0, f08 = 4 and f09 = 0; then f15E = 0x7FFF (inside the outer test, after the inner one). */
-void func_80108C08(StgRec *rec) {
+ * 0, f08 = 4 and f09 = 0; then f15E = 0x7FFF (inside the outer test, after the inner one).
+ * Called each frame by Stg_interactive_object_countdown and by slot 3 of the interactive object's f08 table D_80115AFC; at f6E <= 0 it selects slot 4. */
+void Stg_interactive_object_take_damage(StgRec *rec) {
     u32 damage;
     u32 hit_word;
 
@@ -443,8 +446,9 @@ void func_80108C08(StgRec *rec) {
 /* Writes a StgPos to *dst and returns dst. x = (s16)px, z = pz; when (s16)pz < 0: z and x are
  * negated and 0x800 is added to the angle. Builds a local matrix (0x1000 in words 0, 2 and 4,
  * zeros in 1 and 5 to 7, word 3 = 0), calls RotMatrixY(angle, mtx), then ApplyMatrixSV(mtx, {x,
- * py, -z}, out) and stores out at dst. */
-void *func_80108C70(void *dst, s32 angle, s16 pz, s16 py, s32 px) {
+ * py, -z}, out) and stores out at dst.
+ * Stg_interactive_object_setup turns its box corner by the heading f56 with it. */
+void *Stg_turn_offset_by_heading(void *dst, s32 angle, s16 pz, s16 py, s32 px) {
     StgPos in;
     StgPos out;
     s32 mtx[8];
@@ -480,8 +484,9 @@ void *func_80108C70(void *dst, s32 angle, s16 pz, s16 py, s32 px) {
 /* Takes a record from func_80031518 and, when there is one, sets it up as kind 6 (flag 3) at
  * rec's position raised by 0x3C (fix = pos << 16), with f64 = rec's f56, f9C = 0x20 and
  * fA0 = 0x10. rec's pos and fix are then restored from pos2/fix2 before
- * func_8001A050(0xB2, &rec->pos). Returns 1 when a record was taken, else 0. */
-s32 func_80108D50(StgRec *rec) {
+ * func_8001A050(0xB2, &rec->pos). Returns 1 when a record was taken, else 0.
+ * Called by slot 3 of the interactive object's f08 table once per spawn; returns whether a record was taken. */
+s32 Stg_interactive_object_spawn_ahead(StgRec *rec) {
     StgRec *spawned;
     StgMove *rec_move;
     StgMove *spawned_move;
@@ -2449,13 +2454,26 @@ void Stg_actor_release(StgRec *rec) {
 s32 func_8010DDD0(StgRec *r);
 extern u32 gStgSnapshotHandlers[];
 
-/* Saves the animation and transform before dispatching the current state, and refreshes brightness and random.
- * A changed animation selects its first frame; otherwise mask 0x10 selects animation advance.
- * Mask 0x08 after animation runs the additional state update. The +328 group contains flags and random. */
-typedef struct { u16 f00; u16 f02; u16 flags; u16 random; } St14UpdateGroup;
-PS1_LAYOUT(St14UpdateGroup, 8);
+/* Group work at +0x328 of the Lake Ruins actor slot. */
+typedef struct {
+    u16 f00;
+    u16 f02;
+    u16 flags;
+    u16 random;
+    u8 reserved08[6];
+    s16 timer;
+    u8 reserved10[8];
+    u32 transient;
+} St14UpdateGroup;
+PS1_LAYOUT(St14UpdateGroup, 0x1C);
 STATIC_ASSERT(STG_OFF(St14UpdateGroup, flags) == 4, st14_update_flags_off);
 STATIC_ASSERT(STG_OFF(St14UpdateGroup, random) == 6, st14_update_random_off);
+STATIC_ASSERT(STG_OFF(St14UpdateGroup, timer) == 0xE, st14_update_timer_off);
+STATIC_ASSERT(STG_OFF(St14UpdateGroup, transient) == 0x18, st14_update_transient_off);
+
+/* Saves the animation and transform before dispatching the current state, and refreshes brightness and random.
+ * A changed animation selects its first frame; otherwise mask 0x10 selects animation advance.
+ * Mask 0x08 after animation runs the additional state update. */
 void Stg_snapshot_anim_step(ObjHdr *hdr) {
     u8 *h = (u8 *)hdr; /* PS1-layout */
     StgRec *rec = (StgRec *)h; /* PS1-layout */
@@ -2543,55 +2561,49 @@ void St14_select_group_motion_state(StgRec *);
 s32 func_8010DEF8(StgRec *);
 extern u32 D_80115C2C[];
 
-/* f32C |= 0x20 when func_8003648C(+0x350, rec) != 0, else f32C &= 0xFFDF. When mask 0x02 of f32C
- * is set: func_8010DEF8(rec). Calls D_80115C2C[f09](rec). Then cross = 0, and from pos2.x and
- * pos.x: cross = (pos.x >= -0x500) when pos2.x < -0x500; cross = 2 when pos2.x >= -0x2FF and
- * pos.x < -0x2FF; cross = 3 when pos2.x >= 0x101 and pos.x < 0x101; cross = 4 when pos2.x <
- * -0x100 and pos.x >= -0x100 (later tests override earlier). When cross != 0: St14_spawn_crossing_fx(rec,
- * cross - 1). When mask 0x01 of f32C is set: St14_select_group_motion_state(rec), the halfword at +0xA = 0, and
- * that mask is cleared. Then the halfword at +0x336 counts down when nonzero, and the word at
- * +0x340 = 0. */
-void func_8010C830(StgRec *rec) {
-    u8 *sub = (u8 *)rec + 0x328; /* PS1-layout: the group at 0x328; +4 flags, +0xE timer, +0x18 word */
+/* Advance Lake Ruins group movement, apply damage when enabled and trigger effects
+ * at the four X crossings. When the phase completes, select the next motion. */
+void St14_step_lake_group_motion(StgRec *actor) {
+    St14UpdateGroup *group = (St14UpdateGroup *)((u8 *)actor + 0x328); /* PS1-layout */
     s32 old_x;
-    s32 cross;
+    s32 crossing;
 
-    if (func_8003648C((u8 *)rec + 0x350 /* PS1-layout */, (u8 *)rec) != 0) {
-        rec->f32C = rec->f32C | 0x20;
+    if (func_8003648C((u8 *)actor + 0x350 /* PS1-layout */, (u8 *)actor) != 0) {
+        actor->f32C = actor->f32C | 0x20;
     } else {
-        rec->f32C = rec->f32C & 0xFFDF;
+        actor->f32C = actor->f32C & 0xFFDF;
     }
-    if (*(u16 *)(sub + 4) /* PS1-layout */ & 2) {
-        func_8010DEF8(rec);
+    if (group->flags & 2) {
+        func_8010DEF8(actor);
     }
-    PS1_FN(StgFn, D_80115C2C[rec->f09])(rec);
-    old_x = ((StgMove *)rec)->pos2.x;
-    cross = 0;
+    PS1_FN(StgFn, D_80115C2C[actor->f09])(actor);
+    old_x = ((StgMove *)actor)->pos2.x;
+    crossing = 0;
     /* NEEDED (formlint): pos.x read in each of the four tests; cached, 15 differing lines, size 412 -> 400 B. */
     if (old_x < -0x500) {
-        cross = rec->pos.x >= -0x500;
+        crossing = actor->pos.x >= -0x500;
     }
-    if (old_x >= -0x2FF && rec->pos.x < -0x2FF) {
-        cross = 2;
+    if (old_x >= -0x2FF && actor->pos.x < -0x2FF) {
+        crossing = 2;
     }
-    if (((StgMove *)rec)->pos2.x >= 0x101 && rec->pos.x < 0x101) {
-        cross = 3;
+    if (((StgMove *)actor)->pos2.x >= 0x101 && actor->pos.x < 0x101) {
+        crossing = 3;
     }
-    if (((StgMove *)rec)->pos2.x < -0x100 && rec->pos.x >= -0x100) {
-        cross = 4;
+    if (((StgMove *)actor)->pos2.x < -0x100 && actor->pos.x >= -0x100) {
+        crossing = 4;
     }
-    if (cross != 0) {
-        St14_spawn_crossing_fx(rec, cross - 1);
+    if (crossing != 0) {
+        St14_spawn_crossing_fx(actor, crossing - 1);
     }
-    if (*(u16 *)(sub + 4) /* PS1-layout */ & 1) {
-        St14_select_group_motion_state(rec);
-        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-        *(u16 *)(sub + 4) = *(u16 *)(sub + 4) & 0xFFFE; /* PS1-layout */
+    if (group->flags & 1) {
+        St14_select_group_motion_state(actor);
+        STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
+        group->flags = group->flags & 0xFFFE;
     }
-    if (*(s16 *)(sub + 0xE) != 0) { /* PS1-layout */
-        *(s16 *)(sub + 0xE) = *(s16 *)(sub + 0xE) - 1; /* PS1-layout */
+    if (group->timer != 0) {
+        group->timer = group->timer - 1;
     }
-    *(u32 *)(sub + 0x18) = 0; /* PS1-layout */
+    group->transient = 0;
 }
 
 void func_8010D890(StgPos *);

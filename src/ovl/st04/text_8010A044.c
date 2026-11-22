@@ -364,15 +364,15 @@ void func_8010A284(StgRec *obj) {
     obj->f08 = 1;
 }
 
-s32 func_8010A484(StgRec *arg0);
+s32 St04_actor_in_scene_bounds(StgRec *arg0);
 
-/* With t = the record that f1C points to: when t's state is 0 and func_8010A484(t) returns non-zero in its low byte, f08 = 2, f09 = 0. */
+/* With t = the record that f1C points to: when t's state is 0 and St04_actor_in_scene_bounds(t) returns non-zero in its low byte, f08 = 2, f09 = 0. */
 void func_8010A2D4(StgRec *obj) {
     StgRec *child;
 
     child = PS1_P(StgRec, obj->f1C);
     /* NEEDED (formlint): mask `& 0xFF` removed: 1 differing line, size 88 -> 84 B. */
-    if ((child->state == 0) && (func_8010A484(child) & 0xFF)) {
+    if ((child->state == 0) && (St04_actor_in_scene_bounds(child) & 0xFF)) {
         obj->f08 = 2;
         obj->f09 = 0;
     }

@@ -1005,8 +1005,9 @@ def test_the_real_lists_rebase_without_an_ambiguous_symbol_and_zero_pads_change_
         total[path.name[:3]] = total.get(path.name[:3], 0) + counts["assignments"] - counts["outside"]
         assert len(out.splitlines()) == len(text.splitlines())
     # 462 until the st1b split (+1: D_800B55F4, the head functions moved out of the asm stubs now reference it as an undefined absolute symbol; the 12 jtbl_/D_
-    # 0x8010xxxx lines it dropped were overlay addresses, "outside" and not counted) and the st0c split (+5: D_800B51D0, D_800B51D4, D_800B55EA, D_800B55EC, D_800B55F4)
-    assert total["mai"] == 421 and total["shl"] + total["st0"] + total["st1"] + total["sup"] == 468
+    # 0x8010xxxx lines it dropped were overlay addresses, "outside" and not counted) and the st0c split (+5: D_800B51D0, D_800B51D4, D_800B55EA, D_800B55EC, D_800B55F4);
+    # 465 since main 0x80013420 got its name Title_run_task (-3: st01, st07 and st15 no longer list D_80013420 as an undefined absolute)
+    assert total["mai"] == 421 and total["shl"] + total["st0"] + total["st1"] + total["sup"] == 465
 
 
 # --- splat's own LinkerWriter: the yaml and the script it writes agree, or one of the two tools refuses ----------------

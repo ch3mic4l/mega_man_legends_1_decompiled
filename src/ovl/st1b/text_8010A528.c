@@ -255,7 +255,7 @@ void Stg_facing_actor_run(StgFx *fx) {
     }
 }
 
-/* The same function as st05's func_801241A8 (identical asm: tools/families.py).
+/* The same function as st05's Stg_facing_actor_init (identical asm: tools/families.py).
  * Slot 0 of the facing actor's f08 table D_8010EA88 (slot 1 Stg_facing_check, slot 3 Stg_facing_actor_select_request; Stg_facing_actor_run dispatches it). */
 void Stg_facing_actor_init(StgRec *obj) {
     /* the four clears at +0x44, +0x48, +0x64, +0x74 are word stores over the halfword/byte fields; narrower stores covering the same bytes grow the function 184 -> 200 bytes */

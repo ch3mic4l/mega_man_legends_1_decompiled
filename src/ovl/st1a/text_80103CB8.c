@@ -227,24 +227,47 @@ void MainGate_title_cue_03_step_effect_pair(StgRec *scene) {
  * The owning object is unidentified. */
 void func_80104370(StgRec *unused) {}
 
-/* On f10 == 0: func_80103B34(0xB, 0, 0, 0, 0), clears mask 0x02 of pl->f00,
- * func_8001EAE8(D_8012FF8C); on the record at f24 sets pos = (0, -0x64, -0xC8), f46 = -0x18 and
- * fix = pos << 16. */
-void func_80104378(StgRec *record) {
-    StgMove *child_motion;
+/* Title actor linked in scene slot 0. The title cues use its current
+ * position, fixed-point position, and local motion and model fields. */
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 pad0F[5];
+    StgPos pos;
+    StgPos32 fix;
+    u8 pad2C[0x18];
+    s16 f44;
+    s16 f46;
+    u8 pad48[0xB3];
+    s8 fFB;
+    u8 padFC[7];
+    s8 f103;
+    u8 pad104[3];
+    s8 f107;
+} MainGateTitleActor;
+PS1_LAYOUT(MainGateTitleActor, 0x108);
+STATIC_ASSERT(STG_OFF(MainGateTitleActor, pos) == 0x14, maingate_title_actor_pos);
+STATIC_ASSERT(STG_OFF(MainGateTitleActor, fix) == 0x1C, maingate_title_actor_fix);
+STATIC_ASSERT(STG_OFF(MainGateTitleActor, f44) == 0x44, maingate_title_actor_motion);
+STATIC_ASSERT(STG_OFF(MainGateTitleActor, fFB) == 0xFB, maingate_title_actor_fb);
+STATIC_ASSERT(STG_OFF(MainGateTitleActor, f107) == 0x107, maingate_title_actor_f107);
 
-    child_motion = PS1_P(StgMove, record->f24);
-    if (record->f10 == 0) {
+/* Places the linked track actor and starts its vertical motion
+ * on cue entry. Queues scene event 0x0B and spawns the effect in slot 1. */
+void MainGate_title_cue_05_start_actor_motion(StgRec *scene) {
+    MainGateTitleActor *actor;
+
+    actor = PS1_P(MainGateTitleActor, scene->f24);
+    if (scene->f10 == 0) {
         func_80103B34(0xB, 0, 0, 0, 0U);
         ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
         func_8001EAE8(D_8012FF8C);
-        child_motion->pos.y = -0x64;
-        child_motion->pos.x = 0;
-        child_motion->pos.z = -0xC8;
-        ((StgRec *)child_motion)->f46 = -0x18;
-        child_motion->fix.x = (s32)((u32)child_motion->pos.x << 16);
-        child_motion->fix.y = (s32)((u32)child_motion->pos.y << 16);
-        child_motion->fix.z = (s32)((u32)child_motion->pos.z << 16);
+        actor->pos.y = -0x64;
+        actor->pos.x = 0;
+        actor->pos.z = -0xC8;
+        actor->f46 = -0x18;
+        actor->fix.x = (s32)((u32)actor->pos.x << 16);
+        actor->fix.y = (s32)((u32)actor->pos.y << 16);
+        actor->fix.z = (s32)((u32)actor->pos.z << 16);
     }
 }
 
@@ -306,30 +329,6 @@ void MainGate_step_camera_entry(StgRec *scene) {
     }
     func_80103A4C();
 }
-
-/* Title actor linked in scene slot 0. The title cues use its current
- * position, fixed-point position, and local motion and model fields. */
-typedef struct {
-    STG_REC_HEAD_PREFIX
-    u8 pad0F[5];
-    StgPos pos;
-    StgPos32 fix;
-    u8 pad2C[0x18];
-    s16 f44;
-    s16 f46;
-    u8 pad48[0xB3];
-    s8 fFB;
-    u8 padFC[7];
-    s8 f103;
-    u8 pad104[3];
-    s8 f107;
-} MainGateTitleActor;
-PS1_LAYOUT(MainGateTitleActor, 0x108);
-STATIC_ASSERT(STG_OFF(MainGateTitleActor, pos) == 0x14, maingate_title_actor_pos);
-STATIC_ASSERT(STG_OFF(MainGateTitleActor, fix) == 0x1C, maingate_title_actor_fix);
-STATIC_ASSERT(STG_OFF(MainGateTitleActor, f44) == 0x44, maingate_title_actor_motion);
-STATIC_ASSERT(STG_OFF(MainGateTitleActor, fFB) == 0xFB, maingate_title_actor_fb);
-STATIC_ASSERT(STG_OFF(MainGateTitleActor, f107) == 0x107, maingate_title_actor_f107);
 
 /* Places the linked actor and starts one motion component on entry. Clears
  * that component at frame 0x50 and sets the other one at frame 0x6E. */

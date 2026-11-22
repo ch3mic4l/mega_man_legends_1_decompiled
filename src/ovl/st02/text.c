@@ -899,12 +899,11 @@ extern s8 D_800BBC50;
 extern s8 D_800BBC88;
 extern u8 D_8010A5E0;
 
-/* Camera/light setup step: on the first frame (f10 == 0) it writes three of the 0x38-byte records at D_800BBB70
- * (D_800BBBE0 is entry 2, D_800BBC50 entry 4, D_800BBC88 entry 5: byte +0 the kind, words +4 and +8 the position,
- * halfword +0x22 a timer); on frame 0x28 it sets D_8010A5E0. Matching forms: the stores go record by record, field
- * by field (storing the +0x22 halfword of entry 4 first, as the asm reads, is 17 differing lines and 4 bytes
- * shorter), and the record is read through the cast at each use (a local `StgRec *r` copy: 4 bytes shorter). */
-void func_80101500(StgHdlRec *scene) {
+/* Set up layer records 2, 4 and 5 relative to D_800BBB70 and
+ * advance the flight layer at frame 0x28. Moving entry 4 halfword
+ * store first changes 17 lines and saves 4 bytes. A local StgRec
+ * pointer instead of the repeated casts also saves 4 bytes. */
+void St02_step_flight_scene_layers(StgHdlRec *scene) {
     if (((StgRec *)scene)->f10 == 0) {
         D_800BBBE0 = 0;
         D_800BBC50 = 3;
@@ -1016,23 +1015,23 @@ void func_8010176C(StgHdlRec *scene) {
     }
 }
 
-/* When f10 == 0: calls func_801002C8(1); the records at f24 and f28 each get mask 0x02 of f00 set, f09 = 8 and state = 0; mask 0x02 of the first byte
- * of the record at f34 is set; D_8010A5E0 = 1. */
-void func_80101800(StgHdlRec *scene) {
-    StgRec *rec = (StgRec *)scene;
+/* At the opening frame, request entry 1 and start the two linked
+ * actors in mode 8. Enable the third linked actor and set D_8010A5E0. */
+void St02_cue_entry_1_linked_actors(StgHdlRec *scene) {
+    StgRec *scene_state = (StgRec *)scene;
     StgRec *linked_actor;
 
-    if (rec->f10 == 0) {
+    if (scene_state->f10 == 0) {
         func_801002C8(1);
-        linked_actor = PS1_P(StgRec, rec->f24);
+        linked_actor = PS1_P(StgRec, scene_state->f24);
         linked_actor->f00 |= 2;
         linked_actor->f09 = 8;
         linked_actor->state = 0;
-        linked_actor = PS1_P(StgRec, rec->f28);
+        linked_actor = PS1_P(StgRec, scene_state->f28);
         linked_actor->f00 |= 2;
         linked_actor->f09 = 8;
         linked_actor->state = 0;
-        *PS1_P(u8, rec->f34) |= 2;
+        *PS1_P(u8, scene_state->f34) |= 2;
         D_8010A5E0 = 1;
     }
 }
@@ -1546,26 +1545,26 @@ void func_801026E0(StgRec *rec) {}
 
 extern u32 D_801074F4[];
 
-/* Calls the handler D_801074F4[state] with the record. Whenever the low two bits of the halfword at scratchpad 0x2 are both set:
- * func_80105724(rec, 0x190, -0x64, 0, 1) and func_80105724(rec, -0x190, -0x64, 0xC8, 1). Then copies f46, f4A, f4E to f54, f56, f58 and calls func_80030150(rec + 0x1C, rec + 0x14). */
-/* Proposed: Stg_scene_step_ascending_actor. */
-void func_801026E8(StgRec *rec) {
+/* Step the flight actor through ascent and departure.
+ * Spawn a pair of effects every four ticks and refresh
+ * the displayed position and angles from the motion record. */
+void Stg_scene_step_ascending_actor(StgRec *actor) {
     s32 angle_x;
     s32 angle_y;
     s32 angle_z;
 
-    PS1_FN(StgFn, D_801074F4[rec->state])(rec);
+    PS1_FN(StgFn, D_801074F4[actor->state])(actor);
     if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3) == 3) {
-        func_80105724(PS1_A(rec), 0x190, -0x64, 0, 1);
-        func_80105724(PS1_A(rec), -0x190, -0x64, 0xC8, 1);
+        func_80105724(PS1_A(actor), 0x190, -0x64, 0, 1);
+        func_80105724(PS1_A(actor), -0x190, -0x64, 0xC8, 1);
     }
-    angle_x = rec->f46;
-    angle_y = rec->f4A;
-    angle_z = rec->f4E;
-    rec->f54 = angle_x;
-    rec->f56 = angle_y;
-    rec->f58 = angle_z;
-    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
+    angle_x = actor->f46;
+    angle_y = actor->f4A;
+    angle_z = actor->f4E;
+    actor->f54 = angle_x;
+    actor->f56 = angle_y;
+    actor->f58 = angle_z;
+    func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values);
 }
 
 s32 rsin(s32);
