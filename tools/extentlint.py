@@ -1871,9 +1871,10 @@ def lint(orig, new, funcs=None, overlay=True):
     _norm_cache.clear()
     _decl_cache.clear()
 
-    # 1. declarations without a prototype: `void f();`
+    # 1. declarations without a prototype: `void f();`; a statement (`return f();`, `else f();`, `do f();`) is a call, no declaration
+    #    (m7-checkhard4 #3: st00_Stg_tile_trigger_wait.c's `return same();` beside `static int same(void)`)
     for l in added:
-        m = re.match(r"\s*(?:extern\s+)?[A-Za-z_][\w\s\*]*?\b(\w+)\s*\(\s*\)\s*;", l)
+        m = re.match(r"\s*(?!(?:return|else|do|case|goto)\b)(?:extern\s+)?[A-Za-z_][\w\s\*]*?\b(\w+)\s*\(\s*\)\s*;", l)
         if m:
             hits.append(f"{m.group(1)}: declared without parameters `{l.strip()}`: give the full prototype (`(void)` if it takes none), "
                         "exactly the C definition's when there is one")
