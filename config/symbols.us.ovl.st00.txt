@@ -154,3 +154,4 @@ Title_step_cue_07_turn_and_advance_actors = 0x801015C8; // type:func
 St00_step_actor_recede_with_pose_sound = 0x8010E0AC; // type:func
 St00_step_actor_recede_until_pose_1A = 0x8010E198; // type:func
 Title_step_intro_cue_07_advance_actor_modes = 0x801009B0; // type:func
+St00_setup_ruin_exit_scene = 0x80101F7C; // type:func
