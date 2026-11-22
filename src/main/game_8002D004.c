@@ -24,10 +24,6 @@
 #include "stgmodel.h"
 #include "jointdraw.h"
 
-#ifdef VERSION_PC
-#include <string.h>
-#endif
-
 /* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses, masks and GTE register numbers; the unit passed the
  * hygiene check's 1024-literal limit as more of its functions became C. */
 
@@ -2068,31 +2064,14 @@ s32 func_800310CC(VECTOR *a, VECTOR *b) {
  * returns catan(dx / dz) + 0x800; dz < 0 returns (0x1000 - catan(-dx / dz)) & 0xFFF; dz == 0
  * returns 0xC00 if dx >= 0, else 0x400. */
 s32 func_80031198(SVECTOR *a, SVECTOR *b) {
-#ifdef VERSION_PC
-    s16 ax, az, bx, bz;
-    s32 dz, dx;
-
-    /* X and Z are the first and third halfwords in both SVECTOR and StgPos. */
-    memcpy(&az, (const u8 *)a + 2 * sizeof(s16), sizeof(az));
-    memcpy(&bz, (const u8 *)b + 2 * sizeof(s16), sizeof(bz));
-    memcpy(&ax, a, sizeof(ax));
-    memcpy(&bx, b, sizeof(bx));
-    dz = (s32)((u32)(bz - az) << 4);
-    dx = (s32)((u32)(bx - ax) << 16);
-#else
-    s32 dz = (b->vz - a->vz) << 4;
-    s32 dx = (b->vx - a->vx) << 16;
-#endif
+    s32 dz = (s32)((u32)(b->vz - a->vz) << 4);
+    s32 dx = (s32)((u32)(b->vx - a->vx) << 16);
     s32 result;
 
     if (dz > 0) {
         result = catan(dx / dz) + 0x800;
     } else if (dz < 0) {
-#ifdef VERSION_PC
         result = (0x1000 - catan((s32)(0u - (u32)dx) / dz)) & 0xFFF;
-#else
-        result = (0x1000 - catan(-dx / dz)) & 0xFFF;
-#endif
     } else {
         result = (dx >= 0) ? 0xC00 : 0x400;
     }

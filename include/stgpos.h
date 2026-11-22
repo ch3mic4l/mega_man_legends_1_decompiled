@@ -7,12 +7,11 @@
 typedef struct { s16 x, y, z, w; } StgPos;
 STATIC_ASSERT(sizeof(StgPos) == 8, stgpos_size);
 
-/* R1 (user 2026-11-19), incompatible-view: pass a StgPos to a read-only SVECTOR consumer without changing its address.
- * The four halfwords have the same order and alignment. On PC the consumer must read through the byte representation,
- * as func_80031198 does, so it can take either position type without reading a StgPos through an incompatible lvalue.
+/* R1 (user 2026-11-19), incompatible-view: PS1 passes the original address to a read-only SVECTOR consumer.
+ * PC copies the four halfwords into an SVECTOR that lives through the call.
  * ps1-split macros: PS1_STGPOS_VECTOR_ARG */
 #ifdef VERSION_PC
-#define PS1_STGPOS_VECTOR_ARG(position) ((void *)&(position))
+#define PS1_STGPOS_VECTOR_ARG(position) (&(SVECTOR){ (position).x, (position).y, (position).z, (position).w })
 #else
 #define PS1_STGPOS_VECTOR_ARG(position) ((SVECTOR *)&(position))
 #endif
