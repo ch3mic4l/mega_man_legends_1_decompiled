@@ -215,28 +215,25 @@ void func_80101480(StgRec *r) {
 void Game_advance_pending_chapter(void);
 extern u8 D_800C1B93[]; /* flag byte in Game_work */
 
-/* Only while D_80098A72 is 0, a switch on f05. Case 0 calls Cd_enqueue_2(0, 1, 0) and
- * func_8002EE90(0x7E, 0x80), then increments f05. Case 1 calls func_8003697C, sets D_800A395C to
- * 1, calls func_80039820 and func_80042314(player), then increments f05. Case 2 stores constants
- * into the D_800C3560 to D_800C3571 globals, clears the player f76 and D_800C1B93, sets mask 0x03
- * of the player f00, calls Game_advance_pending_chapter and clears f00 of the record. Afterwards, whenever state
- * is nonzero, it calls func_8001EC0C and func_8001F070. */
-void func_80101524(StgRec *r) {
-    PL_WORK *pl;
+/* Finish the Lake Jyun boat arrival once the CD gate is clear.
+ * Stop the CD, load the next records, then send the player to
+ * Lake Jyun entry 2 and advance the pending chapter. */
+void St0b_finish_lake_boat_arrival(StgRec *scene) {
+    PL_WORK *player;
 
     if (D_80098A72 == 0) {
-        switch (r->f05) {
+        switch (scene->f05) {
         case 0:
             Cd_enqueue_2(0, 1, 0);
             func_8002EE90(0x7E, 0x80);
-            r->f05 = r->f05 + 1;
+            scene->f05 = scene->f05 + 1;
             break;
         case 1:
             func_8003697C();
             D_800A395C = 1;
             func_80039820();
             func_80042314(D_800B51B0);
-            r->f05 = r->f05 + 1;
+            scene->f05 = scene->f05 + 1;
             break;
         case 2:
             /* the two stores of 2 come first in the source: cc1 then loads the constant first, as the original does */
@@ -252,14 +249,14 @@ void func_80101524(StgRec *r) {
             D_800C3570 = 2;
             ((PL_WORK *)D_800B51B0)->f76 = 0;
             D_800C1B93[0] = 0;
-            pl = (PL_WORK *)D_800B51B0;
-            pl->f00 |= 3;
+            player = (PL_WORK *)D_800B51B0;
+            player->f00 |= 3;
             Game_advance_pending_chapter();
-            r->f00 = 0;
+            scene->f00 = 0;
             break;
         }
     }
-    if (r->state != 0) {
+    if (scene->state != 0) {
         func_8001EC0C();
         func_8001F070();
     }
