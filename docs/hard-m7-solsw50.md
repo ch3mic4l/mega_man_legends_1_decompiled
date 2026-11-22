@@ -86,7 +86,7 @@ excluding shared measurement/history-reading setup. A zero baseline is never its
 | `main/game_8003BE40:func_800414F0` | 39 differing lines, size 596 vs 604 bytes (score 1742) | miss; unchanged FUNCTIONAL |
 | `main/game_8003BE40:func_80042094` | 29 differing lines, size 184 vs 192 bytes (score 762) | untried; The correct else-path zero loses the saved held-input register and 0x28 frame. The historical one-line body stores the wrong held input (mainninth1, swfix24, solsw32). |
 | `main/game_8001DDE4:func_8001E4C4` | 6 differing lines (score 38) | miss; unchanged FUNCTIONAL |
-| `main/game_8001DDE4:Camera_build_eye` | 63 differing lines, size 364 vs 368 bytes (score 2503) | untried; The original reads an unassigned fourth stack word; retain the deliberate defined zero (mainsecond4, functd7, prior solsw19). |
+| `main/game_8001DDE4:func_8001E550` | 63 differing lines, size 364 vs 368 bytes (score 2503) | untried; The original reads an unassigned fourth stack word; retain the deliberate defined zero (mainsecond4, functd7, prior solsw19). |
 | `main/game_8001DDE4:func_8001E968` | 26 differing lines (score 143) | miss; unchanged FUNCTIONAL |
 | `st14/text_8010CB98:func_8010E03C` | MATCH | untried; One +0x500 address held across calls for one typed pass remains D7; the early-load ruling covers memory loads, not address arithmetic (retry7b, farmhits25). |
 | `st14/text_8010CB98:func_8010E0B0` | MATCH | untried; One +0x500 address held across animation calls for one pass remains D7 (stagefam7, retry7b, prior solsw20). |

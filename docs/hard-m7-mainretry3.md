@@ -55,7 +55,7 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `func_8001DA8C` | `main/game_80017618` | 50 | 584 / 580 | `hard-m7-functd7.md:43` | eligible |
 | `func_8001DD88` | `main/game_8001DD88` | 15 | 56 / 56 | `hard-m7-mainbig4.md:10` | excluded: D1: absolute stream-word accesses versus small-data selection (docs/hard-m7-mainbig4.md:10) |
 | `func_8001E4C4` | `main/game_8001DDE4` | 6 | 140 / 140 | `hard-m7-swfix21.md:62` | eligible |
-| `Camera_build_eye` | `main/game_8001DDE4` | 63 | 364 / 368 | `hard-m7-mainsecond4.md:13` | excluded: UB: never-assigned local read (docs/hard-m7-mainsecond4.md:13; docs/hard-m7-functd7.md:35) |
+| `func_8001E550` | `main/game_8001DDE4` | 63 | 364 / 368 | `hard-m7-mainsecond4.md:13` | excluded: UB: never-assigned local read (docs/hard-m7-mainsecond4.md:13; docs/hard-m7-functd7.md:35) |
 | `func_8001E968` | `main/game_8001DDE4` | 26 | 384 / 384 | `hard-m7-mainninth1.md:14` | excluded: device-bound: nested empty do wrappers (docs/hard-m7-mainninth1.md:14) |
 | `func_8001FE38` | `main/game_8001FE38` | 73 | 1344 / 1348 | `hard-ptrorder.md:170` | excluded: over 1,000 B |
 | `Debug_draw_text` | `main/game_800203A8` | 131 | 1048 / 1104 | `hard-m7-mainsixth1.md:12` | excluded: over 1,000 B |

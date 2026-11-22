@@ -112,7 +112,7 @@ NON_MATCHING body matches bytes; it is not a promotion.
 | st0b/text_80101270 | func_80105DF4 | 23 / 810; 752 / 748 | Miss: new forms above. |
 | st0b/text_80101270 | func_801071D0 | 11 / 271; 196 / 200 | Untried: 0x30 vs 0x20 frame and outgoing +0x10 store. Keep the real three-argument Stg_rowtab_create ABI; stageasm23/44/48/55 supersede the old extra-argument theory. |
 | main/game_8001DDE4 | func_8001E4C4 | 6 / 38; 140 / 140 | Miss: new forms above. |
-| main/game_8001DDE4 | Camera_build_eye | 63 / 2503; 364 / 368 | Untried: original fourth vector word is uninitialized and consumed by the callee. Never-assigned-local UB remains refused; retain the defined zero in the FUNCTIONAL body. |
+| main/game_8001DDE4 | func_8001E550 | 63 / 2503; 364 / 368 | Untried: original fourth vector word is uninitialized and consumed by the callee. Never-assigned-local UB remains refused; retain the defined zero in the FUNCTIONAL body. |
 | main/game_8001DDE4 | func_8001E968 | 26 / 143; 384 / 384 | Miss: new forms above. |
 | st06/text_801142A8 | func_80114988 | MATCH; 352 / 352 | Untried: private +0x18..0x27 gap. solsw5's original-sibling audit does not prove one sibling covers all 16 bytes. Do not combine siblings or count a C-only fourth word. |
 | st06/text_801142A8 | func_80115F34 | 11 / 634; 108 / 116 | Untried: only the earlier single-use sub-record address supplies the saved register. No second honest field access; direct address remains FUNCTIONAL. |

@@ -96,7 +96,7 @@ No conversion or naming commit exists for an unchanged function.
 | func_80106D00 / st11 | 16 / 1045 | 276 / 260 | Untried: byte reset loop versus two word clears and final base register; named-byte, memset, zero-image and motion views already tried in famport4, retry7b and prior solsw18. |
 | func_80106E04 / st11 | 101 / 4669 | 492 / 456 | Untried: pitch/control and real four-halfword argument-array forms already tried in stagefam3, retry7b and prior solsw37/54. |
 | func_8001E4C4 / main | 6 / 38 | 140 / 140 | Untried: counter/second-cursor register swap; loop shapes, sentinel locals, complete arms and cursor forms exhausted in mainsmall1, maineighteenth1 and prior solsw29/50. |
-| Camera_build_eye / main | 63 / 2503 | 364 / 368 | Untried: original fourth vector word is uninitialized and read by callees; preserve the defined zero (mainsecond4 and prior solsw19/50). |
+| func_8001E550 / main | 63 / 2503 | 364 / 368 | Untried: original fourth vector word is uninitialized and read by callees; preserve the defined zero (mainsecond4 and prior solsw19/50). |
 | func_8001E968 / main | 26 / 143 | 384 / 384 | Untried: source/result register allocation; helpers, typed input, table-store order and result-alias removal already tried in swfix27 and prior solsw10/29/50. Empty do/while remains refused. |
 | func_8010E03C / st14 | MATCH | 116 / 116 | Untried: +0x500 pointer survives calls for one pass (D7, retry7b and farmhits25). The matching st0e copy also retains that pointer; its tier does not authorize promotion here. |
 | func_8010E0B0 / st14 | MATCH | 252 / 252 | Untried: +0x500 address survives animation calls for one pass (D7, stagefam7, retry7b and prior solsw51). |

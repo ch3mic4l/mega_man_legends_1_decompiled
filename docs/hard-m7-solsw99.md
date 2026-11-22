@@ -121,7 +121,7 @@ resolved whole-unit NON_MATCHING lines / score / built:original bytes.
 | `Title_menu_tabs_draw` | 25 / 1115 / 1360:1364 | Fresh resumed miss: best 5 / 35 / 1364:1364; the CLUT branch shape now matches, but palette-index registers still differ. Complete tab/plate-link arms were already measured. `hard-m7-maintwelfth1.md`, `hard-m7-solsw51.md`, `hard-m7-solsw69.md`. |
 | `func_8001E968` | 26 / 143 / 384:384 | Fresh resumed miss below: isolated control and best stay 20 / 108 / 384:384. Real multi-field views, per-word aggregates, byte deserialization, consumed-value reuse and complete case bodies do not match. Earlier typed input, helpers, table-store order and direct returns: `hard-m7-retry12c.md`, `hard-m7-solsw10.md`, `hard-m7-solsw50.md`, `hard-m7-solsw68.md`. No empty reload boundary. |
 | `func_80063C30` | 31 / 823 / 704:704 | Fresh resumed miss below: isolated control and best 12 / 728 / 704:704. Consumed active/phase/player-flag values and byte deserialization do not fix the separate initial byte load. Earlier defined views: exact negative array index remains UB. `hard-m7-mainseventh1.md`, `hard-m7-retry11b.md`, `hard-m7-solsw60.md`. |
-| `Camera_build_eye` | 63 / 2503 / 364:368 | Untried: original fourth vector word is unwritten and consumed by callees. Keep the defined zero; `hard-m7-retry12c.md`, `hard-m7-solsw50.md`, `hard-m7-solsw68.md`. |
+| `func_8001E550` | 63 / 2503 / 364:368 | Untried: original fourth vector word is unwritten and consumed by callees. Keep the defined zero; `hard-m7-retry12c.md`, `hard-m7-solsw50.md`, `hard-m7-solsw68.md`. |
 | `func_80033F04` | 98 / 3498 / 780:696 | Untried: gp-relative globals versus absolute member offsets. Single-member wrappers and pointer-order forms were already refused/exhausted; `hard-ptrorder.md`, `hard-m7-retry12b.md`, `hard-m7-solsw10.md`. |
 
 `tools/families.py --json` found no normalized assembly family containing any
@@ -680,7 +680,7 @@ The five entries without a new source form are: the non-owned inline helper
 Pose_slot; func_80035508's unproved local frame word (an outgoing argument
 home area is not original unused-local proof); func_8001DD88's configured
 -G32 cursor access and alias-sensitive ordering, without D1 approval;
-Camera_build_eye's consumed but uninitialized original fourth vector word; and
+func_8001E550's consumed but uninitialized original fourth vector word; and
 func_80033F04's gp/absolute mismatch without an honest replacement for its
 refused single-member wrappers. None receives a new compiler flag, private
 scalar alias, fake extent, padding witness or undefined value.
