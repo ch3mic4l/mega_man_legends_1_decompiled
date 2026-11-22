@@ -367,6 +367,7 @@ void St17_step_slow_growing_glow_spark(StgRec *unused, s32 *spark_words) {
         spark->life = 0x40 - (random & 7);
         spark->step = 0;
         spark->f8 = 0x100 - ((random >> 2) & 7);
+        /* NEEDED: caching spark->src changes 6 lines and shrinks 256 -> 252 B. */
         spark->fA = PS1_P(StgPos, spark->src)->x;
         spark->fC = PS1_P(StgPos, spark->src)->y;
         spark->fE = PS1_P(StgPos, spark->src)->z;
@@ -496,6 +497,7 @@ void St17_step_retiring_glow_spark(StgRec *owner, s32 *spark_words) {
         spark->life = 0x40 - (random16 & 7);
         spark->step = 0;
         spark->f8 = 0xC8 - ((random16 >> 2) & 0x1F);
+        /* NEEDED: caching spark->src changes 10 lines and shrinks 328 -> 320 B. */
         spark->fA = PS1_P(StgPos, spark->src)->x;
         spark->fC = PS1_P(StgPos, spark->src)->y - ((random16 >> 6) & 0x1F);
         spark->fE = PS1_P(StgPos, spark->src)->z - ((random16 >> 8) & 0x1F);
