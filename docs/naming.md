@@ -600,6 +600,9 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x8003D6DC` | `Actor_action_step_turn` (proposal) | func | Action 4 of `Actor_action_second_handlers` at linked word 0x80089FB4. Selects a turn animation using the held buttons and weapon flags, then calls `func_80042044`. PC fixture references intersect lane3’s claim. [m7-mainname11 r1](naming-log.md#m7-mainname11-r1) |
+| `main 0x80042238` | `Actor_end_check` (proposal) | func | The scene-entry step in `game_envelope.c` waits for this call before advancing the player transition. An ending actor has +0xB4 cleared and voices 0x16 and 0x17 keyed off. [m7-mainname11 r1](naming-log.md#m7-mainname11-r1) |
+| `main 0x80042314` | `Actor_work_clear` (proposal) | func | Called from the scene-entry step and st00’s player-release path. Resets texture cells and clears selected work fields, then sets live status bytes or writes 0x08 to +0xBD. [m7-mainname11 r1](naming-log.md#m7-mainname11-r1) |
 | `main 0x8004559C` | `StgFx_begin_shot_sprite` (proposal) | func | Linked kind 0x85 dispatch word 0x8008A2A4. Loads the first origin, advances to state 6 and plays positional sound 0x121. Clarified the record and effect locals. [m7-mainname11 r1](naming-log.md#m7-mainname11-r1) |
 | `main 0x80045608` | `StgFx_advance_shot_sprite` (proposal) | func | Linked word 0x8008A2A8. Loads the second origin and advances to state 7. Clarified the record and effect locals. [m7-mainname11 r1](naming-log.md#m7-mainname11-r1) |
 | `main 0x80045650` | `StgFx_finish_shot_sprite` (proposal) | func | Linked word 0x8008A2AC. Loads the last origin and selects the release state. Clarified the record and effect locals. [m7-mainname11 r1](naming-log.md#m7-mainname11-r1) |
