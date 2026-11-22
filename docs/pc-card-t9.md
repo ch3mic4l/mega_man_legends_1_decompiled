@@ -1302,7 +1302,7 @@ Entries in the 60,000-frame runs with the scratch swap (`cnt.gdb`):
 
 **Next stop.** With the swarm's `func_8011C198` and `func_8011B8F8` merged, the card route's poke trio runs 60,000 frames clean under twelve seeds: no stop is left on it. The committed lane tree alone stops at `st05:func_8011C198` (swarm-cleared). New stops need a new game state (a fight that reaches another overlay's objects, `func_8011B534`'s other states, the V = 2 object with its bank set up), not another seed.
 
-### T9zt: the stage object's damage states, its defeat chain and the effect-record steps (m7-card-t9zt: `st05:func_8011C5D8`, `func_80102BDC`, `func_8010301C`, `func_8012CEB8`, `func_8012CFDC`, `func_8012CC84`; six of the six allowed)
+### T9zt: the stage object's damage states, its defeat chain and the effect-record steps (m7-card-t9zt: `st05:St05_step_damage_limit_reaction`, `func_80102BDC`, `func_8010301C`, `func_8012CEB8`, `func_8012CFDC`, `func_8012CC84`; six of the six allowed)
 
 Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed): `run5.sh NAME GDBFILE FRAMES "set $seed=N;set $mode=M"` (the T9zo recipe with `XP="--press-file build/t9zo/sq.txt"`, a SQUARE every 20 frames from pass 10,000), `cov4.gdb` (the T9zk poke pair plus `$mode`), `cov5.gdb` (the first poke is `f09` := 1 instead of 2), `plain.gdb` (only the `pc_missing_func` break). Baseline on `13b535e2`: the eight T9zs seeds run 60,000 frames, no stop [M].
 
@@ -1319,7 +1319,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed
 
 | After converting | Stop | Notes |
 |---|---|---|
-| none (mode 1) | `st05:func_8011C5D8` (328 B) | the object's reaction when its damage adds up to the limit (entry 0xA of `D_80131998`) |
+| none (mode 1) | `st05:St05_step_damage_limit_reaction` (328 B) | the object's reaction when its damage adds up to the limit (entry 0xA of `D_80131998`) |
 | none (mode 2, start) | `st05:func_80102BDC` (608 B, `src/ovl/st05/text.c`) | the intro scene's phase handler, handed the object when it is defeated |
 | `func_80102BDC` | `st05:func_8010301C` (644 B, called by it) | the scene's script step (seven states) |
 | `func_8010301C` | `st05:func_8012CEB8` (292 B, the pool dispatcher `func_800172F4`) | a spark record's step |
@@ -1329,7 +1329,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed
 
 | # | Function | Size | Tier | Test | Type | Name |
 |---|---|---|---|---|---|---|
-| 1 | `st05:func_8011C5D8` | 328 B | MATCHING | none | `void (StgRec *)` | kept |
+| 1 | `st05:St05_step_damage_limit_reaction` | 328 B | MATCHING | none | `void (StgRec *)` | kept |
 | 2 | `st05:func_80102BDC` | 608 B | MATCHING | none | `void (StgRec *)` | kept (locals `scene`, `actor`) |
 | 3 | `st05:func_8010301C` | 644 B | FUNCTIONAL (8 differing lines: `cc1` cross-jumps the three save-position blocks, and every order that keeps them apart schedules the three loads differently; `docs/hard.md`; about 40 min by hand, a 15 min permuter run and 700 statement-order variants) | `src/pc/functest/st05_func_8010301C.c`: 28,547 checks (a grid over states 0 to 8, a seeded sweep, literal rows), 29 flawed models rejected, 25 of 26 hand mutations of the production C rejected (the 26th, a second pad store in state 2, is equivalent: the store is dead) | `void (StgRec *)` | kept |
 | 4 | `st05:func_8012CEB8` | 292 B | MATCHING | none | `void (StgFx *)` | kept |

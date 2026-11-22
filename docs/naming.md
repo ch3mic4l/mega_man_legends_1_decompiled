@@ -604,6 +604,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st05 0x80116B70` | `St05_update_support_choice_actor` | func | Behaviour (m7-stgsingle20 r1). D_801317FC[1], the step after Stg_init_support_choice_actor (D_801317FC[0], which runs it first). Saves motion, runs D_80131808[f09], resets on mask 0x01 of the +0x348 flags, then animation, func_8003346C, effect and func_80051B68. |
+| `st05 0x8011C5D8` | `St05_step_damage_limit_reaction` | func | Behaviour (m7-stgsingle20 r1). D_80131998[0xA]: Stg_actor_apply_hit_damage sets f09 = 0xA when the summed damage reaches the type's limit. Animation 0x20 for a 0x1C-frame counter, flag 4 of f440 cleared meanwhile, ground snap and a return to the saved position past 0x20. |
+| `st05 0x80120268` | `St05_spawn_eight_effects` | func | Behaviour (m7-stgsingle20 r1). Eight func_80031618 records (kind 0xB, f03 1) at the caller's position plus the D_80131C9C/D_80131CA4 byte offsets and a random y jitter. |
+| `st05 0x80120348` | `St05_spawn_eight_effects_above` | func | Behaviour (m7-stgsingle20 r1). St05_spawn_eight_effects with the D_80131CAC/CB4/CBC byte offsets and y - 0x78 (negative Y is up). Called by func_8011F988's first frame. |
+| `st05 0x80120434` | `St05_spawn_effect_at_fixed_y` | func | Behaviour (m7-stgsingle20 r1). One func_80031618 record (kind 0xB, f03 0) at the caller's x - 8, z - 0xF (+ rand() & 1) and y -0x84. Called by func_8011F988 for scene words 0xE, 0x18 and 0x28. |
 | `st05 0x8010CFC4` | `St05_step_high_hop` | func | Behaviour (m7-stgsingle20 r1). D_80130B48[5], run by func_8010C37C. Moves the actor by (f44, f46 = -0x40, 0) through func_8002FEA4 (negative Y is up), then a Y step growing toward down; lands on the func_8004B414 floor mask 0x1000 with animation 0x23 and sound 0xD8. |
 | `st05 0x8010C6D0` | `St05_step_low_hop` | func | Behaviour (m7-stgsingle20 r1). D_80130B48[1], run by func_8010C37C. St05_step_high_hop's shape with f44 = 0xD, f46 = -0x18 (negative Y is up) and no landing sound. |
 | `st05 0x8012CA40` | `St05_step_message_38_exit_to_stage8` | func | Behaviour (m7-stgsingle20 r1). D_80137AA4[2], run by func_8012CBA8. Requests message 0x38, then fills the stage request D_800C3560 block with stage 8 entry 2 (`include/stgreq_ids.h`) and, at request mode 2, sets flags 0x7E0 and 0x200. |

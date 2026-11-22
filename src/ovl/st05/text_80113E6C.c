@@ -1826,7 +1826,7 @@ PS1_LAYOUT(St05SupportArea, 0x14);
 
 /* Init of a stage object (not known; proposed name Stg_init_support_choice_actor): sets mask 0x02 of f00, func_8002F9C4 (with &f03
  * when f03 != 0), the scale words and colour 0x4210, clears the +0x348 area, places it at pos moved from the fixed-point position
- * (func_8002FFC4, f56, 0x100), f6E/fB0/fB2 = 0x80, f78 = D_80131814, mode 1; then animation 0 and the step func_80116B70. */
+ * (func_8002FFC4, f56, 0x100), f6E/fB0/fB2 = 0x80, f78 = D_80131814, mode 1; then animation 0 and the step St05_update_support_choice_actor. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the fixed-point position is copied to D_80137F58 through a snapshot, since the two overlap partly when the record sits just
  * below D_80137F58 (a partly overlapping struct assignment is undefined). The PS1 compiler keeps the StgPos32 snapshot on the stack:
@@ -1864,7 +1864,7 @@ void Stg_init_support_choice_actor(StgRec *rec) {
     rec->f09 = 0;
     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
     func_800322A8((u8 *)rec, 0, 0);
-    func_80116B70(rec);
+    St05_update_support_choice_actor(rec);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", Stg_init_support_choice_actor);
@@ -1876,10 +1876,11 @@ void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
 
-/* fAD = fAC; copies pos to +0x2C, f1C to f34, f20 to +0x38, f24 to +0x3C, f28 to f40 and the position at +0x54 to +0x5C; f15E = 0x4210; the halfword at +0x34A = rand(). Calls D_80131808[f09](rec). When mask 0x01 of the
- * halfword at +0x348 is set: f09 = 0, the state halfword = 0 and that mask cleared. func_80032304(rec, fAC, 0) when fAC != fAD, else func_80032538(rec). Scratchpad 0x132 halfword = f352, func_8003346C(rec), func_8002C8CC(rec, 0x30,
- * 0x200, 0) when f00 & 2, then func_80051B68(rec, 3, -1, 0). */
-void func_80116B70(StgRec *rec) {
+/* Step D_801317FC[1] of the object Stg_init_support_choice_actor sets up (its init runs it first): saves the animation index
+ * and the motion copies (+0x2C..+0x40, +0x5C), re-seeds sub.f2/sub.cnt from rand() and runs the mode handler D_80131808[f09].
+ * Mask 0x01 of the +0x348 flags (the handler finished) resets f09 and state/f0B. Then it applies or steps the animation and
+ * runs func_8003346C, the effect func_8002C8CC (mask 0x02 of f00) and func_80051B68. */
+void St05_update_support_choice_actor(StgRec *rec) {
     u8 animation;
 
     rec->fAD = rec->fAC;

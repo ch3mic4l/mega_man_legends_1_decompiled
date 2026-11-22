@@ -7,7 +7,7 @@
  *   - loads the four words at +0x1C..+0x28 and then stores them to D_80137F58 (RAM offset 0x137F58, 16 bytes); loads the two words at +0x14 and +0x18 (the 8-byte position; after those stores)
  *     and stores them at the sub-record's +0xC and +0x10; reads the signed halfword +0x56; calls func_8002FFC4(sub + 0xC, D_80137F58, that angle, 0x100, 0, 0);
  *   - halfword sub +0xA = 0, halfwords +0x6E, +0xB0, +0xB2 = 0x80, word +0x78 = the address of D_80131814, halfwords +0x54, +0x58 = 0, words +0x44, +0x48, +0x10 = 0, +8 = 1, +9 = 0, halfword +0xA = 0 (in the delay
- *     slot of the next call); func_800322A8(record, 0, 0); func_80116B70(record).
+ *     slot of the next call); func_800322A8(record, 0, 0); St05_update_support_choice_actor(record).
  *
  * The four callees are **recording doubles** (wraps.h: the generic hook `ft_gen_hook`, FTG_F9C4, FTG_22A8, FTG_ST05_6B70, and ft_hook_func_8002FFC4, its own hook; test doubles of pc_functest only):
  * one log record per call (callee, arguments as RAM offsets, a snapshot of the record, of the 16 bytes at D_80137F58 and of the 8 bytes at the position it is given), then the case's scripted
