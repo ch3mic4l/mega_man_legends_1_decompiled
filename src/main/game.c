@@ -684,7 +684,7 @@ void Thread_close_slot(s32 slot_index) {
 }
 
 /* Hand a replacement entry to Thread_slots_run and yield to the main
- * thread. The scheduler consumes the flag and reopens the running slot
+ * thread. Thread_slots_run consumes the flag and reopens the running slot
  * at the saved PS1 code address. Title and game transitions use this. */
 void Thread_request_reopen(void (*entry)(void)) {
     D_80098158 = PS1_FN_ADDR(entry); /* a code address: the R4 table's PS1 address of the native function (PS1: the address itself) */
