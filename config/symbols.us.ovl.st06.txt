@@ -137,3 +137,4 @@ St06_init_offset_waypoint_actor = 0x80111EE4; // type:func
 St06_init_timed_motion_actor = 0x8010F35C; // type:func
 St06_step_actor_three_bounces = 0x801153B0; // type:func
 St06_step_flyer_release_pieces = 0x80117DF4; // type:func
+St06_update_bobbing_actor_matrix = 0x8011F1B4; // type:func

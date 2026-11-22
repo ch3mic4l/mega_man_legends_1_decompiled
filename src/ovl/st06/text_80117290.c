@@ -3396,7 +3396,7 @@ void func_8011E75C(ObjHdr *h) {
 }
 
 extern u8 D_8012B7D8[];
-void func_8011F1B4(StgRec *arg0);
+void St06_update_bobbing_actor_matrix(StgRec *arg0);
 
 /* Slot 0 of D_8012B7CC. Initializes the actor and the path buffer at
  * +0xCC, then steps the height table while D_800C4C48 is nonzero. */
@@ -3445,7 +3445,7 @@ void Stg_wait_city_hall_bobbing_path(StgRec *actor, s32 *path) {
     ((StgMove *)actor)->fix.x = (u32)(s32)actor->pos.x << 16;
     ((StgMove *)actor)->fix.y = (u32)(s32)actor->pos.y << 16;
     ((StgMove *)actor)->fix.z = (u32)(s32)actor->pos.z << 16;
-    func_8011F1B4(actor);
+    St06_update_bobbing_actor_matrix(actor);
     *(StgPos *)((u8 *)actor + 0xAC) = actor->pos; /* PS1-layout */
     func_8002C8CC((u8 *)actor, 0x12C, 0x200, 0);
 }
@@ -3512,13 +3512,13 @@ void Stg_step_city_hall_bobbing_path(StgRec *actor, s32 *path) {
     actor->f1C = (u32)(s32)actor->pos.x << 16;
     actor->f20 = (u32)(s32)actor->pos.y << 16;
     actor->f24 = (u32)(s32)actor->pos.z << 16;
-    func_8011F1B4(actor);
+    St06_update_bobbing_actor_matrix(actor);
     *(StgPos *)((u8 *)actor + 0xAC) = actor->pos; /* PS1-layout */
 }
 
 /* pos2, fix2, rot2 = pos, fix, rot; St06_step_damage_and_death_fx(r, sub). With h = sub as halfwords: h[1] and f56 = (+ 2) & 0xFFF, pos.x = (u32)(rsin(h[1]) * 0xB)
  * >> 4, pos.z = ((rcos(h[1]) * 0xB00) >> 12) + 0x1000, pos.y = ((s16)D_800BBCF8[h[2]] >> 8) - 0xC00, h[2] = (h[2] + 1) & 0x3F. Then f1C, f20,
- * f24 = pos << 16, func_8011F1B4(r), the StgPos at +0xAC = pos. */
+ * f24 = pos << 16, St06_update_bobbing_actor_matrix(r), the StgPos at +0xAC = pos. */
 void func_8011ED24(StgRec *r, s32 *sub) {
     s16 *h = (s16 *)sub;
     u32 bob;
@@ -3538,7 +3538,7 @@ void func_8011ED24(StgRec *r, s32 *sub) {
     r->f1C = (u32)(s32)r->pos.x << 16;
     r->f20 = (u32)(s32)r->pos.y << 16;
     r->f24 = (u32)(s32)r->pos.z << 16;
-    func_8011F1B4(r);
+    St06_update_bobbing_actor_matrix(r);
     *(StgPos *)((u8 *)r + 0xAC) = r->pos; /* PS1-layout */
 }
 
@@ -3639,28 +3639,29 @@ void St06_step_damage_and_death_fx(StgRec *rec, void *opaque) {
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", St06_step_damage_and_death_fx);
 #endif
 
-/* scale = D_80100474. When state is nonzero: f58 = D_8012B7E4[f0D % 36], f0D += 1. The matrix words f8C..fA8 are set to the identity pattern (0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0), then ScaleMatrix(matrix at +0x8C, scale), RotMatrixY(f56, matrix), RotMatrixZ(f58, matrix). */
-void func_8011F1B4(StgRec *r) {
+/* Rebuilds the bobbing actor draw matrix from scale and yaw.
+ * When enabled, advances through 36 roll samples. */
+void St06_update_bobbing_actor_matrix(StgRec *actor) {
     VECTOR scale;
-    MATRIX *mtx;
+    MATRIX *matrix;
 
     scale = D_80100474;
-    if (r->state != 0) {
-        r->f58 = D_8012B7E4[(u8)((u8)r->f0D % 36)];
-        r->f0D = (u8)r->f0D + 1;
+    if (actor->state != 0) {
+        actor->f58 = D_8012B7E4[(u8)((u8)actor->f0D % 36)];
+        actor->f0D = (u8)actor->f0D + 1;
     }
-    mtx = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
-    r->f8C = 0x1000;
-    r->f90 = 0;
-    r->f94 = 0x1000;
-    r->f98 = 0;
-    r->f9C = 0x1000;
-    r->fA0 = 0;
-    *(s32 *)((u8 *)r + 0xA4) = 0; /* PS1-layout */
-    r->fA8 = 0;
-    ScaleMatrix(mtx, &scale);
-    RotMatrixY(r->f56, mtx);
-    RotMatrixZ(r->f58, mtx);
+    matrix = (MATRIX *)((u8 *)actor + 0x8C); /* PS1-layout */
+    actor->f8C = 0x1000;
+    actor->f90 = 0;
+    actor->f94 = 0x1000;
+    actor->f98 = 0;
+    actor->f9C = 0x1000;
+    actor->fA0 = 0;
+    *(s32 *)((u8 *)actor + 0xA4) = 0; /* PS1-layout */
+    actor->fA8 = 0;
+    ScaleMatrix(matrix, &scale);
+    RotMatrixY(actor->f56, matrix);
+    RotMatrixZ(actor->f58, matrix);
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8012B82C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
