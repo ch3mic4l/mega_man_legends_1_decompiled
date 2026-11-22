@@ -1509,7 +1509,7 @@ void Stg_actor_face_player_fade(StgRec *obj) {
 /* f56 = (f56 + func_80031BEC(&pos, D_800B51C4, f56, f382)) & 0xFFF. When fA7 is -1: f09 = 1, state = 0.
  * When f03 is 2: f15E is built from the bytes at 0x64, 0x65 and 0x66 (each masked with 0x1F, shifted left by 0, 5 and 10); the first two drop by 4 each, and when the first goes negative both = 0 and f15E |= 0x8000;
  * when f15E has mask 0x8000 the byte at 0x66 decrements, stopping at 0. */
-void func_801041E0(StgRec *r) {
+void Stg_actor_face_player_fadeout(StgRec *r) {
     u8 *c0;
     u8 *c1;
     u8 *c2;

@@ -1410,7 +1410,7 @@ void Stg_actor_face_player_fade(StgRec *obj) {
 }
 
 /* f56 += func_80031BEC (pos, D_800B51C4, f56, f382), masked 0xFFF. fA7 == -1 sets f09 = 1, state = 0. With f03 == 2: f15E = the bytes at +0x64, +0x65 and +0x66, each masked 0x1F, packed at shifts 0, 5 and 10; then the bytes at +0x64 and +0x65 -= 4; when the byte at +0x64 goes negative (as s8) both are 0 and f15E |= 0x8000; when f15E is then negative (as s16), the byte at +0x66 -= 1, clamped to 0. */
-void func_8010C9A8(StgRec *r) {
+void Stg_actor_face_player_fadeout(StgRec *r) {
     u8 *c0;
     u8 *c1;
     u8 *c2;
@@ -1451,7 +1451,7 @@ s32 func_80048E6C(u8 *rec);
 s32 func_8004B414(u8 *rec);
 extern u32 D_8011E07C[];
 
-/* Runs the handler D_8011E07C[state]. With f03 == 2 the bytes at +0x64..+0x66 do the same packing and countdown as func_8010C9A8, except that the byte at +0x66 == 0 sets f15E = -0x8000 and clears the three bytes. Then func_80032488; the word at +0xC4 = func_8004B414; ylevel = func_80048E6C. When the byte at +0xCA has no mask 0x40: if ylevel minus the halfword at +0x2E is >= 0x10, f09 != 5 sets f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0); else, when f09 == 5 and state != 2: state = 2, fAC = 7, func_800322A8 (record, 7, 0), f74 = 0; and in that else branch, whichever of those happened, pos.y = ylevel, f20 = ylevel << 0x10. */
+/* Runs the handler D_8011E07C[state]. With f03 == 2 the bytes at +0x64..+0x66 do the same packing and countdown as Stg_actor_face_player_fadeout, except that the byte at +0x66 == 0 sets f15E = -0x8000 and clears the three bytes. Then func_80032488; the word at +0xC4 = func_8004B414; ylevel = func_80048E6C. When the byte at +0xCA has no mask 0x40: if ylevel minus the halfword at +0x2E is >= 0x10, f09 != 5 sets f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0); else, when f09 == 5 and state != 2: state = 2, fAC = 7, func_800322A8 (record, 7, 0), f74 = 0; and in that else branch, whichever of those happened, pos.y = ylevel, f20 = ylevel << 0x10. */
 void Stg_actor_hop_step(StgRec *r) {
     s32 ylevel;
     u8 *blk;
@@ -1663,7 +1663,7 @@ void func_8010D0C0(StgRec *r) {
 
 extern u32 D_8011E088[];
 
-/* Runs the handler D_8011E088[state]. When f387 is 0 the bytes at +0x64..+0x66 do the same packing and countdown into f15E as func_8010C9A8 (without its f03 test); otherwise f387 counts down and f15E = 0x4210. */
+/* Runs the handler D_8011E088[state]. When f387 is 0 the bytes at +0x64..+0x66 do the same packing and countdown into f15E as Stg_actor_face_player_fadeout (without its f03 test); otherwise f387 counts down and f15E = 0x4210. */
 void Stg_actor_reaction_step(StgRec *rec) {
     u8 *c = (u8 *)rec + 0x64; /* PS1-layout: the three colour bytes at 0x64..0x66 */
     s32 r, g, b;

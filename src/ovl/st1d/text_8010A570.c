@@ -2352,7 +2352,7 @@ void Stg_actor_face_player_fade_alt(StgRec *obj) {
  * +0x64..+0x66 and subtracts 4 from the first two (both zeroed and mask 0x8000 set in f15E when
  * the first goes negative); while f15E (as s16) has mask 0x8000 the third byte is decremented,
  * floored at 0. */
-void func_8010ED3C(StgRec *r) {
+void Stg_actor_face_player_fadeout_alt(StgRec *r) {
     u8 *c0;
     u8 *c1;
     u8 *c2;

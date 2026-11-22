@@ -121,3 +121,5 @@ Stg_actor_hop_step = 0x8010A238; // type:func
 Stg_actor_hop_step_alt = 0x8010EE48; // type:func
 Stg_actor_knockback_step = 0x8010A570; // type:func
 Stg_actor_approach_chase = 0x80109990; // type:func
+Stg_actor_face_player_fadeout = 0x8010A12C; // type:func
+Stg_actor_face_player_fadeout_alt = 0x8010ED3C; // type:func

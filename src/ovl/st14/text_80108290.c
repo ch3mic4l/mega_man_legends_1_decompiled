@@ -1456,7 +1456,7 @@ void Stg_actor_face_player_fade(StgRec *rec) {
  * +0x65 and +0x66 packed at shifts 0, 5 and 10; bytes +0x64 and +0x65 -= 4, and when the
  * signed byte +0x64 is then negative both are set to 0 and f15E |= 0x8000; when mask 0x8000 of
  * (s16)f15E is set, byte +0x66 -= 1, set to 0 if that is negative as a signed byte. */
-void func_8010AAFC(StgRec *r) {
+void Stg_actor_face_player_fadeout(StgRec *r) {
     u8 *c0;
     u8 *c1;
     u8 *c2;
