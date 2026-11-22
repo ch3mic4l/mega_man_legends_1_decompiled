@@ -106,3 +106,4 @@ Stg_timed_step_back = 0x8010265C; // type:func
 Stg_step_launched_object_blink_out = 0x801131FC; // type:func
 Stg_turn_offset_by_heading = 0x8010AB1C; // type:func
 Stg_area_row_handler_run = 0x8010061C; // type:func
+Stg_throwable_fly = 0x80112E7C; // type:func
