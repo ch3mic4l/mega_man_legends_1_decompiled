@@ -111,7 +111,7 @@ static void asm_model(Img *m) {
     s32 v1;
 
     v0 = (s8)PB(m, P1A); /* lb */
-    v0 <<= 1;            /* doubled: halfword table offset */
+    v0 = (s32)((u32)v0 << 1); /* sll: double the signed halfword table offset */
     a0 = get16(TBL(m, T0 + (u32)v0));
     v0 = get16(LST(m, L0));
     if (v0 != a0) {
@@ -120,7 +120,7 @@ static void asm_model(Img *m) {
     }
     v0 = PB(m, P1B);                 /* lbu */
     v0 = (s32)((u32)v0 << 24) >> 25; /* the byte as a signed value, halved (rounding down) */
-    v0 <<= 1;
+    v0 = (s32)((u32)v0 << 1);
     a0 = get16(TBL(m, T1 + (u32)v0));
     v0 = get16(LST(m, L1));
     if (v0 != a0) {
