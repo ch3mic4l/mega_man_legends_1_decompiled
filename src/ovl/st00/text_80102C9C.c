@@ -1226,12 +1226,12 @@ void Stg_kind_actor_update(StgRec *rec) {
         ((StgStateHw *)rec)->state_f0B = 0;
         tail->flags &= 0xFFFE;
     }
-    if (*(s16 *)((u8 *)tail + 0xA) != 0) {
+    if (*(s16 *)((u8 *)tail + 0xA) != 0) { /* PS1-layout: the signed halfword at tail + 0xA, actor + 0x352 */
         *(s16 *)((u8 *)tail + 0xA) -= 1; /* PS1-layout */
     }
     if (tail->flags & 0x80) {
         *(u16 *)((u8 *)tail + 0x36) -= 1; /* PS1-layout */
-        if (*(s16 *)((u8 *)tail + 0x36) < 0) {
+        if (*(s16 *)((u8 *)tail + 0x36) < 0) { /* PS1-layout: the countdown halfword at tail + 0x36, actor + 0x37E, read signed */
             fx = (StgFx *)func_80031618();
             if (fx != 0) {
                 fx->kind = 5;
