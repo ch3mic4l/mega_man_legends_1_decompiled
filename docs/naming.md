@@ -6259,3 +6259,10 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st0b 0x8011325C` | `St0b_spawn_trail_burst` | func | Behaviour (m7-stgsingle16 r1). Both trail updates call it when releasing the actor to place the two kind-5 effect variants and request an eight-part radial burst at the actor. |
 | `st07 0x80101430` | `Stg_step_scene_disc_cue_08` | func | Behaviour (m7-stgsingle16 r1). Requests Cd_enqueue_4_id(0x20000008), then loads the scene records, restores player control and sets scene flag 0x19. The cue is the distinguishing evidence. |
 | `st05 0x8011214C` | `St05_step_attack_mode_reset` | func | Behaviour (m7-stgsingle16 r1). D_80131380[5] runs D_80131398 and resets the sub-state selector to 1 when the handler sets completion bit 0. docs/pc-card-t9.md T9za and T9ze and the mode-1/mode-5 fixture establish the reset path. |
+
+### m7-stgsingle16 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st07 0x801006D8` | `Title_handoff_game_task` (was `func_801006D8`) | func | Slot 2 of `D_80105B80` under `func_80100330`. Waits for the fade, queues CD stop, clears the title state and calls `Thread_request_reopen(Title_run_task)`. |
+| `st07 0x8010212C` | `Stg_init_scene_actor` (was `func_8010212C`) | func | First call from `Stg_dispatch_scene_actor`, slot 4 of `D_801052DC`. Starts animation 0 and initializes scale, colour and ground-relative position. |
