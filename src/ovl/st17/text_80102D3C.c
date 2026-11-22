@@ -404,13 +404,13 @@ void St17_step_air_battle_part(StgRec *part, s32 *work_words) {
     func_8003648C((u8 *)work_words + 0x30 /* PS1-layout */, (u8 *)part);
     PS1_FN(StgFn2, D_8011B044[part->state])(part, work_words);
     if ((u8)part->fAC == 1) {
-        *(u16 *)((u8 *)work_words + 0x4) = (u16)(*(u16 *)((u8 *)work_words + 0x4) & 0xFFF7); /* PS1-layout */
+        *(u16 *)((u8 *)work_words + 0x4) = *(u16 *)((u8 *)work_words + 0x4) & 0xFFF7; /* PS1-layout */
     }
     if (*(u16 *)((u8 *)work_words + 0x4) & 8) { /* PS1-layout */
         if (!(*(u16 *)((u8 *)work_words + 0xA) & 3)) { /* PS1-layout */
             func_80104900(part, work_words);
         }
-        *(u16 *)((u8 *)work_words + 0xA) = (u16)(*(u16 *)((u8 *)work_words + 0xA) + 1); /* PS1-layout */
+        *(u16 *)((u8 *)work_words + 0xA) = *(u16 *)((u8 *)work_words + 0xA) + 1; /* PS1-layout */
         return;
     }
     *(u16 *)((u8 *)work_words + 0xA) = 0; /* PS1-layout */
