@@ -8597,13 +8597,6 @@ The lane report records all 90 prior proposals, linked trials, and candidates he
   `Stg_spawn_burst_square_and_finish`: its own body calls `Stg_fx_spawn_radial_burst` 16 times on a square of 0x3E steps.
 - Comments of all three copies and the stale-tail comments in st13 and st14 now name the actual callee.
 
-
-## m7-mainname11 r1
-
-Named two finished main functions (848 linked bytes) and four homing projectile tables (60 bytes).
-Clarified comments or local identifiers in 16 more functions (4,476 linked bytes). The [Names table](naming.md#names)
-records the dispatch entries, linked callers and field evidence. The task report at `.team/m7-mainname11-r1-report.md`
-records deferred proposals, claimed files and checks on the review tip.
 ## m7-stgsingle10 r1
 
 Named 70 single-overlay functions covering 14,920 original bytes (st10 1, st12 3, st14 1, st15 2, st16 2, st17 30, st19 8, st1a 15, st1b 7, st1e 1).
@@ -8611,6 +8604,24 @@ The Names table records the linked callbacks, callers and field uses for each sy
 
 The lane report records the earlier proposals, verified cross-overlay families, and callbacks held for active claims, unproved layouts or differing linked code.
 
+## m7-stgpair3 r1
+
+- Named 21 more stage families of 2 or 3 identical copies, all MATCHING: 16 of 2 copies and 5 of 3 (in the ground object family only the two
+  MATCHING copies were left to name), which is 46 functions and
+  24,788 linked bytes (11,368 B counting one copy per family; `nm -S` on the built objects). The rows are in `docs/naming.md`,
+  section "m7-stgpair3 r1". No FAKEMATCH function was renamed.
+- Kinds named through their tables:
+  - The st03/st05 roaming actor's remaining f09 behaviours (`Stg_roamer_approach_player`, `_leap_attack`, `_defeat`, `_flinch`,
+    `_hop_forward`, `_hop_back`, `_jump_off_ledge`, `_rest`, `_rise_and_drop`, `_throw_child`, `_throw_companion`) and its hit check
+    `Stg_roamer_check_hit`.
+  - The st05/st06/st08 route actors' spacing (`Stg_route_group_keep_distance`, `Stg_route_way_clear`, `Stg_route_cell_clear`).
+  - Mode slot 1 of the st00/st09 kind actor (`Stg_kind_actor_update`) and of the st09/st14/st1a actor (`Stg_actor_update`).
+  - st00/st13 `Stg_actor4e0_look_around`, st09/st1d `Stg_obj_links_charge_forward`, st09/st1d `Stg_actor_with_children_launch_pair`.
+  - st09/st1a `Stg_ground_obj_run`, the name of the st13 FUNCTIONAL twin (m7-stgfn2 r1).
+- Skipped by section or ruling, names kept as proposals (see the lane report):
+  - st09 `func_80117E6C` / st14 `func_8010178C` -> `Stg_watch_spawn_list` (swfix still edits the body) and st03 `func_80105178` /
+    st05 `func_80107E08` -> `Stg_roamer_frame` (lane6 still edits `src/pc/functest/st05_func_8010A9EC.c`).
+  - st0d `func_8010B29C` -> `Stg_draw_slot_pair_spiral` waits for its caller's repair (the m7-stgfn2fix row in `docs/naming.md`).
 ## m7-stgsingle9 r1
 
 Named 112 single-copy stage functions (39,700 linked bytes) in st00–st0f. By overlay, st00 14, st02 2, st03 4, st04 2, st05 41, st06 16, st07 1, st08 2, st09 4, st0a 5, st0b 9, st0c 1, st0d 3, st0e 5, st0f 3. The ledger records the linked table slots, direct callers and scene evidence.
@@ -8702,3 +8713,14 @@ Other names remain proposals where callers or fixtures are claimed or call contr
 The unsigned stage choice masks matched all 312 linked bytes in
 scratch. The snapshot rename still reaches claimed callers and fixtures.
 See `.team/m7-mainname12-r1-report.md` for the evidence and review range.
+- m7-stgsingle12 r1 named the two st05 intro actor spawn cues at 80103660 and 801036C8 from D_8012F3B8 and the linked spawn records.
+- m7-stgsingle12 r1 named `st0b:func_8010255C` as `St0b_finish_scene_and_request_boat_shop`. D_8011A2E8[3] via func_80102234 waits for the CD cue, restores the player and requests st0d entry 2 at (0x708,-0x81,-0x28).
+- m7-stgsingle12 r1 named `st05:func_801016F0` as `St05_spawn_tron_talk_point_and_paprika`. St05_step_tron_paprika_area reaches it on flag 2 before flag 1. docs/pc-playthrough.md route 27 identifies kind 9 as Tron’s talk point and kind 0x2A as Paprika.
+- m7-stgsingle12 r1 named `st06:func_80103A8C` as `St06_start_scene_actor_mode_1`. D_80123E80+0xC releases f24 and spawns a replacement record from D_80123A08, then advances the f28 actor to mode 1 on tick 1.
+
+## m7-mainname11 r1
+
+Named two finished main functions (848 linked bytes) and four homing projectile tables (60 bytes).
+Clarified comments or local identifiers in 16 more functions (4,476 linked bytes). The [Names table](naming.md#names)
+records the dispatch entries, linked callers and field evidence. The task report at `.team/m7-mainname11-r1-report.md`
+records deferred proposals, claimed files and checks on the review tip.

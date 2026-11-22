@@ -1,4 +1,5 @@
-/* DATA-OK: synthetic actor, private nine-entry R4 dispatch and callee effects.
+/* Test of the MATCHING st1a `Stg_actor_update` (src/ovl/st1a/text_8010C530.c; was func_8010D914).
+ * DATA-OK: synthetic actor, private nine-entry R4 dispatch and callee effects.
  * Asm D914 copies motion/rotation before DA60, tests mode after that call,
  * stores the probe result before dispatch, compares unsigned animation bytes,
  * then ground -> follow-up -> conditional draw. Callees also change the live
@@ -12,7 +13,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st1a__func_8010D914(StgRec *);
+void st1a__Stg_actor_update(StgRec *);
 extern u32 D_80131E5C[];
 #define REC 0x140000u
 #define HANDLER 50000
@@ -65,7 +66,7 @@ static void h8(StgRec *r) { handler(r,8); }
 static const Ps1FnEntry entries[]={{CODE+0,(void (*)(void))h0},{CODE+4,(void (*)(void))h1},{CODE+8,(void (*)(void))h2},{CODE+12,(void (*)(void))h3},{CODE+16,(void (*)(void))h4},{CODE+20,(void (*)(void))h5},{CODE+24,(void (*)(void))h6},{CODE+28,(void (*)(void))h7},{CODE+32,(void (*)(void))h8}};
 static const char *const names[]={"h0","h1","h2","h3","h4","h5","h6","h7","h8"};
 static const Ps1FnTable table={entries,names,9,NULL,0};
-void functest_st1a_func_8010D914(void) {
+void functest_st1a_Stg_actor_update(void) {
     static const u8 modes[]={0,2,255}; static const u8 anims[]={0,1,128,255};
     static const u8 flags[]={0,1,2,4,8,16,32,64,128,255};
     static const u8 byte_copies[]={0,1,0x80,0xFF};
@@ -101,7 +102,7 @@ void functest_st1a_func_8010D914(void) {
             sequence[count++]=FTG_ST1A_DDAC; sequence[count++]=FTG_ST1A_DD24;
             if(draw&2) sequence[count++]=FTG_C8CC;
         }
-        st1a__func_8010D914((StgRec *)(ps1ram+REC)); FT_CHECK(calls==count); snapshot();
+        st1a__Stg_actor_update((StgRec *)(ps1ram+REC)); FT_CHECK(calls==count); snapshot();
     }
     pc_r4_install(NULL); ft_st1a_wrap=0; ft_gen_hook=NULL; ft_st1a_motion_wrap=0; memcpy(ps1ram,saved,sizeof(saved));
 }

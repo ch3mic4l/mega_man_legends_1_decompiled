@@ -1,5 +1,6 @@
-/* DATA-OK: synthetic actor images, handler addresses and scripted results.
- * func_8010D6EC.s saves motion/rotation/animation before pre-step, loads
+/* Test of the MATCHING st09 `Stg_actor_update` (src/ovl/st09/text_8010A13C.c; was func_8010D6EC).
+ * DATA-OK: synthetic actor images, handler addresses and scripted results.
+ * Stg_actor_update.s saves motion/rotation/animation before pre-step, loads
  * handler index after collision, compares both animation bytes after the
  * handler, and loads draw flags after hit. The selected path continues
  * across later mode changes. Every call-time/final record image is checked. */
@@ -11,7 +12,7 @@
 #include "r4.h"
 #include <stdint.h>
 #include <string.h>
-void st09__func_8010D6EC(StgRec *);
+void st09__Stg_actor_update(StgRec *);
 extern u32 D_8011E0B4[];
 #define REC 0x140000u
 #define K_HANDLER 9001
@@ -49,7 +50,7 @@ static long long hook(int kind,long long a,long long b,long long c){
     return 0;
 }
 static void expect(int kind,u8 *record){kinds[needed]=kind;memcpy(snapshots[needed++],record,sizeof(StgRec));call_effects(kind,record);}
-void functest_st09_func_8010D6EC(void){
+void functest_st09_Stg_actor_update(void){
     static const u8 modes[]={0,1,2,255},anims[]={0,127,128,255},flags[]={0,2,255};static const s32 returns[]={0,-1,0x12345678};
     u8 saved[sizeof(StgRec)],initial[sizeof(StgRec)],expected[sizeof(StgRec)];u32 saved_table[2];unsigned m,a,ch,n,f,r,i,e;
     memcpy(saved,ps1ram+REC,sizeof(saved));memcpy(saved_table,D_8011E0B4,sizeof(saved_table));D_8011E0B4[0]=entries[0].addr;D_8011E0B4[1]=entries[1].addr;pc_r4_install(&table);
@@ -65,7 +66,7 @@ void functest_st09_func_8010D6EC(void){
             expect(expected[0xAC]!=expected[0xAD]?FTG_22A8:FTG_2488,expected);expect(FTG_ST09_DB84,expected);expect(FTG_ST09_DAFC,expected);
             if(expected[0]&2)expect(FTG_C8CC,expected);
         }
-        memcpy(ps1ram+REC,initial,sizeof(initial));calls=0;st09__func_8010D6EC((StgRec *)(ps1ram+REC));
+        memcpy(ps1ram+REC,initial,sizeof(initial));calls=0;st09__Stg_actor_update((StgRec *)(ps1ram+REC));
         FT_CHECK(calls==needed);FT_CHECK(memcmp(ps1ram+REC,expected,sizeof(expected))==0);
     }
     ft_gen_hook=NULL;ft_st1a_wrap=0;ft_st09_d6ec_wrap=0;pc_r4_install(NULL);memcpy(D_8011E0B4,saved_table,sizeof(saved_table));memcpy(ps1ram+REC,saved,sizeof(saved));

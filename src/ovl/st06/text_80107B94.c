@@ -143,12 +143,10 @@ void func_80107E8C(StgRec *r) {
 /* Empty: the body does nothing. */
 void func_80107F1C(StgHdlRec *h) {}
 
-/* Step of the player record (state in f0D; called through D_80124954 by f0C like the other StgRec handlers; the record is viewed as PL_WORK for the saved
- * position and rotation). State 0 stores the saved position (0x206, -0x301, 0x90F), mode 0x30, a zero rotation and no bound object (f184), and its 16.16 copy;
- * 1 waits for the scene byte at +9 to be 1; 2 asks for window 0x13 and sets mode 0x32; 3 waits until the window flags are clear, then calls func_8001D648(0x70003)
- * and sets a delay of 10 in f0E; 4 counts that delay down and calls func_8001F158. Each state moves on to the next by counting f0D up. */
+/* Stage the player at (0x206, -0x301, 0x90F) and wait for scene byte 9.
+ * Open message 0x13, then request CD item 0x70003 after dismissal and advance the scene script after 10 ticks. */
 #define PL(r) ((PL_WORK *)(r))
-void func_80107F24(StgRec *player) {
+void St06_step_player_message_13_cue(StgRec *player) {
     u8 *scene = D_800C4C48;
 
     switch (player->f0D) {

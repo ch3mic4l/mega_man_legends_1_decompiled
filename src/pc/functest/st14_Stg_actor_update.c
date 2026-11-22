@@ -1,4 +1,5 @@
-/* DATA-OK: synthetic record and handler table. Asm's mode-2 early exit,
+/* Test of the MATCHING st14 `Stg_actor_update` (src/ovl/st14/text_80108290.c; was func_8010B840).
+ * DATA-OK: synthetic record and handler table. Asm's mode-2 early exit,
  * unsigned dispatch, animation-change branch, and draw bit are covered.
  * Each stub checks the complete record and logs its position in the call order. */
 #include "functest.h"
@@ -10,7 +11,7 @@
 #include "r4.h"
 #include <stdint.h>
 #include <string.h>
-void st14__func_8010B840(StgRec *);
+void st14__Stg_actor_update(StgRec *);
 extern u32 D_80115BEC[];
 #define BASE 0x140000u
 #define SIZE (sizeof(StgRec) + 32)
@@ -51,7 +52,7 @@ static long long record_call(int kind,long long a,long long b,long long c) {
     }
     calls++; return kind==FTG_3648C?collision:0;
 }
-void functest_st14_func_8010B840(void) {
+void functest_st14_Stg_actor_update(void) {
     static const u8 modes[]={0,1,2,255}, indices[]={0,1,255};
     static const s32 hits[]={0,1,-1,0x12345678};
     static const u8 animations[]={0,127,128,255};
@@ -77,7 +78,7 @@ void functest_st14_func_8010B840(void) {
         memcpy(expected+16+0x2C,expected+16+0x14,24);
         memcpy(expected+16+0x5C,expected+16+0x54,8);
         memcpy(expected+16+0x15E,&color,2); expected[16+0xAD]=expected[16+0xAC]; expected[16+0x75]=expected[16+0x74];
-        calls=0; st14__func_8010B840((StgRec *)(ps1ram+BASE+16));
+        calls=0; st14__Stg_actor_update((StgRec *)(ps1ram+BASE+16));
         FT_CHECK(calls==(stopped?1u:draw?7u:6u)); snapshot();
     }
     ft_gen_hook=NULL; ft_hook_st14_B840=NULL; ft_st1a_wrap=0; pc_r4_install(NULL);
