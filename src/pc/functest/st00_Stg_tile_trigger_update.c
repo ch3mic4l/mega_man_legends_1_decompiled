@@ -107,19 +107,19 @@ static Post g_post;
 
 static void apply_post(u8 *r) {
     memcpy(r + 0x00, &g_post.f00, 1);
-    memcpy(r + 0x03, &g_post.f03, 1);
-    memcpy(r + 0x0C, &g_post.f0C, 1);
-    memcpy(r + 0x0D, &g_post.f0D, 1);
-    memcpy(r + 0x30, &g_post.w30, 4);
-    memcpy(r + 0x44, &g_post.w44, 4);
-    memcpy(r + 0x38, &g_post.x, 2);
-    memcpy(r + 0x3A, &g_post.y, 2);
-    memcpy(r + 0x3C, &g_post.z, 2);
+    memcpy(r + 0x03, &g_post.f03, 1); /* PS1-layout */
+    memcpy(r + 0x0C, &g_post.f0C, 1); /* PS1-layout */
+    memcpy(r + 0x0D, &g_post.f0D, 1); /* PS1-layout */
+    memcpy(r + 0x30, &g_post.w30, 4); /* PS1-layout */
+    memcpy(r + 0x44, &g_post.w44, 4); /* PS1-layout */
+    memcpy(r + 0x38, &g_post.x, 2); /* PS1-layout */
+    memcpy(r + 0x3A, &g_post.y, 2); /* PS1-layout */
+    memcpy(r + 0x3C, &g_post.z, 2); /* PS1-layout */
 }
 static void handler(int k, void *rec) {
     h_calls[k]++;
     h_arg[k] = rec;
-    h_f08[k] = ((u8 *)rec)[8];
+    h_f08[k] = ((u8 *)rec)[8]; /* PS1-layout */
     apply_post((u8 *)rec);
 }
 static void h0(void *r) { handler(0, r); }
@@ -159,7 +159,7 @@ static void setup(const Case *c) {
     u8 *r = ps1ram + REC_OFF;
 
     memcpy(r, c->pre, REC_LEN);
-    r[8] = c->f08;
+    r[8] = c->f08; /* PS1-layout */
     for (k = 0; k < IDX_LEN; k++)
         ps1ram[IDX_OFF + k] = sentinel(0x1000 + k);
     for (k = 0; k < FLG_LEN; k++)
@@ -225,26 +225,26 @@ static int model(const Case *c) {
 
     /* the handler: by the byte +8 at entry */
     {
-        u32 e = r[8];
+        u32 e = r[8]; /* PS1-layout */
         cnt.hidx[e]++;
         hfn[(g_wrong == 1 ? (e + 1) : e) & 3](r);
     }
-    if ((s8)r[0xD] == 0xA) {
+    if ((s8)r[0xD] == 0xA) { /* PS1-layout */
         cnt.kind_a++;
-        r[0] &= (u8)(g_wrong == 2 ? 0xFB : 0xFD);
-        idx44 = (s32)rd32(r + 0x44);
-        wr32(ps1ram + IDX_OFF + 12u * (u32)idx44 + (g_wrong == 3 ? 4u : 8u), rd32(r + 0x30));
+        r[0] &= (u8)(g_wrong == 2 ? 0xFB : 0xFD); /* PS1-layout */
+        idx44 = (s32)rd32(r + 0x44); /* PS1-layout */
+        wr32(ps1ram + IDX_OFF + 12u * (u32)idx44 + (g_wrong == 3 ? 4u : 8u), rd32(r + 0x30)); /* PS1-layout */
     }
-    if (((fl[0xC0] & 0x02) != 0) && (s8)r[0xD] == 0x17) {
+    if (((fl[0xC0] & 0x02) != 0) && (s8)r[0xD] == 0x17) { /* PS1-layout */
         cnt.k17_flag++;
-        r[0] &= 0xFD;
-    } else if ((s8)r[0xD] == 0x17) {
+        r[0] &= 0xFD; /* PS1-layout */
+    } else if ((s8)r[0xD] == 0x17) { /* PS1-layout */
         cnt.k17_noflag++;
     }
-    if ((fl[0xF6] & 0x80) != 0) {
+    if ((fl[0xF6] & 0x80) != 0) { /* PS1-layout */
         cnt.fl7b0++;
         if (g_wrong != 9)
-            wr32(r + 0x40, 0x808080u);
+            wr32(r + 0x40, 0x808080u); /* PS1-layout */
         (void)c;
         return 1;
     }
@@ -257,15 +257,15 @@ static int model(const Case *c) {
     sv.vy = 0;
     sv.vz = 0;
     sv.pad = 0;
-    a = (s32)(s8)r[0xC] * 0x400 + (s32)(r[3] << 11) + 0x800;
+    a = (s32)(s8)r[0xC] * 0x400 + (s32)(r[3] << 11) + 0x800; /* PS1-layout */
     RotMatrixY(a, &m);
     ApplyMatrix(&m, &sv, &out);
     {
         s16 px, py, pz;
 
-        memcpy(&px, r + 0x38, 2);
-        memcpy(&py, r + 0x3A, 2);
-        memcpy(&pz, r + 0x3C, 2);
+        memcpy(&px, r + 0x38, 2); /* PS1-layout */
+        memcpy(&py, r + 0x3A, 2); /* PS1-layout */
+        memcpy(&pz, r + 0x3C, 2); /* PS1-layout */
         out.vx += px;
         sv.vx = (s16)out.vx;
         out.vy += py;
@@ -293,8 +293,8 @@ static int model(const Case *c) {
     pc_gte_swc2(27, &m2[2]);
     pc_gte_cmd(RTPS_CMD);
     pc_gte_swc2(14, &sx2);
-    pc_gte_lwc2(0, r + 0x38);
-    pc_gte_lwc2(1, r + 0x3C);
+    pc_gte_lwc2(0, r + 0x38); /* PS1-layout */
+    pc_gte_lwc2(1, r + 0x3C); /* PS1-layout */
     pc_gte_cmd(MVMVA_CMD);
     pc_gte_swc2(25, &m3[0]);
     pc_gte_swc2(26, &m3[1]);
@@ -356,7 +356,7 @@ static int model(const Case *c) {
         color = (color == 0x808080u) ? 0x2404040u : 0x808080u;
     if (g_wrong == 8)
         color = (color & 0x7FFFFFu);
-    wr32(r + 0x40, color);
+    wr32(r + 0x40, color); /* PS1-layout */
     return 1;
 }
 
@@ -544,15 +544,15 @@ static const Row rows[] = {
 };
 
 static void set_post(u8 *r, const Post *p) {
-    memcpy(r + 0x00, &p->f00, 1);
-    memcpy(r + 0x03, &p->f03, 1);
-    memcpy(r + 0x0C, &p->f0C, 1);
-    memcpy(r + 0x0D, &p->f0D, 1);
-    memcpy(r + 0x30, &p->w30, 4);
-    memcpy(r + 0x44, &p->w44, 4);
-    memcpy(r + 0x38, &p->x, 2);
-    memcpy(r + 0x3A, &p->y, 2);
-    memcpy(r + 0x3C, &p->z, 2);
+    r[0x00] = p->f00; /* PS1-layout: byte 0 */
+    memcpy(r + 0x03, &p->f03, 1); /* PS1-layout */
+    memcpy(r + 0x0C, &p->f0C, 1); /* PS1-layout */
+    memcpy(r + 0x0D, &p->f0D, 1); /* PS1-layout */
+    memcpy(r + 0x30, &p->w30, 4); /* PS1-layout */
+    memcpy(r + 0x44, &p->w44, 4); /* PS1-layout */
+    memcpy(r + 0x38, &p->x, 2); /* PS1-layout */
+    memcpy(r + 0x3A, &p->y, 2); /* PS1-layout */
+    memcpy(r + 0x3C, &p->z, 2); /* PS1-layout */
 }
 
 static void row_case(const Row *w, Case *c, Lit *lit) {
