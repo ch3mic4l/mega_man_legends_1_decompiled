@@ -346,13 +346,10 @@ void func_80106120(StgRec *groups, s32 group_index, s32 entry_index) {
     }
 }
 
-/* Spark step on the 0x10-byte entry in sub_words (unused_0 not used), r = rand(). When the byte at +4 is
- * 0, sets it to 1, halfword +6 = 0x40 - (r & 7), byte +5 = 0, halfword +8 = 0x100 - ((r >> 2) &
- * 7), and copies the three halfwords at the address in the word at +0 to +0xA, +0xC, +0xE;
- * returns. Otherwise: byte +5 += 1, signed halfword +6 -= 1, halfword +8 += 3; if the signed
- * halfword +6 is >= 0x35, halfword +0xC += 8 + ((r >> 4) & 3); halfword +0xE += 0x10 + ((r >> 6)
- * & 7); when the signed halfword +6 is 0 the byte at +4 is cleared. */
-void func_801061CC(StgRec *unused_0, s32 *sub_words) {
+/* Starts the mode-zero glow spark at its source position. The live spark grows
+ * by three and fades by one each tick. Y rises early in its life, Z advances
+ * throughout, and expiry restarts the spark. */
+void St17_step_slow_growing_glow_spark(StgRec *unused, s32 *spark_words) {
     u32 random;
     /* NEEDED (formlint plain variants): local phase: u8 -> u32: 1 differing lines. local phase: u8
      * -> s32: 1 differing lines.
@@ -363,7 +360,7 @@ void func_801061CC(StgRec *unused_0, s32 *sub_words) {
     StgSpark *spark;
 
     random = rand();
-    spark = (StgSpark *)sub_words;
+    spark = (StgSpark *)spark_words;
     phase = spark->phase;
     if (phase == 0) {
         spark->phase = phase + 1;
@@ -381,12 +378,10 @@ void func_801061CC(StgRec *unused_0, s32 *sub_words) {
     spark->life--;
     spark->f8 = spark->f8 + 3;
     if (spark->life >= 0x35) {
-        /* NEEDED (formlint plain variants): cast (u16) removed: 3 differing lines.
-         */
+        /* NEEDED: widening the intermediate Y sum changes 3 lines (256 B). */
         *drift_y = (u16)(*drift_y + 8) + ((random >> 4) & 3);
     }
-    /* NEEDED (formlint plain variants): cast (u16) removed: 7 differing lines.
-     */
+    /* NEEDED: widening the intermediate Z sum changes 7 lines (256 B). */
     *drift_z = (u16)(*drift_z + 0x10) + ((random >> 6) & 7);
     if (spark->life == 0) {
         spark->phase = 0;
@@ -526,31 +521,30 @@ void St17_step_retiring_glow_spark(StgRec *owner, s32 *spark_words) {
     }
 }
 
-/* The step of a spark (st17): the first call (phase 0) seeds it from the random word (life 0x40 minus 0..7, a start value for f8
- * and a step of 0) and copies the position of its source object; each later call ages it (life--, step += 2), grows f8 by 4,
- * lets fC drift down by 2 plus a random 0..7 and fE up by 0x18, and resets the phase to 0 when the life runs out. spark: the
- * 0x10-byte spark entry (StgSpark view). unused: the owner record, not read. */
-void func_80106760(StgRec *unused, s32 *spark) {
-    u32 r;
+/* Steps the mode-5 glow spark. It starts at its source position, grows by four
+ * and fades by two per live tick as it descends along Y and advances along Z.
+ * Expiry restarts it. */
+void St17_step_fast_growing_glow_spark(StgRec *unused, s32 *spark_words) {
+    u32 random;
 
-    r = rand();
-    if (((StgSpark *)spark)->phase == 0) {
-        ((StgSpark *)spark)->phase++;
-        ((StgSpark *)spark)->life = 0x40 - (r & 7);
-        ((StgSpark *)spark)->step = 0;
-        ((StgSpark *)spark)->f8 = 0x50 - ((r >> 2) & 0x1F);
-        ((StgSpark *)spark)->fA = PS1_P(StgPos, ((StgSpark *)spark)->src)->x;
-        ((StgSpark *)spark)->fC = PS1_P(StgPos, ((StgSpark *)spark)->src)->y;
-        ((StgSpark *)spark)->fE = PS1_P(StgPos, ((StgSpark *)spark)->src)->z;
+    random = rand();
+    if (((StgSpark *)spark_words)->phase == 0) {
+        ((StgSpark *)spark_words)->phase++;
+        ((StgSpark *)spark_words)->life = 0x40 - (random & 7);
+        ((StgSpark *)spark_words)->step = 0;
+        ((StgSpark *)spark_words)->f8 = 0x50 - ((random >> 2) & 0x1F);
+        ((StgSpark *)spark_words)->fA = PS1_P(StgPos, ((StgSpark *)spark_words)->src)->x;
+        ((StgSpark *)spark_words)->fC = PS1_P(StgPos, ((StgSpark *)spark_words)->src)->y;
+        ((StgSpark *)spark_words)->fE = PS1_P(StgPos, ((StgSpark *)spark_words)->src)->z;
         return;
     }
-    ((StgSpark *)spark)->step = ((StgSpark *)spark)->step + 2;
-    ((StgSpark *)spark)->life--;
-    ((StgSpark *)spark)->f8 = (u16)((StgSpark *)spark)->f8 + 4;
-    ((StgSpark *)spark)->fC = (u16)((StgSpark *)spark)->fC - 2 - ((r >> 4) & 7);
-    ((StgSpark *)spark)->fE = (u16)((StgSpark *)spark)->fE + 0x18;
-    if (((StgSpark *)spark)->life == 0) {
-        ((StgSpark *)spark)->phase = 0;
+    ((StgSpark *)spark_words)->step = ((StgSpark *)spark_words)->step + 2;
+    ((StgSpark *)spark_words)->life--;
+    ((StgSpark *)spark_words)->f8 = (u16)((StgSpark *)spark_words)->f8 + 4;
+    ((StgSpark *)spark_words)->fC = (u16)((StgSpark *)spark_words)->fC - 2 - ((random >> 4) & 7);
+    ((StgSpark *)spark_words)->fE = (u16)((StgSpark *)spark_words)->fE + 0x18;
+    if (((StgSpark *)spark_words)->life == 0) {
+        ((StgSpark *)spark_words)->phase = 0;
     }
 }
 
