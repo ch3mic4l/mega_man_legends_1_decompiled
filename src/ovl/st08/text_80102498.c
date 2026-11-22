@@ -319,13 +319,10 @@ void func_80039820(void);
 void func_80042314(u8 *);
 extern u8 D_800A395C;
 
-/* Per frame: a switch on f05. Case 0 sets mask 0x10 of the player's fBD; when the byte at
- * D_80118514 is nonzero it sets the player's saved position and fix to fixed values and calls
- * func_80031824 on the records at f24 and f28; then sets the saved rotation y to 0x400 and
- * f05++. Case 1 calls Cd_enqueue_2, func_8001DCD0, func_8001DA8C, func_8001E3F0, func_8001E390
- * and func_80042314(player), sets D_800A395C = 1, increments the player's byte at +0xA, calls
- * func_80039820() and sets f00 = 0. */
-void func_80102A24(StgRec *r) {
+/* Row 2 of the painter scene table D_8011330C, after Stg_step_painter_scene: places and turns the player (with D_80118514
+ * set it also moves them and steps the records at f24/f28), then clears flag 0x549 and sets 0x37 (the painter has taken the
+ * Lipstick), starts func_8001E3F0(0x18) and func_8001E390(0x2E8), stops the player and frees the record. */
+void St08_finish_painter_lipstick_scene(StgRec *r) {
     switch (r->f05) {
     case 0:
         ((PL_WORK *)D_800B51B0)->fBD |= 0x10;

@@ -337,15 +337,15 @@ extern u8 D_80118598;
 void Cd_enqueue_4_id(u32);
 void func_80042314(u8 *);
 void func_8005C230(s32);
-u8 func_80110314(u32 *, u32);
-void func_801103A8(StgRec *);
-s32 func_80110434(StgRec *);
+u8 St08_insert_trial_time_rank(u32 *, u32);
+void St08_set_trial_message_value(StgRec *);
+s32 St08_trial_round_over(StgRec *);
 /*
  * Step handler (`obj->f09` is the step, 0..9) of a stage-8 object that walks through a small table indexed by D_800C1C60 (0..3; rows of
  * two words at D_80114230 + 8 * index) and puts up numbered messages (func_80053A08: slot 0 the main line, slots 2 and 3 a pair set
  * up in step 1 and taken down in step 3). Step 0 first line; 1 reset the counter word at +0x48, queue the CD request 0x2001000E and
- * set the pair; 2 run func_80110434 each frame (counter + 1) until it reports done; 3 take the pair down and pick the line by
- * comparing the counter with the row's limit; 4 judge (func_80110314 -> D_80118598, 0xFF when no judgement was made), pick the
+ * set the pair; 2 run St08_trial_round_over each frame (counter + 1) until it reports done; 3 take the pair down and pick the line by
+ * comparing the counter with the row's limit; 4 judge (St08_insert_trial_time_rank -> D_80118598, 0xFF when no judgement was made), pick the
  * reply and advance D_800C1C60 up to 3; 5 reply line, with func_8005C24C(D_80118598 + 0xC) when the judgement is under 3; 6 wait for
  * func_8001A0A8(0) to finish, then either restart at step 0 and advance obj->f08 or call func_80017C30(9); 7 func_8002EE90(0x18, 0x80);
  * 8 Stg_spawn_trial_round_objects, func_801100C0 and func_80017C30(1); 9 wait for D_80098A72 to clear and restart at 0. Every frame ends by handing the
@@ -383,7 +383,7 @@ void Stg_step_timed_trial(StgRec *trial) {
         break;
     case 2:
         /* `& 0xFF` kept: without it 39 differing lines (1192 -> 1188 B) (formlint) */
-        if ((func_80110434(trial) & 0xFF) == 0) {
+        if ((St08_trial_round_over(trial) & 0xFF) == 0) {
             *(u32 *)((u8 *)trial + 0x48) = *(u32 *)((u8 *)trial + 0x48) + 1; /* PS1-layout */
         } else {
             trial->f09 = trial->f09 + 1;
@@ -420,21 +420,21 @@ void Stg_step_timed_trial(StgRec *trial) {
                         func_80053A08(0, 0x12);
                         func_8001DA8C(0x315);
                     } else {
-                        func_801103A8(trial);
+                        St08_set_trial_message_value(trial);
                         func_80053A08(0, 0x11);
                     }
                     func_8001A008(0x23, 1, 0);
                     D_80118598 = 0xFF;
                 } else {
-                    verdict = func_80110314(PS1_P(u32, PS1_A(round_ptr) - 12), *(u32 *)((u8 *)trial + 0x48)); /* PS1-layout */
+                    verdict = St08_insert_trial_time_rank(PS1_P(u32, PS1_A(round_ptr) - 12), *(u32 *)((u8 *)trial + 0x48)); /* PS1-layout */
                     D_80118598 = verdict;
                     if (verdict == 0) {
-                        func_801103A8(trial);
+                        St08_set_trial_message_value(trial);
                         func_80053A08(0, 0x13);
                         func_8001A008(0x24, 1, 0);
                         func_8001A050(0x16E, (StgPos *)D_800B51C4);
                     } else {
-                        func_801103A8(trial);
+                        St08_set_trial_message_value(trial);
                         func_80053A08(0, 0x11);
                         func_8001A008(0x23, 1, 0);
                     }
@@ -493,13 +493,11 @@ void Stg_step_timed_trial(StgRec *trial) {
 extern u8 D_800C356E;
 extern u8 D_800C356F;
 
-/*
- * Step handler (`obj->f09` is the step) of a stage-8 cut: step 0 puts up message 0x15; step 1 waits for the D_80098A58 bit 0x08000000
- * to clear, then fills the camera request block at D_800C3560..D_800C3571 (state 1, position (-0xBE, -0x41, 0x296), yaw 0x800,
- * mode 2); step 2 waits for that request to reach state 2, then advances it, calls func_80042314 on the player, sets D_800AD146 to
- * 0x7F and hands the object to func_80031A4C.
+/* Row 2 of the timed-trial step table D_80114394, after Stg_step_timed_trial: puts up message 0x15, then (with the
+ * D_80098A58 bit 0x08000000 clear) requests stage 8 entry 2 at (-0xBE, -0x41, 0x296), angle 0x800, through the Stg_req
+ * record; once that request reaches state 2 it advances it, stops the player, sets D_800AD146 to 0x7F and frees the object.
  */
-void func_80110A54(StgRec *obj) {
+void St08_step_trial_exit_request(StgRec *obj) {
     switch (obj->f09) {
     case 0:
         func_80053A08(0, 0x15);

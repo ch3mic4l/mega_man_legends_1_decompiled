@@ -2908,8 +2908,10 @@ typedef struct {
 } JudgeSlot;
 PS1_LAYOUT(JudgeSlot, 0x10);
 
-/* slots is a table of three slots, each a key and four values. Finds the first slot i with key >= newkey; moves slots i..1 down to i+1..2 (key and the four values), sets tab[i].key = newkey and returns i. Returns 3 when no slot matches. The values of slot i are left as they were. */
-u8 func_80110314(u32 *slots, u32 newkey) {
+/* Called by Stg_step_timed_trial with the trial time: inserts newkey into the three-slot best-times table (a key and four
+ * values per slot, ascending) before the first slot whose key is >= it, shifting the later slots down, and returns that
+ * rank (0..2), or 3 when it beats none. The inserted slot's four values are left as they were. */
+u8 St08_insert_trial_time_rank(u32 *slots, u32 newkey) {
     s32 i;
     s32 j;
     s32 k;
@@ -2935,8 +2937,9 @@ extern s32 D_8011422C[]; /* 8-byte entries, extent unknown */
 extern s32 D_80114244;
 extern s32 D_80114248;
 
-/* When the word at D_800C1C60 is 3: q = (D_80114248 - (the word at +0x48 with its low two bits cleared)) / 15 (unsigned); func_8005C224(D_80114244 + q * q). Otherwise func_8005C224(D_8011422C[word * 2]). */
-void func_801103A8(StgRec *r) {
+/* The number the trial result message prints (func_8005C224), set by Stg_step_timed_trial: in round 3 it is D_80114244
+ * plus the square of (D_80114248 - the trial time at +0x48) / 15, in the other rounds the round's D_8011422C entry. */
+void St08_set_trial_message_value(StgRec *r) {
     u32 q;
 
     if ((*(s32 *)D_800C1C60) == 3) {
@@ -2949,9 +2952,9 @@ void func_801103A8(StgRec *r) {
 
 extern s32 D_80114230[]; /* the second word of the 8-byte entries of D_8011422C */
 
-/* Returns 1 when the u32 at +0x48 is >= the D_8011422C entry of the round counter. Otherwise returns 0 if one of the 0x20 records at
- * D_8009CF88 (stride 0x10C) has f00 set, f02 == 0x26 and f0C set, else 1. */
-s32 func_80110434(StgRec *r) {
+/* Polled by Stg_step_timed_trial: the round is over (returns 1) when the trial time at +0x48 reaches the round's limit
+ * D_80114230, or when no live type-0x26 target is left among the 0x20 actors at D_8009CF88 (f00, f02, f0C); else 0. */
+s32 St08_trial_round_over(StgRec *r) {
     s32 i;
     StgRec *it;
 
