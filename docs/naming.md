@@ -6217,3 +6217,6 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st05 0x80120D34` | `Stg_track_actor_step` (was `func_80120D34`) | func | m7-stgpair4 r1: behaviour: slot 1 of st05 D_80132124: runs D_80132134[f09] (`Stg_track_actor_select_cell`, `Stg_track_actor_move`, `Stg_track_actor_turn_corner`), Map_ground_height, the tilt with step 0x100, RotMatrixYXZ, func_80051B68 |
 | `st06 0x8011C478` | `Stg_track_actor_step` (was `func_8011C478`) | func | m7-stgpair4 r1: as the st05 row (identical 320 B asm) |
 | `st08 0x801099DC` | `Stg_track_actor_step` (was `func_801099DC`) | func | m7-stgpair4 r1: as the st05 row (identical 320 B asm) |
+| `st05 0x80120F50` | `Stg_track_actor_turn_corner` (was `func_80120F50`) | func | m7-stgpair4 r1: behaviour: f09 step 2 of st05 D_80132134 (after `Stg_track_actor_move` sets f09 = 2): fDE past 0x400 sets f56 = (fD8 << 10) +- 0x400 by the cell byte +2 mask 0x10, pos on the cell edge, `Stg_cell_select_next`, f09 = 1 |
+| `st06 0x8011C694` | `Stg_track_actor_turn_corner` (was `func_8011C694`) | func | m7-stgpair4 r1: as the st05 row (identical 508 B asm) |
+| `st08 0x80109BF8` | `Stg_track_actor_turn_corner` (was `func_80109BF8`) | func | m7-stgpair4 r1: as the st05 row (identical 508 B asm) |

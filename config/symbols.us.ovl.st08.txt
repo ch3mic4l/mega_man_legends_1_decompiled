@@ -170,3 +170,4 @@ St08_init_react_or_slide_actor = 0x80105C2C; // type:func
 St08_init_trial_thrown_object = 0x8010C670; // type:func
 Stg_track_actor_init = 0x8010974C; // type:func
 Stg_track_actor_step = 0x801099DC; // type:func
+Stg_track_actor_turn_corner = 0x80109BF8; // type:func

@@ -317,3 +317,4 @@ St05_spawn_intro_actor_on_cue = 0x801036C8; // type:func
 St05_spawn_tron_talk_point_and_paprika = 0x801016F0; // type:func
 Stg_track_actor_init = 0x80120AA4; // type:func
 Stg_track_actor_step = 0x80120D34; // type:func
+Stg_track_actor_turn_corner = 0x80120F50; // type:func

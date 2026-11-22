@@ -2427,10 +2427,10 @@ typedef struct {
 } StgSubCCCell;
 PS1_LAYOUT(StgSubCCCell, 0x1C);
 
-/* Advances a cell-edge turn, switching to state 1 when the blend passes 0x400.
- * Updates the heading, position and fixed-point coordinates, then clears the turn flag.
- * The dispatch table's second argument is unused. */
-void func_8011C694(StgRec *rec, u32 dispatch_arg) {
+/* Track actor step 2: advances the blend fDE by (f44 * 3) >> 5 and places the record on the track (Stg_track_place_record); once it
+ * passes 0x400 the actor turns a quarter (left or right by cell flag 0x10), is put on the next cell's edge, takes the next cell
+ * (Stg_cell_select_next) and goes back to step 1. */
+void Stg_track_actor_turn_corner(StgRec *rec, u32 dispatch_arg) {
     s8 side; /* asm sign-extends with sll/sra 24; widening gives 23 differing lines, 496 / 508 B */
     u32 direction;
     StgSubCCCell *cell = (StgSubCCCell *)((u8 *)rec + 0xCC); /* PS1-layout */

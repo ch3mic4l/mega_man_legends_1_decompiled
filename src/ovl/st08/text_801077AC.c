@@ -1490,7 +1490,7 @@ void func_80109B7C(StgRec *r, u32 unused) {
     Stg_track_place_record(r);
 }
 
-/* The sub-record at 0xCC as func_80109BF8 sees it (PS1-layout: offsets from 0xCC, with the StgRec offsets the same bytes have). */
+/* The sub-record at 0xCC as Stg_track_actor_turn_corner sees it (PS1-layout: offsets from 0xCC, with the StgRec offsets the same bytes have). */
 typedef struct {
     u32 tbl;        /* 0x00 (fCC), address of the cell table (PS1_P) */
     u8 pad04[0x8];
@@ -1508,9 +1508,12 @@ PS1_LAYOUT(StgSubCCCell, 0x1C);
 
 /* Moves a record along its cell track: advances f56/fDE by speed; once fDE passes
    0x400 it steps to the next cell (sets pos, f1C, f24, f09 = 1), else calls Stg_track_place_record. */
-void func_80109BF8(StgRec *rec, u32 unused) {
+/* Track actor step 2: advances the blend fDE by (f44 * 3) >> 5 and places the record on the track (Stg_track_place_record); once it
+ * passes 0x400 the actor turns a quarter (left or right by cell flag 0x10), is put on the next cell's edge, takes the next cell
+ * (Stg_cell_select_next) and goes back to step 1. */
+void Stg_track_actor_turn_corner(StgRec *rec, u32 unused) {
     s8 side;
-    u32 cdir;
+    u32 cell_dir;
     StgSubCCCell *cell = (StgSubCCCell *)((u8 *)rec + 0xCC); /* PS1-layout */
 
     Stg_route_update_speed((u8 *)rec);
@@ -1527,14 +1530,14 @@ void func_80109BF8(StgRec *rec, u32 unused) {
         }
         rec->pos.x = cell->f16;
         rec->pos.z = cell->f18;
-        cdir = cell->dir;
-        if (cdir == 0) {
+        cell_dir = cell->dir;
+        if (cell_dir == 0) {
             rec->pos.x -= side * cell->f12; /* cell->f12 is reread 4x: a local differs in 46 lines (508 -> 476 B) */
             rec->pos.z -= 0x200;
-        } else if (cdir == 1) {
+        } else if (cell_dir == 1) {
             rec->pos.x -= 0x200;
             rec->pos.z += side * cell->f12;
-        } else if (cdir == 2) {
+        } else if (cell_dir == 2) {
             rec->pos.x += side * cell->f12;
             rec->pos.z += 0x200;
         } else {

@@ -4225,11 +4225,12 @@ typedef struct {
 } StgSubCCCell;
 PS1_LAYOUT(StgSubCCCell, 0x1C);
 
-/* Steps the record along the cell it is leaving: once fDE (the blend, f44 * 3 / 32 a frame) passes 0x400 it turns f56 a quarter,
- * puts pos on the next cell edge (offset by side * f12 along the cell, 0x200 across it) and sets f09 = 1; before that it only calls Stg_track_place_record. */
-void func_80120F50(StgRec *rec) {
+/* Track actor step 2: advances the blend fDE by (f44 * 3) >> 5 and places the record on the track (Stg_track_place_record); once it
+ * passes 0x400 the actor turns a quarter (left or right by cell flag 0x10), is put on the next cell's edge, takes the next cell
+ * (Stg_cell_select_next) and goes back to step 1. */
+void Stg_track_actor_turn_corner(StgRec *rec) {
     s8 side;
-    u32 cdir;
+    u32 cell_dir;
     StgSubCCCell *cell = (StgSubCCCell *)((u8 *)rec + 0xCC); /* PS1-layout */
 
     Stg_route_update_speed((u8 *)rec);
@@ -4246,15 +4247,15 @@ void func_80120F50(StgRec *rec) {
         }
         rec->pos.x = cell->f16;
         rec->pos.z = cell->f18;
-        cdir = cell->dir;
+        cell_dir = cell->dir;
         /* f12 read in each arm: cached in a local it is 46 differing lines, 476 B against 508 */
-        if (cdir == 0) {
+        if (cell_dir == 0) {
             rec->pos.x -= side * cell->f12;
             rec->pos.z -= 0x200;
-        } else if (cdir == 1) {
+        } else if (cell_dir == 1) {
             rec->pos.x -= 0x200;
             rec->pos.z += side * cell->f12;
-        } else if (cdir == 2) {
+        } else if (cell_dir == 2) {
             rec->pos.x += side * cell->f12;
             rec->pos.z += 0x200;
         } else {
