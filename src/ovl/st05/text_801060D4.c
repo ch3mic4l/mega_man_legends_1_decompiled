@@ -1337,6 +1337,7 @@ void Stg_roamer_step(StgRec *obj) {
     if (obj->sub.flags & 4) {
         Stg_roamer_check_hit(obj);
     }
+    /* NEEDED (formlint): reread `obj->f09` x2 cached in a new local of the field's own type: 34 differing lines, size 620 -> 616 B. */
     PS1_FN(StgFn, D_80130A50[obj->f09])(obj);
     if (obj->sub.flags & 1) {
         switch (obj->f09) {
@@ -1346,6 +1347,7 @@ void Stg_roamer_step(StgRec *obj) {
         case 5:
         case 6:
         case 7:
+            /* NEEDED (formlint): reread `obj->f03` x3 cached in a new local of the field's own type: 35 differing lines, size 620 -> 612 B. */
             if (obj->f03 < 2 && obj->f0C == 0) {
                 obj->f09 = 3;
             } else {
@@ -1388,6 +1390,7 @@ void Stg_roamer_step(StgRec *obj) {
         sub->flags &= 0xFFFE;
     }
     if (obj->f0C != 0) {
+        /* NEEDED (formlint): reread `sub->u38.link` x6 cached in a new local of the field's own type: 27 differing lines, size 620 -> 576 B. */
         PS1_P(StgRec, sub->u38.link)->pos.x = obj->pos.x;
         PS1_P(StgRec, sub->u38.link)->pos.y = (u16)obj->pos.y - 0x64;
         PS1_P(StgRec, sub->u38.link)->pos.z = obj->pos.z;
