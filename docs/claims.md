@@ -1428,6 +1428,8 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle11 r1: st17 `text_8010C36C.c` 80113894 effect initializer and its dispatch references | in progress |
 | lane4 | m7-stgsingle11 r1: st17 `text_8010C36C.c` screen-flash draw helper 80114250 and its call | in progress |
 | lane4 | m7-stgsingle11 r1: st17 `text_80119474.c` scene-controller steps 8011A2FC and 8011A44C | in progress |
+| lane4 | m7-stgsingle11 r1: st14 `text_8010CB98.c` 8010F4F4 and 8010F9F8 boss exit steps and 80111C7C shadow callback | in progress |
+| lane4 | m7-stgsingle11 r1: st19 `text.c` contact callback 80104F34 under D_80117A00[2] and its distance-effect declaration | in progress |
 
 ## Coordination point: `game_80037534.c`
 
