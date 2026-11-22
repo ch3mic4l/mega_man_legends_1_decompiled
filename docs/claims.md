@@ -1745,6 +1745,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle18 r1: st04 text.c Apple Market spawn-list area handlers 80100A14, 80100A58, 80100A9C, 80100B84, 801015CC, 80101610, 80101654, 80101698, 8010177C, 801017C0, 80101804, 80101848, 801018E8, 8010192C, 80101970, 801019B4 and 801019F8 (with their declarations in other st04 files) and their scoped symbol rows | in progress |
 | farmhits (lane1) | m7-stgsingle18 r1: area spawn-list handlers st03 text.c 80101418, 8010145C, 801014A0, 80101528 and st05 text_801060D4.c 80107010, 801070D0 (with their declarations in other st03/st05 files) and their scoped symbol rows | in progress |
 | farmhits (lane1) | m7-stgsingle18 r1: area handlers st03 text.c 8010093C and st04 text.c 8010188C, 80101AC4 (with their declarations in other st03/st04 files) and their scoped symbol rows | in progress |
+| farmhits (lane1) | m7-stgsingle18 r1: st0c text.c 801012D4 flag-table area handler and its scoped symbol row | in progress |
 
 ## Coordination point: `game_80037534.c`
 
