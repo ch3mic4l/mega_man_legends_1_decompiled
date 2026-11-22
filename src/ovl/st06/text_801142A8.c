@@ -619,19 +619,19 @@ void func_801155C8(StgRec *h) {
     func_80032488(rec_ptr);
 }
 
-/* Calls func_8002FEA4(r, f44, 0, 0), subtracts f46 << 12 from f20 and sets pos.y = f20 >> 16, then f44 += f4C, f46 += f4E, f48 += f50
- * and calls func_80032488(r). */
-void func_801155E8(StgRec *r) {
-    s32 t;
+/* Move the actor along its heading and update its height.
+ * Integrate the three speed components and advance animation. */
+void St06_step_actor_forward_motion(StgRec *actor) {
+    s32 fixed_y;
 
-    func_8002FEA4((u8 *)r, r->f44, 0, 0);
-    t = (s32)r->f20 - ((u32)r->f46 << 12);
-    r->f20 = t;
-    r->pos.y = t >> 16;
-    r->f44 = r->f44 + r->f4C;
-    r->f46 = r->f46 + r->f4E;
-    r->f48 = r->f48 + r->f50;
-    func_80032488(r);
+    func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
+    fixed_y = (s32)actor->f20 - ((u32)actor->f46 << 12);
+    actor->f20 = fixed_y;
+    actor->pos.y = fixed_y >> 16;
+    actor->f44 = actor->f44 + actor->f4C;
+    actor->f46 = actor->f46 + actor->f4E;
+    actor->f48 = actor->f48 + actor->f50;
+    func_80032488(actor);
 }
 
 /* Sets f4C = -0x40 and f08 = 4, then calls func_80032488(r). */

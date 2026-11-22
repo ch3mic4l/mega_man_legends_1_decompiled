@@ -200,3 +200,4 @@ St06_select_city_hall_contribution_dialogue = 0x8010E34C; // type:func
 St06_step_city_hall_linked_actor_modes = 0x80103280; // type:func
 St06_step_bouncing_actor = 0x80115078; // type:func
 St06_init_bouncing_actor = 0x80115128; // type:func
+St06_step_actor_forward_motion = 0x801155E8; // type:func
