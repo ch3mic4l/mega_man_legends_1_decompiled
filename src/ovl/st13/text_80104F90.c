@@ -6300,12 +6300,12 @@ void func_801102D4(StgRec *r) {
     }
 }
 
-/* When fA7 < 0: f08 = 2, f09 = 0, mask 0x02 cleared in sub.flags. */
-void func_801103DC(StgRec *r) {
-    if (r->fA7 < 0) {
-        r->f08 = 2;
-        r->f09 = 0;
-        r->sub.flags &= 0xFFFD;
+/* Mode 6 step 3: on the animation's end goes to mode 2 (the shot sequence), sub flag 2 cleared. */
+void Stg_ground_obj_mode6_end(StgRec *rec) {
+    if (rec->fA7 < 0) {
+        rec->f08 = 2;
+        rec->f09 = 0;
+        rec->sub.flags &= 0xFFFD;
     }
 }
 

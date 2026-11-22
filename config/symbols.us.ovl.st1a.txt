@@ -349,3 +349,4 @@ Stg_ground_obj_mode3_count_down = 0x8010F0D8; // type:func
 Stg_ground_obj_mode3_start = 0x8010F0A4; // type:func
 Stg_ground_obj_mode7_release = 0x8010FADC; // type:func
 Stg_ground_obj_mode3_end = 0x8010F11C; // type:func
+Stg_ground_obj_mode6_end = 0x8010FAB0; // type:func
