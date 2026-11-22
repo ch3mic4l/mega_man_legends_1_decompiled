@@ -4152,13 +4152,13 @@ extern u32 D_80132134[];
  * rebuilds the rotation matrix at +0x8C and queues the hit test (func_80051B68). */
 void Stg_track_actor_step(StgRec *rec) {
     u8 *bytes = (u8 *)rec; /* PS1-layout */
-    StgMove *mv = (StgMove *)bytes; /* PS1-layout */
+    StgMove *motion = (StgMove *)bytes; /* PS1-layout */
     VECTOR scale;
     MATRIX *mtx;
 
-    mv->pos2 = mv->pos;
-    mv->fix2 = mv->fix;
-    mv->rot2 = mv->rot;
+    motion->pos2 = motion->pos;
+    motion->fix2 = motion->fix;
+    motion->rot2 = motion->rot;
     rec->f58 = 0;
     rec->f54 = 0;
     PS1_FN(StgFn, D_80132134[rec->f09])(rec);

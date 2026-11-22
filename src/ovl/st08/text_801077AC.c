@@ -1373,7 +1373,7 @@ void Stg_track_actor_tilt_to_ground(StgRec *, s32);
  * builds its 0x200-scaled rotation matrix at +0x8C, then f09 = 0 and the next f08 state (Stg_track_actor_step). */
 void Stg_track_actor_init(StgRec *rec) {
     VECTOR scale;
-    MATRIX *m;
+    MATRIX *matrix;
     u32 quarter;
 
     /* f0C is reread for each table: caching it in a local changes 17 lines and shrinks the function from 656 to 644 bytes */
@@ -1405,14 +1405,14 @@ void Stg_track_actor_init(StgRec *rec) {
     rec->f78 = 0;
     ((StgMove *)rec)->pos.y = Map_ground_height((s16 *)((u8 *)rec + 0x14)); /* PS1-layout */
     Stg_track_actor_tilt_to_ground(rec, 0x100);
-    m = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
+    matrix = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
     ((StgMove *)rec)->fix.y = (s32)((u32)((StgMove *)rec)->pos.y << 16);
     *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
-    RotMatrix((SVECTOR *)((u8 *)rec + 0x54), m); /* PS1-layout */
+    RotMatrix((SVECTOR *)((u8 *)rec + 0x54), matrix); /* PS1-layout */
     scale.vx = 0x200;
     scale.vy = 0x200;
     scale.vz = 0x200;
-    ScaleMatrix(m, &scale);
+    ScaleMatrix(matrix, &scale);
     rec->f03 = ST06_ENT(rec)[4];
     rec->fB4 = 0x808080;
     func_8002F9C4((u8 *)rec, &rec->f03);
@@ -1429,8 +1429,8 @@ extern u32 D_80113FD4[];
  * rebuilds the rotation matrix at +0x8C and queues the hit test (func_80051B68). */
 void Stg_track_actor_step(StgRec *rec) {
     VECTOR scale;
-    MATRIX *m;
-    u32 v;
+    MATRIX *matrix;
+    u32 step_arg;
     s32 fx;
     s32 fy;
     s32 fz;
@@ -1440,25 +1440,25 @@ void Stg_track_actor_step(StgRec *rec) {
     fx = ((StgMove *)rec)->fix.x;
     fy = ((StgMove *)rec)->fix.y;
     fz = ((StgMove *)rec)->fix.z;
-    v = rec->f28;
+    step_arg = rec->f28;
     ((StgMove *)rec)->fix2.x = fx;
     ((StgMove *)rec)->fix2.y = fy;
     ((StgMove *)rec)->fix2.z = fz;
-    rec->f40 = v;
+    rec->f40 = step_arg;
     *(Bytes8 *)((u8 *)rec + 0x5C) = *(Bytes8 *)((u8 *)rec + 0x54);
     rec->f58 = 0;
     rec->f54 = 0;
-    PS1_FN(StgFnPA, D_80113FD4[rec->f09])(rec, v);
+    PS1_FN(StgFnPA, D_80113FD4[rec->f09])(rec, step_arg);
     ((StgMove *)rec)->pos.y = Map_ground_height((s16 *)&((StgMove *)rec)->pos);
     Stg_track_actor_tilt_to_ground(rec, 0x100);
-    m = (MATRIX *)((u8 *)rec + 0x8C);
+    matrix = (MATRIX *)((u8 *)rec + 0x8C);
     ((StgMove *)rec)->fix.y = (s32)((u32)((StgMove *)rec)->pos.y << 16);
     *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)((u8 *)rec + 0x14);
-    RotMatrixYXZ((SVECTOR *)((u8 *)rec + 0x54), m);
+    RotMatrixYXZ((SVECTOR *)((u8 *)rec + 0x54), matrix);
     scale.vx = 0x200;
     scale.vy = 0x200;
     scale.vz = 0x200;
-    ScaleMatrix(m, &scale);
+    ScaleMatrix(matrix, &scale);
     func_80051B68((u8 *)rec, 1, -1, 0x01000008U);
 }
 
