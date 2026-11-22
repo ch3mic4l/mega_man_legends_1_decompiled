@@ -228,3 +228,4 @@ St05_init_actor_at_floor = 0x80124E88; // type:func
 St05_init_actor_at_player_position = 0x80125400; // type:func
 St05_step_actor_animated_advance = 0x8011FC88; // type:func
 St05_step_actor_timed_release_gate = 0x80115B98; // type:func
+St05_step_actor_hop_with_sound = 0x80117CFC; // type:func

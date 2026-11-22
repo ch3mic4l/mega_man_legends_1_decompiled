@@ -919,37 +919,35 @@ call_sound:
     }
 }
 
-/* func_80032488(rec); f0E++; f46 += f4E; pos.y += f46. When (s8)f0E is 8: func_8001A050(0x171,
- * &pos). When (s8)f0E equals D_80131894[f0D * 2]: f0D = 0, f0E = 0, func_800322A8 with the word
- * four bytes before D_80131894, f08--. Then when (s8)f0E is 3: f46 = -0x24, f4E = 8; else when
- * it is 11: f46 = 0, f4E = 0, pos.y = func_80048E6C(rec). */
-void func_80117CFC(StgRec *obj) {
-    func_80032488(obj);
-    obj->f0E = obj->f0E + 1;
-    /* NEEDED (formlint): reread `obj->f46` x2 cached in a new local of the field's own type: 7 differing lines. */
-    obj->f46 = obj->f46 + obj->f4E;
+/* Steps the actor hop and plays its frame-8 cue. The floor query
+ * settles the actor at frame 11. The variant sets the return frame. */
+void St05_step_actor_hop_with_sound(StgRec *actor) {
+    func_80032488(actor);
+    actor->f0E = actor->f0E + 1;
+    /* NEEDED (formlint): reread `actor->f46` x2 cached in a new local of the field's own type: 7 differing lines. */
+    actor->f46 = actor->f46 + actor->f4E;
     /* f46 is reread, not cached in a local: the local changes 7 lines (the f46 store comes earlier) */
-    obj->pos.y = obj->pos.y + obj->f46;
+    actor->pos.y = actor->pos.y + actor->f46;
     /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-    if ((s8)obj->f0E == 8) {
-        func_8001A050(0x171, &obj->pos);
+    if ((s8)actor->f0E == 8) {
+        func_8001A050(0x171, &actor->pos);
     }
     /* NEEDED (formlint): cast `(s8)` removed (expression): 5 differing lines, size 256 -> 252 B. */
-    if ((s8)obj->f0E == D_80131894[obj->f0D * 2]) {
-        obj->f0D = 0;
-        obj->f0E = 0;
-        func_800322A8((u8 *)obj, *PS1_P(s32, PS1_A(D_80131894) + (obj->f0D * 2 - 1) * 4) /* PS1-layout: f0D is 0 here, so this is the word before the table */, 0);
-        obj->f08 = obj->f08 - 1;
+    if ((s8)actor->f0E == D_80131894[actor->f0D * 2]) {
+        actor->f0D = 0;
+        actor->f0E = 0;
+        func_800322A8((u8 *)actor, *PS1_P(s32, PS1_A(D_80131894) + (actor->f0D * 2 - 1) * 4) /* PS1-layout: f0D is 0 here, so this is the word before the table */, 0);
+        actor->f08 = actor->f08 - 1;
     }
     /* NEEDED (formlint): cast `(s8)` removed (expression): 11 differing lines, size 256 -> 264 B. */
-    if ((s8)obj->f0E == 3) {
-        obj->f46 = -0x24;
-        obj->f4E = 8;
+    if ((s8)actor->f0E == 3) {
+        actor->f46 = -0x24;
+        actor->f4E = 8;
     /* NEEDED (formlint): cast `(s8)` removed (expression): 11 differing lines, size 256 -> 264 B. */
-    } else if ((s8)obj->f0E == 11) {
-        obj->f46 = 0;
-        obj->f4E = 0;
-        obj->pos.y = func_80048E6C((u8 *)obj);
+    } else if ((s8)actor->f0E == 11) {
+        actor->f46 = 0;
+        actor->f4E = 0;
+        actor->pos.y = func_80048E6C((u8 *)actor);
     }
 }
 
