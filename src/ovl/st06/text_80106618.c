@@ -124,46 +124,38 @@ void func_8010687C(StgHdlRec *h) {
     }
 }
 
-/* Switch on the step byte f04 (+0x04). 0: when func_80042238(Player_work) is non-zero calls func_801067CC and
- * func_8001EC0C and steps. 1, 2: step. 3: steps if the first byte of the fA4 (+0xA4) table is 0xFF; jumps to step 10 if
- * func_8001DE84() is non-zero; falls into 4. 4: runs func_8010687C, func_80106720(Player_work), func_8001EC0C and
- * func_8001F070; if still at step 4 moves to 0xB. 10: func_80053AA4(0), Cd_enqueue_2(0, 1, 0), D_800A395C = 1,
- * func_80039820, func_8001DA8C(0x52B), step. 11: func_80042314(Player_work), D_800A395C = 1, Camera_reset_behind_player, D_800989FD = 1,
- * clears byte 0, func_8001E3F0(0x16), Game_advance_pending_chapter. */
-/* Switch on the step byte f04 (+0x04). 0: when func_80042238(Player_work) is non-zero calls func_801067CC and
- * func_8001EC0C and steps. 1, 2: step. 3: steps if the first byte of the fA4 (+0xA4) table is 0xFF; jumps to step 10 if
- * func_8001DE84() is non-zero; falls into 4. 4: runs func_8010687C, func_80106720(Player_work), func_8001EC0C and
- * func_8001F070; if still at step 4 moves to 0xB. 10: func_80053AA4(0), Cd_enqueue_2(0, 1, 0), D_800A395C = 1,
- * func_80039820, func_8001DA8C(0x52B), step. 11: func_80042314(Player_work), D_800A395C = 1, Camera_reset_behind_player, D_800989FD = 1,
- * clears byte 0, func_8001E3F0(0x16), Game_advance_pending_chapter. */
-void func_801068BC(StgHdlRec *h) {
-    switch (h->pad0[4]) {
+/* Scene mode 0x1A (main D_80089024[0x1A]), the City Hall license scene, stepped by the scene record's step byte +4.
+ * Waits for func_80042238 on the player, sets the scene up (func_801067CC), then runs the script rows and the player's script
+ * until the rows end (to step 11) or func_8001DE84 reports input (step 10: stops message 0, queues Cd_enqueue_2, sets flag
+ * 0x52B). Step 11 restores the player and camera and calls Game_advance_pending_chapter (chapter 1 -> 2). */
+void St06_step_license_scene(StgHdlRec *scene) {
+    switch (scene->pad0[4]) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
-            func_801067CC(h);
+            func_801067CC(scene);
             func_8001EC0C();
-            h->pad0[4] += 1;
+            scene->pad0[4] += 1;
         }
         break;
     case 1:
     case 2:
-        h->pad0[4] += 1;
+        scene->pad0[4] += 1;
         break;
     case 3:
-        if (*PS1_P(u8, h->fA4) == 0xFF) {
-            h->pad0[4] += 1;
+        if (*PS1_P(u8, scene->fA4) == 0xFF) {
+            scene->pad0[4] += 1;
         }
         if (func_8001DE84() != 0) {
-            h->pad0[4] = 0xA;
+            scene->pad0[4] = 0xA;
         }
         /* fallthrough */
     case 4:
-        func_8010687C(h);
+        func_8010687C(scene);
         func_80106720(D_800B51B0);
         func_8001EC0C();
         func_8001F070();
-        if (h->pad0[4] == 4) {
-            h->pad0[4] = 0xB;
+        if (scene->pad0[4] == 4) {
+            scene->pad0[4] = 0xB;
         }
         break;
     case 10:
@@ -172,14 +164,14 @@ void func_801068BC(StgHdlRec *h) {
         D_800A395C = 1;
         func_80039820();
         func_8001DA8C(0x52BU);
-        h->pad0[4] += 1;
+        scene->pad0[4] += 1;
         break;
     case 11:
         func_80042314(D_800B51B0);
         D_800A395C = 1;
         Camera_reset_behind_player();
         D_800989FD = 1;
-        h->pad0[0] = 0;
+        scene->pad0[0] = 0;
         func_8001E3F0(0x16);
         Game_advance_pending_chapter();
         break;
