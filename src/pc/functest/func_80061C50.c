@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM placements, halfwords and words derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Start_buster_bar_draw` (src/main/game_8005ECE0.c, 444 bytes, a START-DOWN cell draw, m7-userpath39): Start_buster_bar_draw(x, y, value, flag). The asm is Start_buster_bar_draw.s of the
+/* Equivalence test of the FUNCTIONAL `func_80061C50` (src/main/game_8005ECE0.c, 444 bytes, a START-DOWN cell draw, m7-userpath39): func_80061C50(x, y, value, flag). The asm is func_80061C50.s of the
  * matching build's split (the stack store of s0 below the stack pointer is no data of the game and not modelled). In its order, with p = the word at scratchpad +0x70:
  *
  *   - quad 1 at p (a POLY_FT4, 0x28 bytes): [p] = 0x09000000 | ((p + 0x28) & 0xFFFFFF), [p+4] = 0x2C808080, x0 = x2 = x, x1 = x3 = x + value, y0 = y1 = y, y2 = y3 = y + 8 (all halfwords: the low
@@ -13,7 +13,7 @@
  * scratchpad compared; the table word apart, on the last tag, the first tag, the second tag), the flawed models, each rejected at least three times. */
 #include "cellquad.h"
 
-_Static_assert(FT_SAME_TYPE(Start_buster_bar_draw, void(s32, s32, s32, s32)), "Start_buster_bar_draw vs the cell draw's signature");
+_Static_assert(FT_SAME_TYPE(func_80061C50, void(s32, s32, s32, s32)), "func_80061C50 vs the cell draw's signature");
 
 #define S 0x00130000u
 #define DB 0x001E0000u
@@ -115,7 +115,7 @@ static void model(const CqCase *c, int flaw, unsigned *cls) {
 }
 
 static void call(const CqCase *c) {
-    Start_buster_bar_draw(c->a[0], c->a[1], c->a[2], c->a[3]);
+    func_80061C50(c->a[0], c->a[1], c->a[2], c->a[3]);
 }
 
 static s32 rv(void) {
@@ -218,8 +218,8 @@ static const CqRow rows[] = {
     ROW("table word on the second tag, sprite last", 0xA4, 0xB2, 0x58, 1, 3, S + 0x28 - CQ_OT, w_on_second),
 };
 
-static const CqSpec spec = {"Start_buster_bar_draw", call, model, chain_bytes, pick, F_NFLAW - 1, flawname, C_N, classname, {100, 100, 100, 100, 100, 100, 100}};
+static const CqSpec spec = {"func_80061C50", call, model, chain_bytes, pick, F_NFLAW - 1, flawname, C_N, classname, {100, 100, 100, 100, 100, 100, 100}};
 
-void functest_Start_buster_bar_draw(void) {
+void functest_func_80061C50(void) {
     cq_run(&spec, rows, CQ_N(rows), 0x61C50u);
 }

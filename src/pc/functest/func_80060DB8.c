@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `Start_reset_player_if_changed` (src/main/game_8005ECE0.c), modelled on its asm (Start_reset_player_if_changed.s, 0xAC B), in the
+/* Equivalence test of the FUNCTIONAL `func_80060DB8` (src/main/game_8005ECE0.c), modelled on its asm (func_80060DB8.s, 0xAC B), in the
  * asm's order of accesses:
  *
  *   1. snap = a0, player = &D_800B51B0;
@@ -27,7 +27,7 @@
 #include <stdint.h>
 #include <string.h>
 
-s32 Start_reset_player_if_changed(u8 *snap);
+s32 func_80060DB8(u8 *snap);
 
 #define PL_LEN 0x200
 #define PL ((PL_WORK *)D_800B51B0)
@@ -151,7 +151,7 @@ static int run_case(int variant) {
     model(&m, variant);
     evn = 0;
     evover = 0;
-    ret = Start_reset_player_if_changed(snap_buf);
+    ret = func_80060DB8(snap_buf);
     img_take(&c);
     return ret == 1 && memcmp(&m, &c, sizeof(m)) == 0 && log_same();
 }
@@ -183,7 +183,7 @@ static void shape(int k) {
         snap_buf[0xA] ^= 1 + (rng() & 0xFE);
 }
 
-void functest_Start_reset_player_if_changed(void) {
+void functest_func_80060DB8(void) {
     u8 saved_pl[PL_LEN], saved_list[3];
     int c, bad = 0, resets = 0, calls = 0;
 
