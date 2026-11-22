@@ -128,10 +128,10 @@ STATIC_ASSERT(STG_OFF(StgGrp14, f3E) == 0x3E, stggrp14_off_f3E);
 s32 St14_group_path_is_blocked(StgRec *arg0);
 
 void func_8002FEA4(u8 *, s32, s32, s32);
-/* D_80115C2C row 1: the lake group's wander. Counts a timer down, picks a turn rate (0 or +-0x20)
- * or stops with animation 2, turns f56 and moves forward (func_8002FEA4); when
- * St14_group_path_is_blocked it returns to the previous position and stops. Pins y. */
-void St14_step_wander(StgRec *rec) {
+/* Wander state machine, run each frame: state 0/1 count a timer (g->f8) down, then pick a turn rate (g->f3C: 0 or
+ * +-0x20 by g->f6 & 0xF) or, for 0xF, stop and play animation 2 (states 2-4); turns f56, moves via func_8002FEA4,
+ * and on a collision (St14_group_path_is_blocked) snaps back to the previous position and stops. Pins y and sets g->f4 bit 0. */
+void func_8010CB98(StgRec *rec) {
     StgGrp14 *g = (StgGrp14 *)((u8 *)rec + 0x328); /* PS1-layout: the group at 0x328 */
     StgMove *m;
 
@@ -390,11 +390,29 @@ void St14_step_forward_leap(StgRec *actor) {
 
 s32 func_80031198(SVECTOR *, SVECTOR *);
 
-/* D_80115C2C row 4: a turning jump. Picks a target heading (toward the player, or 0xC00 / 0x400)
- * and stores start and end x, then on clip 0x10's end leaps with f46 = -0x400 (negative Y is up),
- * adding 0x40 a tick, while x and f56 are interpolated over 0x1E ticks; then clip 0x13, and it sets
- * the completion flag, mask 0x0001 of f32C, at its end. Sound 0x194 at take-off. */
-void St14_step_turning_jump(StgRec *rec) {
+/* Switch on f0B, with the player work (D_800B51B0). Case 0: pos is copied to +0x370 and from there
+ * to +0x368; f360 = f56 (as u16); when mask 0x80 of f32C is set and f366 < 3, f362 =
+ * func_80031198(the copy at +0x370, &player pos); else f362 = 0xC00 (0x400 when mask 0x0001 of the
+ * halfword at +0x32E is set) and the halfword at +0x370 = -0x200. Then if f362 - f360 >= 0x800,
+ * f360 += 0x1000, else if f360 - f362 >= 0x800, f362 += 0x1000. Then f330 = f332 = 0x1E, fAC =
+ * 0x10, f0B = 1. Case 1: when fA7 == -1: fAC = 0x11, f46 = -0x400, f0B = 2, func_8001A050(0x194,
+ * &pos). Case 2: when f46 >= 0 (s16), fAC = 0x12; always f330 -= 1, f46 += 0x40,
+ * func_8002FEA4(rec, 0, f46, 0), then pos.x and f56 are interpolated with weights f330 and f332 -
+ * f330 (pos.x between (s16)f368 and (s16)f370, f56 between f360 and f362, divided by f332); when
+ * f330 == 0: pos = the copy at +0x370, fAC = 0x13, f0B = 3, f1C, f20 and f24 = pos x, y, z << 16,
+ * f56 = (u16)f362 & 0xFFF. Case 3: when fA7 == -1: mask 0x0001 set in f32C. */
+/* Switch on f0B, with the player work (D_800B51B0). Case 0: pos is copied to +0x370 and from there
+ * to +0x368; f360 = f56 (as u16); when mask 0x80 of f32C is set and f366 < 3, f362 =
+ * func_80031198(the copy at +0x370, &player pos); else f362 = 0xC00 (0x400 when mask 0x0001 of the
+ * halfword at +0x32E is set) and the halfword at +0x370 = -0x200. Then if f362 - f360 >= 0x800,
+ * f360 += 0x1000, else if f360 - f362 >= 0x800, f362 += 0x1000. Then f330 = f332 = 0x1E, fAC =
+ * 0x10, f0B = 1. Case 1: when fA7 == -1: fAC = 0x11, f46 = -0x400, f0B = 2, func_8001A050(0x194,
+ * &pos). Case 2: when f46 >= 0 (s16), fAC = 0x12; always f330 -= 1, f46 += 0x40,
+ * func_8002FEA4(rec, 0, f46, 0), then pos.x and f56 are interpolated with weights f330 and f332 -
+ * f330 (pos.x between (s16)f368 and (s16)f370, f56 between f360 and f362, divided by f332); when
+ * f330 == 0: pos = the copy at +0x370, fAC = 0x13, f0B = 3, f1C, f20 and f24 = pos x, y, z << 16,
+ * f56 = (u16)f362 & 0xFFF. Case 3: when fA7 == -1: mask 0x0001 set in f32C. */
+void func_8010D374(StgRec *rec) {
     u8 *g = (u8 *)rec + 0x328; /* PS1-layout: the group at 0x328 */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -504,9 +522,9 @@ void St14_step_timed_clip_05_to_07(StgRec *actor) {
     }
 }
 
-/* D_80115C2C row 6: plays clip 3 once (fAC = 3) and, at its end (fA7 == -1), sets the group
- * completion flag, mask 0x0001 of f32C. */
-void St14_step_clip_03_then_flag(StgRec *rec) {
+/* Switch on f0B: case 0 sets fAC = 3 and f0B = 1; case 1 sets mask 0x0001 in f32C when fA7 == -1.
+ * Other values do nothing. */
+void func_8010D7D8(StgRec *rec) {
     switch (rec->f0B) {
     case 0:
         rec->fAC = 3;
@@ -520,9 +538,9 @@ void St14_step_clip_03_then_flag(StgRec *rec) {
     }
 }
 
-/* D_80115C2C row 7: plays clip 4 once (fAC = 4) and, at its end (fA7 == -1), sets the group
- * completion flag, mask 0x0001 of f32C. */
-void St14_step_clip_04_then_flag(StgRec *rec) {
+/* Switch on f0B: case 0 sets fAC = 4 and f0B = 1; case 1 sets mask 0x0001 in f32C when fA7 == -1.
+ * Other values do nothing. */
+void func_8010D834(StgRec *rec) {
     switch (rec->f0B) {
     case 0:
         rec->fAC = 4;
