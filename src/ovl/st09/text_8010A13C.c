@@ -2958,14 +2958,15 @@ void Stg_ground_obj_mode6_run(StgRec *rec) {
     PS1_FN(StgFn, D_8011E144[rec->f09])(rec);
 }
 
-/* When f03 is nonzero: f56 = (f56 + func_80031BEC (pos, the vector at +0x398, f56, 0x100)) & 0xFFF. Then fAC = 6, mask 2 set in sub.flags, f09 += 1. */
-void func_8010F4A4(StgRec *r) {
-    if (r->f03 != 0) {
-        r->f56 = (r->f56 + (s16)func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)((u8 *)r + 0x398) /* PS1-layout */, r->f56, 0x100)) & 0xFFF;
+/* Mode 6 step 0: a tethered one (f03) turns toward its home point (+0x398, set by Stg_ground_obj_init; up to 0x100); fAC = 6, sub
+ * flag 2 set, next step. */
+void Stg_ground_obj_mode6_start(StgRec *rec) {
+    if (rec->f03 != 0) {
+        rec->f56 = (rec->f56 + (s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0x398) /* PS1-layout */, rec->f56, 0x100)) & 0xFFF;
     }
-    r->fAC = 6;
-    r->sub.flags |= 2;
-    r->f09++;
+    rec->fAC = 6;
+    rec->sub.flags |= 2;
+    rec->f09++;
 }
 
 /* The record's tail from the counters at 0x348 to the target position at 0x398/0x39C (PS1-layout: StgRec has only pad bytes there). */

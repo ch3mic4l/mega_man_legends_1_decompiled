@@ -1804,9 +1804,9 @@ void Stg_ground_obj_mode6_run(StgRec *rec) {
     PS1_FN(StgFn, D_80131EEC[rec->f09])(rec);
 }
 
-/* When f03 is nonzero: f56 = (f56 + (s16) func_80031BEC(pos, the point at +0x398, f56, 0x100)) &
- * 0xFFF. Then sets fAC = 6, sets mask 0x02 of sub.flags and increments f09. */
-void func_8010F6CC(StgRec *rec) {
+/* Mode 6 step 0: a tethered one (f03) turns toward its home point (+0x398, set by Stg_ground_obj_init; up to 0x100); fAC = 6, sub
+ * flag 2 set, next step. */
+void Stg_ground_obj_mode6_start(StgRec *rec) {
     if (rec->f03 != 0) {
         rec->f56 = (rec->f56 + (s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0x398) /* PS1-layout */, rec->f56, 0x100)) & 0xFFF;
     }

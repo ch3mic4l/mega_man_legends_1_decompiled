@@ -342,3 +342,4 @@ Stg_ground_obj_mode6_run = 0x8010F5C8; // type:func
 Stg_ground_obj_mode4_pushed = 0x8010F148; // type:func
 Stg_ground_obj_mode3_run = 0x8010EFFC; // type:func
 Stg_ground_obj_mode2_run = 0x8010EC5C; // type:func
+Stg_ground_obj_mode6_start = 0x8010F6CC; // type:func
