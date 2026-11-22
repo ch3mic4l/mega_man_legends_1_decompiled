@@ -909,7 +909,7 @@ void St19_group_0B_hold_clip_01_pose(StgRec *actor) {
     if (actor->state == 0) {
         actor->f56 = -0x380;
         func_800322A8((u8 *)actor, 1, 0);
-        actor->state = (u8) (actor->state + 1);
+        actor->state = actor->state + 1;
     }
     func_80033A28((u8 *)actor);
     func_8003346C((u8 *)actor);
@@ -940,7 +940,7 @@ void St19_group_0B_step_clip_03(StgRec *actor) {
     if (actor->state == 0) {
         actor->f56 = -0x400;
         func_800322A8((u8 *)actor, 3, 0);
-        actor->state = (u8) (actor->state + 1);
+        actor->state = actor->state + 1;
     }
     func_80032488(actor);
 }
@@ -949,7 +949,7 @@ void St19_group_0B_step_clip_03(StgRec *actor) {
 void St19_group_0B_step_clip_04(StgRec *actor) {
     if (actor->state == 0) {
         func_800322A8((u8 *)actor, 4, 0);
-        actor->state = (u8) (actor->state + 1);
+        actor->state = actor->state + 1;
     }
     func_80032488(actor);
 }
