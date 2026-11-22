@@ -559,7 +559,7 @@ PS1_LAYOUT(StgRow, 0x10);
 extern u32 D_8011CC9C[];
 void func_80114460(StgRec *rec);
 /* A 0x10-byte entry of a stage object's table (PS1-layout; the dispatch of func_80114504 steps by 0x10 and passes it): the opcode and a byte, the offsets from
- * the record's position, then the extents, the state byte the handlers keep at +8 (func_801145F4 and func_8011466C read and set it through the byte pointer)
+ * the record's position, then the extents, the state byte the handlers keep at +8 (func_801145F4 and St00_step_scene_flag_610_prompt read and set it through the byte pointer)
  * and seven bytes nothing here reads. */
 typedef struct {
     u8 f0, f1;
@@ -580,7 +580,7 @@ s32 func_80053A08(s32, s32);
 void func_8002EE90(s32, s32);
 extern u32 D_80098A58;
 extern u8 D_800B526D;
-void func_8011466C(StgRec *rec, u8 *ent);
+void St00_step_scene_flag_610_prompt(StgRec *rec, u8 *entry);
 void func_80114774(StgRec *rec, u8 *ent);
 void func_80114838(StgRec *rec, u8 *ent);
 void St00_step_scene_flag_614_prompt(StgRec *rec, u8 *ent);
@@ -590,7 +590,7 @@ void Stg_step_area_clear_dialog(StgRec *rec, u8 *ent);
 void St00_step_scene_flag_616_prompt(StgRec *rec, u8 *ent);
 void St00_step_scene_flag_617_prompt(StgRec *rec, u8 *ent);
 void St00_step_scene_flag_618_pose_prompt(StgRec *actor, u8 *entry);
-void func_80114FE0(StgRec *rec, u8 *ent);
+void St00_step_scene_flag_619_prompt(StgRec *rec, u8 *entry);
 void St00_step_scene_flag_61A_prompt(StgRec *rec, u8 *ent);
 void St00_step_scene_flag_61B_prompt(StgRec *rec, u8 *ent);
 void St00_step_scene_flag_61C_prompt(StgRec *rec, u8 *ent);

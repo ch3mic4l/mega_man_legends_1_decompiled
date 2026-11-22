@@ -599,6 +599,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st00 0x8011466C` | `St00_step_scene_flag_610_prompt` | func | Behaviour (m7-stgsingle12 r1). D_8011CB24[1] via func_80114504 opens the entry prompt; on dismissal it calls func_8001D648(5), sets flag 0x610 and plays the second phase of sound 0x27E. |
+| `st00 0x80114FE0` | `St00_step_scene_flag_619_prompt` | func | Behaviour (m7-stgsingle12 r1). D_8011CB24[10] via func_80114504 sets flags 0x618 and 0x60B when opening the entry prompt, then records flag 0x619 after dismissal. |
 | `st05 0x80101A70` | `Title_setup_after_disc_load` | func | Behaviour (m7-stgsingle12 r1). State 4 of Title_step_disc_loader calls it when func_8001D878 signals completion. It installs D_8012E8E8 and D_8012EE38 and sets up six of the D_8012E7E8 text rows. |
 | `st05 0x8012B680` | `St05_set_trial_player_start_pose` | func | Behaviour (m7-stgsingle12 r1). State 2 of St05_step_timed_trial_setup selects the D_801379E4 row for the saved player position and yaw. |
 | `st06 0x801215CC` | `Stg_init_jittered_quad_effect` | func | Behaviour (m7-stgsingle12 r1). D_8012B94C[0] via func_80121560 fills D_8012BB88 from D_8012B954 and advances to the Stg_step_jittered_quad_effect table. |

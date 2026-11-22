@@ -2036,7 +2036,7 @@ void func_80114460(StgRec *rec) {
 }
 
 /* A 0x10-byte entry of a stage object's table (PS1-layout; the dispatch of func_80114504 steps by 0x10 and passes it): the opcode and a byte, the offsets from
- * the record's position, then the extents, the state byte the handlers keep at +8 (func_801145F4 and func_8011466C read and set it through the byte pointer)
+ * the record's position, then the extents, the state byte the handlers keep at +8 (func_801145F4 and St00_step_scene_flag_610_prompt read and set it through the byte pointer)
  * and seven bytes nothing here reads. */
 typedef struct {
     u8 f0, f1;
@@ -2105,18 +2105,15 @@ s32 func_80053A08(s32, s32);
 extern u32 D_80098A58;
 extern u8 D_800B526D;
 
-/* When flags 0x622 and 0x610 are both clear, switches on the signed byte ent[8]. Case 0, when
- * func_801159F8(rec, ent) != 0 sets ent[8] = 1, calls func_80053A08(0, (s8)ent[1]), sets
- * mask 0x40 of D_800B526D, calls func_8002EE90(0x27E, 1) and sets mask 0x01 of f00. Case 1,
- * when mask 0x08000000 of D_80098A58 is clear calls func_8001D648(5) and func_8001DA8C(0x610),
- * clears mask 0x40 of D_800B526D, calls func_8002EE90(0x27E, 2) and sets mask 0x01 of f00. */
-void func_8011466C(StgRec *rec, u8 *ent) {
+/* Open the entry prompt when the player reaches its bounds and play the first sound cue.
+ * On dismissal, release the prompt, set flag 0x610 and play the second cue. */
+void St00_step_scene_flag_610_prompt(StgRec *rec, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x610) == 0) {
-        switch ((s8)ent[8]) { /* PS1-layout */
+        switch ((s8)entry[8]) { /* PS1-layout. NEEDED: removing the signed state cast changes one instruction. */
         case 0:
-            if (func_801159F8(rec, ent) != 0) {
-                ent[8] = 1; /* PS1-layout */
-                func_80053A08(0, (s8)ent[1]); /* PS1-layout */
+            if (func_801159F8(rec, entry) != 0) {
+                entry[8] = 1; /* PS1-layout */
+                func_80053A08(0, (s8)entry[1]); /* PS1-layout. NEEDED: removing the signed message cast changes one instruction. */
                 D_800B526D |= 0x40;
                 func_8002EE90(0x27E, 1);
                 rec->f00 |= 1;
@@ -2376,18 +2373,15 @@ void St00_step_scene_flag_618_pose_prompt(StgRec *actor, u8 *entry) {
     }
 }
 
-/* When flags 0x622 and 0x619 are both clear, switches on the signed byte ent[8]. Case 0, when
- * func_801159F8(rec, ent) != 0 sets ent[8] = 1, calls func_80053A08(0, (s8)ent[1]),
- * func_8001DA8C(0x618) and func_8001DA8C(0x60B), and sets mask 0x40 of D_800B526D. Case 1,
- * when mask 0x08000000 of D_80098A58 is clear calls func_8001DA8C(0x619) and clears mask 0x40
- * of D_800B526D. */
-void func_80114FE0(StgRec *rec, u8 *ent) {
+/* Open the entry prompt and set the linked flags 0x618 and 0x60B.
+ * At dismissal, set flag 0x619 and release the prompt. */
+void St00_step_scene_flag_619_prompt(StgRec *rec, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x619) == 0) {
-        switch ((s8)ent[8]) { /* PS1-layout */
+        switch ((s8)entry[8]) { /* PS1-layout. NEEDED: removing the signed state cast changes one instruction. */
         case 0:
-            if (func_801159F8(rec, ent) != 0) {
-                ent[8] = 1; /* PS1-layout */
-                func_80053A08(0, (s8)ent[1]); /* PS1-layout */
+            if (func_801159F8(rec, entry) != 0) {
+                entry[8] = 1; /* PS1-layout */
+                func_80053A08(0, (s8)entry[1]); /* PS1-layout. NEEDED: removing the signed message cast changes one instruction. */
                 func_8001DA8C(0x618);
                 func_8001DA8C(0x60B);
                 D_800B526D |= 0x40;
