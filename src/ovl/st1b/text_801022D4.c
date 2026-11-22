@@ -45,10 +45,10 @@ extern u8 D_800C3571;
  * Steps 0 to 5 each add 1 to f04 when they act; 0 and 4 always do, and 4 and 5 fall into the next
  * step. 6: func_80102294(record), func_8001EC0C(), func_8001F070(); then, when f04 is 6 and
  * D_80098A72 is 0, stores to the D_800C35xx bytes and halfwords, f00 = 0, Cd_enqueue_2(0, 1, 0),
- * sets mask 0x01 of pl->f00 and calls func_80042314(player). */
+ * sets mask 0x01 of pl->f00 and calls func_80042314(player).
+ * Scene_step_transition passes D_800C4C48 through mode 0x49. The countdown
+ * is the word D_800C4C54 cleared by func_8001DDE4 at scene start. */
 void func_801022D4(StgRec *obj) {
-    s32 cnt;
-
     switch (obj->f04) {
     case 0:
         func_80017C30(0xA);
@@ -67,14 +67,12 @@ void func_801022D4(StgRec *obj) {
     }
     case 2:
         if (func_8001D878() != 0) {
-            STG_SET_BYTE_QUAD(obj->f0C, obj->f0D, obj->f0E, obj->f0F, 0x14, 0, 0, 0); /* a countdown word at 0x0C */
+            ((StgStepHdl *)obj)->f0C = 0x14;
             obj->f04++;
         }
         break;
     case 3:
-        cnt = *(s32 *)((u8 *)obj + 0xC) - 1; /* PS1-layout */
-        *(s32 *)((u8 *)obj + 0xC) = cnt; /* PS1-layout */
-        if (cnt == 0) {
+        if (--((StgStepHdl *)obj)->f0C == 0) {
             func_80017C30(2);
             obj->f04++;
         }
