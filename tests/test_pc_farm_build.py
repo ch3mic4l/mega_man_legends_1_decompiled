@@ -1706,9 +1706,10 @@ def test_every_member_of_a_clean_pack_matches_its_revision(tmp_path):
     tree = tmp_path / "tree"
     tree.mkdir()
     head = sub_tree(tree, patched=True)
-    (tree / "build").mkdir()
-    (tree / "build/main.elf").write_text("elf")             # an ignored build output: packed, no file of the revision
-    pack = tar_of(tree, tracked(tree) + ["build/main.elf"], tmp_path / "p.tar.zst")
+    (tree / "build/us/ovl").mkdir(parents=True)
+    (tree / "build/us/main.elf").write_text("elf")          # generated inputs (GENERATED_INPUTS): packed, no file of the revision
+    (tree / "build/us/ovl/st05.bin").write_text("ovl")
+    pack = tar_of(tree, tracked(tree) + ["build/us/main.elf", "build/us/ovl/st05.bin"], tmp_path / "p.tar.zst")
     assert pfb.pack_matches_head(tree, pack, ZSTD, head)
 
 
@@ -1739,6 +1740,48 @@ def test_a_packed_member_the_revision_does_not_hold_sends_none(tmp_path, case):
         (tree / "tools/maspsx/maspsx.py").write_text("a = 1\n")
     pack = tar_of(tree, paths, tmp_path / "p.tar.zst")
     assert not pfb.pack_matches_head(tree, pack, ZSTD, head)
+
+
+@needs_zstd
+@pytest.mark.parametrize("path", ["src/pc/functest/__pycache__/extra.c", "build/main.elf", "build/us/ovl/sub/x.bin",
+                                  "tools/libchdr/__pycache__/x.c"])
+def test_an_ignored_member_outside_the_inventory_sends_none(tmp_path, path):
+    """m7-checkhard4fix #1: git ignore rules are no proof. The checkout race with a commit that force-tracks an ignored path
+    (src/pc/functest/__pycache__/extra.c, ignored by the checkout's own rules): pack_list's `git ls-files` packs it while that commit is
+    checked out, the original checkout's ignore rule would pass it after the switch back; only GENERATED_INPUTS and a gitlink's
+    __pycache__/*.pyc are accepted, so it (or any other ignored path outside the inventory) sends `none`."""
+    tree = tmp_path / "tree"
+    tree.mkdir()
+    head = sub_tree(tree, patched=True)
+    (tree / ".gitignore").write_text("__pycache__/\nbuild/\n")
+    g(tree, "add", ".gitignore")
+    g(tree, "commit", "-qm", "ignore")
+    head = g(tree, "rev-parse", "HEAD")
+    (tree / path).parent.mkdir(parents=True, exist_ok=True)
+    (tree / path).write_text("int extra;\n")
+    if path.startswith("src/"):                              # the race: a later commit force-tracks it, the pack runs on that checkout
+        g(tree, "add", "-f", path)
+        g(tree, "commit", "-qm", "force-track")
+        paths = tracked(tree)
+        g(tree, "checkout", "-q", head)
+        (tree / path).parent.mkdir(parents=True, exist_ok=True)
+        (tree / path).write_text("int extra;\n")         # left behind as an ignored file once HEAD is back
+        assert subprocess.run(["git", "-C", str(tree), "check-ignore", "-q", path]).returncode == 0
+    else:
+        paths = tracked(tree) + ([path] if not path.startswith("tools/") else [])
+    pack = tar_of(tree, paths, tmp_path / "p.tar.zst")
+    assert not pfb.pack_matches_head(tree, pack, ZSTD, head)
+
+
+def test_the_inventory_names_the_generated_inputs_and_gitlink_bytecode_only():
+    subs = ["tools/maspsx", "tools/decomp-permuter"]
+    for n in ("build/us/main.elf", "build/us/main.ld", "build/us/logo.undefined_funcs_auto.txt", "build/us/ovl/st05.bin",
+              "extract/us/disc/CDDATA", "extract/us/ovl/x", "objdiff.json", "bin/.sdl3-src.sha256", "bin/sdl3-src/a/b.c",
+              "tools/maspsx/maspsx/__pycache__/__init__.cpython-314.pyc", "tools/decomp-permuter/__pycache__/import.cpython-314.pyc"):
+        assert pfb.inventory_member(n, subs), n
+    for n in ("src/pc/functest/__pycache__/extra.c", "src/pc/functest/__pycache__/x.pyc", "build/us/ovl/a/b", "build/main.elf",
+              "tools/maspsx/__pycache__/x.c", "tools/other/__pycache__/x.pyc", "asm/us/x.s", "build/us/main.elfx"):
+        assert not pfb.inventory_member(n, subs), n
 
 
 @needs_zstd

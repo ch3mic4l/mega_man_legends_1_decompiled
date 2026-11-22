@@ -376,26 +376,32 @@ def expected_members(root, rev):
     return want, subs
 
 
-def _all_ignored(root, names, subs):
-    """True when every path of `names` (packed, but no file of the claimed revision) is an ignored path of the repository that holds it
-    (the superproject, or the innermost gitlink of `subs`): the PS1 build outputs, asm, the SDL3 source, a submodule's __pycache__. A
-    path git would track (a file another commit adds) is not."""
-    by = {}
-    for n in names:
-        sub = max((s for s in subs if n.startswith(s + "/")), key=len, default="")
-        by.setdefault(sub, []).append(n[len(sub) + 1:] if sub else n)
-    for sub, rel in by.items():
-        r = subprocess.run(["git", "-C", str(Path(root) / sub), "check-ignore", "--no-index", "-z", "--stdin"],
-                           input=b"\0".join(os.fsencode(n) for n in rel) + b"\0", capture_output=True)
-        if r.returncode not in (0, 1) or set(os.fsdecode(x) for x in r.stdout.split(b"\0") if x) != set(rel):
-            return False
-    return True
+# m7-checkhard4fix #1: the generated and external inputs pack_list adds besides the claimed revision's files, named one by one (git
+# ignore rules are no proof: a commit can force-track an ignored path, and a checkout race packs it): the PS1 build outputs configure_pc
+# reads (build/us/main.elf, the linker scripts and splat's undefined-symbol lists, the overlay outputs), the splat inputs outside
+# config/ and src/ (the disc extracts), objdiff.json and the SDL3 source with its hash. A path is matched whole (`[^/]+` never spans a
+# directory); anything else is no inventory member.
+GENERATED_INPUTS = [re.compile(x) for x in (
+    r"build/us/main\.elf", r"build/us/[^/]+\.ld", r"build/us/[^/]+\.undefined_(funcs|syms)_auto\.txt", r"build/us/ovl/[^/]+",
+    r"extract/us/disc/[^/]+", r"extract/us/ovl/[^/]+", r"objdiff\.json", r"bin/\.sdl3-src\.sha256", r"bin/sdl3-src/.+")]
+# the cache files a gitlink's worktree holds that tar packs with it (a gitlink is one ls-files path, packed recursively): Python
+# bytecode under __pycache__ (tools/decomp-permuter, tools/asm-differ, tools/maspsx run from their checkouts)
+SUBMODULE_CACHE = re.compile(r"(.+/)?__pycache__/[^/]+\.pyc")
+
+
+def inventory_member(name, subs):
+    """True when NAME, a packed file of no claimed-revision blob, is one of GENERATED_INPUTS or a SUBMODULE_CACHE file inside one of
+    the gitlinks `subs` (the innermost one holding it); never a superproject source path, ignored or not."""
+    if any(r.fullmatch(name) for r in GENERATED_INPUTS):
+        return True
+    sub = max((s for s in subs if name.startswith(s + "/")), key=len, default="")
+    return bool(sub) and bool(SUBMODULE_CACHE.fullmatch(name[len(sub) + 1:]))
 
 
 def pack_matches_head(root, pack, zstd, rev):
     """True when `pack` holds exactly what make_pack packs from commit REV (m7-checkhard4 #5: every member checked): each file of REV and of
-    its gitlink trees (pinned commits, SUB_PATCHES applied) with its blob (content, and symlink or not), and any other file member an
-    ignored path (a build output), so a clean provenance claim names what was packed even when the tree changed and changed back while
+    its gitlink trees (pinned commits, SUB_PATCHES applied) with its blob (content, and symlink or not), and any other file member one of
+    the named generated inputs or a gitlink's bytecode cache (inventory_member(); m7-checkhard4fix #1), so a clean provenance claim names what was packed even when the tree changed and changed back while
     tar read it (a commit that adds a file, or moves a submodule). False on any difference, on a hard-link or special member, or when git
     or the archive cannot be read."""
     exp = expected_members(root, rev)
@@ -430,7 +436,7 @@ def pack_matches_head(root, pack, zstd, rev):
         z.stdout.close()
         z.kill()
         rc = z.wait()
-    return ok and (rc == 0 or rc == -9) and seen == set(want) and _all_ignored(root, extra, subs)
+    return ok and (rc == 0 or rc == -9) and seen == set(want) and all(inventory_member(n, subs) for n in extra)
 
 
 def snapshot_prov(root, pack, zstd, before):
