@@ -57,9 +57,9 @@ extern u16 Stage_reverb_presets[]; /* per stage */
 extern u32 D_800893BC[]; /* per stage: PS1 address of an s16 array (bank id, then one id per entry point) */
 extern u32 Stage_overlay_init_handlers[]; /* per stage: PS1 code address of the stage's step */
 void func_8001F740(void);
-void func_80019F94(s32 arg0);
+void Sound_select_reverb_preset(s32 arg0);
 void func_800177CC(void *first, void *last);
-void func_8001D888(s32 arg0);
+void Cd_yield_until_idle(s32 arg0);
 void Stage_idx_hed_init(void);
 void Stage_idx_apply_choices(void);
 void func_8001D928(s32 arg0);
@@ -81,7 +81,7 @@ s32 Stage_main_step(void) {
     StepWork *w = &D_800C1B10;
 
     func_8001F740();
-    func_80019F94(Stage_reverb_presets[stage]);
+    Sound_select_reverb_preset(Stage_reverb_presets[stage]);
     last = D_800C1B10.sound_bank;
     id = PS1_P(s16, D_800893BC[stage])[0];
     if (last != id) {
@@ -93,7 +93,7 @@ s32 Stage_main_step(void) {
         if (snd >= 0) {
             Cd_enqueue_6(snd);
         }
-        func_8001D888(0);
+        Cd_yield_until_idle(0);
         Stage_idx_hed_init();
         Stage_idx_apply_choices();
     }
@@ -142,7 +142,7 @@ s32 Stage_enter_selected_area(void) {
             work->sound_entry = sound_id;
         }
         func_8001F5E4();
-        func_8001D888(0);
+        Cd_yield_until_idle(0);
         func_8002EE90(0x3FE, 0x80);
         func_80031AA4();
     }
@@ -530,7 +530,7 @@ void func_8001FBC4(void) {
 
 extern s16 Stage_south_cardon_bank_id;
 /* Chooses the South Cardon sound bank by the saved selector at Game_work +0x52: 1..3 give 0x82 while scene flag 0x30 is clear and 0x81
- * once it is set, anything else 0x81. The flag's answer goes into `sound_id` first, as in func_80019AA4: with a separate temporary it takes another register. */
+ * once it is set, anything else 0x81. The flag's answer goes into `sound_id` first, as in Music_set_stage1A_sequences: with a separate temporary it takes another register. */
 void func_8001FC50(ObjHdr *unused) {
     s32 saved_selector = D_800C1B62[0];
     s32 sound_id;

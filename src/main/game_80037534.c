@@ -1123,17 +1123,18 @@ void func_80039820(void) {
 
 extern s8 D_800A395F[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Sets the byte D_800A395F to `power` when it is positive. */
+/* Set the camera's vertical shake offset from positive power.
+ * The camera step subtracts this byte from aim height, then decays it. */
 void func_800398E0(s32 power) {
     if (power > 0) {
         D_800A395F[0] = power;
     }
 }
 
-/* For positive power and a point within far, stores the low byte of
- * ((far - distance) * power) / (far - near) in D_800A395F. Distance is
- * measured from scratchpad +0x28. A below-near stack store leaves the
- * measured distance in the quotient. The division traps if near == far. */
+/* For positive power and a point within far, set the vertical shake offset
+ * from the distance to the camera eye at scratchpad +0x28. The below-near
+ * branch writes a stack slot and leaves the measured distance in the
+ * quotient. The division traps if near equals far. */
 void func_800398F8(s32 power, u32 near, u32 far, s16 *pos) {
     VECTOR d;
     u32 dist;
@@ -1846,11 +1847,11 @@ void Stage_idx_set_node(s32 rec, u32 node) {
 
 extern u32 D_80089F64[], D_80089F68[], D_80089F6C[], D_80089F70[], D_80089F74[], D_80089F78[]; /* outside the gp window: [] */
 void Stage_apply_record_level(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag);
-void func_8003BA58(u32 *rec, u32 limit, u32 tag, s32 stage);
+void Stage_apply_city_hall_level(u32 *rec, u32 limit, u32 tag, s32 stage);
 s32 func_8003B360(s32 rec);
 s32 Stage_choice_set(s32 stage, s32 rec, s32 state);
 extern s8 Game_stage[], D_80089F04[];
-extern u8 D_80097D74[][7]; /* seven states for each of the four levels, used by func_8003BA58; the rows are seven bytes wide (`[level][i]`) because that is the form the permuter found at score 0 for the last loop */
+extern u8 Stage_city_hall_level_choices[][7]; /* Choice states indexed by level and IDX slot. */
 extern s32 D_800BD3B8[]; /* per group, 0x80 words of 2-bit choices for the 16 records of a block (0x200 bytes a group) */
 
 #ifdef NON_MATCHING
@@ -2055,24 +2056,25 @@ s32 func_8003B2D4(s32 stage, s32 rec) {
     }
 }
 
-/* The choice recorded for the stage window record `rec` (a 2-bit field in the group's bitmap D_800BD3B8, set by Stage_choice_set): -1 for no record or no group in this stage, 0 when the record's
- * object halfword has no id (its low 12 bits), else the choice 0..3. */
-s32 func_8003B360(s32 rec) {
-    s32 grp;
-    u8 *row;
-    u32 word;
+/* Read the two-bit choice that Stage_choice_set packs for this IDX record.
+ * Return -1 for a negative index or group and 0 if the record's object ID
+ * is zero. The group comes from the currently loaded stage. */
+s32 func_8003B360(s32 record_index) {
+    s32 group;
+    u8 *group_choices;
+    u32 choice_word;
 
-    if (rec < 0) {
+    if (record_index < 0) {
         return -1;
     }
-    grp = D_80089F04[Game_stage[0]];
-    if (grp < 0) {
+    group = D_80089F04[Game_stage[0]];
+    if (group < 0) {
         return -1;
     }
-    if ((*(u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX) + 6 + rec * 12) & 0xFFF) != 0) { /* PS1-layout: the halfword at +6 of record rec */
-        row = (u8 *)D_800BD3B8 + ((u32)grp << 9);
-        word = *((u32 *)row + (rec >> 4));
-        switch ((word >> ((rec & 0xF) * 2)) & 3) {
+    if ((*(u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX) + 6 + record_index * 12) & 0xFFF) != 0) { /* PS1-layout: IDX object halfword at +6 */
+        group_choices = (u8 *)D_800BD3B8 + ((u32)group << 9);
+        choice_word = *((u32 *)group_choices + (record_index >> 4));
+        switch ((choice_word >> ((record_index & 0xF) * 2)) & 3) {
         case 1:
             return 1;
         case 0:
@@ -2145,7 +2147,7 @@ s32 Stage_choice_increment(s32 stage, s32 record) {
 
 /* Sets a packed choice in D_800BD3B8, using the signed group from D_80089F04 (held in the parameter `stage`, whose
  * stage number is used up first). Negative records/groups return -1, else 1; state is shifted without masking, so
- * values above 3 also affect later pairs. Called by Stage_choice_setup and Stage_apply_record_level / func_8003BA58. */
+ * values above 3 also affect later pairs. Called by Stage_choice_setup and Stage_apply_record_level / Stage_apply_city_hall_level. */
 s32 Stage_choice_set(s32 stage, s32 record, s32 state) {
     u8 *row;
 

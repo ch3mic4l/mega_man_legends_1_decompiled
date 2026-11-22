@@ -1632,18 +1632,20 @@ void func_80030150(s32 *fix, s16 *pos) {
     pos[2] = (v >> 16) + ((v >> 15) & 1);
 }
 
-/* Moves the point a by the rotation of (a - b): a = b + m * (a - b) (m's rotation part, the 32-bit vector form). */
-void func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b) {
-    VECTOR d;
-    VECTOR r;
+/* Rotates a world point about a pivot using the matrix's rotation.
+ * ApplyMatrixLV takes the 32-bit displacement from the pivot. Adding
+ * the pivot back places the rotated point in world coordinates. */
+void func_800301A8(MATRIX *rotation, VECTOR *point, VECTOR *pivot) {
+    VECTOR relative;
+    VECTOR rotated;
 
-    d.vx = a->vx - b->vx;
-    d.vy = a->vy - b->vy;
-    d.vz = a->vz - b->vz;
-    ApplyMatrixLV(m, &d, &r);
-    a->vx = b->vx + r.vx;
-    a->vy = b->vy + r.vy;
-    a->vz = b->vz + r.vz;
+    relative.vx = point->vx - pivot->vx;
+    relative.vy = point->vy - pivot->vy;
+    relative.vz = point->vz - pivot->vz;
+    ApplyMatrixLV(rotation, &relative, &rotated);
+    point->vx = pivot->vx + rotated.vx;
+    point->vy = pivot->vy + rotated.vy;
+    point->vz = pivot->vz + rotated.vz;
 }
 
 /* The part of an actor record that holds its position (three halfwords at +0x14). */
@@ -1766,89 +1768,93 @@ s32 func_80030418(u8 *object, u8 *target, s16 *scales, s32 *offset) {
     return direction_flags;
 }
 
-/* func_80030628 with the angle taken from the halfword at +0x56 of the actor record obj; the other four arguments pass through. */
-s32 func_80030604(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b) {
-    return func_80030628(obj, pl, a, b, *(s16 *)(obj + 0x56)); /* PS1-layout */
+/* Probes from the actor toward the player using the actor's yaw
+ * halfword at +0x56. The caller supplies the axis scales and receives
+ * the rotated offset and the probe flags from func_80030628. */
+s32 Actor_probe_player_from_heading(u8 *actor, u8 *player, SVECTOR *scales, VECTOR *offset) {
+    return func_80030628(actor, player, scales, offset, *(s16 *)(actor + 0x56)); /* PS1-layout */
 }
 
-/* Where the player work pl lies seen from the actor record obj turned by yaw (the angle is 0x800 - yaw): b := the offset rotated by that angle. The answer
- * has bits 0, 2, 4 for the signs of b's x, y, z and bits 1, 3, 5 when the magnitude of x, y, z scaled by 9 - a[axis] is below the next axis' (x: b.z, only
- * when b.z >= 0; y: |z|; z: |x|). Old-style definition on purpose: the prototype says s32 for yaw (the overlay callers pass the yaw sum without narrowing it) and the body
- * narrows the argument itself (lw, sll, sra); an ANSI s16 parameter would make every caller narrow it, an s32 one would drop the narrowing from the body. */
-s32 func_80030628(obj, pl, a, b, yaw)
-u8 *obj;
-u8 *pl;
-SVECTOR *a;
-VECTOR *b;
+/* Writes the player offset in the actor's view at 0x800 - yaw.
+ * Bits 0, 2 and 4 report negative X, Y and Z. Bits 1, 3 and 5 compare
+ * the magnitude of each axis, scaled by 9 minus its scale halfword,
+ * against forward Z, absolute Z and absolute X, respectively.
+ * The K&R definition narrows the word yaw argument in the callee. */
+s32 func_80030628(actor, player, scales, offset, yaw)
+u8 *actor;
+u8 *player;
+SVECTOR *scales;
+VECTOR *offset;
 s16 yaw;
 {
-    MATRIX m;
-    SVECTOR d;
-    s32 flag;
-    s32 r;
+    MATRIX view;
+    SVECTOR relative;
+    s32 transform_flags;
+    s32 direction_flags;
     s32 x;
-    s32 dy;
+    s32 delta_y;
 
-    ((s32 *)&m)[1] = 0;
-    ((s32 *)&m)[2] = 0x1000;
-    ((s32 *)&m)[3] = 0;
-    ((s32 *)&m)[4] = 0x1000;
-    ((s32 *)&m)[5] = 0;
-    ((s32 *)&m)[6] = 0;
-    ((s32 *)&m)[7] = 0;
-    d.vx = *(u16 *)(pl + 0x14) - *(u16 *)(obj + 0x14);
-    dy = *(u16 *)(pl + 0x16) - *(u16 *)(obj + 0x16);
-    ((s32 *)&m)[0] = 0x1000;
-    d.vy = dy;
-    d.vz = *(u16 *)(pl + 0x18) - *(u16 *)(obj + 0x18);
-    RotMatrixY(0x800 - yaw, &m);
-    SetRotMatrix(&m);
-    SetTransMatrix(&m);
-    RotTrans(&d, b, &flag);
-    x = b->vx;
-    r = (u32)x >> 31;
-    if (b->vy < 0) {
-        r |= 4;
+    ((s32 *)&view)[1] = 0;
+    ((s32 *)&view)[2] = 0x1000;
+    ((s32 *)&view)[3] = 0;
+    ((s32 *)&view)[4] = 0x1000;
+    ((s32 *)&view)[5] = 0;
+    ((s32 *)&view)[6] = 0;
+    ((s32 *)&view)[7] = 0;
+    relative.vx = *(u16 *)(player + 0x14) - *(u16 *)(actor + 0x14);
+    delta_y = *(u16 *)(player + 0x16) - *(u16 *)(actor + 0x16);
+    ((s32 *)&view)[0] = 0x1000;
+    relative.vy = delta_y;
+    relative.vz = *(u16 *)(player + 0x18) - *(u16 *)(actor + 0x18);
+    RotMatrixY(0x800 - yaw, &view);
+    SetRotMatrix(&view);
+    SetTransMatrix(&view);
+    RotTrans(&relative, offset, &transform_flags);
+    x = offset->vx;
+    direction_flags = (u32)x >> 31;
+    if (offset->vy < 0) {
+        direction_flags |= 4;
     }
-    if (b->vz < 0) {
-        r |= 0x10;
+    if (offset->vz < 0) {
+        direction_flags |= 0x10;
     } else {
-        s32 sh = 9 - a->vx;
+        s32 shift = 9 - scales->vx;
 
-        if (x >= 0 ? (x << sh) < b->vz : (-x << sh) < b->vz) {
-            r |= 2;
+        if (x >= 0 ? (x << shift) < offset->vz : (-x << shift) < offset->vz) {
+            direction_flags |= 2;
         }
     }
     {
-        s32 t, sh = 9 - a->vy;
+        s32 scaled_magnitude, shift = 9 - scales->vy;
 
-        if (b->vy >= 0) {
-            t = b->vy << sh;
+        if (offset->vy >= 0) {
+            scaled_magnitude = offset->vy << shift;
         } else {
-            t = -b->vy << sh;
+            scaled_magnitude = -offset->vy << shift;
         }
-        if (b->vz >= 0 ? t < b->vz : t < -b->vz) {
-            r |= 8;
+        if (offset->vz >= 0 ? scaled_magnitude < offset->vz : scaled_magnitude < -offset->vz) {
+            direction_flags |= 8;
         }
     }
     {
-        s32 t, sh = 9 - a->vz;
+        s32 scaled_magnitude, shift = 9 - scales->vz;
 
-        if (b->vz >= 0) {
-            t = b->vz << sh;
+        if (offset->vz >= 0) {
+            scaled_magnitude = offset->vz << shift;
         } else {
-            t = -b->vz << sh;
+            scaled_magnitude = -offset->vz << shift;
         }
-        if (b->vx >= 0 ? t < b->vx : t < -b->vx) {
-            r |= 0x20;
+        if (offset->vx >= 0 ? scaled_magnitude < offset->vx : scaled_magnitude < -offset->vx) {
+            direction_flags |= 0x20;
         }
     }
-    return r;
+    return direction_flags;
 }
 
-/* Tests a point in the supplied view angle about the origin. The chase
- * entry check uses mask 0x02 for a point within the horizontal limit.
- * Mask 0x10 marks a point behind the origin. Only the x component of the limit vector is read. */
+/* Rotates the displacement from origin to point into the supplied view.
+ * Mask 0x10 marks a point behind the origin. For a point ahead, 0x02
+ * marks the horizontal window used to admit the chase. The X halfword
+ * of limits controls the X scaling before comparison with local Z. */
 s32 func_8003081C(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 angle) {
     MATRIX m;
     SVECTOR d;

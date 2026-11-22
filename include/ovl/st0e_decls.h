@@ -201,7 +201,7 @@ s32 func_8003AC9C(s32 slot, s32 key);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void func_80047148(void *, void *);
-s32 func_80048D08(s32 arg0, s16 *arg1);
+s32 Map_tile_in_stage_rect(s32 arg0, s16 *arg1);
 s32 func_80048E6C(u8 *);
 s32 func_8004B414(u8 *rec);
 u16 Stage_trigger_test(u8 *);

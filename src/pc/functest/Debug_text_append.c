@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (offsets, flag bits, format strings of our own and synthetic values only). */
-/* Equivalence test of `func_8001FE38` (src/main/game_8001FE38.c; asm: asm/us/main/nonmatchings/game_8001FE38/func_8001FE38.s of the matching build's
+/* Equivalence test of `Debug_text_append` (src/main/game_8001FE38.c; asm: asm/us/main/nonmatchings/game_8001FE38/Debug_text_append.s of the matching build's
  * split, 1,348 bytes): the debug-text formatter, a variadic function that appends a record to the buffer at D_800BEAD8 through the cursor D_8009893C (m7-card-t8h).
  * The expectation is the asm read instruction by instruction, written as `model()` below with its registers (v0, v1, a0..a3, s0 = the variadic walk, s1 = 0x10000000, the
  * stack slot 0x24(sp) = the format pointer) and its labels over a shadow image of the windows, in the asm's load/store order:
@@ -8,7 +8,7 @@
  *     byte is read AFTER them (the format may lie over the buffer); a 0 byte ends the record;
  *   - `%`: flag one of - + space 0 (one at most: 0x80000000, 0x2B0, 0x200, 0x40000000), `%%` writes a `%`; width: digits (value), `*` (the next argument), else -1 and
  *     0x80000000 cleared; `l` (0x10000000); conversion x X (flags & 0xF7FFF00F, | 0xF), d i (| 0x08000000; negative: & 0xFFFFF00F | 0x2D0; | 9), u (| 9), o (& .., | 7),
- *     b (& .., | 1): func_800207F8(flags, value, cursor, width) then the cursor (loaded again) += its result; c (the argument's low byte); s (the argument is a PS1 address:
+ *     b (& .., | 1): Debug_text_format_number(flags, value, cursor, width) then the cursor (loaded again) += its result; c (the argument's low byte); s (the argument is a PS1 address:
  *     chars up to the 0 with the width counting down, then the cursor back one and spaces while the width is positive); any other character: the format pointer steps back;
  *   - `$$` writes a `$`, `$` + a character in 0x41..0x5C writes character + 0x3E, any other `$` writes nothing; every other character is copied.
  * Three independent views: (1) literal rows (below): each a complete expected image of the windows worked out by hand from the asm (no model) and the callee's calls;
@@ -17,7 +17,7 @@
  * 0 plain (the format, the arguments' strings and the buffer apart), 1 the format over the buffer (ahead of, at and behind the cursor), 2 the cursor over its own variable,
  * 3 the cursor over the globals' window, 4 the `%s` source over the buffer or the cursor, 5 the cursor at the buffer's end; a family 1..5 case is kept only if the model's
  * run is valid (it stays in the windows and dereferences KSEG0/KSEG1 pointers only: sf_oob; and ends within a step bound), counted.
- * func_800207F8 (the number formatter, MATCHING since m7-card-t9a) is replaced by a test double (tools/pc/configure_pc.py, FUNCTEST_DOUBLES: the object that defines it goes into
+ * Debug_text_format_number (the number formatter, MATCHING since m7-card-t9a) is replaced by a test double (tools/pc/configure_pc.py, FUNCTEST_DOUBLES: the object that defines it goes into
  * this link with the symbol weakened, the definition below is the strong one): it records its four arguments, returns the next value of a script and writes that many bytes
  * (0x30 + i) at its buffer argument; the model has the same double. The real formatter is not tested here: it is byte-identical to the original (make check). */
 #include "functest.h"
@@ -82,7 +82,7 @@ static CallLog log_c, log_m;
 static s32 g_script[NCALL];
 
 FtNumFmtHook *ft_hook_numfmt;
-s32 func_800207F8(u32 flags, u32 value, u32 buf, s32 width) {
+s32 Debug_text_format_number(u32 flags, u32 value, u32 buf, s32 width) {
     s32 r = g_script[log_c.n % NCALL];
     s32 i;
 
@@ -548,7 +548,7 @@ L20348:
 
 /* ---- running the C ---- */
 static void call_c(u32 arg0, u32 fo, const s32 *V) {
-    func_8001FE38(arg0, ps1ram + fo, (s32)V[0], (s32)V[1], (s32)V[2], (s32)V[3], (s32)V[4], (s32)V[5], (s32)V[6], (s32)V[7],
+    Debug_text_append(arg0, ps1ram + fo, (s32)V[0], (s32)V[1], (s32)V[2], (s32)V[3], (s32)V[4], (s32)V[5], (s32)V[6], (s32)V[7],
                   (s32)V[8], (s32)V[9], (s32)V[10], (s32)V[11], (s32)V[12], (s32)V[13], (s32)V[14], (s32)V[15]);
 }
 
@@ -593,7 +593,7 @@ static int mismatch(Case *c, int fl, u32 *at) {
 }
 
 static void report(const char *what, u32 d) {
-    fprintf(stderr, "func_8001FE38: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram", d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
+    fprintf(stderr, "Debug_text_append: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram", d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
 }
 
 /* ---- the base image and the literal rows ---- */
@@ -699,7 +699,7 @@ static void row_run(Row *R, const char *name) {
             calls_ok = memcmp(log_m.a[k], R->calls[k], sizeof(log_m.a[k])) == 0;
         }
         if (sf_oob != 0 || !calls_ok || sf_diff_img(&mi, &R->want) != 0) {
-            fprintf(stderr, "func_8001FE38: row %s: the model differs from the literal row (oob %u, calls %u/%u ok %d, at 0x%X)\n", name, sf_oob, log_m.n, R->ncall, calls_ok,
+            fprintf(stderr, "Debug_text_append: row %s: the model differs from the literal row (oob %u, calls %u/%u ok %d, at 0x%X)\n", name, sf_oob, log_m.n, R->ncall, calls_ok,
                     sf_diff_img(&mi, &R->want));
         }
         FT_CHECK(sf_oob == 0 && calls_ok && sf_diff_img(&mi, &R->want) == 0);
@@ -720,7 +720,7 @@ static void row_run(Row *R, const char *name) {
             calls_ok = memcmp(log_c.a[k], R->calls[k], sizeof(log_c.a[k])) == 0;
         }
         if (!calls_ok) {
-            fprintf(stderr, "func_8001FE38: row %s: the callee's calls differ (%u calls, want %u)\n", name, log_c.n, R->ncall);
+            fprintf(stderr, "Debug_text_append: row %s: the callee's calls differ (%u calls, want %u)\n", name, log_c.n, R->ncall);
         }
         FT_CHECK(calls_ok);
     }
@@ -1149,7 +1149,7 @@ static u32 sweep(u32 n, int fl) {
     return bad;
 }
 
-void functest_func_8001FE38(void) {
+void functest_Debug_text_append(void) {
     u32 fl, bad;
 
     {
@@ -1162,7 +1162,7 @@ void functest_func_8001FE38(void) {
     literal_rows();
     for (fl = 1; fl <= FLAW_MAX; fl++) {
         if (lit_detect[fl] == 0) {
-            fprintf(stderr, "func_8001FE38: flawed model %u is not rejected by any literal row\n", fl);
+            fprintf(stderr, "Debug_text_append: flawed model %u is not rejected by any literal row\n", fl);
             FT_CHECK(0);
         }
     }
@@ -1175,7 +1175,7 @@ void functest_func_8001FE38(void) {
         }
         sf_quiet = 0;
         if (bad == 0) {
-            fprintf(stderr, "func_8001FE38: flaw %u not detected by the sweep\n", fl);
+            fprintf(stderr, "Debug_text_append: flaw %u not detected by the sweep\n", fl);
         }
         FT_CHECK(bad > 0);
     }
@@ -1206,7 +1206,7 @@ void functest_func_8001FE38(void) {
         }
         for (k = 0; k < nh; k++) {
             if (hit[k] == 0) {
-                fprintf(stderr, "func_8001FE38: sweep coverage counter %u is 0\n", k);
+                fprintf(stderr, "Debug_text_append: sweep coverage counter %u is 0\n", k);
             }
             FT_CHECK(hit[k] != 0);
         }
@@ -1214,6 +1214,6 @@ void functest_func_8001FE38(void) {
             FT_CHECK(c_valid[k] > 100);
         }
     }
-    fprintf(stderr, "func_8001FE38: %u rows; sweep valid/tried: %u/%u %u/%u %u/%u %u/%u %u/%u %u/%u\n", nrows, c_valid[0], c_try[0], c_valid[1], c_try[1], c_valid[2], c_try[2],
+    fprintf(stderr, "Debug_text_append: %u rows; sweep valid/tried: %u/%u %u/%u %u/%u %u/%u %u/%u %u/%u\n", nrows, c_valid[0], c_try[0], c_valid[1], c_try[1], c_valid[2], c_try[2],
             c_valid[3], c_try[3], c_valid[4], c_try[4], c_valid[5], c_try[5]);
 }

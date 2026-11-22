@@ -3,7 +3,7 @@
  * 15D0..15E8 sets (x,y,z)=(0,-8000,0),9=mode+1 before F9EC(rec,rec+3).
  * 15EC..1614 sets size/colour before 22A8(rec,0,0). All 256 scene values. */
 #include "st17_fixture.h"
-void st17__func_80101534(StgRec *);
+void st17__St17_init_flyby_actor(StgRec *);
 static unsigned scene, mode, counter;
 static void place(void) {
     f_put16(0x14, 0); f_put16(0x16, (u16)-8000); f_put16(0x18, 0);
@@ -28,7 +28,7 @@ static long long call(int kind, long long a, long long b, long long c) {
     f_phase++;
     return 0;
 }
-void functest_st17_func_80101534(void) {
+void functest_st17_St17_init_flyby_actor(void) {
     u8 saved_scene = ps1ram[0xc4c50];
     FtGenHook *old = ft_hook_st17_init;
     f_save(call); ft_hook_st17_init = call;
@@ -39,7 +39,7 @@ void functest_st17_func_80101534(void) {
         mode = scene == 5 ? 1 : scene == 7 ? 2 : scene == 10 ? 3 : 0;
         if (scene == 0 || scene == 10) f_put16(0x58, scene == 0 ? 0x20 : 0x40);
         if (scene != 5 && scene != 7) place();
-        st17__func_80101534((StgRec *)f_ptr(0));
+        st17__St17_init_flyby_actor((StgRec *)f_ptr(0));
         FT_CHECK(f_phase == (scene == 5 || scene == 7 ? 3u : 2u));
         FT_CHECK(ps1ram[0xc4c50] == scene); f_check();
     }

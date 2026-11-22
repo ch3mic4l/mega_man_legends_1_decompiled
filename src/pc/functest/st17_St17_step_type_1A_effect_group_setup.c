@@ -5,7 +5,7 @@
  * covers each NULL check in both directions; all state bytes and flag bytes
  * are exercised. Doubles change A and rec[1] to expose early cached reads. */
 #include "st17_fixture.h"
-void st17__func_80104F98(StgRec *);
+void st17__St17_step_type_1A_effect_group_setup(StgRec *);
 static unsigned state, alloc_mask, alloc_count, counter;
 static long long call(int kind, long long a, long long b, long long c) {
     if (f_phase < 2) {
@@ -44,14 +44,14 @@ static void exercise(unsigned value, unsigned mask, unsigned flag, u32 global) {
         f_put32(0x158, 0x02000200); f_put32(0x15c, 0x42100200);
         f_expected[0] |= 2;
     }
-    st17__func_80104F98((StgRec *)f_ptr(0));
+    st17__St17_step_type_1A_effect_group_setup((StgRec *)f_ptr(0));
     if (global == 15) f_expected[0xc]++;
     FT_CHECK(f_phase == (state == 0 ? 8u : 0u));
     FT_CHECK(alloc_count == (state == 0 ? 6u : 0u));
     f_check();
     FT_CHECK(memcmp(ps1ram + 0xc4c58, &global, 4) == 0);
 }
-void functest_st17_func_80104F98(void) {
+void functest_st17_St17_step_type_1A_effect_group_setup(void) {
     static const u32 globals[] = {0, 14, 15, 16, 0x1000f, 0xffffffffu};
     u32 saved_global;
     memcpy(&saved_global, ps1ram + 0xc4c58, 4);

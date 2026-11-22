@@ -205,8 +205,8 @@ neither reading is decided.
 (`a1`) to the sound/sequence starter `func_8005382C` by the `Start_choice_list_step` family and to `Table_lookup_entry` by `func_8002FA10`;
 no primitive of any chain walk lay there [M]. `0x8015BC00` and `0x8015BD00` are flag bitmaps just below the IDX chunk at
 `0x8015C000` (`func_800177CC` zero-fills `0x8015BC00`..`0x8015BFFC`; `Memory_clear_mask_bits` clears bits in `0x8015BD00`), not OT or primitive
-buffers [S]. A cluster of constants `0x801F8000`..`0x801FFF80` in main (`Thread_init_slots`, `Thread_slots_run`, `func_80012E10` and
-`func_80012E98` to `func_8001319C`) is another work area at the top of RAM; no chain touched it [M]; its identity is open.
+buffers [S]. A cluster of constants `0x801F8000`..`0x801FFF80` in main (`Thread_init_slots`, `Thread_slots_run`, `Thread_open_slot` and
+`Thread_yield_with_value` to `func_8001319C`) is another work area at the top of RAM; no chain touched it [M]; its identity is open.
 `0x801FFF00` in LOGO is the stack hint passed to `LoadExec` (`docs/boot-flow.md`).
 
 ### `.psxprim` proposal

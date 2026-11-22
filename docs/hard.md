@@ -1108,3 +1108,15 @@ All four mandatory large overlay controllers are FUNCTIONAL with independent ass
 ## m7-ovlbig3 (lane 6, r1)
 
 Four unclaimed large overlay controllers are FUNCTIONAL with independent assembly-model tests and killed hand mutants; st1d and st14 were skipped under the overlap guard. Figures, historical attempts and coverage: [hard-m7-ovlbig3.md](hard-m7-ovlbig3.md). Proposed names are recorded in `docs/naming.md`.
+
+## m7-sweep2hits1 (decomp, r1)
+
+All three score-zero leads stay FUNCTIONAL. Scores below are local PS1 diff scores except where marked as sweep scores.
+
+| Function | Result of the retry |
+| --- | --- |
+| `func_800177F8` | Both score-zero seeds read a pointer alias captured before the loop while advancing `first`. The assembly loads `0(a0)` on each iteration and advances `a0` in the back-edge delay slot. If word 0 matches and word 1 differs, the alias reads word 0 on iteration 1. The current linked loop is 40/40 B with 3 differing lines (210). A local load and an early-return operand reorder both scored 210. A typed cursor scored 220, a `do` loop with the postincrement in the load scored 315–495, and a `break` plus result flag scored 1280. |
+| `func_80031F84` | The current C already uses `(quadrants & 0xFFFF) == 0` with the shared `s32` parameter. The linked form is 308/308 B with 5 differing lines (25) from exchanging `s1` and `s2`. A `u16` local or cast and an inverted branch still scored 25. Selecting arguments ahead of a single bearing call scored 61. A full-width signed copy before the call reached zero in the by-name comparison, including with `const`. Moving that copy below the call restored the five differences. The copy serves only register allocation and has no applicable device ruling. |
+| `Moji_cmd_call_selected` | The sweep's score-zero address cast narrows a native pointer to 32 bits. The assembly indexes the PS1 slot from +0x4C with unchecked depth. The typed `stack2[depth]` form would go out of bounds on depths 8, 9 and 29 covered by the fixture. It also had 4 differing lines (170, 116/112 B). A typed store guarded by a bounds check with the existing PS1-layout fallback had 16 differing lines (1650, 124/112 B). The existing PS1-layout store had 11 differing lines (520, 120/112 B) in the linked comparison and scored 510 by name. |
+
+The three optional main near misses also stay FUNCTIONAL. `func_800177CC` (sweep score 5) used an uninitialized pointer assignment. Defined pointer-loop and inclusive-loop forms scored 265 and 430 against the current 105. `func_800177E0` (sweep score 10) read and dereferenced an uninitialized pointer. Defined loop alternatives had 4 or 6 differing lines and grew from 28 B to 32 or 36 B against the 24 B target. `func_80031D5C` (sweep score 25) changed the third parameter from `s32` to `long long`. The defined unsigned-difference form tied the current 8 differing lines (105, 112/112 B). A bounded conditional had 16 differing lines (108/112 B). The optional st00 lead was left outside this pass.

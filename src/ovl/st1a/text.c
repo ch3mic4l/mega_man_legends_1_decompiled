@@ -131,31 +131,31 @@ void MainGate_step_area_00_raise_pending_chapter(StgRec *area) {
     }
 }
 
-/* When Sce_flag_test(0x7B0) != 0, calls func_8001DDE4(0) and returns. Otherwise switches on
- * f04. Case 0, when Sce_flag_test(0x35) != 0, calls func_8003AC9C(Map_cell_tile(&D_80100004),
- * 0x31500) and sets f04 = 0xFF, else sets f04 = 1. Case 1, when Sce_flag_test(0x604) != 0,
- * calls func_8001DA8C(0x35) and func_8001DDE4(0x43) and sets f04 = 0xFF. */
-void func_80100A80(StgRec *rec) {
-    StgPos pt = D_80100004;
+/* Runs the Area 01 story cues. Applies the tile change when flag 0x35
+ * is already set, or requests scene 0x43 when the entry trigger fires. */
+void MainGate_step_area_01_scene(StgRec *area) {
+    StgPosArr tile_point;
+
+    tile_point.point = D_80100004;
 
     if (Sce_flag_test(0x7B0U) != 0) {
         func_8001DDE4(0);
         return;
     }
-    switch (rec->f04) {
+    switch (area->f04) {
     case 0:
         if (Sce_flag_test(0x35U) != 0) {
-            func_8003AC9C(Map_cell_tile((s16 *)&pt), 0x31500);
-            rec->f04 = 0xFF;
+            func_8003AC9C(Map_cell_tile(tile_point.values), 0x31500);
+            area->f04 = 0xFF;
         } else {
-            rec->f04 = 1;
+            area->f04 = 1;
         }
         break;
     case 1:
         if (Sce_flag_test(0x604U) != 0) {
             func_8001DA8C(0x35U);
             func_8001DDE4(0x43);
-            rec->f04 = 0xFF;
+            area->f04 = 0xFF;
         }
         break;
     }
@@ -537,21 +537,32 @@ void MainGate_cue_06_spawn_indexed_effects(StgRec *owner) {
     }
 }
 
-/* When f10 == 0, clears mask 0x02 of the first byte of each object whose address is the word
- * at 0x24 + 4 * i, for i = 4 to 9. */
-void func_8010158C(StgRec *rec) {
-    s8 i; /* asm: `sll v0,a1,24; sra v0,v0,24` narrows the counter (a1/v0) that an addiu steps */
+/* Opening controller prefix. func_8001E968 publishes scene actors in
+ * the word slots starting at D_800C4C48 + 0x24. */
+typedef struct {
+    u8 pad00[0x10];
+    s32 f10;
+    u8 pad14[0x10];
+    u32 links[12];
+} MainGateOpeningCtl;
+PS1_LAYOUT(MainGateOpeningCtl, 0x54);
+
+/* On opening cue 07 entry, clears flag mask 0x02 on scene actors
+ * in link slots 4 through 9. */
+void MainGate_opening_cue_07_clear_linked_actor_flags(StgRec *scene) {
+    MainGateOpeningCtl *controller = (MainGateOpeningCtl *)scene;
+    s8 actor_index; /* asm: `sll v0,a1,24; sra v0,v0,24` narrows the counter (a1/v0) that an addiu steps */
     s32 mask;
 
-    if (rec->f10 == 0) {
-        i = 4;
+    if (controller->f10 == 0) {
+        actor_index = 4;
         mask = ~2;
         do {
-            u8 *p = PS1_P(u8, ((u32 *)rec)[9 + i]); /* PS1-layout: the object words from 0x24 */
+            u8 *actor_flags = PS1_P(u8, controller->links[actor_index]);
 
-            i++;
-            *p &= mask;
-        } while (i < 0xA);
+            actor_index++;
+            *actor_flags &= mask;
+        } while (actor_index < 0xA);
     }
 }
 
@@ -822,13 +833,16 @@ void MainGate_cue_20_spawn_flash_effect(StgRec *rec) {
     St1a_draw_screen_flash((s32)PS1_A(rec), 0);
 }
 
-/* On the StgMove at the word at +0x50, sets pos.z = (u16)(pos.z + 3) and fix.z = (u16)pos.z <<
- * 16. */
-void func_80101BF0(StgRec *rec) {
+/* Advances the actor at controller offset 0x50 by three units along Z.
+ * Updates both the integer and fixed-point position. */
+void MainGate_opening_cue_21_step_linked_actor_z(StgRec *scene) {
+    TitleCtl *controller = (TitleCtl *)scene;
+    /* NEEDED (formlint plain variants): local next_z u16 -> u32 or s32,
+     * 1 differing line each. */
     u16 next_z;
     StgMove *linked_motion;
 
-    linked_motion = PS1_P(StgMove, *(u32 *)((u8 *)rec + 0x50)); /* PS1-layout: a word over f50 and f52 */
+    linked_motion = PS1_P(StgMove, controller->f50);
     next_z = linked_motion->pos.z + 3;
     linked_motion->pos.z = next_z;
     linked_motion->fix.z = (s32)((u32)next_z << 0x10);
@@ -1034,44 +1048,42 @@ void MainGate_cue_group1_05_place_linked_actors(StgRec *scene) {
     }
 }
 
-/* When f10 == 0, sets fields on the object at f28 (pos = (-0xC0, -1, -0x140), f1C =
- * 0xFF400000, f20 = 0xFFFF0000, f24 = 0xFEC00000, f54 = 0, f56 = 0xE00, f58 = 0) and on the
- * object at f2C (pos = (0x3C, -1, -0x200), f1C = 0x3C0000, f20 = 0xFFFF0000, f24 = 0xFE000000,
- * f54 = 0, f56 = 0x800, f58 = 0); then clears mask 0x02 of the first byte of each object whose
- * address is the word at 0x24 + 4 * i, for i = 3 to 6. */
-void func_801020C4(StgRec *rec) {
-    s8 i; /* asm: `sll v0,a2,24; sra v0,v0,24` narrows the counter (a2/v0) that an addiu steps */
-    StgRec *c;
+/* On entry to cue 29, places actors in link slots 1 and 2 at their opening marks.
+ * Clears flag mask 0x02 on the actors in slots 3 through 6. */
+void MainGate_opening_cue_29_position_linked_actors(StgRec *scene) {
+    MainGateOpeningCtl *controller = (MainGateOpeningCtl *)scene;
+    s8 slot; /* asm: `sll v0,a2,24; sra v0,v0,24` narrows the counter (a2/v0) that an addiu steps */
+    StgRec *actor;
     s32 mask;
 
-    if (rec->f10 == 0) {
-        i = 3;
-        mask = ~2; /* Matching form: the clear mask is kept in a register across the loop (*p &= ~2 directly changes four listing lines). */
-        c = PS1_P(StgRec, rec->f28);
-        c->pos.x = -0xC0;
-        c->pos.z = -0x140;
-        c->f1C = 0xFF400000;
-        c->f24 = 0xFEC00000;
-        c->pos.y = -1;
-        c->f20 = 0xFFFF0000;
-        c->f58 = 0;
-        c->f54 = 0;
-        c->f56 = 0xE00;
-        c = PS1_P(StgRec, rec->f2C);
-        c->pos.x = 0x3C;
-        c->pos.z = -0x200;
-        c->f1C = 0x3C0000;
-        c->f24 = 0xFE000000;
-        c->pos.y = -1;
-        c->f20 = 0xFFFF0000;
-        c->f58 = 0;
-        c->f54 = 0;
-        c->f56 = 0x800;
+    if (controller->f10 == 0) {
+        slot = 3;
+        mask = ~2; /* Matching form: the clear mask is kept in a register across the loop (*flags &= ~2 directly changes four listing lines). */
+        actor = PS1_P(StgRec, controller->links[1]);
+        actor->pos.x = -0xC0;
+        actor->pos.z = -0x140;
+        actor->f1C = 0xFF400000;
+        actor->f24 = 0xFEC00000;
+        actor->pos.y = -1;
+        actor->f20 = 0xFFFF0000;
+        actor->f58 = 0;
+        actor->f54 = 0;
+        actor->f56 = 0xE00;
+        actor = PS1_P(StgRec, controller->links[2]);
+        actor->pos.x = 0x3C;
+        actor->pos.z = -0x200;
+        actor->f1C = 0x3C0000;
+        actor->f24 = 0xFE000000;
+        actor->pos.y = -1;
+        actor->f20 = 0xFFFF0000;
+        actor->f58 = 0;
+        actor->f54 = 0;
+        actor->f56 = 0x800;
         do {
-            u8 *p = PS1_P(u8, *(u32 *)((u8 *)rec + 0x24 + i * 4)) /* PS1-layout */;
-            i++;
-            *p &= mask;
-        } while (i < 7);
+            u8 *flags = PS1_P(u8, controller->links[slot]);
+            slot++;
+            *flags &= mask;
+        } while (slot < 7);
     }
 }
 

@@ -85,7 +85,7 @@ ALLOWED = {
     "F354": ("the F354 early table pointer (refused 2026-11-03)", {"D13"}),
     "addr-across-call": ("a global's or record's address held across a call (refused 2026-11-02 / 11-09)", {"D7"}),
     "volatile": ("a forcing `volatile` (refused 2026-11-03)", {"D3"}),
-    "ps1-varargs": ("the PS1-only variadic start in func_8001FE38 (user ruling 2026-11-19)", set()),
+    "ps1-varargs": ("the PS1-only variadic start in Debug_text_append (user ruling 2026-11-19)", set()),
     # User 2026-11-19 ~21:25 (R1/R2): an access-width UB form (cast-read, wide-store with the PL_WORK +0xC word, the +0x15C
     # f15C cast or union, incompatible-view, matrix-padding, partial-field-store) or an unset local, written through a named
     # macro of the record's header or include/ps1ops.h: the exact access (or the left-out store) on the PS1, defined field
@@ -95,7 +95,7 @@ ALLOWED = {
             "value) for an access-width UB form or an unset local (user ruling 2026-11-19, R1/R2)", set()),
 }
 # Classes a ruling grants to named functions only: the class on any other function is a finding.
-SCOPED = {"ps1-varargs": {"func_8001FE38"}}  # user ruling 2026-11-19 covers the debug formatter alone
+SCOPED = {"ps1-varargs": {"Debug_text_append"}}  # user ruling 2026-11-19 covers the debug formatter alone
 
 
 def scope_problem(cls, func):

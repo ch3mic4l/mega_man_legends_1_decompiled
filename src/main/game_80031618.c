@@ -260,8 +260,9 @@ void func_80031AA4(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_80031AA4);
 #endif
 
-/* Returns a signed turn toward the bearing from `from` to `to`, relative to `current_angle`.
- * The magnitude defaults to `step_size` narrowed to a halfword. The branch can take the full residual when it is below the doubled unsigned threshold. */
+/* Return a signed yaw step from current_angle toward the target bearing.
+ * Use the full residual when it is below twice the halfword step size.
+ * At exactly half a turn, use the reverse residual test and a positive sign. */
 s32 func_80031BEC(SVECTOR *from, SVECTOR *to, s16 current_angle, s32 step_size) {
     s16 step = step_size;
     u32 delta = (func_80031198(from, to) - current_angle) & 0xFFF;
@@ -278,8 +279,9 @@ s32 func_80031BEC(SVECTOR *from, SVECTOR *to, s16 current_angle, s32 step_size) 
     return (s16)-step;
 }
 
-/* Returns a signed step toward the elevation of b from a, starting at base. The target comes from func_8003129C.
- * As in func_80031BEC, the residual can replace the default step when it is below twice that step. */
+/* Return a signed pitch step toward the elevation of the second point.
+ * As in func_80031BEC, a residual below twice the step can replace it.
+ * A half-turn residual takes the reverse test and keeps the positive sign. */
 s32 func_80031CA4(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
     s16 step = lim;
     u32 d = (func_8003129C(a, b) - base) & 0xFFF;
@@ -343,8 +345,9 @@ s32 func_80031DCC(VECTOR *from, s32 first_center, s32 first_half_width, VECTOR *
     return 0;
 }
 
-/* Tests the VECTOR bearing against both windows around their supplied centers. Stage 9 effects call this for contact.
- * Each unsigned difference wraps modulo 0x1000. Proposed name: Bearing_in_windows_vec. */
+/* Test the bearing from the first point to the second against both
+ * supplied windows. Wrap each difference to one 0x1000-unit turn.
+ * Stage enemies use this check to choose their next contact action. */
 s32 func_80031E60(VECTOR *from, s32 first_center, s32 first_half_width, VECTOR *to, s32 second_center, s32 second_half_width) {
     u32 bearing = func_800310CC(from, to);
     u32 second_delta = ((u32)second_half_width + (bearing - (u32)second_center)) & 0xFFF;

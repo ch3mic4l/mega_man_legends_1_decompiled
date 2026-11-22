@@ -1,6 +1,6 @@
-/* Equivalence test of the FUNCTIONAL `Nearobj_pick_screen_centre` (src/main/game_8003450C.c): the near-object pick for the player's record. It runs `func_80035508` (the real
+/* Equivalence test of the FUNCTIONAL `Nearobj_pick_screen_centre` (src/main/game_8003450C.c): the near-object pick for the player's record. It runs `Nearobj_project_and_clear_vertices` (the real
  * C function: it projects and then clears the two words at +0xBC / +0xC0 of every marked object in D_800BE478[]) and only then reads the record count
- * D_800988E0 (asm: `jal func_80035508`, then `lw s5, D_800988E0`; the pre-fix C read it at the top). The expectation comes from the original asm (Nearobj_pick_screen_centre.s
+ * D_800988E0 (asm: `jal Nearobj_project_and_clear_vertices`, then `lw s5, D_800988E0`; the pre-fix C read it at the top). The expectation comes from the original asm (Nearobj_pick_screen_centre.s
  * of the matching build's split), by construction:
  *
  *   - the player's record (D_800B51B0) has bit 0 of its first byte set, flag byte (+0x174) 0x20: the loop over the near records runs n times;
@@ -8,11 +8,11 @@
  *     H 0x100, OFX 0xA0 << 16, OFY 0x78 << 16: the record at (0, 0, 0x300) against the player at the origin) puts it at depth 0x1C0 (> the player's 0x100 + 0x32, < 0x500)
  *     at screen (0xA0, 0x78), inside the first window: found = 1, index 0;
  *   - after the loop Player_start_hit_effect is told: (found, rec, index, side 0) when the flag byte has 0x20; with no record found it is (0, rec, -1, 0);
- *   - the layout that shows the order: D_800BE478[0] = 0x80098820 and bit 31 of D_80098798 set, so func_80035508 zeroes the words at 0x800988DC and **0x800988E0, the
+ *   - the layout that shows the order: D_800BE478[0] = 0x80098820 and bit 31 of D_80098798 set, so Nearobj_project_and_clear_vertices zeroes the words at 0x800988DC and **0x800988E0, the
  *     record count itself**: the asm then has n = 0 and finds nothing (Player_start_hit_effect(0, rec, -1, 0)), the pre-fix C kept n = 1 and found record 0.
  *
  * Player_start_hit_effect is a FUNCTIONAL C function of the same translation unit now (its own test is Player_start_hit_effect.c); this test replaces it through the hook of wraps.c by a **labelled stand-in, not the production callee**: it records each call's
- * arguments. Everything else is real (func_80035508, the GTE). The second case (the object elsewhere: the count stays 1) shows the scene does find the record.
+ * arguments. Everything else is real (Nearobj_project_and_clear_vertices, the GTE). The second case (the object elsewhere: the count stays 1) shows the scene does find the record.
  * Data is synthetic, in `ps1ram` and the scratchpad. */
 #include "functest.h"
 
@@ -207,7 +207,7 @@ void functest_Nearobj_pick_screen_centre(void) {
         FT_CHECK(w == 0);
     }
 
-    /* the marked object's +0xC0 is the counter: func_80035508 clears it, the asm reads n = 0 afterwards, finds nothing: Player_start_hit_effect(_, 0, rec, -1, 0) */
+    /* the marked object's +0xC0 is the counter: Nearobj_project_and_clear_vertices clears it, the asm reads n = 0 afterwards, finds nothing: Player_start_hit_effect(_, 0, rec, -1, 0) */
     scene(OBJ_A, 1);
     Nearobj_pick_screen_centre();
     memcpy(&cnt, ps1ram + CNT, 4);

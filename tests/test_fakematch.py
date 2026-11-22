@@ -54,9 +54,9 @@ def test_an_excluded_class_is_a_problem(cls):
 
 def test_ps1_varargs_is_scoped_to_the_debug_formatter():
     mark = "/* FAKEMATCH(ps1-varargs, edited body): PS1 variadic start (user 2026-11-19) */\n"
-    assert fakematch.marker_problems(mark + "void func_8001FE38(char *format) {}\n") == []
+    assert fakematch.marker_problems(mark + "void Debug_text_append(char *format) {}\n") == []
     probs = fakematch.marker_problems(mark + "void func_80020000(char *format) {}\n")
-    assert len(probs) == 1 and "covers only func_8001FE38" in probs[0][1]
+    assert len(probs) == 1 and "covers only Debug_text_append" in probs[0][1]
 
 
 def test_unknown_class_missing_text_and_loose_comments_are_problems():
