@@ -1388,10 +1388,11 @@ void Stg_actor_turn_to_player(StgRec *rec) {
     }
 }
 
-/* Turns and moves the record, queries collision and ground height,
- * and restores the previous pose on a large height change. Collision or
- * group flags select the next handler; the actor identity is unknown. */
-void func_80107BAC(StgRec *rec) {
+/* Mode 2 of the hopping +0x328 actor (entry 2 of its f09 table st1a D_801315CC): the wander walk. Each frame it turns f56 by the fixed
+ * step f66 (0 or +-0x10 from Stg_turn_pick_weighted), walks 0x34 on the ground (sound 0xB0 when fA6 == 1) and probes the walls.
+ * A height change of 0x21 or more (position restored) or a wall (func_8004B414 mask 0xF00) gives mode 1 (Stg_actor_turn_to_player)
+ * with f0E = 4 when group flag 0x10 is set, else 2; otherwise group flag 0x10 set means group flag 1 ("mode done") at once. */
+void Stg_actor_wander_walk(StgRec *rec) {
     u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
     s32 height;
     s32 y;

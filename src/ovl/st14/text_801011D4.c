@@ -2841,10 +2841,11 @@ void Stg_actor_turn_to_player(StgRec *rec) {
     }
 }
 
-/* Switch on state. 0: state = 1; fAC = 1; the halfword at +0x330 = 0; falls into 1.
- * 1: if fA6 == 1: func_8001A050(0xB0, &pos). f56 = (f56 + f66) & 0xFFF; func_8002FEA4(rec, 0x34, 0, 0); the word at +0x370 = func_8004B414(rec); pos.y = func_80048E6C(rec), fix.y = pos.y << 16.
- * Then: if |pos.y - pos2.y| > 0x20: pos = pos2, fix = fix2, f09 = 1, the halfword at +0xA = 0, f0E = 4 if the halfword at +0x328 has mask 0x10 else 2. Else if the word at +0x370 has a mask in 0xF00: f09 = 1, the halfword at +0xA = 0, f0E = 4 or 2 the same way (pos kept). Else if the halfword at +0x328 has mask 0x10: it |= 1. */
-void func_80106694(StgRec *rec) {
+/* Mode 2 of the hopping +0x328 actor (entry 2 of its f09 table st14 D_80115A8C): the wander walk. Each frame it turns f56 by the fixed
+ * step f66 (0 or +-0x10 from Stg_turn_pick_weighted), walks 0x34 on the ground (sound 0xB0 when fA6 == 1) and probes the walls.
+ * A height change of 0x21 or more (position restored) or a wall (func_8004B414 mask 0xF00) gives mode 1 (Stg_actor_turn_to_player)
+ * with f0E = 4 when group flag 0x10 is set, else 2; otherwise group flag 0x10 set means group flag 1 ("mode done") at once. */
+void Stg_actor_wander_walk(StgRec *rec) {
     u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
     s32 height;
     s32 pos_y;
