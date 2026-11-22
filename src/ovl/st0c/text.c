@@ -1230,11 +1230,11 @@ void func_80102370(StgRec *obj) {
  * (func_8002FEA4, vertical speed f46 += f4E), read the hit mask (func_8004B414): a wall (0xF00) half-turns the heading f56, the ground (0x1000) counts a hit once (sound 0xDA, func_80047228
  * from the second landing on), sets the small hop velocity (0x60, -0x200) and goes to the next state; state 3 waits for the byte fA4 to clear, then sets animation 5. Every call sets
  * the colour word f15E = 0x190C. */
-void func_80102568(StgRec *obj) {
+void Stg_hopper_bounce_drop(StgRec *obj) {
     StgSubHit *sub = (StgSubHit *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 i;
     s32 hit;
-    s32 r;
+    s32 rec;
     StgFx *fx;
 
     switch (obj->state) {
@@ -1262,11 +1262,11 @@ void func_80102568(StgRec *obj) {
             sub->f4 = ((u16)sub->f4 + 1) & 0x3F;
             break;
         }
-        r = func_80031F84(&obj->pos, (u8 *)sub + 0x1C /* PS1-layout */, obj->f56, 0);
-        if (r & 0xFFFF0000) {
-            obj->f56 = (r + 0x800) & 0xFFF;
+        rec = func_80031F84(&obj->pos, (u8 *)sub + 0x1C /* PS1-layout */, obj->f56, 0);
+        if (rec & 0xFFFF0000) {
+            obj->f56 = (rec + 0x800) & 0xFFF;
         } else {
-            obj->f56 = r;
+            obj->f56 = rec;
         }
         /* Matching form: one halfword clear over state and f0B (the two byte stores change eight listing lines and the size). */
         *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
