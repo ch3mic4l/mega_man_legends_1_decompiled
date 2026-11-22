@@ -1514,6 +1514,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle12 r1: st05 text.c 80100B5C, 80102374, 801023AC, 8010249C and 80101ED0 title cues, and the matching declaration rows only in text_801060D4.c, text_8010AECC.c, text_8010C8A0.c, text_80110214.c, text_80110D38.c, text_80111F80.c, text_80113E6C.c, text_80116F7C.c, text_8011A194.c, text_8012AB24.c, text_8012B314.c and text_8012BD2C.c | in progress |
 | farmhits (lane1) | m7-stgsingle12 r1: st06 text_80106618.c 80106780 license scene player placement and the matching st06_decls.h declaration | in progress |
 | farmhits (lane1) | m7-stgsingle12 r1: st0d text.c 80101A60 lake departure and 801019B4 scene finish | in progress |
+| farmhits (lane1) | m7-stgsingle12 r1: st05 text.c 801011A0 and 80101228 title messages, 80102E3C intro scene finish and 801024FC placement comment | in progress |
 
 ## Coordination point: `game_80037534.c`
 
