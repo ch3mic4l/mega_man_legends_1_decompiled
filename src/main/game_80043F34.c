@@ -762,14 +762,15 @@ extern StgFxDef D_80097DF0[]; /* 12-byte rows; the asm reads the fields by lui/l
 void StgFx_init_shot_effect(u8 *effect_bytes) {
     StgFx *fx = (StgFx *)effect_bytes;
     u32 row; /* an unsigned int, not a u8: the asm keeps the loaded byte in the register unmasked */
-    u8 lowered;
+    u32 lowered;
 
+    /* Caching f3 as a byte gives 26 differing lines and 192 B in place of 196 B. */
     row = fx->f3;
     fx->kind |= 0x22;
     if (row >= 0x10) {
         fx->f24 = 0x40;
         lowered = fx->f3 - 0x10;
-        row = lowered & 0xFF;
+        row = lowered & 0xFF; /* Removing the mask gives 19 differing lines, 196 -> 192 B. */
         fx->f3 = lowered;
     } else {
         fx->f24 = D_80097DF0[row].b24;
