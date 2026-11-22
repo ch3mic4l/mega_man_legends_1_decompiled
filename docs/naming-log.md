@@ -8706,3 +8706,22 @@ Named two finished main functions (848 linked bytes) and four homing projectile 
 Clarified comments or local identifiers in 16 more functions (4,476 linked bytes). The [Names table](naming.md#names)
 records the dispatch entries, linked callers and field evidence. The task report at `.team/m7-mainname11-r1-report.md`
 records deferred proposals, claimed files and checks on the review tip.
+
+## m7-stgpair4 r1
+
+- Named 27 more stage families of 2 or 3 identical copies: 79 functions and 19,696 linked bytes (7,164 B counting one copy
+  per family). The rows are in `docs/naming.md`, section "m7-stgpair4 r1".
+  - 25 MATCHING families (73 functions), each in one commit across its units.
+  - 2 FAKEMATCH families (6 functions), renamed one unit per commit: the function name and comments only, the marker kept.
+- Kinds named through their tables:
+  - The st09/st13/st1a ground object's f08 modes and their sub-steps (`Stg_ground_obj_mode1_watch` to `_mode7_release`),
+    with the push-hit test `Stg_ground_obj_take_push_hit`.
+  - The st05/st06/st08 cell-track actor (`Stg_track_actor_init`, `_step`, its f09 steps `_select_cell`, `_move` and
+    `_turn_corner`, and `_tilt_to_ground`).
+  - The two proposals carried from stgpair2: `Stg_watch_spawn_list` (st09/st14) and `Stg_obj_links_check_hit` (st09/st1d).
+- Still a proposal: st03 `func_80105178` / st05 `func_80107E08` -> `Stg_roamer_frame` (lane6 still edits
+  `src/pc/functest/st05_func_8010A9EC.c`, which names it).
+- History docs (`docs/hard*.md`, `docs/ruling-candidates.md`, `docs/fakematch-census.md`, `docs/d7-study.md`, the rule
+  citations in `docs/lane-rules.md`, old `docs/claims.md` rows) keep the address names.
+- The stgfn2 FUNCTIONAL leftovers are unchanged: st13 and st14 `func_8010D9F8` are stale st0e tails, and st03 `func_8010D3E4`
+  hits the ptrorder file-growth stop.
