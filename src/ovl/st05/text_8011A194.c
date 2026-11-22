@@ -4097,7 +4097,7 @@ void Stg_track_actor_init(StgRec *rec) {
     u32 quarter;
 
     /* f0C is reread for each table: caching it in a local changes 17 lines and shrinks the function from 656 to 644 bytes */
-    /* NEEDED (formlint): reread `obj->f0C` x3 cached in a new local of the field's own type: 17 differing lines,
+    /* NEEDED (formlint): reread `rec->f0C` x3 cached in a new local of the field's own type: 17 differing lines,
      * size 656 -> 644 B. */
     rec->fCC = D_801320A0[rec->f0C];
     rec->fD0 = D_801320CC[rec->f0C];
@@ -4199,7 +4199,7 @@ void Stg_route_update_speed(u8 *);
 void Stg_track_actor_move(StgRec *rec) {
     Stg_route_update_speed((u8 *)rec);
     if (((u32)Stg_route_check_entry((u8 *)rec) << 0x10) == 0) {
-        /* NEEDED (formlint): reread `obj->f44` x2 cached in a new local of the field's own type: 24 differing
+        /* NEEDED (formlint): reread `rec->f44` x2 cached in a new local of the field's own type: 24 differing
          * lines, size 124 -> 144 B. */
         func_8002FEA4((u8 *)rec, rec->f44, 0, 0); /* f44 read twice: cached in a local it is 24 differing lines, 144 B against 124 */
         return;
