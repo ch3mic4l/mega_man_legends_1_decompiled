@@ -2865,7 +2865,7 @@ entering st13, or operating its console.
 
 **Lake Jyun and launch.** Lake's chapter-6 sub-gate controller (`st14`) earns `27`
 from its key interaction, then `41` on boss activation. Its scene `25` finish
-`St14_finish_scene_25_and_set_flag_529` grants the red-refractor inventory flag `529` and does **not**
+`func_80100A54` grants the red-refractor inventory flag `529` and does **not**
 increment the chapter. The first Lake survey file stopped with the 2048-HP boss
 active. The later `pc_play_seg_lake_takeoff.press` recording below earns the reward,
 return and launch from lane1's Lake recipe plus explicitly disclosed earlier-story
