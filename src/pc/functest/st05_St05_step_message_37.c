@@ -5,7 +5,7 @@
  * func_80053A08(0, msg); then lb +0xF, lw D_800C1BA0[f0F].count (rows of 0x30), sw count + 1 when below 3 (unsigned), and the common
  * tail lbu +0xB / +1 / sb (all read after the last call). Case 1: when bit 0x08000000 of D_80098A58 is clear, jal func_8005C24C(
  * (s8)f0F * 3 + D_80138018), func_80053A08(0, 2), then the tail. Case 2: same test, jal func_80053A08(0, (s8)f0F + 3), the tail. Case 3:
- * same test, jal func_8001A0A8(0); when it returns 0, jal func_8012B8FC(rec). Other states do nothing. All callees are recording doubles
+ * same test, jal func_8001A0A8(0); when it returns 0, jal St05_end_message_step(rec). Other states do nothing. All callees are recording doubles
  * (order, arguments, the record and the count rows at each call); each rewrites +0xB and +0xF, and case 0's first three write a decoy
  * count on the far side of 3, so a read hoisted above a call or a store sunk below one shows. Cases: every state, the window bit with
  * and without other bits, signed indexes at both ends, D_80138018 below, at and above 3, counts 0..3 and 0xFFFFFFFF, callee results. */

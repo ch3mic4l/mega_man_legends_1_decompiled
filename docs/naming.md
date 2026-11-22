@@ -604,6 +604,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st05 0x8011EBAC` | `St05_update_animation_block_actor` | func | Behaviour (m7-stgsingle20 r1). D_80131B10[1], after Stg_init_animation_block (D_80131B10[0]). Runs D_80131B1C[f09] (Stg_step_actor_anim_timeline, Stg_step_animation_state), then St05_step_animation_block_cue. |
+| `st05 0x8012B8FC` | `St05_end_message_step` | func | Behaviour (m7-stgsingle20 r1). Called by St05_step_message_32 and five other message steps of text_8012BD2C.c once the window and sound slot 0 are done. Sound 0x1D, clears f09/state/f0B, f0E = f0F + 1. |
+| `st05 0x8012B44C` | `St05_scale_model_matrix_0x200` | func | Behaviour (m7-stgsingle20 r1). ScaleMatrix of the +0x18 matrix by 0x200 on each axis. Called by func_8012B0B4 and the next mode of its object (text_8012AB24.c). |
+| `st05 0x8011E704` | `St05_start_animation_2_once` | func | Behaviour (m7-stgsingle20 r1). D_80131A5C[4] (func_8011DDF8 runs that table by f08). Starts animation 2 while f0F is 0 and counts f0F up. |
 | `st05 0x8012B298` | `St05_wait_object_interaction_target` | func | Behaviour (m7-stgsingle20 r1). D_801378A0[2], mode table of func_8012B078's object. Goes to the next mode once the interaction target D_800B5334 is this record (as st1c Museum_wait_receptionist_talk reads it); queues the func_800341BC shadow every frame. |
 | `st05 0x801107D8` | `St05_step_vertical_accelerate` | func | Behaviour (m7-stgsingle20 r1). D_80131344[4], run by St05_update_objcall_counter_object with the +0x348 counter. Subtracts the counter word f04 from the vertical position each frame and adds 0x8000 to it every 5 frames; direction-neutral name (the sign of f04 is not traced). |
 | `st05 0x801100FC` | `St05_step_raid_actor_animation_13` | func | Behaviour (m7-stgsingle20 r1). D_8013132C[1], beside St05_step_raid_actor_animation_11 and _12 (D_8013132C[2] and [3]). Animation 0x13, then mode 4 once the animation-end byte fA7 is negative. |

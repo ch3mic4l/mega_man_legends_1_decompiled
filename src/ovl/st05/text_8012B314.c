@@ -623,10 +623,10 @@ void St05_step_ground_wave(StgRec *);
 void func_8011BF0C(StgRec *arg0);
 extern u32 D_80131A5C[];
 void func_8011DDF8(ObjHdr *h);
-void func_8011E704(StgRec *arg0);
+void St05_start_animation_2_once(StgRec *arg0);
 void func_8011F5A0(StgRec *arg0);
 extern u32 D_80131B1C[];
-void func_8011EBAC(StgRec *arg0);
+void St05_update_animation_block_actor(StgRec *arg0);
 void func_8011EBFC(StgRec *arg0);
 void func_80120120(StgRec *, StgTabRec *);
 typedef void StgFnT(StgRec *, StgTabRec *);
@@ -889,16 +889,16 @@ void func_8012B314(StgRec *obj) {
     }
 }
 
-/* Sets the three 32-bit components of a local VECTOR to 0x200 (pad 0) and calls ScaleMatrix on
- * the matrix at +0x18 of the record. */
-void func_8012B44C(StgRec *obj) {
-    VECTOR sc;
+/* Scales the record's matrix at +0x18 by 0x200 on each axis (ScaleMatrix with a local VECTOR, pad 0). Called by
+ * func_8012B0B4 and the next mode of the same object in text_8012AB24.c. */
+void St05_scale_model_matrix_0x200(StgRec *rec) {
+    VECTOR scale;
 
-    sc.vz = 0x200;
-    sc.vy = 0x200;
-    sc.vx = 0x200;
-    sc.pad = 0;
-    ScaleMatrix((MATRIX *)((u8 *)obj + 0x18), &sc); /* PS1-layout */
+    scale.vz = 0x200;
+    scale.vy = 0x200;
+    scale.vx = 0x200;
+    scale.pad = 0;
+    ScaleMatrix((MATRIX *)((u8 *)rec + 0x18), &scale); /* PS1-layout */
 }
 
 u8 *func_80031518(void);
@@ -1035,15 +1035,15 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", St05_test_gate_crossed
 
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
-/* Calls func_8001A008(0x1D, 1, 0), then clears f09, the byte at +0xA and f0B and sets f0E = f0F
- * + 1. */
-void func_8012B8FC(StgRec *obj) {
+/* Ends a message step of text_8012BD2C.c (St05_step_message_32 and its siblings call it once the message window
+ * and sound slot 0 are done): plays sound 0x1D (func_8001A008), clears f09, state and f0B, and sets f0E = f0F + 1. */
+void St05_end_message_step(StgRec *rec) {
     func_8001A008(0x1D, 1, 0);
-    obj->f09 = 0;
+    rec->f09 = 0;
     /* PS1-layout: record views use the explicit byte offsets below. */
-    ((u8 *)obj)[0x0A] = 0;
-    obj->f0B = 0;
-    obj->f0E = obj->f0F + 1;
+    ((u8 *)rec)[0x0A] = 0;
+    rec->f0B = 0;
+    rec->f0E = rec->f0F + 1;
 }
 
 #ifdef NON_MATCHING
