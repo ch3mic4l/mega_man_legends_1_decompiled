@@ -230,7 +230,7 @@ extern u32 D_8011B618[];
 
 /* Restarts the first text script of the cursor record: index f4 and delay f5
  * to 0, script address f8 from D_8011B618[script_index]. */
-void St17_group_06_reset_first_text_cursor(StgTxtCur *cursor, s32 script_index) {
+void func_80107478(StgTxtCur *cursor, s32 script_index) {
     cursor->f4 = 0;
     cursor->f8 = D_8011B618[script_index];
     cursor->f5 = 0;
@@ -240,7 +240,7 @@ extern u32 D_8011B63C[];
 
 /* Restarts the second text script of the cursor record: index f6 and delay f7
  * to 0, script address fC from D_8011B63C[script_index]. */
-void St17_group_06_reset_second_text_cursor(StgTxtCur *cursor, s32 script_index) {
+void func_80107498(StgTxtCur *cursor, s32 script_index) {
     cursor->f6 = 0;
     cursor->fC = D_8011B63C[script_index];
     cursor->f7 = 0;
@@ -307,8 +307,8 @@ void St17_group_06_step_motion_and_timed_text(ObjHdr *header) {
         actor->f48 = 0;
         actor->f0C = 0;
         actor->f0D = 0;
-        St17_group_06_reset_first_text_cursor(cursor, 0);
-        St17_group_06_reset_second_text_cursor(cursor, 0);
+        func_80107478(cursor, 0);
+        func_80107498(cursor, 0);
         func_800322A8((u8 *)actor, 1, 0);
         actor->f08 += 1;
         break;
@@ -330,25 +330,25 @@ void St17_group_06_step_motion_and_timed_text(ObjHdr *header) {
         scene_counter = scene->f10;
         /* one test per value, in the original's order: grouped with || (identical bodies merged), cc1 compiles a different chain */
         if (scene_counter == 0x2D) {
-            St17_group_06_reset_first_text_cursor(cursor, 1);
+            func_80107478(cursor, 1);
         } else if (scene_counter == 0x35) {
-            St17_group_06_reset_first_text_cursor(cursor, 0);
+            func_80107478(cursor, 0);
         } else if (scene_counter == 0x41) {
-            St17_group_06_reset_second_text_cursor(cursor, 2);
+            func_80107498(cursor, 2);
         } else if (scene_counter == 0x96) {
-            St17_group_06_reset_second_text_cursor(cursor, 0);
+            func_80107498(cursor, 0);
         } else if (scene_counter == 0xA0) {
-            St17_group_06_reset_first_text_cursor(cursor, 1);
+            func_80107478(cursor, 1);
         } else if (scene_counter == 0xA8) {
-            St17_group_06_reset_first_text_cursor(cursor, 0);
+            func_80107478(cursor, 0);
         } else if (scene_counter == 0xC8) {
-            St17_group_06_reset_first_text_cursor(cursor, 1);
+            func_80107478(cursor, 1);
         } else if (scene_counter == 0xD0) {
-            St17_group_06_reset_first_text_cursor(cursor, 0);
+            func_80107478(cursor, 0);
         } else if (scene_counter == 0xDA) {
-            St17_group_06_reset_second_text_cursor(cursor, 1);
+            func_80107498(cursor, 1);
         } else if (scene_counter == 0xE6) {
-            St17_group_06_reset_second_text_cursor(cursor, 0);
+            func_80107498(cursor, 0);
         }
         St17_group_06_step_text_cursors((u8 *)actor, cursor);
     }
@@ -755,7 +755,7 @@ extern u32 D_8011B820[];
 
 /* Restarts the first text script of the cursor record: index f4 and delay f5
  * to 0, script address f8 from D_8011B820[script_index]. */
-void St17_group_09_reset_first_text_cursor(u8 *cursor_bytes, s32 script_index) {
+void func_801084C4(u8 *cursor_bytes, s32 script_index) {
     StgTxtCur *cursor = (StgTxtCur *)cursor_bytes;
 
     cursor->f4 = 0;
@@ -767,7 +767,7 @@ extern u32 D_8011B83C[];
 
 /* Restarts the second text script of the cursor record: index f6 and delay f7
  * to 0, script address fC from D_8011B83C[script_index]. */
-void St17_group_09_reset_second_text_cursor(u8 *cursor_bytes, s32 script_index) {
+void func_801084E4(u8 *cursor_bytes, s32 script_index) {
     StgTxtCur *cursor = (StgTxtCur *)cursor_bytes;
 
     cursor->f6 = 0;
@@ -836,8 +836,8 @@ void St17_group_09_step_timed_text(ObjHdr *h) {
         obj->f48 = 0;
         obj->f0C = 0;
         obj->f0D = 0;
-        St17_group_09_reset_first_text_cursor(tab, 0);
-        St17_group_09_reset_second_text_cursor(tab, 0);
+        func_801084C4(tab, 0);
+        func_801084E4(tab, 0);
         func_800322A8((u8 *)obj, 3, 0);
         obj->f08 += 1;
         break;
@@ -854,17 +854,17 @@ void St17_group_09_step_timed_text(ObjHdr *h) {
         goto set_first;
     }
     if (counter == 0x55) {
-        St17_group_09_reset_second_text_cursor(tab, 0);
+        func_801084E4(tab, 0);
         goto set_second;
     }
     if (counter == 0x69) {
 set_first:
-        St17_group_09_reset_second_text_cursor(tab, 1);
+        func_801084E4(tab, 1);
     } else if (counter == 0x96) {
-        St17_group_09_reset_second_text_cursor(tab, 0);
+        func_801084E4(tab, 0);
     } else if (counter == 0xA0 || counter == 0xAA) {
 set_second:
-        St17_group_09_reset_first_text_cursor(tab, 1);
+        func_801084C4(tab, 1);
     }
     St17_group_09_step_text_cursors((u8 *)obj, tab);
 }

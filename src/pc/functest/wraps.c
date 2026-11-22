@@ -2745,9 +2745,9 @@ FTG_D(FTG_ST17_91C4, st17__func_801091C4, (StgRec *a, void *b, s32 c), (a, b, c)
 
 FTG_D(FTG_ST17_91EC, st17__func_801091EC, (StgRec *a, void *b), (a, b), a, b, 0)
 
-FTG_D(FTG_ST17_84C4, st17__St17_group_09_reset_first_text_cursor, (void *a, s32 b), (a, b), a, b, 0)
+FTG_D(FTG_ST17_84C4, st17__func_801084C4, (void *a, s32 b), (a, b), a, b, 0)
 
-FTG_D(FTG_ST17_84E4, st17__St17_group_09_reset_second_text_cursor, (void *a, s32 b), (a, b), a, b, 0)
+FTG_D(FTG_ST17_84E4, st17__func_801084E4, (void *a, s32 b), (a, b), a, b, 0)
 
 FTG_D(FTG_ST17_8504, st17__St17_group_09_step_text_cursors, (void *a, void *b), (a, b), a, b, 0)
 
@@ -2769,9 +2769,9 @@ FTG_D(FTG_ST17_7308, st17__func_80107308, (StgRec *a, void *b, s32 c), (a, b, c)
 
 FTG_D(FTG_ST17_7330, st17__func_80107330, (void *a, void *b), (a, b), a, b, 0)
 
-FTG_D(FTG_ST17_7478, st17__St17_group_06_reset_first_text_cursor, (void *a, s32 b), (a, b), a, b, 0)
+FTG_D(FTG_ST17_7478, st17__func_80107478, (void *a, s32 b), (a, b), a, b, 0)
 
-FTG_D(FTG_ST17_7498, st17__St17_group_06_reset_second_text_cursor, (void *a, s32 b), (a, b), a, b, 0)
+FTG_D(FTG_ST17_7498, st17__func_80107498, (void *a, s32 b), (a, b), a, b, 0)
 
 FTG_D(FTG_ST17_74B8, st17__St17_group_06_step_text_cursors, (void *a, void *b), (a, b), a, b, 0)
 

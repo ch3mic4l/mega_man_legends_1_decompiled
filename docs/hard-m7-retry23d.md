@@ -20,6 +20,6 @@ Task m7-retry23d r1 (mml-coder5, branch `swfix`, BASE 5e99cb6a32ec2ec932156b4b29
   st1a `func_80111F40` / `func_80111F60` (`text_8010C530.c`, changed on another branch) and the st17 `func_80107478`,
   `func_80107498`, `func_801084C4`, `func_801084E4`, `func_801098B4`, `func_801098D4` (`text_8010702C.c`, `text_80109334.c`, changed on
   another branch): the same table setters as st1a `func_80117910` / `func_80117930`, whose MATCHING form (a typed track-pair view plus
-  the table store at the load, 11-09) should carry over. They share the functest `st17_St17_group_06_reset_first_text_cursor.c`.
+  the table store at the load, 11-09) should carry over. They share the functest `st17_func_80107478.c`.
 - st1a `func_80117910` / `func_80117930` (MATCHING now) could get names once their owner's kind is known; their callers are in
   `text_80117BCC.c` (another branch).
