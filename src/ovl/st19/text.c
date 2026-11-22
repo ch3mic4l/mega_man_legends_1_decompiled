@@ -2522,7 +2522,7 @@ void func_80104F34(StgRec *r) {
     StgPos *p;
 
     func_8002FEA4((u8 *)r, 0, r->f46, 0);
-    r->f46 = (s16) ((u16) r->f46 + (u16) r->f4E);
+    r->f46 = ((u16) r->f46 + (u16) r->f4E);
     if (func_8004B414((u8 *)r) & 0x3000) {
         p = &r->pos;
         func_8001A050(0x1B5, p);
@@ -2531,7 +2531,7 @@ void func_80104F34(StgRec *r) {
         func_800322A8((u8 *)r, 2, 0);
         func_800398F8(0xF, 0x7D0, 0x1388, ((StgMotionArr *)r)->pos.values);
         r->f334 = 0;
-        r->pos.y = (s16) ((u16) r->pos.y + 0x120);
+        r->pos.y = ((u16) r->pos.y + 0x120);
     }
 }
 
