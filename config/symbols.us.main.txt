@@ -1021,3 +1021,5 @@ Camera_set_move_destination = 0x80039CEC; // type:func
 Scene_select_flag_in_group = 0x8001E390; // type:func
 Scene_release_spawned_actors = 0x8001E068; // type:func
 Scene_start_script = 0x8001F20C; // type:func
+D_8008A234 = 0x8008A234; // size:0xC
+D_8008A26C = 0x8008A26C; // size:0xC
