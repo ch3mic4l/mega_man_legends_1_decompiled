@@ -29,7 +29,7 @@ def repo(tmp_path):
     git(r, "config", "user.name", "Renamemerge test")
     git(r, "config", "user.email", "renamemerge@example.invalid")
     (r / "tools/orch").mkdir(parents=True)
-    for f in ("mergetip.sh", "mergetests.py", "symmerge.py", "renamemerge.py", "tokenmerge.py"):
+    for f in ("mergetip.sh", "mergetests.py", "symmerge.py", "renamemerge.py"):
         shutil.copyfile(ROOT / "tools/orch" / f, r / "tools/orch" / f)
     (r / ".venv/bin").mkdir(parents=True)
     (r / ".venv/bin/python").symlink_to(sys.executable)
