@@ -179,3 +179,4 @@ Flutter_begin_ending_departure = 0x801021BC; // type:func
 Stg_tile_script_step = 0x8010BB34; // type:func
 Stg_five_tile_anim_init = 0x8010BEBC; // type:func
 Stg_five_tile_anim_step = 0x8010BFA8; // type:func
+Stg_life_refill_wait_flag = 0x8010C208; // type:func

@@ -1675,8 +1675,8 @@ void func_801140F8(StgRec *rec) {
     rec->f08 = 1;
 }
 
-/* When Sce_flag_test(0x60C) is non-zero: f08 = 2, f09 = 0. */
-void func_80114104(StgRec *rec) {
+/* Mode 1 of the life-refill event (f08 table D_8011CA64): waits for scene flag 0x60C, then mode 2 from step 0. */
+void Stg_life_refill_wait_flag(StgRec *rec) {
     if (Sce_flag_test(0x60CU) != 0) {
         rec->f08 = 2;
         rec->f09 = 0;
