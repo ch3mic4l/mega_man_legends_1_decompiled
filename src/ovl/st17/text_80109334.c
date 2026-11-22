@@ -848,7 +848,7 @@ void func_8010A884(StgRec *obj) {
 }
 void St17_begin_orbit_approach(StgRec *arg0);
 void St17_begin_orbit_opposite_path(StgRec *arg0);
-void func_8010BE04(StgRec *arg0);
+void St17_spawn_orbit_homing_shot(StgRec *actor);
 
 /* Updates the actor’s orbit angle and position. Uses two timers to
  * schedule an effect cue and occasional transitions out of the orbit. */
@@ -878,7 +878,7 @@ void St17_step_actor_orbit_with_effects(StgRec *actor) {
             cursor->f04 = 0xF;
             cursor->f06 = (u16) cursor->f06 + 1;
         }
-        func_8010BE04(actor);
+        St17_spawn_orbit_homing_shot(actor);
         func_8001A008(0x1A3, 0, 0);
     } else {
         cursor->f04 = cursor->f04 - 1;
@@ -1527,35 +1527,36 @@ void St17_spawn_at_actor_point_5(StgRec *actor, s32 placement) {
     }
 }
 
-/* Allocate a record with f03 == 6 at stored vector 10, targeting the player sub-record.
- * Build its matrix from random rotation and constant scale. The record role is not identified. */
-void func_8010BE04(StgRec *obj) {
-    VECTOR record;
-    SVECTOR object_rec;
-    MATRIX *m;
-    StgRec *o;
+/* On the orbit timer, allocate a kind 6 homing shot at the actor's stored vector 10
+ * with a Y offset of -0x100. Target the player sub-record and initialize the
+ * shot matrix with random rotation and uniform scale. */
+void St17_spawn_orbit_homing_shot(StgRec *actor) {
+    VECTOR scale;
+    SVECTOR rotation;
+    MATRIX *matrix;
+    StgRec *shot;
 
-    o = (StgRec *)func_80031518();
-    if (o != NULL) {
-        o->f00 = 1;
-        o->f03 = 6;
-        o->f02 = 0;
-        o->fB8 = PS1_A((u8 *)((PL_WORK *)D_800B51B0) + 0x3A8) /* PS1-layout */;
-        o->pos.x = obj->f180[10].vx;
-        o->pos.y = obj->f180[10].vy - 0x100;
-        o->pos.z = obj->f180[10].vz;
-        o->f1C = (u32)(s32)o->pos.x << 0x10;
-        o->f20 = (u32)(s32)o->pos.y << 0x10;
-        o->f24 = (u32)(s32)o->pos.z << 0x10;
-        object_rec.vz = 0; /* the zero rotation store stays before the random calls: after the second one four lines change */
-        object_rec.vx = -(rand() & 0x3FF);
-        m = (MATRIX *)((u8 *)o + 0x8C); /* PS1-layout */
-        object_rec.vy = rand() & 0xFFF;
-        RotMatrixYXZ(&object_rec, m);
-        record.vz = 0x200; /* scale stores in z, y, x order: x, y, z changes two lines */
-        record.vy = 0x200;
-        record.vx = 0x200;
-        ScaleMatrix(m, &record);
+    shot = (StgRec *)func_80031518();
+    if (shot != NULL) {
+        shot->f00 = 1;
+        shot->f03 = 6;
+        shot->f02 = 0;
+        shot->fB8 = PS1_A((u8 *)((PL_WORK *)D_800B51B0) + 0x3A8) /* PS1-layout */;
+        shot->pos.x = actor->f180[10].vx;
+        shot->pos.y = actor->f180[10].vy - 0x100;
+        shot->pos.z = actor->f180[10].vz;
+        shot->f1C = (u32)(s32)shot->pos.x << 0x10;
+        shot->f20 = (u32)(s32)shot->pos.y << 0x10;
+        shot->f24 = (u32)(s32)shot->pos.z << 0x10;
+        rotation.vz = 0; /* the zero rotation store stays before the random calls: after the second one four lines change */
+        rotation.vx = -(rand() & 0x3FF);
+        matrix = (MATRIX *)((u8 *)shot + 0x8C); /* PS1-layout */
+        rotation.vy = rand() & 0xFFF;
+        RotMatrixYXZ(&rotation, matrix);
+        scale.vz = 0x200; /* scale stores in z, y, x order: x, y, z changes two lines */
+        scale.vy = 0x200;
+        scale.vx = 0x200;
+        ScaleMatrix(matrix, &scale);
     }
 }
 
