@@ -19,7 +19,7 @@
 #include "ovl/st0c_decls.h"
 
 void Stg_npc_pick_mode_by_distance(StgRec *arg0);
-void func_801060D8(StgRec *rec, s32 val);
+void Stg_npc_turn_back_after_hits(StgRec *rec, s32 val);
 
 /* A state machine on f08; the word at 0x348 = 0 at the end (skipped by the early returns). In the cases below, "ground" means: Stg_npc_move_or_free(rec, &val) returning non-zero (low byte) returns at once; otherwise
  * pos.y = func_80048E6C(rec), f20 = pos.y << 16, and Stg_npc_set_turn_rate(rec, val) when val is non-zero (val is set by Stg_npc_move_or_free).
@@ -30,7 +30,7 @@ void func_801060D8(StgRec *rec, s32 val);
  * 4: when fA4 is 0 or 8: func_8001A050(0x109, &pos), func_800322A8(rec, 4, 0), func_80105F80(rec, 1), func_80105F60(rec, 1), f46 = -0x100, f74 = 1, f08++; else func_80032488. Then ground.
  * 5: when fA7 is negative: func_800322A8(rec, 3, 0), func_80105F80(rec, 1), func_80105F60(rec, 0), f08++; else func_80032488. Then Stg_npc_move_or_free and Stg_npc_set_turn_rate as above (no pos.y update).
  * 6: f56 += the halfword at 0x362 (& 0xFFF); f46 = -0x100, 0x40 or 0 as pos.y is above, below or equal to (s16)func_80048E6C(rec) - 0x258; Stg_npc_move_or_free; Stg_npc_set_turn_rate(rec, val) when val is non-zero or f09 & 0x3F is 0;
- *    func_801060D8(rec, val); f09++; func_80032488.
+ *    Stg_npc_turn_back_after_hits(rec, val); f09++; func_80032488.
  * 8: r = func_80031D5C(f66, f56, f64); f56 += r (& 0xFFF); f08 = 6 when r is 0; func_80032488. */
 void func_80105868(StgRec *rec) {
     u32 val;
@@ -155,7 +155,7 @@ void func_80105868(StgRec *rec) {
         if (val != 0 || !(rec->f09 & 0x3F)) {
             Stg_npc_set_turn_rate(rec, val);
         }
-        func_801060D8(rec, val);
+        Stg_npc_turn_back_after_hits(rec, val);
         rec->f09 += 1;
         goto step_anim;
     case 8: {
@@ -325,8 +325,9 @@ s32 Stg_talk_npc_wait_select(StgRec *rec) {
     return 0;
 }
 
-/* When val is non-zero: f0C++; when (s8)f0C is then 0x3D or more, f0C = 0, f08 = 8, f66 = (f56 + (rand() & 0x3F) + 0x7D0) & 0xFFF. */
-void func_801060D8(StgRec *rec, s32 val) {
+/* When val is non-zero: f0C++; when (s8)f0C is then 0x3D or more, f0C = 0, f08 = 8, f66 = (f56 + (rand() & 0x3F) + 0x7D0) & 0xFFF.
+ * Called by the roaming NPC's hover mode 6 with Stg_npc_move_or_free's collision bits: after 0x3D frames with a hit it sends the NPC to mode 8, which turns it to the new heading f66 (about half a turn away) and returns to mode 6. */
+void Stg_npc_turn_back_after_hits(StgRec *rec, s32 val) {
     s32 r;
 
     if (val != 0) {

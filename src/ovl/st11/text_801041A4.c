@@ -141,7 +141,7 @@ void func_8010489C(u8 *arg0, u8 arg1);
 s32 Stg_npc_move_or_free(StgRec *arg0, u32 *arg1);
 void Stg_npc_set_turn_rate(StgRec *, s32);
 void Stg_npc_pick_mode_by_distance(StgRec *arg0);
-void func_80104A14(StgRec *, s32);
+void Stg_npc_turn_back_after_hits(StgRec *, s32);
 /* The same function as st05's func_80110D38 (identical asm: tools/families.py). */
 void func_801041A4(StgRec *obj, s32 unused) {
     u32 record;
@@ -264,7 +264,7 @@ void func_801041A4(StgRec *obj, s32 unused) {
         if (record != 0 || !(obj->f09 & 0x3F)) {
             Stg_npc_set_turn_rate(obj, record);
         }
-        func_80104A14(obj, record);
+        Stg_npc_turn_back_after_hits(obj, record);
         obj->f09++;
         goto animate; /* the shared animation step: separate calls compile to a different delay-slot layout */
     case 8:
@@ -436,8 +436,9 @@ s32 Stg_talk_npc_wait_select(StgRec *obj) {
     return 0;
 }
 
-/* When advance is non-zero: f0C++; when (s8)f0C >= 0x3D: f0C = 0; f08 = 8; f66 = (f56 + (rand() & 0x3F) + 0x7D0) & 0xFFF. */
-void func_80104A14(StgRec *obj, s32 advance) {
+/* When advance is non-zero: f0C++; when (s8)f0C >= 0x3D: f0C = 0; f08 = 8; f66 = (f56 + (rand() & 0x3F) + 0x7D0) & 0xFFF.
+ * Called by the roaming NPC's hover mode 6 with Stg_npc_move_or_free's collision bits: after 0x3D frames with a hit it sends the NPC to mode 8, which turns it to the new heading f66 (about half a turn away) and returns to mode 6. */
+void Stg_npc_turn_back_after_hits(StgRec *obj, s32 advance) {
     s32 r;
 
     if (advance != 0) {

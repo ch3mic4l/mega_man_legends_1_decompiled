@@ -15,7 +15,7 @@
 #include "plwork.h"
 #include "ovl/st06_decls.h"
 void Stg_npc_pick_mode_by_distance(StgRec *arg0);
-void func_8010CF08(StgRec *arg0, s32 arg1);
+void Stg_npc_turn_back_after_hits(StgRec *arg0, s32 arg1);
 void Stg_npc_set_turn_rate(StgRec *arg0, s32 arg1);
 
 /* The same body as st1b func_801054DC (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 add func_80031BEC(player pos, own pos, f56, f64) to f56, 4 and 5 play
@@ -149,7 +149,7 @@ void func_8010C698(StgRec *actor, s32 param) {
         if (probe != 0 || (actor->f09 & 0x3F) == 0) {
             Stg_npc_set_turn_rate(actor, probe);
         }
-        func_8010CF08(actor, probe);
+        Stg_npc_turn_back_after_hits(actor, probe);
         actor->f09 = actor->f09 + 1;
         goto animate;
     case 8:
@@ -327,8 +327,9 @@ s32 Stg_talk_npc_wait_select(StgRec *r) {
 }
 
 /* When flag is non-zero, increments f0C (+0x0C); once it reaches 0x3D, clears it, sets the mode f08 (+0x08) = 8 and
- * f66 (+0x66) = (f56 + (rand() & 0x3F) + 0x7D0) & 0xFFF. */
-void func_8010CF08(StgRec *rec, s32 flag) {
+ * f66 (+0x66) = (f56 + (rand() & 0x3F) + 0x7D0) & 0xFFF.
+ * Called by the roaming NPC's hover mode 6 with Stg_npc_move_or_free's collision bits: after 0x3D frames with a hit it sends the NPC to mode 8, which turns it to the new heading f66 (about half a turn away) and returns to mode 6. */
+void Stg_npc_turn_back_after_hits(StgRec *rec, s32 flag) {
     s32 r;
 
     if (flag != 0) {
