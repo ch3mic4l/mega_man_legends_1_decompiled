@@ -768,10 +768,10 @@ extern u32 D_800BC7F0;
 extern u8 D_801227D4[];
 extern u32 D_80122A34[];
 
-/* Step f05 to install a controller table after func_8001D878 succeeds, then
- * run its handler until completion while calling func_8001EC0C/func_8001F070.
- * The table and sequence roles are not identified. */
-void func_8011A44C(StgRec *obj) {
+/* Step 1 of D_80122A7C. Wait for the CD stream, install the scene tables,
+ * then run handler 1. Completion or an accepted skip advances to the
+ * step that sets scene flag 0x2A. */
+void St17_step_scene_2A_script(StgRec *obj) {
     switch (obj->f05) {
     case 0:
         func_8001EC0C();
