@@ -5500,4 +5500,3 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | Old | Name | Kind | Source |
 | --- | --- | --- | --- |
 | func_8011AD8C (st06) | St06_init_texture_u_scroll | func | Behaviour. D_80125A6C[0] via func_8011AD50 resolves HED key 0x200000 with func_8003AC24 and resets the scroll counter before slot 1. |
-| func_801267B0 (st05) | St05_spawn_timed_offset_effect | func | Behaviour. Downtown scene actor callers pass 0 or 1. The routine decrements f0D, allocates with func_80031618, and offsets the effect toward the player or behind the actor before resetting the cooldown. |

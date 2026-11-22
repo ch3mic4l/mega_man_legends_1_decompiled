@@ -33,7 +33,7 @@ s32 func_8003648C(void *, u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_801168C0(StgRec *);
-void St05_spawn_timed_offset_effect(StgRec *, s32);
+void func_801267B0(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
@@ -6611,7 +6611,7 @@ void Stg_hit_spin_step(StgRec *obj) {
         } else {
             if (cooldown >= 9) {
                 obj->f56 = (u16)obj->f56 + D_80132390[cooldown & 7];
-                St05_spawn_timed_offset_effect(obj, 0);
+                func_801267B0(obj, 0);
             }
             obj->f0E--;
         }
@@ -6777,7 +6777,7 @@ void func_80125FF8(StgRec *obj) {
 void func_80126034(StgRec *obj) {}
 
 /* Takes f44 (v). If v is below 0x20 it adds 1 to f0B and clears f44 and f4C, else f44 becomes v - 0x20. When f44 is then below 0x100 and v was
- * at least 0x101 it plays sound 0x18B at the position. Ends with St05_spawn_timed_offset_effect(rec, 1). */
+ * at least 0x101 it plays sound 0x18B at the position. Ends with func_801267B0(rec, 1). */
 void func_8012603C(StgRec *obj) {
     /* NEEDED (formlint): local `v`: s16 -> s32: 14 differing lines, size 148 -> 136 B. */
     s16 v = obj->f44;
@@ -6794,13 +6794,13 @@ void func_8012603C(StgRec *obj) {
             func_8001A050(0x18B, &obj->pos);
         }
     }
-    St05_spawn_timed_offset_effect(obj, 1);
+    func_801267B0(obj, 1);
 }
 
 
 /* When the word fBC has the value 0x08000000 in the bits of the mask 0x08FFFFFF, it clears f44 and f4C of the record at the address fB8 and
  * sets its f08 to 4, sets f44 to 0x300, clears f4C, f4E and f50, adds 1 to f0B and plays sound 0x18A at the position. Ends with
- * St05_spawn_timed_offset_effect(rec, 1). */
+ * func_801267B0(rec, 1). */
 void func_801260D0(StgRec *rec) {
     StgRec *target;
 
@@ -6817,7 +6817,7 @@ void func_801260D0(StgRec *rec) {
         rec->f0B = rec->f0B + 1;
         func_8001A050(0x18A, &rec->pos);
     }
-    St05_spawn_timed_offset_effect(rec, 1);
+    func_801267B0(rec, 1);
 }
 
 extern u8 D_80132354[];
@@ -6867,7 +6867,7 @@ void Stg_step_downtown_object_burst(StgRec *obj) {
         obj->f56 = (obj->f56 + 0x40) & 0xFFF;
         obj->f44 = obj->f44 - 0x20;
     }
-    St05_spawn_timed_offset_effect(obj, 1);
+    func_801267B0(obj, 1);
 }
 
 void func_80039820(void);
@@ -7019,69 +7019,67 @@ void func_801266F0(StgRec *obj) {
 /* If f0D is not 0, counts it down and returns. Otherwise allocates an effect record (func_80031618) and, when the low byte of variant is 0, sets it to kind 3 / 0x83
  * at the record's x and z plus a per-axis offset (the 16-bit player-minus-record difference when it is 0..15, else 0x64, or -0x64 when the difference is negative)
  * and y - 0x50, with f0D = 2. For any other variant it sets kind 1 / 0xB, f3 3, f0E 0x14 and f0F 8 at x, y - 0x50 and z - 0x28, with f0D = 8. */
-/* Downtown scene actors spawn a pooled effect when their cooldown expires.
- * Variant 0 offsets it toward the player; variant 1 places it behind the actor. */
-void St05_spawn_timed_offset_effect(StgRec *actor, s32 variant) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
-    StgFx *effect;
-    /* NEEDED (formlint): local `offset_x`: s16 -> s32: 12 differing lines, size 400 -> 396 B. */
-    s16 offset_x;
-    /* NEEDED (formlint): local `offset_z`: s16 -> s32: 8 differing lines, size 400 -> 396 B. */
-    s16 offset_z;
+void func_801267B0(StgRec *obj, s32 variant) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgFx *fx;
+    /* NEEDED (formlint): local `dx`: s16 -> s32: 12 differing lines, size 400 -> 396 B. */
+    s16 dx;
+    /* NEEDED (formlint): local `dz`: s16 -> s32: 8 differing lines, size 400 -> 396 B. */
+    s16 dz;
 
-    if (actor->f0D != 0) {
-        actor->f0D = actor->f0D - 1;
+    if (obj->f0D != 0) {
+        obj->f0D = obj->f0D - 1;
         return;
     }
-    effect = (StgFx *)func_80031618();
-    if (effect != NULL) {
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
         /* NEEDED (formlint): mask `& 0xFF` removed (expression): 2 differing lines. */
         if (!(variant & 0xFF)) {
-            /* NEEDED (formlint): local `delta`: s16 -> s32: 18 differing lines, size 400 -> 376 B. */
-            s16 delta; /* narrow local: the difference is truncated to 16 bits before the test and the sign check, as the asm does */
-            /* NEEDED (formlint): reread `actor->pos.x` x3 cached in a new local of the field's own type: 19
+            /* NEEDED (formlint): local `d`: s16 -> s32: 18 differing lines, size 400 -> 376 B. */
+            s16 d; /* narrow local: the difference is truncated to 16 bits before the test and the sign check, as the asm does */
+            /* NEEDED (formlint): reread `obj->pos.x` x3 cached in a new local of the field's own type: 19
              * differing lines, size 400 -> 384 B. */
-            delta = player->pos.x - actor->pos.x;
-            offset_x = delta;
-            if ((delta >> 4) != 0) {
-                offset_x = 0x64;
-                if (delta < 0) {
-                    offset_x = -0x64;
+            d = pl->pos.x - obj->pos.x;
+            dx = d;
+            if ((d >> 4) != 0) {
+                dx = 0x64;
+                if (d < 0) {
+                    dx = -0x64;
                 }
             }
-            /* NEEDED (formlint): reread `actor->pos.z` x3 cached in a new local of the field's own type: 27
+            /* NEEDED (formlint): reread `obj->pos.z` x3 cached in a new local of the field's own type: 27
              * differing lines, size 400 -> 380 B. */
-            delta = player->pos.z - actor->pos.z;
-            offset_z = delta;
-            if ((delta >> 4) != 0) {
-                offset_z = 0x64;
-                if (delta < 0) {
-                    offset_z = -0x64;
+            d = pl->pos.z - obj->pos.z;
+            dz = d;
+            if ((d >> 4) != 0) {
+                dz = 0x64;
+                if (d < 0) {
+                    dz = -0x64;
                 }
             }
-            effect->kind = 3;
-            effect->f2 = 0x83;
-            effect->f3 = 0;
-            effect->f1C = actor->pos.x + offset_x;
-            /* NEEDED (formlint): reread `actor->pos.y` x2 cached in a new local of the field's own type: 18
+            fx->kind = 3;
+            fx->f2 = 0x83;
+            fx->f3 = 0;
+            fx->f1C = obj->pos.x + dx;
+            /* NEEDED (formlint): reread `obj->pos.y` x2 cached in a new local of the field's own type: 18
              * differing lines, size 400 -> 380 B. */
-            effect->f1E = actor->pos.y - 0x50;
-            effect->f20 = actor->pos.z + offset_z;
-            actor->f0D = 2;
+            fx->f1E = obj->pos.y - 0x50;
+            fx->f20 = obj->pos.z + dz;
+            obj->f0D = 2;
             return;
         }
-        effect->kind = 1;
-        effect->f2 = 0xB;
-        effect->f3 = 3;
-        effect->f0C = 0;
-        effect->f0D = 0;
-        effect->f0E = 0x14;
-        effect->f0F = 8;
-        effect->f1C = actor->pos.x;
-        effect->f1E = actor->pos.y - 0x50;
-        effect->f20 = actor->pos.z - 0x28;
-        effect->f09 = 4; /* store order (this byte after the +0x20 halfword) kept for the match */
-        actor->f0D = 8;
+        fx->kind = 1;
+        fx->f2 = 0xB;
+        fx->f3 = 3;
+        fx->f0C = 0;
+        fx->f0D = 0;
+        fx->f0E = 0x14;
+        fx->f0F = 8;
+        fx->f1C = obj->pos.x;
+        fx->f1E = obj->pos.y - 0x50;
+        fx->f20 = obj->pos.z - 0x28;
+        fx->f09 = 4; /* store order (this byte after the +0x20 halfword) kept for the match */
+        obj->f0D = 8;
     }
 }
 

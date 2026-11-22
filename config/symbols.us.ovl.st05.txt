@@ -243,4 +243,3 @@ St05_step_actor_timed_release_gate = 0x80115B98; // type:func
 St05_step_actor_hop_with_sound = 0x80117CFC; // type:func
 St05_step_actor_flag_670_wait = 0x8012AA30; // type:func
 St05_step_actor_waypoint_approach = 0x80125D68; // type:func
-St05_spawn_timed_offset_effect = 0x801267B0; // type:func
