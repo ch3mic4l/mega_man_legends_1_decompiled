@@ -1502,6 +1502,8 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle12 r1: st00 text_80111718.c 80114E98, 80115480, 801155A4 and 801156C8 scene opcodes and text_80118B1C.c declaration | in progress |
 | farmhits (lane1) | m7-stgsingle12 r1: st06 text_801142A8.c 8011661C orbit step, text_80107B94.c 80107F24 player cue and text_8011FE3C.c 801215CC quad initialization | in progress |
 | farmhits (lane1) | m7-stgsingle12 r1: st05 text_8012B314.c 8012B680 trial player placement and its text_8012BD2C.c caller and PC references | in progress |
+| farmhits (lane1) | m7-stgsingle12 r1: st05 text.c 80101A70 title post-load setup, same-unit caller and PC fixture | in progress |
+| farmhits (lane1) | m7-stgsingle12 r1: st0b text_8010A110.c 8010C264 paired shot step and text_80101270.c 80106F6C forward burst, same-unit callers and PC references | in progress |
 
 ## Coordination point: `game_80037534.c`
 
