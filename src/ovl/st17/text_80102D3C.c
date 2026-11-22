@@ -141,19 +141,19 @@ void func_80103014(StgRec *rec) {
 
 extern s32 D_800C4C58;
 
-/* When D_800C4C58 is 0x14 or 0x50: func_800322A8(rec, 2, 0); when it is 0x64: func_800322A8(rec, 3, 0). Then, in every
- * case, func_80032488(rec). */
-void func_80103084(StgRec *obj) {
+/* Selects model animation 2 at scene ticks 0x14 and 0x50 and
+ * animation 3 at 0x64. Advances the current animation every tick. */
+void St17_step_timed_model_animation(StgRec *actor) {
     switch (D_800C4C58) {
     case 0x14:
     case 0x50:
-        func_800322A8((u8 *)obj, 2, 0);
+        func_800322A8((u8 *)actor, 2, 0);
         break;
     case 0x64:
-        func_800322A8((u8 *)obj, 3, 0);
+        func_800322A8((u8 *)actor, 3, 0);
         break;
     }
-    func_80032488(obj);
+    func_80032488(actor);
 }
 
 extern u32 D_8011B030[];

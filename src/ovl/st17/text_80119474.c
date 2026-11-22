@@ -243,15 +243,14 @@ void func_80119838(u8 *arg0, s32 arg1);
 extern u8 D_800C3558[];
 extern u8 D_8012204C[];
 
-/* At f10 == 0, clear mask 0x02 of the object at f28, start D_8012204C
- * through func_8001EAE8 and initialize the shared controller through func_80119838.
- * The scene sequence and table roles are not identified. */
-void func_801196A8(StgRec *obj) {
-    u8 *temp;
+/* Timeline 06 group 1, cue 1 spawns from D_8012204C at age zero,
+ * clears mask 0x02 in the f28 actor and sets shared controller mode 0. */
+void St17_cue_timeline_06_spawn_actor(StgRec *cue) {
+    u8 *actor_flags;
 
-    if (obj->f10 == 0) {
-        temp = PS1_P(u8, obj->f28);
-        *temp &= 0xFD;
+    if (cue->f10 == 0) {
+        actor_flags = PS1_P(u8, cue->f28);
+        *actor_flags &= 0xFD;
         func_8001EAE8(D_8012204C);
         func_80119838(D_800C3558, 0);
     }
