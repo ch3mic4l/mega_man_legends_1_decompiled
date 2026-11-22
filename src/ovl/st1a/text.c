@@ -293,7 +293,7 @@ extern u16 D_801396F8;
 /* Switches on f05. Case 0, when func_80042238(D_800B51B0) != 0, calls func_8002EE90(0x15E,
  * 0x80), sets state = 0x80, D_801396F4 = Map_cell_tile(D_8012F708), D_801396F8 = the halfword
  * at STAGE_IDX + 2 + (s16)tile * 12, player kind = 3 and f09 = 0, and f05 += 1. Case 1 calls
- * func_8001F580(0xBC, 1, 1), does f05 += 1 and falls into case 2. Case 2 calls
+ * Stage_queue_sound_entry(0xBC, 1, 1), does f05 += 1 and falls into case 2. Case 2 calls
  * func_8001E6C0(0, 0, 0), sets D_800BC7F0, fA4 and the word at +0xC, sets the player's kind =
  * 3, f09 = 1, saved position, fix and rotation fields and f448 = 0x30, ORs fBD with 0x10,
  * calls func_8001EAE8(D_8012E958), sets f04 = 1, f05, f06 and f07 = 0, and calls
@@ -319,7 +319,7 @@ void func_80100DFC(StgRec *rec) {
         }
         break;
     case 1:
-        func_8001F580(0xBC, 1, 1);
+        Stage_queue_sound_entry(0xBC, 1, 1);
         rec->f05 = rec->f05 + 1;
         /* fallthrough */
     case 2:
@@ -851,7 +851,7 @@ void MainGate_cue_22_end_opening_load(StgRec *scene) {
         scene->f06 = next;
         return;
     case 1:
-        func_8001F580(0xBD, 1, 1);
+        Stage_queue_sound_entry(0xBD, 1, 1);
         scene->f05 = 2;
         scene->f06 = scene->f06 + 1;
         return;

@@ -462,7 +462,7 @@ s32 func_80062CF0(ModeMenuRec *rec) {
             if (((PL_WORK *)D_800B51B0)->f170 != 0) {
                 ((PL_WORK *)D_800B51B0)->f44F = 1;
             }
-            func_8001F5E4();
+            Stage_sync_player_sounds();
             Cd_wait_idle();
         }
         return 0;

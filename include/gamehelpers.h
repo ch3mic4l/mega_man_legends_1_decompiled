@@ -34,7 +34,7 @@ void func_80012ECC(void);
 void func_8003A918(u8 *item);
 
 /* Helpers used when opening, stepping and closing the START menu. */
-void func_8001F5E4(void);
+void Stage_sync_player_sounds(void);
 void Start_init_menu_state(void);
 /* Returns the increment to add to the menu's sub-state. */
 s32 Start_step_menu_screen(void);

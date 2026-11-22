@@ -139,7 +139,7 @@ void functest_Contact_push_out(void);
 void functest_Stage_set_cardon_forest_sound_ids(void);
 void functest_func_8001DA8C(void);
 void functest_Moji_cmd_D1_patch_weapon_text(void);
-void functest_func_8001F5E4(void);
+void functest_Stage_sync_player_sounds(void);
 void functest_func_8002E7A8(void);
 void functest_func_80033A28(void);
 void functest_func_8002FA38(void);

@@ -35,7 +35,7 @@ void MainGate_setup_finale_scene(StgRec *record) {
         break;
     case 1:
         if ((D_80098A72 == 0) && (D_80098788 == 0)) {
-            func_8001F580(0xC0, 1, 1);
+            Stage_queue_sound_entry(0xC0, 1, 1);
             func_8005D7C0();
             controller->f0A = 0x80;
             controller->sub++;

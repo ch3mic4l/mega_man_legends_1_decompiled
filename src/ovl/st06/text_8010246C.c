@@ -298,13 +298,13 @@ void func_80102CE8(StgRec *r) {
     r->f00 = 0;
 }
 
-void func_8001F580(s16 a, s32 b, s32 c);
+void Stage_queue_sound_entry(s16 a, s32 b, s32 c);
 extern u8 D_801234AC[];
 
 /* Sets up the next scene step: func_8002EE90(0x1A, 0x80), func_8001E6C0(0, 0, 0), D_800BC7F0 = D_801238CC[f0B] and fA4 =
  * D_801238E0[f0B], clears the word at +0x0C (f0C..f0F), sets the Player_work fields kind = 3, f09 = 1, the saved position
  * to (0x200, -1, 0) with its 16.16 copy, the saved rotation to (0, 0x800, 0), f448 = 0, clears mask 0x02 of f00 and sets mask
- * 0x10 of fBD. Then func_8001EAE8(D_801234AC), state (+0x0A) = 0x80, func_8001F580(0x60, 0, 1), f05 = 0, f04 steps,
+ * 0x10 of fBD. Then func_8001EAE8(D_801234AC), state (+0x0A) = 0x80, Stage_queue_sound_entry(0x60, 0, 1), f05 = 0, f04 steps,
  * func_8001EC0C() and func_8001F070(). */
 void func_80102D54(StgRec *r) {
     PL_WORK *pl;
@@ -331,7 +331,7 @@ void func_80102D54(StgRec *r) {
     pl->fBD |= 0x10;
     func_8001EAE8(D_801234AC);
     r->state = 0x80;
-    func_8001F580(0x60, 0, 1);
+    Stage_queue_sound_entry(0x60, 0, 1);
     r->f05 = 0;
     r->f04 += 1;
     func_8001EC0C();

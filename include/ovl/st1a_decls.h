@@ -556,7 +556,7 @@ void func_8001EC0C(void);
 void func_8001F070(void);
 void func_8001F158(void);
 void func_8001F1DC(void);
-void func_8001F580(s16, s32, s32);
+void Stage_queue_sound_entry(s16, s32, s32);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_8002CA10(void *, s32, s32, s32);
 void func_8002D320(u32, u32, s32);

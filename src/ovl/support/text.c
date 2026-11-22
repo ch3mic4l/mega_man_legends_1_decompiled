@@ -785,7 +785,7 @@ void Support_roll_change_weapon_cursor(void) {
                     } else {
                         D_800B55FF = 0;
                     }
-                    func_8001F5E4();
+                    Stage_sync_player_sounds();
                 }
             }
         }
@@ -2143,7 +2143,7 @@ extern s8 D_800B5321, D_800B5323;
 
 /* A handler of the Support overlay's table Support_screen_handlers (no arguments; the step byte Support_state_block[1] selects the step). Step 0 puts up the message
  * SUPPORT_TEXT (func_8005382C) and counts; step 1 waits until the flag word D_80098A58 is no longer negative (the message window has closed); step 2
- * only counts; step 3 sets the player-side state bytes (D_800B5320..D_800B5323, D_800B55FE/F) to their values for the next screen, runs func_8001F5E4
+ * only counts; step 3 sets the player-side state bytes (D_800B5320..D_800B5323, D_800B55FE/F) to their values for the next screen, runs Stage_sync_player_sounds
  * and Player_refill_selected_weapon and makes the handler index and step bytes (one word at Support_state_block) 2 and 0. Every call ends with Support_draw_frame. What the
  * bytes at D_800B5320.. stand for is not read yet. Entry 5 of Support_screen_handlers (Support_main_menu_step jumps here when
  * scene flag 0x24 is set); it ends in handler 2 (Leave). Name kept: the event it plays is not known. */
@@ -2171,7 +2171,7 @@ void func_801DBD78(void) {
         D_800B5321 = 1;
         D_800B55FE = 1;
         D_800B55FF = 1;
-        func_8001F5E4();
+        Stage_sync_player_sounds();
         Player_refill_selected_weapon();
         *(s32 *)Support_state_block = 2; /* PS1-layout: the index and the step bytes as one word */
         break;

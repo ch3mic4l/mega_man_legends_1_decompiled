@@ -229,7 +229,7 @@ static const struct {
     {"Stage_set_cardon_forest_sound_ids", functest_Stage_set_cardon_forest_sound_ids},
     {"func_8001DA8C", functest_func_8001DA8C},
     {"Moji_cmd_D1_patch_weapon_text", functest_Moji_cmd_D1_patch_weapon_text},
-    {"func_8001F5E4", functest_func_8001F5E4},
+    {"Stage_sync_player_sounds", functest_Stage_sync_player_sounds},
     {"func_8002E7A8", functest_func_8002E7A8},
     {"func_80033A28", functest_func_80033A28},
     {"func_8002FA38", functest_func_8002FA38},
