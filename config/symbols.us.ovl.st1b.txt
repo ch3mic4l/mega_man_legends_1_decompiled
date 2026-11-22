@@ -14,6 +14,7 @@ Flutter_begin_scene_dialogue = 0x80100378; // type:func
 Flutter_finish_uptown_departure = 0x8010026C; // type:func
 Flutter_check_uptown_return_scene = 0x80101250; // type:func
 Flutter_step_area_1_story = 0x80100B84; // type:func
+Flutter_step_post_maingate_scene = 0x80101CB0; // type:func
 Flutter_cue_0E_place_scene_48_actors = 0x80101B30; // type:func
 Flutter_cue_03_update_scene_48_pair = 0x801017E8; // type:func
 Flutter_cue_07_update_scene_48_actor = 0x80101984; // type:func
