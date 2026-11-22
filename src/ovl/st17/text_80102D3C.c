@@ -400,20 +400,20 @@ extern u32 D_8011B044[];
 
 /* Steps the air-battle part through D_8011B044. While work +0x4 has mask
  * 0x08 set, runs the paired spawn helper every fourth tick. */
-void St17_step_air_battle_part(StgRec *part, Stg17Sub308 *work) {
-    func_8003648C(work->chase, (u8 *)part);
-    PS1_FN(StgFn2, D_8011B044[part->state])(part, (s32 *)work);
+void St17_step_air_battle_part(StgRec *part, s32 *work_words) {
+    func_8003648C(((Stg17Sub308 *)work_words)->chase, (u8 *)part);
+    PS1_FN(StgFn2, D_8011B044[part->state])(part, work_words);
     if ((u8)part->fAC == 1) {
-        work->f04 = work->f04 & 0xFFF7;
+        ((Stg17Sub308 *)work_words)->f04 &= 0xFFF7;
     }
-    if (work->f04 & 8) {
-        if (!(work->f0A & 3)) {
-            func_80104900(part, work);
+    if (((Stg17Sub308 *)work_words)->f04 & 8) {
+        if (!(((Stg17Sub308 *)work_words)->f0A & 3)) {
+            func_80104900(part, work_words);
         }
-        work->f0A = work->f0A + 1;
+        ((Stg17Sub308 *)work_words)->f0A++;
         return;
     }
-    work->f0A = 0;
+    ((Stg17Sub308 *)work_words)->f0A = 0;
 }
 
 void func_8002FEA4(u8 *, s32, s32, s32);
