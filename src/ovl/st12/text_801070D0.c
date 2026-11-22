@@ -347,8 +347,9 @@ void func_801075FC(StgMove *obj) {
     }
 }
 
-/* For each of the pointers at 0xCC, 0xD0, 0xD4, 0xD8 (in that order): when byte 2 of what it points to is not 0x33, clear the mask 0x01, 0x02, 0x04, 0x08 respectively in the byte at 0xEE. */
-void func_80107668(StgRec *obj) {
+/* For each of the pointers at 0xCC, 0xD0, 0xD4, 0xD8 (in that order): when byte 2 of what it points to is not 0x33, clear the mask 0x01, 0x02, 0x04, 0x08 respectively in the byte at 0xEE.
+ * Called every frame by Stg_route_actor_step before its f09 mode handler. */
+void Stg_route_actor_check_links(StgRec *obj) {
     if (PS1_P(u8, *(u32 *)((u8 *)obj + 0xCC))[2] != 0x33) { /* PS1-layout */
         *((u8 *)obj + 0xEE) &= 0xFE; /* PS1-layout */
     }

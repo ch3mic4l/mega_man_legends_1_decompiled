@@ -223,8 +223,9 @@ void func_8010A048(StgRec *rec) {
     }
 }
 
-/* For each of the four words at 0xCC, 0xD0, 0xD4 and 0xD8 (a pointer): when the byte at offset 2 of the target is not 0x33, clears mask 1, 2, 4 and 8 respectively in the byte at 0xEE. */
-void func_8010A0B4(StgRec *rec) {
+/* For each of the four words at 0xCC, 0xD0, 0xD4 and 0xD8 (a pointer): when the byte at offset 2 of the target is not 0x33, clears mask 1, 2, 4 and 8 respectively in the byte at 0xEE.
+ * Called every frame by Stg_route_actor_step before its f09 mode handler. */
+void Stg_route_actor_check_links(StgRec *rec) {
     if (PS1_P(u8, *(u32 *)((u8 *)rec + 0xCC))[2] != 0x33) { /* PS1-layout */
         *((u8 *)rec + 0xEE) &= 0xFE; /* PS1-layout */
     }
