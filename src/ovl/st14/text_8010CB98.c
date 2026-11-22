@@ -659,16 +659,9 @@ s32 func_8010DA30(StgRec *rec, s32 probe_range, s32 turn_step) {
     return r;
 }
 
-/* Dispatches on f09 with the flags in f32C. When mask 0x200 of f32C is set: it is cleared, f09 =
- * 7, return. Else switch on f09. Case 0: mask 0x0004 of f32C cleared; when the old f32C has mask
- * 0x100 and the halfword at +0x366 (s16) < 3: mask 0x0004 set and f09 = 5 if (u32)f80 > 0x40000,
- * else 6 if the low nibble (mask 0x000F) of the halfword at +0x32E is < 0xD, else 5; otherwise f09
- * = 4; then mask 0x0100 cleared in f32C. Case 1: f09 = 2. Case 2: mask 0x0080 set in f32C, f09 =
- * 4. Case 3: f09 = 1. Case 4: when mask 0x0080 is set and the halfword at +0x366 < 3, mask 0x0004
- * is set and f09 is chosen as in case 0 (5, 6 or 5); otherwise the halfword at +0x366 = 0 and f09
- * = 3; then mask 0x0080 is cleared in f32C. Cases 5 and 6: the halfword at +0x366 += 1, then like
- * case 7: f09 = 0. */
-void func_8010DB28(StgRec *rec) {
+/* Select the next group motion on completion of the current one.
+ * Use the group flags and retry count to choose a turn, retry or reset. */
+void St14_select_group_motion_state(StgRec *rec) {
     StgGrp14 *g = (StgGrp14 *)((u8 *)rec + 0x328); /* PS1-layout: the group at 0x328; +4 flags, +6 halfword, +0x3E counter */
     u32 flags;
     u32 temp;

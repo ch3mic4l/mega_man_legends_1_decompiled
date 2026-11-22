@@ -2543,7 +2543,7 @@ void Stg_init_lake_group_actor(StgRec *actor) {
 }
 
 void St14_spawn_crossing_fx(StgRec *, s32);
-void func_8010DB28(StgRec *);
+void St14_select_group_motion_state(StgRec *);
 s32 func_8010DEF8(StgRec *);
 extern u32 D_80115C2C[];
 
@@ -2552,7 +2552,7 @@ extern u32 D_80115C2C[];
  * pos.x: cross = (pos.x >= -0x500) when pos2.x < -0x500; cross = 2 when pos2.x >= -0x2FF and
  * pos.x < -0x2FF; cross = 3 when pos2.x >= 0x101 and pos.x < 0x101; cross = 4 when pos2.x <
  * -0x100 and pos.x >= -0x100 (later tests override earlier). When cross != 0: St14_spawn_crossing_fx(rec,
- * cross - 1). When mask 0x01 of f32C is set: func_8010DB28(rec), the halfword at +0xA = 0, and
+ * cross - 1). When mask 0x01 of f32C is set: St14_select_group_motion_state(rec), the halfword at +0xA = 0, and
  * that mask is cleared. Then the halfword at +0x336 counts down when nonzero, and the word at
  * +0x340 = 0. */
 void func_8010C830(StgRec *rec) {
@@ -2588,7 +2588,7 @@ void func_8010C830(StgRec *rec) {
         St14_spawn_crossing_fx(rec, cross - 1);
     }
     if (*(u16 *)(sub + 4) /* PS1-layout */ & 1) {
-        func_8010DB28(rec);
+        St14_select_group_motion_state(rec);
         STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         *(u16 *)(sub + 4) = *(u16 *)(sub + 4) & 0xFFFE; /* PS1-layout */
     }
