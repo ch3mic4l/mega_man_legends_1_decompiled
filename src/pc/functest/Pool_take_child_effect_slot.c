@@ -75,6 +75,7 @@ static u32 model(void) {
             u32 v = rd32(ps1ram + INUSE_OFF); /* loaded again */
 
             v = (FL(F_STALE) ? 0u : v) | ((1u << 31) >> a1);
+            /* PS1-layout: header fields at +0x10, +0x78, +2, +4, +0xC, +8, +6 and +0x74. */
             if (!FL(F_NO_10))
                 wr32(s + 0x10, 0);
             if (!FL(F_NO_78))
@@ -189,6 +190,7 @@ static void row_run(const Row *x, u32 tag) {
     wr32(im_want.ram + INUSE_OFF, x->after);
     if (x->slot >= 0) {
         s = im_want.ram + POOL_OFF + STRIDE * (u32)x->slot;
+        /* PS1-layout: header fields at +0x10, +0x78, +0x74, +2, +4, +0xC, +8 and +6. */
         memset(s + 0x10, 0, 4);
         memset(s + 0x78, 0, 4);
         memset(s + 0x74, 0, 4);
@@ -215,7 +217,7 @@ static u32 pick_word(void) {
 
     switch (t) {
     case 0:
-        return rng();
+        return (rng());
     case 1:
         return rng() | rng();
     case 2:
