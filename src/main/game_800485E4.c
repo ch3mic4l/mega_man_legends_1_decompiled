@@ -10013,7 +10013,7 @@ void Map_view_draw_cells(RectU16 *pos, RectU16 *size, RectU16 *first_cell, RectU
     ox = (s16)pos->x + (((s32)((u32)D_800B51C4[0] - (u32)D_8008D19C[idx].origin_x) >> 9) - (s16)first_cell->x) * (u32)scale + ((u32)scale >> 1);
     oy = (s16)pos->y - (((s32)((u32)D_800B51C8[0] - (u32)D_8008D19C[idx].origin_y) >> 9) - (s16)first_cell->y) * (u32)scale - ((u32)scale >> 1);
     ang = -D_800B5206[0];
-    idx = rsin(ang - 0x40); /* Reusing the dead row index preserves the original cursor-corner register allocation. */
+    idx = rsin(ang - 0x40);
     g->x0 = ((idx * 6 + 0x800) >> 12) + ox;
     g->y0 = ((rcos(ang - 0x40) * 6 + 0x800) >> 12) + oy;
     g->x1 = ((rsin(ang + 0x40) * 6 + 0x800) >> 12) + ox;
