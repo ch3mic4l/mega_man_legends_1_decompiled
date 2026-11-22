@@ -92,7 +92,7 @@ void func_80042314(u8 *);
 extern s8 D_800A395C;
 void Stg_finish_boat_shop_repair(StgRec *scene);
 void func_80101110(StgRec *arg0);
-void func_80101548(s32, s32);
+void St0d_set_boat_shop_entry_request(s32, s32);
 void func_80101118(StgRec *arg0);
 void func_801011BC(StgRec *arg0);
 void func_801011C4(StgRec *arg0);
@@ -122,7 +122,7 @@ typedef struct {
     u8 b19;      /* 0x19, D_800C3571 */
 } St0dReq;
 extern u8 D_800C3558[];
-void func_80101548(s32 arg0, s32 arg1);
+void St0d_set_boat_shop_entry_request(s32 arg0, s32 arg1);
 extern u32 D_8010CF54[];
 void func_80101608(StgRec *arg0);
 void func_80101BE0(StgRec *arg0);

@@ -600,6 +600,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st0d 0x80101548` | `St0d_set_boat_shop_entry_request` | func | Behaviour (m7-stgsingle14 r1). The callback at 80100F00 and timed callbacks at 80101118 and 801014F0 pass the three modes. The request at D_800C3558 selects stage 0xD and writes the supplied entry at +0x17 and the fixed destination. |
 | `st09 0x80100B20` | `St09_load_entry_actor_slots` | func | Behaviour (m7-stgsingle14 r1). The entry state at func_80100670 calls this when flag 0xC is clear. The 0x14-byte extent to D_8011DD7C holds one entry. func_8001EAE8 loads it and D_8011DD60 records the occupied slot. |
 | `st05 0x8010BE64` | `St05_step_actor_animation_timer` | func | Behaviour (m7-stgsingle14 r1). D_80130B08[0] is called by the per-frame actor dispatcher, which writes the random seed before dispatch. This callback alternates f110 and checks the signed f36C countdown. |
 | `st06 0x8010E34C` | `St06_select_city_hall_contribution_dialogue` | func | Behaviour (m7-stgsingle14 r1). D_801251CC[2] uses the direction toward the player stored earlier; Stg_city_hall_flag_contribution_options and flags 0x232/0x233 choose the message and f09 continuation. |
