@@ -1782,15 +1782,16 @@ void Stg_route_actor_step(u8 *h) {
     StgRec *r = (StgRec *)h;
     StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 cnt;
+    u8 cnt; /* matching form: a byte local for f26 (u32 or s32: 4 differing lines, 456 -> 452 B) */
 
     if (r->f0C == 0) {
         Stg_route_actor_check_links(r);
         PS1_FN(StgFn, D_8011817C[r->f09])(r);
-        if ((u8)r->fF0 == 0 && *(s16 *)((u8 *)pl + 0x6E) /* PS1-layout */ < (s16)pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) {
+        if ((u8)r->fF0 == 0 && *(s16 *)((u8 *)pl + 0x6E) /* PS1-layout */ < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) {
             func_80053A08(0, 0x15);
             *(u8 *)&r->fF0 = 1;
         }
+        /* matching form: pl->f71 read in both tests below (one cached local: 11 differing lines, 456 -> 444 B) */
         if (sub->f25 != 0) {
             if (pl->f71 >= 0) {
                 sub->f25 = 0;
@@ -1798,6 +1799,7 @@ void Stg_route_actor_step(u8 *h) {
         }
         if (pl->f71 < 0) {
             if (sub->f25 == 0 && !(D_80098A58 & 0x08000000)) {
+                /* matching form: sub->f26 read again after the call (one cached local: 57 differing lines, 456 -> 472 B) */
                 func_80053A08(0, D_80118210[sub->f26]);
                 cnt = sub->f26;
                 sub->f25 = 1;
