@@ -309,7 +309,7 @@ void func_80105BF4(u8 *obj_bytes, u8 enabled) {
     }
 }
 
-/* The same function as st04's Stg_talk_npc_wait_select (identical asm: tools/families.py).
+/* The same function as st04's func_8010528C (identical asm: tools/families.py).
  * State 1 of Stg_talk_npc_step: waits for the player to pick this record. */
 s32 Stg_talk_npc_wait_select(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -378,9 +378,8 @@ void func_80105E30(StgRec *obj) {
     func_800334C4((u8 *)obj);
 }
 
-/* Per-frame entry of the rise-away NPC: copies pos, fix and rot to pos2, fix2 and rot2, then runs state f08 of its
- * table D_8010E708 (slot 0 Stg_npc_rise_away_init, slot 1 Stg_npc_rise_away_step). */
-void Stg_npc_rise_away_run(StgRec *obj) {
+/* Copies pos, fix and rot to pos2, fix2 and rot2; calls D_8010E708[f08](rec). */
+void func_80105E94(StgRec *obj) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
