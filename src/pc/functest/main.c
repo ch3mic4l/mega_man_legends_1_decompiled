@@ -113,7 +113,7 @@ static const struct {
     {"st08_Stg_react_or_slide_actor", functest_st08_Stg_react_or_slide_actor},
     {"st05_Stg_spawn_player_orbit_shot", functest_st05_Stg_spawn_player_orbit_shot},
     {"st09_Stg_ground_obj_mode6_walk", functest_st09_Stg_ground_obj_mode6_walk},
-    {"st13_func_801102D4", functest_st13_func_801102D4},
+    {"st13_Stg_ground_obj_mode6_walk", functest_st13_Stg_ground_obj_mode6_walk},
     {"st1a_func_8010F9A8", functest_st1a_func_8010F9A8},
     {"st05_Stg_run_periodic_spawn", functest_st05_Stg_run_periodic_spawn},
     {"Hud_life_gauge_close", functest_Hud_life_gauge_close},
