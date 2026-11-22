@@ -4577,7 +4577,7 @@ void St0b_init_homing_trail(StgRec *rec) {
 
 void func_80113324(StgRec *);
 extern u8 D_800B5558[];
-void St0b_spawn_trail_burst(StgRec *arg0);
+void func_8011325C(StgRec *arg0);
 
 /* Shifts the five saved positions, moves the trail object and turns it toward the target. Updates
  * the trail geometry until the lifetime expires, then bursts and releases the object. */
@@ -4602,7 +4602,7 @@ void St0b_step_homing_trail(StgRec *rec) {
     rec->f48 = (u32)(-rcos(rec->f56) * 5) >> 1;
     rec->f0B -= 1;
     if (rec->f0B == 0) {
-        St0b_spawn_trail_burst(rec);
+        func_8011325C(rec);
         func_800318D8((u8 *)rec);
         return;
     }
@@ -4619,7 +4619,7 @@ void St0b_step_homing_trail(StgRec *rec) {
 s32 func_80048EA4(u8 *, s32 *, s32, u32);
 
 /* When any of: fC4 has any of mask 0x1A000000, func_80048EA4(&pos, 0, 0, 0xFFFF) < -0x10, f7C !=
- * 0, (u32)f80 <= 0xFFFF: St0b_spawn_trail_burst(rec), func_800318D8(rec), return. Otherwise fix2 = fix
+ * 0, (u32)f80 <= 0xFFFF: func_8011325C(rec), func_800318D8(rec), return. Otherwise fix2 = fix
  * and pos2 = pos. */
 void func_80113120(StgRec *rec) {
     /* unused frame slot shared with the sibling functions Stg_throwable_launch, Stg_throwable_break, Stg_throwable_draw_still (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
@@ -4627,7 +4627,7 @@ void func_80113120(StgRec *rec) {
 
     if ((rec->fC4 & 0x1A000000) || (func_80048EA4((u8 *)&((StgMove *)rec)->pos, 0, 0, 0xFFFF) < -0x10) || (rec->f7C != 0) ||
         ((u32)rec->f80 <= 0xFFFFU)) {
-        St0b_spawn_trail_burst(rec);
+        func_8011325C(rec);
         func_800318D8((u8 *)rec);
         return;
     }
@@ -4646,28 +4646,28 @@ void func_801131F0(StgRec *rec) {
 
 void Stg_fx_spawn_radial_burst(s32, s32, s32, StgPos *);
 
-/* Allocate the two kind-5 effect variants at the trail position.
- * Emit an eight-part radial burst at the same point. */
-void St0b_spawn_trail_burst(StgRec *trail) {
-    StgFx *effect;
+/* Two func_80031618() records, each when non-NULL: kind = 5, f2 = 0x10, f3 = 0 (first) or 1
+ * (second), f0C = 0, f38 = pos. Then Stg_fx_spawn_radial_burst(1, 0, 8, &pos). */
+void func_8011325C(StgRec *rec) {
+    StgFx *fx;
 
-    effect = (StgFx *)func_80031618();
-    if (effect != NULL) {
-        effect->kind = 5;
-        effect->f2 = 0x10;
-        effect->f3 = 0;
-        effect->f0C = 0;
-        effect->f38 = ((StgMove *)trail)->pos;
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 5;
+        fx->f2 = 0x10;
+        fx->f3 = 0;
+        fx->f0C = 0;
+        fx->f38 = ((StgMove *)rec)->pos;
     }
-    effect = (StgFx *)func_80031618();
-    if (effect != NULL) {
-        effect->kind = 5;
-        effect->f2 = 0x10;
-        effect->f3 = 1;
-        effect->f0C = 0;
-        effect->f38 = ((StgMove *)trail)->pos;
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 5;
+        fx->f2 = 0x10;
+        fx->f3 = 1;
+        fx->f0C = 0;
+        fx->f38 = ((StgMove *)rec)->pos;
     }
-    Stg_fx_spawn_radial_burst(1, 0, 8, &((StgMove *)trail)->pos);
+    Stg_fx_spawn_radial_burst(1, 0, 8, &((StgMove *)rec)->pos);
 }
 
 typedef struct { u32 xy0, xy1; } StgQuadSource;

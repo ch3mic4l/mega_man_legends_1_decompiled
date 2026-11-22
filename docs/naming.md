@@ -600,7 +600,6 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `st0b 0x8011325C` | `St0b_spawn_trail_burst` | func | Behaviour (m7-stgsingle14 r1). Called on trail expiry by St0b_step_homing_trail and on the sibling exit path by func_80113120. Requests kind 5 with variant 0 and 1, then Stg_fx_spawn_radial_burst(1, 0, 8, &pos). |
 | `st03 0x8010A9A8` | `Stg_forest_script_wait_for_anim_cue` | func | Behaviour (m7-stgsingle14 r1). D_8011706C[2] in the forest actor script dispatched by func_8010A788. Holds the step until the 0x609 cue, then clears the flag and writes the fAC animation request. |
 | `st00 0x8010EC54` | `Title_step_scene_actor_and_track_position` | func | Behaviour (m7-stgsingle14 r1). D_8011A4B0[3] runs func_8010E928 or func_8010EBE4 and advances sprite cues through func_8010E818. The main camera in game_80037534.c compares the position at D_800B51C4 to the prior value at D_800B51DC. |
 | `st00 0x80119470` | `St00_step_animation_script_switch` | func | Behaviour (m7-stgsingle14 r1). D_8011CF48[1] via func_80119398. At script 1 command 0x70, moves to state 2 and resets script and entry from D_8011CF2C before func_80119580 updates the palette. |

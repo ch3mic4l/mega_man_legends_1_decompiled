@@ -148,4 +148,3 @@ St0b_step_scene_overlay_fade = 0x80100C34; // type:func
 Stg_lake_wait_encounter_cue = 0x80117220; // type:func
 St0b_step_lake_flag_transition = 0x801005EC; // type:func
 St0b_step_encounter_sound_cue = 0x80117E2C; // type:func
-St0b_spawn_trail_burst = 0x8011325C; // type:func
