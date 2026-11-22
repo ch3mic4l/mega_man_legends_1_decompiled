@@ -214,7 +214,7 @@ s32 func_80048E6C(u8 *rec);
 void func_8010B2CC(StgRec *rec);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
-void func_8010B7DC(StgRec *rec);
+void St03_trigger_north_forest_scene(StgRec *actor);
 s32 func_8001A050(s32, StgPos *);
 void Stg_step_forest_actor_footsteps(StgRec *actor);
 extern u32 D_801170B8[];
