@@ -505,7 +505,7 @@ void func_80103710(StgRec *arg0);
 void func_80103904(StgRec *r);
 void func_80103998(StgRec *arg0);
 void func_80103A84(StgHdlRec *arg0);
-void func_80103A8C(StgHdlRec *h);
+void St06_start_scene_actor_mode_1(StgHdlRec *h);
 void St06_step_scene_actor_modes_2_to_4(StgHdlRec *handler);
 void func_80103BDC(StgHdlRec *arg0);
 void func_80103BE4(StgHdlRec *h);

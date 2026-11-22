@@ -222,21 +222,21 @@ void func_80103998(StgRec *r) {
 /* Empty: the body does nothing. */
 void func_80103A84(StgHdlRec *h) {}
 
-/* At f10 (+0x10) == 0: D_800BBA90[0] = 0, func_80031824(f24 record), func_8001EAE8(D_80123A08), func_80103ED0(3). At
- * f10 == 1: sets f09 (+0x09) = 1 and state (+0x0A) = 0 on the record at f28 (+0x28). */
-void func_80103A8C(StgHdlRec *h) {
-    StgRec *rec28;
+/* At tick zero release the f24 actor and spawn the D_80123A08 record.
+ * On the next tick start mode 1 on the f28 actor. */
+void St06_start_scene_actor_mode_1(StgHdlRec *handler) {
+    StgRec *actor;
 
-    if (((StgRec *)h)->f10 == 0) {
+    if (((StgRec *)handler)->f10 == 0) {
         D_800BBA90[0] = 0;
-        func_80031824(PS1_P(u8, ((StgRec *)h)->f24));
+        func_80031824(PS1_P(u8, ((StgRec *)handler)->f24));
         func_8001EAE8(D_80123A08);
         func_80103ED0(3);
     }
-    if (((StgRec *)h)->f10 == 1) {
-        rec28 = PS1_P(StgRec, ((StgRec *)h)->f28);
-        rec28->f09 = 1;
-        rec28->state = 0;
+    if (((StgRec *)handler)->f10 == 1) {
+        actor = PS1_P(StgRec, ((StgRec *)handler)->f28);
+        actor->f09 = 1;
+        actor->state = 0;
     }
 }
 
