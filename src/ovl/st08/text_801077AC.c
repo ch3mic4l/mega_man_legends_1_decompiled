@@ -1994,11 +1994,11 @@ void Stg_route_actor_init(StgRec *r) {
     Stg_route_actor_step(r);
 }
 
-void func_8010B7E0(StgRec *arg0);
+void Stg_route_actor_check_links(StgRec *arg0);
 extern u32 D_80114010[];
 extern u8 D_801140A4[];
 
-/* Per-frame, only while f0C is 0: func_8010B7E0(rec), then the handler D_80114010[f09](rec). Byte fF0 == 0, player life below half of player fB0 and mask 0x08000000 of D_80098A58 clear -> func_80053A08(0, 0x15) and fF0 = 1. The flag byte at +0xF1 is cleared when player f71 is not negative; when f71 is negative and the flag is 0 (and the D_80098A58 mask is clear) it calls func_80053A08(0, D_801140A4[byte +0xF2]), sets the flag and advances +0xF2 unless it is 2. When player f184 is this record it is cleared and, if the D_80098A58 mask is clear: ORs mask 0x40 into player fBD, func_80042238(player), func_80053A08(0, 0x13), f08 = 3, f09 = 0.
+/* Per-frame, only while f0C is 0: Stg_route_actor_check_links(rec), then the handler D_80114010[f09](rec). Byte fF0 == 0, player life below half of player fB0 and mask 0x08000000 of D_80098A58 clear -> func_80053A08(0, 0x15) and fF0 = 1. The flag byte at +0xF1 is cleared when player f71 is not negative; when f71 is negative and the flag is 0 (and the D_80098A58 mask is clear) it calls func_80053A08(0, D_801140A4[byte +0xF2]), sets the flag and advances +0xF2 unless it is 2. When player f184 is this record it is cleared and, if the D_80098A58 mask is clear: ORs mask 0x40 into player fBD, func_80042238(player), func_80053A08(0, 0x13), f08 = 3, f09 = 0.
  * Slot 1 of the route actor's f08 table D_80114000: runs the f09 route mode and requests its messages from the player's state. */
 void Stg_route_actor_step(StgRec *r) {
     PL_WORK *pl; /* assigned after the declarations: with the initialiser cc1 builds the address before the first load and adds a nop (460 bytes against 456) */
@@ -2007,7 +2007,7 @@ void Stg_route_actor_step(StgRec *r) {
 
     pl = (PL_WORK *)D_800B51B0;
     if (r->f0C == 0) {
-        func_8010B7E0(r);
+        Stg_route_actor_check_links(r);
         PS1_FN(StgFn, D_80114010[r->f09])(r);
         /* fF0 is used as a byte here */
         if (*(u8 *)&r->fF0 == 0 && pl->life < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) {

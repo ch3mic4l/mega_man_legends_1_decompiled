@@ -171,3 +171,4 @@ Stg_actor_shadow_take_hit = 0x801090F0; // type:func
 Stg_npc_rise_away_run = 0x8010D050; // type:func
 Stg_facing_actor_init = 0x801205C4; // type:func
 Stg_facing_actor_select_request = 0x801207D4; // type:func
+Stg_route_actor_check_links = 0x801203D4; // type:func

@@ -210,19 +210,20 @@ void func_80120368(StgMove *mv) {
     }
 }
 
-/* For each of the four object pointers at +0xCC, +0xD0, +0xD4 and +0xD8: when the object's kind is not 0x33, clears the matching mask (1, 2, 4, 8) in the byte at +0xEE. */
-void func_801203D4(StgRec *r) {
-    if (PS1_P(ObjHdr, (u32)r->fCC)->kind != 0x33) {
-        *((u8 *)r + 0xEE) &= 0xFE; /* PS1-layout */
+/* For each of the four object pointers at +0xCC, +0xD0, +0xD4 and +0xD8: when the object's kind is not 0x33, clears the matching mask (1, 2, 4, 8) in the byte at +0xEE.
+ * Called by Stg_route_actor_step on each frame where f0C == 0, before its f09 mode handler. */
+void Stg_route_actor_check_links(StgRec *rec) {
+    if (PS1_P(ObjHdr, (u32)rec->fCC)->kind != 0x33) {
+        *((u8 *)rec + 0xEE) &= 0xFE; /* PS1-layout */
     }
-    if (PS1_P(ObjHdr, (u32)r->fD0)->kind != 0x33) {
-        *((u8 *)r + 0xEE) &= 0xFD; /* PS1-layout */
+    if (PS1_P(ObjHdr, (u32)rec->fD0)->kind != 0x33) {
+        *((u8 *)rec + 0xEE) &= 0xFD; /* PS1-layout */
     }
-    if (PS1_P(ObjHdr, (u32)r->fD4)->kind != 0x33) {
-        *((u8 *)r + 0xEE) &= 0xFB; /* PS1-layout */
+    if (PS1_P(ObjHdr, (u32)rec->fD4)->kind != 0x33) {
+        *((u8 *)rec + 0xEE) &= 0xFB; /* PS1-layout */
     }
-    if (PS1_P(ObjHdr, *(u32 *)((u8 *)r + 0xD8))->kind != 0x33) { /* PS1-layout: the word at 0xD8 (fD8) as u32 */
-        *((u8 *)r + 0xEE) &= 0xF7; /* PS1-layout */
+    if (PS1_P(ObjHdr, *(u32 *)((u8 *)rec + 0xD8))->kind != 0x33) { /* PS1-layout: the word at 0xD8 (fD8) as u32 */
+        *((u8 *)rec + 0xEE) &= 0xF7; /* PS1-layout */
     }
 }
 

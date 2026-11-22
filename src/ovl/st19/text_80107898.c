@@ -1764,11 +1764,11 @@ void Stg_route_actor_init(u8 *h) {
 }
 
 s32 func_80042238(u8 *);
-void func_8010BD8C(StgRec *);
+void Stg_route_actor_check_links(StgRec *);
 extern u32 D_8011817C[];
 extern u8 D_80118210[];
 
-/* Per-frame step while f0C is 0. Calls func_8010BD8C and the handler D_8011817C[f09]. When fF0
+/* Per-frame step while f0C is 0. Calls Stg_route_actor_check_links and the handler D_8011817C[f09]. When fF0
  * is 0, the player's s16 at +0x6E is below half of the player's fB0 and D_80098A58 lacks mask
  * 0x08000000, plays func_80053A08(0, 0x15) and sets fF0 = 1. Next the sub-record flag f25 is
  * cleared if non-zero and the player's f71 is not negative. While the player's f71 is negative,
@@ -1784,7 +1784,7 @@ void Stg_route_actor_step(u8 *h) {
     u8 cnt;
 
     if (r->f0C == 0) {
-        func_8010BD8C(r);
+        Stg_route_actor_check_links(r);
         PS1_FN(StgFn, D_8011817C[r->f09])(r);
         if ((u8)r->fF0 == 0 && *(s16 *)((u8 *)pl + 0x6E) /* PS1-layout */ < (s16)pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) {
             func_80053A08(0, 0x15);

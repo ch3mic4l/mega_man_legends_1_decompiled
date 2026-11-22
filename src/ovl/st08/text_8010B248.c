@@ -488,19 +488,20 @@ void func_8010B774(StgMove *mv) {
     }
 }
 
-/* Checks the four object words at +0xCC, +0xD0, +0xD4 and +0xD8: when the byte 2 of the object is not 0x33 the matching mask (1, 2, 4, 8) is cleared from the byte at +0xEE. */
-void func_8010B7E0(StgRec *r) {
-    if (PS1_P(u8, *(u32 *)((u8 *)r + 0xCC))[2] != 0x33) { /* PS1-layout */
-        *((u8 *)r + 0xEE) &= 0xFE; /* PS1-layout */
+/* Checks the four object words at +0xCC, +0xD0, +0xD4 and +0xD8: when the byte 2 of the object is not 0x33 the matching mask (1, 2, 4, 8) is cleared from the byte at +0xEE.
+ * Called by Stg_route_actor_step on each frame where f0C == 0, before its f09 mode handler. */
+void Stg_route_actor_check_links(StgRec *rec) {
+    if (PS1_P(u8, *(u32 *)((u8 *)rec + 0xCC))[2] != 0x33) { /* PS1-layout */
+        *((u8 *)rec + 0xEE) &= 0xFE; /* PS1-layout */
     }
-    if (PS1_P(u8, *(u32 *)((u8 *)r + 0xD0))[2] != 0x33) { /* PS1-layout */
-        *((u8 *)r + 0xEE) &= 0xFD; /* PS1-layout */
+    if (PS1_P(u8, *(u32 *)((u8 *)rec + 0xD0))[2] != 0x33) { /* PS1-layout */
+        *((u8 *)rec + 0xEE) &= 0xFD; /* PS1-layout */
     }
-    if (PS1_P(u8, *(u32 *)((u8 *)r + 0xD4))[2] != 0x33) { /* PS1-layout */
-        *((u8 *)r + 0xEE) &= 0xFB; /* PS1-layout */
+    if (PS1_P(u8, *(u32 *)((u8 *)rec + 0xD4))[2] != 0x33) { /* PS1-layout */
+        *((u8 *)rec + 0xEE) &= 0xFB; /* PS1-layout */
     }
-    if (PS1_P(u8, *(u32 *)((u8 *)r + 0xD8))[2] != 0x33) { /* PS1-layout */
-        *((u8 *)r + 0xEE) &= 0xF7; /* PS1-layout */
+    if (PS1_P(u8, *(u32 *)((u8 *)rec + 0xD8))[2] != 0x33) { /* PS1-layout */
+        *((u8 *)rec + 0xEE) &= 0xF7; /* PS1-layout */
     }
 }
 

@@ -1369,11 +1369,11 @@ void Stg_route_actor_init(u8 *h) {
     Stg_route_actor_step((u8 *)rec);
 }
 
-void func_80111ABC(StgRec *rec);
+void Stg_route_actor_check_links(StgRec *rec);
 extern u32 D_80117364[];
 extern u8 D_801173F8[];
 
-/* Only when f0C is 0: calls func_80111ABC(rec) and the handler D_80117364[f09]. With pl = the player record: when the byte at +0xF0 is 0, pl->life is below pl->fB0 / 2 and
+/* Only when f0C is 0: calls Stg_route_actor_check_links(rec) and the handler D_80117364[f09]. With pl = the player record: when the byte at +0xF0 is 0, pl->life is below pl->fB0 / 2 and
  * D_80098A58 has no 0x08000000, calls func_80053A08(0, 0x15) and sets that byte to 1. The byte at +0xF1 is cleared once pl->f71 is non-negative; while pl->f71 is negative,
  * that byte is 0 and the flag is clear, func_80053A08(0, D_801173F8[byte +0xF2]) is called, the +0xF1 byte becomes 1 and the +0xF2 byte increments up to 2.
  * When pl->f184 equals this record's PS1 address it is cleared and, if the flag is clear, pl->fBD |= 0x40, func_80042238(pl), func_80053A08(0, 0x13), f08 = 3, f09 = 0.
@@ -1385,7 +1385,7 @@ void Stg_route_actor_step(u8 *h) {
     u8 b26; /* narrow copy of sub[0x26] kept for the match: widening it to u32/s32 changes 4 lines and shrinks the function from 456 to 452 bytes */
 
     if (rec->f0C == 0) {
-        func_80111ABC(rec);
+        Stg_route_actor_check_links(rec);
         PS1_FN(StgFn, D_80117364[rec->f09])(rec);
         if (*(u8 *)((u8 *)rec + 0xF0) == 0 /* PS1-layout */ && pl->life < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) {
             func_80053A08(0, 0x15);

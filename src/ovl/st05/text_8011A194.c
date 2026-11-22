@@ -5392,9 +5392,9 @@ void Stg_route_actor_init(StgRec *obj) {
 
 extern u32 D_801321CC[];
 extern u8 D_80132260[];
-void func_80123FB8(StgRec *arg0);
+void Stg_route_actor_check_links(StgRec *arg0);
 
-/* Does nothing unless f0C is 0. Then it calls func_80123FB8 and the handler D_801321CC[f09]. If the byte fF0 is 0, the player's life is below
+/* Does nothing unless f0C is 0. Then it calls Stg_route_actor_check_links and the handler D_801321CC[f09]. If the byte fF0 is 0, the player's life is below
  * half of its fB0 and the mask 0x08000000 of D_80098A58 is clear, it plays func_80053A08(0, 0x15) and sets fF0 to 1. The player's f71
  * drives the byte +0xF1 of the record: a nonzero value is cleared when f71 is not negative; when f71 is negative, the value is 0 and the mask is
  * clear, func_80053A08(0, D_80132260[+0xF2]) plays, +0xF1 becomes 1 and +0xF2 counts up to 2. When the player's f184 holds this record's
@@ -5408,7 +5408,7 @@ void Stg_route_actor_step(StgRec *obj) {
     if (obj->f0C != 0) {
         return;
     }
-    func_80123FB8(obj);
+    Stg_route_actor_check_links(obj);
     PS1_FN(StgFn, D_801321CC[obj->f09])(obj);
     if (*(u8 *)&obj->fF0 == 0 && *(s16 *)((u8 *)pl + 0x6E) < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) { /* PS1-layout: the halfword at +0x6E */
         func_80053A08(0, 0x15);
@@ -5829,8 +5829,9 @@ void func_80123F4C(StgMove *obj) {
 }
 
 /* For each of the four addresses at +0xCC, +0xD0, +0xD4 and +0xD8, whose target's byte 2 is not 0x33, it clears the mask 1, 2, 4 and 8
- * of the byte +0xEE. */
-void func_80123FB8(StgRec *obj) {
+ * of the byte +0xEE.
+ * Called by Stg_route_actor_step on each frame where f0C == 0, before its f09 mode handler. */
+void Stg_route_actor_check_links(StgRec *obj) {
     if (PS1_P(u8, *(u32 *)((u8 *)obj + 0xCC))[2] != 0x33) { /* PS1-layout */
         *((u8 *)obj + 0xEE) &= 0xFE; /* PS1-layout */
     }
