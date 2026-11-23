@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, call arguments and addresses read by hand from the C and the asm. */
-/* Focused test of step 1 of `func_80100784(rec)` of the st14 overlay (src/ovl/st14/text.c, MATCHING; the C symbol of the PC build is st14__func_80100784): the scene 0x25 phase 0
+/* Focused test of step 1 of `St14_start_scene_25(rec)` of the st14 overlay (src/ovl/st14/text.c, MATCHING; the C symbol of the PC build is st14__St14_start_scene_25): the scene 0x25 phase 0
  * step whose f0C-f0F clear goes through STG_SET_BYTE_QUAD (m7-stgsingle19 r1, devicelint D16; review m7-stgsingle19 r1 P3 #3). With f05 = 1:
  *   - D_80098788 == 0: the player's byte 0 &= 0xFC; func_8002EE90(0x56, 5); func_8002EE90(0x28, 0x80); func_8001E6C0(0, 0, 0); state (+0x0A) = 2; the four bytes +0x0C..+0x0F = 0;
  *     D_800BC7F0 = the address of D_801150BC; word +0xA4 = the address of D_80115214; func_8001EAE8(D_80115094); func_8001EAE8(D_80115094 + 0x14); func_8001EC0C(); func_8001F070();
@@ -23,7 +23,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st14__func_80100784(StgRec *rec);
+void st14__St14_start_scene_25(StgRec *rec);
 
 #define REC 0x001F0000u
 #define O_PLAYER 0x000B51B0u /* D_800B51B0, Player_work */
@@ -151,7 +151,7 @@ static void call_fn(void) {
     unexpected = 0;
     ft_st1a_wrap = 1;
     ft_gen_hook = gen;
-    st14__func_80100784((StgRec *)(ps1ram + REC));
+    st14__St14_start_scene_25((StgRec *)(ps1ram + REC));
     ft_gen_hook = NULL;
     ft_st1a_wrap = old;
 }
@@ -165,11 +165,11 @@ static int run_case(const char *what, unsigned fails[NCTL + 1]) {
     expect(exp_ram, &want, 0);
     call_fn();
     if (unexpected != 0) {
-        fprintf(stderr, "st14 func_80100784(%s): %u calls to a callee the test does not script\n", what, unexpected);
+        fprintf(stderr, "st14 St14_start_scene_25(%s): %u calls to a callee the test does not script\n", what, unexpected);
         ok = 0;
     }
     if (!same_log(&want, &got)) {
-        fprintf(stderr, "st14 func_80100784(%s): call log differs: expected %u calls, got %u\n", what, want.n, got.n);
+        fprintf(stderr, "st14 St14_start_scene_25(%s): call log differs: expected %u calls, got %u\n", what, want.n, got.n);
         ok = 0;
     }
     if (memcmp(exp_ram, ps1ram, PS1_RAM_SIZE) != 0) {
@@ -177,7 +177,7 @@ static int run_case(const char *what, unsigned fails[NCTL + 1]) {
 
         for (k = 0; k < PS1_RAM_SIZE; k++)
             if (exp_ram[k] != ps1ram[k]) {
-                fprintf(stderr, "st14 func_80100784(%s): first difference at %X: got %02X, expected %02X\n", what, k, ps1ram[k], exp_ram[k]);
+                fprintf(stderr, "st14 St14_start_scene_25(%s): first difference at %X: got %02X, expected %02X\n", what, k, ps1ram[k], exp_ram[k]);
                 break;
             }
         ok = 0;
@@ -185,15 +185,15 @@ static int run_case(const char *what, unsigned fails[NCTL + 1]) {
     /* by hand: the cleared word and its two neighbours */
     if (pat_ram[O_8788] == 0) {
         if (ps1ram[REC + 0x0C] != 0 || ps1ram[REC + 0x0D] != 0 || ps1ram[REC + 0x0E] != 0 || ps1ram[REC + 0x0F] != 0) {
-            fprintf(stderr, "st14 func_80100784(%s): f0C..f0F not cleared\n", what);
+            fprintf(stderr, "st14 St14_start_scene_25(%s): f0C..f0F not cleared\n", what);
             ok = 0;
         }
     } else if (memcmp(ps1ram + REC + 0x0C, pat_ram + REC + 0x0C, 4) != 0) {
-        fprintf(stderr, "st14 func_80100784(%s): f0C..f0F changed without the step\n", what);
+        fprintf(stderr, "st14 St14_start_scene_25(%s): f0C..f0F changed without the step\n", what);
         ok = 0;
     }
     if (ps1ram[REC + 0x0B] != pat_ram[REC + 0x0B] || ps1ram[REC + 0x10] != pat_ram[REC + 0x10]) {
-        fprintf(stderr, "st14 func_80100784(%s): a neighbour of f0C..f0F changed\n", what);
+        fprintf(stderr, "st14 St14_start_scene_25(%s): a neighbour of f0C..f0F changed\n", what);
         ok = 0;
     }
     for (ctl = 1; ctl <= NCTL; ctl++) {
@@ -208,7 +208,7 @@ static int run_case(const char *what, unsigned fails[NCTL + 1]) {
     return ok;
 }
 
-void functest_st14_func_80100784(void) {
+void functest_st14_St14_start_scene_25(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     unsigned i, ctl, nstep = 0, fails[NCTL + 1] = {0};
     u32 k, s = 0x3C6EF372u;
@@ -242,7 +242,7 @@ void functest_st14_func_80100784(void) {
     FT_CHECK(nstep > NCASE / 2);
     for (ctl = 1; ctl <= NCTL; ctl++) {
         if (fails[ctl] < nstep)
-            fprintf(stderr, "st14 func_80100784: wrong clear %u passed on %u of %u step cases\n", ctl, nstep - fails[ctl], nstep);
+            fprintf(stderr, "st14 St14_start_scene_25: wrong clear %u passed on %u of %u step cases\n", ctl, nstep - fails[ctl], nstep);
         FT_CHECK(fails[ctl] >= nstep);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

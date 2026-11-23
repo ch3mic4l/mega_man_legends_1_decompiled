@@ -9459,3 +9459,8 @@ rows could not be edited: this table records each applied name, with the proposa
 | `st10 0x80100ADC` | `St10_flag_1FF_set_with_flag_21B_spawn` | func | m7-stgsingle26 r1 (docs/naming.md:7263) |
 | `st13 0x801009C8` | `St13_step_flag_23A_23B_phase_and_spawn_records` | func | m7-stgsingle24 r1 (docs/naming.md:7170) |
 | `st13 0x80114F98` | `St13_finish_boss_when_trio_is_defeated` | func | m7-stgsingle3 r1 (docs/naming.md:4819) |
+| `st14 0x80105578` | `St14_step_growing_fading_effect` | func | m7-stgsingle3 r1 (docs/naming.md:4795) |
+| `st14 0x80100784` | `St14_start_scene_25` | func | m7-stgsingle19 r1 (docs/naming.md:6914) |
+| `st14 0x801053F0` | `St14_init_growing_fading_effect` | func | m7-stgsingle3 r1 (docs/naming.md:4796) |
+| `st14 0x80100A54` | `St14_finish_scene_25_and_set_flag_529` | func | m7-stgsingle19 r1 (docs/naming.md:6916) |
+| `st14 0x8010C9CC` | `Stg_step_lake_group_actor_fall` | func | m7-stgsingle3 r1 (docs/naming.md:4802) |
