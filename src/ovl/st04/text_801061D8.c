@@ -1025,7 +1025,7 @@ s32 Stg_pick_weighted_branch(StgRec *rec) {
 /* The word at +0x35C holds the tick in its low 24 bits (mask 0x00FFFFFF). When the tick is nonzero
  * and the word has a bit of mask 0x18000000: fB2 = f6E; f6E -= tick; if f6E <= 0, sub.flags =
  * (flags & 0xFFFD) | 4 (clears mask 0x0002, sets mask 0x0004); f15E = 0x7FFF. Always returns 1. */
-s32 func_801077E8(StgRec *obj) {
+s32 St04_apply_hit_damage(StgRec *obj) {
     u32 hit;
     s32 amount;
 
