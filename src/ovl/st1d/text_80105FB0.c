@@ -1907,8 +1907,8 @@ void func_80109DB8(StgRec *rec) {
     }
 }
 
-/* State 1 of the foe's close-range mode (table D_80114D14): waits for the animation event fA6 == 2, then state 2. */
-void Stg_actor_close_wait_event(StgRec *rec) {
+/* Sets state = 2 when fA6 is 2. */
+void func_80109E60(StgRec *rec) {
     if (rec->fA6 == 2) {
         rec->state = 2;
     }
