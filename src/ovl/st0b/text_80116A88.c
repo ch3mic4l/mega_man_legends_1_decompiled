@@ -1663,7 +1663,7 @@ extern u8 D_80120324[];
 extern u8 D_801200D8[10 * 0x14];
 /* func_8001E6C0(0, 0, 0), func_8002EE90(0x56, 0x80); D_800BC7F0 = D_80120214 if *Game_stage is 0xB, else D_80120114; fA4 = D_80120324.
  * func_8001EAE8 on each of the 10 records of 0x14 bytes at D_801200D8. The player's kind = 3, f09 = 1, and the word at 0x0C = 0. */
-void func_80118C34(StgHdlRec *handler) {
+void Stg_entry_setup_with_ten_spawns(StgHdlRec *handler) {
     PL_WORK *pl;
     s32 i;
     u8 *p;
