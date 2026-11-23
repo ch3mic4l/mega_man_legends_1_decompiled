@@ -464,8 +464,10 @@ void func_80100E78(StgRec *obj) {
     }
 }
 
-/* when f04 == 0: calls Stg_spawn_list_by_index(0xa), then sets f04 to 0xFF. */
-void func_80100EBC(StgRec *obj) {
+/* Area step: slot 0 of the area table D_8010AE14. On its first step (f04 = 0) spawns list 0x0A through
+ * Stg_spawn_list_by_index, then parks the step at f04 = 0xFF.
+ * Same family (2 copies, 68 B): st04 `St04_spawn_actor_list_0A_AE2C_0`. */
+void St04_spawn_actor_list_0A_AE14_0(StgRec *obj) {
     if (obj->f04 == 0) {
         Stg_spawn_list_by_index(0xa);
         obj->f04 = 0xFF;
@@ -489,8 +491,10 @@ void St04_spawn_actor_list_1A_AE14_2(StgRec *obj) {
     }
 }
 
-/* when f04 == 0: calls Stg_spawn_list_by_index(0x11), then sets f04 to 0xFF. */
-void func_80100F90(StgRec *obj) {
+/* Area step: slot 3 of the area table D_8010AE14. On its first step (f04 = 0) spawns list 0x11 through
+ * Stg_spawn_list_by_index, then parks the step at f04 = 0xFF.
+ * Same family (2 copies, 68 B): st04 `St04_spawn_actor_list_11_AE2C_3`. */
+void St04_spawn_actor_list_11_AE14_3(StgRec *obj) {
     if (obj->f04 == 0) {
         Stg_spawn_list_by_index(0x11);
         obj->f04 = 0xFF;
@@ -515,8 +519,10 @@ void St04_spawn_actor_list_31_AE14_5(StgRec *obj) {
     }
 }
 
-/* when f04 == 0: calls Stg_spawn_list_by_index(0xa), then sets f04 to 0xFF. */
-void func_8010105C(StgRec *obj) {
+/* Area step: slot 0 of the area table D_8010AE2C. On its first step (f04 = 0) spawns list 0x0A through
+ * Stg_spawn_list_by_index, then parks the step at f04 = 0xFF.
+ * Same family (2 copies, 68 B): st04 `St04_spawn_actor_list_0A_AE14_0`. */
+void St04_spawn_actor_list_0A_AE2C_0(StgRec *obj) {
     if (obj->f04 == 0) {
         Stg_spawn_list_by_index(0xa);
         obj->f04 = 0xFF;
@@ -540,8 +546,10 @@ void St04_spawn_actor_list_1A_AE2C_2(StgRec *obj) {
     }
 }
 
-/* when f04 == 0: calls Stg_spawn_list_by_index(0x11), then sets f04 to 0xFF. */
-void func_80101130(StgRec *obj) {
+/* Area step: slot 3 of the area table D_8010AE2C. On its first step (f04 = 0) spawns list 0x11 through
+ * Stg_spawn_list_by_index, then parks the step at f04 = 0xFF.
+ * Same family (2 copies, 68 B): st04 `St04_spawn_actor_list_11_AE14_3`. */
+void St04_spawn_actor_list_11_AE2C_3(StgRec *obj) {
     if (obj->f04 == 0) {
         Stg_spawn_list_by_index(0x11);
         obj->f04 = 0xFF;
