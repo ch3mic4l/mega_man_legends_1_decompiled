@@ -1936,7 +1936,6 @@ void func_80103A58(TitleCtl *c) {
 extern u32 D_800BC7F0;
 extern s8 D_800C1B11;
 extern u32 D_80130224[], D_801302AC[];
-void Camera_init_scene_motion(s32, s32, s32);
 void Scene_advance_script_record(void);
 void Player_clear_request(void);
 void func_8001B314(void);
