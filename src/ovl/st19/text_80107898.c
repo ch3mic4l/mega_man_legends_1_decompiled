@@ -199,7 +199,7 @@ extern u32 D_80117AB4[];
 void func_80105154(ObjHdr *h);
 void func_800334C4(u8 *);
 void func_801052E8(StgRec *arg0);
-void func_801053B8(StgRec *arg0);
+void St19_place_kind_40_actor_and_clear_f0D_at_count_2D(StgRec *arg0);
 void func_80105E10(u8 *arg0);
 s32 func_800302E4(u8 *, u8 *);
 extern u8 D_80117AD8[];
@@ -217,8 +217,8 @@ void func_80107178(StgRec *arg0);
 void func_801073C4(StgRec *arg0);
 extern u32 D_80117BD4[];
 void func_801073CC(ObjHdr *h);
-void func_80107560(StgRec *arg0);
-void func_801075B4(StgRec *arg0);
+void St19_pose_kind_41_actor_at_y_minus_50(StgRec *arg0);
+void St19_pose_kind_41_actor_at_y_0(StgRec *arg0);
 void func_80107630(StgRec *arg0);
 extern u32 D_80117EBC[];
 void func_801076E8(ObjHdr *arg0);
@@ -477,7 +477,7 @@ void func_80108044(StgRec *r) {
 void func_80108D18(StgRec *arg0);
 
 /* Adds 1 to f35E; when its old value was not 0, steps the sound script (func_80108D18) and sets f08 to 1 if fA7 is negative. */
-void func_8010806C(StgRec *r) {
+void St19_step_sound_script_after_first_tick(StgRec *r) {
     u16 old; /* a u32/s32 local differs in 1 line */
 
     old = r->f35E;

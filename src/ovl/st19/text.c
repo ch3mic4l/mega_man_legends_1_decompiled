@@ -2655,7 +2655,7 @@ void func_80105390(StgRec *r) {
 
 /* When state is 0: pos = (-0x6A4, -0x14, -0x9F6) and state += 1. Then, whatever the state, when
  * D_800C4C58 == 0x2D: f0D = 0. */
-void func_801053B8(StgRec *r) {
+void St19_place_kind_40_actor_and_clear_f0D_at_count_2D(StgRec *r) {
     if (r->state == 0) {
         r->pos.x = -0x6A4;
         r->pos.y = -0x14;
@@ -2810,7 +2810,7 @@ extern u8 D_800A395F;
 extern u32 D_80117B48[];
 extern u32 D_80117B50[];
 void St19_apply_body_and_part_damage(StgRec *arg0);
-void func_80107040(StgMove *arg0);
+void St19_damage_probed_hit_8000(StgMove *arg0);
 
 /* st19's sub-record at 0x2E8 of the stage record (PS1-layout: offsets from 0x2E8 in the comments) */
 typedef struct {
@@ -2832,7 +2832,7 @@ typedef struct {
 
 s32 func_8001A050(s32, StgPos *);
 
-/* Per frame: calls St19_apply_body_and_part_damage; when f08 is not 3: func_80107040 when mask 0x04 of the byte at
+/* Per frame: calls St19_apply_body_and_part_damage; when f08 is not 3: St19_damage_probed_hit_8000 when mask 0x04 of the byte at
  * +0x363, func_8003648C(rec + 0x334, rec), D_80117B50[f09], D_80117B48[byte 0x365] when (s8)f366
  * != -1 and mask 0x04 of the byte at +0x363, func_80032538, scratchpad 0x14A/0x162 from the sub
  * halfwords, func_8003346C, then func_800341BC calls at f180[0..7] (y offsets, two rotated by
@@ -2850,7 +2850,7 @@ void St19_update_eight_point_actor(u8 *record) {
     St19_apply_body_and_part_damage(actor);
     if (actor->f08 != 3) {
         if (*((u8 *)actor + 0x363) & 4) { /* PS1-layout: 0x363 */
-            func_80107040((StgMove *)actor);
+            St19_damage_probed_hit_8000((StgMove *)actor);
         }
         func_8003648C((u8 *)actor + 0x334, (u8 *)actor); /* PS1-layout: the record at 0x334 */
         PS1_FN(StgFn, D_80117B50[actor->f09])(actor);
@@ -3598,7 +3598,7 @@ s32 func_80049C24(u8 *);
 
 /* Calls func_80049C24(rec); when the result is nonzero calls func_80037BB4 with the record and
  * func_80037738(result, 0x8000). */
-void func_80107040(StgMove *rec) {
+void St19_damage_probed_hit_8000(StgMove *rec) {
     s32 hit;
 
     hit = func_80049C24((u8 *)rec);
@@ -3758,7 +3758,7 @@ void St19_init_kind_41_scene_actor(StgRec *actor) {
 }
 
 /* Only when state is 0: pos.y = -0x50, func_80032538, func_800334C4, state += 1. */
-void func_80107560(StgRec *r) {
+void St19_pose_kind_41_actor_at_y_minus_50(StgRec *r) {
     if (r->state == 0) {
         r->pos.y = -0x50;
         func_80032538(r);
@@ -3768,7 +3768,7 @@ void func_80107560(StgRec *r) {
 }
 
 /* Only when state is 0: pos.y = 0, func_80032538, func_800334C4, state += 1. */
-void func_801075B4(StgRec *r) {
+void St19_pose_kind_41_actor_at_y_0(StgRec *r) {
     if (r->state == 0) {
         r->pos.y = 0;
         func_80032538(r);
