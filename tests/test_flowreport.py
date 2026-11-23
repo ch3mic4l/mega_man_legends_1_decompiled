@@ -1528,6 +1528,17 @@ def test_harden3_row2_carried_reviews_from_the_table():
     assert fr.carried_reviews(tasks, None, {}) == set()                           # no table: nothing carried
 
 
+@pytest.mark.parametrize("status, ok", [("carried -> harden6", True), ("carried → harden6", True), ("Carried (harden6)", True),
+                                         ("carried", True), ("carried-over", False), ("not carried", False),
+                                         ("resolved", False), ("fix round", False)])
+def test_harden6_row3_a_carried_status_with_a_target(status, ok):
+    """m7-harden6 r1 row 3 (orchestrator 2026-11-23 05:00: a `carried -> harden6` row was ignored): a status cell that starts
+    with the word `carried` carries the review; another word, or `carried` inside a longer word, does not."""
+    r, _ = review("mml-m7-harden5-r1-review", "mml-m7-harden5-r1", "changes", NOW - 2 * H)
+    text = CARRIED_HEAD + carried_row(NOW - H, "harden5 r1 review (-> harden6) 2 P2", status=status)
+    assert fr.carried_reviews([r], text, {}) == ({r["id"]} if ok else set())
+
+
 def test_harden3_row2_carried_reviews_from_the_next_brief():
     """Row 2: or the next task's brief (created after the review finished) has an `Also first (carried P3s from X's review` item."""
     r, _ = review("mml-m7-fnname8fix-r1-review", "mml-m7-fnname8fix-r1", "changes", NOW - 2 * H)

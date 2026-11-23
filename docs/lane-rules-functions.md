@@ -198,7 +198,7 @@ still apply.
   - User 2026-11-07 (frame-sibling question; the orchestrator's recommendation, user-approved):
     - A frame gap may cite a sibling only when the sibling is in the same source file (11-01/11-02 rulings narrowed). Kept MATCHING:
       `Contact_move_target` (sibling `func_8004BDC8`, same file game_800485E4.c). Demoted to FUNCTIONAL: `func_800433FC`
-      (game_800426F8.c) and `func_80030D30` (game_8002D004.c), whose sibling `func_8003EEC0` is in game_8003BE40.c.
+      (game_800426F8.c) and `func_80030D30` (game_8002D004.c), whose sibling `Actor_action_aim_target` is in game_8003BE40.c.
   - User 2026-11-08 (retry18/pairstudy1/retry20c questions; the orchestrator's recommendations, user-approved):
     - Allowed: a typed sub-record pointer computed once and passed unchanged to **at least two** calls. The pointer has a real type and
       goes without a cast to a parameter of that type. A single call stays refused (FUNCTIONAL), and so does any field access through it
