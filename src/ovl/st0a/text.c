@@ -922,7 +922,7 @@ void St0a_step_scene_player_mode_30_cue(StgRec *scene) {
 /* When f10 is 0 calls func_80031824 on the record at f30 and clears f06; at f10 == 0x1E calls func_80053A08(0, 0x28). Then steps on f06. Case 0 at f10 == 0x32
  * sets the player bytes +0x448 = 0x81, +0x168 = 0 and +0x169 = 0 and advances; case 1 clears +0x448 and advances once the signed player byte +0xA7 is -1. */
 void func_801019B0(StgRec *r) {
-    u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (r->f10 == 0) {
         func_80031824(PS1_P(u8, r->f30));
@@ -933,15 +933,15 @@ void func_801019B0(StgRec *r) {
     switch (r->f06) {
     case 0:
         if (r->f10 == 0x32) {
-            pl[0x448] = 0x81;
-            pl[0x168] = 0;
-            pl[0x169] = 0;
+            pl->f448 = 0x81;
+            pl->f168 = 0;
+            pl->f169 = 0;
             r->f06 = (u8)(r->f06 + 1);
         }
         return;
     case 1:
-        if ((s8)pl[0xA7] == -1) {
-            pl[0x448] = 0;
+        if (pl->fA7 == -1) {
+            pl->f448 = 0;
             r->f06 = (u8)(r->f06 + 1);
         }
         break;

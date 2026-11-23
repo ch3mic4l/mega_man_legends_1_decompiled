@@ -305,7 +305,6 @@ extern u32 D_800C4CA8;
 extern u32 D_800C4CAC;
 void func_8010CF60(StgRec *rec);
 void func_8010CF0C(StgRec *);
-void func_8010CF60(StgRec *);
 void func_8010CFF8(StgRec *rec);
 void St00_start_anim_19_and_set_other_mode(StgRec *rec);
 void St00_start_anim_30(StgRec *rec);

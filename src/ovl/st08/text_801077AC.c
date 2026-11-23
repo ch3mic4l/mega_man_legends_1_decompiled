@@ -239,7 +239,6 @@ extern u32 D_80113AE0[];
 void Stg_npc_rise_away_run(StgRec *arg0);
 void func_80107620(StgRec *);
 void func_80107560(StgRec *arg0);
-void func_80107620(StgRec *arg0);
 extern u32 D_80113AF8[];
 typedef void StgFnPA(StgRec *, u32);
 void func_80032488(void *);

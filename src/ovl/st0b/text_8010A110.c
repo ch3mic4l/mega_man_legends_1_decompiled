@@ -2231,7 +2231,7 @@ s32 func_8010DB7C(StgRec *rec) {
 void func_8010DC28(StgRec *rec, u8 *blk) {
     s16 v26;
     s32 r;
-    u8 *pl = D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (rec->state == 0) {
         *(s16 *)(blk + 0x18) = (s16)((*(s16 *)(blk + 0x16) % 40) + 0x5A);
@@ -2248,7 +2248,7 @@ void func_8010DC28(StgRec *rec, u8 *blk) {
     } else {
         *(u16 *)(blk + 0x14) = (u16)(*(u16 *)(blk + 0x14) & 0xFFDF);
         if ((rec->f0C == 2) && (*(s16 *)(blk + 0x18) < 0) && ((s8)rec->f0F == 0)) {
-            if ((s32)((u32)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(pl + 0x14), rec->f56, 0x800) << 16) > 0) {
+            if ((s32)((u32)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) << 16) > 0) {
                 *(u16 *)(blk + 0x14) = (u16)(*(u16 *)(blk + 0x14) | 0x11);
             } else {
                 *(u16 *)(blk + 0x14) = (u16)(*(u16 *)(blk + 0x14) | 9);

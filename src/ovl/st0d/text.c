@@ -500,7 +500,7 @@ void func_80100DF0(StgRec *rec) {
         if (func_80042238(D_800B51B0) != 0) {
             D_800B51B8 = 3;
             D_800B51B9 = 0;
-            D_800B51B0[0] &= 0xFD;
+            ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
             rec->state = 0;
             Cd_enqueue_4_id(0x20000012);
             rec->f05 = 0U;

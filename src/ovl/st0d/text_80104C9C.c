@@ -182,7 +182,6 @@ extern u32 D_8010D7B8[];
 void func_80103C90(void *arg0, StgInitA *arg1, s32 arg2);
 void func_8002D320(u32 arg0, u32 arg1, s32 arg2);
 s32 func_8002D404(u32 arg0, s32 arg1, s32 arg2, u32 arg3);
-void func_80103CB8(StgRec *arg0, StgInitA *arg1);
 extern u32 D_8010DBCC[];
 void func_80103D74(ObjHdr *h);
 typedef struct {

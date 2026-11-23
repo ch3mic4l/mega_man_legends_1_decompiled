@@ -301,7 +301,6 @@ extern u32 D_800C4CA8;
 extern u32 D_800C4CAC;
 void func_8010CF60(StgRec *rec);
 void func_8010CF0C(StgRec *);
-void func_8010CF60(StgRec *);
 void func_8010CFF8(StgRec *rec);
 void St00_start_anim_19_and_set_other_mode(StgRec *rec);
 void St00_start_anim_30(StgRec *rec);
@@ -470,7 +469,6 @@ extern u32 D_800BE6D8[];
 extern u8 D_8011C918[];
 void Stg_tile_trigger_wait(StgRec *rec);
 void func_80112B9C(ObjHdr *h);
-void func_80112BDC(StgRec *rec);
 void St00_init_spin_angle(StgRec *rec);
 void St00_step_spin_angle(StgRec *rec);
 void St00_step_spin_matrix_about_y(StgRec *rec);
@@ -546,7 +544,6 @@ void func_80113BF0(StgRec *rec);
  * z is f38.z - 0x40 or + 0x40 by a random bit. The first rand() result is not used. */
 /* Spawns a kind-1 effect (sub-kind 3) beside the record: x is f38.x - 0x80 when a random bit is set, else f38.x + 0x80, y is f38.y - 0x20, z is f38.z.
  * The first rand() result is not used. */
-void func_80113E10(StgRec *rec);
 void func_80113E9C(StgRec *rec);
 void func_80113EA4(StgRec *rec);
 void func_80114148(StgRec *obj);
@@ -592,7 +589,6 @@ void St00_step_scene_flag_619_prompt(StgRec *rec, u8 *entry);
 void St00_step_scene_flag_61A_prompt(StgRec *rec, u8 *ent);
 void St00_step_scene_flag_61B_prompt(StgRec *rec, u8 *ent);
 void St00_step_scene_flag_61C_prompt(StgRec *rec, u8 *ent);
-s32 func_801159F8(StgRec *rec, u8 *entry);
 extern u32 D_8011CCE4[];
 void func_80115A4C(ObjHdr *hdr);
 void St00_init_object_unless_flag_607(StgRec *rec);

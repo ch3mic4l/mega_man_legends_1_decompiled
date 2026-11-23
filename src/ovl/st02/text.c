@@ -1496,7 +1496,7 @@ void func_80102514(StgRec *rec) {
     rec->state = rec->state + 1;
 }
 
-void func_80105C28();
+void func_80105C28(StgRec *rec, s32 offset_x, s32 offset_y, s32 offset_z);
 
 /* f0C++ (a byte). While the signed f0C >= 0x46 and f0C is odd: func_80105724(rec, x, 0x1F4, 0x190, 0) for x = 0, -0x64, 0x64.
  * When f0C == 0x5A: func_80105C28(rec, 0, 0x1F4, 0x258). When f0C == 0x64: f0C = 0x32, state++. Always f24 += 0xA00000 and f20 += 0xA0000. */
@@ -1514,7 +1514,7 @@ void func_80102538(StgRec *rec) {
         }
     }
     if ((s8)rec->f0C == 0x5A) {
-        func_80105C28((u8 *)rec, 0, 0x1F4, 0x258);
+        func_80105C28(rec, 0, 0x1F4, 0x258);
     }
     if ((s8)rec->f0C == 0x64) {
         rec->f0C = 0x32;
