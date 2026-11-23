@@ -600,7 +600,7 @@ static s32 construct(const Img *st, const Sc *sc, Img *want) {
     bits = sc->f4 & sc->mask;
     set(want, (sc->f & 0x1FFFFFu) + 4u, 4, bits | sc->i);
     for (j = 0; j < 3; j++) {
-        s32 xa = (s16)(sa[2 * j] | (sa[2 * j + 1] << 8)), xb = (s16)(sb[2 * j] | (sb[2 * j + 1] << 8));
+        s32 xa = (s16)(sa[2 * j] | ((u32)sa[2 * j + 1] << 8)), xb = (s16)(sb[2 * j] | ((u32)sb[2 * j + 1] << 8));
 
         mid[j] = (u32)((xa + xb) >> 1) & 0xFFFFu;
     }
