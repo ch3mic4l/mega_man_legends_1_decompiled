@@ -2574,7 +2574,7 @@ void Stg_ground_obj_mode2_run(StgRec *rec) {
 }
 
 /* When fA7 is negative: fAC = 1, f350 = 0, sub.f4 = (the halfword at +0x34A & 0x1F) + 0x1E, f09 += 1. */
-void func_8010EAC8(StgRec *r) {
+void Stg_ground_obj_mode2_start(StgRec *r) {
     if (r->fA7 < 0) {
         s32 n = r->f09; /* read first and stored last, to match the load/store order */
         r->fAC = 1;
@@ -2586,7 +2586,7 @@ void func_8010EAC8(StgRec *r) {
 }
 
 /* When fA7 is negative: calls func_80031BEC (pos, D_800B51C4, f56, 0x400), which does not change f56 here; a result of 0x69 or more in magnitude (as s16) sets fAC = 0x10. Then f09 += 1. */
-void func_8010EB04(StgRec *r) {
+void Stg_ground_obj_mode2_pick_turn_anim(StgRec *r) {
     s32 turn;
 
     if (r->fA7 < 0) {
@@ -2604,7 +2604,7 @@ block_5:
 }
 
 /* Turns toward D_800B51C4 with func_80031BEC (pos, D_800B51C4, f56, 0x34) and adds the result to f56 (& 0xFFF). When the byte at +0xA4 is 5 or 0x14: func_8001A050 (0x1B6, pos). When the result is under 0x34 in magnitude: fAC = 3, f09 += 1. */
-void func_8010EB94(StgRec *r) {
+void Stg_ground_obj_mode2_aim_at_player(StgRec *r) {
     s32 turn;
     s32 turn16;
     u32 byteA4;
@@ -2628,7 +2628,7 @@ block_7:
 }
 
 /* When fA7 is negative and f350 is 0: func_80031518 returns a record; when it is not NULL its bytes 0, 2 and 3 = 1, 9 and 3, its pos = the vector at +0x188 of this record, its fix = pos << 16, func_8002FFC4 (its pos, its fix, f56 & 0xFFF, 0x800, 0x140, 0) and its halfword at +0x64 = f56. Either way then f350 = 0xF, fAC = 4, f09 += 1. */
-void func_8010EC64(StgRec *r) {
+void Stg_ground_obj_mode2_fire_shot(StgRec *r) {
     u8 *fx;
     StgMove *m;
 

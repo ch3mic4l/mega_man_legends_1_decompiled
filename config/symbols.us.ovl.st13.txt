@@ -202,3 +202,7 @@ Stg_life_refill_run = 0x801149E4; // type:func
 Stg_actor_chase_player = 0x801012E8; // type:func
 Stg_row_spawn_walk_all = 0x8010834C; // type:func
 Stg_take_hit_knock_back = 0x80100DDC; // type:func
+Stg_ground_obj_mode2_fire_shot = 0x8010F7B8; // type:func
+Stg_ground_obj_mode2_aim_at_player = 0x8010F6E8; // type:func
+Stg_ground_obj_mode2_pick_turn_anim = 0x8010F658; // type:func
+Stg_ground_obj_mode2_start = 0x8010F61C; // type:func

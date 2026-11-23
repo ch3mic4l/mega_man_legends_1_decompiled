@@ -5799,7 +5799,7 @@ void Stg_ground_obj_mode2_run(StgRec *rec) {
 
 /* When (s8) fA7 < 0: fAC = 1, f350 = 0, f09 += 1 and the halfword at +0x34C = (the halfword at
  * +0x34A & 0x1F) + 0x1E. */
-void func_8010F61C(StgRec *rec) {
+void Stg_ground_obj_mode2_start(StgRec *rec) {
     if (rec->fA7 < 0) {
         s32 n = rec->f09; /* read first and stored last, to match the load/store order */
         rec->fAC = 1;
@@ -5812,7 +5812,7 @@ void func_8010F61C(StgRec *rec) {
 
 /* When (s8) fA7 < 0: d = (s16) func_80031BEC(pos, D_800B51C4, f56, 0x400); fAC = 0x10 when |d| >=
  * 0x69; then f09 += 1 (also inside the fA7 test). */
-void func_8010F658(StgRec *rec) {
+void Stg_ground_obj_mode2_pick_turn_anim(StgRec *rec) {
     s32 d;
 
     if (rec->fA7 < 0) {
@@ -5833,7 +5833,7 @@ block_5:
 /* Adds func_80031BEC(pos, D_800B51C4, f56, 0x34) to f56 (& 0xFFF); calls func_8001A050(0x1B6,
  * &pos) when the byte fA4 is 5 or 0x14; when the (s16) result has |value| < 0x34 sets fAC = 3 and
  * f09 += 1. */
-void func_8010F6E8(StgRec *rec) {
+void Stg_ground_obj_mode2_aim_at_player(StgRec *rec) {
     s32 turn;
     s32 turn16;
     u32 fa4;
@@ -5861,7 +5861,7 @@ block_7:
  * 0, 2, 3 = 1, 9, 3, pos = the StgPos at +0x188 of r, fix = pos << 16, func_8002FFC4(pos, fix, f56
  * & 0xFFF, 0x800, 0x140, 0) and the halfword at +0x64 = f56. Then, NULL or not: f350 = 0xF, fAC =
  * 4, f09 += 1. */
-void func_8010F7B8(StgRec *rec) {
+void Stg_ground_obj_mode2_fire_shot(StgRec *rec) {
     u8 *obj;
     StgMove *m;
 
