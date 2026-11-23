@@ -1917,7 +1917,7 @@ void func_8010F41C(StgRec *obj, s32 *block) {
 extern u8 D_800C4C51;
 
 /* Calls func_80032488 on the record, then f08++ when D_800C4C51 is 1. */
-void func_8010F4D4(StgRec *obj, s32 *unused_1) {
+void St17_tick_anim_until_scene_step_1(StgRec *obj, s32 *unused_1) {
     func_80032488(obj);
     if (D_800C4C51 == 1) {
         obj->f08 = obj->f08 + 1;
@@ -1927,7 +1927,7 @@ void func_8010F4D4(StgRec *obj, s32 *unused_1) {
 /* When D_800C4C51 is 1 or 3, it increments f54 and f0C if f0C < 0x78 (s8), then adds 8 to pos.y and
  * sets f20 = pos.y << 16. Otherwise, when D_800C4C51 is 4, it sets f0C = 0 and does f08++. Either
  * way it then calls func_80032538 and func_800334C4 on the record. */
-void func_8010F520(StgRec *obj, s32 *unused_1) {
+void St17_step_descend_until_scene_step_4(StgRec *obj, s32 *unused_1) {
     s16 pos_y;
 
     if (D_800C4C51 == 1 || D_800C4C51 == 3) {
@@ -2054,7 +2054,7 @@ extern s32 D_800C4C58;
 /* When the signed byte f0C is 1, sets the halfword at +0x14 to itself plus 0x6E minus ((D_800C4C58
  * - 0x186) / 20) * 0xF and returns; when it is 2, adds 8 to the halfword at +0x14 and subtracts 1
  * from the halfword at +0x58. */
-void func_8010F944(StgRec *h) {
+void St17_step_entry_actor_x_by_f0C_mode(StgRec *h) {
     s32 mode;
     s32 pos;
 
@@ -2073,7 +2073,7 @@ void func_8010F944(StgRec *h) {
 }
 
 /* When D_800C4C58 < 0x30 (signed), adds 2 to f58 and 5 to pos.x; otherwise adds 0x18 to pos.x. */
-void func_8010F9C8(StgRec *obj) {
+void St17_step_entry_actor_right_roll_until_30(StgRec *obj) {
     if (D_800C4C58 < 0x30) {
         *(u16 *)&obj->f58 = *(u16 *)&obj->f58 + 2;
         *(u16 *)&((StgMove *)obj)->pos.x = *(u16 *)&((StgMove *)obj)->pos.x + 5;
@@ -2085,7 +2085,7 @@ void func_8010F9C8(StgRec *obj) {
 /* By D_800C4C58 (signed). Below 0x64 adds 0x28 to pos.x. Below 0x8C subtracts 2 from f58 and adds
  * 0xC to pos.x. Otherwise adds ((s16)D_800BBCF8[(halfword at scratchpad 0x2) & 0x3F]) >> 11 to
  * pos.y. */
-void func_8010FA14(StgRec *obj) {
+void St17_step_entry_actor_right_then_bob(StgRec *obj) {
     if (D_800C4C58 < 0x64) {
         *(u16 *)&((StgMove *)obj)->pos.x = *(u16 *)&((StgMove *)obj)->pos.x + 0x28;
         return;
