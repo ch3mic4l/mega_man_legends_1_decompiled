@@ -1044,7 +1044,7 @@ void func_80031A4C(u8 *rec);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_8002EE90.c (pc_functest: every pool block, the kill and the hand-over, the holders' reference clear, six windows of literal images, 41 mutations of this C caught); the title-rung RAM compare (M7) is pending. */
 void Pool_apply_hold_flags(u8 *slot, s32 flags);
-void Contact_clear_carry_links(s32 arg0); /* the address of the freed record, as its PS1 address (the callee compares it with the words stored in the records) */
+void func_80052528(s32 arg0); /* the address of the freed record, as its PS1 address (the callee compares it with the words stored in the records) */
 void func_800319F4(u8 *rec);
 
 /* One pool of `count` records of `stride` bytes at base (PS1-layout, each pool is its own RAM array): a record is live when bit 31 - n of the
@@ -1078,19 +1078,19 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
     }
     if (pool_mask & 2) {
         POOL_STEP(D_8009F108, 0x10, 0x3C0, D_800987E8[0], {
-            Contact_clear_carry_links(PS1_A(rec));
+            func_80052528(PS1_A(rec));
             func_80031824(rec);
         });
     }
     if (pool_mask & 4) {
         POOL_STEP(D_800C3580, 4, 0x5A4, D_80098B20[0], {
-            Contact_clear_carry_links(PS1_A(rec));
+            func_80052528(PS1_A(rec));
             func_8003187C(rec);
         });
     }
     if (pool_mask & 8) {
         POOL_STEP(D_800BFB20, 0x10, 0x10C, D_800989F0[0], {
-            Contact_clear_carry_links(PS1_A(rec));
+            func_80052528(PS1_A(rec));
             Pool_defer_child_effect_free(rec);
         });
     }
@@ -1102,7 +1102,7 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
         for (i = 0; i < 0x20; i++, rec += 0x10C) {
             if (((s32)(b << i) < 0) || (rec[0] & 3)) {
                 if (flags & 0x80) {
-                    Contact_clear_carry_links(PS1_A(rec));
+                    func_80052528(PS1_A(rec));
                     func_800318D8(rec);
                 } else {
                     Pool_apply_hold_flags(rec, flags);
@@ -1151,7 +1151,7 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
     }
     if (pool_mask & 0x100) {
         POOL_STEP(D_800BF118, 0x20, 0x50, D_800989CC[0], {
-            Contact_clear_carry_links(PS1_A(rec));
+            func_80052528(PS1_A(rec));
             func_80031A4C(rec);
         });
     }
@@ -1467,12 +1467,12 @@ s32 Table_lookup_entry(u8 *rec, u32 table, u8 *key) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", Table_lookup_entry);
 #endif
 
-void Contact_clear_carry_links(s32 arg0);
+void func_80052528(s32 arg0);
 void func_80031824(u8 *rec);
 void Pool_defer_child_effect_free(u8 *rec);
 
 /* Frees the live records of the actor pools whose pointer word (+0x88 in the four big pools, +0x14 in the two small ones) does not lie in the entry area
- * (above ENTRY_AREA_BELOW): the pools D_8009F108, D_800C3580, D_800BFB20, D_8009CF88 and D_800BF118 first call Contact_clear_carry_links with the record's address, then
+ * (above ENTRY_AREA_BELOW): the pools D_8009F108, D_800C3580, D_800BFB20, D_8009CF88 and D_800BF118 first call func_80052528 with the record's address, then
  * every one calls its pool's release function; the 64 records of D_800A3B40 (two banks of 32, the bank's in-use word D_80098838[bank]) are only released.
  * Each in-use word is read once, before its loop. Equivalence test (kept from the FUNCTIONAL stage): src/pc/functest/Pool_free_below_entry_area.c. */
 void Pool_free_below_entry_area(u8 *unused) { /* the asm takes no argument; st05 passes the player's record, which is ignored */
@@ -1486,7 +1486,7 @@ void Pool_free_below_entry_area(u8 *unused) { /* the asm takes no argument; st05
     bits = D_800987E8[0];
     for (i = 0; i < 0x10; i++, rec += 0x3C0) {
         if ((s32)(bits << i) < 0 && *(u32 *)(rec + 0x88) <= ENTRY_AREA_BELOW) { /* PS1-layout */
-            Contact_clear_carry_links(PS1_A(rec));
+            func_80052528(PS1_A(rec));
             func_80031824(rec);
         }
     }
@@ -1494,7 +1494,7 @@ void Pool_free_below_entry_area(u8 *unused) { /* the asm takes no argument; st05
     bits = D_80098B20[0];
     for (i = 0; i < 4; i++, rec += 0x5A4) {
         if ((s32)(bits << i) < 0 && *(u32 *)(rec + 0x88) <= ENTRY_AREA_BELOW) { /* PS1-layout */
-            Contact_clear_carry_links(PS1_A(rec));
+            func_80052528(PS1_A(rec));
             func_8003187C(rec);
         }
     }
@@ -1502,7 +1502,7 @@ void Pool_free_below_entry_area(u8 *unused) { /* the asm takes no argument; st05
     bits = D_800989F0[0];
     for (i = 0; i < 0x10; i++, rec += 0x10C) {
         if ((s32)(bits << i) < 0 && *(u32 *)(rec + 0x88) <= ENTRY_AREA_BELOW) { /* PS1-layout */
-            Contact_clear_carry_links(PS1_A(rec));
+            func_80052528(PS1_A(rec));
             Pool_defer_child_effect_free(rec);
         }
     }
@@ -1510,7 +1510,7 @@ void Pool_free_below_entry_area(u8 *unused) { /* the asm takes no argument; st05
     bits = D_800987CC[0];
     for (i = 0; i < 0x20; i++, rec += 0x10C) {
         if ((s32)(bits << i) < 0 && *(u32 *)(rec + 0x88) <= ENTRY_AREA_BELOW) { /* PS1-layout */
-            Contact_clear_carry_links(PS1_A(rec));
+            func_80052528(PS1_A(rec));
             func_800318D8(rec);
         }
     }
@@ -1527,7 +1527,7 @@ void Pool_free_below_entry_area(u8 *unused) { /* the asm takes no argument; st05
     bits = D_800989CC[0];
     for (i = 0; i < 0x20; i++, rec += 0x50) {
         if ((s32)(bits << i) < 0 && *(u32 *)(rec + 0x14) <= ENTRY_AREA_BELOW) { /* PS1-layout */
-            Contact_clear_carry_links(PS1_A(rec));
+            func_80052528(PS1_A(rec));
             func_80031A4C(rec);
         }
     }

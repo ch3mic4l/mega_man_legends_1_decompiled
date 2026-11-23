@@ -27,7 +27,7 @@
 #include "actorhit.h"
 #include "stage_id.h"
 extern u16 Game_stage;
-void Contact_clear_carry_links(s32 arg0);
+void func_80052528(s32 arg0);
 void Stg_spawn_list_by_index(s32);
 s32 func_8003648C(void *, u8 *);
 void func_8001EC0C(void);
@@ -1954,7 +1954,7 @@ void Stg_step_downtown_spark_sequence(StgRec *obj) {
         obj->f08 = 2;
         obj->f09 = 0;
         STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
-        Contact_clear_carry_links((s32)PS1_A(obj));
+        func_80052528((s32)PS1_A(obj));
         break;
     }
 }
@@ -6653,9 +6653,9 @@ void Stg_hit_spin_step(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_hit_spin_step);
 #endif
 
-/* Calls Contact_clear_carry_links with the record's address, then frees the record with func_800318D8. */
+/* Calls func_80052528 with the record's address, then frees the record with func_800318D8. */
 void func_80125C54(StgRec *obj) {
-    Contact_clear_carry_links(PS1_A(obj));
+    func_80052528(PS1_A(obj));
     func_800318D8((u8 *)obj);
 }
 

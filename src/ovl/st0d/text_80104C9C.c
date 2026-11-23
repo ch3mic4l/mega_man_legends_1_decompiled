@@ -193,7 +193,7 @@ void func_80103DB0(StgRec *arg0, s32 *arg1);
 void func_8010494C(StgRec *arg0, s32 *arg1);
 extern u32 D_8010DBE8[];
 void func_80104184(StgRec *arg0, s32 *arg1);
-void Contact_clear_carry_links(s32);
+void func_80052528(s32);
 extern s32 D_8010DC14[];
 extern s32 D_8010DC28[];
 extern u32 D_8010DC60[];
@@ -202,7 +202,7 @@ extern s32 D_8010DC74[];
 /* Runs the f09 camera-handover sequence when the player's f184 selects this record.
  * Reads the f0D sound/scene-flag tables, calls the sound and flag helpers, and updates fBD/f0E.
  * When f0E is 1, loads the selected camera entry into D_800C3560..71 and calls
- * Contact_clear_carry_links and func_800318D8; the sequence advances or resets f09. */
+ * func_80052528 and func_800318D8; the sequence advances or resets f09. */
 void func_80104C9C(StgRec *rec, s32 *unused) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 sound_id = D_8010DC14[rec->f0D];
@@ -286,7 +286,7 @@ void func_80104C9C(StgRec *rec, s32 *unused) {
                     D_800C3570 = 2;
                 }
             }
-            Contact_clear_carry_links((s32)PS1_A(rec));
+            func_80052528((s32)PS1_A(rec));
             func_800318D8((u8 *)rec);
         } else {
             rec->f0E = 1;

@@ -25,7 +25,7 @@
  * signed byte displacement of 8 * n, which stays inside the record, not a pointer formed from the array outside its bounds. */
 #define F180_AT(obj, n) ((SVECTOR *)((u8 *)(obj) + 0x180 + (s32)(n) * 8)) /* PS1-layout */
 extern u16 Game_stage;
-void Contact_clear_carry_links(s32 arg0);
+void func_80052528(s32 arg0);
 void Stg_spawn_list_by_index(s32);
 s32 func_8003648C(void *, u8 *);
 void func_8001EC0C(void);
@@ -567,7 +567,7 @@ void Stg_step_companion_throw(StgRec *obj) {
         obj->f330 = 0;
         sub->flags |= 0x40;
         obj->f56 = heading;
-        Contact_clear_carry_links(PS1_A(obj));
+        func_80052528(PS1_A(obj));
         PS1_P_LOW(u8, *(u32 *)((u8 *)obj + 0x36C))[9] = 0xF; /* PS1-layout */
     case 1:
         if (sub->f4.h == 0x2B) {

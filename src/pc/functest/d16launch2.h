@@ -3,7 +3,7 @@
  * share (MATCHING; proposal row 7346), whose two STG_SET_BYTE_QUAD stores clear f08, f09, state, f0B and f0C..f0F.
  * ASM, in its order, on the record r (r+N the byte offset N): fx := func_80031618(); fx != NULL: fx+0 := 5,
  * fx+2 := 0x80, fx+3 := 0x40, the 8 bytes fx+0x38 := the 8 bytes r+0x188 (f180[1]), func_80047148(r, r+0x180);
- * then Contact_clear_carry_links(r's PS1 address); r+0 := 1, r+2 := 0, r+3 := 1, r+4 := 1, the words r+8 and r+0xC := 0, the 8
+ * then func_80052528(r's PS1 address); r+0 := 1, r+2 := 0, r+3 := 1, r+4 := 1, the words r+8 and r+0xC := 0, the 8
  * bytes r+0x14 := the 8 bytes r+0x190 (f180[2]), the words r+0x1C/+0x20/+0x24 := the halfwords r+0x188/+0x18A/+0x18C
  * (signed) << 16, func_8002FEA4(r, -0x300, -0x400, 0); the rotation's copy onto itself changes nothing.
  * The callees go through recording hooks (ft_hook_debris, ft_gen_hook FTG_47148, ft_hook_pool FTP_REF,

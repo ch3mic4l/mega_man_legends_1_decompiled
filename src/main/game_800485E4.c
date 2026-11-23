@@ -4251,11 +4251,11 @@ extern u8 D_8009F108[], D_800C3580[], D_8009CF88[]; /* the pools (slots of 0x3C0
 extern u32 D_8009888C[], D_800987E8[], D_80098B20[], D_800987CC[]; /* each pool's in-use bits (bit 31 - n: slot n); outside the gp window: [] */
 
 /* MATCHING (m7-swfix18; was FUNCTIONAL): the C was already byte for byte the asm with the in-use words declared [] (scalars outside the gp
- * window), a MATCHING form since the m7-swfix17 ruling (docs/compiler.md "Extern redeclaration"). Native test src/pc/functest/Contact_clear_carry_links.c
+ * window), a MATCHING form since the m7-swfix17 ruling (docs/compiler.md "Extern redeclaration"). Native test src/pc/functest/func_80052528.c
  * (all four pools, every in-use bit, the callee on records that match and records off by one bit). */
 /* Clears the freed object's carry links in active slots of the four actor pools.
  * Each pool's bit 31 - slot selects the active records to inspect. */
-void Contact_clear_carry_links(s32 object_addr) {
+void func_80052528(s32 object_addr) {
     s32 i;
     u8 *slot;
     u32 bits;

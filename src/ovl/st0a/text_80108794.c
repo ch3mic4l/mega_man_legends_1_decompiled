@@ -1248,10 +1248,10 @@ void Stg_turning_actor_recoil(StgRec *rec) {
 }
 
 void func_80047148(void *rec, void *pos);
-void Contact_clear_carry_links(s32 arg0);
+void func_80052528(s32 arg0);
 
 /* Setup of a record from its point pair at f180: asks func_80031618 for an effect record (when it gets one: kind 5, f2 0x80, f3 0x40, f38 copied from f180[1], and
- * it is handed to func_80047148 with the record and f180), always calls Contact_clear_carry_links, sets f00 = 1, f02 = 0, f03 = 1, f04 = 1, clears the words at 0x08 and 0x0C, copies
+ * it is handed to func_80047148 with the record and f180), always calls func_80052528, sets f00 = 1, f02 = 0, f03 = 1, f04 = 1, clears the words at 0x08 and 0x0C, copies
  * f180[2] to pos, sets f1C, f20 and f24 to the three halfwords of f180[1] shifted left by 16, then calls func_8002FEA4(rec, -0x300, -0x400, 0). */
 void Stg_launch_from_second_point(StgRec *r) {
     StgFx *fx;
@@ -1264,7 +1264,7 @@ void Stg_launch_from_second_point(StgRec *r) {
         fx->f38 = *(StgPos *)&r->f180[1]; /* PS1-layout */
         func_80047148((u8 *)r, &r->f180);
     }
-    Contact_clear_carry_links(PS1_A(r));
+    func_80052528(PS1_A(r));
     r->f00 = 1;
     r->f02 = 0;
     r->f03 = 1;
@@ -1635,7 +1635,7 @@ void func_8010B374(StgRec *r) {
 }
 
 #ifdef NON_MATCHING
-/* Like Stg_launch_from_second_point but from the third point f180[2] and without the Contact_clear_carry_links call: asks func_80031618 for an effect record (kind 5, f2 0x80, f3 0x40, f38 copied
+/* Like Stg_launch_from_second_point but from the third point f180[2] and without the func_80052528 call: asks func_80031618 for an effect record (kind 5, f2 0x80, f3 0x40, f38 copied
  * from f180[2], handed to func_80047148 with the record and f180); when f03 is 0 it sets f00 = 1, f02 = 0, f03 = 1, f04 = 1, clears the words at 0x08 and 0x0C, copies f180[2] to
  * pos, sets f1C, f20 and f24 to its three halfwords shifted left by 16 and calls func_8002FEA4(rec, -0x300, -0x400, 0); otherwise it sets f08 to 2. */
 /* FUNCTIONAL: device-free form is 260 B against 260 B and 7 lines off (the tail addresses the record through a0 instead of s0; no permuter run was spent on it); covered by functest st0a_Stg_launch_from_third_point. The PS1 build is INCLUDE_ASM. */
@@ -3147,7 +3147,7 @@ PS1_LAYOUT(StgRecD440, 0xF8);
  * (r->f4 counts down below 0 and is set to 2): the point pos68 / fix70 (pos and fix moved by func_8002FFC4(.., f56, 0xD00, -(f6 << 9), 0) and then by (f6 << 9,
  * D_80116290[f0B * 4], D_80116292[f0B * 4], 0)) is given to an effect record asked from func_80031618 (when it gets one: kind 5, f2 0x80, f3 0x41, f0C 1, f0D 0, f38 = pos68); in any case f6 counts to 8, then f0B
  * counts up to 4, then fAC = 8, state 2 and mask 0x0802 of r->f0 cleared. State 2: sound 0x151 and func_800398F8(0x10, 0x400, 0x2000, pos) when fA6 is not 0;
- * when fA7 is negative, fAC = 9 and state 3. State 3: while mask 0x08000000 of D_80098A58 is clear: f09 = 9, func_8001DA8C(0x604), Contact_clear_carry_links(rec), r->f0 = 0x200,
+ * when fA7 is negative, fAC = 9 and state 3. State 3: while mask 0x08000000 of D_80098A58 is clear: f09 = 9, func_8001DA8C(0x604), func_80052528(rec), r->f0 = 0x200,
  * func_8005D6E8(rec); else when fA7 is negative, fAC = 8 and back to state 2. Every frame: f15E = 0x7FFF when r->fF6 >= 8 else 0x4210; fF6 = (fF6 + 1) & 0xF. */
 void Stg_woods_boss_step_defeat(StgRec *record) {
     StgRecD440 *boss = (StgRecD440 *)((u8 *)record + 0x440); /* PS1-layout */
@@ -3208,7 +3208,7 @@ void Stg_woods_boss_step_defeat(StgRec *record) {
         if (!(D_80098A58 & 0x08000000)) {
             record->f09 = 9;
             func_8001DA8C(0x604);
-            Contact_clear_carry_links(PS1_A(record));
+            func_80052528(PS1_A(record));
             boss->f0 = 0x200;
             func_8005D6E8(record);
         } else if (record->fA7 < 0) {

@@ -1022,11 +1022,11 @@ void func_80106A14(StgRec *rec) {
     func_80051B68((u8 *)rec, 5, -1, 0);
 }
 
-void Contact_clear_carry_links(s32 arg0);
+void func_80052528(s32 arg0);
 void func_8010D9F8(s32, s32, s32, void *);
 
 /* After the f0D delay, 16 calls of overlay-local func_8010D9F8(0, kind, 1, &p) (a stale instruction tail: the PC
- * build stops there) on a square around a point 0x301 above the object, Contact_clear_carry_links, scene flag 0x60C when f05
+ * build stops there) on a square around a point 0x301 above the object, func_80052528, scene flag 0x60C when f05
  * is set; then f08 = 2 and sound 0x114. Same body as st0e Stg_spawn_burst_square_and_finish and st14 func_80102F6C. */
 void func_80106A9C(StgRec *rec) {
     StgPos p;
@@ -1088,7 +1088,7 @@ void func_80106A9C(StgRec *rec) {
     p.x += 0x3E;
     func_8010D9F8(0, 4, 1, &p);
 
-    Contact_clear_carry_links((s32)PS1_A(rec));
+    func_80052528((s32)PS1_A(rec));
     if (rec->f05 != 0) {
         func_8001DA8C(0x60CU);
     }

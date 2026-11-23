@@ -125,7 +125,7 @@ void functest_Map_clip_wall_left_top(void);
 void functest_Map_clear_near_bits(void);
 void functest_Map_cells_around_point(void);
 void functest_Weapon_refill_normal_row_one(void);
-void functest_Contact_clear_carry_links(void);
+void functest_func_80052528(void);
 void functest_Save_encode_title_glyphs(void);
 void functest_func_80067E6C(void);
 void functest_Game_reset_start_work(void);

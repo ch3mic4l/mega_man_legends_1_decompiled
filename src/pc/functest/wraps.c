@@ -899,7 +899,7 @@ FtPoolHook *ft_hook_pool;
             __real_##NAME CALL;               \
         }                                     \
     }
-FTP_V(FTP_REF, Contact_clear_carry_links, (s32 a), (a), a)
+FTP_V(FTP_REF, func_80052528, (s32 a), (a), a)
 FTP_V(FTP_187C, func_8003187C, (u8 * rec), (rec), rec)
 FTP_V(FTP_1930, Pool_defer_child_effect_free, (u8 * rec), (rec), rec)
 FTP_V(FTP_18D8, func_800318D8, (u8 * rec), (rec), rec)
