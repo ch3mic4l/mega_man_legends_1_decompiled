@@ -423,7 +423,7 @@ void func_801011D8(St06SpawnSource *);
 
 /* Areas 1 and 4 of the flag table D_80122650, a Stg_flag_1FF_set variant: from scene 2 on it spawns the actor of the source
  * record D_80122688 (func_801011D8). It always sets 0x1FF and returns 0. */
-s32 func_80101084(TitleCtl *ctl) {
+s32 St06_flag_1FF_set_with_scene_2_spawn(TitleCtl *ctl) {
     if (D_800C1B62[0] >= 2) {
         func_801011D8(&D_80122688);
     }
@@ -495,7 +495,7 @@ void func_801011D8(St06SpawnSource *src_ptr) {
 }
 
 /* func_80031824 on the records stored in D_8012BEC8 and D_8012BECC. */
-void func_80101294(void) {
+void St06_release_record_pair(void) {
     func_80031824(PS1_P(u8, D_8012BEC8));
     func_80031824(PS1_P(u8, D_8012BECC));
 }
@@ -513,7 +513,7 @@ extern u8 D_80122744[];
 extern u32 D_80122894;
 
 /* The handler of the title record's first scene (states f05 0 and 1): state 0 resets the request lists and the animation set, keeps the record's objects f24 and f28
- * for func_80101294 and starts state 1, which waits for func_80042238 on the player and then places it (kind 3, saved position (0, -1, -0x8C), saved heading 0x800,
+ * for St06_release_record_pair and starts state 1, which waits for func_80042238 on the player and then places it (kind 3, saved position (0, -1, -0x8C), saved heading 0x800,
  * velocity bit 0x10) and moves the record on to f04 + 1. The rest of the frame is func_8001EC0C and func_8001F070.
  * Matching form: the words +0xA4, +0x24 and +0x28 of the record are reached through a byte-offset cast, not the struct members: cc1 then does not move the stores
  * across the global stores around them (the member form hoists the +0xA4 store and loads both words first, 12 differing lines). */

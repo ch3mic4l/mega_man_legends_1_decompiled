@@ -282,7 +282,7 @@ void func_80114AE8(StgRec *r) {
 }
 
 /* f08 += 1, then func_8001A050(0xFF, &pos). */
-void func_80114AFC(StgRec *r) {
+void St06_advance_mode_with_sound_FF(StgRec *r) {
     r->f08++;
     func_8001A050(0xFF, &r->pos);
 }
@@ -304,7 +304,7 @@ void Stg_step_contact_approach(StgRec *rec) {
     rec->pos.z = (u16) rec->f2C8.pos.z + ((s32) (rec->f48 * distance) >> 0xC);
     func_80032538(rec);
     func_800334C4((u8 *)rec);
-    if (func_80114F10(rec) != 0) {
+    if (St06_test_hit_or_collision(rec) != 0) {
         func_8001B2F0(0x12);
         func_8001A050(0x140, &rec->pos);
         ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
@@ -382,7 +382,7 @@ void func_80114EE4(StgRec *h) {
 }
 
 /* Returns 1 when the top byte of f2C8.f08 is nonzero; otherwise returns func_80049C24(r) != 0. */
-s32 func_80114F10(StgRec *r) {
+s32 St06_test_hit_or_collision(StgRec *r) {
     if ((r->f2C8.f08 & (0xFFu << 24)) == 0) {
         return func_80049C24((u8 *)r) != 0;
     }
@@ -587,7 +587,7 @@ void St06_step_actor_three_bounces(StgRec *actor) {
 }
 
 /* Sets f15E = 0x4210, then calls the handler D_80125554[f08](record). */
-void func_801154E4(ObjHdr *h) {
+void St06_step_forward_motion_actor(ObjHdr *h) {
     StgRec *stg_rec = (StgRec *)h;
     stg_rec->f15E = 0x4210;
     PS1_FN(StgFn, D_80125554[stg_rec->f08])(stg_rec);
