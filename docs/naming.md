@@ -5453,8 +5453,8 @@ add rows of the table above here.
 |---|---|---|---|
 | `st06 0x8011C694` | kept; `rec`, `dispatch_arg`, `side`, `direction`, `cell`; `blend`, `edge_x`, `edge_z` | func / fields | Advances the cell-edge turn and returns to state 1. The object's identity is uncertain, so the public symbol remains unchanged. |
 
-| `st16 801002D4` | `Stg_begin_transition_31` | func (proposed) | The name is proposed because lint needs a body edit. |
-| `st16 80100328` | `Stg_begin_transition_32` | func (proposed) | The name is proposed because lint needs a body edit. |
+| `st16 0x801002D4` | `Stg_begin_transition_31` (applied in m7-stgapply11 r1) | func | Proposed earlier as an older-format row ("lint needs a body edit"); m7-stgapply11 r1 dropped the formlint PLAIN MATCHES `(u8)` cast first (its own `[st16]` commit) and applied it. When f04 is 0 it calls `func_8001DDE4(0x31)` and advances f04, like st18 `Stg_begin_transition_30`. |
+| `st16 0x80100328` | `Stg_begin_transition_32` (applied in m7-stgapply11 r1) | func | Proposed earlier as an older-format row ("lint needs a body edit"); m7-stgapply11 r1 dropped the formlint PLAIN MATCHES `(u8)` cast first (its own `[st16]` commit) and applied it. When f04 is 0 it calls `func_8001DDE4(0x32)` and advances f04. |
 | `st16 80100374` | `Stg_request_10` | func | It initializes request code 0x10 and the supplied id. |
 | `st18 8010023C` | `Stg_begin_transition_30` | func | It calls func_8001DDE4(0x30) once when f04 is zero. |
 | `st18 801005D0` | `StgFx_begin_emission_5` | func (proposed) | The name is proposed because lint needs a body edit. |
@@ -5468,7 +5468,7 @@ add rows of the table above here.
 | `st16 0x8010009C` | `Stg_install_object_tables` | func | Installs six scratchpad object tables and clears D_800B5320. The family scan identifies the same body in st1c. |
 | `st16 80100280` | `Stg_dispatch_entry` | func | The proposed name denotes stage and entry table dispatch. |
 | `st16 80100668,80100C44` | `Stg_dispatch_entry_{A,B}_step` | func | The proposed names denote active dispatch through word 1 at fA4. |
-| `st16 80100970` | `Stg_request_0A` | func | The proposed name denotes request code 0x0A; its caller is frozen. |
+| `st16 0x80100970` | `Stg_request_0A` (applied in m7-stgapply11 r1) | func | Proposed earlier as an older-format row (its caller `Stg_switch_linked_records` was then frozen); applied in m7-stgapply11 r1 (no live claim). Sets the request globals like `Stg_request_10` with code 0x0A (`D_800C356E`) and the id. |
 | `st16 80100A7C` | `Stg_switch_linked_records` | func | The proposed function sets the f24 record to phase 2 (f09), state 0. |
 | st18 `D_801078CC / D_801078D4` | `Stg_vertex6_script_{10,12}` | data (proposed) | These proposed script names require a separate lint-clearing body edit. |
 | st18 `D_801078D0 / D_801078D8` | `Stg_vertex6_ticks_{10,12}` | data (proposed) | These proposed script names require a separate lint-clearing body edit. |
@@ -5519,7 +5519,7 @@ add rows of the table above here.
 | `st18 0x801018CC` | `Stg_start_animation_8` | func | Starts 0x8 once at state zero. |
 | `st18 0x80101918` | `Stg_step_scheduled_animation` | func | Dispatches phase, ticks animation, and steps scheduled scripts. |
 | `st18 80101AE4` | `Stg_step_sine_height` | func | The name is proposed because lint needs a body edit. |
-| `st18 80101C08` | `Stg_build_object_matrix` | func | The proposed name denotes object-matrix and intensity construction. |
+| `st18 0x80101C08` | `Stg_build_object_matrix` (applied in m7-stgapply11 r1) | func | Proposed earlier as an older-format row; m7-stgapply11 r1 first moved its f0C/f0D halfword clear and read to `STG_SET_BYTE_PAIR` / `STG_GET_BYTE_PAIR_HALF` (devicelint D16 A2; its own `[st18]` commit) and applied it. First call: mask 0x04 of f00, `func_8002F9C4`, f0C/f0D = 0, f08++; every call: f40 = f0E * 0x10101 (grey intensity) and the matrix at +0x18 set to identity times `RotMatrix(0, 0x800, f0C/f0D halfword)`. |
 | `st17 0x80109E5C` | `St17_group_0B_cue_script_pairs_00_to_02` (was `func_80109E5C`) | func | Behaviour (m7-stgsingle13 r1). The group 0x0B dispatcher reaches `D_8011BAF4[1]`, which selects pair 0 on entry and pairs 1 and 2 at scene ticks 0x23 and 0x122 via func_8010A364. |
 | `st17 0x8010A04C` | `St17_group_0B_cue_script_pairs_08_and_09` (was `func_8010A04C`) | func | Behaviour (m7-stgsingle13 r1). Group 0x0B callback `D_8011BAF4[4]` selects script pairs 8 and 9 via func_8010A364 and starts clips 5 and 6 via func_800322A8 at specific scene ticks. |
 | `st18 80101D94` | `Stg_spawn_type_0B` | func | The proposed name denotes allocation of a type-0x0B small-pool slot. |

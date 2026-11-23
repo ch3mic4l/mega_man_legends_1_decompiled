@@ -1083,12 +1083,9 @@ void func_80101BC4(ObjHdr *h) {
  * 0x1000, 0, 0x1000, 0, 0, 0 at +0x18..+0x34, writes the same eight words into a local matrix,
  * calls RotMatrix on the vector (0, 0x800, halfword at +0x0C) into it and calls MulMatrix with
  * the matrix at +0x18 and the local one. */
-/* Proposed Stg_build_object_matrix: initializes object flags, writes monochrome intensity, and builds
- * the object matrix from halfword rotation. Retained for main ObjCall caller.
- */
-void func_80101C08(ObjHdr *obj) {
-    s32 mat[8];
-    s16 sv[4];
+void Stg_build_object_matrix(ObjHdr *obj) {
+    s32 rotation[8];
+    s16 angles[4];
 
     if (((StgRec *)obj)->f08 == 0) {
         ((StgRec *)obj)->f00 |= 4;
@@ -1097,9 +1094,9 @@ void func_80101C08(ObjHdr *obj) {
         ((StgRec *)obj)->f08 = ((StgRec *)obj)->f08 + 1;
     }
     ((StgRec *)obj)->f40 = ((StgRec *)obj)->f0E * 0x10101;
-    sv[0] = 0;
-    sv[1] = 0x800;
-    sv[2] = STG_GET_BYTE_PAIR_HALF(((StgRec *)obj)->f0C, ((StgRec *)obj)->f0D);
+    angles[0] = 0;
+    angles[1] = 0x800;
+    angles[2] = STG_GET_BYTE_PAIR_HALF(((StgRec *)obj)->f0C, ((StgRec *)obj)->f0D);
     *(s32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout: the matrix at 0x18 */
     *(s32 *)((u8 *)obj + 0x1C) = 0;
     *(s32 *)((u8 *)obj + 0x20) = 0x1000;
@@ -1108,16 +1105,16 @@ void func_80101C08(ObjHdr *obj) {
     *(s32 *)((u8 *)obj + 0x2C) = 0;
     *(s32 *)((u8 *)obj + 0x30) = 0;
     *(s32 *)((u8 *)obj + 0x34) = 0;
-    mat[0] = 0x1000;
-    mat[1] = 0;
-    mat[2] = 0x1000;
-    mat[3] = 0;
-    mat[4] = 0x1000;
-    mat[5] = 0;
-    mat[6] = 0;
-    mat[7] = 0;
-    RotMatrix((SVECTOR *)sv, (MATRIX *)mat);
-    MulMatrix((MATRIX *)((u8 *)obj + 0x18), (MATRIX *)mat);
+    rotation[0] = 0x1000;
+    rotation[1] = 0;
+    rotation[2] = 0x1000;
+    rotation[3] = 0;
+    rotation[4] = 0x1000;
+    rotation[5] = 0;
+    rotation[6] = 0;
+    rotation[7] = 0;
+    RotMatrix((SVECTOR *)angles, (MATRIX *)rotation);
+    MulMatrix((MATRIX *)((u8 *)obj + 0x18), (MATRIX *)rotation);
 }
 
 
