@@ -258,7 +258,7 @@ typedef s32 BlockFn(ChannelBlock *);
 /* Copies pad 1 edge and held input into the menu block at +4 and +6.
  * Dispatches on the mode byte at +8 and passes the whole block to
  * the selected open, select or close handler. */
-void func_800629F0(void) {
+void Debug_menu_step(void) {
     Debug_menu_pad_edges[0] = D_800C0C2A[0];
     Debug_menu_pad_held[0] = D_800C0C26[0];
     PS1_FN(BlockFn, D_8008DBD4[Debug_menu_phase[0]])((ChannelBlock *)Debug_menu_work);
@@ -314,7 +314,7 @@ PS1_LAYOUT(MenuBlock, 0x38);
  * through five panels and set the newly selected panel's mode to 2 for
  * selections 0 through 3. Confirm or Start schedules phase 2 (close).
  * Copy the selection to the panel input and step all five panels. */
-s32 func_80062B04(MenuBlock *menu) {
+s32 Debug_menu_select(MenuBlock *menu) {
     s32 panel_index;
 
     switch (menu->pad_edges) {
@@ -388,7 +388,7 @@ extern s8 D_800987D4[];
  * choice to both player halfwords at +0x170 and +0x172 on close.
  * Weapon_dispatch_special uses +0x170. */
 /* FAKEMATCH(carry-temp): each row's flag word is read into `flags` before the unrelated D_800987D4 store and passed after it; the two are distinct objects, so carry Q2 does not apply (refused 2026-11-02) */
-s32 func_80062CF0(ModeMenuRec *rec) {
+s32 Dbg_menu_step_special_weapon(ModeMenuRec *rec) {
     s32 i;
     s8 sel; /* the field's type; s32 gives 35 differing lines, 872 -> 868 B */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;

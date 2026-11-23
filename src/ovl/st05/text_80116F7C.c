@@ -2104,7 +2104,7 @@ void func_80119E3C(u8 *rec, u16 *s) {
     ((StgRec *)rec)->f20 = (u32)(s32)((StgRec *)rec)->pos.y << 16;
 }
 
-void func_80036470(u8 *);
+void Chase_reset(u8 *);
 
 /* A stage object's phase-1 handler (entry 1 of the phase table D_80131900, run by func_80119188; PS1-layout: s the flag halfword of the sub-block, +2 a seed, +4 a halfword step counter, +0x28 a work block).
  * rec +0xA counts calls: the first one sets the counter to seed % 40 + 0x5A. */
@@ -2138,7 +2138,7 @@ void Stg_obj_phase1_step(u8 *rec, u16 *s) {
             s[2]--;
         }
     } else {
-        func_80036470((u8 *)s + 0x28); /* PS1-layout */
+        Chase_reset((u8 *)s + 0x28); /* PS1-layout */
         func_8002FEA4(rec, 0xC0, 0, 0);
         s[0] &= 0xFF7F;
         if (s[1] & 1) {
@@ -2164,7 +2164,7 @@ void Stg_obj_phase2_step(u8 *rec, u16 *s) {
             s[0] = (s[0] & 0xFF9F) | 1;
         }
     } else {
-        func_80036470((u8 *)s + 0x28); /* PS1-layout */
+        Chase_reset((u8 *)s + 0x28); /* PS1-layout */
         if (((s16 *)s)[2] == 0) {
             s[3] = 0x20;
             s[0] = (s[0] & 0xFF9F) | 0x19;

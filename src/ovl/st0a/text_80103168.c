@@ -100,8 +100,8 @@ void Stg_finish_woods_entry_scene(StgRec *arg0);
 void func_80100DD0(StgRec *arg0);
 void func_80100DD8(StgRec *arg0);
 void func_80100DE0(StgRec *arg0);
-void func_80100DE8(StgRec *arg0);
-void func_80100E34(StgRec *arg0);
+void St0a_cue_place_actor_xz_heading_500(StgRec *arg0);
+void St0a_cue_place_actor_xz_1A00_heading_500(StgRec *arg0);
 void func_80100E80(StgRec *arg0);
 void func_80100EE0(StgRec *arg0);
 void func_80100EE8(StgRec *arg0);
@@ -711,7 +711,7 @@ void Stg_step_woods_partner_descent(StgRec *actor, u8 *unused, s16 *counters) {
 extern u32 D_80115970[];
 
 /* Calls the function held in D_80115970[f08] with the record, then sets f33C = 0. */
-void func_80103FE4(ObjHdr *header) {
+void St0a_servbot_obj_call(ObjHdr *header) {
     StgRec *r = (StgRec *)header;
 
     PS1_FN(StgU8Fn, D_80115970[r->f08])((u8 *)r);

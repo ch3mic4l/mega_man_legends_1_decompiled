@@ -24,7 +24,7 @@ void func_801004B4(void) {
 extern u32 D_80121EE4[], D_801220A0[], D_80122208[], D_801224F0[];
 extern u8 D_80122220[], D_80122310[];
 extern s8 D_800B55FE[];
-void func_801006B8(void);
+void St06_setup_area_locks(void);
 
 /* The draw set-up of the entry D_800C1B61 selects (the family skeleton, see st10 Stg_entry_setup). The entry-specific part: D_800B55FE becomes 1 for entry 2 of
  * scene D_800C1B62 == 0, else 0. */
@@ -58,7 +58,7 @@ void Stg_entry_setup(void) {
     rec = D_800C1B61[0];
     func_800371A0(&D_80122310[D_801224F0[rec] * 8], &D_80122220[rec * 40]);
     Map_overlay_select_stage_row(0);
-    func_801006B8();
+    St06_setup_area_locks();
 }
 
 void Scene_clear_spawned_actor_tracking(void);
@@ -68,7 +68,7 @@ extern u8 D_801226AC[];
 
 /* The end of Stg_entry_setup, like st03's Stg_setup_area_locks: clears the spawned-actor tracking and applies the scene's lock row
  * of D_801226AC (func_8001E4C4); in scene 0 flag 1 (else flag 2) applies the override row 13 (else 12). Clears D_800989FC. */
-void func_801006B8(void) {
+void St06_setup_area_locks(void) {
     u8 *keys = D_801226A4;  /* the original keeps the table and the byte's address in registers across the calls, the table first */
     s8 *sel = D_800C1B62;
 
@@ -139,7 +139,7 @@ void Stg_city_hall_step_opening_scene_trigger(TitleCtl *controller) {
 }
 
 /* When f04 is 0: if Sce_flag_test(0x2C) is clear, then with Sce_flag_test(2) set calls func_801010E4(D_8012271C), else func_8001DA8C(2) and func_8001DDE4(0xB). Then f04 = 0xFF. */
-void func_80100928(TitleCtl *h) {
+void St06_spawn_pair_or_start_scene_B_once(TitleCtl *h) {
     StgRec *stg = (StgRec *)h;
     if (stg->f04 == 0) {
         if (Sce_flag_test(0x2CU) == 0) {
@@ -202,7 +202,7 @@ void Stg_city_hall_step_raid_scenes(TitleCtl *controller) {
 }
 
 /* When f04 is 0: if Sce_flag_test(0x630) is clear, func_8001DA8C(0x630) and func_8001DDE4(0x12). Then f04 = 0xFF. */
-void func_80100ADC(TitleCtl *h) {
+void St06_start_scene_12_once_by_flag_630(TitleCtl *h) {
     if (((StgRec *)h)->f04 == 0) {
         if (Sce_flag_test(0x630) == 0) {
             func_8001DA8C(0x630);
@@ -386,7 +386,7 @@ void St06_spawn_area_list_07_and_start_slot_actors(TitleCtl *ctl) {
 /* Area 0 of the City Hall flag table D_80122650 (Stg_area_handler_run), a Stg_flag_1FF_set variant: on its first step, with scene
  * flag 0x236 set it sets flags 0x7E1, 0x7E3, 0x7E4 and 0x7E5, and with 0x243, 0x244 or 0x245 set before scene 0xB it starts
  * transition 0x59. It always sets 0x1FF and returns 0. */
-s32 func_80100FD4(TitleCtl *h) {
+s32 St06_flag_1FF_set_with_flags_7E1_7E5(TitleCtl *h) {
     StgRec *stg = (StgRec *)h;
     if (stg->f04 == 0) {
         if (Sce_flag_test(0x236U) != 0) {
@@ -423,7 +423,7 @@ void func_801011D8(St06SpawnSource *);
 
 /* Areas 1 and 4 of the flag table D_80122650, a Stg_flag_1FF_set variant: from scene 2 on it spawns the actor of the source
  * record D_80122688 (func_801011D8). It always sets 0x1FF and returns 0. */
-s32 func_80101084(TitleCtl *ctl) {
+s32 St06_flag_1FF_set_with_scene_2_spawn(TitleCtl *ctl) {
     if (D_800C1B62[0] >= 2) {
         func_801011D8(&D_80122688);
     }
@@ -495,13 +495,13 @@ void func_801011D8(St06SpawnSource *src_ptr) {
 }
 
 /* func_80031824 on the records stored in D_8012BEC8 and D_8012BECC. */
-void func_80101294(void) {
+void St06_release_record_pair(void) {
     func_80031824(PS1_P(u8, D_8012BEC8));
     func_80031824(PS1_P(u8, D_8012BECC));
 }
 
 /* When f04 is 0, Stg_city_hall_setup_sprite_dialogue(r); otherwise func_80101470(r). */
-void func_801012CC(StgRec *r) {
+void St06_setup_or_step_sprite_dialogue(StgRec *r) {
     if (r->f04 == 0) {
         Stg_city_hall_setup_sprite_dialogue(r);
         return;
@@ -513,7 +513,7 @@ extern u8 D_80122744[];
 extern u32 D_80122894;
 
 /* The handler of the title record's first scene (states f05 0 and 1): state 0 resets the request lists and the animation set, keeps the record's objects f24 and f28
- * for func_80101294 and starts state 1, which waits for func_80042238 on the player and then places it (kind 3, saved position (0, -1, -0x8C), saved heading 0x800,
+ * for St06_release_record_pair and starts state 1, which waits for func_80042238 on the player and then places it (kind 3, saved position (0, -1, -0x8C), saved heading 0x800,
  * velocity bit 0x10) and moves the record on to f04 + 1. The rest of the frame is func_8001EC0C and func_8001F070.
  * Matching form: the words +0xA4, +0x24 and +0x28 of the record are reached through a byte-offset cast, not the struct members: cc1 then does not move the stores
  * across the global stores around them (the member form hoists the +0xA4 store and loads both words first, 12 differing lines). */
@@ -752,7 +752,7 @@ extern u32 D_801228A8[];
 typedef void ObjSlotFn(ObjSlot *);
 
 /* Runs the stage handler of the record's kind byte, then every live object slot's per-frame code. */
-void func_80101A60(StgHdlRec *h) {
+void St06_step_scene_and_object_slots(StgHdlRec *h) {
     ObjSlot *s;
 
     s = (ObjSlot *)D_8012B990; /* PS1-layout: the byte table viewed as its 8 slots of 12 bytes */

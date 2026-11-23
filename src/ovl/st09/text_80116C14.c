@@ -89,8 +89,8 @@ void func_8010C720(StgRec *arg0);
 s32 func_80048E6C(u8 *rec);
 extern u32 D_8011E07C[];
 void Stg_actor_hop_step(StgRec *arg0);
-void func_8010CC98(StgRec *arg0);
-void func_8010D2FC(u8 *arg0);
+void Stg_actor_hop_start(StgRec *arg0);
+void Stg_actor_reaction_turn_hold_tint(u8 *arg0);
 extern u32 D_8011E09C[];
 void Stg_actor_run(ObjHdr *h);
 extern u32 D_8011E0D8[];
@@ -419,7 +419,7 @@ void func_80117248(StgRec *r) {
 s32 Map_cell_tile(s16 *);
 
 /* When Map_cell_tile at the player's pos equals the halfword at +0xC, f04 += 1. */
-void func_80117300(StgRec *r) {
+void St09_wait_player_on_trigger_tile(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (Map_cell_tile((s16 *)&pl->pos) == *(u16 *)((u8 *)r + 0xC) /* PS1-layout */) {

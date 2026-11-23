@@ -879,7 +879,7 @@ extern u8 D_8010BFD4[];
 
 /* Scene-script step: on the first call (byte 6 is 0) starts the script (D_8010BFD4 is its stop word, D_8010BFCC the handler table at 0xA4),
  * then calls the current table entry's handler (word 1) unless the entry's first byte is the 0xFF terminator. */
-void func_80101B80(StgRec *obj) {
+void St04_step_scene_script_table(StgRec *obj) {
     u8 *entry;
 
     if (obj->f06 == 0) {

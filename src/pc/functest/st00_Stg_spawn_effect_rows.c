@@ -1,5 +1,5 @@
 /* Equivalence test of `Stg_spawn_effect_rows` of the st00 overlay (MATCHING since m7-farmperm3) (src/ovl/st00/text_80111718.c; the C symbol of the PC build is st00__Stg_spawn_effect_rows):
- * the effect burst that `func_801175C4` runs every fourth call. The expectation comes from the original asm, read instruction by instruction
+ * the effect burst that `St00_spawn_effect_rows_twice_then_advance` runs every fourth call. The expectation comes from the original asm, read instruction by instruction
  * (Stg_spawn_effect_rows.s of the matching build's split):
  *
  *   - the loop counter i (a halfword, 0..0x17) takes a record from `func_80031618` (the pool of 64 records of 0x48 bytes at D_800A3B40, in-use

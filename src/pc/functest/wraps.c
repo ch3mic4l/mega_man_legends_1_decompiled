@@ -728,11 +728,11 @@ FTG_D(FTG_6098, st05__func_80106098, (void), (), 0, 0, 0)
 FTG_D(FTG_602C, st05__func_8010602C, (s32 a, s32 b), (a, b), a, b, 0)
 FTG_D(FTG_6074, st05__func_80106074, (s32 a), (a), a, 0, 0)
 FTG_D(FTG_ST0B_7938, st0b__St0b_spawn_kind_12_actor, (StgRec *a), (a), a, 0, 0)
-FTG_D(FTG_ST0B_7A74, st0b__func_80117A74, (StgRec *p), (p), 0, 0, 0)
+FTG_D(FTG_ST0B_7A74, st0b__St0b_spawn_kind_C_actor, (StgRec *p), (p), 0, 0, 0)
 FTG_D(FTG_ST05_FF58, st05__func_8010FF58, (StgRec * a), (a), a, 0, 0)
-FTG_D(FTG_ST0E_50A0, st0e__func_801050A0, (StgRec * a), (a), a, 0, 0)
-FTG_D(FTG_ST0E_5148, st0e__func_80105148, (StgRec * a), (a), a, 0, 0)
-FTG_D(FTG_ST0E_51B0, st0e__func_801051B0, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST0E_50A0, st0e__St0e_apply_child_hit_damage, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST0E_5148, st0e__St0e_update_move_contact_flags, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST0E_51B0, st0e__St0e_add_actor_near_entry, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST05_6B70, st05__func_80116B70, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST05_D6F8, st05__St05_step_actor_response_transition, (StgRec * a), (a), a, 0, 0)
 /* st1d_Stg_actor_variant_init_alt.c: the colour-table reset of main and the overlay's step Stg_actor_variant_step_alt (C, in the function's own unit) */
@@ -762,7 +762,7 @@ FTG_V(FTG_F9C4, func_8002F9C4, (u8 * a, u8 * b), (a, b), a, b, 0)
 FTG_R(FTG_49448, func_80049448, (u8 * a), (a), a, 0, 0)
 
 /* the callees of Game_over_state (src/pc/functest/Game_over_state.c) that no other test replaces: the generic hook again */
-FTG_V(FTG_63EF0, func_80063EF0, (void), (), 0, 0, 0)
+FTG_V(FTG_63EF0, Screen_fx_clear_slots, (void), (), 0, 0, 0)
 FTG_V(FTG_ENQ6, Cd_enqueue_6, (s32 a), (a), a, 0, 0)
 /* st05 Stg_step_intro_player_walk (src/pc/functest/st05_Stg_step_intro_player_walk.c): the chunk request */
 FTG_D(FTG_ENQ4ID, Cd_enqueue_4_id, (u32 a), (a), a, 0, 0)
@@ -850,7 +850,7 @@ s32 __real_func_80031CA4(SVECTOR *a, SVECTOR *b, s16 base, s16 lim);
 s32 __wrap_func_80031CA4(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
     return ft_gen_hook != NULL ? (s32)ft_gen_hook(FTG_CA4, FTG_ARG(a), FTG_ARG(b), (long long)(u16)base | ((long long)(u16)lim << 16)) : __real_func_80031CA4(a, b, base, lim);
 }
-FTG_V(FTG_36470, func_80036470, (u8 * block), (block), block, 0, 0)
+FTG_V(FTG_36470, Chase_reset, (u8 * block), (block), block, 0, 0)
 /* func_80030418 as st05's St05_step_dash_to_point_face_player calls it (st05_St05_step_dash_to_point_face_player.c): the hook records the call and returns the test's result, NULL runs the production function */
 FtPlProbe *ft_hook_func_80030418;
 s32 __real_func_80030418(u8 *obj, u8 *pl, s16 *a, s32 *b);
@@ -955,7 +955,7 @@ s32 __wrap_rsin(s32 a) {
     return ft_hook_debris != NULL ? (s32)ft_hook_debris(FTG_RSIN, a, 0, 0) : __real_rsin(a);
 }
 /* st05_func_80111F80.c: the block test (gamehelpers.h declares it; the wrapper pair is checked against that declaration) */
-FTG_R(FTG_364B0, func_800364B0, (u8 * blk, u8 * obj, s32 arg2), (blk, obj, arg2), blk, obj, arg2)
+FTG_R(FTG_364B0, Chase_step_toward_player_with_yaw, (u8 * blk, u8 * obj, s32 arg2), (blk, obj, arg2), blk, obj, arg2)
 
 /* Start_down_menu_step's callees (Start_down_menu_step.c): the generic hook again. func_8005C218 is called with the unnarrowed sum (gamehelpers.h declares it with an s32 parameter, the definition stores the low byte), Start_buster_bars_begin_blend, Start_choice_cycle, Start_load_bar_targets and
  * Start_buster_bars_blend are C in the same unit (FUNCTEST_DOUBLES: FTG_D) */
@@ -964,7 +964,7 @@ FTG_V(FTG_ENQ7, Cd_enqueue_7_file, (s32 a), (a), a, 0, 0)
 FTG_V(FTG_SCRFX, Screen_fx_start, (s32 slot, s32 preset_mode), (slot, preset_mode), slot, preset_mode, 0)
 FTG_V(FTG_61320, Buster_levels_rebuild, (void), (), 0, 0, 0) /* func_800598C8.c: the routine after the list swap */
 FTG_V(FTG_5D6E8, func_8005D6E8, (u8 * h), (h), h, 0, 0) /* st1d_St1d_step_burst_then_fade.c: the effect-set starter of state 1 */
-/* func_80062118's callees (its test, src/pc/functest/func_80062118.c): the digit drawer (asm, u32 result; value and flags share the third argument) and the sprite-table value */
+/* Start_weapon_charge_draw's callees (its test, src/pc/functest/Start_weapon_charge_draw.c): the digit drawer (asm, u32 result; value and flags share the third argument) and the sprite-table value */
 u32 __real_Start_pair_digits_draw(u32 prim, u32 xy, s32 value, s32 flags);
 u32 Start_pair_digits_draw(u32 prim, u32 xy, s32 value, s32 flags) {
     return ft_gen_hook != NULL ? (u32)ft_gen_hook(FTG_6227C, FTG_ARG(prim), FTG_ARG(xy), ((unsigned long long)(u32)value << 32) | (u32)flags) : __real_Start_pair_digits_draw(prim, xy, value, flags);
@@ -1005,7 +1005,7 @@ FTG_V(FTG_1E550, Camera_build_eye, (void), (), 0, 0, 0)
 FTG_D(FTG_392CC, Camera_step_behind_player, (void), (), 0, 0, 0) /* C in Camera_scene_step's own unit: a FUNCTEST_DOUBLES entry */
 /* st08_Stg_update_bouncing_actor.c: the record step of main and the overlay's move step */
 FTG_V(FTG_33A28, func_80033A28, (u8 * a), (a), a, 0, 0)
-FTG_D(FTG_ST08_5B9C, st08__func_80105B9C, (StgRec * a, StgSubHit * b), (a, b), a, b, 0)
+FTG_D(FTG_ST08_5B9C, st08__St08_add_actor_near_entry_raised, (StgRec * a, StgSubHit * b), (a, b), a, b, 0)
 
 /* Support_draw_weapon_list's callees (support_Support_draw_weapon_list.c): the line draw (C in its overlay, FUNCTIONAL since m7-card-t9x: FTG_D), the model draw (main, C) and the library's matrix scale and Y rotation (they return their matrix argument) */
 FTG_D(FTG_SUP_A7DC, support__Support_draw_weapon_gauge, (s32 id, s32 off, s32 flag), (id, off, flag), id, off, flag)
@@ -1389,8 +1389,8 @@ _Static_assert(FT_SAME_TYPE(__real_func_8001A008, func_8001A008), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_8001A008, func_8001A008), "__wrap_func_8001A008 vs its declaration");
 
 /* the new wrappers with a shared declaration (cdqueue.h, sndseq.h, gamehelpers.h) have its type */
-_Static_assert(FT_SAME_TYPE(__real_func_80063EF0, func_80063EF0), "__real_func_80063EF0 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80063EF0, func_80063EF0), "__wrap_func_80063EF0 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Screen_fx_clear_slots, Screen_fx_clear_slots), "__real_Screen_fx_clear_slots vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Screen_fx_clear_slots, Screen_fx_clear_slots), "__wrap_Screen_fx_clear_slots vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80017C30, func_80017C30), "__real_func_80017C30 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80017C30, func_80017C30), "__wrap_func_80017C30 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Thread_exit, Thread_exit), "__real_Thread_exit vs its declaration");
@@ -1482,8 +1482,8 @@ _Static_assert(FT_SAME_TYPE(__real_func_80053AA4, func_80053AA4), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_80053AA4, func_80053AA4), "__wrap_func_80053AA4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80031CA4, func_80031CA4), "__real_func_80031CA4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031CA4, func_80031CA4), "__wrap_func_80031CA4 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80036470, func_80036470), "__real_func_80036470 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80036470, func_80036470), "__wrap_func_80036470 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Chase_reset, Chase_reset), "__real_Chase_reset vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Chase_reset, Chase_reset), "__wrap_Chase_reset vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8005C224, func_8005C224), "__real_func_8005C224 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_8005C224, func_8005C224), "__wrap_func_8005C224 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8004327C, func_8004327C), "__real_func_8004327C vs its declaration");
@@ -1492,8 +1492,8 @@ _Static_assert(FT_SAME_TYPE(__real_Game_zenny_add, Game_zenny_add), "__real_Game
 _Static_assert(FT_SAME_TYPE(__wrap_Game_zenny_add, Game_zenny_add), "__wrap_Game_zenny_add vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Player_refill_selected_weapon, Player_refill_selected_weapon), "__real_Player_refill_selected_weapon vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Player_refill_selected_weapon, Player_refill_selected_weapon), "__wrap_Player_refill_selected_weapon vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_800364B0, func_800364B0), "__real_func_800364B0 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_800364B0, func_800364B0), "__wrap_func_800364B0 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Chase_step_toward_player_with_yaw, Chase_step_toward_player_with_yaw), "__real_Chase_step_toward_player_with_yaw vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Chase_step_toward_player_with_yaw, Chase_step_toward_player_with_yaw), "__wrap_Chase_step_toward_player_with_yaw vs its declaration");
 
 /* Actor_action_jump_land's four callees in its own translation unit (FUNCTEST_DOUBLES: the functest-only, -fno-inline copy of game_8003BE40.c has the symbols weakened and the production bodies as
  * `__real_<name>`): these strong definitions are what every call reaches, the caller's and Actor_stick_step's own, the observer around the production body (wraps.h) */
@@ -1917,7 +1917,7 @@ FTG_D(FTG_ST1A_69B0, st1a__Stg_take_hit_knock_back, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST1A_6B78, st1a__Stg_actor_queue_hit_test, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST1A_6C10, st1a__func_80116C10, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST0A_4154, st0a__St0a_servbot_run, (u8 * a), (a), a, 0, 0)
-FTG_D(FTG_ST0A_FA0C, st0a__func_8010FA0C, (void *a, void *b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST0A_FA0C, st0a__St0a_reset_timer_from_table, (void *a, void *b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST0A_FBD0, st0a__St0a_init_scripted_actor_timer_rows, (void *a, void *b), (a, b), a, b, 0)
 FTG_D(FTG_ST0A_04E4, st0a__func_801004E4, (void), (), 0, 0, 0)
 FTG_D(FTG_ST07_020C, st07__func_8010020C, (void), (), 0, 0, 0)
@@ -2107,11 +2107,11 @@ FTG_D(FTG_ST0B_6E4C, st0b__Stg_emit_lake_actor_effect, (StgRec *a), (a), a, 0, 0
 FTG_V(FTG_C230, func_8005C230, (s32 a), (a), a, 0, 0)
 FTG_V(FTG_C23C, func_8005C23C, (s32 a), (a), a, 0, 0)
 FTG_R(FTG_A0A8, func_8001A0A8, (s32 a), (a), a, 0, 0)
-FTG_DR(FTG_ST08_1508, st08__func_80101508, (u8 *a, u32 b), (a,b), a, b, 0)
-FTG_D(FTG_ST08_159C, st08__func_8010159C, (s16 a,s16 b,s16 c,s16 d), (a,b,c,d), a, b, ((unsigned long long)(u32)(s32)c)|((unsigned long long)(u32)(s32)d<<32))
+FTG_DR(FTG_ST08_1508, st08__St08_insert_score_rank, (u8 *a, u32 b), (a,b), a, b, 0)
+FTG_D(FTG_ST08_159C, st08__St08_set_uptown_entry_request, (s16 a,s16 b,s16 c,s16 d), (a,b,c,d), a, b, ((unsigned long long)(u32)(s32)c)|((unsigned long long)(u32)(s32)d<<32))
 FTG_D(FTG_ST08_1604, st08__Stg_step_score_round, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST08_1798, st08__Stg_spawn_score_scene_objects, (void), (), 0, 0, 0)
-FTG_D(FTG_ST08_1858, st08__func_80101858, (void), (), 0, 0, 0)
+FTG_D(FTG_ST08_1858, st08__St08_set_message_value_by_count, (void), (), 0, 0, 0)
 
 
 /* m7-ovlbig3: exact production types; same-overlay calls need strong doubles. */
@@ -2655,8 +2655,8 @@ void __real_func_800178FC(void);
 void func_800178FC(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP178FC,0,0,0);else __real_func_800178FC(); }
 void __real_Fade_draw_overlay(void);
 void Fade_draw_overlay(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP17B24,0,0,0);else __real_Fade_draw_overlay(); }
-void __real_func_8001A110(void);
-void func_8001A110(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP1A110,0,0,0);else __real_func_8001A110(); }
+void __real_Sound_frame_step(void);
+void Sound_frame_step(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP1A110,0,0,0);else __real_Sound_frame_step(); }
 void __real_Cd_supervise(void);
 void Cd_supervise(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_CD_SUPERVISE,0,0,0);else __real_Cd_supervise(); }
 void __real_Debug_draw_text(void);

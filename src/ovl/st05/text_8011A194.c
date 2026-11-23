@@ -7731,7 +7731,7 @@ void func_80127C28(StgRec *rec) {
     func_80031A4C((u8 *)rec);
 }
 
-/* The effect record func_80127C48 starts (PS1-layout, offsets in the comments): byte +1 is the effect's owner id, +8 the kind, +0x38 a position, +0x48 the word
+/* The effect record Stg_step_and_queue_near_entry starts (PS1-layout, offsets in the comments): byte +1 is the effect's owner id, +8 the kind, +0x38 a position, +0x48 the word
  * func_800341BC writes its handle into. */
 typedef struct {
     u8 pad0;
@@ -7749,7 +7749,7 @@ extern u32 D_80137658[];
 
 /* Runs the kind handler D_80137658[+8] after func_80051B68(rec, 7, 0, 0), then starts the effect func_800341BC at the record's +0x38 position lowered by
  * 0x50 (a local copy), owner id +1, handle word +0x48, which it clears afterwards. */
-void func_80127C48(ObjHdr *h) {
+void Stg_step_and_queue_near_entry(ObjHdr *h) {
     St05Fx *rec = (St05Fx *)h;
     StgPos p;
 
@@ -8357,7 +8357,7 @@ void Stg_award_a_init(StgRec *obj) {
 
 extern u32 D_8013769C[];
 
-/* The twin of func_80127C48 for the stage object whose kind is the byte +3: runs the handler D_8013769C[+3], then, unless the kind is 2, func_80051B68(rec, 7, 0, 0) and starts the effect
+/* The twin of Stg_step_and_queue_near_entry for the stage object whose kind is the byte +3: runs the handler D_8013769C[+3], then, unless the kind is 2, func_80051B68(rec, 7, 0, 0) and starts the effect
  * func_800341BC at the record's +0x38 position lowered by 0x2D (a local copy), owner id +1, handle word +0x48, which it clears afterwards. */
 void Stg_award_a_update(StgRec *obj) {
     StgPos p;
@@ -8728,7 +8728,7 @@ void Stg_award_a_burst_spawn(StgRec *obj) {
 
 extern u32 D_801376D0[];
 
-/* Same shape as func_80127C48: the kind handler D_801376D0[+8], then the effect func_800341BC at the +0x38 position lowered by 0x2D (a local copy). */
+/* Same shape as Stg_step_and_queue_near_entry: the kind handler D_801376D0[+8], then the effect func_800341BC at the +0x38 position lowered by 0x2D (a local copy). */
 void Stg_award_b_update(ObjHdr *h) {
     St05Fx *rec = (St05Fx *)h;
     StgPos p;

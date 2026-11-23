@@ -147,12 +147,12 @@ void func_801008D4(TitleCtl *c);
 void func_80100920(TitleCtl *c);
 extern s8 D_800A2D0B;
 void func_801009B0(TitleCtl *c);
-void func_80100A3C(TitleCtl *c);
+void St00_step_title_cue_08_lower_actor(TitleCtl *c);
 void func_80100A70(TitleCtl *c);
 void St00_step_title_actor_cues(TitleCtl *c);
 void func_80100BE8(TitleCtl *c);
 void func_80100C30(TitleCtl *c);
-void func_80100D34(TitleCtl *c);
+void St00_step_intro_cue_10_slot0_mode_C_shift_z(TitleCtl *c);
 void St00_step_title_sprite_effects(TitleCtl *c);
 void func_80100E9C(TitleCtl *c);
 void func_80100ECC(TitleCtl *c);
@@ -160,7 +160,7 @@ void func_80100ECC(TitleCtl *c);
  * at D_8011B377 for all but the first, colour 0x808080), colours the controller's three objects, makes the effect record the
  * controller keeps at 0x64 and points the callback record at D_8011B2E8. */
 void St00_init_title_scene_records(TitleCtl *c);
-void func_8010102C(TitleCtl *c);
+void St00_step_cue_callback_with_scroll_sway(TitleCtl *c);
 void func_801010C4(TitleCtl *c);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
@@ -1001,7 +1001,7 @@ extern u32 D_80122454;
 
 /* Decrements the halfword at offset 0xC; when it reaches 0 it is set to 0x80, the results of func_801185BC(record, +-0x14A, 0xA, 0x244, 0)
  * are stored (as addresses) in D_80122450 and D_80122454, and state is incremented. Every call adds 0xFFFCF8B0 to f20. */
-void func_80104544(StgRec *rec) {
+void St00_step_rise_spawn_effect_pair_on_timer(StgRec *rec) {
     s32 t;
 
     t = *(u16 *)((u8 *)rec + 0xC) - 1; /* PS1-layout: halfword over f0C/f0D */
@@ -1043,7 +1043,7 @@ void St00_step_paired_effect_cues(StgRec *rec) {
 }
 
 /* Adds 0xC to f56, then calls func_8002FEA4(record, 0x900, -0xFA, 0). */
-void func_80104730(StgRec *rec) {
+void St00_step_turn_and_move(StgRec *rec) {
     rec->f56 = rec->f56 + 0xC;
     func_8002FEA4((u8 *)rec, 0x900, -0xFA, 0);
 }
@@ -1059,7 +1059,7 @@ void func_80053158(u8 *, u8 *);
 /* Per-frame wrapper of an st00 actor record (installed through the object table; the caller is not visible in C): copies the fixed-point position
  * and the rotation of the record to their previous-frame copies (fix2, rot2), runs the state handler D_8011BF10[state], then calls func_80053158 with the
  * first entry of main's actor address table D_800C4C6C and the record. Argument: the actor record. No return value. */
-void func_8010478C(StgRec *obj) {
+void St00_step_states_and_carry_contact(StgRec *obj) {
     StgMove *m = (StgMove *)obj;
 
     m->fix2.x = m->fix.x;

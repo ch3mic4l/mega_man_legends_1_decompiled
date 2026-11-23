@@ -83,7 +83,7 @@ void func_8010246C(StgRec *r) {
 /* If r->f08 (+0x08) is not 0xFF: when func_8001DE84() is non-zero sets state (+0x0A) = 1, f05 = 0 and steps f04 (+0x04);
  * then calls the handler whose address is word 1 of the table at fA4 (+0xA4). If f08 is 0xFF: f05 = 1 and f04 steps.
  * Always ends with func_8001F070(). */
-void func_8010263C(StgRec *r) {
+void St06_step_intro_cues_until_skip(StgRec *r) {
     if (r->f08 != 0xFF) {
         if (func_8001DE84() != 0) {
             r->state = 1;
@@ -425,7 +425,7 @@ void func_8010313C(StgRec *r) {
 
 /* When f10 (+0x10) is 0, puts the record at f24 (+0x24) at position (-0x6E0, -0x640, 0x20D0) with rot.y = 0xF80 and the
  * 16.16 copies of the position. */
-void func_80103164(StgRec *r) {
+void St06_place_cue_actor_at_start(StgRec *r) {
     StgMove *c;
 
     if (r->f10 == 0) {
@@ -442,7 +442,7 @@ void func_80103164(StgRec *r) {
 
 /* When f10 (+0x10) is 0, sets mask 0x02 of Player_work f00 and puts the record at f24 (+0x24) at position (0x200, -0x708,
  * 0x800) with rot.y = 0 and the 16.16 copies of the position. */
-void func_801031C4(StgRec *r) {
+void St06_place_city_hall_linked_actor(StgRec *r) {
     StgMove *c;
 
     if (r->f10 == 0) {
@@ -462,7 +462,7 @@ void func_801031C4(StgRec *r) {
 void func_80103238(StgHdlRec *h) {}
 
 /* Sets f08 (+0x08) of the record at f24 (+0x24) to 2 when f10 (+0x10) is 0, and to 1 when f10 is 0x59. */
-void func_80103240(StgHdlRec *h) {
+void St06_step_city_hall_actor_mode_2_then_1(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         PS1_P(StgRec, ((StgRec *)h)->f24)->f08 = 2;
     }

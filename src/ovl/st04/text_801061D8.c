@@ -513,7 +513,7 @@ void St04_init_kind_13(StgRec *obj) {
 }
 
 extern u32 D_8010CA4C[];
-s32 func_80107850(StgRec *arg0);
+s32 St04_start_face_player_message_when_bound(StgRec *arg0);
 /* Updates the current action and cooldown. When the sub-record
  * signals a change, remaps the action and resets its step counters. */
 void St04_step_actor_action_dispatch(StgRec *obj) {
@@ -523,7 +523,7 @@ void St04_step_actor_action_dispatch(StgRec *obj) {
     s32 action;
 
     if (sub->flags & 0x10) {
-        func_80107850(obj);
+        St04_start_face_player_message_when_bound(obj);
     }
     /* NEEDED (formlint): reread `obj->f09` x2 cached in a new local of the field's own type: 24 differing lines. */
     PS1_FN(StgFn, D_8010CA4C[obj->f09])(obj);
@@ -567,7 +567,7 @@ void St04_step_sentinel_gate_dispatch(StgRec *obj) {
     s32 action;
 
     if (sub->flags & 0x10) {
-        func_80107850(obj);
+        St04_start_face_player_message_when_bound(obj);
     }
     /* codegen: f09 is read again for the switch below; one local for both reads gives 34 differing lines, 260 -> 264 B */
     /* NEEDED (formlint): reread `obj->f09` x2 cached in a new local of the field's own type: 34 differing lines,
@@ -601,13 +601,13 @@ void St04_step_sentinel_gate_dispatch(StgRec *obj) {
     }
 }
 
-/* Per frame: func_80107850 if sub flags & 0x10; call D_8010CA4C[f09]; count f352 down when non-zero. When sub flags & 1: f09 = 0, the state halfword and mask 0x01 of the sub flags are cleared. */
-void func_80106B28(StgRec *obj) {
+/* Per frame: St04_start_face_player_message_when_bound if sub flags & 0x10; call D_8010CA4C[f09]; count f352 down when non-zero. When sub flags & 1: f09 = 0, the state halfword and mask 0x01 of the sub flags are cleared. */
+void St04_step_actor_action_dispatch_reset(StgRec *obj) {
     /* NEEDED (formlint): local `countdown`: s16 -> s32: 9 differing lines, size 164 -> 160 B. */
     s16 countdown; /* codegen: an s32 countdown gives 9 differing lines, 164 -> 160 B */
 
     if (obj->sub.flags & 0x10) {
-        func_80107850(obj);
+        St04_start_face_player_message_when_bound(obj);
     }
     PS1_FN(StgFn, D_8010CA4C[obj->f09])(obj);
     countdown = *(s16 *)&obj->f352;
@@ -627,7 +627,7 @@ void func_80106BCC(StgRec *rec) {
 }
 
 /* State 0: state = 1, fAC = 0, sub f4 = 0x1E, f350 = 0, then falls through into state 1 in the same call. State 1: count sub f4 down; sub flags |= 1 when it goes below 0. */
-void func_80106BEC(StgRec *obj) {
+void St04_step_countdown_flag(StgRec *obj) {
     StgSub *sub;
 
     sub = &obj->sub;
@@ -1043,7 +1043,7 @@ s32 St04_apply_hit_damage(StgRec *obj) {
 }
 
 /* Selected-object reaction: when this record is the selected one, start state 1 at f09, set bit 0x80 of Player_work fBD and clear bit 0x10 of the sub group's flags; always returns 1. */
-s32 func_80107850(StgRec *rec) {
+s32 St04_start_face_player_message_when_bound(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (D_800B5334 == PS1_A(rec)) {

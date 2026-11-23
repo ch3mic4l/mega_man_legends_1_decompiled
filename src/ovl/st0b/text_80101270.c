@@ -32,7 +32,7 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void func_8010F34C(void *arg0);
+void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void func_801053B0(StgRec *arg0);
 void func_8001F158(void);
 void func_800319F4(u8 *arg0);
@@ -49,7 +49,7 @@ extern u8 D_801192FC[];
 void func_8010037C(void);
 void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
-void func_80100570(void);
+void St0b_reset_spawn_tracking_and_entry_word(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
 extern u32 D_80119814[];
@@ -79,16 +79,16 @@ void St0b_step_lake_stage_reload_request(StgRec *arg0);
 void Stg_draw_color_overlay_a(u8 r, u8 g, u8 b, u16 t);
 extern u8 D_80119D04;
 void St0b_step_scene_overlay_fade(StgHdlRec *h);
-void func_80100CAC(StgHdlRec *h);
+void St0b_cue_mode_2_then_clear_f0D_at_28_32(StgHdlRec *h);
 void func_8003187C(u8 *arg0);
-void func_80100D10(StgHdlRec *h);
+void St0b_cue_release_actors_and_reload_stage(StgHdlRec *h);
 extern u8 D_801198FC[];
-void func_80100E2C(StgHdlRec *h);
+void St0b_cue_spawn_five_entries(StgHdlRec *h);
 extern u8 D_801198AC[];
 void func_80100E8C(StgHdlRec *h);
 void func_80100F84(StgHdlRec *h);
-void func_80100FA8(StgHdlRec *h);
-void func_80101048(StgHdlRec *h);
+void St0b_cue_set_two_actor_modes(StgHdlRec *h);
+void St0b_cue_child_mode_5(StgHdlRec *h);
 extern s16 D_800C3560;
 extern s16 D_800C3562;
 extern s16 D_800C3564;
@@ -194,7 +194,7 @@ void func_80101270(StgRec *r) {
  * the handler at index 1 of the table whose address fA4 holds, then, when (f08 is not 2 and
  * func_8001DE84() is nonzero) or state is 1, calls func_80017C30(8), clears f05 and increments
  * f04. Both paths end with func_8001EC0C and func_8001F070. */
-void func_80101480(StgRec *r) {
+void St0b_step_skippable_boat_arrival_scene(StgRec *r) {
     if (r->f08 == 0xFF) {
         func_80017C30(0xA);
         r->f05 = 0;
@@ -335,7 +335,7 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", St0b_step_cued_jitter)
 #endif
 
 /* When f10 is 0, sets f09 to 2, state to 0 and f0D to 0 in the record whose address f28 holds. */
-void func_80101864(StgHdlRec *h) {
+void St0b_cue_set_actor_mode_2(StgHdlRec *h) {
     StgRec *child;
     StgRec *rec = (StgRec *)h;
 
@@ -349,7 +349,7 @@ void func_80101864(StgHdlRec *h) {
 
 /* When f10 is 0, sets f09 to 2, state to 0 and f0D to 0 in the record whose address the word at
  * +0x3C holds. */
-void func_80101890(StgHdlRec *h) {
+void St0b_step_cue_set_child_mode_2(StgHdlRec *h) {
     StgRec *child;
     StgRec *rec = (StgRec *)h;
 
@@ -362,7 +362,7 @@ void func_80101890(StgHdlRec *h) {
 }
 
 /* When f10 is 0, sets f09 to 3, state to 0 and f0D to 0 in the record whose address f24 holds. */
-void func_801018BC(StgHdlRec *h) {
+void St0b_cue_set_actor_mode_3(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     StgRec *child;
 
@@ -375,7 +375,7 @@ void func_801018BC(StgHdlRec *h) {
 }
 
 /* When f10 is 0, sets f09 to 4, state to 0 and f0D to 0 in the record whose address f24 holds. */
-void func_801018E8(StgHdlRec *h) {
+void St0b_cue_set_actor_mode_4(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     StgRec *child;
 
@@ -394,7 +394,7 @@ extern u8 D_80119D50[];
  * at the word at +0x3C and func_8001EAE8(D_80119D50), sets f09 of the f24 record to 2 and calls
  * func_80101E2C(5). When f10 is 0x46 it calls func_80017C30(0xE). It always ends with
  * Stg_spawn_lake_scene_effects(record). */
-void func_80101914(StgHdlRec *h) {
+void St0b_cue_release_actors_request_stage0b_entry5(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_8003187C(PS1_P(u8, ((StgRec *)h)->f24));
         func_8003187C(PS1_P(u8, ((StgRec *)h)->f28));
@@ -474,7 +474,7 @@ void Stg_step_lake_disc_transition(StgHdlRec *h) {
 
 /* Switch on f10. At 0x96 it clears f0D of the record at f24; at 0xB4 it calls
  * func_8001EAE8(D_80119D28). */
-void func_80101BD0(StgHdlRec *h) {
+void St0b_cue_actor_and_spawn(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     switch (rec->f10) {
     case 0x96:
@@ -487,7 +487,7 @@ void func_80101BD0(StgHdlRec *h) {
 }
 
 /* When f10 is 0, increments f0D of the record whose address f24 holds. */
-void func_80101C24(StgHdlRec *h) {
+void St0b_cue_increment_actor_f0D(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     StgRec *child;
 
@@ -499,7 +499,7 @@ void func_80101C24(StgHdlRec *h) {
 
 /* When f10 is 0, calls func_8003187C on the records at f24 and f28, func_8001EAE8 on D_80119D3C +
  * 0x28, D_80119D3C and D_80119D3C + 0x8C, then func_80101E2C(5). */
-void func_80101C54(StgHdlRec *h) {
+void St0b_step_cue_swap_actors(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_8003187C(PS1_P(u8, ((StgRec *)h)->f24));
         func_8003187C(PS1_P(u8, ((StgRec *)h)->f28));
@@ -514,7 +514,7 @@ void func_80101C54(StgHdlRec *h) {
 /* When f10 is 0, calls func_80031824 on the record at the word at +0x3C, func_800318D8 on the
  * record at +0x38, func_80031824 on the f24 record, func_8001EAE8 on D_80119D14 and D_80119D14 +
  * 0x14, then func_80101E2C(1). */
-void func_80101CC8(StgHdlRec *h) {
+void St0b_cue_release_actors_request_stage0b_entry1(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_80031824(PS1_P(u8, *(u32 *)&((StgRec *)h)->f38.z)); /* PS1-layout */
         func_800318D8(PS1_P(u8, *(u32 *)&((StgRec *)h)->f38.x)); /* PS1-layout */
@@ -527,7 +527,7 @@ void func_80101CC8(StgHdlRec *h) {
 
 /* When f10 is 0, sets f09 of the f24 record to 7 and increments its f0D. When f10 is 0x1E, clears
  * f0D of the f28 record. */
-void func_80101D40(StgHdlRec *h) {
+void St0b_cue_set_actor_mode_7_clear_second_f0D(StgHdlRec *h) {
     StgRec *child;
 
     if (((StgRec *)h)->f10 == 0) {
@@ -544,7 +544,7 @@ void func_80101D40(StgHdlRec *h) {
 /* When f10 is 0, calls func_8003187C on the records at f24 and f28, func_8001EAE8 on D_80119D3C
  * and D_80119D3C + 0x8C and on five entries starting at D_80119D3C + 0x28 in steps of 0x14, then
  * func_80101E2C(5). */
-void func_80101D98(StgHdlRec *h) {
+void St0b_cue_swap_actors_spawn_seven_request_entry5(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     s32 i;
     u8 *base;
@@ -970,7 +970,7 @@ extern s32 D_800C4C58;
 /* When state is 0, calls func_800322A8(rec, 8, 0) and func_80102D90(rec, tab, 3) (tab is the block
  * at +0x4E0) and increments state. Then, when D_800C4C58 is 0x1E, calls func_80102D90(rec, tab,
  * 0). */
-void func_80102AA8(StgRec *rec) {
+void St0b_step_animation_8_script_rows_3_0(StgRec *rec) {
     StgTabRec *tab;
 
     tab = (StgTabRec *)rec->f4E0;
@@ -1152,7 +1152,7 @@ extern s32 D_800C4C58;
 /* When state is 0, calls func_800322A8(rec, 1, 0) and increments state. Then switches on
  * D_800C4C58. At 0x28 it calls func_801033C8(rec, tab, 1); at 0x41 it calls it with 0 (tab is the
  * block at +0x4E0). */
-void func_80103020(StgRec *rec) {
+void St0b_step_animation_1_script_rows_1_0(StgRec *rec) {
     StgTabRec *tab = (StgTabRec *)rec->f4E0;
 
     if (rec->state == 0) {
@@ -1172,7 +1172,7 @@ void func_80103020(StgRec *rec) {
 /* Sets the scale (f158 = 0x02000200, scale z 0x200) and the colour 0x4210, sets mask 0x02 of f00, calls
  * func_8002F9C4(rec, NULL), func_800322A8(rec, 2, 0) and func_801033C8(rec, rec + 0x4E0, 0xB),
  * then sets f09 to 3, state to 0 and increments f0D. */
-void func_801030BC(StgRec *rec) {
+void St0b_start_mode_3_anim_2_script_row_B(StgRec *rec) {
     rec->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f00 |= 2;
@@ -1372,7 +1372,7 @@ void Stg_init_lake_cued_actor(StgRec *actor) {
 /* When state is 0, calls func_800322A8(rec, 8, 0) and func_80103BC8(rec, tab, 1) (tab is the block
  * at +0x4E0) and increments state. Then, when D_800C4C58 is 0x1E, calls func_80103BC8(rec, tab,
  * 0). */
-void func_80103724(StgRec *rec) {
+void St0b_step_animation_8_script_rows_1_0(StgRec *rec) {
     StgTabRec *tab;
 
     tab = (StgTabRec *)rec->f4E0;
@@ -1409,7 +1409,7 @@ void func_801037AC(StgRec *rec) {
 /* When the state is 0: starts animation 0xA with func_800322A8, calls func_80103BC8 with 3 on the block at +0x4E0 and advances the
  * state. */
 /* FAKEMATCH(D7): the +0x4E0 payload address is held across animation start for one table call (refused 2026-10-26, reaffirmed by R2). */
-void func_80103858(StgRec *rec) {
+void St0b_start_animation_A_script_row_3(StgRec *rec) {
     StgTabRec *p = (StgTabRec *)rec->f4E0; /* PS1-layout */
 
     if (rec->state == 0) {
@@ -1421,7 +1421,7 @@ void func_80103858(StgRec *rec) {
 
 /* When state is 0, calls func_800322A8(rec, 0xB, 0) and increments state. Then calls func_80103BC8
  * on the block at +0x4E0 with 4 when D_800C4C58 is 7 and with 5 when it is 0x4B. */
-void func_801038C0(StgRec *rec) {
+void St0b_step_animation_B_script_rows_4_5(StgRec *rec) {
     StgTabRec *tab = (StgTabRec *)rec->f4E0;
 
     if (rec->state == 0) {
@@ -1628,7 +1628,7 @@ void func_80104404(void *, StgTabRec *, s32);
 /* When state is 0, calls func_800322A8(rec, 2, 0) and func_80104404(rec, tab, 3) (tab is the block
  * at +0x4E0) and increments state. Then, when D_800C4C58 is 0x28, calls func_80104404(rec, tab,
  * 2). */
-void func_80103F3C(StgRec *rec) {
+void St0b_step_animation_2_script_rows_3_2(StgRec *rec) {
     StgTabRec *tab;
 
     tab = (StgTabRec *)rec->f4E0;
@@ -1647,7 +1647,7 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 /* Sets the scale (f158 = 0x02000200, scale z 0x200) and the colour 0x4210, sets mask 0x02 of f00, calls
  * func_8002F9C4(rec, NULL) and func_800322A8(rec, 3, 0), then sets f09 to 4, state to 0 and
  * increments f0D. */
-void func_80103FC4(StgRec *rec) {
+void St0b_start_mode_4_anim_3(StgRec *rec) {
     rec->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f00 |= 2;
@@ -1707,7 +1707,7 @@ void St0b_step_animation_4_script_cues(StgRec *rec) {
 /* When state is 0, calls func_800322A8(rec, 5, 0) and func_80104404(rec, tab, 8) (tab is the block
  * at +0x4E0), clears f0D and increments state. Then switches on D_800C4C58 and calls func_80104404
  * with 9 at 0xA and with 0xA at 0x4B. */
-void func_801041A8(StgRec *rec) {
+void St0b_step_animation_5_script_cues(StgRec *rec) {
     StgTabRec *tab;
 
     tab = (StgTabRec *)rec->f4E0;
@@ -1730,7 +1730,7 @@ void func_801041A8(StgRec *rec) {
 /* When state is 0, calls func_800322A8(rec, 6, 0) and func_80104404(rec, tab, 9) (tab is the block
  * at +0x4E0), clears f0D and increments state. Then, when D_800C4C58 is 0xDC, calls
  * func_80104404(rec, tab, 0xA). */
-void func_80104254(StgRec *rec) {
+void St0b_step_animation_6_script_rows_9_A(StgRec *rec) {
     StgTabRec *tab;
 
     tab = (StgTabRec *)rec->f4E0;
@@ -1748,7 +1748,7 @@ void func_80104254(StgRec *rec) {
 /* When state is 0, calls func_800322A8(rec, 7, 0) and func_80104404(rec, tab, 9) (tab is the block
  * at +0x4E0), clears f0D and increments state. Then, when D_800C4C58 is 0x127, calls
  * func_80104404(rec, tab, 0xB). */
-void func_801042DC(StgRec *rec) {
+void St0b_step_animation_7_script_rows_9_B(StgRec *rec) {
     StgTabRec *tab = (StgTabRec *)rec->f4E0;
 
     if (rec->state == 0) {
@@ -1842,7 +1842,7 @@ extern u32 D_8011AAF8[];
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): runs the state handler D_8011AAF8[f08], then
  * clears the words at +0x464, +0x418, +0x398, +0x3AC, +0x3F0 and +0x404 (six per-part flags that other code sets during the
  * frame; not read yet). */
-void func_80104598(ObjHdr *h) {
+void St0b_step_multipart_clear_damage(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
     PS1_FN(StgFn, D_8011AAF8[obj->f08])(obj);
@@ -3005,7 +3005,7 @@ s32 func_80106550(StgRec *rec) {
 /* Fills an effect from func_80031618 when non-NULL (kind 5, f2 0x80, f3 0x42, f0C 1, f0D 2, f38
  * copied from the position triple at +0x1A0). In every case sets the signed bytes at +0x107 and
  * +0x10B to -1 and increments f0D. */
-void func_80106838(StgRec *rec) {
+void St0b_on_part_1_destroyed(StgRec *rec) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -3025,7 +3025,7 @@ void func_80106838(StgRec *rec) {
 /* Fills an effect from func_80031618 when non-NULL (kind 5, f2 0x80, f3 0x42, f0C 1, f0D 2, f38
  * copied from the position triple at +0x1B0). In every case sets the signed bytes at +0x10F and
  * +0x113 to -1 and increments f0D. */
-void func_801068C8(StgRec *rec) {
+void St0b_spawn_effect_and_advance(StgRec *rec) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -3045,7 +3045,7 @@ void func_801068C8(StgRec *rec) {
 /* Fills an effect from func_80031618 when non-NULL (kind 5, f2 0x80, f3 0x42, f0C 1, f0D 2, f38
  * copied from the position triple at +0x1C0). In every case sets the signed byte at +0x11B to -1
  * and increments f0D. */
-void func_80106958(StgRec *rec) {
+void St0b_spawn_burst_at_sub_point(StgRec *rec) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -3064,7 +3064,7 @@ void func_80106958(StgRec *rec) {
 /* Fills an effect from func_80031618 when non-NULL (kind 5, f2 0x80, f3 0x42, f0C 1, f0D 2, f38
  * copied from the position triple at +0x1B8). In every case sets the signed byte at +0x117 to -1
  * and increments f0D. */
-void func_801069E4(StgRec *rec) {
+void St0b_on_part_4_destroyed(StgRec *rec) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -3083,7 +3083,7 @@ void func_801069E4(StgRec *rec) {
 /* Fills an effect from func_80031618 when non-NULL (kind 5, f2 0x80, f3 0x42, f0C 1, f0D 2, f38
  * copied from the pos of the record whose address is the word at +0x450). In every case clears
  * mask 0x02 of that record's f00. */
-void func_80106A70(StgRec *rec) {
+void St0b_spawn_burst_at_linked_record(StgRec *rec) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -3275,7 +3275,7 @@ void func_801070D0(ObjHdr *h) {
 /* Sets the scale (f158 = 0x02000200, scale z 0x200) and the colour 0x4210, sets mask 0x02 of f00, calls
  * func_8002F9C4(rec, &f03) and func_800322A8(rec, 0, 0), then clears f0D, sets f09 to 1 and state
  * to 0. unused is unused. */
-void func_80107130(StgRec *rec, s32 *unused) {
+void St0b_init_actor_anim_0_mode_1(StgRec *rec, s32 *unused) {
     rec->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f00 |= 2;
@@ -3287,7 +3287,7 @@ void func_80107130(StgRec *rec, s32 *unused) {
 }
 
 /* When state is 0, adds 2 to pos.x and subtracts 1 from pos.y. unused is unused. */
-void func_801071A0(StgRec *rec, s32 *unused) {
+void St0b_step_drift_x_and_up(StgRec *rec, s32 *unused) {
     if (rec->state == 0) {
         rec->pos.x = rec->pos.x + 2;
         rec->pos.y = rec->pos.y - 1;

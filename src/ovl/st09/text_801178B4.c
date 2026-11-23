@@ -95,8 +95,8 @@ void func_8010C720(StgRec *arg0);
 s32 func_80048E6C(u8 *rec);
 extern u32 D_8011E07C[];
 void Stg_actor_hop_step(StgRec *arg0);
-void func_8010CC98(StgRec *arg0);
-void func_8010D2FC(u8 *arg0);
+void Stg_actor_hop_start(StgRec *arg0);
+void Stg_actor_reaction_turn_hold_tint(u8 *arg0);
 extern u32 D_8011E09C[];
 void Stg_actor_run(ObjHdr *h);
 extern u32 D_8011E0D8[];
@@ -427,7 +427,7 @@ u8 *func_80031498(void);
 u8 *func_80031518(void);
 u8 *Pool_take_classE0_object(void);
 /* Walks the entry list of the header whose pointer is the word at +0x18 (header list field) until an entry has id -1. Entries whose Sce_flag_test(flag) is 0 ask for a record from func_80031418 (cls 0x20), func_80031498 (0x40), func_80031518 (0x60) or Pool_take_classE0_object (0xE0) and, when they get one, fill it in; other cls values are skipped. Afterwards the byte pair D_8011E9E0/D_8011E9E1 = -1/0xFF, bytes +0x1C and +0x1D = the header's h2 and h0, and f08 = 1. */
-void func_80117E6C(StgRec *r) {
+void Stg_watch_spawn_list(StgRec *r) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
     StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, *(u32 *)((u8 *)r + 0x18)); /* PS1-layout */
@@ -1573,7 +1573,7 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", Stg_spawn_pass);
 u8 *func_800317AC(s32 arg0);
 void func_800319F4(u8 *arg0);
 /* Looks for the first non-null func_800317AC(i) for i from 0x1F down to 0; that record gets byte 0 = 1 and byte 2 = 0. Then calls func_800319F4 on the argument. */
-void func_8011A440(ObjHdr *obj) {
+void Stg_take_top_classE0_slot_and_free(ObjHdr *obj) {
     s32 i = 0x1F;
     u8 *p;
 

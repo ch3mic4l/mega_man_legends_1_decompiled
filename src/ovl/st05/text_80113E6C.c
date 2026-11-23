@@ -906,7 +906,7 @@ void func_80114CA0(StgRec *obj) {
 
 extern u32 D_80131790[];
 extern u16 D_801317A4[];
-void func_80036470(u8 *arg0);
+void Chase_reset(u8 *arg0);
 
 /* Route rows hold signed x/z coordinates and byte-sized links (including the
  * sentinel slot at +0x10 used when the selector returns 4). */
@@ -955,7 +955,7 @@ void St05_step_route_walk_and_swap(StgRec *obj) {
         obj->f4C = (s16)D_801317A4[obj->f03] >> 1; /* store order kept for the match: the original loads the table entry before it clears f310 */
         /* Signed table value; removing the cast changes 10 lines, 572 -> 568 B. */
         obj->f310 = 0;
-        func_80036470((u8 *)obj + 0x32C); /* PS1-layout */
+        Chase_reset((u8 *)obj + 0x32C); /* PS1-layout */
         obj->f308 &= 0xFEEF;
         /* fallthrough */
     case 1:
@@ -1075,7 +1075,7 @@ void St05_step_route_walk_with_range_gate(StgRec *obj) {
         obj->f4C = (s16)D_801317A4[obj->f03] >> 1; /* store order kept for the match: the original loads the table entry before it clears f310 */
         /* Signed table value; removing the cast changes 9 lines, 584 -> 580 B. */
         obj->f310 = 0;
-        func_80036470((u8 *)obj + 0x32C); /* PS1-layout */
+        Chase_reset((u8 *)obj + 0x32C); /* PS1-layout */
         obj->f308 &= 0xFEFF;
         /* fallthrough */
     case 1:

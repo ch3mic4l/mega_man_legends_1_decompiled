@@ -189,7 +189,7 @@ void Stg_actor_reaction_begin(StgRec *actor) {
 }
 
 /* Calls func_8010944C(rec), sets f387 = 1 and the three bytes at +0x64..+0x66 to 0x10. */
-void func_8010AA80(StgRec *rec) {
+void Stg_actor_reaction_turn_hold_tint(StgRec *rec) {
     u8 *c = (u8 *)rec + 0x64; /* PS1-layout: three colour channel bytes */
 
     func_8010944C((StgRec *)rec);
@@ -201,7 +201,7 @@ void func_8010AA80(StgRec *rec) {
 
 /* Sets fAC = 2, calls func_800322A8(rec, 2, 0), then state = 3, f44 = 0x1E0, f382 = 0x10, f387 =
  * 0xF and the bytes at +0x64..+0x66 = 0x10. */
-void func_8010AAC0(StgRec *rec) {
+void Stg_actor_reaction_run_start(StgRec *rec) {
     rec->fAC = 2;
     func_800322A8((u8 *)rec, 2, 0);
     rec->state = 3;
@@ -238,7 +238,7 @@ void func_8010AB28(StgRec *rec) {
 /* When f56 equals f380, sets f44 = 0x50, f09 = 0, state = 0, f0F = 0, the byte at +0x384 = 0, fAC
  * = 1, fCA &= 0xFE and calls func_800322A8(rec, 1, 0). Otherwise f56 is lowered by 0x80 if f380 <
  * f56, else raised by 0x80. Either way f56 is then masked with 0xFFF. */
-void func_8010ABE0(StgRec *rec) {
+void Stg_actor_reaction_turn_back(StgRec *rec) {
     /* kept s16: an s32 local changes twelve instructions and shrinks the function by 8 bytes */
     s16 cur;
 

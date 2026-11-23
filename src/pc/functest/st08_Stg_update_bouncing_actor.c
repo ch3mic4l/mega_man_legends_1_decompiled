@@ -2,11 +2,11 @@
 /* Equivalence test of `Stg_update_bouncing_actor` of the st08 overlay (src/ovl/st08/text_80102498.c, FUNCTIONAL; the C symbol of the PC build is st08__Stg_update_bouncing_actor): the move step of a stage record.
  * It copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), adds the speeds +0x44/+0x46/+0x48 to the halfword position +0x14/+0x16/+0x18, rebuilds the 16.16 position +0x1C/+0x20/+0x24,
  * and then either (the height +0x18 is at least 0x400 as a signed halfword, or the flag 0x04000000 of the word +0x350 is set) plays the sound 0x161 (0x162 when the flag is set) at the position
- * and bounces (+0x44 = +-0x50 by the sign of +0x44, +0x46 = -0x3C, +0x48 = 0, byte +9 += 1), or calls the overlay's func_80105B9C on the record and its block +0x348. The join adds 0x400
+ * and bounces (+0x44 = +-0x50 by the sign of +0x44, +0x46 = -0x3C, +0x48 = 0, byte +9 += 1), or calls the overlay's St08_add_actor_near_entry_raised on the record and its block +0x348. The join adds 0x400
  * to +0x58 (stored before the call of func_80032538), calls func_80033A28, stores the halfword +0x58 (read again after that call) to the scratchpad halfword 0x12C, and calls func_8003346C and
  * func_8002C8CC(record, 0x28, 0x200, 0).
  *
- * Every callee is a **recording double** (wraps.h: the generic hook `ft_gen_hook` for func_80032538, func_80033A28, func_8003346C, func_8002C8CC and the overlay's func_80105B9C, and
+ * Every callee is a **recording double** (wraps.h: the generic hook `ft_gen_hook` for func_80032538, func_80033A28, func_8003346C, func_8002C8CC and the overlay's St08_add_actor_near_entry_raised, and
  * `ft_hook_func_8001A050` for the sound; test doubles of pc_functest only). A double logs one entry at its call: the callee, its arguments (a pointer as the RAM offset it points to), a
  * snapshot of the record (0x358 bytes) and of the scratchpad halfword 0x12C; func_80033A28 and the sound then apply the case's scripted effect (a changed +0x58 / +0x44), which the asm
  * reads again after the call. The expectation is `model()`, the asm in its order on a copy of the start image (one record region and the scratchpad). Independent of the model:
@@ -67,7 +67,7 @@ static const char *const FLAW_NAME[F_NFLAW] = {"none", "sound ids swapped", "fla
                                                "+0x46 = -0x3B", "+0x48 kept", "+9 kept", "fix shifted by 15", "fix2 not copied", "rot2 not copied", "+0x58 added after func_80032538",
                                                "scratch store before func_80033A28", "scratch store missing", "func_8003346C before func_80033A28", "func_8002C8CC b = 0x20", "func_8002C8CC c = 0x100",
                                                "stray store", "pos2 not copied", "fix before the position add", "sound position = record", "hit needs height and flag", "+9 += 2",
-                                               "func_80105B9C second argument +0x34C", "scratch store from the stale +0x58", "bounce before the sound"};
+                                               "St08_add_actor_near_entry_raised second argument +0x34C", "scratch store from the stale +0x58", "bounce before the sound"};
 
 static u8 keep_ram[PS1_RAM_SIZE], keep_scr[PS1_SCRATCH_SIZE];
 static u8 mreg[SZ_REG], mscr[PS1_SCRATCH_SIZE], c_reg[SZ_REG], c_scr[PS1_SCRATCH_SIZE], init_reg[SZ_REG], init_scr[PS1_SCRATCH_SIZE];
@@ -403,7 +403,7 @@ static void literal_rows(void) {
     Case cs = base_case(0x00140000u);
     const u8 *p;
 
-    /* A: no hit (height 0x3F1 + 0x0E = 0x3FF), flag clear: func_80105B9C, then the join. */
+    /* A: no hit (height 0x3F1 + 0x0E = 0x3FF), flag clear: St08_add_actor_near_entry_raised, then the join. */
     cs.x = 0x0100;
     cs.y = 0xFFF0;
     cs.z = 0x03F1;

@@ -2749,6 +2749,8 @@ s32 Map_clip_octagon(s16 *box) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_clip_octagon);
 #endif
 
+s32 Map_wall_probe_side_x(s16 *arg0);
+s32 Map_wall_probe_side_z(s16 *arg0);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm and by pc_functest (Map_edge_move.c). Listed big stop (1,136 B), user decision 2026-10-06. m7-lane6big6 brought it from
  * 219 differing lines to 92; m7-mainuntried3 to 57 lines, 1,156 of 1,136 bytes, score 933 (tools/diff.py --nonmatching): the cases in the asm's order (z, x, then the y move
@@ -2759,8 +2761,6 @@ s32 Map_edge_move_nearer(s16 *pos, s16 *pos2, s32 flags);
 s32 Map_wall_probe_step_x(s16 *arg0);
 s32 Map_wall_probe_step_z(s16 *arg0);
 s32 Map_wall_probe_step_y(s16 *arg0);
-s32 func_80050A24(s16 *arg0);
-s32 func_80050A90(s16 *arg0);
 s32 Map_wall_has_y_move(s16 *move);
 void func_80050B74(s16 *arg0);
 void func_80050BB4(s16 *arg0);
@@ -2769,8 +2769,8 @@ s32 func_80050BF4(s16 *arg0);
 #define ABS(x) ((x) < 0 ? -(x) : (x)) /* written out at each comparison, as the asm has it */
 
 /* The contact move of the position pos (halfwords x y z) against the edges S+0xF0..0xFC from the working position S+0xC0..: edge_delta[0] = (S+0xD0 >= 0 ? S+0xF0 : S+0xF8) - S+0xC0, edge_delta[2] =
- * (S+0xD4 >= 0 ? S+0xF4 : S+0xFC) - S+0xC4, edge_delta[1] = (S+0xD2 >= 0 or flags bit 1 ? S+0xF2 : S+0xFA) - S+0xC2 (16 bits). Three probes on edge_delta: probe_x = flags bit 0x10 ? func_80050A24 :
- * Map_wall_probe_step_x (x), probe_z = bit 0x20 ? func_80050A90 : Map_wall_probe_step_z (z), probe_y = bit 0x40 ? Map_wall_has_y_move : Map_wall_probe_step_y & flags (y). None set: Map_edge_move_nearer(pos, pos2, flags).
+ * (S+0xD4 >= 0 ? S+0xF4 : S+0xFC) - S+0xC4, edge_delta[1] = (S+0xD2 >= 0 or flags bit 1 ? S+0xF2 : S+0xFA) - S+0xC2 (16 bits). Three probes on edge_delta: probe_x = flags bit 0x10 ? Map_wall_probe_side_x :
+ * Map_wall_probe_step_x (x), probe_z = bit 0x20 ? Map_wall_probe_side_z : Map_wall_probe_step_z (z), probe_y = bit 0x40 ? Map_wall_has_y_move : Map_wall_probe_step_y & flags (y). None set: Map_edge_move_nearer(pos, pos2, flags).
  * probe_x clear: with probe_z and no probe_y, or with probe_z, probe_y and |edge_delta[2]| < |edge_delta[1]|, the z move (pos[2] += edge_delta[2], S+0x110 = -edge_delta[2], func_80050BB4); else the y move (pos[1] += edge_delta[1], S+0x102 = -edge_delta[1],
  * result func_80050BF4(edge_delta)). probe_x set, probe_z clear: with probe_y and |edge_delta[0]| >= |edge_delta[1]| the y move, else the x move (pos[0] += edge_delta[0], S+0x10C = -edge_delta[0], func_80050B74). Both set: with probe_y and
  * |edge_delta[1]| below both |edge_delta[0]| and |edge_delta[2]| the y move (S+0x102 only when flags bit 1 is clear); else |edge_delta[0]| < |edge_delta[2]| the x move (also S+0x100 = -edge_delta[0]) or the z move (also S+0x104 =
@@ -2794,12 +2794,12 @@ s32 Map_edge_move(s16 *pos, s16 *pos2, s32 flags) {
         edge_delta[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
     }
     if (flags & 0x10) {
-        probe_x = func_80050A24(edge_delta);
+        probe_x = Map_wall_probe_side_x(edge_delta);
     } else {
         probe_x = Map_wall_probe_step_x(edge_delta);
     }
     if (flags & 0x20) {
-        probe_z = func_80050A90(edge_delta);
+        probe_z = Map_wall_probe_side_z(edge_delta);
     } else {
         probe_z = Map_wall_probe_step_z(edge_delta);
     }
@@ -2859,11 +2859,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_edge_move);
 #endif
 
 /* MATCHING since m7-lane6big16 (pc_functest Map_wall_resolve_yz.c still checks it against the asm's model). A callee of Map_edge_move; the z-axis twin of Map_wall_resolve_xy. */
-s32 func_80050A90(s16 *arg0);
-s32 func_80050AFC(s16 *arg0);
+s32 Map_wall_probe_side_y(s16 *arg0);
 void func_80050BB4(s16 *arg0);
 s32 func_80050BF4(s16 *arg0);
-s32 func_80050A24(s16 *arg0);
 void func_80050B74(s16 *arg0);
 
 /* Resolves the y or z push selected by the wall probes during Map_edge_move and Bdc8's movement step.
@@ -2883,8 +2881,8 @@ s32 Map_wall_resolve_yz(s16 *pos, s16 *dst, s32 edge_sel) {
     } else {
         push[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
     }
-    wall_z = func_80050A90(push);
-    wall_y = func_80050AFC(push);
+    wall_z = Map_wall_probe_side_z(push);
+    wall_y = Map_wall_probe_side_y(push);
     if (wall_z != 0 || wall_y != 0) {
         if (wall_y != 0) {
             if ((push[1] < 0 ? -push[1] : push[1]) < (push[2] < 0 ? -push[2] : push[2])) {
@@ -2948,8 +2946,8 @@ s32 Map_wall_resolve_xy(s16 *pos, s16 *dst, s32 edge_sel) {
     } else {
         push[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
     }
-    wall_x = func_80050A24(push);
-    wall_y = func_80050AFC(push);
+    wall_x = Map_wall_probe_side_x(push);
+    wall_y = Map_wall_probe_side_y(push);
     if (wall_x != 0 || wall_y != 0) {
         if (wall_y != 0) {
             if ((push[1] < 0 ? -push[1] : push[1]) < (push[0] < 0 ? -push[0] : push[0])) {
@@ -3316,8 +3314,9 @@ s32 Map_wall_probe_step_y(s16 *move) {
     return result;
 }
 
-/* Side test without the length condition, x: S+0xD0 nonzero and S+0xFF bit 1 (move[0] > 0) or bit 0 clear. */
-s32 func_80050A24(s16 *move) {
+/* Side test without the length condition, x: S+0xD0 nonzero and S+0xFF bit 1 (move[0] > 0) or bit 0 clear. Map_wall_probe_step_x
+ * without its step-length test; Map_edge_move and the wall resolvers call it. */
+s32 Map_wall_probe_side_x(s16 *move) {
     s32 result = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD0)) != 0;
 
     if (result != 0) {
@@ -3338,8 +3337,8 @@ s32 func_80050A24(s16 *move) {
     return result;
 }
 
-/* As func_80050A24 for z: S+0xD4, move[2], bits 3 / 2. */
-s32 func_80050A90(s16 *move) {
+/* As Map_wall_probe_side_x for z: S+0xD4, move[2], bits 3 / 2. */
+s32 Map_wall_probe_side_z(s16 *move) {
     s32 result = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD4)) != 0;
 
     if (result != 0) {
@@ -3360,8 +3359,8 @@ s32 func_80050A90(s16 *move) {
     return result;
 }
 
-/* As func_80050A24 for y: S+0xD2, move[1], bits 5 / 4. */
-s32 func_80050AFC(s16 *move) {
+/* As Map_wall_probe_side_x for y: S+0xD2, move[1], bits 5 / 4. */
+s32 Map_wall_probe_side_y(s16 *move) {
     s32 result = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2)) != 0;
 
     if (result != 0) {
@@ -3937,7 +3936,7 @@ extern u8 D_800BC058[], D_800BC360[]; /* extents unknown */
 /* Points the two queue cursors at the start of their buffers: D_80098894 (the hit-test queue, see the next function) at D_800BC058 and
  * D_80098898 (the queue of targets) at D_800BC360.
  * MATCHING (m7-swfix16; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared pointer variables, the form the
- * matched func_800629F0 uses for its unsized externs; it was kept FUNCTIONAL only for that declaration. */
+ * matched Debug_menu_step uses for its unsized externs; it was kept FUNCTIONAL only for that declaration. */
 void Hit_queues_reset(void) {
     D_80098894[0] = PS1_A(D_800BC058);
     D_80098898[0] = PS1_A(D_800BC360);
@@ -9175,7 +9174,7 @@ extern u16 D_8008D640[], D_8008D668[];
  * its byte +0x4F5 the entry of D_80089EAC's table, its halfword +0x4FA the second quantity) the filled part of the bar: D_8008D638 and its successor for the
  * remainder, D_8008D660 for the value, D_8008D674 when the entry is 0x7FFF; and D_8008D624 at the end. */
 void Hud_draw_weapon_gauge(u8 *rec) {
-    s32 unused[2]; /* Original sibling: func_80062118 (same file, the same 0x38 frame) leaves exactly sp+0x10..0x17 unused,
+    s32 unused[2]; /* Original sibling: Start_weapon_charge_draw (same file, the same 0x38 frame) leaves exactly sp+0x10..0x17 unused,
                     * this function's slot; the twin Hud_draw_life_gauge leaves it unused too. */
     s32 x, y, h, v, x2;
     s32 i, r, t, sh;

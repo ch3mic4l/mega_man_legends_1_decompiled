@@ -76,7 +76,7 @@ void func_8010167C(TitleCtl *h);
 void func_801016C0(TitleCtl *h);
 s32 Stg_flag_1FF_set(TitleCtl *h);
 extern u32 D_8011CA70[];
-void func_80101B2C(void);
+void St03_set_forest_landing_effects_state_2(void);
 extern u32 D_80115370[];
 void func_80101D18(StgRec *obj);
 void func_80103A88(StgHdlRec *scene);
@@ -160,7 +160,7 @@ extern u8 D_80116768[];
 
 /* Calls func_8001E6C0(0, 0, 0), points D_800BC7F0 at D_801166C0 and fA4 at D_80116768, then sets
  * D_800B51B8 = 3, D_800B51B9 = 0 and D_800B51BC = 0. */
-void func_80104AD4(StgHdlRec *scene) {
+void St03_init_scene_camera_and_player_mode(StgHdlRec *scene) {
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_801166C0);
     scene->fA4 = PS1_A(D_80116768);
@@ -187,7 +187,7 @@ void func_80053AA4(s32 slot);
 extern u8 D_800A395C;
 extern s8 D_800C1B91;
 
-/* Per frame: a switch on f04. Case 0 calls func_80104AD4 and adds 1 to f04 once
+/* Per frame: a switch on f04. Case 0 calls St03_init_scene_camera_and_player_mode and adds 1 to f04 once
  * func_80042238(D_800B51B0) is nonzero. Case 1 adds 1 to f04 when the byte at fA4's target is
  * 0xFF, then sets f04 = 0xA when func_8001DE84() is nonzero, and falls into case 2. Case 2 calls
  * func_80104B40(rec), func_80104A74(D_800B51B0), func_8001EC0C() and func_8001F070(), then sets
@@ -200,7 +200,7 @@ void St03_step_skippable_scene_end_flag_45(StgHdlRec *scene) {
     switch (((StgRec *)scene)->f04) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
-            func_80104AD4(scene);
+            St03_init_scene_camera_and_player_mode(scene);
             ((StgRec *)scene)->f04++;
         }
         break;
