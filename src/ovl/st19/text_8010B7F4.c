@@ -2140,6 +2140,7 @@ void func_8010EB10(StgRec *r) {
     if (!(a->f0B & 0xF)) {
         n = (StgFx *)func_80031618();
         n->kind = 3;
+        /* a->f0C re-read at each use: a local copy gives 7 differing lines (292 -> 284 B) (formlint) */
         n->f2 = a->f0C;
         n->f3 = a->f3;
         n->f0C = a->f0C;

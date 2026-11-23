@@ -4862,6 +4862,7 @@ void func_80113848(StgRec *rec) {
         n->f3 = a->f3;
         n->f0C = a->f0C;
         n->f0D = 1;
+        /* a->f0C re-read at each use: a local copy gives 7 differing lines (292 -> 284 B) (formlint) */
         n->f0E = a->f0E;
         n->f1C = a->f1C;
         n->f1E = a->f1E;
