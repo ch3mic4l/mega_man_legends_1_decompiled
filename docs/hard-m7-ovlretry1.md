@@ -270,3 +270,24 @@ no fix round of it is open (orchestrator 2026-11-22 03:08). The `stgsingle` nami
 | st0b `Stg_update_multi_part_actor` | 2076 B | 6 lines | stays | no ruling applies; codegen or untyped form at 6 lines |
 | st06 `St06_cutscene_stage_step` | 2296 B | MATCH | stays | D5/D6 pad with no same-overlay sibling (kept by lane3 11-20) |
 | support `Support_draw_weapon_list` | 2920 B | 574 lines | stays | no ruling applies; codegen or untyped form at 574 lines |
+
+## m7-stmatch1 r1 (2026-11-23)
+
+### `Stg_actor_variant_init` st14 and st1d: back to FUNCTIONAL
+
+Both bodies were FAKEMATCH(D7, edited body) with a marker that named only the hit member pointer. Both also load descriptor byte
+0xB into the temp `type_flags` above the independent f1DC / f1D8 / f1DD / sound_latch / fCA stores, with no call between, and store
+it after them (`descriptor_flags = type_flags`): a read moved above independent stores (refused 2026-11-04), not an allowed class.
+Both are FUNCTIONAL again (`#ifdef NON_MATCHING`, functests `st14_Stg_actor_variant_init` / `st1d_Stg_actor_variant_init` kept, PASS
+2520 checks each), with the st09, st0e and st13 copies.
+
+| Function | Size | Form |
+| --- | ---: | --- |
+| st14 `Stg_actor_variant_init` | 408 B | MATCH through the `type_flags` temp (early read, refused 11-04) and the D7 hit pointer |
+| st1d `Stg_actor_variant_init` | 408 B | the same |
+
+Measured, not committed (a question for the orchestrator): the temp-free order, `descriptor_flags = desc[0xB];` written as a plain
+store ahead of the f1DC..fCA stores, is a MATCH for st14 (`tools/diff.py`). The load is a byte read through the descriptor table
+pointer, which cc1 cannot move above the byte stores through `actor` (they may alias), so this reads as the 11-11 Carry Q1 form
+(a store written ahead of independent stores the asm makes first, its load not movable above them). If Q1 covers it, the five
+copies need only the D7 class (the hit pointer across `func_800322A8`).
