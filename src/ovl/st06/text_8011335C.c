@@ -63,7 +63,7 @@ void St06_step_talk_npc_message_13(StgRec *actor) {
 
 extern s32 D_8012BA40[4];
 
-/* State 0 of St06_step_talk_npc_message_13 (also run by func_80113310); St06_talk_npc_14_setup is the same function. */
+/* State 0 of St06_step_talk_npc_message_13 (also run by St06_talk_npc_13_init_mode); St06_talk_npc_14_setup is the same function. */
 /* Initialises the record: ORs 2 into f00, func_8002F9C4(record, NULL), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210,
  * f78 = 0, pos.y = func_80048E6C(record) and f20 = pos.y << 16, f10 = &D_8012540C, f6E, fB0, fB2 and fAC = 0, fAD = 0xFF. */
 void St06_talk_npc_13_setup(StgRec *r) {
