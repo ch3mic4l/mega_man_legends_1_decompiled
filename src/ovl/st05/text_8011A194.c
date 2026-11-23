@@ -6544,7 +6544,7 @@ void func_8001E3F0(s32);
 extern u32 D_801323C0[];
 extern u8 D_801323A0[], D_801323A8[];
 extern u16 D_80132390[];
-void func_80125FBC(StgRec *);
+void Stg_dispatch_f0B_handler(StgRec *);
 void func_80125FF8(StgRec *);
 typedef void St05HitStep(StgRec *);
 /* The actor's coordinate block at +0x88: a flag word, its matrix and the saved position. */
@@ -6575,7 +6575,7 @@ void Stg_hit_spin_step(StgRec *obj) {
     coord = (St05Coord *)((u8 *)obj + 0x88); /* PS1-layout: coordinate block */
     player = (PL_WORK *)D_800B51B0;
     if (obj->f0B != 0 && obj->f03 == 0) {
-        func_80125FBC(obj);
+        Stg_dispatch_f0B_handler(obj);
         func_80125FF8(obj);
     } else {
         hit = *(u32 *)((u8 *)obj + 0xBC); /* PS1-layout: full hit-status word */
@@ -6771,7 +6771,7 @@ s32 Stg_route_point_reached(StgRec *obj) {
 extern u32 D_801323CC[];
 
 /* Runs the handler that the table D_801323CC holds at f0B. */
-void func_80125FBC(StgRec *obj) {
+void Stg_dispatch_f0B_handler(StgRec *obj) {
     PS1_FN(StgFn, D_801323CC[obj->f0B])(obj);
 }
 

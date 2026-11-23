@@ -693,7 +693,7 @@ extern u8 D_801322CD[];
 extern u8 D_801322E4[];
 void func_80125E58(StgRec *arg0);
 extern u32 D_801323CC[];
-void func_80125FBC(StgRec *arg0);
+void Stg_dispatch_f0B_handler(StgRec *arg0);
 extern u32 D_801323E4[];
 void func_80125FF8(StgRec *arg0);
 void func_80126034(StgRec *arg0);
