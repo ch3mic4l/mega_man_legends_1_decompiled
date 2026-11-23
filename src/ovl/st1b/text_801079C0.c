@@ -308,7 +308,7 @@ extern s16 D_80098A72;
 void Stg_walker_appear_at_player(StgRec *obj) {
     PL_WORK *pl;
     StgTail348 *sub;
-    u8 step;
+    u32 step;
     /* NEEDED (formlint plain variants): local n: u8 -> u32: 4 differing lines. local n: u8 -> s32:
      * 4 differing lines.
      */

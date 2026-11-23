@@ -222,7 +222,7 @@ void func_8010DFB8(StgRec *obj) {
         if (obj->state >= 0x11U) {
             /* f09 and f00 are read into locals first so the loads come in the original's order (f09, then f00) */
             u8 n = obj->f09 + 1;
-            u8 fl = obj->f00;
+            u32 fl = obj->f00;
             obj->state = 0;
             obj->f00 = fl & 0xFD;
             obj->f09 = n;
