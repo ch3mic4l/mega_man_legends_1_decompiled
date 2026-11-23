@@ -328,3 +328,7 @@ St06_step_message_3C_turn_cue_a = 0x8010494C; // type:func
 St06_step_message_3C_turn_cue_b = 0x80105840; // type:func
 St06_step_message_3D_actor_cue_a = 0x80104AAC; // type:func
 St06_step_message_3D_actor_cue_b = 0x801059A0; // type:func
+St06_step_linked_actors_state_2_cue_a = 0x801045B4; // type:func
+St06_step_linked_actors_state_2_cue_b = 0x801054A8; // type:func
+St06_step_message_3F_actor_cue_a = 0x80104BFC; // type:func
+St06_step_message_3F_actor_cue_b = 0x80105AF0; // type:func
