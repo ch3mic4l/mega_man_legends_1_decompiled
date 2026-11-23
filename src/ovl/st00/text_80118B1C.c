@@ -489,7 +489,7 @@ void func_8011308C(StgRec *rec);
 void func_801130A8(StgRec *rec);
 void St00_step_object_vertical_jitter(StgRec *rec);
 void func_80113130(StgRec *obj);
-void func_8011316C(StgRec *rec);
+void St00_reset_identity_matrix(StgRec *rec);
 void St00_init_identity_matrix_at_actor_height(StgRec *rec);
 extern u32 D_8011C9FC[]; /* by the actor's signed byte at 0xE: the address of a byte table indexed by the first byte of the linked object */
 void func_801131D8(StgRec *rec);

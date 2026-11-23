@@ -1353,7 +1353,7 @@ void func_80113130(StgRec *obj) {
 }
 
 /* the eight words 6..13 (bytes 0x18..0x37) = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0. */
-void func_8011316C(StgRec *rec) {
+void St00_reset_identity_matrix(StgRec *rec) {
     /* PS1-layout: the words at 0x18..0x34 of the record */
     s32 *w = (s32 *)rec;
     PS1_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);

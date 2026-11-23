@@ -1840,7 +1840,7 @@ void St00_start_anim_2_at_rounded_pos(StgRec *obj) {
 }
 
 /* State step: func_8002FEA4 moves obj by 0x50 along its heading. */
-void func_8010DD04(StgRec *obj) {
+void St00_step_move_forward_50(StgRec *obj) {
     func_8002FEA4((u8 *)obj, 0x50, 0, 0);
 }
 
@@ -2017,7 +2017,7 @@ void func_8010E2E8(StgRec *rec) {
 }
 
 /* State step: advances state once the byte pointed to by f98 equals 0xF. */
-void func_8010E31C(StgRec *obj) {
+void St00_wait_anim_frame_F(StgRec *obj) {
     if (*PS1_P(u8, obj->f98) == 0xF) {
         obj->state++;
     }
@@ -2353,7 +2353,7 @@ void St00_walk_until_frame_12_then_anim_11(StgRec *obj) {
 }
 
 /* State step: func_8002FEA4 moves obj by 0x17 along its heading. */
-void func_8010EE7C(StgRec *obj) {
+void St00_step_move_forward_17(StgRec *obj) {
     func_8002FEA4((u8 *)obj, 0x17, 0, 0);
 }
 

@@ -461,7 +461,7 @@ void Title_spawn_drifting_effect_pair(TitleCtl *scene) {
 }
 
 /* At its counter f10 == 0 the record whose address is in f24 gets f24 = 0xFC380000 and takes f09 = 0xA and state 0. */
-void func_80101764(TitleCtl *c) {
+void St00_cue_child_mode_10(TitleCtl *c) {
     StgRec *rec = (StgRec *)c;
     StgRec *child = PS1_P(StgRec, rec->f24);
 
