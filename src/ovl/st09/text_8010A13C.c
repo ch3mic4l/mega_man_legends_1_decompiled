@@ -1287,24 +1287,22 @@ void func_8010C5F8(StgRec *obj) {
     PS1_FN(StgFn, D_8011E060[obj->state])(obj);
 }
 
-/* State 0 of the kind-0x37 foe's close-range mode (mode 3, table D_8011E060), entered near the player (f80 <= 0x1E847) once the cooldown
- * +0x386 is 0: turns f56 toward the player at the rate f382 (func_80031BEC); when the turn step (s16) is 0, animation 3, fCA bit 1, state 1 and the
- * halfword +0xC8 from byte +0xB of the type descriptor (D_80098844[f02]). */
-void Stg_actor_close_face_player(StgRec *rec) {
+/* step = func_80031BEC (pos, the player's pos, f56, f382); f56 += step, masked 0xFFF; when step (as s16) is 0: fAC = 3, fCA |= 2, func_800322A8 (record, fAC, 0), state = 1, the halfword at +0xC8 = byte +0xB of the record D_80098844[f02] translates to. */
+void func_8010C634(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 step;
     s32 model;
 
-    step = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, rec->f382);
-    rec->f56 = (rec->f56 + step) & 0xFFF;
+    step = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f382);
+    r->f56 = (r->f56 + step) & 0xFFF;
     if ((s16)step == 0) {
-        rec->fAC = 3;
-        rec->fCA = rec->fCA | 2;
-        func_800322A8((u8 *)rec, (u8)rec->fAC /* unsigned reload (lbu) of the s8 field, kept for the match */, 0);
+        r->fAC = 3;
+        r->fCA = r->fCA | 2;
+        func_800322A8((u8 *)r, (u8)r->fAC /* unsigned reload (lbu) of the s8 field, kept for the match */, 0);
         /* the descriptor byte is read before the state store, kept for the match */
-        model = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xB]; /* PS1-layout: model byte at descriptor +0xB */
-        rec->state = 1;
-        *(s16 *)((u8 *)rec + 0xC8) = model; /* PS1-layout */
+        model = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xB]; /* PS1-layout: model byte at descriptor +0xB */
+        r->state = 1;
+        *(s16 *)((u8 *)r + 0xC8) = model; /* PS1-layout */
     }
 }
 
