@@ -1742,7 +1742,7 @@ void func_8011FB90(StgRec *rec) {
 }
 
 /* Calls func_800318D8(rec) when f0C is 0. */
-void func_8011FC74(StgRec *record) {
+void Stg_spark_emitter_release_when_idle(StgRec *record) {
     if (record->f0C == 0) {
         func_800318D8((u8 *)record);
     }

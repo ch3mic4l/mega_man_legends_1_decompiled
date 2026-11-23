@@ -1942,10 +1942,10 @@ void func_80116DD0(StgRec *record) {
     func_80032488(record);
 }
 
-/* Calls func_80116E50 when state == 0, else Stg_actor_chase_player. */
+/* Calls Stg_actor_chase_lead_in when state == 0, else Stg_actor_chase_player. */
 void func_80116E10(StgRec *record) {
     if (record->state == 0) {
-        func_80116E50(record);
+        Stg_actor_chase_lead_in(record);
     } else {
         Stg_actor_chase_player(record);
     }
@@ -1953,7 +1953,7 @@ void func_80116E10(StgRec *record) {
 
 /* When fA7 != 0: func_800322A8(rec, 2, 0) and state++, then return. Otherwise func_80032488(rec),
  * then func_8002FEA4(rec, f44, f46, f48). */
-void func_80116E50(StgRec *record) {
+void Stg_actor_chase_lead_in(StgRec *record) {
     if (record->fA7 != 0) {
         func_800322A8((u8 *)record, 2, 0);
         record->state += 1;
@@ -1963,9 +1963,9 @@ void func_80116E50(StgRec *record) {
     func_8002FEA4((u8 *)record, (s32) record->f44, (s32) record->f46, (s32) record->f48);
 }
 
-/* State 1 of a stage actor (state 0 func_80116E50 waits for fA7): turns toward the player and tests it against
+/* State 1 of a stage actor (state 0 Stg_actor_chase_lead_in waits for fA7): turns toward the player and tests it against
  * a bearing window (func_80031DCC). The attack cooldown tail f36 counts down while non-zero; only at tail->f36 == 0,
- * after 0x1E frames with f06 mask 0x80, within 0x9C400 and in the window, it attacks at random (func_80117820 or func_80117868);
+ * after 0x1E frames with f06 mask 0x80, within 0x9C400 and in the window, it attacks at random (Stg_actor_start_spark_attack or Stg_actor_start_charge);
  * else counts the +0x4E0 tail's timers, picks turn animation 2, 7 or 8 (func_801176FC) by f56 against
  * f5E and moves (func_8002FEA4), sound 0x1B8 when fA4 is 2. */
 void Stg_actor_chase_player(StgRec *rec) {
@@ -1998,10 +1998,10 @@ void Stg_actor_chase_player(StgRec *rec) {
         tail->f36 = action_wait - 1;
     } else if ((tail->f38 >= 0x1EU) && ((u32)rec->f80 <= 0x9C400U) && (in_window != 0)) {
         if ((rand() & 0xF) < 7) {
-            func_80117820(rec);
+            Stg_actor_start_spark_attack(rec);
             return;
         }
-        func_80117868(rec);
+        Stg_actor_start_charge(rec);
         return;
     }
     step_wait = tail->f34 - 1;
@@ -2035,7 +2035,7 @@ void Stg_actor_chase_player(StgRec *rec) {
 }
 
 /* f56 = (f56 + func_80031BEC(pos, D_800B51C4, f56, 0x40)) & 0xFFF. When the word at +0x10 of f4E0
- * is nonzero and f06 has mask 0x80: func_80117820 and return if rand() & 1, else func_801177AC,
+ * is nonzero and f06 has mask 0x80: Stg_actor_start_spark_attack and return if rand() & 1, else func_801177AC,
  * func_8002FEA4(rec, f44, f46, f48) and return. Otherwise: func_80032488, func_8002FEA4(...), and
  * func_8001A050(0x1B7, pos) when fA4 is 5 or 0x13. */
 void func_801170E0(StgRec *rec) {
@@ -2045,7 +2045,7 @@ void func_801170E0(StgRec *rec) {
     rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)((u8 *)rec + 0x14), (SVECTOR *)D_800B51C4, rec->f56, 0x40)) & 0xFFF); /* PS1-layout */
     if ((*(u32 *)&rec->f4E0[0x10] != 0) && (rec->f06 & 0x80)) {
         if (rand() & 1) {
-            func_80117820(rec);
+            Stg_actor_start_spark_attack(rec);
             return;
         }
         func_801177AC((u8 *)rec);
@@ -2280,7 +2280,7 @@ void func_801177CC(StgRec *record) {
 }
 
 /* func_800322A8(rec, 6, 0); f44 = 0; f46 = 0; f4E = 0; f09 = 4; state = 0. */
-void func_80117820(StgRec *record) {
+void Stg_actor_start_spark_attack(StgRec *record) {
     func_800322A8((u8 *)record, 6, 0);
     record->f44 = 0;
     record->f46 = 0;
@@ -2292,7 +2292,7 @@ void func_80117820(StgRec *record) {
 /* func_800322A8(rec, 9, 0); the halfword at +0x516 = 0x3C; f44 = 0x400; f46 = 0; f4E = 0; the word
  * at +0x510 = byte +0xA of the f02 table record (D_8009884C) | 0x01000000; func_8001A050(0x1B9,
  * pos); f09 = 5; state = 0. */
-void func_80117868(StgRec *r) {
+void Stg_actor_start_charge(StgRec *r) {
     s32 flags;
 
     func_800322A8((u8 *)r, 9, 0);
