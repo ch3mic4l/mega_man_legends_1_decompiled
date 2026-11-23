@@ -1729,9 +1729,8 @@ void func_8010D2FC(u8 *rec) {
     rec[0x66] = 0x10;
 }
 
-/* State 2 of the foe's reaction mode (mode 8, table D_8011E088): starts a run: animation 2, state 3, f44 = 0x1E0, turn rate f382 = 0x10,
- * the tint time f387 = 0xF and the colour bytes +0x64..+0x66 = 0x10. */
-void Stg_actor_reaction_run_start(u8 *h) {
+/* fAC = 2, func_800322A8 (record, 2, 0), state = 3, f44 = 0x1E0, f382 = 0x10, f387 = 0xF, the bytes at +0x64..+0x66 = 0x10. */
+void func_8010D33C(u8 *h) {
     StgRec *rec = (StgRec *)h; /* the table passes the record as u8 * */
     rec->fAC = 2;
     func_800322A8((u8 *)rec, 2, 0);
