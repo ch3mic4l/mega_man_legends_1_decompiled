@@ -1268,7 +1268,8 @@ void func_80102568(StgRec *obj) {
         } else {
             obj->f56 = r;
         }
-        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0); /* one halfword store over state and f0B (the two byte stores change eight listing lines and the size) */
+        /* Matching form: one halfword clear over state and f0B (the two byte stores change eight listing lines and the size). */
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B; D16 deferred (m7-d16sweep5fix r1): case 0 rewrites f0B before any read or call, so no fixture can tell the pair macro from a state-only store */
         /* fall through */
     case 0:
         obj->fAC = 4;

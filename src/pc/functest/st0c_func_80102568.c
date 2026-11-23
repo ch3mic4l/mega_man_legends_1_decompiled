@@ -1,16 +1,16 @@
 /* DATA-OK: synthetic actor images and callee results. m7-d16sweep5 r1: st0c func_80102568 (the same handler as st10 Stg_hopper_bounce_drop; this test is a copy of st10_Stg_hopper_bounce_drop.c), the path through
  * its D16 site. ASM (state 4 with mask 0x20000000 of the word +0x35C set): turn f56 by func_80031F84(&pos, +0x364,
  * f56, 0) (r & 0xFFFF0000: (r + 0x800) & 0xFFF, else r), store the halfword +0xA = 0 (state and f0B: the D16 site,
- * now STG_SET_BYTE_PAIR), then the case 0 entry: fAC 4, f44 -0x100, f46 0x300, f0B 0, f110 7, state++, +0x350 and
+ * kept as the cast store: m7-d16sweep5fix r1 deferred it), then the case 0 entry: fAC 4, f44 -0x100, f46 0x300, f0B 0, f110 7, state++, +0x350 and
  * +0x34C 0, sub flags (| 0x20) & 0xFFB3, f44 0x100, f46 -0x300, f4E 0x80, func_8001A050(0xA2, &pos); cases 1/2:
  * func_8002FEA4(rec, f44, f46, 0), f46 += f4E, func_8004B414(rec); hit mask 0xF00 turns f56 by 0x800; mask 0x1000
  * (sub flag 0x40 clear) sets 0x40 and, with 0x80 set and +0x37C < 3, +0x37C++ and func_80047228(rec, &pos, 1), then
  * 0x80; then sound 0xDA, f44 0x60, f46 -0x200, state++. Always f15E = 0x190C. The test plans every call with the
- * whole record image (+0..+0x37F) at that call and the final image, so the state the macro stores (0, then ++)
+ * whole record image (+0..+0x37F) at that call and the final image, so the state the store clears (0, then ++)
  * is checked against the 4 the record held. Negative controls: models where the state is not cleared (state 5 or
  * 6 at the end) or where the store also clears +0x8/+0x9 (a word store) must each differ from the C's image.
- * f0B: the case 0 entry stores 0 there again, so the macro's own f0B store is not observable on this path. The record
- * window is saved and put back. */
+ * f0B: the case 0 entry stores 0 there again before any read or call, so the store's own f0B byte is not observable
+ * on this path (why the site stays the cast store, not STG_SET_BYTE_PAIR). The record window is saved and put back. */
 #include "functest.h"
 #include "wraps.h"
 #include "common.h"
