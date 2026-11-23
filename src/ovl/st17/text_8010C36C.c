@@ -2539,10 +2539,10 @@ void Stg_sprite_drop_step(StgRec *r) {
     }
 }
 
-void func_80110C0C(StgRec *arg0, StgFx *arg1);
+void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void func_80110C4C(StgRec *arg0, StgFx *arg1);
 
-/* Allocates a record with func_80031618; when it is non-NULL calls func_80110C0C(rec, fx) if the
+/* Allocates a record with func_80031618; when it is non-NULL calls Stg_sprite_drop_set_end_fx_kind7(rec, fx) if the
  * mask 0x01 of f0F is set, else func_80110C4C(rec, fx). Sets f00 = 0 in every case, then calls
  * func_800318D8 on the record.
  * Slot 2 of the sprite drop's state table (by f08) D_8011C104. */
@@ -2553,7 +2553,7 @@ void Stg_sprite_drop_end(StgRec *obj) {
     if (fx != NULL) {
         /* f00 = 0 is stored in each arm (a shared store after the if compiles differently) */
         if (obj->f0F & 1) {
-            func_80110C0C(obj, fx);
+            Stg_sprite_drop_set_end_fx_kind7(obj, fx);
             obj->f00 = 0;
         } else {
             func_80110C4C(obj, fx);
@@ -2566,7 +2566,7 @@ void Stg_sprite_drop_end(StgRec *obj) {
 }
 
 /* Sets fx's kind = 7, f2 = 0x80, f3 = 0x42 and f38 = obj's pos. */
-void func_80110C0C(StgRec *obj, StgFx *fx) {
+void Stg_sprite_drop_set_end_fx_kind7(StgRec *obj, StgFx *fx) {
     fx->kind = 7;
     fx->f2 = 0x80;
     fx->f3 = 0x42;

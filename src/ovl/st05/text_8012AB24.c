@@ -646,7 +646,7 @@ extern u8 D_80131CB4[];
 extern u8 D_80131CBC[];
 extern u32 D_80131CDC[];
 void Stg_sprite_drop_run(ObjHdr *arg0);
-void func_801209F8(StgRec *arg0, StgFx *arg1);
+void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void func_80120A38(StgRec *arg0, StgFx *arg1);
 extern u32 D_80132124[];
 void func_80120A68(ObjHdr *arg0);

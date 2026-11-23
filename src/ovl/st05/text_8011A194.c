@@ -4034,10 +4034,10 @@ void Stg_sprite_drop_step(StgRec *rec) {
     }
 }
 
-void func_801209F8(StgRec *arg0, StgFx *arg1);
+void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void func_80120A38(StgRec *arg0, StgFx *arg1);
 
-/* The end of a stage object: takes an effect record from the pool of func_80031618 and, when there is one, fills it from the object's position (func_801209F8, kind 7, when
+/* The end of a stage object: takes an effect record from the pool of func_80031618 and, when there is one, fills it from the object's position (Stg_sprite_drop_set_end_fx_kind7, kind 7, when
  * bit 0 of the flag byte f0F is set, else func_80120A38, kind 3); then clears the object's f00 and frees it with func_800318D8.
  * Slot 2 of the sprite drop's state table (by f08) D_80131CDC. */
 void Stg_sprite_drop_end(StgRec *obj) {
@@ -4046,7 +4046,7 @@ void Stg_sprite_drop_end(StgRec *obj) {
     fx = (StgFx *)func_80031618();
     if (fx != 0) {
         if (obj->f0F & 1) {
-            func_801209F8(obj, fx);
+            Stg_sprite_drop_set_end_fx_kind7(obj, fx);
         } else {
             func_80120A38(obj, fx);
         }
@@ -4056,7 +4056,7 @@ void Stg_sprite_drop_end(StgRec *obj) {
 }
 
 /* Fills the effect record fx (kind 7, f2 0x80, f3 0x42) and copies the position of obj into its f38. */
-void func_801209F8(StgRec *obj, StgFx *fx) {
+void Stg_sprite_drop_set_end_fx_kind7(StgRec *obj, StgFx *fx) {
     fx->kind = 7;
     fx->f2 = 0x80;
     fx->f3 = 0x42;
