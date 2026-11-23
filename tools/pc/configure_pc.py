@@ -413,7 +413,7 @@ FUNCTEST_GEN_WRAPS = ["func_80033500", "func_800177CC", "func_8005D7C0", "Stage_
                       "DrawOTag",
                       "ClearOTagR",
                       "pc_hook_idle",
-                      "__real_st14__func_8010F888",
+                      "__real_st14__St14_boss_enter_state_1",
                       "func_8005D4E8"]
 # the callees of Contact_test_object that its test replaces by recording doubles (src/pc/functest/Contact_test_object.c; own hooks in wraps.c, NULL in every other test): the asm helpers of
 # game_800485E4.c except Contact_carry_position and Contact_push_out, which are C in Contact_test_object's own translation unit (since m7-card-t9n and m7-card-t9o: FUNCTEST_DOUBLES entries above; the others are cross-object references: the stubs are defined elsewhere), func_800301A8 (game_8001F23C.c) and the library's RotMatrixYXZ
@@ -565,9 +565,9 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                     "Stg_update_multi_part_actor",
                                     # st03_Stg_near_mode2_pick.c: func_80107F78's speed/walk/idle helpers, recorded in call order
                                     "Stg_near_move_speed", "Stg_near_walk_anim", "func_80109B68"]),
-                        ("st14", ["Stg_integrate_clamped_velocity", "Stg_throwable_hit_bounce", "func_801108A0", "Stg_turn_offset_by_heading", "func_8011130C", "func_8010E5DC", "func_8010F888", "St14_queue_near_object_joint", "func_8010E594", "Stg_actor_variant_step", "func_80103B10", "Stg_interactive_object_setup", "func_80108B70", "Stg_take_hit_stun_threshold", "Stg_ground_check_flags", "func_8010BC50",
+                        ("st14", ["Stg_integrate_clamped_velocity", "Stg_throwable_hit_bounce", "func_801108A0", "Stg_turn_offset_by_heading", "func_8011130C", "func_8010E5DC", "St14_boss_enter_state_1", "St14_queue_near_object_joint", "func_8010E594", "Stg_actor_variant_step", "func_80103B10", "Stg_interactive_object_setup", "func_80108B70", "Stg_take_hit_stun_threshold", "Stg_ground_check_flags", "func_8010BC50",
                                   "St14_boss_test_hit_and_enter_state_4_or_5",
-                                  "func_8010F900",
+                                  "St14_boss_enter_state_6",
                                   "func_8010F8E4",
                                   "func_8010F8B8",
                                   "St14_boss_apply_hits",

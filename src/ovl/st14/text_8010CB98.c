@@ -21,7 +21,7 @@
 #include "stage_id.h"
 s32 func_8003648C(void *, u8 *);
 void func_80109E1C(StgRec *arg0);
-void func_8010F888(StgRec *arg0);
+void St14_boss_enter_state_1(StgRec *arg0);
 void func_800319F4(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
@@ -1443,16 +1443,16 @@ void func_8010EFF8(StgRec *rec) {
     }
 }
 
-/* Calls func_8010F888(rec). */
+/* Calls St14_boss_enter_state_1(rec). */
 void func_8010F0F0(StgRec *rec) {
-    func_8010F888(rec);
+    St14_boss_enter_state_1(rec);
 }
 
 #include "distbyte.h"
 s32 St14_boss_test_hit_and_enter_state_4_or_5(StgRec *arg0);
 void func_8010F8B8(StgRec *arg0);
 void func_8010F8E4(StgRec *arg0);
-void func_8010F900(StgRec *arg0);
+void St14_boss_enter_state_6(StgRec *arg0);
 
 /* Turns the boss toward the player after the hit check.
  * Distance and cooldowns select another action. Two animation frames cue the effect and sound. */
@@ -1468,7 +1468,7 @@ void St14_boss_step_close_turn(StgRec *rec) {
     if (St14_boss_test_hit_and_enter_state_4_or_5(rec) == 0) {
         rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x10)) & 0xFFF;
         if ((u32)sub->distance >= 0x600) {
-            func_8010F900(rec);
+            St14_boss_enter_state_6(rec);
             return;
         }
         n = rec->f56A;
@@ -1514,7 +1514,7 @@ void St14_boss_step_charge(StgRec *rec) {
 
     pl = (PL_WORK *)D_800B51B0;
     if (rec->fA7 != 0) {
-        func_8010F888(rec);
+        St14_boss_enter_state_1(rec);
         return;
     }
     if (rec->fA4 == 0x12) {
@@ -1557,15 +1557,15 @@ void Stg_step_boss_turn_and_sound_cue(StgRec *boss) {
         }
         if (boss->fA7 != 0) {
             ((St14BossRec *)boss)->work.draw[5] = 0;
-            func_8010F888(boss);
+            St14_boss_enter_state_1(boss);
         }
     }
 }
 
-/* When fA7 != 0: func_8010F888(rec). */
-void func_8010F4C4(StgRec *rec) {
+/* When fA7 != 0: St14_boss_enter_state_1(rec). */
+void St14_boss_state_4_return_on_fA7(StgRec *rec) {
     if (rec->fA7 != 0) {
-        func_8010F888(rec);
+        St14_boss_enter_state_1(rec);
     }
 }
 
@@ -1604,12 +1604,12 @@ void func_8010F5AC(StgRec *obj) {
     PS1_FN(StgFn, D_80115E10[obj->state])(obj);
 }
 
-void func_8010F9AC(StgRec *r);
+void St14_boss_turn_to_target_pos(StgRec *r);
 
 /* Faces the target and waits for the current clip to finish.
  * Selects clip 7, starts the jump, and advances the phase. */
 void St14_boss_start_jump(StgRec *boss) {
-    func_8010F9AC(boss);
+    St14_boss_turn_to_target_pos(boss);
     if (boss->fA7 != 0) {
         boss->fAC = 7;
         boss->f44 = 0x300;
@@ -1624,7 +1624,7 @@ void St14_boss_start_jump(StgRec *boss) {
 /* Turns and advances the jump motion each tick.
  * Selects clip 8 and advances when the current clip finishes. */
 void St14_boss_step_jump_to_clip_08(StgRec *boss) {
-    func_8010F9AC(boss);
+    St14_boss_turn_to_target_pos(boss);
     func_8002FEA4((u8 *)boss, boss->f44, boss->f46, boss->f48);
     boss->f46 = (u16) boss->f46 + (u16) boss->f4E;
     if (boss->fA7 != 0) {
@@ -1639,7 +1639,7 @@ void St14_boss_step_jump_to_clip_08(StgRec *boss) {
 void St14_boss_step_landing_and_spawn_gate(StgRec *boss) {
     StgFx *gate;
 
-    func_8010F9AC(boss);
+    St14_boss_turn_to_target_pos(boss);
     if (*(s8 *)&boss->f74 == 0) {
         boss->fAC = 9;
         ((St14BossRec *)boss)->work.gate = 0;
@@ -1686,12 +1686,12 @@ void Stg_countdown_gate_step(StgRec *rec) {
         countdown->timer = countdown->timer - 1;
     }
     if (*PS1_P(s8, countdown->gate) /* PS1-layout */ == 0 && rec->fA7 != 0) {
-        func_8010F888(rec);
+        St14_boss_enter_state_1(rec);
     }
 }
 
 /* Sets fAC = 1, f44 = 0x68, f46 = 0, f4E = 0, f568 = 0x72, f570 = 0, f09 = 1, state = 0. */
-void func_8010F888(StgRec *rec) {
+void St14_boss_enter_state_1(StgRec *rec) {
     rec->fAC = 1;
     rec->f44 = 0x68;
     rec->f46 = 0;
@@ -1724,7 +1724,7 @@ void func_8010F8E4(StgRec *rec) {
 }
 
 /* Sets fAC = 6, f570 = 1, f48, f46, f44, f50, f4E and f4C = 0, f09 = 6, state = 0. */
-void func_8010F900(StgRec *rec) {
+void St14_boss_enter_state_6(StgRec *rec) {
     rec->fAC = 6;
     rec->f570 = 1;
     rec->f48 = 0;
@@ -1767,7 +1767,7 @@ s32 St14_boss_test_hit_and_enter_state_4_or_5(StgRec *rec) {
 s32 func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s32 lim);
 
 /* turn = func_80031BEC(&pos, the position at +0x4E4, f56, 0x80); f56 = (f56 + turn) & 0xFFF. */
-void func_8010F9AC(StgRec *r) {
+void St14_boss_turn_to_target_pos(StgRec *r) {
     s32 turn;
 
     turn = func_80031BEC((SVECTOR *)((u8 *)r + 0x14) /* PS1-layout */, &((St14BossRec *)r)->work.target_pos, r->f56, 0x80);
@@ -3497,7 +3497,7 @@ s32 St14_test_message_cell_set_flag_6E(StgRec *actor) {
 
 /* Returns 1 when St14_test_message_cell_box(rec, &D_80116224[f0C * 5]) != 0 and Sce_flag_test(0x521) == 0;
  * otherwise 0. */
-s32 func_8011323C(StgRec *rec) {
+s32 St14_test_message_cell_flag_521_clear(StgRec *rec) {
     if (St14_test_message_cell_box(rec, &D_80116224[rec->f0C * 5]) != 0) {
         if (Sce_flag_test(0x521) == 0) {
             return 1;

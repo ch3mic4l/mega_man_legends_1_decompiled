@@ -2878,12 +2878,12 @@ void st14__func_801108A0(StgRec *a, StgFx *b) { if (ft_hook_fm4) ft_hook_fm4(FTG
 
 /* st14_St14_boss_step_close_turn.c: the guard and its three early-exit handlers. */
 FTG_DR(FTG_ST14_F934, st14__St14_boss_test_hit_and_enter_state_4_or_5, (StgRec *a), (a), a, 0, 0)
-FTG_D(FTG_ST14_F900, st14__func_8010F900, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST14_F900, st14__St14_boss_enter_state_6, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST14_F8E4, st14__func_8010F8E4, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST14_F8B8, st14__func_8010F8B8, (StgRec *a), (a), a, 0, 0)
 
 /* The existing countdown fixture privately doubles F888 and forwards here when inactive. */
-FTG_V(FTG_ST14_F888_FORWARD, __real_st14__func_8010F888, (StgRec *a), (a), a, 0, 0)
+FTG_V(FTG_ST14_F888_FORWARD, __real_st14__St14_boss_enter_state_1, (StgRec *a), (a), a, 0, 0)
 
 /* st14_func_8010EB70.c: its damage, height and six-row update calls. */
 FTG_D(FTG_ST14_ED0C, st14__St14_boss_apply_hits, (StgRec *a), (a), a, 0, 0)
