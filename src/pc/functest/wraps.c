@@ -3090,10 +3090,10 @@ void st1a__Stg_foe_step_combat_actor(StgRec *a) {
     else __real_st1a__Stg_foe_step_combat_actor(a);
 }
 typedef struct ActAnimColor ActAnimColor;
-void __real_func_80033500(ActAnimColor *a);
-void __wrap_func_80033500(ActAnimColor *a) {
+void __real_Actor_reset_24_joint_scales(ActAnimColor *a);
+void __wrap_Actor_reset_24_joint_scales(ActAnimColor *a) {
     if (ft_st1a_ftcov1k_wrap && ft_gen_hook) ft_gen_hook(FTG_K_33500, FTG_ARG(a), 0, 0);
-    else __real_func_80033500(a);
+    else __real_Actor_reset_24_joint_scales(a);
 }
 void __real_Memory_range_zero(void *a, void *b);
 void __wrap_Memory_range_zero(void *a, void *b) {
