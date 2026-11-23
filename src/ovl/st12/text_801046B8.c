@@ -459,9 +459,9 @@ s32 func_8004B414(u8 *);
 /* func_8002FEA4(&f00, f44, f46, 0). When Map_test_point_outside(&pos) is non-zero: func_80031824(&f00) and return 1. Otherwise *out = func_8004B414(obj) and return 0.
  * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
 s32 Stg_npc_move_or_free(StgRec *obj, u32 *out) {
-    func_8002FEA4(&obj->f00, (s32) obj->f44, (s32) obj->f46, 0);
+    func_8002FEA4((u8 *)obj, (s32) obj->f44, (s32) obj->f46, 0);
     if (Map_test_point_outside(&obj->pos) != 0) {
-        func_80031824(&obj->f00);
+        func_80031824((u8 *)obj);
         return 1;
     }
     *out = func_8004B414((u8 *) obj);
