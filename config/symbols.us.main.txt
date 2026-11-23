@@ -1064,3 +1064,5 @@ Camera_scene_reset = 0x80038648; // type:func
 Map_clip_diamond = 0x8004EF90; // type:func
 Map_clip_wall_right_top = 0x8004E490; // type:func
 Map_clip_wall_right_bottom = 0x8004EA10; // type:func
+Start_buster_bar_draw = 0x80061C50; // type:func
+Start_reset_player_if_changed = 0x80060DB8; // type:func

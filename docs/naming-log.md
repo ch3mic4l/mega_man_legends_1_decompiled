@@ -9590,3 +9590,5 @@ functest, `tools/pc/configure_pc.py` and symbol row; historical claim rows and h
   `func_80038648` -> `Camera_scene_reset` (proposal pass m7-fnname5 r1).
 - `src/main/game_800485E4.c`: `func_8004EF90` -> `Map_clip_diamond`, `func_8004E490` -> `Map_clip_wall_right_top`,
   `func_8004EA10` -> `Map_clip_wall_right_bottom` (proposal pass m7-fnname5 r1).
+- `src/main/game_8005ECE0.c`: `func_80061C50` -> `Start_buster_bar_draw`, `func_80060DB8` -> `Start_reset_player_if_changed`
+  (proposal pass m7-fnname5 r1).
