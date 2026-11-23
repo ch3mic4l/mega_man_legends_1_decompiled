@@ -10240,3 +10240,9 @@ body's stores; `_ids` for several stores, `_entry_sound_id` for one entry, `_sou
   bytes from +0x71 of the running thread's slot. The fields stay unnamed (nothing reads them in C yet), so the name says
   where, not what. It has no caller in main, LOGO or the overlays. The proposal's layout hold is answered by the
   `ThreadSlotClear` view (`PS1_LAYOUT`, one byte longer than `ThreadSlot`, documented as such).
+
+### `game_80064060.c`: the card probe twin
+
+- `func_80064BB4` -> `Card_probe_event`: the same `_card_info` and software-event wait as `Card_probe`, with the new-card
+  event kept as 2 instead of merged into 1. Nothing calls it. (Renamed first to `Card_poll_info` in the working tree and
+  changed before the commit to sit beside `Card_probe`.)

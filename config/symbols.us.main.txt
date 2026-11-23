@@ -1132,3 +1132,4 @@ Screen_fx_clear_slots = 0x80063EF0; // type:func
 Stage_reset_tagged_counter = 0x8003BD0C; // type:func
 Stage_count_tagged_records = 0x8003BDC0; // type:func
 Thread_clear_slot_tail = 0x8001319C; // type:func
+Card_probe_event = 0x80064BB4; // type:func

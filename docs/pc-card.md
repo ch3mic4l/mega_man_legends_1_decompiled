@@ -20,7 +20,7 @@ M7 task 19, part 1 (`.team/m7-design-r1-report.md` B.2/B.3, C.2, task 19, R-B1):
 |---|---|---|---|
 | `InitCARD(1)` / `StartCARD` / `_bu_init` | `0x8007FC88`→`InitCARD2` `0x8007FD40`, `0x8007FCE0`→`StartCARD2` `0x8007FD50`, `0x8007FC00` | `Card_init` (boot, C) only | no |
 | `StopCARD` / `_ExitCard` | `0x8007FD18` / `0x8007FD70` | none | - |
-| `_card_info(chan)` | `0x8007FC10` | `Card_ready_check`, `Card_probe`, `func_80064BB4` | yes |
+| `_card_info(chan)` | `0x8007FC10` | `Card_ready_check`, `Card_probe`, `Card_probe_event` | yes |
 | `_card_load(chan)` | `0x8007FC20` | `Card_ready_check` | yes |
 | `_card_clear(chan)` | `0x8007FC50` (56 bytes: `_new_card`, then `_card_write(chan, 63, 0)`) | `Card_ready_check` | yes |
 | `_card_write(chan, sector, buf)`, `_new_card` | `0x8007FC30`, `0x8007FC40` | `func_80064FF0` (and inside `_card_clear`) | yes |
@@ -30,7 +30,7 @@ M7 task 19, part 1 (`.team/m7-design-r1-report.md` B.2/B.3, C.2, task 19, R-B1):
 | `TestEvent` | `0x8007FEF0` | 16 sites in `Card_wait_sw_event`, `Card_wait_hw_event`, `Card_flush_sw_events`, `Card_flush_hw_events` (+2 in libspu's `SpuIsTransferCompleted`) | yes (the polling loops) |
 | `DeliverEvent` | `0x8007FEC0` | library only | - |
 
-`lseek`, `erase`, `delete`, `rename`, `_card_read` and `_card_status`/`_card_wait` are not in the EXE. The card layer is `Card_init` (C, 384 bytes, FUNCTIONAL/MATCHING) and, all still asm, `Card_wait_sw_event` 104, `Card_wait_hw_event` 104, `Card_flush_sw_events` 72, `Card_flush_hw_events` 72, `func_80064A7C` 228, `Card_probe` 84, `func_80064BB4` 84, `func_80064C08` 176, `Save_header_build` 188, `Card_file_write` 304, `Card_file_read` 232, `Card_format` 100, `func_80064FF0` 116, `Save_image_build` 800 bytes (14 functions, 2,664 bytes, plus the dispatcher `Screen_fx_step`, C). The card screens are the state machine `func_800665FC` (asm, dispatching through the 11-entry table at `0x8008FD10`, state byte `0x800A8914`), reached from `func_800164B4` (C, game state 6), `Title_continue_step` (asm) and the SUPPORT overlay's `func_801DB8F8`. In the boot-to-first-stage coverage run only `Card_init` and `Screen_fx_step` are entered, so **no card function is on the stage path**.
+`lseek`, `erase`, `delete`, `rename`, `_card_read` and `_card_status`/`_card_wait` are not in the EXE. The card layer is `Card_init` (C, 384 bytes, FUNCTIONAL/MATCHING) and, all still asm, `Card_wait_sw_event` 104, `Card_wait_hw_event` 104, `Card_flush_sw_events` 72, `Card_flush_hw_events` 72, `func_80064A7C` 228, `Card_probe` 84, `Card_probe_event` 84, `func_80064C08` 176, `Save_header_build` 188, `Card_file_write` 304, `Card_file_read` 232, `Card_format` 100, `func_80064FF0` 116, `Save_image_build` 800 bytes (14 functions, 2,664 bytes, plus the dispatcher `Screen_fx_step`, C). The card screens are the state machine `func_800665FC` (asm, dispatching through the 11-entry table at `0x8008FD10`, state byte `0x800A8914`), reached from `func_800164B4` (C, game state 6), `Title_continue_step` (asm) and the SUPPORT overlay's `func_801DB8F8`. In the boot-to-first-stage coverage run only `Card_init` and `Screen_fx_step` are entered, so **no card function is on the stage path**.
 
 ### The tool
 
@@ -304,7 +304,7 @@ The flag finding still agrees with T1's (`newcard`: `_bu_init` clears the flag).
 
 ### T7: card layer in C (task m7-card-t7 r1: Group A of `src/main/game_80064060.c`, `src/pc/functest/{cardfix.[ch],card_layer.c,func_80064A7C.c,func_80064C08.c}`)
 
-The game's own card code over the HLE. Group A is the eleven functions between the event helpers and the save/load/format front ends (`func_80064BB4` and `func_80064FF0` stay asm: they are not on any path the layer's callers take, and the claim says so). The boot function `Card_init` was C already.
+The game's own card code over the HLE. Group A is the eleven functions between the event helpers and the save/load/format front ends (`Card_probe_event` and `func_80064FF0` stay asm: they are not on any path the layer's callers take, and the claim says so). The boot function `Card_init` was C already.
 
 **Tiers.**
 
