@@ -9503,3 +9503,8 @@ rows could not be edited: this table records each applied name, with the proposa
 | `st17 0x80103014` | `St17_init_timed_model_animation` | func | m7-stgsingle26 r1 (docs/naming.md:7291) |
 | `st17 0x80111A7C` | `St17_run_kind_07_drift_state` | func | m7-stgsingle24 r1 (docs/naming.md:7251) |
 | `st17 0x8010C6A0` | `St17_group_12_dispatch_f03_variant` | func | m7-stgsingle24 r1 (docs/naming.md:7252) |
+| `st18 0x801010FC` | `Stg_step_slot5_actor_and_brightness` | func | m7-stgsingle3 r1 (docs/naming.md:4697) |
+| `st18 0x80100318` | `Stg_step_rising_type_0E_effect` | func | m7-stgsingle3 r1 (docs/naming.md:4698) |
+| `st18 0x801005E8` | `St18_emit_type_0E_child_every_5_ticks` | func | m7-stgsingle22 r1 (docs/naming.md:7060) |
+| `st18 0x801019CC` | `St18_init_object_and_set_y_neg_190` | func | m7-stgsingle26 r1 (docs/naming.md:7310) |
+| `st18 0x801005D0` | `St18_begin_type_0E_emission` | func | m7-stgsingle22 r1 (docs/naming.md:7059) |
