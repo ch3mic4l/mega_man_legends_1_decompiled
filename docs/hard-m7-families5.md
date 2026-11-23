@@ -29,7 +29,7 @@ same readable body as `st13`, `st14` and `st09:func_8011A09C` with their own tab
 the nibbles of the kind byte swapped, the z position from the tile's y; (st1a): the offset table's z entry one halfword off, the counter `D_800C1B8E` not bumped, the x bound inclusive, one object instead of two.
 `st1a:func_80125840` (the 756 B GTE step the brief names for stage 26) is not the stop any more: it is MATCHING on this tree since m7-families1 (`docs/hard-m7-families3.md`); the sweep logs of 74/75 were taken before that merge.
 
-Stages 14 and 26 after the two commits (same command): stage 14 stops at `st0e:func_80109094` (248 B, ASM, in no family: `tools/families.py` lists no copy), stage 26 at `st1a:func_8012748C` (144 B, ASM, in no family).
+Stages 14 and 26 after the two commits (same command): stage 14 stops at `st0e:func_80109094` (248 B, ASM, in no family: `tools/families.py` lists no copy), stage 26 at `st1a:MainGate_spawn_companion_kind_36` (144 B, ASM, in no family).
 
 ### 3. The 1,216 B stage-record watch (the 7-member family): the three ASM copies FUNCTIONAL
 
