@@ -277,8 +277,8 @@ static void pack_fields(u8 *data /* 0x80 bytes */, const u32 *f /* 75 */) {
 }
 
 static void put16le(u8 *p, u32 v) {
-    p[0] = (u8)v;
-    p[1] = (u8)(v >> 8);
+    p[0] = (u8)v; /* PS1-layout */
+    p[1] = (u8)(v >> 8); /* PS1-layout */
 }
 
 static u32 sx12(u32 v) {
@@ -315,9 +315,9 @@ static void run_case(const u32 *fields, u32 idxa, u32 idxb, int hand_junk) {
         ps1ram[DB_OFF + i] = (u8)rng();
     /* the selected block: the encoded fields, junk in the unused tail bits (random from the fill above) */
     ps1ram[IDX_OFF] = (u8)idxb;
-    rec[0xAC] = (u8)idxa;
-    put32(rec + 0xA0, PS1_KSEG0_BASE + TT_OFF);
-    put32(rec + 0x98, PS1_KSEG0_BASE + IDX_OFF);
+    rec[0xAC] = (u8)idxa; /* PS1-layout */
+    put32(rec + 0xA0, PS1_KSEG0_BASE + TT_OFF); /* PS1-layout */
+    put32(rec + 0x98, PS1_KSEG0_BASE + IDX_OFF); /* PS1-layout */
     {
         u32 blk = DB_OFF + DB_STRIDE * db_of[ft_of_tt[idxa]][idxb];
 
@@ -426,9 +426,9 @@ void functest_Actor_anim_unpack_pose(void) {
             put32(ps1ram + TT_OFF + 4 * i, PS1_KSEG0_BASE + FT_OFF);
             put32(ps1ram + FT_OFF + 4 * i, PS1_KSEG0_BASE + blk);
         }
-        rec[0xAC] = 0;
-        put32(rec + 0xA0, PS1_KSEG0_BASE + TT_OFF);
-        put32(rec + 0x98, PS1_KSEG0_BASE + IDX_OFF);
+        rec[0xAC] = 0; /* PS1-layout */
+        put32(rec + 0xA0, PS1_KSEG0_BASE + TT_OFF); /* PS1-layout */
+        put32(rec + 0x98, PS1_KSEG0_BASE + IDX_OFF); /* PS1-layout */
         ps1ram[IDX_OFF] = 0;
         Actor_anim_unpack_pose(rec);
         FT_CHECK(*(u16 *)(g_scratch + 0x120) == 0x100);

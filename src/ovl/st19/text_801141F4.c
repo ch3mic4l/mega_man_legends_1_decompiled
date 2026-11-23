@@ -1016,7 +1016,6 @@ void St19_step_actor_clip_0B(StgRec *actor) {
     }
 }
 
-void Actor_anim_unpack_pose(u8 *arg0);
 void func_8003346C(u8 *arg0);
 
 /* Selects clip 0x0C on entry. Reloads the pose in state one and
