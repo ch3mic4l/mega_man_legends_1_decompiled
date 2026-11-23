@@ -243,7 +243,7 @@ extern u32 D_80113AF8[];
 typedef void StgFnPA(StgRec *, u32);
 void func_80032488(void *);
 void func_801076BC(ObjHdr *arg0);
-void St08_init_introduction_actor(StgRec *);
+void func_80107AE4(StgRec *);
 void func_8001E390(u32);
 void func_8001E6C0(s32, s32, s32);
 void func_80039820(void);
@@ -251,12 +251,12 @@ void func_80042314(u8 *);
 extern u8 D_800A395C;
 extern u8 D_800BC730[]; /* an object record (PS1-layout) */
 
-/* Steps on f09 (+0x09). 0: St08_init_introduction_actor, func_8001E6C0(0, 0, 0) and six words of D_800BC730. 1: when func_80042238(player), player kind = 3.
+/* Steps on f09 (+0x09). 0: func_80107AE4, func_8001E6C0(0, 0, 0) and six words of D_800BC730. 1: when func_80042238(player), player kind = 3.
  * 2: places the player (savedPos 0x64, -1, -0xDE, savedRot.y 0x800, f448 = 0x30). 3: waits for D_80098A72 == 0. 4: turns both towards
  * each other with func_80031BEC until both turns are 0 (func_80053A08(0, 0x2A)). 5: moves 0x28 frames with func_8002FEA4(0x80). 6 and 7
  * wait for D_80098A58 mask 0x08000000 (bit 27) clear; 7 sets D_800A395C = 1, f0C = 0x2C, zeroes f04, f08, f09, state, f0B, f0D..f0F and
  * calls func_8001DA8C(0x234), func_8001E390(0x2E9). unused is never read. */
-void Stg_step_actor_introduction(StgRec *r, u32 unused) {
+void func_801077AC(StgRec *r, u32 unused) {
     u8 *obj = D_800BC730; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn_r;
@@ -264,7 +264,7 @@ void Stg_step_actor_introduction(StgRec *r, u32 unused) {
 
     switch (r->f09) {
     case 0:
-        St08_init_introduction_actor(r);
+        func_80107AE4(r);
         func_8001E6C0(0, 0, 0);
         *(s32 *)(obj + 0x10) = 0xFF6D0000; /* PS1-layout */
         *(s32 *)(obj + 0x14) = 0xFF200000; /* PS1-layout */
@@ -360,7 +360,7 @@ void Stg_step_actor_introduction(StgRec *r, u32 unused) {
 }
 
 /* Init: clears f54/f58/f6E/fB0/fB2/f78, f64 = 0x80, ORs mask 2 into f00, calls func_8002F9C4(rec, NULL), sets the word at +0x158 to 0x02000200, the word at +0x15C to 0x200 and f15E = 0x4210. pos.y comes from func_80048E6C(rec) (f20 is the same value shifted up 16). Calls func_800322A8(rec, 0, 0) and sets state 0. */
-void St08_init_introduction_actor(StgRec *r) {
+void func_80107AE4(StgRec *r) {
     s32 h16;
 
     r->f54 = 0;

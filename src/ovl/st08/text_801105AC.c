@@ -239,7 +239,7 @@ extern u32 D_80113AF8[];
 typedef void StgFnPA(StgRec *, u32);
 void func_80032488(void *);
 void func_801076BC(ObjHdr *arg0);
-void St08_init_introduction_actor(StgRec *arg0);
+void func_80107AE4(StgRec *arg0);
 void Stg_leash_obj_wander(StgRec *arg0, u32 arg1);
 void Stg_leash_obj_release(StgRec *h, u32 arg1);
 void Stg_leash_obj_pick_wander(StgRec *arg0);

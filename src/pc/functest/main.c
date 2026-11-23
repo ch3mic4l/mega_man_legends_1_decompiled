@@ -935,7 +935,7 @@ static const struct {
     {"st19_func_80113548", functest_st19_func_80113548},
     {"st19_St19_step_actor_clip_04_script_cues", functest_st19_St19_step_actor_clip_04_script_cues},
     {"st19_St19_init_early_script_actor", functest_st19_St19_init_early_script_actor},
-    {"st08_St08_init_introduction_actor", functest_st08_St08_init_introduction_actor},
+    {"st08_func_80107AE4", functest_st08_func_80107AE4},
     {"st08_Stg_leash_obj_init", functest_st08_Stg_leash_obj_init},
     {"st01_Stg_title_sprite_update", functest_st01_Stg_title_sprite_update},
     {"st06_Stg_throwable_fly", functest_st06_Stg_throwable_fly},

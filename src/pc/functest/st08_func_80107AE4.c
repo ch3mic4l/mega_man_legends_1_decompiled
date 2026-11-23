@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic PS1-layout record and scripted callee replies.
- * Model: st08/text_801077AC/St08_init_introduction_actor.s. Whole guarded images are compared at
+ * Model: st08/text_801077AC/func_80107AE4.s. Whole guarded images are compared at
  * every ordered call and return, including stores before and after calls. */
 #include "functest.h"
 #include "wraps.h"
@@ -9,7 +9,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st08__St08_init_introduction_actor(StgRec *);
+void st08__func_80107AE4(StgRec *);
 
 #define BASE 0x140000u
 #define SIZE 0x620u
@@ -37,7 +37,7 @@ static long long call(int k,long long a,long long b,long long c){
     FT_CHECK(memcmp(ps1ram+BASE,events[n].before,SIZE)==0);
     memcpy(ps1ram+BASE,events[n].after,SIZE);return events[n].reply;
 }
-void functest_st08_St08_init_introduction_actor(void){
+void functest_st08_func_80107AE4(void){
     static const s32 heights[]={-32768,-1,0,1,100,32767,0x12348000,0x12347FFF};
     static const s32 randoms[]={0,1,7,8,15,16,0x7E,0x7F,0x80,0x12345FFF,0x76543008};
     u8 saved[SIZE];unsigned h,q,m,i;
@@ -53,7 +53,7 @@ void functest_st08_St08_init_introduction_actor(void){
         event(FTG_8E6C,0,0,0,height);
         half(0x16,(u16)height);word(0x20,(u32)height<<16);half(0x6E,0);half(0xB0,0);half(0xB2,0);
         event(FTG_22A8,0,0,0,0);model[R+0xA]=0;
-        st08__St08_init_introduction_actor((StgRec *)(ps1ram+BASE+R));
+        st08__func_80107AE4((StgRec *)(ps1ram+BASE+R));
         FT_CHECK(seen==count && memcmp(ps1ram+BASE,model,SIZE)==0);
     }
     ft_gen_hook=NULL;memcpy(ps1ram+BASE,saved,SIZE);
