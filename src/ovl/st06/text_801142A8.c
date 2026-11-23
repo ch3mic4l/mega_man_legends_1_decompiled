@@ -1187,7 +1187,7 @@ void func_80116760(StgRec *r) {
 }
 
 /* When state is 0: func_800322A8(r, 0xC, 0), pos = (0x14, 0, -0x46), f54 = f56 = f58 = 0, func_80116A8C(r, the StgTabRec at +0x4E0, 0x17), func_80032488(r), state += 1. D_800C4C58 of 0x8E calls func_80116A8C(r, tab, 0x1A), 0xA5 calls it with 0x17. */
-void func_8011680C(StgRec *r) {
+void St06_place_actor_and_step_anim_C_cues(StgRec *r) {
     StgTabRec *tab_rec;
 
     tab_rec = (StgTabRec *)r->f4E0;
@@ -1233,7 +1233,7 @@ void St06_start_anim_10_select_table_0(StgRec *r) {
 }
 
 /* When state is 0: func_800322A8(r, 0x11, 0), func_80116A8C(r, the StgTabRec at +0x4E0, 0x18), state += 1. Then when D_800C4C58 is 0x23A, f0D += 1; when it is 0x258, func_80116A8C(r, tab, 0x19). */
-void func_80116994(StgRec *r) {
+void St06_step_anim_11_table_cues(StgRec *r) {
     StgTabRec *tab_rec;
 
     tab_rec = (StgTabRec *)r->f4E0;
@@ -1330,7 +1330,7 @@ void St06_update_scene_flight_actor(ObjHdr *h) {
 void func_8002F9EC(u8 *, u8 *);
 
 /* Init step of the f08 dispatch (called through D_8012587C[f08]; tab_bytes is the StgTabRec at +0x440): f00 |= 2, func_8002F9EC(r, 0), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210, f78 = fAC = f09 = 0, fAD = 0xFF, tab_bytes->f00 = 0. pos.y += func_80048E6C(r), tab_bytes->f02 = pos.y, f20 = pos.y << 16, f08 += 1. */
-void func_80116D28(StgRec *r, u8 *spare, u8 *tab_bytes) {
+void St06_init_scene_actor_flight(StgRec *r, u8 *spare, u8 *tab_bytes) {
     s16 y; /* narrow: widening it to s32 changes 1 line (formlint) */
 
     r->f00 |= 2;

@@ -9,7 +9,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st06__func_80116D28(StgRec *, u8 *, u8 *);
+void st06__St06_init_scene_actor_flight(StgRec *, u8 *, u8 *);
 #define WIN 0x800
 static u8 *active, expected[WIN];
 static struct { int kind; u8 image[WIN]; } calls[2];
@@ -39,7 +39,7 @@ static long long call(int kind, long long a, long long b, long long c) {
     effects(active, cursor++);
     return kind == FTG_8E6C ? height : 0;
 }
-void functest_st06_func_80116D28(void) {
+void functest_st06_St06_init_scene_actor_flight(void) {
     static const u16 ys[] = {0, 1, 0x7FFF, 0x8000, 0xFFFE, 0xFFFF};
     static const s32 heights[] = {0, 1, -1, 32767, -32768, 65535, 65536, 0x12348001, (s32)(1u << 31)};
     static const unsigned timers[] = {0x440, 0x640, 0x08, 0x14};
@@ -67,7 +67,7 @@ void functest_st06_func_80116D28(void) {
             /* The asm reloads y after the potentially aliased timer store. */
             expected[9] = 0; put32(expected + 0x20, (u32)get16(expected + 0x16) << 16);
             expected[8]++;
-            st06__func_80116D28((StgRec *)active, active + 0x740, active + timer);
+            st06__St06_init_scene_actor_flight((StgRec *)active, active + 0x740, active + timer);
             FT_CHECK(cursor == count && memcmp(active, expected, WIN) == 0);
         }
     ft_gen_hook = old; ft_hook_st06_Stg_step_actor_motion_snapshot = oldreset;

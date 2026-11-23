@@ -941,7 +941,7 @@ void functest_st19_Stg_near_actor_init(void);
 void functest_st06_St06_start_anim_1_select_table_1(void);
 void functest_st06_St06_start_anim_4_select_table_8_stop_tick(void);
 void functest_st06_St06_step_scene_effect_model(void);
-void functest_st06_func_80116D28(void);
+void functest_st06_St06_init_scene_actor_flight(void);
 void functest_st06_St06_init_scene_actor_wait_selector_1(void);
 void functest_st0f_St0f_init_talk_npc(void);
 void functest_support_Support_model_b_init(void);

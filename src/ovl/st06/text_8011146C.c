@@ -618,7 +618,7 @@ void Stg_step_scene_dialog_actor(StgRec *actor, s32 param) {
     }
     switch (actor->f08) {
     case 0:
-        func_801129A4(actor);
+        St06_init_dialog_npc_on_floor(actor);
         actor->f08 = actor->f08 + 1;
         break;
     case 1:
@@ -697,7 +697,7 @@ void Stg_step_scene_dialog_actor(StgRec *actor, s32 param) {
 
 s32 func_80112A60(StgRec *);
 
-/* Per-frame handler, a switch on f08; ends with func_80051B68(record, 1, -1, 0). 0: func_801129A4(record), f08 += 1. 1: when
+/* Per-frame handler, a switch on f08; ends with func_80051B68(record, 1, -1, 0). 0: St06_init_dialog_npc_on_floor(record), f08 += 1. 1: when
  * func_80112A60(record) is non-zero: f08 += 1. 2: turns f56 towards Player_work pos (func_80031BEC, & 0xFFF); once the result is 0
  * and func_8003A13C() is 0: func_80053A08(0, 0x49), func_800322A8(record, 8, 0), f09 = 0, f08 += 1. 3: when D_80098A58 has no mask
  * 0x08000000: Camera_move_end_scene_restore(), f08 += 1. 4: when func_8003A13C() is 0: Player_work fBD &= 0xBF, Player_work f00
@@ -708,7 +708,7 @@ void St06_step_talk_npc_message_49(StgRec *r, s32 param2) {
 
     switch (r->f08) {
     case 0:
-        func_801129A4(r);
+        St06_init_dialog_npc_on_floor(r);
         r->f08 = r->f08 + 1;
         break;
     case 1:
@@ -746,7 +746,7 @@ void St06_step_talk_npc_message_49(StgRec *r, s32 param2) {
 /* Initialises the record: f56 = 0x12C, f64 = 0x80, f54, f58, f44, f46, f48, f6E, fB0, fB2, f78 = 0, ORs 2 into f00,
  * func_8002F9C4(record, 0), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210, f10 = &D_801253C4, pos.y =
  * func_80048E6C(record) and f20 = pos.y << 16, func_800322A8(record, 0, 0), f09 = 0. */
-void func_801129A4(StgRec *r) {
+void St06_init_dialog_npc_on_floor(StgRec *r) {
     s32 t;
 
     r->f56 = 0x12C;
