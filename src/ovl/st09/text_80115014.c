@@ -126,7 +126,7 @@ extern u32 D_8011E2BC[];
 void func_80113A00(ObjHdr *h);
 void Stg_enemy_shot_release(StgRec *arg0);
 extern u32 D_8011E2D8[];
-void func_801143B4(ObjHdr *h);
+void Stg_child_actor_run(ObjHdr *h);
 void func_801149F0(StgRec *h);
 void func_80114A10(StgRec *arg0);
 void func_800398E0(s32 arg0);

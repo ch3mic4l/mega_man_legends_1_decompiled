@@ -3203,7 +3203,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", Stg_colour_fade_step_a
 extern u32 D_80133170[];
 
 /* Calls D_80133170[f08](rec), then clears fD0. */
-void func_80123154(ObjHdr *h) {
+void Stg_child_actor_run(ObjHdr *h) {
     StgRec *record = (StgRec *)h;
 
     PS1_FN(StgFn, D_80133170[record->f08])(record);

@@ -1532,7 +1532,7 @@ void Stg_enemy_shot_release(StgRec *rec) {
 extern u32 D_8011E2D8[];
 
 /* ObjCallR handler (objhdr.h): no result. */
-void func_801143B4(ObjHdr *h) {
+void Stg_child_actor_run(ObjHdr *h) {
     PS1_FN(StgFn, D_8011E2D8[((StgRec *)h)->f08])((StgRec *)h);
     *(u32 *)((u8 *)(StgRec *)h + 0xD0) = 0; /* PS1-layout */
 }
