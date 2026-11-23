@@ -5,11 +5,11 @@
  *   amount a = (word at +0x4F4) & its low 24 bits; 0: nothing. Else bits 0x38000000 of that word clear: sound 0xA3 (at the record's +0x14), nothing else. Else: +0xB2 := +0x6E (halfword, the
  *   old value), +0x6E -= a (halfword); if the result (as s16) is <= 0: group flags +0x4E0 := (flags & 0xFFFD) | 4 and a := (descriptor byte +9) * 16, the descriptor = (word at D_8009884C)[byte +2]
  *   (a PS1 address, then + (signed byte +0xD) * 16). Flag 4 (re-read) set: +0x4EA += a (halfword); if (s16)+0x4EA >= descriptor byte +9 * 16: sound 0xA2, then by the state byte +9: 0 -> 6;
- *   1, 2, 3, 9, 11 -> 7; 4, 5, 10 -> y = +0x16 (halfword, signed) read before func_80048E6C(rec): equal -> 6, else y re-read before func_80049448(rec): equal -> 7, else the effect record
+ *   1, 2, 3, 9, 11 -> 7; 4, 5, 10 -> y = +0x16 (halfword, signed) read before func_80048E6C(rec): equal -> 6, else y re-read before Map_probe_record_ceiling(rec): equal -> 7, else the effect record
  *   (func_80031618, real: byte 0 := 5, +2 := 0x80, +3 := 0x40, the record's +0x14..+0x1B copied to +0x38), func_8003187C(rec), func_80047228(rec, rec + 0x14, signed byte +0xD), sound 0xA1;
  *   then the halfword +0xA := 0 and +0x4EA := 0. Below the limit: sound 0xA0 (the halfword +0x4EA stays). Flag 4 clear: sound 0xA2 if (s16)+0x4EA >= the limit else 0xA0, nothing stored.
  *   Every path that took the amount ends with +0x15E := 0x7FFF. The return value is 1.
- * The callees (func_8001A050, func_80048E6C, func_80049448, func_8003187C, func_80047228) are recording doubles (wraps.h, test doubles of pc_functest only): the log of the calls, in order,
+ * The callees (func_8001A050, func_80048E6C, Map_probe_record_ceiling, func_8003187C, func_80047228) are recording doubles (wraps.h, test doubles of pc_functest only): the log of the calls, in order,
  * is compared with the model's; func_80031618 runs for real over the pool windows. The record at +0x16 can be changed by func_80048E6C's double (the asm reads it again before the second call).
  * Each double also records the memory its real callee reads at its entry (the sound's eight position bytes, the record inputs of the two probes, the bytes func_80047228 reads), compared with the model's at the same point of the asm; and what the real callee
  * then follows: for both probes the vector whose address is the word at +0x78 (null: nothing; else its three words, which Map_set_probe_vector copies), for func_80047228 the class func_8002FE74 gives the byte +1, the class-selected table's stored address
@@ -127,7 +127,7 @@ static void put_vec(Ev *e, SfImg *w, u32 rec) {
 }
 
 /* The memory each real callee reads at its entry and follows, taken at the call: from ps1ram in the doubles (w == NULL), from the model's image in the model, so the same moment of the asm:
- * the sound copies the eight position bytes (func_8001A050(id, pos)); func_80048E6C and func_80049448 read the animation-set byte +1, the position +0x14..+0x1B and the vector
+ * the sound copies the eight position bytes (func_8001A050(id, pos)); func_80048E6C and Map_probe_record_ceiling read the animation-set byte +1, the position +0x14..+0x1B and the vector
  * word +0x78 (func_80048E6C also the halfword +0x2E) and, through Map_set_probe_vector, the vector's three words; func_80047228 reads the bytes +1 and +2 and the position, and follows the table
  * the class of byte +1 selects: the table's stored address, the entry [byte +2 * 4] and the row's first word [row * 16]; func_8003187C reads the slot address only. */
 static void ev_inputs(Ev *e, SfImg *w) {

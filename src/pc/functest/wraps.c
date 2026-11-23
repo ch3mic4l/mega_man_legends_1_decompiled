@@ -759,7 +759,7 @@ FTG_V(FTG_6478, func_80036478, (u8 * a, u8 b, u32 c), (a, b, c), a, b, c)
 FTG_V(FTG_F9C4, func_8002F9C4, (u8 * a, u8 * b), (a, b), a, b, 0)
 
 /* st00 Stg_take_hit_stagger_or_defeat (src/pc/functest/st00_Stg_take_hit_stagger_or_defeat.c): the height probe, the generic hook again (the others are above) */
-FTG_R(FTG_49448, func_80049448, (u8 * a), (a), a, 0, 0)
+FTG_R(FTG_49448, Map_probe_record_ceiling, (u8 * a), (a), a, 0, 0)
 
 /* the callees of Game_over_state (src/pc/functest/Game_over_state.c) that no other test replaces: the generic hook again */
 FTG_V(FTG_63EF0, Screen_fx_clear_slots, (void), (), 0, 0, 0)

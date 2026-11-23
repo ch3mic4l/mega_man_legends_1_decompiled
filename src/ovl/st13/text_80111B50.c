@@ -635,7 +635,7 @@ void Stg_actor4e0_drop_and_land(StgRec *obj) {
     }
 }
 
-s32 func_80049448(u8 *);
+s32 Map_probe_record_ceiling(u8 *);
 
 /* Entry 5 of the f09 table of the +0x4E0 actor (init Stg_actor4e0_init): after 0xA frames jumps 0x15E up (sound 0xD1), drops back to the
  * ground height (sound 0xD2), waits 0x2D frames, then sets the done flag. Also in st00. */
@@ -652,7 +652,7 @@ void Stg_actor4e0_jump_up_and_land(StgRec *rec) {
         rec->f4E = -0x100;
         tab->f04 = 0xA;
         tab->f08 = 0;
-        *(s16 *)((u8 *)rec + 0x51E) /* PS1-layout */ = func_80049448((u8 *)rec);
+        *(s16 *)((u8 *)rec + 0x51E) /* PS1-layout */ = Map_probe_record_ceiling((u8 *)rec);
         /* fallthrough */
     case 1:
         tab->f04--;
@@ -1100,7 +1100,7 @@ s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
                     case 10:
                         if (rec->pos.y == func_80048E6C((u8 *)rec)) {
                             rec->f09 = 6;
-                        } else if (rec->pos.y == func_80049448((u8 *)rec)) {
+                        } else if (rec->pos.y == Map_probe_record_ceiling((u8 *)rec)) {
                             rec->f09 = 7;
                         } else {
                             fx = (StgFx *)func_80031618();

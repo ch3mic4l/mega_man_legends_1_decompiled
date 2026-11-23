@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, tile bits, record offsets, scratchpad offsets and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `Map_probe_ceiling` (src/main/game_800485E4.c): the ceiling probe, "what is the highest top of a part that lies below the point?" (the callee
- * of func_80049448, which passes a record's position, vector and class byte). The asm is read from Map_probe_ceiling.s of the matching build's split (0x2FC bytes). The callees are
+ * of Map_probe_record_ceiling, which passes a record's position, vector and class byte). The asm is read from Map_probe_ceiling.s of the matching build's split (0x2FC bytes). The callees are
  * the production ones, nothing is replaced: Map_cells_around_point, Map_set_probe_vector, func_8002FE74, Map_tile_by_index, Map_cell_index and the box tests through the table D_8008AA24 (E304
  * at the indices 0 and 1, E490, E750, EA10, ECD0, EF90, F150 at 2..7, all C). The indices 8..15 of the table (the 16-entry window the type byte can reach: (type & 0xF0) >> 4)
  * hold three recording test callbacks of this test (accept with 1, reject with 0, accept with -1; they are the table's data, not a replacement of a game function; they write
