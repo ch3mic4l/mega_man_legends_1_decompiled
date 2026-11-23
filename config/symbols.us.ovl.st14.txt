@@ -147,3 +147,4 @@ Stg_actor_start_back_off = 0x8010C584; // type:func
 Stg_actor_enter_idle = 0x8010C50C; // type:func
 Stg_apply_scene_area_locks = 0x801003B0; // type:func
 Stg_setup_record_at_fixed_spawn = 0x8010335C; // type:func
+Stg_title_controller_phase_3_cue_rows_2_to_4 = 0x8010E304; // type:func

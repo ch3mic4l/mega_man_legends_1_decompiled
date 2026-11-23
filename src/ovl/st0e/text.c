@@ -477,7 +477,7 @@ void func_80100D88(StgRec *rec) {
 /* When state is 0: func_800322A8(r, 0x11, 0); the bytes at 0x10B and 0x117 = -1; the bytes at 0x143 and 0x147 = 0; state++.
  * Then a switch on D_800C4C58, each case calling func_80101090(r, the record at 0x500, n):
  * 0xBF: n = 2. 0xC9: n = 3. 0xCD: n = 4, and the bytes at 0x14B and 0x14F = 0. */
-void func_80100E00(StgRec *r) {
+void Stg_title_controller_phase_3_cue_rows_2_to_4(StgRec *r) {
     StgRec *tab;
 
     tab = (StgRec *)((u8 *)r + 0x500); /* PS1-layout */

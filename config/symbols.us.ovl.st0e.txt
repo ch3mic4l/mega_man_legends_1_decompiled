@@ -73,3 +73,4 @@ Stg_row_spawn_walk_all = 0x8010CC24; // type:func
 Stg_half_scale_actor_frame_update = 0x801057F8; // type:func
 Stg_setup_record_at_fixed_spawn = 0x8010B21C; // type:func
 Stg_half_scale_actor_init = 0x801059A8; // type:func
+Stg_title_controller_phase_3_cue_rows_2_to_4 = 0x80100E00; // type:func
