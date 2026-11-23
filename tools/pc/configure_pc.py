@@ -258,7 +258,7 @@ FUNCTEST_DOUBLES = [
     ("src/main/game.c", "Thread_slots_run", "real"),
     ("src/main/game.c", "Thread_open_slot", "real"),
     ("src/main/game_80017618.c", "Cd_flush_marked_image_pages", "real"),
-    ("src/main/game_80017618.c", "func_800178FC", "real"),
+    ("src/main/game_80017618.c", "Stage_image_upload", "real"),
     ("src/main/game_80017618.c", "Fade_draw_overlay", "real"),
     ("src/main/game_80017618.c", "Sound_frame_step", "real"),
     # Load_screen_spin_step's transform, called in its own unit: its test logs the call in order with the ten GetClut calls (src/pc/functest/Load_screen_spin_step.c)

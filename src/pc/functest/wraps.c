@@ -2651,8 +2651,8 @@ void __real_Thread_slots_run(void);
 void Thread_slots_run(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP12C80,0,0,0);else __real_Thread_slots_run(); }
 void __real_Cd_flush_marked_image_pages(void);
 void Cd_flush_marked_image_pages(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP17734,0,0,0);else __real_Cd_flush_marked_image_pages(); }
-void __real_func_800178FC(void);
-void func_800178FC(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP178FC,0,0,0);else __real_func_800178FC(); }
+void __real_Stage_image_upload(void);
+void Stage_image_upload(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP178FC,0,0,0);else __real_Stage_image_upload(); }
 void __real_Fade_draw_overlay(void);
 void Fade_draw_overlay(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP17B24,0,0,0);else __real_Fade_draw_overlay(); }
 void __real_Sound_frame_step(void);

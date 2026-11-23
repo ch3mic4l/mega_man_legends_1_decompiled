@@ -117,7 +117,7 @@ void Debug_draw_text(void);
 void Moji_run_windows(void);
 void Screen_fx_step(void);
 void Fade_draw_overlay(void);
-void func_800178FC(void);
+void Stage_image_upload(void);
 void Game_system_init(void);
 void Pads_update(void);
 
@@ -184,7 +184,7 @@ void Game_run_frame_loop(void) {
         Screen_fx_step();
         DrawSync(0);
         Fade_draw_overlay();
-        func_800178FC();
+        Stage_image_upload();
         if (D_80097864 != 0) {
             /* Q-F2, user 2026-11-11 11:25: the original debug trap is break 1,0. */
             PS1_BREAK(1, 0);
@@ -880,7 +880,7 @@ extern s16 D_80098A72[]; /* the fade-in countdown the title states wait on (also
 extern u16 D_800C0C2A[];
 void Hud_reset_work(void);
 void Cd_yield_until_idle(s32 arg0);
-void func_80019FB4(void);
+void Music_request_area_sequence(void);
 void Player_clear_request(void);
 void Title_copy_image_blocks(void);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
@@ -905,7 +905,7 @@ void Title_run_task(void) {
     Hud_reset_work();
     Cd_enqueue_6(0x14);
     Cd_yield_until_idle(1);
-    func_80019FB4();
+    Music_request_area_sequence();
     Moji_work_stop_all();
     Player_clear_request();
     Screen_fx_clear_slots();
