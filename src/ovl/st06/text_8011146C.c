@@ -1033,10 +1033,10 @@ void func_8011320C(ObjHdr *h) {
     stg->fAD = stg->fAC;
 }
 
-/* When f08 is 0: func_801134B8(record), f08 += 1. */
+/* When f08 is 0: St06_talk_npc_13_setup(record), f08 += 1. */
 void func_80113310(StgRec *r) {
     if (r->f08 == 0) {
-        func_801134B8(r);
+        St06_talk_npc_13_setup(r);
         r->f08 = r->f08 + 1;
     }
 }

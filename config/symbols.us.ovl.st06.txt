@@ -340,3 +340,7 @@ St06_step_message_3E_actor_cue_a = 0x80104B74; // type:func
 St06_step_message_3E_actor_cue_b = 0x80105A68; // type:func
 St06_start_scene_1A_or_spawn_pair_once_a = 0x80100BA0; // type:func
 St06_start_scene_1A_or_spawn_pair_once_b = 0x80100C44; // type:func
+St06_talk_npc_13_wait_select = 0x80113548; // type:func
+St06_talk_npc_14_wait_select = 0x8010F024; // type:func
+St06_talk_npc_13_setup = 0x801134B8; // type:func
+St06_talk_npc_14_setup = 0x8010EF94; // type:func

@@ -378,10 +378,10 @@ void func_8010ECE8(ObjHdr *h) {
     rec->fAD = rec->fAC;
 }
 
-/* At mode f08 (+0x08) == 0: func_8010EF94(record) and next mode. */
+/* At mode f08 (+0x08) == 0: St06_talk_npc_14_setup(record) and next mode. */
 void func_8010EDEC(StgRec *r) {
     if (r->f08 == 0) {
-        func_8010EF94(r);
+        St06_talk_npc_14_setup(r);
         r->f08 = r->f08 + 1;
     }
 }
