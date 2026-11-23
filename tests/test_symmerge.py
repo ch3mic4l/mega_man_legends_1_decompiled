@@ -320,3 +320,18 @@ def test_harden8_mergetip_resolves_a_base_repeat(repo):
     assert res.returncode == 0, res.stdout + res.stderr
     out = (r / SYM).read_text()
     assert out.count(rep) == 1 and out.endswith("Ours_new = 0x80120200; // type:func\nTheirs_new = 0x80120300; // type:func\n")
+
+
+@pytest.mark.parametrize("side", ["OURS", "THEIRS"])
+def test_harden8fix_an_added_copy_of_a_base_repeat_is_refused(side):
+    """m7-harden8fix r1 (harden8 review P3 #8): BASE has two identical `Alpha` rows; a side with three adds a copy: refused,
+    never collapsed to one row. Control: two copies (BASE's count) still merge to one."""
+    merge = _merge()
+    h, alpha, b = "// st02", "Alpha = 0x80104000; // type:func", "B = 0x80108000;"
+    base = [h, alpha, alpha, b]
+    three = [h, alpha, alpha, alpha, b]
+    ours, theirs = (three, base) if side == "OURS" else (base, three)
+    result, why = merge(base, ours, theirs)
+    assert result is None and f"entry repeated in {side}" in why, (result, why)
+    result, why = merge(base, base, [h, alpha, alpha, b, "C = 0x80109000;"])
+    assert why is None and result == [h, alpha, b, "C = 0x80109000;"], (result, why)

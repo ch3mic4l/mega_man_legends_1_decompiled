@@ -15,7 +15,7 @@ differently, the result takes their union (m7-harden8 r1, t299/t300): OURS's com
 THEIRS removed, plus THEIRS's new comment lines after their nearest preceding THEIRS line in the result (THEIRS's blank-line
 changes and a comment both sides kept but moved differently stay as OURS has them). An entry line BASE repeats (t299: st02's
 `Stg_particle_emitter_run` twice) is one entry: the result keeps one copy. Exit 0 and write OUT; exit 1 (nothing written),
-for the orchestrator to resolve by hand, when OURS or THEIRS repeats an entry line BASE does not; when both sides removed
+for the orchestrator to resolve by hand, when OURS or THEIRS repeats an entry line more often than BASE does (m7-harden8fix r1); when both sides removed
 one BASE entry and either side added any entry (it may be two different replacements; m7-orchharden1: no exemption, also
 not the same rename on both sides); or when the result names one symbol on two lines or gives one address two names,
 whichever side brought the lines (both from one side too).
@@ -124,9 +124,11 @@ def comment_union(result, base, theirs):
 
 def merge(base, ours, theirs):
     """Return (result lines, None) or (None, reason)."""
-    inherited = {line for line, n in Counter(base).items() if n > 1 and entry(line)}   # BASE's own repeats (t299)
+    cbase = Counter(base)
+    inherited = {line for line, n in cbase.items() if n > 1 and entry(line)}   # BASE's own repeats (t299)
     for name, lines in (("OURS", ours), ("THEIRS", theirs)):
-        dup = [line for line, n in Counter(lines).items() if n > 1 and entry(line) and line not in inherited]
+        # m7-harden8fix r1 (harden8 review P3 #8): BASE's repeat count is inherited, an added copy is not
+        dup = [line for line, n in Counter(lines).items() if n > max(1, cbase[line]) and entry(line)]
         if dup:
             return None, f"entry repeated in {name}: {dup[0]!r}"
     bset = entries(base)
