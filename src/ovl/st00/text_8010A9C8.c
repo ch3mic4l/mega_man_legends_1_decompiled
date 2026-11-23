@@ -1534,7 +1534,7 @@ void St00_start_anim_1B_once(StgRec *rec) {
 }
 
 /* fAC = 0x1C, func_800322A8(rec, 0x1C, 0), state++. */
-void St00_start_anim_28(StgRec *rec) {
+void St00_start_anim_1C(StgRec *rec) {
     rec->fAC = 0x1C;
     func_800322A8((u8 *)rec, 0x1C, 0);
     rec->state++;

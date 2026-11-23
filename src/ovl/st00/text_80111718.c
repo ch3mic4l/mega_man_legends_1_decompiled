@@ -318,7 +318,7 @@ void St00_move_z_minus_until_frame(StgRec *rec);
 void func_8010D254(StgRec *rec);
 void func_8010D25C(StgRec *obj);
 void St00_start_anim_1B_once(StgRec *rec);
-void St00_start_anim_28(StgRec *rec);
+void St00_start_anim_1C(StgRec *rec);
 void St00_wait_anim_frame_9(StgRec *rec);
 void St00_step_move_x_until_pose_20(StgRec *rec);
 void func_8010D3A4(StgRec *rec);
