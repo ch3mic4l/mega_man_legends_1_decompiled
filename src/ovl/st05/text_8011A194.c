@@ -5598,16 +5598,16 @@ snap:
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_route_turn_advance);
 #endif
 
-void Cd_enqueue_7_id(u32);
+void func_8001D648(u32);
 extern u8 D_801321E8[];
 
 /* Runs on the byte +0xEC (the table index) of the record; the byte +0xEE holds contact masks. Case 2 by state: 0 plays func_80053A08(0, 0x17)
- * and clears f44, 1 waits for the mask 1 of +0xEE to clear and calls Cd_enqueue_7_id(0x140006), 2 plays func_80053A08(0, 0x16), 3 sets f09 0,
+ * and clears f44, 1 waits for the mask 1 of +0xEE to clear and calls func_8001D648(0x140006), 2 plays func_80053A08(0, 0x16), 3 sets f09 0,
  * plays sound 0x17C, clears f44, calls Stg_route_aim_point and sets state 0 (states 0, 1 and 3 only with the mask 0x08000000
  * of D_80098A58 clear; states 0 to 2 move the state up by 1).
  * Cases 5, 7 and 10 test the mask 2, 4 and 8 of +0xEE: when it is clear the state goes up by 1, else sound 0x17D plays once (guard +0xEF)
  * and f44 is cleared; with a nonzero state it sets f09 0, plays sound 0x17C if f44 is 0, clears +0xEF, calls Stg_route_aim_point, sets state 0
- * (case 10 then calls Cd_enqueue_7_id(0x140009)). Case 12: state 0 sets the words +0xDC and +0xE0 from func_800302E4 on D_801321E8
+ * (case 10 then calls func_8001D648(0x140009)). Case 12: state 0 sets the words +0xDC and +0xE0 from func_800302E4 on D_801321E8
  * entries and clears f44, state 1 sets f09 4 with sound 0x17B, then +0xED counts down and at 0 f09 is 1, f4C 0xF, sound 0x17E, state 0.
  * Case 13 steps the record with func_8002FEA4 while f44 is above 0 (f44 drops by f4C), else it sets f03 1, clears f44, f08, f09 and the
  * state and sets D_800C1B89[0] 0xC and D_800C1B8A[0] 0. Other values set f09 0 and call Stg_route_aim_point.
@@ -5630,7 +5630,7 @@ void Stg_route_point_event(StgRec *obj) {
         } else if (st == 1) {
             if (!(sub[0x22] & 1) && !(D_80098A58 & 0x08000000)) { /* PS1-layout */
                 obj->state = st + 1;
-                Cd_enqueue_7_id(0x140006);
+                func_8001D648(0x140006);
             }
         } else if (st == 2) {
             func_80053A08(0, 0x16);
@@ -5703,7 +5703,7 @@ void Stg_route_point_event(StgRec *obj) {
             sub[0x23] = 0; /* PS1-layout */
             Stg_route_aim_point(obj);
             obj->state = 0;
-            Cd_enqueue_7_id(0x140009);
+            func_8001D648(0x140009);
         }
         break;
     case 12:

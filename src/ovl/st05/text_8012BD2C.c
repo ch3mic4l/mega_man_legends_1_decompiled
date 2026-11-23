@@ -1025,10 +1025,10 @@ void St05_step_timed_trial(StgRec *obj) {
 
 /* Sequence step of the st05 record (state byte f0B): state 0 waits for the player check func_80042238, requests message 0x32 and advances; state 1 waits for
  * the message window (D_80098A58 bit 0x08000000) and sound slot 0 to finish, then func_8012B8FC resets the record. */
-s32 Sound_seq_slot_is_playing(s32 idx);
+s32 func_8001A0A8(s32 idx);
 
 /* Switch on f0B: 0: when func_80042238(player) is nonzero, func_80053A08(0, 0x32) and f0B += 1; 1: when mask 0x08000000 of D_80098A58 is
- * clear and Sound_seq_slot_is_playing(0) is 0, calls func_8012B8FC(record). */
+ * clear and func_8001A0A8(0) is 0, calls func_8012B8FC(record). */
 void St05_step_message_32(StgRec *obj) {
     switch (obj->f0B) {
     case 0:
@@ -1038,7 +1038,7 @@ void St05_step_message_32(StgRec *obj) {
         }
         return;
     case 1:
-        if (!(D_80098A58 & 0x08000000) && (Sound_seq_slot_is_playing(0) == 0)) {
+        if (!(D_80098A58 & 0x08000000) && (func_8001A0A8(0) == 0)) {
             func_8012B8FC(obj);
         }
         return;
@@ -1055,7 +1055,7 @@ void St05_step_message_34(StgRec *obj) {
         }
         return;
     case 1:
-        if (!(D_80098A58 & 0x08000000) && (Sound_seq_slot_is_playing(0) == 0)) {
+        if (!(D_80098A58 & 0x08000000) && (func_8001A0A8(0) == 0)) {
             func_8012B8FC(obj);
         }
         return;
@@ -1111,7 +1111,7 @@ void St05_step_message_35(StgRec *rec) {
         }
         break;
     case 3:
-        if (!(D_80098A58 & 0x08000000) && (Sound_seq_slot_is_playing(0) == 0)) {
+        if (!(D_80098A58 & 0x08000000) && (func_8001A0A8(0) == 0)) {
             func_8012B8FC(rec);
         }
         break;
@@ -1157,7 +1157,7 @@ void St05_step_message_36(StgRec *trial) {
         }
         break;
     case 3:
-        if (!(D_80098A58 & 0x08000000) && (Sound_seq_slot_is_playing(0) == 0)) {
+        if (!(D_80098A58 & 0x08000000) && (func_8001A0A8(0) == 0)) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
             func_8001DA8C((s8)trial->f0F + 0x201);
             func_8012B8FC(trial);
@@ -1203,7 +1203,7 @@ void St05_step_message_37(StgRec *obj) {
         }
         break;
     case 3:
-        if (!(D_80098A58 & 0x08000000) && (Sound_seq_slot_is_playing(0) == 0)) {
+        if (!(D_80098A58 & 0x08000000) && (func_8001A0A8(0) == 0)) {
             func_8012B8FC(obj);
         }
         break;
@@ -1243,7 +1243,7 @@ void St05_step_message_4D(StgRec *trial) {
         }
         break;
     case 3:
-        if (!(D_80098A58 & 0x08000000) && (Sound_seq_slot_is_playing(0) == 0)) {
+        if (!(D_80098A58 & 0x08000000) && (func_8001A0A8(0) == 0)) {
             func_8012B8FC(trial);
         }
         break;

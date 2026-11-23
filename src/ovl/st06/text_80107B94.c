@@ -176,7 +176,7 @@ void St06_step_player_message_13_cue(StgRec *player) {
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
-            Cd_enqueue_7_id(0x70003);
+            func_8001D648(0x70003);
             player->f0E = 10;
             PL(player)->f0D++;
         }

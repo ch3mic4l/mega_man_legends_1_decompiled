@@ -347,7 +347,7 @@ s32 St08_trial_round_over(StgRec *);
  * set the pair; 2 run St08_trial_round_over each frame (counter + 1) until it reports done; 3 take the pair down and pick the line by
  * comparing the counter with the row's limit; 4 judge (St08_insert_trial_time_rank -> D_80118598, 0xFF when no judgement was made), pick the
  * reply and advance D_800C1C60 up to 3; 5 reply line, with func_8005C24C(D_80118598 + 0xC) when the judgement is under 3; 6 wait for
- * Sound_seq_slot_is_playing(0) to finish, then either restart at step 0 and advance obj->f08 or call func_80017C30(9); 7 func_8002EE90(0x18, 0x80);
+ * func_8001A0A8(0) to finish, then either restart at step 0 and advance obj->f08 or call func_80017C30(9); 7 func_8002EE90(0x18, 0x80);
  * 8 Stg_spawn_trial_round_objects, func_801100C0 and func_80017C30(1); 9 wait for D_80098A72 to clear and restart at 0. Every frame ends by handing the
  * word at +0x48 to func_8005C230. What the scene is (the meaning of the messages and judgements) is not known from the code.
  */
@@ -459,7 +459,7 @@ void Stg_step_timed_trial(StgRec *trial) {
         }
         break;
     case 6:
-        if (!(D_80098A58 & 0x08000000) && Sound_seq_slot_is_playing(0) == 0) {
+        if (!(D_80098A58 & 0x08000000) && func_8001A0A8(0) == 0) {
             if ((u8)D_80098A58 != 0) {
                 trial->f09 = 0;
                 trial->f08 = trial->f08 + 1;

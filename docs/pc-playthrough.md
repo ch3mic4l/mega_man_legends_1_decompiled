@@ -594,11 +594,11 @@ for the current release criteria.
    0x13 and the chapter increment) on `card-attack-boss`'s route; separately, a New Game route to the uptown loadout (where the game sells or
    gives the buster parts) so the boss needs no forged card.
 19. **P19, resolved by m7-pcplay10 (m7-pcplay9): GAME OVER never ends without `--no-audio` (size S).** Main state 9's step 4 waits for START or for
-   `Sound_seq_slot_is_playing(0)` to answer 0 (`Game_over_state`, `src/main/game_800155A4.c`). For the stage 5 area 1 death (main state 9 at pass 99631),
+   `func_8001A0A8(0)` to answer 0 (`Game_over_state`, `src/main/game_800155A4.c`). For the stage 5 area 1 death (main state 9 at pass 99631),
    a run without `--no-audio` (`game_run.py` without it, and every `jev_pcrun.py` run: the walker, `jev_play.py --backend pc`) stays at step 4
    (cd 362) to the end of the run (12,000 passes), while `--no-audio` steps on at 99964 and reaches the card prompt (`att0.log`, `att1.log`,
    `att4.log`, `att3/`). The runs are equal until then. Row 31's stage 9 death steps on with and without it. *Proposed task (S):* m7-sndgo1:
-   why `Sound_seq_slot_is_playing(0)` stays nonzero with the audio path (jingle 0x41, or the attack's music on that channel), with the same death on Redux
+   why `func_8001A0A8(0)` stays nonzero with the audio path (jingle 0x41, or the attack's music on that channel), with the same death on Redux
    from the attack card as the reference. P2's null sink covers `--no-audio` only.
    *Resolved by m7-pcplay10 (fixed for the desktop case):* step 4 waits for sequence 0 (the GAME OVER jingle, `seq 0/0 playing 1` at
    step 3) to end, and only the sound sink's per-vblank `seq_tick` advances the libsnd HLE's sequencer. A headless run without

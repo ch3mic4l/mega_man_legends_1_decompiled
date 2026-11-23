@@ -446,7 +446,7 @@ mechanism (below) and to enable the flag on no file; the loader file stays at th
   - `func_8001CD60` (now `Cd_ready_cb_buffer`; MATCHING at `-O2`): 64 differing words and 8 bytes too large. The original keeps the ring-buffer
     address in a saved register, the opposite of the four above.
   - `func_8001D494` (now `Cd_enqueue_2`; MATCHING at `-O2`): 2 words, one branch delay slot filled with the other of two moves.
-  - `Cd_enqueue_7_id`: 34 words at `-O2`, 35 with the flag (its index folding is not a flag matter).
+  - `func_8001D648`: 34 words at `-O2`, 35 with the flag (its index folding is not a flag matter).
   - Every other MATCHING C function of the file (34 more, `func_80017684` included) keeps its bytes.
 - *Other settings tried,* on those functions, through the same kind of scratch compile: `-O1`, `-fno-rerun-cse-after-loop`,
   `-fno-cse-follow-jumps`, `-fno-cse-skip-blocks`, `-fno-strength-reduce`, `-fno-thread-jumps`, `-fno-caller-saves`,

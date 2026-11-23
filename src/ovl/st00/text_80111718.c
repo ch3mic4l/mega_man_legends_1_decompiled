@@ -2069,7 +2069,7 @@ void func_801145D4(StgRec *h) {
 }
 
 s32 func_801159F8(StgRec *, u8 *);
-void Cd_enqueue_7_id(u32);
+void func_8001D648(u32);
 
 /* Request stream cue 0 in the entry bounds while flag 0x610 is clear. */
 void St00_step_scene_flag_610_stream_cue(StgRec *rec, u8 *entry) {
@@ -2082,7 +2082,7 @@ void St00_step_scene_flag_610_stream_cue(StgRec *rec, u8 *entry) {
             if (state >= 0) {
                 if (func_801159F8(rec, entry) != 0) {
                     entry[8] = 1; /* PS1-layout */
-                    Cd_enqueue_7_id(0);
+                    func_8001D648(0);
                 }
             }
         }
@@ -2109,7 +2109,7 @@ void St00_step_scene_flag_610_prompt(StgRec *rec, u8 *entry) {
             break;
         case 1:
             if (!(D_80098A58 & 0x08000000)) {
-                Cd_enqueue_7_id(5);
+                func_8001D648(5);
                 func_8001DA8C(0x610);
                 D_800B526D &= 0xBF;
                 func_8002EE90(0x27E, 2);
@@ -2133,7 +2133,7 @@ void St00_step_scene_flag_612_prompt(StgRec *rec, u8 *entry) {
             break;
         case 1:
             if (!(D_80098A58 & 0x08000000)) {
-                Cd_enqueue_7_id(6);
+                func_8001D648(6);
                 func_8001DA8C(0x612);
             }
             break;
@@ -2205,7 +2205,7 @@ void St00_step_scene_flag_615_stream_cue(StgRec *rec, u8 *entry) {
             if (state >= 0) {
                 if (func_801159F8(rec, entry) != 0) {
                     entry[8] = 1; /* PS1-layout */
-                    Cd_enqueue_7_id(0xA);
+                    func_8001D648(0xA);
                 }
             }
         }
@@ -2283,7 +2283,7 @@ void St00_step_scene_flag_616_prompt(StgRec *rec, u8 *trigger) {
             break;
         case 1:
             if (!(D_80098A58 & 0x08000000)) {
-                Cd_enqueue_7_id(0xE);
+                func_8001D648(0xE);
                 func_8001DA8C(0x616);
                 D_800B526D &= 0xBF;
                 func_8002EE90(0x27E, 2);
@@ -2310,7 +2310,7 @@ void St00_step_scene_flag_617_prompt(StgRec *rec, u8 *trigger) {
             break;
         case 1:
             if (!(D_80098A58 & 0x08000000)) {
-                Cd_enqueue_7_id(7);
+                func_8001D648(7);
                 func_8001DA8C(0x617);
                 D_800B526D &= 0xBF;
                 func_8002EE90(0x27E, 2);
@@ -2346,7 +2346,7 @@ void St00_step_scene_flag_618_pose_prompt(StgRec *actor, u8 *entry) {
             break;
         case 1:
             if (!(D_80098A58 & 0x08000000)) {
-                Cd_enqueue_7_id(0x15);
+                func_8001D648(0x15);
                 func_8001DA8C(0x618);
                 D_800B526D &= 0xBF;
                 func_8002EE90(0x27E, 2);
