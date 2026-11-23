@@ -71,7 +71,7 @@ void Subcity_step_street_messages(StgFx *ctl) {
  * 4 and that count + 3, and when all three are set set scene flag 0x2B (func_8001DA8C) and call Game_advance_pending_chapter; then state 4:
  * wait until bit 0x800000 of D_80098A58 clears and finish. What the flags and the object stand for has not been read, so the
  * function keeps its func_ name. */
-void func_80112D3C(StgFx *fx) {
+void Subcity_step_key_count(StgFx *fx) {
     s8 i; /* the scene flag being tested in state 3; stays a signed byte: the asm truncates the incremented counter with sll 24 / sra 24 (0x80112E44-48), and widening it to s32 changes 33 differing lines and the size, 404 -> 384 B (formlint) */
     s32 found; /* how many of the three flags are set */
 

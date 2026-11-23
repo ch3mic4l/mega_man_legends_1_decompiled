@@ -202,3 +202,5 @@ Stg_life_refill_run = 0x801149E4; // type:func
 Stg_actor_chase_player = 0x801012E8; // type:func
 Stg_row_spawn_walk_all = 0x8010834C; // type:func
 Stg_take_hit_knock_back = 0x80100DDC; // type:func
+St13_step_flag_23A_23B_phase_and_spawn_records = 0x801009C8; // type:func
+St13_finish_boss_when_trio_is_defeated = 0x80114F98; // type:func

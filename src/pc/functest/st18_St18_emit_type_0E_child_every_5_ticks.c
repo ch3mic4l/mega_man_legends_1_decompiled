@@ -1,9 +1,9 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, call results and seeds read by hand from the C and the asm. */
-/* Focused test of the st18 emitter's two states (src/ovl/st18/text.c, MATCHING; the C symbols of the PC build are st18__func_801005D0 and
- * st18__func_801005E8), the form changes of m7-stgsingle22 r1 (b8d0877006, e206c03cda: the u32 zero test of the byte countdown; review
+/* Focused test of the st18 emitter's two states (src/ovl/st18/text.c, MATCHING; the C symbols of the PC build are st18__St18_begin_type_0E_emission and
+ * st18__St18_emit_type_0E_child_every_5_ticks), the form changes of m7-stgsingle22 r1 (b8d0877006, e206c03cda: the u32 zero test of the byte countdown; review
  * m7-stgsingle22 r1 P3 #3):
- *   - func_801005D0 (D_80102178[0]): f0D (+0x0D) = 5, f08 (+0x08) += 1 (a byte, so 0xFF wraps to 0);
- *   - func_801005E8 (D_80102178[1]): f0D -= 1 as a byte; while it is nonzero nothing else happens (0 wraps to 0xFF, still counting). When it
+ *   - St18_begin_type_0E_emission (D_80102178[0]): f0D (+0x0D) = 5, f08 (+0x08) += 1 (a byte, so 0xFF wraps to 0);
+ *   - St18_emit_type_0E_child_every_5_ticks (D_80102178[1]): f0D -= 1 as a byte; while it is nonzero nothing else happens (0 wraps to 0xFF, still counting). When it
  *     reaches 0: func_80031618() allocates; a child gets f00 = 1, f02 = 0x0E, f0C = 1, f28 = the emitter's address, f03 = the emitter's f03
  *     (the variant), mask 0x20 in f06, the halfword +0x3E = rand() & 0xFFF, f40 = (s16 at the emitter's +0x28) << 16 and f30 = (the
  *     emitter's +0x1E halfword) << 16: the asm loads it signed (`lh` at 0x80100670) and then shifts it (`sll 16`), so only its low 16 bits
@@ -26,8 +26,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st18__func_801005D0(StgRec *emitter);
-void st18__func_801005E8(StgRec *emitter);
+void st18__St18_begin_type_0E_emission(StgRec *emitter);
+void st18__St18_emit_type_0E_child_every_5_ticks(StgRec *emitter);
 
 #define EMIT 0x001F0000u
 #define CHILD 0x001F1000u
@@ -68,7 +68,7 @@ static long long hook(int kind, long long a, long long b, long long c) {
     return 0;
 }
 
-/* the model of func_801005E8 on a copy of the area (offset 0 = EMIT); ctl 0 is the function, 1..NCTL wrong models */
+/* the model of St18_emit_type_0E_child_every_5_ticks on a copy of the area (offset 0 = EMIT); ctl 0 is the function, 1..NCTL wrong models */
 static int model_emit(u8 *m, unsigned ctl) {
     /* PS1-layout: the StgRec offsets +0x00, +0x02, +0x03, +0x06, +0x0C, +0x0D, +0x1C, +0x1E, +0x28, +0x30, +0x3E, +0x40 of the emitter
      * (e) and the child (ch), as the C and the asm address them */
@@ -113,11 +113,11 @@ static int run_emit(unsigned i, unsigned fails[NCTL + 1], unsigned *nexp) {
     ev_n = ev_bad = 0;
     ft_hook_debris = hook;
     ft_gen_hook = hook;
-    st18__func_801005E8((StgRec *)(ps1ram + EMIT));
+    st18__St18_emit_type_0E_child_every_5_ticks((StgRec *)(ps1ram + EMIT));
     ft_gen_hook = NULL;
     ft_hook_debris = NULL;
     if (ev_bad != 0 || ev_n != calls || (calls >= 1 && ev_kind[0] != FTG_31618) || (calls == 2 && ev_kind[1] != FTG_RAND)) {
-        fprintf(stderr, "st18 func_801005E8(case %u, f0D %02X, alloc %d): call log differs: expected %d calls, got %d\n", i, pat[0x0D], allocate,
+        fprintf(stderr, "st18 St18_emit_type_0E_child_every_5_ticks(case %u, f0D %02X, alloc %d): call log differs: expected %d calls, got %d\n", i, pat[0x0D], allocate,
                 calls, ev_n);
         ok = 0;
     }
@@ -126,7 +126,7 @@ static int run_emit(unsigned i, unsigned fails[NCTL + 1], unsigned *nexp) {
 
         for (k = 0; k < AREA; k++)
             if (model[k] != ps1ram[EMIT + k]) {
-                fprintf(stderr, "st18 func_801005E8(case %u, f0D %02X, alloc %d): first difference at +%X: got %02X, expected %02X\n", i, pat[0x0D],
+                fprintf(stderr, "st18 St18_emit_type_0E_child_every_5_ticks(case %u, f0D %02X, alloc %d): first difference at +%X: got %02X, expected %02X\n", i, pat[0x0D],
                         allocate, k, ps1ram[EMIT + k], model[k]);
                 break;
             }
@@ -143,7 +143,7 @@ static int run_emit(unsigned i, unsigned fails[NCTL + 1], unsigned *nexp) {
     return ok;
 }
 
-void functest_st18_func_801005E8(void) {
+void functest_st18_St18_emit_type_0E_child_every_5_ticks(void) {
     u8 *old = malloc(AREA);
     unsigned i, ctl, nexp = 0, nfail_alloc = 0, nlane = 0, nvar = 0, nwrap = 0, nedge = 0, fails[NCTL + 1] = {0};
     u32 k, s = 0x2545F491u;
@@ -153,7 +153,7 @@ void functest_st18_func_801005E8(void) {
         return; /* no scratch copy: the failed check above stands, and nothing is copied */
     memcpy(old, ps1ram + EMIT, AREA);
 #define NEXT() (s = s * 1664525u + 1013904223u, s >> 8)
-    /* func_801005D0: every f08 byte, the record around it random */
+    /* St18_begin_type_0E_emission: every f08 byte, the record around it random */
     for (i = 0; i < 0x200; i++) {
         for (k = 0; k < AREA; k++)
             pat[k] = (u8)NEXT();
@@ -165,12 +165,12 @@ void functest_st18_func_801005E8(void) {
         ev_n = ev_bad = 0;
         ft_hook_debris = hook;
         ft_gen_hook = hook;
-        st18__func_801005D0((StgRec *)(ps1ram + EMIT));
+        st18__St18_begin_type_0E_emission((StgRec *)(ps1ram + EMIT));
         ft_gen_hook = NULL;
         ft_hook_debris = NULL;
         FT_CHECK(ev_n == 0);
         if (memcmp(model, ps1ram + EMIT, AREA) != 0) {
-            fprintf(stderr, "st18 func_801005D0(f08 %02X): the record differs from the model\n", i & 0xFF);
+            fprintf(stderr, "st18 St18_begin_type_0E_emission(f08 %02X): the record differs from the model\n", i & 0xFF);
             FT_CHECK(0);
         }
         /* control 5: the step as a halfword carries into +0x09 on 0xFF */
@@ -180,7 +180,7 @@ void functest_st18_func_801005E8(void) {
                 fails[5]++;
         }
     }
-    /* func_801005E8: every countdown byte, both allocator results, random variants, rand values and halfwords */
+    /* St18_emit_type_0E_child_every_5_ticks: every countdown byte, both allocator results, random variants, rand values and halfwords */
     for (i = 0; i < NCASE; i++) {
         for (k = 0; k < AREA; k++)
             pat[k] = (u8)NEXT();
@@ -208,7 +208,7 @@ void functest_st18_func_801005E8(void) {
     FT_CHECK(nexp > 200 && nfail_alloc > 50 && nlane > 50 && nvar > 100 && nwrap == 2);
     if (fails[1] < nfail_alloc || fails[2] < nlane || fails[3] < nvar || fails[4] < nedge || fails[5] < nwrap) {
         for (ctl = 1; ctl <= NCTL; ctl++)
-            fprintf(stderr, "st18 func_801005E8: control %u failed %u times\n", ctl, fails[ctl]);
+            fprintf(stderr, "st18 St18_emit_type_0E_child_every_5_ticks: control %u failed %u times\n", ctl, fails[ctl]);
         FT_CHECK(0);
     }
     memcpy(ps1ram + EMIT, old, AREA);

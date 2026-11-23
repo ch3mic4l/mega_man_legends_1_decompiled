@@ -22,7 +22,7 @@ figure (`functriage4.tsv`, 2026-11-19) for a row not reached. Macros: `include/p
 | `st14:func_8010A02C` | 268 | FAKEMATCH(ps1-split) | MATCH; functest PASS 98,400 checks | PS1_GET_BYTE_QUAD_WORD; ps1-split, D7 |
 | `st1d:func_8010965C` | 268 | FAKEMATCH(ps1-split) | MATCH; functest PASS 98,400 checks | PS1_GET_BYTE_QUAD_WORD; ps1-split, D7 |
 | `st13:func_80103C20` | 268 | FAKEMATCH(ps1-split) | MATCH; functest PASS 33,600 checks (a `u32 *` to fEC first: 3 differing lines) | PS1_GET_WORD_HI_S16, STG_SET_HALF_PAIR_WORD, StgSubCC f20 (stored-lane [sym]; since m7-ps1split1fix r1: PS1_OR_WORD_VIA on the declared fEC, StgSubCC f20 back to pad, review finding 1); ps1-split, D7 |
-| `st17:func_8010F600` | 292 | not reached | MATCH (triage4) | not reached in the time box; triage4: The exact store covers the declared MATRIX padding. The 11-10 refusal stands. |
+| `st17:St17_transform_18_model_points` | 292 | not reached | MATCH (triage4) | not reached in the time box; triage4: The exact store covers the declared MATRIX padding. The 11-10 refusal stands. |
 | `main:Stage_effect_pickup_test` | 296 | not reached | MATCH (linked as written) (triage4) | not reached in the time box; triage4: Separate byte tables and intervening address uses prevent the halfword-array model. An enclosing type needs independent layout evidence. |
 | `st1d:func_80111C1C` | 304 | not reached | 24 lines (typed row) (triage4) | not reached in the time box; triage4: The exact byte-offset reads use the wrong declared width. Keep the six-row physical extent and real field types. |
 | `st1b:func_80108EDC` | 332 | not reached | MATCH (historical) (triage4) | not reached in the time box; triage4: The exact body reads a halfword from a declared byte region at f4E0. Prove the actual kind and field first. |
@@ -69,7 +69,7 @@ triage4 figure. New split macros (`include/ps1ops.h`, registered): `PS1_SET_HALF
 | function | bytes | result | figure | macro / reason |
 |---|---|---|---|---|
 | `st00:func_80112F70` | 160 | FAKEMATCH(ps1-split, frame-pad) | MATCH; functest PASS 144 checks | PS1_SET_HALF_PAIR_WORD, PS1_SET_HALF_PAD_WORD (matrix-padding) |
-| `st17:func_8010F600` | 292 | FAKEMATCH(ps1-split) | MATCH; functest PASS 5,889 checks | PS1_SET_HALF_PAIR_WORD x4, PS1_SET_HALF_PAD_WORD |
+| `st17:St17_transform_18_model_points` | 292 | FAKEMATCH(ps1-split) | MATCH; functest PASS 5,889 checks | PS1_SET_HALF_PAIR_WORD x4, PS1_SET_HALF_PAD_WORD |
 | `st1b:func_80108EDC` | 332 | FAKEMATCH(ps1-split, D7) | MATCH; functest PASS 314,880 checks | PS1_COPY_BYTES8, PS1_GET_BYTES_HALF |
 | `st05:func_8010B438` | 388 | FAKEMATCH(D7) | MATCH; functest PASS 1,983,880 checks | PS1_GET_BYTE_PAIR_HALF, STG_SET_BYTE_PAIR (pair rulings; no split form left) |
 | `st17:func_80108668` | 508 | FAKEMATCH(D7) | MATCH; functest PASS 235,312 checks | STG_SET_SCALEZ_COLOUR, SceneRec f10 |
@@ -115,7 +115,7 @@ Figure = `tools/diff.py` on the linked build (FUNCTIONAL rows: `--nonmatching`).
 |---|---:|---|---|---|
 | `st00:func_80112F70` | 160 | FUNCTIONAL (was FAKEMATCH) | MATCH (`--nonmatching --by-name`); functest PASS 144 checks | finding 1: the MATRIX view at record +0x18 overlaps pos and f1C..f34 (R3) until the kind has a real layout |
 | `st09:func_80112E7C` | 628 | FAKEMATCH(ps1-split, frame-pad), re-promoted | MATCH; functest PASS 25,176 checks | finding 2: the second-column reads index each 12-entry table at frame * 2 + 1; cc1 leaves 16 B of the frame for them, so the frame-pad array is 8 B (24 B gives 0x48 against 0x38); the fixture saves each table apart |
-| `st17:func_8010F600` | 292 | FAKEMATCH(ps1-split), re-promoted | MATCH; functest PASS 5,889 checks | finding 3: PS1_SET_MATRIX_PAD_WORD(matrix, ..) |
+| `st17:St17_transform_18_model_points` | 292 | FAKEMATCH(ps1-split), re-promoted | MATCH; functest PASS 5,889 checks | finding 3: PS1_SET_MATRIX_PAD_WORD(matrix, ..) |
 | `shl_09:func_800D8F50` | 732 | FAKEMATCH(ps1-split), re-promoted | MATCH; functest PASS 7,681 checks | finding 3: PS1_SET_MATRIX_PAD_WORD(*effect_matrix, ..) |
 | `st15:func_801003A0` | 256 | MATCHING (was FUNCTIONAL) | MATCH; functest PASS 44 checks | Q1 (user 2026-11-03 retry10b): one TitleCtl view of the handler record, declared after the locals (declared first: 10 lines, 264 vs 256 B); the two sub-object locals child / linked_obj |
 | `st05:func_80101420` | 712 | FAKEMATCH(ps1-split) (was FUNCTIONAL) | MATCH; functest PASS 140,576 checks | Q3 (user 2026-11-20 09:35, this function only): PL_BASE_FROM_F09 (plwork.h, fakematch SCOPED_SPLIT); func_80039C54 takes VECTOR * (no cast) |

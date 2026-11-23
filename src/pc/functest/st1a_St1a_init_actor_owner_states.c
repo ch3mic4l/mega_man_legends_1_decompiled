@@ -12,8 +12,8 @@
 #include <stdint.h>
 #include <string.h>
 
-void st1a__func_80118270(void *, void *);
-_Static_assert(__builtin_types_compatible_p(__typeof__(st1a__func_80118270), StgFnSub), "handler signature");
+void st1a__St1a_init_actor_owner_states(void *, void *);
+_Static_assert(__builtin_types_compatible_p(__typeof__(st1a__St1a_init_actor_owner_states), StgFnSub), "handler signature");
 #define REC 0x1e0000u
 #define SIZE 0x1000u
 typedef struct { int kind; u32 a, b, c; u8 state[SIZE]; } Call;
@@ -61,7 +61,7 @@ static void model(unsigned mutant) {
     event(FTG_22A8, REC, 0x16, 0);
     if (mutant != 3) image[8]++;
 }
-void functest_st1a_func_80118270(void) {
+void functest_st1a_St1a_init_actor_owner_states(void) {
     static const u32 owners[] = {REC + 0x800u, REC, REC + 0x4e0u, REC + 4, REC + 8};
     u8 saved[SIZE];
     unsigned a, n, m, i, killed[4] = {0};
@@ -74,7 +74,7 @@ void functest_st1a_func_80118270(void) {
         memset(&actual_log, 0, sizeof actual_log);
         memcpy(ps1ram + REC, initial, SIZE); image = ps1ram + REC; logp = &actual_log;
         ft_gen_hook = hook;
-        st1a__func_80118270(ps1ram + REC, ps1ram + owner);
+        st1a__St1a_init_actor_owner_states(ps1ram + REC, ps1ram + owner);
         ft_gen_hook = NULL;
         FT_CHECK(memcmp(expected, ps1ram + REC, SIZE) == 0);
         FT_CHECK(memcmp(&model_log, &actual_log, sizeof model_log) == 0);

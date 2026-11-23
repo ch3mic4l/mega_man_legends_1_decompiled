@@ -2,7 +2,7 @@
 
 Base: `960e701b6`, branch `solsw126`, 2026-11-06.
 Result: **0 promoted / 1 refused form / 9 untried after measurement and history review**.
-All ten pool entries were scored. Only `st1d:func_8010253C` received fresh source
+All ten pool entries were scored. Only `st1d:Stg_link_wait_step` received fresh source
 trials; the other nine retain their exact initial FUNCTIONAL bodies. No permuter,
 farm test or local pc-test ran. Compiler configuration, shared headers, prototypes,
 fixtures, claim rows and foreign family copies remain unchanged.
@@ -18,7 +18,7 @@ successful compiler/build checks used approved execution outside the sandbox,
 without changing the pipeline. Scratch trials also used `--by-name` while the
 linked ELF was stale. Promotion required a normal linked MATCH and `make check`.
 
-## Refused form: st1d func_8010253C
+## Refused form: st1d Stg_link_wait_step
 
 About five active minutes, including history, trials, plain-form cleanup and
 verification. Prior boundary: `hard-m7-devsweep2.md`, `hard-m7-stageasm42.md`,
