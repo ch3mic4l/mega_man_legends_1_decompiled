@@ -152,8 +152,18 @@ def group_census(pgid, proc="/proc"):
             continue
         try:
             stat = Path(proc, n, "stat").read_text(errors="replace")
-        except OSError:                               # gone meanwhile
-            lost = True
+        except OSError:
+            # m7-harden3 (m7-harden2 review P2 #3): a stat error is a lost candidate only when the process may be ours. Ask the
+            # kernel for its group: another group is no member (an unrelated process whose stat stays unreadable no longer keeps a
+            # zombie-only group live forever); gone, or a group we cannot learn, is a lost candidate (retry); ours is a member
+            # whose state is unknown, so live ("?")
+            try:
+                g = os.getpgid(int(n))
+            except OSError:
+                lost = True
+                continue
+            if g == pgid:
+                out[int(n)] = "?"
             continue
         fields = stat[stat.rfind(")") + 2:].split()   # after `pid (comm)`: state, ppid, pgrp, ...
         if len(fields) > 2 and fields[2] == str(pgid):
@@ -167,6 +177,8 @@ def group_members(pgid, proc="/proc"):
 
 
 CENSUS_TRIES = 50
+KILL_WAIT = 300.0     # seconds the wait after SIGKILL lasts before the call is a failure (m7-harden3, harden2 review P2 #3)
+UNSETTLED = -1000     # run_call's returncode when the group did not empty within KILL_WAIT after SIGKILL
 
 
 def group_alive(p, proc="/proc"):
@@ -225,7 +237,7 @@ def run_call(cmd, timeout):
         with open(Path(d) / "out", "w+", encoding="utf-8", errors="replace") as fo, \
                 open(Path(d) / "err", "w+", encoding="utf-8", errors="replace") as fe:
             p = subprocess.Popen(cmd, text=True, stdout=fo, stderr=fe, stdin=subprocess.DEVNULL, env=env, start_new_session=True)
-            capped = False
+            capped, settled = False, True
             try:
                 p.wait(timeout=timeout)
             except subprocess.TimeoutExpired:
@@ -235,15 +247,19 @@ def run_call(cmd, timeout):
                 if not wait_group(p, GRACE):
                     with contextlib.suppress(ProcessLookupError):
                         os.killpg(p.pid, signal.SIGKILL)
-                    wait_group(p, None)
+                    settled = wait_group(p, KILL_WAIT)
             p.wait()
-            if group_alive(p):          # the command exited and left a member of its group running (the backstop timeout, a leak)
+            if settled and group_alive(p):  # the command exited and left a member of its group running (backstop timeout, a leak)
                 with contextlib.suppress(ProcessLookupError):
                     os.killpg(p.pid, signal.SIGKILL)
-                wait_group(p, None)
+                settled = wait_group(p, KILL_WAIT)
             fo.seek(0)
             fe.seek(0)
-            return p.returncode, fo.read(), fe.read(), capped, ev.read_text(errors="replace")
+            out, err = fo.read(), fe.read()
+            if not settled:             # m7-harden3 (harden2 review P2 #3): bounded; a group that never empties fails the call
+                return (UNSETTLED, out, err + f"\nmergetests: process group {p.pid} did not empty within {KILL_WAIT:g} s after "
+                        "SIGKILL (its census never settled)\n", capped, ev.read_text(errors="replace"))
+            return p.returncode, out, err, capped, ev.read_text(errors="replace")
 
 
 NODEID = r"tests/[^\s:]+\.py(?:::[^\s\[]+(?:\[[^\n]*?\])?)"      # a param id may hold spaces: `test_x[MML Coder]`
@@ -377,6 +393,9 @@ def main(argv=None):
                                                  *files], left)
         sys.stdout.write(out[-20000:])
         sys.stdout.write(err[-4000:])
+        if rc == UNSETTLED:             # m7-harden3: never inconclusive, never a pass
+            ids.append(f"unsettled: the pytest process group of {' '.join(files)} did not empty within {KILL_WAIT:g} s after SIGKILL")
+            break
         capped = capped or rc == 124
         if rc != 0 or capped:
             bad, running = progress(out, events)

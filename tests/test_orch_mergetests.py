@@ -596,3 +596,93 @@ def test_harden2_row3_2_a_member_lost_mid_scan_keeps_the_group_live(tmp_path, mo
     finally:
         p.kill()
         p.wait()
+
+
+# --- m7-harden3: carried row 1 #3 (2026-11-22 21:40, m7-harden2 review P2 #3) ---------------------------------------------------
+def fake_proc(root, pgid, unrelated, zombie=7):
+    """A /proc with one stable zombie member of PGID and an unrelated real process UNRELATED whose stat cannot be read."""
+    (root / str(unrelated)).mkdir(parents=True, exist_ok=True)        # listed, stat unreadable every time
+    (root / str(zombie)).mkdir(exist_ok=True)
+    (root / str(zombie) / "stat").write_text(f"{zombie} (python) Z 1 {pgid} {pgid} 0 -1\n")
+    return root
+
+
+def test_harden3_row1_3_an_unrelated_unreadable_process_is_no_lost_member(tmp_path):
+    """Carried row 1 #3 (m7-harden2 review P2 #3): every stat error counted as a lost member before membership was known, so an
+    unrelated process whose stat stayed unreadable kept a zombie-only group live on every retry, and the wait after SIGKILL hung.
+    A process whose group the kernel names (os.getpgid) as another one is no member; one that is gone is still a lost candidate."""
+    p = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"], start_new_session=True)
+    other = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"], start_new_session=True)
+    try:
+        proc = fake_proc(tmp_path / "proc", p.pid, other.pid)
+        assert mt.group_census(p.pid, str(proc)) == ({7: "Z"}, False)
+        assert mt.group_alive(p, str(proc)) is False                   # the stable zombie-only group is gone
+        (proc / "4242").mkdir()                                       # a vanished candidate (no such pid): still lost
+        if not os.path.exists("/proc/4242"):
+            assert mt.group_census(p.pid, str(proc)) == ({7: "Z"}, True)
+    finally:
+        for x in (p, other):
+            x.kill()
+            x.wait()
+
+
+IGNORE_SIGINT = "import signal, time; signal.signal(signal.SIGINT, signal.SIG_IGN); time.sleep(30)"
+
+
+def zombie_after_kill(monkeypatch, after):
+    """Drive run_call's cap path: the group probe always finds the group (an unreaped zombie member whose parent is outside it), the
+    census shows a live member until SIGKILL is sent and AFTER(pgid) from then on."""
+    real_killpg, killed = os.killpg, []
+
+    def killpg(pgid, sig):
+        if sig == 0:
+            return None
+        if sig == mt.signal.SIGKILL:
+            killed.append(pgid)
+        return real_killpg(pgid, sig)
+    monkeypatch.setattr(mt.os, "killpg", killpg)
+    monkeypatch.setattr(mt, "group_census", lambda pgid, proc="/proc": after(pgid) if killed else ({pgid: "S"}, False))
+    monkeypatch.setattr(mt, "GRACE", 0.2)
+    monkeypatch.setattr(mt, "CENSUS_TRIES", 3)
+
+
+def test_harden3_row1_3_the_post_sigkill_wait_ends_with_an_unrelated_unreadable_process(monkeypatch, tmp_path):
+    """Carried row 1 #3: the post-SIGKILL wait with a stable zombie member and a persistent unrelated stat failure hung (no limit).
+    Now the census settles, the wait ends, and the call returns its own outcome."""
+    other = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"], start_new_session=True)
+    real_census = mt.group_census
+    try:
+        zombie_after_kill(monkeypatch, lambda pgid: real_census(pgid, str(fake_proc(tmp_path / f"proc{pgid}", pgid, other.pid))))
+        monkeypatch.setattr(mt, "KILL_WAIT", 20.0, raising=False)    # raising=False: the pre-fix run shows the hang itself
+        box = []
+        th = __import__("threading").Thread(target=lambda: box.append(mt.run_call([sys.executable, "-c", IGNORE_SIGINT], 0.3)),
+                                            daemon=True)
+        th.start()
+        th.join(10)
+        assert box, "run_call still waits after SIGKILL"
+        rc, _, _, capped, _ = box[0]
+        assert capped and rc == -9, box[0]
+    finally:
+        other.kill()
+        other.wait()
+
+
+def test_harden3_row1_3_the_wait_after_sigkill_is_bounded_and_fails(monkeypatch, tmp_path, capsys):
+    """Carried row 1 #3: a census that never settles after SIGKILL made run_call wait forever. The wait is bounded (KILL_WAIT), and
+    a group that does not empty is a merge-test FAILURE (never a pass or an inconclusive timeout)."""
+    zombie_after_kill(monkeypatch, lambda pgid: ({7: "Z"}, True))      # a candidate lost on every scan: never settles
+    monkeypatch.setattr(mt, "KILL_WAIT", 0.5)
+    rc, _, err, capped, _ = mt.run_call([sys.executable, "-c", IGNORE_SIGINT], 0.3)
+    assert capped and rc == mt.UNSETTLED and "did not empty" in err, (rc, err)
+    monkeypatch.setattr(mt, "run_call", lambda cmd, t: (mt.UNSETTLED, "", "", True, ""))
+    monkeypatch.delenv("MERGETESTS_PYTEST", raising=False)
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests/test_a.py").write_text("x\n")
+    monkeypatch.setattr(mt, "changed_paths", lambda base: ["tests/test_a.py"])
+    monkeypatch.setattr(mt, "git", lambda *a: "tests/test_a.py")
+    failed = tmp_path / "failed.txt"
+    assert mt.main(["--base", "B", "--cap", "300", "--failed", str(failed)]) == 1
+    out = capsys.readouterr().out
+    assert "mergetests: FAILED unsettled:" in out and "INCONCLUSIVE" not in out and "passed" not in out, out
+    assert failed.read_text().startswith("unsettled:")
