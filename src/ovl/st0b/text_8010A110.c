@@ -4726,6 +4726,7 @@ void func_80113410(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x1E) += rec->f28;
 }
 
+    /* (s8) kept: without it 5 differing lines (140 -> 132 B) (formlint) */
 /* f00 |= 2; f08++; calls func_80113410(rec). */
 void Stg_particle_start(StgRec *rec) {
     rec->f00 |= 2;
