@@ -1563,3 +1563,25 @@ def test_harden3_row2_collect_reads_the_table_and_briefs(tmp_path, monkeypatch):
     (tmp_path / "carried-findings.md").write_text(CARRIED_HEAD + carried_row(NOW - H, "harden2 review"))
     got = fr.read_carried(tmp_path, [r])
     assert got == {r["id"]}
+
+
+# ---- m7-harden4 row 3 (harden3 review P2 #5): a carry note names one review, not every attempt's ------------------------------
+def test_harden4_row3_a_carry_note_picks_only_its_review():
+    """Harden3 review P2 #5: a brief linking `m7-example-r2-review.md` marked every older CHANGES review of `example` carried, so
+    r1's separate review was hidden from all three alerts. The linked report decides; an explicit attempt picks that attempt's
+    latest; a bare name picks the latest eligible CHANGES verdict before the brief was created."""
+    r1, _ = review("mml-m7-example-r1-review", "mml-m7-example-r1", "changes", NOW - 3 * H)
+    r2, _ = review("mml-m7-example-r2-review", "mml-m7-example-r2", "changes", NOW - 2 * H)
+    late, _ = review("mml-m7-example-r3-review", "mml-m7-example-r3", "changes", NOW - 0.5 * H)   # after the brief
+    nxt = dict(task("mml-m7-harden9-r1", state="queued"), created=NOW - H, brief="/b/n.md")
+    tasks = [r1, r2, late, nxt]
+
+    def carried(item):
+        return fr.carried_reviews(tasks, None, {"/b/n.md": item})
+    link = "**Also first (carried P3s from example's review, `/x/.team/m7-example-r2-review.md`, own commit):** fix them."
+    assert carried(link) == {r2["id"]}
+    assert carried(link.replace("r2-review.md", "r1-review.md")) == {r1["id"]}
+    assert carried(link.replace("r2-review.md", "r9-review.md")) == set()            # a link to no known review: none
+    assert carried("**Also first (carried P3s from example-r1's review, own commit):** x") == {r1["id"]}
+    assert carried("**Also first (carried P3 from m7-example r1's review):** x") == {r1["id"]}
+    assert carried("**Also first (carried P3s from example's review, own commit):** x") == {r2["id"]}

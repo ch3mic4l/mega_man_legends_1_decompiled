@@ -326,7 +326,27 @@ def bare_task(tid):
     return (m.group(1), int(m.group(2))) if m else (s, None)
 
 
-CARRIED_ITEM = re.compile(r"Also first \(carried P3s? from (?:the )?`?([\w.-]+?)`?(?:'s)? review", re.I)
+# The carry note's task (1), an attempt written apart (2: `foo r1's review`) and the rest of its parenthesis (3), where a linked
+# review report (`m7-foo-r2-review.md`) names the one review carried (m7-harden4 row 3, harden3 review P2 #5).
+CARRIED_ITEM = re.compile(r"Also first \(carried P3s? from (?:the )?`?([\w.-]+?)(?: r(\d+))?`?(?:'s)? review([^)\n]*)", re.I)
+REVIEW_LINK = re.compile(r"(?<![\w.-])((?:mml-)?[\w.-]+-review\d*)\.md\b")
+
+
+def carried_by_note(revs, created, name, att, rest):
+    """The one CHANGES review a brief's carry note carries (m7-harden4 row 3, harden3 review P2 #5), as a set: NAME's review whose
+    report REST links (by its id, `mml-` aside), else the latest of NAME's reviews (of attempt ATT, or of the one NAME's own
+    `-rN` gives) finished before the brief was CREATED. Only that review: another attempt's CHANGES review stays an alert."""
+    bare, own = bare_task(name)
+    ok = [r for r in revs if r["finished"] < created]
+    links = REVIEW_LINK.findall(rest or "")
+    if links:                   # the linked review, when it is NAME's (a link to another task's review carries nothing)
+        ids = {re.sub(r"^mml-", "", x) for x in links}
+        return {r["id"] for r in ok if re.sub(r"^mml-", "", r["id"]) in ids and bare_task(r["of"])[0] == bare}
+    att = int(att) if att else own
+    mine = [r for r in ok if bare_task(r["of"])[0] == bare and (att is None or (bare_task(r["of"])[1] or 1) == att)]
+    if not mine:
+        return set()
+    return {max(mine, key=lambda r: (r["finished"], r.get("seq") or 0))["id"]}
 
 
 def carried_reviews(tasks, table_text, briefs):
@@ -334,8 +354,8 @@ def carried_reviews(tasks, table_text, briefs):
     TABLE_TEXT (`.team/orch/carried-findings.md`) has a row with status `carried` that names the reviewed task's bare name as a
     whole token (with the attempt, when the row names one: `fnname8 r1`), written (its local `YYYY-MM-DD HH:MM`) no earlier
     than the review finished, and the review is the latest CHANGES review of that task finished by then; or a code task created
-    after the review finished has a brief (BRIEFS: {path: text}) with an `Also first (carried P3s from X's review` item, X
-    the reviewed task's bare name. Anything else, a missing table included, is not carried."""
+    after the review finished has a brief (BRIEFS: {path: text}) with an `Also first (carried P3s from X's review` item that
+    names this review (carried_by_note: its linked report, else X's attempt's or X's latest CHANGES review before the brief). Anything else, a missing table included, is not carried."""
     revs = [t for t in tasks if t.get("role") == "review" and t.get("state") == "done" and t.get("of")
             and isinstance(t.get("finished"), (int, float)) and parse_verdict(t.get("note")) == "changes"]
     out = set()
@@ -368,10 +388,8 @@ def carried_reviews(tasks, table_text, briefs):
         text = briefs.get(t.get("brief")) if t.get("role") == "code" and t.get("brief") else None
         if not text:
             continue
-        named = {bare_task(x)[0] for x in CARRIED_ITEM.findall(text)}
-        for r in revs:
-            if bare_task(r["of"])[0] in named and (t.get("created") or 0) > r["finished"]:
-                out.add(r["id"])
+        for name, att, rest in CARRIED_ITEM.findall(text):
+            out |= carried_by_note(revs, t.get("created") or 0, name, att, rest)
     return out
 
 
