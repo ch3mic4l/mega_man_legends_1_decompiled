@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the C and the asm. */
-/* Test of the two st0a callers of main's func_80031DCC (src/ovl/st0a/text_80108794.c; the C symbols of the PC build are st0a__St0a_woods_boss_step_pick_side_anim and st0a__func_8010E8A0): they
+/* Test of the two st0a callers of main's func_80031DCC (src/ovl/st0a/text_80108794.c; the C symbols of the PC build are st0a__St0a_woods_boss_step_pick_side_anim and st0a__St0a_woods_boss_update_turn_from_player): they
  * passed emulated addresses (PS1_A) where the native body of func_80031DCC takes VECTOR * positions, which crashed func_800310CC on the PC (m7-card-t9zi review r1); they now
  * pass host pointers. This test runs both on the PC build into the real func_80031DCC and the real func_800310CC, over synthetic records in ps1ram:
  *
@@ -7,7 +7,7 @@
  *     windows (base1 = (the signed halfword +0x56 + 0x400) & 0xFFF, width 0x400; base2 = the signed halfword D_800B5206 (Player_work + 0x56), width 0x800, which contains every
  *     distance): inside -> +0xAC = 6, flags (+0x440) |= 0x40, &= ~0x20; outside -> +0xAC = 7, |= 0x20, &= ~0x40; then func_8001A050 (real) queues the id 0xFC with the
  *     two words at +0x14 (the queue record at D_80098938: byte 0 = 1, the halfword at +2, the words at +4 and +8, the write end advances by 0x14);
- *   - func_8010E8A0 (returns 1): when D_800B5226 != 0 and D_800B5270 equals the record's emulated address (an emulated address is what that word holds: a stored value, not a
+ *   - St0a_woods_boss_update_turn_from_player (returns 1): when D_800B5226 != 0 and D_800B5270 equals the record's emulated address (an emulated address is what that word holds: a stored value, not a
  *     pointer), func_80031DCC is not called and flags (+0x440) &= ~0x80; else func_80031DCC(record + 0x1C, the halfword +0x484 (base1), 0x400, player + 0x1C, D_800B5206, 0x800)
  *     inside -> flags &= ~0x80, outside -> flags |= 0x80 and the halfword +0x482 = (+0x482 + 0x800) & 0xFFF.
  *
@@ -35,7 +35,7 @@
 #include <string.h>
 
 void st0a__St0a_woods_boss_step_pick_side_anim(u8 *rec);
-s32 st0a__func_8010E8A0(u8 *rec);
+s32 st0a__St0a_woods_boss_update_turn_from_player(u8 *rec);
 s32 __real_func_800310CC(VECTOR *a, VECTOR *b);
 extern s32 D_80092B64[12];
 
@@ -100,7 +100,7 @@ static u8 reg_before[RECLEN], reg_exp[RECLEN], q_before[QLEN], q_exp[QLEN];
 static u8 ram_snap[PS1_RAM_SIZE], scr_snap[PS1_SCRATCH_SIZE];
 
 static int calls, fails;
-static int seen[2][2], skipped; /* [function][outside, inside] of the window, and the func_8010E8A0 calls that skipped func_80031DCC */
+static int seen[2][2], skipped; /* [function][outside, inside] of the window, and the St0a_woods_boss_update_turn_from_player calls that skipped func_80031DCC */
 
 /* RAM outside the record region, the queue region and the write end (and the scratchpad) is the same as in the snapshot */
 static int rest_unchanged(void) {
@@ -118,7 +118,7 @@ static int rest_unchanged(void) {
     return memcmp(scr_snap, g_scratch, PS1_SCRATCH_SIZE) == 0;
 }
 
-/* One case. which: 0 = St0a_woods_boss_step_pick_side_anim, 1 = func_8010E8A0. The record gets random bytes, then the fields under test. cond (func_8010E8A0): 0 neither of the two skip conditions,
+/* One case. which: 0 = St0a_woods_boss_step_pick_side_anim, 1 = St0a_woods_boss_update_turn_from_player. The record gets random bytes, then the fields under test. cond (St0a_woods_boss_update_turn_from_player): 0 neither of the two skip conditions,
  * 1 both (D_800B5226 != 0 and D_800B5270 == the record's emulated address: no call), 2 only D_800B5226, 3 only D_800B5270. want: the literal verdict of the window or -1. */
 static void run_case(const char *tag, int which, s32 ax, s32 az, s32 bx, s32 bz, s32 f56, u32 f484, s32 pl56, int cond, int want, int full) {
     u32 i, q0 = QBASE + (rng() % 8) * 0x14;
@@ -187,7 +187,7 @@ static void run_case(const char *tag, int which, s32 ax, s32 az, s32 bx, s32 bz,
     if (which == 0)
         st0a__St0a_woods_boss_step_pick_side_anim(ps1ram + O_REC);
     else
-        ret = st0a__func_8010E8A0(ps1ram + O_REC);
+        ret = st0a__St0a_woods_boss_update_turn_from_player(ps1ram + O_REC);
 
     calls++;
     if (memcmp(ps1ram + O_REC, reg_exp, RECLEN) != 0 || memcmp(ps1ram + QBASE, q_exp, QLEN) != 0)
@@ -212,13 +212,13 @@ static void run_case(const char *tag, int which, s32 ax, s32 az, s32 bx, s32 bz,
 }
 
 typedef struct {
-    s32 v; /* f56 (St0a_woods_boss_step_pick_side_anim) or f484 (func_8010E8A0) */
+    s32 v; /* f56 (St0a_woods_boss_step_pick_side_anim) or f484 (St0a_woods_boss_update_turn_from_player) */
     int want;
 } Row;
 
 /* a is the origin, b = (0, 0x100000): t = 0x800, the first window's distance d1 = (t + 0x400 - base1) & 0xFFF must be <= 0x800 (the mask drops the upper bits).
  * St0a_woods_boss_step_pick_side_anim: base1 = (f56 + 0x400) & 0xFFF, d1 = (0x800 - f56) & 0xFFF: inside iff f56 & 0xFFF is in 0..0x800.
- * func_8010E8A0: base1 = f484 (an unsigned halfword), d1 = (0xC00 - f484) & 0xFFF: inside iff f484 & 0xFFF is in 0x400..0xC00. */
+ * St0a_woods_boss_update_turn_from_player: base1 = f484 (an unsigned halfword), d1 = (0xC00 - f484) & 0xFFF: inside iff f484 & 0xFFF is in 0x400..0xC00. */
 static const Row rows164[] = {{0, 1}, {1, 1}, {0x7FF, 1}, {0x800, 1}, {0x801, 0}, {-1, 0}, {0x7FFF, 0}, {-0x8000, 1}, {0x1800, 1}, {0x1801, 0}};
 static const Row rows8A0[] = {{0x400, 1}, {0x3FF, 0}, {0x800, 1}, {0xC00, 1}, {0xC01, 0}, {0, 0}, {0xFFFF, 0}, {0x1400, 1}, {0x13FF, 0}, {0xF800, 1}};
 
@@ -281,7 +281,7 @@ void functest_st0a_St0a_woods_boss_step_pick_side_anim(void) {
         memcpy(ps1ram + O_PLFIX, &bx, 4);
         memcpy(ps1ram + O_PLFIX + 8, &bz, 4);
         t = __real_func_800310CC((VECTOR *)(ps1ram + O_REC + 0x1C), (VECTOR *)(ps1ram + O_PLFIX));
-        /* aim the first window's distance at 0x7FF, 0x800, 0x801 or a random one: d1 = (t - f56) & 0xFFF for St0a_woods_boss_step_pick_side_anim, (0x400 + t - f484) & 0xFFF for func_8010E8A0 */
+        /* aim the first window's distance at 0x7FF, 0x800, 0x801 or a random one: d1 = (t - f56) & 0xFFF for St0a_woods_boss_step_pick_side_anim, (0x400 + t - f484) & 0xFFF for St0a_woods_boss_update_turn_from_player */
         target = r == 0 ? 0x7FF : r == 1 ? 0x800 : (n & 4) ? 0x801 : (s32)(rng() & 0xFFF);
         f56 = (s32)(s16)(((rng() & 0xF) << 12) | (u32)((t - target) & 0xFFF));
         f484 = ((rng() & 0xF) << 12) | (u32)((0x400 + t - target) & 0xFFF);
@@ -295,5 +295,5 @@ void functest_st0a_St0a_woods_boss_step_pick_side_anim(void) {
     FT_CHECK(skipped > 100);
     ft_hook_func_800310CC = NULL;
     memcpy(D_80092B64, old_table, sizeof(old_table));
-    printf("st0a_St0a_woods_boss_step_pick_side_anim: %d calls, %d failures (St0a_woods_boss_step_pick_side_anim outside/inside %d/%d, func_8010E8A0 %d/%d, skipped %d)\n", calls, fails, seen[0][0], seen[0][1], seen[1][0], seen[1][1], skipped);
+    printf("st0a_St0a_woods_boss_step_pick_side_anim: %d calls, %d failures (St0a_woods_boss_step_pick_side_anim outside/inside %d/%d, St0a_woods_boss_update_turn_from_player %d/%d, skipped %d)\n", calls, fails, seen[0][0], seen[0][1], seen[1][0], seen[1][1], skipped);
 }

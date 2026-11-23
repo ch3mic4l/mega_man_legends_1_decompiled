@@ -2113,7 +2113,7 @@ typedef struct {
 } StgRecF440;
 STATIC_ASSERT(sizeof(StgRecF440) == 0x486, stgrecf440_size);
 
-s32 func_8010E8A0(StgRecF440 *actor);
+s32 St0a_woods_boss_update_turn_from_player(StgRecF440 *actor);
 
 void St0a_woods_boss_place_child_by_matrix(StgRec *, s32);
 s32 St0a_apply_woods_boss_damage(StgRec *arg0);
@@ -2160,8 +2160,8 @@ PS1_LAYOUT(StgRecC0A0, 0xFC);
  * is taken off f6E (the mask is cleared) when f6E stays above 0, else it goes into v->f14 together with the mask 0x10000000; mask 0x4000 does the same
  * with byte 0xF. Mask 0x1000 calls St0a_apply_woods_boss_damage and mask 0x04 func_8010EBE8; then the handler D_80116218[f09] runs. pos.y is set to -2 (-1 when mask 1
  * of the scratchpad halfword at 0x2 is set; f20 follows). With mask 1 of v->f0 set, f09 is changed by its current value (0 or 6: f09 = f0D; 3 with mask 4
- * of f0F: that mask is cleared, f09 = 5 and mask 0x100 of v->f0 is set; 3, 4, 5 and 10: func_8010E8A0 and f09 = 6, or f09 = 7 when mask 0x100 was set, pl->f76 is not 0 and pl->fC0 is this record; any other:
- * func_8010E8A0 and f09 = 6), the halfword at 0x0A is cleared and mask 1 is cleared. v->f40 and v->fA count down to 0. Then func_80032304(rec, fAC, 0) if
+ * of f0F: that mask is cleared, f09 = 5 and mask 0x100 of v->f0 is set; 3, 4, 5 and 10: St0a_woods_boss_update_turn_from_player and f09 = 6, or f09 = 7 when mask 0x100 was set, pl->f76 is not 0 and pl->fC0 is this record; any other:
+ * St0a_woods_boss_update_turn_from_player and f09 = 6), the halfword at 0x0A is cleared and mask 1 is cleared. v->f40 and v->fA count down to 0. Then func_80032304(rec, fAC, 0) if
  * fAD differs from fAC, else func_80032538(rec); scratchpad halfword 0x182 = v->f42; func_8003346C; St0a_woods_boss_place_child_by_matrix(rec, 3) when v->f80 is set and
  * (rec, 8) when v->f84 is set. Mask 1 of v->fF2 plays sound 0xF3 on its first frame and 0xF4 each time fF0 (counted up from 1) reaches 0x1F, i.e. every 0x1E frames, else fF0 = 0; the mask is
  * cleared in any case. f44, f46 and f48 are the position change since pos2, times 16. Unless mask 0x200 of v->f0 is set (it is tested again after those two calls): func_8002C8CC and func_80051B68 (with f00 mask 2);
@@ -2246,25 +2246,25 @@ void Stg_woods_boss_step(StgRec *record) {
         case 10:
             /* the call and the store of 6 are written in each failing arm, as in the original (one shared tail changes the code) */
             if (!(boss->f0 & 0x100)) {
-                func_8010E8A0((StgRecF440 *)record);
+                St0a_woods_boss_update_turn_from_player((StgRecF440 *)record);
                 record->f09 = 6;
                 break;
             }
             boss->f0 &= 0xFEFF;
             if (player->f76 == 0) {
-                func_8010E8A0((StgRecF440 *)record);
+                St0a_woods_boss_update_turn_from_player((StgRecF440 *)record);
                 record->f09 = 6;
                 break;
             }
             if (player->fC0 != PS1_A(record)) {
-                func_8010E8A0((StgRecF440 *)record);
+                St0a_woods_boss_update_turn_from_player((StgRecF440 *)record);
                 record->f09 = 6;
                 break;
             }
             record->f09 = 7;
             break;
         default: /* the same tail as the arms above, kept apart */
-            func_8010E8A0((StgRecF440 *)record);
+            St0a_woods_boss_update_turn_from_player((StgRecF440 *)record);
             record->f09 = 6;
             break;
         }
@@ -3334,7 +3334,7 @@ extern s32 D_800B5270;
 /* Is the player in view? Yes when D_800B5226 is set and D_800B5270 is this record, or when the bearing from the record's
  * +0x1C to the player's fix is inside the windows of func_80031DCC around `facing` and D_800B5206[0]: bit 7 of the flags is
  * cleared. Otherwise bit 7 is set and `turn` goes round by half a circle (+0x800). Returns 1. */
-s32 func_8010E8A0(StgRecF440 *actor) {
+s32 St0a_woods_boss_update_turn_from_player(StgRecF440 *actor) {
     StgF440Blk *blk = &actor->blk;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 

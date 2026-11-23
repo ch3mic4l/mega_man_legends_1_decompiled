@@ -196,3 +196,5 @@ St0a_woods_boss_place_child_by_matrix = 0x8010ED90; // type:func
 St0a_set_woods_actor_anim_9_move_on_scene_5 = 0x80102F58; // type:func
 St0a_set_woods_actor_anim_10_wait_scene_4 = 0x80103098; // type:func
 St0a_set_woods_actor_anim_19_wait_scene_5 = 0x80102E8C; // type:func
+St0a_woods_boss_update_turn_from_player = 0x8010E8A0; // type:func
+St0a_woods_homing_object_obj_call = 0x8011105C; // type:func

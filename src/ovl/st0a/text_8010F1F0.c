@@ -290,7 +290,7 @@ typedef struct {
     u16 f484;       /* 0x484 */
 } StgRecF440;
 STATIC_ASSERT(sizeof(StgRecF440) == 0x486, stgrecf440_size);
-s32 func_8010E8A0(StgRecF440 *arg0);
+s32 St0a_woods_boss_update_turn_from_player(StgRecF440 *arg0);
 u8 *func_80031498(void);
 void func_80030150(s32 *, s16 *);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
@@ -1154,7 +1154,7 @@ void func_80111864(StgRec *);
 extern u32 D_801164EC[];
 
 /* ObjCallR handler (objhdr.h): no result. */
-void func_8011105C(ObjHdr *h) {
+void St0a_woods_homing_object_obj_call(ObjHdr *h) {
     StgPos tmp;
 
     if (((StgRec *)h)->f08 != 0) {
