@@ -441,7 +441,12 @@ def m1(tree, head, extra):
 
 def test_m1_a_sym_commit_needs_the_pasted_preflight(ntree):
     base = git(ntree, "rev-parse", "HEAD")
-    assert m1(ntree, base, "") == []                                    # no [sym] commit in the range: nothing asked
+    found = m1(ntree, base, "")                                         # ROOT..ROOT: m7-harden7 (retro 2026-11-23 #2), an
+    assert len(found) == 1 and "one revision (BASE is TIP)" in found[0][1], found   # empty range is a finding, never "nothing asked"
+    (ntree / "plain.txt").write_text("x\n")
+    git(ntree, "add", "plain.txt")
+    git(ntree, "commit", "-qm", "[docs] plain")
+    assert m1(ntree, git(ntree, "rev-parse", "HEAD"), "") == []         # no [sym] commit in the range: nothing asked
     head = sym_rename(ntree)
     found = m1(ntree, head, "")
     assert len(found) == 1 and "1 `[sym]` commit(s)" in found[0][1] and "pastes no tools/namepreflight.py result" in found[0][1]
@@ -771,3 +776,48 @@ def test_harden3_row1_4_an_empty_script_label_is_no_result(tree, line):
     assert len(found) == 1 and "reportlint" in found[0], found
     ok = report(tree, head, checks="- make check: OK\n- reportlint: not run (tool missing in this tree)\n")
     assert [x for r, _, x in rp.lint_text(ok.read_text(), RL_BRIEF, tree) if r == "C1"] == []
+
+
+# --- m7-harden7: retro 2026-11-23 proposal 2 (boundary cases through the production command) ------------------------------------
+def cli(p, tree):
+    """The production command `tools/reportlint.py REPORT` run in TREE: (exit code, its M1 lines)."""
+    r = subprocess.run([sys.executable, str(Path(rp.__file__).resolve()), str(p)], capture_output=True, text=True, cwd=tree)
+    return r.returncode, [x for x in (r.stdout + r.stderr).split("\n") if "[M1]" in x]
+
+
+@pytest.mark.parametrize("field", ["Review range:", "Review range:  \t ", "Review range: HEAD", "Review range: `{tip}`",
+                                   "Review range: {tip}", "Review range: `{tip}..{tip}`", "Review range: `{tip}..{base}`"])
+def test_harden7_blank_or_single_revision_ranges_never_skip_m1(ntree, field):
+    """Retro 2026-11-23 #2 (m7-orchtool2 review P2 #1): a blank field, `HEAD`, one revision and an empty span (`TIP..TIP`, or a
+    BASE past TIP: no commit, so no `[sym]` commit to ask evidence for) each give an M1 finding and exit 1 from the CLI. Before
+    m7-harden7 `TIP..TIP` and `TIP..BASE` exited 0."""
+    base = git(ntree, "rev-parse", "HEAD")
+    tip = sym_rename(ntree)
+    p = report(ntree, tip, checks=f"- make check: OK\n\n{field.format(base=base, tip=tip)}\n")
+    code, found = cli(p, ntree)
+    assert code == 1 and found, found
+
+
+def test_harden7_a_valid_two_endpoint_range_with_its_preflight_passes(ntree):
+    """Passing control for retro #2: the real `BASE..TIP` field with the unchanged preflight paste: exit 0, no M1 line."""
+    base = git(ntree, "rev-parse", "HEAD")
+    tip = sym_rename(ntree)
+    real = real_preflight(ntree, base, tip)
+    p = report(ntree, tip, checks=f"- make check: OK\n\nReview range: `{base}..{tip}`.\n{real}")
+    assert cli(p, ntree) == (0, [])
+
+
+@pytest.mark.parametrize("where", ["start", "mid", "end"])
+@pytest.mark.parametrize("sep", ["\v", "\f"])
+def test_harden7_a_vertical_tab_or_form_feed_inside_the_result_line(ntree, sep, where):
+    """Retro 2026-11-23 #2 (m7-orchtool2 review P3 #4): a vertical tab or form feed at the start, inside or at the end of the
+    claimed preflight result line is a byte-comparison finding from the CLI; the unchanged line is the control above."""
+    base = git(ntree, "rev-parse", "HEAD")
+    tip = sym_rename(ntree)
+    real = real_preflight(ntree, base, tip)
+    end = real.strip().splitlines()[-1]
+    k = len(end) // 2
+    bad = {"start": sep + end, "mid": end[:k] + sep + end[k:], "end": end + sep}[where]
+    p = report(ntree, tip, checks=f"- make check: OK\n\nReview range: `{base}..{tip}`.\n{real.replace(end, bad)}")
+    code, found = cli(p, ntree)
+    assert code == 1 and any("byte for byte" in x for x in found), found

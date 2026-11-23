@@ -49,7 +49,8 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
                         same last line, every UNRELEASED row pasted (or its file in the skipped list), no row the run does not print;
                         a run that cannot be done is a finding (m7-orchtool1fix2). Five of seven CHANGES verdicts on 2026-11-21/22 (stgname6fix,
                         stgname8fix, stgsingle14, fnname5, stgpair3) were renames across an open claim or a report without its
-                        preflight (m7-orchtool1).
+                        preflight (m7-orchtool1). A range that holds no commit (`TIP..TIP`, a BASE past TIP) is a finding too
+                        (m7-harden7, retro 2026-11-23 #2), like a blank, `HEAD` or one-revision `Review range:` field.
 
   [P1-P5] retry pool    Reconcile IDs and exclusions, require measured evidence or an explicit pending reason and check subtotals
                         against expected function symbol sizes for briefs with `Retry evidence: required` (tools/retrypool.py).
@@ -605,6 +606,11 @@ def lint_text(text, brief, tree, revision=None):
             bad = [r for r, v in zip(rng, (rbase, rtip)) if not v]
             out.append(("M1", rline, f"the review range {rng[0]}..{rng[1]} does not resolve ({', '.join(bad)}: not a commit in this "
                         "tree): its renames' preflight and evidence are unchecked, which is no pass"))
+        if rbase and rtip and (git(tree, "rev-list", "--count", f"{rbase}..{rtip}") or "").strip() == "0":
+            # m7-harden7 r1 (retro 2026-11-23 #2): `TIP..TIP` (or a BASE past TIP) holds no commit: M1 has nothing to check
+            one = "one revision (BASE is TIP)" if rbase == rtip else "empty (BASE is not behind TIP)"
+            out.append(("M1", rline, f"the review range {rng[0][:12]}..{rng[1][:12]} is {one}: it holds no commit, so its renames' "
+                        "preflight and evidence are unchecked, which is no pass; name the real range `BASE..TIP`"))
         if rbase and rtip:
             at = head or rtip
             out += rename_evidence(lines, tree, rbase, rtip, rline)
