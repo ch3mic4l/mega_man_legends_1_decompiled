@@ -1217,11 +1217,11 @@ void func_8001D854(u8 arg0);
 void func_8005D4E8(void);
 extern u8 D_80098788;
 
-/* Run St17_step_cursor_effect_group and count down the sub-record timer. Gate the
- * func_8001D854/func_8005D4E8 calls and eventual f08/f09 reset on D_80098788.
- * The object kind is not identified. */
+/* Mode 3 of the orbit actor (D_8011BCE0[3]; St17_cursor_effect_start enters it when its life runs out): runs
+ * St17_step_cursor_effect_group and counts down the +0x4E0 timer. Gated on D_80098788 == 0, state 0 calls func_8001D854(0x10)
+ * and func_8005D4E8 once, and at timer 0 it sets f0C = 1, f08 = 2 and returns f09 and state to 0. */
 /* FAKEMATCH(D7): the f4E0 sub-record view is taken before func_8001D854 and func_8005D4E8 and its one field f02 read and written after them (D7, refused 2026-10-26 / 11-02; R2 covers exactly one call) */
-void func_8010B458(StgRec *obj) {
+void St17_step_orbit_actor_defeated(StgRec *obj) {
     s16 timer;
     StgTabRec *sub;
 
