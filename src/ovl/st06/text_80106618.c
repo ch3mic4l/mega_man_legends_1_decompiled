@@ -589,7 +589,7 @@ void func_8010772C(StgHdlRec *h) {
 
 /* At f10 (+0x10) == 1: func_80053A08(0, 0x4A) and f0E = 8, f0D = 1 on the record whose pointer is word f06 of the table at
  * +0x24. At f10 == 0x3D calls func_8001F158(). */
-void func_8010775C(StgHdlRec *h) {
+void St06_cue_actor_text_at_start(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 1) {
         func_80053A08(0, 0x4A);
         PS1_P(StgRec, *(u32 *)((u8 *)h + 0x24 + ((StgRec *)h)->f06 * 4))->f0E = 8; /* PS1-layout */

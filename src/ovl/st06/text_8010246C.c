@@ -83,7 +83,7 @@ void func_8010246C(StgRec *r) {
 /* If r->f08 (+0x08) is not 0xFF: when func_8001DE84() is non-zero sets state (+0x0A) = 1, f05 = 0 and steps f04 (+0x04);
  * then calls the handler whose address is word 1 of the table at fA4 (+0xA4). If f08 is 0xFF: f05 = 1 and f04 steps.
  * Always ends with func_8001F070(). */
-void func_8010263C(StgRec *r) {
+void St06_step_intro_cues_until_skip(StgRec *r) {
     if (r->f08 != 0xFF) {
         if (func_8001DE84() != 0) {
             r->state = 1;

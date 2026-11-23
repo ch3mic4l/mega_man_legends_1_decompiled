@@ -246,7 +246,7 @@ void St06_step_actor_landing(StgRec *rec) {
 
 /* fAC = 0xC, f46 += 0x30, func_8002FEA4(record, f44, f46, 0); when func_80048E6C(record) is below pos.y: f46 = f44 = 0, f08 = 2,
  * f09 = 0, state and f0B = 0, func_800398F8(0x10, 0x400, 0x2000, &pos). */
-void func_801106A4(StgRec *r) {
+void St06_step_fall_and_land_with_shake(StgRec *r) {
     s16 f46; /* narrow: the original sign-extends the sum (sll/sra 16) for the call; an s32 local changes 5 lines and shrinks the function from 144 to 136 B */
 
     r->fAC = 0xC;

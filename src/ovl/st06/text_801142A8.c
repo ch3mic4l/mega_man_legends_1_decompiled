@@ -1038,7 +1038,7 @@ void func_80116294(StgRec *r) {
 
 /* When state is 0: func_800322A8(r, 5, 0), the byte at +0x118 = 0x16, func_80116A8C(r, the StgTabRec at +0x4E0, 9), state += 1.
  * Every call: when D_800C4C58 == 0x1E, func_80116A8C(..., 0xA). */
-void func_80116304(StgRec *r) {
+void St06_step_anim_5_table_cues(StgRec *r) {
     StgTabRec *tab_rec;
 
     tab_rec = (StgTabRec *)r->f4E0;
@@ -1055,7 +1055,7 @@ void func_80116304(StgRec *r) {
 
 /* When state is 0: func_800322A8(r, 6, 0), the byte at +0x118 = 0x15, func_80116A8C(r, the StgTabRec at +0x4E0, 0xB), state += 1.
  * Every call: when D_800C4C58 == 0xF2, func_80116A8C(..., 0). */
-void func_80116394(StgRec *r) {
+void St06_step_anim_6_table_cues(StgRec *r) {
     StgTabRec *tab_rec;
 
     tab_rec = (StgTabRec *)r->f4E0;
