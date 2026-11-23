@@ -2144,7 +2144,7 @@ void func_8010C50C(StgRec *arg0);
 /* When mask 0x05 (either bit) of the word at +0x35C is set: func_8010C550(rec) and return.
  * Otherwise f37E -= 1 (halfword); when it is then 0, func_8010C50C(rec) and return; else
  * func_8002FEA4(rec, f44, f46, f48), then func_8010BDD0(rec). */
-void func_8010BE54(StgRec *rec) {
+void Stg_actor_walk_step(StgRec *rec) {
     u16 remaining;
 
     if (*(u32 *)((u8 *)rec + 0x35C) /* PS1-layout */ & 5) {
@@ -2189,7 +2189,7 @@ void func_8010BEE4(StgRec *rec) {
  * 0x40)) & 0xFFF, func_8002FEA4(rec, f44, f46, f48), and when func_80031DCC(&+0x1C, f56,
  * 0x400, &pl->fix, D_800B5206[0], 0x800) != 0 and (u32)f80 <= 0xF4240: f380 = 0x10, fAC = 2,
  * f09 = 4, state = 0. */
-void func_8010BF48(StgRec *rec) {
+void Stg_actor_chase_until_dash_range(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (*(u32 *)((u8 *)rec + 0x35C) /* PS1-layout */ & 5) {
@@ -2217,7 +2217,7 @@ void func_8010C02C(StgRec *obj) {
  * when byte +0xA4 is 0 or 4. f380 -= 1 (halfword); when it reaches 0: f380 = 0x3C, f44 =
  * 0x200, f46 = 0, f4E = 0, state += 1, and the word at +0x378 = byte 0xA of the descriptor
  * D_80098844[f02] | 0x01000000. */
-void func_8010C068(StgRec *rec) {
+void Stg_actor_dash_windup(StgRec *rec) {
     s32 play;
     u16 left; /* u16 kept: widening to u32/s32 gives 1 differing line (formlint) */
     u32 b_a4;
@@ -2256,7 +2256,7 @@ void func_8010C068(StgRec *rec) {
  * when the halfword at +0x380 (counted down by 1) reaches 0. When advance: fAC = 0, the halfword
  * +0x380 = 0x30, the word at +0x378 = byte 0xB of the descriptor D_80098844[f02] | 0x01000000,
  * state += 1 and return. Otherwise func_8002FEA4(rec, f44, f46, f48). */
-void func_8010C148(StgRec *rec) {
+void Stg_actor_dash_until_blocked(StgRec *rec) {
     s32 play;
     s32 advance;
     u16 remaining; /* NEEDED: widening to u32 or s32 changes 1 line (312 -> 312 B). */
@@ -2335,14 +2335,14 @@ void func_8010C2BC(StgRec *rec) {
 }
 
 void func_8010C39C(StgRec *);
-void func_8010C41C(StgRec *);
+void Stg_actor_hit_hop_land(StgRec *);
 
-/* Calls func_8010C39C(rec) when state == 0, else func_8010C41C(rec). */
+/* Calls func_8010C39C(rec) when state == 0, else Stg_actor_hit_hop_land(rec). */
 void func_8010C35C(StgRec *rec) {
     if (rec->state == 0) {
         func_8010C39C(rec);
     } else {
-        func_8010C41C(rec);
+        Stg_actor_hit_hop_land(rec);
     }
 }
 
@@ -2369,7 +2369,7 @@ void func_8010C39C(StgRec *rec) {
 
 /* func_8010C490(rec). When the signed byte f74 == 0: if f09 == 6, fAC = 4, f09 = 7, state = 0
  * and return; otherwise func_8010C550(rec) and return. When f74 != 0: func_8010C4B4(rec). */
-void func_8010C41C(StgRec *rec) {
+void Stg_actor_hit_hop_land(StgRec *rec) {
     func_8010C490(rec);
     if ((s8) rec->f74 == 0) {
         if (rec->f09 == 6) {

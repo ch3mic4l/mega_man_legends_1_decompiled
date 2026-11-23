@@ -2070,7 +2070,7 @@ void func_8010DCB4(StgRec *r) {
 void func_8010E3FC(StgRec *);
 void func_8010E3B8(StgRec *arg0);
 /* When the word at +0x35C has mask 5: func_8010E3FC, return. Otherwise f37E counts down; at 0 func_8010E3B8, return; else func_8002FEA4 (record, f44, f46, f48) and func_8010DC7C. */
-void func_8010DD00(StgRec *r) {
+void Stg_actor_walk_step(StgRec *r) {
     u16 timer;
 
     if (*(u32 *)((u8 *)r + 0x35C) /* PS1-layout */ & 5) {
@@ -2110,7 +2110,7 @@ void func_8010DD90(StgRec *r) {
 
 
 /* When the word at +0x35C has mask 5: func_8010E3FC, return. Otherwise f56 += func_80031BEC (pos, the player's pos, f56, 0x40), masked 0xFFF; func_8002FEA4 (record, f44, f46, f48); when func_80031DCC (+0x1C, f56, 0x400, the player's fix, D_800B5206[0], 0x800) is nonzero and f80 (as unsigned) <= 0xF4240: f380 = 0x10, fAC = 2, f09 = 4, state = 0. */
-void func_8010DDF4(StgRec *r) {
+void Stg_actor_chase_until_dash_range(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (*(u32 *)((u8 *)r + 0x35C) /* PS1-layout */ & 5) {
@@ -2136,7 +2136,7 @@ void func_8010DED8(StgRec *obj) {
 
 
 /* f56 += func_80031BEC (pos, D_800B51C4, f56, 0x40), masked 0xFFF; when the byte at +0xA4 is 0 or 4, sound 0x196 at pos. f380 counts down; at 0: f380 = 0x3C, f44 = 0x200, f46 = 0, f4E = 0, the byte at +0xA += 1, the word at +0x378 = byte +0xA of the record D_80098844[f02] translates to | 0x01000000. */
-void func_8010DF14(StgRec *r) {
+void Stg_actor_dash_windup(StgRec *r) {
     s32 hit;
     u16 timer; /* u16 kept: u32 or s32 each give 1 differing line */
     u32 byteA4;
@@ -2174,7 +2174,7 @@ void func_8010DF14(StgRec *r) {
  * when the byte at +0xA4 is 0 or 4. With the flag: fAC = 0, +0x380 = 0x30, the word at +0x378 =
  * byte 0xB of entry f02 of the table at D_80098844 | 0x01000000, the byte at +0xA += 1. Without
  * it, func_8002FEA4(record, f44, f46, f48). */
-void func_8010DFF4(StgRec *r) {
+void Stg_actor_dash_until_blocked(StgRec *r) {
     s32 hit;
     s32 go;
     u16 timer; /* u16 kept: u32 or s32 each give 1 differing line */
@@ -2250,14 +2250,14 @@ void func_8010E168(StgRec *r) {
 }
 
 void func_8010E248(StgRec *);
-void func_8010E2C8(StgRec *arg0);
+void Stg_actor_hit_hop_land(StgRec *arg0);
 
-/* state == 0: func_8010E248; otherwise func_8010E2C8. */
+/* state == 0: func_8010E248; otherwise Stg_actor_hit_hop_land. */
 void func_8010E208(StgRec *r) {
     if (r->state == 0) {
         func_8010E248(r);
     } else {
-        func_8010E2C8(r);
+        Stg_actor_hit_hop_land(r);
     }
 }
 
@@ -2288,7 +2288,7 @@ void func_8010E248(StgRec *r) {
 }
 
 /* func_8010E33C; when the byte f74 is 0: f09 == 6 gives fAC = 4, f09 = 7, state = 0, otherwise func_8010E3FC; when f74 is nonzero, func_8010E360. */
-void func_8010E2C8(StgRec *r) {
+void Stg_actor_hit_hop_land(StgRec *r) {
     func_8010E33C(r);
     if ((s8) r->f74 == 0) {
         if (r->f09 == 6) {

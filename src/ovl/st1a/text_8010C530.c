@@ -923,7 +923,7 @@ void func_8010E5E0(StgRec *arg0);
 /* When the word at +0x35C has mask 0x5 set it calls func_8010E624(rec) and returns. Otherwise it
  * decrements f37E; at 0 it calls func_8010E5E0(rec) and returns; else func_8002FEA4(rec, f44,
  * f46, f48) and func_8010DEA4(rec). */
-void func_8010DF28(StgRec *obj) {
+void Stg_actor_walk_step(StgRec *obj) {
     u16 countdown;
 
     if (*(u32 *)((u8 *)obj + 0x35C) /* PS1-layout */ & 5) {
@@ -967,7 +967,7 @@ void func_8010DFB8(StgRec *obj) {
  * f56 = (f56 + func_80031BEC(&pos, &player pos, f56, 0x40)) & 0xFFF and func_8002FEA4(rec, f44,
  * f46, f48); then when func_80031DCC(rec + 0x1C, f56, 0x400, &player fix, D_800B5206[0], 0x800)
  * is nonzero and (u32)f80 <= 0xF4240: f380 = 0x10, fAC = 2, f09 = 4, state = 0. */
-void func_8010E01C(StgRec *obj) {
+void Stg_actor_chase_until_dash_range(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (*(u32 *)((u8 *)obj + 0x35C) /* PS1-layout */ & 5) {
@@ -992,7 +992,7 @@ void func_8010E100(StgRec *obj) {
 /* f56 = (f56 + func_80031BEC(&pos, D_800B51C4, f56, 0x40)) & 0xFFF; calls func_8001A050(0x196,
  * &pos) when fA4 is 0 or 4. Decrements f380; at 0 it sets f380 = 0x3C, f44 = 0x200, f46 = 0, f4E
  * = 0, the word at +0x378 = byte 0xA of the type record | 0x01000000, and steps the state byte. */
-void func_8010E13C(StgRec *rec) {
+void Stg_actor_dash_windup(StgRec *rec) {
     s32 play_sound;
     /* Widening the countdown gives 1 differing line (224 B either way). */
     u16 remaining;
@@ -1042,7 +1042,7 @@ STATIC_ASSERT(STG_OFF(StgHitTail, f380) == 0x38, st1a_hit_tail_f380);
  * f380 decremented reaches 0; func_8001A050(0x196, &pos) is called when fA4 is 0 or 4. With the
  * flag set: fAC = 0, f380 = 0x30, the word at +0x378 = byte 0xB of the type record | 0x01000000,
  * state byte stepped and return; otherwise func_8002FEA4(rec, f44, f46, f48). */
-void func_8010E21C(StgRec *rec) {
+void Stg_actor_dash_until_blocked(StgRec *rec) {
     s32 play_sound;
     s32 advance_state;
     /* Widening the countdown gives 1 differing line (312 B either way). */
@@ -1120,12 +1120,12 @@ void func_8010E390(StgRec *rec) {
     func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);
 }
 
-/* Calls func_8010E470(rec) when the state byte is 0, else func_8010E4F0(rec). */
+/* Calls func_8010E470(rec) when the state byte is 0, else Stg_actor_hit_hop_land(rec). */
 void func_8010E430(StgRec *obj) {
     if (obj->state == 0) {
         func_8010E470(obj);
     } else {
-        func_8010E4F0(obj);
+        Stg_actor_hit_hop_land(obj);
     }
 }
 
@@ -1152,7 +1152,7 @@ void func_8010E470(StgRec *obj) {
 /* Calls func_8010E564(rec). When the signed byte f74 is 0: with f09 == 6 it sets fAC = 4, f09 =
  * 7, state = 0, otherwise it calls func_8010E624(rec). When f74 is nonzero it calls
  * func_8010E588(rec). */
-void func_8010E4F0(StgRec *obj) {
+void Stg_actor_hit_hop_land(StgRec *obj) {
     func_8010E564(obj);
     if ((s8) obj->f74 == 0) {
         if (obj->f09 == 6) {
