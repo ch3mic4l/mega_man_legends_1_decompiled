@@ -394,7 +394,7 @@ FUNCTEST_GEN_WRAPS = ["func_80033500", "Memory_range_zero", "func_8005D7C0", "St
                       "func_80051BAC",
                       # st0b_Stg_waypoint_component_step.c: distance; st05_Stg_update_paired_actor.c: cone; st0b_Stg_update_multi_part_actor.c: bearing/sound;
                       # st08_Stg_update_score_scene.c: rank, message and scene calls; st05_Stg_hit_spin_step.c: sound.
-                      "func_800303CC", "func_80031EF0", "func_8005D4C0", "func_8005C230", "func_8005C23C", "func_8001A0A8",
+                      "func_800303CC", "Bearing_in_opposed_windows_svec", "func_8005D4C0", "func_8005C230", "func_8005C23C", "func_8001A0A8",
                       "func_8002F9EC", "func_80053158",
                       "MulMatrix0",
                       "SquareRoot0",

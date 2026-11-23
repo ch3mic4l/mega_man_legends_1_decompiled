@@ -9732,3 +9732,5 @@ Each is a FUNCTIONAL function (PS1 side `INCLUDE_ASM`), renamed through `tools/r
 - `src/main/game_80017618.c`: `func_800177CC` -> `Memory_range_zero` (proposal pass m7-fnname5 r1).
 - `src/main/game_800485E4.c`: `func_8004F150` -> `Map_clip_octagon` (proposal pass m7-fnname5 r1), with the two octagon comment hunks
   (its behaviour comment and its functest's header now name `Map_clip_diamond`, which m7-fnname8fix r1 had kept at `func_8004EF90`).
+- `src/main/game_80031618.c`: `func_80031EF0` -> `Bearing_in_opposed_windows_svec` (MATCHING; proposal pass m7-mainname2 r1, held there only
+  for callers in other lanes' files; none of its sections is in a live claim now).

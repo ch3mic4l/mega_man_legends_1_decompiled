@@ -363,7 +363,7 @@ s32 func_80031E60(VECTOR *from, s32 first_center, s32 first_half_width, VECTOR *
 
 /* The SVECTOR form of func_80031DCC. The first window uses the supplied center, and the second center rotates back by half a turn.
  * Each unsigned difference wraps modulo 0x1000. */
-s32 func_80031EF0(SVECTOR *from, s32 first_center, s32 first_half_width, SVECTOR *to, s32 second_center, s32 second_half_width) {
+s32 Bearing_in_opposed_windows_svec(SVECTOR *from, s32 first_center, s32 first_half_width, SVECTOR *to, s32 second_center, s32 second_half_width) {
     u32 bearing = func_80031198(from, to);
     u32 opposed_center = (u32)second_center - 0x800;
     u32 second_delta = ((u32)second_half_width + (bearing - opposed_center)) & 0xFFF;
