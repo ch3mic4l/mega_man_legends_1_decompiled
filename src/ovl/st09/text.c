@@ -270,7 +270,7 @@ void func_80100788(StgRec *h) {
             cut->fC = 0x24;
             cut->f06++;
             scene->f09 = 1;
-            *(u16 *)((u8 *)scene + 0xA) = 0; /* PS1-layout */
+            STG_SET_BYTE_PAIR(scene->state, scene->f0B, 0, 0);
         }
         break;
     case 2:
