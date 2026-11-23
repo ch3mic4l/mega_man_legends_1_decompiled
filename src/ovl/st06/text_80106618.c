@@ -601,7 +601,7 @@ void St06_cue_actor_text_at_start(StgHdlRec *h) {
 }
 
 /* From f10 (+0x10) >= 0xB6 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
-void func_801077EC(StgHdlRec *h) {
+void St06_wait_message_from_B6_then_advance_script(StgHdlRec *h) {
     StgRec *stg = (StgRec *)h;
     if (!(D_80098A58 & 0x08000000) && (stg->f10 >= 0xB6)) {
         func_8001F158();

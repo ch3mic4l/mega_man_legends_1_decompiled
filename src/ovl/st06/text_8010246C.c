@@ -462,7 +462,7 @@ void St06_place_city_hall_linked_actor(StgRec *r) {
 void func_80103238(StgHdlRec *h) {}
 
 /* Sets f08 (+0x08) of the record at f24 (+0x24) to 2 when f10 (+0x10) is 0, and to 1 when f10 is 0x59. */
-void func_80103240(StgHdlRec *h) {
+void St06_step_city_hall_actor_mode_2_then_1(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         PS1_P(StgRec, ((StgRec *)h)->f24)->f08 = 2;
     }

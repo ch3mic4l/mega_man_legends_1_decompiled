@@ -501,7 +501,7 @@ void func_80101294(void) {
 }
 
 /* When f04 is 0, Stg_city_hall_setup_sprite_dialogue(r); otherwise func_80101470(r). */
-void func_801012CC(StgRec *r) {
+void St06_setup_or_step_sprite_dialogue(StgRec *r) {
     if (r->f04 == 0) {
         Stg_city_hall_setup_sprite_dialogue(r);
         return;

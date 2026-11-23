@@ -269,7 +269,7 @@ void St06_step_scene_actor_modes_2_to_4(StgHdlRec *handler) {
 }
 
 /* Timed script on f10 (+0x10), acting on the record at f28 (+0x28): 0x00: f09 = 5, state (+0x0A) = 0; 0x1E: f0D = 0. */
-void func_80103B98(StgHdlRec *h) {
+void St06_step_scene_actor_mode_5_cue(StgHdlRec *h) {
     StgRec *rec28;
 
     if (((StgRec *)h)->f10 == 0) {

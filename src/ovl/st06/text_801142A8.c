@@ -497,7 +497,7 @@ void func_80115248(StgRec *r) {
 }
 
 /* Adds -0x400000 to f20, calls func_80030150 with the three words from +0x1C and pos, then func_80032488(r). */
-void func_80115268(StgRec *r) {
+void St06_step_bouncing_actor_rise(StgRec *r) {
     r->f20 += 0xFFC00000;
     func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values); /* PS1-layout: three words from 0x1C */
     func_80032488(r);
