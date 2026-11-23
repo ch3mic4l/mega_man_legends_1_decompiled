@@ -1104,3 +1104,4 @@ Chase_reset = 0x80036470; // type:func
 Debug_menu_step = 0x800629F0; // type:func
 Debug_menu_select = 0x80062B04; // type:func
 Dbg_menu_step_special_weapon = 0x80062CF0; // type:func
+Map_clip_box = 0x8004E304; // type:func

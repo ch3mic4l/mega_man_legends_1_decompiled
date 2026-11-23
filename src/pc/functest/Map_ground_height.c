@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, tile bits, record offsets and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `Map_ground_height` (src/main/game_800485E4.c): the ground height under a point (the callee of StgFx_init_effect, the play path's
  * stop after m7-userpath21). The callee chain is the production one, nothing is replaced: Map_cell_tile, the box tests through the table D_8008AA24 as the game
- * has it (the indices 0 and 1 func_8004E304, 2 Map_clip_wall_right_top, 3 Map_clip_wall_left_top, 4 Map_clip_wall_right_bottom, 5 Map_clip_wall_left_bottom, 6 Map_clip_diamond, 7 func_8004F150, all C; the scenes use
+ * has it (the indices 0 and 1 Map_clip_box, 2 Map_clip_wall_right_top, 3 Map_clip_wall_left_top, 4 Map_clip_wall_right_bottom, 5 Map_clip_wall_left_bottom, 6 Map_clip_diamond, 7 func_8004F150, all C; the scenes use
  * the types 0x00..0x7F, the first part's type nibble picks the entry, and the entries 8..15 of the 16-entry window are not in the scene, so no type of 0x80 or more is
  * generated) and Map_part_slope_height (C). The asm is read from Map_ground_height.s of the matching build's split. S is the scratchpad,
  * R the record table at S+0x4C:
@@ -58,7 +58,7 @@
 #include <string.h>
 
 s32 Map_cell_tile(s16 *arg0);
-s32 func_8004E304(s16 *box, s32 arg1);
+s32 Map_clip_box(s16 *box, s32 arg1);
 s32 Map_clip_wall_right_top(s16 *box, s32 arg1);
 s32 Map_clip_wall_left_top(s16 *box, s32 arg1);
 s32 Map_clip_wall_right_bottom(s16 *box, s32 arg1);
@@ -73,7 +73,7 @@ typedef s32 BoxFn(s16 *box, s32 type);
 #define ORG 62
 
 static const Ps1FnEntry r4_e[] = {
-    {PS1_KSEG0_BASE + 0x4E304u, (void (*)(void))func_8004E304},
+    {PS1_KSEG0_BASE + 0x4E304u, (void (*)(void))Map_clip_box},
     {PS1_KSEG0_BASE + 0x4E490u, (void (*)(void))Map_clip_wall_right_top},
     {PS1_KSEG0_BASE + 0x4E750u, (void (*)(void))Map_clip_wall_left_top},
     {PS1_KSEG0_BASE + 0x4EA10u, (void (*)(void))Map_clip_wall_right_bottom},
@@ -81,13 +81,13 @@ static const Ps1FnEntry r4_e[] = {
     {PS1_KSEG0_BASE + 0x4EF90u, (void (*)(void))Map_clip_diamond},
     {PS1_KSEG0_BASE + 0x4F150u, (void (*)(void))func_8004F150},
 };
-static const char *const r4_n[] = {"func_8004E304", "Map_clip_wall_right_top", "Map_clip_wall_left_top", "Map_clip_wall_right_bottom", "Map_clip_wall_left_bottom", "Map_clip_diamond", "func_8004F150"};
+static const char *const r4_n[] = {"Map_clip_box", "Map_clip_wall_right_top", "Map_clip_wall_left_top", "Map_clip_wall_right_bottom", "Map_clip_wall_left_bottom", "Map_clip_diamond", "func_8004F150"};
 static const Ps1FnTable r4_t = {r4_e, r4_n, 7, NULL, 0};
 
 /* D_8008AA24 as the game has it (the indices 8..15 of its 16-entry window are not in the scene: a type of 0x80 or more would reach an empty entry) */
 static void set_table(TsScene *s) {
-    s->table[0] = PS1_FN_ADDR(func_8004E304);
-    s->table[1] = PS1_FN_ADDR(func_8004E304);
+    s->table[0] = PS1_FN_ADDR(Map_clip_box);
+    s->table[1] = PS1_FN_ADDR(Map_clip_box);
     s->table[2] = PS1_FN_ADDR(Map_clip_wall_right_top);
     s->table[3] = PS1_FN_ADDR(Map_clip_wall_left_top);
     s->table[4] = PS1_FN_ADDR(Map_clip_wall_right_bottom);
@@ -290,7 +290,7 @@ typedef struct {
     FxRec rec[2]; /* records 1, 2 */
     s32 ret;
     u8 fe;        /* the byte S+0xFE afterwards (0xA6 when never written) */
-    u8 box_taken; /* a box test accepted a box (the point strictly inside x and z of [-5, 5]): S+0xF0, 0xF4, 0xF8, 0xFC = -5, -5, 5, 5 (func_8004E304's trimmed box), or `tr` when has_tr */
+    u8 box_taken; /* a box test accepted a box (the point strictly inside x and z of [-5, 5]): S+0xF0, 0xF4, 0xF8, 0xFC = -5, -5, 5, 5 (Map_clip_box's trimmed box), or `tr` when has_tr */
     u8 has_tr;
     s16 tr[4];    /* the trimmed box the upper-nibble tests leave, S+0xF0, 0xF4, 0xF8, 0xFC (hand-derived in the row) */
     int src;      /* where the 8 bytes of the argument lie: 0 at ARGS, 2 at S+0xBC (1, an odd address, would fault the original's halfword loads and is not run) (overlapping the copy's destination S+0xC0) */
@@ -305,11 +305,11 @@ typedef struct {
 #define BOXFAR(type, param) {0x400, 0x40A, -5, 5, 1, {P(type, param)}}
 #define R1(l4, ...) {.use_l4 = (l4), .hi = 0x80, .nbox = 1, .box = {__VA_ARGS__}}
 #define RH(oy_, ...) {.use_l4 = 0, .hi = 0x80, .nbox = 1, .box = {__VA_ARGS__}, .oy = (oy_)}
-/* a box test accepted a box: the halfwords S+0xF0, 0xF4 = -5 and 0xF8, 0xFC = 5 (func_8004E304's trimmed box [-5, 5] x [-5, 5]) */
+/* a box test accepted a box: the halfwords S+0xF0, 0xF4 = -5 and 0xF8, 0xFC = 5 (Map_clip_box's trimmed box [-5, 5] x [-5, 5]) */
 #define BT .box_taken = 1
 #define TR(a, b, c, d) .has_tr = 1, .tr = {(a), (b), (c), (d)}
 
-/* the parts are of the type 0 (the box test 0, func_8004E304; Map_part_slope_height only subtracts the offsets, which are 0 once the words are cleared, and leaves the
+/* the parts are of the type 0 (the box test 0, Map_clip_box; Map_part_slope_height only subtracts the offsets, which are 0 once the words are cleared, and leaves the
  * marker 0), the heights y0 .. y1 */
 static const Fx fixtures[] = {
     {.name = "tile 0: flat floor ~0 = -1", .pos = {0, 0x40, 0}, .tile34 = 0, .ret = -1, .fe = 0xA6},
