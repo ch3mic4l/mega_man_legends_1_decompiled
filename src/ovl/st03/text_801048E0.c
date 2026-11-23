@@ -318,7 +318,7 @@ extern u8 D_80116810[];
 /* Calls func_8001E6C0(0, 0, 0), points D_800BC7F0 at D_80116794 and fA4 at D_80116810, clears
  * mask 0x20 of byte 6 of the record returned by func_8001EAE8(D_801167E8), calls
  * func_8001EAE8(D_801167E8 + 0x14), then sets D_800B51B8 = 3, D_800B51B9 = 0 and D_800B51BC = 0. */
-void func_80104F1C(StgHdlRec *scene) {
+void St03_init_skip_52A_scene_scripts_and_actors(StgHdlRec *scene) {
     u8 *rec;
 
     func_8001E6C0(0, 0, 0);
@@ -343,7 +343,7 @@ void func_80104FB4(StgHdlRec *scene) {
 void Camera_reset_behind_player(void);
 
 /* Step of the title controller of the st03 screen (a switch on the state byte f04): state 0 waits for func_80042238, runs
- * func_80104F1C and func_8001EC0C and goes on; state 1 goes on when the callback's first byte is 0xFF and jumps to state 10
+ * St03_init_skip_52A_scene_scripts_and_actors and func_8001EC0C and goes on; state 1 goes on when the callback's first byte is 0xFF and jumps to state 10
  * when func_8001DE84 reports an input, and falls into state 2, which runs func_80104FB4, func_80104EBC for the player,
  * func_8001EC0C and func_8001F070 and moves to state 11 if the state is still 2; state 10 starts the leave (func_80053AA4,
  * Cd_enqueue_2, func_80039820, func_80031824 for the object at f28, f08 = 8 on the one at f24, func_8001DA8C with 0x52A);
@@ -354,7 +354,7 @@ void St03_step_skippable_scene_skip_flag_52A(StgHdlRec *ctl) {
     switch (((StgRec *)ctl)->f04) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
-            func_80104F1C(ctl);
+            St03_init_skip_52A_scene_scripts_and_actors(ctl);
             func_8001EC0C();
             ((StgRec *)ctl)->f04++;
         }

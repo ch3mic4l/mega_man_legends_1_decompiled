@@ -10,7 +10,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st0f__func_801043CC(StgRec *);
+void st0f__St0f_init_talk_npc(StgRec *);
 /* PS1-layout: the symbol spans three words; this test observes only its address. */
 extern s32 D_80106138[3];
 #define WIN 0x600
@@ -40,7 +40,7 @@ static long long call(int kind, long long a, long long b, long long c) {
     effects(active, cursor++);
     return kind == FTG_8E6C ? height : 0;
 }
-void functest_st0f_func_801043CC(void) {
+void functest_st0f_St0f_init_talk_npc(void) {
     static const s32 heights[] = {0, 1, -1, 32767, -32768, 65535, 65536, 0x12348001, (s32)(1u << 31)};
     u8 saved[WIN];
     FtGenHook *oldhook = ft_gen_hook;
@@ -62,7 +62,7 @@ void functest_st0f_func_801043CC(void) {
         put32(expected + 0x10, PS1_A(D_80106138));
         emit(FTG_DCD0, 0x223, 0, 0); emit(FTG_22A8, (long long)(intptr_t)active, 0, 0);
         expected[9] = 0;
-        st0f__func_801043CC((StgRec *)active);
+        st0f__St0f_init_talk_npc((StgRec *)active);
         FT_CHECK(cursor == count && memcmp(active, expected, WIN) == 0);
     }
     ft_gen_hook = oldhook;

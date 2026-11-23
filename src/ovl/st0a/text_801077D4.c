@@ -73,7 +73,7 @@ void func_8001F1DC(void);
 extern u32 D_800BC7F0;
 extern u8 D_80115044[];
 extern u8 D_80115470[];
-void func_80100A7C(StgRec *arg0);
+void St0a_step_skippable_scene_after_cd_0A(StgRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
 void func_8001A008(u16, s32, s32);
 void func_8003697C(void);
@@ -105,7 +105,7 @@ void func_80100DD8(StgRec *arg0);
 void func_80100DE0(StgRec *arg0);
 void St0a_cue_place_actor_xz_heading_500(StgRec *arg0);
 void St0a_cue_place_actor_xz_1A00_heading_500(StgRec *arg0);
-void func_80100E80(StgRec *arg0);
+void St0a_cue_place_actor_heading_900(StgRec *arg0);
 void func_80100EE0(StgRec *arg0);
 void func_80100EE8(StgRec *arg0);
 extern u32 D_801154C0[];
@@ -140,9 +140,9 @@ typedef struct {
     u16 f3A;        /* 0x3A */
 } StgRecF3A;
 STATIC_ASSERT(sizeof(StgRecF3A) == 0x3C, stgrecf3a_size);
-void func_801017F0(StgRec *arg0);
+void St0a_cue_free_scene_actors_spawn_three(StgRec *arg0);
 void St0a_step_scene_player_mode_30_cue(StgRec *arg0);
-void func_801019B0(StgRec *arg0);
+void St0a_cue_message_28_then_player_mode_81(StgRec *arg0);
 typedef void StgU8Fn(u8 *);
 extern u32 D_801158F4[];
 void func_80101DA8(ObjHdr *arg0);
@@ -162,7 +162,7 @@ typedef struct {
     u8 f110;
 } StgRecF110;
 STATIC_ASSERT(sizeof(StgRecF110) == 0x111, stgrecf110_size);
-void func_801034B4(StgRec *arg0, u8 *arg1, s16 *arg2);
+void St0a_step_woods_actor_timed_pause(StgRec *arg0, u8 *arg1, s16 *arg2);
 void St0a_step_woods_actor_backstep_handoff(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115960[];
 void func_8010387C(StgRec *arg0, u8 *arg1, s16 *arg2);

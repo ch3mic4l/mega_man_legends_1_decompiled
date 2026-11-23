@@ -15,7 +15,7 @@ Best device-free form per function. Lines off = `tools/diff.py FUNC --unit UNIT 
 | `func_8011917C` | st00/`text_80118B1C` | 51 (score 2439), 528 / 540 B | FUNCTIONAL + functest `st00_func_8011917C`. |
 | `func_80108220` | st00 | not converted | Guard: st09 `func_801106F0` is still `INCLUDE_ASM`. |
 | `func_8011085C` | st00/`text_8010A9C8` | 19 (score 290), same size | FUNCTIONAL + functest `st00_func_8011085C`. |
-| `func_80100F88` | st02 | 35, 328 / 332 B | FUNCTIONAL + functest `st02_func_80100F88`. |
+| `func_80100F88` | st02 | 35, 328 / 332 B | FUNCTIONAL + functest `st02_Stg_scene_effect_step`. |
 | `func_80100524` | st02 | 38, expected 360 B | FUNCTIONAL + functest `st02_func_80100524`. |
 | `func_80102ADC` | st02 | 65, 396 / 360 B with the `volatile` kept; 47, 336 B without it; earlier forms 48 (340 B) and 40 (356 B) | FUNCTIONAL + functest `st02_func_80102ADC`. |
 | `func_8010348C` | st02 | 69, 396 B; 47, 336 B without `volatile`; an earlier form 33 | FUNCTIONAL + functest `st02_func_8010348C`. |

@@ -222,5 +222,7 @@ St03_flag_1FF_set_with_flags_7E2_7E8_unless_held = 0x80101704; // type:func
 St03_init_scene_camera_and_player_mode = 0x80104AD4; // type:func
 St03_set_forest_landing_effects_state_2 = 0x80101B2C; // type:func
 St03_play_lead_walk_sound = 0x8010D0B4; // type:func
+St03_init_dialog_actor_on_floor = 0x8010B2CC; // type:func
+St03_init_skip_52A_scene_scripts_and_actors = 0x80104F1C; // type:func
 Stg_walker_wake_when_near = 0x8010EFB0; // type:func
 Stg_particle_fade_step = 0x8010FA58; // type:func

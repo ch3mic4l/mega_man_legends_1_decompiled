@@ -824,7 +824,7 @@ extern u32 D_800C4C6C[];
 
 /* f0D = 0; copies pos and fix from the object whose address is D_800C4C6C[0], then adds 0x39A to
  * the halfword at +0x16 (pos.y) and to fix.y. */
-void func_8010B320(StgRec *rec) {
+void St0b_place_below_first_spawned_actor(StgRec *rec) {
     StgMove *src;
 
     rec->f0D = 0;
@@ -877,10 +877,10 @@ void func_80032538(void *rec);
 void func_8003346C(u8 *arg0);
 
 /* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
-void func_8010B8D4(StgRec *arg0, s16 arg1);
+void St0b_set_actor_or_parts_tint(StgRec *arg0, s16 arg1);
 
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position, fixed-point
- * position and rotation, copies fAC to fAD, sets the random halfword f31E and calls func_8010B8D4 with 0x4210, then runs the
+ * position and rotation, copies fAC to fAD, sets the random halfword f31E and calls St0b_set_actor_or_parts_tint with 0x4210, then runs the
  * state handler D_8011B404[f08] with the block at +0x308. When f03 is 0 and f31C has bit 4 it also stores a heading-based
  * halfword in the scratchpad (+0x142) and calls func_8003346C. Then it takes a point 0x400 along the heading f56
  * (Offset_rotate_y, func_80030150), moves it by the position and fires func_800341BC (0x100) from it, with the flag 0x80 when
@@ -900,7 +900,7 @@ void St0b_step_lake_actor_dispatch(ObjHdr *obj) {
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     ((StgRec *)obj)->fAD = ((StgRec *)obj)->fAC;
     ((StgRec *)obj)->f31E = rand();
-    func_8010B8D4((StgRec *)obj, 0x4210);
+    St0b_set_actor_or_parts_tint((StgRec *)obj, 0x4210);
     blk = (u8 *)obj + 0x308; /* PS1-layout */
     PS1_FN(StgFn2, D_8011B404[((StgRec *)obj)->f08])((StgRec *)obj, (s32 *)blk);
     if ((((StgRec *)obj)->f03 == 0) && (((StgRec *)obj)->f31C & 4)) {
@@ -937,7 +937,7 @@ void func_80036478(u8 *, u8, u32);
 extern u32 D_80098844;
 
 /* Initialises a record and its sub-block h: fills the halfword fields at 0x14-0x28 from f56, f0C, f0D, f0E and f0F, initialises the
- * sub-record at h+0x3C (func_80036478), writes constants to f158, +0x15C and +0x64, calls func_8010B8D4 with 0x4210, clears f78, f44, f09,
+ * sub-record at h+0x3C (func_80036478), writes constants to f158, +0x15C and +0x64, calls St0b_set_actor_or_parts_tint with 0x4210, clears f78, f44, f09,
  * the state and f0B, raises pos.y by 0x100 (f20 follows) and sets f6E/fB0/fB2 from byte 8 of D_80098844[f02] times 4. */
 /* Address name retained: group initializer; owning actor identity unproven. */
 void func_8010B6D8(StgRec *rec, s32 *group_words) {
@@ -979,7 +979,7 @@ void func_8010B6D8(StgRec *rec, s32 *group_words) {
     rec->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
-    func_8010B8D4(rec, 0x4210);
+    St0b_set_actor_or_parts_tint(rec, 0x4210);
     if (rec->f03 == 1) {
         rec->f107 = -1;
     }
@@ -1004,7 +1004,7 @@ void func_8010B6D8(StgRec *rec, s32 *group_words) {
 /* When f03 is 0: f15E = value and return. Otherwise f15E = 0, the halfword at +0x186 of each of
  * the three 8-byte entries starting at +0 (offsets 0x186, 0x18E, 0x196) = value, and the halfword
  * at +0x19E = 0. */
-void func_8010B8D4(StgRec *rec, s16 value) {
+void St0b_set_actor_or_parts_tint(StgRec *rec, s16 value) {
     s32 n;
     u8 *p;
 
@@ -1143,7 +1143,7 @@ void St0b_apply_hit_damage_and_flash(StgRec *rec, StgRec *other) {
                 *(u16 *)&((StgMove *)other)->pos.x = (*(u16 *)&((StgMove *)other)->pos.x & 0xFFC9) | 0x801;
             }
             func_8001A050(0xA0, &((StgMove *)other)->pos2);
-            func_8010B8D4(rec, 0x7FFF);
+            St0b_set_actor_or_parts_tint(rec, 0x7FFF);
             return;
         }
         func_8001A050(0xA3, &((StgMove *)other)->pos2);
@@ -1241,7 +1241,7 @@ void Stg_step_lake_actor_dash(StgRec *actor, StgDash *dash) {
 /* y = ((D_800BBCF8[halfword at sub+0x26 & 0x3F] * 5) >> 0xC) - 1 (kept as s16); pos.y = y, f20 =
  * y << 16 (sign-extended), and the halfword at sub+0x26 is incremented. */
 void func_8010BE88(StgRec *obj, s32 *sub) {
-    s16 y = ((s32)(D_800BBCF8[*(u16 *)((u8 *)sub + 0x26) & 0x3F] * 5) >> 0xC) - 1; /* PS1-layout */
+    s32 y = ((s32)(D_800BBCF8[*(u16 *)((u8 *)sub + 0x26) & 0x3F] * 5) >> 0xC) - 1; /* PS1-layout */
 
     obj->pos.y = y;
     obj->f20 = (u32)(s32)y << 16;
@@ -1802,18 +1802,18 @@ s32 func_8004B414(u8 *rec);
  * clear and pos.y == s, group+0x30 = 1; group+0x34 = (s != -1); func_800341BC(rec + 0x180, 0xC0,
  * 0, 0x8000, f01, group + 0x38, group halfword +0x1E | 0x05880000, 0x800000, group halfword
  * +0x14 & 0x80); then the word at group+0x38 = 0. */
-void func_8010CEE0(ObjHdr *h) {
+void St0b_step_ground_probe_actor_dispatch(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u8 *group;
-    s16 probe_y;
+    s16 probe_y; /* formlint: local `probe_y`: s16 -> s32 would give 23 differing lines, 568 -> 548 B */
     s32 probe;
-    u16 v58;
-    u8 cur;
-    u8 cur2;
+    u32 v58;
+    u8 cur; /* formlint: local `cur` as u32 would give 1 differing line, as s32 1 differing line */
+    u8 cur2; /* formlint: local `cur2` as u32 would give 2 differing lines, as s32 2 differing lines */
     u16 *scr;
     s32 f14_mask;
 
-    rec->fAD = (u8) rec->fAC;
+    rec->fAD = rec->fAC;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
@@ -1835,7 +1835,7 @@ void func_8010CEE0(ObjHdr *h) {
         } else {
             func_80032538(rec);
         }
-        scr[0] = *(u16 *)&rec->f54;
+        scr[0] = *(u16 *)&rec->f54; /* formlint: reread `rec->f54` x2 cached in a new local of the field's own type would give 19 differing lines */
         v58 = 0;
         if (rec->f54 == 0) {
             v58 = *(u16 *)&rec->f58;
@@ -1905,9 +1905,9 @@ void func_8010D118(StgRec *rec, s32 *group_words) {
     rec->fB2 = kind_x16;
 }
 
-void func_8010D494(StgRec *, StgRec *);
-void func_8010D8D0(StgRec *, u8 *);
-void func_8010DA20(StgRec *, u8 *);
+void St0b_apply_pending_damage(StgRec *, StgRec *);
+void St0b_step_turn_lean_sway(StgRec *, u8 *);
+void St0b_step_vertical_toward_limit(StgRec *, u8 *);
 void func_8010D558(StgRec *, StgRec *);
 typedef void StgFnSub(StgRec *, u8 *); /* the handlers of D_8011B448 take the sub-record at +0x308 as bytes */
 extern u32 D_8011B448[];
@@ -1919,12 +1919,12 @@ void func_8010D288(StgRec *rec, s32 *h) {
     u32 flags;
 
     if (*(u16 *)((u8 *)h + 0x14) & 2) { /* PS1-layout */
-        func_8010D494(rec, (StgRec *)h);
+        St0b_apply_pending_damage(rec, (StgRec *)h);
     }
     if (!(*(u16 *)((u8 *)h + 0x14) & 0x80)) { /* PS1-layout */
         func_8010D558(rec, (StgRec *)h);
-        func_8010D8D0(rec, (u8 *)h);
-        func_8010DA20(rec, (u8 *)h);
+        St0b_step_turn_lean_sway(rec, (u8 *)h);
+        St0b_step_vertical_toward_limit(rec, (u8 *)h);
     }
     switch ((u8)rec->fAC) {
     case 0:
@@ -1992,10 +1992,10 @@ clear_mode:
  * func_8001A050(0xA0, rec pos); f15E = 0x7FFF; with the mask clear, func_8001A050(0xA3, rec
  * pos) instead. Either way the halfword at grp+0x14 then gets mask 0x04 set; with dmg == 0 it
  * has mask 0x04 cleared. */
-void func_8010D494(StgRec *rec, StgRec *grp) {
+void St0b_apply_pending_damage(StgRec *rec, StgRec *grp) {
     u32 w;
     s32 dmg;
-    u16 flags;
+    u32 flags;
 
     w = *(u32 *)&grp->f38;
     dmg = w & 0x00FFFFFF;
@@ -2127,8 +2127,8 @@ extern s16 D_8011B460[36];
 /* A stage object's sway (PS1-layout: blk is the sub-block: +0x14 its flag halfword, +0x16 a halfword whose bits 4..5 are the rest frame, +0x2A a signed frame counter, -1 = settling;
  * rec f56 the yaw, f58 the lean): bit 0x10 / 0x8 turns the yaw by +0x20 / -0x20 (mod 0x1000) and leans it down to -0x80 / up to 0x80 in steps of 8, counter = -1; otherwise, counter -1:
  * the lean settles to 0 by 8, then the counter is the rest frame; else the lean follows the table D_8011B460[counter % 36] and the counter runs up (mod 0x8000). */
-void func_8010D8D0(StgRec *rec, u8 *blk) {
-    u16 f = *(u16 *)(blk + 0x14); /* PS1-layout */
+void St0b_step_turn_lean_sway(StgRec *rec, u8 *blk) {
+    u32 f = *(u16 *)(blk + 0x14); /* PS1-layout */
 
     if (f & 0x10) {
         rec->f56 = ((u16)rec->f56 + 0x20) & 0xFFF;
@@ -2165,15 +2165,17 @@ void func_8010D8D0(StgRec *rec, u8 *blk) {
  * by 8 while below 0x20, +0x22 is set to 8, and pos.y drops by the +0x20 value, not below the
  * limit. Below the limit: the same mirrored with +0x22 and +0x20, pos.y rising, not above the
  * limit. At the limit both are set to 8. Ends with f20 = pos.y << 16. */
-void func_8010DA20(StgRec *rec, u8 *blk) {
+void St0b_step_vertical_toward_limit(StgRec *rec, u8 *blk) {
     /* PS1-layout: blk is a sub-block (+0x20 and +0x22 two speeds, +0x28 the limit used inside the window) */
     s32 dx;
     s32 dz;
-    s16 t;
-    s16 limit;
+    s16 t; /* formlint: local `t`: s16 -> s32 would give 29 differing lines, 348 -> 304 B */
+    s32 x;
+    s16 limit; /* formlint: local `limit`: s16 -> s32 would give 10 differing lines, 348 -> 344 B */
 
-    dx = rec->pos.x - 0x1200;
-    if (dx >= 0 ? dx < 0x2C00 : (0x1200 - rec->pos.x) < 0x2C00) {
+    x = rec->pos.x;
+    dx = x - 0x1200;
+    if (dx >= 0 ? dx < 0x2C00 : (0x1200 - x) < 0x2C00) {
         dz = rec->pos.z + 0x600;
         if (dz >= 0 ? dz < 0x2A00 : -dz < 0x2A00) {
             limit = *(u16 *)(blk + 0x28); /* PS1-layout */
@@ -2233,37 +2235,37 @@ s32 func_8010DB7C(StgRec *rec) {
  * mask 0x11 if func_80031BEC(&pos, D_800B51B0 + 0x14, f56, 0x800) as a signed halfword is > 0,
  * else mask 0x09. Then, when f0C == 1 and the +0x26 value is now negative, clears mask 0x20 and
  * sets mask 0x09. Ends by decrementing the +0x18 halfword. */
-void func_8010DC28(StgRec *rec, u8 *blk) {
+void St0b_step_lake_advance_and_turn_flags(StgRec *rec, u8 *blk) {
     s16 v26;
     s32 r;
-    u8 *pl = D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (rec->state == 0) {
-        *(s16 *)(blk + 0x18) = (s16)((*(s16 *)(blk + 0x16) % 40) + 0x5A);
-        rec->state = (u8)(rec->state + 1);
+        *(s16 *)(blk + 0x18) = (*(s16 *)(blk + 0x16) % 40) + 0x5A; /* PS1-layout */
+        rec->state = rec->state + 1;
     }
     r = func_8003648C(blk + 0x40, (u8 *)rec);
     func_8002FEA4((u8 *)rec, 0x300, 0, 0);
     v26 = *(s16 *)(blk + 0x26);
     if (v26 >= 0) {
-        *(s16 *)(blk + 0x26) = (s16)(v26 - 0x30);
+        *(s16 *)(blk + 0x26) = v26 - 0x30; /* PS1-layout */
     }
     if (r != 0) {
-        *(u16 *)(blk + 0x14) = (u16)(*(u16 *)(blk + 0x14) | 0x20);
+        *(u16 *)(blk + 0x14) = *(u16 *)(blk + 0x14) | 0x20; /* PS1-layout */
     } else {
-        *(u16 *)(blk + 0x14) = (u16)(*(u16 *)(blk + 0x14) & 0xFFDF);
+        *(u16 *)(blk + 0x14) = *(u16 *)(blk + 0x14) & 0xFFDF; /* PS1-layout */
         if ((rec->f0C == 2) && (*(s16 *)(blk + 0x18) < 0) && ((s8)rec->f0F == 0)) {
-            if ((s32)((u32)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(pl + 0x14), rec->f56, 0x800) << 16) > 0) {
-                *(u16 *)(blk + 0x14) = (u16)(*(u16 *)(blk + 0x14) | 0x11);
+            if ((s32)((u32)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) << 16) > 0) {
+                *(u16 *)(blk + 0x14) = *(u16 *)(blk + 0x14) | 0x11; /* PS1-layout */
             } else {
-                *(u16 *)(blk + 0x14) = (u16)(*(u16 *)(blk + 0x14) | 9);
+                *(u16 *)(blk + 0x14) = *(u16 *)(blk + 0x14) | 9; /* PS1-layout */
             }
         }
     }
     if ((rec->f0C == 1) && (*(s16 *)(blk + 0x26) < 0)) {
-        *(u16 *)(blk + 0x14) = (u16)((*(u16 *)(blk + 0x14) & 0xFFDF) | 9);
+        *(u16 *)(blk + 0x14) = (*(u16 *)(blk + 0x14) & 0xFFDF) | 9; /* PS1-layout */
     }
-    *(s16 *)(blk + 0x18) = (s16)((u16)*(s16 *)(blk + 0x18) - 1);
+    *(s16 *)(blk + 0x18) = (u16)*(s16 *)(blk + 0x18) - 1; /* PS1-layout */
 }
 
 s32 func_8010DB7C(StgRec *);
@@ -4526,17 +4528,17 @@ void func_80112C18(StgRec *rec, s32 *state_data) {
     ((StgMove *)rec)->fix.z = (u32) ((StgMove *)rec)->pos.z << 0x10;
 }
 
-void func_80113120(StgRec *arg0);
-void func_801131F0(StgRec *);
+void St0b_check_homing_trail_release(StgRec *arg0);
+void St0b_register_homing_trail_near(StgRec *);
 extern u32 D_8011BC58[];
 
 /* ObjCallR handler (objhdr.h): no result. */
 void St0b_homing_trail_obj_call(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
-        func_80113120((StgRec *)h);
+        St0b_check_homing_trail_release((StgRec *)h);
     }
     PS1_FN(StgFn, D_8011BC58[((StgRec *)h)->f08])((StgRec *)h);
-    func_801131F0((StgRec *)h);
+    St0b_register_homing_trail_near((StgRec *)h);
 }
 
 extern u8 D_8011BC40[0xC];
@@ -4547,7 +4549,7 @@ extern StgUvPair D_8011BC4C[]; /* (u, v) pairs; splat labels the v of entry 0 as
 /* Initializes the trail texture and head pose, fills all five saved positions from the spawn
  * position, and starts the initial motion and 180-tick lifetime. */
 void St0b_init_homing_trail(StgRec *rec) {
-    /* unused frame slot shared with the sibling function func_80113120 (in this unit; both run under St0b_homing_trail_obj_call, this one
+    /* unused frame slot shared with the sibling function St0b_check_homing_trail_release (in this unit; both run under St0b_homing_trail_obj_call, this one
      * through D_8011BC58): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 16 bytes larger */
     StgPosUV *trail_head = (StgPosUV *)((u8 *)rec + 0x90); /* PS1-layout */
@@ -4585,7 +4587,7 @@ void St0b_init_homing_trail(StgRec *rec) {
     rec->f0B = 0xB4;
     rec->f7C = 0;
     rec->f08 += 1;
-    func_801131F0(rec);
+    St0b_register_homing_trail_near(rec);
 }
 
 void func_80113324(StgRec *);
@@ -4634,7 +4636,7 @@ s32 func_80048EA4(u8 *, s32 *, s32, u32);
 /* When any of: fC4 has any of mask 0x1A000000, func_80048EA4(&pos, 0, 0, 0xFFFF) < -0x10, f7C !=
  * 0, (u32)f80 <= 0xFFFF: St0b_spawn_trail_burst(rec), func_800318D8(rec), return. Otherwise fix2 = fix
  * and pos2 = pos. */
-void func_80113120(StgRec *rec) {
+void St0b_check_homing_trail_release(StgRec *rec) {
     /* unused frame slot shared with the sibling functions Stg_throwable_launch, Stg_throwable_break, Stg_throwable_draw_still (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 frame_pad[4]; /* unused: the original's frame has these 16 bytes */
 
@@ -4652,7 +4654,7 @@ extern u32 D_80098928;
 
 /* func_800341BC(&pos, 0x64, 0, 0x8000, f01, rec + 0xC4, (f09 of the record at D_80098928[f02]) |
  * 0x04000000, 0, 0). */
-void func_801131F0(StgRec *rec) {
+void St0b_register_homing_trail_near(StgRec *rec) {
     func_800341BC((u8 *)&rec->pos, 0x64, 0, 0x8000, rec->f01, (u8 *)rec + 0xC4 /* PS1-layout */,
                   PS1_P(StgRec, PS1_P(u32, D_80098928)[rec->f02])->f09 | 0x04000000, 0, 0);
 }
@@ -5462,7 +5464,7 @@ void St0b_init_matrix_effect(StgRec *rec) {
  * also +0x32/+0x34/+0x36. Any other kind fades: f0B counts down to 0 and the colour word f40 becomes code 0x02 with a grey RGB of
  * f0B << 2 (the value before the count). A record whose +0x36 or +0x2C went negative is freed (func_80031988); the others get a scale
  * matrix at +0x18 (+0x18 and +0x28 = +0x30, +0x20 = +0x36), f09++ and RotMatrixY(f09 << 7). */
-void func_80114A14(StgRec *rec) {
+void St0b_step_fading_matrix_effect(StgRec *rec) {
     StgFx *fx = (StgFx *)rec; /* called through D_8011BD50 with the stage record */
     u16 *mv = (u16 *)((u8 *)fx + 0x2C); /* PS1-layout */
     u32 frame;
@@ -5487,7 +5489,7 @@ void func_80114A14(StgRec *rec) {
         return;
     }
     fx->f18 = 0x1000;
-    *(s32 *)((u8 *)fx + 0x20) = 0x1000; /* PS1-layout */
+    STG_SET_HALF_BYTE_BYTE(fx->f20, fx->f22, fx->f23, 0x1000, 0, 0);
     fx->f28 = 0x1000;
     STG_SET_HALF_PAIR(fx->f1C, fx->f1E, 0, 0);
     STG_SET_HALF_PAIR(fx->f24, fx->f26, 0, 0);
@@ -5569,12 +5571,12 @@ extern u8 D_8011BD30[];
  * state * 0x10; 2 gives 0x300 at +0x28 and +0x18; 3 calls func_80031988(rec) and returns when
  * f09 >= 0x20, else 0x300 at +0x28 and +0x18 and +0x20 = D_8011BD30[f09] * 0x10. Then
  * RotMatrixY(f09 << 7, matrix at +0x18). */
-void func_80114C94(StgRec *rec) {
+void St0b_step_spinning_matrix_effect(StgRec *rec) {
     /* PS1-layout: scale matrix at +0x18 */
     u32 cnt;
     s32 k;
-    u8 st;
-    u8 next;
+    u32 st;
+    u8 next; /* formlint: local `next` as u32 would give 27 differing lines, 280 -> 276 B, as s32 27 differing lines, 280 -> 276 B */
 
     *(s32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout */
     *(s32 *)((u8 *)rec + 0x20) = 0x1000; /* PS1-layout */

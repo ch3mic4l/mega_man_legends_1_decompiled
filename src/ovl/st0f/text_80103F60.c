@@ -161,12 +161,12 @@ extern s32 D_801060F8;
 void func_80103C28(StgRec *r);
 extern u32 D_8010612C[];
 void func_80103E70(ObjHdr *h);
-void func_801043CC(StgRec *r);
+void St0f_init_talk_npc(StgRec *r);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 s32 func_80104490(StgRec *);
 s32 Stg_select_city_hall_dialogue(void);
 
-/* Switch on f08, then func_80051B68(r, 1, -1, 0). Case 0: func_801043CC(r), f08 += 1. Case 1: when func_80104490(r) is non-zero, f08 += 1.
+/* Switch on f08, then func_80051B68(r, 1, -1, 0). Case 0: St0f_init_talk_npc(r), f08 += 1. Case 1: when func_80104490(r) is non-zero, f08 += 1.
  * Case 2: turn = func_80031BEC(&pos, &Player_work.pos, f56, f64), f56 = (f56 + turn) & 0xFFF; when (s16)turn is 0 and func_8003A13C() is 0: func_80063BC8(&pos, 3, 0, Stg_select_city_hall_dialogue()), func_800322A8(r, 8, 0), f09 = 0, f08 += 1.
  * Case 3: when D_800987B0[0] is 0: Camera_move_end_scene_restore(), f08 += 1. Case 4: when func_8003A13C() is 0: Player_work.fBD &= 0xBF, Player_work.f00 |= 2, f08 = 1. */
 void func_80103F60(StgRec *r) {
@@ -175,7 +175,7 @@ void func_80103F60(StgRec *r) {
 
     switch (r->f08) {
     case 0:
-        func_801043CC(r);
+        St0f_init_talk_npc(r);
         r->f08 += 1;
         break;
     case 1:
@@ -220,7 +220,7 @@ void St0f_step_npc_face_player_set_flag_204(StgRec *r) {
 
     switch (r->f08) {
     case 0:
-        func_801043CC(r);
+        St0f_init_talk_npc(r);
         r->f08 += 1;
         break;
     case 1:
@@ -274,7 +274,7 @@ void Stg_step_city_hall_message_21(StgRec *actor) {
 
     switch (actor->f08) {
     case 0:
-        func_801043CC(actor);
+        St0f_init_talk_npc(actor);
         actor->f08 += 1;
         break;
     case 1:
@@ -315,7 +315,7 @@ void Stg_step_city_hall_message_21(StgRec *actor) {
 
 /* Init: f56 = 0xC00; f54 = 0; f58 = 0; f64 = 0x80; f48, f46 and f44 = 0; f00 |= 2; func_8002F9C4(r, 0); f158 = 0x1D701D7; the word at f15C = 0x1D7; f15E = 0x4210; f78 = 0;
  * v = func_80048E6C(r): pos.y = (s16)v and f20 = v << 16; f6E, fB0 and fB2 = 0; f10 = the address of D_80106138; func_8001DCD0(0x223); func_800322A8(r, 0, 0); f09 = 0. */
-void func_801043CC(StgRec *r) {
+void St0f_init_talk_npc(StgRec *r) {
     s32 v;
 
     r->f56 = 0xC00;

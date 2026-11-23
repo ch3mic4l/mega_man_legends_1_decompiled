@@ -16,7 +16,7 @@
 #include "actorhelpers.h"
 #include "ovl/st06_decls.h"
 #include "playerpos.h"
-/* Switch on the byte f04, read first. Case 0: func_80107AF0(r), f04++. Case 1: when
+/* Switch on the byte f04, read first. Case 0: St06_init_scene_selection_cues(r), f04++. Case 1: when
  * func_80042238 on the player is nonzero, sets the player's kind to 3, its f09 to 0 and its f448 to
  * 0x30, f04++ and calls func_80017C30(1). Case 2: f04++ when D_80098A72 is 0. Case 3: when f08 is
  * 0xFF, f04++; otherwise, if func_8001DE84() is nonzero and state is 1 and D_80098A72 is 0, calls
@@ -24,11 +24,11 @@
  * func_8001EC0C() only when f07 is nonzero, and func_8001F070(), without advancing. Case 4: when
  * D_80098A72 is 0, calls func_8001DCD0 with 0x243, 0x244 and 0x245, func_80017C30(1), sets
  * D_800A395C to 1, calls func_80039820(), f04++, func_80031824 on the address held at f24 + f06 *
- * 4, func_8002EE90(0x56, 0xA), func_80107E8C(r) and func_80039820() again. Case 5: when
+ * 4, func_8002EE90(0x56, 0xA), St06_apply_scene_palette_fade_steps(r) and func_80039820() again. Case 5: when
  * D_80098A72 is 0, calls func_80042314 on the player and sets f00 to 0. */
 void func_80107B94(StgRec *r) {
     PL_WORK *pl;
-    u8 st;
+    u32 st;
     u8 *kind;
     u8 *step;
 
@@ -36,7 +36,7 @@ void func_80107B94(StgRec *r) {
     pl = (PL_WORK *)D_800B51B0;
     switch (st) {
     case 0:
-        func_80107AF0(r);
+        St06_init_scene_selection_cues(r);
         r->f04 += 1;
         return;
     case 1:
@@ -84,7 +84,7 @@ void func_80107B94(StgRec *r) {
             r->f04 += 1;
             func_80031824(PS1_P(u8, *(u32 *)((u8 *)r + 0x24 + r->f06 * 4))); /* PS1-layout: the address table f24.. of the record, indexed by f06 */
             func_8002EE90(0x56, 0xA);
-            func_80107E8C(r);
+            St06_apply_scene_palette_fade_steps(r);
             func_80039820();
         }
         return;
@@ -99,7 +99,7 @@ void func_80107B94(StgRec *r) {
 
 /* Returns 0, 1 or 2 for the first of Sce_flag_test(0x243), Sce_flag_test(0x244),
  * Sce_flag_test(0x245) that is nonzero, else -1. */
-s32 func_80107DB0(void) {
+s32 St06_find_set_flag_243_to_245(void) {
     if (Sce_flag_test(0x243) != 0) {
         return 0;
     }
@@ -114,7 +114,7 @@ s32 func_80107DB0(void) {
 
 /* ORs the byte f05 with 1, 2 and 4 when Sce_flag_test(0x243), Sce_flag_test(0x244) and
  * Sce_flag_test(0x245) respectively are nonzero. */
-void func_80107E08(StgRec *r) {
+void St06_collect_flags_243_to_245_mask(StgRec *r) {
     if (Sce_flag_test(0x243U) != 0) {
         r->f05 =  (r->f05 | 1);
     }
@@ -128,7 +128,7 @@ void func_80107E08(StgRec *r) {
 
 /* For each of the masks 1, 2 and 4 set in the byte f05, calls func_8001E3F0 with D_8012462C,
  * D_8012462E and D_80124630 respectively. */
-void func_80107E8C(StgRec *r) {
+void St06_apply_scene_palette_fade_steps(StgRec *r) {
     if (r->f05 & 1) {
         func_8001E3F0(D_8012462C);
     }

@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and masks derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80114A14` of the st0b overlay (src/ovl/st0b/text_8010A110.c; the C symbol of the PC build is st0b__func_80114A14): the per-frame step of an effect record
- * of the 0x48-byte pool (D_800A3B40). The expectation comes from the original asm, read instruction by instruction (func_80114A14.s of the matching build's split, 272 bytes), with h[i] the
+/* Equivalence test of the FUNCTIONAL `St0b_step_fading_matrix_effect` of the st0b overlay (src/ovl/st0b/text_8010A110.c; the C symbol of the PC build is st0b__St0b_step_fading_matrix_effect): the per-frame step of an effect record
+ * of the 0x48-byte pool (D_800A3B40). The expectation comes from the original asm, read instruction by instruction (St0b_step_fading_matrix_effect.s of the matching build's split, 272 bytes), with h[i] the
  * halfword at 0x2C + 2 i:
  *   - h0 += h1; h2 += h0 (the new h0); then byte 3 == 0: h3 += h4, h5 += h3 (the new h3); byte 3 != 0: b = byte 0xB, byte 0xB = b - 1 when b != 0, word 0x40 = (b << 18) | (b << 10) | 0x02000000 | (b << 2);
  *   - if signed h5 < 0 or signed h0 < 0: func_80031988(rec) (the pool's free: the record's bit goes into the pending word of its bank, masked by the bank's in-use word, byte 0 = 0) and nothing else;
@@ -26,7 +26,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st0b__func_80114A14(void *fx);
+void st0b__St0b_step_fading_matrix_effect(void *fx);
 
 #define POOL_OFF 0x000A3B40u /* D_800A3B40: 64 records of 0x48 bytes */
 #define BITS_OFF 0x00098838u /* D_80098838: two in-use words */
@@ -162,23 +162,23 @@ static int run_case(const char *what, u32 seed, u32 k, u8 f3, u8 fb, u8 f9, u32 
     sp_model(exp_ram, off, &exp_log, 0);
 
     memset(&g_log, 0, sizeof g_log);
-    st0b__func_80114A14(ps1ram + off);
+    st0b__St0b_step_fading_matrix_effect(ps1ram + off);
 
     if (memcmp(ps1ram, exp_ram, PS1_RAM_SIZE) != 0) {
         for (j = 0; j < PS1_RAM_SIZE; j++)
             if (ps1ram[j] != exp_ram[j]) {
-                fprintf(stderr, "st0b func_80114A14 (%s, seed %u, rec %u f3 %02X fb %02X f9 %02X mode %u): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, seed, k, f3, fb, f9, mode, j, ps1ram[j],
+                fprintf(stderr, "st0b St0b_step_fading_matrix_effect (%s, seed %u, rec %u f3 %02X fb %02X f9 %02X mode %u): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, seed, k, f3, fb, f9, mode, j, ps1ram[j],
                         exp_ram[j]);
                 break;
             }
         ok = 0;
     }
     if (memcmp(keep_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "st0b func_80114A14 (%s): a scratchpad store\n", what);
+        fprintf(stderr, "st0b St0b_step_fading_matrix_effect (%s): a scratchpad store\n", what);
         ok = 0;
     }
     if (memcmp(&g_log, &exp_log, sizeof g_log) != 0) {
-        fprintf(stderr, "st0b func_80114A14 (%s, seed %u): RotMatrixY: %d calls, angle %d, matrix at 0x%X; want %d, %d, 0x%X (or its matrix bytes differ)\n", what, seed, g_log.n, g_log.angle, g_log.mat_off,
+        fprintf(stderr, "st0b St0b_step_fading_matrix_effect (%s, seed %u): RotMatrixY: %d calls, angle %d, matrix at 0x%X; want %d, %d, 0x%X (or its matrix bytes differ)\n", what, seed, g_log.n, g_log.angle, g_log.mat_off,
                 exp_log.n, exp_log.angle, exp_log.mat_off);
         ok = 0;
     }
@@ -190,7 +190,7 @@ static int run_case(const char *what, u32 seed, u32 k, u8 f3, u8 fb, u8 f9, u32 
     freed = (s16)rd16(ps1ram + off + 0x2C) < 0 || (s16)rd16(ps1ram + off + 0x36) < 0; /* PS1-layout */
     if (freed) {
         if (ps1ram[off] != 0 || rd32(ps1ram + PEND_OFF + (k / 32) * 4) != ((pend | bit) & inuse) || g_log.n != 0) {
-            fprintf(stderr, "st0b func_80114A14 (%s, seed %u): by construction: the free of rec %u: byte 0 %02X, pending %08X want %08X, %d calls\n", what, seed, k, ps1ram[off],
+            fprintf(stderr, "st0b St0b_step_fading_matrix_effect (%s, seed %u): by construction: the free of rec %u: byte 0 %02X, pending %08X want %08X, %d calls\n", what, seed, k, ps1ram[off],
                     rd32(ps1ram + PEND_OFF + (k / 32) * 4), (pend | bit) & inuse, g_log.n);
             ok = 0;
         }
@@ -200,7 +200,7 @@ static int run_case(const char *what, u32 seed, u32 k, u8 f3, u8 fb, u8 f9, u32 
         if (r[0] != keep_ram[off] /* PS1-layout */ || rd32(ps1ram + PEND_OFF) != rd32(keep_ram + PEND_OFF) || rd32(ps1ram + PEND_OFF + 4) != rd32(keep_ram + PEND_OFF + 4) || g_log.n != 1 ||
             g_log.angle != (s32)(((f9 + 1u) & 0xFFu) << 7) || g_log.mat_off != off + 0x18 || rd32(r + 0x18) != rd16(r + 0x30) || rd32(r + 0x28) != rd16(r + 0x30) || /* PS1-layout */
             rd32(r + 0x20) != rd16(r + 0x36) || rd32(r + 0x1C) != 0 || rd32(r + 0x24) != 0) { /* PS1-layout */
-            fprintf(stderr, "st0b func_80114A14 (%s, seed %u): by construction: the matrix of rec %u or the call (%d calls, angle %d)\n", what, seed, k, g_log.n, g_log.angle);
+            fprintf(stderr, "st0b St0b_step_fading_matrix_effect (%s, seed %u): by construction: the matrix of rec %u or the call (%d calls, angle %d)\n", what, seed, k, g_log.n, g_log.angle);
             ok = 0;
         }
     }
@@ -215,7 +215,7 @@ static int run_case(const char *what, u32 seed, u32 k, u8 f3, u8 fb, u8 f9, u32 
     return ok;
 }
 
-void functest_st0b_func_80114A14(void) {
+void functest_st0b_St0b_step_fading_matrix_effect(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 1] = {0};
@@ -247,7 +247,7 @@ void functest_st0b_func_80114A14(void) {
     ft_hook_RotMatrixY = NULL;
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st0b func_80114A14: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st0b St0b_step_fading_matrix_effect: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     FT_CHECK(ft_hook_RotMatrixY == NULL);
