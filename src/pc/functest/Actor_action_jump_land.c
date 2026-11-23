@@ -17,7 +17,7 @@
  *   - phase 7, only when +0xA7 is -1: +9 = 0, the halfwords +0xA, +0x44, +0x48 = 0, the byte +0x44A = 0, 423C8, 41DDC(0, 0, 0), the halfword +0x116 = 0, the byte +0x112 = 0, the halfword +0xB4 = 0;
  *   - the phase 8 and above: nothing.
  * 41DDC(rec, anim, 0, force) with force clear changes +0xAC (= anim) and +0xA4 (= 0) only when +0xAD differs from anim; with force it sets +0xAD = 0xFF first.
- * Actor_stick_step (the stick update and, with +0x74 zero, the fall: 41DDC(0x13 or 0x16), sound 0x93, +9 = 8, +0xA = 6) runs for real: its callees Actor_turn_accel_from_input/Actor_turn_accel (the angle +0x56 plus +0xB4)
+ * Actor_stick_step (the stick update and, with +0x74 zero, the fall: 41DDC(0x13 or 0x16), sound 0x93, +9 = 8, +0xA = 6) runs for real: its callees func_80042044/Actor_turn_accel (the angle +0x56 plus +0xB4)
  * and Actor_move_local -> func_8002FEA4 -> Offset_rotate_y (RotMatrixY, ApplyMatrixLV of the libgte HLE) -> func_80030150 move the position +0x1C..+0x24 and refresh +0x14..+0x18. The real libgte reads
  * the quarter-wave table D_80092348, which the test fills with the formula 4096 * sin(2 pi i / 4096) over the whole-RAM pattern.
  *

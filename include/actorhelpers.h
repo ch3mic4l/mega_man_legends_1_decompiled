@@ -93,7 +93,7 @@ void func_8003D6DC(u8 *rec); /* an action handler's animation pick and turn step
 void Actor_turn_heading(u8 *rec, s32 turn, s32 flag); /* turns the heading +0x56 towards the bearing +0x10A */
 s32 Actor_manual_aim_requested(u8 *actor, s32 unused);
 void Actor_anim_request(void *rec, u8 anim, s16 phase, u8 force); /* starts animation `anim` of the record */
-s32 Actor_turn_accel_from_input(u8 *rec, s32 a1, s32 a2); /* steps the turn +0xB4 */
+s32 func_80042044(u8 *rec, s32 a1, s32 a2); /* steps the turn +0xB4 */
 void Actor_aim_pitch_from_input(u8 *actor, s32 accel_step, s32 speed_limit);
 void Actor_aim_pitch_step(u8 *rec, s32 accel_step, s32 speed_limit, u32 sel); /* the button step Actor_aim_pitch_from_input calls: the selector is one of the two pad halfwords */
 s32 Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force); /* the R2 turn step: Actor_turn_accel or +0xB4 = 0, with the animation when `force` */

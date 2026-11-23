@@ -596,10 +596,10 @@ void Actor_action_walk(u8 *rec) {
     if (!(*(s8 *)(rec + 0x174) & 0xC0) && *(s8 *)(rec + 0x177) == 0) {
         if (rec[0xB] == 0) {
             Actor_anim_request(rec, 0xC, 0, 0);
-            Actor_turn_accel_from_input(rec, 0x20, 0x20);
+            func_80042044(rec, 0x20, 0x20);
         } else {
             Actor_anim_request(rec, 0xD, 0, 0);
-            Actor_turn_accel_from_input(rec, 0x40, 0x40);
+            func_80042044(rec, 0x40, 0x40);
         }
         if (*(s8 *)(rec + 0xA6) & 0x80) {
             func_8001A008(0x90, 0, 0);
@@ -718,7 +718,7 @@ void Actor_action_turn_in_place(u8 *rec) {
         }
         /* fall through */
     case 4:
-        Actor_turn_accel_from_input(rec, 0x28, 0x28);
+        func_80042044(rec, 0x28, 0x28);
         Actor_turn_by_buttons(rec, *(s8 *)(rec + 0x112)); /* PS1-layout */
         if (*(s8 *)(rec + 0xA6) & 0x80) {
             func_8001A008(0x91, 0, 0);
@@ -869,11 +869,11 @@ void Actor_action_steer_forward(u8 *rec) {
         primary_speed_mask = *(u16 *)(rec + 0x124); /* PS1-layout */
         if (held & (primary_speed_mask | *(u16 *)(rec + 0x126))) { /* PS1-layout */
             if (held & primary_speed_mask) {
-                turn_side = Actor_turn_accel_from_input(rec, 0x10, 0x10);
+                turn_side = func_80042044(rec, 0x10, 0x10);
                 *(s16 *)(rec + 0x44) = 0x400; /* PS1-layout */
                 *(u16 *)(rec + 0x48) = 0xC0; /* PS1-layout */
             } else {
-                turn_side = Actor_turn_accel_from_input(rec, 0x20, 0x20);
+                turn_side = func_80042044(rec, 0x20, 0x20);
                 *(s16 *)(rec + 0x44) = 0x280; /* PS1-layout */
                 *(u16 *)(rec + 0x48) = 0x140; /* PS1-layout */
                 command = func_80031618();
@@ -886,7 +886,7 @@ void Actor_action_steer_forward(u8 *rec) {
                 }
             }
         } else {
-            turn_side = Actor_turn_accel_from_input(rec, 0x18, 0x18);
+            turn_side = func_80042044(rec, 0x18, 0x18);
             *(s16 *)(rec + 0x44) = 0x340; /* PS1-layout */
             *(u16 *)(rec + 0x48) = 0x100; /* PS1-layout */
         }
@@ -942,7 +942,7 @@ void Actor_action_steer_forward(u8 *rec) {
         break;
     case 5:
         *(s16 *)(rec + 0x44) = *(u16 *)(rec + 0x44) - 0x28; /* PS1-layout */
-        Actor_turn_accel_from_input(rec, 0x20, 0x20);
+        func_80042044(rec, 0x20, 0x20);
         Actor_move_local(rec, *(s16 *)(rec + 0x44), 0, 0); /* PS1-layout */
         if (*(s8 *)(rec + 0xA7) == -1) { /* PS1-layout */
             rec[9] = 0; /* PS1-layout */
@@ -974,7 +974,7 @@ void Actor_action_steer_forward(u8 *rec) {
 
 /* Action 4 chooses the turn animation from the active weapon and held buttons.
  * With no active weapon, holding both turn buttons plays the standing animation.
- * The modifier reduces the step and maximum turn passed to Actor_turn_accel_from_input. */
+ * The modifier reduces the step and maximum turn passed to func_80042044. */
 void func_8003D6DC(u8 *rec) {
     /* a halfword (as s32 or u32: 1 differing line) */
     u16 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
@@ -1014,7 +1014,7 @@ void func_8003D6DC(u8 *rec) {
     } else {
         Actor_anim_request(rec, 0x40, 0, 0);
     }
-    Actor_turn_accel_from_input(rec, turn_step, turn_limit);
+    func_80042044(rec, turn_step, turn_limit);
 }
 
 /* Action 5 turns by fixed steps for the selected direction.
@@ -1328,7 +1328,7 @@ void Actor_action_jump_land(u8 *rec) {
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
 /* One stick step of an actor record: the stick-word pair idx of the table at +0x144 (two halfwords of mask and direction, 8 bytes per entry; the second pair +0x148 + 8 * idx) moves +0x44
- * (forward, +-0x28, clamped to +-0x280) and +0x48 (sideways, +-0x20 clamped to +-0x100, cleared when the buttons equal the word), Actor_turn_accel_from_input steps the turn +0xB4, Actor_move_local moves the
+ * (forward, +-0x28, clamped to +-0x280) and +0x48 (sideways, +-0x20 clamped to +-0x100, cleared when the buttons equal the word), func_80042044 steps the turn +0xB4, Actor_move_local moves the
  * position by (+0x44, +0x46, +0x48); with +0x74 zero (off the ground) the fall starts: animation 0x13 (+9 = 7) or 0x16, sound 0x93, +9 = 8, +0xA = 6. The record is accessed at raw byte offsets. */
 /* PS1-layout */
 void Actor_stick_step(u8 *rec, s16 idx) {
@@ -1380,7 +1380,7 @@ void Actor_stick_step(u8 *rec, s16 idx) {
             *(s16 *)(rec + 0x48) = 0;
         }
     }
-    Actor_turn_accel_from_input(rec, 4, 0x20);
+    func_80042044(rec, 4, 0x20);
     Actor_move_local(rec, *(s16 *)(rec + 0x44) /* PS1-layout */, *(s16 *)(rec + 0x46) /* PS1-layout */, *(s16 *)(rec + 0x48) /* PS1-layout */);
     if (*(s8 *)(rec + 0x74) == 0) {
         if (rec[9] == 7) {
@@ -3664,7 +3664,7 @@ void Actor_aim_pitch_step(u8 *rec, s32 accel_step, s32 speed_limit, u32 sel) {
 /* Apply input-driven turn acceleration when some but not all turn mask
  * bits are held. Otherwise clear the actor turn step and return 0. */
 /* PS1-layout */
-s32 Actor_turn_accel_from_input(u8 *actor, s32 turn_step, s32 turn_limit) {
+s32 func_80042044(u8 *actor, s32 turn_step, s32 turn_limit) {
     u32 turn_mask = *(u16 *)(actor + 0x128) | *(u16 *)(actor + 0x12A); /* PS1-layout */
     u32 held_turn = *(u16 *)(actor + 0x11C) & turn_mask; /* PS1-layout */
     s32 turn_side = 0;

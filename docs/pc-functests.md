@@ -145,7 +145,7 @@ use its two early answers 0 and the random cases never reach it, counted 0; its 
 `Actor_action_step`'s test); in `Weapon_apply_attack_selection` the selectors 0, 2, 4 and 6 store values with bit 2 set (0x86 / 0x45) and so never restart the animation, the restart through
 `Actor_anim_request` is reached only by the selectors 5, 7 and every selector outside 0..7, negative ones included (the selector is a signed halfword, so they take the default tail; there the restart also needs bit 2 of +0x174 clear and the two animation bytes equal); 1 and 3 return at once after their +0x174 store. Per-function stops during the batch were not
 measured, only the final one (`Actor_action_jump`, pass 7340). m7-stage23: `Actor_action_jump` (the scripted-action step of a player record by its phase byte +0xA, 552 B:
-seven phases, the mask halfword +0x11C loaded once at entry, the phase re-read after each callee; the real callee chain `Actor_stick_step`, `Actor_turn_accel_from_input`,
+seven phases, the mask halfword +0x11C loaded once at entry, the phase re-read after each callee; the real callee chain `Actor_stick_step`, `func_80042044`,
 `Actor_turn_accel`, `Actor_move_local`, `func_8002FEA4` (with the libgte HLE and the sine table), `Actor_anim_request`, `Actor_action_flags_reset`, `func_800423C8` and the sound queue of
 `func_8001A008`; 49 literal rows with complete images, each also through an independent asm model, a collateral-store control, 20,000 seeded cases with path-coverage
 asserts, 10 flawed models, 80 mutants of the C of which 72 are caught and 8 equivalent (the dead +0xAD store behind a forcing `Actor_anim_request`, the `u8 0xFF` / `s8 -1`
@@ -469,7 +469,7 @@ and `StgFx_step_animated_sprite` (all MATCHING). The play path now stops at `pc_
 Next: `func_8003EEC0` (a MATCHING try, FUNCTIONAL with a test if it does not match), then the next stop.
 
 m7-userpath27 (decomp lane, r1): six more stops on the play path, from `func_80040224`: `func_80040224` (MATCHING), `func_800394AC` (316 B, FUNCTIONAL, test `func_800394AC.c`),
-`func_8003D6DC` (248 B, FUNCTIONAL, test `func_8003D6DC.c`; `Actor_turn_accel_from_input` is now a `FUNCTEST_DOUBLES` entry with `ft_skip_Actor_turn_accel_from_input`), `func_8003FE1C`, `Actor_state_save` and
+`func_8003D6DC` (248 B, FUNCTIONAL, test `func_8003D6DC.c`; `func_80042044` is now a `FUNCTEST_DOUBLES` entry with `ft_skip_func_80042044`), `func_8003FE1C`, `Actor_state_save` and
 `Game_over_state` (MATCHING). The play path now stops at `pc_missing_func: Screen_curtain_draw` (324 B asm; all 21 presses down); the user, scripted and Continue paths reach `frames 40000`.
 Next: `Screen_curtain_draw`, then the next stops.
 m7-userpath28 (decomp lane, r1): two stops on the play path, from `Screen_curtain_draw`: `Screen_curtain_draw` (324 B, FUNCTIONAL after the time box, test `Screen_curtain_draw.c`: 6 rows + 4000 cases, far-store controls, 18 flawed models; proposed name `Screen_curtain_draw`) and `func_80016DAC` (228 B, MATCHING by the permuter, renamed `Game_over_draw`: it draws the GAME OVER lettering). The play path now has no stop: all 21 presses down, `frames 40000` reached with no `pc_missing_func`; the last frames are a static GAME OVER screen. A proposed extension (START at pass 7000, CROSS at 7500 and 8000) restarts the stage's first corridor, and one more press at pass 20000 stops at `Weapon_dispatch_special` (TRIANGLE, 60 B) or `Start_menu_state` (START, 376 B).

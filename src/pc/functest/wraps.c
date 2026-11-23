@@ -1501,7 +1501,7 @@ void __real_Actor_action_flags_reset(u8 *rec);
 void __real_func_800423C8(u8 *rec);
 void __real_Actor_anim_request(void *rec, u8 anim, s16 phase, u8 force);
 void __real_Actor_stick_step(u8 *rec, s16 idx);
-s32 __real_Actor_turn_accel_from_input(u8 *rec, s32 a1, s32 a2);
+s32 __real_func_80042044(u8 *rec, s32 a1, s32 a2);
 
 void Actor_action_flags_reset(u8 *rec) {
     long long a[4] = {FTG_ARG(rec), 0, 0, 0};
@@ -1557,9 +1557,9 @@ void Actor_anim_request(void *rec, u8 anim, s16 phase, u8 force) {
 }
 
 /* set by func_8003D6DC's test only: the observed call is made without running the production body */
-int ft_skip_Actor_turn_accel_from_input;
+int ft_skip_func_80042044;
 
-s32 Actor_turn_accel_from_input(u8 *rec, s32 a1, s32 a2) {
+s32 func_80042044(u8 *rec, s32 a1, s32 a2) {
     long long a[4] = {FTG_ARG(rec), a1, a2, 0};
     s32 ret = 0;
 
@@ -1569,8 +1569,8 @@ s32 Actor_turn_accel_from_input(u8 *rec, s32 a1, s32 a2) {
         a1 = (s32)a[1];
         a2 = (s32)a[2];
     }
-    if (!ft_skip_Actor_turn_accel_from_input)
-        ret = __real_Actor_turn_accel_from_input(rec, a1, a2);
+    if (!ft_skip_func_80042044)
+        ret = __real_func_80042044(rec, a1, a2);
     if (ft_obs_post != NULL) {
         ft_obs_post(FTO_42044);
     }
@@ -1679,7 +1679,7 @@ s32 Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
     }
     return __real_Actor_aim_turn_step(rec, turn_step, turn_limit, force);
 }
-/* Actor_turn_accel (the turn stepping routine of Actor_turn_accel_from_input and Actor_aim_turn_step) in the same unit: Actor_aim_turn_step's test replaces it by a hook that records the call and returns a scripted value */
+/* Actor_turn_accel (the turn stepping routine of func_80042044 and Actor_aim_turn_step) in the same unit: Actor_aim_turn_step's test replaces it by a hook that records the call and returns a scripted value */
 FtStep *ft_hook_Actor_turn_accel;
 s32 __real_Actor_turn_accel(u8 *rec, s32 a1, s32 a2, s32 a3);
 s32 Actor_turn_accel(u8 *rec, s32 a1, s32 a2, s32 a3) {
@@ -1729,7 +1729,7 @@ _Static_assert(FT_SAME_TYPE(__real_Actor_turn_accel, Actor_turn_accel), "__real_
 _Static_assert(FT_SAME_TYPE(__real_Actor_manual_aim_requested, Actor_manual_aim_requested), "__real_Actor_manual_aim_requested vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Actor_turn_heading, Actor_turn_heading), "__real_Actor_turn_heading vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Actor_anim_request, Actor_anim_request), "__real_Actor_anim_request vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_Actor_turn_accel_from_input, Actor_turn_accel_from_input), "__real_Actor_turn_accel_from_input vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80042044, func_80042044), "__real_func_80042044 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Math_bearing_between_positions, Math_bearing_between_positions), "__real_Math_bearing_between_positions vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8003129C, func_8003129C), "__real_func_8003129C vs its declaration");
 
