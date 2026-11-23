@@ -9538,3 +9538,8 @@ rows could not be edited: this table records each applied name, with the proposa
 | `st19 0x8010FFB0` | `St19_table_model_wait_scene_key_then_step_2` | func | m7-stgsingle26 r1 (docs/naming.md:7322) |
 | `st19 0x8010FFF8` | `St19_table_model_release_at_scene_key` | func | m7-stgsingle26 r1 (docs/naming.md:7323) |
 | `st19 0x80110C88` | `St19_phase_00_cue_05_set_saved_y_and_restart_actor` | func | m7-stgsingle22 r1 (docs/naming.md:7053) |
+| `st19 0x80110DAC` | `St19_phase_00_cue_08_set_saved_x_and_restart_actor` | func | m7-stgsingle22 r1 (docs/naming.md:7054) |
+| `st19 0x80110F00` | `St19_phase_00_cue_0B_set_saved_x_and_restart_actor` | func | m7-stgsingle22 r1 (docs/naming.md:7055) |
+| `st19 0x80110FE0` | `St19_phase_00_cue_0D_set_saved_x_and_restart_actor` | func | m7-stgsingle22 r1 (docs/naming.md:7056) |
+| `st19 0x80112738` | `St19_actor_cue_08_set_linked_actor_state` | func | m7-stgsingle24 r1 (docs/naming.md:7232) |
+| `st19 0x8011122C` | `St19_phase_00_cue_12_set_linked_actor_state_0D` | func | m7-stgsingle26 r1 (docs/naming.md:7324) |

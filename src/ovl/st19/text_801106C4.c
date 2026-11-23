@@ -622,7 +622,7 @@ void St19_phase_00_cue_07_restart_actor_and_select_scripts_0A_to_0C(StgHdlRec *h
 /* D_80118DA8 phase 0 cue 08: on its first tick sets the saved player X to -0x12C (savedPos and its
  * 16.16 copy savedFix) and restarts the actor linked at f24 in mode 4 (f09 = 4, state = 0). It does not
  * step the player script cursor. */
-void func_80110DAC(StgHdlRec *h) {
+void St19_phase_00_cue_08_set_saved_x_and_restart_actor(StgHdlRec *h) {
     StgRec *cue = (StgRec *)h;
     if (cue->f10 == 0) {
         ((PL_WORK *)D_800B51B0)->savedPos.x = -0x12C;
@@ -676,7 +676,7 @@ void St19_phase_00_cue_0A_select_player_scripts(StgHdlRec *cue) {
 /* D_80118DA8 phase 0 cue 0B: on its first tick sets the saved player X to -0x12C (savedPos and its
  * 16.16 copy savedFix) and restarts the actor linked at f24 in mode 6 (f09 = 6, state = 0). It does not
  * step the player script cursor. */
-void func_80110F00(StgHdlRec *h) {
+void St19_phase_00_cue_0B_set_saved_x_and_restart_actor(StgHdlRec *h) {
     StgRec *cue = (StgRec *)h;
     if (cue->f10 == 0) {
         ((PL_WORK *)D_800B51B0)->savedPos.x = -0x12C;
@@ -709,7 +709,7 @@ void St19_phase_00_cue_0C_set_saved_x_and_restart_actor(StgHdlRec *h) {
 /* D_80118DA8 phase 0 cue 0D: on its first tick sets the saved player X to -0x12C (savedPos and its
  * 16.16 copy savedFix) and restarts the actor linked at f24 in mode 8 (f09 = 8, state = 0). It does not
  * step the player script cursor. */
-void func_80110FE0(StgHdlRec *h) {
+void St19_phase_00_cue_0D_set_saved_x_and_restart_actor(StgHdlRec *h) {
     StgRec *cue = (StgRec *)h;
     if (cue->f10 == 0) {
         ((PL_WORK *)D_800B51B0)->savedPos.x = -0x12C;
@@ -801,7 +801,7 @@ void St19_phase_00_cue_11_select_player_scripts(StgHdlRec *h) {
 }
 
 /* When f10 is 0: the record at f24 gets f09 = 0xD and state = 0. */
-void func_8011122C(StgHdlRec *h) {
+void St19_phase_00_cue_12_set_linked_actor_state_0D(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     if (r->f10 == 0) {
         /* NEEDED: r->f24 is read twice; caching it in a local instead changes 6 lines and the size, 48 -> 40 B. */
@@ -1601,7 +1601,7 @@ void func_801126CC(StgHdlRec *h) {
 }
 
 /* When f10 is 0: the record at f28 gets f09 = 0xB and state = 0. When f10 is 0xA: it gets state = 2. */
-void func_80112738(StgHdlRec *h) {
+void St19_actor_cue_08_set_linked_actor_state(StgHdlRec *h) {
     StgRec *dst;
 
     if (((StgRec *)h)->f10 == 0) {
