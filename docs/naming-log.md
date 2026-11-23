@@ -8993,3 +8993,24 @@ of `D_80117110` (first call: state 1, animation 0; then nothing), is proposed as
 `St14_spawn_crossing_fx`), not a function. The review's notes on the call sites (one call each, two cursors per call), the
 spark reset (bytes 4-7), the spark switch (groups 0-5 only), the live-bit guard and the hit branch were corrected in
 `docs/naming.md`.
+
+## m7-stgpair7 r1
+
+Ruling 21 (user 2026-11-22, narrow scope) holds: at BASE `65c1cb42cb` `tools/namepreflight.py`'s own matcher finds another
+lane's claim row on all 178 stage source files (`src/ovl/st*/*.c`), so the pass changes no code. Twenty-seven families
+(74 functions, 5,640 B one copy each, 14,880 B in all) became `(proposed)` rows in `docs/naming.md`, section
+"m7-stgpair7 r1". Five clusters:
+
+- The st09/st0e/st13 leaper (18 families): init, frame update, action pick, wall and ground check, hit-test queue, walk,
+  turn back, wait, turn to the player, approach, leap, rebound, and the one-hit death. Names from the mode table
+  `D_8011E32C` and the bodies.
+- The st0b/st0d owner-tied slot emitter (6 families): the variant dispatcher, the shared init, the spiral, spread and
+  single steps, and the one-packet draw beside `Stg_draw_slot_pair_spread`.
+- st13/st1a: sub-state 0 of the slot-6 sub-table (an arc until f74 clears, then the life check).
+- st02/st17/st1e: the texture record set-up (`Stg_texture_spawn_set`, the name its comment proposed).
+- st05/st06/st08: the release of a record group.
+
+Left: the stgpair6 rows and the families it left (st06 same-unit pairs; the st0b/st0d `D_8011BB84` class); cut-scene
+timeline handlers whose event is not shown (st0b/st0c `func_80118978`, `func_80118B38`, `func_801188B4`); the st05/st06/st08
+`func_8012A83C` speed rule and its loop `func_8012A778` (the record kind is not shown); st03/st1b `func_8010E198` (lane6's
+open naming diff mentions `func_80106F04`).
