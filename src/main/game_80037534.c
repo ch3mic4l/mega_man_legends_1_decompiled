@@ -643,7 +643,7 @@ extern u8 D_800C4C48[];
 extern s8 D_800B55FD[];
 extern u8 D_80097D5C[], D_80097D60[];
 extern s16 D_80098660, D_80098662, D_80098664;
-void func_8001E550(void);
+void Camera_build_eye(void);
 void Camera_run_queued_command(void);
 void Camera_step_behind_player(void);
 s32 Camera_yaw_limit(s32 yaw, s32 margin, s32 step);
@@ -661,7 +661,7 @@ s32 Camera_yaw_distance(s32 yaw, s32 cam_yaw);
     cam->home.w[2] = CAM_TARGET()->pos.z
 
 /* The scene camera's step (the block D_800A3958, PS1-layout; +4 mode, +5 state, +6 a hold flag): after Camera_run_queued_command it does nothing but
- * func_8001E550 unless the mode byte is 1, and Camera_step_behind_player while the hold flag is set. Else the state byte picks a follow behaviour: 0 blends
+ * Camera_build_eye unless the mode byte is 1, and Camera_step_behind_player while the hold flag is set. Else the state byte picks a follow behaviour: 0 blends
  * the position / angle words (+0xC, +0x10, +0x14 and +0x48..+0x50 from the two goal sets at +0x24.. / +0x3C.. and +0x68.. / +0x88..) by the
  * blend byte +0xA toward the player (stepped by +9; -1 = settled) or, settled and not locked (+1), follows the player with a speed-dependent
  * turn (D_80097D28, from D_800B5264 and Camera_yaw_limit / Camera_yaw_distance) and a distance word D_80097D2C (0x200..0x300, grown by 10 while the
@@ -681,7 +681,7 @@ void Camera_scene_step(void) {
 
     Camera_run_queued_command();
     if (D_800A3958.f04 != 1) {
-        func_8001E550();
+        Camera_build_eye();
         D_80098668 = 0;
         return;
     }
