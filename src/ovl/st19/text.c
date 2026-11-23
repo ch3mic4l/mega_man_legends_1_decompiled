@@ -249,7 +249,7 @@ void func_8001E20C(s32 arg0);
 extern u8 D_80117198[];
 
 /* When f04 is 0: func_8001DF10(&D_80117198), func_8001E20C(0xA), func_8001E20C(0xB), f04 = 0xFF. */
-void func_80100AD0(StgRec *r) {
+void St19_spawn_scene_actors_release_0A_0B(StgRec *r) {
     if (r->f04 == 0) {
         func_8001DF10(&D_80117198);
         func_8001E20C(0xA);
@@ -2212,7 +2212,7 @@ void func_80104548(u8 *owner_bytes) {
 
 /* When the halfword f344 is nonzero it is decremented and the function returns; otherwise, when
  * D_800B51C6[0] <= f16, sets f344 = 0, f34B = 1, f34F = 0 and sets mask 0x02 of f34D. */
-void func_8010464C(St19Rec344 *r) {
+void St19_countdown_then_wait_player_not_below(St19Rec344 *r) {
     u32 count;
 
     count = r->f344;
@@ -2626,7 +2626,7 @@ void St19_init_kind_40_scene_actor(StgRec *actor) {
 
 
 /* Only when state is 0: pos.y = -0x82, func_80032538, func_800334C4, state += 1. */
-void func_801052E8(StgRec *r) {
+void St19_pose_kind_40_actor_at_y_minus_82(StgRec *r) {
     if (r->state == 0) {
         r->pos.y = -0x82;
         func_80032538(r);
@@ -2636,7 +2636,7 @@ void func_801052E8(StgRec *r) {
 }
 
 /* Only when state is 0: pos.y = 0x46, func_80032538, func_800334C4, state += 1. */
-void func_8010533C(StgRec *r) {
+void St19_pose_kind_40_actor_at_y_46(StgRec *r) {
     if (r->state == 0) {
         r->pos.y = 0x46;
         func_80032538(r);
