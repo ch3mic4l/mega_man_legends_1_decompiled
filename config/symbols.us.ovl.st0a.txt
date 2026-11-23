@@ -219,3 +219,4 @@ St0a_woods_homing_object_obj_call = 0x8011105C; // type:func
 Stg_particle_fade_step = 0x80113988; // type:func
 Stg_unit_dir_to_player = 0x8011092C; // type:func
 Stg_spark_entry_step_and_draw = 0x80108BDC; // type:func
+Stg_launch_from_second_point = 0x8010A5B0; // type:func
