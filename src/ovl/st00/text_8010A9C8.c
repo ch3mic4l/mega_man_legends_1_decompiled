@@ -163,7 +163,7 @@ void func_80100ECC(TitleCtl *c);
  * at D_8011B377 for all but the first, colour 0x808080), colours the controller's three objects, makes the effect record the
  * controller keeps at 0x64 and points the callback record at D_8011B2E8. */
 void St00_init_title_scene_records(TitleCtl *c);
-void func_8010102C(TitleCtl *c);
+void St00_step_cue_callback_with_scroll_sway(TitleCtl *c);
 void func_801010C4(TitleCtl *c);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
@@ -2201,7 +2201,7 @@ void func_8010E818(StgRec *a) {
 extern u32 D_8011C798[], D_8011C7B0[];
 /* Init step of a stage object: sets bit 1 (mask 2) of f00, calls func_8002F9C4(obj, 0), clears f78, sets f158 = 0x02000200 and the word at
  * +0x15C = 0x42100200, calls func_800322A8(obj, 0, 0), points D_801224A0 / D_801224A4 at D_8011C798 / D_8011C7B0 and advances f08. */
-void func_8010E928(StgRec *obj) {
+void St00_init_tracked_scene_actor(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f78 = 0;
@@ -2295,7 +2295,7 @@ void St00_step_scene_actor_and_track_position(ObjHdr *actor_header) {
     if (actor->f08 != 0) {
         func_8010EBE4(actor);
     } else {
-        func_8010E928(actor);
+        St00_init_tracked_scene_actor(actor);
     }
     func_8010E818(actor);
     D_800B51C4[0] = actor->pos.x;

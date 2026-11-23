@@ -162,7 +162,7 @@ void func_80100ECC(TitleCtl *c);
  * at D_8011B377 for all but the first, colour 0x808080), colours the controller's three objects, makes the effect record the
  * controller keeps at 0x64 and points the callback record at D_8011B2E8. */
 void St00_init_title_scene_records(TitleCtl *c);
-void func_8010102C(TitleCtl *c);
+void St00_step_cue_callback_with_scroll_sway(TitleCtl *c);
 void func_801010C4(TitleCtl *c);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
@@ -1452,7 +1452,7 @@ void func_80113390(StgRec *rec) {
 }
 
 /* The word at 0x44 += 0x14000, f38.y = word >> 16; when rand() % 6 == 0 it calls func_80113E10(rec); once f38.y > 0: state++. */
-void func_801133B4(StgRec *rec) {
+void St00_step_descend_to_y0_with_random_fx(StgRec *rec) {
     s32 v = *(s32 *)&rec->f44 + 0x14000; /* PS1-layout: the word at 0x44 */
     s32 r;
     *(s32 *)&rec->f44 = v;
@@ -4103,7 +4103,7 @@ void func_80118648(s16 *position, s16 pos38_x, s16 pos38_y, s32 word3C, u8 subty
 /* Spawns an effect record of kind 1 / type 9 (func_80031618; does nothing when the pool is full): its position f28/f2C/f30 is the position src
  * as 16.16 fixed point, f0C = 9, f0D = f0E = 0, and the two angle halfwords f38.x and f38.y (read by the stepper St00_step_drifting_effect_piece) are ang_x and ang_y.
  * Arguments: src position, two angles. No return value. */
-void func_8011877C(StgPos *src, s16 ang_x, s16 ang_y) {
+void St00_spawn_drifting_effect_at_angles(StgPos *src, s16 ang_x, s16 ang_y) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();

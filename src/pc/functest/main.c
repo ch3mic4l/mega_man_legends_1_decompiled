@@ -985,7 +985,7 @@ static const struct {
     {"st05_Stg_leash_obj_init", functest_st05_Stg_leash_obj_init},
 
     {"st00_func_8010F0B4", functest_st00_func_8010F0B4},
-    {"st00_func_8010E928", functest_st00_func_8010E928},
+    {"st00_St00_init_tracked_scene_actor", functest_st00_St00_init_tracked_scene_actor},
     {"st04_func_801051EC", functest_st04_func_801051EC},
     {"st04_func_80106048", functest_st04_func_80106048},
     {"st04_Stg_near_actor_init", functest_st04_Stg_near_actor_init},

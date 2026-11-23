@@ -158,7 +158,7 @@ void func_80100ECC(TitleCtl *c);
  * at D_8011B377 for all but the first, colour 0x808080), colours the controller's three objects, makes the effect record the
  * controller keeps at 0x64 and points the callback record at D_8011B2E8. */
 void St00_init_title_scene_records(TitleCtl *c);
-void func_8010102C(TitleCtl *c);
+void St00_step_cue_callback_with_scroll_sway(TitleCtl *c);
 void func_801010C4(TitleCtl *c);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
@@ -502,7 +502,7 @@ void func_8011334C(StgRec *rec);
 extern u32 D_8011CA3C[];
 void func_80113354(StgRec *rec);
 void func_80113390(StgRec *rec);
-void func_801133B4(StgRec *rec);
+void St00_step_descend_to_y0_with_random_fx(StgRec *rec);
 void func_8011344C(StgRec *rec);
 void func_801134A0(StgRec *rec);
 void func_801134A8(StgRec *obj);

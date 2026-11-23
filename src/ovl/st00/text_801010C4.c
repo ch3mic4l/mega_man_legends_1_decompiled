@@ -158,7 +158,7 @@ void func_80100ECC(TitleCtl *c);
  * at D_8011B377 for all but the first, colour 0x808080), colours the controller's three objects, makes the effect record the
  * controller keeps at 0x64 and points the callback record at D_8011B2E8. */
 void St00_init_title_scene_records(TitleCtl *c);
-void func_8010102C(TitleCtl *c);
+void St00_step_cue_callback_with_scroll_sway(TitleCtl *c);
 /* The title controller's state machine, states 0..7 (the stage-0 title: the same shape as the title overlay's func_8010049C).
  * State 7 hands the game over: it sets the work bytes of main's D_800C3560 block, starts sound 0x604 and queues a CD request. In
  * states 6 and 7 the full-screen tile Stg_draw_color_overlay is drawn while D_80122428 is set. */
@@ -197,7 +197,7 @@ void func_801010C4(TitleCtl *ctl) {
         ctl->state++;
         return;
     case 6:
-        func_8010102C(ctl);
+        St00_step_cue_callback_with_scroll_sway(ctl);
         func_8001EC0C();
         func_8001F070();
         if (D_80098A72 == 0) {
@@ -208,7 +208,7 @@ void func_801010C4(TitleCtl *ctl) {
         }
         break;
     case 7:
-        func_8010102C(ctl);
+        St00_step_cue_callback_with_scroll_sway(ctl);
         func_8001EC0C();
         func_8001F070();
         if (D_80098A72 == 0) {
@@ -441,7 +441,7 @@ void func_801016B0(TitleCtl *c) {
     }
 }
 
-void func_8011877C(StgPos *src, s16 ang_x, s16 ang_y);
+void St00_spawn_drifting_effect_at_angles(StgPos *src, s16 ang_x, s16 ang_y);
 /* Spawn two drifting pieces on the first frame of cue 0x10.
  * Give both the same height and pitch, with separate X/Z
  * positions and headings. */
@@ -452,11 +452,11 @@ void Title_spawn_drifting_effect_pair(TitleCtl *scene) {
         position.x = 0x260;
         position.y = -0x1D70;
         position.z = -0xF0;
-        func_8011877C(&position, 0x250, 0x50);
+        St00_spawn_drifting_effect_at_angles(&position, 0x250, 0x50);
         position.x = 0x1D0;
         position.y = -0x1D70;
         position.z = -0xB0;
-        func_8011877C(&position, 0x250, 0x8E0);
+        St00_spawn_drifting_effect_at_angles(&position, 0x250, 0x8E0);
     }
 }
 
@@ -536,7 +536,7 @@ u8 *func_8001EAE8(u8 *);
 
 /* Calls func_8001E6C0(0, 0, 0), stores the address of D_8011B4B4 in D_800BC7F0, calls func_8001EAE8 for the 14 entries of 0x14 bytes
  * from D_8011B388, then stores the address of D_8011BA4C in the controller's callback field cb. */
-void func_80101888(TitleCtl *c) {
+void St00_init_scene_camera_and_records(TitleCtl *c) {
     s32 i;
     u8 *p;
 
@@ -566,7 +566,7 @@ void func_8010190C(TitleCtl *c) {
  * == 0; 1 steps once func_80042238 on the player record returns nonzero, clearing mask 0x03 of its
  * byte f00; 2 calls func_8001B33C and Cd_enqueue_4_id(0x20000002) and steps; 3 steps and sets f0C
  * to 0x1E once func_8001D878 returns nonzero; 4 counts f0C down and, at 0, calls func_80017C30(2)
- * and steps; 5 calls func_80101888 and steps. State 6 steps once D_80098A72 == 0 and
+ * and steps; 5 calls St00_init_scene_camera_and_records and steps. State 6 steps once D_80098A72 == 0 and
  * (func_8001DE84() != 0 or f08 == 0xFF), calling func_80017C30(10), and then falls into state 7,
  * which runs func_8010190C, func_8001EC0C and func_8001F070; if the state is 7 by then and
  * D_80098A72 == 0 it sets the D_800C3560 work block, calls func_8001DCD0(0x605), clears f00,
@@ -605,7 +605,7 @@ void St00_step_cd_scene_2_then_request_stage02_entry0(TitleCtl *ctl) {
         }
         return;
     case 5:
-        func_80101888(ctl);
+        St00_init_scene_camera_and_records(ctl);
         ctl->state++;
         return;
     case 6:

@@ -598,7 +598,7 @@ void St00_init_title_scene_records(TitleCtl *c) {
 
 /* If D_80122424 is 1, adds 0x20000 to D_800BC744 when bit 1 of the halfword at scratchpad 2 is set, else subtracts 0x20000; then, unless
  * the controller's f08 is 0xFF, calls entry 1 of its callback record with the controller. */
-void func_8010102C(TitleCtl *c) {
+void St00_step_cue_callback_with_scroll_sway(TitleCtl *c) {
     if (D_80122424 == 1) {
         if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 2) {
             D_800BC744[0] += 0x20000;
