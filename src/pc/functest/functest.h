@@ -1030,6 +1030,25 @@ void functest_st0a_Stg_near_actor_init(void);
 void functest_st0c_Stg_near_actor_init(void);
 
 void functest_st1b_func_80106A54(void);
+void functest_st03_Stg_walker_appear_at_player(void);
+void functest_st03_func_801138D8(void);
+void functest_st04_func_8010A044(void);
+void functest_st04_func_8010A32C(void);
+void functest_st05_func_8012AB24(void);
+void functest_st05_func_8012B314(void);
+void functest_st0c_func_8010BBD4(void);
+void functest_st10_Stg_walker_appear_at_player(void);
+void functest_st10_func_8010DFB8(void);
+void functest_st11_func_80108DA4(void);
+void functest_st12_Stg_walker_appear_at_player(void);
+void functest_st13_Stg_walker_appear_at_player(void);
+void functest_st13_func_8011417C(void);
+void functest_st1b_Stg_walker_appear_at_player(void);
+void functest_st1b_func_8010B9DC(void);
+void functest_st09_func_80117248(void);
+void functest_st0c_func_80107530(void);
+void functest_st10_func_80107254(void);
+void functest_st11_func_80105E6C(void);
 void functest_st08_func_80107620(void);
 void functest_st13_Stg_actor4e0_wait_for_flag(void);
 
