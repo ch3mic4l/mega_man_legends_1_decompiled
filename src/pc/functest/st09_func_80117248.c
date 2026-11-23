@@ -30,7 +30,7 @@ static s32 cell_hook(s16 *p) {
     if (g_calls == 0) {
         g_first = p;
     } else {
-        FT_CHECK((u8 *)p == (u8 *)g_first + 8 * g_calls);
+        FT_CHECK((u8 *)p == (u8 *)g_first + 8 * g_calls); /* PS1-layout */
     }
     return g_tiles[g_calls++];
 }
@@ -42,23 +42,23 @@ static void model(u8 *rec, u8 *idx, int flaw) {
     unsigned i;
 
     for (i = 0; i < 3; i++) {
-        put16(rec + 0xC + 2 * i, g_tiles[i]);
-        put16(rec + 0x14 + 2 * i, 0x80);
+        put16(rec + 0xC + 2 * i, g_tiles[i]); /* PS1-layout */
+        put16(rec + 0x14 + 2 * i, 0x80); /* PS1-layout */
         rec[5 + i] = (u8)(i << 6);
         if (flaw != 3) {
             put16(idx + 12u * g_tiles[i] + 2, 0xFE80);
         }
     }
-    rec[8] = 0;
-    rec[9] = 0;
+    rec[8] = 0; /* PS1-layout */
+    rec[9] = 0; /* PS1-layout */
     if (flaw != 1) {
-        rec[0xA] = 0;
-        rec[0xB] = 0;
+        rec[0xA] = 0; /* PS1-layout */
+        rec[0xB] = 0; /* PS1-layout */
     }
     if (flaw == 2) {
-        rec[0xC] = 0;
+        rec[0xC] = 0; /* PS1-layout */
     }
-    rec[4]++;
+    rec[4]++; /* PS1-layout */
 }
 
 void functest_st09_func_80117248(void) {
