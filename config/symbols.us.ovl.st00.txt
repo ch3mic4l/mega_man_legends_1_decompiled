@@ -317,3 +317,6 @@ St00_step_intro_cue_13_slot0_mode_B = 0x80100ECC; // type:func
 St00_step_intro_cue_09_slot2_mode_2 = 0x80100A70; // type:func
 St00_set_paired_effect_timer = 0x8010452C; // type:func
 Stg_take_top_classE0_slot_and_free = 0x80119BE8; // type:func
+Stg_particle_fade_step = 0x80116A9C; // type:func
+Stg_colour_pulse_emit_step = 0x80117970; // type:func
+Stg_colour_pulse_step = 0x80117A94; // type:func

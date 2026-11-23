@@ -145,6 +145,7 @@ St04_spawn_actor_list_12_AE5C_3 = 0x80101460; // type:func
 St04_spawn_actor_list_1B_AE44_2 = 0x80101284; // type:func
 St04_spawn_actor_list_1B_AE5C_2 = 0x8010141C; // type:func
 St04_apply_hit_damage = 0x801077E8; // type:func
+Stg_spawn_list_by_index = 0x80101E68; // type:func
 St04_step_actor_action_dispatch_reset = 0x80106B28; // type:func
 St04_step_scene_script_table = 0x80101B80; // type:func
 St04_step_countdown_flag = 0x80106BEC; // type:func

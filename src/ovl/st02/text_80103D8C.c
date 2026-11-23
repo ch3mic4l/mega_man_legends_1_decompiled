@@ -19,7 +19,7 @@ void StgFx_step_growing_fade(StgRec *);
 void StgFx_step_radial_fall(StgRec *);
 void func_80104264(StgRec *);
 void Stg_particle_emitter_step(StgRec *emitter);
-void func_80104184(StgRec *);
+void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80031988(u8 *arg0);
 void func_80031824(u8 *arg0);
@@ -350,7 +350,7 @@ void St02_step_flight_motion_object_subtype_0(ObjHdr *h) {
 
 /* Steps a child from Stg_particle_emitter_step: fades its grey intensity, changes size and y,
  * and ends it when the countdown expires or the parent enters state 2. The effect identity is unknown. */
-void func_80104184(StgRec *rec) {
+void Stg_particle_fade_step(StgRec *rec) {
     StgRec *parent = PS1_P(StgRec, rec->f2C);
     s32 intensity;
 
@@ -371,7 +371,7 @@ void func_80104184(StgRec *rec) {
 void Stg_particle_start(StgRec *rec) {
     rec->f00 |= 2;
     rec->f08++;
-    func_80104184(rec);
+    Stg_particle_fade_step(rec);
 }
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -1660,9 +1660,11 @@ void func_801066DC(void) {}
 void func_80106108(StgRec *rec);
 extern u32 Stg_texture_handlers[];
 
-/* Creates the animation-record set while signed f0F is zero; otherwise dispatches
- * Stg_texture_handlers by subtype. Proposed name: Stg_texture_update (copies outside pool). */
-void func_801066E4(ObjHdr *h) {
+/* Per-frame step of the stage's texture animator (kind 6). With f0F == 0 (the parent) it runs func_80106108, which spawns up to
+ * five animator records (f0F = 1, subtype f03 = 0..4, f1C = a HED node; a NULL Pool_take_classC0_object() is skipped)
+ * and then frees itself; otherwise it calls the
+ * subtype's handler Stg_texture_handlers[f03], which rewrites the UV bytes of one pair of that node's sublist 0 (texture animation). */
+void Stg_texture_update(ObjHdr *h) {
     if (*(s8 *)((u8 *)(StgRec *)h + 0xF) == 0) {
         func_80106108((StgRec *)h);
         return;

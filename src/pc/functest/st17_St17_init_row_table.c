@@ -17,7 +17,7 @@ void functest_st17_St17_init_row_table(void) {
         memset(ps1ram+BLOCK-16,0xA6,sizeof expected_block+32);
         memset(ps1ram+BLOCK,0x67,sizeof expected_block);
         memset(expected_block,0x67,sizeof expected_block);
-        o_start(); ft_gen_hook=hook; ft_hook_st06_func_8010C408=hook;
+        o_start(); ft_gen_hook=hook; ft_hook_st06_Stg_step_actor_motion_snapshot=hook;
         o_expected[0]|=0x42; o_call(FTG_F9EC,0,0); o_scale(0x200);
         o_sh(expected_block,4,1);
         for(unsigned i=0;i<3;i++) {

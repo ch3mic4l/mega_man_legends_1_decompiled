@@ -421,7 +421,7 @@ FUNCTEST_HIT_WRAPS = ["MulMatrix2", "MulMatrix", "ApplyMatrix",
                       # st1a_Stg_draw_radial_bands.c: radial packet allocator.
                       "func_8002D464",
                       # st1a_Stg_place_owner_orbit_sprite.c: anchor lookup; ApplyMatrixSV's hook has no user since
-                      # st1a func_80125628 matched (kept as a pass-through).
+                      # st1a Stg_object_matrix_step matched (kept as a pass-through).
                       "ApplyMatrixSV", "func_80036294",
                       # Contact_test_object.c: hit and rotation; st05_Stg_hit_spin_step.c: rotation (RotMatrix).
                       "func_800301A8", "RotMatrixYXZ", "RotMatrix",
@@ -430,7 +430,7 @@ FUNCTEST_HIT_WRAPS = ["MulMatrix2", "MulMatrix", "ApplyMatrix",
 # the two asm helpers of Player_start_hit_effect (the effect record's allocation and the animation lookup), replaced by recording doubles in src/pc/functest/Player_start_hit_effect.c (own hooks in wraps.c,
 # NULL in every other test): the two effect helpers are asm in another object than their caller's (undefined there) and Weapon_dispatch_normal and Weapon_dispatch_special (Actor_action_step's stand-ins) are in another unit than its caller, so `ld --wrap` reaches them
 FUNCTEST_FX_WRAPS = ["Pool_take_child_effect_slot", "Weapon_dispatch_normal", "Weapon_dispatch_special"]
-# (overlay id, [functions]): C functions of an overlay that another function of the SAME overlay calls (m7-card-t9zj: st05's Stg_actor_shadow_take_hit, a callee of St05_actor_shadow_step; the swarm converted st05's func_80105C18, func_8010602C,
+# (overlay id, [functions]): C functions of an overlay that another function of the SAME overlay calls (m7-card-t9zj: st05's Stg_actor_shadow_take_hit, a callee of St05_actor_shadow_step; the swarm converted st05's Stg_spawn_list_by_index, func_8010602C,
 # func_80106074 and func_80106098, callees of func_80103B10, and func_80107DB4, a callee of func_80106B28 under func_801008F4; m7-card-t9i st03's Stg_setup_area_locks, a callee of
 # Stg_entry_setup); `ld --wrap` cannot reach such a call (the symbol is defined, not undefined: ovl_link merges the overlay into one object). check_wrap_reach fails the configure
 # when a wrapped overlay function is C and called inside its overlay. pc_functest links a functest-only
@@ -446,14 +446,14 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                     "Stg_throwable_hit_bounce",
                                     "Stg_throwable_set_break_fx",
                                   "Stg_near_actor_step",
-                                  "Stg_actor_shadow_step", "func_8011201C", "Stg_update_flyer"]), ("st05", ["Stg_integrate_clamped_velocity", "Stg_throwable_hit_bounce", "Stg_throwable_set_break_fx", "Stg_cell_select_next", "Stg_player_in_front_box", "func_8010FCC8", "func_80105C18", "func_80105D08", "func_80105F2C", "func_8010602C", "func_80106074", "func_80106098", "func_80107DB4", "Stg_actor_shadow_take_hit", "func_8010FF58", "func_80116B70", "func_8011CF8C", "St05_step_actor_response_transition", "Stg_route_point_event", "func_80123F4C", "Stg_hoverer_chase_step_zero", "Stg_dispatch_f0B_handler", "func_80125FF8", "func_801267B0", "func_80116254", "func_80116528", "St05_select_actor_exit_direction", "St05_select_adjacent_route_exit",
+                                  "Stg_actor_shadow_step", "func_8011201C", "Stg_update_flyer"]), ("st05", ["Stg_integrate_clamped_velocity", "Stg_throwable_hit_bounce", "Stg_throwable_set_break_fx", "Stg_cell_select_next", "Stg_player_in_front_box", "func_8010FCC8", "Stg_spawn_list_by_index", "func_80105D08", "func_80105F2C", "func_8010602C", "func_80106074", "func_80106098", "func_80107DB4", "Stg_actor_shadow_take_hit", "func_8010FF58", "func_80116B70", "func_8011CF8C", "St05_step_actor_response_transition", "Stg_route_point_event", "func_80123F4C", "Stg_hoverer_chase_step_zero", "Stg_dispatch_f0B_handler", "func_80125FF8", "func_801267B0", "func_80116254", "func_80116528", "St05_select_actor_exit_direction", "St05_select_adjacent_route_exit",
                                   "func_80120120",
                                   "func_801200DC",
                                   "func_80120268",
                                   "func_80120348",
                                   "Stg_near_actor_step",
                                   "St05_set_trial_player_start_pose",
-                                  "St05_spawn_kind_1F_rows", "func_80117490", "func_8010BD0C", "func_8010C37C", "St05_actor_shadow_step", "func_8012B8FC", "St05_set_message_value_by_count", "St05_test_gate_crossed", "St05_insert_trial_time", "Stg_near_move_speed", "Stg_near_walk_anim"]), ("st03", ["St03_init_dialog_actor_on_floor", "func_8010A788", "func_8010C7E8", "func_8010D268", "func_8010DAE8", "Stg_setup_area_locks", "func_80103AB0", "func_80103BA0", "func_80103CC4", "Stg_route_point_event", "func_80111A50", "Stg_hoverer_chase_step_zero",
+                                  "St05_spawn_kind_1F_rows", "func_80117490", "func_8010BD0C", "func_8010C37C", "St05_actor_shadow_step", "func_8012B8FC", "St05_set_message_value_by_count", "St05_test_gate_crossed", "St05_insert_trial_time", "Stg_near_move_speed", "Stg_near_walk_anim"]), ("st03", ["St03_init_dialog_actor_on_floor", "func_8010A788", "func_8010C7E8", "func_8010D268", "func_8010DAE8", "Stg_setup_area_locks", "Stg_spawn_list_by_index", "func_80103BA0", "func_80103CC4", "Stg_route_point_event", "func_80111A50", "Stg_hoverer_chase_step_zero",
                                   "Stg_near_actor_step", "Stg_near_move_speed", "Stg_near_walk_anim", "func_8010A44C"]), ("st00", ["Stg_integrate_clamped_velocity", "Stg_throwable_hit_bounce", "Stg_throwable_set_break_fx", "Stg_turn_offset_by_heading", "Stg_interactive_object_setup", "func_801073A4", "func_801073F0"]),
                         # st09_func_8010E248.c: transition handlers.
                         ("st09", ["func_8010A9D0", "Stg_turn_offset_by_heading", "func_8010E33C", "func_8010E360",

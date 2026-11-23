@@ -19,7 +19,7 @@ void func_800334C4(u8 *arg0);
 void St17_step_cursor_effect_group(u8 *arg0);
 void func_8010534C(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
-void func_8010526C(StgRec *);
+void Stg_particle_fade_step(StgRec *);
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
@@ -84,7 +84,7 @@ void func_8011033C(StgRec *arg0);
 void Stg_play_sound_144_at_pos(StgRec *arg0);
 void Stg_homing_shot_launch_sound_141(StgRec *arg0);
 void func_80110398(StgRec *arg0);
-void func_801103A0(StgRec *arg0);
+void Stg_homing_shot_delayed_sound_142(StgRec *arg0);
 void func_801103F4(StgRec *arg0);
 void func_80110414(StgRec *arg0);
 extern u32 D_8011C104[];
@@ -934,7 +934,7 @@ extern u8 D_80121368[];
 extern u8 D_801218D0[];
 extern u8 D_801218E0[];
 
-/* The step of the stage sequence in its phase before func_80116D94 (the phase is f04, the sub-step f05): 0 sets up the screen (sound 0x5E, two
+/* The step of the stage sequence in its phase before Stg_run_scene_script (the phase is f04, the sub-step f05): 0 sets up the screen (sound 0x5E, two
  * D_8012123C calls, the tables D_80121318/D_801218D0), 1 waits for func_80042238 on the player, then resets the player and camera words and
  * clears bit 1 of the player flags, 2 queues the CD id 0x20010002 once D_80098A72 is 0, 3 waits for func_8001D878, switches to the tables
  * D_80121368/D_801218E0, clears the sub-steps and goes to the next phase. func_8001DE84 sets bit 0 of the state byte. */
@@ -1018,7 +1018,7 @@ void St17_start_cd_scene(StgRec *rec) {
  * handler (word 1 of the table at fA4) with the record, and only if func_8001DE84() is nonzero or
  * state == 1 does it then do func_80017C30(8), f05 = 0, f04 += 1. In both cases func_8001EC0C and
  * func_8001F070 follow. */
-void func_80116D94(StgRec *r) {
+void Stg_run_scene_script(StgRec *r) {
     u32 transition_value;
 
     if (r->f08 == 0xFF) {
@@ -1032,7 +1032,7 @@ void func_80116D94(StgRec *r) {
     }
     func_80017C30(transition_value);
     r->f05 = 0;
-    r->f04 = (u8) (r->f04 + 1);
+    r->f04 = r->f04 + 1;
 skip_reset:
     func_8001EC0C();
     func_8001F070();

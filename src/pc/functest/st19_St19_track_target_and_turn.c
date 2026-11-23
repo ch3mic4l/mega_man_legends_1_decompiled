@@ -7,7 +7,7 @@
 #include "runtime.h"
 #include <string.h>
 
-void st19__func_80104548(u8 *);
+void st19__St19_track_target_and_turn(u8 *);
 static u8 *owner, *target;
 static u8 initial[sizeof(StgRec)], moved[sizeof(StgRec)], turned[sizeof(StgRec)], final[sizeof(StgRec)];
 static u8 target_initial[sizeof(StgRec)], target_final[sizeof(StgRec)];
@@ -47,7 +47,7 @@ static s32 turn(SVECTOR *from, SVECTOR *to, s16 base, s32 limit) {
     phase = 3;
     return turn_result;
 }
-void functest_st19_func_80104548(void) {
+void functest_st19_St19_track_target_and_turn(void) {
     static const s32 turns[] = {-32768, -33, -1, 0, 1, 32, 32767, 65536, 65537};
     static const s16 headings[] = {-32768, -1, 0, 0xFFE, 0xFFF, 0x1000, 32767};
     static const s8 ids[] = {-128, -1, 0, 1, 127};
@@ -100,7 +100,7 @@ void functest_st19_func_80104548(void) {
         memcpy(owner, initial, sizeof initial);
         memcpy(target, target_initial, sizeof target_initial);
         phase = 0;
-        st19__func_80104548(owner);
+        st19__St19_track_target_and_turn(owner);
         FT_CHECK(phase == 3 && memcmp(owner, final, sizeof final) == 0);
         FT_CHECK(memcmp(target, target_final, sizeof target_final) == 0);
     }

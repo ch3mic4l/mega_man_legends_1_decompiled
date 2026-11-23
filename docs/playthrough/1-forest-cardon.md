@@ -167,7 +167,7 @@ trigger. In st0c, selector `0x33` variant 0 dispatches through `D_8010C0B0`
 to `func_801063C8`; initialization `func_80106478` sets life to 28×16 = 448.
 `func_801065E4` subtracts the low 24 bits of the incoming damage word at
 `+0x2f0` from life `+0x6e`; nonpositive life clears the live bit and selects
-death state 6. Its handler `func_80107530` changes the selector from `0x33`
+death state 6. Its handler `Stg_launch_from_second_point` (st0c 0x80107530) changes the selector from `0x33`
 to 0 and starts debris. `func_8010A0B4` clears each tracked mask bit when
 that record ceases to be selector `0x33`, advancing its wait states through
 the four removals. The final battle gate is still distinct:

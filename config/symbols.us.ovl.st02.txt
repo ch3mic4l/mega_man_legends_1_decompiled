@@ -85,3 +85,5 @@ St02_step_flight_motion_object_subtype_0 = 0x80104154; // type:func
 Stg_scene_effect_step = 0x80100F88; // type:func
 St02_spawn_kind_0D_at_offset = 0x80105C28; // type:func
 St02_step_flight_accelerated_effect_ramp = 0x80101240; // type:func
+Stg_particle_fade_step = 0x80104184; // type:func
+Stg_texture_update = 0x801066E4; // type:func

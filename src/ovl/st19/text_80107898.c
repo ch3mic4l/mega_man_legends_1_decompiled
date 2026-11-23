@@ -31,7 +31,7 @@ extern s32 D_801171D0;
 extern StgEnt8 D_801171D8[];
 void func_8010E7B8(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
-void func_8010E6D8(StgRec *);
+void Stg_particle_fade_step(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
@@ -74,11 +74,11 @@ extern u8 D_801171B8[];
 void func_80100A84(StgRec *arg0);
 void Scene_release_spawned_actor(s32 arg0);
 extern u8 D_80117198[];
-void func_80100AD0(StgRec *arg0);
+void St19_spawn_scene_actors_release_0A_0B(StgRec *arg0);
 void func_8001DA8C(u32 arg0);
 void St19_set_flag_34_transition_41(StgRec *arg0);
 extern u8 D_801171C0[];
-void func_80100CD0(StgRec *arg0);
+void St19_spawn_scene_actors_by_flag_52(StgRec *arg0);
 void St19_release_scene_actors_by_flag_52(StgRec *arg0);
 extern u8 D_801171C8[];
 void func_80100DDC(StgRec *arg0);
@@ -186,7 +186,7 @@ typedef struct {
 } St19Rec344;
 PS1_LAYOUT(St19Rec344, 0x350);
 void St19_countdown_then_wait_player_not_below(St19Rec344 *arg0);
-void func_80104E94(StgRec *arg0);
+void St19_start_clip_01_with_sound_1B4(StgRec *arg0);
 void St19_reset_speed_y_on_fA6_mask_01(StgRec *arg0);
 void func_800398F8();
 s32 func_8004B414(u8 *);
@@ -919,7 +919,7 @@ void Stg_homing_shot_init(StgRec *r) {
 }
 
 void Stg_homing_shot_draw_quads(u8 *);
-void func_8010991C(StgRec *);
+void Stg_homing_shot_face_velocity(StgRec *);
 extern u8 D_80117EFE[];
 extern u8 D_80117F00[];
 extern u8 D_80117F04[];
@@ -991,7 +991,7 @@ void Stg_homing_shot_step(StgRec *proj) {
         } else {
             proj->f6E = speed;
         }
-        func_8010991C(proj);
+        Stg_homing_shot_face_velocity(proj);
         proj->f1C += (u32)(s32)proj->f44 << 8;
         proj->f20 += (u32)(s32)proj->f46 << 8;
         proj->f24 += (u32)(s32)proj->f48 << 8;
@@ -1033,9 +1033,11 @@ void Stg_homing_shot_launch_sound_141(StgRec *r) {
 void func_801097D8(StgRec *r) {}
 
 /* When f0C is not 0, plays sound 0x142 at the position if f0C is 1, then decrements f0C. */
-void func_801097E0(StgRec *r) {
-    if (r->f0C != 0) {
-        if (r->f0C == 1) {
+void Stg_homing_shot_delayed_sound_142(StgRec *r) {
+    s32 delay = r->f0C;
+
+    if (delay != 0) {
+        if (delay == 1) {
             func_8001A050(0x142, &r->pos);
         }
         r->f0C--;
@@ -1065,12 +1067,12 @@ void Stg_homing_shot_add_near_entry(StgRec *r) {
 /* Builds the rotation of the matrix at +0x8C from the velocity (f44, f46, f48 as s16). The x
  * angle is ratan2(f46, SquareRoot0(f44^2 + f48^2)), the y angle ratan2(f44, f48) + 0x800 and
  * z is 0. RotMatrixYXZ fills the matrix, then ScaleMatrix with 0x200 on all three axes. */
-void func_8010991C(StgRec *r) {
+void Stg_homing_shot_face_velocity(StgRec *r) {
     SVECTOR ang;
     VECTOR scl;
     MATRIX *m;
-    s16 dz;
-    s16 dx;
+    s32 dz;
+    s32 dx;
 
     dx = r->f44;
     dz = r->f48;
@@ -1374,10 +1376,10 @@ void Stg_homing_orb_init(StgRec *r) {
     func_8001A050(0xF0, &r->pos);
 }
 
-StgPos *func_8010A78C(StgPos *arg0, StgRec *arg1);
+StgPos *Stg_unit_dir_to_player(StgPos *arg0, StgRec *arg1);
 void Stg_ring_rows_emit_expand(StgRec *, u16, u8);
 /* Adds 1 to fCC and copies pos to the halfwords at +0x90..+0x94. When f0B is 0, sets f0C = 1,
- * adds 1 to f08, stores the direction func_8010A78C returns at +0xA4 and plays sound 0xF1.
+ * adds 1 to f08, stores the direction Stg_unit_dir_to_player returns at +0xA4 and plays sound 0xF1.
  * Otherwise calls Stg_ring_rows_emit_expand(rec, pos.z, f0B).
  * Slot 1 of the homing orb's f08 table D_80118094: expands its rings while f0B counts, then aims (func_8011092C) and moves to the flight slot. */
 void Stg_homing_orb_grow(StgRec *r) {
@@ -1395,7 +1397,7 @@ void Stg_homing_orb_grow(StgRec *r) {
     if (r->f0B == 0) {
         r->f0C = 1;
         r->f08 = r->f08 + 1;
-        func_8010A78C(&out, r);
+        Stg_unit_dir_to_player(&out, r);
         *(StgPos *)((u8 *)r + 0xA4) = out; /* PS1-layout */
         func_8001A050(0xF1, &r->pos);
         return;
@@ -1407,7 +1409,7 @@ extern u32 D_80118088[3];
 void Stg_row_prims_emit(u8 *obj);
 extern u32 D_8011807C[3];
 /* A homing piece that probes for hits (func_80049C24, func_80037738; sound 0xF2 on a hit). It is either a
- * stationary seed of its trail or a timed homing flight that steers (func_8010A78C, Math_steer_direction), draws
+ * stationary seed of its trail or a timed homing flight that steers (Stg_unit_dir_to_player, Math_steer_direction), draws
  * its trail and enters the near-object table (func_800341BC).
  * The same function as st0a's Stg_homing_orb_fly (identical asm: tools/families.py).
  * Slot 2 of the homing orb's f08 table D_80118094: steers toward its target with a six-slot trail until it hits (damage) or runs out. */
@@ -1445,7 +1447,7 @@ void Stg_homing_orb_fly(StgRec *rec) {
     if (rec->f0B == 0) {
         func_800318D8((u8 *)rec);
     } else {
-        func_8010A78C(&pt, rec);
+        Stg_unit_dir_to_player(&pt, rec);
         Math_steer_direction(&vec, (SVECTOR *)&pt, (SVECTOR *)((u8 *)rec + 0xA4) /* PS1-layout */, 0x32, 0x0FFFB10B);
         *(StgPos *)((u8 *)rec + 0xA4) = *(StgPos *)&vec; /* PS1-layout */
         rec->f44 = (vec.vx * 0x19) >> 2;
@@ -1501,7 +1503,7 @@ void Stg_homing_orb_fade(StgRec *r) {
 /* Sets d to the player's position minus the record's. When any component of d plus 0x687E is
  * above 0xD0FC as an unsigned value, all three are shifted right by 2. VectorNormalS then
  * gives the direction, which is stored in *out and returned. */
-StgPos *func_8010A78C(StgPos *out, StgRec *r) {
+StgPos *Stg_unit_dir_to_player(StgPos *out, StgRec *r) {
     SVECTOR dir;
     VECTOR d;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1509,6 +1511,7 @@ StgPos *func_8010A78C(StgPos *out, StgRec *r) {
     d.vx = pl->pos.x - r->pos.x;
     d.vy = pl->pos.y - r->pos.y;
     d.vz = pl->pos.z - r->pos.z;
+    /* d.vx and d.vy re-read at each use: a local copy gives 6 (vx) or 15 (vy) differing lines (224 -> 212 B) (formlint) */
     if ((u32)(d.vx + 0x687E) > 0xD0FC || (u32)(d.vy + 0x687E) > 0xD0FC || (u32)(d.vz + 0x687E) > 0xD0FC) {
         d.vx >>= 2;
         d.vy >>= 2;

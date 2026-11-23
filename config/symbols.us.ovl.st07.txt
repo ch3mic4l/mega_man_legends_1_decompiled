@@ -67,3 +67,4 @@ Title_step_actor_mode_7_group = 0x80101C30; // type:func
 Stg_init_scene_actor = 0x8010212C; // type:func
 Stg_step_bobbing_effect = 0x80104B34; // type:func
 Stg_init_bobbing_effect = 0x80104AB4; // type:func
+Stg_step_actor_motion_snapshot = 0x80102B28; // type:func

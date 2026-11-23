@@ -2204,10 +2204,10 @@ void Stg_spark_class_run(ObjHdr *h) {
 
 extern u16 D_800C1B6E;
 extern s16 D_800C1B6C;
-void func_80108D10(StgRec *arg0, s32 arg1, s32 arg2);
+void Stg_spark_entry_step_and_draw(StgRec *arg0, s32 arg1, s32 arg2);
 /* m = (s16)D_800C1B6E, q = m / 4. count = 3 when q >= D_800C1B6C, else 2 when m / 2 >=
  * D_800C1B6C, else 1 or 0 as (q * 3 >= D_800C1B6C). For each i < count: n = (the byte at sub
- * + 4 + i) >> 3; calls func_80108D10(sub, i, j) for j < n; then increments that byte while it
+ * + 4 + i) >> 3; calls Stg_spark_entry_step_and_draw(sub, i, j) for j < n; then increments that byte while it
  * is below 0x40. */
 void Stg_spark_groups_step_by_health(StgRec *rec, s32 *sub) {
     s32 m;
@@ -2231,7 +2231,7 @@ void Stg_spark_groups_step_by_health(StgRec *rec, s32 *sub) {
         do {
             n = *((u8 *)sub + i + 4) >> 3; /* PS1-layout */
             for (j = 0; j < n; j++) {
-                func_80108D10((StgRec *)sub, i, j);
+                Stg_spark_entry_step_and_draw((StgRec *)sub, i, j);
             }
             if (*((u8 *)sub + i + 4) < 0x40) { /* PS1-layout */
                 *((u8 *)sub + i + 4) += 1; /* PS1-layout */
@@ -2244,7 +2244,7 @@ void Stg_spark_groups_step_by_health(StgRec *rec, s32 *sub) {
 
 /* Loops i = 0..5. Sets sub->f00 = 2 when i >= 3, else 1. The test mask is (1 << i) of f0C for
  * i < 3 and (1 << (i - 3)) of f0D for i >= 3. When it is set, n = (the counter byte at sub +
- * 4 + i) >> 3, calls func_80108D10(sub, i, j) for j < n, and increments the counter while it
+ * 4 + i) >> 3, calls Stg_spark_entry_step_and_draw(sub, i, j) for j < n, and increments the counter while it
  * is below 0x40. Otherwise, when the counter is >= 8, it is set to 7 and bytes 4 and 5 and the
  * halfword at 6 of each of the 8 entries (0x10 bytes apart) of the row at sub + (i << 7) +
  * 0x14 are cleared. */
@@ -2295,7 +2295,7 @@ void func_801088C8(StgRec *rec, s32 *sub) {
             if (n != 0) {
                 lim = n; /* loop bound copied into its own register, as the original */
                 do {
-                    func_80108D10((StgRec *)sub, i, j);
+                    Stg_spark_entry_step_and_draw((StgRec *)sub, i, j);
                     j += 1;
                 } while (j < lim);
             }
@@ -2369,7 +2369,7 @@ void func_80108A8C(StgRec *rec, s32 *sub) {
                 if (n != 0) {
                     lim = n; /* loop bound copied into its own register, as the original */
                     do {
-                        func_80108D10((StgRec *)sub, i, j);
+                        Stg_spark_entry_step_and_draw((StgRec *)sub, i, j);
                         j += 1;
                     } while (j < lim);
                 }
@@ -2400,7 +2400,7 @@ void func_80108A8C(StgRec *rec, s32 *sub) {
 }
 
 /* The D_8010E490 handler steps all six rows in the block supplied by the dispatcher.
- * Calls func_80108D10 for the entries enabled by each row counter, advances the
+ * Calls Stg_spark_entry_step_and_draw for the entries enabled by each row counter, advances the
  * counters up to 0x40, and increments the word at offset 0x0C. */
 void Stg_spark_groups_step_six_always(StgRec *rec, s32 *row_words) { /* the table's type; the bytes are read through byte views */
     u8 row; /* matching: byte-sized row, col and entry_count (widening row/col changes 39 listing lines and the size, widening entry_count five); asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
@@ -2410,7 +2410,7 @@ void Stg_spark_groups_step_six_always(StgRec *rec, s32 *row_words) { /* the tabl
     for (row = 0; row < 6; row++) {
         entry_count = ((u8 *)row_words + row)[4] >> 3; /* PS1-layout */
         for (col = 0; col < entry_count; col++) {
-            func_80108D10((StgRec *)row_words, row, col);
+            Stg_spark_entry_step_and_draw((StgRec *)row_words, row, col);
         }
         if (((u8 *)row_words + row)[4] < 0x40) { /* PS1-layout */
             ((u8 *)row_words + row)[4]++;
@@ -2428,7 +2428,7 @@ typedef void StgFnPosS32(StgPos *, s32);
 /* pos = the address of rec's pos + ((a1 & 0xFF) << 7) + ((a2 & 0xFF) << 4). Calls
  * D_8010E4A0[(s8)f00](rec, pos); when (f01 >> (a1 & 0xFF)) & 1, also calls
  * D_8010E4B4[(s8)f0B](pos, f10). */
-void func_80108D10(StgRec *rec, s32 row, s32 col) {
+void Stg_spark_entry_step_and_draw(StgRec *rec, s32 row, s32 col) {
     StgPos *pos;
 
     /* PS1-layout: the position array of the record (rows of 0x80 bytes, entries of 0x10), indexed from the record's pos */

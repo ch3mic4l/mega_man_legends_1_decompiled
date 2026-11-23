@@ -358,8 +358,8 @@ void functest_st14_Stg_actor_face_player_fade(void);
 void functest_st14_Stg_actor_update_fade(void);
 void functest_st14_St14_step_walk_and_turn(void);
 void functest_st14_Stg_snapshot_anim_step(void);
-void functest_st14_func_8010E03C(void);
-void functest_st0e_func_80100B38(void);
+void functest_st14_Stg_title_controller_run(void);
+void functest_st0e_Stg_title_controller_run(void);
 void functest_st03_Stg_forest_script_turn_on_cue(void);
 void functest_st03_Stg_forest_script_walk_on_cue(void);
 void functest_st05_func_8010CE38(void);
@@ -428,7 +428,7 @@ void functest_st05_func_801157E4(void);
 void functest_st05_Stg_init_support_choice_actor(void);
 void functest_st05_Stg_landing_sequence_step(void);
 void functest_st17_St17_apply_first_hit(void);
-void functest_st17_func_8010A884(void);
+void functest_st17_St17_orbit_actor_append_near_points(void);
 void functest_st17_func_80113234(void);
 void functest_st17_St17_draw_sphere_quads(void);
 void functest_st17_St17_init_random_drift_motion(void);
@@ -599,6 +599,10 @@ void functest_famport1_angles_toward(void);
 void functest_st11_Stg_launch_from_third_point(void);
 void functest_st10_Stg_launch_from_third_point(void);
 void functest_st0c_Stg_launch_from_third_point(void);
+void functest_st0a_Stg_launch_from_second_point(void);
+void functest_st0c_Stg_launch_from_second_point(void);
+void functest_st10_Stg_launch_from_second_point(void);
+void functest_st11_Stg_launch_from_second_point(void);
 
 
 
@@ -610,7 +614,7 @@ void functest_st19_St19_step_aim_release_child(void);
 void functest_st19_St19_choose_direction(void);
 void functest_st06_St06_step_intro(void);
 void functest_st06_func_80114F48(void);
-void functest_st19_func_80104E94(void);
+void functest_st19_St19_start_clip_01_with_sound_1B4(void);
 void functest_st06_func_80115F34(void);
 void functest_st06_Stg_child_refresh_or_release(void);
 void functest_st06_Stg_step_saved_path_return(void);
@@ -687,7 +691,7 @@ void functest_st11_Stg_shot_init(void);
 
 #endif
 
-void functest_st19_func_80104548(void);
+void functest_st19_St19_track_target_and_turn(void);
 
 void functest_st0e_Stg_reset_cardon_spinning_object(void);
 
@@ -718,7 +722,7 @@ void functest_st06_func_80112C9C(void);
 
 void functest_st06_func_80112F34(void);
 
-void functest_st06_func_8010C408(void);
+void functest_st06_Stg_step_actor_motion_snapshot(void);
 
 void functest_st00_St00_set_matrix_at_slot0_actor_midpoint(void);
 void functest_st00_Stg_step_sequences_ab(void);
@@ -895,7 +899,7 @@ void functest_st07_func_801026F8(void);
 
 void functest_st07_Stg_init_scene_actor(void);
 
-void functest_st07_func_80102B28(void);
+void functest_st07_Stg_step_actor_motion_snapshot(void);
 
 void functest_st07_func_80103EDC(void);
 void functest_st07_func_80102D84(void);
@@ -1010,7 +1014,7 @@ void functest_st05_St05_init_landing_actor(void);
 
 
 
-void functest_st17_func_8010B458(void);
+void functest_st17_St17_step_orbit_actor_defeated(void);
 void functest_st17_St17_transform_18_model_points(void);
 
 
@@ -1046,6 +1050,7 @@ void functest_st05_St05_step_timed_trial_setup(void);
 void functest_st1d_Stg_init_actor_with_children(void);
 
 
+void functest_st04_func_80100594(void);
 void functest_st04_func_80106568(void);
 
 void functest_st04_func_80107C24(void);

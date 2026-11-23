@@ -10134,6 +10134,27 @@ defining files and reapplied (rows below). The 159 renames that stay are marked 
 | `st1a 0x80117950` | `MainGate_step_kind_13_script_pair` | func | m7-stgsingle26 r1 (docs/naming.md:8094 at BASE `4284f609b5`); defined in `src/ovl/st1a/text_80113460.c` |
 | `st1a 0x8011E9E8` | `St1a_pos_in_octagon_inner` | func | m7-stgsingle24 r1 (docs/naming.md:7419 at BASE `4284f609b5`); defined in `src/ovl/st1a/text_8011C870.c` |
 
+## m7-stgapply8 r1
+
+Ruling 23 (live claims only, section level per the orchestrator answer 2026-11-23 01:58). Part 1: the 32 families m7-stgapply3 r1 renamed and reverted (its section above) were re-applied by replaying m7-stgapply3's identifier substitutions, every copy in one commit with `make check` byte-identical. No live claim row (m7-stgapply4/4fix, 5, 7 and m7-mainname13 r1, the queued or running tasks) lists any of their functions. 30 families stand (77 functions, 4,552 B one copy, 11,928 B in all); their `docs/naming.md` rows say "named by m7-stgapply8 r1". Two were reverted and stay proposals: `Stg_actor_hop_wall_stop` (`tools/branchclash.py`: CONFLICT `src/pc/functest/wraps.c` with lane4, which renamed `st1d__func_8010D424` on the line next to `st09__func_8010E33C`) and `Stg_run_area_scene_handler` (CONFLICT `include/ovl/st1b_decls.h` with lane6). Part 2: groups of the m7-stgpair10fix r1 census (end of the m7-stgpair10 section of `docs/naming.md`) proposed and applied in the same commit, every copy together. Each group's membership was confirmed by the full-extent relocation-masked hash (`tools/dupes.py` `mask_function` over each ELF symbol extent, against every function symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): no further members. 13 census groups were renamed (10 proposed here, plus the earlier proposals `Stg_fx_spark_init` of m7-stageasm1 r1 and `Stg_fx6_dispatch` / `Stg_fx_parent_sprite_update` of m7-solsw88 r1, whose rows in `docs/naming.md` now say "named by m7-stgapply8 r1"). The census groups left as `func_`: the spawn-list routine st03 `func_80103AB0` / st04 `func_80101E68` / st05 `func_80105C18` (240 B; proposed below as `Stg_spawn_list_by_index`, applied in b77a6ce649 and reverted in f6de76e17a: `tools/branchclash.py` CONFLICT in st03/st04 `text.c` with lane6); st06 `func_8010C408` / st07 `func_80102B28` (the m7-solsw89 r1 proposal `Stg_step_actor_motion_snapshot`: its functest registry line in `src/pc/functest/wraps.h` sits next to a line master renamed, a merge conflict; not committed); groups whose rows were kept or retained, whose copies carry conflicting proposals, or whose proposals a fix round reverted; the FAKEMATCH groups (st09 `func_8010E248`, st0e `func_80100B38` and their copies); st0b `func_80118C34` / st0c `func_8010189C` (proposed below as `Stg_entry_setup_with_ten_spawns`, reverted: inherited devicelint D15 in its st0c caller `func_801019A8`); st04 `func_8010207C` / st09 `func_80100D14` (proposed below as `Stg_release_spawned_actor_slot`, reverted: inherited devicelint D16 in st04 `func_80100594` and duplicate declarations); st05 `func_801228EC` / st0e `func_801057F8` and st13 `func_80101B84` / st1a `func_80117758` (proposed below as `Stg_half_scale_actor_frame_update` and `Stg_actor_enter_phase1_clip_0F`, reverted: inherited formlint findings); and st0b `func_801186E8` / st0c `func_80101350` (it resets the six bytes at `D_800C356C` that the Boat Shop waits on; what that record is was not established, so no honest name yet).
+
+| Symbol | Name | Kind | Source |
+|---|---|---|---|
+| `st0b 0x8010ADC4`, `st0d 0x8010957C` | `Stg_oscillating_actor_frame_update` | func | m7-stgapply8 r1 (208 B, 2 copies; census group with no row): the per-frame step of the oscillating actor whose step half is the m7-stgpair8 r1 proposal `Stg_step_oscillating_actor` (st0b `func_8010AF98`, st0d `func_80109714`, one family): copies pos, fix and rot to pos2, fix2 and rot2; while f08 is 0 it runs the stage's init on the table record at +0x348 (st0b `St0b_init_oscillating_actor`; st0d `func_8010964C`, a different body), starts animation 0 (`func_800322A8`) and sets f08 to 1; afterwards it runs the step and steps the animation (`func_80032488`). |
+| `st03 0x8011379C`, `st13 0x80114040`, `st1b 0x8010B8A0` | `Stg_variant_state_dispatch` | func | m7-stgapply8 r1 (72 B, 3 copies; census group with no row): a two-level dispatch: takes the handler table for the record's variant f03 from a per-stage word table of table addresses (st03 `D_8011C8E4`, st13 and st1b their own) and calls its entry f08 (the state) with the record. The one-level form indexed by f03 alone is the m7-stgpair8 r1 proposal `Stg_variant_dispatch`. |
+| `st05 0x80125FBC`, `st1d 0x80100FE0` | `Stg_dispatch_f0B_handler` | func | m7-stgapply8 r1 (60 B, 2 copies; census group with no row): calls entry f0B of the stage's handler table (st05 `D_801323CC`, st1d `D_80114A80`) with the record; the role of f0B in these records was not established, so the name gives the field. |
+| `st13 0x80101B84`, `st1a 0x80117758` | `Stg_actor_enter_phase1_clip_0F` (proposed; stays `func_`) | func | m7-stgapply8 r1 (84 B, 2 copies; census group with no row; applied in d5aa71613b and reverted: its callers st13 `func_801018E4` and st1a `func_801174B8` carry an inherited formlint PLAIN MATCHES `(u16)` cast): selects animation clip 0x0F at entry 0 (`func_800322A8`, `src/main/actor_anim.c`), sets the halfword timer at +0x514 to 0x3C, f44 = 0x200, clears f46 and f4E, and sets the phase f09 = 1 with its state 0. Callers: the phase step that sees fA7 set and the variant that first clears the halfword at +0x516. The role of phase 1 was not established, so the name gives the phase and the clip. |
+| `st05 0x801228EC`, `st0e 0x801057F8` | `Stg_eighth_scale_actor_frame_update` (proposed; stays `func_`; m7-stgapply8 r1 proposed `Stg_half_scale_actor_frame_update`, corrected by m7-stgapply8fix r1: the scale 0x200 in 4.12 fixed point is 0x200 / 0x1000 = 1/8, `include/psyq/libgte.h`) | func | m7-stgapply8 r1 (432 B, 2 copies; census group with no row; applied in ba3d46d476 and reverted: formlint's inherited form findings in both copies (a PLAIN MATCHES reread in st05, two NEEDED without a comment in st0e) would enter the range): an actor's per-frame step (st05 dispatch table `D_8012DB2C`, type `ObjCall`): saves pos, fix and the rotation as their previous copies, fBE = rand(), runs the state handler (st05 `D_80132184`, st0e `D_801103CC`) at f08, builds the matrix at +0x8C with RotMatrixYXZ and scales it by 0x200 on every axis (one eighth of 0x1000), draws the shadow (`func_8002C8CC`) when f00 & 2, and when f00 & 1 and fBC & 2 enters it in the near-object table (`func_800341BC`, `src/main/nearobj_table.c`) 0x20 above its position. What the actor is was not established. |
+| `st0e 0x8010B21C`, `st13 0x80106E8C`, `st14 0x8010335C` | `Stg_init_and_set_tile_node` (renamed from `Stg_setup_record_at_fixed_spawn` by m7-stgapply8fix r1: the two fixed coordinates only pick an IDX slot through `Map_tile_in_stage_rect(2, pos)`, and `func_8003AC9C` (`src/main/game_80037534.c`, MATCHING, documented) stores in that IDX record's node word the HED node `func_8003AC24` finds for the key 0x61302 or 0x61402; the record's own position is never set from those coordinates, so it is no spawn) | func | m7-stgapply8 r1 (224 B, 3 copies; census group with no row): a record's set-up state: zeroes the three halfwords at +0x30, sets f00 bits 1 and 2, runs `func_8002F9C4` on it, sets f08 = 1, the colour word f40 = 0x2C808080, f0D = 0x28, f09 = 0, f0E = 0x78, and then marks one of two fixed positions picked by f0C through `Map_tile_in_stage_rect(2, pos)` and `func_8003AC9C` (codes 0x61302 and 0x61402). (m7-stgapply8 r1 had read `func_8003AC9C` as unknown; its MATCHING comment documents it.) |
+| `st05 0x80122A9C`, `st0e 0x801059A8` | `Stg_eighth_scale_actor_init` (renamed from `Stg_half_scale_actor_init` by m7-stgapply8fix r1: ScaleMatrix by 0x200 on each axis in 4.12 is 1/8, not 1/2) | func | m7-stgapply8 r1 (264 B, 2 copies; census group with no row): the set-up state of the actor that st05 `func_801228EC` / st0e `func_801057F8` (proposed `Stg_eighth_scale_actor_frame_update`, this section) steps: keeps pos at +0xAC as the home position, clears its rotation, speed and counter fields, sets f54 = 0x400 and f56 = (f0C << 9) & 0xE00 (the heading from the spawn byte), f00 |= 6, runs `func_8002F9C4`, builds the same one-eighth-scale matrix at +0x8C (RotMatrixYXZ, ScaleMatrix by 0x200), points f78 at its stage data (st0e `D_801103F0`), sets f6E = 0x400, f08 = 1, f09 = 1, clears state and f0B and sets the colour fB4 = 0x808080. |
+| `st0e 0x80100E00`, `st14 0x8010E304` | `Stg_title_controller_phase_3_cue_rows_2_to_4` | func | m7-stgapply8 r1 (232 B, 2 copies; census group with no row): f09 slot 3 of the title controller's phase table (st0e `D_80110150[3]`, read from the data; st14 `D_80115C58[3]`), between the m7-stgpair10 r1 proposals `Stg_title_controller_phase_2_cue_row_1` and `Stg_title_controller_phase_4_start_row_5`: in state 0 it starts animation 0x11 (`func_800322A8`), sets the bytes at +0x10B and +0x117 to -1, clears +0x143 and +0x147 and does state++; on every tick, the first included, it reloads the +0x500 two-track model script (st0e `func_80101090`) with row 2 at scene tick `D_800C4C58` 0xBF, row 3 at 0xC9 and row 4 at 0xCD (that last one also clears +0x14B and +0x14F). |
+| `st0b 0x80114E5C`, `st0e 0x8010D7EC` | `Stg_object_step_then_fill_packet` | func | m7-stgapply8 r1 (192 B, 2 copies; census group with no row): an object-loop handler (st0b `D_80119260` slot) that runs the state handler (st0b `D_8011BE20`) at f08, then, when f03 is set, takes a packet from `func_8002D464` (the allocator the `MainGate_draw_timed_red_quad` row names) and fills words 1 to 9 with the record's words at +0x18, +0x1C, +0x20, +0x34, +0x38, the two halves of +0x3C and the halfword +0x24. What reads the packet was not established, so the name gives the two steps. |
+| `st0b 0x80118C34`, `st0c 0x8010189C` | `Stg_entry_setup_with_ten_spawns` (proposed; stays `func_`) | func | m7-stgapply8 r1 (204 B, 2 copies; census group with no row; applied in d0b1f7fc48 and reverted: the rename reaches st0c `func_801019A8`, whose two inherited devicelint D15 carry-temp findings would enter the range): step 3 of the stage's entry sequence (st0b `func_80118D40`'s switch, st0c's at `text.c` 839): `func_8001E6C0(0, 0, 0)`, `func_8002EE90(0x56, 0x80)` (proposed `Pool_apply_flags`), points `D_800BC7F0` at one of two stage tables (st0c: by `*Game_stage == STAGE_LAKE_JYUN`; st0b: by stage 0xB), stores a data address in fA4, runs `func_8001EAE8` on the ten 0x14-byte spawn entries of the stage list, and sets the player's kind = 3, f09 = 1 and the word at +0x0C = 0. |
+| `st04 0x8010207C`, `st09 0x80100D14` | `Stg_release_spawned_actor_slot` (proposed; stays `func_`) | func | m7-stgapply8 r1 (224 B, 2 copies; census group with no row; applied in 4c634c801b and reverted: the rename reaches st04 `func_80100594`, whose inherited devicelint D16 finding would enter the range, and four st04 files that declare it twice): the counterpart of the spawn-list routine (st04 `func_80101E68`, the G3 family proposed as `Stg_spawn_list_by_index` in this section and left as `func_` on a lane6 clash): when the overlay's spawned-actor mask (st04 `D_8010AFBC`) has bit (31 - slot), takes the slot's record (st04 `D_80111D98[slot]`), and when `func_8002FE74` of its byte +1 gives 0x20 or 0x60 sets its f08 = 2 and calls its handler through main's table at scratchpad 0x58 by f02 and f04; then clears the bit. |
+| `st03 0x80105178`, `st05 0x80107E08` | `Stg_near_obj_actor_frame_update` (dropped; stays `func_`; the surviving proposal is `Stg_roamer_frame`) | func | m7-stgapply8fix r1: applied in d8d15e2fc4 and reverted; the family already had the m7-stgpair3 r1 proposal `Stg_roamer_frame` (m7-stgpair4 r1 kept it), which the m7-stgapply8 r1 census pass missed. `Stg_roamer_frame` is kept because the state handler it runs is the roaming actor's mode table (st03 `D_80116864`, whose slots are `Stg_roamer_init`, `Stg_roamer_step`, ...), while the near-object entry (`func_800341BC`) is conditional (f00 mask 0x01 and the sub-record's mask 0x02), so `near_obj` named a side branch; m7-stgapply8fix r1 kept `Stg_roamer_frame` as the surviving proposal and dropped this one (`docs/naming.md` row). m7-stgapply8 r1 (488 B, 2 copies; census group with no row): an actor's per-frame step (st05 dispatch table `D_8012D8C4`, type `ObjCall`): at stage 5 it only runs the near-object step (st03 `Stg_face_near_obj_step`, st05 `Stg_near_actor_run`); otherwise it saves pos, fix and rot as their previous copies, sets f15E = 0x4210, stores rand() in the sub-record at +0x348, runs the state handler (st03 `D_80116864`) at f08, starts the clip in fAC when it changed (`func_800322A8`) or ticks it (`func_80032488`), draws the shadow (`func_8002C8CC`) when f00 & 2 and the sub-record's mask 0x20 is clear, and when f00 & 1 and its mask 2 are set enters itself in the near-object table (`func_800341BC`) 0x28 above its position, then clears the word at +0x35C. |
+| `st03 0x80101234`, `st04 0x80100948` | `Stg_area_spawn_list_18_once` | func | m7-stgapply8 r1 (68 B, 2 copies; census group with no row): an area handler's step: while f04 is 0 it spawns list 0x18 through the overlay's spawn-list routine (st03 `func_80103AB0`, proposed `Stg_spawn_list_by_index` in this section) and sets f04 = 0xFF (done), as the named st03 `St03_spawn_area_list_11_unless_flag_2` does for list 0x11. |
+| `st03 0x801014E4`, `st04 0x80100AFC` | `Stg_area_spawn_list_20_once` | func | m7-stgapply8 r1 (68 B, 2 copies; census group with no row): the same area step for list 0x20: while f04 is 0, spawns list 0x20 (st03 `func_80103AB0`) and sets f04 = 0xFF. |
+| `st03 0x80103AB0`, `st04 0x80101E68`, `st05 0x80105C18` | `Stg_spawn_list_by_index` (proposed; stays `func_`) | func | m7-stgapply8 r1 (240 B, 3 copies; census group with no row): applied in b77a6ce649 and reverted in f6de76e17a on a lane6 branchclash CONFLICT (st03 and st04 `text.c`); a proposal for the next pass. The overlay copy of main `func_8001DF10` (proposed `Scene_spawn_list`) that takes an index: with the entry of the overlay's list table (st03 `D_80116578`, st04 `D_8010C010`, st05 `D_80130668`) at the (s8) index it clears the spawned-actor mask (st03 `D_8011536C`), runs `func_8001EAE8` on each 20-byte spawn entry, copies the slot's record pointer `D_800C4C6C[idx]` into the overlay's table, clears mask 0x20 in byte 6 of that record and sets bit (31 - idx) of the mask. |
 ## m7-stgapply5 r1
 
 Ruling 23 (user 2026-11-22 21:15, live claims only): reviewed single-copy proposal rows of st10-st1f applied as renames by
@@ -10448,6 +10469,31 @@ Fix round of m7-stgapply8 r1 (review m7-stgapply8-r1, CHANGES REQUESTED; ruling 
 - Register: `docs/naming.md` rows for the nine applied census names (every copy), the two proposals above, four stale stgpair9
   `(proposed)` rows reconciled, the obsolete "rename waits" text dropped from `Stg_fx_spark_init` (edd1aeee4f). The duplicate applied
   `Stg_entry_setup_with_ten_spawns` row removed from this log; its proposal row keeps the devicelint reason (5a4b248b11).
+
+## m7-stgapply10 r1
+
+Ruling 23 (live claims only). Reviewed 2- and 3-copy stage family proposals applied as renames, every copy of a family in one
+commit, each with `make check` byte-identical and `tools/branchclash.py` OK; every family passed the full-extent masked-hash guard
+(its members and no other function). Eight families stand (19 functions, 3,576 B in all, 1,548 B one copy each):
+- `Stg_title_controller_run` (st0e 0x80100B38, st14 0x8010E03C; 116 B; FAKEMATCH family, `tools/fakematch.py` proof clean);
+- `Stg_run_area_scene_handler` (st05 0x80106C08, st1b 0x80100A6C; 196 B);
+- `Stg_spawn_list_by_index` (st03 0x80103AB0, st04 0x80101E68, st05 0x80105C18; 240 B);
+- `Stg_actor_enter_phase1_clip_0F` (st13 0x80101B84, st1a 0x80117758; 84 B; the callers' outer `(u16)` cast dropped, formlint PLAIN MATCHES);
+- `Stg_eighth_scale_actor_frame_update` (st05 0x801228EC, st0e 0x801057F8; 432 B);
+- `Stg_texture_update` (st02 0x801066E4, st17 0x80114D38, st1e 0x80103D3C; 92 B; the "node pair" reading settled from the code:
+  `docs/naming.md`);
+- `Stg_step_actor_motion_snapshot` (st06 0x8010C408, st07 0x80102B28; 240 B);
+- `Stg_run_scene_script` (st06 0x80103904, st0b 0x80100A64, st17 0x80116D94; 148 B; the `(u8)` f04 cast dropped, formlint PLAIN MATCHES).
+
+Not applied:
+- `Stg_actor_hit_hop_launch` (st09 0x8010E248, st14 0x8010C39C, st1a 0x8010E470) was renamed and then reverted: the rename surfaced the
+  st09/st1a copies' inherited FAKEMATCH body-history finding (promotion d5b87519ae), and the brief keeps such a family a proposal.
+- `St14_start_scene_25` (st14 0x80100784) and st0e 0x801005A0: devicelint D16 in the st0e copy at BASE, and their masked hashes
+  differ (not one family).
+- `Stg_entry_setup_with_ten_spawns` and `Stg_release_spawned_actor_slot`: devicelint D15/D16 inherited at BASE.
+- `Stg_actor_hop_wall_stop`: out by the brief (lane4's open `wraps.c` edit).
+- Conflicting proposals (the st02/st17/st1e tile/scroll versus node-pair handler names; `Stg_fx6_spawn` versus `StgFx_spawn_attached`),
+  kept or retained rows, and Boat Shop `D_800C356C` (not yet honest), as in m7-stgapply8 r1.
 ## m7-stgapply9 r1
 
 Lane4, BASE `50c7e06a4b` (Step 0 merge of master: already up to date). Follow-up of m7-stgapply5 r1's skipped rows in
@@ -10504,6 +10550,41 @@ Lane4, BASE `1da66799db` (Step 0 merge of master). Review fixes of m7-stgapply9 
   `docs/hard-m7-stageasm7.md` (historical FUNCTIONAL result marked superseded) now say so.
 - **Claim:** this round's row in `docs/claims.md` was added before the first code edit and is released in the last commit.
 ## m7-mainname14 r1
+
+## m7-stgapply11 r1
+
+Lane4 applied reviewed single-copy proposals in st10-st1f (ruling 23: only live claims block) and named some new functions:
+16 renames, 2,880 B (st16 3 / 252 B, st17 2 / 528 B, st18 2 / 324 B, st19 5 / 744 B, st1a 4 / 1,032 B).
+
+- **Item 1 (stgapply9's branchclash rows):** all three were clean on retry and are applied: st19 `0x80100AD0`
+  `St19_spawn_scene_actors_release_0A_0B`, `0x80100CD0` `St19_spawn_scene_actors_by_flag_52`, st1a `0x8012748C`
+  `MainGate_spawn_companion_kind_36`.
+- **Item 2 (stgapply9's 7 inherited-lint rows):** the FAKEMATCH row st19 `0x80113930` (`St19_step_actor_clip_01_slide_z`) was
+  applied with its body unchanged (reverted to `func_80113930` in m7-stgapply11fix r1, below). The other six stay proposals: the three
+  D16 compound-store rows (st10 `0x80100C10`, st16 `0x80101804`, st1a `0x801130A8`) have no ruled form and the three extentlint rows
+  (st17 `0x80114DD0`, st19 `0x80113548`, st17 `0x80118BB4`) are not cleared by a PS1-layout tag.
+- **Older-format proposals with lint fixes (not stgapply9 rows):** the st16 formlint rows (`0x801002D4` `Stg_begin_transition_31`,
+  `0x80100328` `Stg_begin_transition_32`: plain `+ 1` form) and the st18 byte-pair row (`0x80101C08` `Stg_build_object_matrix`:
+  `STG_SET_BYTE_PAIR` / `STG_GET_BYTE_PAIR_HALF`, plus a PS1-layout tag on its `MulMatrix` line) were fixed in their own commits and
+  renamed.
+- **Item 3 (new names):** st17 `St17_orbit_actor_append_near_points`, `St17_step_orbit_actor_defeated`; st16 `Stg_request_0A`;
+  st18 `St18_step_phase_and_transform`; st19 `St19_track_target_and_turn`,
+  `St19_start_clip_01_with_sound_1B4`; st1a `Stg_object_matrix_step` (m7-swfixst1b r1's older-format proposal),
+  `Stg_scene_synced_actor_init`, `MainGate_spawn_kind_13_actor`. The behaviour names replace earlier "keep `func_`, identity unknown"
+  decisions where a slot or kind index names the function honestly.
+- **Reverted in the round:** st17 `0x80113234` `St17_emit_sparks_below`, `0x801136C4` `St17_emit_sparks_negative_z` and `0x8011696C`
+  `St17_step_record_scroll` touched files that lane3's running m7-stgapply10 r1 claims; the renames were reverted and the names stay as
+  proposals in `docs/naming.md`.
+- **Skipped:** faulted rows of stgapply9's review; family rows (masked-hash twins, `dupes.py --list`), among them st1a `0x8012369C`
+  (the 313-copy empty handler); rows in files live-claimed by m7-stgapply10 r1 (lane3) or m7-stgapply6fix r1 (lane6); st17
+  `0x801069BC` (the draw twin of `func_801068EC`, to be named with it); st1d `0x8010ADCC` (live claim, kind unknown).
+- **Claim:** this round's row in `docs/claims.md` was added before the first code edit and released in the last commit. It was
+  extended late: st17 `8010A884`/`8010B458`, st16 `801002D4`/`80100328`/`80100970` and st18 `80101C08` were edited before
+  `d7f87ec1f8` listed them, and the three reverted st17 candidates before `790b32c817` did (m7-stgapply11fix r1 review finding).
+- **Fix round m7-stgapply11fix r1:** st19 `0x80113930` back to `func_80113930` (its FAKEMATCH finding is open; the name stays a
+  proposal); the `St19_track_target_and_turn` comment and row now call 0x20 the nominal turn step (`func_80031BEC` takes a residual
+  below 0x40 whole). Net renames of m7-stgapply11 r1: 15 (2,700 B; st19 4 / 564 B).
+## m7-fnname10 r1
 
 Main naming pass under ruling 23 (user 2026-11-22: only a live claim of another lane blocks a rename), continuing m7-mainname13:
 the address-named MATCHING and FAKEMATCH functions of `src/main`, largest first. The FUNCTIONAL ones and the fnname6/7/9 rows
@@ -10748,3 +10829,24 @@ Fix round of [m7-fnname11 r1](#m7-fnname11-r1) (swfix; BASE 6722df0bdb, the Step
 - `Actor_try_ledge_step`: its comment and naming row now say the floor is 0x68..0x98 **above** the actor (negative Y is up; bounds
   `height - 0x98 < floor < height - 0x68`, new actor Y = floor + 0x98) (86f85eb9e8).
 - fnname11's claim summary (stgapply8 r1 recorded apart from the live set) and caller count (17 overlay files) corrected above.
+
+## m7-stgapply13 r1
+
+Stage families of 4 or more copies (ruling 23), continuing m7-stgapply6 r1's inherited-lint rows. Each family was measured whole
+on a trial branch at BASE 73e2f56609 (renamed, then formlint, devicelint and extentlint over the range), its inherited findings fixed in
+their own `[stage]` commits, then renamed with every copy in one `[sym] [stage]` commit. Each family's copies match the full-ELF-extent
+masked hash (`dupes.mask_function` over every function symbol above 16 B): no extra copy anywhere.
+- **Applied (8 families, 39 functions):** `Stg_particle_fade_step` (7), `Stg_colour_pulse_emit_step` (5), `Stg_colour_pulse_step` (5),
+  `Stg_unit_dir_to_player` (4), `Stg_homing_shot_delayed_sound_142` (5), `Stg_homing_shot_face_velocity` (5),
+  `Stg_spark_entry_step_and_draw` (4), `Stg_launch_from_second_point` (4); all m7-stgname13 r1 proposals. The lint fixes: formlint
+  NEEDED comments with their figures, the PLAIN forms (one `f0C` read into a local, `s32` velocity locals, a `u32` countdown local, no
+  `(u8)` cast), the `(u32)` row shift (extentlint) and the two D16 word clears of `Stg_launch_from_second_point` through
+  `STG_SET_BYTE_QUAD`, with a functest per copy that drives them (`src/pc/functest/st0a/st0c/st10/st11_Stg_launch_from_second_point.c`).
+- **Reverted to proposals:** `Stg_actor_wander_walk`, `Stg_actor_wait_or_wake` (m7-stgname10 r1). Their st00/st09 D16 clears went
+  through `STG_SET_BYTE_PAIR` and both were renamed, then reverted in this range: a converted D16 site needs a functest that drives it
+  (orchestrator 2026-11-23 07:52), and these state machines have none. Class: D16 (functest needed).
+- **Still proposals:** `Stg_run_queued_obj_handlers` (branchclash CONFLICT with lane3 in st03 `text.c`, st05 `text.c`, the st03
+  functest and `wraps.c`; formlint NEEDED in st05); `Stg_walker_pick_turn_rate` and `Stg_route_actor_hit_on_contact` (their callers
+  `Stg_walker_step` and `Stg_route_walk_to_point` carry 18 and 34 formlint findings, not reached this pass); the m7-stgapply6 r1
+  rows not retried here (`Stg_roaming_npc_step`, `Stg_interactive_object_available` / `_facing_test`, `Stg_set_slot01_flags` /
+  `Stg_set_slot2_flag`, row 8028, row 8040) keep their recorded blockers.

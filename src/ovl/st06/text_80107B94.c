@@ -2402,7 +2402,7 @@ void func_8002F9EC(u8 *, u8 *);
 /* When f08 is 0: ORs f00 with 2, calls func_8002F9EC(h, 0), sets f158 = 0x02000200, the word at
  * +0x15C = 0x200 and f15E = 0x4210, calls func_800322A8(h, 0, 0), increments f08 and returns.
  * Otherwise copies pos to pos2, fix to fix2 and rot to rot2, then calls func_80032488(h). */
-void func_8010C408(StgFx *h) {
+void Stg_step_actor_motion_snapshot(StgFx *h) {
     if (((StgRec *)h)->f08 == 0) {
         ((StgRec *)h)->f00 |= 2;
         func_8002F9EC((u8 *)h, (u8 *)0);

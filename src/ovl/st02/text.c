@@ -27,7 +27,7 @@ void StgFx_step_radial_fall(StgRec *);
 void func_80104264(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 
-void func_80104184(StgRec *);
+void Stg_particle_fade_step(StgRec *);
 
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 

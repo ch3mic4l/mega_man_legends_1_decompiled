@@ -20,11 +20,11 @@
 #include "stage_id.h"
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
-void func_80103AB0(s32);
+void Stg_spawn_list_by_index(s32);
 s32 func_8003648C(void *, u8 *);
 void func_8010FB38(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
-void func_8010FA58(StgRec *);
+void Stg_particle_fade_step(StgRec *);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void Stg_leash_obj_hover(StgRec *);
@@ -741,7 +741,7 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
 }
 
 /* The child effect object's step: counts f0D down (or ends when its parent, f2C, is at state 2), fades the colour word at 0x18 and moves the halfwords at 0x1E and 0x24. */
-void func_8010FA58(StgRec *rec) {
+void Stg_particle_fade_step(StgRec *rec) {
     StgRec *parent = PS1_P(StgRec, rec->f2C);
     s32 c;
 
@@ -757,11 +757,11 @@ void func_8010FA58(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x1E) += rec->f28; /* PS1-layout */
 }
 
-/* Sets mask 0x02 of f00, f08++, then calls func_8010FA58(rec). */
+/* Sets mask 0x02 of f00, f08++, then calls Stg_particle_fade_step(rec). */
 void Stg_particle_start(StgRec *rec) {
     rec->f00 |= 2;
     rec->f08++;
-    func_8010FA58(rec);
+    Stg_particle_fade_step(rec);
 }
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */

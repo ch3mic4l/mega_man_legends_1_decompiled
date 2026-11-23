@@ -1672,11 +1672,11 @@ void func_8002F9C4(u8 *, u8 *);
  * 8-byte copies 0x14 -> 0x2C and 0x54 -> 0x5C, the 16.16 position words 0x1C..0x2B -> 0x34..0x43 as one StgPos32) and calls func_80032488.
  * codegen: the four words as one struct copy (its own temporaries); as four word stores cc1 copies obj into a0 early for the call and uses
  * it as the base of the later stores (16 differing lines, 240 -> 244 B). */
-/* Proposed Stg_step_actor_motion_snapshot. Initializes the model and animation once, then copies position,
+/* Initializes the model and animation once, then copies position,
  * fixed position and rotation before advancing animation. */
 /* codegen: the four words as one struct copy (its own temporaries); as four word stores cc1 copies obj into a0 early for the call and uses
  * it as the base of the later stores (16 differing lines, 240 -> 244 B). */
-void func_80102B28(StgRec *obj) {
+void Stg_step_actor_motion_snapshot(StgRec *obj) {
     if (obj->f08 == 0) {
         obj->f00 |= 2;
         func_8002F9C4((u8 *)obj, NULL);

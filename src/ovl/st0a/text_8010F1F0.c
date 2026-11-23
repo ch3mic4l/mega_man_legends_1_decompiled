@@ -20,7 +20,7 @@
 #include "stage_id.h"
 void func_80113A68(StgRec *);
 void Stg_particle_emitter_step(StgRec *arg0);
-void func_80113988(StgRec *);
+void Stg_particle_fade_step(StgRec *);
 void Stg_leash_obj_hover(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
@@ -873,10 +873,10 @@ void Stg_homing_orb_init(StgRec *r) {
     func_8001A050(0xF0, &r->pos);
 }
 
-StgPos *func_8011092C(StgPos *arg0, StgRec *arg1);
+StgPos *Stg_unit_dir_to_player(StgPos *arg0, StgRec *arg1);
 void Stg_ring_rows_emit_expand(StgRec *, u16, u8);
-/* fCC counts up; the halfwords at +0x90, +0x92 and +0x94 = pos x, y, z. When f0B is 0: f0C = 1, f08 advances, func_8011092C gives a vector stored at +0xA4, func_8001A050 (0xF1, pos). Otherwise Stg_ring_rows_emit_expand (record, pos.z, f0B).
- * Slot 1 of the homing orb's f08 table D_80116410: expands its rings while f0B counts, then aims (func_8011092C) and moves to the flight slot. */
+/* fCC counts up; the halfwords at +0x90, +0x92 and +0x94 = pos x, y, z. When f0B is 0: f0C = 1, f08 advances, Stg_unit_dir_to_player gives a vector stored at +0xA4, func_8001A050 (0xF1, pos). Otherwise Stg_ring_rows_emit_expand (record, pos.z, f0B).
+ * Slot 1 of the homing orb's f08 table D_80116410: expands its rings while f0B counts, then aims (Stg_unit_dir_to_player) and moves to the flight slot. */
 void Stg_homing_orb_grow(StgRec *r) {
     StgPos out;
     /* NEEDED (formlint plain variants): local pos_z: u16 -> u32: 7 differing lines, size 172 -> 176
@@ -892,7 +892,7 @@ void Stg_homing_orb_grow(StgRec *r) {
     if (r->f0B == 0) {
         r->f0C = 1;
         r->f08 = r->f08 + 1;
-        func_8011092C(&out, r);
+        Stg_unit_dir_to_player(&out, r);
         *(StgPos *)((u8 *)r + 0xA4) = out; /* PS1-layout */
         func_8001A050(0xF1, &r->pos);
         return;
@@ -904,7 +904,7 @@ extern u32 D_801163F8[3];
 extern u32 D_80116404[3];
 void Stg_row_prims_emit(u8 *obj);
 
-/* Per-frame handler. func_80049C24 (record) gives ret; when it is not 0, func_80037738 (ret, D_80116404[f0D]). When ret is not 0 or f9C has mask 0x02000000: f0B = 0x18, fCC = 0, f08 advances, func_8001A050 (0xF2, pos), return. Otherwise pos2 and fix2 = pos and fix. While f0C is not negative: the halfwords at +0x90..+0x94 = pos and the pos is copied into the six history slots +0xD4..+0xFC; return. Otherwise f0B counts down: at 0 func_800318D8 (record); else func_8011092C (&vec, record) and Math_steer_direction (&out, vec, +0xA4, 0x32, 0x0FFFB10B) update +0xA4, f44, f46 and f48 = out * 0x19 >> 2, f1C, f20 and f24 += f44, f46 and f48 << 8, func_80030150 (fix, pos), Stg_row_prims_emit (record), the history slots at +0xD4..+0xFC shift by one with pos into +0xD4, and the halfwords at +0x90..+0x94 = pos. When f00 has mask 1: func_800341BC (pos, 0xC0, 0, 0xA000, f01, +0x9C, D_801163F8[f0D] | 0x49000000, 0, 0x80). f9C = 0.
+/* Per-frame handler. func_80049C24 (record) gives ret; when it is not 0, func_80037738 (ret, D_80116404[f0D]). When ret is not 0 or f9C has mask 0x02000000: f0B = 0x18, fCC = 0, f08 advances, func_8001A050 (0xF2, pos), return. Otherwise pos2 and fix2 = pos and fix. While f0C is not negative: the halfwords at +0x90..+0x94 = pos and the pos is copied into the six history slots +0xD4..+0xFC; return. Otherwise f0B counts down: at 0 func_800318D8 (record); else Stg_unit_dir_to_player (&vec, record) and Math_steer_direction (&out, vec, +0xA4, 0x32, 0x0FFFB10B) update +0xA4, f44, f46 and f48 = out * 0x19 >> 2, f1C, f20 and f24 += f44, f46 and f48 << 8, func_80030150 (fix, pos), Stg_row_prims_emit (record), the history slots at +0xD4..+0xFC shift by one with pos into +0xD4, and the halfwords at +0x90..+0x94 = pos. When f00 has mask 1: func_800341BC (pos, 0xC0, 0, 0xA000, f01, +0x9C, D_801163F8[f0D] | 0x49000000, 0, 0x80). f9C = 0.
  * Slot 2 of the homing orb's f08 table D_80116410: steers toward its target with a six-slot trail until it hits (damage) or runs out. */
 void Stg_homing_orb_fly(StgRec *r) {
     SVECTOR out;
@@ -940,7 +940,7 @@ void Stg_homing_orb_fly(StgRec *r) {
     if (r->f0B == 0) {
         func_800318D8((u8 *)r);
     } else {
-        func_8011092C(&vec, r);
+        Stg_unit_dir_to_player(&vec, r);
         Math_steer_direction(&out, (SVECTOR *)&vec, (SVECTOR *)((u8 *)r + 0xA4) /* PS1-layout */, 0x32, 0x0FFFB10B);
         *(StgPos *)((u8 *)r + 0xA4) = *(StgPos *)&out; /* PS1-layout */
         r->f44 = (out.vx * 0x19) >> 2;
@@ -994,7 +994,7 @@ void Stg_homing_orb_fade(StgRec *r) {
 }
 
 /* Writes to out the unit vector (VectorNormalS) from the record rec to the player (D_800B51B0 pos); when any component of the difference lies outside -0x687E..0x687E all three are shifted right by 2 first. Returns out. */
-StgPos *func_8011092C(StgPos *out, StgRec *rec) {
+StgPos *Stg_unit_dir_to_player(StgPos *out, StgRec *rec) {
     SVECTOR dir;
     VECTOR d;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -2348,7 +2348,7 @@ void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
 }
 
 /* The record at f2C is the parent. f0D counts down; when it is 0 or the parent's f08 is 2: f0D = 0 and f08 advances. The word at +0x18 = f0D * 0x10101 + 0x2E000000; the halfword at +0x24 += (s8) f0F; the halfword at +0x1E += f28. */
-void func_80113988(StgRec *r) {
+void Stg_particle_fade_step(StgRec *r) {
     StgRec *parent = PS1_P(StgRec, r->f2C);
     s32 c;
 
@@ -2359,15 +2359,16 @@ void func_80113988(StgRec *r) {
     }
     c = r->f0D;
     *(s32 *)((u8 *)r + 0x18) = c + ((u32)c << 8) + ((u32)c << 16) + 0x2E000000; /* PS1-layout */
+    /* (s8) kept: without it 5 differing lines (140 -> 132 B) (formlint) */
     *(u16 *)((u8 *)r + 0x24) += (s8)r->f0F; /* PS1-layout */
     *(u16 *)((u8 *)r + 0x1E) += r->f28; /* PS1-layout */
 }
 
-/* Mask 2 set in f00; f08 advances; func_80113988 (record). */
+/* Mask 2 set in f00; f08 advances; Stg_particle_fade_step (record). */
 void Stg_particle_start(StgRec *r) {
     r->f00 |= 2;
     r->f08++;
-    func_80113988(r);
+    Stg_particle_fade_step(r);
 }
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */

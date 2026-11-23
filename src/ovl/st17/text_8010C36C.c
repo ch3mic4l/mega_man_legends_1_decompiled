@@ -27,7 +27,7 @@ void func_800334C4(u8 *arg0);
 void St17_step_cursor_effect_group(u8 *arg0);
 void func_8010534C(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
-void func_8010526C(StgRec *);
+void Stg_particle_fade_step(StgRec *);
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
@@ -2187,7 +2187,7 @@ void Stg_homing_shot_init(StgRec *obj) {
     PS1_FN(StgFn, D_8011C0C0[D_8011BFA8[obj->f03 * 0x2C]])(obj);
 }
 void Stg_homing_shot_draw_quads(u8 *);
-void func_801104DC(StgRec *);
+void Stg_homing_shot_face_velocity(StgRec *);
 extern u8 D_8011BF92[];
 extern u8 D_8011BF94[];
 extern u8 D_8011BF98[];
@@ -2253,7 +2253,7 @@ void Stg_homing_shot_step(StgRec *proj) {
         } else {
             proj->f6E = speed;
         }
-        func_801104DC(proj);
+        Stg_homing_shot_face_velocity(proj);
         proj->f1C += (u32)(s32)proj->f44 << 8;
         proj->f20 += (u32)(s32)proj->f46 << 8;
         proj->f24 += (u32)(s32)proj->f48 << 8;
@@ -2295,9 +2295,11 @@ void Stg_homing_shot_launch_sound_141(StgRec *obj) {
 void func_80110398(StgRec *unused_0) {}
 
 /* When f0C is nonzero: calls func_8001A050(0x142, &pos) if f0C is 1, then decrements f0C. */
-void func_801103A0(StgRec *obj) {
-    if (obj->f0C != 0) {
-        if (obj->f0C == 1) {
+void Stg_homing_shot_delayed_sound_142(StgRec *obj) {
+    s32 delay = obj->f0C;
+
+    if (delay != 0) {
+        if (delay == 1) {
             func_8001A050(0x142, &obj->pos);
         }
         obj->f0C--;
@@ -2327,12 +2329,12 @@ void Stg_homing_shot_add_near_entry(StgRec *r) {
 /* Builds an SVECTOR from the halfwords f44, f46, f48: vx = ratan2(f46, SquareRoot0(f44 * f44 + f48
  * * f48)), vy = ratan2(f44, f48) + 0x800, vz = 0. Calls RotMatrixYXZ with it into the matrix at
  * +0x8C, then ScaleMatrix by (0x200, 0x200, 0x200). */
-void func_801104DC(StgRec *obj) {
+void Stg_homing_shot_face_velocity(StgRec *obj) {
     SVECTOR rotation;
     VECTOR scale;
     MATRIX *matrix;
-    s16 velocity_z;
-    s16 velocity_x;
+    s32 velocity_z;
+    s32 velocity_x;
 
     velocity_x = obj->f44;
     velocity_z = obj->f48;
@@ -2631,10 +2633,10 @@ void Stg_homing_orb_init(StgRec *obj) {
     func_8001A050(0xF0, &obj->pos);
 }
 
-StgPos *func_8011134C(StgPos *arg0, StgRec *arg1);
+StgPos *Stg_unit_dir_to_player(StgPos *arg0, StgRec *arg1);
 void Stg_ring_rows_emit_expand(StgRec *, u16, u8);
 /* Increments fCC and copies pos x, y, z to the halfwords at +0x90, +0x92, +0x94. When f0B is 0:
- * sets f0C = 1, does f08++, stores the StgPos from func_8011134C(rec) at +0xA4, calls
+ * sets f0C = 1, does f08++, stores the StgPos from Stg_unit_dir_to_player(rec) at +0xA4, calls
  * func_8001A050(0xF1, &pos) and returns; otherwise calls Stg_ring_rows_emit_expand(rec, pos.z, f0B).
  * Slot 1 of the homing orb's f08 table D_8011C128: expands its rings while f0B counts, then aims (func_8011092C) and moves to the flight slot. */
 void Stg_homing_orb_grow(StgRec *obj) {
@@ -2652,7 +2654,7 @@ void Stg_homing_orb_grow(StgRec *obj) {
     if (obj->f0B == 0) {
         obj->f0C = 1;
         obj->f08 = obj->f08 + 1;
-        func_8011134C(&out, obj);
+        Stg_unit_dir_to_player(&out, obj);
         *(StgPos *)((u8 *)obj + 0xA4) = out; /* PS1-layout */
         func_8001A050(0xF1, &obj->pos);
         return;
@@ -2676,7 +2678,7 @@ PS1_LAYOUT(StgTrail, 0x104);
  * func_8001A050(0xF2, &pos) and return. Otherwise saves fix and pos to fix2 and pos2. When the
  * signed byte f0C is >= 0, copies pos to the halfwords at +0x90..+0x94 and fills all six trail
  * entries at 0xD4 with pos, then returns. Else decrements f0B: at 0 calls func_800318D8; else calls
- * Math_steer_direction(&dir, func_8011134C's result, the vector at +0xA4, 0x32, 0x0FFFB10B), stores dir at
+ * Math_steer_direction(&dir, Stg_unit_dir_to_player's result, the vector at +0xA4, 0x32, 0x0FFFB10B), stores dir at
  * +0xA4, sets f44, f46, f48 to (dir.vx * 0x19) >> 2, (dir.vy * 0x19) >> 2, (dir.vz * 0x19) >> 2,
  * adds those << 8 to f1C, f20, f24, calls func_80030150(&f1C, &pos) and Stg_row_prims_emit, shifts
  * the trail down one entry with pos in the first and copies pos to +0x90..+0x94. After that (also
@@ -2721,7 +2723,7 @@ void Stg_homing_orb_fly(StgRec *r) {
     if (left == 0) {
         func_800318D8((u8 *)r);
     } else {
-        func_8011134C(&from, r);
+        Stg_unit_dir_to_player(&from, r);
         Math_steer_direction(&dir, (SVECTOR *)&from, (SVECTOR *)((u8 *)r + 0xA4) /* PS1-layout */, 0x32, 0x0FFFB10B);
         *(SVECTOR *)((u8 *)r + 0xA4) = dir; /* PS1-layout */
         r->f44 = (dir.vx * 0x19) >> 2;
@@ -2778,7 +2780,7 @@ void Stg_homing_orb_fade(StgRec *obj) {
 /* Takes the player position minus obj's pos per axis as a VECTOR; when any axis is below -0x687E
  * or above 0x687E, shifts all three right by 2. Then VectorNormalS into a local SVECTOR, copies its
  * first four halfwords to *out_pos and returns out_pos. */
-StgPos *func_8011134C(StgPos *out_pos, StgRec *obj) {
+StgPos *Stg_unit_dir_to_player(StgPos *out_pos, StgRec *obj) {
     SVECTOR dir;
     VECTOR d;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -4565,9 +4567,11 @@ void func_80114D30(void) {}
 void func_8011475C(StgRec *arg0);
 extern u32 D_8011C60C[];
 
-/* When the signed byte at +0x0F is 0, calls func_8011475C(h) and returns; otherwise calls the
- * handler D_8011C60C[f03] with h. */
-void func_80114D38(ObjHdr *h) {
+/* Per-frame step of the stage's texture animator (kind 6). With f0F == 0 (the parent) it runs func_8011475C, which spawns up to
+ * five animator records (f0F = 1, subtype f03 = 0..4, f1C = a HED node; a NULL Pool_take_classC0_object() is skipped)
+ * and then frees itself; otherwise it calls the
+ * subtype's handler D_8011C60C[f03], which rewrites the UV bytes of one pair of that node's sublist 0 (texture animation). */
+void Stg_texture_update(ObjHdr *h) {
     if (*(s8 *)((u8 *)h + 0x0F) /* PS1-layout */ == 0) {
         func_8011475C((StgRec *)h);
         return;

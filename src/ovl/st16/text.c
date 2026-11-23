@@ -112,13 +112,10 @@ void func_8001DDE4(s32 arg0);
 /* When f04 == 0: func_8001DDE4(0x31) and f04++. */
 /* Starts transition mode 0x31 once for this entry handler, then advances f04.
  * func_8001DDE4 initializes Scene_work when the player is alive. */
-/* Proposed Stg_begin_transition_31. Skipped (lint needs a body edit): formlint requires removing
- * the existing u8 cast.
- */
-void func_801002D4(StgRec *r) {
+void Stg_begin_transition_31(StgRec *r) {
     if (r->f04 == 0) {
         func_8001DDE4(0x31);
-        r->f04 = (u8) (r->f04 + 1);
+        r->f04 = r->f04 + 1;
     }
 }
 
@@ -128,13 +125,10 @@ void func_80100320(StgRec *r) {}
 /* When f04 == 0: func_8001DDE4(0x32) and f04++. */
 /* Starts transition mode 0x32 once for this entry handler, then advances f04.
  * func_8001DDE4 initializes Scene_work when the player is alive. */
-/* Proposed Stg_begin_transition_32. Skipped (lint needs a body edit): formlint requires removing
- * the existing u8 cast.
- */
-void func_80100328(StgRec *r) {
+void Stg_begin_transition_32(StgRec *r) {
     if (r->f04 == 0) {
         func_8001DDE4(0x32);
-        r->f04 = (u8) (r->f04 + 1);
+        r->f04 = r->f04 + 1;
     }
 }
 
@@ -386,10 +380,7 @@ void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
 /* Sets the request globals as Stg_request_10 does, but with D_800C356E = 0xA: D_800C356C = -1,
  * D_800C356F = id, the halfwords D_800C3564, D_800C3562, D_800C3560 and D_800C356A = 0,
  * D_800C356D = 0, and the bytes D_800C3571 and D_800C3570 = 0xFF. */
-/* Proposed Stg_request_0A: resets the request block with code 0x0A and the supplied id. Retained for
- * frozen caller Stg_switch_linked_records.
- */
-void func_80100970(s8 id) {
+void Stg_request_0A(s8 id) {
     D_800C356C = -1;
     D_800C356E = 0xA;
     D_800C356F = id;
@@ -422,7 +413,7 @@ void St16_cue_request_0A_and_switch_actor_flags(StgStepHdl *step) {
     StgRec *second;
 
     if (((StgRec *)step)->f10 == 0) {
-        func_80100970(1);
+        Stg_request_0A(1);
         first = PS1_P(StgRec, ((StgRec *)step)->f24);
         first->f00 = first->f00 & 0xFC;
         second = PS1_P(StgRec, ((StgRec *)step)->f28);
@@ -435,7 +426,7 @@ void func_80100A74(StgStepHdl *unused) {}
 
 /* Gate on f10 == 0: the records at f24/f28/f2C: f24 gets f09 = 2, state 0 and flags 3, f28/f2C lose flag 2; then the player's flag 1 is cleared.
  * Native fixture: src/pc/functest/st16_Stg_switch_linked_records.c. */
-/* FAKEMATCH(D7, carry-temp, edited body): the Player_work pointer is formed at the top and used once after func_80100970 (D7, refused 2026-11-03), and t carries the f00 read across the f09 / state stores (carry-temp, refused 2026-11-02); functest st16_Stg_switch_linked_records */
+/* FAKEMATCH(D7, carry-temp, edited body): the Player_work pointer is formed at the top and used once after Stg_request_0A (D7, refused 2026-11-03), and t carries the f00 read across the f09 / state stores (carry-temp, refused 2026-11-02); functest st16_Stg_switch_linked_records */
 void Stg_switch_linked_records(StgStepHdl *h) {
     StgRec *rec = (StgRec *)h;
     StgRec *a;
@@ -445,7 +436,7 @@ void Stg_switch_linked_records(StgStepHdl *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (rec->f10 == 0) {
-        func_80100970(2);
+        Stg_request_0A(2);
         a = PS1_P(StgRec, rec->f24);
         t = a->f00;
         a->f09 = 2;
@@ -474,7 +465,7 @@ void Stg_cue_linked_flight_phase_3(StgStepHdl *step) {
         }
         if (D_80098A72[0] == 0) {
             func_80017C30(3);
-            func_80100970(0);
+            Stg_request_0A(0);
             linked = PS1_P(StgRec, actor->f24);
             linked->f09 = 3;
             linked->state = 0;
