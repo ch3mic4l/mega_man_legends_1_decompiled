@@ -343,3 +343,38 @@ def test_the_reviewers_probe_counts_on_the_real_history(tmp_path):
     after = real_history(clone, probe)
     assert set(after) == set(at_tip), after              # the same printed texts ...
     assert set(after.values()) == {None}, after          # ... and none is accepted
+
+
+# --- m7-harden2: carried row 5 (m7-linttool1fix3 review P2 #1) -------------------------------------------------------------------------
+HISTORY = {"src/ovl/st09/text_8010A13C.c": ("func_8010E94C", "st09"), "src/ovl/st13/text_80104F90.c": ("func_8010F4A0", "st13"),
+           "src/ovl/st1a/text_8010C530.c": ("func_8010EB74", "st1a")}
+
+
+def history_at(clone, path, func, rev):
+    """{finding text: accepted id or None} of FUNC in PATH at REV, keyed with the real list."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import fakematch
+    old = os.getcwd()
+    os.chdir(clone)
+    try:
+        trace = {}
+        msgs = fakematch.body_findings(path, func, fakematch.git_show(rev, path), rev, notices=[], trace=trace)
+        acc = lint_accepted.Accepted(path=str(LIST), root=str(ROOT))
+        return {m: acc.history(path, func, m, trace) for m in msgs}
+    finally:
+        os.chdir(old)
+
+
+@pytest.mark.skipif(subprocess.run(["git", "cat-file", "-e", f"{LANE3_TIP}^{{commit}}"], cwd=ROOT).returncode != 0,
+                    reason="lane3's tip is not in this clone")
+def test_harden2_row5_every_history_entry_accepts_its_untouched_finding(tmp_path):
+    """Carried row 5: the st13 func_8010F4A0 body entry's text no longer equalled the diagnostic emitted at its cited revision
+    (`pad1 -> pool_id, but pad1 is kept in a header`), so it accepted nothing. With the bodies untouched at lane3's tip, each of the
+    six history entries accepts exactly one finding fakematch emits (st1a's other findings, callee renames and a give-back, are
+    under no ruling and stay counted)."""
+    clone = tmp_path / "clone"
+    subprocess.run(["git", "clone", "-q", "--shared", "--no-checkout", str(ROOT), str(clone)], check=True, capture_output=True)
+    for path, (func, unit) in HISTORY.items():
+        got = history_at(clone, path, func, LANE3_TIP)
+        ids = [v for v in got.values() if v]
+        assert sorted(ids) == [f"fm-{unit}-watch-revert-body", f"fm-{unit}-watch-revert-rename"], (unit, got)
