@@ -980,7 +980,7 @@ void Stg_spawn_pass_class21(void);
 extern u32 D_8011E5CC[];
 
 /*
- * Per-frame step of a stage object (st09; the shape of st13 func_80108530 and st14 func_801044F8, with another edge point and angle) with a state table D_8011E5CC (indexed by the byte at +0x08).
+ * Per-frame step of a stage object (st09; the shape of st13 Stg_obj_squash_run and st14 Stg_obj_squash_run, with another edge point and angle) with a state table D_8011E5CC (indexed by the byte at +0x08).
  * When the byte at +0x03 is 0xFF it calls Stg_spawn_pass_class21 and func_80031A4C(obj) and returns. Otherwise it runs the state handler and, unless scene flag 0x7B0 is set, sets
  * the colour word at +0x40: it projects three points (the player's D_800B51C4, an edge point at (0x100, 0, 0)
  * turned by the angles at +0x0C and +0x03 and moved by the position at +0x38, and that position itself), tests where the player's projection lies against the other two (by depth, then by screen x) and stores 0x2404040 when the test says
@@ -1278,7 +1278,7 @@ void Stg_spawn_pass(void);
 extern u32 D_8011E914[];
 
 /* Per-frame. If f03 is 0xFF: calls Stg_spawn_pass and frees the record with func_80031A4C. Otherwise dispatches D_8011E914[f08]. While Sce_flag_test(0x7B0) is clear it transforms three points through the GTE (the player position, a point at f38 offset by the matrix-rotated (-0x200, 0, 0) with RotMatrixY(f0C * 0x400 + 0x800), and f38), compares their view and screen coordinates, and sets f40 = 0x2404040 when both comparisons pass. Every other path sets f40 = 0x808080. */
-void func_80119A5C(ObjHdr *h) {
+void Stg_obj_squash_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     SVECTOR scr_a, scr_b, scr_c, edge;
     VECTOR edge_off, view_a, view_b, view_c;
