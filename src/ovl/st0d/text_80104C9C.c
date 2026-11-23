@@ -98,7 +98,7 @@ void func_801011C4(StgRec *arg0);
 extern u8 D_8010C874;
 extern u8 D_8010C89C;
 void func_801011CC(StgRec *arg0);
-void func_80101268(StgRec *arg0);
+void St0d_step_cue_free_actor(StgRec *arg0);
 void func_8010129C(StgRec *arg0);
 extern s16 D_80098A72;
 extern s32 D_8010C888;

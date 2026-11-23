@@ -661,7 +661,7 @@ void func_801011CC(StgRec *rec) {
 }
 
 /* When f10 is 0 - func_80031824(PS1_P(u8, f34)). */
-void func_80101268(StgRec *rec) {
+void St0d_step_cue_free_actor(StgRec *rec) {
     if (rec->f10 == 0) {
         func_80031824(PS1_P(u8, rec->f34));
     }
