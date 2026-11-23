@@ -2157,7 +2157,7 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", St19_step_aim_release_child);
  * 0x01 of the byte at +0x34A is set. The same for the halfword at +0x332 with mask 0x02 of the
  * byte at +0x34A. When the byte at +0x34A is then 3 it is cleared and the byte at +0x349 is set to
  * 2. */
-void func_801044B4(u8 *p) {
+void St19_unwind_two_angles_then_mode_2(u8 *p) {
     s16 h330;
     s16 h332; /* kept as written (formlint: local `h332`: s16 -> s32 gives 6 differing lines, size 148 -> 144 B) */
     u8 *base;
@@ -3283,7 +3283,7 @@ extern u8 D_80117ADA[];
  * 0x363 is set f344 = func_800302E4(&+0x14, &+0x30C) and the mask is cleared; saves f344 in the
  * word at +0x348, recomputes f344 with func_800302E4, and when the old value minus the new is
  * negative sets pos.x and pos.z from the table entries and f09 += 1. */
-void func_801066C0(StgRec *r) {
+void St19_walk_and_snap_to_waypoint(StgRec *r) {
     s32 val;
     u32 tx;
     u32 tz;
@@ -3338,7 +3338,7 @@ void St19_start_clip_05_or_04_on_fA6_bits(StgRec *r) {
  * or (turn nonzero) clears mask 0x10 of byte 0x363, calls func_80032304 and resets the two digit
  * bytes (and returns). With turn nonzero and fA7 not -1, mask 0x40 of fA6 resets them and sets
  * mask 0x10. */
-void func_80106860(StgRec *r) {
+void St19_step_turn_to_waypoint(StgRec *r) {
     u8 *sub = (u8 *)r + 0x2E8; /* PS1-layout: st19's sub-record; its base is kept in a register for the match */
     s32 turn;
     s16 turn16; /* narrow copy of the turn: the original tests the halfword, not the word, after the call (needed for the match) */
@@ -3646,7 +3646,7 @@ void func_8005D6E8(u8 *);
 /* When fA7 is not -1: f44 = 0x6C if mask 0x02 of fA6, then func_8002FFC4(&+0x14, &+0x1C, (f56 +
  * 0x800) & 0xFFF, f44, 0, 0) and return; otherwise (fA7 == -1) f09 += 1, func_8005D6E8(rec) and
  * f35E = 0x78. */
-void func_80107178(StgRec *r) {
+void St19_step_move_reverse_heading(StgRec *r) {
     if (r->fA7 != -1) {
         if ((u8) r->fA6 & 2) {
             r->f44 = 0x6C;

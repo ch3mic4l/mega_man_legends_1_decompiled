@@ -172,7 +172,7 @@ void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_8010373C(s32 arg0);
 extern u8 D_80117718[];
 void func_80104104(u8 *arg0);
-void func_801044B4(u8 *arg0);
+void St19_unwind_two_angles_then_mode_2(u8 *arg0);
 typedef struct {
     u8 pad0[0x16];
     s16 f16;
@@ -204,7 +204,7 @@ void func_80105E10(u8 *arg0);
 s32 func_800302E4(u8 *, u8 *);
 extern u8 D_80117AD8[];
 extern u8 D_80117ADA[];
-void func_801066C0(StgRec *arg0);
+void St19_walk_and_snap_to_waypoint(StgRec *arg0);
 void func_80032304(u8 *, s32, s32);
 void St19_start_clip_05_or_04_on_fA6_bits(StgRec *arg0);
 void St19_wrap_state_6_to_1_when_fA7_minus_1(StgRec *arg0);
@@ -213,7 +213,7 @@ s32 func_8001A050(s32, StgPos *);
 void func_801070FC(StgRec *arg0);
 void func_8010714C(StgRec *arg0);
 void func_8005D6E8(u8 *);
-void func_80107178(StgRec *arg0);
+void St19_step_move_reverse_heading(StgRec *arg0);
 void func_801073C4(StgRec *arg0);
 extern u32 D_80117BD4[];
 void func_801073CC(ObjHdr *h);
@@ -474,16 +474,16 @@ void St19_count_down_f35E_then_step_1(StgRec *r) {
     }
 }
 
-void func_80108D18(StgRec *arg0);
+void St19_step_sound_script(StgRec *arg0);
 
-/* Adds 1 to f35E; when its old value was not 0, steps the sound script (func_80108D18) and sets f08 to 1 if fA7 is negative. */
+/* Adds 1 to f35E; when its old value was not 0, steps the sound script (St19_step_sound_script) and sets f08 to 1 if fA7 is negative. */
 void St19_step_sound_script_after_first_tick(StgRec *r) {
     u16 old; /* a u32/s32 local differs in 1 line */
 
     old = r->f35E;
     r->f35E = old + 1;
     if (old != 0) {
-        func_80108D18(r);
+        St19_step_sound_script(r);
         if (r->fA7 < 0) {
             r->f08 = 1;
         }
@@ -700,7 +700,7 @@ void St19_chase_offset_player_position(StgRec *r) {
     r->f20 = (u32)(s32)r->pos.y << 0x10;
     r->f24 = (u32)(s32)r->pos.z << 0x10;
     func_8002FEA4((u8 *)r, r->f44, 0, 0);
-    func_80108D18(r);
+    St19_step_sound_script(r);
     dx = r->pos.x - target.x;
     dz = r->pos.z - target.z;
     radius = r->f364;
@@ -781,7 +781,7 @@ s32 func_80108CAC(StgPos a, StgPos b, s32 wx, s32 wz) {
 }
 
 /* Steps a script of u16 pairs (sound id, frames): when the frame counter f378 runs out, starts the sound of the pair at the cursor (word f374/f376; id 0 is silent) at the record's position, loads the pair's frame count and steps the cursor on; a following 0xFFFF pair sends the cursor back by its next halfword times two words. */
-void func_80108D18(StgRec *r) {
+void St19_step_sound_script(StgRec *r) {
     u32 *cursor_word = (u32 *)((u8 *)r + 0x374); /* PS1-layout: the cursor is the word over f374/f376 */
     u16 *script;
     u16 *cursor;
