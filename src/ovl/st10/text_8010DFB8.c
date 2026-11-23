@@ -534,7 +534,7 @@ void Stg_puff_emit_burst(StgRec *obj) {
 }
 
 /* When the signed byte at f0E is above 0: f1C -= rand() & 3; f20 -= rand() & 3; f1E -= f0F + (rand() & 3); f0E--; f24 += 2; f18 += 0xFFFEFEFF. Otherwise func_80031988(obj). */
-void func_8010EA6C(StgRec *obj) {
+void Stg_puff_particle_burst(StgRec *obj) {
     if (*(s8 *)&((StgFx *)obj)->f0E > 0) {
         ((StgFx *)obj)->f1C = ((StgFx *)obj)->f1C - (rand() & 3);
         ((StgFx *)obj)->f20 = ((StgFx *)obj)->f20 - (rand() & 3);

@@ -2445,7 +2445,7 @@ void Stg_puff_emit_burst(StgRec *r) {
 
 /* If signed f0E > 0: f1C -= rand() & 3, f20 -= rand() & 3, f1E -= f0F + (rand() & 3), f0E--, f24 += 2, word at
  * f18 += 0xFFFEFEFF. Otherwise func_80031988(rec). */
-void func_8010F530(StgRec *r) {
+void Stg_puff_particle_burst(StgRec *r) {
     if (*(s8 *)&((StgFx *)r)->f0E > 0) {
         ((StgFx *)r)->f1C = ((StgFx *)r)->f1C - (rand() & 3);
         ((StgFx *)r)->f20 = ((StgFx *)r)->f20 - (rand() & 3);

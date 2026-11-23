@@ -722,10 +722,10 @@ void Stg_puff_emit_burst(StgRec *r) {
     func_80031988((u8 *)r);
 }
 
-/* The same function as st08's func_8011154C (identical asm: tools/families.py). */
+/* The same function as st08's Stg_puff_particle_burst (identical asm: tools/families.py). */
 /* While f0E is above 0, moves f1C/f20/f1E by small rand amounts (f1E also by f0F), counts f0E down, adds 2 to f24 and steps
  * the colour word f18; at 0 frees the record (func_80031988). */
-void func_801214A4(StgRec *r) {
+void Stg_puff_particle_burst(StgRec *r) {
     if (*(s8 *)&((StgFx *)r)->f0E > 0) {
         ((StgFx *)r)->f1C = ((StgFx *)r)->f1C - (rand() & 3);
         ((StgFx *)r)->f20 = ((StgFx *)r)->f20 - (rand() & 3);

@@ -1544,11 +1544,11 @@ void Stg_puff_emit_burst(StgRec *obj) {
     func_80031988((u8 *)obj);
 }
 
-/* The same function as st08's func_8011154C (identical asm: tools/families.py). */
+/* The same function as st08's Stg_puff_particle_burst (identical asm: tools/families.py). */
 /* Steps a live effect by moving it with random offsets, increasing its size, adjusting
  * its packed colour and counting down its signed lifetime. Calls func_80031988
  * when its lifetime is nonpositive. */
-void func_8012D420(StgRec *obj) {
+void Stg_puff_particle_burst(StgRec *obj) {
     if (*(s8 *)&((StgFx *)obj)->f0E > 0) {
         ((StgFx *)obj)->f1C = ((StgFx *)obj)->f1C - (rand() & 3);
         ((StgFx *)obj)->f20 = ((StgFx *)obj)->f20 - (rand() & 3);

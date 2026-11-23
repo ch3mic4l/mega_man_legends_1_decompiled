@@ -5170,7 +5170,7 @@ void Stg_puff_emit_burst(StgRec *effect_record) {
 
 /* While (s8)f0E > 0: f1C and f20 -= rand() & 3, f1E -= f0F + (rand() & 3), f0E--, f24 += 2, f18
  * += 0xFFFEFEFF, then return. Otherwise func_80031988(rec). */
-void func_80114268(StgRec *rec) {
+void Stg_puff_particle_burst(StgRec *rec) {
     if (*(s8 *)&((StgFx *)rec)->f0E > 0) {
         ((StgFx *)rec)->f1C = ((StgFx *)rec)->f1C - (rand() & 3);
         ((StgFx *)rec)->f20 = ((StgFx *)rec)->f20 - (rand() & 3);

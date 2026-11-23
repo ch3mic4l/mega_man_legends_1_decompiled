@@ -849,7 +849,7 @@ void Stg_puff_emit_burst(StgRec *r) {
 }
 
 /* Like func_80111370 with the signed byte f0E as the countdown: while it is positive f1C and f20 each drop by rand() & 3, f1E drops by f0F + (rand() & 3), f0E--, f24 += 2, f18 += 0xFFFEFEFF. Otherwise the record is released with func_80031988. */
-void func_8011154C(StgRec *r) {
+void Stg_puff_particle_burst(StgRec *r) {
     if (*(s8 *)&((StgFx *)r)->f0E > 0) {
         ((StgFx *)r)->f1C = ((StgFx *)r)->f1C - (rand() & 3);
         ((StgFx *)r)->f20 = ((StgFx *)r)->f20 - (rand() & 3);
