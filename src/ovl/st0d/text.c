@@ -668,7 +668,7 @@ void St0d_step_cue_free_actor(StgRec *rec) {
 }
 
 /* When f10 is 0x1E - state |= 0x80, func_80017C30(0xA). */
-void func_8010129C(StgRec *rec) {
+void St0d_step_boat_shop_cue_fade(StgRec *rec) {
     if (rec->f10 == 0x1E) {
         rec->state |= 0x80;
         func_80017C30(0xA);
@@ -740,7 +740,7 @@ void St0d_place_boat_shop_entry_actors(StgRec *scene) {
 
 /* When f10 is 0 - clears mask 0x02 of the first byte of the f28 record and sets f56 of the f2C
  * record to 0x872. */
-void func_8010146C(StgRec *rec) {
+void St0d_cue_clear_flag_2_and_turn_actor(StgRec *rec) {
     u8 *flags;
 
     if (rec->f10 == 0) {
@@ -752,7 +752,7 @@ void func_8010146C(StgRec *rec) {
 
 /* When f10 is 0 - sets mask 0x02 in the first byte of the f28 record and clears mask 0x02 in the
  * first byte of the f2C record. */
-void func_801014A8(StgRec *rec) {
+void St0d_cue_swap_actor_flag_2(StgRec *rec) {
     u8 *flags28;
     u8 *flags2C;
 
@@ -767,7 +767,7 @@ void func_801014A8(StgRec *rec) {
 
 /* When f10 is 0 - clears mask 0x02 of the first byte of the f28 record. Separately, when f10 is
  * 0x3C - St0d_set_boat_shop_entry_request(2, 0). */
-void func_801014F0(StgRec *rec) {
+void St0d_cue_clear_flag_2_and_set_entry(StgRec *rec) {
     u8 *flags;
 
     /* matching form: `rec->f10` read twice (cached in a local: 6 differing lines, 88 -> 84 B) */
@@ -1554,7 +1554,7 @@ void St0d_run_boat_shop_script_actor(ObjHdr *h) {
 
 extern u32 D_8010D5E0[];
 /* Calls the handler D_8010D5E0[f08](rec, D_800C4C48, init). */
-void func_80102AD4(StgRec *rec, s32 *unused, StgInitA *init) {
+void St0d_dispatch_boat_shop_actor_state(StgRec *rec, s32 *unused, StgInitA *init) {
     PS1_FN(StgFn3, D_8010D5E0[rec->f08])(rec, (s32 *)D_800C4C48, init);
 }
 
