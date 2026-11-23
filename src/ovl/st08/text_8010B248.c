@@ -2911,7 +2911,7 @@ PS1_LAYOUT(JudgeSlot, 0x10);
 /* Called by Stg_step_timed_trial with the trial time: inserts newkey into the three-slot best-times table (a key and four
  * values per slot, ascending) before the first slot whose key is >= it, shifting the later slots down, and returns that
  * rank (0..2), or 3 when it beats none. The inserted slot's four values are left as they were. */
-u8 St08_insert_trial_time_rank(u32 *slots, u32 newkey) {
+u8 func_80110314(u32 *slots, u32 newkey) {
     s32 i;
     s32 j;
     s32 k;
@@ -2939,7 +2939,7 @@ extern s32 D_80114248;
 
 /* The number the trial result message prints (func_8005C224), set by Stg_step_timed_trial: in round 3 it is D_80114244
  * plus the square of (D_80114248 - the trial time at +0x48) / 15, in the other rounds the round's D_8011422C entry. */
-void St08_set_trial_message_value(StgRec *r) {
+void func_801103A8(StgRec *r) {
     u32 q;
 
     if ((*(s32 *)D_800C1C60) == 3) {
@@ -2954,7 +2954,7 @@ extern s32 D_80114230[]; /* the second word of the 8-byte entries of D_8011422C 
 
 /* Polled by Stg_step_timed_trial: the round is over (returns 1) when the trial time at +0x48 reaches the round's limit
  * D_80114230, or when no live type-0x26 target is left among the 0x20 actors at D_8009CF88 (f00, f02, f0C); else 0. */
-s32 St08_trial_round_over(StgRec *r) {
+s32 func_80110434(StgRec *r) {
     s32 i;
     StgRec *it;
 
