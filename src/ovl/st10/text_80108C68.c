@@ -742,7 +742,7 @@ void Stg_homing_shot_init(StgRec *obj) {
 }
 
 void func_800318D8(u8 *arg0);
-void func_8010A584(u8 *);
+void Stg_homing_shot_draw_quads(u8 *);
 void func_8010A468(StgRec *);
 extern u8 D_8011474E[];
 extern u8 D_80114750[];
@@ -829,7 +829,7 @@ done:
         return;
     }
     func_8010A3C0(proj);
-    func_8010A584((u8 *)proj);
+    Stg_homing_shot_draw_quads((u8 *)proj);
     PS1_FN(StgFn, D_80114884[D_80114764[proj->f03 * 0x2C]])(proj);
 }
 
@@ -924,8 +924,8 @@ typedef struct { u8 pad[0xD4]; struct { u32 xy0, xy1; } quad[4]; } St10QuadRec; 
 PS1_LAYOUT(St10QuadRec, 0xF4);
 
 /* Fills four textured-quad packets: the screen words come from the record's four quads at 0xD4,
- * the texture corners from the overlay's u/v table (a 0x1F-texel square per quad). Same as st19 func_80109A38. */
-void func_8010A584(u8 *rec) {
+ * the texture corners from the overlay's u/v table (a 0x1F-texel square per quad). Same as st19 Stg_homing_shot_draw_quads. */
+void Stg_homing_shot_draw_quads(u8 *rec) {
     u32 *packet;
     St10QuadRec *obj = (St10QuadRec *)rec;
     s32 count;
