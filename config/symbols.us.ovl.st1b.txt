@@ -186,3 +186,7 @@ Stg_life_refill_run = 0x8010C244; // type:func
 Stg_step_tilt_and_vertical_speed = 0x80105E30; // type:func
 Stg_entry_finish_tracking_and_flags = 0x80100A20; // type:func
 St1b_spawn_list_D938_once = 0x80100B30; // type:func
+Flutter_step_facing_dialogue = 0x80106810; // type:func
+Flutter_step_ending_departure = 0x801022D4; // type:func
+St1b_start_animation_1B = 0x80106498; // type:func
+Stg_start_animation_1D = 0x80106400; // type:func

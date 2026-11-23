@@ -157,7 +157,7 @@ void func_80100ECC(TitleCtl *c);
 /* Title controller state 5: sets up the 16 records of D_8011AE0C (each 0x14 bytes, a stored address per record from the table
  * at D_8011B377 for all but the first, colour 0x808080), colours the controller's three objects, makes the effect record the
  * controller keeps at 0x64 and points the callback record at D_8011B2E8. */
-void func_80100EFC(TitleCtl *c);
+void St00_init_title_scene_records(TitleCtl *c);
 void func_8010102C(TitleCtl *c);
 void func_801010C4(TitleCtl *c);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
@@ -477,8 +477,8 @@ void func_80112C9C(StgRec *rec);
 extern u32 D_800C4C6C[]; /* main's table of actor addresses */
 SVECTOR *ApplyMatrixSV(MATRIX *m, SVECTOR *v0, SVECTOR *v1); /* v1 = m * v0, halfword vectors in and out (no HLE yet) */
 void St00_step_slot0_offset_attachment(StgRec *rec);
-void func_80112E80(StgRec *rec);
-/* The matrix at 0x18 becomes the rotation of 0x400 about x (func_80112E80's rotation without the actor's matrix); the position is the halfwords
+void St00_set_matrix_at_slot0_actor_midpoint(StgRec *rec);
+/* The matrix at 0x18 becomes the rotation of 0x400 about x (St00_set_matrix_at_slot0_actor_midpoint's rotation without the actor's matrix); the position is the halfwords
  * at 0x180..0x184 of the actor at slot 0 (x less 0x14), the colour 0x02808080. */
 void St00_place_at_actor_point(StgRec *rec);
 void func_80113010(StgRec *obj);
@@ -515,9 +515,9 @@ void func_801135A0(StgRec *obj);
 void func_801135DC(StgRec *rec);
 void func_801135E4(StgRec *rec);
 void func_80113C30(StgRec *rec);
-void func_80113C98(StgRec *rec);
+void St00_spawn_fx_at_random_side(StgRec *rec);
 /* The word at 0x44 (16.16) grows by 0x14E80 per call and adds its high half to f38.y; once that is positive: func_80113C30, the scroll word
- * D_800BC744[0] moves by 0x100000 and state++; until then one call in four (rand() & 3) runs func_80113C98. */
+ * D_800BC744[0] moves by 0x100000 and state++; until then one call in four (rand() & 3) runs St00_spawn_fx_at_random_side. */
 void func_80113600(StgRec *rec);
 void func_801136A4(StgRec *rec);
 void func_801136D0(StgRec *rec);
@@ -595,9 +595,9 @@ void St00_step_scene_flag_61C_prompt(StgRec *rec, u8 *ent);
 s32 func_801159F8(StgRec *rec, u8 *entry);
 extern u32 D_8011CCE4[];
 void func_80115A4C(ObjHdr *hdr);
-void func_80115A88(StgRec *rec);
+void St00_init_object_unless_flag_607(StgRec *rec);
 void func_80115B64(StgRec *obj);
-void func_80115D38(StgRec *rec);
+void St00_wait_player_near_set_flag_607(StgRec *rec);
 void func_80115E34(StgRec *h);
 void func_80115E50(StgRec *rec);
 void func_80116A54(StgRec *obj);
@@ -609,7 +609,7 @@ void Stg_particle_emitter_run(ObjHdr *h);
 /* An effect pool slot's handler (D_8011A604[2], slot 0x64: main calls it through ObjCall): run the handler the byte at +3 selects from
  * D_8011CD68 (byte +0xD is 0) or the one the byte at +8 selects from D_8011CD60 (StgFxFn, on the slot viewed as a StgFx). */
 void func_80116E68(ObjHdr *h);
-void func_80116ED4(StgFx *a);
+void St00_emit_jittered_fx_every_fourth_call(StgFx *a);
 /* Every eighth call (f0B counts them) spawns a kind-3 effect at the object's position with the colour word picked by f0E == 7 and
  * the table step D_8011CD74[f0E] in f18; after 0x10 calls it hands the object to func_80031988. */
 void func_80117094(StgFx *a);

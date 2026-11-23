@@ -534,7 +534,7 @@ void func_801063B4(StgRec *obj) {
 }
 
 /* If state == 0: func_800322A8(rec, 0x1D, 0), state++. */
-void func_80106400(StgRec *obj) {
+void Stg_start_animation_1D(StgRec *obj) {
     if (obj->state == 0) {
         func_800322A8((u8 *)obj, 0x1d, 0);
         obj->state++;
@@ -550,7 +550,7 @@ void func_8010644C(StgRec *obj) {
 }
 
 /* If state == 0: func_800322A8(rec, 0x1B, 0), state++. */
-void func_80106498(StgRec *obj) {
+void St1b_start_animation_1B(StgRec *obj) {
     if (obj->state == 0) {
         func_800322A8((u8 *)obj, 0x1b, 0);
         obj->state++;

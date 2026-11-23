@@ -596,3 +596,14 @@ def test_harden2_row3_2_a_member_lost_mid_scan_keeps_the_group_live(tmp_path, mo
     finally:
         p.kill()
         p.wait()
+
+
+def test_progress_reads_a_skip_reason():
+    """pytest -v prints `SKIPPED (reason)`, the reason cut to the terminal width; only SKIPPED/XFAIL take one."""
+    out = ("tests/test_a.py::test_x SKIPPED (no...) [ 78%]\n"
+           "tests/test_a.py::test_w XFAIL (known bug) [ 79%]\n"
+           "tests/test_b.py::test_y PASSED [ 80%]\n"
+           "tests/test_b.py::test_z\n")
+    assert mt.progress(out) == ([], "tests/test_b.py::test_z")
+    bad = "tests/test_a.py::test_x PASSED (odd) [ 78%]\ntests/test_b.py::test_z\n"
+    assert mt.progress(bad)[0] == ["unreadable progress line: tests/test_a.py::test_x PASSED (odd) [ 78%]"]

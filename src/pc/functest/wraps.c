@@ -46,7 +46,7 @@ void Effect_scale_spray_init(u8 *rec) {
     if (ft_hook_Effect_scale_spray_init) ft_hook_Effect_scale_spray_init(rec);
     else __real_Effect_scale_spray_init(rec);
 }
-FtCamAim *ft_hook_func_80037FB4;
+FtCamAim *ft_hook_Camera_build_orbit_matrix;
 FtSceneSetup *ft_hook_Scene_view_draw;
 FtMapCull *ft_hook_Map_cell_cull;
 FtMapQuad *ft_hook_Map_scan_columns;
@@ -58,7 +58,7 @@ s32 __real_func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s32 c);
 SVECTOR *__real_Math_steer_direction(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
 void __real_Player_start_hit_effect(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side);
 void __real_func_80047228(void *rec, void *pos, s32 arg);
-void __real_func_80037FB4(s32 *vec, s32 a1, s32 a2, s32 a3);
+void __real_Camera_build_orbit_matrix(s32 *vec, s32 a1, s32 a2, s32 a3);
 
 void __real_Scene_view_draw(s32 *vec, s32 a1, s32 a2, s32 a3);
 
@@ -71,11 +71,11 @@ void __wrap_Scene_view_draw(s32 *vec, s32 a1, s32 a2, s32 a3) {
 }
 
 /* a FUNCTEST_DOUBLES double (its callers Scene_view_draw and Camera_scene_step are in another object and in its own) */
-void func_80037FB4(s32 *vec, s32 a1, s32 a2, s32 a3) {
-    if (ft_hook_func_80037FB4 != NULL) {
-        ft_hook_func_80037FB4(vec, a1, a2, a3);
+void Camera_build_orbit_matrix(s32 *vec, s32 a1, s32 a2, s32 a3) {
+    if (ft_hook_Camera_build_orbit_matrix != NULL) {
+        ft_hook_Camera_build_orbit_matrix(vec, a1, a2, a3);
     } else {
-        __real_func_80037FB4(vec, a1, a2, a3);
+        __real_Camera_build_orbit_matrix(vec, a1, a2, a3);
     }
 }
 
@@ -1001,7 +1001,7 @@ FTG_D(FTG_5D0FC, Hud_draw_stage_health_bar, (u8 * rec), (rec), rec, 0, 0)
 /* Stage_idx_apply_choices's first callee (Stage_idx_apply_choices.c): the stage 5 and 6 timers' set-up, C in game_8003B5B4.c (--wrap; its own test calls it with the hook NULL) */
 FTG_V(FTG_B5B4, Stage_choice_setup, (void), (), 0, 0, 0)
 /* Camera_scene_step.c: the camera steps it hands over to */
-FTG_V(FTG_1E550, func_8001E550, (void), (), 0, 0, 0)
+FTG_V(FTG_1E550, Camera_build_eye, (void), (), 0, 0, 0)
 FTG_D(FTG_392CC, Camera_step_behind_player, (void), (), 0, 0, 0) /* C in Camera_scene_step's own unit: a FUNCTEST_DOUBLES entry */
 /* st08_Stg_update_bouncing_actor.c: the record step of main and the overlay's move step */
 FTG_V(FTG_33A28, func_80033A28, (u8 * a), (a), a, 0, 0)
@@ -1094,9 +1094,9 @@ _Static_assert(FT_SAME_TYPE(shl_0d__Shl_probe_beam_path, Shl_probe_beam_path), "
 _Static_assert(FT_SAME_TYPE(shl_0d__Shl_test_beam_contact, Shl_test_beam_contact), "shl_0d light double type");
 _Static_assert(FT_SAME_TYPE(shl_0d__Shl_update_beam_transform, func_800D8AB8), "shl_0d draw double type");
 _Static_assert(FT_SAME_TYPE(shl_0d__Shl_append_beam_segments, Shl_append_beam_segments), "shl_0d step double type");
-FTG_D(FTG_ST15_02B8, st15__func_801002B8, (s8 a), (a), a, 0, 0)
-void func_801002B8(s8);
-_Static_assert(FT_SAME_TYPE(st15__func_801002B8, func_801002B8), "st15 lookup double type");
+FTG_D(FTG_ST15_02B8, st15__St15_set_stage15_entry_request, (s8 a), (a), a, 0, 0)
+void St15_set_stage15_entry_request(s8);
+_Static_assert(FT_SAME_TYPE(st15__St15_set_stage15_entry_request, St15_set_stage15_entry_request), "st15 lookup double type");
 FTG_D(FTG_ST1E_1E3C, st1e__Ending_refresh_model_and_step_actor, (StgRec * a), (a), a, 0, 0)
 void func_80101E3C(StgRec *);
 _Static_assert(FT_SAME_TYPE(st1e__Ending_refresh_model_and_step_actor, func_80101E3C), "st1e step double type");
@@ -1430,10 +1430,10 @@ _Static_assert(FT_SAME_TYPE(__wrap_Cd_wait_idle, Cd_wait_idle), "__wrap_Cd_wait_
 _Static_assert(FT_SAME_TYPE(__real_Scene_view_draw, Scene_view_draw), "__real_Scene_view_draw vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Scene_view_draw, Scene_view_draw), "__wrap_Scene_view_draw vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Model_draw_jointed, Model_draw_jointed), "__real_Model_draw_jointed vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80037FB4, func_80037FB4), "__real_func_80037FB4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Camera_build_orbit_matrix, Camera_build_orbit_matrix), "__real_Camera_build_orbit_matrix vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Model_draw_block_mode1, Model_draw_block_mode1), "__real_Model_draw_block_mode1 vs its declaration");
 _Static_assert(FT_SAME_TYPE(Model_draw_block_mode1, __real_Model_draw_block_mode1), "Model_draw_block_mode1 (the double) vs its declaration");
-_Static_assert(FT_SAME_TYPE(*ft_hook_func_80037FB4, func_80037FB4), "FtCamAim vs func_80037FB4");
+_Static_assert(FT_SAME_TYPE(*ft_hook_Camera_build_orbit_matrix, Camera_build_orbit_matrix), "FtCamAim vs Camera_build_orbit_matrix");
 _Static_assert(FT_SAME_TYPE(__real_Map_cell_cull, Map_cell_cull), "__real_Map_cell_cull vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_Map_cell_cull, Map_cell_cull), "FtMapCull vs Map_cell_cull");
 _Static_assert(FT_SAME_TYPE(__real_Map_scan_columns, Map_scan_columns), "__real_Map_scan_columns vs its declaration");
@@ -1670,16 +1670,16 @@ void Actor_aim_pitch_from_input(u8 *rec, s32 a, s32 b) {
         __real_Actor_aim_pitch_from_input(rec, a, b);
     }
 }
-/* func_80042094 is C in func_8003EEC0's own unit too (FUNCTEST_DOUBLES; its own test calls the double with no hook set, which runs the production body) */
-s32 __real_func_80042094(u8 *rec, s32 turn_step, s32 turn_limit, s32 force);
-s32 func_80042094(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
+/* Actor_aim_turn_step is C in func_8003EEC0's own unit too (FUNCTEST_DOUBLES; its own test calls the double with no hook set, which runs the production body) */
+s32 __real_Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force);
+s32 Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
     if (ft_hook_func_8003EEC0 != NULL) {
         ft_hook_func_8003EEC0(FTE_42094, FTG_ARG(rec), FTG_ARG(turn_step), FTG_ARG(turn_limit), FTG_ARG(force));
         return 0;
     }
-    return __real_func_80042094(rec, turn_step, turn_limit, force);
+    return __real_Actor_aim_turn_step(rec, turn_step, turn_limit, force);
 }
-/* Actor_turn_accel (the turn stepping routine of func_80042044 and func_80042094) in the same unit: func_80042094's test replaces it by a hook that records the call and returns a scripted value */
+/* Actor_turn_accel (the turn stepping routine of func_80042044 and Actor_aim_turn_step) in the same unit: Actor_aim_turn_step's test replaces it by a hook that records the call and returns a scripted value */
 FtStep *ft_hook_Actor_turn_accel;
 s32 __real_Actor_turn_accel(u8 *rec, s32 a1, s32 a2, s32 a3);
 s32 Actor_turn_accel(u8 *rec, s32 a1, s32 a2, s32 a3) {
@@ -1724,7 +1724,7 @@ _Static_assert(FT_SAME_TYPE(__wrap_func_8003129C, func_8003129C), "__wrap_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_Camera_set_aim_pitch, Camera_set_aim_pitch), "__wrap_Camera_set_aim_pitch vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Camera_set_aim_pitch, Camera_set_aim_pitch), "__real_Camera_set_aim_pitch vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Actor_aim_pitch_from_input, Actor_aim_pitch_from_input), "__real_Actor_aim_pitch_from_input vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80042094, func_80042094), "__real_func_80042094 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Actor_aim_turn_step, Actor_aim_turn_step), "__real_Actor_aim_turn_step vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Actor_turn_accel, Actor_turn_accel), "__real_Actor_turn_accel vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Actor_manual_aim_requested, Actor_manual_aim_requested), "__real_Actor_manual_aim_requested vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Actor_turn_heading, Actor_turn_heading), "__real_Actor_turn_heading vs its declaration");
@@ -1916,7 +1916,7 @@ int ft_st1a_wrap;
 FTG_D(FTG_ST1A_69B0, st1a__Stg_take_hit_knock_back, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST1A_6B78, st1a__func_80116B78, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST1A_6C10, st1a__func_80116C10, (StgRec * a), (a), a, 0, 0)
-FTG_D(FTG_ST0A_4154, st0a__func_80104154, (u8 * a), (a), a, 0, 0)
+FTG_D(FTG_ST0A_4154, st0a__St0a_servbot_run, (u8 * a), (a), a, 0, 0)
 FTG_D(FTG_ST0A_FA0C, st0a__func_8010FA0C, (void *a, void *b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST0A_FBD0, st0a__St0a_init_scripted_actor_timer_rows, (void *a, void *b), (a, b), a, b, 0)
 FTG_D(FTG_ST0A_04E4, st0a__func_801004E4, (void), (), 0, 0, 0)
@@ -2041,7 +2041,7 @@ void __wrap_StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
 /* st1a actor-entry tests: preserve the production signatures, including the
  * two void-pointer arguments of the sub-record handler. */
 FTG_D(FTG_ST1A_7AB4, st1a__func_80117AB4, (StgRec *a), (a), a, 0, 0)
-FTG_D(FTG_ST1A_8138, st1a__func_80118138, (void *a, void *b), (a, b), a, b, 0)
+FTG_D(FTG_ST1A_8138, st1a__MainGate_step_kind_13_scene_indexed_mode, (void *a, void *b), (a, b), a, b, 0)
 FTG_D(FTG_ST1A_7910, st1a__func_80117910, (StgRec *a, s32 b), (a, b), a, b, 0)
 FTG_D(FTG_ST1A_7930, st1a__func_80117930, (void *a, s32 b), (a, b), a, b, 0)
 
@@ -2050,7 +2050,7 @@ FTG_D(FTG_ST1A_282C, st1a__MainGate_spawn_arena_effect, (StgRec *a, s32 b), (a, 
 FTG_D(FTG_ST1A_25F4, st1a__MainGate_draw_red_fan, (s16 a, s16 b, s16 c, s16 d), (a, b, c, d), a, b, ((u32)(u16)c << 16) | (u16)d)
 
 /* Stage camera calls made inside st1a; pack three 16-bit setup arguments losslessly. */
-FTG_D(FTG_ST1A_3B34, st1a__func_80103B34, (s8 a, s16 b, s16 c, s16 d, u16 e), (a,b,c,d,e), a,b, ((uint64_t)(u16)c << 32) | ((u32)(u16)d << 16) | e)
+FTG_D(FTG_ST1A_3B34, st1a__MainGate_set_stage1A_entry_request_at, (s8 a, s16 b, s16 c, s16 d, u16 e), (a,b,c,d,e), a,b, ((uint64_t)(u16)c << 32) | ((u32)(u16)d << 16) | e)
 FTG_D(FTG_ST1A_3A14, st1a__func_80103A14, (s32 a), (a), a,0,0)
 FTG_D(FTG_ST1A_39DC, st1a__func_801039DC, (s32 a), (a), a,0,0)
 FTG_D(FTG_ST1A_3A4C, st1a__func_80103A4C, (void), (), 0,0,0)
@@ -2117,7 +2117,7 @@ FTG_D(FTG_ST08_1858, st08__func_80101858, (void), (), 0, 0, 0)
 /* m7-ovlbig3: exact production types; same-overlay calls need strong doubles. */
 FTG_R(FTG_DIST303CC, func_800303CC, (StgPos *a, StgPos *b), (a,b), a,b,0)
 FTG_D(FTG_ST0B_6C90, st0b__func_80106C90, (StgRec *a), (a), a,0,0)
-FTG_D(FTG_ST0B_6F6C, st0b__func_80106F6C, (StgRec *a), (a), a,0,0)
+FTG_D(FTG_ST0B_6F6C, st0b__Stg_spawn_lake_actor_forward_burst, (StgRec *a), (a), a,0,0)
 
 /* st05 hit/spin controller: exact production callee signatures. */
 FTG_D(FTG_ST05_25FBC, st05__func_80125FBC, (StgRec *a), (a), a,0,0)
@@ -2441,20 +2441,20 @@ s32 st17__func_80105A0C(StgRec *obj, s32 kind, void *base) {
         ? (s32)ft_hook_st17_init(FTG_ST17_5A0C, FTG_ARG(obj), kind, FTG_ARG(base))
         : __real_st17__func_80105A0C(obj, kind, base);
 }
-void __real_st17__func_80101990(StgRec *);
-void st17__func_80101990(StgRec *obj) {
+void __real_st17__St17_spawn_flyby_fx_set_18(StgRec *);
+void st17__St17_spawn_flyby_fx_set_18(StgRec *obj) {
     if (ft_hook_st17_init) ft_hook_st17_init(FTG_ST17_1990, FTG_ARG(obj), 0, 0);
-    else __real_st17__func_80101990(obj);
+    else __real_st17__St17_spawn_flyby_fx_set_18(obj);
 }
 
 FtGenHook *ft_hook_st06_func_8010C408;
 
 
-FtGenHook *ft_hook_st00_func_80112E80;
+FtGenHook *ft_hook_st00_St00_set_matrix_at_slot0_actor_midpoint;
 
 MATRIX *__real_MulMatrix0(MATRIX *, MATRIX *, MATRIX *);
 
-MATRIX *__wrap_MulMatrix0(MATRIX *a, MATRIX *b, MATRIX *c) { if (ft_hook_st00_func_80112E80) { ft_hook_st00_func_80112E80(FTG_MUL0, FTG_ARG(a), FTG_ARG(b), FTG_ARG(c)); return c; } return __real_MulMatrix0(a, b, c); }
+MATRIX *__wrap_MulMatrix0(MATRIX *a, MATRIX *b, MATRIX *c) { if (ft_hook_st00_St00_set_matrix_at_slot0_actor_midpoint) { ft_hook_st00_St00_set_matrix_at_slot0_actor_midpoint(FTG_MUL0, FTG_ARG(a), FTG_ARG(b), FTG_ARG(c)); return c; } return __real_MulMatrix0(a, b, c); }
 
 _Static_assert(FT_SAME_TYPE(__wrap_MulMatrix0, MulMatrix0), "MulMatrix0 wrapper type");
 
@@ -2500,7 +2500,7 @@ _Static_assert(FT_SAME_TYPE(st0b__func_8010CD90, func_8010CD90), "st0b step doub
 FTG_D(FTG_ST0B_B8D4, st0b__func_8010B8D4, (StgRec * a, s16 b), (a, b), a, b, 0)
 void func_8010B8D4(StgRec *, s16);
 _Static_assert(FT_SAME_TYPE(st0b__func_8010B8D4, func_8010B8D4), "st0b setup double type");
-/* st0b's Stg_update_multi_part_actor (C, called by func_801045F8 in its own translation unit: FUNCTEST_OVL_DOUBLES) */
+/* st0b's Stg_update_multi_part_actor (C, called by Stg_init_lake_multipart_actor in its own translation unit: FUNCTEST_OVL_DOUBLES) */
 FTG_D(FTG_ST0B_48FC, st0b__Stg_update_multi_part_actor, (StgRec * a), (a), a, 0, 0)
 void Stg_update_multi_part_actor(StgRec *);
 _Static_assert(FT_SAME_TYPE(st0b__Stg_update_multi_part_actor, Stg_update_multi_part_actor), "st0b component step double type");
@@ -2894,7 +2894,7 @@ FTG_D(FTG_ST0D_283C, st0d__func_8010283C, (void *a, StgInitA *b, s32 c), (a, b, 
 FTG_D(FTG_ST0D_2864, st0d__func_80102864, (void *a, StgInitB *b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST0D_3690, st0d__func_80103690, (void *a, StgInitA *b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST0D_36B8, st0d__func_801036B8, (void *a, StgInitA *b, s32 c), (a, b, c), a, b, c)
-FTG_D(FTG_ST09_7E54, st09__func_80107E54, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST09_7E54, st09__St09_three_mode_actor_run, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST0F_NEARSTEP, st0f__Stg_near_actor_step, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST0D_288C, st0d__func_8010288C, (u8 *a, void *b), (a, b), a, b, 0)
 FTG_D(FTG_ST0D_390C, st0d__Stg_step_scene_animation, (StgRec *a, s32 b, StgInitA *c), (a, b, c), a, b, c)
@@ -2931,8 +2931,8 @@ FTG_D(FTG_ST05_20348, st05__func_80120348, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST17_A364, st17__func_8010A364, (u8 *a, St19Ent *b, s32 c), (a, b, c), a, b, c)
 
 int ft_st17_timer_wrap;
-void __real_st17__func_8010B7A4(u8 *);
-void st17__func_8010B7A4(u8 *a) { if (ft_st17_timer_wrap && ft_gen_hook) ft_gen_hook(FTG_ST17_B7A4, FTG_ARG(a), 0, 0); else __real_st17__func_8010B7A4(a); }
+void __real_st17__St17_step_cursor_effect_group(u8 *);
+void st17__St17_step_cursor_effect_group(u8 *a) { if (ft_st17_timer_wrap && ft_gen_hook) ft_gen_hook(FTG_ST17_B7A4, FTG_ARG(a), 0, 0); else __real_st17__St17_step_cursor_effect_group(a); }
 void __real_func_8005D4E8(void);
 void __wrap_func_8005D4E8(void) { if (ft_st17_timer_wrap && ft_gen_hook) ft_gen_hook(FTG_5D4E8, 0, 0, 0); else __real_func_8005D4E8(); }
 
@@ -3063,10 +3063,10 @@ FTG_N(FTG_ST17_98B4, st17__func_801098B4, (u8 *a, s32 b), (a, b), a, b, 0)
 FTG_N(FTG_ST17_98D4, st17__func_801098D4, (u8 *a, s32 b), (a, b), a, b, 0)
 
 FtSt17Brightness *ft_hook_st17_brightness;
-void __real_st17__func_8010EBC0(StgRec *, u8 *, s32, s32);
-void st17__func_8010EBC0(StgRec *a, u8 *b, s32 c, s32 d) {
+void __real_st17__St17_set_point_brightness(StgRec *, u8 *, s32, s32);
+void st17__St17_set_point_brightness(StgRec *a, u8 *b, s32 c, s32 d) {
     if (ft_hook_st17_brightness) ft_hook_st17_brightness(a,b,c,d);
-    else __real_st17__func_8010EBC0(a,b,c,d);
+    else __real_st17__St17_set_point_brightness(a,b,c,d);
 }
 u8 *__real_st17__Stg_row_table_alloc(StgRec *, s8, u8 *);
 u8 *st17__Stg_row_table_alloc(StgRec *a, s8 b, u8 *c) {

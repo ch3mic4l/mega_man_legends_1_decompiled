@@ -25,14 +25,14 @@ s32 func_8002D404(u32, s32, s32, u32);
 extern u32 D_801078CC;
 extern s16 D_801078D0;
 
-void func_801019CC(StgRec *);
+void St18_init_object_and_set_y_neg_190(StgRec *);
 void func_80101B60(StgRec *);
 
 void func_80101644(StgRec *);
 void Stg_step_scheduled_animation(StgRec *);
 
 void Stg_init_vertex_schedule_and_brightness(StgRec *);
-void func_801010FC(StgRec *);
+void Stg_step_slot5_actor_and_brightness(StgRec *);
 
 void func_800322A8(u8 *, s32, s32);
 void func_8002F9C4(u8 *, u8 *);
@@ -173,7 +173,7 @@ void St18_init_type_0E_child_effect(StgRec *record) {
 /* Step of a rising stage object: in state 0 counts f0D up (state 1 at 0x10), turns f38.z by 128 and places f2C/f34 at the
  * parent's (f28) x/z plus (0, 0, f40 + 8000 * sin(f0D * 64)) turned by the heading f38.w; in state 1 counts f0D up (f08 + 1 at
  * 0x20); in both states lowers f30 by 2621440 (40 units of 16.16) through a double, as the original does. */
-void func_80100318(StgRec *r) {
+void Stg_step_rising_type_0E_effect(StgRec *r) {
     s32 rot[8]; /* a MATRIX written as words: identity, translation 0 */
     VECTOR v;
     VECTOR out;
@@ -270,8 +270,8 @@ void func_801005B0(StgRec *h) {
 }
 
 /* D_80102178[0], the first state of the emitter record (func_801006C0 runs D_80102178[f08] while f0C
- * is 0): loads the five-tick countdown f0D and moves on to func_801005E8. */
-void func_801005D0(StgRec *emitter) {
+ * is 0): loads the five-tick countdown f0D and moves on to St18_emit_type_0E_child_every_5_ticks. */
+void St18_begin_type_0E_emission(StgRec *emitter) {
     emitter->f0D = 5;
     emitter->f08 = emitter->f08 + 1;
 }
@@ -282,7 +282,7 @@ void func_801005D0(StgRec *emitter) {
  * type-0x0E child (func_80031618) that inherits the variant f03, links back through f28 and takes a
  * random +0x3E halfword and the emitter's f28 and +0x1E halfwords as its f40 and f30 (16.16). Reloads
  * the countdown even when the pool is full. */
-void func_801005E8(StgRec *emitter) {
+void St18_emit_type_0E_child_every_5_ticks(StgRec *emitter) {
     StgRec *child;
     u32 variant;
     u8 countdown; /* NEEDED (formlint): the countdown stays a byte; a u32 or s32 local changes 1 line of the zero test */
@@ -715,7 +715,7 @@ STATIC_ASSERT(STG_OFF(St18StatePair, state) == 0x0C, st18statepair_state);
  * the animation when f0D is zero. Frame-indexed tables update the linked
  * actor state; f0E/f0F pulse brightness when the display flag allows it.
  * The object identity is unknown, so its address name remains. */
-void func_801010FC(StgRec *rec) {
+void Stg_step_slot5_actor_and_brightness(StgRec *rec) {
     u32 brightened;
     u32 dimmed;
     s32 phase;
@@ -778,7 +778,7 @@ void func_801012D8(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         Stg_init_vertex_schedule_and_brightness((StgRec *)h);
     }
-    func_801010FC((StgRec *)h);
+    Stg_step_slot5_actor_and_brightness((StgRec *)h);
 }
 
 /* Clears D_801078D0, then calls func_8002D320(f88, 0x110010, func_8002D404(byte at the address
@@ -1006,7 +1006,7 @@ void func_80101988(ObjHdr *h) {
 
 /* Calls func_8002F9C4(rec, 0), sets f158 = 0x02000200, the word over f15C and f15E = 0x42100200
  * and f20 = 0xFE700000, calls func_800322A8(rec, 0, 0) and adds 1 to f08. */
-void func_801019CC(StgRec *r) {
+void St18_init_object_and_set_y_neg_190(StgRec *r) {
     func_8002F9C4((u8 *)r, 0);
     r->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
@@ -1073,7 +1073,7 @@ void func_80101B60(StgRec *rec) {
 /* An object-loop handler (D_80101DF0[10][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_80101BC4(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
-        func_801019CC((StgRec *)h);
+        St18_init_object_and_set_y_neg_190((StgRec *)h);
     }
     func_80101B60((StgRec *)h);
 }

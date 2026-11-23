@@ -159,7 +159,7 @@ void func_80100ECC(TitleCtl *c);
 /* Title controller state 5: sets up the 16 records of D_8011AE0C (each 0x14 bytes, a stored address per record from the table
  * at D_8011B377 for all but the first, colour 0x808080), colours the controller's three objects, makes the effect record the
  * controller keeps at 0x64 and points the callback record at D_8011B2E8. */
-void func_80100EFC(TitleCtl *c);
+void St00_init_title_scene_records(TitleCtl *c);
 void func_8010102C(TitleCtl *c);
 void func_801010C4(TitleCtl *c);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
@@ -1250,7 +1250,7 @@ void Stg_kind_actor_update(StgRec *rec) {
 }
 
 /* State 2 of the kind actor's table (slot 0 Stg_kind_actor_init): the release.
- * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void Stg_kind_actor_release(StgRec *rec) {
     func_80031824((u8 *)rec);
 }

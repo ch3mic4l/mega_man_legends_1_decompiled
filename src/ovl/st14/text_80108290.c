@@ -857,7 +857,7 @@ void Stg_actor_variant_step(u8 *record_bytes) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80109AEC(u8 *rec) {
     func_80031824(rec);
 }
@@ -2446,7 +2446,7 @@ void func_8010C584(StgRec *rec) {
 }
 
 /* State 2 of the actor's table (slot 0 Stg_actor_init, slot 1 its step): the release.
- * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void Stg_actor_release(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
@@ -2613,7 +2613,7 @@ void func_8010D890(StgPos *);
 /* Snapshot state 2 starts animation 4 and accelerates the actor downward
  * (positive Y through Offset_rotate_y). At y >= -1 it spawns effects at
  * model points 0, 1, 7 and 8, requests the pickup drop and releases the actor. */
-void func_8010C9CC(StgRec *actor) {
+void Stg_step_lake_group_actor_fall(StgRec *actor) {
     switch (actor->f0B) {
     case 0:
         actor->f44 = 0;

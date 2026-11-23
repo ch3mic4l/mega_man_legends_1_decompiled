@@ -22,7 +22,7 @@ extern s16 D_80098A72;
 /* Facing-dialogue mode holds the scene camera and turns the actor and
  * player toward each other. It opens message 0x35 when the turn and
  * camera are ready, then restores the camera and player after the message. */
-void func_80106810(u8 *header) {
+void Flutter_step_facing_dialogue(u8 *header) {
     StgRec *obj = (StgRec *)header;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 camera_pos[4];
@@ -90,7 +90,7 @@ void func_80106810(u8 *header) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80106A34(u8 *rec) {
     func_80031824(rec);
 }

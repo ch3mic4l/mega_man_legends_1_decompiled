@@ -111,7 +111,7 @@ void func_80101178(StgRec *arg0);
 void func_8005D7C0(void);
 extern u8 D_801155B4[];
 extern u8 D_801158BC[];
-void func_80101394(StgRec *arg0);
+void St0a_step_skippable_scene_after_cd_09(StgRec *arg0);
 void func_8002EE90(s32 a, s32 b);
 void func_80063F28(s32 arg0);
 void func_80053AA4(s32);
@@ -147,13 +147,13 @@ void func_80101DA8(ObjHdr *arg0);
 void Stg_actor_shadow_release(u8 *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_80102F58(StgRec *arg0, u8 *arg1, s16 *arg2);
+void St0a_set_woods_actor_anim_9_move_on_scene_5(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115948[];
 /* The state handlers of D_80115948 and D_80115960 take the record, a byte block (the handlers' owner_bytes[7]) and a halfword counter
  * array (the handlers' *counters and counters[1]), which their dispatchers pass on. */
 typedef void StgFn3(StgRec *, u8 *, s16 *);
 void St0a_step_woods_scene_actor_mode(StgRec *arg0, u8 *arg1, s16 *arg2);
-void func_80103098(StgRec *arg0, u8 *arg1, s16 *arg2);
+void St0a_set_woods_actor_anim_10_wait_scene_4(StgRec *arg0, u8 *arg1, s16 *arg2);
 void Stg_step_woods_actor_approach_and_turn(StgRec *arg0, u8 *arg1, s16 *arg2);
 typedef struct {
     u8 pad0[0x110];
@@ -284,7 +284,7 @@ typedef struct {
     u16 f484;       /* 0x484 */
 } StgRecF440;
 STATIC_ASSERT(sizeof(StgRecF440) == 0x486, stgrecf440_size);
-s32 func_8010E8A0(StgRecF440 *arg0);
+s32 St0a_woods_boss_update_turn_from_player(StgRecF440 *arg0);
 u8 *func_80031498(void);
 void func_80030150(s32 *, s16 *);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
@@ -299,7 +299,7 @@ void func_8002CA10(void *, s32, s32, s32);
 void func_80111788();
 void func_80111864(StgRec *);
 extern u32 D_801164EC[];
-void func_8011105C(ObjHdr *h);
+void St0a_woods_homing_object_obj_call(ObjHdr *h);
 void func_80111864(StgRec *arg0);
 typedef struct {
     u8 b[8];

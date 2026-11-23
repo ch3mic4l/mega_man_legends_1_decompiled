@@ -175,7 +175,7 @@ s32 func_8010D8A4(StgRec *);
  * once mask 0x08000000 of D_80098A58 is clear, Camera_move_end_scene_restore() and next mode. 4: when func_8003A13C() is 0
  * clears mask 0x40 of the player's byte +0xBD, ORs 2 into its f00 and returns to mode 1. Ends with
  * func_80051B68(record, 1, -1, 0). */
-void func_8010D680(StgRec *r, s32 spare) {
+void St06_step_talk_npc_message_48(StgRec *r, s32 spare) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 n;
 

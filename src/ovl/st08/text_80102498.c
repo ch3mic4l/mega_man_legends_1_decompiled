@@ -502,7 +502,7 @@ void Stg_near_actor_step(StgRec *actor) {
 }
 
 /* State 2 of the near-actor record (the table of Stg_near_actor_run): the release.
- * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void Stg_near_actor_release(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
@@ -2246,7 +2246,7 @@ extern s32 D_800C4C54[];
  * the wobble (f0D = 0x10). Then it registers a hit box at the position (func_800341BC, flag word as the out-flags), clears the
  * flag word and calls the two draw steps func_80032488 and func_8002C8CC. What the object is on screen was not seen, so no name.
  */
-void func_80106428(StgRec *obj) {
+void Stg_step_inward_slide(StgRec *obj) {
     StgPos hit_pos;
     u16 yaw; /* the halfword is computed into a narrow local first, then stored */
     u8 *flag_rec = (u8 *)obj + 0x348; /* PS1-layout: the flag/counter sub-record at 0x348, its flag word at +8 */

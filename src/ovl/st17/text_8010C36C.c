@@ -24,7 +24,7 @@ extern u8 D_80122060[];
 extern u8 D_80122074[];
 extern u8 D_80121AA8[];
 void func_800334C4(u8 *arg0);
-void func_8010B7A4(u8 *arg0);
+void St17_step_cursor_effect_group(u8 *arg0);
 void func_8010534C(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void func_8010526C(StgRec *);
@@ -90,7 +90,7 @@ void func_800322A8(u8 *, s32, s32);
 s32 func_80105A0C(StgRec *, s32, void *);
 extern u8 D_800C4C48[];
 extern SVECTOR D_8011BDC8[7];
-/* The scene record (D_800C4C48) as func_8010C36C uses it (PS1-layout, partial): SceneRec's counter word f10 and, at +0xA0, the
+/* The scene record (D_800C4C48) as St17_init_stage_actor_and_link uses it (PS1-layout, partial): SceneRec's counter word f10 and, at +0xA0, the
  * address of the record func_80105A0C makes for this object. */
 typedef struct {
     SceneRec head;
@@ -104,7 +104,7 @@ extern StgPos D_80122B08[7];
  * and keeps the record func_80105A0C makes in the scene word fA0 (mask 0x20 set in its f06); 3 sets f58; 4 steps f58 by mask 0x08
  * of the scene counter f10 and, at f10 == 0x5A, sets the f44..f50 speeds; 5 integrates them into pos. Then the 7 points D_80122B08
  * get pos plus D_8011BDC8 rotated by rot. The object kind is not known, so the name stays. */
-void func_8010C36C(ObjHdr *h) {
+void St17_init_stage_actor_and_link(ObjHdr *h) {
     StgRec *record = (StgRec *)h;
     MATRIX rot_matrix;
     SVECTOR rotated;
@@ -198,7 +198,7 @@ void func_8010C36C(ObjHdr *h) {
 extern u32 D_8011BE00[];
 
 /* Calls D_8011BE00[f03] with obj and the address obj + 0x3C0. */
-void func_8010C6A0(ObjHdr *h) {
+void St17_group_12_dispatch_f03_variant(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
     PS1_FN(StgFn2, D_8011BE00[obj->f03])(obj, (s32 *)((u8 *)obj + 0x3C0) /* PS1-layout */);
@@ -255,7 +255,7 @@ typedef struct {
 } StgBrightness12;
 PS1_LAYOUT(StgBrightness12, 0x1E0);
 
-void func_8010EBC0(StgRec *, u8 *, s32, s32);
+void St17_set_point_brightness(StgRec *, u8 *, s32, s32);
 extern u32 D_8011BE08[];
 
 /* The head of the record behind the sub_words argument, as these handlers use it (PS1-layout, partial): flags at 0x14, the random halfword refreshed every frame at 0x16, the step counter at 0x18. */
@@ -268,16 +268,16 @@ typedef struct {
 PS1_LAYOUT(StgSubWords, 0x1A);
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2 and fAD = fAC, stores rand() in the halfword at
- * sub_words + 0x16, calls func_8010EBC0(obj, sub_words, 0xC, 0x4210) and D_8011BE08[f08](obj, sub_words). Then
+ * sub_words + 0x16, calls St17_set_point_brightness(obj, sub_words, 0xC, 0x4210) and D_8011BE08[f08](obj, sub_words). Then
  * calls func_800322A8(obj, fAC, 0) when fAC differs from fAD, else func_80032488(obj), and
  * finally increments the halfword at sub_words + 0x142. */
-void func_8010C880(StgRec *obj, s32 *sub_words) {
+void St17_step_point_actor_state_and_clip(StgRec *obj, s32 *sub_words) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->fAD = *(u8 *)&obj->fAC;
     ((StgSubWords *)sub_words)->f16 = rand();
-    func_8010EBC0(obj, (u8 *)sub_words, 0xC, 0x4210);
+    St17_set_point_brightness(obj, (u8 *)sub_words, 0xC, 0x4210);
     PS1_FN(StgFn2, D_8011BE08[obj->f08])(obj, (s32 *)sub_words);
     if (*(u8 *)&obj->fAC != obj->fAD) {
         func_800322A8((u8 *)obj, *(u8 *)&obj->fAC, 0);
@@ -395,7 +395,7 @@ void St17_init_point_life_and_attachments(StgRec *actor, s32 *point_storage) {
     actor->fB0 = life;
     actor->fB2 = life;
     actor->f6E = life;
-    func_8010EBC0(actor, (u8 *)work, 0xC, 0x4210);
+    St17_set_point_brightness(actor, (u8 *)work, 0xC, 0x4210);
     for (slot = 0; slot < 0x10; slot++) {
         StgPos *point = &work->pts.pts[slot];
 
@@ -1213,7 +1213,7 @@ void St17_step_point_timers(ObjHdr *header, s32 *buffer) {
                         }
                     }
                     func_8001A050(0xA0, point);
-                    func_8010EBC0(actor, (u8 *)points, slot, 0x7FFF);
+                    St17_set_point_brightness(actor, (u8 *)points, slot, 0x7FFF);
                     break;
                 }
             } else {
@@ -1233,7 +1233,7 @@ void St17_step_point_timers(ObjHdr *header, s32 *buffer) {
         }
         *(u16 *)((u8 *)points + 0xB4) = *(u16 *)((u8 *)points + 0xA0); /* PS1-layout */
         func_8001A050(0xA0, (StgPos *)((u8 *)points + 0x70)); /* PS1-layout */
-        func_8010EBC0(actor, (u8 *)points, 0, 0x7FFF);
+        St17_set_point_brightness(actor, (u8 *)points, 0, 0x7FFF);
     }
     if (amount_for_1 != 0) {
         *(u16 *)((u8 *)points + 0xA2) -= amount_for_1; /* PS1-layout */
@@ -1246,7 +1246,7 @@ void St17_step_point_timers(ObjHdr *header, s32 *buffer) {
         }
         *(u16 *)((u8 *)points + 0xB6) = *(u16 *)((u8 *)points + 0xA2); /* PS1-layout */
         func_8001A050(0xA0, (StgPos *)((u8 *)points + 0x78)); /* PS1-layout */
-        func_8010EBC0(actor, (u8 *)points, 1, 0x7FFF);
+        St17_set_point_brightness(actor, (u8 *)points, 1, 0x7FFF);
     }
     if (amount_for_9 != 0) {
         if (points->f14 & 0x80) {
@@ -1257,7 +1257,7 @@ void St17_step_point_timers(ObjHdr *header, s32 *buffer) {
                 points->f141 |= 0x70;
                 points->f14 |= 0x100;
             }
-            func_8010EBC0(actor, (u8 *)points, 9, 0x7FFF);
+            St17_set_point_brightness(actor, (u8 *)points, 9, 0x7FFF);
             func_8001A050(0xA0, (StgPos *)((u8 *)points + 0x68)); /* PS1-layout */
         } else {
             func_8001A050(0x9B, point);
@@ -1624,7 +1624,7 @@ void St17_step_linked_effect_approach(StgRec *actor, StgFxHold *owner) {
  * the pad is b + 0x4210 for b = sub_bytes[0x1F] below 0x10, else 0x422F - b; every other pad is set to
  * brightness. Kind 9 sets all twelve pads to brightness. Any other kind sets only the pad of vectors[kind + 1]
  * to brightness. */
-void func_8010EBC0(StgRec *obj, u8 *sub_bytes, s32 kind_value, s32 brightness) {
+void St17_set_point_brightness(StgRec *obj, u8 *sub_bytes, s32 kind_value, s32 brightness) {
     s16 kind = kind_value; /* narrow: the asm sign-extends the parameter once (widening it changes 6 lines and shrinks the function from 276 to 268 bytes) */
     s16 i; /* narrow: the asm re-extends the loop counter each pass (widening it changes 51 lines and shrinks the function from 276 to 216 bytes) */
     s32 b;
@@ -1852,7 +1852,7 @@ void St17_spawn_mirrored_linked_effects(StgRec *actor, StgFxPair *pair) {
  * func_8002F9EC(rec, 0), sets f158 = 0x0C000C00, the word at +0x15C = 0xC00 and then f15E = 0x4210,
  * f78 = 0, calls func_800322A8(rec, 0, 0), does f08++ and returns. Otherwise it does, when f09 is
  * 1, pos.z -= 0x18 and fix.x = pos.x << 16, and in either case then calls func_80032488(rec). */
-void func_8010F23C(ObjHdr *h) {
+void St17_init_and_step_model_negative_z(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgMove *m = (StgMove *)obj;
 
@@ -1878,12 +1878,12 @@ void func_8010F23C(ObjHdr *h) {
 }
 
 extern u32 D_8011BED8[];
-void func_8010F600(StgRec *arg0, u8 *arg1);
+void St17_transform_18_model_points(StgRec *arg0, u8 *arg1);
 
 /* Per-frame step of a stage object (an outer ObjCall handler; the kind of object is not shown by the code): saves the previous
  * position, fixed-point position and rotation (pos2, fix2, rot2), runs the state handler D_8011BED8[f08] (with the block at
- * +0x400), then calls func_8010F600 for the object and that block. */
-void func_8010F35C(ObjHdr *h) {
+ * +0x400), then calls St17_transform_18_model_points for the object and that block. */
+void St17_step_state_and_transform_points(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     u8 *blk;
 
@@ -1892,7 +1892,7 @@ void func_8010F35C(ObjHdr *h) {
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     blk = (u8 *)obj + 0x400; /* PS1-layout */
     PS1_FN(StgFn2, D_8011BED8[obj->f08])(obj, (s32 *)blk);
-    func_8010F600(obj, blk);
+    St17_transform_18_model_points(obj, blk);
 }
 
 /* Init state handler (table D_8011BED8): ORs f00 with 2, calls func_8002F9EC(obj, 0), sets the scale (f158 0x0C000C00, z 0xC00),
@@ -1960,8 +1960,8 @@ extern u8 D_8011BEE8[];
  * record +0x54 and scales it by D_801003B0 with ScaleMatrix. Then for i = 0 to 0x11 it applies the
  * matrix (ApplyMatrixSV) to the SVECTOR at D_8011BEE8 + i * 8, stores the result at record_bytes + i * 8 +
  * 8 and adds the record's position (pos, +0x14) to its three halfwords. */
-/* FAKEMATCH(ps1-split, edited body): the identity matrix goes in as five word stores, the last over m[2][2] and the MATRIX padding at +0x12 through PS1_SET_MATRIX_PAD_WORD on the whole MATRIX (a store into MATRIX padding, refused 2026-11-10; R1, user 2026-11-19); functest st17_func_8010F600 */
-void func_8010F600(StgRec *obj, u8 *record_bytes) {
+/* FAKEMATCH(ps1-split, edited body): the identity matrix goes in as five word stores, the last over m[2][2] and the MATRIX padding at +0x12 through PS1_SET_MATRIX_PAD_WORD on the whole MATRIX (a store into MATRIX padding, refused 2026-11-10; R1, user 2026-11-19); functest st17_St17_transform_18_model_points */
+void St17_transform_18_model_points(StgRec *obj, u8 *record_bytes) {
     MATRIX matrix;
     StgPos32 scale;
     /* NEEDED (formlint plain variants): local i: s8 -> s32: 27 differing lines, size 292 -> 296 B.
@@ -2960,7 +2960,7 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", Stg_ring_rows_emit_fad
 extern u32 D_8011C1F8[];
 
 /* Calls the handler D_8011C1F8[f08] with the record and the address of the record plus 0xD0. */
-void func_80111A7C(ObjHdr *h) {
+void St17_run_kind_07_drift_state(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
     PS1_FN(StgFn2, D_8011C1F8[obj->f08])(obj, (s32 *)((u8 *)obj + 0xD0) /* PS1-layout */);
@@ -4637,7 +4637,7 @@ extern s8 D_800C1B11;
  * func_80053AA4(0) and Cd_enqueue_2(0, 1, 0); then func_80053A08(0, 0x10) and f09++. Case 1: when
  * D_80098A58 lacks the mask 0x08000000: calls func_8001A008(0x182, 0, 0) and func_8001B2F0(0x10),
  * sets the bytes D_800C1B10 = 0xA and D_800C1B11 = 0, f08 = 3, f09 = 0, state = 0, f0B = 0. */
-void func_80114F00(StgRec *obj) {
+void St17_show_message_10_then_play_sound_182(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (obj->f09) {
@@ -4668,7 +4668,7 @@ void func_80114F00(StgRec *obj) {
     }
 }
 
-/* Hands the record `rec` back to the 0x24-byte actor pool at D_800A2D08: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+/* Hands the record `rec` back to the 0x24-byte actor pool at D_800A2D08: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80115014(StgRec *rec) {
     func_800319F4((u8 *)rec);
 }

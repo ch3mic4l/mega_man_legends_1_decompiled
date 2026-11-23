@@ -39,7 +39,7 @@ extern u8 D_8011CE68[];
 extern u8 D_8011CEF0[];
 void func_80100330(void);
 extern s32 D_800989FC;
-void func_801005F4(void);
+void St09_entry_setup_set_flag_16(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
 extern u32 D_8011DD20[];
@@ -57,7 +57,7 @@ void func_80103A48(u8 *arg0);
 extern u8 D_8011DEA4[];
 s32 Stg_turn_pick_weighted(StgRec *arg0);
 void func_80105D20(StgRec *arg0);
-void func_801063A4(StgRec *arg0);
+void St09_hit_pause_4_frames(StgRec *arg0);
 u8 *func_80031618(void);
 s32 func_8004B414(u8 *rec);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
@@ -134,12 +134,12 @@ void func_801143B4(ObjHdr *h);
 void func_801149F0(StgRec *h);
 void func_80114A10(StgRec *arg0);
 extern u32 D_8011E304[];
-void func_80115898(ObjHdr *h);
+void St09_step_mode_handler(ObjHdr *h);
 extern u32 D_8011E310[];
 extern s32 D_8011E9B8[3]; /* the scale vector: x here, y = D_8011E9BC, z = D_8011E9C0 (each also stored through its own symbol) */
 extern s32 D_8011E9BC;
 extern s32 D_8011E9C0;
-void func_80115A0C(StgRec *arg0);
+void St09_update_pacing_object(StgRec *arg0);
 void func_80115BD0(StgRec *h);
 extern u32 D_8011E314[];
 void func_80115D78(ObjHdr *h);
@@ -876,7 +876,7 @@ void func_80118C3C(StgRec *r) {
     }
 }
 
-/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80118D98(StgRec *rec) {
     func_80031A4C((u8 *)rec);
 }

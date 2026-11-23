@@ -15,7 +15,7 @@ extern u8 D_80122060[];
 extern u8 D_80122074[];
 extern u8 D_80121AA8[];
 void func_800334C4(u8 *arg0);
-void func_8010B7A4(u8 *arg0);
+void St17_step_cursor_effect_group(u8 *arg0);
 void func_8010534C(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void func_8010526C(StgRec *);
@@ -435,7 +435,7 @@ extern u8 D_800C4C50;
 /* Initialize the object and select animation and f09 from scene byte D_800C4C50.
  * Reset its paired script cursor through func_8010A364 and advance f0D. The object kind is unknown. */
 /* FAKEMATCH(D7): the +0x4E0 cursor view is formed at entry and passed once to func_8010A364 after func_8002F9C4 and func_800322A8 (D7, refused 2026-10-26 / 11-02; R2 covers one call of a real member's own type, not a view) */
-void func_80109D18(StgRec *obj) {
+void St17_group_0B_init_scene_variant_actor(StgRec *obj) {
     St19Ent *cursor = (St19Ent *)((u8 *)obj + 0x4E0); /* PS1-layout */
 
     obj->f158 = 0x02000200;
@@ -1217,7 +1217,7 @@ void func_8001D854(u8 arg0);
 void func_8005D4E8(void);
 extern u8 D_80098788;
 
-/* Run func_8010B7A4 and count down the sub-record timer. Gate the
+/* Run St17_step_cursor_effect_group and count down the sub-record timer. Gate the
  * func_8001D854/func_8005D4E8 calls and eventual f08/f09 reset on D_80098788.
  * The object kind is not identified. */
 /* FAKEMATCH(D7): the f4E0 sub-record view is taken before func_8001D854 and func_8005D4E8 and its one field f02 read and written after them (D7, refused 2026-10-26 / 11-02; R2 covers exactly one call) */
@@ -1225,7 +1225,7 @@ void func_8010B458(StgRec *obj) {
     s16 timer;
     StgTabRec *sub;
 
-    func_8010B7A4((u8 *)obj);
+    St17_step_cursor_effect_group((u8 *)obj);
     sub = (StgTabRec *)obj->f4E0; /* PS1-layout */
     if ((obj->state == 0) && (D_80098788 == 0)) {
         func_8001D854(0x10);
@@ -1354,7 +1354,7 @@ u8 *func_80031618(void);
  * reloaded from D_8011BD48[rand & 7] and up to three records are made with func_80031618 (kind 5, f3 = 2, f0D = 2) with a position taken
  * from the point table by D_8011BD50[rand & 0xF], otherwise f04 is decremented. Then sets the position (f1C/f1E/f20) of the four records
  * whose addresses are held at +0x504.. from the point D_8011BCC8[i].point, with y lowered by D_8011BCC8[i].drop. */
-void func_8010B7A4(u8 *record_bytes) {
+void St17_step_cursor_effect_group(u8 *record_bytes) {
     StgRec *rec = (StgRec *)record_bytes;
     StgCursorFx *cursor = &((St17CursorRec *)rec)->cursor;
     StgPos pos; /* the picked point, lowered */
@@ -1555,11 +1555,11 @@ void St17_spawn_orbit_homing_shot(StgRec *actor) {
     }
 }
 
-/* Update the object through func_8010B7A4, then advance its animation.
+/* Update the object through St17_step_cursor_effect_group, then advance its animation.
  * The object kind is not identified. */
 void func_8010BEF0(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
-    func_8010B7A4(record_bytes);
+    St17_step_cursor_effect_group(record_bytes);
     func_80032488(record_bytes);
 }
 

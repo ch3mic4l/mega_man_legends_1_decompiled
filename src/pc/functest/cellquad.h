@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM placements, masks and expected words derived by hand from the asm. */
-/* Shared engine of the equivalence tests of the START screen's two cell draws, Start_bar_draw and func_80061C50 (src/main/game_8005ECE0.c, FUNCTIONAL, m7-userpath39): each makes two textured
+/* Shared engine of the equivalence tests of the START screen's two cell draws, Start_bar_draw and Start_buster_bar_draw (src/main/game_8005ECE0.c, FUNCTIONAL, m7-userpath39): each makes two textured
  * quads (and, in some cases, a sprite) from the scratchpad's packet pointer (word at scratchpad +0x70) and links the chain into the ordering table of the display buffer D_80098934 points at.
  * The tail is the same in both asm routines, in this order of access:
  *

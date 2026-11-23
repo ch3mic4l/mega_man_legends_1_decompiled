@@ -653,7 +653,7 @@ void St19_init_table_model(StgRec *rec) {
 extern u16 D_80118370[];
 
 /* When the low byte of D_80118370[f0C] is at most D_800C4C50: sets f08 = 2 and ORs 6 into f00. */
-void func_8010FFB0(StgRec *r) {
+void St19_table_model_wait_scene_key_then_step_2(StgRec *r) {
     if ((u8)D_80118370[r->f0C] <= D_800C4C50) {
         r->f08 = 2;
         r->f00 = r->f00 | 6;
@@ -663,7 +663,7 @@ void func_8010FFB0(StgRec *r) {
 extern u8 D_80118371[];
 
 /* Calls func_80031988(record) when D_800C4C50 equals D_80118371[f0C * 2]. */
-void func_8010FFF8(StgRec *r) {
+void St19_table_model_release_at_scene_key(StgRec *r) {
     if (D_800C4C50 == D_80118371[r->f0C * 2]) {
         func_80031988((u8 *)r);
     }
@@ -673,7 +673,7 @@ extern u32 D_801184A0[];
 extern u32 D_801184A8[];
 
 /* Calls the function at index f08 of D_801184A0 when f0D is 0, otherwise of D_801184A8, with the record. */
-void func_80110040(ObjHdr *h) {
+void St19_step_kind_03_emitter_or_particle(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
         PS1_FN(StgFn, D_801184A0[((StgRec *)h)->f08])((StgRec *)h);
     } else {
@@ -805,7 +805,7 @@ extern u32 D_80118DA8[];
  * D_80098A72 is 0, Cd_enqueue_4_id(0x20000019), f05 += 1. 3: when func_8001D878() is nonzero: func_8001F1DC(), D_800BC7F0 and fA4 set to the
  * addresses of D_801185BC and D_80118DA8, f05, f06, f07 cleared, state &= 3, f04 += 1. After the switch in every case: state |= 1 when
  * func_8001DE84() is nonzero, then func_8001EC0C() and func_8001F070(). */
-void func_801103DC(StgRec *r) {
+void St19_start_cd_scene(StgRec *r) {
     u8 *player = D_800B51B0;
 
     switch (r->f05) {

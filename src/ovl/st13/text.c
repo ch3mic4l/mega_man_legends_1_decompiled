@@ -258,16 +258,16 @@ void St13_start_entry_script_and_clear_scene_flags(TitleCtl *controller) {
     }
 }
 
-void func_801009C8(void);
+void St13_step_flag_23A_23B_phase_and_spawn_records(void);
 u8 *func_8001EB98(u8 *);
 extern u8 D_8011738C[];
 
-/* When the byte at +4 is 0 and flag 0x238 is set: if flag 0x239 is set, func_801009C8(); otherwise sets flag 0x239
+/* When the byte at +4 is 0 and flag 0x238 is set: if flag 0x239 is set, St13_step_flag_23A_23B_phase_and_spawn_records(); otherwise sets flag 0x239
  * (func_8001DA8C) and calls func_8001EB98(D_8011738C). In every case then sets flag 0x1FF and returns 0. */
 s32 func_801008A8(TitleCtl *h) {
     if ((((StgRec *)h)->f04 == 0) && (Sce_flag_test(0x238) != 0)) {
         if (Sce_flag_test(0x239) != 0) {
-            func_801009C8();
+            St13_step_flag_23A_23B_phase_and_spawn_records();
         } else {
             func_8001DA8C(0x239);
             func_8001EB98(D_8011738C);
@@ -278,11 +278,11 @@ s32 func_801008A8(TitleCtl *h) {
 }
 
 
-/* When the byte at +4 is 0 and flag 0x239 is set, calls func_801009C8(). In every case then sets flag 0x1FF
+/* When the byte at +4 is 0 and flag 0x239 is set, calls St13_step_flag_23A_23B_phase_and_spawn_records(). In every case then sets flag 0x1FF
  * (func_8001DA8C) and returns 0. */
 s32 func_80100920(TitleCtl *h) {
     if ((((StgRec *)h)->f04 == 0) && (Sce_flag_test(0x239) != 0)) {
-        func_801009C8();
+        St13_step_flag_23A_23B_phase_and_spawn_records();
     }
     func_8001DA8C(0x1FF);
     return 0;
@@ -316,7 +316,7 @@ extern u8 D_801174FC[];
  * 0x23B: func_8001DA8C, func_8001DCD0 (sel 0); func_8001DCD0, func_8001DA8C (sel 1); func_8001DA8C on both (sel 2).
  * sel 3 does nothing. Then reads the count byte D_801174FC[sel] (when D_800C1B61[0] is 0xD, base 9) or
  * D_801174F8[sel] (base 1) and calls func_8001EB98(D_8011738C + (base + i) * 0x14) for i = 0 up to that count. */
-void func_801009C8(void) {
+void St13_step_flag_23A_23B_phase_and_spawn_records(void) {
     s32 hi;
     s32 sel;
     u8 *cnt;
@@ -1004,7 +1004,7 @@ void func_80101C94(StgRec *r) {
     r->state = 0;
 }
 
-/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of func_8003187C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of func_8003187C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80101D1C(StgRec *rec) {
     func_8003187C((u8 *)rec);
 }
@@ -1837,7 +1837,7 @@ void Stg_enemy_shot_fly_kind2(StgRec *rec) {
     rec->f9C = 0;
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later.
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later.
  * Slot 4 of the enemy shot's state table (by f08) D_80117590. */
 void Stg_enemy_shot_release(StgRec *rec) {
     func_800318D8((u8 *)rec);
@@ -2360,7 +2360,7 @@ void func_801044F8(StgRec *r) {
     r->f46 = (u16)r->f46 + r->f4E;
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_801045F8(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }

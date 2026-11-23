@@ -12,7 +12,7 @@ extern u8 D_80122060[];
 extern u8 D_80122074[];
 extern u8 D_80121AA8[];
 void func_800334C4(u8 *arg0);
-void func_8010B7A4(u8 *arg0);
+void St17_step_cursor_effect_group(u8 *arg0);
 void func_8010534C(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void func_8010526C(StgRec *);
@@ -130,7 +130,7 @@ void func_80102FD8(ObjHdr *hdr) {
 }
 
 /* f158 = 0x02000200, the word at f15C = 0x42100200, f00 |= 2, func_8002F9C4(rec, 0), func_800322A8(rec, 1, 0), f09 += 1. */
-void func_80103014(StgRec *rec) {
+void St17_init_timed_model_animation(StgRec *rec) {
     rec->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f00 = rec->f00 | 2;
@@ -316,7 +316,7 @@ void St17_init_model_actor_work(StgRec *actor, s32 *state_words) {
     actor->fB2 = scaled_value;
 }
 
-void func_8010483C(StgRec *, u8 *);
+void St17_apply_hit_damage_and_flash(StgRec *, u8 *);
 extern u32 D_8011B03C[];
 
 /* Selects the actor's clip from the work flags, then runs its current
@@ -327,7 +327,7 @@ void St17_step_model_actor_flags_and_phase(StgRec *actor, s32 *work_words) {
     u32 idle_flags; /* a separate local for case 0: one shared local takes v1 instead of a0 in case 1 */
 
     if (work->f04 & 2) {
-        func_8010483C(actor, (u8 *)work);
+        St17_apply_hit_damage_and_flash(actor, (u8 *)work);
     }
     switch ((u8)actor->fAC) {
     case 0:
@@ -395,7 +395,7 @@ void func_801036B4(StgRec *obj, s32 *link_words) {
 }
 
 s32 func_8003648C(void *arg0, u8 *arg1);
-void func_80104900(void *, void *);
+void St17_spawn_air_battle_part_effect_pair(void *, void *);
 extern u32 D_8011B044[];
 
 /* Steps the air-battle part through D_8011B044. While work +0x4 has mask
@@ -408,7 +408,7 @@ void St17_step_air_battle_part(StgRec *part, s32 *work_words) {
     }
     if (((Stg17Sub308 *)work_words)->f04 & 8) {
         if (!(((Stg17Sub308 *)work_words)->f0A & 3)) {
-            func_80104900(part, work_words);
+            St17_spawn_air_battle_part_effect_pair(part, work_words);
         }
         ((Stg17Sub308 *)work_words)->f0A++;
         return;
