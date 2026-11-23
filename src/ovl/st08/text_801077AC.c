@@ -237,8 +237,8 @@ void func_80107008(u8 *arg0, u8 arg1);
 void func_80107028(u8 *arg0, u8 arg1);
 extern u32 D_80113AE0[];
 void Stg_npc_rise_away_run(StgRec *arg0);
-void func_80107620(StgRec *);
-void func_80107560(StgRec *arg0);
+void St08_init_fade_message_actor(StgRec *);
+void St08_step_actor_motion_with_fade_message(StgRec *arg0);
 extern u32 D_80113AF8[];
 typedef void StgFnPA(StgRec *, u32);
 void func_80032488(void *);
@@ -256,7 +256,7 @@ extern u8 D_800BC730[]; /* an object record (PS1-layout) */
  * each other with func_80031BEC until both turns are 0 (func_80053A08(0, 0x2A)). 5: moves 0x28 frames with func_8002FEA4(0x80). 6 and 7
  * wait for D_80098A58 mask 0x08000000 (bit 27) clear; 7 sets D_800A395C = 1, f0C = 0x2C, zeroes f04, f08, f09, state, f0B, f0D..f0F and
  * calls func_8001DA8C(0x234), func_8001E390(0x2E9). unused is never read. */
-void func_801077AC(StgRec *r, u32 unused) {
+void Stg_step_actor_introduction(StgRec *r, u32 unused) {
     u8 *obj = D_800BC730; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn_r;

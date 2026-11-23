@@ -236,8 +236,8 @@ void func_80107008(u8 *arg0, u8 arg1);
 void func_80107028(u8 *arg0, u8 arg1);
 extern u32 D_80113AE0[];
 void Stg_npc_rise_away_run(StgRec *arg0);
-void func_80107620(StgRec *);
-void func_80107560(StgRec *arg0);
+void St08_init_fade_message_actor(StgRec *);
+void St08_step_actor_motion_with_fade_message(StgRec *arg0);
 extern u32 D_80113AF8[];
 typedef void StgFnPA(StgRec *, u32);
 void func_80032488(void *);
@@ -761,7 +761,7 @@ void Stg_react_with_periodic_effect(StgRec *rec) {
  * -0x50 (if it was negative) or 0x50, f48 = 0, f46 = -0x3C and f08++; otherwise calls
  * func_8010BD3C(rec). Always ends with Stg_fx_matrix_build(rec, 0x200) and func_8002C8CC(rec, 0x28,
  * 0x200, 0). */
-void func_8010C0E4(StgRec *r) {
+void St08_step_struck_object_flight(StgRec *r) {
     StgMove *m = (StgMove *)r;
     s32 id;
 
@@ -2789,7 +2789,7 @@ void Stg_step_parent_ground_effect(StgFx *fx) {
 void func_8002F9C4(u8 *, u8 *);
 
 /* When SCENE_STATE_BYTE is 0xB, this record is freed with func_80031A4C. Otherwise, only when f08 is 0: f00 |= 6, func_8002F9C4(rec, rec + 3), f40 = 0x808080, RotMatrixYXZ with a zero rotation into +0x18, ScaleMatrix by (0x200, 0x200, 0x200), f38 = (0, -1, 0x200), f08++. */
-void func_8010FFB0(StgFx *h) {
+void St08_init_static_model_once(StgFx *h) {
     StgRec *obj = (StgRec *)h;
     VECTOR scale;
     SVECTOR rot;

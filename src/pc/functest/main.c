@@ -996,7 +996,7 @@ static const struct {
     {"st0c_Stg_near_actor_init", functest_st0c_Stg_near_actor_init},
 
     {"st1b_func_80106A54", functest_st1b_func_80106A54},
-    {"st08_func_80107620", functest_st08_func_80107620},
+    {"st08_St08_init_fade_message_actor", functest_st08_St08_init_fade_message_actor},
     {"st13_Stg_actor4e0_wait_for_flag", functest_st13_Stg_actor4e0_wait_for_flag},
 
     {"st15_func_80101C40", functest_st15_func_80101C40},

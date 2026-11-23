@@ -2813,16 +2813,16 @@ void func_80107470(ObjHdr *h) {
     ((StgRec *)h)->state++;
 }
 
-void func_80107620(StgRec *);
+void St08_init_fade_message_actor(StgRec *);
 extern s16 D_80098A72;
 
-/* Per frame: a switch on f09. Case 0 calls func_80107620 and f09++. Case 1 when D_80098A72 is 0:
+/* Per frame: a switch on f09. Case 0 calls St08_init_fade_message_actor and f09++. Case 1 when D_80098A72 is 0:
  * func_80053A08(0, 3) and f09++; then falls through to case 2, which calls func_8002FEA4(rec,
  * 0x90, 0, 0). */
-void func_80107560(StgRec *r) {
+void St08_step_actor_motion_with_fade_message(StgRec *r) {
     switch (r->f09) {
     case 0:
-        func_80107620(r);
+        St08_init_fade_message_actor(r);
         r->f09 = r->f09 + 1;
         return;
     case 1:
@@ -2841,7 +2841,7 @@ void func_80107560(StgRec *r) {
  * sets f158 and the word at +0x15C to 0x02000200 and 0x200, f15E = 0x4210, f78 = 0. Sets pos.y
  * and f20 (<< 16) from func_80048E6C(rec), clears f6E, fB0 and fB2, calls func_800322A8(rec, 2,
  * 0) and sets state = 0. */
-void func_80107620(StgRec *r) {
+void St08_init_fade_message_actor(StgRec *r) {
     s32 y;
 
     r->f54 = 0;
