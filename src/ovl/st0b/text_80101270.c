@@ -970,7 +970,7 @@ extern s32 D_800C4C58;
 /* When state is 0, calls func_800322A8(rec, 8, 0) and func_80102D90(rec, tab, 3) (tab is the block
  * at +0x4E0) and increments state. Then, when D_800C4C58 is 0x1E, calls func_80102D90(rec, tab,
  * 0). */
-void func_80102AA8(StgRec *rec) {
+void St0b_step_animation_8_script_rows_3_0(StgRec *rec) {
     StgTabRec *tab;
 
     tab = (StgTabRec *)rec->f4E0;
@@ -1172,7 +1172,7 @@ void St0b_step_animation_1_script_rows_1_0(StgRec *rec) {
 /* Sets the scale (f158 = 0x02000200, scale z 0x200) and the colour 0x4210, sets mask 0x02 of f00, calls
  * func_8002F9C4(rec, NULL), func_800322A8(rec, 2, 0) and func_801033C8(rec, rec + 0x4E0, 0xB),
  * then sets f09 to 3, state to 0 and increments f0D. */
-void func_801030BC(StgRec *rec) {
+void St0b_start_mode_3_anim_2_script_row_B(StgRec *rec) {
     rec->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f00 |= 2;
@@ -3025,7 +3025,7 @@ void St0b_on_part_1_destroyed(StgRec *rec) {
 /* Fills an effect from func_80031618 when non-NULL (kind 5, f2 0x80, f3 0x42, f0C 1, f0D 2, f38
  * copied from the position triple at +0x1B0). In every case sets the signed bytes at +0x10F and
  * +0x113 to -1 and increments f0D. */
-void func_801068C8(StgRec *rec) {
+void St0b_spawn_effect_and_advance(StgRec *rec) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -3045,7 +3045,7 @@ void func_801068C8(StgRec *rec) {
 /* Fills an effect from func_80031618 when non-NULL (kind 5, f2 0x80, f3 0x42, f0C 1, f0D 2, f38
  * copied from the position triple at +0x1C0). In every case sets the signed byte at +0x11B to -1
  * and increments f0D. */
-void func_80106958(StgRec *rec) {
+void St0b_spawn_burst_at_sub_point(StgRec *rec) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -3064,7 +3064,7 @@ void func_80106958(StgRec *rec) {
 /* Fills an effect from func_80031618 when non-NULL (kind 5, f2 0x80, f3 0x42, f0C 1, f0D 2, f38
  * copied from the position triple at +0x1B8). In every case sets the signed byte at +0x117 to -1
  * and increments f0D. */
-void func_801069E4(StgRec *rec) {
+void St0b_on_part_4_destroyed(StgRec *rec) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
