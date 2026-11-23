@@ -655,7 +655,7 @@ extern FtObsPre *ft_obs_pre;
 extern FtObsPost *ft_obs_post;
 extern int ft_skip_Actor_anim_request; /* nonzero: Actor_anim_request runs only the observers (Actor_turn_heading's and func_8003D6DC's tests) */
 extern int ft_skip_func_80042044; /* nonzero: func_80042044 runs only the observers (func_8003D6DC's test) */
-/* Actor_turn_accel (src/main/game_8003BE40.c): when set, func_80042094's test replaces it by this function (the call's arguments in, the scripted result out); NULL in every other test */
+/* Actor_turn_accel (src/main/game_8003BE40.c): when set, Actor_aim_turn_step's test replaces it by this function (the call's arguments in, the scripted result out); NULL in every other test */
 typedef s32 FtStep(u8 *rec, s32 a1, s32 a2, s32 a3);
 extern FtStep *ft_hook_Actor_turn_accel;
 

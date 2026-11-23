@@ -1068,3 +1068,4 @@ Start_buster_bar_draw = 0x80061C50; // type:func
 Start_reset_player_if_changed = 0x80060DB8; // type:func
 Camera_build_eye = 0x8001E550; // type:func
 Pool_reset_actor_pools = 0x8002E7A8; // type:func
+Actor_aim_turn_step = 0x80042094; // type:func

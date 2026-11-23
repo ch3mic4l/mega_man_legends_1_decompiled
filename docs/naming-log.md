@@ -9594,3 +9594,5 @@ functest, `tools/pc/configure_pc.py` and symbol row; historical claim rows and h
   (proposal pass m7-fnname5 r1).
 - `src/main/game_8001DDE4.c`: `func_8001E550` -> `Camera_build_eye` (proposal pass m7-fnname5 r1).
 - `src/main/game_8002D004.c`: `func_8002E7A8` -> `Pool_reset_actor_pools` (proposal pass m7-fnname5 r1).
+- `src/main/game_8003BE40.c`: `func_80042094` -> `Actor_aim_turn_step` (proposal pass m7-fnname5 r1, first proposed by m7-namesmain1 r1;
+  the comment drops its "Proposed name" sentence).
