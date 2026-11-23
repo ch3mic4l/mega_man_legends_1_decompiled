@@ -11154,3 +11154,7 @@ function symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): eac
   formlint-clean BASE after m7-stgapply22fix r1's revert); the local `kind` (f09, the phase) is `phase`.
 - `Stg_texture_spawn_set` (st02 80106108, st17 8011475C, st1e 80103760; 248 B; the m7-stgpair7 r1 proposal, which
   superseded the st1e log proposal `Stg_spawn_node_animators`; the older rows now say applied / superseded).
+- The tile-script object (st03 `text_80111524.c`, st13 `text_80111B50.c` / `text_8011417C.c`, st1b `text_8010A528.c`; four
+  3-copy families, the m7-stgpair10 r1 proposals): `Stg_tile_script_init` (801137E4, 80114088, 8010B8E8; 176 B),
+  `Stg_tile_event_post_request` (80113C50, 801144F4, 8010BD54; 168 B), `Stg_tile_event_choices_done` (80113CF8, 8011459C,
+  8010BDFC; 132 B), `Stg_tile_script_wait_flag_60D` (80113894, 80114138, 8010B998; 68 B). Their comments were already there.

@@ -619,7 +619,7 @@ void Stg_variant_state_dispatch(ObjHdr *h) {
 }
 
 /* f20 = func_8003AC24(D_80113BF0[f03]). If f20 == 0: func_800319F4(rec), return. f0C = 0 if f03 == 0, 3 if f03 == 2, else 1. f0D = 0; f0E = the byte at the address in D_80113CAC[f0C]; f08++. */
-void func_8010B8E8(StgRec *obj) {
+void Stg_tile_script_init(StgRec *obj) {
     s32 result;
     u8 *p;
 
@@ -643,7 +643,7 @@ void func_8010B8E8(StgRec *obj) {
 }
 
 /* If Sce_flag_test(0x60D) != 0: f09 = 0, f08++. */
-void func_8010B998(StgRec *obj) {
+void Stg_tile_script_wait_flag_60D(StgRec *obj) {
     if (Sce_flag_test(0x60DU) != 0) {
         obj->f09 = 0;
         obj->f08 = obj->f08 + 1;
@@ -654,9 +654,9 @@ INCLUDE_RODATA("asm/us/ovl/st1b/nonmatchings/text_8010A528", D_801001D8);
 
 void func_80042314(u8 *);
 void Stg_tile_script_step(StgRec *arg0);
-void func_8010BD54(void);
+void Stg_tile_event_post_request(void);
 
-/* pl = the player work (D_800B51B0). Switch on f09. 0: if func_80042238(pl) != 0: pl kind = 3, pl f09 = 0, pl f448 = 0x30, the word at +0x0C of pl = 0, f09++. 1 and 4: Stg_tile_script_step(obj); if f0D == 4: f09++. 2: func_8010BD54(), f09++. 3: if D_80098A58 mask 0x08000000 is clear: f0C = 2, f0D = 0, f0E = the byte at the address in D_80113CAC[2], f09++. 5: func_80042314(pl); pl f00 |= 2; func_8001DCD0(0x60D); f0C = 1, f0D = 0, f0E = the byte at the address in D_80113CAC[1]; f08 = 1. */
+/* pl = the player work (D_800B51B0). Switch on f09. 0: if func_80042238(pl) != 0: pl kind = 3, pl f09 = 0, pl f448 = 0x30, the word at +0x0C of pl = 0, f09++. 1 and 4: Stg_tile_script_step(obj); if f0D == 4: f09++. 2: Stg_tile_event_post_request(), f09++. 3: if D_80098A58 mask 0x08000000 is clear: f0C = 2, f0D = 0, f0E = the byte at the address in D_80113CAC[2], f09++. 5: func_80042314(pl); pl f00 |= 2; func_8001DCD0(0x60D); f0C = 1, f0D = 0, f0E = the byte at the address in D_80113CAC[1]; f08 = 1. */
 void func_8010B9DC(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -671,7 +671,7 @@ void func_8010B9DC(StgRec *obj) {
         }
         return;
     case 2:
-        func_8010BD54();
+        Stg_tile_event_post_request();
         obj->f09 += 1;
         return;
     case 3:
@@ -740,10 +740,10 @@ void Stg_tile_script_step(StgRec *rec) {
     }
 }
 
-/* If func_8010BDFC() & 0xFF: if Sce_flag_test(0x235) == 0: func_80063BC8(0, 2, 0, 1); func_8001DA8C(0x7E5), (0x7E6), (0x7E7), (0x235), (0x212); D_800C1B88 = 0; else func_80063BC8(0, 2, 0, 2). Else func_80063BC8(0, 2, 0, 0x22). */
-void func_8010BD54(void) {
+/* If Stg_tile_event_choices_done() & 0xFF: if Sce_flag_test(0x235) == 0: func_80063BC8(0, 2, 0, 1); func_8001DA8C(0x7E5), (0x7E6), (0x7E7), (0x235), (0x212); D_800C1B88 = 0; else func_80063BC8(0, 2, 0, 2). Else func_80063BC8(0, 2, 0, 0x22). */
+void Stg_tile_event_post_request(void) {
     /* `& 0xFF` kept: without it 4 differing lines (168 -> 164 B) (formlint) */
-    if (func_8010BDFC() & 0xFF) {
+    if (Stg_tile_event_choices_done() & 0xFF) {
         if (Sce_flag_test(0x235U) == 0) {
             func_80063BC8(0, 2, 0, 1);
             func_8001DA8C(0x7E5U);
@@ -761,7 +761,7 @@ void func_8010BD54(void) {
 }
 
 /* Returns 0 if Game_stage[0] == STAGE_CLOZER_RUINS, if Sce_flag_test(0x214) != 0, if Sce_flag_test(0x52) == 0, if Sce_flag_test(0x522) == 0, or if Stage_choice_get_for_stage(6, 0xFC) != 3. Otherwise returns Stage_choice_get_for_stage(6, 0x120) == 3. */
-s32 func_8010BDFC(void) {
+s32 Stg_tile_event_choices_done(void) {
     if (Game_stage[0] == STAGE_CLOZER_RUINS) {
         goto ret_zero;
     }
