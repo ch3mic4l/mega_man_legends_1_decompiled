@@ -8,7 +8,7 @@
  *     E = the halfword D_801EE018 (sign-extended); D_801DC240 = A, D_801DC244 = B, D_801DC248 = C, D_801DC24C = D, D_801DC254 = E, Support_step = S' + 1.
  *   - 1 and 10: the halfword D_801DC212 is loaded unsigned, 1 is subtracted, it is stored back (halfword); if the stored halfword is 0 the byte Support_step (read AFTER the store) counts up;
  *     then Support_interpolate_view is called.
- *   - 2: Moji_start_slot_message(0, 0x801E4000, 0x8F); then the byte Support_step (read AFTER the call) counts up.
+ *   - 2: func_8005382C(0, 0x801E4000, 0x8F); then the byte Support_step (read AFTER the call) counts up.
  *   - 3: when the word D_80098A58 is not negative, Support_step = 4 if its low byte is 1, 9 if the low byte is 3, else 2.
  *   - 4: Support_data_save_step().
  *   - 9: the quad copy as in step 0; the reads A = D_801DC224, B = D_801DC228; D_801DC24C = 0x40, D_801DC250 = -0x96, D_801DC25C = 0x180, D_801DC264 = 0x80, D_801DC212 = 0x10; the reads

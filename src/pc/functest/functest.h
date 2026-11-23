@@ -530,7 +530,7 @@ void functest_st00_Stg_interactive_object_state(void);
 void functest_st00_Stg_bounce_update(void);
 void functest_st00_Stg_take_hit_stagger_or_defeat(void);
 void functest_st00_func_80102C9C(void);
-void functest_Moji_start_slot_message(void);
+void functest_func_8005382C(void);
 void functest_Card_choose_card(void);
 void functest_Card_load_slots(void);
 void functest_Save_image_seal(void);

@@ -233,7 +233,7 @@ void Stg_interactive_object_talk(StgRec *rec) {
         rec->f09 = rec->f09 + 1;
         break;
     case 3:
-        Moji_start_slot_message(4, D_8008CE74, -1);
+        func_8005382C(4, D_8008CE74, -1);
         func_800322A8((u8 *)rec, 1, 0);
         func_8001A050(0x103, &rec->pos);
         rec->f09 = rec->f09 + 1;

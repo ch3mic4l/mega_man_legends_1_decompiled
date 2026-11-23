@@ -485,7 +485,7 @@ static const struct {
     {"st00_Stg_bounce_update", functest_st00_Stg_bounce_update},
     {"st00_Stg_take_hit_stagger_or_defeat", functest_st00_Stg_take_hit_stagger_or_defeat},
     {"st00_func_80102C9C", functest_st00_func_80102C9C},
-    {"Moji_start_slot_message", functest_Moji_start_slot_message},
+    {"func_8005382C", functest_func_8005382C},
     {"Card_choose_card", functest_Card_choose_card},
     {"Card_load_slots", functest_Card_load_slots},
     {"Save_image_seal", functest_Save_image_seal},

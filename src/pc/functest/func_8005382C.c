@@ -1,9 +1,9 @@
-/* Equivalence test of the FUNCTIONAL `Moji_start_slot_message` (src/main/game_800485E4.c): starts a message in one of the five text slots (the 0xC4-byte records at
+/* Equivalence test of the FUNCTIONAL `func_8005382C` (src/main/game_800485E4.c): starts a message in one of the five text slots (the 0xC4-byte records at
  * Moji_work). Group C of the card design (the card screens start their texts with it), first entered on the title's Continue. Its callee Cd_enqueue_2 is C
  * and MATCHING, so it runs for real (it appends a kind-2 record {2, file, arg8, argC} at the tail word D_800989A4 and moves the tail on by 0x10; with arg8 = 1
  * it first removes the queued kind-2/arg8-1 records past the first: the queue of a case holds none, so the scan finds only the record of an earlier call of
  * the same function, and two calls in a row leave one record).
- * The expectation comes from the original asm, read instruction by instruction (Moji_start_slot_message.s of the matching build's split), slot s, text t, entry n:
+ * The expectation comes from the original asm, read instruction by instruction (func_8005382C.s of the matching build's split), slot s, text t, entry n:
  *
  *   - D_80098A58 (lw, gp) is ANDed with 0x400000 and D_80098824 is loaded: either nonzero returns 0 with nothing else touched;
  *   - the record is R = Moji_work + s*0xC4 (s*3 << 4, + s, << 2); if the word at R has 0x40000 Cd_enqueue_2(0, 1, 0) runs; then for s != 4 the word at
@@ -373,7 +373,7 @@ static void run_case(s32 slot, u32 text, s32 entry, u32 flags98, u32 w824, u32 r
         memcpy(ps1ram + W[w].lo, before[w], W[w].len);
         memcpy(shadow + W[w].lo, want_c[w], W[w].len);
     }
-    rr = Moji_start_slot_message(slot, text, entry);
+    rr = func_8005382C(slot, text, entry);
     ncalls++;
     /* all of ps1ram: the pre-image outside the windows, the construction inside; the first differing byte names a collateral store */
     if (memcmp(ps1ram, shadow, PS1_RAM_SIZE) != 0) {
@@ -382,7 +382,7 @@ static void run_case(s32 slot, u32 text, s32 entry, u32 flags98, u32 w824, u32 r
         while (ps1ram[d] == shadow[d]) {
             d++;
         }
-        fprintf(stderr, "Moji_start_slot_message: slot %d entry 0x%X: ps1ram differs from the expected image at offset 0x%X\n", slot, (u32)entry, d);
+        fprintf(stderr, "func_8005382C: slot %d entry 0x%X: ps1ram differs from the expected image at offset 0x%X\n", slot, (u32)entry, d);
         ok = 0;
     }
     /* the control: one stray store outside every window must show in that comparison (checked on every case) */
@@ -428,7 +428,7 @@ static void run_case(s32 slot, u32 text, s32 entry, u32 flags98, u32 w824, u32 r
         }
     }
     if (!ok) {
-        fprintf(stderr, "Moji_start_slot_message: slot %d entry 0x%X flags 0x%08X: result or memory differs\n", slot, (u32)entry, flags98);
+        fprintf(stderr, "func_8005382C: slot %d entry 0x%X flags 0x%08X: result or memory differs\n", slot, (u32)entry, flags98);
     }
     FT_CHECK(ok);
 }
@@ -497,9 +497,9 @@ static void literal_rows(void) {
         ri_set32(REC4, 0);
         ri_set16(H_BBA8A, 0xFF);
         FT_CHECK(ri_control(ri_exp) == 0);
-        rr = Moji_start_slot_message((s32)slot, text, entry);
+        rr = func_8005382C((s32)slot, text, entry);
         FT_CHECK(rr == 1);
-        FT_CHECK(ri_report("Moji_start_slot_message literal row", ps1ram) == 0);
+        FT_CHECK(ri_report("func_8005382C literal row", ps1ram) == 0);
         /* the control: a store outside the window must be rejected by this comparison */
         ps1ram[STRAY_OFF] ^= 1u;
         FT_CHECK(ri_diff(ps1ram) == STRAY_OFF + 1u);
@@ -534,7 +534,7 @@ static int sweep(u32 n) {
     return nbad;
 }
 
-void functest_Moji_start_slot_message(void) {
+void functest_func_8005382C(void) {
     u32 i, a, b;
     s32 slot;
     int bad;
@@ -568,7 +568,7 @@ void functest_Moji_start_slot_message(void) {
         flaw = (int)i;
         bad = sweep(600);
         if (bad == 0) {
-            fprintf(stderr, "Moji_start_slot_message: flaw %u not detected\n", i);
+            fprintf(stderr, "func_8005382C: flaw %u not detected\n", i);
         }
         FT_CHECK(bad > 0);
     }

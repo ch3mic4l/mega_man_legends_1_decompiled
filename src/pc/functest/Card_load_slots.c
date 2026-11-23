@@ -1,21 +1,21 @@
 /* DATA-OK: test fixture, not game data (formula bytes, synthetic card images, offsets only). */
 /* Equivalence test of the FUNCTIONAL `Card_load_slots` (src/main/game_80064060.c): the card screens' sub-state 1, loading the five save slots from the card
  * (Group C of the card design). A step function on the work block at D_80098910 (state s8 +4, sub s8 +5, step s8 +6, flag byte +7, timer s32 +0xC). Its callees
- * run for real: the text helpers Moji_work_stop_all / Moji_start_slot_message and Save_slots_init (which sets the five records up) and the card layer's load, Card_file_read,
+ * run for real: the text helpers Moji_work_stop_all / func_8005382C and Save_slots_init (which sets the five records up) and the card layer's load, Card_file_read,
  * on the real HLE (libcard.c over card_model.c) with a formula image per case, as in T7 (cardfix.h).
  *
  * The expectation is the original asm, read instruction by instruction (Card_load_slots.s of the matching build's split), written as `model()` below in the asm's
  * order, a client of the card layer MODEL (cardfix.c: Card_file_read written again from the asm, not from the C) and of the real text helpers:
  *   - step = the SIGNED byte +6: 1 the wait, 0 the start, 2, 3, anything else returns 1 at once;
  *   - step 0: Moji_work_stop_all(); text 0 from D_8008CAEC when the signed state is 1 else D_8008CB40; text 1 from the word D_8008CAF8[D_80098A48]; text 2 from
- *     D_8008CB00 (all Moji_start_slot_message(slot, word, -1)); the timer (+0xC) := 0xF; the step byte + 1 stored; Save_slots_init(); return 1;
+ *     D_8008CB00 (all func_8005382C(slot, word, -1)); the timer (+0xC) := 0xF; the step byte + 1 stored; Save_slots_init(); return 1;
  *   - step 1: the timer (a signed word) - 1 is stored; nonzero: return 1; else for each of the five records (0xBAF38 + 0x180 * i): the result of
  *     Card_file_read(D_80098A48, name D_800980AC[i], record, 0x180) + 1 selects (unsigned < 6): 0 byte +0x109 := 1, missing count++; 1 the 13-byte buffer of the slot
  *     (D_8008D168[i]) := the row 13 * record[0x100] of D_8008CE94, the 8-byte buffer (D_8008D184[i]) := record[0x101..8], +0x109 := 0; 2 sub := 2, halfword +6 := 0
  *     (step and flag byte), return 0; 3 bad count++, at 5 sub := 3 (as 2), else the 13 bytes from D_80097FAC and the 8 bytes of D_80097FFC to both the record's
  *     +0x101.. and the 8-byte buffer, +0x109 := 2, +0x100 := 0; 4 and anything else: the 13 bytes of D_80097FC0, the 8 of D_80097FFC to both, the flag byte
  *     +7 := 1, +0x109 := 3; 5 sub := 4 (as 2); after the loop: the signed state 2 with all five missing: sub := 6 (as 2); else step + 1, return 1;
- *   - step 2: flag byte nonzero: Moji_start_slot_message(2, D_8008CB38, -1) and step + 1; else sub := 5 and the halfword +6 := 0; return 1;
+ *   - step 2: flag byte nonzero: func_8005382C(2, D_8008CB38, -1) and step + 1; else sub := 5 and the halfword +6 := 0; return 1;
  *   - step 3: D_80098A58 & 0x80000: sub := 5 and the halfword +6 := 0; return 1.
  * Two independent views: the model, and literal rows (below): each is a COMPLETE expected image of all 2 MiB of ps1ram (ramimg.h: the pre-image plus explicit deltas
  * from the asm: the work bytes and timer, the text records and flag word, the five records, the buffers, the sound/other words untouched) that the C and the model must
@@ -65,12 +65,12 @@ static s32 model(const CfLayer *L) {
         c_step[0]++;
         Moji_work_stop_all();
         if ((s8)W8(4) == 1) {
-            Moji_start_slot_message(0, R32(0x8CAEC), -1);
+            func_8005382C(0, R32(0x8CAEC), -1);
         } else {
-            Moji_start_slot_message(0, R32(0x8CB40), -1);
+            func_8005382C(0, R32(0x8CB40), -1);
         }
-        Moji_start_slot_message(1, R32(0x8CAF8 + 4 * (flaw == 5 ? 1u : (u32)ps1ram[A_CHOSEN])), -1);
-        Moji_start_slot_message(2, R32(0x8CB00), -1);
+        func_8005382C(1, R32(0x8CAF8 + 4 * (flaw == 5 ? 1u : (u32)ps1ram[A_CHOSEN])), -1);
+        func_8005382C(2, R32(0x8CB00), -1);
         W32(0xC) = flaw == 1 ? 0xE : 0xF;
         W8(6) = (u8)(W8(6) + 1);
         Save_slots_init();
@@ -147,7 +147,7 @@ static s32 model(const CfLayer *L) {
         c_step[2]++;
         if (W8(7) != 0 || flaw == 14) {
             c_s2flag++;
-            Moji_start_slot_message(2, R32(0x8CB38), -1);
+            func_8005382C(2, R32(0x8CB38), -1);
             W8(6) = (u8)(W8(6) + 1);
         } else {
             c_s2noflag++;
@@ -429,7 +429,7 @@ static void literal_rows(void) {
     d_work(3, 0, 0, 0);
     lit_judge("Card_load_slots literal 6");
     FT_CHECK(oc.v[0] == 0 && oc.v[2] == 3 && oc.v[3] == 0 && oc.v[4] == 0);
-    /* 7: step 2 with the flag byte set: Moji_start_slot_message(2, D_8008CB38, -1) starts text 2 (the record, the flag word 0x80000000 | 0x02000000, slot 4's halfword) and the
+    /* 7: step 2 with the flag byte set: func_8005382C(2, D_8008CB38, -1) starts text 2 (the record, the flag word 0x80000000 | 0x02000000, slot 4's halfword) and the
      * step becomes 3; clear: sub 5, step and flag cleared, no text */
     p = base();
     p.step = 2;

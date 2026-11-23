@@ -787,10 +787,10 @@ FTG_D(FTG_3A918, Light_bake_item_faces, (u8 * item), (item), item, 0, 0)
 
 /* Support_roll_talk_step's callees (support_Support_roll_talk_step.c): the text starter (cross-object), the C functions of the overlay (FUNCTEST_OVL_DOUBLES: the strong definition replaces the weakened
  * original, `__real_` is the production body) and the asm step routines (strong stand-ins: the PC build has no body for them; no hook, no effect) */
-/* Moji_start_slot_message (the text starter) is a FUNCTEST_DOUBLES entry: C in the unit of Moji_draw_D6_text_request, whose test records the call, and called from the overlays too */
-s32 __real_Moji_start_slot_message(s32 slot, u32 text, s32 entry);
-s32 Moji_start_slot_message(s32 slot, u32 text, s32 entry) {
-    return ft_gen_hook != NULL ? (s32)ft_gen_hook(FTG_5382C, FTG_ARG(slot), FTG_ARG(text), FTG_ARG(entry)) : __real_Moji_start_slot_message(slot, text, entry);
+/* func_8005382C (the text starter) is a FUNCTEST_DOUBLES entry: C in the unit of Moji_draw_D6_text_request, whose test records the call, and called from the overlays too */
+s32 __real_func_8005382C(s32 slot, u32 text, s32 entry);
+s32 func_8005382C(s32 slot, u32 text, s32 entry) {
+    return ft_gen_hook != NULL ? (s32)ft_gen_hook(FTG_5382C, FTG_ARG(slot), FTG_ARG(text), FTG_ARG(entry)) : __real_func_8005382C(slot, text, entry);
 }
 FTG_D(FTG_SUP_8490, support__Support_draw_frame, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_8B68, support__Support_interpolate_view, (void), (), 0, 0, 0)
@@ -1349,7 +1349,7 @@ _Static_assert(FT_SAME_TYPE(__real_func_80031518, func_80031518), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031518, func_80031518), "__wrap_func_80031518 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80053A08, func_80053A08), "__real_func_80053A08 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80053A08, func_80053A08), "__wrap_func_80053A08 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_Moji_start_slot_message, Moji_start_slot_message), "__real_Moji_start_slot_message vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_8005382C, func_8005382C), "__real_func_8005382C vs its declaration");
 /* the SUPPORT doubles and stand-ins of the step tests (support.h's types); __real_ is the production body of an overlay double */
 _Static_assert(FT_SAME_TYPE(support__Support_draw_frame, Support_draw_fn), "support__Support_draw_frame vs Support_draw_fn");
 _Static_assert(FT_SAME_TYPE(__real_support__Support_draw_frame, Support_draw_fn), "__real_support__Support_draw_frame vs Support_draw_fn");

@@ -1687,7 +1687,7 @@ extern s32 D_8008CE04;
 extern s32 D_8008CE3C;
 
 /* Mode 2 of the life-refill event (f08 table D_8011CA64): takes the player into a scripted state (kind 3), plays its animations
- * 0x30, 0x36 and 0x35 around two messages (Moji_start_slot_message, sound 0x13F) and refills its life to the maximum fB0
+ * 0x30, 0x36 and 0x35 around two messages (func_8005382C, sound 0x13F) and refills its life to the maximum fB0
  * (Player_change_life); when the text ends hands the player back, returns to mode 1 and clears scene flag 0x60C. */
 void Stg_life_refill_run(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1708,7 +1708,7 @@ void Stg_life_refill_run(StgRec *rec) {
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
             pl->f448 = 0x36;
-            Moji_start_slot_message(0, D_8008CE04, -1);
+            func_8005382C(0, D_8008CE04, -1);
             func_8001A008(0x13F, 0, 0);
             rec->f09++;
         }
@@ -1721,7 +1721,7 @@ void Stg_life_refill_run(StgRec *rec) {
         break;
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
-            Moji_start_slot_message(0, D_8008CE3C, -1);
+            func_8005382C(0, D_8008CE3C, -1);
             pl->f448 = 0x35;
             rec->f09++;
         }
