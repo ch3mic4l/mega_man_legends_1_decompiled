@@ -4979,8 +4979,8 @@ void func_80113ACC(StgRec *rec) {
 /* A third spark step with a life count (f0E, a signed byte of frames left; an odd/even count picks the drift): while it is above 0, every 3rd count the brightness f22 (below 0x80) rises by 0x20;
  * the position words f1C and f20 each drift by a random 0 or 1, f1E falls by 1 or 2 (the count's parity) plus a random 0 or 1, and on an even count the size f24 grows by 1; the word f18 steps by -0x20202
  * and the count falls by 1. At 0 or below the record frees itself (func_80031988).
- * The same function as st05's func_8012CD7C (identical asm: tools/families.py). */
-void func_80113BC4(StgRec *rec) {
+ * The same function as st05's Stg_puff_particle_short (identical asm: tools/families.py). */
+void Stg_puff_particle_short(StgRec *rec) {
     s8 life = FX(rec)->f0E; /* signed byte local: an s32 gives 300 B (9 differing lines) instead of 316 B */
 
     if (life > 0) {

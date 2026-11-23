@@ -1325,7 +1325,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed
 | `func_8010301C` | `st05:func_8012CEB8` (292 B, the pool dispatcher `func_800172F4`) | a spark record's step |
 | `func_8012CEB8` | `st05:Stg_puff_particle_long` (320 B) | the trail record's step |
 | `func_8012CFDC` | `st05:func_8012CC84` (248 B) | a shorter spark's step |
-| `func_8012CC84` | `st05:func_8012CD7C` (316 B, seeds 0xB60B637 and 0x16C16C3D) | **next stop**, not converted (the limit of six) |
+| `func_8012CC84` | `st05:Stg_puff_particle_short` (316 B, seeds 0xB60B637 and 0x16C16C3D) | **next stop**, not converted (the limit of six) |
 
 | # | Function | Size | Tier | Test | Type | Name |
 |---|---|---|---|---|---|---|
@@ -1338,9 +1338,9 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed
 
 **Plumbing.** `func_8010301C`'s test needs the CD queue call as a recording double: `Cd_enqueue_4_id` (`FTG_ENQ4ID` in `wraps.h`, `FUNCTEST_GEN_WRAPS` in `tools/pc/configure_pc.py`, two `_Static_assert`s in `wraps.c`). The model is written from the asm over a whole-RAM compare; the position, rotation and fixed-point words of the three save blocks and the pad word `D_800C0F96` are compared after every call.
 
-**Next stop.** Two routes, two stops: the damage-and-defeat chain (mode 2) stops at `st05:func_8012CD7C` (316 B, the next effect-record step of the same dispatcher: smallest first), and the random walks stop at `main:func_80055BB0` (108 B, a text-script command handler). Convert `func_80055BB0` first (main, smallest), then `func_8012CD7C`, then re-run both routes; the walks' other legs (a longer walk, other starts) may reach more text commands. `docs/hard.md` is 524,255 B, 33 B under the hygiene limit: the next entry needs existing text trimmed first.
+**Next stop.** Two routes, two stops: the damage-and-defeat chain (mode 2) stops at `st05:Stg_puff_particle_short` (316 B, the next effect-record step of the same dispatcher: smallest first), and the random walks stop at `main:func_80055BB0` (108 B, a text-script command handler). Convert `func_80055BB0` first (main, smallest), then `func_8012CD7C`, then re-run both routes; the walks' other legs (a longer walk, other starts) may reach more text commands. `docs/hard.md` is 524,255 B, 33 B under the hygiene limit: the next entry needs existing text trimmed first.
 
-### T9zu: the walks' text command, the mode-2 chain on (m7-card-t9zu: `main:func_80055BB0`, `st05:func_8012CD7C`, `func_80103744`, `func_801103D8`, `func_8011061C`, `main:func_80053158`; six of the six allowed)
+### T9zu: the walks' text command, the mode-2 chain on (m7-card-t9zu: `main:func_80055BB0`, `st05:Stg_puff_particle_short`, `func_80103744`, `func_801103D8`, `func_8011061C`, `main:func_80053158`; six of the six allowed)
 
 Evidence tags as in T9p. Scripts and logs are in `build/t9zu/` (not committed): `run5.sh` of T9zt with `XP="--press-file ..."`; mode 2 is `cov4.gdb` with `$seed` / `$mode=2` and the SQUARE file `sq.txt`; the walks are `gen.py SEED LEGS 10000 mix|jump` of `.team/userpath-tools/` with `plain.gdb`. T9zt's two review fixes come first (`func_8011C5D8`'s unsigned shifts, the duplicate `func_8001DE84` declaration in `text.c`; commits `a628bbd4`, `be14043e`).
 
@@ -1359,7 +1359,7 @@ Evidence tags as in T9p. Scripts and logs are in `build/t9zu/` (not committed): 
 | # | Function | Size | Tier | Test | Type | Name |
 |---|---|---|---|---|---|---|
 | 1 | `main:func_80055BB0` | 108 B | MATCHING | none | `s32 (MojiSlot *)` | kept (opcode 0xA8 of `D_8008A91C`, between `Moji_cmd_A7_screen_fx` and `Moji_cmd_A9_clear_bit16`) |
-| 2 | `st05:func_8012CD7C` | 316 B | MATCHING (`s8 life` local, `f1E -= 2 + (rand() & 1)`; permuter found `life = ...`, the plain `f0E--` also matches) | none | `void (StgRec *)` | kept |
+| 2 | `st05:Stg_puff_particle_short` | 316 B | MATCHING (`s8 life` local, `f1E -= 2 + (rand() & 1)`; permuter found `life = ...`, the plain `f0E--` also matches) | none | `void (StgRec *)` | kept |
 | 3 | `st05:func_80103744` | 36 B | MATCHING | none | `void (StgRec *)` (callers `func_80103610` / `func_801036C8` pass the record; 13 st05 files' prototypes updated) | kept |
 | 4 | `st05:func_801103D8` | 196 B | MATCHING | none | `void (ObjHdr *)`; `D_80131344` called as `void (StgRec *, StgRec *, StgCnt *)` (`func_8011049C`, `func_801107D8` retyped, 8 prototype blocks) | kept |
 | 5 | `st05:func_8011061C` | 240 B | MATCHING (`do { } while (0)` form from the permuter, `docs/hard-m7-card-t9zu.md`) | none | `void (StgRec *, StgRec *, StgCnt *)` | kept |
