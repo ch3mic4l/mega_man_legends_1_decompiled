@@ -335,7 +335,7 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", St0b_step_cued_jitter)
 #endif
 
 /* When f10 is 0, sets f09 to 2, state to 0 and f0D to 0 in the record whose address f28 holds. */
-void func_80101864(StgHdlRec *h) {
+void St0b_cue_set_actor_mode_2(StgHdlRec *h) {
     StgRec *child;
     StgRec *rec = (StgRec *)h;
 
@@ -349,7 +349,7 @@ void func_80101864(StgHdlRec *h) {
 
 /* When f10 is 0, sets f09 to 2, state to 0 and f0D to 0 in the record whose address the word at
  * +0x3C holds. */
-void func_80101890(StgHdlRec *h) {
+void St0b_step_cue_set_child_mode_2(StgHdlRec *h) {
     StgRec *child;
     StgRec *rec = (StgRec *)h;
 
@@ -362,7 +362,7 @@ void func_80101890(StgHdlRec *h) {
 }
 
 /* When f10 is 0, sets f09 to 3, state to 0 and f0D to 0 in the record whose address f24 holds. */
-void func_801018BC(StgHdlRec *h) {
+void St0b_cue_set_actor_mode_3(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     StgRec *child;
 
@@ -375,7 +375,7 @@ void func_801018BC(StgHdlRec *h) {
 }
 
 /* When f10 is 0, sets f09 to 4, state to 0 and f0D to 0 in the record whose address f24 holds. */
-void func_801018E8(StgHdlRec *h) {
+void St0b_cue_set_actor_mode_4(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     StgRec *child;
 
@@ -3287,7 +3287,7 @@ void St0b_init_actor_anim_0_mode_1(StgRec *rec, s32 *unused) {
 }
 
 /* When state is 0, adds 2 to pos.x and subtracts 1 from pos.y. unused is unused. */
-void func_801071A0(StgRec *rec, s32 *unused) {
+void St0b_step_drift_x_and_up(StgRec *rec, s32 *unused) {
     if (rec->state == 0) {
         rec->pos.x = rec->pos.x + 2;
         rec->pos.y = rec->pos.y - 1;
