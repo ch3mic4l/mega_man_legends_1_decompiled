@@ -240,7 +240,7 @@ void Music_start_area_sequence(void);
 void Camera_translate(s16 *v);
 void Pool_free_or_shift(s32 pools, s16 *offset);
 void Stage_idx_save_choices(void);
-void func_80063F28(s32 arg0);
+void Screen_fx_stop(s32 arg0);
 void func_8002EE90(s32 a, s32 b);
 void Game_advance_stage_change_after_fade(u8 *task);
 
@@ -367,7 +367,7 @@ void Game_play_state(GameRec *rec) {
             }
             Stage_idx_save_choices();
             Moji_work_stop_all();
-            func_80063F28(-1);
+            Screen_fx_stop(-1);
             Player_clear_request();
         } else {
             Game_step_frame();
@@ -477,7 +477,7 @@ extern s32 D_80098864; /* the scene number (game.c); a scalar in this -G0 file *
  * scratchpad byte 0 (the display buffer in use) to be non-zero, sets D_80098810 and the scene word D_80098864 to 1, runs Moji_work_stop_all and Screen_fx_clear_slots, keys off the voices 0x10, 0x16 and 0x17 (func_8001B2F0),
  * starts the fade 0 and steps on; 1 clears D_80098810, runs Start_init_menu_state, queues Cd_enqueue_2(0, 1, 0) and steps on; 2 adds Start_step_menu_screen's answer to the step; 3 sets D_80098810 to 1,
  * clears D_80098864, runs Stage_sync_player_sounds and steps on; 4 waits for the CD, clears D_80098810, runs Player_resume_sounds on the player, clears bit 0x40 of the player's flag byte +0xBD, restarts the
- * fade (Moji_work_stop_all, func_80063F28(-1)) and returns to state 3, step 1. MATCHING at -G0 (the globals are reached by lui/sw). */
+ * fade (Moji_work_stop_all, Screen_fx_stop(-1)) and returns to state 3, step 1. MATCHING at -G0 (the globals are reached by lui/sw). */
 void Start_menu_state(GameRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -516,7 +516,7 @@ void Start_menu_state(GameRec *rec) {
             Player_resume_sounds((u8 *)pl);
             pl->fBD &= 0xBF;
             Moji_work_stop_all();
-            func_80063F28(-1);
+            Screen_fx_stop(-1);
             rec->state = 3;
             rec->sub = 1;
         }
@@ -613,7 +613,7 @@ void Support_screen_state(GameRec *rec) {
     case 6:
         if (D_80098788 == 0) {
             Moji_work_stop_all();
-            func_80063F28(-1);
+            Screen_fx_stop(-1);
             Cd_enqueue_6(0x17);
             rec->sub = (u8)rec->sub + 1;
         }
@@ -673,7 +673,7 @@ void Game_save_state(GameRec *rec) {
 /* Runs the local stage map (main state 7, D_80082114[7]), entered with SELECT when the stage map is enabled.
  * A two-step handler on the state record, step in the signed byte +1, the sibling of Start_menu_state.
  * 0 runs Map_view_reset, sets bit 0x40 of the player's flag byte +0xBD, runs Moji_work_stop_all and Screen_fx_clear_slots, starts the fade 0, keys off the voices 0x10, 0x16 and 0x17 (func_8001B2F0) and steps on; 1 runs Map_view_update and, when
- * the pad word D_800C0C2A has bit 0 or bit 12, runs Player_resume_sounds on the player, clears bit 0x40 of the flag byte, restarts the fade (Moji_work_stop_all, func_80063F28(-1)) and returns to state 3,
+ * the pad word D_800C0C2A has bit 0 or bit 12, runs Player_resume_sounds on the player, clears bit 0x40 of the flag byte, restarts the fade (Moji_work_stop_all, Screen_fx_stop(-1)) and returns to state 3,
  * step 1. */
 void Map_view_state(GameRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -696,7 +696,7 @@ void Map_view_state(GameRec *rec) {
             Player_resume_sounds((u8 *)pl);
             pl->fBD &= 0xBF;
             Moji_work_stop_all();
-            func_80063F28(-1);
+            Screen_fx_stop(-1);
             rec->state = 3;
             rec->sub = 1;
         }
@@ -733,7 +733,7 @@ void Island_map_screen_state(GameRec *rec) {
         if (Island_map_step() != 0) {
             pl->fBD &= 0xBF;
             Moji_work_stop_all();
-            func_80063F28(-1);
+            Screen_fx_stop(-1);
             rec->sub = (u8)rec->sub + 1;
         }
         break;

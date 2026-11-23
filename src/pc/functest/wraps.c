@@ -959,7 +959,7 @@ FTG_R(FTG_364B0, Chase_step_toward_player_with_yaw, (u8 * blk, u8 * obj, s32 arg
 
 /* Start_down_menu_step's callees (Start_down_menu_step.c): the generic hook again. func_8005C218 is called with the unnarrowed sum (gamehelpers.h declares it with an s32 parameter, the definition stores the low byte), Start_buster_bars_begin_blend, Start_choice_cycle, Start_load_bar_targets and
  * Start_buster_bars_blend are C in the same unit (FUNCTEST_DOUBLES: FTG_D) */
-FTG_V(FTG_63F28, func_80063F28, (s32 idx), (idx), idx, 0, 0)
+FTG_V(FTG_63F28, Screen_fx_stop, (s32 idx), (idx), idx, 0, 0)
 FTG_V(FTG_ENQ7, Cd_enqueue_7_file, (s32 a), (a), a, 0, 0)
 FTG_V(FTG_SCRFX, Screen_fx_start, (s32 slot, s32 preset_mode), (slot, preset_mode), slot, preset_mode, 0)
 FTG_V(FTG_61320, Buster_levels_rebuild, (void), (), 0, 0, 0) /* func_800598C8.c: the routine after the list swap */
@@ -1409,8 +1409,8 @@ _Static_assert(FT_SAME_TYPE(__real_Player_change_life, Player_change_life), "__r
 _Static_assert(FT_SAME_TYPE(__wrap_Player_change_life, Player_change_life), "__wrap_Player_change_life vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8005C218, func_8005C218), "__real_func_8005C218 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_8005C218, func_8005C218), "__wrap_func_8005C218 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80063F28, func_80063F28), "__real_func_80063F28 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80063F28, func_80063F28), "__wrap_func_80063F28 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Screen_fx_stop, Screen_fx_stop), "__real_Screen_fx_stop vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Screen_fx_stop, Screen_fx_stop), "__wrap_Screen_fx_stop vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Cd_enqueue_7_file, Cd_enqueue_7_file), "__real_Cd_enqueue_7_file vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Cd_enqueue_7_file, Cd_enqueue_7_file), "__wrap_Cd_enqueue_7_file vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Screen_fx_start, Screen_fx_start), "__real_Screen_fx_start vs its declaration");

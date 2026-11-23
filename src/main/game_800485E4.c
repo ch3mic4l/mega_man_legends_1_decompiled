@@ -5841,15 +5841,15 @@ s32 Moji_cmd_A6_stage_jump(MojiSlot *slot) {
 }
 
 /* A MojiCmdFn, the screen effect command (opcode 0xA7; 9 bytes: [cmd, stop (halfword), slot (halfword), mode word]). With a nonzero stop halfword it stops the screen effect slot that the
- * next halfword names, sign-extended (a negative one stops all four: func_80063F28). With a zero one it starts the effect: the slot (unsigned) and the mode word go to Screen_fx_start. The parse
+ * next halfword names, sign-extended (a negative one stops all four: Screen_fx_stop). With a zero one it starts the effect: the slot (unsigned) and the mode word go to Screen_fx_start. The parse
  * position steps by 9. Returns 1. */
 s32 Moji_cmd_A7_screen_fx(MojiSlot *slot) {
     s32 slot_no;
 
-    if ((u16)Moji_read_u16(PS1_P(u8, slot->w6C + 1))) {
-        func_80063F28((s16)Moji_read_u16(PS1_P(u8, slot->w6C + 3)));
+    if ((u16)Moji_read_u16(PS1_P(u8, slot->w6C + 1))) { /* codegen: the (u16) cast is needed: without it 2 differing lines, 156 -> 152 B (formlint) */
+        Screen_fx_stop((s16)Moji_read_u16(PS1_P(u8, slot->w6C + 3))); /* codegen: the (s16) cast is needed: without it 3 differing lines, 156 -> 152 B (formlint) */
     } else {
-        slot_no = (u16)Moji_read_u16(PS1_P(u8, slot->w6C + 3));
+        slot_no = (u16)Moji_read_u16(PS1_P(u8, slot->w6C + 3)); /* codegen: the (u16) cast is needed: without it 1 differing line (formlint) */
         Screen_fx_start(slot_no, Moji_read_u32(PS1_P(u8, slot->w6C + 5)));
     }
     slot->w6C = slot->w6C + 9;
@@ -6265,7 +6265,7 @@ extern u8 D_80098A65[]; /* lui addressing */
 
 /* Moji draw command 0xB7: the scrolling choice cursor of a menu script, the sibling of Moji_draw_96_choice_cursor (the pad edge halfword +0xBA and the held word +0xB8 with the repeat counter +0xBC move the
  * cursor byte +0x71 by the targets in the script bytes at the draw position), for lists longer than the window: when D_800989A8 is 6 or more, a move of the up / down bits that leaves the cursor
- * where it was steps the offset D_8009899C down / up (cue 0x81) within D_800989A8 - 5, and the arrows are kept up to date with func_80063F28 and Screen_fx_start (0x20003 / 0x20004). The triangle
+ * where it was steps the offset D_8009899C down / up (cue 0x81) within D_800989A8 - 5, and the arrows are kept up to date with Screen_fx_stop and Screen_fx_start (0x20003 / 0x20004). The triangle
  * bit 0x1000 (cue 0x83, clears +0xB8 and +0xBA) chooses at once and then starts the text of the entry with func_8005382C (the window D_80098A64, the text at the slot's +0x44 with the entry
  * D_80098A65, else the D_8008CACC entry and 0xFF). Also sets D_80098830 = D_800BE2F8[D_8009899C + the index +0x73] (plus 0x20 with D_80098850), the script byte +5 and the draw byte +3
  * (0xED, then 0x60), and steps the draw position by 3. Form notes: `previous_cursor = (s8)cursor` (`previous_cursor = cursor` folds the cursor compares onto the unextended register: 20 differing lines); the tail's
@@ -6359,8 +6359,8 @@ void Moji_draw_B7_scroll_choice_cursor(MojiSlot *slot) {
                 func_8001A008(0x81, 1, 0);
             }
             if ((u32)D_800989A8 >= 6) {
-                func_80063F28(0);
-                func_80063F28(1);
+                Screen_fx_stop(0);
+                Screen_fx_stop(1);
                 if (choice_confirmed == 0) {
                     if (D_8009899C != 0) {
                         max_scroll = D_800989A8 - 5;
@@ -7586,8 +7586,8 @@ s32 Moji_cmd_DC_list_choice_answer(MojiSlot *slot) {
     }
     slot->flags &= 0xFFBFFFFF;
     if (slot->cnt <= 0) {
-        func_80063F28(0);
-        func_80063F28(1);
+        Screen_fx_stop(0);
+        Screen_fx_stop(1);
         if (slot->pad.h.hBA & 0x4000) {
             answer_word = D_80098A58 & ~0xFF;
             D_80098A58 = answer_word;
@@ -7733,7 +7733,7 @@ extern s8 D_800BB8B1[]; /* unsized: not $gp-relative in the asm (the +0x71 byte 
 
 /* A MojiCmdFn of a two-way answer with the swap of two list entries (opcode 0xE4: the command table D_8008A91C holds it at (0x8008ACAC - 0x8008A91C) / 4; the sibling of Moji_cmd_E2_answer_branch; always returns 0). The first call sets flag 0x1000000, clears 0x8000, sets the
  * delay counter to 5 and keeps the cursor byte +0x79 as +0x71. Every call clears flag 0x400000 and sets the pad word D_80098B30 to D_800B5600[D_800BB7ED[0]] | D_800B5604[D_8009899C + D_800BB8B1[0]] << 8. While the
- * counter is above 0 it counts down. Then both screen-effect slots are stopped (func_80063F28), and a pad button decides: bits 0x1008 of +0xBA (the word at +0xB8 and 0x10080000) sound 0x83, bit 0x4000 sound 0x82 and swap the
+ * counter is above 0 it counts down. Then both screen-effect slots are stopped (Screen_fx_stop), and a pad button decides: bits 0x1008 of +0xBA (the word at +0xB8 and 0x10080000) sound 0x83, bit 0x4000 sound 0x82 and swap the
  * entry D_800B5604[+0x71 + D_8009899C] with the entry D_800B5600[byte 1 of the answer word D_80098B2C] (then Buster_levels_rebuild, which takes no argument); both end by clearing flag 0x1000000, keeping +0x79 = +0x71, clearing 0x28000 in D_80098A58,
  * storing the command's byte +4 in the halfword +0xC2 and starting two texts of the slot's data (+0x44) with func_8005382C (the command's bytes +1 and +2, then +3 and +4). With no button, by the list position x = D_8009899C and the limit y = D_800989D4 (both bytes): x not 0
  * and below y starts the screen effect 0x20018 in slot 0 and 0x20019 in slot 1; x not 0 and not below y only the first; x = 0 and y above 0 starts 0x20019 in slot 0.
@@ -7761,8 +7761,8 @@ s32 Moji_cmd_E4_answer_swap(MojiSlot *slot) {
     D_80098B30 = pad_low;
     D_80098B30 = pad_low | (D_800B5604[D_8009899C + D_800BB8B1[0]] << 8);
     if (slot->cnt <= 0) {
-        func_80063F28(0);
-        func_80063F28(1);
+        Screen_fx_stop(0);
+        Screen_fx_stop(1);
         if (slot->pad.w & 0x10080000) {
             func_8001A008(0x83, 1, 0);
             goto answered;
@@ -8051,7 +8051,7 @@ s32 Moji_cmd_EB_jump_by_fade_level(MojiSlot *slot) {
 
 /* Moji command 0xEC marks the selected answer or swaps it with the marked entry. Always returns 0. The first call sets flag 0x1000000, clears 0x8000, sets the delay
  * counter to 5, keeps the cursor byte +0x79 as +0x71 and stores 0xFF in Moji_answer_marked_index (the marked entry; 0xFF = none). Every call clears flag 0x400000. While the counter is above 0 it counts down. Then both
- * screen-effect slots are stopped (func_80063F28), and a pad button decides: bits 0x1008 of +0xBA (the word at +0xB8 and 0x10080000) sound 0x83, keep +0x79 = +0x71, clear flag 0x1000000, start the text of the
+ * screen-effect slots are stopped (Screen_fx_stop), and a pad button decides: bits 0x1008 of +0xBA (the word at +0xB8 and 0x10080000) sound 0x83, keep +0x79 = +0x71, clear flag 0x1000000, start the text of the
  * slot's data (+0x44) with the command's bytes +1 and +2 (func_8005382C) and unmark; bit 0x4000 sounds 0x82 and, with no entry marked, marks the entry at +0x71 + D_8009899C (Moji_answer_marked_index), else swaps that
  * entry of D_800B5604 with the marked one, calls Buster_levels_rebuild, keeps +0x79 = +0x71 and unmarks. With no button, by the list position x = D_8009899C and the limit y = D_800989D4 (both bytes): x not 0 and
  * below y starts the screen effect 0x20018 in slot 0 and 0x20019 in slot 1; x not 0 and not below y only the first; x = 0 and y above 0 starts 0x20019 in slot 0.
@@ -8072,8 +8072,8 @@ s32 Moji_cmd_EC_swap_answers(MojiSlot *slot) {
     }
     slot->flags &= 0xFFBFFFFF;
     if (slot->cnt <= 0) {
-        func_80063F28(0);
-        func_80063F28(1);
+        Screen_fx_stop(0);
+        Screen_fx_stop(1);
         if (slot->pad.w & 0x10080000) {
             s32 script;
 
