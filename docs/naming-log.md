@@ -9749,3 +9749,11 @@ earlier pass's proposal whose evidence was rechecked against the linked ELF at t
 - `func_8002786C` -> `Player_draw_mesh_parts` (FAKEMATCH, identifier rename only; the `frame-pad` device is unchanged). Its two
   linked calls are in `Actor_draw_all`, one per player record, and its callees are the two named mesh drawers. The fixture moved
   to `src/pc/functest/Player_draw_mesh_parts.c`.
+
+### `game_800155A4.c`: main states 9 and 10, the game-over screen
+
+- `func_80016798` -> `Game_over_state`, `func_800169AC` -> `Game_over_alt_state` (earlier proposals). Linked words 9 and 10 of
+  `D_80082114`; both load and show the screen that `Game_over_draw` draws and both end in `Thread_request_reopen(Title_run_task)`.
+  The proposal's caveat (the sound call that leaves two queued words undefined) is about the call, not the state, and is already
+  commented at both sites. "alt" keeps the second name neutral: what reaches state 10 rather than 9 is not read in this pass.
+  The fixture moved to `src/pc/functest/Game_over_state.c`.

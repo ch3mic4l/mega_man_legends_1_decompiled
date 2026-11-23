@@ -31,7 +31,7 @@ void pc_hook_cpu_threads(void);
  * three translation words are set to 0 so the copy is defined. The rotation part is not touched. `m` is a `MATRIX *`. */
 void pc_hook_matrix_trans_zero(void *m);
 
-/* The sound request with the command alone (func_80016798, step 2, command 0x41): the original calls func_8001A008 with a0 only, so the queued words +4 and +8 are whatever a1 and
+/* The sound request with the command alone (Game_over_state, step 2, command 0x41): the original calls func_8001A008 with a0 only, so the queued words +4 and +8 are whatever a1 and
  * a2 held after Cd_wait_idle (a frame's worth of code ran since their last write: no value to reproduce) and a prototyped C call cannot be written. The PC side makes the typed
  * call (cmd, 0, 0): see src/pc/runtime/hooks.c for why 0 and 0. */
 void pc_hook_sound_request(int cmd);

@@ -405,7 +405,7 @@ Evidence tags as in T9p. The recipe is T9q's (`--support-at pass:7000` after the
 | 3 | `support:Support_roll_talk_step` | 836 B | FUNCTIONAL (no match after 45 min + 30 min permuter; 4 bytes short: the store scheduling of step 0) | `support_Support_roll_talk_step.c` (9,730 cases, 26 model controls, 43 C mutants killed) | `void(void)` handler (`Support_step_fn`) | `Support_roll_talk_step` (proposed) |
 | 4 | `main:Moji_cmd_9B_sce_flag_clear` | 72 B | MATCHING | none needed | `MojiCmdFn` | `Moji_cmd_9B_sce_flag_clear` (counterpart of `func_800553A8`) |
 | 5 | `main:Moji_cmd_BF_jump` | 308 B | MATCHING | none needed | `MojiCmdFn` | `Moji_cmd_BF_jump` |
-| 6 | `main:Moji_cmd_8E_sound_request` | 80 B | MATCHING (PC side: `PC_HOOK(sound_request, id)`, the `func_80016798` idiom: a prototyped call to `func_8001A008` sign-extends the id with `sll/sra` where the original masks it with `andi`) | none needed | `MojiCmdFn` | `Moji_cmd_8E_sound_request` |
+| 6 | `main:Moji_cmd_8E_sound_request` | 80 B | MATCHING (PC side: `PC_HOOK(sound_request, id)`, the `Game_over_state` idiom: a prototyped call to `func_8001A008` sign-extends the id with `sll/sra` where the original masks it with `andi`) | none needed | `MojiCmdFn` | `Moji_cmd_8E_sound_request` |
 
 The infrastructure the third function needed: `FUNCTEST_OVL_DOUBLES` (same-overlay C callees as strong `<id>__<name>` definitions with a `__real_` body), generic wraps for `Model_draw_jointed` and `func_8005382C`, and overlay asm callees as strong stand-ins in `wraps.c`. `func_801D8490` and `func_801D8B68` became overlay doubles in the same commit.
 

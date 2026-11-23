@@ -551,7 +551,7 @@ u8 *__wrap_func_80031518(void) {
  * into FTG_D854. st08_func_801018CC opts into FTG_D854 / FTG_E3F0;
  * st05_func_80125880 and st06_St06_step_intro / 8011EEBC opt into
  * FTG_E3F0 only. Other generic-hook fixtures keep the real functions
- * (including func_80016798). */
+ * (including Game_over_state). */
 int ft_st05_collision_wrap;
 int ft_st1a_tone_wrap;
 int ft_st08_wrap;
@@ -761,7 +761,7 @@ FTG_V(FTG_F9C4, func_8002F9C4, (u8 * a, u8 * b), (a, b), a, b, 0)
 /* st00 Stg_take_hit_stagger_or_defeat (src/pc/functest/st00_Stg_take_hit_stagger_or_defeat.c): the height probe, the generic hook again (the others are above) */
 FTG_R(FTG_49448, func_80049448, (u8 * a), (a), a, 0, 0)
 
-/* the callees of func_80016798 (src/pc/functest/func_80016798.c) that no other test replaces: the generic hook again */
+/* the callees of Game_over_state (src/pc/functest/Game_over_state.c) that no other test replaces: the generic hook again */
 FTG_V(FTG_63EF0, func_80063EF0, (void), (), 0, 0, 0)
 FTG_V(FTG_ENQ6, Cd_enqueue_6, (s32 a), (a), a, 0, 0)
 /* st05 Stg_step_intro_player_walk (src/pc/functest/st05_Stg_step_intro_player_walk.c): the chunk request */
@@ -1821,7 +1821,7 @@ FTS_TYPES(_SsSndPlay_8007013c)
 
 /* Cd_state_read_chunks, the loader's chunk dispatcher (src/pc/functest/Cd_state_read_chunks.c): its four CD routines and func_8001B33C are C in its own unit (FUNCTEST_DOUBLES
  * entries), so these strong definitions are what every call reaches: the test's recording hook when it is set, else the production function (func_8001B33C: the
- * generic hook of func_80016798's test first). Its library calls are `ld --wrap`s (FUNCTEST_FIXED_WRAPS) with the same hook. */
+ * generic hook of Game_over_state's test first). Its library calls are `ld --wrap`s (FUNCTEST_FIXED_WRAPS) with the same hook. */
 FtGenHook *ft_hook_ldr;
 void __real_Cd_pause_drive(void);
 void __real_Cd_set_mode(u8 mode);

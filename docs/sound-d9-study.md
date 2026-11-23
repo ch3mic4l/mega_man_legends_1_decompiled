@@ -150,7 +150,7 @@ Proposed order and exit evidence (step numbers match the allocations above):
    assets can precede game integration if the native game closure cannot reach game-over yet. Label
    that result “replay milestone”; the full milestone still requires the real wait to advance.
    Exercise the real caller's step 4 with the HLE too: the existing fixture covers step 2's sound
-   request and idle steps, not this EOS wait (`src/pc/functest/func_80016798.c:158–234`). That caller
+   request and idle steps, not this EOS wait (`src/pc/functest/Game_over_state.c:158–234`). That caller
    check complements replay; neither proves the complete screen route has run.
 3. **Compare behavior exactly.** Same accepted IDs/access numbers, per-bank transfer counts, call
    order, selected voices/sample addresses and EOS transition at the same nominal vsync. Add

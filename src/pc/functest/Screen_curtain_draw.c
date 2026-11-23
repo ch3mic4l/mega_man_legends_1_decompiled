@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Screen_curtain_draw` (src/main/game_800155A4.c, 324 bytes): the two black screen-curtain quads (called by func_80016798's step 1). The asm is Screen_curtain_draw.s of the matching build's split; no argument,
+/* Equivalence test of the FUNCTIONAL `Screen_curtain_draw` (src/main/game_800155A4.c, 324 bytes): the two black screen-curtain quads (called by Game_over_state's step 1). The asm is Screen_curtain_draw.s of the matching build's split; no argument,
  * no callee but the library's AddPrim:
  *
  *   - the primitive cursor is the word at scratchpad 0x70 (s0); the first packet is at s0, the second at s0 + 0x28 (the packets are 0x28 bytes apart, only the first 0x18 are written), the cursor is

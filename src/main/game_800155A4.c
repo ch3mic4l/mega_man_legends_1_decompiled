@@ -755,7 +755,7 @@ void Island_map_screen_state(GameRec *rec) {
  * file 0x19, then prepares and draws the game-over screen with cue 0x41.
  * START or the end of the sequence in slot 0 advances to the exit fade. After the
  * screen and audio fades clear, schedule the title task. */
-void func_80016798(GameRec *game) {
+void Game_over_state(GameRec *game) {
     u8 *rec = (u8 *)game; /* PS1-layout: the step byte +1 and the halfwords +6 and +8 (the timers) of the game record */
 
     switch (*(s8 *)(rec + 1)) {
@@ -825,7 +825,7 @@ wait:
 /* Main state 10 uses entry fade 0x0F and loads the state 9 game-over screen.
  * Pad edge mask 0x08 or the end of sequence-slot 0 playback starts the exit
  * fade. Once the curtain finishes, reschedule the title task. */
-void func_800169AC(GameRec *game) {
+void Game_over_alt_state(GameRec *game) {
     u8 *game_bytes = (u8 *)game; /* PS1-layout: the step byte +1 and the halfwords +6 and +8 (the timers) of the game record */
 
     switch (*(s8 *)(game_bytes + 1)) { /* PS1-layout: signed step byte */
@@ -974,7 +974,7 @@ PS1_LAYOUT(QuadDB, 0x7C); /* the view's extent (up to the entry used), not the s
 /* Draws the GAME OVER lettering: one gray-modulated (0x80) textured quad over x 0x20..0x11F, y 0x38..0xB8 (256 x 128 texels, texture
  * page (0x140, 0x100), CLUT (0, 0x1F0)), linked into the third entry of the current display buffer's small ordering table. Takes the next 0x28
  * bytes of the primitive buffer through the scratchpad cursor (+0x70). Called every frame by steps 3, 4 and 5 of the actor record handler
- * (func_80016798), the game-over scene. Evidence for the name: on the PC build with this function made a no-op the frame stays black where
+ * (Game_over_state), the game-over scene. Evidence for the name: on the PC build with this function made a no-op the frame stays black where
  * the red GAME OVER lettering was (2026-10-12). Matched with the permuter: the `quad_fill` and `quad_link` copies of the quad pointer and
  * the `disp_buf_slot` temporary are codegen scaffolding that reproduce the original's register copies. */
 void Game_over_draw(void) {
@@ -1023,13 +1023,13 @@ extern u16 D_800C1B18; /* Game_work + 8: half the gap between the bars (0 = shut
  * Both bars are flat black quads, 0x140 (the screen width) wide. The top bar covers y = 0 .. 0x78 - D_800C1B18 and the bottom bar
  * y = D_800C1B18 + 0x77 .. 0xF0, so the gap between them is 2 * D_800C1B18 - 1 lines high and centred on the screen's middle: a
  * value of 0 shuts the screen, 0x78 leaves it almost fully open. D_800C1B18 is the +8 halfword of the record that Game_work (0x800C1B10)
- * is dispatched as, so it is the timer of the state-9 handler func_80016798: its step 0 sets it to 0x78 (open), and its step 1, this
+ * is dispatched as, so it is the timer of the state-9 handler Game_over_state: its step 0 sets it to 0x78 (open), and its step 1, this
  * function's caller, subtracts 2 from it each frame, clamped at 0 (so each bar advances 2 lines and the whole gap closes by 4 per
  * frame). Any other use of the halfword is not traced and stays unknown.
  *
  * The two quads are taken from the primitive buffer at the cursor word of the scratchpad (offset 0x70, a PS1 address), 0x28 bytes
  * apart whatever their size; the cursor is moved on past both. Each is linked into entry 1 (offset 0x74) of the display buffer
- * named by D_80098934, ahead of what that entry held. Called each frame from step 1 of func_80016798's record handler (the step
+ * named by D_80098934, ahead of what that entry held. Called each frame from step 1 of Game_over_state's record handler (the step
  * that also counts its timer +8 down by 2), after Game_step_frame.
  *
  * FUNCTIONAL: equivalence checked by the pc_functest (src/pc/functest/Screen_curtain_draw.c) against the asm. Not matched: 52 differing

@@ -553,7 +553,7 @@ void functest_func_8001E4C4(void);
 void functest_func_8003AC9C(void);
 void functest_func_800364B0(void);
 void functest_Math_steer_direction(void);
-void functest_func_80016798(void);
+void functest_Game_over_state(void);
 void functest_Player_resume_sounds(void);
 void functest_Island_map_step(void);
 void functest_Dbg_menu_step(void);

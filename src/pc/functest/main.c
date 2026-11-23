@@ -709,7 +709,7 @@ static const struct {
     {"st08_Stg_step_trial_thrown_object", functest_st08_Stg_step_trial_thrown_object},
     {"func_800364B0", functest_func_800364B0},
     {"Math_steer_direction", functest_Math_steer_direction},
-    {"func_80016798", functest_func_80016798},
+    {"Game_over_state", functest_Game_over_state},
     {"Player_resume_sounds", functest_Player_resume_sounds},
     {"Island_map_step", functest_Island_map_step},
     {"Dbg_menu_step", functest_Dbg_menu_step},
