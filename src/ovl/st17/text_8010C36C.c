@@ -3665,43 +3665,43 @@ void St17_step_twelve_frame_fade(StgFx *effect) {
     func_80031988((u8 *)effect);
 }
 
-/* Emits a spark below the anchor (the PS1 address at +0x44) every fifth tick, like St17_emit_sparks_negative_x.
- * One random value gives x and z a signed 9-bit offset and y +0x301..+0x400 (down). Releases at tick 41. */
-void St17_emit_sparks_below(StgFx *emitter) {
-    StgFx *spark;
-    StgPos *position;
-    u32 random_bits;
-    s16 random_half;
+/* Effect handler like func_8011338C: every fifth frame spawns a record at the position stored at +0x44, jittered by one
+ * rand() word (x and z get a signed 9-bit offset, y is raised by 0x400 less a byte); after 41 frames calls func_80031988. */
+void func_80113234(StgFx *self) {
+    StgFx *fx;
+    StgPos *p;
+    u32 rnd;
+    s16 rnd16;
     s16 dx; /* s16 like the StgPos coordinates they offset (as s32: 7 differing lines) */
     s16 dz;
 
-    if ((s8)emitter->f0E % 5 == 0) {
-        spark = (StgFx *)func_80031618();
-        if (spark != NULL) {
-            spark->kind = 5;
-            spark->f2 = 0x80;
-            spark->f3 = 0x41;
-            spark->f0D = 2;
-            spark->f38 = *PS1_P(StgPos, *(u32 *)((u8 *)emitter + 0x44) /* PS1-layout */);
-            position = &spark->f38;
-            random_bits = rand();
-            random_half = random_bits;
-            dx = (random_half >> 2) & 0x1FF;
-            if (!(random_bits & 1)) {
+    if ((s8)self->f0E % 5 == 0) {
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 5;
+            fx->f2 = 0x80;
+            fx->f3 = 0x41;
+            fx->f0D = 2;
+            fx->f38 = *PS1_P(StgPos, *(u32 *)((u8 *)self + 0x44) /* PS1-layout */);
+            p = &fx->f38;
+            rnd = rand();
+            rnd16 = rnd;
+            dx = (rnd16 >> 2) & 0x1FF;
+            if (!(rnd & 1)) {
                 dx = -dx;
             }
-            dz = (random_half >> 6) & 0x1FF;
-            if (!((random_half >> 4) & 1)) {
+            dz = (rnd16 >> 6) & 0x1FF;
+            if (!((rnd16 >> 4) & 1)) {
                 dz = -dz;
             }
-            position->x += dx;
-            position->y += 0x400 - ((random_half >> 8) & 0xFF);
-            position->z += dz;
+            p->x += dx;
+            p->y += 0x400 - ((rnd16 >> 8) & 0xFF);
+            p->z += dz;
         }
     }
-    emitter->f0E++;
-    if ((s8)emitter->f0E == 0x29) {
-        func_80031988((u8 *)emitter);
+    self->f0E++;
+    if ((s8)self->f0E == 0x29) {
+        func_80031988((u8 *)self);
     }
 }
 
@@ -3809,43 +3809,43 @@ void St17_emit_sparks_positive_x(StgFx *emitter) {
     }
 }
 
-/* Emits a spark on the negative-Z side of the anchor (the PS1 address at +0x44) every fifth tick, like St17_emit_sparks_below.
- * One random value gives x and y a signed 9-bit offset and z -0x280..-0x181. Releases at tick 51. */
-void St17_emit_sparks_negative_z(StgFx *emitter) {
-    StgFx *spark;
-    StgPos *position;
-    u32 random_bits;
-    s16 random_half;
+/* Twin of func_80113234: every fifth frame spawns a record at the position stored at +0x44, jittered by one rand() word
+ * (x and y get a signed 9-bit offset, z is lowered by 0x280 less a byte); after 51 frames calls func_80031988. */
+void func_801136C4(StgFx *self) {
+    StgFx *fx;
+    StgPos *p;
+    u32 rnd;
+    s16 rnd16;
     s16 dx; /* s16 like the StgPos coordinates they offset (as s32: 19 differing lines) */
     s16 dy;
 
-    if ((s8)emitter->f0E % 5 == 0) {
-        spark = (StgFx *)func_80031618();
-        if (spark != NULL) {
-            spark->kind = 5;
-            spark->f2 = 0x80;
-            spark->f3 = 0x41;
-            spark->f0D = 2;
-            spark->f38 = *PS1_P(StgPos, *(u32 *)((u8 *)emitter + 0x44) /* PS1-layout */);
-            position = &spark->f38;
-            random_bits = rand();
-            random_half = random_bits;
-            dx = (random_half >> 2) & 0x1FF;
-            if (!(random_bits & 1)) {
+    if ((s8)self->f0E % 5 == 0) {
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 5;
+            fx->f2 = 0x80;
+            fx->f3 = 0x41;
+            fx->f0D = 2;
+            fx->f38 = *PS1_P(StgPos, *(u32 *)((u8 *)self + 0x44) /* PS1-layout */);
+            p = &fx->f38;
+            rnd = rand();
+            rnd16 = rnd;
+            dx = (rnd16 >> 2) & 0x1FF;
+            if (!(rnd & 1)) {
                 dx = -dx;
             }
-            dy = (random_half >> 6) & 0x1FF;
-            if (!((random_half >> 4) & 1)) {
+            dy = (rnd16 >> 6) & 0x1FF;
+            if (!((rnd16 >> 4) & 1)) {
                 dy = -dy;
             }
-            position->x += dx;
-            position->y += dy;
-            position->z += ((random_half >> 8) & 0xFF) - 0x280;
+            p->x += dx;
+            p->y += dy;
+            p->z += ((rnd16 >> 8) & 0xFF) - 0x280;
         }
     }
-    emitter->f0E++;
-    if ((s8)emitter->f0E == 0x33) {
-        func_80031988((u8 *)emitter);
+    self->f0E++;
+    if ((s8)self->f0E == 0x33) {
+        func_80031988((u8 *)self);
     }
 }
 
