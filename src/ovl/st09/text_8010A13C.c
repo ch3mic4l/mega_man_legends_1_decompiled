@@ -624,7 +624,7 @@ void Stg_actor_variant_init(u8 *obj) {
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", Stg_actor_variant_init);
 #endif
 
-void Stg_actor_ground_follow(StgRec *arg0);
+void func_8010D4FC(StgRec *arg0);
 extern u32 D_8011E00C[];
 
 /* Per-tick handler of a record that takes hits (the kind is unknown; twin of st0e Stg_actor_variant_step): counts f1DD and f1D8 down, applies the damage in
@@ -806,7 +806,7 @@ void Stg_actor_variant_step(u8 *h) {
     }
     st = actor->f09; /* Matching form: u8 copy and range test, as above */
     if (!(st >= 5 && st < 7) && st != 7) {
-        Stg_actor_ground_follow(actor);
+        func_8010D4FC(actor);
     }
     if (actor->f03 == 2) {
         if (((s16)actor->f15E & 0x8000) && bytes64->f2 == 0) { /* PS1-layout */
@@ -1786,24 +1786,22 @@ void func_8010D45C(u8 *h) {
     rec->f56 = (u16)rec->f56 & 0xFFF;
 }
 
-/* The kind-0x37 foe's ground follow, run by `Stg_actor_variant_step` after the mode handler in every mode but 5-7: func_80032488, the
- * contact flags fC4 = func_8004B414, then the ground height y (func_80048E6C). When the ground is 0x10 or more below the previous height
- * pos2.y (Y grows downward) the foe starts the hop mode (f09 = 5, state 0, animation 6); otherwise it stands on it (pos.y = y, f20 = y << 16). */
-void Stg_actor_ground_follow(StgRec *rec) {
-    s32 ground_y;
+/* func_80032488; fC4 = func_8004B414; y = func_80048E6C. When y minus pos2.y is >= 0x10: f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0); otherwise pos.y = y and f20 = y << 16. */
+void func_8010D4FC(StgRec *r) {
+    s32 y;
 
-    func_80032488(rec);
-    rec->fC4 = func_8004B414((u8 *)rec);
-    ground_y = func_80048E6C((u8 *)rec);
-    if (ground_y - ((StgMove *)rec)->pos2.y >= 0x10) {
-        rec->f09 = 5;
-        rec->state = 0;
-        rec->fAC = 6;
-        func_800322A8((u8 *)rec, 6, 0);
+    func_80032488(r);
+    r->fC4 = func_8004B414((u8 *)r);
+    y = func_80048E6C((u8 *)r);
+    if (y - ((StgMove *)r)->pos2.y >= 0x10) {
+        r->f09 = 5;
+        r->state = 0;
+        r->fAC = 6;
+        func_800322A8((u8 *)r, 6, 0);
         return;
     }
-    rec->pos.y = ground_y;
-    rec->f20 = (u32)ground_y << 16;
+    r->pos.y = y;
+    r->f20 = (u32)y << 16;
 }
 
 extern u32 D_8011E09C[];
