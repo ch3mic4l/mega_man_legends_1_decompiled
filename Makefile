@@ -17,7 +17,7 @@ SHIFT_DEFAULT_SEED := 1
 NONMATCHING_DIR ?= build/$(VERSION)-nonmatching
 
 .DEFAULT_GOAL := all
-.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene redux smoke release-check pc-check pc pc-game pc-ramhash pc-frame pc-test pc-test-quick pc-test-farm pc-test-quick-farm pc-vram pc-gte pc-cd pc-xa pc-data pc-gtelib pc-libsnd pc-sndcensus pc-libcard pc-card-image pc-gtemat pc-san pc-san-test pc-san-test-farm shift shift-check nonmatching nonmatching-check
+.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene mergetests-range redux smoke release-check pc-check pc pc-game pc-ramhash pc-frame pc-test pc-test-quick pc-test-farm pc-test-quick-farm pc-vram pc-gte pc-cd pc-xa pc-data pc-gtelib pc-libsnd pc-sndcensus pc-libcard pc-card-image pc-gtemat pc-san pc-san-test pc-san-test-farm shift shift-check nonmatching nonmatching-check
 
 help:
 	@echo "make           configure.py (extracts overlay payloads, unpacks the archives, runs splat if needed, writes"
@@ -242,6 +242,14 @@ $(BIN): $(CHD)
 
 verify:
 	$(PYTHON) tools/disc/verify.py --version $(VERSION) --files
+
+# the pytest selection mergetip.sh makes at the merge, run on this tree for the range BASE..HEAD (docs/commands.md, "make mergetests-range";
+# m7-harden8 r1, t303: a lane farm test does not run it). Committed changes only (git diff --cached BASE); the stored test times come from
+# the main checkout's .team/orch/pytest-times.tsv (MT_TIMES overrides), without them only the changed test files would run
+MT_TIMES ?= $(firstword $(wildcard .team/orch/pytest-times.tsv $(shell git worktree list --porcelain 2>/dev/null | sed -n '1s/^worktree //p')/.team/orch/pytest-times.tsv))
+mergetests-range:
+	@test -n "$(BASE)" || { echo "usage: make mergetests-range BASE=<rev> [MT_ARGS=--dry-run]"; exit 2; }
+	nice $(PYTHON) tools/orch/mergetests.py --base $(BASE) $(if $(MT_TIMES),--times $(MT_TIMES)) $(MT_ARGS) < /dev/null
 
 hygiene:
 	python3 tools/check_hygiene.py --all
