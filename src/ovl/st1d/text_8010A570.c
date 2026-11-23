@@ -567,7 +567,7 @@ void Subcity_start_actor_clip_5_unless_f0E_bit_2(StgRec *rec) {
 }
 
 /* When fA7 == -1, sets state = 0 and f09 = 0. */
-void func_8010B75C(StgRec *rec) {
+void Subcity_wait_actor_fa7_then_mode_0(StgRec *rec) {
     if (rec->fA7 == -1) {
         rec->state = 0;
         rec->f09 = 0;
@@ -1896,7 +1896,7 @@ masked:
 
 /* Decrements f385 (byte); when it reaches 0 sets f44 = 0x80, f385 = 0x78, state = 0, fAC = 1, fCA
  * &= 0xFE and calls func_800322A8(rec, 1, 0). */
-void func_8010E0F0(StgRec *rec) {
+void Stg_actor_countdown_reset_speed_alt(StgRec *rec) {
     u8 remaining;
 
     remaining = rec->f385 - 1;
@@ -2149,7 +2149,7 @@ void St1d_actor_move_on_or_turn_at_wall(StgRec *rec) {
 }
 
 /* If f385 != 0 decrements it; otherwise sets f09 = 0 and f44 = 0x80. */
-void func_8010E804(StgRec *rec) {
+void St1d_actor_count_f385_then_patrol(StgRec *rec) {
     if (rec->f385 != 0) {
         rec->f385--;
         return;
@@ -2459,7 +2459,7 @@ void Stg_actor_hop_step_alt(StgRec *obj) {
 
 /* When fA6 == 1, sets f46 = -0x300, state = 1, f74 = 1 and plays sound 0x15F at pos with
  * func_8001A050. */
-void func_8010F02C(StgRec *rec) {
+void St1d_actor_hop_launch_on_fa6(StgRec *rec) {
     if (rec->fA6 == 1) {
         rec->f46 = -0x300;
         rec->state = 1;

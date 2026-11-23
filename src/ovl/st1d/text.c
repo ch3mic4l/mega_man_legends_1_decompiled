@@ -1337,7 +1337,7 @@ void St1d_path_wait_fa7_then_reset(StgRec *h) {
 }
 
 /* When fA7 == -1: fAC = 2, func_800322A8(rec, 2, 0), f0B = 1. */
-void func_80102B08(StgRec *rec) {
+void St1d_path_wait_fa7_then_anim_2(StgRec *rec) {
     if (rec->fA7 == -1) {
         rec->fAC = 2;
         func_800322A8((u8 *)rec, 2, 0);
