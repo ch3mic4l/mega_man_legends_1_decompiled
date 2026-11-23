@@ -1139,12 +1139,17 @@ def test_harden3_row3_changes_and_not_merged_is_live_merged_is_historical(tmp_pa
                      on_master="Merge lane1 at abc: lane1 families5 r1")
     code, _out, table = check(repo, base, capsys, rule="23")
     assert code == 0 and verdicts(table) == ["**historical**"] and "(the work is in master)" in table[0], table
-    # m7-harden6 r1 (harden5 review P2 #1): an unnumbered subject cannot tell which round it carries: no landing
+    # m7-harden8fix r1 (harden8 review P2 #5; ruling 23 21:35): a bare task merge title committed after the review finished
+    # lands the reviewed task (m7-harden6 r1 refused every unnumbered subject); one older than the review still does not
     servbot.clear()
     e = tmp_path / "e"
     e.mkdir()
     repo, base = r23(e, servbot, [task("mml-m7-families5-r1", lane="lane1"), rev],
                      on_master="Merge lane1 at abc: lane1 families5")
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 0 and verdicts(table) == ["**historical**"] and "(after its review)" in table[0], table
+    servbot[:] = [task("mml-m7-families5-r1", lane="lane1"),
+                  task("mml-m7-families5-r1-review", created=time.time() + 86400, of="mml-m7-families5-r1", note=CHG)]
     code, _out, table = check(repo, base, capsys, rule="23")
     assert code == 1 and verdicts(table) == ["**LIVE**"], table
     # an announcement is no landing; a fix round's own CHANGES review counts too
@@ -1601,3 +1606,48 @@ def test_harden7_conflicting_reviewed_ranges_are_shown(tmp_path, capsys, servbot
                       note=f"Reviewed `{'1' * 40}..{'2' * 40}`.\n{CHG}")
     code, _out, table = check(repo, base, capsys, rule="23")
     assert code == 1 and "its reviewed revision 2222222222 (from its note) is not on master" in table[0], table
+
+
+# --- m7-harden8fix r1 (harden8 review P2 #4 and #5) ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("target", ["origin/master", "refs/heads/master", "refs/remotes/origin/master", "origin/master's tip"])
+def test_harden8fix_a_qualified_ref_comparison_target_does_not_close_a_changes_review(tmp_path, capsys, servbot, target):
+    """P2 #4: `Used only for comparison with origin/master` (a qualified Git ref) casts the range as a comparison like bare
+    `master`: the comparison tip on master does not close the CHANGES review (LIVE)."""
+    recs = [task("mml-m7-families5-r2", lane="lane1")]
+    repo, base = r23(tmp_path, [], [], row=ROW_R2)
+    master = run(repo, "rev-parse", "master")
+    servbot += recs + [task("mml-m7-families5-r2-review", of="mml-m7-families5-r2",
+                            note=f"Reviewed `{'1' * 40}..{master}` on master. Used only for comparison with {target}.\n{CHG}")]
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"], table
+
+
+@pytest.mark.parametrize("target, ok", [("origin/master", False), ("refs/heads/lane3", False), ("origin/feature/x", True),
+                                         ("refs/tags/v1", True)])
+def test_harden8fix_git_ref_targets(target, ok):
+    """P2 #4 unit check: a qualified ref of a lane or master is a comparison target; another ref is not (the header keeps
+    its revision)."""
+    line = f"Reviewed `{'a' * 40}..{'b' * 40}` in the lane. Used only for comparison with {target}."
+    sha, _why = namepreflight.reviewed_tip({"note": line})
+    assert (sha == "b" * 40) is ok, (target, sha)
+
+
+@pytest.mark.parametrize("title, live", [
+    ("Merge lane3: m7-demoprobe", False),                       # the review's probe: the bare task merge title lands it
+    ("Merge lane3 at abc: lane3 m7-demoprobe (probes)", False),
+    ("Merge lane3: m7-demoprobe r2", True),                     # another attempt named
+    ("Merge lane3: m7-demo", True),                             # a parent's name
+    ("[docs] m7-demoprobe: notes", True),                       # no merge title
+])
+def test_harden8fix_a_bare_task_merge_title_after_the_review_is_a_landing(tmp_path, capsys, servbot, title, live):
+    """P2 #5: with no reviewed range and no merged-tip record, a master merge title naming the reviewed task's bare name,
+    committed after its CHANGES review finished, is landing evidence under ruling 23 (21:35: merge titles count)."""
+    row = ("lane3", "m7-demoprobe r1: st05/text_80110D38.c 80111898 actor", "in review")
+    recs = [task("mml-m7-demoprobe-r1", lane="lane3"),
+            task("mml-m7-demoprobe-r1-review", of="mml-m7-demoprobe-r1", note=CHG)]
+    repo, base = r23(tmp_path, servbot, recs, row=row, on_master=title)
+    code, _out, table = check(repo, base, capsys, rule="23")
+    want = ["**LIVE**"] if live else ["**historical**"]
+    assert code == (1 if live else 0) and verdicts(table) == want, table
