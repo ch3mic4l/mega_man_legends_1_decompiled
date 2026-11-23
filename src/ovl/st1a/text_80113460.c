@@ -307,7 +307,7 @@ PS1_LAYOUT(StgMsgCur, 0x14);
 /* Init step of an st1a stage object (caller not visible in C): sets the record up (flag 2, func_8002F9C4, the f158 group, f15E = 0x4210, animation 0x1A, f108 and f114),
  * starts the message cursor (f12 = 1, f02 = 0), runs the three sub-record initialisers (func_80114478 with 0xB, func_801144A0 with 0xC, func_801144C8), clears f09, state and f0B,
  * advances f08 and starts the animation at the cursor's f02. */
-void func_80113E04(StgRec *record, void *unused, void *cursor_data) {
+void MainGate_begin_actor_anim_1A_tracks(StgRec *record, void *unused, void *cursor_data) {
     StgMsgCur *cursor = (StgMsgCur *)cursor_data;
 
     record->f00 |= 2;

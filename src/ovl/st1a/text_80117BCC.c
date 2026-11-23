@@ -131,7 +131,7 @@ void func_80117E8C(StgRec *record, StgRec *owner) {
 /* Calls func_80032488(rec), then switches on D_800C4C58: 0 calls func_80117910(owner, 1) and
  * func_80117930(owner, 1); 0x28, 0x78 and 0x104 call func_80117930(owner, 4); 0x6E, 0xE6 and 0x17C
  * call func_80117930(owner, 1). */
-void func_80117F2C(StgRec *record, StgRec *owner) {
+void MainGate_step_kind_13_scene_0E_track_cues(StgRec *record, StgRec *owner) {
     func_80032488(record);
     /* matching form: func_80117930 is called in each arm and the three identical arguments-4 arms stay apart; merged into one arm they change 20 lines and shrink the function from 240 to 212 bytes */
     switch (D_800C4C58) {

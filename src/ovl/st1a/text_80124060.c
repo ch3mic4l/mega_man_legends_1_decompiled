@@ -429,7 +429,7 @@ void func_80124BE4(StgFx *fx, void *partner_h, void *sub_h) {
 }
 
 /* Sibling of func_80124BE4 / MainGate_shrink_quad_scale_y_on_cue_06_0E (same four-state switch on f09 over a partner record and a sub-record halfword); the constants differ, see the body. */
-void func_80124CBC(StgFx *fx, void *partner_h, void *sub_h) {
+void MainGate_turn_quad_angle_y_on_cues_06_0D(StgFx *fx, void *partner_h, void *sub_h) {
     StgRec *partner = (StgRec *)partner_h;
     s16 *sub = (s16 *)sub_h;
 
@@ -630,7 +630,7 @@ void MainGate_step_quad_actor_6_scale_y_cues(StgFx *fx, void *partner_h, void *s
  * func_801255CC(fx) and f09++. Case 1: sub[1] -= 0x400; when it == 0x800: f09++. Case 2: when the
  * partner's f09 == 6 and its f10 == 0x1E: f09++. Case 3: sub[1] -= 0x80; when it == 0: f09++.
  * Case 4: nothing. */
-void func_80125240(StgFx *fx, void *h1, void *h2) {
+void MainGate_step_quad_actor_7_scale_y_cues(StgFx *fx, void *h1, void *h2) {
     StgRec *partner = (StgRec *)h1;
     s16 *sub = (s16 *)h2;
 
@@ -663,11 +663,11 @@ void func_80125240(StgFx *fx, void *h1, void *h2) {
     }
 }
 
-/* Same as func_80125240 except that case 0 waits for the partner's f09 == 4 (not 6) with f10
+/* Same as MainGate_step_quad_actor_7_scale_y_cues except that case 0 waits for the partner's f09 == 4 (not 6) with f10
  * == 8: switch on fx f09 (sub is a s16 array). Case 1: sub[1] -= 0x400; when it == 0x800: f09++.
  * Case 2: when the partner's f09 == 6 and its f10 == 0x1E: f09++. Case 3: sub[1] -= 0x80; when
  * it == 0: f09++. Case 4: nothing. */
-void func_8012533C(StgFx *fx, void *h1, void *h2) {
+void MainGate_step_quad_actor_8_scale_y_cues(StgFx *fx, void *h1, void *h2) {
     StgRec *partner = (StgRec *)h1;
     s16 *sub = (s16 *)h2;
 
