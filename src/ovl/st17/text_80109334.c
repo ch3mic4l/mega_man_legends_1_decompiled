@@ -1586,7 +1586,7 @@ typedef void StgFnScene3(StgRec *, StgRec *, u32 *);
 /* Kind 0x0F saves its transform and dispatches its scene state through
  * D_8011BDBC. Starts or advances animation before refreshing the linked
  * glow spark source points. */
-void St17_step_scene_actor(ObjHdr *h) {
+void func_8010BF20(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
