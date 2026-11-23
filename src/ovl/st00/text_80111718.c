@@ -287,7 +287,7 @@ void func_8010CB7C(StgRec *rec);
 void func_8010CBB0(StgRec *rec);
 void func_8010CBF4(StgRec *rec);
 void func_8010CC58(StgRec *rec);
-void func_8010CC88(StgRec *rec);
+void St00_countdown_reset_slot3_actor(StgRec *rec);
 void func_8010CD04(StgRec *rec);
 void func_8010CD60(StgRec *rec);
 void func_8010CDA0(StgRec *rec);
@@ -343,7 +343,7 @@ void func_8010D718(StgRec *rec);
 void func_8010D760(StgRec *rec);
 extern u32 D_8011C4C4[];
 void func_8010D768(StgRec *obj);
-void func_8010D7A4(StgRec *rec);
+void St00_step_published_scene_actor_mode(StgRec *rec);
 void St00_step_scene_actor_and_publish_position(ObjHdr *h);
 void func_8010ED88(StgRec *rec);
 void Stg_start_animation_13(StgRec *rec);
@@ -3502,7 +3502,7 @@ void func_80117558(ObjHdr *h) {
 void Stg_spawn_effect_rows(StgFx *a);
 
 /* Every fourth call (f09 counts them) runs Stg_spawn_effect_rows on the effect; from the fifth call on f08 and f0D are stepped too; f09 counts up. */
-void func_801175C4(StgFx *a) {
+void St00_spawn_effect_rows_twice_then_advance(StgFx *a) {
     if ((a->f09 & 3) == 0) {
         Stg_spawn_effect_rows(a);
     }

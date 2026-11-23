@@ -1059,7 +1059,7 @@ void func_80053158(u8 *, u8 *);
 /* Per-frame wrapper of an st00 actor record (installed through the object table; the caller is not visible in C): copies the fixed-point position
  * and the rotation of the record to their previous-frame copies (fix2, rot2), runs the state handler D_8011BF10[state], then calls func_80053158 with the
  * first entry of main's actor address table D_800C4C6C and the record. Argument: the actor record. No return value. */
-void func_8010478C(StgRec *obj) {
+void St00_step_states_and_carry_contact(StgRec *obj) {
     StgMove *m = (StgMove *)obj;
 
     m->fix2.x = m->fix.x;

@@ -1344,7 +1344,7 @@ void func_8010CC58(StgRec *rec) {
 }
 
 /* f0D -= 1; at 0 the record at D_800C4C78 gets f09 = 0 and state = 0, then fAC = 0x13, func_800322A8(rec, 0x13, 0), state++. */
-void func_8010CC88(StgRec *rec) {
+void St00_countdown_reset_slot3_actor(StgRec *rec) {
     if (--rec->f0D == 0) {
         PS1_P(StgRec, D_800C4C78)->f09 = 0;
         PS1_P(StgRec, D_800C4C78)->state = 0;
@@ -1685,7 +1685,7 @@ void func_8010D768(StgRec *obj) {
 
 /* Calls the handler D_8011C4DC[f09]; then func_80030150(the three words from 0x1C, the three halfwords at 0x14); when f0C is 0, func_80032488(rec);
  * ends with func_8002C8CC(rec, 0x32, 0x2AB, 0). */
-void func_8010D7A4(StgRec *rec) {
+void St00_step_published_scene_actor_mode(StgRec *rec) {
     PS1_FN(StgFn, D_8011C4DC[rec->f09])(rec);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
     if (rec->f0C == 0) {
@@ -1700,7 +1700,7 @@ void St00_step_scene_actor_and_publish_position(ObjHdr *h) {
     D_800B51DE[0] = ((StgRec *)h)->pos.y;
     D_800B51E0[0] = ((StgRec *)h)->pos.z;
     if (((StgRec *)h)->f08 != 0) {
-        func_8010D7A4((StgRec *)h);
+        St00_step_published_scene_actor_mode((StgRec *)h);
         func_8010C820((StgRec *)h);
     } else {
         func_8010C930((StgRec *)h);
@@ -1847,7 +1847,7 @@ void func_8010DD04(StgRec *obj) {
 extern u32 D_8011C6EC[];
 /* Object step: runs the state handler D_8011C6EC[state] on obj, then plays sound effect 0x90 when the byte pointed to by f98 is 6 or
  * 0x16 (likely an animation frame marker; exact meaning unknown). */
-void func_8010DD2C(StgRec *obj) {
+void St00_step_states_with_cue_sound(StgRec *obj) {
     u32 v;
 
     PS1_FN(StgFn, D_8011C6EC[obj->state])(obj);

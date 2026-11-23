@@ -283,7 +283,7 @@ void func_8010CB7C(StgRec *rec);
 void func_8010CBB0(StgRec *rec);
 void func_8010CBF4(StgRec *rec);
 void func_8010CC58(StgRec *rec);
-void func_8010CC88(StgRec *rec);
+void St00_countdown_reset_slot3_actor(StgRec *rec);
 void func_8010CD04(StgRec *rec);
 void func_8010CD60(StgRec *rec);
 void func_8010CDA0(StgRec *rec);
@@ -339,7 +339,7 @@ void func_8010D718(StgRec *rec);
 void func_8010D760(StgRec *rec);
 extern u32 D_8011C4C4[];
 void func_8010D768(StgRec *obj);
-void func_8010D7A4(StgRec *rec);
+void St00_step_published_scene_actor_mode(StgRec *rec);
 void St00_step_scene_actor_and_publish_position(ObjHdr *h);
 void func_8010ED88(StgRec *rec);
 void Stg_start_animation_13(StgRec *rec);
@@ -624,7 +624,7 @@ void Stg_step_jittered_sprite(StgFx *sprite);
 void func_80117538(StgFx *h);
 void func_80117558(ObjHdr *a);
 void Stg_spawn_effect_rows(StgFx *a);
-void func_801175C4(StgFx *a);
+void St00_spawn_effect_rows_twice_then_advance(StgFx *a);
 /* Steps the effect along the 4-byte rows of D_8011CDCC (row f0A: {f22, f1E step, duration, f24 step}): f20 moves by the signed byte f0E, f1E and
  * f24 by the row's steps, f22 is the row's; when the duration f09 runs out, f0A takes the next row, its duration is loaded and a duration of 0 advances f08. */
 void func_80117640(StgFx *a);
