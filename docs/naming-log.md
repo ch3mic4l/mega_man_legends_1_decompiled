@@ -10313,3 +10313,10 @@ rows of master, every open lane branch and their working copies. Servbot was rea
 - m7-fnname9 r1's rows: `Score_records_init` (decomp's m7-mainname13 r1 claims `game_800155A4.c`; its fix round was parked when
   this pass started), `Stage_spawn_entry_list` (conflicts with lane3 st13/st14 and lane6), `Sound_stop_used_slots` (conflict
   `src/pc/functest/wraps.c` with decomp), `Memory_copy_blocks32` (formlint PLAIN MATCHES at st05 `text.c:1336`, still there).
+
+## m7-stgapply6fix r1
+
+Fix round of m7-stgapply6 r1 (ruling 23). The last three per-copy rows that m7-stgapply4fix r1 left (its rows 8028, 8029 and 8040; `docs/naming.md`, m7-stgname15 r1 section) were measured again at BASE 7ff32f2719 on a scratch trial branch (deleted after the trial; trial commits b6da3b1235, c178892765, ea25c5b9d8, 97c14dabf4):
+- **Row 8029, applied:** `Stg_actor_reaction_turn_hold_tint` (st09 `func_8010D2FC`, st0e `func_80104B34`, st13 `func_8010ED4C`, st14 `func_8010B450`, st1d `func_8010AA80`) and `Stg_actor_reaction_turn_hold_tint_alt` (st1d `func_8010F690`, the second foe), six copies in one commit (2b93e501d1). No live claim (namepreflight `--evidence`: 0 LIVE), `tools/branchclash.py` OK, formlint (6 functions clean), devicelint and extentlint 0 in the range.
+- **Row 8028, kept as a proposal:** `Stg_actor_reaction_turn_quarter` / `_alt`. Inherited formlint at BASE in four copies: st13 `text_80104F90.c`, st14 `text_80108290.c`, st1d `text_80105FB0.c` and st1d `_alt` in `text_8010A570.c` (each `5 variants, 1 PLAIN MATCHES, 2 NEEDED without a comment`). Owner: a formlint fix of the body, then a later apply round.
+- **Row 8040, kept as a proposal:** the 50 per-copy spawn-list names (`St08_spawn_list_set_FF_2FC8_5` ...). Lints are clean, but `tools/branchclash.py` reports CONFLICT with the open branch farmhits in st08 `text_80102498.c`, `text_801077AC.c`, `text_8010B248.c` and `text_801105AC.c`. Those step tables name the st08 copies, and farmhits changed the same lines. The family is renamed as a whole, so all 50 stay. Owner: an apply round after farmhits merges.
