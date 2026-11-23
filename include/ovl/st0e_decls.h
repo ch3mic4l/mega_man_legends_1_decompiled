@@ -252,7 +252,7 @@ void func_80104DBC(ObjHdr *arg0);
 void func_801050A0(StgRec *);
 void func_80105148(StgRec *);
 void func_801051B0(StgRec *);
-void St0e_start_child_move_substate_3(StgRec *arg0);
+void func_80105228(StgRec *arg0);
 void func_801052EC(StgRec *arg0);
 void func_80105344(StgRec *arg0);
 void func_801053AC(StgRec *arg0);

@@ -7,7 +7,7 @@
 #include "memmap.h"
 #include <stdint.h>
 #include <string.h>
-void st0e__St0e_start_child_move_substate_3(StgRec *);
+void st0e__func_80105228(StgRec *);
 static u8 *object;
 static u8 expected[sizeof(StgRec)];
 static unsigned phase;
@@ -20,7 +20,7 @@ static void sound(s16 id,void *pos) {
     expected[0xA]=0xA5; expected[0x44]^=0x73; expected[0x379]=0x5A;
     phase=1;
 }
-void functest_st0e_St0e_start_child_move_substate_3(void) {
+void functest_st0e_func_80105228(void) {
     static const s32 gates[]={0,1,-1,0x7FFFFFFF,INT32_MIN};
     static const u8 modes[]={0,1,2,255};
     u8 saved[sizeof(StgRec)], saved_table[1024], saved_desc[16], saved_word[4];
@@ -40,7 +40,7 @@ void functest_st0e_St0e_start_child_move_substate_3(void) {
             if(modes[m]==1) { expected[0xAC]=1; put16(expected+0x46,0xFF10); }
             else { put16(expected+0x46,0); expected[0xA]=1; put32(expected+0x370,value); }
         }
-        phase=0; st0e__St0e_start_child_move_substate_3((StgRec *)object);
+        phase=0; st0e__func_80105228((StgRec *)object);
         if(gates[g]!=0) {
             if(modes[m]==1) expected[0xA]=0;
             put16(expected+0x378,0x3C); expected[9]=3;
