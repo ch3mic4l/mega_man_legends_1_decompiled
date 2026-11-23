@@ -4,7 +4,10 @@ BASE `4de8a0433f` (merge of master 42858a1ca7). Dated 2026-11-22.
 
 ## Triage (item 1)
 
-Every overlay FUNCTIONAL function at BASE (194, `#ifdef NON_MATCHING` with its `INCLUDE_ASM` in `src/ovl/**`) is already a row of
+Every overlay FUNCTIONAL function at BASE (195 distinct overlay/function pairs: each `#ifdef NON_MATCHING` paired with its own
+`#else` and its `INCLUDE_ASM` in `src/ovl/**`, 197 blocks, the two others being st05 `text_8012B314.c:1049` and
+`text_8012BD2C.c:853`, which hold no `INCLUDE_ASM`; census corrected in m7-ovlretry2fix r1, review P3 #4; the earlier 194 and
+three were a miscount) is already a row of
 m7-ovlretry1's triage table (`docs/hard-m7-ovlretry1.md`), so item 1 has no new row and no retry. No ruling newer than that triage
 changes a decomp blocker (ruling 21 is about naming).
 
@@ -21,7 +24,7 @@ better than the start).
 | --- | ---: | --- | --- | ---: | --- |
 | st05 `Stg_init_support_choice_actor` | 324 B | 28 lines | `smvrmmln` | 0 | hit not applied: the direct `D_80137F58[0] = ((StgMove *)rec)->fix` (as retry39a mzvdp02m and permsweep1) overlaps partly at the functest placement (UB); a ruling question |
 | st08 `Stg_track_place_record` | 396 B | 23 lines | `smvr6qsw` | 0 | hit not applied: a bare self-store `((StgMotionArr *)rec)->fix = ((StgMotionArr *)rec)->fix;` (refused, devicelint D2) |
-| st19 `St19_choose_direction` | 616 B | 12 lines | `smxigrzh` | 0 | hit: MATCHING (e2f9b3e5ba), s16 `choice`, with the St19DirKindRec view |
+| st19 `St19_choose_direction` | 616 B | 12 lines | `smxigrzh` | 0 | hit refused: stays FUNCTIONAL (promoted in e2f9b3e5ba, restored in m7-ovlretry2fix r1); see below |
 | st06 `St06_step_damage_and_death_fx` | 760 B | 6 lines | `smxx40bu` | 10 | stays FUNCTIONAL: no hit |
 | st17 `St17_init_random_drift_motion` | 668 B | 24 lines | `smxtway9` | 25 | stays FUNCTIONAL: no hit |
 | st0b `Stg_update_multi_part_actor` | 2076 B | 6 lines | `smyjt63d` | 30 | stays FUNCTIONAL: no hit |
@@ -142,3 +145,13 @@ better than the start).
 Near misses checked by hand: st06 `St06_step_damage_and_death_fx` (10: a parked 0xF constant and a copied `fx` pointer),
 st17 `St17_init_random_drift_motion` (25: `r` narrowed to `unsigned short` and the f44 value parked in a temp before its store), st0b
 `Stg_update_multi_part_actor` (30: a parked 0x4210 constant). Each needs a refused device, so each stays FUNCTIONAL.
+
+## st19 `St19_choose_direction`: the hit `smxigrzh` refused (2026-11-22, m7-ovlretry2fix r1)
+
+The farm permuter hit `smxigrzh` matched by declaring the selected table byte `choice` as `s16` (with the `St19DirKindRec`
+view). The original loads that value with `lbu`, masks it with `andi 0xff`, compares it to 0xFF and stores it with `sb`: it is a
+byte. The halfword sign-extension pair earlier in the function belongs to the bearing (`yaw = (s16)angle`), not to the choice.
+A signed halfword local placed only to move the byte mask is the refused narrow-copy form (ruling 12 R3), and no FAKEMATCH class
+covers it (review m7-ovlretry2 r1, P2 #2). The function is FUNCTIONAL again with `u8 choice` (as `u8`: 2 linked lines, score 400,
+the original's `andi 0xff` placement lost; as `s32`: 40 lines); its functest `st19_St19_choose_direction` and the `St19DirKindRec`
+view stay (PC build clean, functest PASS). Lever: a user ruling on this case, or an allowed form that places the mask.
