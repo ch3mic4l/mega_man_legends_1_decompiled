@@ -569,17 +569,18 @@ void St19_phase_00_cue_04_start_linked_actors(StgHdlRec *cue) {
     func_80111C6C(D_800B51B0);
 }
 
-/* When f10 is 0: sets savedPos.y = -5 and savedFix.y = 0xFFFB0000, and the record at f24 gets f09
- * = 2 and state = 0. Does not call func_80111C6C. */
+/* D_80118DA8 phase 0 cue 05: on its first tick sets the saved player Y to -5 (savedPos and its 16.16
+ * copy savedFix) and restarts the actor linked at f24 in mode 2 (f09 = 2, state = 0). Unlike most cues
+ * of the table it does not step the player script cursor (func_80111C6C). */
 void func_80110C88(StgHdlRec *h) {
-    StgRec *r = (StgRec *)h;
-    if (r->f10 == 0) {
+    StgRec *cue = (StgRec *)h;
+    if (cue->f10 == 0) {
         ((PL_WORK *)D_800B51B0)->savedPos.y = -5;
         ((PL_WORK *)D_800B51B0)->savedFix.y = 0xFFFB0000;
-        /* f24 is read as a raw word of the record, twice: the plain r->f24 makes cc1 hoist its load above the
+        /* f24 is read as a raw word of the record, twice: the plain cue->f24 makes cc1 hoist its load above the
            two global stores (4 lines differ). */
-        PS1_P(StgRec, *(u32 *)((u8 *)r + 0x24) /* PS1-layout */)->f09 = 2;
-        PS1_P(StgRec, *(u32 *)((u8 *)r + 0x24) /* PS1-layout */)->state = 0;
+        PS1_P(StgRec, *(u32 *)((u8 *)cue + 0x24) /* PS1-layout */)->f09 = 2;
+        PS1_P(StgRec, *(u32 *)((u8 *)cue + 0x24) /* PS1-layout */)->state = 0;
     }
 }
 
@@ -618,17 +619,18 @@ void func_80110D14(StgHdlRec *h) {
     func_80111C6C(D_800B51B0);
 }
 
-/* When f10 is 0: sets savedPos.x = -0x12C and savedFix.x = 0xFED40000, and the record at f24 gets
- * f09 = 4 and state = 0. */
+/* D_80118DA8 phase 0 cue 08: on its first tick sets the saved player X to -0x12C (savedPos and its
+ * 16.16 copy savedFix) and restarts the actor linked at f24 in mode 4 (f09 = 4, state = 0). It does not
+ * step the player script cursor. */
 void func_80110DAC(StgHdlRec *h) {
-    StgRec *r = (StgRec *)h;
-    if (r->f10 == 0) {
+    StgRec *cue = (StgRec *)h;
+    if (cue->f10 == 0) {
         ((PL_WORK *)D_800B51B0)->savedPos.x = -0x12C;
         ((PL_WORK *)D_800B51B0)->savedFix.x = 0xFED40000;
-        /* f24 is read as a raw word of the record, twice: the plain r->f24 makes cc1 hoist its load above the
+        /* f24 is read as a raw word of the record, twice: the plain cue->f24 makes cc1 hoist its load above the
            two global stores (4 lines differ). */
-        PS1_P(StgRec, *(u32 *)((u8 *)r + 0x24) /* PS1-layout */)->f09 = 4;
-        PS1_P(StgRec, *(u32 *)((u8 *)r + 0x24) /* PS1-layout */)->state = 0;
+        PS1_P(StgRec, *(u32 *)((u8 *)cue + 0x24) /* PS1-layout */)->f09 = 4;
+        PS1_P(StgRec, *(u32 *)((u8 *)cue + 0x24) /* PS1-layout */)->state = 0;
     }
 }
 
@@ -671,17 +673,18 @@ void St19_phase_00_cue_0A_select_player_scripts(StgHdlRec *cue) {
     func_80111C6C(D_800B51B0);
 }
 
-/* When f10 is 0: sets savedPos.x = -0x12C and savedFix.x = 0xFED40000, and the record at f24 gets
- * f09 = 6 and state = 0. */
+/* D_80118DA8 phase 0 cue 0B: on its first tick sets the saved player X to -0x12C (savedPos and its
+ * 16.16 copy savedFix) and restarts the actor linked at f24 in mode 6 (f09 = 6, state = 0). It does not
+ * step the player script cursor. */
 void func_80110F00(StgHdlRec *h) {
-    StgRec *r = (StgRec *)h;
-    if (r->f10 == 0) {
+    StgRec *cue = (StgRec *)h;
+    if (cue->f10 == 0) {
         ((PL_WORK *)D_800B51B0)->savedPos.x = -0x12C;
         ((PL_WORK *)D_800B51B0)->savedFix.x = 0xFED40000;
-        /* f24 is read as a raw word of the record, twice: the plain r->f24 makes cc1 hoist its load above the
+        /* f24 is read as a raw word of the record, twice: the plain cue->f24 makes cc1 hoist its load above the
            two global stores (4 lines differ). */
-        PS1_P(StgRec, *(u32 *)((u8 *)r + 0x24) /* PS1-layout */)->f09 = 6;
-        PS1_P(StgRec, *(u32 *)((u8 *)r + 0x24) /* PS1-layout */)->state = 0;
+        PS1_P(StgRec, *(u32 *)((u8 *)cue + 0x24) /* PS1-layout */)->f09 = 6;
+        PS1_P(StgRec, *(u32 *)((u8 *)cue + 0x24) /* PS1-layout */)->state = 0;
     }
 }
 
@@ -703,26 +706,27 @@ void func_80110F44(StgHdlRec *h) {
     func_80111C6C(D_800B51B0);
 }
 
-/* When f10 is 0: sets savedPos.x = -0x12C and savedFix.x = 0xFED40000, and the record at f24 gets
- * f09 = 8 and state = 0. */
+/* D_80118DA8 phase 0 cue 0D: on its first tick sets the saved player X to -0x12C (savedPos and its
+ * 16.16 copy savedFix) and restarts the actor linked at f24 in mode 8 (f09 = 8, state = 0). It does not
+ * step the player script cursor. */
 void func_80110FE0(StgHdlRec *h) {
-    StgRec *r = (StgRec *)h;
-    if (r->f10 == 0) {
+    StgRec *cue = (StgRec *)h;
+    if (cue->f10 == 0) {
         ((PL_WORK *)D_800B51B0)->savedPos.x = -0x12C;
         ((PL_WORK *)D_800B51B0)->savedFix.x = 0xFED40000;
-        /* f24 is read as a raw word of the record, twice: the plain r->f24 makes cc1 hoist its load above the
+        /* f24 is read as a raw word of the record, twice: the plain cue->f24 makes cc1 hoist its load above the
            two global stores (4 lines differ). */
-        PS1_P(StgRec, *(u32 *)((u8 *)r + 0x24) /* PS1-layout */)->f09 = 8;
-        PS1_P(StgRec, *(u32 *)((u8 *)r + 0x24) /* PS1-layout */)->state = 0;
+        PS1_P(StgRec, *(u32 *)((u8 *)cue + 0x24) /* PS1-layout */)->f09 = 8;
+        PS1_P(StgRec, *(u32 *)((u8 *)cue + 0x24) /* PS1-layout */)->state = 0;
     }
 }
 
 void func_8003187C(u8 *arg0);
 extern u8 D_80118530[0x14];
 
-/* When f10 is 0: savedPos.z = 0x12C, savedFix.z = 0x012C0000, f448 = 0x84, the record at f24 gets
- * f09 = 9 and state = 0, func_8001EAE8(D_80118530). When f10 is 0x262: func_8003187C on the record
- * at f28. */
+/* D_80118DA8 phase 0 cue 0E: on its first tick sets the saved player Z to 0x12C (savedPos and savedFix),
+ * player byte f448 to 0x84, restarts the f24 actor in mode 9 and spawns the actor entry D_80118530
+ * (func_8001EAE8); at tick 0x262 it releases the actor linked at f28 (func_8003187C). */
 void func_80111024(StgHdlRec *h) {
     /* h is cast at each use: a StgRec * local makes cc1 keep the argument in a0 (7 lines differ). */
     if (((StgRec *)h)->f10 == 0) {
@@ -859,14 +863,16 @@ void St19_phase_00_cue_13_spawn_opposed_effects(StgHdlRec *header) {
 
 void St19_load_stage_request(s32, s32);
 
-/* When f10 is 0: clears mask 0x02 of the first byte of the records at f2C and f30 and calls
- * St19_load_stage_request(0, 0). In every case: D_800BC7D4 = D_80118E88[(u16 at scratchpad 0x2) & 3] << 17. */
+/* D_80118DA8 phase 1 (the row after phase 0's cues): on its first tick clears bit 0x02 of the first byte
+ * of the actors linked at f2C and f30 (phase 3 sets it again) and requests stage 0x19 data row 0, entry 0
+ * (St19_load_stage_request). Every tick it sets D_800BC7D4 from D_80118E88, indexed by the scratchpad
+ * halfword at 0x2 & 3, << 17. */
 void func_801113C4(StgHdlRec *h) {
-    StgRec *r = (StgRec *)h;
-    if (r->f10 == 0) {
-        s32 m = ~2; /* a register mask: the plain `&= ~2` is an andi 0xFD and the asm keeps -3 in a0 */
-        *(u8 *)PS1_P(StgRec, r->f2C) &= m;
-        *(u8 *)PS1_P(StgRec, r->f30) &= m;
+    StgRec *cue = (StgRec *)h;
+    if (cue->f10 == 0) {
+        s32 mask = ~2; /* a register mask: the plain `&= ~2` is an andi 0xFD and the asm keeps -3 in a0 */
+        *(u8 *)PS1_P(StgRec, cue->f2C) &= mask;
+        *(u8 *)PS1_P(StgRec, cue->f30) &= mask;
         St19_load_stage_request(0, 0);
     }
     D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 17);

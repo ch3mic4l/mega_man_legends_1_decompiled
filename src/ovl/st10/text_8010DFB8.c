@@ -310,9 +310,10 @@ void func_8010E264(ObjHdr *obj) {
 
 /* The effect-record steps below are entries of the tables D_80137AB0/C0 (called as StgFn, taking a StgRec); the record is an effect record (StgFx). */
 #define FX(r) ((StgFx *)(r))
-/* Step of a short-lived spark effect record (called by the pool dispatcher func_800172F4 once a frame): every 4th count of its age (f09 below 7) it takes a free record
- * (func_80031618) and copies its position words, colour (f0C) and owner bytes into it as a kind-3 trail record living 8 frames (f0E) with the fixed colour words
- * 0x3D48004E / 0x2E404040, a start brightness of 0x20 and a size of 1 or 2; the age advances by 0 or 1 a frame, and at 7 the record frees itself (func_80031988).
+/* Step of a short-lived spark effect record (called by the pool dispatcher func_800172F4 once a frame): on each update while its age f09 is below 7 it tests
+ * (f09 & 3) == 0; when that passes and func_80031618 returns a free record (non-NULL), it copies its position words,
+ * colour (f0C) and owner bytes into it as a kind-3 trail record living 8 frames (f0E) with the fixed colour words 0x3D48004E / 0x2E404040, a start
+ * brightness of 0x20 and a size of 1 or 2; the age advances by rand() & 1 a frame, and once f09 >= 7 the record frees itself (func_80031988).
  * The same function as st05's func_8012CC84 (identical asm: tools/families.py). */
 void func_8010E2D0(StgRec *rec) {
     StgFx *child;
@@ -374,7 +375,8 @@ void func_8010E3C8(StgRec *rec) {
     }
 }
 
-/* The same step with a longer life (age below 0x30, a trail record every 16th count): the new kind-3 record lives 0x10 frames, its position is the parent's plus a random
+/* The same step with a longer life (age f09 below 0x30; each update tests (f09 & 0xF) == 0, and only when that passes and
+ * func_80031618 returns a free record is a trail record made): the new kind-3 record lives 0x10 frames, its position is the parent's plus a random
  * 0..3 on each axis, its size is 2 or 3, and the age advances by 0..3 a frame.
  * The same function as st05's func_8012CEB8 (identical asm: tools/families.py). */
 void func_8010E504(StgRec *rec) {
@@ -413,7 +415,7 @@ void func_8010E504(StgRec *rec) {
 #define FX(r) ((StgFx *)(r))
 /* Step of a kind-3 trail record: f0E is its remaining life in frames. While it is above 0, every frame the position words f1C and f20 drift by a random 0 or 1 and f1E falls by
  * 1 or 2 plus a random 0 or 1 (2 on even lives, 1 on odd); on every 6th life (life % 6 == 0) the brightness f22 first grows by 0x20 while it is below 0x80; the size f24 grows on
- * even lives, the colour word f18 goes darker by 0x20202 and the life counts down. At 0 the record frees itself (func_80031988).
+ * even lives, the colour word f18 goes darker by 0x20202 and the life counts down. When the signed life byte is <= 0 the record frees itself (func_80031988).
  * The same function as st05's func_8012CFDC (identical asm: tools/families.py). */
 void func_8010E628(StgRec *rec) {
     s8 life = FX(rec)->f0E; /* signed byte: the sign test and the `% 6` narrow to a byte in the original (s32 gives 304 B) */
