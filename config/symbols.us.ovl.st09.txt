@@ -179,3 +179,4 @@ St09_hit_pause_4_frames = 0x801063A4; // type:func
 St09_spawn_fx_and_finish = 0x80106AFC; // type:func
 St09_step_mode_handler = 0x80115898; // type:func
 St09_entry_setup_set_flag_16 = 0x801005F4; // type:func
+Stg_actor_approach_give_up = 0x8010C37C; // type:func

@@ -1258,7 +1258,7 @@ void Stg_actor_update_fade(u8 *);
 
 /* When func_80031DCC(the position at 0x1C, f56, 0x400, D_800B51CC, D_800B5206[0], 0x400) is 0 or f1DE is 0:
  * if f03 is 2 and f1DE is 0: f09 = 5, state = 0, fAC = 6, func_800322A8(rec, 6, 0), fCA |= 0x40; returns.
- * Otherwise state = 3, f385 = 0x14, the byte at 0xCB = 0, fCA |= 0x80, func_80103BB4(rec); returns.
+ * Otherwise state = 3, f385 = 0x14, the byte at 0xCB = 0, fCA |= 0x80, Stg_actor_approach_give_up(rec); returns.
  * Else f1DE decrements; when f80, compared unsigned, is at most 0x1387F: fAC = 4, f09 = 2, fCA |= 2, func_800322A8(rec, 4, 0), func_8001A050(0x15B, &pos), the s16 at 0xC8 = byte 0xC of the record D_80098844[f02] points to, Stg_actor_update_fade(rec).
  * Otherwise Stg_chase_player_timed(rec). */
 void Stg_actor_approach_chase(StgRec *rec) {
@@ -1276,7 +1276,7 @@ void Stg_actor_approach_chase(StgRec *rec) {
         rec->f385 = 0x14;
         rec->fCB = 0;
         rec->fCA |= 0x80;
-        func_80103BB4(rec);
+        Stg_actor_approach_give_up(rec);
         return;
     }
     rec->f1DE--;
@@ -1295,7 +1295,7 @@ void Stg_actor_approach_chase(StgRec *rec) {
 
 /* When fC4 has any of mask 0xF00: f44 = 0x50, state = 5, f09 = 0, f380 = (f56 + 0x800) & 0xFFF, fAC = 0xE when f380 is below f56 else 0xD, func_800322A8(rec, fAC, 0), func_80103674(rec); returns.
  * Otherwise, while f385 is non-zero: func_8002FEA4(rec, f44, 0, 0) and f385 decrements. When f385 is 0 and fA6 is not 1: func_8002FEA4(rec, f44, 0, 0). When fA6 is 1: f09 = 0, f44 = 0x50. */
-void func_80103BB4(StgRec *rec) {
+void Stg_actor_approach_give_up(StgRec *rec) {
     if (rec->fC4 & 0xF00) {
         rec->f44 = 0x50;
         rec->state = 5;

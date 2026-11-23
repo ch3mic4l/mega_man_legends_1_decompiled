@@ -1194,12 +1194,12 @@ void func_8010A298(StgRec *rec) {
 
 extern u8 D_800B51CC[]; /* Player_work + 0x1C (PL_WORK fix), a symbol of its own in the original */
 extern s16 D_800B5206[];
-void func_8010A4D0(StgRec *arg0);
+void Stg_actor_approach_give_up(StgRec *arg0);
 extern u32 D_80098844;
 void Stg_actor_update_fade(StgRec *);
 /* When func_80031DCC(&f1C, f56, 0x400, D_800B51CC, D_800B5206[0], 0x400) == 0 or f1DE == 0: if
  * f03 == 2 and f1DE == 0: f09 = 5, state = 0, fAC = 6, func_800322A8(rec, 6, 0), fCA |= 0x40
- * and return; else state = 3, f385 = 0x14, fCB = 0, fCA |= 0x80, func_8010A4D0(rec) and
+ * and return; else state = 3, f385 = 0x14, fCB = 0, fCA |= 0x80, Stg_actor_approach_give_up(rec) and
  * return. Otherwise f1DE--; when f80 <= 0x1387F (unsigned): fAC = 4, f09 = 2, fCA |= 2,
  * func_800322A8(rec, fAC, 0), func_8001A050(0x15B, &pos), the halfword +0xC8 = byte 0xC of
  * the descriptor D_80098844[f02], Stg_actor_update_fade(rec) and return; else Stg_chase_player_timed(rec). */
@@ -1218,7 +1218,7 @@ void Stg_actor_approach_chase(StgRec *rec) {
         rec->f385 = 0x14;
         rec->fCB = 0;
         rec->fCA |= 0x80;
-        func_8010A4D0(rec);
+        Stg_actor_approach_give_up(rec);
         return;
     }
     rec->f1DE--;
@@ -1240,7 +1240,7 @@ void Stg_actor_approach_chase(StgRec *rec) {
  * return. Otherwise with f385 != 0: func_8002FEA4(rec, f44, 0, 0) and f385--; with f385 == 0
  * and fA6 != 1: func_8002FEA4(rec, f44, 0, 0) only; with f385 == 0 and fA6 == 1: f09 = 0 and
  * f44 = 0x50. */
-void func_8010A4D0(StgRec *rec) {
+void Stg_actor_approach_give_up(StgRec *rec) {
     if (rec->fC4 & 0xF00) {
         rec->f44 = 0x50;
         rec->state = 5;

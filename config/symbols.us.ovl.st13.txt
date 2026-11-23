@@ -208,3 +208,4 @@ Stg_throwable_set_break_fx = 0x80102D70; // type:func
 St13_step_flag_23A_23B_phase_and_spawn_records = 0x801009C8; // type:func
 St13_finish_boss_when_trio_is_defeated = 0x80114F98; // type:func
 Stg_walker_wake_when_near = 0x80110D6C; // type:func
+Stg_actor_approach_give_up = 0x8010DDCC; // type:func

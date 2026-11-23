@@ -82,3 +82,4 @@ St0e_wait_player_ahead_and_set_tile = 0x80108448; // type:func
 St0e_step_skippable_cutscene = 0x801007A8; // type:func
 St0e_step_child_death_fall = 0x801055F8; // type:func
 St0e_init_eighth_scale_actor = 0x8010BCDC; // type:func
+Stg_actor_approach_give_up = 0x80103BB4; // type:func
