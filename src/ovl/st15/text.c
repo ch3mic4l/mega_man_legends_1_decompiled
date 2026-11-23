@@ -1061,7 +1061,7 @@ void St15_init_spinning_actor(StgRec *actor) {
     func_800322A8((u8 *)actor, 0, 0);
     {
         /* The fill brightness (0x4210: 16,16,16 in 5:5:5); the asm holds it in its own register ahead of the loop
-         * (11-01 named-constant ruling, as st0b func_80105118). Not const: const folds it into the loop and breaks the match. */
+         * (11-01 named-constant ruling, as st0b St0b_step_bobbing_lake_actor). Not const: const folds it into the loop and breaks the match. */
         u32 bright = 0x4210;
         for (entry = 5; entry >= 0; entry--) {
             actor->f180[entry].pad = bright;

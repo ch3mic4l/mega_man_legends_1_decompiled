@@ -122,7 +122,7 @@ m7-ubalt1-r1 retained all 26 rows as FUNCTIONAL. See the [linked trials and layo
 | `st00:Stg_entry_setup` | 524 | `hard-m7-heldmatch1.md:17` | [Layout triage](hard-m7-ubalt1.md#layout-triage) |
 | `shl_05:Shl05_initialize_shot` | 616 | `hard-m7-union1.md:72` | [Layout triage](hard-m7-ubalt1.md#layout-triage) |
 | `st19:func_8010556C` | 684 | `hard-m7-remb3.md:80` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
-| `st0b:func_801045F8` | 772 | `hard-m7-union1.md:79` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st0b:Stg_init_lake_multipart_actor` | 772 | `hard-m7-union1.md:79` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
 | `st09:func_80107334` | 968 | `hard-m7-typefields2.md:11` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
 | `st1d:func_80113238` | 1080 | `hard-m7-union1.md:84` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
 | `st00:func_80106B10` | 1080 | `hard-m7-fakematch3.md:21` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |

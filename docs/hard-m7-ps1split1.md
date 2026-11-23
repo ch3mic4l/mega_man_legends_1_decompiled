@@ -48,7 +48,7 @@ figure (`functriage4.tsv`, 2026-11-19) for a row not reached. Macros: `include/p
 | `st19:func_8010556C` | 684 | not reached | MATCH (triage4) | not reached in the time box; triage4: Named pairs and quads would remove several remaining stores. The +0x2E8 subrecord and low-page child-read path require independent treatment. |
 | `st05:func_80101420` | 712 | not reached | MATCH (historical) (triage4) | not reached in the time box; triage4: Exact body carries consumed stack residue and needs an independently established player view. |
 | `shl_09:func_800D8F50` | 732 | not reached | MATCH (historical) (triage4) | not reached in the time box; triage4: The matching store includes matrix padding. Keep the real matrix members and measure the resulting word schedule. |
-| `st0b:func_801045F8` | 772 | not reached | MATCH (triage4) | not reached in the time box; triage4: The as-written exact body contains a form the FAKEMATCH ruling excludes. See the current access and newest subject citation. |
+| `st0b:Stg_init_lake_multipart_actor` | 772 | not reached | MATCH (triage4) | not reached in the time box; triage4: The as-written exact body contains a form the FAKEMATCH ruling excludes. See the current access and newest subject citation. |
 | `st17:func_80106B70` | 804 | not reached | MATCH (historical cast) (triage4) | not reached in the time box; triage4: The matching PS1 code writes byte +7 inside declared SceneRec.f04. A kind split needs the other uses of f04. |
 | `st09:func_80107334` | 968 | not reached | MATCH (triage4) | not reached in the time box; triage4: The as-written exact body contains a form the FAKEMATCH ruling excludes. See the current access and newest subject citation. |
 | `st1d:func_80107AF0` | 968 | not reached | MATCH (triage4) | not reached in the time box; triage4: The as-written exact body contains a form the FAKEMATCH ruling excludes. See the current access and newest subject citation. |
@@ -74,7 +74,7 @@ triage4 figure. New split macros (`include/ps1ops.h`, registered): `PS1_SET_HALF
 | `st05:func_8010B438` | 388 | FAKEMATCH(D7) | MATCH; functest PASS 1,983,880 checks | PS1_GET_BYTE_PAIR_HALF, STG_SET_BYTE_PAIR (pair rulings; no split form left) |
 | `st17:func_80108668` | 508 | FAKEMATCH(D7) | MATCH; functest PASS 235,312 checks | STG_SET_SCALEZ_COLOUR, SceneRec f10 |
 | `st09:func_80112E7C` | 628 | FAKEMATCH(ps1-split, frame-pad) | MATCH; functest PASS 25,176 checks | PS1_SET_WORD_HALF, PS1_SET_WORD_BYTE (partial-field-store) |
-| `st0b:func_801045F8` | 772 | FAKEMATCH(ps1-split) | MATCH; functest PASS 1,613 checks | PS1_SET_WORD_SCALAR (a field store is scheduled differently), pair macros |
+| `st0b:Stg_init_lake_multipart_actor` | 772 | FAKEMATCH(ps1-split) | MATCH; functest PASS 1,613 checks | PS1_SET_WORD_SCALAR (a field store is scheduled differently), pair macros |
 | `st17:func_80106B70` | 804 | FAKEMATCH(ps1-split) | MATCH; functest PASS 39,937 checks | PS1_SET_WORD_BYTE into SceneRec f04, SceneRec f09/f10 |
 | `st05:Stg_init_actor_companion` | 1152 | FAKEMATCH(ps1-split) | MATCH; functest PASS 45,505 checks | PS1_SET_BYTE_QUAD_WORD + PS1_GET_BYTE_QUAD_WORD, PS1_COPY_BYTES8_VIEW, pair/quad macros |
 | `main:func_8002DD1C` | 76 | FUNCTIONAL (kept) | MATCH (triage4) | the Bytes8 copy would split, but the match needs the two-local word copy (local-pair copy, refused 11-02) |

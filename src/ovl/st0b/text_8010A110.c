@@ -105,7 +105,7 @@ void func_80101890(StgHdlRec *h);
 void func_801018BC(StgHdlRec *h);
 void func_801018E8(StgHdlRec *h);
 void func_80017C30(u32);
-void func_80101FB4(StgRec *);
+void Stg_spawn_lake_scene_effects(StgRec *);
 void func_80101E2C(s8 arg0);
 extern u8 D_80119D50[];
 void func_80101914(StgHdlRec *h);
@@ -880,7 +880,7 @@ void func_8010B8D4(StgRec *arg0, s16 arg1);
  * halfword in the scratchpad (+0x142) and calls func_8003346C. Then it takes a point 0x400 along the heading f56
  * (Offset_rotate_y, func_80030150), moves it by the position and fires func_800341BC (0x100) from it, with the flag 0x80 when
  * f31C has bit 0xC00; the block word +0x34 is cleared every frame. */
-void func_8010B4BC(ObjHdr *obj) {
+void St0b_step_lake_actor_dispatch(ObjHdr *obj) {
     s32 dir[4];
     u8 *blk;
     u16 *scr;
@@ -1032,7 +1032,7 @@ typedef struct {
 } StgDash;
 PS1_LAYOUT(StgDash, 0x24);
 
-/* D_8011B410 holds StgFn2 handlers: arg1 is the record's sub-record at 0x308 (the dispatcher func_8010B4BC passes it), a halfword of flag bits at +0x14 (the record's f31C). */
+/* D_8011B410 holds StgFn2 handlers: arg1 is the record's sub-record at 0x308 (the dispatcher St0b_step_lake_actor_dispatch passes it), a halfword of flag bits at +0x14 (the record's f31C). */
 /* The per-frame step of an object with a small state machine (f09: 1 to 4; the object kind is not known): `obj` is the record, `grp` its
  * sub-record at 0x308 (a halfword of event flags at +0x14, the record's f31C). The flags are set elsewhere; this step reads them:
  *   0x02: Stg_step_lake_actor_dash (when 0x40 is also set) and func_8010BAFC (which reads a damage word at +0x34 of the record it gets) run first;
@@ -6373,7 +6373,7 @@ extern u32 D_80120364;
 
 /* Initialize the encounter, selected flags and the player start state.
  * The third argument of func_8005D844 is u8 (read with lbu). */
-void func_80116728(StgRec *rec) {
+void Stg_setup_lake_boat_encounter(StgRec *rec) {
     PL_WORK *pl;
     StgRec *stage;
 

@@ -103,7 +103,7 @@ void func_80101890(StgHdlRec *h);
 void func_801018BC(StgHdlRec *h);
 void func_801018E8(StgHdlRec *h);
 void func_80017C30(u32);
-void func_80101FB4(StgRec *);
+void Stg_spawn_lake_scene_effects(StgRec *);
 void func_80101E2C(s8 arg0);
 extern u8 D_80119D50[];
 void func_80101914(StgHdlRec *h);
@@ -995,7 +995,7 @@ void St0b_spawn_kind_12_actor(StgRec *parent) {
 u8 *func_80031498(void);
 
 /* Takes a record from func_80031498(); when it is not NULL: f02 = 0xC, pos = (-0x200, -1, -0x1600), f56 = 0xC00, f00 = 1, f04 = 1, f03 = 0, f1C, f20 and f24 = pos << 16 per axis,
- * f0C = byte 1 of the record at D_80120364, f0F = 1, and D_80120368 = the record's address. `caller` (the record of func_80116728, passed in a0) is unused. */
+ * f0C = byte 1 of the record at D_80120364, f0F = 1, and D_80120368 = the record's address. `caller` (the record of Stg_setup_lake_boat_encounter, passed in a0) is unused. */
 void func_80117A74(StgRec *caller) {
     StgRec *r;
 

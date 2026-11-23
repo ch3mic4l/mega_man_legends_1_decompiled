@@ -564,7 +564,7 @@ void functest_Hud_step(void);
 
 void functest_st00_Stg_timed_turn_to_player(void);
 void functest_st0b_St0b_step_turret_sweep_fire(void);
-void functest_st0b_func_80116728(void);
+void functest_st0b_Stg_setup_lake_boat_encounter(void);
 void functest_st00_Stg_walk_in_arena(void);
 void functest_st1a_St1a_init_carrier_attachment(void);
 void functest_st1a_func_80121418(void);
@@ -581,7 +581,7 @@ void functest_st0b_Stg_scroll_vram_strips(void);
 void functest_st05_Stg_update_paired_actor(void);
 void functest_st0b_Stg_update_multi_part_actor(void);
 
-void functest_st0b_func_801045F8(void);
+void functest_st0b_Stg_init_lake_multipart_actor(void);
 void functest_st08_Stg_update_score_scene(void);
 void functest_st1a_Stg_homing_trail_step(void);
 void functest_st1a_Stg_intro_effect_step(void);

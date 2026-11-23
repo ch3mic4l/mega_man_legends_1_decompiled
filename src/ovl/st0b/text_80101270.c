@@ -387,13 +387,13 @@ void func_801018E8(StgHdlRec *h) {
     }
 }
 
-void func_80101FB4(StgRec *);
+void Stg_spawn_lake_scene_effects(StgRec *);
 extern u8 D_80119D50[];
 
 /* When f10 is 0 it calls func_8003187C on the records at f24 and f28, func_80031824 on the record
  * at the word at +0x3C and func_8001EAE8(D_80119D50), sets f09 of the f24 record to 2 and calls
  * func_80101E2C(5). When f10 is 0x46 it calls func_80017C30(0xE). It always ends with
- * func_80101FB4(record). */
+ * Stg_spawn_lake_scene_effects(record). */
 void func_80101914(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_8003187C(PS1_P(u8, ((StgRec *)h)->f24));
@@ -406,7 +406,7 @@ void func_80101914(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x46) {
         func_80017C30(0xE);
     }
-    func_80101FB4((StgRec *)h);
+    Stg_spawn_lake_scene_effects((StgRec *)h);
 }
 
 extern u8 D_80119D3C[];
@@ -633,7 +633,7 @@ extern SVECTOR D_8011A2D0[]; /* 8-byte entries (x, y, z, pad) */
 /* Spawns effects (func_80031618) by f10. One set of values places an effect near the D_8011A2D0
  * point f10 / 20 - 1 (x and y jittered by rand()); those values and a second set also place one
  * whose x, y and z each come from a separate rand() & 7 row of the local table tab. */
-void func_80101FB4(StgRec *rec) {
+void Stg_spawn_lake_scene_effects(StgRec *rec) {
     u16 tab[8][4] = {
         { -0xB8, -0x64, -0x1F4, 0x0 },
         { 0x64, -0x2BC, 0xC8, 0x0 },
@@ -1872,7 +1872,7 @@ typedef struct {
 } StgSpawnSeq;
 PS1_LAYOUT(StgSpawnSeq, 0x8);
 
-/* The sub-record at +0x380 of a stage record (PS1-layout, only the fields func_801045F8 sets): the flag halfword at +0, two arrays of two 0x14-byte entries at +0x18
+/* The sub-record at +0x380 of a stage record (PS1-layout, only the fields Stg_init_lake_multipart_actor sets): the flag halfword at +0, two arrays of two 0x14-byte entries at +0x18
  * and +0x70 (the init loop walks them with a cursor stepped by 0x14, so each step sees one entry of each array), the near-object address at +0x60, the descriptor
  * halfwords at +0xA0 and +0xA2, the linked object at +0xD0 and the table address at +0xE0. */
 typedef struct {
@@ -1928,8 +1928,8 @@ PS1_LAYOUT(StgSub380, 0xEC);
  * sub-block and its two 0x14-byte parts with shades from the descriptor D_8009884C[f02] (bytes 0xA, 0xB, 8, each << 5), then by f03
  * starts animation 0 (f08 = 3) or fAC (f08 = 1). Gets a position record from func_80031418 (none: func_8003187C); ends with
  * Stg_update_multi_part_actor. */
-/* FAKEMATCH(ps1-split, edited body): the three word stores at +0xA4/+0xAC/+0xB4 of the sub-record through PS1_SET_WORD_SCALAR (a scalar-view store, R1); the +0x44/+0x48/+0x64 words and the +0xA halfword through the pair macros (no hand casts); functest st0b_func_801045F8 */
-void func_801045F8(StgRec *actor) {
+/* FAKEMATCH(ps1-split, edited body): the three word stores at +0xA4/+0xAC/+0xB4 of the sub-record through PS1_SET_WORD_SCALAR (a scalar-view store, R1); the +0x44/+0x48/+0x64 words and the +0xA halfword through the pair macros (no hand casts); functest st0b_Stg_init_lake_multipart_actor */
+void Stg_init_lake_multipart_actor(StgRec *actor) {
     StgSub380 *sub;
     StgSub380 *part;
     u8 *rec;
@@ -2240,7 +2240,7 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", Stg_update_multi_part_
  * sets pos.y from +0x45A plus a D_800BBCF8 entry (counter at +0x44C, modulo 0x40), runs the handlers D_8011AB08[f09] and
  * D_8011AB38[+0x434], steps f09 on flag bit 0, counts down +0x38A/+0x38C and animates (func_80032304/func_80032538 or
  * func_80033A28). Ends with func_8003346C, func_80051B68 and Stg_emit_lake_actor_effect. */
-void func_80105118(StgRec *rec) {
+void St0b_step_bobbing_lake_actor(StgRec *rec) {
     u8 *sub;
     s32 tick;
     s32 i;
