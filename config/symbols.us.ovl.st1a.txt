@@ -433,3 +433,4 @@ MainGate_follow_owner_camera_offset_sprite = 0x80129AE0; // type:func
 MainGate_step_owner_orbit_sprite = 0x80129DCC; // type:func
 MainGate_set_companion_scale_and_yaw = 0x801273A0; // type:func
 MainGate_step_kind_13_script_pair = 0x80117950; // type:func
+St1a_pos_in_octagon_inner = 0x8011E9E8; // type:func

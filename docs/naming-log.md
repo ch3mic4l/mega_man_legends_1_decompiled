@@ -9837,3 +9837,4 @@ defining files and reapplied (rows below). The 159 renames that stay are marked 
 | Symbol | Name | Kind | Proposal (pass, row) |
 |---|---|---|---|
 | `st1a 0x80117950` | `MainGate_step_kind_13_script_pair` | func | m7-stgsingle26 r1 (docs/naming.md:8094 at BASE `4284f609b5`); defined in `src/ovl/st1a/text_80113460.c` |
+| `st1a 0x8011E9E8` | `St1a_pos_in_octagon_inner` | func | m7-stgsingle24 r1 (docs/naming.md:7419 at BASE `4284f609b5`); defined in `src/ovl/st1a/text_8011C870.c` |
