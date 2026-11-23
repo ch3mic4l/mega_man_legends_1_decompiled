@@ -11152,3 +11152,5 @@ commit, `make check` byte-identical. Each family was checked with the full-exten
 function symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): each has exactly its listed members.
 - `Stg_track_actor_frame_update` (st1b 80109B84, st1e 80102DE0; 108 B; the m7-stgpair10 r1 proposal, reapplied from a
   formlint-clean BASE after m7-stgapply22fix r1's revert); the local `kind` (f09, the phase) is `phase`.
+- `Stg_texture_spawn_set` (st02 80106108, st17 8011475C, st1e 80103760; 248 B; the m7-stgpair7 r1 proposal, which
+  superseded the st1e log proposal `Stg_spawn_node_animators`; the older rows now say applied / superseded).

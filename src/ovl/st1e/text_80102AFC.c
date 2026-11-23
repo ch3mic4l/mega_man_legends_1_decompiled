@@ -558,11 +558,11 @@ s32 Stg_anim_advance(StgAnim *a) {
 
 extern s8 Game_stage;
 extern u32 D_80105BB8[];
-/* Proposed Stg_spawn_node_animators: allocates five kind-6 nodes for the handlers
- * of D_80105C34, using stage-selected node headers from D_80105BB8.
- * Propagates mask 0x20 in f06 and requests release of the spawner with func_800319F4.
- * The family has copies in st02 and st17. */
-void func_80103760(StgRec *r) {
+/* The texture animator's one-time spawn, run by Stg_texture_update while the parent's f0F is 0: takes up to five class-0xC0
+ * records (a NULL take is skipped) and sets kind 1, f2 = 6, subtype f3 = 0..4, f0F = 1 and the HED node
+ * f1C = func_8003AC24(D_80105BB8[i + base]) (base 0 in STAGE_OPENING_FLIGHT, else 5), copying mask 0x20 of f06; then
+ * releases the parent (func_800319F4, the deferred class-0xC0 free). Same family in st02, st17 and st1e. */
+void Stg_texture_spawn_set(StgRec *r) {
     StgFxNode *fx;
     s32 i;
     s32 base;
@@ -752,16 +752,16 @@ void func_80103B84(StgRec *r) {
 /* Empty: the body does nothing. */
 void func_80103D34(void) {}
 
-void func_80103760(StgRec *arg0);
+void Stg_texture_spawn_set(StgRec *arg0);
 extern u32 D_80105C34[];
 
-/* Per-frame step of the stage's texture animator (kind 6). With f0F == 0 (the parent) it runs func_80103760, which spawns up to
+/* Per-frame step of the stage's texture animator (kind 6). With f0F == 0 (the parent) it runs Stg_texture_spawn_set, which spawns up to
  * five animator records (f0F = 1, subtype f03 = 0..4, f1C = a HED node; a NULL Pool_take_classC0_object() is skipped)
  * and then frees itself; otherwise it calls the
  * subtype's handler D_80105C34[f03], which rewrites the UV bytes of one pair of that node's sublist 0 (texture animation). */
 void Stg_texture_update(ObjHdr *h) {
     if ((s8)((StgRec *)h)->f0F == 0) {
-        func_80103760((StgRec *)h);
+        Stg_texture_spawn_set((StgRec *)h);
         return;
     }
     PS1_FN(StgFn, D_80105C34[((StgRec *)h)->f03])((StgRec *)h);

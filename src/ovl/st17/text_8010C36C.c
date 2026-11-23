@@ -4360,11 +4360,11 @@ s32 Stg_anim_advance(StgAnim *a) {
 
 extern s8 Game_stage;
 extern u32 D_8011C590[];
-/* With base = 5 when Game_stage is not 2, else 0: five times (i = 0..4) calls Pool_take_classC0_object(); when
- * it returns non-NULL sets f2 = 6, kind = 1, f3 = i, f0D = 0, f0C = 0, f0F = 1 and f1C =
- * func_8003AC24(D_8011C590[i + base]), and copies the mask 0x20 of f06 from obj into the new
- * record's f06 only when obj's f06 has it. After the loop calls func_800319F4(obj). */
-void func_8011475C(StgRec *obj) {
+/* The texture animator's one-time spawn, run by Stg_texture_update while the parent's f0F is 0: takes up to five class-0xC0
+ * records (a NULL take is skipped) and sets kind 1, f2 = 6, subtype f3 = 0..4, f0F = 1 and the HED node
+ * f1C = func_8003AC24(D_8011C590[i + base]) (base 0 in STAGE_OPENING_FLIGHT, else 5), copying mask 0x20 of f06; then
+ * releases the parent (func_800319F4, the deferred class-0xC0 free). Same family in st02, st17 and st1e. */
+void Stg_texture_spawn_set(StgRec *obj) {
     StgFxNode *fx;
     s32 i;
     s32 base;
@@ -4564,16 +4564,16 @@ void func_80114B80(StgRec *obj) {
 /* Empty handler; no state changes or calls. */
 void func_80114D30(void) {}
 
-void func_8011475C(StgRec *arg0);
+void Stg_texture_spawn_set(StgRec *arg0);
 extern u32 D_8011C60C[];
 
-/* Per-frame step of the stage's texture animator (kind 6). With f0F == 0 (the parent) it runs func_8011475C, which spawns up to
+/* Per-frame step of the stage's texture animator (kind 6). With f0F == 0 (the parent) it runs Stg_texture_spawn_set, which spawns up to
  * five animator records (f0F = 1, subtype f03 = 0..4, f1C = a HED node; a NULL Pool_take_classC0_object() is skipped)
  * and then frees itself; otherwise it calls the
  * subtype's handler D_8011C60C[f03], which rewrites the UV bytes of one pair of that node's sublist 0 (texture animation). */
 void Stg_texture_update(ObjHdr *h) {
     if (*(s8 *)((u8 *)h + 0x0F) /* PS1-layout */ == 0) {
-        func_8011475C((StgRec *)h);
+        Stg_texture_spawn_set((StgRec *)h);
         return;
     }
     PS1_FN(StgFn, D_8011C60C[((StgRec *)h)->f03])((StgRec *)h);
