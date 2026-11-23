@@ -949,7 +949,7 @@ extern u8 Title_scene_kind_handlers[], Title_scene_environment[], D_800808D0[]; 
 void Pool_reset_actor_pools(s32 arg0);
 void func_8003697C(void);
 void Stage_reset_low_work(void);
-void func_800371A0(u8 *a, u8 *b);
+void Scene_apply_environment(u8 *a, u8 *b);
 void Title_step_scene_objects(u8 *arg0);
 
 /* Starts the title backdrop: step 0 (once D_80098A72 is 0) resets the actor pools and the scratchpad state and installs the scene's tables,
@@ -966,7 +966,7 @@ void Title_start_scene(u8 *task) {
             Pool_reset_actor_pools(1);
             func_8003697C();
             Stage_reset_low_work();
-            func_800371A0(D_800808D0, Title_scene_environment);
+            Scene_apply_environment(D_800808D0, Title_scene_environment);
             *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(Title_scene_kind_handlers);
             task[1]++; /* PS1-layout */
         }

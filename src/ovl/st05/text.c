@@ -128,7 +128,7 @@ void Stg_entry_setup(void) {
     }
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8012E1F4[D_800C1B61[0]];
     func_8002EA50(PS1_P(void, D_8012DFB8[D_800C1B61[0]]), D_800C356D[0]);
-    func_800371A0((u8 *)&D_8012E2D0[D_8012E438[D_800C1B61[0]] * 2], (u8 *)&D_8012E208[D_800C1B61[0] * 10]);
+    Scene_apply_environment((u8 *)&D_8012E2D0[D_8012E438[D_800C1B61[0]] * 2], (u8 *)&D_8012E208[D_800C1B61[0] * 10]);
     Map_overlay_select_stage_row(0);
     func_80106B28();
 }

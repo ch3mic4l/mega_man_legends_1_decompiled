@@ -48,11 +48,11 @@ extern u8 D_80114E84[], D_80114F4C[];
 extern s8 D_800C356D[], D_800B55FE[];
 void Map_overlay_select_stage_row(s32);
 void func_8002EA50(u8 *, s32);
-void func_800371A0(u8 *, u8 *);
+void Scene_apply_environment(u8 *, u8 *);
 
 /* Draw set-up of the title entry D_800C1B61 selects. The entry's rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to scratchpad 0x40..0x47
  * (x, y, x + w, y + h as bytes, w and h as halfwords) and its word to 0x48, the clear area STAGE_CLEAR_FIRST to 0x4C, a word of the entry's table to 0x50. D_800B55FE is set to 1 first.
- * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (func_800371A0) are started and Map_overlay_select_stage_row(a table word (D_80113F94[entry])) runs and the controller's next step Stg_apply_scene_area_locks follows. */
+ * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (Scene_apply_environment) are started and Map_overlay_select_stage_row(a table word (D_80113F94[entry])) runs and the controller's next step Stg_apply_scene_area_locks follows. */
 /* FAKEMATCH(F354): the table word's address is taken early, before the 0x48 store, and read once after it (the F354 early pointer, refused 2026-11-03) */
 void Stg_entry_setup(void) {
     s32 off;
@@ -79,7 +79,7 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(u8, D_80114C64[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
-    func_800371A0((u8 *)&D_80114F4C[D_80114F7C[entry] * 8], &D_80114E84[entry * 40]);
+    Scene_apply_environment((u8 *)&D_80114F4C[D_80114F7C[entry] * 8], &D_80114E84[entry * 40]);
     Map_overlay_select_stage_row(D_80113F94[D_800C1B61[0]]);
     Stg_apply_scene_area_locks();
 }

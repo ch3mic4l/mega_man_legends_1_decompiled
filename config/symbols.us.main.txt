@@ -1196,3 +1196,4 @@ Scene_reset_script_counters = 0x8001F1DC; // type:func
 Fade_start_task = 0x80017C30; // type:func
 Cd_enqueue_7_id = 0x8001D648; // type:func
 Actor_anim_unpack_pose = 0x80033A28; // type:func
+Scene_apply_environment = 0x800371A0; // type:func

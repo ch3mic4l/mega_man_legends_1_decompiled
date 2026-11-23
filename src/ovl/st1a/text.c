@@ -45,7 +45,7 @@ extern u32 D_8012CF28[];
 /* The stage's set-up of the entry D_800C1B61 selects (the controller calls it once per entry, then its next step; the same skeleton as the
  * Stg_entry_setup copies of the other overlays): the list func_80022FD4 gets from the entry's table, the entry's row of the rectangle
  * table (stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, then
- * the spawn list (func_8002EA50, with the place D_800C356D), the block and record (func_800371A0), Map_overlay_select_stage_row with the entry's word and
+ * the spawn list (func_8002EA50, with the place D_800C356D), the block and record (Scene_apply_environment), Map_overlay_select_stage_row with the entry's word and
  * the controller's next step (func_8010097C). Entry-specific: the player's f44E is 1, except in entries 2, 0xB and 0xF when both bytes of
  * the scene record (D_800C4C48, +1) are non-zero: then it is -1, f170 is cleared, f171 is 1 and the player's animation flags are reset
  * and set again (Actor_action_flags_reset, func_800423C8). */
@@ -91,7 +91,7 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8012E4CC[D_800C1B61[0]];
     func_8002EA50(PS1_P(u8, D_8012E0E0[D_800C1B61[0]]), D_800C356D);
     rec = D_800C1B61[0];
-    func_800371A0(&D_8012E7B8[D_8012E810[rec] * 8], &D_8012E510[rec * 40]);
+    Scene_apply_environment(&D_8012E7B8[D_8012E810[rec] * 8], &D_8012E510[rec * 40]);
     Map_overlay_select_stage_row(D_8012CF28[D_800C1B61[0]]);
     func_8010097C();
 }
