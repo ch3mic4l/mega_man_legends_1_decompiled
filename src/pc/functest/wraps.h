@@ -839,6 +839,7 @@ extern FtGenHook *ft_hook_st00_fm3;
 enum { FTG_FM4_INTEG = 113201, FTG_FM4_FDD4, FTG_FM4_0164 };
 extern FtGenHook *ft_hook_fm4;
 enum { FTG_ST09_A9D0 = 113101, FTG_ST1A_D468 = 113102 }; /* m7-fakematch3: the F270 copies */
+enum { FTG_ST13_C420 = 113111, FTG_ST0E_1D20, FTG_ST14_8B24 }; /* m7-d16sweep5: the F270 copies' first answer callee */
 
 enum { FTG_ST17_A364 = 68117 };
 
