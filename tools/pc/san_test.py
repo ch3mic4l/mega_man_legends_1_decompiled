@@ -168,7 +168,8 @@ def stop_group(pgid, grace, guard, signal_grace=SIGNAL_GRACE, poll=0.05):
     """SIGINT every process of group `pgid`, SIGKILL what is left `grace` seconds later, but no later than `signal_grace` seconds after a
     terminating signal reached this script (`guard.signum`, seen at a poll): the group must be forcibly gone before `ci_local.sh`'s
     SIGKILL can end this script (TERM, 2 s, KILL; the group is in a session of its own, nothing else would stop it). A child that
-    ignores SIGINT is killed at the deadline."""
+    ignores SIGINT is killed at the deadline, and so is every descendant of the group then, whatever its session (`descendants`:
+    m7-harden6 r1)."""
     def members():
         return smoke.permute_guard.group_members(pgid)
     if not members():
@@ -187,13 +188,66 @@ def stop_group(pgid, grace, guard, signal_grace=SIGNAL_GRACE, poll=0.05):
             break
         time.sleep(poll)
     if members():
+        # m7-harden6 r1: the descendants first, read while the group still holds them (a SIGKILLed parent's children go to the
+        # subreaper and the link is lost): a supervisor in the group (game_run.py) that a loaded host has not let finish its own
+        # cleanup by the deadline would otherwise leave its program's group, in a session of its own, running forever
+        tree = descendants(pgid)
+        for pid in tree:
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
         try:
             os.killpg(pgid, signal.SIGKILL)
         except ProcessLookupError:
-            return
+            pass
         end = time.monotonic() + 5
-        while members() and time.monotonic() < end:
+        while (members() or any(alive_pid(p) for p in tree)) and time.monotonic() < end:
             time.sleep(poll)
+
+
+def proc_table():
+    """{pid: (ppid, pgid, state)} of every process /proc lists now (one that exits mid-read is left out)."""
+    table = {}
+    for name in os.listdir("/proc"):
+        if not name.isdigit():
+            continue
+        try:
+            with open(f"/proc/{name}/stat") as f:
+                fields = f.read().rsplit(")", 1)[1].split()
+        except (OSError, IndexError):
+            continue
+        table[int(name)] = (int(fields[1]), int(fields[2]), fields[0])
+    return table
+
+
+def descendants(pgid):
+    """Pids of every live process descended from a member of group `pgid` but outside it, whatever its group or session (one
+    /proc snapshot; zombies left out). A grandchild in a session of its own is still a descendant as long as its parent lives."""
+    table = proc_table()
+    kids = {}
+    for pid, (ppid, _pg, _st) in table.items():
+        kids.setdefault(ppid, []).append(pid)
+    todo = [pid for pid, (_pp, pg, _st) in table.items() if pg == pgid]
+    seen = set(todo)
+    out = []
+    while todo:
+        for k in kids.get(todo.pop(), []):
+            if k not in seen:
+                seen.add(k)
+                todo.append(k)
+                if table[k][1] != pgid and table[k][2] not in "ZX":
+                    out.append(k)
+    return out
+
+
+def alive_pid(pid):
+    """True while `pid` exists and is no zombie."""
+    try:
+        with open(f"/proc/{pid}/stat") as f:
+            return f.read().rsplit(")", 1)[1].split()[0] not in "ZX"
+    except (OSError, IndexError):
+        return False
 
 
 def run(argv, env, timeout, cwd=None, grace=5.0, poll=0.1, signal_grace=SIGNAL_GRACE):

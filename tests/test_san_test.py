@@ -222,12 +222,51 @@ STUBBORN_GAME = textwrap.dedent("""\
     """)
 
 
+def test_the_forced_kill_reaches_a_descendant_in_a_session_of_its_own(tmp_path):
+    """m7-harden6 r1: a program that ignores SIGINT and has started a child in a session of its own (game_run.py and its game,
+    when a loaded host has not let game_run finish its cleanup by the deadline): the forced SIGKILL at the signal deadline takes
+    the descendant too, so nothing outlives the runner. Before the fix the child slept on in its own session."""
+    pidfile = tmp_path / "pid"
+    script = textwrap.dedent(f"""
+        import sys
+        sys.path.insert(0, {str(ROOT / "tools" / "pc")!r})
+        import san_test, smoke
+        try:
+            san_test.run(["sh", "-c", "trap '' INT; setsid sleep 300 & echo $! > {pidfile}; wait"], san_test.environment(), 120)
+        except smoke.Terminated as e:
+            sys.exit(128 + e.signum)
+        """)
+    runner = subprocess.Popen([sys.executable, "-c", script], start_new_session=True)
+    child = None
+    try:
+        child = wait_for(pidfile, 60)
+        assert alive(child) and os.getsid(child) == child          # the child leads a session of its own
+        os.killpg(runner.pid, signal.SIGTERM)
+        assert runner.wait(timeout=60) == 128 + signal.SIGTERM
+        assert gone(child, 30), "the descendant in its own session outlived the runner"
+    finally:
+        try:
+            os.killpg(runner.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        if child and alive(child):
+            os.kill(child, signal.SIGKILL)
+
+
+SIGNAL_WAIT = 60.0   # m7-harden6 r1: the generous upper bound of each wait below (the runner's own exit, the game's death)
+
+
 @pytest.mark.parametrize("when", ["start", "mid-run", "timeout-cleanup"])
 def test_a_signal_to_the_runner_leaves_the_game_and_its_child_nowhere(tmp_path, when):
     """The real run() around the real game_run.run() around a game (and a child of its own) that ignores SIGTERM, SIGINT and SIGHUP,
-    in the production timing: ci_local.sh's TERM to the runner's group, KILL 2 s later. The signal comes as soon as the game is up, in
-    the middle of the run, and while game_run is already cleaning up after its own timeout (SIGTERM sent, 2 s grace running). Neither
-    the game nor its child may be alive 1.5 s after the signal, and the runner must have ended by itself (143)."""
+    in the production timing: ci_local.sh's TERM to the runner's group. The signal comes as soon as the game is up, in the middle of
+    the run, and while game_run is already cleaning up after its own timeout (SIGTERM sent, 2 s grace running). The runner must end by
+    itself (143), and the game and its child must then end with no help from this test: nothing else would ever stop them (they
+    ignore every signal but SIGKILL, sleep 300 s and sit in sessions of their own), so their death proves game_run killed them.
+    m7-harden6 r1 (a flake under merge load, t284 04:44: the runner had ended at 1.1 s, both game processes still listed): both waits
+    are on the condition, bounded by SIGNAL_WAIT, not a fixed 1.5 s plus one instant look; a process that has been sent SIGKILL
+    still shows as running until a loaded host schedules it to die. The production deadlines (game_run's 0.3 s, san_test's 0.75 s,
+    ci_local's 2 s) are the code's, unchanged; the time taken is in the failure messages."""
     pids = tmp_path / "pids"
     game = tmp_path / "game"
     game.write_text(STUBBORN_GAME % {"py": sys.executable, "pids": str(pids)})
@@ -254,20 +293,21 @@ def test_a_signal_to_the_runner_leaves_the_game_and_its_child_nowhere(tmp_path, 
     runner = subprocess.Popen([sys.executable, "-c", outer], start_new_session=True)
     victims = []
     try:
-        wait_for_text(pids)
+        wait_for_text(pids, SIGNAL_WAIT)
         victims = [int(x) for x in pids.read_text().split()]
         time.sleep({"start": 0.0, "mid-run": 1.5, "timeout-cleanup": 1.5}[when])      # the cleanup of a 1 s timeout runs from 1.0 to 3.0
         assert all(alive(v) for v in victims)
         t0 = time.monotonic()
         os.killpg(runner.pid, signal.SIGTERM)
         try:
-            rc = runner.wait(timeout=1.5)
+            rc = runner.wait(timeout=SIGNAL_WAIT)
         except subprocess.TimeoutExpired:
             rc = None
-        left = [v for v in victims if alive(v)]
         took = time.monotonic() - t0
-        assert not left, f"{len(left)} of the game's processes outlived the signal by {took:.1f} s"
-        assert rc == 128 + signal.SIGTERM, f"the runner had not ended by itself after {took:.1f} s (poll: {rc})"
+        assert rc == 128 + signal.SIGTERM, f"the runner had not ended by itself {took:.1f} s after the signal (poll: {rc})"
+        left = [v for v in victims if not gone(v, SIGNAL_WAIT)]
+        assert not left, (f"{len(left)} of the game's processes were still alive {time.monotonic() - t0:.1f} s after the signal"
+                          f" (the runner ended at {took:.1f} s): nothing stopped them")
     finally:
         try:
             os.killpg(runner.pid, signal.SIGKILL)
