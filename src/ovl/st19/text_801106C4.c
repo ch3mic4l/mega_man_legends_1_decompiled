@@ -1587,7 +1587,7 @@ void func_801126CC(StgHdlRec *h) {
         dst = PS1_P(StgRec, ((StgRec *)h)->f2C);
         dst->f09 = 2;
         dst->state = 0;
-        dst->f00 = (u8) (dst->f00 | 2);
+        dst->f00 = dst->f00 | 2;
         dst = PS1_P(StgRec, ((StgRec *)h)->f28);
         dst->f09 = 0xA;
         dst->state = 0;
