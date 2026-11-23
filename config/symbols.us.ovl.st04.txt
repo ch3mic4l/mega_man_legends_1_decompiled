@@ -154,3 +154,5 @@ St04_start_face_player_message_when_bound = 0x80107850; // type:func
 St04_spawn_scene_child_actor = 0x8010A284; // type:func
 St04_init_collision_actor_matrix = 0x8010849C; // type:func
 St04_read_request_selection = 0x80109FE8; // type:func
+St04_init_scene_mark_walker = 0x80104BA8; // type:func
+St04_step_scene_mark_walker = 0x80104CB8; // type:func

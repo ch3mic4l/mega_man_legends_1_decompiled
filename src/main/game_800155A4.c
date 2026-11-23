@@ -126,7 +126,7 @@ void Sce_flag_init(s32);
 void Stage_choice_init(s32);
 void Map_visit_init(s32);
 void func_80067E6C(s32);
-void func_80019FB4(void);
+void Music_request_area_sequence(void);
 void Stage_select_kind_tables(void);
 
 /* Main-loop state 0. Resets the actor pools, initializes fresh game
@@ -157,7 +157,7 @@ void Game_init_state(GameRec *game) {
     Map_visit_init(restore_mode);
     func_80067E6C(restore_mode);
     Player_clear_request();
-    func_80019FB4();
+    Music_request_area_sequence();
     game->state = 1;
     game->sub = 0;
     for (entry_index = 0xF; entry_index >= 0; entry_index--) {

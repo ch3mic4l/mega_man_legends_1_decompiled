@@ -1756,11 +1756,11 @@ void Stg_foe_step_drop_to_ground(StgRec *obj) {
             tail->f40.x = 0;
             tail->f40.z = 0x04000000;
             func_80030150(((StgTail440CMotionArr *)tail)->fix.values, ((StgTail440CMotionArr *)tail)->pos.values);
-            func_8002FFC4((s16 *)&tail->f38, (s32 *)&tail->f40, func_80031198((SVECTOR *)&tail->f38, (SVECTOR *)D_800B51C4) & 0xFFF, (func_80030374((s16 *)&tail->f38, D_800B51C4) - 0x100) * 0x10, 0, 0);
+            func_8002FFC4((s16 *)&tail->f38, (s32 *)&tail->f40, func_80031198((SVECTOR *)&tail->f38, (SVECTOR *)D_800B51C4) & 0xFFF, (Math_horizontal_distance((s16 *)&tail->f38, D_800B51C4) - 0x100) * 0x10, 0, 0);
         }
         obj_pos = &obj->pos;
         obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)obj_pos, (SVECTOR *)&tail->f38, obj->f56, 0x800)) & 0xFFF;
-        obj->f4C = func_80030374((s16 *)obj_pos, (s16 *)&tail->f38) / (tail->f04 + 2);
+        obj->f4C = Math_horizontal_distance((s16 *)obj_pos, (s16 *)&tail->f38) / (tail->f04 + 2);
         func_8001A050(0x1D5, obj_pos);
         break;
     case 1:
@@ -2381,7 +2381,7 @@ void MainGate_step_kind_16_actor(ObjHdr *h) {
 
 void Memory_range_zero(void *, void *);
 typedef struct ActAnimColor ActAnimColor; /* defined in src/main/actor_anim.c; only passed by pointer here */
-void func_80033500(ActAnimColor *);
+void Actor_reset_24_joint_scales(ActAnimColor *);
 
 /* The tail of this record from 0x440 (PS1-layout view over the record from its base, like StgMove): the 0x440 sub-record, the flag
  * word at 0x51C and the colour row word at 0x520 (both read by the text_8011C870 handlers). */
@@ -2393,7 +2393,7 @@ typedef struct {
 } St1aRecTail;
 PS1_LAYOUT(St1aRecTail, 0x524);
 
-/* Init of a stage record: f00 mask 0x42, func_8002F9C4, func_80033500, zeroes 0x440..0x520 (Memory_range_zero); then scale/colour,
+/* Init of a stage record: f00 mask 0x42, func_8002F9C4, Actor_reset_24_joint_scales, zeroes 0x440..0x520 (Memory_range_zero); then scale/colour,
  * flags 0, row 1 when D_800C1B6B >= 2 (else 0), pos, fix and their copies, f08 = 1, clears f44..f4A, f54..f58, f64/f66, f78,
  * f10, f09. Last it posts an animation request (0, 0) in the sub-record and serves it at once (func_800322A8). Mode 0 of D_80132EE4 (MainGate_step_kind_16_actor). */
 void MainGate_kind_16_mode_0_init(StgRec *record) {
@@ -2401,7 +2401,7 @@ void MainGate_kind_16_mode_0_init(StgRec *record) {
 
     record->f00 |= 0x42;
     func_8002F9C4((u8 *)record, NULL);
-    func_80033500((ActAnimColor *)record);
+    Actor_reset_24_joint_scales((ActAnimColor *)record);
     Memory_range_zero(sub, &((St1aRecTail *)record)->row);
     record->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(record, 0x200, 0x4210);

@@ -19,3 +19,4 @@ st05_companion_low_link  # the st05 objects of St05_init_near_object_with_compan
 stg_ground_obj_mode_starts # st09 and st1a Stg_ground_obj_mode2_after_shot, _mode3_start, _mode6_start (m7-stgpair4fix2 form repairs)
 d16grab_restore          # the order test of the 15 d16grab.h users: Player_work and f448 put back (m7-d16sweep4fix)
 stgapply12_d16           # the D16 split-macro sites of st06 St06_setup_intro_scene_cues and St06_init_scene_selection_cues (m7-stgapply12 r1)
+stgapply17_d16           # the D16 named-macro sites of st00/st06/st08/st09/st0b/st0d that m7-stgapply12 r1 took back for want of a test (m7-stgapply17 r1)

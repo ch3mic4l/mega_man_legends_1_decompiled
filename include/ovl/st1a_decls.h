@@ -83,7 +83,7 @@ typedef struct {
     u8 pad10[0x4];
     StgPos pos;     /* 0x14 */
     StgPos32 fix;   /* 0x1C */
-    u8 pad2C[0x28]; /* 0x2C: the helpers func_80030EE8 and func_80030968 write halfwords at 0x44..0x50 of the spawned record */
+    u8 pad2C[0x28]; /* 0x2C: the helpers Effect_set_velocity_toward_point and Math_aim_at_target_with_lead write halfwords at 0x44..0x50 of the spawned record */
 } StgBurst;
 PS1_LAYOUT(StgBurst, 0x54);
 typedef void StgFnArgs(StgRec *, void *, void *);
@@ -569,9 +569,9 @@ void func_8002EE90(s32, s32);
 void func_8002F9C4(u8 *, u8 *);
 void func_8002FEA4(u8 *, s32, s32, s32);
 s32 func_80030254(u8 *, StgRec *);
-s32 func_80030374(s16 *, s16 *);
-void func_80030968(u8 *, PL_WORK *, s32, s32, s32);
-void func_80030EE8(u8 *, StgPos *, s32);
+s32 Math_horizontal_distance(s16 *, s16 *);
+void Math_aim_at_target_with_lead(u8 *, PL_WORK *, s32, s32, s32);
+void Effect_set_velocity_toward_point(u8 *, StgPos *, s32);
 s32 func_80031198(SVECTOR *, SVECTOR *);
 u8 *func_80031418(void);
 u8 *func_80031498(void);
@@ -618,7 +618,7 @@ void Moji_work_stop_all(void);
 void func_8005D4D4(void);
 void func_8005D4E8(void);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
-void func_8005D7C0(void);
+void Hud_rows_clear(void);
 void func_80063BC8(s32, s32, s32, s32);
 void func_801006F8(void);
 void func_8010097C(void);

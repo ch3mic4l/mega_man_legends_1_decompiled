@@ -309,7 +309,7 @@ main, unsigned char) and vary one axis.
   - Unblocked by the cut (not converted here): the START-screen group `Start_choice_list_step`, `Start_confirm_return_to_title`, `Start_buster_screen_step`, `Start_down_menu_step`.
 - *D1 amendment, 2026-10-18 (ninth): `src/main/game_8002C794.c` (`Shadow_queue_actor_unclamped`..`Stage_reset_low_work`, six functions, 0x8002C794..0x8002D004) is compiled at `-G0`, the rest of main
   stays `-G32` (provisional).* Approved by the user (the finding of m7-card-t9zl, put to them after it), adopted in m7-card-t9zm. Evidence, measured on the binary and the C:
-  - The shadow-record queue (`Shadow_queue_actor_unclamped`, `func_8002C8CC`, `func_8002CA10` append a 12-byte record, `func_8002CB18` drains it into `Shadow_draw_queued_quad`) reads and writes the queue length
+  - The shadow-record queue (`Shadow_queue_actor_unclamped`, `func_8002C8CC`, `func_8002CA10` append a 12-byte record, `Shadow_draw_queue` drains it into `Shadow_draw_queued_quad`) reads and writes the queue length
     `D_800987D8` by `lui`/`lw` (`lui at`/`sw`) per access, three times in each appender, where a scalar `extern s32` of a `-G32` file is `$gp`-relative and the `[]` form keeps one address
     register (`func_8002CA10`, the committed T9zl spelling with `QueueRec` fields: 49 differing lines, 236 bytes against 264, score 3227, at `-G32` and at `-G0` alike; its field-array respelling with
     the scalar count: 15 lines, 252 bytes against 264, score 375 at `-G32`, MATCH at `-G0`). `Stage_reset_low_work` (which clears the count and a second word) matches at `-G32` only with the `[]` form.
@@ -320,11 +320,11 @@ main, unsigned char) and vary one axis.
     in that mode the matching functions of the block show `i` lines of unresolved `%hi`/`%lo` names, not source differences), which stay at `-G32` here: a second block would need its own file on each
     side and its own approval.
   - The boundaries: none of the six functions (nor any function of 0x8002B000..0x80031418) has a `$gp` reference (`grep` of the asm), so the cut costs nothing. The block is the smallest
-    contiguous range that holds `func_8002CA10` with its siblings `Shadow_queue_actor_unclamped`, `func_8002C8CC`, `func_8002CB18` (the same queue) and `Stage_reset_low_work` (matches at `-G0` with a plain extern);
+    contiguous range that holds `func_8002CA10` with its siblings `Shadow_queue_actor_unclamped`, `func_8002C8CC`, `Shadow_draw_queue` (the same queue) and `Stage_reset_low_work` (matches at `-G0` with a plain extern);
     `Shadow_draw_queued_quad`, the drawer of a record, sits between them.
   - The cut is three files: `game_8001F23C.c` (up to 0x8002C794, `-G32`), `game_8002C794.c` (the block, `-G0`) and `game_8002D004.c` (0x8002D004..0x80031418, `-G32`, the rest of the original unit), named
     by their first function. `config/splat.us.main.yaml` has the code starts 0x1cf94 and 0x1d804 (no `.rodata` moved: the block and the tail have no rodata of their own; the jump tables are all earlier),
-    the shift-census entries follow the move (bss 125 + 20 + 16 = 161, lui 3 in the tail), `FUNCTEST_DOUBLES` names `game_8002D004.c` for `func_80031198` and `func_800310CC`, the comments of the moved
+    the shift-census entries follow the move (bss 125 + 20 + 16 = 161, lui 3 in the tail), `FUNCTEST_DOUBLES` names `game_8002D004.c` for `func_80031198` and `Bearing_between_vec`, the comments of the moved
     functions' tests and headers name the new files, and `D_800988FC` is declared in both new files.
   - Mechanism: `units.main.files: {src/main/game_8002C794.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed". The commit is a clean move (`make check` byte-identical); the conversions follow in their own commits.
 

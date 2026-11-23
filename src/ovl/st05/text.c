@@ -1394,7 +1394,7 @@ extern u8 D_8012F3B8[];
 void Stg_step_intro_player_walk(StgRec *scene);
 void Stg_step_intro_actor_motion(StgRec *record);
 void func_8001F1DC(void);
-void func_8005D7C0(void);
+void Hud_rows_clear(void);
 
 /* Coordinates the intro player walk and actor motion. The late phase
  * restores both poses and waits on the next scene callback. */
@@ -1412,7 +1412,7 @@ void Stg_step_intro_scene_phase(StgRec *scene) {
         scene->f05 += 1;
         break;
     case 1:
-        func_8005D7C0();
+        Hud_rows_clear();
         player->fBD |= 0x20;
         scene->f06 = 0;
         scene->state = 0;
@@ -1884,7 +1884,7 @@ void Stg_step_attack_item_scene(TitleCtl *scene) {
             func_8001DCD0(0x60A);
             scene->f0C = 0x2D;
             scene->f06 += 1;
-            func_8005D7C0();
+            Hud_rows_clear();
             func_80053A08(0, 0x28);
             return;
         }
@@ -2096,7 +2096,7 @@ void Stg_step_raid_player_approach(StgHdlRec *handler) {
     case 2:
         sequence->timer -= 1;
         if (sequence->timer != 0x7C) {
-            func_8002FF34(player, 0x200, 0, 0);
+            Player_move_saved_position(player, 0x200, 0, 0);
             return;
         }
         sequence->state += 1;
@@ -2114,7 +2114,7 @@ void Stg_step_raid_player_approach(StgHdlRec *handler) {
                 func_8010602C(1, 9);
                 return;
             }
-            func_8002FF34(player, 0x50, 0, 0);
+            Player_move_saved_position(player, 0x50, 0, 0);
         }
         break;
     case 5:
@@ -2402,10 +2402,10 @@ void Stg_step_raid_deploy_actor_3(StgHdlRec *handler) {
 /* A handler of the table D_80130638 (index 4: the title controller's state 0 gives the slots 0..3 the handlers 4..7 through func_8010602C), so a per-frame step of a stage object slot; it is the
  * stop behind the SUPPORT screen's "Leave". A scripted scene of the player in sixteen steps (rec->state, with the halfword countdown rec->timer): steps 0 and 1 place him (kind 3, f09 1, the saved
  * position 0x1602, -1, 0xF9C1 as 16.16 words that func_80030150 converts to the saved pos, fBD |= 0x10, direction 0x800, pose f448 0x30); step 2 waits for the scene flag 0x60A, clears it and holds the pose 0xC for 12
- * frames; step 3 counts them down (calling the player's per-frame step func_8002FF34 with 0x50 on every call, also on the last one), and when they run out sets the pose 0x30 and starts the text 8; step 4 sets the pose 0x32 whenever mask 0x200000 of D_80098A58 is set
+ * frames; step 3 counts them down (calling the player's per-frame step Player_move_saved_position with 0x50 on every call, also on the last one), and when they run out sets the pose 0x30 and starts the text 8; step 4 sets the pose 0x32 whenever mask 0x200000 of D_80098A58 is set
  * and goes on (func_8001F158) once mask 0x08000000 of it is clear and fA7 < 0; step 5 sets the saved position to 0x1602, -1, 0xFA61 and the direction to 0x6D0 and sets the flags 0x60B and 0x60D; steps 6, 8 and 10 wait for the flag 0x60A and start the texts 0xB, 0xD
  * and 0x17, steps 7, 9 and 11 set the pose 0x32 whenever mask 0x200000 of D_80098A58 is set, wait for its mask 0x08000000 to be clear and set the flag 0x60C, 0x60B and 0x60B; step 12 waits for 0x60A again (pose 0xD, 12 frames); step 13 turns him by -0x30 per frame, then
- * sets the flags 0x60B..0x60D, the pose 1 and 0x6C frames and falls into 14; step 14 runs them (func_8002FF34 with 0x200) and then falls into 15; step 15 runs 0x5A more frames turning him by +0xA per frame (func_8002FF34 with 0x200 too). Later steps do nothing. */
+ * sets the flags 0x60B..0x60D, the pose 1 and 0x6C frames and falls into 14; step 14 runs them (Player_move_saved_position with 0x200) and then falls into 15; step 15 runs 0x5A more frames turning him by +0xA per frame (Player_move_saved_position with 0x200 too). Later steps do nothing. */
 /* Place the player for the raid intro, then step its poses, dialogue and timed movement.
  * Also runs from the title controller's four-slot scene setup. */
 void Stg_step_raid_intro_player(StgHdlRec *handler) {
@@ -2445,7 +2445,7 @@ void Stg_step_raid_intro_player(StgHdlRec *handler) {
             func_80053A08(0, 8);
             step->state += 1;
         }
-        func_8002FF34(player, 0x50, 0, 0);
+        Player_move_saved_position(player, 0x50, 0, 0);
         return;
     case 4:
         if (D_80098A58 & 0x200000) {
@@ -2538,7 +2538,7 @@ void Stg_step_raid_intro_player(StgHdlRec *handler) {
     case 14:
         step->timer -= 1;
         if (step->timer != 0) {
-            func_8002FF34(player, 0x200, 0, 0);
+            Player_move_saved_position(player, 0x200, 0, 0);
             return;
         }
         step->timer = 0x5A;
@@ -2551,7 +2551,7 @@ void Stg_step_raid_intro_player(StgHdlRec *handler) {
             return;
         }
         player->savedRot.y = (player->savedRot.y + 0xA) & 0xFFF;
-        func_8002FF34(player, 0x200, 0, 0);
+        Player_move_saved_position(player, 0x200, 0, 0);
         return;
     case 16:
     default:

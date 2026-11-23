@@ -36,7 +36,7 @@ void MainGate_setup_finale_scene(StgRec *record) {
     case 1:
         if ((D_80098A72 == 0) && (D_80098788 == 0)) {
             Stage_queue_sound_entry(0xC0, 1, 1);
-            func_8005D7C0();
+            Hud_rows_clear();
             controller->f0A = 0x80;
             controller->sub++;
         }

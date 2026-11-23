@@ -14,9 +14,9 @@
 #include <string.h>
 
 /* ---- the GTE: all 64 registers seeded, snapshotted and compared ----
- * The callees leave their marks: RotMatrixYXZ none; func_800301A8 -> ApplyMatrixLV loads RT with the matrix and runs two MVMVAs on d = a - c, whose components are
+ * The callees leave their marks: RotMatrixYXZ none; Math_rotate_point_about_pivot -> ApplyMatrixLV loads RT with the matrix and runs two MVMVAs on d = a - c, whose components are
  * multiples of 0x8000 ((x0 + x1) << 15, 0, (z0 + z1) << 15: the low 15 bits are 0), so the second pass has IR = 0 and leaves IR1..IR3 = 0, MAC1..MAC3 = 0, FLAG = 0 (and
- * IRGB / ORGB, derived from IR, 0); func_80030374 -> SquareRoot0 loads LZCS with dx * dx + dz * dz (and LZCR follows). Nothing else changes, on a hit, a miss or any other
+ * IRGB / ORGB, derived from IR, 0); Math_horizontal_distance -> SquareRoot0 loads LZCS with dx * dx + dz * dz (and LZCR follows). Nothing else changes, on a hit, a miss or any other
  * path: the function has no early return before ApplyMatrixLV. The expectation is built from these facts (psx-spx MVMVA / LZCS), not from the code under test. */
 enum { G_IR1 = 9, G_MAC1 = 25, G_LZCS = 30, G_LZCR = 31, G_RT = 32, G_FLAG = 63 };
 static u32 gte_init[64];

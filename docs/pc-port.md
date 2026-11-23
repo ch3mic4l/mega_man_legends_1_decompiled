@@ -3275,7 +3275,7 @@ that `libgpu.h` defines and no row uses fails the coverage test. A new `PS1_P`/`
 is a `Pair` in `P_PAIRS`. The snippets are synthetic C; they live under `tests/`, outside the literal lint of `make pc-check`.
 
 Real code converted so far (M6 task 4): the loader's two EXE address tables (`Cd_enqueue_4_id`, `func_8001D648`; `D_80088F9C`,
-`D_80088EF8`) and the `D_80089EAC` table (`func_80037604`) are `u32` tables followed with `PS1_P`: C1, because they are
+`D_80088EF8`) and the `D_80089EAC` table (`Weapon_get_slot_max_charge`) are `u32` tables followed with `PS1_P`: C1, because they are
 initialised data in the EXE that is only read. `Map_draw_marker_frame` is the first function that builds an ordering-table link
 (`addPrim`). Not converted, on purpose: pointers the game creates and moves at run time stay pointers (C2/C8, acknowledged in
 `config/pc_lint_acknowledged.yaml`): the record-stack cursor `Actor_pose_stack_top`, the slot `D_800AD15C` that holds a computed

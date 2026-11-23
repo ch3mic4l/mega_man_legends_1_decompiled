@@ -282,7 +282,7 @@ static const struct {
     {"Tile_faces", functest_Tile_faces},
     {"Model_draw_billboard", functest_Model_draw_billboard},
     {"Mesh_draw_textured", functest_Mesh_draw_textured},
-    {"func_8002CB18", functest_func_8002CB18},
+    {"Shadow_draw_queue", functest_Shadow_draw_queue},
     {"Shadow_draw_queued_quad", functest_Shadow_draw_queued_quad},
     {"Effect_draw_queued_sprites", functest_Effect_draw_queued_sprites},
     {"Model_split_quad", functest_Model_split_quad},
@@ -603,6 +603,7 @@ static const struct {
     {"st09_func_80100788", functest_st09_func_80100788},
     {"stgapply12_d16", functest_stgapply12_d16},
     {"st1a_MainGate_start_cursor_script", functest_st1a_MainGate_start_cursor_script},
+    {"stgapply17_d16", functest_stgapply17_d16},
     {"st1b_Flutter_begin_ending_departure", functest_st1b_Flutter_begin_ending_departure},
     {"st09_Stg_actor_face_player_fadeout", functest_st09_Stg_actor_face_player_fadeout},
     {"st13_Stg_actor_fade_step", functest_st13_Stg_actor_fade_step},
@@ -943,7 +944,7 @@ static const struct {
     {"st19_func_80113548", functest_st19_func_80113548},
     {"st19_St19_step_actor_clip_04_script_cues", functest_st19_St19_step_actor_clip_04_script_cues},
     {"st19_St19_init_early_script_actor", functest_st19_St19_init_early_script_actor},
-    {"st08_func_80107AE4", functest_st08_func_80107AE4},
+    {"st08_St08_init_introduction_actor", functest_st08_St08_init_introduction_actor},
     {"st08_Stg_leash_obj_init", functest_st08_Stg_leash_obj_init},
     {"st01_Stg_title_sprite_update", functest_st01_Stg_title_sprite_update},
     {"st06_Stg_throwable_fly", functest_st06_Stg_throwable_fly},
@@ -1042,7 +1043,7 @@ static const struct {
     {"st1d_Stg_init_object_with_children", functest_st1d_Stg_init_object_with_children},
     {"st1b_Stg_near_actor_init", functest_st1b_Stg_near_actor_init},
 
-    {"st06_func_801134B8", functest_st06_func_801134B8},
+    {"st06_St06_talk_npc_13_setup", functest_st06_St06_talk_npc_13_setup},
     {"st06_func_80113DE4", functest_st06_func_80113DE4},
     {"st06_func_8010D7E8", functest_st06_func_8010D7E8},
     {"st06_func_8010DAE0", functest_st06_func_8010DAE0},
@@ -1088,6 +1089,10 @@ static const struct {
     {"script_low_cursor", functest_script_low_cursor},
     {"st05_companion_low_link", functest_st05_companion_low_link},
     {"st14_func_80100784", functest_st14_func_80100784},
+    {"st0b_func_80105790", functest_st0b_func_80105790},
+    {"st0b_func_801170A8", functest_st0b_func_801170A8},
+    {"st1d_Stg_gunner_fire_shot", functest_st1d_Stg_gunner_fire_shot},
+    {"func_80031CA4", functest_func_80031CA4},
     {"d16grab_restore", functest_d16grab_restore}, /* after every d16grab.h user: runs them all and checks the player bytes put back */
 };
 

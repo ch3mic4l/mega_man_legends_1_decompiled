@@ -571,7 +571,7 @@ void Projectile_init_homing(u8 *projectile) {
     /* PS1-layout: flags +0/+6, contact results +0xC4/+0xC8, contact bounds address +0x78. */
     projectile[0] |= 0x2A;
     projectile[6] |= 0x20;
-    func_8005D97C();
+    Hud_row1_reset_refill_counter();
     *(s32 *)(projectile + 0xC4) = 0;
     *(s32 *)(projectile + 0xC8) = 0;
     *(u32 *)(projectile + 0x78) = PS1_A(Projectile_homing_contact_bounds);

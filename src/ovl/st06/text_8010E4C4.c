@@ -310,36 +310,36 @@ void func_8010EA84(StgRec *r) {
     func_80032488(r);
 }
 
-s32 func_8003B2D4(s32 arg0, s32 arg1);
+s32 Stage_choice_get_for_stage(s32 arg0, s32 arg1);
 
-/* Returns 1 when any of six checks fails, else 0. Each check that fails calls func_8001DA8C with its id: func_8003B2D4(6, 0x205)
- * != 3 and D_800C1B38[0] != 0x1F4 (0x23D); func_8003B2D4(6, 0xFC) != 3 and D_800C1B3C[0] != 0xC8 (0x23E);
- * func_8003B2D4(6, 0x120) != 3 and D_800C1B40[0] != 0xFA (0x23F); func_8003B2D4(5, 0x26) != 3 and D_800C1B44[0] != 0xC8
+/* Returns 1 when any of six checks fails, else 0. Each check that fails calls func_8001DA8C with its id: Stage_choice_get_for_stage(6, 0x205)
+ * != 3 and D_800C1B38[0] != 0x1F4 (0x23D); Stage_choice_get_for_stage(6, 0xFC) != 3 and D_800C1B3C[0] != 0xC8 (0x23E);
+ * Stage_choice_get_for_stage(6, 0x120) != 3 and D_800C1B40[0] != 0xFA (0x23F); Stage_choice_get_for_stage(5, 0x26) != 3 and D_800C1B44[0] != 0xC8
  * (0x240); D_800C1B4C[0] != D_800C1B77 * 0xB4 (0x241); D_800C1B48[0] != D_800C1B76 * 0x96 (0x242). */
 /* Flag projects still available for contributions.
  * Return 1 if a project can accept a contribution. */
 s32 Stg_city_hall_flag_contribution_options(void) {
     s32 has_option = 0;
 
-    if (func_8003B2D4(6, 0x205) != 3) {
+    if (Stage_choice_get_for_stage(6, 0x205) != 3) {
         if (D_800C1B38[0] != 0x1F4) {
             has_option = 1;
             func_8001DA8C(0x23DU);
         }
     }
-    if (func_8003B2D4(6, 0xFC) != 3) {
+    if (Stage_choice_get_for_stage(6, 0xFC) != 3) {
         if (D_800C1B3C[0] != 0xC8) {
             has_option = 1;
             func_8001DA8C(0x23EU);
         }
     }
-    if (func_8003B2D4(6, 0x120) != 3) {
+    if (Stage_choice_get_for_stage(6, 0x120) != 3) {
         if (D_800C1B40[0] != 0xFA) {
             has_option = 1;
             func_8001DA8C(0x23FU);
         }
     }
-    if ((func_8003B2D4(5, 0x26) != 3) && (D_800C1B44[0] != 0xC8)) {
+    if ((Stage_choice_get_for_stage(5, 0x26) != 3) && (D_800C1B44[0] != 0xC8)) {
         has_option = 1;
         func_8001DA8C(0x240U);
     }
@@ -378,10 +378,11 @@ void func_8010ECE8(ObjHdr *h) {
     rec->fAD = rec->fAC;
 }
 
-/* At mode f08 (+0x08) == 0: func_8010EF94(record) and next mode. */
-void func_8010EDEC(StgRec *r) {
+/* Slot 0 of the two-entry handler table D_801251F0 (slot 1 is St06_step_talk_npc_message_14); St06_talk_npc_13_init_mode is the same function. */
+/* At mode f08 (+0x08) == 0: St06_talk_npc_14_setup(record) and next mode. */
+void St06_talk_npc_14_init_mode(StgRec *r) {
     if (r->f08 == 0) {
-        func_8010EF94(r);
+        St06_talk_npc_14_setup(r);
         r->f08 = r->f08 + 1;
     }
 }
