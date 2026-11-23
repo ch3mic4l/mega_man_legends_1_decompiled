@@ -180,3 +180,4 @@ Stg_message_event_step = 0x8010C098; // type:func
 Stg_walker_check_player_behind = 0x801098FC; // type:func
 Stg_watch_player_fidget = 0x801051A0; // type:func
 Stg_homing_shot_draw_quads = 0x8010A584; // type:func
+Stg_step_tilt_and_vertical_speed = 0x80105EE0; // type:func

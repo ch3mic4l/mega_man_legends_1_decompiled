@@ -183,3 +183,4 @@ Stg_five_tile_anim_init = 0x8010BEBC; // type:func
 Stg_five_tile_anim_step = 0x8010BFA8; // type:func
 Stg_life_refill_wait_flag = 0x8010C208; // type:func
 Stg_life_refill_run = 0x8010C244; // type:func
+Stg_step_tilt_and_vertical_speed = 0x80105E30; // type:func

@@ -470,7 +470,7 @@ s32 Stg_npc_move_or_free(StgRec *obj, u32 *out) {
 
 void func_800334C4(u8 *);
 /* f46 += 4; f54 += 0x20, then f54 = 0x400 when it is above 0x400. Then func_80032538(obj) and func_800334C4(obj). */
-void func_8010500C(StgRec *obj) {
+void Stg_step_tilt_and_vertical_speed(StgRec *obj) {
     /* both sums are read into locals first: the plain `f54 += 0x20` form reloads f54 and moves the f46 load after it */
     s16 step = obj->f46 + 4;
     s16 ang = obj->f54 + 0x20;

@@ -776,7 +776,7 @@ s32 Stg_npc_move_or_free(StgRec *obj, u32 *out) {
 void func_800334C4(u8 *);
 
 /* Raises the object's Y angle rot.y by 0x20 a frame up to 0x400 (a quarter turn) while f46 counts up by 4, then steps its animation and builds its matrix from the angles. */
-void func_8011168C(StgRec *obj) {
+void Stg_step_tilt_and_vertical_speed(StgRec *obj) {
     /* NEEDED (formlint): local `count`: s16 -> s32: 4 differing lines. */
     s16 count = obj->f46 + 4; /* narrow locals: s32 locals change 4 lines (count) and 3 lines (angle, 100 -> 92 B) */
     /* NEEDED (formlint): local `angle`: s16 -> s32: 3 differing lines, size 100 -> 92 B. */

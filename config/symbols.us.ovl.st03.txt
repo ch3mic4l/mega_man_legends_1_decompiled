@@ -196,3 +196,4 @@ Stg_life_refill_wait_flag = 0x80114104; // type:func
 Stg_life_refill_run = 0x80114140; // type:func
 Stg_hoverer_init = 0x80112348; // type:func
 Stg_hoverer_spin_then_release = 0x801128FC; // type:func
+Stg_step_tilt_and_vertical_speed = 0x8010C460; // type:func
