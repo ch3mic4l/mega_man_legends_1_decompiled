@@ -209,3 +209,4 @@ Stg_fx_spawn_kind5_at_pos = 0x8010A518; // type:func
 Stg_homing_shot_add_near_entry = 0x8010A3C0; // type:func
 Stg_step_and_queue_near_entry = 0x8010BD88; // type:func
 Stg_homing_shot_delayed_sound_142 = 0x8010A32C; // type:func
+Stg_homing_shot_face_velocity = 0x8010A468; // type:func

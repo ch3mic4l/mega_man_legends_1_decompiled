@@ -212,3 +212,4 @@ Stg_colour_pulse_emit_step = 0x80113848; // type:func
 Stg_colour_pulse_step = 0x8011396C; // type:func
 Stg_unit_dir_to_player = 0x8011010C; // type:func
 Stg_homing_shot_delayed_sound_142 = 0x8010F160; // type:func
+Stg_homing_shot_face_velocity = 0x8010F29C; // type:func

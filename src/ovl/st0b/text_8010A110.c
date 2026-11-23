@@ -2664,7 +2664,7 @@ void Stg_homing_shot_init(StgRec *rec) {
 }
 
 void Stg_homing_shot_draw_quads(u8 *);
-void func_8010F29C(StgRec *);
+void Stg_homing_shot_face_velocity(StgRec *);
 extern u8 D_8011B4C2[];
 extern u8 D_8011B4C4[];
 extern u8 D_8011B4C8[];
@@ -2730,7 +2730,7 @@ void Stg_homing_shot_step(StgRec *proj) {
         } else {
             proj->f6E = speed;
         }
-        func_8010F29C(proj);
+        Stg_homing_shot_face_velocity(proj);
         proj->f1C += (u32)(s32)proj->f44 << 8;
         proj->f20 += (u32)(s32)proj->f46 << 8;
         proj->f24 += (u32)(s32)proj->f48 << 8;
@@ -2809,7 +2809,7 @@ void Stg_homing_shot_add_near_entry(StgRec *rec) {
 /* Builds SVECTOR (vx = ratan2(f46, SquareRoot0(f44 * f44 + f48 * f48)), vy = ratan2(f44, f48) +
  * 0x800, vz = 0), with f44, f46, f48 as s16; RotMatrixYXZ into the matrix at +0x8C, then
  * ScaleMatrix by (0x200, 0x200, 0x200). */
-void func_8010F29C(StgRec *rec) {
+void Stg_homing_shot_face_velocity(StgRec *rec) {
     SVECTOR rot;
     VECTOR scale;
     MATRIX *mat;

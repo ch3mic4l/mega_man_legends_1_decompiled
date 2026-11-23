@@ -922,7 +922,7 @@ void Stg_homing_shot_init(StgRec *r) {
 }
 
 void Stg_homing_shot_draw_quads(u8 *);
-void func_8010991C(StgRec *);
+void Stg_homing_shot_face_velocity(StgRec *);
 extern u8 D_80117EFE[];
 extern u8 D_80117F00[];
 extern u8 D_80117F04[];
@@ -994,7 +994,7 @@ void Stg_homing_shot_step(StgRec *proj) {
         } else {
             proj->f6E = speed;
         }
-        func_8010991C(proj);
+        Stg_homing_shot_face_velocity(proj);
         proj->f1C += (u32)(s32)proj->f44 << 8;
         proj->f20 += (u32)(s32)proj->f46 << 8;
         proj->f24 += (u32)(s32)proj->f48 << 8;
@@ -1070,7 +1070,7 @@ void Stg_homing_shot_add_near_entry(StgRec *r) {
 /* Builds the rotation of the matrix at +0x8C from the velocity (f44, f46, f48 as s16). The x
  * angle is ratan2(f46, SquareRoot0(f44^2 + f48^2)), the y angle ratan2(f44, f48) + 0x800 and
  * z is 0. RotMatrixYXZ fills the matrix, then ScaleMatrix with 0x200 on all three axes. */
-void func_8010991C(StgRec *r) {
+void Stg_homing_shot_face_velocity(StgRec *r) {
     SVECTOR ang;
     VECTOR scl;
     MATRIX *m;
