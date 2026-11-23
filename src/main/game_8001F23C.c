@@ -56,7 +56,7 @@ extern s16 D_800C1B7A[]; /* Game_work's sound_entry (+0x6A) by its own symbol, a
 extern u16 Stage_reverb_presets[]; /* per stage */
 extern u32 D_800893BC[]; /* per stage: PS1 address of an s16 array (bank id, then one id per entry point) */
 extern u32 Stage_overlay_init_handlers[]; /* per stage: PS1 code address of the stage's step */
-void func_8001F740(void);
+void Stage_refresh_entry_tables(void);
 void Sound_select_reverb_preset(s32 arg0);
 void func_800177CC(void *first, void *last);
 void Cd_yield_until_idle(s32 arg0);
@@ -80,7 +80,7 @@ s32 Stage_main_step(void) {
     u8 mode; /* the mode byte, read once for both tests (as s32 or u32: 15 differing lines, formlint) */
     StepWork *w = &D_800C1B10;
 
-    func_8001F740();
+    Stage_refresh_entry_tables();
     Sound_select_reverb_preset(Stage_reverb_presets[stage]);
     last = D_800C1B10.sound_bank;
     id = PS1_P(s16, D_800893BC[stage])[0];
@@ -134,7 +134,7 @@ s32 Stage_enter_selected_area(void) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 sound_id;
 
-    func_8001F740();
+    Stage_refresh_entry_tables();
     if (D_800C356C[0] != -1) {
         sound_id = PS1_P(s16, D_800893BC[stage])[area_index + 1];
         if (sound_id >= 0 && work->sound_entry != sound_id) {
@@ -247,9 +247,10 @@ extern s8 Game_stage[]; /* one byte; incomplete array keeps absolute addressing 
 extern u32 D_8008980C[]; /* per stage: PS1 code address of the stage's routine */
 void Stage_copy_halfwords(s32 stage);
 
-/* Refreshes the stage's configured halfword lists before running the stage-specific callback in D_8008980C.
+/* Refreshes the stage's configured halfword lists before running the stage-specific callback in D_8008980C
+ * (the Stage_set_*_sound_id(s) setters, or Stage_idle_entry_setup for stages without one).
  * Both variants of the main stage step call this before their scene logic. */
-void func_8001F740(void) {
+void Stage_refresh_entry_tables(void) {
     Stage_copy_halfwords(Game_stage[0]);
     PS1_FN(StageFn, D_8008980C[Game_stage[0]])();
 }

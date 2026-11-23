@@ -10212,3 +10212,10 @@ body's stores; `_ids` for several stores, `_entry_sound_id` for one entry, `_sou
 - `func_80044BA0` -> `StgFx_step_animated_sprite` and `func_80045170` -> `StgFx_step_scaled_sprite`: the state-1 steps of
   the kind-0x82 and kind-0x84 sprite effects, the m7-mainname2 r1 proposals. They were held for table reads past one-byte
   labels; the declarations now in the file are row views, and a probe rename showed extentlint and devicelint clean for both.
+
+### `game_8001F23C.c`: the caller of the per-stage setters
+
+- `func_8001F740` -> `Stage_refresh_entry_tables`, the m7-mainname2 r1 proposal: it copies the stage's halfword lists
+  (`Stage_copy_halfwords`) and calls the stage's word of `D_8008980C`, the setter table named above. The proposal's hold
+  (the native type of a void(void) call to entries declared with an unused `ObjHdr *`) concerns the PC call, which this
+  rename does not change; extentlint and devicelint report nothing for it.
