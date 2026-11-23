@@ -151,7 +151,7 @@ void Stg_area_row_handler_run(void) {
 void St09_load_entry_actor_slots(s8 arg0);
 
 /* Stage state machine on f04. If Sce_flag_test(0x7B0) is set: func_8001DDE4(0) and return. State 0: if Sce_flag_test(0xC) is clear, St09_load_entry_actor_slots(0) and f04 = 1, else f04 = 0xFF. State 1: once Sce_flag_test(0x60C) is set, func_8001DDE4(0x17), SCENE_STATE_BYTE = 0 and f04 = 0xFF. */
-void func_80100670(StgRec *r) {
+void St09_step_flag_transition(StgRec *r) {
     s32 s;
 
     if (Sce_flag_test(0x7B0U) != 0) {
