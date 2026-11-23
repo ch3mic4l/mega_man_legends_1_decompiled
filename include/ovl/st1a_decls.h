@@ -896,7 +896,7 @@ void func_80117868(StgRec *r);
 void func_801178F0(StgRec *arg0);
 void func_80117910(StgRec *rec, s32 index);
 void func_80117930(void *, s32);
-void func_80117950(StgRec *, s32);
+void MainGate_step_kind_13_script_pair(StgRec *, s32);
 void func_80117AB4(StgRec *arg0);
 void St1a_actor_init_with_owner(void *record, void *owner);
 void MainGate_step_kind_13_scene_indexed_mode(void *record, void *owner);

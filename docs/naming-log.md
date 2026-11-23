@@ -9822,3 +9822,18 @@ st19 `func_80114BDC` (stgsingle19 review: family deferral); range lint findings 
 the function itself, plus st17 `func_80104D78` `St17_run_part_velocity_script_1`, st17 `func_80104BBC` `St17_run_part_velocity_script_0` (formlint in their caller `func_80104498`) and st19 `func_80113548` `St19_step_actor_clip_07_script_cues` (FAKEMATCH, formlint);
 st19 `func_80113930` `St19_step_actor_clip_01_slide_z` (an existing fakematch finding); branchclash: st1a `func_80100DFC` `MainGate_setup_area_1_intro` (wraps.c with farmhits),
 st1d `func_8010D424` `Stg_actor_variant_step_alt` (wraps.c with lane3), st1a `func_8012748C` `MainGate_spawn_companion_kind_36` (st1a text_80124060.c with lane6).
+
+## m7-stgapply2fix r1
+
+Fix round of m7-stgapply2 r1 (review P2 #1, #2, #4), from BASE `4284f609b5` (its Step 0 master merge). Sixteen stgapply2
+renames went back to `docs/naming.md` proposals because their rows (or a deferral row naming them) leave them to the family
+lanes: st14 `func_80100784`, `func_8010098C`, `func_80100A54`; st15 `func_80100264`, `func_80100534`, `func_801007B8`; st17
+`func_80106058`, `func_80106120`, `func_801062CC`, `func_801063D8`, `func_80109F28`, `func_80109FD4`, `func_8010BF20`
+(the m7-stgsingle19fix r1 deferral rows); st17 `func_80100828` (listed in the st19 `0x80114BDC` deferral), st19
+`func_8011251C` (listed in the st15 `0x80100534` deferral), st1d `func_8010E0F0` (its row waits for lane6's
+`func_801094D4` family name). Their stgapply2 rows above are removed. Two st1a renames were reverted, claimed in their
+defining files and reapplied (rows below). The 159 renames that stay are marked applied in `docs/naming.md`.
+
+| Symbol | Name | Kind | Proposal (pass, row) |
+|---|---|---|---|
+| `st1a 0x80117950` | `MainGate_step_kind_13_script_pair` | func | m7-stgsingle26 r1 (docs/naming.md:8094 at BASE `4284f609b5`); defined in `src/ovl/st1a/text_80113460.c` |

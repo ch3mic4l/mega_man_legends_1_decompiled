@@ -432,3 +432,4 @@ MainGate_step_kind_13_scene_05_track_cues = 0x80117E8C; // type:func
 MainGate_follow_owner_camera_offset_sprite = 0x80129AE0; // type:func
 MainGate_step_owner_orbit_sprite = 0x80129DCC; // type:func
 MainGate_set_companion_scale_and_yaw = 0x801273A0; // type:func
+MainGate_step_kind_13_script_pair = 0x80117950; // type:func

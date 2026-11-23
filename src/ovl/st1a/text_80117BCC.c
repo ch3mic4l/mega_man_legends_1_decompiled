@@ -203,7 +203,7 @@ typedef void StgFnRecRec(StgRec *, StgRec *);
 
 /* Handler of the table D_80132C18 (StgFnSub shape: record and sub-record): when D_80132BD4 has an entry for the stage
  * D_800C4C51, saves the previous position, fixed-point position and rotation, runs that entry with the sub-record,
- * then func_80117950, and calls func_8002C8CC with 0x64 and 0x200. */
+ * then MainGate_step_kind_13_script_pair, and calls func_8002C8CC with 0x64 and 0x200. */
 void MainGate_step_kind_13_scene_indexed_mode(void *h, void *owner) {
     StgRec *record = (StgRec *)h;
     StgMove *m = (StgMove *)record;
@@ -214,7 +214,7 @@ void MainGate_step_kind_13_scene_indexed_mode(void *h, void *owner) {
         m->fix2 = m->fix;
         m->rot2 = m->rot;
         PS1_FN(StgFnRecRec, D_80132BD4[*stage_idx])(record, (StgRec *)owner);
-        func_80117950(record, PS1_A(owner));
+        MainGate_step_kind_13_script_pair(record, PS1_A(owner));
         func_8002C8CC((u8 *)record, 0x64, 0x200, 0);
     }
 }
@@ -263,13 +263,13 @@ void MainGate_step_kind_13_variant_1_scene_cues(void *record, void *owner) {
     func_80032488(record);
 }
 
-/* Calls the function at D_80132C20[f08] with (rec, &rec->f4E0), then func_80117950(rec, the PS1
+/* Calls the function at D_80132C20[f08] with (rec, &rec->f4E0), then MainGate_step_kind_13_script_pair(rec, the PS1
  * address of owner). */
 void MainGate_step_kind_13_variant_1(void *h, void *owner) {
     StgRec *record = (StgRec *)h;
 
     PS1_FN(StgFnSub, D_80132C20[record->f08])(record, &record->f4E0);
-    func_80117950(record, PS1_A(owner));
+    MainGate_step_kind_13_script_pair(record, PS1_A(owner));
 }
 
 /* Calls the function at D_80132C28[f03] with (rec, &rec->f4E0). */

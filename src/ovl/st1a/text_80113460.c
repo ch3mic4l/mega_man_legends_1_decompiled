@@ -2323,7 +2323,7 @@ typedef struct {
 } StgScriptPair;
 PS1_LAYOUT(StgScriptPair, 0xC);
 
-/* Starts script track 0 of the owner's track pair (func_80117950 runs it): position and wait 0, script =
+/* Starts script track 0 of the owner's track pair (MainGate_step_kind_13_script_pair runs it): position and wait 0, script =
  * D_80132B2C[script]. Called by the owner's stage handlers. */
 void func_80117910(StgRec *owner, s32 script) {
     StgScriptPair *tracks = (StgScriptPair *)owner;
@@ -2351,7 +2351,7 @@ void func_80117930(void *owner, s32 script) {
  * 0xE000D for track 0 / 0x10000F for track 1, func_8002D404(byte, 0x3E, 0x3A, 4)) is called, the
  * wait becomes the next script byte and the position advances by 2. When the wait is nonzero it is
  * decremented instead. */
-void func_80117950(StgRec *record, s32 cur) {
+void MainGate_step_kind_13_script_pair(StgRec *record, s32 cur) {
     StgScriptPair *tracks = PS1_P(StgScriptPair, cur);
 
     if (tracks->wait0 == 0) {
