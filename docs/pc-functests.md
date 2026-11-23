@@ -168,7 +168,7 @@ closed-form GTE domain (depth 1..0xFFFF, H < 2 * depth); a scene whose slot leav
 `Model_draw_entry_mode2`) is FUNCTIONAL C, has no test of its own, and links with the bit-field `addPrims`, which matches its asm (`and 0xFF000000` / `and 0xFFFFFF` / `or`).
 
 **m7-bdc8 and m7-bdc8c** (the listed big stop `Map_part_collide` and its callees; batches A, B, C). Batch A: `Map_clip_diamond` (448 B; 315,907 checks), `Map_clip_wall_right_bottom` (704 B;
-366,876), `func_8004ECD0` (704 B; 365,104) and `func_8004F150` (764 B; 323,876), the box tests behind `D_8008AA24`'s indices 4..7, and `Map_wall_resolve_yz` (812 B; 60,068),
+366,876), `func_8004ECD0` (704 B; 365,104) and `Map_clip_octagon` (764 B; 323,876), the box tests behind `D_8008AA24`'s indices 4..7, and `Map_wall_resolve_yz` (812 B; 60,068),
 `Map_wall_resolve_xy` (812 B; 60,064), `Map_wall_resolve_diagonal` (724 B; 60,067) and `Map_wall_resolve_corner` (536 B; 60,073), the wall moves on BDC8's path: FUNCTIONAL, one pc_functest each
 (`boxtest.h` / `wmtest.h`: complete literal images of every row, model == literal row == C on the result and the whole image, a collateral-store control, seeded sweeps of
 40,000 cases per box test and 60,000 per wall move with path-coverage asserts, mutation controls). Batch B: `Map_edge_move_nearer` (1,032 B; 90,100) and `Map_edge_move`
@@ -179,7 +179,7 @@ for `> 0`: `e[1]` is never read when S+0xD2 is 0); `Map_wall_resolve_diagonal` a
 equal on the boundary); `Map_edge_move_nearer` 51 caught, none surviving; `Map_edge_move` 67 valid, 65 caught, 2 equivalent (`D0 >= 0` and `D4 >= 0` for `> 0`). Model-only
 controls: a wall test runs one row through a deliberately wrong model and asserts each model path at least 200 times; a box test runs every row through ten wrong models
 (the return, the wrote flag, each output word, each box halfword) that the row runner must reject, and asserts aggregate return and pass counts, not a count per path.
-**A finding of r4:** `func_8004F150`'s y-low clamp replaces the value by y0 when y0 < value (asm 8004F3FC, `slt a1, v0`); the first model, construction and literal rows
+**A finding of r4:** `Map_clip_octagon`'s y-low clamp replaces the value by y0 when y0 < value (asm 8004F3FC, `slt a1, v0`); the first model, construction and literal rows
 had repeated the C's other reading (all four written from the C and the symmetry with the x clamp), so the test could not see it. The model, the construction and the 12
 literal rows that change (the row with box 0..10 square and P (5, 5): F4 was 0, now -2; and eleven more) were re-derived from the asm's operand order (a separate
 evaluation of the asm's register sequence, not committed); with the C put back to `f < y0` the test fails 30,022 of 323,876 checks, and the model with the reversed

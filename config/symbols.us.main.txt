@@ -1071,3 +1071,4 @@ Pool_reset_actor_pools = 0x8002E7A8; // type:func
 Actor_aim_turn_step = 0x80042094; // type:func
 Pool_flush_pending_frees = 0x80031AA4; // type:func
 Memory_range_zero = 0x800177CC; // type:func
+Map_clip_octagon = 0x8004F150; // type:func

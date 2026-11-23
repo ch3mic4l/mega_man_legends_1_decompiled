@@ -202,7 +202,7 @@ void functest_Backdrop_draw_layers(void);
 void functest_Map_clip_diamond(void);
 void functest_Map_clip_wall_right_bottom(void);
 void functest_Map_clip_wall_left_bottom(void);
-void functest_func_8004F150(void);
+void functest_Map_clip_octagon(void);
 void functest_Map_wall_resolve_yz(void);
 void functest_Map_wall_resolve_xy(void);
 void functest_Map_wall_resolve_diagonal(void);

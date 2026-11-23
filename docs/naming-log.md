@@ -9730,3 +9730,5 @@ Each is a FUNCTIONAL function (PS1 side `INCLUDE_ASM`), renamed through `tools/r
 `tools/pc/configure_pc.py` and symbol row; historical claim rows and hard logs are left as written. No codegen change.
 
 - `src/main/game_80017618.c`: `func_800177CC` -> `Memory_range_zero` (proposal pass m7-fnname5 r1).
+- `src/main/game_800485E4.c`: `func_8004F150` -> `Map_clip_octagon` (proposal pass m7-fnname5 r1), with the two octagon comment hunks
+  (its behaviour comment and its functest's header now name `Map_clip_diamond`, which m7-fnname8fix r1 had kept at `func_8004EF90`).

@@ -295,7 +295,7 @@ static const struct {
     {"Map_clip_diamond", functest_Map_clip_diamond},
     {"Map_clip_wall_right_bottom", functest_Map_clip_wall_right_bottom},
     {"Map_clip_wall_left_bottom", functest_Map_clip_wall_left_bottom},
-    {"func_8004F150", functest_func_8004F150},
+    {"Map_clip_octagon", functest_Map_clip_octagon},
     {"Map_wall_resolve_yz", functest_Map_wall_resolve_yz},
     {"Map_wall_resolve_xy", functest_Map_wall_resolve_xy},
     {"Map_wall_resolve_diagonal", functest_Map_wall_resolve_diagonal},

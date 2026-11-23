@@ -58,7 +58,7 @@ s32 Map_clip_wall_left_top(s16 *box, s32 arg1);
 s32 Map_clip_wall_right_bottom(s16 *box, s32 arg1);
 s32 Map_clip_wall_left_bottom(s16 *box, s32 arg1);
 s32 Map_clip_diamond(s16 *box);
-s32 func_8004F150(s16 *box);
+s32 Map_clip_octagon(s16 *box);
 
 #define REC 0x00124000u
 #define REC_LEN 0x180u
@@ -454,8 +454,8 @@ static int quiet;
 static const Ps1FnEntry r4_e[] = {{PS1_KSEG0_BASE + 0x4E304u, (void (*)(void))func_8004E304}, {PS1_KSEG0_BASE + 0x4E490u, (void (*)(void))Map_clip_wall_right_top},
                                   {PS1_KSEG0_BASE + 0x4E750u, (void (*)(void))Map_clip_wall_left_top}, {PS1_KSEG0_BASE + 0x4EA10u, (void (*)(void))Map_clip_wall_right_bottom},
                                   {PS1_KSEG0_BASE + 0x4ECD0u, (void (*)(void))Map_clip_wall_left_bottom}, {PS1_KSEG0_BASE + 0x4EF90u, (void (*)(void))Map_clip_diamond},
-                                  {PS1_KSEG0_BASE + 0x4F150u, (void (*)(void))func_8004F150}};
-static const char *const r4_n[] = {"func_8004E304", "Map_clip_wall_right_top", "Map_clip_wall_left_top", "Map_clip_wall_right_bottom", "Map_clip_wall_left_bottom", "Map_clip_diamond", "func_8004F150"};
+                                  {PS1_KSEG0_BASE + 0x4F150u, (void (*)(void))Map_clip_octagon}};
+static const char *const r4_n[] = {"func_8004E304", "Map_clip_wall_right_top", "Map_clip_wall_left_top", "Map_clip_wall_right_bottom", "Map_clip_wall_left_bottom", "Map_clip_diamond", "Map_clip_octagon"};
 static const Ps1FnTable r4_t = {r4_e, r4_n, 7, NULL, 0};
 
 static void set_table(TsScene *s) {
@@ -466,7 +466,7 @@ static void set_table(TsScene *s) {
     s->table[4] = PS1_FN_ADDR(Map_clip_wall_right_bottom);
     s->table[5] = PS1_FN_ADDR(Map_clip_wall_left_bottom);
     s->table[6] = PS1_FN_ADDR(Map_clip_diamond);
-    s->table[7] = PS1_FN_ADDR(func_8004F150);
+    s->table[7] = PS1_FN_ADDR(Map_clip_octagon);
 }
 
 static void fill_scratch(void) {
