@@ -10180,11 +10180,20 @@ They now use bare hex, which is the majority form of the st00 rows in `docs/nami
 - `0x8010CA18` `St00_start_anim_16` -> `St00_start_anim_10` (starts animation 0x10).
 - `0x8010D2EC` `St00_start_anim_28` -> `St00_start_anim_1C` (starts animation 0x1C unconditionally; `St00_start_anim_1C_once`
   is the state-0-only variant).
-- `0x8010EEE0` `St00_start_anim_18` -> `St00_start_anim_12_keep_fAC` (starts animation 0x12 without writing fAC;
-  `St00_start_anim_12` at 0x8010DDA4 also sets fAC and runs func_80030150).
+- `0x8010EEE0` `St00_start_anim_18` -> `St00_start_anim_12_keep_fAC` (starts animation 0x12; `St00_start_anim_12`
+  at 0x8010DDA4 runs func_80030150 first. The "keeps fAC" reading was wrong: corrected in m7-stgapply7fix2 r1).
 - `0x80101764` `St00_cue_child_mode_10` -> `St00_cue_child_mode_A` (sets the child's mode 0xA).
 `St00_play_anim_16` (0x8010F200, animation 0x16) was already correct and keeps its name. Each function was lint-clean at BASE
 (formlint 0 variants or a commented NEEDED cast; devicelint and extentlint no finding), no live claim of another lane names
 these functions (lane3 m7-stgapply8 r1 names `text_8010A9C8.c` 801101F8 and `text_80111718.c` 80118560/80118190, lane6
 m7-stgapply6 r1 names `text_80118B1C.c` 80119BE8; the hunks here are other functions and declaration lines), and
 `tools/branchclash.py` is clean on every open branch.
+
+## m7-stgapply7fix2 r1
+Fix round of m7-stgapply7fix r1 (review P2): `0x8010EEE0` `St00_start_anim_12_keep_fAC` -> `St00_start_anim_12_step`. Its
+callee func_800322A8 (`src/main/actor_anim.c`) stores the animation ID at offset 0xAC (fAC, `include/ovl/stgrec.h`), so the
+old name's promise was false. The real difference from `St00_start_anim_12` (0x8010DDA4) is that that one runs func_80030150
+before starting the animation; this one only starts animation 0x12 and steps the state (the reviewer's suggested name). The
+neighbouring `St00_start_anim_14_on_frame_77` (0x8010EF20) kept its name; its comment and naming row no longer say it leaves
+fAC untouched. Lint-clean at BASE, no live claim of another lane on `text_8010A9C8.c` (live test of ruling 23), branchclash
+clean; own claim row added before the edit and released in the last commit.

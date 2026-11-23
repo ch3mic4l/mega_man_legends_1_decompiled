@@ -2363,13 +2363,15 @@ void func_8010EEA4(StgRec *obj) {
     PS1_FN(StgFn, D_8011C7E4[obj->state])(obj);
 }
 
-/* State step: starts animation 0x12 and advances state. */
-void St00_start_anim_12_keep_fAC(StgRec *obj) {
+/* State step: starts animation 0x12 (func_800322A8 also stores the ID in fAC) and advances state; unlike St00_start_anim_12 it
+ * runs no func_80030150 first. */
+void St00_start_anim_12_step(StgRec *obj) {
     func_800322A8((u8 *)obj, 0x12, 0);
     obj->state++;
 }
 
-/* State step: once the byte pointed to by f98 equals 0x77, starts animation 0x14 (without setting fAC) and advances state. */
+/* State step: once the byte pointed to by f98 equals 0x77, starts animation 0x14 (func_800322A8 stores it in fAC) and advances
+ * state. */
 void St00_start_anim_14_on_frame_77(StgRec *obj) {
     if (*PS1_P(u8, obj->f98) == 0x77) {
         func_800322A8((u8 *)obj, 0x14, 0);
