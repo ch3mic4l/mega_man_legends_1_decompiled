@@ -1362,11 +1362,11 @@ void St05_step_actor_timed_release_gate(StgRec *actor) {
     }
 }
 
-void func_80047148(void *, void *);
+void Stage_pickup_drop_first(void *, void *);
 u8 *func_80031618(void);
 
 /* State 0: state = 1, fAC = 0xD, f30C = 0x3C, f310 = 0, the record at f33C gets f09 = 2 and its +0xA halfword = 0, f308 &= 0xFEFF; falls into state 1. State 1: the counter at +0x30C counts down; below 0: fx = func_80031618(), and when it is
- * not NULL: kind = 5, f2 = 0x80, f3 = 0x42, f38 = the position at f180. Then func_80031824(rec) when f308 & 0x200; f0E = 0, f0F = 0, f00 &= 0xFC, func_80047148(rec, &pos). */
+ * not NULL: kind = 5, f2 = 0x80, f3 = 0x42, f38 = the position at f180. Then func_80031824(rec) when f308 & 0x200; f0E = 0, f0F = 0, f00 &= 0xFC, Stage_pickup_drop_first(rec, &pos). */
 void func_80115CA4(StgRec *r) {
     StgFx *fx;
     s16 *sub = (s16 *)((u8 *)r + 0x308); /* PS1-layout: the sub-record at +0x308 (flags +0, counter +4) */
@@ -1399,7 +1399,7 @@ void func_80115CA4(StgRec *r) {
         r->f0E = 0;
         r->f0F = 0;
         r->f00 &= 0xFC;
-        func_80047148(r, &r->pos);
+        Stage_pickup_drop_first(r, &r->pos);
         break;
     }
 }

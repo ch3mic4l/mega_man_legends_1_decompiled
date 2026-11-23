@@ -60,7 +60,7 @@ extern u32 D_8011DEBC[];
 extern u8 D_8011E948[];
 extern u8 D_8011E949[];
 s32 func_8003648C(void *, u8 *);
-void func_80047148(void *, void *);
+void Stage_pickup_drop_first(void *, void *);
 s32 func_80106C44(StgRec *arg0);
 s32 St09_damage_take_with_stun(StgRec *arg0);
 
@@ -137,7 +137,7 @@ void St09_mode_actor_run(StgRec *r) {
         case 4:
         case 5:
         case 8:
-            func_80047148(r, r->f180);
+            Stage_pickup_drop_first(r, r->f180);
             func_80031824((u8 *)r);
             break;
         case 6:
@@ -1019,7 +1019,7 @@ void Stg_actor_with_children_launch_pair(StgRec *obj) {
 }
 
 /* State 1 of the actor with children's f09 table (st09 D_8011DF18), entered when Stg_actor_damage_take empties its life: a burst
- * effect (kind 5) at +0x180, a 0xA-frame hop under gravity, then a second burst at +0x188, func_80047148 on +0x180 and, unless f0F
+ * effect (kind 5) at +0x180, a 0xA-frame hop under gravity, then a second burst at +0x188, Stage_pickup_drop_first on +0x180 and, unless f0F
  * masks 0x42, byte +8 = 4 of the linked record at +0x374. Phase 2 frees the record and, by the f0F masks, its children. */
 void Stg_actor_with_children_defeat(StgRec *r) {
     u8 *g = (u8 *)r + 0x328; /* PS1-layout: the sub-record at +0x328 as bytes (StgGrp328 f04 at +4, f4C at +0x4C, and the words at +0x50 and +0x54 past its end) */
@@ -1056,7 +1056,7 @@ void Stg_actor_with_children_defeat(StgRec *r) {
                 fx->f3 = 0x40;
                 fx->f38 = *(StgPos *)((u8 *)r + 0x188); /* PS1-layout */
             }
-            func_80047148(r, (u8 *)r + 0x180); /* PS1-layout */
+            Stage_pickup_drop_first(r, (u8 *)r + 0x180); /* PS1-layout */
             if (!(r->f0F & 0x42)) {
                 PS1_P(u8, *(u32 *)(g + 0x4C))[8] = 4; /* PS1-layout */
             }
@@ -1563,7 +1563,7 @@ void Stg_kind_actor_update(u8 *hdr) {
                 fx->f38 = rec->pos;
             }
             func_80031824((u8 *)rec);
-            func_80047148(rec, rec->f180);
+            Stage_pickup_drop_first(rec, rec->f180);
             func_8001A050(0xA1, (StgPos *)rec->f180);
         }
     }

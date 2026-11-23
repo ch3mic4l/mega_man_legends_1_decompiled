@@ -1749,7 +1749,7 @@ void Stage_pickup_spray(void *pos, u32 arg1);
 /* Selects a pickup drop list by animation class and entry byte.
  * Passes the first row's packed burst descriptor to Stage_pickup_spray.
  * Other animation classes drop nothing. Proposed name: Stage_pickup_drop_first. */
-void func_80047148(void *record, void *position) {
+void Stage_pickup_drop_first(void *record, void *position) {
     u8 *record_bytes = record;
     u32 table_address;
     u32 entry_offset;
@@ -1780,10 +1780,10 @@ void func_80047148(void *record, void *position) {
 }
 
 
-/* Looks up the pickup drop list as func_80047148 does, then chooses a
+/* Looks up the pickup drop list as Stage_pickup_drop_first does, then chooses a
  * 16-byte row by row_index. Its first word describes the burst passed
  * to Stage_pickup_spray. Proposed name: Stage_pickup_drop_row. */
-void func_80047228(void *record, void *position, s32 row_index) {
+void Stage_pickup_drop_row(void *record, void *position, s32 row_index) {
     u8 *record_bytes = record;
     u32 address;
     u32 entry_offset;

@@ -591,10 +591,10 @@ void func_80108A00(StgRec *r) {
  * = 0, f110 = 7, state++, sub f4 = sub f8 = 0, calls func_8001A050(0xA2, pos), then falls into
  * cases 1 and 2: func_8002FEA4 step, f46 += f4E, hit = func_8004B414; hit & 0xF00 adds 0x800 to
  * f56; hit & 0x1000 sets the sub flags masks 0x40 and 0x80 only when 0x40 was clear (first, if 0x80 was set and the
- * halfword at sub + 0x34 is below 3, adds 1 to that halfword and calls func_80047228(rec, pos, 1)), then
+ * halfword at sub + 0x34 is below 3, adds 1 to that halfword and calls Stage_pickup_drop_row(rec, pos, 1)), then
  * always calls func_8001A050(0xDA, pos) and sets f44 = 0x60, f46 = -0x200, state++ (all only when
  * hit & 0x1000 is nonzero). Case 3: when fA4 is 0, f0B = 0, fAC = 5, state++.
- * Mode 3 of the hopping actor's mode table St06_shadow_handlers: bounces high (f46 -0x300), dropping a pickup (func_80047228) on landings, up to three. */
+ * Mode 3 of the hopping actor's mode table St06_shadow_handlers: bounces high (f46 -0x300), dropping a pickup (Stage_pickup_drop_row) on landings, up to three. */
 void Stg_hopper_bounce_drop(StgRec *rec) {
     StgTail348 *sub;
     StgFx *fx;
@@ -675,7 +675,7 @@ void Stg_hopper_bounce_drop(StgRec *rec) {
                     if (g & 0x80) {
                         if (*(s16 *)((u8 *)sub + 0x34) < 3) { /* PS1-layout: halfword at +0x34 of the tail (record 0x37C) */
                             *(s16 *)((u8 *)sub + 0x34) += 1; /* PS1-layout */
-                            func_80047228(rec, &rec->pos, 1);
+                            Stage_pickup_drop_row(rec, &rec->pos, 1);
                         }
                     }
                     sub->flags |= 0x80;

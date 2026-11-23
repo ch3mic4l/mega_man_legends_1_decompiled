@@ -372,9 +372,9 @@ void Stg_interactive_object_spawn_three(u8 *h) {
     Stg_interactive_object_take_damage(rec);
 }
 
-void func_80047148(void *, void *);
+void Stage_pickup_drop_first(void *, void *);
 
-/* Creates an effect record with func_80031618; when it exists: kind = 5, f2 = 0x80, f3 = 0, f38 = the position at +0x310 of this record; func_80047148 (record, pos); func_80031824 on this record.
+/* Creates an effect record with func_80031618; when it exists: kind = 5, f2 = 0x80, f3 = 0, f38 = the position at +0x310 of this record; Stage_pickup_drop_first (record, pos); func_80031824 on this record.
  * Slot 4 of the interactive object's f08 table D_8011DFC4; Stg_interactive_object_take_damage selects it when f6E <= 0 after a hit. */
 void Stg_interactive_object_destroy(u8 *h) {
     StgRec *rec = (StgRec *)h; /* the table passes the record as u8 * */
@@ -385,7 +385,7 @@ void Stg_interactive_object_destroy(u8 *h) {
         fx->f2 = 0x80;
         fx->f3 = 0;
         fx->f38 = *(StgPos *)((u8 *)rec + 0x310); /* PS1-layout */
-        func_80047148(rec, &rec->pos);
+        Stage_pickup_drop_first(rec, &rec->pos);
         func_80031824((u8 *)rec);
     }
 }
@@ -1651,7 +1651,7 @@ void func_8010D0C0(StgRec *r) {
         ((ObjHdr *)fx)->kind = 0x80;
         fx->f3 = 0x40;
         *(Bytes8 *)&fx->f38 = *(Bytes8 *)&r->f180[0];
-        func_80047148(r, &r->f180[0]);
+        Stage_pickup_drop_first(r, &r->f180[0]);
     }
     r->f08 = 2;
     r->f00 &= 0xFD;
@@ -1912,7 +1912,7 @@ typedef struct {
 PS1_LAYOUT(StgRec386, 0x388);
 
 /* Hit test on the hit word at +0x368: ignored in f09 6 and 8 (sound 0xA3). Stunned (f09 7) it takes the damage from
- * f6E and is defeated at 0 (an effect, func_80047148, f08 2) or recovers past a threshold (f09 8); otherwise the hits add
+ * f6E and is defeated at 0 (an effect, Stage_pickup_drop_first, f08 2) or recovers past a threshold (f09 8); otherwise the hits add
  * up in fB2 and past 16 * byte 9 of its hit entry (or on mask 0x20000000) it is stunned (f09 6). Also in st14, st1a. */
 void Stg_take_hit_stun_threshold(StgRec *r) {
     s32 dmg;
@@ -1951,7 +1951,7 @@ void Stg_take_hit_stun_threshold(StgRec *r) {
                 fx->f3 = 0;
                 fx->f38 = r->pos;
             }
-            func_80047148(r, &r->pos);
+            Stage_pickup_drop_first(r, &r->pos);
             r->f08 = 2;
             r->f09 = 0;
             r->state = 0;
@@ -3078,11 +3078,11 @@ void Stg_ground_obj_mode6_end(StgRec *rec) {
     }
 }
 
-/* Mode 7 of the ground object (after func_8010F1B8's defeat): func_80047148 (record, record + 0x180), then hands
+/* Mode 7 of the ground object (after func_8010F1B8's defeat): Stage_pickup_drop_first (record, record + 0x180), then hands
  * the record back to its pool (func_80031824, the deferred release). */
 void Stg_ground_obj_mode7_release(StgRec *rec) {
     u8 *raw = (u8 *)rec;
-    func_80047148(raw, raw + 0x180); /* PS1-layout */
+    Stage_pickup_drop_first(raw, raw + 0x180); /* PS1-layout */
     func_80031824(raw);
 }
 

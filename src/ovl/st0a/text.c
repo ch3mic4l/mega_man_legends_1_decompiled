@@ -1385,9 +1385,9 @@ extern u8 D_80115924[4][4];
  * clears f0B, f4 and f8, plays sound 0xA2, advances and falls into 1 and 2. Those move with func_8002FEA4, add f4E to f46 and read func_8004B414; a hit with mask 0xF00 adds 0x800 to f56,
  * one with mask 0x1000 plays sound 0xDA,
  * sets f44 0x60, f46 -0x200 and advances; only while flags mask 0x40 is clear does it also set that mask, add 1 to the
- * +0x34 halfword and call func_80047228 (when mask 0x80 was already set and the halfword is below 3), then set mask
+ * +0x34 halfword and call Stage_pickup_drop_row (when mask 0x80 was already set and the halfword is below 3), then set mask
  * 0x80, so a further hit with 0x40 set skips all of that. State 3 sets f0B 0, fAC 5 and advances when fA4 is 0.
- * Mode 3 of the hopping actor's mode table St0a_shadow_handlers: bounces high (f46 -0x300), dropping a pickup (func_80047228) on landings, up to three. */
+ * Mode 3 of the hopping actor's mode table St0a_shadow_handlers: bounces high (f46 -0x300), dropping a pickup (Stage_pickup_drop_row) on landings, up to three. */
 void Stg_hopper_bounce_drop(StgRec *r) {
     StgTail348 *sub = (StgTail348 *)((u8 *)r + 0x348) /* PS1-layout */;
     u8 *fx;
@@ -1457,7 +1457,7 @@ void Stg_hopper_bounce_drop(StgRec *r) {
                     if (sub->flags & 0x80) {
                         if (*(s16 *)((u8 *)sub + 0x34) < 3) { /* PS1-layout */
                             *(s16 *)((u8 *)sub + 0x34) = *(s16 *)((u8 *)sub + 0x34) + 1; /* PS1-layout */
-                            func_80047228(r, &r->pos, 1);
+                            Stage_pickup_drop_row(r, &r->pos, 1);
                         }
                     }
                     sub->flags = sub->flags | 0x80;

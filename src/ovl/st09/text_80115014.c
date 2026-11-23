@@ -973,8 +973,8 @@ void func_80116A30(StgRec *r) {
     r->f46 = (u16) r->f46 + (u16) r->f4E;
 }
 
-void func_80047148(void *, void *);
-/* The halfword at fD4 is decremented (done when it reaches 0), f54 = (f54 + 0x200) & 0xFFF; done is also set when fEC has mask 1 or (s8)f74 is 0. When done: a record from func_80031618 (if any) gets kind 5, f2 = 0x80, f3 = 0 and f38 = pos; func_80047148(rec, pos); f08 = 2, f09 = 0, state = 0. Otherwise func_8002FEA4(rec, f44, f46, f48) and f46 += f4E. */
+void Stage_pickup_drop_first(void *, void *);
+/* The halfword at fD4 is decremented (done when it reaches 0), f54 = (f54 + 0x200) & 0xFFF; done is also set when fEC has mask 1 or (s8)f74 is 0. When done: a record from func_80031618 (if any) gets kind 5, f2 = 0x80, f3 = 0 and f38 = pos; Stage_pickup_drop_first(rec, pos); f08 = 2, f09 = 0, state = 0. Otherwise func_8002FEA4(rec, f44, f46, f48) and f46 += f4E. */
 void func_80116AB8(StgRec *r) {
     u16 cnt;
     s32 done;
@@ -998,7 +998,7 @@ void func_80116AB8(StgRec *r) {
             fx->f3 = 0;
             fx->f38 = r->pos;
         }
-        func_80047148(r, &r->pos);
+        Stage_pickup_drop_first(r, &r->pos);
         r->f08 = 2;
         r->f09 = 0;
         r->state = 0;

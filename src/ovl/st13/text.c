@@ -30,7 +30,7 @@ void func_80031988(u8 *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
 void func_8002F9C4(u8 *, u8 *);
 void func_80036478(u8 *, u8, u32);
-void func_80047148(void *, void *);
+void Stage_pickup_drop_first(void *, void *);
 void func_800322A8(u8 *, s32, s32);
 extern u32 D_8009884C;
 extern u8 D_8011750C[];
@@ -878,7 +878,7 @@ void func_80101938(StgRec *obj) {
 }
 
 /* When (s8)f74 is 0: func_8001A050(0x1BC, &pos). If f6E is 0: fx = func_80031618(); when non-NULL, fx kind = 5, f2
- * = 0x80, f3 = 0, f38 = pos; then func_80047148(r, &pos), f08 = 2, f09 = 0, state = 0 and return. Otherwise
+ * = 0x80, f3 = 0, f38 = pos; then Stage_pickup_drop_first(r, &pos), f08 = 2, f09 = 0, state = 0 and return. Otherwise
  * func_800322A8(r, 0xC, 0), state += 1 and return. When f74 is nonzero: f74 = 1, func_8002FEA4(r, f44, f46, f48),
  * f46 += f4E, func_80032488(r). */
 void Stg_fall_arc_then_check_life(StgRec *r) {
@@ -894,7 +894,7 @@ void Stg_fall_arc_then_check_life(StgRec *r) {
                 fx->f3 = 0;
                 fx->f38 = r->pos;
             }
-            func_80047148(r, &r->pos);
+            Stage_pickup_drop_first(r, &r->pos);
             r->f08 = 2;
             r->f09 = 0;
             r->state = 0;
@@ -2324,7 +2324,7 @@ void func_80104470(StgRec *rec) {
 
 /* Decrements the +0xD4 halfword and adds 0x200 to f54 (masked 0xFFF). When that count reaches 0, mask 0x1 of fEC
  * is set or (s8)f74 is 0: allocates an StgFx and, only when it is non-NULL, fills it (kind 5, f2 0x80, f3 0, f38 =
- * pos); then, whether or not fx was allocated, calls func_80047148(rec, &pos) and sets f08 = 2, f09 = 0, state =
+ * pos); then, whether or not fx was allocated, calls Stage_pickup_drop_first(rec, &pos) and sets f08 = 2, f09 = 0, state =
  * 0. Otherwise calls func_8002FEA4 and adds (u16)f4E to f46. */
 void func_801044F8(StgRec *r) {
     u16 cnt;
@@ -2349,7 +2349,7 @@ void func_801044F8(StgRec *r) {
             fx->f3 = 0;
             fx->f38 = r->pos;
         }
-        func_80047148(r, &r->pos);
+        Stage_pickup_drop_first(r, &r->pos);
         r->f08 = 2;
         r->f09 = 0;
         r->state = 0;
