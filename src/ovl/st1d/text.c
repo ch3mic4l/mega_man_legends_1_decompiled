@@ -893,7 +893,7 @@ void Stg_path_step_by_angle(StgRec *record) {
     }
 }
 
-/* Entry step for the object-waiting step func_80101F08. Neither f0D nor f0E names an object: fAC = 5 (func_800322A8) and the id byte at +0x43A = 0xFF.
+/* Entry step for the object-waiting step St1d_path_wait_link_fa7_then_advance. Neither f0D nor f0E names an object: fAC = 5 (func_800322A8) and the id byte at +0x43A = 0xFF.
  * Otherwise animation 0; the id (f0E when positive, else f0D) goes to the id byte st1dFx.f5A (+0x43A) and the named object gets mask 0x08
  * (f0E case also mask 0x04 on the f0D object) in its flag byte at +0xE. Then the byte at +0xA is incremented. */
 /* FAKEMATCH(D7): &rec->st1dFx is formed at entry and held across func_800322A8 for one store of its f5A on each path (D7, refused 2026-10-29 review; R1/R2 2026-11-11 name one use) */
@@ -928,7 +928,7 @@ void func_80101DFC(StgRec *rec) {
  * (func_800322A8) and advances its state. With one that is also the object bytes f0E / f0D name, the same flags are handled on that object
  * (func_80036294 looks it up) and, once its fA7 is -1, the record advances and the object gets bit 4 set and bit 3 cleared in its flag byte at +0xE.
  * With any other object the state just advances. What the object is is not read yet. */
-void func_80101F08(StgRec *rec) {
+void St1d_path_wait_link_fa7_then_advance(StgRec *rec) {
     StgRec *target;
     u32 id;
 
@@ -1254,7 +1254,7 @@ void St1d_path_start_anim_by_link_byte(StgRec *h) {
 /* On the fA7 completion marker, checks a linked record and selects
  * animation 3, changes motion values and advances f0B. Sound 0x1C5 follows
  * mask 0x08 in each checked record; the actor identities are unknown. */
-void func_80102864(StgRec *rec) {
+void St1d_path_wait_link_fa7_then_anim_3(StgRec *rec) {
     u8 *linked_record;
     s32 completion_marker;
 

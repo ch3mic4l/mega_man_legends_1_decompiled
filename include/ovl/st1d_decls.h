@@ -315,7 +315,7 @@ void St1d_path_start_anim_by_link_byte(StgRec *h);
 void St1d_path_step_90_frames_then_anim_4(StgRec *h);
 void St1d_path_wait_fa7_then_reset(StgRec *h);
 void St1d_path_wait_fa7_then_anim_2(StgRec *arg0);
-void func_80102864(StgRec *h);
+void St1d_path_wait_link_fa7_then_anim_3(StgRec *h);
 void St1d_step_burst_then_fade(StgRec *h);
 /* PS1-layout: a table of 10-byte rows indexed by the byte at +0x438; the halfwords at +0x14, +0x18, +0x420 and +0x424 are set from
  * the rows, and the words at +0x1C and +0x20 from the halfwords at +0x14 and +0x16 (shifted up by 16). */
