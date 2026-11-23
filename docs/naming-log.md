@@ -10197,3 +10197,21 @@ st10-st1f, then new names. **67 renames, 14,340 B** (linked `nm -S` sizes) in 21
   `80115B48`, `80113460`, `80114E90`, `80111658`, `80113EE8`), rows with an older-format proposal (st1a `80125628`, `8011BA74`),
   a same-unit pair (st1a `80119114` / `80111C40`) and family members (st17 `80107AEC`, st1d `8010F738`).
 Left: the 10 rows above; about 20 older-format proposal rows (`` `0x...` `` form from earlier passes) were outside this pool.
+**Corrected in m7-stgapply9fix r1:** st17 `func_80104498` (932 B) is reverted and deferred, so this pass applied **66 renames,
+13,408 B**; see [m7-stgapply9fix r1](#m7-stgapply9fix-r1).
+
+## m7-stgapply9fix r1
+
+Lane4, BASE `1da66799db` (Step 0 merge of master). Review fixes of m7-stgapply9 r1.
+
+- **st17 `0x80104498` deferred.** Two proposals for the same address (`D_8011B044` row 3) were both present:
+  `St17_step_part_crossing` (sway or step by the stored mode, reset position opposite the current side) and
+  `St17_step_part_velocity_moves` (velocity steps summed into pos; phase 1 runs one of two velocity scripts). The code
+  (`src/ovl/st17/text_801039E0.c`) does both: it accumulates f12..f16 into f44..f48 into pos, and picks the side-opposite
+  reset position from the sign of pos.x; neither reading settles it beyond doubt, so the address name is back
+  (definition, struct comment, `config/symbols.us.ovl.st17.txt`) and both rows stay proposals. m7-stgapply9 r1's totals become
+  66 renames, 13,408 B.
+- **st1d `0x80102864` tier:** MATCHING since `8f0b88b2e7` (before m7-stgapply9 r1); its test
+  `st1d_St1d_path_wait_link_fa7_then_anim_3` is a retained equivalence test. `docs/naming.md`, the test's header comment and
+  `docs/hard-m7-stageasm7.md` (historical FUNCTIONAL result marked superseded) now say so.
+- **Claim:** this round's row in `docs/claims.md` was added before the first code edit and is released in the last commit.
