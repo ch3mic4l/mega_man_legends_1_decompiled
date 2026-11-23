@@ -178,7 +178,6 @@ Stg_paid_heal_event_step = 0x8010C1E8; // type:func
 Stg_event_object_init = 0x8010BE48; // type:func
 Stg_message_event_step = 0x8010C098; // type:func
 Stg_walker_check_player_behind = 0x801098FC; // type:func
-Stg_puff_emit_short = 0x8010E2D0; // type:func
 Stg_puff_particle_short = 0x8010E3C8; // type:func
 Stg_puff_emit_long = 0x8010E504; // type:func
 Stg_puff_particle_long = 0x8010E628; // type:func
