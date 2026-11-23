@@ -1164,9 +1164,9 @@ void Stg_actor_approach_aim(StgRec *rec) {
 
 extern u8 D_800B51CC[]; /* Player_work + 0x1C (PL_WORK fix), a symbol of its own in the original */
 extern s16 D_800B5206[];
-void Stg_actor_approach_give_up(StgRec *arg0);
+void func_8010C37C(StgRec *arg0);
 void Stg_actor_update_fade(u8 *);
-/* When func_80031DCC (+0x1C, f56, 0x400, the player's fix, the player's rot.y, 0x400) is 0 or f1DE is 0: with f03 == 2 and f1DE == 0, f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0), fCA |= 0x40, return; otherwise state = 3, f385 = 0x14, the byte at +0xCB = 0, fCA |= 0x80, Stg_actor_approach_give_up. Otherwise f1DE counts down; when f80 (as unsigned) <= 0x1387F: fAC = 4, f09 = 2, fCA |= 2, func_800322A8 (record, fAC, 0), sound 0x15B at pos, the halfword at +0xC8 = byte +0xC of the record D_80098844[f02] translates to, Stg_actor_update_fade; else Stg_chase_player_timed. */
+/* When func_80031DCC (+0x1C, f56, 0x400, the player's fix, the player's rot.y, 0x400) is 0 or f1DE is 0: with f03 == 2 and f1DE == 0, f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0), fCA |= 0x40, return; otherwise state = 3, f385 = 0x14, the byte at +0xCB = 0, fCA |= 0x80, func_8010C37C. Otherwise f1DE counts down; when f80 (as unsigned) <= 0x1387F: fAC = 4, f09 = 2, fCA |= 2, func_800322A8 (record, fAC, 0), sound 0x15B at pos, the halfword at +0xC8 = byte +0xC of the record D_80098844[f02] translates to, Stg_actor_update_fade; else Stg_chase_player_timed. */
 void Stg_actor_approach_chase(StgRec *r) {
     /* NEEDED: r->f1DE is read twice; cached in a local it is 26 differing lines */
     if ((func_80031DCC((VECTOR *)((u8 *)r + 0x1C /* PS1-layout */), r->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (r->f1DE == 0)) {
@@ -1182,7 +1182,7 @@ void Stg_actor_approach_chase(StgRec *r) {
         r->f385 = 0x14;
         r->fCB = 0;
         r->fCA |= 0x80;
-        Stg_actor_approach_give_up(r);
+        func_8010C37C(r);
         return;
     }
     r->f1DE--;
@@ -1199,35 +1199,33 @@ void Stg_actor_approach_chase(StgRec *r) {
     Stg_chase_player_timed(r);
 }
 
-/* State 3 of the kind-0x37 foe's approach table D_8011E04C, entered when `Stg_actor_approach_chase` loses the player: walks on at f44 for
- * f385 (0x14) frames, then, once fA6 is 1, goes back to the patrol (f09 = 0, f44 = 0x50). A wall contact (fC4 mask 0xF00) goes back to
- * the patrol at once with the turn back (state 5, f380 = f56 + 0x800, animation 0xD or 0xE, `Stg_actor_patrol_turn_back`). */
-void Stg_actor_approach_give_up(StgRec *rec) {
-    if (rec->fC4 & 0xF00) {
-        rec->f44 = 0x50;
-        rec->state = 5;
-        rec->f09 = 0;
-        rec->f380 = (rec->f56 + 0x800) & 0xFFF; /* NEEDED: rec->f56 is read twice; cached in a local it is 11 differing lines, 244 -> 248 B */
-        if (rec->f380 < rec->f56) {
-            rec->fAC = 0xE;
+/* When fC4 has mask 0xF00: f44 = 0x50, state = 5, f09 = 0, f380 = (f56 + 0x800) & 0xFFF, fAC = 0xE if f380 < f56 else 0xD, func_800322A8 (record, fAC, 0), func_8010BE3C, return. Otherwise, while f385 is nonzero: func_8002FEA4 (f44, 0, 0) and f385 counts down; at 0, with fA6 != 1 only func_8002FEA4 (f44, 0, 0); with fA6 == 1, f09 = 0 and f44 = 0x50. */
+void func_8010C37C(StgRec *r) {
+    if (r->fC4 & 0xF00) {
+        r->f44 = 0x50;
+        r->state = 5;
+        r->f09 = 0;
+        r->f380 = (r->f56 + 0x800) & 0xFFF; /* NEEDED: r->f56 is read twice; cached in a local it is 11 differing lines, 244 -> 248 B */
+        if (r->f380 < r->f56) {
+            r->fAC = 0xE;
         } else {
-            rec->fAC = 0xD;
+            r->fAC = 0xD;
         }
-        func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
-        func_8010BE3C((void *)rec); /* void *: the copies in other overlays declare this callee with a StgRec * or a u8 * parameter */
+        func_800322A8((u8 *)r, (u8)r->fAC, 0);
+        func_8010BE3C((void *)r); /* void *: the copies in other overlays declare this callee with a StgRec * or a u8 * parameter */
         return;
     }
-    if (rec->f385 != 0) {
-        func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
-        rec->f385 = rec->f385 - 1;
+    if (r->f385 != 0) {
+        func_8002FEA4((u8 *)r, r->f44, 0, 0);
+        r->f385 = r->f385 - 1;
         return;
     }
-    if (rec->fA6 != 1) {
-        func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
+    if (r->fA6 != 1) {
+        func_8002FEA4((u8 *)r, r->f44, 0, 0);
         return;
     }
-    rec->f09 = 0;
-    rec->f44 = 0x50;
+    r->f09 = 0;
+    r->f44 = 0x50;
 }
 
 /* While f385 is nonzero it counts down; then f09 = 0 and f44 = 0x50. */
