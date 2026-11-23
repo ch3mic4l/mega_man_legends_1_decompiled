@@ -152,7 +152,7 @@ void func_80110398(StgRec *r) {
 
 /* State 0: state = 1, fAC = 1, f366 = 0x200, the halfword at +0x368 = -0x301, f36A = 0x1400. Later calls: turn f56 (+0x56)
  * towards the target at +0x366 by func_80031BEC(pos, +0x366, f56, 0x10) (mask 0xFFF) and, once that returns 0, OR 1 into f32C. */
-void func_80110400(StgRec *r) {
+void St06_step_turn_toward_fixed_point(StgRec *r) {
     s32 delta;
 
     if (r->state == 0) {

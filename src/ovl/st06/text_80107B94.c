@@ -205,7 +205,7 @@ void func_80108074(u8 *h) {
 /* Calls func_8001E6C0(0, 0, 0), sets D_800BC7F0 to the address of D_80124824 and fA4 to the address
  * of D_80124934, calls func_8001EAE8 on D_801248E4 + 0, + 0x14, + 0x28 and + 0x3C, then sets
  * D_800B51B8 to 3 and D_800B51B9 and D_800B51BC to 0. */
-void func_801080D4(StgHdlRec *h) {
+void St06_setup_scene_actors(StgHdlRec *h) {
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_80124824);
     h->fA4 = PS1_A(D_80124934);
@@ -226,7 +226,7 @@ void func_80108170(StgHdlRec *h) {
     }
 }
 
-/* Switch on f04. Case 0: when func_80042238 on D_800B51B0 is nonzero, calls func_801080D4,
+/* Switch on f04. Case 0: when func_80042238 on D_800B51B0 is nonzero, calls St06_setup_scene_actors,
  * func_8001EC0C(), f04++ and returns. Case 1: f04++ when the byte at fA4 is 0xFF; then f04 = 0xA
  * when func_8001DE84() is nonzero; falls into case 2. Case 2: func_80108170,
  * func_80108074(D_800B51B0), func_8001EC0C(), func_8001F070(); when f04 is still 2, sets it to 0xB
@@ -237,7 +237,7 @@ void func_801081B0(StgHdlRec *h) {
     switch (((StgRec *)h)->f04) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
-            func_801080D4(h);
+            St06_setup_scene_actors(h);
             func_8001EC0C();
             ((StgRec *)h)->f04 += 1;
             return;

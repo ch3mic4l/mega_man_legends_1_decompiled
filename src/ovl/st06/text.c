@@ -752,7 +752,7 @@ extern u32 D_801228A8[];
 typedef void ObjSlotFn(ObjSlot *);
 
 /* Runs the stage handler of the record's kind byte, then every live object slot's per-frame code. */
-void func_80101A60(StgHdlRec *h) {
+void St06_step_scene_and_object_slots(StgHdlRec *h) {
     ObjSlot *s;
 
     s = (ObjSlot *)D_8012B990; /* PS1-layout: the byte table viewed as its 8 slots of 12 bytes */

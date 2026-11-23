@@ -1085,7 +1085,7 @@ void func_80116424(StgRec *r) {
 
 /* When state is 0: pos = (0, 0, -0x32), func_800322A8(r, 7, 0), func_80116A8C(r, the StgTabRec at +0x4E0, 0xD), state += 1.
  * Every call: when D_800C4C58 == 0x78, func_80116A8C(..., 0xE). */
-void func_80116488(StgRec *r) {
+void St06_place_actor_and_step_anim_7_cues(StgRec *r) {
     StgTabRec *tab_rec;
 
     tab_rec = (StgTabRec *)r->f4E0;
