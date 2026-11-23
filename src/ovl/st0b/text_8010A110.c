@@ -3255,10 +3255,10 @@ StgPos *func_8011010C(StgPos *out, StgRec *rec) {
     d.vx = pl->pos.x - rec->pos.x;
     d.vy = pl->pos.y - rec->pos.y;
     d.vz = pl->pos.z - rec->pos.z;
+    /* d.vx and d.vy re-read at each use: a local copy gives 6 (vx) or 15 (vy) differing lines (224 -> 212 B) (formlint) */
     if ((u32)(d.vx + 0x687E) > 0xD0FC || (u32)(d.vy + 0x687E) > 0xD0FC || (u32)(d.vz + 0x687E) > 0xD0FC) {
         d.vx >>= 2;
         d.vy >>= 2;
-    /* d.vx and d.vy re-read at each use: a local copy gives 6 (vx) or 15 (vy) differing lines (224 -> 212 B) (formlint) */
         d.vz >>= 2;
     }
     /* VectorNormalS writes vx, vy, vz only: the fourth halfword copied below is original stack residue */
@@ -4726,11 +4726,11 @@ void func_80113410(StgRec *rec) {
     }
     c = rec->f0D;
     *(s32 *)((u8 *)rec + 0x18) = c + ((u32)c << 8) + ((u32)c << 16) + 0x2E000000; /* PS1-layout */
+    /* (s8) kept: without it 5 differing lines (140 -> 132 B) (formlint) */
     *(u16 *)((u8 *)rec + 0x24) += (s8)rec->f0F;
     *(u16 *)((u8 *)rec + 0x1E) += rec->f28;
 }
 
-    /* (s8) kept: without it 5 differing lines (140 -> 132 B) (formlint) */
 /* f00 |= 2; f08++; calls func_80113410(rec). */
 void Stg_particle_start(StgRec *rec) {
     rec->f00 |= 2;
@@ -4862,11 +4862,11 @@ void func_80113848(StgRec *rec) {
     if (!(a->f0B & 0xF)) {
         n = (StgFx *)func_80031618();
         n->kind = 3;
+        /* a->f0C re-read at each use: a local copy gives 7 differing lines (292 -> 284 B) (formlint) */
         n->f2 = a->f0C;
         n->f3 = a->f3;
         n->f0C = a->f0C;
         n->f0D = 1;
-        /* a->f0C re-read at each use: a local copy gives 7 differing lines (292 -> 284 B) (formlint) */
         n->f0E = a->f0E;
         n->f1C = a->f1C;
         n->f1E = a->f1E;
@@ -4902,14 +4902,14 @@ void func_8011396C(StgRec *rec) {
 
     switch (rec->f03) {
     case 0:
+        /* rec->f0B re-read at each use: a local copy gives 22 differing lines (212 -> 188 B) (formlint) */
         if (rec->f0B < 0x3F) {
             if (rec->f0B < 0x21) {
+                /* rec->f0E re-read at each use: a local copy gives 13 differing lines (212 -> 200 B) (formlint) */
                 *(s32 *)&rec->pos.z -= D_8011BC7C[(s8)rec->f0E] * 4; /* PS1-layout */
             }
-        /* rec->f0B re-read at each use: a local copy gives 22 differing lines (212 -> 188 B) (formlint) */
         } else {
             *(s32 *)&rec->pos.z += D_8011BC7C[(s8)rec->f0E] * 8; /* PS1-layout */
-                /* rec->f0E re-read at each use: a local copy gives 13 differing lines (212 -> 200 B) (formlint) */
         }
         break;
     case 1:

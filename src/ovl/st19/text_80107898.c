@@ -1514,9 +1514,9 @@ StgPos *func_8010A78C(StgPos *out, StgRec *r) {
     d.vx = pl->pos.x - r->pos.x;
     d.vy = pl->pos.y - r->pos.y;
     d.vz = pl->pos.z - r->pos.z;
+    /* d.vx and d.vy re-read at each use: a local copy gives 6 (vx) or 15 (vy) differing lines (224 -> 212 B) (formlint) */
     if ((u32)(d.vx + 0x687E) > 0xD0FC || (u32)(d.vy + 0x687E) > 0xD0FC || (u32)(d.vz + 0x687E) > 0xD0FC) {
         d.vx >>= 2;
-    /* d.vx and d.vy re-read at each use: a local copy gives 6 (vx) or 15 (vy) differing lines (224 -> 212 B) (formlint) */
         d.vy >>= 2;
         d.vz >>= 2;
     }
