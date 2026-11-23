@@ -159,7 +159,7 @@ extern u8 D_80114FF8[];
 extern u8 D_80115064[];
 extern u8 D_8011506C[];
 extern u8 D_80115074[];
-s32 func_801006DC(u8 *);
+s32 St14_test_player_in_cell_box(u8 *);
 u8 *func_8001EAE8(u8 *rec);
 
 /* Starts the scene record and waits for the two stage events that enter scenes 0x25 and 0x28.
@@ -185,7 +185,7 @@ void St14_step_scenes_25_and_28(StgRec *scene) {
         }
         break;
     case 2:
-        if (func_801006DC(D_80114FF8) != 0) {
+        if (St14_test_player_in_cell_box(D_80114FF8) != 0) {
             func_8001DA8C(0x41);
             func_8001DDE4(0x28);
             func_8001E4C4(D_80114FFC, D_80115064);
@@ -213,7 +213,7 @@ typedef struct {
 PS1_LAYOUT(StgCellCoord, 2);
 
 /* Is the player inside the box of cells (bytes x, z as signed origin, then width and depth) that box points to? */
-s32 func_801006DC(u8 *box) {
+s32 St14_test_player_in_cell_box(u8 *box) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgCellCoord *px = (StgCellCoord *)((u8 *)pl + 0x14); /* PS1-layout: pl->pos.x */
     StgCellCoord *pz = (StgCellCoord *)((u8 *)pl + 0x18); /* PS1-layout: pl->pos.z */
@@ -318,7 +318,7 @@ void St14_start_scene_25(StgRec *rec) {
  * func_80017C30 with 0xA and moves to the next phase; otherwise it calls the callback (second word of the fA4 record) and,
  * when state is 3, or when func_8001DE84 reports an input (setting the linked object f28's f08 to 2 if state bit 2 is set),
  * plays func_80017C30 with 8 and moves to the next phase. Ends with func_8001EC0C and func_8001F070. */
-void func_8010098C(StgRec *ctl) {
+void St14_run_scene_25_script(StgRec *ctl) {
     if (ctl->f08 == 0xFF) {
         func_80017C30(0xA);
         ctl->f05 = 0;

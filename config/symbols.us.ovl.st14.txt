@@ -134,3 +134,6 @@ St14_start_scene_25 = 0x80100784; // type:func
 St14_init_growing_fading_effect = 0x801053F0; // type:func
 St14_finish_scene_25_and_set_flag_529 = 0x80100A54; // type:func
 Stg_step_lake_group_actor_fall = 0x8010C9CC; // type:func
+St14_run_scene_25_script = 0x8010098C; // type:func
+St14_step_scene_callback_until_input = 0x80100EF0; // type:func
+St14_test_player_in_cell_box = 0x801006DC; // type:func

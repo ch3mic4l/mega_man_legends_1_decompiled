@@ -9464,3 +9464,6 @@ rows could not be edited: this table records each applied name, with the proposa
 | `st14 0x801053F0` | `St14_init_growing_fading_effect` | func | m7-stgsingle3 r1 (docs/naming.md:4796) |
 | `st14 0x80100A54` | `St14_finish_scene_25_and_set_flag_529` | func | m7-stgsingle19 r1 (docs/naming.md:6916) |
 | `st14 0x8010C9CC` | `Stg_step_lake_group_actor_fall` | func | m7-stgsingle3 r1 (docs/naming.md:4802) |
+| `st14 0x8010098C` | `St14_run_scene_25_script` | func | m7-stgsingle19 r1 (docs/naming.md:6915) |
+| `st14 0x80100EF0` | `St14_step_scene_callback_until_input` | func | m7-stgsingle26 r1 (docs/naming.md:7268) |
+| `st14 0x801006DC` | `St14_test_player_in_cell_box` | func | m7-stgsingle26 r1 (docs/naming.md:7267) |
