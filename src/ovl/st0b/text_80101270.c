@@ -1187,7 +1187,7 @@ void func_801030BC(StgRec *rec) {
 /* When state is 0, calls func_800322A8(rec, 2, 0) and func_801033C8(rec, tab, 2) (tab is the block
  * at +0x4E0) and increments state. Then switches on D_800C4C58. At 0x2D, 0x96 and 0xA it calls
  * func_801033C8 with 3; at 0xC0, 0x87 and 0x1E it calls it with 0xB. */
-void func_80103144(StgRec *rec) {
+void St0b_step_animation_2_script_cues(StgRec *rec) {
     StgTabRec *tab;
 
     tab = (StgTabRec *)rec->f4E0;
