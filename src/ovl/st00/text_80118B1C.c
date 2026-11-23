@@ -272,12 +272,12 @@ void func_8010C644(StgRec *rec, s32 table_index);
  * D_800C4C48's +8 and +0x1C for the second), runs its handler with c and the cursor moves on. */
 void func_8010C820(StgRec *a);
 void func_8010C930(StgRec *rec);
-void func_8010C9C8(StgRec *rec);
-void func_8010CA18(StgRec *rec);
+void St00_start_anim_0(StgRec *rec);
+void St00_start_anim_16(StgRec *rec);
 extern u32 D_800C4C78; /* the address of a stage-object record (PS1_P), 0x10 below D_800C4C88 */
 void St00_cue_slot3_actor_on_frame(StgRec *rec);
 void func_8010CACC(StgRec *rec);
-void func_8010CAFC(StgRec *rec);
+void St00_start_anim_11(StgRec *rec);
 void func_8010CB4C(StgRec *rec);
 void func_8010CB7C(StgRec *rec);
 void func_8010CBB0(StgRec *rec);

@@ -276,12 +276,12 @@ void func_8010C644(StgRec *rec, s32 table_index);
  * D_800C4C48's +8 and +0x1C for the second), runs its handler with c and the cursor moves on. */
 void func_8010C820(StgRec *a);
 void func_8010C930(StgRec *rec);
-void func_8010C9C8(StgRec *rec);
-void func_8010CA18(StgRec *rec);
+void St00_start_anim_0(StgRec *rec);
+void St00_start_anim_16(StgRec *rec);
 extern u32 D_800C4C78; /* the address of a stage-object record (PS1_P), 0x10 below D_800C4C88 */
 void St00_cue_slot3_actor_on_frame(StgRec *rec);
 void func_8010CACC(StgRec *rec);
-void func_8010CAFC(StgRec *rec);
+void St00_start_anim_11(StgRec *rec);
 void func_8010CB4C(StgRec *rec);
 void func_8010CB7C(StgRec *rec);
 void func_8010CBB0(StgRec *rec);
@@ -3145,7 +3145,7 @@ void Stg_step_ruin_model_pulse(StgRec *obj) {
  * 19 of the word f40 (the middle one with bit 25 set, 0x02000000), then decrements f0B and, when it reaches 0, sets the
  * state f08 to 9. Argument: obj, the stage object record. No return value. What f40 drives is not known (the fields look like
  * a colour fade), so the name stays func_. */
-void func_80116A08(StgRec *obj) {
+void St00_step_colour_fade_out(StgRec *obj) {
     u32 level = obj->f0B;
     u32 low_field = level << 3;
     u32 high_field = level << 0x13;

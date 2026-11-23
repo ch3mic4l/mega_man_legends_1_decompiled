@@ -1258,7 +1258,7 @@ void func_8010C930(StgRec *rec) {
 }
 
 /* When state is 0: fAC = 0, func_800322A8(rec, 0, 0), state++. */
-void func_8010C9C8(StgRec *rec) {
+void St00_start_anim_0(StgRec *rec) {
     if (rec->state == 0) {
         rec->fAC = 0;
         func_800322A8((u8 *)rec, 0, 0);
@@ -1267,7 +1267,7 @@ void func_8010C9C8(StgRec *rec) {
 }
 
 /* fAC = 0x10, f0E = 0, func_800322A8(rec, 0x10, 0), state++. */
-void func_8010CA18(StgRec *rec) {
+void St00_start_anim_16(StgRec *rec) {
     rec->fAC = 0x10;
     rec->f0E = 0;
     func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
@@ -1295,7 +1295,7 @@ void func_8010CACC(StgRec *rec) {
 }
 
 /* fAC = 0x11, f0E = 1, func_800322A8(rec, 0x11, 0), state++. */
-void func_8010CAFC(StgRec *rec) {
+void St00_start_anim_11(StgRec *rec) {
     rec->fAC = 0x11;
     rec->f0E = 1;
     func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
@@ -2370,7 +2370,7 @@ void func_8010EEE0(StgRec *obj) {
 }
 
 /* State step: once the byte pointed to by f98 equals 0x77, starts animation 0x14 (without setting fAC) and advances state. */
-void func_8010EF20(StgRec *obj) {
+void St00_start_anim_14_on_frame_77(StgRec *obj) {
     if (*PS1_P(u8, obj->f98) == 0x77) {
         func_800322A8((u8 *)obj, 0x14, 0);
         obj->state++;
