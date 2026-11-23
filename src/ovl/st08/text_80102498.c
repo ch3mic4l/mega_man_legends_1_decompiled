@@ -2246,7 +2246,7 @@ extern s32 D_800C4C54[];
  * the wobble (f0D = 0x10). Then it registers a hit box at the position (func_800341BC, flag word as the out-flags), clears the
  * flag word and calls the two draw steps func_80032488 and func_8002C8CC. What the object is on screen was not seen, so no name.
  */
-void func_80106428(StgRec *obj) {
+void Stg_step_inward_slide(StgRec *obj) {
     StgPos hit_pos;
     u16 yaw; /* the halfword is computed into a narrow local first, then stored */
     u8 *flag_rec = (u8 *)obj + 0x348; /* PS1-layout: the flag/counter sub-record at 0x348, its flag word at +8 */

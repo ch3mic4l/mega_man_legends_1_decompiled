@@ -1019,7 +1019,7 @@ extern u8 D_801132EC[];
 void func_8001F158(void);
 
 /* State byte f05. 0: func_8001EAE8(D_80113238) returns an object whose byte 6 has mask 0x20 cleared; func_8001E6C0(0, 0, 0), D_800BC7F0 = address of D_8011324C, fA4 = address of D_801132EC, f05 = 1 and falls into case 1. 1: when func_80042238(player) is non-zero: player kind = 3, player f09 = 0, mask 2 cleared from player f00, f05 = f06 = f07 = 0, f04++ and func_8001F158(). */
-void func_80101FE0(StgRec *r) {
+void St08_step_scene_actor_setup(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 *obj;
 

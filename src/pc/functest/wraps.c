@@ -1916,7 +1916,7 @@ int ft_st1a_wrap;
 FTG_D(FTG_ST1A_69B0, st1a__Stg_take_hit_knock_back, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST1A_6B78, st1a__func_80116B78, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST1A_6C10, st1a__func_80116C10, (StgRec * a), (a), a, 0, 0)
-FTG_D(FTG_ST0A_4154, st0a__func_80104154, (u8 * a), (a), a, 0, 0)
+FTG_D(FTG_ST0A_4154, st0a__St0a_servbot_run, (u8 * a), (a), a, 0, 0)
 FTG_D(FTG_ST0A_FA0C, st0a__func_8010FA0C, (void *a, void *b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST0A_FBD0, st0a__St0a_init_scripted_actor_timer_rows, (void *a, void *b), (a, b), a, b, 0)
 FTG_D(FTG_ST0A_04E4, st0a__func_801004E4, (void), (), 0, 0, 0)
@@ -2117,7 +2117,7 @@ FTG_D(FTG_ST08_1858, st08__func_80101858, (void), (), 0, 0, 0)
 /* m7-ovlbig3: exact production types; same-overlay calls need strong doubles. */
 FTG_R(FTG_DIST303CC, func_800303CC, (StgPos *a, StgPos *b), (a,b), a,b,0)
 FTG_D(FTG_ST0B_6C90, st0b__func_80106C90, (StgRec *a), (a), a,0,0)
-FTG_D(FTG_ST0B_6F6C, st0b__func_80106F6C, (StgRec *a), (a), a,0,0)
+FTG_D(FTG_ST0B_6F6C, st0b__Stg_spawn_lake_actor_forward_burst, (StgRec *a), (a), a,0,0)
 
 /* st05 hit/spin controller: exact production callee signatures. */
 FTG_D(FTG_ST05_25FBC, st05__func_80125FBC, (StgRec *a), (a), a,0,0)
@@ -2450,11 +2450,11 @@ void st17__St17_spawn_flyby_fx_set_18(StgRec *obj) {
 FtGenHook *ft_hook_st06_func_8010C408;
 
 
-FtGenHook *ft_hook_st00_func_80112E80;
+FtGenHook *ft_hook_st00_St00_set_matrix_at_slot0_actor_midpoint;
 
 MATRIX *__real_MulMatrix0(MATRIX *, MATRIX *, MATRIX *);
 
-MATRIX *__wrap_MulMatrix0(MATRIX *a, MATRIX *b, MATRIX *c) { if (ft_hook_st00_func_80112E80) { ft_hook_st00_func_80112E80(FTG_MUL0, FTG_ARG(a), FTG_ARG(b), FTG_ARG(c)); return c; } return __real_MulMatrix0(a, b, c); }
+MATRIX *__wrap_MulMatrix0(MATRIX *a, MATRIX *b, MATRIX *c) { if (ft_hook_st00_St00_set_matrix_at_slot0_actor_midpoint) { ft_hook_st00_St00_set_matrix_at_slot0_actor_midpoint(FTG_MUL0, FTG_ARG(a), FTG_ARG(b), FTG_ARG(c)); return c; } return __real_MulMatrix0(a, b, c); }
 
 _Static_assert(FT_SAME_TYPE(__wrap_MulMatrix0, MulMatrix0), "MulMatrix0 wrapper type");
 
@@ -2500,7 +2500,7 @@ _Static_assert(FT_SAME_TYPE(st0b__func_8010CD90, func_8010CD90), "st0b step doub
 FTG_D(FTG_ST0B_B8D4, st0b__func_8010B8D4, (StgRec * a, s16 b), (a, b), a, b, 0)
 void func_8010B8D4(StgRec *, s16);
 _Static_assert(FT_SAME_TYPE(st0b__func_8010B8D4, func_8010B8D4), "st0b setup double type");
-/* st0b's Stg_update_multi_part_actor (C, called by func_801045F8 in its own translation unit: FUNCTEST_OVL_DOUBLES) */
+/* st0b's Stg_update_multi_part_actor (C, called by Stg_init_lake_multipart_actor in its own translation unit: FUNCTEST_OVL_DOUBLES) */
 FTG_D(FTG_ST0B_48FC, st0b__Stg_update_multi_part_actor, (StgRec * a), (a), a, 0, 0)
 void Stg_update_multi_part_actor(StgRec *);
 _Static_assert(FT_SAME_TYPE(st0b__Stg_update_multi_part_actor, Stg_update_multi_part_actor), "st0b component step double type");
@@ -2894,7 +2894,7 @@ FTG_D(FTG_ST0D_283C, st0d__func_8010283C, (void *a, StgInitA *b, s32 c), (a, b, 
 FTG_D(FTG_ST0D_2864, st0d__func_80102864, (void *a, StgInitB *b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST0D_3690, st0d__func_80103690, (void *a, StgInitA *b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST0D_36B8, st0d__func_801036B8, (void *a, StgInitA *b, s32 c), (a, b, c), a, b, c)
-FTG_D(FTG_ST09_7E54, st09__func_80107E54, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST09_7E54, st09__St09_three_mode_actor_run, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST0F_NEARSTEP, st0f__Stg_near_actor_step, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST0D_288C, st0d__func_8010288C, (u8 *a, void *b), (a, b), a, b, 0)
 FTG_D(FTG_ST0D_390C, st0d__Stg_step_scene_animation, (StgRec *a, s32 b, StgInitA *c), (a, b, c), a, b, c)

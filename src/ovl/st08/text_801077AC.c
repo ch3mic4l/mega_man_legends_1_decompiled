@@ -1847,7 +1847,7 @@ extern u32 D_80113FE0[];
  * point position and rotation and the copy of f28 to f40 as Stg_leash_obj_run, state handler D_80113FE0[f08] (also given f28);
  * then builds the object's matrix at +0x8C from the rotation at +0x54 (RotMatrixYXZ), scales it by 0x200 on all axes and calls
  * func_80051B68 with 1, -1 and 0x01000008. */
-void func_8010A6F0(ObjHdr *obj) {
+void St08_step_eighth_scale_actor(ObjHdr *obj) {
     VECTOR scale;
     MATRIX *mat;
     u32 f28_word;
@@ -1879,7 +1879,7 @@ void func_8010A6F0(ObjHdr *obj) {
 extern u8 D_80113FEC[];
 
 /* Init: copies 8 bytes from +0x14 to +0xAC, clears the words at +0x44, +0x48, +0x54, +0x58, +0x64, +0x74 and f70, ORs mask 6 into f00, f56 = (f0C << 9) & 0xE00, calls func_8002F9C4(rec, &f03), sets f02 = 0x2F, builds RotMatrixYXZ from the angles at +0x54 into the matrix at +0x8C and scales it by 0x200 on each axis. Then f6E = 0x400, f78 = address of D_80113FEC, f10 = 0, fB4 = 0x808080 and f08++. */
-void func_8010A7E4(StgRec *r, u32 unused) {
+void St08_init_eighth_scale_actor(StgRec *r, u32 unused) {
     VECTOR scale;
     MATRIX *mat;
     u32 cur00;

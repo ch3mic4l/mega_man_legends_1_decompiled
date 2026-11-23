@@ -313,7 +313,7 @@ enum {
     FTG_ST0E_50A0, FTG_ST0E_5148, FTG_ST0E_51B0,
     /* st19_Stg_route_turn_advance.c (a record's turn step): the overlay's two routines (C, FTG_D) */
     FTG_ST19_B7F4, FTG_ST19_BD20,
-    /* st0a_func_80104030.c (a stage record's set-up): the overlay's per-frame wrapper it ends on (C, FTG_D) */
+    /* st0a_St0a_servbot_init.c (a stage record's set-up): the overlay's per-frame wrapper it ends on (C, FTG_D) */
     FTG_ST0A_4154,
     /* st0a_func_8010F774.c (a stage record's step): the overlay's two timer routines it calls (C, FTG_D) */
     /* st0a_func_8010F1F0.c (a stage record's scripted step): the same timer routine FA0C (C, FTG_D) and FTG_F9C4 */
@@ -333,7 +333,7 @@ enum {
     FTG_1F5E4, FTG_425FC,
     /* st0a_Stg_launch_from_third_point.c (an effect record's hand-over): main's func_80047148 (--wrap) */
     FTG_47148,
-    /* st0a_func_80111680.c (a projectile step): main's func_80051BAC (--wrap) */
+    /* st0a_St0a_step_homing_object_fall.c (a projectile step): main's func_80051BAC (--wrap) */
     FTG_51BAC,
     /* st13_func_80100CA0.c (an actor record's per-frame step, st13): the overlay's three routines (C, FTG_D) */
     FTG_ST13_3A4C, FTG_ST13_0DDC, FTG_ST13_103C, FTG_ST13_0FA4,
@@ -758,7 +758,7 @@ enum { FT_STAGEFIX_SPEED = 6101, FT_STAGEFIX_EBC, FT_STAGEFIX_ECC,
        FT_STAGEFIX_ROLL_STEP, FT_STAGEFIX_REGISTER };
 
 extern FtGenHook *ft_hook_st06_func_8010C408;
-extern FtGenHook *ft_hook_st00_func_80112E80;
+extern FtGenHook *ft_hook_st00_St00_set_matrix_at_slot0_actor_midpoint;
 extern FtGenHook *ft_hook_st00_Stg_breakable_tip_over;
 
 enum { FTG_ST0B_3BC8 = 45304 };

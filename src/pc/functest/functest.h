@@ -462,7 +462,7 @@ void functest_st05_St05_step_tossed_bounce(void);
 void functest_st08_Stg_walker_slide_on_player_heading(void);
 void functest_st08_Stg_step_trial_thrown_object(void);
 void functest_st00_func_80115B64(void);
-void functest_st00_func_80115D38(void);
+void functest_st00_St00_wait_player_near_set_flag_607(void);
 void functest_st00_func_801159F8(void);
 void functest_st00_Stg_step_sprite_sequences(void);
 void functest_st00_Stg_scaling_object_init(void);
@@ -493,7 +493,7 @@ void functest_support_Support_data_talk_step(void);
 void functest_support_Support_roll_enhance_choice(void);
 void functest_st05_Stg_turn_shoot_substate(void);
 void functest_st05_func_80111F80(void);
-void functest_st0a_func_8010E164(void);
+void functest_st0a_St0a_woods_boss_step_pick_side_anim(void);
 void functest_st0a_Stg_step_angle_away(void);
 void functest_st0a_func_8010CB1C(void);
 void functest_st0a_Stg_timed_retreat_step(void);
@@ -513,7 +513,7 @@ void functest_st17_Stg_entry_setup(void);
 void functest_st18_Stg_entry_setup(void);
 void functest_st1d_Stg_entry_setup(void);
 void functest_st1e_Stg_entry_setup(void);
-void functest_st0a_func_80111680(void);
+void functest_st0a_St0a_step_homing_object_fall(void);
 void functest_support_Support_draw_frame(void);
 void functest_support_Support_build_weapon_list(void);
 void functest_st00_Stg_tile_trigger_wait(void);
@@ -564,7 +564,7 @@ void functest_Hud_step(void);
 
 void functest_st00_Stg_timed_turn_to_player(void);
 void functest_st0b_St0b_step_turret_sweep_fire(void);
-void functest_st0b_func_80116728(void);
+void functest_st0b_Stg_setup_lake_boat_encounter(void);
 void functest_st00_Stg_walk_in_arena(void);
 void functest_st1a_St1a_init_carrier_attachment(void);
 void functest_st1a_func_80121418(void);
@@ -581,7 +581,7 @@ void functest_st0b_Stg_scroll_vram_strips(void);
 void functest_st05_Stg_update_paired_actor(void);
 void functest_st0b_Stg_update_multi_part_actor(void);
 
-void functest_st0b_func_801045F8(void);
+void functest_st0b_Stg_init_lake_multipart_actor(void);
 void functest_st08_Stg_update_score_scene(void);
 void functest_st1a_Stg_homing_trail_step(void);
 void functest_st1a_Stg_intro_effect_step(void);
@@ -717,7 +717,7 @@ void functest_st06_func_80112F34(void);
 
 void functest_st06_func_8010C408(void);
 
-void functest_st00_func_80112E80(void);
+void functest_st00_St00_set_matrix_at_slot0_actor_midpoint(void);
 void functest_st00_Stg_step_sequences_ab(void);
 void functest_st00_Stg_slot_hit_reaction(void);
 
@@ -890,7 +890,7 @@ void functest_st14_Stg_init_entry_object(void);
 
 void functest_st07_func_801026F8(void);
 
-void functest_st07_func_8010212C(void);
+void functest_st07_Stg_init_scene_actor(void);
 
 void functest_st07_func_80102B28(void);
 
@@ -901,9 +901,9 @@ void functest_st03_func_8010B63C(void);
 void functest_st03_Stg_talk_npc_setup_case(void (*fn)(unsigned char *), unsigned addr);
 void functest_st03_Stg_step_forest_cued_actor(void);
 void functest_st03_func_8010D020(void);
-void functest_st0a_func_80102E8C(void);
-void functest_st0a_func_80103098(void);
-void functest_st0a_func_801038EC(void);
+void functest_st0a_St0a_set_woods_actor_anim_19_wait_scene_5(void);
+void functest_st0a_St0a_set_woods_actor_anim_10_wait_scene_4(void);
+void functest_st0a_Stg_step_woods_actor_turn_entry(void);
 void functest_st0a_Stg_leash_obj_init(void);
 void functest_st0a_Stg_step_woods_turning_actor(void);
 void functest_st0a_Stg_step_woods_rising_actor(void);
@@ -1069,7 +1069,7 @@ void functest_st05_St05_step_message_37(void);
 void functest_st05_St05_step_message_35(void);
 void functest_st05_St05_step_timed_trial(void);
 
-void functest_st0a_func_80102F58(void);
+void functest_st0a_St0a_set_woods_actor_anim_9_move_on_scene_5(void);
 void functest_st11_Stg_near_actor_init(void);
 
 void functest_Stack_switch_scratchpad(void);

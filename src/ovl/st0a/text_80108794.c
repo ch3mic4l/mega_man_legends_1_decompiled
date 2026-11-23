@@ -116,7 +116,7 @@ void func_80101178(StgRec *arg0);
 void func_8005D7C0(void);
 extern u8 D_801155B4[];
 extern u8 D_801158BC[];
-void func_80101394(StgRec *arg0);
+void St0a_step_skippable_scene_after_cd_09(StgRec *arg0);
 void func_8002EE90(s32 a, s32 b);
 void func_80063F28(s32 arg0);
 void func_80053AA4(s32);
@@ -152,13 +152,13 @@ void func_80101DA8(ObjHdr *arg0);
 void Stg_actor_shadow_release(u8 *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_80102F58(StgRec *arg0, u8 *arg1, s16 *arg2);
+void St0a_set_woods_actor_anim_9_move_on_scene_5(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115948[];
 /* The state handlers of D_80115948 and D_80115960 take the record, a byte block (the handlers' owner_bytes[7]) and a halfword counter
  * array (the handlers' *counters and counters[1]), which their dispatchers pass on. */
 typedef void StgFn3(StgRec *, u8 *, s16 *);
 void St0a_step_woods_scene_actor_mode(StgRec *arg0, u8 *arg1, s16 *arg2);
-void func_80103098(StgRec *arg0, u8 *arg1, s16 *arg2);
+void St0a_set_woods_actor_anim_10_wait_scene_4(StgRec *arg0, u8 *arg1, s16 *arg2);
 void Stg_step_woods_actor_approach_and_turn(StgRec *arg0, u8 *arg1, s16 *arg2);
 typedef struct {
     u8 pad0[0x110];
@@ -2030,7 +2030,7 @@ extern u32 D_8009884C;
 /* Initialiser of a multi-part record: sets bits 0x42 of f00, the 0x4210 brightness of the 15 entries from +0x186, f64/f66/f56, clears
  * most of the +0x440 block and takes shades from the descriptor D_8009884C[f02] (bytes 0xE and 8, << 5). Then f08 = 1, f09 = 0,
  * animation 0 starts (func_800322A8) and Stg_woods_boss_step runs. */
-void func_8010BECC(StgRec *rec) {
+void St0a_woods_boss_init(StgRec *rec) {
     u8 *blk = (u8 *)rec + 0x440; /* PS1-layout: the second block of the record, words and halfwords through byte views */
     u8 *slot;
     s32 i;
@@ -2113,9 +2113,9 @@ typedef struct {
 } StgRecF440;
 STATIC_ASSERT(sizeof(StgRecF440) == 0x486, stgrecf440_size);
 
-s32 func_8010E8A0(StgRecF440 *actor);
+s32 St0a_woods_boss_update_turn_from_player(StgRecF440 *actor);
 
-void func_8010ED90(StgRec *, s32);
+void St0a_woods_boss_place_child_by_matrix(StgRec *, s32);
 s32 St0a_apply_woods_boss_damage(StgRec *arg0);
 s32 func_8010EBE8(StgRec *arg0);
 extern u32 D_80116218[];
@@ -2160,9 +2160,9 @@ PS1_LAYOUT(StgRecC0A0, 0xFC);
  * is taken off f6E (the mask is cleared) when f6E stays above 0, else it goes into v->f14 together with the mask 0x10000000; mask 0x4000 does the same
  * with byte 0xF. Mask 0x1000 calls St0a_apply_woods_boss_damage and mask 0x04 func_8010EBE8; then the handler D_80116218[f09] runs. pos.y is set to -2 (-1 when mask 1
  * of the scratchpad halfword at 0x2 is set; f20 follows). With mask 1 of v->f0 set, f09 is changed by its current value (0 or 6: f09 = f0D; 3 with mask 4
- * of f0F: that mask is cleared, f09 = 5 and mask 0x100 of v->f0 is set; 3, 4, 5 and 10: func_8010E8A0 and f09 = 6, or f09 = 7 when mask 0x100 was set, pl->f76 is not 0 and pl->fC0 is this record; any other:
- * func_8010E8A0 and f09 = 6), the halfword at 0x0A is cleared and mask 1 is cleared. v->f40 and v->fA count down to 0. Then func_80032304(rec, fAC, 0) if
- * fAD differs from fAC, else func_80032538(rec); scratchpad halfword 0x182 = v->f42; func_8003346C; func_8010ED90(rec, 3) when v->f80 is set and
+ * of f0F: that mask is cleared, f09 = 5 and mask 0x100 of v->f0 is set; 3, 4, 5 and 10: St0a_woods_boss_update_turn_from_player and f09 = 6, or f09 = 7 when mask 0x100 was set, pl->f76 is not 0 and pl->fC0 is this record; any other:
+ * St0a_woods_boss_update_turn_from_player and f09 = 6), the halfword at 0x0A is cleared and mask 1 is cleared. v->f40 and v->fA count down to 0. Then func_80032304(rec, fAC, 0) if
+ * fAD differs from fAC, else func_80032538(rec); scratchpad halfword 0x182 = v->f42; func_8003346C; St0a_woods_boss_place_child_by_matrix(rec, 3) when v->f80 is set and
  * (rec, 8) when v->f84 is set. Mask 1 of v->fF2 plays sound 0xF3 on its first frame and 0xF4 each time fF0 (counted up from 1) reaches 0x1F, i.e. every 0x1E frames, else fF0 = 0; the mask is
  * cleared in any case. f44, f46 and f48 are the position change since pos2, times 16. Unless mask 0x200 of v->f0 is set (it is tested again after those two calls): func_8002C8CC and func_80051B68 (with f00 mask 2);
  * with f00 mask 1, calls to func_800341BC for v->f0 masks 0x02, 0x800 (six points from the table D_80116260; for the first two, with mask 0x1000 clear: when mask 0x8000 is set it is cleared and an effect record of kind 5 is asked from func_80031618
@@ -2246,25 +2246,25 @@ void Stg_woods_boss_step(StgRec *record) {
         case 10:
             /* the call and the store of 6 are written in each failing arm, as in the original (one shared tail changes the code) */
             if (!(boss->f0 & 0x100)) {
-                func_8010E8A0((StgRecF440 *)record);
+                St0a_woods_boss_update_turn_from_player((StgRecF440 *)record);
                 record->f09 = 6;
                 break;
             }
             boss->f0 &= 0xFEFF;
             if (player->f76 == 0) {
-                func_8010E8A0((StgRecF440 *)record);
+                St0a_woods_boss_update_turn_from_player((StgRecF440 *)record);
                 record->f09 = 6;
                 break;
             }
             if (player->fC0 != PS1_A(record)) {
-                func_8010E8A0((StgRecF440 *)record);
+                St0a_woods_boss_update_turn_from_player((StgRecF440 *)record);
                 record->f09 = 6;
                 break;
             }
             record->f09 = 7;
             break;
         default: /* the same tail as the arms above, kept apart */
-            func_8010E8A0((StgRecF440 *)record);
+            St0a_woods_boss_update_turn_from_player((StgRecF440 *)record);
             record->f09 = 6;
             break;
         }
@@ -2285,10 +2285,10 @@ void Stg_woods_boss_step(StgRec *record) {
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x182)) = boss->f42;
     func_8003346C((u8 *)record);
     if (boss->f80 != 0) {
-        func_8010ED90(record, 3);
+        St0a_woods_boss_place_child_by_matrix(record, 3);
     }
     if (boss->f84 != 0) {
-        func_8010ED90(record, 8);
+        St0a_woods_boss_place_child_by_matrix(record, 8);
     }
     if (boss->fF2 & 1) {
         if (boss->fF0 == 0) {
@@ -2607,7 +2607,7 @@ extern StgPos32 D_80116250[1];
  * mask 0x20 of f0 set and mask 0x40 cleared, sound 0xFC. States 1 to 4 count f4 down (7 -> 0xE in state 1; 0xE -> 0x10 in state 2 with mask 0x40 set, mask 0x20 cleared
  * and sound 0xFC again; 0x10 -> 0xA in state 3; state 4 only moves on). States 2, 3 and 4 also add 0x1E, -0x35 and 0x2B to f56 each frame (f42 gets the opposite),
  * and state 3 takes 2 more off f56 when its count ends. State 5: when fA7 is negative, f40 = 0x5A and f0 = (f0 & 0xFF9F) | 1. */
-void func_8010CFE8(StgRec *rec) {
+void Stg_woods_boss_step_orbit(StgRec *rec) {
     StgRecC440 *r = (StgRecC440 *)((u8 *)rec + 0x440); /* PS1-layout */
     s32 ang;
     s32 cnt;
@@ -2992,7 +2992,7 @@ void St0a_step_woods_boss_cued_animation(StgRec *boss) {
 
 /* State handler (the group at 0x440 is read as r; pl is the player). State 0 sets fAC = 1, negates f64 and f66 when mask 0x80 of r->f0 is set, sets r->f4 = 0x78 and
  * continues into state 1's body, which runs every frame: the point 0x800 in front of the record (angle f56 + f42) is turned towards by func_80031BEC (step 0x20, f42
- * gets the opposite turn), then pos and the words at 0x1C..0x28 are replaced as in func_8010CFE8 (vector D_80116248[0] / D_80116250[0] moved by func_8002FFC4(.., 0x5000, 0, 0),
+ * gets the opposite turn), then pos and the words at 0x1C..0x28 are replaced as in Stg_woods_boss_step_orbit (vector D_80116248[0] / D_80116250[0] moved by func_8002FFC4(.., 0x5000, 0, 0),
  * f42 = (angle + f66 - f56) & 0xFFF, mask 1 of fF2 set). f0D (the next action) is then picked: when the player holds this record (pl->f76 set and pl->fC0 is the record)
  * only when r->f4 has counted down below 0, with f0D = func_8010E95C(rec, ..); else when r->f4 is below 0 the same, or, while r->f40 is 0, by the player's height and
  * direction: height difference under 0x200 and turn to the player under 0x80 gives f0D = 2 (f80 as unsigned <= 0x1FFFFF) or 0xB (f80 as unsigned <= 0x11FFFFF); a larger height difference and a turn
@@ -3099,7 +3099,7 @@ extern s16 D_800B5206[];
 
 /* State handler. State 0: if func_80031DCC(fix, (f56 + 0x400) & 0xFFF, 0x400, pl->fix, D_800B5206[0], 0x800) is not 0 then fAC = 6, mask 0x40 of f440 set and 0x20
  * cleared; else fAC = 7, mask 0x20 set and 0x40 cleared; in either case sound 0xFC. State 1: when fA7 is negative, f440 = (f440 | 1) & 0xFE9F. */
-void func_8010E164(StgRec *r) {
+void St0a_woods_boss_step_pick_side_anim(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (r->state) {
@@ -3334,7 +3334,7 @@ extern s32 D_800B5270;
 /* Is the player in view? Yes when D_800B5226 is set and D_800B5270 is this record, or when the bearing from the record's
  * +0x1C to the player's fix is inside the windows of func_80031DCC around `facing` and D_800B5206[0]: bit 7 of the flags is
  * cleared. Otherwise bit 7 is set and `turn` goes round by half a circle (+0x800). Returns 1. */
-s32 func_8010E8A0(StgRecF440 *actor) {
+s32 St0a_woods_boss_update_turn_from_player(StgRecF440 *actor) {
     StgF440Blk *blk = &actor->blk;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -3496,7 +3496,7 @@ s32 func_8010EBE8(StgRec *r) {
     return 1;
 }
 
-/* The child record func_8010ED90 moves (PS1-layout view): a rotated offset vector (halfwords) at 0x14 and the 32-bit vector it is expanded into at 0x1C. */
+/* The child record St0a_woods_boss_place_child_by_matrix moves (PS1-layout view): a rotated offset vector (halfwords) at 0x14 and the 32-bit vector it is expanded into at 0x1C. */
 typedef struct {
     u8 pad00[0x14];
     SVECTOR off;    /* 0x14 */
@@ -3506,7 +3506,7 @@ PS1_LAYOUT(StgOffChild, 0x2C);
 
 /* For the child record whose address is in the table at 0x4C0 (index idx >> 3): off = (0, 0x7D0, 0); ApplyMatrix(the matrix at 0x240 + idx * 0x20, &off, &vec);
  * off = f180[idx] + vec, and vec = off << 16 per component. */
-void func_8010ED90(StgRec *r, s32 idx) {
+void St0a_woods_boss_place_child_by_matrix(StgRec *r, s32 idx) {
     u8 *tab = (u8 *)r + 0x440; /* PS1-layout: the child address table is at 0x4C0 */
     StgOffChild *c = PS1_P(StgOffChild, *(u32 *)(tab + (idx >> 3) * 4 + 0x80));
 

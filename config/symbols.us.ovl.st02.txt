@@ -73,3 +73,4 @@ Stg_particle_emitter_spawn_warmed = 0x80104448; // type:func
 St02_cue_entry_1_linked_actors = 0x80101800; // type:func
 St02_step_flight_scene_layers = 0x80101500; // type:func
 Stg_scene_step_ascending_actor = 0x801026E8; // type:func
+St02_flight_scene_7_place_actors = 0x80100D78; // type:func

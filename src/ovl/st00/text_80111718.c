@@ -161,7 +161,7 @@ void func_80100ECC(TitleCtl *c);
 /* Title controller state 5: sets up the 16 records of D_8011AE0C (each 0x14 bytes, a stored address per record from the table
  * at D_8011B377 for all but the first, colour 0x808080), colours the controller's three objects, makes the effect record the
  * controller keeps at 0x64 and points the callback record at D_8011B2E8. */
-void func_80100EFC(TitleCtl *c);
+void St00_init_title_scene_records(TitleCtl *c);
 void func_8010102C(TitleCtl *c);
 void func_801010C4(TitleCtl *c);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
@@ -1214,7 +1214,7 @@ void St00_step_slot0_offset_attachment(StgRec *rec) {
      * them: the model draw functions (D_800898D0: Model_draw_placed and the three behind Stg_model_draw_colour_attributes/B2C8/BD48) take the block at +0x14 and use
      * only its +0 head, the rotation at +4..0x15, +0x24 position, +0x2A, +0x2C colour and +0x30 (Model_draw_placed's asm loads 0x18..0x23 of the
      * block only to copy them into stack words it never reads again; measured in Redux, docs/pc-port.md "matrix_trans_zero: measured"), the
-     * handlers beside this one that build the same matrix write 0 there (func_80112C9C) or leave the old words (func_80112E80), and no
+     * handlers beside this one that build the same matrix write 0 there (func_80112C9C) or leave the old words (St00_set_matrix_at_slot0_actor_midpoint), and no
      * rotation call on the record (RotMatrix, RotMatrixY, ScaleMatrix) touches them. So the PC gives them a defined value. */
     PC_HOOK(matrix_trans_zero, &combined);
     PS1_SET_HALF_PAIR_WORD(rec->pos.z, rec->pos.w, ((s32 *)&combined)[0]);
@@ -1242,7 +1242,7 @@ void St00_step_slot0_offset_attachment(StgRec *rec) {
 /* Builds the record's matrix: a rotation about x by 0x400 (RotMatrix), multiplied by the matrix at +0x2A0 of the actor D_800C4C6C[0]
  * (MulMatrix0) into the MATRIX at +0x18 and scaled by 0x8000 on every axis (ScaleMatrix). Sets f38 to the midpoint of two halfword
  * position triples of that actor (at +0x1A0 and +0x1B8) and f40 to 0x02808080. */
-void func_80112E80(StgRec *rec) {
+void St00_set_matrix_at_slot0_actor_midpoint(StgRec *rec) {
     /* PS1-layout: the MATRIX at 0x18 of the record; the actor's halfword positions at 0x1A0..0x1A4 and 0x1B8..0x1BC */
     u8 *actor;
     VECTOR scale;
@@ -1269,12 +1269,12 @@ void func_80112E80(StgRec *rec) {
     rec->f40 = 0x02808080;
 }
 
-/* The matrix at 0x18 becomes the rotation of 0x400 about x (func_80112E80's rotation without the actor's matrix); the position is the halfwords
+/* The matrix at 0x18 becomes the rotation of 0x400 about x (St00_set_matrix_at_slot0_actor_midpoint's rotation without the actor's matrix); the position is the halfwords
  * at 0x180..0x184 of the actor at slot 0 (x less 0x14), the colour 0x02808080. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL (m7-ps1split2fix r1, review finding 1): the identity words go over a MATRIX view at record +0x18, which overlaps pos and the declared fields f1C..f34 (include/ovl/stgrec.h); an overlapping view stays FUNCTIONAL (R3) until this kind has a real record layout with a declared matrix at +0x18. The body built byte-identical with the ps1-split and frame-pad devices marked at 6dd2882b0. functest st00_St00_place_at_actor_point */
 void St00_place_at_actor_point(StgRec *rec) {
-    MATRIX *matrix = (MATRIX *)((u8 *)rec + 0x18); /* PS1-layout: the record's MATRIX at 0x18..0x37 (func_80112E80 builds it with MulMatrix0) */
+    MATRIX *matrix = (MATRIX *)((u8 *)rec + 0x18); /* PS1-layout: the record's MATRIX at 0x18..0x37 (St00_set_matrix_at_slot0_actor_midpoint builds it with MulMatrix0) */
     StgRec *actor = PS1_P(StgRec, D_800C4C6C[0]);
     /* sc, res, rot and mul are unused: frame slots of the same-file sibling St00_step_slot0_offset_attachment, whose asm frame holds its sc, res, rot and mul at
      * the same sp+0x10, sp+0x28, sp+0x30 and sp+0x50, around the same ang at sp+0x20 (local area sp+0x10..0x6F in both) */
@@ -1537,10 +1537,10 @@ void func_801135E4(StgRec *rec) {
 }
 
 void func_80113C30(StgRec *rec);
-void func_80113C98(StgRec *rec);
+void St00_spawn_fx_at_random_side(StgRec *rec);
 
 /* The word at 0x44 (16.16) grows by 0x14E80 per call and adds its high half to f38.y; once that is positive: func_80113C30, the scroll word
- * D_800BC744[0] moves by 0x100000 and state++; until then one call in four (rand() & 3) runs func_80113C98. */
+ * D_800BC744[0] moves by 0x100000 and state++; until then one call in four (rand() & 3) runs St00_spawn_fx_at_random_side. */
 void func_80113600(StgRec *rec) {
     s32 v = *(s32 *)&rec->f44; /* PS1-layout: the word at 0x44 */
     v += 0x14E80;
@@ -1552,7 +1552,7 @@ void func_80113600(StgRec *rec) {
         rec->state++;
     } else {
         if ((rand() & 3) == 0) {
-            func_80113C98(rec);
+            St00_spawn_fx_at_random_side(rec);
         }
     }
 }
@@ -1729,7 +1729,7 @@ void func_80113C30(StgRec *rec) {
 
 /* Spawns a kind-1 effect (sub-kind 3) beside the record: x is f38.x - 0x182 or + 0x182 by a random bit, y is f38.y + (rand() & 0x1FF) - 0xCF,
  * z is f38.z - 0x40 or + 0x40 by a random bit. The first rand() result is not used. */
-void func_80113C98(StgRec *rec) {
+void St00_spawn_fx_at_random_side(StgRec *rec) {
     StgFx *e;
     s32 x;
     s32 z;
@@ -2648,7 +2648,7 @@ void func_80115A4C(ObjHdr *hdr) {
  * the halfword at 0x20 = 0, the word at 0x44 = Map_cell_tile(&f38), the word at 0x2C = the
  * node of that STAGE_IDX record and the word at 0x30 = func_8003AC24(0x40500). Either way it
  * ends with func_8001DCD0(0x607). */
-void func_80115A88(StgRec *rec) {
+void St00_init_object_unless_flag_607(StgRec *rec) {
     /* PS1-layout: the words at 0x18..0x30 and 0x44 of the record */
     s32 *w;
     s32 v;
@@ -2745,7 +2745,7 @@ void func_80115CA4(StgRec *obj) {
  * first two tests and loads 0xAA right before the third. 0xAA written in the test gives `sltiu 0xAB` (3 differing lines, 188 -> 184 B); `lim`
  * reused for it, 4 lines (188 -> 184 B); the second local set at the top, 12 lines. The same order as one `||` chain (dy and the limit assigned
  * in its third operand), as nested ifs, or with a block-scoped limit also matches (docs/hard-m7-swfix13.md). */
-void func_80115D38(StgRec *rec) {
+void St00_wait_player_near_set_flag_607(StgRec *rec) {
     u32 lim = 0x78;
     u32 dy;
     u32 limy;
@@ -2764,7 +2764,7 @@ void func_80115D38(StgRec *rec) {
     rec->f08++;
 }
 
-/* The state after func_80115D38 (which arms the countdown f0B at 0x10 when the player stands within the box near the record): f0B counts down once a pass and at 0 the record
+/* The state after St00_wait_player_near_set_flag_607 (which arms the countdown f0B at 0x10 when the player stands within the box near the record): f0B counts down once a pass and at 0 the record
  * goes on to the next state (f08 + 1); the halfword at +0x20 (m11 of the matrix at +0x18, the y scale of the model if that is what it is) follows f0B << 8, from 0x1000 down to 0. */
 void func_80115DF4(StgRec *obj) {
     obj->f0B--;
@@ -2826,7 +2826,7 @@ extern StgCell D_80122620[];
  * set, and when f03 & 0x4F the words at 0x44, 0x0C, 0x2C get the tile index, its STAGE_IDX
  * node and func_8003AC24(D_8011CD0C[f03 & 0xF]). With f03 < 0x80, f08 = 1 and state = 0x64.
  * Ends with the word at 0x48 = (rand() & 7) * 3. */
-void func_80115EAC(StgRec *obj) {
+void Stg_init_flagged_ruin_object(StgRec *obj) {
     /* PS1-layout: the words at 0x0C, 0x14 (the model's address), 0x18..0x28, 0x2C, 0x44 and 0x48 of the record */
     u32 key;
     u32 event;
@@ -3036,7 +3036,7 @@ void Stg_fx_countdown_next(StgRec *obj) {
 
 /* The state that follows Stg_fx_countdown_next's wait: spawns one kind-5 effect (0x80, 0x82) at the record's position moved back along the heading +0x30 by 100 (x and z by
  * sin/cos, the height unchanged) and sets f08 to 9. */
-void func_8011668C(StgRec *obj) {
+void St00_spawn_kind5_fx_behind_heading(StgRec *obj) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -3057,7 +3057,7 @@ static inline int or_word(u32 a, int b) {
     return a | b;
 }
 
-/* A per-pass handler of the actor slot of func_80115EAC (key 0xA0 pulses the model: byte +0xA counts up by 2 and wraps at 0x40, the 16 colour entries of the model
+/* A per-pass handler of the actor slot of Stg_init_flagged_ruin_object (key 0xA0 pulses the model: byte +0xA counts up by 2 and wraps at 0x40, the 16 colour entries of the model
  * tables D_8012256C.. are brightened by it into Model_table_entry_set and the 25 palette halfwords of the model are jittered by rand); flickers the colour word +0x40 and counts
  * the word +0x48 up; with both scene events 0x608 and 0x609 set the record's IDX tile gets the node back and the slot goes on to the next state (f08 + 1, f0B = 8). */
 #define W(n) (((s32 *)obj)[n])
@@ -3070,7 +3070,7 @@ static inline int or_word(u32 a, int b) {
  * & 0x1F) + 0x10, and when the word at 0x48 >= 0x1F and f03 & 0x40: func_8001A050(0x11B, &f38)
  * and the word = 0. With neither set, shade = (rand() & 0x3F) + 0x40, threshold 0x19,
  * func_8001A050(0x11A, &f38). */
-void func_80116750(StgRec *obj) {
+void Stg_step_ruin_model_pulse(StgRec *obj) {
     /* PS1-layout: the words at +0x14 (the model's address), +0x2C, +0x44 and +0x48 of the record */
     Eight entry;
     u32 key;
@@ -3307,10 +3307,10 @@ void func_80116E68(ObjHdr *h) {
 /* Every fourth call (f0B counts them) spawns a kind-3 effect at the object's position (f1C/f1E/f20) spread by a random offset
  * per axis (-10..9, -19..18, -10..9), colour word by f0E == 7, and ages itself. MATCHING (m7-swfix16; was FUNCTIONAL): each axis adds
  * the random term with its offset (`+= rand() % 20 - 10`), so the position is read after the call and the offset taken off it, as the
- * original does, and f0E is tested as a signed byte (as func_80117094 does). Measured in place with tools/diff.py func_80116ED4: the
+ * original does, and f0E is tested as a signed byte (as func_80117094 does). Measured in place with tools/diff.py St00_emit_jittered_fx_every_fourth_call: the
  * FUNCTIONAL form (`fx->f1C = fx->f1C - 10 + rand() % 20`, f0E unsigned), 35 differing lines, 444 vs 448 B; `+=` on the first axis
  * only, 23 lines, 444 B; `+=` on all three with f0E unsigned, 1 line. */
-void func_80116ED4(StgFx *src) {
+void St00_emit_jittered_fx_every_fourth_call(StgFx *src) {
     StgFx *fx;
     if ((src->f0B & 3) == 0) {
         fx = (StgFx *)func_80031618();

@@ -435,7 +435,7 @@ void St06_step_flyer_impact(StgRec *rec) {
 #define RAY_HIT(rec, pl) func_80118708((rec), (u8 *)(pl))
 #endif
 
-/* Switch on state (t = tail record at +0x440, pl = Player_work). Case 0: fAC = 8, state += 1, t f00 |= 0x20. Case 1: when fA7 is negative, fAC = 9 and state += 1; otherwise when fA6 is nonzero: if t f00 has mask 0x800 or func_80118708(r, pl) is 0, fAC = 0xA and state += 2, else func_800398F8(0x10, 0x400, 0x2000, pos), func_80037738(t f7C, descriptor byte +0xB) and func_801187D4(r). Case 2: the same test on fA6, but the first branch sets fAC = 0xA, state += 1, t f04 = 0x10, t f00 |= 0xC0. Case 3: f56 turns toward pl pos via func_80031BEC (step 0x20, masked to 0xFFF); f4E = pos.y + 0x400 - func_80048E6C(r); func_8002FEA4(r, 0, D_800BBD38[t f04] * f4E >> 12, 0); t f04 counts down and state += 1 when negative. Case 4: f56 turns the same way; when fA7 is negative, t f00 |= 1 and the result masked with 0xF73F (0xF33F when t f0E is 0). */
+/* Switch on state (t = tail record at +0x440, pl = Player_work). Case 0: fAC = 8, state += 1, t f00 |= 0x20. Case 1: when fA7 is negative, fAC = 9 and state += 1; otherwise when fA6 is nonzero: if t f00 has mask 0x800 or func_80118708(r, pl) is 0, fAC = 0xA and state += 2, else func_800398F8(0x10, 0x400, 0x2000, pos), func_80037738(t f7C, descriptor byte +0xB) and St06_spawn_fx_at_point_5_or_10(r). Case 2: the same test on fA6, but the first branch sets fAC = 0xA, state += 1, t f04 = 0x10, t f00 |= 0xC0. Case 3: f56 turns toward pl pos via func_80031BEC (step 0x20, masked to 0xFFF); f4E = pos.y + 0x400 - func_80048E6C(r); func_8002FEA4(r, 0, D_800BBD38[t f04] * f4E >> 12, 0); t f04 counts down and state += 1 when negative. Case 4: f56 turns the same way; when fA7 is negative, t f00 |= 1 and the result masked with 0xF73F (0xF33F when t f0E is 0). */
 void func_801180F8(StgRec *r) {
     StgTail440 *t = (StgTail440 *)((u8 *)r + 0x440); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -462,7 +462,7 @@ void func_801180F8(StgRec *r) {
             }
             func_800398F8(0x10, 0x400, 0x2000, (s16 *)&r->pos);
             func_80037738(t->f7C, PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[0xB] /* PS1-layout: descriptor byte +0xB */);
-            func_801187D4(r);
+            St06_spawn_fx_at_point_5_or_10(r);
         }
         return;
     case 2:
@@ -476,7 +476,7 @@ void func_801180F8(StgRec *r) {
             }
             func_800398F8(0x10, 0x400, 0x2000, (s16 *)&r->pos);
             func_80037738(t->f7C, PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[0xB] /* PS1-layout: descriptor byte +0xB */);
-            func_801187D4(r);
+            St06_spawn_fx_at_point_5_or_10(r);
         }
         return;
     case 3:
@@ -644,7 +644,7 @@ s32 func_80118708(StgRec *rec) {
 }
 
 /* A record from func_80031618() gets flag = 5, kind = 0x80, f3 = 0x42, f0C = 1, f0D = 1 and f38 = the StgPos at f180[5] when fA6 is 1, else f180[10]. Returns 0 either way. */
-s32 func_801187D4(StgRec *r) {
+s32 St06_spawn_fx_at_point_5_or_10(StgRec *r) {
     StgFx *fx_rec;
 
     fx_rec = (StgFx *)func_80031618();
@@ -832,7 +832,7 @@ void func_80118D20(StgRec *r) {
 }
 
 /* f0C += 1 and f0D += 4 (read as unsigned bytes). For i = 0..0x1F, p = Model_table_entry(the word at +0x14, i + 0x10000); once moved is set, or when i is 0 and p[0] >= 0xA0, moved = 1 and the bytes p[0], p[2], p[4], p[6] each drop by 0x1C; otherwise each rises by 4. */
-void func_80118D9C(StgRec *r) {
+void St06_step_model_byte_cycle(StgRec *r) {
     s32 i;
     s32 moved;
     u8 *p;
@@ -1917,7 +1917,7 @@ void Stg_step_raid_progress_cues(StgRec *scene) {
     s32 progress;
 
     progress = func_8011B444();
-    func_8011B4E0(progress);
+    St06_update_raid_progress_effects(progress);
     if (scene->f09 == 0) {
         if (*D_800C4C48 == 0) {
             if (Sce_flag_test(0x627) != 0 && Sce_flag_test(0x622) == 0 && func_80042208() != 0) {
@@ -1998,7 +1998,7 @@ s32 func_8011B444(void) {
 }
 
 /* Sets f0F = 1 on the records D_8012BB20[0] (when value < 0x9C), D_8012BB24 (< 0x7D), D_8012BB28 (< 0x5E), D_8012BB2C (< 0x3E), D_8012BB30 (< 0x1F) and, when value is 0, D_8012BB34, along with f26 = 1 on each of the six records at D_8012BB20[0..5]. */
-void func_8011B4E0(s32 value) {
+void St06_update_raid_progress_effects(s32 value) {
     s32 i;
 
     if (value < 0x9C) {
@@ -3555,7 +3555,7 @@ void Stg_step_city_hall_bobbing_path(StgRec *actor, s32 *path) {
 /* pos2, fix2, rot2 = pos, fix, rot; St06_step_damage_and_death_fx(r, sub). With h = sub as halfwords: h[1] and f56 = (+ 2) & 0xFFF, pos.x = (u32)(rsin(h[1]) * 0xB)
  * >> 4, pos.z = ((rcos(h[1]) * 0xB00) >> 12) + 0x1000, pos.y = ((s16)D_800BBCF8[h[2]] >> 8) - 0xC00, h[2] = (h[2] + 1) & 0x3F. Then f1C, f20,
  * f24 = pos << 16, St06_update_bobbing_actor_matrix(r), the StgPos at +0xAC = pos. */
-void func_8011ED24(StgRec *r, s32 *sub) {
+void St06_step_bobbing_circle_path(StgRec *r, s32 *sub) {
     s16 *h = (s16 *)sub;
     u32 bob;
 
@@ -3579,7 +3579,7 @@ void func_8011ED24(StgRec *r, s32 *sub) {
 }
 
 #ifdef NON_MATCHING
-/* The hit-point sub-record St06_step_damage_and_death_fx reads (PS1-layout, the element of an array func_8011ED24 walks): a flag halfword, the hit points and their previous value,
+/* The hit-point sub-record St06_step_damage_and_death_fx reads (PS1-layout, the element of an array St06_step_bobbing_circle_path walks): a flag halfword, the hit points and their previous value,
  * the hit word. */
 typedef struct {
     u16 flags;      /* 0x00 */

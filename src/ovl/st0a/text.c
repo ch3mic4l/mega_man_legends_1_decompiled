@@ -656,7 +656,7 @@ extern u8 D_801158BC[];
  * addresses of D_801155B4 and D_801158BC and advances f05. Case 1 with f08 not 0xFF calls the function at word 1 of the table at fA4 with the record,
  * and when func_8001DE84() is non-zero and state mask 0x80 is clear sets state mask 1, clears f05 and adds 1 to f04; with f08 0xFF it clears f05 and
  * adds 1 to f04 at once; it then calls func_8001EC0C. Every call ends with func_8001F070. */
-void func_80101394(StgRec *r) {
+void St0a_step_skippable_scene_after_cd_09(StgRec *r) {
     switch (r->f05) {
     case 0:
         func_8001EC0C();
@@ -875,7 +875,7 @@ extern s8 D_800B5319;
 /* When f10 is 0 calls func_80031A4C on the objects at +0x38 and +0x3C, clears the byte at +6, sets the player's f448 to 0x80, D_800B5318 to 0 and
  * D_800B5319 to 6 and sets mask 2 in the player's f00. Then on the byte at +6 (0 clears D_8011B604, adds 1 and falls into 1; 1 calls Stg_draw_woods_scene_fade(2)
  * and adds 1 once it returns non-zero; 2 and up do nothing). */
-void func_801018B0(StgRec *r) {
+void St0a_cue_set_player_mode_80_and_fade(StgRec *r) {
     s32 state; /* signed: the original compares with slti; a u8 gives sltiu */
 
     if (r->f10 == 0) {
@@ -1594,7 +1594,7 @@ typedef void StgFnScene(StgRec *, u8 *, s16 *);
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position, fixed-point
  * position and rotation, copies fAC to fAD, runs the state handler D_80115938[f03] with the scene record D_800C4C48 and the
  * tail at +0x348, then restarts the animation when fAC changed (func_800322A8) or steps it (func_80032488). */
-void func_80102DA8(ObjHdr *h) {
+void St0a_step_woods_scene_actor(ObjHdr *h) {
     u8 anim; /* a u8 local: as a u32 or an s32, 1 differing line (formlint) */
 
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
@@ -1613,7 +1613,7 @@ void func_80102DA8(ObjHdr *h) {
 
 /* State f08 0 sets f00 mask 2, calls func_8002F9C4, sets f158 0x02000200, the word at +0x15C 0x200, f15E 0x4210, fAC 0x19, f78 0, fAD 0xFF and adds 1 to f08; f08 1 sets fAD 0xFF
  * and adds 1 to f08 when owner_bytes[9] is 5. Every call ends with func_8002C8CC(rec, 0x28, 0x200, 0). */
-void func_80102E8C(StgRec *r, u8 *owner_bytes, s16 *unused) {
+void St0a_set_woods_actor_anim_19_wait_scene_5(StgRec *r, u8 *owner_bytes, s16 *unused) {
     s32 state = r->f08; /* signed: the original's slti; a u8 makes it sltiu */
 
     /* The compare chain (!= 1, < 2, == 0) is written out: a switch on f08 compiles to a different dispatch (10 lines off), and
@@ -1643,7 +1643,7 @@ void func_80102E8C(StgRec *r, u8 *owner_bytes, s16 *unused) {
 
 /* State f08 0 sets f00 mask 2, calls func_8002F9C4, sets f158 0x02000200, the word at +0x15C 0x200, f15E 0x4210, fAC 9, f78 0, fAD 0xFF and adds 1 to f08; f08 1 calls func_8002FEA4(rec, 0x80, 0, 0)
  * when owner_bytes[9] is 5. Every call ends with func_8002C8CC(rec, 0x28, 0x200, 0). */
-void func_80102F58(StgRec *r, u8 *owner_bytes, s16 *counters) {
+void St0a_set_woods_actor_anim_9_move_on_scene_5(StgRec *r, u8 *owner_bytes, s16 *counters) {
     switch (r->f08) {
     case 0:
         r->f00 |= 2;
@@ -1682,7 +1682,7 @@ void St0a_step_woods_scene_actor_mode(StgRec *actor, u8 *owner_bytes, s16 *count
 
 /* On f09 0 sets f00 mask 2, calls func_8002F9C4, sets f158 0x02000200, the word at +0x15C 0x200, f15E 0x4210, fAC 0x10, f78 0, fAD 0xFF and counters[1] 0, and adds 1 to f09; on f09 1, when owner_bytes[6] is 4,
  * clears f09 and adds 1 to f08. */
-void func_80103098(StgRec *r, u8 *owner_bytes, s16 *counters) {
+void St0a_set_woods_actor_anim_10_wait_scene_4(StgRec *r, u8 *owner_bytes, s16 *counters) {
     switch (r->f09) {
     case 0:
         r->f00 |= 2;
