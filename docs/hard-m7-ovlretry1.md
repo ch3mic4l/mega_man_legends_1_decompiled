@@ -291,3 +291,48 @@ store ahead of the f1DC..fCA stores, is a MATCH for st14 (`tools/diff.py`). The 
 pointer, which cc1 cannot move above the byte stores through `actor` (they may alias), so this reads as the 11-11 Carry Q1 form
 (a store written ahead of independent stores the asm makes first, its load not movable above them). If Q1 covers it, the five
 copies need only the D7 class (the hit pointer across `func_800322A8`).
+
+### StgRec `f0E` signedness: the uses disagree, no retype
+
+Every use of StgRec `f0E` in C was listed by renaming the field in `STG_REC_HEAD_PREFIX` (`include/ovl/stgrec.h`) for one build
+and collecting the compile errors of the PS1 build (`ninja -k 0`, MATCHING C) and `make pc-check` (all C, FUNCTIONAL bodies too):
+1,190 lines in `src/ovl/**`, all through `StgRec`. Raw `+0x0E` views come on top (85 lines match `+ 0xE)`, `[0xE]` or `+ 14)`,
+not all on StgRec), such as st07's halfword `*(s16 *)((u8 *)actor + 0xE)` and st17's signed index `*(s8 *)((u8 *)groups + 0xE)`;
+they do not change the result below. 335 of them read the
+byte through a signed view (`(s8)rec->f0E`, `*(s8 *)&rec->f0E`), for example `(s8)rec->f0E != -1`, `+= (s8)obj->f0E` and
+`func_800322A8(r, (s8)r->f0E, 0)`; most of the 362 constant stores are byte-neutral.
+
+Retyping the field `s8` and diffing each MATCHING function against the `u8` build (jump targets and local labels normalized)
+changes 82 functions in 19 families, every one an original `lbu v?,14(base)` that becomes `lb` (and, in some, a smaller frame):
+the original reads `f0E` zero-extended there, for example `r->f35C = r->f0E * 0x10` (`Stg_wander_init`), `r->f35E = r->f366 =
+r->f0E * 8` (`Stg_near_mode1_begin`), `n = ((u32)(v & 0x7F) << 8) | rec->f0E` beside `(s8)rec->f0E != -1` in the same body
+(`Stg_award_a_give`), `step = obj->f0E` beside `+= (s8)obj->f0E` (`Stg_lift_slide_to_limit`), `f40 = f0E * 0x10101` (st18
+`Stg_build_object_matrix`), `D_80113D75[rec->f0E * 2]` (st1b `Stg_five_tile_anim_init`) and `u32 mode = actor->f0E` with a store
+of 0xFF (st05 `Stg_step_animation_state`):
+
+| Function | Copies | Overlays |
+| --- | ---: | --- |
+| `Stg_near_mode1_begin` | 18 | st03, st04, st05, st06, st08, st0a, st0b, st0c, st0d, st0f, st10, st11, st12, st13, st19, st1a, st1b, st1c |
+| `Stg_near_mode2_begin` | 18 | st03, st04, st05, st06, st08, st0a, st0b, st0c, st0d, st0f, st10, st11, st12, st13, st19, st1a, st1b, st1c |
+| `Stg_wander_init` | 18 | st03, st04, st05, st06, st08, st0a, st0b, st0c, st0d, st0f, st10, st11, st12, st13, st19, st1a, st1b, st1c |
+| `Stg_award_a_give` | 6 | st04, st05, st08, st0d, st10, st19 |
+| `Stg_award_b_give` | 6 | st04, st05, st08, st0d, st10, st19 |
+| `Stg_lift_slide_to_limit` | 3 | st0e, st13, st14 |
+| `MainGate_step_kind_37_variant_1_follow_link` | 1 | st1a |
+| `St00_step_drifting_effect_piece` | 1 | st00 |
+| `St05_step_kind9_animation` | 1 | st05 |
+| `St05_step_paprika_hop` | 1 | st05 |
+| `St05_step_paprika_idle` | 1 | st05 |
+| `St17_screen_flash_countdown_free` | 1 | st17 |
+| `Stg_build_object_matrix` | 1 | st18 |
+| `Stg_five_tile_anim_init` | 1 | st1b |
+| `Stg_step_animation_state` | 1 | st05 |
+| `Stg_step_slot5_actor_and_brightness` | 1 | st18 |
+| `func_8010148C` | 1 | st0e |
+| `func_80108290` | 1 | st14 |
+| `func_8010BB8C` | 1 | st13 |
+
+So the byte is signed in some kinds and bodies and unsigned in others, sometimes both in one body (the award, lift and grab
+families). Neither type is consistent with every use, so StgRec `f0E` stays `u8` and st1d `St1d_init_actor_and_child` stays
+FUNCTIONAL (its MATCH needs the `s8` store view `*(s8 *)&h->f0E = -1`, a cast view the brief does not allow). The lever is the
+post-1.0 per-kind record types (`docs/PLAN.md`, M12 note): a kind whose every use is signed can declare its own `s8` byte.
