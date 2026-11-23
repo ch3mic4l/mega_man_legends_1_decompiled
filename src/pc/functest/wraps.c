@@ -2155,10 +2155,10 @@ StgFx *st1a__MainGate_spawn_spinning_particle(s16 a,s16 b,s8 c,s16 d,s32 e,s32 f
 FTG_D(FTG_ST1A_22BC8, st1a__MainGate_queue_homing_trail_near_object, (StgRec *a), (a), a,0,0)
 FtHit37694 *ft_hook_hit37694;
 FtVectorNormalS *ft_hook_VectorNormalS;
-s32 __real_func_80037694(u8 *, s32);
-s32 __wrap_func_80037694(u8 *a, s32 b) {
+s32 __real_Contact_probe_and_damage(u8 *, s32);
+s32 __wrap_Contact_probe_and_damage(u8 *a, s32 b) {
     if (ft_hook_hit37694) return ft_hook_hit37694(a,b);
-    return ft_gen_hook ? (s32)ft_gen_hook(FTG_37694, FTG_ARG(a), FTG_ARG(b), 0) : __real_func_80037694(a,b);
+    return ft_gen_hook ? (s32)ft_gen_hook(FTG_37694, FTG_ARG(a), FTG_ARG(b), 0) : __real_Contact_probe_and_damage(a,b);
 }
 void __real_VectorNormalS(VECTOR *, SVECTOR *);
 void __wrap_VectorNormalS(VECTOR *a, SVECTOR *b) {

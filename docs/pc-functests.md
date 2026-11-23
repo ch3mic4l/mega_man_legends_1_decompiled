@@ -464,7 +464,7 @@ user, scripted and Continue paths reach `frames 40000`. Next: `func_80043A8C` (t
 
 m7-userpath25 (decomp lane, r1): the fifth D1 amendment (2026-10-11) is done: `src/main/nearobj_table.c` at `-G0` holds `func_800341BC` and `Nearobj_append_pair` (0x800341BC..0x8003450C), both
 now MATCHING with their pc_functest tests kept as equivalence tests (`PS1_ORDER()` barriers and the new `PS1_RESIDUE()` keep the host build's order and the one unwritten halfword); the
-rest of the old `game_800320B8.c` is `game_8003450C.c` at `-G32`. `func_80043A8C` matched (cross-jumped call tails, `docs/hard-ptrorder.md`), then `func_80037694`, `func_80049C24`, `func_80043E00`, `StgFx_init_animated_sprite`
+rest of the old `game_800320B8.c` is `game_8003450C.c` at `-G32`. `func_80043A8C` matched (cross-jumped call tails, `docs/hard-ptrorder.md`), then `Contact_probe_and_damage`, `func_80049C24`, `func_80043E00`, `StgFx_init_animated_sprite`
 and `StgFx_step_animated_sprite` (all MATCHING). The play path now stops at `pc_missing_func: Actor_action_aim_target` (712 B asm; 14 of 21 presses down); the user, scripted and Continue paths reach `frames 40000`.
 Next: `Actor_action_aim_target` (a MATCHING try, FUNCTIONAL with a test if it does not match), then the next stop.
 

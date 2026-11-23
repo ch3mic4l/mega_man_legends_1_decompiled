@@ -1174,7 +1174,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed
 | 3 | `st05:func_8011C9B0` | 692 B | MATCHING (permuter 12 min, score 0: a second name for the pool pointer; before that by hand 34 -> 3 lines: the `s16` temporary for the spread, the player pointer declared after the `+0x440` base, the base assigned first) | none | spawns the shot effect of `func_8011BCF4` | kept |
 | 4 | `main:Effect_set_velocity_toward_point` | 484 B | MATCHING (the velocity halfwords stored before the step count) | none | `(u8 *obj, StgPos *to, s32 spd)`, the same type as the three overlay callers declare (`(u8 *, StgPos *, s32)`) | kept |
 | 5 | `st05:Stg_sprite_drop_init` | 452 B | MATCHING (the colour, kind and lifetime tests written as `if (!(flags & bit))`, the header word stored in each arm) | none | set-up of the sprite effect record | kept |
-| 6 | `main:func_80037738` | 68 B | MATCHING (first try) | none | `(s32 mask, s32 arg1)`, the step `func_80037694` has inline | kept |
+| 6 | `main:func_80037738` | 68 B | MATCHING (first try) | none | `(s32 mask, s32 arg1)`, the step `Contact_probe_and_damage` has inline | kept |
 
 **The second-door route [M].** At the final tip coder2's route (`door2c.sh`, the adapted copy against the lane3 `pc_game`: the same presses, the teleport to (-256, -1, 6560) at call 6,000 of `Game_play_state`, god mode) ran the full 20,000 frames: `pc_game: frames 20000 reached`, all 9 presses went down, no `pc_missing` line in `build/pc/pc_game.log`.
 

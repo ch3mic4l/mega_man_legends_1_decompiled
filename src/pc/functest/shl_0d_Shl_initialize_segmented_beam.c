@@ -13,7 +13,7 @@
 void shl_0d__Shl_initialize_segmented_beam(StgRec *rec);
 #define REC 0x140000u
 #define SIZE 0x400u
-#define ENTRY 0x141000u      /* the slot-0xD entry table func_800375D4 reads (D_80089EAC[0xD] points here) */
+#define ENTRY 0x141000u      /* the slot-0xD entry table Weapon_get_slot_hit_value reads (D_80089EAC[0xD] points here) */
 #define PL 0xB51B0u          /* Player_work */
 #define ROW (PL + 0x550u)    /* the player's bytes around slot row 0xD (+0x55C..+0x563) */
 #define ROWSIZE 0x20u
@@ -56,7 +56,7 @@ void functest_shl_0d_Shl_initialize_segmented_beam(void) {
         expected[0x0D] = 0x9D;
         memcpy(ps1ram + REC, expected, SIZE);
         for (i = 0; i < ROWSIZE; i++) ps1ram[ROW + i] = (u8)(decoy ? 7 - (i & 7) : 0xF0 + i);
-        ps1ram[PL + 0x55C] = 3;                           /* row 0xD byte 0: func_800375D4's entry index */
+        ps1ram[PL + 0x55C] = 3;                           /* row 0xD byte 0: Weapon_get_slot_hit_value's entry index */
         ps1ram[PL + 0x55E] = (u8)v;                       /* row 0xD byte 2: the variant */
         expected[0x00] |= 6; expected[0x06] |= 0x20; expected[0x08] = 1;
         for (i = 0x09; i <= 0x0F; i++) expected[i] = 0;

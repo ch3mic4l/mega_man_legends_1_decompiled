@@ -17,7 +17,7 @@ void func_8002EA50(u8 *list, s32 place);
 void func_800371A0(u8 *src, u8 *p);
 void Map_overlay_select_stage_row(s32 tile_address);
 s32 func_8004B414(u8 *rec);
-s32 func_80037694(u8 *rec, s32 arg1); /* the hit test of an actor record (game_80037534.c) */
+s32 Contact_probe_and_damage(u8 *rec, s32 arg1); /* the hit test of an actor record (game_80037534.c) */
 s32 func_80048E6C(u8 *rec);
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3); /* the height probe (game_800485E4.c) */
 u8 *func_80031518(void);
@@ -48,7 +48,7 @@ static inline s32 Player_row_offset(s8 slot) {
     return slot * 8;
 }
 /* The slot arg1 of the record's table halfword by the byte +0x4F4 (Projectile_queue_homing_contact ORs it with 0x08000000): an int return for the same reason. */
-s32 func_800375D4(u8 *arg0, s32 arg1);
+s32 Weapon_get_slot_hit_value(u8 *arg0, s32 arg1);
 /* The actor record handlers of src/main/game_8003BE40.c and game_800426F8.c that call each other and the functests: the record is a byte pointer.
  * Actor_move_local moves the record by the three turn halfwords, Weapon_select_normal_attack_animation gives the animation byte +0x104, Actor_try_sideways_leap and Weapon_dispatch_normal are record handlers
  * (the latter dispatches Weapon_normal_handlers by the byte +0x171). */

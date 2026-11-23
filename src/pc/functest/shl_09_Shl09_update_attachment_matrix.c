@@ -16,7 +16,7 @@ extern s32 Shl09_attachment_scales[16]; /* 8 rows of (y, xz) */
 #define REC 0x1a0000u
 #define TAB 0x1a1000u /* the slot-9 table D_80089EAC[9] points at */
 #define RECSIZE 0x200u
-/* Instruction-derived model (Shl09_update_attachment_matrix.s, 732 B, no branches). level = lb player+0x53C; contact = func_800375D4(player, 9) (the real
+/* Instruction-derived model (Shl09_update_attachment_matrix.s, 732 B, no branches). level = lb player+0x53C; contact = Weapon_get_slot_hit_value(player, 9) (the real
  * callee: the s16 at D_80089EAC[9] + byte(+0x4F4 + 9 * 8) * 8, the same byte); the 32 bytes of the player's matrix +0x248 copied to the
  * stack, the 8 bytes of +0x3C8 likewise. Stores the words 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0 at rec+0x8C..+0xA8 (the m[2][2] word
  * also clears the padding halfword +0x9E), then ScaleMatrix(rec+0x8C, {0x1000 x3}), MulMatrix2(stack copy, rec+0x8C), ApplyMatrix(
