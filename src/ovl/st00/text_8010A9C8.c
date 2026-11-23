@@ -2364,7 +2364,7 @@ void func_8010EEA4(StgRec *obj) {
 }
 
 /* State step: starts animation 0x12 and advances state. */
-void St00_start_anim_18(StgRec *obj) {
+void St00_start_anim_12_keep_fAC(StgRec *obj) {
     func_800322A8((u8 *)obj, 0x12, 0);
     obj->state++;
 }
