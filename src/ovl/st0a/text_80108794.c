@@ -743,7 +743,7 @@ void func_801094F8(u8 *h) {
     func_8003346C((u8 *)rec);
 }
 
-s32 Chase_step_toward_player(void *, u8 *);
+s32 func_8003648C(void *, u8 *);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 extern u8 D_800C4C48[]; /* main's scene record */
@@ -789,7 +789,7 @@ void func_80109664(u8 *h) { /* the type D_80116194 is called as */
     s32 id;
     u32 r;
 
-    if (Chase_step_toward_player((u8 *)rec + 0x300, (u8 *)rec) == 0) { /* PS1-layout */
+    if (func_8003648C((u8 *)rec + 0x300, (u8 *)rec) == 0) { /* PS1-layout */
         b = *(u8 *)&rec->f332 & 0xEF; /* NEEDED: f332 read in each arm (one read before the branch: 29 differing lines) */
     } else {
         b = *(u8 *)&rec->f332 | 0x10;

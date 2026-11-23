@@ -29,7 +29,7 @@
 extern u16 Game_stage;
 void func_80052528(s32 arg0);
 void func_80105C18(s32);
-s32 Chase_step_toward_player(void *, u8 *);
+s32 func_8003648C(void *, u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void Stg_leash_obj_hover(StgRec *);
@@ -5960,16 +5960,16 @@ void func_80124474(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* Returns whether Chase_step_toward_player(record + 0xCC, record) is nonzero. */
+/* Returns whether func_8003648C(record + 0xCC, record) is nonzero. */
 s32 func_80124494(u8 *record_bytes) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
-    return Chase_step_toward_player(record_bytes + 0xCC, record_bytes) != 0;
+    return func_8003648C(record_bytes + 0xCC, record_bytes) != 0;
 }
 
-/* Returns whether Chase_step_toward_player(record + 0xCC, record) is zero. */
+/* Returns whether func_8003648C(record + 0xCC, record) is zero. */
 s32 func_801244B8(u8 *record_bytes) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
-    return Chase_step_toward_player(record_bytes + 0xCC, record_bytes) == 0;
+    return func_8003648C(record_bytes + 0xCC, record_bytes) == 0;
 }
 
 /* Set-up of a stage object. It sets the mask 6 in f00, calls func_8002F9C4, sets +0x78 to the address of D_8013227C, f74 to 1 and f0C, f44

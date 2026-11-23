@@ -23,7 +23,7 @@
 extern u16 Game_stage;
 void func_80052528(s32 arg0);
 void func_80105C18(s32);
-s32 Chase_step_toward_player(void *, u8 *);
+s32 func_8003648C(void *, u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void Stg_leash_obj_hover(StgRec *);
@@ -2117,7 +2117,7 @@ void Stg_obj_phase1_step(u8 *rec, u16 *s) {
         rec[0xA]++; /* PS1-layout */
     }
     if (s[0] & 8) {
-        r = Chase_step_toward_player((u8 *)s + 0x28, rec); /* PS1-layout */
+        r = func_8003648C((u8 *)s + 0x28, rec); /* PS1-layout */
         func_8002FEA4(rec, 0x200, 0, 0);
         if (!(s[0] & 0x10)) {
             if (r == 0) {
@@ -2159,7 +2159,7 @@ void Stg_obj_phase2_step(u8 *rec, u16 *s) {
     }
     func_8002FEA4(rec, 0xC0, 0, 0);
     if (s[0] & 8) {
-        Chase_step_toward_player((u8 *)s + 0x28, rec); /* PS1-layout */
+        func_8003648C((u8 *)s + 0x28, rec); /* PS1-layout */
         if (func_80119D90((StgRec *)rec) != 0 || ((s16 *)s)[2] == 0) {
             s[0] = (s[0] & 0xFF9F) | 1;
         }

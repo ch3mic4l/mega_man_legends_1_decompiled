@@ -19,7 +19,7 @@
 #include "bearing.h"
 #include "ovl/st0e_decls.h"
 #include "stage_id.h"
-s32 Chase_step_toward_player(void *, u8 *);
+s32 func_8003648C(void *, u8 *);
 void func_80109E1C(StgRec *arg0);
 void func_8010F888(StgRec *arg0);
 void func_800319F4(u8 *arg0);
@@ -217,7 +217,7 @@ void func_80108290(StgRec *obj, s32 *unused) /* the handler table passes a secon
 extern u32 D_80115AFC[];
 
 /* State handler of a stage object (StgFn2; the second argument is not used): copies fAC to fAD, sets f15E to 0x4210; unless
- * f08 is 0 it sets bit 1 of the group word f308 from Chase_step_toward_player on +0x328; runs D_80115AFC[f08]; state 0 calls
+ * f08 is 0 it sets bit 1 of the group word f308 from func_8003648C on +0x328; runs D_80115AFC[f08]; state 0 calls
  * func_80051B68 (1, -1, 0x01000000), the others fire func_800341BC from the group at +0x308 (radius from +0x16, colour word
  * +0x04); steps the animation when fAC is unchanged; the group word +0x18 is cleared every frame.
  * Slot 1 of the interactive object's two-entry table D_80115AF4 (its slot 0 is this overlay's own handler, not st00's Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
@@ -228,7 +228,7 @@ void Stg_interactive_object_run(StgRec *obj, s32 *unused) { /* a StgFn2 handler:
     grp = (u8 *)obj + 0x308; /* PS1-layout: the group at 0x308 */
     obj->f15E = 0x4210;
     if (obj->f08 != 0) {
-        if (Chase_step_toward_player((u8 *)obj + 0x328, (u8 *)obj) != 0) { /* PS1-layout */
+        if (func_8003648C((u8 *)obj + 0x328, (u8 *)obj) != 0) { /* PS1-layout */
             obj->f308 = obj->f308 | 1;
         } else {
             obj->f308 = obj->f308 & 0xFFFE;
@@ -630,7 +630,7 @@ void Stg_actor_variant_init(u8 *obj) {
 extern u32 D_80115B44[];
 void func_8010B650(StgRec *arg0);
 
-/* Per-frame handler. Clears fCA mask 0x08 and sets it when Chase_step_toward_player(record_bytes + 0x368, record_bytes)
+/* Per-frame handler. Clears fCA mask 0x08 and sets it when func_8003648C(record_bytes + 0x368, record_bytes)
  * is nonzero; counts f1DD and the halfword f1D8 down when nonzero. dmg = the word at +0x350 &
  * 0x00FFFFFF. With dmg != 0: f1DC++ when f09 == 1, fB2 = f6E, f6E -= dmg, f1D8 += dmg; if f6E
  * <= 0, f09 = 7 and fCA &= 0xFD; otherwise f15E = 0x7FFF and one of two reactions. When (fCA
@@ -664,7 +664,7 @@ void Stg_actor_variant_step(u8 *record_bytes) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     ((StgRec *)record_bytes)->fCA &= 0xF7;
-    if (Chase_step_toward_player(record_bytes + 0x368 /* PS1-layout */, record_bytes) != 0) {
+    if (func_8003648C(record_bytes + 0x368 /* PS1-layout */, record_bytes) != 0) {
         ((StgRec *)record_bytes)->fCA |= 8;
     }
     if (((StgRec *)record_bytes)->f1DD != 0) {
@@ -1933,7 +1933,7 @@ void func_8010BC50(StgRec *r);
 void Stg_ground_check_flags(StgRec *r);
 
 /* Mode slot 1 of the actor (st14 D_80115BD4; slot 0 Stg_actor_init): the per-frame update. Saves pos/fix/rot to pos2/fix2/rot2, sets
- * f15E to 0x4210 and keeps fAC and f74, runs Stg_take_hit_stun_threshold and, unless f08 is 2, stores the Chase_step_toward_player chase result
+ * f15E to 0x4210 and keeps fAC and f74, runs Stg_take_hit_stun_threshold and, unless f08 is 2, stores the func_8003648C chase result
  * at +0x358 and runs the f09 state D_80115BEC[f09], then steps the animation, checks the ground (Stg_ground_check_flags) and queues
  * the shadow (func_8002C8CC, 0x78) when f00 bit 1 is set. */
 void Stg_actor_update(StgRec *rec) {
@@ -1948,7 +1948,7 @@ void Stg_actor_update(StgRec *rec) {
     rec->f75 = rec->f74; /* PS1-layout: the byte after f74, copied */
     Stg_take_hit_stun_threshold(rec);
     if (rec->f08 != 2) {
-        tail->hit = Chase_step_toward_player(tail->chase, (u8 *)rec);
+        tail->hit = func_8003648C(tail->chase, (u8 *)rec);
         PS1_FN(StgFn, D_80115BEC[rec->f09])(rec);
         if ((u8)rec->fAC != rec->fAD) {
             func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
@@ -2570,7 +2570,7 @@ void St14_step_lake_group_motion(StgRec *actor) {
     s32 old_x;
     s32 crossing;
 
-    if (Chase_step_toward_player((u8 *)actor + 0x350 /* PS1-layout */, (u8 *)actor) != 0) {
+    if (func_8003648C((u8 *)actor + 0x350 /* PS1-layout */, (u8 *)actor) != 0) {
         actor->f32C = actor->f32C | 0x20;
     } else {
         actor->f32C = actor->f32C & 0xFFDF;

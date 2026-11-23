@@ -3902,11 +3902,11 @@ void func_8010BB8C(StgRec *obj) {
     *(u32 *)((u8 *)flags + 0x18) = 0; /* PS1-layout */
 }
 
-s32 Chase_step_toward_player(void *, u8 *);
+s32 func_8003648C(void *, u8 *);
 extern u32 D_80118448[];
 
 /* Per-frame step of a stage object of this overlay (an entry of the object table, run for the kinds that use the mode table D_80118448):
- * remembers the animation number (fAC into fAD), sets the colour halfword f15E to 0x4210, and for a nonzero mode asks Chase_step_toward_player
+ * remembers the animation number (fAC into fAD), sets the colour halfword f15E to 0x4210, and for a nonzero mode asks func_8003648C
  * about the chase record at +0x328 and sets or clears bit 0 of the flag halfword at +0x308 from its answer. Then it runs the mode
  * handler D_80118448[mode] (mode = byte +8). Mode 0 queues a hit test of the object (func_80051B68); any other mode appends the near-object record at
  * +0x310 (func_800341BC, from the halfword +0x31E, the byte +1, the word at +0x30C and the address of the word at +0x320). If the animation number did
@@ -3919,7 +3919,7 @@ void Stg_interactive_object_run(StgRec *obj) {
     ext = (u8 *)obj + 0x308; /* PS1-layout */
     obj->f15E = 0x4210;
     if (obj->f08 != 0) {
-        if (Chase_step_toward_player((u8 *)obj + 0x328 /* PS1-layout */, (u8 *)obj)) {
+        if (func_8003648C((u8 *)obj + 0x328 /* PS1-layout */, (u8 *)obj)) {
             obj->f308 = obj->f308 | 1;
         } else {
             obj->f308 = obj->f308 & 0xFFFE;
@@ -4367,7 +4367,7 @@ void Stg_actor_variant_step(StgRec *rec) {
     u32 flags;
 
     rec->fCA &= 0xF7;
-    if (Chase_step_toward_player((u8 *)rec + 0x368 /* PS1-layout */, (u8 *)rec) != 0) {
+    if (func_8003648C((u8 *)rec + 0x368 /* PS1-layout */, (u8 *)rec) != 0) {
         rec->fCA |= 8;
     }
     if (rec->f1DD != 0) {
@@ -5631,7 +5631,7 @@ void Stg_ground_obj_run(ObjHdr *header) {
     ((StgMove *)record)->fix.x = (u32)(s32)record->pos.x << 16;
     ((StgMove *)record)->fix.y = (u32)(s32)record->pos.y << 16;
     ((StgMove *)record)->fix.z = (u32)(s32)record->pos.z << 16;
-    if (Chase_step_toward_player((u8 *)record + 0x388 /* PS1-layout: the 0x10-byte chase record at +0x388..+0x397, wider than f388 */, (u8 *)record)) {
+    if (func_8003648C((u8 *)record + 0x388 /* PS1-layout: the 0x10-byte chase record at +0x388..+0x397, wider than f388 */, (u8 *)record)) {
         record->sub.flags = record->sub.flags | 0x20;
     } else {
         record->sub.flags = record->sub.flags & 0xFFDF;

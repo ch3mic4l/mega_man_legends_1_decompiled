@@ -830,7 +830,7 @@ typedef struct {
     u16 approach_timer;
     u16 hit_countdown;
     s16 target_heading;
-    u8 chase[0x10]; /* chase record passed to Chase_step_toward_player */
+    u8 chase[0x10]; /* chase record passed to func_8003648C */
     s32 chase_result;
     u32 ground_flags;
     StgPos hit_position;
@@ -980,11 +980,11 @@ typedef struct {
 PS1_LAYOUT(StgWords35C, 8);
 
 /* The record tail from +0x348 as st0e func_80104F10 and the per-frame step family (st14 Stg_actor_update, st09 Stg_actor_update, st1a
- * Stg_actor_update) use it: the 0x10-byte chase record that Chase_step_toward_player (Chase_step_toward_player_yaw) advances, then the
+ * Stg_actor_update) use it: the 0x10-byte chase record that func_8003648C (Chase_step_toward_player_yaw) advances, then the
  * word at 0x358 that keeps the step's result (PS1-layout: offsets from 0x348; reach it as (StgChase348 *)((u8 *)r + 0x348)). */
 typedef struct {
     u8 chase[0x10]; /* 0x00 (StgRec 0x348..0x357), the chase record */
-    s32 hit;        /* 0x10 (StgRec 0x358), Chase_step_toward_player's result */
+    s32 hit;        /* 0x10 (StgRec 0x358), func_8003648C's result */
 } StgChase348;
 PS1_LAYOUT(StgChase348, 0x14);
 

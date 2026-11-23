@@ -394,14 +394,14 @@ void func_801036B4(StgRec *obj, s32 *link_words) {
     func_80031824((u8 *) obj);
 }
 
-s32 Chase_step_toward_player(void *arg0, u8 *arg1);
+s32 func_8003648C(void *arg0, u8 *arg1);
 void St17_spawn_air_battle_part_effect_pair(void *, void *);
 extern u32 D_8011B044[];
 
 /* Steps the air-battle part through D_8011B044. While work +0x4 has mask
  * 0x08 set, runs the paired spawn helper every fourth tick. */
 void St17_step_air_battle_part(StgRec *part, s32 *work_words) {
-    Chase_step_toward_player(((Stg17Sub308 *)work_words)->chase, (u8 *)part);
+    func_8003648C(((Stg17Sub308 *)work_words)->chase, (u8 *)part);
     PS1_FN(StgFn2, D_8011B044[part->state])(part, work_words);
     if ((u8)part->fAC == 1) {
         ((Stg17Sub308 *)work_words)->f04 &= 0xFFF7;

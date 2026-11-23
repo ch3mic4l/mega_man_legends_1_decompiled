@@ -20,7 +20,7 @@
 #include "gamehelpers.h"
 #include "stage_id.h"
 void func_80103AB0(s32);
-s32 Chase_step_toward_player(void *, u8 *);
+s32 func_8003648C(void *, u8 *);
 void func_8010FB38(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void func_8010FA58(StgRec *);
@@ -767,16 +767,16 @@ void St03_post_player_request_when_bound(StgRec *obj) {
     }
 }
 
-/* Returns whether Chase_step_toward_player(rec + 0xCC, rec) is non-zero. */
+/* Returns whether func_8003648C(rec + 0xCC, rec) is non-zero. */
 s32 func_80112300(u8 *rec) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
-    return Chase_step_toward_player(rec + 0xCC, rec) != 0;
+    return func_8003648C(rec + 0xCC, rec) != 0;
 }
 
-/* Returns whether Chase_step_toward_player(rec + 0xCC, rec) is zero. */
+/* Returns whether func_8003648C(rec + 0xCC, rec) is zero. */
 s32 func_80112324(u8 *rec) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
-    return Chase_step_toward_player(rec + 0xCC, rec) == 0;
+    return func_8003648C(rec + 0xCC, rec) == 0;
 }
 
 extern u8 D_8011743C[];

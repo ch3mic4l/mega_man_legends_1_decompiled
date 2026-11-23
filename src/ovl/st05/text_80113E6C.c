@@ -22,7 +22,7 @@
 extern u16 Game_stage;
 void func_80052528(s32 arg0);
 void func_80105C18(s32);
-s32 Chase_step_toward_player(void *, u8 *);
+s32 func_8003648C(void *, u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void Stg_leash_obj_hover(StgRec *);
@@ -485,7 +485,7 @@ void Stg_update_paired_actor(StgRec *obj) {
         }
         D_80138020 = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
     }
-    if (Chase_step_toward_player(ctrl->query, (u8 *)obj)) ctrl->flags |= 0x10;
+    if (func_8003648C(ctrl->query, (u8 *)obj)) ctrl->flags |= 0x10;
     else ctrl->flags &= ~0x10;
     if (ctrl->flags & 2) func_80116254(obj);
     PS1_FN(StgFn, D_801313F8[obj->f09])(obj);
@@ -516,7 +516,7 @@ void Stg_update_paired_actor(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", Stg_update_paired_actor);
 #endif
 
-/* Sub-record at +0x308 (flags halfword first). Mask 0x10 of f308 is set when Chase_step_toward_player(rec + 0x32C, rec) != 0, else cleared. When f308 & 2: func_80116254(rec). Calls D_801313F8[f09]. When f308 & 1: f09 = 0, state halfword = 0,
+/* Sub-record at +0x308 (flags halfword first). Mask 0x10 of f308 is set when func_8003648C(rec + 0x32C, rec) != 0, else cleared. When f308 & 2: func_80116254(rec). Calls D_801313F8[f09]. When f308 & 1: f09 = 0, state halfword = 0,
  * that bit cleared. Then the halfword at +0x312 counts down to 0 and so does the one at +0x35A. */
 void func_801143D8(StgRec *rec) {
     s16 block_timer;
@@ -525,7 +525,7 @@ void func_801143D8(StgRec *rec) {
     StgTabRec *state_block;
 
     state_block = (StgTabRec *)((u8 *)rec + 0x308); /* PS1-layout: sub-record at +0x308, arg +0x32C */
-    if (Chase_step_toward_player((u8 *)rec + 0x32C, (u8 *)rec) != 0) { /* PS1-layout: sub-record at +0x308, arg +0x32C */
+    if (func_8003648C((u8 *)rec + 0x32C, (u8 *)rec) != 0) { /* PS1-layout: sub-record at +0x308, arg +0x32C */
         /* NEEDED (formlint): f308 read in each arm; cached, 17 differing lines, size 252 -> 244 B. */
         updated_flags = rec->f308 | 0x10;
     } else {
@@ -560,7 +560,7 @@ void func_801144D4(StgRec *rec) {
     StgTabRec *state_block;
 
     state_block = (StgTabRec *)((u8 *)rec + 0x308); /* PS1-layout: sub-record at +0x308, arg +0x32C */
-    if (Chase_step_toward_player((u8 *)rec + 0x32C, (u8 *)rec) != 0) { /* PS1-layout: sub-record at +0x308, arg +0x32C */
+    if (func_8003648C((u8 *)rec + 0x32C, (u8 *)rec) != 0) { /* PS1-layout: sub-record at +0x308, arg +0x32C */
         /* NEEDED (formlint): f308 read in each arm; cached, 17 differing lines, size 252 -> 244 B. */
         updated_flags = rec->f308 | 0x10;
     } else {

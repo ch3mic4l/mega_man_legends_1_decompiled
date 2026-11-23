@@ -522,7 +522,7 @@ void Stg_turning_actor_init(u8 *h) {
     func_8003346C((u8 *)rec);
 }
 
-s32 Chase_step_toward_player(void *, u8 *);
+s32 func_8003648C(void *, u8 *);
 extern u8 D_800C4C48[]; /* main's scene record */
 extern u32 D_8010D680[];
 
@@ -549,7 +549,7 @@ STATIC_ASSERT(STG_OFF(StgSub2E8, countdown) == 0x46, stgsub2e8_countdown);
 STATIC_ASSERT(STG_OFF(StgSub2E8, sound_timer) == 0x48, stgsub2e8_sound_timer);
 STATIC_ASSERT(STG_OFF(StgSub2E8, side_sound_timer) == 0x49, stgsub2e8_side_sound_timer);
 
-/* Per-frame update with damage intake. The flag byte at 0x332: mask 0x10 set or cleared by Chase_step_toward_player(the record at 0x300, rec) being non-zero or zero. The sub-record at 0x2E8: f40 counts down while non-zero.
+/* Per-frame update with damage intake. The flag byte at 0x332: mask 0x10 set or cleared by func_8003648C(the record at 0x300, rec) being non-zero or zero. The sub-record at 0x2E8: f40 counts down while non-zero.
  * dmg = the low 24 bits of f8. When dmg is non-zero: fB2 = f6E, f6E -= dmg; when f6E is then 0 or below, f4A &= 0xF7 and f09 = 6. Otherwise (hit = the player's f76 is non-zero and fC0 is this record): when hit is 0,
  * f40 is stored as f40 + dmg (narrowed to a halfword) whether or not mask 4 of f4A is set; only when mask 4 of f4A is also clear and f40 has reached byte 9 of the descriptor D_80098844[f02] f4A gets mask 4, f40 = 0, f4C = f09, f09 = 5, and r = func_80031F84(&pos, the record at 0x2F8, f56, 1) >> 16 selects: 0 or 1: state = r, f4B = 8, f44 = 0x8C;
  * 2: state = 2, fAC = 3; 3: state = 2, fAC = 2; the sound id is then 0xA2 (otherwise, including when hit is non-zero or mask 4 was set, 0xA0), func_8001A050(id, &pos), f15E = 0x7FFF (these two run for every damage event that leaves f6E above 0).
@@ -569,7 +569,7 @@ void Stg_turning_actor_update(u8 *h) {
     s32 id;
     u32 r;
 
-    if (Chase_step_toward_player((u8 *)rec + 0x300, (u8 *)rec) == 0) { /* PS1-layout */
+    if (func_8003648C((u8 *)rec + 0x300, (u8 *)rec) == 0) { /* PS1-layout */
         b = *(u8 *)&rec->f332 & 0xEF;
     } else {
         b = *(u8 *)&rec->f332 | 0x10;

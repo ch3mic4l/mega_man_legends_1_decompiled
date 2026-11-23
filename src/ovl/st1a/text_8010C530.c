@@ -380,7 +380,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_interactive_object
 #endif
 
 /* Per frame: fAD = fAC and f15E = 0x4210. When f08 is nonzero mask 0x1 of the halfword f308 is
- * set if Chase_step_toward_player(rec + 0x328, rec) is nonzero, else cleared. Calls D_80131E18[f08](rec),
+ * set if func_8003648C(rec + 0x328, rec) is nonzero, else cleared. Calls D_80131E18[f08](rec),
  * then func_80051B68(rec, 1, -1, 0x01000000) when f08 is 0, else func_800341BC on the group at
  * +0x308 with f01. When fAD equals (u8)fAC it calls func_80032488(rec); it ends by clearing the
  * word at +0x320.
@@ -392,7 +392,7 @@ void Stg_interactive_object_run(StgRec *obj) {
     group = (u8 *)obj + 0x308; /* PS1-layout */
     obj->f15E = 0x4210;
     if (obj->f08 != 0) {
-        if (Chase_step_toward_player((u8 *)obj + 0x328, (u8 *)obj) != 0) { /* PS1-layout */
+        if (func_8003648C((u8 *)obj + 0x328, (u8 *)obj) != 0) { /* PS1-layout */
             *(u16 *)group = *(u16 *)group | 1;
         } else {
             *(u16 *)group = *(u16 *)group & 0xFFFE;
@@ -730,7 +730,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_actor_init);
 #endif
 
 /* Mode slot 1 of the actor (st1a D_80131E44; slot 0 Stg_actor_init): the per-frame update. Saves pos/fix/rot to pos2/fix2/rot2, sets
- * f15E to 0x4210 and keeps fAC and f74, runs Stg_take_hit_stun_threshold and, unless f08 is 2, stores the Chase_step_toward_player chase result
+ * f15E to 0x4210 and keeps fAC and f74, runs Stg_take_hit_stun_threshold and, unless f08 is 2, stores the func_8003648C chase result
  * at +0x358 and runs the f09 state D_80131E5C[f09], then steps the animation, checks the ground (Stg_ground_check_flags) and queues
  * the shadow (func_8002C8CC, 0x78) when f00 bit 1 is set. */
 void Stg_actor_update(StgRec *rec) {
@@ -745,7 +745,7 @@ void Stg_actor_update(StgRec *rec) {
     rec->f75 = rec->f74; /* PS1-layout: the byte after f74, copied */
     Stg_take_hit_stun_threshold(rec);
     if (rec->f08 != 2) {
-        tail->hit = Chase_step_toward_player(tail->chase, (u8 *)rec);
+        tail->hit = func_8003648C(tail->chase, (u8 *)rec);
         PS1_FN(StgFn, D_80131E5C[rec->f09])(rec);
         if ((u8)rec->fAC != rec->fAD) {
             func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
@@ -1274,7 +1274,7 @@ void Stg_ground_obj_run(ObjHdr *hdr) {
     ((StgMove *)obj)->fix.x = (u32)obj->pos.x << 16;
     ((StgMove *)obj)->fix.y = (u32)obj->pos.y << 16;
     ((StgMove *)obj)->fix.z = (u32)obj->pos.z << 16;
-    if (Chase_step_toward_player((u8 *)obj + 0x388 /* PS1-layout: the 0x10-byte chase record at +0x388..+0x397, wider than f388 */, (u8 *)obj) != 0) {
+    if (func_8003648C((u8 *)obj + 0x388 /* PS1-layout: the 0x10-byte chase record at +0x388..+0x397, wider than f388 */, (u8 *)obj) != 0) {
         grp->flags |= 0x20;
     } else {
         grp->flags &= 0xFFDF;
@@ -2188,7 +2188,7 @@ void Stg_gunner_update(u8 *h) {
 
     s1 = (u8 *)rec + 0x348; /* PS1-layout */
     s2 = (u8 *)rec + 0x1D8; /* PS1-layout */
-    if (Chase_step_toward_player((u8 *)rec + 0x360, (u8 *)rec) == 0) { /* PS1-layout */
+    if (func_8003648C((u8 *)rec + 0x360, (u8 *)rec) == 0) { /* PS1-layout */
         rec->f3B4 = rec->f3B4 & 0xEF;
     } else {
         rec->f3B4 = rec->f3B4 | 0x10;

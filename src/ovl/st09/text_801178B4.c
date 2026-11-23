@@ -79,7 +79,7 @@ s32 Stg_react_pick_weighted(StgRec *arg0);
 extern u32 D_8011DFBC[];
 typedef void StgFnV1(StgRec *, s32);
 void Stg_actor_slot_run(ObjHdr *h);
-s32 Chase_step_toward_player(void *arg0, u8 *arg1);
+s32 func_8003648C(void *arg0, u8 *arg1);
 extern u32 D_8011DFC4[];
 typedef void StgU8Fn(u8 *);
 void Stg_interactive_object_run(StgRec *arg0, s32 arg1);

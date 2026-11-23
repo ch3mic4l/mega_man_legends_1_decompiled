@@ -12,7 +12,7 @@
 #include "plwork.h"
 #include "gte.h"
 #include "psyq/libgpu.h"
-s32 Chase_step_toward_player(void *, u8 *);
+s32 func_8003648C(void *, u8 *);
 void func_80109E1C(StgRec *arg0);
 void func_8010F888(StgRec *arg0);
 void func_800319F4(u8 *arg0);

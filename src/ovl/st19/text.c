@@ -1897,7 +1897,7 @@ void St19_init_part_record(u8 *obj) {
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", St19_init_part_record);
 #endif
 
-s32 Chase_step_toward_player(void *, u8 *);
+s32 func_8003648C(void *, u8 *);
 void St19_step_part_damage(StgRec *rec);
 extern u32 D_801179E8[];
 extern u32 D_801179F4[];
@@ -1933,14 +1933,14 @@ typedef struct {
 } St19Sub2C8;
 PS1_LAYOUT(St19Sub2C8, 0x38);
 
-/* Calls St19_step_part_damage and Chase_step_toward_player(h + 0x300, h); when f03 is 0 calls D_801179E8[byte 1 of
+/* Calls St19_step_part_damage and func_8003648C(h + 0x300, h); when f03 is 0 calls D_801179E8[byte 1 of
  * sub.flags]; unless mask 0x08 of byte 1 of sub.f4 is set calls D_801179FC[f09]; when f03 is 0
  * calls D_801179F4[sub.cnt]. Then copies f180[0] of the object func_80036294(f0C) into pos, sets
  * fix from it << 16, calls func_80032538, copies f330 and f332 to scratchpad 0x138 and 0x148,
  * calls func_8003346C, issues func_800341BC calls at positions taken from f180[0..4] (some moved
  * by func_8002FFC4 or ApplyMatrix), the last two only when (s16)f32C / (s16)f32E >= 0, and finally
  * clears the first word of 3 entries at 0x2E8. */
-/* Calls St19_step_part_damage and Chase_step_toward_player(h + 0x300, h); when f03 is 0 calls D_801179E8[byte 1 of
+/* Calls St19_step_part_damage and func_8003648C(h + 0x300, h); when f03 is 0 calls D_801179E8[byte 1 of
  * sub.flags]; unless mask 0x08 of byte 1 of sub.f4 is set calls D_801179FC[f09]; when f03 is 0
  * calls D_801179F4[sub.cnt]. Then copies f180[0] of the object func_80036294(f0C) into pos, sets
  * fix from it << 16, calls func_80032538, copies f330 and f332 to scratchpad 0x138 and 0x148,
@@ -1959,7 +1959,7 @@ void func_80103B3C(u8 *h) {
     St19Sub2C8 *sub;
 
     St19_step_part_damage((StgRec *)h);
-    Chase_step_toward_player(h + 0x300, h); /* PS1-layout: the record at 0x300 */
+    func_8003648C(h + 0x300, h); /* PS1-layout: the record at 0x300 */
     sub = (St19Sub2C8 *)(h + 0x2C8); /* PS1-layout: st19's sub-record */
     if (((StgRec *)h)->f03 == 0) {
         PS1_FN(StgRawFn, D_801179E8[*((u8 *)&((StgRec *)h)->sub.flags + 1)])(h);
@@ -2832,7 +2832,7 @@ typedef struct {
 s32 func_8001A050(s32, StgPos *);
 
 /* Per frame: calls func_80106CF4; when f08 is not 3: func_80107040 when mask 0x04 of the byte at
- * +0x363, Chase_step_toward_player(rec + 0x334, rec), D_80117B50[f09], D_80117B48[byte 0x365] when (s8)f366
+ * +0x363, func_8003648C(rec + 0x334, rec), D_80117B50[f09], D_80117B48[byte 0x365] when (s8)f366
  * != -1 and mask 0x04 of the byte at +0x363, func_80032538, scratchpad 0x14A/0x162 from the sub
  * halfwords, func_8003346C, then func_800341BC calls at f180[0..7] (y offsets, two rotated by
  * func_8002FFC4; f180[4] and f180[7] only when sub f70 / f72 > 0), and a sound/effect step on mask
@@ -2851,7 +2851,7 @@ void St19_update_eight_point_actor(u8 *record) {
         if (*((u8 *)actor + 0x363) & 4) { /* PS1-layout: 0x363 */
             func_80107040((StgMove *)actor);
         }
-        Chase_step_toward_player((u8 *)actor + 0x334, (u8 *)actor); /* PS1-layout: the record at 0x334 */
+        func_8003648C((u8 *)actor + 0x334, (u8 *)actor); /* PS1-layout: the record at 0x334 */
         PS1_FN(StgFn, D_80117B50[actor->f09])(actor);
         if (*(s8 *)&actor->f366 != -1 && (*((u8 *)actor + 0x363) & 4)) { /* PS1-layout: 0x363 */
             PS1_FN(StgFn, D_80117B48[*((u8 *)actor + 0x365)])(actor); /* PS1-layout: the byte 0x365 */

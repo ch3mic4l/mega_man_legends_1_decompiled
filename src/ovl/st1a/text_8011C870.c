@@ -2047,16 +2047,16 @@ void Stg_enemy_shot_release(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* Returns 1 when Chase_step_toward_player(record_bytes + 0xCC, record_bytes) is nonzero, else 0. */
+/* Returns 1 when func_8003648C(record_bytes + 0xCC, record_bytes) is nonzero, else 0. */
 s32 func_80120658(u8 *record_bytes) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
-    return Chase_step_toward_player(record_bytes + 0xCC, record_bytes) != 0;
+    return func_8003648C(record_bytes + 0xCC, record_bytes) != 0;
 }
 
-/* Returns 1 when Chase_step_toward_player(record_bytes + 0xCC, record_bytes) is 0, else 0. */
+/* Returns 1 when func_8003648C(record_bytes + 0xCC, record_bytes) is 0, else 0. */
 s32 func_8012067C(u8 *record_bytes) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
-    return Chase_step_toward_player(record_bytes + 0xCC, record_bytes) == 0;
+    return func_8003648C(record_bytes + 0xCC, record_bytes) == 0;
 }
 
 /* Initializes the record: sets mask 0x06 of f00, calls func_8002F9C4(r, 0), sets f78 to the

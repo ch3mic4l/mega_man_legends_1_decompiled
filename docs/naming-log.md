@@ -10110,7 +10110,10 @@ are swfix's (m7-fnname10). Each name rests on the body, its callers and callees 
   and returns `Player_get_camouflage_timer() < 1` once it is within 0x64 of the player on all three axes; state 2 holds that
   contact while the heading probe passes. Its twin `Chase_step_toward_object` (0x80036D40, m7-mainname1/3) runs the same steer
   and half-step probe toward an object, hence the shared `Chase_` prefix.
-- `func_8003648C` -> `Chase_step_toward_player`: the same with the actor's yaw halfword +0x56 (the only difference).
+- `func_8003648C`: proposal `Chase_step_toward_player` (the same with the actor's yaw halfword +0x56, the only difference), not
+  renamed: the rename reaches st13 `Stg_actor_variant_step` (0x8010CAD4), whose inherited devicelint D7 finding (pointer `g64` =
+  `rec + 0x64` read after calls; listed in `docs/hard-m7-devr2.md`) has no named-macro form. The first commit renamed it; the
+  next commit puts `func_8003648C` back everywhere.
 - `func_80036478` -> `Chase_init`: writes the kind (+6) and height offset >> 4 (+0xF) and clears the state (+7); the stage
   actors' init routines call it (about 85 call sites in `src/ovl`) before their first step.
 - `func_80036470` -> `Chase_reset`: clears the state byte (+7) only; stage sub-states call it to restart the chase.

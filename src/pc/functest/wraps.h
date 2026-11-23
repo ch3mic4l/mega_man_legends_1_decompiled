@@ -307,7 +307,7 @@ enum {
     FTG_33A28, FTG_ST08_5B9C,
     /* st05_St05_step_tossed_bounce.c: hand wrappers gated on ft_st05_collision_wrap */
     FTG_1D854, FTG_1E3F0, FTG_4AC8C,
-    /* st1a_func_80116874.c (an actor record's per-frame step): the overlay's three routines (C, FTG_D) and main's block routine Chase_step_toward_player (--wrap) */
+    /* st1a_func_80116874.c (an actor record's per-frame step): the overlay's three routines (C, FTG_D) and main's block routine func_8003648C (--wrap) */
     FTG_ST1A_69B0, FTG_ST1A_6B78, FTG_ST1A_6C10, FTG_3648C,
     /* st0e_func_80104F10.c (an actor record's per-frame step): the overlay's three routines it calls (C, FTG_D) */
     FTG_ST0E_50A0, FTG_ST0E_5148, FTG_ST0E_51B0,

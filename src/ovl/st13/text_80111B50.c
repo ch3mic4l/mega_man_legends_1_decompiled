@@ -214,7 +214,7 @@ extern u32 D_80118570[];
 void Stg_ground_obj_mode5_run(StgRec *arg0);
 void func_801109F0(StgRec *arg0);
 void func_80110FF4(StgRec *arg0);
-s32 Chase_step_toward_player(void *, u8 *);
+s32 func_8003648C(void *, u8 *);
 u8 *func_80031618(void);
 s32 func_8011341C(StgRec *);
 s32 Stg_take_hit_stagger_or_defeat(StgRec *);
@@ -250,7 +250,7 @@ void Stg_actor4e0_step(StgRec *rec) {
     StgSub4E0 *sub = (StgSub4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout */
     StgFx *fx;
 
-    if ((sub->flags & 0x20) && (Chase_step_toward_player((u8 *)rec + 0x504, (u8 *)rec) != 0)) { /* PS1-layout */
+    if ((sub->flags & 0x20) && (func_8003648C((u8 *)rec + 0x504, (u8 *)rec) != 0)) { /* PS1-layout */
         sub->flags |= 0x10;
     } else {
         sub->flags &= 0xFFEF;

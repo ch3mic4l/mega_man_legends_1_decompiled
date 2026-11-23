@@ -423,12 +423,12 @@ void func_80100BAC(StgRec *rec) {
 void Stg_take_hit_knock_back(StgRec *arg0);
 void func_8010103C(StgRec *r);
 void func_80100FA4(StgRec *arg0);
-s32 Chase_step_toward_player(void *, u8 *);
+s32 func_8003648C(void *, u8 *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 D_80117518[];
 
 /* Per-frame actor update: saves pos/fix/rot to the *2 copies, calls Stg_take_hit_knock_back, stores 1 (f0C == 0) or
- * Chase_step_toward_player(the StgTabRec sub-record at +0x4E0) in its word f10 (+0x4F0), then runs the state handler D_80117518[f09];
+ * func_8003648C(the StgTabRec sub-record at +0x4E0) in its word f10 (+0x4F0), then runs the state handler D_80117518[f09];
  * unless f08 == 2 it also calls func_8010103C and func_80100FA4, and func_8002C8CC(0x118, 0x200) when f00 & 2.
  * The same function as st1a func_80116874 (identical asm, F789). */
 /* Functest: src/pc/functest/st13_func_80100CA0.c. With tab set after Stg_take_hit_knock_back it is 16 lines off, 304 vs 316 B (docs/hard-m7-rul111c.md). */
@@ -447,7 +447,7 @@ void func_80100CA0(StgRec *rec) {
     if (rec->f0C == 0) {
         tab->f10 = 1;
     } else {
-        tab->f10 = Chase_step_toward_player(tab, (u8 *)rec);
+        tab->f10 = func_8003648C(tab, (u8 *)rec);
     }
     PS1_FN(StgFn, D_80117518[rec->f09])(rec);
     if (rec->f08 != 2) {
@@ -1891,7 +1891,7 @@ void func_80103C20(StgRec *);
 void func_80103D2C(StgRec *);
 
 /* Sets pos2 = pos, fix2 = fix, rot2 = rot, fB4 = 0x808080 and pad75[0] = f74; calls Stg_start_hit_knockback(rec) and sets
- * fE8 = Chase_step_toward_player(rec+0xD8, rec); calls D_801175C4[f09](rec). When f08 != 2: copies pos to +0xAC, adds a
+ * fE8 = func_8003648C(rec+0xD8, rec); calls D_801175C4[f09](rec). When f08 != 2: copies pos to +0xAC, adds a
  * D_801175E0 entry (index from the post-incremented low byte of fCC, masked 0x1F) to fAE, builds a
  * RotMatrixYXZ(&rot, rec+0x8C) and ScaleMatrix(0x200, 0x200, 0x200), calls func_80103C20(rec), func_80103D2C(rec)
  * unless f09 is 6, and func_8002C8CC(rec, 0x28, 0x200, 0) when mask 0x02 of f00 is set. */
@@ -1904,7 +1904,7 @@ void func_801038A0(StgRec *rec) {
     rec->fB4 = 0x808080;
     rec->f75 = rec->f74;
     Stg_start_hit_knockback(rec);
-    rec->fE8 = Chase_step_toward_player((u8 *)rec + 0xD8 /* PS1-layout */, (u8 *)rec);
+    rec->fE8 = func_8003648C((u8 *)rec + 0xD8 /* PS1-layout */, (u8 *)rec);
     PS1_FN(StgFn, D_801175C4[rec->f09])(rec);
     if (rec->f08 != 2) {
         *(StgPos *)((u8 *)rec + 0xAC) = ((StgMove *)rec)->pos; /* PS1-layout */

@@ -673,7 +673,7 @@ void Stg_turning_actor_init(u8 *h) {
     func_8003346C((u8 *)obj);
 }
 
-s32 Chase_step_toward_player(void *, u8 *);
+s32 func_8003648C(void *, u8 *);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 D_80098844; /* the stored address of a table of descriptor addresses */
@@ -723,7 +723,7 @@ void Stg_turning_actor_update(u8 *h) { /* the type D_80116194 is called as */
     s32 id;
     u32 r;
 
-    if (Chase_step_toward_player((u8 *)obj + 0x300, (u8 *)obj) == 0) { /* PS1-layout */
+    if (func_8003648C((u8 *)obj + 0x300, (u8 *)obj) == 0) { /* PS1-layout */
         /* NEEDED (formlint plain variants): reread obj->f332 x2 cached in a new local of the
          * field's own type: 29 differing lines, size 756 -> 764 B.
          */

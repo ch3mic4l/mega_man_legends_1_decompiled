@@ -1100,6 +1100,5 @@ Pool_reset_actor_pools = 0x8002E7A8; // type:func
 Actor_aim_turn_step = 0x80042094; // type:func
 Pool_flush_pending_frees = 0x80031AA4; // type:func
 Chase_step_toward_player_yaw = 0x800364B0; // type:func
-Chase_step_toward_player = 0x8003648C; // type:func
 Chase_init = 0x80036478; // type:func
 Chase_reset = 0x80036470; // type:func

@@ -59,7 +59,7 @@ s32 Stg_turn_pick_weighted(StgRec *arg0);
 extern u32 D_8011DEBC[];
 extern u8 D_8011E948[];
 extern u8 D_8011E949[];
-s32 Chase_step_toward_player(void *, u8 *);
+s32 func_8003648C(void *, u8 *);
 void func_80047148(void *, void *);
 s32 func_80106C44(StgRec *arg0);
 s32 func_80106D1C(StgRec *arg0);
@@ -91,14 +91,14 @@ typedef struct {
 } Stg09Tail;
 PS1_LAYOUT(Stg09Tail, 0x48); /* 0x46 bytes seen, padded to the word */
 
-/* Per-frame update; the sub-record at +0x348 holds the flags. Mask 0x100 with Chase_step_toward_player (+0x36C, rec) != 0 sets
+/* Per-frame update; the sub-record at +0x348 holds the flags. Mask 0x100 with func_8003648C (+0x36C, rec) != 0 sets
  * mask 0x10, else it is cleared. Mask 0x02 calls func_80106D1C; masks 0x40 and 0x80 move f09 to 5 or 7. Then the
  * handler D_8011DEBC[f09] runs; mask 0x01 picks the next f09. fA and the D_8011E949 entry count down; with mask 0x200,
  * f108 alternates 5 (with f15E = 0x1F) and 6. */
 void func_801059D4(StgRec *r) {
     Stg09Tail *s = (Stg09Tail *)((u8 *)r + 0x348); /* PS1-layout */
 
-    if ((s->flags & 0x100) && Chase_step_toward_player((u8 *)r + 0x36C /* PS1-layout */, (u8 *)r) != 0) {
+    if ((s->flags & 0x100) && func_8003648C((u8 *)r + 0x36C /* PS1-layout */, (u8 *)r) != 0) {
         s->flags |= 0x10;
     } else {
         s->flags &= 0xFFEF;
@@ -1509,7 +1509,7 @@ s32 Stg_slot_hit_reaction(StgRec *);
 s32 Stg_react_pick_weighted(StgRec *arg0);
 
 /* Mode slot 1 of the kind actor (st09 D_8011DF88; slot 0 Stg_kind_actor_init): the per-frame update. Group flag 0x20 sets or clears
- * flag 0x10 from Chase_step_toward_player on +0x36C, flag 2 runs Stg_slot_hit_reaction, then the f09 state D_8011DF94[f09] runs; when it is done
+ * flag 0x10 from func_8003648C on +0x36C, flag 2 runs Stg_slot_hit_reaction, then the f09 state D_8011DF94[f09] runs; when it is done
  * (flag 1) states 4 and 5 go back to 3, state 3 goes to 2 with flag 0x10, and any other to Stg_react_pick_weighted. With flag 0x80 the
  * countdown at +0x37E ends it: an effect (kind 5), the record freed, sound 0xA1. */
 void Stg_kind_actor_update(u8 *hdr) {
@@ -1518,7 +1518,7 @@ void Stg_kind_actor_update(u8 *hdr) {
     StgFx *fx;
 
     if (tail->flags & 0x20) {
-        if (Chase_step_toward_player((u8 *)rec + 0x36C /* PS1-layout */, (u8 *)rec) != 0) {
+        if (func_8003648C((u8 *)rec + 0x36C /* PS1-layout */, (u8 *)rec) != 0) {
             tail->flags |= 0x10;
         } else {
             tail->flags &= 0xFFEF;

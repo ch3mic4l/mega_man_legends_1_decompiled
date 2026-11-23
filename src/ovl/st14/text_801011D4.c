@@ -24,7 +24,7 @@
 #include "stgmove.h"
 #include "ovl/titlectl.h"
 #include "stage_id.h"
-s32 Chase_step_toward_player(void *, u8 *);
+s32 func_8003648C(void *, u8 *);
 void func_80109E1C(StgRec *arg0);
 void func_8010F888(StgRec *arg0);
 void func_800319F4(u8 *arg0);
@@ -2692,7 +2692,7 @@ s32 Stg_actor_take_hit(StgRec *);
 u8 *func_80031618(void);
 extern u32 D_80115A8C[];
 
-/* The mode wrapper of the hopping +0x328 actor (outer handler f08 = 1): group flag 0x10 = Chase_step_toward_player finds the +0x34C record in
+/* The mode wrapper of the hopping +0x328 actor (outer handler f08 = 1): group flag 0x10 = func_8003648C finds the +0x34C record in
  * contact (never with f03 mask 0x20); group flag 2 runs Stg_actor_take_hit; then the mode st14 D_80115A8C[f09]. When the mode sets group
  * flag 1 ("done"): mode 1 returns to f0E; mode 6 goes to 5 (Stg_bounce_update) when f6E < 0x33; else mode 9 with flag 0x10, or
  * Stg_turn_pick_weighted. Counts +0x35C, +0x35E and +0x332 down to 0; with group flag 0x40 counts +0x360 and, below 0, starts an
@@ -2703,7 +2703,7 @@ void Stg_actor_mode_update(u8 *h) {
     u8 *grp = (u8 *)rec + 0x328; /* PS1-layout */
     StgFx *fx;
 
-    if (!(rec->f03 & 0x20) && Chase_step_toward_player((u8 *)rec + 0x34C /* PS1-layout */, (u8 *)rec) != 0) {
+    if (!(rec->f03 & 0x20) && func_8003648C((u8 *)rec + 0x34C /* PS1-layout */, (u8 *)rec) != 0) {
         *(u16 *)((u8 *)rec + 0x328) |= 0x10; /* PS1-layout */
     } else {
         *(u16 *)grp &= 0xFFEF;

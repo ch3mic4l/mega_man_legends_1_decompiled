@@ -19,7 +19,7 @@
 #include "stgmove.h"
 #include "bearing.h"
 #include "stage_id.h"
-s32 Chase_step_toward_player(void *, u8 *);
+s32 func_8003648C(void *, u8 *);
 void func_80109E1C(StgRec *arg0);
 void func_8010F888(StgRec *arg0);
 void func_800319F4(u8 *arg0);
@@ -2565,16 +2565,16 @@ void Stg_enemy_shot_release(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* Returns Chase_step_toward_player(record_bytes + 0xCC, record_bytes) != 0. */
+/* Returns func_8003648C(record_bytes + 0xCC, record_bytes) != 0. */
 s32 func_801112E8(u8 *record_bytes) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
-    return Chase_step_toward_player(record_bytes + 0xCC, record_bytes) != 0;
+    return func_8003648C(record_bytes + 0xCC, record_bytes) != 0;
 }
 
-/* Returns Chase_step_toward_player(record_bytes + 0xCC, record_bytes) == 0. */
+/* Returns func_8003648C(record_bytes + 0xCC, record_bytes) == 0. */
 s32 func_8011130C(u8 *record_bytes) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
-    return Chase_step_toward_player(record_bytes + 0xCC, record_bytes) == 0;
+    return func_8003648C(record_bytes + 0xCC, record_bytes) == 0;
 }
 
 extern u8 D_80115E90[];

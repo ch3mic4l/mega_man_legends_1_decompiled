@@ -33,7 +33,7 @@ void func_80052528(s32 arg0);
 
 void func_80105C18(s32 arg0);
 
-s32 Chase_step_toward_player(void *, u8 *);
+s32 func_8003648C(void *, u8 *);
 
 void func_8001EC0C(void);
 void func_8001F070(void);

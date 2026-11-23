@@ -313,7 +313,7 @@ void Chase_init(u8 *chase, u8 kind, u32 height_offset) {
 }
 
 /* Steps the chase record using the actor's current yaw. */
-s32 Chase_step_toward_player(void *chase, u8 *actor) {
+s32 func_8003648C(void *chase, u8 *actor) {
     return Chase_step_toward_player_yaw(chase, actor, *(s16 *)(actor + 0x56) /* PS1-layout */);
 }
 

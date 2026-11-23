@@ -406,7 +406,7 @@ m7-userpath16 (decomp lane, r1): six more of the play path's stops matched (`fun
 `st00:func_80102600` (612 B) with 9 of 21 presses down (`UP,80` at pass 5500 is down; the display at the stop is the first corridor with the player, the HUD
 and the yellow target machine); the user, scripted and Continue paths still reach `frames 40000`.
 
-m7-userpath17 (decomp lane, r1-r2): the play path's stops from `st00:func_80102600` on. `st00:func_80102600`, `Chase_step_toward_player` and `func_80030628`
+m7-userpath17 (decomp lane, r1-r2): the play path's stops from `st00:func_80102600` on. `st00:func_80102600`, `func_8003648C` and `func_80030628`
 matched, `Chase_step_toward_player_yaw` (1,228 B) FUNCTIONAL with a `pc_functest` test. The test replaces `func_80030628`, `Math_steer_direction` and `func_80049C54` by recording
 doubles through linker `--wrap` hooks (`src/pc/functest/wraps.{h,c}`; the hooks forward to the real function when unset; `Chase_step_toward_object`'s test uses them
 too; a callee defined in its caller's translation unit takes lane 3's `FUNCTEST_DOUBLES` instead, as `Debug_text_format_number` does). The doubles record both vectors

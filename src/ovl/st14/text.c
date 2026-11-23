@@ -8,7 +8,7 @@
 #include "plwork.h"
 #include "ovl/stgrect.h"
 
-s32 Chase_step_toward_player(void *, u8 *);
+s32 func_8003648C(void *, u8 *);
 s32 func_80053A08(s32 slot, s32 entry);
 
 void func_80109E1C(StgRec *arg0);
