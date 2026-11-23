@@ -9973,3 +9973,10 @@ addresses claims those functions, not the whole file).
   its MATCHING caller `func_80102944`, `src/ovl/st05/text.c:1336`, mask `& 0xFFFF` removable: an inherited form finding; the call is at
   line 1333), `Sound_stop_used_slots` (`func_8001B33C`: caller bodies in claimed st00 `func_801010C4`,
   `func_8010194C`, `func_80102058`, st01 `func_8010049C` (stgapply1) and st16 `func_801006A8` (stgapply2)).
+
+## m7-stgapply6 r1
+
+Reviewed proposals of stage families with 4 or more copies applied as renames under ruling 23 (live claims only), every copy of a family in one `[sym]` commit: **23 families, 121 functions, 32,512 B** (one copy per function, ELF symbol sizes).
+- **Family incomplete in the row (m7-stgapply4 r1's skip list):** the full-extent masked-hash guard found the missing copies; each was checked for the same calls (masked `jal` targets resolve to the same main function or the same family) and the same table slot in its own overlay, then renamed with the listed ones: eight puff families (`Stg_puff_*`, the st05, st06, st08, st0b, st19 copies with st10), `Stg_walker_wake_when_near` (6), eight foe steps (`Stg_actor_approach_give_up`, `_approach_aim`, `_patrol_turn_back`, `_patrol_resume_walk`, `_hop_start`, `_hop_end`, `_reaction_turn_back`, `_reaction_run_start`; 5 each) and `Stg_watch_spawn_list` (st09, st14: the last two of seven).
+- **Inherited lint and branchclash retries:** five rows are now clean and renamed (`Stg_take_top_classE0_slot_and_free` 7, `Stg_fx_spawn_kind5_at_pos` 5, `Stg_actor_variant_wait_player_near` 5, `Stg_homing_shot_add_near_entry` 5, `Stg_step_and_queue_near_entry` 4).
+- Left proposals, with the blocker: `Stg_roaming_npc_step` (inherited formlint in its own body, st08/st0a/st10/st12: 2 PLAIN MATCHES, 7 NEEDED without a comment); `Stg_interactive_object_available` / `_facing_test` (the rename brings in D16 cast-wide-stores of st0e `func_8010148C`, st13 `func_8010BB8C`, st14 `func_80108290`); families with two copies in one unit (one name cannot cover both); rows whose extra copies already carry another name or another proposal; the remaining inherited-lint rows (details in the task report).
