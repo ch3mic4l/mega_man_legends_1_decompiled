@@ -1120,18 +1120,20 @@ void func_8010E390(StgRec *rec) {
     func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);
 }
 
-/* Calls func_8010E470(rec) when the state byte is 0, else Stg_actor_hit_hop_land(rec). */
+/* Calls Stg_actor_hit_hop_launch(rec) when the state byte is 0, else Stg_actor_hit_hop_land(rec). */
 void func_8010E430(StgRec *obj) {
     if (obj->state == 0) {
-        func_8010E470(obj);
+        Stg_actor_hit_hop_launch(obj);
     } else {
         Stg_actor_hit_hop_land(obj);
     }
 }
 
-/* Applies the landing impulse, then advances the actor. */
+/* State 0 of the hit hop: after func_8010E564 (the wall stop), when the actor is on the ground (f74 == 0) it sets
+ * the launch speeds f44 = 0x40 and f46 = -0xE0 (f09 == 6) or -0xA0 (negative Y is up), the pull f4E = 0x20, and
+ * steps the state; then func_8010E588 (the airborne move). */
 /* FAKEMATCH(reload-block): the f09 test and the three stores sit in a `do { } while (0)` block, the permuter's zero form, which puts the state byte's load after the f4E store (refused 2026-11-03) */
-void func_8010E470(StgRec *obj) {
+void Stg_actor_hit_hop_launch(StgRec *obj) {
     func_8010E564(obj);
     if ((s8)obj->f74 == 0) {
         do {

@@ -2334,22 +2334,24 @@ void func_8010C2BC(StgRec *rec) {
     func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);
 }
 
-void func_8010C39C(StgRec *);
+void Stg_actor_hit_hop_launch(StgRec *);
 void Stg_actor_hit_hop_land(StgRec *);
 
-/* Calls func_8010C39C(rec) when state == 0, else Stg_actor_hit_hop_land(rec). */
+/* Calls Stg_actor_hit_hop_launch(rec) when state == 0, else Stg_actor_hit_hop_land(rec). */
 void func_8010C35C(StgRec *rec) {
     if (rec->state == 0) {
-        func_8010C39C(rec);
+        Stg_actor_hit_hop_launch(rec);
     } else {
         Stg_actor_hit_hop_land(rec);
     }
 }
 
 void func_8010C490(StgRec *arg0);
-/* Applies the landing impulse, then advances the actor. */
+/* State 0 of the hit hop: after func_8010C490 (the wall stop), when the actor is on the ground (f74 == 0) it sets
+ * the launch speeds f44 = 0x40 and f46 = -0xE0 (f09 == 6) or -0xA0 (negative Y is up), the pull f4E = 0x20, and
+ * steps the state; then func_8010C4B4 (the airborne move). */
 /* FAKEMATCH(F1, edited body): the single-statement loop keeps the state load after the acceleration store (2026-11-18). */
-void func_8010C39C(StgRec *rec) {
+void Stg_actor_hit_hop_launch(StgRec *rec) {
     func_8010C490(rec);
     if ((s8)rec->f74 == 0) {
         if (rec->f09 == 6) {

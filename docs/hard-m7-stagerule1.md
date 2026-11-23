@@ -156,9 +156,9 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F350 (428 x4) | st0d func_801085AC | text_80104C9C | FUNCTIONAL | 7 | devsweep2, stageasm17-56, famport3/4 | store order + repeated read | st0a:Stg_row_table_alloc MATCHING; 11-01 store order | n | IN(a): port st0a C; functest exists |
 | F403 (88 x4) | st0a func_8010B710 | text_80108794 | FUNCTIONAL | 8 | families3, dwaudit, stageasm12/15/44, famport3 (siblings) | shorter schedule of abs distance | st0c/st10/st11 Stg_step_angle_away MATCHING (famport3 unsigned magnitude) | n (job lost) | IN(a): port famport3 form; caveat twin 8010B768, name, functest |
 | F404 (88 x4) | st0a func_8010B768 | text_80108794 | FUNCTIONAL | 8 | families3, dwaudit, stageasm12/15/44, smallasm1 | schedule; dwaudit dead `d` store | st0c/st10/st11 Stg_step_angle_toward MATCHING (famport3) | n | IN(a): port sibling form; risk pair twin func_8010B710 shares functest |
-| F559 (128 x3) | st09 func_8010E248 | text_8010A13C | FUNCTIONAL | 8 | families3/18, smallasm1, stageasm13/33, farmhits12, stagefam1 | cc1 hoists lbu; score 0 needs do{}while(0) | - | y | OUT: scheduling device only |
-| F559 (128 x3) | st14 func_8010C39C | text_80108290 | FUNCTIONAL | 8 | stageasm24/34/45/51/55 | same | - | y | OUT: do{}while(0) device |
-| F559 (128 x3) | st1a func_8010E470 | text_8010C530 | FUNCTIONAL | 8 | stageasm1/36/42/52 | same | - | y | OUT: do{}while(0) device |
+| F559 (128 x3) | st09 Stg_actor_hit_hop_launch | text_8010A13C | FUNCTIONAL | 8 | families3/18, smallasm1, stageasm13/33, farmhits12, stagefam1 | cc1 hoists lbu; score 0 needs do{}while(0) | - | y | OUT: scheduling device only |
+| F559 (128 x3) | st14 Stg_actor_hit_hop_launch | text_80108290 | FUNCTIONAL | 8 | stageasm24/34/45/51/55 | same | - | y | OUT: do{}while(0) device |
+| F559 (128 x3) | st1a Stg_actor_hit_hop_launch | text_8010C530 | FUNCTIONAL | 8 | stageasm1/36/42/52 | same | - | y | OUT: do{}while(0) device |
 | F228 (180 x6) | st13 Stg_actor_reaction_begin | text_80104F90 | FUNCTIONAL | 8 | as st09 | scheduling | - | y | OUT: honest 8, prior searches done |
 | F304 (224 x5) | st06 func_8011C0CC | text_80117290 | FUNCTIONAL | 8 | smallasm1, stageasm2-56, families15, famport1/3, sweep91, stagefam6 | s2/s3 alloc of index and record ptr | - | y | OUT: regalloc; 301k-iter permuter only idx++/-- noise |
 | F304 (224 x5) | st0b func_8010F3B8 | text_8010A110 | FUNCTIONAL | 8 | as st06 | s2/s3 alloc | - | y | OUT: regalloc, permuter noise |

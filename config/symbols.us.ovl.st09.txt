@@ -197,3 +197,4 @@ St09_entry_setup_set_flag_16 = 0x801005F4; // type:func
 Stg_obj_squash_run = 0x80119A5C; // type:func
 Stg_actor_approach_return_after_wait = 0x8010C470; // type:func
 Stg_throwable_set_break_fx = 0x8011396C; // type:func
+Stg_actor_hit_hop_launch = 0x8010E248; // type:func
