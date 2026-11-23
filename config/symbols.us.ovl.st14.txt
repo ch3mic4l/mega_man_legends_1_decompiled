@@ -180,3 +180,4 @@ St14_move_down_3_while_f0E_zero = 0x8010E934; // type:func
 St14_move_up_6_while_f0E_zero = 0x8010E8A0; // type:func
 St14_boss_enter_turn_cue_state = 0x8010F8E4; // type:func
 Stg_actor_hit_hop_launch = 0x8010C39C; // type:func
+Stg_title_controller_run = 0x8010E03C; // type:func

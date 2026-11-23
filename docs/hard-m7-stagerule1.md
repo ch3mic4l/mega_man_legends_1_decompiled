@@ -51,7 +51,7 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | family (size x copies) | member | file | state | lines off (2026-11-02) | earlier rounds | blocker | re-opening ruling or sibling | permuter run | in/excluded |
 |---|---|---|---|---|---|---|---|---|---|
 | F246 (116 x6) | st17 func_8010787C | text_8010702C | FUNCTIONAL | 0 (device form) | devsweep2/3, repromote2, d7conv1, functd7, families18, farmhits25, stageasm47 | early single-use pointer (D7) | siblings use same device | y (score 0 = device) | OUT: D7; sibling form is the device |
-| F935 (116 x2) | st14 func_8010E03C | text_8010CB98 | FUNCTIONAL | 0 (device form) | devsweep2, repromote2, d7conv1, farmhits23/25, stageasm45/51/55 | +0x500 ptr held, one pass only | st0e func_80100B38 MATCHING but uses the same D7 form | y | OUT: D7 (flag st0e sibling for audit) |
+| F935 (116 x2) | st14 Stg_title_controller_run | text_8010CB98 | FUNCTIONAL | 0 (device form) | devsweep2, repromote2, d7conv1, farmhits23/25, stageasm45/51/55 | +0x500 ptr held, one pass only | st0e Stg_title_controller_run MATCHING but uses the same D7 form | y | OUT: D7 (flag st0e sibling for audit) |
 | F312 (164 x5) | st0b func_8010AB6C | text_8010A110 | FUNCTIONAL | 0 (device form) | as st0a | early fE read + order | - | n | OUT: moved-read device |
 | F312 (164 x5) | st0d func_80109324 | text_80104C9C | FUNCTIONAL | 0 (device form) | as st0a | early fE read + order | - | n | OUT: moved-read device |
 | F312 (164 x5) | st17 func_801028D0 | text_80101E74 | FUNCTIONAL | 0 (device form) | as st0a | early fE read + order | - | n | OUT: moved-read device |
