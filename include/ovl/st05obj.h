@@ -12,9 +12,9 @@ void func_8010FF58(StgRec *obj);
 /* The init of the stage object that the Item Development / Leave choices of the SUPPORT screen start (src/ovl/st05/text_80113E6C.c) and the step it ends with. */
 void Stg_update_paired_actor(StgRec *obj);
 void func_80116528(StgRec *obj);
-void func_80115430(StgRec *obj);
-void func_801157E4(StgRec *obj);
-/* A word return (prototypes follow the callers' asm): the route steppers func_80115430 / func_801157E4 compare the returned register, sign-extended,
+void St05_step_route_walk_and_retreat_0(StgRec *obj);
+void St05_step_route_walk_and_retreat_2(StgRec *obj);
+/* A word return (prototypes follow the callers' asm): the route steppers St05_step_route_walk_and_retreat_0 / St05_step_route_walk_and_retreat_2 compare the returned register, sign-extended,
  * and keep the unextended copy, which only a word return builds; the definition's returns are sign-extended halfwords either way (make check). */
 s32 St05_select_actor_exit_direction(StgRec *obj);
 s16 St05_select_adjacent_route_exit(StgRec *obj);
