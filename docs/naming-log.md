@@ -11126,3 +11126,12 @@ Fix round of [m7-stgapply23 r1](#m7-stgapply23-r1) (review `m7-stgapply23-r1-rev
   lint-clean: formlint's inherited `s16 v` PLAIN MATCHES finding (widening to s32 matches, recorded in the row at BASE) was fixed only
   after it, in `29154acfcd`. The m7-stgapply23 r1 section above and its report said the range was lint-clean at BASE: that was wrong
   for formlint. `29154acfcd`'s byte-identical form fix and comments stay; the name is reapplied in m7-stmatch1, whose base has them.
+- **Addendum to [m7-stgapply20fix r1](#m7-stgapply20fix-r1)** (its two carried P3 outcomes, so far only in the ignored report
+  `.team/m7-stgapply20fix-r1-report.md`, corrected in m7-stgapply23 r1 after its Checks): `tools/reportlint.py` gave
+  `reportlint: 0 findings` (run with `--tree` in a detached worktree at its tip `1ce915e676`), and `make pc-san-test-farm` was skipped
+  because that revert left no new code.
+- **Docs:** the st17 `0x80118BB4` row in `docs/naming.md` now says that each script's newly read byte goes to both its `cur` and its
+  `prev` slot (the same byte, not the previous one) and that the two current bytes are forwarded to the player's f168/f169;
+  `docs/hard-m7-farmhits3.md` now names the direct `D_80122B78[0].idx1` read that replaced the separate `D_80122B82` reference.
+- **Functest registry:** swfix d16sweep5's claim naming `src/pc/functest/functest.h` and `main.c` does not block lane4's entries in
+  them (orchestrator ruling 2026-11-23 14:45, `.team/orch/carried-findings.md`: union-merged shared append lists); no change.
