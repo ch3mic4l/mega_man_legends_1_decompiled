@@ -1093,13 +1093,13 @@ void func_80101C08(ObjHdr *obj) {
     if (((StgRec *)obj)->f08 == 0) {
         ((StgRec *)obj)->f00 |= 4;
         func_8002F9C4((u8 *)obj, NULL);
-        *(u16 *)&((StgRec *)obj)->f0C = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(((StgRec *)obj)->f0C, ((StgRec *)obj)->f0D, 0, 0);
         ((StgRec *)obj)->f08 = ((StgRec *)obj)->f08 + 1;
     }
     ((StgRec *)obj)->f40 = ((StgRec *)obj)->f0E * 0x10101;
     sv[0] = 0;
     sv[1] = 0x800;
-    sv[2] = *(u16 *)&((StgRec *)obj)->f0C; /* PS1-layout */
+    sv[2] = STG_GET_BYTE_PAIR_HALF(((StgRec *)obj)->f0C, ((StgRec *)obj)->f0D);
     *(s32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout: the matrix at 0x18 */
     *(s32 *)((u8 *)obj + 0x1C) = 0;
     *(s32 *)((u8 *)obj + 0x20) = 0x1000;
