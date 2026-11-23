@@ -455,8 +455,7 @@ void func_801068A4(StgRec *obj) {
     ((u8 *)obj)[0xB] = 0;
     /* PS1-layout: record views use the explicit byte offsets below. */
     ((u8 *)obj)[0xA] = 0;
-    /* PS1-layout: record views use the explicit byte offsets below. */
-    *(u32 *)((u8 *)obj + 0xC) = 0;
+    STG_SET_BYTE_QUAD(obj->f0C, obj->f0D, obj->f0E, obj->f0F, 0, 0, 0, 0);
     /* PS1-layout: record views use the explicit byte offsets below. */
     ((u8 *)obj)[0x7] = 0;
     /* PS1-layout: record views use the explicit byte offsets below. */
