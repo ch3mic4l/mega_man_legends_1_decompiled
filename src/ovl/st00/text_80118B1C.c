@@ -294,7 +294,7 @@ void St00_step_actor_move_z(StgRec *rec);
 extern u32 D_8011C474[];
 void func_8001A008(u16, s32, s32);
 void func_8010CE40(StgRec *rec);
-void St00_start_anim_16_once_a(StgRec *rec);
+void func_8010CEB8(StgRec *rec);
 void func_8010CF0C(StgRec *rec);
 extern u32 D_800C4C70; /* addresses of three scene objects: two StgRec, one handed to func_80031988 */
 extern u32 D_800C4CA8;
