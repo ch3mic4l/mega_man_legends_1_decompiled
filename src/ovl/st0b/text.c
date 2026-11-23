@@ -392,7 +392,7 @@ void St0b_step_scene_overlay_fade(StgHdlRec *scene) {
 }
 
 /* By f10. 0: the record at f24 gets f09 = 2, state = 0, f0D = 0. 0x28: f0D of the record at f28 = 0. 0x32: f0D of the record at f2C = 0. */
-void func_80100CAC(StgHdlRec *h) {
+void St0b_cue_mode_2_then_clear_f0D_at_28_32(StgHdlRec *h) {
     StgRec *child;
 
     switch (((StgRec *)h)->f10) {
@@ -413,7 +413,7 @@ void func_80100CAC(StgHdlRec *h) {
 
 
 /* When f10 is 0: func_8003187C on the records at f24 and f28, func_80031824 on the record at f2C, then St0b_load_lake_stage_request_placed(0, 2). */
-void func_80100D10(StgHdlRec *h) {
+void St0b_cue_release_actors_and_reload_stage(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f10 == 0) {
         func_8003187C(PS1_P(u8, rec->f24));
@@ -458,7 +458,7 @@ void Stg_emit_lake_scene_effect_pair(StgHdlRec *handler) {
 extern u8 D_801198FC[];
 
 /* When f10 is 0: func_8001EAE8 at D_801198FC, +0x14, +0x28, +0x3C and +0x50. */
-void func_80100E2C(StgHdlRec *h) {
+void St0b_cue_spawn_five_entries(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f10 == 0) {
         func_8001EAE8(D_801198FC);

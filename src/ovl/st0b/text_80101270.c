@@ -79,11 +79,11 @@ void St0b_step_lake_stage_reload_request(StgRec *arg0);
 void Stg_draw_color_overlay_a(u8 r, u8 g, u8 b, u16 t);
 extern u8 D_80119D04;
 void St0b_step_scene_overlay_fade(StgHdlRec *h);
-void func_80100CAC(StgHdlRec *h);
+void St0b_cue_mode_2_then_clear_f0D_at_28_32(StgHdlRec *h);
 void func_8003187C(u8 *arg0);
-void func_80100D10(StgHdlRec *h);
+void St0b_cue_release_actors_and_reload_stage(StgHdlRec *h);
 extern u8 D_801198FC[];
-void func_80100E2C(StgHdlRec *h);
+void St0b_cue_spawn_five_entries(StgHdlRec *h);
 extern u8 D_801198AC[];
 void func_80100E8C(StgHdlRec *h);
 void func_80100F84(StgHdlRec *h);
@@ -1842,7 +1842,7 @@ extern u32 D_8011AAF8[];
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): runs the state handler D_8011AAF8[f08], then
  * clears the words at +0x464, +0x418, +0x398, +0x3AC, +0x3F0 and +0x404 (six per-part flags that other code sets during the
  * frame; not read yet). */
-void func_80104598(ObjHdr *h) {
+void St0b_step_multipart_clear_damage(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
     PS1_FN(StgFn, D_8011AAF8[obj->f08])(obj);

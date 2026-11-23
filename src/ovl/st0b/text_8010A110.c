@@ -80,11 +80,11 @@ void St0b_step_lake_stage_reload_request(StgRec *arg0);
 void Stg_draw_color_overlay_a(u8 r, u8 g, u8 b, u16 t);
 extern u8 D_80119D04;
 void St0b_step_scene_overlay_fade(StgHdlRec *h);
-void func_80100CAC(StgHdlRec *h);
+void St0b_cue_mode_2_then_clear_f0D_at_28_32(StgHdlRec *h);
 void func_8003187C(u8 *arg0);
-void func_80100D10(StgHdlRec *h);
+void St0b_cue_release_actors_and_reload_stage(StgHdlRec *h);
 extern u8 D_801198FC[];
-void func_80100E2C(StgHdlRec *h);
+void St0b_cue_spawn_five_entries(StgHdlRec *h);
 extern u8 D_801198AC[];
 void func_80100E8C(StgHdlRec *h);
 void func_80100F84(StgHdlRec *h);
@@ -4521,7 +4521,7 @@ void func_801131F0(StgRec *);
 extern u32 D_8011BC58[];
 
 /* ObjCallR handler (objhdr.h): no result. */
-void func_80112CA8(ObjHdr *h) {
+void St0b_homing_trail_obj_call(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
         func_80113120((StgRec *)h);
     }
@@ -4537,7 +4537,7 @@ extern StgUvPair D_8011BC4C[]; /* (u, v) pairs; splat labels the v of entry 0 as
 /* Initializes the trail texture and head pose, fills all five saved positions from the spawn
  * position, and starts the initial motion and 180-tick lifetime. */
 void St0b_init_homing_trail(StgRec *rec) {
-    /* unused frame slot shared with the sibling function func_80113120 (in this unit; both run under func_80112CA8, this one
+    /* unused frame slot shared with the sibling function func_80113120 (in this unit; both run under St0b_homing_trail_obj_call, this one
      * through D_8011BC58): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 16 bytes larger */
     StgPosUV *trail_head = (StgPosUV *)((u8 *)rec + 0x90); /* PS1-layout */
