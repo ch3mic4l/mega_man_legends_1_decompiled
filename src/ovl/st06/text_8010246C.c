@@ -425,7 +425,7 @@ void func_8010313C(StgRec *r) {
 
 /* When f10 (+0x10) is 0, puts the record at f24 (+0x24) at position (-0x6E0, -0x640, 0x20D0) with rot.y = 0xF80 and the
  * 16.16 copies of the position. */
-void func_80103164(StgRec *r) {
+void St06_place_cue_actor_at_start(StgRec *r) {
     StgMove *c;
 
     if (r->f10 == 0) {

@@ -6,7 +6,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st06__func_8011692C(StgRec *);
+void st06__St06_start_anim_10_select_table_0(StgRec *);
 static u8 *active;
 static u8 expected[sizeof(StgRec)];
 static unsigned phase, mode;
@@ -24,7 +24,7 @@ static long long call(int kind, long long a, long long b, long long c) {
     if (phase == 2) expected[0xA]++;
     return 0;
 }
-void functest_st06_func_8011692C(void) {
+void functest_st06_St06_start_anim_10_select_table_0(void) {
     FtGenHook *saved_hook = ft_gen_hook;
     u8 saved[sizeof expected];
     unsigned state, m, i;
@@ -36,7 +36,7 @@ void functest_st06_func_8011692C(void) {
         expected[0xA] = state;
         memcpy(active, expected, sizeof expected);
         phase = 0; mode = m == 0 ? 0 : m == 1 ? 238 : 111;
-        st06__func_8011692C((StgRec *)active);
+        st06__St06_start_anim_10_select_table_0((StgRec *)active);
         FT_CHECK(phase == (state == 0 ? 2u : 0u));
         FT_CHECK(memcmp(active, expected, sizeof expected) == 0);
     }

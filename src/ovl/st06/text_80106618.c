@@ -181,7 +181,7 @@ void St06_step_license_scene(StgHdlRec *scene) {
 /* Writes a mode-1 stage request into the Stg_req record at D_800C3558: stage 6 (City Hall), entry 0, the given destination
  * and heading, b19 = 0xA and b18 = 2. Called by Stg_city_hall_step_scene (state 3) and St06_step_scene_player_restore
  * (state 0); st08's twin is func_8010159C. */
-void func_80106A44(s16 x, s16 y, s16 z, s16 heading) {
+void St06_set_city_hall_entry_request(s16 x, s16 y, s16 z, s16 heading) {
     D_800C356C = 1;
     D_800C356E = 6;
     D_800C3571 = 0xA;
@@ -290,7 +290,7 @@ void Stg_city_hall_step_scene(StgRec *scene) {
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80106A44(0x200, -0x300, 0x9E1, 0);
+            St06_set_city_hall_entry_request(0x200, -0x300, 0x9E1, 0);
             scene->f05++;
         }
         break;
@@ -509,7 +509,7 @@ void Stg_city_hall_step_scene(StgRec *scene) {
     }
 }
 
-/* Stage the player pose through func_80106A44. Once the pose
+/* Stage the player pose through St06_set_city_hall_entry_request. Once the pose
  * transition reaches 2, restore player control and optionally start
  * the player camera, then retire the scene record. */
 void St06_step_scene_player_restore(StgRec *scene) {
@@ -517,7 +517,7 @@ void St06_step_scene_player_restore(StgRec *scene) {
 
     switch (scene->f05) {
     case 0:
-        func_80106A44(0x1A9, -0x301, 0x1940, 0x800);
+        St06_set_city_hall_entry_request(0x1A9, -0x301, 0x1940, 0x800);
         scene->f05 = scene->f05 + 1;
         break;
     case 1:

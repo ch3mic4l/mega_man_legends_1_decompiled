@@ -1071,7 +1071,7 @@ void St06_step_anim_6_table_cues(StgRec *r) {
 }
 
 /* When state is 0: pos = (-0x39, 0x1D, -0x352), func_80116A8C(r, the StgTabRec at +0x4E0, 0xC), state += 1. */
-void func_80116424(StgRec *r) {
+void St06_place_actor_and_select_table_C(StgRec *r) {
     StgTabRec *t = (StgTabRec *)r->f4E0;
 
     if (r->state == 0) {
@@ -1221,7 +1221,7 @@ void func_801168E0(StgRec *r) {
 
 /* When state is 0: func_800322A8(r, 0x10, 0), func_80116A8C(r, the StgTabRec at +0x4E0, 0), state += 1. */
 /* FAKEMATCH(D7): the +0x4E0 StgTabRec address is formed at the top and passed once to func_80116A8C after func_800322A8 (D7 one-use pointer, refused 2026-11-02; one C call, so the 11-08 two-call rule does not cover it) */
-void func_8011692C(StgRec *r) {
+void St06_start_anim_10_select_table_0(StgRec *r) {
     StgTabRec *tab_rec;
 
     tab_rec = (StgTabRec *)((u8 *)r + 0x4E0); /* PS1-layout */

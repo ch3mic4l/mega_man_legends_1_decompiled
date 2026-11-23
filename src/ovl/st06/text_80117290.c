@@ -1960,7 +1960,7 @@ void Stg_step_raid_progress_cues(StgRec *scene) {
 }
 
 /* func_80031988 on each of the six records at D_8012BB20[0..5], then func_800319F4(h). */
-void func_8011B3E0(StgRec *h) {
+void St06_release_raid_progress_effects(StgRec *h) {
     u32 *cur;
     u32 entry;
     s32 step_i;

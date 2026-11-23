@@ -896,7 +896,7 @@ static const struct {
     {"st0a_Stg_step_woods_rising_actor", functest_st0a_Stg_step_woods_rising_actor},
     {"st0a_func_8010F774", functest_st0a_func_8010F774},
     {"st0a_func_8010F1F0", functest_st0a_func_8010F1F0},
-    {"st06_func_8011692C", functest_st06_func_8011692C},
+    {"st06_St06_start_anim_10_select_table_0", functest_st06_St06_start_anim_10_select_table_0},
     {"st06_St06_start_anim_1_select_table_0", functest_st06_St06_start_anim_1_select_table_0},
     {"st06_func_80115524", functest_st06_func_80115524},
     {"st06_func_80115FA8", functest_st06_func_80115FA8},
