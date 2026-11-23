@@ -172,11 +172,32 @@ source is unchanged. A scratch wrapper (task scratch, not committed) gives impor
 `extern s32 D_800987D8[];` and the other functions' scalar uses read `D_800987D8[0]`. So the view and the count are still one symbol.
 Check: each package's `base.o` has the same instructions and relocations for the function as the tree's `-DNON_MATCHING` object built
 by the unit's pipeline, after normalising offsets and labels (0 differing lines of 94 and 98; the count is relocated against
-`D_800987D8`, with no `_view` symbol). Scored with `tools/diff.py`'s asm-differ scorer against the package's `target.o`, the package
-`base.o` gives 1995 and 1803, and the tree object 1995 and 1808. `tools/diff.py --nonmatching` gives 2170 and 1858, because it compares
-against the expected unit object, which is a different reference. Both runs: `tools/permute_farm.py`'s main through the wrapper,
+`D_800987D8`, with no `_view` symbol). The 1995/1803 and 1995/1808 figures first given here were `diff.diff_function` without the
+linked ELF (symbols by name), so they are not `tools/diff.py`'s settings; the parity check below (m7-mainretry7fix2 r1) replaces them. Both runs: `tools/permute_farm.py`'s main through the wrapper,
 `--time 25m --deadline 1800 --cores 8 --where any`, keys `@mml-m7-mainretry7fix-r1`. Both ended at the 1500 s permuter timeout
 (rc 124). No hit, so item 3 has nothing to convert for these rows.
+
+Score parity (m7-mainretry7fix2 r1, 2026-11-23). The package was rebuilt with the same alias rewrite (scratch script
+`~/.cache/mml-tmp/mainretry7fix2/score.py`, not committed, deleted at the end), then each object was scored with `diff.diff_function`
+against the expected unit object `expected/us/main/src/main/game_8002C794.c.o`, using the elf and original symbols from
+`diff.diff_elf(root, unit, refuse_stale=True)` (`build/us/main.elf`, the splat symbol files): the same call and the same settings that
+`.venv/bin/python tools/diff.py --nonmatching FUNC` makes. The tree object is `diff.compile_at_g(root, unit, None, out, nonmatching=True)`.
+
+| Function | Package `base.o` vs unit object | Tree object vs unit object | `tools/diff.py --nonmatching` |
+| --- | ---: | ---: | ---: |
+| `Shadow_queue_actor_unclamped` | 2170 | 2170 | 2170 |
+| `func_8002C8CC` | 1873 | 1858 | 1858 |
+
+The code is identical for both functions. `objdump -dr` of the package `base.o` and of the tree object gives the same 159 lines for
+`func_8002C8CC`, the same instructions and the same relocation types and symbols. Only the relocation offsets differ, because the
+function starts at +0x0 in the package and at +0x130 in the tree object (+0x138 in the expected object). The 15-point gap is the
+scorer's literal-address rule (`tools/reloc_resolve.py` `rewrite_dump`, the HI16/LO16 branch for an `abs` place). An expected-side
+`%hi`/`%lo` relocation is shown as a literal immediate when the built object has no relocation at the *same section offset*. With the
+function at +0x0, more of the expected object's `D_800ACE0x`/`D_800987D8` relocations miss, so they read as `lui at,0x800b` against our
+`%hi(...)` (5 such rows here). `Shadow_queue_actor_unclamped` is at +0x0 in all three objects, so its scores agree. The earlier by-name
+gap (1803 vs 1808) is the same kind of artifact: the in-section `j` (R_MIPS_26 against `.text`) is shown by its section offset, so
+`j 98` (package, function at +0x0) differs from `j 1c8` (tree, +0x130). The package base does not differ in code, so the farm runs
+`sxf15ab0` (best 835) and `sxf1173h` (best 510) stand, and neither needs a rerun.
 
 Counts: run 24, stays 122.
 
