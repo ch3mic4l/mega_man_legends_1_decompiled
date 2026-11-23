@@ -1333,7 +1333,7 @@ void func_80102944(void) {
     func_800176DC(D_80137DC0 + *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x0)) * 0x10, s0, 4);
     s1 = s0 + 0x28;
     func_800176DC(D_80137DE0 + *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x0)) * 0xC, s1, 3);
-    SetDrawMode(s1, 0, 0, GetTPage(2, 2, 0, 0) & 0xFFFF, 0);
+    SetDrawMode(s1, 0, 0, GetTPage(2, 2, 0, 0), 0);
     ot = (P_TAG *)(PS1_P(u8, D_80098934[0]) + 0x74); /* PS1-layout */
     addPrim(ot, s0);
     addPrim(ot, s1);
