@@ -1201,7 +1201,7 @@ PS1_LAYOUT(Stg02Timer, 0x1C);
 void func_801024C0(StgRec *r) {
     Stg02Timer *g = (Stg02Timer *)((u8 *)r + 0x328); /* PS1-layout */
     s32 y;
-    s16 y2; /* kept s16: s32 changes 5 lines (tools/formlint.py) */
+    s32 y2;
     s32 d;
 
     switch (r->state) {
@@ -2029,7 +2029,7 @@ void Stg_actor_turn_to_player(StgRec *rec) {
 void func_80103CC4(StgRec *rec) {
     u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
     s32 height;
-    s16 y;
+    s32 y;
 
     switch (rec->state) {
     case 0:
