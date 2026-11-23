@@ -10143,3 +10143,19 @@ are swfix's (m7-fnname10). Each name rests on the body, its callers and callees 
   A commit applied it and was reverted: branchclash found conflicts with swfix in five fixtures
   (`Map_ground_height.c`, `Map_probe_ceiling.c`, `func_80040818.c`, `func_80048EA4.c`, `func_80049C54.c`), whose
   clip-name lists swfix's octagon rename edits on the same lines. Apply it once swfix's m7-fnname9 is on master.
+
+### `game_8001F23C.c`: the per-stage sound-ID setters of the entry setup table
+
+`D_8008980C` holds one code word per stage number (`include/stage_id.h`); its linked words at this BASE are
+`Stage_idle_entry_setup` (0x8001F820) for stages without a setter, the named `Stage_set_cardon_forest_sound_ids` (index 3) and
+`Stage_set_apple_market_sound_ids` (4), and twelve address-named setters, each writing the halfwords its stage's
+`D_800893BC` list holds (the data names, `Stage_<stage>_entry_<n>_sound_id` / `_bank_id`, are from m7-mainname8 r1). Each
+name below applies the earlier proposal (the m7-mainname2 r1 rows of `docs/naming.md`), checked against the linked word and the
+body's stores; `_ids` for several stores, `_entry_sound_id` for one entry, `_sound_bank` for the bank word alone.
+
+- index 5 (0x80089820) `func_8001F9AC` -> `Stage_set_downtown_entry_sound_id` (stores `Stage_downtown_entry_0_sound_id`).
+- index 6 (0x80089824) `func_8001FA94` -> `Stage_set_city_hall_sound_ids` (entries 0 and 2).
+- index 7 (0x80089828) `func_8001FB24` -> `Stage_set_attract_demo_sound_ids` (entries 5..8).
+- index 8 (0x8008982C) `func_8001FB54` -> `Stage_set_uptown_entry_sound_id` (entry 0).
+- index 0xA (0x80089834) `func_8001FB8C` -> `Stage_set_clozer_woods_sub_gate_entry_sound_id` (entry 0; the proposal said
+  `clozer_sub_gate`, the data and `STAGE_CLOZER_WOODS_SUB_GATE` say `clozer_woods_sub_gate`).

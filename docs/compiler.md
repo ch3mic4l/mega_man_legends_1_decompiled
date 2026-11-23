@@ -351,7 +351,7 @@ main, unsigned char) and vary one axis.
     `jtbl_80010A10`).
   - The cut is four files with the ninth amendment's: `game_8001F23C.c` (0x8001F23C..0x8002037C, `-G32`), `game_8002037C.c` (the block, `-G0`), `game_800203A8.c` (0x800203A8..0x8002C794, `-G32`), then `game_8002C794.c` and
     `game_8002D004.c` as before. `config/splat.us.main.yaml` has the code starts 0x10b7c and 0x10ba8 and one new `.rodata` start, 0x1210 (`jtbl_80010A10`, the table of `Debug_draw_text`, up to 0x80010A94; the tables
-    of `Stage_set_apple_market_sound_ids`, `func_8001F9AC` and `Debug_text_append` and the blob `D_800102B0` stay in `game_8001F23C`'s `.rodata`); the shift-census entry was split by `tools/absrefs.py --update` (bss 85 + 40 = the old 125; the block has
+    of `Stage_set_apple_market_sound_ids`, `Stage_set_downtown_entry_sound_id` and `Debug_text_append` and the blob `D_800102B0` stay in `game_8001F23C`'s `.rodata`); the shift-census entry was split by `tools/absrefs.py --update` (bss 85 + 40 = the old 125; the block has
     no site). `tests/test_expected.py` (28 main C files) and `tests/test_compilers_config.py` follow, `FUNCTEST_DOUBLES` names `game_800203A8.c` for `Debug_text_format_number`, `Mesh_draw_indexed_colours`, `Mesh_draw_sequential_colours`, `Model_split_quad` and
     `func_80024E94`, and the comments of the moved functions' tests name the new files.
   - Mechanism: `units.main.files: {src/main/game_8002037C.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed". `Debug_clear_text_queue` is MATCHING with plain `s8` scalars for `D_800987D4` / `D_800987DC` and the array
@@ -375,7 +375,7 @@ main, unsigned char) and vary one axis.
   - Measured with `tools/diff.py func_8001FE38 --nonmatching` on the real build, the same FUNCTIONAL C: 172 differing lines, score 6,155, 1,180 B at `-G32` (in `game_8001F23C.c`); 132 lines, score 2,750, 1,308 B at `-G0`
     (in the block). Earlier measured on a -G0 compile with symbols compared by name: 5,798 -> 2,610.
   - The cut is `game_8001F23C.c` (0x8001F23C..0x8001FE38, `-G32`), `game_8001FE38.c` (the block, `-G0`), then `game_8002037C.c` and `game_800203A8.c` as before. `config/splat.us.main.yaml` has the code start 0x10638
-    and one new `.rodata` start, 0x1140 (`jtbl_80010940` and `jtbl_80010988`, the function's two tables, up to 0x80010A10; the tables of `Stage_set_apple_market_sound_ids`, `func_8001F9AC` and the blob `D_800102B0` stay in
+    and one new `.rodata` start, 0x1140 (`jtbl_80010940` and `jtbl_80010988`, the function's two tables, up to 0x80010A10; the tables of `Stage_set_apple_market_sound_ids`, `Stage_set_downtown_entry_sound_id` and the blob `D_800102B0` stay in
     `game_8001F23C`'s `.rodata`). The shift census is unchanged (the block has no site). `tests/test_expected.py` (31 main C files) and `tests/test_compilers_config.py` follow.
   - Mechanism: `units.main.files: {src/main/game_8001FE38.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed".
 

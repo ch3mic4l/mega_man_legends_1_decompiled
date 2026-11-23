@@ -286,7 +286,7 @@ extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addres
 extern s16 Stage_cardon_forest_bank_id, Stage_cardon_forest_entry_0_sound_id, Stage_cardon_forest_entry_1_sound_id, Stage_cardon_forest_entry_2_sound_id; /* the Cardon Forest bank and first three entry file IDs */
 /* Chooses the Cardon Forest bank and first three entry file IDs by the saved selector at Game_work +0x52: 0 stores 0x32 or, with scenario flag 0xC clear, 0x31 in the first halfword and
  * leaves the other three; 1 stores 0x32 and 0x36 in the three; 2..5 0x32 and 0x34; anything else (negative, 6 and up) 0x32 and 0x35.
- * A switch, as its sibling func_8001FA94 (an if-chain lays the arms out in another order: 18 differing lines). */
+ * A switch, as its sibling Stage_set_city_hall_sound_ids (an if-chain lays the arms out in another order: 18 differing lines). */
 void Stage_set_cardon_forest_sound_ids(void) {
     switch (D_800C1B62[0]) {
     case 0:
@@ -366,7 +366,7 @@ extern s16 Stage_downtown_entry_0_sound_id;
  * 0x200 is set; else by the s8 D_800C1B62[0]: 0 gives 0x4B when flag 2 is set and flag 1 is clear,
  * otherwise 0x4A; 1 gives 0x4D; 2 to 5 give 0x50; 6 and 7 give 0x51; 11 gives 0x53; any other
  * value gives 0x52. */
-void func_8001F9AC(void) {
+void Stage_set_downtown_entry_sound_id(void) {
     s32 sound_id;
 
     if (Sce_flag_test(0x204) != 0 && Sce_flag_test(0x206) == 0) {
@@ -411,7 +411,7 @@ void func_8001F9AC(void) {
 extern s16 Stage_city_hall_entry_0_sound_id, Stage_city_hall_entry_2_sound_id; /* the first and third City Hall entry file IDs */
 /* Chooses the first and third City Hall entry file IDs by the saved selector at Game_work +0x52: 0 stores 0x59 in the first and, by scenario flag 0x630, 0x61 or 0x5F in the second; 1 stores 0x5A in the
  * first; 2..5 0x5B; anything else (negative, 6 and up) 0x5C. */
-void func_8001FA94(void) {
+void Stage_set_city_hall_sound_ids(void) {
     switch (D_800C1B62[0]) {
     case 0:
         Stage_city_hall_entry_0_sound_id = 0x59;
@@ -441,7 +441,7 @@ extern u16 Stage_attract_demo_entry_5_sound_id, Stage_attract_demo_entry_6_sound
 /* MATCHING (m7-swfix19; was FUNCTIONAL, 6 lines off): each branch stores its own constant four times, and cc1 merges the two tails of stores
  * into one (the value in v0). One value local stored once (a ?:, if/else or a switch) keeps the value in a0 instead: 6 differing lines. */
 /* Sets sound file IDs for attract-demo entry indices 5 through 8 to 0x67 when the saved selector at Game_work +0x52 is 6, else to 0x66. */
-void func_8001FB24(ObjHdr *unused) {
+void Stage_set_attract_demo_sound_ids(ObjHdr *unused) {
     if (D_800C1B62[0] == 6) {
         Stage_attract_demo_entry_8_sound_id = 0x67;
         Stage_attract_demo_entry_7_sound_id = 0x67;
@@ -457,7 +457,7 @@ void func_8001FB24(ObjHdr *unused) {
 
 extern s16 Stage_uptown_entry_0_sound_id;
 /* Chooses Uptown's first entry file ID from the saved selector at Game_work +0x52: 0..5 gives 0x69, 6 and 7 give 0x6A, anything else (negative, 8 and up) 0x6B. */
-void func_8001FB54(ObjHdr *unused) {
+void Stage_set_uptown_entry_sound_id(ObjHdr *unused) {
     s32 sound_id;
 
     switch (D_800C1B62[0]) {
@@ -482,7 +482,7 @@ void func_8001FB54(ObjHdr *unused) {
 
 extern s16 Stage_clozer_woods_sub_gate_entry_0_sound_id;
 /* Chooses the Clozer Woods sub-gate's first entry file ID from the saved selector at Game_work +0x52: 0 and 1 give 0x76, 2..5 give 0x77, anything else 0x78. */
-void func_8001FB8C(ObjHdr *unused) {
+void Stage_set_clozer_woods_sub_gate_entry_sound_id(ObjHdr *unused) {
     s32 sound_id;
 
     switch (D_800C1B62[0]) {
