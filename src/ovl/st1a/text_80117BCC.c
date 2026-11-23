@@ -2031,8 +2031,9 @@ typedef struct {
 PS1_LAYOUT(StgHalFx, 0x34);
 
 /* State 0 sets up the sub-record at +0x440 (offset f50 = -0x60, step f04 = 0, mask 0x20, f08 from byte +0xA of the record's
- * D_8009884C entry), spawns one effect (func_80031518) and requests music 0x10 (func_8001D854). Every frame it moves to the
- * ground height plus f50 and sine entry f04 of 64 (func_8002FEA4). At entry 0x3F it marks the f68 / f6C children (masks
+ * D_8009884C entry), spawns one effect (func_80031518) and queues fade direction 0x10 (func_8001D854: queued only when no fade
+ * is pending; 0x10 lowers sequence volume). Every frame it moves to the ground height plus f50 and sine entry f04 of 64
+ * (func_8002FEA4). At entry 0x3F it marks the f68 / f6C children (masks
  * 0x80 / 0x100), releases itself (func_8003187C) and its four effects f58..f64 (func_800318D8) and sets scene flag 0x58. */
 void St1a_bob_one_cycle_then_set_flag_58(StgRec *record) {
     StgHalSub *actor = (StgHalSub *)((u8 *)record + 0x440); /* PS1-layout */
