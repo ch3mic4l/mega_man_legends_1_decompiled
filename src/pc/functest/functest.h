@@ -418,7 +418,7 @@ void functest_st03_Stg_face_near_obj_step(void);
 void functest_st05_Stg_step_title_continue(void);
 void functest_st05_func_80118DE0(void);
 void functest_st05_St05_actor_shadow_step(void);
-void functest_st05_func_80122C54(void);
+void functest_st05_Stg_floater_rise_and_bob(void);
 void functest_st05_func_80118FF8(void);
 void functest_st05_func_80115430(void);
 void functest_st05_func_801157E4(void);
@@ -645,9 +645,9 @@ void functest_st1c_Stg_near_mode2_pick(void);
 void functest_st12_Stg_near_mode2_pick(void);
 void functest_st0f_Stg_near_mode2_pick(void);
 void functest_st03_Stg_anim_palette_step(void);
-void functest_st03_func_80113DB8(void);
+void functest_st03_Stg_five_tile_anim_init(void);
 void functest_st11_Stg_entry_setup(void);
-void functest_st13_func_8011465C(void);
+void functest_st13_Stg_five_tile_anim_init(void);
 void functest_st15_St15_cue_place_and_enable_actors(void);
 void functest_shl_0d_Shl_update_segmented_beam(void);
 void functest_shl_04_Shl04_update_follow_matrix(void);
@@ -780,6 +780,7 @@ void functest_st09_Stg_enemy_hit_step(void);
 
 
 void functest_st09_Stg_actor_update(void);
+void functest_st09_Stg_two_child_actor_update(void);
 void functest_st09_func_8010E94C(void);
 
 
@@ -937,7 +938,7 @@ void functest_support_Support_model_b_init(void);
 void functest_st12_Stg_near_actor_init(void);
 
 
-void functest_st1a_func_80116EBC(void);
+void functest_st1a_Stg_actor_chase_player(void);
 
 void functest_st1a_MainGate_step_scene_timed_actor(void);
 

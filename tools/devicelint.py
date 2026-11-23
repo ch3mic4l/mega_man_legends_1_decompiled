@@ -42,6 +42,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lint_accepted  # noqa: E402  (the accepted-findings list, m7-linttool1fix2)
 import fieldmacros  # noqa: E402  (a header's field-list macros: StgRec's regions, m7-rectype1)
 import fakematch  # noqa: E402  (the FAKEMATCH marker classes, user ruling 2026-11-16)
 DEFAULT_INCLUDE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "include")
@@ -3227,7 +3228,7 @@ def lint_range(args):
         tar = subprocess.run(["git", "archive", head, "include"], capture_output=True)
         if tar.returncode == 0:
             subprocess.run(["tar", "-x", "-C", tmp], input=tar.stdout, check=True)
-        total = 0
+        total, accepted = 0, lint_accepted.Accepted()
         for p in sorted(n for n in names if n.endswith(".c") and ps1_source(n)):
             try:
                 new = git_out("show", f"{head}:{p}")
@@ -3238,30 +3239,44 @@ def lint_range(args):
             except RuntimeError:
                 old = ""
             for h in lint_source(old or None, new, os.path.join(tmp, "include")):
-                print(fmt(p, h))
-                total += 1
+                if not report(p, h, new, accepted):
+                    total += 1
         print(f"devicelint --range: {total} finding(s)", file=sys.stderr)
         return 1 if total else 0
-    except (RuntimeError, OSError, subprocess.CalledProcessError) as e:
+    except (RuntimeError, OSError, subprocess.CalledProcessError, lint_accepted.LoadError) as e:
         print(f"devicelint --range: {e}", file=sys.stderr)
         return 2
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def report(path, h, source_text, accepted):
+    """Print one finding; True when an entry of the accepted-findings list (`config/lint_accepted.yaml`, m7-linttool1fix2) takes it:
+    then it is printed as `ACCEPTED (<id>): ...` and not counted."""
+    line, func, rid, msg = h
+    hit = accepted.device(path, func, f"{rid} {RULE[rid][1]}", msg, source_text)
+    print(f"ACCEPTED ({hit}): {fmt(path, h)}" if hit else fmt(path, h))
+    return hit is not None
+
+
 def lint_tree(dirs):
-    total, by_rule = 0, {}
+    total, by_rule, accepted = 0, {}, lint_accepted.Accepted()
     inc = os.path.join(os.getcwd(), "include")
-    for d in dirs:
-        for dp, _, fns in sorted(os.walk(d)):
-            for fn in sorted(fns):
-                p = os.path.join(dp, fn)
-                if not fn.endswith(".c") or not ps1_source(p):
-                    continue
-                for h in lint_source(None, read_text(p), inc):
-                    print(fmt(p, h))
-                    total += 1
-                    by_rule[h[2]] = by_rule.get(h[2], 0) + 1
+    try:
+        for d in dirs:
+            for dp, _, fns in sorted(os.walk(d)):
+                for fn in sorted(fns):
+                    p = os.path.join(dp, fn)
+                    if not fn.endswith(".c") or not ps1_source(p):
+                        continue
+                    text = read_text(p)
+                    for h in lint_source(None, text, inc):
+                        if not report(p, h, text, accepted):
+                            total += 1
+                            by_rule[h[2]] = by_rule.get(h[2], 0) + 1
+    except lint_accepted.LoadError as e:
+        print(f"devicelint --tree: {e}", file=sys.stderr)
+        return 2
     summary = ", ".join(f"{k} {v}" for k, v in sorted(by_rule.items(), key=lambda kv: int(kv[0][1:])))
     print(f"devicelint --tree: {total} finding(s) ({summary})", file=sys.stderr)
     return 1 if total else 0

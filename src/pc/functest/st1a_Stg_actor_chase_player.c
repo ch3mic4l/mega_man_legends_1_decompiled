@@ -1,3 +1,4 @@
+/* Test of st1a Stg_actor_chase_player (was func_80116EBC), MATCHING in src/ovl/st1a/text_80113460.c. */
 /* DATA-OK: synthetic actor/player state. Assembly-derived decision model:
  * turn -> cone query -> saturating counter/cooldowns -> attack or motion mode.
  * Full byte images at every call and return, signed angle boundaries, unsigned
@@ -7,7 +8,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st1a__func_80116EBC(StgRec *);
+void st1a__Stg_actor_chase_player(StgRec *);
 extern s16 D_800B5206[];
 #define BASE 0x140000u
 #define SIZE 0x560u
@@ -81,7 +82,7 @@ static void model(void) {
     emit(MOVE,r,(s16)g16(expected,0x44),(s16)g16(expected,0x46),(s16)g16(expected,0x48),0,0,0);
     if(expected[0xA4]==2) emit(SOUND,0x1B8,r+0x14,0,0,0,0,0);
 }
-void functest_st1a_func_80116EBC(void) {
+void functest_st1a_Stg_actor_chase_player(void) {
     static const u16 counts[]={0,28,29,30,31,0xFFFF};
     static const u16 timers[]={0,1,2,0xFFFF};
     static const u32 distances[]={0,639999,640000,640001,~0u};
@@ -100,7 +101,7 @@ void functest_st1a_func_80116EBC(void) {
         p16(expected,0x5E,(u16)targets[angle]); turn_result=turns[t]; cone_result=row%3==0?0:row%3==1?1:-1;
         random_result=(s32)(row%16)|0x12345000;
         memcpy(ps1ram+BASE,expected,SIZE); count=cursor=0; model();
-        st1a__func_80116EBC((StgRec *)(ps1ram+BASE));
+        st1a__Stg_actor_chase_player((StgRec *)(ps1ram+BASE));
         FT_CHECK(cursor==count && memcmp(ps1ram+BASE,expected,SIZE)==0);
     }
     ft_gen_hook=NULL; ft_hook_func_80031BEC=NULL; ft_hook_func_80031DCC=NULL;

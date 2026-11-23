@@ -8875,6 +8875,35 @@ four stage-request helpers written in the Stg_req layout. Caller cleanup in st0b
 st0d dropped duplicate declarations, dropped one cast formlint matched without and
 spelled Player_work f00 through PL_WORK. The [Names table](naming.md#names) records
 the table slots and callers.
+## m7-fnname6 r1
+Main still has 31 FUNCTIONAL functions named `func_` (16,408 B). Every one already has its comment and readable
+locals and parameters from earlier passes, so only the function names were left to do. A rename of a FUNCTIONAL
+function also edits its functest, its `src/pc/functest/main.c` and `functest.h` rows and its `tools/pc/configure_pc.py`
+entries. Every such rename therefore reaches the open rows of three task groups (four row occurrences on master,
+`docs/claims.md:694`, `:812`, `:821`, `:1704`): decomp m7-mainr1 r1 (still open on master; m7-claimsweep1 released it
+on swfix only), lane3 m7-segroute3 r1 (two rows over `src/pc/functest/`, "done, in review") and lane4 m7-stgsingle15 r1
+(`src/pc/functest/main.c`, `wraps.c`, "in progress"; the checker still counts this historical fixture row although the
+next row withdraws those fixture touchpoints).
+
+A dry run checked each name in a scratch worktree: the rename was committed there and then `tools/namepreflight.py`
+was run over it. All 28 proposals (the 23 that m7-fnname5 left as proposals, plus 5 new ones) came out UNRELEASED,
+with between 7 claim rows (`func_80067E6C`) and 536 (`func_8002C8CC`). So no rename landed. The 23 earlier proposal
+rows are unchanged. Five new rows in the Names table are proposals: `Pool_apply_flags` (`func_8002EE90`, replacing
+m7-fnname1's `Actor_pools_apply_flags`), `Shadow_queue_actor` (`func_8002C8CC`, m7-fnname3's proposal),
+`Score_records_init` (`func_80067E6C`: the records are score records, because `Moji_cmd_CE_name_entry` writes names
+into them and the st05 trials count in them), `Contact_reflect_speed` (`func_8004AC8C`) and `Contact_move_actor`
+(`func_8004B414`, the actor twin of `Contact_move_effect`). The task report lists the rows that block each name.
+
+`func_8004AC8C` already has its behaviour comment (`src/main/game_800485E4.c:1143`: the three masks, the x/z exchange
+at corners, the return value), so that comment was left as it is; this is not because of the open lane1 m7-stgsingle8 r1
+row on the file, which only blocks edits. The 31-function census also holds three functions outside the 28 dry-run rows,
+each with an earlier proposal that this task did not revisit: `func_80031D5C` `Bearing_step_toward_angle` and
+`func_80031F84` `Bearing_turn_quadrant` (m7-mainname2 r1), and `func_8005D6E8` `Hud_row_remove_object` (m7-names25 r1).
+
+Fix round m7-fnname6fix r1: the dry run was redone with the functest fixture file moved to the new name, and
+`tools/branchclash.py` ran on each candidate against every open lane branch (table in the task report). Five candidates
+would also add game-code conflicts: `func_80048EA4`, `func_8005382C`, `func_8002EE90`, `func_8002C8CC`, `func_8004B414`.
+
 ## m7-stgname9fix r1
 
 Fix round of m7-stgname9 (lane6). Claims: the farmhits m7-stgsingle4 rows over the st02 callbacks (0x801012E8, 0x801019DC) and the
@@ -8966,3 +8995,40 @@ naming pass renames only functions in files no other lane has ever claimed; a fa
   m7-stgsingle1 (in progress) and swfix m7-retry9c; `text_801106C4.c` as above.
 - **Tests.** `src/pc/functest/st18_func_801005E8.c` covers both emitter states (review P3 #3).
 - **Comment.** The phase 1 comment of `func_801113C4` names the `& 3` selector mask again (review P3 #4).
+## m7-stgsingle15 r1
+
+Named 22 single-overlay functions covering 3,428 linked bytes. st10 has 1 (512 B),
+st14 has 5 (584 B), st17 has 8 (1,084 B), st1a has 5 (904 B), and st1b has 3 (344 B).
+Clarified comments and locals in the Lake Ruins pickup callback and Flutter facing
+dialogue. Separate overlay commits verified the typed forms against the original
+linked bytes. The [Names table](naming.md#names) records the callers and dispatch
+entries. The lane report records the proposal and claim holds and the shared families.
+
+## m7-stgpair5 r1
+
+- Named 13 more stage families of 2 or 3 identical copies, all MATCHING: 33 functions and 13,860 linked bytes (5,616 B
+  counting one copy per family), each family in one commit across its units. The rows are in `docs/naming.md`, section
+  "m7-stgpair5 r1".
+- The st03/st13/st1b tile-script object: `Stg_tile_script_step`, `_event_run`, `Stg_five_tile_anim_init` / `_step` and the
+  life refill pair `Stg_life_refill_wait_flag` / `_run`.
+- Stage helpers: `Stg_spawn_effect_pair_below`, `Stg_actor_chase_player`, `Stg_floater_rise_and_bob` (its old comment
+  had the vertical sign swapped: the object rises), `Stg_row_spawn_walk_all`, `Stg_two_child_actor_update`,
+  `Stg_take_hit_knock_back` and `Stg_watch_player_fidget`.
+- Left for a later round: the 512 B st00/st09 FAKEMATCH pair (dying state of a big actor), the 496 B st0b/st0d pair (its
+  st0d copy waits for a repair), the families other lanes hold
+  (504/488/440 B, lane6; 532/520 B, open claim rows) and the st03/st13/st1b player-request helpers (no honest name yet).
+
+## m7-stgpair5fix r1
+
+- Review fixes for m7-stgpair5 r1 (from the master merge d69331e5de). 12 families (30 functions) keep their names.
+- `Stg_tile_script_event_run` (st03 func_801138D8, st13 func_8011417C, st1b func_8010B9DC) is back to its address
+  names and is a proposal in `docs/naming.md`. All three copies keep the inherited D16 word store at PL_WORK +0xC, and
+  that store waits for a form repair.
+- st09 `Stg_two_child_actor_update` has its original cast halfword store at +0x15E again. A typed access is form work
+  for a task of its own.
+- Comment fixes: the chase pair's `tail->f36 == 0` attack cooldown gate, and the spawn walkers' selective spawning
+  (kinds 0x20 / 0xE0 only when the pool hands out a record). The st0e floater's s16 evidence was measured on the st0e
+  copy itself.
+- Claims: every row the preflight lists as UNRELEASED belongs to a task that is done in Servbot, whose bare name is in a
+  master commit subject, and that has no open fix round. The stale-claim rule (2026-11-22) releases them, so no other
+  rename was reverted.
