@@ -669,8 +669,9 @@ void Stg_puff_emit_continuous(StgRec *r) {
     }
 }
 
-/* Step of a sinking kind-3 trail record (called through the tables st05's D_80137AB0/C0 as a StgFn): f0E is its remaining life in frames. While it is above 0, every frame the
- * position words f1C and f20 each fall by a random 0..7, f1E falls by 10 plus a random 0..7, the size f24 grows by 2, the colour word f18 goes darker by 0x10101 and the
+/* Step of a rising kind-3 trail record (called through the tables st05's D_80137AB0/C0 as a StgFn): f0E is its remaining life in frames. While it is above 0, every frame the
+ * position values f1C and f20 (X, Z) each drop by a random 0..7, f1E (Y) drops by 10 plus a random 0..7, so the puff rises (negative Y is up,
+ * `docs/naming.md`, "Vertical direction"), the size f24 grows by 2, the colour word f18 goes darker by 0x10101 and the
  * life counts down. At 0 the record frees itself (func_80031988).
  * The same function as st05's Stg_puff_particle_fast (identical asm: tools/families.py). */
 void Stg_puff_particle_fast(StgRec *rec) {
