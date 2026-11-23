@@ -953,7 +953,7 @@ static const struct {
     {"st06_Stg_path_mover_step", functest_st06_Stg_path_mover_step},
     {"st14_Stg_actor_hops_forward", functest_st14_Stg_actor_hops_forward},
 
-    {"st0d_func_80102168", functest_st0d_func_80102168},
+    {"st0d_St0d_init_boat_shop_actor_scripts", functest_st0d_St0d_init_boat_shop_actor_scripts},
     {"st0d_func_80102B14", functest_st0d_func_80102B14},
     {"st00_func_8010648C", functest_st00_func_8010648C},
     {"st03_func_8010B2CC", functest_st03_func_8010B2CC},

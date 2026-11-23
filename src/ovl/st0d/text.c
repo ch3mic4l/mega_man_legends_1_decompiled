@@ -969,7 +969,7 @@ void func_80101644(StgRec *rec) {
  * calls the callback (second word of the fA4 record) and, once state bit 1 is set and bit 0x80 is clear, plays func_80017C30
  * with 8 and moves to the next phase (f05 0, f04 + 1); with f08 0xFF it moves on at once. Ends with func_8001EC0C and
  * func_8001F070. */
-void func_801019B4(StgRec *ctl) {
+void St0d_step_boat_shop_opening_skippable(StgRec *ctl) {
     u8 flags; /* a u8 local: as a u32 or an s32, 6 differing lines, size 172 -> 164 B (formlint) */
 
     if (func_8001DE84() != 0) {
@@ -1038,7 +1038,7 @@ extern s32 D_8010CF74;
 
 /* When f10 is 0 - clears mask 0x02 of the first byte of D_800B51B0, calls func_80031824 on the f2C
  * record and on the f30 record, func_8001EAE8(&D_8010CF74), func_80101E04(3). */
-void func_80101BE8(StgRec *rec) {
+void St0d_cue_free_actors_and_load_3(StgRec *rec) {
     if (rec->f10 == 0) {
         ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
         func_80031824(PS1_P(u8, rec->f2C));
@@ -1057,7 +1057,7 @@ extern u8 D_8010CFD8[];
  * record, func_8001EAE8(D_8010CFB0) and func_8001EAE8(D_8010CFB0 + 0x14), sets f09 of the f24
  * record to 1, calls func_80101E04(5). Else when f10 is 0x5A - func_8001EAE8(D_8010CFD8) and
  * func_8001EAE8(D_8010CFD8 + 0x14). Else when f10 is 0xFE - state |= 0x80, func_80017C30(0xA). */
-void func_80101C64(StgRec *rec) {
+void St0d_step_boat_shop_entry_fade(StgRec *rec) {
     if (rec->f10 == 0) {
         ((PL_WORK *)D_800B51B0)->f00 |= 2;
         func_8003187C(PS1_P(u8, rec->f28));
@@ -1077,9 +1077,9 @@ void func_80101C64(StgRec *rec) {
 extern u8 D_8010CFB0[];
 extern u8 D_8010CFD8[];
 
-/* The same as func_80101C64 except there is no func_8003187C call, byte [9] of the f24 record is
+/* The same as St0d_step_boat_shop_entry_fade except there is no func_8003187C call, byte [9] of the f24 record is
  * set to 1, and the last branch triggers when f10 is 0xDD. */
-void func_80101D3C(StgRec *rec) {
+void St0d_step_boat_shop_entry_short_fade(StgRec *rec) {
     if (rec->f10 == 0) {
         ((PL_WORK *)D_800B51B0)->f00 |= 2;
         func_8001EAE8(D_8010CFB0);
@@ -1236,7 +1236,7 @@ void func_80102864(void *arg0, StgInitB *arg1, s32 arg2);
 /* Sets mask 0x02 in f00, calls func_8002F9C4(rec, 0), sets f158 to 0x02000200, the word over f15C
  * and f15E to 0x200, then f15E to 0x4210, fAC to 0x10, f78 to 0, fAD to 0xFF and arg2->f02 to 0;
  * calls func_8010283C(rec, arg2, 0) and func_80102864(rec, arg2, 0), then f09 = 0 and f08 += 1. */
-void func_80102168(StgRec *rec, s32 scene, StgInitA *init) {
+void St0d_init_boat_shop_actor_scripts(StgRec *rec, s32 scene, StgInitA *init) {
     rec->f00 = rec->f00 | 2;
     func_8002F9C4((u8 *)rec, (u8 *)0);
     rec->f158 = 0x02000200;

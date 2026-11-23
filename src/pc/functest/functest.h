@@ -974,7 +974,7 @@ void functest_st17_St17_step_timed_effect_bob(void);
 void functest_st06_Stg_path_mover_step(void);
 void functest_st14_Stg_actor_hops_forward(void);
 
-void functest_st0d_func_80102168(void);
+void functest_st0d_St0d_init_boat_shop_actor_scripts(void);
 void functest_st0d_func_80102B14(void);
 void functest_st00_func_8010648C(void);
 void functest_st03_func_8010B2CC(void);
