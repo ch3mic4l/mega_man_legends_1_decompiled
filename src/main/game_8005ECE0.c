@@ -518,7 +518,7 @@ extern s8 D_800C1B11; /* Game_work + 1: the sub-state */
 extern u32 D_80098958;
 void Sound_wait_for_fade_and_key_off(void);
 void Music_request_area_sequence_change(void);
-void func_8003B140(void);
+void Stage_idx_save_choices(void);
 void func_8001B314(void);
 s32 Start_choice_find_support_destination(u8 *game);
 
@@ -564,7 +564,7 @@ void Start_choice_open_support(u32 *state_word) {
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
-            func_8003B140();
+            Stage_idx_save_choices();
             game[0x50] = game[0x79]; /* PS1-layout: Game_work bytes */
             game[0x51] = game[0x7A];
             func_80017C30(0x17);
@@ -1078,7 +1078,7 @@ s32 Start_confirm_return_to_title(u32 *state_word) {
                 *state_word = 0;
             } else {
                 Moji_work_stop_all();
-                func_80063BA8();
+                Player_clear_request();
                 func_80063EF0();
                 Card_clear_screen_work();
                 func_8001B314();

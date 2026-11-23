@@ -183,7 +183,7 @@ void func_8001F1DC(void);
 void func_8001A008(u16, s32, s32);
 void func_8001F158(void);
 s32 func_8001DE84(void);
-void func_80063BA8(void);
+void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
 void func_8001B314(void);
 void func_80105D08(void);
@@ -1631,7 +1631,7 @@ void Stg_move_straight_timed(StgRec *obj) {
     }
 }
 
-s32 func_80031E60(VECTOR *, s32, s32, VECTOR *, s32, s32);
+s32 Bearing_in_windows_vec(VECTOR *, s32, s32, VECTOR *, s32, s32);
 
 /* Chase step of a ground enemy: wind up (state 0), then turn toward the player and walk at it (state 1). It switches to its
  * attack action (f09 = 6 or 7 by f0C) when it faces the player within 0x10 and is close enough, to action 5 when the
@@ -1664,7 +1664,7 @@ void Stg_actor_chase_player(StgRec *obj) {
             tail->flags |= 1;
             return;
         }
-        if (func_80031E60((VECTOR *)&player->fix, player->rot.y, 0x800, (VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x400) != 0) {
+        if (Bearing_in_windows_vec((VECTOR *)&player->fix, player->rot.y, 0x800, (VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x400) != 0) {
             obj->f66 = 0x80;
             obj->f09 = 5;
             STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);

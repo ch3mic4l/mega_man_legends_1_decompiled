@@ -150,7 +150,7 @@ Proposed order and exit evidence (step numbers match the allocations above):
    assets can precede game integration if the native game closure cannot reach game-over yet. Label
    that result “replay milestone”; the full milestone still requires the real wait to advance.
    Exercise the real caller's step 4 with the HLE too: the existing fixture covers step 2's sound
-   request and idle steps, not this EOS wait (`src/pc/functest/func_80016798.c:158–234`). That caller
+   request and idle steps, not this EOS wait (`src/pc/functest/Game_over_state.c:158–234`). That caller
    check complements replay; neither proves the complete screen route has run.
 3. **Compare behavior exactly.** Same accepted IDs/access numbers, per-bank transfer counts, call
    order, selected voices/sample addresses and EOS transition at the same nominal vsync. Add
@@ -303,7 +303,7 @@ request. Title/menu code requests IDs such as 0x82 and 0x81 (`src/main/game.c:76
 command `Moji_cmd_8E_sound_request` requests the following halfword (`src/main/game_800485E4.c:5213`),
 and stage actors use the positional entry, e.g. `src/ovl/st13/text.c:494`, `:499`.
 
-The main loop `func_80011C90` calls `func_8001A110` after running the thread slots (`src/main/game.c:179–180`). That sound
+The main loop `Game_run_frame_loop` calls `func_8001A110` after running the thread slots (`src/main/game.c:179–180`). That sound
 step updates settings/fades, polls four players, dispatches requests through `Sound_command_handlers` using the top
 two bits of `Sound_command_records[id * 4]`, and empties the queue (S:1536–1554). Its paths are direct SE
 `func_8001A968` → priority/distance check `func_8001A834` → `Sound_voice_start`, SEQ `Sound_command_start_sequence`, and

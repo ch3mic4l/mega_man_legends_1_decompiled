@@ -2609,7 +2609,7 @@ void Stg_step_scaled_transform(ObjHdr *header) {
 
 extern u32 D_80106C14[], D_80106C1C[];
 
-/* An effect pool slot's handler (D_801055B8 entry 8, at scratchpad +0x64: main's func_800172F4 calls it through ObjCall): run the
+/* An effect pool slot's handler (D_801055B8 entry 8, at scratchpad +0x64: main's Effect_step_stage_pool calls it through ObjCall): run the
  * handler the byte at +3 selects from D_80106C14 (byte +0xD is 0) or from D_80106C1C. */
 /* Proposed Stg_dispatch_effect_variant. Selects D_80106C14 or D_80106C1C by f0D and dispatches by f3; main
  * calls through ObjCall. */

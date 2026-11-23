@@ -52,7 +52,7 @@ SCRIPT = ROOT / "redux" / "boot_smoke.lua"
 SMOKE_SYMBOLS = ("Frame_vsync_count", "Game_stage")
 # Functions whose extent boot_smoke.lua needs, as {name in smoke_syms.lua: symbol in the ELF}; the generated chunk gets
 # `<name>_lo` (the first address) and `<name>_hi` (the first address past the function's size).
-SMOKE_RANGES = {"Main_loop": "func_80011C90"}
+SMOKE_RANGES = {"Main_loop": "Game_run_frame_loop"}
 
 # Lines on Redux's stdout that mean the guest CPU went wrong (bin/pcsx-redux/src: core/r3000a.cc "First chance
 # exception: ... from 0x...", core/psxinterpreter.cc "Encountered reserved opcode from ...", core/psxmem.cc "<N>-bit

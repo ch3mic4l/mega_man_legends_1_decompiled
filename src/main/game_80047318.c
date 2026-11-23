@@ -317,12 +317,12 @@ void Effect_scale_step_fade(u8 *rec) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", Effect_scale_step_fade);
 #endif
 
-/* Does nothing (an empty handler slot). */
-void func_80047BC8(void) {
+/* Entry 1 of D_8008A718, the scale effect's per-state handlers (index +9, called by Effect_scale_draw_step): an empty state. */
+void Effect_scale_noop_substate_1(void) {
 }
 
-/* Does nothing (an empty handler slot). */
-void func_80047BD0(void) {
+/* Entry 2 of D_8008A718: an empty state like entry 1. */
+void Effect_scale_noop_substate_2(void) {
 }
 
 void func_80031988(u8 *rec);

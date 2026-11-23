@@ -130,7 +130,7 @@ void Stg_child_actor_run(ObjHdr *h);
 void func_801149F0(StgRec *h);
 void func_80114A10(StgRec *arg0);
 void func_800398E0(s32 arg0);
-s32 func_80031E60(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2);
+s32 Bearing_in_windows_vec(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2);
 
 /* The block at 0xBC of the record (PS1-layout: offsets from 0xBC in the comments): flag halfword, state timer, effect counter, hit word, parent. */
 typedef struct {
@@ -222,7 +222,7 @@ void Stg_child_dash_and_return(StgRec *r) {
                 func_8001A050(0xC6, &r->pos);
             }
         }
-        if (func_80031E60((VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800, (VECTOR *)&((StgMove *)r)->fix, r->f56, 0x400) != 0) {
+        if (Bearing_in_windows_vec((VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800, (VECTOR *)&((StgMove *)r)->fix, r->f56, 0x400) != 0) {
             r->state = 4;
         }
         break;

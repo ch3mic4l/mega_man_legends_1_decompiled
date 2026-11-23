@@ -86,7 +86,7 @@ units:
       src/main/game_800155A4.c: {g: 0}
       # The four pool allocators func_80031418..Pool_take_child_effect_slot reach their in-use word by lui/lw per access (a scalar extern is $gp-relative at -G32): D1 amendment 2026-10-11, docs/compiler.md.
       src/main/pool_alloc.c: {g: 0}
-      # func_800341BC and func_8003430C reach the near-object count D_800988E0 and the mask D_80098798 by lui/lw per access: D1 amendment 2026-10-11 (fifth), docs/compiler.md.
+      # func_800341BC and Nearobj_append_pair reach the near-object count D_800988E0 and the mask D_80098798 by lui/lw per access: D1 amendment 2026-10-11 (fifth), docs/compiler.md.
       src/main/nearobj_table.c: {g: 0}
       # Nearobj_mask_clear reaches the near-object mask D_80098798 by lui/lw per access, and the functions around it (Nearobj_slot_take..func_800358E8) have no $gp reference; Nearobj_pick_screen_centre and Nearobj_pick_nearest, its neighbours, do: D1 amendment 2026-10-12 (sixth), docs/compiler.md.
       src/main/game_8003545C.c: {g: 0}
@@ -104,13 +104,13 @@ units:
       src/main/game_80031618.c: {g: 0}
       # Title_draw_backdrop (the title backdrop) reads the display-buffer pointer D_80098934 by an absolute lui/lw before each of its five AddPrims, which at -G32 cc1 keeps in a saved register ([] extern) or reaches through $gp (scalar): D1 amendment 2026-10-27 (fourteenth, user), docs/compiler.md.
       src/main/game_80013FB8.c: {g: 0}
-      # The four cursor-menu steps of the debug menu (Dbg_menu_step_normal_weapon, Dbg_menu_step_headgear, Dbg_menu_step_pad_layout, func_800638D8) reach their scalar externs by lui per access: D1 amendment 2026-10-28 (fifteenth, user), docs/compiler.md.
+      # The four cursor-menu steps of the debug menu (Dbg_menu_step_normal_weapon, Dbg_menu_step_headgear, Dbg_menu_step_pad_layout, Dbg_menu_step_size_choice) reach their scalar externs by lui per access: D1 amendment 2026-10-28 (fifteenth, user), docs/compiler.md.
       src/main/game_80063058.c: {g: 0}
       # Title_draw_lower_quads (the two-quad overlay) reads the display-buffer pointer D_80098934 by an absolute lui/lw before each of its two AddPrims, which at -G32 cc1 only reaches through $gp (scalar) or a saved register ([] extern); Title_menu_tabs_draw next to it is closer at -G0 too: D1 amendment 2026-10-28 (sixteenth, user), docs/compiler.md.
       src/main/game_80014394.c: {g: 0}
       # Boot_run_task (the task thread's state loop) clears its two-byte record D_80098B1C by lui/sb, which a sized extern only reaches through $gp: only that symbol is addressed absolutely (cc1 and the rest of game.c unchanged): D1 amendment 2026-11-04 (twenty-first, user approval 2026-11-03), docs/compiler.md.
       # Frame_vsync_cb (the VSync callback) adds 1 to the interrupt counter Frame_vsync_count (extern volatile s32) by lui/%lo: added to the same list (D1 amendment 2026-11-11, twenty-fourth, user approval 2026-11-11 small Q1), docs/compiler.md.
-      # func_80011C90 reads the scalar display-buffer address D_80098934 by lui/lw per access: D1 amendment 2026-11-11 (twenty-fifth, user 2026-11-11 11:25 Q-F1); every game.c neighbour remains byte-identical.
+      # Game_run_frame_loop reads the scalar display-buffer address D_80098934 by lui/lw per access: D1 amendment 2026-11-11 (twenty-fifth, user 2026-11-11 11:25 Q-F1); every game.c neighbour remains byte-identical.
       src/main/game.c: {absolute_externs: [D_80098B1C, Frame_vsync_count, D_80098934]}
       # func_80047148 and func_80047228 (the per-kind table readers) load the scalar D_80098844 (one word holding the per-kind table's address, user ruling 2026-11-10 question 29) by lui/lw, which a sized extern only reaches through $gp: only that symbol is addressed absolutely (cc1 and the rest of the file unchanged): D1 amendment 2026-11-10 (twenty-second, user approval 2026-11-10 question 30), docs/compiler.md.
       src/main/game_80043F34.c: {absolute_externs: [D_80098844]}

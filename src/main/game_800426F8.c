@@ -496,7 +496,7 @@ void Weapon_kick_finish(u8 *kick) {
  * to the queue, then saves the current position. Class 0x4000 is used for target ID zero. */
 /* Codegen: keep the calls in both position branches so cc1 duplicates the ID test. */
 /* PS1-layout: effect positions +0x14/+0x2C, tag at +1 and contact words at +0xC4. */
-#define QUEUE_CALL(d) func_8003430C((u8 *)(kick + 0x14), 0x20, kick + 0x2C, 0x20, 0x200, d, kick[1], kick + 0xC4, 0x28000008, 0, 0x80)
+#define QUEUE_CALL(d) Nearobj_append_pair((u8 *)(kick + 0x14), 0x20, kick + 0x2C, 0x20, 0x200, d, kick[1], kick + 0xC4, 0x28000008, 0, 0x80)
 void Weapon_kick_queue_contact(u8 *kick) {
     /* PS1-layout: effect ID +0xC, side +0xE and positions +0x14/+0x2C, target positions +0x400/+0x418. */
     s32 target_id = *(s8 *)(kick + 0xC);
@@ -757,9 +757,9 @@ void Projectile_queue_homing_contact(u8 *projectile) {
 
     if (*(s8 *)(projectile + 0xC) != 0) { /* PS1-layout: variant byte. */
         /* PS1-layout: projectile kind +1, positions +0x14/+0x2C and hit result area +0xC4. */
-        func_8003430C(projectile + 0x14, radius, projectile + 0x2C, radius, 0x200, 0x6000, projectile[1], projectile + 0xC4, hit_value | 0x08000000, 0, 0x80);
+        Nearobj_append_pair(projectile + 0x14, radius, projectile + 0x2C, radius, 0x200, 0x6000, projectile[1], projectile + 0xC4, hit_value | 0x08000000, 0, 0x80);
     } else {
         /* PS1-layout: projectile kind +1, positions +0x14/+0x2C and hit result area +0xC4. */
-        func_8003430C(projectile + 0x14, radius, projectile + 0x2C, radius, 0x200, 0x4000, projectile[1], projectile + 0xC4, hit_value | 0x08000000, 0, 0x80);
+        Nearobj_append_pair(projectile + 0x14, radius, projectile + 0x2C, radius, 0x200, 0x4000, projectile[1], projectile + 0xC4, hit_value | 0x08000000, 0, 0x80);
     }
 }

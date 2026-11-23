@@ -26,7 +26,7 @@
 extern ReqRec D_800987B0[1]; /* addressed by lui/%lo, not $gp: `absolute_externs` in config/compilers.yaml (D1, user 2026-11-19) */
 
 /* Clears the three words of the 12-byte request record at D_800987B0 (the named field macros: one word store each on PS1; include/reqrec.h). */
-void func_80063BA8(void) {
+void Player_clear_request(void) {
     PS1_SET_BYTE_QUAD(D_800987B0[0].active, D_800987B0[0].flags, D_800987B0[0].phase, D_800987B0[0].f03, 0, 0, 0, 0);
     PS1_SET_BYTE_BYTE_HALF(D_800987B0[0].arg_a, D_800987B0[0].arg_b, D_800987B0[0].f06, 0, 0, 0);
     D_800987B0[0].value = 0;

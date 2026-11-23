@@ -170,7 +170,7 @@ FUNCTEST_DOUBLES = [
                     ("src/main/game_800203A8.c", "Tile_draw", "real"),
                     ("src/main/game_800203A8.c", "Tile_draw_subdivided", "real"), # Map_draw_queued_tiles's callee: src/pc/functest/Map_draw_queued_tiles.c logs its calls
                     ("src/main/game_800203A8.c", "Player_draw_prepare", "real"),
-                    ("src/main/game_800203A8.c", "func_8002786C", "real"),
+                    ("src/main/game_800203A8.c", "Player_draw_mesh_parts", "real"),
                     ("src/main/game_800203A8.c", "Actor_draw_pools_10C", "real"),
                     ("src/main/game_800203A8.c", "Actor_draw_pool_48", "real"),
                     ("src/main/game_800203A8.c", "Actor_draw_pool_50", "real"),
@@ -183,10 +183,10 @@ FUNCTEST_DOUBLES = [
                     # Game-frame sequence: same-object calls need real-forwarding doubles.
                     ("src/main/game_800155A4.c", "Stack_switch_scratchpad", "real"),
                     ("src/main/game_800155A4.c", "Actor_step_pool_C0", "real"),
-                    ("src/main/game_800155A4.c", "func_80017094", "real"),
-                    ("src/main/game_800155A4.c", "func_80016FD4", "real"),
+                    ("src/main/game_800155A4.c", "Actor_step_pool_40", "real"),
+                    ("src/main/game_800155A4.c", "Actor_step_pool_20", "real"),
                     ("src/main/game_800155A4.c", "Actor_step_pool_60", "real"),
-                    ("src/main/game_800155A4.c", "func_800172F4", "real"),
+                    ("src/main/game_800155A4.c", "Effect_step_stage_pool", "real"),
                     ("src/main/game_800155A4.c", "Actor_step_pool_E0", "real"),
                     ("src/main/game_800155A4.c", "Actor_step_pool_10", "real"),
                     ("src/main/game_800155A4.c", "Effect_step_main_pool", "real"),
@@ -219,7 +219,7 @@ FUNCTEST_DOUBLES = [
                     # the 3 x 3 split of the model-block renderers (Model_draw_entry_mode0's test observes its entry state in the test's two runs: wraps.c, ft_obs_pre_Model_split_quad)
                     ("src/main/game_800203A8.c", "Model_split_quad", "real"),
                     # the loader's chunk dispatcher Cd_state_read_chunks (src/pc/functest/Cd_state_read_chunks.c) records its four CD routines and func_8001B33C, all C in its own unit
-                    # (ft_hook_ldr, wraps.c; func_8001B33C's other caller, func_80016798, reaches the generic hook through the same double)
+                    # (ft_hook_ldr, wraps.c; func_8001B33C's other caller, Game_over_state, reaches the generic hook through the same double)
                     ("src/main/game_80017618.c", "Cd_pause_drive", "real"), ("src/main/game_80017618.c", "Cd_set_mode", "real"), ("src/main/game_80017618.c", "Cd_ring_read_start", "real"),
                     ("src/main/game_80017618.c", "Cd_request_finish", "real"), ("src/main/game_80017618.c", "func_8001B33C", "real"),
                     # Model_draw_block_mode1 (the model block), called by Scene_view_draw in its own unit (its test records the call: wraps.c, FTG_24E94)
@@ -266,7 +266,7 @@ FUNCTEST_DOUBLES = [
     ("src/main/game_80017618.c", "Cd_supervise", "real"),
     ("src/main/game_800203A8.c", "Debug_draw_text", "real"),
     ("src/main/game_800485E4.c", "Moji_run_windows", "real"),
-    ("src/main/game_80064060.c", "func_80064060", "real")]
+    ("src/main/game_80064060.c", "Screen_fx_step", "real")]
 # a double that forwards to the production function when no test sets a hook (src/pc/functest/wraps.c, func_8003AC24): the weakened symbol keeps its
 # body, which the copy also exports under this name (objcopy --add-symbol at the start of the function's own section, -ffunction-sections)
 FUNCTEST_REAL_ALIAS = {"func_8003AC24": "ft_real_func_8003AC24"}
@@ -314,19 +314,19 @@ FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickM
 # sends a call of each to __wrap_<name>, which calls the hook when a test sets it and else the production function (a cross-object call only: the callers are st05's object
 # and no main object defines them next to a caller)
 # The first three hand wrappers are gated on ft_st05_collision_wrap; the first also serves st1a's tone fixture.
-FUNCTEST_GEN_WRAPS = ["func_80033500", "Memory_range_zero", "func_8005D7C0", "Stage_trigger_test", "func_8001D854", "func_8001E3F0", "func_8004AC8C", "func_80042238", "func_80042314", "func_8001F1DC", "func_8001E6C0", "func_8001A008", "func_80030150", "func_8001DE84", "func_80063BA8",
+FUNCTEST_GEN_WRAPS = ["func_80033500", "Memory_range_zero", "func_8005D7C0", "Stage_trigger_test", "func_8001D854", "func_8001E3F0", "func_8004AC8C", "func_80042238", "func_80042314", "func_8001F1DC", "func_8001E6C0", "func_8001A008", "func_80030150", "func_8001DE84", "Player_clear_request",
                       "Cd_enqueue_2", "func_8001B314", "func_80053A08", "Moji_work_stop_all", "func_8001DA8C", "func_8001DCD0", "func_8001F158",
                       "psyq_rand", "func_800322A8", "func_80032304", "func_80032488", "func_80032538", "func_8003346C", "func_8004B414", "func_80048E6C",
-                      "func_800341BC", "func_8003430C", "func_80036478", "func_8002F9C4",
+                      "func_800341BC", "Nearobj_append_pair", "func_80036478", "func_8002F9C4",
                       # st1d Stg_actor_variant_init_alt's test (src/pc/functest/st1d_Stg_actor_variant_init_alt.c): the colour-table reset
                       "Actor_reset_13_joint_scales",
                       # st00 Stg_take_hit_stagger_or_defeat's test (src/pc/functest/st00_Stg_take_hit_stagger_or_defeat.c): the height probe
                       "func_80049448",
-                      # func_80016798's test (src/pc/functest/func_80016798.c)
+                      # Game_over_state's test (src/pc/functest/Game_over_state.c)
                       "func_80063EF0", "Cd_enqueue_6", "Cd_wait_idle", "func_80017C30",
                       # st05 Stg_step_intro_player_walk's test (src/pc/functest/st05_Stg_step_intro_player_walk.c): the chunk request
                       # Load_screen_end_step's test (src/pc/functest/Load_screen_end_step.c)
-                      "func_80012ECC",
+                      "Thread_exit",
                       # Light_fixed_models's test (src/pc/functest/Light_fixed_models.c): the three GTE set-up calls
                       "SetBackColor", "SetLightMatrix", "SetColorMatrix",
                       # Support_draw_frame's test (src/pc/functest/support_Support_draw_frame.c): the draw record function Support_draw_models (C) calls

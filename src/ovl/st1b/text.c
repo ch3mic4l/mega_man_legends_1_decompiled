@@ -381,9 +381,9 @@ void Flutter_setup_story_area_2(StgRec *entry) {
     if (entry->f04 == 0) {
         func_8001DF10(D_8010D948);
         if (Sce_flag_test(0x6F) == 0) {
-            func_8001E20C(0);
-            func_8001E20C(1);
-            func_8001E20C(2);
+            Scene_release_spawned_actor(0);
+            Scene_release_spawned_actor(1);
+            Scene_release_spawned_actor(2);
         }
         entry->f04++;
     }
@@ -994,14 +994,14 @@ void Flutter_cue_0E_place_scene_48_actors(StgRec *scene) {
     }
 }
 
-/* func_8001E6C0(0, 0, 0); func_8001F20C(D_8010DD68, D_8010DB10); then func_8001EAE8(D_8010DCF0 + i * 0x14) for i = 0 to 6. */
+/* func_8001E6C0(0, 0, 0); Scene_start_script(D_8010DD68, D_8010DB10); then func_8001EAE8(D_8010DCF0 + i * 0x14) for i = 0 to 6. */
 void func_80101C00(StgRec *linked_objarg0) {
     u8 *table_entry;
     s32 entry_index;
 
     func_8001E6C0(0, 0, 0);
     entry_index = 0;
-    func_8001F20C(D_8010DD68, D_8010DB10);
+    Scene_start_script(D_8010DD68, D_8010DB10);
     table_entry = D_8010DCF0;
     do {
         func_8001EAE8(table_entry);
@@ -1254,10 +1254,10 @@ void Flutter_begin_ending_departure(StgRec *unused) {
     u8 *table_entry;
     u16 *counter;
 
-    func_8001E068();
+    Scene_release_spawned_actors();
     func_8001E6C0(0, 0, 0);
     entry_index = 0;
-    func_8001F20C(D_8010DF28, D_8010DDC8);
+    Scene_start_script(D_8010DF28, D_8010DDC8);
     table_entry = D_8010DEB0;
     do {
         func_8001EAE8(table_entry);
@@ -1265,7 +1265,7 @@ void Flutter_begin_ending_departure(StgRec *unused) {
         table_entry += 0x14;
     } while (entry_index < 6);
     counter = D_800C1B28;
-    if ((*counter & 0xFFFF) != 0xFFFF) {
+    if (*counter != 0xFFFF) {
         *counter += 1;
     }
     D_800C1B24 = D_800C1B1C;

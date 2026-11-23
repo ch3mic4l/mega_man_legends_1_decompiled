@@ -16,7 +16,7 @@ Most of main is still asm (`INCLUDE_ASM` is empty under VERSION_PC), so `libgame
   * the host libc's exported names (libc.so.6, libm.so.6: what a `memcpy` or `__stack_chk_fail` reference resolves to).
 It walks the relocation graph of `libgame.a` at section level (each function and datum has its own section, `-ffunction-sections
 -fdata-sections`, and the link runs `--gc-sections`) from the roots: every C game function of main (the R4 table makes them all
-reachable), the entry (`main_TEXT_START`, the alias of `func_80011C90`) and any `--root`. Each undefined symbol of a reached section
+reachable), the entry (`main_TEXT_START`, the alias of `Game_run_frame_loop`) and any `--root`. Each undefined symbol of a reached section
 is classified:
   runtime    defined by `libpcrt.a` (the runtime, the HLE)
   data       a main data symbol: `syms.ld` places it in ps1ram
@@ -231,7 +231,7 @@ OVL_NAME = re.compile(r"^(st[0-9a-f]{2}|shl_[0-9a-f]{2}|support)__(.+)$")
 
 def main_symbols(elf_path):
     """({function name: (addr, size)} of the ELF's function symbols (as `redux_fncov.elf_functions`), {symbol name: address} of every
-    symbol (the marker `main_TEXT_START` is a NOTYPE alias of `func_80011C90`))."""
+    symbol (the marker `main_TEXT_START` is a NOTYPE alias of `Game_run_frame_loop`))."""
     funcs = {n: (a, s) for n, a, s in redux_fncov.elf_functions(elf_path)}
     addrs = {}
     for name, value, _bind, _typ, _shndx in gen_syms.symbols(gen_syms.open_elf(elf_path)):
