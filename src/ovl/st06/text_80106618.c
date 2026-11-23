@@ -305,7 +305,7 @@ void Stg_city_hall_step_scene(StgRec *scene) {
         break;
     case 5:
         if (D_800C356C == 0) {
-            lead_actor = (StgRec *)func_80031418();
+            lead_actor = (StgRec *)Pool_take_class20_actor();
             if (lead_actor != NULL) {
                 lead_actor->f00 = 1;
                 lead_actor->f02 = 5;

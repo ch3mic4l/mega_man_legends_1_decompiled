@@ -567,8 +567,8 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", Stg_watch_update);
 
 /* MATCHING; its PC behaviour is checked by the native test src/pc/functest/st00_Stg_watch_spawn_list.c (pc_functest). */
 extern u8 D_801224EC[];
-u8 *func_80031418(void);
-u8 *func_80031498(void);
+u8 *Pool_take_class20_actor(void);
+u8 *Pool_take_class40_actor(void);
 u8 *func_80031518(void);
 u8 *Pool_take_classE0_object(void);
 
@@ -648,7 +648,7 @@ PS1_LAYOUT(StgSpawnHdr, 12);
     pair += 2
 
 /* Spawns the objects of the stage's list at the start of a stage: for each entry (up to the one whose first byte is -1) whose flag (+0x14) is clear and
- * whose class has a free record in its pool (func_80031418, 98, 18 or 34 for the classes 0x20, 0x40, 0x60, 0xE0), the record gets the entry's bytes
+ * whose class has a free record in its pool (Pool_take_class20_actor, 98, 18 or 34 for the classes 0x20, 0x40, 0x60, 0xE0), the record gets the entry's bytes
  * 0, 2 and 3 (classes 0x20 and 0x40: also 4 and 5), the word +8 into +0xC, the position (16.16 in +0x1C/+0x20/+0x24 and +0x34/+0x38/+0x3C, and the two words
  * at +0xC and +0x10 as they are in +0x14/+0x18 and +0x2C/+0x30; the class 0xE0: the two words in +0x38/+0x3C and the halfwords in +0x1C/+0x1E/+0x20)
  * and, for the classes 0x20, 0x40, 0x60, the halfwords +0x54, +0x58, +0x5C and +0x60 cleared and +0x56 and +0x5E = (entry byte 7) << 4. The pair
@@ -668,7 +668,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
             if (Sce_flag_test(e->flag) == 0) {
                 switch (e->cls) {
                 case 0x20: {
-                    u8 *o = func_80031418();
+                    u8 *o = Pool_take_class20_actor();
                     if (o != 0) {
                         u32 code;
                         s32 t;
@@ -681,7 +681,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
                     break;
                 }
                 case 0x40: {
-                    u8 *o = func_80031498();
+                    u8 *o = Pool_take_class40_actor();
                     if (o != 0) {
                         u32 code;
                         s32 t;

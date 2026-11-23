@@ -64,8 +64,8 @@ extern s8 D_8012E45D;
 void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
 void func_801013E0(StgHdlRec *arg0);
 void func_801016E8(TitleCtl *arg0);
-u8 *func_80031418(void);
-u8 *func_80031498(void);
+u8 *Pool_take_class20_actor(void);
+u8 *Pool_take_class40_actor(void);
 void func_80030150(s32 *, s16 *);
 void St05_spawn_tron_talk_point_and_paprika(void);
 extern u8 D_800A395A;
@@ -638,7 +638,7 @@ void St05_step_tron_paprika_area(TitleCtl *ctl) {
 extern s32 D_80130A2C, D_80130A34;
 extern s16 D_80130A3C[];
 void St05_spawn_uptown_kind_32_pair(void);
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 
 /* Advances the Uptown attack scene as its event flags arrive, applies the completion flags and
  * marks the controller finished. The explicit comparison tree preserves the linked dispatch. */
@@ -1140,7 +1140,7 @@ void St05_spawn_uptown_kind_32_pair(void) {
     u8 *actor;
 
     do {
-        actor = func_80031418();
+        actor = Pool_take_class20_actor();
         if (actor != 0) {
             /* PS1-layout: actor header bytes at +0, +2, +3, +4 and +0xC. */
             actor[0] = 1;

@@ -95,7 +95,7 @@ take `&((St14BossRec *)rec)->work` at the access. `St14_boss_apply_hits` was mea
 [the typed record trials](hard-m7-typefields2.md) and remains FUNCTIONAL in this pass.
 
 The scratchpad +0x5C table `D_80114634[0x17]` selects the boss through `D_801144F0[0]` and `func_8010E9DC`.
-The main dispatcher `Actor_step_pool_40` and the allocator `func_80031498` both use 0x5A4-byte `D_800C3580` slots.
+The main dispatcher `Actor_step_pool_40` and the allocator `Pool_take_class40_actor` both use 0x5A4-byte `D_800C3580` slots.
 The gate word at +0x574 fits within the boss type's 0x578-byte extent.
 
 ## st0b kind 0x1D
@@ -149,7 +149,7 @@ kind), `MATRIX` padding (refused), or one function that uses both widths at one 
 Rechecked in m7-rectype1fix (review P2-3) against each row's BASE body as well as its hard class: +0x15C..+0x15F is the head's
 f15C/f15E pair (not a kind field), a byte-offset access through a `u8 *` that is not the record (the scene record's +9 / +0x10 in
 st17 and st19) is another record's layout, and a body comment naming another refused form (st06 `Stg_linked_slot_create`: the
-narrow copies of its word parameters across `func_80031418`, refused 11-04) is another blocker.
+narrow copies of its word parameters across `Pool_take_class20_actor`, refused 11-04) is another blocker.
 
 | rows (tiers A-C, 99 rows, 60,012 B) | rows | bytes |
 |---|---:|---:|

@@ -2302,9 +2302,9 @@ _Static_assert(FT_SAME_TYPE(st05__St05_select_actor_exit_direction, St05_select_
 
 /* st08 hit handler: preserve the real signatures and forward when inactive. */
 FtGenHook *ft_hook_st08_hit;
-u8 *__real_func_80031418(void);
-u8 *__wrap_func_80031418(void) {
-    return ft_hook_st08_hit ? (u8 *)(intptr_t)ft_hook_st08_hit(FTG_ST08_31418, 0, 0, 0) : __real_func_80031418();
+u8 *__real_Pool_take_class20_actor(void);
+u8 *__wrap_Pool_take_class20_actor(void) {
+    return ft_hook_st08_hit ? (u8 *)(intptr_t)ft_hook_st08_hit(FTG_ST08_31418, 0, 0, 0) : __real_Pool_take_class20_actor();
 }
 void __real_st08__Stg_fx_matrix_build(StgFx *, s16);
 void st08__Stg_fx_matrix_build(StgFx *rec, s16 scale) {

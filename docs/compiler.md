@@ -235,7 +235,7 @@ main, unsigned char) and vary one axis.
     "32 provisional, 0 for the Z blocks" and not a settled map; the exact cut positions of the tails; `Island_map_reset`
     (`$gp` and absolute word in one function) and the `func_8005C2xx` setters are not explained by a flag.
 
-- *D1 amendment, 2026-10-11: `src/main/pool_alloc.c` (the four pool allocators `func_80031418`, `func_80031498`, `func_80031518`
+- *D1 amendment, 2026-10-11: `src/main/pool_alloc.c` (the four pool allocators `Pool_take_class20_actor`, `Pool_take_class40_actor`, `func_80031518`
   and `Pool_take_child_effect_slot`, 0x80031418..0x80031618) is compiled at `-G0`, the rest of main stays `-G32` (provisional).* Approved by the
   user (the decision gate put to them after m7-userpath23), adopted in m7-userpath24. Evidence, measured on the binary and the C:
   - Each allocator reaches its in-use word (`D_800987E8`, `D_80098B20`, `D_800987CC`, `D_800989F0`) by `lui`/`lw` for the test

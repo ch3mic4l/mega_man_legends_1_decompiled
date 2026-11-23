@@ -1,5 +1,5 @@
 /* Equivalence test of the FUNCTIONAL `Scene_alloc_actor_for_slot` (src/main/game_8001DDE4.c): allocates an actor of class c from its pool and fills it from the spawn extra block d.
- * Classes 0x20 (its allocator func_80031418 is the real C function: pool D_8009F108, in-use word D_800987E8 = 0, so slot 0 at 0x9F108 comes back) and 0xE0
+ * Classes 0x20 (its allocator Pool_take_class20_actor is the real C function: pool D_8009F108, in-use word D_800987E8 = 0, so slot 0 at 0x9F108 comes back) and 0xE0
  * (run_e0), the full pools and the classes without one (run_none; m7-swfix25, for the per-class form).
  * The expectation comes from the original asm (Scene_alloc_actor_for_slot.s of the matching build's split), by construction, act the slot, d the block:
  *

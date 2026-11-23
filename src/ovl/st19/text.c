@@ -2703,7 +2703,7 @@ void St19_step_actor_with_eight_brightness_updates(ObjHdr *h) {
 }
 
 void func_80032304(u8 *, s32, s32);
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 extern u8 D_80117ACC[];
 
@@ -2711,7 +2711,7 @@ extern u8 D_80117ACC[];
  * f64, f70, f74 and f78 (= D_80117ACC), calls func_80036478(rec + 0x334, 0, -0x60), copies bytes
  * 0xA, 8 (<< 6, to f6E, fB0 and fB2) and 0xB (<< 4, to f354.z and f354.w) of the descriptor
  * D_80098844[f02], sets f08 = 1, f09 = 0, f15E = 0, pad = 0x4210 in f180[0..7], fAC = fAD = 3,
- * calls func_80032304 and func_8003346C, fills a record from func_80031418() when non-NULL
+ * calls func_80032304 and func_8003346C, fills a record from Pool_take_class20_actor() when non-NULL
  * (position from f180[0], f56 copied, f0C of this record = its f01, read even when NULL), sets the
  * sub fields at +0x2E8 and calls Hud_row_take(rec, 0, 0, 0x60, 0x2C786060). */
 #ifdef NON_MATCHING
@@ -2756,7 +2756,7 @@ void St19_init_eight_point_actor(u8 *h) {
     r->fAD = 3;
     func_80032304((u8 *)r, (u8)r->fAC, 0);
     func_8003346C((u8 *)r);
-    child = (StgRec *)func_80031418();
+    child = (StgRec *)Pool_take_class20_actor();
     if (child != NULL) {
         child->f00 = 1;
         child->f02 = 0x40;

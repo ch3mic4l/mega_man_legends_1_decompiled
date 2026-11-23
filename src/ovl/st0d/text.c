@@ -1149,7 +1149,7 @@ void St0d_set_preview_player_pose(void) {
     D_800B526D = player_flags | 0x10;
 }
 
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 extern s32 D_800BC740;
 extern s32 D_800BC744;
 extern s32 D_800BC748;
@@ -1171,7 +1171,7 @@ void St0d_animation_preview_setup(StgRec *ctl) {
         break;
     case 1:
         if (D_80098A72 == 0) {
-            preview = func_80031418();
+            preview = Pool_take_class20_actor();
             if (preview != NULL) {
                 /* PS1-layout: in-use flag at +0 and actor kind at +2. */
                 preview[0] = 1;

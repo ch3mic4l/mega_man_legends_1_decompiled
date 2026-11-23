@@ -792,14 +792,14 @@ void Stg_actor_with_children_frame(ObjHdr *h) {
     *(u32 *)(grp + 0x14) = 0; /* PS1-layout */
 }
 
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 extern u8 D_8011C9A0[];
 extern u8 D_8011DF24[];
 
 /* Sets up an actor of this stage (`actor` is its record; the set-up half of the per-frame steps above, caller not traced; `group` = the group at +0x328). Unless flag
  * 0x40 of the byte +0xF is set it first takes four child records (func_80031618) into the slots group + 0x50 (+0x378..+0x384), each marked 9 with the bytes +2 / +3
  * set to 0xF / 1 and +0xC to the high nibble of the actor's byte +3; if one cannot be had it gives back the ones taken (func_80031988) and leaves. It reads
- * the bytes +0xD / +0xE from the records in the slots at group + 0x58 / group + 0x5C, takes one more record (func_80031418) into group + 0x4C (+0x374) and fills it from
+ * the bytes +0xD / +0xE from the records in the slots at group + 0x58 / group + 0x5C, takes one more record (Pool_take_class20_actor) into group + 0x4C (+0x374) and fills it from
  * the table row `kind_row` = D_8011C9A0[byte +0xC * 0x14] (byte and word copies, the position halfwords widened to words at +0x1C..+0x3C, the clears at +0x54..+0x60);
  * a failed take gives everything back here too. Then it clears the motion words and the group's words, sets the hit points f6E / fB0 / fB2 from byte +8 of
  * the per-kind record D_80098844[byte +2] shifted left 4, the height from the ground (func_80048E6C), f08 = 1, f09 = 2 with flag 0x40 else 0, and the colour
@@ -839,7 +839,7 @@ void Stg_init_actor_with_children(StgRec *actor) {
         } while (slot < 4);
         actor->f0D = PS1_P(u8, *(u32 *)(group + 0x58))[1]; /* PS1-layout */
         actor->f0E = PS1_P(u8, *(u32 *)(group + 0x5C))[1]; /* PS1-layout */
-        extra = func_80031418();
+        extra = Pool_take_class20_actor();
         *(u32 *)(group + 0x4C) = PS1_A(extra); /* PS1-layout */
         if (extra != NULL) {
             kind_row = D_8011C9A0 + actor->f0C * 0x14;

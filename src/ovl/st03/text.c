@@ -445,14 +445,14 @@ void Stg_check_forest_scene_trigger(TitleCtl *controller) {
     }
 }
 
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 
-/* When f04 is 0: obj = func_80031418(); when non-NULL, bytes 0, 2 and 4 of it = 1, 9 and 2. Then f04 = 0xFF. */
+/* When f04 is 0: obj = Pool_take_class20_actor(); when non-NULL, bytes 0, 2 and 4 of it = 1, 9 and 2. Then f04 = 0xFF. */
 void func_80101064(TitleCtl *h) {
     u8 *obj;
 
     if (((StgRec *)h)->f04 == 0) {
-        obj = func_80031418();
+        obj = Pool_take_class20_actor();
         if (obj != NULL) {
             obj[0] = 1; /* PS1-layout */
             obj[2] = 9; /* PS1-layout */
@@ -1986,7 +1986,7 @@ void Stg_setup_forest_turn_scene(StgRec *rec) {
     StgRec *actor;
 
     if (func_80042238((u8 *)player) != 0) {
-        actor = (StgRec *)func_80031418();
+        actor = (StgRec *)Pool_take_class20_actor();
         if (actor != NULL) {
             actor->f00 = 1;
             actor->f02 = 0x24;
