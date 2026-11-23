@@ -904,11 +904,11 @@ void func_8012AB24(StgRec *record) {
                 func_80037738(Map_cell_tile((s16 *)&record->f38) | 0xF0000, 0x2710);
             } else if (record->f03 == 1) {
                 func_80037738(Map_cell_tile((s16 *)&record->f38) | 0xF0000, 0x2710);
-                func_8001DA8C(0x671);
+                Sce_flag_set(0x671);
             } else if (record->f03 == 2) {
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
                 func_80037738(Map_cell_tile(D_80137820 + (s8)record->f0E * 4) | 0xF0000, 0x2710);
-                func_8001DA8C(0x672);
+                Sce_flag_set(0x672);
             }
             St05_finish_scene_from_flags();
             STG_SET_HALF_PAIR_WORD(record->f44, record->f46, PS1_A(fx));
@@ -967,9 +967,9 @@ void func_8012AB24(StgRec *record) {
         if (!(D_80098A58 & 0x08000000)) {
             kind = record->f03;
             if (kind == 1) {
-                func_8001DA8C(0x671);
+                Sce_flag_set(0x671);
             } else if (record->f03 == 2) {
-                func_8001DA8C(0x672);
+                Sce_flag_set(0x672);
             }
             St05_finish_scene_from_flags();
             record->f09 = record->f09 + 1;
@@ -1016,7 +1016,7 @@ s32 St05_finish_scene_from_flags(void) {
         } else {
             Scene_add_fade_step(4);
         }
-        func_8001DA8C(0x205);
+        Sce_flag_set(0x205);
         Sce_flag_select_in_group(0x2E6);
     } else {
         Scene_add_fade_step(8);
@@ -1024,7 +1024,7 @@ s32 St05_finish_scene_from_flags(void) {
     }
     func_8001DCD0(0x7E0);
     func_8001DCD0(0x236);
-    func_8001DA8C(0x206);
+    Sce_flag_set(0x206);
     D_800C1B88 = 1;
     return 1;
 }

@@ -33,7 +33,7 @@ void func_8005C224(s32 value);
  * message 0x73; then f09 = 0xFF, f0E = 8, f0D = 1 regardless. Case 8 - choice 0 message 0x62, 1
  * message 0x63 (both f09 = 0xFF), 2 as case 0 choice 2. Case 9 - a nonzero choice gives message
  * 0x6A and f09 = 0xFF; else 0x68 and f09 = 0xFF when func_8004327C(-0x5DC) is -1, else message
- * 0x69, Game_zenny_add(-0x5DC, 0, 1), func_8001DA8C(0x233) and f09 = 0xFF. Case 10 - choice 0 as
+ * 0x69, Game_zenny_add(-0x5DC, 0, 1), Sce_flag_set(0x233) and f09 = 0xFF. Case 10 - choice 0 as
  * case 0 choice 0, choice 1 message 0x57 and f09 = 0xFF. Case 0xFF -
  * Camera_move_end_scene_restore(), f0E = 1, f0D = 1, f08 += 1. */
 /* Handle contribution choices, payment amounts and dialogue exit.
@@ -236,7 +236,7 @@ void Stg_city_hall_step_contribution_dialogue(StgRec *actor) {
                 actor->f0E = 8;
                 actor->f0D = 1;
                 Game_zenny_add(-0x5DC, 0, 1);
-                func_8001DA8C(0x233);
+                Sce_flag_set(0x233);
                 actor->f09 = 0xFF;
             }
         }
@@ -312,7 +312,7 @@ void func_8010EA84(StgRec *r) {
 
 s32 Stage_choice_get_for_stage(s32 arg0, s32 arg1);
 
-/* Returns 1 when any of six checks fails, else 0. Each check that fails calls func_8001DA8C with its id: Stage_choice_get_for_stage(6, 0x205)
+/* Returns 1 when any of six checks fails, else 0. Each check that fails calls Sce_flag_set with its id: Stage_choice_get_for_stage(6, 0x205)
  * != 3 and D_800C1B38[0] != 0x1F4 (0x23D); Stage_choice_get_for_stage(6, 0xFC) != 3 and D_800C1B3C[0] != 0xC8 (0x23E);
  * Stage_choice_get_for_stage(6, 0x120) != 3 and D_800C1B40[0] != 0xFA (0x23F); Stage_choice_get_for_stage(5, 0x26) != 3 and D_800C1B44[0] != 0xC8
  * (0x240); D_800C1B4C[0] != D_800C1B77 * 0xB4 (0x241); D_800C1B48[0] != D_800C1B76 * 0x96 (0x242). */
@@ -324,32 +324,32 @@ s32 Stg_city_hall_flag_contribution_options(void) {
     if (Stage_choice_get_for_stage(6, 0x205) != 3) {
         if (D_800C1B38[0] != 0x1F4) {
             has_option = 1;
-            func_8001DA8C(0x23DU);
+            Sce_flag_set(0x23DU);
         }
     }
     if (Stage_choice_get_for_stage(6, 0xFC) != 3) {
         if (D_800C1B3C[0] != 0xC8) {
             has_option = 1;
-            func_8001DA8C(0x23EU);
+            Sce_flag_set(0x23EU);
         }
     }
     if (Stage_choice_get_for_stage(6, 0x120) != 3) {
         if (D_800C1B40[0] != 0xFA) {
             has_option = 1;
-            func_8001DA8C(0x23FU);
+            Sce_flag_set(0x23FU);
         }
     }
     if ((Stage_choice_get_for_stage(5, 0x26) != 3) && (D_800C1B44[0] != 0xC8)) {
         has_option = 1;
-        func_8001DA8C(0x240U);
+        Sce_flag_set(0x240U);
     }
     if (D_800C1B4C[0] != (D_800C1B77 * 0xB4)) {
         has_option = 1;
-        func_8001DA8C(0x241U);
+        Sce_flag_set(0x241U);
     }
     if (D_800C1B48[0] != (D_800C1B76 * 0x96)) {
         has_option = 1;
-        func_8001DA8C(0x242U);
+        Sce_flag_set(0x242U);
     }
     return has_option;
 }

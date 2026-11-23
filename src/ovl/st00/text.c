@@ -116,7 +116,7 @@ void func_80031824(u8 *arg0);
 extern s8 D_800C1B61[], D_800C356D[], Game_stage[];
 extern u32 D_8009888C;
 extern u32 D_8011A6F0[], D_8011AB3C[], D_8011AC40[], D_8011AC54[], D_8011ADE4[], D_8011AD1C[], D_8011A0FC[];
-void func_8001DA8C(u32);
+void Sce_flag_set(u32);
 void func_80022FD4(u32 *);
 void func_8002EA50(u8 *, s32);
 void func_800371A0(u8 *, u8 *);
@@ -194,7 +194,7 @@ void Stg_entry_setup(void) {
         D_8009888C = 1u << 31; /* bit 31 (not an address) */
         PS1_SET_BYTE_QUAD(pl->kind, pl->f09, pl->f0A, pl->f0B, 0, 0, 0, 0);
         pl->f00 &= 0xFC;
-        func_8001DA8C(0x604);
+        Sce_flag_set(0x604);
         break;
     case 1:
         pl->f44E = 1;
@@ -207,7 +207,7 @@ void Stg_entry_setup(void) {
     case 4:
         PS1_SET_BYTE_QUAD(pl->kind, pl->f09, pl->f0A, pl->f0B, 0, 0, 0, 0);
         pl->f00 &= 0xFC;
-        func_8001DA8C(0x605);
+        Sce_flag_set(0x605);
         break;
     default:
         break;

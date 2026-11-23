@@ -93,7 +93,7 @@ void MainGate_step_flag_35_or_bounds_trigger(StgFx *trigger) {
         if (Stg_player_in_box((StgRec *)trigger, &player_bounds) == 0) {
             return;
         }
-        func_8001DA8C(0x604);
+        Sce_flag_set(0x604);
     }
     D_800C1C8A[0] |= 1;
     ((StgRec *)trigger)->f08 = 1;
@@ -126,7 +126,7 @@ void MainGate_show_message_1B_in_bounds(StgFx *trigger) {
     case 2:
         func_80053A08(0, 0x1B);
         D_800B526D[0] |= 0x40;
-        func_8001DA8C(0x6D);
+        Sce_flag_set(0x6D);
         ((StgRec *)trigger)->f09 += 1;
         return;
     case 3:

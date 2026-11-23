@@ -322,7 +322,7 @@ void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_80116594[];
 void func_8011422C(ObjHdr *arg0);
 void func_8001D854(u8);
-void func_8001DA8C(u32 n);
+void Sce_flag_set(u32 n);
 
 void func_80017C30(u32);
 void func_800319F4(u8 *);
@@ -337,7 +337,7 @@ extern s8 D_800C356D[];
 extern u8 D_800C3570[];
 extern u8 D_800C3571[];
 
-/* Scripted step, state in f08. 0: f1C = 0, advances. 1: when the player's pos.x is below -0x900: func_80042208 nonzero sets mask 0x40 in the player's fBD, calls func_8001D854 (0x10) and func_8001DA8C (0x26) and advances; zero releases the record (func_800319F4). 2: when Sce_flag_test (0x604) is nonzero: sets mask 0x40 in fBD, Moji_work_stop_all (), advances. 3: func_80017C30 (0xE), func_8001D854 (0x10), advances and falls through to run 4 in the same pass. 4: every fifth count of f1C (0, 5, ...) func_8001A008 (0xA1, 0, 0); f1C counts up and at 0x2E advances. 5: when D_80098A72 and D_80098788 are both 0: func_8001DA8C (0x10) and the record is released. */
+/* Scripted step, state in f08. 0: f1C = 0, advances. 1: when the player's pos.x is below -0x900: func_80042208 nonzero sets mask 0x40 in the player's fBD, calls func_8001D854 (0x10) and Sce_flag_set (0x26) and advances; zero releases the record (func_800319F4). 2: when Sce_flag_test (0x604) is nonzero: sets mask 0x40 in fBD, Moji_work_stop_all (), advances. 3: func_80017C30 (0xE), func_8001D854 (0x10), advances and falls through to run 4 in the same pass. 4: every fifth count of f1C (0, 5, ...) func_8001A008 (0xA1, 0, 0); f1C counts up and at 0x2E advances. 5: when D_80098A72 and D_80098788 are both 0: Sce_flag_set (0x10) and the record is released. */
 void Stg_step_woods_boss_exit_cue(StgFx *fx) {
     StgRec *rec = (StgRec *)fx;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -352,7 +352,7 @@ void Stg_step_woods_boss_exit_cue(StgFx *fx) {
             if (func_80042208() != 0) {
                 pl->fBD |= 0x40;
                 func_8001D854(0x10);
-                func_8001DA8C(0x26);
+                Sce_flag_set(0x26);
                 rec->f08++;
                 return;
             }
@@ -382,7 +382,7 @@ void Stg_step_woods_boss_exit_cue(StgFx *fx) {
         return;
     case 5:
         if (D_80098A72 == 0 && D_80098788 == 0) {
-            func_8001DA8C(0x10);
+            Sce_flag_set(0x10);
             func_800319F4((u8 *)rec);
         }
         return;

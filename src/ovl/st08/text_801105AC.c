@@ -417,7 +417,7 @@ void Stg_step_timed_trial(StgRec *trial) {
                     if (*round_ptr == 3) {
                         func_8005C218(0x5C);
                         func_80053A08(0, 0x12);
-                        func_8001DA8C(0x315);
+                        Sce_flag_set(0x315);
                     } else {
                         St08_set_trial_message_value(trial);
                         func_80053A08(0, 0x11);

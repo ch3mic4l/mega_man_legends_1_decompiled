@@ -11,7 +11,7 @@ s32 Stage_main_step(void);
 s32 Stage_enter_selected_area(void);
 
 /* Sets scene flag n (and the flags that follow from it). */
-void func_8001DA8C(u32 n);
+void Sce_flag_set(u32 n);
 
 /* Starts scene arg0 (the record at D_800C4C48; only its low byte is stored, so the callers pass it unnarrowed, as the original does). */
 void Scene_start_transition(s32 arg0);
@@ -19,7 +19,7 @@ void Scene_start_transition(s32 arg0);
 /* Scene flag n (a bit of the table at Sce_flag); nonzero when set. */
 s32 Sce_flag_test(u32 n);
 
-/* Clears scene flag n (for the flags 0x500..0x51F also removes its entry from the two lists D_800B5604 / D_800B5600). The reverse of func_8001DA8C. */
+/* Clears scene flag n (for the flags 0x500..0x51F also removes its entry from the two lists D_800B5604 / D_800B5600). The reverse of Sce_flag_set. */
 void func_8001DCD0(u32 n);
 
 /* Applies the pairs of bytes of the table a, the flag parameters taken from the matching entries of the table b, up to the first zero byte of a. */

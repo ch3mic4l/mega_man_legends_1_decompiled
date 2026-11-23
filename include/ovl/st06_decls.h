@@ -383,7 +383,7 @@ void func_8001D854(u8);
 s32 func_8001D878(void);
 void Game_advance_pending_chapter(void);
 s32 Sce_flag_test(u32 arg0);
-void func_8001DA8C(u32);
+void Sce_flag_set(u32);
 void func_8001DCD0(u32);
 s32 Scene_check_skip_request(void);
 void Sce_flag_select_in_group(u32 arg0);

@@ -676,7 +676,7 @@ that an input has executed that command.
 The writer search covered main and st18 (workshop), st1b (Flutter), st16
 (stage 22), their flag arguments and data tables, and their packaged messages.
 There is no fixed C setter of `604`, `649` or `21` in those overlays. Main's
-`func_8001DA8C(n)` writes the requested flag; its item dependants do not supply
+`Sce_flag_set(n)` writes the requested flag; its item dependants do not supply
 these three. `Moji_cmd_9A_sce_flag_set` forwards the following little-endian
 halfword to it. Save loading can restore flags, but is not an earned event.
 `D_80113E5C = {649,604}` in st1b is a **reader** table, not a setter.

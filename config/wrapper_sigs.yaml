@@ -28,6 +28,6 @@ callees:
   "st06/text:Stg_fx_spawn_kind5_at_pos": {ret: void, args: ["void *"], source: "asm of st06/text: reads a0 only (same body as st19's)"}
   "support/text:Support_draw_weapon_list": {ret: void, args: [], source: "asm of support/text: reads no argument register (works on D_ globals), no deliberate v0"}
   # callees of wrappers that load a constant argument in the jal's delay slot and/or return 0
-  func_8001DA8C: {ret: void, args: ["s32"], source: "asm of game_80017618: reads a0 only (a bit number into the Sce_flag byte array, set), no deliberate v0 (its callers' wrappers return 0 themselves)"}
+  Sce_flag_set: {ret: void, args: ["s32"], source: "asm of game_80017618: reads a0 only (a bit number into the Sce_flag byte array, set), no deliberate v0 (its callers' wrappers return 0 themselves)"}
   "st1a/text:St1a_draw_screen_flash": {ret: void, args: ["s32", "s32"], source: "asm of st1a/text: reads a1 only (a table index, scaled by 7; a0 is never read, so its type is a placeholder), no deliberate v0"}
   "st1a/text:MainGate_draw_screen_fade": {ret: s32, args: ["s32"], source: "asm of st1a/text: reads a0 only (a small selector, stored into the primitive); returns s2, a 0/1 flag set on the paths where the counter D_80139734 passes 0x18, which its callers func_80105818, MainGate_cue_10_set_actor_flags_and_fade and MainGate_cue_11_run_screen_fade test before advancing their state"}

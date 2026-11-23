@@ -694,7 +694,7 @@ void Scene_step_flutter_takeoff(u8 *rec) {
             ((PL_WORK *)D_800B51B0)->f00 |= 1;
             func_80042314(D_800B51B0);
             Sce_flag_select_in_group(0x2EB);
-            func_8001DA8C(0x55);
+            Sce_flag_set(0x55);
             Game_advance_pending_chapter();
         }
         break;

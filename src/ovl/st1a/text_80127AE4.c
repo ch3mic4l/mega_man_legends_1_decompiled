@@ -36,7 +36,7 @@ u32 *Effect_take_sprite_primitive(void);
  * falls into case 9: D_800C0F96[0] = pl->f124; when the s16 pl->pos.z >= 0x301: D_800C0F96[0] = 0,
  * f09++. Case 10: D_800C0F96[0] = 0; f0F++; when (s8)f0F == 0xF: f0E = 0x20,
  * func_8003AC9C(Map_cell_tile(D_801336A8), 0x60400), the same with D_801336A8 + 8 and 0x60500,
- * f09++. Case 11: when D_80098788 == 0: func_8001DA8C(0x57), f09 = 0xFF. */
+ * f09++. Case 11: when D_80098788 == 0: Sce_flag_set(0x57), f09 = 0xFF. */
 /* Wait for the first Main Gate entry and take control of the player.
  * Open the gate, turn the player and walk them through before closing it.
  * Set the story flag after the entrance sequence finishes. */
@@ -159,7 +159,7 @@ void Stg_step_maingate_intro(StgFx *entry_effect) {
         return;
     case 11:
         if (D_80098788 == 0) {
-            func_8001DA8C(0x57U);
+            Sce_flag_set(0x57U);
             scene->f09 = 0xFF;
             return;
         }

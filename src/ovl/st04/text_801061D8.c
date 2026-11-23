@@ -90,7 +90,7 @@ void St04_spawn_actor_list_1B_AE5C_2(StgRec *arg0);
 void St04_spawn_actor_list_12_AE5C_3(StgRec *arg0);
 void func_801014A4(StgRec *arg0);
 void func_801014E8(StgRec *arg0);
-void func_8001DA8C(u32 n);
+void Sce_flag_set(u32 n);
 void func_8010207C(s8 arg0);
 void St04_spawn_area_list_1D_and_run_slot_3(StgRec *arg0);
 void func_80101588(StgRec *arg0);
@@ -244,8 +244,8 @@ void Stg_step_north_gate_camera(StgRec *actor) {
     s32 shared_frame[4];
 
     if (actor->f08 >= 0x15U && Scene_check_skip_request() != 0) {
-        func_8001DA8C(0x618U);
-        func_8001DA8C(0x20U);
+        Sce_flag_set(0x618U);
+        Sce_flag_set(0x20U);
         func_80053AA4(0);
         actor->f08 = 0x1D;
     }
@@ -286,7 +286,7 @@ void Stg_step_north_gate_camera(StgRec *actor) {
         break;
     case 22:
         if (D_800987B0[0] == 0) {
-            func_8001DA8C(0x611U);
+            Sce_flag_set(0x611U);
             actor->f08 = actor->f08 + 1;
         }
         break;
@@ -311,7 +311,7 @@ void Stg_step_north_gate_camera(StgRec *actor) {
             actor->f44 = 0x140;
             actor->state = 0x14;
             actor->f08 = actor->f08 + 1;
-            func_8001DA8C(0x20U);
+            Sce_flag_set(0x20U);
         }
         break;
     case 26:
@@ -1119,7 +1119,7 @@ void Stg_step_north_gate_tutorial_actor(StgRec *obj) {
         break;
     case 21:
         if (D_800987B0[0] == 0) {
-            func_8001DA8C(0x612U);
+            Sce_flag_set(0x612U);
             obj->f08 = obj->f08 + 1;
         }
         break;
@@ -1133,7 +1133,7 @@ void Stg_step_north_gate_tutorial_actor(StgRec *obj) {
         break;
     case 23:
         if (D_800987B0[0] == 0) {
-            func_8001DA8C(0x614U);
+            Sce_flag_set(0x614U);
             obj->f08 = obj->f08 + 1;
         }
         break;
@@ -2000,11 +2000,11 @@ void Stg_award_a_give(StgRec *obj) {
                     n = ((u32)(v & 0x7F) << 8) | obj->f0E;
                     scaled = n * 10; /* a separate statement: (n * 10) / 10 in one expression folds to n */
                     func_8005C150(0, 1, scaled / 10, 0);
-                    func_8001DA8C((s8)obj->f0C + 0x400);
+                    Sce_flag_set((s8)obj->f0C + 0x400);
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 47 differing lines, size 480 -> 460 B. */
                 } else if ((s8)obj->f0E != -1) {
                     func_8005C150(0, 0, obj->f0E, 0);
-                    func_8001DA8C((s8)obj->f0C + 0x400);
+                    Sce_flag_set((s8)obj->f0C + 0x400);
                 } else {
                     func_8005C150(0, 2, 0, 0);
                 }

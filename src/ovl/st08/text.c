@@ -98,7 +98,7 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = rect_off;
     switch (entry) {
     case 0:
-        func_8001DA8C(0x31B);
+        Sce_flag_set(0x31B);
         D_800B55FE[0] = 0;
         if (D_800C1B62[0] >= 5) {
             func_8003AC9C(Map_cell_tile(D_80112974), 0x93300);
@@ -236,14 +236,14 @@ void Stg_step_area_entry_requests(StgRec *controller) {
                 St08_set_stage_entry_request(8, 4, 0, 0, 0);
             } else if (Sce_flag_test(0x606) != 0) {
                 D_800C1B88 = 0;
-                func_8001DA8C(0x200);
+                Sce_flag_set(0x200);
                 St08_set_stage_entry_request(5, 0, 0x426, -1, 0x239F);
             }
             func_8001DCD0(0x604);
             func_8001DCD0(0x605);
         }
         if (player->f16B & 2) {
-            func_8001DA8C(0x607);
+            Sce_flag_set(0x607);
         } else {
             func_8001DCD0(0x607);
         }
@@ -586,9 +586,9 @@ void func_8010116C(StgRec *r) {
  * with scene flag 0x22E set and 0x22F clear, it sets 0x22F. It always sets 0x1FF and returns 0. */
 s32 St08_flag_1FF_set_with_flag_22F(StgRec *r) {
     if ((r->f04 == 0) && (Sce_flag_test(0x22E) != 0) && (Sce_flag_test(0x22F) == 0)) {
-        func_8001DA8C(0x22F);
+        Sce_flag_set(0x22F);
     }
-    func_8001DA8C(0x1FF);
+    Sce_flag_set(0x1FF);
     return 0;
 }
 
@@ -613,9 +613,9 @@ s32 func_80101280(StgRec *r) {
         if ((Sce_flag_test(0x55U) != 0) && (Sce_flag_test(0x233U) == 0)) {
             Scene_spawn_preserving_slot(&D_801131A4);
         }
-        func_8001DA8C(0x7E6U);
+        Sce_flag_set(0x7E6U);
     }
-    func_8001DA8C(0x1FFU);
+    Sce_flag_set(0x1FFU);
     return 0;
 }
 
@@ -638,13 +638,13 @@ s32 St08_flag_1FF_set_with_flag_233_spawns(StgRec *r) {
         Scene_spawn_preserving_slot(D_801131E0);
         Scene_spawn_preserving_slot(D_801131E0 + 0x14);
     }
-    func_8001DA8C(0x1FFU);
+    Sce_flag_set(0x1FFU);
     return 0;
 }
 
-/* An area handler (TitleCtl): sets scene flag 0x1FF (func_8001DA8C), which switches Stg_area_handler_run to its second table, and returns 0. */
+/* An area handler (TitleCtl): sets scene flag 0x1FF (Sce_flag_set), which switches Stg_area_handler_run to its second table, and returns 0. */
 s32 Stg_flag_1FF_set(StgRec *r) {
-    func_8001DA8C(0x1FF);
+    Sce_flag_set(0x1FF);
     return 0;
 }
 
@@ -950,12 +950,12 @@ void Stg_update_score_scene(void *record) {
                 flag = Sce_flag_test(0x314);
                 if (D_80118510 == 0) {
                     if (!flag && D_800C1C30 == 3) {
-                        func_8005C218(100); func_80053A08(0, 7); func_8001DA8C(0x314);
+                        func_8005C218(100); func_80053A08(0, 7); Sce_flag_set(0x314);
                     } else { St08_set_message_value_by_count(); func_80053A08(0, 6); }
                     func_8001A008(0x1C, 1, 0); func_8001A050(0x164, &player->pos);
                 } else {
                     if (!flag && D_800C1C30 == 3) {
-                        func_8005C218(100); func_8001DA8C(0x314); func_80053A08(0, 5);
+                        func_8005C218(100); Sce_flag_set(0x314); func_80053A08(0, 5);
                     } else { St08_set_message_value_by_count(); func_80053A08(0, 4); }
                     func_8001A008(0x1B, 1, 0);
                 }
@@ -1118,7 +1118,7 @@ void Stg_finish_uptown_reload_scene(StgRec *scene) {
         *(u8 *)&D_800C3571 = 0xFF;
         D_800C3570 = 2;
         player->f00 |= 3;
-        func_8001DA8C(0x22E);
+        Sce_flag_set(0x22E);
         scene->f00 = 0;
         break;
     }

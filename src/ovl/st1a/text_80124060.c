@@ -83,7 +83,7 @@ extern u32 D_8013974C, D_80139750, D_80139754, D_80139758;
 /* The same function as st00's Stg_watch_update, st13's Stg_watch_update, st1d's Stg_watch_update and st09's Stg_watch_update (identical asm under masking of the relocations; include/ovl/stgwatch.h). Walks the record's watch list (the word +0x14, entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes D_8013975C
  * (a slot number of the entry's targets, a code; the list ends at a code of 0xFF, the first code is D_8013975D, which is 0xFF for an empty list):
  *   - an entry whose key is the record's signed byte +0x1C: for each pair whose code names one of the four pad classes and whose bit changed
- *     (STG_EDGE), the flag number at +0x14 of the entry's target record `slot` is set (func_8001DA8C);
+ *     (STG_EDGE), the flag number at +0x14 of the entry's target record `slot` is set (Sce_flag_set);
  *   - another entry, when the player's cell is inside its box ((x >> 9) - x0 below w, same for z): the record's word +0x18 = the entry's address and
  *     its byte +8 = 2 and, unless byte +0x1C is -1 or D_8013975D is 0xFF, for each pair of a class: the object func_80036294(code) is
  *     set to state 2 and its handler called, or, when the bit changed, the flag set as above. The handler is picked from the scratchpad tables
@@ -141,7 +141,7 @@ void Stg_watch_update(StgRec *rec) {
                                 if (STG_EDGE(D_800989CC, D_80139758, code[0]) != 0) {
                                 notify:
                                     code += 2;
-                                    func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)slot[0] * 24 + 0x14));
+                                    Sce_flag_set(*(u32 *)(PS1_P(u8, ent->targets) + (s8)slot[0] * 24 + 0x14));
                                     break;
                                 }
                                 ((u8 *)object)[8] = 2; /* PS1-layout */
@@ -185,7 +185,7 @@ void Stg_watch_update(StgRec *rec) {
                         goto next;
                     }
                     if (STG_EDGE(cur, prev, code[0]) != 0) {
-                        func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)slot[0] * 24 + 0x14));
+                        Sce_flag_set(*(u32 *)(PS1_P(u8, ent->targets) + (s8)slot[0] * 24 + 0x14));
                     }
                     code += 2;
                 next:
@@ -958,7 +958,7 @@ void func_80125B34(StgRec *record) {
 }
 
 /* When Sce_flag_test(0x7B1) != 0 and the word at +0x44 equals Map_cell_tile(player pos): f08 = 2,
- * f0B = 0x10, func_8001DA8C(0x7B2), func_8001A050(0x105, &f38). */
+ * f0B = 0x10, Sce_flag_set(0x7B2), func_8001A050(0x105, &f38). */
 void func_80125B50(StgRec *rec) {
     /* unused frame slot shared with the sibling functions st09:func_80119390, st09:func_80119D6C, st0e:func_8010D118 (in other stage overlays): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
@@ -966,7 +966,7 @@ void func_80125B50(StgRec *rec) {
     if ((Sce_flag_test(0x7B1U) != 0) && (*(u32 *)((u8 *)rec + 0x44) == Map_cell_tile((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
         rec->f08 = 2;
         rec->f0B = 0x10;
-        func_8001DA8C(0x7B2U);
+        Sce_flag_set(0x7B2U);
         func_8001A050(0x105, &rec->f38);
     }
 }
@@ -1000,7 +1000,7 @@ void func_80125BC4(StgRec *door) {
  * (0x7B0 clear): the setup runs when the word at +0x44 != Map_cell_tile(D_800B51C4), followed by
  * func_8001DCD0(0x7B1). Setup: f0B = 0x10; the matrix words at +0x18, +0x20, +0x28 = 0x1000, +0x1C
  * and +0x24 = 0, then the halfword at +0x18 = 0; f08 = (u8)(f08 + 1); RotMatrixY((s32)f0C << 10)
- * on the matrix at +0x18; f00 |= 2; func_8001DA8C(0x7B2); func_8001A050(0x106, &f38). */
+ * on the matrix at +0x18; f00 |= 2; Sce_flag_set(0x7B2); func_8001A050(0x106, &f38). */
 void func_80125C88(StgRec *r) {
     if (Sce_flag_test(0x7B0U) != 0) {
         if (Sce_flag_test(0x7B1U) == 0) {
@@ -1020,7 +1020,7 @@ void func_80125C88(StgRec *r) {
             r->f08 = n;
             RotMatrixY((s32)((u32)rot << 10), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
             r->f00 = (r->f00 | 2);
-            func_8001DA8C(0x7B2U);
+            Sce_flag_set(0x7B2U);
             func_8001A050(0x106, &r->f38);
         }
     } else if (*(s32 *)((u8 *)r + 0x44) /* PS1-layout */ != Map_cell_tile(D_800B51C4)) {
@@ -1040,7 +1040,7 @@ void func_80125C88(StgRec *r) {
         r->f08 = n;
         RotMatrixY((s32)((u32)rot << 10), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
         r->f00 = (r->f00 | 2);
-        func_8001DA8C(0x7B2U);
+        Sce_flag_set(0x7B2U);
         func_8001A050(0x106, &r->f38);
         func_8001DCD0(0x7B1U);
     }

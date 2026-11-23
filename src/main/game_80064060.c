@@ -1705,7 +1705,7 @@ void Sce_flag_init_new_game_work(void) {
 
 /* Enable the first entry in the special weapon list for a new game. */
 void Sce_flag_enable_initial_weapon(void) {
-    func_8001DA8C(0x4C0);
+    Sce_flag_set(0x4C0);
 }
 
 #ifdef NON_MATCHING

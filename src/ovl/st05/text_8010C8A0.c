@@ -2249,7 +2249,7 @@ void St05_step_raid_actor_animation_11(StgRec *actor) {
         if (actor->fA7 < 0) {
             actor->state = step + 1;
             actor->fAC = 0;
-            func_8001DA8C(0x61F);
+            Sce_flag_set(0x61F);
         }
         break;
     case 2: /* nothing to do in step 2; the empty case is also what gives the original's dispatch (a search tree, not a chain) */

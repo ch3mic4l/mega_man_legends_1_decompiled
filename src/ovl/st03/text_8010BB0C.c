@@ -779,7 +779,7 @@ void St03_step_slow_walk_to_near_object(StgRec *rec) {
         rec->f44 = 0;
         rec->f64 = 0;
         rec->state++;
-        func_8001DA8C(0x606);
+        Sce_flag_set(0x606);
     }
 }
 

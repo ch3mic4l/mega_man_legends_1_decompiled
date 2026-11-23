@@ -3512,7 +3512,7 @@ void Scene_step_transition(void) {
         PS1_FN(RecFn, D_80089024[scene[1]])(scene);
     }
     if (scene[0] == 0) {
-        func_8001DA8C(scene[1] + 0x380);
+        Sce_flag_set(scene[1] + 0x380);
     }
 }
 
@@ -3534,10 +3534,9 @@ extern s8 D_800B531C[]; /* mode 12's byte */
  * append their encoded byte to the first free slot in D_800B5604,
  * which the message parser uses to pick a text entry. IDs 0x53A..0x53C
  * also recompute the mode 12 byte. */
-/* Native fixture: src/pc/functest/func_8001DA8C.c. */
-/* Proposed name: Sce_flag_set. */
+/* Native fixture: src/pc/functest/Sce_flag_set.c. */
 /* FAKEMATCH(parked-const, edited body): 0x80 held in a local before the shift (ruling 2026-11-01). */
-void func_8001DA8C(u32 n) {
+void Sce_flag_set(u32 n) {
     s32 i;
     u32 v;
     s8 *sum;
@@ -3565,47 +3564,47 @@ void func_8001DA8C(u32 n) {
     }
     if ((n - 0x500) < 0x80) {
         if ((n - 0x500) < 0x20) {
-            func_8001DA8C(n + 0x80);
+            Sce_flag_set(n + 0x80);
         } else if ((n - 0x520) < 0x20) {
             if (n == 0x528) {
-                func_8001DA8C(0x582);
-                func_8001DA8C(0x583);
-                func_8001DA8C(0x584);
-                func_8001DA8C(0x585);
-                func_8001DA8C(0x586);
-                func_8001DA8C(0x587);
-                func_8001DA8C(0x5C1);
-                func_8001DA8C(0x5C2);
+                Sce_flag_set(0x582);
+                Sce_flag_set(0x583);
+                Sce_flag_set(0x584);
+                Sce_flag_set(0x585);
+                Sce_flag_set(0x586);
+                Sce_flag_set(0x587);
+                Sce_flag_set(0x5C1);
+                Sce_flag_set(0x5C2);
             }
             if (n == 0x53A) {
                 func_8001DCD0(0x5BA);
-                func_8001DA8C(0x5BB);
+                Sce_flag_set(0x5BB);
             }
             if (n == 0x53B) {
                 func_8001DCD0(0x5BB);
-                func_8001DA8C(0x5BC);
+                Sce_flag_set(0x5BC);
             }
             if (n == 0x53C) {
                 func_8001DCD0(0x5BC);
             }
             return;
         } else if ((n - 0x540) < 4) {
-            func_8001DA8C(n + 0x80);
+            Sce_flag_set(n + 0x80);
         } else if ((n - 0x544) < 0x14) {
             return;
         } else if ((n - 0x558) < 0x28) {
-            func_8001DA8C(n + 0x80);
+            Sce_flag_set(n + 0x80);
         }
     }
     if (n == 0x2A) {
-        func_8001DA8C(0x580);
-        func_8001DA8C(0x581);
-        func_8001DA8C(0x5C3);
+        Sce_flag_set(0x580);
+        Sce_flag_set(0x581);
+        Sce_flag_set(0x5C3);
     }
     if (n == 0x51) {
-        func_8001DA8C(0x5BA);
-        func_8001DA8C(0x588);
-        func_8001DA8C(0x589);
+        Sce_flag_set(0x5BA);
+        Sce_flag_set(0x588);
+        Sce_flag_set(0x589);
     }
 }
 

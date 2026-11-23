@@ -106,7 +106,7 @@ extern u32 D_8011A6F0[], D_8011AB3C[], D_8011AC40[], D_8011AC54[], D_8011ADE4[],
  * word; the original addresses each field as a symbol of its own. */
 extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
-void func_8001DA8C(u32);
+void Sce_flag_set(u32);
 void func_80022FD4(u32 *);
 void func_8002EA50(u8 *, s32);
 void func_800371A0(u8 *, u8 *);
@@ -355,7 +355,7 @@ void Stg_interactive_object_state(StgRec *obj) {
                 s32 n = ((v & 0x7F) << 8) | obj->f0E;
 
                 func_8005C150(2, 1, n, 0);
-                func_8001DA8C((s8)obj->f0C + 0x400);
+                Sce_flag_set((s8)obj->f0C + 0x400);
             } else if ((s8)obj->f0E == -1) {
                 func_8005C150(2, 2, 0, 0);
             } else {
@@ -366,7 +366,7 @@ void Stg_interactive_object_state(StgRec *obj) {
                 } else {
                     func_8005C150(2, 0, obj->f0E, 0);
                 }
-                func_8001DA8C((s8)obj->f0C + 0x400);
+                Sce_flag_set((s8)obj->f0C + 0x400);
                 pl->f448 = 0x35;
             }
         } else {
@@ -892,7 +892,7 @@ void Stg_two_child_actor_step_hud(StgRec *rec) {
                 fv = fl[0];
                 if (!(fv & 0x40)) {
                     fl[0] = fv | 0x40;
-                    func_8001DA8C(0x606);
+                    Sce_flag_set(0x606);
                     func_8005D6E8((u8 *)rec);
                 }
             }

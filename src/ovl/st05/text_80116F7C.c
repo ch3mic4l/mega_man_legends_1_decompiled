@@ -446,7 +446,7 @@ s32 func_80117300(void);
  * f64)) & 0xFFF); when the turn is 0 as an s16 and func_8003A13C() is 0: func_80063BC8(&pos, 3,
  * 0, func_80117300()), func_800322A8(rec, 8, 0), f09 = 0, f08++. Case 3: when D_800987B0[0] is
  * 0: Camera_move_end_scene_restore(); when D_800987B5 is 0x48 also func_8001DCD0(0x546),
- * func_8001DCD0(0x235), func_8001DA8C(0x213), f08 = 0xA; then f08++. Case 4: when
+ * func_8001DCD0(0x235), Sce_flag_set(0x213), f08 = 0xA; then f08++. Case 4: when
  * func_8003A13C() is 0: pl->fBD &= 0xBF, pl->f00 |= 2, f08 = 1. Always ends with
  * func_80051B68(rec, 1, -1, 0). */
 void func_80116F7C(StgRec *obj) {
@@ -482,7 +482,7 @@ void func_80116F7C(StgRec *obj) {
             if (D_800987B5 == 0x48) {
                 func_8001DCD0(0x546U);
                 func_8001DCD0(0x235U);
-                func_8001DA8C(0x213U);
+                Sce_flag_set(0x213U);
                 obj->f08 = 0xA;
             }
             obj->f08 = obj->f08 + 1;
@@ -1191,11 +1191,11 @@ void St05_step_paprika_hop(StgRec *obj) {
     }
 }
 
-/* When mask 0x08000000 of D_80098A58 is clear: f09++ and func_8001DA8C(0x641). */
+/* When mask 0x08000000 of D_80098A58 is clear: f09++ and Sce_flag_set(0x641). */
 void func_80118640(StgRec *obj) {
     if (!(D_80098A58 & 0x08000000)) {
         obj->f09 = (u8) (obj->f09 + 1);
-        func_8001DA8C(0x641U);
+        Sce_flag_set(0x641U);
     }
 }
 
@@ -1295,7 +1295,7 @@ void St05_step_tossed_bounce(StgRec *rec) {
 
     switch ((s8)rec->f0F) {
     case 0:
-        func_8001DA8C(0x42);
+        Sce_flag_set(0x42);
         func_800322A8((u8 *)rec, 0x16, 0);
         rec->f48 = (s16)(-(rcos(pl->rot.y) * 1024) >> 12);
         rec->f44 = (s16)(-(rsin(pl->rot.y) * 1024) >> 12);
@@ -1362,7 +1362,7 @@ void St05_step_tossed_bounce(StgRec *rec) {
         func_8004AC8C(PS1_P(SVECTOR, PS1_A(rec) + 0x44), hit);
     }
     if ((s8)rec->f0E >= 3 && (s8)rec->f0F >= 2) {
-        func_8001DA8C(0x642);
+        Sce_flag_set(0x642);
         pl->fBD &= 0xDF;
     }
 }

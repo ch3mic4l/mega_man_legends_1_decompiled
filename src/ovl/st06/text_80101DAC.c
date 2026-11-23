@@ -74,9 +74,9 @@ void St06_step_stage_flag_607_turn(StgRec *r) {
 
 /* Five-step sequence on the record at D_8012BE94, stepped by r->f02 (+0x02): step 0 sets its f56 (+0x56) to 0x200;
  * steps 1..3 each wait for Sce_flag_test(0x608) and then clear that flag (func_8001DCD0) and set the record's f09 (+0x09),
- * zero its state halfword (+0x0A..0x0B) and move to the next step (step 1 also calls func_8001DA8C(0x607) and sets f0D = 0,
+ * zero its state halfword (+0x0A..0x0B) and move to the next step (step 1 also calls Sce_flag_set(0x607) and sets f0D = 0,
  * step 2 clears 0x607 and sets f0D = 1, f56 = 0, step 3 sets f09 = 1 and calls func_80053A08(0, 0xB));
- * step 4 waits until mask 0x08000000 of D_80098A58 is clear, calls func_8001DA8C(0x604) and advances. */
+ * step 4 waits until mask 0x08000000 of D_80098A58 is clear, calls Sce_flag_set(0x604) and advances. */
 void St06_step_flag_608_actor_modes(StgRec *r) {
     StgRec *s = PS1_P(StgRec, D_8012BE94);
 
@@ -88,7 +88,7 @@ void St06_step_flag_608_actor_modes(StgRec *r) {
     case 1:
         if (Sce_flag_test(0x608U) != 0) {
             func_8001DCD0(0x608U);
-            func_8001DA8C(0x607U);
+            Sce_flag_set(0x607U);
             s->f09 = 3;
             ((StgStateHw *)s)->state_f0B = 0; /* PS1-layout: a halfword over state and f0B */
             s->f0D = 0;
@@ -117,7 +117,7 @@ void St06_step_flag_608_actor_modes(StgRec *r) {
         break;
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
-            func_8001DA8C(0x604U);
+            Sce_flag_set(0x604U);
             r->f02++;
         }
         break;

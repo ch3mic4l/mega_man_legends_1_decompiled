@@ -213,7 +213,7 @@ void func_80103F60(StgRec *r) {
 }
 
 /* Same switch as func_80103F60 with differences: case 2 passes 1 as the last argument of func_80063BC8; case 3 waits for D_80098A58 to have no 0x08000000 mask instead of D_800987B0[0] == 0;
- * case 4 also sets f03 = 0 and calls func_8001DA8C(0x204). */
+ * case 4 also sets f03 = 0 and calls Sce_flag_set(0x204). */
 void St0f_step_npc_face_player_set_flag_204(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
@@ -252,7 +252,7 @@ void St0f_step_npc_face_player_set_flag_204(StgRec *r) {
             pl->f00 |= 2;
             r->f08 = 1;
             r->f03 = 0;
-            func_8001DA8C(0x204);
+            Sce_flag_set(0x204);
         }
         break;
     }
@@ -299,9 +299,9 @@ void Stg_step_city_hall_message_21(StgRec *actor) {
         if (func_8003A13C() == 0) {
             player->fBD &= 0xBF;
             player->f00 |= 2;
-            func_8001DA8C(0x223);
-            func_8001DA8C(0x214);
-            func_8001DA8C(0x24C);
+            Sce_flag_set(0x223);
+            Sce_flag_set(0x214);
+            Sce_flag_set(0x24C);
             Sce_flag_select_in_group(0x2E3);
             D_800C1B88 = 1;
             Scene_add_fade_step(0xA);
@@ -381,7 +381,7 @@ s32 Stg_select_city_hall_dialogue(void) {
 
     message = 0x23;
     if (Sce_flag_test(0x222U) == 0) {
-        func_8001DA8C(0x222U);
+        Sce_flag_set(0x222U);
         return 0x22;
     }
     /* the callee returns a byte: the mask is kept (dropping it changes 10 lines, 472 -> 468 bytes) */
@@ -396,19 +396,19 @@ s32 Stg_select_city_hall_dialogue(void) {
         if (Sce_flag_test(0x206U) != 0) {
             if (Sce_flag_test(0x205U) == 0) {
                 message = 3;
-                func_8001DA8C(0x24BU);
+                Sce_flag_set(0x24BU);
             } else {
                 message = 4;
             }
-            func_8001DA8C(0x207U);
-            func_8001DA8C(0x223U);
+            Sce_flag_set(0x207U);
+            Sce_flag_set(0x223U);
             return message;
         }
         if (Sce_flag_test(0x204U) != 0) {
             return 2;
         }
-        func_8001DA8C(0x204U);
-        func_8001DA8C(0x236U);
+        Sce_flag_set(0x204U);
+        Sce_flag_set(0x236U);
         D_800C1B88 = 0;
         return 1;
     }
@@ -430,12 +430,12 @@ s32 Stg_select_city_hall_dialogue(void) {
             func_8001DCD0(0x545U);
             Sce_flag_select_in_group(0x2E7);
             Scene_add_fade_step(9);
-            func_8001DA8C(0x211U);
-            func_8001DA8C(0x223U);
-            func_8001DA8C(0x568U);
+            Sce_flag_set(0x211U);
+            Sce_flag_set(0x223U);
+            Sce_flag_set(0x568U);
             return 9;
         }
-        func_8001DA8C(0x209U);
+        Sce_flag_set(0x209U);
         return 6;
     }
     if (Sce_flag_test(0x214U) != 0) {

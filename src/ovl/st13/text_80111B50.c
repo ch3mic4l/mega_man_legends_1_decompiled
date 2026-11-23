@@ -1349,7 +1349,7 @@ void St13_step_scene_38_exit(StgGateRec *gate) {
     case 5:
         if (D_80098A72 == 0 && (*PS1_P(u8, gate->fA4) == 0xFF || Scene_check_skip_request() != 0)) {
             func_80017C30(0xA);
-            func_8001DA8C(0x21);
+            Sce_flag_set(0x21);
             gate->step = 0xA;
         }
         /* fallthrough */

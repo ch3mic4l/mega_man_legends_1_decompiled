@@ -471,7 +471,7 @@ void Stg_intro_step(StgRec *rec) {
     case 22:
         if (func_8003A13C() == 0) {
             pl->fBD &= 0xBF;
-            func_8001DA8C(0x238U);
+            Sce_flag_set(0x238U);
             pl->f00 |= 2;
             func_80031824((u8 *)rec);
         }
@@ -555,7 +555,7 @@ extern s16 D_80098A72;
 /* Switch on f09 with pl = the player record. 0: when func_80042238(pl) is non-zero: pl->kind = 3, pl->f09 = 0, the word at pl+0xC (f0C, f0D, two pad bytes) cleared, f09++.
  * 1: pl->f448 = 0x30, f09++, falls into 2. 2: when D_80098A72 == 0: func_80063BC8 on pos with (2, 0, 5), f44 = 0x200, f56 = 0xA8C, f00 |= 2, the StgSub halfword f4 (at +0x34C) = 0xB4,
  * pos/pos2/the vector at +0x36C and fix/fix2 are set from the player's pos and fix, pos.y -= 0x32, f09++. 3: f4--, f09++ when it reaches 0, falls into 4.
- * 4: func_8002FEA4(rec, f44, 0, 0), func_8010F7EC(rec, func_8004B414(rec)); when D_800987B0[0] == 0: func_80042314(pl), pl->f00 |= 2, func_8001DA8C(0x239), f08 = 1, f09 = 0.
+ * 4: func_8002FEA4(rec, f44, 0, 0), func_8010F7EC(rec, func_8004B414(rec)); when D_800987B0[0] == 0: func_80042314(pl), pl->f00 |= 2, Sce_flag_set(0x239), f08 = 1, f09 = 0.
  * Slot 7 of the walker's state table (Stg_walker_run dispatches it); the walker's init selects it when f03 == 2. It holds the player (kind 3) while it starts at the player's position 0x32 higher, waits until the StgSub halfword f4 == 0 (from 0xB4), then walks; when D_800987B0[0] == 0 it frees the player and returns to slot 1. */
 void Stg_walker_appear_at_player(StgRec *rec) {
     StgTail348 *sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
@@ -602,7 +602,7 @@ void Stg_walker_appear_at_player(StgRec *rec) {
         if (D_800987B0[0] == 0) {
             func_80042314((u8 *)pl);
             pl->f00 |= 2;
-            func_8001DA8C(0x239);
+            Sce_flag_set(0x239);
             rec->f08 = 1;
             rec->f09 = 0;
         }

@@ -322,7 +322,7 @@ extern u8 D_800A395C;
 /* Per frame: a switch on f05. Case 0 sets mask 0x10 of the player's fBD; when the byte at
  * D_80118514 is nonzero it sets the player's saved position and fix to fixed values and calls
  * func_80031824 on the records at f24 and f28; then sets the saved rotation y to 0x400 and
- * f05++. Case 1 calls Cd_enqueue_2, func_8001DCD0, func_8001DA8C, Scene_add_fade_step, Sce_flag_select_in_group
+ * f05++. Case 1 calls Cd_enqueue_2, func_8001DCD0, Sce_flag_set, Scene_add_fade_step, Sce_flag_select_in_group
  * and func_80042314(player), sets D_800A395C = 1, increments the player's byte at +0xA, calls
  * func_80039820() and sets f00 = 0. */
 void func_80102A24(StgRec *r) {
@@ -344,7 +344,7 @@ void func_80102A24(StgRec *r) {
     case 1:
         Cd_enqueue_2(0, 1, 0);
         func_8001DCD0(0x549);
-        func_8001DA8C(0x37);
+        Sce_flag_set(0x37);
         Scene_add_fade_step(0x18);
         Sce_flag_select_in_group(0x2E8);
         func_80042314(D_800B51B0);

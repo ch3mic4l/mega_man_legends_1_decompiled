@@ -153,13 +153,13 @@ s32 func_80042238(u8 *);
 void func_8010207C(s8);
 extern u8 D_8010C9DC[0x50];
 
-/* Switch on f04. Case 0: calls func_8001DA8C(0xD) and func_8001DCD0(0x16), and func_8001DA8C for 0x609 to 0x60D if
+/* Switch on f04. Case 0: calls Sce_flag_set(0xD) and func_8001DCD0(0x16), and Sce_flag_set for 0x609 to 0x60D if
  * Sce_flag_test(0xC); then the first matching Sce_flag_test picks Stg_spawn_list_by_index(N) and f04 = 0xFF (flag 9 returns
  * early after also calling func_8010207C(1); 0xF gives 4, 6 gives 3, 1 gives 0x21, 0x20 gives 0x22 plus
  * func_8010207C(2) and (3); 0x46 gives 2 and then f04 = 0xFF if flag 0x20 else Scene_spawn_preserving_slot on D_8010C9DC, +0x14,
  * +0x28, +0x3C, copying the first one's pos to the +0xC4 of the second and third, f04 = 0xA; none gives 1 if flag
  * 0xC else 0, f04 = 0xFF). Case 10: when pl->pos.z < 0xE00 sets f04 = 0xB and f05 = (pl->f09 != 1). Case 11: when
- * func_80042238(pl) != 0 sets pl kind 3, f09 0, f448 0x30, the word at +0xC to 0, calls func_8001DA8C(0x60F if f05
+ * func_80042238(pl) != 0 sets pl kind 3, f09 0, f448 0x30, the word at +0xC to 0, calls Sce_flag_set(0x60F if f05
  * == 0 else 0x610), f04 = 0xC. Case 12: if both Sce_flag_test(0x60F) and (0x610) are 0 sets f04 = 0xA and f05 = 0;
  * else if Sce_flag_test(0x20): func_8010207C(2) and (3), Stg_spawn_list_by_index(0x1C), f04 = 0xFF. Case 0xFF does nothing. */
 void func_80100594(StgRec *obj) {
@@ -170,14 +170,14 @@ void func_80100594(StgRec *obj) {
 
     switch (obj->f04) {
     case 0:
-        func_8001DA8C(0xD);
+        Sce_flag_set(0xD);
         func_8001DCD0(0x16);
         if (Sce_flag_test(0xC) != 0) {
-            func_8001DA8C(0x609);
-            func_8001DA8C(0x60A);
-            func_8001DA8C(0x60B);
-            func_8001DA8C(0x60C);
-            func_8001DA8C(0x60D);
+            Sce_flag_set(0x609);
+            Sce_flag_set(0x60A);
+            Sce_flag_set(0x60B);
+            Sce_flag_set(0x60C);
+            Sce_flag_set(0x60D);
         }
         if (Sce_flag_test(9) != 0) {
             Stg_spawn_list_by_index(4);
@@ -237,7 +237,7 @@ void func_80100594(StgRec *obj) {
             if (obj->f05 == 0) {
                 flag = 0x60F;
             }
-            func_8001DA8C(flag);
+            Sce_flag_set(flag);
             obj->f04 = 0xC;
         }
         break;
@@ -650,7 +650,7 @@ void func_801014E8(StgRec *obj) {
     }
 }
 
-void func_8001DA8C(u32 n);
+void Sce_flag_set(u32 n);
 void func_8010207C(s8 arg0);
 
 /* Area 0 handler of the Apple Market area table D_8010AE74 (D_8010AEEC[8]): on its first step (f04 = 0) spawns list
@@ -844,23 +844,23 @@ void St04_spawn_area_list_39(StgRec *area) {
 }
 
 /* Area 0 handler of the Apple Market flag table D_8010AF2C, whose other areas are Stg_flag_1FF_set. With scene flag 0x235
- * set it first sets flags 0x7E2 to 0x7E7 (func_8001DA8C); it always sets flag 0x1FF and returns 0. */
+ * set it first sets flags 0x7E2 to 0x7E7 (Sce_flag_set); it always sets flag 0x1FF and returns 0. */
 s32 St04_flag_1FF_set_with_flags_7E2_7E7(StgRec *area) {
     if (Sce_flag_test(0x235U) != 0) {
-        func_8001DA8C(0x7E2U);
-        func_8001DA8C(0x7E3U);
-        func_8001DA8C(0x7E4U);
-        func_8001DA8C(0x7E5U);
-        func_8001DA8C(0x7E6U);
-        func_8001DA8C(0x7E7U);
+        Sce_flag_set(0x7E2U);
+        Sce_flag_set(0x7E3U);
+        Sce_flag_set(0x7E4U);
+        Sce_flag_set(0x7E5U);
+        Sce_flag_set(0x7E6U);
+        Sce_flag_set(0x7E7U);
     }
-    func_8001DA8C(0x1FFU);
+    Sce_flag_set(0x1FFU);
     return 0;
 }
 
-/* An area handler (TitleCtl): sets scene flag 0x1FF (func_8001DA8C), which switches Stg_area_handler_run to its second table, and returns 0. */
+/* An area handler (TitleCtl): sets scene flag 0x1FF (Sce_flag_set), which switches Stg_area_handler_run to its second table, and returns 0. */
 s32 Stg_flag_1FF_set(StgRec *h) {
-    func_8001DA8C(0x1FF);
+    Sce_flag_set(0x1FF);
     return 0;
 }
 
@@ -2540,7 +2540,7 @@ PS1_LAYOUT(St04Sub368, 0x14);
  * (mode table D_8010C980, whose one entry is St04_step_walk_to_scene_mark) and is freed once it arrives. Twin of st05
  * func_8010FE4C. Sets mask 0x02 of f00, func_8002F9C4 (key f03 when nonzero),
  * the scale words and colour 0x4210, sub-record +0x368 cleared with its position at (-0xDFC, 0, 0xB90), the motion words cleared,
- * f08 = 1, f09 = 0, animation 2, func_8001DA8C(0xF) and one frame (St04_step_scene_mark_walker). The dead copy of fix is the original's. */
+ * f08 = 1, f09 = 0, animation 2, Sce_flag_set(0xF) and one frame (St04_step_scene_mark_walker). The dead copy of fix is the original's. */
 void St04_init_scene_mark_walker(StgRec *obj) {
     St04Sub368 *sub = (St04Sub368 *)((u8 *)obj + 0x368); /* PS1-layout */
     StgPos32 unused_fix;
@@ -2573,7 +2573,7 @@ void St04_init_scene_mark_walker(StgRec *obj) {
     obj->f09 = 0;
     STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
     func_800322A8((u8 *)obj, 2, 0);
-    func_8001DA8C(0xF);
+    Sce_flag_set(0xF);
     St04_step_scene_mark_walker(obj);
 }
 
@@ -2812,7 +2812,7 @@ s32 func_801053BC(void) {
         if (Sce_flag_test(0x211) == 0) {
             if (Sce_flag_test(0x20B) != 0) {
                 code = 0x20;
-                func_8001DA8C(0x20C);
+                Sce_flag_set(0x20C);
             } else {
                 code = 0; /* matching: the repeated zero stores of both arms (the original re-stores s0 after each test; without them 10 lines differ, 184 -> 176 B) */
             }
@@ -3150,7 +3150,7 @@ void Stg_step_north_gate_actor(StgRec *actor) {
         if ((s16)turn_delta == 0 && func_8003A13C() == 0) {
             func_80042314((u8 *)player);
             func_8001DCD0(0x610U);
-            func_8001DA8C(0x60EU);
+            Sce_flag_set(0x60EU);
             actor->f08 = 1;
         }
         break;
@@ -3164,7 +3164,7 @@ void Stg_step_north_gate_actor(StgRec *actor) {
         break;
     case 21:
         if (D_800987B0[0] == 0) {
-            func_8001DA8C(0x613U);
+            Sce_flag_set(0x613U);
             actor->f08++;
         }
         break;
@@ -3178,7 +3178,7 @@ void Stg_step_north_gate_actor(StgRec *actor) {
         break;
     case 23:
         if (D_800987B0[0] == 0) {
-            func_8001DA8C(0x615U);
+            Sce_flag_set(0x615U);
             actor->f08++;
         }
         break;

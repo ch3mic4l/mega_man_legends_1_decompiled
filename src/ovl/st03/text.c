@@ -256,7 +256,7 @@ void Stg_step_forest_landing_area(TitleCtl *ctl) {
                 if ((u32)cell_x < D_80114F2E && (u32)cell_z < D_80114F2F) {
                     Scene_start_transition(8);
                     SCENE_STATE_BYTE = 1;
-                    func_8001DA8C(0x605);
+                    Sce_flag_set(0x605);
                 }
             }
         }
@@ -282,10 +282,10 @@ extern u32 D_800C4C6C[];
 /* State machine of a scene controller on ctl->state. State 0 tests scene flags (func_8001DA58) in a fixed order and calls Stg_spawn_list_by_index
  * with a number chosen by the first flag that is set (the branch needing flags 1 and 2 calls Scene_start_transition(8) and sets SCENE_STATE_BYTE to
  * 3 instead; the flag 0xC branch also calls func_80103CC4(0) and func_8001EAE8 when flag 0x22 is set and flag 0x45 is clear), then sets the
- * state to 2 or 0xFF (the last three branches call func_8001DA8C(0x60A) first). State 2 sets 0xFF on flag 6, or on flag 0x604 clears it,
+ * state to 2 or 0xFF (the last three branches call Sce_flag_set(0x60A) first). State 2 sets 0xFF on flag 6, or on flag 0x604 clears it,
  * calls Scene_start_transition(8) and sets SCENE_STATE_BYTE to 4. State 3 acts on flag 0x1A (func_80053A08, func_80103BA0, Stg_spawn_list_by_index(0xA), state
  * 0xFF). State 4 keeps D_800C4C6C[0] across Scene_start_transition(0x60) and goes to state 5. State 5, on flag 0x45, calls func_80031824 on the
- * record that slot points to when its first byte is nonzero, calls Scene_start_transition(0x61), func_8001DA8C(0x46) and goes to state 0xFF. State
+ * record that slot points to when its first byte is nonzero, calls Scene_start_transition(0x61), Sce_flag_set(0x46) and goes to state 0xFF. State
  * 0xFF does nothing. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: title-controller state handler. Direct literal tail calls and a typed
@@ -293,7 +293,7 @@ extern u32 D_800C4C6C[];
  * The C is 728 B against 724 B: register allocation, the actor-slot base reload and
  * delay-slot scheduling still differ. Equivalence: src/pc/functest/st03_St03_step_area_2_scene_select.c. */
 void func_80103CC4(s8);
-void func_8001DA8C(u32 arg0);
+void Sce_flag_set(u32 arg0);
 extern u8 D_80116754[];
 
 void St03_step_area_2_scene_select(TitleCtl *ctl) {
@@ -330,18 +330,18 @@ void St03_step_area_2_scene_select(TitleCtl *ctl) {
         } else {
             if (Sce_flag_test(0xD) != 0) {
                 Stg_spawn_list_by_index(7);
-                func_8001DA8C(0x60A);
+                Sce_flag_set(0x60A);
                 ctl->state = 0xFF;
                 break;
             }
             if (Sce_flag_test(4) != 0) {
                 Stg_spawn_list_by_index(6);
-                func_8001DA8C(0x60A);
+                Sce_flag_set(0x60A);
                 ctl->state = 0xFF;
                 break;
             }
             Stg_spawn_list_by_index(6);
-            func_8001DA8C(0x60A);
+            Sce_flag_set(0x60A);
             ctl->state = 0xFF;
             break;
         }
@@ -376,7 +376,7 @@ void St03_step_area_2_scene_select(TitleCtl *ctl) {
                 func_80031824((u8 *)actor);
             }
             Scene_start_transition(0x61);
-            func_8001DA8C(0x46);
+            Sce_flag_set(0x46);
             ctl->state = 0xFF;
         }
         break;
@@ -411,7 +411,7 @@ extern s8 D_80114F31;
 extern u8 D_80114F32;
 extern u8 D_80114F33;
 void Scene_start_transition(s32 arg0);
-void func_8001DA8C(u32 arg0);
+void Sce_flag_set(u32 arg0);
 
 /* Chapter 1, Forest area 2. Loads object list 0x14 on entry. With
  * flag 0x2C set and 0x2D, 0x26 and 0x2E clear, waits for the player
@@ -438,7 +438,7 @@ void Stg_check_forest_scene_trigger(TitleCtl *controller) {
         dz = ((s32)((u32)*(u16 *)&player->pos.z << 16) >> 24) - D_80114F31;
         if ((u32)dx < D_80114F32 && (u32)dz < D_80114F33) {
             Scene_start_transition(0x1C);
-            func_8001DA8C(0x2E);
+            Sce_flag_set(0x2E);
         }
     } else {
         ((StgRec *)controller)->f04 = 0xFF;
@@ -690,75 +690,75 @@ s32 St03_flag_1FF_set_with_flags_7E2_7E8_unless_held(TitleCtl *h) {
     switch (rec->f04) {
     case 0:
         if (Sce_flag_test(0x235U) != 0) {
-            func_8001DA8C(0x7E2U);
-            func_8001DA8C(0x7E3U);
-            func_8001DA8C(0x7E4U);
-            func_8001DA8C(0x7E8U);
+            Sce_flag_set(0x7E2U);
+            Sce_flag_set(0x7E3U);
+            Sce_flag_set(0x7E4U);
+            Sce_flag_set(0x7E8U);
         }
         break;
     case 0xFF:
         return 1;
     }
-    func_8001DA8C(0x1FFU);
+    Sce_flag_set(0x1FFU);
     return 0;
 }
 
-/* When f04 is 0 and Sce_flag_test(0x235) is non-zero: func_8001DA8C(0x7E2, 0x7E3, 0x7E4, 0x7E8) in turn. Then func_8001DA8C(0x1FF); returns 0. */
+/* When f04 is 0 and Sce_flag_test(0x235) is non-zero: Sce_flag_set(0x7E2, 0x7E3, 0x7E4, 0x7E8) in turn. Then Sce_flag_set(0x1FF); returns 0. */
 s32 func_80101778(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0 && Sce_flag_test(0x235) != 0) {
-        func_8001DA8C(0x7E2);
-        func_8001DA8C(0x7E3);
-        func_8001DA8C(0x7E4);
-        func_8001DA8C(0x7E8);
+        Sce_flag_set(0x7E2);
+        Sce_flag_set(0x7E3);
+        Sce_flag_set(0x7E4);
+        Sce_flag_set(0x7E8);
     }
-    func_8001DA8C(0x1FF);
+    Sce_flag_set(0x1FF);
     return 0;
 }
 
-/* The same body as func_80101778: when f04 is 0 and Sce_flag_test(0x235) is non-zero: func_8001DA8C(0x7E2, 0x7E3, 0x7E4, 0x7E8) in turn; then func_8001DA8C(0x1FF); returns 0. */
+/* The same body as func_80101778: when f04 is 0 and Sce_flag_test(0x235) is non-zero: Sce_flag_set(0x7E2, 0x7E3, 0x7E4, 0x7E8) in turn; then Sce_flag_set(0x1FF); returns 0. */
 s32 func_801017D8(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0 && Sce_flag_test(0x235) != 0) {
-        func_8001DA8C(0x7E2);
-        func_8001DA8C(0x7E3);
-        func_8001DA8C(0x7E4);
-        func_8001DA8C(0x7E8);
+        Sce_flag_set(0x7E2);
+        Sce_flag_set(0x7E3);
+        Sce_flag_set(0x7E4);
+        Sce_flag_set(0x7E8);
     }
-    func_8001DA8C(0x1FF);
+    Sce_flag_set(0x1FF);
     return 0;
 }
 
 void func_80101B70(void);
 u8 *Scene_spawn_preserving_slot(u8 *);
 extern u8 D_801151DC[];
-/* When f04 is 0 and Sce_flag_test(0x238) is non-zero: if Sce_flag_test(0x239) is non-zero, func_80101B70(); else func_8001DA8C(0x239), Scene_spawn_preserving_slot(D_801151DC).
- * Then func_8001DA8C(0x1FF); returns 0. */
+/* When f04 is 0 and Sce_flag_test(0x238) is non-zero: if Sce_flag_test(0x239) is non-zero, func_80101B70(); else Sce_flag_set(0x239), Scene_spawn_preserving_slot(D_801151DC).
+ * Then Sce_flag_set(0x1FF); returns 0. */
 s32 Stg_flag_1FF_set_with_flag_238_spawn(TitleCtl *h) {
     if ((((StgRec *)h)->f04 == 0) && (Sce_flag_test(0x238) != 0)) {
         if (Sce_flag_test(0x239) != 0) {
             func_80101B70();
         } else {
-            func_8001DA8C(0x239);
+            Sce_flag_set(0x239);
             Scene_spawn_preserving_slot(D_801151DC);
         }
     }
-    func_8001DA8C(0x1FF);
+    Sce_flag_set(0x1FF);
     return 0;
 }
 
-/* When f04 is 0 and Sce_flag_test(0x239) is non-zero: func_80101B70(). Then func_8001DA8C(0x1FF); returns 0. */
+/* When f04 is 0 and Sce_flag_test(0x239) is non-zero: func_80101B70(). Then Sce_flag_set(0x1FF); returns 0. */
 s32 func_801018B0(TitleCtl *h) {
     if ((((StgRec *)h)->f04 == 0) && (Sce_flag_test(0x239) != 0)) {
         func_80101B70();
     }
-    func_8001DA8C(0x1FF);
+    Sce_flag_set(0x1FF);
     return 0;
 }
 
-/* An area handler (TitleCtl): sets scene flag 0x1FF (func_8001DA8C), which switches Stg_area_handler_run to its second table, and returns 0. */
+/* An area handler (TitleCtl): sets scene flag 0x1FF (Sce_flag_set), which switches Stg_area_handler_run to its second table, and returns 0. */
 s32 Stg_flag_1FF_set(TitleCtl *h) {
-    func_8001DA8C(0x1FF);
+    Sce_flag_set(0x1FF);
     return 0;
 }
 
@@ -851,7 +851,7 @@ void func_80101B70(void) {
     case 0: {
         u16 *t = D_800C1B72;
         if (*t >= 0xBU) {
-            func_8001DA8C(0x23AU);
+            Sce_flag_set(0x23AU);
             func_8001DCD0(0x23BU);
             *t = 0;
         }
@@ -861,7 +861,7 @@ void func_80101B70(void) {
         u16 *t = D_800C1B72;
         if (*t >= 0x15U) {
             func_8001DCD0(0x23AU);
-            func_8001DA8C(0x23BU);
+            Sce_flag_set(0x23BU);
             *t = 0;
         }
         break;
@@ -869,8 +869,8 @@ void func_80101B70(void) {
     case 2: {
         u16 *t = D_800C1B72;
         if (*t >= 0x1FU) {
-            func_8001DA8C(0x23AU);
-            func_8001DA8C(0x23BU);
+            Sce_flag_set(0x23AU);
+            Sce_flag_set(0x23BU);
             *t = 0;
         }
         break;
@@ -1050,7 +1050,7 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
         func_80042314((u8 *)player);
         controller->f00 = 0;
         D_800A395C = 1;
-        func_8001DA8C(3);
+        Sce_flag_set(3);
         func_80103BA0();
         Stg_spawn_list_by_index(0);
         break;
@@ -1066,7 +1066,7 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
         func_8001A008(0x108, 0, 0);
         controller->f06 = 0xB;
         controller->f0C = 1;
-        func_8001DA8C(0xA);
+        Sce_flag_set(0xA);
         player->savedFix.x = 0xEE180000;
         player->savedFix.y = 0xFFFF0000;
         player->savedFix.z = 0x05970000;
@@ -1164,14 +1164,14 @@ void Stg_step_police_car_scene(StgRec *record) {
         controller->f06 += 2;
         player->savedRot.y = 0;
         D_800A395C = 1;
-        func_8001DA8C(4);
+        Sce_flag_set(4);
         func_80103BA0();
         Stg_spawn_list_by_index(1);
         break;
     case 6:
         controller->f06++;
         player->savedRot.y = 0;
-        func_8001DA8C(4);
+        Sce_flag_set(4);
         func_80103BA0();
         Stg_spawn_list_by_index(1);
         break;
@@ -1401,13 +1401,13 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         func_80039820();
         func_80103CC4(5);
         controller->f00 = 0;
-        func_8001DA8C(0);
+        Sce_flag_set(0);
         break;
     case 12:
         Camera_start_player();
         func_80042314((u8 *)player);
         controller->f00 = 0;
-        func_8001DA8C(0);
+        Sce_flag_set(0);
         player->fBD &= 0xBF;
         player->f00 |= 2;
         break;
@@ -1452,7 +1452,7 @@ extern u32 D_8011CB38[];
 
 /* Per frame: a switch on f06 (cases 0 to 17) that steps a scripted sequence. It starts a camera
  * move (Camera_move_start), sets the player record's saved position and rotation, issues sound
- * and message calls (func_8001A008, func_8001DA8C, func_80053A08), counts f0C down, and waits on
+ * and message calls (func_8001A008, Sce_flag_set, func_80053A08), counts f0C down, and waits on
  * Sce_flag_test(0x607) or on D_80098A58 mask 0x08000000. After the switch, when f06 - 3 is below
  * 0xD as an unsigned value and the byte at c->cb is not 0xFF, calls the handler stored in the
  * word at +4 of that record with c. Then, when f06 is below 0x10 and Scene_check_skip_request() is nonzero,
@@ -1541,7 +1541,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         actor = PS1_P(u8, D_8011CB38[0]);
         actor[9] = 2; /* PS1-layout */
         *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
-        func_8001DA8C(0x609);
+        Sce_flag_set(0x609);
         controller->f0C = 0x14;
         controller->f06++;
         break;
@@ -1586,7 +1586,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         if (--controller->f0C >= 0) {
             break;
         }
-        func_8001DA8C(0x609);
+        Sce_flag_set(0x609);
         controller->f0C = 0x168;
         controller->f06++;
         D_8011CA80 = PS1_A(D_801164E4);
@@ -1604,12 +1604,12 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         }
         if (controller->f0C == 0x96) {
             func_80053A08(0, 0x36);
-            func_8001DA8C(0x609);
+            Sce_flag_set(0x609);
             func_8001A008(0x15, 0, 0);
         }
         if (controller->f0C < 0x5B && !(D_80098A58 & 0x08000000)) {
             controller->f06++;
-            func_8001DA8C(0x609);
+            Sce_flag_set(0x609);
         }
         break;
     case 11:
@@ -1635,7 +1635,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         if (--controller->f0C >= 0) {
             break;
         }
-        func_8001DA8C(0x609);
+        Sce_flag_set(0x609);
         controller->f0C = 0x14;
         controller->f06++;
         break;
@@ -1671,8 +1671,8 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         D_800A395C = 1;
         func_80039820();
         func_80103BA0();
-        func_8001DA8C(6);
-        func_8001DA8C(0xB);
+        Sce_flag_set(6);
+        Sce_flag_set(0xB);
         Stg_spawn_list_by_index(0x10);
         break;
     case 17:
@@ -1684,8 +1684,8 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         func_80042314((u8 *)player);
         controller->f00 = 0;
         func_80103BA0();
-        func_8001DA8C(6);
-        func_8001DA8C(0xB);
+        Sce_flag_set(6);
+        Sce_flag_set(0xB);
         Stg_spawn_list_by_index(0x10);
         break;
     }
@@ -1693,7 +1693,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         PS1_FN(StgHdlFn, PS1_P(u32, controller->cb)[1])((StgHdlRec *)controller);
     }
     if (controller->f06 < 0x10 && Scene_check_skip_request() != 0) {
-        func_8001DA8C(0x607);
+        Sce_flag_set(0x607);
         Moji_work_stop_all();
         Player_clear_request();
         Cd_enqueue_2(0, 1, 0);
@@ -1836,7 +1836,7 @@ void Stg_step_officer_scene(StgRec *record) {
         if ((controller->f0C == 0 || --controller->f0C == 0) && !(D_80098A58 & 0x08000000)) {
             func_80042314((u8 *)player);
             controller->f00 = 0;
-            func_8001DA8C(0x17);
+            Sce_flag_set(0x17);
         }
         break;
     }

@@ -109,10 +109,10 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = rect_off;
     if (Sce_flag_test(0x21B) == 0 && Sce_flag_test(0x21A) != 0 && D_800C1B72 >= 0xB) {
-        func_8001DA8C(0x21B);
+        Sce_flag_set(0x21B);
     }
     if (Sce_flag_test(0x218) == 0 && Sce_flag_test(0x217) != 0 && D_800C1B72 >= 0xB) {
-        func_8001DA8C(0x218);
+        Sce_flag_set(0x218);
     }
     if (D_800C1B61[0] == 0) {
         if (Sce_flag_test(0x21B) != 0) {
@@ -178,7 +178,7 @@ void Stg_setup_yass_entry_flag_48(TitleCtl *entry) {
         Scene_spawn_list(D_8011004C);
         if (Sce_flag_test(0x48U) == 0) {
             Scene_start_transition(0x63);
-            func_8001DA8C(0x48U);
+            Sce_flag_set(0x48U);
         } else {
             actor_bytes = func_8001EAE8(D_801101B4);
             actor_bytes[6] = actor_bytes[6] & 0xDF; /* PS1-layout: the flag byte +6 */
@@ -292,7 +292,7 @@ s32 St10_flag_1FF_set_with_flag_21B_spawn(TitleCtl *h) {
     if ((*(u8 *)&D_800989FC == 0) && (Sce_flag_test(0x21BU) != 0) && (Sce_flag_test(0x229U) == 0)) {
         Scene_spawn_preserving_slot(D_801149C0);
     }
-    func_8001DA8C(0x1FFU);
+    Sce_flag_set(0x1FFU);
     return 0;
 }
 
@@ -306,21 +306,21 @@ s32 Stg_spawn_yass_flag_1E_records(TitleCtl *unused) {
         Scene_spawn_preserving_slot(D_801100FC + 0x14);
         Scene_spawn_preserving_slot(D_801100FC + 0x28);
     }
-    func_8001DA8C(0x1FFU);
+    Sce_flag_set(0x1FFU);
     return 0;
 }
 
 /* The area handler in slots 2 and 3 of D_8010FA44 (Stg_area_handler_run, by area D_800C1B61[0]): sets scene flag 0x1FF
  * (the flag that switches Stg_area_handler_run to its second table) and returns 0. Same code as the other slot pair. */
 s32 Stg_flag_1FF_set_areas_2_3(TitleCtl *h) {
-    func_8001DA8C(0x1FF);
+    Sce_flag_set(0x1FF);
     return 0;
 }
 
 /* The area handler in slots 4 and 5 of D_8010FA44 (Stg_area_handler_run, by area D_800C1B61[0]): sets scene flag 0x1FF
  * (the flag that switches Stg_area_handler_run to its second table) and returns 0. Same code as the other slot pair. */
 s32 Stg_flag_1FF_set_areas_4_5(TitleCtl *h) {
-    func_8001DA8C(0x1FF);
+    Sce_flag_set(0x1FF);
     return 0;
 }
 

@@ -274,7 +274,7 @@ void Stg_turn_then_walk_to_actor(StgRec *rec) {
             func_8001A008(0x10C, 0, 0);
         }
         if ((s16)turn == 0) {
-            func_8001DA8C(0x606U);
+            Sce_flag_set(0x606U);
             rec->state = rec->state + 1;
         }
         break;
@@ -296,7 +296,7 @@ void Stg_turn_then_walk_to_actor(StgRec *rec) {
             rec->f44 = 0;
             rec->f64 = 0;
             rec->state = rec->state + 1;
-            func_8001DA8C(0x606U);
+            Sce_flag_set(0x606U);
         }
         break;
     case 4:

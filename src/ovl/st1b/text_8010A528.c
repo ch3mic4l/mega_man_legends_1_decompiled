@@ -199,7 +199,7 @@ void Stg_route_curve_to_point(StgRec *r) {
     }
 }
 
-/* t = func_80049C24(rec). If t != 0: func_80037BB4(rec); func_80037738(t, 0x8000); func_8001DA8C(0x30); func_8001DA8C(0x31C); func_8001A050(0x17F, pos). */
+/* t = func_80049C24(rec). If t != 0: func_80037BB4(rec); func_80037738(t, 0x8000); Sce_flag_set(0x30); Sce_flag_set(0x31C); func_8001A050(0x17F, pos). */
 void func_8010AA54(StgMove *obj) {
     s32 object_rec;
 
@@ -209,8 +209,8 @@ void func_8010AA54(StgMove *obj) {
     if (object_rec != 0) {
         func_80037BB4(PS1_A(obj)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
         func_80037738(object_rec, 0x8000);
-        func_8001DA8C(0x30U);
-        func_8001DA8C(0x31CU);
+        Sce_flag_set(0x30U);
+        Sce_flag_set(0x31CU);
         func_8001A050(0x17F, &obj->pos);
     }
 }
@@ -740,17 +740,17 @@ void Stg_tile_script_step(StgRec *rec) {
     }
 }
 
-/* If func_8010BDFC() & 0xFF: if Sce_flag_test(0x235) == 0: func_80063BC8(0, 2, 0, 1); func_8001DA8C(0x7E5), (0x7E6), (0x7E7), (0x235), (0x212); D_800C1B88 = 0; else func_80063BC8(0, 2, 0, 2). Else func_80063BC8(0, 2, 0, 0x22). */
+/* If func_8010BDFC() & 0xFF: if Sce_flag_test(0x235) == 0: func_80063BC8(0, 2, 0, 1); Sce_flag_set(0x7E5), (0x7E6), (0x7E7), (0x235), (0x212); D_800C1B88 = 0; else func_80063BC8(0, 2, 0, 2). Else func_80063BC8(0, 2, 0, 0x22). */
 void func_8010BD54(void) {
     /* `& 0xFF` kept: without it 4 differing lines (168 -> 164 B) (formlint) */
     if (func_8010BDFC() & 0xFF) {
         if (Sce_flag_test(0x235U) == 0) {
             func_80063BC8(0, 2, 0, 1);
-            func_8001DA8C(0x7E5U);
-            func_8001DA8C(0x7E6U);
-            func_8001DA8C(0x7E7U);
-            func_8001DA8C(0x235U);
-            func_8001DA8C(0x212U);
+            Sce_flag_set(0x7E5U);
+            Sce_flag_set(0x7E6U);
+            Sce_flag_set(0x7E7U);
+            Sce_flag_set(0x235U);
+            Sce_flag_set(0x212U);
             D_800C1B88 = 0;
             return;
         }

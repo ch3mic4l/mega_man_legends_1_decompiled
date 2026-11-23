@@ -116,7 +116,7 @@ extern u32 D_8011E154[];
 void Stg_two_child_actor_update(ObjHdr *h);
 void func_8005D6E8(u8 *);
 s32 Stg_take_hit_mark_children(StgRec *);
-void func_8001DA8C(u32 n);
+void Sce_flag_set(u32 n);
 extern u32 D_8011E168[];
 extern s8 Game_stage;
 void Stg_two_child_actor_step_hud(StgRec *arg0);

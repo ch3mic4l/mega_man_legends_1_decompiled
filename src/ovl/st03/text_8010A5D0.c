@@ -410,7 +410,7 @@ void Stg_forest_script_turn_on_cue(StgRec *rec) {
         turn = func_80031BEC((SVECTOR *)&rec->pos, D_8011709C, rec->f56, 0x40);
         rec->f56 = ((u16) rec->f56 + (u16)turn) & 0xFFF;
         if ((s16) turn == 0) {
-            func_8001DA8C(0x607U);
+            Sce_flag_set(0x607U);
             rec->fAC = 0x11;
             rec->state = rec->state + 1;
         }
@@ -455,7 +455,7 @@ void Stg_forest_script_walk_on_cue(StgRec *rec) {
         dx = rec->pos.x - D_801170A4.vx;
         dz = rec->pos.z - D_801170A4.vz;
         if ((s32)((u32)dx * (u32)dx + (u32)dz * (u32)dz) < 0x800) {
-            func_8001DA8C(0x607U);
+            Sce_flag_set(0x607U);
             rec->state = rec->state + 1;
         }
         if (rec->fA6 == 1) {
@@ -495,7 +495,7 @@ void Stg_step_roll_dialog(StgRec *actor) {
         actor->state = 2;
         /* fallthrough */
     case 2:
-        func_8001DA8C(0x604);
+        Sce_flag_set(0x604);
         actor->f0B = 0x10;
         actor->fAC = 0;
         actor->state++;

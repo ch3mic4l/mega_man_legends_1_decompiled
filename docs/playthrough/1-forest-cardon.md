@@ -256,7 +256,7 @@ story-route claim. The card recipe is in the battle-win file and P-S31 above.
 | Step | Writer and required condition |
 | --- | --- |
 | Keys `0x52f`, `0x52e`, `0x530` | st0e `Stg_step_cardon_interaction_prompt`: contact word `fD4 != 0`, key selector `f0C` 1/2/3. The first absent `0x609`/`0x60a`/`0x60b` count flag is set; `func_8010C6B4` also derives the counts from key ownership. |
-| Console interaction `0x608` (segroute33 review note) | Main `Stage_trigger_test`, case `0x50`: successful `Map_trigger_lookup` trigger lookup and `func_80051970(gate)`, nonzero low parameter byte, stage `0x0e`, and `0x1e` clear call `func_8001DA8C(0x608)`. A zero low parameter byte requests message 6 instead. For an ordinary player record the initial gate also requires byte `+0xbd == 0`. |
+| Console interaction `0x608` (segroute33 review note) | Main `Stage_trigger_test`, case `0x50`: successful `Map_trigger_lookup` trigger lookup and `func_80051970(gate)`, nonzero low parameter byte, stage `0x0e`, and `0x1e` clear call `Sce_flag_set(0x608)`. A zero low parameter byte requests message 6 instead. For an ordinary player record the initial gate also requires byte `+0xbd == 0`. |
 | Natural `0x43` | Console message 9, requested by `func_8010B9D0` after `0x608`, uses `Moji_cmd_9A_sce_flag_set`. With `0x1e` clear, it branches to message 2 if `0x609` or `0x43` is set; message 2 sets `0x43`. Otherwise its introduction sets `0x43` near its end. This script path is decoded from a private own-game PC snapshot; it has not been earned here. Messages 7/8 are radio hints, not flag writers. |
 | Pickup `0x1e` | `func_8010B9D0`: state 1, nonnegative answer word, `0x60b` set, low answer byte 0; vertical scale reaches zero. |
 | Door lock identifier 3 | `func_80100370`: unlock when `0x43` is set; `func_800519E4` rejects indexed lock `0x7e3` or global lock `0x7e0`. In area 0 this is door-table index 2, the central door to area 1; the southern index-3 door has identifier 7. |
@@ -590,7 +590,7 @@ PYTHON
 without a chapter test. Its chest state 7 (`func_8010148C`) calls
 `func_8005C150(2,0,item,0)` and sets chest flag+0x400. The item message's
 `func_80057A24` sets item|0x500: item 0x6c becomes inventory **0x56c**;
-`func_8001DA8C` also sets dependent known flag **0x5ec**. This supplies a
+`Sce_flag_set` also sets dependent known flag **0x5ec**. This supplies a
 code path for chapter-3 acquisition if the upper floor is reached; the
 current chain has not opened this chest.
 

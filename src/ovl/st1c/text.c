@@ -1735,7 +1735,7 @@ void Museum_step_receptionist_intro(StgRec *receptionist) {
         if (func_8003A13C() == 0) {
             D_800B526D &= 0xBF;
             func_800322A8((u8 *)receptionist, 0, 0);
-            func_8001DA8C(0x40);
+            Sce_flag_set(0x40);
             done = 1;
             receptionist->state = 0;
             receptionist->f09--;
@@ -1804,7 +1804,7 @@ void Museum_step_relic_donation(StgRec *receptionist) {
             Camera_move_end_scene_restore();
             relic_index = St1c_first_set_flag_index_54B() & 0xFF;
             if (relic_index != 0xFF && *(u8 *)&D_80098A58 == 0) { /* low byte of the message-window flags (lbu) */
-                func_8001DA8C(relic_index + 0x38);
+                Sce_flag_set(relic_index + 0x38);
                 func_8001DCD0(relic_index + 0x54B);
                 Scene_add_fade_step(0x19);
             }
@@ -1817,7 +1817,7 @@ void Museum_step_relic_donation(StgRec *receptionist) {
             player->fBD &= 0xBF;
             func_800322A8((u8 *)receptionist, 0, 0);
             done = 1;
-            func_8001DA8C(0x40);
+            Sce_flag_set(0x40);
             receptionist->f09 = 0;
             receptionist->state = 0;
         }

@@ -115,7 +115,7 @@ void func_80114EC4(StgRec *arg0);
 void func_80115014(StgRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
-void func_8001DA8C(u32);
+void Sce_flag_set(u32);
 void func_80053AA4(s32);
 void func_8005D6E8(void *);
 void Hud_row5_clear(void);
@@ -206,7 +206,7 @@ void St17_step_air_battle_605(StgFx *header) {
         Hud_row5_clear();
         player->f76 = 0;
         player->f00 &= 0xFE;
-        func_8001DA8C(0x605);
+        Sce_flag_set(0x605);
         battle->f08 = 3;
         battle->f09 = 0;
         battle->state = 0;
@@ -288,7 +288,7 @@ void St17_step_air_battle_606(StgFx *header) {
         func_8005D6E8(PS1_P(void, D_80122B50));
         player->f76 = 0;
         player->f00 &= 0xFE;
-        func_8001DA8C(0x606);
+        Sce_flag_set(0x606);
         battle->f08 = 3;
         battle->f09 = 0;
         battle->state = 0;
@@ -353,7 +353,7 @@ void St17_step_air_battle_607(StgFx *header) {
         func_8005D6E8(PS1_P(void, D_80122B50));
         player->f76 = 0;
         player->f00 &= 0xFE;
-        func_8001DA8C(0x607);
+        Sce_flag_set(0x607);
         battle->f08 = 3;
         battle->f09 = 0;
         battle->state = 0;

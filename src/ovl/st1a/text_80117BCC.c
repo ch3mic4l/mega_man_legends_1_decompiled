@@ -2088,7 +2088,7 @@ void St1a_bob_one_cycle_then_set_flag_58(StgRec *record) {
             func_800318D8(PS1_P(u8, actor->f5C));
             func_800318D8(PS1_P(u8, actor->f60));
             func_800318D8(PS1_P(u8, actor->f64));
-            func_8001DA8C(0x58);
+            Sce_flag_set(0x58);
         }
         actor->f04 = (actor->f04 + 1) & 0x3F;
     }

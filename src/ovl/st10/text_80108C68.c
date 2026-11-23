@@ -322,7 +322,7 @@ void Stg_walker_wake_when_near(StgRec *obj) {
  * func_8003A13C() returns 0, calls func_80053A08(0, f0C) and does f09++. 2: when bit 0x08000000 of D_80098A58 is clear, sets f09 = 0x14 if the
  * stage is 0x12, f0C is 0 and the low byte of D_80098A58 is 0, else does f09++. 3 and 0x15: calls Camera_move_end_scene_restore and does f09++.
  * 4: once func_8003A13C() returns 0, clears bit 6 of Player_work fBD, sets bit 1 of its f00 and, when fAC is not 3, sets f08 = 1 and f09 = 0.
- * 0x14: clears bit 1 of f00 and does f09++. 0x16: once func_8003A13C() returns 0, clears bit 6 of fBD, calls func_8001DA8C(0x238), sets bit 1
+ * 0x14: clears bit 1 of f00 and does f09++. 0x16: once func_8003A13C() returns 0, clears bit 6 of fBD, calls Sce_flag_set(0x238), sets bit 1
  * of the player's f00 and calls func_80031824(rec). Other values do nothing. */
 /* FAKEMATCH(parked-const, edited body): the zero turn is parked in an s16 local that is added to f56 and tested (2026-11-18 ruling). */
 void Stg_intro_step(StgRec *rec) {
@@ -378,7 +378,7 @@ void Stg_intro_step(StgRec *rec) {
     case 22:
         if (func_8003A13C() == 0) {
             pl->fBD &= 0xBF;
-            func_8001DA8C(0x238U);
+            Sce_flag_set(0x238U);
             pl->f00 |= 2;
             func_80031824((u8 *)rec);
         }
@@ -474,7 +474,7 @@ PS1_LAYOUT(St10Tail348, 0x2C);
  * Case 1: pl->f448 = 0x30, f09++, then continues into case 2.
  * Case 2: when D_80098A72 is 0: func_80063BC8(&pos, 2, 0, 5); f44 = 0x200; f56 = 0xA8C; f00 |= 2; t->f4 = 0xB4; pos, pos2 and t->pos = pl->pos; fix, fix2 = pl->fix; pos.y -= 0x32; f09++.
  * Case 3: t->f4--, and when it reaches 0 f09++; continues into case 4.
- * Case 4: func_8002FEA4(obj, f44, 0, 0); func_80109800(obj, func_8004B414(obj)); when D_800987B0[0] is 0: func_80042314(pl), pl->f00 |= 2, func_8001DA8C(0x239), f08 = 1, f09 = 0.
+ * Case 4: func_8002FEA4(obj, f44, 0, 0); func_80109800(obj, func_8004B414(obj)); when D_800987B0[0] is 0: func_80042314(pl), pl->f00 |= 2, Sce_flag_set(0x239), f08 = 1, f09 = 0.
  * Slot 7 of the walker's state table (Stg_walker_run dispatches it); the walker's init selects it when f03 == 2. It holds the player (kind 3) while it starts at the player's position 0x32 higher, waits until the StgSub halfword f4 == 0 (from 0xB4), then walks; when D_800987B0[0] == 0 it frees the player and returns to slot 1. */
 void Stg_walker_appear_at_player(StgRec *obj) {
     St10Tail348 *t = (St10Tail348 *)((u8 *)obj + 0x348); /* PS1-layout */
@@ -521,7 +521,7 @@ void Stg_walker_appear_at_player(StgRec *obj) {
         if (D_800987B0[0] == 0) {
             func_80042314((u8 *)pl);
             pl->f00 |= 2;
-            func_8001DA8C(0x239);
+            Sce_flag_set(0x239);
             obj->f08 = 1;
             obj->f09 = 0;
         }

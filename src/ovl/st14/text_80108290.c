@@ -162,7 +162,7 @@ void func_80108290(StgRec *obj, s32 *unused) /* the handler table passes a secon
                 s32 scaled = n * 10; /* a separate statement: (n * 10) / 10 in one expression folds to n */
 
                 func_8005C150(2, 1, scaled / 10, 0);
-                func_8001DA8C((s8)obj->f0C + 0x400);
+                Sce_flag_set((s8)obj->f0C + 0x400);
             } else if ((s8)obj->f0E == -1) {
                 func_8005C150(2, 2, 0, 0);
             } else {
@@ -173,7 +173,7 @@ void func_80108290(StgRec *obj, s32 *unused) /* the handler table passes a secon
                 } else {
                     func_8005C150(2, 0, obj->f0E, 0);
                 }
-                func_8001DA8C((s8)obj->f0C + 0x400);
+                Sce_flag_set((s8)obj->f0C + 0x400);
                 pl->f448 = 0x35;
             }
         } else {

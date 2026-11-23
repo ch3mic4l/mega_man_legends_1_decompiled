@@ -583,7 +583,7 @@ s32 Stg_selected_react(StgRec *obj) {
 
 void func_8001DCD0(u32 n);
 void Sce_flag_select_in_group(u32 arg0);
-/* When Sce_flag_test(0x220) and Sce_flag_test(0x221) are both set: func_8001DCD0(0x220), func_8001DCD0(0x221), Sce_flag_select_in_group(0x2E0). When only 0x220 is set: func_8001DCD0(0x220), func_8001DA8C(0x221). Otherwise func_8001DA8C(0x220). */
+/* When Sce_flag_test(0x220) and Sce_flag_test(0x221) are both set: func_8001DCD0(0x220), func_8001DCD0(0x221), Sce_flag_select_in_group(0x2E0). When only 0x220 is set: func_8001DCD0(0x220), Sce_flag_set(0x221). Otherwise Sce_flag_set(0x220). */
 void Stg_flags_220_advance(void) {
     if (Sce_flag_test(0x220U) != 0 && Sce_flag_test(0x221U) != 0) {
         func_8001DCD0(0x220U);
@@ -594,19 +594,19 @@ void Stg_flags_220_advance(void) {
     if (Sce_flag_test(0x220U) != 0 || Sce_flag_test(0x221U) == 0) {
         if (Sce_flag_test(0x220U) != 0 && Sce_flag_test(0x221U) == 0) {
             func_8001DCD0(0x220U);
-            func_8001DA8C(0x221U);
+            Sce_flag_set(0x221U);
             return;
         }
     }
-    func_8001DA8C(0x220U);
+    Sce_flag_set(0x220U);
 }
 
-/* When Game_stage and D_800C1B61, read as one halfword, are 0x105 (stage 5, entry 1): func_8001DA8C(index * 4 + 0x681 + offset). */
+/* When Game_stage and D_800C1B61, read as one halfword, are 0x105 (stage 5, entry 1): Sce_flag_set(index * 4 + 0x681 + offset). */
 void Stg_flag_681_set(u8 index, u8 offset) {
     s32 t;
     if (PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) == 0x105) { /* one lhu: stage 5, entry 1 */
         t = index * 4 + 0x681;
-        func_8001DA8C(t + offset);
+        Sce_flag_set(t + offset);
     }
 }
 
@@ -751,7 +751,7 @@ void Stg_award_a_wait(StgRec *obj) {
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 /* Controls the player for a scene: once the player's action ends (func_80042238), starts the scene chosen
- * by Stg_award_a_ready (func_80063BC8 or func_8005C150, some values also func_8001DA8C), and releases the
+ * by Stg_award_a_ready (func_80063BC8 or func_8005C150, some values also Sce_flag_set), and releases the
  * player (func_80042314) and resets this object when it finishes (mask 0x08000000 of D_80098A58).
  * The same function as st05's Stg_award_a_give (identical asm: tools/families.py). */
 void Stg_award_a_give(StgRec *obj) {
@@ -781,10 +781,10 @@ void Stg_award_a_give(StgRec *obj) {
                     n = ((u32)(v & 0x7F) << 8) | obj->f0E;
                     scaled = n * 10; /* a separate statement: (n * 10) / 10 in one expression folds to n */
                     func_8005C150(0, 1, scaled / 10, 0);
-                    func_8001DA8C((s8)obj->f0C + 0x400);
+                    Sce_flag_set((s8)obj->f0C + 0x400);
                 } else if ((s8)obj->f0E != -1) {
                     func_8005C150(0, 0, obj->f0E, 0);
-                    func_8001DA8C((s8)obj->f0C + 0x400);
+                    Sce_flag_set((s8)obj->f0C + 0x400);
                 } else {
                     func_8005C150(0, 2, 0, 0);
                 }
@@ -1115,10 +1115,10 @@ void Stg_award_b_give(StgRec *obj) {
                     n = ((u32)(v & 0x7F) << 8) | obj->f0E;
                     scaled = n * 10; /* a separate statement: (n * 10) / 10 in one expression folds to n */
                     func_8005C150(1, 1, scaled / 10, 0);
-                    func_8001DA8C(obj->f0C + 0x400);
+                    Sce_flag_set(obj->f0C + 0x400);
                 } else if ((s8)obj->f0E != -1) {
                     func_8005C150(1, 0, obj->f0E, 0);
-                    func_8001DA8C(obj->f0C + 0x400);
+                    Sce_flag_set(obj->f0C + 0x400);
                 } else {
                     func_8005C150(1, 2, 0, 0);
                 }

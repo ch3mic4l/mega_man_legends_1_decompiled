@@ -1,7 +1,7 @@
 /* DATA-OK: synthetic fixture; offsets, constants and call order transcribed from the PS1 asm (st14 func_80103810.s, 208 B; a copy of st0e func_8010B6D0's test, the
  * same asm, with the unit renamed).
  * The byte +5 picks a scene flag (0: 0x605, 1: 0x606, 2: 0x604); for those three, Sce_flag_test(flag) == 0 plays
- * func_8001A050(0x11E, rec + 0x38), then func_8001DA8C(flag) sets it. Any other value calls nothing. Then, always, the word +0x2C
+ * func_8001A050(0x11E, rec + 0x38), then Sce_flag_set(flag) sets it. Any other value calls nothing. Then, always, the word +0x2C
  * (through the address formed at entry) = 0x10, the byte +9 = 2 and the byte +0xB = 0x80.
  * The doubles log their arguments and change bytes of the record, so the call order and the final stores are observable. */
 #include "functest.h"

@@ -1605,10 +1605,10 @@ s32 func_80116380(StgRec *obj) {
             STG_SET_HALF_PAIR_WORD(obj->f35C, obj->f35E, left);
             if (left <= 0 && !(*(s8 *)(PS1_P(u8, obj->f33C) + 0xE) & 0x80)) {
                 func_8001A050(0xA2, &obj->pos);
-                func_8001DA8C(0x605);
+                Sce_flag_set(0x605);
                 if (Sce_flag_test(0x610) == 0) {
                     func_80053A08(4, 5);
-                    func_8001DA8C(0x610);
+                    Sce_flag_set(0x610);
                     D_80138078 = 0;
                     D_80138080 = 8;
                     D_80138020 = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));

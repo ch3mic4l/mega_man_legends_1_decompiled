@@ -1898,7 +1898,7 @@ void Stg_step_downtown_spark_sequence(StgRec *obj) {
     u8 next_state; /* state + 1 read before the position copy is used: stored last, but a direct state++ there is scheduled after the loads (matching form) */
 
     if (((PL_WORK *)D_800B51B0)->life >= 0) {
-        func_8001DA8C(0x660);
+        Sce_flag_set(0x660);
         func_8001B33C();
     }
     switch (obj->state) {
@@ -5285,11 +5285,11 @@ void func_80122FE4(StgRec *obj) {
     }
 }
 
-/* In state 0 only, calls func_800318D8 on the record, plays func_8001DA8C(0x611) and adds 1 to the state. */
+/* In state 0 only, calls func_800318D8 on the record, plays Sce_flag_set(0x611) and adds 1 to the state. */
 void func_80123094(StgRec *obj) {
     if (obj->state == 0) {
         func_800318D8((u8 *)obj);
-        func_8001DA8C(0x611U);
+        Sce_flag_set(0x611U);
         obj->state = (u8) (obj->state + 1);
     }
 }
@@ -5794,9 +5794,9 @@ void Stg_route_curve_to_point(StgRec *r) {
     }
 }
 
-void func_8001DA8C(u32 n);
+void Sce_flag_set(u32 n);
 /* If func_80049C24 reports a hit on the record, it calls func_80037BB4 with the record, func_80037738 with the hit and 0x8000,
- * func_8001DA8C(0x30), func_8001DA8C(0x31C) and plays sound 0x17F at the position. */
+ * Sce_flag_set(0x30), Sce_flag_set(0x31C) and plays sound 0x17F at the position. */
 void func_80123F4C(StgMove *obj) {
     s32 hit;
 
@@ -5806,8 +5806,8 @@ void func_80123F4C(StgMove *obj) {
     if (hit != 0) {
         func_80037BB4(PS1_A(obj)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
         func_80037738(hit, 0x8000);
-        func_8001DA8C(0x30U);
-        func_8001DA8C(0x31CU);
+        Sce_flag_set(0x30U);
+        Sce_flag_set(0x31CU);
         func_8001A050(0x17F, &obj->pos);
     }
 }
@@ -8285,7 +8285,7 @@ s32 Stg_selected_react(StgRec *obj) {
 
 void Sce_flag_select_in_group(u32 arg0);
 
-/* Scene flags 0x220 and 0x221 (func_8001DA8C sets a scene flag, func_8001DCD0 clears one). When both are set: clears both and calls Sce_flag_select_in_group(0x2E0). When only
+/* Scene flags 0x220 and 0x221 (Sce_flag_set sets a scene flag, func_8001DCD0 clears one). When both are set: clears both and calls Sce_flag_select_in_group(0x2E0). When only
  * 0x220 is set: clears 0x220 and sets 0x221. When 0x220 is clear: sets 0x220. */
 void Stg_flags_220_advance(void) {
     if (Sce_flag_test(0x220U) != 0 && Sce_flag_test(0x221U) != 0) {
@@ -8297,19 +8297,19 @@ void Stg_flags_220_advance(void) {
     if (Sce_flag_test(0x220U) != 0 || Sce_flag_test(0x221U) == 0) {
         if (Sce_flag_test(0x220U) != 0 && Sce_flag_test(0x221U) == 0) {
             func_8001DCD0(0x220U);
-            func_8001DA8C(0x221U);
+            Sce_flag_set(0x221U);
             return;
         }
     }
-    func_8001DA8C(0x220U);
+    Sce_flag_set(0x220U);
 }
 
-/* When Game_stage is 0x105: sets scene flag group * 4 + 0x681 + index (func_8001DA8C). */
+/* When Game_stage is 0x105: sets scene flag group * 4 + 0x681 + index (Sce_flag_set). */
 void Stg_flag_681_set(u8 group, u8 index) {
     s32 t;
     if (Game_stage == STAGE_AREA(STAGE_DOWNTOWN, 1)) {
         t = group * 4 + 0x681;
-        func_8001DA8C(t + index);
+        Sce_flag_set(t + index);
     }
 }
 
@@ -8464,11 +8464,11 @@ void Stg_award_a_give(StgRec *obj) {
                     n = ((u32)(v & 0x7F) << 8) | obj->f0E;
                     scaled = n * 10; /* a separate statement: (n * 10) / 10 in one expression folds to n */
                     func_8005C150(0, 1, scaled / 10, 0);
-                    func_8001DA8C((s8)obj->f0C + 0x400);
+                    Sce_flag_set((s8)obj->f0C + 0x400);
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 48 differing lines, size 480 -> 460 B. */
                 } else if ((s8)obj->f0E != -1) {
                     func_8005C150(0, 0, obj->f0E, 0);
-                    func_8001DA8C((s8)obj->f0C + 0x400);
+                    Sce_flag_set((s8)obj->f0C + 0x400);
                 } else {
                     func_8005C150(0, 2, 0, 0);
                 }
@@ -8818,11 +8818,11 @@ void Stg_award_b_give(StgRec *obj) {
                     n = ((u32)(v & 0x7F) << 8) | obj->f0E;
                     scaled = n * 10; /* a separate statement: (n * 10) / 10 in one expression folds to n */
                     func_8005C150(1, 1, scaled / 10, 0);
-                    func_8001DA8C((s8)obj->f0C + 0x400);
+                    Sce_flag_set((s8)obj->f0C + 0x400);
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 51 differing lines, size 492 -> 472 B. */
                 } else if ((s8)obj->f0E != -1) {
                     func_8005C150(1, 0, obj->f0E, 0);
-                    func_8001DA8C((s8)obj->f0C + 0x400);
+                    Sce_flag_set((s8)obj->f0C + 0x400);
                 } else {
                     func_8005C150(1, 2, 0, 0);
                 }
@@ -9371,7 +9371,7 @@ void St05_step_actor_flag_670_wait(StgRec *actor) {
         } else if (actor->f0C == 0) {
             actor->f09 = 0;
             actor->f08 += 1;
-            func_8001DA8C(0x670);
+            Sce_flag_set(0x670);
             return;
         } else {
             actor->f0C = actor->f0C - 1;
@@ -9381,7 +9381,7 @@ void St05_step_actor_flag_670_wait(StgRec *actor) {
     if (PS1_P(StgRec, pl->f184) == actor) {
         actor->f09 = 0xA;
         actor->f08 += 1;
-        func_8001DA8C(0x670);
+        Sce_flag_set(0x670);
         return;
     }
     /* PS1-layout: record views use the explicit byte offsets below. */

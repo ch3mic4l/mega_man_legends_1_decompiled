@@ -153,7 +153,7 @@ void MainGate_step_area_01_scene(StgRec *area) {
         break;
     case 1:
         if (Sce_flag_test(0x604U) != 0) {
-            func_8001DA8C(0x35U);
+            Sce_flag_set(0x35U);
             Scene_start_transition(0x43);
             area->f04 = 0xFF;
         }
@@ -179,7 +179,7 @@ void MainGate_step_area_02_intro(StgRec *area) {
         return;
     case 1:
         if (Sce_flag_test(0x57U) != 0) {
-            func_8001DA8C(0x57U);
+            Sce_flag_set(0x57U);
             Scene_start_transition(0x44);
             area->f04 = 0xFF;
         }
@@ -258,14 +258,14 @@ void MainGate_step_area_15_boss_progress(StgRec *area) {
         return;
     case 1:
         if (Sce_flag_test(0x58U) != 0) {
-            func_8001DA8C(0x58U);
+            Sce_flag_set(0x58U);
             Scene_start_transition(0x45);
             area->f04 = 0xFF;
         }
         break;
     case 2:
         if (Sce_flag_test(0x6CU) != 0) {
-            func_8001DA8C(0x6CU);
+            Sce_flag_set(0x6CU);
             func_8001D854(0x10);
             func_80017C30(0xEU);
             Scene_start_transition(0x46);

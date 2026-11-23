@@ -69,12 +69,12 @@ void func_801108AC(StgRec *obj) {
 extern u32 D_800987E8, D_800987CC, D_800989CC;
 extern u32 D_80098B20[]; /* declared again below */
 extern u32 D_8011A6C8, D_8011A6CC, D_8011A6D0, D_8011A6D4;
-void func_8001DA8C(u32);
+void Sce_flag_set(u32);
 
 /* The same function as st00's Stg_watch_update and st13's Stg_watch_update (identical asm under masking of the relocations; include/ovl/stgwatch.h). Walks the record's watch list (the word +0x14, entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes D_8011A6D8
  * (a slot number of the entry's targets, a code; the list ends at a code of 0xFF, the first code is D_8011A6D9, which is 0xFF for an empty list):
  *   - an entry whose key is the record's signed byte +0x1C: for each pair whose code names one of the four pad classes and whose bit changed
- *     (STG_EDGE), the flag number at +0x14 of the entry's target record `slot` is set (func_8001DA8C);
+ *     (STG_EDGE), the flag number at +0x14 of the entry's target record `slot` is set (Sce_flag_set);
  *   - another entry, when the player's cell is inside its box ((x >> 9) - x0 below w, same for z): the record's word +0x18 = the entry's address and
  *     its byte +8 = 2 and, unless byte +0x1C is -1 or D_8011A6D9 is 0xFF, for each pair of a class: the object func_80036294(code) is
  *     set to state 2 and its handler called, or, when the bit changed, the flag set as above. The handler is picked from the scratchpad tables
@@ -132,7 +132,7 @@ void Stg_watch_update(StgRec *rec) {
                                 if (STG_EDGE(D_800989CC, D_8011A6D4, code[0]) != 0) {
                                 notify:
                                     code += 2;
-                                    func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)slot[0] * 24 + 0x14));
+                                    Sce_flag_set(*(u32 *)(PS1_P(u8, ent->targets) + (s8)slot[0] * 24 + 0x14));
                                     break;
                                 }
                                 ((u8 *)object)[8] = 2; /* PS1-layout */
@@ -176,7 +176,7 @@ void Stg_watch_update(StgRec *rec) {
                         goto next;
                     }
                     if (STG_EDGE(cur, prev, code[0]) != 0) {
-                        func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)slot[0] * 24 + 0x14));
+                        Sce_flag_set(*(u32 *)(PS1_P(u8, ent->targets) + (s8)slot[0] * 24 + 0x14));
                     }
                     code += 2;
                 next:
@@ -531,13 +531,13 @@ void Subcity_step_key_door(StgRec *door) {
     if ((s8)door->f0E == 0 && D_800987E8 == 0 && D_80098B20[0] == 0) {
         switch (D_800C1B61[0]) {
         case 0:
-            func_8001DA8C(0x616);
+            Sce_flag_set(0x616);
             break;
         case 1:
-            func_8001DA8C(0x617);
+            Sce_flag_set(0x617);
             break;
         case 2:
-            func_8001DA8C(0x618);
+            Sce_flag_set(0x618);
             break;
         }
     }
@@ -562,14 +562,14 @@ void Subcity_step_key_door(StgRec *door) {
                 door->f08 = 3;
                 door->f0B = 0x10;
                 func_8001A050(0x105, &door->f38);
-                func_8001DA8C(clear_flag);
+                Sce_flag_set(clear_flag);
                 return;
             }
             if (player->f184 == PS1_A(door)) {
                 player->f184 = 0;
                 if (Sce_flag_test(0x65) == 0) {
                     func_80053A08(0, 2);
-                    func_8001DA8C(0x65);
+                    Sce_flag_set(0x65);
                 }
             }
         } else {
@@ -580,7 +580,7 @@ void Subcity_step_key_door(StgRec *door) {
         if ((player->fBD & 0x40) == 0) {
             player->fBD |= 0x40;
             func_80017C30(0xA);
-            func_8001DA8C(0x5F);
+            Sce_flag_set(0x5F);
             door->f08 = 6;
             door->f09 = 0;
         }

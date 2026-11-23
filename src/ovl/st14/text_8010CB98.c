@@ -1787,7 +1787,7 @@ void St14_boss_finish_and_set_flag_50(StgRec *boss) {
             boss->f09 = boss->f09 + 1;
         }
     } else if (D_80098788 == 0) {
-        func_8001DA8C(0x50);
+        Sce_flag_set(0x50);
         func_8001A008(0x27, 0, 0);
         func_8003187C((u8 *)boss);
     }
@@ -2893,14 +2893,14 @@ void St14_actor_23_init_scaled_matrix(StgRec *r) {
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_800B5334;
 
-/* When D_800B5334 equals the address of rec and Sce_flag_test(0x635) is 0: func_8001DA8C(0x635),
+/* When D_800B5334 equals the address of rec and Sce_flag_test(0x635) is 0: Sce_flag_set(0x635),
  * the byte at +9 = 0, the byte at +8 += 1. Always, last: func_80051B68(rec, 1, -1, 0). */
 void St14_actor_23_wait_select_then_set_flag_635(StgRec *rec) {
     u8 *record_bytes = (u8 *)rec;
 
     if (D_800B5334 == PS1_A(record_bytes)) {
         if (Sce_flag_test(0x635) == 0) {
-            func_8001DA8C(0x635);
+            Sce_flag_set(0x635);
             record_bytes[9] = 0; /* PS1-layout */
             record_bytes[8] = (record_bytes[8] + 1); /* PS1-layout */
         }
@@ -3460,7 +3460,7 @@ s32 St14_test_message_cell(StgRec *actor) {
 s32 St14_test_message_cell_set_flag_5E(StgRec *actor) {
     if (St14_test_message_cell_box(actor, &D_80116224[actor->f0C * 5]) != 0) {
         if (Sce_flag_test(0x41) != 0) {
-            func_8001DA8C(0x5E);
+            Sce_flag_set(0x5E);
             return 1;
         }
     }
@@ -3473,7 +3473,7 @@ s32 St14_test_message_cell_set_flag_5D(StgRec *actor) {
     s32 row_index = actor->f0C;
 
     if (St14_test_message_cell_box(actor, &D_80116224[row_index * 5]) != 0) {
-        func_8001DA8C(0x5DU);
+        Sce_flag_set(0x5DU);
         matched = 1;
     } else {
         matched = 0;
@@ -3487,7 +3487,7 @@ s32 St14_test_message_cell_set_flag_6E(StgRec *actor) {
     s32 row_index = actor->f0C;
 
     if (St14_test_message_cell_box(actor, &D_80116224[row_index * 5]) != 0) {
-        func_8001DA8C(0x6EU);
+        Sce_flag_set(0x6EU);
         matched = 1;
     } else {
         matched = 0;

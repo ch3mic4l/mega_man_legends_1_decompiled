@@ -258,7 +258,7 @@ extern StgPos32 D_8011A6A0;
 extern s8 Game_stage[];
 void func_8001D854(u8 arg0);
 s32 Sce_flag_test(u32 n);
-void func_8001DA8C(u32);
+void Sce_flag_set(u32);
 void Game_advance_pending_chapter(void);
 void Scene_update_paired_slot_flags(s32 arg0, s32 arg1, s32 arg2);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);

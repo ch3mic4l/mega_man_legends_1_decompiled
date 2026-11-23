@@ -177,7 +177,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         func_80031824(PS1_P(u8, rec->f30));
         func_8001EAE8(D_80123F4C);
         func_8001EAE8(D_80123F4C + 0x14);
-        func_8001DA8C(0x2C);
+        Sce_flag_set(0x2C);
         func_8001DCD0(0x7E0);
         Game_advance_pending_chapter();
         rec->f00 = 0;
@@ -257,7 +257,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         return;
     case 15:
         if (D_80098A72 == 0) {
-            func_8001DA8C(0x2C);
+            Sce_flag_set(0x2C);
             func_80042314(D_800B51B0);
             func_80031824(PS1_P(u8, rec->f34));
             func_80031824(PS1_P(u8, *(u32 *)&rec->f38 /* PS1-layout: a word over the halfwords at 0x38 */));
@@ -298,7 +298,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         PS1_P(StgRec, rec->f30)->f0C = 0x47;
         PS1_P(StgRec, rec->f30)->f56 = 0x800;
         PS1_P(StgRec, rec->f30)->f44 = 0;
-        func_8001DA8C(0x2C);
+        Sce_flag_set(0x2C);
         func_80042314(D_800B51B0);
         func_80031824(PS1_P(u8, rec->f28));
         func_80031824(PS1_P(u8, rec->f2C));

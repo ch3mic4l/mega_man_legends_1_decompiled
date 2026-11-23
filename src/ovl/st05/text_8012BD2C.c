@@ -1129,7 +1129,7 @@ void St05_step_message_36(StgRec *trial) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            func_8001DA8C((s8)trial->f0F + 0x201);
+            Sce_flag_set((s8)trial->f0F + 0x201);
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
             func_8005C218(D_801379E4[(s8)trial->f0F].f28);
             Scene_add_fade_step(7);
@@ -1159,7 +1159,7 @@ void St05_step_message_36(StgRec *trial) {
     case 3:
         if (!(D_80098A58 & 0x08000000) && (Sound_seq_slot_is_playing(0) == 0)) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            func_8001DA8C((s8)trial->f0F + 0x201);
+            Sce_flag_set((s8)trial->f0F + 0x201);
             func_8012B8FC(trial);
         }
         break;
@@ -1219,7 +1219,7 @@ void St05_step_message_4D(StgRec *trial) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            func_8001DA8C((s8)trial->f0F + 0x201);
+            Sce_flag_set((s8)trial->f0F + 0x201);
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
             func_8005C218(D_801379E4[(s8)trial->f0F].f28); /* u8 table byte, widened by the s32 parameter */
             Scene_add_fade_step(7);

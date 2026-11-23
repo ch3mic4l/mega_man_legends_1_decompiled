@@ -1,5 +1,5 @@
 /* Equivalence test of `Stage_trigger_request_scene` (MATCHING since m7-swfix21; src/main/game_800485E4.c): the pickup of a trigger entry by its kind. The expectation comes from the
- * original asm of Stage_trigger_request_scene and of its callees Sce_flag_test, func_8001DA8C and Scene_start_transition (their .s files in the matching build's split), read
+ * original asm of Stage_trigger_request_scene and of its callees Sce_flag_test, Sce_flag_set and Scene_start_transition (their .s files in the matching build's split), read
  * instruction by instruction; E is the entry, its kind the signed halfword E+2:
  *
  *   - kind 1: when the byte D_800C1B62 is 0 and scene flag 0x2C is set (byte n >> 3 of Sce_flag, mask 0x80 >> (n & 7)): Scene_start_transition(0x1B), result 1; else 0;

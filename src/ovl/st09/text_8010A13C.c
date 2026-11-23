@@ -94,7 +94,7 @@ s32 func_8010AA1C(StgRec *);
 
 /* Per-tick state machine of a stage object (f08 0..10): sets up its animation (Stg_interactive_object_setup, func_800322A8), waits until the player's f184 holds
  * this record and func_8010AA1C accepts, then (func_80042238 true) sets the player's kind to 3 and f448 to 48; state 7 acts on f0D / f0E
- * (func_80063BC8, func_8005C150, func_8001DA8C(f0C + 0x400)); state 10 calls func_80042314 on the player, clears f184 and sets bit 1 of its f00.
+ * (func_80063BC8, func_8005C150, Sce_flag_set(f0C + 0x400)); state 10 calls func_80042314 on the player, clears f184 and sets bit 1 of its f00.
  * Ends with func_80051B68 and one func_800341BC call. What the object is is not known. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the matching form needs the state 7 multiply followed by division (it only recreates scheduling) and the carry
@@ -165,7 +165,7 @@ void Stg_interactive_object_state(StgRec *rec, s32 unused) {
                 s32 n = ((v & 0x7F) << 8) | rec->f0E;
 
                 func_8005C150(2, 1, n, 0);
-                func_8001DA8C((s8)rec->f0C + 0x400);
+                Sce_flag_set((s8)rec->f0C + 0x400);
             } else if ((s8)rec->f0E == -1) {
                 func_8005C150(2, 2, 0, 0);
             } else {
@@ -176,7 +176,7 @@ void Stg_interactive_object_state(StgRec *rec, s32 unused) {
                 } else {
                     func_8005C150(2, 0, rec->f0E, 0);
                 }
-                func_8001DA8C((s8)rec->f0C + 0x400);
+                Sce_flag_set((s8)rec->f0C + 0x400);
                 pl->f448 = 0x35;
             }
         } else {
@@ -3339,7 +3339,7 @@ void Stg_two_child_actor_init(StgRec *obj) {
 void func_8005D6E8(u8 *);
 s32 Stg_take_hit_mark_children(StgRec *);
 
-void func_8001DA8C(u32 n);
+void Sce_flag_set(u32 n);
 extern u32 D_8011E168[];
 extern s8 Game_stage;
 
@@ -3380,7 +3380,7 @@ void Stg_two_child_actor_step_hud(StgRec *r) {
                 flags = flags_tab->f00;
                 if (!(flags & 0x40)) {
                     flags_tab->f00 = flags | 0x40;
-                    func_8001DA8C(0x606);
+                    Sce_flag_set(0x606);
                     func_8005D6E8((u8 *)r);
                 }
             }

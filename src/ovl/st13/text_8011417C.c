@@ -335,21 +335,21 @@ void Stg_tile_script_step(StgRec *rec) {
 
 s32 func_8011459C(void);
 s32 Sce_flag_test(u32 arg0);
-void func_8001DA8C(u32 n);
+void Sce_flag_set(u32 n);
 extern s8 D_800C1B88;
 /* If func_8011459C() (low byte) is nonzero: when Sce_flag_test(0x235) is 0, func_80063BC8(0, 2, 0,
- * 1), func_8001DA8C with 0x7E5, 0x7E6, 0x7E7, 0x235 and 0x212, D_800C1B88 = 0 and return; when
+ * 1), Sce_flag_set with 0x7E5, 0x7E6, 0x7E7, 0x235 and 0x212, D_800C1B88 = 0 and return; when
  * that flag is set, func_80063BC8(0, 2, 0, 2). If it is zero, func_80063BC8(0, 2, 0, 0x22). */
 void func_801144F4(void) {
     /* `& 0xFF` kept: without it 4 differing lines (168 -> 164 B) (formlint) */
     if (func_8011459C() & 0xFF) {
         if (Sce_flag_test(0x235U) == 0) {
             func_80063BC8(0, 2, 0, 1);
-            func_8001DA8C(0x7E5U);
-            func_8001DA8C(0x7E6U);
-            func_8001DA8C(0x7E7U);
-            func_8001DA8C(0x235U);
-            func_8001DA8C(0x212U);
+            Sce_flag_set(0x7E5U);
+            Sce_flag_set(0x7E6U);
+            Sce_flag_set(0x7E7U);
+            Sce_flag_set(0x235U);
+            Sce_flag_set(0x212U);
             D_800C1B88 = 0;
             return;
         }
@@ -639,7 +639,7 @@ void St13_start_boss_intro_at_upper_height(StgRec *controller) {
 
     if (((u16)player->pos.y > 0xFFD7U) && !(player->f06 & 0x40) && (D_80098788 == 0) && (func_80042238((u8 *)player) != 0)) {
         func_8001A008(0x32, 0, 0);
-        func_8001DA8C(0x64BU);
+        Sce_flag_set(0x64BU);
         func_8005D4D4();
         player->kind = 3;
         player->f09 = 1;
@@ -686,7 +686,7 @@ void func_8005D4E8(void);
 void Hud_rows_clear(void);
 
 /* ORs the halfwords at +0x6E of the three records at D_80118D50[0..2]. If that value is 0 as a
- * halfword and D_80098788 == 0: func_8001D854(0x10), func_8001DCD0(0x64B), func_8001DA8C(0x53),
+ * halfword and D_80098788 == 0: func_8001D854(0x10), func_8001DCD0(0x64B), Sce_flag_set(0x53),
  * func_8005D4E8(), func_80053A08(0, 0x15), Scene_update_paired_slot_flags(0xC, 0, 3), Hud_rows_clear(); f09++. */
 void St13_finish_boss_when_trio_is_defeated(StgRec *rec) {
     s32 merged;
@@ -708,7 +708,7 @@ void St13_finish_boss_when_trio_is_defeated(StgRec *rec) {
     if ((((u32)merged << 0x10) == 0) && (D_80098788 == 0)) {
         func_8001D854(0x10);
         func_8001DCD0(0x64B);
-        func_8001DA8C(0x53);
+        Sce_flag_set(0x53);
         func_8005D4E8();
         func_80053A08(0, 0x15);
         Scene_update_paired_slot_flags(0xC, 0, 3);

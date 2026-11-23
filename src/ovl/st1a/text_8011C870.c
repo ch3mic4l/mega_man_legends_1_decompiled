@@ -28,7 +28,7 @@ u8 *func_80031618(void);
  * effects per frame at positions from the table at record offset 0x180 (index from the 0x50E
  * cursor times 3), each coordinate jittered by (rand() & 0xFF) - 0x80; it bumps the cursor
  * (reset to 0 at 5 or more), decrements f0B, advances f09 when f0B reaches 0 and calls
- * func_8001DA8C(0x6C) when f0B is 0xA. Cases 2 to 7 each advance f09; case 8 does nothing. */
+ * Sce_flag_set(0x6C) when f0B is 0xA. Cases 2 to 7 each advance f09; case 8 does nothing. */
 void MainGate_step_kind_16_joint_bursts(StgRec *rec) {
     s32 n;
     s32 i;
@@ -80,7 +80,7 @@ void MainGate_step_kind_16_joint_bursts(StgRec *rec) {
             rec->f09 = rec->f09 + 1;
         }
         if (rec->f0B == 0xA) {
-            func_8001DA8C(0x6C);
+            Sce_flag_set(0x6C);
             return;
         }
         break;

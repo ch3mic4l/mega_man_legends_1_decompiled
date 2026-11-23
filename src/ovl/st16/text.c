@@ -284,7 +284,7 @@ void Camera_run_script(void);
 void Scene_step_script_record(void);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
-void func_8001DA8C(u32 n);
+void Sce_flag_set(u32 n);
 extern s8 D_800C1B8B;
 extern u8 D_800C4C48[]; /* main's scene record */
 extern s16 D_8010E050;
@@ -350,7 +350,7 @@ void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
             if (*PS1_P(u8, h->fA4) == 0xFF || Scene_check_skip_request() != 0) {
                 func_80017C30(0xA);
                 h->f04 = 0xA;
-                func_8001DA8C(0x25);
+                Sce_flag_set(0x25);
             }
         }
     case 10:

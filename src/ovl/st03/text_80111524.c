@@ -472,7 +472,7 @@ void Stg_route_curve_to_point(StgRec *r) {
 }
 
 void func_80037738(s32 a, s32 b);
-/* When func_80049C24(rec) returns non-zero: func_80037BB4(rec), func_80037738(that value, 0x8000), func_8001DA8C(0x30), func_8001DA8C(0x31C), func_8001A050(0x17F, pos). */
+/* When func_80049C24(rec) returns non-zero: func_80037BB4(rec), func_80037738(that value, 0x8000), Sce_flag_set(0x30), Sce_flag_set(0x31C), func_8001A050(0x17F, pos). */
 void func_80111A50(StgMove *mv) {
     s32 ret;
 
@@ -482,8 +482,8 @@ void func_80111A50(StgMove *mv) {
     if (ret != 0) {
         func_80037BB4(PS1_A(mv)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
         func_80037738(ret, 0x8000);
-        func_8001DA8C(0x30U);
-        func_8001DA8C(0x31CU);
+        Sce_flag_set(0x30U);
+        Sce_flag_set(0x31CU);
         func_8001A050(0x17F, &mv->pos);
     }
 }
@@ -1529,20 +1529,20 @@ void Stg_tile_script_step(StgRec *rec) {
 }
 
 s32 func_80113CF8(void);
-void func_8001DA8C(u32 n);
+void Sce_flag_set(u32 n);
 extern s8 D_800C1B88;
-/* When func_80113CF8() is non-zero: if Sce_flag_test(0x235) is zero, func_80063BC8(0, 2, 0, 1), func_8001DA8C with 0x7E5, 0x7E6, 0x7E7, 0x235, 0x212, D_800C1B88 = 0
+/* When func_80113CF8() is non-zero: if Sce_flag_test(0x235) is zero, func_80063BC8(0, 2, 0, 1), Sce_flag_set with 0x7E5, 0x7E6, 0x7E7, 0x235, 0x212, D_800C1B88 = 0
  * and return; otherwise func_80063BC8(0, 2, 0, 2). When it is zero: func_80063BC8(0, 2, 0, 0x22). */
 void func_80113C50(void) {
     /* `& 0xFF` kept: without it 4 differing lines (168 -> 164 B) (formlint) */
     if (func_80113CF8() & 0xFF) {
         if (Sce_flag_test(0x235U) == 0) {
             func_80063BC8(0, 2, 0, 1);
-            func_8001DA8C(0x7E5U);
-            func_8001DA8C(0x7E6U);
-            func_8001DA8C(0x7E7U);
-            func_8001DA8C(0x235U);
-            func_8001DA8C(0x212U);
+            Sce_flag_set(0x7E5U);
+            Sce_flag_set(0x7E6U);
+            Sce_flag_set(0x7E7U);
+            Sce_flag_set(0x235U);
+            Sce_flag_set(0x212U);
             D_800C1B88 = 0;
             return;
         }

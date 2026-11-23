@@ -121,7 +121,7 @@ void func_8010148C(StgRec *obj, s32 unused) /* the state table D_80110294 passes
 
                 amount = amount * 10;
                 func_8005C150(2, 1, amount / 10, 0);
-                func_8001DA8C(obj->f0C + 0x400);
+                Sce_flag_set(obj->f0C + 0x400);
             } else if ((s8)obj->f0E == -1) {
                 func_8005C150(2, 2, 0, 0);
             } else {
@@ -132,7 +132,7 @@ void func_8010148C(StgRec *obj, s32 unused) /* the state table D_80110294 passes
                 } else {
                     func_8005C150(2, 0, obj->f0E, 0);
                 }
-                func_8001DA8C(obj->f0C + 0x400);
+                Sce_flag_set(obj->f0C + 0x400);
                 player->f448 = 0x35;
             }
         } else {
@@ -2493,11 +2493,11 @@ void func_80105EF0(StgRec *obj) {
     }
 }
 
-/* State 0: func_800318D8(rec); func_8001DA8C(0x611); state += 1. */
+/* State 0: func_800318D8(rec); Sce_flag_set(0x611); state += 1. */
 void func_80105FA0(StgRec *rec) {
     if (rec->state == 0) {
         func_800318D8((u8 *)rec);
-        func_8001DA8C(0x611U);
+        Sce_flag_set(0x611U);
         rec->state++;
     }
 }
@@ -3943,24 +3943,24 @@ void Stg_step_cardon_interaction_prompt(StgRec *rec) {
         return;
     }
     if (rec->f0C == 1) {
-        func_8001DA8C(0x52F);
+        Sce_flag_set(0x52F);
     } else if (rec->f0C == 2) {
-        func_8001DA8C(0x52E);
+        Sce_flag_set(0x52E);
     } else if (rec->f0C == 3) {
-        func_8001DA8C(0x530);
+        Sce_flag_set(0x530);
     }
     switch (rec->state) {
     case 0:
         if (Sce_flag_test(0x609) == 0) {
-            func_8001DA8C(0x609);
+            Sce_flag_set(0x609);
             prompt_block[0x10] = 0xB; /* PS1-layout */
             rec->state = 1;
         } else if (Sce_flag_test(0x60A) == 0) {
-            func_8001DA8C(0x60A);
+            Sce_flag_set(0x60A);
             prompt_block[0x10] = 0xC; /* PS1-layout */
             rec->state = 1;
         } else if (Sce_flag_test(0x60B) == 0) {
-            func_8001DA8C(0x60B);
+            Sce_flag_set(0x60B);
             prompt_block[0x10] = 0xD; /* PS1-layout */
             rec->state = 1;
         }
