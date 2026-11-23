@@ -35,7 +35,7 @@ void func_8010BBD4(StgRec *obj) {
         if (func_80042238((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
-            *(u32 *)((u8 *)pl + 0xC) = 0 /* PS1-layout */;
+            STG_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
             obj->f09 = obj->f09 + 1;
         }
         break;
