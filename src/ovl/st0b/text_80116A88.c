@@ -629,10 +629,10 @@ void func_801170A8(StgRec *rec) {
     switch (rec->state) {
     case 0:
         if (func_80117DFC() != 0) {
-            pl->fBD = (u8)(pl->fBD | 0x40);
+            pl->fBD = pl->fBD | 0x40;
             func_80053A08(0, 2);
             rec->f1C = 0;
-            rec->state = (u8)(rec->state + 1);
+            rec->state = rec->state + 1;
             return;
         }
         rec->f09 = 5;
@@ -641,19 +641,19 @@ void func_801170A8(StgRec *rec) {
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
             func_8001A008(0x101, 0, 0);
-            rec->state = (u8)(rec->state + 1);
+            rec->state = rec->state + 1;
             return;
         }
         break;
     case 2:
         func_8001D854(0x10U);
         func_80017C30(0xAU);
-        rec->state = (u8)(rec->state + 1);
+        rec->state = rec->state + 1;
         return;
     case 3:
         if ((D_80098A72 == 0) && (D_80098788 == 0)) {
             Hud_row5_clear();
-            rec->state = (u8)(rec->state + 1);
+            rec->state = rec->state + 1;
             return;
         }
         break;
@@ -661,7 +661,7 @@ void func_801170A8(StgRec *rec) {
         if (func_80042238((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
-            rec->state = (u8)(rec->state + 1);
+            rec->state = rec->state + 1;
             return;
         }
         break;
