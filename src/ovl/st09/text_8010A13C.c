@@ -983,21 +983,20 @@ masked:
     r->f56 = (u16) r->f56 & 0xFFF;
 }
 
-/* State 2 of the kind-0x37 foe's patrol table D_8011E030: the pause after the look-aside turn. The byte timer f385 counts down; at 0 the
- * foe walks on: speed f44 = 0x50, next look in f385 = 0x78 frames, state 0 (`Stg_actor_patrol_walk`), animation 1, fCA bit 0 cleared. */
-void Stg_actor_patrol_resume_walk(StgRec *rec) {
+/* f385 counts down (byte); at 0: f44 = 0x50, f385 = 0x78, state = 0, fAC = 1, fCA &= 0xFE, func_800322A8 (record, 1, 0). */
+void func_8010BD50(StgRec *r) {
     s32 timer;
 
-    timer = *(u8 *)&rec->f385 - 1;
-    *(u8 *)&rec->f385 = timer;
+    timer = *(u8 *)&r->f385 - 1;
+    *(u8 *)&r->f385 = timer;
     /* low-byte zero test kept: a direct byte test emits andi 0xFF instead of the original sll 24, and a full-width test would lose the wraparound */
     if (((u32)timer << 0x18) == 0) {
-        rec->f44 = 0x50;
-        *(u8 *)&rec->f385 = 0x78;
-        rec->state = 0;
-        rec->fAC = 1;
-        rec->fCA = rec->fCA & 0xFE;
-        func_800322A8((u8 *)rec, 1, 0);
+        r->f44 = 0x50;
+        *(u8 *)&r->f385 = 0x78;
+        r->state = 0;
+        r->fAC = 1;
+        r->fCA = r->fCA & 0xFE;
+        func_800322A8((u8 *)r, 1, 0);
     }
 }
 

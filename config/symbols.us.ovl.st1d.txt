@@ -137,7 +137,6 @@ Stg_actor_take_hit = 0x801074C4; // type:func
 Stg_actor_turn_to_player = 0x80105CC8; // type:func
 Stg_actor_frame_update = 0x80105580; // type:func
 Stg_actor_mode_update = 0x80105914; // type:func
-Stg_actor_patrol_resume_walk = 0x801094D4; // type:func
 Stg_actor_patrol_look_start = 0x80109538; // type:func
 Stg_actor_patrol_turn_back = 0x801095C0; // type:func
 Stg_actor_approach_start = 0x80109878; // type:func
