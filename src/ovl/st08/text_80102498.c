@@ -98,7 +98,7 @@ void func_80101FA4(StgRec *arg0);
 s32 Scene_check_skip_request(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void func_80017C30(u32);
+void Fade_start_task(u32);
 void St08_step_scene_script_skippable(StgRec *arg0);
 void func_80102320(StgRec *arg0);
 void Scene_advance_script_record(void);

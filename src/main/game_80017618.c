@@ -383,7 +383,7 @@ typedef struct {
     s8 kind; /* +0, the routine the task runs (Fade_task_handlers) / the request's mode */
     s8 mode; /* +1, the phase */
     u8 pad2[2];
-    u8 b4;   /* +4, the stage-load steps' counter (D_80098A6C); func_80017C30 clears it with the three bytes after it as one word */
+    u8 b4;   /* +4, the stage-load steps' counter (D_80098A6C); Fade_start_task clears it with the three bytes after it as one word */
     u8 b5;   /* +5..+7 are cleared with the counter */
     u8 b6;
     u8 b7;
@@ -396,7 +396,7 @@ PS1_LAYOUT(FadeCtl, 0x10);
 extern FadeCtl D_80098A68;
 
 extern s8 D_80098A6A, D_80098A6B;
-extern s8 D_80098A6C; /* the stage-load steps' counter: FadeCtl.b4, the low byte of the word func_80017C30 clears whole */
+extern s8 D_80098A6C; /* the stage-load steps' counter: FadeCtl.b4, the low byte of the word Fade_start_task clears whole */
 extern s16 D_80098A72[];
 
 extern u8 D_80098A69;
@@ -412,7 +412,7 @@ void Fade_dispatch_task(void);
  * fade kind 0; 5..7 and 13..15 use kind 1 (game-over entry uses 0xB and 0xF).
  * The other requests select load-screen phases and leave the timer at -1.
  * Prepare the full-screen tile and draw mode for both display buffers. */
-void func_80017C30(u32 request) {
+void Fade_start_task(u32 request) {
     u32 buffer_index;
     TILE *tile;
 
@@ -629,7 +629,7 @@ void Load_screen_begin_step0(void) {
  * non-zero, then clears the drawing offsets and clip flags of the two display records, calls Moji_work_stop_all (closes the message windows), sets the three busy flags D_80098810,
  * D_80098824 and D_80098864, builds the loading screen's primitives (Load_screen_quads_init) and goes to sub-state 1; sub-state 1 returns to 0 and advances the step byte D_80098A6A.
  * No arguments, no result. The same code as entry 0, Load_screen_begin_step0 (named for it when it matched, m7-swfix18; the compiler makes a jump table for that copy only). The names of the
- * step, sub-step and phase bytes (D_80098A6A, D_80098A6B, D_80098A69) are not given: the same bytes are the state of the fade effect (func_80017C30) and the writers of D_80098A68
+ * step, sub-step and phase bytes (D_80098A6A, D_80098A6B, D_80098A69) are not given: the same bytes are the state of the fade effect (Fade_start_task) and the writers of D_80098A68
  * are not all traced.
  * Name source: behaviour (it starts a loading screen: the busy flags, the cleared display records and the screen's primitives). */
 void Load_screen_begin_step(void) {
@@ -3352,7 +3352,7 @@ void Cd_enqueue_4_id(u32 id) {
 void Cd_enqueue_7(s32 arg0);
 
 /* Looks chunk `id` up as Cd_enqueue_4_id does and appends a kind-7 request for its start sector (the file's first sector plus the low 24 bits of the record's first word). */
-void func_8001D648(u32 id) {
+void Cd_enqueue_7_id(u32 id) {
     u32 sel = id >> 28;
     u32 *words = PS1_P(u32, D_80088F9C[sel]);
     u32 *recs = PS1_P(u32, D_80088EF8[sel]);

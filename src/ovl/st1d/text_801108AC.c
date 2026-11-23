@@ -579,7 +579,7 @@ void Subcity_step_key_door(StgRec *door) {
         player->f184 = 0;
         if ((player->fBD & 0x40) == 0) {
             player->fBD |= 0x40;
-            func_80017C30(0xA);
+            Fade_start_task(0xA);
             func_8001DA8C(0x5F);
             door->f08 = 6;
             door->f09 = 0;

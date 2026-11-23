@@ -276,13 +276,13 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
 }
 
 /* Row 1 of the Sub-Gate entry scene table D_8010BE80, between Stg_step_subgate_entry_scene and the skip path's
- * Stg_finish_subgate_entry_scene; paused while D_80098A58 has mask 0x08000000. Requests fade 0xA (func_80017C30), then fills
+ * Stg_finish_subgate_entry_scene; paused while D_80098A58 has mask 0x08000000. Requests fade 0xA (Fade_start_task), then fills
  * the entry request block (D_800C356C = 1, stage 3, entry 1) and Game_work +0x79/+0x7A; once the request reaches
  * state 2 and D_80098A72 is clear it advances it, ends the scene record and returns control to the player (func_80042314). */
 void Stg_step_subgate_entry_scene_handoff(StgRec *scene) {
     if (!(D_80098A58 & 0x08000000)) {
         if (scene->f05 == 0) {
-            func_80017C30(0xA);
+            Fade_start_task(0xA);
             scene->f05++;
         } else if (scene->f05 == 1) {
             D_800C356C = 1;
@@ -837,7 +837,7 @@ void func_80101968(StgHdlRec *rec) {
 /* The step handler of the stage-start scene (the same function as st0b func_80118D40; the stage is 0xB or another, by Game_stage), on the step byte f04 of its record: 0 waits until
  * func_80042238 lets the player be set, calls func_8001D854 (0x10) and func_8001B314 and queues the CD file 0x20010013 (stage 0xB) or 0x2000000E, 1 waits for func_8001D878 and loads the
  * word at +0xC with 0x17, 2 counts it down to 0, 3 runs func_8010189C on the record, 4 waits until D_80098A72 is 0 and the byte at the address in fA4 is 0xFF or Scene_check_skip_request reports
- * done, then calls func_80017C30 (10), 5 (also run every frame from 3 on) runs the handler of the table at fA4 (func_80101968), func_801014BC on the player, copies the player's saved
+ * done, then calls Fade_start_task (10), 5 (also run every frame from 3 on) runs the handler of the table at fA4 (func_80101968), func_801014BC on the player, copies the player's saved
  * position and rotation into the camera words D_800C3560.. while the camera mode D_800C356C is -1, runs func_8001EC0C and func_8001F070 and, in step 5 with D_80098A72 and D_80098788 clear,
  * sets camera mode 2 with the stage's fixed camera (stage 0xB: 0x14, (0x100, -1, -0x7300), rotation 0; else 0xE, (-0xC6B, -0x181, 0xB00), rotation 0x400), clears the record's f00 (so it
  * stops), queues Cd_enqueue_2 (0, 1, 0), sets bit 0 of the player's first byte and calls func_80042314. */
@@ -874,7 +874,7 @@ void func_801019A8(StgHdlRec *hdl) {
         /* fallthrough */
     case 4:
         if (D_80098A72 == 0 && (*PS1_P(u8, hdl->fA4) == 0xFF || Scene_check_skip_request() != 0)) {
-            func_80017C30(0xAU);
+            Fade_start_task(0xAU);
             ((StgRec *)hdl)->f04 += 1;
         }
         /* fallthrough */

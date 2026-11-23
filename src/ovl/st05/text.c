@@ -703,7 +703,7 @@ void func_80101BE4(StgHdlRec *handler) {
     }
 }
 
-void func_80017C30(u32);
+void Fade_start_task(u32);
 void func_801028D0(s32);
 void func_8002EE90(s32, s32);
 void func_80039820(void);
@@ -726,7 +726,7 @@ void func_80101C24(StgRec *record) {
         if (record->f05 == 0) {
             if (record->f07 == 0) {
                 record->f07 = 1;
-                func_80017C30(0xA);
+                Fade_start_task(0xA);
                 func_8001D854(0x40);
             }
             if (D_80098A72 != 0) {
@@ -739,7 +739,7 @@ void func_80101C24(StgRec *record) {
                 return;
             }
             func_801028D0(1);
-            func_80017C30(2);
+            Fade_start_task(2);
         } else {
             func_801028D0(1);
             Cd_enqueue_2(0, 1, 0);

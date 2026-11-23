@@ -585,7 +585,7 @@ void func_80101178(StgRec *obj) {
     PS1_FN(StgFn, D_801154C0[obj->f04])(obj);
 }
 
-void func_80017C30(u32);
+void Fade_start_task(u32);
 extern u8 D_801154CC[];
 extern u8 D_80115558[];
 extern u8 D_801155A4[];
@@ -596,7 +596,7 @@ extern s16 D_8011B600;
  * D_801155A4, clears the word at +0xC, sets D_800AD146 = 0x7F, D_8011B5FC = -0x259, D_8011B600 = 8, state = 0x80 and f0B = 0, and falls into case 1.
  * Case 1 waits for func_80042238(player), then sets the player's kind 3, f09 1, saved position (-0x1280, -1, 0x1E80) with its fixed-point copy,
  * saved rotation (0, 0x400, 0), f448 0x30, fBD mask 0x10, clears f00 mask 0x02 and advances f05. Case 2 counts f0B up to 0x2D, then loads D_801154CC
- * (func_8001EAE8), calls func_80017C30(7) and Cd_enqueue_4_id(0x20000009), clears f05 and adds 1 to f04. Every call ends with func_8001EC0C and func_8001F070. */
+ * (func_8001EAE8), calls Fade_start_task(7) and Cd_enqueue_4_id(0x20000009), clears f05 and adds 1 to f04. Every call ends with func_8001EC0C and func_8001F070. */
 void func_801011B4(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -639,7 +639,7 @@ void func_801011B4(StgRec *r) {
         } else {
             r->f0B = 0;
             func_8001EAE8(D_801154CC);
-            func_80017C30(7);
+            Fade_start_task(7);
             Cd_enqueue_4_id(0x20000009);
             r->f05 = 0;
             r->f04++;

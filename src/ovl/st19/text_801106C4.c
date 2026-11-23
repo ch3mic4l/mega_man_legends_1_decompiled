@@ -50,7 +50,7 @@ extern s8 D_800C1B61[];
 extern u32 D_80116C20[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void func_80017C30(u32 a);
+void Fade_start_task(u32 a);
 void func_8001D854(u8 a);
 s32 Sce_flag_test(u32 a);
 extern s16 D_80098A72;
@@ -413,7 +413,7 @@ void St19_finish_cd_scene_and_request_entry(StgRec *header) {
         func_8003786C(0x27);
         St19_spawn_kind_41_actor();
         func_8001A008(0x26, 0, 0);
-        func_80017C30(2U);
+        Fade_start_task(2U);
         scene->f00 = 0;
         break;
     }
@@ -930,7 +930,7 @@ void St19_step_phase_03_linked_actor_cues(StgHdlRec *cue) {
 
 /* Switch on f10. Case 0: func_80031824 on the records at f2C and f30, D_800B55EC = -0xD02,
  * D_800B55F8 = 1, D_800B55E0 = D_800B55E8 << 16, St19_load_stage_request(2, 0). Case 0x50: D_800B55F8 =
- * 0x30. Case 0x55: func_80017C30(0xE). Then D_800BC7D4 is set as in St19_step_phase_01_clear_actor_bits_and_request_stage (<< 17). When
+ * 0x30. Case 0x55: Fade_start_task(0xE). Then D_800BC7D4 is set as in St19_step_phase_01_clear_actor_bits_and_request_stage (<< 17). When
  * f10 > 0x50 and (rand() & 7) is 0: func_8001A008(0xA1, 0, 0). When f10 < 0x64: savedPos.z += 0x18
  * and savedFix.z = savedPos.z << 16. */
 void St19_step_phase_04_stage_request(StgHdlRec *h) {
@@ -949,7 +949,7 @@ void St19_step_phase_04_stage_request(StgHdlRec *h) {
         D_800B55F8 = 0x30;
         break;
     case 0x55:
-        func_80017C30(0xE);
+        Fade_start_task(0xE);
         break;
     }
     D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 17);
@@ -1003,7 +1003,7 @@ void St19_step_phase_05_cd_scene(StgHdlRec *header) {
             func_8003786C(0x26);
             func_8003786C(0x27);
             St19_spawn_kind_1F_pair(0);
-            func_80017C30(6U);
+            Fade_start_task(6U);
             scene->f05++;
         }
         break;

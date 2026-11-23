@@ -121,7 +121,7 @@ void Stg_title_start_sound(TitleCtl *ctl) {
         if (state != 0) {
             return;
         }
-        func_80017C30(8);
+        Fade_start_task(8);
         ctl->state++;
     }
     if (D_80098A72 == 0) {
@@ -222,14 +222,14 @@ void func_8010049C(TitleCtl *ctl) {
         }
         return;
     case 4:
-        func_80017C30(2);
+        Fade_start_task(2);
         St01_start_scene_script(ctl);
         ctl->state++;
         /* fall through */
     case 5:
         if (D_80098A72 == 0) {
             if (PS1_P(u8, ctl->cb)[0] == 0xFF || Scene_check_skip_request() != 0) {
-                func_80017C30(10);
+                Fade_start_task(10);
                 ctl->state = 10;
             }
         }

@@ -234,7 +234,7 @@ void func_80100748(StgRec *obj) {
 
 void Cd_enqueue_4_id(u32 id);
 void Cd_enqueue_2(s32, s32, s32);
-void func_80017C30(u32);
+void Fade_start_task(u32);
 void func_8001D854(u8);
 s32 func_8001D878(void);
 s32 Scene_check_skip_request(void);
@@ -253,7 +253,7 @@ extern u8 D_8011510C[];
 extern u8 D_80115214[];
 extern u8 D_80115224[];
 
-/* Switch on f05. 0: when func_80042238(Player_work) != 0: func_8001D854(0x10), f05++. 1: when D_80098788 is 0: player f00 &= 0xFC; func_8002EE90(0x56, 5); func_8002EE90(0x28, 0x80); Camera_init_scene_motion(0, 0, 0); state = 2; word 0xC = 0; D_800BC7F0 = PS1_A(D_801150BC); fA4 = PS1_A(D_80115214); func_8001EAE8(D_80115094); func_8001EAE8(D_80115094 + 0x14); func_8001EC0C(); func_8001F070(); f05++. 2: when D_80098A72[0] is 0: f05++; then func_8001EC0C(); func_8001F070(). 3: Cd_enqueue_4_id(0x2001000C); func_80017C30(1); func_8001EC0C(); func_8001F070(); f05++. 4: when func_8001D878() != 0 and D_80098A72[0] is 0: Scene_reset_script_counters(); D_800BC7F0 = PS1_A(D_8011510C); fA4 = PS1_A(D_80115224); f05 = 0; state &= 3; f04++; then func_8001EC0C(); func_8001F070(). After the switch: when Scene_check_skip_request() != 0: state |= 1. */
+/* Switch on f05. 0: when func_80042238(Player_work) != 0: func_8001D854(0x10), f05++. 1: when D_80098788 is 0: player f00 &= 0xFC; func_8002EE90(0x56, 5); func_8002EE90(0x28, 0x80); Camera_init_scene_motion(0, 0, 0); state = 2; word 0xC = 0; D_800BC7F0 = PS1_A(D_801150BC); fA4 = PS1_A(D_80115214); func_8001EAE8(D_80115094); func_8001EAE8(D_80115094 + 0x14); func_8001EC0C(); func_8001F070(); f05++. 2: when D_80098A72[0] is 0: f05++; then func_8001EC0C(); func_8001F070(). 3: Cd_enqueue_4_id(0x2001000C); Fade_start_task(1); func_8001EC0C(); func_8001F070(); f05++. 4: when func_8001D878() != 0 and D_80098A72[0] is 0: Scene_reset_script_counters(); D_800BC7F0 = PS1_A(D_8011510C); fA4 = PS1_A(D_80115224); f05 = 0; state &= 3; f04++; then func_8001EC0C(); func_8001F070(). After the switch: when Scene_check_skip_request() != 0: state |= 1. */
 void func_80100784(StgRec *rec) {
     u8 step; /* the f04 increment is read before the table stores and written last; the plain `f04 += 1` loads it after them */
 
@@ -290,7 +290,7 @@ void func_80100784(StgRec *rec) {
         break;
     case 3:
         Cd_enqueue_4_id(0x2001000C);
-        func_80017C30(1);
+        Fade_start_task(1);
         func_8001EC0C();
         func_8001F070();
         rec->f05 = rec->f05 + 1;
@@ -315,26 +315,26 @@ void func_80100784(StgRec *rec) {
 }
 
 /* A phase of a title-style controller (f04 the phase, f05 the step, fA4 the callback record): with f08 0xFF it plays
- * func_80017C30 with 0xA and moves to the next phase; otherwise it calls the callback (second word of the fA4 record) and,
+ * Fade_start_task with 0xA and moves to the next phase; otherwise it calls the callback (second word of the fA4 record) and,
  * when state is 3, or when Scene_check_skip_request reports an input (setting the linked object f28's f08 to 2 if state bit 2 is set),
- * plays func_80017C30 with 8 and moves to the next phase. Ends with func_8001EC0C and func_8001F070. */
+ * plays Fade_start_task with 8 and moves to the next phase. Ends with func_8001EC0C and func_8001F070. */
 void func_8010098C(StgRec *ctl) {
     if (ctl->f08 == 0xFF) {
-        func_80017C30(0xA);
+        Fade_start_task(0xA);
         ctl->f05 = 0;
         ctl->f04 = ctl->f04 + 1;
     } else {
         PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)ctl)->fA4)[1])((StgHdlRec *)ctl);
         if (ctl->state == 3) {
             PS1_P(StgRec, ctl->f28)->f08 = 2;
-            func_80017C30(8);
+            Fade_start_task(8);
             ctl->f05 = 0;
             ctl->f04 = ctl->f04 + 1;
         } else if (Scene_check_skip_request() != 0) {
             if (ctl->state & 2) {
                 PS1_P(StgRec, ctl->f28)->f08 = 2;
             }
-            func_80017C30(8);
+            Fade_start_task(8);
             ctl->f05 = 0;
             ctl->f04 = ctl->f04 + 1;
         }
@@ -350,7 +350,7 @@ void func_80039820(void);
 void func_80042314(u8 *);
 extern u8 D_800A395C;
 
-/* When D_80098A72[0] is 0, switch on f05. 0: func_8003187C(the record at f24); f05++. 1: Cd_enqueue_2(0, 1, 0); func_8003697C(); D_800A395C = 1; func_80039820(); func_80042314(Player_work); player f00 |= 3; f05++. 2: func_8002EE90(0x56, 0xA); func_8001DA8C(0x529); Scene_add_fade_step(0xE); func_8001D854(0x20); f00 = 0; func_80017C30(2). Then, when state is non-zero: func_8001EC0C(); func_8001F070(). */
+/* When D_80098A72[0] is 0, switch on f05. 0: func_8003187C(the record at f24); f05++. 1: Cd_enqueue_2(0, 1, 0); func_8003697C(); D_800A395C = 1; func_80039820(); func_80042314(Player_work); player f00 |= 3; f05++. 2: func_8002EE90(0x56, 0xA); func_8001DA8C(0x529); Scene_add_fade_step(0xE); func_8001D854(0x20); f00 = 0; Fade_start_task(2). Then, when state is non-zero: func_8001EC0C(); func_8001F070(). */
 void func_80100A54(StgRec *rec) {
     s32 step;
 
@@ -376,7 +376,7 @@ void func_80100A54(StgRec *rec) {
             Scene_add_fade_step(0xE);
             func_8001D854(0x20);
             rec->f00 = 0;
-            func_80017C30(2);
+            Fade_start_task(2);
             break;
         }
     }

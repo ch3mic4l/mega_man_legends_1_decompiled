@@ -654,7 +654,7 @@ void Scene_step_flutter_takeoff(u8 *rec) {
         *(s32 *)(rec + 0xC) -= 1; /* PS1-layout */
         if (*(s32 *)(rec + 0xC) == 0) { /* PS1-layout */
             rec[4]++; /* PS1-layout */
-            func_80017C30(2);
+            Fade_start_task(2);
         }
         return;
     case 3:
@@ -663,7 +663,7 @@ void Scene_step_flutter_takeoff(u8 *rec) {
         /* fall through */
     case 4:
         if (D_80098A72[0] == 0 && (*PS1_P(u8, *(u32 *)(rec + 0xA4)) == 0xFF || Scene_check_skip_request() != 0)) { /* PS1-layout */
-            func_80017C30(0xA);
+            Fade_start_task(0xA);
             rec[4]++; /* PS1-layout */
         }
         /* fall through */

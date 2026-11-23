@@ -3900,7 +3900,7 @@ void func_8011F968(StgRec *rec) {
 void Stg_route_actor_request_stage_change(StgRec *r) {
     if (!(D_80098A58 & 0x08000000)) {
         if (r->f09 == 0) {
-            func_80017C30(0xA);
+            Fade_start_task(0xA);
             r->f09 = r->f09 + 1;
             return;
         }

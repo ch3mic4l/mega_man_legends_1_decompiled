@@ -56,7 +56,7 @@ extern s8 D_800C1B61[];
 extern u32 D_80116C20[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void func_80017C30(u32 a);
+void Fade_start_task(u32 a);
 void func_8001D854(u8 a);
 s32 Sce_flag_test(u32 a);
 extern s16 D_80098A72;
@@ -251,7 +251,7 @@ void func_8010A0BC(ObjHdr *arg0);
 extern u32 D_80118164[];
 void func_8010AEBC(ObjHdr *arg0);
 void func_8010B320(u8 *arg0);
-void func_8001D648(u32);
+void Cd_enqueue_7_id(u32);
 void Stg_route_aim_point(StgRec *);
 extern u8 D_80118198[];
 
@@ -270,11 +270,11 @@ PS1_LAYOUT(StgSubCC24, 0x24);
 
 /* Switch on byte fEC; sub is the sub-record at 0xCC (its f20..f23 are the bytes at 0xEC..0xEF), W = D_80098A58 & 0x08000000.
  * 2 (by state): 0: if !W, func_80053A08(0, 0x17), f44 = 0, state++. 1: if byte 0xEE has mask 1 clear and !W,
- * state = 2, func_8001D648(0x140006). 2: func_80053A08(0, 0x16), state++. 3: if !W, f09 = 0,
+ * state = 2, Cd_enqueue_7_id(0x140006). 2: func_80053A08(0, 0x16), state++. 3: if !W, f09 = 0,
  * func_8001A050(0x17C, &pos), f44 = 0, Stg_route_aim_point(rec), state = 0.
  * 5, 7, 10 (tested masks 2, 4, 8 of byte 0xEE): if the mask is clear, state++; else, if byte 0xEF == 0,
  * func_8001A050(0x17D, &pos) and byte 0xEF = 1; f44 = 0 either way. Then if state != 0: f09 = 0, func_8001A050(0x17C,
- * &pos) when f44 == 0, byte 0xEF = 0, Stg_route_aim_point(rec), state = 0 (case 10 also func_8001D648(0x140009)).
+ * &pos) when f44 == 0, byte 0xEF = 0, Stg_route_aim_point(rec), state = 0 (case 10 also Cd_enqueue_7_id(0x140009)).
  * 12 (by state): 0: if byte 0xEF == 0, func_8001A050(0x17D, &pos) and byte 0xEF = 1; if !W: state++,
  * func_80053A08(0, 0x18), words 0xDC and 0xE0 = func_800302E4(D_80118198 + i, D_80118198 + 0x10 + i) with
  * i = byte 0xEC * 8, f44 = 0. 1: if !W, f09 = 4, func_8001A050(0x17B, &pos), state++. Any other state: if byte 0xED != 0 it
@@ -301,7 +301,7 @@ void Stg_route_point_event(StgRec *r) {
         } else if (st == 1) {
             if (!(sub->f22 & 1) && !(D_80098A58 & 0x08000000)) {
                 r->state = st + 1;
-                func_8001D648(0x140006);
+                Cd_enqueue_7_id(0x140006);
             }
         } else if (st == 2) {
             func_80053A08(0, 0x16);
@@ -374,7 +374,7 @@ void Stg_route_point_event(StgRec *r) {
             sub->f23 = 0;
             Stg_route_aim_point(r);
             r->state = 0;
-            func_8001D648(0x140009);
+            Cd_enqueue_7_id(0x140009);
         }
         break;
     case 12:

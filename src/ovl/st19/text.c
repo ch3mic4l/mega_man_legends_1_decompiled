@@ -150,7 +150,7 @@ void Stg_area_row_handler_run(void) {
     PS1_FN(StgFn, PS1_P(u32, D_80116C20[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-void func_80017C30(u32 a);
+void Fade_start_task(u32 a);
 void func_8001D854(u8 a);
 s32 Sce_flag_test(u32 a);
 extern s16 D_80098A72;
@@ -170,7 +170,7 @@ void St19_step_flag_52_transition_42(StgRec *scene) {
         break;
     case 1:
         func_8001D854(0x10);
-        func_80017C30(0xD);
+        Fade_start_task(0xD);
         scene->f04++;
         break;
     case 2:
@@ -285,7 +285,7 @@ void St19_step_flag_34_transition_42(StgRec *scene) {
         break;
     case 2:
         func_8001D854(0x10);
-        func_80017C30(0xD);
+        Fade_start_task(0xD);
         Moji_work_stop_all();
         scene->f04++;
         break;

@@ -344,7 +344,7 @@ void func_801007B8(StgRec *r) {
     }
 }
 
-void func_80017C30(u32);
+void Fade_start_task(u32);
 
 /* Selects request 1 and enables the second actor group. At tick 0x352, sends transition request 0xB. */
 void St15_cue_switch_actors_and_transition(StgRec *scene) {
@@ -371,7 +371,7 @@ void St15_cue_switch_actors_and_transition(StgRec *scene) {
         linked_actor->state = next_state;
     }
     if (scene->f10 == 0x352) {
-        func_80017C30(0xB);
+        Fade_start_task(0xB);
     }
 }
 
@@ -398,14 +398,14 @@ void St15_step_timed_epilogue_transitions(StgRec *record) {
             D_800BBA90[0] &= 0xFC;
             D_800BBAC8 |= 3;
             func_8002EE90(0x56, 0x80);
-            func_80017C30(2);
+            Fade_start_task(2);
             scene->f0C = 0;
             scene->sub++;
         }
         break;
     case 1:
         if (scene->f0C == 0x12C) {
-            func_80017C30(0xA);
+            Fade_start_task(0xA);
             scene->sub++;
         }
         break;
@@ -415,7 +415,7 @@ void St15_step_timed_epilogue_transitions(StgRec *record) {
 
             *flags &= 0xFC;
             D_800BBB00 |= 3;
-            func_80017C30(2);
+            Fade_start_task(2);
             scene->f0C = 0;
             scene->sub++;
             Moji_format_clear_time();
@@ -429,7 +429,7 @@ void St15_step_timed_epilogue_transitions(StgRec *record) {
         break;
     case 4:
         if (scene->f0C == 0x5DC || (D_800C0C2A & 8)) {
-            func_80017C30(0xB);
+            Fade_start_task(0xB);
             scene->sub++;
         }
         break;
@@ -513,7 +513,7 @@ void St15_step_epilogue_exit(TitleCtl *scene) {
         if (scene->f0C != 0) {
             return;
         }
-        func_80017C30(2);
+        Fade_start_task(2);
         scene->state++;
         return;
     case 3:

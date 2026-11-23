@@ -1234,7 +1234,7 @@ void Stg_scene_step_start(StgHdlRec *scene) {
     case 3:
         *(u32 *)((u8 *)scene + 0xC) -= 1u; /* PS1-layout: MIPS countdown wraps. */
         if (*(s32 *)((u8 *)scene + 0xC) == 0) { /* PS1-layout */
-            func_80017C30(2);
+            Fade_start_task(2);
             ((StgRec *)scene)->f04 += 1;
         }
         return;
@@ -1244,7 +1244,7 @@ void Stg_scene_step_start(StgHdlRec *scene) {
         /* fallthrough */
     case 5:
         if (D_80098A72 == 0 && (*PS1_P(u8, scene->fA4) == 0xFF || Scene_check_skip_request() != 0)) {
-            func_80017C30(0xA);
+            Fade_start_task(0xA);
             ((StgRec *)scene)->f04 += 1;
         }
         /* fallthrough */

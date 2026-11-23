@@ -785,7 +785,7 @@ void func_80106BFC(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-void func_80017C30(u32);
+void Fade_start_task(u32);
 extern s16 D_800C3560[];
 extern s16 D_800C3562[];
 extern s16 D_800C3564[];
@@ -798,7 +798,7 @@ extern s8 D_800C3570[];
 void Stg_route_actor_request_stage_change(StgRec *obj) {
     if (!(D_80098A58 & 0x08000000)) {
         if (obj->f09 == 0) {
-            func_80017C30(0xA);
+            Fade_start_task(0xA);
             obj->f09 = obj->f09 + 1;
             return;
         }

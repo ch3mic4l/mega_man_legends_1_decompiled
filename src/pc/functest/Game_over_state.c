@@ -5,7 +5,7 @@
  *   - the step byte is read with `lb` and compared as unsigned with 7 (`sltiu`): 7 and above, and every negative byte, leave the function at once, nothing called, nothing stored;
  *   - step 2, in order: the scratchpad byte 1 := 2 and the halfword D_80098A70 := 0 (both before the first call), then Moji_work_stop_all, Player_clear_request, Screen_fx_clear_slots, Cd_enqueue_2(0, 1, 0),
  *     func_8001B33C, func_8001B314, Cd_enqueue_6(0x19), Cd_wait_idle, then the halfword +6 := 0x96 and the step byte +1 += 1 (both done when the sound call starts: the `sb` is in its delay
- *     slot), the sound request func_8001A008 with the command 0x41, and func_80017C30(2); the record's other bytes are not touched.
+ *     slot), the sound request func_8001A008 with the command 0x41, and Fade_start_task(2); the record's other bytes are not touched.
  *
  * The original passes only a0 to func_8001A008 (a1 and a2 are whatever the registers held after Cd_wait_idle); the consumer of command 0x41 (kind 1, Sound_command_start_sep) reads the queued word +4 only
  * for being nonzero and the word +8 never, so the PC build passes 0 and 0 (PC_HOOK(sound_request), include/pc_hooks.h, src/pc/runtime/hooks.c). The test runs the PRODUCTION func_8001A008 (the generic hook forwards to it) and

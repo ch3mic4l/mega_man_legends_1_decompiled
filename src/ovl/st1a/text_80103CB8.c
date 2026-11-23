@@ -39,7 +39,7 @@ void Stg_transition_step(StgRec *record) {
 
     switch (record->f06) {
     case 1:
-        func_80017C30(0xF);
+        Fade_start_task(0xF);
         D_80139710 |= 0x80;
         record->f06++;
         return;
@@ -90,7 +90,7 @@ void Stg_transition_step(StgRec *record) {
         return;
     case 6:
         if (func_8001D878() != 0) {
-            func_80017C30(7);
+            Fade_start_task(7);
             Scene_advance_script_record();
             record->f06 = 0;
         }
@@ -574,7 +574,7 @@ void MainGate_step_title_input(StgRec *record) {
         PS1_FN(StgFn, PS1_P(u32, ctl->cb)[1])((StgRec *)ctl);
         if (!(D_80139710 & 0x80) && (D_80139710 & 1)) {
             D_80139710 |= 2;
-            func_80017C30(8);
+            Fade_start_task(8);
             func_8002EE90(0x17E, 0x80);
             ctl->sub = 0;
             ctl->state++;
@@ -589,7 +589,7 @@ void MainGate_step_title_input(StgRec *record) {
         if (ctl->f08 != 0xFF) {
             PS1_FN(StgFn, PS1_P(u32, ctl->cb)[1])((StgRec *)ctl);
             if (!(D_80139710 & 0x80) && (D_80139710 & 1)) {
-                func_80017C30(8);
+                Fade_start_task(8);
                 func_8002EE90(0x17E, 0x80);
                 ctl->sub = 0;
                 ctl->state++;
@@ -666,7 +666,7 @@ void MainGate_step_arena_entry_setup(StgRec *scene) {
         D_800A395C = 1;
         func_80039820();
         if (D_80139710 != 0) {
-            func_80017C30(0);
+            Fade_start_task(0);
         }
         effect_pos[0] = -0x100;
         effect_pos[1] = 0;

@@ -267,7 +267,7 @@ void MainGate_step_area_15_boss_progress(StgRec *area) {
         if (Sce_flag_test(0x6CU) != 0) {
             func_8001DA8C(0x6CU);
             func_8001D854(0x10);
-            func_80017C30(0xEU);
+            Fade_start_task(0xEU);
             Scene_start_transition(0x46);
             area->f04 = 0xFF;
         }
@@ -363,7 +363,7 @@ void MainGate_step_area_1_intro_input(StgRec *scene) {
     case 1:
         PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->fA4)[1])(scene);
         if (!(scene->state & 0x80) && (scene->state & 1)) {
-            func_80017C30(8);
+            Fade_start_task(8);
             scene->f04 = 2;
             scene->f05 = 0;
         }
@@ -375,7 +375,7 @@ void MainGate_step_area_1_intro_input(StgRec *scene) {
         if (scene->f08 != 0xFF) {
             PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->fA4)[1])(scene);
             if (!(scene->state & 0x80) && (scene->state & 1)) {
-                func_80017C30(8);
+                Fade_start_task(8);
                 scene->f04 = 2;
                 scene->f05 = 0;
             }
@@ -1142,7 +1142,7 @@ void func_80102288(StgRec *unused) {}
 /* Requests fade 0x0A and sets mask 0x80 in the scene state at age 0xDC. */
 void MainGate_cue_group1_0C_start_fade(StgRec *rec) {
     if (rec->f10 == 0xDC) {
-        func_80017C30(0xA);
+        Fade_start_task(0xA);
         rec->state = rec->state | 0x80;
     }
 }
@@ -1644,7 +1644,7 @@ void MainGate_arena_cue_0D_release_actor_and_fade(StgRec *rec) {
     if (rec->f10 == 0) {
         func_80031A4C(PS1_P(u8, rec->f40));
     } else if (rec->f10 == 0x78) {
-        func_80017C30(8);
+        Fade_start_task(8);
     }
 }
 
@@ -1653,7 +1653,7 @@ extern u16 D_800B55EA; /* u16 as in text_80105278.c (st1a_decls.h no longer decl
 
 /* A handler of the st1a scene-script table (rec->f10 is the step: 0 or 1; other values do nothing). Step 0 clears D_800BBB38, releases the six objects
  * whose addresses the record keeps at +0x28..+0x3C (func_80031824 each), runs MainGate_set_stage1A_entry_request(0xF), then marks the object at +0x24 (flag bit 1 set, its
- * byte +9 cleared, its y position -0x15) and calls func_80017C30(2). Step 1 loads the camera / light words D_800B55D8..D_800B55F8 and D_800B51B8/9 with
+ * byte +9 cleared, its y position -0x15) and calls Fade_start_task(2). Step 1 loads the camera / light words D_800B55D8..D_800B55F8 and D_800B51B8/9 with
  * fixed values and sets bit 4 of D_800B526D. What the scene is is not read yet. */
 void MainGate_arena_cue_0E_release_actors_and_reset_view(StgRec *rec) {
     StgRec *cam_obj;
@@ -1673,7 +1673,7 @@ void MainGate_arena_cue_0E_release_actors_and_reset_view(StgRec *rec) {
         cam_obj->f00 = cam_obj->f00 | 2;
         PS1_P(StgRec, rec->f24)->f09 = 0;
         PS1_P(StgRec, rec->f24)->pos.y = -0x15;
-        func_80017C30(2);
+        Fade_start_task(2);
         break;
     case 1:
         D_800B51B8 = 3;
@@ -1771,7 +1771,7 @@ void MainGate_setup_arena_intro(StgRec *record) {
 }
 
 /* The step of an object driven by its handler table (the address at +0xA4, handler 1), like MainGate_step_area_1_intro_input but using the word at D_801396FC.
- * State 0 runs the handler; when mask 0x80 of that word is clear and mask 0x01 is set, it sets mask 0x02, calls func_80017C30(8) and goes to
+ * State 0 runs the handler; when mask 0x80 of that word is clear and mask 0x01 is set, it sets mask 0x02, calls Fade_start_task(8) and goes to
  * state 0 of the next mode (f04 + 1); func_8001EC0C runs either way. State 1 only runs the handler, then func_8001EC0C. State 2: while f08 is
  * not 0xFF it runs the handler and makes the same test and mode change (without setting mask 0x02); once f08 is 0xFF it goes to the next mode
  * at once; func_8001EC0C runs either way. After the switch a nonzero Scene_check_skip_request() sets mask 0x01 of the word, then func_8001F070 runs. */
@@ -1781,7 +1781,7 @@ void MainGate_step_arena_intro_input(StgRec *scene) {
         PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->fA4)[1])(scene);
         if (!(D_801396FC & 0x80) && (D_801396FC & 1)) {
             D_801396FC |= 2;
-            func_80017C30(8);
+            Fade_start_task(8);
             scene->f05 = 0;
             scene->f04++;
         }
@@ -1796,7 +1796,7 @@ void MainGate_step_arena_intro_input(StgRec *scene) {
         if (scene->f08 != 0xFF) {
             PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->fA4)[1])(scene);
             if (!(D_801396FC & 0x80) && (D_801396FC & 1)) {
-                func_80017C30(8);
+                Fade_start_task(8);
                 scene->f05 = 0;
                 scene->f04++;
             }
@@ -1870,7 +1870,7 @@ void MainGate_step_arena_start(StgRec *scene) {
         D_800A395C = 1;
         func_80039820();
         if (D_801396FC != 0) {
-            func_80017C30(0);
+            Fade_start_task(0);
         }
         D_800C356C = -1;
         D_800C3570 = 0xFF; /* stored here, not in its asm position: it keeps the 0xFF load ahead of the other stores */

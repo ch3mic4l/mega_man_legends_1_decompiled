@@ -821,7 +821,7 @@ void Stg_lift_slide_to_limit(StgRec *obj) {
             obj->f0D--;
             return;
         }
-        func_80017C30(0xA);
+        Fade_start_task(0xA);
         obj->f09 = 3;
         return;
     }
@@ -1503,7 +1503,7 @@ void func_80103B10(u8 *rec_raw) {
                     func_8001DA8C(0x27);
                 }
                 PS1_P_LOW(StgRec, ((StgChildLinkRec *)rec)->child)->f08 = 2; /* no null test in the asm: a zero link (Pool_take_classE0_object full) stores to low RAM +8 */
-                func_80017C30(8);
+                Fade_start_task(8);
                 return;
             }
             player->fBD &= 0xBF;

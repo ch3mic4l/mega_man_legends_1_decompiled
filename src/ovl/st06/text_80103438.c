@@ -60,7 +60,7 @@ void St06_step_intro(StgRec *rec) {
         if (rec->f08 == 0xFF) {
             rec->f04++;
         } else if (Scene_check_skip_request() && rec->state == 1 && !D_80098A72 && !D_80098788) {
-            func_80017C30(10);
+            Fade_start_task(10);
             rec->f04++;
         } else {
             func_801033F8((StgHdlRec *)rec);
@@ -135,7 +135,7 @@ void func_8010374C(StgRec *r) {
         r->f05 = r->f05 + 1;
         break;
     case 1:
-        func_80017C30(3);
+        Fade_start_task(3);
         Cd_enqueue_6(0x62);
         r->f05 = r->f05 + 1;
         break;
@@ -164,8 +164,8 @@ void func_8010374C(StgRec *r) {
     func_8001F070();
 }
 
-/* If f08 (+0x08) is 0xFF: func_80017C30(0x14), f05 = 0 and f04 (+0x04) steps. Otherwise calls the handler at word 1 of the
- * table at fA4 (+0xA4); when Scene_check_skip_request() is non-zero or state (+0x0A) is 1, func_80017C30(8), f05 = 0 and f04 steps.
+/* If f08 (+0x08) is 0xFF: Fade_start_task(0x14), f05 = 0 and f04 (+0x04) steps. Otherwise calls the handler at word 1 of the
+ * table at fA4 (+0xA4); when Scene_check_skip_request() is non-zero or state (+0x0A) is 1, Fade_start_task(8), f05 = 0 and f04 steps.
  * Ends with func_8001EC0C() and func_8001F070(). */
 void Stg_run_scene_script(StgRec *r) {
     u32 code;
@@ -179,7 +179,7 @@ void Stg_run_scene_script(StgRec *r) {
         }
         code = 8;
     }
-    func_80017C30(code);
+    Fade_start_task(code);
     r->f05 = 0;
     r->f04 = r->f04 + 1;
 skip_reset:

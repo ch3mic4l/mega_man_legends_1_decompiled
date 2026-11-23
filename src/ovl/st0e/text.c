@@ -184,7 +184,7 @@ extern u32 D_80110128[];
  * case 1: when D_80098788 is 0: the player's f00 &= 0xFC; func_8002EE90(0x56, 5); func_8002EE90(0x28, 0x80); Camera_init_scene_motion(0, 0, 0); state = 2; the word at 0x0C = 0; D_800BC7F0 = the address of D_8010FF78; fA4 = the address of D_80110118;
  * func_8001EAE8(D_8010FF50) and func_8001EAE8(D_8010FF50 + 0x14); func_8001EC0C(); func_8001F070(); f05++.
  * case 2: f05++ when D_80098A72 is 0.
- * case 3: Cd_enqueue_4_id(0x20000016); func_80017C30(1); f05++.
+ * case 3: Cd_enqueue_4_id(0x20000016); Fade_start_task(1); f05++.
  * case 4: when func_8001D878() is non-zero and D_80098A72 is 0: Scene_reset_script_counters(); D_800BC7F0 = the address of D_8010FFC8; fA4 = the address of D_80110128; f05 = 0; state &= 3; f04++.
  * After the switch: when Scene_check_skip_request() is non-zero, state |= 1. */
 void func_801005A0(StgRec *rec) {
@@ -223,7 +223,7 @@ void func_801005A0(StgRec *rec) {
         break;
     case 3:
         Cd_enqueue_4_id(0x20000016);
-        func_80017C30(1);
+        Fade_start_task(1);
         func_8001EC0C();
         func_8001F070();
         rec->f05 += 1;
@@ -249,26 +249,26 @@ void func_801005A0(StgRec *rec) {
 
 /* The call and the two stores are written in each of the three arms: the shared-tail form (a goto to one call, or a local for the argument) compiles to a different register use (frame 0x20, s1). */
 /* A phase of a title-style controller (f04 the phase, f05 the step, fA4 the callback record): with f08 0xFF it plays
- * func_80017C30 with 0x14 and moves to the next phase; otherwise it calls the callback (second word of the fA4 record) and,
+ * Fade_start_task with 0x14 and moves to the next phase; otherwise it calls the callback (second word of the fA4 record) and,
  * when state is 3, or when Scene_check_skip_request reports an input (setting the linked object f28's f08 to 2 if state bit 2 is set),
- * plays func_80017C30 with 8 and moves to the next phase. Ends with func_8001EC0C and func_8001F070. */
+ * plays Fade_start_task with 8 and moves to the next phase. Ends with func_8001EC0C and func_8001F070. */
 void St0e_step_skippable_cutscene(StgRec *ctl) {
     if (ctl->f08 == 0xFF) {
-        func_80017C30(0x14);
+        Fade_start_task(0x14);
         ctl->f05 = 0;
         ctl->f04 = ctl->f04 + 1;
     } else {
         PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)ctl)->fA4)[1])(ctl);
         if (ctl->state == 3) {
             PS1_P(StgRec, ctl->f28)->f08 = 2;
-            func_80017C30(8);
+            Fade_start_task(8);
             ctl->f05 = 0;
             ctl->f04 = ctl->f04 + 1;
         } else if (Scene_check_skip_request() != 0) {
             if (ctl->state & 2) {
                 PS1_P(StgRec, ctl->f28)->f08 = 2;
             }
-            func_80017C30(8);
+            Fade_start_task(8);
             ctl->f05 = 0;
             ctl->f04 = ctl->f04 + 1;
         }
@@ -283,7 +283,7 @@ void St0e_step_skippable_cutscene(StgRec *ctl) {
  * When D_80098A72 is 0, a state machine on f05:
  * case 0: func_8003187C(the record at f24), f05++.
  * case 1: Cd_enqueue_2(0, 1, 0); func_8003697C(); D_800A395C = 1; func_80039820(); func_80042314(player); the player's f00 |= 3; f05++.
- * case 2: func_8002EE90(0x56, 0xA); func_8001DA8C(0x528); Scene_add_fade_step(0xD); Game_advance_pending_chapter(); func_8001D854(0x20); f00 = 0; func_80017C30(2).
+ * case 2: func_8002EE90(0x56, 0xA); func_8001DA8C(0x528); Scene_add_fade_step(0xD); Game_advance_pending_chapter(); func_8001D854(0x20); f00 = 0; Fade_start_task(2).
  * Then, whether or not D_80098A72 was 0, when state is non-zero: func_8001EC0C(); func_8001F070(). */
 void St0e_finish_cutscene_and_advance_chapter(StgRec *rec) {
     s32 step;
@@ -311,7 +311,7 @@ advance_state:
             Game_advance_pending_chapter();
             func_8001D854(0x20);
             rec->f00 = 0;
-            func_80017C30(2);
+            Fade_start_task(2);
             break;
         }
     }

@@ -8,7 +8,7 @@
  * call: one declaration each, included by the definition, the callers and the wrapping unit. */
 
 /* Starts a fade (src/main/game_80017618.c): the request number is unsigned (the definition's type; the overlay units include this header or declare it `u32` themselves) */
-void func_80017C30(u32 arg0);
+void Fade_start_task(u32 arg0);
 
 /* Zeroes the words from `first` up to and including `last` (src/main/game_80017618.c; docs/hard.md) */
 void Memory_range_zero(void *first, void *last);

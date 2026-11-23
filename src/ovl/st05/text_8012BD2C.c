@@ -209,7 +209,7 @@ void func_80106074(s32 arg0);
 void func_80106514(void);
 void func_8010651C(void);
 void func_80106524(StgHdlRec *arg0);
-void func_80017C30(u32);
+void Fade_start_task(u32);
 extern u32 D_80098A58;
 void func_80106670(TitleCtl *h);
 void func_801067D0(TitleCtl *h);
@@ -905,7 +905,7 @@ void St05_step_timed_trial_setup(StgRec *obj) {
                 return;
             }
             obj->f0F = entry;
-            func_80017C30(9);
+            Fade_start_task(9);
             obj->state += 1;
         }
         return;
@@ -917,7 +917,7 @@ void St05_step_timed_trial_setup(StgRec *obj) {
         }
         break;
     case 3:
-        func_80017C30(1);
+        Fade_start_task(1);
         St05_spawn_kind_1F_rows(obj);
         obj->f0C = 0;
         ((St05TrialRec *)obj)->timer = 0;

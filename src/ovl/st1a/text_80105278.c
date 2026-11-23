@@ -75,7 +75,7 @@ void MainGate_setup_finale_scene(StgRec *record) {
         }
         break;
     case 4:
-        func_80017C30(6);
+        Fade_start_task(6);
         Stg_sequence_pair_step();
         func_8001EC0C();
         func_8001F070();
@@ -112,7 +112,7 @@ void MainGate_step_finale_input(StgRec *record) {
         PS1_FN(StgFn, PS1_P(u32, ctl->cb)[1])((StgRec *)ctl);
         flags = ctl->f0A;
         if (!(flags & 0x80) && (flags & 1)) {
-            func_80017C30(8);
+            Fade_start_task(8);
             ctl->state = 2;
             ctl->sub = 0;
         }
@@ -969,7 +969,7 @@ void MainGate_cue_22_advance_player_and_actor(StgRec *scene) {
         D_800B55F8 = 1;
     }
     if (scene->f10 == 0x5A) {
-        func_80017C30(0xA);
+        Fade_start_task(0xA);
         scene->state |= 0x80;
     }
     if (scene->f10 >= 0x5A) {

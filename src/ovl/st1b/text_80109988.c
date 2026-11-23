@@ -215,7 +215,7 @@ void func_8010A054(StgRec *rec) {
 void Stg_route_actor_request_stage_change(StgRec *obj) {
     if (!(D_80098A58 & 0x08000000)) {
         if (obj->f09 == 0) {
-            func_80017C30(0xA);
+            Fade_start_task(0xA);
             obj->f09 = obj->f09 + 1;
             return;
         }

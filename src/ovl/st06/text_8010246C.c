@@ -497,7 +497,7 @@ void St06_step_city_hall_actor_cues(StgHdlRec *scene) {
         PS1_P(StgRec, ((StgRec *)scene)->f28)->f08 = 2;
     }
     if (((StgRec *)scene)->f10 == 0x3B) {
-        func_80017C30(0xA);
+        Fade_start_task(0xA);
     }
     if (((StgRec *)scene)->f10 == 0x59) {
         PS1_P(StgRec, ((StgRec *)scene)->f24)->f08 = 1;

@@ -204,7 +204,7 @@ void Title_step_intro_load(TitleCtl *c) {
     case 2:
         PS1_FN(TitleFn, PS1_P(u32, c->cb)[1])(c);
         if (c->f0B == 0xA) {
-            func_80017C30(2);
+            Fade_start_task(2);
         }
         if (c->f0B == 0x1E) {
             Scene_reset_script_counters();
@@ -241,14 +241,14 @@ void func_80100598(TitleCtl *c) {
         break;
     case 1:
         if (c->f08 == 0xFF) {
-            func_80017C30(0x14);
+            Fade_start_task(0x14);
             c->state = 2;
             c->sub = 0;
             c->f0A |= 0x80;
         } else {
             PS1_FN(TitleFn, PS1_P(u32, c->cb)[1])(c);
             if ((c->f0A & 1) && !(c->f0A & 0x80)) {
-                func_80017C30(0xA);
+                Fade_start_task(0xA);
                 c->state = 2;
                 c->sub = 0;
             }
@@ -864,8 +864,8 @@ s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 
 /* Switch on c->state. 0: when func_80042238(pl) != 0, pl->kind = 3, f09 = 1, fBD |= 0x10, f00 &= 0xFC, Cd_enqueue_4_id(0x20000008), state++.
-   1: when func_8001D878() != 0, f0C = 0x19, state++. 2: f0C counts down; at 0 func_80017C30(2), state++. 3: Title_load_scene_records(c), state++, falls to 4.
-   4: when D_80098A72 == 0 and (the byte at c->cb is 0xFF or Scene_check_skip_request() != 0): func_80017C30(0xA), state++; falls to 5.
+   1: when func_8001D878() != 0, f0C = 0x19, state++. 2: f0C counts down; at 0 Fade_start_task(2), state++. 3: Title_load_scene_records(c), state++, falls to 4.
+   4: when D_80098A72 == 0 and (the byte at c->cb is 0xFF or Scene_check_skip_request() != 0): Fade_start_task(0xA), state++; falls to 5.
    5: func_801013F0(c), func_8001EC0C(), func_8001F070(); then, if state is 5 by then and D_80098A72 == 0, the D_800C3560..D_800C3571 block is set
    (D_800C356C = 2, D_800C356E = 6, D_800C356F = 1 if Stage_choice_get_for_stage(6, 0x205) == 3 else 4, D_800C3564 = -0x1C2, D_800C356A = 0x800, D_800C3571 = 0xFF, D_800C3560, D_800C3562 and D_800C356D[0] = 0, D_800C3570 = 2),
    c->f00 = 0, Cd_enqueue_2(0, 1, 0), pl->f00 |= 1, func_80042314(pl), func_8001DA8C(0x19). */
@@ -894,7 +894,7 @@ void Stg_step_scene_disc_cue_08(TitleCtl *scene) {
     case 2:
         scene->f0C--;
         if (scene->f0C == 0) {
-            func_80017C30(2);
+            Fade_start_task(2);
             scene->state++;
         }
         break;
@@ -905,7 +905,7 @@ void Stg_step_scene_disc_cue_08(TitleCtl *scene) {
     case 4:
         if (D_80098A72 == 0) {
             if (*PS1_P(u8, scene->cb) == 0xFF || Scene_check_skip_request() != 0) {
-                func_80017C30(0xA);
+                Fade_start_task(0xA);
                 scene->state++;
             }
         }
@@ -1276,7 +1276,7 @@ void Title_step_scene_54_exit(TitleCtl *c) {
     case 2:
         c->f0C--;
         if (c->f0C == 0) {
-            func_80017C30(2);
+            Fade_start_task(2);
             c->state++;
         }
         break;
@@ -1287,7 +1287,7 @@ void Title_step_scene_54_exit(TitleCtl *c) {
     case 4:
         if (D_80098A72 == 0) {
             if (*PS1_P(u8, c->cb) == 0xFF || Scene_check_skip_request() != 0) {
-                func_80017C30(0xA);
+                Fade_start_task(0xA);
                 c->state++;
             }
         }

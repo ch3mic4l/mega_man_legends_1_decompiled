@@ -544,7 +544,7 @@ void Cd_enqueue_2(s32, s32, s32);
 void Cd_enqueue_4_id(u32);
 void Cd_enqueue_6(s32);
 s32 Cd_is_busy(void);
-void func_80017C30(u32);
+void Fade_start_task(u32);
 void func_8001A008(u16, s32, s32);
 s32 func_8001A050(s32, StgPos *);
 void func_8001D854(u8);

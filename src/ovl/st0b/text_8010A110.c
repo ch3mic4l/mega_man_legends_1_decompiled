@@ -104,7 +104,7 @@ void St0b_cue_set_actor_mode_2(StgHdlRec *h);
 void St0b_step_cue_set_child_mode_2(StgHdlRec *h);
 void St0b_cue_set_actor_mode_3(StgHdlRec *h);
 void St0b_cue_set_actor_mode_4(StgHdlRec *h);
-void func_80017C30(u32);
+void Fade_start_task(u32);
 void Stg_spawn_lake_scene_effects(StgRec *);
 void St0b_load_lake_stage_request(s8 arg0);
 extern u8 D_80119D50[];
@@ -4382,7 +4382,7 @@ extern s32 D_8011BC2C[5];
  * (0x7FFFFFFF means none). 0: when Player_work.f184 is this record, f184 = 0, mask 0x40 set in
  * the player's fBD, f09++. 1: func_80053A08(0, a1) when a1 is set; f09++. 2: when a1 is set, waits while
  * D_80098A58 has mask 0x08000000; then when a0 is set, Sce_flag_test(a0) nonzero gives
- * func_80017C30(0xA), f09 = 3, otherwise f0E = 0, f09 = 4; with a0 not set, f09 = 4 (the a1 not
+ * Fade_start_task(0xA), f09 = 3, otherwise f0E = 0, f09 = 4; with a0 not set, f09 = 4 (the a1 not
  * set case does the same test with a0 != a1). 3: waits while D_80098A72 != 0, then f09++. 4:
  * clears mask 0x40 in the player's fBD, f09++. 5: func_8001DA8C(s1) when s1 is set and (a0 is
  * not set or Sce_flag_test(a0) != 0); when (s8)f0E == 1: with an entry col = D_8011BC18[f0D]
@@ -4418,7 +4418,7 @@ void func_8011285C(StgRec *rec, s16 *unused) {
             }
             if (flag_id != 0x7FFFFFFF) {
                 if (Sce_flag_test(flag_id) != 0) {
-                    func_80017C30(0xA);
+                    Fade_start_task(0xA);
                     rec->f09 = 3;
                     return;
                 }
@@ -4431,7 +4431,7 @@ void func_8011285C(StgRec *rec, s16 *unused) {
         }
         if (flag_id != event_id) {
             if (Sce_flag_test(flag_id) != 0) {
-                func_80017C30(0xA);
+                Fade_start_task(0xA);
                 rec->f09 = 3;
                 return;
             }
@@ -6410,7 +6410,7 @@ void Stg_setup_lake_boat_encounter(StgRec *rec) {
             if (Sce_flag_test(0x1C) == 0) {
                 rec->f03 = 1;
                 func_8001DA8C(0x1C);
-                func_80017C30(2);
+                Fade_start_task(2);
             } else {
                 rec->f03 = 2;
                 D_800C1B6C = D_800C1B6E;

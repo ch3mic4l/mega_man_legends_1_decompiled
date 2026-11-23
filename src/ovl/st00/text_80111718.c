@@ -2072,7 +2072,7 @@ void func_801145D4(StgRec *h) {
 }
 
 s32 St00_test_record_in_entry_box(StgRec *, u8 *);
-void func_8001D648(u32);
+void Cd_enqueue_7_id(u32);
 
 /* Request stream cue 0 in the entry bounds while flag 0x610 is clear. */
 void St00_step_scene_flag_610_stream_cue(StgRec *rec, u8 *entry) {
@@ -2085,7 +2085,7 @@ void St00_step_scene_flag_610_stream_cue(StgRec *rec, u8 *entry) {
             if (state >= 0) {
                 if (St00_test_record_in_entry_box(rec, entry) != 0) {
                     entry[8] = 1; /* PS1-layout */
-                    func_8001D648(0);
+                    Cd_enqueue_7_id(0);
                 }
             }
         }
@@ -2112,7 +2112,7 @@ void St00_step_scene_flag_610_prompt(StgRec *rec, u8 *entry) {
             break;
         case 1:
             if (!(D_80098A58 & 0x08000000)) {
-                func_8001D648(5);
+                Cd_enqueue_7_id(5);
                 func_8001DA8C(0x610);
                 D_800B526D &= 0xBF;
                 func_8002EE90(0x27E, 2);
@@ -2136,7 +2136,7 @@ void St00_step_scene_flag_612_prompt(StgRec *rec, u8 *entry) {
             break;
         case 1:
             if (!(D_80098A58 & 0x08000000)) {
-                func_8001D648(6);
+                Cd_enqueue_7_id(6);
                 func_8001DA8C(0x612);
             }
             break;
@@ -2208,7 +2208,7 @@ void St00_step_scene_flag_615_stream_cue(StgRec *rec, u8 *entry) {
             if (state >= 0) {
                 if (St00_test_record_in_entry_box(rec, entry) != 0) {
                     entry[8] = 1; /* PS1-layout */
-                    func_8001D648(0xA);
+                    Cd_enqueue_7_id(0xA);
                 }
             }
         }
@@ -2286,7 +2286,7 @@ void St00_step_scene_flag_616_prompt(StgRec *rec, u8 *trigger) {
             break;
         case 1:
             if (!(D_80098A58 & 0x08000000)) {
-                func_8001D648(0xE);
+                Cd_enqueue_7_id(0xE);
                 func_8001DA8C(0x616);
                 D_800B526D &= 0xBF;
                 func_8002EE90(0x27E, 2);
@@ -2313,7 +2313,7 @@ void St00_step_scene_flag_617_prompt(StgRec *rec, u8 *trigger) {
             break;
         case 1:
             if (!(D_80098A58 & 0x08000000)) {
-                func_8001D648(7);
+                Cd_enqueue_7_id(7);
                 func_8001DA8C(0x617);
                 D_800B526D &= 0xBF;
                 func_8002EE90(0x27E, 2);
@@ -2349,7 +2349,7 @@ void St00_step_scene_flag_618_pose_prompt(StgRec *actor, u8 *entry) {
             break;
         case 1:
             if (!(D_80098A58 & 0x08000000)) {
-                func_8001D648(0x15);
+                Cd_enqueue_7_id(0x15);
                 func_8001DA8C(0x618);
                 D_800B526D &= 0xBF;
                 func_8002EE90(0x27E, 2);
@@ -2588,7 +2588,7 @@ void St00_step_script_disc_cue(StgRec *rec, u8 *cue) {
             if (D_8011CCE0 >= 0x3D) {
                 if (St00_test_record_in_entry_box(rec, cue) != 0) {
                     cue[8] = 2; /* PS1-layout */
-                    func_80017C30(0xA);
+                    Fade_start_task(0xA);
                 }
             } else {
                 D_8011CCE0 += 1;
@@ -2609,7 +2609,7 @@ void St00_step_script_disc_cue(StgRec *rec, u8 *cue) {
                 Cd_wait_idle();
                 player->f170 = track;
                 func_8002EE90(0x2FF, 0xA);
-                func_80017C30(2);
+                Fade_start_task(2);
             }
             break;
         case 4:

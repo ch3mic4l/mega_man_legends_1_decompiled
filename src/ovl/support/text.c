@@ -1752,13 +1752,13 @@ extern s16 D_80098A72;
 s32 Support_develop_items(void);
 
 /* The "OK" of Roll's Item Development (Support_roll_item_menu's sub-step 2, every frame): steps on Support_sub_step_2 call
- * func_80017C30 (9, later 1), wait for the halfword D_80098A72 and a 0x3C-frame counter D_801DC2A9, run Support_develop_items once (its
+ * Fade_start_task (9, later 1), wait for the halfword D_80098A72 and a 0x3C-frame counter D_801DC2A9, run Support_develop_items once (its
  * answer in D_801DC2AA picks text entry 0x15 or 0x17), then write the word 0x203 into the state block (back to Roll's menu).
- * What func_80017C30 does is not read. No arguments, no result. Name: behaviour (the menu's "OK" choice). */
+ * What Fade_start_task does is not read. No arguments, no result. Name: behaviour (the menu's "OK" choice). */
 void Support_roll_item_ok(void) {
     switch (Support_sub_step_2) {
     case 0:
-        func_80017C30(9);
+        Fade_start_task(9);
         goto next;
     case 1:
         if (D_80098A72 == 0) {
@@ -1774,7 +1774,7 @@ void Support_roll_item_ok(void) {
         break;
     case 3:
         D_801DC2AA = Support_develop_items();
-        func_80017C30(1);
+        Fade_start_task(1);
         Support_sub_step_2 += 1;
         break;
     case 4:
@@ -1939,7 +1939,7 @@ void Music_request_area_sequence_change(void);
 extern u32 D_80098958;
 
 /* The hand-over from the SUPPORT screen to the stage the Support Car menu picked (Support_roll_car_menu sub-step 2, after it
- * wrote D_800C1B89 / D_800C1B8A). Step 0 calls func_80017C30(0x17) and func_8001D854(0x10); step 1 runs the stage start
+ * wrote D_800C1B89 / D_800C1B8A). Step 0 calls Fade_start_task(0x17) and func_8001D854(0x10); step 1 runs the stage start
  * (Sound_wait_for_fade_and_key_off, Music_request_area_sequence_change, Stage_main_step, ...), writes the stage and entry request bytes, sets the player start
  * (Support_set_player_start, table D_801DC138) and the screen result Support_screen_result = -1. Name: behaviour (leaves for the stage). */
 void Support_roll_car_leave(void) {
@@ -1947,7 +1947,7 @@ void Support_roll_car_leave(void) {
 
     switch (*step) {
     case 0:
-        func_80017C30(0x17);
+        Fade_start_task(0x17);
         func_8001D854(0x10);
         (*step)++;
         break;

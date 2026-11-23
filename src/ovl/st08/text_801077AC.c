@@ -104,7 +104,7 @@ void func_80101FA4(StgRec *arg0);
 s32 Scene_check_skip_request(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void func_80017C30(u32);
+void Fade_start_task(u32);
 void St08_step_scene_script_skippable(StgRec *arg0);
 void func_80102320(StgRec *arg0);
 void Scene_advance_script_record(void);
@@ -2056,12 +2056,12 @@ void func_8010AD74(StgRec *rec) {
 }
 
 /* The same function as st05's Stg_route_actor_request_stage_change (identical asm: tools/families.py). */
-/* Runs only while D_80098A58 mask 0x08000000 is clear: calls func_80017C30(0xA), sets the D_800C356x camera globals and
+/* Runs only while D_80098A58 mask 0x08000000 is clear: calls Fade_start_task(0xA), sets the D_800C356x camera globals and
  * D_800C1B89/D_800C1B8A, then, once D_800C356C is 2 and D_80098A72 is 0, bumps D_800C356C and calls func_80042314 on the player. */
 void Stg_route_actor_request_stage_change(StgRec *r) {
     if (!(D_80098A58 & 0x08000000)) {
         if (r->f09 == 0) {
-            func_80017C30(0xA);
+            Fade_start_task(0xA);
             r->f09 = r->f09 + 1;
             return;
         }

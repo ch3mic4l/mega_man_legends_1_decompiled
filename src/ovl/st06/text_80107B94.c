@@ -18,11 +18,11 @@
 #include "playerpos.h"
 /* Switch on the byte f04, read first. Case 0: St06_init_scene_selection_cues(r), f04++. Case 1: when
  * func_80042238 on the player is nonzero, sets the player's kind to 3, its f09 to 0 and its f448 to
- * 0x30, f04++ and calls func_80017C30(1). Case 2: f04++ when D_80098A72 is 0. Case 3: when f08 is
+ * 0x30, f04++ and calls Fade_start_task(1). Case 2: f04++ when D_80098A72 is 0. Case 3: when f08 is
  * 0xFF, f04++; otherwise, if Scene_check_skip_request() is nonzero and state is 1 and D_80098A72 is 0, calls
- * func_80053AA4(0) and func_80017C30(9) and does f04++; else calls func_80107B54(r),
+ * func_80053AA4(0) and Fade_start_task(9) and does f04++; else calls func_80107B54(r),
  * func_8001EC0C() only when f07 is nonzero, and func_8001F070(), without advancing. Case 4: when
- * D_80098A72 is 0, calls func_8001DCD0 with 0x243, 0x244 and 0x245, func_80017C30(1), sets
+ * D_80098A72 is 0, calls func_8001DCD0 with 0x243, 0x244 and 0x245, Fade_start_task(1), sets
  * D_800A395C to 1, calls func_80039820(), f04++, func_80031824 on the address held at f24 + f06 *
  * 4, func_8002EE90(0x56, 0xA), St06_apply_scene_palette_fade_steps(r) and func_80039820() again. Case 5: when
  * D_80098A72 is 0, calls func_80042314 on the player and sets f00 to 0. */
@@ -48,7 +48,7 @@ void func_80107B94(StgRec *r) {
             *step = 0;
             pl->f448 = 0x30;
             r->f04 += 1;
-            func_80017C30(1);
+            Fade_start_task(1);
         }
         return;
     case 2:
@@ -60,7 +60,7 @@ void func_80107B94(StgRec *r) {
         if (r->f08 != 0xFF) {
             if (Scene_check_skip_request() != 0 && r->state == 1 && D_80098A72 == 0) {
                 func_80053AA4(0);
-                func_80017C30(9);
+                Fade_start_task(9);
             advance_state:
                 r->f04 += 1;
                 return;
@@ -78,7 +78,7 @@ void func_80107B94(StgRec *r) {
             func_8001DCD0(0x243);
             func_8001DCD0(0x244);
             func_8001DCD0(0x245);
-            func_80017C30(1);
+            Fade_start_task(1);
             D_800A395C = 1;
             func_80039820();
             r->f04 += 1;
@@ -176,7 +176,7 @@ void St06_step_player_message_13_cue(StgRec *player) {
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
-            func_8001D648(0x70003);
+            Cd_enqueue_7_id(0x70003);
             player->f0E = 10;
             PL(player)->f0D++;
         }

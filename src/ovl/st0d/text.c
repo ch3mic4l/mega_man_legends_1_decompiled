@@ -36,7 +36,7 @@ void func_80031988(u8 *arg0);
 
 void func_80031824(u8 *arg0);
 
-void func_80017C30(u32);
+void Fade_start_task(u32);
 s32 Sce_flag_test(u32 arg0);
 void func_8001DA8C(u32);
 void Scene_spawn_list(void *);
@@ -669,11 +669,11 @@ void St0d_step_cue_free_actor(StgRec *rec) {
     }
 }
 
-/* When f10 is 0x1E - state |= 0x80, func_80017C30(0xA). */
+/* When f10 is 0x1E - state |= 0x80, Fade_start_task(0xA). */
 void St0d_step_boat_shop_cue_fade(StgRec *rec) {
     if (rec->f10 == 0x1E) {
         rec->state |= 0x80;
-        func_80017C30(0xA);
+        Fade_start_task(0xA);
     }
 }
 
@@ -686,7 +686,7 @@ extern s32 D_8010C888;
 void St0d_step_boat_shop_spawn_cue(StgRec *scene) {
     if (scene->f10 == 0) {
         func_8001EAE8((u8 *)&D_8010C888);
-        func_80017C30(2U);
+        Fade_start_task(2U);
     }
     if (D_80098A72 == 0) {
         scene->state &= 0x7F;
@@ -918,7 +918,7 @@ void func_80101644(StgRec *rec) {
             D_800BC7F0 = PS1_A(D_8010D278);
             ((StgHdlRec *)rec)->fA4 = PS1_A(D_8010D04C);
         }
-        func_80017C30(2);
+        Fade_start_task(2);
         func_8001EC0C();
         func_8001F070();
         rec->f05 = rec->f05 + 1;
@@ -968,7 +968,7 @@ void func_80101644(StgRec *rec) {
 }
 
 /* The next phase of the same st0d controller: sets state bit 1 when Scene_check_skip_request reports an input; while f08 is not 0xFF it
- * calls the callback (second word of the fA4 record) and, once state bit 1 is set and bit 0x80 is clear, plays func_80017C30
+ * calls the callback (second word of the fA4 record) and, once state bit 1 is set and bit 0x80 is clear, plays Fade_start_task
  * with 8 and moves to the next phase (f05 0, f04 + 1); with f08 0xFF it moves on at once. Ends with func_8001EC0C and
  * func_8001F070. */
 void St0d_step_boat_shop_opening_skippable(StgRec *ctl) {
@@ -981,7 +981,7 @@ void St0d_step_boat_shop_opening_skippable(StgRec *ctl) {
         PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)ctl)->fA4)[1])(ctl);
         flags = ctl->state;
         if ((flags & 1) && !(flags & 0x80)) {
-            func_80017C30(8);
+            Fade_start_task(8);
             ctl->f05 = 0;
             ctl->f04++;
         }
@@ -1058,7 +1058,7 @@ extern u8 D_8010CFD8[];
 /* When f10 is 0 - sets mask 0x02 in the first byte of D_800B51B0, calls func_8003187C on the f28
  * record, func_8001EAE8(D_8010CFB0) and func_8001EAE8(D_8010CFB0 + 0x14), sets f09 of the f24
  * record to 1, calls St0d_load_boat_shop_stage_request(5). Else when f10 is 0x5A - func_8001EAE8(D_8010CFD8) and
- * func_8001EAE8(D_8010CFD8 + 0x14). Else when f10 is 0xFE - state |= 0x80, func_80017C30(0xA). */
+ * func_8001EAE8(D_8010CFD8 + 0x14). Else when f10 is 0xFE - state |= 0x80, Fade_start_task(0xA). */
 void St0d_step_boat_shop_entry_fade(StgRec *rec) {
     if (rec->f10 == 0) {
         ((PL_WORK *)D_800B51B0)->f00 |= 2;
@@ -1072,7 +1072,7 @@ void St0d_step_boat_shop_entry_fade(StgRec *rec) {
         func_8001EAE8(D_8010CFD8 + 0x14);
     } else if (rec->f10 == 0xFE) {
         rec->state |= 0x80;
-        func_80017C30(0xA);
+        Fade_start_task(0xA);
     }
 }
 
@@ -1093,7 +1093,7 @@ void St0d_step_boat_shop_entry_short_fade(StgRec *rec) {
         func_8001EAE8(D_8010CFD8 + 0x14);
     } else if (rec->f10 == 0xDD) {
         rec->state |= 0x80;
-        func_80017C30(0xA);
+        Fade_start_task(0xA);
     }
 }
 
@@ -1165,7 +1165,7 @@ void St0d_animation_preview_setup(StgRec *ctl) {
     switch (ctl->f04) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
-            func_80017C30(9U);
+            Fade_start_task(9U);
             ctl->f04 = ctl->f04 + 1;
         }
         break;
@@ -1185,7 +1185,7 @@ void St0d_animation_preview_setup(StgRec *ctl) {
             D_800BC770 = 0x0C000000;
             D_800BC774 = 0x01500000;
             D_800BC778 = 0x02000000;
-            func_80017C30(1U);
+            Fade_start_task(1U);
             ctl->f04 = ctl->f04 + 1;
         }
         break;

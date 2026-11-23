@@ -265,7 +265,7 @@ void Game_play_state(GameRec *rec) {
         if (spawn->b18 == 0xFF) {
             rec->sub += 2;
         } else {
-            func_80017C30(spawn->b18);
+            Fade_start_task(spawn->b18);
             rec->sub += 1;
         }
         Game_step_frame();
@@ -345,7 +345,7 @@ void Game_play_state(GameRec *rec) {
             pl->f06 |= 3;
             rec->sub += 2;
         }
-        func_80017C30(spawn->b19);
+        Fade_start_task(spawn->b19);
         break;
     case 4:
         Game_step_frame();
@@ -491,7 +491,7 @@ void Start_menu_state(GameRec *rec) {
             func_8001B2F0(0x10);
             func_8001B2F0(0x16);
             func_8001B2F0(0x17);
-            func_80017C30(0);
+            Fade_start_task(0);
             rec->sub = rec->sub + 1;
         }
         break;
@@ -545,7 +545,7 @@ void Support_screen_state(GameRec *rec) {
                 file = 0xCE;
             }
             Cd_enqueue_7_file(file);
-            func_80017C30(0x17);
+            Fade_start_task(0x17);
             func_8001D854(0x10);
             rec->sub = (u8)rec->sub + 1;
         }
@@ -588,7 +588,7 @@ void Support_screen_state(GameRec *rec) {
         break;
     case 4:
         if (D_80098A72[0] == 0) {
-            func_80017C30(1);
+            Fade_start_task(1);
             rec->sub = (u8)rec->sub + 1;
             /* fall through */
     case 5:
@@ -602,7 +602,7 @@ void Support_screen_state(GameRec *rec) {
                     Cd_enqueue_7_file(0x17);
                     Game_request_flutter_takeoff(dest);
                     func_8001D854(0x10);
-                    func_80017C30(0x15);
+                    Fade_start_task(0x15);
                     rec->sub = (u8)rec->sub + 1;
                 } else {
                     rec->sub = 2;
@@ -623,7 +623,7 @@ void Support_screen_state(GameRec *rec) {
             pl->fBD &= 0xBF;
             Camera_scene_reset();
             if (D_800C356C[0] == 0) {
-                func_80017C30(1);
+                Fade_start_task(1);
                 rec->state = 3;
                 rec->sub = 1;
                 Music_start_area_sequence();
@@ -684,7 +684,7 @@ void Map_view_state(GameRec *rec) {
         pl->fBD |= 0x40;
         Moji_work_stop_all();
         Screen_fx_clear_slots();
-        func_80017C30(0);
+        Fade_start_task(0);
         func_8001B2F0(0x10);
         func_8001B2F0(0x16);
         func_8001B2F0(0x17);
@@ -716,7 +716,7 @@ void Island_map_screen_state(GameRec *rec) {
         pl->fBD |= 0x40;
         Moji_work_stop_all();
         Screen_fx_clear_slots();
-        func_80017C30(0);
+        Fade_start_task(0);
         func_8001B2F0(0x10);
         func_8001B2F0(0x16);
         func_8001B2F0(0x17);
@@ -763,7 +763,7 @@ void Game_over_state(GameRec *game) {
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 4;
         Game_step_frame();
         Cd_enqueue_7_file(0x19);
-        func_80017C30(0xB);
+        Fade_start_task(0xB);
         *(u16 *)(rec + 8) = 0x78;
         rec[1]++;
         break;
@@ -793,7 +793,7 @@ void Game_over_state(GameRec *game) {
 #else
         ((void (*)())func_8001A008)(0x41); /* the original passes a0 alone: an unprototyped call keeps its instruction stream */
 #endif
-        func_80017C30(2);
+        Fade_start_task(2);
         break;
     case 3:
         Game_over_draw();
@@ -804,7 +804,7 @@ void Game_over_state(GameRec *game) {
         if ((D_800C0C2A & 8) || Sound_seq_slot_is_playing(0) == 0) {
             rec[1]++;
             func_8001D854(0x10);
-            func_80017C30(0xA);
+            Fade_start_task(0xA);
         }
         break;
     case 5:
@@ -833,7 +833,7 @@ void Game_over_alt_state(GameRec *game) {
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 4;
         Game_step_frame();
         Cd_enqueue_7_file(0x19);
-        func_80017C30(0xF);
+        Fade_start_task(0xF);
         *(u16 *)(game_bytes + 8) = 0x78; /* PS1-layout */
         game_bytes[1]++; /* PS1-layout */
         break;
@@ -863,7 +863,7 @@ void Game_over_alt_state(GameRec *game) {
 #else
         ((void (*)())func_8001A008)(0x41); /* the original passes a0 alone: an unprototyped call keeps its instruction stream */
 #endif
-        func_80017C30(2);
+        Fade_start_task(2);
         break;
     case 3:
         Game_over_draw();
@@ -874,7 +874,7 @@ void Game_over_alt_state(GameRec *game) {
         if ((D_800C0C2A & 8) || Sound_seq_slot_is_playing(0) == 0) {
             game_bytes[1]++; /* PS1-layout */
             func_8001D854(0x10);
-            func_80017C30(0xA);
+            Fade_start_task(0xA);
         }
         break;
     case 5:
@@ -926,7 +926,7 @@ void Game_check_soft_reset(void) {
                 func_8001B33C();
                 Cd_enqueue_2(0, 1, 0);
                 D_80098A70[0] = 0;
-                func_80017C30(8);
+                Fade_start_task(8);
                 func_8001DCD0(0x1FE);
                 D_80098AA8.state_sub = 1;
                 Thread_request_reopen(Title_run_task);

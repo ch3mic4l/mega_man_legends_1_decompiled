@@ -220,7 +220,7 @@ void Stg_cue_flight_request_0(StgStepHdl *step) {
     }
 }
 
-void func_80017C30(u32);
+void Fade_start_task(u32);
 extern s16 D_80098A72[];
 
 /* When the scene wait clears, posts request 2 and starts state 2, phase 1 on the f24 record. */
@@ -228,7 +228,7 @@ void Stg_cue_flight_request_2(StgStepHdl *step) {
     StgRec *linked_24;
 
     if ((((StgRec *)step)->f05 == 0) && (D_80098A72[0] == 0)) {
-        func_80017C30((u32)3);
+        Fade_start_task((u32)3);
         Stg_request_10(2);
         linked_24 = PS1_P(StgRec, ((StgRec *)step)->f24);
         linked_24->f08 = 2;
@@ -340,7 +340,7 @@ void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
         h->f04 += 1;
         return;
     case 4:
-        func_80017C30(2);
+        Fade_start_task(2);
         h->f04 += 1;
     case 5:
         St16_start_camera_script_and_spawn_3_records(h);
@@ -348,7 +348,7 @@ void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
     case 6:
         if (D_80098A72[0] == 0) {
             if (*PS1_P(u8, h->fA4) == 0xFF || Scene_check_skip_request() != 0) {
-                func_80017C30(0xA);
+                Fade_start_task(0xA);
                 h->f04 = 0xA;
                 func_8001DA8C(0x25);
             }
@@ -464,7 +464,7 @@ void Stg_cue_linked_flight_phase_3(StgStepHdl *step) {
             return;
         }
         if (D_80098A72[0] == 0) {
-            func_80017C30(3);
+            Fade_start_task(3);
             Stg_request_0A(0);
             linked = PS1_P(StgRec, actor->f24);
             linked->f09 = 3;

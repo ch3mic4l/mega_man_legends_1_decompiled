@@ -442,7 +442,7 @@ void func_80100D48(StgHdlRec *obj) {
 
 void Cd_enqueue_2(s32, s32, s32);
 void Cd_enqueue_4_id(u32);
-void func_80017C30(u32);
+void Fade_start_task(u32);
 void func_8001B314(void);
 void func_8001B33C(void);
 s32 func_8001D878(void);
@@ -496,7 +496,7 @@ void St12_step_entry_scene(TitleCtl *scene) {
         break;
 
     case 4:
-        func_80017C30(3);
+        Fade_start_task(3);
         scene->state++;
         /* fallthrough */
     case 5:
@@ -505,7 +505,7 @@ void St12_step_entry_scene(TitleCtl *scene) {
         /* fallthrough */
     case 6:
         if (D_80098A72 == 0 && (*PS1_P(u8, scene->cb) == 0xFF || Scene_check_skip_request() != 0)) {
-            func_80017C30(0xA);
+            Fade_start_task(0xA);
             scene->state = 0xA;
         }
         /* fallthrough */

@@ -161,7 +161,7 @@ extern u8 D_80110CC0[];
 extern u32 D_80110D58[];
 extern s8 Game_stage[];
 void Cd_enqueue_2(s32, s32, s32);
-void func_80017C30(u32);
+void Fade_start_task(u32);
 void func_8001D854(u8);
 void Game_advance_pending_chapter(void);
 void func_8001DA8C(u32);

@@ -335,15 +335,15 @@ void func_80106524(StgHdlRec *handler) {
     }
 }
 
-void func_80017C30(u32);
+void Fade_start_task(u32);
 
-/* Title state handler: starts stage program 10 (func_80017C30), waits for the fade (D_80098A72), then fills the
+/* Title state handler: starts stage program 10 (Fade_start_task), waits for the fade (D_80098A72), then fills the
  * intro camera request (position (-64, -1, 208), yaw 1024, mode 2) and clears h->f00 to stop the controller.
  * The fill is independent stores only, so their order is not a device (user ruling Q3, 2026-11-01). */
 void Title_intro_camera_request(TitleCtl *h) {
     switch (h->state) {
     case 0:
-        func_80017C30(0xA);
+        Fade_start_task(0xA);
         h->state = h->state + 1;
         break;
     case 1:
@@ -368,13 +368,13 @@ void Title_intro_camera_request(TitleCtl *h) {
 }
 
 
-/* When f10 == 0: func_80053A08(0, 0x78). When mask 0x08000000 of D_80098A58 is clear: func_80017C30(9), state = 0, Scene_advance_script_record(). */
+/* When f10 == 0: func_80053A08(0, 0x78). When mask 0x08000000 of D_80098A58 is clear: Fade_start_task(9), state = 0, Scene_advance_script_record(). */
 void func_80106670(TitleCtl *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_80053A08(0, 0x78);
     }
     if (!(D_80098A58 & 0x08000000)) {
-        func_80017C30(9);
+        Fade_start_task(9);
         ((StgRec *)h)->state = 0;
         Scene_advance_script_record();
     }
@@ -399,7 +399,7 @@ void St05_start_scene_camera_script_after_fade(TitleCtl *scene) {
         ((StgRec *)scene)->f07 = 1;
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80130788);
-        func_80017C30(1);
+        Fade_start_task(1);
         Scene_advance_script_record();
     }
 }
@@ -426,14 +426,14 @@ void func_801067D0(TitleCtl *h) {
 }
 
 
-void func_80017C30(u32);
+void Fade_start_task(u32);
 extern u32 D_80098A58;
 
-/* When mask 0x08000000 of D_80098A58 is clear and f10 >= 0xB6: func_80017C30(9), state = 0, Scene_advance_script_record(). */
+/* When mask 0x08000000 of D_80098A58 is clear and f10 >= 0xB6: Fade_start_task(9), state = 0, Scene_advance_script_record(). */
 void func_80106840(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (!(D_80098A58 & 0x08000000) && (obj->f10 >= 0xB6)) {
-        func_80017C30(9);
+        Fade_start_task(9);
         obj->state = 0;
         Scene_advance_script_record();
     }
@@ -474,9 +474,9 @@ void func_80053AA4(s32);
 extern u8 D_800B51B9;
 void Scene_add_fade_step(s32);
 
-/* Switch on f04; cases 0 to 4 advance it (3 only in its first two branches), case 5 ends the record with f00 = 0. 0: func_801068A4(rec). 1: when func_80042238(player) != 0: the player's kind (0x08) = 3, f09 = 0, f448 = 0x30, func_80017C30(1). 2: waits for D_80098A72 == 0.
- * 3: f08 == 0xFF advances; when Scene_check_skip_request() != 0, state == 1 and D_80098A72 == 0: func_80053AA4(0), func_80017C30(9), advance; else func_801068F4(rec), func_8001EC0C() when f07 != 0, func_8001F070(). 4: when
- * D_80098A72 == 0: func_80017C30(1), D_800A395C = 1, func_80039820(), func_80031824 on the record at f24, func_8002EE90(0x56, 0xA), Scene_add_fade_step(0xF), func_80039820(). 5: when D_80098A72 == 0:
+/* Switch on f04; cases 0 to 4 advance it (3 only in its first two branches), case 5 ends the record with f00 = 0. 0: func_801068A4(rec). 1: when func_80042238(player) != 0: the player's kind (0x08) = 3, f09 = 0, f448 = 0x30, Fade_start_task(1). 2: waits for D_80098A72 == 0.
+ * 3: f08 == 0xFF advances; when Scene_check_skip_request() != 0, state == 1 and D_80098A72 == 0: func_80053AA4(0), Fade_start_task(9), advance; else func_801068F4(rec), func_8001EC0C() when f07 != 0, func_8001F070(). 4: when
+ * D_80098A72 == 0: Fade_start_task(1), D_800A395C = 1, func_80039820(), func_80031824 on the record at f24, func_8002EE90(0x56, 0xA), Scene_add_fade_step(0xF), func_80039820(). 5: when D_80098A72 == 0:
  * func_80042314(player) and f00 = 0. */
 void func_80106934(StgRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0; /* a local only so the address is formed once at entry (s1), as the original; case 5 reads D_800B51B0 again */
@@ -492,7 +492,7 @@ void func_80106934(StgRec *h) {
             D_800B51B9 = 0;
             pl->f448 = 0x30;
             h->f04++;
-            func_80017C30(1);
+            Fade_start_task(1);
         }
         break;
     case 2:
@@ -507,7 +507,7 @@ void func_80106934(StgRec *h) {
         }
         if (Scene_check_skip_request() != 0 && h->state == 1 && D_80098A72 == 0) {
             func_80053AA4(0);
-            func_80017C30(9);
+            Fade_start_task(9);
             h->f04++;
             break;
         }
@@ -519,7 +519,7 @@ void func_80106934(StgRec *h) {
         break;
     case 4:
         if (D_80098A72 == 0) {
-            func_80017C30(1);
+            Fade_start_task(1);
             D_800A395C = 1;
             func_80039820();
             h->f04++;

@@ -212,7 +212,7 @@ void func_80106074(s32 arg0);
 void func_80106514(void);
 void func_8010651C(void);
 void func_80106524(StgHdlRec *arg0);
-void func_80017C30(u32);
+void Fade_start_task(u32);
 extern u32 D_80098A58;
 void func_80106670(TitleCtl *h);
 void func_801067D0(TitleCtl *h);

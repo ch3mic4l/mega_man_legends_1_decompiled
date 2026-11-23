@@ -225,7 +225,7 @@ void func_80100808(StgRec *obj) {
 void Cd_enqueue_4_id(u32);
 void Cd_enqueue_6(s32 arg0);
 s32 Cd_is_busy(void);
-void func_80017C30(u32);
+void Fade_start_task(u32);
 void func_8002EE90(s32 a, s32 b);
 s32 func_8001D878(void);
 s32 Scene_check_skip_request(void);
@@ -278,7 +278,7 @@ void Stg_step_lake_entry_cd(StgRec *rec) {
         }
         break;
     case 2:
-        func_80017C30(2);
+        Fade_start_task(2);
         Cd_enqueue_6(0x7D);
         rec->f05++;
         break;
@@ -311,7 +311,7 @@ void Stg_step_lake_entry_cd(StgRec *rec) {
     func_8001F070();
 }
 
-/* When f08 is 0xFF: func_80017C30(0x14), f05 = 0, f04++. Else it calls the handler at fA4[1]; when Scene_check_skip_request() is not 0 or state is 1: func_80017C30(8), f05 = 0, f04++.
+/* When f08 is 0xFF: Fade_start_task(0x14), f05 = 0, f04++. Else it calls the handler at fA4[1]; when Scene_check_skip_request() is not 0 or state is 1: Fade_start_task(8), f05 = 0, f04++.
  * Ends with func_8001EC0C() and func_8001F070(). */
 void Stg_run_scene_script(StgRec *r) {
     u32 code;
@@ -325,7 +325,7 @@ void Stg_run_scene_script(StgRec *r) {
         }
         code = 8;
     }
-    func_80017C30(code);
+    Fade_start_task(code);
     r->f05 = 0;
     r->f04 = r->f04 + 1;
 skip_reset:
