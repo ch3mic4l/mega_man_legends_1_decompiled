@@ -1003,7 +1003,7 @@ extern u8 D_8010D854[];
  * sets mask 0x28 of f00, the bytes at 0x22 and 0x23 and the halfwords at 0x24 and 0x26 from D_8010D8E0[f03][0..3], the word at 0x18 = 0x808080, the halfwords at 0x1C, 0x1E and 0x20 = f38.x, y and z.
  * The word at 0x14: for f03 other than 3, ((f6 << 6 | f4 / 16) << 16) | (f1 << 7 | f2 << 5 | f3) of the found entry; for f03 3, (f1 << 7 | f2 << 5 | f3) | 0x3EC00000, and the halfword at 0x1E -= the halfword at 0x24.
  * Then f10 = D_8010D854, the words at 0x48 and 0x4C = 0, f08++. */
-void func_8010B838(StgRec *rec) {
+void Stg_hold_marker_init(StgRec *rec) {
     VECTOR sc;
     u32 flags;
     u8 idx; /* narrow index: widening it changes 46 listing lines and shrinks the function from 688 to 660 bytes; asm: `andi v0,a3,0xff` narrows the counter (a3) that an addiu steps */
@@ -1061,7 +1061,7 @@ void func_8010B838(StgRec *rec) {
     rec->f08++;
 }
 
-/* When D_800B5334 is this record, f08++. Builds a position sp: f38 when f3 is 0, else (the halfwords at 0x1C, 0x1E, 0x20, 0) and, in that else branch only (f3 not 0), for f3 other than 3 calls func_8010BE64(fx) after sp is built (f3 of 0 and 3 do not call it).
+/* When D_800B5334 is this record, f08++. Builds a position sp: f38 when f3 is 0, else (the halfwords at 0x1C, 0x1E, 0x20, 0) and, in that else branch only (f3 not 0), for f3 other than 3 calls Stg_hold_marker_cycle_sprite_u(fx) after sp is built (f3 of 0 and 3 do not call it).
  * Then, always, func_800341BC(&sp, 0x28, 0, 0x8000, pad1, the record at 0x48, 0x04000000, 0, 0x80). */
 void func_8010BAE8(StgRec *h) {
     StgFx *fx = (StgFx *)h;
@@ -1078,7 +1078,7 @@ void func_8010BAE8(StgRec *h) {
         sp.z = fx->f20;
         sp.w = 0;
         if (fx->f3 != 3) {
-            func_8010BE64(fx);
+            Stg_hold_marker_cycle_sprite_u(fx);
         }
     }
     func_800341BC((u8 *)&sp, 0x28, 0, 0x8000, fx->pad1, (u8 *)(StgRec *)fx + 0x48 /* PS1-layout */, 0x04000000, 0, 0x80);
