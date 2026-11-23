@@ -1036,7 +1036,7 @@ void Stg_homing_shot_launch_sound_141(StgRec *r) {
 void func_801097D8(StgRec *r) {}
 
 /* When f0C is not 0, plays sound 0x142 at the position if f0C is 1, then decrements f0C. */
-void func_801097E0(StgRec *r) {
+void Stg_homing_shot_delayed_sound_142(StgRec *r) {
     s32 delay = r->f0C;
 
     if (delay != 0) {

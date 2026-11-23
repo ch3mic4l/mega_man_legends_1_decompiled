@@ -84,7 +84,7 @@ void func_8011033C(StgRec *arg0);
 void Stg_play_sound_144_at_pos(StgRec *arg0);
 void Stg_homing_shot_launch_sound_141(StgRec *arg0);
 void func_80110398(StgRec *arg0);
-void func_801103A0(StgRec *arg0);
+void Stg_homing_shot_delayed_sound_142(StgRec *arg0);
 void func_801103F4(StgRec *arg0);
 void func_80110414(StgRec *arg0);
 extern u32 D_8011C104[];

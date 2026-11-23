@@ -2774,7 +2774,7 @@ void Stg_homing_shot_launch_sound_141(StgRec *rec) {
 void func_8010F158(StgRec *unused) {}
 
 /* When f0C is nonzero: func_8001A050(0x142, &pos) if it is 1, then f0C--. */
-void func_8010F160(StgRec *rec) {
+void Stg_homing_shot_delayed_sound_142(StgRec *rec) {
     s32 delay = rec->f0C;
 
     if (delay != 0) {

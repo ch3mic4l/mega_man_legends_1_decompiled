@@ -323,7 +323,7 @@ void func_8010F0FC(StgRec *arg0);
 void Stg_play_sound_144_at_pos(StgRec *arg0);
 void Stg_homing_shot_launch_sound_141(StgRec *arg0);
 void func_8010F158(StgRec *arg0);
-void func_8010F160(StgRec *arg0);
+void Stg_homing_shot_delayed_sound_142(StgRec *arg0);
 void func_8010F1B4(StgRec *arg0);
 void func_8010F1D4(StgRec *arg0);
 extern u8 D_8011B4DB[];

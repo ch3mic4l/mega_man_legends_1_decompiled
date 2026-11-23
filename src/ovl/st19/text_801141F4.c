@@ -231,7 +231,7 @@ void func_8010977C(StgRec *arg0);
 void Stg_play_sound_144_at_pos(StgRec *arg0);
 void Stg_homing_shot_launch_sound_141(StgRec *arg0);
 void func_801097D8(StgRec *arg0);
-void func_801097E0(StgRec *arg0);
+void Stg_homing_shot_delayed_sound_142(StgRec *arg0);
 void func_80109834(StgRec *arg0);
 void func_80109854(StgRec *arg0);
 extern u8 D_80117F17[];

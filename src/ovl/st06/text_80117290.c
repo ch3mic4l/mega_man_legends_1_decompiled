@@ -2199,7 +2199,7 @@ void Stg_homing_shot_launch_sound_141(StgRec *r) {
 void func_8011BE6C(StgRec *r) {}
 
 /* When f0C is nonzero: func_8001A050(0x142, pos) if it is 1, then f0C -= 1. */
-void func_8011BE74(StgRec *r) {
+void Stg_homing_shot_delayed_sound_142(StgRec *r) {
     s32 delay = r->f0C;
 
     if (delay != 0) {

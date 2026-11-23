@@ -299,3 +299,4 @@ Stg_particle_fade_step = 0x8010E6D8; // type:func
 Stg_colour_pulse_emit_step = 0x8010EB10; // type:func
 Stg_colour_pulse_step = 0x8010EC34; // type:func
 Stg_unit_dir_to_player = 0x8010A78C; // type:func
+Stg_homing_shot_delayed_sound_142 = 0x801097E0; // type:func
