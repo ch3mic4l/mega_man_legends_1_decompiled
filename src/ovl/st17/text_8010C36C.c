@@ -2285,7 +2285,7 @@ void func_80110344(StgRec *obj) {
 }
 
 /* Sets f0C = 0xA and calls func_8001A050(0x141, &pos). */
-void func_80110368(StgRec *obj) {
+void Stg_homing_shot_launch_sound_141(StgRec *obj) {
     obj->f0C = 0xA;
     func_8001A050(0x141, &obj->pos);
 }

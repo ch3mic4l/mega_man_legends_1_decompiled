@@ -2763,7 +2763,7 @@ void func_8010F104(StgRec *rec) {
 }
 
 /* Sets f0C = 0xA, calls func_8001A050(0x141, &pos). */
-void func_8010F128(StgRec *rec) {
+void Stg_homing_shot_launch_sound_141(StgRec *rec) {
     rec->f0C = 0xA;
     func_8001A050(0x141, &rec->pos);
 }

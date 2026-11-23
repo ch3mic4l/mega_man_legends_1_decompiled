@@ -187,3 +187,4 @@ Stg_sprite_drop_set_end_fx_kind7 = 0x8010AB98; // type:func
 Stg_sprite_drop_set_end_fx_kind3 = 0x8010ABD8; // type:func
 Stg_retarget_angle_toward = 0x801084A8; // type:func
 Stg_retarget_angle_away = 0x80108464; // type:func
+Stg_homing_shot_launch_sound_141 = 0x8010A2F4; // type:func

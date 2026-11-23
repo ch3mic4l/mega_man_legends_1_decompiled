@@ -229,7 +229,7 @@ extern u32 D_8011804C[];
 void func_80108F20(ObjHdr *arg0);
 void func_8010977C(StgRec *arg0);
 void func_80109784(StgRec *arg0);
-void func_801097A8(StgRec *arg0);
+void Stg_homing_shot_launch_sound_141(StgRec *arg0);
 void func_801097D8(StgRec *arg0);
 void func_801097E0(StgRec *arg0);
 void func_80109834(StgRec *arg0);

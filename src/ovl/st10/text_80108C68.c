@@ -842,7 +842,7 @@ void func_8010A2D0(StgRec *obj) {
 }
 
 /* f0C = 0xA; func_8001A050(0x141, &pos). */
-void func_8010A2F4(StgRec *obj) {
+void Stg_homing_shot_launch_sound_141(StgRec *obj) {
     obj->f0C = 0xA;
     func_8001A050(0x141, &obj->pos);
 }

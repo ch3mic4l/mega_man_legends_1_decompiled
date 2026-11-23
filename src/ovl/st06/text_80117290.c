@@ -2190,7 +2190,7 @@ void func_8011BE18(StgRec *r) {
 }
 
 /* f0C = 0xA, func_8001A050(0x141, pos). */
-void func_8011BE3C(StgRec *r) {
+void Stg_homing_shot_launch_sound_141(StgRec *r) {
     r->f0C = 0xA;
     func_8001A050(0x141, &r->pos);
 }
