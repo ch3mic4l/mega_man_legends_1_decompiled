@@ -1304,7 +1304,7 @@ void St17_cue_06_request_entry_1_with_jitter(StgRec *obj) {
 /* When f10 == 0: St17_copy_title_record_entry(0xC, 0), St17_copy_title_record_entry(6, 1), D_800BBAC8[0] = 3, D_800BBAF7 = 2,
  * func_8003187C on the object at f24, func_80031824 on the one at f28, func_8001EAE8(D_8012123C),
  * St17_request_entry_2arg(0, 3). */
-void func_801175B4(StgRec *obj) {
+void St17_cue_07_copy_titles_release_links_request_entry_3(StgRec *obj) {
     if (obj->f10 == 0) {
         St17_copy_title_record_entry(0xC, 0);
         St17_copy_title_record_entry(6, 1);
@@ -1336,7 +1336,7 @@ extern u8 D_80121250[];
 /* When f10 == 0: St17_copy_title_record_entry(0xD, 0), D_800BBA90 = 3, St17_copy_title_record_entry(7, 1), D_800BBAC8[0] = 3,
  * D_800BBAF7 = 2, func_8003187C on the object at f24, func_8001EAE8(D_80121250), St17_request_entry_2arg(0,
  * 3). */
-void func_801176A8(StgRec *obj) {
+void St17_cue_09_copy_titles_release_link_request_entry_3(StgRec *obj) {
     if (obj->f10 == 0) {
         St17_copy_title_record_entry(0xD, 0);
         D_800BBA90 = 3;
@@ -1432,7 +1432,7 @@ void func_80117948(StgRec *obj) {
 
 /* When f10 == 0: func_80031824 on the objects at f28, f2C, f30 and f34, and the record at f24 gets
  * f09 = 6 and f0D += 1. */
-void func_801179C0(StgRec *obj) {
+void St17_cue_0B_01_release_links_and_step_linked_actor(StgRec *obj) {
     StgRec *linked_obj;
 
     if (obj->f10 == 0) {
@@ -1959,7 +1959,7 @@ extern u8 D_80121A94[];
 
 /* When f10 == 1: f05 = 4, state &= 0x7F, the player's f00 and byte 0 of the f28 object each &= ~2,
  * func_8003187C on the f24 object, func_8001EAE8(D_80121A94), func_8011896C(D_800C3558, 2). */
-void func_80118818(StgRec *obj) {
+void St17_cue_timeline_03_spawn_record_and_set_mode_2(StgRec *obj) {
     PL_WORK *pl;
     u8 *linked_bytes;
     s32 mask = ~2; /* matching form: keeps -3 in one register for both ANDs (plain &= ~2 compiles to andi 0xFD) */
@@ -2387,7 +2387,7 @@ void St17_cue_timeline_06_spawn_records_and_set_mode_1(StgRec *record) {
 /* When f10 == 0: the player's f00 |= 2; byte 0 of the f24 object |= 2 and its byte +8 += 1; byte 0
  * of the f28 object |= 2; func_8003187C on the f2C object, func_80031824 on the f30 object; f2C
  * and f30 = 0; func_80119838(D_800C3558, 3). */
-void func_80119398(StgRec *record) {
+void St17_cue_timeline_06_release_links_and_set_mode_3(StgRec *record) {
     u8 *obj;
     u8 *other;
     /* NEEDED (formlint plain variants): local count: u8 -> u32: 4 differing lines. local count: u8
