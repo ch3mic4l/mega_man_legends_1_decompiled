@@ -108,7 +108,7 @@ void St08_step_scene_script_skippable(StgRec *arg0);
 void func_80102320(StgRec *arg0);
 void func_8001F158();
 extern s16 D_80098A72;
-void func_80102328(StgRec *arg0);
+void St08_fade_and_advance_scene_script(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
 extern s16 D_800B5206[];
@@ -236,9 +236,8 @@ void func_80107008(u8 *arg0, u8 arg1);
 void func_80107028(u8 *arg0, u8 arg1);
 extern u32 D_80113AE0[];
 void Stg_npc_rise_away_run(StgRec *arg0);
-void func_80107620(StgRec *);
-void func_80107560(StgRec *arg0);
-void func_80107620(StgRec *arg0);
+void St08_init_fade_message_actor(StgRec *);
+void St08_step_actor_motion_with_fade_message(StgRec *arg0);
 extern u32 D_80113AF8[];
 typedef void StgFnPA(StgRec *, u32);
 void func_80032488(void *);
@@ -260,7 +259,7 @@ extern StgPoolSlot0 D_8009F108[];
 StgPoolSlot0 *St08_find_actor_kind_50(void);
 void func_80032488(void *rec);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
-void func_801084C0(StgRec *arg0);
+void St08_step_painter_move_and_anim(StgRec *arg0);
 extern u32 D_80113B30[];
 void Stg_animated_object_mode1_run(StgRec *arg0);
 void func_8010857C(StgRec *h);
@@ -663,7 +662,7 @@ void Stg_fx_matrix_build(StgFx *fx, s16 factor) {
 
 
 /* Copies 8 bytes from +0x14 to a local and calls func_800341BC(&local, 0x1E, 0, 0x8000, f01, rec + 0xBC, 0x0C800000, 0x800000, 0x80), then clears the word at +0xBC. */
-void func_8010BD3C(StgRec *r) {
+void St08_add_struck_object_near_entry(StgRec *r) {
     Bytes8 buf;
 
     /* PS1-layout: +0x14, +0xBC */
@@ -752,7 +751,7 @@ void Stg_react_with_periodic_effect(StgRec *rec) {
     ((StgMove *)rec)->fix.z = (u32)(s32)((StgMove *)rec)->pos.z << 0x10; /* z before y (Q3); in x, y, z order 4 lines differ (score 20) */
     ((StgMove *)rec)->fix.y = (u32)(s32)((StgMove *)rec)->pos.y << 0x10;
     Stg_fx_matrix_build((StgFx *)rec, 0x200);
-    func_8010BD3C(rec);
+    St08_add_struck_object_near_entry(rec);
     func_8002C8CC((u8 *)rec, 0x28, 0x200, 0);
 }
 
@@ -760,9 +759,9 @@ void Stg_react_with_periodic_effect(StgRec *rec) {
  * 0x100; f1C, f20, f24 = pos x, y, z << 16. When pos.z >= 0x400 or the word at +0xBC has mask
  * 0x04000000 set, calls func_8001A050(0x162 if that mask is set, else 0x161, &pos), sets f44 to
  * -0x50 (if it was negative) or 0x50, f48 = 0, f46 = -0x3C and f08++; otherwise calls
- * func_8010BD3C(rec). Always ends with Stg_fx_matrix_build(rec, 0x200) and func_8002C8CC(rec, 0x28,
+ * St08_add_struck_object_near_entry(rec). Always ends with Stg_fx_matrix_build(rec, 0x200) and func_8002C8CC(rec, 0x28,
  * 0x200, 0). */
-void func_8010C0E4(StgRec *r) {
+void St08_step_struck_object_flight(StgRec *r) {
     StgMove *m = (StgMove *)r;
     s32 id;
 
@@ -775,7 +774,7 @@ void func_8010C0E4(StgRec *r) {
     r->f54 -= 0x100;
     r->f1C = (u32)(s32)r->pos.x << 0x10;
     r->f20 = (u32)(s32)r->pos.y << 0x10;
-    r->f24 = (u32)(s32)r->pos.z << 0x10;
+    r->f24 = (u32)(s32)r->pos.z << 0x10; /* formlint: reread `r->pos.z` x2 cached in a new local of the field's own type would give 6 differing lines, 388 -> 384 B */
     if (r->pos.z >= 0x400 || (*(u32 *)((u8 *)r + 0xBC) & 0x04000000)) { /* PS1-layout */
         id = 0x161;
         if (*(u32 *)((u8 *)r + 0xBC) & 0x04000000) { /* PS1-layout */
@@ -791,7 +790,7 @@ void func_8010C0E4(StgRec *r) {
         r->f46 = -0x3C;
         r->f08 += 1;
     } else {
-        func_8010BD3C(r);
+        St08_add_struck_object_near_entry(r);
     }
     Stg_fx_matrix_build((StgFx *)r, 0x200);
     func_8002C8CC((u8 *)r, 0x28, 0x200, 0);
@@ -2790,7 +2789,7 @@ void Stg_step_parent_ground_effect(StgFx *fx) {
 void func_8002F9C4(u8 *, u8 *);
 
 /* When SCENE_STATE_BYTE is 0xB, this record is freed with func_80031A4C. Otherwise, only when f08 is 0: f00 |= 6, func_8002F9C4(rec, rec + 3), f40 = 0x808080, RotMatrixYXZ with a zero rotation into +0x18, ScaleMatrix by (0x200, 0x200, 0x200), f38 = (0, -1, 0x200), f08++. */
-void func_8010FFB0(StgFx *h) {
+void St08_init_static_model_once(StgFx *h) {
     StgRec *obj = (StgRec *)h;
     VECTOR scale;
     SVECTOR rot;
@@ -2816,7 +2815,7 @@ void func_8010FFB0(StgFx *h) {
         obj->f38.y = -1;
         obj->f38.x = 0;
         obj->f38.z = 0x200;
-        obj->f08 = (u8) (obj->f08 + 1);
+        obj->f08 = obj->f08 + 1;
     }
 }
 

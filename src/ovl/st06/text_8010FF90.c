@@ -132,7 +132,7 @@ void Stg_step_charge_attack(StgRec *actor) {
 
 /* fAC = 0. While f330 is non-zero: decrements it and f56 (+0x56) += the signed byte at +0x365 * 0x10 (no mask); once it is 0
  * ORs 0x801 into f04 of the group at +0x328. */
-void func_80110398(StgRec *r) {
+void St06_step_timed_turn_then_flag_linked(StgRec *r) {
     s32 done;
     u8 *sub;
 
@@ -140,8 +140,8 @@ void func_80110398(StgRec *r) {
     sub = (u8 *)r + 0x328; /* PS1-layout */
     r->fAC = 0;
     if (r->f330 != 0) {
-        r->f330 = (s16)(r->f330 - 1);
-        r->f56 = (s16)((u16)r->f56 + (*(s8 *)((u8 *)r + 0x365) * 0x10)); /* PS1-layout */
+        r->f330 = r->f330 - 1;
+        r->f56 = (u16)r->f56 + (*(s8 *)((u8 *)r + 0x365) * 0x10); /* PS1-layout */
     } else {
         done = 1;
     }
@@ -172,9 +172,9 @@ void St06_step_turn_toward_fixed_point(StgRec *r) {
 
 /* Copies pos, f1C, f20, f24, f56 and f44 from the record whose address is the word at +0x328 (read through PS1_P); then
  * f46 = 0, fAC = 0, clears mask 8 of f32C. */
-void func_80110498(StgRec *r) {
+void St06_copy_pose_from_linked_record(StgRec *r) {
     StgRec *src;
-    s16 f44;
+    s16 f44; /* formlint: local `f44`: s16 -> s32 would give 1 differing line */
 
     src = PS1_P(StgRec, *(u32 *)((u8 *)r + 0x328)); /* PS1-layout */
     r->pos.x = src->pos.x;
@@ -489,28 +489,28 @@ void St06_init_scene_path_actor(StgRec *actor) {
 }
 
 /* Mode handler. When mask 2 of f32C is set calls func_80111DF0(record); calls the handler D_8012525C[f09]. Unless mask 0x200 of f32C
- * is set or f09 is 3: calls func_80111A30(record) when mask 0x80 of f32C is set and the word at +0x360 is below 0x800, else
- * func_80111AFC(record). When mask 1 of f04 of the group at +0x328 is set: func_80111CF8(record), f0B = 0, clears that mask.
+ * is set or f09 is 3: calls St06_step_actor_height_toward_player(record) when mask 0x80 of f32C is set and the word at +0x360 is below 0x800, else
+ * St06_step_actor_height_in_band(record). When mask 1 of f04 of the group at +0x328 is set: St06_select_mode_from_event_flags(record), f0B = 0, clears that mask.
  * Always sets the group's f18 = 0. */
 void func_80110E20(StgRec *r) {
-    u16 flags;
+    u32 flags;
     StgGrp328 *grp;
 
     grp = (StgGrp328 *)((u8 *)r + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     if (r->f32C & 2) {
         func_80111DF0(r);
     }
-    PS1_FN(StgFn, D_8012525C[r->f09])(r);
+    PS1_FN(StgFn, D_8012525C[r->f09])(r); /* formlint: reread `r->f09` x2 cached in a new local of the field's own type would give 21 differing lines */
     flags = r->f32C;
     if (!(flags & 0x200) && (r->f09 != 3)) {
         if ((flags & 0x80) && (*(u32 *)((u8 *)r + 0x360) < 0x800U)) { /* PS1-layout: a word over f360 and f362 */
-            func_80111A30(r);
+            St06_step_actor_height_toward_player(r);
         } else {
-            func_80111AFC(r);
+            St06_step_actor_height_in_band(r);
         }
     }
     if ((u16)grp->f04 & 1) {
-        func_80111CF8(r);
+        St06_select_mode_from_event_flags(r);
         r->f0B = 0;
         grp->f04 &= 0xFFFE;
     }
@@ -575,7 +575,7 @@ void func_80110F18(StgRec *r) {
  * func_8002FEA4(record, 0x100, 0, 0), f56 += 1; clears mask 2 of f00 when h == 0x258. 1: fAC = 0, f44 = 0xC0, func_8002FEA4(record,
  * 0xC0, 0, 0); clears mask 2 of f00 when f332 is 0 or 0x578; ORs 2 into f00 when h == 0x3E8. 2: fAC = 0xA, f44 = 0xC0,
  * func_8002FEA4(record, 0xC0, 0, 0); clears mask 2 of f00 when f332 == 0x44C. Always increments h. */
-void func_801110D8(StgRec *r) {
+void St06_step_actor_timed_visibility(StgRec *r) {
     StgGrp328 *grp;
 
     grp = (StgGrp328 *)((u8 *)r + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
@@ -613,7 +613,7 @@ void func_801110D8(StgRec *r) {
         }
         break;
     }
-    grp->f0A = (u16)(grp->f0A + 1);
+    grp->f0A = grp->f0A + 1;
 }
 
 /* ORs 1 into f32C. */

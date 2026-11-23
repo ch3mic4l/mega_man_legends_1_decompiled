@@ -2053,7 +2053,7 @@ extern u32 D_80098A58;
 #ifdef NON_MATCHING
 extern u32 D_8011AB30[], D_8011AB40[];
 extern s16 D_8011AB54[];
-s32 func_80106550(StgRec *);
+s32 St0b_apply_multi_part_damage(StgRec *);
 /* Update the multi-part actor and its companion from flags and handler tables.
  * Advance animation and timers, place effects, and issue gated messages each frame.
  * Player movement and stage callees may update the actor before later reads. */
@@ -2132,7 +2132,7 @@ void Stg_update_multi_part_actor(StgRec *obj) {
     PS1_P(StgMultipartActor, tail->companion)->f15E = 0x4210;
     tail->random = rand();
     func_8005D4C0();
-    if (tail->flags & 0x40) func_80106550((StgRec *)actor);
+    if (tail->flags & 0x40) St0b_apply_multi_part_damage((StgRec *)actor);
     if ((tail->flags & 0x1000) &&
         func_80031EF0((SVECTOR *)&actor->pos, actor->rot.y, 0x20,
                       (SVECTOR *)&player->pos, player->rot.y, 0x800))
@@ -2333,11 +2333,11 @@ void func_801053E4(StgRec *rec) {
  * is clear, sets mask 0x400. After the switch, in every state, calls func_8001A050(0x143, pos)
  * when mask 4 of f380 is set and fA6 is 1, and func_8001A050(0x146, pos) when mask 8 is set and
  * fA6 is 2. */
-void func_80105404(StgRec *rec) {
+void St0b_step_multipart_actor_approach_cues(StgRec *rec) {
     u16 *flags = (u16 *)&rec->f380;
-    u16 v;
+    u32 v;
     PL_WORK *pl;
-    u8 st = rec->state;
+    u32 st = rec->state;
 
     pl = (PL_WORK *)D_800B51B0;
     switch (st) {
@@ -2377,9 +2377,9 @@ void func_80106C90(StgRec *);
  * f56, 0x100, player pos, player rot.y, 0x800) is 0, else sets state 1 and clears fAC. After the
  * switch, in every state, calls func_8001A050(0x152, pos) when the low nibble of fA6 is 1 and
  * func_8001A050(0x153, pos) when it is 2. */
-void func_8010552C(StgRec *rec) {
+void Stg_step_lake_actor_animation_attack(StgRec *rec) {
     u8 *t = (u8 *)rec + 0x380; /* PS1-layout: the flag halfword f380 and the toggle byte at 0x38F */
-    u16 fl;
+    u32 fl;
     s32 hi;
     s32 idx;
     StgFx *fx;
@@ -2919,7 +2919,7 @@ extern u8 D_8011ABDC[5];
  * damage from f10 (at 0 or below, zeroes it, clears mask (2 << i) of f380, calls
  * D_8011AB1C[i](rec)), steps the counter at +0x45E while mask 0x800 of f380 is set, and plays
  * func_8001A050(0xA2 or 0xA0, pos); else it plays func_8001A050(0xA3, pos). */
-s32 func_80106550(StgRec *rec) {
+s32 St0b_apply_multi_part_damage(StgRec *rec) {
     StgPart *part[5] = {
         (StgPart *)((u8 *)rec + 0x410), /* PS1-layout */
         (StgPart *)((u8 *)rec + 0x390), /* PS1-layout */
@@ -2931,11 +2931,11 @@ s32 func_80106550(StgRec *rec) {
     s32 i;
     StgPart *p;
     s32 amt;
-    s16 left;
+    s16 left; /* formlint: local `left`: s16 -> s32 would give 39 differing lines, 744 -> 732 B */
     s32 a;
     u8 *q;
-    u16 fl;
-    u16 c;
+    u32 fl;
+    u16 c; /* formlint: local `c` as u32 would give 1 differing line, as s32 2 differing lines */
     s32 k;
 
     i = 0;

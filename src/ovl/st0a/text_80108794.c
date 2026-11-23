@@ -77,7 +77,7 @@ void func_8001F1DC(void);
 extern u32 D_800BC7F0;
 extern u8 D_80115044[];
 extern u8 D_80115470[];
-void func_80100A7C(StgRec *arg0);
+void St0a_step_skippable_scene_after_cd_0A(StgRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
 void func_8001A008(u16, s32, s32);
 void func_8003697C(void);
@@ -108,7 +108,7 @@ void func_80100DD8(StgRec *arg0);
 void func_80100DE0(StgRec *arg0);
 void St0a_cue_place_actor_xz_heading_500(StgRec *arg0);
 void St0a_cue_place_actor_xz_1A00_heading_500(StgRec *arg0);
-void func_80100E80(StgRec *arg0);
+void St0a_cue_place_actor_heading_900(StgRec *arg0);
 void func_80100EE0(StgRec *arg0);
 void func_80100EE8(StgRec *arg0);
 extern u32 D_801154C0[];
@@ -143,9 +143,9 @@ typedef struct {
     u16 f3A;        /* 0x3A */
 } StgRecF3A;
 STATIC_ASSERT(sizeof(StgRecF3A) == 0x3C, stgrecf3a_size);
-void func_801017F0(StgRec *arg0);
+void St0a_cue_free_scene_actors_spawn_three(StgRec *arg0);
 void St0a_step_scene_player_mode_30_cue(StgRec *arg0);
-void func_801019B0(StgRec *arg0);
+void St0a_cue_message_28_then_player_mode_81(StgRec *arg0);
 typedef void StgU8Fn(u8 *);
 extern u32 D_801158F4[];
 void func_80101DA8(ObjHdr *arg0);
@@ -165,7 +165,7 @@ typedef struct {
     u8 f110;
 } StgRecF110;
 STATIC_ASSERT(sizeof(StgRecF110) == 0x111, stgrecf110_size);
-void func_801034B4(StgRec *arg0, u8 *arg1, s16 *arg2);
+void St0a_step_woods_actor_timed_pause(StgRec *arg0, u8 *arg1, s16 *arg2);
 void St0a_step_woods_actor_backstep_handoff(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115960[];
 void func_8010387C(StgRec *arg0, u8 *arg1, s16 *arg2);
@@ -2458,11 +2458,11 @@ s8 func_8010E95C(StgRec *, u8 *);
  * that, unless the player holds this record (pl f76 != 0, fC0 = it) or sub f40 != 0: f0D = 2 or 0xB (height gap under
  * 0x200, turn under 0x80, f80 at most 0x1FFFFF or 0x11FFFFF) or 1 (turn under 0x600). With f0D set: sub f44 = (f56 +
  * f42) & 0xFFF and sub f0 mask 0x01 set. */
-void func_8010CBBC(StgRec *rec) {
+void Stg_woods_boss_choose_attack(StgRec *rec) {
     StgRecB440 *r = (StgRecB440 *)((u8 *)rec + 0x440); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s16 turn; /* the s16 result of func_80031BEC, kept narrow before the absolute-value tests: an s32 local changes the code and the size */
-    u16 cnt;
+    u32 cnt;
     s16 *height; /* the player's height, held in a pointer: pl->pos.y read directly compiles to a load off the Player_work base */
 
     switch (rec->state) {
@@ -2514,17 +2514,17 @@ void func_8010CBBC(StgRec *rec) {
     }
 }
 
-s32 func_8010EE60(StgRec *arg0, s32 arg1);
+s32 St0a_woods_boss_spawn_child_at_point(StgRec *arg0, s32 arg1);
 
 /* State handler by state: 0 sets fAC = 2 and goes to state 1. States 1 and 2 turn the record towards the player (func_80031BEC, step 0x10; the turn is added to
- * f56 and taken off f42 of the group at 0x440). State 1: when fA7 is negative, fAC = 3, state 2 and func_8010EE60(rec, 3). State 2: with no object at f80 it
+ * f56 and taken off f42 of the group at 0x440). State 1: when fA7 is negative, fAC = 3, state 2 and St0a_woods_boss_spawn_child_at_point(rec, 3). State 2: with no object at f80 it
  * sets fAC = 4 and jumps to state 4; with an object whose byte 0x0C is not 0 it sets fAC = 4, f4 = 0xE and goes to state 3. State 3: counts f4 down and at 0
  * takes 0x80 off byte 0x0C of the object at f80, clears f80 and goes to state 4. State 4: when fA7 is negative, f40 = 0x78 and mask 1 of f0 is set. */
-void func_8010CE0C(StgRec *rec) {
+void Stg_woods_boss_step_spawn_attack(StgRec *rec) {
     StgRecB440 *r = (StgRecB440 *)((u8 *)rec + 0x440); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 *obj;
-    u16 cnt;
+    u32 cnt;
     s32 flags;
 
     switch (rec->state) {
@@ -2535,18 +2535,18 @@ void func_8010CE0C(StgRec *rec) {
     case 1: {
         s32 turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x10); /* block-scope local: it lands in v0 as the original has it */
         rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
-        r->f42 = (u16)((r->f42 - turn) & 0xFFF);
+        r->f42 = (r->f42 - turn) & 0xFFF;
         if (rec->fA7 < 0) {
             rec->fAC = 3;
             rec->state++;
-            func_8010EE60(rec, 3);
+            St0a_woods_boss_spawn_child_at_point(rec, 3);
         }
         return;
     }
     case 2: {
         s32 turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x10); /* block-scope local: it lands in v0 as the original has it */
         rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
-        r->f42 = (u16)((r->f42 - turn) & 0xFFF);
+        r->f42 = (r->f42 - turn) & 0xFFF;
         if (r->f80 == 0) {
             rec->fAC = 4;
             rec->state += 2;
@@ -2681,21 +2681,21 @@ void Stg_woods_boss_step_orbit(StgRec *rec) {
 }
 
 u8 *func_80031418(void);
-void func_8010E9C8(StgRec *arg0, s32 arg1);
+void St0a_shift_woods_model_parts(StgRec *arg0, s32 arg1);
 
 /* State handler (the group at 0x440 is read as r; pl is the player). State 0: fAC = 0, f4 = 0xF, the halfword at 0x4AE = |func_80031BEC(pl->pos, pos, f56, 0x200)| >> 4,
  * mask 0x2000 of f0 set. State 1 counts f4 down (below 0: mask 2 of f0 set, f4 = 0xB, next state). Unless pl->f76 is set and pl->fC0 is this record, it turns f56 towards the
  * player by func_80031BEC (step = the halfword at 0x4AE; f42 gets the opposite turn) and returns; else it advances the state once more (to 2, or to 3 when the count also went below 0 in that pass), f4 = 0xB, mask 2 of f0 set and sound 0xF7.
- * State 2 counts f4 down to below 0 (then state 3, f4 = 0xA) and calls func_8010E9C8(rec, 0). State 3, below 0: asks func_80031418 for a record (when it gets one: f00 = 1, f02 = 0,
+ * State 2 counts f4 down to below 0 (then state 3, f4 = 0xA) and calls St0a_shift_woods_model_parts(rec, 0). State 3, below 0: asks func_80031418 for a record (when it gets one: f00 = 1, f02 = 0,
  * f04 = 6, f03 = 0, f0C = f01 of this record, f0F = 1, pos and fix copied and moved by func_8002FFC4(.., f56, 0xD00, -0x2E20, 0); its f56 = this f56 + 0x800), and in any case goes to state 4
  * with f4 = 0x69 (0x2D when pl->f76 is set). State 4 counts f4 down while mask 2 of f0F is set (then state 5, f4 = 0xB, sound 0xF8). State 5, below 0: state 6, mask 2 of
- * f0F and of f0 cleared, f4 = 0xF; in every pass it calls func_8010E9C8(rec, 1). State 6, below 0: f0 = (f0 | 1) & 0xDFFF. */
+ * f0F and of f0 cleared, f4 = 0xF; in every pass it calls St0a_shift_woods_model_parts(rec, 1). State 6, below 0: f0 = (f0 | 1) & 0xDFFF. */
 void func_8010D2F4(StgRec *rec) {
     StgRecB440 *r = (StgRecB440 *)((u8 *)rec + 0x440); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *obj;
     s32 turn;
-    u16 cnt;
+    u32 cnt;
 
     switch (rec->state) {
     case 0:
@@ -2716,7 +2716,7 @@ void func_8010D2F4(StgRec *rec) {
         if ((pl->f76 == 0) || (pl->fC0 != (s32)PS1_A(rec))) {
             turn = func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos, rec->f56, ((s16 *)r)[0x37]); /* PS1-layout */
             rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
-            r->f42 = (u16)((r->f42 - turn) & 0xFFF);
+            r->f42 = (r->f42 - turn) & 0xFFF;
             return;
         }
         rec->state++;
@@ -2731,7 +2731,7 @@ void func_8010D2F4(StgRec *rec) {
             rec->state++;
             r->f4 = 0xA;
         }
-        func_8010E9C8(rec, 0);
+        St0a_shift_woods_model_parts(rec, 0);
         return;
     case 3:
         cnt = r->f4 - 1;
@@ -2781,7 +2781,7 @@ void func_8010D2F4(StgRec *rec) {
             r->f4 = 0xF;
             r->f0 &= 0xFFFD;
         }
-        func_8010E9C8(rec, 1);
+        St0a_shift_woods_model_parts(rec, 1);
         return;
     case 6:
         cnt = r->f4 - 1;
@@ -2838,7 +2838,7 @@ void Stg_woods_boss_step_spread_attack(StgRec *record) {
             record->state++;
             boss->f4 = 0xA;
         }
-        func_8010E9C8(record, 0);
+        St0a_shift_woods_model_parts(record, 0);
         return;
     case 3:
         frames_left = boss->f4 - 1;
@@ -2889,7 +2889,7 @@ void Stg_woods_boss_step_spread_attack(StgRec *record) {
             boss->f4 = 0xF;
             boss->f0 &= 0xFFFD;
         }
-        func_8010E9C8(record, 1);
+        St0a_shift_woods_model_parts(record, 1);
         return;
     case 6:
         frames_left = boss->f4 - 1;
@@ -2909,8 +2909,8 @@ void Stg_woods_boss_step_spread_attack(StgRec *record) {
  * 0xB, state++; then in every case 2 pass it stores 0x7FFF into the 15 halfwords at +0x186,
  * +0x18E ... +0x1F6 (8 bytes apart); return. 3: when fA7 < 0: the halfword at +0x480 = 0x78
  * and f440 |= 1. */
-void func_8010DAA8(StgRec *r) {
-    s16 bright;
+void St0a_step_woods_part_flash(StgRec *r) {
+    s32 bright;
     u32 p;
     s32 i;
 
@@ -3231,7 +3231,7 @@ void func_8010E584(StgRec *r) {
 }
 
 /* State handler (the group at 0x440 is read as r; pl is the player). State 0: fAC = 0xD. States 1 to 4 turn f56 towards the player each frame (func_80031BEC, step 0x10;
- * f42 gets the opposite turn). State 1: when fA7 is negative, func_8010EE60(rec, 3) and (rec, 8), and the state moves on by 1 (r->f80 and r->f84 both set), 2 (only f80), 3 (only
+ * f42 gets the opposite turn). State 1: when fA7 is negative, St0a_woods_boss_spawn_child_at_point(rec, 3) and (rec, 8), and the state moves on by 1 (r->f80 and r->f84 both set), 2 (only f80), 3 (only
  * f84) or 5 with fAC = 0xF (neither), on top of the increment. State 2: when byte 0x0C of both objects at f80 and f84 is not 0: fAC = 0xE, state += 3. State 3: the same
  * for f80 alone, state += 2. State 4: for f84 alone, state += 1. State 5: when fA7 is negative, fAC = 0xF and for each of f80 and f84 that is set 0x80 is taken off byte 0x0C
  * of its object and the field is cleared. State 6: when fA7 is negative, r->f40 = 0x78 and mask 1 of r->f0 is set. */
@@ -3252,8 +3252,8 @@ void Stg_woods_boss_step_wait_for_parts(StgRec *record) {
         boss->f42 = ((boss->f42 - yaw_step) & 0xFFF);
         if (record->fA7 < 0) {
             record->state++;
-            func_8010EE60(record, 3);
-            func_8010EE60(record, 8);
+            St0a_woods_boss_spawn_child_at_point(record, 3);
+            St0a_woods_boss_spawn_child_at_point(record, 8);
             if (boss->f80 != 0) {
                 if (boss->f84 != 0) {
                     record->state += 1;
@@ -3372,7 +3372,7 @@ u8 *Model_secondary_table_entry(u32, u32);
 /* Three passes (key = pass << 24): stores at 0x474, 0x478 and 0x47C the entries Model_table_entry(f88, key | 0x10E01), Model_secondary_table_entry(f88, key | 0x10E04) and
  * Model_secondary_table_entry(f88, key | 0x10E05). With side = 0 it takes 0x58 off the halfword at +2 of the 2nd and 3rd and adds 4 to the bytes +5 and +7 of the 1st; with any other side
  * it does the opposite (+0x58, -4). */
-void func_8010E9C8(StgRec *r, s32 side) {
+void St0a_shift_woods_model_parts(StgRec *r, s32 side) {
     u8 *blk = (u8 *)r + 0x440; /* PS1-layout: the three model pointers at 0x474.. */
     /* a halfword counter: as an s32, 14 differing lines, size 376 -> 364 B (formlint) */
     s16 i = 0;
@@ -3524,7 +3524,7 @@ void St0a_woods_boss_place_child_by_matrix(StgRec *r, s32 idx) {
 
 /* Gets a record from func_80031518 and stores its address in the table at 0x4C0 (index index >> 3); returns 1. With none, stores 0 there and returns 0. The record gets
  * f00 = 1, f02 = 2, f04 = 0, f03 = 0, f0D = 0, pos = f180[index], and f1C, f20, f24 = pos.x, pos.y, pos.z << 16. */
-s32 func_8010EE60(StgRec *r, s32 index) {
+s32 St0a_woods_boss_spawn_child_at_point(StgRec *r, s32 index) {
     u8 *tab;
     StgRec *c;
 

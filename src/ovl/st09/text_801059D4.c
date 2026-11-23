@@ -323,12 +323,12 @@ void func_80105F58(StgRec *r) {
 
 
 /* State 0: state = 1, fAC = 1, sub countdown 0x40, f350 = 0. State 1: counts down (sub flags |= 1 when it is 0 or less), f56 += f66 (masked 0xFFF), func_8002FEA4 with 0x48, func_8004B414 gives the hit mask, pos.y = func_80048E6C. When |pos.y - pos2.y| >= 0x21 or the hit mask has 0xF00, f56 += 0x800 and pos/fix are restored from pos2/fix2. */
-void func_80106238(StgRec *r) {
+void St09_step_actor_advance_and_rebound(StgRec *r) {
     Stg09Tail *sub;
     s32 hit;
-    s16 cnt;
-    s16 y;
-    s16 y2;
+    s16 cnt; /* formlint: local `cnt`: s16 -> s32 would give 5 differing lines, 364 -> 356 B */
+    s32 y;
+    s32 y2; /* formlint: local `y2`: s16 -> s32 would give 4 differing lines */
     s32 d;
 
     sub = (Stg09Tail *)((u8 *)r + 0x348); /* PS1-layout */
@@ -349,7 +349,7 @@ void func_80106238(StgRec *r) {
         func_8002FEA4((u8 *)r, 0x48, 0, 0);
         hit = func_8004B414((u8 *)r);
         r->pos.y = func_80048E6C((u8 *)r);
-        r->f20 = (u32)(s32)r->pos.y << 16;
+        r->f20 = (u32)(s32)r->pos.y << 16; /* formlint: reread `r->pos.y` x2 cached in a new local of the field's own type would give 16 differing lines, 364 -> 360 B */
         sub->f44 = 0;
         y = r->pos.y;
         y2 = ((StgMove *)r)->pos2.y;

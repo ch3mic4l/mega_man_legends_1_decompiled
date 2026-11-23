@@ -699,7 +699,7 @@ extern s16 D_800BBC02;
 /* Frame zero resets linked actors and effect
  * controls; each tick lowers D_800BBC02 and conditionally spawns an effect. */
 /* FAKEMATCH(F1, parked-const, edited body): schedule the record clear and scene field load with one-statement loops and hold the effect state in a local (2026-11-18 ruling). */
-void func_80100F88(StgHdlRec *scene) {
+void Stg_scene_effect_step(StgHdlRec *scene) {
     StgRec *rec;
     s32 effect_state;
     s16 *effect_offset;
@@ -795,14 +795,14 @@ void func_80101154(StgHdlRec *h) {
 }
 
 /* D_800BBC00 += 0x16. Whenever the low three bits of the halfword at scratchpad 0x2 are all set: func_80105724(f30, 0x190, -0x64, 0x12C, 1). */
-void func_80101240(StgHdlRec *h) {
+void St02_step_flight_accelerated_effect_ramp(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     StgRec *self;
     u16 *ctr;
 
     self = rec;
     ctr = &D_800BBC00;
-    *ctr = (u16)(*ctr + 0x16);
+    *ctr = *ctr + 0x16;
     if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x02)) & 7) == 7) {
         func_80105724(self->f30, 0x190, -0x64, 0x12C, 1);
     }
@@ -1496,13 +1496,13 @@ void func_80102514(StgRec *rec) {
     rec->state = rec->state + 1;
 }
 
-void func_80105C28();
+void St02_spawn_kind_0D_at_offset(StgRec *rec, s32 offset_x, s32 offset_y, s32 offset_z);
 
 /* f0C++ (a byte). While the signed f0C >= 0x46 and f0C is odd: func_80105724(rec, x, 0x1F4, 0x190, 0) for x = 0, -0x64, 0x64.
- * When f0C == 0x5A: func_80105C28(rec, 0, 0x1F4, 0x258). When f0C == 0x64: f0C = 0x32, state++. Always f24 += 0xA00000 and f20 += 0xA0000. */
+ * When f0C == 0x5A: St02_spawn_kind_0D_at_offset(rec, 0, 0x1F4, 0x258). When f0C == 0x64: f0C = 0x32, state++. Always f24 += 0xA00000 and f20 += 0xA0000. */
 /* Proposed: Stg_scene_step_actor_ascent. */
 void func_80102538(StgRec *rec) {
-    u8 t;
+    u32 t;
 
     t = *(u8 *)&rec->f0C + 1;
     *(u8 *)&rec->f0C = t;
@@ -1514,7 +1514,7 @@ void func_80102538(StgRec *rec) {
         }
     }
     if ((s8)rec->f0C == 0x5A) {
-        func_80105C28((u8 *)rec, 0, 0x1F4, 0x258);
+        St02_spawn_kind_0D_at_offset(rec, 0, 0x1F4, 0x258);
     }
     if ((s8)rec->f0C == 0x64) {
         rec->f0C = 0x32;

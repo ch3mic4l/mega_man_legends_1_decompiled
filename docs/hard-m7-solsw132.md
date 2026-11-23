@@ -84,7 +84,7 @@ overlapping union was restored as a promotion. All probes were reverted.
 Approximately 0.5 minute(s) of function-specific inspection and probes,
 excluding shared setup, documentation and checks.
 
-## st0f: func_801043CC — unchanged FUNCTIONAL
+## st0f: St0f_init_talk_npc — unchanged FUNCTIONAL
 
 Baseline: MATCH; original symbol 196 B. The baseline contains the
 refused cast word store at +0x15C.
