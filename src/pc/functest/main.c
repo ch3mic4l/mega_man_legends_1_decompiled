@@ -913,7 +913,7 @@ static const struct {
     {"st17_St17_group_09_step_scene_scripts", functest_st17_St17_group_09_step_scene_scripts},
     {"st17_St17_group_06_step_clips_and_cued_scripts", functest_st17_St17_group_06_step_clips_and_cued_scripts},
 
-    {"st1a_func_80118440", functest_st1a_func_80118440},
+    {"st1a_MainGate_step_kind_13_sub_1_actor", functest_st1a_MainGate_step_kind_13_sub_1_actor},
     {"shl_0a_Shl_update_ballistic_shell", functest_shl_0a_Shl_update_ballistic_shell},
     {"st19_Stg_near_actor_init", functest_st19_Stg_near_actor_init},
 

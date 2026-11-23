@@ -926,7 +926,7 @@ void functest_st17_St17_group_09_step_timed_text(void);
 void functest_st17_St17_group_09_step_scene_scripts(void);
 void functest_st17_St17_group_06_step_clips_and_cued_scripts(void);
 
-void functest_st1a_func_80118440(void);
+void functest_st1a_MainGate_step_kind_13_sub_1_actor(void);
 void functest_shl_0a_Shl_update_ballistic_shell(void);
 void functest_st19_Stg_near_actor_init(void);
 

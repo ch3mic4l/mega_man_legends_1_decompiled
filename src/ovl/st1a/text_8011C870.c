@@ -1452,8 +1452,8 @@ StgRec *MainGate_spawn_kind_16_hud_actor(void) {
 
 /* Two-state step on f08. State 0 (init): f00 mask 0x02, func_8002F9C4, clears f44..f4A and f78, scale/colour, animation 0x14
  * (func_800322A8), clears f0C..f0F, advances f08. State 1: func_8002FEA4 with f44 when it is nonzero; then a set f0C starts
- * animation f0D and clears f0C, else func_80032488. The object kind is not known. */
-void func_8011F3E0(ObjHdr *header) {
+ * animation f0D and clears f0C, else func_80032488. D_8012D60C[1]: class-0x40 kind 0x16, sub 1. */
+void MainGate_step_kind_16_sub_1_actor(ObjHdr *header) {
     StgRec *record = (StgRec *)header;
     s32 forward_speed;
 

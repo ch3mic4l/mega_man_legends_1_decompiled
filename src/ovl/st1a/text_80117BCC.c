@@ -293,8 +293,8 @@ PS1_LAYOUT(StgAnimCursorBlock, 0x14);
 /* Copies pos, fix and rot to pos2, fix2 and rot2 and fAD = fAC. Calls the function at
  * D_80132C30[f08] with (rec, D_800C4C48, f4E0), then func_80119114(rec, f4E0). When fAC != fAD
  * it calls func_800322A8(rec, fAC, the halfword f02 of the sub-record), else func_80032488(rec).
- * When the byte at +0x12 of the sub-record is nonzero, calls func_8002C8CC(rec, 0x80, 0x200, 0); the object kind is unknown. */
-void func_80118440(ObjHdr *header) {
+ * When the byte at +0x12 of the sub-record is nonzero, calls func_8002C8CC(rec, 0x80, 0x200, 0). D_8012D600[1]: class-0x40 kind 0x13, sub 1. */
+void MainGate_step_kind_13_sub_1_actor(ObjHdr *header) {
     StgRec *obj = (StgRec *)header;
 
     /* NEEDED: u32 and s32 anim_id each differ by 1 line (288 -> 288 B). */
@@ -754,11 +754,11 @@ typedef struct {
 PS1_LAYOUT(StgFoeFlags, 0x1C);
 
 
-/* Per-frame handler of a foe-type stage object: runs the state handler D_80132DA0[f08], then, while the
+/* Per-frame handler of class-0x40 kind 0x13 sub 2 (D_8012D600[2]): runs the state handler D_80132DA0[f08], then, while the
  * halfword at +0x4BA is below 2, sets flag 0x200 of the sub-record if D_800B521E <= 0 (also arming +0x4BA/+0x4B8 and
  * sound 0x1E9 when mask 0x10200 of the packed word is clear: flag 0x200 and the low bit of the random halfword), else clears
  * it. Always clears sub word +0x18. */
-void func_8011925C(ObjHdr *h) {
+void MainGate_step_kind_13_sub_2_actor(ObjHdr *h) {
     StgFoeFlags *sub; /* the 0x440 sub-record, taken after the state handler */
 
     PS1_FN(StgFn, D_80132DA0[((StgRec *)h)->f08])((StgRec *)h);
@@ -2393,8 +2393,8 @@ PS1_LAYOUT(St1aRecTail, 0x524);
 
 /* Init of a stage record: f00 mask 0x42, func_8002F9C4, func_80033500, zeroes 0x440..0x520 (Memory_range_zero); then scale/colour,
  * flags 0, row 1 when D_800C1B6B >= 2 (else 0), pos, fix and their copies, f08 = 1, clears f44..f4A, f54..f58, f64/f66, f78,
- * f10, f09. Last it posts an animation request (0, 0) in the sub-record and serves it at once (func_800322A8). Kind not known. */
-void func_8011C620(StgRec *record) {
+ * f10, f09. Last it posts an animation request (0, 0) in the sub-record and serves it at once (func_800322A8). Mode 0 of D_80132EE4 (MainGate_step_kind_16_actor). */
+void MainGate_kind_16_mode_0_init(StgRec *record) {
     StgSub440 *sub = &((St1aRecTail *)record)->sub;
 
     record->f00 |= 0x42;
@@ -2445,8 +2445,8 @@ extern u32 D_80132EF0[];
 /* Per-frame step of a stage record (rec): keeps the second copies of its position and fixed-point position (pos2, fix2) current, runs the
  * mode handler D_80132EF0[f09], then serves the animation request in the 0x440 sub-record (sub): a positive request count (f98) is cleared and
  * starts the animation whose two signed bytes (f9A, f9B) it holds (func_800322A8); a zero count calls func_80032488, a negative one does nothing.
- * Last the halfword at +0x9C of the sub-record goes to MainGate_queue_kind_16_joint_near_objects. What the record is was not read. */
-void func_8011C790(StgRec *rec) {
+ * Last the halfword at +0x9C of the sub-record goes to MainGate_queue_kind_16_joint_near_objects. Mode 1 of D_80132EE4 (MainGate_step_kind_16_actor). */
+void MainGate_kind_16_mode_1_step(StgRec *rec) {
     StgSub440 *sub; /* the 0x440 sub-record, taken after the handler call */
 
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
