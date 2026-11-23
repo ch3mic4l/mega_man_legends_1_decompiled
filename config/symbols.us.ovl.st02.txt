@@ -91,3 +91,4 @@ St02_scene_update_actor_a = 0x80102888; // type:func
 St02_scene_update_actor_b = 0x80103320; // type:func
 St02_scene_update_actor_c = 0x80104114; // type:func
 Stg_scene_actor_slide_neg_z = 0x80102258; // type:func
+Stg_scene_start_animation_15 = 0x8010303C; // type:func

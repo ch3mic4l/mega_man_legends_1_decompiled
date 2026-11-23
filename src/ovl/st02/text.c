@@ -1862,9 +1862,9 @@ void Stg_start_animation_14(StgRec *rec) {
     }
 }
 
-/* When state is 0: func_800322A8(rec, 0x15, 0) and state += 1. */
-/* Proposed: Stg_scene_start_animation_15. */
-void func_8010303C(StgRec *rec) {
+/* Handler D_80107720[4]: while state is 0 starts animation 0x15 (func_800322A8(rec, 0x15, 0)) and steps state, so it
+ * runs once. Same family as st1b Stg_scene_start_animation_15_a and _b. */
+void Stg_scene_start_animation_15(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x15, 0);
         rec->state++;

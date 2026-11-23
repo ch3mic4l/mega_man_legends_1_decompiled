@@ -200,3 +200,5 @@ Flutter_init_actor_model_b = 0x80106A54; // type:func
 Stg_talk_object_step = 0x80106F04; // type:func
 Stg_actor_init_on_floor = 0x8010706C; // type:func
 Stg_track_actor_frame_update = 0x80109B84; // type:func
+Stg_scene_start_animation_15_a = 0x80106284; // type:func
+Stg_scene_start_animation_15_b = 0x80106AFC; // type:func
