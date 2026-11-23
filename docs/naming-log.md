@@ -10844,3 +10844,21 @@ Fix round of m7-stgapply14 r1 (lane4; review `m7-stgapply14-r1-review.md`, CHANG
   f7acd5ac9c and 68ce1151e0, were missed). The seven appears in that task's report (line 4) and in its released claim row in
   `docs/claims.md`; the historical row text is left as it is and this entry corrects it. With the st17 revert, 16 renames
   of that task remain applied.
+
+## m7-stgapply18 r1
+
+Ruling 23 (live claims only). Six single-copy renames in st10-st1f in five `[sym]` commits (the st17 spark pair shares one), `make check`
+byte-identical per commit; the rows are in `docs/naming.md`, block "m7-stgapply18 r1" and the m7-stgsingle7 block:
+
+- st17 `0x80113234` `St17_emit_sparks_below`, `0x801136C4` `St17_emit_sparks_negative_z`: the m7-stgapply11 r1 proposals,
+  reapplied (that round applied them, then reverted them for lane3's then-live m7-stgapply10 r1 claim; that task and its
+  fix rounds are done and in master). Functests renamed with them.
+- st17 `0x8010F41C` `St17_init_scene_descender` (state 0 of `D_8011BED8`), `0x801069BC`
+  `St17_spark_write_aged_sprite_packet_early` (slot 2 of `D_8011B524`; word 5 `| 0x4E0000`, not the family's `| 0x2E0000`).
+- st1a `0x80111658` `MainGate_cue_two_cursor_scene_actor` (state 1 of `D_80131F80`).
+- st18 `0x80101CE8` `St18_play_four_frame_uv_anim_once` (slot 11 of `D_80101E78`; the earlier row kept the address name).
+
+Not changed: st1a `0x801130A8` (`MainGate_start_cursor_script`, proposed): `tools/devicelint.py --classify` lists its
+D16 store `*(u32 *)((u8 *)cursor + 0x4)` as C-wide-computed over f04..f07, with no ruled macro, so the store and the name
+stay. The record is the `StgTextCur` text cursor (string address at +4), but typing it so would retype `cursor` in about
+20 call sites, which is struct work for its own task. The skipped rows, by reason, are in the task report.
