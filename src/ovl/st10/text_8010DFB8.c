@@ -469,7 +469,7 @@ void func_8010E768(StgRec *r) {
     }
 }
 
-/* The record Stg_puff_particle_fast steps (a rising puff particle, st0b func_8011408C; PS1-layout, 0x26 bytes seen): a life counter at 0xE, a word at 0x18 and four halfwords at 0x1C..0x24. */
+/* The record func_8011408C steps (a falling debris piece: PS1-layout, 0x26 bytes seen): a life counter at 0xE, a word at 0x18 and four halfwords at 0x1C..0x24. */
 typedef struct {
     u8 pad00[0x0E];
     s8 life;    /* 0x0E */
@@ -482,22 +482,20 @@ typedef struct {
     u16 f24;    /* 0x24 */
 } Stg114Debris;
 PS1_LAYOUT(Stg114Debris, 0x28);
-/* Type 2 particle of the puff effect, a fast riser: while its life is above 0, f1C and f20 drift back by 0..7 and f1E falls by 0xA..0x11 a frame
- * (it rises: negative Y is up); the size f24 grows by 2, the colour word f18 steps by 0xFFFEFEFF and the life counts down. At 0 the record frees
- * itself (func_80031988). Same asm as st05's func_8012D244. */
-void Stg_puff_particle_fast(StgRec *rec) {
-    Stg114Debris *puff = (Stg114Debris *)rec; /* PS1-layout */
+/* When life is above 0: f1C -= rand() & 7; f20 -= rand() & 7; f1E = f1E - 0xA - (rand() & 7); life--; f24 += 2; f18 += 0xFFFEFEFF. Otherwise func_80031988(h). */
+void func_8010E890(StgRec *h) {
+    Stg114Debris *debris = (Stg114Debris *)h; /* PS1-layout */
 
-    if (puff->life > 0) {
-        puff->f1C = puff->f1C - (rand() & 7);
-        puff->f20 = puff->f20 - (rand() & 7);
-        puff->f1E = (u16)(puff->f1E - 0xA) - (rand() & 7); /* the narrow cast of the first step keeps cc1 from folding 0xA into the random term */
-        puff->life--;
-        puff->f24 += 2;
-        puff->f18 += 0xFFFEFEFF;
+    if (debris->life > 0) {
+        debris->f1C = debris->f1C - (rand() & 7);
+        debris->f20 = debris->f20 - (rand() & 7);
+        debris->f1E = (u16)(debris->f1E - 0xA) - (rand() & 7); /* the narrow cast of the first step keeps cc1 from folding 0xA into the random term */
+        debris->life--;
+        debris->f24 += 2;
+        debris->f18 += 0xFFFEFEFF;
         return;
     }
-    func_80031988((u8 *)rec);
+    func_80031988((u8 *)h);
 }
 
 /* Type 3 emitter of the puff effect, a burst: while its age f09 is below 7, when (f09 & 3) == 0 it starts a type-3 particle (life its own f0E less
