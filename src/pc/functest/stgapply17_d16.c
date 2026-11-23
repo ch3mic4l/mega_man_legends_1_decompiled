@@ -11,7 +11,7 @@
  *     with counters 1 (the zero branch), 2, 0x100, 0x1234 and 0; St06_step_load_variant_scene_script step 1, St06_select_scene_script_by_flag_629 (both flag-0x629 arms) and
  *     St06_step_actor_effect_burst step 2 (the record from func_80031418, ft_hook_st08_hit; NULL once): f0C..f0F (and f08..f0B).
  *   - st08 Stg_step_actor_introduction step 1: the player's f0C..f0F once func_80042238 answers 1 (and untouched when it answers 0).
- *   - st09 func_801059D4: flag masks 0x40 (f09 >= 2, not 6, f80 <= 0xAFC8), 0x80 and 0x01 (state + f0B); the handler row D_8011DEBC
+ *   - st09 St09_mode_actor_run: flag masks 0x40 (f09 >= 2, not 6, f80 <= 0xAFC8), 0x80 and 0x01 (state + f0B); the handler row D_8011DEBC
  *     is the stand-in.
  *   - st0b func_80101270 step 0, func_80102270 step 2 (f0C..f0F) and func_80114B44 (f20 = 0x1000, f22 = f23 = 0; f20 is checked
  *     where no later store replaces it, f3 4 and 5); st0d func_80100DF0 step 0 and func_80101644 step 3 (f0C..f0F).
@@ -36,7 +36,7 @@ void st06__St06_step_load_variant_scene_script(StgRec *r);
 void __real_st06__St06_select_scene_script_by_flag_629(StgRec *r);
 void st06__St06_step_actor_effect_burst(StgRec *r);
 void st08__Stg_step_actor_introduction(StgRec *r, u32 unused);
-void st09__func_801059D4(StgRec *r);
+void st09__St09_mode_actor_run(StgRec *r);
 void st0b__func_80101270(StgRec *r);
 void st0b__func_80102270(StgRec *r);
 void st0b__func_80114B44(StgRec *rec);
@@ -321,7 +321,7 @@ static void case_st09_mode(unsigned s) {
     ps1ram[ST09_CNT + i2] = g_scratch[0]; /* the frame byte matches: no countdown */
     ps1ram[ST09_CNT + i2 + 1] = which == 1 ? 3 : 0;
     memcpy(seedrec, ps1ram + REC, RSIZE);
-    st09__func_801059D4((StgRec *)(ps1ram + REC));
+    st09__St09_mode_actor_run((StgRec *)(ps1ram + REC));
     FT_CHECK(handled == 1);
     macro_bytes(REC, seedrec, 0x0A, 2, zero4); /* state, f0B (STG_SET_BYTE_PAIR) */
     FT_CHECK(ps1ram[REC + 9] == (which == 0 ? 5 : 7));
