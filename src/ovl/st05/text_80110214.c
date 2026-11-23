@@ -498,7 +498,7 @@ void func_800322A8(u8 *, s32, s32);
 /* Step 0 of the D_80131344 table (func_801103D8 runs it with the counter record at +0x348): marks the record live, scale 0x200
  * and colour 0x4210, f78 = 0, adds func_80048E6C's result less 0x4C0 to pos.y and sets the 16.16 f20 from it,
  * sets the counter's accumulator to 0x88000 and its step to 0, starts animation 0 and steps f08. `owner` is not read. */
-void func_8011049C(StgRec *obj, StgRec *owner, StgCnt *motion) {
+void St05_init_scene_actor_vertical_motion(StgRec *obj, StgRec *owner, StgCnt *motion) {
     s32 start_y;
     s32 ground;
 
