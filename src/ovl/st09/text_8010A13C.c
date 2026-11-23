@@ -1763,16 +1763,15 @@ void func_8010D3A4(u8 *hdr) {
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
 }
 
-/* State 4 of the foe's reaction mode (table D_8011E088): turns f56 by 0x80 a frame toward f380 (set by the run, state 3, at a wall or far
- * from home); on arriving it walks its patrol again (f44 = 0x50, f09 = 0, state 0, f0F = 0, +0x384 = 0, animation 1, fCA bit 0 cleared). */
-void Stg_actor_reaction_turn_back(u8 *h) {
+/* Same as func_8010BE3C: turns f56 by 0x80 toward f380; when they are equal: f44 = 0x50, f09 = 0, state = 0, f0F = 0, the byte at +0x384 = 0, fAC = 1, fCA &= 0xFE, func_800322A8 (record, 1, 0). f56 is masked 0xFFF. */
+void func_8010D45C(u8 *h) {
     StgRec *rec = (StgRec *)h; /* the table passes the record as u8 * */
     /* kept s16: an s32 local changes twelve instructions and shrinks the function by 8 bytes */
-    s16 heading;
+    s16 cur;
 
-    heading = rec->f56;
+    cur = rec->f56;
 
-    if (heading == rec->f380) {
+    if (cur == rec->f380) {
         rec->f44 = 0x50;
         rec->f09 = 0;
         rec->state = 0;
@@ -1782,7 +1781,7 @@ void Stg_actor_reaction_turn_back(u8 *h) {
         rec->fCA = rec->fCA & 0xFE;
         func_800322A8((u8 *)rec, 1, 0);
     } else {
-        rec->f56 = (rec->f380 < heading) ? heading - 0x80 : heading + 0x80;
+        rec->f56 = (rec->f380 < cur) ? cur - 0x80 : cur + 0x80;
     }
     rec->f56 = (u16)rec->f56 & 0xFFF;
 }
