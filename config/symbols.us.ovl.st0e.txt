@@ -72,3 +72,4 @@ Stg_floater_rise_and_bob = 0x80105B60; // type:func
 Stg_row_spawn_walk_all = 0x8010CC24; // type:func
 Stg_obj_squash_run = 0x8010CE08; // type:func
 Stg_hoverer_init = 0x80106E9C; // type:func
+Stg_hoverer_spin_then_release = 0x80107450; // type:func
