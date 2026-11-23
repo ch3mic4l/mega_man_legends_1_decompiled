@@ -271,7 +271,7 @@ extern u32 D_80116130[];
 void func_8010818C(StgRec *arg0);
 void func_80108624(StgRec89 *arg0, s32 arg1);
 extern u32 D_80116144[];
-void func_80108630(ObjHdr *arg0);
+void Stg_spark_class_run(ObjHdr *arg0);
 void func_80109958(u8 *arg0);
 void func_8010AEE4(StgRec *);
 void Stg_leash_obj_wander(StgRec *arg0);

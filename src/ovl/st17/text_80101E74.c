@@ -33,7 +33,7 @@ extern u32 D_8011AEE4[];
 void func_8010093C(ObjHdr *arg0);
 void func_80101D04(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011AF14[];
-void func_80101D10(ObjHdr *arg0);
+void Stg_spark_class_run(ObjHdr *arg0);
 void func_801022BC(u8 *arg0, s32 arg1, s32 arg2);
 /* Update six groups from the low three masks of object bytes +0x0C and +0x0D.
  * Advance active groups through func_801022BC; clear eight entries when a group turns off.

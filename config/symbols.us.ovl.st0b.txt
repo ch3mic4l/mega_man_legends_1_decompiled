@@ -180,3 +180,4 @@ Stg_particle_start = 0x8011349C; // type:func
 Stg_homing_shot_launch_sound_141 = 0x8010F128; // type:func
 Stg_play_sound_144_at_pos = 0x8010F104; // type:func
 Stg_throwable_set_break_fx = 0x8011164C; // type:func
+Stg_spark_class_run = 0x80109FAC; // type:func

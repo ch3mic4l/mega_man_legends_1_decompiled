@@ -195,3 +195,4 @@ Stg_particle_start = 0x80113A14; // type:func
 Stg_retarget_angle_toward = 0x8010B804; // type:func
 Stg_retarget_angle_away = 0x8010B7C0; // type:func
 Stg_throwable_set_break_fx = 0x8011272C; // type:func
+Stg_spark_class_run = 0x80108630; // type:func

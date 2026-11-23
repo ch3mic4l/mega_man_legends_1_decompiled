@@ -447,7 +447,7 @@ void func_80101D04(StgRec89 *obj, s32 value) {
 
 extern u32 D_8011AF14[];
 /* Calls D_8011AF14[f03](rec, rec + 0x88). */
-void func_80101D10(ObjHdr *h) {
+void Stg_spark_class_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     PS1_FN(StgFn2, D_8011AF14[obj->f03])(obj, (s32 *)((u8 *)obj + 0x88) /* PS1-layout: the row block past f88 */);
 }

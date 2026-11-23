@@ -266,7 +266,7 @@ s32 func_80109B68(s32 arg0);
 extern u8 D_8011B0F4[];
 void func_80109FA0(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011B3A8[];
-void func_80109FAC(ObjHdr *arg0);
+void Stg_spark_class_run(ObjHdr *arg0);
 typedef void StgSubFn(StgRec *, s32);
 typedef void StgSubFn2(s32, s32);
 extern u32 D_8011B3B8[];

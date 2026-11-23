@@ -31,7 +31,7 @@ extern u32 D_8011AEE4[];
 void func_8010093C(ObjHdr *arg0);
 void func_80101D04(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011AF14[];
-void func_80101D10(ObjHdr *arg0);
+void Stg_spark_class_run(ObjHdr *arg0);
 extern u32 D_8011B028[];
 void func_80102FD8(ObjHdr *arg0);
 void Stg_particle_start(StgRec *arg0);
@@ -163,7 +163,7 @@ void func_80105CF8(StgRec *unused_owner, s32 unused_value) {
 extern u32 D_8011B4FC[];
 /* Calls the function whose address is D_8011B4FC[f03] with the record and a pointer to the sub-
  * record at +0x88. */
-void func_80105D04(ObjHdr *h) {
+void St17_effect_rows_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     PS1_FN(StgFn2, D_8011B4FC[obj->f03])(obj, (s32 *)((u8 *)obj + 0x88) /* PS1-layout: the sub-record that starts at f88 */);
 }

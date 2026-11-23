@@ -4900,7 +4900,7 @@ void func_80109FA0(StgRec89 *rec, s32 value) {
 
 extern u32 D_8011B3A8[];
 /* Calls the function at D_8011B3A8[f03](rec, rec + 0x88). */
-void func_80109FAC(ObjHdr *h) {
+void Stg_spark_class_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     PS1_FN(StgFn2, D_8011B3A8[rec->f03])(rec, (s32 *)((u8 *)rec + 0x88) /* PS1-layout: the row block past f88 */);
 }

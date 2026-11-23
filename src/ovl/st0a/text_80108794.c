@@ -270,7 +270,7 @@ extern u32 D_80116130[];
 void func_8010818C(StgRec *arg0);
 void func_80108624(StgRec89 *arg0, s32 arg1);
 extern u32 D_80116144[];
-void func_80108630(ObjHdr *arg0);
+void Stg_spark_class_run(ObjHdr *arg0);
 void func_80108BDC(void *, s32, s32);
 
 /* Per-frame update of a table of six spark groups. Group i (i < 3: kind 1, else kind 2; byte 0 of the table is rewritten with the kind each time) is

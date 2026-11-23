@@ -794,7 +794,7 @@ void func_80108624(StgRec89 *rec, s32 value) {
 
 extern u32 D_80116144[];
 /* Calls the handler D_80116144[f03] with the record and the block at +0x88. */
-void func_80108630(ObjHdr *h) {
+void Stg_spark_class_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     PS1_FN(StgFn2, D_80116144[rec->f03])(rec, (s32 *)((u8 *)rec + 0x88) /* PS1-layout: the row block past f88 */);
 }
