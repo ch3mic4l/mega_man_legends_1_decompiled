@@ -11,7 +11,7 @@
 #include "objhdr.h"
 #include "playerpos.h"
 #include "plwork.h"
-void func_80101E68(s32);
+void Stg_spawn_list_by_index(s32);
 s32 func_8001A050(s32 id, StgPos *pos);
 void func_8001EC0C(void);
 void func_8001F070(void);

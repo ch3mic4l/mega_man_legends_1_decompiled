@@ -723,7 +723,7 @@ FTG_V(FTG_DCD0, func_8001DCD0, (u32 n), (n), n, 0, 0)
 FTG_V(FTG_F158, func_8001F158, (void), (), 0, 0, 0)
 /* C functions called from func_80103B10's own overlay: no --wrap reaches them (tools/pc/configure_pc.py, FUNCTEST_OVL_DOUBLES); the weakened
  * original is `__real_<name>`, this definition replaces the symbol */
-FTG_D(FTG_5C18, st05__func_80105C18, (s32 a), (a), a, 0, 0)
+FTG_D(FTG_5C18, st05__Stg_spawn_list_by_index, (s32 a), (a), a, 0, 0)
 FTG_D(FTG_6098, st05__func_80106098, (void), (), 0, 0, 0)
 FTG_D(FTG_602C, st05__func_8010602C, (s32 a, s32 b), (a, b), a, b, 0)
 FTG_D(FTG_6074, st05__func_80106074, (s32 a), (a), a, 0, 0)
@@ -1102,8 +1102,8 @@ void func_80101E3C(StgRec *);
 _Static_assert(FT_SAME_TYPE(st1e__Ending_refresh_model_and_step_actor, func_80101E3C), "st1e step double type");
 /* st03's Stg_setup_area_locks (C, called by Stg_entry_setup in its own translation unit: FUNCTEST_OVL_DOUBLES; st03_Stg_entry_setup.c) */
 FTG_D(FTG_ST03_7B4, st03__Stg_setup_area_locks, (void), (), 0, 0, 0)
-/* st03's func_80103AB0 and func_80103BA0 (C, called by func_80100BF8 in its own translation unit: FUNCTEST_OVL_DOUBLES; st03_func_80100BF8.c) */
-FTG_D(FTG_ST03_AB0, st03__func_80103AB0, (s32 a), (a), a, 0, 0)
+/* st03's Stg_spawn_list_by_index and func_80103BA0 (C, called by func_80100BF8 in its own translation unit: FUNCTEST_OVL_DOUBLES; st03_func_80100BF8.c) */
+FTG_D(FTG_ST03_AB0, st03__Stg_spawn_list_by_index, (s32 a), (a), a, 0, 0)
 FTG_D(FTG_ST03_BA0, st03__func_80103BA0, (void), (), 0, 0, 0)
 /* st03's Stg_route_point_event and func_80111A50 (C, called by Stg_route_turn_advance in its own translation unit: FUNCTEST_OVL_DOUBLES; st03_Stg_route_turn_advance.c) */
 FTG_D(FTG_ST03_1524, st03__Stg_route_point_event, (StgRec * a), (a), a, 0, 0)
