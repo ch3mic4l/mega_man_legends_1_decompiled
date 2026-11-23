@@ -1166,3 +1166,4 @@ Bearing_between_vec = 0x800310CC; // type:func
 Math_aim_at_target_with_lead = 0x80030968; // type:func
 Math_aim_at_target = 0x80030934; // type:func
 Bearing_in_opposed_windows = 0x80031EF0; // type:func
+Stage_choice_get_for_stage = 0x8003B2D4; // type:func

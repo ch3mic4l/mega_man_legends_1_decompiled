@@ -360,10 +360,10 @@ void func_801144F4(void) {
 }
 
 extern s8 Game_stage[];
-s32 func_8003B2D4(s32 arg0, s32 arg1);
+s32 Stage_choice_get_for_stage(s32 arg0, s32 arg1);
 /* Returns 0 when Game_stage[0] == STAGE_CLOZER_RUINS, when Sce_flag_test(0x214) is nonzero, when
- * Sce_flag_test(0x52) is 0, when Sce_flag_test(0x522) is 0, or when func_8003B2D4(6, 0xFC) != 3;
- * otherwise returns func_8003B2D4(6, 0x120) == 3. */
+ * Sce_flag_test(0x52) is 0, when Sce_flag_test(0x522) is 0, or when Stage_choice_get_for_stage(6, 0xFC) != 3;
+ * otherwise returns Stage_choice_get_for_stage(6, 0x120) == 3. */
 s32 func_8011459C(void) {
     if (Game_stage[0] == STAGE_CLOZER_RUINS) {
         goto ret_zero;
@@ -377,13 +377,13 @@ s32 func_8011459C(void) {
     if (Sce_flag_test(0x522U) == 0) {
         goto ret_zero;
     }
-    if (func_8003B2D4(6, 0xFC) == 3) {
+    if (Stage_choice_get_for_stage(6, 0xFC) == 3) {
         goto ret_test;
     }
 ret_zero:
     return 0;
 ret_test:
-    return func_8003B2D4(6, 0x120) == 3;
+    return Stage_choice_get_for_stage(6, 0x120) == 3;
 }
 
 extern u32 D_80118C34[];

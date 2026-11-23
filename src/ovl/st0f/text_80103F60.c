@@ -446,13 +446,13 @@ s32 Stg_select_city_hall_dialogue(void) {
     return message;
 }
 
-s32 func_8003B2D4(s32 stage, s32 rec);
+s32 Stage_choice_get_for_stage(s32 stage, s32 rec);
 
 /* Checks City Hall record 0x120 for choice 3 after flag 0x1E.
  * The result controls the later City Hall dialogue entries. */
 s32 St0f_test_city_hall_choice_120(void) {
     if (Sce_flag_test(0x1E) != 0) {
-        return func_8003B2D4(6, 0x120) == 3;
+        return Stage_choice_get_for_stage(6, 0x120) == 3;
     }
     return 0;
 }
@@ -461,7 +461,7 @@ s32 St0f_test_city_hall_choice_120(void) {
  * The result controls the second branch of the City Hall dialogue. */
 s32 St0f_test_downtown_choice_26(void) {
     if (Sce_flag_test(0x27) != 0) {
-        return func_8003B2D4(5, 0x26) == 3;
+        return Stage_choice_get_for_stage(5, 0x26) == 3;
     }
     return 0;
 }
