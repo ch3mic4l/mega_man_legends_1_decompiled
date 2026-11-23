@@ -4601,7 +4601,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Contact_push_out);
  * When the angle mask is set, undo the previous turn and apply the current one
  * around the previous origin. Apply the translation delta, then refresh the
  * short position and add the carrier's yaw delta. */
-void func_80053158(u8 *actor, u8 *carrier) {
+void Contact_carry_actor_pose(u8 *actor, u8 *carrier) {
     /* PS1-layout: actor and carrier are raw records; actor +0x14 (position), +0x1C (fixed-point position), +0x56 (angle); carrier +0x1C, +0x34 (vectors), +0x54..+0x60 (angles) */
     MATRIX rotation;
     VECTOR fixed_position;

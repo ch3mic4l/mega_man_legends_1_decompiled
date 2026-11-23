@@ -3103,8 +3103,8 @@ void __wrap_Memory_range_zero(void *a, void *b) {
 
 /* Pool B: row allocator is C inside the overlay; retain its real fallback. */
 int ft_st17_ftcov1o_wrap;
-void __real_func_80053158(u8 *, u8 *);
-void __wrap_func_80053158(u8 *a, u8 *b) {
+void __real_Contact_carry_actor_pose(u8 *, u8 *);
+void __wrap_Contact_carry_actor_pose(u8 *a, u8 *b) {
     if (ft_st17_ftcov1o_wrap && ft_gen_hook) ft_gen_hook(FTG_53158, FTG_ARG(a), FTG_ARG(b), 0);
-    else __real_func_80053158(a,b);
+    else __real_Contact_carry_actor_pose(a,b);
 }
