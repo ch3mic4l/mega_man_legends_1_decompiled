@@ -293,7 +293,7 @@ void func_8010CD60(StgRec *rec);
 void func_8010CDA0(StgRec *rec);
 extern u32 D_8011C440[];
 void func_8010CDA8(StgRec *obj);
-void func_8010CDE4(StgRec *rec);
+void St00_start_anim_15_before_move_z(StgRec *rec);
 void func_8010CE2C(StgRec *rec);
 extern u32 D_8011C474[];
 void func_8001A008(u16, s32, s32);
@@ -324,7 +324,7 @@ void func_8010D364(StgRec *rec);
 void func_8010D3A4(StgRec *rec);
 extern u32 D_8011C498[];
 void func_8010D3AC(StgRec *obj);
-void func_8010D3E8(StgRec *rec);
+void St00_start_anim_1D(StgRec *rec);
 void func_8010D430(StgRec *rec);
 void func_8010D460(StgRec *rec);
 void St00_move_down_until_frame(StgRec *rec);
@@ -339,7 +339,7 @@ void St00_start_anim_1F(StgRec *rec);
 void func_8010D664(StgRec *rec);
 void func_8010D6A8(StgRec *rec);
 void func_8010D6E8(StgRec *rec);
-void func_8010D718(StgRec *rec);
+void St00_start_anim_20(StgRec *rec);
 void func_8010D760(StgRec *rec);
 extern u32 D_8011C4C4[];
 void func_8010D768(StgRec *obj);
@@ -1677,7 +1677,7 @@ void func_80113B00(StgRec *rec) {
 }
 
 /* f0D++, and when it reaches 2: state++; f38.z += 0x20 on every call. */
-void func_80113B2C(StgRec *rec) {
+void St00_step_move_z_two_frames(StgRec *rec) {
     rec->f0D++;
     if (rec->f0D == 2) {
         rec->state++;

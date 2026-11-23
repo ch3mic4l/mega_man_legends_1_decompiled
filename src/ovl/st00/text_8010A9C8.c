@@ -1383,7 +1383,7 @@ void func_8010CDA8(StgRec *obj) {
 }
 
 /* fAC = 0x15, func_800322A8(rec, 0x15, 0), state++. */
-void func_8010CDE4(StgRec *rec) {
+void St00_start_anim_15_before_move_z(StgRec *rec) {
     rec->fAC = 0x15;
     func_800322A8((u8 *)rec, 0x15, 0);
     rec->state++;
@@ -1569,7 +1569,7 @@ void func_8010D3AC(StgRec *obj) {
 }
 
 /* fAC = 0x1D, func_800322A8(rec, 0x1D, 0), state++. */
-void func_8010D3E8(StgRec *rec) {
+void St00_start_anim_1D(StgRec *rec) {
     rec->fAC = 0x1D;
     func_800322A8((u8 *)rec, 0x1D, 0);
     rec->state++;
@@ -1610,7 +1610,7 @@ void func_8010D4FC(StgRec *obj) {
     PS1_FN(StgFn, D_8011C4A8[obj->state])(obj);
 }
 
-/* The sibling of func_8010D3E8 with 0x1E: fAC = 0x1E, func_800322A8((u8 *)rec, 0x1E, 0), state++, and the scene object at D_800C4C70 gets f09 = 3. */
+/* The sibling of St00_start_anim_1D with 0x1E: fAC = 0x1E, func_800322A8((u8 *)rec, 0x1E, 0), state++, and the scene object at D_800C4C70 gets f09 = 3. */
 void St00_start_anim_1E_and_cue_scene_actor(StgRec *rec) {
     rec->fAC = 0x1E;
     func_800322A8((u8 *)rec, 0x1E, 0);
@@ -1666,7 +1666,7 @@ void func_8010D6E8(StgRec *rec) {
 }
 
 /* fAC = 0x20, func_800322A8(rec, 0x20, 0), state++. */
-void func_8010D718(StgRec *rec) {
+void St00_start_anim_20(StgRec *rec) {
     rec->fAC = 0x20;
     func_800322A8((u8 *)rec, 0x20, 0);
     rec->state++;
@@ -1886,7 +1886,7 @@ void func_8010DE68(StgRec *obj) {
 }
 
 /* State step: starts animation 0x13 and advances state. */
-void func_8010DEA4(StgRec *obj) {
+void St00_start_anim_13(StgRec *obj) {
     obj->fAC = 0x13;
     func_800322A8((u8 *)obj, 0x13, 0);
     obj->state++;
