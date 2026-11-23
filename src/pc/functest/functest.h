@@ -163,7 +163,7 @@ void functest_Chase_step_toward_object(void);
 void functest_Nearobj_pick_screen_centre(void);
 void functest_func_8002C8CC(void);
 void functest_Pool_free_below_entry_area(void);
-void functest_func_8001E968(void);
+void functest_Scene_alloc_actor_for_slot(void);
 void functest_func_8001F070(void);
 void functest_func_8001EC0C(void);
 void functest_Map_part_slope_height(void);

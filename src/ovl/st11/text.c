@@ -136,15 +136,15 @@ void func_80100370(StgRec *obj) {
     }
 }
 
-void func_8001E20C(s32);
+void Scene_release_spawned_actor(s32);
 
 /* Spawns the selected entry's actor list on the first step.
  * Releases tracked actor slots 0 and 1, then advances the controller. */
 void Stg_setup_clozer_entry_and_release_pair(StgRec *controller) {
     if (controller->f04 == 0) {
         func_8001DF10(D_80109B94);
-        func_8001E20C(0);
-        func_8001E20C(1);
+        Scene_release_spawned_actor(0);
+        Scene_release_spawned_actor(1);
         controller->f04++;
     }
 }

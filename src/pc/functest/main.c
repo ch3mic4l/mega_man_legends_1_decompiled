@@ -256,7 +256,7 @@ static const struct {
     {"Nearobj_pick_screen_centre", functest_Nearobj_pick_screen_centre},
     {"func_8002C8CC", functest_func_8002C8CC},
     {"Pool_free_below_entry_area", functest_Pool_free_below_entry_area},
-    {"func_8001E968", functest_func_8001E968},
+    {"Scene_alloc_actor_for_slot", functest_Scene_alloc_actor_for_slot},
     {"func_8001F070", functest_func_8001F070},
     {"func_8001EC0C", functest_func_8001EC0C},
     {"Map_part_slope_height", functest_Map_part_slope_height},

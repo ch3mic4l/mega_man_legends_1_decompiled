@@ -101,7 +101,7 @@ void Stg_area_row_handler_run(void) {
 }
 
 void func_8001DF10(void *);
-void func_8001E20C(s32);
+void Scene_release_spawned_actor(s32);
 s32 St1c_scene_flag_score_band(void);
 extern u8 D_80103C3C[];
 
@@ -113,7 +113,7 @@ void Museum_setup_entry_gallery(StgRec *ctl) {
     if (ctl->f04 == 0) {
         func_8001DF10(D_80103C3C + score_band * 8);
         if (D_800C1B62[0] < 8) {
-            func_8001E20C(0);
+            Scene_release_spawned_actor(0);
         }
         ctl->f04 = ctl->f04 + 1;
     }

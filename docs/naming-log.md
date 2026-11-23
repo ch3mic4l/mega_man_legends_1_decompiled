@@ -9685,3 +9685,14 @@ earlier pass's proposal whose evidence was rechecked against the linked ELF at t
   share their loop: a cursor over a fixed pool, a slot runs when its flag and mask both have bit 0, and a table picks the handler
   (scratchpad +0x58 by kind and subkind, +0x5C by kind and subkind, +0x64 by kind below 0x80). The rename reaches only comments
   in the stage overlays, the PC stubs of the `Game_step_frame` and `Title_update_scene_frame` fixtures and `jev_foe.h`.
+
+### `game_8001DDE4.c`: scene actor release, script start and slot allocation
+
+- `func_8001E068` -> `Scene_release_spawned_actors` (m7-mainname11 r1), `func_8001E20C` -> `Scene_release_spawned_actor`,
+  `func_8001F20C` -> `Scene_start_script`, `func_8001E968` -> `Scene_alloc_actor_for_slot` (m7-mainname4 r1). The bodies were
+  rechecked: the two release functions share the class dispatch over `Scene_spawned_actor_mask` (all slots, one slot);
+  `Scene_start_script` stores the first record and the stop-word address that `func_8001EC0C` tests; the allocator fills and
+  publishes a pool actor in `D_800C4C6C[a]`. Its fixture moved with it (`src/pc/functest/Scene_alloc_actor_for_slot.c`). No
+  caller sits in a section a live claim covers; the other scene-script functions of this file (`func_8001EC0C`,
+  `func_8001F070`, `func_8001EAE8`, `func_8001DF10`, `func_8001DDE4`, ...) stay proposals: their callers include sections
+  the running stgapply tasks claim.

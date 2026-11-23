@@ -537,7 +537,7 @@ void MainGate_cue_06_spawn_indexed_effects(StgRec *owner) {
     }
 }
 
-/* Opening controller prefix. func_8001E968 publishes scene actors in
+/* Opening controller prefix. Scene_alloc_actor_for_slot publishes scene actors in
  * the word slots starting at D_800C4C48 + 0x24. */
 typedef struct {
     u8 pad00[0x10];

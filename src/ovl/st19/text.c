@@ -245,20 +245,20 @@ void func_80100A84(StgRec *obj) {
     }
 }
 
-void func_8001E20C(s32 arg0);
+void Scene_release_spawned_actor(s32 arg0);
 extern u8 D_80117198[];
 
-/* When f04 is 0: func_8001DF10(&D_80117198), func_8001E20C(0xA), func_8001E20C(0xB), f04 = 0xFF. */
+/* When f04 is 0: func_8001DF10(&D_80117198), Scene_release_spawned_actor(0xA), Scene_release_spawned_actor(0xB), f04 = 0xFF. */
 void func_80100AD0(StgRec *r) {
     if (r->f04 == 0) {
         func_8001DF10(&D_80117198);
-        func_8001E20C(0xA);
-        func_8001E20C(0xB);
+        Scene_release_spawned_actor(0xA);
+        Scene_release_spawned_actor(0xB);
         r->f04 = 0xFF;
     }
 }
 
-void func_8001E068(void);
+void Scene_release_spawned_actors(void);
 void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 extern u8 D_80098788[];
 
@@ -270,7 +270,7 @@ void St19_step_flag_34_transition_42(StgRec *scene) {
         if (Sce_flag_test(0x52) != 0) {
             scene->f04 = 0xFF;
         } else if (Sce_flag_test(0x34) != 0) {
-            func_8001E068();
+            Scene_release_spawned_actors();
             func_8001E460(0, 1, 0);
             scene->f04++;
         }
@@ -325,7 +325,7 @@ void func_80100CD0(StgRec *r) {
 }
 
 void func_8001DF10(void *);
-void func_8001E20C(s32);
+void Scene_release_spawned_actor(s32);
 
 /* Sets up D_80117198 and releases the tracked actor slots selected by scene flag 0x52.
  * Sets f04 to 0xFF after the one-shot release. */
@@ -335,18 +335,18 @@ void St19_release_scene_actors_by_flag_52(StgRec *scene) {
     if (scene->f04 == 0) {
         func_8001DF10(D_80117198);
         if (Sce_flag_test(0x52) != 0) {
-            func_8001E20C(0);
-            func_8001E20C(1);
-            func_8001E20C(6);
-            func_8001E20C(7);
-            func_8001E20C(8);
+            Scene_release_spawned_actor(0);
+            Scene_release_spawned_actor(1);
+            Scene_release_spawned_actor(6);
+            Scene_release_spawned_actor(7);
+            Scene_release_spawned_actor(8);
             lastSlot = 9;
         } else {
-            func_8001E20C(0xA);
-            func_8001E20C(0xB);
+            Scene_release_spawned_actor(0xA);
+            Scene_release_spawned_actor(0xB);
             lastSlot = 6;
         }
-        func_8001E20C(lastSlot);
+        Scene_release_spawned_actor(lastSlot);
         scene->f04 = 0xFF;
     }
 }

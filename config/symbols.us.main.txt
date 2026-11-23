@@ -1069,3 +1069,7 @@ Screen_fx_step = 0x80064060; // type:func
 Actor_step_pool_20 = 0x80016FD4; // type:func
 Actor_step_pool_40 = 0x80017094; // type:func
 Effect_step_stage_pool = 0x800172F4; // type:func
+Scene_release_spawned_actors = 0x8001E068; // type:func
+Scene_release_spawned_actor = 0x8001E20C; // type:func
+Scene_start_script = 0x8001F20C; // type:func
+Scene_alloc_actor_for_slot = 0x8001E968; // type:func
