@@ -1014,9 +1014,9 @@ StgPos *Stg_unit_dir_to_player(StgPos *out, StgRec *rec) {
     return out;
 }
 
-u32 *func_8002D464(void);
+u32 *Effect_take_sprite_primitive(void);
 
-/* Stg_row_prims_emit: fills six packets taken from func_8002D464 (the game's packet allocator), one per index k = 0..5, with fixed words (+0x04 0x2E80C080,
+/* Stg_row_prims_emit: fills six packets taken from Effect_take_sprite_primitive (the game's packet allocator), one per index k = 0..5, with fixed words (+0x04 0x2E80C080,
  * +0x0C 0x3D482080, +0x14 0x2E209F, +0x1C 0x3F80, +0x24 0x3F9F, +0x20 0), the two words at obj + 0xD4 + 8*k and +0xD8 + 8*k copied to +0x08 and +0x10, and
  * the word 0xC0 - 0x18*k at +0x18, so the six packets sit 0x18 apart. What the packet kind and its fields are is not known (the layout looks like a textured quad). */
 void Stg_row_prims_emit(u8 *obj) {
@@ -1027,7 +1027,7 @@ void Stg_row_prims_emit(u8 *obj) {
 
     count = 0;
     do {
-        packet = func_8002D464();
+        packet = Effect_take_sprite_primitive();
         index = count & 0xFF;
         packet[1] = 0x2E80C080;
         /* codegen: the entry address is formed as a PS1 address (scaled index first), a pointer add puts the base first */
@@ -1055,7 +1055,7 @@ void Stg_ring_rows_emit_expand(StgRec *r, u16 unused_z, u8 unused_count) {
         s16 t = (s16)r->fCC;
         s16 base = D_80116420[i][0];
         if (base < t && t < base + 16) {
-            u32 *packet = func_8002D464();
+            u32 *packet = Effect_take_sprite_primitive();
             s32 delta = (u32)r->fCC - (u16)D_80116420[i][0];
             s16 d = (s16)delta;
             s32 angle = ((u16)D_80116420[i][2] + d * 24) & 0xfff;
@@ -1100,7 +1100,7 @@ void Stg_ring_rows_emit_fade(u8 *obj) {
     u8 i;
     for (i = 0; i < 24; i++) {
         if ((u32)r->fCC < (u32)(D_80116420[i][0] + 16)) {
-            u32 *packet = func_8002D464();
+            u32 *packet = Effect_take_sprite_primitive();
             u32 elapsed = r->fCC;
             s32 base = D_80116420[i][0];
             s32 red, green, blue;

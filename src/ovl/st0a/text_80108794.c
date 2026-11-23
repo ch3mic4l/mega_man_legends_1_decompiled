@@ -573,14 +573,14 @@ void Stg_spark_step_slow_rise(StgRec *rec, StgSpark *spark) {
     }
 }
 
-u32 *func_8002D464(void);
+u32 *Effect_take_sprite_primitive(void);
 
-/* Fills a sprite packet from func_8002D464 for a spark: word 1 is the color minus step * 0x10101,
+/* Fills a sprite packet from Effect_take_sprite_primitive for a spark: word 1 is the color minus step * 0x10101,
  * word 2 the position (fA low, fC high), words 4 and 6 fE and f8, the rest constants. */
 void func_801091F0(StgSpark *spark, s32 color) {
     u32 *packet;
 
-    packet = func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    packet = Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
     packet[1] = color - spark->step * 0x10101;
     packet[2] = (u16)spark->fA | ((u32)(s32)spark->fC << 16);
     packet[4] = spark->fE;
@@ -601,7 +601,7 @@ void func_80109294(StgSpark *spark, s32 color) {
     u32 *packet;
 
     base = D_80116174[(s32)((u32)(u16)spark->life << 16) >> 18];
-    packet = func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    packet = Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
     packet[1] = color - spark->step * 0x10101;
     packet[2] = (u16)spark->fA | ((u32)(s32)spark->fC << 16);
     packet[4] = spark->fE;
@@ -614,7 +614,7 @@ void func_80109294(StgSpark *spark, s32 color) {
 }
 
 /* Does nothing unless phase < 2 (unsigned byte). Otherwise t = D_80116174[(s16)life >> 2],
- * packet = func_8002D464(), and its words: [1] = base - step * 0x10101, [2] = fA (low
+ * packet = Effect_take_sprite_primitive(), and its words: [1] = base - step * 0x10101, [2] = fA (low
  * halfword) | fC << 16, [3] = t | 0x3D480000, [4] = fE, [5] = (t + 0x1F) | 0x2E0000, [6] = f8
  * (as u16), [7] = t | 0x1F00, [8] = 8, [9] = (t + 0x1F) | 0x1F00. */
 /* The primitive and effect identity are unknown, so the function and table keep their address names. */
@@ -625,7 +625,7 @@ void Stg_spark_write_aged_sprite_packet_early(StgSpark *spark, s32 color) {
 
     if (spark->phase < 2U) {
         table_value = D_80116174[(s32)((u32)(u16)spark->life << 0x10) >> 0x12];
-        packet = func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+        packet = Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
         packet[1] = color - spark->step * 0x10101;
         packet[2] = (u16)spark->fA | ((u32)(s32)spark->fC << 0x10);
         /* Carry Q1 (2026-11-11): spark and packet may alias; write at the read. */

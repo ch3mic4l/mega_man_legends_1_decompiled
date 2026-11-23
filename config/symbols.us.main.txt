@@ -1179,3 +1179,4 @@ Math_pitch_between_positions = 0x8003129C; // type:func
 Sound_seq_slot_is_playing = 0x8001A0A8; // type:func
 Map_set_probe_vector = 0x8004B3C0; // type:func
 Map_test_point_outside = 0x80048DAC; // type:func
+Effect_take_sprite_primitive = 0x8002D464; // type:func

@@ -2071,9 +2071,9 @@ u8 *__wrap_func_80036294(s32 id) {
 FTG_D(FTG_ST1A_6FBC, st1a__Stg_sequence_pair_select_first, (s32 a), (a), a,0,0)
 FTG_D(FTG_ST1A_6FF4, st1a__Stg_sequence_pair_select_second, (s32 a), (a), a,0,0)
 FTG_D(FTG_ST1A_6F38, st1a__MainGate_set_stage17_entry_request, (s8 a), (a), a,0,0)
-u32 *__real_func_8002D464(void);
-u32 *__wrap_func_8002D464(void) {
-    return ft_gen_hook ? (u32 *)(intptr_t)ft_gen_hook(FTG_D464,0,0,0) : __real_func_8002D464();
+u32 *__real_Effect_take_sprite_primitive(void);
+u32 *__wrap_Effect_take_sprite_primitive(void) {
+    return ft_gen_hook ? (u32 *)(intptr_t)ft_gen_hook(FTG_D464,0,0,0) : __real_Effect_take_sprite_primitive();
 }
 
 /* st1a initializer: preserve the production StgFn entry type. */

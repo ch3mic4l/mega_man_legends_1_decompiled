@@ -172,7 +172,7 @@ void func_8001EC0C(void);
 void func_8001F070(void);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_8002CA10(void *, s32, s32, s32);
-u32 *func_8002D464(void);
+u32 *Effect_take_sprite_primitive(void);
 void func_8002EE90(s32, s32);
 void func_8002F9C4(u8 *, u8 *);
 s32 func_80030254(u8 *arg0, StgRec *arg1);

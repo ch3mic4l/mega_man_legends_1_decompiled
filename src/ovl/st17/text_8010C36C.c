@@ -2366,7 +2366,7 @@ void Stg_fx_spawn_kind5_at_pos(void *motion_bytes) {
     }
 }
 
-u32 *func_8002D464(void);
+u32 *Effect_take_sprite_primitive(void);
 typedef struct { u8 u, v; } St17TexUV;
 PS1_LAYOUT(St17TexUV, 2);
 extern St17TexUV D_8011C0D8[];
@@ -2384,7 +2384,7 @@ void Stg_homing_shot_draw_quads(u8 *rec) {
     for (count = 0; count < 4; count++) {
         u = D_8011C0D8[count].u;
         v = D_8011C0D8[count].v;
-        packet = (u32 *)func_8002D464();
+        packet = (u32 *)Effect_take_sprite_primitive();
         packet[1] = 0x2E808080;
         packet[2] = obj->quad[count].xy0;
         packet[4] = obj->quad[count].xy1;
@@ -2804,7 +2804,7 @@ StgPos *Stg_unit_dir_to_player(StgPos *out_pos, StgRec *obj) {
     return out_pos;
 }
 
-/* Stg_row_prims_emit: fills six packets taken from func_8002D464 (the game's packet allocator), one per index k = 0..5, with fixed words (+0x04 0x2E80C080,
+/* Stg_row_prims_emit: fills six packets taken from Effect_take_sprite_primitive (the game's packet allocator), one per index k = 0..5, with fixed words (+0x04 0x2E80C080,
  * +0x0C 0x3D482080, +0x14 0x2E209F, +0x1C 0x3F80, +0x24 0x3F9F, +0x20 0), the two words at obj + 0xD4 + 8*k and +0xD8 + 8*k copied to +0x08 and +0x10, and
  * the word 0xC0 - 0x18*k at +0x18, so the six packets sit 0x18 apart. What the packet kind and its fields are is not known (the layout looks like a textured quad). */
 void Stg_row_prims_emit(u8 *obj) {
@@ -2815,7 +2815,7 @@ void Stg_row_prims_emit(u8 *obj) {
 
     count = 0;
     do {
-        packet = func_8002D464();
+        packet = Effect_take_sprite_primitive();
         index = count & 0xFF;
         packet[1] = 0x2E80C080;
         /* codegen: the entry address is formed as a PS1 address (scaled index first), a pointer add puts the base first */
@@ -2859,7 +2859,7 @@ void Stg_ring_rows_emit_expand(StgRec *r, u16 unused_z, u8 unused_count) {
     for (i = 0; i < 24; i++) {
         t = r->fCC;
         if (D_8011C138[i].start < t && t < D_8011C138[i].start + 16) {
-            packet = func_8002D464();
+            packet = Effect_take_sprite_primitive();
             /* PS1 word arithmetic: unsigned (modular) delta, products and differences, converted to the signed word afterward. */
             delta = (u32)r->fCC - (u16)D_8011C138[i].start;
             t = (s16)delta;
@@ -2910,7 +2910,7 @@ void Stg_ring_rows_emit_fade(u8 *obj) {
     u8 i;
     for (i = 0; i < 24; i++) {
         if ((u32)r->fCC < (u32)(D_8011C138[i].start + 16)) {
-            u32 *packet = func_8002D464();
+            u32 *packet = Effect_take_sprite_primitive();
             u32 elapsed = r->fCC;
             s32 base = D_8011C138[i].start;
             s32 red, green, blue;
@@ -4185,7 +4185,7 @@ void St17_draw_sphere_quads(StgFx *fx, s32 a1, s32 a2) {
         pos.x = fx->f1C + (rcos(b) * h >> 12);
         pos.z = fx->f20 + (rsin(b) * h >> 12);
         pos.y = fx->f1E + sy;
-        packet = func_8002D464();
+        packet = Effect_take_sprite_primitive();
         packet[1] = (c << 16) | (c << 8 | 0x2E000000) | c;
         packet[3] = 0x3D480040;
         packet[5] = 0x4E005F;

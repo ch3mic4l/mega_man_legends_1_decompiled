@@ -2293,7 +2293,7 @@ void Stg_spawn_pass(void) {
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_spawn_pass);
 #endif
 
-/* Calls D_80110BF0[f08](rec) as a StgFn. When f03 != 0: out = func_8002D464() and stores into it +4 = the word at
+/* Calls D_80110BF0[f08](rec) as a StgFn. When f03 != 0: out = Effect_take_sprite_primitive() and stores into it +4 = the word at
  * rec+0x18, +8 = f1C, +0x10 = f20, +0xC = f34, +0x14 = fix2.y, +0x1C = the low 16 bits and +0x24 = the high 16
  * bits of fix2.z, +0x18 = the u16 at rec+0x24. */
 void Stg_object_step_then_fill_packet(ObjHdr *h) {
@@ -2303,15 +2303,15 @@ void Stg_object_step_then_fill_packet(ObjHdr *h) {
 
     PS1_FN(StgFn, D_80110BF0[rec->f08])(rec);
     if (rec->f03 != 0) {
-        out = (u8 *)func_8002D464();
+        out = (u8 *)Effect_take_sprite_primitive();
         *(s32 *)(out + 4) = *(s32 *)((u8 *)rec + 0x18); /* PS1-layout: a word inside pos */
-        *(s32 *)(out + 8) = rec->f1C; /* PS1-layout: +0x8 of the u8 * that func_8002D464 returns: no record type */
-        *(s32 *)(out + 0x10) = (s32)rec->f20; /* PS1-layout: +0x10 of the u8 * that func_8002D464 returns: no record type */
-        *(s32 *)(out + 0xC) = (s32)rec->f34; /* PS1-layout: +0xC of the u8 * that func_8002D464 returns: no record type */
-        *(s32 *)(out + 0x14) = ((StgMove *)rec)->fix2.y; /* PS1-layout: +0x14 of the u8 * that func_8002D464 returns: no record type */
+        *(s32 *)(out + 8) = rec->f1C; /* PS1-layout: +0x8 of the u8 * that Effect_take_sprite_primitive returns: no record type */
+        *(s32 *)(out + 0x10) = (s32)rec->f20; /* PS1-layout: +0x10 of the u8 * that Effect_take_sprite_primitive returns: no record type */
+        *(s32 *)(out + 0xC) = (s32)rec->f34; /* PS1-layout: +0xC of the u8 * that Effect_take_sprite_primitive returns: no record type */
+        *(s32 *)(out + 0x14) = ((StgMove *)rec)->fix2.y; /* PS1-layout: +0x14 of the u8 * that Effect_take_sprite_primitive returns: no record type */
         zw = (u32)((StgMove *)rec)->fix2.z;
-        *(s32 *)(out + 0x1C) = (s32)(zw & 0xFFFF); /* PS1-layout: +0x1C of the u8 * that func_8002D464 returns: no record type */
-        *(u32 *)(out + 0x24) = zw >> 0x10; /* PS1-layout: +0x24 of the u8 * that func_8002D464 returns: no record type */
+        *(s32 *)(out + 0x1C) = (s32)(zw & 0xFFFF); /* PS1-layout: +0x1C of the u8 * that Effect_take_sprite_primitive returns: no record type */
+        *(u32 *)(out + 0x24) = zw >> 0x10; /* PS1-layout: +0x24 of the u8 * that Effect_take_sprite_primitive returns: no record type */
         *(s32 *)(out + 0x18) = *(u16 *)((u8 *)rec + 0x24); /* PS1-layout: f24 as u16 */
     }
 }

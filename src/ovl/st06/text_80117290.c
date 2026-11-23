@@ -2265,7 +2265,7 @@ void Stg_fx_spawn_kind5_at_pos(void *src) {
 typedef struct { u8 u, v; } St06TexUV;
 PS1_LAYOUT(St06TexUV, 2);
 extern St06TexUV D_8012B224[];
-u32 *func_8002D464(void);
+u32 *Effect_take_sprite_primitive(void);
 typedef struct { u8 pad[0xD4]; struct { u32 xy0, xy1; } quad[4]; } St06QuadRec; /* PS1-layout, partial */
 PS1_LAYOUT(St06QuadRec, 0xF4);
 
@@ -2281,7 +2281,7 @@ void Stg_homing_shot_draw_quads(u8 *rec) {
     for (count = 0; count < 4; count++) {
         u = D_8012B224[count].u;
         v = D_8012B224[count].v;
-        packet = func_8002D464();
+        packet = Effect_take_sprite_primitive();
         packet[1] = 0x2E808080;
         packet[2] = obj->quad[count].xy0;
         packet[4] = obj->quad[count].xy1;

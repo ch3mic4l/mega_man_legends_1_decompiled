@@ -2171,7 +2171,7 @@ s32 Stg_foe_take_kind_30_effect(StgRec *rec, s32 index) {
 typedef struct { s16 start, radius, angle, height; } StgRingBand;
 PS1_LAYOUT(StgRingBand, 8);
 extern StgRingBand D_80132DFC[];
-u32 *func_8002D464(void);
+u32 *Effect_take_sprite_primitive(void);
 /* Draws the active radial bands for one byte-selected actor slot.
  * Reads the band table and age again after allocating each packet.
  * Computes wrapped trig offsets, captures source coordinates, then fills the packet.
@@ -2191,7 +2191,7 @@ void Stg_draw_radial_bands(StgRec *record, s32 index) {
     for (band = 0; band < 24; band++) {
         age = *PS1_P(s8, PS1_A(record) + 0x4B2 + slot);
         if (D_80132DFC[band].start < age && age < D_80132DFC[band].start + 16) {
-            packet = func_8002D464();
+            packet = Effect_take_sprite_primitive();
             age = *PS1_P(s8, PS1_A(record) + 0x4B2 + slot);
             delta = age - (u16)D_80132DFC[band].start;
             angle = (D_80132DFC[band].angle + (s16)delta * 24) & 0xFFF;

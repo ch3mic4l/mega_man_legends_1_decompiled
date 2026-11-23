@@ -171,7 +171,7 @@ extern u32 D_800BE6D8[]; /* the queued effect records (addresses; 256 entries) *
 
 /* Takes the next 0x28-byte primitive (the cursor at scratchpad 0x70, a PS1 address) for an effect record, queues its address in D_800BE6D8 for Effect_draw_queued_sprites and returns
  * it; 0 when the queue (count D_800988FC) already holds 0x100. The queue is drawn and emptied by Effect_draw_queued_sprites. */
-u32 *func_8002D464(void) {
+u32 *Effect_take_sprite_primitive(void) {
     s32 count = D_800988FC;
     u32 *cursor;
     u32 prim;
