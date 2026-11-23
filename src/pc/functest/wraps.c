@@ -3063,10 +3063,10 @@ FTG_N(FTG_ST17_98B4, st17__func_801098B4, (u8 *a, s32 b), (a, b), a, b, 0)
 FTG_N(FTG_ST17_98D4, st17__func_801098D4, (u8 *a, s32 b), (a, b), a, b, 0)
 
 FtSt17Brightness *ft_hook_st17_brightness;
-void __real_st17__func_8010EBC0(StgRec *, u8 *, s32, s32);
-void st17__func_8010EBC0(StgRec *a, u8 *b, s32 c, s32 d) {
+void __real_st17__St17_set_point_brightness(StgRec *, u8 *, s32, s32);
+void st17__St17_set_point_brightness(StgRec *a, u8 *b, s32 c, s32 d) {
     if (ft_hook_st17_brightness) ft_hook_st17_brightness(a,b,c,d);
-    else __real_st17__func_8010EBC0(a,b,c,d);
+    else __real_st17__St17_set_point_brightness(a,b,c,d);
 }
 u8 *__real_st17__Stg_row_table_alloc(StgRec *, s8, u8 *);
 u8 *st17__Stg_row_table_alloc(StgRec *a, s8 b, u8 *c) {

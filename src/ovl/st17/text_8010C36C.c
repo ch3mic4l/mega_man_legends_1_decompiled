@@ -255,7 +255,7 @@ typedef struct {
 } StgBrightness12;
 PS1_LAYOUT(StgBrightness12, 0x1E0);
 
-void func_8010EBC0(StgRec *, u8 *, s32, s32);
+void St17_set_point_brightness(StgRec *, u8 *, s32, s32);
 extern u32 D_8011BE08[];
 
 /* The head of the record behind the sub_words argument, as these handlers use it (PS1-layout, partial): flags at 0x14, the random halfword refreshed every frame at 0x16, the step counter at 0x18. */
@@ -268,16 +268,16 @@ typedef struct {
 PS1_LAYOUT(StgSubWords, 0x1A);
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2 and fAD = fAC, stores rand() in the halfword at
- * sub_words + 0x16, calls func_8010EBC0(obj, sub_words, 0xC, 0x4210) and D_8011BE08[f08](obj, sub_words). Then
+ * sub_words + 0x16, calls St17_set_point_brightness(obj, sub_words, 0xC, 0x4210) and D_8011BE08[f08](obj, sub_words). Then
  * calls func_800322A8(obj, fAC, 0) when fAC differs from fAD, else func_80032488(obj), and
  * finally increments the halfword at sub_words + 0x142. */
-void func_8010C880(StgRec *obj, s32 *sub_words) {
+void St17_step_point_actor_state_and_clip(StgRec *obj, s32 *sub_words) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->fAD = *(u8 *)&obj->fAC;
     ((StgSubWords *)sub_words)->f16 = rand();
-    func_8010EBC0(obj, (u8 *)sub_words, 0xC, 0x4210);
+    St17_set_point_brightness(obj, (u8 *)sub_words, 0xC, 0x4210);
     PS1_FN(StgFn2, D_8011BE08[obj->f08])(obj, (s32 *)sub_words);
     if (*(u8 *)&obj->fAC != obj->fAD) {
         func_800322A8((u8 *)obj, *(u8 *)&obj->fAC, 0);
@@ -395,7 +395,7 @@ void St17_init_point_life_and_attachments(StgRec *actor, s32 *point_storage) {
     actor->fB0 = life;
     actor->fB2 = life;
     actor->f6E = life;
-    func_8010EBC0(actor, (u8 *)work, 0xC, 0x4210);
+    St17_set_point_brightness(actor, (u8 *)work, 0xC, 0x4210);
     for (slot = 0; slot < 0x10; slot++) {
         StgPos *point = &work->pts.pts[slot];
 
@@ -1213,7 +1213,7 @@ void St17_step_point_timers(ObjHdr *header, s32 *buffer) {
                         }
                     }
                     func_8001A050(0xA0, point);
-                    func_8010EBC0(actor, (u8 *)points, slot, 0x7FFF);
+                    St17_set_point_brightness(actor, (u8 *)points, slot, 0x7FFF);
                     break;
                 }
             } else {
@@ -1233,7 +1233,7 @@ void St17_step_point_timers(ObjHdr *header, s32 *buffer) {
         }
         *(u16 *)((u8 *)points + 0xB4) = *(u16 *)((u8 *)points + 0xA0); /* PS1-layout */
         func_8001A050(0xA0, (StgPos *)((u8 *)points + 0x70)); /* PS1-layout */
-        func_8010EBC0(actor, (u8 *)points, 0, 0x7FFF);
+        St17_set_point_brightness(actor, (u8 *)points, 0, 0x7FFF);
     }
     if (amount_for_1 != 0) {
         *(u16 *)((u8 *)points + 0xA2) -= amount_for_1; /* PS1-layout */
@@ -1246,7 +1246,7 @@ void St17_step_point_timers(ObjHdr *header, s32 *buffer) {
         }
         *(u16 *)((u8 *)points + 0xB6) = *(u16 *)((u8 *)points + 0xA2); /* PS1-layout */
         func_8001A050(0xA0, (StgPos *)((u8 *)points + 0x78)); /* PS1-layout */
-        func_8010EBC0(actor, (u8 *)points, 1, 0x7FFF);
+        St17_set_point_brightness(actor, (u8 *)points, 1, 0x7FFF);
     }
     if (amount_for_9 != 0) {
         if (points->f14 & 0x80) {
@@ -1257,7 +1257,7 @@ void St17_step_point_timers(ObjHdr *header, s32 *buffer) {
                 points->f141 |= 0x70;
                 points->f14 |= 0x100;
             }
-            func_8010EBC0(actor, (u8 *)points, 9, 0x7FFF);
+            St17_set_point_brightness(actor, (u8 *)points, 9, 0x7FFF);
             func_8001A050(0xA0, (StgPos *)((u8 *)points + 0x68)); /* PS1-layout */
         } else {
             func_8001A050(0x9B, point);
@@ -1624,7 +1624,7 @@ void St17_step_linked_effect_approach(StgRec *actor, StgFxHold *owner) {
  * the pad is b + 0x4210 for b = sub_bytes[0x1F] below 0x10, else 0x422F - b; every other pad is set to
  * brightness. Kind 9 sets all twelve pads to brightness. Any other kind sets only the pad of vectors[kind + 1]
  * to brightness. */
-void func_8010EBC0(StgRec *obj, u8 *sub_bytes, s32 kind_value, s32 brightness) {
+void St17_set_point_brightness(StgRec *obj, u8 *sub_bytes, s32 kind_value, s32 brightness) {
     s16 kind = kind_value; /* narrow: the asm sign-extends the parameter once (widening it changes 6 lines and shrinks the function from 276 to 268 bytes) */
     s16 i; /* narrow: the asm re-extends the loop counter each pass (widening it changes 51 lines and shrinks the function from 276 to 216 bytes) */
     s32 b;
@@ -4637,7 +4637,7 @@ extern s8 D_800C1B11;
  * func_80053AA4(0) and Cd_enqueue_2(0, 1, 0); then func_80053A08(0, 0x10) and f09++. Case 1: when
  * D_80098A58 lacks the mask 0x08000000: calls func_8001A008(0x182, 0, 0) and func_8001B2F0(0x10),
  * sets the bytes D_800C1B10 = 0xA and D_800C1B11 = 0, f08 = 3, f09 = 0, state = 0, f0B = 0. */
-void func_80114F00(StgRec *obj) {
+void St17_show_message_10_then_play_sound_182(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (obj->f09) {

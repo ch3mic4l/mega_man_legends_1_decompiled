@@ -160,7 +160,7 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 /* Per-frame update: saves the transform as the previous-frame copy and, on the first frame (f08 is 0),
  * initialises the record (func_8002F9C4) and advances f08. Then calls func_800322A8 when the byte fAC
  * differs from fAD, else func_80032488. */
-void func_80100828(ObjHdr *obj) {
+void St17_init_and_step_model_clip(ObjHdr *obj) {
     u32 cur;
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
