@@ -774,7 +774,7 @@ s32 Stg_hoverer_chase_step_nonzero(u8 *rec) {
 }
 
 /* Returns whether func_8003648C(rec + 0xCC, rec) is zero. */
-s32 func_80112324(u8 *rec) {
+s32 Stg_hoverer_chase_step_zero(u8 *rec) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
     return func_8003648C(rec + 0xCC, rec) == 0;
 }
@@ -873,7 +873,7 @@ void Stg_hoverer_chase_player(StgRec *r) {
     SVECTOR here; /* written, never read: the original stores the position words' high halves at sp+0x18 */
     s32 pad[4]; /* never read or written: the frame bytes sp+0x20..0x2F */
 
-    if (func_80112324((u8 *)r) != 0) {
+    if (Stg_hoverer_chase_step_zero((u8 *)r) != 0) {
         r->f09 = 0;
     }
     r->fDC += 0x22;

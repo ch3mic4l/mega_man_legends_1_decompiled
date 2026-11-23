@@ -2992,7 +2992,7 @@ s32 Stg_hoverer_chase_step_nonzero(u8 *record_bytes) {
 }
 
 /* Returns whether func_8003648C(record_bytes + 0xCC, record_bytes) is zero. */
-s32 func_80106E78(u8 *record_bytes) {
+s32 Stg_hoverer_chase_step_zero(u8 *record_bytes) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
     return func_8003648C(record_bytes + 0xCC, record_bytes) == 0;
 }
@@ -3090,7 +3090,7 @@ void func_8010714C(StgRec *r) {
     SVECTOR here; /* written, never read: the original stores the position words' high halves at sp+0x18 */
     s32 pad[4]; /* never read or written: the frame bytes sp+0x20..0x2F */
 
-    if (func_80106E78((u8 *)r) != 0) {
+    if (Stg_hoverer_chase_step_zero((u8 *)r) != 0) {
         r->f09 = 0;
     }
     r->fDC += 0x22;

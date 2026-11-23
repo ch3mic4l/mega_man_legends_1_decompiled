@@ -201,3 +201,4 @@ Stg_route_actor_hit_on_contact = 0x80111A50; // type:func
 Stg_particle_emitter_run = 0x8010FCBC; // type:func
 Stg_particle_start = 0x8010FAE4; // type:func
 Stg_hoverer_chase_step_nonzero = 0x80112300; // type:func
+Stg_hoverer_chase_step_zero = 0x80112324; // type:func
