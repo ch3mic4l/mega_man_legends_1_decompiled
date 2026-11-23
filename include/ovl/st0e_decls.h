@@ -290,7 +290,7 @@ void func_80106BE4(StgRec *arg0);
 void func_80106CAC(StgRec *arg0);
 void func_80106E34(StgRec *arg0);
 s32 Stg_hoverer_chase_step_nonzero(u8 *arg0);
-s32 func_80106E78(u8 *arg0);
+s32 Stg_hoverer_chase_step_zero(u8 *arg0);
 void func_8010764C(StgRec *arg0, s32 arg1);
 void Stg_hoverer_run(ObjHdr *h);
 void Stg_draw_cardon_stacked_billboards(StgRec *arg0);
