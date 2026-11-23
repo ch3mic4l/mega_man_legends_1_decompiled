@@ -1683,10 +1683,13 @@ s32 func_800302E4(u8 *a, u8 *b) {
 /* The distance in the horizontal plane (x and z, halfwords) between the points a and b: SquareRoot0 of the sum of the squares. */
 s32 Math_horizontal_distance(s16 *a, s16 *b) {
     VECTOR d;
+    s32 dx, dz;
 
     d.vx = b[0] - a[0];
     d.vz = b[2] - a[2];
-    return SquareRoot0(d.vx * d.vx + d.vz * d.vz);
+    dx = d.vx;
+    dz = d.vz;
+    return SquareRoot0(dx * dx + dz * dz);
 }
 
 /* The squared distance in the horizontal plane (x and z) between the positions a and b: Math_horizontal_distance without the square root. */
