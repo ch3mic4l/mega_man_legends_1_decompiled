@@ -581,7 +581,7 @@ void func_80106904(StgRec *r) {
 }
 
 /* f350 = 0; asks func_80031618 for an effect record (when it gets one: kind 5, f2 = 0x80, f3 = 2, f38 copied from +0x180) and in any case sets sub flags |= 1. */
-void func_80106AFC(StgRec *r) {
+void St09_spawn_fx_and_finish(StgRec *r) {
     u8 *fx;
 
     r->f350 = 0;
