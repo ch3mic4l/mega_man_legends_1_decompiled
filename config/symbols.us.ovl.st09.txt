@@ -170,3 +170,4 @@ Stg_step_husband_scene_approach = 0x80108430; // type:func
 St09_chase_player_then_spawn_fx = 0x80106550; // type:func
 St09_three_mode_actor_run = 0x80107E54; // type:func
 St09_update_pacing_object = 0x80115A0C; // type:func
+St09_load_entry_actor_slots = 0x80100B20; // type:func
