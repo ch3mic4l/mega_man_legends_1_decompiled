@@ -1907,7 +1907,7 @@ void Actor_action_aim_target(u8 *rec) {
         } else if (Actor_test_held_weapon_request(rec) == 0) {
             Actor_turn_heading(rec, aim, 0);
         }
-        aim = Math_pitch_between_positions(rec + 0x14, PS1_P(u8, tgt) + 0x14) - 0xC00;
+        aim = Math_pitch_between_positions(rec + 0x14, PS1_P(u8, tgt) + 0x14) - 0xC00; /* PS1-layout: both positions at +0x14 */
         cur = *(s16 *)(rec + 0x108);
         if (aim == cur) {
             *(s16 *)(rec + 0x10E) = 0;
