@@ -118,7 +118,7 @@ void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 void func_8001DA8C(u32);
 void func_80053AA4(s32);
 void func_8005D6E8(void *);
-void func_8005D87C(void);
+void Hud_row5_clear(void);
 s32 func_80042238(u8 *);
 void func_80017C30(u32);
 void St17_step_air_battle_hp_messages(StgRec *r);
@@ -203,7 +203,7 @@ void St17_step_air_battle_605(StgFx *header) {
             func_80053AA4(4);
             Cd_enqueue_2(0, 1, 0);
         }
-        func_8005D87C();
+        Hud_row5_clear();
         player->f76 = 0;
         player->f00 &= 0xFE;
         func_8001DA8C(0x605);
@@ -284,7 +284,7 @@ void St17_step_air_battle_606(StgFx *header) {
             func_80053AA4(4);
             Cd_enqueue_2(0, 1, 0);
         }
-        func_8005D87C();
+        Hud_row5_clear();
         func_8005D6E8(PS1_P(void, D_80122B50));
         player->f76 = 0;
         player->f00 &= 0xFE;
@@ -349,7 +349,7 @@ void St17_step_air_battle_607(StgFx *header) {
             func_80053AA4(4);
             Cd_enqueue_2(0, 1, 0);
         }
-        func_8005D87C();
+        Hud_row5_clear();
         func_8005D6E8(PS1_P(void, D_80122B50));
         player->f76 = 0;
         player->f00 &= 0xFE;
@@ -365,7 +365,7 @@ void St17_step_air_battle_607(StgFx *header) {
 u8 *func_80031418(void);
 u8 *func_80031498(void);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
-void func_8005D844(s16, s16, u8);
+void Hud_row5_setup(s16, s16, u8);
 extern u16 D_800C1B6E;
 extern s16 D_800C1B6C;
 extern u32 D_80098844;
@@ -422,7 +422,7 @@ void Stg_spawn_linked_records(StgRec *owner) {
         }
         D_80122B48 = PS1_A(pool_rec);
     }
-    func_8005D844(0, 0, PS1_P(u8, PS1_P(u32, D_80098844)[0x28 / 4])[0xA]);
+    Hud_row5_setup(0, 0, PS1_P(u8, PS1_P(u32, D_80098844)[0x28 / 4])[0xA]);
     if (owner->f03 == 0) {
         cam = (StgRec *)func_80031418();
         if (cam != NULL) {

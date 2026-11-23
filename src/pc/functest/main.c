@@ -207,7 +207,7 @@ static const struct {
     {"Camera_build_orbit_matrix", functest_Camera_build_orbit_matrix},
     {"Light_fixed_models", functest_Light_fixed_models},
     {"Thread_init_slots", functest_Thread_init_slots},
-    {"func_8005D298", functest_func_8005D298},
+    {"Hud_draw_sprite", functest_Hud_draw_sprite},
     {"Hud_draw_sprite_coloured", functest_Hud_draw_sprite_coloured},
     {"StgFx_init_sprite", functest_StgFx_init_sprite},
     {"Map_clip_wall_right_top", functest_Map_clip_wall_right_top},

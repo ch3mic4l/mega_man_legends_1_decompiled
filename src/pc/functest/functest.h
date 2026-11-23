@@ -117,7 +117,7 @@ void functest_Actor_pools_update_distances(void);
 void functest_Camera_build_orbit_matrix(void);
 void functest_Light_fixed_models(void);
 void functest_Thread_init_slots(void);
-void functest_func_8005D298(void);
+void functest_Hud_draw_sprite(void);
 void functest_Hud_draw_sprite_coloured(void);
 void functest_StgFx_init_sprite(void);
 void functest_Map_clip_wall_right_top(void);

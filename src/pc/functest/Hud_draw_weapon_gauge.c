@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are table addresses, record offsets, sentinel values and expected sprite-call arguments derived by hand from the asm and an independent script. */
-/* Equivalence test of the FUNCTIONAL `Hud_draw_weapon_gauge` (src/main/game_800485E4.c): the second gauge of an object, drawn with up to five calls of func_8005D298.
+/* Equivalence test of the FUNCTIONAL `Hud_draw_weapon_gauge` (src/main/game_800485E4.c): the second gauge of an object, drawn with up to five calls of Hud_draw_sprite.
  * The asm is Hud_draw_weapon_gauge.s of the matching build's split. In words:
  *
  *   - D_80098B18 |= 2. x, y: (0x118, 0xBE), or the halfwords at +0x14 and +0x16 of the object `arg0` when its byte +0xE is nonzero; h = the halfword at +0x1A when the
@@ -13,17 +13,17 @@
  * The six sprite records are back to back from D_8008D610: ids 0 D_8008D610, 1 D_8008D624, 2 D_8008D638, 3 D_8008D64C, 4 D_8008D660, 5 D_8008D674; D_8008D640 and
  * D_8008D668 are the +8 halfwords (tw) of records 2 and 4.
  *
- * The test runs the production func_8005D298 (C, tested on its own), so what is compared is its output: the 0x28-byte primitives the calls leave at the scratchpad
- * primitive pointer, the ordering table's head word and the pointer. `draw()` is by construction from the record (fields as in func_8005D298's test header). Records carry
+ * The test runs the production Hud_draw_sprite (C, tested on its own), so what is compared is its output: the 0x28-byte primitives the calls leave at the scratchpad
+ * primitive pointer, the ordering table's head word and the pointer. `draw()` is by construction from the record (fields as in Hud_draw_sprite's test header). Records carry
  * distinct fields, so a primitive identifies its record, its position and its size.
  * The asm's order matters because the primitives are written into RAM the function itself reads: the flag word is stored first (before the object's fields are read), the
  * first call is made before the player/table/shift loads, D_8008D640 is read after it and D_8008D668 after the filler calls. Expectations: (1) literal rows: complete images
  * (the pre-image, D_80098B18 | 2, the calls as literal (record, x, y, size) tuples drawn into the pre-image in order). Every row's calls were derived by an independent script
- * (a byte-memory simulation of the asm in the asm's order with func_8005D298's effect written from its documented behaviour; it re-derives the first 16 rows unchanged and
+ * (a byte-memory simulation of the asm in the asm's order with Hud_draw_sprite's effect written from its documented behaviour; it re-derives the first 16 rows unchanged and
  * the 11 overlap rows); the overlap rows lay the table on the first primitive (entries 0, 1, 4: the halfword the first draw wrote; entry 5: the second primitive's, not yet
  * drawn), the player block, the shift byte and records 1..4 under the primitives, and the object's fields on the flag word; (2) `model()`: the asm's steps in order on the image
  * itself, each store and draw applied at once, each later load reading the updated image (no effect is applied twice); the C and the model agree on 20,000 seeded scenes, half
- * of them with such an overlap (the placements are chosen so that no call draws a record its own primitive covers: the aliasing of one draw is func_8005D298's test's business);
+ * of them with such an overlap (the placements are chosen so that no call draws a record its own primitive covers: the aliasing of one draw is Hud_draw_sprite's test's business);
  * path counters assert each path, the overlap ones included, is reached at least 150 times. The windows of the image are merged, so an overlap row has one byte per address.
  * The collateral-store control applies a stray store to every (merged) window. Nine flawed models (the +0x1A offset dropped, the (1 << sh) >> 16 term dropped, the 0x7FFF test
  * inverted, the first call last, the filler's height byte r instead of r - 1, the first call delayed until after the table/shift loads, D_8008D668 read before the filler calls,
@@ -58,7 +58,7 @@ void Hud_draw_weapon_gauge(u8 *rec);
 #define PRIM 0x00120010u
 #define SP70 0x70u
 
-/* The windows of the image: the words and ranges the function reads or the production func_8005D298 writes. The ranges are merged when they overlap, so a row whose
+/* The windows of the image: the words and ranges the function reads or the production Hud_draw_sprite writes. The ranges are merged when they overlap, so a row whose
  * primitives, object or table lie on top of another window (the point of the overlap rows) still has one byte per address. layout() builds the list for a row. */
 typedef struct {
     u32 base, len;
@@ -216,7 +216,7 @@ typedef struct {
     u32 size;
 } Call;
 
-/* what func_8005D298 does to the image for one call, by construction from the record (its test's expectation) */
+/* what Hud_draw_sprite does to the image for one call, by construction from the record (its test's expectation) */
 static void draw(Img *m, const Call *c) {
     u32 rec = RECS + c->rid * 0x14u;
     u32 p = sp70(m) & 0x1FFFFFu, a = sp70(m);
@@ -544,7 +544,7 @@ static void par_of(const Row *x, Par *p) {
 static void layout_of(const Par *p) {
     u32 obj = p->obj != 0 ? p->obj : OBJ, prim = p->prim != 0 ? p->prim : PRIM;
 
-    /* no scene may make the function (or func_8005D298) do an access the PS1 would fault on: the object and the table's s16 array halfword aligned, the primitives word aligned */
+    /* no scene may make the function (or Hud_draw_sprite) do an access the PS1 would fault on: the object and the table's s16 array halfword aligned, the primitives word aligned */
     FT_CHECK((obj & 1u) == 0);
     FT_CHECK((p->tab & 1u) == 0);
     FT_CHECK((prim & 3u) == 0);

@@ -8786,7 +8786,7 @@ typedef struct {
     u8 pad4[4];
 } HudRec;
 PS1_LAYOUT(HudRec, 0x24);
-/* The same 0x24 bytes as the rows that Hud_row_take takes (2..4) and func_8005D844 sets up (5) write them. */
+/* The same 0x24 bytes as the rows that Hud_row_take takes (2..4) and Hud_row5_setup sets up (5) write them. */
 typedef struct {
     s8 mode;      /* 0x00: 0 free, 3 taken */
     u8 pad1[0xB];
@@ -9084,7 +9084,7 @@ void func_8005C9B4(u8 *unused_row) {
     (void)unused_row;
 }
 
-void func_8005D298(u8 *rec, s32 x, s32 y, u32 size);
+void Hud_draw_sprite(u8 *rec, s32 x, s32 y, u32 size);
 
 extern u8 D_80098020[], D_8008D7C8[], D_8009802C[]; /* per frame / per step index tables */
 typedef struct {
@@ -9117,7 +9117,7 @@ void Hud_draw_life_gauge(u8 *obj) {
         rec->frame = 0;
     }
     if (rec->blink != 0) {
-        func_8005D298(D_8008D570 + D_80098020[rec->frame] * 20, x, y, 0);
+        Hud_draw_sprite(D_8008D570 + D_80098020[rec->frame] * 20, x, y, 0);
     }
     if (rec->blink == 1) {
         rec->blink = 0;
@@ -9145,25 +9145,25 @@ void Hud_draw_life_gauge(u8 *obj) {
     }
     gauge_height = ((s16)D_800B5260[0] >> 4) * 5 - 10;
     gauge_top_y = (s16)(y - gauge_height); /* NEEDED: the asm sign-extends the difference (without the cast: 42 differing lines, 824 -> 816 B) */
-    func_8005D298((u8 *)&D_8008D37C[sprite_set].spr[0], (s16)x, gauge_top_y, 0);
-    func_8005D298((u8 *)&D_8008D37C[sprite_set].spr[2], (s16)x, (s16)y, 0);
-    func_8005D298((u8 *)&D_8008D37C[sprite_set].spr[1], (s16)x, gauge_top_y, (u16)(D_8008D37C[sprite_set].spr[1].size | ((u32)gauge_height << 8)));
-    func_8005D298((u8 *)&D_8008D37C[sprite_set].spr[3], (s16)x, (s16)y, 0);
+    Hud_draw_sprite((u8 *)&D_8008D37C[sprite_set].spr[0], (s16)x, gauge_top_y, 0);
+    Hud_draw_sprite((u8 *)&D_8008D37C[sprite_set].spr[2], (s16)x, (s16)y, 0);
+    Hud_draw_sprite((u8 *)&D_8008D37C[sprite_set].spr[1], (s16)x, gauge_top_y, (u16)(D_8008D37C[sprite_set].spr[1].size | ((u32)gauge_height << 8)));
+    Hud_draw_sprite((u8 *)&D_8008D37C[sprite_set].spr[3], (s16)x, (s16)y, 0);
     if (D_800B521E[0] > 0) {
         full_segments = D_800B521E[0] >> 4;
         partial_segment = D_800B521E[0] - full_segments * 16;
         for (i = 0; (u32)i < (u32)full_segments; i++) {
-            func_8005D298(D_8008D5E8, (s16)x, (s16)(y - i * 5), 0);
+            Hud_draw_sprite(D_8008D5E8, (s16)x, (s16)(y - i * 5), 0);
         }
         if (partial_segment != 0) {
-            func_8005D298(D_8008D5FC, x, (s16)(y - full_segments * 5), 0);
+            Hud_draw_sprite(D_8008D5FC, x, (s16)(y - full_segments * 5), 0);
         }
     }
-    func_8005D298((u8 *)&D_8008D37C[sprite_set].spr[4], x, (s16)(y - gauge_height), (((gauge_height + 0x10) << 8) | 0x10) & 0xFF10);
+    Hud_draw_sprite((u8 *)&D_8008D37C[sprite_set].spr[4], x, (s16)(y - gauge_height), (((gauge_height + 0x10) << 8) | 0x10) & 0xFF10);
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/Hud_draw_weapon_gauge.c (pc_functest, through the production func_8005D298). Matching: 64 differing lines (address-resolved, docs/hard-m7-frc3.md) at 504 vs 520 bytes with the original 0x38 frame (m7-frc3: a 25 minute farm permuter run from 1480 reached 790 only with a narrow `short` copy of x, a refused form; docs/hard-m7-frc3.md); the asm keeps a second copy of x in s3 for every call but the last and the player block's address in s0 across the first call, which no form tried reproduced. */
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/Hud_draw_weapon_gauge.c (pc_functest, through the production Hud_draw_sprite). Matching: 64 differing lines (address-resolved, docs/hard-m7-frc3.md) at 504 vs 520 bytes with the original 0x38 frame (m7-frc3: a 25 minute farm permuter run from 1480 reached 790 only with a narrow `short` copy of x, a refused form; docs/hard-m7-frc3.md); the asm keeps a second copy of x in s3 for every call but the last and the player block's address in s0 across the first call, which no form tried reproduced. */
 extern u32 D_80089EAC[]; /* table of addresses of s16 arrays (C1); extent unknown */
 extern u8 D_80089A8C[]; /* 12-byte records, the shift at +0 */
 extern u8 D_8008D610[], D_8008D624[], D_8008D638[], D_8008D660[], D_8008D674[]; /* sprite records (PS1-layout, 0x14 bytes each) */
@@ -9196,7 +9196,7 @@ void Hud_draw_weapon_gauge(u8 *rec) {
         h = *(s16 *)(rec + 0x1A); /* PS1-layout */
     }
     x2 = x;
-    func_8005D298(D_8008D610, x2, y, 0);
+    Hud_draw_sprite(D_8008D610, x2, y, 0);
     i = pl->f170;
     p = (u8 *)pl + i * 8; /* PS1-layout: per-player bytes 8 apart */
     v = PS1_P(s16, D_80089EAC[i])[(s8)p[0x4F5] * 4 + 1];
@@ -9204,17 +9204,17 @@ void Hud_draw_weapon_gauge(u8 *rec) {
     t = *(s16 *)(p + 0x4FA) - 1;
     r = (s32)((u32)(t + ((1 << sh) >> 16)) << 16) >> sh;
     if (v == 0x7FFF) {
-        func_8005D298(D_8008D674, x2, (s16)(y + h), 0);
+        Hud_draw_sprite(D_8008D674, x2, (s16)(y + h), 0);
     } else {
         v = (s32)((u32)v << 16) >> sh;
         if (r != 0) {
             top = (y + h) - r;
-            func_8005D298(D_8008D638, x2, (s16)(top + 1), (u16)(D_8008D640[0] | ((u32)(r - 1) << 8)));
-            func_8005D298(D_8008D638 + 0x14, x2, (s16)top, 0);
+            Hud_draw_sprite(D_8008D638, x2, (s16)(top + 1), (u16)(D_8008D640[0] | ((u32)(r - 1) << 8)));
+            Hud_draw_sprite(D_8008D638 + 0x14, x2, (s16)top, 0);
         }
-        func_8005D298(D_8008D660, x2, (s16)((y + h) - v), (u16)(D_8008D668[0] | ((u32)v << 8)));
+        Hud_draw_sprite(D_8008D660, x2, (s16)((y + h) - v), (u16)(D_8008D668[0] | ((u32)v << 8)));
     }
-    func_8005D298(D_8008D624, x, (s16)((y + h) - v), 0);
+    Hud_draw_sprite(D_8008D624, x, (s16)((y + h) - v), 0);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Hud_draw_weapon_gauge);
@@ -9257,14 +9257,14 @@ void Hud_draw_object_bar(u8 *rec) {
     }
     sprite_offset = sprite_block * 100;
     screen_y = (s16)y; /* Needed: removing the cast differs by 13 lines and reduces 512 B to 504 B. */
-    func_8005D298(D_8008D688 + sprite_offset, (s16)x, screen_y, 0);
+    Hud_draw_sprite(D_8008D688 + sprite_offset, (s16)x, screen_y, 0);
     left = (s16)(x - filled); /* Needed: removing the cast differs by 11 lines and reduces 512 B to 504 B. */
-    func_8005D298(D_8008D688 + 0x14 + sprite_offset, left, screen_y, 0);
+    Hud_draw_sprite(D_8008D688 + 0x14 + sprite_offset, left, screen_y, 0);
     if (units > 0) {
         Hud_draw_sprite_coloured(D_8008D688 + 0x3C + sprite_offset, (s16)(x - units + 1), screen_y, (u16)((*(u16 *)(D_8008D6CE + sprite_offset) << 8) | units), *(u32 *)(rec + 0x10)); /* PS1-layout */
         Hud_draw_sprite_coloured(D_8008D688 + 0x50 + sprite_offset, (s16)(x - units), screen_y, ((*(u16 *)(D_8008D6E2 + sprite_offset) << 8) | 1) & 0xFF01, *(u32 *)(rec + 0x10)); /* PS1-layout */
     }
-    func_8005D298(D_8008D688 + 0x28 + sprite_offset, left, screen_y, (u16)((*(u16 *)(D_8008D6BA + sprite_offset) << 8) | filled));
+    Hud_draw_sprite(D_8008D688 + 0x28 + sprite_offset, left, screen_y, (u16)((*(u16 *)(D_8008D6BA + sprite_offset) << 8) | filled));
 }
 
 extern u8 D_8008D750[];
@@ -9299,20 +9299,20 @@ void Hud_draw_stage_health_bar(u8 *row) {
         y += *(s16 *)(row + 0x1A); /* PS1-layout */
     }
     draw_y = (s16)y; /* codegen: the cast is needed: without it 10 differing lines, 412 -> 404 B */
-    func_8005D298(D_8008D750, (s16)x, draw_y, 0);
-    func_8005D298(D_8008D750 + 0x14, (s16)(x + bar_width), draw_y, 0);
+    Hud_draw_sprite(D_8008D750, (s16)x, draw_y, 0);
+    Hud_draw_sprite(D_8008D750 + 0x14, (s16)(x + bar_width), draw_y, 0);
     if (health_width > 0) {
-        func_8005D298(D_8008D750 + 0x3C, (s16)(x - 1), draw_y, (u16)((D_8008D796[0] << 8) | health_width));
-        func_8005D298(D_8008D750 + 0x50, (s16)(x + health_width - 1), draw_y, ((D_8008D7AA[0] << 8) | 1) & 0xFF01);
+        Hud_draw_sprite(D_8008D750 + 0x3C, (s16)(x - 1), draw_y, (u16)((D_8008D796[0] << 8) | health_width));
+        Hud_draw_sprite(D_8008D750 + 0x50, (s16)(x + health_width - 1), draw_y, ((D_8008D7AA[0] << 8) | 1) & 0xFF01);
     }
-    func_8005D298(D_8008D750 + 0x28, (s16)x, draw_y, (u16)((D_8008D782[0] << 8) | bar_width));
+    Hud_draw_sprite(D_8008D750 + 0x28, (s16)x, draw_y, (u16)((D_8008D782[0] << 8) | bar_width));
 }
 
 /* Draws the 20-byte sprite record as a textured quad at (x, y) plus the record's offsets.
  * The low byte of size overrides the screen width, and bits 8–15 override the height.
  * If both bytes are zero, use the record's dimensions. Texture coordinates always use
  * the record's dimensions. Links the quad into the display buffer's ordering table. */
-void func_8005D298(u8 *rec, s32 x, s32 y, u32 size) {
+void Hud_draw_sprite(u8 *rec, s32 x, s32 y, u32 size) {
     s32 offx = *(s16 *)(rec + 4); /* PS1-layout */
     s32 offy = *(s16 *)(rec + 6);
     s32 tw = *(s16 *)(rec + 8);
@@ -9360,9 +9360,9 @@ void func_8005D298(u8 *rec, s32 x, s32 y, u32 size) {
     addPrim(&PS1_P(DispBuf, disp[0])->ot, p);
 }
 
-/* Draws the 2D sprite record `rec` like func_8005D298 (a POLY_FT4 at the offset (x, y), `size` overriding the on-screen size), but with the colour word `extra` (its low 24 bits: red, green, blue)
+/* Draws the 2D sprite record `rec` like Hud_draw_sprite (a POLY_FT4 at the offset (x, y), `size` overriding the on-screen size), but with the colour word `extra` (its low 24 bits: red, green, blue)
  * instead of the record's own. As in the asm, the texture page is read before the sums and the display buffer pointer before the right-edge x and texture page stores.
- * In func_8005D298's plain statement order the PS1 build matches byte for byte (m7-frc3), but that C reads D_80098934 after those stores (another result
+ * In Hud_draw_sprite's plain statement order the PS1 build matches byte for byte (m7-frc3), but that C reads D_80098934 after those stores (another result
  * when it lies inside the primitive), and its two word stores over r0..code and u0/v0/clut have no allowed macro (devicelint D16); docs/hard-m7-frc3.md. */
 #ifdef NON_MATCHING
 void Hud_draw_sprite_coloured(u8 *rec, s32 x, s32 y, u32 size, u32 extra) {
@@ -9563,9 +9563,9 @@ void func_8005D7C0(void) {
     }
 }
 
-/* The sixth 0x24-byte row of the D_800BBD78 table of Hud_row_take (mode 3 at +0, a byte at +0xC, 1 at +0xD, two halfwords at +0x18/+0x1A), set up in place by func_8005D844 and cleared by
- * func_8005D87C, which writes its words +0 ... +0x1C. Separate unsized symbols: a sized one lands in $gp and the original has a lui per store. The word symbols are viewed as bytes/halfwords
- * where func_8005D844 stores them. */
+/* The sixth 0x24-byte row of the D_800BBD78 table of Hud_row_take (mode 3 at +0, a byte at +0xC, 1 at +0xD, two halfwords at +0x18/+0x1A), set up in place by Hud_row5_setup and cleared by
+ * Hud_row5_clear, which writes its words +0 ... +0x1C. Separate unsized symbols: a sized one lands in $gp and the original has a lui per store. The word symbols are viewed as bytes/halfwords
+ * where Hud_row5_setup stores them. */
 extern s32 D_800BBE2C[], D_800BBE30[], D_800BBE34[], D_800BBE38[], D_800BBE3C[], D_800BBE40[], D_800BBE44[], D_800BBE48[];
 extern s8 D_800BBE39[];
 extern s16 D_800BBE46[];
@@ -9573,7 +9573,7 @@ extern s16 D_800BBE46[];
 /* Set up HUD row 5 in mode 3 with the supplied position halfwords and stage
  * value. Set the byte at +0xD to 1. Both stage callers load the value with
  * lbu (st0b Stg_setup_lake_boat_encounter and st17 Stg_spawn_linked_records). */
-void func_8005D844(s16 x, s16 y, u8 row_value) {
+void Hud_row5_setup(s16 x, s16 y, u8 row_value) {
     *(s8 *)D_800BBE2C = 3;
     *(s16 *)D_800BBE44 = x;
     D_800BBE46[0] = y;
@@ -9583,8 +9583,8 @@ void func_8005D844(s16 x, s16 y, u8 row_value) {
 
 /* Clear HUD row 5 when a st0b or st17 scene finishes using it. The stores
  * zero the first eight words, including the mode, and keep the object word
- * at +0x20. func_8005D844 sets up the same row. */
-void func_8005D87C(void) {
+ * at +0x20. Hud_row5_setup sets up the same row. */
+void Hud_row5_clear(void) {
     D_800BBE2C[0] = 0;
     D_800BBE30[0] = 0;
     D_800BBE34[0] = 0;
@@ -9649,7 +9649,7 @@ extern u8 D_800BBDAB[]; /* extent unknown; incomplete array preserves absolute a
 
 /* Zeroes HUD record 1's refill interval counter when setting up a homing shot.
  * Weapon_refill_normal_row_one uses the same byte at +0xF. */
-void func_8005D97C(void) {
+void Hud_row1_reset_refill_counter(void) {
     D_800BBDAB[0] = 0;
 }
 
@@ -9663,7 +9663,7 @@ void Hud_hold_life_gauge_open(void) {
 }
 
 /* Clears the byte D_800BBD87 (what Hud_life_gauge_close tests), then runs Hud_life_gauge_close. */
-void func_8005D9C4(void) {
+void Hud_life_gauge_force_close(void) {
     *D_800BBD87 = 0;
     Hud_life_gauge_close();
 }
@@ -9674,7 +9674,7 @@ void Player_refill_life(void) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     pl->life = pl->fB0;
-    func_8005D9C4();
+    Hud_life_gauge_force_close();
 }
 
 /* Reports whether the life gauge close inhibit is clear. Moji B5 polls it.
