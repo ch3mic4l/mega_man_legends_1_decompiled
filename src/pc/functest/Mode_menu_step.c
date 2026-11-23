@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets, pad masks, flag words and the expected values derived by hand from the asm. */
 /*
- * func_80062CF0: the 14-row cursor step of the debug menu (the menu record at 0x1F0000, its sub-record at +0x10; a table of 14 rows of a
+ * Dbg_menu_step_special_weapon: the 14-row cursor step of the debug menu (the menu record at 0x1F0000, its sub-record at +0x10; a table of 14 rows of a
  * flag word and a 12-byte text at 0x8DBF4). The functest models the asm: a state byte (0: set the checked row from Player_work f170 and
  * fall into 2; 2: take the cursor from the record's selection, capped at 13; 1: the menu body; 3: copy a changed checked row to f170 and
  * f172, set f44F when it is not 0, then call Stage_sync_player_sounds and Cd_wait_idle; any other state: nothing). The body blanks the 14 marks;
@@ -28,7 +28,7 @@
 /* the rows list the fields they set (the others are zero) */
 #pragma GCC diagnostic ignored "-Wmissing-field-initializers"
 
-_Static_assert(FT_SAME_TYPE(func_80062CF0, s32 (ModeMenuRec *)), "func_80062CF0 takes the menu record and returns s32");
+_Static_assert(FT_SAME_TYPE(Dbg_menu_step_special_weapon, s32 (ModeMenuRec *)), "Dbg_menu_step_special_weapon takes the menu record and returns s32");
 
 #define REC 0x1F0000u      /* the menu record */
 #define SUB (REC + 0x10u)  /* its sub-record */
@@ -298,7 +298,7 @@ static s32 run_one(const Case *c, int is_model)
         ret = model_step();
     } else {
         ft_gen_hook = gen;
-        ret = func_80062CF0((ModeMenuRec *)(ps1ram + REC));
+        ret = Dbg_menu_step_special_weapon((ModeMenuRec *)(ps1ram + REC));
         ft_gen_hook = NULL;
     }
     return ret;

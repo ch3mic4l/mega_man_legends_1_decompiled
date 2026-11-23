@@ -10119,3 +10119,16 @@ are swfix's (m7-fnname10). Each name rests on the body, its callers and callees 
   where branchclash found a conflict with lane6's m7-stgapply4 commits). It writes the kind (+6) and height offset >> 4 (+0xF) and clears the state (+7); the stage
   actors' init routines call it (about 85 call sites in `src/ovl`) before their first step.
 - `func_80036470` -> `Chase_reset`: clears the state byte (+7) only; stage sub-states call it to restart the chase.
+
+### `game_8006259C.c`: the debug menu's step, its select phase and its special-weapon panel
+
+- `func_800629F0` -> `Debug_menu_step`. The body copies `D_800C0C2A` / `D_800C0C26` (pad 1 edge and held) into the menu block
+  and calls `D_8008DBD4[Debug_menu_phase]`. The linked words of `D_8008DBD4` are 0x80062A50 `Debug_menu_open`, 0x80062B04 and
+  0x80062C6C `Debug_menu_close`, so this is the menu's per-frame step. No `jal` and no data word in the linked main ELF holds
+  its address (its caller is not found); the name rests on the body.
+- `func_80062B04` -> `Debug_menu_select`: word 0x8008DBD8, the phase between open and close. It moves the selection through
+  the five panels on pad edges 0x20/0x80, sets phase 2 on 8 or 0x4000, then runs the five panel steps of `D_8008DBE0`.
+- `func_80062CF0` -> `Dbg_menu_step_special_weapon`: word 0x8008DBE4, panel 1 of `D_8008DBE0`, whose other words are the named
+  `Dbg_menu_step_normal_weapon` (0x80063058), `Dbg_menu_step_headgear`, `Dbg_menu_step_pad_layout` and
+  `Dbg_menu_step_size_choice` (m7-mainname4/13). Its 14 rows are the special weapons (`Debug_menu_special_row_flags`), and the
+  close step writes the confirmed row to player +0x170/+0x172. FAKEMATCH(carry-temp): identifier rename only.

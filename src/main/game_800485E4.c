@@ -3937,7 +3937,7 @@ extern u8 D_800BC058[], D_800BC360[]; /* extents unknown */
 /* Points the two queue cursors at the start of their buffers: D_80098894 (the hit-test queue, see the next function) at D_800BC058 and
  * D_80098898 (the queue of targets) at D_800BC360.
  * MATCHING (m7-swfix16; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared pointer variables, the form the
- * matched func_800629F0 uses for its unsized externs; it was kept FUNCTIONAL only for that declaration. */
+ * matched Debug_menu_step uses for its unsized externs; it was kept FUNCTIONAL only for that declaration. */
 void Hit_queues_reset(void) {
     D_80098894[0] = PS1_A(D_800BC058);
     D_80098898[0] = PS1_A(D_800BC360);

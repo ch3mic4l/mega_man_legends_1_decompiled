@@ -1101,3 +1101,6 @@ Actor_aim_turn_step = 0x80042094; // type:func
 Pool_flush_pending_frees = 0x80031AA4; // type:func
 Chase_step_toward_player_yaw = 0x800364B0; // type:func
 Chase_reset = 0x80036470; // type:func
+Debug_menu_step = 0x800629F0; // type:func
+Debug_menu_select = 0x80062B04; // type:func
+Dbg_menu_step_special_weapon = 0x80062CF0; // type:func

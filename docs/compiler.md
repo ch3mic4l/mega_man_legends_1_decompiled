@@ -296,7 +296,7 @@ main, unsigned char) and vary one axis.
   - `Start_select_main_step` (the START screen's second step) reads the message-window flags `D_80098A58` by `lui`/`lw` (14 lines of its asm differ at `-G32`, where a scalar `extern s32` is
     `$gp`-relative), while the functions of the same file before it (`Map_stage_marker_draw`, 31 references, `Map_view_draw_cells`, 6) and `Island_map_reset` after it use `$gp` for the same kind
     of global: the original file was compiled as two units, and the split falls in the middle of ours.
-  - The boundaries: `Map_view_draw_cells` (0x8005E144, the last function before with a `$gp` reference) and `Island_map_reset` (1 reference, with `Island_map_step` 2 and `func_80062CF0` 5 after
+  - The boundaries: `Map_view_draw_cells` (0x8005E144, the last function before with a `$gp` reference) and `Island_map_reset` (1 reference, with `Island_map_step` 2 and `Dbg_menu_step_special_weapon` 5 after
     it) cannot join. The block is every function from `Start_select_main_step` to `Player_resume_sounds`: none of the 38 has a `$gp` reference (`objdump` of the expected object), so the cut costs them
     nothing. `Map_draw_marker_frame`, `func_8005EBA4`..`Start_open_menu_screen` also have none and sit between `Map_view_draw_cells` and the block; they stay in the `-G32` file because nothing proves the
     original unit boundary is before `Start_select_main_step` (they are neutral at either `-G`, and can join the block when one of them needs it). The block has seven C functions
@@ -398,7 +398,7 @@ main, unsigned char) and vary one axis.
 
 - *D1 amendment, 2026-10-28 (fifteenth): `src/main/game_80063058.c` (the four cursor-menu steps of the debug menu: `Dbg_menu_step_normal_weapon`, `Dbg_menu_step_headgear`, `Dbg_menu_step_pad_layout`, `Dbg_menu_step_size_choice`, 0x80063058..0x80063BA8, 2,904 B) is compiled at `-G0`, cut out of `game_8006259C.c`.* Approved by the user (2026-10-28), adopted in m7-statefam1-r2. Evidence, measured on the binary and the C
   (`docs/hard-m7-statefam1.md`): the four functions read scalar externs (`D_800987D4`, `D_800B531A/B`, `D_800B5321/3`) by an absolute `lui` pair, which at the main unit's `-G32` becomes `$gp`-relative.
-  - The cut is `game_8006259C.c` (0x8006259C..0x80063058, `-G32`; `func_80062CF0` (FUNCTIONAL, ASM in the PS1 build) is its last function), `game_80063058.c` (the block, `-G0`) and `game_80063BA8.c` (0x80063BA8..0x80064060, the rest of
+  - The cut is `game_8006259C.c` (0x8006259C..0x80063058, `-G32`; `Dbg_menu_step_special_weapon` (FUNCTIONAL, ASM in the PS1 build) is its last function), `game_80063058.c` (the block, `-G0`) and `game_80063BA8.c` (0x80063BA8..0x80064060, the rest of
     the original unit, `-G32`). `config/splat.us.main.yaml` has the code starts 0x53858 and 0x543a8. The shift census gives each of the three objects its own acknowledged `abs-sym` counts
     (`config/shift_acknowledged.us.yaml`). `tests/test_expected.py` and `tests/test_compilers_config.py` follow. No MATCHING function moved into the -G0 file.
   - Mechanism: `units.main.files: {src/main/game_80063058.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed".

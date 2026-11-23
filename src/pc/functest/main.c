@@ -715,7 +715,7 @@ static const struct {
     {"Player_resume_sounds", functest_Player_resume_sounds},
     {"Island_map_step", functest_Island_map_step},
     {"Dbg_menu_step", functest_Dbg_menu_step},
-    {"func_80062CF0", functest_Mode_menu_step},
+    {"Dbg_menu_step_special_weapon", functest_Mode_menu_step},
     {"Island_map_marker_draw", functest_Island_map_marker_draw},
     {"Start_down_menu_step", functest_Start_down_menu_step},
     {"Hud_step", functest_Hud_step},
