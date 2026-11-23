@@ -54,12 +54,13 @@ extern s16 D_80098A72;
 #define ST06_D 0x12BE98u /* D_8012BE98, st06's linked record word */
 #define ST09_CNT 0x11E948u /* D_8011E948 / D_8011E949, st09's byte pairs */
 
-static int kinds[32], ncall, handled, ret_42238, sce_629;
-static long long args[32][3];
+#define NLOG 32 /* the logger stores the first NLOG calls; ncall counts them all */
+static int kinds[NLOG], ncall, handled, ret_42238, sce_629;
+static long long args[NLOG][3];
 static u8 seedrec[RSIZE], seedoth[RSIZE];
 
 static long long logger(int kind, long long a, long long b, long long c) {
-    if (ncall < 32) {
+    if (ncall < NLOG) {
         kinds[ncall] = kind;
         args[ncall][0] = a;
         args[ncall][1] = b;
@@ -92,9 +93,18 @@ static void seed(unsigned salt) {
     }
     memcpy(seedrec, ps1ram + REC, RSIZE);
     memcpy(seedoth, ps1ram + OTHER, RSIZE);
+    for (i = 0; i < NLOG; i++) {
+        kinds[i] = -1; /* no stale entry of the previous case can match a kind */
+    }
+    memset(args, 0, sizeof args);
     ncall = 0;
     handled = 0;
 }
+
+/* the log holds at least n calls and did not overflow: guards every kinds[i] / args[i] read with i < n */
+static int logged(int n) { return ncall >= n && ncall <= NLOG; }
+/* the last logged call's kind, or -1 when there is none or the log overflowed */
+static int last_kind(void) { return logged(1) ? kinds[ncall - 1] : -1; }
 
 /* bytes [0, 0x10) of the record: the ones whose bit is set in `written` may differ from the seed, the others must equal it */
 static int head_kept(u32 base, const u8 *before, unsigned written) {
@@ -115,7 +125,10 @@ static int head_kept(u32 base, const u8 *before, unsigned written) {
     } while (0)
 static int called(int kind) {
     int i;
-    for (i = 0; i < ncall && i < 32; i++) {
+    if (!logged(1)) {
+        return 0; /* no call, or more than NLOG: a missing or extra call fails the check */
+    }
+    for (i = 0; i < ncall; i++) {
         if (kinds[i] == kind) {
             return 1;
         }
@@ -254,7 +267,7 @@ static void case_st06_scene(unsigned s) {
     ft_hook_Sce_flag_test = old_flag;
     macro_bytes(REC, seedrec, 0x0C, 4, zero4);
     FT_CHECK(ps1ram[REC + 0x0A] == 0 && ps1ram[REC + 0x0B] == 0);
-    FT_CHECK(kinds[0] == FTG_E6C0 && kinds[ncall - 1] == FTG_DA8C && args[ncall - 1][0] == 0x52C);
+    FT_CHECK(logged(1) && kinds[0] == FTG_E6C0 && last_kind() == FTG_DA8C && args[ncall - 1][0] == 0x52C);
     FT_CHECK(head_kept(REC, seedrec, B(0xA) | B(0xB) | 0xF000u));
 }
 
@@ -340,8 +353,8 @@ static void case_st0b_entry(unsigned s) {
     st0b__func_80101270((StgRec *)(ps1ram + REC));
     macro_bytes(REC, seedrec, 0x0C, 4, zero4);
     FT_CHECK(ps1ram[REC + 0x0A] == 0x80 && ps1ram[REC + 5] == 1);
-    FT_CHECK(kinds[0] == FTG_EE90 && args[0][0] == 0x7E && args[0][1] == 0x80 && kinds[1] == FTG_E6C0);
-    FT_CHECK(called(FTG_ENQ6) && called(FTG_DE84) && kinds[ncall - 1] == FTG_F070);
+    FT_CHECK(logged(2) && kinds[0] == FTG_EE90 && args[0][0] == 0x7E && args[0][1] == 0x80 && kinds[1] == FTG_E6C0);
+    FT_CHECK(called(FTG_ENQ6) && called(FTG_DE84) && last_kind() == FTG_F070);
     FT_CHECK(head_kept(REC, seedrec, B(5) | B(0xA) | 0xF000u));
 }
 
@@ -355,7 +368,7 @@ static void case_st0b_table(unsigned s) {
     D_80098A72 = fade;
     macro_bytes(REC, seedrec, 0x0C, 4, zero4);
     FT_CHECK(ps1ram[REC + 5] == 3);
-    FT_CHECK(kinds[0] == FTG_E6C0 && called(FTG_17C30) && kinds[ncall - 1] == FTG_F070);
+    FT_CHECK(logged(1) && kinds[0] == FTG_E6C0 && called(FTG_17C30) && last_kind() == FTG_F070);
     FT_CHECK(head_kept(REC, seedrec, B(5) | 0xF000u));
 }
 
@@ -384,7 +397,7 @@ static void case_st0d_shop(unsigned s) {
     ft_st1a_tone_wrap = 0;
     macro_bytes(REC, seedrec, 0x0C, 4, zero4);
     FT_CHECK(ps1ram[REC + 5] == 1);
-    FT_CHECK(kinds[0] == FTG_E6C0 && called(FTG_D854) && called(FTG_42238));
+    FT_CHECK(logged(1) && kinds[0] == FTG_E6C0 && called(FTG_D854) && called(FTG_42238));
     FT_CHECK(head_kept(REC, seedrec, B(5) | 0xF000u));
 }
 
@@ -396,9 +409,24 @@ static void case_st0d_repair(unsigned s) {
     st0d__func_80101644((StgRec *)(ps1ram + REC));
     macro_bytes(REC, seedrec, 0x0C, 4, zero4);
     FT_CHECK(ps1ram[REC + 5] == 4);
-    FT_CHECK(kinds[0] == FTG_E6C0 && called(FTG_17C30) && kinds[ncall - 1] == FTG_F070);
+    FT_CHECK(logged(1) && kinds[0] == FTG_E6C0 && called(FTG_17C30) && last_kind() == FTG_F070);
     FT_CHECK(called(FTG_ENQ6) == !(s & 1)); /* f0B 0: the read of chunk 0x8A */
     FT_CHECK(head_kept(REC, seedrec, B(5) | 0xF000u));
+}
+
+/* negative controls of the log guards: after seed() no call is logged (a stale kinds[0] of the previous case would have passed
+ * the first-call checks), and past NLOG calls the log counts as overflowed, so a missing or extra call fails every check */
+static void log_controls(void) {
+    int i;
+    seed(0);
+    FT_CHECK(!logged(1) && last_kind() == -1 && !called(FTG_E6C0) && kinds[0] == -1);
+    for (i = 0; i < NLOG; i++) {
+        logger(FTG_E6C0, i, 0, 0);
+    }
+    FT_CHECK(logged(NLOG) && last_kind() == FTG_E6C0 && called(FTG_E6C0) && args[NLOG - 1][0] == NLOG - 1);
+    logger(FTG_F070, 0, 0, 0);
+    FT_CHECK(ncall == NLOG + 1 && !logged(1) && last_kind() == -1 && !called(FTG_E6C0));
+    seed(0);
 }
 
 void functest_stgapply17_d16(void) {
@@ -438,6 +466,7 @@ void functest_stgapply17_d16(void) {
     for (s = 0; s < 12; s++) {
         case_st09_mode(s);
     }
+    log_controls();
     ft_st1a_wrap = 0;
     ft_gen_hook = old;
     pc_r4_install(NULL);
