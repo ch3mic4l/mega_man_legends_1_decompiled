@@ -9474,3 +9474,8 @@ rows could not be edited: this table records each applied name, with the proposa
 | `st15 0x801007B8` | `St15_cue_second_actor_phase_2` | func | m7-stgsingle19 r1 (docs/naming.md:6929) |
 | `st16 0x801006A8` | `Stg_step_first_flight_scene_transition` | func | m7-stgsingle3 r1 (docs/naming.md:4772) |
 | `st16 0x801005E4` | `St16_start_camera_script_and_spawn_3_records` | func | m7-stgsingle26 r1 (docs/naming.md:7288) |
+| `st17 0x80108BD4` | `St17_step_multi_phase_scene_actor` | func | m7-stgsingle3 r1 (docs/naming.md:4734) |
+| `st17 0x8010C36C` | `St17_init_stage_actor_and_link` | func | m7-stgsingle3 r1 (docs/naming.md:4735) |
+| `st17 0x80104900` | `St17_spawn_air_battle_part_effect_pair` | func | m7-stgsingle26 r1 (docs/naming.md:7294) |
+| `st17 0x8010B7A4` | `St17_step_cursor_effect_group` | func | m7-stgsingle3 r1 (docs/naming.md:4749) |
+| `st17 0x80104D78` | `St17_run_part_velocity_script_1` | func | m7-stgsingle17 r1 (docs/naming.md:6864) |

@@ -12,7 +12,7 @@ extern u8 D_80122060[];
 extern u8 D_80122074[];
 extern u8 D_80121AA8[];
 void func_800334C4(u8 *arg0);
-void func_8010B7A4(u8 *arg0);
+void St17_step_cursor_effect_group(u8 *arg0);
 void func_8010534C(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void func_8010526C(StgRec *);
@@ -395,7 +395,7 @@ void func_801036B4(StgRec *obj, s32 *link_words) {
 }
 
 s32 func_8003648C(void *arg0, u8 *arg1);
-void func_80104900(void *, void *);
+void St17_spawn_air_battle_part_effect_pair(void *, void *);
 extern u32 D_8011B044[];
 
 /* Steps the air-battle part through D_8011B044. While work +0x4 has mask
@@ -408,7 +408,7 @@ void St17_step_air_battle_part(StgRec *part, s32 *work_words) {
     }
     if (((Stg17Sub308 *)work_words)->f04 & 8) {
         if (!(((Stg17Sub308 *)work_words)->f0A & 3)) {
-            func_80104900(part, work_words);
+            St17_spawn_air_battle_part_effect_pair(part, work_words);
         }
         ((Stg17Sub308 *)work_words)->f0A++;
         return;

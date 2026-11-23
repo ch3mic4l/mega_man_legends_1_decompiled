@@ -73,7 +73,7 @@ st1a `func_801206A0` (`text_8011C870`), all FUNCTIONAL.
 The other eight pool functions have no family entry when matched by BOTH
 unit and function name; names shared with unrelated overlays are not copies.
 
-## st17 func_8010C36C
+## st17 St17_init_stage_actor_and_link
 
 Result: unchanged FUNCTIONAL; baseline 0 / 0 / 820. Ruling: the
 2026-11-04 cast-word refusal and the overlapping +0x15C union refusal (D14).

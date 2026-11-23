@@ -24,7 +24,7 @@ extern u8 D_80122060[];
 extern u8 D_80122074[];
 extern u8 D_80121AA8[];
 void func_800334C4(u8 *arg0);
-void func_8010B7A4(u8 *arg0);
+void St17_step_cursor_effect_group(u8 *arg0);
 void func_8010534C(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void func_8010526C(StgRec *);
@@ -90,7 +90,7 @@ void func_800322A8(u8 *, s32, s32);
 s32 func_80105A0C(StgRec *, s32, void *);
 extern u8 D_800C4C48[];
 extern SVECTOR D_8011BDC8[7];
-/* The scene record (D_800C4C48) as func_8010C36C uses it (PS1-layout, partial): SceneRec's counter word f10 and, at +0xA0, the
+/* The scene record (D_800C4C48) as St17_init_stage_actor_and_link uses it (PS1-layout, partial): SceneRec's counter word f10 and, at +0xA0, the
  * address of the record func_80105A0C makes for this object. */
 typedef struct {
     SceneRec head;
@@ -104,7 +104,7 @@ extern StgPos D_80122B08[7];
  * and keeps the record func_80105A0C makes in the scene word fA0 (mask 0x20 set in its f06); 3 sets f58; 4 steps f58 by mask 0x08
  * of the scene counter f10 and, at f10 == 0x5A, sets the f44..f50 speeds; 5 integrates them into pos. Then the 7 points D_80122B08
  * get pos plus D_8011BDC8 rotated by rot. The object kind is not known, so the name stays. */
-void func_8010C36C(ObjHdr *h) {
+void St17_init_stage_actor_and_link(ObjHdr *h) {
     StgRec *record = (StgRec *)h;
     MATRIX rot_matrix;
     SVECTOR rotated;

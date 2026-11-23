@@ -618,7 +618,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_80107498",
                                   "St17_group_06_step_text_cursors",
                                   "func_8010A364",
-                                  "func_8010B7A4", "func_80100704"]),
+                                  "St17_step_cursor_effect_group", "func_80100704"]),
                         # the controller's next step each Stg_entry_setup copy ends with (src/pc/functest/st0a_Stg_entry_setup.c); the
                         # tails of st0d, st0f, st14, st15, st16, st17 and st1d are in their overlays' tuples above
                         ("st1c", ["func_801001D0"]), ("st18", ["func_801001D8"]), ("st1e", ["func_8010028C"]),

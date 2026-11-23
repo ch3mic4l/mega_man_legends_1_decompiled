@@ -15,7 +15,7 @@ extern u8 D_80122060[];
 extern u8 D_80122074[];
 extern u8 D_80121AA8[];
 void func_800334C4(u8 *arg0);
-void func_8010B7A4(u8 *arg0);
+void St17_step_cursor_effect_group(u8 *arg0);
 void func_8010534C(StgRec *);
 void Stg_particle_emitter_step(StgRec *arg0);
 void func_8010526C(StgRec *);
@@ -545,7 +545,7 @@ clear_vy: /* shared with the case 8 of the step-3 switch below */
     *(u32 *)((u8 *)part + 0x24) = (u32)part->pos.z << 0x10; /* PS1-layout */
 }
 
-/* The record handed to func_80104498, func_80104BBC and func_80104D78 as the second argument (PS1-layout: offsets in the comments; only the fields seen). */
+/* The record handed to func_80104498, func_80104BBC and St17_run_part_velocity_script_1 as the second argument (PS1-layout: offsets in the comments; only the fields seen). */
 typedef struct {
     u8 pad0[0x4];
     u16 f4;         /* 0x04, flag bits */
@@ -566,12 +566,12 @@ typedef struct {
 PS1_LAYOUT(StgStepRec, 0x26);
 
 void func_80104BBC(StgRec *arg0, s32 *arg1);
-void func_80104D78(StgRec *arg0, s32 *arg1);
+void St17_run_part_velocity_script_1(StgRec *arg0, s32 *arg1);
 
 /* Per-frame step of a part moved by velocity steps, driven by the record sub_words (st). Case 0 of f0B
  * zeroes st fE, f12, f14 and f16; when pos.x is below 0, st f20 = 0x300 and st f22 = pos.y - 0x200,
  * else st f20 = -0x300 and st f22 = pos.y + 0x200; st f24 = pos.z, st f1A = st f6 & 1, f0B++, falls
- * into case 1. Case 1 calls func_80104BBC(obj, st) when st f1A is 0, else func_80104D78(obj, st).
+ * into case 1. Case 1 calls func_80104BBC(obj, st) when st f1A is 0, else St17_run_part_velocity_script_1(obj, st).
  * Case 2, while st fE is below 0x50, selects on fE: (f12, f14) = (1, 0), f20 = 0x300, f22 = pos.y -
  * 0x200 when pos.x is below 0, else (-1, 0), f20 = -0x300, f22 = pos.y + 0x200, then in both f24 =
  * pos.z (0); the mask 0x0008 set in st f4 (8); f12 = 0 and f14 = -1 when pos.x is below 0 else 1
@@ -585,7 +585,7 @@ void func_80104D78(StgRec *arg0, s32 *arg1);
 /* Per-frame step of a part moved by velocity steps, driven by the record sub_words (st). Case 0 of f0B
  * zeroes st fE, f12, f14 and f16; when pos.x is below 0, st f20 = 0x300 and st f22 = pos.y - 0x200,
  * else st f20 = -0x300 and st f22 = pos.y + 0x200; st f24 = pos.z, st f1A = st f6 & 1, f0B++, falls
- * into case 1. Case 1 calls func_80104BBC(obj, st) when st f1A is 0, else func_80104D78(obj, st).
+ * into case 1. Case 1 calls func_80104BBC(obj, st) when st f1A is 0, else St17_run_part_velocity_script_1(obj, st).
  * Case 2, while st fE is below 0x50, selects on fE: (f12, f14) = (1, 0), f20 = 0x300, f22 = pos.y -
  * 0x200 when pos.x is below 0, else (-1, 0), f20 = -0x300, f22 = pos.y + 0x200, then in both f24 =
  * pos.z (0); the mask 0x0008 set in st f4 (8); f12 = 0 and f14 = -1 when pos.x is below 0 else 1
@@ -621,7 +621,7 @@ void func_80104498(StgRec *obj, s32 *sub_words) {
         if (st->f1A == 0) {
             func_80104BBC(obj, (s32 *)st);
         } else {
-            func_80104D78(obj, (s32 *)st);
+            St17_run_part_velocity_script_1(obj, (s32 *)st);
         }
         break;
     case 2:
@@ -750,7 +750,7 @@ void func_80104B34(s16 *arg0);
  * its pos, f44 = (u16)pos[0] << 8, f46 = 0, f48 = (u16)pos[2] << 8, f4A, f50, f4E and f4C = 0, and
  * func_80104B34(&pos). When either allocation succeeded, calls func_8001A050(0xD0, &o->pos) with o
  * the second allocation, which is NULL when that one failed. */
-void func_80104900(void *src, void *sub) {
+void St17_spawn_air_battle_part_effect_pair(void *src, void *sub) {
     s32 fix[4];
     s16 pos[4]; /* the rounded position (func_80030150 writes x, y, z); read back as halfwords */
     VECTOR off;
@@ -900,7 +900,7 @@ void func_80104BBC(StgRec *obj, s32 *sub_words) {
  * (0x6A); f14 = -1 when pos.x is below 0 else 1 (0x7A); then st fE++ and returns. Once st fE is
  * 0x8A or more: zeroes f12, f14, f16 and fE, sets the mask 0x0040 in st f4 and increments obj's
  * f0B. */
-void func_80104D78(StgRec *obj, s32 *sub_words) {
+void St17_run_part_velocity_script_1(StgRec *obj, s32 *sub_words) {
     if (((StgStepRec *)sub_words)->fE < 0x8A) {
         switch (((StgStepRec *)sub_words)->fE) {
         case 0x0:

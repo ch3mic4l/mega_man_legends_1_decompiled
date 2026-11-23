@@ -434,7 +434,7 @@ void functest_st17_St17_place_player_for_entry_mode_2(void);
 void functest_st17_St17_place_player_for_entry_mode_3(void);
 void functest_st17_func_801136C4(void);
 void functest_st17_St17_cursor_effect_start(void);
-void functest_st17_func_8010B7A4(void);
+void functest_st17_St17_step_cursor_effect_group(void);
 void functest_st05_Stg_track_place_record(void);
 void functest_st08_Stg_track_place_record(void);
 void functest_st05_Stg_route_check_entry(void);
