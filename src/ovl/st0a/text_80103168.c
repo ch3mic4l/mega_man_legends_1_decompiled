@@ -102,7 +102,7 @@ void func_80100DD8(StgRec *arg0);
 void func_80100DE0(StgRec *arg0);
 void func_80100DE8(StgRec *arg0);
 void func_80100E34(StgRec *arg0);
-void func_80100E80(StgRec *arg0);
+void St0a_cue_place_actor_heading_900(StgRec *arg0);
 void func_80100EE0(StgRec *arg0);
 void func_80100EE8(StgRec *arg0);
 extern u32 D_801154C0[];
@@ -282,7 +282,7 @@ STATIC_ASSERT(sizeof(StgRecF110) == 0x111, stgrecf110_size);
 
 /* State handler, switch on f09. Phase 0: fAC = 0x12, the byte at +0x110 = 8, f09++, falling into
  * phase 1, which increments *counters while it is below 0x39 and then sets f09 = 0 and f08++. */
-void func_801034B4(StgRec *r, u8 *unused, s16 *counters) {
+void St0a_step_woods_actor_timed_pause(StgRec *r, u8 *unused, s16 *counters) {
     switch (r->f09) {
     case 0:
         r->fAC = 0x12;

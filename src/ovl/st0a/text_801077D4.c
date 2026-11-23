@@ -105,7 +105,7 @@ void func_80100DD8(StgRec *arg0);
 void func_80100DE0(StgRec *arg0);
 void func_80100DE8(StgRec *arg0);
 void func_80100E34(StgRec *arg0);
-void func_80100E80(StgRec *arg0);
+void St0a_cue_place_actor_heading_900(StgRec *arg0);
 void func_80100EE0(StgRec *arg0);
 void func_80100EE8(StgRec *arg0);
 extern u32 D_801154C0[];
@@ -162,7 +162,7 @@ typedef struct {
     u8 f110;
 } StgRecF110;
 STATIC_ASSERT(sizeof(StgRecF110) == 0x111, stgrecf110_size);
-void func_801034B4(StgRec *arg0, u8 *arg1, s16 *arg2);
+void St0a_step_woods_actor_timed_pause(StgRec *arg0, u8 *arg1, s16 *arg2);
 void St0a_step_woods_actor_backstep_handoff(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115960[];
 void func_8010387C(StgRec *arg0, u8 *arg1, s16 *arg2);
