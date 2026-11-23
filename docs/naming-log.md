@@ -9673,8 +9673,8 @@ earlier pass's proposal whose evidence was rechecked against the linked ELF at t
 - `func_80012ECC` -> `Thread_exit` (m7-mainname4 r1 proposal). Clears the running slot's state, `CloseTh` on its handle in a
   critical section, `ChangeTh` to thread 0. The rename also reaches the thread test, the libkernel HLE comment and the
   `Load_screen_end_step` fixture.
-- `func_8001F820` -> `Stage_idle_entry_setup` (m7-mainname4 r1 proposal). Linked words: stages 0-2 of `D_8008980C` and kind 4
-  of `D_80089820` (0x80089830); the body is empty.
+- `func_8001F820` -> `Stage_idle_entry_setup` (m7-mainname4 r1 proposal). Linked words: stages 0-2 of `D_8008980C` and kinds 4,
+  9 and 13 of `D_80089820` (0x80089830, 0x80089844, 0x80089854); the body is empty. (Fix round m7-mainname13fix r1: kinds 9 and 13 added.)
 - Skipped: `func_8001DD88` has two conflicting proposals (`Load_read_stream_halfword`, m7-mainname4 r1, and
   `Scene_stream_read_s16`), and an earlier pass left it unnamed because the stream's owner is unknown. It stays `func_`.
 

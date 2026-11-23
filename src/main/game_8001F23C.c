@@ -276,7 +276,9 @@ void Stage_copy_halfwords(s32 stage) {
     }
 }
 
-/* Empty. The per-stage routine of stages 0-2 (D_8008980C) and an ObjCall handler (D_80089820 / D_80089858 entries); the argument is unused. */
+/* Empty. The per-stage routine of stages 0-2 (D_8008980C words 0-2) and an ObjCall handler (D_80089820[4], [9] and [13], the words at
+ * 0x80089830, 0x80089844 and 0x80089854); the argument is unused. D_80089858's own low words hold it too, but its dispatcher indexes it only
+ * by kinds 0x80 and up, which never reach them. */
 void Stage_idle_entry_setup(ObjHdr *h) {
 }
 
