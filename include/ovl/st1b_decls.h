@@ -272,7 +272,7 @@ void Moji_work_stop_all(void);
 void func_80063BC8(s32, s32, s32, s32);
 void func_801007A8(void);
 void func_80100A20(void);
-void Stg_run_area_scene_handler(void);
+void func_80100A6C(void);
 void func_80100B30(StgRec *arg0);
 void Flutter_step_area_1_story(StgRec *arg0);
 void Flutter_setup_story_area_2(StgRec *arg0);

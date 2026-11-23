@@ -69,7 +69,7 @@ void func_801002E8(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_8011638C);
 }
 
-void Stg_apply_scene_area_locks(void);
+void func_801004D8(void);
 extern u32 D_80116AF0[], D_80116F78[], D_80117220[], D_80115C64[];
 extern u8 D_80116FB0[], D_801171E0[];
 extern s8 D_800B55FE[];
@@ -81,7 +81,7 @@ void Map_overlay_select_stage_row(s32);
 /* Draw set-up of the title entry D_800C1B61 selects (st13's copy of the family in the st0f..st1e overlays, without the func_80022FD4 list and with the sound
  * request func_8001DCD0(0x642) for the entries from 10 on, which clear D_800B55FE where the lower ones set it): the entry's rectangle (include/ovl/stgrect.h)
  * goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50; then the spawn list (func_8002EA50),
- * the block and record (func_800371A0), Map_overlay_select_stage_row on the entry's word and the controller's next step Stg_apply_scene_area_locks follow. */
+ * the block and record (func_800371A0), Map_overlay_select_stage_row on the entry's word and the controller's next step func_801004D8 follow. */
 void Stg_entry_setup(void) {
     s32 rect_off; /* byte offset 8 * entry into the rectangle table; reused for the entry's word once the corners are read (matching form) */
     s32 x, y, w, h;
@@ -112,7 +112,7 @@ void Stg_entry_setup(void) {
     entry = D_800C1B61[0];
     func_800371A0((u8 *)&D_801171E0[D_80117220[entry] * 8], &D_80116FB0[entry * 40]);
     Map_overlay_select_stage_row(D_80115C64[D_800C1B61[0]]);
-    Stg_apply_scene_area_locks();
+    func_801004D8();
 }
 
 extern s32 D_800989FC;
@@ -122,7 +122,7 @@ extern u8 D_80117498[];
 void func_8001E4C4(u8 *arg0, u8 *arg1);
 
 /* Calls func_8001E4C4(D_80117490, D_80117498 + D_800C1B62[0] * 8), then sets D_800989FC to 0. */
-void Stg_apply_scene_area_locks(void) {
+void func_801004D8(void) {
     func_8001E4C4(D_80117490, D_80117498 + D_800C1B62[0] * 8);
     D_800989FC = 0;
 }
@@ -264,7 +264,7 @@ extern u8 D_8011738C[];
 
 /* When the byte at +4 is 0 and flag 0x238 is set: if flag 0x239 is set, func_801009C8(); otherwise sets flag 0x239
  * (func_8001DA8C) and calls func_8001EB98(D_8011738C). In every case then sets flag 0x1FF and returns 0. */
-s32 Stg_flag_1FF_set_with_flag_238_spawn(TitleCtl *h) {
+s32 func_801008A8(TitleCtl *h) {
     if ((((StgRec *)h)->f04 == 0) && (Sce_flag_test(0x238) != 0)) {
         if (Sce_flag_test(0x239) != 0) {
             func_801009C8();
@@ -422,14 +422,14 @@ void func_80100BAC(StgRec *rec) {
 
 void Stg_take_hit_knock_back(StgRec *arg0);
 void func_8010103C(StgRec *r);
-void Stg_actor_queue_hit_test(StgRec *arg0);
+void func_80100FA4(StgRec *arg0);
 s32 func_8003648C(void *, u8 *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 D_80117518[];
 
 /* Per-frame actor update: saves pos/fix/rot to the *2 copies, calls Stg_take_hit_knock_back, stores 1 (f0C == 0) or
  * func_8003648C(the StgTabRec sub-record at +0x4E0) in its word f10 (+0x4F0), then runs the state handler D_80117518[f09];
- * unless f08 == 2 it also calls func_8010103C and Stg_actor_queue_hit_test, and func_8002C8CC(0x118, 0x200) when f00 & 2.
+ * unless f08 == 2 it also calls func_8010103C and func_80100FA4, and func_8002C8CC(0x118, 0x200) when f00 & 2.
  * The same function as st1a func_80116874 (identical asm, F789). */
 /* Functest: src/pc/functest/st13_func_80100CA0.c. With tab set after Stg_take_hit_knock_back it is 16 lines off, 304 vs 316 B (docs/hard-m7-rul111c.md). */
 /* FAKEMATCH(addr-across-call): the sub-record's address tab is formed at entry and held across Stg_take_hit_knock_back for the call and the f10 stores (D7 R1, refused 2026-11-09) */
@@ -452,7 +452,7 @@ void func_80100CA0(StgRec *rec) {
     PS1_FN(StgFn, D_80117518[rec->f09])(rec);
     if (rec->f08 != 2) {
         func_8010103C(rec);
-        Stg_actor_queue_hit_test(rec);
+        func_80100FA4(rec);
         if (rec->f00 & 2) {
             func_8002C8CC((u8 *)rec, 0x118, 0x200, 0);
         }
@@ -539,7 +539,7 @@ void Stg_take_hit_knock_back(StgRec *rec) {
 
 /* When f0D is nonzero: word at +0x500 = 0; copies pos to the StgPos at +0x4F8 and subtracts 0x80 from its y; calls
  * func_800341BC(rec + 0x4F8, 0x80, 0, 0x8000, f01, rec + 0x500, (word at +0x510) | 0x04080000, 0x800000, 0). */
-void Stg_actor_queue_hit_test(StgRec *rec) {
+void func_80100FA4(StgRec *rec) {
     if (rec->f0D != 0) {
         *(u32 *)((u8 *)rec + 0x500) = 0; /* PS1-layout */
         *(StgPos *)((u8 *)rec + 0x4F8) = rec->pos; /* PS1-layout */
@@ -580,16 +580,16 @@ void func_8010103C(StgRec *r) {
     }
 }
 
-void Stg_actor_idle_until_hit(StgRec *);
+void func_80101174(StgRec *);
 void func_801011FC(StgRec *);
 void func_80032488(void *rec);
 void func_80101BD8(u8 *arg0);
 void func_80101C4C(StgRec *arg0);
 
-/* Calls Stg_actor_idle_until_hit(rec) when state is 0, otherwise func_801011FC(rec). */
+/* Calls func_80101174(rec) when state is 0, otherwise func_801011FC(rec). */
 void func_80101134(StgRec *rec) {
     if (rec->state == 0) {
-        Stg_actor_idle_until_hit(rec);
+        func_80101174(rec);
     } else {
         func_801011FC(rec);
     }
@@ -597,7 +597,7 @@ void func_80101134(StgRec *rec) {
 
 /* flag = 0; when f0D is nonzero, flag = (word at +0x4F0 != 0). When f6E != fB0, flag = 1. When flag is set:
  * func_800322A8(r, 4, 0) and state += 1; otherwise func_80032488(r). */
-void Stg_actor_idle_until_hit(StgRec *r) {
+void func_80101174(StgRec *r) {
     s32 flag;
 
     flag = 0;
@@ -624,13 +624,13 @@ void func_801011FC(StgRec *rec) {
     func_80032488(rec);
 }
 
-void Stg_actor_chase_lead_in(StgRec *);
+void func_8010127C(StgRec *);
 void Stg_actor_chase_player(StgRec *);
 
-/* Calls Stg_actor_chase_lead_in(rec) when state is 0, otherwise Stg_actor_chase_player(rec). */
+/* Calls func_8010127C(rec) when state is 0, otherwise Stg_actor_chase_player(rec). */
 void func_8010123C(StgRec *rec) {
     if (rec->state == 0) {
-        Stg_actor_chase_lead_in(rec);
+        func_8010127C(rec);
     } else {
         Stg_actor_chase_player(rec);
     }
@@ -638,7 +638,7 @@ void func_8010123C(StgRec *rec) {
 
 /* When fA7 is nonzero: func_800322A8(rec, 2, 0), state += 1 and return. Otherwise func_80032488(rec) and
  * func_8002FEA4(rec, f44, f46, f48). */
-void Stg_actor_chase_lead_in(StgRec *rec) {
+void func_8010127C(StgRec *rec) {
     if (rec->fA7 != 0) {
         func_800322A8((u8 *)rec, 2, 0);
         rec->state += 1;
@@ -652,11 +652,11 @@ extern u8 D_800B51B0[];
 extern s16 D_800B5206[];
 void func_80101B28(StgRec *arg0, s32 arg1);
 void func_80101BF8(StgRec *arg0);
-void Stg_actor_start_charge(StgRec *r);
+void func_80101C94(StgRec *r);
 
-/* State 1 of a stage actor (state 0 Stg_actor_chase_lead_in waits for fA7): turns toward the player and tests it against
+/* State 1 of a stage actor (state 0 func_8010127C waits for fA7): turns toward the player and tests it against
  * a bearing window (func_80031DCC). The attack cooldown tail f36 counts down while non-zero; only at tail->f36 == 0,
- * after 0x1E frames with f06 mask 0x80, within 0x9C400 and in the window, it attacks at random (func_80101C4C or Stg_actor_start_charge);
+ * after 0x1E frames with f06 mask 0x80, within 0x9C400 and in the window, it attacks at random (func_80101C4C or func_80101C94);
  * else counts the +0x4E0 tail's timers, picks turn animation 2, 7 or 8 (func_80101B28) by f56 against
  * f5E and moves (func_8002FEA4), sound 0x1B8 when fA4 is 2. */
 void Stg_actor_chase_player(StgRec *rec) {
@@ -692,7 +692,7 @@ void Stg_actor_chase_player(StgRec *rec) {
             func_80101C4C(rec);
             return;
         }
-        Stg_actor_start_charge(rec);
+        func_80101C94(rec);
         return;
     }
     step_wait = tail->f34 - 1;
@@ -765,7 +765,7 @@ void func_801017DC(StgRec *);
 /* Switch on state. Case 0: func_80101704. Case 1: o = func_80031518(); when non-NULL, its bytes 0, 2, 3 and 0xF =
  * 1, 5, 0 and f01, its pos = the StgPos at rec + 0x188 and its fix x, y, z = pos x, y, z << 16; then (regardless
  * of o) func_8001A050(0x1BA, &pos) and state += 1. Case 2 and default: func_801017DC. */
-void Stg_actor_spark_attack_run(StgRec *rec) {
+void func_80101614(StgRec *rec) {
     u8 *p;
     StgMove *m;
 
@@ -829,13 +829,13 @@ void func_801017DC(StgRec *rec) {
     func_80032488(rec);
 }
 
-void Stg_actor_charge_until_anim_end(StgRec *);
+void func_8010185C(StgRec *);
 void func_801018E4(StgRec *);
 
-/* Calls Stg_actor_charge_until_anim_end(rec) when state is 0, otherwise func_801018E4(rec). */
+/* Calls func_8010185C(rec) when state is 0, otherwise func_801018E4(rec). */
 void func_8010181C(StgRec *rec) {
     if (rec->state == 0) {
-        Stg_actor_charge_until_anim_end(rec);
+        func_8010185C(rec);
     } else {
         func_801018E4(rec);
     }
@@ -843,7 +843,7 @@ void func_8010181C(StgRec *rec) {
 
 /* When fA7 is nonzero: func_800322A8(rec, 0xA, 0), the word at +0x510 = 0, the halfword at +0x51A = 0x20 if
  * rand() & 1 else -0x20, state += 1 and return. Otherwise func_80032488 and func_8002FEA4(rec, f44, f46, f48). */
-void Stg_actor_charge_until_anim_end(StgRec *rec) {
+void func_8010185C(StgRec *rec) {
     if (rec->fA7 != 0) {
         func_800322A8((u8 *)rec, 0xA, 0);
         *(u32 *)((u8 *)rec + 0x510) = 0; /* PS1-layout */
@@ -882,7 +882,7 @@ void func_80101938(StgRec *obj) {
  * = 0x80, f3 = 0, f38 = pos; then func_80047148(r, &pos), f08 = 2, f09 = 0, state = 0 and return. Otherwise
  * func_800322A8(r, 0xC, 0), state += 1 and return. When f74 is nonzero: f74 = 1, func_8002FEA4(r, f44, f46, f48),
  * f46 += f4E, func_80032488(r). */
-void Stg_fall_arc_then_check_life(StgRec *r) {
+void func_80101974(StgRec *r) {
     StgFx *fx;
 
     if ((s8)r->f74 == 0) {
@@ -989,7 +989,7 @@ void func_80101C4C(StgRec *rec) {
 
 /* func_800322A8(r, 9, 0); halfword at +0x516 = 0x3C; f44 = 0x400; f46 = 0; f4E = 0; the word at +0x510 = (byte
  * +0xA of the entry-f02 record of D_8009884C) | 0x01000000; func_8001A050(0x1B9, &pos); f09 = 5; state = 0. */
-void Stg_actor_start_charge(StgRec *r) {
+void func_80101C94(StgRec *r) {
     s32 flags;
 
     func_800322A8((u8 *)r, 9, 0);
@@ -1080,7 +1080,7 @@ void func_80101E4C(StgRec *rec) {
 }
 
 /* When the s8 at +0xC is 0, calls func_800318D8(rec). */
-void Stg_spark_emitter_release_when_idle(StgRec *rec) {
+void func_80101F30(StgRec *rec) {
     if (*(s8 *)((u8 *)rec + 0xC) == 0) { /* PS1-layout */
         func_800318D8((u8 *)rec);
     }

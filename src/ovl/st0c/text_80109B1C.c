@@ -1003,7 +1003,7 @@ extern u8 D_8010D854[];
  * sets mask 0x28 of f00, the bytes at 0x22 and 0x23 and the halfwords at 0x24 and 0x26 from D_8010D8E0[f03][0..3], the word at 0x18 = 0x808080, the halfwords at 0x1C, 0x1E and 0x20 = f38.x, y and z.
  * The word at 0x14: for f03 other than 3, ((f6 << 6 | f4 / 16) << 16) | (f1 << 7 | f2 << 5 | f3) of the found entry; for f03 3, (f1 << 7 | f2 << 5 | f3) | 0x3EC00000, and the halfword at 0x1E -= the halfword at 0x24.
  * Then f10 = D_8010D854, the words at 0x48 and 0x4C = 0, f08++. */
-void Stg_hold_marker_init(StgRec *rec) {
+void func_8010B838(StgRec *rec) {
     VECTOR sc;
     u32 flags;
     u8 idx; /* narrow index: widening it changes 46 listing lines and shrinks the function from 688 to 660 bytes; asm: `andi v0,a3,0xff` narrows the counter (a3) that an addiu steps */

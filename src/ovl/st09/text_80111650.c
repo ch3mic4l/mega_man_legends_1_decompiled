@@ -95,7 +95,7 @@ void Stg_actor_run(ObjHdr *h);
 extern u32 D_8011E0D8[];
 void func_8010DED8(StgRec *arg0);
 void func_8010E248(StgRec *);
-void Stg_actor_hit_hop_land(StgRec *);
+void func_8010E2C8(StgRec *);
 void func_8010E208(StgRec *arg0);
 void func_8010E3B0(StgRec *arg0);
 void func_8010E460(StgRec *arg0);
@@ -1532,7 +1532,7 @@ void Stg_enemy_shot_release(StgRec *rec) {
 extern u32 D_8011E2D8[];
 
 /* ObjCallR handler (objhdr.h): no result. */
-void Stg_child_actor_run(ObjHdr *h) {
+void func_801143B4(ObjHdr *h) {
     PS1_FN(StgFn, D_8011E2D8[((StgRec *)h)->f08])((StgRec *)h);
     *(u32 *)((u8 *)(StgRec *)h + 0xD0) = 0; /* PS1-layout */
 }

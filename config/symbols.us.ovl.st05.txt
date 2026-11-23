@@ -362,6 +362,3 @@ St05_spawn_area_lists_0C_19 = 0x801073E0; // type:func
 St05_spawn_area_lists_0E_19 = 0x801074A8; // type:func
 St05_spawn_area_list_07 = 0x80107010; // type:func
 St05_spawn_area_lists_07_18 = 0x801070D0; // type:func
-Stg_run_area_scene_handler = 0x80106C08; // type:func
-Stg_block_pair_cycle_init = 0x80127190; // type:func
-Stg_block_pair_cycle_step = 0x80127224; // type:func

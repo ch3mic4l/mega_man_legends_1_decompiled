@@ -62,14 +62,14 @@ s32 Stg_flag_1FF_set(TitleCtl *);
 void func_8001DCD0(u32 arg0);
 extern u32 D_80117500[];
 void func_80100B70(ObjHdr *arg0);
-void Stg_actor_idle_until_hit(StgRec *);
+void func_80101174(StgRec *);
 void func_801011FC(StgRec *);
 void func_80101134(StgRec *arg0);
-void Stg_actor_chase_lead_in(StgRec *);
+void func_8010127C(StgRec *);
 void Stg_actor_chase_player(StgRec *);
 void func_8010123C(StgRec *arg0);
 void func_8010160C(StgRec *);
-void Stg_actor_charge_until_anim_end(StgRec *);
+void func_8010185C(StgRec *);
 void func_801018E4(StgRec *);
 void func_8010181C(StgRec *arg0);
 extern u32 D_80117534[];
@@ -5799,7 +5799,7 @@ void Stg_ground_obj_mode2_run(StgRec *rec) {
 
 /* When (s8) fA7 < 0: fAC = 1, f350 = 0, f09 += 1 and the halfword at +0x34C = (the halfword at
  * +0x34A & 0x1F) + 0x1E. */
-void Stg_ground_obj_mode2_start(StgRec *rec) {
+void func_8010F61C(StgRec *rec) {
     if (rec->fA7 < 0) {
         s32 n = rec->f09; /* read first and stored last, to match the load/store order */
         rec->fAC = 1;
@@ -5812,7 +5812,7 @@ void Stg_ground_obj_mode2_start(StgRec *rec) {
 
 /* When (s8) fA7 < 0: d = (s16) func_80031BEC(pos, D_800B51C4, f56, 0x400); fAC = 0x10 when |d| >=
  * 0x69; then f09 += 1 (also inside the fA7 test). */
-void Stg_ground_obj_mode2_pick_turn_anim(StgRec *rec) {
+void func_8010F658(StgRec *rec) {
     s32 d;
 
     if (rec->fA7 < 0) {
@@ -5833,7 +5833,7 @@ block_5:
 /* Adds func_80031BEC(pos, D_800B51C4, f56, 0x34) to f56 (& 0xFFF); calls func_8001A050(0x1B6,
  * &pos) when the byte fA4 is 5 or 0x14; when the (s16) result has |value| < 0x34 sets fAC = 3 and
  * f09 += 1. */
-void Stg_ground_obj_mode2_aim_at_player(StgRec *rec) {
+void func_8010F6E8(StgRec *rec) {
     s32 turn;
     s32 turn16;
     u32 fa4;
@@ -5861,7 +5861,7 @@ block_7:
  * 0, 2, 3 = 1, 9, 3, pos = the StgPos at +0x188 of r, fix = pos << 16, func_8002FFC4(pos, fix, f56
  * & 0xFFF, 0x800, 0x140, 0) and the halfword at +0x64 = f56. Then, NULL or not: f350 = 0xF, fAC =
  * 4, f09 += 1. */
-void Stg_ground_obj_mode2_fire_shot(StgRec *rec) {
+void func_8010F7B8(StgRec *rec) {
     u8 *obj;
     StgMove *m;
 

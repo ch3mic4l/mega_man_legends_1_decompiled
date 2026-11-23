@@ -1709,7 +1709,7 @@ void func_80116780(StgRec *rec) {
 }
 
 void Stg_take_hit_knock_back(StgRec *arg0);
-void Stg_actor_queue_hit_test(StgRec *arg0);
+void func_80116B78(StgRec *arg0);
 void func_80116C10(StgRec *r);
 
 typedef struct {
@@ -1769,7 +1769,7 @@ STATIC_ASSERT(STG_OFF(Stg1aActorTail, ground_flags) == 0x14, st1a_actor_off_grou
 
 /* Per-frame actor update: saves pos/fix/rot to the *2 copies, calls Stg_take_hit_knock_back, stores 1 (f0C == 0) or
  * func_8003648C(sub-record at +0x4E0) in the word at +0x4F0, then runs the state handler D_80132AEC[f09];
- * unless f08 == 2 it also calls func_80116C10 and Stg_actor_queue_hit_test, and func_8002C8CC(0x118, 0x200) when f00 & 2.
+ * unless f08 == 2 it also calls func_80116C10 and func_80116B78, and func_8002C8CC(0x118, 0x200) when f00 & 2.
  * Kind 0x11 is initialized with f09 = 0. Its handlers and the pre-dispatch hit check keep f09 in 0..6,
  * within the seven entries of D_80132AEC. The same function as st13 func_80100CA0 (identical asm, F789). */
 /* FAKEMATCH(D7, edited body): the typed pursuit work address is held across Stg_take_hit_knock_back. The original forms it after that call (D7, refused 2026-11-02, R2 scope 2026-11-11). */
@@ -1793,7 +1793,7 @@ void func_80116874(StgRec *rec) {
     PS1_FN(StgFn, D_80132AEC[rec->f09])(rec);
     if (rec->f08 != 2) {
         func_80116C10(rec);
-        Stg_actor_queue_hit_test(rec);
+        func_80116B78(rec);
         if (rec->f00 & 2) {
             func_8002C8CC((u8 *)rec, 0x118, 0x200, 0);
         }
@@ -1863,7 +1863,7 @@ void Stg_take_hit_knock_back(StgRec *rec) {
 /* When f0D != 0: clears the word at +0x500, copies pos to the StgPos at +0x4F8 with y - 0x80, and
  * calls func_800341BC(rec + 0x4F8, 0x80, 0, 0x8000, f01, rec + 0x500, (word at +0x510) |
  * 0x04080000, 0x800000, 0). */
-void Stg_actor_queue_hit_test(StgRec *rec) {
+void func_80116B78(StgRec *rec) {
     if (rec->f0D != 0) {
         *(u32 *)((u8 *)rec + 0x500) = 0; /* PS1-layout */
         *(StgPos *)((u8 *)rec + 0x4F8) = rec->pos; /* PS1-layout */
@@ -1903,10 +1903,10 @@ void func_80116C10(StgRec *rec) {
     }
 }
 
-/* Calls Stg_actor_idle_until_hit when state == 0, else func_80116DD0. */
+/* Calls func_80116D48 when state == 0, else func_80116DD0. */
 void func_80116D08(StgRec *record) {
     if (record->state == 0) {
-        Stg_actor_idle_until_hit(record);
+        func_80116D48(record);
     } else {
         func_80116DD0(record);
     }
@@ -1915,7 +1915,7 @@ void func_80116D08(StgRec *record) {
 /* A flag starts as 0; with f0D != 0 it becomes (word at +0x10 of f4E0 != 0); it also becomes 1
  * when f6E != fB0 (s16), regardless of f0D. With the flag: func_800322A8(rec, 4, 0) and state++;
  * otherwise func_80032488. */
-void Stg_actor_idle_until_hit(StgRec *r) {
+void func_80116D48(StgRec *r) {
     s32 flag;
 
     flag = 0;
@@ -1942,10 +1942,10 @@ void func_80116DD0(StgRec *record) {
     func_80032488(record);
 }
 
-/* Calls Stg_actor_chase_lead_in when state == 0, else Stg_actor_chase_player. */
+/* Calls func_80116E50 when state == 0, else Stg_actor_chase_player. */
 void func_80116E10(StgRec *record) {
     if (record->state == 0) {
-        Stg_actor_chase_lead_in(record);
+        func_80116E50(record);
     } else {
         Stg_actor_chase_player(record);
     }
@@ -1953,7 +1953,7 @@ void func_80116E10(StgRec *record) {
 
 /* When fA7 != 0: func_800322A8(rec, 2, 0) and state++, then return. Otherwise func_80032488(rec),
  * then func_8002FEA4(rec, f44, f46, f48). */
-void Stg_actor_chase_lead_in(StgRec *record) {
+void func_80116E50(StgRec *record) {
     if (record->fA7 != 0) {
         func_800322A8((u8 *)record, 2, 0);
         record->state += 1;
@@ -1963,9 +1963,9 @@ void Stg_actor_chase_lead_in(StgRec *record) {
     func_8002FEA4((u8 *)record, (s32) record->f44, (s32) record->f46, (s32) record->f48);
 }
 
-/* State 1 of a stage actor (state 0 Stg_actor_chase_lead_in waits for fA7): turns toward the player and tests it against
+/* State 1 of a stage actor (state 0 func_80116E50 waits for fA7): turns toward the player and tests it against
  * a bearing window (func_80031DCC). The attack cooldown tail f36 counts down while non-zero; only at tail->f36 == 0,
- * after 0x1E frames with f06 mask 0x80, within 0x9C400 and in the window, it attacks at random (func_80117820 or Stg_actor_start_charge);
+ * after 0x1E frames with f06 mask 0x80, within 0x9C400 and in the window, it attacks at random (func_80117820 or func_80117868);
  * else counts the +0x4E0 tail's timers, picks turn animation 2, 7 or 8 (func_801176FC) by f56 against
  * f5E and moves (func_8002FEA4), sound 0x1B8 when fA4 is 2. */
 void Stg_actor_chase_player(StgRec *rec) {
@@ -2001,7 +2001,7 @@ void Stg_actor_chase_player(StgRec *rec) {
             func_80117820(rec);
             return;
         }
-        Stg_actor_start_charge(rec);
+        func_80117868(rec);
         return;
     }
     step_wait = tail->f34 - 1;
@@ -2074,7 +2074,7 @@ void func_801173B0(StgRec *arg0);
  * not NULL, sets its bytes 0 = 1, 2 = 5, 3 = 0, 0xF = f01 and its pos from the StgPos at +0x188
  * with fix = pos << 16 per axis. Regardless of that, func_8001A050(0x1BA, pos) and state++. Case 2
  * and any other value call func_801173B0. */
-void Stg_actor_spark_attack_run(StgRec *record) {
+void func_801171E8(StgRec *record) {
     u8 *spawned;
     StgMove *m;
 
@@ -2138,10 +2138,10 @@ void func_801173B0(StgRec *record) {
     func_80032488(record);
 }
 
-/* Calls Stg_actor_charge_until_anim_end when state == 0, else func_801174B8. */
+/* Calls func_80117430 when state == 0, else func_801174B8. */
 void func_801173F0(StgRec *record) {
     if (record->state == 0) {
-        Stg_actor_charge_until_anim_end(record);
+        func_80117430(record);
     } else {
         func_801174B8(record);
     }
@@ -2150,7 +2150,7 @@ void func_801173F0(StgRec *record) {
 /* When fA7 != 0: func_800322A8(rec, 0xA, 0), the word at +0x510 = 0, the halfword at +0x51A = 0x20
  * if rand() & 1 else -0x20, state++, and return. Otherwise func_80032488, then func_8002FEA4(rec,
  * f44, f46, f48). */
-void Stg_actor_charge_until_anim_end(StgRec *record) {
+void func_80117430(StgRec *record) {
     if (record->fA7 != 0) {
         func_800322A8((u8 *)record, 0xA, 0);
         *(u32 *)((u8 *)record + 0x510) = 0; /* PS1-layout */
@@ -2187,7 +2187,7 @@ void func_8011750C(StgRec *obj) {
  * NULL, gets kind = 5, f2 = 0x80, f3 = 0 and f38 = pos; then func_80047148(rec, pos), f08 = 2, f09
  * = 0, state = 0 and return. If f6E != 0, func_800322A8(rec, 0xC, 0), state++ and return. When f74
  * is nonzero, f74 = 1, func_8002FEA4(rec, f44, f46, f48), f46 += f4E and func_80032488(rec). */
-void Stg_fall_arc_then_check_life(StgRec *r) {
+void func_80117548(StgRec *r) {
     StgFx *fx;
 
     if ((s8)r->f74 == 0) {
@@ -2292,7 +2292,7 @@ void func_80117820(StgRec *record) {
 /* func_800322A8(rec, 9, 0); the halfword at +0x516 = 0x3C; f44 = 0x400; f46 = 0; f4E = 0; the word
  * at +0x510 = byte +0xA of the f02 table record (D_8009884C) | 0x01000000; func_8001A050(0x1B9,
  * pos); f09 = 5; state = 0. */
-void Stg_actor_start_charge(StgRec *r) {
+void func_80117868(StgRec *r) {
     s32 flags;
 
     func_800322A8((u8 *)r, 9, 0);

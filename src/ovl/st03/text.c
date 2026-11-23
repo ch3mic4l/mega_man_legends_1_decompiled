@@ -732,7 +732,7 @@ u8 *func_8001EB98(u8 *);
 extern u8 D_801151DC[];
 /* When f04 is 0 and Sce_flag_test(0x238) is non-zero: if Sce_flag_test(0x239) is non-zero, func_80101B70(); else func_8001DA8C(0x239), func_8001EB98(D_801151DC).
  * Then func_8001DA8C(0x1FF); returns 0. */
-s32 Stg_flag_1FF_set_with_flag_238_spawn(TitleCtl *h) {
+s32 func_80101838(TitleCtl *h) {
     if ((((StgRec *)h)->f04 == 0) && (Sce_flag_test(0x238) != 0)) {
         if (Sce_flag_test(0x239) != 0) {
             func_80101B70();

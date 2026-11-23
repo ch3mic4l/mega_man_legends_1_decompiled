@@ -738,9 +738,9 @@ FTG_D(FTG_ST05_D6F8, st05__St05_step_actor_response_transition, (StgRec * a), (a
 /* st1d_Stg_actor_variant_init_alt.c: the colour-table reset of main and the overlay's step func_8010D424 (C, in the function's own unit) */
 FTG_V(FTG_3354C, Actor_reset_13_joint_scales, (u8 * a), (a), a, 0, 0)
 FTG_D(FTG_ST1D_D424, st1d__func_8010D424, (u8 * a), (a), a, 0, 0)
-FTG_D(FTG_ST09_E33C, st09__Stg_actor_hop_wall_stop, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST09_E33C, st09__func_8010E33C, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST09_E360, st09__func_8010E360, (StgRec * a), (a), a, 0, 0)
-FTG_D(FTG_ST1A_E564, st1a__Stg_actor_hop_wall_stop, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST1A_E564, st1a__func_8010E564, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST1A_E588, st1a__func_8010E588, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_5D08, st05__func_80105D08, (void), (), 0, 0, 0)
 FTG_D(FTG_5F2C, st05__func_80105F2C, (s8 a), (a), a, 0, 0)
@@ -1914,7 +1914,7 @@ _Static_assert(FT_SAME_TYPE(__wrap_SsVabTransCompleted, SsVabTransCompleted), "_
 int ft_st1a_wrap;
 #define FTG_ST1A_ON (ft_gen_hook != NULL && ft_st1a_wrap)
 FTG_D(FTG_ST1A_69B0, st1a__Stg_take_hit_knock_back, (StgRec * a), (a), a, 0, 0)
-FTG_D(FTG_ST1A_6B78, st1a__Stg_actor_queue_hit_test, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST1A_6B78, st1a__func_80116B78, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST1A_6C10, st1a__func_80116C10, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST0A_4154, st0a__func_80104154, (u8 * a), (a), a, 0, 0)
 FTG_D(FTG_ST0A_FA0C, st0a__func_8010FA0C, (void *a, void *b, s32 c), (a, b, c), a, b, c)
@@ -1924,7 +1924,7 @@ FTG_D(FTG_ST07_020C, st07__func_8010020C, (void), (), 0, 0, 0)
 FTG_D(FTG_ST0D_0358, st0d__func_80100358, (void), (), 0, 0, 0)
 FTG_D(FTG_ST0F_0210, st0f__func_80100210, (void), (), 0, 0, 0)
 FTG_D(FTG_ST1C_01D0, st1c__func_801001D0, (void), (), 0, 0, 0)
-FTG_D(FTG_ST14_03B0, st14__Stg_apply_scene_area_locks, (void), (), 0, 0, 0)
+FTG_D(FTG_ST14_03B0, st14__func_801003B0, (void), (), 0, 0, 0)
 FTG_D(FTG_ST15_0200, st15__func_80100200, (void), (), 0, 0, 0)
 FTG_D(FTG_ST16_0270, st16__func_80100270, (void), (), 0, 0, 0)
 FTG_D(FTG_ST17_0704, st17__func_80100704, (void), (), 0, 0, 0)
@@ -1957,7 +1957,7 @@ FTG_D(FTG_ST07_STEPBS, st07__Stg_step_byte_scripts, (StgRec * a, void *q), (a, q
 /* st13_func_80100CA0.c: the same shape, three routines of the st13 overlay (main's doubles above are shared through ft_st1a_wrap) */
 FTG_D(FTG_ST13_0DDC, st13__Stg_take_hit_knock_back, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST13_103C, st13__func_8010103C, (StgRec * a), (a), a, 0, 0)
-FTG_D(FTG_ST13_0FA4, st13__Stg_actor_queue_hit_test, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST13_0FA4, st13__func_80100FA4, (StgRec * a), (a), a, 0, 0)
 /* st1d Stg_interactive_object_talk's test (src/pc/functest/st1d_Stg_interactive_object_talk.c): the init routine it calls in state 0 */
 FTG_D(FTG_ST1D_309C, st1d__Stg_interactive_object_setup, (StgRec * a), (a), a, 0, 0)
 FTG_DR(FTG_ST1D_3B18, st1d__func_80113B18, (StgRec * a), (a), a, 0, 0)
@@ -2812,7 +2812,7 @@ FTG_D(FTG_ST1A_44C8, st1a__func_801144C8, (void *a, void *b), (a,b), a,b,0)
 
 FTG_D(FTG_ST1A_7820, st1a__func_80117820, (StgRec *a), (a), a,0,0)
 
-FTG_D(FTG_ST1A_7868, st1a__Stg_actor_start_charge, (StgRec *a), (a), a,0,0)
+FTG_D(FTG_ST1A_7868, st1a__func_80117868, (StgRec *a), (a), a,0,0)
 
 FTG_D(FTG_ST1A_77CC, st1a__func_801177CC, (StgRec *a), (a), a,0,0)
 
@@ -2920,7 +2920,7 @@ FTG_D(FTG_ST13_1BF8, st13__func_80101BF8, (StgRec *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST13_1C4C, st13__func_80101C4C, (StgRec *a), (a), a, 0, 0)
 
-FTG_D(FTG_ST13_1C94, st13__Stg_actor_start_charge, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST13_1C94, st13__func_80101C94, (StgRec *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST05_200DC, st05__func_801200DC, (u8 *a, s32 b), (a, b), a, b, 0)
 

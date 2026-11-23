@@ -96,7 +96,7 @@ void Stg_actor_run(ObjHdr *h);
 extern u32 D_8011E0D8[];
 void func_8010DED8(StgRec *arg0);
 void func_8010E248(StgRec *);
-void Stg_actor_hit_hop_land(StgRec *);
+void func_8010E2C8(StgRec *);
 void func_8010E208(StgRec *arg0);
 void func_8010E3B0(StgRec *arg0);
 void func_8010E460(StgRec *arg0);
@@ -124,7 +124,7 @@ extern u32 D_8011E2BC[];
 void func_80113A00(ObjHdr *h);
 void Stg_enemy_shot_release(StgRec *arg0);
 extern u32 D_8011E2D8[];
-void Stg_child_actor_run(ObjHdr *h);
+void func_801143B4(ObjHdr *h);
 void func_801149F0(StgRec *h);
 void func_80114A10(StgRec *arg0);
 extern u32 D_8011E304[];
@@ -332,7 +332,7 @@ void func_800319F4(u8 *arg0);
 extern u32 D_8011E9C8;
 extern u32 D_8011E9CC;
 /* key = func_8003AC24(0x50000). When key is 0: func_800319F4(rec). Otherwise n = the node at key & PSX_TAG_ADDR_MASK; f08++; D_8011E9C8 = n->sub[0]; D_8011E9CC = n->sub[1]; f1C = word 9 (offset 0x24) of the block at the PS1 address n->sub[0]; f20 = word 9 of the block at n->sub[1]. */
-void Stg_block_pair_cycle_init(StgRec *r) {
+void func_801170EC(StgRec *r) {
     StgNode *n;
     s32 key = func_8003AC24(0x50000);
     u32 b;
@@ -352,7 +352,7 @@ void Stg_block_pair_cycle_init(StgRec *r) {
 }
 
 /* Twice (i = 0, 1): the word at +0x1C, +0x20 of the record (p advances by 4) is the PS1 address of a block. a = block word 0 + 0x10001, b = block word 1 + 0x10001; when a > 0xC0C0FEBF, a = 0xC080FE80 and b = 0xC0BFFEBF. Block words 0..7 = a, b, a, b, a, b, a, b. */
-void Stg_block_pair_cycle_step(StgRec *r) {
+void func_80117180(StgRec *r) {
     u8 *p;
     s32 i;
     u32 a;
