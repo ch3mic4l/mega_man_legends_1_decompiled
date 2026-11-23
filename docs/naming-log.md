@@ -9508,3 +9508,8 @@ rows could not be edited: this table records each applied name, with the proposa
 | `st18 0x801005E8` | `St18_emit_type_0E_child_every_5_ticks` | func | m7-stgsingle22 r1 (docs/naming.md:7060) |
 | `st18 0x801019CC` | `St18_init_object_and_set_y_neg_190` | func | m7-stgsingle26 r1 (docs/naming.md:7310) |
 | `st18 0x801005D0` | `St18_begin_type_0E_emission` | func | m7-stgsingle22 r1 (docs/naming.md:7059) |
+| `st19 0x801103DC` | `St19_start_cd_scene` | func | m7-stgsingle17 r1 (docs/naming.md:6860) |
+| `st19 0x80111634` | `St19_step_phase_04_stage_request` | func | m7-stgsingle3 r1 (docs/naming.md:4684) |
+| `st19 0x80112BD8` | `St19_setup_actor_cue_table` | func | m7-stgsingle3 r1 (docs/naming.md:4693) |
+| `st19 0x80114DAC` | `St19_init_group_actor_script_cursors` | func | m7-stgsingle15 r1 (docs/naming.md:6675) |
+| `st19 0x80113548` | `St19_step_actor_clip_07_script_cues` | func | m7-stgsingle24 r1 (docs/naming.md:7173) |

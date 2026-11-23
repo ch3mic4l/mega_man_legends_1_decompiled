@@ -333,7 +333,7 @@ extern s32 D_8011856C[0x14]; /* a camera script */
 extern s32 D_801185BC[0x1F7]; /* a camera script */
 extern u32 D_80118D98[];
 extern u32 D_80118DA8[];
-void func_801103DC(StgRec *arg0);
+void St19_start_cd_scene(StgRec *arg0);
 void func_8001A008(u16, s32, s32);
 void func_8003697C(void);
 void func_80039820(void);
@@ -934,7 +934,7 @@ void St19_step_phase_03_linked_actor_cues(StgHdlRec *cue) {
  * 0x30. Case 0x55: func_80017C30(0xE). Then D_800BC7D4 is set as in func_801113C4 (<< 17). When
  * f10 > 0x50 and (rand() & 7) is 0: func_8001A008(0xA1, 0, 0). When f10 < 0x64: savedPos.z += 0x18
  * and savedFix.z = savedPos.z << 16. */
-void func_80111634(StgHdlRec *h) {
+void St19_step_phase_04_stage_request(StgHdlRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (((StgRec *)h)->f10) {
@@ -1837,7 +1837,7 @@ extern u8 D_8011909C[];
 /* Sets D_800BC7F0 = &D_801190D8 and h->fA4 = &D_801197C0. For i = 0..8 and then for i = 0..0xB:
  * calls func_80031618 and, when non-NULL, sets f00 = 1, f02 = 0x1B, f03 = 0 (first loop) or 1
  * (second loop), f0C = i. Then three func_8001EAE8 calls on D_8011909C with stride 0x14. */
-void func_80112BD8(StgHdlRec *h) {
+void St19_setup_actor_cue_table(StgHdlRec *h) {
     s32 i;
     StgRec *p;
     u8 *s;

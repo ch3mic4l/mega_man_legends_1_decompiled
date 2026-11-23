@@ -805,7 +805,7 @@ extern u32 D_80118DA8[];
  * D_80098A72 is 0, Cd_enqueue_4_id(0x20000019), f05 += 1. 3: when func_8001D878() is nonzero: func_8001F1DC(), D_800BC7F0 and fA4 set to the
  * addresses of D_801185BC and D_80118DA8, f05, f06, f07 cleared, state &= 3, f04 += 1. After the switch in every case: state |= 1 when
  * func_8001DE84() is nonzero, then func_8001EC0C() and func_8001F070(). */
-void func_801103DC(StgRec *r) {
+void St19_start_cd_scene(StgRec *r) {
     u8 *player = D_800B51B0;
 
     switch (r->f05) {
