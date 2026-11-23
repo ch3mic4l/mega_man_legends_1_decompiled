@@ -1000,19 +1000,18 @@ void func_8010BD50(StgRec *r) {
     }
 }
 
-/* State 3 of the kind-0x37 foe's patrol table D_8011E030: starts the look-aside turn (state 1, f385 = 0xA). Bit 0 of f1DA picks the side:
- * set gives f0E = 0 and animation 0xD, clear gives f0E = 1 and animation 0xE (func_800322A8). */
-void Stg_actor_patrol_look_start(StgRec *rec) {
-    rec->state = 1;
-    rec->f385 = 0xA;
-    if ((u16)rec->f1DA & 1) {
-        rec->f0E = 0;
-        rec->fAC = 0xD;
+/* state = 1, f385 = 0xA; with f1DA mask 1 set f0E = 0 and fAC = 0xD, else f0E = 1 and fAC = 0xE; func_800322A8 (record, fAC, 0). */
+void func_8010BDB4(StgRec *r) {
+    r->state = 1;
+    r->f385 = 0xA;
+    if ((u16)r->f1DA & 1) {
+        r->f0E = 0;
+        r->fAC = 0xD;
     } else {
-        rec->f0E = 1;
-        rec->fAC = 0xE;
+        r->f0E = 1;
+        r->fAC = 0xE;
     }
-    func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
+    func_800322A8((u8 *)r, (u8)r->fAC, 0);
 }
 
 /* f385 == 0: state = 1; otherwise f385 counts down. */
