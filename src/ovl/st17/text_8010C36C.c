@@ -87,11 +87,11 @@ void func_8010B0F4(StgRec *arg0);
 void func_8010BEF0(StgRec *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *, s32, s32);
-s32 func_80105A0C(StgRec *, s32, void *);
+s32 St17_alloc_kind_effect(StgRec *, s32, void *);
 extern u8 D_800C4C48[];
 extern SVECTOR D_8011BDC8[7];
 /* The scene record (D_800C4C48) as St17_init_stage_actor_and_link uses it (PS1-layout, partial): SceneRec's counter word f10 and, at +0xA0, the
- * address of the record func_80105A0C makes for this object. */
+ * address of the record St17_alloc_kind_effect makes for this object. */
 typedef struct {
     SceneRec head;
     u8 pad28[0x78];
@@ -101,7 +101,7 @@ PS1_LAYOUT(St17SceneLink, 0xA4);
 extern StgPos D_80122B08[7];
 
 /* Per-frame step of a stage object (ObjCall handler): saves pos/fix/rot to pos2/fix2/rot2 and runs state f08: 0 initialises it
- * and keeps the record func_80105A0C makes in the scene word fA0 (mask 0x20 set in its f06); 3 sets f58; 4 steps f58 by mask 0x08
+ * and keeps the record St17_alloc_kind_effect makes in the scene word fA0 (mask 0x20 set in its f06); 3 sets f58; 4 steps f58 by mask 0x08
  * of the scene counter f10 and, at f10 == 0x5A, sets the f44..f50 speeds; 5 integrates them into pos. Then the 7 points D_80122B08
  * get pos plus D_8011BDC8 rotated by rot. The object kind is not known, so the name stays. */
 void St17_init_stage_actor_and_link(ObjHdr *h) {
@@ -131,7 +131,7 @@ void St17_init_stage_actor_and_link(ObjHdr *h) {
         record->f0D = 0;
         func_800322A8((u8 *)record, 9, 0);
         record->f08 = record->f08 + 1;
-        scene->fA0 = func_80105A0C(record, 3, D_80122B08);
+        scene->fA0 = St17_alloc_kind_effect(record, 3, D_80122B08);
         linked = PS1_P(StgRec, scene->fA0);
         linked->f06 |= 0x20;
         break;
@@ -404,7 +404,7 @@ void St17_init_point_life_and_attachments(StgRec *actor, s32 *point_storage) {
         point->z = D_8011BE40[slot].z + actor->pos.z;
     }
     work->pts.f1E = model_entry->f09;
-    work->pts.effect_handle = func_80105A0C(actor, 0, &work->pts.pts[0]);
+    work->pts.effect_handle = St17_alloc_kind_effect(actor, 0, &work->pts.pts[0]);
     work->pts.row_handle = PS1_A(Stg_row_table_alloc(actor, 1, (u8 *)&work->pts.pts[3]));
     work->pts.f14 = 2;
     work->pts.f18 = 0;
@@ -908,7 +908,7 @@ typedef struct {
 } StgCounters;
 PS1_LAYOUT(StgCounters, 0x148);
 void St17_choose_effect_cycle_flags(StgRec *arg0, StgCounters *arg1);
-void func_8010EE0C(StgRec *arg0, StgRec *arg1, s32 arg2);
+void St17_spawn_kind_07_at_selected_point(StgRec *arg0, StgRec *arg1, s32 arg2);
 void func_8010EFC8(StgRec *arg0, StgRec *arg1, s32 arg2);
 
 extern s16 D_800BBCF8[];
@@ -958,7 +958,7 @@ void St17_step_timed_effect_bob(StgRec *actor, StgSubTail *sub) {
         St17_choose_effect_cycle_flags(actor, ramp);
     }
     if (effect_index != -1) {
-        func_8010EE0C(actor, (StgRec *)ramp, effect_index);
+        St17_spawn_kind_07_at_selected_point(actor, (StgRec *)ramp, effect_index);
     }
     if (ramp->f18 == 0xC0) {
         if (!(ramp->f140 & 4) && (ramp->f144 != 0)) {
@@ -1729,7 +1729,7 @@ void St17_choose_effect_cycle_flags(StgRec *actor, StgCounters *counters) {
  * y, z << 16. It allocates an entry with func_80031618 and, if non-NULL, sets kind = 1, f2 = 0x14,
  * byte +4 = 0, f3 = 0 and f1C, f1E, f20 = o pos x, y, z; then it calls func_8001A050(0x1A2,
  * &o->pos) and adds 1 to the word at source + 0x144 (these two run whenever o was allocated). */
-void func_8010EE0C(StgRec *obj, StgRec *source, s32 index) {
+void St17_spawn_kind_07_at_selected_point(StgRec *obj, StgRec *source, s32 index) {
     s32 idx;
     s32 t;
     StgRec *o;
@@ -1896,7 +1896,7 @@ void St17_step_state_and_transform_points(ObjHdr *h) {
 }
 
 /* Init state handler (table D_8011BED8): ORs f00 with 2, calls func_8002F9EC(obj, 0), sets the scale (f158 0x0C000C00, z 0xC00),
- * colour 0x4210 and clears f78, f0C, f44, f48; stores func_80105A0C(obj, 1, block + 2) in block[0] and func_80105A0C(obj, 1,
+ * colour 0x4210 and clears f78, f0C, f44, f48; stores St17_alloc_kind_effect(obj, 1, block + 2) in block[0] and St17_alloc_kind_effect(obj, 1,
  * block + 0x14) in block[1], calls func_800322A8(obj, 0, 0) and advances f08. The object kind is not known, so the name stays. */
 void func_8010F41C(StgRec *obj, s32 *block) {
     obj->f00 |= 2;
@@ -1908,8 +1908,8 @@ void func_8010F41C(StgRec *obj, s32 *block) {
     obj->f0C = 0;
     obj->f44 = 0;
     obj->f48 = 0;
-    block[0] = func_80105A0C(obj, 1, block + 2);
-    block[1] = func_80105A0C(obj, 1, block + 0x14);
+    block[0] = St17_alloc_kind_effect(obj, 1, block + 2);
+    block[1] = St17_alloc_kind_effect(obj, 1, block + 0x14);
     func_800322A8((u8 *)obj, 0, 0);
     obj->f08++;
 }
@@ -4037,7 +4037,7 @@ PS1_LAYOUT(Stg113C84Slot, 2);
  * t.pos.y + dy; fills the 12 two-byte entries at +0x28 with (rand() & 0x1F, (rand() & 7) + 0xC);
  * then, when f0B has the mask 0x01, calls func_8001A008(0xA4, 0, 0) if rand() & 1 is nonzero, else
  * (0xA5, 0, 0); when it lacks that mask, calls func_8001A008(0xA4, 0, 0) if (rand() & 0xF) is 0. */
-void func_80113C84(StgRec *rec) {
+void St17_activate_delayed_random_effect(StgRec *rec) {
     StgFx *fx = (StgFx *)rec;
     StgMove *t;
     Stg113C84Slot *slot;
