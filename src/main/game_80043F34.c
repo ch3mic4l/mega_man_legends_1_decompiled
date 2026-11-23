@@ -489,7 +489,7 @@ void StgFx_init_animated_sprite(u8 *rec) {
 
 /* The per-frame step of the stage effect StgFx_init_animated_sprite starts (184 bytes): elapsed byte +9 counts up and hold byte +0xB counts down; at zero byte +0xA counts up and, below 6, the next entry of the
  * defaults is loaded (StgFx_animated_sprite_frame_holds[n] to +0xB, the pair D_8008A234/35[2n] to +0x22/+0x23, StgFx_animated_sprite_radii[byte +9] to the halfword +0x24), else func_80031988 frees the record (the asm leaves a0 as it was: the record). */
-void func_80044BA0(u8 *rec) {
+void StgFx_step_animated_sprite(u8 *rec) {
     u32 frame_index;
     /* unused frame slot shared with the sibling functions func_80032538, Load_screen_end_step1, Load_screen_end_step (in this unit): the same 32 B frame, registers saved at sp+24, unused local area sp+16..23, sp+28..31 */
     SVECTOR pad; /* unused: the original's frame has these 8 bytes (0x20, not 0x18) */
@@ -714,7 +714,7 @@ void StgFx_init_scaled_sprite(StgFx *fx) {
 /* Age the scaled sprite and count down the current texture frame's hold.
  * On expiry, advance the frame and reload its texture coordinates and hold.
  * Scale the radius by the age table and free the record after frame 5. */
-void func_80045170(StgFx *fx) {
+void StgFx_step_scaled_sprite(StgFx *fx) {
     u32 step;
     /* unused frame slot shared with the sibling functions func_80032538, Load_screen_end_step1, Load_screen_end_step (in this unit): the same 32 B frame, registers saved at sp+24, unused local area sp+16..23, sp+28..31 */
     s32 pad[2]; /* never used; it makes the 8 bytes of frame the original has */

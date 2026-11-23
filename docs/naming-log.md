@@ -10206,3 +10206,9 @@ body's stores; `_ids` for several stores, `_entry_sound_id` for one entry, `_sou
 - `func_8001A110` -> `Sound_frame_step`: called once per frame by `Game_run_frame_loop`; steps the mixer
   (`Sound_mixer_step`), refreshes the four sequence status bytes and drains the sound command queue through
   `Sound_command_handlers`, the `Sound_` family of its file. The PC wrap and `tools/pc/configure_pc.py` follow the rename.
+
+### `game_80043F34.c`: the animated and scaled sprite steps
+
+- `func_80044BA0` -> `StgFx_step_animated_sprite` and `func_80045170` -> `StgFx_step_scaled_sprite`: the state-1 steps of
+  the kind-0x82 and kind-0x84 sprite effects, the m7-mainname2 r1 proposals. They were held for table reads past one-byte
+  labels; the declarations now in the file are row views, and a probe rename showed extentlint and devicelint clean for both.
