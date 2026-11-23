@@ -12,7 +12,7 @@ back to `INCLUDE_ASM`; each now matches as plain C. No FUNCTIONAL conversion was
 | `main:Actor_action_step_ledge` | 864 B | `c93ccdf0` | the `do { } while (0)` around the pad test (9 differing lines without it) |
 | `main:func_80046438`, `func_800465C8` | 400 / 388 B | `d95c0d97` | the same wrapper around the tail of the falling-height step (12 / 13 lines without it) |
 | `st19:Stg_entry_setup` | 436 B | `5fca609f` | an empty `do { } while (0)` after case 0's `break;` (15 lines, 440 B without it) |
-| `st07:func_8010036C` | 556 B | `d7cab9c9` | the wrapper around the halfword copy in the title records' copy loop (20 lines without it) |
+| `st07:Title_step_intro_load` | 556 B | `d7cab9c9` | the wrapper around the halfword copy in the title records' copy loop (20 lines without it) |
 
 What each wrapper was imitating, and the plain form that does it (the farm permuter had only ever offered the wrapper itself; the plain forms below came from reading what the target keeps in order):
 
@@ -31,7 +31,7 @@ What each wrapper was imitating, and the plain form that does it (the farm permu
   the end of case 3's code, with the dispatch's `default` jump landing on it (the delay slot of that jump holds a copy of the `sb`). That is
   `case 3: func_8001DA8C(0x31D); /* falls through */ default: pl->f44E = 0; break;` in one piece. Written as two stores (what the earlier form did) the
   use of `pl` after the call came out as a `lui at` constant address and the pointer in `a0` instead of `s0` (not traced further).
-- **`st07:func_8010036C`: the title records are one array, addressed with offsets.** `D_800BBA90[i]`, `*(u16 *)&D_800BBA90[i + 0x20]`,
+- **`st07:Title_step_intro_load`: the title records are one array, addressed with offsets.** `D_800BBA90[i]`, `*(u16 *)&D_800BBA90[i + 0x20]`,
   `*(u16 *)&D_800BBA90[i + 0x22]` with the source row `D_80106124[j]`, `[j + 4]`, `[j + 6]`: with it the asm's strict load/store interleave comes out, while the scalar
   `*(&D_800BBA90 + i)` forms let cc1 hoist the halfword loads (cause not traced; presumably the scheduler's memory-dependence test treats the array references differently). The three separate scalars `D_800BBA90`, `D_800BBAB0`, `D_800BBAB2` of the old form were really one record array.
   `D_800BBA90` is now declared `u8 D_800BBA90[]` in the unit (its other uses became `D_800BBA90[0]`, and `rec0 = D_800BBA90`).
@@ -48,7 +48,7 @@ The twelve walks sweep80 logged as stopped, at the new tip:
 |---|---|---|---|
 | 19 | 10 | `main:Actor_action_step_ledge` | 60,000 frames reached |
 | 29 | 6, 10 | `main:Actor_action_step_ledge` | 60,000 frames reached |
-| 29 | 5, 11, 12 | `st07:func_8010036C` | 60,000 frames reached |
+| 29 | 5, 11, 12 | `st07:Title_step_intro_load` | 60,000 frames reached |
 | 29 | 7, 8 | `main:func_80046438` | 60,000 frames reached |
 | 25 | 9, 10, 11, 12 | `st19:Stg_entry_setup` | 60,000 frames reached |
 

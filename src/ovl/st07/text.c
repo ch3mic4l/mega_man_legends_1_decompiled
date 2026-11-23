@@ -167,7 +167,7 @@ void Cd_enqueue_4_id(u32);
  * D_800C0C2A turning on bit 0 of +0xA. */
 /* Proposed Title_step_intro_load. Initializes title records and scripts, loads CD request 0x20000005, then advances after 30 callback
  * frames. */
-void func_8010036C(TitleCtl *c) {
+void Title_step_intro_load(TitleCtl *c) {
     s32 i;
     s32 j;
 
@@ -228,7 +228,7 @@ extern s16 D_80098A72;
 /* The title's third controller step, on the sub-state at +5: 0 runs the callback record's per-frame code until D_80098A72 is 0, then
  * clears bit 7 of +0xA and goes to sub-state 1; 1 with no callback (+8 is 0xFF) plays sound 0x14, goes to state 2 and sets bit 7, else
  * runs the per-frame code and, once bit 0 (and not bit 7) of +0xA is set, plays sound 0xA and goes to state 2. Every frame ends as
- * func_8010036C's does. */
+ * Title_step_intro_load's does. */
 /* Proposed Title_wait_intro_confirm. Runs the title callback while waiting for fade completion and confirmation, then selects state 2. */
 void func_80100598(TitleCtl *c) {
     switch (c->sub) {
@@ -304,7 +304,7 @@ void Title_handoff_game_task(TitleCtl *title) {
 /* byte 0 of title records 2, 4, 5 and 6 (0x38-byte stride from D_800BBA90) */
 extern s8 D_800BBB00[], D_800BBB70[], D_800BBBA8[], D_800BBBE0[];
 
-/* The frame counter D_80108C0C (cleared by func_8010036C's state 0): on frame 0xDE it clears the first byte of four of the title
+/* The frame counter D_80108C0C (cleared by Title_step_intro_load's state 0): on frame 0xDE it clears the first byte of four of the title
  * records. */
 /* Clears title records 2, 4, 5 and 6 at frame 0xDE and advances D_80108C0C. */
 void Title_step_record_hide(StgHdlRec *c) {
@@ -649,7 +649,7 @@ StgFx *Stg_spawn_effect_0D(s16 *);
    f10 == 0x1E: f0C = 0 on the f28 record. f10 == 0x5A: f09 = 4, state = 0 on the f40 record. */
 /* Proposed Title_step_scene_6_effects. Initializes scene-6 linked actor modes and five effects, then changes linked actor controls at frames
  * 0x1E and 0x5A. */
-void func_80100F8C(StgHdlRec *h) {
+void Title_step_scene_6_effects(StgHdlRec *h) {
     s16 sp[3];
     StgRec *a;
     StgRec *b;
@@ -1014,7 +1014,7 @@ void func_80101810(StgHdlRec *h) {
 }
 
 /* When f10 == 0: func_80101678(6); f00 |= 0x02 on the records at f28, f2C, f30, f34, +0x38, +0x3C, f40 and +0x44; f28: f09 = 6, state = 0, f0C = 1;
-   f2C: f09 = 2, state = 0, f0C = 1. Then the same five Stg_spawn_effect_0D triples as func_80100F8C. */
+   f2C: f09 = 2, state = 0, f0C = 1. Then the same five Stg_spawn_effect_0D triples as Title_step_scene_6_effects. */
 /* At counter zero enables eight linked records, starts actor modes 6 and 2 and spawns five effects. */
 void Title_start_scene_6_actors(StgHdlRec *h) {
     s16 spawn_pos[3];
@@ -1169,7 +1169,7 @@ void Title_start_fx_mode_10(StgHdlRec *h) {
    f2C record f0C = 1, f09 = 7, state = 0. f10 == 0x78: f2C f0C = 0; f34 record f110 = 9, f09 = 7, state = 0. f10 == 0x7B: +0x38 and +0x3C records f110 = 9, f09 = 7, state = 0.
    f10 == 0x81: same on the f40 record. f10 == 0x83: same on the +0x44 record. */
 /* Proposed Title_step_actor_mode_7_group. Starts linked actor controls and headings, then switches group members to mode 7 at timed frame cues. */
-void func_80101C30(StgHdlRec *h) {
+void Title_step_actor_mode_7_group(StgHdlRec *h) {
     StgRec *c1;
     StgRec *c2;
 
@@ -1318,14 +1318,14 @@ void Title_step_scene_54_exit(TitleCtl *c) {
 }
 
 extern u32 D_8010663C[];
-void func_8010212C(StgRec *);
+void Stg_init_scene_actor(StgRec *);
 
 /* Main's first object loop reaches this actor handler through D_801052DC[4].
  * Initialize on the first call, save position, fixed-point position and rotation,
  * then dispatch the state selected by f0C. */
 void Stg_dispatch_scene_actor(ObjHdr *header) {
     if (((StgRec *)header)->f08 == 0) {
-        func_8010212C((StgRec *)header);
+        Stg_init_scene_actor((StgRec *)header);
         ((StgRec *)header)->f08 = ((StgRec *)header)->f08 + 1;
     }
     ((StgMove *)header)->pos2 = ((StgMove *)header)->pos;
@@ -1342,7 +1342,7 @@ s32 func_80048E6C(u8 *);
  * and keeps it as a 16.16 value at +0x20. */
 /* Proposed Stg_init_scene_actor. Initializes actor scale, colour and ground-relative position before
  * Stg_dispatch_scene_actor dispatches it. */
-void func_8010212C(StgRec *a) {
+void Stg_init_scene_actor(StgRec *a) {
     s32 h;
     s32 y;
 
@@ -2110,7 +2110,7 @@ void Stg_reset_byte_scripts(StgRec *, StgSeq *, s32);
 void Stg_step_byte_scripts(StgRec *, StgSeq *);
 
 /* An actor slot's handler (ObjCall: D_80105584[11][10], by kind 11 / sub 10, the table at scratchpad 0x5C of main's second object loop):
- * on the first call (byte +8 == 0) the set-up of func_8010212C (flag bit 1, animation 0, size words 0x200, colour 0x4210, the height
+ * on the first call (byte +8 == 0) the set-up of Stg_init_scene_actor (flag bit 1, animation 0, size words 0x200, colour 0x4210, the height
  * func_80048E6C finds into pos.y and fix.y), then func_800322A8 with 0 and 0 and Stg_reset_byte_scripts with the sub-record at +0x4E0 and 0, and
  * counts it. Afterwards it copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot) and, while D_800C4C50 is 4, calls Stg_reset_byte_scripts:
  * at D_800C4C51 == 1 with 2 when D_800C4C58 is 10 and with 0 at 0x5A; at D_800C4C51 == 2 with 2 at 1 and with 1 at 0x32; then it runs
