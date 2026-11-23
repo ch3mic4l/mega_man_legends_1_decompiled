@@ -137,5 +137,4 @@ Stg_actor_take_hit = 0x801074C4; // type:func
 Stg_actor_turn_to_player = 0x80105CC8; // type:func
 Stg_actor_frame_update = 0x80105580; // type:func
 Stg_actor_mode_update = 0x80105914; // type:func
-Stg_actor_hop_airborne = 0x8010A464; // type:func
 Stg_actor_hop_end = 0x8010A500; // type:func

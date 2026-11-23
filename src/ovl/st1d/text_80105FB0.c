@@ -2117,10 +2117,8 @@ void func_8010A41C(StgRec *rec) {
     }
 }
 
-/* State 1 of the foe's hop mode (table D_80114D30): moves by f44 forward and f46 vertically (func_8002FEA4), then adds the gravity f4E to f46;
- * from the top of the arc (f46 >= 0, no longer rising: negative Y is up) it turns toward the player by up to 0x10 when f1DC is 2 and
- * clears fCA bit 6. */
-void Stg_actor_hop_airborne(StgRec *rec) {
+/* func_8002FEA4(rec, f44, f46, 0), then f46 += f4E. Once f46 is >= 0: if f1DC is 2, f56 = (f56 + func_80031BEC(pos, D_800B51C4, f56, 0x10)) & 0xFFF; clears mask 0x40 of fCA. */
+void func_8010A464(StgRec *rec) {
     s16 vertical_velocity;
 
     func_8002FEA4((u8 *)rec, rec->f44, rec->f46, 0); /* NEEDED (formlint): reread rec->f46 x2 cached in a new local of the field's own type: 27 differing lines, size 156 -> 164 B. */
