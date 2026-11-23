@@ -1,9 +1,9 @@
-# m7-soltest1 r1: st13 func_80102280
+# m7-soltest1 r1: st13 Stg_throwable_fly
 
 Result: MATCHING, 628 / 628 bytes, 0 differing lines, score 0. The retry
 replaces the early yaw address with scalar loads before rsin and rcos. It
 also makes the collision-result left shift unsigned. The existing independent
-`st13_func_80102280` fixture and its registration are retained.
+`st13_Stg_throwable_fly` fixture and its registration are retained.
 
 ## Original-frame evidence and applicable rulings
 

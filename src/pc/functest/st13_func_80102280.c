@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-void st13__func_80102280(StgRec *);
+void st13__Stg_throwable_fly(StgRec *);
 #define REC 0x1a0000u
 #define CHILD 0x1b0000u
 #define SIZE 0x358u
@@ -100,7 +100,7 @@ void functest_st13_func_80102280(void){
             h(model,0x90,rh(model,0x14));h(model,0x92,rh(model,0x16)-16);h(model,0x94,rh(model,0x18));model[0x76]=0;
         }
         memcpy(ps1ram+REC,initial,SIZE);memcpy(ps1ram+CHILD,initial_child,SIZE);
-        st13__func_80102280((StgRec *)(ps1ram+REC));
+        st13__Stg_throwable_fly((StgRec *)(ps1ram+REC));
         FT_CHECK(cursor==count);FT_CHECK(!memcmp(ps1ram+REC,model,SIZE));FT_CHECK(!memcmp(ps1ram+CHILD,child,SIZE));
     }
     ft_hook_debris=od;ft_gen_hook=og;ft_hook_st13_hit=oh;ft_hook_pool=op;memcpy(ps1ram,saved,PS1_RAM_SIZE);free(saved);

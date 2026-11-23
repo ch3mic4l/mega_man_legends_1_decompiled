@@ -10,7 +10,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st09__func_80112E7C(StgRec *);
+void st09__Stg_throwable_fly(StgRec *);
 /* Six four-byte rows each: [C81C,C834) and [C834,C84C). */
 extern u16 D_8011E278[],D_8011E290[];
 extern s16 D_800B5206[];
@@ -81,7 +81,7 @@ static void exercise(u32 contact,u8 state,u8 flags,u16 life,unsigned allocated,u
         if(model[R+0xC]>=0x96){model[R+8]=3;model[R+0xD]=0;}else model[R+0xC]++;
         half(0x90,gethalf(0x14));half(0x92,(u16)(gethalf(0x16)-0x10));half(0x94,gethalf(0x18));model[R+0x76]=0;
     }
-    st09__func_80112E7C((StgRec *)(ps1ram+BASE+R));
+    st09__Stg_throwable_fly((StgRec *)(ps1ram+BASE+R));
     FT_CHECK(seen==count && memcmp(ps1ram+BASE,model,SIZE)==0);
 }
 void functest_st09_func_80112E7C(void){
