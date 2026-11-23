@@ -2822,12 +2822,12 @@ void MainGate_init_two_cursor_scene_actor(StgRec *actor, void *unused_scene, voi
     actor->f0B = 0;
 }
 
-void MainGate_spawn_kind_5_effect_at_offset(StgRec *arg0);
+void func_80111D88(StgRec *arg0);
 
 /* Steps on f09 (0..6), driven by f09 and f10 of scene. Each step calls func_80111C18(obj, cursors,
  * n) with an n chosen from f10 and sometimes sets fAC (1, 2 or 3) with the halfword at cursors + 2
  * cleared. A matching f10 can advance f09. Steps 3 and 4 set fAD = 0xFF, step 5 at f10 0x121
- * also calls func_80111BF0 with 2, and step 6 calls MainGate_spawn_kind_5_effect_at_offset and increments f0C (f10 of 40
+ * also calls func_80111BF0 with 2, and step 6 calls func_80111D88 and increments f0C (f10 of 40
  * also clears mask 0x02 of f00 and the byte at cursors + 0x12, 45 also increments f09). */
 /* Advance the actor's animation and reset its cursor at the scene's phase and tick cues.
  * In the final step, spawn effects at successive offsets and hide the actor on the scheduled frame.
@@ -2963,25 +2963,25 @@ void func_80111658(StgRec *obj, void *scene, void *cursors) {
             switch (((StgRec *)scene)->f10) {
             /* identical bodies kept apart: one shared case label gives the jump table one entry for all three */
             case 25:
-                MainGate_spawn_kind_5_effect_at_offset(obj);
+                func_80111D88(obj);
                 obj->f0C += 1;
                 break;
             case 30:
-                MainGate_spawn_kind_5_effect_at_offset(obj);
+                func_80111D88(obj);
                 obj->f0C += 1;
                 break;
             case 35:
-                MainGate_spawn_kind_5_effect_at_offset(obj);
+                func_80111D88(obj);
                 obj->f0C += 1;
                 break;
             case 40:
                 obj->f00 &= 0xFD;
                 *((u8 *)cursors + 0x12) = 0; /* PS1-layout */
-                MainGate_spawn_kind_5_effect_at_offset(obj);
+                func_80111D88(obj);
                 obj->f0C += 1;
                 break;
             case 45:
-                MainGate_spawn_kind_5_effect_at_offset(obj);
+                func_80111D88(obj);
                 obj->f0C += 1;
                 obj->f09 += 1;
                 break;
@@ -3066,7 +3066,7 @@ void func_80111C40(StgRec *obj, u8 *cursors) {
 /* Takes a record from func_80031618 and, if one is returned, sets kind 5, f2 0x80, f3 0x41, f0D
  * 3 and f38 x, y, z to the pos plus the D_80132130, D_80132132 and D_80132134 entries indexed
  * f0C * 4. */
-void MainGate_spawn_kind_5_effect_at_offset(StgRec *rec) {
+void func_80111D88(StgRec *rec) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
