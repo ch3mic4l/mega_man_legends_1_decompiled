@@ -9037,8 +9037,8 @@ entries. The lane report records the proposal and claim holds and the shared fam
   rename was reverted.
 ## m7-stgsingle24 r1
 
-No renames: 28 proposal rows only (7,236 linked bytes of MATCHING single-overlay functions: st17 9 (2,728 B), st19 8
-(1,436 B), st1a 5 (1,128 B), st14 2 (604 B), st10 1 (552 B), st13 1 (424 B), st1d 2 (364 B)), in `docs/naming.md`
+No renames: 53 proposal rows only (10,300 linked bytes of MATCHING single-overlay functions: st17 19 (4,080 B), st19 18
+(2,532 B), st1a 7 (1,344 B), st1d 4 (652 B), st14 2 (604 B), st10 1 (552 B), st13 1 (424 B), st1b 1 (112 B)), in `docs/naming.md`
 `### m7-stgsingle24 r1`. Ruling 21 (user 2026-11-22) lets a pass rename only in files no other lane has ever claimed. At BASE
 d19aff71c2 every one of the 83 C files in `src/ovl/st10`..`st1f` has such a row by namepreflight's matcher. Rows whose
 scope names the whole `src/ovl/` directory alone cover them all (lane "3" m7-card-t9l..t9x, t9zd, t9ze, t9zg and t9zz3/4;
@@ -9051,3 +9051,9 @@ yet: "attack" or "close" would be a guess, and fA7 == -1 as the animation end is
 says "descend", which rests on `pos.y += 8` (positive Y is down). st19 `func_80113930` says `slide_z` (Z only), and the
 st1a quad rows name a yaw and a Y scale, which carry no direction. Devicelint: only st10 `func_80100C10` has findings (2
 inherited D16 cast-wide-store), which would also hold a later rename.
+Families found on reading (dupes.py had not grouped them; not proposed here, left for lane6 / lane3): st1a `func_801006F8` and
+st1b `func_801007A8` are the `Stg_install_object_tables` body of st16, st18, st1c and st1e (st1d `func_80100288` too); st10
+`func_801002EC`, st11 `func_801000B4`, st12 `func_801001D4` and st13 `func_801002E8` are one 104 B body (that table install
+without the `D_800B5320` clear), identical apart from the six addresses. Held: st1d `func_8010E0F0` (100 B; probably the
+`_alt` twin of `func_801094D4`, unchecked). Near-copies that differ only in constants stay singles (st19 group 09 clips
+07/08/09, st17 cues 03/07/09, st1d areas 0/1).
