@@ -9649,3 +9649,18 @@ lane's claim row, so the pass changes no code. Twenty-one families (44 functions
 
 Left: the st19 copies of the st14 phase update (two copies in one overlay need two names); the same-overlay pairs (st06, st05,
 st00, st04, st15, st19, st1b); the `UNKNOWN` pieces `tools/families.py` lists (no source function names them); the stgpair6/7 rows.
+
+## m7-mainname13 r1
+
+Main naming pass under ruling 23 (user 2026-11-22: only a live claim of another lane blocks a rename). Each name applies an
+earlier pass's proposal whose evidence was rechecked against the linked ELF at this pass's BASE.
+
+### `game_80043F34.c`: the shot effect's sprite states and two empty effect states
+
+- `func_8004559C` -> `StgFx_begin_shot_sprite`, `func_80045608` -> `StgFx_advance_shot_sprite`, `func_80045650` ->
+  `StgFx_finish_shot_sprite` (m7-mainname11 r1 proposals). `StgFx_shot_effect_handlers` (0x8008A290) holds them at words
+  0x8008A2A4, 0x8008A2A8 and 0x8008A2AC, states 5, 6 and 7. Each loads the texture origin of row (state - 5) into +0x22/+0x23;
+  state 5 plays sound 0x121 at +0x1C, state 7 selects state 4 (`StgFx_free_shot_effect`).
+- `func_8004492C` -> `StgFx_idle_effect_substate_1`, `func_80044934` -> `StgFx_idle_effect_substate_2` (m7-mainname4 r1
+  proposals). Words 0x8008A218 and 0x8008A21C of `D_8008A214`, the per-state table the stage effect step calls by byte +9,
+  hold them; both bodies are empty. Comments now say so.

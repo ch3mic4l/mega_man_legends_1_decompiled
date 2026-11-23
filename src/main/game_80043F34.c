@@ -377,12 +377,13 @@ void Stage_fade_step(u8 *rec) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", Stage_fade_step);
 #endif
 
-/* Does nothing. */
-void func_8004492C(void) {
+/* Row 1 of D_8008A214, the stage effect record's per-state handlers (index +9): an empty state.
+ * The dispatcher passes the record through ObjFn; nothing is read. */
+void StgFx_idle_effect_substate_1(void) {
 }
 
-/* Does nothing. */
-void func_80044934(void) {
+/* Row 2 of D_8008A214, the same handler table: an empty state like row 1. */
+void StgFx_idle_effect_substate_2(void) {
 }
 
 void func_80031988(u8 *rec);
@@ -736,7 +737,7 @@ void func_80045170(StgFx *fx) {
 extern u32 StgFx_shot_effect_handlers[]; /* per f08 of the record: PS1 code address of its handler */
 
 /* Dispatcher for the shot effect (kind 0x85, set by Stg_shot_fx_spawn): calls StgFx_shot_effect_handlers[state] (byte 8 of `rec`). Eight entries: StgFx_init_shot_effect, StgFx_prepare_shot_effect, StgFx_launch_shot_effect,
- * StgFx_move_shot_effect, StgFx_free_shot_effect (frees the record), func_8004559C, func_80045608, func_80045650. */
+ * StgFx_move_shot_effect, StgFx_free_shot_effect (frees the record), StgFx_begin_shot_sprite, StgFx_advance_shot_sprite, StgFx_finish_shot_sprite. */
 void StgFx_dispatch_shot_effect(ObjHdr *slot) {
     u8 *rec = (u8 *)slot;
 
@@ -891,7 +892,7 @@ void StgFx_free_shot_effect(u8 *rec) {
 
 /* State 5 begins the alternate shot sprite sequence selected by row 1 of D_80097DF0.
  * Loads the first texture origin, enters state 6 and plays sound 0x121 at the effect position. */
-void func_8004559C(u8 *record) {
+void StgFx_begin_shot_sprite(u8 *record) {
     StgFxMv *effect = (StgFxMv *)record;
 
     /* Codegen in states 5–7: using * 4 shortens each function by 8 B. The shift keeps the subtract as a separate addiu. */
@@ -903,7 +904,7 @@ void func_8004559C(u8 *record) {
 }
 
 /* State 6 loads the middle texture origin and advances to state 7. */
-void func_80045608(u8 *record) {
+void StgFx_advance_shot_sprite(u8 *record) {
     StgFxMv *effect = (StgFxMv *)record;
 
     /* NEEDED: caching effect->state for both origin loads changes 11 lines (72 -> 68 B). */
@@ -913,7 +914,7 @@ void func_80045608(u8 *record) {
 }
 
 /* State 7 loads the final texture origin and enters state 4 to release the effect. */
-void func_80045650(u8 *record) {
+void StgFx_finish_shot_sprite(u8 *record) {
     StgFxMv *effect = (StgFxMv *)record;
 
     /* NEEDED: caching effect->state for both origin loads changes 5 lines (76 -> 64 B). */

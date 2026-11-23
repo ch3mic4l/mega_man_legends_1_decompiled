@@ -896,9 +896,9 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zg/` (not committed
 
 It reads the 12-byte rows of `D_80097DF0` (`StgFxDef`: the words for `+0x14` and `+0x18`, the bytes for `+0x22`, `+0x23`, `+0x24` and the next state `+8`).
 
-**Left / the next stops.** `main:StgFx_prepare_shot_effect` (200 B), then `StgFx_launch_shot_effect`, `StgFx_move_shot_effect`, `func_8004559C`, `func_80045608`, `func_80045650` (the other entries of `StgFx_shot_effect_handlers`; `StgFx_free_shot_effect` is C), all lane 2's file; the poke recipe above reaches them. Enhance Weapon and the text scripts of the price commands: nothing new (T9zf).
+**Left / the next stops.** `main:StgFx_prepare_shot_effect` (200 B), then `StgFx_launch_shot_effect`, `StgFx_move_shot_effect`, `StgFx_begin_shot_sprite`, `StgFx_advance_shot_sprite`, `StgFx_finish_shot_sprite` (the other entries of `StgFx_shot_effect_handlers`; `StgFx_free_shot_effect` is C), all lane 2's file; the poke recipe above reaches them. Enhance Weapon and the text scripts of the price commands: nothing new (T9zf).
 
-### T9zh: the other states of the shot's effect record, and the absrefs list (m7-card-t9zh: `main:StgFx_prepare_shot_effect`, `StgFx_launch_shot_effect`, `StgFx_move_shot_effect`, `func_8004559C`, `func_80045608`, `func_80045650`; six of the six allowed)
+### T9zh: the other states of the shot's effect record, and the absrefs list (m7-card-t9zh: `main:StgFx_prepare_shot_effect`, `StgFx_launch_shot_effect`, `StgFx_move_shot_effect`, `StgFx_begin_shot_sprite`, `StgFx_advance_shot_sprite`, `StgFx_finish_shot_sprite`; six of the six allowed)
 
 Evidence tags as in T9p. Scripts and logs are under `build/t9zg/` (not committed): `leave.sh`, `pk5_6.sh` (the T9zf poke), `pkc.gdb` (call counts on the entries) and `pkd.gdb` (the same with +3 poked to 1 at state 0).
 
@@ -909,11 +909,11 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zg/` (not committed
 | 1 | `main:StgFx_prepare_shot_effect` | 200 B | MATCHING (first try) | none needed | `StgFx_shot_effect_handlers[1]` (`ObjFn`) | kept |
 | 2 | `main:StgFx_launch_shot_effect` | 140 B | MATCHING (first try) | none needed | `StgFx_shot_effect_handlers[2]` | kept |
 | 3 | `main:StgFx_move_shot_effect` | 240 B | MATCHING (after the permuter, 79,611 iterations: the colour word's middle term in its own `int` temp) | none needed | `StgFx_shot_effect_handlers[3]` | kept |
-| 4 | `main:func_8004559C` | 108 B | MATCHING (`<< 2` spelled out so the `- 5` stays an `addiu`; the `+0x23` store before the state increment) | none needed | `StgFx_shot_effect_handlers[5]` | kept |
-| 5 | `main:func_80045608` | 72 B | MATCHING (same) | none needed | `StgFx_shot_effect_handlers[6]` | kept |
-| 6 | `main:func_80045650` | 76 B | MATCHING (same) | none needed | `StgFx_shot_effect_handlers[7]` | kept |
+| 4 | `main:StgFx_begin_shot_sprite` | 108 B | MATCHING (`<< 2` spelled out so the `- 5` stays an `addiu`; the `+0x23` store before the state increment) | none needed | `StgFx_shot_effect_handlers[5]` | kept |
+| 5 | `main:StgFx_advance_shot_sprite` | 72 B | MATCHING (same) | none needed | `StgFx_shot_effect_handlers[6]` | kept |
+| 6 | `main:StgFx_finish_shot_sprite` | 76 B | MATCHING (same) | none needed | `StgFx_shot_effect_handlers[7]` | kept |
 
-**Measurements [M]** (gdb breakpoint counts, Leave recipe, poke `f09` = 6 on the mode-5 object at call 300, 60,000 frames): the record's state 0 sees `+3` = 0x10, so row 0 of `D_80097DF0` is used and the next state is 1; counts at the stop: `func_80045274` 1, `StgFx_prepare_shot_effect` 1, `StgFx_launch_shot_effect` 1, `StgFx_move_shot_effect` 16 (entries counted; why the 16th was the last, the counter or the probe, was not recorded), `StgFx_free_shot_effect` 1, **`func_8004559C`, `func_80045608`, `func_80045650` 0**. **These three were converted before this count was made** (the brief's rule is measure first): row 1 of the defaults table has next state 5 [A, read from the main image], so the three are the states of a record whose `+3` is 1 at state 0, and a second poke (`+3` := 1 at state 0, `pkd.gdb`) calls each once and ends in `StgFx_free_shot_effect` [M]. No ordinary run has been seen to create such a record.
+**Measurements [M]** (gdb breakpoint counts, Leave recipe, poke `f09` = 6 on the mode-5 object at call 300, 60,000 frames): the record's state 0 sees `+3` = 0x10, so row 0 of `D_80097DF0` is used and the next state is 1; counts at the stop: `func_80045274` 1, `StgFx_prepare_shot_effect` 1, `StgFx_launch_shot_effect` 1, `StgFx_move_shot_effect` 16 (entries counted; why the 16th was the last, the counter or the probe, was not recorded), `StgFx_free_shot_effect` 1, **`StgFx_begin_shot_sprite`, `StgFx_advance_shot_sprite`, `StgFx_finish_shot_sprite` 0**. **These three were converted before this count was made** (the brief's rule is measure first): row 1 of the defaults table has next state 5 [A, read from the main image], so the three are the states of a record whose `+3` is 1 at state 0, and a second poke (`+3` := 1 at state 0, `pkd.gdb`) calls each once and ends in `StgFx_free_shot_effect` [M]. No ordinary run has been seen to create such a record.
 
 **Next stop [M].** Both pokes now stop at `main:func_80031DCC` (148 B, asm; several overlays call it with a position at `+0x1C` of their own record, e.g. `st1a:text_8010C530.c:945`, `st09:text_801059D4.c:1129`; which caller the run reached was not read), outside the six. Then whatever it calls.
 
