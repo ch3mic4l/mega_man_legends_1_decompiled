@@ -141,6 +141,7 @@ static void ram_script(const Case *c, int idx) {
     u8 *b = ps1ram + c->blk;
     u16 v = c->swv[idx];
 
+    /* PS1-layout: the chase record's position halfwords +0..+5, state +7, timer +0xE and height step +0xF */
     switch (c->swt[idx]) {
     case 1: case 2: case 3: memcpy(b + 2 * (c->swt[idx] - 1), &v, 2); break;
     case 4: b[7] = (u8)v; break;
