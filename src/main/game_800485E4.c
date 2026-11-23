@@ -2749,6 +2749,8 @@ s32 func_8004F150(s16 *box) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004F150);
 #endif
 
+s32 Map_wall_probe_side_x(s16 *arg0);
+s32 Map_wall_probe_side_z(s16 *arg0);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm and by pc_functest (Map_edge_move.c). Listed big stop (1,136 B), user decision 2026-10-06. m7-lane6big6 brought it from
  * 219 differing lines to 92; m7-mainuntried3 to 57 lines, 1,156 of 1,136 bytes, score 933 (tools/diff.py --nonmatching): the cases in the asm's order (z, x, then the y move
@@ -2759,8 +2761,6 @@ s32 Map_edge_move_nearer(s16 *pos, s16 *pos2, s32 flags);
 s32 Map_wall_probe_step_x(s16 *arg0);
 s32 Map_wall_probe_step_z(s16 *arg0);
 s32 Map_wall_probe_step_y(s16 *arg0);
-s32 Map_wall_probe_side_x(s16 *arg0);
-s32 Map_wall_probe_side_z(s16 *arg0);
 s32 Map_wall_has_y_move(s16 *move);
 void func_80050B74(s16 *arg0);
 void func_80050BB4(s16 *arg0);
@@ -2859,11 +2859,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_edge_move);
 #endif
 
 /* MATCHING since m7-lane6big16 (pc_functest Map_wall_resolve_yz.c still checks it against the asm's model). A callee of Map_edge_move; the z-axis twin of Map_wall_resolve_xy. */
-s32 Map_wall_probe_side_z(s16 *arg0);
 s32 Map_wall_probe_side_y(s16 *arg0);
 void func_80050BB4(s16 *arg0);
 s32 func_80050BF4(s16 *arg0);
-s32 Map_wall_probe_side_x(s16 *arg0);
 void func_80050B74(s16 *arg0);
 
 /* Resolves the y or z push selected by the wall probes during Map_edge_move and Bdc8's movement step.
