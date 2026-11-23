@@ -2107,9 +2107,8 @@ void Stg_actor_hop_step(StgRec *rec) {
     }
 }
 
-/* State 0 of the kind-0x37 foe's hop mode (mode 5, table D_80114D30): on the animation event fA6 == 1 it jumps: f46 = -0x200 (upward: negative
- * Y is up), state 1, f74 = 1, sound 0x15F at the position. */
-void Stg_actor_hop_start(StgRec *rec) {
+/* When fA6 is 1: f46 = -0x200, state = 1, f74 = 1 and func_8001A050(0x15F, pos). */
+void func_8010A41C(StgRec *rec) {
     if (rec->fA6 == 1) {
         rec->f46 = -0x200;
         rec->state = 1;
