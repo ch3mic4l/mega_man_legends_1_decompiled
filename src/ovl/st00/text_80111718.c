@@ -1323,7 +1323,7 @@ void func_80113054(StgRec *rec) {
 }
 
 /* The word holding f44 and f46 = f38.y << 16, state++. */
-void func_8011308C(StgRec *rec) {
+void St00_init_jitter_base_from_y(StgRec *rec) {
     *(s32 *)&rec->f44 = rec->f38.y << 16; /* PS1-layout: f44 = 0 and f46 = y as one word */
     rec->state++;
 }
@@ -1445,7 +1445,7 @@ void St00_dispatch_state(StgRec *rec) {
 }
 
 /* f0C = 0x12, the word at 0x44 = f38.y << 16, state++. */
-void func_80113390(StgRec *rec) {
+void St00_init_descent_from_y(StgRec *rec) {
     rec->f0C = 0x12;
     *(s32 *)&rec->f44 = rec->f38.y << 16; /* PS1-layout: the word at 0x44 */
     rec->state++;
@@ -1500,13 +1500,13 @@ void func_80113520(StgRec *rec) {
 }
 
 /* The word at 0x44 = f38.z << 16, state++. */
-void func_80113528(StgRec *rec) {
+void St00_init_z_motion_word(StgRec *rec) {
     *(s32 *)&rec->f44 = rec->f38.z << 16; /* PS1-layout: the word at 0x44 */
     rec->state++;
 }
 
 /* The word at 0x44 += -0x28000, f38.z = word >> 16. */
-void func_80113544(StgRec *rec) {
+void St00_step_decrease_z_motion_word(StgRec *rec) {
     s32 v = *(s32 *)&rec->f44; /* PS1-layout: the word at 0x44 */
     v += -0x28000;
     *(s32 *)&rec->f44 = v;

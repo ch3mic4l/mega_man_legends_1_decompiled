@@ -494,7 +494,7 @@ void Title_step_cue_13_actor_modes(TitleCtl *scene) {
 }
 
 /* Title controller: at its counter 0 the word at 0x24 of the third object is set to 0xFE400000. */
-void func_801017E8(TitleCtl *c) {
+void St00_step_scene2_cue_14_set_slot1_z(TitleCtl *c) {
     if (c->f10 == 0) {
         PS1_P(StgRec, c->f28)->f24 = 0xFE400000;
     }
