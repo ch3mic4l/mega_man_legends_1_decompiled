@@ -101,3 +101,6 @@ St0e_reset_when_flag_clear = 0x8010BF34; // type:func
 St0e_enter_rising_mode = 0x80105738; // type:func
 St0e_free_actor_drop_selection = 0x80102518; // type:func
 St0e_free_spawned_child_actor = 0x801057C4; // type:func
+St0e_step_tilt_z_to_C00 = 0x80108540; // type:func
+St0e_clamp_actor_to_floor = 0x80105798; // type:func
+St0e_clamp_actor_below_ceiling = 0x8010576C; // type:func

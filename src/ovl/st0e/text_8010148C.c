@@ -2068,10 +2068,10 @@ void func_80105228(StgRec *object) {
     }
 }
 
-/* func_8002FEA4(rec, f44, f46, f48) and func_8010576C(rec); func_8010571C(rec) when fA7 is nonzero. */
+/* func_8002FEA4(rec, f44, f46, f48) and St0e_clamp_actor_below_ceiling(rec); func_8010571C(rec) when fA7 is nonzero. */
 void St0e_step_child_rise_to_ceiling(StgRec *rec) {
     func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
-    func_8010576C(rec);
+    St0e_clamp_actor_below_ceiling(rec);
     if (rec->fA7 != 0) {
         func_8010571C(rec);
     }
@@ -2093,10 +2093,10 @@ void St0e_step_child_turn_countdown(StgRec *rec) {
     }
 }
 
-/* func_8002FEA4(rec, f44, f46, f48); func_80105798(rec); then St0e_step_child_until_contact(rec) when state is 0, else St0e_step_timed_substate(rec). */
+/* func_8002FEA4(rec, f44, f46, f48); St0e_clamp_actor_to_floor(rec); then St0e_step_child_until_contact(rec) when state is 0, else St0e_step_timed_substate(rec). */
 void St0e_step_velocity_actor(StgRec *rec) {
     func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
-    func_80105798(rec);
+    St0e_clamp_actor_to_floor(rec);
     if (rec->state == 0) {
         St0e_step_child_until_contact((u8 *)rec);
         return;
@@ -2139,11 +2139,11 @@ void St0e_step_timed_substate(StgRec *rec) {
     func_80105228(rec);
 }
 
-/* f56 = (f56 + func_80031BEC(&pos, D_800B51C4, f56, 0x60)) & 0xFFF; func_8002FEA4(rec, f44, f46, f48); func_80105798(rec); then St0e_step_child_until_contact(rec) when state is 0, else St0e_test_child_move_end(rec). */
+/* f56 = (f56 + func_80031BEC(&pos, D_800B51C4, f56, 0x60)) & 0xFFF; func_8002FEA4(rec, f44, f46, f48); St0e_clamp_actor_to_floor(rec); then St0e_step_child_until_contact(rec) when state is 0, else St0e_test_child_move_end(rec). */
 void St0e_step_turn_to_player_and_move(StgRec *rec) {
     rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x60)) & 0xFFF;
     func_8002FEA4((u8 *) rec, rec->f44, rec->f46, rec->f48);
-    func_80105798(rec);
+    St0e_clamp_actor_to_floor(rec);
     if (rec->state == 0) {
         St0e_step_child_until_contact((u8 *) rec);
         return;
@@ -2235,7 +2235,7 @@ void St0e_enter_rising_mode(StgRec *rec) {
 }
 
 /* When pos.y is below -0x32C: pos.y = -0x32C, f20 = 0xFCD40000 and f46 = 0. */
-void func_8010576C(StgRec *rec) {
+void St0e_clamp_actor_below_ceiling(StgRec *rec) {
     if (rec->pos.y < -0x32C) {
         rec->pos.y = -0x32C;
         rec->f20 = 0xFCD40000;
@@ -2244,7 +2244,7 @@ void func_8010576C(StgRec *rec) {
 }
 
 /* When pos.y is at least -0x1FF: pos.y = -0x200, f20 = 0xFE000000 and f46 = 0. */
-void func_80105798(StgRec *rec) {
+void St0e_clamp_actor_to_floor(StgRec *rec) {
     if (rec->pos.y >= -0x1FF) {
         rec->pos.y = -0x200;
         rec->f20 = 0xFE000000;
@@ -3658,7 +3658,7 @@ void St0e_wait_player_ahead_and_set_tile(StgRec *rec) {
 }
 
 /* f58 = (f58 - 0x50) & 0xFFF; when (s16)f58 is below 0xC01: f58 = 0xC00 and f09 = 2. */
-void func_80108540(StgRec *rec) {
+void St0e_step_tilt_z_to_C00(StgRec *rec) {
     u32 next_angle;
 
     next_angle = ((u16) rec->f58 - 0x50) & 0xFFF;
