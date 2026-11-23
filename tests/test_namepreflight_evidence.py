@@ -2,6 +2,7 @@
 import datetime
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -1279,3 +1280,74 @@ def test_harden4_row1_tips_wrapper_runs_tip_ls_all_json(monkeypatch):
     monkeypatch.setattr(namepreflight.subprocess, "run", fake_run)
     assert namepreflight.servbot_tips() == [{"id": "t1", "state": "merged"}]
     assert seen["cmd"][1:] == ["-m", "servbot", "tip", "ls", "--all", "--json"]
+
+
+# --- m7-harden4fix r1 (harden4 review P2 #1): landing evidence is judged per CHANGES review -----------------------------------
+def lane_tip(tmp_path, name="lane1"):
+    """A fixture repo whose master merged one lane commit under a generic title before BASE; (repo, base, the lane commit)."""
+    repo, base = make_repo(tmp_path, ROW)
+    run(repo, "checkout", "-q", "-b", name, "master")
+    write(repo, f"docs/{name}.txt", "work\n")
+    run(repo, "add", "-A")
+    run(repo, "commit", "-q", "-m", "[docs] some lane work")
+    rev = run(repo, "rev-parse", "HEAD")
+    run(repo, "checkout", "-q", "master")
+    run(repo, "merge", "-q", "--no-ff", "-m", "Merge a lane tip", name)
+    run(repo, "checkout", "-q", "swfix")
+    base = step0(repo)
+    rename(repo)
+    return repo, base, rev
+
+
+def test_harden4fix_an_older_merged_tip_leaves_a_later_fix_round_live(tmp_path, capsys, servbot, monkeypatch):
+    """P2 #1: a merged tip that holds only the original task (closed before fix2 existed) does not land fix2's later CHANGES
+    review; a later merged tip that carries fix2 in its `fixes` does."""
+    repo, base, rev = lane_tip(tmp_path)
+    fix2 = "mml-m7-families5fix2-r1"
+    servbot += [task("mml-m7-families5-r1", lane="lane1"), task(fix2, created=NEW + 86400, lane="lane1"),
+                task(fix2 + "-review", created=NEW + 90000, of=fix2, note=CHG)]
+    tips = [{"id": "t1", "lane": "lane1", "rev": rev, "state": "merged", "tasks": ["mml-m7-families5-r1"], "fixes": []}]
+    monkeypatch.setattr(namepreflight, "servbot_tips", lambda: list(tips))
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and f"`{fix2}-review`" in table[0], table
+    tips.append({"id": "t2", "lane": "lane1", "rev": rev, "state": "merged", "tasks": [], "fixes": [fix2]})
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 0 and verdicts(table) == ["**historical**"] and "tip `t2`" in table[0], table
+
+
+def test_harden4fix_the_reviewed_revision_on_master_is_a_landing(tmp_path, capsys, servbot):
+    """P2 #1: the fix round's last commit (the `..SHA` its review names) is an ancestor of master: its work landed, whatever
+    the tip records say; a reviewed revision master does not hold leaves the review open."""
+    repo, base, rev = lane_tip(tmp_path)
+    fix2 = "mml-m7-families5fix2-r1"
+    recs = [task("mml-m7-families5-r1", lane="lane1"), task(fix2, lane="lane1")]
+    servbot += recs + [task(fix2 + "-review", of=fix2, note=f"Reviewed `{'1' * 40}..{'2' * 40}`.\n{CHG}")]
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"], table
+    servbot[:] = recs + [task(fix2 + "-review", of=fix2, note=f"Reviewed `{'1' * 40}..{rev}`.\n{CHG}")]
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 0 and verdicts(table) == ["**historical**"] and "reviewed revision" in table[0], table
+
+
+def test_harden4fix_a_family_subject_counts_only_after_the_review(tmp_path, capsys, servbot):
+    """P2 #1: a master subject naming the row's task but committed before the fix round's review finished does not land that
+    review; one committed after it does, and a subject naming the fix round itself does at any time."""
+    fix2 = "mml-m7-families5fix2-r1"
+    later = time.time() + 30 * 86400
+    recs = [task("mml-m7-families5-r1", lane="lane1"), task(fix2, created=later, lane="lane1"),
+            task(fix2 + "-review", created=later, of=fix2, note=CHG)]
+    repo, base = r23(tmp_path, servbot, recs, on_master="Merge lane1: m7-families5")
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"], table          # the family subject predates fix2's review
+    servbot.clear()
+    recs[2] = task(fix2 + "-review", of=fix2, note=CHG)                   # the review finished before the subject
+    repo, base = r23(subdir(tmp_path), servbot, recs, on_master="Merge lane1: m7-families5")
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 0 and verdicts(table) == ["**historical**"] and "after its review" in table[0], table
+    servbot.clear()
+    recs[2] = task(fix2 + "-review", created=later, of=fix2, note=CHG)
+    d = tmp_path / "c"
+    d.mkdir()
+    repo, base = r23(d, servbot, recs, on_master="Merge lane1: m7-families5fix2")
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 0 and verdicts(table) == ["**historical**"], table

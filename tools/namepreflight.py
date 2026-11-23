@@ -815,6 +815,43 @@ class Evidence:
                 return t
         return None
 
+    def on_master_after(self, bare, ts):
+        """The first master commit (first-parent order) whose subject names BARE, committed at or after TS (a valid time), with
+        the exclusions of on_master; (sha, subject) or None (m7-harden4fix: a family subject older than a fix round's review
+        cannot carry that fix round's work)."""
+        if not valid_ts(ts):
+            return None
+        info, fp, _fps, on, *_r = self.log()
+        rx = name_rx(bare)
+        for x in fp + sorted(on - set(fp)):
+            if (x in info and info[x][1] >= ts and rx.search(info[x][2]) and not ANNOUNCE.match(info[x][2])
+                    and x not in self._reverters):
+                return x, info[x][2]
+        return None
+
+    def review_landing(self, task, review, bare):
+        """A citation when TASK's work landed in master after its CHANGES REVIEW, else None (m7-harden4fix, harden4 review
+        P2 #1: an earlier merged tip or subject of the family must not clear a later fix round's review). Each piece of
+        evidence is judged against the reviewed task itself: a master subject naming the task's own bare name; a master
+        subject naming the row's task, committed after the review finished; a merged tip on master that holds the task in its
+        `tasks` or `fixes`; or the review's reviewed revision (`..SHA` in its note, the round's last commit) on master."""
+        tid = task["id"]
+        own = bare_id(tid)
+        hit = self.on_master(own)
+        if hit:
+            return f"`{tid}`: {self.master} {hit[0][:10]} \"{cell(hit[1], 70)}\""
+        if own != bare:
+            hit = self.on_master_after(bare, review.get("finished"))
+            if hit:
+                return f"`{tid}`: {self.master} {hit[0][:10]} \"{cell(hit[1], 70)}\" (after its review)"
+        tip = self.merged_tip([tid])
+        if tip is not None:
+            return f"`{tid}`: servbot tip `{tip.get('id')}` merged, {str(tip['rev'])[:10]} on {self.master}"
+        for sha in re.findall(r"\.\.([0-9a-f]{7,40})\b", review.get("note") or ""):
+            if self.ancestor(sha, self.master):
+                return f"`{tid}`: its reviewed revision {sha[:10]} is on {self.master}"
+        return None
+
     def last_verdict(self, tid):
         """TID's latest finished review with a verdict line (state done, `VERDICT: ...` in its note), or None: a queued,
         running or verdict-less review leaves the earlier verdict in effect (m7-harden4 row 1, harden3 review P2 #2)."""
@@ -825,8 +862,8 @@ class Evidence:
         """(verdict, [citations]) under ruling 23 as clarified 2026-11-22 21:35 (m7-harden3): a row of another lane is LIVE
         when its task, by exact id and attempt (none = r1), is queued or running now (m7-harden4: parked, ready, a missing
         or another state is not), when a fix round of it (`NAME[-]fix*`) is, or when the latest finished review with a
-        verdict of the task or of a fix round said CHANGES and its work is not in master (no master subject names the bare
-        name, and no merged tip of the task or a fix round is an ancestor of master); else `historical`. A task absent from
+        verdict of the task or of a fix round said CHANGES and that reviewed task's own work is not in master
+        (review_landing, m7-harden4fix: judged per review, never by the family's earlier landing); else `historical`. A task absent from
         `servbot ls --all` is historical (before the queue); only an unreadable Servbot is unknown, and LIVE. This lane's own row
         is `own-lane` (ruling 23 counts other lanes' claims only). Advisory (ruling 22)."""
         bare, att = bare_task(scope)
@@ -860,22 +897,25 @@ class Evidence:
         for t in mine + fixes:
             rev = self.last_verdict(t["id"])
             if rev is not None and CHANGES.search(rev.get("note") or ""):
-                changes.append(f"`{rev['id']}`")
+                changes.append((t, rev))
         land = self.on_master(bare)
         if land:
-            cites.append(f"{self.master} {land[0][:10]}: \"{cell(land[1], 90)}\" (the work is in master)")
+            cites.append(f"{self.master} {land[0][:10]}: \"{cell(land[1], 90)}\" (names the row's task)")
         else:
             cites.append(f"{self.master}: no subject names `{bare}` (announcements and reverts do not count)")
-            tip = self.merged_tip([t["id"] for t in mine + fixes])
-            if tip is not None:
-                land = True
-                cites.append(f"servbot tip `{tip.get('id')}` merged, {str(tip['rev'])[:10]} on {self.master} (the work is in master)")
-            elif self.tips_error:
-                cites.append(f"servbot tips cannot be read ({cell(self.tips_error, 100)}): no merged tip is proved")
-        if changes:
-            cites.append("last review CHANGES: " + ", ".join(changes))
-            if not land:
-                live.append("a CHANGES review and the work not in master")
+        # m7-harden4fix (harden4 review P2 #1): each CHANGES review needs its own task's landing, never the family's
+        open_ = []
+        for t, rev in changes:
+            ev = self.review_landing(t, rev, bare)
+            if ev:
+                cites.append(f"last review CHANGES `{rev['id']}`, landed: {ev} (the work is in master)")
+            else:
+                cites.append(f"last review CHANGES `{rev['id']}`: `{t['id']}`'s work is not proved in {self.master}")
+                open_.append(f"`{rev['id']}`")
+        if open_ and self.tips_error:
+            cites.append(f"servbot tips cannot be read ({cell(self.tips_error, 100)}): no merged tip is proved")
+        if open_:
+            live.append("a CHANGES review and the work not in master (" + ", ".join(open_) + ")")
         if live:
             cites.append("live: " + "; ".join(live))
             return "LIVE", cites
