@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. Synthetic RAM, records and descriptor
- * tables. Independent asm model of st0b func_801045F8 (the +0x380 sub-block
+ * tables. Independent asm model of st0b Stg_init_lake_multipart_actor (the +0x380 sub-block
  * initialiser): every store in asm order, the jal argument records with a
  * snapshot of the record and the linked record at each call, both f03 arms,
  * both func_80031418 outcomes. All raw offsets are PS1-layout accesses into
@@ -14,7 +14,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-void st0b__func_801045F8(StgRec *);
+void st0b__Stg_init_lake_multipart_actor(StgRec *);
 #define ACT 0x1B0000u            /* the record; its sub-block at +0x380 */
 #define SUB (ACT + 0x380u)
 #define LINK 0x1B0800u           /* the record func_80031418 hands back */
@@ -134,7 +134,7 @@ static void fixture(u32 i) {
     found_off = i % 5 == 1 ? 0 : FOUND + (rnd() & 0xFF0);
     link_off = i % 4 == 3 ? 0 : LINK;
 }
-void functest_st0b_func_801045F8(void) {
+void functest_st0b_Stg_init_lake_multipart_actor(void) {
     u8 *save = malloc(PS1_RAM_SIZE), saved_scratch[PS1_SCRATCH_SIZE];
     u32 i, k; int want, f, seen[NFLAW + 1] = {0};
     FT_CHECK(save != NULL); if (!save) return;
@@ -146,7 +146,7 @@ void functest_st0b_func_801045F8(void) {
         memcpy(ps1ram, initial, PS1_RAM_SIZE); memset(g_scratch, 0x6B, PS1_SCRATCH_SIZE); memset(scratch_expected, 0x6B, PS1_SCRATCH_SIZE);
         ram = ps1ram; which = 1; nlog = 0;
         ft_gen_hook = hook; ft_hook_st08_hit = link_hook; ft_hook_func_80036294 = lookup; ft_hook_pool = pool;
-        st0b__func_801045F8((StgRec *)(ps1ram + ACT));
+        st0b__Stg_init_lake_multipart_actor((StgRec *)(ps1ram + ACT));
         ft_gen_hook = NULL; ft_hook_st08_hit = NULL; ft_hook_func_80036294 = NULL; ft_hook_pool = NULL;
         FT_CHECK(nlog == want); FT_CHECK(memcmp(logs[0], logs[1], sizeof logs[0]) == 0);
         k = 0; while (k < PS1_RAM_SIZE && expected[k] == ps1ram[k]) k++;

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80111680(rec)` of the st0a overlay (src/ovl/st0a/text_8010F1F0.c; the C symbol of the PC build is st0a__func_80111680): a projectile step.
+/* Equivalence test of the FUNCTIONAL `St0a_step_homing_object_fall(rec)` of the st0a overlay (src/ovl/st0a/text_8010F1F0.c; the C symbol of the PC build is st0a__St0a_step_homing_object_fall): a projectile step.
  * The asm, in its order, on the record r (r+N = the byte offset N), h(N) = signed halfword r+N:
  *   - the words r+0x1C, r+0x20 and r+0x24 += h(0x44) << 8, h(0x46) << 8 and h(0x48) << 8;
  *   - the high halfwords of those words (r+0x1E, r+0x22, r+0x26) are stored to r+0x14, r+0x16, r+0x18 and to r+0xAC, r+0xAE, r+0xB0;
@@ -26,7 +26,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st0a__func_80111680(StgRec *rec);
+void st0a__St0a_step_homing_object_fall(StgRec *rec);
 
 #define REC 0x001F0000u
 #define FX 0x001F0800u
@@ -218,7 +218,7 @@ static s32 rnd_s16(u32 *s) {
     return ((*s >> 16) & 1u) ? pick[(*s >> 20) % 14u] : (s16)(*s >> 8);
 }
 
-void functest_st0a_func_80111680(void) {
+void functest_st0a_St0a_step_homing_object_fall(void) {
     u8 *saved = malloc(PS1_RAM_SIZE), *exp = malloc(PS1_RAM_SIZE), *tmp = malloc(PS1_RAM_SIZE);
     u32 s = 0x111680u;
     int diff[NFLAW + 1] = {0};
@@ -268,7 +268,7 @@ void functest_st0a_func_80111680(void) {
         ft_hook_debris = h_debris;
         ft_gen_hook = h_gen;
         ft_hook_pool = h_pool;
-        st0a__func_80111680((StgRec *)(ps1ram + REC));
+        st0a__St0a_step_homing_object_fall((StgRec *)(ps1ram + REC));
         ft_hook_debris = NULL;
         ft_gen_hook = NULL;
         ft_hook_pool = NULL;

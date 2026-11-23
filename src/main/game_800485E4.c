@@ -9573,7 +9573,7 @@ extern s16 D_800BBE46[];
 
 /* Set up HUD row 5 in mode 3 with the supplied position halfwords and stage
  * value. Set the byte at +0xD to 1. Both stage callers load the value with
- * lbu (st0b func_80116728 and st17 Stg_spawn_linked_records). */
+ * lbu (st0b Stg_setup_lake_boat_encounter and st17 Stg_spawn_linked_records). */
 void func_8005D844(s16 x, s16 y, u8 row_value) {
     *(s8 *)D_800BBE2C = 3;
     *(s16 *)D_800BBE44 = x;

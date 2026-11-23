@@ -39,7 +39,7 @@ extern u8 D_8011CE68[];
 extern u8 D_8011CEF0[];
 void func_80100330(void);
 extern s32 D_800989FC;
-void func_801005F4(void);
+void St09_entry_setup_set_flag_16(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
 extern u32 D_8011DD20[];
@@ -367,7 +367,7 @@ void func_80106238(StgRec *r) {
 }
 
 /* State 0: state = 1, fAC = 2, sub countdown 4, f350 = 0, sub flags mask 8 cleared. State 1: counts down; when negative sub flags |= 9. */
-void func_801063A4(StgRec *r) {
+void St09_hit_pause_4_frames(StgRec *r) {
     StgSub *subp;
     u16 count; /* u16 kept: u32 or s32 each give 1 differing line */
 
@@ -438,7 +438,7 @@ void St09_step_actor_impact_lunge(StgRec *actor) {
 }
 
 /* State 0: state = 1, fAC = 1, countdown 0x3C, f350 = 0, sub flags |= 0x200. State 1: func_8005D4C0, sound 0xBD when fA6 is 1, f56 turned toward the player with func_80031BEC (step 0x20), func_8002FEA4 with 0x80, func_8004B414 gives the hit mask, pos.y = func_80048E6C; when |pos.y - pos2.y| >= 0x21 or the mask has 0xF00, f56 += 0x800 and pos/fix are restored from pos2/fix2. The countdown running out (or sub f14 mask 0x2000000) leads to state 2: fAC = 4, countdown 0xA; state 2 counts down; when the countdown is negative func_80031618 is asked for an effect record (when it gets one: kind 5, f2 = 0x80, f3 = 2, f38 copied from +0x180), sub flags |= 9 whether or not it got one, and the frame ends; otherwise sound 0xBE (fA6 is 1), func_8002FEA4 with 0/0x200 and func_8004B414 run each frame. */
-void func_80106550(StgRec *r) {
+void St09_chase_player_then_spawn_fx(StgRec *r) {
     Stg09Tail *sub = (Stg09Tail *)((u8 *)r + 0x348); /* PS1-layout: the sub-record with its tail (f44 is the halfword at 0x38C) */
     s32 mask;
     s32 diff;
@@ -581,7 +581,7 @@ void func_80106904(StgRec *r) {
 }
 
 /* f350 = 0; asks func_80031618 for an effect record (when it gets one: kind 5, f2 = 0x80, f3 = 2, f38 copied from +0x180) and in any case sets sub flags |= 1. */
-void func_80106AFC(StgRec *r) {
+void St09_spawn_fx_and_finish(StgRec *r) {
     u8 *fx;
 
     r->f350 = 0;
@@ -1119,7 +1119,7 @@ void func_80107CDC(ObjHdr *h) {
     STG_SET_HALF_PAIR(arg0->f35C, arg0->f35E, 0, 0);
 }
 
-void func_80107E54(StgRec *);
+void St09_three_mode_actor_run(StgRec *);
 extern u8 D_8011DF4C[];
 extern u8 D_8011DF58[];
 
@@ -1159,14 +1159,14 @@ void St09_init_group_actor(StgRec *actor) {
     actor->f09 = 0;
     ((StgStateHw *)actor)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
     func_800322A8((u8 *)actor, 0x14, 0);
-    func_80107E54(actor);
+    St09_three_mode_actor_run(actor);
 }
 
 extern u32 D_8011DF40[];
 void func_8001DA8C(u32 n);
 
 /* Per-frame update. fAD = fAC; pos2, fix2 and rot2 take pos, fix and rot; f15E = 0x4210; the halfword at +0x34A = rand(); calls D_8011DF40[f09]. With sub flags mask 1: f09 0 becomes 1, 1 becomes 2, and 2 frees the record (func_80031824) and calls func_8001DA8C(0xC) (sets scene flag 0xC); the halfword at +0xA = 0 and the flag mask 1 is cleared. If fAD differs from fAC, func_800322A8 with fAC and 0, else func_80032488. With f00 mask 2, func_8002C8CC (0x30, 0x200, 0). With f00 mask 1: func_80051B68 (3, -1, 0); if f00 mask 1 is still set and sub flags mask 2 is set, pos is copied to the sub field at +0x354, its b field is lowered by 0x50 and func_800341BC runs on it (0x50, 0, 0x8000, f01, sub +0x14, 0x4000000, 0x800000, 0x80). */
-void func_80107E54(StgRec *r) {
+void St09_three_mode_actor_run(StgRec *r) {
     Stg09Tail *s;
 
     r->fAD = r->fAC;
@@ -1341,7 +1341,7 @@ extern StgPos D_8011E968[1];
 extern StgPos32 D_8011E970[1];
 
 /* State 0: state 1, fAC = 2, f44 = f46 = 0x180, f4E = 0xC0, sub f4 = 8, func_8001DA8C(0x60D); falls through. State 1: f56 += func_80031BEC (pos, the point at sub +0x34, f56, 0x60), masked 0xFFF; func_8002FEA4 (f44, f46, 0); func_8004B414; f46 += f4E when pos.y differs from pos2.y; when the result has mask 0x1000, sound 0x117 unless f46 is already 0x180, and f46 = 0x180. When sub f4 is 0 or counts down to 0, an effect record from func_80031618 (when it gets one: kind 3, f2 = 0x83, f3 = 0) is placed with func_8002FFC4 from pos and fix, angle f56 + 0x800 and values from D_8011DF68[halfword at sub +2 & 3] and a random height. Sub flags |= 1 when the squared x and z distance to the point at sub +0x34 and +0x38 is under 0x800. After the switch (in every state) sound 0x116 when fA6 is 1. */
-void func_80108430(StgRec *r) {
+void Stg_step_husband_scene_approach(StgRec *r) {
     Stg09Tail *s;
     StgFx *fx;
     s32 mask;

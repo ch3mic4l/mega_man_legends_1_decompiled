@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record bytes, no game data.
- * st0a func_801038EC (asm). f09 0: f00 |= 2; F9C4(r, 0); word +0x158 = 0x02000200, word +0x15C = 0x200, halfword
+ * st0a Stg_step_woods_actor_turn_entry (asm). f09 0: f00 |= 2; F9C4(r, 0); word +0x158 = 0x02000200, word +0x15C = 0x200, halfword
  * +0x15E = 0x4210, fAC = 9, fAD = 0xFF, word +0x78 = 0, f110 = 7, arg2[1] = 0, f09 = (f09 reread after F9C4) + 1.
  * f09 1: f56 += 0x80; f09 + 1 when arg1[6] == 3. f09 2: f56 += 0x80; when (f56 & 0xFFF) > 0xC00, f56 = 0xC00 and
  * f09 + 1. f09 3: when arg1[6] == 4, f09 = 0 and f08 + 1. Other f09: nothing. No other call. */
@@ -8,7 +8,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st0a__func_801038EC(StgRec *, u8 *, s16 *);
+void st0a__Stg_step_woods_actor_turn_entry(StgRec *, u8 *, s16 *);
 #define REC 0x140000u
 #define WIN 0x600u
 #define ARG1 0x400u
@@ -51,10 +51,10 @@ static void exercise(unsigned f09, unsigned a6, unsigned f56, unsigned seed) {
         break;
     case 3: if (a6 == 4) { expected[9] = 0; expected[8]++; } break;
     }
-    st0a__func_801038EC((StgRec *)(ps1ram + REC), ps1ram + REC + ARG1, (s16 *)(ps1ram + REC + ARG2));
+    st0a__Stg_step_woods_actor_turn_entry((StgRec *)(ps1ram + REC), ps1ram + REC + ARG1, (s16 *)(ps1ram + REC + ARG2));
     FT_CHECK(phase == 1 && image_ok());
 }
-void functest_st0a_func_801038EC(void) {
+void functest_st0a_Stg_step_woods_actor_turn_entry(void) {
     static const u8 a6s[] = {0, 2, 3, 4, 5, 0x83, 0xFF};
     static const u16 f56s[] = {0, 0xB7F, 0xB80, 0xB81, 0xF7F, 0xF80, 0x7F80, 0x8B81, 0xFF80, 0xFFFF, 0x1234};
     u8 saved[WIN];

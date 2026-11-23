@@ -786,3 +786,14 @@ def test_harden4_row5_real_pytest_reason_lines_before_the_cap_are_inconclusive(m
     assert mt.main(["--base", "B", "--cap", "8", "--failed", str(tmp_path / "f")]) == 0
     out = capsys.readouterr().out
     assert "mergetests: INCONCLUSIVE" in out and "running: tests/test_a.py::test_slow" in out, out[-3000:]
+
+
+def test_progress_reads_a_skip_reason():
+    """pytest -v prints `SKIPPED (reason)`, the reason cut to the terminal width; only SKIPPED/XFAIL take one."""
+    out = ("tests/test_a.py::test_x SKIPPED (no...) [ 78%]\n"
+           "tests/test_a.py::test_w XFAIL (known bug) [ 79%]\n"
+           "tests/test_b.py::test_y PASSED [ 80%]\n"
+           "tests/test_b.py::test_z\n")
+    assert mt.progress(out) == ([], "tests/test_b.py::test_z")
+    bad = "tests/test_a.py::test_x PASSED (odd) [ 78%]\ntests/test_b.py::test_z\n"
+    assert mt.progress(bad)[0] == ["unreadable progress line: tests/test_a.py::test_x PASSED (odd) [ 78%]"]

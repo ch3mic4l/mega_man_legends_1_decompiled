@@ -281,6 +281,8 @@ NODE_LINE = re.compile(r"^tests/[^\s:]+\.py::\S")
 # m7-harden4 row 5: pytest -v (7+) writes a skip-type outcome's reason after the word, `SKIPPED (needs [asm] at 50%) [ 40%]`;
 # only SKIPPED, XFAIL and XPASS take one, and it closes with `)` before the suffix, so a node id (which ends in its name or `]`)
 # can never pass for a reason and a FAILED line is never read as a skip. The reason may hold brackets, `%` and outcome words.
+# Merged with master 12cda3ef4dc (orchestrator 2026-11-23, reason read only after SKIPPED/XFAIL): one rule keeps both, so
+# PASSED/FAILED/ERROR followed by `(...)` stays an unreadable line, and XPASS keeps its reason too.
 DONE_LINE = re.compile(r"^(tests/[^\s:]+\.py::\S.*?)[ \t]+(?:(PASSED|FAILED|ERROR)|(SKIPPED|XFAIL|XPASS)(?:[ \t]+\(.*\))?)"
                        r"(?:[ \t]+\[\s*\d+%\])?[ \t]*$")
 QUIET = re.compile(r"^(tests/\S+\.py )?([.FEsxX]+)[ \t]*(?:\[\s*\d+%\])?[ \t]*$", re.M)                 # a -q progress line

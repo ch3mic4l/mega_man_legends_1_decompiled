@@ -74,7 +74,7 @@ extern s16 D_80098A72;
 void St0b_load_lake_stage_request_placed(s32, s32);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void func_80100AF8(StgRec *arg0);
+void St0b_step_lake_stage_reload_request(StgRec *arg0);
 void Stg_draw_color_overlay_a(u8 r, u8 g, u8 b, u16 t);
 extern u8 D_80119D04;
 void St0b_step_scene_overlay_fade(StgHdlRec *h);
@@ -103,7 +103,7 @@ void func_80101890(StgHdlRec *h);
 void func_801018BC(StgHdlRec *h);
 void func_801018E8(StgHdlRec *h);
 void func_80017C30(u32);
-void func_80101FB4(StgRec *);
+void Stg_spawn_lake_scene_effects(StgRec *);
 void func_80101E2C(s8 arg0);
 extern u8 D_80119D50[];
 void func_80101914(StgHdlRec *h);
@@ -158,12 +158,12 @@ void func_8010444C(void *, void *);
 extern u8 D_800C4C4F;
 extern u32 D_8011A938[];
 void func_80103D5C(ObjHdr *h);
-void func_80103E68(StgRec *arg0);
+void St0b_step_animation_1_script_cues(StgRec *arg0);
 void func_80103F3C(StgRec *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_80103FC4(StgRec *arg0);
 void func_8010403C(StgRec *arg0);
-void func_801040E8(StgRec *arg0);
+void St0b_step_animation_4_script_cues(StgRec *arg0);
 void func_801041A8(StgRec *arg0);
 void func_80104254(StgRec *arg0);
 void func_801042DC(StgRec *arg0);
@@ -395,7 +395,7 @@ void func_801166EC(ObjHdr *arg0);
 extern u32 D_8011C178[];
 void Stg_lake_step_run(StgRec *arg0);
 void func_80116A68(StgRec *arg0);
-void func_80117C50(StgRec *, s32, s32, u8 *);
+void Stg_spawn_lake_encounter_actor(StgRec *, s32, s32, u8 *);
 s32 Stg_lake_trigger_row_reached(StgRec *, s32);
 void func_80117DD8(StgRec *);
 s32 Actor_has_weapon_action(s8 *);
@@ -407,7 +407,7 @@ extern u8 D_8011C204[0xD0];
 extern u8 D_8011C2D4[0x40];
 extern u32 D_801203D4[8];
 
-/* A 16-state sequence: from state 1 on each step waits for Stg_lake_trigger_row_reached, then hands a run of 8-byte table entries (D_8011C204: kind 0x2C; D_8011C2D4: kind 0x32) to func_80117C50 and moves on. Every step ends with the same tail (clear f1C, count f0C, next state), written out in each case because the compiler merges them. */
+/* A 16-state sequence: from state 1 on each step waits for Stg_lake_trigger_row_reached, then hands a run of 8-byte table entries (D_8011C204: kind 0x2C; D_8011C2D4: kind 0x32) to Stg_spawn_lake_encounter_actor and moves on. Every step ends with the same tail (clear f1C, count f0C, next state), written out in each case because the compiler merges them. */
 /* Progress through the spawn tables when the encounter is ready for another wave.
  * Play the timed cues and hand off to the scene exit after the last group. */
 void Stg_lake_step_spawn_waves(StgRec *owner) {
@@ -431,7 +431,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
         break;
     case 1:
         if (ready != 0) {
-            func_80117C50(owner, 0x2C, 0, D_8011C204);
+            Stg_spawn_lake_encounter_actor(owner, 0x2C, 0, D_8011C204);
             owner->f0C = (u8)owner->f0C + 1;
             owner->f1C = 0;
             if (D_80098A58 & 0x800000) {
@@ -469,7 +469,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
     case 5:
         if (ready != 0) {
             for (slot = 1; slot < 4; slot++) {
-                func_80117C50(owner, 0x2C, slot, D_8011C204 + slot * 8);
+                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, D_8011C204 + slot * 8);
             }
             owner->f0C = (u8)owner->f0C + 1;
             owner->state = owner->state + 1;
@@ -478,10 +478,10 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
     case 6:
         if (ready != 0) {
             for (slot = 4; slot < 7; slot++) {
-                func_80117C50(owner, 0x2C, slot, D_8011C204 + slot * 8);
+                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, D_8011C204 + slot * 8);
             }
             for (slot = 0; slot < 4; slot++) {
-                func_80117C50(owner, 0x32, slot, D_8011C2D4 + slot * 8);
+                Stg_spawn_lake_encounter_actor(owner, 0x32, slot, D_8011C2D4 + slot * 8);
             }
             func_80053A08(4, 0x19);
             owner->f0C = (u8)owner->f0C + 1;
@@ -497,7 +497,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
                 }
             }
             for (slot = 7; slot < 0xA; slot++) {
-                func_80117C50(owner, 0x2C, slot, D_8011C204 + slot * 8);
+                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, D_8011C204 + slot * 8);
             }
             func_80053A08(4, 0x1A);
             owner->f1C = 0;
@@ -517,7 +517,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
         }
         if (ready != 0) {
             for (slot = 4; slot < 8; slot++) {
-                func_80117C50(owner, 0x32, slot, D_8011C2D4 + slot * 8);
+                Stg_spawn_lake_encounter_actor(owner, 0x32, slot, D_8011C2D4 + slot * 8);
             }
             func_80053A08(4, 0x1B);
             owner->f1C = 0;
@@ -528,7 +528,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
     case 9:
         if (ready != 0) {
             for (slot = 0xA; slot < 0xD; slot++) {
-                func_80117C50(owner, 0x2C, slot, D_8011C204 + slot * 8);
+                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, D_8011C204 + slot * 8);
             }
             func_80053A08(4, 0x1A);
             owner->f1C = 0;
@@ -539,7 +539,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
     case 10:
         if (ready != 0) {
             for (slot = 0xD; slot < 0x11; slot++) {
-                func_80117C50(owner, 0x2C, slot, D_8011C204 + slot * 8);
+                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, D_8011C204 + slot * 8);
             }
             func_80053A08(4, 0x19);
             owner->f1C = 0;
@@ -561,7 +561,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
         }
         if (ready != 0) {
             for (slot = 0x11; slot < 0x14; slot++) {
-                func_80117C50(owner, 0x2C, slot, D_8011C204 + slot * 8);
+                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, D_8011C204 + slot * 8);
             }
             func_80053A08(4, 0x1A);
             owner->f1C = 0;
@@ -572,7 +572,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
     case 12:
         if (ready != 0) {
             for (slot = 0x14; slot < 0x18; slot++) {
-                func_80117C50(owner, 0x2C, slot, D_8011C204 + slot * 8);
+                Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, D_8011C204 + slot * 8);
             }
             owner->f1C = 0;
             owner->f0C = (u8)owner->f0C + 1;
@@ -581,7 +581,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
         break;
     case 13:
         if (ready != 0) {
-            func_80117C50(owner, 0x2C, 0x18, D_8011C204 + 0x18 * 8);
+            Stg_spawn_lake_encounter_actor(owner, 0x2C, 0x18, D_8011C204 + 0x18 * 8);
             owner->f1C = 0;
             owner->f0C = (u8)owner->f0C + 1;
             owner->state = owner->state + 1;
@@ -589,7 +589,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
         break;
     case 14:
         if (ready != 0) {
-            func_80117C50(owner, 0x2C, 0x19, D_8011C204 + 0x19 * 8);
+            Stg_spawn_lake_encounter_actor(owner, 0x2C, 0x19, D_8011C204 + 0x19 * 8);
             for (slot = 4; slot < 8; slot++) {
                 u8 *ending_object = PS1_P(u8, D_801203D4[slot]); /* A separate local preserves the loop registers. Reusing active_object swaps them. */
                 if ((*(s8 *)ending_object != 0) && (ending_object[2] == 0x32)) { /* PS1-layout: the stage object record */
@@ -995,7 +995,7 @@ void St0b_spawn_kind_12_actor(StgRec *parent) {
 u8 *func_80031498(void);
 
 /* Takes a record from func_80031498(); when it is not NULL: f02 = 0xC, pos = (-0x200, -1, -0x1600), f56 = 0xC00, f00 = 1, f04 = 1, f03 = 0, f1C, f20 and f24 = pos << 16 per axis,
- * f0C = byte 1 of the record at D_80120364, f0F = 1, and D_80120368 = the record's address. `caller` (the record of func_80116728, passed in a0) is unused. */
+ * f0C = byte 1 of the record at D_80120364, f0F = 1, and D_80120368 = the record's address. `caller` (the record of Stg_setup_lake_boat_encounter, passed in a0) is unused. */
 void func_80117A74(StgRec *caller) {
     StgRec *r;
 
@@ -1082,7 +1082,7 @@ extern u32 D_8012036C[];
  * rot.x = rot.z = 0. When kind is 0x2C: D_8012036C[index] = the record's address, byte 2 = 0x2C, byte 4 = 0, byte 3 = D_8011C334[index].f0, bytes 0xC to 0xF = its f4 to f7.
  * Otherwise: D_801203D4[index] = the address, byte 2 = 0x32, byte 3 = 0, byte 4 = 2, bytes 0xC to 0xE = D_8011C314, D_8011C315 and D_8011C316 at index index * 4.
  * The word at 0x308 = owner's address. */
-void func_80117C50(StgRec *owner, s32 kind, s32 index, u8 *spawn_entry) {
+void Stg_spawn_lake_encounter_actor(StgRec *owner, s32 kind, s32 index, u8 *spawn_entry) {
     u8 *rec;
     StgSpawnEnt *e;
 

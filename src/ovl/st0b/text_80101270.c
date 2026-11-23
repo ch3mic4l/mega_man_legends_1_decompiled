@@ -75,7 +75,7 @@ extern s16 D_80098A72;
 void St0b_load_lake_stage_request_placed(s32, s32);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void func_80100AF8(StgRec *arg0);
+void St0b_step_lake_stage_reload_request(StgRec *arg0);
 void Stg_draw_color_overlay_a(u8 r, u8 g, u8 b, u16 t);
 extern u8 D_80119D04;
 void St0b_step_scene_overlay_fade(StgHdlRec *h);
@@ -270,7 +270,7 @@ void Stg_draw_color_overlay_b(u8 r, u8 g, u8 b, u16 t);
  * While f06 is nonzero it sets D_800BC7D4 to the halfword of D_8011A2C0 indexed by the low two
  * bits of the scratchpad halfword at +2, shifted left 16. While f07 is nonzero it calls
  * Stg_draw_color_overlay_b(0x80, 0x80, 0x80, 2). */
-void func_801016A4(StgHdlRec *h) {
+void St0b_step_scene_cue_color_flash(StgHdlRec *h) {
     switch (((StgRec *)h)->f10) {
     case 0x1E:
         PS1_P(StgRec, ((StgRec *)h)->f24)->f0D = 0;
@@ -387,13 +387,13 @@ void func_801018E8(StgHdlRec *h) {
     }
 }
 
-void func_80101FB4(StgRec *);
+void Stg_spawn_lake_scene_effects(StgRec *);
 extern u8 D_80119D50[];
 
 /* When f10 is 0 it calls func_8003187C on the records at f24 and f28, func_80031824 on the record
  * at the word at +0x3C and func_8001EAE8(D_80119D50), sets f09 of the f24 record to 2 and calls
  * func_80101E2C(5). When f10 is 0x46 it calls func_80017C30(0xE). It always ends with
- * func_80101FB4(record). */
+ * Stg_spawn_lake_scene_effects(record). */
 void func_80101914(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_8003187C(PS1_P(u8, ((StgRec *)h)->f24));
@@ -406,7 +406,7 @@ void func_80101914(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x46) {
         func_80017C30(0xE);
     }
-    func_80101FB4((StgRec *)h);
+    Stg_spawn_lake_scene_effects((StgRec *)h);
 }
 
 extern u8 D_80119D3C[];
@@ -633,7 +633,7 @@ extern SVECTOR D_8011A2D0[]; /* 8-byte entries (x, y, z, pad) */
 /* Spawns effects (func_80031618) by f10. One set of values places an effect near the D_8011A2D0
  * point f10 / 20 - 1 (x and y jittered by rand()); those values and a second set also place one
  * whose x, y and z each come from a separate rand() & 7 row of the local table tab. */
-void func_80101FB4(StgRec *rec) {
+void Stg_spawn_lake_scene_effects(StgRec *rec) {
     u16 tab[8][4] = {
         { -0xB8, -0x64, -0x1F4, 0x0 },
         { 0x64, -0x2BC, 0xC8, 0x0 },
@@ -1187,7 +1187,7 @@ void func_801030BC(StgRec *rec) {
 /* When state is 0, calls func_800322A8(rec, 2, 0) and func_801033C8(rec, tab, 2) (tab is the block
  * at +0x4E0) and increments state. Then switches on D_800C4C58. At 0x2D, 0x96 and 0xA it calls
  * func_801033C8 with 3; at 0xC0, 0x87 and 0x1E it calls it with 0xB. */
-void func_80103144(StgRec *rec) {
+void St0b_step_animation_2_script_cues(StgRec *rec) {
     StgTabRec *tab;
 
     tab = (StgTabRec *)rec->f4E0;
@@ -1439,7 +1439,7 @@ void func_801038C0(StgRec *rec) {
 /* When state is 0, calls func_800322A8(rec, 0xC, 0) and func_80103BC8(rec, tab, 6) (tab is the
  * block at +0x4E0) and increments state. Then switches on D_800C4C58. At 0x8C and 5 it calls
  * func_80103BC8 with 7; at 0x80 it calls it with 6. */
-void func_8010395C(StgRec *rec) {
+void St0b_step_animation_C_script_cues(StgRec *rec) {
     StgTabRec *tab;
 
     tab = (StgTabRec *)rec->f4E0;
@@ -1603,7 +1603,7 @@ void func_80103DE0(StgRec *rec) {
 /* When state is 0, calls func_800322A8(rec, 1, 0) and func_80104404(rec, tab, 0) (tab is the block
  * at +0x4E0) and increments state. Then switches on D_800C4C58 and calls func_80104404 with 1 at
  * 0xAA and 0x50 and with 2 at 0x96 and 0x104. */
-void func_80103E68(StgRec *rec) {
+void St0b_step_animation_1_script_cues(StgRec *rec) {
     StgTabRec *tab = (StgTabRec *)rec->f4E0;
 
     if (rec->state == 0) {
@@ -1684,7 +1684,7 @@ void func_8010403C(StgRec *rec) {
 /* When state is 0, calls func_800322A8(rec, 4, 0) and func_80104404(rec, tab, 7) (tab is the block
  * at +0x4E0), clears f0D and increments state. Then switches on D_800C4C58 and calls func_80104404
  * with 6 at 0x19 and 0xAA and with 7 at 0x28. */
-void func_801040E8(StgRec *rec) {
+void St0b_step_animation_4_script_cues(StgRec *rec) {
     StgTabRec *tab = (StgTabRec *)rec->f4E0;
 
     if (rec->state == 0) {
@@ -1872,7 +1872,7 @@ typedef struct {
 } StgSpawnSeq;
 PS1_LAYOUT(StgSpawnSeq, 0x8);
 
-/* The sub-record at +0x380 of a stage record (PS1-layout, only the fields func_801045F8 sets): the flag halfword at +0, two arrays of two 0x14-byte entries at +0x18
+/* The sub-record at +0x380 of a stage record (PS1-layout, only the fields Stg_init_lake_multipart_actor sets): the flag halfword at +0, two arrays of two 0x14-byte entries at +0x18
  * and +0x70 (the init loop walks them with a cursor stepped by 0x14, so each step sees one entry of each array), the near-object address at +0x60, the descriptor
  * halfwords at +0xA0 and +0xA2, the linked object at +0xD0 and the table address at +0xE0. */
 typedef struct {
@@ -1928,8 +1928,8 @@ PS1_LAYOUT(StgSub380, 0xEC);
  * sub-block and its two 0x14-byte parts with shades from the descriptor D_8009884C[f02] (bytes 0xA, 0xB, 8, each << 5), then by f03
  * starts animation 0 (f08 = 3) or fAC (f08 = 1). Gets a position record from func_80031418 (none: func_8003187C); ends with
  * Stg_update_multi_part_actor. */
-/* FAKEMATCH(ps1-split, edited body): the three word stores at +0xA4/+0xAC/+0xB4 of the sub-record through PS1_SET_WORD_SCALAR (a scalar-view store, R1); the +0x44/+0x48/+0x64 words and the +0xA halfword through the pair macros (no hand casts); functest st0b_func_801045F8 */
-void func_801045F8(StgRec *actor) {
+/* FAKEMATCH(ps1-split, edited body): the three word stores at +0xA4/+0xAC/+0xB4 of the sub-record through PS1_SET_WORD_SCALAR (a scalar-view store, R1); the +0x44/+0x48/+0x64 words and the +0xA halfword through the pair macros (no hand casts); functest st0b_Stg_init_lake_multipart_actor */
+void Stg_init_lake_multipart_actor(StgRec *actor) {
     StgSub380 *sub;
     StgSub380 *part;
     u8 *rec;
@@ -2240,7 +2240,7 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", Stg_update_multi_part_
  * sets pos.y from +0x45A plus a D_800BBCF8 entry (counter at +0x44C, modulo 0x40), runs the handlers D_8011AB08[f09] and
  * D_8011AB38[+0x434], steps f09 on flag bit 0, counts down +0x38A/+0x38C and animates (func_80032304/func_80032538 or
  * func_80033A28). Ends with func_8003346C, func_80051B68 and Stg_emit_lake_actor_effect. */
-void func_80105118(StgRec *rec) {
+void St0b_step_bobbing_lake_actor(StgRec *rec) {
     u8 *sub;
     s32 tick;
     s32 i;
@@ -2496,7 +2496,7 @@ typedef struct {
     u8 parts[6];
 } StgWalkerStage;
 extern StgWalkerStage D_8011ABA4[];
-void func_80106F6C(StgRec *);
+void Stg_spawn_lake_actor_forward_burst(StgRec *);
 
 typedef struct {
     u32 waypoint;
@@ -2644,7 +2644,7 @@ store_speed2:
         }
         if (actor->f0B != 4) {
             tail->end.brightness -= 0x20;
-            if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 0xF) < 8) func_80106F6C((StgRec *)actor);
+            if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 0xF) < 8) Stg_spawn_lake_actor_forward_burst((StgRec *)actor);
             if (actor->f0B != 4) {
                 count = tail->f384 - 1;
                 tail->f384 = count;
@@ -2775,7 +2775,7 @@ s32 St0b_spawn_offset_child(StgRec *, s32);
  * is negative, decrements the byte at +0x437: at 0 it sets the byte at +0x435 to 1 and the
  * halfword at +0x38C to 0x78, else it calls St0b_spawn_offset_child(rec, that byte & 1); the halfword at
  * +0x438 is then set from +0x43A. */
-void func_801060F8(StgRec *rec) {
+void St0b_step_child_spawn_bursts(StgRec *rec) {
     u8 *sub = (u8 *)rec + 0x380; /* PS1-layout */
     u8 *g = (u8 *)rec + 0x434; /* PS1-layout */
     u8 st = *(u8 *)((u8 *)rec + 0x435); /* PS1-layout; NEEDED u8: u32 gives 14 differing lines (304 -> 280 B), s32 11 (304 -> 300 B) */
@@ -3223,7 +3223,7 @@ void Stg_emit_lake_actor_effect(StgRec *rec) {
  * along f56 with func_8002FFC4 and fills two effects from func_80031618 when non-NULL (kind 5, f2
  * 0x10, f3 0 and 1, f0C 0, f38 = that position with y set to -1). Then calls Stg_fx_spawn_radial_burst(1, 0,
  * 8, that position). */
-void func_80106F6C(StgRec *rec) {
+void Stg_spawn_lake_actor_forward_burst(StgRec *rec) {
     StgPos *pos;
     s32 *fix;
     StgFx *fx;
@@ -3300,7 +3300,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word);
 /* Init of a stage object: scale 0x200 and colour 0x4210, mask 0x02 of f00, func_8002F9C4 and animation 0 (func_800322A8), the slot flags
  * 3..8 set to -1, f09 = 3, state 0 and f0D += 1; then Stg_rowtab_create(rec, 3, D_8011ABFC) makes its three-row table, whose address goes
  * to *table_out and whose byte 0xC is set to 7. */
-void func_801071D0(StgRec *rec, s32 *table_out) {
+void St0b_init_actor_rowtab_mode_3(StgRec *rec, s32 *table_out) {
     s32 rowtab_args[3]; /* frame R2 (user 2026-11-11): the asm stores the third argument to sp+0x10 (`sw a2,0x10(sp)` in the
                          * delay slot of the Stg_rowtab_create jal) and nothing reads it back, so the original kept it in a memory
                          * local; three words is the smallest aggregate that gives the 0x30 frame (one or two words: 0x28) */

@@ -250,7 +250,7 @@ extern u32 D_8011714C[];
 void func_8010DAE8(StgRec *rec);
 void func_8010DC34(StgRec *rec);
 void func_8010DC54(StgRec *rec);
-void func_8010DC74(StgRec *rec);
+void St03_walk_to_fixed_point_set_flag_606(StgRec *rec);
 void func_8010E300(StgRec *rec);
 s32 func_8010E3A8(StgRec *);
 

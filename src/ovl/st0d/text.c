@@ -125,13 +125,13 @@ void Stg_area_row_handler_run(void) {
 }
 
 extern u8 D_8010C770[];
-void func_80100BA4(s32);
+void Stg_configure_boat_shop_tile(s32);
 
-/* When f04 is 0 - func_8001DF10(D_8010C770), func_80100BA4(0), f04 += 1. */
+/* When f04 is 0 - func_8001DF10(D_8010C770), Stg_configure_boat_shop_tile(0), f04 += 1. */
 void func_801003F8(StgRec *rec) {
     if (rec->f04 == 0) {
         func_8001DF10(D_8010C770);
-        func_80100BA4(0);
+        Stg_configure_boat_shop_tile(0);
         rec->f04++;
     }
 }
@@ -154,11 +154,11 @@ void func_80100454(StgRec *rec) {
     }
 }
 
-/* When f04 is 0 - func_8001DF10(D_8010C770), func_80100BA4(0), f04 += 1. */
+/* When f04 is 0 - func_8001DF10(D_8010C770), Stg_configure_boat_shop_tile(0), f04 += 1. */
 void func_801004D8(StgRec *rec) {
     if (rec->f04 == 0) {
         func_8001DF10(D_8010C770);
-        func_80100BA4(0);
+        Stg_configure_boat_shop_tile(0);
         rec->f04++;
     }
 }
@@ -191,7 +191,7 @@ void St0d_step_entry_flag_606_transition(StgRec *scene) {
     switch (scene->f04) {
     case 0:
         func_8001DF10(&D_8010C780);
-        func_80100BA4(1);
+        Stg_configure_boat_shop_tile(1);
         scene->f04++;
         break;
     case 1:
@@ -233,12 +233,12 @@ void St0d_step_first_visit_flag_11_transition(StgRec *area) {
 extern u32 D_8010C788[2]; /* a scene descriptor: the count word, the PS1 address word */
 
 /* Area 0 handler of the Boat Shop area table D_8010C354. Step 0 spawns list D_8010C788 (func_8001DF10) and sets up entry
- * mode 2 (func_80100BA4); step 1 waits for scene flag 0x605, then starts transition 0x22 and marks the step 0xFF (done). */
+ * mode 2 (Stg_configure_boat_shop_tile); step 1 waits for scene flag 0x605, then starts transition 0x22 and marks the step 0xFF (done). */
 void St0d_step_entry_flag_605_transition(StgRec *area) {
     switch (area->f04) {
     case 0:
         func_8001DF10(D_8010C788);
-        func_80100BA4(2);
+        Stg_configure_boat_shop_tile(2);
         area->f04 = 1;
         return;
     case 1:
@@ -269,11 +269,11 @@ void func_801007B0(StgRec *rec) {
 
 extern u8 D_8010C798[];
 
-/* When f04 is 0 - func_8001DF10(D_8010C798), func_80100BA4(3), f04 += 1. */
+/* When f04 is 0 - func_8001DF10(D_8010C798), Stg_configure_boat_shop_tile(3), f04 += 1. */
 void func_80100834(StgRec *rec) {
     if (rec->f04 == 0) {
         func_8001DF10(D_8010C798);
-        func_80100BA4(3);
+        Stg_configure_boat_shop_tile(3);
         rec->f04++;
     }
 }
@@ -288,11 +288,11 @@ void func_80100890(StgRec *rec) {
     }
 }
 
-/* When f04 is 0 - func_8001DF10(D_8010C798), func_80100BA4(3), f04 += 1. */
+/* When f04 is 0 - func_8001DF10(D_8010C798), Stg_configure_boat_shop_tile(3), f04 += 1. */
 void func_801008E4(StgRec *rec) {
     if (rec->f04 == 0) {
         func_8001DF10(D_8010C798);
-        func_80100BA4(3);
+        Stg_configure_boat_shop_tile(3);
         rec->f04++;
     }
 }
@@ -306,11 +306,11 @@ void func_80100940(StgRec *rec) {
 }
 
 extern u8 D_8010C7A8[];
-/* When f04 is 0 - func_8001DF10(D_8010C7A8), func_80100BA4(3), f04 += 1. */
+/* When f04 is 0 - func_8001DF10(D_8010C7A8), Stg_configure_boat_shop_tile(3), f04 += 1. */
 void func_80100994(StgRec *rec) {
     if (rec->f04 == 0) {
         func_8001DF10(D_8010C7A8);
-        func_80100BA4(3);
+        Stg_configure_boat_shop_tile(3);
         rec->f04++;
     }
 }
@@ -325,11 +325,11 @@ void func_801009F0(StgRec *rec) {
 }
 
 extern u8 D_8010C7B8[];
-/* When f04 is 0 - func_8001DF10(D_8010C7B8), func_80100BA4(3), f04 += 1. */
+/* When f04 is 0 - func_8001DF10(D_8010C7B8), Stg_configure_boat_shop_tile(3), f04 += 1. */
 void func_80100A44(StgRec *rec) {
     if (rec->f04 == 0) {
         func_8001DF10(D_8010C7B8);
-        func_80100BA4(3);
+        Stg_configure_boat_shop_tile(3);
         rec->f04++;
     }
 }
@@ -344,11 +344,11 @@ void func_80100AA0(StgRec *rec) {
 }
 
 extern u8 D_8010C7C8[];
-/* When f04 is 0 - func_8001DF10(D_8010C7C8), func_80100BA4(3), f04 += 1. */
+/* When f04 is 0 - func_8001DF10(D_8010C7C8), Stg_configure_boat_shop_tile(3), f04 += 1. */
 void func_80100AF4(StgRec *rec) {
     if (rec->f04 == 0) {
         func_8001DF10(D_8010C7C8);
-        func_80100BA4(3);
+        Stg_configure_boat_shop_tile(3);
         rec->f04++;
     }
 }
@@ -370,7 +370,7 @@ extern StgPos D_80100004;
  * f1C, f20 and f24 = pos x, y and z shifted left 16, and f0D = 0 when Sce_flag_test(0x12) is
  * nonzero, else 1. Case 3 is the same except there is no flag test and f0D = 2. After the switch,
  * always func_8003AC9C(Map_cell_tile(local pos), key). */
-void func_80100BA4(s32 mode) {
+void Stg_configure_boat_shop_tile(s32 mode) {
     StgPos pos;
     s32 key;
     StgRec *r;
@@ -1533,7 +1533,7 @@ typedef void StgFn3(StgRec *, s32 *, StgInitA *);
  * handler D_8010D5D8[f03](rec, D_800C4C48, the sub-record at +0x4E0) and func_801036E0(rec, that
  * sub-record). When fAC now differs from fAD, calls func_800322A8(rec, fAC, the halfword at
  * +0x4E2, StgInitA f02) and returns; otherwise calls func_80032488(h). */
-void func_801029D4(ObjHdr *h) {
+void St0d_run_boat_shop_script_actor(ObjHdr *h) {
     u32 animation;
     StgInitA *init; /* the two-cursor sub-record f4E0, passed unchanged to the handler and to func_801036E0 (2026-11-08 ruling) */
 

@@ -110,7 +110,7 @@ void func_80101178(StgRec *arg0);
 void func_8005D7C0(void);
 extern u8 D_801155B4[];
 extern u8 D_801158BC[];
-void func_80101394(StgRec *arg0);
+void St0a_step_skippable_scene_after_cd_09(StgRec *arg0);
 void func_8002EE90(s32 a, s32 b);
 void func_80063F28(s32 arg0);
 void func_80053AA4(s32);
@@ -146,13 +146,13 @@ void func_80101DA8(ObjHdr *arg0);
 void Stg_actor_shadow_release(u8 *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_80102F58(StgRec *arg0, u8 *arg1, s16 *arg2);
+void St0a_set_woods_actor_anim_9_move_on_scene_5(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115948[];
 /* The state handlers of D_80115948 and D_80115960 take the record, a byte block (the handlers' owner_bytes[7]) and a halfword counter
  * array (the handlers' *counters and counters[1]), which their dispatchers pass on. */
 typedef void StgFn3(StgRec *, u8 *, s16 *);
 void St0a_step_woods_scene_actor_mode(StgRec *arg0, u8 *arg1, s16 *arg2);
-void func_80103098(StgRec *arg0, u8 *arg1, s16 *arg2);
+void St0a_set_woods_actor_anim_10_wait_scene_4(StgRec *arg0, u8 *arg1, s16 *arg2);
 /* Turns on the first approach, then climbs in two timed steps. Snaps to the two
  * landing heights and advances the actor state when the second landing ends. */
 void Stg_step_woods_actor_climb(StgRec *actor, u8 *unused, s16 *counters) {
@@ -450,7 +450,7 @@ PS1_LAYOUT(StgTimerHead, 0x4);
  * halfword counters[1] = 0, f09++. Phase 1: f56 += 0x80 and f09++ when the byte owner_bytes[6] == 3.
  * Phase 2: f56 += 0x80; when (f56 & 0xFFF) > 0xC00 sets f56 = 0xC00 and f09++. Phase 3: when
  * owner_bytes[6] == 4, f09 = 0 and f08++. */
-void func_801038EC(StgRec *r, u8 *owner_bytes, s16 *counters) {
+void Stg_step_woods_actor_turn_entry(StgRec *r, u8 *owner_bytes, s16 *counters) {
     switch (r->f09) {
     case 0:
         r->f00 |= 2;
@@ -721,11 +721,11 @@ void func_80103FE4(ObjHdr *header) {
 void func_80036478(u8 *, u8, u32);
 u8 *func_80036294(s32 id);
 void func_800322A8(u8 *, s32, s32);
-void func_80104154(u8 *);
+void St0a_servbot_run(u8 *);
 extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u8 D_80115988[];
 
-/* The area at 0x35C of this object's record as func_80104030 fills it (PS1-layout: the bytes of StgRec's f35C..f362, f364, f366 and f368/f36A):
+/* The area at 0x35C of this object's record as St0a_servbot_init fills it (PS1-layout: the bytes of StgRec's f35C..f362, f364, f366 and f368/f36A):
  * a position copied whole, two halfwords and the address of a record found by func_80036294. */
 typedef struct {
     StgPos pos;     /* 0x00 (StgRec 0x35C) */
@@ -737,8 +737,8 @@ PS1_LAYOUT(St0aTail35C, 0x10);
 
 /* Init of a stage object (not known): mask 0x02 of f00, func_8002F9C4, the scale words, colour and f328 = 0xE, func_80036478 on
  * +0x34C, pos copied to +0x35C, the record func_80036294(f0C) at +0x368, f6E/fB0/fB2 from byte 0x28 of its kind row, f78 = D_80115988,
- * mode 1 with f09 = 2, the work fields cleared; then animation 0 and func_80104154. */
-void func_80104030(u8 *hdr) {
+ * mode 1 with f09 = 2, the work fields cleared; then animation 0 and St0a_servbot_run. */
+void St0a_servbot_init(u8 *hdr) {
     StgRec *rec = (StgRec *)hdr;
     s32 entry28;
     St0aTail35C *tail = (St0aTail35C *)((u8 *)rec + 0x35C); /* PS1-layout */
@@ -772,24 +772,24 @@ void func_80104030(u8 *hdr) {
     rec->fB0 = entry28;
     rec->fB2 = entry28;
     func_800322A8((u8 *)rec, 0, 0);
-    func_80104154((u8 *)rec);
+    St0a_servbot_run((u8 *)rec);
 }
 
 #include "nearobj.h"
 #include "actoranim.h"
 s32 func_8003648C(void *, u8 *);
-s32 func_8010490C(u8 *);
+s32 St0a_servbot_damage_take(u8 *);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
 extern u32 D_8011597C[];
 
 /* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout): remembers the animation (+0xAC into +0xAD), copies the motion block
  * (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at +0x32A, follows func_8003648C on +0x34C into group flag 0x10, runs
- * func_8010490C with group flag 4, the state handler (row D_8011597C), and with group flag 1 (state done) state 0 stays 0 and states 1 and 2 free the record
+ * St0a_servbot_damage_take with group flag 4, the state handler (row D_8011597C), and with group flag 1 (state done) state 0 stays 0 and states 1 and 2 free the record
  * (func_80031824); then +0xA = 0 and the flag clears. Counts the halfword +0x332 down, restarts the animation (func_800322A8) if it changed or else steps it
  * (func_80032488), runs func_8002C8CC with 0x30 and 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 2, copies the position to +0x334
  * and starts the effect func_800341BC on it. */
-void func_80104154(u8 *record_bytes) {
+void St0a_servbot_run(u8 *record_bytes) {
     u8 *s;
 
     ((StgRec *)record_bytes)->fAD = ((StgRec *)record_bytes)->fAC;
@@ -805,7 +805,7 @@ void func_80104154(u8 *record_bytes) {
         *(u16 *)s = *(u16 *)s & 0xFFEF;
     }
     if (*(u16 *)s & 4) {
-        func_8010490C((u8 *)record_bytes);
+        St0a_servbot_damage_take((u8 *)record_bytes);
     }
     PS1_FN(StgFn, D_8011597C[((StgRec *)record_bytes)->f09])((StgRec *)record_bytes);
     if (*(u16 *)s & 1) {
@@ -1003,7 +1003,7 @@ void Stg_step_servbot_hit_reaction(StgRec *rec) {
  * 0x800) & 0xFFF; otherwise it plays func_8001A050(0xA0, &pos). With mask 0x38000000 set but
  * f328 lacking mask 8 it also plays 0xA0, and in both cases f15E = 0x7FFF. With no 0x38000000
  * bits it plays func_8001A050(0xA3, &pos). Returns 1. */
-s32 func_8010490C(u8 *record_bytes) {
+s32 St0a_servbot_damage_take(u8 *record_bytes) {
     u32 w = ((StgRec *)record_bytes)->f33C;
     u32 amt = w & 0x00FFFFFF;
     u16 face; /* narrow: u32 or s32 here changes 1 line (the 0x56 halfword is kept in a u16) */

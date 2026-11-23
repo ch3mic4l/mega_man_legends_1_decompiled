@@ -763,7 +763,7 @@ void func_8010DC54(StgRec *rec) {
  * 1: turns f56 toward the point at +0x354 (func_80031BEC with f56 and f64; f56 is advanced by the result, & 0xFFF), func_8002FEA4(rec, f44, 0, 0);
  * func_8001A008(0x10C, 0, 0) when fA6 == 1; when the squared x/z distance from pos to that point is below 0x800: fAC, f44, f64 = 0, state++,
  * func_8001DA8C(0x606). 2: when mask 0x200000 of D_80098A58 is set: state++, fAC = 8. 3: when fA7 is negative: state--, fAC = 0. */
-void func_8010DC74(StgRec *rec) {
+void St03_walk_to_fixed_point_set_flag_606(StgRec *rec) {
     s32 dx;
     s32 dz;
     s32 idx;
