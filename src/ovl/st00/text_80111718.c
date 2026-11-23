@@ -3604,7 +3604,7 @@ void func_80117904(ObjHdr *h) {
 /* When the low four bits of f0B are 0: n = func_80031618(); n->kind = 3, n->f2 and n->f0C = a->f0C, n->f3 = a->f3, n->f0D = 1,
  * n->f0E, f1C, f1E and f20 copied from a; n->f14 = 0x3D48000E if (s8)n->f0E == 7, else 0x3D48002E; n->f18 = 0x2E000000,
  * f22 = 0xA0, f23 = 0x60, f24 = 0x10; n->f0B = 0x4E if n->f3 == 0, else 0xF0. Then, if a->f0B >= 0x10, func_80031988(a); f0B++ on every call. */
-void func_80117970(StgFx *a) {
+void Stg_colour_pulse_emit_step(StgFx *a) {
     StgFx *n;
 
     if (!(a->f0B & 0xF)) {

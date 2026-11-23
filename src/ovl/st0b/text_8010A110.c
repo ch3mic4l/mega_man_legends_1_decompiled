@@ -4855,7 +4855,7 @@ void func_801137DC(ObjHdr *h) {
  * a.f0C, f3 and f0E, f1C, f1E, f20 copied, f0D = 1, f14 = 0x3D48000E when (s8)f0E == 7 else
  * 0x3D48002E, f18 = 0x2E000000, f22 = 0xA0, f23 = 0x60, f24 = 0x10, f0B = 0x4E when f3 == 0 else
  * 0xF0. Then, for every call, func_80031988(rec) when f0B >= 0x10, and f0B++. */
-void func_80113848(StgRec *rec) {
+void Stg_colour_pulse_emit_step(StgRec *rec) {
     StgFx *a = (StgFx *)rec;
     StgFx *n;
 

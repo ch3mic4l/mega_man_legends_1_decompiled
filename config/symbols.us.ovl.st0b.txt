@@ -208,3 +208,4 @@ Stg_puff_particle_fast = 0x8011408C; // type:func
 Stg_fx_spawn_kind5_at_pos = 0x8010F34C; // type:func
 Stg_homing_shot_add_near_entry = 0x8010F1F4; // type:func
 Stg_particle_fade_step = 0x80113410; // type:func
+Stg_colour_pulse_emit_step = 0x80113848; // type:func

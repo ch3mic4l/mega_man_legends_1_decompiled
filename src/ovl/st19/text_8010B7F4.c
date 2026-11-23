@@ -2133,7 +2133,7 @@ void func_8010EAA4(ObjHdr *h) {
  * n f0D = 1, n f0E = f0E, n f1C, f1E, f20 = f1C, f1E, f20, n f14 = 0x3D48000E if signed f0E == 7 else 0x3D48002E,
  * n f18 = 0x2E000000, n f22 = 0xA0, n f23 = 0x60, n f24 = 0x10, n f0B = 0x4E if n f3 == 0 else 0xF0.
  * Then if f0B >= 0x10, func_80031988(rec). f0B++. */
-void func_8010EB10(StgRec *r) {
+void Stg_colour_pulse_emit_step(StgRec *r) {
     StgFx *a = (StgFx *)r;
     StgFx *n;
 

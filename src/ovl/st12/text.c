@@ -558,7 +558,7 @@ void func_80101034(ObjHdr *obj) {
 }
 
 /* When (f0B & 0xF) is 0: n = func_80031618(); n: kind = 3, f2 = f0C, f3 = f3, f0C = f0C, f0D = 1, f0E, f1C, f1E and f20 copied from obj_bytes; f14 = 0x3D48000E when (s8)f0E is 7, else 0x3D48002E; f18 = 0x2E000000; f22 = 0xA0, f23 = 0x60, f24 = 0x10; f0B = 0x4E when n's f3 is 0, else 0xF0. Then when f0B >= 0x10: func_80031988(obj_bytes). Finally f0B++. */
-void func_801010A0(u8 *obj_bytes) {
+void Stg_colour_pulse_emit_step(u8 *obj_bytes) {
     StgFx *a = (StgFx *)obj_bytes;
     StgFx *n;
 
