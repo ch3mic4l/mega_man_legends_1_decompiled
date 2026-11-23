@@ -584,7 +584,7 @@ typedef struct {
 } Stg09Grp328;
 PS1_LAYOUT(Stg09Grp328, 0x54);
 
-/* Mode 1 step of the linked-object actor (init Stg_obj_init_links): contact flag 0x100 (Chase_step_toward_player_yaw), the hit test on group flag 2, a head turn
+/* Mode 1 step of the linked-object actor (init Stg_obj_init_links): contact flag 0x100 (Chase_step_toward_player_with_yaw), the hit test on group flag 2, a head turn
  * toward the player (group f3C, limit 0x40, kept inside a window), the f09 handler, then on the done flag the next f09;
  * counts its timers down and on group flag 0x800 a timed effect. Also in st1d. */
 void Stg_obj_links_step_head_track(StgRec *r) {
@@ -593,7 +593,7 @@ void Stg_obj_links_step_head_track(StgRec *r) {
     s32 base;
     s16 turn; /* the s32 bearing narrowed to a halfword, as in the original: an s32 local changes the code and the size */
 
-    if (Chase_step_toward_player_yaw((u8 *)r + 0x34C /* PS1-layout */, (u8 *)r, (r->f56 + (u16)r->f364) & 0xFFF) != 0) {
+    if (Chase_step_toward_player_with_yaw((u8 *)r + 0x34C /* PS1-layout */, (u8 *)r, (r->f56 + (u16)r->f364) & 0xFFF) != 0) {
         r->f328 |= 0x100;
     } else {
         r->f328 &= 0xFEFF;

@@ -353,7 +353,7 @@ FUNCTEST_GEN_WRAPS = ["func_80033500", "Memory_range_zero", "func_8005D7C0", "St
                       # st08 func_801082F0's test (src/pc/functest/st08_func_801082F0.c): the scene-hold camera start (its own hook, ft_hook_camera_hold)
                       "Camera_move_start_scene_hold", "Camera_move_start",
                       # st05 func_80111F80's test (src/pc/functest/st05_func_80111F80.c): the block test of main both mode-table steps call
-                      "Chase_step_toward_player_yaw",
+                      "Chase_step_toward_player_with_yaw",
                       # the second pick-up routine (Game_zenny_add is above), doubled for the Stage_effect_pickup_test fixture
                       "Player_change_life",
                       # Pool_free_below_entry_area's test (src/pc/functest/Pool_free_below_entry_area.c): the holders' reference clear and the five pool releases (ft_hook_pool; func_80031824 has its own hook, above)

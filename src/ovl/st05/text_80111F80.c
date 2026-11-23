@@ -417,7 +417,7 @@ void Stg_npc_rise_away_run(StgRec *arg0);
 extern u32 D_80131398[];
 extern u32 D_80138078;
 extern u32 D_80138080;
-/* Entry 1 of the mode table D_80131380 (the same step as func_8011214C, with a hand-over of the sub-state at the end): the flags bit 8 of the sub-record at +0x328 is set when Chase_step_toward_player_yaw
+/* Entry 1 of the mode table D_80131380 (the same step as func_8011214C, with a hand-over of the sub-state at the end): the flags bit 8 of the sub-record at +0x328 is set when Chase_step_toward_player_with_yaw
  * (the block at +0x34C, the object, the heading +0x56) says so and cleared otherwise, and the sub-state routine D_80131398[f09] runs. When it left bit 0 of the flags set, the next sub-state is
  * chosen from the one just done: sub-states 0, 6 and 8 (7 first sets D_80138078 = 0 and D_80138080 = 0xF0) go to 6 when bit 0 of the byte +0xE, bit 8 of the flags or bit 0 of the byte +0xF is
  * set (that bit 0 of +0xF is then cleared), else back to 0; 1 and 3 go to 3 under the same condition (bit 0 of +0xF cleared), else to 1; any other sub-state keeps its number. The halfword
@@ -426,7 +426,7 @@ void func_80111F80(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
     u32 state;
 
-    if (Chase_step_toward_player_yaw((u8 *)obj + 0x34C /* PS1-layout */, (u8 *)obj, obj->f56)) {
+    if (Chase_step_toward_player_with_yaw((u8 *)obj + 0x34C /* PS1-layout */, (u8 *)obj, obj->f56)) {
         sub->flags |= 0x100;
     } else {
         sub->flags &= 0xFEFF;
@@ -473,12 +473,12 @@ void func_80111F80(StgRec *obj) {
 }
 
 /* Entry 5 of the mode table D_80131380 (the mode of the objects whose table entry has bit 2 in its byte +0xF): the step of the sub-record at +0x328 by sub-state. It sets bit 8 of the
- * sub-record's flags when Chase_step_toward_player_yaw (the block at +0x34C, the object, the heading +0x56) says so and clears it otherwise, runs the sub-state routine D_80131398[f09], and when the
+ * sub-record's flags when Chase_step_toward_player_with_yaw (the block at +0x34C, the object, the heading +0x56) says so and clears it otherwise, runs the sub-state routine D_80131398[f09], and when the
  * routine left bit 0 of the flags set it goes back to sub-state 1 (halfword +0xA cleared, bit 0 cleared). The two counters at sub-record +0xA and +0x38 count down to 0. */
 void func_8011214C(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
 
-    if (Chase_step_toward_player_yaw((u8 *)obj + 0x34C /* PS1-layout */, (u8 *)obj, obj->f56)) {
+    if (Chase_step_toward_player_with_yaw((u8 *)obj + 0x34C /* PS1-layout */, (u8 *)obj, obj->f56)) {
         sub->flags |= 0x100;
     } else {
         sub->flags &= 0xFEFF;

@@ -1415,16 +1415,16 @@ void Stg_shooter_init(u8 *record) {
     r->fB2 = height;
 }
 
-s32 Chase_step_toward_player_yaw(u8 *blk, u8 *obj, s32 arg2);
+s32 Chase_step_toward_player_with_yaw(u8 *blk, u8 *obj, s32 arg2);
 extern u32 D_801146D8[];
-/* When Chase_step_toward_player_yaw(obj + 0x338, obj, f56 + f320.vy) is 0: f36A &= 0xEF; otherwise f36A = (f36A | 0x10) & 0xFB. dmg = word at 0x330 & 0xFFFFFF. When dmg is nonzero: f15E = 0x7FFF; fB2 = f6E; f6E -= dmg; f36A |= 4; if f6E is then 0 or less: f09 = 3, state = 0, f36A &= 0xF7; otherwise func_8001A050(0xA0, position at 0x14). Then calls D_801146D8[f09](obj).
+/* When Chase_step_toward_player_with_yaw(obj + 0x338, obj, f56 + f320.vy) is 0: f36A &= 0xEF; otherwise f36A = (f36A | 0x10) & 0xFB. dmg = word at 0x330 & 0xFFFFFF. When dmg is nonzero: f15E = 0x7FFF; fB2 = f6E; f6E -= dmg; f36A |= 4; if f6E is then 0 or less: f09 = 3, state = 0, f36A &= 0xF7; otherwise func_8001A050(0xA0, position at 0x14). Then calls D_801146D8[f09](obj).
  * Slot 1 of the shooter's three-entry state table D_801146CC (slot 0 Stg_shooter_init): the hit check and damage, then its four-entry action table (0 Stg_shooter_watch, 1 Stg_shooter_fire, 2 Stg_shooter_wait_next_shot, 3 Stg_launch_from_third_point when the life runs out). */
 void Stg_shooter_step(u8 *h) {
     StgRec *obj = (StgRec *)h;
     u8 *sub = (u8 *)obj + 0x308; /* PS1-layout */
     s32 dmg;
 
-    if (Chase_step_toward_player_yaw((u8 *)obj + 0x338, (u8 *)obj, obj->f56 + obj->f320.vy) == 0) { /* PS1-layout */
+    if (Chase_step_toward_player_with_yaw((u8 *)obj + 0x338, (u8 *)obj, obj->f56 + obj->f320.vy) == 0) { /* PS1-layout */
         obj->f36A = obj->f36A & 0xEF;
     } else {
         obj->f36A = (obj->f36A | 0x10) & 0xFB;

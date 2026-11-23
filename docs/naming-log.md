@@ -10336,3 +10336,10 @@ body's stores; `_ids` for several stores, `_entry_sound_id` for one entry, `_sou
   picks by its flag bits 0x10/0x20/0x40 instead of `Map_wall_probe_step_x/_z/_y`; the same contact distance and side bits,
   without the step-length test. The rename exposed a duplicate prototype of `_x` and `_z` (extentlint), fixed by keeping one
   above `Map_edge_move`'s `#ifdef`. branchclash found no conflict with swfix's open fnname9 commits in this file.
+
+## m7-mainname14fix r1
+
+- `Chase_step_toward_player_yaw` -> `Chase_step_toward_player_with_yaw` (main 0x800364B0; review of m7-mainname14 r1, finding 4).
+  The third argument is not the player's yaw: it is a heading the caller passes (the actor's halfword +0x56, in some stage
+  actors plus a turret offset) and only feeds the start probe `func_80030628`; the chase itself steers toward the player's
+  position (`D_800B51C4`, state 1). `with_yaw` names the input; the target stays the player.

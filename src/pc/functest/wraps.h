@@ -1,5 +1,5 @@
 /* Hooks for the callees pc_functest links with `--wrap` (tools/pc/configure_pc.py, rule `linkfunctest`): func_80049C54 (the move probe), func_80030628 (C now; it calls SetRotMatrix, SetTransMatrix and RotTrans, which have an HLE since m7-gtemat2, so the double stays only for the recorded calls) and
- * Math_steer_direction (FUNCTIONAL since m7-userpath18, its own test; a recording double in Chase_step_toward_player_yaw.c and Chase_step_toward_object.c; a FUNCTEST_DOUBLES entry, wraps.c) and func_80047228 (asm; st00_func_80102600.c). A game call of one of them goes to `__wrap_<name>` (wraps.c): with the hook NULL it calls `__real_<name>`, the
+ * Math_steer_direction (FUNCTIONAL since m7-userpath18, its own test; a recording double in Chase_step_toward_player_with_yaw.c and Chase_step_toward_object.c; a FUNCTEST_DOUBLES entry, wraps.c) and func_80047228 (asm; st00_func_80102600.c). A game call of one of them goes to `__wrap_<name>` (wraps.c): with the hook NULL it calls `__real_<name>`, the
  * production function, so a test that sets no hook sees the callee unchanged; a test that sets one replaces the callee for
  * its own run and puts the hook back to NULL at its end. */
 #ifndef FT_WRAPS_H
@@ -271,7 +271,7 @@ enum {
     FTG_5C224, FTG_4327C,
     /* st05_Stg_turn_shoot_substate.c (the turn-and-shoot sub-state of a stage object): the pitch turn (its arguments are host pointers, the lim packed above the base) and the block routine Chase_reset */
     FTG_CA4, FTG_36470,
-    /* st05_func_80111F80.c (the mode-table steps of a stage object that dispatch the sub-states): the block test Chase_step_toward_player_yaw (main, FUNCTIONAL, called across objects from the overlay) */
+    /* st05_func_80111F80.c (the mode-table steps of a stage object that dispatch the sub-states): the block test Chase_step_toward_player_with_yaw (main, FUNCTIONAL, called across objects from the overlay) */
     /* st05_func_8010A9EC.c (the throw's object step): main's effect starter (cross-object, --wrap) and the overlay's asm sub-record routine Stg_actor_shadow_take_hit (a strong stand-in) */
     FTG_C8CC, FTG_ST05_B5BC,
     FTG_364B0,

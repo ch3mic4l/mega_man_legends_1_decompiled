@@ -553,7 +553,7 @@ void functest_Moji_cmd_A4_wait_frames(void);
 void functest_Game_restore_saved_work(void);
 void functest_func_8001E4C4(void);
 void functest_func_8003AC9C(void);
-void functest_Chase_step_toward_player_yaw(void);
+void functest_Chase_step_toward_player_with_yaw(void);
 void functest_Math_steer_direction(void);
 void functest_Game_over_state(void);
 void functest_Player_resume_sounds(void);

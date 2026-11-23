@@ -16,7 +16,7 @@
 #include "actorhelpers.h"
 #include "ovl/st1d_decls.h"
 
-/* Mode 1 step of the linked-object actor (init Stg_obj_init_links): contact flag 0x100 (Chase_step_toward_player_yaw), the hit test on group flag 2, a head turn
+/* Mode 1 step of the linked-object actor (init Stg_obj_init_links): contact flag 0x100 (Chase_step_toward_player_with_yaw), the hit test on group flag 2, a head turn
  * toward the player (group f3C, limit 0x40, kept inside a window), the f09 handler, then on the done flag the next f09;
  * counts its timers down and on group flag 0x800 a timed effect. Also in st09. */
 void Stg_obj_links_step_head_track(StgRec *rec) {
@@ -27,7 +27,7 @@ void Stg_obj_links_step_head_track(StgRec *rec) {
     u32 v;
     s32 n;
 
-    if (Chase_step_toward_player_yaw((u8 *)rec + 0x34C /* PS1-layout */, (u8 *)rec, (rec->f56 + (u16)rec->f364) & 0xFFF) != 0) {
+    if (Chase_step_toward_player_with_yaw((u8 *)rec + 0x34C /* PS1-layout */, (u8 *)rec, (rec->f56 + (u16)rec->f364) & 0xFFF) != 0) {
         v = rec->f328 | 0x100; /* f328 read twice: one cached local gives 41 differing lines, 716 -> 708 B (formlint) */
     } else {
         v = rec->f328 & 0xFEFF;

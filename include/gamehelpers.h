@@ -158,7 +158,7 @@ void func_8005C224(s32 value);
 void Chase_reset(u8 *chase);
 /* Steps the stage actor's chase record using actor_yaw and reports contact.
  * Map probes and the camouflage timer can clear the chase. */
-s32 Chase_step_toward_player_yaw(u8 *chase, u8 *actor, s32 actor_yaw);
+s32 Chase_step_toward_player_with_yaw(u8 *chase, u8 *actor, s32 actor_yaw);
 /* Whether the Zenny D_800C1B2C fall short of a price (src/main/game_800426F8.c, C): the argument is the NEGATED price, the result -1 when the Zenny are below the price and 0 when they cover it (nothing is
  * paid here); the SUPPORT screen's Support_roll_enhance_choice calls it. */
 s32 func_8004327C(s32 cost);
