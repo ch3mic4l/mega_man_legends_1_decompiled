@@ -172,3 +172,4 @@ St09_three_mode_actor_run = 0x80107E54; // type:func
 St09_update_pacing_object = 0x80115A0C; // type:func
 St09_load_entry_actor_slots = 0x80100B20; // type:func
 St09_step_flag_transition = 0x80100670; // type:func
+St09_hit_pause_4_frames = 0x801063A4; // type:func

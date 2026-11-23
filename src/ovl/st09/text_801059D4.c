@@ -367,7 +367,7 @@ void func_80106238(StgRec *r) {
 }
 
 /* State 0: state = 1, fAC = 2, sub countdown 4, f350 = 0, sub flags mask 8 cleared. State 1: counts down; when negative sub flags |= 9. */
-void func_801063A4(StgRec *r) {
+void St09_hit_pause_4_frames(StgRec *r) {
     StgSub *subp;
     u16 count; /* u16 kept: u32 or s32 each give 1 differing line */
 
