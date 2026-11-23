@@ -116,11 +116,11 @@ static void snap_ram(Snap *s, u32 blk) {
     const u8 *b = ps1ram + blk;
 
     s->fl84 = ps1ram[FL84];
-    s->st = b[7];
-    s->tim = b[0xE];
-    s->f0f = b[0xF];
+    s->st = b[7]; /* PS1-layout */
+    s->tim = b[0xE]; /* PS1-layout */
+    s->f0f = b[0xF]; /* PS1-layout */
     memcpy(s->pos, b, sizeof(s->pos));
-    memcpy(s->vel, b + 8, sizeof(s->vel));
+    memcpy(s->vel, b + 8, sizeof(s->vel)); /* PS1-layout */
 }
 
 static void snap_img(Snap *s, SfImg *m, u32 blk) {

@@ -637,7 +637,7 @@ void Stg_turn_shoot_substate(StgRec *obj) {
         obj->state = 1;
         sub->f8 = 0;
         sub->flags |= 4;
-        Chase_reset((u8 *)sub + 0x24);
+        Chase_reset((u8 *)sub + 0x24); /* PS1-layout */
         sub->f4.hs[1] = 0x5A;
         PS1_P(u8, D_801380A0[0])[0xF] |= 1;
         PS1_P(u8, D_801380A4)[0xF] |= 1;
