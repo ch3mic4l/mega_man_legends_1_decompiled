@@ -827,7 +827,7 @@ void func_80115828(u8 *rec, void *cur);
  * then func_800322A8(rec, fAC, f4E0's f02) if fAC != fAD, else func_80032488; and
  * func_8002C8CC(rec, 0x30, 0x200, 0) when byte +0x12 of f4E0 is nonzero.
  */
-void func_80114CB8(ObjHdr *header) {
+void MainGate_step_kind_09_actor(ObjHdr *header) {
     StgRec *rec = (StgRec *)header;
 
     u8 anim; /* NEEDED: unsigned copy of fAC (s8 field, loaded with lbu); u32 and s32 each differ by 1 line. */
@@ -891,7 +891,7 @@ PS1_LAYOUT(StgMsgIn, 0x14);
  * cursor (func_801157D8 / func_80115800), set fAC and cursor's f02 = 0 and advance f09; some set fAD =
  * 0xFF first. Cases 7 to 9 add 0xA to pos.x (f1C = pos.x << 16); case 13 calls func_8002FEA4(rec,
  * 0xA4, 0, 0) when its test fails. */
-/* Scene update for the actor set up by func_80114CB8.
+/* Scene update for the actor set up by MainGate_step_kind_09_actor.
  * Advance animation and cursor cues on the scene tick, then slide the actor
  * along x in the later phases.
  * Keep the address name until the actor's identity is established. */
@@ -1238,7 +1238,7 @@ void func_80115828(u8 *rec, void *cur) {
  * then func_800322A8(rec, fAC, f4E0's f02) if fAC != fAD, else func_80032488; and
  * func_8002C8CC(rec, 0x40, 0x200, 0) when byte +0x12 of f4E0 is nonzero.
  */
-void func_80115970(ObjHdr *header) {
+void MainGate_step_kind_0B_actor(ObjHdr *header) {
     StgRec *rec = (StgRec *)header;
 
     u8 anim; /* NEEDED: unsigned copy of fAC (s8 field, loaded with lbu); u32 and s32 each differ by 1 line. */
@@ -1291,7 +1291,7 @@ void func_80115A90(StgRec *record, void *unused, void *cursor_data) {
  * cursor (func_801165AC / func_801165D4), set fAC and cursor's f02 = 0, and advance f09. Case 10 (fA4
  * >= 0x25) moves pos.x/z and f1C/f24 by an Offset_rotate_y(0xC00, 0xA4, 0, 0) offset. Cases 11 and
  * 12 add 0xA to pos.x; func_8002FEA4 runs in cases 13, 14, 15 and 18. */
-/* Scene update for the actor set up by func_80115970.
+/* Scene update for the actor set up by MainGate_step_kind_0B_actor.
  * Advance animation and cursor cues on the scene tick. Reposition the actor
  * with a rotated offset before its last scripted movement.
  * Keep the address name until the actor's identity is established. */

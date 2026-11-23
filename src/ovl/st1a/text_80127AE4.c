@@ -1711,7 +1711,7 @@ static inline s32 Stg_rgb_code_sum(s32 r, s32 g, s32 b, s32 code) {
 /* Switch on f08. 0: sets bit 1 of kind, adds 1 to f08 and continues into 1. 1: subtracts 2 from f1C when f18 of the record whose address is
  * in f2C is nonzero; decrements f0D, and when its low byte is 0 sets f0D = 0 and adds 1 to f08; sets the word f18 to the weighted sum of the signed
  * byte f0D on all three channels with code 0x2E (Stg_rgb_code_sum), adds f0F to f24 and f28 to f1E. 2: calls func_80031988(fx). */
-void func_8012ABE0(StgFx *fx) {
+void MainGate_step_fading_particle(StgFx *fx) {
     s32 shade;
 
     switch (fx->f08) {
@@ -1741,7 +1741,7 @@ void func_8012ABE0(StgFx *fx) {
 
 /* The per-frame step of a particle emitter (st1a): its tick counter (+0x0B) counts to 8, then it makes one particle (class 1, kind 0x21) at the
  * emitter's position with a random 0..15 offset on x and z, a heading mirrored about 0x40 (0x40 - emitter heading + random 0..14), a random
- * size (0x20..0x80, steps of 0x20) and its own owner pointer (+0x2C), runs the particle step `func_8012ABE0` once for each of the emitter's
+ * size (0x20..0x80, steps of 0x20) and its own owner pointer (+0x2C), runs the particle step `MainGate_step_fading_particle` once for each of the emitter's
  * pending steps (+0x26), clears them and restarts the counter at a random 0..3. */
 void MainGate_step_particle_emitter(StgFx *emitter) {
     StgFx *fx; /* the new particle */
@@ -1768,7 +1768,7 @@ void MainGate_step_particle_emitter(StgFx *emitter) {
             fx->f28 = emitter->f28;
             fx->f2C = PS1_A(emitter);
             for (i = 0; i < (s32)emitter->f26; i++) {
-                func_8012ABE0(fx);
+                MainGate_step_fading_particle(fx);
             }
             emitter->f26 = 0;
             emitter->f0B = rand() & 3;
@@ -1863,7 +1863,7 @@ void MainGate_dispatch_particle_variant(ObjHdr *header) {
         func_80031988((u8 *)particle);
         return;
     case 1:
-        func_8012ABE0(particle);
+        MainGate_step_fading_particle(particle);
         return;
     case 2:
         func_8012AE60(particle);

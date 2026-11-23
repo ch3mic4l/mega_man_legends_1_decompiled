@@ -50,7 +50,7 @@ void func_80117BCC(StgRec *h, StgRec *owner) {
  * 0x12, 0), f09++. Cases 1 and 3: func_80032488(rec). Case 2: f56 = 0, func_800322A8(rec, 0x13,
  * 0), f09++. Then, whatever f09 was, switches on D_800C4C58: 0x32 calls func_80117930(owner, 4),
  * 0x78 calls func_80117930(owner, 1). */
-void func_80117C8C(StgRec *record, StgRec *owner) {
+void MainGate_step_kind_13_scene_02_anims_12_13(StgRec *record, StgRec *owner) {
     switch (record->f09) {
     case 0:
         func_80117930(owner, 1);

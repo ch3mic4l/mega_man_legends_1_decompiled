@@ -428,7 +428,7 @@ void func_80124BE4(StgFx *fx, void *partner_h, void *sub_h) {
     }
 }
 
-/* Sibling of func_80124BE4 / func_80124E50 (same four-state switch on f09 over a partner record and a sub-record halfword); the constants differ, see the body. */
+/* Sibling of func_80124BE4 / MainGate_shrink_quad_scale_y_on_cue_06_0E (same four-state switch on f09 over a partner record and a sub-record halfword); the constants differ, see the body. */
 void func_80124CBC(StgFx *fx, void *partner_h, void *sub_h) {
     StgRec *partner = (StgRec *)partner_h;
     s16 *sub = (s16 *)sub_h;
@@ -491,7 +491,7 @@ void func_80124D94(StgFx *obj, void *partner_h, void *sub_h) {
 }
 
 /* Same shape as func_80124BE4 on the sub-record's second halfword: partner f09 6 / f10 0xE spawns func_801255CC, the halfword falls by 0x400 to 0x800, then partner f10 0x1E, then falls by 0x80 to 0. */
-void func_80124E50(StgFx *fx, void *partner_h, void *sub_h) {
+void MainGate_shrink_quad_scale_y_on_cue_06_0E(StgFx *fx, void *partner_h, void *sub_h) {
     StgRec *partner = (StgRec *)partner_h;
     s16 *sub = (s16 *)sub_h;
 
@@ -524,7 +524,7 @@ void func_80124E50(StgFx *fx, void *partner_h, void *sub_h) {
     }
 }
 
-/* Sibling of func_80124BE4 / func_80124E50 (same four-state switch on f09 over a partner record and a sub-record halfword); the constants differ, see the body. */
+/* Sibling of func_80124BE4 / MainGate_shrink_quad_scale_y_on_cue_06_0E (same four-state switch on f09 over a partner record and a sub-record halfword); the constants differ, see the body. */
 void func_80124F4C(StgFx *fx, void *partner_h, void *sub_h) {
     StgRec *partner = (StgRec *)partner_h;
     s16 *sub = (s16 *)sub_h;
@@ -558,7 +558,7 @@ void func_80124F4C(StgFx *fx, void *partner_h, void *sub_h) {
     }
 }
 
-/* Sibling of func_80124BE4 / func_80124E50 (same four-state switch on f09 over a partner record and a sub-record halfword); the constants differ, see the body. */
+/* Sibling of func_80124BE4 / MainGate_shrink_quad_scale_y_on_cue_06_0E (same four-state switch on f09 over a partner record and a sub-record halfword); the constants differ, see the body. */
 void func_80125048(StgFx *fx, void *partner_h, void *sub_h) {
     StgRec *partner = (StgRec *)partner_h;
     s16 *sub = (s16 *)sub_h;
@@ -592,7 +592,7 @@ void func_80125048(StgFx *fx, void *partner_h, void *sub_h) {
     }
 }
 
-/* Sibling of func_80124BE4 / func_80124E50 (same four-state switch on f09 over a partner record and a sub-record halfword); the constants differ, see the body. */
+/* Sibling of func_80124BE4 / MainGate_shrink_quad_scale_y_on_cue_06_0E (same four-state switch on f09 over a partner record and a sub-record halfword); the constants differ, see the body. */
 void func_80125144(StgFx *fx, void *partner_h, void *sub_h) {
     StgRec *partner = (StgRec *)partner_h;
     s16 *sub = (s16 *)sub_h;

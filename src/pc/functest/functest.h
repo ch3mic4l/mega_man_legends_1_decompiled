@@ -942,9 +942,9 @@ void functest_st1a_Stg_actor_chase_player(void);
 
 void functest_st1a_MainGate_step_scene_timed_actor(void);
 
-void functest_st1a_func_80114CB8(void);
+void functest_st1a_MainGate_step_kind_09_actor(void);
 
-void functest_st1a_func_80115970(void);
+void functest_st1a_MainGate_step_kind_0B_actor(void);
 
 
 

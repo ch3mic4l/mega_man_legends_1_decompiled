@@ -926,8 +926,8 @@ static const struct {
 
     {"st1a_Stg_actor_chase_player", functest_st1a_Stg_actor_chase_player},
     {"st1a_MainGate_step_scene_timed_actor", functest_st1a_MainGate_step_scene_timed_actor},
-    {"st1a_func_80114CB8", functest_st1a_func_80114CB8},
-    {"st1a_func_80115970", functest_st1a_func_80115970},
+    {"st1a_MainGate_step_kind_09_actor", functest_st1a_MainGate_step_kind_09_actor},
+    {"st1a_MainGate_step_kind_0B_actor", functest_st1a_MainGate_step_kind_0B_actor},
     {"st0c_Stg_leash_obj_init", functest_st0c_Stg_leash_obj_init},
 
     {"st19_St19_step_actor_clip_07_script_cues", functest_st19_St19_step_actor_clip_07_script_cues},
