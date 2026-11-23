@@ -1135,30 +1135,28 @@ void func_8010C0F4(StgRec *r) {
     r->f387 = 1;
 }
 
-/* State 1 of the kind-0x37 foe's approach table D_8011E04C: for f385 frames turns f56 toward the player (func_80031BEC, at most 0x80 a frame);
- * then animation 2, speed f44 = 0x1E0, turn rate f382 = 0x10 and state 2 (`Stg_actor_approach_chase`). With f03 == 2 it also sets
- * f387 = 7 and clears the colour bytes +0x64..+0x66. f387 is 1 meanwhile. */
-void Stg_actor_approach_aim(StgRec *rec) {
-    s8 timer;
+/* f387 = 1. While f385 is nonzero it counts down and f56 += func_80031BEC (pos, the player's pos, f56, 0x80), masked 0xFFF and the call returns. Otherwise fAC = 2, func_800322A8 (record, 2, 0); with f03 == 2, f387 = 7 and the bytes at +0x64..+0x66 = 0; f44 = 0x1E0, state = 2, f382 = 0x10. */
+void func_8010C144(StgRec *r) {
+    s8 t;
 
-    rec->f387 = 1;
-    timer = rec->f385;
-    if (timer != 0) {
-        rec->f385 = --timer;
-        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f56, 0x80)) & 0xFFF;
+    r->f387 = 1;
+    t = r->f385;
+    if (t != 0) {
+        r->f385 = --t;
+        r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, r->f56, 0x80)) & 0xFFF;
         return;
     }
-    rec->fAC = 2;
-    func_800322A8((u8 *)rec, 2, 0);
-    if (rec->f03 == 2) {
-        rec->f387 = 7;
-        *((u8 *)rec + 0x64) = 0; /* PS1-layout */
-        *((u8 *)rec + 0x65) = 0; /* PS1-layout */
-        *((u8 *)rec + 0x66) = 0; /* PS1-layout */
+    r->fAC = 2;
+    func_800322A8((u8 *)r, 2, 0);
+    if (r->f03 == 2) {
+        r->f387 = 7;
+        *((u8 *)r + 0x64) = 0; /* PS1-layout */
+        *((u8 *)r + 0x65) = 0; /* PS1-layout */
+        *((u8 *)r + 0x66) = 0; /* PS1-layout */
     }
-    rec->f44 = 0x1E0;
-    rec->state = 2;
-    rec->f382 = 0x10;
+    r->f44 = 0x1E0;
+    r->state = 2;
+    r->f382 = 0x10;
 }
 
 extern u8 D_800B51CC[]; /* Player_work + 0x1C (PL_WORK fix), a symbol of its own in the original */

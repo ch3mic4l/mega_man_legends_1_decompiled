@@ -1743,16 +1743,14 @@ void func_80109878(StgRec *rec) {
     rec->f387 = 1;
 }
 
-/* State 1 of the kind-0x37 foe's approach table D_80114D00: for f385 frames turns f56 toward the player (func_80031BEC, at most 0x80 a frame);
- * then animation 2, speed f44 = 0x1E0, turn rate f382 = 0x10 and state 2 (`Stg_actor_approach_chase`). With f03 == 2 it also sets
- * f387 = 7 and clears the colour bytes +0x64..+0x66. f387 is 1 meanwhile. */
-void Stg_actor_approach_aim(StgRec *rec) {
-    s8 timer;
+/* Sets f387 = 1. While f385 is non-zero: decrements it, f56 = (f56 + func_80031BEC(pos, the player pos, f56, 0x80)) & 0xFFF, return. When it is 0: fAC = 2 with func_800322A8(rec, 2, 0); if f03 is 2, f387 = 7 and the bytes at +0x64 to +0x66 are cleared; f44 = 0x1E0, state = 2, f382 = 0x10. */
+void func_801098C8(StgRec *rec) {
+    s8 t;
 
     rec->f387 = 1;
-    timer = rec->f385;
-    if (timer != 0) {
-        rec->f385 = --timer;
+    t = rec->f385;
+    if (t != 0) {
+        rec->f385 = --t;
         rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f56, 0x80)) & 0xFFF;
         return;
     }
