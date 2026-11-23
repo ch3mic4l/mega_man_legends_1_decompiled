@@ -9134,6 +9134,29 @@ lane's claim row, so the pass changes no code. Twenty-four families (54 function
 
 Left: the next families by size in `tools/families.py --min-copies 2` (112 of the 136 still unproposed after this pass);
 the same-overlay pairs; the `UNKNOWN` pieces; the stgpair6/7/8 rows.
+## m7-stgpair10 r1
+
+Ruling 21 (user 2026-11-22, narrow scope) still holds at BASE `b0fc7ad933`: every one of the 178 stage source files has another
+lane's claim row, so the pass changes no code. Forty families (100 functions, 7,188 B one copy each, 17,756 B in all) became
+`(proposed)` rows in `docs/naming.md`, section "m7-stgpair10 r1". Clusters:
+
+- st13/st1a: the chaser actor's init, its spark attack (back step, run, emitter init and spawn step), its charge start and charge
+  end, and the hit test it queues each frame.
+- st09/st14/st1a: the actor's walk, chase until dash range, dash wind-up and back-off around stgpair9's dash; the hit hop; the ground
+  object's mode-2 turn pick and aim; st1a/st1d the gunner's run.
+- st0e/st13/st14: the hit switch (init, step, frame update), the switch gate's frame update, the burst object's init and wait; st0e/st14
+  the title controller's phase 1 walk; st03/st05/st0e the floater's mode step.
+- st0b/st0c/st0d/st06: two more cue entries of the entry-request script, the hover bob's init, the bob's hover-or-hold step, the
+  slot-0 follower's jitter step; st05/st0b the faces-player test.
+- st05/st06/st08 the route group's slot unpack and stop checks; st03/st13/st1b the tile script's init and its event request and test;
+  st17/st19 the two-channel script cursor step; st00/st13 the +0x4E0 actor's wander pick; st05/st1b the area scene hook; st04/st10
+  the watcher's clear of the player selection.
+
+Carried: the stgpair9 review's five P3s (family wording under the relocation mask, the collision helper's guard, the spinning
+object's allocation conditions, the chase pick's same-tick move, and the retrospective byte check in stgpair9's report).
+
+Left: the next families by size in `tools/families.py --min-copies 2` (60 of the 100 still unproposed before this pass); the
+same-overlay pairs; the `UNKNOWN` pieces.
 ## m7-stgsingle22 r1
 
 Named 8 single-overlay functions (772 linked bytes): st19 6 (564 B) and st18 2 (208 B, after a `[st18]` form commit that
