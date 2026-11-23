@@ -1162,7 +1162,7 @@ s32 Map_tile_in_stage_rect(s32 arg0, s16 *arg1);
 /* Clears the halfwords at +0x30..+0x34, ORs 6 into f00 (bits 1 and 2), calls func_8002F9C4 with &f03, sets f08 = 1, f40 = 0x2C808080,
  * f0D = 0x28, f09 = 0 and f0E = 0x78, then calls func_8003AC9C(Map_tile_in_stage_rect(2, spawn_pos), key) with a fixed position and key
  * chosen by f0C (0: key 0x61302, otherwise 0x61402). */
-void func_8010335C(StgFx *h) {
+void Stg_setup_record_at_fixed_spawn(StgFx *h) {
     StgRec *rec = (StgRec *)h;
     s16 spawn_pos[3];
 

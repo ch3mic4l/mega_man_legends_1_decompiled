@@ -1129,8 +1129,8 @@ s32 Map_tile_in_stage_rect(s32 arg0, s16 *arg1);
 
 /* Set-up of a st13 stage record: zeroes the three halfwords at +0x30, sets bits 1 and 2 of f00, runs func_8002F9C4 on it,
  * stores its draw constants (colour word 0x2C808080: code 0x2C, grey 0x80) and then places one of two fixed spawns through
- * Map_tile_in_stage_rect / func_8003AC9C, picked by f0C. Twins: st0e func_8010B21C, st14 func_8010335C. */
-void func_80106E8C(StgRec *rec) {
+ * Map_tile_in_stage_rect / func_8003AC9C, picked by f0C. Twins: st0e Stg_setup_record_at_fixed_spawn, st14 Stg_setup_record_at_fixed_spawn. */
+void Stg_setup_record_at_fixed_spawn(StgRec *rec) {
     s16 spawn_pos[3];
 
     *(s16 *)((u8 *)rec + 0x30) = 0; /* PS1-layout */

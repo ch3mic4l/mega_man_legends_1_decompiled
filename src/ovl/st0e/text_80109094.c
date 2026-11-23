@@ -1064,7 +1064,7 @@ void func_8010B1A8(StgFx *h) {
 /* Initialises a record: clears the halfwords at +0x30..+0x34, sets bits 1-2 of f00, calls func_8002F9C4 with &f03, sets f08 = 1,
  * f40 = 0x2C808080, f0D = 0x28, f09 = 0, f0E = 0x78, then calls func_8003AC9C(Map_tile_in_stage_rect(2, pos), key) with a fixed position and
  * key chosen by f0C (0: key 0x61302, otherwise 0x61402). */
-void func_8010B21C(StgRec *rec) {
+void Stg_setup_record_at_fixed_spawn(StgRec *rec) {
     s16 spawn_pos[3];
 
     *(s16 *)((u8 *)rec + 0x30) = 0; /* PS1-layout */

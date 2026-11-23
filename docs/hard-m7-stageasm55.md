@@ -59,7 +59,7 @@ Every row ends FUNCTIONAL. Only the two explicitly marked r2 retries changed; al
 | st0b `func_80117F30` | 120 → 120 | FUNCTIONAL | 1180 / 1228 | swarm31:16; sweep99:12; stageasm44 | Excluded (device): Split packet read and early single-use link pointer are recorded devices; together-read plain form regressed. No new angle. |
 | st14 `func_801012CC` | 129 → 129 | FUNCTIONAL | 1228 / 1216 | stageasm45,51 | Foreign exact family: st00:func_80111810, st09:func_801179AC, st0e:func_8010918C, st13:func_80105088. |
 | st14 `func_801023E4` | 17 → 17 | FUNCTIONAL | 820 / 820 | stageasm45,51 | Foreign exact family: st0e:func_8010A2A4, st13:func_80105F14. |
-| st14 `func_8010335C` | 1 → 1 | FUNCTIONAL | 224 / 224 | stageasm45,51 | Foreign exact family: st0e:func_8010B21C, st13:func_80106E8C. |
+| st14 `func_8010335C` | 1 → 1 | FUNCTIONAL | 224 / 224 | stageasm45,51 | Foreign exact family: st0e:Stg_setup_record_at_fixed_spawn, st13:Stg_setup_record_at_fixed_spawn. |
 | st14 `func_80103810` | 2 → 2 | FUNCTIONAL | 208 / 208 | stageasm45,51 | Foreign exact family: st0e:func_8010B6D0, st13:func_80107340. |
 | st14 `Stg_obj_init_child` | 7 → 7 | FUNCTIONAL | 308 / 308 | stageasm45,51 | Foreign exact family: st0e:Stg_obj_init_child, st13:Stg_obj_init_child. |
 | st14 `func_80103B10` | 15 → 15 | FUNCTIONAL | 628 / 628 | stageasm45,51 | Foreign exact family: st0e:func_8010B9D0, st13:func_80107640. |

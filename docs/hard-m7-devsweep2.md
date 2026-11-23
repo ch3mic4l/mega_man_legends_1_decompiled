@@ -414,7 +414,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_8010294C | st12 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | a56a4223d |
 | func_80104DF8 | st12 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | e65b7c788 |
 | func_80105218 | st12 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | e65b7c788 |
-| func_80106E8C | st13 | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains; twin of st0e func_8010B21C: plain colour-word-first 6 lines differ (score 85) (m7-repromote1) | 50337306f |
+| func_80106E8C | st13 | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains; twin of st0e Stg_setup_record_at_fixed_spawn: plain colour-word-first 6 lines differ (score 85) (m7-repromote1) | 50337306f |
 | func_80107640 | st13 | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) | 50337306f; m7-repromote2: same Stg_obj_init_child body, direct f2C store 12 lines off, 296 vs 308 B |
 | func_80109D58 | st13 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 50337306f |
 | func_8010EFD4 | st13 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 50337306f |
