@@ -187,3 +187,4 @@ Stg_actor_patrol_resume_walk = 0x8010BD50; // type:func
 Stg_actor_reaction_turn_back = 0x8010D45C; // type:func
 Stg_actor_reaction_run_start = 0x8010D33C; // type:func
 Stg_actor_hop_start = 0x8010CC98; // type:func
+Stg_watch_spawn_list = 0x80117E6C; // type:func

@@ -427,7 +427,7 @@ u8 *func_80031498(void);
 u8 *func_80031518(void);
 u8 *Pool_take_classE0_object(void);
 /* Walks the entry list of the header whose pointer is the word at +0x18 (header list field) until an entry has id -1. Entries whose Sce_flag_test(flag) is 0 ask for a record from func_80031418 (cls 0x20), func_80031498 (0x40), func_80031518 (0x60) or Pool_take_classE0_object (0xE0) and, when they get one, fill it in; other cls values are skipped. Afterwards the byte pair D_8011E9E0/D_8011E9E1 = -1/0xFF, bytes +0x1C and +0x1D = the header's h2 and h0, and f08 = 1. */
-void func_80117E6C(StgRec *r) {
+void Stg_watch_spawn_list(StgRec *r) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
     StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, *(u32 *)((u8 *)r + 0x18)); /* PS1-layout */
