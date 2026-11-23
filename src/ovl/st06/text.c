@@ -66,7 +66,8 @@ void func_8001E4C4(u8 *arg0, u8 *arg1);
 extern u8 D_801226A4[];
 extern u8 D_801226AC[];
 
-/* Scene_clear_spawned_actor_tracking(), func_8001E4C4(D_801226A4, *D_800C1B62 * 8 + D_801226AC). When *D_800C1B62 is 0: Sce_flag_test(1) calls func_8001E4C4(D_801226A4, D_801226AC + 0x68), else Sce_flag_test(2) calls it with D_801226AC + 0x60. D_800989FC = 0. */
+/* The end of Stg_entry_setup, like st03's Stg_setup_area_locks: clears the spawned-actor tracking and applies the scene's lock row
+ * of D_801226AC (func_8001E4C4); in scene 0 flag 1 (else flag 2) applies the override row 13 (else 12). Clears D_800989FC. */
 void func_801006B8(void) {
     u8 *keys = D_801226A4;  /* the original keeps the table and the byte's address in registers across the calls, the table first */
     s8 *sel = D_800C1B62;
@@ -382,7 +383,9 @@ void St06_spawn_area_list_07_and_start_slot_actors(TitleCtl *ctl) {
     }
 }
 
-/* When f04 is 0: if Sce_flag_test(0x236) is set, func_8001DA8C(0x7E1), (0x7E3), (0x7E4), (0x7E5); then when any of Sce_flag_test(0x245), (0x243), (0x244) is set and *D_800C1B62 < 0xB, func_8001DDE4(0x59). Always func_8001DA8C(0x1FF) and returns 0. */
+/* Area 0 of the City Hall flag table D_80122650 (Stg_area_handler_run), a Stg_flag_1FF_set variant: on its first step, with scene
+ * flag 0x236 set it sets flags 0x7E1, 0x7E3, 0x7E4 and 0x7E5, and with 0x243, 0x244 or 0x245 set before scene 0xB it starts
+ * transition 0x59. It always sets 0x1FF and returns 0. */
 s32 func_80100FD4(TitleCtl *h) {
     StgRec *stg = (StgRec *)h;
     if (stg->f04 == 0) {
@@ -418,7 +421,8 @@ STATIC_ASSERT(STG_OFF(St06SpawnSource, pos) == 0xC, st06_spawn_source_off_pos);
 extern St06SpawnSource D_80122688;
 void func_801011D8(St06SpawnSource *);
 
-/* When *D_800C1B62 >= 2, func_801011D8(&D_80122688). Always func_8001DA8C(0x1FF) and returns 0. */
+/* Areas 1 and 4 of the flag table D_80122650, a Stg_flag_1FF_set variant: from scene 2 on it spawns the actor of the source
+ * record D_80122688 (func_801011D8). It always sets 0x1FF and returns 0. */
 s32 func_80101084(TitleCtl *ctl) {
     if (D_800C1B62[0] >= 2) {
         func_801011D8(&D_80122688);

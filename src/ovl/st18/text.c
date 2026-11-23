@@ -269,53 +269,41 @@ void func_801005B0(StgRec *h) {
     func_80031988(p);
 }
 
-/* Sets f0D to 5 and adds 1 to f08. */
-/* Starts a five-tick emission countdown in f0D and advances f08.
- * The following handler func_801005E8 reloads this countdown. */
-/* Proposed StgFx_begin_emission_5. Skipped (lint needs a body edit): the original emission cast or
- * narrow local/shift needs an executable edit.
- */
-void func_801005D0(StgRec *r) {
-    r->f0D = 5;
-    r->f08 = (u8) (r->f08 + 1);
+/* D_80102178[0], the first state of the emitter record (func_801006C0 runs D_80102178[f08] while f0C
+ * is 0): loads the five-tick countdown f0D and moves on to func_801005E8. */
+void func_801005D0(StgRec *emitter) {
+    emitter->f0D = 5;
+    emitter->f08 = emitter->f08 + 1;
 }
 
 
 
-/* Decrements the byte f0D. When it reaches 0 it calls func_80031618, and if that returns a
- * record sets in it f00 = 1, f02 = 0xE, f0C = 1, f28 = this record's address, f03 copied from
- * this record, mask 0x20 in f06, the halfword at +0x3E = rand() & 0xFFF, f40 = (s16 at this f28)
- * << 16 and f30 = (halfword at this +0x1E) << 16. Then, whether or not a record came back, sets
- * f0D to 5. */
-/* Active emitter state: counts f0D down and allocates a type-0x0E child
- * every five ticks when the pool has room, inheriting variant, parent and
- * radial position. Reloads five even when allocation fails. The original
- * signed-promotion shift is retained under this naming-only brief. */
-/* Proposed StgFx_emit_every_5. Skipped (lint needs a body edit): the original emission cast or
- * narrow local/shift needs an executable edit.
- */
-void func_801005E8(StgRec *r) {
+/* D_80102178[1], the emitter's active state: counts f0D down and, every fifth tick, allocates a
+ * type-0x0E child (func_80031618) that inherits the variant f03, links back through f28 and takes a
+ * random +0x3E halfword and the emitter's f28 and +0x1E halfwords as its f40 and f30 (16.16). Reloads
+ * the countdown even when the pool is full. */
+void func_801005E8(StgRec *emitter) {
     StgRec *child;
-    u8 src03;
-    u8 f0D;
+    u32 variant;
+    u8 countdown; /* NEEDED (formlint): the countdown stays a byte; a u32 or s32 local changes 1 line of the zero test */
 
-    f0D = r->f0D - 1;
-    r->f0D = f0D;
-    if ((f0D << 24) == 0) {
+    countdown = emitter->f0D - 1;
+    emitter->f0D = countdown;
+    if (((u32)countdown << 24) == 0) {
         child = (StgRec *)func_80031618();
         if (child != NULL) {
             child->f00 = 1;
             child->f02 = 0xE;
-            src03 = r->f03;
+            variant = emitter->f03;
             child->f0C = 1;
-            child->f28 = PS1_A(r);
-            child->f03 = src03;
+            child->f28 = PS1_A(emitter);
+            child->f03 = variant;
             child->f06 = child->f06 | 0x20;
             *(u16 *)((u8 *)child + 0x3E) = rand() & 0xFFF; /* PS1-layout */
-            child->f40 = (s32)((u32)*(s16 *)&r->f28 << 16);
-            child->f30 = (s32)((u32)((s16 *)&r->f1C)[1] << 16); /* PS1-layout */
+            child->f40 = (s32)((u32)*(s16 *)&emitter->f28 << 16);
+            child->f30 = (s32)((u32)((s16 *)&emitter->f1C)[1] << 16); /* PS1-layout */
         }
-        r->f0D = 5;
+        emitter->f0D = 5;
     }
 }
 
