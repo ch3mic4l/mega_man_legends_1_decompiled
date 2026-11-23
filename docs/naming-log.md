@@ -10194,7 +10194,9 @@ addresses claims those functions, not the whole file).
 fnname10's unlocked proposals (swfix, ruling 23: live claims only; BASE 02ee6d3740). Each rename hunk was mapped to its enclosing
 function and checked against every claim row of a live task (queued or running now: farmhits m7-stgapply7 r1, lane6 m7-stgapply6
 r1, lane4 m7-stgapply9 r1, decomp m7-mainname14 r1; reviewed CHANGES and not in master: lane6 m7-stgapply4fix r1, lane4
-m7-stgapply5 r1, decomp m7-mainname13 r1 / m7-mainname13fix r1; lane3 m7-stgapply8 r1, review running, counted as live).
+m7-stgapply5 r1, decomp m7-mainname13 r1 / m7-mainname13fix r1). Recorded apart, not in ruling 23's live set: lane3 m7-stgapply8 r1
+was `done` with its review still running and no verdict or fix round yet at the check (corrected by m7-fnname11fix r1; the only
+hunk in its file, st10 `text_8010C1E8.c`, lay outside its claimed function 8010DC1C either way).
 - `func_80040818` -> `Actor_try_ledge_step`, `func_8003EEC0` -> `Actor_action_aim_target` (`src/main/game_8003BE40.c`): the
   extentlint byte-view findings of their functests (35 and 15 lines) were tagged `/* PS1-layout: <image> */` first (b8c995fc18,
   the orchestrator's answer to fnname10's question: each line reads or builds the PS1 image of the actor record, its box table at
@@ -10204,12 +10206,15 @@ m7-stgapply5 r1, decomp m7-mainname13 r1 / m7-mainname13fix r1; lane3 m7-stgappl
   8 functest byte-view lines of the first (scratchpad image and the 8-byte point argument) and the two `d[4]` caller lines of the
   second (the slot's draw record: +3 the variable, +4 the window, +5 the entries) tagged first (b8c995fc18). The
   `Moji_start_slot_message` callers in main (`game.c`, `game_800485E4.c`, `game_8005ECE0.c`, `game_8006259C.c`,
-  `game_80064060.c`) and in 19 overlay files lie in functions no live row claims (the live main rows list 80012ECC, 80011C90,
+  `game_80064060.c`) and in 17 overlay files (corrected from 19 by m7-fnname11fix r1) lie in functions no live row claims (the live main rows list 80012ECC, 80011C90,
   80053158, 8004E304, 80064060, 800629F0, 80062B04, 80062CF0, 80062118 in those files; the one address match, st10
   `text_8010C1E8.c`, is stgapply8's file name, its claimed function 8010DC1C). Branchclash OK on every open branch.
 - Caller form fixes in the range: `Moji_cmd_99_text_request` (`slot_no`, `entry` as `u32`: the formlint PLAIN MATCHES the
   `Moji_start_slot_message` rename brought into the range, d6b644d27c) and st05 `func_80102944` (GetTPage's `& 0xFFFF`
   dropped, fnname10's `Memory_copy_blocks32` blocker, 0fd5b63f9e); both MATCH, `make check` green.
+- **Reverted by m7-fnname11fix r1:** `Moji_start_slot_message` (back to `func_8005382C`, a proposal again: the rename exposed the
+  two inherited PLAIN MATCHES, so its range was not lint-clean at BASE) and with it the `Moji_cmd_99_text_request` edits made
+  only for it (d6b644d27c, 08e8f1dd76). See [m7-fnname11fix r1](#m7-fnname11fix-r1).
 - Still proposals. Live claim: `Hud_row_remove_object` (lane4 m7-stgapply9 r1, running), `Map_probe_move_blocked` (decomp
   m7-mainname14 r1, running), `Map_probe_floor` (m7-stgapply9 r1 running; m7-stgapply5 r1 CHANGES, not in master),
   `Pool_apply_flags` (farmhits m7-stgapply7 r1 running; m7-stgapply5 r1), `Contact_move_actor` (m7-stgapply7 r1 running;
@@ -10221,3 +10226,15 @@ m7-stgapply5 r1, decomp m7-mainname13 r1 / m7-mainname13fix r1; lane3 m7-stgappl
   `src/pc/functest/wraps.c`), `Memory_copy_blocks32` (decomp `include/actorhelpers.h`, `src/main/game_80064060.c`). Inherited
   lint: `Bearing_step_toward_angle` (devicelint D7 in st0f `Stg_step_player_turn_sequence`, extentlint duplicate declaration).
 - No address-named main FUNCTIONAL function is left without a proposal (13 left, all above).
+
+## m7-fnname11fix r1
+Fix round of [m7-fnname11 r1](#m7-fnname11-r1) (swfix; BASE 6722df0bdb, the Step 0 master merge).
+- `Moji_start_slot_message` -> `func_8005382C` again (711b0c0b2d: definition, declarations, the main callers and the 17 overlay
+  caller files, functest `src/pc/functest/func_8005382C.c`, `tools/pc/configure_pc.py`, the symbol row, the docs the rename had
+  changed); the two `Moji_cmd_99_text_request` edits made only for it reverted first (9769918f59 reverts
+  08e8f1dd76, 8c24904d13 reverts d6b644d27c). Its row in `docs/naming.md` is a proposal again, class formlint PLAIN MATCHES: rename it once
+  `Moji_cmd_99_text_request`'s form is fixed on its own. The two draw-record PS1-layout tags of b8c995fc18 stay (the review's item 2
+  authorizes them; they describe the byte view, not the name).
+- `Actor_try_ledge_step`: its comment and naming row now say the floor is 0x68..0x98 **above** the actor (negative Y is up; bounds
+  `height - 0x98 < floor < height - 0x68`, new actor Y = floor + 0x98) (86f85eb9e8).
+- fnname11's claim summary (stgapply8 r1 recorded apart from the live set) and caller count (17 overlay files) corrected above.
