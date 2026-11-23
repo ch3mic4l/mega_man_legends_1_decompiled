@@ -10320,3 +10320,24 @@ Fix round of m7-stgapply6 r1 (ruling 23). The last three per-copy rows that m7-s
 - **Row 8029, applied:** `Stg_actor_reaction_turn_hold_tint` (st09 `func_8010D2FC`, st0e `func_80104B34`, st13 `func_8010ED4C`, st14 `func_8010B450`, st1d `func_8010AA80`) and `Stg_actor_reaction_turn_hold_tint_alt` (st1d `func_8010F690`, the second foe), six copies in one commit (2b93e501d1). No live claim (namepreflight `--evidence`: 0 LIVE), `tools/branchclash.py` OK, formlint (6 functions clean), devicelint and extentlint 0 in the range.
 - **Row 8028, kept as a proposal:** `Stg_actor_reaction_turn_quarter` / `_alt`. Inherited formlint at BASE in four copies: st13 `text_80104F90.c`, st14 `text_80108290.c`, st1d `text_80105FB0.c` and st1d `_alt` in `text_8010A570.c` (each `5 variants, 1 PLAIN MATCHES, 2 NEEDED without a comment`). Owner: a formlint fix of the body, then a later apply round.
 - **Row 8040, kept as a proposal:** the 50 per-copy spawn-list names (`St08_spawn_list_set_FF_2FC8_5` ...). Lints are clean, but `tools/branchclash.py` reports CONFLICT with the open branch farmhits in st08 `text_80102498.c`, `text_801077AC.c`, `text_8010B248.c` and `text_801105AC.c`. Those step tables name the st08 copies, and farmhits changed the same lines. The family is renamed as a whole, so all 50 stay. Owner: an apply round after farmhits merges.
+
+## m7-stgapply13 r1
+
+Stage families of 4 or more copies (ruling 23), continuing m7-stgapply6 r1's inherited-lint rows. Each family was measured whole
+on a trial branch at BASE 73e2f56609 (renamed, then formlint, devicelint and extentlint over the range), its inherited findings fixed in
+their own `[stage]` commits, then renamed with every copy in one `[sym] [stage]` commit. Each family's copies match the full-ELF-extent
+masked hash (`dupes.mask_function` over every function symbol above 16 B): no extra copy anywhere.
+- **Applied (8 families, 39 functions):** `Stg_particle_fade_step` (7), `Stg_colour_pulse_emit_step` (5), `Stg_colour_pulse_step` (5),
+  `Stg_unit_dir_to_player` (4), `Stg_homing_shot_delayed_sound_142` (5), `Stg_homing_shot_face_velocity` (5),
+  `Stg_spark_entry_step_and_draw` (4), `Stg_launch_from_second_point` (4); all m7-stgname13 r1 proposals. The lint fixes: formlint
+  NEEDED comments with their figures, the PLAIN forms (one `f0C` read into a local, `s32` velocity locals, a `u32` countdown local, no
+  `(u8)` cast), the `(u32)` row shift (extentlint) and the two D16 word clears of `Stg_launch_from_second_point` through
+  `STG_SET_BYTE_QUAD`, with a functest per copy that drives them (`src/pc/functest/st0a/st0c/st10/st11_Stg_launch_from_second_point.c`).
+- **Reverted to proposals:** `Stg_actor_wander_walk`, `Stg_actor_wait_or_wake` (m7-stgname10 r1). Their st00/st09 D16 clears went
+  through `STG_SET_BYTE_PAIR` and both were renamed, then reverted in this range: a converted D16 site needs a functest that drives it
+  (orchestrator 2026-11-23 07:52), and these state machines have none. Class: D16 (functest needed).
+- **Still proposals:** `Stg_run_queued_obj_handlers` (branchclash CONFLICT with lane3 in st03 `text.c`, st05 `text.c`, the st03
+  functest and `wraps.c`; formlint NEEDED in st05); `Stg_walker_pick_turn_rate` and `Stg_route_actor_hit_on_contact` (their callers
+  `Stg_walker_step` and `Stg_route_walk_to_point` carry 18 and 34 formlint findings, not reached this pass); the m7-stgapply6 r1
+  rows not retried here (`Stg_roaming_npc_step`, `Stg_interactive_object_available` / `_facing_test`, `Stg_set_slot01_flags` /
+  `Stg_set_slot2_flag`, row 8028, row 8040) keep their recorded blockers.
