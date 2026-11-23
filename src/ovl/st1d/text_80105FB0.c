@@ -1733,9 +1733,8 @@ void Stg_state_tint_step_alt(StgRec *obj) {
     }
 }
 
-/* State 0 of the kind-0x37 foe's approach table D_80114D00: animation 0, an aim time of f385 = 0xA frames, a chase time of f1DE = 0x5A
- * frames, state 1 (`Stg_actor_approach_aim`) and f387 = 1. */
-void Stg_actor_approach_start(StgRec *rec) {
+/* fAC = 0 with func_800322A8(rec, 0, 0), f385 = 0xA, f1DE = 0x5A, state = 1, f387 = 1. */
+void func_80109878(StgRec *rec) {
     rec->fAC = 0;
     func_800322A8((u8 *)rec, 0, 0);
     rec->f385 = 0xA;

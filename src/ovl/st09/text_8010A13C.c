@@ -1125,15 +1125,14 @@ void Stg_state_tint_step(StgRec *obj) {
     }
 }
 
-/* State 0 of the kind-0x37 foe's approach table D_8011E04C: animation 0, an aim time of f385 = 0xA frames, a chase time of f1DE = 0x5A
- * frames, state 1 (`Stg_actor_approach_aim`) and f387 = 1. */
-void Stg_actor_approach_start(StgRec *rec) {
-    rec->fAC = 0;
-    func_800322A8((u8 *)rec, 0, 0);
-    rec->f385 = 0xA;
-    rec->f1DE = 0x5A;
-    rec->state = 1;
-    rec->f387 = 1;
+/* fAC = 0, func_800322A8 (record, 0, 0), f385 = 0xA, f1DE = 0x5A, state = 1, f387 = 1. */
+void func_8010C0F4(StgRec *r) {
+    r->fAC = 0;
+    func_800322A8((u8 *)r, 0, 0);
+    r->f385 = 0xA;
+    r->f1DE = 0x5A;
+    r->state = 1;
+    r->f387 = 1;
 }
 
 /* State 1 of the kind-0x37 foe's approach table D_8011E04C: for f385 frames turns f56 toward the player (func_80031BEC, at most 0x80 a frame);
