@@ -8968,9 +8968,12 @@ has a focused functest, `st14_func_80100784`.
 
 ## m7-stgpair6 r1
 
-Ruling 21 (user 2026-11-22, narrow scope) holds for this pass: a rename only in a file no other lane ever claimed. Every
-overlay file is covered by two historical rows that `tools/namepreflight.py` reads as `src/ovl/` (`match` m7-headers1,
-`src/ovl/*/text.c`; `swfix` m7-swfix, `src/ovl/**`), so no 2- or 3-copy family qualified, and this pass changes no code.
+Ruling 21 (user 2026-11-22, narrow scope) holds for this pass: a rename only in a file no other lane ever claimed. Two
+historical rows are read by `tools/namepreflight.py` as covering all of `src/ovl/` (`match` m7-headers1; `swfix` m7-swfix).
+Their own scope is narrower: m7-headers1 claimed only the `src/ovl/*/text.c` renames that its new header names forced
+(`docs/claims.md:166`), and m7-swfix claimed `src/ovl/**` except `st00/` and `st05/` (`docs/claims.md:225`). The pass keeps
+the parser's broad reading as the conservative one, so no 2- or 3-copy family qualified and it changes no code (wording
+fixed in m7-stgpair6fix r1, review #2).
 Thirteen families (30 functions, 4,780 B one copy each, 11,380 B in all) became `(proposed)` rows in `docs/naming.md`,
 section "m7-stgpair6 r1". Five clusters:
 
@@ -8983,3 +8986,10 @@ section "m7-stgpair6 r1". Five clusters:
 
 Same-unit pairs (st06 `801043FC`/`801052F0`, `80104084`/`80104E70`, `8010494C`/`80105840`: script steps of two scenes) were
 left: one name cannot serve two symbols in one overlay, and the bodies do not say which scene each serves.
+
+m7-stgpair6fix r1 (review of m7-stgpair6 r1): the three stgfn2 leftovers got a disposition. st03 `func_8010D3E4`, slot 0
+of `D_80117110` (first call: state 1, animation 0; then nothing), is proposed as `St03_step_idle`. st13 and st14
+`func_8010D9F8` keep their address names: each is the tail of a different parent (`Stg_chase_player_timed`,
+`St14_spawn_crossing_fx`), not a function. The review's notes on the call sites (one call each, two cursors per call), the
+spark reset (bytes 4-7), the spark switch (groups 0-5 only), the live-bit guard and the hit branch were corrected in
+`docs/naming.md`.
