@@ -10854,6 +10854,14 @@ The m7-mainname15 r1 review's fixes (decomp lane, from a9293bbe29).
   claim of another lane on `game_800485E4.c`, `game_8005ECE0.c`, st1b `text.c` or `include/gamehelpers.h` (ruling 23 live
   test), branchclash clean.
 - `Stage_image_set_stp_bits` row: 0x2000 halfword pixels (0x4000 bytes), not 0x4000 pixels.
+## m7-mainname15fix2 r1
+
+The m7-mainname15fix r1 review's fixes (decomp lane, from e8841ac4ba). No rename.
+- `func_80031CA4` (proposed `Bearing_step_pitch`): the rename at `7f3b88db85c0` and its give-back at `ec8420c4e0` on st06
+  `Stg_init_contact_approach` are a verified net-zero pair (orchestrator 2026-11-23 10:12). Both fakematch history diagnostics are
+  exact entries in `config/lint_accepted.yaml` (`fm-st06-pitch-rename`, `fm-st06-pitch-giveback`). Its `docs/naming.md` proposal
+  now records the retained u32 shift repair. The name stays a proposal.
+- `st1d_Stg_gunner_fire_shot` functest: its header now names the nine sampled modes, the sound's `&rec->pos` and mask `0x02`.
 ## m7-stgapply6fix r1
 
 Fix round of m7-stgapply6 r1 (ruling 23). The last three per-copy rows that m7-stgapply4fix r1 left (its rows 8028, 8029 and 8040; `docs/naming.md`, m7-stgname15 r1 section) were measured again at BASE 7ff32f2719 on a scratch trial branch (deleted after the trial; trial commits b6da3b1235, c178892765, ea25c5b9d8, 97c14dabf4):
