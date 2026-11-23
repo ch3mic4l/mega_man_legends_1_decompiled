@@ -233,7 +233,7 @@ void func_80105EC8(StgRec *unused_0, s32 *sub_words) {
     s32 j;
     u32 cnt;
     u32 lim; /* matching: lim is a separate copy of cnt (using cnt changes five lines and the size) and i, j are masked with & 0xFF throughout (removing the masks changes 33 lines and the size) */
-    u8 v;
+    u32 v;
 
     rec = (StgRec *)sub_words;
     i = 0;
@@ -253,7 +253,7 @@ void func_80105EC8(StgRec *unused_0, s32 *sub_words) {
         }
         i += 1;
     } while ((u32)(i & 0xFF) < 9);
-    *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ = (u16)(*(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ + 1);
+    *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ = *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ + 1;
 }
 
 /* Loops i over 0..8 on the record in sub_words (unused_0 is not used): n = byte (rec + 3 + i) >> 3; calls
@@ -265,7 +265,7 @@ void func_80105F90(StgRec *unused_0, s32 *sub_words) {
     s32 j;
     u32 cnt;
     u32 lim; /* matching: lim is a separate copy of cnt (using cnt changes five lines and the size) and i, j are masked with & 0xFF throughout (removing the masks changes 33 lines and the size) */
-    u8 v;
+    u32 v;
 
     rec = (StgRec *)sub_words;
     i = 0;
@@ -285,7 +285,7 @@ void func_80105F90(StgRec *unused_0, s32 *sub_words) {
         }
         i += 1;
     } while ((u32)(i & 0xFF) < 9);
-    *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ = (u16)(*(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ + 1);
+    *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ = *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ + 1;
 }
 
 
@@ -298,9 +298,7 @@ void func_80106058(StgRec *unused_0, s32 *sub_words) {
     s32 j;
     u32 cnt;
     u32 lim;
-    /* NEEDED (formlint plain variants): local v: u8 -> s32: 1 differing lines.
-     */
-    u8 v;
+    u32 v;
 
     rec = (StgRec *)sub_words;
     i = 0;
@@ -320,7 +318,7 @@ void func_80106058(StgRec *unused_0, s32 *sub_words) {
         }
         i += 1;
     } while ((u32)(i & 0xFF) < 7);
-    *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ = (u16)(*(u16 *)((u8 *)rec + 0x12) + 1);
+    *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ = *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ + 1;
 }
 
 extern u32 D_8011B50C[];

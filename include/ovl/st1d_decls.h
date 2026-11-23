@@ -42,7 +42,7 @@ typedef struct {
     s32 f4C;        /* 0x4C */
 } St1dRec328;
 PS1_LAYOUT(St1dRec328, 0x50);
-/* The group at 0x328 of the record as Stg_obj_links_step_head_track and func_80105914 see it (PS1-layout, offsets from 0x328): the flags at the start, the halfword at +6
+/* The group at 0x328 of the record as Stg_obj_links_step_head_track and Stg_actor_mode_update (was func_80105914) see it (PS1-layout, offsets from 0x328): the flags at the start, the halfword at +6
  * (a table index, func_80047228's argument), the countdown halfwords at +0xA, +0x34, +0x36 and +0x38, the heading at +0x3C, the addresses of three objects at
  * +0x40, +0x44 and +0x48 and of the made effect record at +0x50 (the latter two functions' StgFx pool slot). */
 typedef struct {
@@ -328,8 +328,8 @@ void func_80102EC0(u8 *arg0);
 s32 func_80105318(StgRec *arg0);
 void func_80105B78(StgRec *arg0);
 s32 Stg_turn_pick_weighted(StgRec *);
-void func_8010738C(StgRec *arg0);
-s32 func_801074C4(StgRec *arg0);
+void Stg_actor_spawn_shot(StgRec *arg0);
+s32 Stg_actor_take_hit(StgRec *arg0);
 void Stg_actor_with_children_step(StgRec *rec);
 s32 Stg_actor_damage_take(StgRec *arg0);
 void Stg_actor_variant_release(StgRec *arg0);

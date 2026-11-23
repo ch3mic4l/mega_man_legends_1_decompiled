@@ -194,9 +194,11 @@ void func_8010214C(s32 which) {
     }
 }
 
-/* Calls func_80102288(i) for i = 0, 1, 2, ... for as long as D_801228A4 is non-zero (the condition is re-read after every call). */
-void func_80102238(void) {
-    s8 i;
+/* For every actor this file's spawn lists placed (func_8010214C), calls func_80102288 for slot 0, 1, 2, ... while the
+ * spawned-slot mask D_801228A4 is non-zero (re-read after every call). Each call sets that actor's state f08 to 2, runs its
+ * class handler once and clears its mask bit. Stg_city_hall_step_three_actor_scene calls it at its end. */
+void St06_set_spawned_actors_state_2(void) {
+    s32 i;
 
     i = 0;
     if (D_801228A4 != 0) {

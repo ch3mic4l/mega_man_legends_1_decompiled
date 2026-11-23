@@ -1147,12 +1147,12 @@ s32 MainGate_draw_screen_fade(s32 mode) {
 
 extern u32 D_801315C0[];
 
-/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): copies fAC to fAD, saves the previous position,
- * fixed-point position and rotation, sets f15E to 0x4210 and a random halfword at f32A, runs the state handler
- * D_801315C0[f08], restarts the animation when fAC changed or steps it, calls func_8002C8CC with 0x30 when f00 bit 1 is set,
- * and with f00 bit 0 and group flag 4 fires func_800341BC (0x50) from the group at +0x328. The group word +0x14 is cleared
- * every frame. */
-void func_80107338(ObjHdr *h) {
+/* The per-frame step (ObjCall) of the hopping +0x328 actor: copies fAC to fAD and pos, fix and rot to their previous copies,
+ * sets the colour f15E = 0x4210 and a random f32A (rand()), runs the outer handler st1a D_801315C0[f08] (init, modes, ...), then restarts
+ * the animation (func_800322A8) when fAC changed, else steps it (func_80032488). With f00 mask 2 it draws (func_8002C8CC, 0x30,
+ * 0x200); with f00 mask 1 and group flag 4 it copies the 8 bytes at +0x180 to +0x334 and calls func_800341BC (0x50) from there.
+ * The hit word +0x33C is cleared every frame. */
+void Stg_actor_frame_update(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgGrp328 *grp;
     obj->fAD = obj->fAC;
@@ -1178,10 +1178,12 @@ void func_80107338(ObjHdr *h) {
     grp->f14 = 0;
 }
 
-/* Initializes the actor motion, group at +0x328, type-derived fields
- * and animation. Mask 0x40 selects the raised-position setup; otherwise
- * func_80048E6C supplies height. The actor identity is unknown. */
-void func_801074DC(StgRec *rec) {
+/* Outer handler 0 (init) of the hopping +0x328 actor: clears the motion words and the group, sets the size words 0x200, group
+ * flags 0 (f03 mask 0x20) or 0xE, the kind index +0x32E = 1 when f0C has mask 0x10, the contact record +0x34C (func_80036478,
+ * byte 0xF of the kind row), the HP f6E = fB0 = fB2 = (byte 8 of the kind row << 4) * ((f0F & 0x7F) + 1) and f78 = st1a D_801315F8 (a data row; its use is not read here).
+ * Then f08 = 1 (Stg_actor_mode_update) with, for f03 mask 0x40, mode 8 (Stg_actor_hops_forward), pos.y += 0x20 (0x20 lower,
+ * negative Y is up) and animation 0xC; else mode 0 (func_80107950) on the ground (func_80048E6C) with animation 0. */
+void Stg_actor_setup(StgRec *rec) {
     StgGrp328 *group;
     s32 type_value;
     s32 height;
@@ -1242,10 +1244,13 @@ void func_801074DC(StgRec *rec) {
     rec->f15E = 0x4210;
 }
 
-/* Updates group flags, dispatches D_801315CC[f09] and handles
- * completion transitions and countdowns. A group flag triggers an effect,
- * record release and burst calls; the actor identity is unknown. */
-void func_801076CC(StgRec *rec) {
+/* The mode wrapper of the hopping +0x328 actor (outer handler f08 = 1): group flag 0x10 = func_8003648C finds the +0x34C record in
+ * contact (never with f03 mask 0x20); group flag 2 runs Stg_actor_take_hit; then the mode st1a D_801315CC[f09]. When the mode sets group
+ * flag 1 ("done"): mode 1 returns to f0E; mode 6 goes to 5 (Stg_bounce_update) when f6E < 0x33; else mode 9 with flag 0x10, or
+ * Stg_turn_pick_weighted. Counts +0x35C, +0x35E and +0x332 down to 0; with group flag 0x40 counts +0x360 and, below 0, starts an
+ * effect (func_80031618, kind 5, at pos), calls func_80031824 and func_80047228 (with +0x32E) and plays sound 0xA1 (the death
+ * path: Stg_actor_take_hit sets flag 0x40 when f6E <= 0). */
+void Stg_actor_mode_update(StgRec *rec) {
     StgGrp328 *group = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     StgFx *fx;
 
@@ -1255,7 +1260,7 @@ void func_801076CC(StgRec *rec) {
         group->f00 &= 0xFFEF;
     }
     if (group->f00 & 2) {
-        func_8010927C(rec);
+        Stg_actor_take_hit(rec);
     }
     PS1_FN(StgFn, D_801315CC[rec->f09])(rec); /* NEEDED (formlint): reread rec->f09 x2 cached in a new local of the field's own type: 24 differing lines. */
     if (group->f00 & 1) {
@@ -1368,11 +1373,12 @@ block_16:
     }
 }
 
-/* Initializes an eight-step turn toward the player, then updates
- * heading through func_80031BEC and sets group completion after the timer.
- * The actor identity is unknown. */
-void func_80107A80(StgRec *rec) {
-    StgGrp328 *s = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
+/* Mode 1 of the hopping +0x328 actor (entry 1 of its f09 table st1a D_801315CC): turns to face the player. State 0 sets the turn limit
+ * f66 = |func_80031BEC(pos, player, f56, 0x800)| >> 3 (an eighth of the angle to the player) and the counter +0x32C = 8; each
+ * frame then turns f56 toward the player by at most f66 (the step kept at +0x36C) and counts down, setting group flag 1
+ * ("mode done") once the counter is below 0. Wander walk and the approach send here after a wall or a height step. */
+void Stg_actor_turn_to_player(StgRec *rec) {
+    StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     s32 step;
 
     switch (rec->state) {
@@ -1381,15 +1387,15 @@ void func_80107A80(StgRec *rec) {
         rec->fAC = 1;
         rec->f66 = (u32)(func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800) < 0 ? -func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800)
                                                                                       : func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800)) >> 3;
-        s->f04 = 8;
-        s->f08 = 0;
+        grp->f04 = 8;
+        grp->f08 = 0;
     case 1:
-        s->f04 -= 1;
-        if ((s16)(u16)s->f04 < 0) {
-            s->f00 |= 1;
+        grp->f04 -= 1;
+        if ((s16)(u16)grp->f04 < 0) {
+            grp->f00 |= 1;
         }
         step = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f66);
-        s->f44 = step;
+        grp->f44 = step;
         rec->f56 = (rec->f56 + step) & 0xFFF;
         break;
     }

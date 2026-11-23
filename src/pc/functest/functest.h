@@ -970,7 +970,7 @@ void functest_st14_func_8010F110(void);
 void functest_st14_St14_boss_step_charge(void);
 void functest_st17_St17_step_timed_effect_bob(void);
 void functest_st06_Stg_path_mover_step(void);
-void functest_st14_func_80107440(void);
+void functest_st14_Stg_actor_hops_forward(void);
 
 void functest_st0d_func_80102168(void);
 void functest_st0d_func_80102B14(void);
@@ -1093,3 +1093,4 @@ void functest_stepper_low_cursor(void);
 void functest_st13_cursor_low(void);
 void functest_script_low_cursor(void);
 void functest_st05_companion_low_link(void);
+void functest_st14_func_80100784(void);
