@@ -923,7 +923,7 @@ void func_8011F208(void);
 void func_8011F3E0(ObjHdr *h);
 void func_8011F4DC(ObjHdr *arg0);
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
-void func_8011FA50(StgRec *arg0, StgFx *arg1);
+void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 void func_8011FA80(ObjHdr *arg0);
 void func_8011FCA4(ObjHdr *arg0);
 void Stg_enemy_shot_release(StgRec *arg0);
