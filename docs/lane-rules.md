@@ -154,6 +154,8 @@ sheet's longer "Before the report" list instead (it contains these four).
   an item not done. An item still open after the full time box (a fight lost, a route not reached) stays `STATUS: DONE`, with the
   item named as not done in the summary, its best result and its lever; `STATUS: BLOCKED` only when the task cannot go on at all
   (a BLOCKED report fails the task and no review is dispatched). Settle each line it prints, or say in the report why it is wrong.
+  Its own line goes in the checks before you run it, above `Tested:` and the STATUS line: `- reportlint: 0 findings (run last)`
+  (replace it with the real findings if the run prints any, then run it once more).
 
 Put task scratch in `~/.cache/mml-tmp/<task>` (home disk), never bare `/tmp` and never the session scratchpad (it sits on the `/tmp` tmpfs, whose inode cap fills; user 2026-11-18). Big pytest, capture or trace runs point `--basetemp` / `TMPDIR` there too. Delete all of it when the task is done, and say so in the report.
 

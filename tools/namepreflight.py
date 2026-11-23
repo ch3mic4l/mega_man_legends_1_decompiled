@@ -486,14 +486,28 @@ def name_rx(bare):
     return re.compile(rf"(?<![\w-])(?:mml-)?(?:m7-)?{re.escape(bare)}(?:-r\d+)?(?![\w-])")
 
 
+MAX_TS = 253402214400  # 9999-12-31 UTC: past it a time cannot be formatted (harden2, claimevid1fix3 review P2 #4: 1e20)
+
+
 def valid_ts(ts):
-    """A usable Servbot or git time: a positive finite number (never a bool, a string, None or 0). Anything else is unknown,
-    and an unknown time proves nothing (fix3 P2 #4)."""
-    return isinstance(ts, (int, float)) and not isinstance(ts, bool) and math.isfinite(ts) and ts > 0
+    """A usable Servbot or git time: a positive finite number no later than MAX_TS (never a bool, a string, None or 0).
+    Anything else is unknown, and an unknown time proves nothing (fix3 P2 #4; harden2: a huge time aborted the citation)."""
+    return isinstance(ts, (int, float)) and not isinstance(ts, bool) and math.isfinite(ts) and 0 < ts <= MAX_TS
+
+
+def ts_key(ts):
+    """A sort key for a time that may be malformed: the time when valid_ts, else 0 (harden2, claimevid1fix3 review P2 #4: a
+    number and a string `created` raised TypeError in a sort before the ambiguity guard)."""
+    return float(ts) if valid_ts(ts) else 0.0
 
 
 def when(ts):
-    return datetime.datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M") if valid_ts(ts) else "?"
+    if not valid_ts(ts):
+        return "?"
+    try:
+        return datetime.datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M")
+    except (OverflowError, OSError, ValueError):
+        return "?"
 
 
 class Evidence:
@@ -616,7 +630,7 @@ class Evidence:
         for t in self.tasks:
             m = rx.match(t["id"])
             if m and not t.get("of"):
-                out.append((int(m.group(1) or 1), t.get("created") or 0, t))
+                out.append((int(m.group(1) or 1), ts_key(t.get("created")), t))
         out.sort(key=lambda x: x[:2])
         return [(n, t) for n, _c, t in out] if numbered else [t for *_k, t in out]
 
@@ -716,9 +730,11 @@ class Evidence:
         if self.current_same_lane() is None:
             return None, f"`{cur['id']}` is not a task of lane `{self.lane}` in Servbot: its Step 0 merge is not this lane's"
         ct = int(git(self.repo, "log", "-1", "--format=%ct", s).strip() or 0)
-        start = next((x for x in (cur.get("started"), cur.get("created")) if valid_ts(x)), None)
-        if start is None:
-            return None, f"`{cur['id']}` has no valid start or creation time in Servbot: its Step 0 merge is unknown"
+        start = cur.get("started") if valid_ts(cur.get("started")) else None
+        if start is None:   # harden2 (claimevid1fix3 review P2 #2): a creation time is no start; a merge made after the
+            # queue created the round but before it started would pass as its Step 0
+            return None, (f"`{cur['id']}` has no valid start time in Servbot (a creation time is no start): its Step 0 merge"
+                          " is unknown")
         if ct < start:
             return None, f"{s[:10]} was committed before `{cur['id']}` started ({when(start)}): not its Step 0 merge"
         first = self.step0_of(start)
@@ -745,9 +761,14 @@ class Evidence:
         cites = []
         if bare is None:
             return "LIVE", ["no `m7-` task name in the row"]
-        if own and self.is_current(bare, att):
-            return "own-lane", [f"this task's own claim (`--task {self.current}`, lane `{self.lane}`)"]
         tries = self.attempts(bare, numbered=True)
+        if own and self.is_current(bare, att):
+            same = [x for n, x in tries if n == (att or 1)]
+            if len(same) == 1:
+                return "own-lane", [f"this task's own claim (`--task {self.current}`, lane `{self.lane}`)"]
+            # harden2 (claimevid1fix3 review P2 #1): another record of the same attempt makes the exemption ambiguous
+            return "LIVE", [f"`--task {self.current}` is the row's attempt r{att or 1}, but Servbot holds {len(same)} records"
+                            f" of it ({', '.join(f'`{x['id']}`' for x in same)}): ambiguous"]
         t = tries[-1][1] if tries else None
         mine = rest = []
         if own:
@@ -760,7 +781,7 @@ class Evidence:
         if t:
             cites.append(f"servbot `{t['id']}`: {t.get('state')} (created {when(t.get('created'))}, finished"
                          f" {when(t.get('finished'))})")
-            revs = sorted(self.reviews.get(t["id"], []), key=lambda r: r.get("created") or 0)
+            revs = sorted(self.reviews.get(t["id"], []), key=lambda r: ts_key(r.get("created")))
             cites.append(f"review `{revs[-1]['id']}`: {revs[-1].get('note') or revs[-1].get('state')}" if revs
                          else "review: none")
         else:
@@ -777,6 +798,10 @@ class Evidence:
         else:
             cites.append(why)
         done = t is not None and t.get("state") == DONE_TASK and not fixes
+        if t is not None and not valid_ts(t.get("created")):
+            # harden2 (claimevid1fix3 review P2 #4): the record used as evidence has a missing or malformed creation time
+            cites.append(f"not met: `{t['id']}` has no valid creation time in Servbot ({cell(repr(t.get('created')), 30)})")
+            return "LIVE", cites
         if own:
             if len(mine) > 1:
                 cites.append(f"clause (i) not met: {len(mine)} Servbot records for the row's attempt r{att or 1}"
@@ -785,12 +810,23 @@ class Evidence:
             if rest:
                 cites.append(f"clause (i) not met: another attempt `{rest[-1]['id']}` is {rest[-1].get('state')}")
                 return "LIVE", cites
+            if t is not None and t.get("lane") not in lane_names(lane):
+                # harden2 (claimevid1fix3 review P2 #3): a record of another lane (or of none) is no proof this lane's row is done
+                cites.append(f"clause (i) not met: Servbot records `{t['id']}` for lane `{t.get('lane')}`, not the row's"
+                             f" lane `{lane}`")
+                return "LIVE", cites
             if done:
                 cites.append("clause (i): done, no open fix round")
                 return "own-lane", cites
             cites.append("clause (i) not met: the row's attempt of this lane's task is not done (or has no Servbot"
                          " record) or has an open fix round")
             return "LIVE", cites
+        if t is not None:
+            top = [x for n, x in tries if n == tries[-1][0]]
+            if len(top) > 1:   # harden2 (claimevid1fix3 review P2 #1): the attempt used as evidence must be one record
+                cites.append(f"not met: {len(top)} Servbot records for attempt r{tries[-1][0]}"
+                             f" ({', '.join(f'`{x['id']}`' for x in top)}): ambiguous")
+                return "LIVE", cites
         created = t.get("created") if t is not None else None
         if t is None or (valid_ts(created) and created < QUEUE_LOG_START):
             says = (bool(ROW_SAYS_DONE.search(state)) and not ROW_NEGATED.search(state) and is_closed(state)
@@ -905,7 +941,9 @@ def run(a):
             table.append((fname, f"{ren} ({short(c)})", "none", "", "unclaimed"))
 
     print(f"## namepreflight {short(git(a.repo, 'rev-parse', base).strip())}..{short(git(a.repo, 'rev-parse', tip).strip())}"
-          f" (lane {own}, master {a.master})\n")
+          f" (lane {own}, master {a.master})"
+          + (" -- advisory evidence (ruling 22): no verdict releases a claim; the reviewer and the gate decide"
+             if getattr(a, "evidence", False) else "") + "\n")
     if getattr(a, "evidence", False):
         live = print_evidence(a, r, base, tip, own, reach, table)
     if getattr(a, "evidence", False):
@@ -1028,8 +1066,9 @@ def main(argv=None, skipped_text=None):
                     help="with --late (required there): the fix round's BASE as its report names it, its Step 0 master "
                          "merge; --late must be exactly this commit")
     ap.add_argument("--task", default=os.environ.get("SERVBOT_TASK") or None,
-                    help="with --evidence: this task's Servbot id (default $SERVBOT_TASK): its own claim rows are not "
-                         "counted, it is no open fix round of its parent, and clause (iii) binds STEP0 to its start")
+                    help="with --evidence: this task's exact Servbot id (default $SERVBOT_TASK): its own claim row (this "
+                         "attempt, this lane, one Servbot record) is exempt; an open fix round still blocks its parent's "
+                         "row, also when it is --task; clause (iii) binds STEP0 to its Servbot start")
     ap.add_argument("--repo", default=".")
     a = ap.parse_args(argv)
     a.skipped_text = skipped_text
