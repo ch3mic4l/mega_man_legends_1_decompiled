@@ -426,7 +426,7 @@ void *Stg_turn_offset_by_heading(void *dst, s32 angle, s16 pz, s16 py, s32 px) {
     return dst;
 }
 
-/* Takes a record from Pool_take_class60_actor and, when there is one, sets it up as kind 6 (flag 3) at
+/* Takes a record from func_80031518 and, when there is one, sets it up as kind 6 (flag 3) at
  * rec's position raised by 0x3C (fix = pos << 16), with f64 = rec's f56, f9C = 0x20 and
  * fA0 = 0x10. rec's pos and fix are then restored from pos2/fix2 before
  * func_8001A050(0xB2, &rec->pos). Returns 1 when a record was taken, else 0.
@@ -436,7 +436,7 @@ s32 Stg_interactive_object_spawn_ahead(StgRec *rec) {
     StgMove *rec_move;
     StgMove *spawned_move;
 
-    spawned = (StgRec *)Pool_take_class60_actor();
+    spawned = (StgRec *)func_80031518();
     if (spawned != NULL) {
         spawned_move = (StgMove *)spawned;
         rec_move = (StgMove *)rec;
@@ -517,7 +517,7 @@ void St0e_init_scene_actor(StgRec *actor, s32 unused1, s32 unused2) {
 }
 
 /* Per-frame handler. When pos.x is above 0: a record from func_80031618() gets flag = 5, kind = 0x80, f3 = 0x40 and the 8 bytes at f180[1]; Stg_fx_spawn_radial_burst(0, 1, 2, f180 + 1), (0, 2, 2, ...) and (0, 3, 4, ...);
- * a record from Pool_take_class60_actor() gets flag = 1, kind = 0x2A, byte 3 = 1, the 8 bytes at 0x14 and byte 0x0C = 3; func_80052528(arg0); f08 = 2; returns.
+ * a record from func_80031518() gets flag = 1, kind = 0x2A, byte 3 = 1, the 8 bytes at 0x14 and byte 0x0C = 3; func_80052528(arg0); f08 = 2; returns.
  * Otherwise, when the scene flag 0x60C is set: if f09 is 0, func_8002FEA4(arg0, f44, f46, 0), f46 += f4E, func_8004B414(arg0); when func_80048E6C(arg0) minus the s16 at 0x2E is below 0x10: pos.y = that height, f20 = it << 16, f74 = 0, f09 = 1, func_8001A050(0x187, &pos);
  * if f09 is not 0, func_8002FEA4(arg0, f44, f46, 0) and func_8004B414(arg0).
  * Then func_80032488(arg0); f78 = the address of D_801102D4; Stage_trigger_test(arg0); f78 = the address of D_801102C8; func_80051B68(arg0, 1, 0, 0).
@@ -546,7 +546,7 @@ void func_801021D4(StgRec *rec, s32 unused1, s32 unused2) {
         Stg_fx_spawn_radial_burst(0, 1, 2, at);
         Stg_fx_spawn_radial_burst(0, 2, 2, at);
         Stg_fx_spawn_radial_burst(0, 3, 4, at);
-        obj = Pool_take_class60_actor();
+        obj = func_80031518();
         if (obj != NULL) {
             ((ObjHdr *)obj)->flag = 1;
             ((ObjHdr *)obj)->kind = 0x2A;
@@ -3809,9 +3809,9 @@ void St0e_step_cardon_proximity_bursts(StgRec *rec) {
     }
 }
 
-/* A record from Pool_take_class20_actor() (if any) gets f00 = 1, f02 = 0x3E, f03 = 0, f08 = 0, f09 = 0, state = 0, f0B = 0, pos and fix copied from the argument, and f54, f56 and f58 = 0. */
+/* A record from func_80031418() (if any) gets f00 = 1, f02 = 0x3E, f03 = 0, f08 = 0, f09 = 0, state = 0, f0B = 0, pos and fix copied from the argument, and f54, f56 and f58 = 0. */
 void St0e_spawn_child_at_pos(StgRec *src) {
-    StgRec *n = (StgRec *)Pool_take_class20_actor();
+    StgRec *n = (StgRec *)func_80031418();
 
     if (n != NULL) {
         n->f00 = 1;

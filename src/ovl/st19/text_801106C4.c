@@ -1173,15 +1173,15 @@ void func_80111C6C(u8 *pl) {
     ((PL_WORK *)pl)->f169 = cur->f3;
 }
 
-u8 *Pool_take_class20_actor(void);
+u8 *func_80031418(void);
 
-/* Calls Pool_take_class20_actor; when it returns non-NULL, fills the record: byte 0 = 1, byte 2 = 0x41,
+/* Calls func_80031418; when it returns non-NULL, fills the record: byte 0 = 1, byte 2 = 0x41,
  * halfwords at +0x14 = -0x3E8, +0x16 = -1, +0x18 = -0x99C, +0x56 = 0x400; clears bytes 4, 3 and
  * 0xC to 0xF; sets the words at 0x1C, 0x20 and 0x24 from those three halfwords << 16. */
 void St19_spawn_kind_41_actor(void) {
     u8 *rec;
 
-    rec = Pool_take_class20_actor();
+    rec = func_80031418();
     if (rec != 0) {
         rec[0x0] = 1;
         rec[0x2] = 0x41;

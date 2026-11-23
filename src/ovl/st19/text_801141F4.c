@@ -358,7 +358,7 @@ void St19_spawn_kind_1F_pair(s32 mode);
 void St19_phase_05_cue_01_spawn_pair_and_restart_actors(StgHdlRec *h);
 void func_8002EE90(s32 a, s32 b);
 void St19_phase_05_cue_02_spawn_pair_and_end_selector(StgHdlRec *h);
-u8 *Pool_take_class20_actor(void);
+u8 *func_80031418(void);
 void St19_spawn_kind_41_actor(void);
 extern u32 D_8011F4A8[];
 extern u8 D_8011F4D6;

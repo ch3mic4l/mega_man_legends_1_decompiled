@@ -636,7 +636,7 @@ void *Stg_turn_offset_by_heading(void *dst, s32 angle, s16 pz, s16 py, s32 px) {
     return dst;
 }
 
-/* Takes a record from Pool_take_class60_actor and, when there is one, sets it up as kind 6 (flag 3) at
+/* Takes a record from func_80031518 and, when there is one, sets it up as kind 6 (flag 3) at
  * rec's position raised by 0x3C (fix = pos << 16), with f64 = rec's f56, f9C = 0x20 and
  * fA0 = 0x10. rec's pos and fix are then restored from pos2/fix2 before
  * func_8001A050(0xB2, &rec->pos). Returns 1 when a record was taken, else 0.
@@ -646,7 +646,7 @@ s32 Stg_interactive_object_spawn_ahead(StgRec *rec) {
     StgMove *rec_move;
     StgMove *spawned_move;
 
-    spawned = (StgRec *)Pool_take_class60_actor();
+    spawned = (StgRec *)func_80031518();
     if (spawned != NULL) {
         spawned_move = (StgMove *)spawned;
         rec_move = (StgMove *)rec;
@@ -1483,7 +1483,7 @@ block_7:
     }
 }
 
-/* When fA7 is negative and f350 is 0: takes a pool slot with Pool_take_class60_actor and, if it is non-
+/* When fA7 is negative and f350 is 0: takes a pool slot with func_80031518 and, if it is non-
  * NULL, sets its flag = 1, kind = 9, byte 3 = 3, copies f180[1] to its pos, sets its fix to pos
  * << 16, calls func_8002FFC4 with f56 & 0xFFF, 0x800, 0x140, 0, and stores f56 in the halfword
  * at +0x64. Then, null or not, sets f350 = 0xF, fAC = 4 and increments f09. */
@@ -1492,7 +1492,7 @@ void Stg_ground_obj_mode2_fire_shot(StgRec *rec) {
     StgMove *m;
 
     if ((rec->fA7 < 0) && (rec->f350 == 0)) {
-        spawned = Pool_take_class60_actor();
+        spawned = func_80031518();
         if (spawned != NULL) {
             m = (StgMove *)spawned;
             ((ObjHdr *)spawned)->flag = 1;
@@ -2685,7 +2685,7 @@ void Stg_gunner_defeat_bursts(StgRec *rec) {
     rec->f1D8--;
 }
 
-/* Fires one gunner shot: takes a kind 3 record from Pool_take_class60_actor, aims it from the gun point f180[0] or f180[1] on f56
+/* Fires one gunner shot: takes a kind 3 record from func_80031518, aims it from the gun point f180[0] or f180[1] on f56
  * plus an angle chosen by `pattern` (0 single, 1 burst, 2 volley), with sound 0x1BE unless mask 2 of `pattern`, and
  * starts it toward the player. Called by Stg_gunner_attack_step. Also in st1d. */
 void Stg_gunner_fire_shot(StgRec *obj, s32 value) {
@@ -2702,7 +2702,7 @@ void Stg_gunner_fire_shot(StgRec *obj, s32 value) {
 
     sinv = 0; /* one variable for the angle offset and then the sine (separate ones take other registers) */
     len = SquareRoot0(obj->f80);
-    tmp = (StgBurst *)Pool_take_class60_actor(); /* o = tmp comes after the locals below: assigning o here schedules its register copy before them */
+    tmp = (StgBurst *)func_80031518(); /* o = tmp comes after the locals below: assigning o here schedules its register copy before them */
     flags = value;
     sub = (StgBurstSub *)((u8 *)obj + 0x348); /* PS1-layout */
     pl = (PL_WORK *)D_800B51B0;

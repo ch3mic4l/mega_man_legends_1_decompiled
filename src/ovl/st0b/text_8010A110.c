@@ -1401,7 +1401,7 @@ void func_8010C264(StgRec *obj, StgChase *sub) {
     case 1:
         for (i = 0; i < 2; i++) {
             yaw = i * 0x200 - 0x100; /* a local: written into the f56 sum it is 332 B against 320 B */
-            spawned = (StgRec *)Pool_take_class60_actor();
+            spawned = (StgRec *)func_80031518();
             if (spawned != NULL) {
                 spawned->f00 = 1;
                 spawned->f02 = 0x20;
@@ -1465,7 +1465,7 @@ void Stg_step_lake_actor_sweeping_shot(u8 *obj, u8 *chase) {
         return;
     case 1:
         if (((StgChase *)chase)->f18 == 0) {
-            shot = (StgRec *)Pool_take_class60_actor();
+            shot = (StgRec *)func_80031518();
             if (shot != NULL) {
                 shot->f00 = 1;
                 shot->f02 = 0;
@@ -2061,7 +2061,7 @@ void func_8010D558(StgRec *rec, StgRec *other) {
     }
 }
 
-/* Spawns two kind-0x24 records (pool Pool_take_class60_actor) 0xC80 ahead of the record, 0x1900 below it (Offset_rotate_y's
+/* Spawns two kind-0x24 records (pool func_80031518) 0xC80 ahead of the record, 0x1900 below it (Offset_rotate_y's
  * vertical argument: positive Y is down) and 0x480 to either side, turned by the heading f56; f44/f48 come from a 0x600
  * forward vector (func_80030150) and f46 = 0x6000. Sound 0xD0 when either came out. Called every fourth tick by func_8010D558. */
 void Stg_spawn_effect_pair_below(StgRec *rec, StgRec *unused) {
@@ -2074,7 +2074,7 @@ void Stg_spawn_effect_pair_below(StgRec *rec, StgRec *unused) {
 
     Offset_rotate_y(forward, rec->f56, 0x600, 0, 0);
     func_80030150(forward, angles.values);
-    first = (StgRec *)Pool_take_class60_actor();
+    first = (StgRec *)func_80031518();
     if (first != NULL) {
         first->f00 = 3;
         first->f02 = 1;
@@ -2095,7 +2095,7 @@ void Stg_spawn_effect_pair_below(StgRec *rec, StgRec *unused) {
         first->f4E = 0;
         first->f4C = 0;
     }
-    second = (StgRec *)Pool_take_class60_actor();
+    second = (StgRec *)func_80031518();
     if (second != NULL) {
         second->f00 = 3;
         second->f02 = 1;

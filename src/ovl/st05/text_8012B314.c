@@ -65,8 +65,8 @@ extern s8 D_8012E45D;
 void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
 void func_801013E0(StgHdlRec *arg0);
 void func_801016E8(TitleCtl *arg0);
-u8 *Pool_take_class20_actor(void);
-u8 *Pool_take_class40_actor(void);
+u8 *func_80031418(void);
+u8 *func_80031498(void);
 void func_80030150(s32 *, s16 *);
 void St05_spawn_tron_talk_point_and_paprika(void);
 extern u8 D_800A395A;
@@ -262,7 +262,7 @@ void func_801078C8(TitleCtl *arg0);
 void St05_spawn_actor_list_1B_08F4_4(TitleCtl *arg0);
 void func_80107950(TitleCtl *h);
 s32 func_80107CC8(TitleCtl *c);
-/* Creates two objects of the pool Pool_take_class20_actor hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
+/* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
 u8 *Pool_take_classE0_object(void);
 void func_80109E70(StgRec *arg0);
@@ -901,14 +901,14 @@ void func_8012B44C(StgRec *obj) {
     ScaleMatrix((MATRIX *)((u8 *)obj + 0x18), &sc); /* PS1-layout */
 }
 
-u8 *Pool_take_class60_actor(void);
+u8 *func_80031518(void);
 
-/* Spawns a kind-0x1F object of the pool of Pool_take_class60_actor at (x, -1, z) with the sub-kind sub and the slot number slot, owned by the record owner (its
+/* Spawns a kind-0x1F object of the pool of func_80031518 at (x, -1, z) with the sub-kind sub and the slot number slot, owned by the record owner (its
  * +1 byte is copied to +0xE); the sub-kinds 0..3 start with the rotation 0x400 unless flat is set. No free record: nothing. */
 void St05_spawn_kind_1F(StgRec *owner, s16 x, s16 z, u8 sub, u8 flat, u8 slot) {
     StgRec *obj;
 
-    obj = (StgRec *)Pool_take_class60_actor();
+    obj = (StgRec *)func_80031518();
     if (obj != NULL) {
         obj->f00 = 1;
         obj->f02 = 0x1F;

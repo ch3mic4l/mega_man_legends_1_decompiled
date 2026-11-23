@@ -812,7 +812,7 @@ typedef struct {
 } StgFoeInit;
 PS1_LAYOUT(StgFoeInit, 0x80);
 
-/* The head of the effect object Pool_take_class60_actor hands out, as this initialiser fills it (PS1-layout). */
+/* The head of the effect object func_80031518 hands out, as this initialiser fills it (PS1-layout). */
 typedef struct {
     s8 f00;          /* 0x00 */
     u8 pad01;
@@ -837,7 +837,7 @@ static inline void Foe_set_tint(StgRec *rec, u16 c) {
 }
 
 /* Set-up of a foe record: f00 mask 0x02, the model (func_8002F9C4) and scale, the grey tint 0x4210 on the 16 vectors from 0x180, and
- * clears of the record and its block at +0x440. Takes four effect objects (Pool_take_class60_actor) into the block, hit points from byte 8 of
+ * clears of the record and its block at +0x440. Takes four effect objects (func_80031518) into the block, hit points from byte 8 of
  * D_8009884C[f02] (<< 7) into f6E/fB0/fB2 and their 90/60/40/10 % thresholds into D_80139738 (block f74); sets f08 = 1, then calls
  * func_800322A8, Hud_row_take and Stg_foe_step_combat_actor. The caller is not in C yet and the foe kind is unknown. */
 /* Initialize the foe's model and tint, allocate its four effects,
@@ -877,7 +877,7 @@ void Stg_foe_init_combat_actor(StgRec *foe) {
     combat->f7C = 0;
     combat->f7D = 0;
     combat->f7F = 0;
-    effect = Pool_take_class60_actor();
+    effect = func_80031518();
     combat->f58 = PS1_A(effect);
     if (effect != NULL) {
         *effect = 1;
@@ -888,7 +888,7 @@ void Stg_foe_init_combat_actor(StgRec *foe) {
         *(s8 *)((u8 *)foe + 0x10F) = -1; /* PS1-layout */
         PS1_P(StgFoeEff, combat->f58)->f06 |= 0x20;
     }
-    effect = Pool_take_class60_actor();
+    effect = func_80031518();
     combat->f5C = PS1_A(effect);
     if (effect != NULL) {
         *effect = 1;
@@ -899,7 +899,7 @@ void Stg_foe_init_combat_actor(StgRec *foe) {
         *(s8 *)((u8 *)foe + 0x123) = -1; /* PS1-layout */
         PS1_P(StgFoeEff, combat->f5C)->f06 |= 0x20;
     }
-    effect = Pool_take_class60_actor();
+    effect = func_80031518();
     combat->f60 = PS1_A(effect);
     if (effect != NULL) {
         *effect = 1;
@@ -910,7 +910,7 @@ void Stg_foe_init_combat_actor(StgRec *foe) {
         *(s8 *)((u8 *)foe + 0x113) = -1; /* PS1-layout */
         PS1_P(StgFoeEff, combat->f60)->f06 |= 0x20;
     }
-    effect = Pool_take_class60_actor();
+    effect = func_80031518();
     combat->f64 = PS1_A(effect);
     if (effect != NULL) {
         *effect = 1;
@@ -1068,7 +1068,7 @@ typedef struct {
     u8 f53;         /* 0x53 (0x493) */
 } StgBobSub;
 PS1_LAYOUT(StgBobSub, 0x54);
-/* The head of the effect object Pool_take_class60_actor hands out, as Stg_foe_step_idle_bob fills it (PS1-layout). */
+/* The head of the effect object func_80031518 hands out, as Stg_foe_step_idle_bob fills it (PS1-layout). */
 typedef struct {
     u8 f00;         /* 0x00 */
     u8 pad01;
@@ -1093,7 +1093,7 @@ extern s16 D_800BBCF8[];
 
 /* State switch on the sub-record at +0x440. State 0 sets up the sub-record (f50 = -0x60, f04 =
  * 0, mask 0x20 into f00, f08 from byte +0xA of the D_8009884C entry for f02), takes a slot from
- * Pool_take_class60_actor() and fills it when non-NULL, then falls into state 1: sets f4E from f50 +
+ * func_80031518() and fills it when non-NULL, then falls into state 1: sets f4E from f50 +
  * func_80048E6C(rec) - pos.y, calls func_8002FEA4 with the D_800BBCF8[f04] bob, sets mask 0x01
  * in f00 when f04 is 0x3F, then f04 = (f04 + 1) & 0x3F. */
 /* Allocate the idle effect on entry and follow the height curve.
@@ -1113,7 +1113,7 @@ void Stg_foe_step_idle_bob(StgRec *foe) {
         bob->f08 = PS1_P(u8, *PS1_P(u32, D_8009884C + foe->f02 * 4))[0xA]; /* PS1-layout: entry of the table, byte +0xA */
         bob->f53 = 0;
         bob->f52 = 0;
-        effect = (StgBobEff *)Pool_take_class60_actor();
+        effect = (StgBobEff *)func_80031518();
         if (effect != NULL) {
             effect->f00 = 1;
             effect->f02 = 0x33;
@@ -2011,7 +2011,7 @@ typedef struct {
 } StgHalSub;
 PS1_LAYOUT(StgHalSub, 0x70);
 
-/* The effect record Pool_take_class60_actor returns, as St1a_bob_one_cycle_then_set_flag_58 fills it (PS1-layout: offsets in the comments). */
+/* The effect record func_80031518 returns, as St1a_bob_one_cycle_then_set_flag_58 fills it (PS1-layout: offsets in the comments). */
 typedef struct {
     u8 kind;         /* 0x00 */
     u8 pad1;
@@ -2031,7 +2031,7 @@ typedef struct {
 PS1_LAYOUT(StgHalFx, 0x34);
 
 /* State 0 sets up the sub-record at +0x440 (offset f50 = -0x60, step f04 = 0, mask 0x20, f08 from byte +0xA of the record's
- * D_8009884C entry), spawns one effect (Pool_take_class60_actor) and queues fade direction 0x10 (func_8001D854: queued only when no fade
+ * D_8009884C entry), spawns one effect (func_80031518) and queues fade direction 0x10 (func_8001D854: queued only when no fade
  * is pending; 0x10 lowers sequence volume). Every frame it moves to the ground height plus f50 and sine entry f04 of 64
  * (func_8002FEA4). At entry 0x3F it marks the f68 / f6C children (masks
  * 0x80 / 0x100), releases itself (func_8003187C) and its four effects f58..f64 (func_800318D8) and sets scene flag 0x58. */
@@ -2052,7 +2052,7 @@ void St1a_bob_one_cycle_then_set_flag_58(StgRec *record) {
         *(s16 *)((u8 *)record + 0x448) = PS1_P(u8, *PS1_P(u32, D_8009884C + record->f02 * 4))[0xA]; /* PS1-layout: entry of the table, byte +0xA */
         *((u8 *)record + 0x493) = 0; /* PS1-layout */
         *((u8 *)record + 0x492) = 0; /* PS1-layout */
-        effect = (StgHalFx *)Pool_take_class60_actor();
+        effect = (StgHalFx *)func_80031518();
         if (effect != 0) {
             effect->kind = 1;
             effect->f2 = 0x33;
@@ -2094,13 +2094,13 @@ void St1a_bob_one_cycle_then_set_flag_58(StgRec *record) {
     }
 }
 
-/* Spawns one kind 0x13 actor (f02) from the Pool_take_class40_actor pool: f00 = f0F = 1, f04 = 2, the fixed-point position (0, -0xC1, 0x8FC)
+/* Spawns one kind 0x13 actor (f02) from the func_80031498 pool: f00 = f0F = 1, f04 = 2, the fixed-point position (0, -0xC1, 0x8FC)
  * (f1C/f20/f24; -0xC1 is up), f56 0 and bit 5 of f06, then rounds the position to pos (func_80030150). Returns 0, or 1 when the
  * pool had no free slot. Called once from st1a text.c. */
 s32 MainGate_spawn_kind_13_actor(void) {
     StgRec *actor;
 
-    actor = (StgRec *)Pool_take_class40_actor();
+    actor = (StgRec *)func_80031498();
     if (actor != NULL) {
         actor->f00 = 1;
         actor->f02 = 0x13;
@@ -2118,7 +2118,7 @@ s32 MainGate_spawn_kind_13_actor(void) {
     return 1;
 }
 
-/* The effect slot Pool_take_class60_actor hands out, as this function fills it (PS1-layout: offsets in the comments). */
+/* The effect slot func_80031518 hands out, as this function fills it (PS1-layout: offsets in the comments). */
 typedef struct {
     u8 f00;         /* 0x00 */
     u8 pad01;
@@ -2143,14 +2143,14 @@ typedef struct {
     u32 eff[14];    /* 0x68, up to the sub-record at 0x4E0 */
 } StgRecEffs;
 
-/* Stores the Pool_take_class60_actor() slot's PS1 address in the sub-record's eff[index] (even when it is
+/* Stores the func_80031518() slot's PS1 address in the sub-record's eff[index] (even when it is
  * NULL). When non-NULL it sets byte 0 = 1, f02 = 0x30, f04 = f03 = 0, fC = byte +1 of entry index
  * (stride 0x10C) of the f4A0 table, fD = index, fE = fF = 0 and returns 1; otherwise returns 0. */
 s32 Stg_foe_take_kind_30_effect(StgRec *rec, s32 index) {
     StgRecEffs *slot = (StgRecEffs *)((u8 *)rec + 0x440); /* PS1-layout */
     u8 *eff;
 
-    eff = Pool_take_class60_actor();
+    eff = func_80031518();
     slot->eff[index] = PS1_A(eff);
     if (eff != NULL) {
         *eff = 1;

@@ -1,7 +1,7 @@
-/* Equivalence test of `Pool_take_class20_actor` (src/main/pool_alloc.c, MATCHING since m7-userpath24 r3, the test stays): allocates a slot of the 16-slot pool D_8009F108 (slots of
+/* Equivalence test of `func_80031418` (src/main/pool_alloc.c, MATCHING since m7-userpath24 r3, the test stays): allocates a slot of the 16-slot pool D_8009F108 (slots of
  * 0x3C0 bytes): the first one whose bit in the in-use word D_800987E8 is clear is marked in use and initialised, and its address is returned;
  * 0 when all 16 are in use.
- * The expectation comes from the original asm, read instruction by instruction (Pool_take_class20_actor.s of the matching build's split):
+ * The expectation comes from the original asm, read instruction by instruction (func_80031418.s of the matching build's split):
  *
  *   - the in-use word is loaded once; the loop index i runs 0..15 and the slot cursor starts at D_8009F108, advancing 0x3C0 per index;
  *   - slot i is free when the in-use word shifted left by i is not negative (a signed test of the shifted word), i.e. bit 31 - i is clear: the
@@ -24,7 +24,7 @@
 #include <stdio.h>
 #include <string.h>
 
-u8 *Pool_take_class20_actor(void);
+u8 *func_80031418(void);
 
 #define POOL_OFF 0x0009F108u /* D_8009F108: 16 slots of 0x3C0 bytes */
 #define POOL_LEN 0x3C00u
@@ -133,7 +133,7 @@ static void run_case(u32 in_use, u32 tag) {
         FT_CHECK(memcmp(shadow_lo, want_lo, sizeof(want_lo)) == 0 && memcmp(shadow_hi, want_hi, sizeof(want_hi)) == 0);
     }
 
-    ret = Pool_take_class20_actor();
+    ret = func_80031418();
 
     if (want_slot < 0)
         FT_CHECK(ret == NULL);
@@ -143,7 +143,7 @@ static void run_case(u32 in_use, u32 tag) {
     ok = memcmp(ps1ram + AREA_LO, want_lo, sizeof(want_lo)) == 0 && memcmp(ps1ram + AREA_HI, want_hi, sizeof(want_hi)) == 0;
     if (!ok) {
         u32 j;
-        fprintf(stderr, "Pool_take_class20_actor(in use 0x%08X): memory differs from the expected image (slot %d)\n", in_use, want_slot);
+        fprintf(stderr, "func_80031418(in use 0x%08X): memory differs from the expected image (slot %d)\n", in_use, want_slot);
         for (j = 0; j < AREA_LO_LEN; j++)
             if (ps1ram[AREA_LO + j] != want_lo[j]) {
                 fprintf(stderr, "  in-use area +0x%X: got 0x%02X want 0x%02X\n", j, ps1ram[AREA_LO + j], want_lo[j]);
@@ -158,7 +158,7 @@ static void run_case(u32 in_use, u32 tag) {
     FT_CHECK(ok);
 }
 
-void functest_Pool_take_class20_actor(void) {
+void functest_func_80031418(void) {
     static const u32 EDGE[] = {0u, (1u << 31), 0xC0000000u, 0xFFFE0000u, 0xFFFF0000u, 0xFFFFFFFFu, 0x0000FFFFu, 0x7FFFFFFFu, 0xAAAA0000u,
                                0x55550000u, 0x00010000u, 0x0000FFFFu | (1u << 31)};
     unsigned i, k;

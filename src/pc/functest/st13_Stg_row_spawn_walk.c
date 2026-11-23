@@ -4,16 +4,16 @@
  * (records in include/ovl/stgrowspawn.h) and one test that runs each of the three on the same scenes. The asm (Stg_row_spawn_walk.s of the matching build's split), step by step, with R the stage record in a0 and T the
  * row list in a1: s1 = T, s0 = T + 0x10 (so the row's byte n is at s0 + n - 0x10), s3 = R + 0x2C, s2 = 0 (skip):
  *   - row: v1 = lbu row[1] (the kind). If it is 0x20: v1 = lbu row[2]; v0 = s2; if row[2] == 0x35 { a0 = lw s3[8] (the word at R + 0x34); if the flag query of a0 is not 0 { s2 = 1; v0 = 1 } }; if v0 is not 0: next row.
- *     Else the query of 0x60C: if set, func_8001DCD0(0x60C) (clears it); a0 = Pool_take_class20_actor(); store the object (below).
+ *     Else the query of 0x60C: if set, func_8001DCD0(0x60C) (clears it); a0 = func_80031418(); store the object (below).
  *   - any other kind: s2 = 0 (so a 0x20 row keeps the s2 of the row before it, whatever that row was, and every other kind clears it). Kind 0x60: if row[2] == 0x2A { v1 = lb row[8]; if v1 == 2 { s2 = (query of the word at
- *     R + 0x2C) != 0 } else if v1 == 1 { if the query of the word at R + 0x30 is not 0 { s2 = 1 } } }; if s2 is not 0: next row; else a0 = Pool_take_class60_actor(); store the object. Kind 0xE0: v1 = Pool_take_classE0_object(); if it is 0: next row; else the record
+ *     R + 0x2C) != 0 } else if v1 == 1 { if the query of the word at R + 0x30 is not 0 { s2 = 1 } } }; if s2 is not 0: next row; else a0 = func_80031518(); store the object. Kind 0xE0: v1 = Pool_take_classE0_object(); if it is 0: next row; else the record
  *     gets row[0] at +0, row[2..5] at +2..+5, row[8..0xB] at +0xC..+0xF, the halfwords row+0xC, row+0xE, row+0x10 at +0x38, +0x3A, +0x3C. Any other kind: next row.
  *   - the object of 0x20 and 0x60 rows (a0; 0: next row): row[0] at +0, row[2..5] at +2..+5, the halfword row[7] << 4 at +0x56, row[8..0xB] at +0xC..+0xF, the halfwords row+0xC at +0x14 and row+0xE at +0x16, then
  *     the word (lh +0x14) << 16 at +0x1C, the halfword row+0x10 at +0x18, the words (lh +0x16) << 16 at +0x20 and (lh +0x18) << 16 at +0x24.
  *   - next row: s1 += 0x14, s0 += 0x14; repeat while lb s1[0] != -1 (the first row is never tested: a do-while).
  * Nothing else is written but the stack. The callees run **for real** (the three pool allocators, with their in-use words D_800987E8 / D_800987CC / D_800989CC; func_8001DCD0 clears a scene flag) except the flag
  * query Sce_flag_test, which is a double (it answers from the image's flag table, the bit n & 7 from the top of byte n >> 3, as the real one does). All five callees record into ONE ordered event log (the hooks of
- * wraps.h: Sce_flag_test's double, ft_gen_hook for func_8001DCD0, ft_hook_st08_hit for Pool_take_class20_actor, ft_hook_Pool_take_class60_actor, ft_hook_Pool_take_classE0_object; each but the query delegates to the real callee): a query with
+ * wraps.h: Sce_flag_test's double, ft_gen_hook for func_8001DCD0, ft_hook_st08_hit for func_80031418, ft_hook_func_80031518, ft_hook_Pool_take_classE0_object; each but the query delegates to the real callee): a query with
  * its number and answer, a clear with its number, an allocation with its pool and the slot it returned. So the order of the calls shows, e.g. that on a 0x20 row with 0x60C set the clear (0x8010810C) comes
  * before the allocation (0x80108114); any other callee reaching a hook is logged as a stray event.
  *
@@ -42,19 +42,19 @@
 void st13__Stg_row_spawn_walk(StgRec *, u32);
 void st0e__Stg_row_spawn_walk(StgRec *, s32);
 void st14__Stg_row_spawn_walk(StgRec *, s32);
-u8 *Pool_take_class20_actor(void);
-u8 *Pool_take_class60_actor(void);
+u8 *func_80031418(void);
+u8 *func_80031518(void);
 u8 *Pool_take_classE0_object(void);
 void func_8001DCD0(u32 flag);
-u8 *__real_Pool_take_class20_actor(void);
-u8 *__real_Pool_take_class60_actor(void);
+u8 *__real_func_80031418(void);
+u8 *__real_func_80031518(void);
 u8 *__real_Pool_take_classE0_object(void);
 void __real_func_8001DCD0(u32 n);
 
 #define A(off) (PS1_KSEG0_BASE + (off))
 #define O_SCE 0x000BE378u   /* Sce_flag */
-#define O_USED_A 0x000987E8u /* D_800987E8: the in-use word of the 0x3C0-byte pool of Pool_take_class20_actor */
-#define O_USED_B 0x000987CCu /* D_800987CC: the 0x10C-byte pool of Pool_take_class60_actor */
+#define O_USED_A 0x000987E8u /* D_800987E8: the in-use word of the 0x3C0-byte pool of func_80031418 */
+#define O_USED_B 0x000987CCu /* D_800987CC: the 0x10C-byte pool of func_80031518 */
 #define O_USED_C 0x000989CCu /* D_800989CC: the 0x50-byte pool of Pool_take_classE0_object */
 #define O_POOL_A 0x0009F108u /* D_8009F108: 16 slots */
 #define O_POOL_B 0x0009CF88u /* D_8009CF88: 32 slots */
@@ -134,12 +134,12 @@ static long long ev_st08(int kind, long long a, long long b, long long c) {
         ev_put(EV_STRAY, (u32)kind, 0);
         return 0;
     }
-    p = __real_Pool_take_class20_actor();
+    p = __real_func_80031418();
     ev_put(EV_A, 0, alloc_off(p));
     return (long long)(intptr_t)p;
 }
 static u8 *ev_alloc_b(void) {
-    u8 *p = __real_Pool_take_class60_actor();
+    u8 *p = __real_func_80031518();
 
     ev_put(EV_B, 0, alloc_off(p));
     return p;
@@ -183,13 +183,13 @@ static void model(u32 table, unsigned flaw) {
                 goto next;
             if (flaw == 15) { /* the allocation between the query and the clear */
                 v0 = q_hook(0x60C);
-                obj = alloc_off(Pool_take_class20_actor());
+                obj = alloc_off(func_80031418());
                 if (v0 != 0)
                     func_8001DCD0(0x60C);
             } else {
                 if (q_hook(0x60C) != 0 && flaw != 5)
                     func_8001DCD0(0x60C);
-                obj = alloc_off(flaw == 10 ? Pool_take_class60_actor() : Pool_take_class20_actor());
+                obj = alloc_off(flaw == 10 ? func_80031518() : func_80031418());
             }
             make = obj != 0;
         } else {
@@ -217,7 +217,7 @@ static void model(u32 table, unsigned flaw) {
                 }
                 if (v0 != 0)
                     goto next;
-                obj = alloc_off(Pool_take_class60_actor());
+                obj = alloc_off(func_80031518());
                 make = obj != 0;
             } else if (v1 == 0xE0) {
                 u32 r = alloc_off(Pool_take_classE0_object());
@@ -565,7 +565,7 @@ void functest_st13_Stg_row_spawn_walk(void) {
     ft_hook_Sce_flag_test = q_hook;
     ft_gen_hook = ev_gen;
     ft_hook_st08_hit = ev_st08;
-    ft_hook_Pool_take_class60_actor = ev_alloc_b;
+    ft_hook_func_80031518 = ev_alloc_b;
     ft_hook_Pool_take_classE0_object = ev_alloc_c;
 
     /* st0e and st14 have the st13 asm word for word (relocations aside). The model gives the literal scene's log too. */
@@ -584,7 +584,7 @@ void functest_st13_Stg_row_spawn_walk(void) {
     ft_hook_Sce_flag_test = NULL;
     ft_gen_hook = NULL;
     ft_hook_st08_hit = NULL;
-    ft_hook_Pool_take_class60_actor = NULL;
+    ft_hook_func_80031518 = NULL;
     ft_hook_Pool_take_classE0_object = NULL;
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
     free(old_ram);

@@ -2080,7 +2080,7 @@ void St19_step_aim_release_child(u8 *raw) {
                 rec->f56 = ((u16)rec->f56 + (u32)turn) & 0xFFF;
                 spawn = func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x800) != 0;
             }
-            if (spawn && (child = (StgRec *)Pool_take_class60_actor()) != NULL) {
+            if (spawn && (child = (StgRec *)func_80031518()) != NULL) {
                 work->child = PS1_A(child);
                 child->f00 = 1; child->f02 = 2; child->f04 = 0; child->f03 = 0; child->f0D = 2;
                 work->delay = 10;
@@ -2283,7 +2283,7 @@ void St19_step_paired_shot_volley(St19Rec344 *obj) {
         func_8001A050(0x1B3, &rec->pos);
         do {
             if (work->hp[side] > 0) {
-                shot = (StgRec *)Pool_take_class60_actor();
+                shot = (StgRec *)func_80031518();
                 if (shot != NULL) {
                     shot->f00 = 3;
                     shot->f02 = 1;
@@ -2703,7 +2703,7 @@ void St19_step_actor_with_eight_brightness_updates(ObjHdr *h) {
 }
 
 void func_80032304(u8 *, s32, s32);
-u8 *Pool_take_class20_actor(void);
+u8 *func_80031418(void);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 extern u8 D_80117ACC[];
 
@@ -2711,7 +2711,7 @@ extern u8 D_80117ACC[];
  * f64, f70, f74 and f78 (= D_80117ACC), calls func_80036478(rec + 0x334, 0, -0x60), copies bytes
  * 0xA, 8 (<< 6, to f6E, fB0 and fB2) and 0xB (<< 4, to f354.z and f354.w) of the descriptor
  * D_80098844[f02], sets f08 = 1, f09 = 0, f15E = 0, pad = 0x4210 in f180[0..7], fAC = fAD = 3,
- * calls func_80032304 and func_8003346C, fills a record from Pool_take_class20_actor() when non-NULL
+ * calls func_80032304 and func_8003346C, fills a record from func_80031418() when non-NULL
  * (position from f180[0], f56 copied, f0C of this record = its f01, read even when NULL), sets the
  * sub fields at +0x2E8 and calls Hud_row_take(rec, 0, 0, 0x60, 0x2C786060). */
 #ifdef NON_MATCHING
@@ -2756,7 +2756,7 @@ void St19_init_eight_point_actor(u8 *h) {
     r->fAD = 3;
     func_80032304((u8 *)r, (u8)r->fAC, 0);
     func_8003346C((u8 *)r);
-    child = (StgRec *)Pool_take_class20_actor();
+    child = (StgRec *)func_80031418();
     if (child != NULL) {
         child->f00 = 1;
         child->f02 = 0x40;
@@ -3067,7 +3067,7 @@ void St19_fire_muzzle(StgRec *actor) {
     if (muzzle->side != 0) {
         muzzle_index = 7;
     }
-    piece = (St19MuzzlePiece *)Pool_take_class60_actor();
+    piece = (St19MuzzlePiece *)func_80031518();
     if (piece != NULL) {
         func_8001A050(0x1B1, &actor->pos);
         piece->f00 = 3;
@@ -3217,7 +3217,7 @@ extern u8 D_800B5558[];
 
 /* A state handler of this overlay's object table (the sibling of St19_respawn_breakaway_pieces): when the signed byte fA7 is -1 it sets the animation number fAC to 1 (func_80032304 starts it, entry 0), fAD
  * to 0xFF, moves byte +9 on by one and plays sound 0x1B2 at the record's position. Then for each of two of its f180 vectors (the third vector of each group of three, y lowered by 0x50) it
- * allocates a record from the 0x10C-byte pool (Pool_take_class60_actor): type 5, flag 1, byte +2 = 0, address D_800B5558 in fB8, positioned at that vector, moved by func_8002FFC4
+ * allocates a record from the 0x10C-byte pool (func_80031518): type 5, flag 1, byte +2 = 0, address D_800B5558 in fB8, positioned at that vector, moved by func_8002FFC4
  * using heading obj->f56 and movement arguments (0xA30, 0, +-0xB0), and given a random rotation (x 0..-0x3FF, y 0..0xFFF) in its matrix at +0x8C, scaled to 0x200 on every axis. A short effect record from the
  * other pool (func_80031618, kind 3) is placed at the same spot. `scratch` is the group at +0x2E8 used as working storage for the SVECTOR at +0x30C and the VECTOR at +0x2F4. The object is not known, so the
  * function keeps its address name. */
@@ -3234,7 +3234,7 @@ void St19_spawn_breakaway_pieces(StgRec *obj) {
         func_80032304((u8 *)obj, 1, 0);
         func_8001A050(0x1B2, &obj->pos);
         for (i = 0; i < 2; i++) {
-            piece = (StgRec *)Pool_take_class60_actor();
+            piece = (StgRec *)func_80031518();
             if (piece != NULL) {
                 piece->f03 = 5;
                 piece->f00 = 1;
@@ -3417,7 +3417,7 @@ void St19_back_to_choose_direction_when_fA7_minus_1(StgRec *r) {
 }
 
 /* Only when fA7 == -1: f09 = 0; when f35C is 0: func_8001A050(0x1B2, &pos) and twice (i = 0, 1)
- * fills a record from Pool_take_class60_actor() when non-NULL (pos from f180[i * 3 + 2] with y - 0x50, fix
+ * fills a record from func_80031518() when non-NULL (pos from f180[i * 3 + 2] with y - 0x50, fix
  * from it << 16, func_8002FFC4 with +0xB0 or -0xB0, a random rotation matrix via rand() and
  * RotMatrixYXZ, ScaleMatrix by 0x200) and a record from func_80031618() when non-NULL (kind 3, f2
  * = 0xF, f3 = 3, f0C = 1, f1C, f1E, f20 from the first record's pos, read even when it is NULL),
@@ -3433,7 +3433,7 @@ void St19_respawn_breakaway_pieces(StgRec *r) {
         if (r->f35C == 0) {
             func_8001A050(0x1B2, &r->pos);
             for (i = 0; i < 2; i++) {
-                e = (StgRec *)Pool_take_class60_actor();
+                e = (StgRec *)func_80031518();
                 if (e != NULL) {
                     e->f03 = 5;
                     e->f00 = 1;

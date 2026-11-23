@@ -403,12 +403,12 @@ void func_80114F48(StgRec *owner) {
     owner->f2C8.f08 = 0;
 }
 
-/* When Pool_take_class60_actor() returns a record c: c f00 = 1, f02 = 0x16, f03 = (u8)slot, fB8 = this
+/* When func_80031518() returns a record c: c f00 = 1, f02 = 0x16, f03 = (u8)slot, fB8 = this
  * record's address, copies 8 bytes from this record's pos (+0x14) to c + 0xAC and 8 bytes at +0x54
  * from this record to c, sets fB4 = 0x808080, and sets the mask (1 << slot) in the word f10 of
  * this record's f2C8 record. */
 void St06_spawn_approach_marker(StgRec *r, s32 slot) {
-    StgRec *c = (StgRec *)Pool_take_class60_actor();
+    StgRec *c = (StgRec *)func_80031518();
 
     if (c != 0) {
         c->f00 = 1;

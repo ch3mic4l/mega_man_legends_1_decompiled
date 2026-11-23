@@ -746,7 +746,7 @@ void St17_queue_textured_quad_at_point(s16 *arg0);
 
 /* Rotates the offset (0x600, 0, 0) by the f56 of src (Offset_rotate_y) and rounds it with
  * func_80030150 into pos[]. Then twice, with the final Offset_rotate_y argument 0x440 and then
- * -0x440 (and 0xC80, 0xD00 before it), allocates a record with Pool_take_class60_actor(); when it is
+ * -0x440 (and 0xC80, 0xD00 before it), allocates a record with func_80031518(); when it is
  * non-NULL it gets f00 = 3, f02 = 1, f04 = 0, f0F = 0x34, the rotated offset copied to the four words at
  * +0x1C, src's f1C, f20 and f24 added to its f1C, f20 and f24, func_80030150 from those words into
  * its pos, f44 = (u16)pos[0] << 8, f46 = 0, f48 = (u16)pos[2] << 8, f4A, f50, f4E and f4C = 0, and
@@ -762,7 +762,7 @@ void St17_spawn_air_battle_part_effect_pair(void *src, void *sub) {
     made = 0;
     Offset_rotate_y(fix, ((StgRec *)src)->f56, 0x600, 0, 0);
     func_80030150(fix, pos);
-    o = (StgRec *)Pool_take_class60_actor();
+    o = (StgRec *)func_80031518();
     if (o != NULL) {
         o->f00 = 3;
         o->f02 = 1;
@@ -785,7 +785,7 @@ void St17_spawn_air_battle_part_effect_pair(void *src, void *sub) {
         St17_queue_textured_quad_at_point((s16 *)&o->pos);
     }
     /* the second spawn repeats the first with the opposite offset (-0x440), written out as the original has it */
-    o = (StgRec *)Pool_take_class60_actor();
+    o = (StgRec *)func_80031518();
     if (o != NULL) {
         o->f00 = 3;
         o->f02 = 1;

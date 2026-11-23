@@ -422,11 +422,11 @@ PS1_LAYOUT(StgSpawnHdr, 12);
     pair += 2
 #define OW(o, off) (*(u32 *)((o) + (off)))
 #define OH(o, off) (*(u16 *)((o) + (off)))
-u8 *Pool_take_class20_actor(void);
-u8 *Pool_take_class40_actor(void);
-u8 *Pool_take_class60_actor(void);
+u8 *func_80031418(void);
+u8 *func_80031498(void);
+u8 *func_80031518(void);
 u8 *Pool_take_classE0_object(void);
-/* Walks the entry list of the header whose pointer is the word at +0x18 (header list field) until an entry has id -1. Entries whose Sce_flag_test(flag) is 0 ask for a record from Pool_take_class20_actor (cls 0x20), Pool_take_class40_actor (0x40), Pool_take_class60_actor (0x60) or Pool_take_classE0_object (0xE0) and, when they get one, fill it in; other cls values are skipped. Afterwards the byte pair D_8011E9E0/D_8011E9E1 = -1/0xFF, bytes +0x1C and +0x1D = the header's h2 and h0, and f08 = 1. */
+/* Walks the entry list of the header whose pointer is the word at +0x18 (header list field) until an entry has id -1. Entries whose Sce_flag_test(flag) is 0 ask for a record from func_80031418 (cls 0x20), func_80031498 (0x40), func_80031518 (0x60) or Pool_take_classE0_object (0xE0) and, when they get one, fill it in; other cls values are skipped. Afterwards the byte pair D_8011E9E0/D_8011E9E1 = -1/0xFF, bytes +0x1C and +0x1D = the header's h2 and h0, and f08 = 1. */
 void Stg_watch_spawn_list(StgRec *r) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
@@ -440,7 +440,7 @@ void Stg_watch_spawn_list(StgRec *r) {
             if (Sce_flag_test(e->flag) == 0) {
                 switch (e->cls) {
                 case 0x20: {
-                    u8 *o = Pool_take_class20_actor();
+                    u8 *o = func_80031418();
                     if (o != 0) {
                         u32 code;
                         s32 t;
@@ -453,7 +453,7 @@ void Stg_watch_spawn_list(StgRec *r) {
                     break;
                 }
                 case 0x40: {
-                    u8 *o = Pool_take_class40_actor();
+                    u8 *o = func_80031498();
                     if (o != 0) {
                         u32 code;
                         s32 t;
@@ -466,7 +466,7 @@ void Stg_watch_spawn_list(StgRec *r) {
                     break;
                 }
                 case 0x60: {
-                    u8 *o = Pool_take_class60_actor();
+                    u8 *o = func_80031518();
                     if (o != 0) {
                         u32 code;
                         s32 t;

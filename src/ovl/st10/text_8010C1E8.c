@@ -1004,15 +1004,15 @@ s32 Stg_award_a_ready(StgRec *obj) {
     return 0;
 }
 
-u8 *Pool_take_class20_actor(void);
-/* Three times (i = 0..2): fx = Pool_take_class20_actor(); when non-null: fx->f00 = 1, f02 = 0x10, f04 = 1, pos = obj->f38, f56 = i * 0x600, f1C, f20, f24 = pos.x << 16, pos.y << 16, pos.z << 16. */
+u8 *func_80031418(void);
+/* Three times (i = 0..2): fx = func_80031418(); when non-null: fx->f00 = 1, f02 = 0x10, f04 = 1, pos = obj->f38, f56 = i * 0x600, f1C, f20, f24 = pos.x << 16, pos.y << 16, pos.z << 16. */
 void Stg_award_a_burst_spawn(StgRec *obj) {
     s32 i;
     StgRec *fx;
 
     i = 0;
     do {
-        fx = (StgRec *)Pool_take_class20_actor();
+        fx = (StgRec *)func_80031418();
         if (fx != NULL) {
             fx->f00 = 1;
             fx->f02 = 0x10;

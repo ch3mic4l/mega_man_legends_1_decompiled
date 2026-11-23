@@ -477,7 +477,7 @@ void *Stg_turn_offset_by_heading(void *dst, s32 yaw, s16 fwd, s16 up, s32 side) 
     return dst;
 }
 
-/* Takes a record from Pool_take_class60_actor and, when there is one, sets it up as kind 6 (flag 3) at
+/* Takes a record from func_80031518 and, when there is one, sets it up as kind 6 (flag 3) at
  * rec's position raised by 0x3C (fix = pos << 16), with f64 = rec's f56, f9C = 0x20 and
  * fA0 = 0x10. rec's pos and fix are then restored from pos2/fix2 before
  * func_8001A050(0xB2, &rec->pos). Returns 1 when a record was taken, else 0.
@@ -487,7 +487,7 @@ s32 Stg_interactive_object_spawn_ahead(StgRec *rec) {
     StgMove *rec_move;
     StgMove *spawned_move;
 
-    spawned = (StgRec *)Pool_take_class60_actor();
+    spawned = (StgRec *)func_80031518();
     if (spawned != NULL) {
         spawned_move = (StgMove *)spawned;
         rec_move = (StgMove *)rec;
@@ -2627,13 +2627,13 @@ block_7:
     }
 }
 
-/* When fA7 is negative and f350 is 0: Pool_take_class60_actor returns a record; when it is not NULL its bytes 0, 2 and 3 = 1, 9 and 3, its pos = the vector at +0x188 of this record, its fix = pos << 16, func_8002FFC4 (its pos, its fix, f56 & 0xFFF, 0x800, 0x140, 0) and its halfword at +0x64 = f56. Either way then f350 = 0xF, fAC = 4, f09 += 1. */
+/* When fA7 is negative and f350 is 0: func_80031518 returns a record; when it is not NULL its bytes 0, 2 and 3 = 1, 9 and 3, its pos = the vector at +0x188 of this record, its fix = pos << 16, func_8002FFC4 (its pos, its fix, f56 & 0xFFF, 0x800, 0x140, 0) and its halfword at +0x64 = f56. Either way then f350 = 0xF, fAC = 4, f09 += 1. */
 void Stg_ground_obj_mode2_fire_shot(StgRec *r) {
     u8 *fx;
     StgMove *m;
 
     if ((r->fA7 < 0) && (r->f350 == 0)) {
-        fx = Pool_take_class60_actor();
+        fx = func_80031518();
         if (fx != NULL) {
             m = (StgMove *)fx;
             fx[0] = 1; /* PS1-layout */
@@ -3257,7 +3257,7 @@ extern u32 D_8009884C;
 extern u8 D_8011E1A4[];
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 
-/* Init of the two-child actor: takes two type 0x25 child records (Pool_take_class60_actor) into its +0x4E0 group (on a failed
+/* Init of the two-child actor: takes two type 0x25 child records (func_80031518) into its +0x4E0 group (on a failed
  * take it lets the first go: func_8003187C, func_800318D8), sets its flags, draw words, life and ground height; f03 nonzero
  * starts it in mode 1 with a HUD row (Hud_row_take), else mode 4 with f09 0xE. Also in st00. */
 void Stg_two_child_actor_init(StgRec *obj) {
@@ -3266,7 +3266,7 @@ void Stg_two_child_actor_init(StgRec *obj) {
     s32 life;
     s32 height;
 
-    child = Pool_take_class60_actor();
+    child = func_80031518();
     grp->link34 = PS1_A(child);
     if (child != 0) {
         PS1_P(StgRec, grp->link34)->f00 = 0x25;
@@ -3279,7 +3279,7 @@ void Stg_two_child_actor_init(StgRec *obj) {
     } else {
         func_8003187C((u8 *)obj);
     }
-    child = Pool_take_class60_actor();
+    child = func_80031518();
     grp->link38 = PS1_A(child);
     if (child != 0) {
         /* NEEDED: the child is reached through the group's link word (PS1_P(..., grp->link38)) at each store; a local holding the pointer is 34 lines off and 28 B shorter (656 -> 628 B). */

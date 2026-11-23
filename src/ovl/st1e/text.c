@@ -1003,12 +1003,12 @@ void Ending_step_kind_5C_effect(ObjHdr *header) {
     }
 }
 
-u8 *Pool_take_class60_actor(void);
-/* Allocates an effect record of kind 0x38 (Pool_take_class60_actor) with its center x/z, heading, radial
+u8 *func_80031518(void);
+/* Allocates an effect record of kind 0x38 (func_80031518) with its center x/z, heading, radial
  * speed and a zero radius for Stg_step_radial_effect; `variant` goes to f03. Returns the record, or NULL if
  * the pool is full. */
 StgRec *Stg_spawn_radial_effect_38(s32 *center_xz, s16 heading, s16 radial_speed, s8 variant) {
-    StgRec *effect = (StgRec *)Pool_take_class60_actor();
+    StgRec *effect = (StgRec *)func_80031518();
 
     if (effect != NULL) {
         effect->f02 = 0x38;

@@ -763,7 +763,7 @@ typedef struct {
 extern s32 D_800C4C54[];
 extern PadState D_800C0C00; /* the first pad record (game.c declares it as an incomplete u8 array) */
 
-u8 *Pool_take_class20_actor(void);
+u8 *func_80031418(void);
 
 /* Runs the score round until frame 900, spawning a type-8 object on frames 300 and 600.
  * Applies the round's pad mask and disables movement beyond the horizontal limits. */
@@ -779,7 +779,7 @@ void Stg_step_score_round(StgRec *controller) {
         return;
     }
     if (frames == (frames / 300) * 300) {
-        slot = Pool_take_class20_actor();
+        slot = func_80031418();
         if (slot != NULL) {
             slot[0] = 1; /* PS1-layout */
             slot[2] = 8; /* PS1-layout */
@@ -799,7 +799,7 @@ void Stg_step_score_round(StgRec *controller) {
     }
 }
 
-u8 *Pool_take_class60_actor(void);
+u8 *func_80031518(void);
 void func_80101478(s32, s32, s32, s32);
 
 /* Sets up the scene objects on entry and restart: two indexed type-8 objects and
@@ -811,14 +811,14 @@ void Stg_spawn_score_scene_objects(void) {
     St08Obj *aux_object;
 
     for (index = 0; index < 2; index++) {
-        round_object = (St08Obj *)Pool_take_class20_actor();
+        round_object = (St08Obj *)func_80031418();
         if (round_object != NULL) {
             round_object->f0 = 1;
             round_object->f2 = 8;
             round_object->f3 = index;
         }
     }
-    scene_object = (St08Obj *)Pool_take_class60_actor();
+    scene_object = (St08Obj *)func_80031518();
     if (scene_object != NULL) {
         scene_object->f0 = 1;
         scene_object->f2 = 0x21;

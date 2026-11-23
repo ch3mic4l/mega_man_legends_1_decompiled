@@ -30,7 +30,7 @@ void func_8010012C(StgRec *rec) {
 
 void Scene_advance_script_record(void);
 void Camera_init_scene_motion(s32, s32, s32);
-u8 *Pool_take_class20_actor(void);
+u8 *func_80031418(void);
 void func_80039820(void);
 void Camera_reset_behind_player(void);
 extern u8 D_800A395C;
@@ -69,9 +69,9 @@ extern StgSpawnInit D_8010BEDC[4];
  * Afterwards, when Scene_check_skip_request() != 0 and f05 >= 2: func_8001A050(0x188, position of the record
  * at D_801129A0), func_80053AA4(0), D_800A395C = 1, func_80039820(), f04 = 2, f05 = 0. Case 0 sets
  * D_800BC7F0 and fA4, clears the word at +0xC and, when func_80042238(player) != 0, creates a
- * record with Pool_take_class60_actor (its address goes to D_801129A0, position (-0x1AFF, -1, 0x21DF)) and
+ * record with func_80031518 (its address goes to D_801129A0, position (-0x1AFF, -1, 0x21DF)) and
  * up to four records each from D_8010BEDC (addresses stored in the +0xCC slots) and D_8010BE8C via
- * Pool_take_class20_actor, then f05 += 1. Cases 2, 3, 4, 8 and 9 act only while mask 0x08000000 of
+ * func_80031418, then f05 += 1. Cases 2, 3, 4, 8 and 9 act only while mask 0x08000000 of
  * D_80098A58 is clear (case 4 also needs mask 0xFF clear, else f05 = 0 and f04 += 1); case 7 waits
  * for the player's pos.z < 0x1C20, case 10 counts f06 down, case 11 clears f00. */
 /* Spawn the sub-gate scene actors and advance their dialogue.
@@ -91,7 +91,7 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
         STG_SET_BYTE_QUAD(controller->f0C, controller->f0D, controller->f0E, controller->f0F, 0, 0, 0, 0);
         if (func_80042238((u8 *)player) != 0) {
             spawn_index = 3;
-            lead_actor = (StgRec *)Pool_take_class60_actor();
+            lead_actor = (StgRec *)func_80031518();
             actor_slots = (u32 *)((u8 *)lead_actor + 0xCC); /* PS1-layout */
             D_801129A0 = PS1_A(lead_actor);
             lead_actor->f00 = 1;
@@ -110,7 +110,7 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
             lead_actor->f20 = (u32)(s32)lead_actor->pos.y << 16;
             lead_actor->f24 = (u32)(s32)lead_actor->pos.z << 16;
             do {
-                spawned_actor = (StgRec *)Pool_take_class20_actor();
+                spawned_actor = (StgRec *)func_80031418();
                 if (spawned_actor != 0) {
                     spawned_actor->f00 = D_8010BEDC[spawn_index].f00;
                     spawned_actor->f02 = D_8010BEDC[spawn_index].f02;
@@ -135,7 +135,7 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
             } while (spawn_index >= 0);
             spawn_index = 3;
             do {
-                spawned_actor = (StgRec *)Pool_take_class20_actor();
+                spawned_actor = (StgRec *)func_80031418();
                 if (spawned_actor != 0) {
                     spawned_actor->f00 = D_8010BE8C[spawn_index].f00;
                     spawned_actor->f02 = D_8010BE8C[spawn_index].f02;

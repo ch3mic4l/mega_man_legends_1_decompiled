@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, record offsets and masks derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `st0d:Stg_row_table_alloc` (src/ovl/st0d/text_80104C9C.c; the C symbol of the PC build is st0d__Stg_row_table_alloc): a stage record with a row table.
- * The pool allocator Pool_take_class20_actor and the release func_80031824 are REAL (no doubles). The asm (428 bytes), in order:
- *   - slot = Pool_take_class20_actor(); NULL: return NULL (nothing else is touched);
+ * The pool allocator func_80031418 and the release func_80031824 are REAL (no doubles). The asm (428 bytes), in order:
+ *   - slot = func_80031418(); NULL: return NULL (nothing else is touched);
  *   - slot byte +0 = 1, +2 = 0x12, +4 = 0, +3 = kind (the low byte of the argument), word +0xC = 0;
  *   - kind 0: byte +0x88 = 0, +0x8B = 3, +0x93 = 1, word +0x98 = 0x2E808080; kind 1: +0x88 = 1, +0x8B = 6, +0x93 = 1, +0x98 = 0x2E404040;
  *     kind 3: +0x88 = 4, +0x8B = 6, +0x93 = 2, +0x98 = 0x2E404040; any other kind (signed byte): func_80031824(slot), return NULL;

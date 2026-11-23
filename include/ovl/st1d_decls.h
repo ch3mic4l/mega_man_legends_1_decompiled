@@ -104,7 +104,7 @@ typedef struct {
     u8 pad6D[0x3];
 } StgActTail;
 PS1_LAYOUT(StgActTail, 0x70);
-/* The effect record Pool_take_class60_actor returns, as this spawner fills it (PS1-layout: the kind bytes, the byte at +0xF, the position at +0x14 and the
+/* The effect record func_80031518 returns, as this spawner fills it (PS1-layout: the kind bytes, the byte at +0xF, the position at +0x14 and the
  * 16.16 position at +0x1C). */
 /* The tail of the record at 0x348 as this spawner reads it: the halfword at +0x6A (PS1-layout, 0x6C bytes from the record offset 0x348). */
 typedef struct {
@@ -269,9 +269,9 @@ s32 func_80030254(u8 *, StgRec *);
 void Math_aim_at_target_with_lead(u8 *, PL_WORK *, s32, s32, s32);
 void Effect_set_velocity_toward_point(u8 *, StgPos *, s32);
 s32 func_80031198(SVECTOR *, SVECTOR *);
-u8 *Pool_take_class20_actor(void);
-u8 *Pool_take_class40_actor(void);
-u8 *Pool_take_class60_actor(void);
+u8 *func_80031418(void);
+u8 *func_80031498(void);
+u8 *func_80031518(void);
 u8 *Pool_take_classE0_object(void);
 u8 *Pool_take_classE0_object_at(s32 arg0);
 void func_80031824(u8 *arg0);

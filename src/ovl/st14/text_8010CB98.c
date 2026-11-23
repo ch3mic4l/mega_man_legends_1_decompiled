@@ -570,15 +570,15 @@ void func_8010D890(StgPos *at) {
     }
 }
 
-u8 *Pool_take_class60_actor(void);
+u8 *func_80031518(void);
 
-/* p = Pool_take_class60_actor(); when it is not NULL: byte 0 = 5, byte 2 = 0x28, byte 3 = 0, the StgPos at
+/* p = func_80031518(); when it is not NULL: byte 0 = 5, byte 2 = 0x28, byte 3 = 0, the StgPos at
  * +0x14 = the StgPos at record +0x188, the halfwords at +0x64 and +0x66 = (u16) rot.x and rot.y.
  * Always, after that: func_8001A050(0x193, &pos). */
 void St14_spawn_effect_5_and_play_sound_193(StgRec *rec) {
     u8 *slot;
 
-    slot = Pool_take_class60_actor();
+    slot = func_80031518();
     if (slot != NULL) {
         slot[0] = 5; /* PS1-layout */
         slot[2] = 0x28; /* PS1-layout */

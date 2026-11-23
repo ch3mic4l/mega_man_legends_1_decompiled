@@ -855,7 +855,7 @@ void func_801043D8(StgRec *r) {
 
 #include "stgqueue.h"
 #include "playerpos.h"
-/* A state handler of an actor slot whose group sits at +0x328 (PS1-layout; the object record of Pool_take_class60_actor goes to the group's +0x3C, +0x364 of the record):
+/* A state handler of an actor slot whose group sits at +0x328 (PS1-layout; the object record of func_80031518 goes to the group's +0x3C, +0x364 of the record):
  * phase 0 sets +0xAC = 9, the group's +0x4 = 0xA and +0x6 = 0 and starts the object (byte +0 = 1, +2 = 6, +3 = 0x81, +8 = 4; group flag 0x20 when there is one) and falls
  * into phase 1, which counts +0x4 down (below 0: next phase), counts +0x6 up, moves the record (func_8002FEA4 0xC0) and gives the object the record's words +0x1C..+0x28
  * with the height +0x16 less 0x64 as its +0x20 (<< 16) and func_80030150 on its +0x1C / +0x14. Phase 2 turns +0x56 toward the player (limit 0x80) and, within 0x80
@@ -879,7 +879,7 @@ void Stg_step_servbot_bomb_throw(StgRec *servbot) {
         servbot->state++;
         *(s16 *)(group + 4) = 0xA; /* PS1-layout */
         *(s16 *)(group + 6) = 0; /* PS1-layout */
-        *(u32 *)(group + 0x3C) = PS1_A(Pool_take_class60_actor()); /* PS1-layout */
+        *(u32 *)(group + 0x3C) = PS1_A(func_80031518()); /* PS1-layout */
         if (*(u32 *)(group + 0x3C) != 0) { /* PS1-layout */
             PS1_P(u8, *(u32 *)(group + 0x3C))[0] = 1; /* PS1-layout */
             PS1_P(u8, *(u32 *)(group + 0x3C))[2] = 6; /* PS1-layout */

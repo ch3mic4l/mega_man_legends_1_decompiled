@@ -1723,7 +1723,7 @@ void St17_choose_effect_cycle_flags(StgRec *actor, StgCounters *counters) {
 }
 
 /* With idx = index + 3 when f09 is 8, else index + 6, does nothing unless the byte at source + 0x130 +
- * idx is 0xFF. Then allocates o with Pool_take_class60_actor and, if non-NULL, sets o f00 = 1, f02 = 7, f04 =
+ * idx is 0xFF. Then allocates o with func_80031518 and, if non-NULL, sets o f00 = 1, f02 = 7, f04 =
  * 0, f03 = source pos.y & 1, f0C = 0 when f09 is 8 else 1, f0E = 1, f0D = ((s16)pos.y >> 4) % 3, f0F
  * = the byte at source + 0x1E, pos = the StgPos at source + 0x20 + idx * 8, and f1C, f20, f24 = pos x,
  * y, z << 16. It allocates an entry with func_80031618 and, if non-NULL, sets kind = 1, f2 = 0x14,
@@ -1741,7 +1741,7 @@ void St17_spawn_kind_07_at_selected_point(StgRec *obj, StgRec *source, s32 index
         idx = index + 6;
     }
     if (((u8 *)source + idx)[0x130] == 0xFF) { /* PS1-layout */
-        o = (StgRec *)Pool_take_class60_actor();
+        o = (StgRec *)func_80031518();
         if (o != NULL) {
             o->f00 = 1;
             o->f02 = 7;
@@ -1784,12 +1784,12 @@ extern u16 D_8011BEC0;
 extern u16 D_8011BEC2;
 extern u16 D_8011BEC4;
 
-/* Allocates o with Pool_take_class60_actor and, if non-NULL, sets f00 = 1, f02 = 7, f03 = 2, f0C = index, f0D
+/* Allocates o with func_80031518 and, if non-NULL, sets f00 = 1, f02 = 7, f03 = 2, f0C = index, f0D
  * = ((u16)source pos.y >> 2) & 1, f0E = 1, f0F = the byte at source + 0x1E, fCC = the address of
  * D_800B5558, pos.x = obj pos.x + D_8011BEC0 + (s16)(index % 4) * 0xC8, pos.y = obj pos.y +
  * D_8011BEC2, pos.z = obj pos.z + D_8011BEC4, and calls func_8001A050(0x1A1, &o->pos). */
 void St17_spawn_kind_07_effect_in_row_slot(StgRec *obj, StgRec *source, s32 index) {
-    StgRec *o = (StgRec *)Pool_take_class60_actor();
+    StgRec *o = (StgRec *)func_80031518();
 
     if (o != NULL) {
         o->f00 = 1;
@@ -1816,7 +1816,7 @@ void St17_spawn_mirrored_linked_effects(StgRec *actor, StgFxPair *pair) {
 
     pair->f04 = 0;
     pair->f08 = 0;
-    effect = (StgRec *)Pool_take_class60_actor();
+    effect = (StgRec *)func_80031518();
     if (effect != NULL) {
         pair->f04 = PS1_A(effect);
         effect->f00 = 1;
@@ -1831,7 +1831,7 @@ void St17_spawn_mirrored_linked_effects(StgRec *actor, StgFxPair *pair) {
         effect->f20 = (u32)(s32)effect->pos.y << 16;
         effect->f24 = (u32)(s32)effect->pos.z << 16;
     }
-    effect = (StgRec *)Pool_take_class60_actor();
+    effect = (StgRec *)func_80031518();
     if (effect != NULL) {
         pair->f08 = PS1_A(effect);
         effect->f00 = 1;

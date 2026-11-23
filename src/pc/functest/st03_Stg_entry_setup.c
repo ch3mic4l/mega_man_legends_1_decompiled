@@ -86,7 +86,7 @@ void st03__Stg_entry_setup(void);
 #define NREC 5u             /* records of a spawn list (up to), terminator not counted */
 #define LSTMAX 9u           /* the snapshot walks up to this many 20-byte records (an unterminated list stops here) */
 
-/* the in-use words of the six pools func_8002EA50's helpers allocate from (Pool_take_class20_actor/498/518/618/6BC/734): the only state they read */
+/* the in-use words of the six pools func_8002EA50's helpers allocate from (func_80031418/498/518/618/6BC/734): the only state they read */
 static const u32 POOLW[] = {0x000987E8u, 0x00098B20u, 0x000987CCu, 0x00098838u, 0x0009883Cu, 0x000987ECu, 0x000989CCu};
 
 enum { K_Q = 1, K_22, K_EA, K_71, K_DC, K_7B, K_N };

@@ -367,7 +367,7 @@ void func_80100B50(StgRec *rec) {
 extern StgPos D_80100004;
 
 /* Sets key to 0x1100 and copies D_80100004 into a local StgPos. Switch on mode: cases 0 and 1 do
- * nothing. Case 2 sets key to 0x1200 and calls Pool_take_class60_actor(); when it returns non-NULL the
+ * nothing. Case 2 sets key to 0x1200 and calls func_80031518(); when it returns non-NULL the
  * record gets f00 = 1, f02 = 0x12, f03 = 3, pos (0x700, -1, -0x4AA), f54, f58, f56 and f0C = 0,
  * f1C, f20 and f24 = pos x, y and z shifted left 16, and f0D = 0 when Sce_flag_test(0x12) is
  * nonzero, else 1. Case 3 is the same except there is no flag test and f0D = 2. After the switch,
@@ -386,7 +386,7 @@ void Stg_configure_boat_shop_tile(s32 mode) {
         break;
     case 2:
         key = 0x1200;
-        r = (StgRec *)Pool_take_class60_actor();
+        r = (StgRec *)func_80031518();
         if (r != NULL) {
             r->f00 = 1;
             r->f02 = 0x12;
@@ -410,7 +410,7 @@ void Stg_configure_boat_shop_tile(s32 mode) {
         break;
     case 3:
         key = 0x1200;
-        r = (StgRec *)Pool_take_class60_actor();
+        r = (StgRec *)func_80031518();
         if (r != NULL) {
             r->f00 = 1;
             r->f02 = 0x12;
@@ -1149,7 +1149,7 @@ void St0d_set_preview_player_pose(void) {
     D_800B526D = player_flags | 0x10;
 }
 
-u8 *Pool_take_class20_actor(void);
+u8 *func_80031418(void);
 extern s32 D_800BC740;
 extern s32 D_800BC744;
 extern s32 D_800BC748;
@@ -1171,7 +1171,7 @@ void St0d_animation_preview_setup(StgRec *ctl) {
         break;
     case 1:
         if (D_80098A72 == 0) {
-            preview = Pool_take_class20_actor();
+            preview = func_80031418();
             if (preview != NULL) {
                 /* PS1-layout: in-use flag at +0 and actor kind at +2. */
                 preview[0] = 1;

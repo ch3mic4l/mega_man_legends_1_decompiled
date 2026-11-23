@@ -140,7 +140,7 @@ record would be the honest form (struct work, not a ruling). Real UB as written.
 **11. Cancelling pair (D2).** st05 `func_80110214` matches only with `countdown++; countdown--;` (12 lines without it). Style only.
 
 **12. Narrowing locals.** st06 `Stg_linked_slot_create(StgRec *owner, s32 slot_index, s32 slot_kind)` takes word parameters,
-as its callers pass. The device is in the body: it copies them into locals `s16 index` and `u8 kind` before the `Pool_take_class20_actor`
+as its callers pass. The device is in the body: it copies them into locals `s16 index` and `u8 kind` before the `func_80031418`
 call, so the index is sign-extended from 16 bits before it indexes `D_8012BAAC` and shifts the mask `D_8012BAA0`, and the kind is
 cut to 8 bits before it lands in the `u8` field `f03`. The body builds byte-identical, so these conversions are the original's own
 instructions: the C does what the original does for every input, on the PS1 and on the PC build. With `s32 index` the body is 38

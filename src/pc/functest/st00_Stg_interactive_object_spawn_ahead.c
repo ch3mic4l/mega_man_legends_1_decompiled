@@ -1,7 +1,7 @@
 /* DATA-OK: synthetic fixtures and assembly-derived offsets, no game data.
  * Test of st00's MATCHING `Stg_interactive_object_spawn_ahead` (the functest is kept from its FUNCTIONAL tier) (src/ovl/st00/text_80106B10.c; PC symbol st00__Stg_interactive_object_spawn_ahead); st09 Stg_interactive_object_spawn_ahead and
  * st0e Stg_interactive_object_spawn_ahead have byte-identical asm and run the same cases.
- * Contract: spawns an object from Pool_take_class60_actor (NULL: returns 0) placed at the record's position, moves the record's saved positions
+ * Contract: spawns an object from func_80031518 (NULL: returns 0) placed at the record's position, moves the record's saved positions
  * into place, plays sound 0xB2 at it and returns 1.
  * Provenance: the model follows the asm (Stg_interactive_object_spawn_ahead.s), with its load and store order and the calls between them.
  * Aliasing: the object is placed apart from the record and over it at every word offset from -0xA4 to +0x58, so every read-before-store
@@ -95,7 +95,7 @@ static void run_case(Fn *fn) {
     memcpy(saved, ps1ram, sizeof(saved));
     rng_state = 0x6b2e19d5u;
     for (i = 0; i < sizeof(initial); i++) initial[i] = (u8)rng();
-    ft_hook_Pool_take_class60_actor = h_alloc; ft_hook_func_8002FEA4 = h_move; ft_hook_func_8001A050_word = h_sound;
+    ft_hook_func_80031518 = h_alloc; ft_hook_func_8002FEA4 = h_move; ft_hook_func_8001A050_word = h_sound;
     for (n = 0; n < 2400; n++) {
         unsigned mode = n % 60; /* 0: NULL; 1..3: apart; 4..59: obj = rec + 4 * (mode - 4) - 0xa4 (-0xa4 .. +0x58) */
         s32 r, e;
@@ -110,7 +110,7 @@ static void run_case(Fn *fn) {
         FT_CHECK(memcmp(&got, &want, sizeof(got)) == 0);
         FT_CHECK(memcmp(ps1ram, expected, sizeof(expected)) == 0);
     }
-    ft_hook_Pool_take_class60_actor = NULL; ft_hook_func_8002FEA4 = NULL; ft_hook_func_8001A050_word = NULL;
+    ft_hook_func_80031518 = NULL; ft_hook_func_8002FEA4 = NULL; ft_hook_func_8001A050_word = NULL;
     memcpy(ps1ram, saved, sizeof(saved));
 }
 

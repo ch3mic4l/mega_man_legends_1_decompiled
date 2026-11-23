@@ -567,7 +567,7 @@ void func_80114B8C(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     PS1_FN(StgFn, D_80118C48[rec->f08])(rec);
 }
-u8 *Pool_take_class40_actor(void);
+u8 *func_80031498(void);
 /* a table of three (x, z) halfword pairs */
 typedef struct {
     u16 x;
@@ -593,7 +593,7 @@ void St13_spawn_boss_actor_trio(StgRec *stage) {
     D_80118D54 = 0;
     D_80118D58 = 0;
     for (slot = 0; slot < 3; slot++) {
-        StgRec *actor = (StgRec *)Pool_take_class40_actor();
+        StgRec *actor = (StgRec *)func_80031498();
 
         if (actor != 0) {
             actor->f00 = 1;

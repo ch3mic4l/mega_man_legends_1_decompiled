@@ -50,10 +50,10 @@ void functest_st08_Stg_react_or_slide_actor(void){
     static const s32 waves[]={-4096,-1,0,1,4096};
     static const s32 counters[]={-2147483647-1,-1,0,32767,2147483646};
     u8 *saved=malloc(PS1_RAM_SIZE);unsigned hit,x,a,v,i;u8 initial[SIZE],initial_child[SIZE],initial_scene[12];
-    FtAlloc *oa=ft_hook_Pool_take_class60_actor;FtSound *os=ft_hook_func_8001A050;
+    FtAlloc *oa=ft_hook_func_80031518;FtSound *os=ft_hook_func_8001A050;
     FtBearing *ob=ft_hook_func_80031198;FtGenHook *ot=ft_hook_debris,*og=ft_gen_hook;
     FT_CHECK(saved!=NULL);if(!saved)return;memcpy(saved,ps1ram,PS1_RAM_SIZE);
-    ft_hook_Pool_take_class60_actor=allocate;ft_hook_func_8001A050=sound;ft_hook_func_80031198=bearing;
+    ft_hook_func_80031518=allocate;ft_hook_func_8001A050=sound;ft_hook_func_80031198=bearing;
     ft_hook_debris=trig;ft_gen_hook=calls;
     for(hit=0;hit<2;hit++)for(available=0;available<2;available++)for(x=0;x<8;x++)for(a=0;a<6;a++)for(v=0;v<5;v++){
         for(i=0;i<SIZE;i++){model[i]=(u8)(i*37+x*13+a);child[i]=(u8)(i*17+0x69);}
@@ -78,6 +78,6 @@ void functest_st08_Stg_react_or_slide_actor(void){
         FT_CHECK(cursor==count);FT_CHECK(!memcmp(ps1ram+REC,model,SIZE));
         FT_CHECK(!memcmp(ps1ram+CHILD,child,SIZE));FT_CHECK(!memcmp(ps1ram+0xc4c50,scene,12));
     }
-    ft_hook_Pool_take_class60_actor=oa;ft_hook_func_8001A050=os;ft_hook_func_80031198=ob;
+    ft_hook_func_80031518=oa;ft_hook_func_8001A050=os;ft_hook_func_80031198=ob;
     ft_hook_debris=ot;ft_gen_hook=og;memcpy(ps1ram,saved,PS1_RAM_SIZE);free(saved);
 }

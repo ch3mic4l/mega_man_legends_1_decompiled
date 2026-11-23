@@ -87,8 +87,8 @@ typedef struct {
     u8 f2;   /* 0x02 */
     u8 f3;   /* 0x03 */
 } St08Obj;
-u8 *Pool_take_class20_actor(void);
-u8 *Pool_take_class60_actor(void);
+u8 *func_80031418(void);
+u8 *func_80031518(void);
 u8 *Pool_take_classE0_object(void);
 void func_80101478();
 void Stg_spawn_score_scene_objects(void);
@@ -2042,7 +2042,7 @@ void Stg_react_or_slide_actor(StgRec *rec) {
         func_8001A050(0x160, &rec->pos);
         count = &D_800C4C58;
         *count = (s32)((u32)*count + 1u); /* add modulo 32 bits as the MIPS addiu does */
-        child = Pool_take_class60_actor();
+        child = func_80031518();
         if (child != NULL) {
             child[0] = 1; /* PS1-layout */
             child[2] = 0x21; /* PS1-layout */

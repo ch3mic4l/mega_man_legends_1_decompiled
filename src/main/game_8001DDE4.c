@@ -432,15 +432,15 @@ s32 Math_heading_xz(s32 x0, s32 z0, s32 x1, s32 z1) {
 }
 
 /* Equivalence test: src/pc/functest/Scene_alloc_actor_for_slot.c (kept). */
-u8 *Pool_take_class20_actor(void);
-u8 *Pool_take_class40_actor(void);
-u8 *Pool_take_class60_actor(void);
+u8 *func_80031418(void);
+u8 *func_80031498(void);
+u8 *func_80031518(void);
 u8 *Pool_take_classE0_object(void);
 
 /* Allocates from the pool selected by the actor class (c). Initializes the
  * live flags, kind byte (b) and class-specific fields from the spawn data (d),
  * then publishes and returns the actor in the requested scene slot (a). */
-/* FAKEMATCH(F1, D12, edited body): case 0x20 calls Pool_take_class20_actor in two identical arms of an `if (d)` (F2), and the class 0x20/0x40/0x60 fill sits in a one-statement do { } while (0) (refused 2026-11-02 / 11-03; F1 and F2 classes 2026-11-18) */
+/* FAKEMATCH(F1, D12, edited body): case 0x20 calls func_80031418 in two identical arms of an `if (d)` (F2), and the class 0x20/0x40/0x60 fill sits in a one-statement do { } while (0) (refused 2026-11-02 / 11-03; F1 and F2 classes 2026-11-18) */
 u8 *Scene_alloc_actor_for_slot(s32 a, s32 b, s32 c, u8 *d) {
     u8 *act = 0;
     u8 *p;
@@ -448,14 +448,14 @@ u8 *Scene_alloc_actor_for_slot(s32 a, s32 b, s32 c, u8 *d) {
     switch (c) {
     case 0x20:
         if (d) {
-            p = Pool_take_class20_actor();
+            p = func_80031418();
             break;
         } else {
-            p = Pool_take_class20_actor();
+            p = func_80031418();
             break;
         }
     case 0x40:
-        p = Pool_take_class40_actor();
+        p = func_80031498();
         break;
     case 0xE0:
         p = Pool_take_classE0_object();
@@ -471,7 +471,7 @@ u8 *Scene_alloc_actor_for_slot(s32 a, s32 b, s32 c, u8 *d) {
         }
         return act;
     case 0x60:
-        p = Pool_take_class60_actor();
+        p = func_80031518();
         break;
     default:
         return act;

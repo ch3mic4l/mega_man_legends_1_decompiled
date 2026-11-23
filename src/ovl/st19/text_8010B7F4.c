@@ -1829,8 +1829,8 @@ s32 Stg_award_a_ready(StgRec *r) {
     return 0;
 }
 
-u8 *Pool_take_class20_actor(void);
-/* For i = 0..2: n = Pool_take_class20_actor(); if non-null: n f00 = 1, f02 = 0x10, f04 = 1, n pos = rec f38,
+u8 *func_80031418(void);
+/* For i = 0..2: n = func_80031418(); if non-null: n f00 = 1, f02 = 0x10, f04 = 1, n pos = rec f38,
  * n f56 = i * 0x600, n f1C, f20, f24 = pos x, y, z << 16. */
 void Stg_award_a_burst_spawn(StgRec *r) {
     s32 i;
@@ -1838,7 +1838,7 @@ void Stg_award_a_burst_spawn(StgRec *r) {
 
     i = 0;
     do {
-        n = (StgRec *)Pool_take_class20_actor();
+        n = (StgRec *)func_80031418();
         if (n != NULL) {
             n->f00 = 1;
             n->f02 = 0x10;

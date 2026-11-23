@@ -208,7 +208,7 @@ void St14_cue_02_step_linked_actor_phases_3_4(StgHdlRec *h) {
     }
 }
 
-u8 *Pool_take_class40_actor(void);
+u8 *func_80031498(void);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 
 /* Takes a scene slot for kind 0x17 and sets its fixed placement.
@@ -217,7 +217,7 @@ void St14_spawn_scene_hud_actor(void) {
     u8 *slot;
     StgMove *actor;
 
-    slot = Pool_take_class40_actor();
+    slot = func_80031498();
     if (slot != NULL) {
         actor = (StgMove *)slot;
         /* PS1-layout: slot bytes +0x00, +0x02, +0x03, +0x04, +0x08, and +0x0C

@@ -224,8 +224,8 @@ void Stg_actor_approach_pick_attack(StgRec *rec);
  * +0x4 down (at or below 0: +0x36 = 0x2D and flag 1), turns +0x56 by func_80031BEC's angle (limit 0x20, kept in +0x44), moves the record, takes func_8004B414's result into
  * +0x48 and the height +0x16 from func_80048E6C; a height more than 0x20 from +0x2E restores the motion block from its second copy. */
 void Stg_actor_walk_at_player_timed(StgRec *rec);
-u8 *Pool_take_class60_actor(void);
-/* Starts the effect of an actor slot (PS1-layout): an actor of Pool_take_class60_actor (its PS1 address goes to +0x374; none: nothing more) is marked live (byte +0 = 1) and, by the group
+u8 *func_80031518(void);
+/* Starts the effect of an actor slot (PS1-layout): an actor of func_80031518 (its PS1 address goes to +0x374; none: nothing more) is marked live (byte +0 = 1) and, by the group
  * halfword +6 (+0x32E): 0: byte +2 = 6, +3 = 0, the height word +0x20 = the record's less 0x3C0000, +0x9C = 0x20, +0xA0 = 0x10 and sound 0xB2; else byte +2 = 9, +3 = 3 and the height
  * less 0x500000. The effect gets the record's words +0x1C and +0x24 and the yaw +0x56 (at +0x64), func_80030150 on its +0x1C / +0x14 and func_8002FFC4 (yaw, 0x6E0). */
 void Stg_actor_spawn_shot(StgRec *rec);
@@ -678,7 +678,7 @@ StgPos *Stg_turn_offset_by_heading(StgPos *out, s32 yaw, s16 x, s16 y, s16 z) {
     return out;
 }
 
-/* Takes a record from Pool_take_class60_actor; if there is one it becomes a kind-3 effect at rec's position raised by 0x3C, with f64 from rec->f56.
+/* Takes a record from func_80031518; if there is one it becomes a kind-3 effect at rec's position raised by 0x3C, with f64 from rec->f56.
  * Calls func_8002FEA4(rec, 0x6E, 0, 0) and func_8001A050(0xB2, &rec->pos) with rec's pos and fix restored from pos2 and fix2.
  * Returns whether a record was taken. The same function as st09's Stg_interactive_object_spawn_ahead (identical asm: tools/families.py).
  * Called by Stg_interactive_object_spawn_three (slot 3 of the interactive object's f08 table) once per spawn. */
@@ -687,7 +687,7 @@ s32 Stg_interactive_object_spawn_ahead(StgRec *rec) {
     StgMove *r;
     StgMove *m;
 
-    obj = Pool_take_class60_actor();
+    obj = func_80031518();
     if (obj != NULL) {
         m = (StgMove *)obj;
         r = (StgMove *)rec;
@@ -787,7 +787,7 @@ extern u32 D_8009884C;
 extern u8 D_8011C0A4[];
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 
-/* Init of the two-child actor: takes two type 0x25 child records (Pool_take_class60_actor) into its +0x4E0 group (on a failed
+/* Init of the two-child actor: takes two type 0x25 child records (func_80031518) into its +0x4E0 group (on a failed
  * take it lets the first go: func_8003187C, func_800318D8), sets its flags, draw words, life and ground height; f03 nonzero
  * starts it in mode 1 with a HUD row (Hud_row_take), else mode 4 with f09 0xE. Also in st09. */
 void Stg_two_child_actor_init(StgRec *obj) {
@@ -796,7 +796,7 @@ void Stg_two_child_actor_init(StgRec *obj) {
     s32 life;
     s32 height;
 
-    child = Pool_take_class60_actor();
+    child = func_80031518();
     grp->link34 = PS1_A(child);
     if (child != 0) {
         PS1_P(StgRec, grp->link34)->f00 = 0x25;
@@ -809,7 +809,7 @@ void Stg_two_child_actor_init(StgRec *obj) {
     } else {
         func_8003187C((u8 *)obj);
     }
-    child = Pool_take_class60_actor();
+    child = func_80031518();
     grp->link38 = PS1_A(child);
     if (child != 0) {
         /* NEEDED: the child is reached through the group's link word (PS1_P(..., grp->link38)) at each store; a local holding the pointer is 34 lines off and 28 B shorter (656 -> 628 B). */

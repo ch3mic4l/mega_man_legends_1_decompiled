@@ -644,14 +644,14 @@ s32 Stg_turn_pick_weighted(StgRec *rec) {
     return 1;
 }
 
-/* The shot of the hopping +0x328 actor, fired by Stg_actor_back_off_and_fire: takes an object from Pool_take_class60_actor (its address in
+/* The shot of the hopping +0x328 actor, fired by Stg_actor_back_off_and_fire: takes an object from func_80031518 (its address in
  * the word +0x374; nothing more when it is NULL), sets its byte 0 = 1 and, by the kind field f32E: when f32E == 0 bytes 2/3 = 6/0, its
  * fix Y = f20 - 0x3C0000 (0x3C above the actor, negative Y is up), +0x9C = 0x20, +0xA0 = 0x10 and sound 0xB2; else 9/3 and
  * f20 - 0x500000 (0x50 above). It copies the actor's fix X/Z and heading f56 into the object, then calls func_80030150 on it and
  * func_8002FFC4 with its heading and 0x6E0 (the launch; what 0x6E0 measures is not read here). */
 void Stg_actor_spawn_shot(StgRec *rec) {
     StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-rec at +0x328, viewed as StgGrp328 */
-    u8 *shot = Pool_take_class60_actor();
+    u8 *shot = func_80031518();
 
     *(u32 *)((u8 *)rec + 0x374) = PS1_A(shot); /* PS1-layout: f374 as u32 */
     if (shot != 0) {
@@ -828,7 +828,7 @@ void Stg_actor_with_children_frame(ObjHdr *h) {
 /* Sets up an actor of this stage (`rec` is its record; the set-up half of the per-frame steps above, caller not traced; g = the group at +0x328). Unless flag
  * 0x40 of the byte +0xF is set it first takes four child records (func_80031618) into the slots g + 0x50 (+0x378..+0x384), each marked 9 with the bytes +2 / +3
  * set to 0xF / 1 and +0xC to the high nibble of the actor's byte +3; if one cannot be had it gives back the ones taken (func_80031988) and leaves. It reads
- * the bytes +0xD / +0xE from the records in the slots at g + 0x58 / g + 0x5C, takes one more record (Pool_take_class20_actor) into g + 0x4C (+0x374) and fills it from
+ * the bytes +0xD / +0xE from the records in the slots at g + 0x58 / g + 0x5C, takes one more record (func_80031418) into g + 0x4C (+0x374) and fills it from
  * the table row D_80113FC0[byte +0xC * 0x14] (byte and word copies, the position halfwords widened to words at +0x1C..+0x3C, the clears at +0x54..+0x60);
  * a failed take gives everything back here too. Then it clears the motion words and the group's words, sets the hit points f6E / fB0 / fB2 from byte +8 of
  * the per-kind record D_80098844[byte +2] shifted left 4, the height from the ground (func_80048E6C), f08 = 1, f09 = 2 with flag 0x40 else 0, and the colour
@@ -867,7 +867,7 @@ void Stg_init_actor_with_children(StgRec *rec) {
         } while (i < 4);
         rec->f0D = PS1_P(u8, *(u32 *)(g + 0x58))[1]; /* PS1-layout */
         rec->f0E = PS1_P(u8, *(u32 *)(g + 0x5C))[1]; /* PS1-layout */
-        n = Pool_take_class20_actor();
+        n = func_80031418();
         *(u32 *)(g + 0x4C) = PS1_A(n); /* PS1-layout */
         if (n != NULL) {
             row = D_80113FC0 + rec->f0C * 0x14;
@@ -1008,7 +1008,7 @@ void Stg_actor_with_children_launch_pair(StgRec *rec) {
             if (grp->f04 < 0) {
                 i = 0;
                 do {
-                    fx = (StgRec *)Pool_take_class60_actor();
+                    fx = (StgRec *)func_80031518();
                     if (fx != NULL) {
                         fx->f00 = 1;
                         fx->f02 = 9;

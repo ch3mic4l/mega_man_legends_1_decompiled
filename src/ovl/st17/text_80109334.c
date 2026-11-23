@@ -1421,7 +1421,7 @@ void St17_step_kind_01_spread_spawns(StgRec *actor) {
     }
 }
 
-u8 *Pool_take_class60_actor(void);
+u8 *func_80031518(void);
 extern u8 D_8011BD60[4];
 extern s16 D_8011BD64[4];
 /* The two (x, z) halfword pairs at 0x8011BD6C (8 bytes) that the data split cuts into D_8011BD6C and D_8011BD6E (the z of pair v is read through the second symbol): v is 0 or 1. */
@@ -1442,7 +1442,7 @@ void St17_spawn_kind_01_spread_record(StgRec *actor, s32 slot, s32 spread) {
         Offset_rotate_y(offset.values, (actor->f56 + D_8011BD64[spread]) & 0xFFF, 0x400, 0, 0);
     }
     func_80030150(offset.values, velocity.values);
-    spawned = (StgRec *)Pool_take_class60_actor();
+    spawned = (StgRec *)func_80031518();
     if (spawned != NULL) {
         spawned->f00 = 3;
         spawned->f02 = 1;
@@ -1500,7 +1500,7 @@ void St17_spawn_at_actor_point_5(StgRec *actor, s32 placement) {
 
     Offset_rotate_y(offset.values, (actor->f56 + D_8011BD9C[rand() & 7]) & 0xFFF, 0x400, 0, 0);
     func_80030150(offset.values, velocity.values);
-    spawned = (StgRec *)Pool_take_class60_actor();
+    spawned = (StgRec *)func_80031518();
     if (spawned != NULL) {
         spawned->f00 = 3;
         spawned->f02 = 1;
@@ -1531,7 +1531,7 @@ void St17_spawn_orbit_homing_shot(StgRec *actor) {
     MATRIX *matrix;
     StgRec *shot;
 
-    shot = (StgRec *)Pool_take_class60_actor();
+    shot = (StgRec *)func_80031518();
     if (shot != NULL) {
         shot->f00 = 1;
         shot->f03 = 6;

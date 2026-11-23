@@ -76,7 +76,7 @@ segments:
       - [0x10ba8, c, game_800203A8]       # the rest of the original game_8001F23C unit up to 0x8002C794, -G32
       - [0x1cf94, c, game_8002C794]       # Shadow_queue_actor_unclamped..Stage_reset_low_work (0x8002C794..0x8002D004), the shadow-record queue: -G0 (D1 amendment 2026-10-18, ninth)
       - [0x1d804, c, game_8002D004]       # the rest of the original game_8001F23C unit up to 0x80031418, -G32
-      - [0x21c18, c, pool_alloc]       # the pool allocators Pool_take_class20_actor..Pool_take_child_effect_slot: -G0 (D1 amendment 2026-10-11)
+      - [0x21c18, c, pool_alloc]       # the pool allocators func_80031418..Pool_take_child_effect_slot: -G0 (D1 amendment 2026-10-11)
       - [0x21e18, c, game_80031618]       # the rest of the original game_8001F23C unit up to 0x800320B8, -G32
       - [0x228b8, c, actor_anim]
       - [0x249bc, c, nearobj_table]       # func_800341BC and Nearobj_append_pair (0x800341BC..0x8003450C): -G0 (D1 amendment 2026-10-11, fifth)

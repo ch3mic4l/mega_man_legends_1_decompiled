@@ -70,7 +70,7 @@ typedef struct {
     u16 f6A;
 } StgBurstSub;
 PS1_LAYOUT(StgBurstSub, 0x6C);
-/* The effect record Pool_take_class60_actor returns, as this spawner fills it (PS1-layout: the kind bytes, the byte at +0xF, the position at +0x14 and the
+/* The effect record func_80031518 returns, as this spawner fills it (PS1-layout: the kind bytes, the byte at +0xF, the position at +0x14 and the
  * 16.16 position at +0x1C). */
 typedef struct {
     u8 kind;        /* 0x00 */
@@ -175,7 +175,7 @@ typedef struct {
 } StgHitSub;
 PS1_LAYOUT(StgHitSub, 0x7C);
 /* The sub-record at 0x440 of the record (PS1-layout: offsets from 0x440 in the comments). */
-/* The effect object Pool_take_class60_actor hands out (PS1-layout: offsets in the comments). */
+/* The effect object func_80031518 hands out (PS1-layout: offsets in the comments). */
 typedef struct {
     u8 f00;          /* 0x00 */
     u8 pad01;
@@ -573,9 +573,9 @@ s32 Math_horizontal_distance(s16 *, s16 *);
 void Math_aim_at_target_with_lead(u8 *, PL_WORK *, s32, s32, s32);
 void Effect_set_velocity_toward_point(u8 *, StgPos *, s32);
 s32 func_80031198(SVECTOR *, SVECTOR *);
-u8 *Pool_take_class20_actor(void);
-u8 *Pool_take_class40_actor(void);
-u8 *Pool_take_class60_actor(void);
+u8 *func_80031418(void);
+u8 *func_80031498(void);
+u8 *func_80031518(void);
 u8 *func_80031618(void);
 u8 *Pool_take_classE0_object(void);
 u8 *Pool_take_classE0_object_at(s32 arg0);

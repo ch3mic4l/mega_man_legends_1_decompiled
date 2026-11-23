@@ -39,10 +39,10 @@ void func_8010532C(StgRec *arg0);
 extern u32 D_8011B0AC[];
 void func_8010534C(StgRec *arg0);
 void Stg_particle_emitter_run(ObjHdr *h);
-u8 *Pool_take_class40_actor(void);
+u8 *func_80031498(void);
 void func_8003187C(u8 *arg0);
 
-/* Makes a pool object (Pool_take_class40_actor) of the given kind (0..3; any other frees it again and returns 0): sets its header, the colour word f9C
+/* Makes a pool object (func_80031498) of the given kind (0..3; any other frees it again and returns 0): sets its header, the colour word f9C
  * and the mode bytes of the sub-record at +0x88, then fills that sub-record's rows (row count at sub f02, 9 for every kind) of 8 entries
  * of 16 bytes: each entry's word is an address in the table base. Kind 0 gives every row its own offset into base, the other kinds give row i
  * base + i * 8. Returns the object's PS1 address. */
@@ -54,7 +54,7 @@ s32 St17_alloc_kind_effect(StgRec *record, s32 kind, void *base) {
     u8 *e;
     s8 type = kind; /* a narrow copy of kind: the original keeps it in its own register (s2); an s32 changes 61 lines, 748 -> 716 B */
 
-    obj = (StgRec *)Pool_take_class40_actor();
+    obj = (StgRec *)func_80031498();
     if (obj == NULL) {
         return 0;
     }

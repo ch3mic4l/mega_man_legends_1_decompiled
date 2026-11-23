@@ -69,8 +69,8 @@ extern s8 D_8012E45D;
 void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
 void func_801013E0(StgHdlRec *arg0);
 void func_801016E8(TitleCtl *arg0);
-u8 *Pool_take_class20_actor(void);
-u8 *Pool_take_class40_actor(void);
+u8 *func_80031418(void);
+u8 *func_80031498(void);
 void func_80030150(s32 *, s16 *);
 void St05_spawn_tron_talk_point_and_paprika(void);
 extern u8 D_800A395A;
@@ -266,7 +266,7 @@ void func_801078C8(TitleCtl *arg0);
 void St05_spawn_actor_list_1B_08F4_4(TitleCtl *arg0);
 void func_80107950(TitleCtl *h);
 s32 func_80107CC8(TitleCtl *c);
-/* Creates two objects of the pool Pool_take_class20_actor hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
+/* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
 u8 *Pool_take_classE0_object(void);
 void func_80109E70(StgRec *arg0);
@@ -626,7 +626,7 @@ void func_80047148(void *rec, void *pos);
  * state 1 or 2 by func_8011953C at the point 0x3C00 ahead (the facing in quarters). State 1 turns by 0x20 and moves 0xC0; with the point inside, the countdown is re-armed, flag
  * bit 3 set and the state moves on. State 2 moves 0x100; with the point inside and the floor probe func_80048EA4 at or above -0x27F, flag 0x400 and the next state; with the point
  * outside it turns and moves 0xC0. In states 1 and 2 the countdown runs down and at zero the state is 4. State 3 adds the step to the height (8, 0xC at frame 30, 0x10 at 50),
- * moving while the frame counter is below 0x3C, until the height reaches -0xBF or a hit field fires. State 4 keeps adding it, spawns a companion record (Pool_take_class20_actor) and calls
+ * moving while the frame counter is below 0x3C, until the height reaches -0xBF or a hit field fires. State 4 keeps adding it, spawns a companion record (func_80031418) and calls
  * func_80047148 at count 4, the effect 0xA1 (a kind-5 record 0x42 at a random point near the position) every fourth count, and moves on after count 9. State 5 sets flag
  * bit 0. Below state 4 an effect record (kind 1, 0xB) is spawned at the position each frame. */
 #define SW ((StgRec *)rec)
@@ -722,7 +722,7 @@ void func_8011A194(u8 *rec, u16 *s) {
         SW->f20 = (u32)(s32)SW->pos.y << 16;
         if ((s16)s[2] == 4) {
             SW->f00 &= 0xFD;
-            n = (StgRec *)Pool_take_class20_actor();
+            n = (StgRec *)func_80031418();
             if (n != NULL) {
                 n->f00 = 1;
                 n->f02 = 0;
@@ -1967,7 +1967,7 @@ void func_8011D044(StgRec *arg0, s32 arg1);
  * with the selected spread. Uses the player's height to place the aim
  * point, then selects the aim routine, sound and follow-up effect. */
 void Stg_spawn_downtown_actor_shot(StgRec *rec) {
-    StgRec *allocated; /* the pool record Pool_take_class60_actor hands out (0 when the pool is full) */
+    StgRec *allocated; /* the pool record func_80031518 hands out (0 when the pool is full) */
     StgRec *shot;
     s32 angle_offset;
     /* Widening `spread`: s16 -> s32: formlint 7 differing lines, size 692 -> 684 B. */
@@ -1977,7 +1977,7 @@ void Stg_spawn_downtown_actor_shot(StgRec *rec) {
     PL_WORK *player;
     u8 *flags;
 
-    allocated = (StgRec *)Pool_take_class60_actor();
+    allocated = (StgRec *)func_80031518();
     flags = (u8 *)rec + 0x440; /* PS1-layout */
     player = (PL_WORK *)D_800B51B0;
     shot = allocated; /* a second name for the pointer: needed for the match (the permuter's finding) */
@@ -2093,7 +2093,7 @@ void Stg_spawn_player_orbit_shot(StgRec *rec) {
     s32 sine;
     s32 radius;
 
-    child = (StgRec *)Pool_take_class60_actor();
+    child = (StgRec *)func_80031518();
     if (child != NULL) {
         child->f00 = 3;
         child->f02 = 1;
@@ -8701,7 +8701,7 @@ s32 Stg_award_a_ready(StgRec *obj) {
     return 0;
 }
 
-/* Three times (counter 0..2): allocates a record (Pool_take_class20_actor) and, when that works, sets f00 to 1, f02 to 0x10 and f04 to 1, copies the position at +0x38
+/* Three times (counter 0..2): allocates a record (func_80031418) and, when that works, sets f00 to 1, f02 to 0x10 and f04 to 1, copies the position at +0x38
  * of obj into its pos, sets f56 to the counter times 0x600 and loads the words f1C/f20/f24 with pos.x/y/z << 16. */
 void Stg_award_a_burst_spawn(StgRec *obj) {
     s32 i;
@@ -8709,7 +8709,7 @@ void Stg_award_a_burst_spawn(StgRec *obj) {
 
     i = 0;
     do {
-        fx = (StgRec *)Pool_take_class20_actor();
+        fx = (StgRec *)func_80031418();
         if (fx != NULL) {
             fx->f00 = 1;
             fx->f02 = 0x10;
@@ -8943,7 +8943,7 @@ void Stg_stage_slots_create(StgRec *rec) {
         return;
     }
     for (index = 0; index < D_801376EC[rec->f03].count; index++) {
-        slot = (StgRec *)Pool_take_class60_actor();
+        slot = (StgRec *)func_80031518();
         if (slot == NULL) {
             continue;
         }

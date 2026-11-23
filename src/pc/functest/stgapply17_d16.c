@@ -9,7 +9,7 @@
  *     logged stand-in (pc_r4_install). st00 St00_apply_hit_damage: a lethal hit (state + f0B), the sound through ft_hook_func_8001A050.
  *   - st06 St06_step_stage_flag_607_turn steps 3 and 4 and St06_step_timed_actor_mode_flag_609 steps 0 and 1 (the counter halfword f08/f09 minus 1, STG_SET_BYTE_PAIR_HALF),
  *     with counters 1 (the zero branch), 2, 0x100, 0x1234 and 0; St06_step_load_variant_scene_script step 1, St06_select_scene_script_by_flag_629 (both flag-0x629 arms) and
- *     St06_step_actor_effect_burst step 2 (the record from Pool_take_class20_actor, ft_hook_st08_hit; NULL once): f0C..f0F (and f08..f0B).
+ *     St06_step_actor_effect_burst step 2 (the record from func_80031418, ft_hook_st08_hit; NULL once): f0C..f0F (and f08..f0B).
  *   - st08 Stg_step_actor_introduction step 1: the player's f0C..f0F once func_80042238 answers 1 (and untouched when it answers 0).
  *   - st09 St09_mode_actor_run: flag masks 0x40 (f09 >= 2, not 6, f80 <= 0xAFC8), 0x80 and 0x01 (state + f0B); the handler row D_8011DEBC
  *     is the stand-in.
@@ -273,7 +273,7 @@ static void case_st06_scene(unsigned s) {
 
 static void case_st06_burst(unsigned s) {
     seed(s + 19);
-    ret_42238 = s != 3; /* pass 3: Pool_take_class20_actor answers NULL */
+    ret_42238 = s != 3; /* pass 3: func_80031418 answers NULL */
     ps1ram[REC + 9] = 2;
     memcpy(seedrec, ps1ram + REC, RSIZE);
     ft_hook_st08_hit = st08_hook;

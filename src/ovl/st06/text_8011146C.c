@@ -289,13 +289,13 @@ void func_80111BE0(StgPos *vec) {
     }
 }
 
-/* When Pool_take_class60_actor() returns a record: flag = 1, kind = 6, byte 3 = 0x80, the words at +0x08, +0x0C, +0x9C and +0xA0 = 0, the
+/* When func_80031518() returns a record: flag = 1, kind = 6, byte 3 = 0x80, the words at +0x08, +0x0C, +0x9C and +0xA0 = 0, the
  * halfword at +0x64 = 0, pos = f180[0] of this record, fix = pos << 16 per axis; func_8001A050(0xE8, &pos of this record). */
 void St06_spawn_kind_6_at_point_0(StgRec *r) {
     u8 *new_rec;
     StgMove *m;
 
-    new_rec = Pool_take_class60_actor();
+    new_rec = func_80031518();
     if (new_rec != NULL) {
         m = (StgMove *)new_rec;
         ((ObjHdr *)new_rec)->flag = 1;

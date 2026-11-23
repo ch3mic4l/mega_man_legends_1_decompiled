@@ -216,7 +216,7 @@ s32 Stg_branch_pick_weighted(StgRec *arg0);
 /* Walk state: turns toward the target player (group +0x58) and walks 0x100 a frame on the ground (func_80048E6C,
  * footstep sound 0xB6), leaving it for f09 0xA on a height step over 0x20, 0xB on a wall hit, 0xC when close (f80) or
  * on a weighted pick when the player is in view (variant f03 0), 4 at the end of the walk time; variant 1 fires a shot
- * record (Pool_take_class60_actor) when the player is in its aim window. Also in st09. */
+ * record (func_80031518) when the player is in its aim window. Also in st09. */
 void Stg_walk_chase_player(StgRec *rec) {
     Stg1dGrp328E *g = (Stg1dGrp328E *)((u8 *)rec + 0x328); /* PS1-layout */
 
@@ -293,7 +293,7 @@ void Stg_walk_chase_player(StgRec *rec) {
         }
         if ((rec->f03 == 1) && (g->f34 == 0)) {
             if (func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), (rec->f56 + g->f3C) & 0xFFF, 0x18, (VECTOR *)&PS1_P(PL_WORK, g->f58)->fix /* PS1-layout: the saved address is the player's record */, PS1_P(PL_WORK, g->f58)->rot.y, 0x300) != 0) {
-                g->f54 = PS1_A(Pool_take_class60_actor());
+                g->f54 = PS1_A(func_80031518());
                 if (g->f54 != 0) {
                     /* PS1-layout: the made record's bytes 0, 2 and 3 are stored through its address (PS1_P) */
                     *PS1_P(u8, g->f54) = 1;
@@ -931,7 +931,7 @@ snap_back:
 
                 if (func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), (rec->f56 + g->f3C) & 0xFFF, 0x18, (VECTOR *)&pl->fix /* PS1-layout: the saved address is the player's record */, pl->rot.y, 0x300) != 0) {
                     g->flags &= 0xFDFF;
-                    g->f54 = PS1_A(Pool_take_class60_actor());
+                    g->f54 = PS1_A(func_80031518());
                     if (g->f54 != 0) {
                         /* PS1-layout: the made record's bytes 0, 2 and 3 are stored through its address (PS1_P) */
                         *PS1_P(u8, g->f54) = 1;
