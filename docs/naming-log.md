@@ -9127,8 +9127,19 @@ lane's claim row, so the pass changes no code. A hundred families (242 functions
 Carried: the stgpair9 review's five P3s (family wording under the relocation mask, the collision helper's guard, the spinning
 object's allocation conditions, the chase pick's same-tick move, and the retrospective byte check in stgpair9's report).
 
-Left: no distinct-overlay all-MATCHING 2- and 3-copy family is unproposed now (all 100 found before this pass are done); the
-same-overlay pairs; families with a non-MATCHING member; the `UNKNOWN` pieces.
+Left (corrected by m7-stgpair10fix r1, review P2 #1: the pass did not exhaust the pool). The census at BASE `4c9f1c91ab` of the
+distinct-overlay, all-MATCHING, address-named 2- and 3-copy stage families, each member looked up by its overlay-qualified address in
+the address cell of every `docs/naming.md` table row and of this file's function rows (full list: `docs/naming.md`, end of the
+"m7-stgpair10 r1" section):
+
+| Groups | Count | Bytes (one copy) |
+|---|---|---|
+| eligible | 241 | |
+| a row for every member (named, kept or proposed; this pass's 100 among them) | 198 | |
+| a row for some members only | 25 | 7,588 B |
+| no row for any member (among them st0e `func_80100E00` + st14 `func_8010E304`, 232 B; st13 `func_80101B84` + st1a `func_80117758`, 84 B) | 18 | 3,376 B |
+
+The 43 are the next pass's pool. Also left: the same-overlay pairs; families with a non-MATCHING member; the `UNKNOWN` pieces.
 
 ## m7-stgsingle22 r1
 

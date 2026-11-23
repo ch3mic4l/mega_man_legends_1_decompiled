@@ -7647,7 +7647,7 @@ Ruling 21 (user 2026-11-22) holds: `tools/namepreflight.py`'s own matcher (`clai
 
 ### m7-stgpair10 r1: proposals for stage families of 2 or 3 copies (ruling 21: no code change)
 
-Ruling 21 (user 2026-11-22) still holds: `tools/namepreflight.py`'s matcher (`claim_rows`, `row_patterns`, `covers`) finds another lane's claim row on every one of the 178 stage source files at BASE `b0fc7ad933` (534 hits for `6` m7-lane6big1, 356 for `swfix` m7-swfix4, 178 each for `match` m7-headers1/2 and the `swfix` swarm rows), so no file qualifies for a rename and every row below is a proposal. Each family groups copies that `tools/families.py --min-copies 2` hashes equal under its relocation mask (opcodes with every relocation-sensitive field masked): the same instructions and control flow with the same symbol shape, not identical linked bytes; the sibling rows say "same family". Three families hold a jump table (st00/st1a `func_80102C9C`, st04/st0f `func_8010506C`, st09/st1d `func_801024C0`): the tool hashes only the piece before it, so their whole bodies were compared too (same size and the same mnemonic sequence in `objdump` of the built objects), and their rows give the whole size. Sizes are one copy: 100 families, 242 functions, 12,888 B one copy each (30,684 B in all): every unproposed one of them, the largest 2- and 3-copy families (distinct overlays, all members MATCHING) no earlier pass named or proposed. None of the 242 addresses has a pending change on lane6, farmhits, lane4, swfix or decomp (`git diff master...HEAD`); lane4 mentions st13 `func_80101C94` and st19 `func_80111C6C` only in the text of other rows and comments. Names cited as proposed are rows of this or an earlier section, not applied symbols; "weak" marks a name whose role is inferred.
+Ruling 21 (user 2026-11-22) still holds: `tools/namepreflight.py`'s matcher (`claim_rows`, `row_patterns`, `covers`) finds another lane's claim row on every one of the 178 stage source files at BASE `b0fc7ad933` (534 hits for `6` m7-lane6big1, 356 for `swfix` m7-swfix4, 178 each for `match` m7-headers1/2 and the `swfix` swarm rows), so no file qualifies for a rename and every row below is a proposal. Each family groups copies that `tools/families.py --min-copies 2` hashes equal under its relocation mask (opcodes with every relocation-sensitive field masked): the same instructions and control flow with the same symbol shape, not identical linked bytes; the sibling rows say "same family". Three families hold a jump table (st00/st1a `func_80102C9C`, st04/st0f `func_8010506C`, st09/st1d `func_801024C0`): the tool hashes only the piece before it, so their whole bodies were compared too (same size and the same mnemonic sequence in `objdump` of the built objects), and their rows give the whole size. Sizes are one copy: 100 families, 242 functions, 12,888 B one copy each (30,684 B in all), 2- and 3-copy families (distinct overlays, all members MATCHING) no earlier pass named or proposed. They do not exhaust that pool: the census at the end of this section (m7-stgpair10fix r1, review P2 #1) lists 43 eligible groups that still lack a row for every member. None of the 242 addresses has a pending change on lane6, farmhits, lane4, swfix or decomp (`git diff master...HEAD`); lane4 mentions st13 `func_80101C94` and st19 `func_80111C6C` only in the text of other rows and comments. Names cited as proposed are rows of this or an earlier section, not applied symbols; "weak" marks a name whose role is inferred.
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
@@ -7893,6 +7893,54 @@ Ruling 21 (user 2026-11-22) still holds: `tools/namepreflight.py`'s matcher (`cl
 | `st1a:func_8010E5E0` (proposed) | `Stg_actor_enter_idle` | func | m7-stgpair10 r1: same family as the st09 row (24 B; see the section note on the relocation mask). |
 | `st02:func_80102258` (proposed) | `Stg_scene_actor_slide_neg_z` | func | m7-stgpair10 r1 (24 B, 2 copies): behaviour: adds 0xFFF36886 (-0xC977A, about -12.59 in 16.16) to the word f24 (+0x24, the z word of the fix block at +0x1C), which the dispatcher then copies to pos (`func_80030150`), so each call moves the actor about 12.6 units toward -Z; no end test. st02 `D_801074CC[1]`, indexed by state in `func_80102278`, after the state++ step `func_80102244`. Supersedes the st02 source comment's `Stg_scene_move_actor_back` ("back" is not proven). |
 | `st1e:func_80101BF4` (proposed) | `Stg_scene_actor_slide_neg_z` | func | m7-stgpair10 r1: same family as the st02 row (24 B; see the section note on the relocation mask). Its table: `D_80104A24[4]`, indexed by f09 in `func_80101C0C` (fix copied to pos only when f0D is 0). |
+
+Census (m7-stgpair10fix r1, review P2 #1; at BASE `4c9f1c91ab`). The pool: every `tools/families.py --min-copies 2` family whose members are all in stage overlays, two or three of them, each in a different overlay, all MATCHING and all still named `func_<address>`: **241 groups**. Each member was looked up by its overlay-qualified address (`stXX 0xADDR`, `stXX:func_ADDR`, `stXX func_ADDR`, ranges `0xA..0xB`) in the address cell of every table row of `docs/naming.md` (names, proposals, kept rows) and of the function rows (kind `func`) of `docs/naming-log.md`; a mention in another row's text (a callee, a sibling) does not count. **198 groups** have a row for every member (the 100 of this section among them). **25 groups** have a row for some members only (an earlier single-copy proposal or kept row whose copies were never listed): 7,588 B one copy each. **18 groups** have no row for any member: 3,376 B one copy each. The 43 are the next pass's pool; no proposal for them here. Sizes are the whole function (`nm -S` of the built overlays, equal across each group's members); for the three jump-table groups `tools/families.py` hashed only the piece before the table, so their whole bodies still need the mnemonic comparison this section's three jump-table rows had. st1a `func_8010808C` has a kept row of the m7-sweep92 section whose address cell names no overlay; it is the only stage function of that address, so it counts as a row.
+
+| Members (overlay:function; "(row)" = has a row) | Size (one copy) | Rows |
+|---|---|---|
+| `st03:func_80105178`, `st05:func_80107E08` | 488 B | no member has a row |
+| `st05:func_801228EC`, `st0e:func_801057F8` | 432 B | no member has a row |
+| `st05:func_80122A9C`, `st0e:func_801059A8` | 264 B | no member has a row |
+| `st03:func_80103AB0`, `st04:func_80101E68`, `st05:func_80105C18` | 240 B | no member has a row |
+| `st0e:func_80100E00`, `st14:func_8010E304` | 232 B | no member has a row |
+| `st04:func_8010207C`, `st09:func_80100D14` | 224 B | no member has a row |
+| `st0e:func_8010B21C`, `st13:func_80106E8C`, `st14:func_8010335C` | 224 B | no member has a row |
+| `st0b:func_8010ADC4`, `st0d:func_8010957C` | 208 B | no member has a row |
+| `st0b:func_80118C34`, `st0c:func_8010189C` | 204 B | no member has a row |
+| `st0b:func_80114E5C`, `st0e:func_8010D7EC` | 192 B | no member has a row |
+| `st09:func_8010E248`, `st14:func_8010C39C`, `st1a:func_8010E470` | 128 B | no member has a row |
+| `st0e:func_80100B38`, `st14:func_8010E03C` | 116 B | no member has a row |
+| `st13:func_80101B84`, `st1a:func_80117758` | 84 B | no member has a row |
+| `st03:func_8011379C`, `st13:func_80114040`, `st1b:func_8010B8A0` | 72 B | no member has a row |
+| `st0b:func_801186E8`, `st0c:func_80101350` | 72 B | no member has a row |
+| `st03:func_80101234`, `st04:func_80100948` | 68 B | no member has a row |
+| `st03:func_801014E4`, `st04:func_80100AFC` | 68 B | no member has a row |
+| `st05:func_80125FBC`, `st1d:func_80100FE0` | 60 B | no member has a row |
+| `st0c:func_8010BBD4` (row), `st10:func_8010DFB8`, `st11:func_80108DA4` (row) | 656 B | rows for the members marked (row) only |
+| `st00:func_80102FC0`, `st1a:func_8010808C` (row) | 652 B (68 B before the jump table) | rows for the members marked (row) only |
+| `st0e:func_8010B9D0`, `st13:func_80107640` (row), `st14:func_80103B10` | 628 B | rows for the members marked (row) only |
+| `st0e:func_801005A0`, `st14:func_80100784` (row) | 520 B (64 B before the jump table) | rows for the members marked (row) only |
+| `st05:func_8010AECC` (row), `st06:func_80108A00`, `st10:func_801019F0` | 504 B | rows for the members marked (row) only |
+| `st0a:func_80102460`, `st0c:func_80102370` (row), `st11:func_80100CAC` | 504 B (68 B before the jump table) | rows for the members marked (row) only |
+| `st00:func_8010A68C` (row), `st13:func_80111814` | 440 B | rows for the members marked (row) only |
+| `st02:func_8010652C` (row), `st17:func_80114B80`, `st1e:func_80103B84` (row) | 432 B | rows for the members marked (row) only |
+| `st13:func_801150F4`, `st1b:func_8010C3EC` (row) | 372 B | rows for the members marked (row) only |
+| `st13:func_80104B68`, `st1a:func_801289F4` (row) | 308 B | rows for the members marked (row) only |
+| `st0d:func_80102068` (row), `st17:func_80108A28` | 256 B | rows for the members marked (row) only |
+| `st13:func_8010103C`, `st1a:func_80116C10` (row) | 248 B | rows for the members marked (row) only |
+| `st06:func_8010C408`, `st07:func_80102B28` (row) | 240 B | rows for the members marked (row) only |
+| `st02:func_8010628C` (row), `st17:func_801148E0`, `st1e:func_801038E4` (row) | 224 B | rows for the members marked (row) only |
+| `st02:func_8010636C` (row), `st17:func_801149C0`, `st1e:func_801039C4` (row) | 224 B | rows for the members marked (row) only |
+| `st02:func_8010644C` (row), `st17:func_80114AA0`, `st1e:func_80103AA4` (row) | 224 B | rows for the members marked (row) only |
+| `st0e:func_8010B6D0`, `st13:func_80107340` (row), `st14:func_80103810` | 208 B | rows for the members marked (row) only |
+| `st05:func_80122FE4` (row), `st0e:func_80105EF0` | 176 B | rows for the members marked (row) only |
+| `st06:func_80103904`, `st0b:func_80100A64`, `st17:func_80116D94` (row) | 148 B | rows for the members marked (row) only |
+| `st00:func_801185BC`, `st02:func_801052F4` (row), `st16:func_80102CF4` (row) | 140 B | rows for the members marked (row) only |
+| `st02:func_80106200` (row), `st17:func_80114854`, `st1e:func_80103858` (row) | 140 B | rows for the members marked (row) only |
+| `st00:func_80118560`, `st02:func_80105298` (row), `st16:func_80102C98` | 92 B | rows for the members marked (row) only |
+| `st02:func_801066E4` (row), `st17:func_80114D38`, `st1e:func_80103D3C` | 92 B | rows for the members marked (row) only |
+| `st00:func_80118190`, `st02:func_80104EC8` (row), `st16:func_801028C8` | 84 B | rows for the members marked (row) only |
+| `st00:func_80113EE0` (row), `st09:func_80118B30` | 76 B | rows for the members marked (row) only |
 
 ### m7-stgname14 r1: proposals for stage families of 4 or more copies (ruling 21 still in force)
 
