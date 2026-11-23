@@ -273,7 +273,7 @@ void func_8010C644(StgRec *rec, s32 table_index);
 void func_8010C820(StgRec *a);
 void func_8010C930(StgRec *rec);
 void St00_start_anim_0(StgRec *rec);
-void St00_start_anim_16(StgRec *rec);
+void St00_start_anim_10(StgRec *rec);
 extern u32 D_800C4C78; /* the address of a stage-object record (PS1_P), 0x10 below D_800C4C88 */
 void St00_cue_slot3_actor_on_frame(StgRec *rec);
 void St00_wait_anim_frame_3D(StgRec *rec);
