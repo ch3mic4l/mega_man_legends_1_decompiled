@@ -99,7 +99,7 @@ void Stg_dispatch_and_queue_contact(StgFx *h) {
  * Otherwise: copies the 8 bytes at +0x14 to +0x2C, the 16 bytes at f1C to +0x34 and the 8 bytes at +0x54 to +0x5C, calls
  * func_80032488(r); when D_800C4C51 == 1 sets f09 = 0 and f08 += 1.
  * Always ends with func_8002C8CC(r, 0x30, 0x200, 0). */
-void func_801144DC(StgRec *r) {
+void St06_init_scene_actor_wait_selector_1(StgRec *r) {
     u32 new_y;
     u8 *row;
 

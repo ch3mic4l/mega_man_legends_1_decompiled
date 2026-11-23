@@ -7,7 +7,7 @@ No compiler settings, non-pool source, claims, fixtures, queues or farm jobs cha
 
 ## Promotion
 
-`st06:func_80117BF0`, 516 B, is plain MATCHING C. Its old guarded body already measured zero but used a raw early
+`st06:St06_step_flyer_launch_child`, 516 B, is plain MATCHING C. Its old guarded body already measured zero but used a raw early
 pointer and a counter preload carried over unrelated stores. A complete typed tail at +0x440 now names four real fields:
 flags +0, timer +0xC, child PS1 address +0x84 and count +0x88. `PS1_LAYOUT` fixes its size at 0x8C. The pointer serves
 four distinct fields, including after calls, under the typed-subrecord ruling. Initialization uses `tail->count++` as one

@@ -261,7 +261,7 @@ void Stg_step_flyer_attack(StgRec *actor) {
     }
 }
 
-/* Tail at object +0x440, used by func_80117BF0. */
+/* Tail at object +0x440, used by St06_step_flyer_launch_child. */
 typedef struct {
     u16 flags;     /* 0x00 */
     u8 pad02[0xA];
@@ -275,7 +275,7 @@ PS1_LAYOUT(St06SpawnTail, 0x8C);
 /* Turns this stage object toward the player and launches a child at a position
  * stored in the parent. Advances the animation when the child's f0C is nonzero, then
  * arms the tail timer and flag. The object's identity is not established. */
-void func_80117BF0(StgRec *obj) {
+void St06_step_flyer_launch_child(StgRec *obj) {
     St06SpawnTail *tail = (St06SpawnTail *)((u8 *)obj + 0x440); /* PS1-layout */
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     /* NEEDED (formlint): s32 turn gives 8 differing lines, 508 vs 516 B; asm narrows with sll/sra 16. */
